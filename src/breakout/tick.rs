@@ -13,6 +13,7 @@ use super::data::{
     day_string, parse_dec, Sym, COUNT_DAYS, DAYS_TOTAL, HALF_DAYS, MIN_MS, N_MIN, SCALE, START_DAY,
     START_MIN,
 };
+use super::funnel::{self, FunLocal};
 use super::levels::{build_levels_far, pierce_tol, Level};
 use super::memo::{MoveKey, MoveMemo};
 use super::orders::{
@@ -823,18 +824,27 @@ pub fn fresh_fw_ok(
     touched: bool,
     t: usize,
 ) -> bool {
-    if t < set + cfg.fw_min {
-        FW_REJECT[0].fetch_add(1, Ordering::Relaxed);
-        return false;
+    let v = fw_verdict(sym, cfg, set, s, lp, touched, t);
+    if v < 3 {
+        FW_REJECT[usize::from(v)].fetch_add(1, Ordering::Relaxed);
     }
-    if !touched {
-        FW_REJECT[1].fetch_add(1, Ordering::Relaxed);
-        return false;
-    }
+    v == 3
+}
+
+/// TK-749: независимые части допуска `fresh_fw_ok` — (ожидание после постановки, касание, доля проторговки, нет закрытия на уровне или за ним); без счётчиков.
+pub fn fw_parts(
+    sym: &Sym,
+    cfg: &SigCfg,
+    set: usize,
+    s: i64,
+    lp: i64,
+    touched: bool,
+    t: usize,
+) -> [bool; 4] {
     let lim = mul_div(lp.abs(), cfg.fr_b_pm, 100_000) as i64;
     // окно `[t − fk, t)` (критик 15, В-197): допуск пересчитывается на каждой минуте — повторный подход через сутки заново набирает проторговку и касание
     let from = t.saturating_sub(cfg.fr_k);
-    let (mut n_in, mut n_data) = (0usize, 0usize);
+    let (mut n_in, mut n_data, mut beyond) = (0usize, 0usize, false);
     for m in from..t {
         if sym.o[m] == 0 {
             continue;
@@ -842,19 +852,42 @@ pub fn fresh_fw_ok(
         n_data += 1;
         let c = s * sym.c[m];
         if c >= lp {
-            FW_REJECT[2].fetch_add(1, Ordering::Relaxed);
-            return false;
-        }
-        if lp - c <= lim {
+            beyond = true;
+        } else if lp - c <= lim {
             n_in += 1;
         }
     }
-    // доля — от минут с данными (пустые минуты долю не занижают)
-    let ok = n_data > 0 && n_in * 100 >= n_data * cfg.fr_share;
-    if !ok {
-        FW_REJECT[2].fetch_add(1, Ordering::Relaxed);
+    [
+        t >= set + cfg.fw_min,
+        touched,
+        // доля — от минут с данными (пустые минуты долю не занижают)
+        n_data > 0 && n_in * 100 >= n_data * cfg.fr_share,
+        !beyond,
+    ]
+}
+
+/// TK-749: вердикт `fresh_fw_ok` без счётчиков — 0 ожидание после постановки, 1 нет касания, 2 проторговка, 3 допуск (порядок проверок прежний).
+pub fn fw_verdict(
+    sym: &Sym,
+    cfg: &SigCfg,
+    set: usize,
+    s: i64,
+    lp: i64,
+    touched: bool,
+    t: usize,
+) -> u8 {
+    if t < set + cfg.fw_min {
+        return 0;
     }
-    ok
+    if !touched {
+        return 1;
+    }
+    let p = fw_parts(sym, cfg, set, s, lp, touched, t);
+    if p[2] && p[3] {
+        3
+    } else {
+        2
+    }
 }
 
 /// Кандидаты (§13.2 п. 1): состояние уровня (запрет, ложный пробой) — по закрытиям минут ≤ `t−1`; пул — по
@@ -952,6 +985,78 @@ pub fn candidates_group(
     candidates_group_tr(sym, levels, cfgs, side, outs, fgc, None);
 }
 
+/// TK-749: этап минуты кандидата и независимая маска несданных правил — `(этап, маска)`; `(сторона, минута, цена уровня в раме, значение фильтра живости NATR)`, `touched` — было касание.
+/// Этапы (`funnel::STAGE_*`): 1 зона, 2 фильтр монеты (NATR), 3 потолок волатильности и окно часа, 4 оборот за час, 5 оборот за сутки, 6 ожидание после постановки, 7 касание, 8 проторговка = кандидат.
+/// Биты маски (`funnel::G_*`): монета, потолок/час, оборот час, оборот сутки, ожидание, касание, доля проторговки, закрытие на уровне. Маска 0 — минута даёт кандидата. Правило свежести без `fw` — бит доли.
+fn gate_stage(
+    sym: &Sym,
+    e: &Emit,
+    lv: &Level,
+    seg: usize,
+    (s, t, lp, nv): (i64, usize, i64, i64),
+    touched: bool,
+) -> (u8, u8) {
+    let mut mk = 0u8;
+    if !(nv >= 0 && nv >= e.natr_min) {
+        mk |= 1 << funnel::G_NATR;
+    }
+    let vx_ok = e.vx.is_none_or(|(v, cap)| {
+        let x = i64::from(v[t - 1]);
+        x >= 0 && x <= cap
+    });
+    let hr_ok = e
+        .hour
+        .is_none_or(|(hr, hw)| (t % 1440 + 1440 - hr) % 1440 < hw);
+    if !(vx_ok && hr_ok) {
+        mk |= 1 << funnel::G_VXHR;
+    }
+    if sym.pq[t] - sym.pq[t - 60] < e.cfg.t1h_u {
+        mk |= 1 << funnel::G_T1H;
+    }
+    if !(e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u) {
+        mk |= 1 << funnel::G_T24;
+    }
+    if lv.src == 0 {
+        if e.cfg.fw_min > 0 {
+            let p = fw_parts(sym, e.cfg, lv.fresh_at(seg), s, lp, touched, t);
+            for (k, g) in [
+                funnel::G_WAIT,
+                funnel::G_TOUCH,
+                funnel::G_SHARE,
+                funnel::G_CLOSE,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if !p[k] {
+                    mk |= 1 << g;
+                }
+            }
+        } else if !fresh_ok(sym, e.cfg, lv, s, lp, t) {
+            mk |= 1 << funnel::G_SHARE;
+        }
+    }
+    // этап — число подряд сданных правил в порядке проверки движка
+    let mut st = funnel::STAGE_ZONE;
+    for g in [
+        funnel::G_NATR,
+        funnel::G_VXHR,
+        funnel::G_T1H,
+        funnel::G_T24,
+        funnel::G_WAIT,
+        funnel::G_TOUCH,
+    ] {
+        if mk >> g & 1 == 1 {
+            return (st, mk);
+        }
+        st += 1;
+    }
+    if mk >> funnel::G_SHARE & 1 == 1 || mk >> funnel::G_CLOSE & 1 == 1 {
+        return (st, mk);
+    }
+    (funnel::STAGE_CAND, mk)
+}
+
 /// `candidates_group` с журналом запретов уровней (TK-743): `trace` получает `(номер уровня, минута, причина)` — первую причину запрета (`ban`, `pk`, `pb`) каждого
 /// перехода уровня в «запрещён»; на кандидатов и счётчики не влияет.
 #[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
@@ -962,7 +1067,32 @@ pub fn candidates_group_tr(
     side: Side,
     outs: &mut [Vec<Cand>],
     fgc: &mut [[u64; 4]],
+    trace: Option<&mut Vec<(u32, u32, &'static str)>>,
+) {
+    // TK-749: воронка уровней — только при `P42_FUNNEL` и одном задании в группе; счётчики монеты кладутся в общие одним взносом
+    let mut fl = if cfgs.len() == 1 && trace.is_none() {
+        funnel::local()
+    } else {
+        None
+    };
+    candidates_group_fun(sym, levels, cfgs, side, outs, fgc, trace, fl.as_mut());
+    if let Some(l) = &fl {
+        funnel::flush(l);
+    }
+}
+
+/// `candidates_group_tr` со счётчиками воронки `fun` (TK-749): кандидаты, запреты и счётчики те же при любом `fun`.
+#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
+#[allow(clippy::too_many_arguments)]
+pub fn candidates_group_fun(
+    sym: &Sym,
+    levels: &[Level],
+    cfgs: &[&SigCfg],
+    side: Side,
+    outs: &mut [Vec<Cand>],
+    fgc: &mut [[u64; 4]],
     mut trace: Option<&mut Vec<(u32, u32, &'static str)>>,
+    mut fun: Option<&mut FunLocal>,
 ) {
     let s = side.s();
     let Some(&cfg) = cfgs.first() else {
@@ -1065,6 +1195,9 @@ pub fn candidates_group_tr(
         }
         // TK-669 (`fg`): минута приостановки уровня
         let mut susp: Option<usize> = None;
+        // TK-749 (воронка): лучший этап уровня в периоде, была ли живая минута, убит ли минутным проколом внутри периода
+        let (mut f_best, mut f_alive, mut f_pp, mut f_first) = (0u8, false, None::<usize>, 0usize);
+        let (mut f_seen, mut f_sh_seen, mut f_sh_best) = ([0u64; 4], [0u64; 4], 0u8);
         for t in lv.born as usize..end {
             let seg0 = seg;
             while seg + 1 < lv.segs.len() && lv.segs[seg + 1].0 as usize <= t {
@@ -1085,6 +1218,12 @@ pub fn candidates_group_tr(
             } else {
                 (-sym.l[t], -sym.h[t])
             };
+            if t >= START_MIN && !forbidden && fun.as_deref().is_some_and(|f| f.inside(t)) {
+                if !f_alive {
+                    f_first = t;
+                }
+                f_alive = true;
+            }
             // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
             if t >= START_MIN && !forbidden && lo < lp && hi >= zone_min {
                 for e in &em {
@@ -1097,6 +1236,15 @@ pub fn candidates_group_tr(
                         },
                     };
                     let nv = i64::from(e.live[t - 1]);
+                    if hi >= zone_lo {
+                        if let Some(f) = fun.as_deref_mut().filter(|f| f.inside(t)) {
+                            // TK-749: этап минуты и маска несданных правил (условия те же, что в проверке ниже; без счётчиков)
+                            let touched = last_touch.is_some_and(|m| m + e.cfg.fr_k >= t);
+                            let (st, mk) = gate_stage(sym, e, lv, seg, (s, t, lp, nv), touched);
+                            f_best = f_best.max(st);
+                            f.seen_mask(&mut f_seen, mk);
+                        }
+                    }
                     if hi >= zone_lo
                         && nv >= 0
                         && nv >= e.natr_min
@@ -1132,6 +1280,32 @@ pub fn candidates_group_tr(
                             });
                         } else {
                             FR_REJECTED.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                }
+            }
+            // TK-749: «тень» — минуты убитого (`forbidden`) уровня, прошедшие бы правила, не будь убийцы: сетап убит единственным убийцей, если тень дала бы кандидата
+            if t >= START_MIN
+                && forbidden
+                && lo < lp
+                && hi >= zone_min
+                && fun.as_deref().is_some_and(|f| f.inside(t))
+            {
+                for e in &em {
+                    let zone_lo = match e.evol {
+                        None => e.zone_lo0,
+                        Some(v) => match e.cfg.zone_e8(i64::from(v[t - 1])) {
+                            Some(dmax) => zone_lo_of(lp, dmax),
+                            None => continue,
+                        },
+                    };
+                    if hi >= zone_lo {
+                        let touched = last_touch.is_some_and(|m| m + e.cfg.fr_k >= t);
+                        let nv = i64::from(e.live[t - 1]);
+                        let (st, mk) = gate_stage(sym, e, lv, seg, (s, t, lp, nv), touched);
+                        f_sh_best = f_sh_best.max(st);
+                        if let Some(f) = fun.as_deref() {
+                            f.seen_mask(&mut f_sh_seen, mk);
                         }
                     }
                 }
@@ -1178,6 +1352,9 @@ pub fn candidates_group_tr(
             if (cfg.lv.pk || cfg.lv.pp) && !pk_dead && hi > pk_thr {
                 pk_dead = true;
                 if !forbidden {
+                    if f_pp.is_none() && fun.as_deref().is_some_and(|f| f.inside(t)) {
+                        f_pp = Some(t);
+                    }
                     PK_MINUTE_KILLED.fetch_add(n_jobs, Ordering::Relaxed);
                     if let Some(tr) = trace.as_mut() {
                         tr.push((li as u32, t as u32, if cfg.lv.pp { "pp" } else { "pk" }));
@@ -1203,6 +1380,21 @@ pub fn candidates_group_tr(
                 }
                 forbidden = true;
             }
+        }
+        if let Some(f) = fun.as_deref_mut().filter(|_| f_alive) {
+            let why = if lv.end != u32::MAX && f.inside(lv.end as usize) {
+                lv.why
+            } else {
+                0
+            };
+            f.level_done(f_best, f_pp.is_some(), why);
+            let ctx = (sym.name.as_str(), li, f_first, f_pp);
+            f.rows.push(funnel::row(
+                ctx,
+                lv,
+                (f_best, f_sh_best),
+                (f_seen, f_sh_seen),
+            ));
         }
     }
     for e in &em {
@@ -3657,6 +3849,8 @@ pub struct TickResult {
     /// TK-679 (`pr`, `pw`): окон сбора; окон с двумя и более кандидатами; окон, где первым по `pr` стал не первый по прежнему порядку;
     /// входов после окна; отказов входа после окна (уровень достигнут / нет ленты / за уровнем); сигналов, переставленных `pr` внутри одной мс.
     pub prio: [u64; 6],
+    /// TK-749 (`P42_FUNNEL`): отказы портфеля по сигналам — (монета, номер уровня, минута сигнала, причина 0…4 как в `rej`); без воронки пусто.
+    pub rej_log: Vec<(u16, u32, u32, u8)>,
 }
 
 impl TickResult {
@@ -3674,6 +3868,7 @@ impl TickResult {
             xb: [0; 3],
             floor: [0; 2],
             prio: [0; 6],
+            rej_log: Vec::new(),
         }
     }
 }
@@ -3860,6 +4055,7 @@ pub fn run_tick_xb(
         xb: [0; 3],
         floor: [0; 2],
         prio: [0; 6],
+        rej_log: Vec::new(),
     };
     // TK-688 (`e1t`): вход одной лимитной заявкой — мейкер (комиссия, проскальзывание 0, счётчики заявок), как у `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -3967,23 +4163,38 @@ pub fn run_tick_xb(
         let key = (u64::from(sg.sym) << 32) | u64::from(sg.level);
         if consumed.contains(&key) {
             res.rej[0] += 1;
+            if funnel::on() {
+                res.rej_log.push((sg.sym, sg.level, sg.t, 0));
+            }
             continue;
         }
         // §13.21 (`busy = 0`): монета с открытой позицией принимает сигналы других уровней
         if pc.busy && busy[si] {
             res.rej[1] += 1;
+            if funnel::on() {
+                res.rej_log.push((sg.sym, sg.level, sg.t, 1));
+            }
             continue;
         }
         if t < cool_until[si] || t < cpause_until[si] {
             res.rej[2] += 1;
+            if funnel::on() {
+                res.rej_log.push((sg.sym, sg.level, sg.t, 2));
+            }
             continue;
         }
         if t < gpause_until {
             res.rej[3] += 1;
+            if funnel::on() {
+                res.rej_log.push((sg.sym, sg.level, sg.t, 3));
+            }
             continue;
         }
         if open.len() >= pc.p {
             res.rej[4] += 1;
+            if funnel::on() {
+                res.rej_log.push((sg.sym, sg.level, sg.t, 4));
+            }
             continue;
         }
         if pc.pw_ms > 0 && !late {
