@@ -447,7 +447,7 @@ def cmd_run(a):
                             sxf = os.path.join(out, "k%d" % c["cid"], p8.ENG[ho.SIDE_LETTER[side]] + "-sigsx.csv")      # TK-741: сигналы потока с ценой уровня (дамп `P42_SIGSX`; только если задан в окружении)
                             if os.path.exists(sxf):
                                 shutil.copyfile(sxf, os.path.join(kd, "%d-sigsx.csv" % c["cid"]))
-                            for suf in ("orders", "setup"):                  # TK-743: журнал заявок и уровни сетапа (`--keep-orders`, только при `TK743_ORDERS`)
+                            for suf in ("orders", "setup", "funnel", "funnel-levels", "funnel-sig", "entryrej"):                  # TK-743: журнал заявок и уровни сетапа (`--keep-orders`, только при `TK743_ORDERS`); TK-749: файлы воронки (`P42_FUNNEL`) и отказы входа — копируются, если есть
                                 f3 = os.path.join(out, "k%d" % c["cid"], p8.ENG[ho.SIDE_LETTER[side]] + "-%s.csv" % suf)
                                 if os.path.exists(f3):
                                     shutil.copyfile(f3, os.path.join(kd, "%d-%s.csv" % (c["cid"], suf)))

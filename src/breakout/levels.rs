@@ -13,6 +13,7 @@
 //! ним; такой бар — истинный пробой, уровень израсходован.
 
 use super::data::{Bars, Sym, N_MIN, SCALE};
+use super::funnel::{self, FunLocal};
 use super::params::LevelCfg;
 use super::Side;
 use std::collections::HashMap;
@@ -324,7 +325,22 @@ pub fn build_levels(sym: &Sym, cfg: &LevelCfg, side: Side) -> Vec<Level> {
 
 /// Как `build_levels`, но с журналом членов (`Level::mem`) и со счётчиками `pk` (§13.19: дальний край зоны `P_far` для стопа от уровня).
 pub fn build_levels_far(sym: &Sym, cfg: &LevelCfg, side: Side) -> Vec<Level> {
-    build_levels_impl(sym, cfg, side, true, true)
+    let mut fl = funnel::local();
+    let v = build_levels_impl(sym, cfg, side, true, true, fl.as_mut());
+    if let Some(l) = &fl {
+        funnel::flush(l);
+    }
+    v
+}
+
+/// TK-749: `build_levels_far` со счётчиками воронки в `fun` (формирование уровня) — для проверки без общих счётчиков.
+pub fn build_levels_funnel(
+    sym: &Sym,
+    cfg: &LevelCfg,
+    side: Side,
+    fun: &mut FunLocal,
+) -> Vec<Level> {
+    build_levels_impl(sym, cfg, side, true, true, Some(fun))
 }
 
 impl Level {
@@ -376,7 +392,7 @@ fn members(m: &[Pv]) -> Vec<(u32, i64)> {
 
 /// `track` — вести журнал членов уровня (`Level::mem`); цены, рождение и конец уровней от него не зависят.
 pub fn build_levels_tracked(sym: &Sym, cfg: &LevelCfg, side: Side, track: bool) -> Vec<Level> {
-    build_levels_impl(sym, cfg, side, track, !track)
+    build_levels_impl(sym, cfg, side, track, !track, None)
 }
 
 /// `count` — считать счётчики `pk` (диагностика): обычная сборка — да, журнал для графиков — нет (не удваиваем).
@@ -386,6 +402,7 @@ fn build_levels_impl(
     side: Side,
     track: bool,
     count: bool,
+    mut fun: Option<&mut FunLocal>,
 ) -> Vec<Level> {
     if cfg.lx == 4 {
         return build_line_levels(sym, cfg, side);
@@ -571,6 +588,7 @@ fn build_levels_impl(
         while pi < pivs.len() && pivs[pi].active as usize == b {
             let pv = pivs[pi];
             pi += 1;
+            funnel::bump(&mut fun, now_u as usize, funnel::PIV);
             let mut joined = false;
             for li in 0..live.len() {
                 let (ok, mean) = if owner {
@@ -607,8 +625,10 @@ fn build_levels_impl(
                 }
             }
             if joined {
+                funnel::bump(&mut fun, now_u as usize, funnel::JOIN);
                 continue;
             }
+            funnel::bump(&mut fun, now_u as usize, funnel::TRY);
             free.push(pv);
             let mut order: Vec<Pv> = free
                 .iter()
@@ -637,6 +657,7 @@ fn build_levels_impl(
                 }
             }
             if grp.len() < cfg.n {
+                funnel::bump(&mut fun, now_u as usize, funnel::SMALL);
                 continue;
             }
             // TK-747 (`lz`): закол — пара, где допускающий (новый) пивот перебил ранний больше чем на допуск, уровень не рождается; пивоты остаются свободными (с третьим дадут каскад)
@@ -650,6 +671,7 @@ fn build_levels_impl(
                 if count {
                     LZ_CANCELLED.fetch_add(1, Ordering::Relaxed);
                 }
+                funnel::bump(&mut fun, now_u as usize, funnel::ZAKOL);
                 continue;
             }
             let mean = if owner {
@@ -672,6 +694,7 @@ fn build_levels_impl(
                 (from_bar + 1..=b).any(|bb| bars.ok[bb] && f.cl(bb) > kill_px(mean, bb))
             };
             if !dead {
+                funnel::bump(&mut fun, now_u as usize, funnel::BORN);
                 levels.push(Level {
                     born: now as u32,
                     end: u32::MAX,

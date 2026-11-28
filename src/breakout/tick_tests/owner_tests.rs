@@ -764,3 +764,59 @@ fn bt_close_beyond_tolerance_rule_uses_the_step_of_the_checked_minute() {
     assert!(!ok(101.03, &[(0, 0.01), (t - 60, 0.05)]));
     assert!(ok(101.03, &[(0, 0.01), (t - 121, 0.05)]));
 }
+
+// ───────────────────────── TK-749: воронка уровней ─────────────────────────
+
+#[test]
+fn funnel_counts_levels_and_leaves_candidates_unchanged() {
+    use crate::breakout::funnel::{self, FunLocal};
+    use crate::breakout::levels::build_levels_funnel;
+    use crate::breakout::tick::candidates_group_fun;
+    let fw = with_keys(&[("fw", "30"), ("fm", "50"), ("fk", "60")]);
+    let run = |c: Cols, fun: Option<&mut FunLocal>| {
+        let s = sym(c);
+        let lv = build_levels(&s, &fw.sig.lv, Side::Long);
+        let (mut outs, mut fg) = (vec![Vec::new()], [[0u64; 4]]);
+        candidates_group_fun(
+            &s,
+            &lv,
+            &[&fw.sig],
+            Side::Long,
+            &mut outs,
+            &mut fg,
+            None,
+            fun,
+        );
+        outs.remove(0)
+            .iter()
+            .map(|x| (x.t, x.level, x.lp))
+            .collect::<Vec<_>>()
+    };
+    // с касанием: кандидаты те же с воронкой и без; уровень прошёл все правила (r_cons), строка уровня — одна
+    let plain = run(approach_world(Some(BORN + 12)), None);
+    let mut f = FunLocal::new(0, usize::MAX);
+    assert_eq!(run(approach_world(Some(BORN + 12)), Some(&mut f)), plain);
+    assert!(!plain.is_empty());
+    let n = |f: &FunLocal, i: usize| f.n[i];
+    assert_eq!((n(&f, funnel::ALIVE), n(&f, funnel::NOAPP_NONE)), (1, 0));
+    assert_eq!(n(&f, funnel::REACH + 7), 1, "дошёл до кандидата");
+    assert_eq!(f.rows.len(), 1);
+    // без касания: ожидание пройдено, касание — нет; кандидатов нет, уровень срезан касанием
+    let mut g = FunLocal::new(0, usize::MAX);
+    assert!(run(approach_world(None), Some(&mut g)).is_empty());
+    assert_eq!(n(&g, funnel::REACH + 5), 1, "ожидание пройдено");
+    assert_eq!(n(&g, funnel::REACH + 6), 0, "касания нет");
+    // формирование: мир `level_world` — два пивота, первый не собирает группу, второй рождает уровень
+    let mut h = FunLocal::new(0, usize::MAX);
+    let s = sym(level_world());
+    let lv = build_levels_funnel(&s, &fw.sig.lv, Side::Long, &mut h);
+    assert_eq!(lv.len(), 1);
+    assert_eq!(
+        [funnel::PIV, funnel::TRY, funnel::SMALL, funnel::BORN].map(|i| n(&h, i)),
+        [2, 2, 1, 1]
+    );
+    // период вне минут уровня — счётчиков нет
+    let mut out = FunLocal::new(0, 10);
+    assert_eq!(run(approach_world(Some(BORN + 12)), Some(&mut out)), plain);
+    assert_eq!(out.n[funnel::ALIVE], 0);
+}
