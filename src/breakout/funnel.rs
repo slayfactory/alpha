@@ -102,6 +102,8 @@ pub struct FunLocal {
     pub n: [u64; N],
     /// Строки уровней периода (`ROW_HEADER`).
     pub rows: Vec<String>,
+    /// TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной (`universe::UniRec`); `Some` — режим вселенной (счётчики воронки не ведутся).
+    pub uni: Option<Vec<super::universe::UniRec>>,
 }
 
 impl FunLocal {
@@ -111,6 +113,15 @@ impl FunLocal {
             hi,
             n: [0; N],
             rows: Vec::new(),
+            uni: None,
+        }
+    }
+
+    /// Локальные записи вселенной (TK-754): период `[lo, hi)` — минуты сетки.
+    pub fn new_uni(lo: usize, hi: usize) -> FunLocal {
+        FunLocal {
+            uni: Some(Vec::new()),
+            ..FunLocal::new(lo, hi)
         }
     }
 
@@ -120,7 +131,12 @@ impl FunLocal {
     }
 
     pub fn inside(&self, t: usize) -> bool {
-        t >= self.lo && t < self.hi
+        self.uni.is_none() && t >= self.lo && t < self.hi
+    }
+
+    /// TK-754: минута `t` в периоде вселенной (режим `P42_UNIVERSE`).
+    pub fn uni_in(&self, t: usize) -> bool {
+        self.uni.is_some() && t >= self.lo && t < self.hi
     }
 
     /// Уровень закончил проход: `best` — лучший этап (0 — до зоны не дошёл), `pp` — убит минутным проколом внутри периода, `why` — причина конца жизни, если конец в периоде (иначе 0).
@@ -230,16 +246,18 @@ pub fn range() -> (usize, usize) {
     (LO.load(Relaxed), HI.load(Relaxed))
 }
 
-/// `P42_FUNNEL=<от>:<до>` — сутки UTC `YYYY-MM-DD`, обе включительно; минуты сетки — от начала сетки (`P42_T0`), не раньше начала счёта.
-pub fn init(spec: &str) -> Result<()> {
-    let (a, b) = spec.split_once(':').context("P42_FUNNEL=<от>:<до>")?;
+/// `<от>:<до>` — сутки UTC `YYYY-MM-DD`, обе включительно; минуты сетки — от начала сетки (`P42_T0`), не раньше начала счёта; `name` — ключ окружения для сообщений об ошибках.
+pub fn period(spec: &str, name: &str) -> Result<(usize, usize)> {
+    let (a, b) = spec
+        .split_once(':')
+        .with_context(|| format!("{name}=<от>:<до>"))?;
     let day = |s: &str| {
         chrono::NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
-            .with_context(|| format!("P42_FUNNEL: дата {s}"))
+            .with_context(|| format!("{name}: дата {s}"))
     };
     let (a, b) = (day(a)?, day(b)?);
     if b < a {
-        bail!("P42_FUNNEL: до < от");
+        bail!("{name}: до < от");
     }
     let ms = |d: chrono::NaiveDate| {
         d.and_hms_opt(0, 0, 0)
@@ -250,8 +268,14 @@ pub fn init(spec: &str) -> Result<()> {
     let lo = minute(ms(a)).max(super::data::START_MIN);
     let hi = minute(ms(b) + 86_400_000).min(super::data::N_MIN);
     if hi <= lo {
-        bail!("P42_FUNNEL: период вне сетки окна");
+        bail!("{name}: период вне сетки окна");
     }
+    Ok((lo, hi))
+}
+
+/// `P42_FUNNEL=<от>:<до>` — сутки UTC `YYYY-MM-DD`, обе включительно; минуты сетки — от начала сетки (`P42_T0`), не раньше начала счёта.
+pub fn init(spec: &str) -> Result<()> {
+    let (lo, hi) = period(spec, "P42_FUNNEL")?;
     LO.store(lo, Relaxed);
     HI.store(hi, Relaxed);
     ON.store(true, Relaxed);
