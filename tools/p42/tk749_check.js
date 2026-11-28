@@ -1,7 +1,7 @@
 // П-42 TK-749: клик-тест вкладки «Воронка» — VPS София (node18, playwright-core 1.48.2), НЕ на ПК владельца.
 // Запуск: PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node tk749_check.js <url страницы> <каталог выхода> [ширина]
-// Делает (ширина 1280 или 390): открыть #funnel → разделы на месте → числа таблиц = data/funnel.json (строки воронки в сумме = число сетапов; лестница = прогонам; «один выкл.» Δ = n − n(C)) →
-// клик по примеру: подпись, график (свечи, линия уровня) → переключение на «Сделки» и обратно не ломает вкладку → нет горизонтальной прокрутки страницы → скриншоты (тёмная и светлая тема).
+// Делает (ширина 1280 или 390): открыть #funnel → разделы на месте, лестниц и пар нет → ширина контента = ширина шапки → сумма разбиения = число сетапов → видимы только ненулевые правила → NATR: все сетапы, страница 50, значение и порог в строке,
+// «только это правило», график среза (свечи + NATR, отметка входа), «шире» → «снять правило» = данным → ссылка на сделку → нет горизонтальной прокрутки страницы → переключение на «Сделки» и обратно → скриншоты.
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, widthArg] = process.argv.slice(2);
@@ -21,39 +21,59 @@ const num = s => +String(s).replace(/\(.*\)/, '').replace('−', '-').replace(/\
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.goto(base + '#funnel', {waitUntil: 'networkidle'});
   await pg.waitForSelector('[data-fn=root]', {timeout: 20000});
+  await pg.waitForSelector('[data-fn=cut] [data-rule]', {timeout: 20000});
   const data = await pg.evaluate(() => fetch('data/funnel.json').then(r => r.json()));
+  const setups = await pg.evaluate(() => fetch('data/funnel-setups.json').then(r => r.json()));
   ok(await pg.locator('#toptabs button[aria-selected=true]').innerText() === 'Воронка', 'вкладка «Воронка» выбрана');
-  for (const k of ['ladder', 'seq', 'variants', 'meaning']) ok(await pg.locator(`[data-fn=${k}]`).count() > 0, `раздел ${k}`);
-  ok(await pg.locator('[data-fn=ladder]').count() === 2, 'два раздела лестницы (база и лестница)');
-  ok(await pg.locator('[data-fn=variants]').count() === 3, 'три раздела «один выкл.», «один вкл.», пары');
-  // воронка: строки в сумме = число сетапов периода
-  const cuts = await pg.$$eval('[data-fn=seq] tbody tr[data-key]', rs => rs.map(r => ({key: r.dataset.key, cut: r.children[1].innerText})));
-  const sumCuts = cuts.filter(c => /^(g_|l_)/.test(c.key)).reduce((a, c) => a + num(c.cut), 0) + cuts.filter(c => !/^(g_|l_)/.test(c.key)).reduce((a, c) => a + num(c.cut), 0);
-  ok(sumCuts === data.n_setups, `строки воронки в сумме = сетапов в периоде (${sumCuts} из ${data.n_setups})`);
-  ok(cuts.length === data.seq.length, `строк воронки ${cuts.length}`);
-  // лестница: сделок и Σ $ в таблице = данные
-  const lad = await pg.$$eval('[data-fn=ladder] tbody tr[data-id]', rs => rs.map(r => ({id: r.dataset.id, n: r.children[1].innerText, sum: r.children[3].innerText})));
-  for (const r of lad) {
-    const src = [...data.base, ...data.ladder].find(x => x.id === r.id);
-    ok(src && num(r.n) === src.n && Math.abs(num(r.sum) - src.sum) < 0.006, `лестница ${r.id}: сделок ${r.n}, Σ ${r.sum}`);
-  }
-  // «один выкл.»: Δ к C
-  const offs = await pg.$$eval('[data-fn=variants] tbody tr[data-id^="off-"]', rs => rs.map(r => ({id: r.dataset.id, n: r.children[1].innerText, d: r.children[2].innerText})));
-  const c0 = data.ladder.find(x => x.id === 'L7');
-  for (const r of offs) ok(num(r.d) === num(r.n) - c0.n, `один выкл. ${r.id}: ${r.n} сделок, Δ ${r.d} к C (${c0.n})`);
-  // пример: открыть, график
-  const btn = pg.locator('[data-ex]').first();
-  await btn.click();
-  await pg.waitForSelector('[data-fn=chart]', {timeout: 5000});
-  const bars = await pg.locator('[data-fn=chart] g[stroke] rect').count();
-  ok(bars > 20, `график примера: свечей ${bars}`);
-  ok(await pg.locator('[data-fn=chart] line[stroke-dasharray="5 3"]').count() === 1, 'линия уровня на графике');
-  ok((await pg.locator('[data-fn=ex]').innerText()).includes('первый убийца'), 'подпись примера: первый и единственный убийца');
-  // пример со сделкой: ссылка на график сделки
-  const tr = data.examples.findIndex(e => e.trade && e.trade.i != null);
-  if (tr >= 0) {
-    await pg.locator(`[data-ex="${tr}"]`).click();
-    ok(await pg.locator('[data-fn=ex] a[href^="#trades/d30/0/"]').count() === 1, 'пример-сделка: ссылка на график сделки');
+  for (const k of ['head', 'seq', 'cut', 'off', 'more']) ok(await pg.locator(`[data-fn=${k}]`).count() > 0, `раздел ${k}`);
+  ok(await pg.locator('[data-fn=ladder], [data-fn=variants], [data-fn=meaning]').count() === 0, 'лестницы, «один вкл.», пар и списка «что значит выкл.» на вкладке нет');
+  // ширина контента = ширина шапки (тот же контейнер)
+  const wd = await pg.evaluate(() => { const a = document.querySelector('.toptabs-in').getBoundingClientRect(), c = document.querySelector('[data-fn=root]').getBoundingClientRect(); return {hl: Math.round(a.left), hr: Math.round(a.right), cl: Math.round(c.left), cr: Math.round(c.right)}; });
+  ok(Math.abs(wd.cl - wd.hl) <= 40 && Math.abs(wd.hr - wd.cr) <= 40, `ширина контента равна ширине шапки: шапка ${wd.hl}–${wd.hr}, контент ${wd.cl}–${wd.cr}`);
+  // сумма разбиения = сетапов; в списке правил нет строк с нулём (они свёрнуты)
+  const P = data.parts, tot = P.only + P.multi + P.dead_zone + P.dead_before + P.cand;
+  ok(tot === data.head.setups && setups.length === data.head.setups, `разбиение: ${tot} = ${data.head.setups} сетапов = ${setups.length} строк`);
+  const vis = await pg.$$eval('[data-fn=rules] [data-rule]', rs => rs.map(r => ({k: r.dataset.rule, n: +r.children[1].innerText.replace(/\s/g, '')})));
+  ok(vis.length > 0 && vis.every(r => r.n > 0), `видимые строки правил — только ненулевые (${vis.length})`);
+  ok(await pg.locator('[data-fn=zero]:not([open]) > div').first().isHidden(), 'нулевые правила свёрнуты');
+  // числа списка = данным
+  for (const r of vis) { const src = data.rules.find(x => x.key === r.k); ok(src && src.n === r.n, `правило ${r.k}: ${r.n}`); }
+  // NATR: все срезанные сетапы, страница 50, значение против порога, график с отметкой входа
+  await pg.locator('[data-rule=natr]').click();
+  const nat = data.rules.find(x => x.key === 'natr');
+  ok((await pg.locator('[data-fn=list] h3').innerText()).includes(String(nat.n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')), `в списке NATR все ${nat.n} сетапов`);
+  ok(await pg.locator('[data-fn=list] tbody tr[data-i]').count() === 50, 'на странице 50 строк');
+  const txt = await pg.locator('[data-fn=list] tbody tr[data-i]').first().innerText();
+  ok(/NATR \d+,\d\d % < \d+,\d\d %/.test(txt), 'в строке значение и порог NATR: ' + txt.replace(/\s+/g, ' ').slice(0, 90));
+  await pg.locator('[data-fn=pager] button').nth(1).click();
+  ok((await pg.locator('[data-fn=pager] span').first().innerText()).startsWith('51–100'), 'страница 2: 51–100');
+  await pg.locator('[data-fn=only] button').nth(1).click();
+  const onlyN = setups.filter(x => x.c === 's_natr').length;
+  ok(await pg.locator('[data-fn=list] tbody tr[data-i]').count() === Math.min(50, onlyN), `«только это правило»: ${onlyN} сетапов`);
+  await pg.locator('[data-fn=only] button').nth(0).click();
+  await pg.locator('[data-fn=list] tbody tr[data-i]').first().click();
+  await pg.waitForSelector('[data-fn=chart] canvas', {timeout: 8000});
+  await pg.waitForTimeout(800);
+  ok(await pg.locator('[data-fn=chart] canvas').count() >= 2, 'график среза нарисован (свечи и NATR)');
+  const ex = await pg.locator('[data-fn=ex]').innerText();
+  ok(/минута среза/.test(ex) && /NATR \d+,\d\d % < \d+,\d\d %/.test(ex), 'подпись графика: минута среза, значение и порог');
+  await pg.screenshot({path: `${out}/funnel-${W}-chart.png`, fullPage: false});
+  await pg.locator('[data-fn=wide]').click();
+  await pg.waitForTimeout(500);
+  ok(await pg.locator('[data-fn=chart] canvas').count() >= 2, '«шире — сутки, 5 мин»: график перерисован');
+  // убитые проколом: список есть
+  const dz = vis.find(r => r.k === 'd_pp');
+  if (dz) { await pg.locator('[data-rule=d_pp]').click(); ok(await pg.locator('[data-fn=list] tbody tr[data-i]').count() > 0, 'список «убит проколом в зоне» не пуст'); }
+  // таблица «снять правило»
+  const offs = await pg.$$eval('[data-fn=off] tbody tr[data-off]', rs => rs.map(r => ({k: r.dataset.off, n: r.children[1].innerText.replace(/\s/g, ''), d: r.children[3].innerText})));
+  ok(offs.length === data.off.length, `таблица «снять правило»: ${offs.length} строк`);
+  for (const r of offs) { const src = data.off.find(x => x.key === r.k); ok(src && +r.n === src.n && +r.d.replace('−', '-').replace('+', '') === src.dn, `снять ${r.k}: ${r.n} сделок, к базе ${r.d}`); }
+  // сделка: ссылка на график сделки
+  const trd = setups.find(x => x.tr && x.tr.i != null);
+  if (trd) {
+    await pg.locator('[data-rule=trade]').click();
+    await pg.locator('[data-fn=list] tbody tr[data-i]').first().click();
+    ok(await pg.locator('[data-fn=ex] a[href^="#trades/d30/0/"]').count() >= 1, 'сделка: ссылка на график сделки');
   }
   // нет горизонтальной прокрутки страницы
   const over = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

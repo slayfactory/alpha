@@ -3,7 +3,7 @@
 export default {
   darkMode: 'class',
   important: '#funnel-root',
-  content: ['./src/components/Funnel.tsx', './src/components/ui/**/*.tsx', './src/lib/**/*.ts', './src/funnel-main.tsx'],
+  content: ['./src/components/Funnel.tsx', './src/components/SetupChart.tsx', './src/components/ui/**/*.tsx', './src/lib/**/*.ts', './src/funnel-main.tsx'],
   corePlugins: {preflight: false},
   theme: {
     extend: {

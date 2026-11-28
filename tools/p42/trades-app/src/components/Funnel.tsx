@@ -1,202 +1,225 @@
-import {useEffect, useState} from 'react';
+import {Fragment, useEffect, useMemo, useState} from 'react';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {ints, money, num, trDT} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
+import {SetupChart, type SetupMeta} from './SetupChart';
 
-// ── вкладка «Воронка» (TK-749): из-за каких правил срезается сколько сетапов и сделок; данные — data/funnel.json (tk749_report.py). Единица — сетап и сделка; метка «найдено на этих данных».
+// ── вкладка «Воронка» (TK-749 v2): какое правило срезало какие сетапы. Данные: data/funnel.json (сводка), data/funnel-setups.json (все сетапы с причиной и значениями правил), data/funnel/<№>.json (минутки сетапа);
+// всё строит tk749_report.py. Минута среза — первая минута периода в зоне входа; одна причина на сетап; метка «найдено на этих данных».
 type Row = Record<string, any>;
-const GATE_RU: Record<string, string> = {natr: 'фильтр монеты (NATR)', vxhr: 'потолок / окно часа', t1h: 'оборот за час', t24: 'оборот за сутки', wait: 'ожидание 30 мин', touch: 'касание', share: 'доля проторговки', close: 'закрытие на уровне',
-  cand: 'кандидат', pp: 'минутный прокол (pp)', li: 'старение (li)', pierce: 'часовой прокол основного', hclose: 'закрытие часа за уровнем', inner: 'внутренний вышел', none: 'не дошла до зоны', forbid: 'запрет уровня'};
-const ru = (xs: string[]) => (xs && xs.length ? xs.map(x => GATE_RU[x] || x).join(' + ') : '—');
-const th = 'whitespace-normal text-right';
-const td = 'text-right tabular-nums';
+const FILTERS = ['natr', 'vxhr', 't1h', 't24', 'wait', 'touch', 'share', 'close'];
+const SHORT: Record<string, string> = {natr: 'NATR', vxhr: 'потолок волатильности / час', t1h: 'оборот за час', t24: 'оборот за сутки', wait: 'ожидание', touch: 'касание', share: 'проторговка', close: 'закрытие у уровня'};
+const PAGE = 50;
+const pct = (v: number, d = 2) => num(v, d);
 
-function Cell({v, d = 0}: {v: number | null | undefined; d?: number}) {
-  return <TableCell className={td}>{v == null ? '' : d ? num(v, d) : ints(v)}</TableCell>;
+const inRule = (r: Row, key: string) => {
+  const b = FILTERS.indexOf(key);
+  return b >= 0 ? r.c === 's_' + key || (r.c === 'multi' && ((r.m >> b) & 1) === 1) : r.c === key;
+};
+const others = (r: Row, key: string) => FILTERS.filter((k, b) => k !== key && ((r.m >> b) & 1) === 1).map(k => SHORT[k]);
+
+// значение правила на минуте среза против порога
+function valText(key: string, r: Row, thr: Row): string {
+  const v = r.v as number[] | null;
+  if (!v) return '';
+  const [natr, t1h, t24, set, tch, nin, nd, by] = v;
+  switch (key) {
+    case 'natr': return `NATR ${pct(natr / 1e6)} % < ${pct(thr.natr / 1e6)} %`;
+    case 't1h': return `${ints(Math.round(t1h / 1e5))} $ < ${ints(Math.round(thr.t1h / 1e5))} $`;
+    case 't24': return `${ints(Math.round(t24 / 1e5))} $ < ${ints(Math.round(thr.t24 / 1e5))} $`;
+    case 'wait': return `${set} мин < ${thr.wait} мин`;
+    case 'touch': return tch < 0 ? 'касания не было' : `последнее касание ${tch} мин назад (нужно ≤ ${thr.fk} мин)`;
+    case 'share': return `${nd ? pct((nin / nd) * 100, 0) : 0} % минут у уровня < ${thr.share} %`;
+    case 'close': return `закрытий на уровне или за ним: ${by}`;
+    default: return '';
+  }
 }
-const sgn = (v: number | undefined) => (v == null ? '' : v === 0 ? '0' : (v > 0 ? '+' : '−') + ints(Math.abs(v)));
-
-function Scroll({children}: {children: React.ReactNode}) {
-  return <div className="overflow-x-auto rounded-md border [&_table]:min-w-[760px]">{children}</div>;
+function whatText(key: string, r: Row, thr: Row): string {
+  if (FILTERS.includes(key)) return valText(key, r, thr);
+  if (key === 'd_pp' || key === 'l_pp') return `убит проколом ${r.k ? trDT(r.k) : ''}`;
+  if (key.startsWith('l_') && key !== 'l_none') return r.e ? `конец жизни ${trDT(r.e)}` : '';
+  if (key === 'l_none') return 'цена не подошла к зоне';
+  if (key === 'multi') return FILTERS.filter((k, b) => (r.m >> b) & 1).map(k => `${SHORT[k]}: ${valText(k, r, thr)}`).join('; ');
+  if (key === 'trade' && r.tr) return `сделка ${money(r.tr.pnl, 2)} $`;
+  return '';
 }
 
-function Ladder({rows, title, note}: {rows: Row[]; title: string; note?: string}) {
-  if (!rows.length) return null;
-  return (
-    <section data-fn="ladder">
-      <h3 className="mb-1 text-base font-semibold">{title}</h3>
-      {note ? <p className="mb-2 text-sm text-muted-foreground">{note}</p> : null}
-      <Scroll>
-        <Table>
-          <TableHeader><TableRow className="hover:bg-transparent">
-            <TableHead className="whitespace-normal">Шаг</TableHead>
-            {['Сделок', 'Δ сделок', 'Σ $', 'Δ Σ $', 'Сетапов в периоде', 'дошли до зоны', 'кандидатов', 'торговались'].map(t => <TableHead key={t} className={th}>{t}</TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id} data-id={r.id}>
-                <TableCell className="whitespace-normal"><b>{r.name}</b><div className="text-xs text-muted-foreground">{r.keys || 'без ключей'}</div></TableCell>
-                <Cell v={r.n} /><TableCell className={td}>{sgn(r.dn)}</TableCell><TableCell className={td}>{money(r.sum, 2)}{r.n < 15 ? <span className="text-xs text-muted-foreground"> ({r.n})</span> : null}</TableCell>
-                <TableCell className={td}>{r.dsum == null ? '' : money(r.dsum, 2)}</TableCell>
-                <Cell v={r.setups} /><Cell v={r.zone} /><Cell v={r.cand} /><Cell v={r.traded} />
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Scroll>
-    </section>
+function Rules({d, sel, onSel}: {d: Row; sel: string; onSel: (k: string) => void}) {
+  const rules = d.rules as Row[];
+  const groups: [string, string][] = [['f', 'Фильтры на минуте среза'], ['m', 'Несколько правил сразу'], ['d', 'Уровень умер'], ['c', 'Дошли до кандидата']];
+  const zero = rules.filter(r => r.n === 0);
+  const line = (r: Row) => (
+    <button key={r.key} type="button" data-rule={r.key} title={r.tip} onClick={() => onSel(r.key)}
+      className={cn('grid w-full grid-cols-[1fr_auto_auto] items-baseline gap-x-3 rounded px-2 py-1 text-left text-sm hover:bg-accent', sel === r.key && 'bg-accent font-semibold')}>
+      <span>{r.name}</span>
+      <span className="tabular-nums">{ints(r.n)}</span>
+      <span className="w-14 text-right tabular-nums text-muted-foreground">{r.grp === 'f' ? ints(r.only) : ''}</span>
+    </button>
   );
-}
-
-function Variants({rows, title, note, ref0}: {rows: Row[]; title: string; note?: string; ref0: string}) {
-  if (!rows.length) return null;
   return (
-    <section data-fn="variants">
-      <h3 className="mb-1 text-base font-semibold">{title}</h3>
-      {note ? <p className="mb-2 text-sm text-muted-foreground">{note}</p> : null}
-      <Scroll>
-        <Table>
-          <TableHeader><TableRow className="hover:bg-transparent">
-            <TableHead className="whitespace-normal">Правило</TableHead>
-            {['Сделок', `Δ к ${ref0}`, 'Σ $', 'Δ Σ $', 'впущено сделок', 'их Σ $', 'вытеснено сделок', 'их Σ $', 'кандидатов'].map(t => <TableHead key={t} className={th}>{t}</TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>
-            {rows.map(r => (
-              <TableRow key={r.id} data-id={r.id}>
-                <TableCell className="whitespace-normal"><b>{r.name}</b></TableCell>
-                <Cell v={r.n} /><TableCell className={td}>{sgn(r.dn)}</TableCell><TableCell className={td}>{money(r.sum, 2)}</TableCell><TableCell className={td}>{money(r.dsum, 2)}</TableCell>
-                <Cell v={r.let_n} /><TableCell className={td}>{r.let_n ? money(r.let_sum, 2) : '—'}</TableCell><Cell v={r.lost_n} /><TableCell className={td}>{r.lost_n ? money(r.lost_sum, 2) : '—'}</TableCell>
-                <Cell v={r.cand} />
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Scroll>
-    </section>
-  );
-}
-
-// мини-график примера: свечи шагом step минут, линия уровня, отметки; время — GMT+4
-function ExChart({e}: {e: Row}) {
-  const W = 720, H = 260, L = 8, R = 62, T = 8, B = 22;
-  const n = e.t.length;
-  const lo = Math.min(...e.l, e.price), hi = Math.max(...e.h, e.price), pad = (hi - lo) * 0.06 || hi * 0.001;
-  const y0 = lo - pad, y1 = hi + pad;
-  const tmin = e.t[0] * 60000, tmax = (e.t[n - 1] + e.step) * 60000;
-  const X = (ms: number) => L + ((ms - e.t0 - tmin) / (tmax - tmin)) * (W - L - R);
-  const Y = (p: number) => T + (1 - (p - y0) / (y1 - y0)) * (H - T - B);
-  const bw = Math.max(1, (W - L - R) / n * 0.7);
-  const marks: [number | null, string, string][] = [[e.born, 'рождён', '#8884'], [e.start, 'начало', '#6a6a'], [e.zone, 'зона', '#2a8a'], [e.pp, 'прокол', '#d33'], [e.end, 'конец', '#a6a']];
-  const tr = e.trade;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => e.t0 + tmin + f * (tmax - tmin));
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-3xl" data-fn="chart" role="img" aria-label={`${e.sym}: сетап`}>
-      <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="none" stroke="currentColor" strokeOpacity={0.15} />
-      {e.t.map((t: number, i: number) => {
-        const ms = e.t0 + t * 60000, up = e.c[i] >= e.o[i], col = up ? '#2a9d6f' : '#d9534f', x = X(ms + e.step * 30000);
-        return (<g key={i} stroke={col} fill={col}>
-          <line x1={x} x2={x} y1={Y(e.h[i])} y2={Y(e.l[i])} />
-          <rect x={x - bw / 2} width={bw} y={Math.min(Y(e.o[i]), Y(e.c[i]))} height={Math.max(1, Math.abs(Y(e.o[i]) - Y(e.c[i])))} />
-        </g>);
+    <div className="space-y-3" data-fn="rules">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-2 text-xs text-muted-foreground"><span>Правило</span><span>не прошли</span><span className="w-14 text-right" title="Сетапы, у которых на минуте среза не сдано только это правило">только оно</span></div>
+      {groups.map(([g, title]) => {
+        const rs = rules.filter(r => r.grp === g && r.n > 0);
+        return rs.length ? <div key={g}><div className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</div>{rs.map(line)}</div> : null;
       })}
-      <line x1={L} x2={W - R} y1={Y(e.price)} y2={Y(e.price)} stroke="#e8a317" strokeWidth={1.5} strokeDasharray="5 3" />
-      <text x={W - R + 4} y={Y(e.price) + 4} fontSize={11} fill="currentColor">{num(e.price, e.price >= 1 ? 4 : 6)}</text>
-      {marks.filter(([ms]) => ms != null && ms >= e.t0 + tmin && ms <= e.t0 + tmax).map(([ms, lab, col], i) => (
-        <g key={lab}><line x1={X(ms as number)} x2={X(ms as number)} y1={T} y2={H - B} stroke={col} strokeWidth={1.2} strokeDasharray="3 3" /><text x={X(ms as number) + 3} y={T + 11 + i * 11} fontSize={10} fill="currentColor">{lab}</text></g>
-      ))}
-      {tr ? [[tr.entry, 'вход'], [tr.exit, 'выход']].map(([ms, lab]) => ms >= e.t0 + tmin && ms <= e.t0 + tmax ? (
-        <g key={lab as string}><line x1={X(ms as number)} x2={X(ms as number)} y1={T} y2={H - B} stroke="#36c" strokeWidth={1.4} /><text x={X(ms as number) + 3} y={H - B - 4} fontSize={10} fill="#36c">{lab}</text></g>) : null) : null}
-      {ticks.map((ms, i) => <text key={i} x={X(ms)} y={H - 6} fontSize={10} textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} fill="currentColor" fillOpacity={0.7}>{trDT(ms)}</text>)}
-    </svg>
-  );
-}
-
-function Examples({ids, ex, open, onOpen}: {ids: number[]; ex: Row[]; open: number | null; onOpen: (i: number | null) => void}) {
-  return (
-    <span className="inline-flex gap-1">
-      {ids.map((i, k) => <button key={i} type="button" data-ex={i} className={cn('rounded border px-1.5 py-0.5 text-xs hover:bg-accent', open === i && 'bg-accent font-semibold')} onClick={() => onOpen(open === i ? null : i)}>{k + 1}</button>)}
-    </span>
-  );
-}
-
-function ExDetail({e}: {e: Row}) {
-  const t = e.trade;
-  return (
-    <div className="space-y-1 p-2 text-sm" data-fn="ex">
-      <div><b>{String(e.sym).replace(/USDT$/, '')}</b> · уровень {num(e.price, e.price >= 1 ? 4 : 6)} · окно {e.win} · с {trDT(e.start)}{e.zone ? ` · в зоне с ${trDT(e.zone)}` : ' · в зону не входила'}{e.pp ? ` · убит проколом ${trDT(e.pp)}` : ''}{e.end ? ` · конец жизни ${trDT(e.end)}` : ''}</div>
-      <div className="text-muted-foreground">{e.cat === 'trade' || !/^(g_|l_)/.test(e.cat) ? 'на первой минуте в зоне не сданы' : 'первый убийца по времени'}: {ru(e.first)} · единственный убийца: {ru(e.sole)}{e.fail_all && e.fail_all.length ? ` · не сдано на каждой минуте: ${ru(e.fail_all)}` : ''}</div>
-      {t ? <div>сделка: {money(t.pnl, 2)} $ · {trDT(t.entry)} → {trDT(t.exit)}{t.i != null ? <> · <a className="underline" href={`#trades/d30/0/${t.i}`}>график сделки №{t.i}</a></> : null}</div> : null}
-      <ExChart e={e} />
+      {zero.length ? (
+        <details data-fn="zero"><summary className="cursor-pointer px-2 text-sm text-muted-foreground">ещё {zero.length} {zero.length < 5 ? 'правила' : 'правил'} — 0</summary>
+          <div className="mt-1">{zero.map(r => <div key={r.key} className="px-2 py-0.5 text-sm text-muted-foreground" title={r.tip}>{r.name}{r.active ? '' : ' — не включено в этой базе'}</div>)}</div>
+        </details>
+      ) : null}
+      <p className="px-2 text-xs text-muted-foreground" data-fn="check">
+        Проверка: {ints(d.head.setups)} сетапов = {ints(d.parts.only)} (не сдано одно правило) + {ints(d.parts.multi)} (несколько) + {ints(d.parts.dead_zone)} (убиты в зоне) + {ints(d.parts.dead_before)} (умерли до зоны) + {ints(d.parts.cand)} (кандидаты).
+        В строках фильтров сетап с несколькими причинами стоит в каждой из них, поэтому их сумма больше.
+      </p>
     </div>
   );
 }
 
-function Seq({d}: {d: Row}) {
-  const [open, setOpen] = useState<number | null>(null);
-  const f = d.formation, cand = d.seq.filter((s: Row) => s.key.startsWith('g_') || s.key.startsWith('l_')), out = d.seq.filter((s: Row) => !s.key.startsWith('g_') && !s.key.startsWith('l_'));
-  const line = (s: Row, k: string) => (
-    <>
-      <TableRow key={k} data-key={s.key}>
-        <TableCell className="whitespace-normal">{s.label}</TableCell>
-        <Cell v={s.cut} /><Cell v={s.first} /><Cell v={s.sole} /><Cell v={s.fail_all} />
-        <TableCell className="text-right"><Examples ids={s.ex} ex={d.examples} open={open} onOpen={setOpen} /></TableCell>
-      </TableRow>
-      {s.ex.includes(open) ? <TableRow className="hover:bg-transparent"><TableCell colSpan={6} className="whitespace-normal bg-muted/30"><ExDetail e={d.examples[open as number]} /></TableCell></TableRow> : null}
-    </>
-  );
+function Detail({row, rule, d, dark}: {row: Row; rule: Row; d: Row; dark: boolean}) {
+  const [raw, setRaw] = useState<Row | null>(null), [err, setErr] = useState(''), [wide, setWide] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch(`data/funnel/${row.i}.json?v=${d.v}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(j => live && setRaw(j)).catch(e => live && setErr(String(e.message || e)));
+    return () => { live = false; };
+  }, [row.i, d.v]);
+  const meta: SetupMeta = useMemo(() => ({ms: row.t, level: row.p, natrThr: d.thr.natr ? d.thr.natr / 1e6 : null, entryLabel: 'здесь был бы вход', killLabel: row.c === 'd_pp' || row.c === 'l_pp' ? 'убит проколом' : 'убит', endLabel: 'конец жизни'}), [row, d.thr]);
+  const key = rule.key;
+  const info = whatText(FILTERS.includes(key) ? key : row.c, row, d.thr);
+  const oth = FILTERS.includes(key) ? others(row, key) : [];
   return (
-    <section data-fn="seq">
-      <h3 className="mb-1 text-base font-semibold">Воронка сетапов — вариант C (ключи TK-747)</h3>
-      <p className="mb-2 text-sm text-muted-foreground">
-        Формирование уровней в периоде: пивотов подтверждено {ints(f.pivots)}, присоединилось к живому уровню {ints(f.joined)}, новых попыток {ints(f.tried)}, отброшено пивотов меньше n в допуске {ints(f.small)}, отменено заколом {ints(f.zakol)},
-        рождено уровней {ints(f.born)}. Живых сетапов в периоде: <b>{ints(d.n_setups)}</b>; каждый сетап — ровно в одной строке «срезано» (на лучшей минуте, в порядке проверок движка).
-        «Первый убийца» — правило на первой минуте в зоне входа (сетап, не дошедший до зоны, — причина конца жизни); «единственный» — одна минута сетапа прошла бы без этого одного правила; «всегда не сдан» — правило не сдано на каждой минуте в зоне.
-      </p>
-      <Scroll>
-        <Table>
-          <TableHeader><TableRow className="hover:bg-transparent">
-            <TableHead className="whitespace-normal">Правило</TableHead>
-            {['Срезано сетапов', 'первый убийца', 'единственный убийца', 'всегда не сдан', 'примеры'].map(t => <TableHead key={t} className={th}>{t}</TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>
-            {cand.map((s: Row) => line(s, s.key))}
-            <TableRow className="hover:bg-transparent"><TableCell colSpan={6} className="whitespace-normal bg-muted/40 font-semibold">Дошли до кандидата: {ints(d.seq.filter((s: Row) => !s.key.startsWith('g_') && !s.key.startsWith('l_')).reduce((a: number, s: Row) => a + s.cut, 0))} сетапов — чем кончилось</TableCell></TableRow>
-            {out.map((s: Row) => line(s, s.key))}
-          </TableBody>
-        </Table>
-      </Scroll>
-    </section>
+    <div className="space-y-2 p-2" data-fn="ex">
+      <div className="text-sm"><b>{String(row.s).replace(/USDT$/, '')}</b> · минута среза {trDT(row.t)}{row.z ? '' : ' (цена в зону не входила)'} · уровень {num(row.p, row.p >= 1 ? 4 : 6)}{info ? <> · <b>{info}</b></> : null}{oth.length ? <> · ещё не пройдено: {oth.join(', ')}</> : null}
+        {row.tr ? <> · сделка {money(row.tr.pnl, 2)} $ {row.tr.i != null ? <a className="underline" href={`#trades/d30/0/${row.tr.i}`}>график сделки №{row.tr.i}</a> : null}</> : null}
+      </div>
+      <div className="flex gap-2 text-sm">
+        <button type="button" className={cn('rounded border px-2 py-0.5 hover:bg-accent', !wide && 'bg-accent font-semibold')} onClick={() => setWide(false)}>минутки ±3 ч</button>
+        <button type="button" className={cn('rounded border px-2 py-0.5 hover:bg-accent', wide && 'bg-accent font-semibold')} onClick={() => setWide(true)} data-fn="wide">шире — сутки, 5 мин</button>
+      </div>
+      {err ? <div className="fan-msg">не загрузилось: {err}</div> : raw ? <SetupChart raw={raw} meta={meta} wide={wide} dark={dark} /> : <div className="fan-msg">загрузка…</div>}
+      <div className="text-xs text-muted-foreground">Пунктир — цена уровня от рождения до конца жизни; стрелка — первая минута в зоне входа, где был бы вход; синяя точечная линия — граница зоны входа (цена в ней — можно входить); снизу — NATR монеты, красная линия — порог.</div>
+    </div>
   );
 }
 
-function Meaning({d}: {d: Row}) {
+function Browser({d, all}: {d: Row; all: Row[]}) {
+  const first = (d.rules as Row[]).find(r => r.n > 0 && r.grp === 'f')?.key ?? (d.rules as Row[]).find(r => r.n > 0)?.key ?? 'natr';
+  const [sel, setSel] = useState<string>(first), [only, setOnly] = useState(false), [page, setPage] = useState(0), [open, setOpen] = useState<number | null>(null);
+  const rule = (d.rules as Row[]).find(r => r.key === sel)!;
+  const dark = document.documentElement.classList.contains('dark');
+  const list = useMemo(() => all.filter(r => (only && FILTERS.includes(sel) ? r.c === 's_' + sel : inRule(r, sel))), [all, sel, only]);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE)), pg = Math.min(page, pages - 1);
+  const rows = list.slice(pg * PAGE, (pg + 1) * PAGE);
+  const choose = (k: string) => { setSel(k); setPage(0); setOpen(null); };
+  const isF = FILTERS.includes(sel);
   return (
-    <section data-fn="meaning">
-      <h3 className="mb-1 text-base font-semibold">Что значит «правило выкл.»</h3>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
-        {Object.entries(d.meaning as Record<string, string>).map(([k, v]) => <li key={k}><code className="text-xs">{k}</code> — {v}</li>)}
-      </ul>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]" data-fn="cut">
+      <Rules d={d} sel={sel} onSel={choose} />
+      <div className="min-w-0 space-y-2" data-fn="list">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-base font-semibold" title={rule.tip}>{rule.name}: {ints(list.length)}</h3>
+          {isF ? (
+            <div className="flex gap-1 text-sm" data-fn="only">
+              {[[false, 'все'], [true, 'только это правило']].map(([v, t]) => <button key={String(v)} type="button" className={cn('rounded border px-2 py-0.5 hover:bg-accent', only === v && 'bg-accent font-semibold')} onClick={() => { setOnly(v as boolean); setPage(0); setOpen(null); }}>{t as string}</button>)}
+            </div>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground" data-fn="pager">
+          <button type="button" className="rounded border px-2 py-0.5 hover:bg-accent disabled:opacity-40" disabled={pg === 0} onClick={() => { setPage(pg - 1); setOpen(null); }}>‹</button>
+          <span>{list.length ? `${ints(pg * PAGE + 1)}–${ints(Math.min(list.length, (pg + 1) * PAGE))} из ${ints(list.length)}` : '0'}</span>
+          <button type="button" className="rounded border px-2 py-0.5 hover:bg-accent disabled:opacity-40" disabled={pg >= pages - 1} onClick={() => { setPage(pg + 1); setOpen(null); }}>›</button>
+          <span>по времени, GMT+4 · клик по строке — график</span>
+        </div>
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader><TableRow className="hover:bg-transparent">
+              <TableHead className="whitespace-normal">Монета, время среза</TableHead>
+              <TableHead className="whitespace-normal text-right">Цена уровня</TableHead>
+              <TableHead className="whitespace-normal">{isF ? 'Значение / порог' : 'Что случилось'}</TableHead>
+              {isF ? <TableHead className="whitespace-normal">Ещё не пройдено</TableHead> : null}
+              {isF ? <TableHead className="whitespace-normal text-center">Только это</TableHead> : null}
+            </TableRow></TableHeader>
+            <TableBody>
+              {rows.map(r => (
+                <Fragment key={r.i}>
+                  <TableRow data-i={r.i} className="cursor-pointer" onClick={() => setOpen(open === r.i ? null : r.i)}>
+                    <TableCell className="whitespace-normal"><b>{String(r.s).replace(/USDT$/, '')}</b> <span className="text-muted-foreground">{trDT(r.t)}</span></TableCell>
+                    <TableCell className="text-right tabular-nums">{num(r.p, r.p >= 1 ? 4 : 6)}</TableCell>
+                    <TableCell className="whitespace-normal">{whatText(sel, r, d.thr)}</TableCell>
+                    {isF ? <TableCell className="whitespace-normal">{others(r, sel).join(', ') || '—'}</TableCell> : null}
+                    {isF ? <TableCell className="text-center">{r.c === 's_' + sel ? 'да' : 'нет'}</TableCell> : null}
+                  </TableRow>
+                  {open === r.i ? <TableRow className="hover:bg-transparent"><TableCell colSpan={isF ? 5 : 3} className="whitespace-normal bg-muted/30 p-0"><Detail row={r} rule={rule} d={d} dark={dark} /></TableCell></TableRow> : null}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OffTable({d}: {d: Row}) {
+  const h = d.head;
+  return (
+    <section data-fn="off">
+      <h3 className="mb-1 text-base font-semibold">Что будет, если снять или добавить правило</h3>
+      <p className="mb-2 text-sm text-muted-foreground">Каждое правило меняется одно, остальные — как есть. Сделок и сумма за те же 30 дней; «к базе» — разница числа сделок. Σ в скобках — число сделок, если их меньше 15. Наведите на правило — подсказка.</p>
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader><TableRow className="hover:bg-transparent">
+            <TableHead className="whitespace-normal">Правило</TableHead><TableHead className="text-right">Сделок</TableHead><TableHead className="text-right">Σ $</TableHead><TableHead className="text-right">к базе</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>
+            <TableRow className="bg-muted/40 font-semibold"><TableCell className="whitespace-normal">Как есть (все правила базы)</TableCell><TableCell className="text-right tabular-nums">{ints(h.trades)}</TableCell><TableCell className="text-right tabular-nums">{money(h.sum, 2)}</TableCell><TableCell /></TableRow>
+            {(d.off as Row[]).map(r => (
+              <TableRow key={r.kind + r.key} data-off={r.key}>
+                <TableCell className="whitespace-normal" title={r.tip}>{r.name}</TableCell>
+                <TableCell className="text-right tabular-nums">{ints(r.n)}</TableCell>
+                <TableCell className="text-right tabular-nums">{money(r.sum, 2)}{r.n < 15 ? <span className="text-xs text-muted-foreground"> ({r.n})</span> : null}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.dn === 0 ? '0' : (r.dn > 0 ? '+' : '−') + ints(Math.abs(r.dn))}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </section>
   );
 }
 
 export function Funnel() {
-  const [d, setD] = useState<Row | null>(null), [err, setErr] = useState('');
+  const [d, setD] = useState<Row | null>(null), [all, setAll] = useState<Row[] | null>(null), [err, setErr] = useState('');
   useEffect(() => {
-    fetch('data/funnel.json?v=' + Date.now()).then(r => { if (!r.ok) throw new Error('funnel.json: HTTP ' + r.status); return r.json(); }).then(setD).catch(e => setErr(String(e.message || e)));
+    const get = (u: string) => fetch(u + '?v=' + Date.now()).then(r => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
+    get('data/funnel.json').then(setD).catch(e => setErr(String(e.message || e)));
+    get('data/funnel-setups.json').then(setAll).catch(e => setErr(String(e.message || e)));
   }, []);
   if (err) return <div className="fan-msg">не загрузилось: {err}</div>;
-  if (!d) return <div className="fan-msg">загрузка…</div>;
+  if (!d || !all) return <div className="fan-msg">загрузка…</div>;
+  const h = d.head, f = d.formation;
   return (
     <div className="space-y-6" data-fn="root">
-      <div className="eq-h"><h2>Воронка</h2><span className="muted small">{d.label} · после комиссий · время GMT+4 · единица — сетап (уровень × монета) и сделка</span></div>
-      <Ladder rows={d.base} title="База: сколько сделок было" note="Сделки V0nt и V1 (fh=0) за те же 30 дней, без ключей TK-747." />
-      <Ladder rows={d.ladder} title="Лестница: правила добавляются сверху по одному (накопительно)" note="Порядок названий зафиксирован до счёта: V1 → старые убийцы выкл. → lm → lz → pp → li → fw. Δ — к предыдущему шагу; в скобках — число сделок, если их меньше 15." />
-      <Seq d={d} />
-      <Variants rows={d.off} ref0="C" title="Один выкл.: правило снято при остальных включённых (вариант C)" note={'Δ — к варианту C. «Впущено» — сделки, которых в C нет; «вытеснено» — сделки C, которых нет при снятом правиле (портфель занят другим). Правила дублируют друг друга: ноль в строке не значит, что правило не режет (см. «один вкл.» и пары).'} />
-      <Variants rows={d.on} ref0="L2" title="Один вкл.: правило поверх базы без всех новых правил (L2)" note="База L2 = V1 со снятыми старыми убийцами; Δ — к ней." />
-      <Variants rows={d.pairs} ref0="C" title="Пары: два самых душащих правила снято вместе" note="Четыре правила с наибольшим числом срезанных сетапов (не по P&L); все шесть пар." />
-      <Meaning d={d} />
+      <div className="eq-h"><h2>Воронка</h2><span className="muted small">{d.label} · после комиссий · время GMT+4</span></div>
+      <p className="text-sm" data-fn="head">
+        30 дней 26.10–24.11: живых сетапов <b>{ints(h.setups)}</b> → кандидатов <b>{ints(h.cands)}</b> → сделок <b>{ints(h.trades)}</b> ({money(h.sum, 2)} $).
+        Фильтр монеты NATR не пройден у <b>{ints(h.natr_fail)}</b> сетапов ({Math.round((h.natr_fail / h.setups) * 100)} %)
+        {h.natr_off ? <>; без него — <b>{ints(h.natr_off.n)}</b> сделок, {money(h.natr_off.sum, 2)} $</> : null}. Найдено на этих данных.
+        {h.v0 ? <span className="text-muted-foreground"> Раньше (база TK-741): {ints(h.v0.n)} сделок {money(h.v0.sum, 2)} $; без часового фильтра: {h.v1 ? ints(h.v1.n) : '—'}.</span> : null}
+      </p>
+      <section data-fn="seq">
+        <h3 className="mb-1 text-base font-semibold">Срез: выберите правило — справа все сетапы, которые оно срезало</h3>
+        <p className="mb-2 text-sm text-muted-foreground">Сетап — уровень на монете. Минута среза — первая минута, когда цена была в зоне входа; на ней видно, какие правила не сданы и с какими значениями. Если уровень убит, пока цена в зоне, а после убийства фильтры были бы сданы, причиной считается убийство.</p>
+        <Browser d={d} all={all} />
+      </section>
+      <OffTable d={d} />
+      <details data-fn="more">
+        <summary className="cursor-pointer text-sm font-semibold">Подробности счёта</summary>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Формирование уровней в периоде: пивотов подтверждено {ints(f.pivots)}, присоединилось к живому уровню {ints(f.joined)}, новых попыток {ints(f.tried)}, отброшено пивотов меньше нужного числа {ints(f.small)}, отменено заколом {ints(f.zakol)}, рождено уровней {ints(f.born)}.
+          Живых сетапов в периоде {ints(f.alive)}: из них {ints(f.pre)} рождены до 26.10 (в «рождено» не входят).
+        </p>
+      </details>
     </div>
   );
 }

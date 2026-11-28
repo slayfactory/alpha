@@ -170,7 +170,7 @@ pub fn flush(l: &FunLocal) {
 }
 
 pub const ROW_HEADER: &str =
-    "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members,zone_min,zone_mask\n";
+    "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members,zone_min,zone_mask,zone_vals,segs\n";
 
 /// Строка уровня: `(монета, номер уровня, первая живая минута периода, минута убийства проколом)`, уровень, `(лучший этап, лучший этап «тени»)`, `(виденные маски, маски тени)`.
 /// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат. `zone` — первая минута периода в зоне входа, маска на ней и значения
@@ -263,6 +263,9 @@ pub fn csv_levels() -> String {
     let (lo, hi) = range();
     let mut t = format!("period_lo_min,{lo}\nperiod_hi_min,{hi}\n");
     for (n, c) in NAMES.iter().zip(&CNT) {
+        t.push_str(&format!("{n},{}\n", c.load(Relaxed)));
+    }
+    for (n, c) in THR_NAMES.iter().zip(&THR) {
         t.push_str(&format!("{n},{}\n", c.load(Relaxed)));
     }
     t

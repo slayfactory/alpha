@@ -60,6 +60,17 @@ def read_trades(root, rid, w, lo_d, hi_d):
     return out
 
 
+LEVEL_COLS = ["sym", "level", "born", "end", "why", "price", "first", "pp_min", "best", "shadow", "seen", "shadow_seen", "members", "zone_min", "zone_mask", "zone_vals", "segs"]
+
+
+def read_levels(p):
+    """Строки уровней: колонки по позициям (бинарь `alpha-tk749v2` печатал заголовок без `zone_vals`, `segs`, хотя строки полные)."""
+    with open(p, encoding="utf-8", newline="") as f:
+        rd = csv.reader(f)
+        next(rd)
+        return [dict(zip(LEVEL_COLS, x)) for x in rd]
+
+
 def masks_of(hexs):
     ws = [int(x, 16) for x in hexs.split(":")]
     v = sum(x << (64 * i) for i, x in enumerate(ws))
@@ -133,7 +144,7 @@ def summary(root, rid, lo, hi, keep=False):
             else:
                 counts[k] += int(v)
         periods[w]["t0_ms"] = t0
-        for r in read_csv("%s/%d-funnel-levels.csv" % (d, CID)):
+        for r in read_levels("%s/%d-funnel-levels.csv" % (d, CID)):
             r["_win"] = w
             rows.append(r)
         for r in read_csv("%s/%d-funnel-sig.csv" % (d, CID)):
