@@ -106,17 +106,70 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
     rep.shots.push(await shot(`${out}/tk752-${W}-header-${dos.i}.png`));
   }
 
+  // ── D. кнопки заявок не двигают масштаб: приблизить колесом, нажать каждую кнопку дважды — окно времени и диапазон цен те же (затем то же после ручного сдвига шкалы цен)
+  {
+    const cb = await page.locator('#tr-detail [data-chart="trade"]').boundingBox();
+    await page.evaluate(() => document.querySelector('#tr-detail [data-chart="trade"]').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);
+    const cb2 = await page.locator('#tr-detail [data-chart="trade"]').boundingBox();
+    const snap = async () => { const d = await dbg(); return {v: d.visible, p: d.price}; };
+    const same = (a, b, m) => { ok(a.v && b.v && a.v.from === b.v.from && a.v.to === b.v.to, `${m}: окно времени ${JSON.stringify(a.v)} → ${JSON.stringify(b.v)}`); ok(a.p && b.p && Math.abs(a.p.hi - b.p.hi) <= 1e-9 * Math.abs(a.p.hi) && Math.abs(a.p.lo - b.p.lo) <= 1e-9 * Math.abs(a.p.lo), `${m}: диапазон цен ${JSON.stringify(a.p)} → ${JSON.stringify(b.p)}`); };
+    await page.mouse.move(cb2.x + cb2.width * 0.55, cb2.y + cb2.height * 0.45);
+    const v0 = await snap();
+    for (let k = 0; k < 3; k++) { await page.mouse.wheel(0, -300); await page.waitForTimeout(120); }
+    const z = await snap();
+    ok(z.v && v0.v && z.v.to - z.v.from < 0.9 * (v0.v.to - v0.v.from), 'приближение сработало: окно ' + (v0.v && Math.round(v0.v.to - v0.v.from)) + ' → ' + (z.v && Math.round(z.v.to - z.v.from)) + ' с');
+    const keys = await page.evaluate(() => [...document.querySelectorAll('#tr-detail [data-og]')].map(b => b.dataset.og));
+    for (const phase of ['автомасштаб', 'шкала цен сдвинута вручную']) {
+      if (phase !== 'автомасштаб') {      // потянуть шкалу цен вверх — автомасштаб выключается, диапазон меняется вручную
+        const ax = cb2.x + cb2.width - 30, ay = cb2.y + cb2.height * 0.4;
+        await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay - 70, {steps: 6}); await page.mouse.up(); rep.clicks++; await page.waitForTimeout(200);
+      }
+      const base = await snap();
+      for (const k of keys) for (let n = 0; n < 2; n++) {
+        await page.click(`#tr-detail [data-og="${k}"]`); rep.clicks++; await page.waitForTimeout(220);
+        same(base, await snap(), `${phase}: «${k}» ${n ? 'включена' : 'выключена'}`);
+      }
+    }
+    rep.notes.push(`масштаб: ${keys.length} кнопок × 2 нажатия × 2 режима — окно времени и диапазон цен без изменений`);
+    await page.click('#tr-detail [data-act="center"]'); rep.clicks++; await page.waitForTimeout(250);
+    await page.evaluate(() => document.getElementById('tr-detail').scrollIntoView({block: 'start'}));
+  }
+
+  // ── E. «Статус»: закрыт по умолчанию, итог одной строкой; открыт — строки без прочерков («не используется»); состояние помнится
+  {
+    const q = () => page.evaluate(() => { const r = document.querySelector('#tr-detail [data-f=review]'); return r ? {open: r.dataset.open, exp: r.querySelector('[data-act=status]').getAttribute('aria-expanded'), sum: (r.querySelector('[data-f=status-sum]') || {}).textContent || null, rows: [...r.querySelectorAll('[data-dg]')].map(e => ({role: e.dataset.dg, t: e.textContent})), h: Math.round(r.getBoundingClientRect().height)} : null; });
+    let st = await q();
+    ok(!!st, 'блок «Статус» есть у сделки с разбором');
+    eq([st.open, st.exp, st.rows.length], ['0', 'false', 0], 'по умолчанию закрыт, строк в DOM нет');
+    ok(/^пивотов \d+ · основной \S+ · проколов \d+ · от постановки \d+ мин$/.test(st.sum || ''), 'итог закрытого блока: «' + st.sum + '»');
+    ok(st.h < 60, 'закрытый блок — одна строка-итог, высота ' + st.h);
+    rep.notes.push('Статус закрыт: ' + st.sum + ' (высота ' + st.h + ' px)');
+    rep.shots.push(await shot(`${out}/tk752-${W}-status-closed.png`));
+    await page.click('#tr-detail [data-f=review] [data-act=status]'); rep.clicks++; await page.waitForTimeout(150);
+    st = await q();
+    eq([st.open, st.exp, st.sum], ['1', 'true', null], 'клик раскрывает, итог скрыт');
+    eq(st.rows.length, raw.dg.length, 'строк в раскрытом блоке == dg файла');
+    ok(st.rows.every(r => !/—/.test(r.t)), 'в строках нет прочерков: ' + st.rows.filter(r => /—/.test(r.t)).map(r => r.t).join(' | '));
+    const empty = raw.dg.filter(d => d[0] !== 'touch' && String(d[4]).split(';').every(part => { const i = part.indexOf('='); return i < 0 || part.slice(i + 1) === ''; })).length;
+    eq(st.rows.filter(r => r.role !== 'touch' && r.t.includes('не используется')).length, empty, 'строк «не используется» == строк dg без значений');
+    ok(st.h < (W > 640 ? 260 : 420), 'раскрытый блок компактный: ' + st.h);
+    rep.shots.push(await shot(`${out}/tk752-${W}-status-open.png`));
+  }
+
   // ── B2. шапка на всех сделках набора (разная длина цен)
   if (W > 640) {
-    const worst = [];
+    const worst = []; let notUsed = 0;
     for (const r of d30) {
       await page.click(`table[data-trt] tbody tr[data-i="${r.i}"]`); rep.clicks++; await ready('1m');
       const q = await page.evaluate(() => { const s = document.querySelector('#tr-detail [data-f=strip]'), l = s.lastElementChild.getBoundingClientRect(), b = s.getBoundingClientRect(); return {sw: s.scrollWidth, cw: s.clientWidth, slack: Math.round(b.right - l.right), ys: (() => { const t = [...document.querySelectorAll('#tr-detail [data-f=toolbar] > :not(.tr-x):not([class*="basis-full"])')].map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }).sort((x, y) => x - y); let n = 0, l = -1e9; for (const y of t) { if (y - l > 10) n++; l = y; } return n; })()}; });
       ok(q.sw <= q.cw + 1 && q.ys === 1, `№${r.i} ${r.sym}: шапка в одну строку без прокрутки (${q.sw}/${q.cw}, строк ${q.ys})`);
+      const rr = await page.evaluate(() => { const e = document.querySelector('#tr-detail [data-f=review]'); return e ? {open: e.dataset.open, rows: [...e.querySelectorAll('[data-dg]')].map(x => x.textContent)} : null; });
+      ok(rr && rr.open === '1' && rr.rows.length > 0 && rr.rows.every(t => !/—/.test(t)), `№${r.i} ${r.sym}: «Статус» остался раскрытым при смене сделки, без прочерков`);
+      notUsed += rr ? rr.rows.filter(t => t.includes('не используется')).length : 0;
       worst.push([q.slack, r.sym]);
     }
     worst.sort((a, b) => a[0] - b[0]);
-    rep.notes.push(`шапка в одну строку у всех ${d30.length} сделок; наименьший запас ${worst[0][0]} px (${worst[0][1]})`);
+    rep.notes.push(`шапка в одну строку у всех ${d30.length} сделок; наименьший запас ${worst[0][0]} px (${worst[0][1]}); строк «не используется» во всех раскрытых блоках: ${notUsed}`);
     await page.click(`table[data-trt] tbody tr[data-i="${dos.i}"]`); rep.clicks++; await ready('1m');
     await page.click('#tr-detail button[data-tf="5m"]'); rep.clicks++; await ready('5m');
   }
@@ -160,6 +213,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
   };
   const dirs = pos0 + 2 < N ? [1, 1, -1] : [-1, -1, 1];
   for (const d of dirs) await step('key', d, `клавиша ${d > 0 ? '→' : '←'}`);
+  eq(await page.evaluate(() => (document.querySelector('#tr-detail [data-f=review]') || {dataset: {}}).dataset.open), '1', 'полный экран, переход стрелками: «Статус» остался раскрытым');
   rep.shots.push(await shot(`${out}/tk752-${W}-fullscreen-after-keys.png`));
   for (const d of dirs) await step('btn', d, `${W <= 640 ? 'касание' : 'клик'} ${d > 0 ? '›' : '‹'}`);
   // края списка: на первой сделке ‹ выключена, на последней › выключена

@@ -16,7 +16,7 @@ let root: Root | null = null;
   // для клик-теста: что сейчас на графике (свечи таймфрейма, отметки, линии, видимый диапазон, координаты точки)
   debug() {
     const c = chartRef.cur;
-    return c ? {tf: c.tf, bars: c.bars, markers: c.markers, lines: c.lines, visible: c.visible(), ready: c.ready, nat: {values: c.nat.values, sig: c.nat.sig, cross: c.nat.cross(), visible: c.nat.visible(), box: c.nat.box()}, ov: c.ov.counts(), drawn: c.ov.drawn(), ovPrices: c.ov.prices()} : null;
+    return c ? {tf: c.tf, bars: c.bars, markers: c.markers, lines: c.lines, visible: c.visible(), ready: c.ready, nat: {values: c.nat.values, sig: c.nat.sig, cross: c.nat.cross(), visible: c.nat.visible(), box: c.nat.box()}, ov: c.ov.counts(), drawn: c.ov.drawn(), ovPrices: c.ov.prices(), price: c.price()} : null;
   },
   ovHit(px: number, py: number) { return chartRef.cur ? chartRef.cur.ov.hit(px, py) : null; },
   ovX(ms: number) { return chartRef.cur ? chartRef.cur.ov.xms(ms) : null; },

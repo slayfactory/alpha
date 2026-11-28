@@ -41,7 +41,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     sum: [...document.querySelectorAll('table[data-trs] tbody tr')].map(r => ({cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     rows: [...document.querySelectorAll('table[data-trt] tbody tr')].map(r => ({i: +r.dataset.i, cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     cnt: (document.getElementById('tr-cnt') || {}).textContent, heads: [...document.querySelectorAll('table[data-trt] thead th')].map(t => t.dataset.sort),
-    detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, sub: document.querySelector('#tr-detail [data-f=sub]').textContent,
+    detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, 
       feats: document.querySelectorAll('#tr-detail .tr-feats, #tr-detail [data-f=setup]').length} : null,      // TK-748: блок признаков сетапа с карточки сделки убран (слово владельца)
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.getElementById('trades').innerText}));
   const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-per button', {timeout: 20000}); };
