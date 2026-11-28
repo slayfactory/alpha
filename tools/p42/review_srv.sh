@@ -36,7 +36,11 @@ step "движок (wc, n1)"
 $PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" 2>&1 | tee "$R/log/rows.log" | tail -3
 [ -s "$R/res/trades.json" ] || die "нет строк сделок (см. $R/log/rows.log)" 3
 step "строки сделок"
-mkdir -p "$PAGE/data"
-TK745_REVIEW="$R" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
-step "упаковка и выкладка data/trades"
+if [ "${NOPAGE:-0}" = 1 ]; then
+  echo "выкладка data/trades пропущена (NOPAGE=1)"
+else
+  mkdir -p "$PAGE/data"
+  TK745_REVIEW="$R" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
+  step "упаковка и выкладка data/trades"
+fi
 echo "ИТОГ $(cat "$R/summary.json") ; всего $(( $(date +%s) - S0 )) с"

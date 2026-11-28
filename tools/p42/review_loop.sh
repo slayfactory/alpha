@@ -7,14 +7,16 @@
 #   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt
 #   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d30)
 #   --lo / --hi  сутки входа ISO (по умолчанию 2026-10-26 … 2026-11-24 — последние 30 суток подготовленных окон wc / n1)
+#   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
+#   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
 #   --app   пересобрать и выложить приложение «Сделки» (София, ≈ 25 с) — после правок tools/p42/trades-app
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-tk743/bin/alpha-tk743; KEYS=""; TAG=d30; LO=2026-10-26; HI=2026-11-24; APP=0
+BIN=/data/p42-tk743/bin/alpha-tk743; KEYS=""; TAG=d30; LO=2026-10-26; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1
 while [ $# -gt 0 ]; do
   case $1 in
-    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;;
+    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;;
     *) echo "неизвестный ключ $1"; sed -n 2,13p "$0"; exit 2;;
   esac
 done
@@ -29,9 +31,10 @@ if [ "$APP" = 1 ]; then
   lap "приложение собрано и выложено"
 fi
 # код на srv (LF; каталоги и архивы не берём)
-tar -cz *.py *.sh *.json *.js 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && tar -xz -C /data/p42-review/code && cd /data/p42-review/code && sed -i "s/\r$//" *.py *.sh'
+[ "$SYNC" = 1 ] && tar -cz *.py *.sh *.json *.js 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && tar -xz -C /data/p42-review/code && cd /data/p42-review/code && sed -i "s/\r$//" *.py *.sh'
 lap "код выложен"
-ssh "${KEY[@]}" "$HOST" "systemctl reset-failed rv-run 2>/dev/null; systemd-run --quiet --wait --pipe --unit rv-run -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 -E THR=${THR:-7} bash /data/p42-review/code/review_srv.sh '$TAG' '$BIN' '$KEYS' '$LO' '$HI'" 2>&1 | tee /tmp/review-loop.log
+UNIT=rv-run-$TAG
+ssh "${KEY[@]}" "$HOST" "systemctl reset-failed $UNIT 2>/dev/null; systemd-run --quiet --wait --pipe --unit $UNIT -p MemoryMax=40G -p CPUQuota=${CPUQ:-490}% -p Nice=10 -E THR=${THR:-7} -E NOPAGE=$NOPAGE bash /data/p42-review/code/review_srv.sh '$TAG' '$BIN' '$KEYS' '$LO' '$HI'" 2>&1 | tee /tmp/review-loop-$TAG.log
 rc=${PIPESTATUS[0]}
 lap "готово (rc=$rc): http://5.231.25.224:8090/#trades — вкладка «30 дней»"
 exit "$rc"
