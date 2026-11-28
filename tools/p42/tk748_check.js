@@ -180,7 +180,8 @@ function indepMetrics(j, pnl, fees) {
   eq([cnt('touch'), cnt('main_pierce'), cnt('inner'), cnt('age'), cnt('tick'), cnt('first_touch'), cnt('consol')], [2, 1, 1, 1, 1, 1, 1], 'строки разбора по ролям');
   const ft = rv.find(x => x.role === 'first_touch'), cs = rv.find(x => x.role === 'consol'), ag = rv.find(x => x.role === 'age'), tc = rv.filter(x => x.role === 'touch');
   ok(ft && ft.t.includes(fmtMs(WC0 + 5085720000)) && ft.t.includes(fmtMs(WC0 + 5086020000)), 'касание: время первого и последнего из журнала: ' + (ft && ft.t));
-  ok(cs && cs.t.includes('в полосе 8') && cs.t.includes('26,7 %') && cs.t.includes(fmtMin(WC0 + 5086020000)), 'проторговка: 8 в полосе, 26,7 %: ' + (cs && cs.t));
+  const cd = Object.fromEntries(((raw.dg.find(d => d[0] === 'consol') || [])[4] || '').split(';').map(q => q.split('=')));      // числа проторговки — из файла сделки (окно fk у набора своё: v1-c 30 мин, v1-own 120), время ближайшего закрытия — из журнала
+  ok(cs && cd.in_band != null && cs.t.includes('окно ' + cd.window_min + ' мин') && cs.t.includes('в полосе ' + cd.in_band + ' (' + (+cd.share_pct).toFixed(1).replace('.', ',') + ' %)') && cs.t.includes(fmtMin(WC0 + 5086020000)), 'проторговка == строка consol файла (' + JSON.stringify(cd) + '): ' + (cs && cs.t));
   ok(ag && ag.t.includes('659 мин') && ag.t.includes('членов 2') && ag.t.includes(fmtMin(WC0 + 5036520000)), 'возраст набора: ' + (ag && ag.t));
   ok(tc.length === 2 && tc.some(x => x.t.includes(fmtMin(WC0 + 5075220000)) && x.t.includes(fmtMin(WC0 + 5083200000))) && tc.some(x => x.t.includes(fmtMin(WC0 + 5036520000)) && x.t.includes(fmtMin(WC0 + 5047200000))), 'пивоты: экстремум и подтверждение: ' + JSON.stringify(tc));
   const rvh = await page.evaluate(() => document.querySelector('#tr-detail [data-f=review]').getBoundingClientRect().height);
