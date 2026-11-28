@@ -42,7 +42,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     rows: [...document.querySelectorAll('table[data-trt] tbody tr')].map(r => ({i: +r.dataset.i, cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     cnt: (document.getElementById('tr-cnt') || {}).textContent, heads: [...document.querySelectorAll('table[data-trt] thead th')].map(t => t.dataset.sort),
     detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, sub: document.querySelector('#tr-detail [data-f=sub]').textContent,
-      setup: Object.fromEntries([...document.querySelectorAll('#tr-detail .tr-feats > div')].map(d => [d.dataset.f, d.querySelector('b').textContent]))} : null,
+      feats: document.querySelectorAll('#tr-detail .tr-feats, #tr-detail [data-f=setup]').length} : null,      // TK-748: блок признаков сетапа с карточки сделки убран (слово владельца)
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.getElementById('trades').innerText}));
   const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-per button', {timeout: 20000}); };
   await go('#trades/main/0');
@@ -134,8 +134,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     ok(d.detail.sub.includes(idx.kinds[x.kind]), 'вид выхода в подписи ' + i);
     ok(d.rows.find(r => r.i === i).sel, 'строка выделена ' + i);
     const ix = k => idx.feats.indexOf(k);
-    const setup = d.detail.setup, fm = {r15: v => num(v, 1, true), r60: v => num(v, 1, true), r240: v => num(v, 1, true), rv60: v => num(v, 1), near: v => num(v * 100, 0), touch: v => String(v), age: v => num(v, 0), turn: v => num(v, 1), stab: v => String(v), hi24: v => num(v, 1), lo24: v => num(v, 1), btc60: v => num(v, 2, true)};
-    eq(setup, Object.fromEntries(idx.feats.map(k => [k, x.f[ix(k)] == null ? '—' : fm[k](x.f[ix(k)])])), 'числа сетапа ' + i);
+    eq(d.detail.feats, 0, 'блока признаков сетапа нет ' + i);
     // TK-742: график — lightweight-charts (подробные проверки — tk742_check.js); здесь: свечи, уровень, вход, выход есть и совпадают с данными сделки
     const g = await page.evaluate(() => ({dbg: window.P42Trades.debug(), box: document.querySelector('#tr-detail [data-chart="trade"]').getBoundingClientRect().width, n: +document.querySelector('#tr-detail [data-chart="trade"]').dataset.n}));
     ok(g.dbg && g.dbg.tf === '1m', 'график: таймфрейм 1м по умолчанию ' + i);

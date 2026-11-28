@@ -138,7 +138,7 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
         eq(Object.keys(lg.t), ['entry', 'exit', 'be', 'level'], tag + ': легенда — четыре линии');
         ok(/вход/.test(lg.t.entry) && /выход/.test(lg.t.exit) && /безубыток/.test(lg.t.be) && /уровень/.test(lg.t.level), tag + ': подписи легенды ' + JSON.stringify(lg.t));
         ok(new Set([lg.sw.entry, lg.sw.exit, lg.sw.be]).size === 3, tag + ': цвета входа, выхода, безубытка различны ' + JSON.stringify(lg.sw));
-        ok(/после комиссий/.test(lg.tip) && /bm=1/.test(lg.tip) && lg.note.includes('Безубыток — цена'), tag + ': пояснение безубытка');
+        ok(/после комиссий/.test(lg.tip) && /bm=1/.test(lg.tip) && !lg.note.includes('Безубыток — цена'), tag + ': пояснение безубытка в подсказке легенды, под графиком текста нет (TK-748)');
         ok(x.be_px > 0 && x.be_px < x.entry_px && (x.entry_px - x.be_px) / x.entry_px < 0.005, `${tag}: безубыток ${x.be_px} чуть ниже входа ${x.entry_px} (шорт, комиссии < 0,5 %)`);
       }
       ok((await page.evaluate(() => window.P42Trades.pix(4, 4, 6, 6, null, 0))) >= 0, tag + ': снимок графика');
