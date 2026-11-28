@@ -97,7 +97,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
   {
     const {rows, r} = await headRows('шапка');
     if (W > 640) { eq(rows, 1, 'шапка на ' + W + ': одна строка'); ok(r.stripScroll.sw <= r.stripScroll.cw + 1, `шапка на ${W}: ничего не скрыто прокруткой (${r.stripScroll.sw} > ${r.stripScroll.cw})`); }
-    else ok(rows <= 3, `шапка на ${W}: не больше трёх строк (${rows})`);      // 390: заголовок / 8 таймфреймов (1с 10с тики + 5 минутных, TK-753) / ⌖ ⤢ + полоса
+    else ok(rows <= 3, `шапка на ${W}: не больше трёх строк (${rows}; TK-753: 8 таймфреймов)`);
     ok(r.pageOverflow <= 0, 'нет перелива страницы вправо: ' + r.pageOverflow);
     eq(r.legend, ['entry', 'exit', 'be', 'level'], 'значения линий: вход / выход / безубыток / уровень');
     eq(r.dup, {sub: 0, legend: 1}, 'значения не дублируются: одна легенда, строки «sub» нет');

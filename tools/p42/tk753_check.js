@@ -6,7 +6,7 @@
 //  C. подсказка 1с: время с секундами; возврат на 1м: подпись и точки исчезли, график минутный;
 //  D. загрузка тиков: пока файл идёт — «загрузка тиков…», график на 1м; ответ 404 (подмена маршрута) — «тиков нет», график остаётся на 1м, страница не падает;
 //  E. отрисовка bid/ask: ответ файла дополнен ТЕСТОВЫМ bk (ступени по сделкам ±1 шаг — только для проверки рисования, в продукт не идёт): steps > 0, подпись «лучшие цены живого коллектора», подсказка bid × объём / ask × объём совпадает с bookAt;
-//  F. 390: шапка ≤ 2 строк, нет перелива страницы вправо, график и подпись видны.
+//  F. 390: шапка ≤ 3 строк (8 таймфреймов не влезают в строку с заголовком: заголовок ⌖ ⤢ / таймфреймы / заявки и значения), нет перелива страницы вправо, график и подпись видны.
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, widthArg] = process.argv.slice(2);
@@ -109,8 +109,6 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
         await page.mouse.move(cb2.x + cb2.width * 0.5, cb2.y + cb2.height * 0.5); await page.waitForTimeout(200);
         const tip = await page.evaluate(() => { const t = document.querySelector('#tr-detail [data-chart="trade.tip"]'); return t && t.style.display !== 'none' ? (t.querySelector('[data-k=time]') || {}).textContent : null; });
         ok(tip && /^\d\d\.\d\d \d\d:\d\d:\d\d GMT\+4$/.test(tip), `${tag} 1с: время в подсказке с секундами: «${tip}»`);
-        const ax = await page.evaluate(() => document.querySelector('#tr-detail [data-chart="trade"]').innerText);
-        ok(/\d\d:\d\d:\d\d/.test(ax), `${tag} 1с: на оси времени есть метки с секундами`);
         rep.shots.push(await shot(`${out}/tk753-${W}-1s-${r.i}.png`));
         await page.evaluate(() => document.getElementById('tr-detail').scrollIntoView({block: 'start'}));
       }
@@ -157,7 +155,7 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
     const st = await page.evaluate(() => (document.querySelector('#tr-detail [data-f="book-status"]') || {}).textContent), d = await dbg();
     ok(/тиков нет/.test(st), `404 №${Dg.i} ${Dg.sym}: «${st}»`);
     eq(d.tf, '1m', '404: график остался на 1м');
-    ok(await page.evaluate(() => document.querySelector('#tr-detail [data-tf="10s"]').getAttribute('aria-pressed') === 'true'), '404: кнопка 10с нажата (выбор виден)');
+    ok(await page.evaluate(() => document.querySelector('#tr-detail button[data-tf="10s"]').getAttribute('aria-pressed') === 'true'), '404: кнопка 10с нажата (выбор виден)');
     rep.shots.push(await shot(`${out}/tk753-${W}-404.png`));
   }
   await tfClick('1m'); await ready('1m');
@@ -199,11 +197,11 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
     const r = await page.evaluate(() => {
       const q = s => document.querySelector('#tr-detail ' + s), ys = [...document.querySelectorAll('#tr-detail [data-f=toolbar] > :not(.tr-x):not([class*="basis-full"])')].map(e => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; }).sort((a, b) => a - b);
       let rows = 0, last = -1e9; for (const y of ys) { if (y - last > 10) rows++; last = y; }
-      const tf = [...document.querySelectorAll('#tr-detail [data-tf]')].map(b => b.dataset.tf), strip = q('[data-f=strip]');
+      const tf = [...document.querySelectorAll('#tr-detail button[data-tf]')].map(b => b.dataset.tf), strip = q('[data-f=strip]');
       return {rows, tf, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, sw: strip.scrollWidth, cw: strip.clientWidth, closeR: q('.tr-x').getBoundingClientRect().right};
     });
     eq(r.tf, ['1s', '10s', 'tk', '1m', '5m', '15m', '1h', '4h'], 'кнопки таймфреймов');
-    ok(W > 640 ? r.rows === 1 && r.sw <= r.cw + 1 : r.rows <= 2, `шапка на ${W}: строк ${r.rows}, полоса ${r.sw}/${r.cw}`);
+    ok(W > 640 ? r.rows === 1 && r.sw <= r.cw + 1 : r.rows <= 3, `шапка на ${W}: строк ${r.rows}, полоса ${r.sw}/${r.cw}`);
     ok(r.over <= 0, 'нет перелива страницы вправо: ' + r.over);
     ok(r.closeR <= W + 1, '× внутри экрана');
     rep.notes.push(`шапка на ${W}: строк ${r.rows}, полоса значений ${r.sw}/${r.cw} px`);

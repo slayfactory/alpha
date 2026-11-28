@@ -144,14 +144,14 @@ function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean;
     <Tooltip key={k}>
       <TooltipTrigger asChild>
         <button data-og={k} data-n={count} aria-pressed={!!show[k]} onClick={() => onToggle(k)} style={{borderLeft: `3px ${dash ? 'dashed' : 'solid'} ${color}`}}
-          className={cn('inline-flex h-7 items-center gap-1 rounded-md border py-0 pl-1.5 pr-1.5 text-xs transition-colors', show[k] ? 'bg-hi text-foreground' : 'text-muted-foreground opacity-60')}>
+          className={cn('inline-flex h-7 items-center gap-1 rounded-md border py-0 pl-1.5 pr-1 text-xs transition-colors', show[k] ? 'bg-hi text-foreground' : 'text-muted-foreground opacity-60')}>
           {label} <b>{count}</b>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-[300px]">{tip}</TooltipContent>
     </Tooltip>);
   return (
-    <div data-f="olegend" role="group" aria-label="Заявки" className="flex shrink-0 items-center gap-1">
+    <div data-f="olegend" role="group" aria-label="Заявки" className="flex shrink-0 items-center gap-0.5">
       {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, SHORT[g] || GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
       {btn('lv', 'уровни', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
     </div>
@@ -163,7 +163,7 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
   const c = lineColors(dark), sw = (color: string, dash?: boolean) => <i className="mr-1 inline-block w-3 align-middle" style={dash ? {borderTop: `2px dashed ${color}`} : {height: 2, background: color}} />;
   const it = (k: string, color: string, label: string, px: number, dash?: boolean, tip?: string) => <span data-lg={k} title={tip || label} tabIndex={tip ? 0 : undefined} className={tip ? 'cursor-help' : undefined}>{sw(color, dash)}<span className="sr-only">{label} </span><b className="text-foreground">{trPx(px)}</b></span>;
   return (
-    <div data-f="legend" className="flex shrink-0 items-center gap-x-2.5 text-xs text-muted-foreground">
+    <div data-f="legend" className="flex shrink-0 items-center gap-x-1.5 text-xs text-muted-foreground">
       {it('entry', c.entry, 'вход', x.entry_px)}
       {it('exit', c.exit, 'выход (ср.)', x.exit_px)}
       <Tooltip>
@@ -197,27 +197,27 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   }, [x.i, wantBook]);
   const navBtn = (d: number, label: string, dis: boolean) => (
     <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (d < 0 ? '←' : '→') + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
-  // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · значения линий · таймфреймы · ⌖ ⤢ · кнопки заявок · ×
+  // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · таймфреймы · ⌖ ⤢ · кнопки заявок и значения линий · ×; TK-753: таймфреймов 8 — на 390 три строки: заголовок ⌖ ⤢ / таймфреймы / заявки и значения
   return (
     <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('mt-5', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
-      <CardHeader data-f="toolbar" className={cn("relative items-center gap-x-2 gap-y-1.5 pb-0", fs && "pr-9")}>
+      <CardHeader data-f="toolbar" className={cn("relative items-center justify-start gap-x-1 gap-y-1.5 pb-0", fs && "pr-9")}>
         {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
         <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
-        <div role="group" aria-label="Таймфрейм" className="inline-flex gap-1 mob:order-2" data-tfs="1">
+        <div role="group" aria-label="Таймфрейм" className="inline-flex gap-0.5 mob:order-5" data-tfs="1">
           {TFS.map(([k, t]) => (
-            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-7 px-1 text-xs mob:h-8" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
+            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-6 px-0.5 text-xs mob:h-8 mob:min-w-7 mob:px-1" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
           ))}
         </div>
         <Tooltip>
-          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="center" aria-label="К сделке" className="h-7 w-7 mob:order-4 mob:h-8 mob:w-8" onClick={() => setReset(r => r + 1)}>⌖</Button></TooltipTrigger>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="center" aria-label="К сделке" className="h-7 w-7 mob:order-2 mob:h-8 mob:w-8" onClick={() => setReset(r => r + 1)}>⌖</Button></TooltipTrigger>
           <TooltipContent>К сделке: вернуть масштаб и центр на сделку</TooltipContent>
         </Tooltip>
         <Tooltip>
-          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="fs" aria-pressed={fs} aria-label={fs ? 'свернуть' : 'на весь экран'} className="h-7 w-7 mob:order-5 mob:h-8 mob:w-8" onClick={() => setFs(!fs)}>{fs ? '⤡' : '⤢'}</Button></TooltipTrigger>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="fs" aria-pressed={fs} aria-label={fs ? 'свернуть' : 'на весь экран'} className="h-7 w-7 mob:order-3 mob:h-8 mob:w-8" onClick={() => setFs(!fs)}>{fs ? '⤡' : '⤢'}</Button></TooltipTrigger>
           <TooltipContent>{fs ? 'свернуть (Esc)' : 'на весь экран: ← → — предыдущая / следующая сделка'}</TooltipContent>
         </Tooltip>
-        <div className="hidden h-0 basis-full mob:order-3 mob:block" />
-        <div data-f="strip" className={cn('relative flex min-w-0 flex-1 items-center gap-x-2.5 overflow-x-auto mob:order-6 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fs ? 'basis-auto' : 'basis-0')}>
+        <div className="hidden h-0 basis-full mob:order-4 mob:block" /><div className="hidden h-0 basis-full mob:order-6 mob:block" />
+        <div data-f="strip" className={cn('relative flex min-w-0 flex-1 items-center gap-x-1.5 overflow-x-auto mob:order-7 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fs ? 'basis-auto' : 'basis-0')}>
           <OrdLegend m={mins} dark={dark} show={show} onToggle={k => { SHOW[k] = !SHOW[k]; bump2(v => v + 1); }} />
           <Legend x={x} dark={dark} />
         </div>
