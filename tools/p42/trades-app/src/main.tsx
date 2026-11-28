@@ -2,6 +2,7 @@ import {createRoot, type Root} from 'react-dom/client';
 import {App} from './App';
 import {bump, shared} from './store';
 import {chartRef} from './components/TradeChart';
+import {Funnel} from './components/Funnel';
 import './styles.css';
 
 // Мост со страницей (tk741_trades.js): mount(элемент #trades-root, TR, setHash) — один раз; sync() — после смены хеша.
@@ -24,4 +25,14 @@ let root: Root | null = null;
   coord(t: number, price: number) { return chartRef.cur ? chartRef.cur.coord(t, price) : null; },
   pix(x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) { return chartRef.cur ? chartRef.cur.pix(x, y, w, h, rgb, tol) : -1; },
   natPix(x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) { return chartRef.cur ? chartRef.cur.nat.pix(x, y, w, h, rgb, tol) : -1; },
+};
+
+// Вкладка «Воронка» (TK-749): страница (tk741_trades.js) зовёт P42Funnel.mount(элемент) один раз; данные — data/funnel.json.
+let fRoot: Root | null = null;
+(window as any).P42Funnel = {
+  mount(el: HTMLElement) {
+    if (fRoot) return;
+    fRoot = createRoot(el);
+    fRoot.render(<Funnel />);
+  },
 };

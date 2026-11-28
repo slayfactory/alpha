@@ -1,0 +1,26 @@
+# TK-749: манифест прогонов воронки (id, keep, ключи поверх V0nt). Порядок названий лестницы зафиксирован до счёта (карточка TK-749, п. 4).
+# лестница: V0nt → V1 (fh=0) → старые убийцы выкл. → +lm → +lz → +pp → +li → +fw (= вариант C TK-747)
+L0	0	
+L1	0	fh=0
+L2	1	fh=0 pk=0 pb=0 ban=0
+L3	0	fh=0 pk=0 pb=0 ban=0 lm=1
+L4	0	fh=0 pk=0 pb=0 ban=0 lm=1 lz=1
+L5	0	fh=0 pk=0 pb=0 ban=0 lm=1 lz=1 pp=1
+L6	0	fh=0 pk=0 pb=0 ban=0 lm=1 lz=1 pp=1 li=1
+L7	1	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1
+# один вкл.: каждое правило поверх базы L2 отдельно (li требует lm)
+on-lm	0	fh=0 pk=0 pb=0 ban=0 lm=1
+on-lz	0	fh=0 pk=0 pb=0 ban=0 lz=1
+on-pp	0	fh=0 pk=0 pb=0 ban=0 pp=1
+on-li	0	fh=0 pk=0 pb=0 ban=0 lm=1 li=1
+on-fw	0	fh=0 pk=0 pb=0 ban=0 fw=30 fk=30 fm=25 fb=1
+# один выкл.: каждое правило снято при остальных включённых (вариант C)
+off-lz	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 lz=0
+off-pp	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 pp=0
+off-li	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 li=0
+off-lm	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 lm=0 li=0
+off-natr	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 natr_min=0
+off-t1h	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 t1h=0
+off-t24	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 t24=0
+off-color	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 color=0
+off-zone	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 e=2

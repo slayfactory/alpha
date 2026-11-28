@@ -1198,6 +1198,8 @@ pub fn candidates_group_fun(
         // TK-749 (воронка): лучший этап уровня в периоде, была ли живая минута, убит ли минутным проколом внутри периода
         let (mut f_best, mut f_alive, mut f_pp, mut f_first) = (0u8, false, None::<usize>, 0usize);
         let (mut f_seen, mut f_sh_seen, mut f_sh_best) = ([0u64; 4], [0u64; 4], 0u8);
+        // первая минута периода в зоне входа (живой уровень) и маска несданных правил на ней
+        let mut f_zone: Option<(usize, u8)> = None;
         for t in lv.born as usize..end {
             let seg0 = seg;
             while seg + 1 < lv.segs.len() && lv.segs[seg + 1].0 as usize <= t {
@@ -1243,6 +1245,9 @@ pub fn candidates_group_fun(
                             let (st, mk) = gate_stage(sym, e, lv, seg, (s, t, lp, nv), touched);
                             f_best = f_best.max(st);
                             f.seen_mask(&mut f_seen, mk);
+                            if f_zone.is_none() {
+                                f_zone = Some((t, mk));
+                            }
                         }
                     }
                     if hi >= zone_lo
@@ -1394,6 +1399,7 @@ pub fn candidates_group_fun(
                 lv,
                 (f_best, f_sh_best),
                 (f_seen, f_sh_seen),
+                f_zone,
             ));
         }
     }

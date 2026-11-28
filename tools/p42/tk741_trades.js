@@ -31,3 +31,17 @@ function renderTrades() {
     else window.P42Trades.sync();
   }).catch(e => { root.replaceChildren(h('div', {class: 'fan-msg'}, 'не загрузилось: ' + (e.message || e))); });
 }
+// ── «Воронка» (TK-749): та же сборка приложения (trades-app), компонент Funnel; данные — data/funnel.json (tk749_report.py), подгружает сам компонент.
+let fnMounted = false;
+function renderFunnel() {
+  const root = document.getElementById('funnel');
+  if (fnMounted) return;
+  if (!root.firstChild) root.append(h('div', {class: 'fan-msg'}, 'загрузка…'));
+  trAssets().then(() => {
+    if (fnMounted) return;
+    fnMounted = true;
+    const app = h('div', {id: 'funnel-root'});
+    root.replaceChildren(app);
+    window.P42Funnel.mount(app);
+  }).catch(e => { root.replaceChildren(h('div', {class: 'fan-msg'}, 'не загрузилось: ' + (e.message || e))); });
+}

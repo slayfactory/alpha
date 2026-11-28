@@ -152,22 +152,23 @@ pub fn flush(l: &FunLocal) {
 }
 
 pub const ROW_HEADER: &str =
-    "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members\n";
+    "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members,zone_min,zone_mask\n";
 
 /// Строка уровня: `(монета, номер уровня, первая живая минута периода, минута убийства проколом)`, уровень, `(лучший этап, лучший этап «тени»)`, `(виденные маски, маски тени)`.
-/// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат.
+/// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат. `zone` — первая минута периода в зоне входа и маска на ней.
 pub fn row(
     (name, li, first, pp): (&str, usize, usize, Option<usize>),
     lv: &super::levels::Level,
     (best, shadow): (u8, u8),
     (seen, sh): ([u64; 4], [u64; 4]),
+    zone: Option<(usize, u8)>,
 ) -> String {
     let hex = |m: [u64; 4]| format!("{:x}:{:x}:{:x}:{:x}", m[0], m[1], m[2], m[3]);
     let members: Vec<String> = lv.mem.first().map_or_else(Vec::new, |m| {
         m.iter().map(|(b, p)| format!("{b}:{p}")).collect()
     });
     format!(
-        "{name},{li},{},{},{},{},{first},{},{best},{shadow},{},{},{}\n",
+        "{name},{li},{},{},{},{},{first},{},{best},{shadow},{},{},{},{},{}\n",
         lv.born,
         if lv.end == u32::MAX {
             -1
@@ -179,7 +180,9 @@ pub fn row(
         pp.map_or(-1, |m| m as i64),
         hex(seen),
         hex(sh),
-        members.join(";")
+        members.join(";"),
+        zone.map_or(-1, |z| z.0 as i64),
+        zone.map_or(0, |z| z.1)
     )
 }
 
