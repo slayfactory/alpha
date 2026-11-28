@@ -6,6 +6,9 @@ import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
 import {BE_TIP, TradeChart, lineColors} from '@/components/TradeChart';
 import {ovColors} from '@/components/overlay';
+import {Metrics} from '@/components/Metrics';
+import {Review} from '@/components/Review';
+import {STAKE, tradeMetrics} from '@/lib/metrics';
 import {GRPS, GRP_RU, GRP_TIP, type Grp} from '@/lib/orders';
 import {TFS, decode, type Minutes} from '@/lib/bars';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
@@ -19,6 +22,7 @@ const TR_F: [string, string, (v: number) => string][] = [
   ['stab', 'Проколов за час', v => String(v)], ['hi24', 'До максимума суток, %', v => num(v, 1)], ['lo24', 'До минимума суток, %', v => num(v, 1)], ['btc60', 'BTC за час, %', v => num(v, 2, true)]];
 const TR_PER: [string, string, string[]][] = [['d30', '30 дней', ['D30']], ['main', 'фев–13.11', ['FJ', 'SEL']], ['JAN', 'январь', ['JAN']], ['N1', '14–24.11', ['N1']], ['all', 'все', ['FJ', 'SEL', 'JAN', 'N1']]];
 
+const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · 500 $ на сделку · время GMT+4 · кластеры найдены на этих данных';
 type Row = Record<string, any>;
 const cellLab = 'mob:before:mb-px mob:before:block mob:before:text-[11.5px] mob:before:font-normal mob:before:text-muted-foreground mob:before:content-[attr(data-lab)]';
@@ -27,7 +31,7 @@ const mobCell = 'mob:whitespace-normal mob:p-0 mob:text-left';
 
 function agg(rs: Row[]) {
   const v = rs.map(x => x.pnl), w = v.filter(x => x > 0), l = v.filter(x => x < 0), st = rs.filter(x => x.kind === 'stop').map(x => x.pnl), s = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  return {n: v.length, sum: s(v), mean: v.length ? s(v) / v.length : null, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, stops: st.length, lps: st.length ? s(st) / st.length : null};
+  return {n: v.length, wins: w.length, sum: s(v), mean: v.length ? s(v) / v.length : null, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, stops: st.length, lps: st.length ? s(st) / st.length : null};
 }
 
 function Summary({idx, rows, cl}: {idx: any; rows: Row[]; cl: number}) {
@@ -39,6 +43,7 @@ function Summary({idx, rows, cl}: {idx: any; rows: Row[]; cl: number}) {
       <TableCell data-f="share" data-lab="Доля, %" className={cn('text-right', cellLab, mobCell)}>{rows.length ? num(a.n / rows.length * 100, 0) : '—'}</TableCell>
       <TableCell data-f="sum" data-lab="Сумма, $" className={cn('text-right', cellLab, mobCell)}>{money(a.sum, 2)}</TableCell>
       <TableCell data-f="mean" data-lab="На сделку, $" className={cn('text-right', cellLab, mobCell)}>{a.mean == null ? '—' : money(a.mean, 2)}</TableCell>
+      <TableCell data-f="win" data-lab="Винрейт" className={cn('text-right', cellLab, mobCell)}>{a.n ? `${a.wins} из ${a.n}` : '—'}</TableCell>
       <TableCell data-f="rr" data-lab="R:R" className={cn('text-right', cellLab, mobCell)}>{a.rr == null ? '—' : num(a.rr, 2)}</TableCell>
       <TableCell data-f="stops" data-lab="Стопов" className={cn('text-right', cellLab, mobCell)}>{String(a.stops)}</TableCell>
       <TableCell data-f="lps" data-lab="$ на стоп" className={cn('text-right', cellLab, mobCell)}>{a.lps == null ? '—' : money(a.lps, 2)}</TableCell>
@@ -49,7 +54,7 @@ function Summary({idx, rows, cl}: {idx: any; rows: Row[]; cl: number}) {
       <TableHeader className="mob:hidden">
         <TableRow className="hover:bg-transparent">
           <TableHead>Кластер</TableHead>
-          {['Сделок', 'Доля, %', 'Сумма, $', 'На сделку, $', 'R:R', 'Стопов', '$ на стоп'].map(t => <TableHead key={t} className="whitespace-normal text-right">{t}</TableHead>)}
+          {['Сделок', 'Доля, %', 'Сумма, $', 'На сделку, $', 'Винрейт', 'R:R', 'Стопов', '$ на стоп'].map(t => <TableHead key={t} title={t === 'Винрейт' ? WIN_TIP : undefined} className="whitespace-normal text-right">{t}</TableHead>)}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -155,7 +160,8 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
 function Detail({idx, x, dark}: {idx: any; x: Row; dark: boolean}) {
   const [, bump2] = useState(0), show = SHOW;
   const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(null), [err, setErr] = useState('');
-  const cl = idx.clusters.find((c: any) => c.id === x.cluster), ix = (k: string) => idx.feats.indexOf(k), kind = idx.kinds[x.kind] || x.kind;
+  const cl = idx.clusters.find((c: any) => c.id === x.cluster), kind = idx.kinds[x.kind] || x.kind;
+  const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * STAKE) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
     let live = true;
     setMins(null); setErr('');
@@ -188,11 +194,8 @@ function Detail({idx, x, dark}: {idx: any; x: Row; dark: boolean}) {
         <OrdLegend m={mins} dark={dark} show={show} onToggle={k => { SHOW[k] = !SHOW[k]; bump2(v => v + 1); }} />
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} tf={tf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
-        <div className="mt-1.5 text-xs text-muted-foreground">Выход — средняя цена всех частей выхода (тейки и остаток) по итоговому результату; отметка стоит на минуте последнего выхода. Свечи собираются из минут; график — TradingView Lightweight Charts™. {BE_TIP} Внизу — NATR30, %: на минуте стоит значение закрытой предыдущей минуты (как у движка), на старших таймфреймах — последней минуты свечи; точка и линия «сигнал» — значение на минуте сигнала.</div>
-        <div className="mt-3 text-xs text-muted-foreground">Картина до сигнала (только прошлое, минуты до входа)</div>
-        <div className="tr-feats mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4 gap-y-2 mob:grid-cols-2" data-f="setup">
-          {TR_F.map(([k, t, f]) => <div key={k} data-f={k} className="flex flex-col"><span className="text-xs text-muted-foreground">{t}</span><b>{x.f[ix(k)] == null ? '—' : f(x.f[ix(k)])}</b></div>)}
-        </div>
+        <Metrics pnl={x.pnl} mt={mt} />
+        {mins ? <Review dg={mins.dg} /> : null}
       </CardContent>
     </Card>
   );

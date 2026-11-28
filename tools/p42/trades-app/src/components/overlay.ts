@@ -41,13 +41,13 @@ export class Overlay implements ISeriesPrimitive<Time> {
   paneViews() { return this.views; }
   set(d: OvData | null) { this.data = d; this.p?.requestUpdate(); }
 
-  /** x по времени в мс. `logicalToCoordinate` (lightweight-charts 4.2.3) даёт 0 для нецелого индекса — берём два соседних целых и интерполируем */
+  /** x по времени в мс — центр свечи, в которую время попадает (на любом таймфрейме; TK-748: отметки не встают между свечами).
+   *  `logicalToCoordinate` (lightweight-charts 4.2.3) даёт 0 для нецелого индекса, поэтому берём только целый номер свечи */
   private x(ms: number | null, edge: number): number {
     const d = this.data!, ts = this.p!.chart.timeScale();
     if (ms == null) return edge;
-    const lg = (ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5, k = Math.floor(lg);
-    const a = ts.logicalToCoordinate(k as Logical), b = ts.logicalToCoordinate((k + 1) as Logical);
-    return a == null || b == null ? edge : (a as number) + (lg - k) * ((b as number) - (a as number));
+    const c = ts.logicalToCoordinate(Math.floor((ms / 1000 + GMT4 - d.b0) / d.tfSec) as Logical);
+    return c == null ? edge : (c as number);
   }
   private y(px: number): number | null { const c = this.series!.priceToCoordinate(px); return c == null ? null : (c as number); }
 

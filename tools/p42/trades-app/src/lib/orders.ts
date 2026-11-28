@@ -15,7 +15,7 @@ export const GRP_TIP: Record<Grp, string> = {
 };
 
 export type Seg = {t0: number; t1: number; px: number; why: number};      // t1 = NaN — до выхода сделки
-export type Ord = {role: string; grp: Grp; lot: number; type: string; pm: number; fpm: number; kind: 'f' | 'c' | 'o'; end: number; endPx: number; note: string; trig: number; segs: Seg[]};
+export type Ord = {role: string; grp: Grp; lot: number; type: string; pm: number; fpm: number; fsz: number; kind: 'f' | 'c' | 'o'; end: number; endPx: number; note: string; trig: number; segs: Seg[]};
 export type LvKind = 'L' | 'V' | 'Z' | 'T' | 'G' | 'X' | 'O';
 export type Lv = {k: LvKind; px: number; a: number | null; b: number | null; x?: any};      // a / b — мс, null — «с начала / до конца данных»
 
@@ -23,10 +23,10 @@ export const grpOf = (role: string): Grp => role === 'e1' || role === 'e2' || ro
 
 export function decodeOrders(raw: any[] | undefined, t0: number): Ord[] {
   return (raw || []).map(r => {
-    const [role, lot, type, pm, kind, end, endPx, note, trig, path, fpm] = r as [string, number, string, number, 'f' | 'c' | 'o', number, number, string, number, number[], number];
+    const [role, lot, type, pm, kind, end, endPx, note, trig, path, fpm, fsz] = r as [string, number, string, number, 'f' | 'c' | 'o', number, number, string, number, number[], number, number | undefined];
     const segs: Seg[] = [], n = path.length / 3;
     for (let i = 0; i < n; i++) segs.push({t0: t0 + path[3 * i], t1: i + 1 < n ? t0 + path[3 * i + 3] : kind === 'o' ? NaN : t0 + end, px: path[3 * i + 1] / 1e8, why: path[3 * i + 2]});
-    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
+    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, fsz: fsz ? fsz / 1e6 : (fpm || 0) * 0.5, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
   });
 }
 
@@ -40,6 +40,16 @@ export function decodeLevels(raw: any[] | undefined, t0: number): Lv[] {
     if (k === 'X') return {k, px: r[1] / 1e8, a: T(r[2]), b: null};
     if (k === 'O') return {k, px: r[1] / 1e8, a: T(r[2]), b: T(r[3]), x: {state: r[4], st: r[5] == null ? null : t0 + r[5], lvl: r[6], end: r[7]}};
     return {k, px: r[1] / 1e8, a: T(r[2]), b: T(r[3])};      // T, G — бар пивота [a, b]
+  });
+}
+
+// TK-747 / TK-748: строки разбора уровня (`dg`): [роль, цена ×1e8, с, до, текст «ключ=значение;…»]; времена `*_ms` в тексте — мс от t0 файла → мс эпохи
+export type Dg = {role: string; px: number; a: number | null; b: number | null; kv: Record<string, string>};
+export function decodeDiag(raw: any[] | undefined, t0: number): Dg[] {
+  return (raw || []).map(r => {
+    const kv: Record<string, string> = {};
+    for (const part of String(r[4]).split(';')) { const i = part.indexOf('='); if (i > 0) { const k = part.slice(0, i).trim(); kv[k] = k.endsWith('_ms') ? String(t0 + Number(part.slice(i + 1))) : part.slice(i + 1); } }
+    return {role: r[0], px: r[1] / 1e8, a: r[2] == null ? null : t0 + r[2], b: r[3] == null ? null : t0 + r[3], kv};
   });
 }
 
