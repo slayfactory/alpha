@@ -142,7 +142,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
     ok(!!st, 'блок «Статус» есть у сделки с разбором');
     eq([st.open, st.exp, st.rows.length], ['0', 'false', 0], 'по умолчанию закрыт, строк в DOM нет');
     ok(/^пивотов \d+ · основной \S+ · проколов \d+ · от постановки \d+ мин$/.test(st.sum || ''), 'итог закрытого блока: «' + st.sum + '»');
-    ok(st.h < 60, 'закрытый блок — одна строка-итог, высота ' + st.h);
+    ok(st.h < (W > 640 ? 60 : 90), 'закрытый блок — итог одной строкой (на 390 — не выше двух), высота ' + st.h);
     rep.notes.push('Статус закрыт: ' + st.sum + ' (высота ' + st.h + ' px)');
     rep.shots.push(await shot(`${out}/tk752-${W}-status-closed.png`));
     await page.click('#tr-detail [data-f=review] [data-act=status]'); rep.clicks++; await page.waitForTimeout(150);

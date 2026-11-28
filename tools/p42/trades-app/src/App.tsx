@@ -262,6 +262,7 @@ export function App() {
   const wasOpen = useRef<number | null>(null);
   const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)
   const goRef = useRef<(d: number) => void>(() => {});
+  useEffect(() => { document.documentElement.style.overflowAnchor = 'none'; }, []);      // TK-752: карточка на миг сжимается при смене сделки (загрузка минуток) — якорение прокрутки обрывало плавный переход к ней, и она оставалась выше окна
   useEffect(() => {
     if (S.open != null && S.open !== wasOpen.current && !fs) requestAnimationFrame(() => document.getElementById('tr-detail')?.scrollIntoView({block: 'start', behavior: 'auto'}));
     wasOpen.current = S.open;

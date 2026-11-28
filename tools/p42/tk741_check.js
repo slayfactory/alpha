@@ -145,7 +145,8 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     ok(g.box <= W + 1, 'график шире окна ' + i);
     if (!shotted) { await shot('detail-' + i); shotted = true; }
     // наведение: подсказка со временем GMT+4
-    await page.waitForTimeout(900);      // страница прокручивается к карточке плавно (scroll-behavior: smooth)
+    // страница прокручивается к карточке плавно (scroll-behavior: smooth); у строк глубоко в таблице путь длиннее 900 мс (график 14 суток тяжелее) — ждём, пока положение не перестанет меняться
+    for (let k = 0, prev = -1; k < 60; k++) { const y = await page.evaluate(() => Math.round(scrollY)); if (y === prev) break; prev = y; await page.waitForTimeout(150); }
     const cb = await page.locator('#tr-detail [data-chart="trade"]').boundingBox();
     await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await page.mouse.move(cb.x + cb.width / 2 + 5, cb.y + cb.height / 2 + 3);
     const tip = await page.evaluate(() => { const t = document.querySelector('#tr-detail [data-chart="trade.tip"]'); return t && t.style.display === 'block' ? t.textContent : ''; });
