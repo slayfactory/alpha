@@ -98,7 +98,7 @@ def pack_setup(rows, off):
         elif role == "next":
             out.append(["X", px, a])
         elif role == "other":
-            m = re.match(r"(live|pk|pb|ban|consumed)(?:@(\d+))?;level=(\d+);end=(\w+)", why)
+            m = re.match(r"(live|pk|pb|pp|ban|consumed)(?:@(\d+))?;level=(\d+);end=(\w+)", why)
             assert m, why
             out.append(["O", px, a, b, m.group(1), int(m.group(2)) + off if m.group(2) else None, int(m.group(3)), m.group(4)])
         elif role in DIAG_ROLES:

@@ -462,6 +462,15 @@ fn build_levels_impl(
                 if why != 0 {
                     levels[id].end = now_u;
                     levels[id].why = why;
+                    // TK-747 (`lr`): прокол основного отменяет сценарий от этого основного; непроколотые и не вышедшие по часовому закрытию члены возвращаются в свободные пивоты
+                    if cfg.lr && why == 2 {
+                        for p in live[li].members.clone() {
+                            let (pm, lm_) = st.get(&p);
+                            if pm >= now_u && lm_ >= now_u {
+                                free.push(p);
+                            }
+                        }
+                    }
                     live.remove(li);
                     continue;
                 }

@@ -284,10 +284,30 @@ fn fw_candidates_start_after_the_wait_and_only_after_a_touch() {
 }
 
 #[test]
+fn fw_touch_counts_only_after_the_level_is_set_not_the_pivot_extremum_before_it() {
+    // уровень мира `level_world` поставлен на BORN; экстремум 2-го пивота (100,05 — в полосе касания 99,975…) — на 120 минут раньше, в первой минуте бара HB + 5
+    let fw = with_keys(&[("fw", "30"), ("fm", "50"), ("fk", "180")]);
+    // fk = 180 > лаг 120: окно касания `[t − fk, t)` без нижней границы `set` захватило бы экстремум пивота — касания после постановки нет, кандидатов быть не должно
+    assert!(
+        cand_minutes(approach_world(None), &fw).is_empty(),
+        "экстремум нового пивота до постановки — не касание"
+    );
+    // настоящее касание после постановки (BORN + 12) — кандидаты появляются, и все не раньше него
+    let on = cand_minutes(approach_world(Some(BORN + 12)), &fw);
+    assert!(!on.is_empty(), "касание после постановки допускает вход");
+    assert!(on.iter().all(|&t| t >= BORN + 30), "{on:?}");
+}
+
+#[test]
 fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
     let bad = |line: &str| parse_variant(line).is_err();
     assert!(bad("x lm=2") && bad("x lz=1 n_bounce=3") && bad("x lm=1 lx=1"));
-    assert!(bad("x fw=30"), "fw без fm");
+    assert!(!bad("x fw=30"), "fw без fm допустим: доли проторговки нет");
+    assert!(bad("x fw=30 fh=4"), "fw при включённом (а), без fm");
+    assert!(bad("x ft=3") && bad("x fw=30 fc=3"), "ft, fc: 0, 1 или 2");
+    assert!(bad("x ft=2") && bad("x fc=0"), "ft, fc — части fw");
+    assert!(!bad("x fw=30 fm=0 ft=0 fc=0") && !bad("x fw=30 ft=2 fc=2"));
+    assert!(bad("x lr=1") && !bad("x lm=1 lr=1"), "lr требует lm = 1");
     assert!(bad("x fw=30 fm=50 fh=4"), "fw при включённом (а)");
     assert!(bad("x fw=200 fm=50 fk=120"), "fw > fk");
     assert!(bad("x fz=4"), "fz упразднён (В-197)");
@@ -303,7 +323,13 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
     let base = Params::base().sig;
     let t0 = cfg_key_text(&base);
     assert!(
-        !t0.contains("lm=") && !t0.contains("fw_min") && !t0.contains("lz=") && !t0.contains("pp=")
+        !t0.contains("lm=")
+            && !t0.contains("fw_min")
+            && !t0.contains("lz=")
+            && !t0.contains("pp=")
+            && !t0.contains("lr=")
+            && !t0.contains("ft=")
+            && !t0.contains("fc=")
     );
     let dbg = format!("{:?}", Params::base());
     assert!(
@@ -311,6 +337,9 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
             && !dbg.contains("lz:")
             && !dbg.contains("fw_min")
             && !dbg.contains("pp:")
+            && !dbg.contains(" lr:")
+            && !dbg.contains(" ft:")
+            && !dbg.contains(" fc:")
     );
     let with = |f: &dyn Fn(&mut SigCfg)| {
         let mut c = base.clone();
@@ -323,11 +352,132 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
         with(&|c| c.lv.lz = true),
         with(&|c| (c.lv.lm, c.lv.lz) = (1, true)),
         with(&|c| c.lv.pp = true),
+        with(&|c| c.lv.li = true),
+        with(&|c| (c.lv.lm, c.lv.li) = (1, true)),
         with(&|c| c.fw_min = 30),
         with(&|c| c.fw_min = 31),
+        with(&|c| (c.lv.lm, c.lv.lr) = (1, true)),
+        with(&|c| (c.fw_min, c.ft) = (30, 0)),
+        with(&|c| (c.fw_min, c.ft) = (30, 2)),
+        with(&|c| (c.fw_min, c.fc) = (30, 0)),
+        with(&|c| (c.fw_min, c.fc) = (30, 2)),
     ];
     let distinct: std::collections::HashSet<&String> = keys.iter().collect();
     assert_eq!(distinct.len(), keys.len(), "{keys:?}");
+}
+
+// ───────────────────────── ft, fc, fm = 0: части правила fw отдельными переключателями (К1) ─────────────────────────
+
+/// `approach_world` с касанием `hi` (закрытие 99,8) в минуте `BORN + 12`: 99,9 — в полосе τ (0,2 % от 100,025 — от 99,825), но не в полосе «шаг цены» (от 99,975).
+fn tau_touch_world(hi: f64) -> Cols {
+    let mut c = approach_world(None);
+    set(&mut c, BORN + 12, 99.8, hi, 99.8, 99.8);
+    c
+}
+
+#[test]
+fn ft_touch_switch_none_tick_band_or_tau_band() {
+    let own = |ft: &'static str| {
+        with_keys(&[
+            ("fw", "30"),
+            ("fm", "0"),
+            ("fc", "0"),
+            ("fk", "60"),
+            ("ft", ft),
+        ])
+    };
+    // ft = 1 (как раньше): касания в полосе «шаг цены» нет — кандидатов нет совсем
+    assert!(cand_minutes(approach_world(None), &own("1")).is_empty());
+    assert!(cand_minutes(tau_touch_world(99.9), &own("1")).is_empty());
+    // ft = 0: отдельного касания нет — вход через `fw` минут после постановки, дальше без ограничения
+    let none = cand_minutes(approach_world(None), &own("0"));
+    assert_eq!(none.first(), Some(&(BORN + 30)));
+    assert!(none.iter().any(|&t| t > BORN + 72), "{none:?}");
+    // ft = 2: полоса τ, касание в любой минуте после постановки (не только в последних fk)
+    assert!(cand_minutes(approach_world(None), &own("2")).is_empty());
+    let tau = cand_minutes(tau_touch_world(99.9), &own("2"));
+    assert_eq!(tau.first(), Some(&(BORN + 30)));
+    assert!(
+        tau.iter().any(|&t| t > BORN + 72),
+        "касание старше fk допуск не отнимает: {tau:?}"
+    );
+    // касание в полосе τ на минуте 12 — не раньше неё: кандидаты только после касания и ожидания
+    assert!(tau.iter().all(|&t| t > BORN + 12));
+}
+
+#[test]
+fn fc_close_rule_off_beyond_tolerance_or_at_the_level() {
+    let lp = px(101.0);
+    let t = SET + 130;
+    // закрытия в окне — на уровне (101,00), в допуске прокола (101,01; шаг мира 0,01 ≤ 0,05 %), за допуском (101,03); fm = 0 — доли нет
+    let world = |cl: f64| closes(t - 120, t, cl);
+    let ok = |cl: f64, fc: u8, share: usize| {
+        let mut cfg = wcfg(30, 120, share);
+        cfg.fc = fc;
+        fresh_fw_ok(&world(cl), &cfg, SET, 1, lp, true, t)
+    };
+    assert!(!ok(101.0, 1, 0), "fc = 1: закрытие на уровне — отказ");
+    assert!(!ok(101.01, 1, 0) && !ok(101.03, 1, 0));
+    assert!(ok(101.0, 2, 0), "fc = 2: на уровне допустимо");
+    assert!(ok(101.01, 2, 0), "fc = 2: в допуске прокола допустимо");
+    assert!(!ok(101.03, 2, 0), "fc = 2: за допуском — отказ");
+    assert!(ok(101.0, 0, 0) && ok(101.03, 0, 0), "fc = 0: правила нет");
+    // fm = 0: доли проторговки нет — далёкие закрытия (90) не мешают; fm = 50 — доля нужна
+    assert!(ok(90.0, 1, 0), "fm = 0: без доли");
+    assert!(!ok(90.0, 1, 50), "fm = 50: закрытий в полосе нет");
+    // fm задан, fc = 0: доля считается, закрытие на уровне долю не пополняет и не запрещено
+    assert!(!ok(90.0, 0, 50));
+}
+
+// ───────────────────────── lr: непроколотые члены возвращаются в свободные после прокола основного (К2) ─────────────────────────
+
+#[test]
+fn lr_pierced_main_returns_the_unpierced_members_to_free_pivots() {
+    let low = (98.0, 97.6);
+    let top = |h: f64| (h, h - 0.4);
+    // A = 100,15 (бар 1), B = 100,00 (бар 4): основной — ближний, B; бар 8 (максимум 100,10) прокалывает B дальше допуска 0,05, A (100,15) не тронут; бар 8 — сам новый пивот
+    let spec = [
+        (99.0, 98.6),
+        top(100.15),
+        (98.5, 98.1),
+        low,
+        top(100.0),
+        low,
+        low,
+        low,
+        (100.10, 99.7),
+        low,
+        low,
+        low,
+    ];
+    let lv = |lr: &'static str| {
+        levels_of(
+            bars_world(&spec),
+            &with_keys(&[("lm", "1"), ("li", "1"), ("lr", lr)]),
+            Side::Long,
+        )
+    };
+    let off = lv("0");
+    assert_eq!(off.len(), 1, "без lr отменённый сетап уносит A");
+    assert_eq!((off[0].end as usize, off[0].why), ((HB + 9) * 60, 2));
+    let on = lv("1");
+    assert_eq!(
+        on.len(),
+        2,
+        "с lr A возвращается и входит в сетап с новым пивотом"
+    );
+    assert_eq!(
+        (on[0].end, on[0].why),
+        (off[0].end, 2),
+        "первый сетап прежний"
+    );
+    assert_eq!(on[1].segs[0].1, px(100.10), "ближний — новый пивот");
+    let mut m = on[1].mem[0].clone();
+    m.sort_unstable();
+    assert_eq!(
+        m,
+        vec![(HB as u32 + 1, px(100.15)), (HB as u32 + 8, px(100.10))]
+    );
 }
 
 // ───────────────────────── pp: любой минутный прокол, допуск 1 шаг ≤ 0,05 % ─────────────────────────
