@@ -17,7 +17,7 @@ function Cell({v, d = 0}: {v: number | null | undefined; d?: number}) {
 const sgn = (v: number | undefined) => (v == null ? '' : v === 0 ? '0' : (v > 0 ? '+' : '−') + ints(Math.abs(v)));
 
 function Scroll({children}: {children: React.ReactNode}) {
-  return <div className="overflow-x-auto rounded-md border">{children}</div>;
+  return <div className="overflow-x-auto rounded-md border [&_table]:min-w-[760px]">{children}</div>;
 }
 
 function Ladder({rows, title, note}: {rows: Row[]; title: string; note?: string}) {
@@ -124,7 +124,7 @@ function ExDetail({e}: {e: Row}) {
   return (
     <div className="space-y-1 p-2 text-sm" data-fn="ex">
       <div><b>{String(e.sym).replace(/USDT$/, '')}</b> · уровень {num(e.price, e.price >= 1 ? 4 : 6)} · окно {e.win} · с {trDT(e.start)}{e.zone ? ` · в зоне с ${trDT(e.zone)}` : ' · в зону не входила'}{e.pp ? ` · убит проколом ${trDT(e.pp)}` : ''}{e.end ? ` · конец жизни ${trDT(e.end)}` : ''}</div>
-      <div className="text-muted-foreground">первый убийца по времени: {ru(e.first)} · единственный убийца: {ru(e.sole)}{e.fail_all && e.fail_all.length ? ` · не сдано на каждой минуте: ${ru(e.fail_all)}` : ''}</div>
+      <div className="text-muted-foreground">{e.cat === 'trade' || !/^(g_|l_)/.test(e.cat) ? 'на первой минуте в зоне не сданы' : 'первый убийца по времени'}: {ru(e.first)} · единственный убийца: {ru(e.sole)}{e.fail_all && e.fail_all.length ? ` · не сдано на каждой минуте: ${ru(e.fail_all)}` : ''}</div>
       {t ? <div>сделка: {money(t.pnl, 2)} $ · {trDT(t.entry)} → {trDT(t.exit)}{t.i != null ? <> · <a className="underline" href={`#trades/d30/0/${t.i}`}>график сделки №{t.i}</a></> : null}</div> : null}
       <ExChart e={e} />
     </div>

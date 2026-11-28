@@ -1,8 +1,8 @@
 // Цвета — переменные страницы (tk593_template.html: :root и html.dark), своих у приложения нет: тема переключается на странице.
-// Стили ограничены корнями #trades-root («Сделки») и #funnel-root («Воронка», TK-749), preflight выключен — остальная страница не затрагивается.
+// Стили ограничены корнем #trades-root, preflight выключен — остальная страница не затрагивается.
 export default {
   darkMode: 'class',
-  important: ':is(#trades-root, #funnel-root)',
+  important: '#trades-root',
   content: ['./src/**/*.{ts,tsx}'],
   corePlugins: {preflight: false},
   theme: {

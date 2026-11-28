@@ -187,10 +187,9 @@ def manifest(p):
 
 
 def cut_counts(c):
-    """Сетапов (уровней периода), не прошедших правило — по лучшей минуте (последовательно, в порядке проверок движка); формирование — события периода."""
+    """Сетапов (уровней периода), не прошедших правило — по лучшей минуте (последовательно, в порядке проверок движка). Закол (lz) считает пары пивотов, а не сетапы, — в ранжирование пар не входит."""
     cats = c["cats"]
-    return {"pp": cats.get("l_pp", 0), "li": cats.get("l_li", 0), "natr": cats.get("g_natr", 0), "t1h": cats.get("g_t1h", 0), "t24": cats.get("g_t24", 0),
-            "zone": cats.get("l_none", 0), "lz": c["counts"].get("zakol", 0)}
+    return {"pp": cats.get("l_pp", 0), "li": cats.get("l_li", 0), "natr": cats.get("g_natr", 0), "t1h": cats.get("g_t1h", 0), "t24": cats.get("g_t24", 0), "zone": cats.get("l_none", 0)}
 
 
 def cmd_pairs(root, man, out_path):

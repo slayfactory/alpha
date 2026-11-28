@@ -1,0 +1,7 @@
+# TK-749: пары из четырёх самых душащих правил варианта C (по числу срезанных сетапов): natr 5494, li 313, t1h 80, t24 62
+pair-natr-li	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 natr_min=0 li=0
+pair-natr-t1h	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 natr_min=0 t1h=0
+pair-natr-t24	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 natr_min=0 t24=0
+pair-li-t1h	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 li=0 t1h=0
+pair-li-t24	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 li=0 t24=0
+pair-t1h-t24	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 fw=30 fk=30 fm=25 fb=1 t1h=0 t24=0

@@ -31,13 +31,23 @@ function renderTrades() {
     else window.P42Trades.sync();
   }).catch(e => { root.replaceChildren(h('div', {class: 'fan-msg'}, 'не загрузилось: ' + (e.message || e))); });
 }
-// ── «Воронка» (TK-749): та же сборка приложения (trades-app), компонент Funnel; данные — data/funnel.json (tk749_report.py), подгружает сам компонент.
-let fnMounted = false;
+// ── «Воронка» (TK-749): свой пакет trades-app/funnel.js + funnel.css (тот же исходник приложения, но отдельная сборка: «Сделки» при выкладке не затрагиваются); данные — data/funnel.json (tk749_report.py), подгружает сам компонент.
+let fnMounted = false, fnBoot = null;
+function fnAssets() {
+  if (fnBoot) return fnBoot;
+  fnBoot = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'trades-app/funnel.css';
+    const js = document.createElement('script'); js.src = 'trades-app/funnel.js'; js.onload = ok; js.onerror = () => no(new Error('trades-app/funnel.js не загрузился'));
+    document.head.append(css, js);
+  });
+  fnBoot.catch(() => { fnBoot = null; });
+  return fnBoot;
+}
 function renderFunnel() {
   const root = document.getElementById('funnel');
   if (fnMounted) return;
   if (!root.firstChild) root.append(h('div', {class: 'fan-msg'}, 'загрузка…'));
-  trAssets().then(() => {
+  fnAssets().then(() => {
     if (fnMounted) return;
     fnMounted = true;
     const app = h('div', {id: 'funnel-root'});
