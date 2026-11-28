@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 sys.path.insert(0, __file__.rsplit("/", 1)[0] if "/" in __file__ else ".")
 import tk754_pack as P  # noqa: E402
 
+SCOPE = {w: (lo, hi) for _, _, w, lo, hi in P.SETS["main"]["src"]}
+
 # набор → (q по осям natr t1h t24 wait share touch close, ступень зоны); ось вне набора — как в базе v1-own (NATR 0,4 %, час 500k, сутки 12M, ожидание 30, зона 0,15 %)
 BASE = dict(natr=8, t1h=4, t24=3, wait=4, share=0, touch=0, close=0, zone=2)
 SETS = {
@@ -57,7 +59,7 @@ def engine_trades(root, gid):
             raise SystemExit("нет trades.csv у %s/%s: %s" % (gid, win, g))
         with open(g[0], encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
-                if P.day_idx(t0 + int(r["entry_ms"]), win) < 0:
+                if P.day_idx(t0 + int(r["entry_ms"]), *SCOPE[win], "2026-10-26") < 0:
                     continue
                 res[(win, r["sym"], int(r["level"]), t0 + int(r["sig_ms"]))] = (t0 + int(r["entry_ms"]), float(r["net"]))
     return res
@@ -69,7 +71,7 @@ def main(root, upath, only=""):
     t0 = {}
     for part, win in (("sel", "wc"), ("n1", "n1")):
         t0[win] = None
-    bad_total, lines = 0, []
+    bad_total, lines, dump = 0, [], {}
     for gid, over in SETS.items():
         if only and gid not in only.split(","):
             continue
@@ -89,6 +91,7 @@ def main(root, upath, only=""):
         se = sum(v[1] for v in e_by.values())
         sb = sum(v[1] for v in b_by.values())
         bad = len(miss_b) + len(miss_e) + len(diff)
+        dump[gid] = dict(theta=th, engine=dict(n=len(e_by), sum=round(se, 4)), browser=dict(n=len(b_by), sum=round(sb, 4)), bad=bad)
         bad_total += bad
         pct = 0.0 if bad == 0 else abs(sb - se) / max(abs(se), 1e-9) * 100
         lines.append("%s: движок %d сделок %.2f $; браузер %d сделок %.2f $; расхождений %d (нет в браузере %d, нет в движке %d, разные %d); Σ-разница %.3f %%" %
@@ -96,6 +99,7 @@ def main(root, upath, only=""):
         for k in (miss_b + miss_e + diff)[:6]:
             lines.append("    %s движок %s браузер %s" % (k, e_by.get(k), b_by.get(k)))
     print("\n".join(lines))
+    json.dump(dump, open(upath.rsplit("/", 1)[0] + "/gate24.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("ГЕЙТ 2.4: %s (расхождений всего %d)" % ("PASS" if bad_total == 0 else "FAIL", bad_total))
     return 0 if bad_total == 0 else 1
 

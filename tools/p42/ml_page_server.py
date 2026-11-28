@@ -2,11 +2,80 @@
 """Сервер страницы П-42 (srv :8090) — как `python -m http.server`, плюс Cache-Control (TK-696):
 страница, описи и всё без версии — no-cache (браузер сверяет каждый раз, 304 — если не менялось);
 пакеты веера с ?v=<версия данных> — на год, адрес меняется вместе с данными.
+TK-754: ручка «пересчитать движком» интерактивной «Воронки» — POST /api/recalc {q: [7 целых], zone: целое} и GET /api/recalc?h=<хэш>. Ключи движка собираются здесь из белого списка
+(ступени сетки как в src/breakout/universe.rs), произвольной строки в запуск не попадает; один движок за раз (занят — ответ «занято: <юнит>»); результат кэшируется по хэшу ключей.
 Запуск: python3 ml_page_server.py <порт> <каталог>   (юнит ml-page-8090, ставит ml_page_update.sh)."""
 import functools
+import hashlib
 import http.server
+import json
+import os
+import subprocess
 import sys
+import time
 from urllib.parse import parse_qs, urlsplit
+
+# ступени сетки по осям (как tk754_pack.AXES / universe.rs): значение ключа движка по номеру ступени q = 1…N (0 — правило выкл.)
+NATR = ["0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.35", "0.4", "0.45", "0.5", "0.55", "0.6", "0.65", "0.7", "0.75", "0.8", "0.85", "0.9", "0.95", "1"]
+T1H = ["0.1", "0.2", "0.3", "0.5", "0.75", "1", "2"]
+T24 = ["3", "6", "12", "24", "48"]
+WAIT = ["5", "10", "15", "30", "60", "120"]
+SHARE = ["10", "25", "50"]
+ZONES = ["0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.4", "0.5", "0.75", "1", "1.5", "2"]
+BASE_KEYS = "fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fk=30 fb=1"     # структура уровней — база v1-own; пороговые ключи — из набора
+RECALC = "/data/p42-tk754/recalc"
+CODE = "/data/p42-tk754/code"
+LIMITS = [len(NATR), len(T1H), len(T24), len(WAIT), len(SHARE), 1, 1]
+
+
+def keys_of(q, zone):
+    """Набор → строка ключей движка; None — набор не из белого списка."""
+    if not (isinstance(q, list) and len(q) == 7 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= m for x, m in zip(q, LIMITS))):
+        return None
+    if not (isinstance(zone, int) and not isinstance(zone, bool) and 0 <= zone < len(ZONES)):
+        return None
+    g = lambda arr, i: arr[i - 1] if i else "0"      # noqa: E731
+    return "%s natr_min=%s t1h=%s t24=%s fw=%s fm=%s ft=%d fc=%d e=%s" % (BASE_KEYS, g(NATR, q[0]), g(T1H, q[1]), g(T24, q[2]), WAIT[q[3] - 1] if q[3] else "1", g(SHARE, q[4]), q[5], q[6], ZONES[zone])
+
+
+def busy_units():
+    out = subprocess.run(["systemctl", "list-units", "--no-legend", "--state=active", "tk7*-run*", "rv-run*"], capture_output=True, text=True, timeout=20).stdout
+    return [ln.split()[0] for ln in out.splitlines() if ln.split()]
+
+
+def state_of(h):
+    d = "%s/%s" % (RECALC, h)
+    if os.path.exists(d + "/result.json"):
+        return {"state": "done", "h": h, "result": json.load(open(d + "/result.json", encoding="utf-8"))}
+    if os.path.exists(d + "/error.txt"):
+        msg = open(d + "/error.txt", encoding="utf-8").read().strip()
+        return {"state": "busy" if msg.startswith("занято") else "error", "h": h, "msg": msg}
+    act = subprocess.run(["systemctl", "is-active", "rv-run-ui-" + h], capture_output=True, text=True, timeout=20).stdout.strip()
+    if act in ("active", "activating"):
+        age = int(time.time() - os.path.getmtime(d)) if os.path.isdir(d) else 0
+        return {"state": "running", "h": h, "msg": "движок считает (%d с)" % age}
+    return {"state": "error", "h": h, "msg": "нет результата"}
+
+
+def start(q, zone):
+    keys = keys_of(q, zone)
+    if keys is None:
+        return {"state": "error", "msg": "набор не из сетки"}
+    h = hashlib.sha1(keys.encode()).hexdigest()[:12]
+    if os.path.exists("%s/%s/result.json" % (RECALC, h)):
+        return state_of(h)
+    b = [u for u in busy_units() if u != "rv-run-ui-" + h]
+    if b:
+        return {"state": "busy", "h": h, "msg": "занято: " + ", ".join(b)}
+    if subprocess.run(["systemctl", "is-active", "-q", "rv-run-ui-" + h]).returncode == 0:
+        return {"state": "running", "h": h, "msg": "уже считает"}
+    subprocess.run(["systemctl", "reset-failed", "rv-run-ui-" + h], capture_output=True)
+    os.makedirs("%s/%s" % (RECALC, h), exist_ok=True)
+    subprocess.run(["rm", "-f", "%s/%s/error.txt" % (RECALC, h)])
+    r = subprocess.run(["systemd-run", "--quiet", "--unit", "rv-run-ui-" + h, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-E", "THR=7", "bash", CODE + "/tk754_recalc.sh", h, keys], capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        return {"state": "error", "h": h, "msg": "не запустилось: " + r.stderr.strip()[:200]}
+    return {"state": "running", "h": h, "msg": "запущено"}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -15,6 +84,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pack = u.path.startswith("/data/fan/") and u.path.endswith(".gz") and "v" in parse_qs(u.query)
         self.send_header("Cache-Control", "public, max-age=31536000, immutable" if pack else "no-cache")
         super().end_headers()
+
+    def _json(self, obj, code=200):
+        b = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        u = urlsplit(self.path)
+        if u.path == "/api/recalc":
+            h = (parse_qs(u.query).get("h") or [""])[0]
+            return self._json(state_of(h) if h and all(c in "0123456789abcdef" for c in h) and len(h) == 12 else {"state": "error", "msg": "нет хэша"})
+        return super().do_GET()
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/api/recalc":
+            return self._json({"state": "error", "msg": "нет такой ручки"}, 404)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            return self._json(start(body.get("q"), body.get("zone")))
+        except Exception as e:      # noqa: BLE001
+            return self._json({"state": "error", "msg": "запрос: %s" % str(e)[:150]}, 400)
 
 
 if __name__ == "__main__":

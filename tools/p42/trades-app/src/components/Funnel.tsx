@@ -3,6 +3,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {ints, money, num, trDT} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
 import {SetupChart, type SetupMeta} from './SetupChart';
+import {Builder} from './Builder';
 
 // ── вкладка «Воронка» (TK-749 v2): какое правило срезало какие сетапы. Данные: data/funnel.json (сводка), data/funnel-setups.json (все сетапы с причиной и значениями правил), data/funnel/<№>.json (минутки сетапа);
 // всё строит tk749_report.py. Минута среза — первая минута периода в зоне входа; одна причина на сетап; метка «найдено на этих данных».
@@ -188,7 +189,7 @@ function OffTable({d}: {d: Row}) {
   );
 }
 
-export function Funnel() {
+function BaseFunnel() {
   const [d, setD] = useState<Row | null>(null), [all, setAll] = useState<Row[] | null>(null), [err, setErr] = useState('');
   useEffect(() => {
     const get = (u: string) => fetch(u + '?v=' + Date.now()).then(r => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
@@ -200,7 +201,7 @@ export function Funnel() {
   const h = d.head, f = d.formation;
   return (
     <div className="space-y-6" data-fn="root">
-      <div className="eq-h"><h2>Воронка</h2><span className="muted small">{d.label} · после комиссий · время GMT+4</span></div>
+      <div className="muted small">{d.label} · после комиссий · время GMT+4</div>
       <p className="text-sm" data-fn="head">
         30 дней 26.10–24.11: живых сетапов <b>{ints(h.setups)}</b> → кандидатов <b>{ints(h.cands)}</b> → сделок <b>{ints(h.trades)}</b> ({money(h.sum, 2)} $).
         Фильтр монеты NATR не пройден у <b>{ints(h.natr_fail)}</b> сетапов ({Math.round((h.natr_fail / h.setups) * 100)} %)
@@ -219,6 +220,21 @@ export function Funnel() {
           Формирование уровней в периоде: пивотов подтверждено {ints(f.pivots)}, присоединилось к живому уровню {ints(f.joined)}, новых попыток {ints(f.tried)}, отброшено пивотов меньше нужного числа {ints(f.small)}, отменено заколом {ints(f.zakol)}, рождено уровней {ints(f.born)}.
           Живых сетапов в периоде {ints(f.alive)}: из них {ints(f.pre)} рождены до 26.10 (в «рождено» не входят).
         </p>
+      </details>
+    </div>
+  );
+}
+
+// TK-754: вкладка = конструктор набора правил (Builder, мгновенный счёт по границе Парето) + срез базы v1-own TK-749 (грузится по раскрытию)
+export function Funnel() {
+  const [base, setBase] = useState(false);
+  return (
+    <div className="space-y-6" data-fn="shell">
+      <div className="eq-h"><h2>Воронка</h2><span className="muted small">набор правил на сетке порогов · после комиссий · время GMT+4</span></div>
+      <Builder />
+      <details data-fn="base" onToggle={e => setBase((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary className="cursor-pointer text-base font-semibold">Срез базы v1-own — как было (TK-749)</summary>
+        <div className="mt-3">{base ? <BaseFunnel /> : null}</div>
       </details>
     </div>
   );
