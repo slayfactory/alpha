@@ -50,7 +50,7 @@ export type ChartApi = {
 };
 export const chartRef: {cur: ChartApi | null} = {cur: null};
 
-export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x: Trade; minutes: Minutes; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>}) {
+export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show, tall}: {x: Trade; minutes: Minutes; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>; tall?: boolean}) {
   const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), tipRef = useRef<HTMLDivElement>(null);
   const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; link: ISeriesApi<'Line'>; mkE: ISeriesApi<'Line'>; mkX: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
   const tfSec = TFS.find(t => t[0] === tf)![2];
@@ -290,7 +290,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
 
   return (
     <div className="relative">
-      <div ref={box} data-chart="trade" className="h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]" />
+      <div ref={box} data-chart="trade" className={tall ? 'h-[calc(100dvh-300px)] min-h-[300px] w-full overflow-hidden rounded-md border' : 'h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]'} />
       <div className="relative mt-1.5">
         <div ref={nbox} data-chart="trade.natr" className="h-[92px] w-full overflow-hidden rounded-md border mob:h-[80px]" />
         <span data-f="natr-label" className="pointer-events-none absolute left-2 top-1 z-10 text-[11px] text-muted-foreground">NATR30, %</span>

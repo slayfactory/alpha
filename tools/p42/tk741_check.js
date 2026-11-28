@@ -131,7 +131,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     eq(d.hash, `#trades/main/0/${i}`, 'хеш сделки ' + i);
     ok(d.detail && d.detail.i === i, 'карточка сделки ' + i);
     ok(d.detail.title.startsWith(x.sym), 'заголовок: ' + d.detail.title);
-    ok(d.detail.sub.includes(idx.kinds[x.kind]), 'вид выхода в подписи ' + i);
+    ok((await page.evaluate(() => window.P42Trades.debug().markers.map(m => m.text).join('|'))).includes(idx.kinds[x.kind]), 'вид выхода в метке выхода на графике ' + i);      // TK-752: подпись «sub» убрана из шапки (одна строка), вид выхода — в метке на графике
     ok(d.rows.find(r => r.i === i).sel, 'строка выделена ' + i);
     const ix = k => idx.feats.indexOf(k);
     eq(d.detail.feats, 0, 'блока признаков сетапа нет ' + i);
