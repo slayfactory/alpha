@@ -40,12 +40,12 @@ def test_counts_and_known_names():
 
 
 def test_engine_keys_base_and_search():
-    """TK-678: 108 ключей движка в наборах p*, ключи master-версии params.rs — все на странице; оси перебора среди столбцов таблицы — ровно пять."""
+    """TK-678: 116 ключей движка в наборах p*, ключи master-версии params.rs — все на странице; оси перебора среди столбцов таблицы — ровно пять."""
     import re
     f = load("ml_features.json")
     feats = [(s, x) for s in f["sets"] for g in s["groups"] for x in g["features"]]
     eng = {x["name"] for s, x in feats if x["src"] == ["engine"]}
-    assert len(eng) == 108 and all(s["id"].startswith("p") and s["numbers"] == [] for s, x in feats if x["src"] == ["engine"])
+    assert len(eng) == 116 and all(s["id"].startswith("p") and s["numbers"] == [] for s, x in feats if x["src"] == ["engine"])
     rs = open(os.path.join(HERE, "..", "..", "src", "breakout", "params.rs"), encoding="utf-8").read()
     keys = set(re.findall(r'^\s+"([a-z0-9_]+)" =>', rs, re.M)) - {"lo", "hi"}    # значения ключа fo
     assert len(keys) >= 82 and keys <= eng, sorted(keys - eng)
@@ -60,7 +60,7 @@ def test_engine_keys_base_and_search():
     hist = next(s for s in f["sets"] if s["id"] == "history")
     assert {"ok10_d7", "ok10_d14"} <= {x["name"] for g in hist["groups"] for x in g["features"]}
     assert all((x["search"] != "нет") == (x["name"] in ok10) for g in hist["groups"] for x in g["features"])
-    assert sorted(x["n"] for s, x in feats) == list(range(1, 369))
+    assert sorted(x["n"] for s, x in feats) == list(range(1, 377))
     bad = [x["name"] for s, x in feats if len(x["what"].split()) > 12 or re.search(r"TK-|docs/|бп|ключ пула|столбец таблицы", x["what"] + x["base"] + x["search"])]
     assert not bad, bad
 

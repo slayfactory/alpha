@@ -173,6 +173,29 @@ fn min_ms(m: u32) -> String {
     }
 }
 
+/// TK-747 (`lr`, критик цикла Д3): минута первого прокола основного уровня `lv` с `why = 2` — после подтверждения пивота основного high рамы строго выше «цена версии + допуск прокола» (как `Pstat::get`); пусто — не `why = 2` или минуты нет.
+fn pierce_note(sym: &Sym, lv: &Level, s: i64, pt: Option<&PivotMinutes>) -> String {
+    if lv.why != 2 || lv.end == u32::MAX {
+        return String::new();
+    }
+    let (Some(pt), Some(&(_, main)), Some(mem)) = (pt, lv.segs.last(), lv.mem.last()) else {
+        return String::new();
+    };
+    let conf = mem
+        .iter()
+        .filter(|e| e.1 == main)
+        .filter_map(|e| pt.get(e).map(|v| v.1 as usize))
+        .min()
+        .unwrap_or(lv.born as usize);
+    let frame = s * main;
+    let thr = frame + pierce_tol(sym.tick(), frame);
+    (conf..(lv.end as usize).min(sym.o.len()))
+        .find(|&m| sym.o[m] != 0 && (if s > 0 { sym.h[m] } else { -sym.l[m] }) > thr)
+        .map_or(String::new(), |m| {
+            format!(";pierce_ms={}", min_ms(m as u32))
+        })
+}
+
 fn why_name(w: u8) -> &'static str {
     match w {
         1 => "aged",
@@ -266,6 +289,17 @@ impl<'a> SetupCtx<'a> {
         let t = sg.t as usize;
         let si = lv.segs.iter().rposition(|(m, _)| *m <= sg.t).unwrap_or(0);
         let ver_to = |k: usize| -> u32 { lv.segs.get(k + 1).map_or(lv.end, |v| v.0) };
+        // TK-747 (`lm`): минуты экстремума и подтверждения каждого пивота (только при `lm ≠ 0` — файл прежнего ключа не меняется)
+        let pt = if p.sig.lv.lm != 0 {
+            Some(
+                &*self
+                    .piv
+                    .entry(x.sym)
+                    .or_insert_with(|| pivot_minutes(sym, &p.sig.lv, side)),
+            )
+        } else {
+            None
+        };
         // торгуемый уровень и версии цены
         let _ = out.write_str(&key(
             "level",
@@ -273,13 +307,14 @@ impl<'a> SetupCtx<'a> {
             min_ms(lv.born),
             min_ms(lv.end),
             format!(
-                "traded;first_bar={};end={}",
+                "traded;first_bar={};end={}{}",
                 lv.first_bar,
                 if lv.end == u32::MAX {
                     "alive"
                 } else {
                     why_name(lv.why)
-                }
+                },
+                pierce_note(sym, lv, s, pt)
             ),
         ));
         for (k, (m, px)) in lv.segs.iter().enumerate() {
@@ -323,17 +358,6 @@ impl<'a> SetupCtx<'a> {
         // члены активной версии — касания, давшие уровень; выпавшие члены прежних версий
         let tf_ms = p.sig.lv.tf_min as i64 * MIN_MS;
         let cur: &[(u32, i64)] = lv.mem.get(si).map_or(&[], Vec::as_slice);
-        // TK-747 (`lm`): минуты экстремума и подтверждения каждого пивота (только при `lm ≠ 0` — файл прежнего ключа не меняется)
-        let pt = if p.sig.lv.lm != 0 {
-            Some(
-                &*self
-                    .piv
-                    .entry(x.sym)
-                    .or_insert_with(|| pivot_minutes(sym, &p.sig.lv, side)),
-            )
-        } else {
-            None
-        };
         for (bar, px) in cur {
             let a = i64::from(*bar) * tf_ms;
             let times = pt
@@ -540,12 +564,13 @@ impl<'a> SetupCtx<'a> {
                 min_ms(o.born),
                 min_ms(o.end),
                 format!(
-                    "{state};level={j};end={}",
+                    "{state};level={j};end={}{}",
                     if o.end == u32::MAX {
                         "alive"
                     } else {
                         why_name(o.why)
-                    }
+                    },
+                    pierce_note(sym, o, s, pt)
                 ),
             ));
         }

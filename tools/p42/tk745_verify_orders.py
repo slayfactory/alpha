@@ -93,7 +93,7 @@ def csv_levels(rows, t0):
         elif role in ("touch", "touch_gone", "next"):
             out.append(({"touch": "T", "touch_gone": "G", "next": "X"}[role], px, a) + ((b,) if role != "next" else ()))
         elif role == "other":
-            m = re.match(r"(live|pk|pb|ban|consumed)(?:@(\d+))?;level=(\d+);end=(\w+)", why)
+            m = re.match(r"(live|pk|pb|pp|ban|consumed)(?:@(\d+))?;level=(\d+);end=(\w+)", why)
             out.append(("O", px, a, b, m.group(1), int(m.group(2)) + t0 if m.group(2) else None, int(m.group(3)), m.group(4)))
         else:
             raise AssertionError("роль " + role)
