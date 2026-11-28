@@ -57,3 +57,40 @@ fn free_portfolio_blocks_nothing() {
     assert_eq!(f.m_stops, usize::MAX);
     assert_eq!(f.s_glob, usize::MAX);
 }
+
+#[test]
+fn settle_promotes_rows_closed_by_rejected_minutes() {
+    use super::universe::settle;
+    // строка 0 закрывает строки 1 и 2, но входа на ней не было: границу считаем заново — строка 1 (равная строке 2) нужна, строка 2 — нет
+    let lv = vec![vec![
+        (0b1u16, q([5; NAX])),
+        (0b1, q([4; NAX])),
+        (0b1, q([3; NAX])),
+    ]];
+    let mut asked: Vec<Vec<(usize, usize)>> = Vec::new();
+    let (km, st) = settle(&lv, |b| {
+        asked.push(b.to_vec());
+        b.iter().map(|&(_, i)| i != 0).collect()
+    });
+    assert_eq!(asked, vec![vec![(0, 0)], vec![(0, 1)]]);
+    assert_eq!(km, vec![vec![0, 0b1, 0]]);
+    assert_eq!(st, vec![vec![2, 1, 0]]);
+}
+
+#[test]
+fn settle_without_rejections_simulates_front_once() {
+    use super::universe::settle;
+    let lv = vec![vec![
+        (0b11u16, q([2; NAX])),
+        (0b11, q([1; NAX])),
+        (0b01, q([3; NAX])),
+    ]];
+    let mut rounds = 0;
+    let (km, st) = settle(&lv, |b| {
+        rounds += 1;
+        vec![true; b.len()]
+    });
+    assert_eq!(rounds, 1);
+    assert_eq!(km, vec![vec![0b11, 0, 0b01]]);
+    assert_eq!(st, vec![vec![1, 0, 1]]);
+}

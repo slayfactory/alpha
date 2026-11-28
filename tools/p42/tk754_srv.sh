@@ -42,8 +42,8 @@ while IFS=$'\t' read -r ID MODE KEYS; do
     s) EW="P42_UNIVERSE=$FWC P42_UNIVERSE_STAT=1"; EN="P42_UNIVERSE=$FN1 P42_UNIVERSE_STAT=1";;
     *) EW="P42_X=1"; EN="P42_X=1";;
   esac
-  env $EW mass "$ID-sel" --cellset "rv-$ID" --dry --wins wc --sides short || { echo "$ID: движок wc"; bad=$((bad+1)); continue; }
-  env $EN TK700_WINSET=n1 mass "$ID-n1" --cellset "rv-$ID" --wins n1 --sides short || { echo "$ID: движок n1"; bad=$((bad+1)); continue; }
+  ( export $EW; mass "$ID-sel" --cellset "rv-$ID" --dry --wins wc --sides short ) || { echo "$ID: движок wc"; bad=$((bad+1)); continue; }
+  ( export $EN TK700_WINSET=n1; mass "$ID-n1" --cellset "rv-$ID" --wins n1 --sides short ) || { echo "$ID: движок n1"; bad=$((bad+1)); continue; }
   grep -h "вселенная" "$R"/trades/*/*.log "$R"/log/*.log 2>/dev/null | tail -8
   grep -h "вселенная" /data/p42-tk754/runs/$ID/*.log 2>/dev/null | tail -5
   touch "$R/.done"; n=$((n+1)); echo "$ID: $(( $(date +%s) - S )) с (режим $MODE, ключи «$KEYS»)"

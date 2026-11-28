@@ -189,20 +189,6 @@ pub fn local() -> FunLocal {
 static LO: AtomicUsize = AtomicUsize::new(0);
 static HI: AtomicUsize = AtomicUsize::new(0);
 
-/// Строка вселенной: один сигнал сетапа (минута, тик) с исходом.
-#[derive(Clone, Debug)]
-pub struct Row {
-    pub sym: u16,
-    pub level: u32,
-    pub t: u32,
-    pub sig_ms: i64,
-    pub zmask: u16,
-    pub q: [u8; NAX],
-    pub tr: Option<TickTrade>,
-    /// Ступени зоны, на которых строка — граница Парето.
-    pub kmask: u16,
-}
-
 /// Граница Парето: строки одного сетапа в порядке минут; для каждой ступени зоны `k` строка нужна, если нет более ранней строки той же ступени, сдающей все оси не меньше.
 /// Возвращает `kmask` по строкам (строки без исхода в `rows` быть не должны — вызывающий отбирает).
 pub fn pareto(rows: &[(u16, [u8; NAX])]) -> Vec<u16> {
@@ -269,11 +255,231 @@ pub fn jobs(base: &SigCfg, side: Side) -> Result<Vec<(SigCfg, Side)>> {
 
 /// Строка вселенной: `sym,level,t,sig_ms,zmask,kmask,q0..q6,entry_ms,exit_ms,entry_px,kind,takes,net,dist`.
 pub const ROW_HEADER: &str = "sym,level,t,sig_ms,zmask,kmask,natr,t1h,t24,wait,share,touch,close,entry_ms,exit_ms,entry_px,kind,takes,net,dist\n";
-/// Сетап: `sym,level,first_t,n_cand,n_sig,n_out,n_front,q0..q6` — вектор на первой минуте в зоне (самая широкая ступень).
+/// Сетап: `sym,level,first_t,n_cand,n_sig,n_sim,n_front,q0..q6` — вектор на первой минуте в зоне (самая широкая ступень); `n_sim` — сигналов, по которым моделировалась сделка.
 pub const SETUP_HEADER: &str =
-    "sym,level,first_t,n_cand,n_sig,n_out,n_front,natr,t1h,t24,wait,share,touch,close\n";
+    "sym,level,first_t,n_cand,n_sig,n_sim,n_front,natr,t1h,t24,wait,share,touch,close\n";
 
-/// Вселенная: фаза 1 (кандидаты и сигналы всех ступеней зоны), независимые исходы, граница Парето, файлы `<out>/<id>/short-universe.csv`, `short-universe-setups.csv`.
+/// Строка уровня для границы Парето: ступени зоны и квантованный вектор.
+pub type PRow = (u16, [u8; NAX]);
+
+/// Граница Парето с исходами: `levels[l]` — строки уровня по минутам; `sim` получает пачку `(уровень, строка)` и говорит, у каких из них есть исход (вход принят).
+/// Минута без исхода порог не сдаёт и следующих не закрывает: строки без исхода выбывают, граница считается заново, пока на границе не останется несмоделированных строк.
+/// Возвращает `kmask` по строкам и состояние (`1` — исход есть, `2` — входа не было, `0` — не моделировалась: закрыта более ранней строкой с исходом).
+pub fn settle(
+    levels: &[Vec<PRow>],
+    mut sim: impl FnMut(&[(usize, usize)]) -> Vec<bool>,
+) -> (Vec<Vec<u16>>, Vec<Vec<u8>>) {
+    let mut state: Vec<Vec<u8>> = levels.iter().map(|v| vec![0u8; v.len()]).collect();
+    loop {
+        let mut batch: Vec<(usize, usize)> = Vec::new();
+        for (l, rows) in levels.iter().enumerate() {
+            let (alive, idx) = alive_rows(rows, &state[l]);
+            for (j, m) in pareto(&alive).into_iter().enumerate() {
+                if m != 0 && state[l][idx[j]] == 0 {
+                    batch.push((l, idx[j]));
+                }
+            }
+        }
+        if batch.is_empty() {
+            break;
+        }
+        let ok = sim(&batch);
+        for (&(l, i), o) in batch.iter().zip(ok) {
+            state[l][i] = if o { 1 } else { 2 };
+        }
+    }
+    let km = levels
+        .iter()
+        .enumerate()
+        .map(|(l, rows)| {
+            let (alive, idx) = alive_rows(rows, &state[l]);
+            let mut out = vec![0u16; rows.len()];
+            for (j, m) in pareto(&alive).into_iter().enumerate() {
+                out[idx[j]] = m;
+            }
+            out
+        })
+        .collect();
+    (km, state)
+}
+
+/// Строки уровня, не отвергнутые входом (состояние ≠ 2), и их номера.
+fn alive_rows(rows: &[PRow], st: &[u8]) -> (Vec<PRow>, Vec<usize>) {
+    let idx: Vec<usize> = (0..rows.len()).filter(|&i| st[i] != 2).collect();
+    (idx.iter().map(|&i| rows[i]).collect(), idx)
+}
+
+/// Результат монеты: строки файлов и счётчики.
+#[derive(Default)]
+struct CoinOut {
+    text: String,
+    stext: String,
+    n_cand: usize,
+    n_sigs: usize,
+    n_setups: usize,
+    n_sim: usize,
+    n_front: usize,
+    n_rounds: usize,
+}
+
+/// Записи кандидат-минут монеты, накопленные хуками при расчёте её сигналов.
+fn take_recs(name: &str) -> Vec<UniRec> {
+    let mut out = Vec::new();
+    if let Ok(mut r) = ROWS.lock() {
+        let mut keep = Vec::with_capacity(r.len());
+        for (n, v) in r.drain(..) {
+            if n == name {
+                out.extend(v);
+            } else {
+                keep.push((n, v));
+            }
+        }
+        *r = keep;
+    }
+    out
+}
+
+type Sig = (TSig, u16, [u8; NAX]);
+
+/// Одна монета: сигналы всех ступеней зоны → сетапы → граница Парето с исходами (сделки моделируются только на границе, портфель без ограничений) → строки файлов.
+#[allow(clippy::too_many_arguments)]
+fn coin(
+    i: usize,
+    syms: &[Sym],
+    jobs: &[(SigCfg, Side)],
+    p: &Params,
+    free: &PortCfg,
+    side: Side,
+    src: &dyn TradeSrc,
+    stat_only: bool,
+) -> CoinOut {
+    let name = &syms[i].name;
+    let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); jobs.len()];
+    let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); jobs.len()];
+    signals_for_coin(&syms[i], i as u16, jobs, src, &mut outs, &mut ctrs);
+    let recs = take_recs(name);
+    let mut co = CoinOut {
+        n_cand: recs.len(),
+        ..CoinOut::default()
+    };
+    // сигналы: ключ (уровень, мс) → (сигнал, ступени зоны)
+    let mut m: HashMap<(u32, i64), (TSig, u16)> = HashMap::new();
+    for (k, v) in outs.iter().enumerate() {
+        for sg in v {
+            m.entry((sg.level, sg.ms)).or_insert((*sg, 0)).1 |= 1 << k;
+        }
+    }
+    drop(outs);
+    let r: HashMap<(u32, u32), &UniRec> = recs.iter().map(|r| ((r.li, r.t), r)).collect();
+    let mut by_level: HashMap<u32, Vec<Sig>> = HashMap::new();
+    for (sg, zm) in m.into_values() {
+        co.n_sigs += 1;
+        if let Some(rec) = r.get(&(sg.level, sg.t)) {
+            by_level.entry(sg.level).or_default().push((sg, zm, rec.q));
+        }
+    }
+    let mut lvs: Vec<u32> = by_level.keys().copied().collect();
+    lvs.sort_unstable();
+    // сетап: первая минута в зоне и вектор на ней
+    let mut firsts: HashMap<u32, (u32, [u8; NAX], usize)> = HashMap::new();
+    for rec in &recs {
+        let e = firsts.entry(rec.li).or_insert((rec.t, rec.q, 0));
+        e.2 += 1;
+        if rec.t < e.0 {
+            e.0 = rec.t;
+            e.1 = rec.q;
+        }
+    }
+    co.n_setups = firsts.len();
+    let rows: Vec<Vec<Sig>> = lvs
+        .iter()
+        .map(|l| {
+            let mut v = by_level.remove(l).unwrap_or_default();
+            v.sort_unstable_by_key(|x| (x.0.t, x.0.ms));
+            v
+        })
+        .collect();
+    let inp: Vec<Vec<PRow>> = rows
+        .iter()
+        .map(|v| v.iter().map(|x| (x.1, x.2)).collect())
+        .collect();
+    let mut trades: HashMap<(u32, i64), TickTrade> = HashMap::new();
+    let (km, state) = if stat_only {
+        // замер: граница без исходов (оценка сверху)
+        let km = inp.iter().map(|v| pareto(v)).collect::<Vec<_>>();
+        let st = inp.iter().map(|v| vec![0u8; v.len()]).collect::<Vec<_>>();
+        (km, st)
+    } else {
+        settle(&inp, |batch| {
+            co.n_rounds += 1;
+            let mut sigs: Vec<TSig> = batch.iter().map(|&(l, j)| rows[l][j].0).collect();
+            sigs.sort_unstable_by_key(|s| (s.ms, s.dist, s.sym, s.level));
+            co.n_sim += sigs.len();
+            for t in run_tick_xb(syms, &sigs, side, &p.exit, free, src, p.mk, p.ek, p.xb).trades {
+                trades.insert((t.level, t.sig_ms), t);
+            }
+            batch
+                .iter()
+                .map(|&(l, j)| trades.contains_key(&(rows[l][j].0.level, rows[l][j].0.ms)))
+                .collect()
+        })
+    };
+    for (l, lv) in lvs.iter().enumerate() {
+        let mut nf = 0usize;
+        for (j, (sg, zm, q)) in rows[l].iter().enumerate() {
+            let k = km[l][j];
+            if k == 0 {
+                continue;
+            }
+            nf += 1;
+            let Some(tr) = trades.get(&(sg.level, sg.ms)) else {
+                continue;
+            };
+            let _ = writeln!(
+                co.text,
+                "{name},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.6},{}",
+                sg.level,
+                sg.t,
+                sg.ms,
+                zm,
+                k,
+                q[0],
+                q[1],
+                q[2],
+                q[3],
+                q[4],
+                q[5],
+                q[6],
+                tr.entry_ms,
+                tr.exit_ms,
+                tr.entry_px,
+                tr.kind.name(),
+                tr.takes,
+                tr.net,
+                tr.dist
+            );
+        }
+        let n_sim = state[l].iter().filter(|&&s| s != 0).count();
+        if let Some((ft, fq, nc)) = firsts.get(lv) {
+            let _ = writeln!(
+                co.stext,
+                "{name},{lv},{ft},{nc},{},{n_sim},{nf},{},{},{},{},{},{},{}",
+                rows[l].len(),
+                fq[0],
+                fq[1],
+                fq[2],
+                fq[3],
+                fq[4],
+                fq[5],
+                fq[6]
+            );
+        }
+        co.n_front += nf;
+    }
+    co
+}
+
+/// Вселенная: по монетам параллельно — сигналы всех ступеней зоны, граница Парето с независимыми исходами; файлы `<out>/<id>/short-universe.csv`, `short-universe-setups.csv`, `short-universe-stat.csv`.
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     spec: &str,
@@ -295,216 +501,54 @@ pub fn run(
     HI.store(hi, Relaxed);
     ON.store(true, Relaxed);
     let jobs = jobs(&p.sig, side)?;
+    let free = free_port(&p.port);
     let idx: Vec<usize> = (0..syms.len()).collect();
     let parts = par_map(&idx, threads, |&i| {
-        let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); jobs.len()];
-        let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); jobs.len()];
-        signals_for_coin(&syms[i], i as u16, &jobs, src, &mut outs, &mut ctrs);
-        outs
+        coin(i, syms, &jobs, p, &free, side, src, stat_only)
     });
-    eprintln!("вселенная: фаза 1 за {:.1} с", t0.elapsed().as_secs_f64());
     let dir = out.join(id);
     fs::create_dir_all(&dir)?;
-    let mut stat = format!(
-        "key,value
-phase1_s,{:.1}
-",
-        t0.elapsed().as_secs_f64()
-    );
-    let mut recs: HashMap<String, Vec<UniRec>> = HashMap::new();
-    if let Ok(mut r) = ROWS.lock() {
-        for (n, v) in r.drain(..) {
-            recs.entry(n).or_default().extend(v);
-        }
-    }
-    // сигналы монеты: ключ (уровень, мс) → (сигнал, ступени зоны)
-    let mut per_coin: Vec<Vec<(TSig, u16)>> = Vec::with_capacity(syms.len());
-    let (mut n_cand, mut n_sigs) = (0usize, 0usize);
-    for (i, outs) in parts.iter().enumerate() {
-        let mut m: HashMap<(u32, i64), (TSig, u16)> = HashMap::new();
-        for (k, v) in outs.iter().enumerate() {
-            for sg in v {
-                m.entry((sg.level, sg.ms)).or_insert((*sg, 0)).1 |= 1 << k;
-            }
-        }
-        let mut v: Vec<(TSig, u16)> = m.into_values().collect();
-        v.sort_unstable_by_key(|(s, _)| (s.ms, s.dist, s.sym, s.level));
-        n_sigs += v.len();
-        n_cand += recs.get(&syms[i].name).map_or(0, Vec::len);
-        per_coin.push(v);
-    }
-    let n_setups: usize = recs
-        .values()
-        .map(|v| {
-            let mut l: Vec<u32> = v.iter().map(|r| r.li).collect();
-            l.sort_unstable();
-            l.dedup();
-            l.len()
-        })
-        .sum();
-    eprintln!(
-        "вселенная: кандидат-минут {n_cand}, различных сигналов {n_sigs}, сетапов с кандидатами {n_setups}"
-    );
-    let _ = writeln!(
-        stat,
-        "cand_minutes,{n_cand}
-signals,{n_sigs}
-setups,{n_setups}"
-    );
-    // замер размера: граница Парето по сигналам без исходов (оценка сверху для строк с исходом)
-    if stat_only {
-        let mut front = 0usize;
-        for (i, v) in per_coin.iter().enumerate() {
-            let r: HashMap<(u32, u32), [u8; NAX]> = recs
-                .get(&syms[i].name)
-                .map(|x| x.iter().map(|r| ((r.li, r.t), r.q)).collect())
-                .unwrap_or_default();
-            let mut by_level: HashMap<u32, Vec<(u16, [u8; NAX])>> = HashMap::new();
-            for (sg, zm) in v {
-                if let Some(q) = r.get(&(sg.level, sg.t)) {
-                    by_level.entry(sg.level).or_default().push((*zm, *q));
-                }
-            }
-            for rows in by_level.values() {
-                front += pareto(rows).iter().filter(|&&m| m != 0).count();
-            }
-        }
-        eprintln!("вселенная (замер): строк на границе Парето (без исходов) {front}");
-        let _ = writeln!(stat, "front_without_outcomes,{front}");
-        super::tick_cli::write_outputs(&dir, syms, side, &TickResult::empty())?;
-        fs::write(dir.join(format!("{}-universe-stat.csv", side.name())), stat)?;
-        return Ok(());
-    }
-    // независимые исходы: портфель без ограничений, по монетам параллельно
-    let free = free_port(&p.port);
-    let t1 = std::time::Instant::now();
-    let results = par_map(&idx, threads, |&i| {
-        if per_coin[i].is_empty() {
-            return Vec::new();
-        }
-        let sigs: Vec<TSig> = per_coin[i].iter().map(|x| x.0).collect();
-        run_tick_xb(syms, &sigs, side, &p.exit, &free, src, p.mk, p.ek, p.xb).trades
-    });
-    eprintln!("вселенная: исходы за {:.1} с", t1.elapsed().as_secs_f64());
     let mut text = String::from(ROW_HEADER);
     let mut stext = String::from(SETUP_HEADER);
-    let (mut n_out, mut n_front) = (0usize, 0usize);
-    for i in 0..syms.len() {
-        let name = &syms[i].name;
-        let r: HashMap<(u32, u32), &UniRec> = recs
-            .get(name)
-            .map(|x| x.iter().map(|r| ((r.li, r.t), r)).collect())
-            .unwrap_or_default();
-        let trades: HashMap<(u32, i64), &TickTrade> = results[i]
-            .iter()
-            .map(|t| ((t.level, t.sig_ms), t))
-            .collect();
-        // сетапы монеты: уровень → строки с исходом по минутам
-        let mut by_level: HashMap<u32, Vec<Row>> = HashMap::new();
-        for (sg, zm) in &per_coin[i] {
-            let (Some(rec), Some(tr)) = (r.get(&(sg.level, sg.t)), trades.get(&(sg.level, sg.ms)))
-            else {
-                continue;
-            };
-            by_level.entry(sg.level).or_default().push(Row {
-                sym: i as u16,
-                level: sg.level,
-                t: sg.t,
-                sig_ms: sg.ms,
-                zmask: *zm,
-                q: rec.q,
-                tr: Some((*tr).clone()),
-                kmask: 0,
-            });
-        }
-        let mut levels: Vec<u32> = r.keys().map(|k| k.0).collect();
-        levels.sort_unstable();
-        levels.dedup();
-        for lv in levels {
-            let mut first: Option<&UniRec> = None;
-            let mut n_c = 0usize;
-            for rec in r.values().filter(|x| x.li == lv) {
-                n_c += 1;
-                if first.is_none_or(|f| rec.t < f.t) {
-                    first = Some(rec);
-                }
-            }
-            let n_s = per_coin[i].iter().filter(|(s, _)| s.level == lv).count();
-            let mut rows = by_level.remove(&lv).unwrap_or_default();
-            rows.sort_unstable_by_key(|x| (x.t, x.sig_ms));
-            let pm_in: Vec<(u16, [u8; NAX])> = rows.iter().map(|x| (x.zmask, x.q)).collect();
-            let km = pareto(&pm_in);
-            let mut nf = 0usize;
-            for (row, k) in rows.iter_mut().zip(km) {
-                row.kmask = k;
-                if k == 0 {
-                    continue;
-                }
-                nf += 1;
-                let Some(tr) = &row.tr else { continue };
-                let q = row.q;
-                let _ = writeln!(
-                    text,
-                    "{name},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.6},{}",
-                    row.level,
-                    row.t,
-                    row.sig_ms,
-                    row.zmask,
-                    row.kmask,
-                    q[0],
-                    q[1],
-                    q[2],
-                    q[3],
-                    q[4],
-                    q[5],
-                    q[6],
-                    tr.entry_ms,
-                    tr.exit_ms,
-                    tr.entry_px,
-                    tr.kind.name(),
-                    tr.takes,
-                    tr.net,
-                    tr.dist
-                );
-            }
-            n_out += rows.len();
-            n_front += nf;
-            if let Some(f) = first {
-                let q = f.q;
-                let _ = writeln!(
-                    stext,
-                    "{name},{lv},{},{n_c},{n_s},{},{nf},{},{},{},{},{},{},{}",
-                    f.t,
-                    rows.len(),
-                    q[0],
-                    q[1],
-                    q[2],
-                    q[3],
-                    q[4],
-                    q[5],
-                    q[6]
-                );
-            }
-        }
+    let mut tot = CoinOut::default();
+    let mut max_rounds = 0usize;
+    for c in &parts {
+        text.push_str(&c.text);
+        stext.push_str(&c.stext);
+        tot.n_cand += c.n_cand;
+        tot.n_sigs += c.n_sigs;
+        tot.n_setups += c.n_setups;
+        tot.n_sim += c.n_sim;
+        tot.n_front += c.n_front;
+        max_rounds = max_rounds.max(c.n_rounds);
     }
+    eprintln!(
+        "вселенная: кандидат-минут {}, различных сигналов {}, сетапов {}, смоделировано сделок {} (раундов не больше {max_rounds}), строк на границе Парето {}; {:.1} с",
+        tot.n_cand,
+        tot.n_sigs,
+        tot.n_setups,
+        tot.n_sim,
+        tot.n_front,
+        t0.elapsed().as_secs_f64()
+    );
+    let stat = format!(
+        "key,value\ncand_minutes,{}\nsignals,{}\nsetups,{}\nsimulated,{}\nfront_rows,{}\nmax_rounds,{max_rounds}\ntotal_s,{:.1}\n",
+        tot.n_cand,
+        tot.n_sigs,
+        tot.n_setups,
+        tot.n_sim,
+        tot.n_front,
+        t0.elapsed().as_secs_f64()
+    );
     // стандартные файлы прогона (пустые): обвязка `tk700_mass.py` читает `<сторона>-trades.csv` и `-daily.csv`
     super::tick_cli::write_outputs(&dir, syms, side, &TickResult::empty())?;
-    fs::write(dir.join(format!("{}-universe.csv", side.name())), text)?;
-    fs::write(
-        dir.join(format!("{}-universe-setups.csv", side.name())),
-        stext,
-    )?;
-    let _ = writeln!(
-        stat,
-        "rows_with_outcome,{n_out}
-rows_on_front,{n_front}
-total_s,{:.1}",
-        t0.elapsed().as_secs_f64()
-    );
     fs::write(dir.join(format!("{}-universe-stat.csv", side.name())), stat)?;
-    eprintln!(
-        "вселенная: строк с исходом {n_out}, на границе Парето {n_front}; всего {:.1} с",
-        t0.elapsed().as_secs_f64()
-    );
+    if !stat_only {
+        fs::write(dir.join(format!("{}-universe.csv", side.name())), text)?;
+        fs::write(
+            dir.join(format!("{}-universe-setups.csv", side.name())),
+            stext,
+        )?;
+    }
     Ok(())
 }
