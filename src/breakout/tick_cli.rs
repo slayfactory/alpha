@@ -4,6 +4,7 @@
 
 use super::data::{self, Sym, HALF_DAYS, MIN_MS, SCALE, START_DAY};
 use super::ftab::{filter_sigs, FeatTab};
+use super::funnel;
 use super::levels::build_levels_tracked;
 use super::memo::MoveMemo;
 use super::orders::{write_orders_rows, SetupCtx, ORDERS_HEADER, SETUP_HEADER};
@@ -129,6 +130,48 @@ fn write_setup(
         ctx.rows(&mut t, &r.trades, i);
     }
     fs::write(dir.join(format!("{}-setup.csv", side.name())), t)?;
+    Ok(())
+}
+
+/// TK-749 (`P42_FUNNEL`): счётчики уровней `<side>-funnel.csv`, уровни периода `<side>-funnel-levels.csv` (`funnel::ROW_HEADER`) и события после кандидата `<side>-funnel-sig.csv`
+/// (`kind,sym,level,minute,detail`: `sig` — сигнал по ленте; `rej` — отказ портфеля, причина 0 уровень уже торговался, 1 монета занята, 2 пауза монеты, 3 общая пауза, 4 потолок P; `ent` — отказ входа). Только период воронки.
+fn write_funnel(dir: &Path, syms: &[Sym], side: Side, sigs: &[TSig], r: &TickResult) -> Result<()> {
+    let name = side.name();
+    fs::write(dir.join(format!("{name}-funnel.csv")), funnel::csv_levels())?;
+    fs::write(
+        dir.join(format!("{name}-funnel-levels.csv")),
+        funnel::csv_rows(),
+    )?;
+    let (lo, hi) = funnel::range();
+    let inside = |m: usize| m >= lo && m < hi;
+    let mut t = String::from("kind,sym,level,minute,detail\n");
+    for sg in sigs.iter().filter(|x| inside(x.t as usize)) {
+        let _ = writeln!(
+            t,
+            "sig,{},{},{},",
+            syms[usize::from(sg.sym)].name,
+            sg.level,
+            sg.t
+        );
+    }
+    for (si, level, min, why) in r.rej_log.iter().filter(|x| inside(x.2 as usize)) {
+        let _ = writeln!(t, "rej,{},{level},{min},{why}", syms[usize::from(*si)].name);
+    }
+    for (si, level, ms, why) in &r.entry_rej {
+        let m = (*ms / MIN_MS) as usize;
+        if inside(m) {
+            let w = match why {
+                EntryRej::Beyond => "beyond",
+                EntryRej::Stale => "stale",
+                EntryRej::Unfilled => "unfilled",
+                EntryRej::Touched => "touched",
+                EntryRej::NoTick => "notick",
+                EntryRej::NoRoom => "noroom",
+            };
+            let _ = writeln!(t, "ent,{},{level},{m},{w}", syms[usize::from(*si)].name);
+        }
+    }
+    fs::write(dir.join(format!("{name}-funnel-sig.csv")), t)?;
     Ok(())
 }
 
@@ -569,6 +612,13 @@ pub fn run(
     if vs.is_empty() {
         bail!("нет вариантов");
     }
+    // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
+    if let Ok(v) = std::env::var("P42_FUNNEL") {
+        if vs.len() != 1 || wanted_sides().len() != 1 || sig_cache.is_some() {
+            bail!("P42_FUNNEL: один вариант, одна сторона (P42_SIDES), без --sig-cache");
+        }
+        funnel::init(&v)?;
+    }
     if keep_orders {
         // TK-743: журнал заявок — для всех вариантов задания; счёт и `trades.csv` от ключа не зависят
         for (_, p) in &mut vs {
@@ -869,6 +919,9 @@ pub fn run(
             if p.exit.keep_orders {
                 write_orders(&dir, &syms, side, &r)?;
                 write_setup(&dir, &syms, side, p, &sigs[j], &r)?;
+            }
+            if funnel::on() {
+                write_funnel(&dir, &syms, side, &sigs[j], &r)?;
             }
             if p.exit.tape_entry() {
                 write_entry_rej(&dir, &syms, side, &r)?;
