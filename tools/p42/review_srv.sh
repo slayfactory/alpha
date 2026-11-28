@@ -42,5 +42,8 @@ else
   mkdir -p "$PAGE/data"
   TK745_REVIEW="$R" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
   step "упаковка и выкладка data/trades"
+  # TK-753: тики Binance (склад) и bid/ask (живой коллектор, если есть записи) в окне каждой сделки → data/book/<МОНЕТА>-<вход_мс>.json; готовые файлы не пересчитываются
+  python3 -I "$C/tk753_book.py" plan "$PAGE/data/trades" D30 "$R/book-windows.json" 2>&1 | tail -1     && python3 -I "$C/tk753_book.py" build "$R/book-windows.json" "$PAGE/data/book" 2>&1 | tail -2 || echo "тики окон сделок: не собраны (см. tk753_book.py)"
+  step "тики и стакан окон сделок (data/book)"
 fi
 echo "ИТОГ $(cat "$R/summary.json") ; всего $(( $(date +%s) - S0 )) с"
