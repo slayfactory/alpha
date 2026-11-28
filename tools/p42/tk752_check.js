@@ -97,7 +97,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
   {
     const {rows, r} = await headRows('шапка');
     if (W > 640) { eq(rows, 1, 'шапка на ' + W + ': одна строка'); ok(r.stripScroll.sw <= r.stripScroll.cw + 1, `шапка на ${W}: ничего не скрыто прокруткой (${r.stripScroll.sw} > ${r.stripScroll.cw})`); }
-    else ok(rows <= 2, `шапка на ${W}: не больше двух строк (${rows})`);
+    else ok(rows <= 3, `шапка на ${W}: не больше трёх строк (${rows})`);      // 390: заголовок / 8 таймфреймов (1с 10с тики + 5 минутных, TK-753) / ⌖ ⤢ + полоса
     ok(r.pageOverflow <= 0, 'нет перелива страницы вправо: ' + r.pageOverflow);
     eq(r.legend, ['entry', 'exit', 'be', 'level'], 'значения линий: вход / выход / безубыток / уровень');
     eq(r.dup, {sub: 0, legend: 1}, 'значения не дублируются: одна легенда, строки «sub» нет');
@@ -142,7 +142,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
     ok(!!st, 'блок «Статус» есть у сделки с разбором');
     eq([st.open, st.exp, st.rows.length], ['0', 'false', 0], 'по умолчанию закрыт, строк в DOM нет');
     ok(/^пивотов \d+ · основной \S+ · проколов \d+ · от постановки \d+ мин$/.test(st.sum || ''), 'итог закрытого блока: «' + st.sum + '»');
-    ok(st.h < 60, 'закрытый блок — одна строка-итог, высота ' + st.h);
+    ok(st.h < (W > 640 ? 60 : 90), 'закрытый блок — итог одной строкой (на 390 — не выше двух), высота ' + st.h);
     rep.notes.push('Статус закрыт: ' + st.sum + ' (высота ' + st.h + ' px)');
     rep.shots.push(await shot(`${out}/tk752-${W}-status-closed.png`));
     await page.click('#tr-detail [data-f=review] [data-act=status]'); rep.clicks++; await page.waitForTimeout(150);

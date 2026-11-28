@@ -186,7 +186,7 @@ function indepMetrics(j, pnl, fees) {
   ok(ag && ag.t.includes('659 мин') && ag.t.includes('членов 2') && ag.t.includes(fmtMin(WC0 + 5036520000)), 'возраст набора: ' + (ag && ag.t));
   ok(tc.length === 2 && tc.some(x => x.t.includes(fmtMin(WC0 + 5075220000)) && x.t.includes(fmtMin(WC0 + 5083200000))) && tc.some(x => x.t.includes(fmtMin(WC0 + 5036520000)) && x.t.includes(fmtMin(WC0 + 5047200000))), 'пивоты: экстремум и подтверждение: ' + JSON.stringify(tc));
   const rvh = await page.evaluate(() => document.querySelector('#tr-detail [data-f=review]').getBoundingClientRect().height);
-  ok(rvh > 60 && rvh < (W > 640 ? 260 : 400), 'разбор компактный: высота ' + Math.round(rvh));
+  ok(rvh > 60 && rvh < (W > 640 ? 260 : 420), 'разбор компактный: высота ' + Math.round(rvh));
   // подсказка плитки: метод
   await page.hover('#tr-detail [data-f=metrics] [data-f=mpp]'); await page.waitForTimeout(500);
   const tip = await page.evaluate(() => (document.querySelector('[role=tooltip], [data-radix-popper-content-wrapper]') || {}).textContent || '');

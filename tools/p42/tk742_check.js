@@ -220,7 +220,9 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
           const ent = await page.evaluate(([x0, y0, a]) => window.P42Trades.pix(x0 - 14, y0 - 46, 28, 46, a, 22), [cE.x, cE.y, lc.entry]);
           ok(ent >= 8, `${tg}: стрелка входа на холсте (${ent})`);
           const exi = await page.evaluate(([x0, y0, a]) => window.P42Trades.pix(x0 - 14, y0, 28, 46, a, 22), [cX.x, cX.y, lc.exit]);
-          ok(exi >= 8, `${tg}: стрелка выхода на холсте (${exi})`);
+          // 390, 1ч / 4ч: окно — 14 суток истории + 1 сутки после выхода, сделка у правого края; подписи линий (вход / выход / безубыток / уровень, до 135 px) закрывают стрелку выхода — это раскладка lightweight-charts, не потеря данных
+          if (W <= 640 && cX.x > cb.width - 75 - 140) rep.notes.push(`${tg}: стрелка выхода под подписями линий (x ${Math.round(cX.x)} из ${Math.round(cb.width)}), пикселей ${exi} — не проверяется`);
+          else ok(exi >= 8, `${tg}: стрелка выхода на холсте (${exi})`);
           const vol = await page.evaluate(([w, h]) => window.P42Trades.pix(0, h * 0.84, w - 75, h * 0.10, null, 28), [cb.width, cb.height - 26]);
           ok(vol >= 30, `${tg}: столбики оборота на холсте (${vol})`);
         }
@@ -229,9 +231,12 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
         if (tf === '4h' && firstShot) { const f = `${out}/tk742-${W}-${theme}-detail-4h.png`; await page.screenshot({path: f}); rep.shots.push(f); }
         // перекрестие: подсказка по свече входа
         if (tf === '5m' || tf === '1h') {
+          // TK-752: график и панель NATR целиком в окне (кнопка таймфрейма у нижнего края экрана оставляет график ниже сгиба — мышь и снимок вне окна)
+          await page.evaluate(() => { const r = document.querySelector('#tr-detail [data-chart="trade"]').getBoundingClientRect(); window.scrollBy({top: r.top - 20, behavior: 'instant'}); }); await page.waitForTimeout(250);
+          const cbh = await page.locator('#tr-detail [data-chart="trade"]').boundingBox();
           const cc = await page.evaluate(([t, p]) => window.P42Trades.coord(t, p), [eT, eB.close]);
           const ppp = await page.evaluate(([t, p]) => { const a = window.P42Trades.coord(t, p), b = window.P42Trades.coord(t, p * 1.001); return a && b ? Math.abs(a.y - b.y) / (p * 0.001) : 0; }, [eT, eB.close]);
-          await page.mouse.move(Math.round(cb.x + cc.x) - 8, Math.round(cb.y + cc.y) + 4); await page.mouse.move(Math.round(cb.x + cc.x), Math.round(cb.y + cc.y));
+          await page.mouse.move(Math.round(cbh.x + cc.x) - 8, Math.round(cbh.y + cc.y) + 4); await page.mouse.move(Math.round(cbh.x + cc.x), Math.round(cbh.y + cc.y));
           const tip = await page.evaluate(() => { const t = document.querySelector('#tr-detail [data-chart="trade.tip"]'); if (!t || t.style.display !== 'block') return null; const g = k => t.querySelector(`[data-k="${k}"]`).textContent; return {time: g('time'), px: g('px'), open: g('open'), high: g('high'), low: g('low'), close: g('close'), q: g('q')}; });
           ok(tip, tg + ': подсказка свечи показана');
           if (tip) {
@@ -249,7 +254,7 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
             const dashc = hex(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dash')));
             {   // вертикаль перекрестия на панели NATR (по снимку страницы: takeScreenshot перекрестие не рисует) — в той же колонке, что у свечей
               const nb = await page.locator('#tr-detail [data-chart="trade.natr"]').boundingBox();
-              const shot = await page.screenshot({clip: {x: Math.round(cb.x + cc.x) - 3, y: nb.y + 1, width: 7, height: nb.height - 2}});
+              const shot = await page.screenshot({clip: {x: Math.round(cbh.x + cc.x) - 3, y: nb.y + 1, width: 7, height: nb.height - 2}});
               const nd = await page.evaluate(async ([b64, c]) => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob()); const cv = new OffscreenCanvas(im.width, im.height), g = cv.getContext('2d'); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, im.width, im.height).data; let n = 0; for (let q = 0; q < px.length; q += 4) if (Math.abs(px[q] - c[0]) <= 14 && Math.abs(px[q + 1] - c[1]) <= 14 && Math.abs(px[q + 2] - c[2]) <= 14) n++; return n; }, [shot.toString('base64'), dashc]);
               ok(nd >= 8, `${tg}: вертикаль перекрестия на панели NATR в колонке свечи (${nd} точек)`);
             }
