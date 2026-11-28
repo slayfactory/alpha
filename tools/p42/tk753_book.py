@@ -148,10 +148,12 @@ def collector_rows(day, items):
     if not os.path.isdir(dd): return None
     by = {}
     for s, lo, hi in items: by.setdefault(s, []).append((lo, hi))
-    st = {(s, lo): {'rows': [], 'before': None} for s, lo, hi in items}
-    for f in sorted(glob.glob(os.path.join(dd, 'book*.tsv.zst'))):
-        pr = subprocess.Popen('zstd -dc --long=27 "$F" | LC_ALL=C awk -v S="$S" -v E="$E" "$A"', shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1 << 20,
-                              env={**os.environ, 'F': f, 'S': ','.join(sorted(by)), 'E': str(max(hi for v in by.values() for _, hi in v) + 600_000), 'A': AWK})
+    E = str(max(hi for v in by.values() for _, hi in v) + 600_000)
+
+    def one(f):      # один шард: поток zstd | awk (раннее завершение по концу последнего окна), в памяти — только окна
+        part = {(s, lo): {'rows': [], 'before': None} for s, lo, hi in items}
+        pr = subprocess.Popen('zstd -dc --long=27 "$F" | LC_ALL=C awk -v S="$S" -v E="$E" "$A"', shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                              bufsize=1 << 20, env={**os.environ, 'F': f, 'S': ','.join(sorted(by)), 'E': E, 'A': AWK})
         base = None
         for line in pr.stdout:
             c = line.split('	')
@@ -160,12 +162,21 @@ def collector_rows(day, items):
             T = (base + int(c[0])) // 1_000_000 - int(c[1] or 0) - int(c[2] or 0)
             for lo, hi in by[c[3]]:
                 if T > hi: continue
-                x = st[(c[3], lo)]
+                x = part[(c[3], lo)]
                 r = (T, float(c[4]), float(c[5]), float(c[6]), float(c[7]))
                 if T < lo:
                     if x['before'] is None or T >= x['before'][0]: x['before'] = r
                 else: x['rows'].append(r)
         pr.wait()
+        return part
+
+    from concurrent.futures import ThreadPoolExecutor
+    st = {(s, lo): {'rows': [], 'before': None} for s, lo, hi in items}
+    with ThreadPoolExecutor(int(os.environ.get('TK753_JOBS', '4'))) as ex:
+        for part in ex.map(one, sorted(glob.glob(os.path.join(dd, 'book*.tsv.zst')))):
+            for k, x in part.items():
+                st[k]['rows'] += x['rows']
+                if x['before'] is not None and (st[k]['before'] is None or x['before'][0] >= st[k]['before'][0]): st[k]['before'] = x['before']
     return st
 
 
