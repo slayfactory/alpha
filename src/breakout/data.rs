@@ -8,6 +8,7 @@
 use super::par_map;
 use super::tick::mul_div;
 use anyhow::{bail, Context, Result};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -435,6 +436,8 @@ pub struct Sym {
     vol: [OnceLock<Vec<i32>>; 5],
     /// TK-747 (`pp`): шаг цены монеты ×1e8 — наибольший общий делитель всех цен минуток; считается при первом обращении.
     tick: OnceLock<i64>,
+    /// TK-751 (`bt`): шаг цены биржи (Binance USD-M) по минутам — интервалы `(первая минута сетки, шаг ×1e8)` по возрастанию; пусто — монеты нет в файле биржи.
+    ex_ticks: Vec<(u32, i64)>,
     pub fund: Vec<Fund>,
 }
 
@@ -456,7 +459,50 @@ impl Sym {
             bars: Default::default(),
             vol: Default::default(),
             tick: OnceLock::new(),
+            ex_ticks: Vec::new(),
             fund,
+        }
+    }
+
+    /// TK-751 (`bt`): шаг цены биржи по интервалам (`ex_ticks`); вызывается до расчёта, один раз при загрузке.
+    pub fn set_ex_ticks(&mut self, v: Vec<(u32, i64)>) {
+        self.ex_ticks = v;
+    }
+
+    /// Есть ли у монеты шаг биржи (`bt`).
+    pub fn has_ex_ticks(&self) -> bool {
+        !self.ex_ticks.is_empty()
+    }
+
+    /// TK-751 (`bt`, В-172): шаг цены монеты ×1e8 на минуте `m`. `ex = false` — как прежде (`tick`, НОД цен минуток). `ex = true` — шаг биржи (Binance USD-M), действовавший на минуте `m`
+    /// (позднейший шаг к прошлому не применяется); монеты нет в файле биржи — НОД цен минуток.
+    pub fn tick_at(&self, m: usize, ex: bool) -> i64 {
+        if ex && !self.ex_ticks.is_empty() {
+            let k = self
+                .ex_ticks
+                .partition_point(|&(from, _)| from as usize <= m);
+            self.ex_ticks[k.saturating_sub(1)].1
+        } else {
+            self.tick()
+        }
+    }
+
+    /// TK-751 (`bt`): наименьший шаг на минутах `[a, b)` — порог «бар достаточно высок, чтобы содержать прокол» (точная проверка — по минутам с `tick_at`).
+    pub fn tick_min(&self, a: usize, b: usize, ex: bool) -> i64 {
+        if ex && !self.ex_ticks.is_empty() && b > a {
+            let k0 = self
+                .ex_ticks
+                .partition_point(|&(from, _)| from as usize <= a);
+            let k1 = self
+                .ex_ticks
+                .partition_point(|&(from, _)| (from as usize) < b);
+            self.ex_ticks[k0.saturating_sub(1)..k1.max(k0)]
+                .iter()
+                .map(|x| x.1)
+                .min()
+                .unwrap_or_else(|| self.tick())
+        } else {
+            self.tick()
         }
     }
 
@@ -591,6 +637,73 @@ pub fn cache_files(cache: &Path, only: Option<&[String]>) -> Result<Vec<(String,
     }
     files.sort();
     Ok(files)
+}
+
+/// Имя файла шагов цены биржи (Binance USD-M) рядом с `.b42` (TK-751, `tools/p42/tk751_binance_ticks.py`): `symbol,from_ms,tick_e8`, по возрастанию `from_ms` у монеты, первая строка монеты — `from_ms = 0`.
+pub const EX_TICKS_FILE: &str = "tick-sizes.csv";
+
+/// TK-751 (`bt`): разбор файла шагов → интервалы по монетам `(первая минута сетки, шаг ×1e8)`; `from_ms` до начала сетки — минута 0.
+pub fn parse_ex_ticks(text: &str) -> Result<HashMap<String, Vec<(u32, i64)>>> {
+    let mut out: HashMap<String, Vec<(u32, i64)>> = HashMap::new();
+    for (i, line) in text.lines().enumerate().skip(1) {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut it = line.split(',');
+        let (Some(sym), Some(from), Some(tick), None) =
+            (it.next(), it.next(), it.next(), it.next())
+        else {
+            bail!(
+                "{EX_TICKS_FILE}: строка {}: ожидается symbol,from_ms,tick_e8",
+                i + 1
+            );
+        };
+        let from: i64 = from
+            .parse()
+            .with_context(|| format!("строка {}: from_ms", i + 1))?;
+        let tick: i64 = tick
+            .parse()
+            .with_context(|| format!("строка {}: tick_e8", i + 1))?;
+        if tick <= 0 {
+            bail!(
+                "{EX_TICKS_FILE}: строка {}: шаг {tick} не положителен",
+                i + 1
+            );
+        }
+        let min = ((from - t0_ms()).max(0) / MIN_MS) as u32;
+        let v = out.entry(sym.to_string()).or_default();
+        match v.last() {
+            Some(&(m, _)) if m > min => {
+                bail!("{EX_TICKS_FILE}: {sym}: интервалы не по возрастанию")
+            }
+            // два интервала с одной первой минутой — действует поздний
+            Some(&(m, _)) if m == min => {
+                v.pop();
+            }
+            _ => {}
+        }
+        v.push((min, tick));
+    }
+    Ok(out)
+}
+
+/// TK-751 (`bt`): присоединить шаги биржи (Binance USD-M) к монетам. Файла нет — `Ok(0)`; монет без записи (нет на бирже) шаг остаётся «НОД цен минуток» (`Sym::tick_at`). Возвращает число монет с шагом биржи.
+pub fn attach_ex_ticks(syms: &mut [Sym], cache: &Path) -> Result<usize> {
+    let path = cache.join(EX_TICKS_FILE);
+    if !path.is_file() {
+        return Ok(0);
+    }
+    let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
+    let mut tab = parse_ex_ticks(&text).with_context(|| path.display().to_string())?;
+    let mut n = 0;
+    for s in syms.iter_mut() {
+        if let Some(v) = tab.remove(&s.name) {
+            s.set_ex_ticks(v);
+            n += 1;
+        }
+    }
+    Ok(n)
 }
 
 pub fn load_files(files: &[(String, PathBuf)], threads: usize) -> Result<Vec<Sym>> {

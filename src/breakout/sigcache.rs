@@ -42,6 +42,8 @@ pub struct SigCacheCounters {
 pub struct SigCache {
     dir: PathBuf,
     base: [u8; 32],
+    /// TK-751 (`bt`): отпечаток файла шагов биржи (Binance USD-M) (`tick-sizes.csv` рядом с `.b42`) — входит в ключ только у заданий с `bt`.
+    ex_fp: String,
     min_free_bytes: u64,
     read_only: AtomicBool,
     hit: AtomicU64,
@@ -112,6 +114,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         pp,
         li,
         lr,
+        bt,
     } = lv;
     // TK-669: `fg` — в тексте только при ≠ 0 (текст прежних конфигураций не меняется)
     let fg = if *fg_m != 0 {
@@ -158,7 +161,11 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         (false, false, false, false) => String::new(),
         _ => format!(",lm={lm},lz={lz},pp={pp},li={li}"),
     };
-    let lrs = if *lr { ",lr=true" } else { "" };
+    let lrs = format!(
+        "{}{}",
+        if *lr { ",lr=true" } else { "" },
+        if *bt { ",bt=true" } else { "" }
+    );
     let fws = if *fw_min != 0 {
         format!(",fw_min={fw_min}")
     } else {
@@ -317,9 +324,12 @@ impl SigCache {
             }
             h.update(b"\n");
         }
+        let mut hx = Sha256::new();
+        fingerprint(&mut hx, &cache.join(super::data::EX_TICKS_FILE));
         Ok(SigCache {
             dir: o.dir.clone(),
             base: h.finalize().into(),
+            ex_fp: hx.finalize().iter().map(|b| format!("{b:02x}")).collect(),
             min_free_bytes: o.min_free_gb << 30,
             read_only: AtomicBool::new(false),
             hit: AtomicU64::new(0),
@@ -339,6 +349,9 @@ impl SigCache {
         let mut h = Sha256::new();
         h.update(self.base);
         h.update(format!("{}|{}", side.name(), cfg_key_text(cfg)));
+        if cfg.lv.bt {
+            h.update(format!("|ex_ticks={}", self.ex_fp));
+        }
         Some(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
     }
 

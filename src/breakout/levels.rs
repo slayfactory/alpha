@@ -159,6 +159,8 @@ struct Pstat<'a> {
     bars: &'a Bars,
     tfm: usize,
     tick: i64,
+    /// TK-751 (`bt`): шаг цены — шаг биржи (Binance USD-M) на минуте (`Sym::tick_at`), а не `tick` (НОД цен минуток).
+    bt: bool,
     pp: bool,
     memo: HashMap<(u32, i64), (u32, u32)>,
 }
@@ -176,21 +178,45 @@ impl Pstat<'_> {
         if let Some(&v) = self.memo.get(&(p.bar, p.p)) {
             return v;
         }
-        let tol = pierce_tol(self.tick, p.p);
-        let hi_thr = p.p + tol;
-        let cl_thr = p.p + if self.pp { tol } else { 0 };
+        // `bt`: допуск прокола — по шагу биржи на самой минуте; бар проверяется по наименьшему шагу бара (не ниже настоящего порога), минута — точно
+        let bt = self.bt;
+        let tol0 = pierce_tol(self.tick, p.p);
+        let tol_at = |m: usize| {
+            if bt {
+                pierce_tol(self.sym.tick_at(m, true), p.p)
+            } else {
+                tol0
+            }
+        };
         let (mut pierce, mut left) = (u32::MAX, u32::MAX);
         for bb in p.active as usize + 1..self.bars.ok.len() {
             if !self.bars.ok[bb] {
                 continue;
             }
-            if pierce == u32::MAX && self.f.hi(bb) > hi_thr {
-                let from = bb * self.tfm;
-                pierce = (from..from + self.tfm)
-                    .find(|&m| self.sym.o[m] != 0 && self.minute_hi(m) > hi_thr)
-                    .unwrap_or(from) as u32;
+            let from = bb * self.tfm;
+            if pierce == u32::MAX {
+                let bar_tol = if bt {
+                    pierce_tol(self.sym.tick_min(from, from + self.tfm, true), p.p)
+                } else {
+                    tol0
+                };
+                if self.f.hi(bb) > p.p + bar_tol {
+                    let found = (from..from + self.tfm)
+                        .find(|&m| self.sym.o[m] != 0 && self.minute_hi(m) > p.p + tol_at(m));
+                    match found {
+                        Some(m) => pierce = m as u32,
+                        // шаг биржи меняется внутри бара: бар достаточно высок только по меньшему шагу — прокола нет
+                        None if bt => {}
+                        None => pierce = from as u32,
+                    }
+                }
             }
-            if left == u32::MAX && self.f.cl(bb) > cl_thr {
+            let cl_tol = if self.pp {
+                tol_at(from + self.tfm - 1)
+            } else {
+                0
+            };
+            if left == u32::MAX && self.f.cl(bb) > p.p + cl_tol {
                 left = ((bb + 1) * self.tfm) as u32;
             }
             if pierce != u32::MAX && left != u32::MAX {
@@ -383,9 +409,16 @@ fn build_levels_impl(
         0
     };
     // TK-747 (`pp`): закрытие бара за ценой уровня убивает его, если зашло дальше допуска (1 шаг цены ≤ 0,05 %); без `pp` — любое закрытие за ценой
-    let kill_px = |px: i64| {
+    // `bt`: допуск — шаг биржи на последней минуте бара `bb`, закрытие которого проверяется
+    let tfm_u = cfg.tf_min;
+    let kill_px = |px: i64, bb: usize| {
         if cfg.pp {
-            px + pierce_tol(tick, px)
+            let t = if cfg.bt {
+                sym.tick_at(((bb + 1) * tfm_u).saturating_sub(1), true)
+            } else {
+                tick
+            };
+            px + pierce_tol(t, px)
         } else {
             px
         }
@@ -399,6 +432,7 @@ fn build_levels_impl(
         bars,
         tfm: cfg.tf_min,
         tick,
+        bt: cfg.bt,
         pp: cfg.pp,
         memo: HashMap::new(),
     };
@@ -526,7 +560,7 @@ fn build_levels_impl(
                     }
                 }
             }
-            if bars.ok[b] && f.cl(b) > kill_px(mean) {
+            if bars.ok[b] && f.cl(b) > kill_px(mean, b) {
                 levels[id].end = now as u32;
                 levels[id].why = 3;
                 live.remove(li);
@@ -606,7 +640,13 @@ fn build_levels_impl(
                 continue;
             }
             // TK-747 (`lz`): закол — пара, где допускающий (новый) пивот перебил ранний больше чем на допуск, уровень не рождается; пивоты остаются свободными (с третьим дадут каскад)
-            if cfg.lz && is_zakol(&grp, pv, tick) {
+            // `bt`: шаг биржи на минуте подтверждения нового пивота (последняя минута бара `b`)
+            let tick_z = if cfg.bt {
+                sym.tick_at((now_u as usize).saturating_sub(1), true)
+            } else {
+                tick
+            };
+            if cfg.lz && is_zakol(&grp, pv, tick_z) {
                 if count {
                     LZ_CANCELLED.fetch_add(1, Ordering::Relaxed);
                 }
@@ -629,7 +669,7 @@ fn build_levels_impl(
                 }
                 d
             } else {
-                (from_bar + 1..=b).any(|bb| bars.ok[bb] && f.cl(bb) > kill_px(mean))
+                (from_bar + 1..=b).any(|bb| bars.ok[bb] && f.cl(bb) > kill_px(mean, bb))
             };
             if !dead {
                 levels.push(Level {
