@@ -831,7 +831,12 @@ pub fn fresh_fw_ok(
         FW_REJECT[1].fetch_add(1, Ordering::Relaxed);
         return false;
     }
+    // части проторговки (критик цикла, Д2): доля `fm` (0 — нет) и запрет закрытия у уровня `fc` (1 — на уровне и за ним, 2 — дальше допуска прокола, 0 — нет)
+    if cfg.fr_share == 0 && cfg.fc == 0 {
+        return true;
+    }
     let lim = mul_div(lp.abs(), cfg.fr_b_pm, 100_000) as i64;
+    let beyond_tol = lp + pierce_tol(sym.tick(), lp);
     // окно `[t − fk, t)` (критик 15, В-197): допуск пересчитывается на каждой минуте — повторный подход через сутки заново набирает проторговку и касание
     let from = t.saturating_sub(cfg.fr_k);
     let (mut n_in, mut n_data) = (0usize, 0usize);
@@ -841,13 +846,20 @@ pub fn fresh_fw_ok(
         }
         n_data += 1;
         let c = s * sym.c[m];
-        if c >= lp {
+        if match cfg.fc {
+            0 => false,
+            2 => c > beyond_tol,
+            _ => c >= lp,
+        } {
             FW_REJECT[2].fetch_add(1, Ordering::Relaxed);
             return false;
         }
-        if lp - c <= lim {
+        if c < lp && lp - c <= lim {
             n_in += 1;
         }
+    }
+    if cfg.fr_share == 0 {
+        return true;
     }
     // доля — от минут с данными (пустые минуты долю не занижают)
     let ok = n_data > 0 && n_in * 100 >= n_data * cfg.fr_share;
@@ -905,6 +917,7 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         fr_share: 0,
         fr_b_pm: 0,
         fw_min: 0,
+        fc: 0,
         nf: 0,
         ev: 0,
         ea_m: 0,
@@ -1044,7 +1057,15 @@ pub fn candidates_group_tr(
         let fw_on = em.iter().any(|e| e.cfg.fw_min > 0);
         // TK-747 (В-197, критик б): касание — подход к самой цене уровня: high не ниже `lp − допуск прокола` (1 шаг цены, если он ≤ 0,05 % цены; иначе нужен high ≥ lp)
         let ftick = if fw_on { sym.tick() } else { 0 };
-        let touch_band = |lp: i64| lp - pierce_tol(ftick, lp);
+        // `ft` (общий у прохода: входит в ключ состояния уровня): 1 — полоса «шаг цены», касание в `[max(set, t − fk), t)`; 2 — полоса `τ`, касание в любой минуте `[set, t)`; 0 — касания нет (оно — присоединение пивота, уже в `set`)
+        let ftk = cfg.ft;
+        let touch_band = |lp: i64| {
+            if ftk == 2 {
+                lp - mul_div(lp.abs(), cfg.lv.tau_pm, 100_000) as i64
+            } else {
+                lp - pierce_tol(ftick, lp)
+            }
+        };
         let touch_hi = |m: usize| {
             if s > 0 {
                 sym.h[m]
@@ -1054,14 +1075,19 @@ pub fn candidates_group_tr(
         };
         // TK-747 (`fw`): минута последнего касания (по минутам < t); допуск требует касания в последних `fk` минутах
         let fk_max = em.iter().map(|e| e.cfg.fr_k).max().unwrap_or(0);
-        let last_before = |t: usize, band: i64| -> Option<usize> {
-            (t.saturating_sub(fk_max)..t)
+        // касание — подход к уровню ПОСЛЕ постановки версии цены (`set`): экстремум самого нового пивота (до его подтверждения) касанием не считается, окно — `[max(set, t − fk), t)`
+        let last_before = |t: usize, band: i64, set: usize| -> Option<usize> {
+            (if ftk == 2 {
+                set
+            } else {
+                t.saturating_sub(fk_max).max(set)
+            }..t)
                 .rev()
                 .find(|&m| sym.o[m] != 0 && touch_hi(m) >= band)
         };
         let mut last_touch: Option<usize> = None;
         if fw_on {
-            last_touch = last_before(lv.born as usize, touch_band(s * price));
+            last_touch = last_before(lv.born as usize, touch_band(s * price), lv.fresh_at(0));
         }
         // TK-669 (`fg`): минута приостановки уровня
         let mut susp: Option<usize> = None;
@@ -1074,7 +1100,7 @@ pub fn candidates_group_tr(
                 (zone_min, back, pk_thr) = marks(s * price, &mut em);
             }
             if fw_on && seg != seg0 {
-                last_touch = last_before(t, touch_band(s * price));
+                last_touch = last_before(t, touch_band(s * price), lv.fresh_at(seg));
             }
             if sym.o[t] == 0 {
                 continue;
@@ -1117,7 +1143,11 @@ pub fn candidates_group_tr(
                                     lv.fresh_at(seg),
                                     s,
                                     lp,
-                                    last_touch.is_some_and(|m| m + e.cfg.fr_k >= t),
+                                    match e.cfg.ft {
+                                        0 => true,
+                                        2 => last_touch.is_some(),
+                                        _ => last_touch.is_some_and(|m| m + e.cfg.fr_k >= t),
+                                    },
                                     t,
                                 )
                         } else {

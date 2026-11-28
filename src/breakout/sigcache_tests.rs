@@ -23,6 +23,8 @@ fn cfg_key_text_changes_with_every_field() {
         ("lw", Box::new(|c| c.lv.lw += 1)),
         ("lm", Box::new(|c| c.lv.lm += 1)),
         ("lz", Box::new(|c| c.lv.lz = !c.lv.lz)),
+        ("pp", Box::new(|c| c.lv.pp = !c.lv.pp)),
+        ("li", Box::new(|c| c.lv.li = !c.lv.li)),
         ("fw_min", Box::new(|c| c.fw_min += 1)),
         ("natr_p", Box::new(|c| c.natr_p += 1)),
         ("natr_min_pm", Box::new(|c| c.natr_min_pm += 1)),

@@ -284,6 +284,24 @@ fn fw_candidates_start_after_the_wait_and_only_after_a_touch() {
 }
 
 #[test]
+fn fw_touch_counts_only_after_the_level_is_set_not_the_pivot_extremum_before_it() {
+    // уровень мира `level_world` поставлен на BORN; экстремум 2-го пивота (100,05 — в полосе касания 99,975…) — на 120 минут раньше, в первой минуте бара HB + 5
+    let fw = with_keys(&[("fw", "30"), ("fm", "50"), ("fk", "180")]);
+    // fk = 180 > лаг 120: окно касания `[t − fk, t)` без нижней границы `set` захватило бы экстремум пивота — касания после постановки нет, кандидатов быть не должно
+    assert!(
+        cand_minutes(approach_world(None), &fw).is_empty(),
+        "экстремум нового пивота до постановки — не касание"
+    );
+    // настоящее касание после постановки (BORN + 12) — кандидаты появляются, и все не раньше него
+    let on = cand_minutes(approach_world(Some(BORN + 12)), &fw);
+    assert!(!on.is_empty(), "касание после постановки допускает вход");
+    assert!(
+        on.iter().all(|&t| t > BORN + 12 && t >= BORN + 30),
+        "{on:?}"
+    );
+}
+
+#[test]
 fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
     let bad = |line: &str| parse_variant(line).is_err();
     assert!(bad("x lm=2") && bad("x lz=1 n_bounce=3") && bad("x lm=1 lx=1"));
@@ -323,6 +341,8 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
         with(&|c| c.lv.lz = true),
         with(&|c| (c.lv.lm, c.lv.lz) = (1, true)),
         with(&|c| c.lv.pp = true),
+        with(&|c| c.lv.li = true),
+        with(&|c| (c.lv.lm, c.lv.li) = (1, true)),
         with(&|c| c.fw_min = 30),
         with(&|c| c.fw_min = 31),
     ];
