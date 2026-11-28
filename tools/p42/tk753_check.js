@@ -6,7 +6,7 @@
 //  C. подсказка 1с: время с секундами; возврат на 1м: подпись и точки исчезли, график минутный;
 //  D. загрузка тиков: пока файл идёт — «загрузка тиков…», график на 1м; ответ 404 (подмена маршрута) — «тиков нет», график остаётся на 1м, страница не падает;
 //  E. отрисовка bid/ask: ответ файла дополнен ТЕСТОВЫМ bk (ступени по сделкам ±1 шаг — только для проверки рисования, в продукт не идёт): steps > 0, подпись «лучшие цены живого коллектора», подсказка bid × объём / ask × объём совпадает с bookAt;
-//  F. 390: шапка ≤ 3 строк (8 таймфреймов не влезают в строку с заголовком: заголовок ⌖ ⤢ / таймфреймы / заявки и значения), нет перелива страницы вправо, график и подпись видны.
+//  F. шапка: 1280 — одна строка, запас > 0 у всех 37 сделок набора; 390 — не больше двух строк у всех 37; меню 1с / 10с / тики открывается внутри экрана, Esc закрывает меню, а не полный экран, нет перелива страницы вправо, график и подпись видны.
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, widthArg] = process.argv.slice(2);
@@ -71,7 +71,12 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
   const dbg = () => page.evaluate(() => window.P42Trades.debug());
   const click = sel => W <= 640 ? page.tap(sel) : page.click(sel);
   const open = async r => { await click(`table[data-trt] tbody tr[data-i="${r.i}"]`); rep.clicks++; await ready('1m'); };
-  const tfClick = async tf => { await click(`#tr-detail button[data-tf="${tf}"]`); rep.clicks++; };
+  const TICK = ['1s', '10s', 'tk'];
+  const tfClick = async tf => {      // 1с / 10с / тики — через кнопку-меню (одна кнопка вместо трёх, чтобы шапка не росла)
+    if (TICK.includes(tf)) { await click('#tr-detail button[data-tf-group]'); rep.clicks++; await page.waitForSelector('#tr-detail [data-f="tfmenu"]', {timeout: 5000}); }
+    await click(`#tr-detail button[data-tf="${tf}"]`); rep.clicks++;
+    if (TICK.includes(tf)) ok(await page.evaluate(() => !document.querySelector('#tr-detail [data-f="tfmenu"]')), `меню закрылось после выбора ${tf}`);
+  };
   const card = hexRgb(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--card'))) || [0, 0, 0];
   async function shot(f) { await page.screenshot({path: f}); return f; }
   const chartBox = () => page.locator('#tr-detail [data-chart="trade"]').boundingBox();
@@ -155,7 +160,7 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
     const st = await page.evaluate(() => (document.querySelector('#tr-detail [data-f="book-status"]') || {}).textContent), d = await dbg();
     ok(/тиков нет/.test(st), `404 №${Dg.i} ${Dg.sym}: «${st}»`);
     eq(d.tf, '1m', '404: график остался на 1м');
-    ok(await page.evaluate(() => document.querySelector('#tr-detail button[data-tf="10s"]').getAttribute('aria-pressed') === 'true'), '404: кнопка 10с нажата (выбор виден)');
+    ok(await page.evaluate(() => { const g = document.querySelector('#tr-detail button[data-tf-group]'); return g.getAttribute('aria-pressed') === 'true' && g.textContent.includes('10с'); }), '404: кнопка-меню показывает выбор 10с');
     rep.shots.push(await shot(`${out}/tk753-${W}-404.png`));
   }
   await tfClick('1m'); await ready('1m');
@@ -198,14 +203,48 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
       const q = s => document.querySelector('#tr-detail ' + s), ys = [...document.querySelectorAll('#tr-detail [data-f=toolbar] > :not(.tr-x):not([class*="basis-full"])')].map(e => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; }).sort((a, b) => a - b);
       let rows = 0, last = -1e9; for (const y of ys) { if (y - last > 10) rows++; last = y; }
       const tf = [...document.querySelectorAll('#tr-detail button[data-tf]')].map(b => b.dataset.tf), strip = q('[data-f=strip]');
-      return {rows, tf, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, sw: strip.scrollWidth, cw: strip.clientWidth, closeR: q('.tr-x').getBoundingClientRect().right};
+      return {group: !!q('button[data-tf-group]'), rows, tf, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, sw: strip.scrollWidth, cw: strip.clientWidth, closeR: q('.tr-x').getBoundingClientRect().right};
     });
-    eq(r.tf, ['1s', '10s', 'tk', '1m', '5m', '15m', '1h', '4h'], 'кнопки таймфреймов');
-    ok(W > 640 ? r.rows === 1 && r.sw <= r.cw + 1 : r.rows <= 3, `шапка на ${W}: строк ${r.rows}, полоса ${r.sw}/${r.cw}`);
+    eq(r.tf, ['1m', '5m', '15m', '1h', '4h'], 'кнопки таймфреймов (1с / 10с / тики — в меню)');
+    ok(r.group, 'кнопка-меню «тики ▾» есть');
+    ok(W > 640 ? r.rows === 1 && r.sw <= r.cw + 1 : r.rows <= 2, `шапка на ${W}: строк ${r.rows}, полоса ${r.sw}/${r.cw}`);
     ok(r.over <= 0, 'нет перелива страницы вправо: ' + r.over);
     ok(r.closeR <= W + 1, '× внутри экрана');
     rep.notes.push(`шапка на ${W}: строк ${r.rows}, полоса значений ${r.sw}/${r.cw} px`);
     rep.shots.push(await shot(`${out}/tk753-${W}-header.png`));
+  }
+
+  // ── F2. шапка у всех сделок набора: 1280 — одна строка и запас > 0, 390 — не больше двух строк; меню внутри экрана; Esc закрывает меню, а не полный экран
+  {
+    await tfClick('1m'); await ready('1m');
+    const worst = [];
+    for (const r of d30) {
+      await open(r);
+      const q = await page.evaluate(() => {
+        const st = document.querySelector('#tr-detail [data-f=strip]'), l = st.lastElementChild.getBoundingClientRect(), b = st.getBoundingClientRect();
+        const ys = [...document.querySelectorAll('#tr-detail [data-f=toolbar] > :not(.tr-x):not([class*="basis-full"])')].map(e => { const t = e.getBoundingClientRect(); return t.top + t.height / 2; }).sort((x, y) => x - y);
+        let n = 0, last = -1e9; for (const y of ys) { if (y - last > 10) n++; last = y; }
+        return {sw: st.scrollWidth, cw: st.clientWidth, slack: Math.round(b.right - l.right), rows: n, over: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+      });
+      if (W > 640) ok(q.rows === 1 && q.sw <= q.cw + 1 && q.slack > 0, `№${r.i} ${r.sym}: шапка 1280 — одна строка, запас > 0 (строк ${q.rows}, ${q.sw}/${q.cw}, запас ${q.slack})`);
+      else ok(q.rows <= 2 && q.over <= 0, `№${r.i} ${r.sym}: шапка 390 — не больше двух строк, без перелива (строк ${q.rows}, перелив ${q.over})`);
+      worst.push([q.slack, q.rows, r.sym]);
+    }
+    worst.sort((a, b) => a[0] - b[0]);
+    rep.notes.push(`шапка у всех ${d30.length} сделок на ${W}: строк макс ${Math.max(...worst.map(w => w[1]))}, наименьший запас полосы ${worst[0][0]} px (${worst[0][2]})`);
+    await open(dos);
+    await click('#tr-detail button[data-tf-group]'); rep.clicks++; await page.waitForSelector('#tr-detail [data-f="tfmenu"]');
+    const m = await page.evaluate(() => { const e = document.querySelector('#tr-detail [data-f=tfmenu]').getBoundingClientRect(); return {x: e.left, r: e.right, y: e.top, b: e.bottom, items: [...document.querySelectorAll('#tr-detail [data-f=tfmenu] [data-tf]')].map(b => b.dataset.tf), vh: innerHeight}; });
+    ok(m.x >= 0 && m.r <= W && m.y >= 0 && m.b <= m.vh + 400, `меню внутри экрана: ${JSON.stringify(m)}`);
+    eq(m.items, ['1s', '10s', 'tk'], 'в меню: 1с, 10с, тики');
+    await page.mouse.click(5, 5); await page.waitForTimeout(150);
+    ok(await page.evaluate(() => !document.querySelector('#tr-detail [data-f="tfmenu"]')), 'клик мимо закрывает меню');
+    await click('#tr-detail [data-act="fs"]'); rep.clicks++; await page.waitForTimeout(300);
+    await click('#tr-detail button[data-tf-group]'); rep.clicks++; await page.waitForSelector('#tr-detail [data-f="tfmenu"]');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    eq(await page.evaluate(() => [!!document.querySelector('#tr-detail [data-f="tfmenu"]'), document.getElementById('tr-detail').dataset.fs]), [false, '1'], 'Esc в полном экране: меню закрыто, полный экран остался');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+    eq(await page.evaluate(() => document.getElementById('tr-detail').dataset.fs), '0', 'второй Esc выходит из полного экрана');
   }
 
   rep.errorsCount = errs.length;

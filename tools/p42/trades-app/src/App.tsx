@@ -179,6 +179,14 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   const [, bump2] = useState(0), show = SHOW;
   const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(null), [err, setErr] = useState('');
   const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
+  const [menu, setMenu] = useState(false);      // меню коротких таймфреймов (TK-753)
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: Event) => { if (!(e.target as HTMLElement).closest('[data-tfmenu]')) setMenu(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); e.stopPropagation(); } };      // Esc закрывает меню, а не полный экран
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key, true); };
+  }, [menu]);
   const wantBook = isTick(tf), gotBook = book !== null && book !== 'none', ctf = wantBook && !gotBook ? '1m' : tf;      // тики ещё не пришли (или их нет) — график остаётся на минутках
   const kind = idx.kinds[x.kind] || x.kind;
   const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * STAKE) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
@@ -197,26 +205,32 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   }, [x.i, wantBook]);
   const navBtn = (d: number, label: string, dis: boolean) => (
     <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (d < 0 ? '←' : '→') + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
-  // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · таймфреймы · ⌖ ⤢ · кнопки заявок и значения линий · ×; TK-753: таймфреймов 8 — на 390 три строки: заголовок ⌖ ⤢ / таймфреймы / заявки и значения
+  // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · таймфреймы · ⌖ ⤢ · кнопки заявок и значения линий · ×; TK-753: 1с / 10с / тики — одна кнопка-меню (на 390 во второй строке, шапка по-прежнему две строки)
   return (
     <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('mt-5', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
-      <CardHeader data-f="toolbar" className={cn("relative items-center justify-start gap-x-1 gap-y-1.5 pb-0", fs && "pr-9")}>
+      <CardHeader data-f="toolbar" className={cn("relative items-center gap-x-1.5 gap-y-1.5 pb-0", fs && "pr-9")}>
         {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
-        <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
-        <div role="group" aria-label="Таймфрейм" className="inline-flex gap-0.5 mob:order-5" data-tfs="1">
-          {TFS.map(([k, t]) => (
-            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-6 px-0.5 text-xs mob:h-8 mob:min-w-7 mob:px-1" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
+        <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
+        <div className="relative mob:order-4" data-tfmenu="1">      {/* TK-753: 1с / 10с / тики — одна кнопка-меню (8 кнопок не влезали в шапку); на 390 — во второй строке, чтобы шапка осталась в две */}
+          <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
+          {menu ? <div role="menu" data-f="tfmenu" className="absolute left-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border bg-popover p-1 shadow-md">
+            {TFS.filter(t => isTick(t[0])).map(([k, t]) => <Button key={k} role="menuitem" size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-12 px-2 text-xs mob:h-8" onClick={() => { TF = k; setTf(k); setMenu(false); }}>{t}</Button>)}
+          </div> : null}
+        </div>
+        <div role="group" aria-label="Таймфрейм" className="inline-flex gap-0.5 mob:order-2" data-tfs="1">
+          {TFS.filter(t => !isTick(t[0])).map(([k, t]) => (
+            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
           ))}
         </div>
         <Tooltip>
-          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="center" aria-label="К сделке" className="h-7 w-7 mob:order-2 mob:h-8 mob:w-8" onClick={() => setReset(r => r + 1)}>⌖</Button></TooltipTrigger>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="center" aria-label="К сделке" className="h-7 w-7 mob:order-5 mob:h-8 mob:w-8" onClick={() => setReset(r => r + 1)}>⌖</Button></TooltipTrigger>
           <TooltipContent>К сделке: вернуть масштаб и центр на сделку</TooltipContent>
         </Tooltip>
         <Tooltip>
-          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="fs" aria-pressed={fs} aria-label={fs ? 'свернуть' : 'на весь экран'} className="h-7 w-7 mob:order-3 mob:h-8 mob:w-8" onClick={() => setFs(!fs)}>{fs ? '⤡' : '⤢'}</Button></TooltipTrigger>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="fs" aria-pressed={fs} aria-label={fs ? 'свернуть' : 'на весь экран'} className="h-7 w-7 mob:order-6 mob:h-8 mob:w-8" onClick={() => setFs(!fs)}>{fs ? '⤡' : '⤢'}</Button></TooltipTrigger>
           <TooltipContent>{fs ? 'свернуть (Esc)' : 'на весь экран: ← → — предыдущая / следующая сделка'}</TooltipContent>
         </Tooltip>
-        <div className="hidden h-0 basis-full mob:order-4 mob:block" /><div className="hidden h-0 basis-full mob:order-6 mob:block" />
+        <div className="hidden h-0 basis-full mob:order-3 mob:block" />
         <div data-f="strip" className={cn('relative flex min-w-0 flex-1 items-center gap-x-1.5 overflow-x-auto mob:order-7 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fs ? 'basis-auto' : 'basis-0')}>
           <OrdLegend m={mins} dark={dark} show={show} onToggle={k => { SHOW[k] = !SHOW[k]; bump2(v => v + 1); }} />
           <Legend x={x} dark={dark} />
