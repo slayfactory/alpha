@@ -11,6 +11,7 @@ import {Review} from '@/components/Review';
 import {STAKE, tradeMetrics} from '@/lib/metrics';
 import {GRPS, GRP_RU, GRP_TIP, type Grp} from '@/lib/orders';
 import {TFS, decode, type Minutes} from '@/lib/bars';
+import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
 import {shared, update, useDark, useStore} from '@/store';
@@ -119,6 +120,19 @@ async function loadMinutes(i: number, v: number): Promise<Minutes> {
   return m;
 }
 
+// TK-753: тики и bid/ask окна сделки (Binance): один файл на сделку, подгрузка при выборе 1с / 10с / тики; 404 — файла нет ('none')
+const bookCache = new Map<string, Book | 'none'>();
+async function loadBook(sym: string, entryMs: number, v: number): Promise<Book | 'none'> {
+  const key = `${sym}-${entryMs}`, hit = bookCache.get(key);
+  if (hit) return hit;
+  const r = await fetch(bookUrl(sym, entryMs, v));
+  if (r.status === 404) { bookCache.set(key, 'none'); return 'none'; }
+  if (!r.ok) throw new Error(`${key}.json: HTTP ${r.status}`);
+  const b = decodeBook(await r.json());
+  bookCache.set(key, b);
+  return b;
+}
+
 // заявки и уровни сетапа (TK-745): видимость групп переживает смену сделки; данные — в файле сделки (`ord`, `lv`)
 const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true};
 const SHORT: Record<string, string> = {e1: 'e1', e2: 'e2', take: 'тейки', stop: 'стоп', rt: 'rt', other: 'прочие'};      // подписи кнопок заявок в шапке графика (полные — в подсказке)
@@ -164,6 +178,8 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
 function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
   const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(null), [err, setErr] = useState('');
+  const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
+  const wantBook = isTick(tf), gotBook = book !== null && book !== 'none', ctf = wantBook && !gotBook ? '1m' : tf;      // тики ещё не пришли (или их нет) — график остаётся на минутках
   const kind = idx.kinds[x.kind] || x.kind;
   const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * STAKE) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
@@ -172,6 +188,13 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
     loadMinutes(x.i, idx.v).then(m => { if (live) setMins(m); }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
   }, [x.i]);
+  useEffect(() => {      // TK-753: тики — только когда выбран секундный таймфрейм
+    if (!wantBook || book) return;
+    let live = true;
+    setBerr('');
+    loadBook(x.sym, x.entry_ms, idx.v).then(b => { if (live) setBook(b); }).catch(e => { if (live) setBerr(String(e.message || e)); });
+    return () => { live = false; };
+  }, [x.i, wantBook]);
   const navBtn = (d: number, label: string, dis: boolean) => (
     <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (d < 0 ? '←' : '→') + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
   // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · значения линий · таймфреймы · ⌖ ⤢ · кнопки заявок · ×
@@ -204,7 +227,8 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
         </Tooltip>
       </CardHeader>
       <CardContent className="pt-1.5">
-        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} tf={tf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} tall={fs} />
+        {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
+        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
         <Metrics pnl={x.pnl} mt={mt} />
         {mins ? <Review dg={mins.dg} /> : null}
