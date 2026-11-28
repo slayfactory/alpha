@@ -5,13 +5,13 @@
 
 Шаг сейчас — `PRICE_FILTER.tickSize` из `GET https://fapi.binance.com/fapi/v1/exchangeInfo` (без ключей; `--info` — готовый файл). Истории шагов у Binance нет, смену ищем в данных: цены минуток
 (`<каталог_окна>/cache/<МОНЕТА>.b42`, сетка от `T0` окна) лежат на сетке шага того времени, поэтому НОД цен суток кратен шагу суток.
-  • суточный НОД `g(d)` — по o, h, l, c минут суток с данными; НОД всех суток `G` — шаг движка без `bt` (`Sym::tick`);
-  • `G = B` (текущий шаг биржи) — одна строка `(0, B)`;
-  • `G` мельче `B` (`B % G = 0`): день с `g % B ≠ 0` доказывает мельчий шаг в тот день; последний такой день `L` — шаг `A` = НОД суток ≤ `L` до `L` включительно, шаг `B` — с суток `L + 1`
-    (день смены неизвестен точнее «после `L`»: `B` включается с первых суток, где мелкая сетка больше не видна — граница по суткам, не по минуте). Смена подтверждена, только если после `L` есть
-    не меньше `MIN_RUN` = 7 суток с данными (на редких ценах суточный НОД бывает грубее шага — решение, не измерение); иначе (или `L` — последние сутки данных) одна строка `(0, A)`:
-    шаг биржи сейчас `B`, но на данных он ещё `A` — будущий шаг к прошлому не применяется;
-  • `G` грубее `B` или несоизмерим — строка `(0, B)` и пометка в сводке.
+  • суточный НОД `g(d)` — по o, h, l, c минут суток с данными (сутки с одной ценой — без данных: НОД замершей цены — сама цена; монеты только с такими сутками — как без окон, строка `(0, B)`); шаг суток делит `g(d)`, поэтому `g % x ≠ 0` доказывает: в те сутки шаг не кратен `x` (мельче `x`);
+  • вперёд, «грубый → мелкий»: НОД `P` текущего отрезка; первые сутки `d`, где `g(d) % P ≠ 0`, — смена на мельчий шаг с суток `d`, до `d` — грубый `P`. Подтверждена, только если в отрезке до `d`
+    не меньше `MIN_RUN` = 7 суток с данными (на редких ценах суточный НОД бывает грубее шага — решение, не измерение), иначе `P := НОД(P, g(d))`, отрезок продолжается;
+  • хвост против шага биржи сейчас `B` (последний отрезок, НОД `P`): `P = B` — ничего; данные мельче `B` или несоизмеримы с ним — последние сутки `L` с `g % B ≠ 0`, `B` с суток `L + 1`; подтверждено,
+    если после `L` не меньше `MIN_RUN` суток с данными, иначе шаг `A` = НОД суток отрезка ≤ `L` держится до конца данных (шаг биржи сейчас `B`, на данных он ещё `A` — будущий шаг к прошлому не применяется);
+    `P` кратно `B` и грубее (ни в одних сутках мельчей сетки нет) — смену датировать нечем, шаг `P` на отрезке (как у движка без `bt`), пометка в сводке;
+  • граница смены — сутки (00:00 UTC), не минута.
 Окна объединяются по календарным суткам (НОД двух окон на общих сутках). Формат: `symbol,from_ms,tick_e8` (шаг ×1e8 целым), `from_ms` — мс UTC, первая строка монеты — 0."""
 import csv
 import datetime
@@ -43,7 +43,7 @@ def exchange_ticks(info):
 
 
 def daily_gcd(path):
-    """НОД цен o, h, l, c по суткам (0 — нет данных)."""
+    """НОД цен o, h, l, c по суткам (0 — нет данных или цена суток не менялась: у замершей цены НОД — сама цена, сетки шага в ней нет)."""
     b = open(path, "rb").read()
     n = int.from_bytes(b[4:8], "little")
     cols = [np.frombuffer(b, dtype="<i8", count=n, offset=8 + i * n * 8) for i in range(4)]
@@ -56,8 +56,48 @@ def daily_gcd(path):
             continue
         v = np.concatenate([c[sl][m] for c in cols])
         v = v[v > 0]
-        out.append(int(np.gcd.reduce(v)) if v.size else 0)
+        out.append(int(np.gcd.reduce(v)) if v.size and v.min() != v.max() else 0)
     return out
+
+
+def ms_of(d):
+    return int(datetime.datetime(d.year, d.month, d.day, tzinfo=datetime.timezone.utc).timestamp() * 1000)
+
+
+def step_table(days, B):
+    """days — {сутки (date): НОД цен суток}, B — шаг биржи сейчас → ([(первые сутки отрезка, шаг)], пометка или None); первый отрезок — с начала данных."""
+    ks = sorted(days)
+    g = [days[k] for k in ks]
+    segs = []                                        # [первые сутки, индекс первых суток данных, шаг P]
+    i0, P = 0, g[0]
+    start = ks[0]
+    for i in range(1, len(ks)):
+        if g[i] % P == 0:
+            continue
+        if i - i0 >= MIN_RUN:                        # до суток i ≥ 7 суток с данными на шаге P: смена на мельчий шаг подтверждена, граница — сами сутки i
+            segs.append((start, i0, i, P))
+            start, i0, P = ks[i], i, g[i]
+        else:
+            P = math.gcd(P, g[i])
+    segs.append((start, i0, len(ks), P))
+    why = None
+    start, i0, i1, P = segs[-1]
+    if P != B:
+        if P % B == 0:                               # данные грубее шага биржи, мельчей сетки нет — смену датировать нечем
+            why = f"сетка данных {P} грубее шага биржи, смену по данным датировать нечем; шаг {P} на отрезке"
+        else:
+            L = max(i for i in range(i0, i1) if g[i] % B)
+            A = 0
+            for i in range(i0, L + 1):
+                A = math.gcd(A, g[i])
+            after = i1 - 1 - L
+            if after >= MIN_RUN:                     # граница — сутки после последних «мелких»
+                segs[-1] = (start, i0, L + 1, A)
+                segs.append((ks[L] + datetime.timedelta(days=1), L + 1, i1, B))
+            else:
+                segs[-1] = (start, i0, i1, A)
+                why = f"мельчая сетка {A} видна по {ks[L]}, после неё суток с данными {after} < {MIN_RUN}: смена не подтверждена"
+    return [(x[0], x[3]) for x in segs], why
 
 
 def main():
@@ -88,36 +128,16 @@ def main():
         if not days:
             rows.append((sym, 0, B))
             continue
-        ks = sorted(days)
-        G = 0
-        for k in ks:
-            G = math.gcd(G, days[k])
-        if G == B:
-            rows.append((sym, 0, B))
-        elif G < B and B % G == 0:
-            fine = [k for k in ks if days[k] % B]
-            last = max(fine)
-            A = 0
-            for k in ks:
-                if k <= last:
-                    A = math.gcd(A, days[k])
-            after = sum(1 for k in ks if k > last)
-            if after < MIN_RUN:
-                rows.append((sym, 0, A))
-                notes.append(f"{sym}: биржа сейчас {B}, мельчая сетка {A} видна по {last}, после неё суток с данными {after} < {MIN_RUN}: смена не подтверждена, шаг {A} на всём окне")
-            else:
-                ch = last + datetime.timedelta(days=1)
-                ms = int(datetime.datetime(ch.year, ch.month, ch.day, tzinfo=datetime.timezone.utc).timestamp() * 1000)
-                rows.extend([(sym, 0, A), (sym, ms, B)])
-                notes.append(f"{sym}: шаг {A} до {last} включительно, {B} с {ch} (мельчая сетка видна по {last}; границу уточнить по сутками нельзя; последние сутки данных {ks[-1]})")
-        else:
-            rows.append((sym, 0, B))
-            notes.append(f"{sym}: НОД данных {G} против шага биржи {B} — {'грубее' if G > B and G % B == 0 else 'несоизмеримо'}; взят шаг биржи")
+        segs, why = step_table(days, B)
+        for i, (d0, step) in enumerate(segs):
+            rows.append((sym, 0 if i == 0 else ms_of(d0), step))
+        if why or [x[1] for x in segs] != [B]:
+            notes.append(f"{sym}: биржа сейчас {B}; " + ", ".join(f"{step}" + (f" с {d0}" if i else "") for i, (d0, step) in enumerate(segs)) + (f" ({why})" if why else ""))
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["symbol", "from_ms", "tick_e8"])
         w.writerows(rows)
-    print(f"монет биржи {len(bn)}, с данными окон {sum(1 for s in per if s in bn)}, строк {len(rows)}; расхождений с НОД движка {len(notes)}")
+    print(f"монет биржи {len(bn)}, с данными окон {sum(1 for s in per if s in bn)}, строк {len(rows)}; монет с таблицей не из одной строки шага биржи {len(notes)}")
     print("\n".join(notes))
 
 
