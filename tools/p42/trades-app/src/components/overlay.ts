@@ -4,14 +4,16 @@ import type {ISeriesPrimitivePaneRenderer, ISeriesPrimitivePaneView, ISeriesApi,
 import {GMT4} from '@/lib/bars';
 import {trPx} from '@/lib/fmt';
 import {GRPS, lvLabel, lvTip, ordTip, type Grp, type Lv, type Ord} from '@/lib/orders';
+import {lowerBound, type Book} from '@/lib/book';
 
-export type OvColors = {grp: Record<Grp, string>; setup: string; pivot: string; card: string; fg: string};
+export type OvColors = {grp: Record<Grp, string>; setup: string; pivot: string; card: string; fg: string; buy: string; sell: string};      // buy / sell — цвета агрессора на ленте (TK-753)
 export const ovColors = (dark: boolean): OvColors => dark
-  ? {grp: {e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', other: '#94a3b8'}, setup: '#94a3b8', pivot: '#2dd4bf', card: '', fg: ''}
-  : {grp: {e1: '#0891b2', e2: '#db2777', take: '#16a34a', stop: '#dc2626', rt: '#ca8a04', other: '#64748b'}, setup: '#64748b', pivot: '#0f766e', card: '', fg: ''};
+  ? {grp: {e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', other: '#94a3b8'}, setup: '#94a3b8', pivot: '#2dd4bf', card: '', fg: '', buy: '#4ade80', sell: '#f87171'}
+  : {grp: {e1: '#0891b2', e2: '#db2777', take: '#16a34a', stop: '#dc2626', rt: '#ca8a04', other: '#64748b'}, setup: '#64748b', pivot: '#0f766e', card: '', fg: '', buy: '#16a34a', sell: '#dc2626'};
 
-export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors};
-export type Drawn = {seg: Record<string, number>; fill: Record<string, number>; cancel: Record<string, number>; lv: Record<string, number>; frames: number};
+// TK-753: book — тики и bid/ask окна сделки (null — не загружены); tick — секундный таймфрейм (1с / 10с / тики): рисуем bid/ask и спред; dots — режим «тики»: точки по сделкам ленты
+export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors; book?: Book | null; tick?: boolean; dots?: boolean};
+export type Drawn = {seg: Record<string, number>; fill: Record<string, number>; cancel: Record<string, number>; lv: Record<string, number>; frames: number; book: {dots: number; buy: number; sell: number; steps: number}};
 export type Hit = {title: string[]; d: number};
 
 const rgba = (hex: string, a: number) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
@@ -25,7 +27,7 @@ type Lay = {W: number; H: number; segs: Seg2[]; fills: Fill2[]; ends: Fill2[]; l
 
 export class Overlay implements ISeriesPrimitive<Time> {
   data: OvData | null = null;
-  drawn: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: 0};
+  drawn: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: 0, book: {dots: 0, buy: 0, sell: 0, steps: 0}};
   private p: SeriesAttachedParameter<Time> | null = null;
   private series: ISeriesApi<'Candlestick'> | null = null;
   private W = 0;
@@ -53,6 +55,62 @@ export class Overlay implements ISeriesPrimitive<Time> {
 
   /** x (пиксели области цены) для времени в мс эпохи — для клик-теста; null — вне данных */
   xms(ms: number): number | null { return this.data && this.p ? this.x(ms, NaN) : null; }
+
+  /** TK-753: непрерывная шкала времени для секундных таймфреймов: бакет свечи [t, t + tf) занимает ширину свечи, середина бакета — её центр
+   *  (`logicalToCoordinate` линейна по целым номерам: x(0), x(1) задают сдвиг и шаг; нецелые номера библиотека не считает) */
+  private lin(): {c0: number; k: number} | null {
+    if (!this.p) return null;
+    const ts = this.p.chart.timeScale(), a = ts.logicalToCoordinate(0 as Logical), b = ts.logicalToCoordinate(1 as Logical);
+    return a == null || b == null ? null : {c0: a as number, k: (b as number) - (a as number)};
+  }
+
+  /** лучшие bid / ask на момент ms (последнее изменение ≤ ms) или null — для подсказки и клик-теста */
+  bookAt(ms: number): {bid: number; bs: number; ask: number; as: number} | null {
+    const k = this.data?.book?.bk; if (!k) return null;
+    const i = lowerBound(k.t, ms + 1) - 1; if (i < 0) return null;
+    return {bid: k.b[i], bs: k.bs[i], ask: k.a[i], as: k.as[i]};
+  }
+
+  private paintBook(c: CanvasRenderingContext2D, W: number): Drawn['book'] {
+    const d = this.data!, b = d.book!, out = {dots: 0, buy: 0, sell: 0, steps: 0}, lin = this.lin();
+    if (!lin) return out;
+    const col = d.colors, ts = this.p!.chart.timeScale(), vr = ts.getVisibleRange();
+    const pad = 3 * d.tfSec * 1000, msA = vr ? (+vr.from - GMT4) * 1000 - pad : -Infinity, msB = vr ? (+vr.to - GMT4) * 1000 + pad : Infinity;
+    const xt = (ms: number) => Math.max(-60, Math.min(W + 60, lin.c0 + ((ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5) * lin.k));
+    const k = b.bk;
+    if (k) {      // спред: заливка между ask и bid, края — ступени (цена держится до следующего изменения)
+      const i0 = Math.max(0, lowerBound(k.t, msA) - 1), i1 = Math.min(k.n, lowerBound(k.t, msB) + 1);
+      c.fillStyle = rgba(col.setup, 0.18);
+      for (let i = i0; i < i1; i++) {
+        const ya = this.y(k.a[i]), yb = this.y(k.b[i]); if (ya == null || yb == null) continue;
+        const x0 = xt(k.t[i]), x1 = i + 1 < k.n ? xt(k.t[i + 1]) : W + 60;
+        c.fillRect(x0, ya, Math.max(1, x1 - x0), Math.max(1, yb - ya));
+      }
+      c.strokeStyle = rgba(col.setup, 0.95); c.lineWidth = 1.4;
+      for (const side of [k.b, k.a]) {
+        c.beginPath(); let started = false, py = 0;
+        for (let i = i0; i < i1; i++) {
+          const y = this.y(side[i]); if (y == null) continue;
+          const x0 = xt(k.t[i]), x1 = i + 1 < k.n ? xt(k.t[i + 1]) : W + 60;
+          if (!started) { c.moveTo(x0, y); started = true; } else c.lineTo(x0, py === y ? y : py);
+          c.lineTo(x0, y); c.lineTo(x1, y); py = y; out.steps++;
+        }
+        c.stroke();
+      }
+    }
+    if (d.dots) {      // точки ленты: размер — оборот сделки ($), цвет — агрессор (покупатель берёт ask / продавец бьёт bid); один путь на цвет
+      const T = b.tr, i0 = lowerBound(T.t, msA), i1 = lowerBound(T.t, msB), paths: Path2D[] = [new Path2D(), new Path2D()];
+      for (let i = i0; i < i1; i++) {
+        const y = this.y(T.p[i]); if (y == null) continue;
+        const x = xt(T.t[i]), r = Math.max(1.3, Math.min(9, 1 + 1.25 * Math.sqrt(T.p[i] * T.q[i] / 40))), pa = paths[T.s[i]];
+        if (r < 2) pa.rect(x - r, y - r, 2 * r, 2 * r); else { pa.moveTo(x + r, y); pa.arc(x, y, r, 0, Math.PI * 2); }
+        out.dots++; if (T.s[i]) out.sell++; else out.buy++;
+      }
+      c.fillStyle = rgba(col.buy, 0.6); c.fill(paths[0]);
+      c.fillStyle = rgba(col.sell, 0.6); c.fill(paths[1]);
+    }
+    return out;
+  }
 
   /** все цены заявок и уровней сетапа — для автомасштаба цены; НЕ зависят от кнопок групп (TK-752: переключение кнопок не двигает масштаб цены) */
   prices(): number[] {
@@ -102,10 +160,11 @@ export class Overlay implements ISeriesPrimitive<Time> {
 
   private paintMain(c: CanvasRenderingContext2D) {
     const L = this.layout(), d = this.data;
-    const dr: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: this.drawn.frames + 1};
+    const dr: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: this.drawn.frames + 1, book: {dots: 0, buy: 0, sell: 0, steps: 0}};
     if (!L || !d) { this.drawn = dr; return; }
     const col = d.colors, inc = (m: Record<string, number>, k: string) => { m[k] = (m[k] || 0) + 1; };
     c.save(); c.beginPath(); c.rect(0, 0, L.W, L.H); c.clip();
+    if (d.tick && d.book) dr.book = this.paintBook(c, L.W);      // TK-753: спред, bid/ask и точки ленты — под уровнями и заявками
     // уровни сетапа (под заявками)
     const labels: {y: number; x: number; text: string; color: string}[] = [];
     for (const n of L.lines) {

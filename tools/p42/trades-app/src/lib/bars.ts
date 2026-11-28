@@ -8,7 +8,8 @@ export type Bar = {time: number; open: number; high: number; low: number; close:
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
 export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
-export const TFS: [string, string, number][] = [['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
+// TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
+export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
 
 /** Целые столбцы → минутные свечи (null — минута без сделок). Цена = шаги × tick / 1e8, оборот = центы / 100. */
 export function decode(j: Raw): Minutes {
@@ -46,6 +47,13 @@ export function aggregateNat(m: Minutes, tf: number, b0: number, len: number): (
     const i = (Math.floor((m.t0 / 1000 + GMT4 + k * 60) / tf) * tf - b0) / tf;
     if (i >= 0 && i < len) out[i] = v;
   }
+  return out;
+}
+
+/** NATR для свечей короче минуты: значение минуты держится на всех её секундных свечах (выровнено с tickBars: те же b0 и длина). */
+export function natFill(m: Minutes, tf: number, b0: number, len: number): (number | null)[] {
+  const out: (number | null)[] = new Array(len).fill(null), t0 = m.t0 / 1000 + GMT4;
+  for (let i = 0; i < len; i++) { const v = m.nat[Math.floor((b0 + i * tf - t0) / 60)]; out[i] = v == null ? null : v; }
   return out;
 }
 
