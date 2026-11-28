@@ -837,7 +837,9 @@ pub fn fresh_fw_ok(
         return true;
     }
     let lim = mul_div(lp.abs(), cfg.fr_b_pm, 100_000) as i64;
-    let beyond_tol = lp + pierce_tol(sym.tick(), lp);
+    // `bt` (TK-751): допуск — шаг биржи на проверяемой минуте (без `bt` — шаг монеты, один на все минуты)
+    let bt = cfg.lv.bt;
+    let beyond_tol_at = |m: usize| lp + pierce_tol(sym.tick_at(m, bt), lp);
     // окно `[t − fk, t)` (критик 15, В-197): допуск пересчитывается на каждой минуте — повторный подход через сутки заново набирает проторговку и касание
     let from = t.saturating_sub(cfg.fr_k);
     let (mut n_in, mut n_data) = (0usize, 0usize);
@@ -849,7 +851,7 @@ pub fn fresh_fw_ok(
         let c = s * sym.c[m];
         if match cfg.fc {
             0 => false,
-            2 => c > beyond_tol,
+            2 => c > beyond_tol_at(m),
             _ => c >= lp,
         } {
             FW_REJECT[2].fetch_add(1, Ordering::Relaxed);
@@ -1218,6 +1220,8 @@ pub fn candidates_group_fun(
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
     let tick = if cfg.lv.pp { sym.tick() } else { 0 };
+    // `bt` (TK-751): шаг биржи на минуте; порог прокола пересчитывается на каждой минуте (шаг меняется редко), без `bt` — порог версии из `marks`
+    let bt = cfg.lv.bt;
     // пороги, зависящие только от цены версии уровня, считаются при смене версии, а не на каждой минуте:
     // нижние границы зон входа заданий (возвращается наименьшая), порог возврата `ban`, порог прокола `pk`
     let marks = |lp: i64, em: &mut [Emit]| {
@@ -1251,9 +1255,12 @@ pub fn candidates_group_fun(
         let ftick = if fw_on { sym.tick() } else { 0 };
         // `ft` (общий у прохода: входит в ключ состояния уровня): 1 — полоса «шаг цены», касание в `[max(set, t − fk), t)`; 2 — полоса `τ`, касание в любой минуте `[set, t)`; 0 — касания нет (оно — присоединение пивота, уже в `set`)
         let ftk = cfg.ft;
-        let touch_band = |lp: i64| {
+        // `bt`: полоса касания минуты `m` — по шагу биржи на этой минуте
+        let touch_band = |lp: i64, m: usize| {
             if ftk == 2 {
                 lp - mul_div(lp.abs(), cfg.lv.tau_pm, 100_000) as i64
+            } else if bt {
+                lp - pierce_tol(sym.tick_at(m, true), lp)
             } else {
                 lp - pierce_tol(ftick, lp)
             }
@@ -1268,18 +1275,18 @@ pub fn candidates_group_fun(
         // TK-747 (`fw`): минута последнего касания (по минутам < t); допуск требует касания в последних `fk` минутах
         let fk_max = em.iter().map(|e| e.cfg.fr_k).max().unwrap_or(0);
         // касание — подход к уровню ПОСЛЕ постановки версии цены (`set`): экстремум самого нового пивота (до его подтверждения) касанием не считается, окно — `[max(set, t − fk), t)`
-        let last_before = |t: usize, band: i64, set: usize| -> Option<usize> {
+        let last_before = |t: usize, lp: i64, set: usize| -> Option<usize> {
             (if ftk == 2 {
                 set
             } else {
                 t.saturating_sub(fk_max).max(set)
             }..t)
                 .rev()
-                .find(|&m| sym.o[m] != 0 && touch_hi(m) >= band)
+                .find(|&m| sym.o[m] != 0 && touch_hi(m) >= touch_band(lp, m))
         };
         let mut last_touch: Option<usize> = None;
         if fw_on {
-            last_touch = last_before(lv.born as usize, touch_band(s * price), lv.fresh_at(0));
+            last_touch = last_before(lv.born as usize, s * price, lv.fresh_at(0));
         }
         // TK-669 (`fg`): минута приостановки уровня
         let mut susp: Option<usize> = None;
@@ -1298,7 +1305,7 @@ pub fn candidates_group_fun(
                 (zone_min, back, pk_thr) = marks(s * price, &mut em);
             }
             if fw_on && seg != seg0 {
-                last_touch = last_before(t, touch_band(s * price), lv.fresh_at(seg));
+                last_touch = last_before(t, s * price, lv.fresh_at(seg));
             }
             if sym.o[t] == 0 {
                 continue;
@@ -1415,7 +1422,7 @@ pub fn candidates_group_fun(
                     }
                 }
             }
-            if fw_on && hi >= touch_band(lp) {
+            if fw_on && hi >= touch_band(lp, t) {
                 last_touch = Some(t);
             }
             // TK-669 (`fg`): откат на X NATR за уровень на минуте после приостановки — уровень возвращается к сигналам со следующей минуты
@@ -1454,7 +1461,12 @@ pub fn candidates_group_fun(
             }
             // §13.11 (`pk`): прокол цены версии больше чем на τ убивает уровень навсегда, со следующей минуты
             // TK-747 (`pp`, В-197): любой минутный прокол дальше допуска (1 шаг ≤ 0,05 %) — то же убийство, порог `lp + допуск`
-            if (cfg.lv.pk || cfg.lv.pp) && !pk_dead && hi > pk_thr {
+            let pk_cut = if bt && cfg.lv.pp {
+                lp + pierce_tol(sym.tick_at(t, true), lp)
+            } else {
+                pk_thr
+            };
+            if (cfg.lv.pk || cfg.lv.pp) && !pk_dead && hi > pk_cut {
                 pk_dead = true;
                 if !forbidden {
                     if f_pp.is_none() && fun.as_deref().is_some_and(|f| f.inside(t)) {

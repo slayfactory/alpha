@@ -593,7 +593,9 @@ pub fn run(
         let syms = data::load_files(&files, threads);
         (syms, h_store.join(), h_sig.join())
     });
-    let syms = syms?;
+    let mut syms = syms?;
+    // TK-751 (`bt`): шаги цены биржи из `tick-sizes.csv` рядом с `.b42` (нет файла — 0 монет; нужен только вариантам с `bt`)
+    let n_ex = data::attach_ex_ticks(&mut syms, cache)?;
     eprintln!("{}", mem_line("после загрузки минуток"));
     eprintln!(
         "загружено символов {} за {:.1} с",
@@ -618,6 +620,24 @@ pub fn run(
             bail!("P42_FUNNEL: один вариант, одна сторона (P42_SIDES), без --sig-cache");
         }
         funnel::init(&v)?;
+    }
+    if vs.iter().any(|(_, p)| p.sig.lv.bt) {
+        if n_ex == 0 {
+            bail!(
+                "bt (шаг цены биржи (Binance USD-M)): нет файла {} рядом с .b42 или в нём нет монет задания",
+                data::EX_TICKS_FILE
+            );
+        }
+        let miss: Vec<&str> = syms
+            .iter()
+            .filter(|s| !s.has_ex_ticks())
+            .map(|s| s.name.as_str())
+            .collect();
+        eprintln!(
+            "bt: шаг биржи (Binance USD-M) у {n_ex} монет; без шага биржи (прежний шаг) {}: {}",
+            miss.len(),
+            miss.join(",")
+        );
     }
     if keep_orders {
         // TK-743: журнал заявок — для всех вариантов задания; счёт и `trades.csv` от ключа не зависят

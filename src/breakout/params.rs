@@ -52,6 +52,9 @@ pub struct LevelCfg {
     /// уровня сценарий отменяется от этого основного, но непроколотые члены (не вышедшие по часовому закрытию) возвращаются в свободные пивоты (возраст — как у свободных, по `li`) и могут войти в сетап
     /// с новым пивотом; без `lr` отменённый сетап уносит все пивоты. Требует `lm = 1`. Только `breakout tick`.
     pub lr: bool,
+    /// TK-751 (`bt`, В-172 «данные как на бирже»): шаг цены для допуска прокола, закола, касания и проторговки — шаг биржи (Binance USD-M), действовавший на минуте (`Sym::tick_at`; файл `tick-sizes.csv`
+    /// рядом с `.b42`, `tools/p42/tk751_binance_ticks.py`), а не НОД цен минуток. Монеты нет в файле — прежний шаг. Выкл. — прежнее побайтно. Только `breakout tick`.
+    pub bt: bool,
 }
 
 /// Ручной `Debug`: отпечаток параметров в `meta.json` при `lx = 0` — тот же, что у версий до TK-668 (`lx` и `lw` печатаются только при `lx ≠ 0`).
@@ -87,6 +90,9 @@ impl std::fmt::Debug for LevelCfg {
         }
         if self.lr {
             d.field("lr", &self.lr);
+        }
+        if self.bt {
+            d.field("bt", &self.bt);
         }
         d.finish()
     }
@@ -635,6 +641,7 @@ impl Params {
                     pp: false,
                     li: false,
                     lr: false,
+                    bt: false,
                 },
                 natr_p: 30,
                 natr_min_pm: pm(0.4),
@@ -789,6 +796,7 @@ impl Params {
             "pp" => self.sig.lv.pp = b,
             "li" => self.sig.lv.li = b,
             "lr" => self.sig.lv.lr = b,
+            "bt" => self.sig.lv.bt = b,
             "track" => self.sig.track_pm = pm(f),
             "e" => self.sig.e_pm = pm(f),
             "color" => self.sig.color = b,
@@ -1092,6 +1100,9 @@ impl Params {
         }
         if lv.lr && lv.lm == 0 {
             bail!("lr (непроколотые пивоты возвращаются в свободные) требует lm = 1");
+        }
+        if lv.bt && !(lv.pp || lv.lm != 0 || lv.lz || s.fw_min > 0) {
+            bail!("bt (шаг цены биржи (Binance USD-M)) влияет только на допуски lm, lz, pp, fw: нужен один из них");
         }
         if s.ft > 2 || s.fc > 2 {
             bail!("ft, fc ∈ {{0, 1, 2}} (ft: 1 шаг цены, 2 полоса tau, 0 выкл.; fc: 1 на уровне, 2 за допуском, 0 выкл.)");
