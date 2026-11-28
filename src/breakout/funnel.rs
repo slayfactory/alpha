@@ -7,7 +7,7 @@
 //! Формирование уровня (события периода): пивот подтверждён → присоединился к живому уровню / новая попытка → пивотов меньше `n` в допуске → закол → уровень рождён.
 
 use anyhow::{bail, Context, Result};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
 
 // формирование (события периода)
@@ -74,6 +74,24 @@ static LO: AtomicUsize = AtomicUsize::new(0);
 static HI: AtomicUsize = AtomicUsize::new(0);
 static CNT: [AtomicU64; N] = [const { AtomicU64::new(0) }; N];
 static ROWS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// Пороги правил варианта (одни на процесс): имена — `THR_NAMES`.
+static THR: [AtomicI64; 7] = [const { AtomicI64::new(0) }; 7];
+const THR_NAMES: [&str; 7] = [
+    "thr_natr",
+    "thr_t1h",
+    "thr_t24",
+    "thr_wait",
+    "thr_fk",
+    "thr_share",
+    "thr_fb_pm",
+];
+
+/// Пороги правил варианта для вкладки «Воронка»: NATR ×1e8, оборот ×1e5 $, ожидание и окно — минуты, доля — %, допуск — на 100 000 цены.
+pub fn set_thr(v: [i64; 7]) {
+    for (a, x) in THR.iter().zip(v) {
+        a.store(x, Relaxed);
+    }
+}
 
 /// Счётчики одного прохода (уровни монеты / кандидаты монеты): копятся локально, в общие кладутся одним `flush`.
 #[derive(Clone, Debug)]
@@ -155,20 +173,22 @@ pub const ROW_HEADER: &str =
     "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members,zone_min,zone_mask\n";
 
 /// Строка уровня: `(монета, номер уровня, первая живая минута периода, минута убийства проколом)`, уровень, `(лучший этап, лучший этап «тени»)`, `(виденные маски, маски тени)`.
-/// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат. `zone` — первая минута периода в зоне входа и маска на ней.
+/// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат. `zone` — первая минута периода в зоне входа, маска на ней и значения
+/// правил на этой минуте (`tick::zone_vals`). `segs` — версии цены уровня `минута:цена` через `;` (в раме движка).
 pub fn row(
     (name, li, first, pp): (&str, usize, usize, Option<usize>),
     lv: &super::levels::Level,
     (best, shadow): (u8, u8),
     (seen, sh): ([u64; 4], [u64; 4]),
-    zone: Option<(usize, u8)>,
+    zone: Option<(usize, u8, &str)>,
 ) -> String {
     let hex = |m: [u64; 4]| format!("{:x}:{:x}:{:x}:{:x}", m[0], m[1], m[2], m[3]);
     let members: Vec<String> = lv.mem.first().map_or_else(Vec::new, |m| {
         m.iter().map(|(b, p)| format!("{b}:{p}")).collect()
     });
+    let segs: Vec<String> = lv.segs.iter().map(|(m, p)| format!("{m}:{p}")).collect();
     format!(
-        "{name},{li},{},{},{},{},{first},{},{best},{shadow},{},{},{},{},{}\n",
+        "{name},{li},{},{},{},{},{first},{},{best},{shadow},{},{},{},{},{},{},{}\n",
         lv.born,
         if lv.end == u32::MAX {
             -1
@@ -182,7 +202,9 @@ pub fn row(
         hex(sh),
         members.join(";"),
         zone.map_or(-1, |z| z.0 as i64),
-        zone.map_or(0, |z| z.1)
+        zone.map_or(0, |z| z.1),
+        zone.map_or("", |z| z.2),
+        segs.join(";")
     )
 }
 

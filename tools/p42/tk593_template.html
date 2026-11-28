@@ -522,7 +522,7 @@ function setHash() {
 }
 function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
-  document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades' || ST.tab === 'funnel');      // «Эквити» — на всю ширину окна (боковые поля те же)
+  document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades');      // «Эквити» — на всю ширину окна (боковые поля те же)
   document.querySelectorAll('#toptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ST.tab));
   if (ST.tab === 'equity') renderEquity();
   if (ST.tab === 'trades') renderTrades();

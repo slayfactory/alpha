@@ -2,7 +2,7 @@
 # TK-749: выкладка вкладки «Воронка» на страницу П-42. Кладёт только свои файлы: trades-app/funnel.{js,css}, data/funnel.json и пересобранный index.html (tk593_page.py);
 # trades.js / trades.css, data/trades, веер, «Эквити» — не трогает (TK-748 правит приложение «Сделки»).
 #   bash tools/p42/tk749_publish.sh [--stage] [--json <funnel.json на srv>]
-# --stage — пробная копия: /data/p42-tk749/stage (только features, variants, trades-app и funnel.json; веер и сделки не копируются), страница на :8097 (юнит tk749-stage); без — живая :8090.
+# --stage — пробная копия: /data/p42-tk749/stage (features, variants, trades-app, funnel.json — копии; остальное из data/ живой страницы — ссылки, только чтение: сделки, веер, эквити), страница на :8097 (юнит tk749-stage); без — живая :8090.
 # Перед запуском: bash tools/p42/trades-app/build.sh (dist с funnel.js и funnel.css) и tk749_report.py на srv (funnel.json).
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
@@ -16,7 +16,7 @@ if [ "$STAGE" = 1 ]; then ROOT=/data/p42-tk749/stage/site; SRCD=/data/p42-tk749/
 else ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090; fi
 ssh "${KEY[@]}" "$HOST" "mkdir -p $ROOT/trades-app $ROOT/data $SRCD"
 if [ "$STAGE" = 1 ]; then   # пробная копия: всё нужное generator'у берём с живой страницы (копии, не ссылки)
-  ssh "${KEY[@]}" "$HOST" "cp -f /data/pages/ml/data/features.json /data/pages/ml/data/variants.json $ROOT/data/ && cp -f /data/pages/ml/trades-app/trades.js /data/pages/ml/trades-app/trades.css $ROOT/trades-app/ && cp -f /data/pages/_src/ml_page_server.py $SRCD/"
+  ssh "${KEY[@]}" "$HOST" "cp -f /data/pages/ml/data/features.json /data/pages/ml/data/variants.json $ROOT/data/ && cp -f /data/pages/ml/trades-app/trades.js /data/pages/ml/trades-app/trades.css $ROOT/trades-app/ && cp -f /data/pages/_src/ml_page_server.py $SRCD/ && for f in /data/pages/ml/data/*; do b=\$(basename \$f); case \$b in funnel.json|features.json|variants.json) ;; *) ln -sfn \$f $ROOT/data/\$b;; esac; done"
 fi
 tar -c -C trades-app/dist funnel.js funnel.css | ssh "${KEY[@]}" "$HOST" "tar -x -C $ROOT/trades-app"
 tar -c ml_features.schema.json tk593_page.py tk593_template.html tk684_fan.js tk741_trades.js | ssh "${KEY[@]}" "$HOST" "tar -x -C $SRCD"

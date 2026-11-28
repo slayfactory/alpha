@@ -1057,6 +1057,39 @@ fn gate_stage(
     (funnel::STAGE_CAND, mk)
 }
 
+/// TK-749: значения правил на минуте среза (первая минута периода в зоне входа) — `ключ:значение;…`, целые: `natr` ×1e8, `t1h` / `t24` ×1e5 $, `set` — минут с постановки, `tch` — минут с последнего касания (−1 нет),
+/// `in` / `nd` / `by` — минут окна проторговки у уровня / с данными / закрытий на уровне или за ним, `zlo` — нижняя граница зоны входа в реальной цене ×1e8 (0 — границы нет).
+fn zone_vals(
+    sym: &Sym,
+    e: &Emit,
+    (lv, seg): (&Level, usize),
+    (s, t, lp, nv): (i64, usize, i64, i64),
+    (last_touch, zone_lo): (Option<usize>, i64),
+) -> String {
+    let lim = mul_div(lp.abs(), e.cfg.fr_b_pm, 100_000) as i64;
+    let (mut n_in, mut n_data, mut beyond) = (0u32, 0u32, 0u32);
+    for m in t.saturating_sub(e.cfg.fr_k)..t {
+        if sym.o[m] == 0 {
+            continue;
+        }
+        n_data += 1;
+        let c = s * sym.c[m];
+        if c >= lp {
+            beyond += 1;
+        } else if lp - c <= lim {
+            n_in += 1;
+        }
+    }
+    let zlo = if zone_lo == i64::MIN { 0 } else { s * zone_lo };
+    format!(
+        "natr:{nv};t1h:{};t24:{};set:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo}",
+        sym.pq[t] - sym.pq[t - 60],
+        sym.pq[t] - sym.pq[t - 1440],
+        t as i64 - lv.fresh_at(seg) as i64,
+        last_touch.map_or(-1, |m| t as i64 - m as i64),
+    )
+}
+
 /// `candidates_group` с журналом запретов уровней (TK-743): `trace` получает `(номер уровня, минута, причина)` — первую причину запрета (`ban`, `pk`, `pb`) каждого
 /// перехода уровня в «запрещён»; на кандидатов и счётчики не влияет.
 #[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
@@ -1139,6 +1172,18 @@ pub fn candidates_group_fun(
         return;
     }
     let n_jobs = em.len() as u64;
+    if fun.is_some() {
+        let e0 = &em[0];
+        funnel::set_thr([
+            e0.natr_min,
+            e0.cfg.t1h_u,
+            e0.cfg.t24_u,
+            e0.cfg.fw_min as i64,
+            e0.cfg.fr_k as i64,
+            e0.cfg.fr_share as i64,
+            e0.cfg.fr_b_pm,
+        ]);
+    }
     let mut fg = [0u64; 4];
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
@@ -1200,6 +1245,7 @@ pub fn candidates_group_fun(
         let (mut f_seen, mut f_sh_seen, mut f_sh_best) = ([0u64; 4], [0u64; 4], 0u8);
         // первая минута периода в зоне входа (живой уровень) и маска несданных правил на ней
         let mut f_zone: Option<(usize, u8)> = None;
+        let mut f_zv = String::new();
         for t in lv.born as usize..end {
             let seg0 = seg;
             while seg + 1 < lv.segs.len() && lv.segs[seg + 1].0 as usize <= t {
@@ -1247,6 +1293,13 @@ pub fn candidates_group_fun(
                             f.seen_mask(&mut f_seen, mk);
                             if f_zone.is_none() {
                                 f_zone = Some((t, mk));
+                                f_zv = zone_vals(
+                                    sym,
+                                    e,
+                                    (lv, seg),
+                                    (s, t, lp, nv),
+                                    (last_touch, zone_lo),
+                                );
                             }
                         }
                     }
@@ -1399,7 +1452,7 @@ pub fn candidates_group_fun(
                 lv,
                 (f_best, f_sh_best),
                 (f_seen, f_sh_seen),
-                f_zone,
+                f_zone.map(|z| (z.0, z.1, f_zv.as_str())),
             ));
         }
     }

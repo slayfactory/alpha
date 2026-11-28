@@ -2,7 +2,7 @@
 """TK-749: воронка уровней (сетапов) и сделок «30 дней» — агрегатор прогонов `tk749_srv.sh`. Только srv; движок не запускает.
 
   python3 tk749_funnel.py summary <каталог прогона> <id> <от ISO> <до ISO> [keep]   # <каталог>/f749.json: сделки, счётчики движка, классификация сетапов (keep — и список сетапов)
-  python3 tk749_funnel.py report <корень прогонов> <манифест> <выход funnel.json> <от> <до> # сводка для вкладки «Воронка» :8090 (data/funnel.json)
+  (сводка вкладки — tk749_report.py)
 
 Единица счёта — сетап (уровень × монета × сторона, шорт) и сделка; кандидат-минуты и счётчики отказов движка сырыми не берутся (доп. критик, crit-loop.md §3).
 Метка всех чисел — «найдено на этих данных»: набор «30 дней» 26.10–24.11 (окна wc + n1), выбора по P&L нет.
@@ -70,13 +70,30 @@ def bits(m):
     return [GATES[b] for b in range(8) if m >> b & 1]
 
 
+VKEYS = ["natr", "t1h", "t24", "set", "tch", "in", "nd", "by", "zlo"]   # значения правил на минуте среза, порядок = `tick::zone_vals`
+
+
+def parse_vals(s):
+    if not s:
+        return None
+    d = dict(kv.split(":") for kv in s.split(";"))
+    return [int(d[k]) for k in VKEYS]
+
+
+def parse_segs(s):
+    return [[int(x) for x in p.split(":")] for p in s.split(";")] if s else []
+
+
 def classify(r, traded, sigs):
-    """Один уровень периода → словарь исхода. `traded` — множество (монета, номер), `sigs` — события по (монета, номер): sig / rej0…4 / ent_<причина>."""
+    """Один уровень периода → словарь исхода, ровно одна причина `cat` (TK-749 v2, критик): минута среза — первая минута периода в зоне входа (`zone_min`, маска несданных правил `zone_mask`).
+    cand-исходы (`trade`, `rej*`, `ent_*`, `sig`, `nosig`) — на какой-то минуте в зоне все правила сданы; `d_pp` / `d_forbid` — уровень убит в зоне, а минуты после убийства фильтры сдавали бы («тень» сдала);
+    `s_<правило>` — на минуте среза не сдано ровно одно правило; `multi` — несколько; `l_*` — до зоны не дошёл (причина конца жизни). Сумма всех причин = число сетапов периода."""
     seen, sh = masks_of(r["seen"]), masks_of(r["shadow_seen"])
     best, pp_min = int(r["best"]), int(r["pp_min"])
     key = (r["sym"], int(r["level"]))
     cand = 0 in seen
     ev = sigs.get(key, Counter())
+    zmin, zmask = int(r["zone_min"]), int(r["zone_mask"])
     if cand:
         if key in traded:
             cat = "trade"
@@ -84,34 +101,21 @@ def classify(r, traded, sigs):
             ents = [k for k in ev if k.startswith("ent_")]
             rejs = [k for k in ev if k.startswith("rej")]
             cat = ents[0] if ents else rejs[0] if rejs else "sig" if ev.get("sig") else "nosig"
-    elif best >= 1:
-        if best <= 6:
-            cat = "g_" + STAGE_G[best]
-        else:     # этап 7: проторговка — доля и/или закрытие на уровне (на лучших минутах нет более ранних несданных правил)
-            sub = [m for m in seen if m and not m & 0b00111111]
-            cat = "g_share" if 0b01000000 in sub else "g_close" if 0b10000000 in sub else "g_sharec"
+    elif zmin >= 0:
+        if 0 in sh:
+            cat = "d_pp" if pp_min >= 0 else "d_forbid"
+        else:
+            bs = bits(zmask)
+            cat = "s_" + bs[0] if len(bs) == 1 else "multi"
     else:
         cat = "l_pp" if pp_min >= 0 else "l_" + WHY.get(int(r["why"]), "none")
-    # «первый» по времени: правила на первой минуте периода в зоне входа; уровень не дошёл до зоны — причина конца жизни
-    zmin, zmask = int(r["zone_min"]), int(r["zone_mask"])
-    if zmin >= 0:
-        first = bits(zmask) or ["cand"]
-    else:
-        first = [cat[2:] if cat.startswith("l_") else "none"]
-    # «единственный» убийца: правило, без которого одна минута сетапа проходит (остальные — сданы); для проколов — «тень»
-    sole = []
-    if not cand:
-        sole += [GATES[b] for b in range(8) if (1 << b) in seen]
-        if 0 in sh:
-            sole.append("pp" if pp_min >= 0 else "forbid")
-    fail_all = [GATES[b] for b in range(8) if seen and all(m >> b & 1 for m in seen)] if not cand else []
     return dict(win=r["_win"], sym=r["sym"], level=int(r["level"]), born=int(r["born"]), first=int(r["first"]), end=int(r["end"]), pp_min=pp_min, zone_min=zmin, price=int(r["price"]), best=best,
-                cand=cand, cat=cat, first_killer=first, sole=sole, fail_all=fail_all, why=int(r["why"]))
+                cand=cand, cat=cat, mask=zmask, vals=parse_vals(r.get("zone_vals", "")), segs=parse_segs(r.get("segs", "")), why=int(r["why"]))
 
 
 def summary(root, rid, lo, hi, keep=False):
     lo_d, hi_d = day_of(lo), day_of(hi)
-    trades, counts, periods, rows = [], Counter(), {}, []
+    trades, counts, periods, rows, thr = [], Counter(), {}, [], {}
     sigs = defaultdict(Counter)
     for w in WIN:
         trades += read_trades(root, rid, w, lo_d, hi_d)
@@ -124,6 +128,8 @@ def summary(root, rid, lo, hi, keep=False):
             k, v = line.strip().split(",")
             if k.startswith("period_"):
                 periods.setdefault(w, {})[k] = int(v)
+            elif k.startswith("thr_"):
+                thr[k[4:]] = int(v)      # пороги правил варианта — одни на оба окна
             else:
                 counts[k] += int(v)
         periods[w]["t0_ms"] = t0
@@ -141,9 +147,7 @@ def summary(root, rid, lo, hi, keep=False):
         sg[w][(sym, lv)] = v
     setups = [classify(r, traded[r["_win"]], sg[r["_win"]]) for r in rows]
     out = dict(id=rid, lo=lo, hi=hi, n=len(trades), sum=round(sum(t["pnl"] for t in trades), 6), counts=dict(counts), periods=periods, n_setups=len(setups),
-               cats=dict(Counter(s["cat"] for s in setups)),
-               first=dict(Counter(k for s in setups for k in s["first_killer"])), sole=dict(Counter(k for s in setups for k in s["sole"])),
-               fail_all=dict(Counter(k for s in setups for k in s["fail_all"])),
+               cats=dict(Counter(s["cat"] for s in setups)), thr=thr,
                n_cand=sum(1 for s in setups if s["cand"]),
                tl=[[t["sym"], t["entry_ms"], round(t["pnl"], 6)] for t in trades])      # ключ сделки для сравнения прогонов — (монета, мс входа)
     # проверка: счётчики движка = классификация (число уровней, достигнувших этапов)
@@ -186,33 +190,10 @@ def manifest(p):
     return rows
 
 
-def cut_counts(c):
-    """Сетапов (уровней периода), не прошедших правило — по лучшей минуте (последовательно, в порядке проверок движка). Закол (lz) считает пары пивотов, а не сетапы, — в ранжирование пар не входит."""
-    cats = c["cats"]
-    return {"pp": cats.get("l_pp", 0), "li": cats.get("l_li", 0), "natr": cats.get("g_natr", 0), "t1h": cats.get("g_t1h", 0), "t24": cats.get("g_t24", 0), "zone": cats.get("l_none", 0)}
-
-
-def cmd_pairs(root, man, out_path):
-    """Пары: четыре самых душащих правила по числу срезанных сетапов в варианте C (не по P&L) — все 6 пар «оба выкл.» в манифест."""
-    c = load(root, ["L7"])["L7"]
-    cuts = cut_counts(c)
-    top = [k for k, _ in sorted(cuts.items(), key=lambda x: (-x[1], x[0]))[:4]]
-    ckeys = next(k for i, _, k in manifest(man) if i == "L7")
-    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("# TK-749: пары из четырёх самых душащих правил варианта C (по числу срезанных сетапов): %s\n" % ", ".join("%s %d" % (k, cuts[k]) for k in top))
-        for i in range(4):
-            for j in range(i + 1, 4):
-                f.write("pair-%s-%s\t0\t%s %s %s\n" % (top[i], top[j], ckeys, OFF[top[i]], OFF[top[j]]))
-    print("топ-4:", ", ".join("%s %d" % (k, cuts[k]) for k in top))
-    return 0
-
-
 def main(argv):
     if argv[0] == "summary":
         return summary(argv[1], argv[2], argv[3], argv[4], len(argv) > 5 and argv[5] == "keep")
-    if argv[0] == "pairs":
-        return cmd_pairs(argv[1], argv[2], argv[3])
-    raise SystemExit("команда: summary | pairs | report")
+    raise SystemExit("команда: summary")
 
 
 if __name__ == "__main__":
