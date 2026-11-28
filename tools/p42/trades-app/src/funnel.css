@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Сброс только внутри приложения (preflight выключен, чтобы не задеть остальную страницу). */
+#funnel-root, #funnel-root *, #funnel-root ::before, #funnel-root ::after { box-sizing: border-box; border: 0 solid var(--border); }
+#funnel-root { color: var(--fg); }
+#funnel-root :is(h2, h3, p) { margin: 0; }
+#funnel-root button { font: inherit; color: inherit; background: transparent; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+#funnel-root :is(th, td) { padding: 0; border: 0 solid var(--border); font: inherit; text-align: inherit; vertical-align: middle; min-width: 0; }
+#funnel-root table { width: 100%; border-collapse: collapse; }
+#funnel-root svg { display: inline-block; overflow: visible; }
+#funnel-root [hidden] { display: none !important; }

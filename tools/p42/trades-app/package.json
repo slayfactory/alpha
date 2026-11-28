@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:funnel": "vite build -c vite.funnel.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
