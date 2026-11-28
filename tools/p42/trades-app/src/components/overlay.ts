@@ -139,6 +139,14 @@ export class Overlay implements ISeriesPrimitive<Time> {
     for (const e of L.ends) {      // снятие — короткая засечка
       inc(dr.cancel, e.o.grp); c.strokeStyle = col.grp[e.o.grp]; c.lineWidth = 1.2; c.beginPath(); c.moveTo(e.x, e.y - 4); c.lineTo(e.x, e.y + 4); c.stroke();
     }
+    // подписи уровней: справа, без наложения по высоте; под отметками исполнения (на узком экране подпись с обводкой иначе закрывает круги тейков — TK-748)
+    labels.sort((a, b) => a.y - b.y);
+    c.font = '10.5px Inter, ui-sans-serif, system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    let last = -99;
+    for (const t of labels) {
+      const y = Math.max(t.y - 7, last + 11); last = y;
+      c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(t.text, t.x, y); c.fillStyle = t.color; c.fillText(t.text, t.x, y);
+    }
     // исполнение — круг, размер по доле исполненного; второй вход e2 — кольцо вокруг (e1 и e2 исполняются в секундах друг от друга у одной цены), мелкие сверху
     const fills = L.fills.slice().sort((a, b) => (a.o.grp === 'e2' ? 0 : 1) - (b.o.grp === 'e2' ? 0 : 1) || b.r - a.r);
     for (const f of fills) {
@@ -146,14 +154,6 @@ export class Overlay implements ISeriesPrimitive<Time> {
       c.beginPath();
       if (f.o.grp === 'e2') { c.fillStyle = rgba(color, 0.15); c.strokeStyle = color; c.lineWidth = 2.5; c.arc(f.x, f.y, f.r + 2.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
       else { c.fillStyle = color; c.strokeStyle = col.card; c.lineWidth = 1.5; c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.fill(); c.stroke(); }
-    }
-    // подписи уровней: справа, без наложения по высоте
-    labels.sort((a, b) => a.y - b.y);
-    c.font = '10.5px Inter, ui-sans-serif, system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    let last = -99;
-    for (const t of labels) {
-      const y = Math.max(t.y - 7, last + 11); last = y;
-      c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(t.text, t.x, y); c.fillStyle = t.color; c.fillText(t.text, t.x, y);
     }
     c.restore();
     this.drawn = dr;
