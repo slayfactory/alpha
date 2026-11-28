@@ -3,7 +3,7 @@
 // Три сделки (MAGMAUSDT 24.10 08:14 из набора main, сделка со стопом из main, сделка из набора «30 дней»), на каждой:
 //  данные: файл сделки data/trades/<№>.json (независимый разбор `ord` / `lv`) == счёт по CSV журнала движка в check.json["orders"] (группы: заявок, отрезков, исполнено, снято; уровни по ролям);
 //  график: debug().ov == тот же счёт; нарисовано (debug().drawn) == данные по всем группам; кнопки легенды [data-og]: ключи, счётчики data-n, нажатость;
-//  кнопки: выключить группу → нарисовано по группе 0, прочие не тронуты, автомасштаб без её цен; включить → как было; то же для «уровни сетапа»;
+//  кнопки: выключить группу → нарисовано по группе 0, прочие не тронуты, масштаб цены и окно времени не двигаются (TK-752); включить → как было; то же для «уровни сетапа»;
 //  подсказка: на отрезке и на исполнении каждой группы под курсором своя заявка (роль, лот, доля, цена, время GMT+4 мс), исполнение — с долей исполнения и временем из файла; реальный наведённый курсор → блок [data-ord];
 //  цвета на холсте: отметка исполнения и отрезок каждой группы своего цвета (темы тёмная / светлая), пивоты — своим;
 //  MAGMAUSDT 24.10 08:14: пивоты 22.10 01:00 0,31132 и 22.10 08:00 0,31025 в `lv`, линии на графике на своих ценах, подсказка «пивот-член»;
@@ -103,13 +103,13 @@ const sortObj = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]
     }
     eq(sortObj(d.ov.lv), sortObj(cc.lv), tag + ': уровни графика == CSV');
     // C. легенда
-    const lg = await page.evaluate(() => [...document.querySelectorAll('#tr-detail [data-og]')].map(b => ({k: b.dataset.og, n: +b.dataset.n, on: b.getAttribute('aria-pressed') === 'true', txt: b.textContent, w: b.getBoundingClientRect().right, h: b.getBoundingClientRect().height})));
+    const lg = await page.evaluate(() => [...document.querySelectorAll('#tr-detail [data-og]')].map(b => ({k: b.dataset.og, n: +b.dataset.n, on: b.getAttribute('aria-pressed') === 'true', txt: b.textContent, w: b.getBoundingClientRect().right, sr: document.querySelector('#tr-detail [data-f=strip]').getBoundingClientRect().right, h: b.getBoundingClientRect().height})));
     const wantKeys = ['e1', 'e2', 'take', 'stop', 'rt'].concat((cc.g.other || [0])[0] > 0 ? ['other'] : [], ['lv']);
     eq(lg.map(b => b.k), wantKeys, tag + ': кнопки легенды');
     for (const b of lg) {
       const want = b.k === 'lv' ? raw.lv.length : (cc.g[b.k] || [0])[0];
       ok(b.n === want && b.txt.trim().endsWith(String(want)) && b.on, `${tag}: кнопка ${b.k}: число ${b.n} (ждали ${want}), нажата ${b.on}, «${b.txt}»`);
-      ok(b.w <= W + 1, `${tag}: кнопка ${b.k} внутри экрана (${Math.round(b.w)} ≤ ${W})`);
+      ok(b.w <= W + 1 || b.sr <= W + 1, `${tag}: кнопка ${b.k} внутри экрана или в полосе шапки, которая внутри экрана и листается (TK-752): ${Math.round(b.w)} / полоса ${Math.round(b.sr)} ≤ ${W}`);
     }
     // D. нарисовано == данные
     const same = (dr, o, m) => { for (const g of GRPS) eq([dr.seg[g] || 0, dr.fill[g] || 0, dr.cancel[g] || 0], [o.seg[g], o.fill[g], o.cancel[g]], `${m}: ${g} нарисовано (отрезков, исполнено, снято) == данные`); eq(sortObj(dr.lv), sortObj(o.lv), m + ': уровни нарисованы == данные'); };
@@ -129,7 +129,7 @@ const sortObj = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]
       else eq([a.drawn.seg[b.k] || 0, a.drawn.fill[b.k] || 0, a.drawn.cancel[b.k] || 0], [0, 0, 0], `${tag}: ${b.k} выключена — на холсте 0`);
       for (const g of GRPS) if (g !== b.k) eq([a.drawn.seg[g] || 0, a.drawn.fill[g] || 0, a.drawn.cancel[g] || 0], [before.drawn.seg[g] || 0, before.drawn.fill[g] || 0, before.drawn.cancel[g] || 0], `${tag}: ${b.k} выключена — группа ${g} не тронута`);
       if (b.k !== 'lv') eq(sortObj(a.drawn.lv), sortObj(before.drawn.lv), `${tag}: ${b.k} выключена — уровни не тронуты`);
-      if (b.n > 0) ok(a.ovPrices.length < before.ovPrices.length, `${tag}: ${b.k} выключена — автомасштаб без её цен (${a.ovPrices.length} < ${before.ovPrices.length})`);
+      eq(a.ovPrices.length, before.ovPrices.length, `${tag}: ${b.k} выключена — масштаб цены не зависит от кнопок (TK-752: цены всех групп в автомасштабе)`);
       const f1 = a.drawn.frames;
       await page.click(`#tr-detail [data-og="${b.k}"]`); rep.clicks++; await repaint(f1);
       a = await dbg();

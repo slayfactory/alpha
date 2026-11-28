@@ -173,6 +173,7 @@ function indepMetrics(j, pnl, fees) {
   rep.metrics = {gtc: {i: gtc.i, pnl: gtc.pnl, fees, risk: im.risk, rr: im.rr, mpp: im.mpp, mpu: im.mpu, gross: im.gross, tiles: mt}};
   // разбор уровня (dg): по строке на запись файла, время — независимо от окна wc (01.09 UTC + мс журнала)
   const WC0 = 1788220800000;
+  if ((await page.getAttribute('#tr-detail [data-f=review]', 'data-open')) !== '1') { await page.click('#tr-detail [data-f=review] [data-act=status]'); rep.clicks++; await page.waitForTimeout(150); }      // TK-752: блок «Статус» закрыт по умолчанию
   const rv = await page.evaluate(() => [...document.querySelectorAll('#tr-detail [data-f=review] [data-dg]')].map(e => ({role: e.dataset.dg, t: e.textContent})));
   ok(raw.dg && raw.dg.length === 8, 'в файле сделки 8 строк разбора: ' + (raw.dg || []).length);
   eq(rv.length, raw.dg.length, 'строк разбора на странице == dg файла');

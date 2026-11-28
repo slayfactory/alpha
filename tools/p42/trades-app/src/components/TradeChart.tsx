@@ -45,12 +45,12 @@ export type ChartApi = {
   tf: string; bars: (Bar | null)[]; markers: any[]; lines: {k: string; price: number; color: string}[]; orders: Record<string, number>;
   ov: {xms: (ms: number) => number | null; counts: () => ReturnType<Overlay['counts']>; drawn: () => Overlay['drawn']; hit: (px: number, py: number) => string[][]; prices: () => number[]; coord: (t: number, price: number) => {x: number; y: number} | null}; visible: () => {from: number; to: number} | null;
   nat: {values: (number | null)[]; sig: {time: number; value: number} | null; cross: () => number | null; visible: () => {from: number; to: number} | null; pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number; box: () => {w: number; h: number}};
-  coord: (t: number, price: number) => {x: number; y: number} | null; ready: boolean;
+  coord: (t: number, price: number) => {x: number; y: number} | null; ready: boolean; price: () => {hi: number; lo: number} | null;      // price — цены у верха и низа области свечей (клик-тест TK-752)
   pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number;      // для клик-теста: сколько точек цвета rgb в прямоугольнике снимка графика
 };
 export const chartRef: {cur: ChartApi | null} = {cur: null};
 
-export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x: Trade; minutes: Minutes; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>}) {
+export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show, tall}: {x: Trade; minutes: Minutes; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>; tall?: boolean}) {
   const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), tipRef = useRef<HTMLDivElement>(null);
   const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; link: ISeriesApi<'Line'>; mkE: ISeriesApi<'Line'>; mkX: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
   const tfSec = TFS.find(t => t[0] === tf)![2];
@@ -184,7 +184,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
     const p = palette(), c = ovColors(dark);
     s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
     s.mkE.setMarkers(s.mk.filter(m => m.shape === 'arrowDown')); s.mkX.setMarkers(s.mk.filter(m => m.shape === 'arrowUp'));      // стрелки входа и выхода сделки (прежние, поверх заявок)
-    s.chart.priceScale('right').applyOptions({autoScale: true});
+    // TK-752: масштаб (окно времени и цен) здесь не трогаем — кнопки групп заявок его не двигают; автомасштаб включают только смена таймфрейма / сделки и «К сделке»
   }
 
   // NATR: линия сигнала (значение движка на минуте сигнала) и отметка на свече сигнала текущего таймфрейма
@@ -236,6 +236,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
     chartRef.cur = {tf, bars, markers: mk.map(m => ({time: +m.time, position: m.position, shape: m.shape, text: m.text})), lines: [{k: 'level', price: x.lvl, color: p.mfg}, {k: 'entry', price: x.entry_px, color: lc.entry}, {k: 'exit', price: x.exit_px, color: lc.exit}, {k: 'breakeven', price: x.be_px, color: lc.be}], orders: s.ov.counts().seg,
       ov: {xms: (ms: number) => s.ov.xms(ms), counts: () => s.ov.counts(), drawn: () => s.ov.drawn, hit: (px: number, py: number) => s.ov.hit(px, py).map(h => h.title), prices: () => s.ov.prices(), coord: ca},
       visible: () => { const r = s.chart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, coord: ca, ready: true,
+      price: () => { const h = box.current!.clientHeight - 26, hi = s.candles.coordinateToPrice(0), lo = s.candles.coordinateToPrice(h); return hi == null || lo == null ? null : {hi: hi as number, lo: lo as number}; },
       nat: {values: s.natv, sig: natSig(s), cross: () => s.natXT, visible: () => { const r = s.nchart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, box: () => ({w: nbox.current!.clientWidth, h: nbox.current!.clientHeight}),
         pix: (x0, y0, w0, h0, rgb, tol) => {
           const cv = s.nchart.takeScreenshot(), k = cv.width / nbox.current!.clientWidth, g = cv.getContext('2d')!;
@@ -290,7 +291,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
 
   return (
     <div className="relative">
-      <div ref={box} data-chart="trade" className="h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]" />
+      <div ref={box} data-chart="trade" className={tall ? 'h-[calc(100dvh-300px)] min-h-[300px] w-full overflow-hidden rounded-md border' : 'h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]'} />
       <div className="relative mt-1.5">
         <div ref={nbox} data-chart="trade.natr" className="h-[92px] w-full overflow-hidden rounded-md border mob:h-[80px]" />
         <span data-f="natr-label" className="pointer-events-none absolute left-2 top-1 z-10 text-[11px] text-muted-foreground">NATR30, %</span>

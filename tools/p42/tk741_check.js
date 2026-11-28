@@ -41,7 +41,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     sum: [...document.querySelectorAll('table[data-trs] tbody tr')].map(r => ({cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     rows: [...document.querySelectorAll('table[data-trt] tbody tr')].map(r => ({i: +r.dataset.i, cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     cnt: (document.getElementById('tr-cnt') || {}).textContent, heads: [...document.querySelectorAll('table[data-trt] thead th')].map(t => t.dataset.sort),
-    detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, sub: document.querySelector('#tr-detail [data-f=sub]').textContent,
+    detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, 
       feats: document.querySelectorAll('#tr-detail .tr-feats, #tr-detail [data-f=setup]').length} : null,      // TK-748: блок признаков сетапа с карточки сделки убран (слово владельца)
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.getElementById('trades').innerText}));
   const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-per button', {timeout: 20000}); };
@@ -131,7 +131,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     eq(d.hash, `#trades/main/0/${i}`, 'хеш сделки ' + i);
     ok(d.detail && d.detail.i === i, 'карточка сделки ' + i);
     ok(d.detail.title.startsWith(x.sym), 'заголовок: ' + d.detail.title);
-    ok(d.detail.sub.includes(idx.kinds[x.kind]), 'вид выхода в подписи ' + i);
+    ok((await page.evaluate(() => window.P42Trades.debug().markers.map(m => m.text).join('|'))).includes(idx.kinds[x.kind]), 'вид выхода в метке выхода на графике ' + i);      // TK-752: подпись «sub» убрана из шапки (одна строка), вид выхода — в метке на графике
     ok(d.rows.find(r => r.i === i).sel, 'строка выделена ' + i);
     const ix = k => idx.feats.indexOf(k);
     eq(d.detail.feats, 0, 'блока признаков сетапа нет ' + i);

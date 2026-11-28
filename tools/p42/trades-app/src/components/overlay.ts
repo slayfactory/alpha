@@ -54,12 +54,12 @@ export class Overlay implements ISeriesPrimitive<Time> {
   /** x (пиксели области цены) для времени в мс эпохи — для клик-теста; null — вне данных */
   xms(ms: number): number | null { return this.data && this.p ? this.x(ms, NaN) : null; }
 
-  /** все цены видимых групп — для автомасштаба цены */
+  /** все цены заявок и уровней сетапа — для автомасштаба цены; НЕ зависят от кнопок групп (TK-752: переключение кнопок не двигает масштаб цены) */
   prices(): number[] {
     const d = this.data; if (!d) return [];
     const out: number[] = [];
-    for (const o of d.ords) if (d.show[o.grp]) { for (const s of o.segs) out.push(s.px); if (o.kind === 'f') out.push(o.endPx); }
-    if (d.show.lv) for (const l of d.lvs) { if (l.k === 'L' || l.k === 'T') out.push(l.px); else if (l.k === 'Z') out.push(l.px, l.x.entry, l.x.far); }
+    for (const o of d.ords) { for (const s of o.segs) out.push(s.px); if (o.kind === 'f') out.push(o.endPx); }
+    for (const l of d.lvs) { if (l.k === 'L' || l.k === 'T') out.push(l.px); else if (l.k === 'Z') out.push(l.px, l.x.entry, l.x.far); }
     return out.filter(v => Number.isFinite(v) && v > 0);
   }
 
