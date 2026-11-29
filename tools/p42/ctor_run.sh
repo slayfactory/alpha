@@ -17,6 +17,7 @@ S=$(date +%s)
 step() { local n=$(date +%s); echo "ШАГ $1: $(( n - S )) с"; S=$n; }
 echo "прогон $TAG: граф $G, движок $BIN"
 P42_CODE="$C" P42_GRAPH="$G" NOPAGE=1 bash "$C/review_srv.sh" "$TAG" "$BIN" "" "$LO" "$HI" || exit $?
+S=$(date +%s)
 R=$REVIEW/$TAG; RD=$PAGE/data/runs/$TAG; PK=$RD/.pack
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736 P42_SIGSX=0:400 TK743_ORDERS=1      # как review_srv.sh
 rm -rf "$PK" && mkdir -p "$PK" || exit 7
