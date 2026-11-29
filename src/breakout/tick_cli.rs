@@ -792,6 +792,23 @@ pub fn run(
             super::tick::PK_MINUTE_KILLED.load(Relaxed)
         );
     }
+    if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (r, d) = (&super::tick::FQ_REJECT, &super::tick::FQ_DIAG);
+        let v: Vec<u64> = d.iter().map(|x| x.load(Relaxed)).collect();
+        eprintln!(
+            "TK-761: отсев кандидат-минут: нет проторговки fq {}, резкий подход ra {}; уровни fq: кандидат {}, прокол после проторговки {}, прокол без проторговки {}, отрыв после проторговки {}, отрыв без проторговки {}, жив — отсев fq на подходе {}, жив — отсева fq нет {}",
+            r[0].load(Relaxed),
+            r[1].load(Relaxed),
+            v[0],
+            v[1],
+            v[2],
+            v[3],
+            v[4],
+            v[5],
+            v[6]
+        );
+    }
     if vs.iter().any(|(_, p)| p.sig.pb) {
         eprintln!(
             "pb (§13.13): уровней убито сделкой на уровне или за ним {}",

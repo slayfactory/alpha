@@ -41,6 +41,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub static PK_MINUTE_KILLED: AtomicU64 = AtomicU64::new(0);
 /// TK-747 (`fw`): отсев кандидат-минут по шагам свежести — [ожидание `fw` после постановки, нет касания, проторговка]; диагностика (печать в `breakout tick`).
 pub static FW_REJECT: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+/// TK-761: отсев кандидат-минут, прошедших прочие правила: [нет проторговки `fq`, резкий подход `ra`]; диагностика (печать в `breakout tick`).
+pub static FQ_REJECT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+/// TK-761 (`fq > 0`): исход пивотных уровней, живых в периоде (минута ≥ `START_MIN`), — [дал кандидата; первым убит проколом (В-197: минутный `pp`, `why` 2/3) после цепи ≥ `fq`;
+/// проколот без цепи; первым убит отрывом дальше `fqb` после цепи; отрыв без цепи; не убит, отсев `fq` на подходе (цепь < `fq`); не убит, отсева `fq` нет].
+pub static FQ_DIAG: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
 
 /// Счётчик правила §13.14 (диагностика): кандидаты (уровень, минута), прошедшие прежние условия и отвергнутые правилом «свежий уровень».
 pub static FR_REJECTED: AtomicU64 = AtomicU64::new(0);
@@ -811,6 +816,66 @@ pub fn fresh_ok(sym: &Sym, cfg: &SigCfg, lv: &Level, s: i64, lp: i64, t: usize) 
     false
 }
 
+/// TK-761 (`fq`): закрытие минуты `m` в полосе проторговки — на нашей стороне уровня (`s·c ≤ lp`) и не дальше `lim` (×1e8) от него.
+#[inline]
+pub fn fq_in_band(sym: &Sym, s: i64, lp: i64, lim: i64, m: usize) -> bool {
+    let c = s * sym.c[m];
+    c <= lp && lp - c <= lim
+}
+
+/// TK-761 (`fq`, В-233 «если цена ушла выше 2% то все»): было ли в `[set, t)` закрытие на нашей стороне дальше `lim` от уровня (отрыв убивает сетап навсегда).
+pub fn fq_drift_back(sym: &Sym, s: i64, lp: i64, lim: i64, set: usize, t: usize) -> bool {
+    (set..t).any(|m| sym.o[m] != 0 && lp - s * sym.c[m] > lim)
+}
+
+/// TK-761 (`fq`): длина цепи проторговки, кончающейся минутой `t − 1` — минут с данными подряд в `[set, t)` с закрытием в полосе (`fq_in_band`), не больше `cap`; пустые минуты не считаются и цепь не рвут.
+pub fn fq_run_back(
+    sym: &Sym,
+    s: i64,
+    lp: i64,
+    lim: i64,
+    set: usize,
+    t: usize,
+    cap: usize,
+) -> usize {
+    let mut n = 0;
+    for m in (set..t).rev() {
+        if n >= cap {
+            break;
+        }
+        if sym.o[m] == 0 {
+            continue;
+        }
+        if !fq_in_band(sym, s, lp, lim, m) {
+            break;
+        }
+        n += 1;
+    }
+    n
+}
+
+/// TK-761 (`ra`): последнее закрытие с данными в минутах `[m − 60, m]` (×1e8, настоящая цена); нет — `None`.
+fn close_at_or_before(sym: &Sym, m: usize) -> Option<i64> {
+    (m.saturating_sub(60)..=m)
+        .rev()
+        .find(|&k| sym.o[k] != 0)
+        .map(|k| sym.c[k])
+}
+
+/// TK-761 (`ra`, В-233 «резкий подход»): изменение закрытия `c(t−1) / c(t−1−w) − 1` в сторону уровня (лонг — рост, шорт — падение), тысячные процента (как `ra`); по закрытым минутам `< t`.
+/// Закрытие пустой минуты — последнее с данными не раньше 60 минут; значения нет или `t < w + 1` — `None`.
+pub fn approach_pm(sym: &Sym, s: i64, t: usize, w: usize) -> Option<i64> {
+    if w == 0 || t < w + 1 {
+        return None;
+    }
+    let c1 = close_at_or_before(sym, t - 1)?;
+    let c0 = close_at_or_before(sym, t - 1 - w)?;
+    if c0 <= 0 {
+        return None;
+    }
+    Some((i128::from(s * (c1 - c0)) * 100_000 / i128::from(c0)) as i64)
+}
+
 /// TK-747 (`fw`, В-195, В-196, В-197) свежесть по владельцу: допуск кандидата пивотного уровня (`set` — минута постановки версии цены, `Level::fresh_at`; минута `t`), цена версии `lp` в длинной раме (`s` — сторона), `touched` —
 /// после постановки уровня была минута с high не ниже `lp − допуск прокола` (по минутам ≤ `t−1`, ведёт `candidates_group_tr`). Постановка — подтверждение последнего присоединившегося (нового) пивота:
 /// без нового пивота, «заметившего» старые (в окне `l` суток) пивоты, уровня и постановки нет. Допуск — все условия сразу: (1) `t − постановка ≥ fw`; (2) было касание; (3) проторговка в окне `[t − fk, t)` (окно может начинаться до постановки; `fm = 0` — доли нет, `fc` — правило закрытия у уровня): не меньше `доля fm` закрытий строго ниже `lp` и не дальше `fb` от него, ни одного закрытия
@@ -972,6 +1037,9 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         nq: 0,
         nr_m: 0,
         nb: 1440,
+        // TK-761: `ra`/`raw` — условие выдачи задания; `fq`/`fqb` — цепь проторговки ведётся в проходе (остаются в ключе)
+        ra_pm: 0,
+        ra_w: 0,
         ..cfg.clone()
     }
 }
@@ -1326,6 +1394,22 @@ pub fn candidates_group_fun(
         if fw_on {
             last_touch = last_before(lv.born as usize, s * price, lv.fresh_at(0));
         }
+        // TK-761 (`fq`, общий у прохода: входит в ключ состояния уровня): длина цепи проторговки, кончающейся минутой `t − 1` (не больше `fq`); при смене версии — заново по `[постановка, t)`
+        let fq_on = cfg.fq_min > 0 && lv.src == 0;
+        let fq_lim = |lp: i64| mul_div(lp.abs(), cfg.fq_b_pm, 100_000) as i64;
+        // отрыв (закрытие дальше `fqb` от уровня после постановки) убивает уровень навсегда (`fq_dead`; отдельно от `forbidden`: снятие приостановки `fg` его не возвращает)
+        let (mut fq_run, mut fq_dead) = if fq_on {
+            let (lp0, set0, b0) = (s * price, lv.fresh_at(0), lv.born as usize);
+            (
+                fq_run_back(sym, s, lp0, fq_lim(lp0), set0, b0, cfg.fq_min),
+                fq_drift_back(sym, s, lp0, fq_lim(lp0), set0, b0),
+            )
+        } else {
+            (0, false)
+        };
+        // TK-761: исход уровня для `FQ_DIAG` — живой в периоде, дал кандидата, цепь ≥ `fq` была (до гибели), отсев `fq` на подходе, первым убил отрыв
+        let (mut q_alive, mut q_cand, mut q_cons, mut q_rej) = (false, false, false, false);
+        let mut q_drift_first = false;
         // TK-669 (`fg`): минута приостановки уровня
         let mut susp: Option<usize> = None;
         // TK-749 (воронка): лучший этап уровня в периоде, была ли живая минута, убит ли минутным проколом внутри периода
@@ -1345,6 +1429,14 @@ pub fn candidates_group_fun(
             if fw_on && seg != seg0 {
                 last_touch = last_before(t, s * price, lv.fresh_at(seg));
             }
+            if fq_on && seg != seg0 {
+                let (lp1, set1) = (s * price, lv.fresh_at(seg));
+                fq_run = fq_run_back(sym, s, lp1, fq_lim(lp1), set1, t, cfg.fq_min);
+                if !fq_dead && fq_drift_back(sym, s, lp1, fq_lim(lp1), set1, t) {
+                    fq_dead = true;
+                    q_drift_first = !forbidden;
+                }
+            }
             if sym.o[t] == 0 {
                 continue;
             }
@@ -1361,7 +1453,7 @@ pub fn candidates_group_fun(
                 f_alive = true;
             }
             // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
-            if t >= START_MIN && !forbidden && lo < lp && hi >= zone_min {
+            if t >= START_MIN && !forbidden && !fq_dead && lo < lp && hi >= zone_min {
                 for e in &em {
                     // зона входа минуты: постоянная или от волатильности закрытой минутки `t−1` (`ev`); нет значения — кандидата нет
                     let zone_lo = match e.evol {
@@ -1420,7 +1512,26 @@ pub fn candidates_group_fun(
                         } else {
                             fresh_ok(sym, e.cfg, lv, s, lp, t)
                         };
+                        // TK-761: проторговка у уровня (`fq`) и резкий подход (`ra`) — после прочих правил
+                        let fresh = fresh
+                            && {
+                                let fq_ok = !fq_on || fq_run >= cfg.fq_min;
+                                if !fq_ok {
+                                    FQ_REJECT[0].fetch_add(1, Ordering::Relaxed);
+                                    q_rej = true;
+                                }
+                                fq_ok
+                            }
+                            && (e.cfg.ra_pm == 0 || lv.src != 0 || {
+                                let ok = approach_pm(sym, s, t, e.cfg.ra_w)
+                                    .is_none_or(|a| a < e.cfg.ra_pm);
+                                if !ok {
+                                    FQ_REJECT[1].fetch_add(1, Ordering::Relaxed);
+                                }
+                                ok
+                            });
                         if fresh {
+                            q_cand = true;
                             outs[e.k].push(Cand {
                                 t: t as u32,
                                 level: li as u32,
@@ -1474,6 +1585,24 @@ pub fn candidates_group_fun(
             }
             if fw_on && hi >= touch_band(lp, t) {
                 last_touch = Some(t);
+            }
+            if fq_on {
+                if t >= START_MIN && !forbidden && !fq_dead {
+                    q_alive = true;
+                }
+                let (lim, after_set) = (fq_lim(lp), t >= lv.fresh_at(seg));
+                fq_run = if after_set && fq_in_band(sym, s, lp, lim, t) {
+                    (fq_run + 1).min(cfg.fq_min)
+                } else {
+                    0
+                };
+                if fq_run >= cfg.fq_min && !forbidden && !fq_dead {
+                    q_cons = true;
+                }
+                if after_set && !fq_dead && lp - s * sym.c[t] > lim {
+                    fq_dead = true;
+                    q_drift_first = !forbidden;
+                }
             }
             // TK-669 (`fg`): откат на X NATR за уровень на минуте после приостановки — уровень возвращается к сигналам со следующей минуты
             if let Some(ts) = susp {
@@ -1547,6 +1676,21 @@ pub fn candidates_group_fun(
                 }
                 forbidden = true;
             }
+        }
+        if fq_on && q_alive {
+            let pierced = pk_dead || (lv.end != u32::MAX && matches!(lv.why, 2 | 3));
+            let k = if q_cand {
+                0
+            } else if q_drift_first {
+                3 + usize::from(!q_cons)
+            } else if pierced {
+                1 + usize::from(!q_cons)
+            } else if q_rej {
+                5
+            } else {
+                6
+            };
+            FQ_DIAG[k].fetch_add(1, Ordering::Relaxed);
         }
         if let Some(f) = fun.as_deref_mut().filter(|_| f_alive) {
             let why = if lv.end != u32::MAX && f.inside(lv.end as usize) {

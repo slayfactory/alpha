@@ -34,6 +34,12 @@ const ok = (name, cond, info) => { res.push({name, ok: !!cond, info}); console.l
   const keys = await rows.evaluateAll(a => a.map(x => x.dataset.tip));
   ok('у каждой строки подсказка (подсказок == строк)', keys.filter(k => k && tips[k]).length === n, {miss: keys.filter(k => !tips[k])});
   ok('подсказки ≤ 8 слов', Object.entries(tips).filter(([k]) => k !== '_').every(([, t]) => t.split(/\s+/).length <= 8), Object.entries(tips).filter(([k, t]) => k !== '_' && t.split(/\s+/).length > 8));
+  // TK-761: группа «Не используется в прогоне» свёрнута (lx, lw, lk, ld, lsl, bt) и раскрывается
+  const un = pg.locator('#config details.cf-unused');
+  const unKeys = await un.locator('tr').evaluateAll(a => a.map(x => x.dataset.key));
+  ok('«Не используется в прогоне» свёрнута, ключи lx lw lk ld lsl bt', (await un.count()) === 1 && !(await un.evaluate(d => d.open)) && ['lx', 'lw', 'lk', 'ld', 'lsl', 'bt'].every(k => unKeys.includes(k)), unKeys);
+  await un.locator('summary').click();
+  ok('группа раскрывается', await un.evaluate(d => d.open));
   let shown = 0; const bad = [];
   for (let i = 0; i < n; i++) {
     const r = rows.nth(i);

@@ -464,7 +464,10 @@ async function renderConfig() {
       cfTipBind(tr, r.key);
       tb.append(tr);
     });
-    return h('div', {class: 'card cf-card', 'data-sec': s}, [h('div', {class: 'card-h'}, [h('b', {}, s), h('span', {}, rs.length + '')]), h('div', {class: 'card-b'}, h('table', {class: 'cf-t'}, tb))]);
+    const hd = [h('b', {}, s), h('span', {}, rs.length + '')], body = h('div', {class: 'card-b'}, h('table', {class: 'cf-t'}, tb));
+    // TK-761: группа «Не используется в прогоне» — свёрнута
+    if (s === 'Не используется в прогоне') return h('details', {class: 'card cf-card cf-unused', 'data-sec': s}, [h('summary', {class: 'card-h'}, [...hd, h('span', {}, '▸')]), body]);
+    return h('div', {class: 'card cf-card', 'data-sec': s}, [h('div', {class: 'card-h'}, hd), body]);
   }).filter(Boolean);
   box.replaceChildren(head, ctl, h('div', {class: 'cf-grid'}, cards));
 }

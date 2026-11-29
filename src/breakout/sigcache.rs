@@ -98,6 +98,10 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         nq,
         nr_m,
         nb,
+        fq_min,
+        fq_b_pm,
+        ra_pm,
+        ra_w,
     } = cfg;
     let LevelCfg {
         tf_min,
@@ -186,9 +190,20 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
+    // TK-761: проторговка у уровня `fq/fqb` и резкий подход `ra/raw` — только при ≠ 0 (текст прежних конфигураций не меняется)
+    let fqs = if *fq_min != 0 || *fq_b_pm != 0 {
+        format!(",fq_min={fq_min},fq_b_pm={fq_b_pm}")
+    } else {
+        String::new()
+    };
+    let ras = if *ra_pm != 0 || *ra_w != 0 {
+        format!(",ra_pm={ra_pm},ra_w={ra_w}")
+    } else {
+        String::new()
+    };
     format!(
         "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{nqs}"
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{nqs}{fqs}{ras}"
     )
 }
 

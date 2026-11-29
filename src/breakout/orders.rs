@@ -512,6 +512,32 @@ impl<'a> SetupCtx<'a> {
                 ));
             }
         }
+        // TK-761: подход к уровню (`ra`) за 15, 60 и `raw` минут и цепь проторговки (`fq`) на минуте сигнала — только при `fq > 0` или `raw > 0`
+        if p.sig.fq_min > 0 || p.sig.ra_w > 0 {
+            let ap = |w: usize| {
+                super::tick::approach_pm(sym, s, t, w).map_or("na".to_string(), |v| v.to_string())
+            };
+            let run = if p.sig.fq_min > 0 {
+                let lim = mul_div(sg.lp.abs(), p.sig.fq_b_pm, 100_000) as i64;
+                super::tick::fq_run_back(sym, s, sg.lp, lim, lv.fresh_at(si), t, usize::MAX)
+                    .to_string()
+            } else {
+                "na".into()
+            };
+            let _ = out.write_str(&key(
+                "approach",
+                lv.segs[si].1,
+                min_ms(t.saturating_sub(60) as u32),
+                min_ms(sg.t),
+                format!(
+                    "a15_pm={};a60_pm={};raw={};araw_pm={};fq_run_min={run}",
+                    ap(15),
+                    ap(60),
+                    p.sig.ra_w,
+                    ap(p.sig.ra_w)
+                ),
+            ));
+        }
         let mut gone: Vec<(u32, i64, usize)> = Vec::new();
         for (k, m) in lv.mem.iter().enumerate().take(si + 1) {
             for e in m {
