@@ -1,5 +1,5 @@
 /* TK-776 M1: вкладка «Конструктор», экран v2 (design-776v2 §5, макет mock-776v2); цвета — переменные страницы (обе темы); всё ограничено корнем #ctor-root. */
-#ctor-root { --c-ind: #3b82f6; --c-sen: #f59e0b; --c-act: #10b981; --c-and: #a78bfa; --pos: #10b981; --neg: #ef4444; --cmdh: 120px; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 14px; }
+#ctor-root { --c-ind: #3b82f6; --c-sen: #f59e0b; --c-act: #10b981; --c-and: #a78bfa; --c-vol: #f97316; --c-bars: #94a3b8; --pos: #10b981; --neg: #ef4444; --cmdh: 120px; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 14px; }
 #ctor-root, #ctor-root * { box-sizing: border-box; }
 #ctor-root :is(h1, h2, h3, p) { margin: 0; }
 #ctor-root button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
@@ -166,3 +166,44 @@
   #ctor-root .insp.open { transform: none; box-shadow: -12px 0 32px var(--sh2); }
   #ctor-root .itabs .x, #ctor-root .narrow { display: inline-flex; }
 }
+
+/* TK-776 V1-P: гнёзда единицы (vol — оранжевый), источники, палитра, полоса холста (по умолчанию / пустой холст), меню гнезда */
+#ctor-root .cbar { position: relative; z-index: 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+#ctor-root .cbar .ib { height: 28px; font-size: 12.5px; background: var(--bg); }
+#ctor-root .chip.pre { background: color-mix(in srgb, var(--pos) 14%, transparent); color: var(--pos); flex: none; }
+#ctor-root .cbar .need { font-size: 12px; color: var(--neg); display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+#ctor-root .cbar .need button { border: 1px dashed var(--neg); border-radius: 6px; padding: 0 7px; line-height: 20px; color: var(--neg); }
+#ctor-root .blk.vol { border-left-color: var(--c-vol); }
+#ctor-root .blk .del { margin-left: auto; flex: none; width: 20px; height: 20px; border-radius: 5px; color: var(--mfg); font-size: 15px; line-height: 18px; }
+#ctor-root .blk .del:hover { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); }
+#ctor-root .vout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 11.5px; color: var(--mfg); }
+#ctor-root .vout .pt { color: var(--c-vol); font-weight: 600; }
+#ctor-root .rew { font-size: 11.5px; line-height: 20px; padding: 0 8px; border-radius: 6px; background: var(--c-vol); color: #fff !important; font-weight: 600; white-space: nowrap; }
+#ctor-root .socks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+#ctor-root .sock { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; line-height: 18px; padding: 0 7px 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-vol) 45%, var(--border)); color: var(--mfg); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#ctor-root .sock i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-vol); flex: none; }
+#ctor-root .sock b { color: var(--fg); font-weight: 600; }
+#ctor-root .sock.idle { border-style: dashed; opacity: .7; }
+#ctor-root .sock.idle i { background: transparent; border: 1.5px solid var(--c-vol); }
+#ctor-root .sock.red { border-color: var(--neg); color: var(--neg); background: color-mix(in srgb, var(--neg) 10%, transparent); }
+#ctor-root .sock.red i { background: var(--neg); }
+#ctor-root .ghost { font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 999px; border: 1px dashed var(--neg); color: var(--neg); white-space: nowrap; }
+#ctor-root .pal { position: absolute; z-index: 20; left: 14px; top: 48px; width: min(720px, calc(100% - 28px)); background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px var(--sh2); padding: 10px 12px 12px; }
+#ctor-root .pal input { width: calc(100% - 34px); height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); padding: 0 9px; font: inherit; outline: 0; }
+#ctor-root .pal input:focus { border-color: var(--accent); }
+#ctor-root .pal .x { float: right; width: 28px; height: 30px; font-size: 18px; color: var(--mfg); }
+#ctor-root .pgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; margin-top: 10px; max-height: 60vh; overflow: auto; }
+#ctor-root .pg h4 { margin: 0 0 4px; font-size: 11px; font-weight: 500; color: var(--z400); text-transform: uppercase; letter-spacing: .05em; }
+#ctor-root .pi { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 3px 6px; border-radius: 6px; font-size: 13px; }
+#ctor-root .pi:hover:not(:disabled) { background: var(--hover); }
+#ctor-root .pi:disabled { opacity: .45; }
+#ctor-root .pi .pd { width: 10px; flex: none; display: inline-flex; }
+#ctor-root .pi .pn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ctor-root .pi em { font-style: normal; font-size: 11px; color: var(--z400); }
+#ctor-root .d { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+#ctor-root .d.vol { background: var(--c-vol); }
+#ctor-root .d.bars { background: var(--c-bars); }
+#ctor-root .cmenu { position: absolute; z-index: 21; min-width: 200px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 28px var(--sh2); padding: 4px; display: flex; flex-direction: column; }
+#ctor-root .cmenu .mh { font-size: 11px; color: var(--z400); padding: 4px 8px; white-space: nowrap; }
+#ctor-root .cmenu button { text-align: left; padding: 5px 8px; border-radius: 5px; font-size: 13px; white-space: nowrap; }
+#ctor-root .cmenu button:hover { background: var(--hover); }

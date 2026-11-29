@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ints, money, num} from '@/lib/fmt';
-import {COLS, GRPS, KINDS, VIEW, blockDiff, canOff, clone, colOf, enumOf, eqV, findBlock, fmtVal, fromConfig, grpOf, isBad, isOn, keysLine, parseIn, setOn, showV, titleOf, unitOf, type Block, type Col, type Graph, type KeyMeta, type Pair, type Val} from './graph';
+import {COLS, GRPS, KINDS, REQ, SOCK, VIEW, VOLK, VOL_DEF, blockDiff, canOff, clone, colOf, enumOf, eqV, findBlock, fmtVal, fromConfig, grpOf, isBad, isOn, isVol, keysLine, lower, loweredKeys, normalize, parseIn, problems, rewire, setOn, showV, sockOf, titleOf, uSub, unitOf, volName, wireOne, type Block, type Col, type Graph, type KeyMeta, type Pair, type Val} from './graph';
+import {defaultGraph} from './default';
 
 // ── вкладка «Конструктор», экран v2 (TK-776 M1, design-776v2 §4–§5): на всю ширину; командная строка и полоса итогов липкие; три полосы Индикаторы | Сенсоры | Действия,
 // включённые сенсоры → шина «И» → «Вход»; значения правятся в блоке; справа «Блок» / «Прогоны»; изменения против Основного (прогон на «Сделках») видны на значении; счётчики — summary.kinds Основного.
@@ -10,6 +11,12 @@ type Eq = {n: number; sum: number; days: number; start_ms: number; t: number[]; 
 type Edit = {id: string; k: string} | null;
 const LANE: Record<Col, [string, string, string]> = {ind: ['Индикаторы', 'var(--c-ind)', 'индикатор'], sens: ['Сенсоры', 'var(--c-sen)', 'сенсор'], act: ['Действия', 'var(--c-act)', 'действие']};
 const LS = 'p42ctor.layout';
+// палитра (arch-776v3 §5): группы видов; поиск — по имени и синонимам
+const PAL: [string, string[]][] = [['Источники', ['turnover']], ['Волатильность', VOLK], ['Уровни', ['levels']], ['Сенсоры', ['live', 'squeeze', 'hours', 'zone', 'fresh', 'consol', 'approach', 'feature']],
+  ['Входы', ['kill_level', 'entry']], ['Позиция', ['stop', 'ladder', 'breakeven', 'trail', 'exit']], ['Портфель', ['portfolio', 'exec']]];
+const ALIAS: Record<string, string> = {natr: 'natr нормированный atr', atrw: 'atr wilder атр уайлдер', bbw: 'bollinger боллинджер bb ширина полос', rng: 'range диапазон high low'};
+const DEF = normalize(defaultGraph()), DEF_KEYS = loweredKeys(DEF);
+type Menu = {id: string; t: 'sock' | 'src'; x: number; y: number} | null;
 const getJ = (u: string) => fetch(u, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
 const hhmm = () => { const d = new Date(Date.now() + 4 * 3600e3), p = (n: number) => String(n).padStart(2, '0'); return p(d.getUTCHours()) + p(d.getUTCMinutes()); };
 const dm = (s?: string) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : '');
@@ -63,7 +70,7 @@ function useWires(cv: HTMLDivElement | null, g: Graph, h: boolean, tick: number,
       const i = inds.indexOf(src), a = r(src), b = r(s.id);
       if (i < 0 || !a || !b) continue;
       const d = h ? pathH(a.cx + (i - (inds.length - 1) / 2) * 10, a.b, G1.t + 12 + i * 9, b.cx - 14 + i * 9, b.t) : pathV(a.r, a.t + PY, G1.l + 14 + step * i, b.l, b.t + PY);
-      p.push({d, c: 'var(--c-ind)', w: 1.4, op: 0.6, ends: [src, s.id]});
+      p.push({d, c: VOLK.includes(src) ? 'var(--c-vol)' : 'var(--c-ind)', w: 1.4, op: 0.6, ends: [src, s.id]});
     }
     const on = g.sens.filter(isOn), ent = g.act.find(b => b.kind === 'entry' && isOn(b)), e = ent && r(ent.id);
     let gate = null;
@@ -126,13 +133,13 @@ function Toggle({on, can, c, onClick}: {on: boolean; can: boolean; c: string; on
 }
 
 // поле инспектора: подпись · значение + единица · «осн.»
-function Field({k, v, bv, m, pair, p, onSet}: {k: string; v: Val; bv: Val; m?: KeyMeta; pair?: Pair; p: Record<string, Val>; onSet: (v: Val) => void}) {
+function Field({k, v, bv, m, pair, p, onSet, us = x => x}: {k: string; v: Val; bv: Val; m?: KeyMeta; pair?: Pair; p: Record<string, Val>; onSet: (v: Val) => void; us?: (s: string) => string}) {
   const opts = enumOf(m?.allowed || '');
   const [txt, setTxt] = useState(fmtVal(showV(v, m)));
   const [bad, setBad] = useState(false);
   useEffect(() => { setTxt(fmtVal(showV(v, m))); setBad(false); }, [v]);
   const chg = !eqV(v, bv), commit = () => { const x = parseIn(txt, v, m); if (x === undefined) { setBad(true); return; } if (!eqV(x, v)) onSet(x); };
-  const lab = pair?.l || m?.note || k;
+  const lab = us(pair?.l || m?.note || k);
   return (
     <>
       <span className={'lb' + (chg ? ' c' : '')} title={[m?.note, m?.allowed && 'допустимо: ' + m.allowed].filter(Boolean).join(' · ') || k}>{lab}</span>
@@ -143,7 +150,7 @@ function Field({k, v, bv, m, pair, p, onSet}: {k: string; v: Val; bv: Val; m?: K
       ) : (
         <span className={'in' + (chg ? ' c' : '') + (bad ? ' bad' : '')}>
           <input data-f={k} value={txt} onChange={e => { setTxt(e.target.value); setBad(false); }} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setTxt(fmtVal(showV(v, m))); setBad(false); } }} />
-          <u>{unitOf(m, p, pair)}</u>
+          <u>{us(unitOf(m, p, pair))}</u>
         </span>
       )}
       <span className="bs">осн. {fmtVal(showV(bv, m))}</span>
@@ -168,6 +175,9 @@ export function Ctor() {
   const [edit, setEdit] = useState<Edit>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [err, setErr] = useState('');
+  const [pal, setPal] = useState(false);      // V1-P: палитра блоков
+  const [q, setQ] = useState('');
+  const [menu, setMenu] = useState<Menu>(null);      // V1-P: меню гнезда (выбрать источник) / источника («заменить на…»)
   const [cv, setCv] = useState<HTMLDivElement | null>(null);
   const [tick, setTick] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -180,7 +190,7 @@ export function Ctor() {
       const rows = (cfg?.rows || []) as any[];
       const m: Record<string, KeyMeta> = {};
       for (const r of rows) if ((r.kind === 'param' || r.kind === 'avail') && !m[r.key]) m[r.key] = r;
-      const gr: Graph | null = lv.graph || (rows.length ? fromConfig(rows, lv.tag || 'live') : null);
+      const gr: Graph | null = lv.graph ? normalize(lv.graph) : rows.length ? fromConfig(rows, lv.tag || 'live') : null;
       if (!gr) { setErr('нет графа и конфига прогона (data/config/run.json)'); return; }
       setLive(lv); setMeta(m); setBase(gr); setG(clone(gr));
       if (ix?.margin) setMargin(ix.margin);
@@ -210,6 +220,18 @@ export function Ctor() {
   const toggle = (id: string) => { const b = findBlock(g!, id); if (b && canOff(b)) putBlock(setOn(b, !isOn(b))); };
   const blockToBase = (id: string) => { const a = findBlock(base!, id); if (a) putBlock(JSON.parse(JSON.stringify(a))); };
   const allToBase = () => commit(clone(base!));
+  // V1-P: блоки и провода единицы; «по умолчанию» (fx300rk, только чтение) и «пустой холст» кладутся на холст копией, прежний — в ↶
+  const addBlock = (kind: string) => {
+    const d = KINDS[kind], ng = clone(g!);
+    if (!d || findBlock(ng, kind)) return;
+    const b: Block = isVol({kind} as Block) ? {id: kind, kind, in: [], p: {...VOL_DEF[kind]}} : clone(DEF)[d.col].find(x => x.kind === kind) || {id: kind, kind, in: [], p: {}};
+    const order = Object.keys(KINDS);
+    ng[d.col] = [...ng[d.col], b].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind));
+    commit(ng); setSel(kind); setPal(false);
+  };
+  const delBlock = (id: string) => { const ng = clone(g!); for (const c of COLS) ng[c] = ng[c].filter(b => b.id !== id); commit(ng); if (sel === id) setSel(''); setMenu(null); };
+  const restoreDef = () => { commit(clone(DEF)); setSel(''); };
+  const emptyCanvas = () => { const e: Graph = {...clone(DEF), name: 'пустой', ind: [], sens: [], act: clone(DEF).act.filter(b => b.kind === 'exec')}; commit(e); setSel(''); };
 
   const watch = useCallback((nm: string) => {
     clearTimeout(poll.current);
@@ -222,15 +244,18 @@ export function Ctor() {
   useEffect(() => () => clearTimeout(poll.current), []);
 
   const diff = useMemo(() => (g && base ? Object.fromEntries(blocks(g).map(b => [b.id, blockDiff(findBlock(base, b.id), b)])) : {}), [g, base]);
-  const nChg = Object.values(diff).filter(x => x.length).length;
+  const gone = g && base ? blocks(base).filter(b => !findBlock(g, b.id)) : [];
+  const nChg = Object.values(diff).filter(x => x.length).length + gone.length;
   const bad = g ? blocks(g).filter(isBad).map(b => b.id) : [];
+  const probs = useMemo(() => (g ? problems(g) : []), [g]), nSock = probs.filter(x => x.startsWith('не подключено')).length;
+  const isDef = useMemo(() => !!g && loweredKeys(g) === DEF_KEYS && blocks(g).every(b => !isVol(b) || b.kind === 'natr'), [g]);
   const st = useMemo(() => eqStats(eq), [eq]);
   const running = run?.state === 'running';
 
   const go = () => {
-    if (!g || !live || running || bad.length) return;
+    if (!g || !live || running || bad.length || probs.length) return;
     const name = `${(live.tag || 'k').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30)}-${hhmm()}`;
-    const body = clone(g);
+    const body = lower(g);      // V1-P: единица — ключами движка v1 (natr_p / natr_exit_p или ug / ue)
     body.name = name;
     body.ui = {layout: h ? 'horizontal' : 'vertical'};
     body.src = {keys: keysLine(body)};
@@ -249,8 +274,8 @@ export function Ctor() {
     if (inField) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'н')) { e.preventDefault(); redo(); return; }
-    if (e.key === 'Escape') { setDrawer(false); setSel(''); return; }
-    if (e.key === 'Delete' && sel) { const b = findBlock(g!, sel); if (b && canOff(b) && isOn(b)) toggle(sel); }
+    if (e.key === 'Escape') { setDrawer(false); setSel(''); setPal(false); setMenu(null); return; }
+    if (e.key === 'Delete' && sel) { const b = findBlock(g!, sel); if (b && isVol(b)) delBlock(sel); else if (b && canOff(b) && isOn(b)) toggle(sel); }
   };
   useEffect(() => { const f = (e: KeyboardEvent) => keys.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
 
@@ -267,29 +292,34 @@ export function Ctor() {
   const blk = (b: Block) => {
     const c = colOf(b), bb = findBlock(base, b.id), d = diff[b.id] || [], on = isOn(b), can = canOff(b), isNew = !bb, wasOn = bb ? isOn(bb) : false;
     const cnt = CNT[b.kind] && s && on ? CNT[b.kind] : null;
-    const ins = (b.in || []).map(i => findBlock(g, i)).filter(x => x && colOf(x) === 'ind' && c === 'act') as Block[];
+    const ins = (b.in || []).map(i => findBlock(g, i)).filter(x => x && colOf(x) === 'ind' && c === 'act' && !isVol(x)) as Block[];
+    const so = on ? sockOf(g, b) : null, vol = isVol(b);
+    const users = vol ? blocks(g).filter(x => SOCK[x.kind] && (x.in || []).includes(b.id)).length : 0;
+    const lost = vol ? [...new Set(blocks(g).map(x => sockOf(g, x)).filter(x => x && x.st === 'lost' && x.ref !== b.id).map(x => x!.ref!))] : [];
+    const empty = vol && blocks(g).some(x => { const t = sockOf(g, x); return t && t.need && t.st === 'none'; });
     const ports = <>{(c === 'sens' ? (b.in || []).some(i => findBlock(g, i) && colOf(findBlock(g, i)!) === 'ind') : b.kind === 'entry') && <span className="port in" />}{c !== 'act' && <span className="port out" />}</>;
     const cls = `blk ${c}${on ? '' : ' off'}${d.length ? ' chg' : ''}${isNew ? ' new' : ''}${isBad(b) ? ' bad' : ''}${sel === b.id ? ' sel' : ''}`;
     const prs = on ? pairsOf(b) : [];
     const fl = on ? (VIEW[b.kind]?.flags || []).filter(([k]) => !eqV(b.p[k] ?? 0, 0) || (bb && !eqV(bb.p[k] ?? 0, 0))) : [];
     return (
-      <div key={b.id} data-b={b.id} data-on={on ? 1 : 0} className={cls} onClick={() => pick(b.id)} onMouseEnter={() => setHov(b.id)} onMouseLeave={() => setHov('')}
-        title={!on && wasOn ? 'выключен в варианте, включён в основном' : undefined}>
+      <div key={b.id} data-b={b.id} data-on={on ? 1 : 0} className={cls + (vol ? ' vol' : '')} onClick={() => pick(b.id)} onMouseEnter={() => setHov(b.id)} onMouseLeave={() => setHov('')}
+        onContextMenu={vol ? e => { e.preventDefault(); const r = cv!.getBoundingClientRect(); setMenu({id: b.id, t: 'src', x: e.clientX - r.left, y: e.clientY - r.top}); } : undefined}
+        title={!on && wasOn ? 'выключен в варианте, включён в основном' : vol ? 'источник единицы · vol; правый клик — заменить на…' : undefined}>
         {on && ports}
         <div className="hd">
           <span className="t">{titleOf(b)}</span>
           {isNew && <span className="tagn">новый</span>}
           {cnt && <span className={'cnt' + (chg ? ' stale' : '')} data-cnt={cnt[0](s)} title={chg ? 'счётчик основного; вариант не прогнан' : 'сработал в основном'}>{cnt[0](s)} {cnt[1]}</span>}
-          <Toggle on={on} can={can} c={LANE[c][1]} onClick={() => toggle(b.id)} />
+          {vol ? <button type="button" className="del" data-del={b.id} title="удалить с холста (Del)" onClick={e => { e.stopPropagation(); delBlock(b.id); }}>×</button> : <Toggle on={on} can={can} c={LANE[c][1]} onClick={() => toggle(b.id)} />}
         </div>
         {on && (prs.length > 0 || VIEW[b.kind]?.note) && (
           <div className="kvs">
             {VIEW[b.kind]?.note && <span className="kv">{VIEW[b.kind].note}</span>}
             {prs.map((x, i) => {
-              const m = meta[x.k], v = b.p[x.k] ?? null, bv = bb?.p[x.k] ?? null, ch = bb && !eqV(v, bv), u = unitOf(m, b.p, x);
+              const m = meta[x.k], v = b.p[x.k] ?? null, bv = bb?.p[x.k] ?? null, ch = bb && !eqV(v, bv), u = uSub(unitOf(m, b.p, x), g, b);
               return (
                 <span className="kv" key={x.k} data-k={x.k}>
-                  {x.l} {ch && <s>{fmtVal(showV(bv, m))}</s>}
+                  {uSub(x.l, g, b)} {ch && <s>{fmtVal(showV(bv, m))}</s>}
                   <span className={ch ? 'c' : ''}>
                     <InlineVal v={v} m={m} editing={edit?.id === b.id && edit.k === x.k} onStart={() => { setEdit({id: b.id, k: x.k}); setSel(b.id); }}
                       onDone={nv => { setEdit(null); if (nv !== undefined) setP(b.id, x.k, nv); }}
@@ -306,6 +336,22 @@ export function Ctor() {
             {fl.map(([k, t]) => { const v = !eqV(b.p[k] ?? 0, 0), bv = bb ? !eqV(bb.p[k] ?? 0, 0) : false; return <button type="button" key={k} data-flag={k} className={'flag' + (v !== bv ? ' c' : '')} title="переключить" onClick={e => { e.stopPropagation(); setP(b.id, k, v ? 0 : 1); }}>{v ? '✓ ' + t : <s>{t}</s>}</button>; })}
           </div>
         )}
+        {vol && (
+          <div className="vout">
+            <span className="pt" data-port="vol" title="выход · vol">● vol</span><span>{users ? `→ ${users} ${users === 1 ? 'гнездо' : users < 5 ? 'гнезда' : 'гнёзд'}` : 'не подключён'}</span>
+            {lost.map(r => <button type="button" key={r} className="rew" data-rewire={r} onClick={e => { e.stopPropagation(); commit(rewire(g, r, b.id)); }}>подключить вместо {KINDS[r]?.t || r}</button>)}
+            {!lost.length && empty && <button type="button" className="rew" data-rewire="" onClick={e => { e.stopPropagation(); commit(rewire(g, null, b.id)); }}>подключить к пустым</button>}
+          </div>
+        )}
+        {so && (
+          <div className="socks">
+            <button type="button" className={'sock ' + (so.st === 'ok' ? 'ok' : so.need ? 'red' : 'idle')} data-sock={b.id} data-st={so.st} title={`${so.s.l} · vol${so.need ? ' · нужна' : ' · сейчас не нужна'}`}
+              onClick={e => { e.stopPropagation(); const r = cv!.getBoundingClientRect(), q2 = (e.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({id: b.id, t: 'sock', x: q2.left - r.left, y: q2.bottom - r.top + 4}); }}>
+              <i />{so.s.l} {so.st === 'ok' ? <>← <b>{volName(so.src!)}</b></> : <>— не подключено{so.ref ? ` (было: ${KINDS[so.ref]?.t || so.ref})` : ''}</>}
+            </button>
+            {so.st !== 'ok' && so.need && <button type="button" className="ghost" data-ghost={b.id} onClick={e => { e.stopPropagation(); setPal(true); setQ(''); }}>+ источник</button>}
+          </div>
+        )}
         {on && ins.length > 0 && <div className="ins">{ins.map(x => <span key={x.id} onMouseEnter={() => setHov(x.id)} onMouseLeave={() => setHov(b.id)}>← {titleOf(x)}</span>)}</div>}
       </div>
     );
@@ -313,7 +359,7 @@ export function Ctor() {
 
   const lane = (c: Col) => {
     const bl = g[c];
-    const head = <h2><i style={{background: LANE[c][1]}} />{LANE[c][0]}<button type="button" className="add" disabled title="палитра блоков — следующий шаг (M4)">+ {LANE[c][2]}</button></h2>;
+    const head = <h2><i style={{background: LANE[c][1]}} />{LANE[c][0]}<button type="button" className="add" data-add={c} title="палитра блоков" onClick={() => { setPal(true); setQ(''); }}>+ {LANE[c][2]}</button></h2>;
     // действия: «Вход» первым в группе — шина «И» входит в него, не пересекая соседей
     if (c === 'act') return (
       <section className="lane actl" key={c}>{head}
@@ -350,7 +396,8 @@ export function Ctor() {
     const shownRest = rest.filter(k => more || !eqV(sb.p[k], bb?.p[k])), hid = rest.length - shownRest.length;
     const cnt = CNT[sb.kind] && s ? CNT[sb.kind] : null;
     const ins = (sb.in || []).map(i => findBlock(g, i)).filter(Boolean) as Block[], outs = blocks(g).filter(x => (x.in || []).includes(sb.id));
-    const row = (k: string, pair?: Pair) => <Field key={k} k={k} v={sb.p[k] ?? null} bv={bb?.p[k] ?? null} m={meta[k]} pair={pair} p={sb.p} onSet={v => setP(sb.id, k, v)} />;
+    const row = (k: string, pair?: Pair) => <Field key={k} k={k} v={sb.p[k] ?? null} bv={bb?.p[k] ?? null} m={meta[k]} pair={pair} p={sb.p} us={x => uSub(x, g, sb)} onSet={v => setP(sb.id, k, v)} />;
+    const so = sockOf(g, sb), vols = g.ind.filter(isVol);
     return (
       <div data-insp={sb.id}>
         <div className="ihd"><span className="ltag" style={{color: LANE[c][1], background: `color-mix(in srgb, ${LANE[c][1]} 16%, transparent)`}}>{LANE[c][2]}</span><b>{titleOf(sb)}</b><Toggle on={on} can={canOff(sb)} c={LANE[c][1]} onClick={() => toggle(sb.id)} /></div>
@@ -361,10 +408,13 @@ export function Ctor() {
           </>
         ) : <div className="sub">выключен{bb && isOn(bb) ? ' · в основном включён' : ''}</div>}
         {cnt && <><div className="sub">Сработал</div><div className="fl2"><span>{cnt[1]} в основном</span><b>{cnt[0](s)}</b></div></>}
+        {so && <><div className="sub">Гнездо «{so.s.l}» · vol{so.need ? '' : ' (сейчас не нужно)'}</div><div className="flags" data-isock={sb.id}>{vols.map(v => <button type="button" key={v.id} className={'flag' + (so.ref === v.id ? ' c' : '')} data-wire-to={v.id} onClick={() => commit(wireOne(g, sb.id, v.id))}>{so.ref === v.id ? '● ' : ''}{volName(v)}</button>)}{!vols.length && <span className="flag">источников нет — «+ индикатор»</span>}</div></>}
+        {isVol(sb) && vols.length > 1 && <><div className="sub">Заменить на… (все гнёзда этого источника)</div><div className="flags">{vols.filter(v => v.id !== sb.id).map(v => <button type="button" key={v.id} className="flag" data-replace={v.id} onClick={() => commit(rewire(g, sb.id, v.id))}>{volName(v)}</button>)}</div></>}
         {(ins.length > 0 || outs.length > 0) && <><div className="sub">Связи</div><div className="flags">{ins.map(x => <span key={'i' + x.id} className="flag" style={{color: LANE[colOf(x)][1]}}>← {titleOf(x)}</span>)}{outs.map(x => <span key={'o' + x.id} className="flag" style={{color: LANE[colOf(x)][1]}}>→ {titleOf(x)}</span>)}</div></>}
         <div className="ifoot">
           <button type="button" data-act="block-base" disabled={!(diff[sb.id] || []).length || !bb} onClick={() => blockToBase(sb.id)}>Блок к основному</button>
           {canOff(sb) && <button type="button" data-act="block-off" onClick={() => toggle(sb.id)}>{on ? 'Выключить' : 'Включить'}</button>}
+          <button type="button" data-act="block-del" onClick={() => delBlock(sb.id)}>Удалить</button>
         </div>
       </div>
     );
@@ -379,6 +429,7 @@ export function Ctor() {
           <span className="chip">{g.side === 'long' ? 'лонг' : 'шорт'}{live.meta ? ` · ${dm(live.meta.lo)}–${dm(live.meta.hi)}` : ''}</span>
           {chg && <span className="chip ed" data-changed={nChg}>изменено: {nChg} {nChg === 1 ? 'блок' : nChg < 5 ? 'блока' : 'блоков'}</span>}
           {chg && <span className="chip stale" data-stale="1">не прогнан</span>}
+          {probs.length > 0 && <span className="chip err" data-probs={probs.length} data-nsock={nSock} title={probs.join(' · ')}>{nSock ? `не подключено: ${nSock}` : probs[0]}</span>}
           {bad.length > 0 && <span className="chip err" data-bad={bad.length} title="включённый блок без значений: задайте значения">не заполнен: {bad.map(id => titleOf(findBlock(g, id)!)).join(', ')}</span>}
           {run && run.state !== 'running' && run.state !== 'done' && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка'}</span>}
           {run?.state === 'done' && <span className="chip" data-run-state="done">{run.name}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}</span>}
@@ -391,7 +442,7 @@ export function Ctor() {
             <button type="button" className={!h ? 'on' : ''} data-layout="v" title="вертикально" onClick={() => setH(false)}>⇥<span className="lbl"> Вертикально</span></button>
             <button type="button" className={h ? 'on' : ''} data-layout="h" title="горизонтально" onClick={() => setH(true)}>⤓<span className="lbl"> Горизонтально</span></button>
           </span>
-          <button type="button" className="runb" data-run="1" disabled={running || bad.length > 0} title={bad.length ? 'заполните блок: ' + bad.map(id => titleOf(findBlock(g, id)!)).join(', ') : 'Ctrl+Enter'} onClick={go}>{runBtn} <kbd>Ctrl ↵</kbd></button>
+          <button type="button" className="runb" data-run="1" disabled={running || bad.length > 0 || probs.length > 0} title={probs.length ? probs.join(' · ') : bad.length ? 'заполните блок: ' + bad.map(id => titleOf(findBlock(g, id)!)).join(', ') : 'Ctrl+Enter'} onClick={go}>{runBtn} <kbd>Ctrl ↵</kbd></button>
         </div>
         <div className="strip">
           {cell('Сделок', s ? ints(s.n) : null, '', 'n')}
@@ -405,8 +456,47 @@ export function Ctor() {
         </div>
       </div>
       <div className="body">
-        <div className="canvas" ref={setCv}>
+        <div className="canvas" ref={setCv} onClick={() => { setMenu(null); }}>
           {running && <div className="prog2" />}
+          <div className="cbar">
+            {isDef ? <span className="chip pre" data-preset="default">по умолчанию · fx300rk</span> : <span className="chip" data-preset="">свой граф</span>}
+            <button type="button" className="ib" data-act="restore-default" disabled={isDef} title="граф по умолчанию (fx300rk) на холст; текущий — в ↶" onClick={restoreDef}>⟲ Восстановить по умолчанию</button>
+            <button type="button" className="ib" data-act="empty" title="холст только с «Исполнением»; «по умолчанию» не меняется" onClick={emptyCanvas}>Пустой холст</button>
+            <button type="button" className="ib" data-act="palette" onClick={() => { setPal(!pal); setQ(''); }}>+ блок</button>
+            {REQ.some(k => !blocks(g).some(b => b.kind === k)) && (
+              <span className="need" data-need="1">собрать: {REQ.filter(k => !blocks(g).some(b => b.kind === k)).map(k => <button type="button" key={k} data-need-add={k} onClick={() => addBlock(k)}>{KINDS[k].t}</button>)}</span>
+            )}
+          </div>
+          {pal && (
+            <div className="pal" data-pal="1" onClick={e => e.stopPropagation()}>
+              <input autoFocus data-pal-q="1" placeholder="поиск: atr, боллинджер, диапазон…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setPal(false); }} />
+              <button type="button" className="x" onClick={() => setPal(false)}>×</button>
+              <div className="pgs">
+                {PAL.map(([gn, ks]) => {
+                  const ql = q.trim().toLowerCase(), xs = ks.filter(k => !ql || (KINDS[k].t + ' ' + k + ' ' + (ALIAS[k] || '')).toLowerCase().includes(ql));
+                  return xs.length ? (
+                    <div className="pg" key={gn} data-pg={gn}><h4>{gn}</h4>
+                      {xs.map(k => { const here = !!findBlock(g, k), vk = VOLK.includes(k); return (
+                        <button type="button" key={k} className="pi" data-pal-add={k} disabled={here} onClick={() => addBlock(k)} title={here ? 'уже на холсте' : 'добавить'}>
+                          <span className="pd">{vk ? <i className="d bars" title="вход · bars" /> : SOCK[k] ? <i className="d vol" title={SOCK[k].l + ' · vol'} /> : null}</span>
+                          <span className="pn">{KINDS[k].t}</span>{vk && <i className="d vol" title="выход · vol" />}{here && <em>на холсте</em>}
+                        </button>); })}
+                    </div>) : null;
+                })}
+              </div>
+            </div>
+          )}
+          {menu && (() => {
+            const mb = findBlock(g, menu.id), vols = g.ind.filter(isVol).filter(v => menu.t === 'sock' || v.id !== menu.id);
+            if (!mb) return null;
+            return (
+              <div className="cmenu" data-menu={menu.t} style={{left: menu.x, top: menu.y}} onClick={e => e.stopPropagation()}>
+                <div className="mh">{menu.t === 'sock' ? `${titleOf(mb)} · ${SOCK[mb.kind]?.l} ← …` : `заменить ${volName(mb)} на…`}</div>
+                {vols.map(v => <button type="button" key={v.id} data-menu-to={v.id} onClick={() => { commit(menu.t === 'sock' ? wireOne(g, menu.id, v.id) : rewire(g, menu.id, v.id)); setMenu(null); }}>{volName(v)}</button>)}
+                <button type="button" data-menu-pal="1" onClick={() => { setMenu(null); setPal(true); setQ(''); }}>+ новый источник…</button>
+              </div>
+            );
+          })()}
           <WiresEl cv={cv} g={g} h={h} tick={tick} hot={hov || sel} />
           <div className="lanes">
             {lane('ind')}<div className="gut" data-g="1" />{lane('sens')}<div className="gut" data-g="2" />{lane('act')}
