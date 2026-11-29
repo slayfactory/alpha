@@ -4,7 +4,7 @@
 #   sweep.sh                        — таймер 15 мин: если замок свободен — убрать осиротевшие target-*, старые копии исходников/архивы;
 #                                     тревога в шину (CEO), если свободно < MINFREE ГБ или сборочная область > CAP ГБ
 # Чужое (/home, /root, /opt/watcher…) не трогаем.
-D=/opt/alpha-compute; CAP="${SWEEP_CAP_GB:-12}"; MINFREE="${SWEEP_MINFREE_GB:-20}"; PEAK="${SWEEP_PEAK_GB:-3}"; KEEPN="${SWEEP_KEEP_BIN:-40}"
+D=/opt/alpha-compute; CAP="${SWEEP_CAP_GB:-12}"; MINFREE="${SWEEP_MINFREE_GB:-10}"; PEAK="${SWEEP_PEAK_GB:-2}"; KEEPN="${SWEEP_KEEP_BIN:-40}"
 avail() { df --output=avail -BG "${SWEEP_PATH:-/}" | tail -1 | tr -dc 0-9; }
 area() { du -sBG -c "$D"/target-* "$D"/wave2-src* "$D"/src-* 2>/dev/null | tail -1 | tr -dc 0-9; }
 alarm() {
@@ -14,7 +14,7 @@ alarm() {
 }
 # TK-169: общий target vps-check (зависимости в реестре не пересобираются). Не target-* — таймер и run его не сносят.
 # Считается свободным местом (область/отказ видят a+SH); чистится только при свободном < SHARED_FLOOR ГБ:
-# пик сборки PEAK=3 + такой же запас под рост кэша и чужие записи — 10 ГБ (кэш растёт до S ГБ, см. коммит)
+# пик одной проверки PEAK=2 (замер TK-755: all ≈ 1,5 ГБ с исходниками) + запас 10 ГБ (В-232: «ну пусть там 10 будет резерв»; было MINFREE=20, PEAK=3 → отказ при свободном < 23 ГБ), прежний комментарий: пик + такой же запас под рост кэша и чужие записи — 10 ГБ (кэш растёт до S ГБ, см. коммит)
 SH="$D/shared-target"; FLOOR="${SWEEP_SHARED_FLOOR_GB:-10}"
 shgb() { local g; g=$(du -sBG "$SH" 2>/dev/null | tail -1 | tr -dc 0-9); echo "${g:-0}"; }
 WD="$PWD"; cd "$D" || exit 0
