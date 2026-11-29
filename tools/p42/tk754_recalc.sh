@@ -21,11 +21,11 @@ rm -rf "$R"; mkdir -p "$R/log" "$R/trades"
 MD5=$(md5sum "$BIN" | cut -d' ' -f1)
 export TK700_ENGINE="$BIN" TK700_ENGINE_MD5="$MD5"
 cd "$C" || fail "нет $C" 2
-[ -f selection_bias.py ] || cp /data/p42-tk743/code/selection_bias.py . || fail "нет selection_bias.py" 2
+[ -f selection_bias.py ] || fail "нет selection_bias.py — выкладка кладёт его из репо (.claude/skills/alpha-research/scripts, TK-765)" 2
 $PY review_cells.py build "$R" "ui$H" "$KEYS" > "$R/log/cells.log" 2>&1 || fail "клетка не построена: $(tail -1 "$R/log/cells.log" | cut -c1-200)"
 mass() {
   local RID=$1; shift
-  $PY tk700_mass.py run --db "$R/mass.sqlite" --run-id "$RID" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$R/trades" "$@" >> "$R/log/$RID.log" 2>&1
+  $PY mass.py run --db "$R/mass.sqlite" --run-id "$RID" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$R/trades" "$@" >> "$R/log/$RID.log" 2>&1
 }
 ( export P42_FUNNEL=$LO:2026-11-13; mass "ui$H-sel" --cellset "rv-ui$H" --dry --wins wc --sides short ) || fail "движок wc: $(tail -1 "$R/log/ui$H-sel.log" | cut -c1-200)"
 ( export P42_FUNNEL=2026-11-14:$HI TK700_WINSET=n1; mass "ui$H-n1" --cellset "rv-ui$H" --wins n1 --sides short ) || fail "движок n1: $(tail -1 "$R/log/ui$H-n1.log" | cut -c1-200)"

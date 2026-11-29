@@ -62,7 +62,7 @@ def build(fz, fz_sha, cand, cand_sha, rep, rep_sha):
                       "note": "SE — для 136 независимых суток, без поправки на автокорреляцию и хвосты (`selection_bias.py`)"},
         },
         "gates": {"G-626c": {"results_sha256": g["results_sha256"], "outputs": "/data/p42-tk626/gmk/out/<wa|wb|wc>/%s/long-*" % vid},
-                  "report_sha256": rep_sha, "report": "docs/findings/p42-lmk2-forward-2026-11-20/res/tk641-report.json (`tools/p42/tk641_report.py`)"},
+                  "report_sha256": rep_sha, "report": "docs/findings/p42-lmk2-forward-2026-11-20/res/tk641-report.json (`tools/p42/archive/tk641_report.py`)"},
         "tool_note": "C1–C3 критика: `tk616_forward.py` требует этот файл при его наличии в цепочке (нет — остановка, без возврата к α tk638); `--no-candidate2` — α применяются, `L_mk2` не читается (в маркер); C3 — `replay-mk2` побайтно против выходов G-626c; отдельным коммитом до L1 (30.11)",
         "ref": "docs/research/P-42-level-breakout.md §13.38; docs/findings/p42-lmk2-forward-2026-11-20.md; kb/task/TK-641.md",
     }

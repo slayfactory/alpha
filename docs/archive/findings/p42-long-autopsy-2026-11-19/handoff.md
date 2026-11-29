@@ -6,7 +6,7 @@
 
 - Юнит `tk617-build3` на srv (`tape` → `feat`, 3 процесса, nice 10): пишет `/data/p42-tk617/trades_tape.parquet`, затем `/data/p42-tk617/trades_feat.parquet`; журнал `/data/p42-tk617/build3.log`. Сторож `bks7b600d` (фон) разбудит тред по появлению `trades_feat.parquet`.
 - Готово: `trades.parquet` (6 рядов: L_base 621 / +7.06, S_base 431 / +259.14, L_sig 640, S_sig 445, L_Skeys 543 / −10.13, S_Lkeys 508 / −8.24; join с `sigsx` без потерь), `mat_close.npy` / `mat_qv.npy` / `mat_syms.json` (минутки 566 монет, 17.06–13.11), `mk2/` (сделки L_mk2 TK-616 из `/data/p42-tk616/root/out-pre-5b2d4e6a`, только чтение; `c8d30f2917885` = L_mk2).
-- Код (в ветке): `tools/p42/tk617_build.py` (этапы `trades mats tape feat`; на srv лежит копией `tk617_build_v2.py`), `tools/p42/tk617_autopsy.py` (отчёт markdown: месяцы и рынок, выходы, MFE/MAE, слои по квартилям с блочным бутстрепом по суткам, маркаут сырого сигнала 1/5/15/60 мин, механика уровня, диагностика L_mk2 и прокси ретеста, аудит симметрии знаков/цен/комиссии/фандинга).
+- Код (в ветке): `tools/p42/archive/tk617_build.py` (этапы `trades mats tape feat`; на srv лежит копией `tk617_build_v2.py`), `tools/p42/tk617_autopsy.py` (отчёт markdown: месяцы и рынок, выходы, MFE/MAE, слои по квартилям с блочным бутстрепом по суткам, маркаут сырого сигнала 1/5/15/60 мин, механика уровня, диагностика L_mk2 и прокси ретеста, аудит симметрии знаков/цен/комиссии/фандинга).
 
 ## Следующий шаг сразу после `trades_feat.parquet`
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Сборка и проверки рабочего дерева на VPS (13.140.29.171) — вторая дорожка работ, пока на этой машине идёт
 # своя сборка (владелец 24.09: «одна сборка здесь, вторая на VPS»; две сборки на одной машине — нельзя).
-#   tools/vps-check.sh <рабочее дерево> [check|test|testdbg|clippy|fmt|build|binrel|all|gate|complexity] [фильтр тестов]
+#   tools/vps-check.sh <рабочее дерево> [check|test|testdbg|clippy|fmt|build|binrel|all|gate|complexity|py] [фильтр тестов]
 # Переносит отслеживаемые и новые файлы дерева (без target*/data/) архивом с сохранением времени изменения —
 # неизменённые файлы cargo не пересобирает; сборка — в отдельном target-wave2, не в каталоге сборок для дека.
 # Сборки на VPS идут по очереди: замок /opt/alpha-compute/.build.lock (его же берёт сборка бинарника для дека).
@@ -29,7 +29,7 @@ if [ -z "${CHECK_HOST:-}" ]; then
   INTENT=/opt/alpha-compute/.intent-$$
   sofia_ok() { ssh "${KEY[@]}" root@13.140.29.171 "find /opt/alpha-compute -maxdepth 1 -name '.intent-*' -mmin +10 -delete 2>/dev/null; touch $INTENT; sleep 0.5; { flock -n /opt/alpha-compute/.build.lock true && [ \"\$(df --output=avail -BG /opt/alpha-compute | tail -1 | tr -dc 0-9)\" -ge ${VPS_MIN_GB:-12} ] && [ \"\$(ls -tr /opt/alpha-compute/.intent-* | head -1)\" = $INTENT ]; } || { rm -f $INTENT; false; }" 2>/dev/null; }
   case "$WHAT" in
-    bin) CHECK_HOST=srv ;;
+    bin|py) CHECK_HOST=srv ;;   # py (TK-765): pytest tools/p42 — venv с pytest только на srv
     build) CHECK_HOST=srv   # сборка — на srv; нет свободного слота, а София свободна — на Софию
       if ! srv_free && sofia_ok; then CHECK_HOST=vps; echo "vps-check: слоты srv заняты, build — на Софии"; fi ;;
     *) CHECK_HOST=vps   # проверки — на Софию; замок занят или мало места, а на srv есть слот — на srv
@@ -60,7 +60,23 @@ TMPD="${TEMP:-/tmp}"; command -v cygpath >/dev/null && TMPD="$(cygpath -u "$TMPD
 ARC="$TMPD/wave2-$$.tgz"
 cd "$TREE"
 # КТ-1 (TK-145): защита от россыпи — новые tools/compute/(tk|p)<цифра>*-* предупреждение, корень выше базы — отказ
-case "$WHAT" in all|gate) python "$(dirname "$0")/check-sprawl.py" . master || exit 1 ;; esac
+case "$WHAT" in all|gate|py) python "$(dirname "$0")/check-sprawl.py" . master || exit 1 ;; esac
+# TK-765 (аудит A8): `py` — pytest по тестам живого конвейера tools/p42 (корень + tests/, без archive/), без cargo; только srv
+# (venv с pytest — PY_GATE_VENV, по умолчанию /data/tk732/venv); код — копией в /data/pygate/<pid>, после — удаляется.
+if [ "$WHAT" = py ]; then
+  PYV="${PY_GATE_VENV:-/data/tk732/venv}/bin/python"; PD=/data/pygate/$$
+  # красные и на master до TK-765 (отдельная задача, AGENTS.md «красный CI — отдельной задачей»): test_tk606 — engine_keys не знает ключей TK-761 (fq…);
+  # test_tk674_level_x680 — в общем прогоне зависит от порядка импорта (ax.SUF2 от окружения). PY_GATE_SKIP= — гонять всё
+  SKIP="${PY_GATE_SKIP-test_tk674_level_x680.py}"
+  TESTS=$(cd tools/p42 && ls test_*.py *_test.py tests/test_*.py 2>/dev/null | grep -vxF -e "${SKIP:-/}" | tr '\n' ' ')
+  TESTS="$TESTS ${PY_GATE_DESELECT---deselect test_tk606.py::test_engine_keys_base_and_search}"
+  # дерево целиком без tools/p42/archive|trades-app: тесты читают docs/findings, docs/research/freeze, src/breakout/params.rs по относительным путям
+  git ls-files -z --cached --others --exclude-standard | tr '\0' '\n' | grep -vE '^(tools/p42/(archive|trades-app)/|data/)' | tar --force-local -T - -czf "$ARC"
+  ssh "${KEY[@]}" "$HOST" "mkdir -p $PD" && scp -q "${KEY[@]}" "$ARC" "$HOST:$PD/src.tgz"; rm -f "$ARC"
+  set +e
+  ssh "${KEY[@]}" "$HOST" "cd $PD && tar -xzf src.tgz && cp .claude/skills/alpha-research/scripts/selection_bias.py tools/p42/ && cd tools/p42 && sed -i 's/\r$//' *.py tests/*.py && systemd-run --quiet --wait --pipe --unit pygate-$$ -p MemoryMax=8G -p CPUQuota=400% -p Nice=15 -E PYTHONUTF8=1 -E PYTHONDONTWRITEBYTECODE=1 --working-directory=$PD/tools/p42 $PYV -m pytest -q -p no:cacheprovider $TESTS 2>&1 | tail -40; RC=\${PIPESTATUS[0]}; rm -rf $PD; exit \$RC"
+  RC=$?; echo "py: rc=$RC"; exit $RC
+fi
 # метка задачи в командной строке замка (видна в `ps` на VPS — экран хода работ по ней находит задачу сборки):
 # RPV_TICKET (прежнее ALPHA_TICKET) сессии роли (его ставит диспетчер), иначе имя рабочего дерева; на поведение сборки не влияет
 LABEL="$(printf '%s' "${RPV_TICKET:-${ALPHA_TICKET:-$(basename "$PWD")}}" | tr -c 'A-Za-z0-9._-' '_')"

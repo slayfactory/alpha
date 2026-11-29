@@ -4,7 +4,7 @@
   python3 tk736_cells.py build <этап> [--freeze docs/research/freeze/tk736-frozen.json]   # набор `tk736-<этап>` в mass736.sqlite
   python3 tk736_cells.py list                                                               # этапы, окна, число клеток
 
-Клетки — 9 членов B9 (строки из набора `tk726s`, те же cid-файлы на диске, поэтому V0 перепрогона сравнивается с диском побайтно) + лонг-якорь s3 (`tk718_cells.ANCHOR["long"]`).
+Клетки — 9 членов B9 (строки из набора `tk726s`, те же cid-файлы на диске, поэтому V0 перепрогона сравнивается с диском побайтно) + лонг-якорь s3 (`cells.ANCHOR["long"]`).
 Рабочий стоп — ключи `vf=1 vs=8 va=<k>` в конце строки (значение — k, не 1000·k: движок умножает на 1000) (`vm` по умолчанию, `s` — потолок якоря). Этапы:
   v0long  — V0 лонга (без ключей стопа), 10 окон;      gv — k = 1 (va=1), 9 + лонг, 10 окон;   ctl — V0 шорта B9 как есть, m02 и wa (G-ctl);
   kinf    — va=1000000 (d = s), 9 + лонг, m02 (G-k∞);  v2fj — k_FJ, wa wb wc;  v2sel — k_SEL, m02…m06;  v2pool — k_pool, 10 окон.
@@ -63,7 +63,7 @@ def b9_rows():
 
 
 def long_row():
-    import tk718_cells as c
+    import cells as c
     keys0, _ = c.split_ckey(c.ANCHOR["long"])
     ckey = c.ckey_of("long", keys0, [])
     return c.cell_row("x", 0, "long", ckey)[1:]          # (cid, side, ckey, line, sig, filt, feats, ref_n, ref_usd, ref_daily, db_id, bin)
@@ -92,8 +92,8 @@ def cmd_build(a):
     if STAGES[a.stage][2] in ("k_FJ", "k_SEL", "k_pool") and freeze is None:
         raise SystemExit("этап %s: нужен файл заморозки (--freeze)" % a.stage)
     cellset, wins, sides, rows, names = build_rows(a.stage, freeze)
-    import tk700_cells as cl
-    import tk700_mass as ms
+    import cellset as cl
+    import mass as ms
     os.makedirs(ROOT, exist_ok=True)
     db = cl.connect(MASS736)
     db.executescript(ms.SCHEMA)

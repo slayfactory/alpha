@@ -2,7 +2,7 @@
 # TK-736 (П-42 шаг 7, §13.80.3): цепочка движка на srv — один движок за раз. Запуск (этапы — аргументы):
 #   systemd-run --unit tk736-pre -p MemoryMax=40G -p CPUQuota=540% -p Nice=10 -p WorkingDirectory=/data/p42-tk736/code bash /data/p42-tk736/code/tk736_run.sh v0long gv ctl kinf
 #   systemd-run --unit tk736-post ... bash /data/p42-tk736/code/tk736_run.sh v2fj v2sel v2pool        # только после заморозки k и G-pow (не O6)
-# Повтор безопасен: готовые партии tk700_mass.py пропускает. Этап → окна — `tk736_cells.py list`.
+# Повтор безопасен: готовые партии mass.py пропускает. Этап → окна — `tk736_cells.py list`.
 set -uo pipefail
 C=/data/p42-tk736/code; LOG=/data/p42-tk736/log; KEEP=/data/p42-tk736/trades
 PY=/data/tk592/venv/bin/python; DB=/data/p42-tk736/mass736.sqlite; FREEZE=/data/p42-tk736/tk736-frozen.json
@@ -13,9 +13,9 @@ cd "$C" || exit 1
 mkdir -p "$LOG" "$KEEP"
 T0=$(date +%s)
 say() { echo "$(date -u +%FT%TZ) [$(( $(date +%s) - T0 )) s] $*" | tee -a "$LOG/run.log"; }
-mass() {   # run-id, остальное — аргументы tk700_mass.py run
+mass() {   # run-id, остальное — аргументы mass.py run
   local R=$1; shift
-  $PY tk700_mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
+  $PY mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
   local rc=$?; say "$R rc=$rc: $(tail -1 "$LOG/$R.log" | cut -c1-200)"; return $rc
 }
 say "старт: $*; движок $TK700_ENGINE"
