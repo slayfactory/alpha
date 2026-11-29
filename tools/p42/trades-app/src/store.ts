@@ -1,7 +1,7 @@
 import {useEffect, useState, useSyncExternalStore} from 'react';
 
 // Общее состояние со страницей: объект TR (период, кластер, открытая сделка) живёт на странице, хеш пишет её setHash().
-export const shared: {state: {per: string; cl: number; open: number | null}; onChange: () => void} = {state: {per: 'main', cl: 0, open: null}, onChange: () => {}};
+export const shared: {state: {per: string; cl: number; open: number | null; run?: string}; onChange: () => void} = {state: {per: 'main', cl: 0, open: null, run: ''}, onChange: () => {}};      // run — TK-776 M2 (прогон «Конструктора»)
 let ver = 0;
 const subs = new Set<() => void>();
 export const bump = () => { ver++; subs.forEach(f => f()); };

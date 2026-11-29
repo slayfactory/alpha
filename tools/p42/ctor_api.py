@@ -1,22 +1,40 @@
-"""TK-776b: ручки вкладки «Конструктор» страницы П-42 :8090 (сервер — ml_page_server.py, этот модуль лежит рядом в /data/pages/_src).
+"""TK-776: ручки вкладки «Конструктор» страницы П-42 :8090 (сервер — ml_page_server.py, этот модуль лежит рядом в /data/pages/_src).
 
-GET  /api/ctor/live            — прогон на «Сделках»: метка (каталог review_loop.sh, у которого res/trades.json того же времени, что `v` в data/trades/index.json), meta, summary,
-                                 его граф (<прогон>/graph.json или <REVIEW>/graphs/<метка>.graph.json — если прогон шёл графом), готовность движка к графу, занятость.
-POST /api/ctor/run {name, graph} — пишет граф в <REVIEW>/graphs/<name>.graph.json (там же, куда кладёт граф review_loop.sh --graph) и ставит юнит rv-run-<name>: ctor_run.sh <name> <файл> (review_srv.sh с графом → «Сделки», «Эквити»).
-GET  /api/ctor/run?name=<метка> — состояние: running (юнит идёт; последний шаг лога) / done (сделок, Σ) / error (хвост лога) / wait_engine.
-Один движок счёта за раз: проверка «занято» (юниты tk7*-run*, rv-run*) и запуск — под замком файла, как у /api/recalc (TK-754). Граф проверяется по форме: метки, ключи и значения —
-только латиница, цифры и `. _ -`; произвольной строки в запуск не попадает. Метка чужого прогона (каталог review_loop.sh без графа конструктора) не перезаписывается."""
+M2 — пробные прогоны (дизайн TK-776 v2 §8–§9): прогон никогда не трогает «Сделки» (review_srv.sh с NOPAGE=1); сделки прогона — data/runs/<метка>/trades/ страницы («Сделки» #trades/<метка>),
+линия «Эквити» — data/equity/runs/<метка>.json (без записи в runs.json); каждый прогон — строка ctor_run в БД srv (sqlite <CTOR>/ctor.sqlite, В-179).
+  GET  /api/ctor/live              — «Основной»: строка ctor_run с live_since (если её сделки и есть «Сделки»), иначе каталог review_loop.sh, у которого res/trades.json того же времени,
+                                     что `v` в data/trades/index.json; meta, summary, граф, готовность движка к графу, занятость, live_since.
+  POST /api/ctor/run {graph, parent?, label?, name?} — граф опускается движком (`breakout graph lower`) → graph_hash = sha256(строка ключей и Debug параметров + lo + hi);
+                                     тот же хэш и тот же md5 движка — готовый прогон сразу (cached: true); иначе строка в очередь (queued) → насос ставит юнит rv-run-<метка> (ctor_run.sh).
+  GET  /api/ctor/run?tag=|name=    — queued (место в очереди, что занято) / running (сек, ожидаемо — среднее 5 последних, шаг i из n) / done (числа) / error (хвост лога).
+  GET  /api/ctor/runs              — строки ctor_run, новые первыми.   GET /api/ctor/graph?tag= — граф прогона.
+  POST /api/ctor/promote {tag}     — «Сделать основным»: сделки прогона → data/trades (подмена каталога), «Эквити» — первым, live_since — на этой строке.
+Один движок счёта за раз: насос (поток сервера раз в 3 с и каждый запрос) ставит следующий из очереди, только когда нет активных юнитов tk7*-run*, rv-run*;
+проверка «занято» и запуск — под общим замком движка engine_lock() (тот же у /api/recalc, TK-754). Граф проверяется по форме: метки, ключи и значения — только латиница, цифры и `. _ -`."""
+import contextlib
+import datetime as dt
 import glob
+import hashlib
 import json
 import os
 import re
+import shutil
+import sqlite3
 import subprocess
+import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CTOR = os.environ.get("CTOR_ROOT", "/data/p42-ctor")
 REVIEW = os.environ.get("CTOR_REVIEW", "/data/p42-review")
+PAGE = os.environ.get("CTOR_PAGE", "/data/pages/ml")
+EQ = os.environ.get("CTOR_EQ", PAGE + "/data/equity")
+BIN = os.environ.get("P42_BIN", "/data/p42-live/bin/alpha")
 RUNNER = os.environ.get("CTOR_RUNNER", os.path.join(HERE, "ctor_run.sh"))      # проверки — поддельный исполнитель
+LOCK = os.environ.get("CTOR_LOCK", CTOR + "/.engine.lock")      # общий замок движка: «Прогнать» и /api/recalc
+LO, HI = "2026-09-25", "2026-11-24"      # два месяца «Сделок» (TK-767); в ctor_run.sh — те же
+STEPS = 6      # строк «ШАГ» в логе прогона: клетка, движок, строки сделок (review_srv.sh) + упаковка, эквити, тики (ctor_run.sh)
 RUN_MAX_SEC = 1800
 TAG_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_]{1,24}$")
@@ -27,10 +45,49 @@ BLK = {"id", "kind", "p", "in", "title", "ui"}
 GRAPH_MAX = 64 << 10
 COLS = ("ind", "sens", "act")
 _probe = [0.0, False]
+_md5 = {}
+SCHEMA = """CREATE TABLE IF NOT EXISTS ctor_run(
+  tag TEXT PRIMARY KEY, parent_tag TEXT, label TEXT, star INTEGER NOT NULL DEFAULT 0, created_utc TEXT NOT NULL, graph_hash TEXT NOT NULL, engine_md5 TEXT,
+  lo TEXT, hi TEXT, state TEXT NOT NULL, sec INTEGER, n INTEGER, sum REAL, sharpe REAL, dd REAL, flat_days REAL, kinds_json TEXT, live_since TEXT,
+  started_utc TEXT, msg TEXT);
+CREATE INDEX IF NOT EXISTS ctor_run_hash ON ctor_run(graph_hash, engine_md5);"""
+ROW = ("tag", "parent_tag", "label", "star", "created_utc", "graph_hash", "engine_md5", "lo", "hi", "state", "sec", "n", "sum", "sharpe", "dd", "flat_days", "kinds_json",
+       "live_since", "started_utc", "msg")
 
 
 def _sh(args, timeout=20):
     return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+
+
+def _now():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _ts(s):
+    return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
+
+
+@contextlib.contextmanager
+def engine_lock():
+    """Общий замок движка: проверка «занято» и запуск юнита счёта — только под ним, у всех ручек страницы (/api/ctor/*, /api/recalc)."""
+    import fcntl      # только srv (Linux)
+    os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+    with open(LOCK, "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        yield
+
+
+def db():
+    os.makedirs(CTOR, exist_ok=True)
+    c = sqlite3.connect(CTOR + "/ctor.sqlite", timeout=30, isolation_level=None)
+    c.row_factory = sqlite3.Row
+    c.executescript(SCHEMA)
+    return c
+
+
+def _row(c, tag):
+    r = c.execute("SELECT * FROM ctor_run WHERE tag = ?", (tag,)).fetchone()
+    return dict(r) if r else None
 
 
 def busy_units():
@@ -39,7 +96,7 @@ def busy_units():
 
 
 def engine_ready():
-    """Движок страницы и review_srv.sh принимают граф (ctor_run.sh --probe); ответ держится 60 с."""
+    """Движок и review_srv.sh принимают граф (ctor_run.sh --probe); ответ держится 60 с."""
     if time.time() - _probe[0] > 60:
         try:
             _probe[1] = _sh(["bash", RUNNER, "--probe"], 30).returncode == 0
@@ -47,6 +104,35 @@ def engine_ready():
             _probe[1] = False
         _probe[0] = time.time()
     return _probe[1]
+
+
+def engine_md5():
+    p = os.path.realpath(BIN)
+    try:
+        st = os.stat(p)
+    except OSError:
+        return None
+    k = (p, st.st_mtime_ns, st.st_size)
+    if k not in _md5:
+        h = hashlib.md5()
+        with open(p, "rb") as f:
+            for blk in iter(lambda: f.read(1 << 20), b""):
+                h.update(blk)
+        _md5.clear()
+        _md5[k] = h.hexdigest()
+    return _md5[k]
+
+
+def lowered(path):
+    """Граф → то, что увидит движок: `breakout graph lower` (строка ключей и Debug всех параметров). (текст, None) или (None, отказ движка)."""
+    r = _sh([BIN, "breakout", "graph", "lower", path], 60)
+    if r.returncode != 0:
+        return None, (r.stderr or r.stdout).strip()[-400:] or "движок: код %d" % r.returncode
+    return r.stdout.strip(), None
+
+
+def graph_hash(low):
+    return hashlib.sha256(("%s\n%s\n%s" % (low, LO, HI)).encode()).hexdigest()
 
 
 def _load(path):
@@ -64,14 +150,27 @@ def graph_of(tag):
     return None
 
 
-def live(page_root):
-    ix = _load(os.path.join(page_root, "data", "trades", "index.json")) or {}
-    v, tag = ix.get("v"), None
-    for p in glob.glob(REVIEW + "/*/res/trades.json"):
-        if v is not None and int(os.path.getmtime(p)) == v:
-            tag = p.split("/")[-3]
-            break
-    out = {"tag": tag, "engine": engine_ready(), "busy": busy_units()}
+def _trades_v(d):
+    return (_load(os.path.join(d, "index.json")) or {}).get("v")
+
+
+def live(page_root=None):
+    page_root = page_root or PAGE
+    v = _trades_v(os.path.join(page_root, "data", "trades"))
+    tag, since = None, None
+    try:
+        with contextlib.closing(db()) as c:
+            r = c.execute("SELECT tag, live_since FROM ctor_run WHERE live_since IS NOT NULL ORDER BY live_since DESC LIMIT 1").fetchone()
+        if r and v is not None and _trades_v(os.path.join(page_root, "data", "runs", r["tag"], "trades")) == v:      # «Сделки» с тех пор не перевыложены review_loop.sh
+            tag, since = r["tag"], r["live_since"]
+    except sqlite3.Error:
+        pass
+    if tag is None:
+        for p in glob.glob(REVIEW + "/*/res/trades.json"):
+            if v is not None and int(os.path.getmtime(p)) == v:
+                tag = p.split("/")[-3]
+                break
+    out = {"tag": tag, "live_since": since, "engine": engine_ready(), "busy": busy_units()}
     if tag:
         out.update(meta=_load("%s/%s/meta.json" % (REVIEW, tag)), summary=_load("%s/%s/summary.json" % (REVIEW, tag)), graph=graph_of(tag))
     return out
@@ -115,74 +214,232 @@ def check_graph(g, name):
     return None
 
 
-def state(name):
-    if not TAG_RE.match(name or ""):
-        return {"state": "error", "msg": "нет метки"}
-    d = "%s/runs/%s" % (CTOR, name)
-    act = _sh(["systemctl", "is-active", "rv-run-" + name]).stdout.strip()
-    tail = []
+def eq_stats(e):
+    """Как eqStats страницы (Ctor.tsx): Шарп по суткам (годовой, √365), просадка $ от максимума, самый долгий срок без нового максимума (сутки)."""
+    if not e or not e.get("v"):
+        return None, None, None
+    day = [0.0] * e["days"]
+    for d, v in zip(e["d"], e["v"]):
+        day[d] += v
+    m = sum(day) / len(day)
+    sd = (sum((x - m) ** 2 for x in day) / max(1, len(day) - 1)) ** 0.5
+    cum = peak = dd = flat = 0.0
+    last = e["start_ms"]
+    for t, v in zip(e["t"], e["v"]):
+        cum += v
+        if cum > peak:
+            flat, peak, last = max(flat, t - last), cum, t
+        dd = max(dd, peak - cum)
+    flat = max(flat, e["start_ms"] + e["days"] * 864e5 - last)
+    return (m / sd * 365 ** 0.5 if sd > 0 else None), dd, flat / 864e5
+
+
+def _log(tag):
     try:
-        tail = open(d + "/log", encoding="utf-8", errors="replace").read().splitlines()[-40:]
+        return open("%s/runs/%s/log" % (CTOR, tag), encoding="utf-8", errors="replace").read().splitlines()
     except OSError:
-        pass
-    if act in ("active", "activating"):
-        age = int(time.time() - os.path.getmtime(d)) if os.path.isdir(d) else 0
-        step = next((ln for ln in reversed(tail) if ln.startswith(("ШАГ", "прогон", "wc", "n1", "%s-" % name))), "")
-        return {"state": "running", "name": name, "sec": age, "msg": step[:200]}
+        return []
+
+
+def _expect(c):
+    xs = [r[0] for r in c.execute("SELECT sec FROM ctor_run WHERE state = 'done' AND sec IS NOT NULL ORDER BY started_utc DESC LIMIT 5")]
+    return round(sum(xs) / len(xs)) if xs else None
+
+
+def _finish(c, r):
+    """Юнит прогона кончился: rc → done (числа из summary.json и линии «Эквити») / снова в очередь (занято, код 4) / error."""
+    tag, d = r["tag"], "%s/runs/%s" % (CTOR, r["tag"])
     rc = None
     try:
         rc = int(open(d + "/rc").read().strip())
     except (OSError, ValueError):
         pass
+    sec = int(time.time() - _ts(r["started_utc"])) if r["started_utc"] else None
     if rc == 0:
-        return {"state": "done", "name": name, "summary": _load("%s/%s/summary.json" % (REVIEW, name))}
-    if rc == 5:
-        return {"state": "wait_engine", "name": name, "msg": "ждёт движок TK-776a"}
-    if rc == 4:
-        return {"state": "busy", "name": name, "msg": "занято: идёт счёт другого движка"}
-    if rc is None and not tail:
-        return {"state": "none", "name": name}
-    return {"state": "error", "name": name, "rc": rc, "msg": "\n".join(tail[-8:])[-1200:]}
+        sm = _load("%s/%s/summary.json" % (REVIEW, tag)) or {}
+        meta = _load("%s/%s/meta.json" % (REVIEW, tag)) or {}
+        sh, dd, fl = eq_stats(_load("%s/runs/%s.json" % (EQ, tag)))
+        c.execute("UPDATE ctor_run SET state='done', sec=?, n=?, sum=?, sharpe=?, dd=?, flat_days=?, kinds_json=?, engine_md5=COALESCE(?, engine_md5), msg=NULL WHERE tag=?",
+                  (sec, sm.get("n"), sm.get("sum"), sh, dd, fl, json.dumps(sm.get("kinds") or {}, ensure_ascii=False), meta.get("md5"), tag))
+    elif rc == 4:      # между проверкой и стартом занял другой движок — снова в очередь, на своё место
+        c.execute("UPDATE ctor_run SET state='queued', started_utc=NULL WHERE tag=?", (tag,))
+    else:
+        tail = _log(tag)[-8:]
+        msg = "ждёт движок TK-776a" if rc == 5 else ("\n".join(tail)[-1200:] if tail else "юнит остановлен без кода (лимит %d с или сбой)" % RUN_MAX_SEC)
+        c.execute("UPDATE ctor_run SET state='error', sec=?, msg=? WHERE tag=?", (sec, msg, tag))
 
 
-def start(body, lock_path=None):
-    name, g = body.get("name"), body.get("graph")
-    if not isinstance(name, str) or not TAG_RE.match(name):
+def _launch(c, r):
+    tag, d = r["tag"], "%s/runs/%s" % (CTOR, r["tag"])
+    os.makedirs(d, exist_ok=True)
+    for f in ("rc", "log"):
+        with contextlib.suppress(OSError):
+            os.remove(os.path.join(d, f))
+    _sh(["systemctl", "reset-failed", "rv-run-" + tag])
+    c.execute("UPDATE ctor_run SET state='running', started_utc=?, msg=NULL WHERE tag=?", (_now(), tag))
+    gp = "%s/graphs/%s.graph.json" % (REVIEW, tag)
+    x = _sh(["systemd-run", "--quiet", "--unit", "rv-run-" + tag, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-p", "RuntimeMaxSec=%d" % RUN_MAX_SEC,
+             "-E", "THR=7", "-E", "P42_BIN=" + BIN, "bash", "-c", 'bash "$0" "$1" "$2" > "$3/log" 2>&1; echo $? > "$3/rc"', RUNNER, tag, gp, d], 60)
+    if x.returncode != 0:
+        c.execute("UPDATE ctor_run SET state='error', msg=? WHERE tag=?", ("не запустилось: " + x.stderr.strip()[:200], tag))
+
+
+def pump():
+    """Очередь: кончившиеся юниты → итог; движок свободен → следующий из очереди. Под общим замком движка."""
+    with engine_lock(), contextlib.closing(db()) as c:
+        for r in [dict(x) for x in c.execute("SELECT * FROM ctor_run WHERE state = 'running'")]:
+            if _sh(["systemctl", "is-active", "rv-run-" + r["tag"]]).stdout.strip() not in ("active", "activating"):
+                _finish(c, r)
+        if c.execute("SELECT 1 FROM ctor_run WHERE state = 'running'").fetchone() or busy_units():
+            return
+        r = c.execute("SELECT * FROM ctor_run WHERE state = 'queued' ORDER BY created_utc, rowid LIMIT 1").fetchone()
+        if r:
+            _launch(c, dict(r))
+
+
+def start_pump(every=3.0):
+    def loop():
+        while True:
+            try:
+                pump()
+            except Exception as e:      # noqa: BLE001
+                print("ctor pump:", e, file=sys.stderr)
+            time.sleep(every)
+    threading.Thread(target=loop, daemon=True, name="ctor-pump").start()
+
+
+def _public(r, c, cached=False):
+    out = {"state": r["state"], "tag": r["tag"], "name": r["tag"], "label": r["label"], "parent": r["parent_tag"], "graph_hash": r["graph_hash"], "engine_md5": r["engine_md5"],
+           "lo": r["lo"], "hi": r["hi"], "created_utc": r["created_utc"], "live_since": r["live_since"], "star": r["star"]}
+    if cached:
+        out["cached"] = True
+    if r["state"] == "queued":
+        out["pos"] = c.execute("SELECT COUNT(*) FROM ctor_run WHERE state = 'queued' AND (created_utc < ? OR (created_utc = ? AND rowid <= (SELECT rowid FROM ctor_run WHERE tag = ?)))",
+                               (r["created_utc"], r["created_utc"], r["tag"])).fetchone()[0]
+        out["busy"] = busy_units()
+        out["msg"] = "в очереди: %d-й%s" % (out["pos"], (" · занято: " + ", ".join(out["busy"])) if out["busy"] else "")
+        out["expect"] = _expect(c)
+    elif r["state"] == "running":
+        log = _log(r["tag"])
+        steps = [ln for ln in log if ln.startswith("ШАГ")]
+        out.update(sec=int(time.time() - _ts(r["started_utc"])) if r["started_utc"] else 0, expect=_expect(c), step=len(steps), steps=STEPS,
+                   msg=(steps[-1] if steps else next((ln for ln in reversed(log) if ln.strip()), ""))[:200])
+    elif r["state"] == "done":
+        kinds = json.loads(r["kinds_json"] or "{}")
+        out.update(sec=r["sec"], n=r["n"], sum=r["sum"], sharpe=r["sharpe"], dd=r["dd"], flat_days=r["flat_days"], kinds=kinds,
+                   summary={"n": r["n"], "sum": r["sum"], "kinds": kinds}, trades="data/runs/%s/trades/" % r["tag"], equity="data/equity/runs/%s.json" % r["tag"])
+    else:
+        out.update(sec=r["sec"], msg=r["msg"] or "")
+    return out
+
+
+def state(tag):
+    if not TAG_RE.match(tag or ""):
+        return {"state": "error", "msg": "нет метки"}
+    try:      # насос — и поток сервера; здесь — чтобы ответ не ждал его такта
+        pump()
+    except Exception as e:      # noqa: BLE001
+        print("ctor pump:", e, file=sys.stderr)
+    with contextlib.closing(db()) as c:
+        r = _row(c, tag)
+        return _public(r, c) if r else {"state": "none", "tag": tag, "name": tag}
+
+
+def runs(limit=300):
+    with contextlib.closing(db()) as c:
+        return {"runs": [{k: x[k] for k in ROW} for x in c.execute("SELECT * FROM ctor_run ORDER BY created_utc DESC, rowid DESC LIMIT ?", (limit,))]}
+
+
+def graph_get(tag):
+    if not TAG_RE.match(tag or ""):
+        return {"state": "error", "msg": "нет метки"}
+    g = graph_of(tag)
+    return {"tag": tag, "graph": g} if g is not None else {"state": "none", "tag": tag}
+
+
+def _taken(c, t):
+    return _row(c, t) is not None or os.path.exists("%s/%s" % (REVIEW, t)) or os.path.exists("%s/graphs/%s.graph.json" % (REVIEW, t))
+
+
+def _new_tag(c):
+    base = "c" + (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=4)).strftime("%m%d-%H%M%S")      # время GMT+4
+    for k in range(100):
+        t = base + ("" if k == 0 else "-%d" % k)
+        if not _taken(c, t):
+            return t
+    raise RuntimeError("метки кончились")
+
+
+def start(body):
+    g, parent, label, name = body.get("graph"), body.get("parent"), body.get("label"), body.get("name")
+    if parent is not None and not (isinstance(parent, str) and TAG_RE.match(parent)):
+        return {"state": "error", "msg": "parent: метка"}
+    if label is not None and not (isinstance(label, str) and len(label) <= 80 and label.isprintable()):
+        return {"state": "error", "msg": "label: до 80 печатных знаков"}
+    if name is not None and not (isinstance(name, str) and TAG_RE.match(name)):
         return {"state": "error", "msg": "имя: латиница, цифры, _ и - (до 40)"}
-    if os.path.isdir("%s/%s" % (REVIEW, name)) and not os.path.exists("%s/graphs/%s.graph.json" % (REVIEW, name)):
-        return {"state": "error", "msg": "имя занято прогоном review_loop.sh — другое имя"}
     raw = json.dumps(g, ensure_ascii=False) if g is not None else ""
     if len(raw) > GRAPH_MAX:
         return {"state": "error", "msg": "граф больше 64 КБ"}
-    bad = check_graph(g, name)
+    bad = check_graph(g, name or "x")
     if bad:
         return {"state": "error", "msg": bad}
     if not engine_ready():
-        return {"state": "wait_engine", "name": name, "msg": "ждёт движок TK-776a"}
-    import fcntl      # только srv (Linux)
-    os.makedirs(CTOR, exist_ok=True)
+        return {"state": "wait_engine", "msg": "ждёт движок TK-776a"}
+    md5 = engine_md5()
+    os.makedirs(CTOR + "/tmp", exist_ok=True)
     os.makedirs(REVIEW + "/graphs", exist_ok=True)
-    with open(lock_path or (CTOR + "/.lock"), "w") as lk:      # проверка «занято» и запуск — под замком: два нажатия не пройдут проверку одновременно
-        fcntl.flock(lk, fcntl.LOCK_EX)
-        if _sh(["systemctl", "is-active", "-q", "rv-run-" + name]).returncode == 0:
-            return {"state": "running", "name": name, "msg": "уже считает"}
-        b = busy_units()
-        if b:
-            return {"state": "busy", "name": name, "msg": "занято: " + ", ".join(b)}
-        gp = "%s/graphs/%s.graph.json" % (REVIEW, name)
-        with open(gp + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(g, f, ensure_ascii=False, indent=1)
-        os.replace(gp + ".tmp", gp)
-        d = "%s/runs/%s" % (CTOR, name)
-        os.makedirs(d, exist_ok=True)
-        for f in ("rc", "log"):
-            try:
-                os.remove(os.path.join(d, f))
-            except OSError:
-                pass
-        _sh(["systemctl", "reset-failed", "rv-run-" + name])
-        r = _sh(["systemd-run", "--quiet", "--unit", "rv-run-" + name, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-p", "RuntimeMaxSec=%d" % RUN_MAX_SEC,
-                 "-E", "THR=7", "bash", "-c", 'bash "$0" "$1" "$2" > "$3/log" 2>&1; echo $? > "$3/rc"', RUNNER, name, gp, d], 30)
-        if r.returncode != 0:
-            return {"state": "error", "name": name, "msg": "не запустилось: " + r.stderr.strip()[:200]}
-    return {"state": "running", "name": name, "sec": 0, "msg": "запущено"}
+    tmp = "%s/tmp/%d-%d.graph.json" % (CTOR, os.getpid(), threading.get_ident())
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(g, f, ensure_ascii=False, indent=1)
+    try:
+        low, err = lowered(tmp)
+        if err:
+            return {"state": "error", "msg": "граф не принят движком: " + err}
+        h = graph_hash(low)
+        with engine_lock(), contextlib.closing(db()) as c:
+            for r in c.execute("SELECT * FROM ctor_run WHERE graph_hash = ? AND engine_md5 = ? AND state IN ('done', 'running', 'queued') ORDER BY created_utc DESC", (h, md5)):
+                r = dict(r)
+                if r["state"] != "done" or os.path.exists("%s/runs/%s.json" % (EQ, r["tag"])):      # тот же граф тем же движком — готовый (или уже идущий) прогон
+                    return _public(r, c, cached=r["state"] == "done")
+            tag = name if name and not _taken(c, name) else _new_tag(c)
+            g["name"] = tag
+            gp = "%s/graphs/%s.graph.json" % (REVIEW, tag)
+            with open(gp + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(g, f, ensure_ascii=False, indent=1)
+            os.replace(gp + ".tmp", gp)
+            c.execute("INSERT INTO ctor_run(tag, parent_tag, label, created_utc, graph_hash, engine_md5, lo, hi, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued')",
+                      (tag, parent, label or name, _now(), h, md5, LO, HI))
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+    return state(tag)
+
+
+def promote(body):
+    """«Сделать основным»: сделки прогона → data/trades (копия рядом и подмена каталога), «Эквити» — первым в runs.json, live_since — на этой строке (у остальных NULL)."""
+    tag = body.get("tag")
+    if not isinstance(tag, str) or not TAG_RE.match(tag):
+        return {"state": "error", "msg": "нет метки"}
+    src = "%s/data/runs/%s/trades" % (PAGE, tag)
+    with engine_lock(), contextlib.closing(db()) as c:
+        r = _row(c, tag)
+        if not r or r["state"] != "done":
+            return {"state": "error", "tag": tag, "msg": "прогон не готов"}
+        if not os.path.exists(src + "/index.json"):
+            return {"state": "error", "tag": tag, "msg": "нет сделок прогона (%s)" % src}
+        dst = "%s/data/trades" % PAGE
+        shutil.rmtree(dst + ".new", ignore_errors=True)
+        shutil.copytree(src, dst + ".new")
+        shutil.rmtree(dst + ".old", ignore_errors=True)
+        if os.path.isdir(dst):
+            os.rename(dst, dst + ".old")
+        os.rename(dst + ".new", dst)
+        shutil.rmtree(dst + ".old", ignore_errors=True)
+        x = _sh([sys.executable, "-I", "-c", 'import sys; sys.path.insert(0, sys.argv[1]); import eq_runs; sys.argv = ["eq_runs"] + sys.argv[2:]; exec(eq_runs.REMOTE)',
+                 HERE, EQ, "add", tag, r["label"] or ("конструктор: " + tag), "1", REVIEW], 60)
+        if x.returncode != 0:
+            return {"state": "error", "tag": tag, "msg": "«Сделки» выложены, «Эквити» — нет: " + (x.stderr or x.stdout).strip()[-300:]}
+        c.execute("UPDATE ctor_run SET live_since = NULL WHERE live_since IS NOT NULL")
+        c.execute("UPDATE ctor_run SET live_since = ? WHERE tag = ?", (_now(), tag))
+        return dict(_public(_row(c, tag), c), promoted=True)

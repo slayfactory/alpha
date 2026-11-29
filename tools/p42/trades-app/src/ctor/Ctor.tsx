@@ -4,7 +4,7 @@ import {COLS, KINDS, clone, colOf, diffKeys, enumOf, findBlock, fmtVal, fromConf
 
 // ── вкладка «Конструктор» (TK-776b, S0): живая стратегия «Сделок» блоками в три колонки, правка параметров блока, «Прогнать» = прогон движка с графом (ручки /api/ctor/*, ctor_api.py).
 type Live = {tag: string | null; engine: boolean; busy: string[]; meta?: any; summary?: any; graph?: Graph | null};
-type Run = {state: string; name?: string; sec?: number; msg?: string; summary?: any};
+type Run = {state: string; name?: string; tag?: string; sec?: number; expect?: number | null; step?: number; steps?: number; pos?: number; cached?: boolean; msg?: string; summary?: any; promoted?: boolean};      // TK-776 M2: /api/ctor/run
 type Eq = {n: number; sum: number; days: number; start_ms: number; t: number[]; d: number[]; v: number[]};
 const LANE: Record<Col, [string, string]> = {ind: ['Индикаторы', 'var(--c-ind)'], sens: ['Сенсоры', 'var(--c-sen)'], act: ['Действия', 'var(--c-act)']};
 const LAYER: Record<Col, string> = {ind: 'индикатор', sens: 'сенсор', act: 'действие'};
@@ -191,7 +191,7 @@ export function Ctor() {
     clearTimeout(poll.current);
     const step = () => getJ('api/ctor/run?name=' + encodeURIComponent(nm)).then((r: Run | null) => {
       if (r) setRun(r);
-      if (!r || r.state === 'running') poll.current = window.setTimeout(step, 3000);
+      if (!r || r.state === 'running' || r.state === 'queued') poll.current = window.setTimeout(step, 2000);
     });
     step();
   }, []);
@@ -214,11 +214,18 @@ export function Ctor() {
     body.ui = {layout: h ? 'horizontal' : 'vertical'};
     body.src = {keys: keysLine(body)};
     setRun({state: 'running', name, sec: 0, msg: 'отправка'});
-    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: body})})
-      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.state === 'running') watch(name); })
+    // TK-776 M2: пробный прогон («Сделки» не трогает); тот же граф тем же движком — готовый прогон сразу (cached)
+    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: body, parent: live?.tag || null, label: name})})
+      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.tag && (r.state === 'running' || r.state === 'queued')) watch(r.tag); })
       .catch(e => setRun({state: 'error', msg: String(e)}));
   };
-  const s = live.summary, busy = live.busy.length > 0, running = run?.state === 'running';
+  const promote = (tag: string) => {      // TK-776 M2: «Сделать основным» — перевыкладка «Сделок» из этого прогона
+    if (!window.confirm(`«Сделки» покажут прогон ${tag}. Сделать основным?`)) return;
+    fetch('api/ctor/promote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tag})})
+      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.promoted) getJ('api/ctor/live').then(lv => lv && setLive(lv)); })
+      .catch(e => setRun({state: 'error', msg: String(e)}));
+  };
+  const s = live.summary, busy = live.busy.length > 0, running = run?.state === 'running' || run?.state === 'queued', rt = run?.tag || run?.name || '';
   const kinds = s?.kinds ? Object.entries(s.kinds as Record<string, number>).map(([k, n]) => `${KIND_RU[k] || k} ${n}`).join(' · ') : '';
   const lane = (c: Col) => {
     const bl = g[c];
@@ -271,10 +278,12 @@ export function Ctor() {
       </div>
       {run && (
         <div className={'run' + (run.state === 'error' ? ' err' : '')} data-run-state={run.state}>
-          {run.state === 'running' && <span>{run.name}: считает {run.sec ?? 0} с{run.msg ? ' · ' + run.msg : ''}</span>}
+          {run.state === 'running' && <span>{rt}: считает {run.sec ?? 0} с{run.expect ? ` из ~${run.expect}` : ''}{run.steps ? ` · шаг ${run.step ?? 0} из ${run.steps}` : ''}{run.msg ? ' · ' + run.msg : ''}</span>}
+          {run.state === 'queued' && <span data-queue={run.pos}>{rt}: {run.msg}</span>}
           {run.state === 'busy' && <span>{run.msg}</span>}
           {run.state === 'wait_engine' && <span>ждёт движок TK-776a</span>}
-          {run.state === 'done' && <span>{run.name}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'} · <a href={'?r=' + Date.now() + '#trades'}>«Сделки»</a> · <a href={'?r=' + Date.now() + '#equity'}>«Эквити»</a></span>}
+          {run.state === 'done' && <span>{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''} · <a data-trades={rt} href={`#trades/${rt}/0`}>«Сделки» прогона</a>
+            {rt && rt !== live.tag ? <> · <button type="button" className="btn" data-promote={rt} onClick={() => promote(rt)}>Сделать основным</button></> : <> · основной</>}</span>}
           {run.state === 'error' && <pre>{run.msg}</pre>}
         </div>
       )}
