@@ -279,7 +279,7 @@ def _launch(c, r):
     c.execute("UPDATE ctor_run SET state='running', started_utc=?, msg=NULL WHERE tag=?", (_now(), tag))
     gp = "%s/graphs/%s.graph.json" % (REVIEW, tag)
     x = _sh(["systemd-run", "--quiet", "--unit", "rv-run-" + tag, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-p", "RuntimeMaxSec=%d" % RUN_MAX_SEC,
-             "-E", "THR=7", "-E", "P42_BIN=" + BIN, "bash", "-c", 'bash "$0" "$1" "$2" > "$3/log" 2>&1; echo $? > "$3/rc"', RUNNER, tag, gp, d], 60)
+             "-E", "THR=7", "-E", "P42_BIN=" + BIN, "-E", "CTOR_PAGE=" + PAGE, "-E", "CTOR_EQ=" + EQ, "-E", "CTOR_REVIEW=" + REVIEW, "bash", "-c", 'bash "$0" "$1" "$2" > "$3/log" 2>&1; echo $? > "$3/rc"', RUNNER, tag, gp, d], 60)
     if x.returncode != 0:
         c.execute("UPDATE ctor_run SET state='error', msg=? WHERE tag=?", ("не запустилось: " + x.stderr.strip()[:200], tag))
 
