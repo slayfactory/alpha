@@ -63,6 +63,18 @@ pub(super) fn write_outputs(dir: &Path, syms: &[Sym], side: Side, r: &TickResult
         );
     }
     fs::write(dir.join(format!("{}-trades.csv", side.name())), t)?;
+    // TK-773 (`zn`): номер попытки по уровню — строки в порядке trades.csv; файл только при перезаходах
+    if r.trades.iter().any(|x| x.att > 1) {
+        let mut l = String::from("sym,level,sig_ms,att\n");
+        for x in &r.trades {
+            let _ = writeln!(
+                l,
+                "{},{},{},{}",
+                syms[x.sym as usize].name, x.level, x.sig_ms, x.att
+            );
+        }
+        fs::write(dir.join(format!("{}-att.csv", side.name())), l)?;
+    }
     // TK-677: лоты сделок при включённом втором входе — строки в порядке trades.csv; `lot2 = 0` — вошёл только лот 1
     if r.trades.iter().any(|x| x.net1.is_some()) {
         let mut l = String::from(
@@ -791,6 +803,12 @@ pub fn run(
             r[2].load(Relaxed),
             r[3].load(Relaxed),
             super::tick::PK_MINUTE_KILLED.load(Relaxed)
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.lv.kd) {
+        eprintln!(
+            "TK-774: мёртвая зона (kd) отменила групп пивотов {}",
+            super::levels::KD_CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
         );
     }
     if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {

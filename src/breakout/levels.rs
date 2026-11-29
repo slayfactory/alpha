@@ -25,6 +25,8 @@ pub static PK_BIRTH_BLOCKED: AtomicU64 = AtomicU64::new(0);
 pub static PK_RETRO_KILLED: AtomicU64 = AtomicU64::new(0);
 /// TK-747 (`lz`): сколько пар отменено заколом (диагностика, как `PK_*`).
 pub static LZ_CANCELLED: AtomicU64 = AtomicU64::new(0);
+/// TK-774 (`kd`): сколько групп отменено мёртвой зоной — в группу входил пробитый пивот (диагностика, как `PK_*`).
+pub static KD_CANCELLED: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone)]
 pub struct Level {
@@ -250,6 +252,12 @@ fn prices(m: &[Pv]) -> Vec<i64> {
     m.iter().map(|p| p.p).collect()
 }
 
+/// TK-774 (`kd`): минута, когда цена пробила пивот, — раньше из первого прокола (дальше допуска) и выхода по часовому закрытию за ценой пивота (`Pstat::get`); `u32::MAX` — не пробит.
+fn brk(st: &mut Pstat, p: &Pv) -> u32 {
+    let (pierce, left) = st.get(p);
+    pierce.min(left)
+}
+
 /// TK-747 (`lz`, закол, В-194, В-196, В-197): сетап ровно из двух пивотов, где второй — допускающий (новый) пивот `pv`, позже первого по бару и дальше него по ходу пробоя больше чем на допуск
 /// прокола (`pierce_tol(tick, ..)`: 1 шаг цены ≤ 0,05 %, иначе 0), — «второй перебивает первый», уровень не рождается. Каскад (≥ 3 пивота) не отменяется — перебития в нём нормальны.
 fn is_zakol(grp: &[Pv], pv: Pv, tick: i64) -> bool {
@@ -420,6 +428,8 @@ fn build_levels_impl(
     let pivs = find_pivots(&f, cfg);
     // TK-747 (`lm`, В-197): модель «основной / внутренние уровни каскада» — статусы пивотов (прокол, выход по часовому закрытию) по цене и минутам монеты
     let owner = cfg.lm != 0;
+    // TK-774 (`kd`): мёртвая зона пробитого пивота — только в модели `lm = 1` (статусы пивотов `Pstat`)
+    let kd = cfg.kd && owner;
     let tick = if cfg.pp || cfg.lz || owner {
         sym.tick()
     } else {
@@ -461,10 +471,23 @@ fn build_levels_impl(
         let now = (b as i64 + 1) * tfm;
         let now_u = now as u32;
         // `li`: свободные пивоты стареют от подтверждения (7 суток до самого позднего члена группы); без `li` — от бара экстремума, как раньше
-        if cfg.li {
-            free.retain(|p| (i64::from(p.active) + 1) * tfm >= now - lwin);
+        // TK-774 (`kd`): пробитый пивот остаётся в свободных (маркер мёртвой зоны) до «минута пробоя + `l` суток», даже если по возрасту уже вышел
+        let young = |p: &Pv| {
+            if cfg.li {
+                (i64::from(p.active) + 1) * tfm >= now - lwin
+            } else {
+                i64::from(p.bar) * tfm >= now - lwin
+            }
+        };
+        if kd {
+            free.retain(|p| {
+                young(p) || {
+                    let t = brk(&mut st, p);
+                    t < now_u && i64::from(t) + lwin >= now
+                }
+            });
         } else {
-            free.retain(|p| i64::from(p.bar) * tfm >= now - lwin);
+            free.retain(|p| young(p));
         }
         let mut li = 0;
         while li < live.len() {
@@ -505,6 +528,14 @@ fn build_levels_impl(
                             }
                         }
                     }
+                    // TK-774 (`kd`): кончившийся проколом / закрытием основного уровень оставляет пробитых членов маркерами мёртвой зоны (непробитые — по `lr`, как раньше)
+                    if kd && (why == 2 || why == 3) {
+                        for p in live[li].members.clone() {
+                            if brk(&mut st, &p) < now_u {
+                                free.push(p);
+                            }
+                        }
+                    }
                     live.remove(li);
                     continue;
                 }
@@ -518,6 +549,14 @@ fn build_levels_impl(
                         levels[id].why = 1;
                         live.remove(li);
                         continue;
+                    }
+                }
+                if kd {
+                    // TK-774 (`kd`): вышедший по закрытию член — пробитый пивот, маркер мёртвой зоны
+                    for p in live[li].members.clone() {
+                        if st.get(&p).1 < now_u {
+                            free.push(p);
+                        }
                     }
                 }
                 live[li].members.retain(|p| st.get(p).1 >= now_u);
@@ -635,7 +674,8 @@ fn build_levels_impl(
                 .copied()
                 .filter(|q| !(q.bar == pv.bar && q.p == pv.p))
                 .collect();
-            if owner {
+            // `kd`: вышедшие по закрытию пивоты остаются в порядке — пробитый пивот в группе отменяет её (ниже)
+            if owner && !kd {
                 order.retain(|q| st.get(q).1 >= now_u);
             }
             order.sort_by_key(|q| ((q.p - pv.p).abs(), std::cmp::Reverse(q.bar)));
@@ -658,6 +698,13 @@ fn build_levels_impl(
             }
             if grp.len() < cfg.n {
                 funnel::bump(&mut fun, now_u as usize, funnel::SMALL);
+                continue;
+            }
+            // TK-774 (`kd`): в группе пробитый пивот (цена прошла сквозь него) — мёртвая зона, уровня нет; пивоты остаются свободными, зона мертва, пока пробитый пивот в свободных (`l` суток от пробоя)
+            if kd && grp.iter().any(|p| brk(&mut st, p) < now_u) {
+                if count {
+                    KD_CANCELLED.fetch_add(1, Ordering::Relaxed);
+                }
                 continue;
             }
             // TK-747 (`lz`): закол — пара, где допускающий (новый) пивот перебил ранний больше чем на допуск, уровень не рождается; пивоты остаются свободными (с третьим дадут каскад)
