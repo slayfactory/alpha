@@ -7,6 +7,7 @@
   "scripts": {
     "build": "vite build",
     "build:funnel": "vite build -c vite.funnel.config.ts",
+    "build:ctor": "vite build -c vite.ctor.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
