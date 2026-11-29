@@ -23,6 +23,7 @@ const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0].split('#')[0];
   const js = o => { r.writeHead(200, {'Content-Type': 'application/json'}); r.end(JSON.stringify(o)); };
   if (u === '/' || u === '/index.html') { r.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); return r.end(HTML); }
+  if (u === '/favicon.ico') { r.writeHead(204); return r.end(); }
   if (u === '/api/ctor/live') return js(LIVE);
   if (u === '/data/config/run.json') return js({rows: []});
   if (u === '/data/trades/index.json') return js({margin: 250});
