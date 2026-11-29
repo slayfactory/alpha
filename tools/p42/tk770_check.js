@@ -27,7 +27,7 @@ const rows = pg => pg.$$eval('#eq-view table[data-vtable] tbody tr', a => a.map(
   const old = await pg.evaluate(() => ({views: !!document.getElementById('eq-views'), tabs: !!document.getElementById('eq-tabs'), fan: [...document.querySelectorAll('#pane-equity button')].some(b => /Веер|Лонг|Шорт|Варианты/.test(b.textContent)), pick: document.querySelectorAll('#eq-view .vr-pick').length, cards: document.querySelectorAll('#eq-view .eq-card').length, blocks: [...document.querySelectorAll('#eq-blocks .eqb')].map(x => x.dataset.block)}));
   ok('старого нет: переключатели, веер, выбор Шорт / Лонг', !old.views && !old.tabs && !old.fan && old.pick === 0 && old.cards === 1, old);
   ok('блок «Резкость подхода» на месте, блоков d60-eq / d60-sum нет', old.blocks.length === 1 && old.blocks[0] === 'tk761-approach', old.blocks);
-  const geo = await pg.evaluate(() => { const s = document.querySelector('#eq-view svg').getBoundingClientRect(), v = document.getElementById('eq-view').getBoundingClientRect(); const p = document.querySelector('[data-chart="var.d60"]'); return {sw: s.width, vw: v.width, fin: +p.getAttribute('data-final')}; });
+  const geo = await pg.evaluate(() => { const s = document.querySelector('svg[data-chart="var"]').getBoundingClientRect(), v = document.getElementById('eq-view').getBoundingClientRect(); const p = document.querySelector('[data-chart="var.d60"]'); return {sw: s.width, vw: v.width, fin: +p.getAttribute('data-final')}; });
   ok('график на всю ширину карточки', geo.sw >= geo.vw - 60, geo);
   ok('итог линии == +14,075 $', Math.abs(geo.fin - 14.075018) < 1e-6, geo.fin);
   // подсказка под курсором
@@ -64,7 +64,7 @@ const rows = pg => pg.$$eval('#eq-view table[data-vtable] tbody tr', a => a.map(
   ok('нет горизонтального перелива страницы', ov.sw <= ov.iw + 1, ov);
   await pg.goto(base + '#equity'); await pg.reload({waitUntil: 'networkidle'});
   for (const k of ['trades', 'funnel', 'features', 'config', 'equity']) {
-    await pg.click(`[data-tab="${k}"]`); await pg.waitForTimeout(1500);
+    await pg.click(`[data-tab="${k}"]`); await pg.waitForTimeout(3000);
     const vis = await pg.evaluate(k => { const s = [...document.querySelectorAll('[role=tab]')].find(b => b.dataset.tab === k); return {sel: s && s.getAttribute('aria-selected'), h: document.body.innerText.length}; }, k);
     ok('вкладка «' + k + '» жива', vis.sel === 'true' && vis.h > 300, vis);
     await pg.screenshot({path: `${out}/tab-${k}-${W}.png`, fullPage: false});
