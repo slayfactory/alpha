@@ -298,6 +298,77 @@ fn fw_touch_counts_only_after_the_level_is_set_not_the_pivot_extremum_before_it(
     assert!(on.iter().all(|&t| t >= BORN + 30), "{on:?}");
 }
 
+// ───────────────────────── fx: максимум минут от пивота до входа (TK-768) ─────────────────────────
+
+#[test]
+fn fx_rejects_entries_after_the_window_and_admits_inside_it() {
+    let lp = px(101.0);
+    let s = closes(SET - 200, SET + 600, 100.7);
+    let mut cfg = wcfg(30, 120, 50);
+    cfg.fx_min = 300;
+    let ok = |cfg: &SigCfg, t: usize| fresh_fw_ok(&s, cfg, SET, 1, lp, true, t);
+    assert!(!ok(&cfg, SET + 29), "fw — минимум: раньше нельзя");
+    assert!(ok(&cfg, SET + 30) && ok(&cfg, SET + 299), "внутри окна");
+    assert!(ok(&cfg, SET + 300), "ровно fx минут от пивота — ещё можно");
+    assert!(
+        !ok(&cfg, SET + 301) && !ok(&cfg, SET + 500),
+        "позже fx — нельзя"
+    );
+    cfg.fx_min = 0;
+    assert!(
+        ok(&cfg, SET + 301) && ok(&cfg, SET + 500),
+        "fx = 0: правило выключено, допуск прежний"
+    );
+    // fx = fw: окно из одной минуты
+    cfg.fx_min = 30;
+    assert!(ok(&cfg, SET + 30) && !ok(&cfg, SET + 31));
+}
+
+#[test]
+fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
+    // мир с тремя пивотами: уровень поставлен на `S0` (подтверждение 2-го пивота), третий присоединяется на `S0 + 120` — новая постановка (версия 2)
+    let s0 = (HB + 6) * 60;
+    let world = || {
+        let mut c = pivots_world(100.0, 100.05, Some(100.02));
+        for m in s0 + 1..s0 + 700 {
+            set(&mut c, m, 99.8, 99.8, 99.8, 99.8);
+        }
+        c
+    };
+    let keys = [("fw", "30"), ("fm", "0"), ("ft", "0"), ("fc", "0")];
+    let off = cand_minutes(world(), &with_keys(&keys));
+    assert_eq!(off.first(), Some(&(s0 + 30)));
+    assert!(
+        off.contains(&(s0 + 46)) && off.contains(&(s0 + 400)),
+        "fx = 0: допуск до конца жизни уровня"
+    );
+    let on = cand_minutes(
+        world(),
+        &with_keys(&[keys.as_slice(), &[("fx", "45")]].concat()),
+    );
+    let expected: Vec<usize> = (s0 + 30..=s0 + 45).chain(s0 + 150..=s0 + 165).collect();
+    assert_eq!(
+        on, expected,
+        "окно [set + 30, set + 45]; после него — тишина до нового пивота; новый пивот (set = S0 + 120) даёт новое окно"
+    );
+    assert!(on.iter().all(|t| off.contains(t)), "подмножество прежних");
+}
+
+#[test]
+fn fx_key_validates_parses_and_enters_the_cache_key_only_when_on() {
+    let bad = |line: &str| parse_variant(line).is_err();
+    assert!(bad("x fx=300"), "fx требует fw > 0");
+    assert!(bad("x fw=30 fx=20"), "fx ≥ fw");
+    assert!(!bad("x fw=30 fx=300") && !bad("x fw=30 fx=30") && !bad("x fw=30 fx=0"));
+    let (_, p) = parse_variant("x fw=30 fx=300").expect("разбор");
+    assert_eq!((p.sig.fw_min, p.sig.fx_min), (30, 300));
+    let base = Params::base().sig;
+    assert!(!cfg_key_text(&base).contains("fx_min"));
+    assert!(!format!("{base:?}").contains("fx_min"));
+    assert!(cfg_key_text(&p.sig).contains("fx_min=300"));
+    assert!(format!("{:?}", p.sig).contains("fx_min"));
+}
+
 #[test]
 fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
     let bad = |line: &str| parse_variant(line).is_err();
