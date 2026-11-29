@@ -132,10 +132,10 @@ function Field({k, v, bv, m, pair, p, onSet}: {k: string; v: Val; bv: Val; m?: K
   const [bad, setBad] = useState(false);
   useEffect(() => { setTxt(fmtVal(showV(v, m))); setBad(false); }, [v]);
   const chg = !eqV(v, bv), commit = () => { const x = parseIn(txt, v, m); if (x === undefined) { setBad(true); return; } if (!eqV(x, v)) onSet(x); };
-  const lab = pair?.l && m?.note ? m.note : pair?.l || m?.note || k;
+  const lab = pair?.l || m?.note || k;
   return (
     <>
-      <span className={'lb' + (chg ? ' c' : '')} title={(m?.allowed ? 'допустимо: ' + m.allowed : '') || k}>{lab}</span>
+      <span className={'lb' + (chg ? ' c' : '')} title={[m?.note, m?.allowed && 'допустимо: ' + m.allowed].filter(Boolean).join(' · ') || k}>{lab}</span>
       {opts ? (
         <span className="seg sm wrapseg" data-f={k}>
           {opts.map(([o, t]) => <button key={String(o)} type="button" className={eqV(v, o) ? 'on' : ''} title={t} onClick={() => onSet(o)}>{t && t.length <= 12 ? t : fmtVal(o)}</button>)}
@@ -314,9 +314,10 @@ export function Ctor() {
   const lane = (c: Col) => {
     const bl = g[c];
     const head = <h2><i style={{background: LANE[c][1]}} />{LANE[c][0]}<button type="button" className="add" disabled title="палитра блоков — следующий шаг (M4)">+ {LANE[c][2]}</button></h2>;
+    // действия: «Вход» первым в группе — шина «И» входит в него, не пересекая соседей
     if (c === 'act') return (
       <section className="lane actl" key={c}>{head}
-        <div className="groups">{GRPS.map(gr => { const xs = bl.filter(b => grpOf(b) === gr); return xs.length ? <div className="grp" key={gr}><h3>{gr}</h3><div className="stack">{xs.map(blk)}</div></div> : null; })}</div>
+        <div className="groups">{GRPS.map(gr => { const xs = bl.filter(b => grpOf(b) === gr).sort((x, y) => +(y.kind === 'entry') - +(x.kind === 'entry')); return xs.length ? <div className="grp" key={gr}><h3>{gr}</h3><div className="stack">{xs.map(blk)}</div></div> : null; })}</div>
       </section>);
     const on = bl.filter(isOn), off = bl.filter(b => !isOn(b));
     return (

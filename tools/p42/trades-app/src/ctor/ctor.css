@@ -56,6 +56,7 @@
 #ctor-root svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
 #ctor-root .lanes { position: relative; display: grid; grid-template-columns: minmax(220px, .75fr) 56px minmax(270px, .95fr) 64px minmax(320px, 1.5fr); align-items: start; }
 #ctor-root .gut { align-self: stretch; }
+#ctor-root .lane { margin: 0; padding: 0; min-width: 0; }
 #ctor-root .lane > h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mfg); display: flex; align-items: center; gap: 8px; height: 24px; }
 #ctor-root .lane > h2 i { width: 8px; height: 8px; border-radius: 2px; }
 #ctor-root .lane > h2 .add { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; color: var(--z400); border: 1px dashed var(--border); border-radius: 6px; height: 22px; padding: 0 8px; display: inline-flex; align-items: center; opacity: .7; }
