@@ -9,7 +9,7 @@ set -uo pipefail
 C=${P42_CODE:-/data/p42-ctor/code}; BIN=${P42_BIN:-/data/p42-live/bin/alpha}; REVIEW=${CTOR_REVIEW:-/data/p42-review}; PAGE=${CTOR_PAGE:-/data/pages/ml}; EQ=${CTOR_EQ:-$PAGE/data/equity}
 PYV=${PYV:-/opt/venv/bin/python}
 LO=2026-09-25; HI=2026-11-24
-probe() { grep -q P42_GRAPH "$C/review_srv.sh" 2>/dev/null && grep -qaE -- '--graph|graph lower' "$BIN" 2>/dev/null; }
+probe() { grep -q P42_GRAPH "$C/review_srv.sh" 2>/dev/null && "$BIN" breakout graph --help > /dev/null 2>&1; }      # движок с подкомандой `breakout graph` (TK-776a)
 if [ "${1:-}" = --probe ]; then probe; exit $?; fi
 TAG=${1:?метка}; G=${2:?граф}
 probe || { echo "ждёт движок TK-776a: $C/review_srv.sh или $BIN без графа"; exit 5; }

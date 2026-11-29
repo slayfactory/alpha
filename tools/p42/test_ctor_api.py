@@ -75,6 +75,7 @@ print("data/trades: сделок 2")
     a = t / "alpha"
     a.write_text('''#!/bin/sh
 # %s
+[ "$1 $2 $3" = "breakout graph --help" ] && exit %d
 if [ "$1 $2 $3" = "breakout graph lower" ]; then
   exec python3 -c 'import json, sys
 g = json.load(open(sys.argv[1]))
@@ -83,7 +84,7 @@ if "BAD" in json.dumps(bl): sys.exit("граф: ключ zz не из блока
 print(json.dumps(bl, sort_keys=True))' "$4"
 fi
 exit 2
-''' % ("--graph" if ready else ""))
+''' % ("--graph" if ready else "", 0 if ready else 2))
     a.chmod(0o755)
     if rc:
         (t / "review" / "rc").write_text(str(rc))
