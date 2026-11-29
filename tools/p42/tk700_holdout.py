@@ -232,6 +232,8 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
         cmd += ["--ftab", ftab]
     if os.environ.get("TK743_ORDERS"):                                      # TK-743: журнал заявок сделок и уровни сетапа (`<сторона>-orders.csv`, `<сторона>-setup.csv`); счёт и сделки те же
         cmd += ["--keep-orders"]
+    if os.environ.get("P42_GRAPH"):                                        # TK-776: граф блоков — база вариантов (`--graph`); строки вариантов — поверх блоков
+        cmd += ["--graph", os.environ["P42_GRAPH"]]
     env = dict(os.environ)
     env.update({"P42_T0": w.t0, "P42_SIDES": side})
     env.update(env_extra)
