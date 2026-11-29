@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {memo, useEffect, useMemo, useRef, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
@@ -75,10 +75,30 @@ function sortVal(idx: any, x: Row, k: string) {
 
 const sortRows = (idx: any, rows: Row[], sk: string, sd: string) => { const dir = sd === 'a' ? 1 : -1; return rows.slice().sort((a, b) => { const x = sortVal(idx, a, sk), y = sortVal(idx, b, sk); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.entry_ms - b.entry_ms; }); };
 
-// порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
-function TradesTable({idx, sorted, open, sk, sd, onSort, onOpen}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; onOpen: (i: number) => void}) {
-  const cols: [string, string][] = [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
+// TK-758: строка таблицы перерисовывается, только если сменилась её сделка или выделение (смена открытой сделки не перерисовывает все строки);
+// наведение / нажатие заранее качает минутки сделки (к клику файл уже идёт или в памяти)
+const openTrade = (i: number) => update({open: i});
+let hoverT: ReturnType<typeof setTimeout> | undefined;      // наведение качает файл, только если курсор задержался на строке 120 мс: проход мышью по списку не ставит в очередь десятки файлов впереди нужного
+const hoverOn = (i: number, v: number) => { clearTimeout(hoverT); hoverT = setTimeout(() => prefetch(i, v), 120); }, hoverOff = () => clearTimeout(hoverT);
+const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {
   const ix = (k: string) => idx.feats.indexOf(k);
+  return (
+    <TableRow data-i={x.i} data-cl={x.cluster} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
+      <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
+      <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
+      <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
+      <TableCell data-f="xp" data-lab="Выход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.exit_px)}</TableCell>
+      <TableCell data-f="kind" data-lab="Как вышли" className={cn(cellLab, mobCell)}>{idx.kinds[x.kind] || x.kind}</TableCell>
+      <TableCell data-f="pnl" data-lab="$" className={cn('text-right', cellLab, mobCell)}>{money(x.pnl, 2)}</TableCell>
+      <TableCell data-f="cl" data-lab="Кластер" className={cn('text-right', cellLab, mobCell)}>{x.cluster ? 'К' + x.cluster : '—'}</TableCell>
+      {TR_F.map(([k, t, f]) => <TableCell key={k} data-f={k} data-lab={t} className="text-right mob:hidden">{x.f[ix(k)] == null ? '—' : f(x.f[ix(k)])}</TableCell>)}
+    </TableRow>
+  );
+});
+
+// порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
+function TradesTable({idx, sorted, open, sk, sd, onSort}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void}) {
+  const cols: [string, string][] = [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
   const left = (k: string) => k === 'time' || k === 'sym' || k === 'kind';
   return (
     <Table data-trt="1">
@@ -90,35 +110,30 @@ function TradesTable({idx, sorted, open, sk, sd, onSort, onOpen}: {idx: any; sor
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sorted.map(x => (
-          <TableRow key={x.i} data-i={x.i} data-cl={x.cluster} className={cn('cursor-pointer', open === x.i && 'sel bg-hi', mobRow)} onClick={() => onOpen(x.i)}>
-            <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
-            <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
-            <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
-            <TableCell data-f="xp" data-lab="Выход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.exit_px)}</TableCell>
-            <TableCell data-f="kind" data-lab="Как вышли" className={cn(cellLab, mobCell)}>{idx.kinds[x.kind] || x.kind}</TableCell>
-            <TableCell data-f="pnl" data-lab="$" className={cn('text-right', cellLab, mobCell)}>{money(x.pnl, 2)}</TableCell>
-            <TableCell data-f="cl" data-lab="Кластер" className={cn('text-right', cellLab, mobCell)}>{x.cluster ? 'К' + x.cluster : '—'}</TableCell>
-            {TR_F.map(([k, t, f]) => <TableCell key={k} data-f={k} data-lab={t} className="text-right mob:hidden">{x.f[ix(k)] == null ? '—' : f(x.f[ix(k)])}</TableCell>)}
-          </TableRow>
-        ))}
+        {sorted.map(x => <TrRow key={x.i} idx={idx} x={x} sel={open === x.i} />)}
       </TableBody>
     </Table>
   );
 }
 
 // минутки сделки: один файл на сделку, подгрузка по клику; запомненные не качаются повторно
-const minutesCache = new Map<number, Minutes>();
+// TK-758: в памяти — обещание (наведение, клик и соседи не качают один файл дважды) и готовые минутки (открытие из памяти — без кадра «загрузка минуток…»)
+const minutesCache = new Map<number, Promise<Minutes>>(), minutesDone = new Map<number, Minutes>();
 let TF = '1m';                                           // выбранный таймфрейм переживает смену сделки
-async function loadMinutes(i: number, v: number): Promise<Minutes> {
+function loadMinutes(i: number, v: number): Promise<Minutes> {
   const hit = minutesCache.get(i);
   if (hit) return hit;
-  const r = await fetch(`data/trades/${i}.json?v=${v}`);
-  if (!r.ok) throw new Error(`${i}.json: HTTP ${r.status}`);
-  const m = decode(await r.json());
-  minutesCache.set(i, m);
-  return m;
+  const p = fetch(`data/trades/${i}.json?v=${v}`).then(async r => {
+    if (!r.ok) throw new Error(`${i}.json: HTTP ${r.status}`);
+    const m = decode(await r.json());
+    minutesDone.set(i, m);
+    return m;
+  });
+  minutesCache.set(i, p);
+  p.catch(() => { minutesCache.delete(i); });      // сбой — следующая попытка качает заново
+  return p;
 }
+const prefetch = (i: number, v: number) => { loadMinutes(i, v).catch(() => {}); };
 
 // TK-753: тики и bid/ask окна сделки (Binance): один файл на сделку, подгрузка при выборе 1с / 10с / тики; 404 — файла нет ('none')
 const bookCache = new Map<string, Book | 'none'>();
@@ -175,9 +190,9 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
   );
 }
 
-function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void}; fs: boolean; setFs: (v: boolean) => void}) {
+function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
-  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(null), [err, setErr] = useState('');
+  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => minutesDone.get(x.i) ?? null), [err, setErr] = useState('');
   const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
   const [menu, setMenu] = useState(false);      // меню коротких таймфреймов (TK-753)
   useEffect(() => {
@@ -192,8 +207,10 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * STAKE) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
     let live = true;
+    const near = () => { for (const d of [1, -1, 2]) { const y = nav.at(d); if (y != null) prefetch(y, idx.v); } };      // TK-758: соседи по таблице — заранее (← → на полном экране, клик по соседней строке)
+    if (minutesDone.has(x.i)) { near(); return; }
     setMins(null); setErr('');
-    loadMinutes(x.i, idx.v).then(m => { if (live) setMins(m); }).catch(e => { if (live) setErr(String(e.message || e)); });
+    loadMinutes(x.i, idx.v).then(m => { if (live) { setMins(m); near(); } }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
   }, [x.i]);
   useEffect(() => {      // TK-753: тики — только когда выбран секундный таймфрейм
@@ -256,12 +273,14 @@ export function App() {
   const S = shared.state, dark = useDark();
   const [idx, setIdx] = useState<any>(null), [err, setErr] = useState(''), [sk, setSk] = useState('time'), [sd, setSd] = useState('d');
   useEffect(() => {
-    fetch('data/trades/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); }).then(setIdx).catch(e => setErr(String(e.message || e)));
+    const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdx;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением
+    w.P42TradesIdx = undefined;
+    (pre || fetch('data/trades/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); })).then(setIdx).catch(e => setErr(String(e.message || e)));
   }, []);
   const rows: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
   const wasOpen = useRef<number | null>(null);
   const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)
-  const goRef = useRef<(d: number) => void>(() => {});
+  const goRef = useRef<(d: number) => void>(() => {}), atRef = useRef<(d: number) => number | null>(() => null);
   useEffect(() => { document.documentElement.style.overflowAnchor = 'none'; }, []);      // TK-752: карточка на миг сжимается при смене сделки (загрузка минуток) — якорение прокрутки обрывало плавный переход к ней, и она оставалась выше окна
   useEffect(() => {
     if (S.open != null && S.open !== wasOpen.current && !fs) requestAnimationFrame(() => document.getElementById('tr-detail')?.scrollIntoView({block: 'start', behavior: 'auto'}));
@@ -287,6 +306,7 @@ export function App() {
   const open = S.open != null ? rows.find(r => r.i === S.open) : null;
   const sorted = sortRows(idx, view, sk, sd), pos = open ? sorted.findIndex(r => r.i === open.i) : -1;      // порядок таблицы = порядок перехода на полном экране
   goRef.current = d => { const j = pos + d; if (pos >= 0 && j >= 0 && j < sorted.length) update({open: sorted[j].i}); };
+  atRef.current = d => { const j = pos + d; return pos >= 0 && j >= 0 && j < sorted.length ? sorted[j].i : null; };
   return (
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
@@ -299,7 +319,7 @@ export function App() {
         </TabsList>
       </Tabs>
       <Card className="mt-5"><CardContent><Summary idx={idx} rows={per} cl={S.cl} /></CardContent></Card>
-      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
+      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
       <Card className="mt-5">
         <CardHeader>
           <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
@@ -307,8 +327,7 @@ export function App() {
         </CardHeader>
         <CardContent>
           <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd}
-            onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }}
-            onOpen={i => update({open: i})} />
+            onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }} />
         </CardContent>
       </Card>
     </TooltipProvider>
