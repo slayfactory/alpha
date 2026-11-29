@@ -1,6 +1,6 @@
 // TK-754: ядро интерактивной «Воронки» — выбор минуты входа сетапа по набору порогов на сетке и итоги набора. Без DOM: то же считает гейт точности 2.4 (tk754_gate.mjs).
 // Данные — data/universe.json (tk754_pack.py): сетапы S и строки R (граница Парето по сетапу и ступени зоны, у каждой строки готовый независимый исход сделки).
-export type Axis = {key: string; name: string; unit: string; steps: number[]};
+export type Axis = {key: string; name: string; unit: string; steps: number[]; le?: boolean};
 export type Uni = {
   v: number; label: string; day0: number; days: number; stake: number; margin: number; axes: Axis[]; zones: number[]; kinds: string[]; syms: string[];
   S: {w: number[]; s: number[]; l: number[]; f: number[]; q: number[]; r0: number[]};
@@ -43,20 +43,20 @@ export function entries(U: Uni, th: Theta, relax = -1): Int32Array {
 
 const sd = (x: number[]) => { const m = x.reduce((s, v) => s + v, 0) / x.length; return Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / (x.length - 1)); };
 
-/** Итоги набора по строкам входа (метрики В-169: Σ $ при ставке 500 $, Шарп по суткам × √365, просадка и перехай суточного ряда, R:R = средний выигрыш ÷ |средний проигрыш|). */
-export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
-  const {R} = U, days = U.days, daily = new Array(days).fill(0) as number[], rows: number[] = [];
+/** Сделка для итогов: сутки входа от `day0`, $ после комиссий и фандинга, выход по стопу. */
+export type Item = {d: number; v: number; stop: boolean};
+
+/** Итоги по списку сделок (метрики В-169: Σ $ при ставке 500 $, Шарп по суткам × √365, просадка и перехай суточного ряда, R:R = средний выигрыш ÷ |средний проигрыш|). */
+export function summarizeItems(U: Uni, items: Item[], nSetups: number, rows: number[] = []): Summary {
+  const days = U.days, daily = new Array(days).fill(0) as number[];
   let sum = 0, wins = 0, w = 0, l = 0, nl = 0, nw = 0, stops = 0, stopSum = 0;
-  for (let i = 0; i < ent.length; i++) {
-    const r = ent[i];
-    if (r < 0) continue;
-    rows.push(r);
-    const v = R.n[r] / 10000;
-    sum += v; daily[R.d[r]] += v;
+  for (const it of items) {
+    const v = it.v;
+    sum += v; if (it.d >= 0 && it.d < days) daily[it.d] += v;
     if (v > 0) { wins++; w += v; nw++; } else if (v < 0) { l += v; nl++; }
-    if (U.kinds[R.x[r]] === 'stop') { stops++; stopSum += v; }
+    if (it.stop) { stops++; stopSum += v; }
   }
-  const trades = rows.length;
+  const trades = items.length;
   let cum = 0, peak = 0, dd = 0, last = -1, gap = 0;
   for (let d = 0; d < days; d++) {
     cum += daily[d];
@@ -70,6 +70,18 @@ export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
     setups: nSetups, trades, sum, mean: trades ? sum / trades : null, wins, rr: nw && nl ? (w / nw) / Math.abs(l / nl) : null, stops, stopLoss: stops ? stopSum : null, stopMean: stops ? stopSum / stops : null,
     dd, ddPct: (dd / U.margin) * 100, gap, sharpe: s > 0 ? (m / s) * Math.sqrt(365) : null, daily, halves: [half(0, days >> 1), half(days >> 1, days)], rows,
   };
+}
+
+/** Итоги набора по строкам входа (каждый сетап сам). */
+export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
+  const {R} = U, items: Item[] = [], rows: number[] = [], stop = U.kinds.indexOf('stop');
+  for (let i = 0; i < ent.length; i++) {
+    const r = ent[i];
+    if (r < 0) continue;
+    rows.push(r);
+    items.push({d: R.d[r], v: R.n[r] / 10000, stop: R.x[r] === stop});
+  }
+  return summarizeItems(U, items, nSetups, rows);
 }
 
 /** Сетапов, у которых есть хотя бы одна минута в периоде (числитель «сетапов дошло до входа / сделок»). */
@@ -109,19 +121,47 @@ export function cutBy(entRelax: Int32Array, base: Int32Array): number[] {
 }
 
 // ── подписи и ссылка ──
+const cm = (v: number) => String(v).replace('.', ',');
 export const stepLabel = (U: Uni, a: number, q: number) => {
   const ax = U.axes[a];
   if (q <= 0) return 'выкл.';
   if (ax.steps.length === 1 && ax.unit === '') return 'да';
   const v = ax.steps[q - 1];
-  if (ax.unit === 'R') return `${v}`;
-  return ax.unit === 'k$' ? (v >= 1000 ? `${v / 1000} M$` : `${v} k$`) : ax.unit === 'M$' ? `${v} M$` : `${v} ${ax.unit}`;
+  if (ax.unit === 'R' || ax.unit === 'x' || ax.unit === '') return cm(v);
+  return ax.unit === 'k$' ? (v >= 1000 ? `${cm(v / 1000)} M$` : `${cm(v)} k$`) : `${cm(v)} ${ax.unit}`;
 };
-export const zoneLabel = (U: Uni, k: number) => `${U.zones[k]} %`;
-/** Знак правила оси: оси сжатия NATR (единица `R`) — «не больше» (r ≤ R), остальные — «не меньше»; сданные ступени всегда префикс. */
-export const axSign = (U: Uni, a: number) => (U.axes[a].unit === 'R' ? '≤' : '≥');
+export const zoneLabel = (U: Uni, k: number) => `${cm(U.zones[k])} %`;
+/** Знак правила оси: оси «не больше» (сжатие NATR, единица `R`; ось с `le: true` в упаковке) — «≤», остальные — «≥»; сданные ступени всегда префикс. */
+export const axSign = (U: Uni, a: number) => (U.axes[a].unit === 'R' || U.axes[a].le ? '≤' : '≥');
+
+// ── TK-759: подписи осей на странице (≤ 3 слов, без внутренних кодов) и группы списка «+ правило»; подсказка — только где термин неочевиден
+export const GROUPS = ['Монета', 'Уровень', 'Перед входом', 'Лента и стакан'] as const;
+export const AX_UI: Record<string, {name: string; grp: (typeof GROUPS)[number]; tip?: string}> = {
+  natr: {name: 'NATR монеты', grp: 'Монета', tip: 'средний диапазон минутки, % цены'},
+  t1h: {name: 'Оборот за час', grp: 'Монета'},
+  t24: {name: 'Оборот за сутки', grp: 'Монета'},
+  r24: {name: 'Сжатие NATR, сутки', grp: 'Монета', tip: 'NATR сейчас ÷ NATR за сутки'},
+  r72: {name: 'Сжатие NATR, 3 сут', grp: 'Монета', tip: 'NATR сейчас ÷ NATR за 3 суток'},
+  rlife: {name: 'Сжатие NATR, жизнь', grp: 'Монета', tip: 'NATR сейчас ÷ NATR за жизнь уровня'},
+  age: {name: 'Возраст листинга', grp: 'Монета', tip: 'суток от первой минутки контракта'},
+  mv24: {name: 'Ход за сутки', grp: 'Монета', tip: '|изменение цены| за 24 ч'},
+  wait: {name: 'Ожидание уровня', grp: 'Уровень', tip: 'минут от постановки уровня'},
+  share: {name: 'Доля проторговки', grp: 'Уровень', tip: 'доля минут у уровня за 30 мин'},
+  touch: {name: 'Касание уровня', grp: 'Уровень', tip: 'за 30 мин'},
+  close: {name: 'Без закрытия', grp: 'Уровень', tip: 'за 30 мин ни одна минута не закрылась на уровне или за ним'},
+  round: {name: 'Круглое число', grp: 'Уровень', tip: 'расстояние уровня до ближайшего 1 / 2 / 5 × 10ⁿ'},
+  brk: {name: 'Пробиваемость монеты', grp: 'Уровень', tip: 'доля прошлых подходов монеты, закончившихся пробоем'},
+  mv1h: {name: 'Ход за час', grp: 'Перед входом', tip: '|изменение цены| за 60 мин до входа'},
+  vsurge: {name: 'Всплеск оборота', grp: 'Перед входом', tip: 'оборот 5 мин ÷ средний 5-мин за 48 ч'},
+  tape: {name: 'Агрессия ленты', grp: 'Лента и стакан', tip: '(продажи − покупки) ÷ сумма за 30 с до сигнала'},
+  book: {name: 'Перекос стакана', grp: 'Лента и стакан', tip: '±1 % от цены, в сторону пробоя'},
+};
+export const axName = (U: Uni, a: number) => AX_UI[U.axes[a].key]?.name ?? U.axes[a].name;
+export const axTip = (U: Uni, a: number) => AX_UI[U.axes[a].key]?.tip;
+export const axGroup = (U: Uni, a: number) => AX_UI[U.axes[a].key]?.grp ?? 'Уровень';
+export const isBin = (U: Uni, a: number) => U.axes[a].steps.length === 1 && !U.axes[a].unit;
 /** Подпись корзины гистограммы: 0 — не сдана ни одна ступень. */
-export const binLabel = (U: Uni, a: number, i: number) => (i === 0 ? (axSign(U, a) === '≤' ? `выше ${U.axes[a].steps[0]}` : `ниже ${stepLabel(U, a, 1)}`) : stepLabel(U, a, i));
+export const binLabel = (U: Uni, a: number, i: number) => (i === 0 ? (axSign(U, a) === '≤' ? `выше ${stepLabel(U, a, 1)}` : `ниже ${stepLabel(U, a, 1)}`) : stepLabel(U, a, i));
 
 /** Набор → строка адреса (`natr=8&t1h=4&…&zone=2`); выключенные оси опускаются. */
 export function thetaToHash(U: Uni, t: Theta): string {

@@ -94,6 +94,16 @@ def start(q, zone):
     return {"state": "running", "h": h, "msg": "запущено"}
 
 
+def peek(sets):
+    """TK-759: готовые результаты движка для списка наборов без запуска (кэш по хэшу ключей): [{q, zone}] → [result | None]; не больше 64 наборов."""
+    out = []
+    for s in sets[:64]:
+        keys = keys_of(s.get("q"), s.get("zone")) if isinstance(s, dict) else None
+        p = "%s/%s/result.json" % (RECALC, hashlib.sha1(keys.encode()).hexdigest()[:12]) if keys else ""
+        out.append(json.load(open(p, encoding="utf-8")) if p and os.path.exists(p) else None)
+    return {"state": "peek", "results": out}
+
+
 GZ_EXT = (".html", ".js", ".css", ".json", ".txt", ".svg")      # TK-758: что сжимать на лету
 GZ_MIN = 1024
 GZ_MAX = 32 << 20      # больше — отдаётся как есть (data/universe*.json сжаты заранее, см. _gz)
@@ -214,7 +224,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json({"state": "error", "msg": "нет такой ручки"}, 404)
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
+            if isinstance(body.get("peek"), list):
+                return self._json(peek(body["peek"]))
             return self._json(start(body.get("q"), body.get("zone")))
         except Exception as e:      # noqa: BLE001
             return self._json({"state": "error", "msg": "запрос: %s" % str(e)[:150]}, 400)
