@@ -392,7 +392,8 @@ pub const KINDS: &[Kind] = &[
         OK,
         &[("kd", Flag, Some("0"))],
     ),
-    k(
+    // снят — значения базы (`track`, `e`, `color` без «выкл.»): обязателен
+    need(k(
         "sens.zone",
         "Зона входа",
         "Сенсоры",
@@ -410,7 +411,7 @@ pub const KINDS: &[Kind] = &[
             ("el", Milli, None),
             ("eh", Milli, None),
         ],
-    ),
+    )),
     k(
         "sens.side",
         "Сторона подхода",
@@ -726,7 +727,8 @@ pub const KINDS: &[Kind] = &[
             ("pw", Int, Some("0")),
         ],
     ),
-    k(
+    // снят — значения базы (`latx = 0`): обязателен
+    need(k(
         "exec",
         "Исполнение",
         "Портфель",
@@ -737,7 +739,7 @@ pub const KINDS: &[Kind] = &[
             ("latx", Int, None),
             ("best", Flag, None),
         ],
-    ),
+    )),
 ];
 
 /// Гнёзда единицы живости (V2: одна на граф) и единицы выхода (V2: одна на все механики выхода).
