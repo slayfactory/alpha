@@ -151,6 +151,9 @@ pub enum GraphCommand {
         graph: PathBuf,
         #[arg(long, default_value = "", allow_hyphen_values = true)]
         keys: String,
+        /// TK-776 V1: печатать только строку ключей (для страницы и ворот), без `Debug`.
+        #[arg(long)]
+        print_keys: bool,
     },
 }
 
@@ -179,11 +182,17 @@ fn graph_cmd(cmd: GraphCommand) -> Result<()> {
             );
             Ok(())
         }
-        GraphCommand::Lower { graph: g, keys } => {
+        GraphCommand::Lower {
+            graph: g,
+            keys,
+            print_keys,
+        } => {
             let base = graph::load(&g)?;
             let (_, p) = parse_variant_on(&format!("g {keys}"), &base)?;
             println!("{}", graph::keys_line(&p)?);
-            println!("{p:?}");
+            if !print_keys {
+                println!("{p:?}");
+            }
             Ok(())
         }
     }
@@ -411,6 +420,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     }
     if p.exit.vf != 0 {
         bail!("vf/vs/va/vb/vp/v0/vm/vz/vr (TK-676, стоп от волатильности) считает только `breakout tick`: {line}");
+    }
+    if p.sig.ug.is_some() || p.exit.ue.is_some() {
+        bail!("ug/ue (TK-776, единицы живости и выхода) считает только `breakout tick`: {line}");
     }
     if p.exit.tl != 0 {
         bail!("tl (v22, трейл лимиткой) считает только `breakout tick`: {line}");
