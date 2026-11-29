@@ -4,6 +4,10 @@
 
 
 
+## 29.11 ≈ 08:20 GMT+4
+- TK-757 слит (cfaf2bdb9, проверяющий PASS): docs/findings/video-batch2-features-2026-11-29.md — 42 признака, 36 общих, 22/13/7; топ-5 отдан владельцу. Кандидаты в оси воронки — по слову владельца.
+- TK-756 (thr_v2y9wb2umh) — оси r24/r72/rlife в UI, идёт.
+
 ## 29.11 ≈ 07:55 GMT+4
 - TK-757: все 9 перепроверок готовы (video-b2/*-val.md). Сводящий @thread:thr_pq2xm265mc (бриф b757-synth.md + *-val.md как приоритет) → docs/findings/video-batch2-features-2026-11-29.md/.csv → проверяющий → слияние → таблица владельцу.
 - TK-756 (thr_v2y9wb2umh) — оси r24/r72/rlife в UI, идёт.
