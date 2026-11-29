@@ -44,6 +44,9 @@ TOP = {"v", "name", "side", "src", "ind", "sens", "act", "ui"}      # поля �
 BLK = {"id", "kind", "p", "in", "title", "ui"}
 GRAPH_MAX = 64 << 10
 COLS = ("ind", "sens", "act")
+TOP2 = {"v", "name", "side", "preset", "blocks", "wires", "ui"}      # граф v2 (TK-776 V2, graph/v2.rs): блоки и провода
+BLK2 = {"id", "kind", "p", "title", "ui"}
+PORT_RE = re.compile(r"^[A-Za-z0-9_]{1,24}\.[A-Za-z0-9_]{1,24}$")
 _probe = [0.0, False]
 _md5 = {}
 SCHEMA = """CREATE TABLE IF NOT EXISTS ctor_run(
@@ -176,16 +179,70 @@ def live(page_root=None):
     return out
 
 
+def check_p(b):
+    p = b.get("p", {})
+    if not isinstance(p, dict) or len(p) > 64:
+        return "граф: блок %s — параметры" % b["id"]
+    for k, x in p.items():
+        if not ID_RE.match(k) or not (x is None or isinstance(x, (bool, int, float)) or (isinstance(x, str) and VAL_RE.match(x))):
+            return "граф: блок %s, ключ %s — значение" % (b["id"], k)
+    return None
+
+
+def check_ui(g):
+    return g.get("ui") is not None and (not isinstance(g["ui"], dict) or g["ui"].get("layout") not in (None, "vertical", "horizontal"))
+
+
+def check_graph2(g, name):
+    """Граф v2: только форма (виды, гнёзда, типы, обязательные — проверяет движок `graph lower`)."""
+    if set(g) - TOP2:
+        return "граф: лишние поля %s" % ", ".join(sorted(set(g) - TOP2))
+    if check_ui(g):
+        return "граф: ui"
+    if g.get("side", "short") not in ("short", "long"):
+        return "граф: side"
+    if g.get("preset") is not None and not (isinstance(g["preset"], str) and ID_RE.match(g["preset"])):
+        return "граф: preset"
+    bl, ws = g.get("blocks", []), g.get("wires", [])
+    if not isinstance(bl, list) or len(bl) > 96:
+        return "граф: blocks — список до 96 блоков"
+    if not isinstance(ws, list) or len(ws) > 512:
+        return "граф: wires — список до 512 проводов"
+    seen = set()
+    for b in bl:
+        if not isinstance(b, dict) or not isinstance(b.get("id"), str) or not ID_RE.match(b["id"]) or b["id"] in seen:
+            return "граф: блок без метки или метка повторяется"
+        seen.add(b["id"])
+        if set(b) - BLK2:
+            return "граф: блок %s — поля" % b["id"]
+        if "title" in b and not (isinstance(b["title"], str) and len(b["title"]) <= 60 and b["title"].isprintable()):
+            return "граф: блок %s — имя" % b["id"]
+        if not isinstance(b.get("kind"), str) or not re.match(r"^[A-Za-z0-9_.]{1,32}$", b["kind"]):
+            return "граф: блок %s — вид" % b["id"]
+        if b.get("ui") is not None and not isinstance(b["ui"], dict):
+            return "граф: блок %s — ui" % b["id"]
+        bad = check_p(b)
+        if bad:
+            return bad
+    for w in ws:
+        if not (isinstance(w, list) and len(w) == 2 and all(isinstance(x, str) and PORT_RE.match(x) for x in w)):
+            return "граф: провод — [\"<id>.<выход>\", \"<id>.<гнездо>\"]"
+    g["name"] = name
+    return None
+
+
 def check_graph(g, name):
     """Форма графа; None — годен, иначе текст отказа."""
+    if isinstance(g, dict) and g.get("v") == 2:
+        return check_graph2(g, name)
     if not isinstance(g, dict) or g.get("v") != 1:
-        return "граф: нужен объект с v = 1"
+        return "граф: нужен объект с v = 1 или 2"
     if set(g) - TOP:
         return "граф: лишние поля %s" % ", ".join(sorted(set(g) - TOP))
     src = g.get("src", {})
     if not isinstance(src, dict) or set(src) - {"keys"} or not KEYS_RE.match(str(src.get("keys", ""))):
         return "граф: src — только keys (k=v через пробел)"
-    if g.get("ui") is not None and (not isinstance(g["ui"], dict) or g["ui"].get("layout") not in (None, "vertical", "horizontal")):
+    if check_ui(g):
         return "граф: ui"
     if g.get("side", "short") not in ("short", "long"):
         return "граф: side"
@@ -204,12 +261,9 @@ def check_graph(g, name):
                 return "граф: блок %s — имя" % b["id"]
             if not isinstance(b.get("kind"), str) or not ID_RE.match(b["kind"]):
                 return "граф: блок %s — вид" % b["id"]
-            p = b.get("p", {})
-            if not isinstance(p, dict) or len(p) > 64:
-                return "граф: блок %s — параметры" % b["id"]
-            for k, x in p.items():
-                if not ID_RE.match(k) or not (x is None or isinstance(x, (bool, int, float)) or (isinstance(x, str) and VAL_RE.match(x))):
-                    return "граф: блок %s, ключ %s — значение" % (b["id"], k)
+            bad = check_p(b)
+            if bad:
+                return bad
     g["name"] = name
     return None
 

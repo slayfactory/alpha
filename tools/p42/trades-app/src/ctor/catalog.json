@@ -1,0 +1,2159 @@
+{
+  "groups": [
+    "Источники",
+    "Волатильность",
+    "Уровни",
+    "Сенсоры",
+    "Входы",
+    "Позиция",
+    "Стопы",
+    "Тейки",
+    "Сопровождение",
+    "Выходы",
+    "Портфель"
+  ],
+  "kinds": {
+    "ent.line": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "line",
+          "req": true,
+          "ty": "price"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "jw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 1,
+          "key": "jm",
+          "off": 1,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход в наклонную"
+    },
+    "ent.second": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "e2",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 50,
+          "key": "w2",
+          "off": 50,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "e2t",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Второй вход"
+    },
+    "ent.tape": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        },
+        {
+          "many": false,
+          "name": "xb",
+          "req": false,
+          "ty": "vol",
+          "when": "xb"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "ew",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "ex",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "lat",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "mk",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "ek",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "xb",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "e1t",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход по ленте"
+    },
+    "exec": {
+      "group": "Портфель",
+      "ins": [],
+      "keys": [
+        {
+          "def": 1,
+          "key": "slip",
+          "off": 1,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "latx",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "best",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": true,
+      "outs": [],
+      "title": "Исполнение"
+    },
+    "exit.against": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "nx",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Ушла против до касания"
+    },
+    "exit.return": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "take",
+          "req": false,
+          "ty": "event"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "rf",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "rs",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "rk",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Возврат за уровень"
+    },
+    "exit.time": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "tt",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "tb",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Выход по времени"
+    },
+    "exit.untouched": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "tu",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Уровень не тронут"
+    },
+    "line.minute": {
+      "group": "Уровни",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 2,
+          "key": "jk",
+          "off": 2,
+          "ty": "int"
+        },
+        {
+          "def": 15,
+          "key": "jg",
+          "off": 15,
+          "ty": "int"
+        },
+        {
+          "def": 120,
+          "key": "ja",
+          "off": 120,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "jx",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 1.0,
+          "key": "jd",
+          "off": 1.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "price",
+          "ty": "price"
+        }
+      ],
+      "title": "Минутная наклонная"
+    },
+    "lvl.pivots": {
+      "group": "Уровни",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 60,
+          "key": "tf",
+          "off": 60,
+          "ty": "int"
+        },
+        {
+          "def": 2,
+          "key": "k",
+          "off": 2,
+          "ty": "int"
+        },
+        {
+          "def": 0.5,
+          "key": "d",
+          "off": 0.5,
+          "ty": "milli"
+        },
+        {
+          "def": 2,
+          "key": "n_bounce",
+          "off": 2,
+          "ty": "int"
+        },
+        {
+          "def": 0.2,
+          "key": "tau",
+          "off": 0.2,
+          "ty": "milli"
+        },
+        {
+          "def": 7,
+          "key": "l_days",
+          "off": 7,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "pk",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "lm",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "lz",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "pp",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "li",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "lr",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "bt",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "levels",
+          "ty": "levels"
+        }
+      ],
+      "title": "Уровни: пивоты"
+    },
+    "lvl.slant": {
+      "fixed": {
+        "lx": "4"
+      },
+      "group": "Уровни",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        },
+        {
+          "many": false,
+          "name": "slope",
+          "req": false,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "lk",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "ld",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "lsl",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "levels",
+          "ty": "levels"
+        }
+      ],
+      "title": "Уровни: наклонная по разворотам"
+    },
+    "lvl.source": {
+      "group": "Уровни",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "lx",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "lw",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "levels",
+          "ty": "levels"
+        }
+      ],
+      "title": "Уровни: вчера / неделя / профиль"
+    },
+    "mng.breakeven": {
+      "group": "Сопровождение",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "take",
+          "req": true,
+          "ty": "event"
+        }
+      ],
+      "keys": [
+        {
+          "def": 1,
+          "key": "be",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "bm",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Безубыток"
+    },
+    "mng.trail": {
+      "group": "Сопровождение",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol",
+          "unless": "trp"
+        }
+      ],
+      "keys": [
+        {
+          "def": 1,
+          "key": "tr",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 2.0,
+          "key": "a",
+          "off": 2.0,
+          "ty": "milli"
+        },
+        {
+          "def": 2.0,
+          "key": "rr",
+          "off": 2.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "tl",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "trp",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Трейл"
+    },
+    "port.coin": {
+      "group": "Портфель",
+      "ins": [
+        {
+          "many": false,
+          "name": "trades",
+          "req": true,
+          "ty": "trades"
+        }
+      ],
+      "keys": [
+        {
+          "def": 5,
+          "key": "c",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 3,
+          "key": "m",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 60,
+          "key": "mm",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Пауза по монете"
+    },
+    "port.global": {
+      "group": "Портфель",
+      "ins": [
+        {
+          "many": false,
+          "name": "trades",
+          "req": true,
+          "ty": "trades"
+        }
+      ],
+      "keys": [
+        {
+          "def": 4,
+          "key": "s_glob",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 10,
+          "key": "w",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 60,
+          "key": "ww",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Общая пауза"
+    },
+    "port.reentry": {
+      "group": "Портфель",
+      "ins": [
+        {
+          "many": false,
+          "name": "stop",
+          "req": true,
+          "ty": "event"
+        },
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "reentry",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "zn",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Перезаход после стопа"
+    },
+    "port.slots": {
+      "group": "Портфель",
+      "ins": [
+        {
+          "many": false,
+          "name": "trades",
+          "req": true,
+          "ty": "trades"
+        },
+        {
+          "many": false,
+          "name": "prio",
+          "req": false,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 3,
+          "key": "p",
+          "off": 100000,
+          "ty": "int"
+        },
+        {
+          "def": 1,
+          "key": "busy",
+          "off": 1,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "pr",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "pw",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Места и очередь"
+    },
+    "pos.hub": {
+      "group": "Позиция",
+      "ins": [
+        {
+          "many": true,
+          "name": "lots",
+          "req": false,
+          "ty": "lot"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "ns",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": true,
+      "outs": [
+        {
+          "name": "pos",
+          "ty": "pos"
+        },
+        {
+          "name": "event",
+          "ty": "event"
+        },
+        {
+          "name": "trades",
+          "ty": "trades"
+        }
+      ],
+      "title": "Позиция"
+    },
+    "sens.and": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": true,
+          "name": "in",
+          "req": false,
+          "ty": "bool"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [],
+      "multi": false,
+      "need": true,
+      "outs": [
+        {
+          "name": "signal",
+          "ty": "signal"
+        }
+      ],
+      "title": "И (допуск)"
+    },
+    "sens.consol": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "fq",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "fqb",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Проторговка у уровня"
+    },
+    "sens.dead": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "kd",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Мёртвый уровень после пробоя"
+    },
+    "sens.false": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.1,
+          "key": "f",
+          "off": 0.1,
+          "ty": "milli"
+        },
+        {
+          "def": 15,
+          "key": "r",
+          "off": 15,
+          "ty": "int"
+        },
+        {
+          "def": 1,
+          "key": "ban",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Ложный пробой"
+    },
+    "sens.feature": {
+      "group": "Сенсоры",
+      "ins": [],
+      "keys": [
+        {
+          "def": "",
+          "key": "fa",
+          "off": "",
+          "ty": "str"
+        },
+        {
+          "def": null,
+          "key": "fo",
+          "off": null,
+          "ty": "lohi"
+        },
+        {
+          "def": null,
+          "key": "fv",
+          "off": null,
+          "ty": "optnum"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Фильтр по признаку"
+    },
+    "sens.hours": {
+      "group": "Сенсоры",
+      "ins": [],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "hr",
+          "off": 0.0,
+          "ty": "hour"
+        },
+        {
+          "def": 0.0,
+          "key": "hw",
+          "off": 0.0,
+          "ty": "hour"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Часы торговли"
+    },
+    "sens.kill": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "mera",
+          "req": false,
+          "ty": "vol",
+          "when": "fg"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "pb",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0.0,
+          "key": "fg",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Убийцы уровня"
+    },
+    "sens.live": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "mera",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.4,
+          "key": "natr_min",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "nf",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Живость"
+    },
+    "sens.sharp": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "ra",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "raw",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Резкий подход"
+    },
+    "sens.side": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "ap",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Сторона подхода"
+    },
+    "sens.squeeze": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "nq",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "nr",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 1440,
+          "key": "nb",
+          "off": 1440,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Сжатие волатильности"
+    },
+    "sens.stand": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 120,
+          "key": "fk",
+          "off": 120,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "fm",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.5,
+          "key": "fb",
+          "off": 0.5,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Стояние у уровня"
+    },
+    "sens.touch": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "fh",
+          "off": 0.0,
+          "ty": "hour"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Касание не старше"
+    },
+    "sens.turn": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "turn",
+          "req": true,
+          "ty": "money"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.5,
+          "key": "t1h",
+          "off": 0.0,
+          "ty": "musd"
+        },
+        {
+          "def": 0.0,
+          "key": "t24",
+          "off": 0.0,
+          "ty": "musd"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Оборот за час / сутки"
+    },
+    "sens.volcap": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "mera",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "vx",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Потолок волатильности"
+    },
+    "sens.window": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "fw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "fx",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 1,
+          "key": "ft",
+          "off": 1,
+          "ty": "int"
+        },
+        {
+          "def": 1,
+          "key": "fc",
+          "off": 1,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Окно от пивота"
+    },
+    "sens.zone": {
+      "group": "Сенсоры",
+      "ins": [
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        },
+        {
+          "many": false,
+          "name": "width",
+          "req": false,
+          "ty": "vol",
+          "when": "ea"
+        }
+      ],
+      "keys": [
+        {
+          "def": 2.0,
+          "key": "track",
+          "off": 2.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.3,
+          "key": "e",
+          "off": 0.3,
+          "ty": "milli"
+        },
+        {
+          "def": 1,
+          "key": "color",
+          "off": 1,
+          "ty": "flag"
+        },
+        {
+          "def": 0.0,
+          "key": "ea",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.05,
+          "key": "el",
+          "off": 0.05,
+          "ty": "milli"
+        },
+        {
+          "def": 1.0,
+          "key": "eh",
+          "off": 1.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": true,
+      "outs": [
+        {
+          "name": "ok",
+          "ty": "bool"
+        }
+      ],
+      "title": "Зона входа"
+    },
+    "src.bars": {
+      "group": "Источники",
+      "ins": [],
+      "keys": [],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "bars",
+          "ty": "bars"
+        }
+      ],
+      "title": "Минутки"
+    },
+    "src.tape": {
+      "group": "Источники",
+      "ins": [],
+      "keys": [],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "tape",
+          "ty": "tape"
+        }
+      ],
+      "title": "Лента сделок"
+    },
+    "src.turnover": {
+      "group": "Источники",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "money",
+          "ty": "money"
+        }
+      ],
+      "title": "Оборот"
+    },
+    "stop.consol": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "cw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "cl",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "ch",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "cm",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп за боковиком"
+    },
+    "stop.entry": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        }
+      ],
+      "keys": [
+        {
+          "def": 5.0,
+          "key": "s",
+          "off": 5.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "sm",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "s2",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": true,
+      "outs": [],
+      "title": "Стоп от входа"
+    },
+    "stop.level": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "sl",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп от уровня"
+    },
+    "stop.short": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "zs",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Короткий стоп за уровнем"
+    },
+    "stop.units": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        },
+        {
+          "many": false,
+          "name": "take",
+          "req": false,
+          "ty": "event"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "sn",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "sg",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "sb",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "sr",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "sd",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп в единицах"
+    },
+    "stop.vol": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "src",
+          "req": true,
+          "ty": "vol"
+        },
+        {
+          "many": false,
+          "name": "regime",
+          "req": false,
+          "ty": "vol",
+          "when": "vr"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "vf",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "va",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "vb",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "vp",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "v0",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.5,
+          "key": "vm",
+          "off": 0.5,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "vr",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп по волатильности"
+    },
+    "stop.zone": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "ls",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп за зоной входа"
+    },
+    "take.ladder": {
+      "group": "Тейки",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol",
+          "unless": "tpp"
+        }
+      ],
+      "keys": [
+        {
+          "def": 8,
+          "key": "n_tp",
+          "off": 2,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "t_low",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 5.0,
+          "key": "t_high",
+          "off": 5.0,
+          "ty": "milli"
+        },
+        {
+          "def": 50,
+          "key": "q",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "tpg",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "tpk",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "tj",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "tpp",
+          "off": 0,
+          "ty": "flag"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Лестница тейков"
+    },
+    "take.next": {
+      "group": "Тейки",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        },
+        {
+          "many": false,
+          "name": "unit",
+          "req": true,
+          "ty": "vol"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "tn",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "tno",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Тейк у следующего уровня"
+    },
+    "vol.atrw": {
+      "group": "Волатильность",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "allowed": "2…1440",
+          "def": 30,
+          "key": "p",
+          "off": null,
+          "ty": "int"
+        }
+      ],
+      "multi": true,
+      "need": false,
+      "outs": [
+        {
+          "name": "vol",
+          "ty": "vol"
+        }
+      ],
+      "title": "ATR Wilder"
+    },
+    "vol.bbw": {
+      "group": "Волатильность",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "allowed": "2…1440",
+          "def": 20,
+          "key": "n",
+          "off": null,
+          "ty": "int"
+        },
+        {
+          "allowed": "> 0",
+          "def": 2.0,
+          "key": "k",
+          "off": null,
+          "ty": "milli"
+        }
+      ],
+      "multi": true,
+      "need": false,
+      "outs": [
+        {
+          "name": "vol",
+          "ty": "vol"
+        }
+      ],
+      "title": "Ширина Боллинджера"
+    },
+    "vol.natr": {
+      "group": "Волатильность",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "allowed": "5|15|30|60",
+          "def": 30,
+          "key": "p",
+          "off": null,
+          "ty": "int"
+        }
+      ],
+      "multi": true,
+      "need": false,
+      "outs": [
+        {
+          "name": "vol",
+          "ty": "vol"
+        }
+      ],
+      "title": "NATR"
+    },
+    "vol.rng": {
+      "group": "Волатильность",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "allowed": "1…1440",
+          "def": 60,
+          "key": "n",
+          "off": null,
+          "ty": "int"
+        }
+      ],
+      "multi": true,
+      "need": false,
+      "outs": [
+        {
+          "name": "vol",
+          "ty": "vol"
+        }
+      ],
+      "title": "Диапазон N минут"
+    },
+    "vol.rv": {
+      "group": "Волатильность",
+      "ins": [
+        {
+          "many": false,
+          "name": "bars",
+          "req": true,
+          "ty": "bars"
+        }
+      ],
+      "keys": [
+        {
+          "allowed": "5|15|30|60",
+          "def": 30,
+          "key": "p",
+          "off": null,
+          "ty": "int"
+        }
+      ],
+      "multi": true,
+      "need": false,
+      "outs": [
+        {
+          "name": "vol",
+          "ty": "vol"
+        }
+      ],
+      "title": "Реализованная волатильность"
+    }
+  },
+  "ports": {
+    "bars": "grey",
+    "bool": "yellow",
+    "event": "pink",
+    "levels": "violet",
+    "lot": "teal",
+    "money": "green",
+    "pos": "teal",
+    "price": "blue",
+    "signal": "white",
+    "tape": "grey",
+    "trades": "slate",
+    "vol": "orange"
+  },
+  "v": 2,
+  "wired_keys": [
+    "natr_p",
+    "natr_exit_p",
+    "ug",
+    "ue",
+    "ev",
+    "vs",
+    "vz"
+  ]
+}

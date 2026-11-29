@@ -103,6 +103,19 @@ def test_check_graph(env):
     g = graph(); g["extra"] = 1; assert api.check_graph(g, "k1")
 
 
+def test_check_graph_v2(env):
+    api, _, _ = env
+    d = json.load(open(os.path.join(HERE, "..", "..", "src", "breakout", "graph", "default.graph.json"), encoding="utf-8"))
+    assert api.check_graph(json.loads(json.dumps(d)), "k1") is None      # «по умолчанию» движка (V2-E)
+    g = json.loads(json.dumps(d)); g["blocks"][0]["ui"] = {"pos": [1, 2]}; g["ui"]["pos"] = {"m1": [1, 2]}; assert api.check_graph(g, "k1") is None
+    g = json.loads(json.dumps(d)); g["wires"].append(["m1.bars", "natr.bars; rm"]); assert api.check_graph(g, "k1")
+    g = json.loads(json.dumps(d)); g["wires"].append(["m1.bars"]); assert api.check_graph(g, "k1")
+    g = json.loads(json.dumps(d)); g["blocks"].append(dict(g["blocks"][0])); assert api.check_graph(g, "k1")      # повтор метки
+    g = json.loads(json.dumps(d)); g["blocks"][3]["in"] = ["m1"]; assert api.check_graph(g, "k1")      # поле v1 в v2
+    g = json.loads(json.dumps(d)); g["src"] = {"keys": ""}; assert api.check_graph(g, "k1")
+    g = json.loads(json.dumps(d)); g["blocks"][3]["p"]["p"] = "30 x"; assert api.check_graph(g, "k1")
+
+
 def test_wait_engine_names_refusal(env):
     api, t, st = env
     engine(t, ready=False)
