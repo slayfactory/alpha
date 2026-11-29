@@ -15,6 +15,7 @@ import {TFS, decode, type Minutes} from '@/lib/bars';
 import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
+import {liveOf, same, select, type Sw} from '@/lib/switches';
 import {shared, update, useDark, useStore} from '@/store';
 
 // ── вкладка «Сделки» (TK-741 / TK-742): сделки базы шорта без выхода по времени по кластерам сетапа; данные — data/trades/ (tk741_pagedata.py)
@@ -80,13 +81,14 @@ const sortRows = (idx: any, rows: Row[], sk: string, sd: string) => { const dir 
 
 // TK-758: строка таблицы перерисовывается, только если сменилась её сделка или выделение (смена открытой сделки не перерисовывает все строки);
 // наведение / нажатие заранее качает минутки сделки (к клику файл уже идёт или в памяти)
-const openTrade = (i: number) => update({open: i});
+const NEW_I = 100000;      // TK-775: сделки, которых нет в наборе движка (графика нет)
+const openTrade = (i: number) => { if (i < NEW_I) update({open: i}); };
 let hoverT: ReturnType<typeof setTimeout> | undefined;      // наведение качает файл, только если курсор задержался на строке 120 мс: проход мышью по списку не ставит в очередь десятки файлов впереди нужного
 const hoverOn = (i: number, v: number) => { clearTimeout(hoverT); hoverT = setTimeout(() => prefetch(i, v), 120); }, hoverOff = () => clearTimeout(hoverT);
 const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {
   const ix = (k: string) => idx.feats.indexOf(k);
   return (
-    <TableRow data-i={x.i} data-cl={x.cluster} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
+    <TableRow data-i={x.i} data-cl={x.cluster} className={cn(x.i < NEW_I ? 'cursor-pointer' : 'opacity-80', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => x.i < NEW_I && hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => x.i < NEW_I && prefetch(x.i, idx.v)}>
       <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
@@ -272,6 +274,46 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   );
 }
 
+// TK-775: переключатели правил входа — набор сделок пересчитывается в браузере (lib/switches.ts); на значениях прогона — ровно набор движка
+const numIn = 'h-7 w-14 rounded border bg-card px-1 text-right text-sm tabular-nums';
+function Switches({SW, s, set, rows, base}: {SW: any; s: Sw; set: (s: Sw) => void; rows: Row[]; base: Row[]}) {
+  const live = liveOf(SW), on = !same(s, live), a = agg(rows), b = agg(base);
+  const n = (k: keyof Sw, min: number, max: number, step = 1, ph?: string) => (
+    <input type="number" data-sw={k} className={numIn} min={min} max={max} step={step} placeholder={ph} value={s[k] || (ph ? '' : 0)}
+      onChange={e => { const v = e.target.value === '' ? 0 : Number(e.target.value); if (Number.isFinite(v)) set({...s, [k]: Math.max(min, Math.min(max, v))}); }} />);
+  return (
+    <Card className="mt-5" data-f="sw">
+      <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 text-[13px]">
+        <span className="inline-flex items-center gap-1">от пивота, мин {n('fw', 1, 100000)} – {n('fx', 0, 100000, 1, '∞')}</span>
+        <span className="inline-flex items-center gap-1">
+          <input type="checkbox" data-sw="ra-on" checked={s.ra > 0} onChange={e => set({...s, ra: e.target.checked ? (live.ra || 3) : 0})} />
+          подход за <select data-sw="raw" className="h-7 rounded border bg-card px-1 text-sm" value={s.raw} onChange={e => set({...s, raw: Number(e.target.value)})}>{SW.raw.map((w: number) => <option key={w} value={w}>{w}</option>)}</select> мин &lt; {n('ra', 0, 100, 0.5)} %
+        </span>
+        <span className="inline-flex items-center gap-1">проторговка ≥ {n('fq', 0, SW.fq_cap)} мин ±{num(SW.fqb, 1)} %</span>
+        <Button size="sm" variant="outline" data-sw="reset" className="h-7" disabled={!on} onClick={() => set(live)}>как в прогоне</Button>
+        <span data-f="sw-sum" className="tabular-nums"><b>{ints(a.n)}</b> сд. · <b>{money(a.sum, 2)}</b> ${on ? <span className="text-muted-foreground"> (прогон {ints(b.n)} · {money(b.sum, 2)} $)</span> : null}</span>
+        <EqLine rows={rows} base={on ? base : null} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function EqLine({rows, base}: {rows: Row[]; base: Row[] | null}) {
+  const W = 320, H = 44, line = (rs: Row[]) => { const v = rs.slice().sort((x, y) => x.exit_ms - y.exit_ms); let c = 0; return [{t: 0, y: 0}, ...v.map(x => ({t: x.exit_ms, y: (c += x.pnl)}))]; };
+  const L = line(rows), B = base ? line(base) : [], all = [...L, ...B], ts = all.filter(p => p.t).map(p => p.t);
+  if (!ts.length) return null;
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), y0 = Math.min(0, ...all.map(p => p.y)), y1 = Math.max(0, ...all.map(p => p.y));
+  const X = (t: number) => ((t ? t : t0) - t0) / Math.max(1, t1 - t0) * W, Y = (y: number) => H - 2 - (y - y0) / Math.max(1e-9, y1 - y0) * (H - 4);
+  const pts = (P: {t: number; y: number}[]) => P.map(p => `${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+  return (
+    <svg data-f="sw-eq" viewBox={`0 0 ${W} ${H}`} className="h-11 w-80 max-w-full" preserveAspectRatio="none">
+      <line x1={0} x2={W} y1={Y(0)} y2={Y(0)} stroke="var(--mfg)" strokeOpacity={0.3} strokeDasharray="3 3" />
+      {B.length ? <polyline points={pts(B)} fill="none" stroke="var(--mfg)" strokeOpacity={0.6} strokeWidth={1.5} vectorEffect="non-scaling-stroke" /> : null}
+      <polyline points={pts(L)} fill="none" stroke="hsl(var(--primary))" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function App() {
   useStore();
   const S = shared.state, dark = useDark();
@@ -281,7 +323,17 @@ export function App() {
     w.P42TradesIdx = undefined;
     (pre || fetch('data/trades/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); })).then(setIdx).catch(e => setErr(String(e.message || e)));
   }, []);
-  const rows: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
+  const base: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
+  const [SW, setSW] = useState<any>(null), [sw, setSw] = useState<Sw | null>(null);
+  useEffect(() => {
+    if (!idx) return;
+    fetch(`data/trades/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(j.gate.sum - base.reduce((z, x) => z + x.pnl, 0)) < 0.01) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
+  }, [idx, base]);      // sw.json другого прогона, чем набор страницы (n, Σ не совпали), — переключатели не показываются
+  const rows: Row[] = useMemo(() => {
+    if (!SW || !sw || same(sw, liveOf(SW))) return base;
+    const byI = new Map(base.map(x => [x.i, x]));
+    return select(SW, sw).map(k => { const a = SW.trades[k]; if (byI.has(a[0])) return byI.get(a[0])!; const R: Row = {}; idx.cols.forEach((c: string, j: number) => { R[c] = a[j]; }); return R; });
+  }, [SW, sw, base]);
   const wasOpen = useRef<number | null>(null);
   const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)
   const goRef = useRef<(d: number) => void>(() => {}), atRef = useRef<(d: number) => number | null>(() => null);
@@ -319,9 +371,10 @@ export function App() {
       </div>
       <Tabs value={S.per} onValueChange={k => update({per: k, open: null})} className="my-3">
         <TabsList id="tr-per" aria-label="Период">
-          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = rows.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
+          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = base.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
         </TabsList>
       </Tabs>
+      {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
       <Card className="mt-5"><CardContent><Summary idx={idx} rows={per} cl={S.cl} /></CardContent></Card>
       <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
       <Card className="mt-5">

@@ -1334,6 +1334,8 @@ pub fn candidates_group_fun(
         ]);
     }
     let mut fg = [0u64; 4];
+    let sw = super::switches::on();
+    let mut swl: Vec<super::switches::SwRec> = Vec::new();
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
     let tick = if cfg.lv.pp { sym.tick() } else { 0 };
@@ -1406,13 +1408,24 @@ pub fn candidates_group_fun(
             last_touch = last_before(lv.born as usize, s * price, lv.fresh_at(0));
         }
         // TK-761 (`fq`, общий у прохода: входит в ключ состояния уровня): длина цепи проторговки, кончающейся минутой `t − 1` (не больше `fq`); при смене версии — заново по `[постановка, t)`
-        let fq_on = cfg.fq_min > 0 && lv.src == 0;
-        let fq_lim = |lp: i64| mul_div(lp.abs(), cfg.fq_b_pm, 100_000) as i64;
+        // TK-775 (`P42_SW`): цепь и отрыв ведутся всегда (полоса режима, предел `FQ_CAP`), но не отсеивают — значения пишутся на кандидате
+        let fq_on = (cfg.fq_min > 0 || sw) && lv.src == 0;
+        let fq_cap = if sw {
+            super::switches::FQ_CAP
+        } else {
+            cfg.fq_min
+        };
+        let fq_b = if sw {
+            super::switches::fqb_pm()
+        } else {
+            cfg.fq_b_pm
+        };
+        let fq_lim = |lp: i64| mul_div(lp.abs(), fq_b, 100_000) as i64;
         // отрыв (закрытие дальше `fqb` от уровня после постановки) убивает уровень навсегда (`fq_dead`; отдельно от `forbidden`: снятие приостановки `fg` его не возвращает)
         let (mut fq_run, mut fq_dead) = if fq_on {
             let (lp0, set0, b0) = (s * price, lv.fresh_at(0), lv.born as usize);
             (
-                fq_run_back(sym, s, lp0, fq_lim(lp0), set0, b0, cfg.fq_min),
+                fq_run_back(sym, s, lp0, fq_lim(lp0), set0, b0, fq_cap),
                 fq_drift_back(sym, s, lp0, fq_lim(lp0), set0, b0),
             )
         } else {
@@ -1442,7 +1455,7 @@ pub fn candidates_group_fun(
             }
             if fq_on && seg != seg0 {
                 let (lp1, set1) = (s * price, lv.fresh_at(seg));
-                fq_run = fq_run_back(sym, s, lp1, fq_lim(lp1), set1, t, cfg.fq_min);
+                fq_run = fq_run_back(sym, s, lp1, fq_lim(lp1), set1, t, fq_cap);
                 if !fq_dead && fq_drift_back(sym, s, lp1, fq_lim(lp1), set1, t) {
                     fq_dead = true;
                     q_drift_first = !forbidden;
@@ -1464,7 +1477,7 @@ pub fn candidates_group_fun(
                 f_alive = true;
             }
             // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
-            if t >= START_MIN && !forbidden && !fq_dead && lo < lp && hi >= zone_min {
+            if t >= START_MIN && !forbidden && (sw || !fq_dead) && lo < lp && hi >= zone_min {
                 for e in &em {
                     // зона входа минуты: постоянная или от волатильности закрытой минутки `t−1` (`ev`); нет значения — кандидата нет
                     let zone_lo = match e.evol {
@@ -1526,7 +1539,7 @@ pub fn candidates_group_fun(
                         // TK-761: проторговка у уровня (`fq`) и резкий подход (`ra`) — после прочих правил
                         let fresh = fresh
                             && {
-                                let fq_ok = !fq_on || fq_run >= cfg.fq_min;
+                                let fq_ok = !fq_on || sw || fq_run >= cfg.fq_min;
                                 if !fq_ok {
                                     FQ_REJECT[0].fetch_add(1, Ordering::Relaxed);
                                     q_rej = true;
@@ -1549,6 +1562,21 @@ pub fn candidates_group_fun(
                                 lp,
                                 far: far.unwrap_or(lp),
                             });
+                            // TK-775 (`P42_SW`): значения переключателей на кандидат-минуте
+                            if sw {
+                                swl.push(super::switches::SwRec {
+                                    level: li as u32,
+                                    t: t as u32,
+                                    wait: if lv.src != 0 {
+                                        super::switches::WAIT_SRC
+                                    } else {
+                                        t as i64 - lv.fresh_at(seg) as i64
+                                    },
+                                    ra: super::switches::ra_all(sym, s, t),
+                                    fq: if lv.src != 0 { u16::MAX } else { fq_run as u16 },
+                                    fq_dead,
+                                });
+                            }
                             // TK-754 (`P42_UNIVERSE`): запись кандидат-минуты с квантованным вектором правил
                             if let Some(f) = fun.as_deref_mut().filter(|f| f.uni_in(t)) {
                                 super::universe::note(f, li as u32, t as u32, e.k, || {
@@ -1603,7 +1631,7 @@ pub fn candidates_group_fun(
                 }
                 let (lim, after_set) = (fq_lim(lp), t >= lv.fresh_at(seg));
                 fq_run = if after_set && fq_in_band(sym, s, lp, lim, t) {
-                    (fq_run + 1).min(cfg.fq_min)
+                    (fq_run + 1).min(fq_cap)
                 } else {
                     0
                 };
@@ -1725,6 +1753,7 @@ pub fn candidates_group_fun(
             *a += b;
         }
     }
+    super::switches::flush(&sym.name, swl);
 }
 
 /// Первая сделка среди `ticks[from..to]` (сделки одной минуты), дающая сигнал: ни одна сделка минуты до неё
