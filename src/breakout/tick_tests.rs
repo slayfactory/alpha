@@ -611,6 +611,7 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             far: px(100.0),
             ws: false,
             nxt: 0,
+            lx: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
