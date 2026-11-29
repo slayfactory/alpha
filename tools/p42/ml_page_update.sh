@@ -29,7 +29,7 @@ LOCAL_NAMES=$(python -c "$FT_NAMES" ml_features.json)
 MISSING=$(python -c "import sys; print(' '.join(sorted(set(sys.argv[1].split()) - set(sys.argv[2].split()))))" "$LIVE_NAMES" "$LOCAL_NAMES")
 if [ -n "$MISSING" ]; then echo "ml_features.json: на srv есть признаки, которых нет здесь ($(echo $MISSING | wc -w): $(echo $MISSING | cut -c1-80)…) — не заливаю, вкладка «Признаки» остаётся как есть"
 else scp "${KEY[@]}" -q ml_features.json "$HOST:$ROOT/data/features.json"; fi
-ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT CODE=$CODE REBUILD_FAN=${REBUILD_FAN:-0} FAN_FROM=${FAN_FROM:-} REVIEW_TAG=${REVIEW_TAG:-d30} bash -s" <<'REMOTE'
+ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT CODE=$CODE REBUILD_FAN=${REBUILD_FAN:-0} FAN_FROM=${FAN_FROM:-} REVIEW_TAG=${REVIEW_TAG:-d60} bash -s" <<'REMOTE'
 set -e
 # TK-696: код чтения сделок — снимок кода TK-674 (вселенная c539 есть только там), берётся один раз; файлы TK-674 не трогаются (без .pyc)
 [ -s /data/p42-tk696/engine/tk625_run.py ] || { mkdir -p /data/p42-tk696/engine /data/p42-tk696/cells && cp /data/p42-tk674c/code/*.py /data/p42-tk696/engine/; }
@@ -47,8 +47,8 @@ if [ -s $ROOT/data/fan.new/index.json ]; then
   rm -rf $ROOT/data/fan.old && { [ ! -d $ROOT/data/fan ] || mv $ROOT/data/fan $ROOT/data/fan.old; } && mv $ROOT/data/fan.new $ROOT/data/fan && rm -rf $ROOT/data/fan.old
 fi
 # TK-741: вкладка «Сделки» — data/trades/ (сделки, кластеры, минутки ±2 ч; из БД и прогона TK-741)
-# TK-745: набор «30 дней» — последний прогон review_loop.sh (/data/p42-review/<метка>), если он есть; заявки и уровни сетапа — из журнала движка (TK-743)
-RV=/data/p42-review/${REVIEW_TAG:-d30}; [ -s $RV/meta.json ] && RVENV="-E TK745_REVIEW=$RV" || RVENV=""
+# TK-745/767: единственный набор — прогон review_loop.sh (/data/p42-review/<метка>, по умолчанию d60 — два месяца); без него упаковка отказывает
+RV=/data/p42-review/${REVIEW_TAG:-d60}; RVENV="-E TK745_REVIEW=$RV"
 systemd-run --quiet --wait --pipe -p Nice=19 -p MemoryMax=8G -p CPUQuota=200% -E PYTHONDONTWRITEBYTECODE=1 $RVENV /opt/venv/bin/python /data/p42-tk741/code/tk741_pagedata.py trades $ROOT
 REMOTE
 # TK-764: код страницы (приложение, шаблон, сервер, index.html, VERSION) — только publish.sh из коммита

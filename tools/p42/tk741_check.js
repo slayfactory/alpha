@@ -1,7 +1,8 @@
 // П-42 TK-741: клик-тест вкладки «Сделки» на VPS София (node18, playwright-core 1.48.2), НЕ на ПК владельца.
 // Запуск: PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node tk741_check.js <url страницы> <каталог выхода> [ширина]
-// Делает: ошибки консоли; вкладка и хеш #trades/<период>/<кластер>[/<№>]; кнопки периодов (число сделок == data/trades/check.json из БД); сводка кластеров (числа == БД по тексту) для всех периодов;
-// клик по кластеру — фильтр (число строк, кластер в каждой строке, Σ $ строк == БД), повторный клик снимает; сортировка по столбцам (время, монета, $, кластер, признак) в обе стороны;
+// TK-767: на странице один набор (D30, два месяца) — все числа считаются из data/trades/index.json (БД и check.json по кластерам не нужны).
+// Делает: ошибки консоли; вкладка и хеш #trades/d30/<кластер>[/<№>]; одна кнопка периода (даты первой–последней сделки · число == строкам index.json); сводка кластеров == числа из строк index.json;
+// клик по кластеру — фильтр (число строк, кластер в каждой строке, Σ $ строк == index.json), повторный клик снимает; сортировка по столбцам (время, монета, $, кластер, признак) в обе стороны;
 // клик по сделке — график ±2 ч (свечи == data/trades/c/<№>.json, уровень, вход, выход на своих местах по цене и времени), числа сетапа == index.json; закрытие; ссылка с хешем воспроизводит вид;
 // узкий экран — без перелива; «Эквити» и «Признаки» живы; вариант «база, без выхода по времени» в выборе; снимки.
 const {chromium} = require(process.env.PW || 'playwright-core');
@@ -14,7 +15,9 @@ const MINUS = '−';
 function num(v, d, sign) { const s = Math.abs(v).toFixed(d).replace('.', ','), z = +s.replace(',', '.') === 0; return (v < 0 && !z ? MINUS : (sign && !z ? '+' : '')) + s; }
 const ints = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const parse = t => { const s = t.replace(MINUS, '-').replace(/\s/g, '').replace(',', '.').replace('+', ''); return s === '—' ? null : +s; };
-const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–24.11'], ['all', 'все']];
+const ddmm = ms => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
+const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = p.filter(x => x < 0), st = rs.filter(r => r.kind === 'stop').map(r => r.pnl), m = a => a.reduce((x, y) => x + y, 0) / a.length;
+  return {n: rs.length, sum: p.reduce((x, y) => x + y, 0), mean: p.length ? m(p) : null, rr: w.length && l.length ? m(w) / Math.abs(m(l)) : null, stops: st.length, lps: st.length ? m(st) : null}; };
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROME, args: ['--no-sandbox']});
   const page = await browser.newPage({viewport: {width: W, height: 900}});
@@ -28,13 +31,13 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a).slice(0, 200) + ' ≠ ' + JSON.stringify(b).slice(0, 200));
   const shot = async n => { const f = `${out}/tk741-${W}-${n}.png`; await page.screenshot({path: f, fullPage: false}); rep.shots.push(f); };
   const json = async p => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);
-  await page.goto(base + '#trades/main/0'); await page.waitForSelector('#tr-per button', {timeout: 20000});
-  const chk = await json('data/trades/check.json');
+  await page.goto(base + '#trades/d30/0'); await page.waitForSelector('#tr-per button', {timeout: 20000});
   const idx = await json('data/trades/index.json');
   const cols = idx.cols, T = {};
   idx.trades.forEach(a => { const r = {}; cols.forEach((c, k) => { r[c] = a[k]; }); T[r.i] = r; });
   const cids = [0, ...idx.clusters.map(c => c.id)];
-  const PERSET = {main: ['FJ', 'SEL'], JAN: ['JAN'], N1: ['N1'], all: ['FJ', 'SEL', 'JAN', 'N1']};
+  const ALL = Object.values(T), byCl = c => c ? ALL.filter(r => r.cluster === c) : ALL, A0 = agg(ALL);
+  const label = `${ddmm(Math.min(...ALL.map(r => r.entry_ms)))}–${ddmm(Math.max(...ALL.map(r => r.entry_ms)))} · ${ALL.length}`;
   const dom = () => page.evaluate(() => ({
     hash: location.hash, tab: [...document.querySelectorAll('#toptabs button[aria-selected="true"]')].map(b => b.dataset.tab).join(), pane: [...document.querySelectorAll('.pane')].filter(p => !p.hidden).map(p => p.id).join(),
     per: [...document.querySelectorAll('#tr-per button')].map(b => ({k: b.dataset.per, sel: b.getAttribute('aria-selected') === 'true', t: b.textContent})),
@@ -45,49 +48,34 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
       feats: document.querySelectorAll('#tr-detail .tr-feats, #tr-detail [data-f=setup]').length} : null,      // TK-748: блок признаков сетапа с карточки сделки убран (слово владельца)
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.getElementById('trades').innerText}));
   const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-per button', {timeout: 20000}); };
-  await go('#trades/main/0');
+  await go('#trades/d30/0');
   let d = await dom();
   eq(d.tab, 'trades', 'вкладка'); eq(d.pane, 'pane-trades', 'панель');
-  eq(d.per.map(p => p.k), ['d30'].concat(PER.map(p => p[0])), 'кнопки периодов (TK-745: «30 дней» первой)');
-  // периоды: кнопка, сводка, таблица == БД
-  for (const [k, lab] of PER) {
-    await page.click(`#tr-per button[data-per="${k}"]`); rep.clicks++;
-    d = await dom();
-    eq(d.hash, `#trades/${k}/0`, 'хеш периода ' + k);
-    eq(d.per.filter(p => p.sel).map(p => p.k), [k], 'выбран период ' + k);
-    eq(d.per.find(p => p.k === k).t, `${lab} · ${chk.clusters[k + '/0'].n}`, 'число сделок на кнопке ' + k);
-    for (const r of d.sum) {
-      const c = chk.clusters[`${k}/${r.cl}`];
-      eq([r.t.n, r.t.sum, r.t.mean, r.t.rr, r.t.stops, r.t.lps],
-        [ints(c.n), c.n ? num(c.sum, 2, true) : num(0, 2, true), c.mean == null ? '—' : num(c.mean, 2, true), c.rr == null ? '—' : num(c.rr, 2), String(c.stops), c.loss_per_stop == null ? '—' : num(c.loss_per_stop, 2, true)], `сводка ${k} К${r.cl}`);
-      eq(r.t.share, chk.clusters[`${k}/0`].n ? num(c.n / chk.clusters[`${k}/0`].n * 100, 0) : '—', `доля ${k} К${r.cl}`);
-    }
-    eq(d.sum.map(r => r.cl), cids, 'строки сводки ' + k);
-    eq(d.rows.length, chk.clusters[k + '/0'].n, 'строк таблицы ' + k);
+  eq(d.per.map(p => p.k), ['d30'], 'одна кнопка периода (TK-767)');
+  eq(d.hash, '#trades/d30/0', 'хеш набора');
+  eq(d.per.map(p => p.sel), [true], 'период выбран');
+  eq(d.per[0].t, label, 'подпись кнопки: даты первой–последней сделки · число');
+  ok(ALL.length > 0 && ALL.every(r => r.per === 'D30'), 'index.json: только набор D30');
+  eq(d.cnt, `${ints(ALL.length)} сделок`, 'счётчик');
+  for (const r of d.sum) {
+    const c = agg(byCl(r.cl));
+    eq([r.t.n, r.t.sum, r.t.mean, r.t.rr, r.t.stops, r.t.lps],
+      [ints(c.n), num(c.sum, 2, true), c.mean == null ? '—' : num(c.mean, 2, true), c.rr == null ? '—' : num(c.rr, 2), String(c.stops), c.lps == null ? '—' : num(c.lps, 2, true)], `сводка К${r.cl}`);
+    eq(r.t.share, A0.n ? num(c.n / A0.n * 100, 0) : '—', `доля К${r.cl}`);
+  }
+  eq(d.sum.map(r => r.cl), cids, 'строки сводки');
+  eq(d.rows.length, ALL.length, 'строк таблицы');
+  {
     const s = d.rows.reduce((a, r) => a + parse(r.t.pnl), 0);
-    ok(Math.abs(s - chk.clusters[k + '/0'].sum) < 0.006 * d.rows.length + 0.01, `Σ $ таблицы ${k}: ${s.toFixed(2)} ≠ ${chk.clusters[k + '/0'].sum.toFixed(2)}`);
-    const sub = d.rows.every(r => PERSET[k].includes(T[r.i].per));
-    ok(sub, 'строки не из периода ' + k);
+    ok(Math.abs(s - A0.sum) < 0.006 * d.rows.length + 0.01, `Σ $ таблицы: ${s.toFixed(2)} ≠ ${A0.sum.toFixed(2)}`);
   }
-  {   // TK-745: набор «30 дней» (свежий прогон review_loop.sh) — в БД его нет: число и Σ $ из index.json
-    const dd = Object.values(T).filter(r => r.per === 'D30');
-    await page.click('#tr-per button[data-per="d30"]'); rep.clicks++;
-    d = await dom();
-    eq(d.hash, '#trades/d30/0', 'хеш периода d30'); eq(d.per.filter(p => p.sel).map(p => p.k), ['d30'], 'выбран период d30');
-    eq(d.per.find(p => p.k === 'd30').t, `30 дней · ${dd.length}`, 'число сделок на кнопке d30');
-    eq(d.rows.length, dd.length, 'строк таблицы d30');
-    const s30 = d.rows.reduce((a, r) => a + parse(r.t.pnl), 0), w30 = dd.reduce((a, r) => a + r.pnl, 0);
-    ok(Math.abs(s30 - w30) < 0.006 * d.rows.length + 0.01, `Σ $ таблицы d30: ${s30.toFixed(2)} ≠ ${w30.toFixed(2)}`);
-    ok(d.rows.every(r => T[r.i].per === 'D30'), 'строки d30 — только набор «30 дней»');
-  }
-  // фильтр по кластеру (основной период)
-  await page.click('#tr-per button[data-per="main"]'); rep.clicks++;
+  // фильтр по кластеру
   for (const cid of cids.filter(c => c)) {
     await page.click(`table[data-trs] tbody tr[data-cl="${cid}"]`); rep.clicks++;
     d = await dom();
-    eq(d.hash, `#trades/main/${cid}`, 'хеш кластера');
+    eq(d.hash, `#trades/d30/${cid}`, 'хеш кластера');
     eq(d.sum.filter(r => r.sel).map(r => r.cl), [cid], 'выбран кластер ' + cid);
-    const c = chk.clusters[`main/${cid}`];
+    const c = agg(byCl(cid));
     eq(d.rows.length, c.n, 'строк кластера ' + cid);
     ok(d.rows.every(r => r.cl === cid && r.t.cl === 'К' + cid), 'в таблице чужой кластер ' + cid);
     const s = d.rows.reduce((a, r) => a + parse(r.t.pnl), 0);
@@ -98,8 +86,8 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     if (cid === cids[1]) await shot('cluster-' + cid);
     await page.click(`table[data-trs] tbody tr[data-cl="${cid}"]`); rep.clicks++;
     d = await dom();
-    eq(d.hash, '#trades/main/0', 'повторный клик снимает фильтр');
-    eq(d.rows.length, chk.clusters['main/0'].n, 'после снятия фильтра');
+    eq(d.hash, '#trades/d30/0', 'повторный клик снимает фильтр');
+    eq(d.rows.length, ALL.length, 'после снятия фильтра');
   }
   // сортировка
   const SK = {time: r => T[r.i].entry_ms, sym: r => T[r.i].sym, pnl: r => parse(r.t.pnl), cl: r => r.cl, kind: r => T[r.i].kind, r60: r => parse(r.t.r60), turn: r => parse(r.t.turn), age: r => parse(r.t.age)};
@@ -128,7 +116,7 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
     await page.waitForSelector('#tr-detail [data-chart="trade"][data-ready="1"]', {timeout: 15000});
     d = await dom();
     const x = T[i];
-    eq(d.hash, `#trades/main/0/${i}`, 'хеш сделки ' + i);
+    eq(d.hash, `#trades/d30/0/${i}`, 'хеш сделки ' + i);
     ok(d.detail && d.detail.i === i, 'карточка сделки ' + i);
     ok(d.detail.title.startsWith(x.sym), 'заголовок: ' + d.detail.title);
     ok((await page.evaluate(() => window.P42Trades.debug().markers.map(m => m.text).join('|'))).includes(idx.kinds[x.kind]), 'вид выхода в метке выхода на графике ' + i);      // TK-752: подпись «sub» убрана из шапки (одна строка), вид выхода — в метке на графике
@@ -156,21 +144,21 @@ const PER = [['main', 'фев–13.11'], ['JAN', 'январь'], ['N1', '14–2
   // закрытие карточки
   await page.click('#tr-detail .tr-x'); rep.clicks++;
   d = await dom();
-  eq(d.hash, '#trades/main/0', 'хеш после закрытия'); ok(!d.detail, 'карточка закрыта');
+  eq(d.hash, '#trades/d30/0', 'хеш после закрытия'); ok(!d.detail, 'карточка закрыта');
   // ссылка с хешем воспроизводит вид
-  const anyJan = Object.values(T).find(r => r.per === 'JAN' && r.cluster);
-  await go(`#trades/JAN/${anyJan.cluster}/${anyJan.i}`);
+  const anyCl = ALL.find(r => r.cluster);
+  await go(`#trades/d30/${anyCl.cluster}/${anyCl.i}`);
   await page.waitForSelector('#tr-detail [data-chart="trade"][data-ready="1"]', {timeout: 15000});
   d = await dom();
-  eq(d.hash, `#trades/JAN/${anyJan.cluster}/${anyJan.i}`, 'ссылка воспроизводит хеш');
-  eq([d.per.filter(p => p.sel).map(p => p.k), d.sum.filter(r => r.sel).map(r => r.cl), d.detail && d.detail.i], [['JAN'], [anyJan.cluster], anyJan.i], 'ссылка воспроизводит вид');
-  eq(d.rows.length, chk.clusters[`JAN/${anyJan.cluster}`].n, 'строк в ссылке');
-  // не из периода: сделка чужого периода в хеше — карточка не открывается
-  await go(`#trades/JAN/0/${Object.values(T).find(r => r.per === 'FJ').i}`);
-  d = await dom();
-  ok(d.rows.length === chk.clusters['JAN/0'].n, 'чужая сделка в хеше: таблица периода');
-  // текст вкладки
+  eq(d.hash, `#trades/d30/${anyCl.cluster}/${anyCl.i}`, 'ссылка воспроизводит хеш');
+  eq([d.per.filter(p => p.sel).map(p => p.k), d.sum.filter(r => r.sel).map(r => r.cl), d.detail && d.detail.i], [['d30'], [anyCl.cluster], anyCl.i], 'ссылка воспроизводит вид');
+  eq(d.rows.length, byCl(anyCl.cluster).length, 'строк в ссылке');
+  // прежний хеш удалённого периода (#trades/main/…) ведёт на единственный набор
   await go('#trades/main/0');
+  d = await dom();
+  eq([d.per.map(p => p.k), d.rows.length], [['d30'], ALL.length], 'прежний хеш периода main: набор d30');
+  // текст вкладки
+  await go('#trades/d30/0');
   d = await dom();
   ok(/найдены на этих данных/.test(d.text), 'метка «найдены на этих данных»');
   ok(!/\bbp\b|\bбп\b|\bмедиан/i.test(d.text.replace(/медианы:/g, '')), 'в тексте вкладки bp / медиана');
