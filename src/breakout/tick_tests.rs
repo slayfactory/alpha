@@ -3924,7 +3924,7 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
     assert!(e.stop_redesign_opts() && e.level_opts() && e.lvl_exit_opts());
     let d = format!("{e:?}");
     assert!(d.ends_with(
-        "tl: 0, nx_m: 1500, sl_m: 2000, cs_w: 60, cs_lo_m: 2000, cs_hi_m: 6000, cs_m_m: 500 }"
+        "tl: 0, nx_m: 1500, sl_m: 2000, zs_pm: 0, cs_w: 60, cs_lo_m: 2000, cs_hi_m: 6000, cs_m_m: 500 }"
     ));
     // валидация: ключи проторговки только вместе с cw, cl < ch, неотрицательность
     assert!(parse_variant("x cl=2 ch=6").is_err());
