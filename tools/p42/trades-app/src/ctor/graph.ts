@@ -13,11 +13,11 @@ export const KINDS: Record<string, Kind> = {
   levels: {col: 'ind', t: 'Уровни пивотов', in: [], keys: ['tf', 'k', 'd', 'n_bounce', 'tau', 'l_days', 'pk', 'lx', 'lw', 'lk', 'ld', 'lsl', 'lm', 'lz', 'pp', 'li', 'lr', 'bt']},
   natr: {col: 'ind', t: 'NATR', in: [], keys: ['natr_p', 'natr_exit_p', 'ns']},
   turnover: {col: 'ind', t: 'Оборот', in: [], keys: []},
-  live: {col: 'sens', t: 'Живость', in: ['natr', 'turnover'], keys: ['natr_min', 'nf', 't1h', 't24', 'vx']},
+  live: {col: 'sens', t: 'Живость', in: ['natr', 'turnover'], keys: ['natr_min', 'nf', 't1h', 't24', 'vx'], off: p => z(p.natr_min) && z(p.t1h) && z(p.t24) && z(p.vx)},
   squeeze: {col: 'sens', t: 'Сжатие NATR', in: ['natr'], keys: ['nq', 'nr', 'nb'], off: p => z(p.nq)},
   hours: {col: 'sens', t: 'Час суток', in: [], keys: ['hr', 'hw'], off: p => z(p.hw)},
   zone: {col: 'sens', t: 'Зона входа', in: ['levels'], keys: ['track', 'e', 'color', 'f', 'r', 'ev', 'ea', 'el', 'eh']},
-  fresh: {col: 'sens', t: 'Окно от пивота', in: ['levels'], keys: ['fh', 'fk', 'fm', 'fb', 'fw', 'ft', 'fc', 'fx']},
+  fresh: {col: 'sens', t: 'Окно от пивота', in: ['levels'], keys: ['fh', 'fk', 'fm', 'fb', 'fw', 'ft', 'fc', 'fx'], off: p => z(p.fw) && z(p.fx) && z(p.fm) && z(p.fh)},
   consol: {col: 'sens', t: 'Проторговка у уровня', in: ['levels'], keys: ['fq', 'fqb'], off: p => z(p.fq)},
   approach: {col: 'sens', t: 'Подход к уровню', in: ['levels'], keys: ['ap', 'ra', 'raw'], off: p => z(p.ap) && z(p.ra)},
   feature: {col: 'sens', t: 'Фильтр по признаку', in: [], keys: ['fa', 'fo', 'fv'], off: p => z(p.fa)},
@@ -27,7 +27,7 @@ export const KINDS: Record<string, Kind> = {
   ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: ['n_tp', 't_low', 't_high', 'q', 'tpg', 'tpk', 'tj', 'tpp', 'tn', 'tno']},
   breakeven: {col: 'act', t: 'Безубыток', in: ['entry'], keys: ['be', 'bm'], off: p => z(p.be)},
   trail: {col: 'act', t: 'Трейл', in: ['entry', 'natr'], keys: ['a', 'rr', 'tl', 'trp'], off: p => z(p.a)},
-  exit: {col: 'act', t: 'Выход от уровня и по времени', in: ['entry', 'natr'], keys: ['rf', 'rs', 'rk', 'tt', 'tb', 'nx', 'tu']},
+  exit: {col: 'act', t: 'Выход от уровня', in: ['entry', 'natr'], keys: ['rf', 'rs', 'rk', 'tt', 'tb', 'nx', 'tu'], off: p => z(p.rf) && z(p.tt) && z(p.tu) && z(p.nx)},
   portfolio: {col: 'act', t: 'Портфель', in: [], keys: ['c', 'm', 'mm', 's_glob', 'w', 'ww', 'p', 'reentry', 'busy', 'pr', 'pw']},
   exec: {col: 'act', t: 'Исполнение', in: [], keys: ['slip', 'best', 'latx']},
 };
@@ -97,4 +97,72 @@ export function enumOf(allowed: string): [Val, string][] | null {
     else return null;
   }
   return out.length >= 2 ? out : null;
+}
+
+// ── TK-776 M1: вид блока на экране v2 (design-776v2 §4–§5): значения в строке блока (подпись · ключ · единица владельца), флажки, группа действий, «выключено» = значения ключей
+export type Grp = 'Вход' | 'Позиция' | 'Портфель';
+type P = Record<string, Val>;
+export type Pair = {k: string; l: string; u?: string | ((p: P) => string); when?: string};
+type View = {main: Pair[]; flags?: [string, string][]; grp?: Grp; note?: string; offv?: P};
+export const GRPS: Grp[] = ['Вход', 'Позиция', 'Портфель'];
+const on = (v: Val) => !z(v);
+const tpU = (p: P) => (on(p.tpp) ? '%' : 'NATR'), trU = (p: P) => (on(p.trp) ? '%' : 'NATR');
+export const VIEW: Record<string, View> = {
+  levels: {main: [{k: 'tf', l: 'свечи', u: 'мин'}, {k: 'k', l: 'ширина', u: 'свеч.'}, {k: 'd', l: 'отскок', u: '%'}, {k: 'n_bounce', l: 'пивотов'}, {k: 'tau', l: 'допуск', u: '%'}, {k: 'l_days', l: 'история', u: 'сут'}],
+    flags: [['lm', 'ближний'], ['lz', 'закол'], ['pp', 'прокол с допуском'], ['li', 'целостность'], ['lr', 'возврат пивотов'], ['pk', 'прокол убивает']]},
+  natr: {main: [{k: 'natr_p', l: 'период', u: 'мин'}, {k: 'natr_exit_p', l: 'для выхода', u: 'мин'}]},
+  turnover: {main: [], note: 'окна 1 ч · 24 ч'},
+  live: {main: [{k: 'natr_min', l: 'NATR ≥', u: '%'}, {k: 't1h', l: '1 ч ≥', u: 'млн $'}, {k: 't24', l: '24 ч ≥', u: 'млн $'}, {k: 'vx', l: 'RV60 ≤', u: '%', when: 'vx'}], offv: {natr_min: 0, t1h: 0, t24: 0, vx: 0}},
+  squeeze: {main: [{k: 'nq', l: 'режим'}, {k: 'nr', l: 'порог', u: '‰'}, {k: 'nb', l: 'база', u: 'мин'}], offv: {nq: 0}},
+  hours: {main: [{k: 'hr', l: 'с', u: 'ч UTC'}, {k: 'hw', l: 'ширина', u: 'ч'}], offv: {hw: 0}},
+  zone: {main: [{k: 'e', l: 'до уровня ≤', u: '%'}, {k: 'track', l: 'слежение', u: '%'}], flags: [['color', 'цвет минутки по пробою']]},
+  fresh: {main: [{k: 'fw', l: 'от', u: 'мин'}, {k: 'fx', l: 'до', u: 'мин'}, {k: 'fm', l: 'проторговка', u: '%', when: 'fm'}, {k: 'fk', l: 'за', u: 'мин', when: 'fm'}], offv: {fw: 0, fx: 0, fm: 0, ft: 0, fc: 0}},
+  consol: {main: [{k: 'fq', l: 'подряд', u: 'мин'}, {k: 'fqb', l: 'полоса', u: '%'}], offv: {fq: 0}},
+  approach: {main: [{k: 'ap', l: 'сторона'}, {k: 'ra', l: 'резкий ≥', u: '%'}, {k: 'raw', l: 'за', u: 'мин'}], offv: {ap: 0, ra: 0}},
+  feature: {main: [{k: 'fa', l: 'признак'}, {k: 'fo', l: 'сторона'}, {k: 'fv', l: 'порог'}], offv: {fa: null, fo: null, fv: null}},
+  kill_level: {grp: 'Вход', main: [{k: 'fg', l: 'закол прощён через', u: 'NATR', when: 'fg'}], flags: [['pb', 'сделка за уровнем'], ['ban', 'ложный пробой']], offv: {pb: 0, ban: 0, fg: 0}},
+  entry: {grp: 'Вход', main: [{k: 'ew', l: 'по ленте ≤', u: 'мс'}, {k: 'lat', l: 'задержка', u: 'мс'}, {k: 'e2', l: 'второй у уровня', u: '%', when: 'e2'}, {k: 'ex', l: 'перелёт', when: 'ex'}]},
+  stop: {grp: 'Позиция', main: [{k: 's', l: 'от входа', u: '%'}, {k: 'sn', l: 'в NATR', u: 'NATR', when: 'sn'}, {k: 'ls', l: 'за зоной', u: 'NATR', when: 'ls'}, {k: 'sl', l: 'от уровня', u: 'NATR', when: 'sl'}, {k: 'zs', l: 'за уровнем', u: '%', when: 'zs'}], flags: [['s2', 'общий на два лота']]},
+  ladder: {grp: 'Позиция', main: [{k: 'n_tp', l: 'тейков'}, {k: 't_low', l: 'от', u: tpU}, {k: 't_high', l: 'до', u: tpU}, {k: 'q', l: 'объём', u: '%'}]},
+  breakeven: {grp: 'Позиция', main: [{k: 'be', l: 'после тейка'}, {k: 'bm', l: 'режим'}], offv: {be: 0}},
+  trail: {grp: 'Позиция', main: [{k: 'a', l: 'через', u: trU}, {k: 'rr', l: 'откат', u: trU}], offv: {a: 0}},
+  exit: {grp: 'Позиция', main: [{k: 'rf', l: 'возврат за уровень', u: '%'}, {k: 'rs', l: 'держать', u: 'с'}, {k: 'tt', l: 'по времени', u: 'мин', when: 'tt'}], flags: [['rk', 'после тейка — к уровню']], offv: {rf: 0, rk: 0, tt: 0, tu: 0, nx: 0}},
+  portfolio: {grp: 'Портфель', main: [{k: 'c', l: 'пауза', u: 'мин'}, {k: 'm', l: 'стопов подряд'}, {k: 'mm', l: '→ пауза', u: 'мин'}, {k: 'p', l: 'позиций ≤'}]},
+  exec: {grp: 'Портфель', main: [{k: 'slip', l: 'проскальзывание'}, {k: 'latx', l: 'выход', u: 'мс'}]},
+};
+export const grpOf = (b: Block): Grp => VIEW[b.kind]?.grp || 'Позиция';
+export const canOff = (b: Block) => !!VIEW[b.kind]?.offv && !!KINDS[b.kind]?.off;
+type Ui = {on?: boolean; prev?: P};
+const uiOf = (b: Block): Ui => (b.ui && typeof b.ui === 'object' ? (b.ui as Ui) : {});
+// включён: значения не «выключено» или владелец включил блок, ещё не задав значений (ui.on — блок неполный, ▶ закрыт)
+export const isOn = (b: Block) => !isOff(b) || !!uiOf(b).on;
+export const isBad = (b: Block) => isOff(b) && !!uiOf(b).on;
+// выключить: ключи блока — значения «выключено» (опускание графа в ключи то же), прежние — в ui.prev; включить — вернуть prev, иначе блок без значений (ui.on)
+export function setOn(b: Block, v: boolean): Block {
+  const off = VIEW[b.kind]?.offv;
+  if (!off) return b;
+  if (!v) return {...b, p: {...b.p, ...off}, ui: {prev: {...b.p}}};
+  const prev = uiOf(b).prev;
+  if (prev) { const nb = {...b, p: {...prev}}; delete nb.ui; return nb; }
+  return {...b, ui: {on: true}};
+}
+// единицы владельца: bps → % (владелец 19.11: без bp; 1 bp = 0,01 %)
+export const isBps = (m?: KeyMeta) => m?.unit === 'bps';
+export const showV = (v: Val, m?: KeyMeta): Val => (isBps(m) && typeof v === 'number' ? Math.round(v * 1e6) / 1e8 : v);
+export const unitOf = (m: KeyMeta | undefined, p: P, pair?: Pair) => (isBps(m) ? '%' : typeof pair?.u === 'function' ? pair.u(p) : pair?.u ?? m?.unit ?? '');
+// ввод владельца → значение графа: null — пусто, undefined — не годится
+export function parseIn(s: string, cur: Val, m?: KeyMeta): Val | undefined {
+  s = s.trim();
+  if (s === '' || s === '—') return null;
+  if (/^-?\d+([.,]\d+)?$/.test(s)) { const x = Number(s.replace(',', '.')); return isBps(m) ? Math.round(x * 1e8) / 1e6 : x; }
+  if ((typeof cur === 'string' || cur == null) && /^[A-Za-z_][A-Za-z0-9_.-]{0,39}$/.test(s)) return s;
+  return undefined;
+}
+export const eqV = (a: Val | undefined, b: Val | undefined) => (a ?? null) === (b ?? null) || (a != null && b != null && String(a) === String(b)) || (a === '' && b == null) || (a == null && b === '');
+// отличие блока от основного: ключи с другим значением; '*' — блока нет в основном или другая включённость
+export function blockDiff(a: Block | undefined, b: Block): string[] {
+  if (!a) return ['*'];
+  const out = [...new Set([...Object.keys(a.p), ...Object.keys(b.p)])].filter(k => !eqV(a.p[k], b.p[k]));
+  if (isOn(a) !== isOn(b) && !out.length) out.push('*');
+  return out;
 }

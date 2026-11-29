@@ -17,6 +17,7 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
 .wrap.wide{max-width:none}
+body.ctorw .toptabs-in{max-width:none;padding:0 16px}body.ctorw .wrap{padding:0 16px 24px}body.ctorw #pane-ctor .prog{padding:0}      /* TK-776 M1: «Конструктор» — шапка и страница на всю ширину, поля 16 */
 .bar{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);margin:0 -24px;padding:10px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .tabs{display:inline-flex;background:var(--muted);padding:4px;border-radius:9px}
 .tabs button{border:0;background:transparent;padding:6px 18px;border-radius:6px;font:500 13px inherit;color:var(--mfg);cursor:pointer}
@@ -640,6 +641,7 @@ function setHash() {
 function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
   document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades' || ST.tab === 'ctor');      // «Эквити» — на всю ширину окна (боковые поля те же)
+  document.body.classList.toggle('ctorw', ST.tab === 'ctor');      // TK-776 M1
   document.querySelectorAll('#toptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ST.tab));
   if (ST.tab === 'equity') { renderEquity(); loadEqBlocks(); }      // TK-760: блоки — заново при каждом открытии вкладки
   if (ST.tab === 'trades') renderTrades();

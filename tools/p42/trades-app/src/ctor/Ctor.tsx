@@ -1,49 +1,25 @@
-import {Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ints, money, num} from '@/lib/fmt';
-import {COLS, KINDS, clone, colOf, diffKeys, enumOf, findBlock, fmtVal, fromConfig, isOff, keysLine, titleOf, type Block, type Col, type Graph, type KeyMeta, type Val} from './graph';
+import {COLS, GRPS, KINDS, VIEW, blockDiff, canOff, clone, colOf, enumOf, eqV, findBlock, fmtVal, fromConfig, grpOf, isBad, isOn, keysLine, parseIn, setOn, showV, titleOf, unitOf, type Block, type Col, type Graph, type KeyMeta, type Pair, type Val} from './graph';
 
-// ── вкладка «Конструктор» (TK-776b, S0): живая стратегия «Сделок» блоками в три колонки, правка параметров блока, «Прогнать» = прогон движка с графом (ручки /api/ctor/*, ctor_api.py).
+// ── вкладка «Конструктор», экран v2 (TK-776 M1, design-776v2 §4–§5): на всю ширину; командная строка и полоса итогов липкие; три полосы Индикаторы | Сенсоры | Действия,
+// включённые сенсоры → шина «И» → «Вход»; значения правятся в блоке; справа «Блок» / «Прогоны»; изменения против Основного (прогон на «Сделках») видны на значении; счётчики — summary.kinds Основного.
 type Live = {tag: string | null; engine: boolean; busy: string[]; meta?: any; summary?: any; graph?: Graph | null};
-type Run = {state: string; name?: string; tag?: string; sec?: number; expect?: number | null; step?: number; steps?: number; pos?: number; cached?: boolean; msg?: string; summary?: any; promoted?: boolean};      // TK-776 M2: /api/ctor/run
+type Run = {state: string; name?: string; sec?: number; msg?: string; summary?: any};
 type Eq = {n: number; sum: number; days: number; start_ms: number; t: number[]; d: number[]; v: number[]};
-const LANE: Record<Col, [string, string]> = {ind: ['Индикаторы', 'var(--c-ind)'], sens: ['Сенсоры', 'var(--c-sen)'], act: ['Действия', 'var(--c-act)']};
-const LAYER: Record<Col, string> = {ind: 'индикатор', sens: 'сенсор', act: 'действие'};
-const AND = '_and';
-const KIND_RU: Record<string, string> = {rt: 'возврат', trail: 'трейл', stop: 'стоп', tx: 'время'};
+type Edit = {id: string; k: string} | null;
+const LANE: Record<Col, [string, string, string]> = {ind: ['Индикаторы', 'var(--c-ind)', 'индикатор'], sens: ['Сенсоры', 'var(--c-sen)', 'сенсор'], act: ['Действия', 'var(--c-act)', 'действие']};
+const LS = 'p42ctor.layout';
 const getJ = (u: string) => fetch(u, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
-const now4 = () => { const d = new Date(Date.now() + 4 * 3600e3); const p = (n: number) => String(n).padStart(2, '0'); return `k${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}`; };
+const hhmm = () => { const d = new Date(Date.now() + 4 * 3600e3), p = (n: number) => String(n).padStart(2, '0'); return p(d.getUTCHours()) + p(d.getUTCMinutes()); };
+const dm = (s?: string) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : '');
+const blocks = (g: Graph) => COLS.flatMap(c => g[c]);
+// сработал (summary.kinds Основного): вход — все сделки, выходы — по виду
+const CNT: Record<string, [(s: any) => number, string]> = {
+  entry: [s => s.n, 'входов'], stop: [s => s.kinds?.stop || 0, 'стопов'], trail: [s => s.kinds?.trail || 0, 'сделок'], exit: [s => (s.kinds?.rt || 0) + (s.kinds?.tx || 0), 'сделок'],
+};
 
-// краткое содержание блока: значения ключей жирным
-function brief(b: Block): ReactNode[] {
-  const p = b.p, V = (k: string) => <b key={k}>{fmtVal(p[k] ?? null)}</b>, on = (k: string) => p[k] != null && p[k] !== 0 && p[k] !== false && p[k] !== '';
-  const L = (...xs: ReactNode[]) => xs.filter(x => x !== null && x !== false);
-  switch (b.kind) {
-    case 'levels': return [L('свечи ', V('tf'), ' мин · k ', V('k'), ' · отскок ', V('d'), ' % · пивотов ', V('n_bounce'), ' · допуск ', V('tau'), ' % · ', V('l_days'), ' сут'),
-      [on('lm') && 'ближний', on('lz') && 'закол', on('pp') && 'прокол с допуском', on('li') && 'целостность', on('lr') && 'возврат пивотов', on('pk') && 'прокол убивает'].filter(Boolean).join(' · ')];
-    case 'natr': return [L('период ', V('natr_p'), ' мин · выход ', V('natr_exit_p'), ' мин')];
-    case 'turnover': return ['окна 1 ч · 24 ч'];
-    case 'live': return [L('NATR ≥ ', V('natr_min'), ' %'), L('1 ч ≥ ', V('t1h'), ' млн $ · 24 ч ≥ ', V('t24'), ' млн $')];
-    case 'squeeze': return [on('nq') ? L('режим ', V('nq'), ' · r ≤ ', V('nr'), ' ‰') : 'выкл.'];
-    case 'hours': return [on('hw') ? L('с ', V('hr'), ' ч UTC · ', V('hw'), ' ч') : 'выкл.'];
-    case 'zone': return [L('до уровня ≤ ', V('e'), ' % · слежение ', V('track'), ' %'), on('color') ? 'цвет минутки в сторону пробоя' : ''];
-    case 'fresh': return [L(V('fw'), ' ≤ мин от постановки ≤ ', on('fx') ? V('fx') : '∞'), on('fm') ? L('проторговка ', V('fm'), ' % за ', V('fk'), ' мин') : ''];
-    case 'consol': return [on('fq') ? L(V('fq'), ' мин в полосе ', V('fqb'), ' %') : 'выкл.'];
-    case 'approach': return [on('ra') ? L('резкий ≥ ', V('ra'), ' % за ', V('raw'), ' мин') : on('ap') ? L('сторона ', V('ap')) : 'выкл.'];
-    case 'feature': return [on('fa') ? L(V('fa'), ' ', V('fo'), ' ', V('fv')) : 'выкл.'];
-    case 'kill_level': return [[on('pb') && 'сделка за уровнем', on('ban') && 'ложный пробой', on('fg') && 'закол прощён'].filter(Boolean).join(' · ') || 'выкл.'];
-    case 'entry': return [L('по ленте ≤ ', V('ew'), ' мс · задержка ', V('lat'), ' мс'), on('e2') ? L('второй у уровня ', V('e2'), ' %') : ''];
-    case 'stop': return [L(V('s'), ' % от входа'), [on('sn') && 'NATR', on('ls') && 'за зоной', on('sl') && 'от уровня', on('vf') && 'от волатильности'].filter(Boolean).join(' · ')];
-    case 'ladder': return [L(V('n_tp'), ' шт · ', V('t_low'), '…', V('t_high'), on('tpp') ? ' %' : ' NATR', ' · ', V('q'), ' % позиции')];
-    case 'breakeven': return [on('be') ? L('после тейка · режим ', V('bm')) : 'выкл.'];
-    case 'trail': return [on('a') ? L('через ', V('a'), ' NATR · откат ', V('rr'), on('trp') ? ' %' : ' NATR') : 'выкл.'];
-    case 'exit': return [L('возврат за уровень ', V('rf'), ' % · держать ', V('rs'), ' с'), [on('rk') && 'после тейка — к уровню', on('tt') && `по времени ${fmtVal(p.tt)} мин`].filter(Boolean).join(' · ')];
-    case 'portfolio': return [L('пауза ', V('c'), ' мин · ', V('m'), ' стопа → ', V('mm'), ' мин · позиций ', V('p'))];
-    case 'exec': return [L('проскальзывание ', V('slip'), ' bps · выход ', V('latx'), ' мс')];
-    default: return [Object.entries(p).slice(0, 4).map(([k, v]) => `${k} ${fmtVal(v)}`).join(' · ')];
-  }
-}
-
-// сводка прогона по сделкам «Эквити» (data/equity/runs/<метка>.json): Шарп по суткам (годовой, √365), просадка от максимума и самый долгий срок без нового максимума
+// сводка прогона по сделкам «Эквити» (data/equity/runs/<метка>.json): Шарп по суткам (годовой, √365), просадка от максимума, перехай — самый долгий срок без нового максимума; Σ по суткам нарастающим
 function eqStats(e: Eq | null) {
   if (!e || !e.v.length) return null;
   const day = new Array(e.days).fill(0);
@@ -52,104 +28,126 @@ function eqStats(e: Eq | null) {
   let cum = 0, peak = 0, dd = 0, lastHi = e.start_ms, flat = 0;
   e.t.forEach((t, i) => { cum += e.v[i]; if (cum > peak) { flat = Math.max(flat, t - lastHi); peak = cum; lastHi = t; } dd = Math.max(dd, peak - cum); });
   flat = Math.max(flat, e.start_ms + e.days * 864e5 - lastHi);
-  return {sharpe: sd > 0 ? (m / sd) * Math.sqrt(365) : null, dd, flat: flat / 864e5};
+  let c = 0;
+  const curve = day.map(x => (c += x));
+  return {sharpe: sd > 0 ? (m / sd) * Math.sqrt(365) : null, dd, flat: flat / 864e5, curve};
 }
 
-function Wires({cv, g, sel, h, tick}: {cv: HTMLDivElement | null; g: Graph; sel: string; h: boolean; tick: number}) {
-  const [d, setD] = useState<{p: string; c: string; hot: boolean}[]>([]);
-  useLayoutEffect(() => {
-    if (!cv) return;
-    const R = cv.getBoundingClientRect(), el = (id: string) => cv.querySelector<HTMLElement>(`[data-b="${id}"]`);
-    const col = (id: string): Col => (id === AND ? 'sens' : colOf(findBlock(g, id)!));
-    const color: Record<Col, string> = {ind: '#3b82f6', sens: '#f59e0b', act: '#10b981'};
-    const edges: [string, string][] = [];
-    const sensOn = new Set(g.sens.filter(b => !isOff(b)).map(b => b.id));
-    for (const c of COLS) for (const b of g[c]) for (const s of b.in || []) {
-      if (!findBlock(g, s)) continue;
-      if (b.kind === 'entry' && col(s) === 'sens') { if (sensOn.has(s)) edges.push([s, AND]); continue; }
-      edges.push([s, b.id]);
-    }
-    const ent = g.act.find(b => b.kind === 'entry');
-    if (ent && edges.some(e => e[1] === AND)) edges.push([AND, ent.id]);
-    const out: {p: string; c: string; hot: boolean}[] = [];
-    for (const [a, b] of edges) {
-      const A = el(a), B = el(b);
-      if (!A || !B) continue;
-      const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect(), ca = col(a), cb = col(b), same = ca === cb;
-      let p: string;
-      if (!h) {
-        const x1 = ra.right - R.left, y1 = ra.top + ra.height / 2 - R.top, x2 = rb.left - R.left, y2 = rb.top + rb.height / 2 - R.top;
-        if (same) { const xb = rb.right - R.left, k = 22 + Math.min(30, Math.abs(y2 - y1) / 12); p = `M${x1},${y1} C${x1 + k},${y1} ${xb + k},${y2} ${xb},${y2}`; }
-        else { const dx = Math.max(30, (x2 - x1) / 2); p = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`; }
-      } else {
-        const x1 = ra.left + ra.width / 2 - R.left, y1 = ra.bottom - R.top, x2 = rb.left + rb.width / 2 - R.left, y2 = rb.top - R.top;
-        if (same) { const yb = rb.bottom - R.top; p = `M${x1},${y1} C${x1},${y1 + 26} ${x2},${yb + 26} ${x2},${yb}`; }
-        else { const dy = Math.max(24, Math.abs(y2 - y1) / 2); p = `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`; }
-      }
-      out.push({p, c: a === AND ? '#a78bfa' : color[ca], hot: a === sel || b === sel});
-    }
-    setD(out);
-  }, [cv, g, sel, h, tick]);
+function Spark({a}: {a: number[]}) {
+  if (a.length < 2) return null;
+  const W = 300, H = 44, lo = Math.min(0, ...a), hi = Math.max(...a), y = (v: number) => H - 3 - ((v - lo) / (hi - lo || 1)) * (H - 6), x = (i: number) => (i / (a.length - 1)) * W;
   return (
-    <svg className="wires">
-      {d.map((x, i) => <path key={i} d={x.p} fill="none" stroke={x.c} strokeOpacity={x.hot ? 0.95 : 0.35} strokeWidth={x.hot ? 2 : 1.3} />)}
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="var(--border)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <path d={a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--z400)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function Field({k, v, m, live, onSet}: {k: string; v: Val; m?: KeyMeta; live: Val; onSet: (v: Val) => void}) {
-  const opts = enumOf(m?.allowed || '');
-  const [txt, setTxt] = useState(fmtVal(v));
-  useEffect(() => setTxt(fmtVal(v)), [v]);
-  const bad = !opts && typeof live !== 'string' && txt !== '—' && !/^-?\d+([.,]\d+)?$/.test(txt.trim());
-  const commit = (s: string) => {
-    s = s.trim();
-    if (typeof live === 'string' || (live == null && !/^-?\d/.test(s))) onSet(s === '' || s === '—' ? null : s);
-    else if (/^-?\d+([.,]\d+)?$/.test(s)) onSet(Number(s.replace(',', '.')));
-  };
+// провода (§5.3): индикатор → сенсор по своей дорожке в просвете 1; включённый сенсор → шина «И» (просвет 2) → «Вход»; к выключенным блокам и между действиями проводов нет
+type W = {d: string; c: string; w: number; op: number; dash?: string; ends: string[]};
+function useWires(cv: HTMLDivElement | null, g: Graph, h: boolean, tick: number, hot: string) {
+  const [out, setOut] = useState<{p: W[]; gate: {x: number; y: number; left: boolean; n: number; m: number} | null}>({p: [], gate: null});
+  useLayoutEffect(() => {
+    if (!cv) return;
+    const R = cv.getBoundingClientRect();
+    const r = (id: string) => { const e = cv.querySelector<HTMLElement>(`[data-b="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return {l: q.left - R.left, r: q.right - R.left, t: q.top - R.top, b: q.bottom - R.top, cx: q.left - R.left + q.width / 2}; };
+    const gut = (n: string) => { const e = cv.querySelector<HTMLElement>(`[data-g="${n}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return {l: q.left - R.left, r: q.right - R.left, t: q.top - R.top, b: q.bottom - R.top}; };
+    const G1 = gut('1'), G2 = gut('2');
+    if (!G1 || !G2) return;
+    const rad = 6, PY = 15, p: W[] = [];
+    const pathV = (x1: number, y1: number, tx: number, x2: number, y2: number) => { const s = Math.sign(y2 - y1) || 1, k = Math.min(rad, Math.abs(y2 - y1) / 2); return Math.abs(y2 - y1) < 1 ? `M${x1},${y1}H${x2}` : `M${x1},${y1}H${tx - k}Q${tx},${y1} ${tx},${y1 + s * k}V${y2 - s * k}Q${tx},${y2} ${tx + k},${y2}H${x2}`; };
+    const pathH = (x1: number, y1: number, ty: number, x2: number, y2: number) => { const s = Math.sign(x2 - x1) || 1, k = Math.min(rad, Math.abs(x2 - x1) / 2); return Math.abs(x2 - x1) < 1 ? `M${x1},${y1}V${y2}` : `M${x1},${y1}V${ty - k}Q${x1},${ty} ${x1 + s * k},${ty}H${x2 - s * k}Q${x2},${ty} ${x2},${ty + k}V${y2}`; };
+    const inds = g.ind.filter(isOn).map(b => b.id), step = inds.length > 4 ? 6 : 10;
+    for (const s of g.sens.filter(isOn)) for (const src of s.in || []) {
+      const i = inds.indexOf(src), a = r(src), b = r(s.id);
+      if (i < 0 || !a || !b) continue;
+      const d = h ? pathH(a.cx + (i - (inds.length - 1) / 2) * 10, a.b, G1.t + 12 + i * 9, b.cx - 14 + i * 9, b.t) : pathV(a.r, a.t + PY, G1.l + 14 + step * i, b.l, b.t + PY);
+      p.push({d, c: 'var(--c-ind)', w: 1.4, op: 0.6, ends: [src, s.id]});
+    }
+    const on = g.sens.filter(isOn), ent = g.act.find(b => b.kind === 'entry' && isOn(b)), e = ent && r(ent.id);
+    let gate = null;
+    if (on.length && e) {
+      const rs = on.map(b => [b.id, r(b.id)] as const).filter(x => x[1]);
+      if (!h) {
+        const bx = G2.l + (G2.r - G2.l) / 2, ys = rs.map(x => x[1]!.t + PY), y0 = Math.min(...ys, e.t + PY), y1 = Math.max(...ys, e.t + PY);
+        for (const [id, a] of rs) p.push({d: `M${a!.r},${a!.t + PY}H${bx}`, c: 'var(--c-sen)', w: 1.6, op: 0.8, ends: [id, 'AND']});
+        p.push({d: `M${bx},${y0}V${y1}`, c: 'var(--c-and)', w: 3, op: 1, ends: ['AND']});
+        p.push({d: `M${bx},${e.t + PY}H${e.l}`, c: 'var(--c-and)', w: 2.2, op: 1, ends: ['AND', ent!.id]});
+        gate = {x: bx, y: y0 - 22, left: false, n: on.length, m: g.sens.length};
+      } else {
+        const by = G2.t + (G2.b - G2.t) / 2, xs = rs.map(x => x[1]!.cx), x0 = Math.min(...xs, e.cx), x1 = Math.max(...xs, e.cx);
+        for (const [id, a] of rs) p.push({d: `M${a!.cx},${a!.b}V${by}`, c: 'var(--c-sen)', w: 1.6, op: 0.8, ends: [id, 'AND']});
+        p.push({d: `M${x0},${by}H${x1}`, c: 'var(--c-and)', w: 3, op: 1, ends: ['AND']});
+        p.push({d: `M${e.cx},${by}V${e.t}`, c: 'var(--c-and)', w: 2.2, op: 1, ends: ['AND', ent!.id]});
+        gate = {x: x0 - 6, y: by, left: true, n: on.length, m: g.sens.length};
+      }
+    }
+    setOut({p, gate});
+  }, [cv, g, h, tick]);
   return (
-    <div className="f">
-      <label className={v !== live ? 'chg' : ''} title={m?.allowed ? 'допустимо: ' + m.allowed : ''}>{m?.note || k}<code>{k}</code></label>
-      {opts ? (
-        <span className="seg sm wrapseg">
-          {opts.map(([o, t]) => <button key={String(o)} type="button" className={v === o || String(v) === String(o) ? 'on' : ''} onClick={() => onSet(o)}>{t ? `${fmtVal(o)} · ${t}` : fmtVal(o)}</button>)}
-        </span>
-      ) : (
-        <div className={'inp' + (bad ? ' bad' : '')}>
-          <input data-key={k} value={txt} onChange={e => { setTxt(e.target.value); commit(e.target.value); }} />
-          <span className="u">{m?.unit}</span>
-        </div>
-      )}
-    </div>
+    <>
+      <svg className="wires">
+        {out.p.map((x, i) => {
+          const lit = !hot || x.ends.includes(hot), big = !!hot && x.ends.includes(hot);
+          return <path key={i} d={x.d} fill="none" stroke={x.c} strokeOpacity={lit ? (big ? 1 : x.op) : 0.25} strokeWidth={big ? x.w + 0.6 : x.w} strokeLinecap="round" />;
+        })}
+        {out.p.filter(x => x.ends[1] === 'AND').map((x, i) => { const m = x.d.match(/[HV](-?[\d.]+)$/), pts = x.d.match(/^M(-?[\d.]+),(-?[\d.]+)/); if (!m || !pts) return null; const cx = h ? +pts[1] : +m[1], cy = h ? +m[1] : +pts[2]; return <circle key={'c' + i} cx={cx} cy={cy} r="2.5" fill="var(--c-and)" />; })}
+      </svg>
+      {out.gate && <div className="gate" data-gate={`${out.gate.n}/${out.gate.m}`} style={{left: out.gate.x, top: out.gate.y, transform: out.gate.left ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)'}}>И <span>{out.gate.n} из {out.gate.m}</span></div>}
+    </>
   );
 }
 
-function Editor({b, base, meta, g, onApply, onClose}: {b: Block; base: Block | undefined; meta: Record<string, KeyMeta>; g: Graph; onApply: (p: Block['p']) => void; onClose: () => void}) {
-  const [p, setP] = useState(b.p);
-  useEffect(() => setP(b.p), [b]);
-  const c = colOf(b), known = (KINDS[b.kind]?.keys || []).filter(k => k in b.p), keys = [...known, ...Object.keys(b.p).filter(k => !known.includes(k))];
-  const outs = COLS.flatMap(x => g[x]).filter(x => (x.in || []).includes(b.id));
-  const dot = (x: Block) => <i style={{background: LANE[colOf(x)][1]}} />;
-  const dirty = JSON.stringify(p) !== JSON.stringify(b.p);
+// значение в строке блока: клик → поле на месте; Enter / уход — записать, Esc — отмена, Tab — следующее значение блока
+function InlineVal({v, m, editing, onStart, onDone, onTab}: {v: Val; m?: KeyMeta; editing: boolean; onStart: () => void; onDone: (v: Val | undefined) => void; onTab: (back: boolean) => void}) {
+  const shown = fmtVal(showV(v, m));
+  const [txt, setTxt] = useState(shown);
+  const [bad, setBad] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (editing) { setTxt(shown); setBad(false); setTimeout(() => ref.current?.select(), 0); } }, [editing]);
+  if (!editing) return <b className="val" data-v={shown} onClick={e => { e.stopPropagation(); onStart(); }}>{shown}</b>;
+  const commit = () => { const x = parseIn(txt, v, m); if (x === undefined) { setBad(true); return false; } onDone(x); return true; };
   return (
-    <aside className="ed" data-editor={b.id}>
-      <div className="hd"><span className="tag" style={{background: 'color-mix(in srgb, ' + LANE[c][1] + ' 16%, transparent)', color: LANE[c][1]}}>{LAYER[c]}</span><b>{titleOf(b)}</b></div>
-      <div className="sub">{keys.length ? 'ключи ' + keys.join(' ') : 'без параметров'}</div>
-      {keys.map(k => <Field key={k} k={k} v={p[k] ?? null} m={meta[k]} live={base?.p[k] ?? null} onSet={v => setP({...p, [k]: v})} />)}
-      {(b.in || []).length > 0 && <div className="f"><label>Входы</label><div className="ins">{(b.in || []).map(i => findBlock(g, i)).filter(Boolean).map(x => <span key={x!.id}>{dot(x!)}{titleOf(x!)}</span>)}</div></div>}
-      {outs.length > 0 && <div className="f"><label>Выходы</label><div className="ins">{outs.map(x => <span key={x.id}>{dot(x)}{titleOf(x)}</span>)}</div></div>}
-      {keys.length > 0 && (
-        <>
-          <div className="hr" />
-          <div className="f"><label>Ключи движка</label><div className="code">{keys.map((k, i) => <Fragment key={k}>{i ? ' ' : ''}{p[k] !== (base?.p[k] ?? null) ? <b>{k}={fmtVal(p[k])}</b> : `${k}=${fmtVal(p[k] ?? null)}`}</Fragment>)}</div></div>
-          <div className="ft">
-            <button type="button" className="btn" onClick={() => { if (base) { setP(base.p); onApply(base.p); } }}>Сбросить</button>
-            <button type="button" className="btn" data-apply="1" disabled={!dirty} onClick={() => onApply(p)}>Применить</button>
-          </div>
-        </>
+    <input ref={ref} className={'vin' + (bad ? ' bad' : '')} value={txt} size={Math.max(2, txt.length + 1)} onClick={e => e.stopPropagation()}
+      onChange={e => { setTxt(e.target.value); setBad(false); }}
+      onBlur={() => { if (parseIn(txt, v, m) === undefined) onDone(undefined); else commit(); }}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onDone(undefined); }
+        else if (e.key === 'Tab') { e.preventDefault(); if (commit()) onTab(e.shiftKey); }
+      }} />
+  );
+}
+
+function Toggle({on, can, c, onClick}: {on: boolean; can: boolean; c: string; onClick: () => void}) {
+  return <button type="button" className={'tg' + (on ? ' on' : '') + (can ? '' : ' lock')} style={{'--c': c} as any} data-tg="1" disabled={!can}
+    title={can ? (on ? 'выключить блок' : 'включить блок') : 'обязательный блок'} onClick={e => { e.stopPropagation(); if (can) onClick(); }} />;
+}
+
+// поле инспектора: подпись · значение + единица · «осн.»
+function Field({k, v, bv, m, pair, p, onSet}: {k: string; v: Val; bv: Val; m?: KeyMeta; pair?: Pair; p: Record<string, Val>; onSet: (v: Val) => void}) {
+  const opts = enumOf(m?.allowed || '');
+  const [txt, setTxt] = useState(fmtVal(showV(v, m)));
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setTxt(fmtVal(showV(v, m))); setBad(false); }, [v]);
+  const chg = !eqV(v, bv), commit = () => { const x = parseIn(txt, v, m); if (x === undefined) { setBad(true); return; } if (!eqV(x, v)) onSet(x); };
+  const lab = pair?.l || m?.note || k;
+  return (
+    <>
+      <span className={'lb' + (chg ? ' c' : '')} title={[m?.note, m?.allowed && 'допустимо: ' + m.allowed].filter(Boolean).join(' · ') || k}>{lab}</span>
+      {opts ? (
+        <span className="seg sm wrapseg" data-f={k}>
+          {opts.map(([o, t]) => <button key={String(o)} type="button" className={eqV(v, o) ? 'on' : ''} title={t} onClick={() => onSet(o)}>{t && t.length <= 12 ? t : fmtVal(o)}</button>)}
+        </span>
+      ) : (
+        <span className={'in' + (chg ? ' c' : '') + (bad ? ' bad' : '')}>
+          <input data-f={k} value={txt} onChange={e => { setTxt(e.target.value); setBad(false); }} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setTxt(fmtVal(showV(v, m))); setBad(false); } }} />
+          <u>{unitOf(m, p, pair)}</u>
+        </span>
       )}
-      {!keys.length && <div className="ft"><button type="button" className="btn" onClick={onClose}>Закрыть</button></div>}
-    </aside>
+      <span className="bs">осн. {fmtVal(showV(bv, m))}</span>
+    </>
   );
 }
 
@@ -158,25 +156,34 @@ export function Ctor() {
   const [meta, setMeta] = useState<Record<string, KeyMeta>>({});
   const [base, setBase] = useState<Graph | null>(null);
   const [g, setG] = useState<Graph | null>(null);
+  const [hist, setHist] = useState<{u: Graph[]; r: Graph[]}>({u: [], r: []});
   const [eq, setEq] = useState<Eq | null>(null);
+  const [margin, setMargin] = useState(250);
   const [sel, setSel] = useState('');
-  const [h, setH] = useState(false);
-  const [name, setName] = useState(now4());
+  const [hov, setHov] = useState('');
+  const [tab, setTab] = useState<'blk' | 'runs'>('runs');
+  const [drawer, setDrawer] = useState(false);
+  const [more, setMore] = useState(false);
+  const [h, setH] = useState(() => localStorage.getItem(LS) === 'h');
+  const [edit, setEdit] = useState<Edit>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [err, setErr] = useState('');
   const [cv, setCv] = useState<HTMLDivElement | null>(null);
   const [tick, setTick] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cmdRef = useRef<HTMLDivElement>(null);
   const poll = useRef(0);
 
   useEffect(() => {
-    Promise.all([getJ('api/ctor/live'), getJ('data/config/run.json')]).then(([lv, cfg]) => {
+    Promise.all([getJ('api/ctor/live'), getJ('data/config/run.json'), getJ('data/trades/index.json')]).then(([lv, cfg, ix]) => {
       if (!lv) { setErr('нет ответа /api/ctor/live'); return; }
       const rows = (cfg?.rows || []) as any[];
       const m: Record<string, KeyMeta> = {};
       for (const r of rows) if ((r.kind === 'param' || r.kind === 'avail') && !m[r.key]) m[r.key] = r;
       const gr: Graph | null = lv.graph || (rows.length ? fromConfig(rows, lv.tag || 'live') : null);
       if (!gr) { setErr('нет графа и конфига прогона (data/config/run.json)'); return; }
-      setLive(lv); setMeta(m); setBase(gr); setG(clone(gr)); setH(gr.ui?.layout === 'horizontal');
+      setLive(lv); setMeta(m); setBase(gr); setG(clone(gr));
+      if (ix?.margin) setMargin(ix.margin);
       if (lv.tag) getJ(`data/equity/runs/${lv.tag}.json`).then(setEq);
     });
   }, []);
@@ -186,115 +193,237 @@ export function Ctor() {
     ro.observe(cv);
     return () => ro.disconnect();
   }, [cv]);
+  useEffect(() => {
+    const el = cmdRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => rootRef.current?.style.setProperty('--cmdh', el.offsetHeight + 'px'));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [live]);
+  useEffect(() => { localStorage.setItem(LS, h ? 'h' : 'v'); setTick(t => t + 1); }, [h]);
+
+  const commit = (ng: Graph) => { setHist({u: [...hist.u, g!].slice(-100), r: []}); setG(ng); };
+  const undo = () => { if (!hist.u.length) return; setHist({u: hist.u.slice(0, -1), r: [...hist.r, g!]}); setG(hist.u[hist.u.length - 1]); };
+  const redo = () => { if (!hist.r.length) return; setHist({u: [...hist.u, g!], r: hist.r.slice(0, -1)}); setG(hist.r[hist.r.length - 1]); };
+  const putBlock = (nb: Block) => { const ng = clone(g!); for (const c of COLS) ng[c] = ng[c].map(b => (b.id === nb.id ? nb : b)); commit(ng); };
+  const setP = (id: string, k: string, v: Val) => { const b = findBlock(g!, id); if (!b || eqV(b.p[k], v)) return; putBlock({...b, p: {...b.p, [k]: v}}); };
+  const toggle = (id: string) => { const b = findBlock(g!, id); if (b && canOff(b)) putBlock(setOn(b, !isOn(b))); };
+  const blockToBase = (id: string) => { const a = findBlock(base!, id); if (a) putBlock(JSON.parse(JSON.stringify(a))); };
+  const allToBase = () => commit(clone(base!));
 
   const watch = useCallback((nm: string) => {
     clearTimeout(poll.current);
     const step = () => getJ('api/ctor/run?name=' + encodeURIComponent(nm)).then((r: Run | null) => {
       if (r) setRun(r);
-      if (!r || r.state === 'running' || r.state === 'queued') poll.current = window.setTimeout(step, 2000);
+      if (!r || r.state === 'running') poll.current = window.setTimeout(step, 3000);
     });
     step();
   }, []);
   useEffect(() => () => clearTimeout(poll.current), []);
 
-  const changed = useMemo(() => (g && base ? diffKeys(base, g) : []), [g, base]);
+  const diff = useMemo(() => (g && base ? Object.fromEntries(blocks(g).map(b => [b.id, blockDiff(findBlock(base, b.id), b)])) : {}), [g, base]);
+  const nChg = Object.values(diff).filter(x => x.length).length;
+  const bad = g ? blocks(g).filter(isBad).map(b => b.id) : [];
   const st = useMemo(() => eqStats(eq), [eq]);
-  if (err) return <div className="msg">{err}</div>;
-  if (!g || !base || !live) return <div className="msg">загрузка…</div>;
+  const running = run?.state === 'running';
 
-  const sb = sel && sel !== AND ? findBlock(g, sel) : undefined;
-  const apply = (p: Block['p']) => {
-    const ng = clone(g), b = findBlock(ng, sel);
-    if (b) b.p = {...p};
-    setG(ng);
-  };
   const go = () => {
+    if (!g || !live || running || bad.length) return;
+    const name = `${(live.tag || 'k').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30)}-${hhmm()}`;
     const body = clone(g);
     body.name = name;
     body.ui = {layout: h ? 'horizontal' : 'vertical'};
     body.src = {keys: keysLine(body)};
     setRun({state: 'running', name, sec: 0, msg: 'отправка'});
-    // TK-776 M2: пробный прогон («Сделки» не трогает); тот же граф тем же движком — готовый прогон сразу (cached)
-    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: body, parent: live?.tag || null, label: name})})
-      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.tag && (r.state === 'running' || r.state === 'queued')) watch(r.tag); })
+    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: body})})
+      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.state === 'running') watch(name); })
       .catch(e => setRun({state: 'error', msg: String(e)}));
   };
-  const promote = (tag: string) => {      // TK-776 M2: «Сделать основным» — перевыкладка «Сделок» из этого прогона
-    if (!window.confirm(`«Сделки» покажут прогон ${tag}. Сделать основным?`)) return;
-    fetch('api/ctor/promote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tag})})
-      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.promoted) getJ('api/ctor/live').then(lv => lv && setLive(lv)); })
-      .catch(e => setRun({state: 'error', msg: String(e)}));
+
+  // клавиши (§5.7): Ctrl+Enter — прогнать, Ctrl+Z / Ctrl+Shift+Z, Esc — закрыть, Del — выключить выбранный блок
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e: KeyboardEvent) => {
+    if (!rootRef.current || !rootRef.current.offsetParent) return;
+    const inField = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName || '');
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); go(); return; }
+    if (inField) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'н')) { e.preventDefault(); redo(); return; }
+    if (e.key === 'Escape') { setDrawer(false); setSel(''); return; }
+    if (e.key === 'Delete' && sel) { const b = findBlock(g!, sel); if (b && canOff(b) && isOn(b)) toggle(sel); }
   };
-  const s = live.summary, busy = live.busy.length > 0, running = run?.state === 'running' || run?.state === 'queued', rt = run?.tag || run?.name || '';
-  const kinds = s?.kinds ? Object.entries(s.kinds as Record<string, number>).map(([k, n]) => `${KIND_RU[k] || k} ${n}`).join(' · ') : '';
+  useEffect(() => { const f = (e: KeyboardEvent) => keys.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
+
+  if (err) return <div className="msg">{err}</div>;
+  if (!g || !base || !live) return <div className="msg">загрузка…</div>;
+
+  const s = live.summary, chg = nChg > 0;
+  const pick = (id: string) => { setSel(id); setTab('blk'); setDrawer(true); setMore(false); };
+  const pairsOf = (b: Block) => {
+    const bb = findBlock(base, b.id);
+    return (VIEW[b.kind]?.main || []).filter(x => (x.k in b.p || (bb && x.k in bb.p)) && (!x.when || !eqV(b.p[x.when] ?? 0, 0) || (bb && !eqV(bb.p[x.when] ?? 0, 0))));
+  };
+
+  const blk = (b: Block) => {
+    const c = colOf(b), bb = findBlock(base, b.id), d = diff[b.id] || [], on = isOn(b), can = canOff(b), isNew = !bb, wasOn = bb ? isOn(bb) : false;
+    const cnt = CNT[b.kind] && s && on ? CNT[b.kind] : null;
+    const ins = (b.in || []).map(i => findBlock(g, i)).filter(x => x && colOf(x) === 'ind' && c === 'act') as Block[];
+    const ports = <>{(c === 'sens' ? (b.in || []).some(i => findBlock(g, i) && colOf(findBlock(g, i)!) === 'ind') : b.kind === 'entry') && <span className="port in" />}{c !== 'act' && <span className="port out" />}</>;
+    const cls = `blk ${c}${on ? '' : ' off'}${d.length ? ' chg' : ''}${isNew ? ' new' : ''}${isBad(b) ? ' bad' : ''}${sel === b.id ? ' sel' : ''}`;
+    const prs = on ? pairsOf(b) : [];
+    const fl = on ? (VIEW[b.kind]?.flags || []).filter(([k]) => !eqV(b.p[k] ?? 0, 0) || (bb && !eqV(bb.p[k] ?? 0, 0))) : [];
+    return (
+      <div key={b.id} data-b={b.id} data-on={on ? 1 : 0} className={cls} onClick={() => pick(b.id)} onMouseEnter={() => setHov(b.id)} onMouseLeave={() => setHov('')}
+        title={!on && wasOn ? 'выключен в варианте, включён в основном' : undefined}>
+        {on && ports}
+        <div className="hd">
+          <span className="t">{titleOf(b)}</span>
+          {isNew && <span className="tagn">новый</span>}
+          {cnt && <span className={'cnt' + (chg ? ' stale' : '')} data-cnt={cnt[0](s)} title={chg ? 'счётчик основного; вариант не прогнан' : 'сработал в основном'}>{cnt[0](s)} {cnt[1]}</span>}
+          <Toggle on={on} can={can} c={LANE[c][1]} onClick={() => toggle(b.id)} />
+        </div>
+        {on && (prs.length > 0 || VIEW[b.kind]?.note) && (
+          <div className="kvs">
+            {VIEW[b.kind]?.note && <span className="kv">{VIEW[b.kind].note}</span>}
+            {prs.map((x, i) => {
+              const m = meta[x.k], v = b.p[x.k] ?? null, bv = bb?.p[x.k] ?? null, ch = bb && !eqV(v, bv), u = unitOf(m, b.p, x);
+              return (
+                <span className="kv" key={x.k} data-k={x.k}>
+                  {x.l} {ch && <s>{fmtVal(showV(bv, m))}</s>}
+                  <span className={ch ? 'c' : ''}>
+                    <InlineVal v={v} m={m} editing={edit?.id === b.id && edit.k === x.k} onStart={() => { setEdit({id: b.id, k: x.k}); setSel(b.id); }}
+                      onDone={nv => { setEdit(null); if (nv !== undefined) setP(b.id, x.k, nv); }}
+                      onTab={back => { const nx = prs[(i + (back ? prs.length - 1 : 1)) % prs.length]; setEdit({id: b.id, k: nx.k}); }} />
+                  </span>
+                  {u && <u> {u}</u>}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {fl.length > 0 && (
+          <div className="flags">
+            {fl.map(([k, t]) => { const v = !eqV(b.p[k] ?? 0, 0), bv = bb ? !eqV(bb.p[k] ?? 0, 0) : false; return <button type="button" key={k} data-flag={k} className={'flag' + (v !== bv ? ' c' : '')} title="переключить" onClick={e => { e.stopPropagation(); setP(b.id, k, v ? 0 : 1); }}>{v ? '✓ ' + t : <s>{t}</s>}</button>; })}
+          </div>
+        )}
+        {on && ins.length > 0 && <div className="ins">{ins.map(x => <span key={x.id} onMouseEnter={() => setHov(x.id)} onMouseLeave={() => setHov(b.id)}>← {titleOf(x)}</span>)}</div>}
+      </div>
+    );
+  };
+
   const lane = (c: Col) => {
     const bl = g[c];
-    const items: ReactNode[] = bl.map(b => {
-      const bb = findBlock(base, b.id), ch = bb ? Object.keys(b.p).some(k => b.p[k] !== bb.p[k]) : true;
-      const ks = KINDS[b.kind]?.keys.filter(k => k in b.p) || [];
-      return (
-        <button type="button" key={b.id} data-b={b.id} className={`blk ${c}${isOff(b) ? ' off' : ''}${sel === b.id ? ' sel' : ''}`} onClick={() => setSel(b.id)}>
-          {c !== 'ind' && <span className="port in" />}
-          {c !== 'act' || b.kind === 'entry' ? <span className="port out" /> : null}
-          <div className="t">{ch && <span className="chg" />}{titleOf(b)}{ks.length > 0 && <span className="k">{ks.slice(0, 4).join(' ')}</span>}</div>
-          {brief(b).filter(x => x !== '' && !(Array.isArray(x) && !x.length)).map((x, i) => <div className="p" key={i}>{x}</div>)}
-        </button>
-      );
-    });
-    if (c === 'sens' && g.act.some(b => b.kind === 'entry')) items.push(
-      <button type="button" key={AND} data-b={AND} className={`blk and${sel === AND ? ' sel' : ''}`} onClick={() => setSel(AND)}>
-        <span className="port in" /><span className="port out" /><div className="t">И · допуск входа</div>
-      </button>);
+    const head = <h2><i style={{background: LANE[c][1]}} />{LANE[c][0]}<button type="button" className="add" disabled title="палитра блоков — следующий шаг (M4)">+ {LANE[c][2]}</button></h2>;
+    // действия: «Вход» первым в группе — шина «И» входит в него, не пересекая соседей
+    if (c === 'act') return (
+      <section className="lane actl" key={c}>{head}
+        <div className="groups">{GRPS.map(gr => { const xs = bl.filter(b => grpOf(b) === gr).sort((x, y) => +(y.kind === 'entry') - +(x.kind === 'entry')); return xs.length ? <div className="grp" key={gr}><h3>{gr}</h3><div className="stack">{xs.map(blk)}</div></div> : null; })}</div>
+      </section>);
+    const on = bl.filter(isOn), off = bl.filter(b => !isOn(b));
     return (
-      <section className="lane" key={c}>
-        <h2><i style={{background: LANE[c][1]}} />{LANE[c][0]}<span className="n">{bl.length}</span></h2>
-        <div className="stack">{items}</div>
+      <section className={`lane ${c}l`} key={c}>{head}
+        {h ? <div className="row"><div className="stack onr" style={{'--n': Math.max(1, on.length)} as any}>{on.map(blk)}</div>{off.length > 0 && <div className="stack offc">{off.map(blk)}</div>}</div>
+          : <div className="stack">{bl.map(blk)}</div>}
       </section>
     );
   };
+
+  const cell = (l: string, v: string | null, cls = '', key: string) => (
+    <div key={key} data-cell={key}><div className="l">{l}</div><div className={'v ' + (chg ? 'na' : cls)}>{chg ? '—' : v ?? '—'}</div><div className="b">{chg ? `осн. ${v ?? '—'}` : 'основной'}</div></div>
+  );
+  const pos = s && s.sum >= 0 ? 'pos' : 'neg';
+  const sb = sel ? findBlock(g, sel) : undefined;
+  const runCard = (
+    <div className="runr cur" data-run={live.tag || ''}>
+      <div className="r1"><span className="nm">{live.tag || '—'}</span><span className="bd">основной</span></div>
+      <div className="tagm">на «Сделках» · {dm(live.meta?.lo)}–{dm(live.meta?.hi)}</div>
+      <div className="nums">
+        <span>сделок<b>{s ? ints(s.n) : '—'}</b></span><span>Σ $<b className={s && s.sum < 0 ? 'bad' : 'good'}>{s ? money(s.sum, 2) : '—'}</b></span>
+        <span>Шарп<b>{st?.sharpe != null ? num(st.sharpe, 2) : '—'}</b></span><span>просадка<b>{st ? num(st.dd, 2) : '—'}</b></span><span>перехай<b>{st ? num(st.flat, 1) : '—'}</b></span>
+      </div>
+    </div>
+  );
+  const inspector = () => {
+    if (!sb) return <div className="sub">блок не выбран — клик по блоку</div>;
+    const c = colOf(sb), bb = findBlock(base, sb.id), prs = pairsOf(sb), mainK = prs.map(x => x.k), on = isOn(sb);
+    const rest = [...(KINDS[sb.kind]?.keys || []).filter(k => k in sb.p), ...Object.keys(sb.p).filter(k => !(KINDS[sb.kind]?.keys || []).includes(k))].filter(k => !mainK.includes(k));
+    const shownRest = rest.filter(k => more || !eqV(sb.p[k], bb?.p[k])), hid = rest.length - shownRest.length;
+    const cnt = CNT[sb.kind] && s ? CNT[sb.kind] : null;
+    const ins = (sb.in || []).map(i => findBlock(g, i)).filter(Boolean) as Block[], outs = blocks(g).filter(x => (x.in || []).includes(sb.id));
+    const row = (k: string, pair?: Pair) => <Field key={k} k={k} v={sb.p[k] ?? null} bv={bb?.p[k] ?? null} m={meta[k]} pair={pair} p={sb.p} onSet={v => setP(sb.id, k, v)} />;
+    return (
+      <div data-insp={sb.id}>
+        <div className="ihd"><span className="ltag" style={{color: LANE[c][1], background: `color-mix(in srgb, ${LANE[c][1]} 16%, transparent)`}}>{LANE[c][2]}</span><b>{titleOf(sb)}</b><Toggle on={on} can={canOff(sb)} c={LANE[c][1]} onClick={() => toggle(sb.id)} /></div>
+        {on ? (
+          <>
+            <div className="fl">{prs.map(x => row(x.k, x))}{shownRest.map(k => row(k))}</div>
+            {hid > 0 && <button type="button" className="more" onClick={() => setMore(true)}>ещё {hid} параметров — как у основного ▸</button>}
+          </>
+        ) : <div className="sub">выключен{bb && isOn(bb) ? ' · в основном включён' : ''}</div>}
+        {cnt && <><div className="sub">Сработал</div><div className="fl2"><span>{cnt[1]} в основном</span><b>{cnt[0](s)}</b></div></>}
+        {(ins.length > 0 || outs.length > 0) && <><div className="sub">Связи</div><div className="flags">{ins.map(x => <span key={'i' + x.id} className="flag" style={{color: LANE[colOf(x)][1]}}>← {titleOf(x)}</span>)}{outs.map(x => <span key={'o' + x.id} className="flag" style={{color: LANE[colOf(x)][1]}}>→ {titleOf(x)}</span>)}</div></>}
+        <div className="ifoot">
+          <button type="button" data-act="block-base" disabled={!(diff[sb.id] || []).length || !bb} onClick={() => blockToBase(sb.id)}>Блок к основному</button>
+          {canOff(sb) && <button type="button" data-act="block-off" onClick={() => toggle(sb.id)}>{on ? 'Выключить' : 'Включить'}</button>}
+        </div>
+      </div>
+    );
+  };
+  const runBtn = running ? `■ ${run?.sec ?? 0} с` : '▶ Прогнать';
   return (
-    <div className={h ? 'h' : ''}>
-      <div className="bar">
-        <h1>{base.name || live.tag}</h1>
-        <span className="chip"><span className="dot" />на «Сделках»</span>
-        <span className="chip">{g.side === 'long' ? 'лонг' : 'шорт'}</span>
-        {live.meta && <span className="chip">{live.meta.lo?.slice(8, 10)}.{live.meta.lo?.slice(5, 7)}–{live.meta.hi?.slice(8, 10)}.{live.meta.hi?.slice(5, 7)}</span>}
-        {changed.length > 0 && <span className="chip ed" data-changed={changed.length}>изменено: {changed.join(' ')}</span>}
-        {busy && <span className="chip warn" data-busy="1">занято: {live.busy.join(', ')}</span>}
-        <span className="sp" />
-        <span className="seg">
-          <button type="button" className={!h ? 'on' : ''} onClick={() => setH(false)}>Вертикально</button>
-          <button type="button" className={h ? 'on' : ''} onClick={() => setH(true)}>Горизонтально</button>
-        </span>
-        <input className="name" data-name="1" value={name} onChange={e => setName(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40))} title="имя прогона" />
-        <button type="button" className="btn primary" data-run="1" disabled={running || !name} onClick={go}>▶ Прогнать</button>
-      </div>
-      <div className="res">
-        <div><div className="l">Сделок</div><div className="v">{s ? ints(s.n) : '—'}</div><div className="d">{kinds || '—'}</div></div>
-        <div><div className="l">Σ</div><div className={'v ' + (s && s.sum >= 0 ? 'pos' : 'neg')}>{s ? money(s.sum, 2) + ' $' : '—'}</div><div className="d">ставка 500 $</div></div>
-        <div><div className="l">Шарп</div><div className="v">{st?.sharpe != null ? num(st.sharpe, 2) : '—'}</div><div className="d">по суткам, год</div></div>
-        <div><div className="l">Просадка</div><div className="v">{st ? num(st.dd, 2) + ' $' : '—'}</div><div className="d">{st ? `без максимума ${num(st.flat, 1)} сут` : '—'}</div></div>
-        <div className="info">движок {live.meta?.md5?.slice(0, 8) || '—'} · граф {live.graph ? live.tag + '.graph.json' : 'из конфига'} · {live.engine ? 'граф принимает' : 'ждёт движок TK-776a'}</div>
-      </div>
-      {run && (
-        <div className={'run' + (run.state === 'error' ? ' err' : '')} data-run-state={run.state}>
-          {run.state === 'running' && <span>{rt}: считает {run.sec ?? 0} с{run.expect ? ` из ~${run.expect}` : ''}{run.steps ? ` · шаг ${run.step ?? 0} из ${run.steps}` : ''}{run.msg ? ' · ' + run.msg : ''}</span>}
-          {run.state === 'queued' && <span data-queue={run.pos}>{rt}: {run.msg}</span>}
-          {run.state === 'busy' && <span>{run.msg}</span>}
-          {run.state === 'wait_engine' && <span>ждёт движок TK-776a</span>}
-          {run.state === 'done' && <span>{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''} · <a data-trades={rt} href={`#trades/${rt}/0`}>«Сделки» прогона</a>
-            {rt && rt !== live.tag ? <> · <button type="button" className="btn" data-promote={rt} onClick={() => promote(rt)}>Сделать основным</button></> : <> · основной</>}</span>}
-          {run.state === 'error' && <pre>{run.msg}</pre>}
+    <div ref={rootRef} className={'ctor2' + (h ? ' H' : '')}>
+      <div className="cmd" ref={cmdRef}>
+        <div className="cmd-row">
+          <span className="vsel" data-variant={chg ? 'draft' : 'base'}>{chg ? 'черновик' : live.tag || base.name}{chg && <span className="k">от {live.tag || base.name}</span>}</span>
+          <span className="chip"><span className="dot" />основной {live.tag || '—'}</span>
+          <span className="chip">{g.side === 'long' ? 'лонг' : 'шорт'}{live.meta ? ` · ${dm(live.meta.lo)}–${dm(live.meta.hi)}` : ''}</span>
+          {chg && <span className="chip ed" data-changed={nChg}>изменено: {nChg} {nChg === 1 ? 'блок' : nChg < 5 ? 'блока' : 'блоков'}</span>}
+          {chg && <span className="chip stale" data-stale="1">не прогнан</span>}
+          {bad.length > 0 && <span className="chip err" data-bad={bad.length} title="включённый блок без значений: задайте значения">не заполнен: {bad.map(id => titleOf(findBlock(g, id)!)).join(', ')}</span>}
+          {run && run.state !== 'running' && run.state !== 'done' && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка'}</span>}
+          {run?.state === 'done' && <span className="chip" data-run-state="done">{run.name}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}</span>}
+          <button type="button" className="ib" data-act="undo" title="назад, Ctrl+Z" disabled={!hist.u.length} onClick={undo}>↶</button>
+          <button type="button" className="ib" data-act="redo" title="вперёд, Ctrl+Shift+Z" disabled={!hist.r.length} onClick={redo}>↷</button>
+          <button type="button" className="ib" data-act="to-base" title="к основному" disabled={!chg} onClick={allToBase}>⟲<span className="lbl"> К основному</span></button>
+          <span className="sp" />
+          <button type="button" className="ib narrow" data-act="runs" title="прогоны" onClick={() => { setTab('runs'); setDrawer(true); }}>☰<span className="lbl"> Прогоны 1</span></button>
+          <span className="seg">
+            <button type="button" className={!h ? 'on' : ''} data-layout="v" title="вертикально" onClick={() => setH(false)}>⇥<span className="lbl"> Вертикально</span></button>
+            <button type="button" className={h ? 'on' : ''} data-layout="h" title="горизонтально" onClick={() => setH(true)}>⤓<span className="lbl"> Горизонтально</span></button>
+          </span>
+          <button type="button" className="runb" data-run="1" disabled={running || bad.length > 0} title={bad.length ? 'заполните блок: ' + bad.map(id => titleOf(findBlock(g, id)!)).join(', ') : 'Ctrl+Enter'} onClick={go}>{runBtn} <kbd>Ctrl ↵</kbd></button>
         </div>
-      )}
-      <div className="wrap2">
+        <div className="strip">
+          {cell('Сделок', s ? ints(s.n) : null, '', 'n')}
+          {cell('Σ, ставка 500 $', s ? money(s.sum, 2) + ' $' : null, pos, 'sum')}
+          {cell(`% маржи ${margin} $`, s ? num((s.sum / margin) * 100, 1, true) + ' %' : null, pos, 'pct')}
+          {cell('Шарп, год', st?.sharpe != null ? num(st.sharpe, 2) : null, '', 'sharpe')}
+          {cell('Просадка $', st ? num(st.dd, 2) + ' $' : null, '', 'dd')}
+          {cell('Перехай', st ? num(st.flat, 1) + ' дн' : null, '', 'flat')}
+          <div className="spark">{st && <Spark a={st.curve} />}<div className="lg"><span><i style={{background: 'var(--z400)'}} />основной</span></div></div>
+          <div className="links"><a href="#trades">Сделки ›</a><a href="#equity">Эквити ›</a></div>
+        </div>
+      </div>
+      <div className="body">
         <div className="canvas" ref={setCv}>
-          <Wires cv={cv} g={g} sel={sel} h={h} tick={tick} />
-          <div className="lanes">{COLS.map(lane)}</div>
+          {running && <div className="prog2" />}
+          <WiresEl cv={cv} g={g} h={h} tick={tick} hot={hov || sel} />
+          <div className="lanes">
+            {lane('ind')}<div className="gut" data-g="1" />{lane('sens')}<div className="gut" data-g="2" />{lane('act')}
+          </div>
         </div>
-        {sb ? <Editor b={sb} base={findBlock(base, sb.id)} meta={meta} g={g} onApply={apply} onClose={() => setSel('')} />
-          : <aside className="ed"><div className="sub">{sel === AND ? 'И · допуск входа: вход, когда все включённые сенсоры «да»' : 'блок — клик'}</div></aside>}
+        <aside className={'insp' + (drawer ? ' open' : '')} data-tab={tab}>
+          <div className="itabs">
+            <button type="button" className={tab === 'blk' ? 'on' : ''} data-itab="blk" onClick={() => setTab('blk')}>Блок</button>
+            <button type="button" className={tab === 'runs' ? 'on' : ''} data-itab="runs" onClick={() => setTab('runs')}>Прогоны 1</button>
+            <button type="button" className="x" title="закрыть, Esc" onClick={() => setDrawer(false)}>×</button>
+          </div>
+          <div className="pad">{tab === 'runs' ? runCard : inspector()}</div>
+        </aside>
       </div>
     </div>
   );
 }
+
+// провода — отдельный компонент: своё состояние, пересчёт после раскладки
+function WiresEl(p: {cv: HTMLDivElement | null; g: Graph; h: boolean; tick: number; hot: string}) { return useWires(p.cv, p.g, p.h, p.tick, p.hot); }
