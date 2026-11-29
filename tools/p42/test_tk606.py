@@ -33,7 +33,7 @@ def test_schema_and_semantics():
 def test_counts_and_known_names():
     f = load("ml_features.json")
     n = {s["id"]: sum(len(g["features"]) for g in s["groups"]) for s in f["sets"]}
-    assert n == {"pcoins": 5, "plevel": 16, "pfresh": 14, "pentry": 15, "psplit": 4, "pstop": 14, "pvol": 10, "pexit": 23, "pport": 11, "pexec": 7,
+    assert n == {"pcoins": 5, "plevel": 17, "pfresh": 14, "pentry": 15, "psplit": 4, "pstop": 14, "pvol": 10, "pexit": 23, "pport": 11, "pexec": 7,
                  "f12": 12, "flow": 30, "setup": 47, "toxic": 13, "breakability": 6, "history": 8, "impulse": 6, "coin": 10, "tcount": 9, "windows": 20, "fast": 50, "trader": 43, "time": 6}, n
     names = {x["name"] for s in f["sets"] for g in s["groups"] for x in g["features"]}
     assert {"lturn24", "bd_thin30", "mk60_1800", "bk60", "SHARP"} <= names
@@ -41,12 +41,12 @@ def test_counts_and_known_names():
 
 def test_engine_keys_base_and_search():
     """TK-678: 108 ключей движка в наборах p*, ключи master-версии params.rs — все на странице; оси перебора среди столбцов таблицы — ровно пять.
-    TK-738: +vx (pvol), +hr, +hw (pentry) → 111 ключей. TK-747: +lm, lz, pp, li, lr (plevel), +fw, ft, fc (pfresh) → 119 ключей."""
+    TK-738: +vx (pvol), +hr, +hw (pentry) → 111 ключей. TK-747: +lm, lz, pp, li, lr (plevel), +fw, ft, fc (pfresh) → 119 ключей. TK-751: +bt (plevel) → 120."""
     import re
     f = load("ml_features.json")
     feats = [(s, x) for s in f["sets"] for g in s["groups"] for x in g["features"]]
     eng = {x["name"] for s, x in feats if x["src"] == ["engine"]}
-    assert len(eng) == 119 and all(s["id"].startswith("p") and s["numbers"] == [] for s, x in feats if x["src"] == ["engine"])
+    assert len(eng) == 120 and all(s["id"].startswith("p") and s["numbers"] == [] for s, x in feats if x["src"] == ["engine"])
     rs = open(os.path.join(HERE, "..", "..", "src", "breakout", "params.rs"), encoding="utf-8").read()
     keys = set(re.findall(r'^\s+"([a-z0-9_]+)" =>', rs, re.M)) - {"lo", "hi"}    # значения ключа fo
     assert len(keys) >= 82 and keys <= eng, sorted(keys - eng)
@@ -61,7 +61,7 @@ def test_engine_keys_base_and_search():
     hist = next(s for s in f["sets"] if s["id"] == "history")
     assert {"ok10_d7", "ok10_d14"} <= {x["name"] for g in hist["groups"] for x in g["features"]}
     assert all((x["search"] != "нет") == (x["name"] in ok10) for g in hist["groups"] for x in g["features"])
-    assert sorted(x["n"] for s, x in feats) == list(range(1, 380))
+    assert sorted(x["n"] for s, x in feats) == list(range(1, 381))
     bad = [x["name"] for s, x in feats if len(x["what"].split()) > 12 or re.search(r"TK-|docs/|бп|ключ пула|столбец таблицы", x["what"] + x["base"] + x["search"])]
     assert not bad, bad
 
