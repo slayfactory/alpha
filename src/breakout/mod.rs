@@ -33,6 +33,7 @@ pub mod store_fill;
 pub mod tick;
 pub mod tick_cli;
 pub mod trade;
+pub mod universe;
 pub mod volstop;
 
 #[cfg(test)]
@@ -47,6 +48,8 @@ mod store_tests;
 mod tests;
 #[cfg(test)]
 mod tick_tests;
+#[cfg(test)]
+mod universe_tests;
 #[cfg(test)]
 mod volstop_tests;
 

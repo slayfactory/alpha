@@ -36,7 +36,7 @@ fn mean(v: &[f64]) -> f64 {
     }
 }
 
-fn write_outputs(dir: &Path, syms: &[Sym], side: Side, r: &TickResult) -> Result<()> {
+pub(super) fn write_outputs(dir: &Path, syms: &[Sym], side: Side, r: &TickResult) -> Result<()> {
     let mut t = String::from(
         "sym,level,sig_min,entry_min,exit_min,entry_px_e8,kind,takes,gross,fees,funding,net,entry_day,sig_ms,entry_ms,exit_ms\n",
     );
@@ -703,6 +703,23 @@ pub fn run(
     // TK-683: ступени НОД суток — рядом с кэшем сигналов (тот же каталог, подкаталог `gcd`)
     if let Some(o) = &sig_cache {
         src = src.with_gcd_dir(o.dir.join("gcd"));
+    }
+    // TK-754: вселенная кандидатов для интерактивной воронки — один вариант, одна сторона, без кэша сигналов и фильтра признаков; без `P42_UNIVERSE` ничего не меняется
+    if let Ok(v) = std::env::var("P42_UNIVERSE") {
+        if vs.len() != 1 || sides.len() != 1 || sig_cache.is_some() || funnel::on() || tab.is_some()
+        {
+            bail!("P42_UNIVERSE: один вариант, одна сторона (P42_SIDES), без --sig-cache, P42_FUNNEL и фильтра признаков");
+        }
+        return super::universe::run(
+            &v,
+            &syms,
+            &vs,
+            sides[0],
+            &src,
+            threads,
+            out,
+            std::env::var_os("P42_UNIVERSE_STAT").is_some(),
+        );
     }
     eprintln!(
         "фаза 1: монет {}, заданий сигналов {}",
