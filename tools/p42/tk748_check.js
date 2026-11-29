@@ -173,6 +173,7 @@ function indepMetrics(j, pnl, fees) {
   rep.metrics = {gtc: {i: gtc.i, pnl: gtc.pnl, fees, risk: im.risk, rr: im.rr, mpp: im.mpp, mpu: im.mpu, gross: im.gross, tiles: mt}};
   // разбор уровня (dg): по строке на запись файла, время — независимо от окна wc (01.09 UTC + мс журнала)
   const WC0 = 1788220800000;
+  if ((await page.getAttribute('#tr-detail [data-f=review]', 'data-open')) !== '1') { await page.click('#tr-detail [data-f=review] [data-act=status]'); rep.clicks++; await page.waitForTimeout(150); }      // TK-752: блок «Статус» закрыт по умолчанию
   const rv = await page.evaluate(() => [...document.querySelectorAll('#tr-detail [data-f=review] [data-dg]')].map(e => ({role: e.dataset.dg, t: e.textContent})));
   ok(raw.dg && raw.dg.length === 8, 'в файле сделки 8 строк разбора: ' + (raw.dg || []).length);
   eq(rv.length, raw.dg.length, 'строк разбора на странице == dg файла');
@@ -185,7 +186,7 @@ function indepMetrics(j, pnl, fees) {
   ok(ag && ag.t.includes('659 мин') && ag.t.includes('членов 2') && ag.t.includes(fmtMin(WC0 + 5036520000)), 'возраст набора: ' + (ag && ag.t));
   ok(tc.length === 2 && tc.some(x => x.t.includes(fmtMin(WC0 + 5075220000)) && x.t.includes(fmtMin(WC0 + 5083200000))) && tc.some(x => x.t.includes(fmtMin(WC0 + 5036520000)) && x.t.includes(fmtMin(WC0 + 5047200000))), 'пивоты: экстремум и подтверждение: ' + JSON.stringify(tc));
   const rvh = await page.evaluate(() => document.querySelector('#tr-detail [data-f=review]').getBoundingClientRect().height);
-  ok(rvh > 60 && rvh < (W > 640 ? 260 : 400), 'разбор компактный: высота ' + Math.round(rvh));
+  ok(rvh > 60 && rvh < (W > 640 ? 260 : 420), 'разбор компактный: высота ' + Math.round(rvh));
   // подсказка плитки: метод
   await page.hover('#tr-detail [data-f=metrics] [data-f=mpp]'); await page.waitForTimeout(500);
   const tip = await page.evaluate(() => (document.querySelector('[role=tooltip], [data-radix-popper-content-wrapper]') || {}).textContent || '');

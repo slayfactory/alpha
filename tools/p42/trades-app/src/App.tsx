@@ -11,6 +11,7 @@ import {Review} from '@/components/Review';
 import {STAKE, tradeMetrics} from '@/lib/metrics';
 import {GRPS, GRP_RU, GRP_TIP, type Grp} from '@/lib/orders';
 import {TFS, decode, type Minutes} from '@/lib/bars';
+import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
 import {shared, update, useDark, useStore} from '@/store';
@@ -72,10 +73,12 @@ function sortVal(idx: any, x: Row, k: string) {
   return k === 'time' ? x.entry_ms : k === 'sym' ? x.sym : k === 'pnl' ? x.pnl : k === 'cl' ? x.cluster : k === 'kind' ? x.kind : k === 'ep' ? x.entry_px : k === 'xp' ? x.exit_px : TR_F.some(f => f[0] === k) ? x.f[idx.feats.indexOf(k)] : x.entry_ms;
 }
 
-function TradesTable({idx, rows, open, sk, sd, onSort, onOpen}: {idx: any; rows: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; onOpen: (i: number) => void}) {
+const sortRows = (idx: any, rows: Row[], sk: string, sd: string) => { const dir = sd === 'a' ? 1 : -1; return rows.slice().sort((a, b) => { const x = sortVal(idx, a, sk), y = sortVal(idx, b, sk); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.entry_ms - b.entry_ms; }); };
+
+// порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
+function TradesTable({idx, sorted, open, sk, sd, onSort, onOpen}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; onOpen: (i: number) => void}) {
   const cols: [string, string][] = [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
-  const dir = sd === 'a' ? 1 : -1, ix = (k: string) => idx.feats.indexOf(k);
-  const sorted = useMemo(() => rows.slice().sort((a, b) => { const x = sortVal(idx, a, sk), y = sortVal(idx, b, sk); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.entry_ms - b.entry_ms; }), [rows, sk, sd, idx]);
+  const ix = (k: string) => idx.feats.indexOf(k);
   const left = (k: string) => k === 'time' || k === 'sym' || k === 'kind';
   return (
     <Table data-trt="1">
@@ -117,8 +120,22 @@ async function loadMinutes(i: number, v: number): Promise<Minutes> {
   return m;
 }
 
+// TK-753: тики и bid/ask окна сделки (Binance): один файл на сделку, подгрузка при выборе 1с / 10с / тики; 404 — файла нет ('none')
+const bookCache = new Map<string, Book | 'none'>();
+async function loadBook(sym: string, entryMs: number, v: number): Promise<Book | 'none'> {
+  const key = `${sym}-${entryMs}`, hit = bookCache.get(key);
+  if (hit) return hit;
+  const r = await fetch(bookUrl(sym, entryMs, v));
+  if (r.status === 404) { bookCache.set(key, 'none'); return 'none'; }
+  if (!r.ok) throw new Error(`${key}.json: HTTP ${r.status}`);
+  const b = decodeBook(await r.json());
+  bookCache.set(key, b);
+  return b;
+}
+
 // заявки и уровни сетапа (TK-745): видимость групп переживает смену сделки; данные — в файле сделки (`ord`, `lv`)
 const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true};
+const SHORT: Record<string, string> = {e1: 'e1', e2: 'e2', take: 'тейки', stop: 'стоп', rt: 'rt', other: 'прочие'};      // подписи кнопок заявок в шапке графика (полные — в подсказке)
 
 function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean; show: Record<string, boolean>; onToggle: (k: string) => void}) {
   if (!m) return null;
@@ -126,41 +143,52 @@ function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean;
   const btn = (k: string, label: string, color: string, count: number, tip: string, dash?: boolean) => (
     <Tooltip key={k}>
       <TooltipTrigger asChild>
-        <button data-og={k} data-n={count} aria-pressed={!!show[k]} onClick={() => onToggle(k)}
-          className={cn('inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs transition-colors', show[k] ? 'bg-hi text-foreground' : 'text-muted-foreground opacity-60')}>
-          <i className="inline-block w-5" style={dash ? {borderTop: `2px dashed ${color}`} : {height: 2, background: color}} />{label} <b>{count}</b>
+        <button data-og={k} data-n={count} aria-pressed={!!show[k]} onClick={() => onToggle(k)} style={{borderLeft: `3px ${dash ? 'dashed' : 'solid'} ${color}`}}
+          className={cn('inline-flex h-7 items-center gap-1 rounded-md border py-0 pl-1.5 pr-1 text-xs transition-colors', show[k] ? 'bg-hi text-foreground' : 'text-muted-foreground opacity-60')}>
+          {label} <b>{count}</b>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-[300px]">{tip}</TooltipContent>
     </Tooltip>);
   return (
-    <div data-f="olegend" className="mb-1.5 flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted-foreground">заявки:</span>
-      {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
-      {btn('lv', 'уровни сетапа', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
+    <div data-f="olegend" role="group" aria-label="Заявки" className="flex shrink-0 items-center gap-0.5">
+      {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, SHORT[g] || GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
+      {btn('lv', 'уровни', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
     </div>
   );
 }
 
 function Legend({x, dark}: {x: Row; dark: boolean}) {
-  const c = lineColors(dark), sw = (color: string, dash?: boolean) => <i className="mr-1.5 inline-block w-6 align-middle" style={dash ? {borderTop: `2px dashed ${color}`} : {height: 2, background: color}} />;
+  // значения линий графика: чёрточка цвета линии + цена; слова — для скринридера и в подсказке (на самом графике линии подписаны на оси цен); вид выхода — в метке выхода на графике
+  const c = lineColors(dark), sw = (color: string, dash?: boolean) => <i className="mr-1 inline-block w-3 align-middle" style={dash ? {borderTop: `2px dashed ${color}`} : {height: 2, background: color}} />;
+  const it = (k: string, color: string, label: string, px: number, dash?: boolean, tip?: string) => <span data-lg={k} title={tip || label} tabIndex={tip ? 0 : undefined} className={tip ? 'cursor-help' : undefined}>{sw(color, dash)}<span className="sr-only">{label} </span><b className="text-foreground">{trPx(px)}</b></span>;
   return (
-    <div data-f="legend" className="mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span data-lg="entry">{sw(c.entry)}вход <b className="text-foreground">{trPx(x.entry_px)}</b></span>
-      <span data-lg="exit">{sw(c.exit)}выход (ср.) <b className="text-foreground">{trPx(x.exit_px)}</b></span>
+    <div data-f="legend" className="flex shrink-0 items-center gap-x-1.5 text-xs text-muted-foreground">
+      {it('entry', c.entry, 'вход', x.entry_px)}
+      {it('exit', c.exit, 'выход (ср.)', x.exit_px)}
       <Tooltip>
-        <TooltipTrigger asChild><span data-lg="be" title={BE_TIP} tabIndex={0} className="cursor-help">{sw(c.be)}безубыток <b className="text-foreground">{trPx(x.be_px)}</b></span></TooltipTrigger>
+        <TooltipTrigger asChild>{it('be', c.be, 'безубыток', x.be_px, false, BE_TIP)}</TooltipTrigger>
         <TooltipContent className="max-w-[300px]">{BE_TIP}</TooltipContent>
       </Tooltip>
-      <span data-lg="level">{sw('var(--mfg)', true)}уровень <b className="text-foreground">{trPx(x.lvl)}</b></span>
+      {it('level', 'var(--mfg)', 'уровень', x.lvl, true)}
     </div>
   );
 }
 
-function Detail({idx, x, dark}: {idx: any; x: Row; dark: boolean}) {
+function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
   const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(null), [err, setErr] = useState('');
-  const cl = idx.clusters.find((c: any) => c.id === x.cluster), kind = idx.kinds[x.kind] || x.kind;
+  const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
+  const [menu, setMenu] = useState(false);      // меню коротких таймфреймов (TK-753)
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: Event) => { if (!(e.target as HTMLElement).closest('[data-tfmenu]')) setMenu(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); e.stopPropagation(); } };      // Esc закрывает меню, а не полный экран
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key, true); };
+  }, [menu]);
+  const wantBook = isTick(tf), gotBook = book !== null && book !== 'none', ctf = wantBook && !gotBook ? '1m' : tf;      // тики ещё не пришли (или их нет) — график остаётся на минутках
+  const kind = idx.kinds[x.kind] || x.kind;
   const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * STAKE) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
     let live = true;
@@ -168,31 +196,53 @@ function Detail({idx, x, dark}: {idx: any; x: Row; dark: boolean}) {
     loadMinutes(x.i, idx.v).then(m => { if (live) setMins(m); }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
   }, [x.i]);
+  useEffect(() => {      // TK-753: тики — только когда выбран секундный таймфрейм
+    if (!wantBook || book) return;
+    let live = true;
+    setBerr('');
+    loadBook(x.sym, x.entry_ms, idx.v).then(b => { if (live) setBook(b); }).catch(e => { if (live) setBerr(String(e.message || e)); });
+    return () => { live = false; };
+  }, [x.i, wantBook]);
+  const navBtn = (d: number, label: string, dis: boolean) => (
+    <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (d < 0 ? '←' : '→') + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
+  // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · таймфреймы · ⌖ ⤢ · кнопки заявок и значения линий · ×; TK-753: 1с / 10с / тики — одна кнопка-меню (на 390 во второй строке, шапка по-прежнему две строки)
   return (
-    <Card id="tr-detail" data-i={x.i} className="mt-5">
-      <CardHeader>
-        <CardTitle data-f="title">{`${x.sym} · ${trDT(x.entry_ms)} GMT+4`}</CardTitle>
-        <span data-f="sub" className="text-xs text-muted-foreground">{`вход ${trPx(x.entry_px)} · выход (ср.) ${trPx(x.exit_px)} (${kind}) · ${money(x.pnl, 2)} $ · ${cl ? 'К' + cl.id + ' · ' + cl.name : 'без кластера'} · уровень ${trPx(x.lvl)}`}</span>
+    <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('mt-5', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
+      <CardHeader data-f="toolbar" className={cn("relative items-center gap-x-1.5 gap-y-1.5 pb-0", fs && "pr-9")}>
+        {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
+        <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
+        <div className="relative mob:order-4" data-tfmenu="1">      {/* TK-753: 1с / 10с / тики — одна кнопка-меню (8 кнопок не влезали в шапку); на 390 — во второй строке, чтобы шапка осталась в две */}
+          <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
+          {menu ? <div role="menu" data-f="tfmenu" className="absolute left-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border bg-popover p-1 shadow-md">
+            {TFS.filter(t => isTick(t[0])).map(([k, t]) => <Button key={k} role="menuitem" size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-12 px-2 text-xs mob:h-8" onClick={() => { TF = k; setTf(k); setMenu(false); }}>{t}</Button>)}
+          </div> : null}
+        </div>
+        <div role="group" aria-label="Таймфрейм" className="inline-flex gap-0.5 mob:order-2" data-tfs="1">
+          {TFS.filter(t => !isTick(t[0])).map(([k, t]) => (
+            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
+          ))}
+        </div>
         <Tooltip>
-          <TooltipTrigger asChild><button className="tr-x ml-auto px-1 text-[22px] leading-none text-muted-foreground hover:text-foreground" aria-label="закрыть" onClick={() => update({open: null})}>×</button></TooltipTrigger>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="center" aria-label="К сделке" className="h-7 w-7 mob:order-5 mob:h-8 mob:w-8" onClick={() => setReset(r => r + 1)}>⌖</Button></TooltipTrigger>
+          <TooltipContent>К сделке: вернуть масштаб и центр на сделку</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild><Button size="icon" variant="outline" data-act="fs" aria-pressed={fs} aria-label={fs ? 'свернуть' : 'на весь экран'} className="h-7 w-7 mob:order-6 mob:h-8 mob:w-8" onClick={() => setFs(!fs)}>{fs ? '⤡' : '⤢'}</Button></TooltipTrigger>
+          <TooltipContent>{fs ? 'свернуть (Esc)' : 'на весь экран: ← → — предыдущая / следующая сделка'}</TooltipContent>
+        </Tooltip>
+        <div className="hidden h-0 basis-full mob:order-3 mob:block" />
+        <div data-f="strip" className={cn('relative flex min-w-0 flex-1 items-center gap-x-1.5 overflow-x-auto mob:order-7 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fs ? 'basis-auto' : 'basis-0')}>
+          <OrdLegend m={mins} dark={dark} show={show} onToggle={k => { SHOW[k] = !SHOW[k]; bump2(v => v + 1); }} />
+          <Legend x={x} dark={dark} />
+        </div>
+        <Tooltip>
+          <TooltipTrigger asChild><button className="tr-x absolute right-0.5 top-2 px-1 text-[22px] leading-none text-muted-foreground hover:text-foreground" aria-label="закрыть" onClick={() => { setFs(false); update({open: null}); }}>×</button></TooltipTrigger>
           <TooltipContent>закрыть</TooltipContent>
         </Tooltip>
       </CardHeader>
-      <CardContent>
-        <div className="mb-2 flex flex-wrap items-center gap-2" data-f="toolbar">
-          <div role="group" aria-label="Таймфрейм" className="inline-flex gap-1" data-tfs="1">
-            {TFS.map(([k, t]) => (
-              <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} onClick={() => { TF = k; setTf(k); }}>{t}</Button>
-            ))}
-          </div>
-          <Tooltip>
-            <TooltipTrigger asChild><Button size="sm" variant="outline" data-act="center" onClick={() => setReset(r => r + 1)}>К сделке</Button></TooltipTrigger>
-            <TooltipContent>вернуть масштаб и центр на сделку</TooltipContent>
-          </Tooltip>
-        </div>
-        <Legend x={x} dark={dark} />
-        <OrdLegend m={mins} dark={dark} show={show} onToggle={k => { SHOW[k] = !SHOW[k]; bump2(v => v + 1); }} />
-        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} tf={tf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} />
+      <CardContent className="pt-1.5">
+        {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
+        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
         <Metrics pnl={x.pnl} mt={mt} />
         {mins ? <Review dg={mins.dg} /> : null}
@@ -210,15 +260,33 @@ export function App() {
   }, []);
   const rows: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
   const wasOpen = useRef<number | null>(null);
+  const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)
+  const goRef = useRef<(d: number) => void>(() => {});
+  useEffect(() => { document.documentElement.style.overflowAnchor = 'none'; }, []);      // TK-752: карточка на миг сжимается при смене сделки (загрузка минуток) — якорение прокрутки обрывало плавный переход к ней, и она оставалась выше окна
   useEffect(() => {
-    if (S.open != null && S.open !== wasOpen.current) requestAnimationFrame(() => document.getElementById('tr-detail')?.scrollIntoView({block: 'start', behavior: 'auto'}));
+    if (S.open != null && S.open !== wasOpen.current && !fs) requestAnimationFrame(() => document.getElementById('tr-detail')?.scrollIntoView({block: 'start', behavior: 'auto'}));
     wasOpen.current = S.open;
+    if (S.open == null && fs) setFs(false);      // сделка закрыта или период сменился — выйти с полного экрана
   });
+  useEffect(() => {      // клавиши полного экрана: ← предыдущая, → следующая сделка по порядку таблицы, Esc — выход
+    document.body.style.overflow = fs ? 'hidden' : '';
+    if (!fs) return;
+    const kd = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
+      if (e.key === 'Escape') { setFs(false); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { goRef.current(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
+    };
+    window.addEventListener('keydown', kd);
+    return () => { window.removeEventListener('keydown', kd); document.body.style.overflow = ''; };
+  }, [fs]);
   if (!idx) return <div className="my-4 text-[13px] text-muted-foreground"><div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1"><h2 className="text-xl font-bold tracking-tight text-foreground">Сделки</h2><span className="text-xs">{SUB}</span></div><div className="mt-4">{err ? 'не загрузилось: ' + err : 'загрузка…'}</div></div>;
   if (S.per === 'd30' && !rows.some(r => r.per === 'D30')) S.per = 'main';      // нет прогона «30 дней» — прежний набор
   const per = rows.filter(x => (TR_PER.find(p => p[0] === S.per) as any)[2].includes(x.per)), view = S.cl ? per.filter(x => x.cluster === S.cl) : per;
   if (S.open != null && !rows.some(r => r.i === S.open)) S.open = null;
   const open = S.open != null ? rows.find(r => r.i === S.open) : null;
+  const sorted = sortRows(idx, view, sk, sd), pos = open ? sorted.findIndex(r => r.i === open.i) : -1;      // порядок таблицы = порядок перехода на полном экране
+  goRef.current = d => { const j = pos + d; if (pos >= 0 && j >= 0 && j < sorted.length) update({open: sorted[j].i}); };
   return (
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
@@ -231,14 +299,14 @@ export function App() {
         </TabsList>
       </Tabs>
       <Card className="mt-5"><CardContent><Summary idx={idx} rows={per} cl={S.cl} /></CardContent></Card>
-      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} /> : null}</div>
+      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
       <Card className="mt-5">
         <CardHeader>
           <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
           <span id="tr-cnt" className="text-xs text-muted-foreground">{`${ints(view.length)} сделок`}</span>
         </CardHeader>
         <CardContent>
-          <TradesTable idx={idx} rows={view} open={S.open} sk={sk} sd={sd}
+          <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd}
             onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }}
             onOpen={i => update({open: i})} />
         </CardContent>
