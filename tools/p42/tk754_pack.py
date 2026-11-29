@@ -71,7 +71,8 @@ def main(root, which, outdir):
     cfg = SETS[which]
     syms, symi, wins = [], {}, []
     S = dict(w=[], s=[], l=[], f=[], q=[], r0=[])
-    R = dict(t=[], z=[], q=[], d=[], n=[], x=[], m=[], e=[])
+    R = dict(t=[], z=[], q=[], d=[], n=[], x=[], m=[], e=[], g=[], h=[])
+    port = os.environ.get("TK759_PORT") == "1"      # TK-759: мс сигнала и выхода — только для гейта оценки портфеля (tk759_port_gate.py); на страницу не идут
     rows_total = 0
     for rid, part, win, lo, hi in cfg["src"]:
         t0 = json.load(open("%s/%s/trades/%s-%s/t0.json" % (root, rid, rid, part), encoding="utf-8"))[win]
@@ -110,13 +111,19 @@ def main(root, which, outdir):
                     R["x"].append(KINDS.index(r["kind"]))
                     R["m"].append((int(r["exit_ms"]) - int(r["entry_ms"])) // 60000)
                     R["e"].append((t0 + int(r["entry_ms"])) // 1000)
+                    R["g"].append(int(r["sig_ms"]) - int(r["t"]) * 60000)      # TK-759: мс сигнала внутри минуты `t` — порядок сигналов портфеля в браузере
+                    R["h"].append(int(r["exit_ms"]) - int(r["sig_ms"]))        # TK-759: выход позиции от сигнала, мс — занятость монеты и места
                 else:
+                    R["g"].append(0)
+                    R["h"].append(0)
                     R["n"].append(0)
                     R["x"].append(0)
                     R["m"].append(0)
                     R["e"].append(0)
             rows_total += len(rows)
     S["r0"].append(len(R["t"]))
+    if not port:
+        del R["g"], R["h"]
     d0 = datetime.fromisoformat(cfg["day0"]).replace(tzinfo=timezone.utc)
     obj = dict(v=1, label=cfg["label"], day0=int(d0.timestamp()), days=cfg["days"], stake=500, margin=250, wins=wins,
                axes=[dict(key=k, name=n, unit=u, steps=st) for k, n, u, st in AXES], zones=ZONES, kinds=KINDS, syms=syms, S=S, R=R)
