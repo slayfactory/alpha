@@ -535,6 +535,17 @@ fn write_detail(dir: &Path, syms: &[Sym], side: Side, p: &Params, r: &TickResult
                 rec["lot2"]["tl"] = serde_json::json!([ms, px]);
             }
         }
+        // TK-773b (`jw`): сделка по сигналу линии — порог линии и e1 (третий лот)
+        if x.line_px != 0 {
+            rec["line_px_e8"] = x.line_px.into();
+            if let Some(t3) = &x.lot3 {
+                rec["lot3"] = serde_json::json!({
+                    "entry_ms": t3.entry_ms, "entry_px_e8": t3.entry_px, "exit_ms": t3.exit_ms,
+                    "kind": t3.kind.name(), "takes": t3.takes,
+                    "legs": t3.legs.iter().map(|l| serde_json::json!([l.ms, l.px, l.u, l.maker])).collect::<Vec<_>>(),
+                });
+            }
+        }
         t.push_str(&rec.to_string());
         t.push('\n');
     }

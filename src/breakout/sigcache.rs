@@ -103,6 +103,13 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         fq_b_pm,
         ra_pm,
         ra_w,
+        // TK-773b: сигналы линии в кэш не идут (`key` — `None` при `jw > 0`)
+        jw_pct: _,
+        jk: _,
+        jg_min: _,
+        ja_min: _,
+        jx_pm: _,
+        jd_pm: _,
     } = cfg;
     let LevelCfg {
         tf_min,
@@ -303,6 +310,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
                 far: i64_at(36),
                 ws: b[44] != 0,
                 nxt: i64_at(45),
+                lx: 0,
             }
         })
         .collect();
@@ -374,7 +382,8 @@ impl SigCache {
     /// Ключ задания; `None` — задание не кэшируется (`ap != 0`).
     pub fn key(&self, cfg: &SigCfg, side: Side) -> Option<String> {
         // `ap` и `fg` (TK-669: счётчики приостановок в записи не хранятся) в кэш сигналов не идут
-        if cfg.ap != 0 || cfg.fg_m != 0 {
+        // TK-773b (`jw`): сигналы линии (`TSig::lx`) в запись не сериализуются
+        if cfg.ap != 0 || cfg.fg_m != 0 || cfg.jw_pct != 0 {
             return None;
         }
         let mut h = Sha256::new();
