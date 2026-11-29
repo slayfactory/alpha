@@ -5,7 +5,7 @@
 # Печатает число сделок, Σ $ и время шагов; цель — ≤ 10 мин на круг (движок ≈ 20 с, упаковка ≈ 1 мин, остальное — выкладка).
 #   --bin   бинарь движка на srv (по умолчанию движок страницы /data/p42-live/bin/alpha — ссылка, md5 в :8090/VERSION, TK-764; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
 #   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt
-#   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d30)
+#   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d60)
 #   --lo / --hi  сутки входа ISO (по умолчанию 2026-09-25 … 2026-11-24 — два месяца, TK-767)
 #   --funnel  TK-749: воронка уровней — ключ окружения `P42_FUNNEL=<--lo>:<--hi>` (один вариант; файлы `short-funnel*.csv` рядом со сделками); без него прогон прежний
 #   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
@@ -14,7 +14,7 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d30; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
+BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
 while [ $# -gt 0 ]; do
   case $1 in
     --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;;
@@ -56,5 +56,5 @@ lap "код выложен"
 UNIT=rv-run-$TAG
 ssh "${KEY[@]}" "$HOST" "systemctl reset-failed $UNIT 2>/dev/null; systemd-run --quiet --wait --pipe --unit $UNIT -p MemoryMax=40G -p CPUQuota=${CPUQ:-490}% -p Nice=10 -E THR=${THR:-7} -E NOPAGE=$NOPAGE $FUNENV bash /data/p42-review/code/review_srv.sh '$TAG' '$BIN' '$KEYS' '$LO' '$HI'" 2>&1 | tee /tmp/review-loop-$TAG.log
 rc=${PIPESTATUS[0]}
-lap "готово (rc=$rc): http://5.231.25.224:8090/#trades — вкладка «30 дней»"
+lap "готово (rc=$rc): http://5.231.25.224:8090/#trades — вкладка «Сделки»"
 exit "$rc"

@@ -30,7 +30,7 @@ TK743 = os.environ.get("TK743_ROOT", "/data/p42-tk743/trades")
 PRE_MIN, PRE_PAD, POST_MIN = 14 * 1440, 1440, 1440
 RES = T.RES
 KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени"}
-PERIOD_RU = {"D30": "30 дней", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
+PERIOD_RU = {"D30": "прогон review_loop", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
 
 
 def r(x, d):
@@ -118,16 +118,13 @@ def build_trades(page):
     os.makedirs(out)
     a = T.load("nt", T.ALLW, with_sigsx=True)
     t0 = {w: int(a["t0"][np.nonzero(a["win"] == w)[0][0]]) for w in T.ALLW}
-    # TK-745: заявки и уровни сетапа — из журнала движка TK-743 (V0nt на всех окнах, сделки те же байт в байт)
-    srcs = [(rows, O.load_orderlog(TK743, "tk743-nt", T.CID["nt"], t0, T.ALLW))]
-    # TK-745: набор «30 дней» — свежий прогон `review_loop.sh` (res/trades.json прогона + его журнал); его сделки идут в index.json после прежних (№ с 1000), период D30
+    # TK-767: на странице только набор прогона `review_loop.sh` (владелец 29.11: «какие остальные мне два месяца нужны»); старые периоды FJ/SEL/JAN/N1 и журнал TK-743 не берутся
     rv = os.environ.get("TK745_REVIEW", "")
-    rv_meta = None
-    if rv:
-        rv_meta = json.load(open(rv + "/meta.json", encoding="utf-8"))
-        rows2 = json.load(open(rv + "/res/trades.json", encoding="utf-8"))
-        # TK-767: на странице только этот набор (владелец 29.11: «какие остальные мне два месяца нужны») — старые периоды FJ/SEL/JAN/N1 не упаковываются
-        srcs = [(rows2, O.load_orderlog(rv + "/trades", rv_meta["prefix"], rv_meta["cid"], t0, rv_meta["wins"]))]
+    if not rv:
+        sys.exit("нет TK745_REVIEW=<каталог прогона review_loop.sh> — «Сделки» показывают только его набор (TK-767)")
+    rv_meta = json.load(open(rv + "/meta.json", encoding="utf-8"))
+    rows2 = json.load(open(rv + "/res/trades.json", encoding="utf-8"))
+    srcs = [(rows2, O.load_orderlog(rv + "/trades", rv_meta["prefix"], rv_meta["cid"], t0, rv_meta["wins"]))]
     allrows = [(rw, lg) for rows_, lg in srcs for rw in rows_]
     trades, sizes, ocheck, nord, nlv = [], [], {}, 0, 0
     hist, dsum = {}, 0
