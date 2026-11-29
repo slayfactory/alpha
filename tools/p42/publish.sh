@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# TK-764 (аудит B1, B2): единственная выкладка кода страницы П-42 :8090 — из одного SHA git, всё сразу: приложение trades-app (funnel.*, trades.*), исходники страницы
+# (шаблон, tk593_page.py, мосты tk684_fan.js / tk741_trades.js, схема), сервер ml_page_server.py; пересобирает index.html (данные data/ не пересчитываются), перезапускает юнит,
+# пишет /data/pages/ml/VERSION (SHA, время, движок страницы, md5 каждого выложенного файла; подвал страницы показывает SHA и время) и сверяет md5 отданного :8090 с git / сборкой.
+#   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild]
+# Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master. Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
+# готовый dist того же дерева trades-app (dist/BUILD_TREE) не пересобирается (--rebuild — пересобрать).
+# Движок страницы (B3): /data/p42-live/bin/alpha — ссылка на бинарь, которым посчитан набор «30 дней» «Сделок»; review_loop.sh по умолчанию считает им же; md5 — в VERSION.
+# Данные — отдельно: «Сделки» — review_loop.sh, «Воронка» — tk749_publish.sh / tk754_publish.sh (только данные), «Эквити» / «Признаки» / веер — ml_page_update.sh.
+set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
+cd "$(dirname "$0")"
+SHA=HEAD; REBUILD=0
+while [ $# -gt 0 ]; do case $1 in --sha) SHA=$2; shift 2;; --rebuild) REBUILD=1; shift;; *) echo "неизвестный ключ $1"; sed -n 2,9p "$0"; exit 2;; esac; done
+SHA=$(git rev-parse --verify "$SHA^{commit}")
+[ -z "$(git status --porcelain -- .)" ] || { echo "tools/p42 не чистое — сначала коммит (выкладывается только коммит)"; git status --short -- . | head; exit 2; }
+git merge-base --is-ancestor master "$SHA" || { echo "$SHA не содержит master — сначала git merge master"; exit 2; }
+KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
+HOST=root@5.231.25.224
+ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090
+LIVE=/data/p42-live/bin/alpha; LIVE_TARGET=/data/p42-tk747/bin/alpha-tk747      # первая установка ссылки: бинарь набора «30 дней» (TK-760, md5 7587c7bd)
+SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk684_fan.js tk741_trades.js ml_page_server.py)
+TREE=$(git rev-parse "$SHA:tools/p42/trades-app")
+if [ "$REBUILD" = 1 ] || [ "$(cat trades-app/dist/BUILD_TREE 2>/dev/null)" != "$TREE" ]; then
+  BUILD_SHA=$SHA bash trades-app/build.sh > /tmp/publish-app-build.log 2>&1 || { tail -25 /tmp/publish-app-build.log; exit 3; }
+fi
+[ "$(cat trades-app/dist/BUILD_TREE)" = "$TREE" ] || { echo "dist не той сборки"; exit 3; }
+APP=$(cd trades-app/dist && ls | grep -v '^BUILD_TREE$')
+for f in funnel.js funnel.css trades.js trades.css; do echo "$APP" | grep -qx "$f" || { echo "в dist нет $f"; exit 3; }; done
+# ожидаемые md5: исходники — блобы git, приложение — dist этой сборки
+EXP=$( { for f in "${SRC[@]}"; do echo "$(git cat-file blob "$SHA:tools/p42/$f" | md5sum | cut -d' ' -f1)  _src/$f"; done
+         for f in $APP; do echo "$(md5sum < trades-app/dist/$f | cut -d' ' -f1)  trades-app/$f"; done; } )
+git -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" "${SRC[@]}" | ssh "${KEY[@]}" "$HOST" "mkdir -p $SRCD && tar -x -C $SRCD"
+tar -c -C trades-app/dist $APP | ssh "${KEY[@]}" "$HOST" "rm -rf $ROOT/trades-app.new && mkdir -p $ROOT/trades-app.new && tar -x -C $ROOT/trades-app.new"
+TIME=$(date -u +%Y-%m-%dT%H:%MZ)
+ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME bash -s" <<REMOTE
+set -e
+cd \$ROOT
+# приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся)
+rm -rf trades-app.old; [ ! -d trades-app ] || mv trades-app trades-app.old; mv trades-app.new trades-app; rm -rf trades-app.old
+[ -e \$LIVE ] || { mkdir -p \$(dirname \$LIVE) && ln -s \$LIVE_TARGET \$LIVE; }
+/opt/venv/bin/python \$SRCD/tk593_page.py \$SRCD/tk593_template.html \$ROOT
+md5sum \$SRCD/ml_page_server.py | cut -d' ' -f1 > \$SRCD/.server.md5
+{ echo "sha=\$SHA"; echo "time=\$TIME"; echo "engine=\$(readlink -f \$LIVE)"; echo "engine_md5=\$(md5sum < \$LIVE | cut -d' ' -f1)"
+  cat <<'EXP'
+$EXP
+EXP
+  echo "\$(md5sum < index.html | cut -d' ' -f1)  index.html"; } > VERSION.new && mv -f VERSION.new VERSION
+systemctl restart \$UNIT
+for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null http://127.0.0.1:\$PORT/VERSION && break; sleep 0.5; done
+REMOTE
+# сверка: md5 того, что отдаёт :8090, против git / сборки (VERSION)
+V=$(curl -sf "http://5.231.25.224:$PORT/VERSION")
+SRCMD5=$(ssh "${KEY[@]}" "$HOST" "cd $SRCD && md5sum ${SRC[*]} | sed 's|  |  $SRCD/|'")      # сервер страницы и исходники — с диска srv (их не отдаёт :8090)
+bad=0
+while read -r m f; do
+  case $f in _src/*) got=$(echo "$SRCMD5" | awk -v f="/data/pages/$f" '$2 == f {print $1}');; *) got=$(curl -sf "http://5.231.25.224:$PORT/$f" | md5sum | cut -d' ' -f1);; esac
+  [ "$got" = "$m" ] || { echo "РАСХОЖДЕНИЕ $f: отдано $got, ждали $m"; bad=1; }
+done <<< "$(echo "$V" | grep -E '^[0-9a-f]{32}  ')"
+echo "$V" | head -4
+[ "$bad" = 0 ] && echo "md5: все $(echo "$V" | grep -cE '^[0-9a-f]{32}  ') файлов = $SHA" || exit 4
+echo "страница: http://5.231.25.224:$PORT/"

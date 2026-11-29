@@ -222,6 +222,7 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 .cf-na .cf-k,.cf-na .cf-v{opacity:.6}
 .cf-list summary{cursor:pointer;color:var(--accent)}
 .cf-coins{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mfg);margin-top:4px}
+.page-version{max-width:1400px;margin:24px auto 12px;padding:0 16px;font:11px/1.4 ui-monospace,monospace;color:var(--mfg)}
 </style>
 </head>
 <body>
@@ -744,6 +745,13 @@ function init() {
   setTimeout(() => trAssets().catch(() => {}), 800);      // TK-742: приложение «Сделки» подгружается заранее — вкладка открывается сразу
 }
 init();
+// TK-764: подвал — версия выкладки (VERSION пишет tools/p42/publish.sh: SHA git и время)
+fetch('VERSION', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
+  const kv = Object.fromEntries(t.split('
+').filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  if (kv.sha) document.getElementById('page-version').textContent = 'версия ' + kv.sha.slice(0, 9) + ' · ' + (kv.time || '') + (kv.engine_md5 ? ' · движок ' + kv.engine_md5.slice(0, 8) : '');
+}).catch(() => {});
 </script>
+<footer id="page-version" class="page-version"></footer>
 </body>
 </html>

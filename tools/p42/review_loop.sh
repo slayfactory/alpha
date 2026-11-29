@@ -3,18 +3,18 @@
 #   bash tools/p42/review_loop.sh [--bin <бинарь на srv>] [--keys "<k=v …>"] [--tag <метка>] [--lo ISO --hi ISO] [--app]
 # Один круг: выкладывает код на srv → движок на окнах wc + n1 (юнит rv-run, `--keep-trades --keep-orders`) → строки сделок, заявки и уровни сетапа → data/trades страницы :8090.
 # Печатает число сделок, Σ $ и время шагов; цель — ≤ 10 мин на круг (движок ≈ 20 с, упаковка ≈ 1 мин, остальное — выкладка).
-#   --bin   бинарь движка на srv (по умолчанию /data/p42-tk743/bin/alpha-tk743; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
+#   --bin   бинарь движка на srv (по умолчанию движок страницы /data/p42-live/bin/alpha — ссылка, md5 в :8090/VERSION, TK-764; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
 #   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt
 #   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d30)
 #   --lo / --hi  сутки входа ISO (по умолчанию 2026-10-26 … 2026-11-24 — последние 30 суток подготовленных окон wc / n1)
 #   --funnel  TK-749: воронка уровней — ключ окружения `P42_FUNNEL=<--lo>:<--hi>` (один вариант; файлы `short-funnel*.csv` рядом со сделками); без него прогон прежний
 #   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
 #   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
-#   --app   пересобрать и выложить приложение «Сделки» (София, ≈ 25 с) — после правок tools/p42/trades-app
+#   --app   выложить код страницы из коммита (publish.sh, TK-764: приложение, шаблон, сервер, VERSION) — после правок tools/p42/trades-app
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-tk743/bin/alpha-tk743; KEYS=""; TAG=d30; LO=2026-10-26; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
+BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d30; LO=2026-10-26; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
 while [ $# -gt 0 ]; do
   case $1 in
     --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;;
@@ -28,12 +28,30 @@ HOST=root@5.231.25.224
 T0=$(date +%s)
 lap() { echo "[$(( $(date +%s) - T0 )) с] $*"; }
 if [ "$APP" = 1 ]; then
-  bash trades-app/build.sh > /tmp/review-app-build.log 2>&1 || { tail -20 /tmp/review-app-build.log; exit 3; }
-  tar -c -C trades-app/dist . | ssh "${KEY[@]}" "$HOST" "mkdir -p /data/pages/ml/trades-app && rm -f /data/pages/ml/trades-app/* && tar -x -C /data/pages/ml/trades-app"
-  lap "приложение собрано и выложено"
+  bash publish.sh || exit 3
+  lap "код страницы выложен (publish.sh)"
 fi
-# код на srv (LF; каталоги и архивы не берём)
-[ "$SYNC" = 1 ] && tar -cz *.py *.sh *.json *.js 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && tar -xz -C /data/p42-review/code && cd /data/p42-review/code && sed -i "s/\r$//" *.py *.sh'
+# код на srv (LF; каталоги и архивы не берём). TK-764 (C1): только изменённые файлы — md5 здесь (без CR у .py/.sh) против md5 на srv, один tar
+if [ "$SYNC" = 1 ]; then
+  CH=$(ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && cd /data/p42-review/code && md5sum *.py *.sh *.json *.js 2>/dev/null' | python -c '
+import glob, hashlib, sys
+have = {}
+for l in sys.stdin.read().splitlines():
+    if l.strip():
+        m, f = l.split(None, 1)
+        have[f.strip()] = m
+for f in sorted(set(glob.glob("*.py") + glob.glob("*.sh") + glob.glob("*.json") + glob.glob("*.js"))):
+    b = open(f, "rb").read()
+    if f.endswith((".py", ".sh")):
+        b = b.replace(b"\r\n", b"\n")
+    if have.get(f) != hashlib.md5(b).hexdigest():
+        print(f)')
+  if [ -n "$CH" ]; then
+    LF=$(echo "$CH" | grep -E '\.(py|sh)$' | tr '\n' ' ' || true)
+    tar -c $CH | ssh "${KEY[@]}" "$HOST" "cd /data/p42-review/code && tar -x && { [ -z '$LF' ] || sed -i 's/\r\$//' $LF; }"
+  fi
+  echo "код: изменённых файлов $(echo -n "$CH" | grep -c . || true)"
+fi
 lap "код выложен"
 UNIT=rv-run-$TAG
 ssh "${KEY[@]}" "$HOST" "systemctl reset-failed $UNIT 2>/dev/null; systemd-run --quiet --wait --pipe --unit $UNIT -p MemoryMax=40G -p CPUQuota=${CPUQ:-490}% -p Nice=10 -E THR=${THR:-7} -E NOPAGE=$NOPAGE $FUNENV bash /data/p42-review/code/review_srv.sh '$TAG' '$BIN' '$KEYS' '$LO' '$HI'" 2>&1 | tee /tmp/review-loop-$TAG.log
