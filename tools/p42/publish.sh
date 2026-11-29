@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-764 (аудит B1, B2): единственная выкладка кода страницы П-42 :8090 — из одного SHA git, всё сразу: приложение trades-app (funnel.*, trades.*), исходники страницы
-# (шаблон, tk593_page.py, мосты tk684_fan.js / tk741_trades.js, схема), сервер ml_page_server.py; пересобирает index.html (данные data/ не пересчитываются), перезапускает юнит,
+# (шаблон, tk593_page.py, мост tk741_trades.js, схема), сервер ml_page_server.py; пересобирает index.html (данные data/ не пересчитываются), перезапускает юнит,
 # пишет /data/pages/ml/VERSION (SHA, время, движок страницы, md5 каждого выложенного файла; подвал страницы показывает SHA и время) и сверяет md5 отданного :8090 с git / сборкой.
 #   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback]
 # Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master (откат на старый SHA — только с явным --rollback; прежнее приложение лежит в /data/pages/_prev/trades-app до следующей выкладки). Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
@@ -20,7 +20,7 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
 ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090; PREV=/data/pages/_prev      # PREV — вне раздаваемого каталога: заготовка новой сборки и прежнее приложение (откат), :8090 их не отдаёт
 LIVE=/data/p42-live/bin/alpha; LIVE_TARGET=/data/p42-tk747/bin/alpha-tk747      # первая установка ссылки: бинарь набора «30 дней» (TK-760, md5 7587c7bd)
-SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk684_fan.js tk741_trades.js ml_page_server.py)
+SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk741_trades.js ml_page_server.py)
 TREE=$(git rev-parse "$SHA:tools/p42/trades-app")
 if [ "$REBUILD" = 1 ] || [ "$(cat trades-app/dist/BUILD_TREE 2>/dev/null)" != "$TREE" ]; then
   BUILD_SHA=$SHA bash trades-app/build.sh > /tmp/publish-app-build.log 2>&1 || { tail -25 /tmp/publish-app-build.log; exit 3; }
