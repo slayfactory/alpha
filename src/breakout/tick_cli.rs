@@ -9,7 +9,7 @@ use super::levels::build_levels_tracked;
 use super::memo::MoveMemo;
 use super::orders::{write_orders_rows, SetupCtx, ORDERS_HEADER, SETUP_HEADER};
 use super::params::ExitCfg;
-use super::params::{parse_variant, Params, SigCfg};
+use super::params::{parse_variant_on, Params, SigCfg};
 use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
@@ -594,8 +594,22 @@ pub fn run(
     store: Option<StoreOpts>,
     sig_cache: Option<SigCacheOpts>,
     keep_orders: bool,
+    graph: Option<&Path>,
 ) -> Result<()> {
     let t0 = Instant::now();
+    // TK-776 (`--graph`): база вариантов — граф блоков (до загрузки данных: ошибка графа — сразу); строки вариантов — поверх
+    let base = match graph {
+        Some(g) => {
+            let p = super::graph::load(g)?;
+            eprintln!(
+                "граф {}: ключи «{}»",
+                g.display(),
+                super::graph::keys_line(&p)?
+            );
+            p
+        }
+        None => Params::base(),
+    };
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
     // TK-683: склад сделок (обход каталога) и отпечаток кэша сигналов (метаданные всех суток) — пока грузятся минутки, а не после них
     let files = data::cache_files(cache, only.as_deref())?;
@@ -632,7 +646,7 @@ pub fn run(
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        vs.push(parse_variant(line).with_context(|| line.to_string())?);
+        vs.push(parse_variant_on(line, &base).with_context(|| line.to_string())?);
     }
     if vs.is_empty() {
         bail!("нет вариантов");
@@ -644,6 +658,15 @@ pub fn run(
         }
         funnel::init(&v)?;
     }
+    // TK-775: переключатели правил входа «Сделок» — один вариант, без кэша сигналов, воронки и фильтра признаков; без `P42_SW` ничего не меняется
+    let sw_live = if std::env::var_os("P42_SW").is_some() {
+        if sig_cache.is_some() || funnel::on() || std::env::var_os("P42_UNIVERSE").is_some() {
+            bail!("P42_SW: без --sig-cache, P42_FUNNEL и P42_UNIVERSE");
+        }
+        Some(super::switches::init(&mut vs)?)
+    } else {
+        None
+    };
     if vs.iter().any(|(_, p)| p.sig.lv.bt) {
         if n_ex == 0 {
             bail!(
@@ -877,6 +900,12 @@ pub fn run(
         }
         eprintln!("{}", sc.summary());
     }
+    // TK-775: значения переключателей кандидат-минут (фаза 1)
+    let sw_map = if sw_live.is_some() {
+        super::switches::take(&syms)
+    } else {
+        HashMap::new()
+    };
     // фаза 2: портфель и исходы — задания (вариант, сторона) параллельно
     let tasks: Vec<(usize, Side)> = (0..vs.len())
         .flat_map(|i| sides.iter().map(move |&sd| (i, sd)))
@@ -962,24 +991,28 @@ pub fn run(
             let Some(&j) = job_idx.get(&(p.sig.clone(), side)) else {
                 bail!("{id}: нет задания сигналов");
             };
+            // TK-775 (`P42_SW`): портфель и дампы — по сигналам, сданным при своих значениях переключателей (как прогон без `P42_SW`)
+            let sw_sigs;
+            let base: &[TSig] = match &sw_live {
+                Some(lv) => {
+                    sw_sigs = super::switches::live_sigs(&sigs[j], &sw_map, lv);
+                    &sw_sigs
+                }
+                None => &sigs[j],
+            };
             // §13.21: фильтр признаков — кандидат отбрасывается до портфеля; дампы ниже остаются по полному потоку кандидатов
             let mut fstat = None;
             let filtered;
             let port_sigs: &[TSig] = match (&tab, p.filt.on()) {
                 (Some(t), true) => {
                     let c = t.col(&p.filt.name).context("нет столбца признака")?;
-                    let (v, st) = filter_sigs(
-                        &sigs[j],
-                        t,
-                        c,
-                        p.filt.hi == Some(true),
-                        p.filt.v.unwrap_or(0.0),
-                    );
+                    let (v, st) =
+                        filter_sigs(base, t, c, p.filt.hi == Some(true), p.filt.v.unwrap_or(0.0));
                     fstat = Some(st);
                     filtered = v;
                     &filtered
                 }
-                _ => &sigs[j],
+                _ => base,
             };
             // `P42_SIGSX_ONLY` (§13.18, v20): сетка суток длиннее окна сделок (COUNT_DAYS), портфель не считается — только сигналы и дампы.
             let t_run = std::time::Instant::now();
@@ -1002,10 +1035,10 @@ pub fn run(
             );
             if p.exit.keep_orders {
                 write_orders(&dir, &syms, side, &r)?;
-                write_setup(&dir, &syms, side, p, &sigs[j], &r)?;
+                write_setup(&dir, &syms, side, p, base, &r)?;
             }
             if funnel::on() {
-                write_funnel(&dir, &syms, side, &sigs[j], &r)?;
+                write_funnel(&dir, &syms, side, base, &r)?;
             }
             if p.exit.tape_entry() {
                 write_entry_rej(&dir, &syms, side, &r)?;
@@ -1020,13 +1053,13 @@ pub fn run(
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v.split_once(':').context("P42_SIGS=<от>:<до>")?;
                 let days = (a.parse::<usize>()?, b.parse::<usize>()?);
-                write_sigs(&dir, &syms, side, &sigs[j], &p.exit, &src, days)?;
+                write_sigs(&dir, &syms, side, base, &p.exit, &src, days)?;
             }
             if let Some(v) = std::env::var_os("P42_SIGSX") {
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v.split_once(':').context("P42_SIGSX=<от>:<до>")?;
                 let days = (a.parse::<usize>()?, b.parse::<usize>()?);
-                write_sigsx(&dir, &syms, side, p, &sigs[j], days)?;
+                write_sigsx(&dir, &syms, side, p, base, days)?;
             }
             if let Some(v) = std::env::var_os("P42_EXC") {
                 let v = v.to_string_lossy().into_owned();
@@ -1037,7 +1070,7 @@ pub fn run(
                     &dir,
                     &syms,
                     side,
-                    &sigs[j],
+                    base,
                     &p.exit,
                     &src,
                     a.parse()?,
@@ -1046,6 +1079,28 @@ pub fn run(
             }
             if std::env::var_os("P42_LEVELS").is_some() {
                 write_levels(&dir, &syms, side, p)?;
+            }
+            if let Some(lv) = &sw_live {
+                let free = super::switches::free(&p.port);
+                let fr = run_tick_xb(
+                    &syms, &sigs[j], side, &p.exit, &free, &src, p.mk, p.ek, p.xb,
+                );
+                super::switches::write(&dir, &syms, side, p, lv, &sw_map, &fr)?;
+                // сделки без ограничений портфеля и их сигналы — в форматах прогона (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
+                let swd = dir.join("sw");
+                fs::create_dir_all(&swd)?;
+                write_outputs(&swd, &syms, side, &fr)?;
+                let keys: std::collections::HashSet<(u16, u32, i64)> = fr
+                    .trades
+                    .iter()
+                    .map(|x| (x.sym, x.level, x.sig_ms))
+                    .collect();
+                let fs_sigs: Vec<TSig> = sigs[j]
+                    .iter()
+                    .filter(|s| keys.contains(&(s.sym, s.level, s.ms)))
+                    .copied()
+                    .collect();
+                write_sigsx(&swd, &syms, side, p, &fs_sigs, (0, usize::MAX))?;
             }
             if std::env::var_os("P42_DETAIL").is_some() {
                 write_detail(&dir, &syms, side, p, &r)?;
@@ -1071,7 +1126,7 @@ pub fn run(
                 "trades": n, "hard_stops": stops, "net_total": total_net,
                 "rej_[consumed,busy,coin_pause,global_pause,cap,no_outcome]": r.rej,
                 "signals_AB": ctr[j].signals, "cand_minutes": ctr[j].cands,
-                "missing_days": ctr[j].missing_days, "signals_total": sigs[j].len(),
+                "missing_days": ctr[j].missing_days, "signals_total": base.len(),
             });
             if p.sig.ap != 0 {
                 meta["ap_wrong_signals"] = ctr[j].ap_wrong.into();

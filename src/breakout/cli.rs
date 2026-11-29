@@ -85,6 +85,14 @@ pub enum BreakoutCommand {
         /// `<side>-setup.csv` (уровни сетапа каждой сделки). Сделки и деньги те же байт в байт; без ключа файлов нет.
         #[arg(long)]
         keep_orders: bool,
+        /// TK-776: граф блоков `graph.json` v1 — база вариантов вместо витрины; ключи строки варианта — поверх блоков.
+        #[arg(long)]
+        graph: Option<PathBuf>,
+    },
+    /// TK-776: граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`).
+    Graph {
+        #[command(subcommand)]
+        cmd: GraphCommand,
     },
     /// TK-607: однократное заполнение склада суточных сделок по каталогам zip (разжатие в процессе с проверкой CRC32 zip, один разбор
     /// движка, запись). `P42_T0` — не позже самой ранней даты. Лежащие файлы пропускаются.
@@ -123,6 +131,62 @@ pub enum BreakoutCommand {
         #[arg(long = "set")]
         set: Vec<String>,
     },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GraphCommand {
+    /// Строка ключей движка (`k=v …`, как в `--variants` без id) → `graph.json` v1: все ключи всех блоков.
+    Export {
+        #[arg(long, allow_hyphen_values = true)]
+        keys: String,
+        #[arg(long)]
+        name: String,
+        #[arg(long, default_value = "short")]
+        side: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Граф → строка ключей (отличия от витрины) и `Debug` параметров; `--keys` — поверх графа, как строка варианта.
+    Lower {
+        graph: PathBuf,
+        #[arg(long, default_value = "", allow_hyphen_values = true)]
+        keys: String,
+    },
+}
+
+fn graph_cmd(cmd: GraphCommand) -> Result<()> {
+    use super::graph;
+    use super::params::parse_variant_on;
+    match cmd {
+        GraphCommand::Export {
+            keys,
+            name,
+            side,
+            out,
+        } => {
+            let (_, p) = parse_variant(&format!("g {keys}"))?;
+            let text = graph::export(&p, &name, &side, &keys)?;
+            let back = graph::lower(&serde_json::from_str(&text)?)?;
+            if format!("{back:?}") != format!("{p:?}") || back != p {
+                bail!("граф: выгрузка → опускание не равно ключам (ошибка выгрузки)");
+            }
+            fs::write(&out, text).with_context(|| out.display().to_string())?;
+            println!(
+                "{}: блоков {}, ключи «{}»",
+                out.display(),
+                graph::BLOCKS.len(),
+                graph::keys_line(&p)?
+            );
+            Ok(())
+        }
+        GraphCommand::Lower { graph: g, keys } => {
+            let base = graph::load(&g)?;
+            let (_, p) = parse_variant_on(&format!("g {keys}"), &base)?;
+            println!("{}", graph::keys_line(&p)?);
+            println!("{p:?}");
+            Ok(())
+        }
+    }
 }
 
 pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
@@ -164,6 +228,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tick_store_min_free_gb,
             sig_cache,
             keep_orders,
+            graph,
         } => super::tick_cli::run(
             &cache,
             &trades,
@@ -183,7 +248,9 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 min_free_gb: tick_store_min_free_gb,
             }),
             keep_orders,
+            graph.as_deref(),
         ),
+        BreakoutCommand::Graph { cmd } => graph_cmd(cmd),
         BreakoutCommand::StoreFill {
             trades,
             store,

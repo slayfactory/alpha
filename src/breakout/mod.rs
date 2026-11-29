@@ -21,6 +21,7 @@ pub mod data;
 pub mod feat;
 pub mod ftab;
 pub mod funnel;
+pub mod graph;
 pub mod jline;
 pub mod levels;
 pub mod memo;
@@ -31,6 +32,7 @@ pub mod sigcache;
 pub mod signals;
 pub mod store;
 pub mod store_fill;
+pub mod switches;
 pub mod tick;
 pub mod tick_cli;
 pub mod trade;
@@ -45,6 +47,8 @@ mod lx_tests;
 mod sigcache_tests;
 #[cfg(test)]
 mod store_tests;
+#[cfg(test)]
+mod switches_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -3,6 +3,8 @@
 
   python3 review_cells.py build <каталог прогона> <метка> ["k=v k=v …"]   # набор `rv-<метка>` в <каталог>/mass.sqlite, номер клетки 7450001
   python3 review_cells.py show  ["k=v …"]                                  # ключ клетки и строка движка без записи
+  python3 review_cells.py line  ["k=v …"]                                  # TK-776: только строка движка (для `alpha breakout graph export --keys`)
+  python3 review_cells.py build <каталог> <метка> ["k=v …"] --graph         # TK-776 (`review_loop.sh --graph`): строка клетки — только ключи `--keys`; база — граф (`--graph` движка, P42_GRAPH)
 
 Ключи — как в строке движка (`cells.split_ckey`): `fh=0` — V1 (TK-744), `tt=…`, `bm=…` и т.д.; без `--keys` — ровно V0nt (сделки те же, что `tk741-nt`).
 """
@@ -46,8 +48,15 @@ def row_for(tag, keys):
     return "rv-" + tag, ("rv-" + tag, CID, "short", r[2], r[3], r[4], r[5], r[6], 0, 0.0, None, 0, r[11])
 
 
-def cmd_build(root, tag, keys):
-    cellset, row = row_for(tag, keys)
+def row_for_graph(tag, keys):
+    """TK-776: клетка поверх графа — в строке только ключи `--keys` (движок кладёт их поверх блоков графа); бинарь клетки — как у `row_for`."""
+    import cells as c
+    line = " ".join("%s=%s" % kv for kv in keys.items())
+    return "rv-" + tag, ("rv-" + tag, CID, "short", "graph " + line, line, c.sig_of(line), "[]", "", 0, 0.0, None, 0, c.BIN["short"])
+
+
+def cmd_build(root, tag, keys, graph=False):
+    cellset, row = (row_for_graph if graph else row_for)(tag, keys)
     import cellset as cl
     import mass as ms
     os.makedirs(root, exist_ok=True)
@@ -68,7 +77,12 @@ def cmd_build(root, tag, keys):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["build"]:
-        sys.exit(cmd_build(a[1], a[2], parse_keys(a[3] if len(a) > 3 else "")))
+        g = "--graph" in a
+        a = [x for x in a if x != "--graph"]
+        sys.exit(cmd_build(a[1], a[2], parse_keys(a[3] if len(a) > 3 else ""), g))
+    if a[:1] == ["line"]:
+        print(row_for("line", parse_keys(a[1] if len(a) > 1 else ""))[1][4])
+        sys.exit(0)
     if a[:1] == ["show"]:
         cs, r = row_for("show", parse_keys(a[1] if len(a) > 1 else ""))
         print(r[3], "\n", r[4])
