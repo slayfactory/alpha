@@ -45,7 +45,7 @@ def modes(dry):
 
 
 def sem_of(parts):
-    import tk674_axes as ax
+    import axes_def as ax
     return "&".join(sorted("%s%s%s" % (f, o, ax.num(x)) for f, o, x in parts))
 
 

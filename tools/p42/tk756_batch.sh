@@ -14,5 +14,5 @@ while [ $# -gt 0 ]; do
 done
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
-tar -cz *.py *.sh *.json *.js *.tsv 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-tk756/code /data/p42-tk756/runs && tar -xz -C /data/p42-tk756/code && cd /data/p42-tk756/code && sed -i "s/\r$//" *.py *.sh *.tsv'
+tar -cz *.py *.sh *.json *.js *.tsv -C ../../.claude/skills/alpha-research/scripts selection_bias.py 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-tk756/code /data/p42-tk756/runs && tar -xz -C /data/p42-tk756/code && cd /data/p42-tk756/code && sed -i "s/\r$//" *.py *.sh *.tsv'
 ssh "${KEY[@]}" "$HOST" "systemctl reset-failed tk756-run 2>/dev/null; systemd-run --quiet --wait --pipe --unit tk756-run -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 -E THR=${THR:-7} bash -c 'bash /data/p42-tk756/code/tk756_srv.sh /data/p42-tk756/code/$MAN $BIN $LO $HI $ONLY 2>&1 | tee -a /data/p42-tk756/batch.log'" 2>&1

@@ -145,4 +145,4 @@ DSR (суточный Шарп ряда Σ $ отобранных сделок, 
 
 ## Артефакты
 
-Код — `tools/p42/tk735_run.py` (prep, search, decide, outcomes), `tk735_search.py`, `tk735_out.py`, `tk735_lib.py`; `tk735_prints.py` (печати), `tk735_phi_check.py` (сверка Φ); тесты — `tools/p42/test_tk735.py` (19 проходят на srv); приложение — `p42-step9v-baskets-appendix-2026-11-28.md`. Данные — srv `/data/p42-tk735/res/` (`search-*.npy`, `decide-*.json`, `outcomes.json`), БД `/data/p42-tk735/tk735.sqlite` (`t735_prop`, `t735_centroid`, `t735_basket`, `t735_split`, `t735_outcome`), заморозка `docs/research/freeze/tk735-frozen.json`.
+Код — `tools/p42/archive/tk735_run.py` (prep, search, decide, outcomes), `tk735_search.py`, `tk735_out.py`, `tk735_lib.py`; `tk735_prints.py` (печати), `tk735_phi_check.py` (сверка Φ); тесты — `tools/p42/archive/test_tk735.py` (19 проходят на srv); приложение — `p42-step9v-baskets-appendix-2026-11-28.md`. Данные — srv `/data/p42-tk735/res/` (`search-*.npy`, `decide-*.json`, `outcomes.json`), БД `/data/p42-tk735/tk735.sqlite` (`t735_prop`, `t735_centroid`, `t735_basket`, `t735_split`, `t735_outcome`), заморозка `docs/research/freeze/tk735-frozen.json`.

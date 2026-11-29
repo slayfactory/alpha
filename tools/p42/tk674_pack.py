@@ -156,7 +156,7 @@ def cmd_pack_batch():
     после проверки."""
     import json
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import tk674_axes as ax
+    import axes_def as ax
     batch, side = os.environ["TK674_BATCH"], os.environ["TK674_SIDES"]
     level = os.environ.get("TK674_LEVEL", "3")
     suf = sys.argv[sys.argv.index("--suf") + 1] if "--suf" in sys.argv else ax.SUF2 + level + batch      # FSUF = str(LEVEL) + BATCH (tk674_run: SUF = ax.SUF2 + FSUF); `--suf bsx` — шаг 3

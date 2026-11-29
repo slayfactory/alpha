@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # TK-741 (В-192): цепочка движка на srv — V0 (tt=20) и V0nt (tt=0) на 10 окнах, одна клетка шорта; код и движок — как в TK-736 (`tk736_run.sh`).
 #   systemd-run --unit tk741-run -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 -p WorkingDirectory=/data/p42-tk741/code bash /data/p42-tk741/code/tk741_run.sh v0 nt
-# Перед запуском: `systemctl list-units 'tk739*'` пуст (иначе ждать, не останавливать). Повтор безопасен: готовые партии tk700_mass.py пропускает.
+# Перед запуском: `systemctl list-units 'tk739*'` пуст (иначе ждать, не останавливать). Повтор безопасен: готовые партии mass.py пропускает.
 set -uo pipefail
 C=/data/p42-tk741/code; LOG=/data/p42-tk741/log; KEEP=/data/p42-tk741/trades
 PY=/data/tk592/venv/bin/python; DB=/data/p42-tk741/mass741.sqlite
@@ -13,9 +13,9 @@ cd "$C" || exit 1
 mkdir -p "$LOG" "$KEEP"
 T0=$(date +%s)
 say() { echo "$(date -u +%FT%TZ) [$(( $(date +%s) - T0 )) s] $*" | tee -a "$LOG/run.log"; }
-mass() {   # run-id, остальное — аргументы tk700_mass.py run
+mass() {   # run-id, остальное — аргументы mass.py run
   local R=$1; shift
-  $PY tk700_mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
+  $PY mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
   local rc=$?; say "$R rc=$rc: $(tail -1 "$LOG/$R.log" | cut -c1-200)"; return $rc
 }
 say "старт: $*; движок $TK700_ENGINE"

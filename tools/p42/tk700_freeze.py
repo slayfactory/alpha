@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-700: заморозка кандидатов TK-674 для проверки на отложенных месяцах (январь–июнь 2026, В-170). Формат — как tk691-frozen.json (версия, ссылки на файлы с sha256, бинарь, вселенная, окна, клетки, правила чтения),
-ключ замка «одно чтение» — sha256 этого файла (`tk700_lock.py`). Ключи клеток и фильтры — как в БД летописи (`tk674_axes.canon`), пороги — абсолютные числа в ключе `F=…`.
+ключ замка «одно чтение» — sha256 этого файла (`tk700_lock.py`). Ключи клеток и фильтры — как в БД летописи (`axes_def.canon`), пороги — абсолютные числа в ключе `F=…`.
 
   python3 tk700_freeze.py make --cell long:'<ckey>' [--cell short:'<ckey>' …] --bin <бинарь> --asm /data/p42-tk700/p671/asm --out docs/research/freeze/tk700-frozen.json
         [--thr res/thr674-c539.json --thr res/thr680.json …] [--uni c539 --ref-win '01.07–13.11'] [--rule-file <текст правила решения>] [--wins m01,…,m06 | --dry]
@@ -8,7 +8,7 @@
   python3 tk700_freeze.py sha  <файл>
 
 `make` (на srv, БД `/data/chron/chron.sqlite` только чтение): для каждой клетки берёт строку БД (сторона, c539, окно июль–ноябрь) → полная строка движка `line`, md5 бинаря, прежние числа (справочно: сделки, Σ $, Sharpe);
-добавляет базу каждой стороны (клетка без фильтра, В-169 — сравнение «против базы»); фиксирует sha256 таблиц признаков (`--asm`), порогов (`--thr`), списков монет окон, кода (tk700_*.py, tk674_axes.py, tk674_stats.py) и числа окон.
+добавляет базу каждой стороны (клетка без фильтра, В-169 — сравнение «против базы»); фиксирует sha256 таблиц признаков (`--asm`), порогов (`--thr`), списков монет окон, кода (tk700_*.py, axes_def.py, tk674_stats.py) и числа окон.
 Таблицы признаков H1 строятся ДО заморозки (P&L они не содержат); заморозка закрепляет их sha, чтобы после чтения их нельзя было подменить. Файл неизменяем: новая версия — новый sha и новый замок."""
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import tk700_lock as lk  # noqa: E402
 import tk700_win as w7  # noqa: E402
 
 VERSION = "tk700-frozen-1"
-CODE_FILES = ("tk700_win.py", "tk700_lock.py", "tk700_holdout.py", "tk700_freeze.py", "tk674_axes.py", "tk674_stats.py", "tk604_stats.py", "tk638_post.py")
+CODE_FILES = ("tk700_win.py", "tk700_lock.py", "tk700_holdout.py", "tk700_freeze.py", "axes_def.py", "tk674_stats.py", "tk604_stats.py", "tk638_post.py")
 SIDE = {"long": "L", "short": "S"}
 
 
@@ -66,8 +66,8 @@ def db_cell(store, side, uni, win, ckey):
 
 
 def base_cell(side, uni):
-    """Клетка базы стороны (без фильтра): строка движка по `tk674_axes.cell_assign` + `u.extra` вселенной."""
-    import tk674_axes as ax
+    """Клетка базы стороны (без фильтра): строка движка по `axes_def.cell_assign` + `u.extra` вселенной."""
+    import axes_def as ax
     import tk643_run as t
     import tk625_run as r5
     u = r5.Uni(uni)
@@ -85,7 +85,7 @@ def cmd_make(a):
     if not a.no_db:
         import chron
         store = chron.Store(chron.connect(chron.SRV_DB, ro=True))
-    import tk674_axes as ax
+    import axes_def as ax
     for k, c in enumerate(a.cell):
         side, ckey = parse_cell(c)
         line, flt = split_ckey(ckey)

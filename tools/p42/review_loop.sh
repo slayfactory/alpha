@@ -33,7 +33,7 @@ if [ "$APP" = 1 ]; then
   lap "приложение собрано и выложено"
 fi
 # код на srv (LF; каталоги и архивы не берём)
-[ "$SYNC" = 1 ] && tar -cz *.py *.sh *.json *.js 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && tar -xz -C /data/p42-review/code && cd /data/p42-review/code && sed -i "s/\r$//" *.py *.sh'
+[ "$SYNC" = 1 ] && tar -cz *.py *.sh *.json *.js -C ../../.claude/skills/alpha-research/scripts selection_bias.py 2>/dev/null | ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && tar -xz -C /data/p42-review/code && cd /data/p42-review/code && sed -i "s/\r$//" *.py *.sh'
 lap "код выложен"
 UNIT=rv-run-$TAG
 ssh "${KEY[@]}" "$HOST" "systemctl reset-failed $UNIT 2>/dev/null; systemd-run --quiet --wait --pipe --unit $UNIT -p MemoryMax=40G -p CPUQuota=${CPUQ:-490}% -p Nice=10 -E THR=${THR:-7} -E NOPAGE=$NOPAGE $FUNENV bash /data/p42-review/code/review_srv.sh '$TAG' '$BIN' '$KEYS' '$LO' '$HI'" 2>&1 | tee /tmp/review-loop-$TAG.log

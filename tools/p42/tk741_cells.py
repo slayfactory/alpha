@@ -28,7 +28,7 @@ TT = {"v0": None, "nt": "0", "pr": "1"}     # значение `tt` этапа; 
 
 def anchor_row(stage):
     """(cid, side, ckey, line, sig, filt, feats, ref_n, ref_usd, ref_daily, db_id, bin) якоря s4; для nt `tt=20` → `tt=0` в ключе и в строке (последнее значение выигрывает)."""
-    import tk718_cells as c
+    import cells as c
     keys0, _ = c.split_ckey(c.ANCHOR["short"])
     if TT[stage] is not None:
         assert float(keys0["tt"]) == 20, keys0
@@ -47,8 +47,8 @@ def build_rows(stage):
 
 def cmd_build(a):
     cellset, row = build_rows(a.stage)
-    import tk700_cells as cl
-    import tk700_mass as ms
+    import cellset as cl
+    import mass as ms
     os.makedirs(ROOT, exist_ok=True)
     db = cl.connect(MASS741)
     db.executescript(ms.SCHEMA)

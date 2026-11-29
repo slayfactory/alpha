@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """П-42 §13.73.1 (TK-674): уровни n = 3, 4 карты осей — клетки комбинаций из n осей, счёт «есть / считаем» по БД летописи. Без движка и без P&L.
   python3 tk674_level.py count <n> [--rule <имя>]   — комбинации осей, разные клетки (канонические ключи), есть в БД / считаем, проходы сигналов, оценка часов
-Комбинация осей допустима, если все пары осей совместимы (`tk674_axes.compat`); клетка — произведение значений осей с теми же охранами `cell_assign`
-(t_low < t_high, min-лот ≥ 5 $, lx ≠ 0 только при tf = 60, пул × признак, стоп ≤ 5 %). Канонический ключ — `tk674_axes.canon` (составной фильтр — «F=…» по смыслу)."""
+Комбинация осей допустима, если все пары осей совместимы (`axes_def.compat`); клетка — произведение значений осей с теми же охранами `cell_assign`
+(t_low < t_high, min-лот ≥ 5 $, lx ≠ 0 только при tf = 60, пул × признак, стоп ≤ 5 %). Канонический ключ — `axes_def.canon` (составной фильтр — «F=…» по смыслу)."""
 from __future__ import annotations
 
 import itertools
@@ -12,7 +12,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tk674_axes as ax  # noqa: E402
+import axes_def as ax  # noqa: E402
 
 ROOT = os.environ.get("TK674_ROOT", "/data/p42-tk674")
 SIDENAME = {"L": "long", "S": "short"}

@@ -16,9 +16,9 @@ cd "$C" || exit 1
 mkdir -p "$LOG" "$KEEP"
 T0=$(date +%s)
 say() { echo "$(date -u +%FT%TZ) [$(( $(date +%s) - T0 )) s] $*" | tee -a "$LOG/gate.log"; }
-mass() {   # run-id, остальное — аргументы tk700_mass.py run
+mass() {   # run-id, остальное — аргументы mass.py run
   local R=$1; shift
-  $PY tk700_mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
+  $PY mass.py run --db "$DB" --run-id "$R" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$KEEP" "$@" >> "$LOG/$R.log" 2>&1
   local rc=$?; say "$R rc=$rc: $(tail -1 "$LOG/$R.log" | cut -c1-200)"; return $rc
 }
 say "старт гейта: V0nt, окна $WINS, движок $BIN md5 $BIN_MD5"
