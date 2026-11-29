@@ -30,7 +30,7 @@ for f in funnel.js funnel.css trades.js trades.css; do echo "$APP" | grep -qx "$
 # ожидаемые md5: исходники — блобы git, приложение — dist этой сборки
 EXP=$( { for f in "${SRC[@]}"; do echo "$(git cat-file blob "$SHA:tools/p42/$f" | md5sum | cut -d' ' -f1)  _src/$f"; done
          for f in $APP; do echo "$(md5sum < trades-app/dist/$f | cut -d' ' -f1)  trades-app/$f"; done; } )
-git -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" "${SRC[@]}" | ssh "${KEY[@]}" "$HOST" "mkdir -p $SRCD && tar -x -C $SRCD"
+git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" "${SRC[@]}" | ssh "${KEY[@]}" "$HOST" "mkdir -p $SRCD && tar -x -C $SRCD"
 tar -c -C trades-app/dist $APP | ssh "${KEY[@]}" "$HOST" "rm -rf $ROOT/trades-app.new && mkdir -p $ROOT/trades-app.new && tar -x -C $ROOT/trades-app.new"
 TIME=$(date -u +%Y-%m-%dT%H:%MZ)
 ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME bash -s" <<REMOTE
