@@ -997,7 +997,7 @@ pub(super) fn compute(
     }
     // TK-775: значения переключателей кандидат-минут (фаза 1)
     let sw_map = if sw_live.is_some() {
-        super::switches::take(&syms)
+        super::switches::take(syms)
     } else {
         HashMap::new()
     };
@@ -1038,7 +1038,7 @@ pub(super) fn compute(
                 return;
             }
             let p = &vs[vi].1;
-            run_tick_xb(&syms, v, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb);
+            run_tick_xb(syms, v, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb);
         });
         eprintln!(
             "разогрев суток сделок: {:.1} с, вариантов {}, проходов по монетам {}{}",
@@ -1115,7 +1115,7 @@ pub(super) fn compute(
                 TickResult::empty()
             } else {
                 run_tick_xb(
-                    &syms, port_sigs, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb,
+                    syms, port_sigs, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb,
                 )
             };
             run_ns.fetch_add(
@@ -1123,66 +1123,57 @@ pub(super) fn compute(
                 std::sync::atomic::Ordering::Relaxed,
             );
             let t_write = std::time::Instant::now();
-            write_outputs(&dir, &syms, side, &r)?;
+            write_outputs(&dir, syms, side, &r)?;
             write_ns.fetch_add(
                 t_write.elapsed().as_nanos() as u64,
                 std::sync::atomic::Ordering::Relaxed,
             );
             if p.exit.keep_orders {
-                write_orders(&dir, &syms, side, &r)?;
-                write_setup(&dir, &syms, side, p, base, &r)?;
+                write_orders(&dir, syms, side, &r)?;
+                write_setup(&dir, syms, side, p, base, &r)?;
             }
             if funnel::on() {
-                write_funnel(&dir, &syms, side, base, &r)?;
+                write_funnel(&dir, syms, side, base, &r)?;
             }
             if p.exit.tape_entry() {
-                write_entry_rej(&dir, &syms, side, &r)?;
+                write_entry_rej(&dir, syms, side, &r)?;
             }
             if p.mk > 0 || p.exit.e1t != 0 {
                 write_maker(&dir, side, &r)?;
             }
             if p.exit.vf > 0 {
-                write_vstop(&dir, &syms, side, &r)?;
+                write_vstop(&dir, syms, side, &r)?;
             }
             if let Some(v) = std::env::var_os("P42_SIGS") {
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v.split_once(':').context("P42_SIGS=<от>:<до>")?;
                 let days = (a.parse::<usize>()?, b.parse::<usize>()?);
-                write_sigs(&dir, &syms, side, base, &p.exit, src, days)?;
+                write_sigs(&dir, syms, side, base, &p.exit, src, days)?;
             }
             if let Some(v) = std::env::var_os("P42_SIGSX") {
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v.split_once(':').context("P42_SIGSX=<от>:<до>")?;
                 let days = (a.parse::<usize>()?, b.parse::<usize>()?);
-                write_sigsx(&dir, &syms, side, p, base, days)?;
+                write_sigsx(&dir, syms, side, p, base, days)?;
             }
             if let Some(v) = std::env::var_os("P42_EXC") {
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v
                     .split_once(':')
                     .context("P42_EXC=<горизонт, мин>:<окно W, мин>")?;
-                write_exc(
-                    &dir,
-                    &syms,
-                    side,
-                    base,
-                    &p.exit,
-                    src,
-                    a.parse()?,
-                    b.parse()?,
-                )?;
+                write_exc(&dir, syms, side, base, &p.exit, src, a.parse()?, b.parse()?)?;
             }
             if std::env::var_os("P42_LEVELS").is_some() {
-                write_levels(&dir, &syms, side, p)?;
+                write_levels(&dir, syms, side, p)?;
             }
             if let Some(lv) = &sw_live {
                 let free = super::switches::free(&p.port);
-                let fr = run_tick_xb(&syms, &sigs[j], side, &p.exit, &free, src, p.mk, p.ek, p.xb);
-                super::switches::write(&dir, &syms, side, p, lv, &sw_map, &fr)?;
+                let fr = run_tick_xb(syms, &sigs[j], side, &p.exit, &free, src, p.mk, p.ek, p.xb);
+                super::switches::write(&dir, syms, side, p, lv, &sw_map, &fr)?;
                 // сделки без ограничений портфеля и их сигналы — в форматах прогона (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
                 let swd = dir.join("sw");
                 fs::create_dir_all(&swd)?;
-                write_outputs(&swd, &syms, side, &fr)?;
+                write_outputs(&swd, syms, side, &fr)?;
                 let keys: std::collections::HashSet<(u16, u32, i64)> = fr
                     .trades
                     .iter()
@@ -1193,10 +1184,10 @@ pub(super) fn compute(
                     .filter(|s| keys.contains(&(s.sym, s.level, s.ms)))
                     .copied()
                     .collect();
-                write_sigsx(&swd, &syms, side, p, &fs_sigs, (0, usize::MAX))?;
+                write_sigsx(&swd, syms, side, p, &fs_sigs, (0, usize::MAX))?;
             }
             if std::env::var_os("P42_DETAIL").is_some() {
-                write_detail(&dir, &syms, side, p, &r)?;
+                write_detail(&dir, syms, side, p, &r)?;
             }
             let n = r.trades.len();
             let stops = r
