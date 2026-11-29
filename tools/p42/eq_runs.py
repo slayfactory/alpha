@@ -33,7 +33,7 @@ def put(path, data):
     open(tmp, "w", encoding="utf-8").write(data)
     os.replace(tmp, path)
 lst = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else []
-if cmd == "add":
+if cmd in ("add", "put"):      # TK-776 M2: put — только runs/<tag>.json, без записи в runs.json (пробный прогон «Конструктора»)
     d = os.path.join(review, tag)
     meta = json.load(open(os.path.join(d, "meta.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(d, "res", "trades.json"), encoding="utf-8"))
@@ -59,8 +59,9 @@ if cmd == "add":
     print("%s: %d сделок, Σ %+.6f $, окно %s–%s (%d сут.)" % (tag, out["n"], out["sum"], meta["lo"], meta["hi"], days))
 elif cmd == "rm":
     lst = [e for e in lst if e["tag"] != tag]
-put(lp, json.dumps(lst, ensure_ascii=False, separators=(",", ":")))
-for i, e in enumerate(lst):
+if cmd != "put":
+    put(lp, json.dumps(lst, ensure_ascii=False, separators=(",", ":")))
+for i, e in enumerate(lst if cmd != "put" else []):
     print("%s %-12s %s" % ("*" if i == 0 else " ", e["tag"], e["name"]))
 '''
 

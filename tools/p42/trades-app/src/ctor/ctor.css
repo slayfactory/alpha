@@ -17,6 +17,9 @@
 #ctor-root .chip.ed { background: var(--hi); color: var(--accent); flex: none; }
 #ctor-root .chip.stale { background: rgba(245, 158, 11, .14); color: #d97706; flex: none; }
 #ctor-root .chip.err { background: rgba(239, 68, 68, .14); color: var(--neg); }
+#ctor-root .chip.done { flex: none; gap: 0; white-space: pre; }      /* TK-776 M2: готовый пробный прогон */
+#ctor-root .chip.done a, #ctor-root .chip .lnk { color: var(--accent); text-decoration: underline; }
+#ctor-root .chip .lnk { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 #ctor-root .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pos); flex: none; }
 #ctor-root .ib { height: 32px; min-width: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--mfg); font-size: 13px; white-space: nowrap; flex: none; }
 #ctor-root .ib:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
