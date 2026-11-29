@@ -26,7 +26,8 @@ ok('3 ключи: ug=atrw30 ue=atrw30', nat3 && nat3.p.ug === 'atrw30' && nat3.p
 ok('3 в движок не уходит вид atrw и провода к нему', !X.findBlock(low3, 'atrw') && !X.COLS.flatMap(c => low3[c]).some(b => (b.in || []).includes('atrw')));
 const k3 = keys(low3), exp3 = [...k0.filter(x => !/^(natr_p|natr_exit_p|ns)=/.test(x)), 'ug=atrw30', 'ue=atrw30'].sort();
 ok('3 прочие ключи = fx300rk', k3.join(' ') === exp3.join(' '), {only_exp: exp3.filter(x => !k3.includes(x)), only_low: k3.filter(x => !exp3.includes(x))});
-ok('3 единица в подписях — ATR', X.unitName(g3, 'e') === 'ATR' && X.uSub('через NATR', g3, X.findBlock(g3, 'trail')) === 'через ATR');
+ok('3 единица в подписях — ATR', X.unitName(g3, 'e') === 'ATR' && X.uSub('через × NATR', g3, X.findBlock(g3, 'trail')) === 'через × ATR Wilder 30');
+ok('3b подписи: живость «NATR 30 ≥», лестница «× NATR 30»', X.uSub('NATR ≥', def, X.findBlock(def, 'live')) === 'NATR 30 ≥' && X.uSub('× NATR', def, X.findBlock(def, 'ladder')) === '× NATR 30');
 const g4a = X.clone(def);
 g4a.ind.push({id: 'rng', kind: 'rng', in: [], p: {rng_n: 60}});
 const g4 = X.wireOne(g4a, 'ladder', 'rng');
