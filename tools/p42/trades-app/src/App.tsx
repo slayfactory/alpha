@@ -78,10 +78,12 @@ const sortRows = (idx: any, rows: Row[], sk: string, sd: string) => { const dir 
 // TK-758: строка таблицы перерисовывается, только если сменилась её сделка или выделение (смена открытой сделки не перерисовывает все строки);
 // наведение / нажатие заранее качает минутки сделки (к клику файл уже идёт или в памяти)
 const openTrade = (i: number) => update({open: i});
+let hoverT: ReturnType<typeof setTimeout> | undefined;      // наведение качает файл, только если курсор задержался на строке 120 мс: проход мышью по списку не ставит в очередь десятки файлов впереди нужного
+const hoverOn = (i: number, v: number) => { clearTimeout(hoverT); hoverT = setTimeout(() => prefetch(i, v), 120); }, hoverOff = () => clearTimeout(hoverT);
 const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {
   const ix = (k: string) => idx.feats.indexOf(k);
   return (
-    <TableRow data-i={x.i} data-cl={x.cluster} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => prefetch(x.i, idx.v)} onPointerDown={() => prefetch(x.i, idx.v)}>
+    <TableRow data-i={x.i} data-cl={x.cluster} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
       <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
