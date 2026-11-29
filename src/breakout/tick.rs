@@ -456,6 +456,20 @@ impl ZipSrc {
         self
     }
 
+    /// TK-778 (`breakout serve`): начало нового запроса резидентного движка — своя память исходов хода, счётчики загрузки с нуля;
+    /// разобранные сутки (`lru`) и ступени НОД остаются (на результат не влияют: те же сутки — те же сделки).
+    pub fn reset_run(&mut self, memo: Option<MoveMemo>) {
+        self.memo = memo;
+        if let Ok(mut s) = self.stat.lock() {
+            *s = LoadStat::default();
+        }
+        if let Ok(mut l) = self.lru.lock() {
+            l.evicted = false;
+        }
+        self.load_ns.store(0, std::sync::atomic::Ordering::Relaxed);
+        self.wait_ns.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// Файл ступеней НОД суток; `None` — каталог не задан или zip суток нет.
     fn gcd_file(&self, name: &str, day: usize) -> Option<PathBuf> {
         let dir = self.gcd_dir.as_ref()?;

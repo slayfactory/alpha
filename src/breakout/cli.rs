@@ -89,6 +89,33 @@ pub enum BreakoutCommand {
         #[arg(long)]
         graph: Option<PathBuf>,
     },
+    /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
+    /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
+    Serve {
+        #[arg(long)]
+        cache: PathBuf,
+        #[arg(long)]
+        trades: PathBuf,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long)]
+        symbols: Option<String>,
+        /// Предел памяти разобранных суток сделок, ГБ (на результат не влияет).
+        #[arg(long, default_value_t = 4)]
+        cap_gb: usize,
+        #[arg(long)]
+        tick_store: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        tick_store_cap_gb: u64,
+        #[arg(long, default_value_t = 5)]
+        tick_store_min_free_gb: u64,
+        /// Сокет Unix запросов (появляется, когда данные загружены).
+        #[arg(long)]
+        sock: PathBuf,
+        /// Простой без запросов, с, после которого процесс выходит.
+        #[arg(long, default_value_t = 1800)]
+        idle_s: u64,
+    },
     /// TK-776: граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`).
     Graph {
         #[command(subcommand)]
@@ -259,6 +286,34 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             keep_orders,
             graph.as_deref(),
         ),
+        #[cfg(unix)]
+        BreakoutCommand::Serve {
+            cache,
+            trades,
+            threads,
+            symbols,
+            cap_gb,
+            tick_store,
+            tick_store_cap_gb,
+            tick_store_min_free_gb,
+            sock,
+            idle_s,
+        } => super::serve::serve(super::serve::ServeOpts {
+            cache,
+            trades,
+            threads,
+            symbols,
+            cap_gb,
+            store: tick_store.map(|dir| StoreOpts {
+                dir,
+                cap_gb: tick_store_cap_gb,
+                min_free_gb: tick_store_min_free_gb,
+            }),
+            sock,
+            idle_s,
+        }),
+        #[cfg(not(unix))]
+        BreakoutCommand::Serve { .. } => anyhow::bail!("breakout serve — только Unix"),
         BreakoutCommand::Graph { cmd } => graph_cmd(cmd),
         BreakoutCommand::StoreFill {
             trades,

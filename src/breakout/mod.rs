@@ -28,6 +28,8 @@ pub mod memo;
 pub mod orders;
 pub mod params;
 pub mod portfolio;
+#[cfg(unix)]
+pub mod serve;
 pub mod sigcache;
 pub mod signals;
 pub mod store;

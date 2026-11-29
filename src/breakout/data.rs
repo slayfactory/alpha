@@ -683,6 +683,12 @@ impl Sym {
         self.ex_ticks = v;
     }
 
+    /// TK-778 (`breakout serve`): освободить слоты `cols` между запросами резидентного движка — слоты занимаются по первому обращению,
+    /// и источники прежних запросов иначе заняли бы место источников следующего (монета молча выпала бы).
+    pub fn clear_cols(&mut self) {
+        self.cols = Default::default();
+    }
+
     /// Есть ли у монеты шаг биржи (`bt`).
     pub fn has_ex_ticks(&self) -> bool {
         !self.ex_ticks.is_empty()
