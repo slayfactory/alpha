@@ -87,6 +87,10 @@ pub fn init(vs: &mut [(String, Params)]) -> Result<Live> {
     if pc.pr != 0 || pc.pw_ms != 0 || p.ek != 0 || p.xb != 0 || p.mk != 0 || p.exit.e1t != 0 {
         bail!("P42_SW: портфель браузера — без pr, pw, ek, xb, mk, e1t");
     }
+    // TK-773b: сигналы линии (`jw`) идут мимо переключателей (свои `fq`, без записи SwRec)
+    if s.jw_pct != 0 {
+        bail!("P42_SW: без jw (наклонная линия на переключатели не разложена)");
+    }
     let live = Live {
         fw: s.fw_min,
         fx: s.fx_min,

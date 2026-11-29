@@ -133,6 +133,7 @@ fn sig(i: u64) -> TSig {
         far: i64::MIN + i as i64,
         ws: i % 2 == 1,
         nxt: -(i as i64) * 7_654_321 - 1,
+        lx: 0,
     }
 }
 

@@ -37,6 +37,8 @@ pub const OID_TRL: u8 = 105;
 pub const OID_EXIT: u8 = 110;
 pub const OID_E1: u8 = 120;
 pub const OID_E2: u8 = 121;
+/// TK-773b (`jw`): лот линии (первая пачка сигнала линии).
+pub const OID_EL: u8 = 122;
 
 /// Одно событие заявки; `px` — настоящая цена ×1e8 (0 — цены нет), `u` — размер, мкУЕ, `aux` — второе время, мс (срок / срабатывание; 0 — нет).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +111,7 @@ fn role_name(oid: u8) -> String {
         OID_EXIT => "exit".into(),
         OID_E1 => "e1".into(),
         OID_E2 => "e2".into(),
+        OID_EL => "el".into(),
         i => format!("take{}", u32::from(i) + 1),
     }
 }
