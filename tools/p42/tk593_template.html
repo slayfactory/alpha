@@ -198,6 +198,12 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 .eqb pre .s{color:var(--accent);font-weight:600}
 .eqb table td{padding:7px 12px}
 .eqb table td:first-child{min-width:0}
+.eqb th.grp{text-align:center;color:var(--fg);font-weight:500;border-bottom:1px solid var(--border)}
+.eqb th.gb,.eqb td.gb{border-left:1px solid var(--border)}
+.eqb tr.base td{font-weight:600}
+.eqb .card-h .sub{font-weight:400;color:var(--mfg);font-size:12px}
+.eqb td:first-child,.eqb th:first-child{position:sticky;left:0;background:var(--card)}
+@media(max-width:640px){.eqb table td,.eqb table th{padding:7px 8px;font-size:13px}.eqb td:first-child,.eqb th:first-child{max-width:120px;white-space:normal}}
 .eqb .pos{color:#16a34a}.eqb .neg{color:#dc2626}
 .eqb .note{color:var(--mfg);font-size:12px;margin-top:6px}
 .eqb svg text{font-size:11px;fill:var(--mfg)}
@@ -343,7 +349,7 @@ function eqBtn(t, f, a = {}) { const b = h('button', Object.assign({type: 'butto
 function eqBlock(b) {
   const open = EQB.open[b.id] != null ? EQB.open[b.id] : !b.collapsed;
   const act = h('div', {class: 'eqb-act'}), body = h('div', {class: 'card-b'});
-  const card = h('div', {class: 'card eqb', 'data-block': b.id, 'data-type': b.type, 'data-open': open ? '1' : '0'}, [h('div', {class: 'card-h'}, [h('b', {}, b.title || b.id), act]), body]);
+  const card = h('div', {class: 'card eqb', 'data-block': b.id, 'data-type': b.type, 'data-open': open ? '1' : '0'}, [h('div', {class: 'card-h'}, [h('div', {}, [h('b', {}, b.title || b.id), b.sub ? h('span', {class: 'sub'}, ' ' + b.sub) : null]), act]), body]);
   const toggle = lab => eqBtn(lab, () => { EQB.open[b.id] = !open; card.replaceWith(eqBlock(b)); }, {'data-act': 'toggle'});
   if (b.type === 'config') {
     const clean = l => l.replace(/\s*!\s*$/, '');
@@ -370,7 +376,10 @@ function eqBlock(b) {
       const d = Number.isInteger(v) ? 0 : Math.abs(v) < 10 ? 2 : 1;
       return h('td', {class: 'num' + (usd[j] ? (v > 0 ? ' pos' : v < 0 ? ' neg' : '') : '')}, usd[j] ? money(v, Number.isInteger(v) ? 0 : 2) : num(v, d));
     };
-    const tb = h('table', {}, [h('thead', {}, h('tr', {}, cols.map((c, j) => h('th', {class: isn[j] ? 'num' : ''}, String(c))))), h('tbody', {}, cut.map(r => h('tr', {}, cols.map((c, j) => cell(r[j], j)))))]);
+    const gs = []; let gc = 0; (b.groups || []).forEach(g => { gs[gc] = true; gc += g[1]; });      // groups: [[подпись, столбцов], …] — верхняя строка шапки; граница — слева от каждой группы, кроме первой
+    const gb = j => (gs[j] && j > 0 ? ' gb' : ''), ths = j => h('th', {class: (isn[j] ? 'num' : '') + gb(j)}, String(cols[j]));
+    const gr = b.groups ? h('tr', {}, b.groups.map((g, k) => h('th', {class: 'grp' + (k ? ' gb' : ''), colspan: g[1]}, g[0]))) : null;
+    const tb = h('table', {}, [h('thead', {}, [gr, h('tr', {}, cols.map((c, j) => ths(j)))]), h('tbody', {}, cut.map(r => h('tr', {class: r[0] && (b.bold || []).includes(r[0]) ? 'base' : ''}, cols.map((c, j) => { const td = cell(r[j], j); if (gs[j] && j > 0) td.classList.add('gb'); return td; }))))]);
     body.append(h('div', {style: 'overflow-x:auto'}, tb));
     if (rows.length > 8) act.append(toggle(open ? 'свернуть' : 'показать всё (' + rows.length + ')'));
   } else if (b.type === 'chart') {
