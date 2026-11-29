@@ -123,10 +123,12 @@ pub fn serve(o: ServeOpts) -> Result<()> {
     );
     let last = Arc::new(Mutex::new(Instant::now()));
     let busy = Arc::new(AtomicBool::new(false));
+    let stop = Arc::new(AtomicBool::new(false));
     {
-        let (last, busy, sock, idle) = (
+        let (last, busy, stop, sock, idle) = (
             Arc::clone(&last),
             Arc::clone(&busy),
+            Arc::clone(&stop),
             o.sock.clone(),
             Duration::from_secs(o.idle_s),
         );
@@ -142,7 +144,6 @@ pub fn serve(o: ServeOpts) -> Result<()> {
             let moved = id0.is_some() && exe.as_deref().and_then(bin_id) != id0;
             let tight = mem_available().is_some_and(|a| a < min_avail);
             if quiet || moved || tight {
-                let _ = std::fs::remove_file(&sock);
                 eprintln!(
                     "breakout serve: выход — {}",
                     if moved {
@@ -153,11 +154,17 @@ pub fn serve(o: ServeOpts) -> Result<()> {
                         "простой"
                     }
                 );
-                std::process::exit(0);
+                stop.store(true, Ordering::SeqCst);
+                let _ = UnixStream::connect(&sock); // будит accept: цикл запросов видит `stop` и выходит
+                return;
             }
         });
     }
     for conn in lis.incoming() {
+        if stop.load(Ordering::SeqCst) {
+            let _ = std::fs::remove_file(&o.sock);
+            return Ok(());
+        }
         let Ok(mut conn) = conn else { continue };
         busy.store(true, Ordering::SeqCst);
         let reply = handle(
