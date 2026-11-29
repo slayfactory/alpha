@@ -5,6 +5,7 @@
 TK-754: ручка «пересчитать движком» интерактивной «Воронки» — POST /api/recalc {q: [7 целых], zone: целое} и GET /api/recalc?h=<хэш>. Ключи движка собираются здесь из белого списка
 (ступени сетки как в src/breakout/universe.rs), произвольной строки в запуск не попадает; один движок за раз (занят — ответ «занято: <юнит>»); результат кэшируется по хэшу ключей.
 Запуск: python3 ml_page_server.py <порт> <каталог>   (юнит ml-page-8090, ставит ml_page_update.sh)."""
+import fcntl
 import functools
 import hashlib
 import http.server
@@ -25,6 +26,7 @@ ZONES = ["0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.4", "0.5", "0.75", "1",
 BASE_KEYS = "fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fk=30 fb=1"     # структура уровней — база v1-own; пороговые ключи — из набора
 RECALC = "/data/p42-tk754/recalc"
 CODE = "/data/p42-tk754/code"
+RUN_MAX_SEC = 300      # юнит движка сам останавливается через 5 мин (зависший счёт не держит srv)
 LIMITS = [len(NATR), len(T1H), len(T24), len(WAIT), len(SHARE), 1, 1]
 
 
@@ -54,7 +56,7 @@ def state_of(h):
     if act in ("active", "activating"):
         age = int(time.time() - os.path.getmtime(d)) if os.path.isdir(d) else 0
         return {"state": "running", "h": h, "msg": "движок считает (%d с)" % age}
-    return {"state": "error", "h": h, "msg": "нет результата"}
+    return {"state": "error", "h": h, "msg": "нет результата (юнит остановлен: лимит %d с или сбой)" % RUN_MAX_SEC}
 
 
 def start(q, zone):
@@ -64,17 +66,20 @@ def start(q, zone):
     h = hashlib.sha1(keys.encode()).hexdigest()[:12]
     if os.path.exists("%s/%s/result.json" % (RECALC, h)):
         return state_of(h)
-    b = [u for u in busy_units() if u != "rv-run-ui-" + h]
-    if b:
-        return {"state": "busy", "h": h, "msg": "занято: " + ", ".join(b)}
-    if subprocess.run(["systemctl", "is-active", "-q", "rv-run-ui-" + h]).returncode == 0:
-        return {"state": "running", "h": h, "msg": "уже считает"}
-    subprocess.run(["systemctl", "reset-failed", "rv-run-ui-" + h], capture_output=True)
-    os.makedirs("%s/%s" % (RECALC, h), exist_ok=True)
-    subprocess.run(["rm", "-f", "%s/%s/error.txt" % (RECALC, h)])
-    r = subprocess.run(["systemd-run", "--quiet", "--unit", "rv-run-ui-" + h, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-E", "THR=7", "bash", CODE + "/tk754_recalc.sh", h, keys], capture_output=True, text=True, timeout=30)
-    if r.returncode != 0:
-        return {"state": "error", "h": h, "msg": "не запустилось: " + r.stderr.strip()[:200]}
+    os.makedirs(RECALC, exist_ok=True)
+    with open(RECALC + "/.lock", "w") as lk:      # проверка «занято» и запуск юнита — под замком: два POST не пройдут проверку одновременно (юнит виден в list-units до снятия замка)
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        b = [u for u in busy_units() if u.split(".")[0] != "rv-run-ui-" + h]      # свой юнит (повторный POST того же набора) — не «занято», а «уже считает»
+        if b:
+            return {"state": "busy", "h": h, "msg": "занято: " + ", ".join(b)}
+        if subprocess.run(["systemctl", "is-active", "-q", "rv-run-ui-" + h]).returncode == 0:
+            return {"state": "running", "h": h, "msg": "уже считает"}
+        subprocess.run(["systemctl", "reset-failed", "rv-run-ui-" + h], capture_output=True)
+        os.makedirs("%s/%s" % (RECALC, h), exist_ok=True)
+        subprocess.run(["rm", "-f", "%s/%s/error.txt" % (RECALC, h)])
+        r = subprocess.run(["systemd-run", "--quiet", "--unit", "rv-run-ui-" + h, "-p", "MemoryMax=40G", "-p", "CPUQuota=490%", "-p", "Nice=10", "-p", "RuntimeMaxSec=%d" % RUN_MAX_SEC, "-E", "THR=7", "bash", CODE + "/tk754_recalc.sh", h, keys], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            return {"state": "error", "h": h, "msg": "не запустилось: " + r.stderr.strip()[:200]}
     return {"state": "running", "h": h, "msg": "запущено"}
 
 
