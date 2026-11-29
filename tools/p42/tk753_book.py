@@ -222,11 +222,29 @@ def book_rows(items):
     return out
 
 
+def file_win(path):
+    """(lo, hi) готового файла окна по его голове (поля lo, hi — в первых 400 байтах), None — не прочитать."""
+    import re
+    head = open(path, 'rb').read(400).decode('utf-8', 'replace')
+    m_lo, m_hi = re.search(r'"lo":(\d+)', head), re.search(r'"hi":(\d+)', head)
+    return (int(m_lo.group(1)), int(m_hi.group(1))) if m_lo and m_hi else None
+
+
+def need(t, path, force):
+    """Окно сделки к сборке или None. Файл назван по монете и входу; у той же сделки в другом прогоне выход бывает позже (TK-780: окно прежнего
+    прогона кончалось раньше выхода — в конце сделки не было тиков): не покрывает [lo, hi] — пересборка на объединение окон."""
+    if force or not os.path.exists(path): return t
+    w = file_win(path)
+    if w is None: return t
+    if w[0] <= t['lo'] and w[1] >= t['hi']: return None
+    return dict(t, lo=min(t['lo'], w[0]), hi=max(t['hi'], w[1]))
+
+
 def build(wpath, bdir, force):
     W = json.load(open(wpath, encoding='utf-8'))['trades']
     os.makedirs(bdir, exist_ok=True)
     fn = lambda t: os.path.join(bdir, '%s-%d.json' % (t['sym'], t['entry_ms']))
-    todo = [t for t in W if force or not os.path.exists(fn(t))]
+    todo = [x for x in (need(t, fn(t), force) for t in W) if x is not None]
     bk = book_rows([(t['sym'], t['lo'], t['hi']) for t in todo]) if todo else {}
     tot = {'trades': len(W), 'built': 0, 'with_book': 0, 'ticks': 0, 'miss_days': 0}
     for t in todo:
