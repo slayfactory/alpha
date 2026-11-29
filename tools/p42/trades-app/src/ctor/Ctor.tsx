@@ -1,12 +1,12 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ints, money, num} from '@/lib/fmt';
-import {COLS, GRPS, KINDS, REQ, SOCK, VIEW, VOLK, VOL_DEF, blockDiff, canOff, clone, colOf, enumOf, eqV, findBlock, fmtVal, fromConfig, grpOf, isBad, isOn, isVol, keysLine, lower, loweredKeys, normalize, parseIn, problems, rewire, setOn, showV, sockOf, titleOf, uSub, unitOf, volName, wireOne, type Block, type Col, type Graph, type KeyMeta, type Pair, type Val} from './graph';
+import {COLS, GRPS, KINDS, REQ, SOCK, VIEW, VOLK, VOL_DEF, blockDiff, canOff, clone, colOf, enumOf, eqV, findBlock, fmtVal, fromConfig, grpOf, isBad, isOn, isVol, keysLine, lower, loweredKeys, normalize, parseIn, problems, rewire, setOn, showV, sockOf, titleOf, uSub, unitOf, volName, wire, wireOne, type Block, type Col, type Graph, type KeyMeta, type Pair, type Val} from './graph';
 import {defaultGraph} from './default';
 
 // ── вкладка «Конструктор», экран v2 (TK-776 M1, design-776v2 §4–§5): на всю ширину; командная строка и полоса итогов липкие; три полосы Индикаторы | Сенсоры | Действия,
 // включённые сенсоры → шина «И» → «Вход»; значения правятся в блоке; справа «Блок» / «Прогоны»; изменения против Основного (прогон на «Сделках») видны на значении; счётчики — summary.kinds Основного.
 type Live = {tag: string | null; engine: boolean; busy: string[]; meta?: any; summary?: any; graph?: Graph | null};
-type Run = {state: string; name?: string; sec?: number; msg?: string; summary?: any};
+type Run = {state: string; name?: string; tag?: string; sec?: number; expect?: number | null; step?: number; steps?: number; pos?: number; cached?: boolean; msg?: string; summary?: any; promoted?: boolean};      // TK-776 M2: /api/ctor/run
 type Eq = {n: number; sum: number; days: number; start_ms: number; t: number[]; d: number[]; v: number[]};
 type Edit = {id: string; k: string} | null;
 const LANE: Record<Col, [string, string, string]> = {ind: ['Индикаторы', 'var(--c-ind)', 'индикатор'], sens: ['Сенсоры', 'var(--c-sen)', 'сенсор'], act: ['Действия', 'var(--c-act)', 'действие']};
@@ -174,6 +174,8 @@ export function Ctor() {
   const [h, setH] = useState(() => localStorage.getItem(LS) === 'h');
   const [edit, setEdit] = useState<Edit>(null);
   const [run, setRun] = useState<Run | null>(null);
+  const [res, setRes] = useState<{tag: string; key: string; eq: Eq | null} | null>(null);      // TK-776 M2: готовый пробный прогон — граф (ключ сравнения) и его «Эквити»
+  const runKey = useRef('');
   const [err, setErr] = useState('');
   const [pal, setPal] = useState(false);      // V1-P: палитра блоков
   const [q, setQ] = useState('');
@@ -184,7 +186,7 @@ export function Ctor() {
   const cmdRef = useRef<HTMLDivElement>(null);
   const poll = useRef(0);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     Promise.all([getJ('api/ctor/live'), getJ('data/config/run.json'), getJ('data/trades/index.json')]).then(([lv, cfg, ix]) => {
       if (!lv) { setErr('нет ответа /api/ctor/live'); return; }
       const rows = (cfg?.rows || []) as any[];
@@ -197,6 +199,7 @@ export function Ctor() {
       if (lv.tag) getJ(`data/equity/runs/${lv.tag}.json`).then(setEq);
     });
   }, []);
+  useEffect(load, [load]);
   useEffect(() => {
     if (!cv) return;
     const ro = new ResizeObserver(() => setTick(t => t + 1));
@@ -233,11 +236,17 @@ export function Ctor() {
   const restoreDef = () => { commit(clone(DEF)); setSel(''); };
   const emptyCanvas = () => { const e: Graph = {...clone(DEF), name: 'пустой', ind: [], sens: [], act: clone(DEF).act.filter(b => b.kind === 'exec')}; commit(e); setSel(''); };
 
+  // ответ ручки прогона; готов — подгрузить его «Эквити» (data/equity/runs/<метка>.json) для полосы итогов
+  const got = useCallback((r: Run) => {
+    setRun(r);
+    const tag = r.tag || r.name;
+    if (r.state === 'done' && tag) { const key = runKey.current; getJ(`data/equity/runs/${tag}.json`).then(e => setRes({tag, key, eq: e})); }
+  }, []);
   const watch = useCallback((nm: string) => {
     clearTimeout(poll.current);
-    const step = () => getJ('api/ctor/run?name=' + encodeURIComponent(nm)).then((r: Run | null) => {
-      if (r) setRun(r);
-      if (!r || r.state === 'running') poll.current = window.setTimeout(step, 3000);
+    const step = () => getJ('api/ctor/run?tag=' + encodeURIComponent(nm)).then((r: Run | null) => {
+      if (r) got(r);
+      if (!r || r.state === 'running' || r.state === 'queued') poll.current = window.setTimeout(step, 2000);
     });
     step();
   }, []);
@@ -250,7 +259,8 @@ export function Ctor() {
   const probs = useMemo(() => (g ? problems(g) : []), [g]), nSock = probs.filter(x => x.startsWith('не подключено')).length;
   const isDef = useMemo(() => !!g && loweredKeys(g) === DEF_KEYS && blocks(g).every(b => !isVol(b) || b.kind === 'natr'), [g]);
   const st = useMemo(() => eqStats(eq), [eq]);
-  const running = run?.state === 'running';
+  const vst = useMemo(() => eqStats(res?.eq || null), [res]);
+  const running = run?.state === 'running' || run?.state === 'queued', rt = run?.tag || run?.name || '';
 
   const go = () => {
     if (!g || !live || running || bad.length || probs.length) return;
@@ -259,9 +269,18 @@ export function Ctor() {
     body.name = name;
     body.ui = {layout: h ? 'horizontal' : 'vertical'};
     body.src = {keys: keysLine(body)};
+    runKey.current = JSON.stringify(g);
+    setRes(null);
     setRun({state: 'running', name, sec: 0, msg: 'отправка'});
-    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: body})})
-      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.state === 'running') watch(name); })
+    // TK-776 M2: пробный прогон («Сделки» не трогает); тот же граф тем же движком — готовый прогон сразу (cached)
+    fetch('api/ctor/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, graph: wire(body), parent: live.tag || null, label: name})})
+      .then(r => r.json()).then((r: Run) => { got(r); if (r.tag && (r.state === 'running' || r.state === 'queued')) watch(r.tag); })
+      .catch(e => setRun({state: 'error', msg: String(e)}));
+  };
+  const promote = (tag: string) => {      // TK-776 M2: «Сделать основным» — «Сделки» и «Эквити» из этого прогона, метка «основной» переезжает
+    if (!window.confirm(`«Сделки» покажут прогон ${tag}. Сделать основным?`)) return;
+    fetch('api/ctor/promote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tag})})
+      .then(r => r.json()).then((r: Run) => { setRun(r); if (r.promoted) { setHist({u: [], r: []}); load(); } })
       .catch(e => setRun({state: 'error', msg: String(e)}));
   };
 
@@ -283,6 +302,8 @@ export function Ctor() {
   if (!g || !base || !live) return <div className="msg">загрузка…</div>;
 
   const s = live.summary, chg = nChg > 0;
+  // полоса итогов (§11 п. 5): прогнан ровно этот граф — числа прогона («Эквити» прогона через eqStats), подпись — числа основного
+  const vr = res && run?.state === 'done' && res.tag === rt && res.tag !== live.tag && res.key === JSON.stringify(g) ? res : null, vs = vr ? run!.summary : null;
   const pick = (id: string) => { setSel(id); setTab('blk'); setDrawer(true); setMore(false); };
   const pairsOf = (b: Block) => {
     const bb = findBlock(base, b.id);
@@ -374,10 +395,12 @@ export function Ctor() {
     );
   };
 
-  const cell = (l: string, v: string | null, cls = '', key: string) => (
-    <div key={key} data-cell={key}><div className="l">{l}</div><div className={'v ' + (chg ? 'na' : cls)}>{chg ? '—' : v ?? '—'}</div><div className="b">{chg ? `осн. ${v ?? '—'}` : 'основной'}</div></div>
+  const cell = (l: string, v: string | null, cls = '', key: string, w?: string | null, wcls = '') => (
+    <div key={key} data-cell={key} data-of={vr ? vr.tag : chg ? 'draft' : 'base'}><div className="l">{l}</div>
+      {vr ? <div className={'v ' + wcls}>{w ?? '—'}</div> : <div className={'v ' + (chg ? 'na' : cls)}>{chg ? '—' : v ?? '—'}</div>}
+      <div className="b">{vr || chg ? `осн. ${v ?? '—'}` : 'основной'}</div></div>
   );
-  const pos = s && s.sum >= 0 ? 'pos' : 'neg';
+  const pos = s && s.sum >= 0 ? 'pos' : 'neg', vpos = vs && vs.sum >= 0 ? 'pos' : 'neg';
   const sb = sel ? findBlock(g, sel) : undefined;
   const runCard = (
     <div className="runr cur" data-run={live.tag || ''}>
@@ -419,7 +442,7 @@ export function Ctor() {
       </div>
     );
   };
-  const runBtn = running ? `■ ${run?.sec ?? 0} с` : '▶ Прогнать';
+  const runBtn = run?.state === 'queued' ? '… в очереди' : running ? `■ ${run?.sec ?? 0} с` : '▶ Прогнать';
   return (
     <div ref={rootRef} className={'ctor2' + (h ? ' H' : '')}>
       <div className="cmd" ref={cmdRef}>
@@ -428,11 +451,15 @@ export function Ctor() {
           <span className="chip"><span className="dot" />основной {live.tag || '—'}</span>
           <span className="chip">{g.side === 'long' ? 'лонг' : 'шорт'}{live.meta ? ` · ${dm(live.meta.lo)}–${dm(live.meta.hi)}` : ''}</span>
           {chg && <span className="chip ed" data-changed={nChg}>изменено: {nChg} {nChg === 1 ? 'блок' : nChg < 5 ? 'блока' : 'блоков'}</span>}
-          {chg && <span className="chip stale" data-stale="1">не прогнан</span>}
+          {chg && !vr && !running && <span className="chip stale" data-stale="1">не прогнан</span>}
           {probs.length > 0 && <span className="chip err" data-probs={probs.length} data-nsock={nSock} title={probs.join(' · ')}>{nSock ? `не подключено: ${nSock}` : probs[0]}</span>}
           {bad.length > 0 && <span className="chip err" data-bad={bad.length} title="включённый блок без значений: задайте значения">не заполнен: {bad.map(id => titleOf(findBlock(g, id)!)).join(', ')}</span>}
-          {run && run.state !== 'running' && run.state !== 'done' && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка'}</span>}
-          {run?.state === 'done' && <span className="chip" data-run-state="done">{run.name}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}</span>}
+          {run?.state === 'running' && <span className="chip ed" data-run-state="running" title={run.msg || ''}>{rt}: считает {run.sec ?? 0} с{run.expect ? ` из ~${run.expect}` : ''}{run.steps ? ` · шаг ${run.step ?? 0} из ${run.steps}` : ''}</span>}
+          {run?.state === 'queued' && <span className="chip stale" data-run-state="queued" data-queue={run.pos} title={run.msg || ''}>{rt}: {run.msg || 'в очереди'}{run.expect ? ` · прогон ~${run.expect} с` : ''}</span>}
+          {run && !['running', 'queued', 'done'].includes(run.state) && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка' + (run.msg ? ': ' + run.msg.slice(0, 80) : '')}</span>}
+          {run?.state === 'done' && <span className="chip done" data-run-state="done">{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''}{run.sec != null ? ` · ${run.sec} с` : ''}
+            {' · '}<a data-trades={rt} href={`#trades/${rt}/0`}>«Сделки» прогона</a>
+            {rt === live.tag ? <span data-badge="live"> · основной</span> : <>{' · '}<button type="button" className="lnk" data-promote={rt} onClick={() => promote(rt)}>Сделать основным</button></>}</span>}
           <button type="button" className="ib" data-act="undo" title="назад, Ctrl+Z" disabled={!hist.u.length} onClick={undo}>↶</button>
           <button type="button" className="ib" data-act="redo" title="вперёд, Ctrl+Shift+Z" disabled={!hist.r.length} onClick={redo}>↷</button>
           <button type="button" className="ib" data-act="to-base" title="к основному" disabled={!chg} onClick={allToBase}>⟲<span className="lbl"> К основному</span></button>
@@ -445,13 +472,13 @@ export function Ctor() {
           <button type="button" className="runb" data-run="1" disabled={running || bad.length > 0 || probs.length > 0} title={probs.length ? probs.join(' · ') : bad.length ? 'заполните блок: ' + bad.map(id => titleOf(findBlock(g, id)!)).join(', ') : 'Ctrl+Enter'} onClick={go}>{runBtn} <kbd>Ctrl ↵</kbd></button>
         </div>
         <div className="strip">
-          {cell('Сделок', s ? ints(s.n) : null, '', 'n')}
-          {cell('Σ, ставка 500 $', s ? money(s.sum, 2) + ' $' : null, pos, 'sum')}
-          {cell(`% маржи ${margin} $`, s ? num((s.sum / margin) * 100, 1, true) + ' %' : null, pos, 'pct')}
-          {cell('Шарп, год', st?.sharpe != null ? num(st.sharpe, 2) : null, '', 'sharpe')}
-          {cell('Просадка $', st ? num(st.dd, 2) + ' $' : null, '', 'dd')}
-          {cell('Перехай', st ? num(st.flat, 1) + ' дн' : null, '', 'flat')}
-          <div className="spark">{st && <Spark a={st.curve} />}<div className="lg"><span><i style={{background: 'var(--z400)'}} />основной</span></div></div>
+          {cell('Сделок', s ? ints(s.n) : null, '', 'n', vs ? ints(vs.n) : null)}
+          {cell('Σ, ставка 500 $', s ? money(s.sum, 2) + ' $' : null, pos, 'sum', vs ? money(vs.sum, 2) + ' $' : null, vpos)}
+          {cell(`% маржи ${margin} $`, s ? num((s.sum / margin) * 100, 1, true) + ' %' : null, pos, 'pct', vs ? num((vs.sum / margin) * 100, 1, true) + ' %' : null, vpos)}
+          {cell('Шарп, год', st?.sharpe != null ? num(st.sharpe, 2) : null, '', 'sharpe', vst?.sharpe != null ? num(vst.sharpe, 2) : null)}
+          {cell('Просадка $', st ? num(st.dd, 2) + ' $' : null, '', 'dd', vst ? num(vst.dd, 2) + ' $' : null)}
+          {cell('Перехай', st ? num(st.flat, 1) + ' дн' : null, '', 'flat', vst ? num(vst.flat, 1) + ' дн' : null)}
+          <div className="spark">{vst ? <Spark a={vst.curve} /> : st && <Spark a={st.curve} />}<div className="lg"><span><i style={{background: 'var(--z400)'}} />{vr ? vr.tag : 'основной'}</span></div></div>
           <div className="links"><a href="#trades">Сделки ›</a><a href="#equity">Эквити ›</a></div>
         </div>
       </div>

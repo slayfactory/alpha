@@ -77,6 +77,12 @@ export function fromConfig(rows: KeyMeta[] & any[], name: string): Graph {
 export const fmtVal = (v: Val) => (v == null ? '—' : typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('.', ','));
 export const keysLine = (g: Graph) => COLS.flatMap(c => g[c]).flatMap(b => Object.entries(b.p).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${typeof v === 'boolean' ? +v : v}`)).join(' ');
 export const clone = (g: Graph): Graph => JSON.parse(JSON.stringify(g));
+// граф на отправку (TK-776 M2): ключи без значения (null, '') не шлём — движок берёт базу Params::base(); выключенный «Фильтр по признаку» (fa null) иначе — отказ «не того типа»
+export function wire(g: Graph): Graph {
+  const o = clone(g);
+  for (const c of COLS) o[c] = o[c].map(b => ({...b, p: Object.fromEntries(Object.entries(b.p).filter(([, v]) => v != null && v !== ''))}));
+  return o;
+}
 export function findBlock(g: Graph, id: string): Block | undefined {
   for (const c of COLS) for (const b of g[c]) if (b.id === id) return b;
   return undefined;
