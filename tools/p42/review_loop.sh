@@ -45,7 +45,7 @@ for f in sorted(set(glob.glob("*.py") + glob.glob("*.sh") + glob.glob("*.json") 
     if f.endswith((".py", ".sh")):
         b = b.replace(b"\r\n", b"\n")
     if have.get(f) != hashlib.md5(b).hexdigest():
-        print(f)' | tr -d '')      # python на ПК печатает CRLF
+        sys.stdout.buffer.write((f + "\n").encode())')      # без CRLF (python на ПК)
   if [ -n "$CH" ]; then
     LF=$(echo "$CH" | grep -E '\.(py|sh)$' | tr '\n' ' ' || true)
     tar -c $CH | ssh "${KEY[@]}" "$HOST" "cd /data/p42-review/code && tar -x && { [ -z '$LF' ] || sed -i 's/\r\$//' $LF; }"
