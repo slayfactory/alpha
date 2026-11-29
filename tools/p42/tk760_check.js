@@ -30,7 +30,8 @@ const ok = (name, cond, info) => { res.push({name, ok: !!cond, info}); console.l
   const monoFont = await pg.$eval('.eqb[data-block="run-config"] pre', p => getComputedStyle(p).fontFamily);
   ok('моноширинный шрифт', /mono|Consolas|Menlo/i.test(monoFont), monoFont);
   if (phase === 'with') {
-    ok('блоки по порядку', JSON.stringify(ids) === JSON.stringify(['run-config', 'test-table', 'test-chart']), ids);
+    { const want = ['run-config', 'test-table', 'test-chart'], pos = want.map(b => ids.indexOf(b));      // TK-764: ожидаемые блоки ⊆ живых (на странице могут быть и другие), в том же порядке
+    ok('блоки по порядку', pos.every(x => x >= 0) && pos.every((x, k) => k === 0 || x > pos[k - 1]), ids); }
     ok('свёрнут: строк = заголовок + главные', await preLines() === brief.length, {seen: await preLines(), want: brief.length});
     ok('в свёрнутом нет «!»', !(await pg.$eval('.eqb[data-block="run-config"] pre', p => /!\s*$/m.test(p.textContent))));
     await pg.screenshot({path: `${out}/w${W}-collapsed.png`, fullPage: true});

@@ -2,19 +2,20 @@
 # TK-764 (аудит B1, B2): единственная выкладка кода страницы П-42 :8090 — из одного SHA git, всё сразу: приложение trades-app (funnel.*, trades.*), исходники страницы
 # (шаблон, tk593_page.py, мосты tk684_fan.js / tk741_trades.js, схема), сервер ml_page_server.py; пересобирает index.html (данные data/ не пересчитываются), перезапускает юнит,
 # пишет /data/pages/ml/VERSION (SHA, время, движок страницы, md5 каждого выложенного файла; подвал страницы показывает SHA и время) и сверяет md5 отданного :8090 с git / сборкой.
-#   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild]
-# Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master. Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
+#   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback]
+# Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master (откат на старый SHA — только с явным --rollback; прежнее приложение лежит в trades-app.old до следующей выкладки). Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
 # готовый dist того же дерева trades-app (dist/BUILD_TREE) не пересобирается (--rebuild — пересобрать).
 # Движок страницы (B3): /data/p42-live/bin/alpha — ссылка на бинарь, которым посчитан набор «30 дней» «Сделок»; review_loop.sh по умолчанию считает им же; md5 — в VERSION.
-# Данные — отдельно: «Сделки» — review_loop.sh, «Воронка» — tk749_publish.sh / tk754_publish.sh (только данные), «Эквити» / «Признаки» / веер — ml_page_update.sh.
+# Данные — отдельно, код не трогают и в конце зовут эту выкладку: «Сделки» — review_loop.sh (data/trades, data/book), «Воронка» — tk749_publish.sh / tk754_publish.sh,
+# «Эквити» / «Признаки» / веер — ml_page_update.sh, блоки «Эквити» — eq_block.py. Других путей записи кода в /data/pages/ml и /data/pages/_src нет.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-SHA=HEAD; REBUILD=0
-while [ $# -gt 0 ]; do case $1 in --sha) SHA=$2; shift 2;; --rebuild) REBUILD=1; shift;; *) echo "неизвестный ключ $1"; sed -n 2,9p "$0"; exit 2;; esac; done
+SHA=HEAD; REBUILD=0; ROLLBACK=0
+while [ $# -gt 0 ]; do case $1 in --sha) SHA=$2; shift 2;; --rebuild) REBUILD=1; shift;; --rollback) ROLLBACK=1; shift;; *) echo "неизвестный ключ $1"; sed -n 2,10p "$0"; exit 2;; esac; done
 SHA=$(git rev-parse --verify "$SHA^{commit}")
 [ -z "$(git status --porcelain -- .)" ] || { echo "tools/p42 не чистое — сначала коммит (выкладывается только коммит)"; git status --short -- . | head; exit 2; }
-git merge-base --is-ancestor master "$SHA" || { echo "$SHA не содержит master — сначала git merge master"; exit 2; }
+[ "$ROLLBACK" = 1 ] || git merge-base --is-ancestor master "$SHA" || { echo "$SHA не содержит master — сначала git merge master (откат — --rollback)"; exit 2; }
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
 ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090
@@ -36,8 +37,8 @@ TIME=$(date -u +%Y-%m-%dT%H:%MZ)
 ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME bash -s" <<REMOTE
 set -e
 cd \$ROOT
-# приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся)
-rm -rf trades-app.old; [ ! -d trades-app ] || mv trades-app trades-app.old; mv trades-app.new trades-app; rm -rf trades-app.old
+# приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся); прежнее — в trades-app.old (откат руками: mv), старшее .old удаляется
+rm -rf trades-app.old; [ ! -d trades-app ] || mv trades-app trades-app.old; mv trades-app.new trades-app
 [ -e \$LIVE ] || { mkdir -p \$(dirname \$LIVE) && ln -s \$LIVE_TARGET \$LIVE; }
 /opt/venv/bin/python \$SRCD/tk593_page.py \$SRCD/tk593_template.html \$ROOT
 md5sum \$SRCD/ml_page_server.py | cut -d' ' -f1 > \$SRCD/.server.md5
