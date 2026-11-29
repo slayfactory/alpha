@@ -118,7 +118,7 @@ const preset = (pg, name) => pg.locator('[data-fn=presets] button', {hasText: na
   console.log(`«раньше» загружено за ${((Date.now() - tp) / 1000).toFixed(1)} с`);
   ok(true, '«раньше»: ' + (await pg.locator('[data-fn=prior]').innerText()).replace(/\s+/g, ' ').slice(0, 130));
   if (ENGINE) {
-    await preset(pg, 'база v1-own');
+    await preset(pg, process.env.ENGINE_PRESET || 'база v1-own');
     await pg.locator('[data-fn=recalc]').click();
     await pg.waitForSelector('[data-fn=eng-line]', {timeout: 240000});
     const el = (await pg.locator('[data-fn=eng-line]').innerText()).replace(/\s+/g, ' ');
