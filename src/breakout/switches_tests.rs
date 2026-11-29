@@ -1,7 +1,7 @@
 //! TK-775: тесты переключателей правил входа (`P42_SW`).
 
 use super::params::parse_variant;
-use super::switches::{init, pass, Live, SwRec, NO_RA, WAIT_SRC};
+use super::switches::{pass, relax, Live, SwRec, NO_RA, WAIT_SRC};
 
 fn rec(wait: i64, ra15: i64, fq: u16, fq_dead: bool) -> SwRec {
     SwRec {
@@ -53,7 +53,9 @@ fn sharp_approach_and_consolidation_like_engine() {
 #[test]
 fn init_relaxes_switch_keys_and_keeps_live_values() {
     let mut vs = vec![parse_variant("k1 fh=0 fw=30 ft=0 fm=0 fc=0 fx=300 raw=15 ra=3").unwrap()];
-    let lv = init(&mut vs).unwrap();
+    // `relax`, не `init`: `init` включает глобальный режим на весь процесс тестов и ломает прочие (fq_tests и др.)
+    let (lv, fqb) = relax(&mut vs).unwrap();
+    assert_eq!(fqb, None);
     assert_eq!(
         lv,
         Live {
