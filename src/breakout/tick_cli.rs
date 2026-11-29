@@ -675,6 +675,7 @@ pub(super) fn base_of(graph: Option<&Path>) -> Result<Params> {
 }
 
 /// TK-778 (`breakout serve`): счётчики журнала фазы 1 (глобальные, только для строк журнала) — с нуля в начале запроса.
+#[cfg(unix)]
 pub(super) fn reset_counters() {
     use std::sync::atomic::Ordering::Relaxed;
     for c in [
