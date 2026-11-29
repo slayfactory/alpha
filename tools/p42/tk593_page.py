@@ -57,7 +57,7 @@ def main():
         html = html.replace(k, v)
     os.makedirs(f"{out_dir}/data", exist_ok=True)
     open(f"{out_dir}/index.html", "w", encoding="utf-8").write(html)
-    print("index.html", len(html.encode("utf-8")), "байт; признаки", features["updated"], f"({len(features['sets'])} наборов), flush=True)
+    print("index.html", len(html.encode("utf-8")), "байт; признаки", features["updated"], f"({len(features['sets'])} наборов)", flush=True)
 
 
 if __name__ == "__main__":
