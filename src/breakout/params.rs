@@ -384,6 +384,9 @@ pub struct ExitCfg {
     pub tn_pct: i64,
     /// TK-697 (`tno`): отступ тейка `tn` от следующего уровня внутрь, NATR ×1000 (0 — ровно на уровне, по умолчанию; перебор 0 / 0,1 / 0,25); значим только при `tn > 0`.
     pub tno_m: i64,
+    /// TK-772 (`rk`, владелец 29.11 «если уже взяли тейки любые то возврат считается к уровню пробоя»): после исполнения любого тейка позиции порог возврата `rt` — сам уровень
+    /// (расстояние 0: цена вернулась за уровень), а не уровень минус `rf`; до первого тейка — как раньше. Длительность `rs` не меняется. Требует `rf > 0`. Только `breakout tick`.
+    pub rt_k: bool,
     /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В `Debug` не входит (meta.json прежний).
     pub keep_orders: bool,
 }
@@ -463,6 +466,9 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.tn_pct != 0 {
             d.field("tn_pct", &self.tn_pct).field("tno_m", &self.tno_m);
+        }
+        if self.rt_k {
+            d.field("rt_k", &self.rt_k);
         }
         d.finish()
     }
@@ -786,6 +792,7 @@ impl Params {
                 e1t: 0,
                 tn_pct: 0,
                 tno_m: 0,
+                rt_k: false,
                 keep_orders: false,
             },
             port: PortCfg {
@@ -932,6 +939,7 @@ impl Params {
             "e1t" => self.exit.e1t = f.round() as i64,
             "tn" => self.exit.tn_pct = f.round() as i64,
             "tno" => self.exit.tno_m = pm(f),
+            "rk" => self.exit.rt_k = b,
             "fg" => self.sig.fg_m = pm(f),
             "nf" => self.sig.nf = u.min(255) as u8,
             "ev" => self.sig.ev = u.min(255) as u8,
@@ -1047,6 +1055,9 @@ impl Params {
         }
         self.validate_split()?;
         self.validate_e1t()?;
+        if self.exit.rt_k && self.exit.rt_f_pm == 0 {
+            bail!("rk (возврат к уровню после тейка) требует rf > 0");
+        }
         self.validate_tn()?;
         if self.exit.tpp && self.exit.tj_m > 0 {
             bail!("tpp (тейки в процентах) несовместим с tj (шаг лестницы в NATR)");

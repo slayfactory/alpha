@@ -2189,6 +2189,8 @@ struct Pos {
     tx_x: i64,
     rt_d: i64,
     rt_ms: i64,
+    /// TK-772 (`rk`): после первого исполненного тейка порог возврата — сам уровень (расстояние 0), а не `lp − rt_d`.
+    rt_k: bool,
     touched_ms: i64,
     broke: bool,
     below_since: i64,
@@ -2364,6 +2366,7 @@ impl Pos {
             tx_x: dist(ex.tx_x_pm),
             rt_d: dist(ex.rt_f_pm),
             rt_ms: ex.rt_s * 1000,
+            rt_k: ex.rt_k,
             touched_ms: NONE_MS,
             broke: false,
             below_since: NONE_MS,
@@ -2509,7 +2512,7 @@ impl Pos {
                 EV_PLACE,
                 OID_RT,
                 TY_COND,
-                s * (self.lp - self.rt_d),
+                s * (self.lp - self.rt_dist()),
                 self.rem,
                 "touched",
             );
@@ -2520,6 +2523,15 @@ impl Pos {
             let mut e = OrdEv::new(ms, EV_PLACE, OID_TX, TY_COND, 0, self.rem, "touched");
             e.aux = ms + self.tx_ms;
             self.ord.push(e);
+        }
+    }
+
+    /// TK-772 (`rk`): действующая глубина возврата — после первого тейка 0 (порог — уровень), иначе `rt_d`.
+    fn rt_dist(&self) -> i64 {
+        if self.rt_k && self.next_tp > 0 {
+            0
+        } else {
+            self.rt_d
         }
     }
 
@@ -2612,6 +2624,26 @@ impl Pos {
                 }
             }
             self.next_tp += 1;
+        }
+        // TK-772 (`rk`): первый тейк исполнен — условная заявка возврата, если уже стоит (уровень тронут), переносится на уровень
+        if self.rt_k
+            && filled0 == 0
+            && self.next_tp > 0
+            && self.ord_on
+            && self.rt_d > 0
+            && self.touched_ms != NONE_MS
+        {
+            let mut e = OrdEv::new(
+                ms,
+                EV_REPRICE,
+                OID_RT,
+                TY_COND,
+                self.s * self.lp,
+                self.rem,
+                "take filled",
+            );
+            e.aux = self.rt_ms;
+            self.ord.push(e);
         }
         // §13.21 (`tj`): лестница пересчитана после этой сделки — действует со следующей (внутри сделки ступени идут по прежним ценам)
         if self.next_tp > filled0 {
@@ -2729,7 +2761,7 @@ impl Pos {
             return Some(ExitKind::TimeExit);
         }
         if self.rt_d > 0 {
-            if p <= self.lp - self.rt_d {
+            if p <= self.lp - self.rt_dist() {
                 if self.below_since == NONE_MS {
                     self.below_since = ms;
                 }
