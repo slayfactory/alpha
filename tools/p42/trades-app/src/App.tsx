@@ -6,6 +6,7 @@ import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
 import {BE_TIP, TradeChart, lineColors} from '@/components/TradeChart';
 import {ovColors} from '@/components/overlay';
+import {Fills} from '@/components/Fills';
 import {Metrics} from '@/components/Metrics';
 import {Review} from '@/components/Review';
 import {STAKE, tradeMetrics} from '@/lib/metrics';
@@ -261,8 +262,9 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
       </CardHeader>
       <CardContent className="pt-1.5">
         {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
-        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} kindLabel={kind} show={{...show}} tall={fs} />
+        {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
+        {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * STAKE} /> : null}
         <Metrics pnl={x.pnl} mt={mt} />
         {mins ? <Review dg={mins.dg} /> : null}
       </CardContent>

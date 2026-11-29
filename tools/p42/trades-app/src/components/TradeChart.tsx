@@ -53,9 +53,9 @@ export type ChartApi = {
 };
 export const chartRef: {cur: ChartApi | null} = {cur: null};
 
-export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, show, tall}: {x: Trade; minutes: Minutes; book: Book | null; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>; tall?: boolean}) {
+export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {x: Trade; minutes: Minutes; book: Book | null; tf: string; dark: boolean; resetKey: number; show: Record<string, boolean>; tall?: boolean}) {
   const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), tipRef = useRef<HTMLDivElement>(null);
-  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; link: ISeriesApi<'Line'>; mkE: ISeriesApi<'Line'>; mkX: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tick: boolean; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
+  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; mkE: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tick: boolean; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
   const tfSec = TFS.find(t => t[0] === tf)![2], tick = isTick(tf) && !!book;      // TK-753: секундные таймфреймы — из сделок ленты Binance
   const secRef = useRef(false);      // подписи времени с секундами, пока таймфрейм короче минуты
   const candleOpts = (p: ReturnType<typeof palette>, clear: boolean) => clear ? {upColor: CLEAR, downColor: CLEAR, borderUpColor: CLEAR, borderDownColor: CLEAR, wickUpColor: CLEAR, wickDownColor: CLEAR}
@@ -96,10 +96,9 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, sho
     chart.priceScale('right').applyOptions({scaleMargins: {top: 0.07, bottom: 0.2}});
     const vol = chart.addHistogramSeries({priceFormat: {type: 'volume'}, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false});
     chart.priceScale('vol').applyOptions({scaleMargins: {top: 0.84, bottom: 0}});
-    const link = chart.addLineSeries({color: p.mfg, lineWidth: 1, lineStyle: LineStyle.Dotted, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false});
-    // стрелки входа и выхода — на своих рядах, созданных позже свечей: маркеры рядов рисуются поверх примитива заявок (одна точка на ряд — вход у максимума свечи, выход у минимума)
+    // стрелка входа — на своём ряду, созданном позже свечей: маркеры рядов рисуются поверх примитива заявок (одна точка — вход у максимума свечи); TK-771: единственная «средняя цена выхода» убрана — выходы по исполнениям рисует примитив заявок
     const mkOpt = {color: p.mfg, lineWidth: 1 as const, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false};
-    const mkE = chart.addLineSeries(mkOpt), mkX = chart.addLineSeries(mkOpt);
+    const mkE = chart.addLineSeries(mkOpt);
     const lc = lineColors(dark);
     const lines = [      // порядок = chartRef.lines
       candles.createPriceLine({price: x.lvl, color: p.mfg, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: 'уровень'}),
@@ -123,7 +122,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, sho
     let rs = false;
     const linkRange = (a: IChartApi, b: IChartApi) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (rs || !r) return; rs = true; try { b.timeScale().setVisibleLogicalRange(r); } finally { rs = false; } });
     linkRange(chart, nchart); linkRange(nchart, chart);
-    st.current = {chart, candles, vol, link, mkE, mkX, lines, ov, nchart, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], bars: [], tick: false, tfSec: 0, b0: 0, view: null, inited: false};
+    st.current = {chart, candles, vol, mkE, lines, ov, nchart, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], bars: [], tick: false, tfSec: 0, b0: 0, view: null, inited: false};
     nchart.subscribeCrosshairMove(param => {      // перекрестие с NATR → на свечи (цена — закрытие свечи под курсором)
       const s = st.current;
       if (!s || s.xsync) return;
@@ -194,7 +193,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, sho
   function paintOv(s: NonNullable<typeof st.current>) {
     const p = palette(), c = ovColors(dark);
     s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, book, tick, dots: tick && tf === 'tk', colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
-    s.mkE.setMarkers(s.mk.filter(m => m.shape === 'arrowDown')); s.mkX.setMarkers(s.mk.filter(m => m.shape === 'arrowUp'));      // стрелки входа и выхода сделки (прежние, поверх заявок)
+    s.mkE.setMarkers(s.mk);      // стрелка входа сделки (прежняя, поверх заявок)
     // TK-752: масштаб (окно времени и цен) здесь не трогаем — кнопки групп заявок его не двигают; автомасштаб включают только смена таймфрейма / сделки и «К сделке»
   }
 
@@ -227,15 +226,11 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, sho
     s.candles.setData(data);
     s.vol.setData(bars.map((b, k) => b ? {time: b.time as UTCTimestamp, value: b.q, color: rgba(b.close >= b.open ? p.z400 : p.mfg, 0.5)} : {time: (b0 + k * tfSec) as UTCTimestamp}) as any);
     const near = (ms: number) => { let k = Math.min(bars.length - 1, Math.max(0, (bucket(ms, tfSec) - b0) / tfSec)); while (k > 0 && !bars[k]) k--; return bars[k] ? bars[k]!.time : null; };
-    const te = near(x.entry_ms), tx = near(x.exit_ms);
-    s.link.setData(te != null && tx != null && te < tx ? [{time: te as UTCTimestamp, value: x.entry_px}, {time: tx as UTCTimestamp, value: x.exit_px}] : []);
+    const te = near(x.entry_ms);
     const mk: SeriesMarker<Time>[] = [];
     if (te != null) mk.push({time: te as UTCTimestamp, position: 'aboveBar', color: lc.entry, shape: 'arrowDown', text: 'вход ' + trPx(x.entry_px)});
-    if (tx != null) mk.push({time: tx as UTCTimestamp, position: 'belowBar', color: lc.exit, shape: 'arrowUp', text: 'выход (ср.) ' + trPx(x.exit_px) + ' · ' + kindLabel});
-    mk.sort((a, b) => +a.time - +b.time);
     const barAt = (t: number | null) => t == null ? undefined : bars.find(b => b && b.time === t);
     s.mkE.setData(te != null && barAt(te) ? [{time: te as UTCTimestamp, value: barAt(te)!.high}] : []);
-    s.mkX.setData(tx != null && barAt(tx) ? [{time: tx as UTCTimestamp, value: barAt(tx)!.low}] : []);
     s.mk = mk; paintOv(s);
     s.natv = tick ? natFill(minutes, tfSec, b0, bars.length) : aggregateNat(minutes, tfSec, b0, bars.length);
     s.nat.setData(s.natv.map((v, k) => v == null ? {time: (b0 + k * tfSec) as UTCTimestamp} : {time: (b0 + k * tfSec) as UTCTimestamp, value: v}) as any);
@@ -294,13 +289,12 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, sho
     const p = palette();
     s.chart.applyOptions(chartOptions(p, dark) as any); s.nchart.applyOptions(chartOptions(p, dark) as any); s.nat.applyOptions({color: p.z600}); paintNat(s);
     s.candles.applyOptions(candleOpts(p, tick && tf === 'tk'));
-    s.link.applyOptions({color: p.mfg});
     const vr = getView(s);      // setData сбрасывает окно к правому краю — вернуть
     s.vol.setData(s.bars.map((b, k) => b ? {time: b.time as UTCTimestamp, value: b.q, color: rgba(b.close >= b.open ? p.z400 : p.mfg, 0.5)} : {time: (s.b0 + k * s.tfSec) as UTCTimestamp}) as any);
     if (vr) setView(s, vr.mid, vr.span);
     const lc = lineColors(dark);
     s.lines[0].applyOptions({color: p.mfg}); s.lines[1].applyOptions({color: lc.entry}); s.lines[2].applyOptions({color: lc.exit}); s.lines[3].applyOptions({color: lc.be});
-    s.mk = s.mk.map(m => ({...m, color: m.shape === 'arrowDown' ? lc.entry : lc.exit}));
+    s.mk = s.mk.map(m => ({...m, color: lc.entry}));
     paintOv(s);
   }, [dark]);
 
