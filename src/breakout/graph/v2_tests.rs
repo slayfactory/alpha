@@ -145,6 +145,14 @@ fn refusals() {
             Box::new(|g| drop_block(g, "stop")),
             "«Стоп от входа» — он обязателен",
         ),
+        (
+            Box::new(|g| drop_block(g, "zone")),
+            "«Зона входа» — он обязателен",
+        ),
+        (
+            Box::new(|g| drop_block(g, "exec")),
+            "«Исполнение» — он обязателен",
+        ),
         (Box::new(|g| drop_block(g, "levels")), "не подключено"),
         (
             Box::new(|g| wires(g).push(json!(["m1.bars", "live.mera"]))),
