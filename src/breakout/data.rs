@@ -421,6 +421,206 @@ fn rv_of(co: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
     out
 }
 
+/// TK-776 V1 (arch-776v3 §4.1): источник ряда `vol` (единица расстояния, доля цены ×`SCALE`, −1 — нет значения). `Natr`/`Rv` — прежние ряды
+/// (`natr_for`, `vol_for`), остальные строятся при первом обращении (`Sym::col`). Текст — `natr30`, `rv60`, `atrw30`, `bbw20k2`, `rng60`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum ColSpec {
+    Natr(u16),
+    Rv(u16),
+    AtrW(u16),
+    /// Ширина Боллинджера: окно `n` минут, `k_m` — множитель ×1000.
+    BbW {
+        n: u16,
+        k_m: u32,
+    },
+    Range(u16),
+}
+
+impl std::fmt::Display for ColSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            ColSpec::Natr(p) => write!(f, "natr{p}"),
+            ColSpec::Rv(p) => write!(f, "rv{p}"),
+            ColSpec::AtrW(p) => write!(f, "atrw{p}"),
+            ColSpec::BbW { n, k_m } => {
+                write!(f, "bbw{n}k{}", k_m / 1000)?;
+                let r = k_m % 1000;
+                if r != 0 {
+                    let s = format!("{r:03}");
+                    write!(f, ".{}", s.trim_end_matches('0'))?;
+                }
+                Ok(())
+            }
+            ColSpec::Range(n) => write!(f, "rng{n}"),
+        }
+    }
+}
+
+impl ColSpec {
+    /// Прежний ряд движка (`natr_for` / `vol_for`): своего столбца у монеты не занимает.
+    pub fn native(self) -> bool {
+        matches!(self, ColSpec::Natr(_) | ColSpec::Rv(_))
+    }
+}
+
+/// TK-776 V1: столбцов новых источников на монету в одном прогоне (`ColTable`).
+pub const MAX_COLS: usize = 8;
+
+/// TK-776 V1: таблица источников прогона — объединение `ug`/`ue` всех заданий без повторов (прежние ряды `Natr`/`Rv` не считаются);
+/// больше `MAX_COLS` разных — ошибка до загрузки данных.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ColTable {
+    pub specs: [Option<ColSpec>; MAX_COLS],
+}
+
+impl ColTable {
+    pub fn build(specs: impl IntoIterator<Item = ColSpec>) -> Result<ColTable> {
+        let mut t = ColTable::default();
+        let mut n = 0;
+        for s in specs {
+            if s.native() || t.specs[..n].contains(&Some(s)) {
+                continue;
+            }
+            if n == MAX_COLS {
+                bail!("источников единицы (ug/ue) в прогоне больше {MAX_COLS}");
+            }
+            t.specs[n] = Some(s);
+            n += 1;
+        }
+        Ok(t)
+    }
+
+    pub fn len(&self) -> usize {
+        self.specs.iter().flatten().count()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// TR минуты `t` (`tr_prefix`) и есть ли у неё данные.
+#[inline]
+fn tr_at(trp: &[i64], cnt: &[u32], t: usize) -> (i64, bool) {
+    (trp[t + 1] - trp[t], cnt[t + 1] != cnt[t])
+}
+
+/// `v·SCALE/d` → `i32`; −1 — `d ≤ 0` или переполнение `i32`.
+#[inline]
+fn norm_i32(v: i128, d: i128) -> i32 {
+    if d <= 0 {
+        return -1;
+    }
+    let q = v * i128::from(SCALE) / d;
+    if (0..=i128::from(i32::MAX)).contains(&q) {
+        q as i32
+    } else {
+        -1
+    }
+}
+
+/// TK-776 V1 (§4.2): ATR Уайлдера `p` / закрытие той же минуты ×`SCALE`. TR и пропуски — как у `natr_of` (`tr_prefix`). Затравка — сумма TR первых `p` минут
+/// с данными, дальше на каждой минуте с данными `w = w − w/p + TR` (деление к нулю); минута без данных `w` не меняет и даёт −1; до затравки −1.
+pub(super) fn atrw_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
+    let n = N_MIN;
+    let (trp, cnt) = tr_prefix(co, ch, cl, cc);
+    let mut out = vec![-1i32; n];
+    let pp = p as i128;
+    let (mut w, mut seen) = (0i128, 0usize);
+    for t in 0..n {
+        let (tr, ok) = tr_at(&trp, &cnt, t);
+        if !ok || co[t] == 0 {
+            continue;
+        }
+        if seen < p {
+            w += i128::from(tr);
+            seen += 1;
+            if seen < p {
+                continue;
+            }
+        } else {
+            w = w - w / pp + i128::from(tr);
+        }
+        out[t] = norm_i32(w, pp * i128::from(cc[t]));
+    }
+    out
+}
+
+/// TK-776 V1 (§4.2): ширина Боллинджера `2·k·σ / среднее` закрытий последних `n` минут `t−n+1 … t` (σ — по минутам с данными, генеральная), ×`SCALE`.
+/// Нужна минута `t` и ≥ ⌈n/2⌉ минут с данными (правило `natr_of`), иначе −1. Целочисленно: `σ·k = isqrt(k·S2 − S1²)`.
+pub(super) fn bbw_of(co: &[i64], cc: &[i64], n_w: usize, k_m: u32) -> Vec<i32> {
+    let n = N_MIN;
+    let mut s1 = vec![0i128; n + 1];
+    let mut s2 = vec![0i128; n + 1];
+    let mut cnt = vec![0u32; n + 1];
+    for t in 0..n {
+        let (c, k) = if co[t] != 0 {
+            (i128::from(cc[t]), 1)
+        } else {
+            (0, 0)
+        };
+        s1[t + 1] = s1[t] + c;
+        s2[t + 1] = s2[t] + c * c;
+        cnt[t + 1] = cnt[t] + k;
+    }
+    let mut out = vec![-1i32; n];
+    for t in n_w.saturating_sub(1)..n {
+        if co[t] == 0 {
+            continue;
+        }
+        let a = t + 1 - n_w;
+        let k = cnt[t + 1] - cnt[a];
+        if (k as usize) * 2 < n_w {
+            continue;
+        }
+        let (x1, x2) = (s1[t + 1] - s1[a], s2[t + 1] - s2[a]);
+        let var_k2 = (i128::from(k) * x2 - x1 * x1).max(0) as u128;
+        let sdk = var_k2.isqrt() as i128;
+        out[t] = norm_i32(2 * i128::from(k_m) * sdk, 1000 * x1);
+    }
+    out
+}
+
+/// TK-776 V1 (§4.2): диапазон `(max high − min low) / закрытие t` по минутам с данными из последних `n` минут `t−n+1 … t`, ×`SCALE`;
+/// нужна минута `t` и ≥ ⌈n/2⌉ минут с данными, иначе −1. Максимум и минимум — монотонные очереди (O(N)).
+pub(super) fn rng_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], n_w: usize) -> Vec<i32> {
+    use std::collections::VecDeque;
+    let n = N_MIN;
+    let mut out = vec![-1i32; n];
+    let (mut qh, mut ql) = (VecDeque::<usize>::new(), VecDeque::<usize>::new());
+    let mut k = 0usize;
+    for t in 0..n {
+        if co[t] != 0 {
+            while qh.back().is_some_and(|&j| ch[j] <= ch[t]) {
+                qh.pop_back();
+            }
+            qh.push_back(t);
+            while ql.back().is_some_and(|&j| cl[j] >= cl[t]) {
+                ql.pop_back();
+            }
+            ql.push_back(t);
+            k += 1;
+        }
+        if t >= n_w && co[t - n_w] != 0 {
+            k -= 1;
+        }
+        while qh.front().is_some_and(|&j| j + n_w <= t) {
+            qh.pop_front();
+        }
+        while ql.front().is_some_and(|&j| j + n_w <= t) {
+            ql.pop_front();
+        }
+        if co[t] == 0 || t + 1 < n_w || k * 2 < n_w {
+            continue;
+        }
+        let (Some(&ih), Some(&il)) = (qh.front(), ql.front()) else {
+            continue;
+        };
+        out[t] = norm_i32(i128::from(ch[ih] - cl[il]), i128::from(cc[t]));
+    }
+    out
+}
+
 fn gcd(mut a: i64, mut b: i64) -> i64 {
     while b != 0 {
         (a, b) = (b, a % b);
@@ -444,6 +644,8 @@ pub struct Sym {
     vol: [OnceLock<Vec<i32>>; 5],
     /// TK-756 (`nq`): префиксные суммы TR и числа минуток с данными (`tr_prefix`); считаются при первом обращении.
     trs: OnceLock<(Vec<i64>, Vec<u32>)>,
+    /// TK-776 V1 (`ug`, `ue`): столбцы новых источников `vol` (`ColSpec`, не `Natr`/`Rv`) — слот хранит свой источник; занимаются по порядку при первом обращении.
+    cols: [OnceLock<(ColSpec, Vec<i32>)>; MAX_COLS],
     /// TK-747 (`pp`): шаг цены монеты ×1e8 — наибольший общий делитель всех цен минуток; считается при первом обращении.
     tick: OnceLock<i64>,
     /// TK-751 (`bt`): шаг цены биржи (Binance USD-M) по минутам — интервалы `(первая минута сетки, шаг ×1e8)` по возрастанию; пусто — монеты нет в файле биржи.
@@ -469,6 +671,7 @@ impl Sym {
             bars: Default::default(),
             vol: Default::default(),
             trs: OnceLock::new(),
+            cols: Default::default(),
             tick: OnceLock::new(),
             ex_ticks: Vec::new(),
             fund,
@@ -567,6 +770,37 @@ impl Sym {
                 )
             }
             _ => None,
+        }
+    }
+
+    /// TK-776 V1 (§4.1): ряд источника `spec` (доля цены ×`SCALE`, −1 — нет значения). `Natr`/`Rv` — прежние ряды (`natr_for`, `vol_for`: те же байты и память);
+    /// остальные строятся один раз при первом обращении в первый свободный слот `cols` (или берутся из слота с тем же источником). Нет ряда (период вне
+    /// прежних, все `MAX_COLS` слотов заняты другими) — `None`.
+    pub fn col(&self, spec: ColSpec) -> Option<&[i32]> {
+        match spec {
+            ColSpec::Natr(p) => return self.natr_for(usize::from(p)),
+            ColSpec::Rv(p) => {
+                let i = VOL_PERIODS.iter().position(|&q| q == usize::from(p))?;
+                return self.vol_for(5 + i as u8);
+            }
+            _ => {}
+        }
+        for slot in &self.cols {
+            let (s, v) = slot.get_or_init(|| (spec, self.build_col(spec)));
+            if *s == spec {
+                return Some(v.as_slice());
+            }
+        }
+        None
+    }
+
+    fn build_col(&self, spec: ColSpec) -> Vec<i32> {
+        let (o, h, l, c) = (&self.o, &self.h, &self.l, &self.c);
+        match spec {
+            ColSpec::AtrW(p) => atrw_of(o, h, l, c, usize::from(p)),
+            ColSpec::BbW { n, k_m } => bbw_of(o, c, usize::from(n), k_m),
+            ColSpec::Range(n) => rng_of(o, h, l, c, usize::from(n)),
+            ColSpec::Natr(_) | ColSpec::Rv(_) => vec![-1; N_MIN],
         }
     }
 

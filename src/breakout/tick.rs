@@ -1285,7 +1285,8 @@ pub fn candidates_group_fun(
     let Some(&cfg) = cfgs.first() else {
         return;
     };
-    let Some(natr) = sym.natr_for(cfg.natr_p) else {
+    // TK-776 V1 (`ug`): единица живости группы — у заданий группы одна (`ug`, `natr_p` входят в `level_state_key`)
+    let Some(natr) = gate_unit(sym, cfg) else {
         return;
     };
     // задание без ряда источника (`nf`, `ev`) кандидатов и счётчиков не даёт
@@ -2184,10 +2185,22 @@ pub fn next_take_plan(
     Some(NextTake { tps, lots, steps })
 }
 
+/// TK-776 V1 (`ug`, arch-776v3 §4.3): ряд единицы живости — источник `ug` или, без него, NATR `natr_p` (как раньше); `None` — ряда нет.
+pub fn gate_unit<'a>(sym: &'a Sym, cfg: &SigCfg) -> Option<&'a [i32]> {
+    match cfg.ug {
+        Some(u) => sym.col(u),
+        None => sym.natr_for(cfg.natr_p),
+    }
+}
+
 /// NATR выхода (e8) для сигнала на минуте `t` (§13.2 п. 3; `ns`, §13.12): закрытая минутка `t−1` или, при `ns = 1`, `t`.
+/// TK-776 V1 (`ue`): единица выхода — источник `ue` или, без него, NATR `natr_exit_p` (как раньше).
 pub fn exit_natr(sym: &Sym, ex: &ExitCfg, t: usize) -> i64 {
-    sym.natr_for(ex.natr_p)
-        .map_or(-1, |v| i64::from(v[t - 1 + usize::from(ex.natr_src)]))
+    let col = match ex.ue {
+        Some(u) => sym.col(u),
+        None => sym.natr_for(ex.natr_p),
+    };
+    col.map_or(-1, |v| i64::from(v[t - 1 + usize::from(ex.natr_src)]))
 }
 
 /// Цена версии уровня на сигнале и дальний край зоны (длинная рама) — для выходов от уровня (§13.19).

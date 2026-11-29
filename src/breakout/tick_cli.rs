@@ -13,8 +13,8 @@ use super::params::{parse_variant_on, Params, SigCfg};
 use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
-    cons_range, exit_natr, old_entry, run_tick_xb, signals_for_coin, sort_tsigs, tape_last_side,
-    Cursor, EntryRej, TSig, TickCtr, TickResult, TradeSrc, ZipSrc, DAY_MS,
+    cons_range, exit_natr, gate_unit, old_entry, run_tick_xb, signals_for_coin, sort_tsigs,
+    tape_last_side, Cursor, EntryRej, TSig, TickCtr, TickResult, TradeSrc, ZipSrc, DAY_MS,
 };
 use super::{par_map, par_map_wide, Side};
 use anyhow::{bail, Context, Result};
@@ -331,9 +331,8 @@ pub(super) fn write_sigsx(
             .iter()
             .map(|(b, px)| format!("{b}:{px}"))
             .collect();
-        let natr = sym
-            .natr_for(p.sig.natr_p)
-            .map_or(-1, |n| n[sg.t as usize - 1]);
+        // TK-776 V1: столбец NATR — единица живости (`ug`; без него NATR `natr_p`, как раньше)
+        let natr = gate_unit(sym, &p.sig).map_or(-1, |n| n[sg.t as usize - 1]);
         let _ = writeln!(
             t,
             "{},{},{},{},{},{},{},{},{},{}",
@@ -651,6 +650,11 @@ pub fn run(
     if vs.is_empty() {
         bail!("нет вариантов");
     }
+    // TK-776 V1: источники единиц (`ug`, `ue`) прогона — не больше `MAX_COLS` новых столбцов на монету (иначе ряд не построится и монета молча выпадет)
+    data::ColTable::build(
+        vs.iter()
+            .flat_map(|(_, p)| [p.sig.ug, p.exit.ue].into_iter().flatten()),
+    )?;
     // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
     if let Ok(v) = std::env::var("P42_FUNNEL") {
         if vs.len() != 1 || wanted_sides().len() != 1 || sig_cache.is_some() {

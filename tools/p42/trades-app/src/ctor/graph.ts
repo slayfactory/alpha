@@ -117,13 +117,14 @@ export type Pair = {k: string; l: string; u?: string | ((p: P) => string); when?
 type View = {main: Pair[]; flags?: [string, string][]; grp?: Grp; note?: string; offv?: P};
 export const GRPS: Grp[] = ['Вход', 'Позиция', 'Портфель'];
 const on = (v: Val) => !z(v);
-const tpU = (p: P) => (on(p.tpp) ? '%' : 'NATR'), trU = (p: P) => (on(p.trp) ? '%' : 'NATR');
+const tpU = (p: P) => (on(p.tpp) ? '%' : '× NATR'), trU = (p: P) => (on(p.trp) ? '%' : '× NATR');
 export const VIEW: Record<string, View> = {
   levels: {main: [{k: 'tf', l: 'свечи', u: 'мин'}, {k: 'k', l: 'ширина', u: 'свеч.'}, {k: 'd', l: 'отскок', u: '%'}, {k: 'n_bounce', l: 'пивотов'}, {k: 'tau', l: 'допуск', u: '%'}, {k: 'l_days', l: 'история', u: 'сут'}],
     flags: [['lm', 'ближний'], ['lz', 'закол'], ['pp', 'прокол с допуском'], ['li', 'целостность'], ['lr', 'возврат пивотов'], ['pk', 'прокол убивает']]},
-  natr: {main: [{k: 'natr_p', l: 'период', u: 'мин'}, {k: 'natr_exit_p', l: 'для выхода', u: 'мин'}]},
-  turnover: {main: [], note: 'окна 1 ч · 24 ч'},
-  live: {main: [{k: 'natr_min', l: 'NATR ≥', u: '%'}, {k: 't1h', l: '1 ч ≥', u: 'млн $'}, {k: 't24', l: '24 ч ≥', u: 'млн $'}, {k: 'vx', l: 'RV60 ≤', u: '%', when: 'vx'}], offv: {natr_min: 0, t1h: 0, t24: 0, vx: 0}},
+  // TK-776 быстрая правка (владелец 30.11 «не пойму где реально вводить этот натр»): индикатор — только как считается ряд; пороги — в сенсорах, единица — в выходах
+  natr: {main: [{k: 'natr_p', l: 'окно отбора', u: 'мин'}, {k: 'natr_exit_p', l: 'окно выходов', u: 'мин'}]},
+  turnover: {main: [], note: 'окна 1 ч, 24 ч — расчёт, не правится'},
+  live: {main: [{k: 'natr_min', l: 'NATR ≥', u: '%'}, {k: 't1h', l: 'оборот 1 ч ≥', u: 'млн $'}, {k: 't24', l: 'оборот 24 ч ≥', u: 'млн $'}, {k: 'vx', l: 'RV60 ≤', u: '%', when: 'vx'}], offv: {natr_min: 0, t1h: 0, t24: 0, vx: 0}},
   squeeze: {main: [{k: 'nq', l: 'режим'}, {k: 'nr', l: 'порог', u: '‰'}, {k: 'nb', l: 'база', u: 'мин'}], offv: {nq: 0}},
   hours: {main: [{k: 'hr', l: 'с', u: 'ч UTC'}, {k: 'hw', l: 'ширина', u: 'ч'}], offv: {hw: 0}},
   zone: {main: [{k: 'e', l: 'до уровня ≤', u: '%'}, {k: 'track', l: 'слежение', u: '%'}], flags: [['color', 'цвет минутки по пробою']]},
@@ -131,10 +132,10 @@ export const VIEW: Record<string, View> = {
   consol: {main: [{k: 'fq', l: 'подряд', u: 'мин'}, {k: 'fqb', l: 'полоса', u: '%'}], offv: {fq: 0}},
   approach: {main: [{k: 'ap', l: 'сторона'}, {k: 'ra', l: 'резкий ≥', u: '%'}, {k: 'raw', l: 'за', u: 'мин'}], offv: {ap: 0, ra: 0}},
   feature: {main: [{k: 'fa', l: 'признак'}, {k: 'fo', l: 'сторона'}, {k: 'fv', l: 'порог'}], offv: {fa: null, fo: null, fv: null}},
-  kill_level: {grp: 'Вход', main: [{k: 'fg', l: 'закол прощён через', u: 'NATR', when: 'fg'}], flags: [['pb', 'сделка за уровнем'], ['ban', 'ложный пробой']], offv: {pb: 0, ban: 0, fg: 0}},
+  kill_level: {grp: 'Вход', main: [{k: 'fg', l: 'закол прощён через', u: '× NATR', when: 'fg'}], flags: [['pb', 'сделка за уровнем'], ['ban', 'ложный пробой']], offv: {pb: 0, ban: 0, fg: 0}},
   entry: {grp: 'Вход', main: [{k: 'ew', l: 'по ленте ≤', u: 'мс'}, {k: 'lat', l: 'задержка', u: 'мс'}, {k: 'e2', l: 'второй у уровня', u: '%', when: 'e2'}, {k: 'ex', l: 'перелёт', when: 'ex'}]},
-  stop: {grp: 'Позиция', main: [{k: 's', l: 'от входа', u: '%'}, {k: 'sn', l: 'в NATR', u: 'NATR', when: 'sn'}, {k: 'ls', l: 'за зоной', u: 'NATR', when: 'ls'}, {k: 'sl', l: 'от уровня', u: 'NATR', when: 'sl'}, {k: 'zs', l: 'за уровнем', u: '%', when: 'zs'}], flags: [['s2', 'общий на два лота']]},
-  ladder: {grp: 'Позиция', main: [{k: 'n_tp', l: 'тейков'}, {k: 't_low', l: 'от', u: tpU}, {k: 't_high', l: 'до', u: tpU}, {k: 'q', l: 'объём', u: '%'}]},
+  stop: {grp: 'Позиция', main: [{k: 's', l: 'от входа', u: '%'}, {k: 'sn', l: 'в единицах', u: '× NATR', when: 'sn'}, {k: 'ls', l: 'за зоной', u: '× NATR', when: 'ls'}, {k: 'sl', l: 'от уровня', u: '× NATR', when: 'sl'}, {k: 'zs', l: 'за уровнем', u: '%', when: 'zs'}], flags: [['s2', 'общий на два лота']]},
+  ladder: {grp: 'Позиция', main: [{k: 'n_tp', l: 'тейков'}, {k: 't_low', l: 'от'}, {k: 't_high', l: '…', u: tpU}, {k: 'q', l: 'объём', u: '%'}]},
   breakeven: {grp: 'Позиция', main: [{k: 'be', l: 'после тейка'}, {k: 'bm', l: 'режим'}], offv: {be: 0}},
   trail: {grp: 'Позиция', main: [{k: 'a', l: 'через', u: trU}, {k: 'rr', l: 'откат', u: trU}], offv: {a: 0}},
   exit: {grp: 'Позиция', main: [{k: 'rf', l: 'возврат за уровень', u: '%'}, {k: 'rs', l: 'держать', u: 'с'}, {k: 'tt', l: 'по времени', u: 'мин', when: 'tt'}], flags: [['rk', 'после тейка — к уровню']], offv: {rf: 0, rk: 0, tt: 0, tu: 0, nx: 0}},
@@ -224,9 +225,11 @@ export function roleSrc(g: Graph, r: Role): Block | undefined {
   return (ss.find(x => x.need) || ss[0])?.src;
 }
 export const unitName = (g: Graph, r: Role) => { const s = roleSrc(g, r); return s ? UNAME[s.kind] : 'ед.'; };
+// источник роли с периодом: допуск — «NATR 30» (natr_p), выходы — «NATR 30» (natr_exit_p), иной — «ATR Wilder 30»
+export const srcName = (g: Graph, r: Role) => { const s = roleSrc(g, r); return !s ? 'ед.' : s.kind === 'natr' ? `NATR ${r === 'g' ? s.p.natr_p : s.p.natr_exit_p}` : volName(s); };
 export const roleOf = (b: Block): Role => (colOf(b) === 'sens' || b.kind === 'kill_level' ? 'g' : 'e');
-// подпись в единицах подключённого источника: «через 2 ATR», «NATR ≥» → «ATR ≥»
-export const uSub = (s: string, g: Graph, b: Block) => (isVol(b) ? s : s.replace(/NATR/g, unitName(g, roleOf(b))));
+// подпись по подключённому источнику: «NATR 30 ≥ 0,4 %», «1 … 5 × NATR 30», на ATR — «2 × ATR Wilder 30»
+export const uSub = (s: string, g: Graph, b: Block) => (isVol(b) ? s : s.replace(/NATR/g, srcName(g, roleOf(b))));
 // текст ColSpec (§4.1): natr30, atrw30, bbw20k2, rng60
 export function colSpec(b: Block, r: Role): string {
   const p = b.p;
