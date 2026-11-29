@@ -451,6 +451,11 @@ def cmd_run(a):
                                 f3 = os.path.join(out, "k%d" % c["cid"], p8.ENG[ho.SIDE_LETTER[side]] + "-%s.csv" % suf)
                                 if os.path.exists(f3):
                                     shutil.copyfile(f3, os.path.join(kd, "%d-%s.csv" % (c["cid"], suf)))
+                            mj = os.path.join(out, "k%d" % c["cid"], "meta.json")      # TK-760: разобранные движком параметры клетки (`params` — Debug всех полей, с умолчаниями)
+                            if os.path.exists(mj):
+                                shutil.copyfile(mj, os.path.join(kd, "%d-meta.json" % c["cid"]))
+                        if os.path.exists(os.path.join(out, "engine.json")):                  # TK-760: командная строка движка партии (данные, монеты, окружение)
+                            shutil.copyfile(os.path.join(out, "engine.json"), os.path.join(kd, "engine.json"))
                         t0p = os.path.join(a.keep_trades, a.run_id, "t0.json")
                         t0d = json.load(open(t0p, encoding="utf-8")) if os.path.exists(t0p) else {}
                         t0d[w.name] = int(w.t0_ms)
