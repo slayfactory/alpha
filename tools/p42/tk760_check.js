@@ -54,7 +54,7 @@ const ok = (name, cond, info) => { res.push({name, ok: !!cond, info}); console.l
     ok('график сворачивается', await pg.$eval('.eqb[data-block="test-chart"] .card-b', x => x.hidden));
     await pg.click('.eqb[data-block="test-chart"] button[data-act="toggle"]');
   } else {
-    ok('после rm: только run-config', JSON.stringify(ids) === JSON.stringify(['run-config']), ids);
+    ok('после rm: test-* нет, run-config на месте', ids.includes('run-config') && !ids.some(b => /^test-/.test(b)), ids);      // TK-764: прочие блоки живой страницы не мешают
   }
   ok('нет перелива страницы вправо', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await pg.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
   ok('нет ошибок консоли', errs.length === 0, errs.slice(0, 3));

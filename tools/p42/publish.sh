@@ -3,7 +3,7 @@
 # (шаблон, tk593_page.py, мосты tk684_fan.js / tk741_trades.js, схема), сервер ml_page_server.py; пересобирает index.html (данные data/ не пересчитываются), перезапускает юнит,
 # пишет /data/pages/ml/VERSION (SHA, время, движок страницы, md5 каждого выложенного файла; подвал страницы показывает SHA и время) и сверяет md5 отданного :8090 с git / сборкой.
 #   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback]
-# Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master (откат на старый SHA — только с явным --rollback; прежнее приложение лежит в trades-app.old до следующей выкладки). Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
+# Условия: дерево tools/p42 чистое (выкладывается то, что в коммите), SHA содержит master (откат на старый SHA — только с явным --rollback; прежнее приложение лежит в /data/pages/_prev/trades-app до следующей выкладки). Приложение собирается на Софии из `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
 # готовый dist того же дерева trades-app (dist/BUILD_TREE) не пересобирается (--rebuild — пересобрать).
 # Движок страницы (B3): /data/p42-live/bin/alpha — ссылка на бинарь, которым посчитан набор «30 дней» «Сделок»; review_loop.sh по умолчанию считает им же; md5 — в VERSION.
 # Данные — отдельно, код не трогают и в конце зовут эту выкладку: «Сделки» — review_loop.sh (data/trades, data/book), «Воронка» — tk749_publish.sh / tk754_publish.sh,
@@ -18,7 +18,7 @@ SHA=$(git rev-parse --verify "$SHA^{commit}")
 [ "$ROLLBACK" = 1 ] || git merge-base --is-ancestor master "$SHA" || { echo "$SHA не содержит master — сначала git merge master (откат — --rollback)"; exit 2; }
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
-ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090
+ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090; PREV=/data/pages/_prev      # PREV — вне раздаваемого каталога: заготовка новой сборки и прежнее приложение (откат), :8090 их не отдаёт
 LIVE=/data/p42-live/bin/alpha; LIVE_TARGET=/data/p42-tk747/bin/alpha-tk747      # первая установка ссылки: бинарь набора «30 дней» (TK-760, md5 7587c7bd)
 SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk684_fan.js tk741_trades.js ml_page_server.py)
 TREE=$(git rev-parse "$SHA:tools/p42/trades-app")
@@ -32,13 +32,13 @@ for f in funnel.js funnel.css trades.js trades.css; do echo "$APP" | grep -qx "$
 EXP=$( { for f in "${SRC[@]}"; do echo "$(git cat-file blob "$SHA:tools/p42/$f" | md5sum | cut -d' ' -f1)  _src/$f"; done
          for f in $APP; do echo "$(md5sum < trades-app/dist/$f | cut -d' ' -f1)  trades-app/$f"; done; } )
 git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" "${SRC[@]}" | ssh "${KEY[@]}" "$HOST" "mkdir -p $SRCD && tar -x -C $SRCD"
-tar -c -C trades-app/dist $APP | ssh "${KEY[@]}" "$HOST" "rm -rf $ROOT/trades-app.new && mkdir -p $ROOT/trades-app.new && tar -x -C $ROOT/trades-app.new"
+tar -c -C trades-app/dist $APP | ssh "${KEY[@]}" "$HOST" "rm -rf $PREV/trades-app.new && mkdir -p $PREV/trades-app.new && tar -x -C $PREV/trades-app.new"
 TIME=$(date -u +%Y-%m-%dT%H:%MZ)
-ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME bash -s" <<REMOTE
+ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME PREV=$PREV bash -s" <<REMOTE
 set -e
 cd \$ROOT
-# приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся); прежнее — в trades-app.old (откат руками: mv), старшее .old удаляется
-rm -rf trades-app.old; [ ! -d trades-app ] || mv trades-app trades-app.old; mv trades-app.new trades-app
+# приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся); прежнее — в $PREV/trades-app (откат руками: mv), старшее удаляется
+rm -rf \$PREV/trades-app \$ROOT/trades-app.old; [ ! -d trades-app ] || mv trades-app \$PREV/trades-app; mv \$PREV/trades-app.new trades-app
 [ -e \$LIVE ] || { mkdir -p \$(dirname \$LIVE) && ln -s \$LIVE_TARGET \$LIVE; }
 /opt/venv/bin/python \$SRCD/tk593_page.py \$SRCD/tk593_template.html \$ROOT
 md5sum \$SRCD/ml_page_server.py | cut -d' ' -f1 > \$SRCD/.server.md5
