@@ -116,6 +116,12 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 1800)]
         idle_s: u64,
     },
+    /// TK-776 V2: каталог видов блоков графа v2 (гнёзда, выходы, ключи: умолчание и «выкл.») — `catalog.json` страницы.
+    Keys {
+        /// JSON (`catalog.json`); без ключа — строки `вид ключ умолчание выкл.`.
+        #[arg(long)]
+        json: bool,
+    },
     /// TK-776: граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`).
     Graph {
         #[command(subcommand)]
@@ -182,6 +188,20 @@ pub enum GraphCommand {
         #[arg(long)]
         print_keys: bool,
     },
+}
+
+fn keys_cmd(json: bool) -> Result<()> {
+    let cat = super::graph::v2::catalog()?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&cat)?);
+        return Ok(());
+    }
+    for (kind, v) in cat["kinds"].as_object().into_iter().flatten() {
+        for k in v["keys"].as_array().into_iter().flatten() {
+            println!("{kind} {} {} {}", k["key"], k["def"], k["off"]);
+        }
+    }
+    Ok(())
 }
 
 fn graph_cmd(cmd: GraphCommand) -> Result<()> {
@@ -315,6 +335,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
         #[cfg(not(unix))]
         BreakoutCommand::Serve { .. } => anyhow::bail!("breakout serve — только Unix"),
         BreakoutCommand::Graph { cmd } => graph_cmd(cmd),
+        BreakoutCommand::Keys { json } => keys_cmd(json),
         BreakoutCommand::StoreFill {
             trades,
             store,
@@ -478,6 +499,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     }
     if p.sig.ug.is_some() || p.exit.ue.is_some() {
         bail!("ug/ue (TK-776, единицы живости и выхода) считает только `breakout tick`: {line}");
+    }
+    if !p.exit.tr {
+        bail!("tr=0 (TK-776 V2, трейл снят) считает только `breakout tick`: {line}");
     }
     if p.exit.tl != 0 {
         bail!("tl (v22, трейл лимиткой) считает только `breakout tick`: {line}");

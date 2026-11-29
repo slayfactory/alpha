@@ -2373,6 +2373,8 @@ struct Pos {
     lim: bool,
     /// TK-669 (`trp`): трейл включается первым исполненным тейком (откат `r_dist` — уже в цене), а не ходом `+a` NATR.
     trp: bool,
+    /// TK-776 V2 (`tr`): `false` — трейл не взводится.
+    tr: bool,
     /// TK-681 (`sm`): см. `TickOut::floor`.
     floor: [bool; 2],
     /// TK-743: журнал заявок лота (`ExitCfg::keep_orders`); выключен — пуст, память не выделяется.
@@ -2516,6 +2518,7 @@ impl Pos {
                 nat(ex.r_m)
             },
             trp: ex.trp,
+            tr: ex.tr,
             be_cfg: ex.be,
             rem: notional,
             stop_base,
@@ -2889,7 +2892,7 @@ impl Pos {
         } else {
             self.maxp - self.e >= self.a_dist
         };
-        if !self.armed && arm {
+        if !self.armed && arm && self.tr {
             self.armed = true;
         }
         if self.armed {

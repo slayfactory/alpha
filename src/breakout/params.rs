@@ -430,6 +430,9 @@ pub struct ExitCfg {
     /// TK-776 V1 (`ue`, arch-776v3 §4.4): единица выхода — источник `vol` числа «NATR выхода» на входе (лестница, трейл, стопы в единицах, `xb` …, `exit_natr`);
     /// `None` — NATR `natr_exit_p` (как раньше). Только `breakout tick`.
     pub ue: Option<ColSpec>,
+    /// TK-776 V2 (`tr`, arch-776v3 §4.5): трейл включён (по умолчанию); `false` — трейл не взводится никогда (блок «Трейл» снят с графа).
+    /// В `Debug` — только `false`. Только `breakout tick`.
+    pub tr: bool,
 }
 
 /// Ручной `Debug`: при выключенных ключах §13.31 строка `params` в meta.json — та же, что у производного `Debug` до §13.31.
@@ -519,6 +522,9 @@ impl std::fmt::Debug for ExitCfg {
         }
         if let Some(u) = self.ue {
             d.field("ue", &format_args!("{u}"));
+        }
+        if !self.tr {
+            d.field("tr", &self.tr);
         }
         d.finish()
     }
@@ -901,6 +907,7 @@ impl Params {
                 rt_k: false,
                 keep_orders: false,
                 ue: None,
+                tr: true,
             },
             port: PortCfg {
                 cool_min: 5,
@@ -1058,6 +1065,7 @@ impl Params {
             "tu" => self.exit.tu_min = f.round() as i64,
             "tpp" => self.exit.tpp = b,
             "trp" => self.exit.trp = b,
+            "tr" => self.exit.tr = b,
             "vf" => self.exit.vf = u.min(255) as u8,
             "vs" => self.exit.vs = u.min(255) as u8,
             "va" => self.exit.va_m = pm(f),

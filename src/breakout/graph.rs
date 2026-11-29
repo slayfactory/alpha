@@ -279,7 +279,13 @@ pub const BLOCKS: &[Block] = &[
         kind: "trail",
         layer: Layer::Act,
         inp: &["entry", "natr", "ladder"],
-        keys: &[("a", Milli), ("rr", Milli), ("tl", Int), ("trp", Flag)],
+        keys: &[
+            ("a", Milli),
+            ("rr", Milli),
+            ("tl", Int),
+            ("trp", Flag),
+            ("tr", Flag),
+        ],
     },
     Block {
         kind: "exit",
@@ -440,6 +446,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "tu" => int(x.tu_min),
         "tpp" => flag(x.tpp),
         "trp" => flag(x.trp),
+        "tr" => flag(x.tr),
         "vf" => int(x.vf.into()),
         "vs" => int(x.vs.into()),
         "va" => milli(x.va_m),
@@ -513,18 +520,26 @@ fn block_of(kind: &str) -> Option<&'static Block> {
     BLOCKS.iter().find(|b| b.kind == kind)
 }
 
-/// Граф → `Params` (база `Params::base()`, ключи блоков поверх); без `validate` — его делает строка варианта поверх графа.
+/// Граф → `Params`: v1 — база `Params::base()`, ключи блоков поверх, без `validate` (его делает строка варианта поверх графа); v2 — `v2::lower`.
 pub fn lower(g: &Value) -> Result<Params> {
     let Some(top) = g.as_object() else {
         bail!("граф: ожидался объект JSON");
     };
+    // TK-776 V2: блоки и провода (`graph/v2.rs`)
+    if top.get("v").and_then(Value::as_u64) == Some(2) {
+        return v2::lower(g);
+    }
     for k in top.keys() {
         if !["v", "name", "side", "src", "ind", "sens", "act", "ui"].contains(&k.as_str()) {
             bail!("граф: неизвестное поле верхнего уровня «{k}»");
         }
     }
-    if top.get("v").and_then(Value::as_u64) != Some(1) {
-        bail!("граф: версия v = 1 обязательна (есть {:?})", top.get("v"));
+    match top.get("v").and_then(Value::as_u64) {
+        Some(1) => {}
+        _ => bail!(
+            "граф: версия v = 1 или 2 обязательна (есть {:?})",
+            top.get("v")
+        ),
     }
     let mut p = Params::base();
     let (mut kinds, mut ids) = (HashSet::new(), HashSet::new());
@@ -784,6 +799,8 @@ pub fn keys_line(p: &Params) -> Result<String> {
     }
     Ok(out.join(" "))
 }
+
+pub mod v2;
 
 #[cfg(test)]
 mod tests;
