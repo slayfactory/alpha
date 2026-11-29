@@ -4,15 +4,20 @@
 пакеты веера с ?v=<версия данных> — на год, адрес меняется вместе с данными.
 TK-754: ручка «пересчитать движком» интерактивной «Воронки» — POST /api/recalc {q: [10 целых], zone: целое} и GET /api/recalc?h=<хэш>. Ключи движка собираются здесь из белого списка
 (ступени сетки как в src/breakout/universe.rs), произвольной строки в запуск не попадает; один движок за раз (занят — ответ «занято: <юнит>»); результат кэшируется по хэшу ключей.
+TK-758: HTTP/1.1 с keep-alive (одно соединение на все файлы вместо нового TCP на каждый), очередь приёма 128 (было 5), сжатие gzip на лету для html/js/css/json
+(gzip -1: 13 мс на файл сделки против 87 мс у -6 при +25 % байт; сжатое держится в памяти по mtime и размеру файла, ETag → 304;
+при запуске фоном сжимаются index.html, trades-app/* и data/trades/*.json — первый клик по сделке не ждёт сжатия), trades-app/trades.js|css?v=<mtime> — на год (адрес меняется вместе с файлом).
 Запуск: python3 ml_page_server.py <порт> <каталог>   (юнит ml-page-8090, ставит ml_page_update.sh)."""
 import fcntl
 import functools
+import gzip
 import hashlib
 import http.server
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -89,12 +94,82 @@ def start(q, zone):
     return {"state": "running", "h": h, "msg": "запущено"}
 
 
+GZ_EXT = (".html", ".js", ".css", ".json", ".txt", ".svg")      # TK-758: что сжимать на лету
+GZ_MIN = 1024
+GZ_MAX = 32 << 20      # больше — отдаётся как есть (data/universe*.json сжаты заранее, см. _gz)
+GZ_CAP = 256 << 20      # сжатое в памяти: не больше 256 МБ, сверх — кэш сбрасывается
+_gz_cache = {}
+_gz_lock = threading.Lock()
+_gz_total = [0]
+
+
+def gz_of(path):
+    """Сжатое содержимое файла (gzip -6) и его ETag; кэш по (mtime_ns, размер). None — файла нет или он маленький."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    if not GZ_MIN <= st.st_size <= GZ_MAX or not os.path.isfile(path):
+        return None
+    key = (st.st_mtime_ns, st.st_size)
+    with _gz_lock:
+        hit = _gz_cache.get(path)
+    if hit and hit[0] == key:
+        return hit[1], hit[2], st
+    with open(path, "rb") as f:
+        b = gzip.compress(f.read(), 1, mtime=0)
+    tag = '"%x-%x-gz"' % key
+    with _gz_lock:
+        old = _gz_cache.pop(path, None)
+        if old:
+            _gz_total[0] -= len(old[1])
+        if _gz_total[0] + len(b) > GZ_CAP:
+            _gz_cache.clear()
+            _gz_total[0] = 0
+        _gz_cache[path] = (key, b, tag)
+        _gz_total[0] += len(b)
+    return b, tag, st
+
+
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128      # TK-758: очередь 5 переполнялась — SYN терялся, соединение ждало повтора 1…7 с
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"      # TK-758: keep-alive
+    timeout = 60      # простаивающее соединение закрывается через минуту
+
     def end_headers(self):
         u = urlsplit(self.path)
-        pack = u.path.startswith("/data/fan/") and u.path.endswith(".gz") and "v" in parse_qs(u.query)
-        self.send_header("Cache-Control", "public, max-age=31536000, immutable" if pack else "no-cache")
+        q = parse_qs(u.query)
+        pack = u.path.startswith("/data/fan/") and u.path.endswith(".gz") and "v" in q
+        app = u.path in ("/trades-app/trades.js", "/trades-app/trades.css") and "v" in q      # v = mtime файла (tk593_page.py)
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable" if pack or app else "no-cache")
         super().end_headers()
+
+    def _gz_file(self, path):
+        # TK-758: сжатый ответ из кэша памяти; 304 по ETag
+        r = gz_of(path)
+        if r is None:
+            return False
+        b, tag, st = r
+        ctype = self.guess_type(path)
+        if self.headers.get("If-None-Match") == tag:
+            self.send_response(304)
+            self.send_header("ETag", tag)
+            self.end_headers()
+            return True
+        self.send_response(200)
+        self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith("text/") or ctype.endswith("json") or ctype.endswith("javascript") else ""))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("ETag", tag)
+        self.send_header("Last-Modified", self.date_time_string(int(st.st_mtime)))
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(b)
+        return True
 
     def _json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
@@ -126,6 +201,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path == "/api/recalc":
             h = (parse_qs(u.query).get("h") or [""])[0]
             return self._json(state_of(h) if h and all(c in "0123456789abcdef" for c in h) and len(h) == 12 else {"state": "error", "msg": "нет хэша"})
+        if "gzip" in (self.headers.get("Accept-Encoding") or ""):
+            p = self.translate_path(u.path)
+            if os.path.isdir(p):
+                p = os.path.join(p, "index.html") if u.path.endswith("/") else ""
+            if p and p.endswith(GZ_EXT) and self._gz_file(p):
+                return
         return super().do_GET()
 
     def do_POST(self):
@@ -141,4 +222,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port, root = int(sys.argv[1]), sys.argv[2]
-    http.server.ThreadingHTTPServer(("0.0.0.0", port), functools.partial(Handler, directory=root)).serve_forever()
+    def warm():      # TK-758: прогрев кэша сжатого (zlib отпускает GIL — ответы не ждут)
+        for d in ("", "trades-app", "data/trades"):
+            try:
+                names = sorted(os.listdir(os.path.join(root, d)))
+            except OSError:
+                continue
+            for n in names:
+                if n.endswith(GZ_EXT):
+                    gz_of(os.path.join(root, d, n))
+    threading.Thread(target=warm, daemon=True).start()
+    Server(("0.0.0.0", port), functools.partial(Handler, directory=root)).serve_forever()

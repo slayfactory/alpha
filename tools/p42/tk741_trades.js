@@ -14,6 +14,9 @@ function trParse(b, c, d) {
 function trAssets() {
   if (trBoot) return trBoot;
   const q = TR_APP_V ? '?v=' + TR_APP_V : '';
+  // TK-758: опись сделок (index.json) качается сразу, вместе с приложением, а не после его запуска; приложение берёт её из window.P42TradesIdx
+  window.P42TradesIdx = fetch('data/trades/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); });
+  window.P42TradesIdx.catch(() => {});
   trBoot = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'trades-app/trades.css' + q;
     const js = document.createElement('script'); js.src = 'trades-app/trades.js' + q; js.onload = ok; js.onerror = () => no(new Error('trades-app/trades.js не загрузился'));
