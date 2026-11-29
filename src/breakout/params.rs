@@ -55,6 +55,11 @@ pub struct LevelCfg {
     /// TK-751 (`bt`, В-172 «данные как на бирже»): шаг цены для допуска прокола, закола, касания и проторговки — шаг биржи (Binance USD-M), действовавший на минуте (`Sym::tick_at`; файл `tick-sizes.csv`
     /// рядом с `.b42`, `tools/p42/tk751_binance_ticks.py`), а не НОД цен минуток. Монеты нет в файле — прежний шаг. Выкл. — прежнее побайтно. Только `breakout tick`.
     pub bt: bool,
+    /// TK-774 (`kd`, владелец 29.11 «почему пивоты строятся сквозь пробитый уровень? не должно было быть сделки»): пивот, который цена пробила (прокол дальше допуска `pierce_tol` или закрытие часового бара за ним), — мёртвая зона:
+    /// группа (новый пивот + свободные), в которую входит пробитый пивот, уровня не рождает — новый пивот на той же цене пробитый уровень не оживляет; каскад с пробитым членом мёртв целиком. Зона мертва `l` суток от минуты пробоя
+    /// (пробитый пивот остаётся в свободных до «пробой + `l` суток», вместо «подтверждение + `l` суток»). Уровень, кончившийся проколом / закрытием основного, оставляет пробитых членов маркерами зоны. Выкл. — прежнее побайтно.
+    /// Требует `lm = 1`. Только `breakout tick`.
+    pub kd: bool,
 }
 
 /// Ручной `Debug`: отпечаток параметров в `meta.json` при `lx = 0` — тот же, что у версий до TK-668 (`lx` и `lw` печатаются только при `lx ≠ 0`).
@@ -93,6 +98,9 @@ impl std::fmt::Debug for LevelCfg {
         }
         if self.bt {
             d.field("bt", &self.bt);
+        }
+        if self.kd {
+            d.field("kd", &self.kd);
         }
         d.finish()
     }
@@ -340,6 +348,8 @@ pub struct ExitCfg {
     /// §13.31 (`sl`): резиновый стоп от уровня — `L − k·NATR` (k ×1000; 0 — выкл.), не выше `e − 1`; жёсткий стоп `s` остаётся потолком убытка.
     /// Только `breakout tick`.
     pub sl_m: i64,
+    /// TK-773 (`zs`): короткий стоп — цена уровня ± zs % (тысячные %; 0 — выкл.), одна цена на все лоты; `s` остаётся потолком убытка. Только `breakout tick`.
+    pub zs_pm: i64,
     /// §13.31 (`cw`): стоп за проторговкой — окно W закрытых минут перед сигнальной (0 — выкл.).
     pub cs_w: i64,
     /// §13.31 (`cl`, `ch`): допустимая ширина проторговки в NATR ×1000 — `cl ≤ ширина ≤ ch`; вне диапазона — запасной стоп `sl`.
@@ -450,6 +460,7 @@ impl std::fmt::Debug for ExitCfg {
         if self.stop_redesign_opts() {
             d.field("nx_m", &self.nx_m)
                 .field("sl_m", &self.sl_m)
+                .field("zs_pm", &self.zs_pm)
                 .field("cs_w", &self.cs_w)
                 .field("cs_lo_m", &self.cs_lo_m)
                 .field("cs_hi_m", &self.cs_hi_m)
@@ -527,6 +538,8 @@ pub struct PortCfg {
     /// трейла, уровень расходует только жёсткий стоп; 2 — выходы уровень не расходуют вовсе (ложный и истинный пробой —
     /// как и раньше). Только `breakout tick`.
     pub reentry: u8,
+    /// TK-773 (`zn`): перезаходов по уровню после жёсткого стопа (0 — выкл., максимум 1; требует `reentry = 0`). Только `breakout tick`.
+    pub zn: u8,
     /// §13.21 (`busy`): `true` (по умолчанию) — монета с открытой позицией отвергает новые сигналы (отказ «занята»); `false` — второй сигнал
     /// другого уровня той же монеты входит при открытой позиции (режим сигналов: одна сделка на уровень, лимиты портфеля — `p`, `c`, `m`, `s_glob`,
     /// `ww` — выключаются своими значениями). Только `breakout tick`.
@@ -554,6 +567,9 @@ impl std::fmt::Debug for PortCfg {
             .field("p", &self.p)
             .field("reentry", &self.reentry)
             .field("busy", &self.busy);
+        if self.zn != 0 {
+            d.field("zn", &self.zn);
+        }
         if self.pr != 0 || self.pw_ms != 0 {
             d.field("pr", &self.pr).field("pw_ms", &self.pw_ms);
         }
@@ -645,6 +661,7 @@ impl ExitCfg {
     pub fn stop_redesign_opts(&self) -> bool {
         self.nx_m != 0
             || self.sl_m != 0
+            || self.zs_pm != 0
             || self.cs_w != 0
             || self.cs_lo_m != 0
             || self.cs_hi_m != 0
@@ -711,6 +728,7 @@ impl Params {
                     li: false,
                     lr: false,
                     bt: false,
+                    kd: false,
                 },
                 natr_p: 30,
                 natr_min_pm: pm(0.4),
@@ -790,6 +808,7 @@ impl Params {
                 tl: 0,
                 nx_m: 0,
                 sl_m: 0,
+                zs_pm: 0,
                 cs_w: 0,
                 cs_lo_m: 0,
                 cs_hi_m: 0,
@@ -827,6 +846,7 @@ impl Params {
                 ww_min: 60,
                 p: 3,
                 reentry: 0,
+                zn: 0,
                 busy: true,
                 pr: 0,
                 pw_ms: 0,
@@ -883,6 +903,7 @@ impl Params {
             "li" => self.sig.lv.li = b,
             "lr" => self.sig.lv.lr = b,
             "bt" => self.sig.lv.bt = b,
+            "kd" => self.sig.lv.kd = b,
             "track" => self.sig.track_pm = pm(f),
             "e" => {
                 self.sig.e_pm = pm(f);
@@ -954,6 +975,8 @@ impl Params {
             "tl" => self.exit.tl = u.min(255) as u8,
             "nx" => self.exit.nx_m = pm(f),
             "sl" => self.exit.sl_m = pm(f),
+            "zs" => self.exit.zs_pm = pm(f),
+            "zn" => self.port.zn = u.min(255) as u8,
             "sm" => self.exit.sm_pm = pm(f),
             "cw" => self.exit.cs_w = f.round() as i64,
             "cl" => self.exit.cs_lo_m = pm(f),
@@ -1104,6 +1127,9 @@ impl Params {
         if self.port.reentry > 2 {
             bail!("reentry ∈ {{0, 1, 2}}");
         }
+        if self.port.zn > 1 || (self.port.zn > 0 && self.port.reentry != 0) {
+            bail!("zn ∈ {{0, 1}} и требует reentry = 0");
+        }
         if self.port.pr > 3 {
             bail!("pr ∈ {{0, 1, 2, 3}}");
         }
@@ -1134,6 +1160,7 @@ impl Params {
         let e = &self.exit;
         if e.nx_m < 0
             || e.sl_m < 0
+            || e.zs_pm < 0
             || e.cs_w < 0
             || e.cs_lo_m < 0
             || e.cs_hi_m < 0
@@ -1247,6 +1274,9 @@ impl Params {
         }
         if lv.lr && lv.lm == 0 {
             bail!("lr (непроколотые пивоты возвращаются в свободные) требует lm = 1");
+        }
+        if lv.kd && lv.lm == 0 {
+            bail!("kd (мёртвая зона пробитого пивота) требует lm = 1");
         }
         if lv.bt && !(lv.pp || lv.lm != 0 || lv.lz || s.fw_min > 0) {
             bail!("bt (шаг цены биржи (Binance USD-M)) влияет только на допуски lm, lz, pp, fw: нужен один из них");

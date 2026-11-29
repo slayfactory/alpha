@@ -2378,6 +2378,11 @@ impl Pos {
             if !cons_ok && ex.sl_m > 0 {
                 stop_base = stop_base.max(lvl_px(l.lp - nat(ex.sl_m)));
             }
+            // TK-773 (`zs`): короткий стоп — одна цена над уровнем (`L·(1 + zs %)`) на все лоты; «самый плотный» вместе с `s`, `sl`, `cw`
+            if ex.zs_pm > 0 {
+                let d = (i128::from(l.lp.abs()) * i128::from(ex.zs_pm) / 100_000) as i64;
+                stop_base = stop_base.max(lvl_px(l.lp - d));
+            }
             if ex.be_mode == 3 {
                 let kb = if ex.ls_m > 0 { ex.ls_m } else { 500 };
                 be_lvl = Some(e.min(l.far) - nat(kb));
@@ -4294,6 +4299,8 @@ pub struct TickTrade {
     /// TK-773b (`jw`): сделка по сигналу линии — порог срабатывания (настоящая цена ×1e8; 0 — сигнал зоны); лот 1 — лот линии, `lot2` — e2, `lot3` — e1 (условный на краю зоны).
     pub line_px: i64,
     pub lot3: Option<TickOut>,
+    /// TK-773 (`zn`): номер попытки по уровню (1, 2); без `zn` всегда 1.
+    pub att: u8,
 }
 
 #[derive(Debug, Clone)]
@@ -4377,6 +4384,9 @@ pub fn late_entry(
     entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex)
 }
 
+/// TK-773b: решение условного входа для журнала заявок — (цена условия, вердикт, момент события, причина).
+type L2Ord = (i64, Lot2Dec, i64, &'static str);
+
 /// TK-743: заявки сделки — входы лотов и выходы лотов из `TickOut::ord`. Вход лота 1 — рыночная заявка (лимитная у мейкера), поставлена в момент сигнала, исполнена в момент входа;
 /// второй вход (`e2`) — условная заявка на цене `уровень − d`, поставлена в момент входа лота 1, исполнена / снята по решению `lot2_trace`.
 #[allow(clippy::too_many_arguments)]
@@ -4389,7 +4399,7 @@ fn entry_orders(
     lots: (i64, i64),
     plan: (bool, i64),
     l2: Option<(i64, Lot2Dec, i64, &'static str)>,
-    e1c: Option<(Option<&TickOut>, i64, (i64, Lot2Dec, i64, &'static str))>,
+    e1c: Option<(Option<&TickOut>, i64, L2Ord)>,
 ) -> Vec<OrdEv> {
     let s = side.s();
     let (maker, plan_px) = plan;
@@ -4572,6 +4582,8 @@ pub fn run_tick_xb(
     let mut gstops: VecDeque<i64> = VecDeque::new();
     let mut gpause_until = 0i64;
     let mut consumed: HashSet<u64> = HashSet::new();
+    // TK-773 (`zn`): попыток по уровню (ключ sym|level)
+    let mut attempts: HashMap<u64, u8> = HashMap::new();
     let mut open: Vec<Open> = Vec::new();
     let min = |m: usize| m as i64 * MIN_MS;
     // TK-679 (`pr`): сигналы с одним и тем же временем — по приоритету, затем прежний порядок
@@ -4639,6 +4651,10 @@ pub fn run_tick_xb(
             if o.kind == ExitKind::HardStop {
                 if pc.reentry == 1 {
                     consumed.insert(o.key);
+                }
+                // TK-773 (`zn`): жёсткий стоп оставляет уровень живым, пока попыток ≤ zn
+                if pc.zn > 0 && attempts.get(&o.key).is_some_and(|&a| a <= pc.zn) {
+                    consumed.remove(&o.key);
                 }
                 streak[o.sym] += 1;
                 if streak[o.sym] >= pc.m_stops {
@@ -4905,6 +4921,13 @@ pub fn run_tick_xb(
         if pc.reentry == 0 {
             consumed.insert(key);
         }
+        let att = if pc.zn > 0 {
+            let a = attempts.entry(key).or_insert(0);
+            *a += 1;
+            *a
+        } else {
+            1
+        };
         busy[si] = true;
         // §13.19: позиция из двух лотов — выход последнего лота; «стоп», если хоть один лот закрыт стопом
         let (exit_all, kind_all) = match &tr2 {
@@ -5011,6 +5034,7 @@ pub fn run_tick_xb(
             ord,
             line_px: side.s() * sg.lx,
             lot3: tr3,
+            att,
         });
     }
     res

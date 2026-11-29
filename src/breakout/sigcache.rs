@@ -130,6 +130,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         li,
         lr,
         bt,
+        kd,
     } = lv;
     // TK-669: `fg` — в тексте только при ≠ 0 (текст прежних конфигураций не меняется)
     let fg = if *fg_m != 0 {
@@ -177,9 +178,10 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         _ => format!(",lm={lm},lz={lz},pp={pp},li={li}"),
     };
     let lrs = format!(
-        "{}{}",
+        "{}{}{}",
         if *lr { ",lr=true" } else { "" },
-        if *bt { ",bt=true" } else { "" }
+        if *bt { ",bt=true" } else { "" },
+        if *kd { ",kd=true" } else { "" }
     );
     let fws = if *fw_min != 0 {
         format!(",fw_min={fw_min}")
