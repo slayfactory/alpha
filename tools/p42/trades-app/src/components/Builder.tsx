@@ -43,7 +43,7 @@ function Totals({U, s}: {U: Uni; s: Summary}) {
   return (
     <div className={cn('flex flex-wrap gap-x-6 gap-y-2', few && 'opacity-60')} data-fn="totals">
       <Metric label="сетапов → сделок" value={`${ints(s.setups)} → ${ints(s.trades)}`} sub={few ? 'мало сделок' : undefined} />
-      <Metric label={`Σ $ (ставка ${U.stake} $), ${ints(s.trades)} сд.`} value={money(s.sum, 2)} sub={`% к марже ${U.margin} $: ${pctS((s.sum / U.margin) * 100)}`} />
+      <Metric label={`Σ $ (ставка ${U.stake} $), ${ints(s.trades)} сд.`} value={money(s.sum, 2)} sub={`с фандингом (в «Воронке» TK-749 — без) · % к марже ${U.margin} $: ${pctS((s.sum / U.margin) * 100)}`} />
       <Metric label="среднее на сделку, $" value={s.mean == null ? '—' : money(s.mean, 2)} />
       <Metric label="побед / всего" value={`${ints(s.wins)} / ${ints(s.trades)}`} sub={s.trades ? pctS((s.wins / s.trades) * 100, 0) : undefined} />
       <Metric label="Шарп (по суткам)" value={s.sharpe == null ? '—' : num(s.sharpe, 2)} />
@@ -82,7 +82,7 @@ function Hist({U, a, th, entRelax, onSet}: {U: Uni; a: number; th: Theta; entRel
         <line x1={0} x2={nb * W} y1={H + H2 / 2} y2={H + H2 / 2} stroke="currentColor" strokeWidth={0.5} opacity={0.4} vectorEffect="non-scaling-stroke" />
         {q > 0 ? <line x1={q * W} x2={q * W} y1={0} y2={H + H2} stroke="var(--accent)" strokeWidth={2.5} vectorEffect="non-scaling-stroke" /> : null}
       </svg>
-      <div className="flex text-[10px] leading-none text-muted-foreground">{h.bins.map((_, i) => <span key={i} className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-center">{i === 0 ? '<' : X.stepLabel(U, a, i).replace(' ', '')}</span>)}</div>
+      <div className="flex text-[10px] leading-none text-muted-foreground">{h.bins.map((_, i) => <span key={i} className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-center max-sm:[&:not(:nth-child(4n+1))]:text-transparent">{i === 0 ? '<' : X.stepLabel(U, a, i).replace(' ', '')}</span>)}</div>
     </div>
   );
 }

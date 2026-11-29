@@ -57,8 +57,8 @@ const preset = (pg, name) => pg.locator('[data-fn=presets] button', {hasText: na
   await pg.waitForSelector('[data-fn=ladder] tbody tr', {timeout: 5000});
   const lrows = await pg.locator('[data-fn=ladder] tbody tr').count();
   ok(lrows >= 20, `лесенка NATR: ${lrows} ступеней`);
-  const row03 = pg.locator('[data-fn=ladder] tbody tr', {hasText: '0,30'}).first();
-  ok(await row03.count() > 0, 'в лесенке есть «0,30»');
+  const row03 = pg.locator('[data-fn=ladder] tbody tr', {hasText: /≥ 0[.,]3 %/}).first();
+  ok(await row03.count() > 0, 'в лесенке есть «≥ 0.3 %»');
   const ladTxt = (await row03.innerText()).replace(/\s+/g, ' ');
   await row03.click();
   await pg.waitForTimeout(200);
@@ -105,10 +105,10 @@ const preset = (pg, name) => pg.locator('[data-fn=presets] button', {hasText: na
   // срез TK-749 — под раскрывашкой «База»
   const det = pg.locator('[data-fn=base]');
   ok(await det.count() === 1, 'срез TK-749 под раскрывашкой');
-  await det.locator('summary').click();
+  await det.locator('summary').first().click();
   await pg.waitForSelector('[data-fn=base] [data-fn=rules] [data-rule]', {timeout: 20000});
   ok(await pg.locator('[data-fn=base] [data-fn=rules] [data-rule]').count() > 0, 'срез: список правил показан');
-  await det.locator('summary').click();
+  await det.locator('summary').first().click();
   // «раньше» — по кнопке
   const pl = pg.locator('[data-fn=prior-load]');
   ok(await pl.count() === 1, '«раньше»: кнопка загрузки (файл не грузится сам)');
