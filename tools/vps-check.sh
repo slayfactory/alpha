@@ -7,8 +7,8 @@
 # Сборки на VPS идут по очереди: замок /opt/alpha-compute/.build.lock (его же берёт сборка бинарника для дека).
 # TK-499 (В-102, В-103): хост по умолчанию — сервер 5.231.25.224 (CHECK_HOST=srv): раннер tools/srv-build-run.sh
 # (= /opt/rbuild/run-srv.sh), одна сборка за раз, общий тёплый target-srv, пока идёт счёт G0 П-40 (p40-*) — 2 ядра,
-# nice 19; красное — все ^error/^warning. CHECK_HOST=vps — запасной (София: сторож места режет сборки при свободном < 23 ГБ,
-# отказ rc 76 при свободном < VPS_MIN_GB=28). calc (89.163.242.211) больше не наш — CHECK_HOST=calc отказывает.
+# nice 19; красное — все ^error/^warning. CHECK_HOST=vps — запасной (София: сторож места режет сборки при свободном < 10 ГБ + пик сборки (В-232),
+# отказ rc 76 при свободном < VPS_MIN_GB=12). calc (89.163.242.211) больше не наш — CHECK_HOST=calc отказывает.
 # TK-614 (приказ владельца 19.11 «нагрузим под 90 % софию»): хост по умолчанию — София (vps) для всего, кроме bin (бинарь остаётся на
 # машине счёта) и build: build идёт на srv, а при занятом раннере srv (сборка/очередь) и свободной Софии — на Софии. Явный CHECK_HOST выше.
 # srv-раннер выкладывается версией /opt/rbuild/run-srv.<md5>.sh (общий run-srv.sh не перезаписывается); очередь с приоритетом
@@ -21,16 +21,22 @@ FILTER="${3:-}"
 KEY=(-i /c/Users/Георгий/.ssh/id_rsa -o UserKnownHostsFile=/c/Users/Георгий/.ssh/known_hosts -o ConnectTimeout=15 -o ServerAliveInterval=30)
 RB="${RBUILD_DIR:-/opt/rbuild}"
 if [ -z "${CHECK_HOST:-}" ]; then
+  # TK-755 (владелец 29.11: «а почему очередь стояла вообще у нас же есть и софия и срв»): две дорожки без ожидания в очереди.
+  # srv_free: на srv пустая очередь и свободен хотя бы один из двух слотов раннера (build.lock / build-2.lock);
+  # sofia_ok: на Софии свободен замок сборки и места ≥ VPS_MIN_GB. Явный CHECK_HOST главнее; bin — только srv (бинарь остаётся на машине счёта).
+  srv_free() { ssh "${KEY[@]}" root@5.231.25.224 "[ -z \"\$(ls $RB/queue 2>/dev/null)\" ] && { flock -n $RB/build.lock true || flock -n $RB/build-2.lock true; }" 2>/dev/null; }
+  # две проверки в один миг не должны обе выбрать Софию и встать друг за другом: заявка-файл на Софии, Софию берёт старейшая живая заявка (моложе 10 мин), остальные — на srv
+  INTENT=/opt/alpha-compute/.intent-$$
+  sofia_ok() { ssh "${KEY[@]}" root@13.140.29.171 "find /opt/alpha-compute -maxdepth 1 -name '.intent-*' -mmin +10 -delete 2>/dev/null; touch $INTENT; sleep 0.5; { flock -n /opt/alpha-compute/.build.lock true && [ \"\$(df --output=avail -BG /opt/alpha-compute | tail -1 | tr -dc 0-9)\" -ge ${VPS_MIN_GB:-12} ] && [ \"\$(ls -tr /opt/alpha-compute/.intent-* | head -1)\" = $INTENT ]; } || { rm -f $INTENT; false; }" 2>/dev/null; }
   case "$WHAT" in
     bin) CHECK_HOST=srv ;;
-    build) CHECK_HOST=srv
-      # перелив на Софию: раннер srv занят (идёт сборка или есть очередь), на Софии замок свободен и места ≥ VPS_MIN_GB
-      if ssh "${KEY[@]}" root@5.231.25.224 "[ -n \"\$(find $RB/queue $RB/running -type f 2>/dev/null | head -1)\" ] || ! flock -n $RB/build.lock true" 2>/dev/null \n         && ssh "${KEY[@]}" root@13.140.29.171 "flock -n /opt/alpha-compute/.build.lock true && [ \"\$(df --output=avail -BG /opt/alpha-compute | tail -1 | tr -dc 0-9)\" -ge ${VPS_MIN_GB:-28} ]" 2>/dev/null; then
-        CHECK_HOST=vps; echo "vps-check: srv занят, build — на Софии"
-      fi ;;
-    *) CHECK_HOST=vps ;;
+    build) CHECK_HOST=srv   # сборка — на srv; нет свободного слота, а София свободна — на Софию
+      if ! srv_free && sofia_ok; then CHECK_HOST=vps; echo "vps-check: слоты srv заняты, build — на Софии"; fi ;;
+    *) CHECK_HOST=vps   # проверки — на Софию; замок занят или мало места, а на srv есть слот — на srv
+      if ! sofia_ok; then CHECK_HOST=srv; echo "vps-check: София занята или без места, проверка — на srv ($(srv_free && echo слот свободен || echo очередь))"; fi ;;
   esac
 fi
+[ "${CHECK_HOST}" = vps ] && [ -n "${INTENT:-}" ] && trap 'ssh "${KEY[@]}" root@13.140.29.171 "rm -f $INTENT" 2>/dev/null' EXIT   # заявка живёт до конца проверки
 case "$CHECK_HOST" in srv) HOST=root@5.231.25.224 ;; vps) HOST=root@13.140.29.171 ;; *) echo "CHECK_HOST: srv|vps (calc больше не наш, В-102)"; exit 2 ;; esac
 TAG="${VPS_TAG:-}"   # непустой тег — свой каталог исходников и target: параллельные вызовы не затирают друг друга
 SRC=/opt/alpha-compute/wave2-src$TAG-$$   # TK-169: свой каталог на вызов — ожидающий замка не теряет исходники из-за чужого rm -rf
@@ -58,10 +64,10 @@ case "$WHAT" in all|gate) python "$(dirname "$0")/check-sprawl.py" . master || e
 # метка задачи в командной строке замка (видна в `ps` на VPS — экран хода работ по ней находит задачу сборки):
 # RPV_TICKET (прежнее ALPHA_TICKET) сессии роли (его ставит диспетчер), иначе имя рабочего дерева; на поведение сборки не влияет
 LABEL="$(printf '%s' "${RPV_TICKET:-${ALPHA_TICKET:-$(basename "$PWD")}}" | tr -c 'A-Za-z0-9._-' '_')"
-# Софию бережёт сторож места (режет сборки при свободном < 23 ГБ): без запаса сюда не собираем
+# Софию бережёт сторож места (В-232: режет сборки при свободном < 10 ГБ + пик сборки): без запаса сюда не собираем
 if [ "$CHECK_HOST" = vps ]; then
   FREE=$(ssh "${KEY[@]}" "$HOST" "df --output=avail -BG /opt/alpha-compute | tail -1 | tr -dc 0-9")
-  [ "${FREE:-0}" -ge "${VPS_MIN_GB:-28}" ] || { echo "vps: свободно ${FREE:-?}G < ${VPS_MIN_GB:-28}G (сторож места < 23G) — сборку не ставим"; exit 76; }
+  [ "${FREE:-0}" -ge "${VPS_MIN_GB:-12}" ] || { echo "vps: свободно ${FREE:-?}G < ${VPS_MIN_GB:-12}G (сторож места: свободно − пик сборки < 10G, В-232) — сборку не ставим"; exit 76; }
 fi
 git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf "$ARC"
 ssh "${KEY[@]}" "$HOST" "mkdir -p $(dirname "$ARCR")"
