@@ -71,13 +71,13 @@
 - Вход: config — текст (`ключ = значение  # пояснение`, `[Раздел]`, `!` в конце — строка видна в свёрнутом виде); table — CSV/TSV (заголовки первой строкой, столбцы с `$` красятся по знаку); chart — CSV/TSV (первый столбец x, остальные — ряды, «база…» — пунктир); или готовый .json.
 - Лежит на srv в `/data/pages/ml/data/equity/blocks/<id>.json` + `index.json` (атомарно); страница перечитывает опись при каждом открытии вкладки (no-cache + ETag).
 - Конфиг прогона «Сделок»: `MSYS_NO_PATHCONV=1 python tools/p42/eq_config.py publish --run /data/p42-review/<метка> --other-meta /data/p42-tk741/res/nt-meta.json` — из meta.json клетки (`params`) и engine.json партии (их сохраняет `tk700_mass.py --keep-trades`) → `data/trades/config.txt`, вкладка «Конфиг» (`data/config/run.json`, подсказки — `tools/p42/config_tips.json`) и блок на «Эквити».
-- Повтор прогона из конфига: `python tools/p42/eq_config.py keys config.txt` → строка ключей движка; шаблон страницы — `bash tools/p42/tk760_publish.sh`, клик-тесты — `tk760_check.js`, `tk760_cfg_check.js` (София).
+- Повтор прогона из конфига: `python tools/p42/eq_config.py keys config.txt` → строка ключей движка; код страницы (шаблон, приложение, сервер) — `bash tools/p42/publish.sh` (TK-764, из коммита, `/VERSION`), клик-тесты — `tk760_check.js`, `tk760_cfg_check.js` (София).
 
 ## Машины, страницы, коллекторы — подробно в `kb/`
 
 - **srv** — [kb/machine/srv.md](../kb/machine/srv.md); диск и выгрузка сырья коллекторов на Storage Box (часовые таймеры, удаление только при сверке, холодные каталоги, aggTrades-zip → пустышки) — [kb/runbook/srv-offload.md](../kb/runbook/srv-offload.md).
 - **София** (сборки, сторож места, `sweep.sh`) — [kb/runbook/sofia-build-sweep.md](../kb/runbook/sofia-build-sweep.md).
-- **Страница П-42 :8090** (вкладки «Эквити» и «Признаки», веер, обновление `tools/p42/ml_page_update.sh`, клик-тесты) — [kb/runbook/page-8090-ml.md](../kb/runbook/page-8090-ml.md); здоровье коллекторов :8088 — [kb/runbook/page-8088-health.md](../kb/runbook/page-8088-health.md); база знаний :8091 — [kb/runbook/page-8091-kb.md](../kb/runbook/page-8091-kb.md); общий порядок страниц — [kb/runbook/srv-pages.md](../kb/runbook/srv-pages.md).
+- **Страница П-42 :8090** (вкладки «Эквити» и «Признаки», веер; код — `tools/p42/publish.sh`, данные — `tools/p42/ml_page_update.sh`; клик-тесты) — [kb/runbook/page-8090-ml.md](../kb/runbook/page-8090-ml.md); здоровье коллекторов :8088 — [kb/runbook/page-8088-health.md](../kb/runbook/page-8088-health.md); база знаний :8091 — [kb/runbook/page-8091-kb.md](../kb/runbook/page-8091-kb.md); общий порядок страниц — [kb/runbook/srv-pages.md](../kb/runbook/srv-pages.md).
 - **Коллекторы G-022 на Rust** (запуск `alpha collect run`, передача между процессами, накат/откат `/data/perf/rollout.sh`, живой пул, сетевой сторож, страница здоровья копированием) — [kb/runbook/collectors-rust.md](../kb/runbook/collectors-rust.md); состояние — `docs/plan/G-022-handoff-2026-11-13.md`.
 
 ## Флаги окружения `ALPHA_*`

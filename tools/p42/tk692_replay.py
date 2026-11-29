@@ -26,7 +26,7 @@ import time
 import numpy as np
 
 os.environ.setdefault("PYTHONUTF8", "1")
-os.environ.setdefault("TK674_REBASE", "1")                                  # как run-mass.sh: до импорта tk674_axes
+os.environ.setdefault("TK674_REBASE", "1")                                  # как archive/run-mass.sh: до импорта tk674_axes
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tk692_walk as W  # noqa: E402

@@ -147,6 +147,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "public, max-age=31536000, immutable" if pack or app else "no-cache")
         super().end_headers()
 
+    def guess_type(self, path):
+        # TK-764: /VERSION (publish.sh) — текст
+        return "text/plain" if os.path.basename(path) == "VERSION" else super().guess_type(path)
+
     def _gz_file(self, path):
         # TK-758: сжатый ответ из кэша памяти; 304 по ETag
         r = gz_of(path)

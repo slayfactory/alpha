@@ -1,4 +1,4 @@
 # КТ-9 (TK-152, 10.10): база check-sprawl = измеренное число после уборки, не придуманное
 root_files=10  # .rgignore TK-167 ca80aae0, В-222; +AGENTS.md — переезд на bb + pstack (988210c2), решение координатора 12.11
 compute_root_files=56  # TK-703 (24.11): после удаления разовых скриптов, замер git ls-files tools/compute/*; прежние 83 — слияние TK-165 + КТ-3b (10.10)
-p42_root_files=208  # TK-765 (29.11): после раскладки tools/p42 (≈360 мёртвых — в tools/p42/archive/), замер git ls-files tools/p42/* без подкаталогов
+p42_root_files=207  # TK-765 (29.11): после раскладки tools/p42 (≈360 мёртвых — в tools/p42/archive/), замер git ls-files tools/p42/* без подкаталогов

@@ -134,7 +134,7 @@ def main():
     b.add_argument("--out", required=True)
     b.add_argument("--gap-min", type=int, default=60)
     b.add_argument("--sources")
-    b.add_argument("--twin", help="каталог twin-<окно>/out с L_ind / S_ind / D_ind (tk671_twin.sh): добавка строк-сигналов базы")
+    b.add_argument("--twin", help="каталог twin-<окно>/out с L_ind / S_ind / D_ind (archive/tk671_twin.sh): добавка строк-сигналов базы")
     b.add_argument("--twin-dumps", help="TK-700: каталог `dumps` режима `tk700_sig.sh ind` (L_ind / S_ind / D_ind без P&L): ключи базы — по `<side>-sigsx.csv` вместо сделок и entryrej двойников (ворота G1)")
     a = ap.parse_args()
     tw = None
