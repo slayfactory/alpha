@@ -747,8 +747,7 @@ function init() {
 init();
 // TK-764: подвал — версия выкладки (VERSION пишет tools/p42/publish.sh: SHA git и время)
 fetch('VERSION', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
-  const kv = Object.fromEntries(t.split('
-').filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  const kv = Object.fromEntries(t.split(String.fromCharCode(10)).filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
   if (kv.sha) document.getElementById('page-version').textContent = 'версия ' + kv.sha.slice(0, 9) + ' · ' + (kv.time || '') + (kv.engine_md5 ? ' · движок ' + kv.engine_md5.slice(0, 8) : '');
 }).catch(() => {});
 </script>
