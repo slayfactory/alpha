@@ -1,0 +1,622 @@
+//! TK-776 S0: стратегия графом блоков (`graph.json` v1, `docs/findings/p42-graph-v1-2026-11-29.md`).
+//!
+//! Граф v1 — те же ключи строки варианта (`params::Params::set`), разложенные по макроблокам; опускание (`lower`) даёт тот же
+//! `Params`, что строка ключей; выгрузка (`export`) — обратный путь. Всё — до цикла событий: на событие ничего нового.
+
+use super::params::Params;
+use anyhow::{bail, Context, Result};
+use serde_json::{Map, Value};
+use std::collections::HashSet;
+use std::fmt::Write as _;
+use std::path::Path;
+
+/// Как значение ключа пишется в граф (единицы — те же, что в строке ключей).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Ty {
+    /// целое (`f.round()`): счётчики, минуты, мс, коды
+    Int,
+    /// флаг 0/1
+    Flag,
+    /// дробное, хранится ×1000 (`pm`): проценты, кратные NATR
+    Milli,
+    /// миллионы $ оборота (`t1h`, `t24`)
+    Musd,
+    /// часы → минуты (`fh`, `hr`, `hw`)
+    Hour,
+    /// строка (`fa`)
+    Str,
+    /// `"lo"` / `"hi"` / null (`fo`)
+    LoHi,
+    /// число или null (`fv`)
+    OptNum,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Layer {
+    Ind,
+    Sens,
+    Act,
+}
+
+impl Layer {
+    fn name(self) -> &'static str {
+        match self {
+            Layer::Ind => "ind",
+            Layer::Sens => "sens",
+            Layer::Act => "act",
+        }
+    }
+}
+
+pub struct Block {
+    pub kind: &'static str,
+    pub layer: Layer,
+    /// провода выгрузки (только для рисования в S0)
+    inp: &'static [&'static str],
+    keys: &'static [(&'static str, Ty)],
+}
+
+use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Str};
+
+const SENS: &[&str] = &[
+    "live", "squeeze", "hours", "zone", "fresh", "consol", "approach", "feature",
+];
+
+/// Макроблоки v1: каждый ключ `Params::set` — ровно в одном блоке (тест `every_set_key_is_in_one_block`).
+pub const BLOCKS: &[Block] = &[
+    Block {
+        kind: "levels",
+        layer: Layer::Ind,
+        inp: &[],
+        keys: &[
+            ("tf", Int),
+            ("k", Int),
+            ("d", Milli),
+            ("n_bounce", Int),
+            ("tau", Milli),
+            ("l_days", Int),
+            ("pk", Flag),
+            ("lx", Int),
+            ("lw", Int),
+            ("lk", Int),
+            ("ld", Int),
+            ("lsl", Milli),
+            ("lm", Int),
+            ("lz", Flag),
+            ("pp", Flag),
+            ("li", Flag),
+            ("lr", Flag),
+            ("bt", Flag),
+        ],
+    },
+    Block {
+        kind: "natr",
+        layer: Layer::Ind,
+        inp: &[],
+        keys: &[("natr_p", Int), ("natr_exit_p", Int), ("ns", Int)],
+    },
+    Block {
+        kind: "turnover",
+        layer: Layer::Ind,
+        inp: &[],
+        keys: &[],
+    },
+    Block {
+        kind: "live",
+        layer: Layer::Sens,
+        inp: &["natr", "turnover"],
+        keys: &[
+            ("natr_min", Milli),
+            ("nf", Int),
+            ("t1h", Musd),
+            ("t24", Musd),
+            ("vx", Milli),
+        ],
+    },
+    Block {
+        kind: "squeeze",
+        layer: Layer::Sens,
+        inp: &["natr"],
+        keys: &[("nq", Int), ("nr", Int), ("nb", Int)],
+    },
+    Block {
+        kind: "hours",
+        layer: Layer::Sens,
+        inp: &[],
+        keys: &[("hr", Hour), ("hw", Hour)],
+    },
+    Block {
+        kind: "zone",
+        layer: Layer::Sens,
+        inp: &["levels", "natr"],
+        keys: &[
+            ("track", Milli),
+            ("e", Milli),
+            ("color", Flag),
+            ("f", Milli),
+            ("r", Int),
+            ("ev", Int),
+            ("ea", Milli),
+            ("el", Milli),
+            ("eh", Milli),
+        ],
+    },
+    Block {
+        kind: "fresh",
+        layer: Layer::Sens,
+        inp: &["levels"],
+        keys: &[
+            ("fh", Hour),
+            ("fk", Int),
+            ("fm", Int),
+            ("fb", Milli),
+            ("fw", Int),
+            ("ft", Int),
+            ("fc", Int),
+            ("fx", Int),
+        ],
+    },
+    Block {
+        kind: "consol",
+        layer: Layer::Sens,
+        inp: &["levels"],
+        keys: &[("fq", Int), ("fqb", Milli)],
+    },
+    Block {
+        kind: "approach",
+        layer: Layer::Sens,
+        inp: &["levels"],
+        keys: &[("ap", Int), ("ra", Milli), ("raw", Int)],
+    },
+    Block {
+        kind: "feature",
+        layer: Layer::Sens,
+        inp: &[],
+        keys: &[("fa", Str), ("fo", LoHi), ("fv", OptNum)],
+    },
+    Block {
+        kind: "kill_level",
+        layer: Layer::Act,
+        inp: &["levels"],
+        keys: &[("pb", Flag), ("ban", Flag), ("fg", Milli)],
+    },
+    Block {
+        kind: "entry",
+        layer: Layer::Act,
+        inp: SENS,
+        keys: &[
+            ("ew", Int),
+            ("ex", Int),
+            ("lat", Int),
+            ("e2", Milli),
+            ("w2", Int),
+            ("e2t", Int),
+            ("e1t", Int),
+            ("mk", Int),
+            ("ek", Int),
+            ("xb", Milli),
+        ],
+    },
+    Block {
+        kind: "stop",
+        layer: Layer::Act,
+        inp: &["entry", "natr", "levels"],
+        keys: &[
+            ("s", Milli),
+            ("s2", Flag),
+            ("ls", Milli),
+            ("sl", Milli),
+            ("sm", Milli),
+            ("sn", Milli),
+            ("sg", Int),
+            ("sb", Milli),
+            ("sr", Milli),
+            ("sd", Milli),
+            ("cw", Int),
+            ("cl", Milli),
+            ("ch", Milli),
+            ("cm", Milli),
+            ("vf", Int),
+            ("vs", Int),
+            ("va", Milli),
+            ("vb", Milli),
+            ("vp", Milli),
+            ("v0", Milli),
+            ("vm", Milli),
+            ("vz", Int),
+            ("vr", Milli),
+        ],
+    },
+    Block {
+        kind: "ladder",
+        layer: Layer::Act,
+        inp: &["entry", "natr", "levels"],
+        keys: &[
+            ("n_tp", Int),
+            ("t_low", Milli),
+            ("t_high", Milli),
+            ("q", Int),
+            ("tpg", Milli),
+            ("tpk", Milli),
+            ("tj", Milli),
+            ("tpp", Flag),
+            ("tn", Int),
+            ("tno", Milli),
+        ],
+    },
+    Block {
+        kind: "breakeven",
+        layer: Layer::Act,
+        inp: &["entry", "ladder"],
+        keys: &[("be", Flag), ("bm", Int)],
+    },
+    Block {
+        kind: "trail",
+        layer: Layer::Act,
+        inp: &["entry", "natr", "ladder"],
+        keys: &[("a", Milli), ("rr", Milli), ("tl", Int), ("trp", Flag)],
+    },
+    Block {
+        kind: "exit",
+        layer: Layer::Act,
+        inp: &["entry", "levels", "ladder"],
+        keys: &[
+            ("rf", Milli),
+            ("rs", Int),
+            ("rk", Flag),
+            ("tt", Int),
+            ("tb", Milli),
+            ("nx", Milli),
+            ("tu", Int),
+        ],
+    },
+    Block {
+        kind: "portfolio",
+        layer: Layer::Act,
+        inp: &["entry", "stop"],
+        keys: &[
+            ("c", Int),
+            ("m", Int),
+            ("mm", Int),
+            ("s_glob", Int),
+            ("w", Int),
+            ("ww", Int),
+            ("p", Int),
+            ("reentry", Int),
+            ("busy", Flag),
+            ("pr", Int),
+            ("pw", Int),
+        ],
+    },
+    Block {
+        kind: "exec",
+        layer: Layer::Act,
+        inp: &["entry", "stop", "trail"],
+        keys: &[("slip", Int), ("best", Flag), ("latx", Int)],
+    },
+];
+
+fn milli(x: i64) -> Value {
+    Value::from(x as f64 / 1000.0)
+}
+
+fn int(x: i64) -> Value {
+    Value::from(x)
+}
+
+fn uint(x: usize) -> Value {
+    Value::from(x as u64)
+}
+
+fn flag(b: bool) -> Value {
+    Value::from(u8::from(b))
+}
+
+fn hour(min: i64) -> Value {
+    Value::from(min as f64 / 60.0)
+}
+
+/// Значение ключа в единицах строки ключей (обратное `Params::set`).
+fn get(p: &Params, key: &str) -> Result<Value> {
+    let (s, l, x, o) = (&p.sig, &p.sig.lv, &p.exit, &p.port);
+    Ok(match key {
+        "natr_p" => uint(s.natr_p),
+        "natr_min" => milli(s.natr_min_pm),
+        "t1h" => Value::from(s.t1h_u as f64 / 1e11),
+        "t24" => Value::from(s.t24_u as f64 / 1e11),
+        "natr_exit_p" => uint(x.natr_p),
+        "tf" => uint(l.tf_min),
+        "k" => uint(l.k),
+        "d" => milli(l.d_pm),
+        "n_bounce" => uint(l.n),
+        "tau" => milli(l.tau_pm),
+        "l_days" => uint(l.l_days),
+        "pk" => flag(l.pk),
+        "lx" => int(l.lx.into()),
+        "lw" => uint(l.lw),
+        "lk" => uint(l.lk),
+        "ld" => uint(l.ld),
+        "lsl" => milli(l.lsl_m),
+        "lm" => int(l.lm.into()),
+        "lz" => flag(l.lz),
+        "pp" => flag(l.pp),
+        "li" => flag(l.li),
+        "lr" => flag(l.lr),
+        "bt" => flag(l.bt),
+        "track" => milli(s.track_pm),
+        "e" => milli(s.e_pm),
+        "color" => flag(s.color),
+        "f" => milli(s.f_pm),
+        "r" => uint(s.r_min),
+        "ban" => flag(s.ban),
+        "ap" => int(s.ap.into()),
+        "pb" => flag(s.pb),
+        "fh" => hour(s.fr_h_min as i64),
+        "fk" => uint(s.fr_k),
+        "fm" => uint(s.fr_share),
+        "fb" => milli(s.fr_b_pm),
+        "fw" => uint(s.fw_min),
+        "ft" => int(s.ft.into()),
+        "fc" => int(s.fc.into()),
+        "fx" => uint(s.fx_min),
+        "fq" => uint(s.fq_min),
+        "fqb" => milli(s.fq_b_pm),
+        "ra" => milli(s.ra_pm),
+        "raw" => uint(s.ra_w),
+        "n_tp" => uint(x.n_tp),
+        "t_low" => milli(x.t_low_m),
+        "t_high" => milli(x.t_high_m),
+        "q" => int(x.q_pct),
+        "be" => flag(x.be),
+        "a" => milli(x.a_m),
+        "rr" => milli(x.r_m),
+        "s" => milli(x.s_pm),
+        "slip" => int(x.slip_bps),
+        "best" => flag(x.best_order),
+        "lat" => int(x.lat_ms),
+        "latx" => int(x.lat_exit_ms),
+        "tpg" => milli(x.tp_gamma_m),
+        "tpk" => milli(x.tp_kappa_m),
+        "ns" => int(x.natr_src.into()),
+        "ew" => int(x.ent_w_ms),
+        "ex" => int(x.ent_x_bp),
+        "ls" => milli(x.ls_m),
+        "tt" => int(x.tx_min),
+        "tb" => milli(x.tx_x_pm),
+        "rf" => milli(x.rt_f_pm),
+        "rs" => int(x.rt_s),
+        "bm" => int(x.be_mode.into()),
+        "e2" => milli(x.e2_pm),
+        "sn" => milli(x.sn_m),
+        "sg" => int(x.sg.into()),
+        "sb" => milli(x.sb_m),
+        "sr" => milli(x.sr_m),
+        "sd" => milli(x.sd_m),
+        "tj" => milli(x.tj_m),
+        "tl" => int(x.tl.into()),
+        "nx" => milli(x.nx_m),
+        "sl" => milli(x.sl_m),
+        "sm" => milli(x.sm_pm),
+        "cw" => int(x.cs_w),
+        "cl" => milli(x.cs_lo_m),
+        "ch" => milli(x.cs_hi_m),
+        "cm" => milli(x.cs_m_m),
+        "tu" => int(x.tu_min),
+        "tpp" => flag(x.tpp),
+        "trp" => flag(x.trp),
+        "vf" => int(x.vf.into()),
+        "vs" => int(x.vs.into()),
+        "va" => milli(x.va_m),
+        "vb" => milli(x.vb_pm),
+        "vp" => milli(x.vp_m),
+        "v0" => milli(x.v0_pm),
+        "vm" => milli(x.vm_pm),
+        "vz" => int(x.vz.into()),
+        "vr" => milli(x.vr_m),
+        "w2" => int(x.w2_pct),
+        "e2t" => int(x.e2t),
+        "s2" => flag(x.s2),
+        "e1t" => int(x.e1t),
+        "tn" => int(x.tn_pct),
+        "tno" => milli(x.tno_m),
+        "rk" => flag(x.rt_k),
+        "fg" => milli(s.fg_m),
+        "nf" => int(s.nf.into()),
+        "ev" => int(s.ev.into()),
+        "ea" => milli(s.ea_m),
+        "el" => milli(s.el_pm),
+        "eh" => milli(s.eh_pm),
+        "vx" => milli(s.vx_pm),
+        "nq" => int(s.nq.into()),
+        "nr" => int(s.nr_m),
+        "nb" => uint(s.nb),
+        "hr" => hour(s.hr_min),
+        "hw" => hour(s.hw_min),
+        "fa" => Value::from(p.filt.name.clone()),
+        "fo" => match p.filt.hi {
+            None => Value::Null,
+            Some(false) => Value::from("lo"),
+            Some(true) => Value::from("hi"),
+        },
+        "fv" => p.filt.v.map_or(Value::Null, Value::from),
+        "c" => uint(o.cool_min),
+        "m" => uint(o.m_stops),
+        "mm" => uint(o.mm_min),
+        "s_glob" => uint(o.s_glob),
+        "w" => uint(o.w_min),
+        "ww" => uint(o.ww_min),
+        "p" => uint(o.p),
+        "reentry" => int(o.reentry.into()),
+        "busy" => flag(o.busy),
+        "pr" => int(o.pr.into()),
+        "pw" => int(o.pw_ms),
+        "mk" => int(p.mk.into()),
+        "ek" => int(p.ek),
+        "xb" => milli(p.xb),
+        _ => bail!("граф: у ключа {key} нет чтения"),
+    })
+}
+
+/// Значение блока → текст для `Params::set`; `None` — ключ не задан (null у `fo`/`fv`).
+fn val_text(kind: &str, key: &str, ty: Ty, v: &Value) -> Result<Option<String>> {
+    let bad = || format!("граф: {kind}.{key} — значение {v} не того типа ({ty:?})");
+    Ok(match (ty, v) {
+        (Str, Value::String(s)) => Some(s.clone()),
+        (LoHi, Value::String(s)) if s == "lo" || s == "hi" => Some(s.clone()),
+        (LoHi | OptNum, Value::Null) => None,
+        (Flag, Value::Bool(b)) => Some(if *b { "1" } else { "0" }.to_string()),
+        (Int | Flag | Milli | Musd | Hour | OptNum, Value::Number(n)) => Some(n.to_string()),
+        _ => bail!(bad()),
+    })
+}
+
+fn block_of(kind: &str) -> Option<&'static Block> {
+    BLOCKS.iter().find(|b| b.kind == kind)
+}
+
+/// Граф → `Params` (база `Params::base()`, ключи блоков поверх); без `validate` — его делает строка варианта поверх графа.
+pub fn lower(g: &Value) -> Result<Params> {
+    let Some(top) = g.as_object() else {
+        bail!("граф: ожидался объект JSON");
+    };
+    for k in top.keys() {
+        if !["v", "name", "side", "src", "ind", "sens", "act", "ui"].contains(&k.as_str()) {
+            bail!("граф: неизвестное поле верхнего уровня «{k}»");
+        }
+    }
+    if top.get("v").and_then(Value::as_u64) != Some(1) {
+        bail!("граф: версия v = 1 обязательна (есть {:?})", top.get("v"));
+    }
+    let mut p = Params::base();
+    let (mut kinds, mut ids) = (HashSet::new(), HashSet::new());
+    for layer in [Layer::Ind, Layer::Sens, Layer::Act] {
+        let Some(arr) = top.get(layer.name()) else {
+            continue;
+        };
+        let Some(arr) = arr.as_array() else {
+            bail!("граф: «{}» — ожидался массив блоков", layer.name());
+        };
+        for b in arr {
+            lower_block(&mut p, b, layer, &mut kinds, &mut ids)?;
+        }
+    }
+    Ok(p)
+}
+
+fn lower_block(
+    p: &mut Params,
+    b: &Value,
+    layer: Layer,
+    kinds: &mut HashSet<String>,
+    ids: &mut HashSet<String>,
+) -> Result<()> {
+    let Some(b) = b.as_object() else {
+        bail!("граф: блок слоя {} — ожидался объект", layer.name());
+    };
+    for k in b.keys() {
+        if !["id", "kind", "p", "in", "title", "ui"].contains(&k.as_str()) {
+            bail!("граф: неизвестное поле блока «{k}»");
+        }
+    }
+    let kind = b.get("kind").and_then(Value::as_str).unwrap_or("");
+    let Some(spec) = block_of(kind) else {
+        bail!("граф: неизвестный вид блока «{kind}»");
+    };
+    if spec.layer != layer {
+        bail!(
+            "граф: блок {kind} — слой {}, а не {}",
+            spec.layer.name(),
+            layer.name()
+        );
+    }
+    let id = b.get("id").and_then(Value::as_str).unwrap_or("");
+    if id.is_empty() {
+        bail!("граф: у блока {kind} нет id");
+    }
+    if !ids.insert(id.to_string()) {
+        bail!("граф: повтор id «{id}»");
+    }
+    if !kinds.insert(kind.to_string()) {
+        bail!("граф: блок вида {kind} повторён (v1 — не больше одного)");
+    }
+    let empty = Map::new();
+    let pm = match b.get("p") {
+        None => &empty,
+        Some(Value::Object(m)) => m,
+        Some(_) => bail!("граф: {kind}.p — ожидался объект"),
+    };
+    for (key, v) in pm {
+        let Some(&(_, ty)) = spec.keys.iter().find(|(k, _)| k == key) else {
+            bail!("граф: у блока {kind} нет ключа «{key}»");
+        };
+        if let Some(t) = val_text(kind, key, ty, v)? {
+            p.set(key, &t)
+                .with_context(|| format!("граф: {kind}.{key}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// Файл графа → база вариантов (ключи строки варианта — поверх).
+pub fn load(path: &Path) -> Result<Params> {
+    let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let g: Value =
+        serde_json::from_str(&text).with_context(|| format!("граф {}: JSON", path.display()))?;
+    lower(&g).with_context(|| path.display().to_string())
+}
+
+/// `Params` → текст `graph.json` v1: все ключи всех блоков, порядок — как в `BLOCKS`.
+pub fn export(p: &Params, name: &str, side: &str, src_keys: &str) -> Result<String> {
+    let js = |v: &Value| serde_json::to_string(v).expect("json");
+    let mut o = String::new();
+    let _ = write!(
+        o,
+        "{{\n  \"v\": 1,\n  \"name\": {},\n  \"side\": {},\n  \"src\": {{\"keys\": {}}},\n",
+        js(&Value::from(name)),
+        js(&Value::from(side)),
+        js(&Value::from(src_keys))
+    );
+    for layer in [Layer::Ind, Layer::Sens, Layer::Act] {
+        let _ = writeln!(o, "  \"{}\": [", layer.name());
+        let bl: Vec<&Block> = BLOCKS.iter().filter(|b| b.layer == layer).collect();
+        for (i, b) in bl.iter().enumerate() {
+            let inp: Vec<Value> = b.inp.iter().map(|s| Value::from(*s)).collect();
+            let mut kv = Vec::new();
+            for (k, _) in b.keys {
+                kv.push(format!("{}: {}", js(&Value::from(*k)), js(&get(p, k)?)));
+            }
+            let _ = writeln!(
+                o,
+                "    {{\"id\": \"{k}\", \"kind\": \"{k}\", \"in\": {}, \"p\": {{{}}}}}{}",
+                js(&Value::from(inp)),
+                kv.join(", "),
+                if i + 1 < bl.len() { "," } else { "" },
+                k = b.kind
+            );
+        }
+        let _ = writeln!(o, "  ],");
+    }
+    o.push_str("  \"ui\": {\"layout\": \"vertical\"}\n}\n");
+    Ok(o)
+}
+
+/// Строка ключей `k=v …`, которую даёт граф (для печати и для проверки: строка поверх `Params::base()` = граф).
+pub fn keys_line(p: &Params) -> Result<String> {
+    let base = Params::base();
+    let mut out = Vec::new();
+    for b in BLOCKS {
+        for (k, ty) in b.keys {
+            let v = get(p, k)?;
+            if v == get(&base, k)? {
+                continue;
+            }
+            if let Some(t) = val_text(b.kind, k, *ty, &v)? {
+                out.push(format!("{k}={t}"));
+            }
+        }
+    }
+    Ok(out.join(" "))
+}
+
+#[cfg(test)]
+mod tests;
