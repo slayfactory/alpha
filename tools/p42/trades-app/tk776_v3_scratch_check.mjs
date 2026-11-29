@@ -65,7 +65,7 @@ await shot('0-default');
 await pg.click(R + '[data-act="empty"]');
 let g = await G();
 ok('1 пустой холст: src.bars, src.tape, exec', JSON.stringify(g.blocks.map(x => x.kind).sort()) === JSON.stringify(['exec', 'src.bars', 'src.tape']), g.blocks.map(x => x.kind));
-ok('1 пустой холст: «собрать» Уровни → И → Вход → Позиция → Стоп от входа', (await pg.locator(R + '.need [data-step]').allTextContents()).join(' → ') === 'Уровни → И → Вход → Позиция → Стоп от входа', await pg.locator(R + '.need [data-step]').allTextContents());
+ok('1 пустой холст: «собрать» Уровни → Зона входа → И → Вход → Позиция → Стоп от входа → ✓ Исполнение (need каталога)', (await pg.locator(R + '.need [data-step]').allTextContents()).join(' → ') === 'Уровни → Зона входа → И → Вход → Позиция → Стоп от входа → ✓ Исполнение', await pg.locator(R + '.need [data-step]').allTextContents());
 ok('1 пустой холст: ▶ закрыт', await runOff());
 ok('1 «по умолчанию» не тронут: ⟲ открыт', !(await pg.locator(R + '[data-act="restore-default"]').isDisabled()));
 await shot('1-empty');

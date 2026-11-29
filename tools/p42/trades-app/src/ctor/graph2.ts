@@ -211,9 +211,9 @@ export function checklist(c: Catalog, g: G2): Step[] {
     return {t, ok: full(bs), has: bs.length > 0, kinds: Object.values(c.kinds).filter(f).map(d => d.kind)};
   };
   const ty = (t: string) => (d: KindDef) => d.outs.some(o => o.ty === t);
-  const st = [step('Уровни', ty('levels')), step('И', ty('signal')), step('Вход', ty('lot')), step('Позиция', ty('pos'))];
-  for (const d of Object.values(c.kinds)) if (d.required && !d.outs.some(o => ['levels', 'signal', 'lot', 'pos'].includes(o.ty))) st.push(step(d.title, x => x.kind === d.kind));
-  return st;
+  // обязательные виды каталога (need) — по слоям: сенсоры до «И», прочие (Стоп от входа, Исполнение) после «Позиции»
+  const req = (sens: boolean) => Object.values(c.kinds).filter(d => d.required && (d.lane === 'sens') === sens && !d.outs.some(o => ['levels', 'signal', 'lot', 'pos'].includes(o.ty))).map(d => step(d.title, x => x.kind === d.kind));
+  return [step('Уровни', ty('levels')), ...req(true), step('И', ty('signal')), step('Вход', ty('lot')), step('Позиция', ty('pos')), ...req(false).sort((a, b) => +(a.kinds[0] === 'exec') - +(b.kinds[0] === 'exec'))];
 }
 
 // ── файл движка: без ui.lost (страничное); значения — все ключи вида явно (не заданный — def каталога), пустые (null, '') не пишутся
