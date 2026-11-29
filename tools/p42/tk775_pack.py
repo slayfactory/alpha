@@ -49,9 +49,10 @@ def passes(x, lv):
 
 
 def portfolio(rows, pc):
-    """Портфель движка (`run_tick_xb` при pr = pw = 0, без ek / xb / mk): номера принятых строк."""
+    """Портфель движка (`run_tick_xb` при pr = pw = 0, без ek / xb / mk; попытки `zn`): номера принятых строк."""
     busy, cool, cpause, streak = {}, {}, {}, {}
-    gstops, gpause, consumed, opn, out = [], 0, set(), [], []
+    gstops, gpause, consumed, opn, out, att = [], 0, set(), [], [], {}
+    zn = pc.get("zn", 0)
     for k, x in enumerate(rows):
         t = x["ms"]
         while opn and opn[0][0] <= t:
@@ -61,6 +62,8 @@ def portfolio(rows, pc):
             if hard:
                 if pc["reentry"] == 1:
                     consumed.add(key)
+                if zn > 0 and 0 < att.get(key, 0) <= zn:       # TK-773 (`zn`): стоп оставляет уровень живым, пока попыток ≤ zn
+                    consumed.discard(key)
                 streak[si] = streak.get(si, 0) + 1
                 if streak[si] >= pc["m_stops"]:
                     cpause[si] = ex + pc["mm_min"] * MIN
@@ -79,6 +82,8 @@ def portfolio(rows, pc):
             continue
         if pc["reentry"] == 0:
             consumed.add(key)
+        if zn > 0:
+            att[key] = att.get(key, 0) + 1
         busy[si] = True
         opn.append((x["exit_ms"], si, key, x["hard"]))
         opn.sort(key=lambda o: o[0])

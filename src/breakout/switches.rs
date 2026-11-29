@@ -239,7 +239,7 @@ pub fn write(
         "raw": RAW,
         "fq_cap": FQ_CAP,
         "port": {"cool_min": pc.cool_min, "m_stops": pc.m_stops, "mm_min": pc.mm_min, "s_glob": pc.s_glob, "w_min": pc.w_min,
-                 "ww_min": pc.ww_min, "p": pc.p, "reentry": pc.reentry, "busy": pc.busy},
+                 "ww_min": pc.ww_min, "p": pc.p, "reentry": pc.reentry, "busy": pc.busy, "zn": pc.zn},
     });
     fs::write(
         dir.join(format!("{}-sw-live.json", side.name())),

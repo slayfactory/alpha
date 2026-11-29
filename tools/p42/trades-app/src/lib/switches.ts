@@ -1,7 +1,7 @@
 // TK-775: переключатели правил входа «Сделок» — отбор сигналов и портфель движка в браузере по data/trades/sw.json (tk775_pack.py).
 // Сигнал (строка окна, порядок движка: время, расстояние, монета, уровень) несёт значения переключателей и исход сделки без ограничений портфеля;
 // портфель — как `run_tick_xb` движка при pr = pw = 0, без ek / xb / mk: занятость монеты, пауза после выхода (cool), пауза монеты после m стопов подряд,
-// общая пауза после s стопов за w минут, потолок открытых p, один вход на уровень (reentry 0). Значения ключей прогона → ровно сделки движка (гейт tk775_pack.py / tk775_core_check.mjs).
+// общая пауза после s стопов за w минут, потолок открытых p, один вход на уровень (reentry 0), попытки по уровню после стопа (zn, TK-773). Значения ключей прогона → ровно сделки движка (гейт tk775_pack.py / tk775_core_check.mjs).
 
 export type Sw = {fw: number; fx: number; ra: number; raw: number; fq: number};
 const MIN = 60000;
@@ -25,7 +25,7 @@ export function select(S: any, s: Sw): number[] {
   for (const rows of Object.values(S.wins) as any[][][]) {
     const busy = new Map<number, boolean>(), cool = new Map<number, number>(), cpause = new Map<number, number>(), streak = new Map<number, number>();
     let gstops: number[] = [], gpause = 0;
-    const consumed = new Set<string>(), open: [number, number, string, number][] = [];
+    const consumed = new Set<string>(), open: [number, number, string, number][] = [], att = new Map<string, number>(), zn = pc.zn || 0;
     for (const r of rows) {
       if (!pass(r)) continue;
       const t = r[c.ms];
@@ -35,6 +35,7 @@ export function select(S: any, s: Sw): number[] {
         cool.set(si, ex + pc.cool_min * MIN);
         if (hard) {
           if (pc.reentry === 1) consumed.add(key);
+          if (zn > 0 && (att.get(key) || 0) > 0 && att.get(key)! <= zn) consumed.delete(key);      // TK-773 (`zn`): стоп оставляет уровень живым, пока попыток ≤ zn
           const n = (streak.get(si) || 0) + 1;
           streak.set(si, n);
           if (n >= pc.m_stops) { cpause.set(si, ex + pc.mm_min * MIN); streak.set(si, 0); }
@@ -46,6 +47,7 @@ export function select(S: any, s: Sw): number[] {
       const si = r[c.si], key = si + ':' + r[c.level];
       if (consumed.has(key) || (pc.busy && busy.get(si)) || t < (cool.get(si) || 0) || t < (cpause.get(si) || 0) || t < gpause || open.length >= pc.p) continue;
       if (pc.reentry === 0) consumed.add(key);
+      if (zn > 0) att.set(key, (att.get(key) || 0) + 1);
       busy.set(si, true);
       open.push([r[c.exit_ms], si, key, r[c.hard]]);
       open.sort((a, b) => a[0] - b[0]);      // устойчивая, как sort_by_key движка
