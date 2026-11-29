@@ -1412,11 +1412,16 @@ impl Params {
 
 /// Строка `<id> k=v k=v…` → (id, параметры).
 pub fn parse_variant(line: &str) -> Result<(String, Params)> {
+    parse_variant_on(line, &Params::base())
+}
+
+/// TK-776 (`--graph`): строка варианта поверх заданной базы (граф блоков); без графа база — `Params::base()`.
+pub fn parse_variant_on(line: &str, base: &Params) -> Result<(String, Params)> {
     let mut it = line.split_whitespace();
     let Some(id) = it.next() else {
         bail!("пустая строка варианта");
     };
-    let mut p = Params::base();
+    let mut p = base.clone();
     for kv in it {
         let Some((k, v)) = kv.split_once('=') else {
             bail!("ожидалось ключ=значение: {kv}");

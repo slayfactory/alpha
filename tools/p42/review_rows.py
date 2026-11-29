@@ -61,6 +61,8 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     os.makedirs(root + "/res", exist_ok=True)
     json.dump(rows, open(root + "/res/trades.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
     meta = dict(tag=tag, prefix=tag, cid=CID, wins=list(WINS), lo=lo, hi=hi, keys=keys, bin=binp, md5=md5, n=n)
+    if os.environ.get("P42_GRAPH"):                                        # TK-776: прогон по графу блоков — `keys` поверх графа (копия графа в каталоге прогона)
+        meta["graph"] = os.environ["P42_GRAPH"]
     json.dump(meta, open(root + "/meta.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
     pn = np.array([x["pnl"] for x in rows])
     kinds = {k: int(sum(1 for x in rows if x["kind"] == k)) for k in sorted({x["kind"] for x in rows})}
