@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # TK-700 (srv): дампы сигналов движка для подготовки признаков — ВСЕГДА P42_SIGSX_ONLY=1 (портфель и P&L не считаются; на деревьях отложенной выборки иначе охрана `tk700_win` отказывает).
-# Режимы (те же варианты, что tk671_sig.sh + tk671_twin.sh; окно берётся из `tk700_win.py env`):
+# Режимы (те же варианты, что tk671_sig.sh + archive/tk671_twin.sh; окно берётся из `tk700_win.py env`):
 #   sig-long | sig-short — 12 источников уровней (p30/60/240 × n_bounce 1–3, lxD / lxW / lxP) одной стороны, P42_LEVELS=1 (дампы + файлы уровней: один проход вместо sig + siglv)
 #                          → <out>/dumps/<источник>/<side>-{sigsx,levels}.csv
 #   all                  — 12 источников (оба направления, P42_LEVELS=1) + L_ind / S_ind / D_ind ОДНИМ вызовом движка: фаза 1 (чтение тиков) общая; сигналы источников от выходных ключей (rf / rs / tt …) не зависят — те же дампы, что у sig-long / sig-short / ind по отдельности
 #                          (сверяется на wa с `prod/siglv-wa-*` TK-671 байт в байт) → <out>/dumps/<вариант>/<side>-{sigsx,levels}.csv
-#   base                 — варианты L_base / S_base (дамп кандидатов, как tk625_run `cmd_eng`, но P42_SIGSX_ONLY=1) → <out>/dumps/{L_base,S_base}/<side>-sigsx.csv: строки таблиц TK-654 / TK-634 (класс B, дыра G-key; `tk700_gkey.sh`)
-#   ind                  — варианты баз L_ind / S_ind / D_ind (фильтры двойников tk671_twin.sh) → <out>/dumps/<вариант>/<side>-sigsx.csv: ключи (sym, sig_ms) строк базы вместо сделок / entryrej двойников
+#   base                 — варианты L_base / S_base (дамп кандидатов, как tk625_run `cmd_eng`, но P42_SIGSX_ONLY=1) → <out>/dumps/{L_base,S_base}/<side>-sigsx.csv: строки таблиц TK-654 / TK-634 (класс B, дыра G-key; `archive/tk700_gkey.sh`)
+#   ind                  — варианты баз L_ind / S_ind / D_ind (фильтры двойников archive/tk671_twin.sh) → <out>/dumps/<вариант>/<side>-sigsx.csv: ключи (sym, sig_ms) строк базы вместо сделок / entryrej двойников
 # Использование: tk700_sig.sh <окно m01…m06|wa|wb|wc|wa20> <all|sig-long|sig-short|ind> <каталог выхода> [потоки]
 # Переменные: TK671_BIN (бинарь), TK700_SIGSX (<от>:<до>, по умолчанию из окна), TK700_SIGCACHE, TK700_SYMS (файл контрактов, по умолчанию из окна)
 set -uo pipefail

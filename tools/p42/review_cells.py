@@ -4,7 +4,7 @@
   python3 review_cells.py build <каталог прогона> <метка> ["k=v k=v …"]   # набор `rv-<метка>` в <каталог>/mass.sqlite, номер клетки 7450001
   python3 review_cells.py show  ["k=v …"]                                  # ключ клетки и строка движка без записи
 
-Ключи — как в строке движка (`tk718_cells.split_ckey`): `fh=0` — V1 (TK-744), `tt=…`, `bm=…` и т.д.; без `--keys` — ровно V0nt (сделки те же, что `tk741-nt`).
+Ключи — как в строке движка (`cells.split_ckey`): `fh=0` — V1 (TK-744), `tt=…`, `bm=…` и т.д.; без `--keys` — ровно V0nt (сделки те же, что `tk741-nt`).
 """
 from __future__ import annotations
 
@@ -32,10 +32,10 @@ def parse_keys(s):
 
 
 def row_for(tag, keys):
-    import tk718_cells as c
+    import cells as c
     keys0, _ = c.split_ckey(c.ANCHOR["short"])
     assert float(keys0["tt"]) == 20, keys0
-    import tk674_axes as ax
+    import axes_def as ax
     known = set(keys0) | set(ax.DEFAULTS)        # TK-747: ключи движка вне якоря (`lm`, `lz`, `pp`, `li`, `fw`, `ban`, …) — по оси DEFAULTS; их нет в якоре, значит клетка берёт их умолчание, пока не заданы
     unknown = [k for k in keys if k not in known]
     if unknown:
@@ -48,8 +48,8 @@ def row_for(tag, keys):
 
 def cmd_build(root, tag, keys):
     cellset, row = row_for(tag, keys)
-    import tk700_cells as cl
-    import tk700_mass as ms
+    import cellset as cl
+    import mass as ms
     os.makedirs(root, exist_ok=True)
     db = cl.connect(os.path.join(root, "mass.sqlite"))
     db.executescript(ms.SCHEMA)

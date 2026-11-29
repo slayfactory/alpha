@@ -1,7 +1,7 @@
 # П-42: графики сделок b0 и флаги аномалий уровня (15.11.2026)
 
 Артефакты: `C:\Users\Георгий\Downloads\P-42-сделки\index.html` (+ `charts/*.png` ×1324 = 704 лонг + 620 шорт, `features.csv/jsonl`, `flagstats.md/json`);
-на srv — `/data/p42-charts/{pub,png,work_new}`. Код — `tools/p42/charts.py` (`features`, `render`, `index`, `flagstats`). Итог базы b0 (lat=latx=4, 566 монет): −190,68 $ (7,56 − 198,23), как в v11.
+на srv — `/data/p42-charts/{pub,png,work_new}`. Код — `tools/p42/archive/charts.py` (`features`, `render`, `index`, `flagstats`). Итог базы b0 (lat=latx=4, 566 монет): −190,68 $ (7,56 − 198,23), как в v11.
 
 Слова владельца (дословно): «мне кажется у тебя какие то приколы с уровнями, надо поглядеть на все сделки пофиксить».
 

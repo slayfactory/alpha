@@ -73,4 +73,4 @@
 | `tl2_rr3` против `tl0_rr3` | -0.021 [-0.069] | -6.7 ± 8.2 | +0.0 / -0.0 / -0.0 / -0.1 / +0.0 |
 
 
-Файлы: `p42-trail-limit-money-2026-11-20/` (`cells52-*.json`, `verdict52.json`, `report52.md`); srv `/data/p42-tk652/`. Драйвер `tools/p42/tk652_run.py`.
+Файлы: `p42-trail-limit-money-2026-11-20/` (`cells52-*.json`, `verdict52.json`, `report52.md`); srv `/data/p42-tk652/`. Драйвер `tools/p42/archive/tk652_run.py`.

@@ -40,15 +40,17 @@ for l in sys.stdin.read().splitlines():
     if l.strip():
         m, f = l.split(None, 1)
         have[f.strip()] = m
-for f in sorted(set(glob.glob("*.py") + glob.glob("*.sh") + glob.glob("*.json") + glob.glob("*.js"))):
-    b = open(f, "rb").read()
+SB = "../../.claude/skills/alpha-research/scripts/selection_bias.py"   # TK-765: selection_bias — из репо (скилл), не копией с чужого каталога srv
+for f in sorted(set(glob.glob("*.py") + glob.glob("*.sh") + glob.glob("*.json") + glob.glob("*.js"))) + ["selection_bias.py"]:
+    b = open(SB if f == "selection_bias.py" else f, "rb").read()
     if f.endswith((".py", ".sh")):
         b = b.replace(b"\r\n", b"\n")
     if have.get(f) != hashlib.md5(b).hexdigest():
         sys.stdout.buffer.write((f + "\n").encode())')      # без CRLF (python на ПК)
   if [ -n "$CH" ]; then
     LF=$(echo "$CH" | grep -E '\.(py|sh)$' | tr '\n' ' ' || true)
-    tar -c $CH | ssh "${KEY[@]}" "$HOST" "cd /data/p42-review/code && tar -x && { [ -z '$LF' ] || sed -i 's/\r\$//' $LF; }"
+    SBT=""; echo "$CH" | grep -qx selection_bias.py && SBT="-C ../../.claude/skills/alpha-research/scripts selection_bias.py"
+    tar -c $(echo "$CH" | grep -vx selection_bias.py) $SBT | ssh "${KEY[@]}" "$HOST" "cd /data/p42-review/code && tar -x && { [ -z '$LF' ] || sed -i 's/\r\$//' $LF; }"
   fi
   echo "код: изменённых файлов $(echo -n "$CH" | grep -c . || true)"
 fi

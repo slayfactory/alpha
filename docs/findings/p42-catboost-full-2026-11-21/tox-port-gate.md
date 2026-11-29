@@ -1,6 +1,6 @@
 # TK-671: ворота порта TOX13 на Rust (`alpha-feat tox`) против Python (`tk600_feat.py tox`)
 
-Измерено 21.11.2026 на srv. Код: `src/breakout/feat/tox.rs` (+ `DayTradesP` / `day_p` в `trades.rs`), тесты `tox_tests.rs`, ворота `tools/p42/tk671_tox_gate.py`.
+Измерено 21.11.2026 на srv. Код: `src/breakout/feat/tox.rs` (+ `DayTradesP` / `day_p` в `trades.rs`), тесты `tox_tests.rs`, ворота `tools/p42/archive/tk671_tox_gate.py`.
 Бинарь: `/data/p42-tk671/bin/alpha-feat-tox-ed78ac4c408073f5f7343538c99b1cf3` (md5 `ed78ac4c408073f5f7343538c99b1cf3`). Результаты прогона — `/data/p42-tk671/tox-gate/` (`summary.json`, `gate2.log`, `rust-*.csv`, `py-*.parquet`, `eps-*.parquet|csv`).
 
 ## Выборка

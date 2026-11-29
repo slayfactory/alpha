@@ -30,7 +30,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tk643_run as t  # noqa: E402
-import tk674_axes as ax  # noqa: E402
+import axes_def as ax  # noqa: E402
 import tk674_pack as pk  # noqa: E402
 
 ROOT = os.environ.get("TK674_ROOT", "/data/p42-tk674")

@@ -28,7 +28,7 @@ PATCH = {"fh0": {"tt": "0", "fh": "0"}}   # значения ключей пов
 
 def anchor_row(stage):
     """(cid, side, ckey, line, sig, filt, feats, ref_n, ref_usd, ref_daily, db_id, bin) якоря s4 с заменой ключей этапа."""
-    import tk718_cells as c
+    import cells as c
     keys0, _ = c.split_ckey(c.ANCHOR["short"])
     assert float(keys0["tt"]) == 20 and float(keys0["fh"]) == 4, keys0
     keys0 = dict(keys0, **PATCH[stage])
@@ -46,8 +46,8 @@ def build_rows(stage):
 
 def cmd_build(a):
     cellset, row = build_rows(a.stage)
-    import tk700_cells as cl
-    import tk700_mass as ms
+    import cellset as cl
+    import mass as ms
     os.makedirs(ROOT, exist_ok=True)
     db = cl.connect(MASS744)
     db.executescript(ms.SCHEMA)

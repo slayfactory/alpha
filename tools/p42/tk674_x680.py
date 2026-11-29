@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tk674_axes as ax  # noqa: E402
+import axes_def as ax  # noqa: E402
 import tk680_axes as a80  # noqa: E402
 
 ROOTS_DEFAULT = "/data/p42-tk680,/data/p42-tk680h,/data/p42-tk680g,/data/p42-tk680c"
@@ -328,7 +328,7 @@ def _colsrc(a):
 
 
 def compat(side, a, b):
-    """(False, причина) для запрещённой пары с новой осью; None — дальше прежние правила `tk674_axes.compat`."""
+    """(False, причина) для запрещённой пары с новой осью; None — дальше прежние правила `axes_def.compat`."""
     names = {a["name"], b["name"]}
     if "xb" in names and (names - {"xb"}) & set(XB_BAN):
         return False, R_XB

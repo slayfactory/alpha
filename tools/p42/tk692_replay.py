@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """TK-692 (PS-1007 §9): повтор движком выбранных клеток — R:R, убыток по цене стопа, доля утечки.
 
-Движок и сделки — через `tk700_mass.py` (TK-700, замок на run-id повтора); `mass_day` прежних месяцев не меняется.
+Движок и сделки — через `mass.py` (TK-700, замок на run-id повтора); `mass_day` прежних месяцев не меняется.
 
   /data/tk592/venv/bin/python tk692_replay.py replay --rid A-m01 --side long --runs h1-jan-A [--cellset all1] [--class A]
   /data/tk592/venv/bin/python tk692_replay.py rr     --rid A-m01 --side long --runs h1-jan-A
 
 `replay`: пары (клетка, месяц), нужные выбору `rid` (торговавшие шаги × месяцы 0…месяц последних суток блока + клетки баз ряда), без уже посчитанных, одним запуском
-`tk700_mass run` (набор `sel` — копия строк `cell`); ворота — по каждой паре Σ $, число сделок и P&L по суткам равны `mass_day` / `mass_cw` прежнего запуска месяца
+`mass run` (набор `sel` — копия строк `cell`); ворота — по каждой паре Σ $, число сделок и P&L по суткам равны `mass_day` / `mass_cw` прежнего запуска месяца
 (допуск 1e-7 $), иначе пара не записывается и код выхода 1. Сделки — в `replay.sqlite` (`rp_trade`).
 `rr`: по сделкам повтора — `tk692_rr` в БД результатов: R:R = средний выигрыш ÷ |средний проигрыш| (по сделкам ряда, P&L = gross − fees, как `mass_day`); убыток по цене
 стопа = ставка 500 $ × стоп клетки (ось `s`, %) / 100 + средняя комиссия сделок ряда, в % маржи 250 $; доля утечки = Σ P&L сделок окна отбора, закрытых не раньше границы шага,
@@ -26,7 +26,7 @@ import time
 import numpy as np
 
 os.environ.setdefault("PYTHONUTF8", "1")
-os.environ.setdefault("TK674_REBASE", "1")                                  # как run-mass.sh: до импорта tk674_axes
+os.environ.setdefault("TK674_REBASE", "1")                                  # как archive/run-mass.sh: до импорта tk674_axes
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tk692_walk as W  # noqa: E402
@@ -150,7 +150,7 @@ def need_for(out, rid, side, nm):
 # ───────────────────────────── повтор движком ─────────────────────────────
 
 def engine_run(mm, path, run_id, cellset, side, wins, cls, threads, cap_gb, dry=False):
-    """`tk700_mass run` с перехватом сделок каждой клетки окна: [(cid, окно, t0_ms, сутки входа, таблица сделок)]."""
+    """`mass run` с перехватом сделок каждой клетки окна: [(cid, окно, t0_ms, сутки входа, таблица сделок)]."""
     got = []
     orig = mm.cell_window
 
@@ -198,7 +198,7 @@ def cmd_replay(a):
     os.makedirs(RP_DIR, exist_ok=True)
     path = os.path.join(RP_DIR, run_id + ".sqlite")
     sys.path.insert(0, TK700)
-    import tk700_mass as mm                                                 # noqa: E402  (до любого импорта tk604_stats: окна H1 — переменной среды)
+    import mass as mm                                                 # noqa: E402  (до любого импорта tk604_stats: окна H1 — переменной среды)
     db = mm.connect(path)
     rows = []
     for i in range(0, len(cids), 500):
@@ -256,7 +256,7 @@ BASE_CID0 = W.BASE_CID0
 
 def base_line(side, ckey):
     """Строка движка базы: BASE_LINE стороны + оси ключа, которых там нет или у которых другое значение; ключ строки обязан совпасть с ключом базы."""
-    import tk674_axes as ax
+    import axes_def as ax
     L = "L" if side == "long" else "S"
     have = dict(t.split("=", 1) for t in ax.BASE_LINE(L).split())
     over = [t for t in ckey.split() if have.get(t.split("=", 1)[0]) != t.split("=", 1)[1]]
@@ -296,8 +296,8 @@ def cmd_base(a):
     if not a.dry:
         os.environ["TK700_WINSET"] = "h1"                                   # как `ho.modes(False)`: до первого импорта tk604_stats (его тянет tk674_axes)
     line = base_line(a.side, ckey)
-    import tk700_cells as cl                                                # noqa: E402
-    import tk700_mass as mm                                                 # noqa: E402
+    import cellset as cl                                                # noqa: E402
+    import mass as mm                                                 # noqa: E402
     run_id = "tk692-rpb-%s-%s-%s%s" % (a.side, a.label, "dry-" if a.dry else "", time.strftime("%m%d%H%M%S"))
     os.makedirs(RP_DIR, exist_ok=True)
     path = os.path.join(RP_DIR, run_id + ".sqlite")

@@ -14,7 +14,7 @@ busy=$(systemctl list-units --no-legend --state=active 'tk7*-run*' 'rv-run*' 2>/
 [ -x "$BIN" ] || die "нет бинаря $BIN" 2
 MD5=$(md5sum "$BIN" | cut -d' ' -f1); export TK700_ENGINE="$BIN" TK700_ENGINE_MD5="$MD5"
 cd "$C" || die "нет $C" 2
-[ -f selection_bias.py ] || cp /data/p42-tk743/code/selection_bias.py . || die "нет selection_bias.py" 2
+[ -f selection_bias.py ] || die "нет selection_bias.py — выкладка кладёт его из репо (.claude/skills/alpha-research/scripts, TK-765)" 2
 for spec in "$@"; do
   IFS='|' read -r TAG WINS KEYS <<< "$spec"
   R=$ROOT/$TAG; rm -rf "$R" && mkdir -p "$R/log" "$R/trades" || die "каталог $R" 2
@@ -24,7 +24,7 @@ for spec in "$@"; do
   $PY review_cells.py build "$R" "$TAG" "$KEYS" > "$R/log/cells.log" 2>&1 || { cat "$R/log/cells.log"; die "клетка $TAG" 2; }
   for part in sel n1; do
     if [ $part = sel ]; then W=$WINS; ENV=(); else W=n1; ENV=(TK700_WINSET=n1); fi
-    env "${ENV[@]}" $PY tk700_mass.py run --db "$R/mass.sqlite" --run-id "$TAG-$part" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" \
+    env "${ENV[@]}" $PY mass.py run --db "$R/mass.sqlite" --run-id "$TAG-$part" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" \
       --keep-trades "$R/trades" --cellset "rv-$TAG" $([ $part = sel ] && echo --dry) --wins "$W" --sides short >> "$R/log/$part.log" 2>&1 || { tail -5 "$R/log/$part.log"; die "движок $TAG $part" 3; }
   done
   echo "$TAG: готово за $(( $(date +%s) - S )) с"
