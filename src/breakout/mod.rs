@@ -39,6 +39,8 @@ pub mod universe;
 pub mod volstop;
 
 #[cfg(test)]
+mod cols_tests;
+#[cfg(test)]
 mod lx4_tests;
 #[cfg(test)]
 mod lx_tests;

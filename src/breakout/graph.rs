@@ -3,7 +3,8 @@
 //! Граф v1 — те же ключи строки варианта (`params::Params::set`), разложенные по макроблокам; опускание (`lower`) даёт тот же
 //! `Params`, что строка ключей; выгрузка (`export`) — обратный путь. Всё — до цикла событий: на событие ничего нового.
 
-use super::params::Params;
+use super::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
+use super::params::{parse_col, Params};
 use anyhow::{bail, Context, Result};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -29,6 +30,8 @@ enum Ty {
     LoHi,
     /// число или null (`fv`)
     OptNum,
+    /// TK-776 V1: источник `vol` текстом (`natr30`, `atrw30`, `bbw20k2`, `rng60`) или null (`ug`, `ue`)
+    Spec,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -56,7 +59,7 @@ pub struct Block {
     keys: &'static [(&'static str, Ty)],
 }
 
-use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Str};
+use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Spec, Str};
 
 const SENS: &[&str] = &[
     "live", "squeeze", "hours", "zone", "fresh", "consol", "approach", "feature",
@@ -94,7 +97,13 @@ pub const BLOCKS: &[Block] = &[
         kind: "natr",
         layer: Layer::Ind,
         inp: &[],
-        keys: &[("natr_p", Int), ("natr_exit_p", Int), ("ns", Int)],
+        keys: &[
+            ("natr_p", Int),
+            ("natr_exit_p", Int),
+            ("ns", Int),
+            ("ug", Spec),
+            ("ue", Spec),
+        ],
     },
     Block {
         kind: "turnover",
@@ -459,6 +468,8 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "mk" => int(p.mk.into()),
         "ek" => int(p.ek),
         "xb" => milli(p.xb),
+        "ug" => s.ug.map_or(Value::Null, |u| Value::from(u.to_string())),
+        "ue" => x.ue.map_or(Value::Null, |u| Value::from(u.to_string())),
         _ => bail!("граф: у ключа {key} нет чтения"),
     })
 }
@@ -469,7 +480,8 @@ fn val_text(kind: &str, key: &str, ty: Ty, v: &Value) -> Result<Option<String>> 
     Ok(match (ty, v) {
         (Str, Value::String(s)) => Some(s.clone()),
         (LoHi, Value::String(s)) if s == "lo" || s == "hi" => Some(s.clone()),
-        (LoHi | OptNum, Value::Null) => None,
+        (LoHi | OptNum | Spec, Value::Null) => None,
+        (Spec, Value::String(s)) => Some(s.clone()),
         (Flag, Value::Bool(b)) => Some(if *b { "1" } else { "0" }.to_string()),
         (Int | Flag | Milli | Musd | Hour | OptNum, Value::Number(n)) => Some(n.to_string()),
         _ => bail!(bad()),
@@ -495,6 +507,7 @@ pub fn lower(g: &Value) -> Result<Params> {
     }
     let mut p = Params::base();
     let (mut kinds, mut ids) = (HashSet::new(), HashSet::new());
+    let mut w = Wiring::default();
     for layer in [Layer::Ind, Layer::Sens, Layer::Act] {
         let Some(arr) = top.get(layer.name()) else {
             continue;
@@ -503,10 +516,105 @@ pub fn lower(g: &Value) -> Result<Params> {
             bail!("граф: «{}» — ожидался массив блоков", layer.name());
         };
         for b in arr {
-            lower_block(&mut p, b, layer, &mut kinds, &mut ids)?;
+            lower_block(&mut p, b, layer, &mut kinds, &mut ids, &mut w)?;
         }
     }
+    w.apply(&mut p)?;
     Ok(p)
+}
+
+/// TK-776 V1 (arch-776v3 §4.6, граф v1): источники `vol` — блоки слоя `ind` вида `vol.*` (несколько, разные id; ключей не пишут):
+/// `vol.natr {p}`, `vol.rv {p}`, `vol.atrw {p}`, `vol.bbw {n, k}`, `vol.rng {n}`.
+pub const VOL_KINDS: &[&str] = &["vol.natr", "vol.rv", "vol.atrw", "vol.bbw", "vol.rng"];
+
+/// Гнёзда единицы `in: {"unit": "<id источника vol>"}` в графе v1: блоки живости (единица живости `ug`) и блоки выхода (единица выхода `ue`).
+const GATE_UNIT: &[&str] = &["live", "kill_level"];
+const EXIT_UNIT: &[&str] = &["entry", "stop", "ladder", "trail", "exit"];
+
+/// Источники и провода `unit`, собранные при опускании; применяются после всех блоков.
+#[derive(Default)]
+struct Wiring {
+    src: Vec<(String, ColSpec)>,
+    /// (вид блока, id источника)
+    gate: Vec<(String, String)>,
+    exit: Vec<(String, String)>,
+}
+
+impl Wiring {
+    fn spec(&self, kind: &str, id: &str) -> Result<ColSpec> {
+        match self.src.iter().find(|(i, _)| i == id) {
+            Some(&(_, s)) => Ok(s),
+            None => bail!("граф: {kind}.unit — нет источника vol с id «{id}»"),
+        }
+    }
+
+    /// Одна единица на группу гнёзд (V1); правило «старый ключ, если он выражает провод»: NATR → `natr_p` / `natr_exit_p`, иначе `ug` / `ue`.
+    fn apply(&self, p: &mut Params) -> Result<()> {
+        if let Some(s) = self.one(&self.gate, "живости")? {
+            match s {
+                ColSpec::Natr(n) if VOL_PERIODS.contains(&usize::from(n)) => {
+                    p.set("natr_p", &n.to_string())?;
+                    p.sig.ug = None;
+                }
+                _ => p.sig.ug = Some(s),
+            }
+        }
+        if let Some(s) = self.one(&self.exit, "выходов")? {
+            match s {
+                ColSpec::Natr(n) if NATR_PERIODS.contains(&usize::from(n)) => {
+                    p.set("natr_exit_p", &n.to_string())?;
+                    p.exit.ue = None;
+                }
+                _ => p.exit.ue = Some(s),
+            }
+        }
+        Ok(())
+    }
+
+    fn one(&self, wires: &[(String, String)], what: &str) -> Result<Option<ColSpec>> {
+        let mut out: Option<(ColSpec, &str)> = None;
+        for (kind, id) in wires {
+            let s = self.spec(kind, id)?;
+            match out {
+                Some((o, k0)) if o != s => bail!(
+                    "граф: разные единицы у {what} ({k0}.unit = {o}, {kind}.unit = {s}) — будет в V3"
+                ),
+                Some(_) => {}
+                None => out = Some((s, kind)),
+            }
+        }
+        Ok(out.map(|(s, _)| s))
+    }
+}
+
+/// Параметры блока `vol.*` → `ColSpec` (окна — целые, `k` — дробное).
+fn vol_spec(kind: &str, pm: &Map<String, Value>) -> Result<ColSpec> {
+    let allowed: &[&str] = match kind {
+        "vol.bbw" => &["n", "k"],
+        "vol.rng" => &["n"],
+        _ => &["p"],
+    };
+    for k in pm.keys() {
+        if !allowed.contains(&k.as_str()) {
+            bail!("граф: у блока {kind} нет ключа «{k}»");
+        }
+    }
+    let num = |k: &str| -> Result<String> {
+        match pm.get(k) {
+            Some(Value::Number(n)) => Ok(n.to_string()),
+            Some(v) => bail!("граф: {kind}.{k} — значение {v} не того типа"),
+            None => bail!("граф: {kind}.{k} — не задано"),
+        }
+    };
+    let text = match kind {
+        "vol.natr" => format!("natr{}", num("p")?),
+        "vol.rv" => format!("rv{}", num("p")?),
+        "vol.atrw" => format!("atrw{}", num("p")?),
+        "vol.bbw" => format!("bbw{}k{}", num("n")?, num("k")?),
+        "vol.rng" => format!("rng{}", num("n")?),
+        _ => bail!("граф: неизвестный вид блока «{kind}»"),
+    };
+    parse_col(&text).with_context(|| format!("граф: {kind}"))
 }
 
 fn lower_block(
@@ -515,6 +623,7 @@ fn lower_block(
     layer: Layer,
     kinds: &mut HashSet<String>,
     ids: &mut HashSet<String>,
+    w: &mut Wiring,
 ) -> Result<()> {
     let Some(b) = b.as_object() else {
         bail!("граф: блок слоя {} — ожидался объект", layer.name());
@@ -525,6 +634,44 @@ fn lower_block(
         }
     }
     let kind = b.get("kind").and_then(Value::as_str).unwrap_or("");
+    let id = b.get("id").and_then(Value::as_str).unwrap_or("");
+    let empty = Map::new();
+    let pm = match b.get("p") {
+        None => &empty,
+        Some(Value::Object(m)) => m,
+        Some(_) => bail!("граф: {kind}.p — ожидался объект"),
+    };
+    // TK-776 V1: источник `vol` — свой вид блока, повторы вида допустимы (разные id)
+    if VOL_KINDS.contains(&kind) {
+        if layer != Layer::Ind {
+            bail!("граф: блок {kind} — слой ind, а не {}", layer.name());
+        }
+        if id.is_empty() {
+            bail!("граф: у блока {kind} нет id");
+        }
+        if !ids.insert(id.to_string()) {
+            bail!("граф: повтор id «{id}»");
+        }
+        if b.get("in").is_some_and(|v| !v.is_array()) {
+            bail!("граф: у блока {kind} нет гнёзд");
+        }
+        w.src.push((id.to_string(), vol_spec(kind, pm)?));
+        return Ok(());
+    }
+    // TK-776 V1: гнездо единицы `in: {"unit": "<id>"}` (массив `in` — как раньше, только для рисования)
+    if let Some(Value::Object(inp)) = b.get("in") {
+        for (sock, v) in inp {
+            let Some(src) = v.as_str() else {
+                bail!("граф: {kind}.{sock} — ожидался id источника строкой");
+            };
+            let to = match sock.as_str() {
+                "unit" if GATE_UNIT.contains(&kind) => &mut w.gate,
+                "unit" if EXIT_UNIT.contains(&kind) => &mut w.exit,
+                _ => bail!("граф: у блока {kind} нет гнезда «{sock}»"),
+            };
+            to.push((kind.to_string(), src.to_string()));
+        }
+    }
     let Some(spec) = block_of(kind) else {
         bail!("граф: неизвестный вид блока «{kind}»");
     };
@@ -535,7 +682,6 @@ fn lower_block(
             layer.name()
         );
     }
-    let id = b.get("id").and_then(Value::as_str).unwrap_or("");
     if id.is_empty() {
         bail!("граф: у блока {kind} нет id");
     }
@@ -545,12 +691,6 @@ fn lower_block(
     if !kinds.insert(kind.to_string()) {
         bail!("граф: блок вида {kind} повторён (v1 — не больше одного)");
     }
-    let empty = Map::new();
-    let pm = match b.get("p") {
-        None => &empty,
-        Some(Value::Object(m)) => m,
-        Some(_) => bail!("граф: {kind}.p — ожидался объект"),
-    };
     for (key, v) in pm {
         let Some(&(_, ty)) = spec.keys.iter().find(|(k, _)| k == key) else {
             bail!("граф: у блока {kind} нет ключа «{key}»");

@@ -3,7 +3,7 @@
 //! Проценты хранятся в тысячных долях процента (`*_pm`: 0,3 % = 300), кратные NATR — в тысячных (`*_m`),
 //! обороты — в единицах кэша (1e-5 котируемой валюты). Строка варианта: `<id> ключ=значение ключ=значение…`.
 
-use super::data::NATR_PERIODS;
+use super::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
 use anyhow::{bail, Context, Result};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -188,6 +188,9 @@ pub struct SigCfg {
     pub ra_pm: i64,
     /// TK-761 (`raw`): окно резкого подхода, минуты; при `ra > 0` обязательно (> 0). `raw > 0` при `ra = 0` — отбора нет, только печать подхода в `setup.csv`.
     pub ra_w: usize,
+    /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
+    /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
+    pub ug: Option<ColSpec>,
 }
 
 /// Ручной `Debug`: строка `params` в meta.json при `fg = 0` — та же, что у производного `Debug` до TK-669 (поле печатается только при `fg ≠ 0`).
@@ -253,6 +256,9 @@ impl std::fmt::Debug for SigCfg {
         }
         if self.ra_pm != 0 || self.ra_w != 0 {
             d.field("ra_pm", &self.ra_pm).field("ra_w", &self.ra_w);
+        }
+        if let Some(u) = self.ug {
+            d.field("ug", &format_args!("{u}"));
         }
         d.finish()
     }
@@ -397,6 +403,9 @@ pub struct ExitCfg {
     pub rt_k: bool,
     /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В `Debug` не входит (meta.json прежний).
     pub keep_orders: bool,
+    /// TK-776 V1 (`ue`, arch-776v3 §4.4): единица выхода — источник `vol` числа «NATR выхода» на входе (лестница, трейл, стопы в единицах, `xb` …, `exit_natr`);
+    /// `None` — NATR `natr_exit_p` (как раньше). Только `breakout tick`.
+    pub ue: Option<ColSpec>,
 }
 
 /// Ручной `Debug`: при выключенных ключах §13.31 строка `params` в meta.json — та же, что у производного `Debug` до §13.31.
@@ -477,6 +486,9 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.rt_k {
             d.field("rt_k", &self.rt_k);
+        }
+        if let Some(u) = self.ue {
+            d.field("ue", &format_args!("{u}"));
         }
         d.finish()
     }
@@ -591,6 +603,51 @@ impl std::fmt::Debug for Params {
 
 fn pm(x: f64) -> i64 {
     (x * 1000.0).round() as i64
+}
+
+/// TK-776 V1 (§4.1): текст источника `vol` → `ColSpec`: `natr<p>` (p 5/15/30/60), `rv<p>` (5/15/30/60), `atrw<p>` (2…1440), `bbw<n>k<k>` (n 2…1440, k > 0, ×1000 как `pm`),
+/// `rng<n>` (1…1440).
+pub fn parse_col(s: &str) -> Result<ColSpec> {
+    let num = |t: &str| -> Result<u16> {
+        if t.is_empty() || !t.bytes().all(|b| b.is_ascii_digit()) {
+            bail!("источник {s}: ожидалось целое окно, есть «{t}»");
+        }
+        t.parse::<u16>().with_context(|| format!("источник {s}"))
+    };
+    let within = |v: u16, lo: u16, hi: u16| -> Result<u16> {
+        if !(lo..=hi).contains(&v) {
+            bail!("источник {s}: окно {v} вне {lo}…{hi}");
+        }
+        Ok(v)
+    };
+    let natr_p = |v: u16| -> Result<u16> {
+        if !VOL_PERIODS.contains(&usize::from(v)) {
+            bail!("источник {s}: период из {VOL_PERIODS:?}");
+        }
+        Ok(v)
+    };
+    Ok(if let Some(t) = s.strip_prefix("natr") {
+        ColSpec::Natr(natr_p(num(t)?)?)
+    } else if let Some(t) = s.strip_prefix("rv") {
+        ColSpec::Rv(natr_p(num(t)?)?)
+    } else if let Some(t) = s.strip_prefix("atrw") {
+        ColSpec::AtrW(within(num(t)?, 2, 1440)?)
+    } else if let Some(t) = s.strip_prefix("bbw") {
+        let Some((n, k)) = t.split_once('k') else {
+            bail!("источник {s}: ожидалось bbw<n>k<k>, например bbw20k2");
+        };
+        let n = within(num(n)?, 2, 1440)?;
+        let kf: f64 = k.parse().with_context(|| format!("источник {s}: k"))?;
+        let k_m = pm(kf);
+        if !(kf.is_finite() && k_m > 0 && k_m <= 1_000_000) {
+            bail!("источник {s}: k > 0 (до 1000)");
+        }
+        ColSpec::BbW { n, k_m: k_m as u32 }
+    } else if let Some(t) = s.strip_prefix("rng") {
+        ColSpec::Range(within(num(t)?, 1, 1440)?)
+    } else {
+        bail!("неизвестный источник «{s}» (natr<p>, rv<p>, atrw<p>, bbw<n>k<k>, rng<n>)");
+    })
 }
 
 impl SigCfg {
@@ -741,6 +798,7 @@ impl Params {
                 fq_b_pm: 0,
                 ra_pm: 0,
                 ra_w: 0,
+                ug: None,
             },
             exit: ExitCfg {
                 natr_p: 30,
@@ -803,6 +861,7 @@ impl Params {
                 tno_m: 0,
                 rt_k: false,
                 keep_orders: false,
+                ue: None,
             },
             port: PortCfg {
                 cool_min: 5,
@@ -831,6 +890,15 @@ impl Params {
         match key {
             "fa" => {
                 self.filt.name = val.to_string();
+                return Ok(());
+            }
+            // TK-776 V1: единицы живости и выхода — текст источника (`natr30`, `atrw30`, `bbw20k2`, `rng60`, `rv60`)
+            "ug" => {
+                self.sig.ug = Some(parse_col(val).with_context(|| format!("ug={val}"))?);
+                return Ok(());
+            }
+            "ue" => {
+                self.exit.ue = Some(parse_col(val).with_context(|| format!("ue={val}"))?);
                 return Ok(());
             }
             "fo" => {
@@ -1017,6 +1085,10 @@ impl Params {
         }
         if self.exit.natr_src > 1 {
             bail!("ns ∈ {{0, 1}}");
+        }
+        // TK-776 V1: единица живости `ug` заменяет NATR `natr_p` и `nf` — два источника живости сразу нельзя
+        if self.sig.ug.is_some() && self.sig.nf != 0 {
+            bail!("ug (единица живости) и nf ≠ 0 несовместимы: источник живости — один");
         }
         if self.exit.ent_w_ms < 0 || self.exit.ent_x_bp < 0 {
             bail!("ew ≥ 0, ex ≥ 0");
