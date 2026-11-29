@@ -379,11 +379,12 @@ def cmd_run(a):
             other = db.execute("SELECT count(*) FROM cell WHERE cellset=? AND side=? AND bin!=?", (a.cellset, side, md5s[side])).fetchone()[0]
             if other:
                 raise SystemExit("набор %s: %d клеток стороны %s не бинаря %s" % (a.cellset, other, side, md5s[side]))
-            tabs = tabs_for(m, side, classes)
+            light = not classes and not any(c["feats"] or c["filter"] for c in cells)      # TK-778: клеткам без признаков и фильтров таблица окна нужна только на «есть ли строки базы» — без чтения таблицы признаков
+            tabs = None if light else tabs_for(m, side, classes)
             for w in st.TRADE_WINDOWS:
                 if w.name not in wins:
                     continue
-                tab, cache = tabs[w.name], {}
+                tab, cache = (tabs[w.name] if tabs is not None else {"sym": range(ho.base_rows(m, w.name, side))}), {}
                 redo = {r[0] for r in db.execute("SELECT cid FROM mass_skip WHERE run_id=? AND win=?", (a.only_skipped, w.name))} if a.only_skipped else None
                 if not len(tab["sym"]):
                     db.executemany("INSERT OR REPLACE INTO mass_skip VALUES(?,?,?,?)", [(a.run_id, c["cid"], w.name, "нет строк базы") for c in cells])

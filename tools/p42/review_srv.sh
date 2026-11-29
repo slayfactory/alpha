@@ -3,6 +3,7 @@
 #   systemd-run --unit rv-run --wait --pipe -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 bash /data/p42-review/code/review_srv.sh <метка> <бинарь> "<ключи k=v …>" <первые сутки ISO> <последние сутки ISO>
 # Шаги: клетка V0nt (+ключи) → движок на окнах wc и n1 (`--keep-trades`, `TK743_ORDERS=1`: заявки и уровни сетапа) → строки сделок набора (review_rows.py) → data/trades страницы (tk741_pagedata.py, TK745_REVIEW).
 # TK-776 M2: `P42_CODE=<каталог кода>` — свой код счёта (ctor_run.sh: /data/p42-ctor/code), по умолчанию /data/p42-review/code.
+# TK-778: окна wc и n1 считаются одновременно; `P42_ENGINE_SERVE=<каталог сокетов>` — движок резидентным процессом (`tk700_holdout.served`), без переменной — прежний вызов.
 # TK-776: `P42_GRAPH=<файл на srv>` — граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`) база клетки, ключи — поверх; копия — <каталог>/graph.json.
 # Один движок счёта за раз (AGENTS.md): если идёт юнит tk7*-run — отказ (код 4, строка BUSY). Каждый круг начисто: каталог прогона /data/p42-review/<метка> пересоздаётся (готовые партии mass.py иначе пропускаются).
 set -uo pipefail
@@ -40,8 +41,11 @@ mass() {   # run-id, остальное — аргументы mass.py run
   $PY mass.py run --db "$R/mass.sqlite" --run-id "$RID" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$R/trades" "$@" >> "$R/log/$RID.log" 2>&1
   local rc=$?; echo "$RID rc=$rc: $(tail -1 "$R/log/$RID.log" | cut -c1-200)"; return $rc
 }
-mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins wc --sides short || die "движок wc" 3
-TK700_WINSET=n1 mass "$TAG-n1" --cellset "rv-$TAG" --wins n1 --sides short || die "движок n1" 3
+mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins wc --sides short & PW=$!      # TK-778: окна wc и n1 — одновременно (свои run-id, замки и каталоги; mass.sqlite — WAL)
+TK700_WINSET=n1 mass "$TAG-n1" --cellset "rv-$TAG" --wins n1 --sides short & PN=$!
+wait $PW; RW=$?; wait $PN; RN=$?
+[ $RW = 0 ] || die "движок wc" 3
+[ $RN = 0 ] || die "движок n1" 3
 step "движок (wc, n1)"
 $PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" 2>&1 | tee "$R/log/rows.log" | tail -3
 [ -s "$R/res/trades.json" ] || die "нет строк сделок (см. $R/log/rows.log)" 3

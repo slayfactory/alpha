@@ -886,7 +886,7 @@ pub(super) fn compute(
         let parts = par_map(&idx, threads, |&i| {
             let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); tjobs.len()];
             let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); tjobs.len()];
-            signals_for_coin(&syms[i], i as u16, &tjobs, &src, &mut outs, &mut ctrs);
+            signals_for_coin(&syms[i], i as u16, &tjobs, src, &mut outs, &mut ctrs);
             outs.into_iter().zip(ctrs).collect::<Vec<_>>()
         });
         for part in parts {
@@ -1038,7 +1038,7 @@ pub(super) fn compute(
                 return;
             }
             let p = &vs[vi].1;
-            run_tick_xb(&syms, v, side, &p.exit, &p.port, &src, p.mk, p.ek, p.xb);
+            run_tick_xb(&syms, v, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb);
         });
         eprintln!(
             "разогрев суток сделок: {:.1} с, вариантов {}, проходов по монетам {}{}",
@@ -1115,7 +1115,7 @@ pub(super) fn compute(
                 TickResult::empty()
             } else {
                 run_tick_xb(
-                    &syms, port_sigs, side, &p.exit, &p.port, &src, p.mk, p.ek, p.xb,
+                    &syms, port_sigs, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb,
                 )
             };
             run_ns.fetch_add(
@@ -1148,7 +1148,7 @@ pub(super) fn compute(
                 let v = v.to_string_lossy().into_owned();
                 let (a, b) = v.split_once(':').context("P42_SIGS=<от>:<до>")?;
                 let days = (a.parse::<usize>()?, b.parse::<usize>()?);
-                write_sigs(&dir, &syms, side, base, &p.exit, &src, days)?;
+                write_sigs(&dir, &syms, side, base, &p.exit, src, days)?;
             }
             if let Some(v) = std::env::var_os("P42_SIGSX") {
                 let v = v.to_string_lossy().into_owned();
@@ -1167,7 +1167,7 @@ pub(super) fn compute(
                     side,
                     base,
                     &p.exit,
-                    &src,
+                    src,
                     a.parse()?,
                     b.parse()?,
                 )?;
@@ -1177,9 +1177,7 @@ pub(super) fn compute(
             }
             if let Some(lv) = &sw_live {
                 let free = super::switches::free(&p.port);
-                let fr = run_tick_xb(
-                    &syms, &sigs[j], side, &p.exit, &free, &src, p.mk, p.ek, p.xb,
-                );
+                let fr = run_tick_xb(&syms, &sigs[j], side, &p.exit, &free, src, p.mk, p.ek, p.xb);
                 super::switches::write(&dir, &syms, side, p, lv, &sw_map, &fr)?;
                 // сделки без ограничений портфеля и их сигналы — в форматах прогона (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
                 let swd = dir.join("sw");

@@ -21,7 +21,8 @@ sys.path.insert(0, HERE)
 @fixture
 def env(tmp_path, monkeypatch):
     for k, v in (("CTOR_ROOT", tmp_path / "ctor"), ("CTOR_REVIEW", tmp_path / "review"), ("CTOR_PAGE", tmp_path / "page"), ("CTOR_EQ", tmp_path / "page" / "data" / "equity"),
-                 ("P42_CODE", tmp_path / "code"), ("P42_BIN", tmp_path / "alpha"), ("PYV", sys.executable)):
+                 ("P42_CODE", tmp_path / "code"), ("P42_BIN", tmp_path / "alpha"), ("PYV", sys.executable),
+                 ("CTOR_PACK", "sync"), ("P42_ENGINE_SERVE", "")):      # TK-778: упаковка — в процессе прогона (без юнита rv-pack), движок — прежним вызовом
         monkeypatch.setenv(k, str(v))
     for d in ("code", "review", "page/data/trades", "page/data/equity", "page/data/book"):
         (tmp_path / d).mkdir(parents=True)

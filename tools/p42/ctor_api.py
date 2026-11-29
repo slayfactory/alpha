@@ -34,7 +34,7 @@ BIN = os.environ.get("P42_BIN", "/data/p42-live/bin/alpha")
 RUNNER = os.environ.get("CTOR_RUNNER", os.path.join(HERE, "ctor_run.sh"))      # проверки — поддельный исполнитель
 LOCK = os.environ.get("CTOR_LOCK", CTOR + "/.engine.lock")      # общий замок движка: «Прогнать» и /api/recalc
 LO, HI = "2026-09-25", "2026-11-24"      # два месяца «Сделок» (TK-767); в ctor_run.sh — те же
-STEPS = 6      # строк «ШАГ» в логе прогона: клетка, движок, строки сделок (review_srv.sh) + упаковка, эквити, тики (ctor_run.sh)
+STEPS = 4      # строк «ШАГ» в логе прогона: клетка, движок, строки сделок (review_srv.sh) + эквити (ctor_run.sh); TK-778: упаковка и тики — после готовности, юнит rv-pack-<метка>
 RUN_MAX_SEC = 1800
 TAG_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_]{1,24}$")
@@ -427,6 +427,8 @@ def promote(body):
         if not r or r["state"] != "done":
             return {"state": "error", "tag": tag, "msg": "прогон не готов"}
         if not os.path.exists(src + "/index.json"):
+            if _sh(["systemctl", "is-active", "rv-pack-" + tag]).stdout.strip() in ("active", "activating"):      # TK-778: упаковка идёт после готовности прогона
+                return {"state": "error", "tag": tag, "msg": "сделки прогона ещё упаковываются — повторить через минуту"}
             return {"state": "error", "tag": tag, "msg": "нет сделок прогона (%s)" % src}
         dst = "%s/data/trades" % PAGE
         shutil.rmtree(dst + ".new", ignore_errors=True)
