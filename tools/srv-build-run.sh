@@ -60,32 +60,44 @@ reuse() {
   fi
   exec 8>&-; return 1
 }
-export SLOT_TGT=$B/target-srv
-exec 9>"$B/build.lock"
+# TK-755 (владелец: «а почему очередь стояла вообще у нас же есть и софия и срв»): два слота — две сборки одновременно.
+# Слот 1 (SL="") — прежние build.lock / target-srv / src-srv / out-srv.log (раннеры старой версии берут только его),
+# слот 2 (SL="-2") — build-2.lock / target-srv-2 / src-srv-2 / out-srv-2.log. Замок слота берёт голова очереди — первый свободный.
+slot_try() { exec 9>"$B/build$1.lock" && flock -n 9; }
+SL=
 W=0
 while :; do
   reuse
-  qhead && flock -n 9 && break
+  if qhead; then
+    if slot_try ""; then SL=; break; fi
+    if slot_try "-2"; then SL=-2; break; fi
+  fi
   [ -e "$Q/$ME" ] || { echo "rbuild: запрос $ID снят с очереди (cancel)"; exit 73; }
   gone && { echo "rbuild: клиент ушёл — запрос $ID снят"; exit 74; }
-  sleep 1; W=$((W + 1)); [ $W -ge 7200 ] && { echo "rbuild: очередь/замок $B/build.lock заняты > 2 ч"; exit 75; }
+  sleep 1; W=$((W + 1)); [ $W -ge 7200 ] && { echo "rbuild: очередь/замки $B/build*.lock заняты > 2 ч"; exit 75; }
 done
+export SLOT_TGT=$B/target-srv$SL
+OTH=-2; [ -n "$SL" ] && OTH=
+if ( exec 7>"$B/build$OTH.lock"; flock -n 7 ) 2>/dev/null; then ALONE=1; else ALONE=0; fi   # соседний слот свободен?
 echo $$ > "$RUN/$ID"; rm -f "$Q/$ME"
 [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён"; exit 73; }
-# ядра — после замка (ожидание до 2 ч): p40-* могли стартовать, пока запрос стоял в очереди
-if systemctl list-units 'p40-*' --state=active --no-legend 2>/dev/null | grep -q .; then JOBS=2; else JOBS=${SRV_CORES:-6}; fi
+# ядра — после замка (ожидание до 2 ч): p40-* могли стартовать, пока запрос стоял в очереди. Потолок CPU ≤ 93 % (7,4 из 8 ядер):
+# без p40 — 4 ядра одиночной сборке и 3 при занятом соседнем слоте (≤ 7); при p40 — 2 одиночной и 1 при соседе (≤ 3, всё под nice 19 и CPUQuota)
+if systemctl list-units 'p40-*' --state=active --no-legend 2>/dev/null | grep -q .; then JOBS=$((ALONE ? 2 : 1)); else JOBS=$((ALONE ? ${SRV_CORES:-4} : 3)); fi
 export JOBS RBUILD_T0=$T0
 FREE=$(df --output=avail -BG "$B" | tail -1 | tr -dc 0-9)
-[ "$FREE" -lt 25 ] && { echo "rbuild: свободно ${FREE}G < 25G — target сброшен"; rm -rf "$SLOT_TGT" "$SLOT_TGT-dbg" "$SLOT_TGT-lint"; }
-SRC=$B/src-srv
+# запас диска 10 ГБ (решение владельца по Софии В-232 — тем же правилом) + рост target одной сборки (SRV_FOOT_GB, замер TK-755), при занятом соседе — двух
+NEED=$((10 + ${SRV_FOOT_GB:-2} * (2 - ALONE)))
+[ "$FREE" -lt "$NEED" ] && { echo "rbuild: свободно ${FREE}G < ${NEED}G — target слота $SL сброшен"; rm -rf "$SLOT_TGT" "$SLOT_TGT-dbg" "$SLOT_TGT-lint" "$SLOT_TGT-chk"; }
+SRC=$B/src-srv$SL
 rm -rf "$SRC" && mv "$PRE" "$SRC" && cd "$SRC" || exit 70
 # E-011: tar хранит mtime файлов, cargo считает крейт свежим, если исходники не новее прежней сборки в общем target, —
 # результат должен зависеть только от содержимого дерева: исходникам своего крейта mtime = сейчас
 find src -name '*.rs' -exec touch {} + ; for f in build.rs Cargo.toml; do [ -e "$f" ] && touch "$f"; done   # touch без проверки создал бы пустой build.rs
-echo "rbuild: ядер $JOBS, свободно ${FREE}G, target $(du -sm "$SLOT_TGT" 2>/dev/null | cut -f1) МБ"
-OUT=$B/out-srv.log
+echo "rbuild: слот ${SL:-1}, ядер $JOBS (сосед $([ $ALONE = 1 ] && echo свободен || echo занят)), свободно ${FREE}G, target $(du -sm "$SLOT_TGT" 2>/dev/null | cut -f1) МБ"
+OUT=$B/out-srv$SL.log
 START=$(date +%s.%N)
-systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p MemoryMax=16G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
+systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p MemoryMax=12G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
 [ $RC -ne 0 ] && [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён во время сборки (rc $RC), результат не сохранён"; tail -5 "$OUT"; exit 73; }
 if [ $RC -eq 0 ]; then tail -60 "$OUT"; else grep -A2 -e '^error' -e '^warning' -e FAILED -e panicked "$OUT" | head -150; echo "--- хвост"; tail -25 "$OUT"; fi > "$B/res/$KEY.out.new"
 # результат пишем под замком содержимого с таймаутом: раннер старой версии мог занять его на всё ожидание, ждать его нельзя (взаимная блокировка)
