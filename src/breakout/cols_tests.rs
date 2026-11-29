@@ -1,7 +1,7 @@
 //! TK-776 V1 (arch-776v3 §4.1–4.4): источники `vol` (`ColSpec`, `Sym::col`), построители ATR Уайлдера / ширины Боллинджера / диапазона,
 //! ключи `ug`/`ue` (разбор, проверка, `Debug`, текст ключа кэша сигналов), точки вызова (`gate_unit`, `exit_natr`), граф v1 с блоками `vol.*`.
 
-use super::data::{ColSpec, ColTable, Cols, Sym, MAX_COLS, N_MIN, SCALE};
+use super::data::{ColSpec, ColTable, Cols, MAX_COLS, N_MIN, SCALE};
 use super::graph::{keys_line, lower};
 use super::params::{parse_col, parse_variant, Params};
 use super::sigcache::cfg_key_text;
@@ -106,6 +106,7 @@ fn bollinger_width_of_constant_price_is_zero() {
 }
 
 #[test]
+#[allow(clippy::needless_range_loop)] // t индексирует ряд и минутки
 fn bollinger_width_matches_float() {
     let c = walk(800, 5, 0);
     let s = sym(c.clone());
@@ -124,12 +125,13 @@ fn bollinger_width_matches_float() {
 }
 
 #[test]
+#[allow(clippy::needless_range_loop)] // t индексирует ряд и минутки
 fn range_matches_brute_force() {
     let c = walk(3000, 3, 17);
     let s = sym(c.clone());
     for n in [1usize, 2, 60, 241] {
         let v = s.col(ColSpec::Range(n as u16)).unwrap();
-        for t in 0..3000 {
+        for t in 0..3000usize {
             let a = (t + 1).saturating_sub(n);
             let data: Vec<usize> = (a..=t).filter(|&m| c.o[m] != 0).collect();
             let want = if c.o[t] == 0 || t + 1 < n || data.len() * 2 < n {
@@ -225,8 +227,8 @@ fn keys_ug_ue_parse_validate_print() {
     let (k0, k1) = (cfg_key_text(&base.sig), cfg_key_text(&p.sig));
     assert!(!k0.contains("ug="));
     assert_eq!(k1, format!("{k0},ug=atrw30"));
-    let (_, q) = parse_variant("a ug=rng60 nf=8").unwrap();
-    assert!(q.validate().is_err(), "ug и nf вместе");
+    let e = format!("{:#}", parse_variant("a ug=rng60 nf=8").unwrap_err());
+    assert!(e.contains("nf ≠ 0 несовместимы"), "{e}");
     assert!(parse_variant("a ug=foo").is_err());
     // строка ключей графа печатает ug/ue только когда заданы
     assert!(!keys_line(&base).unwrap().contains("ug="));

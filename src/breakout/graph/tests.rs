@@ -64,6 +64,7 @@ fn other(base: &Params, k: &str, ty: Ty) -> Value {
         Int => Value::from(v.as_i64().unwrap() + 1),
         Milli => Value::from(v.as_f64().unwrap() + 0.125),
         Musd | Hour => Value::from(v.as_f64().unwrap() + 0.5),
+        Spec => Value::from("atrw14"),
     }
 }
 
