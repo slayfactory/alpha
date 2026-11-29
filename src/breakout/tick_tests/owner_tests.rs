@@ -330,7 +330,8 @@ fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
     let s0 = (HB + 6) * 60;
     let world = || {
         let mut c = pivots_world(100.0, 100.05, Some(100.02));
-        for m in s0 + 1..s0 + 700 {
+        // бар 7 (отскок от пивота c не меньше d) оставлен как есть; остальное — в зоне входа (99,8)
+        for m in (s0 + 1..s0 + 60).chain(s0 + 120..s0 + 700) {
             set(&mut c, m, 99.8, 99.8, 99.8, 99.8);
         }
         c
