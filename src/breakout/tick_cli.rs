@@ -9,7 +9,7 @@ use super::levels::build_levels_tracked;
 use super::memo::MoveMemo;
 use super::orders::{write_orders_rows, SetupCtx, ORDERS_HEADER, SETUP_HEADER};
 use super::params::ExitCfg;
-use super::params::{parse_variant, Params, SigCfg};
+use super::params::{parse_variant_on, Params, SigCfg};
 use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
@@ -583,8 +583,22 @@ pub fn run(
     store: Option<StoreOpts>,
     sig_cache: Option<SigCacheOpts>,
     keep_orders: bool,
+    graph: Option<&Path>,
 ) -> Result<()> {
     let t0 = Instant::now();
+    // TK-776 (`--graph`): база вариантов — граф блоков (до загрузки данных: ошибка графа — сразу); строки вариантов — поверх
+    let base = match graph {
+        Some(g) => {
+            let p = super::graph::load(g)?;
+            eprintln!(
+                "граф {}: ключи «{}»",
+                g.display(),
+                super::graph::keys_line(&p)?
+            );
+            p
+        }
+        None => Params::base(),
+    };
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
     // TK-683: склад сделок (обход каталога) и отпечаток кэша сигналов (метаданные всех суток) — пока грузятся минутки, а не после них
     let files = data::cache_files(cache, only.as_deref())?;
@@ -621,7 +635,7 @@ pub fn run(
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        vs.push(parse_variant(line).with_context(|| line.to_string())?);
+        vs.push(parse_variant_on(line, &base).with_context(|| line.to_string())?);
     }
     if vs.is_empty() {
         bail!("нет вариантов");
