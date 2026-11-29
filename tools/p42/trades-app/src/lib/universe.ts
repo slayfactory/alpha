@@ -48,7 +48,7 @@ export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
     const r = ent[i];
     if (r < 0) continue;
     rows.push(r);
-    const v = R.n[r] / 100;
+    const v = R.n[r] / 10000;
     sum += v; daily[R.d[r]] += v;
     if (v > 0) { wins++; w += v; nw++; } else if (v < 0) { l += v; nl++; }
     if (U.kinds[R.x[r]] === 'stop') { stops++; stopSum += v; }
@@ -94,7 +94,7 @@ export function zoneLadder(U: Uni, th: Theta, live: number): Summary[] {
 export function histogram(U: Uni, entRelax: Int32Array, a: number): {bins: number[]; sum: number[]; cnt: number[]} {
   const nb = U.axes[a].steps.length + 1, bins = new Array(nb).fill(0), sum = new Array(nb).fill(0), cnt = new Array(nb).fill(0);
   for (let i = 0; i < U.S.w.length; i++) bins[unq(U.S.q[i], a)]++;
-  for (let i = 0; i < entRelax.length; i++) { const r = entRelax[i]; if (r < 0) continue; const b = unq(U.R.q[r], a); sum[b] += U.R.n[r] / 100; cnt[b]++; }
+  for (let i = 0; i < entRelax.length; i++) { const r = entRelax[i]; if (r < 0) continue; const b = unq(U.R.q[r], a); sum[b] += U.R.n[r] / 1000000; cnt[b]++; }
   return {bins, sum, cnt};
 }
 

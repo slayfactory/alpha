@@ -102,7 +102,7 @@ def main(root, which, outdir):
                 R["q"].append(pack_q([int(r[a[0]]) for a in AXES]))
                 R["d"].append(d)
                 if d >= 0:   # сделки вне периода в итог не входят — подробности не нужны
-                    R["n"].append(round(float(r["net"]) * 100))
+                    R["n"].append(round(float(r["net"]) * 10000))
                     R["x"].append(KINDS.index(r["kind"]))
                     R["m"].append((int(r["exit_ms"]) - int(r["entry_ms"])) // 60000)
                     R["e"].append((t0 + int(r["entry_ms"])) // 1000)

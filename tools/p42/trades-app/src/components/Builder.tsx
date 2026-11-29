@@ -301,7 +301,7 @@ export function Builder() {
                     <Fragment key={id}>
                       <TableRow className="cursor-pointer" onClick={() => setOpen(open === id ? null : id)} data-row={id}>
                         <TableCell className="whitespace-normal"><b>{U.syms[U.S.s[i]].replace(/USDT$/, '')}</b> <span className="text-muted-foreground">{trDT(U.R.e[r] * 1000)}</span></TableCell>
-                        <TableCell className="text-right tabular-nums">{money(U.R.n[r] / 100, 2)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{money(U.R.n[r] / 10000, 2)}</TableCell>
                         <TableCell>{U.kinds[U.R.x[r]]}</TableCell>
                         <TableCell className="text-right tabular-nums">{ints(U.R.m[r])}</TableCell>
                       </TableRow>
@@ -447,7 +447,7 @@ function CutList({U, th, a, off, base, page, setPage}: {U: Uni; th: Theta; a: nu
                   <TableRow className="cursor-pointer" onClick={() => setOpen(open === i ? null : i)}>
                     <TableCell className="whitespace-normal"><b>{U.syms[U.S.s[i]].replace(/USDT$/, '')}</b> <span className="text-muted-foreground">{trDT(U.R.e[r] * 1000)}</span></TableCell>
                     <TableCell className="whitespace-normal">{X.unq(U.R.q[r], a) === 0 ? `ниже ${X.stepLabel(U, a, 1)}` : X.stepLabel(U, a, X.unq(U.R.q[r], a))} (нужно {X.stepLabel(U, a, th.q[a])})</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(U.R.n[r] / 100, 2)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{money(U.R.n[r] / 10000, 2)}</TableCell>
                   </TableRow>
                   {open === i ? <TableRow className="hover:bg-transparent"><TableCell colSpan={3} className="whitespace-normal bg-muted/30 p-0"><SetupView U={U} setup={i} entryMs={U.R.e[r] * 1000} /></TableCell></TableRow> : null}
                 </Fragment>

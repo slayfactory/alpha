@@ -83,17 +83,17 @@ def main(root, upath, only=""):
         b_by = {}
         for r, i in got:
             w = "wc" if S["w"][i] == 0 else "n1"
-            b_by[(w, U["syms"][S["s"][i]], S["l"][i])] = (R["e"][r] * 1000, R["n"][r] / 100)
+            b_by[(w, U["syms"][S["s"][i]], S["l"][i])] = (R["e"][r] * 1000, R["n"][r] / 10000)
         keys = set(e_by) | set(b_by)
         miss_b = [k for k in keys if k in e_by and k not in b_by]
         miss_e = [k for k in keys if k in b_by and k not in e_by]
-        diff = [k for k in keys if k in e_by and k in b_by and (abs(e_by[k][0] - b_by[k][0]) > 1000 or abs(e_by[k][1] - b_by[k][1]) > 0.0101)]
+        diff = [k for k in keys if k in e_by and k in b_by and (abs(e_by[k][0] - b_by[k][0]) > 1000 or abs(e_by[k][1] - b_by[k][1]) > 0.0002)]
         se = sum(v[1] for v in e_by.values())
         sb = sum(v[1] for v in b_by.values())
         bad = len(miss_b) + len(miss_e) + len(diff)
         dump[gid] = dict(theta=th, engine=dict(n=len(e_by), sum=round(se, 4)), browser=dict(n=len(b_by), sum=round(sb, 4)), bad=bad)
         bad_total += bad
-        pct = 0.0 if bad == 0 else abs(sb - se) / max(abs(se), 1e-9) * 100
+        pct = abs(sb - se) / max(abs(se), 1e-9) * 100
         lines.append("%s: движок %d сделок %.2f $; браузер %d сделок %.2f $; расхождений %d (нет в браузере %d, нет в движке %d, разные %d); Σ-разница %.3f %%" %
                      (gid, len(e_by), se, len(b_by), sb, bad, len(miss_b), len(miss_e), len(diff), pct))
         for k in (miss_b + miss_e + diff)[:6]:
