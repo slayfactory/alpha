@@ -35,13 +35,19 @@ const TRADES = [1016, 1000, 1002, 1004];      // 1016 — пример влад�
     ok(`${i}: без горизонтального перелива страницы`, !d.over, d.over);
     if (i === 1016) {
       ok('1016: вход 50 %, тейк 1, тейк 2, возврат за уровень 43,8 %', d.rows.length === 4 && d.rows[0][1] === 'вход' && d.rows[0][3] === '50,0' && d.rows[1][1] === 'тейк 1' && d.rows[2][1] === 'тейк 2' && d.rows[3][1] === 'возврат за уровень' && d.rows[3][3] === '43,8', d.rows);
-      ok('1016: стоп 0,020528 — не сработал', /0,020528 — не сработал/.test(d.stop), d.stop);
+      ok('1016: стоп 0,0205275 — не сработал', /0,0205275 — не сработал/.test(d.stop), d.stop);
       ok('1016: P&L −0,37', Math.abs(d.pnl + 0.37) < 0.006, d.pnl);
     }
     console.log('  ' + i, JSON.stringify(d.rows));
     if (i === 1016 || i === TRADES[1]) await pg.screenshot({path: `${out}/trade-${i}-${W}.png`, fullPage: true});
   }
   // единственная метка «средняя цена выхода» с графика убрана; линия ср. выхода в легенде осталась
+  // крупный план графика сделки 1016 на 10 с (если у неё есть тики): подписи исполнений
+  await pg.evaluate(() => document.querySelector('tr[data-i="1016"]').click());
+  await pg.waitForSelector('#tr-detail[data-i="1016"] [data-chart="trade"][data-ready="1"]');
+  await pg.click('[data-tf-group="tick"]'); await pg.click('[data-f="tfmenu"] [data-tf="10s"]');
+  await pg.waitForSelector('[data-chart="trade"][data-tf="10s"]', {timeout: 20000}).catch(() => {}); await pg.waitForTimeout(800);
+  await (await pg.$('[data-chart="trade"]')).screenshot({path: `${out}/chart-1016-10s-${W}.png`});
   ok('ошибок консоли 0', errs.length === 0, errs.slice(0, 5));
   await b.close();
   console.log(fail ? `FAIL ${fail}` : 'ALL PASS');
