@@ -174,7 +174,7 @@ fn min_ms(m: u32) -> String {
 }
 
 /// TK-747 (`lr`, критик цикла Д3): минута первого прокола основного уровня `lv` с `why = 2` — после подтверждения пивота основного high рамы строго выше «цена версии + допуск прокола» (как `Pstat::get`); пусто — не `why = 2` или минуты нет.
-fn pierce_note(sym: &Sym, lv: &Level, s: i64, pt: Option<&PivotMinutes>) -> String {
+fn pierce_note(sym: &Sym, lv: &Level, s: i64, pt: Option<&PivotMinutes>, bt: bool) -> String {
     if lv.why != 2 || lv.end == u32::MAX {
         return String::new();
     }
@@ -188,9 +188,13 @@ fn pierce_note(sym: &Sym, lv: &Level, s: i64, pt: Option<&PivotMinutes>) -> Stri
         .min()
         .unwrap_or(lv.born as usize);
     let frame = s * main;
-    let thr = frame + pierce_tol(sym.tick(), frame);
+    // `bt` (TK-751): допуск — шаг биржи на минуте проверки
     (conf..(lv.end as usize).min(sym.o.len()))
-        .find(|&m| sym.o[m] != 0 && (if s > 0 { sym.h[m] } else { -sym.l[m] }) > thr)
+        .find(|&m| {
+            sym.o[m] != 0
+                && (if s > 0 { sym.h[m] } else { -sym.l[m] })
+                    > frame + pierce_tol(sym.tick_at(m, bt), frame)
+        })
         .map_or(String::new(), |m| {
             format!(";pierce_ms={}", min_ms(m as u32))
         })
@@ -314,7 +318,7 @@ impl<'a> SetupCtx<'a> {
                 } else {
                     why_name(lv.why)
                 },
-                pierce_note(sym, lv, s, pt)
+                pierce_note(sym, lv, s, pt, p.sig.lv.bt)
             ),
         ));
         for (k, (m, px)) in lv.segs.iter().enumerate() {
@@ -404,7 +408,8 @@ impl<'a> SetupCtx<'a> {
             // возраст сетапа, ширина каскада, разрыв между соседними пивотами; тик и допуск; касание и проторговка (критик 4, 7, 8, 11–13, 18)
             let px_real = lv.segs[si].1;
             let set = lv.fresh_at(si);
-            let tick = sym.tick();
+            // `bt` (TK-751): шаг на минуте сигнала
+            let tick = sym.tick_at(t, p.sig.lv.bt);
             let tol = pierce_tol(tick, sg.lp);
             let pct = |d: i64| format!("{:.5}", d as f64 * 100.0 / sg.lp.abs().max(1) as f64);
             let tm: Vec<(u32, u32)> = cur
@@ -570,7 +575,7 @@ impl<'a> SetupCtx<'a> {
                     } else {
                         why_name(o.why)
                     },
-                    pierce_note(sym, o, s, pt)
+                    pierce_note(sym, o, s, pt, p.sig.lv.bt)
                 ),
             ));
         }

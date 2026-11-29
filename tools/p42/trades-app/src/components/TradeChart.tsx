@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useRef} from 'react';
 import {ColorType, CrosshairMode, LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type SeriesMarker, type Time, type UTCTimestamp} from 'lightweight-charts';
-import {GMT4, TFS, aggregate, aggregateNat, bucket, type Bar, type Minutes} from '@/lib/bars';
+import {GMT4, TFS, aggregate, aggregateNat, bucket, natFill, type Bar, type Minutes} from '@/lib/bars';
+import {isTick, tickBars, type Book} from '@/lib/book';
 import {ints, num, pad2, trPx} from '@/lib/fmt';
 import {Overlay, ovColors} from '@/components/overlay';
 
@@ -10,7 +11,7 @@ export type Trade = {i: number; sym: string; entry_ms: number; exit_ms: number; 
 export const lineColors = (dark: boolean) => dark ? {entry: '#60a5fa', exit: '#fb923c', be: '#c084fc'} : {entry: '#2563eb', exit: '#ea580c', be: '#9333ea'};
 export const BE_TIP = 'Безубыток — цена, при которой P&L сделки равен нулю после комиссий (шорт: вход × (1 − комиссии / ставка 500 $)). Безубыточного стопа в базе нет (bm=1), поэтому это нулевая линия с учётом комиссий.';
 // окно при открытии, по таймфреймам: запас в секундах до входа и после выхода; null — всё загруженное окно
-export const RANGE_PAD: Record<string, number | null> = {'1m': 3600, '5m': 6 * 3600, '15m': 24 * 3600, '1h': null, '4h': null};
+export const RANGE_PAD: Record<string, number | null> = {'1s': 90, '10s': 600, 'tk': 45, '1m': 3600, '5m': 6 * 3600, '15m': 24 * 3600, '1h': null, '4h': null};      // TK-753: 1с / 10с / тики — секунды вокруг входа…выхода
 
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function rgba(hex: string, a: number) {
@@ -18,7 +19,8 @@ function rgba(hex: string, a: number) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex;
 }
 const utc = (t: number) => new Date(t * 1000);
-const fmtTime = (t: number) => { const d = utc(t); return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+const fmtTime = (t: number, sec = false) => { const d = utc(t); return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}${sec ? ':' + pad2(d.getUTCSeconds()) : ''}`; };
+const CLEAR = 'rgba(0,0,0,0)';
 const fixed = (v: number, d: number) => num(v, d);
 
 function palette() {
@@ -43,17 +45,21 @@ const setRange = (s: Ser, from: number, to: number) => setView(s, (from + to) / 
 
 export type ChartApi = {
   tf: string; bars: (Bar | null)[]; markers: any[]; lines: {k: string; price: number; color: string}[]; orders: Record<string, number>;
-  ov: {xms: (ms: number) => number | null; counts: () => ReturnType<Overlay['counts']>; drawn: () => Overlay['drawn']; hit: (px: number, py: number) => string[][]; prices: () => number[]; coord: (t: number, price: number) => {x: number; y: number} | null}; visible: () => {from: number; to: number} | null;
+  book: {n: number; bk: boolean; tick: boolean};
+  ov: {xms: (ms: number) => number | null; bookAt: (ms: number) => ReturnType<Overlay['bookAt']>; counts: () => ReturnType<Overlay['counts']>; drawn: () => Overlay['drawn']; hit: (px: number, py: number) => string[][]; prices: () => number[]; coord: (t: number, price: number) => {x: number; y: number} | null}; visible: () => {from: number; to: number} | null;
   nat: {values: (number | null)[]; sig: {time: number; value: number} | null; cross: () => number | null; visible: () => {from: number; to: number} | null; pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number; box: () => {w: number; h: number}};
-  coord: (t: number, price: number) => {x: number; y: number} | null; ready: boolean;
+  coord: (t: number, price: number) => {x: number; y: number} | null; ready: boolean; price: () => {hi: number; lo: number} | null;      // price — цены у верха и низа области свечей (клик-тест TK-752)
   pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number;      // для клик-теста: сколько точек цвета rgb в прямоугольнике снимка графика
 };
 export const chartRef: {cur: ChartApi | null} = {cur: null};
 
-export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x: Trade; minutes: Minutes; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>}) {
+export function TradeChart({x, minutes, book, tf, dark, resetKey, kindLabel, show, tall}: {x: Trade; minutes: Minutes; book: Book | null; tf: string; dark: boolean; resetKey: number; kindLabel: string; show: Record<string, boolean>; tall?: boolean}) {
   const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), tipRef = useRef<HTMLDivElement>(null);
-  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; link: ISeriesApi<'Line'>; mkE: ISeriesApi<'Line'>; mkX: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
-  const tfSec = TFS.find(t => t[0] === tf)![2];
+  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; link: ISeriesApi<'Line'>; mkE: ISeriesApi<'Line'>; mkX: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; bars: (Bar | null)[]; tick: boolean; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
+  const tfSec = TFS.find(t => t[0] === tf)![2], tick = isTick(tf) && !!book;      // TK-753: секундные таймфреймы — из сделок ленты Binance
+  const secRef = useRef(false);      // подписи времени с секундами, пока таймфрейм короче минуты
+  const candleOpts = (p: ReturnType<typeof palette>, clear: boolean) => clear ? {upColor: CLEAR, downColor: CLEAR, borderUpColor: CLEAR, borderDownColor: CLEAR, wickUpColor: CLEAR, wickDownColor: CLEAR}
+    : {upColor: p.card, downColor: p.z600, borderUpColor: p.z600, borderDownColor: p.z600, wickUpColor: p.z600, wickDownColor: p.z600};
   // окно по умолчанию для таймфрейма: [вход − запас, выход + запас] или всё загруженное
   const defRange = (s: {b0: number; tfSec: number; bars: unknown[]}, tfk: string) => {
     const pad = RANGE_PAD[tfk];
@@ -69,8 +75,8 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
       width: el.clientWidth || 600, height: el.clientHeight || 576,
       ...chartOptions(p, dark),
       timeScale: {borderColor: p.border, timeVisible: true, secondsVisible: false, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.4,
-        tickMarkFormatter: (t: number, type: number) => { const d = utc(t); return type >= 3 ? `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}` : `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}`; }},
-      localization: {timeFormatter: (t: number) => fmtTime(t), priceFormatter: (v: number) => fixed(v, prec)},
+        tickMarkFormatter: (t: number, type: number) => { const d = utc(t); return type === 4 ? `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}` : type === 3 ? `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}` : `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}`; }},
+      localization: {timeFormatter: (t: number) => fmtTime(t, secRef.current), priceFormatter: (v: number) => fixed(v, prec)},
       handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
       handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: true},
       kineticScroll: {touch: true, mouse: false},
@@ -107,7 +113,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
       width: nel.clientWidth || 600, height: nel.clientHeight || 92,
       ...chartOptions(p, dark),
       timeScale: {borderColor: p.border, visible: false, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.4},
-      localization: {timeFormatter: (t: number) => fmtTime(t), priceFormatter: (v: number) => fixed(v, 2)},
+      localization: {timeFormatter: (t: number) => fmtTime(t, secRef.current), priceFormatter: (v: number) => fixed(v, 2)},
       handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
       handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: false},
       kineticScroll: {touch: true, mouse: false},
@@ -117,7 +123,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
     let rs = false;
     const linkRange = (a: IChartApi, b: IChartApi) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (rs || !r) return; rs = true; try { b.timeScale().setVisibleLogicalRange(r); } finally { rs = false; } });
     linkRange(chart, nchart); linkRange(nchart, chart);
-    st.current = {chart, candles, vol, link, mkE, mkX, lines, ov, nchart, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], bars: [], tfSec: 0, b0: 0, view: null, inited: false};
+    st.current = {chart, candles, vol, link, mkE, mkX, lines, ov, nchart, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], bars: [], tick: false, tfSec: 0, b0: 0, view: null, inited: false};
     nchart.subscribeCrosshairMove(param => {      // перекрестие с NATR → на свечи (цена — закрытие свечи под курсором)
       const s = st.current;
       if (!s || s.xsync) return;
@@ -141,12 +147,17 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
       if (!param.point || param.time == null || param.point.x < 0 || param.point.y < 0) { tip.style.display = 'none'; return; }
       const k = Math.round((+param.time - s.b0) / s.tfSec), b = s.bars[k];
       const set = (key: string, v: string) => { const n = tip.querySelector(`[data-k="${key}"]`); if (n) n.textContent = v; };
-      set('time', fmtTime(+param.time) + ' GMT+4');
+      set('time', fmtTime(+param.time, s.tfSec < 60) + ' GMT+4');
       const pr = s.candles.coordinateToPrice(param.point.y); set('px', pr == null ? '—' : fixed(pr as number, prec));
       tip.querySelector('[data-rows]')!.toggleAttribute('hidden', !b);
       tip.querySelector('[data-none]')!.toggleAttribute('hidden', !!b);
       const nv = s.natv[k]; set('natr', nv == null ? '—' : fixed(nv, 2) + ' %');
       if (b) { set('open', fixed(b.open, prec)); set('high', fixed(b.high, prec)); set('low', fixed(b.low, prec)); set('close', fixed(b.close, prec)); set('q', ints(Math.round(b.q)) + ' $'); }
+      {      // TK-753: bid / ask на конец секундной свечи под курсором (только если у коллектора есть записи за окно)
+        const bkEl = tip.querySelector('[data-bk]') as HTMLElement, q = s.tick && s.tfSec < 60 ? s.ov.bookAt((+param.time - GMT4 + s.tfSec) * 1000 - 1) : null;
+        bkEl.toggleAttribute('hidden', !q);
+        if (q) { set('bid', fixed(q.bid, prec) + ' × ' + num(q.bs, 0)); set('ask', fixed(q.ask, prec) + ' × ' + num(q.as, 0)); }
+      }
       {      // заявки и уровни сетапа под курсором (TK-745)
         const box2 = tip.querySelector('[data-ord]') as HTMLElement, hs = s.ov.hit(param.point.x, param.point.y);
         box2.textContent = '';
@@ -182,9 +193,9 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
   // заявки движка и уровни сетапа (TK-745): примитив на холсте графика; цвета — по теме, видимость групп — из легенды
   function paintOv(s: NonNullable<typeof st.current>) {
     const p = palette(), c = ovColors(dark);
-    s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
+    s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, book, tick, dots: tick && tf === 'tk', colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
     s.mkE.setMarkers(s.mk.filter(m => m.shape === 'arrowDown')); s.mkX.setMarkers(s.mk.filter(m => m.shape === 'arrowUp'));      // стрелки входа и выхода сделки (прежние, поверх заявок)
-    s.chart.priceScale('right').applyOptions({autoScale: true});
+    // TK-752: масштаб (окно времени и цен) здесь не трогаем — кнопки групп заявок его не двигают; автомасштаб включают только смена таймфрейма / сделки и «К сделке»
   }
 
   // NATR: линия сигнала (значение движка на минуте сигнала) и отметка на свече сигнала текущего таймфрейма
@@ -205,10 +216,13 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
   // данные: таймфрейм и минутки
   useEffect(() => {
     const s = st.current; if (!s) return;
-    const bars = aggregate(minutes, tfSec);
+    const bars = tick ? tickBars(book!, tfSec) : aggregate(minutes, tfSec);
     const first = bars.findIndex(b => b), b0 = bars.length ? (bars.find(b => b) as Bar).time - first * tfSec : 0;
-    s.bars = bars; s.tfSec = tfSec; s.b0 = b0;
+    s.bars = bars; s.tfSec = tfSec; s.b0 = b0; s.tick = tick;
     const p = palette(), lc = lineColors(dark);
+    secRef.current = tfSec < 60;
+    s.chart.applyOptions({timeScale: {secondsVisible: tfSec < 60}} as any);
+    s.candles.applyOptions(candleOpts(p, tick && tf === 'tk'));      // «тики»: свечи прозрачные, остаётся автомасштаб; точки рисует примитив
     const data: any[] = bars.map((b, k) => b ? {time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close} : {time: (b0 + k * tfSec) as UTCTimestamp});
     s.candles.setData(data);
     s.vol.setData(bars.map((b, k) => b ? {time: b.time as UTCTimestamp, value: b.q, color: rgba(b.close >= b.open ? p.z400 : p.mfg, 0.5)} : {time: (b0 + k * tfSec) as UTCTimestamp}) as any);
@@ -223,7 +237,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
     s.mkE.setData(te != null && barAt(te) ? [{time: te as UTCTimestamp, value: barAt(te)!.high}] : []);
     s.mkX.setData(tx != null && barAt(tx) ? [{time: tx as UTCTimestamp, value: barAt(tx)!.low}] : []);
     s.mk = mk; paintOv(s);
-    s.natv = aggregateNat(minutes, tfSec, b0, bars.length);
+    s.natv = tick ? natFill(minutes, tfSec, b0, bars.length) : aggregateNat(minutes, tfSec, b0, bars.length);
     s.nat.setData(s.natv.map((v, k) => v == null ? {time: (b0 + k * tfSec) as UTCTimestamp} : {time: (b0 + k * tfSec) as UTCTimestamp, value: v}) as any);
     paintNat(s);
     s.inited = true;
@@ -234,8 +248,10 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
       return cx == null || cy == null ? null : {x: cx, y: cy};
     };
     chartRef.cur = {tf, bars, markers: mk.map(m => ({time: +m.time, position: m.position, shape: m.shape, text: m.text})), lines: [{k: 'level', price: x.lvl, color: p.mfg}, {k: 'entry', price: x.entry_px, color: lc.entry}, {k: 'exit', price: x.exit_px, color: lc.exit}, {k: 'breakeven', price: x.be_px, color: lc.be}], orders: s.ov.counts().seg,
-      ov: {xms: (ms: number) => s.ov.xms(ms), counts: () => s.ov.counts(), drawn: () => s.ov.drawn, hit: (px: number, py: number) => s.ov.hit(px, py).map(h => h.title), prices: () => s.ov.prices(), coord: ca},
+      book: {n: book ? book.tr.n : 0, bk: !!(book && book.bk), tick},
+      ov: {xms: (ms: number) => s.ov.xms(ms), bookAt: (ms: number) => s.ov.bookAt(ms), counts: () => s.ov.counts(), drawn: () => s.ov.drawn, hit: (px: number, py: number) => s.ov.hit(px, py).map(h => h.title), prices: () => s.ov.prices(), coord: ca},
       visible: () => { const r = s.chart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, coord: ca, ready: true,
+      price: () => { const h = box.current!.clientHeight - 26, hi = s.candles.coordinateToPrice(0), lo = s.candles.coordinateToPrice(h); return hi == null || lo == null ? null : {hi: hi as number, lo: lo as number}; },
       nat: {values: s.natv, sig: natSig(s), cross: () => s.natXT, visible: () => { const r = s.nchart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, box: () => ({w: nbox.current!.clientWidth, h: nbox.current!.clientHeight}),
         pix: (x0, y0, w0, h0, rgb, tol) => {
           const cv = s.nchart.takeScreenshot(), k = cv.width / nbox.current!.clientWidth, g = cv.getContext('2d')!;
@@ -253,7 +269,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
       }};
     box.current!.dataset.ready = '1'; box.current!.dataset.tf = tf; box.current!.dataset.n = String(bars.filter(b => b).length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tf, minutes]);
+  }, [tf, minutes, book]);
 
   // видимость групп заявок и уровней (легенда)
   useEffect(() => {
@@ -277,7 +293,7 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
     themed.current = dark;
     const p = palette();
     s.chart.applyOptions(chartOptions(p, dark) as any); s.nchart.applyOptions(chartOptions(p, dark) as any); s.nat.applyOptions({color: p.z600}); paintNat(s);
-    s.candles.applyOptions({upColor: p.card, downColor: p.z600, borderUpColor: p.z600, borderDownColor: p.z600, wickUpColor: p.z600, wickDownColor: p.z600});
+    s.candles.applyOptions(candleOpts(p, tick && tf === 'tk'));
     s.link.applyOptions({color: p.mfg});
     const vr = getView(s);      // setData сбрасывает окно к правому краю — вернуть
     s.vol.setData(s.bars.map((b, k) => b ? {time: b.time as UTCTimestamp, value: b.q, color: rgba(b.close >= b.open ? p.z400 : p.mfg, 0.5)} : {time: (s.b0 + k * s.tfSec) as UTCTimestamp}) as any);
@@ -290,7 +306,10 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
 
   return (
     <div className="relative">
-      <div ref={box} data-chart="trade" className="h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]" />
+      <div ref={box} data-chart="trade" className={tall ? 'h-[calc(100dvh-300px)] min-h-[300px] w-full overflow-hidden rounded-md border' : 'h-[576px] w-full overflow-hidden rounded-md border mob:h-[512px]'} />
+      {tick ? <div data-f="book-note" className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{book!.bk
+        ? 'лента — Binance aggTrades (склад тиков движка) · bid/ask — Binance, лучшие цены живого коллектора'
+        : 'лента — Binance aggTrades (склад тиков движка) · bid/ask — нет записей: коллектор Binance пишет с 28.11.2026'}</div> : null}
       <div className="relative mt-1.5">
         <div ref={nbox} data-chart="trade.natr" className="h-[92px] w-full overflow-hidden rounded-md border mob:h-[80px]" />
         <span data-f="natr-label" className="pointer-events-none absolute left-2 top-1 z-10 text-[11px] text-muted-foreground">NATR30, %</span>
@@ -301,6 +320,11 @@ export function TradeChart({x, minutes, tf, dark, resetKey, kindLabel, show}: {x
         <div data-none hidden className="text-muted-foreground">нет сделок</div>
         <div data-rows>
           {[['open', 'открытие'], ['high', 'максимум'], ['low', 'минимум'], ['close', 'закрытие'], ['q', 'оборот'], ['natr', 'NATR30']].map(([k, t]) => (
+            <div key={k} className="flex justify-between gap-4"><span className="text-muted-foreground">{t}</span><span data-k={k} /></div>
+          ))}
+        </div>
+        <div data-bk hidden>
+          {[['bid', 'bid × объём'], ['ask', 'ask × объём']].map(([k, t]) => (
             <div key={k} className="flex justify-between gap-4"><span className="text-muted-foreground">{t}</span><span data-k={k} /></div>
           ))}
         </div>

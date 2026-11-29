@@ -308,6 +308,10 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
     assert!(bad("x ft=2") && bad("x fc=0"), "ft, fc — части fw");
     assert!(!bad("x fw=30 fm=0 ft=0 fc=0") && !bad("x fw=30 ft=2 fc=2"));
     assert!(bad("x lr=1") && !bad("x lm=1 lr=1"), "lr требует lm = 1");
+    assert!(
+        bad("x bt=1") && !bad("x lm=1 bt=1") && !bad("x pp=1 bt=1"),
+        "bt: нужен lm, lz, pp или fw"
+    );
     assert!(bad("x fw=30 fm=50 fh=4"), "fw при включённом (а)");
     assert!(bad("x fw=200 fm=50 fk=120"), "fw > fk");
     assert!(bad("x fz=4"), "fz упразднён (В-197)");
@@ -328,6 +332,7 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
             && !t0.contains("lz=")
             && !t0.contains("pp=")
             && !t0.contains("lr=")
+            && !t0.contains("bt=")
             && !t0.contains("ft=")
             && !t0.contains("fc=")
     );
@@ -338,6 +343,7 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
             && !dbg.contains("fw_min")
             && !dbg.contains("pp:")
             && !dbg.contains(" lr:")
+            && !dbg.contains(" bt:")
             && !dbg.contains(" ft:")
             && !dbg.contains(" fc:")
     );
@@ -357,6 +363,7 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
         with(&|c| c.fw_min = 30),
         with(&|c| c.fw_min = 31),
         with(&|c| (c.lv.lm, c.lv.lr) = (1, true)),
+        with(&|c| (c.lv.lm, c.lv.bt) = (1, true)),
         with(&|c| (c.fw_min, c.ft) = (30, 0)),
         with(&|c| (c.fw_min, c.ft) = (30, 2)),
         with(&|c| (c.fw_min, c.fc) = (30, 0)),
@@ -568,6 +575,194 @@ fn pivot_minutes_give_extremum_and_confirmation_minutes_for_the_setup_print() {
     let sm = sym(mirror(&level_world(), 200.0));
     let ms = pivot_minutes(&sm, &p.sig.lv, Side::Short);
     assert_eq!(ms[&(hb + 1, px(100.0))].1, (hb + 3) * 60);
+}
+
+// ───────────────────────── bt (TK-751): шаг цены биржи (Binance USD-M) по минутам вместо НОД цен минуток ─────────────────────────
+
+/// Монета мира с шагом биржи по интервалам `(первая минута, шаг)`.
+fn sym_ex(c: Cols, ticks: &[(usize, f64)]) -> Sym {
+    let mut s = sym(c);
+    s.set_ex_ticks(ticks.iter().map(|&(m, t)| (m as u32, px(t))).collect());
+    s
+}
+
+fn levels_ex(c: Cols, keys: &[(&str, &str)], ticks: &[(usize, f64)]) -> Vec<Level> {
+    let p = with_keys(keys);
+    build_levels_tracked(&sym_ex(c, ticks), &p.sig.lv, Side::Long, true)
+}
+
+#[test]
+fn bt_tick_at_follows_the_interval_in_force_and_falls_back_to_the_price_gcd() {
+    let s = sym_ex(level_world(), &[(0, 0.01), (1000, 0.05), (2000, 0.1)]);
+    let at = |m: usize| s.tick_at(m, true);
+    assert_eq!((at(0), at(999)), (px(0.01), px(0.01)));
+    assert_eq!((at(1000), at(1999)), (px(0.05), px(0.05)));
+    assert_eq!((at(2000), at(1_000_000)), (px(0.1), px(0.1)));
+    assert_eq!(s.tick_at(1500, false), px(0.05), "без bt — НОД цен мира");
+    assert_eq!(
+        s.tick_min(900, 1100, true),
+        px(0.01),
+        "бар через смену — наименьший шаг"
+    );
+    assert_eq!(s.tick_min(1000, 1500, true), px(0.05));
+    assert_eq!(s.tick_min(1999, 2001, true), px(0.05));
+    assert_eq!(s.tick_min(0, 5000, true), px(0.01));
+    // монеты нет в файле биржи — прежний шаг
+    let g = sym(level_world());
+    assert!(!g.has_ex_ticks());
+    assert_eq!(
+        (g.tick_at(5, true), g.tick_min(0, 10, true)),
+        (px(0.05), px(0.05))
+    );
+}
+
+#[test]
+fn bt_file_gives_intervals_by_grid_minute_and_rejects_bad_rows() {
+    use crate::breakout::data::{parse_ex_ticks, t0_ms};
+    let t0 = t0_ms();
+    let text = format!(
+        "symbol,from_ms,tick_e8\nAAAUSDT,0,1000\nAAAUSDT,{},10000\nBBBUSDT,0,500000\n",
+        t0 + 90 * 60_000 + 59_999
+    );
+    let m = parse_ex_ticks(&text).expect("разбор");
+    assert_eq!(m["AAAUSDT"], vec![(0, 1000), (90, 10000)], "минута — вниз");
+    assert_eq!(m["BBBUSDT"], vec![(0, 500_000)]);
+    assert!(
+        parse_ex_ticks("symbol,from_ms,tick_e8\nA,0,0\n").is_err(),
+        "шаг ≤ 0"
+    );
+    assert!(
+        parse_ex_ticks("symbol,from_ms,tick_e8\nA,0\n").is_err(),
+        "нет колонки"
+    );
+    assert!(
+        parse_ex_ticks(&format!("h\nA,{},5\nA,0,6\n", t0 + 600_000)).is_err(),
+        "не по возрастанию"
+    );
+}
+
+#[test]
+fn bt_coarser_and_finer_exchange_tick_change_the_zakol_tolerance() {
+    let lz = [("lz", "1")];
+    let bt = [("lz", "1"), ("bt", "1")];
+    // пивоты 100,00 и 100,05; НОД цен мира 0,05 (0,05 % цены) ⇒ допуск 0,05 — уровень рождается
+    let w = || pivots_world(100.0, 100.05, None);
+    assert_eq!(levels_of(w(), &with_keys(&lz), Side::Long).len(), 1);
+    // биржа мельче (0,01) ⇒ допуск 0,01 — второй выше первого на 0,05, закол, уровня нет
+    assert!(
+        levels_ex(w(), &bt, &[(0, 0.01)]).is_empty(),
+        "мельче: допуск 0,01"
+    );
+    // биржа грубее (0,1 = 0,1 % цены > 0,05 %) ⇒ допуск 0 — закол и здесь
+    assert!(
+        levels_ex(w(), &bt, &[(0, 0.1)]).is_empty(),
+        "грубее: допуска нет"
+    );
+    // цены 100,00 и 100,03 дают НОД 0,01 (допуск 0,01 — закол); биржа грубее (0,05) ⇒ допуск 0,05 — уровень рождается
+    let w3 = || pivots_world(100.0, 100.03, None);
+    assert!(levels_of(w3(), &with_keys(&lz), Side::Long).is_empty());
+    assert_eq!(levels_ex(w3(), &bt, &[(0, 0.05)]).len(), 1, "грубее НОД");
+    // монеты нет в файле — как без bt
+    assert!(levels_ex(w3(), &bt, &[]).is_empty());
+}
+
+#[test]
+fn bt_exchange_tick_changing_between_the_pivots_applies_the_step_at_the_confirmation_minute() {
+    let bt = [("lz", "1"), ("bt", "1")];
+    let w = || pivots_world(100.0, 100.05, None);
+    let born = levels_of(w(), &with_keys(&[]), Side::Long)[0].born as usize;
+    // шаг 0,01 до минуты подтверждения второго пивота, 0,05 — со следующей: допуск 0,01 ⇒ закол
+    assert!(levels_ex(w(), &bt, &[(0, 0.01), (born, 0.05)]).is_empty());
+    // новый шаг действует уже на последней минуте бара подтверждения ⇒ допуск 0,05, уровень рождается
+    assert_eq!(levels_ex(w(), &bt, &[(0, 0.01), (born - 1, 0.05)]).len(), 1);
+    // обратная смена: 0,05 до подтверждения и 0,01 после — на подтверждении действует старый шаг ⇒ рождается
+    assert_eq!(levels_ex(w(), &bt, &[(0, 0.05), (born, 0.01)]).len(), 1);
+}
+
+/// Мир «основной ниже»: пивоты 100,05 и 100,00 (основной у `lm = 1` — 100,00), цены кратны 0,05; шаг 0,05 даёт допуск 0,05 (0,05 % цены — заход до 100,05 включительно не прокол).
+/// Минута `spike` — high 100,05: прокол при шаге мельче 0,05.
+fn spike_world(spike: Option<usize>) -> Cols {
+    let mut c = pivots_world(100.05, 100.0, None);
+    if let Some(m) = spike {
+        set(&mut c, m, 98.0, 100.05, 98.0, 98.0);
+    }
+    c
+}
+
+fn born_of_spike_world() -> usize {
+    levels_of(spike_world(None), &with_keys(&[("lm", "1")]), Side::Long)[0].born as usize
+}
+
+#[test]
+fn bt_pierce_of_the_main_level_uses_the_step_of_the_pierce_minute() {
+    let (born, m) = (born_of_spike_world(), born_of_spike_world() + 30);
+    let bt = [("lm", "1"), ("bt", "1")];
+    let off = levels_of(spike_world(Some(m)), &with_keys(&[("lm", "1")]), Side::Long);
+    assert_ne!(off[0].why, 2, "без bt заход на 0,05 в допуске 0,05");
+    // шаг биржи 0,01: заход на 0,05 — прокол основного, уровня нет с закрытия часа минуты захода
+    let fine = levels_ex(spike_world(Some(m)), &bt, &[(0, 0.01)]);
+    assert_eq!((fine[0].end as usize, fine[0].why), (born + 60, 2));
+    // шаг биржи 0,05 — как НОД: не прокол
+    assert_ne!(levels_ex(spike_world(Some(m)), &bt, &[(0, 0.05)])[0].why, 2);
+    // шаг меняется внутри часового бара прокола: на самой минуте захода уже 0,05 ⇒ прокола нет; со следующей минуты — прокол по старому шагу
+    let up_at = levels_ex(spike_world(Some(m)), &bt, &[(0, 0.01), (m, 0.05)]);
+    assert_ne!(up_at[0].why, 2, "на минуте захода действует новый шаг 0,05");
+    let up_after = levels_ex(spike_world(Some(m)), &bt, &[(0, 0.01), (m + 1, 0.05)]);
+    assert_eq!((up_after[0].end as usize, up_after[0].why), (born + 60, 2));
+    // шаг мельче до смены и грубее после — прокол только там, где шаг мелкий в минуту захода; шаг 0,05 → 0,01 на минуте захода — прокол
+    let down_at = levels_ex(spike_world(Some(m)), &bt, &[(0, 0.05), (m, 0.01)]);
+    assert_eq!((down_at[0].end as usize, down_at[0].why), (born + 60, 2));
+}
+
+#[test]
+fn bt_pp_minute_kill_uses_the_step_of_that_minute() {
+    let born = born_of_spike_world();
+    let m = born + 50;
+    let cands = |ticks: &[(usize, f64)]| {
+        let mut c = spike_world(Some(m));
+        for x in born + 10..born + 200 {
+            if x != m {
+                set(&mut c, x, 99.8, 99.8, 99.8, 99.8);
+            }
+        }
+        let p = with_keys(&[("lm", "1"), ("pp", "1"), ("bt", "1"), ("ban", "0")]);
+        let s = sym_ex(c, ticks);
+        let lv = build_levels(&s, &p.sig.lv, Side::Long);
+        let mut cs = Vec::new();
+        candidates(&s, &lv, &p.sig, Side::Long, &mut cs);
+        cs.iter().map(|x| x.t as usize).collect::<Vec<_>>()
+    };
+    // шаг 0,05 (как НОД мира): high 100,00 в допуске — уровень жив после минуты захода
+    assert!(cands(&[(0, 0.05)]).contains(&(m + 1)));
+    // шаг 0,01: заход на 0,05 — прокол, кандидатов после минуты нет
+    let fine = cands(&[(0, 0.01)]);
+    assert!(
+        fine.contains(&(m - 1)) && fine.iter().all(|&t| t <= m),
+        "{fine:?}"
+    );
+    // смена на 0,05 ровно на минуте захода — прокола нет; со следующей — прокол по старому шагу
+    assert!(cands(&[(0, 0.01), (m, 0.05)]).contains(&(m + 1)));
+    assert!(cands(&[(0, 0.01), (m + 1, 0.05)]).iter().all(|&t| t <= m));
+}
+
+#[test]
+fn bt_close_beyond_tolerance_rule_uses_the_step_of_the_checked_minute() {
+    let lp = px(101.0);
+    let t = SET + 130;
+    let ok = |cl: f64, ticks: &[(usize, f64)]| {
+        let mut s = closes(t - 120, t, cl);
+        s.set_ex_ticks(ticks.iter().map(|&(m, x)| (m as u32, px(x))).collect());
+        let mut cfg = wcfg(30, 120, 0);
+        cfg.fc = 2;
+        cfg.lv.bt = true;
+        fresh_fw_ok(&s, &cfg, SET, 1, lp, true, t)
+    };
+    // закрытия 101,03: шаг 0,01 ⇒ допуск до 101,01 — отказ; шаг 0,05 ⇒ допуск до 101,05 — можно
+    assert!(!ok(101.03, &[(0, 0.01)]));
+    assert!(ok(101.03, &[(0, 0.05)]));
+    // шаг 0,05 только с середины окна: минуты окна до смены (шаг 0,01) отказывают
+    assert!(!ok(101.03, &[(0, 0.01), (t - 60, 0.05)]));
+    assert!(ok(101.03, &[(0, 0.01), (t - 121, 0.05)]));
 }
 
 // ───────────────────────── TK-749: воронка уровней ─────────────────────────
