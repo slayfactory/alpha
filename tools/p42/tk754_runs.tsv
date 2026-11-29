@@ -10,3 +10,4 @@ g6-touch-share	e	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 f
 g7-zone05-t1h03	e	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 busy=0 c=0 m=1000000 s_glob=1000000 p=1000000 fk=30 fb=1 e=0.5 t1h=0.3
 u-prior	w	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0
 u-sq	u	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0
+u-prior-sq	w	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0
