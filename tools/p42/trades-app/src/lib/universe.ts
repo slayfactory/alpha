@@ -13,25 +13,28 @@ export type Summary = {
   dd: number; ddPct: number; gap: number; sharpe: number | null; daily: number[]; halves: [number, number]; rows: number[];
 };
 
-export const NAX = 7;
-export const unq = (q: number, a: number) => (q >> (5 * a)) & 31;
-/** Базовый набор v1-own: NATR 0,4 %, оборот час 500k, сутки 12M, ожидание 30 мин, зона 0,15 %; доля / касание / закрытие выключены. */
-export const BASE_Q: Theta = {q: [8, 4, 3, 4, 0, 0, 0], zone: 2};
-export const emptyTheta = (zone = 2): Theta => ({q: [0, 0, 0, 0, 0, 0, 0], zone});
+/** Осей во вселенной (TK-756: +r24, r72, rlife): вектор осей — по 5 бит на ось, 50 бит в одном числе (< 2^53), поэтому разбор делением на половины, не `>>` по всему числу. */
+export const NAX = 10;
+const LO_AX = 6, LO_BASE = 2 ** (5 * LO_AX);
+/** Ступень оси `a` из упакованного вектора `q` (точно для 50 бит). */
+export const unq = (q: number, a: number) => { const lo = q % LO_BASE; return a < LO_AX ? (lo >> (5 * a)) & 31 : (((q - lo) / LO_BASE) >> (5 * (a - LO_AX))) & 31; };
+/** Базовый набор v1-own: NATR 0,4 %, оборот час 500k, сутки 12M, ожидание 30 мин, зона 0,15 %; доля / касание / закрытие / сжатие NATR выключены. */
+export const BASE_Q: Theta = {q: [8, 4, 3, 4, 0, 0, 0, 0, 0, 0], zone: 2};
+export const emptyTheta = (zone = 2): Theta => ({q: new Array(NAX).fill(0), zone});
 export const cloneTheta = (t: Theta): Theta => ({q: t.q.slice(), zone: t.zone});
 
 /** Строка входа каждого сетапа (−1 — входа в периоде нет): первая строка с битом ступени зоны и всеми осями не меньше порога; `relax` — ось, правило которой снято. Вход до периода расходует уровень (строка `d < 0`). */
 export function entries(U: Uni, th: Theta, relax = -1): Int32Array {
   const {S, R} = U, n = S.w.length, out = new Int32Array(n).fill(-1);
-  const need = th.q.slice();
+  const need = th.q.slice(), na = Math.min(NAX, U.axes.length);    // оси набора, которых нет во вселенной (набор «раньше» — 7 осей), правилом не считаются
   if (relax >= 0) need[relax] = 0;
   const zb = 1 << th.zone;
   for (let i = 0; i < n; i++) {
     for (let r = S.r0[i], e = S.r0[i + 1]; r < e; r++) {
       if (!(R.z[r] & zb)) continue;
-      const q = R.q[r];
+      const q = R.q[r], lo = q % LO_BASE, hi = (q - lo) / LO_BASE;
       let ok = true;
-      for (let a = 0; a < NAX; a++) if (((q >> (5 * a)) & 31) < need[a]) { ok = false; break; }
+      for (let a = 0; a < na; a++) if ((a < LO_AX ? (lo >> (5 * a)) & 31 : (hi >> (5 * (a - LO_AX))) & 31) < need[a]) { ok = false; break; }
       if (ok) { if (R.d[r] >= 0) out[i] = r; break; }
     }
   }
@@ -111,10 +114,14 @@ export const stepLabel = (U: Uni, a: number, q: number) => {
   if (q <= 0) return 'выкл.';
   if (ax.steps.length === 1 && ax.unit === '') return 'да';
   const v = ax.steps[q - 1];
+  if (ax.unit === 'R') return `${v}`;
   return ax.unit === 'k$' ? (v >= 1000 ? `${v / 1000} M$` : `${v} k$`) : ax.unit === 'M$' ? `${v} M$` : `${v} ${ax.unit}`;
 };
 export const zoneLabel = (U: Uni, k: number) => `${U.zones[k]} %`;
-export const AX_SIGN = ['≥', '≥', '≥', '≥', '≥', '', ''];
+/** Знак правила оси: оси сжатия NATR (единица `R`) — «не больше» (r ≤ R), остальные — «не меньше»; сданные ступени всегда префикс. */
+export const axSign = (U: Uni, a: number) => (U.axes[a].unit === 'R' ? '≤' : '≥');
+/** Подпись корзины гистограммы: 0 — не сдана ни одна ступень. */
+export const binLabel = (U: Uni, a: number, i: number) => (i === 0 ? (axSign(U, a) === '≤' ? `выше ${U.axes[a].steps[0]}` : `ниже ${stepLabel(U, a, 1)}`) : stepLabel(U, a, i));
 
 /** Набор → строка адреса (`natr=8&t1h=4&…&zone=2`); выключенные оси опускаются. */
 export function thetaToHash(U: Uni, t: Theta): string {

@@ -7,7 +7,7 @@ set -uo pipefail
 H=${1:?хэш}; KEYS=${2:?ключи}
 case $H in *[!a-f0-9]*|"") echo "хэш — hex"; exit 2;; esac
 ROOT=/data/p42-tk754/recalc; R=$ROOT/$H; C=/data/p42-tk754/code
-BIN=${BIN:-/data/p42-tk754/bin/alpha-tk754}; LO=2026-10-26; HI=2026-11-24
+BIN=${BIN:-/data/p42-tk756/bin/alpha-tk756u}; LO=2026-10-26; HI=2026-11-24
 PY=/data/tk592/venv/bin/python; PYV=/opt/venv/bin/python
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736
 THR=${THR:-7}; CAP=${CAP:-12}
