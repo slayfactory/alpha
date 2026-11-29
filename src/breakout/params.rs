@@ -390,6 +390,8 @@ pub struct ExitCfg {
     pub jw_pct: i64,
     /// TK-773b: край зоны входа (`e` сигнала), тысячные процента — расстояние условного e1 при сигнале линии; 0 при `jw = 0`.
     pub je_pm: i64,
+    /// TK-773b (`jm`): пачки сигнала линии — 1: линия + e1 + e2 (единственный реализованный).
+    pub jm: u8,
     /// TK-677 (`e2t`): второй вход за N тиков до уровня (`p ≥ L − N·тик`, тик — `tick_at` на входе лота 1); 0 — выкл. Вместо `e2`, требует `ew > 0`.
     pub e2t: i64,
     /// TK-677 (`s2`): 1 — общий стоп позиции: жёсткий стоп лота 2 стоит на цене стопа лота 1; 0 — у каждого лота свой стоп от своей цены входа.
@@ -502,6 +504,9 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.jw_pct != 0 {
             d.field("jw_pct", &self.jw_pct).field("je_pm", &self.je_pm);
+        }
+        if self.jm != 1 {
+            d.field("jm", &self.jm);
         }
         d.finish()
     }
@@ -829,6 +834,7 @@ impl Params {
                 w2_pct: 50,
                 jw_pct: 0,
                 je_pm: 0,
+                jm: 1,
                 e2t: 0,
                 s2: false,
                 e1t: 0,
@@ -935,8 +941,7 @@ impl Params {
                 self.exit.jw_pct = w;
                 self.exit.je_pm = if w > 0 { self.sig.e_pm } else { 0 };
             }
-            "jm" if f != 1.0 => bail!("jm ∈ {{1}} (линия + e1 + e2; jm = 2 не реализован)"),
-            "jm" => {}
+            "jm" => self.exit.jm = u.min(255) as u8,
             "jk" => self.sig.jk = u,
             "jg" => self.sig.jg_min = u,
             "ja" => self.sig.ja_min = u,
@@ -1186,10 +1191,15 @@ impl Params {
     fn validate_jline(&self) -> Result<()> {
         let s = &self.sig;
         if s.jw_pct == 0 {
-            if (s.jk, s.jg_min, s.ja_min, s.jx_pm, s.jd_pm) != (2, 15, 120, 1000, 1000) {
-                bail!("jk, jg, ja, jx, jd — части правила линии: требуют jw > 0");
+            if (s.jk, s.jg_min, s.ja_min, s.jx_pm, s.jd_pm, self.exit.jm)
+                != (2, 15, 120, 1000, 1000, 1)
+            {
+                bail!("jk, jg, ja, jx, jd, jm — части правила линии: требуют jw > 0");
             }
             return Ok(());
+        }
+        if self.exit.jm != 1 {
+            bail!("jm ∈ {{1}} (линия + e1 + e2; jm = 2 не реализован)");
         }
         if !(1..=98).contains(&s.jw_pct) {
             bail!("jw ∈ [1, 98] (% ставки в лоте линии)");

@@ -389,7 +389,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "ja" => uint(s.ja_min),
         "jx" => milli(s.jx_pm),
         "jd" => milli(s.jd_pm),
-        "jm" => int(1),
+        "jm" => int(x.jm.into()),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),
