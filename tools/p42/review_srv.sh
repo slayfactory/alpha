@@ -46,11 +46,17 @@ step "движок (wc, n1)"
 $PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" 2>&1 | tee "$R/log/rows.log" | tail -3
 [ -s "$R/res/trades.json" ] || die "нет строк сделок (см. $R/log/rows.log)" 3
 step "строки сделок"
+if [ "${P42_SW:-0}" = 1 ]; then   # TK-775: переключатели правил входа — res/sw.json и гейт «свои значения = набор движка»
+  $PYV tk775_pack.py "$R" 2>&1 | tee "$R/log/sw.log" | tail -4
+  [ -s "$R/res/sw.json" ] || die "нет res/sw.json (см. $R/log/sw.log)" 3
+  step "переключатели (sw.json)"
+fi
 if [ "${NOPAGE:-0}" = 1 ]; then
   echo "выкладка data/trades пропущена (NOPAGE=1)"
 else
   mkdir -p "$PAGE/data"
   TK745_REVIEW="$R" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
+  [ ! -s "$R/res/sw.json" ] || cp "$R/res/sw.json" "$PAGE/data/trades/sw.json"   # TK-775: переключатели «Сделок» (каталог data/trades только что подменён)
   step "упаковка и выкладка data/trades"
   # TK-753: тики Binance (склад) и bid/ask (живой коллектор, если есть записи) в окне каждой сделки → data/book/<МОНЕТА>-<вход_мс>.json; готовые файлы не пересчитываются
   python3 -I "$C/tk753_book.py" plan "$PAGE/data/trades" D30 "$R/book-windows.json" 2>&1 | tail -1     && python3 -I "$C/tk753_book.py" build "$R/book-windows.json" "$PAGE/data/book" 2>&1 | tail -2 || echo "тики окон сделок: не собраны (см. tk753_book.py)"
