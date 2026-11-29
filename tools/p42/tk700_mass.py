@@ -454,6 +454,8 @@ def cmd_run(a):
                             mj = os.path.join(out, "k%d" % c["cid"], "meta.json")      # TK-760: разобранные движком параметры клетки (`params` — Debug всех полей, с умолчаниями)
                             if os.path.exists(mj):
                                 shutil.copyfile(mj, os.path.join(kd, "%d-meta.json" % c["cid"]))
+                        if os.environ.get("TK761_ENGLOG") == "1" and os.path.exists(out + ".log"):       # TK-761: журнал движка партии (строки отсева и исходов уровней `fq`) — рядом со сделками
+                            shutil.copyfile(out + ".log", os.path.join(kd, "engine-%s.log" % bk))
                         if os.path.exists(os.path.join(out, "engine.json")):                  # TK-760: командная строка движка партии (данные, монеты, окружение)
                             shutil.copyfile(os.path.join(out, "engine.json"), os.path.join(kd, "engine.json"))
                         t0p = os.path.join(a.keep_trades, a.run_id, "t0.json")
