@@ -89,18 +89,40 @@ def read_tk(path):
     return offs, pxs, [x * qstep for x in qv], bms, qd, flags
 
 
+def dec8(x):
+    """Десятичная строка aggTrades → целое ×1e8 с отбрасыванием хвоста (как `tick::parse_px` движка); Binance пишет большие и малые
+    числа записью Java (`1.0989775E7`, `9.16E-4`) — TK-780: раньше такая строка роняла сборку окон. Не число — None."""
+    from decimal import Decimal, InvalidOperation, ROUND_DOWN
+    try: v = Decimal(x.strip())
+    except InvalidOperation: return None
+    if not v.is_finite() or v < 0: return None
+    return int(v.scaleb(8).to_integral_value(rounding=ROUND_DOWN))
+
+
+BAD_ROWS = []      # (монета, сутки, строка) — пропущенные строки zip, печатаются в итоге build
+
+
+def parse_agg_csv(text, d0):
+    """CSV aggTrades суток → (off_ms[], px×1e8[], qty×1e8[], bm[], плохие строки[]); заголовок пропускается, строка с нечислом — в плохие."""
+    offs, pxs, qs, bms, bad = [], [], [], [], []
+    for line in text.splitlines():
+        c = line.split(',')
+        if not c[0].isdigit(): continue
+        p, q = (dec8(c[1]), dec8(c[2])) if len(c) >= 7 else (None, None)
+        if p is None or q is None or not c[5].strip().isdigit(): bad.append(line); continue
+        offs.append(int(c[5]) - d0); pxs.append(p); qs.append(q); bms.append(1 if c[6].strip().lower() == 'true' else 0)
+    order = sorted(range(len(offs)), key=lambda i: offs[i])      # склад — стабильная сортировка по времени
+    return [offs[i] for i in order], [pxs[i] for i in order], [qs[i] for i in order], [bms[i] for i in order], bad
+
+
 def read_zip(sym, d):
     """Сутки, которых нет в складе (склад пишется при чтении движком): исходный zip aggTrades Binance → те же столбцы, qty_dec = 8."""
     import zipfile
     for z in sorted(glob.glob('/data/p42-tk621/*/aggtrades/%s/%s-aggTrades-%s.zip' % (sym, sym, d))):
-        zf = zipfile.ZipFile(z); d0 = day_start(d); offs, pxs, qs, bms = [], [], [], []
-        for line in zf.open(zf.namelist()[0]).read().decode().splitlines():
-            c = line.split(',')
-            if not c[0].isdigit(): continue
-            dec = lambda x: (lambda a, b: int(a + (b + '00000000')[:8]))(*(x.split('.') + [''])[:2])
-            offs.append(int(c[5]) - d0); pxs.append(dec(c[1])); qs.append(dec(c[2])); bms.append(1 if c[6].strip().lower() == 'true' else 0)
-        order = sorted(range(len(offs)), key=lambda i: offs[i])      # склад — стабильная сортировка по времени
-        return [offs[i] for i in order], [pxs[i] for i in order], [qs[i] for i in order], [bms[i] for i in order], 8, 0
+        zf = zipfile.ZipFile(z)
+        offs, pxs, qs, bms, bad = parse_agg_csv(zf.open(zf.namelist()[0]).read().decode(), day_start(d))
+        BAD_ROWS.extend((sym, d, b) for b in bad)
+        return offs, pxs, qs, bms, 8, 0
     return None
 
 
@@ -219,6 +241,8 @@ def build(wpath, bdir, force):
         else: doc['bk'] = None
         json.dump(doc, open(fn(t), 'w'), separators=(',', ':'), ensure_ascii=False)
         tot['built'] += 1; tot['with_book'] += bool(rows); tot['ticks'] += len(tt); tot['miss_days'] += len(miss)
+    tot['bad_rows'] = len(BAD_ROWS)
+    for sym, d, line in BAD_ROWS[:5]: print('плохая строка zip %s %s: %s' % (sym, d, line[:120]), flush=True)
     print('build:', json.dumps(tot), flush=True)
 
 
