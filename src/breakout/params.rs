@@ -188,6 +188,16 @@ pub struct SigCfg {
     pub ra_pm: i64,
     /// TK-761 (`raw`): окно резкого подхода, минуты; при `ra > 0` обязательно (> 0). `raw > 0` при `ra = 0` — отбора нет, только печать подхода в `setup.csv`.
     pub ra_w: usize,
+    /// TK-773b (`jw`, В-235 «попытка найти наклонную линию и в нее пихнуть треть»): доля линии, % ставки; 0 — выкл. При `jw > 0` фаза 1 строит наклонную линию
+    /// на минутках (пивоты `jk`, точки не ближе `jg` мин, старшая не старше `ja` мин, наклон ≤ `jx` %/ч, линия дальше зоны и ближе `jd` % от уровня)
+    /// и выдаёт сигнал линии — первую сделку за линией (`TSig::lx`). Только `breakout tick`.
+    pub jw_pct: i64,
+    pub jk: usize,
+    pub jg_min: usize,
+    pub ja_min: usize,
+    /// Тысячные процента в час / тысячные процента цены уровня.
+    pub jx_pm: i64,
+    pub jd_pm: i64,
     /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
     /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
     pub ug: Option<ColSpec>,
@@ -256,6 +266,14 @@ impl std::fmt::Debug for SigCfg {
         }
         if self.ra_pm != 0 || self.ra_w != 0 {
             d.field("ra_pm", &self.ra_pm).field("ra_w", &self.ra_w);
+        }
+        if self.jw_pct != 0 {
+            d.field("jw_pct", &self.jw_pct)
+                .field("jk", &self.jk)
+                .field("jg_min", &self.jg_min)
+                .field("ja_min", &self.ja_min)
+                .field("jx_pm", &self.jx_pm)
+                .field("jd_pm", &self.jd_pm);
         }
         if let Some(u) = self.ug {
             d.field("ug", &format_args!("{u}"));
@@ -374,6 +392,12 @@ pub struct ExitCfg {
     pub sm_pm: i64,
     /// TK-677 (`w2`): доля второго лота (ближнего к уровню), % ставки; первый лот — остаток. 50 — прежние 50/50; только при включённом втором входе.
     pub w2_pct: i64,
+    /// TK-773b (`jw`): доля лота линии, % ставки (0 — выкл.); остаток делят e1 (условный вход на краю зоны `je`) и e2 по `w2`.
+    pub jw_pct: i64,
+    /// TK-773b: край зоны входа (`e` сигнала), тысячные процента — расстояние условного e1 при сигнале линии; 0 при `jw = 0`.
+    pub je_pm: i64,
+    /// TK-773b (`jm`): пачки сигнала линии — 1: линия + e1 + e2 (единственный реализованный).
+    pub jm: u8,
     /// TK-677 (`e2t`): второй вход за N тиков до уровня (`p ≥ L − N·тик`, тик — `tick_at` на входе лота 1); 0 — выкл. Вместо `e2`, требует `ew > 0`.
     pub e2t: i64,
     /// TK-677 (`s2`): 1 — общий стоп позиции: жёсткий стоп лота 2 стоит на цене стопа лота 1; 0 — у каждого лота свой стоп от своей цены входа.
@@ -486,6 +510,12 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.rt_k {
             d.field("rt_k", &self.rt_k);
+        }
+        if self.jw_pct != 0 {
+            d.field("jw_pct", &self.jw_pct).field("je_pm", &self.je_pm);
+        }
+        if self.jm != 1 {
+            d.field("jm", &self.jm);
         }
         if let Some(u) = self.ue {
             d.field("ue", &format_args!("{u}"));
@@ -798,6 +828,12 @@ impl Params {
                 fq_b_pm: 0,
                 ra_pm: 0,
                 ra_w: 0,
+                jw_pct: 0,
+                jk: 2,
+                jg_min: 15,
+                ja_min: 120,
+                jx_pm: 1000,
+                jd_pm: 1000,
                 ug: None,
             },
             exit: ExitCfg {
@@ -854,6 +890,9 @@ impl Params {
                 vr_m: 0,
                 sm_pm: 0,
                 w2_pct: 50,
+                jw_pct: 0,
+                je_pm: 0,
+                jm: 1,
                 e2t: 0,
                 s2: false,
                 e1t: 0,
@@ -940,7 +979,12 @@ impl Params {
             "bt" => self.sig.lv.bt = b,
             "kd" => self.sig.lv.kd = b,
             "track" => self.sig.track_pm = pm(f),
-            "e" => self.sig.e_pm = pm(f),
+            "e" => {
+                self.sig.e_pm = pm(f);
+                if self.exit.jw_pct > 0 {
+                    self.exit.je_pm = self.sig.e_pm;
+                }
+            }
             "color" => self.sig.color = b,
             "f" => self.sig.f_pm = pm(f),
             "r" => self.sig.r_min = u,
@@ -959,6 +1003,18 @@ impl Params {
             "fqb" => self.sig.fq_b_pm = pm(f),
             "ra" => self.sig.ra_pm = pm(f),
             "raw" => self.sig.ra_w = u,
+            "jw" => {
+                let w = f.round() as i64;
+                self.sig.jw_pct = w;
+                self.exit.jw_pct = w;
+                self.exit.je_pm = if w > 0 { self.sig.e_pm } else { 0 };
+            }
+            "jm" => self.exit.jm = u.min(255) as u8,
+            "jk" => self.sig.jk = u,
+            "jg" => self.sig.jg_min = u,
+            "ja" => self.sig.ja_min = u,
+            "jx" => self.sig.jx_pm = pm(f),
+            "jd" => self.sig.jd_pm = pm(f),
             "n_tp" => self.exit.n_tp = u,
             "t_low" => self.exit.t_low_m = pm(f),
             "t_high" => self.exit.t_high_m = pm(f),
@@ -1077,6 +1133,7 @@ impl Params {
         }
         self.validate_line()?;
         self.validate_owner_rules()?;
+        self.validate_jline()?;
         if self.exit.tp_gamma_m <= 0 || self.exit.tp_kappa_m <= -1000 {
             bail!("tpg > 0, tpk > −1");
         }
@@ -1198,6 +1255,41 @@ impl Params {
         }
         if e.sm_pm > 0 && e.nx_m == 0 && e.sl_m == 0 && e.cs_w == 0 {
             bail!("sm требует nx, sl или cw (нижний зажим цен от уровня)");
+        }
+        Ok(())
+    }
+
+    /// TK-773b: наклонная линия (`jw`, `jk`, `jg`, `ja`, `jx`, `jd`): три пачки — линия, e1 на краю зоны, e2; ключ без `jw` — опечатка.
+    fn validate_jline(&self) -> Result<()> {
+        let s = &self.sig;
+        if s.jw_pct == 0 {
+            if (s.jk, s.jg_min, s.ja_min, s.jx_pm, s.jd_pm, self.exit.jm)
+                != (2, 15, 120, 1000, 1000, 1)
+            {
+                bail!("jk, jg, ja, jx, jd, jm — части правила линии: требуют jw > 0");
+            }
+            return Ok(());
+        }
+        if self.exit.jm != 1 {
+            bail!("jm ∈ {{1}} (линия + e1 + e2; jm = 2 не реализован)");
+        }
+        if !(1..=98).contains(&s.jw_pct) {
+            bail!("jw ∈ [1, 98] (% ставки в лоте линии)");
+        }
+        if self.exit.e2_pm <= 0 || self.exit.e2t != 0 {
+            bail!("jw требует e2 > 0 (три пачки: линия, e1, e2)");
+        }
+        if self.mk > 0 || self.ek > 0 || self.xb > 0 || self.exit.e1t != 0 || self.port.pw_ms > 0 {
+            bail!("jw несовместим с mk, ek, xb, e1t, pw");
+        }
+        if s.ev != 0 {
+            bail!("jw требует ev = 0 (постоянная зона входа)");
+        }
+        if !(1..=10).contains(&s.jk) || s.jg_min == 0 || s.ja_min <= s.jg_min || s.jx_pm < 0 {
+            bail!("jk ∈ [1, 10], jg ≥ 1, ja > jg, jx ≥ 0");
+        }
+        if s.jd_pm <= s.e_pm {
+            bail!("jd > e (линия выше зоны входа и ближе jd % от уровня)");
         }
         Ok(())
     }

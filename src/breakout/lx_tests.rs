@@ -497,6 +497,7 @@ fn lx_levels_dump_has_the_same_columns() {
         far: px(105.0),
         ws: false,
         nxt: 0,
+        lx: 0,
     };
     write_sigsx(
         tmp.path(),

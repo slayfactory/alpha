@@ -2,11 +2,12 @@
 # TK-745: сторона srv цикла `review_loop.sh` — прогон движка на «30 днях», строки сделок, упаковка заявок и уровней, выкладка «Сделок» на :8090. Запускать юнитом (review_loop.sh делает сам):
 #   systemd-run --unit rv-run --wait --pipe -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 bash /data/p42-review/code/review_srv.sh <метка> <бинарь> "<ключи k=v …>" <первые сутки ISO> <последние сутки ISO>
 # Шаги: клетка V0nt (+ключи) → движок на окнах wc и n1 (`--keep-trades`, `TK743_ORDERS=1`: заявки и уровни сетапа) → строки сделок набора (review_rows.py) → data/trades страницы (tk741_pagedata.py, TK745_REVIEW).
+# TK-776 M2: `P42_CODE=<каталог кода>` — свой код счёта (ctor_run.sh: /data/p42-ctor/code), по умолчанию /data/p42-review/code.
 # TK-776: `P42_GRAPH=<файл на srv>` — граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`) база клетки, ключи — поверх; копия — <каталог>/graph.json.
 # Один движок счёта за раз (AGENTS.md): если идёт юнит tk7*-run — отказ (код 4, строка BUSY). Каждый круг начисто: каталог прогона /data/p42-review/<метка> пересоздаётся (готовые партии mass.py иначе пропускаются).
 set -uo pipefail
 TAG=${1:?метка}; BIN=${2:?бинарь}; KEYS=${3:-}; LO=${4:?первые сутки}; HI=${5:?последние сутки}
-C=/data/p42-review/code; R=/data/p42-review/$TAG; PAGE=${PAGE:-/data/pages/ml}
+C=${P42_CODE:-/data/p42-review/code}; R=/data/p42-review/$TAG; PAGE=${PAGE:-/data/pages/ml}
 PY=/data/tk592/venv/bin/python; PYV=/opt/venv/bin/python
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736
 export P42_SIGSX=0:400 TK743_ORDERS=1

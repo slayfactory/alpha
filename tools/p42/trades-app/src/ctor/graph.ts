@@ -7,23 +7,27 @@ export type KeyMeta = {key: string; val: string; unit: string; note: string; all
 export const COLS: Col[] = ['ind', 'sens', 'act'];
 
 // вид блока → слой, имя, ключи (порядок — как в схеме), провода выгрузки
-type Kind = {col: Col; t: string; keys: string[]; in: string[]; off?: (p: Record<string, Val>) => boolean};
+// page — вид только страницы (V1-P: источники единицы, кроме NATR): движку v1 не уходит, опускается в ключ ug / ue (lower)
+type Kind = {col: Col; t: string; keys: string[]; in: string[]; off?: (p: Record<string, Val>) => boolean; page?: boolean};
 const z = (v: Val) => v == null || v === '' || v === 0 || v === '0' || v === false;
 export const KINDS: Record<string, Kind> = {
   levels: {col: 'ind', t: 'Уровни пивотов', in: [], keys: ['tf', 'k', 'd', 'n_bounce', 'tau', 'l_days', 'pk', 'lx', 'lw', 'lk', 'ld', 'lsl', 'lm', 'lz', 'pp', 'li', 'lr', 'bt']},
-  natr: {col: 'ind', t: 'NATR', in: [], keys: ['natr_p', 'natr_exit_p', 'ns']},
+  natr: {col: 'ind', t: 'NATR', in: [], keys: ['natr_p', 'natr_exit_p', 'ns', 'ug', 'ue']},
+  atrw: {col: 'ind', t: 'ATR Wilder', in: [], keys: ['atrw_p'], page: true},
+  bbw: {col: 'ind', t: 'Ширина Боллинджера', in: [], keys: ['bbw_n', 'bbw_k'], page: true},
+  rng: {col: 'ind', t: 'Диапазон N минут', in: [], keys: ['rng_n'], page: true},
   turnover: {col: 'ind', t: 'Оборот', in: [], keys: []},
   live: {col: 'sens', t: 'Живость', in: ['natr', 'turnover'], keys: ['natr_min', 'nf', 't1h', 't24', 'vx'], off: p => z(p.natr_min) && z(p.t1h) && z(p.t24) && z(p.vx)},
-  squeeze: {col: 'sens', t: 'Сжатие NATR', in: ['natr'], keys: ['nq', 'nr', 'nb'], off: p => z(p.nq)},
+  squeeze: {col: 'sens', t: 'Сжатие волатильности', in: [], keys: ['nq', 'nr', 'nb'], off: p => z(p.nq)},
   hours: {col: 'sens', t: 'Час суток', in: [], keys: ['hr', 'hw'], off: p => z(p.hw)},
   zone: {col: 'sens', t: 'Зона входа', in: ['levels'], keys: ['track', 'e', 'color', 'f', 'r', 'ev', 'ea', 'el', 'eh']},
   fresh: {col: 'sens', t: 'Окно от пивота', in: ['levels'], keys: ['fh', 'fk', 'fm', 'fb', 'fw', 'ft', 'fc', 'fx'], off: p => z(p.fw) && z(p.fx) && z(p.fm) && z(p.fh)},
   consol: {col: 'sens', t: 'Проторговка у уровня', in: ['levels'], keys: ['fq', 'fqb'], off: p => z(p.fq)},
   approach: {col: 'sens', t: 'Подход к уровню', in: ['levels'], keys: ['ap', 'ra', 'raw'], off: p => z(p.ap) && z(p.ra)},
   feature: {col: 'sens', t: 'Фильтр по признаку', in: [], keys: ['fa', 'fo', 'fv'], off: p => z(p.fa)},
-  kill_level: {col: 'act', t: 'Убийцы уровня', in: ['levels'], keys: ['pb', 'ban', 'fg'], off: p => z(p.pb) && z(p.ban) && z(p.fg)},
-  entry: {col: 'act', t: 'Вход', in: ['*sens'], keys: ['ew', 'ex', 'lat', 'e2', 'w2', 'e2t', 'e1t', 'mk', 'ek', 'xb']},
-  stop: {col: 'act', t: 'Стоп', in: ['entry'], keys: ['s', 's2', 'ls', 'sl', 'sm', 'sn', 'sg', 'sb', 'sr', 'sd', 'cw', 'cl', 'ch', 'cm', 'vf', 'vs', 'va', 'vb', 'vp', 'v0', 'vm', 'vz', 'vr']},
+  kill_level: {col: 'act', t: 'Убийцы уровня', in: ['levels', 'natr'], keys: ['pb', 'ban', 'fg'], off: p => z(p.pb) && z(p.ban) && z(p.fg)},
+  entry: {col: 'act', t: 'Вход', in: ['*sens', 'natr'], keys: ['ew', 'ex', 'lat', 'e2', 'w2', 'e2t', 'e1t', 'mk', 'ek', 'xb']},
+  stop: {col: 'act', t: 'Стоп', in: ['entry', 'natr'], keys: ['s', 's2', 'ls', 'sl', 'sm', 'sn', 'sg', 'sb', 'sr', 'sd', 'cw', 'cl', 'ch', 'cm', 'vf', 'vs', 'va', 'vb', 'vp', 'v0', 'vm', 'vz', 'vr']},
   ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: ['n_tp', 't_low', 't_high', 'q', 'tpg', 'tpk', 'tj', 'tpp', 'tn', 'tno']},
   breakeven: {col: 'act', t: 'Безубыток', in: ['entry'], keys: ['be', 'bm'], off: p => z(p.be)},
   trail: {col: 'act', t: 'Трейл', in: ['entry', 'natr'], keys: ['a', 'rr', 'tl', 'trp'], off: p => z(p.a)},
@@ -31,7 +35,7 @@ export const KINDS: Record<string, Kind> = {
   portfolio: {col: 'act', t: 'Портфель', in: [], keys: ['c', 'm', 'mm', 's_glob', 'w', 'ww', 'p', 'reentry', 'busy', 'pr', 'pw']},
   exec: {col: 'act', t: 'Исполнение', in: [], keys: ['slip', 'best', 'latx']},
 };
-export const KEY_KIND: Record<string, string> = Object.fromEntries(Object.entries(KINDS).flatMap(([k, d]) => d.keys.map(x => [x, k])));
+export const KEY_KIND: Record<string, string> = Object.fromEntries(Object.entries(KINDS).filter(([, d]) => !d.page).flatMap(([k, d]) => d.keys.map(x => [x, k])));
 export const isOff = (b: Block) => !!KINDS[b.kind]?.off?.(b.p);
 export const titleOf = (b: Block) => b.title || KINDS[b.kind]?.t || b.id;
 export const colOf = (b: Block): Col => KINDS[b.kind]?.col || 'act';
@@ -60,18 +64,25 @@ export function fromConfig(rows: KeyMeta[] & any[], name: string): Graph {
   const g: Graph = {v: 1, name, side: 'short', ind: [], sens: [], act: [], ui: {layout: 'vertical'}};
   const ids = Object.keys(KINDS);
   for (const [kind, d] of Object.entries(KINDS)) {
+    if (d.page) continue;
     const p: Record<string, Val> = {};
     for (const k of d.keys) if (by[kind] && k in by[kind]) p[k] = by[kind][k];
     const inn = d.in.flatMap(x => (x === '*sens' ? ids.filter(i => KINDS[i].col === 'sens') : [x]));
     g[d.col].push({id: kind, kind, in: inn, p});
   }
   g.src = {keys: keysLine(g)};
-  return g;
+  return normalize(g);
 }
 
 export const fmtVal = (v: Val) => (v == null ? '—' : typeof v === 'boolean' ? (v ? '1' : '0') : String(v).replace('.', ','));
 export const keysLine = (g: Graph) => COLS.flatMap(c => g[c]).flatMap(b => Object.entries(b.p).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${typeof v === 'boolean' ? +v : v}`)).join(' ');
 export const clone = (g: Graph): Graph => JSON.parse(JSON.stringify(g));
+// граф на отправку (TK-776 M2): ключи без значения (null, '') не шлём — движок берёт базу Params::base(); выключенный «Фильтр по признаку» (fa null) иначе — отказ «не того типа»
+export function wire(g: Graph): Graph {
+  const o = clone(g);
+  for (const c of COLS) o[c] = o[c].map(b => ({...b, p: Object.fromEntries(Object.entries(b.p).filter(([, v]) => v != null && v !== ''))}));
+  return o;
+}
 export function findBlock(g: Graph, id: string): Block | undefined {
   for (const c of COLS) for (const b of g[c]) if (b.id === id) return b;
   return undefined;
@@ -164,5 +175,149 @@ export function blockDiff(a: Block | undefined, b: Block): string[] {
   if (!a) return ['*'];
   const out = [...new Set([...Object.keys(a.p), ...Object.keys(b.p)])].filter(k => !eqV(a.p[k], b.p[k]));
   if (isOn(a) !== isOn(b) && !out.length) out.push('*');
+  if (SOCK[b.kind] && volRef(a) !== volRef(b)) out.push('in');
   return out;
 }
+
+// ── TK-776 V1-P (arch-776v3 §1, §2, §5): единица — типизированное гнездо `vol`. Источник единицы — блок слоя «Индикаторы» (NATR, ATR Wilder, ширина Боллинджера, диапазон N);
+// гнездо потребителя — ссылка на источник в его `in` (у источника id = вид, один на вид). Удалённый источник оставляет ссылку — гнездо «было: NATR», красное, если единица нужна.
+// V1 (§8 п. 3): одна единица допуска (ug — «Живость», «Убийцы уровня») и одна единица выходов (ue — стопы, тейки, трейл, выход, xb); NATR опускается в старые ключи (natr_p, natr_exit_p), прочие — в ug / ue (§4.1).
+export const VOLK = ['natr', 'atrw', 'bbw', 'rng'];
+export const isVol = (b?: Block) => !!b && VOLK.includes(b.kind);
+const UNAME: Record<string, string> = {natr: 'NATR', atrw: 'ATR', bbw: 'BBW', rng: 'диап.'};
+export const VOL_DEF: Record<string, P> = {natr: {natr_p: 30, natr_exit_p: 30, ns: 0}, atrw: {atrw_p: 30}, bbw: {bbw_n: 20, bbw_k: 2}, rng: {rng_n: 60}};
+Object.assign(VIEW, {
+  atrw: {main: [{k: 'atrw_p', l: 'период', u: 'мин'}]},
+  bbw: {main: [{k: 'bbw_n', l: 'окно', u: 'мин'}, {k: 'bbw_k', l: 'k', u: 'σ'}]},
+  rng: {main: [{k: 'rng_n', l: 'окно', u: 'мин'}]},
+});
+export type Role = 'g' | 'e';
+export type Sock = {n: string; l: string; role: Role; need: (p: P) => boolean};
+export const SOCK: Record<string, Sock> = {
+  live: {n: 'mera', l: 'мера', role: 'g', need: () => true},
+  kill_level: {n: 'mera', l: 'мера', role: 'g', need: p => on(p.fg)},
+  entry: {n: 'xb', l: 'единица xb', role: 'e', need: p => on(p.xb)},
+  stop: {n: 'unit', l: 'единица', role: 'e', need: p => on(p.sn) || on(p.ls) || on(p.sl) || on(p.cw)},
+  ladder: {n: 'unit', l: 'единица', role: 'e', need: p => !on(p.tpp) || on(p.tno)},
+  trail: {n: 'unit', l: 'единица', role: 'e', need: p => !on(p.trp)},
+  exit: {n: 'unit', l: 'единица', role: 'e', need: p => on(p.nx)},
+};
+// без этих видов прогона нет (ключей «выключено» у них нет); вид с offv, которого нет на холсте, опускается выключенным
+export const REQ = ['levels', 'zone', 'entry', 'stop', 'ladder', 'portfolio', 'exec'];
+export const allBlocks = (g: Graph) => COLS.flatMap(c => g[c]);
+export const volRef = (b: Block) => (b.in || []).find(i => VOLK.includes(i)) || null;
+export const volName = (b: Block) => {
+  const p = b.p;
+  return b.kind === 'natr' ? `NATR ${p.natr_p}` : b.kind === 'atrw' ? `ATR Wilder ${p.atrw_p}` : b.kind === 'bbw' ? `Боллинджер ${p.bbw_n}·${fmtVal(p.bbw_k)}σ` : b.kind === 'rng' ? `диапазон ${p.rng_n}` : titleOf(b);
+};
+// гнездо блока: ok — провод к источнику; lost — источник удалён (ref — его вид); none — не подключено
+export type SockSt = {s: Sock; st: 'ok' | 'lost' | 'none'; ref: string | null; src?: Block; need: boolean};
+export function sockOf(g: Graph, b: Block): SockSt | null {
+  const s = SOCK[b.kind];
+  if (!s) return null;
+  const ref = volRef(b), src = ref ? findBlock(g, ref) : undefined;
+  return {s, ref, src, st: src ? 'ok' : ref ? 'lost' : 'none', need: isOn(b) && s.need(b.p)};
+}
+// источник роли: первое подключённое нужное гнездо (V1 — одна единица на роль), иначе любое подключённое
+export function roleSrc(g: Graph, r: Role): Block | undefined {
+  const ss = allBlocks(g).map(b => sockOf(g, b)).filter((x): x is SockSt => !!x && x.s.role === r && x.st === 'ok');
+  return (ss.find(x => x.need) || ss[0])?.src;
+}
+export const unitName = (g: Graph, r: Role) => { const s = roleSrc(g, r); return s ? UNAME[s.kind] : 'ед.'; };
+export const roleOf = (b: Block): Role => (colOf(b) === 'sens' || b.kind === 'kill_level' ? 'g' : 'e');
+// подпись в единицах подключённого источника: «через 2 ATR», «NATR ≥» → «ATR ≥»
+export const uSub = (s: string, g: Graph, b: Block) => (isVol(b) ? s : s.replace(/NATR/g, unitName(g, roleOf(b))));
+// текст ColSpec (§4.1): natr30, atrw30, bbw20k2, rng60
+export function colSpec(b: Block, r: Role): string {
+  const p = b.p;
+  if (b.kind === 'natr') return `natr${r === 'g' ? p.natr_p : p.natr_exit_p}`;
+  if (b.kind === 'atrw') return `atrw${p.atrw_p}`;
+  if (b.kind === 'bbw') return `bbw${p.bbw_n}k${p.bbw_k}`;
+  return `rng${p.rng_n}`;
+}
+function fromSpec(s: string): Block | null {
+  let m = s.match(/^natr(\d+)$/);
+  if (m) return {id: 'natr', kind: 'natr', in: [], p: {...VOL_DEF.natr, natr_p: +m[1], natr_exit_p: +m[1]}};
+  if ((m = s.match(/^atrw(\d+)$/))) return {id: 'atrw', kind: 'atrw', in: [], p: {atrw_p: +m[1]}};
+  if ((m = s.match(/^bbw(\d+)k(\d+(?:\.\d+)?)$/))) return {id: 'bbw', kind: 'bbw', in: [], p: {bbw_n: +m[1], bbw_k: +m[2]}};
+  if ((m = s.match(/^rng(\d+)$/))) return {id: 'rng', kind: 'rng', in: [], p: {rng_n: +m[1]}};
+  return null;
+}
+// гнёзда роли r (или все) со ссылкой from (null — не подключённые и потерянные) → на источник to
+export function rewire(g: Graph, from: string | null, to: string, r?: Role): Graph {
+  const o = clone(g);
+  for (const c of COLS) o[c] = o[c].map(b => {
+    const s = SOCK[b.kind];
+    if (!s || (r && s.role !== r)) return b;
+    const ref = volRef(b);
+    if (from === null ? ref === null || !findBlock(g, ref) : ref === from) return {...b, in: [...(b.in || []).filter(i => !VOLK.includes(i)), to]};
+    return b;
+  });
+  return o;
+}
+// одно гнездо блока id → источник to
+export function wireOne(g: Graph, id: string, to: string): Graph {
+  const o = clone(g);
+  for (const c of COLS) o[c] = o[c].map(b => (b.id === id ? {...b, in: [...(b.in || []).filter(i => !VOLK.includes(i)), to]} : b));
+  return o;
+}
+// граф страницы из графа v1 движка / конфига: источники единицы — без входов; лишние ссылки на NATR (сжатие, зона — гнезда нет, §2.2) сняты;
+// гнездо без ссылки → NATR (опускание v1 без ug/ue = NATR); ug / ue движка (natr.p) → блок источника и провода роли
+export function normalize(g: Graph): Graph {
+  const o = clone(g);
+  for (const c of COLS) o[c] = o[c].map(b => (isVol(b) ? {...b, in: []} : SOCK[b.kind] ? b : {...b, in: (b.in || []).filter(i => !VOLK.includes(i))}));
+  const nat = findBlock(o, 'natr');
+  for (const c of COLS) o[c] = o[c].map(b => (SOCK[b.kind] && !volRef(b) && nat ? {...b, in: [...(b.in || []), 'natr']} : b));
+  let out = o;
+  for (const [k, r] of [['ug', 'g'], ['ue', 'e']] as [string, Role][]) {
+    const n = findBlock(out, 'natr');
+    if (!n || n.p[k] === undefined) continue;
+    const s = typeof n.p[k] === 'string' ? fromSpec(n.p[k] as string) : null, np = {...n.p};
+    delete np[k];
+    out.ind = out.ind.map(b => (b.id === 'natr' ? {...b, p: np} : b));
+    if (!s || s.kind === 'natr') continue;
+    if (!findBlock(out, s.id)) out.ind.splice(out.ind.findIndex(b => b.id === 'natr') + 1, 0, s);
+    out = rewire(out, 'natr', s.id, r);
+  }
+  return out;
+}
+// замечания, закрывающие ▶ (§1 «required socket», §4.6 V1): не подключено, разные единицы, нет обязательного блока, значения источника
+export function problems(g: Graph): string[] {
+  const out: string[] = [];
+  const ss = allBlocks(g).map(b => [b, sockOf(g, b)] as const).filter(x => x[1]?.need) as [Block, SockSt][];
+  for (const [b, s] of ss) if (s.st !== 'ok') out.push(`не подключено: ${titleOf(b)} · ${s.s.l}`);
+  for (const r of ['g', 'e'] as Role[]) {
+    const ids = new Set(ss.filter(([, s]) => s.s.role === r && s.st === 'ok').map(([, s]) => s.ref));
+    if (ids.size > 1) out.push(r === 'e' ? 'разные единицы у выходов — будет в V3' : 'разные единицы допуска — будет в V3');
+  }
+  for (const k of REQ) if (!allBlocks(g).some(b => b.kind === k)) out.push(`нет блока: ${KINDS[k].t}`);
+  const rng = (v: Val, lo: number, hi: number) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+  for (const b of g.ind.filter(isVol)) {
+    const p = b.p;
+    if (b.kind === 'natr' && (![5, 15, 30, 60].includes(p.natr_p as number) || ![15, 30, 60].includes(p.natr_exit_p as number))) out.push('NATR: период 5 | 15 | 30 | 60, для выхода 15 | 30 | 60');
+    if (b.kind === 'atrw' && !rng(p.atrw_p, 2, 1440)) out.push('ATR Wilder: период 2…1440');
+    if (b.kind === 'bbw' && (!rng(p.bbw_n, 2, 1440) || !(typeof p.bbw_k === 'number' && p.bbw_k > 0))) out.push('Боллинджер: окно 2…1440, k > 0');
+    if (b.kind === 'rng' && !rng(p.rng_n, 1, 1440)) out.push('Диапазон: окно 1…1440');
+  }
+  return out;
+}
+// граф страницы → граф v1 движка (§4.6 п. 3 «prefer old key»): NATR — старые ключи, иной источник — ug / ue в блоке natr (носитель);
+// источники страницы и ссылки на них сняты; вид с выключением, удалённый с холста, — выключенным (значения offv)
+export function lower(g: Graph): Graph {
+  const o = clone(g), gs = roleSrc(g, 'g'), es = roleSrc(g, 'e');
+  let nat = findBlock(o, 'natr');
+  if (!nat) { nat = {id: 'natr', kind: 'natr', in: [], p: {}}; o.ind.push(nat); }
+  if (gs && gs.kind !== 'natr') nat.p.ug = colSpec(gs, 'g');
+  if (es && es.kind !== 'natr') nat.p.ue = colSpec(es, 'e');
+  o.ind = o.ind.filter(b => !KINDS[b.kind]?.page);
+  for (const [k, d] of Object.entries(KINDS)) {
+    const off = VIEW[k]?.offv;
+    if (d.page || !off || findBlock(o, k)) continue;
+    o[d.col].push({id: k, kind: k, in: [], p: {...off}});
+  }
+  const ids = new Set(allBlocks(o).map(b => b.id));
+  for (const c of COLS) o[c] = o[c].map(b => ({...b, in: (b.in || []).filter(i => ids.has(i))}));
+  return o;
+}
+// ключи опущенного графа без пустых — сравнение с «по умолчанию» (чип)
+export const loweredKeys = (g: Graph) => keysLine(lower(g)).split(' ').filter(x => x && !/=$/.test(x)).sort().join(' ');

@@ -8,8 +8,8 @@ TK-758: HTTP/1.1 с keep-alive (одно соединение на все фай
 (gzip -1: 13 мс на файл сделки против 87 мс у -6 при +25 % байт; сжатое держится в памяти по mtime и размеру файла, ETag → 304;
 при запуске фоном сжимаются index.html, trades-app/* и data/trades/*.json — первый клик по сделке не ждёт сжатия), trades-app/trades.js|css?v=<mtime> — на год (адрес меняется вместе с файлом).
 TK-776b: ручки вкладки «Конструктор» — /api/ctor/live, /api/ctor/run (ctor_api.py рядом).
+TK-776 M2: /api/ctor/runs, /api/ctor/graph, POST /api/ctor/promote; очередь прогонов — поток ctor_api.start_pump(); один замок движка (ctor_api.engine_lock) у «Прогнать» и /api/recalc.
 Запуск: python3 ml_page_server.py <порт> <каталог>   (юнит ml-page-8090, ставит ml_page_update.sh)."""
-import fcntl
 import functools
 import gzip
 import hashlib
@@ -82,8 +82,7 @@ def start(q, zone):
     if os.path.exists("%s/%s/result.json" % (RECALC, h)):
         return state_of(h)
     os.makedirs(RECALC, exist_ok=True)
-    with open(RECALC + "/.lock", "w") as lk:      # проверка «занято» и запуск юнита — под замком: два POST не пройдут проверку одновременно (юнит виден в list-units до снятия замка)
-        fcntl.flock(lk, fcntl.LOCK_EX)
+    with ctor_api.engine_lock():      # проверка «занято» и запуск юнита — под общим замком движка (TK-776 M2: тот же у «Прогнать» «Конструктора»): два POST не пройдут проверку одновременно
         b = [u for u in busy_units() if u.split(".")[0] != "rv-run-ui-" + h]      # свой юнит (повторный POST того же набора) — не «занято», а «уже считает»
         if b:
             return {"state": "busy", "h": h, "msg": "занято: " + ", ".join(b)}
@@ -209,7 +208,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path == "/api/ctor/live":
             return self._json(ctor_api.live(self.directory))
         if u.path == "/api/ctor/run":
-            return self._json(ctor_api.state((parse_qs(u.query).get("name") or [""])[0]))
+            q = parse_qs(u.query)
+            return self._json(ctor_api.state((q.get("tag") or q.get("name") or [""])[0]))
+        if u.path == "/api/ctor/runs":
+            return self._json(ctor_api.runs())
+        if u.path == "/api/ctor/graph":
+            return self._json(ctor_api.graph_get((parse_qs(u.query).get("tag") or [""])[0]))
         if u.path == "/api/recalc":
             h = (parse_qs(u.query).get("h") or [""])[0]
             return self._json(state_of(h) if h and all(c in "0123456789abcdef" for c in h) and len(h) == 12 else {"state": "error", "msg": "нет хэша"})
@@ -222,12 +226,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if urlsplit(self.path).path == "/api/ctor/run":
+        if urlsplit(self.path).path in ("/api/ctor/run", "/api/ctor/promote"):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 if n > ctor_api.GRAPH_MAX + 4096:
                     return self._json({"state": "error", "msg": "запрос больше 64 КБ"}, 413)
-                return self._json(ctor_api.start(json.loads(self.rfile.read(n) or b"{}")))
+                body = json.loads(self.rfile.read(n) or b"{}")
+                return self._json(ctor_api.start(body) if urlsplit(self.path).path == "/api/ctor/run" else ctor_api.promote(body))
             except Exception as e:      # noqa: BLE001
                 return self._json({"state": "error", "msg": "запрос: %s" % str(e)[:150]}, 400)
         if urlsplit(self.path).path != "/api/recalc":
@@ -252,4 +257,5 @@ if __name__ == "__main__":
                 if n.endswith(GZ_EXT):
                     gz_of(os.path.join(root, d, n))
     threading.Thread(target=warm, daemon=True).start()
+    ctor_api.start_pump()      # TK-776 M2: очередь прогонов «Конструктора»
     Server(("0.0.0.0", port), functools.partial(Handler, directory=root)).serve_forever()

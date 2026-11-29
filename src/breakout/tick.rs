@@ -14,12 +14,13 @@ use super::data::{
     START_MIN,
 };
 use super::funnel::{self, FunLocal};
+use super::jline::{JLine, JPar};
 use super::levels::{build_levels_far, pierce_tol, Level};
 use super::memo::{MoveKey, MoveMemo};
 use super::orders::{
     cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_E1, OID_E2,
-    OID_EXIT, OID_NX, OID_RT, OID_STOP, OID_TRL, OID_TU, OID_TX, TY_COND, TY_LIMIT, TY_MARKET,
-    TY_STOP,
+    OID_EL, OID_EXIT, OID_NX, OID_RT, OID_STOP, OID_TRL, OID_TU, OID_TX, TY_COND, TY_LIMIT,
+    TY_MARKET, TY_STOP,
 };
 use super::params::{ExitCfg, LevelCfg, PortCfg, SigCfg};
 use super::portfolio::Settled;
@@ -725,6 +726,8 @@ pub struct Cand {
     pub lp: i64,
     /// §13.19: дальний край зоны версии цены (длинная рама); без журнала членов — равен `lp`.
     pub far: i64,
+    /// TK-773b (`jw`): кандидат линии — порог срабатывания в раме (`линия + допуск`); 0 — кандидат зоны.
+    pub lx: i64,
 }
 
 /// Сигнал по сделке: `ms` — время сделки от 01.09 00:00 UTC, `day`/`idx` — её место в файле суток.
@@ -746,6 +749,8 @@ pub struct TSig {
     /// TK-697 (`tn`): цена следующего уровня за пробиваемым (длинная рама) — ближайший по цене уровень того же набора строго за `lp` по ходу сделки, известный и живой
     /// на минуте сигнала `t` (`levels::next_px`); 0 — такого уровня нет. Считается всегда (фаза 1 не знает ключей выхода, кэш сигналов хранит поле).
     pub nxt: i64,
+    /// TK-773b (`jw`): сигнал линии — порог срабатывания в раме (`линия + допуск`, первая сделка не ближе него к уровню); 0 — сигнал зоны. В кэш сигналов не пишется.
+    pub lx: i64,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -1338,6 +1343,10 @@ pub fn candidates_group_fun(
     let sw = super::switches::on();
     let mut swl: Vec<super::switches::SwRec> = Vec::new();
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
+    // TK-773b (`jw`): линия хотя бы у одного задания; допуск пробоя линии — 1 шаг цены ≤ 0,05 %
+    let j_on = em.iter().any(|e| e.cfg.jw_pct > 0);
+    let jtick = if j_on { sym.tick() } else { 0 };
+    let jtol = |lp: i64| pierce_tol(jtick, lp);
     // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
     let tick = if cfg.lv.pp { sym.tick() } else { 0 };
     // `bt` (TK-751): шаг биржи на минуте; порог прокола пересчитывается на каждой минуте (шаг меняется редко), без `bt` — порог версии из `marks`
@@ -1443,6 +1452,12 @@ pub fn candidates_group_fun(
         // первая минута периода в зоне входа (живой уровень) и маска несданных правил на ней
         let mut f_zone: Option<(usize, u8)> = None;
         let mut f_zv = String::new();
+        // TK-773b (`jw`): наклонная линия на минутках — состояние на задание
+        let mut jl: Vec<JLine> = if j_on {
+            vec![JLine::default(); em.len()]
+        } else {
+            Vec::new()
+        };
         for t in lv.born as usize..end {
             let seg0 = seg;
             while seg + 1 < lv.segs.len() && lv.segs[seg + 1].0 as usize <= t {
@@ -1460,6 +1475,73 @@ pub fn candidates_group_fun(
                 if !fq_dead && fq_drift_back(sym, s, lp1, fq_lim(lp1), set1, t) {
                     fq_dead = true;
                     q_drift_first = !forbidden;
+                }
+            }
+            if j_on {
+                let lp = s * price;
+                let set = lv.fresh_at(seg);
+                let hi_of = |m: usize| (sym.o[m] != 0).then(|| touch_hi(m));
+                for (ei, e) in em.iter().enumerate() {
+                    if e.cfg.jw_pct == 0 {
+                        continue;
+                    }
+                    let jp = JPar {
+                        k: e.cfg.jk,
+                        g: e.cfg.jg_min,
+                        a: e.cfg.ja_min,
+                        x_pm: e.cfg.jx_pm,
+                        tol: jtol(lp),
+                    };
+                    let band = (
+                        e.zone_lo0,
+                        lp - mul_div(lp.abs(), e.cfg.jd_pm, 100_000) as i64,
+                    );
+                    let fire = jl[ei].step(&hi_of, &jp, (lp, set, t), band);
+                    if forbidden || fq_dead || t < START_MIN {
+                        jl[ei].act = None;
+                        continue;
+                    }
+                    let Some(thr) = fire else {
+                        continue;
+                    };
+                    // этапы 2–8 те же, что у кандидата зоны (без зоны и без счётчиков отсева)
+                    let nv = i64::from(e.live[t - 1]);
+                    let ok = e.coin_ok(sym, nv, (lv, seg), t)
+                        && e.vx.is_none_or(|(v, cap)| {
+                            let x = i64::from(v[t - 1]);
+                            x >= 0 && x <= cap
+                        })
+                        && e.hour
+                            .is_none_or(|(hr, hw)| (t % 1440 + 1440 - hr) % 1440 < hw)
+                        && sym.pq[t] - sym.pq[t - 60] >= e.cfg.t1h_u
+                        && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
+                        && (if e.cfg.fw_min > 0 {
+                            lv.src != 0
+                                || fresh_fw_ok(
+                                    sym,
+                                    e.cfg,
+                                    set,
+                                    s,
+                                    lp,
+                                    touched_at(e.cfg, last_touch, t),
+                                    t,
+                                )
+                        } else {
+                            fresh_ok(sym, e.cfg, lv, s, lp, t)
+                        })
+                        && (!fq_on || fq_run >= cfg.fq_min)
+                        && (e.cfg.ra_pm == 0
+                            || lv.src != 0
+                            || approach_pm(sym, s, t, e.cfg.ra_w).is_none_or(|a| a < e.cfg.ra_pm));
+                    if ok {
+                        outs[e.k].push(Cand {
+                            t: t as u32,
+                            level: li as u32,
+                            lp,
+                            far: far.unwrap_or(lp),
+                            lx: thr,
+                        });
+                    }
                 }
             }
             if sym.o[t] == 0 {
@@ -1562,6 +1644,7 @@ pub fn candidates_group_fun(
                                 level: li as u32,
                                 lp,
                                 far: far.unwrap_or(lp),
+                                lx: 0,
                             });
                             // TK-775 (`P42_SW`): значения переключателей на кандидат-минуте
                             if sw {
@@ -1789,6 +1872,28 @@ pub fn first_signal(
     None
 }
 
+/// TK-773b (`jw`): первая сделка минуты `ticks[from..to]` за линией (рама: `p ≥ thr`); сделка уже на уровне или за ним (`p ≥ lp`) — сигнала нет.
+/// Возвращает (индекс в `ticks`, расстояние до уровня ×1e8).
+pub fn first_line_signal(
+    ticks: &[Tick],
+    from: usize,
+    to: usize,
+    s: i64,
+    lp: i64,
+    thr: i64,
+) -> Option<(usize, u32)> {
+    for (k, tk) in ticks.iter().enumerate().take(to).skip(from) {
+        let p = s * tk.px;
+        if p >= lp {
+            return None;
+        }
+        if p >= thr {
+            return Some((k, mul_div(lp - p, SCALE, lp.abs()) as u32));
+        }
+    }
+    None
+}
+
 /// Границы сделок минуты `t` в `ticks` суток (по времени).
 pub fn minute_range(ticks: &[Tick], t: usize) -> (usize, usize) {
     let start = ((t % 1440) as i64 * MIN_MS) as u32;
@@ -1868,10 +1973,15 @@ pub fn signals_for_coin(
             let (from, to) = minute_range(&ticks, c.t as usize);
             // TK-681 (`ev`): зона — та же, что дала кандидата (волатильность закрытой минутки `t−1`)
             let dmax = zone_at(sym, cfg, c.t as usize).unwrap_or(0);
-            if let Some((k, dist)) = first_signal(&ticks, from, to, side.s(), c.lp, dmax, cfg.color)
-            {
+            let hit = if c.lx != 0 {
+                first_line_signal(&ticks, from, to, side.s(), c.lp, c.lx)
+            } else {
+                first_signal(&ticks, from, to, side.s(), c.lp, dmax, cfg.color)
+            };
+            if let Some((k, dist)) = hit {
                 let mut ws = false;
-                if cfg.ap != 0
+                if c.lx == 0
+                    && cfg.ap != 0
                     && came_from_above(src, &sym.name, day, &ticks, k, side.s(), (c.lp, dmax))
                 {
                     ctrs[j].ap_wrong += 1;
@@ -1897,6 +2007,7 @@ pub fn signals_for_coin(
                         c.lp,
                         c.t as usize,
                     ),
+                    lx: c.lx,
                 });
                 ctrs[j].signals[half_of_day(day)] += 1;
             }
@@ -1944,7 +2055,8 @@ pub fn came_from_above(
 
 /// Порядок обработки (§13.2): время сделки, расстояние до уровня, монета по алфавиту, уровень.
 pub fn sort_tsigs(v: &mut [TSig]) {
-    v.sort_unstable_by_key(|s| (s.ms, s.dist, s.sym, s.level));
+    // TK-773b: при равном времени сигнал линии раньше сигнала зоны (без линии порядок прежний)
+    v.sort_unstable_by_key(|s| (s.ms, s.lx == 0, s.dist, s.sym, s.level));
 }
 
 // ───────────────────────────── фаза 2: исход сделки ─────────────────────────────
@@ -4226,6 +4338,9 @@ pub struct TickTrade {
     pub net1: Option<f64>,
     /// TK-743 (`--keep-orders`): все заявки сделки — входы (`e1`, `e2`) и выходы лотов (тейки, стоп, правила); без ключа пуст.
     pub ord: Vec<OrdEv>,
+    /// TK-773b (`jw`): сделка по сигналу линии — порог срабатывания (настоящая цена ×1e8; 0 — сигнал зоны); лот 1 — лот линии, `lot2` — e2, `lot3` — e1 (условный на краю зоны).
+    pub line_px: i64,
+    pub lot3: Option<TickOut>,
     /// TK-773 (`zn`): номер попытки по уровню (1, 2); без `zn` всегда 1.
     pub att: u8,
 }
@@ -4311,6 +4426,9 @@ pub fn late_entry(
     entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex)
 }
 
+/// TK-773b: решение условного входа для журнала заявок — (цена условия, вердикт, момент события, причина).
+type L2Ord = (i64, Lot2Dec, i64, &'static str);
+
 /// TK-743: заявки сделки — входы лотов и выходы лотов из `TickOut::ord`. Вход лота 1 — рыночная заявка (лимитная у мейкера), поставлена в момент сигнала, исполнена в момент входа;
 /// второй вход (`e2`) — условная заявка на цене `уровень − d`, поставлена в момент входа лота 1, исполнена / снята по решению `lot2_trace`.
 #[allow(clippy::too_many_arguments)]
@@ -4323,6 +4441,7 @@ fn entry_orders(
     lots: (i64, i64),
     plan: (bool, i64),
     l2: Option<(i64, Lot2Dec, i64, &'static str)>,
+    e1c: Option<(Option<&TickOut>, i64, L2Ord)>,
 ) -> Vec<OrdEv> {
     let s = side.s();
     let (maker, plan_px) = plan;
@@ -4336,11 +4455,17 @@ fn entry_orders(
     };
     let mut v = Vec::with_capacity(tr.ord.len() + tr2.map_or(0, |t| t.ord.len()) + 8);
     let px0 = if plan_px != 0 { plan_px } else { tr.entry_px };
-    v.push(OrdEv::new(sg.ms, EV_PLACE, OID_E1, typ, px0, lots.0, note));
+    // TK-773b: при сигнале линии лот 1 — лот линии (`el`)
+    let (oid1, note) = if sg.lx != 0 {
+        (OID_EL, "line lot: first trade past the line")
+    } else {
+        (OID_E1, note)
+    };
+    v.push(OrdEv::new(sg.ms, EV_PLACE, oid1, typ, px0, lots.0, note));
     v.push(OrdEv::new(
         tr.entry_ms,
         EV_FILL,
-        OID_E1,
+        oid1,
         typ,
         tr.entry_px,
         lots.0,
@@ -4377,9 +4502,36 @@ fn entry_orders(
         e.lot = 1;
         v.push(e);
     }
+    if let Some((t1, u3, (trig, dec, ms, why))) = e1c {
+        // TK-773b: e1 — условная заявка на краю зоны входа, лот 2 сделки линии
+        let mut p = OrdEv::new(
+            tr.entry_ms,
+            EV_PLACE,
+            OID_E1,
+            TY_COND,
+            s * trig,
+            u3,
+            "e1 at zone top",
+        );
+        p.lot = 2;
+        v.push(p);
+        let mut e = match (dec, t1) {
+            (Lot2Dec::Fill { .. }, Some(t1)) => {
+                let mut f = OrdEv::new(t1.entry_ms, EV_FILL, OID_E1, TY_COND, t1.entry_px, u3, why);
+                f.aux = ms;
+                f
+            }
+            _ => OrdEv::new(ms, EV_CANCEL, OID_E1, TY_COND, s * trig, u3, why),
+        };
+        e.lot = 2;
+        v.push(e);
+    }
     v.extend(tr.ord.iter().copied());
     if let Some(t2) = tr2 {
         v.extend(t2.ord.iter().map(|e| OrdEv { lot: 1, ..*e }));
+    }
+    if let Some((Some(t1), _, _)) = e1c {
+        v.extend(t1.ord.iter().map(|e| OrdEv { lot: 2, ..*e }));
     }
     v
 }
@@ -4626,7 +4778,18 @@ pub fn run_tick_xb(
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
         let split = ex.split();
-        let (lot_n, lot2_n) = ex.lots(NOTIONAL_U);
+        // TK-773b (`jw`): сигнал линии — три пачки: линия `jw` %, остаток — e1 и e2 по `w2`; сигнал зоны — прежние два лота
+        let line = sg.lx != 0;
+        let (lot_n, lot2_n, lot3_n) = if line {
+            let l = NOTIONAL_U * ex.jw_pct / 100;
+            let b = (NOTIONAL_U - l) * ex.w2_pct / 100;
+            (l, b, NOTIONAL_U - l - b)
+        } else {
+            let (a, b) = ex.lots(NOTIONAL_U);
+            (a, b, 0)
+        };
+        let mut tr3: Option<TickOut> = None;
+        let mut l3_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
         let mut ek_end: Option<i64> = None;
         let mut xb_end: Option<i64> = None;
         // TK-743: решение о втором входе для журнала заявок — (цена условия, вердикт, момент события, причина)
@@ -4726,6 +4889,19 @@ pub fn run_tick_xb(
                             Lot2Dec::Cancel => res.lot2[2] += 1,
                             Lot2Dec::Reject => res.lot2[3] += 1,
                         }
+                        if line {
+                            // TK-773b: e1 — условный вход на краю зоны (`e` сигнала), снимается, как e2
+                            let d1 = lot2_dist(sg.lp, ex.je_pm);
+                            let (l3, m3, why3) =
+                                lot2_trace(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d1);
+                            l3_ord = Some((sg.lp - d1, l3, m3, why3));
+                            if let Lot2Dec::Fill { ms: m3, p0: q3, .. } = l3 {
+                                tr3 = Some(sim_fill_mem(
+                                    src, &sym.name, m3, q3, side, natr, ex, lc, lot3_n, entry_slip,
+                                    stop2,
+                                ));
+                            }
+                        }
                         if maker && ex.keep_orders {
                             // заявки мейкера (`mk`, `e1t`) в журнале — без подробностей: условие и причина не восстанавливаются
                             l2_ord = Some((
@@ -4809,6 +4985,20 @@ pub fn run_tick_xb(
             ),
             None => (tr.exit_ms, tr.kind),
         };
+        // TK-773b: третий лот (e1 сделки линии) — то же правило
+        let (exit_all, kind_all) = match &tr3 {
+            Some(t3) => (
+                exit_all.max(t3.exit_ms),
+                if kind_all == ExitKind::HardStop || t3.kind == ExitKind::HardStop {
+                    ExitKind::HardStop
+                } else if t3.exit_ms > exit_all {
+                    t3.kind
+                } else {
+                    kind_all
+                },
+            ),
+            None => (exit_all, kind_all),
+        };
         open.push(Open {
             exit_ms: exit_all,
             sym: si,
@@ -4826,6 +5016,13 @@ pub fn run_tick_xb(
             st.funding += s2.funding;
             st.daily.extend(s2.daily);
         }
+        if let Some(t3) = &tr3 {
+            let s3 = settle_tick_mk(sym, side, t3, lot3_n, !maker);
+            st.gross += s3.gross;
+            st.fees += s3.fees;
+            st.funding += s3.funding;
+            st.daily.extend(s3.daily);
+        }
         for (d, v) in &st.daily {
             res.daily[*d] += v;
             *res.coinday.entry((sg.sym, *d)).or_insert(0.0) += v;
@@ -4840,6 +5037,7 @@ pub fn run_tick_xb(
                 (lot_n, lot2_n),
                 (maker, plan_px),
                 l2_ord,
+                l3_ord.map(|o| (tr3.as_ref(), lot3_n, o)),
             )
         } else {
             Vec::new()
@@ -4853,7 +5051,9 @@ pub fn run_tick_xb(
             exit_ms: exit_all,
             entry_px: tr.entry_px,
             kind: kind_all,
-            takes: tr.takes + tr2.as_ref().map_or(0, |t| t.takes),
+            takes: tr.takes
+                + tr2.as_ref().map_or(0, |t| t.takes)
+                + tr3.as_ref().map_or(0, |t| t.takes),
             gross: st.gross,
             fees: st.fees,
             funding: st.funding,
@@ -4874,6 +5074,8 @@ pub fn run_tick_xb(
             vd_pm: volstop::stop_pm(ex, lc.vol, lc.volz).unwrap_or(-1),
             net1,
             ord,
+            line_px: side.s() * sg.lx,
+            lot3: tr3,
             att,
         });
     }
