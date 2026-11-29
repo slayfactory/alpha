@@ -1772,6 +1772,89 @@ fn return_exit_needs_cross_depth_and_duration_and_resets() {
 }
 
 #[test]
+fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
+    let mut ex = ex_test();
+    ex.rt_f_pm = 200; // порог до тейка: 100,3 − 0,2 % = 100,0994
+    ex.rt_s = 0;
+    // тейк 1 на 100,61, затем цена вернулась к уровню 100,3 (но выше 100,0994)
+    let after_take = || {
+        vec![
+            (2000, 100.3, false),
+            (3000, 100.61, false),
+            (4000, 100.25, false),
+            (5000, 100.4, false),
+        ]
+    };
+    // rk = 0 — как раньше: 100,25 выше порога rf, выхода нет
+    let out = run_lc(after_take(), Side::Long, &ex, 100.3, 99.9);
+    assert_eq!((out.kind, out.takes), (ExitKind::Forced, 1));
+    // rk = 1: после тейка порог — уровень; выход на первой сделке не выше 100,3
+    ex.rt_k = true;
+    let out = run_lc(after_take(), Side::Long, &ex, 100.3, 99.9);
+    assert_eq!(
+        (out.kind, out.exit_ms, out.takes),
+        (ExitKind::Return, 4000, 1)
+    );
+    assert_eq!(out.legs.last().map(|l| l.px), Some(px(100.25)));
+    // цена ровно на уровне — тоже возврат (расстояние 0)
+    let t = vec![
+        (2000, 100.3, false),
+        (3000, 100.61, false),
+        (4000, 100.3, false),
+    ];
+    let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
+    assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 4000));
+    // до первого тейка rk не действует: 100,25 выше порога rf — выхода нет, глубже rf — возврат
+    let t = vec![
+        (2000, 100.3, false),
+        (3000, 100.25, false),
+        (4000, 100.4, false),
+    ];
+    let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
+    assert_eq!((out.kind, out.takes), (ExitKind::Forced, 0));
+    let t = vec![(2000, 100.3, false), (3000, 100.05, false)];
+    let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
+    assert_eq!(
+        (out.kind, out.exit_ms, out.takes),
+        (ExitKind::Return, 3000, 0)
+    );
+    // `rs` не меняется: после тейка выход только после удержания 2 с ниже уровня
+    ex.rt_s = 2;
+    let t = vec![
+        (2000, 100.3, false),
+        (3000, 100.61, false),
+        (4000, 100.25, false),
+        (5000, 100.25, false),
+        (6000, 100.25, false),
+    ];
+    let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
+    assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 6000));
+    // шорт зеркально: пол 99,7, тейк 1 на 99,39, возврат — цена выше 99,7
+    ex.rt_s = 0;
+    let t = vec![(2000, 99.7, true), (3000, 99.39, true), (4000, 99.75, true)];
+    let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
+    assert_eq!(
+        (out.kind, out.exit_ms, out.takes),
+        (ExitKind::Return, 4000, 1)
+    );
+}
+
+#[test]
+fn rk_parses_validates_and_stays_out_of_debug_when_off() {
+    use super::params::parse_variant;
+    let (_, p) = parse_variant("x ew=5 rf=0.2 rs=2").expect("разбор");
+    assert!(!p.exit.rt_k && !format!("{:?}", p.exit).contains("rt_k"));
+    let (_, p) = parse_variant("x ew=5 rf=0.2 rs=2 rk=1").expect("разбор");
+    assert!(p.exit.rt_k && format!("{:?}", p.exit).contains("rt_k: true"));
+    let (_, p) = parse_variant("x ew=5 rf=0.2 rk=0").expect("разбор");
+    assert!(!p.exit.rt_k);
+    assert!(
+        parse_variant("x ew=5 rk=1").is_err(),
+        "rk без rf — опечатка"
+    );
+}
+
+#[test]
 fn be_modes_move_the_stop_as_registered() {
     let base = |bm: u8| {
         let mut ex = ex_test();
