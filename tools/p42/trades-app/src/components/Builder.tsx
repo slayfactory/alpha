@@ -136,7 +136,13 @@ export function Builder() {
       const t = t0 ?? X.cloneTheta(X.BASE_Q);
       setTh(t); setShown(u.axes.map((_, a) => a).filter(a => t.q[a] > 0));
     }).catch(e => setErr(String(e.message || e)));
-    fetch('data/universe-prior.json?v=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(setPrior).catch(() => {});
+  }, []);
+
+  // «раньше» — тяжёлый файл (≈ 15 МБ сжатого, 1,8 млн строк): грузится по кнопке, не при открытии страницы
+  const [priorSt, setPriorSt] = useState<'idle' | 'loading' | 'ok' | 'none'>('idle');
+  const loadPrior = useCallback(() => {
+    setPriorSt('loading');
+    fetch('data/universe-prior.json?v=' + Date.now()).then(r => (r.ok ? r.json() : null)).then((u: Uni | null) => { setPrior(u); setPriorSt(u ? 'ok' : 'none'); }).catch(() => setPriorSt('none'));
   }, []);
 
   const live = useMemo(() => (U ? X.liveSetups(U) : 0), [U]);
@@ -279,7 +285,7 @@ export function Builder() {
         </div>
         {engRes ? <EngineLine U={U} res={engRes} ent={ent} sum={sum} /> : null}
         <div className="text-xs text-muted-foreground" data-fn="prior">
-          {priorSum ? <>раньше (проверка, 01.02–25.10, {ints(priorSum.trades)} сд.): <b>{money(priorSum.sum, 2)} $</b>, среднее {priorSum.mean == null ? '—' : money(priorSum.mean, 2)} $, Шарп {priorSum.sharpe == null ? '—' : num(priorSum.sharpe, 2)}{priorSum.trades < FEW ? ' (мало сделок)' : ''} · вперёд: дней 0.</> : <>раньше (проверка): нет данных · вперёд: дней 0.</>}
+          {priorSum ? <>раньше (проверка, 01.02–25.10, {ints(priorSum.trades)} сд.): <b>{money(priorSum.sum, 2)} $</b>, среднее {priorSum.mean == null ? '—' : money(priorSum.mean, 2)} $, Шарп {priorSum.sharpe == null ? '—' : num(priorSum.sharpe, 2)}{priorSum.trades < FEW ? ' (мало сделок)' : ''} · вперёд: дней 0.</> : <>раньше (проверка): {priorSt === 'idle' ? <button type="button" className="underline" data-fn="prior-load" onClick={loadPrior}>загрузить (≈ 15 МБ)</button> : priorSt === 'loading' ? 'загрузка…' : 'нет данных'} · вперёд: дней 0.</>}
         </div>
       </section>
 

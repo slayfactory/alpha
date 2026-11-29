@@ -93,8 +93,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _gz(self, path):
+        # TK-754: data/universe*.json отдаётся сжатым (рядом лежит .json.gz): 15 МБ вместо 85 (универсум «раньше») по сети
+        try:
+            b = open(path, "rb").read()
+        except OSError:
+            return False
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+        return True
+
     def do_GET(self):
         u = urlsplit(self.path)
+        if u.path.startswith("/data/universe") and u.path.endswith(".json") and "/" not in u.path[len("/data/"):] and "gzip" in (self.headers.get("Accept-Encoding") or ""):
+            if self._gz(self.translate_path(u.path) + ".gz"):
+                return
         if u.path == "/api/recalc":
             h = (parse_qs(u.query).get("h") or [""])[0]
             return self._json(state_of(h) if h and all(c in "0123456789abcdef" for c in h) and len(h) == 12 else {"state": "error", "msg": "нет хэша"})
