@@ -328,17 +328,18 @@ def claim_run(m, run_id, info):
 
 
 def cmd_run(a):
-    m = ho.modes(a.dry)                                                     # до tk638_post: он тянет tk604_stats, а окна H1 подменяются переменной среды при первом импорте
-    import tk638_post as p8
+    m = ho.modes(a.dry)                                                     # окна H1 подменяются переменной среды при первом импорте tk604_stats
+    import types
+    p8 = types.SimpleNamespace(ENG=m["st"].ENGINE_SIDE)                     # TK-778: из tk638_post нужен только ENG (= tk604_stats.ENGINE_SIDE); импорт tk638_post — 0,3 с
     db = connect(a.db)
     st = m["st"]
     wins = a.wins.split(",") if a.wins else m["wins"]
     sides = a.sides.split(",")
-    md5s = {s: hashlib.md5(open(BINS[s], "rb").read()).hexdigest() for s in sides}
+    md5s = {s: ho.file_md5(BINS[s]) for s in sides}
     md5 = json.dumps(md5s)
     hold = os.environ.get("TK700_HOLD_FILE", "")
     eng = os.environ.get("TK700_ENGINE", "")                                # подмена исполняемого файла движка (LTO TK-706, результаты клеток побайтно равны): файл и md5 заданы вместе; сверка клеток с БД — по BINS
-    eng_md5 = hashlib.md5(open(eng, "rb").read()).hexdigest() if eng else ""
+    eng_md5 = ho.file_md5(eng) if eng else ""
     if eng and eng_md5 != os.environ.get("TK700_ENGINE_MD5", ""):
         raise SystemExit("движок %s: md5 %s ≠ TK700_ENGINE_MD5" % (eng, eng_md5))
     classes = set(a.cls.split(",")) if a.cls else set()
@@ -379,11 +380,12 @@ def cmd_run(a):
             other = db.execute("SELECT count(*) FROM cell WHERE cellset=? AND side=? AND bin!=?", (a.cellset, side, md5s[side])).fetchone()[0]
             if other:
                 raise SystemExit("набор %s: %d клеток стороны %s не бинаря %s" % (a.cellset, other, side, md5s[side]))
-            tabs = tabs_for(m, side, classes)
+            light = "B" not in classes and not any(c["feats"] or c["filter"] for c in cells)      # TK-778: клеткам без признаков и фильтров (не класс B) таблица окна нужна только на «есть ли строки базы» — без чтения таблицы признаков
+            tabs = None if light else tabs_for(m, side, classes)
             for w in st.TRADE_WINDOWS:
                 if w.name not in wins:
                     continue
-                tab, cache = tabs[w.name], {}
+                tab, cache = (tabs[w.name] if tabs is not None else {"sym": range(ho.base_rows(m, w.name, side))}), {}
                 redo = {r[0] for r in db.execute("SELECT cid FROM mass_skip WHERE run_id=? AND win=?", (a.only_skipped, w.name))} if a.only_skipped else None
                 if not len(tab["sym"]):
                     db.executemany("INSERT OR REPLACE INTO mass_skip VALUES(?,?,?,?)", [(a.run_id, c["cid"], w.name, "нет строк базы") for c in cells])

@@ -92,6 +92,62 @@ def load_tabs(m, side):
     return tabs
 
 
+_MD5 = {}
+
+
+def _memo_path(kind, path):
+    """TK-778: файл памяти `<P42_ENGINE_SERVE>/<вид>-<ключ>.txt` (ключ — путь, inode, размер, mtime файла); без P42_ENGINE_SERVE — пусто (без памяти)."""
+    d = os.environ.get("P42_ENGINE_SERVE", "")
+    if not d:
+        return ""
+    st_ = os.stat(path)
+    return os.path.join(d, "%s-%s.txt" % (kind, hashlib.md5(json.dumps([os.path.abspath(path), st_.st_ino, st_.st_size, st_.st_mtime_ns]).encode()).hexdigest()[:16]))
+
+
+def _memo_get(memo):
+    if memo and os.path.exists(memo):
+        return open(memo, encoding="utf-8").read()
+    return None
+
+
+def _memo_put(memo, val):
+    if memo:
+        os.makedirs(os.path.dirname(memo), exist_ok=True)
+        tmp = "%s.%d" % (memo, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(val)
+        os.replace(tmp, memo)
+
+
+def file_md5(path):
+    """md5 файла; в процессе — один раз на (путь, inode, размер, mtime), при `P42_ENGINE_SERVE` — и между процессами (TK-778: бинарь движка читался 4 раза за окно)."""
+    st_ = os.stat(path)
+    k = (os.path.abspath(path), st_.st_ino, st_.st_size, st_.st_mtime_ns)
+    if k not in _MD5:
+        memo = _memo_path("md5", path)
+        v = _memo_get(memo)
+        if v is None:
+            v = hashlib.md5(open(path, "rb").read()).hexdigest()
+            _memo_put(memo, v)
+        _MD5[k] = v
+    return _MD5[k]
+
+
+def base_rows(m, name, side):
+    """TK-778: число строк базы окна (`meta_base_pass > 0`, как `load_tabs` до снятия повторов) — один столбец, без таблицы признаков (`mass.py run`, клетки без признаков и фильтров).
+    Читается `ParquetFile` (без pyarrow.dataset и pandas); при `P42_ENGINE_SERVE` число лежит файлом `rows-<ключ>.txt` там же, ключ — путь, inode, размер и mtime таблицы."""
+    p = os.path.join(asm_dir(m), "%s-%s.parquet" % (name, side))
+    memo = _memo_path("rows", p)
+    v = _memo_get(memo)
+    if v is not None:
+        return int(v)
+    import numpy as np
+    import pyarrow.parquet as pq
+    n = int((np.asarray(pq.ParquetFile(p).read(columns=["meta_base_pass"]).column(0).to_numpy(), dtype=np.float64) > 0).sum())
+    _memo_put(memo, str(n))
+    return n
+
+
 def passes(tab, parts):
     """Клетка оставляет кандидата: признак ≤ / ≥ порога; пустое значение проходит (`tk674_run._pass`); n24 — по m24; sharp — `cons60 == 0 & mv5 ≥ x`."""
     import numpy as np
@@ -238,9 +294,82 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
     env.update({"P42_T0": w.t0, "P42_SIDES": side})
     env.update(env_extra)
     with open(os.path.join(out, "engine.json"), "w", encoding="utf-8") as f:      # TK-760: точный запуск движка (командная строка и ключи окружения P42_*) — для «Конфига прогона»
-        json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=hashlib.md5(open(binary, "rb").read()).hexdigest()), f, ensure_ascii=False)
+        json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=file_md5(binary)), f, ensure_ascii=False)
+    if os.environ.get("P42_ENGINE_SERVE") and served(cmd, env, log):
+        return
     with open(log, "w", encoding="utf-8") as lf:
         subprocess.run(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT, check=True)
+
+
+SERVE_PER_REQ = {"--variants": 1, "--out": 1, "--graph": 1, "--ftab": 1, "--cap-gb": 1, "--keep-orders": 0}     # ключи запроса; остальные — данные окна процесса `breakout serve`
+SERVE_SKIP_ENV = ("P42_GRAPH", "P42_BIN", "P42_CODE")                                                           # в engine.json для «Конфига прогона», движок их не читает
+SERVE_SINGLE = ("P42_FUNNEL", "P42_SW", "P42_UNIVERSE")                                                         # состояние на запуск — только прежним вызовом
+
+
+def served(cmd, env, log):
+    """TK-778: вызов движка через резидентный `breakout serve` того же бинаря, окна и окружения `P42_*` (`P42_ENGINE_SERVE=<каталог сокетов>`):
+    минутки, склад и сигналы фазы 1 остаются в памяти между вызовами, файлы — те же байты. Процесса нет — ставится юнитом `p42-eng-<ключ>` (память до 16 ГБ,
+    выход после простоя `P42_ENGINE_IDLE`, по умолчанию 1800 с) и ждётся до готовности. False — считать прежним вызовом (отказ процесса, не Linux, не поднялся);
+    ошибка движка — CalledProcessError, как у `subprocess.run(check=True)`."""
+    import socket
+    if getattr(w7, "_installed", False):
+        w7.check_cmd(cmd, env)                                              # охрана TK-700 — как у Popen с охраной (запрос идёт мимо него)
+    envs = {k: v for k, v in env.items() if k.startswith("P42_") and k not in SERVE_SKIP_ENV}
+    if any(k in envs for k in SERVE_SINGLE) or not hasattr(socket, "AF_UNIX"):
+        return False
+    fixed, i = [], 3
+    while i < len(cmd):
+        n = SERVE_PER_REQ.get(cmd[i], 1)
+        if cmd[i] not in SERVE_PER_REQ:
+            fixed += cmd[i:i + 1 + n]
+        i += 1 + n
+    md5 = file_md5(cmd[0])
+    key = hashlib.md5(json.dumps([md5, fixed, sorted(envs.items())]).encode()).hexdigest()[:16]
+    d = os.environ["P42_ENGINE_SERVE"]
+    sock, unit = os.path.join(d, key + ".sock"), "p42-eng-" + key
+
+    def connect():
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            s.connect(sock)
+            return s
+        except OSError:
+            s.close()
+            return None
+
+    s = connect()
+    if s is None:
+        os.makedirs(d, exist_ok=True)
+        active = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() in ("active", "activating")
+        if not active:
+            subprocess.run(["systemctl", "reset-failed", unit], capture_output=True)
+            st = [cmd[0], "breakout", "serve", "--sock", sock, "--idle-s", os.environ.get("P42_ENGINE_IDLE", "1800"), "--cap-gb", "4"] + fixed
+            r = subprocess.run(["systemd-run", "--quiet", "--unit", unit, "-p", "MemoryMax=16G", "-p", "CPUQuota=490%", "-p", "Nice=10"]
+                               + [x for k, v in sorted(envs.items()) for x in ("-E", "%s=%s" % (k, v))] + st, capture_output=True, text=True)
+            if r.returncode != 0:
+                return False
+        t_end = time.time() + 180
+        while s is None and time.time() < t_end:
+            time.sleep(0.1)
+            s = connect()
+            if s is None and subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() not in ("active", "activating"):
+                return False
+        if s is None:
+            return False
+    with s:
+        s.sendall((json.dumps(dict(args=cmd[1:], env=env, log=os.path.abspath(log)), ensure_ascii=False) + "\n").encode())
+        buf = b""
+        while not buf.endswith(b"\n"):
+            b = s.recv(65536)
+            if not b:
+                return False                                                # процесс вышел посреди запроса — прежним вызовом
+            buf += b
+    r = json.loads(buf)
+    if r.get("ok"):
+        return True
+    if "refused" in r:
+        return False
+    raise subprocess.CalledProcessError(1, cmd, output=r.get("err"))
 
 
 def stop_pct(line):

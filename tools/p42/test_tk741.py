@@ -95,3 +95,31 @@ def test_transform_keeps_shape_and_logs():
     assert np.allclose(X[:, j], np.log(F[:, j]))
     j = C.FEATS.index("r60")
     assert np.array_equal(X[:, j], F[:, j])
+
+
+def test_bars_at_same_features_as_full_file(tmp_path, monkeypatch):
+    """TK-778: `bars_at` (срез суток до сигнала) — те же признаки, что `bars` (весь файл), в том числе с пропуском минут на границе среза."""
+    rng = np.random.default_rng(7)
+    n = 6000
+    a = np.zeros((5, n), dtype="<i8")
+    pres = rng.random(n) > 0.3
+    pres[2000:2600] = False                                                   # пропуск на границе среза t − SPAN: перенос закрытия из минут до среза
+    cl = (1e8 * np.exp(np.cumsum(rng.normal(0, 0.001, n)))).astype(np.int64)
+    for j, x in enumerate((cl, cl + 50, cl - 50, cl, rng.integers(1, 10**9, n))):
+        a[j] = np.where(pres, x, 0)
+    for sym in ("AAAUSDT", "BTCUSDT"):
+        d = tmp_path / "cache"
+        d.mkdir(exist_ok=True)
+        with open(d / (sym + ".b42"), "wb") as f:
+            f.write((0).to_bytes(4, "little") + n.to_bytes(4, "little"))
+            a.tofile(f)
+    monkeypatch.setitem(C.A.TREES, "zz", str(tmp_path))
+    C._cc.clear()
+    C._mm.clear()
+    for t in (1441, 2601, 3000, 4041, n):
+        f0 = C.features(C.bars("zz", "AAAUSDT"), C.bars("zz", "BTCUSDT"), t, 1.0, first_bar=t // 60 - 3)
+        b, btc = C.bars_at("zz", "AAAUSDT", t), C.bars_at("zz", "BTCUSDT", t)
+        f1 = C.features(b[0], btc[0], b[1], 1.0, first_bar=t // 60 - 3, t_abs=t)
+        for k in C.FEATS:
+            assert f0[k] == f1[k] or (np.isnan(f0[k]) and np.isnan(f1[k])), (t, k)
+    assert C.bars_at("zz", "NOPEUSDT", 3000) is None

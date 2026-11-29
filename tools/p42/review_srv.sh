@@ -3,13 +3,15 @@
 #   systemd-run --unit rv-run --wait --pipe -p MemoryMax=40G -p CPUQuota=490% -p Nice=10 bash /data/p42-review/code/review_srv.sh <метка> <бинарь> "<ключи k=v …>" <первые сутки ISO> <последние сутки ISO>
 # Шаги: клетка V0nt (+ключи) → движок на окнах wc и n1 (`--keep-trades`, `TK743_ORDERS=1`: заявки и уровни сетапа) → строки сделок набора (review_rows.py) → data/trades страницы (tk741_pagedata.py, TK745_REVIEW).
 # TK-776 M2: `P42_CODE=<каталог кода>` — свой код счёта (ctor_run.sh: /data/p42-ctor/code), по умолчанию /data/p42-review/code.
+# TK-778: окна wc и n1 считаются одновременно; `P42_ENGINE_SERVE=<каталог сокетов>` — движок резидентным процессом (`tk700_holdout.served`), без переменной — прежний вызов.
+# TK-778: байт-код Python — в /var/cache/p42-pyc (PYTHONPYCACHEPREFIX; каталог кода чистый, без __pycache__): без него каждый вызов компилирует ~120 файлов (0,4 с на прогон).
 # TK-776: `P42_GRAPH=<файл на srv>` — граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`) база клетки, ключи — поверх; копия — <каталог>/graph.json.
 # Один движок счёта за раз (AGENTS.md): если идёт юнит tk7*-run — отказ (код 4, строка BUSY). Каждый круг начисто: каталог прогона /data/p42-review/<метка> пересоздаётся (готовые партии mass.py иначе пропускаются).
 set -uo pipefail
 TAG=${1:?метка}; BIN=${2:?бинарь}; KEYS=${3:-}; LO=${4:?первые сутки}; HI=${5:?последние сутки}
 C=${P42_CODE:-/data/p42-review/code}; R=/data/p42-review/$TAG; PAGE=${PAGE:-/data/pages/ml}
 PY=/data/tk592/venv/bin/python; PYV=/opt/venv/bin/python
-export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736
+unset PYTHONDONTWRITEBYTECODE; export PYTHONUTF8=1 PYTHONPYCACHEPREFIX=${PYTHONPYCACHEPREFIX:-/var/cache/p42-pyc} TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736
 export P42_SIGSX=0:400 TK743_ORDERS=1
 THR=${THR:-7}; CAP=${CAP:-12}
 S0=$(date +%s); S=$S0
@@ -40,10 +42,19 @@ mass() {   # run-id, остальное — аргументы mass.py run
   $PY mass.py run --db "$R/mass.sqlite" --run-id "$RID" --class A --vmax 800 --sigmax 26 --threads "$THR" --cap-gb "$CAP" --keep-trades "$R/trades" "$@" >> "$R/log/$RID.log" 2>&1
   local rc=$?; echo "$RID rc=$rc: $(tail -1 "$R/log/$RID.log" | cut -c1-200)"; return $rc
 }
-mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins wc --sides short || die "движок wc" 3
-TK700_WINSET=n1 mass "$TAG-n1" --cellset "rv-$TAG" --wins n1 --sides short || die "движок n1" 3
+# TK-778: процесс строк сделок стартует вместе с движком (импорты numpy и библиотек — 0,3–0,4 с) и читает сделки по строке «go» из канала $R/rows.go
+# (дескриптор 3 держит канал открытым: запись не блокируется, если процесс уже упал)
+mkfifo "$R/rows.go" && exec 3<> "$R/rows.go" || die "канал $R/rows.go" 2
+REVIEW_ROWS_GO="$R/rows.go" $PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" > "$R/log/rows.log" 2>&1 & PR=$!
+mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins wc --sides short & PW=$!      # TK-778: окна wc и n1 — одновременно (свои run-id, замки и каталоги; mass.sqlite — WAL)
+TK700_WINSET=n1 mass "$TAG-n1" --cellset "rv-$TAG" --wins n1 --sides short & PN=$!
+wait $PW; RW=$?; wait $PN; RN=$?
+if [ $RW = 0 ] && [ $RN = 0 ]; then echo go >&3; else echo stop >&3; fi
+[ $RW = 0 ] || { wait $PR; die "движок wc" 3; }
+[ $RN = 0 ] || { wait $PR; die "движок n1" 3; }
 step "движок (wc, n1)"
-$PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" 2>&1 | tee "$R/log/rows.log" | tail -3
+wait $PR; exec 3>&-; rm -f "$R/rows.go"
+tail -3 "$R/log/rows.log"
 [ -s "$R/res/trades.json" ] || die "нет строк сделок (см. $R/log/rows.log)" 3
 step "строки сделок"
 if [ "${P42_SW:-0}" = 1 ]; then   # TK-775: переключатели правил входа — res/sw.json и гейт «свои значения = набор движка»
