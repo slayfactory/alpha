@@ -40,7 +40,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 /// Счётчик опции `pk` (§13.11, диагностика): уровни, убитые минутным проколом > τ, которых запрет ложного пробоя к этой минуте не убил.
 pub static PK_MINUTE_KILLED: AtomicU64 = AtomicU64::new(0);
 /// TK-747 (`fw`): отсев кандидат-минут по шагам свежести — [ожидание `fw` после постановки, нет касания, проторговка]; диагностика (печать в `breakout tick`).
-pub static FW_REJECT: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+pub static FW_REJECT: [AtomicU64; 4] = [
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+];
 /// TK-761: отсев кандидат-минут, прошедших прочие правила: [нет проторговки `fq`, резкий подход `ra`]; диагностика (печать в `breakout tick`).
 pub static FQ_REJECT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
 /// TK-761 (`fq > 0`): исход пивотных уровней, живых в периоде (минута ≥ `START_MIN`), — [дал кандидата; первым убит проколом (В-197: минутный `pp`, `why` 2/3) после цепи ≥ `fq`;
@@ -893,6 +898,11 @@ pub fn fresh_fw_ok(
         FW_REJECT[0].fetch_add(1, Ordering::Relaxed);
         return false;
     }
+    // TK-768 (`fx`): окно «от пивота» закрыто — вход только после нового пивота (новая постановка `set`)
+    if cfg.fx_min > 0 && t > set + cfg.fx_min {
+        FW_REJECT[3].fetch_add(1, Ordering::Relaxed);
+        return false;
+    }
     if !touched {
         FW_REJECT[1].fetch_add(1, Ordering::Relaxed);
         return false;
@@ -969,7 +979,7 @@ pub fn fw_parts(
         }
     }
     [
-        t >= set + cfg.fw_min,
+        t >= set + cfg.fw_min && (cfg.fx_min == 0 || t <= set + cfg.fx_min),
         touched,
         // доля — от минут с данными (пустые минуты долю не занижают)
         cfg.fr_share == 0 || (n_data > 0 && n_in * 100 >= n_data * cfg.fr_share),
@@ -1026,6 +1036,7 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         fr_b_pm: 0,
         fw_min: 0,
         fc: 0,
+        fx_min: 0,
         nf: 0,
         ev: 0,
         ea_m: 0,

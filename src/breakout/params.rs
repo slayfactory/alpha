@@ -157,6 +157,9 @@ pub struct SigCfg {
     pub ft: u8,
     /// TK-747 (`fc`, часть `fw`): запрет закрытия у уровня в окне `[t − fk, t)` — 1 как раньше (ни одного закрытия на уровне и за ним); 2 — только закрытие дальше `уровень + допуск прокола`; 0 — выкл. Действует при `fw > 0`.
     pub fc: u8,
+    /// TK-768 (`fx`, владелец 29.11 «ОТ 30 минут и ДО 5 часов»): максимум минут от постановки уровня (подтверждение пивота, `Level::fresh_at`) до минуты входа; 0 — выкл.
+    /// Вход на минуте `t` с `t > постановка + fx` отвергается; уровень для этого пивота мёртв, снова допускается только после нового пивота (новая постановка). `fw` — минимум, `fx` — максимум; требует `fw > 0`, `fx ≥ fw`. Только `breakout tick`.
+    pub fx_min: usize,
     /// TK-756 (`nq`, сжатие NATR вместо абсолютного порога): 0 — выкл. (по умолчанию); 1 — `r24`/`r72`: `r = ATR30(t−1) / ATR базы` (база `nb` минут, кончается за 30 минут до `t`);
     /// 2 — `rlife`: `r = ATR30(t−1) / ATR30(t_set−1)`, `t_set` — постановка версии цены уровня (`Level::fresh_at`). Правило «монеты» = `r ≤ nr` и `NATR ≥ natr_min`. Только `breakout tick`.
     pub nq: u8,
@@ -227,6 +230,9 @@ impl std::fmt::Debug for SigCfg {
         }
         if self.fc != 1 {
             d.field("fc", &self.fc);
+        }
+        if self.fx_min != 0 {
+            d.field("fx_min", &self.fx_min);
         }
         if self.nq != 0 {
             d.field("nq", &self.nq)
@@ -703,6 +709,7 @@ impl Params {
                 fw_min: 0,
                 ft: 1,
                 fc: 1,
+                fx_min: 0,
                 nq: 0,
                 nr_m: 0,
                 nb: 1440,
@@ -851,6 +858,7 @@ impl Params {
             "fw" => self.sig.fw_min = u,
             "ft" => self.sig.ft = u.min(255) as u8,
             "fc" => self.sig.fc = u.min(255) as u8,
+            "fx" => self.sig.fx_min = u,
             "fq" => self.sig.fq_min = u,
             "fqb" => self.sig.fq_b_pm = pm(f),
             "ra" => self.sig.ra_pm = pm(f),
@@ -1166,6 +1174,9 @@ impl Params {
             if s.ft != 1 || s.fc != 1 {
                 bail!("ft, fc — части правила fw: требуют fw > 0");
             }
+            if s.fx_min != 0 {
+                bail!("fx (максимум минут от пивота) — часть правила fw: требует fw > 0");
+            }
             return Ok(());
         }
         if s.fr_h_min != 0 {
@@ -1173,6 +1184,9 @@ impl Params {
         }
         if s.fw_min > s.fr_k {
             bail!("fw ≤ fk (окно проторговки не короче ожидания после постановки)");
+        }
+        if s.fx_min != 0 && s.fx_min < s.fw_min {
+            bail!("fx ≥ fw (максимум от пивота не меньше минимума): иначе вход невозможен");
         }
         Ok(())
     }

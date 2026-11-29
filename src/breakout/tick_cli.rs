@@ -784,11 +784,12 @@ pub fn run(
         use std::sync::atomic::Ordering::Relaxed;
         let r = &super::tick::FW_REJECT;
         eprintln!(
-            "TK-747: закол отменил пар {}; отсев кандидат-минут: ожидание fw {}, нет касания {}, проторговка {}; убито минутным проколом {}",
+            "TK-747: закол отменил пар {}; отсев кандидат-минут: ожидание fw {}, нет касания {}, проторговка {}, окно fx истекло {}; убито минутным проколом {}",
             super::levels::LZ_CANCELLED.load(Relaxed),
             r[0].load(Relaxed),
             r[1].load(Relaxed),
             r[2].load(Relaxed),
+            r[3].load(Relaxed),
             super::tick::PK_MINUTE_KILLED.load(Relaxed)
         );
     }
