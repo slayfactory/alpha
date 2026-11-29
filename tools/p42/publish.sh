@@ -35,7 +35,7 @@ git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --forma
 tar -c -C trades-app/dist $APP | ssh "${KEY[@]}" "$HOST" "rm -rf $PREV/trades-app.new && mkdir -p $PREV/trades-app.new && tar -x -C $PREV/trades-app.new"
 # TK-776 M2: код счёта «Конструктора» (ctor_run.sh → review_srv.sh, P42_CODE) — /data/p42-ctor/code из того же SHA: /data/p42-review/code перезаписывают круги review_loop.sh других веток
 CTOR_CODE=/data/p42-ctor/code
-CF=$(git ls-tree --name-only "$SHA:tools/p42" | grep -E '\.(py|sh|json|js)$')
+CF=$(git -C "$(git rev-parse --show-toplevel)" ls-tree --name-only "$SHA:tools/p42" | grep -E '\.(py|sh|json|js)$')
 { git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" $CF; } | ssh "${KEY[@]}" "$HOST" "rm -rf $CTOR_CODE.new && mkdir -p $CTOR_CODE.new && tar -x -C $CTOR_CODE.new"
 git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:.claude/skills/alpha-research/scripts" selection_bias.py | ssh "${KEY[@]}" "$HOST" "tar -x -C $CTOR_CODE.new && rm -rf $CTOR_CODE.old && { [ ! -d $CTOR_CODE ] || mv $CTOR_CODE $CTOR_CODE.old; } && mv $CTOR_CODE.new $CTOR_CODE && rm -rf $CTOR_CODE.old && echo \"код «Конструктора»: \$(ls $CTOR_CODE | wc -l) файлов → $CTOR_CODE\""
 TIME=$(date -u +%Y-%m-%dT%H:%MZ)
