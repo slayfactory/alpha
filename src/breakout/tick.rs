@@ -2266,6 +2266,11 @@ impl Pos {
             if !cons_ok && ex.sl_m > 0 {
                 stop_base = stop_base.max(lvl_px(l.lp - nat(ex.sl_m)));
             }
+            // TK-773 (`zs`): короткий стоп — одна цена над уровнем (`L·(1 + zs %)`) на все лоты; «самый плотный» вместе с `s`, `sl`, `cw`
+            if ex.zs_pm > 0 {
+                let d = (i128::from(l.lp.abs()) * i128::from(ex.zs_pm) / 100_000) as i64;
+                stop_base = stop_base.max(lvl_px(l.lp - d));
+            }
             if ex.be_mode == 3 {
                 let kb = if ex.ls_m > 0 { ex.ls_m } else { 500 };
                 be_lvl = Some(e.min(l.far) - nat(kb));
@@ -4179,6 +4184,8 @@ pub struct TickTrade {
     pub net1: Option<f64>,
     /// TK-743 (`--keep-orders`): все заявки сделки — входы (`e1`, `e2`) и выходы лотов (тейки, стоп, правила); без ключа пуст.
     pub ord: Vec<OrdEv>,
+    /// TK-773 (`zn`): номер попытки по уровню (1, 2); без `zn` всегда 1.
+    pub att: u8,
 }
 
 #[derive(Debug, Clone)]
@@ -4423,6 +4430,8 @@ pub fn run_tick_xb(
     let mut gstops: VecDeque<i64> = VecDeque::new();
     let mut gpause_until = 0i64;
     let mut consumed: HashSet<u64> = HashSet::new();
+    // TK-773 (`zn`): попыток по уровню (ключ sym|level)
+    let mut attempts: HashMap<u64, u8> = HashMap::new();
     let mut open: Vec<Open> = Vec::new();
     let min = |m: usize| m as i64 * MIN_MS;
     // TK-679 (`pr`): сигналы с одним и тем же временем — по приоритету, затем прежний порядок
@@ -4490,6 +4499,10 @@ pub fn run_tick_xb(
             if o.kind == ExitKind::HardStop {
                 if pc.reentry == 1 {
                     consumed.insert(o.key);
+                }
+                // TK-773 (`zn`): жёсткий стоп оставляет уровень живым, пока попыток ≤ zn
+                if pc.zn > 0 && attempts.get(&o.key).is_some_and(|&a| a <= pc.zn) {
+                    consumed.remove(&o.key);
                 }
                 streak[o.sym] += 1;
                 if streak[o.sym] >= pc.m_stops {
@@ -4732,6 +4745,13 @@ pub fn run_tick_xb(
         if pc.reentry == 0 {
             consumed.insert(key);
         }
+        let att = if pc.zn > 0 {
+            let a = attempts.entry(key).or_insert(0);
+            *a += 1;
+            *a
+        } else {
+            1
+        };
         busy[si] = true;
         // §13.19: позиция из двух лотов — выход последнего лота; «стоп», если хоть один лот закрыт стопом
         let (exit_all, kind_all) = match &tr2 {
@@ -4812,6 +4832,7 @@ pub fn run_tick_xb(
             vd_pm: volstop::stop_pm(ex, lc.vol, lc.volz).unwrap_or(-1),
             net1,
             ord,
+            att,
         });
     }
     res
