@@ -8,21 +8,24 @@
 #   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d60)
 #   --lo / --hi  сутки входа ISO (по умолчанию 2026-09-25 … 2026-11-24 — два месяца, TK-767)
 #   --funnel  TK-749: воронка уровней — ключ окружения `P42_FUNNEL=<--lo>:<--hi>` (один вариант; файлы `short-funnel*.csv` рядом со сделками); без него прогон прежний
+#   --sw    TK-775: переключатели правил входа (окно от пивота fw/fx, резкий подход ra/raw, проторговка fq) — ключ окружения `P42_SW=1`: движок ослабляет их и пишет значения на каждом сигнале
+#           и исход без ограничений портфеля (`short-sw.csv`, `sw/`); сделки прогона — как без ключа; tk775_pack.py → res/sw.json → data/trades/sw.json (страница считает сама)
 #   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
 #   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
 #   --app   выложить код страницы из коммита (publish.sh, TK-764: приложение, шаблон, сервер, VERSION) — после правок tools/p42/trades-app
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
+BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0; SW=0
 while [ $# -gt 0 ]; do
   case $1 in
-    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;;
+    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;; --sw) SW=1; shift;;
     *) echo "неизвестный ключ $1"; sed -n 2,14p "$0"; exit 2;;
   esac
 done
 case $TAG in *[!A-Za-z0-9_-]*|"") echo "метка — латиница, цифры, _ и -"; exit 2;; esac
 FUNENV=""; [ "$FUN" = 1 ] && FUNENV="-E P42_FUNNEL=$LO:$HI"
+[ "$SW" = 1 ] && FUNENV="$FUNENV -E P42_SW=1"
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
 T0=$(date +%s)
