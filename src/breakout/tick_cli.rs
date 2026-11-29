@@ -793,6 +793,12 @@ pub fn run(
             super::tick::PK_MINUTE_KILLED.load(Relaxed)
         );
     }
+    if vs.iter().any(|(_, p)| p.sig.lv.kd) {
+        eprintln!(
+            "TK-774: мёртвая зона (kd) отменила групп пивотов {}",
+            super::levels::KD_CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
+        );
+    }
     if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {
         use std::sync::atomic::Ordering::Relaxed;
         let (r, d) = (&super::tick::FQ_REJECT, &super::tick::FQ_DIAG);
