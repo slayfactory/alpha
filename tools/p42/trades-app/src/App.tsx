@@ -371,7 +371,7 @@ export function App() {
       </div>
       <Tabs value={S.per} onValueChange={k => update({per: k, open: null})} className="my-3">
         <TabsList id="tr-per" aria-label="Период">
-          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = rows.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
+          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = base.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
         </TabsList>
       </Tabs>
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
