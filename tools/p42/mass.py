@@ -328,17 +328,18 @@ def claim_run(m, run_id, info):
 
 
 def cmd_run(a):
-    m = ho.modes(a.dry)                                                     # до tk638_post: он тянет tk604_stats, а окна H1 подменяются переменной среды при первом импорте
-    import tk638_post as p8
+    m = ho.modes(a.dry)                                                     # окна H1 подменяются переменной среды при первом импорте tk604_stats
+    import types
+    p8 = types.SimpleNamespace(ENG=m["st"].ENGINE_SIDE)                     # TK-778: из tk638_post нужен только ENG (= tk604_stats.ENGINE_SIDE); импорт tk638_post — 0,3 с
     db = connect(a.db)
     st = m["st"]
     wins = a.wins.split(",") if a.wins else m["wins"]
     sides = a.sides.split(",")
-    md5s = {s: hashlib.md5(open(BINS[s], "rb").read()).hexdigest() for s in sides}
+    md5s = {s: ho.file_md5(BINS[s]) for s in sides}
     md5 = json.dumps(md5s)
     hold = os.environ.get("TK700_HOLD_FILE", "")
     eng = os.environ.get("TK700_ENGINE", "")                                # подмена исполняемого файла движка (LTO TK-706, результаты клеток побайтно равны): файл и md5 заданы вместе; сверка клеток с БД — по BINS
-    eng_md5 = hashlib.md5(open(eng, "rb").read()).hexdigest() if eng else ""
+    eng_md5 = ho.file_md5(eng) if eng else ""
     if eng and eng_md5 != os.environ.get("TK700_ENGINE_MD5", ""):
         raise SystemExit("движок %s: md5 %s ≠ TK700_ENGINE_MD5" % (eng, eng_md5))
     classes = set(a.cls.split(",")) if a.cls else set()

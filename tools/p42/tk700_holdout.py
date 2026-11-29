@@ -92,12 +92,60 @@ def load_tabs(m, side):
     return tabs
 
 
+_MD5 = {}
+
+
+def _memo_path(kind, path):
+    """TK-778: файл памяти `<P42_ENGINE_SERVE>/<вид>-<ключ>.txt` (ключ — путь, inode, размер, mtime файла); без P42_ENGINE_SERVE — пусто (без памяти)."""
+    d = os.environ.get("P42_ENGINE_SERVE", "")
+    if not d:
+        return ""
+    st_ = os.stat(path)
+    return os.path.join(d, "%s-%s.txt" % (kind, hashlib.md5(json.dumps([os.path.abspath(path), st_.st_ino, st_.st_size, st_.st_mtime_ns]).encode()).hexdigest()[:16]))
+
+
+def _memo_get(memo):
+    if memo and os.path.exists(memo):
+        return open(memo, encoding="utf-8").read()
+    return None
+
+
+def _memo_put(memo, val):
+    if memo:
+        os.makedirs(os.path.dirname(memo), exist_ok=True)
+        tmp = "%s.%d" % (memo, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(val)
+        os.replace(tmp, memo)
+
+
+def file_md5(path):
+    """md5 файла; в процессе — один раз на (путь, inode, размер, mtime), при `P42_ENGINE_SERVE` — и между процессами (TK-778: бинарь движка читался 4 раза за окно)."""
+    st_ = os.stat(path)
+    k = (os.path.abspath(path), st_.st_ino, st_.st_size, st_.st_mtime_ns)
+    if k not in _MD5:
+        memo = _memo_path("md5", path)
+        v = _memo_get(memo)
+        if v is None:
+            v = hashlib.md5(open(path, "rb").read()).hexdigest()
+            _memo_put(memo, v)
+        _MD5[k] = v
+    return _MD5[k]
+
+
 def base_rows(m, name, side):
-    """TK-778: число строк базы окна (`meta_base_pass > 0`, как `load_tabs` до снятия повторов) — один столбец, без таблицы признаков (`mass.py run`, клетки без признаков и фильтров)."""
+    """TK-778: число строк базы окна (`meta_base_pass > 0`, как `load_tabs` до снятия повторов) — один столбец, без таблицы признаков (`mass.py run`, клетки без признаков и фильтров).
+    Читается `ParquetFile` (без pyarrow.dataset и pandas); при `P42_ENGINE_SERVE` число лежит файлом `rows-<ключ>.txt` там же, ключ — путь, inode, размер и mtime таблицы."""
+    p = os.path.join(asm_dir(m), "%s-%s.parquet" % (name, side))
+    memo = _memo_path("rows", p)
+    v = _memo_get(memo)
+    if v is not None:
+        return int(v)
     import numpy as np
     import pyarrow.parquet as pq
-    p = os.path.join(asm_dir(m), "%s-%s.parquet" % (name, side))
-    return int((np.asarray(pq.read_table(p, columns=["meta_base_pass"]).column(0).to_numpy(), dtype=np.float64) > 0).sum())
+    n = int((np.asarray(pq.ParquetFile(p).read(columns=["meta_base_pass"]).column(0).to_numpy(), dtype=np.float64) > 0).sum())
+    _memo_put(memo, str(n))
+    return n
 
 
 def passes(tab, parts):
@@ -246,7 +294,7 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
     env.update({"P42_T0": w.t0, "P42_SIDES": side})
     env.update(env_extra)
     with open(os.path.join(out, "engine.json"), "w", encoding="utf-8") as f:      # TK-760: точный запуск движка (командная строка и ключи окружения P42_*) — для «Конфига прогона»
-        json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=hashlib.md5(open(binary, "rb").read()).hexdigest()), f, ensure_ascii=False)
+        json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=file_md5(binary)), f, ensure_ascii=False)
     if os.environ.get("P42_ENGINE_SERVE") and served(cmd, env, log):
         return
     with open(log, "w", encoding="utf-8") as lf:
@@ -275,7 +323,7 @@ def served(cmd, env, log):
         if cmd[i] not in SERVE_PER_REQ:
             fixed += cmd[i:i + 1 + n]
         i += 1 + n
-    md5 = hashlib.md5(open(cmd[0], "rb").read()).hexdigest()
+    md5 = file_md5(cmd[0])
     key = hashlib.md5(json.dumps([md5, fixed, sorted(envs.items())]).encode()).hexdigest()[:16]
     d = os.environ["P42_ENGINE_SERVE"]
     sock, unit = os.path.join(d, key + ".sock"), "p42-eng-" + key

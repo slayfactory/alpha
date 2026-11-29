@@ -60,7 +60,41 @@ def bars(win, sym):
     return _cc[k]
 
 
-def features(b, btc, t, lvl, first_bar):
+_mm = {}
+SPAN = 1441      # минут до сигнала, которые читает `features` (сутки + 1)
+
+
+def bars_at(win, sym, t):
+    """TK-778: `bars()` только на минутах [t − SPAN, t) — (кортеж как у `bars`, t внутри среза); None — нет файла. Те же числа: срез того же файла (memmap),
+    перенос закрытия `c_ffill` из минут до среза — последней присутствующей минутой файла до среза. Для `features(..., t_abs=t)`; t < SPAN — весь файл."""
+    k = (win, sym)
+    if k not in _mm:
+        fn = os.path.join(A.TREES[win], "cache", sym + ".b42")
+        if not os.path.exists(fn):
+            _mm[k] = None
+        else:
+            with open(fn, "rb") as f:
+                n = int.from_bytes(f.read(8)[4:8], "little")
+            _mm[k] = np.memmap(fn, dtype="<i8", mode="r", offset=8, shape=(5, n))
+    mm = _mm[k]
+    if mm is None:
+        return None
+    if t < SPAN:
+        return bars(win, sym), t
+    s0 = t - SPAN
+    a = np.asarray(mm[:, s0:t]).astype(np.float64)
+    pres = a[0] != 0
+    c = np.where(pres, a[3], np.nan)
+    m = len(pres)
+    idx = np.where(pres, np.arange(m), -1)
+    np.maximum.accumulate(idx, out=idx)
+    before = np.flatnonzero(mm[0, :s0] != 0)
+    carry = np.float64(mm[3, before[-1]]) if len(before) else np.nan
+    cf = np.where(idx >= 0, c[np.maximum(idx, 0)], carry)
+    return (a[0], a[1], a[2], a[3], a[4], cf, pres), SPAN
+
+
+def features(b, btc, t, lvl, first_bar, t_abs=None):
     o, h, l, c, qv, cf, pres = b
     e8 = 1e8
     lvl8 = lvl * e8
@@ -75,7 +109,7 @@ def features(b, btc, t, lvl, first_bar):
     lo240, p240 = l[t - 240:t], pres[t - 240:t]
     hit = p240 & (lo240 <= lvl8 * (1.0 + TOUCH_PCT))
     f["touch"] = int(hit[0]) + int((hit[1:] & ~hit[:-1]).sum())
-    f["age"] = max(0.0, (t - first_bar * 60) / 60.0)
+    f["age"] = max(0.0, ((t if t_abs is None else t_abs) - first_bar * 60) / 60.0)      # t_abs — минута сигнала в окне, когда минутки — срез `bars_at`
     q15, q24 = qv[t - 15:t].sum(), qv[t - 1440:t].sum()
     f["turn"] = float(q15 / (q24 / 96.0)) if q24 > 0 else np.nan
     l60, cc60 = l[t - 60:t], c[t - 60:t]

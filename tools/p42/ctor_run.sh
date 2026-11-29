@@ -17,7 +17,7 @@ probe() { grep -q P42_GRAPH "$C/review_srv.sh" 2>/dev/null && "$BIN" breakout gr
 if [ "${1:-}" = --probe ]; then probe; exit $?; fi
 S=$(date +%s)
 step() { local n=$(date +%s); echo "ШАГ $1: $(( n - S )) с"; S=$n; }
-export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736 P42_SIGSX=0:400 TK743_ORDERS=1      # как review_srv.sh
+unset PYTHONDONTWRITEBYTECODE; export PYTHONUTF8=1 PYTHONPYCACHEPREFIX=${PYTHONPYCACHEPREFIX:-/var/cache/p42-pyc} TK674_REBASE=1 TK741_ROOT=/data/p42-tk741 TK736_ROOT=/data/p42-tk736 P42_SIGSX=0:400 TK743_ORDERS=1      # как review_srv.sh
 pack() {   # упаковка сделок прогона → data/runs/<метка>/trades, тики окон сделок → data/book
   local TAG=$1 R=$REVIEW/$1 RD=$PAGE/data/runs/$1; local PK=$RD/.pack
   S=$(date +%s)

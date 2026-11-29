@@ -2,7 +2,9 @@
 //! сделок и сигналы фазы 1 (`SigMem`, по `(SigCfg, сторона)`) остаются в памяти между запросами. Запрос — та же командная строка
 //! `breakout tick …` (сокет Unix, одна строка JSON); данные окна (`--cache`, `--trades`, `--symbols`, `--threads`, склад) и окружение `P42_*`
 //! обязаны совпасть с процессом, иначе отказ (`refused`) — клиент (`tk700_holdout.engine`) считает прежним вызовом. Файлы запроса — те же
-//! байты, что у `breakout tick` (тот же `tick_cli::compute`). Запросы — по одному; простой дольше `--idle-s` — процесс выходит.
+//! байты, что у `breakout tick` (тот же `tick_cli::compute`). Запросы — по одному. Без запроса процесс выходит: простой дольше `--idle-s`, бинарь по пути
+//! запуска сменился (ссылка `/data/p42-live/bin/alpha` перенаправлена — следующий запрос поднимет процесс нового бинаря: ключ клиента — md5 бинаря),
+//! свободной памяти машины меньше `--min-avail-gb`.
 
 use super::cli::BreakoutCommand;
 use super::data::{self, Sym};
@@ -31,6 +33,8 @@ pub struct ServeOpts {
     pub store: Option<StoreOpts>,
     pub sock: PathBuf,
     pub idle_s: u64,
+    /// Свободная память машины (MemAvailable), ГБ, ниже которой процесс без запроса выходит (память — следующему движку).
+    pub min_avail_gb: u64,
 }
 
 #[derive(Parser)]
@@ -126,12 +130,29 @@ pub fn serve(o: ServeOpts) -> Result<()> {
             o.sock.clone(),
             Duration::from_secs(o.idle_s),
         );
+        let exe = std::env::args_os().next().map(PathBuf::from);
+        let id0 = exe.as_deref().and_then(bin_id);
+        let min_avail = o.min_avail_gb << 30;
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(2));
+            if busy.load(Ordering::SeqCst) {
+                continue;
+            }
             let quiet = last.lock().map(|t| t.elapsed() > idle).unwrap_or(true);
-            if quiet && !busy.load(Ordering::SeqCst) {
+            let moved = id0.is_some() && exe.as_deref().and_then(bin_id) != id0;
+            let tight = mem_available().is_some_and(|a| a < min_avail);
+            if quiet || moved || tight {
                 let _ = std::fs::remove_file(&sock);
-                eprintln!("breakout serve: простой — выход");
+                eprintln!(
+                    "breakout serve: выход — {}",
+                    if moved {
+                        "бинарь по пути запуска сменился (новый запрос поднимет процесс нового бинаря)"
+                    } else if tight {
+                        "мало свободной памяти машины"
+                    } else {
+                        "простой"
+                    }
+                );
                 std::process::exit(0);
             }
         });
@@ -170,6 +191,22 @@ pub fn serve(o: ServeOpts) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Файл по пути запуска (ссылка раскрыта): путь, inode, размер, mtime — смена = другой бинарь (`/data/p42-live/bin/alpha` перенаправлен).
+fn bin_id(p: &Path) -> Option<(PathBuf, u64, u64, i64, i64)> {
+    use std::os::unix::fs::MetadataExt;
+    let c = std::fs::canonicalize(p).ok()?;
+    let m = std::fs::metadata(&c).ok()?;
+    Some((c, m.ino(), m.len(), m.mtime(), m.mtime_nsec()))
+}
+
+/// MemAvailable машины, байт (`/proc/meminfo`).
+fn mem_available() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let l = s.lines().find(|l| l.starts_with("MemAvailable:"))?;
+    let kb: u64 = l.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kb << 10)
 }
 
 enum Answer {

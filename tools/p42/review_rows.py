@@ -37,10 +37,13 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     F = np.full((n, len(C.FEATS)), np.nan)
     for r, i in enumerate(sel):
         w, s = a["win"][i], a["sym"][i]
-        b, btc, t = C.bars(w, s), C.bars(w, "BTCUSDT"), int(a["sig_min"][i])
-        if b is None or btc is None or t < 1441:
+        t = int(a["sig_min"][i])
+        if t < 1441:
             continue
-        f = C.features(b, btc, t, float(a["lvl"][i]), int(a["first_bar"][i]))
+        b, btc = C.bars_at(w, s, t), C.bars_at(w, "BTCUSDT", t)      # TK-778: сутки минуток до сигнала, не весь файл монеты (числа те же — test_tk741)
+        if b is None or btc is None:
+            continue
+        f = C.features(b[0], btc[0], b[1], float(a["lvl"][i]), int(a["first_bar"][i]), t_abs=t)
         F[r] = [f[k] for k in C.FEATS]
     ok = np.isfinite(F).all(1)
     Z = np.clip((C.transform(F) - mu) / np.where(sd > 0, sd, 1.0), -4.0, 4.0)
@@ -73,4 +76,9 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
 
 
 if __name__ == "__main__":
+    go = os.environ.get("REVIEW_ROWS_GO")                                  # TK-778 (review_srv.sh): процесс стартует вместе с движком, сделки читает по строке «go» из канала
+    if go:
+        with open(go, encoding="utf-8") as f:
+            if f.readline().strip() != "go":
+                sys.exit(3)
     sys.exit(main(*sys.argv[1:]))

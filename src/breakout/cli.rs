@@ -115,6 +115,9 @@ pub enum BreakoutCommand {
         /// Простой без запросов, с, после которого процесс выходит.
         #[arg(long, default_value_t = 1800)]
         idle_s: u64,
+        /// Свободная память машины (MemAvailable), ГБ, ниже которой процесс без запроса выходит.
+        #[arg(long, default_value_t = 8)]
+        min_avail_gb: u64,
     },
     /// TK-776 V2: каталог видов блоков графа v2 (гнёзда, выходы, ключи: умолчание и «выкл.») — `catalog.json` страницы.
     Keys {
@@ -318,6 +321,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tick_store_min_free_gb,
             sock,
             idle_s,
+            min_avail_gb,
         } => super::serve::serve(super::serve::ServeOpts {
             cache,
             trades,
@@ -331,6 +335,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             }),
             sock,
             idle_s,
+            min_avail_gb,
         }),
         #[cfg(not(unix))]
         BreakoutCommand::Serve { .. } => anyhow::bail!("breakout serve — только Unix"),

@@ -20,7 +20,6 @@ import sqlite3
 import sys
 import time
 
-import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -238,6 +237,7 @@ def build_cells():
 
 def pool_index(side):
     """{ckey: индекс строки} и массив P пула (клетка × месяц)."""
+    import numpy as np      # TK-778: numpy — только здесь; клетка прогона «Конструктора» (review_cells.py) без него
     with open(os.path.join(POOL[side], "meta.pkl"), "rb") as f:
         ckeys, _meta = pickle.load(f)
     return {k: i for i, k in enumerate(ckeys)}, np.load(os.path.join(POOL[side], "P.npy"))
@@ -392,6 +392,7 @@ def cmd_plan(a):
 # ───────────────────────────── сбор рядов ─────────────────────────────
 
 def day_arrays(rows, d0, nd):
+    import numpy as np      # TK-778: numpy — только здесь; клетка прогона «Конструктора» (review_cells.py) без него
     pnl, n = np.zeros(nd), np.zeros(nd, np.int32)
     for d, p, k in rows:
         j = d - d0
@@ -402,10 +403,12 @@ def day_arrays(rows, d0, nd):
 
 
 def put(out, side, ckey, grp, have, src, pnl, n):
+    import numpy as np      # TK-778: numpy — только здесь; клетка прогона «Конструктора» (review_cells.py) без него
     out.execute("INSERT OR REPLACE INTO tk718_ser VALUES(?,?,?,?,?,?,?)", (side, ckey, grp, json.dumps(have), src, np.asarray(pnl, np.float64).tobytes(), np.asarray(n, np.int32).tobytes()))
 
 
 def cmd_collect(a):
+    import numpy as np      # TK-778: numpy — только здесь; клетка прогона «Конструктора» (review_cells.py) без него
     out = sqlite3.connect(OUT_DB, timeout=120)
     out.executescript(OUT_SCHEMA)
     plan = out.execute("SELECT side, ckey, cid, role, fj, sel, pool_i FROM tk718_plan").fetchall()
