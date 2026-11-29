@@ -106,8 +106,8 @@ def build(a, text):
         b["collapsed"] = bool(a.collapsed)
     if not b.get("id"):
         b["id"] = re.sub(r"[^a-z0-9_-]+", "-", os.path.splitext(os.path.basename(a.file))[0].lower()).strip("-") if a.file != "-" else None
-    if not b.get("id") or not re.fullmatch(r"[a-z0-9_-]{1,64}", b["id"]):
-        raise SystemExit("--id: латиница, цифры, _ и - (до 64)")
+    if not b.get("id") or not re.fullmatch(r"[a-z0-9_-]{1,64}", b["id"]) or b["id"] == "index":      # index.json — опись блоков
+        raise SystemExit("--id: латиница, цифры, _ и - (до 64), не index")
     b.setdefault("title", b["id"])
     b.setdefault("order", 100)
     b.setdefault("collapsed", b["type"] == "config")
@@ -138,6 +138,8 @@ def main(argv=None):
         if rc == 0:
             print("выложен %s → http://5.231.25.224:8090/#equity" % b["id"])
         return rc
+    if a.cmd == "rm" and (not re.fullmatch(r"[a-z0-9_-]{1,64}", a.id) or a.id == "index"):      # id уходит в строку ssh и в путь на srv
+        raise SystemExit("id: латиница, цифры, _ и - (до 64), не index")
     return remote(a.cmd, getattr(a, "id", ""))
 
 
