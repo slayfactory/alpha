@@ -379,7 +379,7 @@ def cmd_run(a):
             other = db.execute("SELECT count(*) FROM cell WHERE cellset=? AND side=? AND bin!=?", (a.cellset, side, md5s[side])).fetchone()[0]
             if other:
                 raise SystemExit("набор %s: %d клеток стороны %s не бинаря %s" % (a.cellset, other, side, md5s[side]))
-            light = not classes and not any(c["feats"] or c["filter"] for c in cells)      # TK-778: клеткам без признаков и фильтров таблица окна нужна только на «есть ли строки базы» — без чтения таблицы признаков
+            light = "B" not in classes and not any(c["feats"] or c["filter"] for c in cells)      # TK-778: клеткам без признаков и фильтров (не класс B) таблица окна нужна только на «есть ли строки базы» — без чтения таблицы признаков
             tabs = None if light else tabs_for(m, side, classes)
             for w in st.TRADE_WINDOWS:
                 if w.name not in wins:
