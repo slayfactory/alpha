@@ -235,6 +235,8 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
     env = dict(os.environ)
     env.update({"P42_T0": w.t0, "P42_SIDES": side})
     env.update(env_extra)
+    with open(os.path.join(out, "engine.json"), "w", encoding="utf-8") as f:      # TK-760: точный запуск движка (командная строка и ключи окружения P42_*) — для «Конфига прогона»
+        json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=hashlib.md5(open(binary, "rb").read()).hexdigest()), f, ensure_ascii=False)
     with open(log, "w", encoding="utf-8") as lf:
         subprocess.run(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT, check=True)
 

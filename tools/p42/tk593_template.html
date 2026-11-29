@@ -186,6 +186,42 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 .tr-fh{margin-top:12px}
 .tr-note{margin-top:6px}
 @media(max-width:640px){.trt thead{display:block}.trt thead tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 0 8px}.trt th{padding:0;font-size:12px;border:0}.trt td.tf{display:none}.tr-feats{grid-template-columns:1fr 1fr}}      /* TK-741: на узком экране заголовки столбцов остаются — по ним задаётся порядок; числа сетапа — в карточке сделки */
+/* TK-760: блоки «Эквити» из data/equity/blocks (eq_block.py) — конфиг, таблица, график */
+#eq-blocks{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+#eq-blocks:empty{display:none}
+.eqb .card-h{align-items:center;padding-bottom:4px}
+.eqb-act{display:flex;gap:6px}
+.eqb-act button{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:6px;padding:3px 10px;font:500 12px inherit;cursor:pointer}
+.eqb-act button:hover{background:var(--hover)}
+.eqb pre{margin:0;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;color:var(--fg)}
+.eqb pre .c{color:var(--mfg)}
+.eqb pre .s{color:var(--accent);font-weight:600}
+.eqb table td{padding:7px 12px}
+.eqb table td:first-child{min-width:0}
+.eqb .pos{color:#16a34a}.eqb .neg{color:#dc2626}
+.eqb .note{color:var(--mfg);font-size:12px;margin-top:6px}
+.eqb svg text{font-size:11px;fill:var(--mfg)}
+/* TK-760: вкладка «Конфиг» */
+.cf-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.cf-copy{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:6px;padding:5px 12px;font:500 12.5px inherit;cursor:pointer}
+.cf-copy:hover{background:var(--hover)}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px;margin-top:12px}
+@media(max-width:640px){.cf-grid{grid-template-columns:1fr}}
+.cf-t td{padding:5px 10px;font-size:13px;vertical-align:top;cursor:help}
+.cf-t td:first-child{min-width:0;width:34%}
+.cf-t tr:hover td{background:var(--hover)}
+.cf-k{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mfg);word-break:break-word}
+.cf-val{word-break:break-word}
+.cf-v{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cf-s{white-space:nowrap;text-align:right;width:1%}
+.cf-st{font-size:11.5px;color:var(--mfg)}
+.cf-st.on{color:var(--fg)}
+.cf-off td{background:var(--pin)}
+.cf-off .cf-st{color:#dc2626;font-weight:600}
+.cf-diff .cf-v{color:var(--accent);font-weight:600}
+.cf-na .cf-k,.cf-na .cf-v{opacity:.6}
+.cf-list summary{cursor:pointer;color:var(--accent)}
+.cf-coins{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mfg);margin-top:4px}
 </style>
 </head>
 <body>
@@ -196,11 +232,13 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
       <div class="eq-h"><h2>Эквити</h2><span class="muted small" id="eq-sub">после комиссий, без фандинга · 500 $ на сделку · 01.07–13.11.2026</span></div>
       <div class="eq-ctls"><div class="tabs eq-ctl" id="eq-views" role="tablist"></div><div class="tabs eq-ctl" id="eq-tabs" role="tablist"></div></div>
       <div id="eq-view"></div>
+      <div id="eq-blocks"></div>
     </div>
   </div>
   <div class="pane" id="pane-trades" hidden><div class="prog" id="trades"></div></div>
   <div class="pane" id="pane-funnel" hidden><div class="prog" id="funnel"></div></div>
   <div class="pane" id="pane-features" hidden><div class="prog" id="features"></div></div>
+  <div class="pane" id="pane-config" hidden><div class="prog" id="config"></div></div>
 </div>
 <div id="tip"></div>
 <script id="features-data" type="application/json">/*__FEATURES__*/</script>
@@ -287,6 +325,148 @@ function renderEquity() {
   // окно подписи (TK-696): веер — с 01.01 по 24.11, у части клеток уже; «Варианты» — окно по выбранным клеткам (ось vAxis)
   const ax = vAxis(fan ? [] : ['long', 'short'].map(vPick).filter(Boolean)), win = fan && FAN.index && FAN.index.off ? '01.01–24.11.2026 (у клеток без рядов января–июня — с 01.07, без 14–24.11 — по 13.11)' : fday(ax.start) + '–' + fday(ax.start + ax.days * 86400e3 - 1) + '.2026';
   document.getElementById('eq-sub').textContent = 'после комиссий, без фандинга · 500 $ на сделку · ' + win;
+}
+// ── блоки «Эквити» (TK-760): data/equity/blocks/index.json + <id>.json (tools/p42/eq_block.py push|rm|ls) — без пересборки страницы; опись читается при каждом открытии вкладки (no-cache, ETag → 304)
+const EQB = {open: {}, seq: 0};
+async function loadEqBlocks() {
+  const box = document.getElementById('eq-blocks'), seq = ++EQB.seq;
+  let idx;
+  try { const r = await fetch('data/equity/blocks/index.json', {cache: 'no-cache'}); if (!r.ok) { box.replaceChildren(); return; } idx = await r.json(); } catch (e) { return; }
+  if (!CF.tips) CF.tips = await fetch('data/config/tips.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const bl = await Promise.all((idx.blocks || []).map(x => fetch('data/equity/blocks/' + encodeURIComponent(x.id) + '.json?v=' + x.v).then(r => r.ok ? r.json() : null).catch(() => null)));
+  if (seq !== EQB.seq) return;
+  EQB.list = bl.filter(Boolean);
+  box.replaceChildren(...EQB.list.map(eqBlock));
+}
+function eqBtn(t, f, a = {}) { const b = h('button', Object.assign({type: 'button'}, a), t); b.onclick = f; return b; }
+function eqBlock(b) {
+  const open = EQB.open[b.id] != null ? EQB.open[b.id] : !b.collapsed;
+  const act = h('div', {class: 'eqb-act'}), body = h('div', {class: 'card-b'});
+  const card = h('div', {class: 'card eqb', 'data-block': b.id, 'data-type': b.type, 'data-open': open ? '1' : '0'}, [h('div', {class: 'card-h'}, [h('b', {}, b.title || b.id), act]), body]);
+  const toggle = lab => eqBtn(lab, () => { EQB.open[b.id] = !open; card.replaceWith(eqBlock(b)); }, {'data-act': 'toggle'});
+  if (b.type === 'config') {
+    const clean = l => l.replace(/\s*!\s*$/, '');
+    const all = String(b.text || '').split('\n'), brief = all.filter(l => /!\s*$/.test(l) || /^#/.test(l));
+    const lines = (open || !brief.length ? all : brief).map(clean);
+    const pre = h('pre');
+    lines.forEach((l, i) => {
+      if (/^\[.*\]$/.test(l)) pre.append(h('span', {class: 's'}, l));
+      else if (/^#/.test(l)) pre.append(h('span', {class: 'c'}, l));
+      else { const k = l.indexOf('  #'), key = (/^(\S+) = /.exec(l) || [])[1], ln = h('span', {class: 'ln'}); if (k >= 0) { ln.append(l.slice(0, k)); ln.append(h('span', {class: 'c'}, l.slice(k))); } else ln.append(l); if (key && CF.tips && CF.tips[key]) cfTipBind(ln, key); pre.append(ln); }
+      if (i < lines.length - 1) pre.append('\n');
+    });
+    body.append(pre);
+    if (brief.length && brief.length < all.length) act.append(toggle(open ? 'свернуть' : 'показать всё'));
+    act.append(eqBtn('копировать', e => {
+      const t = all.map(clean).join('\n') + '\n', btn = e.currentTarget, ok = () => { btn.textContent = 'скопировано'; setTimeout(() => { btn.textContent = 'копировать'; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => { eqCopyOld(t); ok(); }); else { eqCopyOld(t); ok(); }
+    }, {'data-act': 'copy'}));
+  } else if (b.type === 'table') {
+    const cols = b.cols || [], rows = b.rows || [], cut = !open && rows.length > 8 ? rows.slice(0, 8) : rows;
+    const usd = cols.map(c => /\$/.test(String(c))), isn = cols.map((c, j) => rows.some(r => typeof r[j] === 'number'));
+    const cell = (v, j) => {
+      if (typeof v !== 'number') return h('td', {class: isn[j] ? 'num' : ''}, v == null ? '' : String(v));
+      const d = Number.isInteger(v) ? 0 : Math.abs(v) < 10 ? 2 : 1;
+      return h('td', {class: 'num' + (usd[j] ? (v > 0 ? ' pos' : v < 0 ? ' neg' : '') : '')}, usd[j] ? money(v, Number.isInteger(v) ? 0 : 2) : num(v, d));
+    };
+    const tb = h('table', {}, [h('thead', {}, h('tr', {}, cols.map((c, j) => h('th', {class: isn[j] ? 'num' : ''}, String(c))))), h('tbody', {}, cut.map(r => h('tr', {}, cols.map((c, j) => cell(r[j], j)))))]);
+    body.append(h('div', {style: 'overflow-x:auto'}, tb));
+    if (rows.length > 8) act.append(toggle(open ? 'свернуть' : 'показать всё (' + rows.length + ')'));
+  } else if (b.type === 'chart') {
+    if (open) body.append(eqChart(b)); else body.hidden = true;
+    act.append(toggle(open ? 'свернуть' : 'показать'));
+  }
+  if (b.note && !body.hidden) body.append(h('div', {class: 'note'}, b.note));
+  return card;
+}
+function eqCopyOld(t) { const ta = h('textarea', {style: 'position:fixed;left:-9999px'}); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* нет буфера */ } ta.remove(); }
+function eqChart(b) {
+  const W = Math.max(260, (document.getElementById('eq-blocks').clientWidth || 600) - 42), H = 220, L = 52, R = 10, T = 10, B = 26;
+  const xs = b.x || [], isNum = xs.every(x => typeof x === 'number'), xv = isNum ? xs : xs.map((_, i) => i);
+  const ser = (b.series || []).filter(s => s && s.y), ys = ser.flatMap(s => s.y.filter(v => v != null));
+  if (!xv.length || !ys.length) return h('div', {class: 'muted small'}, 'нет данных');
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y0 === y1) { y0 -= 1; y1 += 1; }
+  const x0 = Math.min(...xv), x1 = Math.max(...xv) === x0 ? x0 + 1 : Math.max(...xv);
+  const sx = sc(x0, x1, L, W - R), sy = sc(y0, y1, H - B, T);
+  const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'data-chart': 'block.' + b.id});
+  for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4, y = sy(v); svg.append(el('line', {x1: L, x2: W - R, y1: y, y2: y, stroke: 'var(--grid)'})); svg.append(el('text', {x: L - 6, y: y + 4, 'text-anchor': 'end'}, num(v, Math.abs(y1 - y0) < 10 ? 2 : 0))); }
+  if (y0 < 0 && y1 > 0) svg.append(el('line', {x1: L, x2: W - R, y1: sy(0), y2: sy(0), stroke: 'var(--axis)'}));
+  [0, xs.length - 1].forEach((i, j) => svg.append(el('text', {x: sx(xv[i]), y: H - 8, 'text-anchor': j ? 'end' : 'start'}, String(xs[i]))));
+  const pal = ['#2a78d6', '#eb6834', '#7c3aed', '#0d9488'];
+  let c = 0;
+  const cols = ser.map(s => {
+    const col = s.base ? 'var(--dash)' : pal[c++ % pal.length];
+    let d = '', pen = false;
+    s.y.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + sx(xv[i]).toFixed(1) + ' ' + sy(v).toFixed(1); pen = true; });
+    svg.append(el('path', {d, fill: 'none', stroke: col, 'stroke-width': s.base ? 1.3 : 2, 'stroke-dasharray': s.base ? '4 3' : null, 'stroke-linejoin': 'round'}));
+    return col;
+  });
+  const leg = h('div', {class: 'muted small', style: 'display:flex;gap:14px;flex-wrap:wrap;margin-top:4px'}, ser.map((s, i) => h('span', {style: 'display:inline-flex;gap:6px;align-items:center'}, [swLine(cols[i], 2, s.base ? '4 3' : null), s.name])));
+  return h('div', {}, [h('div', {style: 'overflow-x:auto'}, svg), leg]);
+}
+// ── вкладка «Конфиг» (TK-760): все настройки прогона «Сделок» и все доступные ключи движка — data/config/run.json (tools/p42/eq_config.py publish), подсказки — data/config/tips.json (tools/p42/config_tips.json)
+const CF = {doc: null, tips: null, per: 'd30', seq: 0};
+async function cfLoad() {
+  const get = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [doc, tips] = await Promise.all([get('data/config/run.json'), get('data/config/tips.json')]);
+  CF.doc = doc; CF.tips = tips || {};
+  return doc;
+}
+function cfTip(e, key) {
+  const t = CF.tips && CF.tips[key];
+  if (!t) return;
+  tip.innerHTML = '';
+  tip.append(h('div', {}, t));
+  tip.style.display = 'block';
+  const r = e.currentTarget.getBoundingClientRect(), w = Math.min(300, innerWidth - 16);
+  tip.style.maxWidth = w + 'px';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - tw - 8, (e.clientX || r.left + 24) + 12)) + 'px';
+  tip.style.top = (r.bottom + th + 8 > innerHeight ? r.top - th - 6 : r.bottom + 4) + 'px';
+}
+function cfTipBind(node, key) {
+  node.dataset.tip = key;
+  node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { cfTip(e, key); CF.tipOn = node; } });      // наведение — только мышь; касание — по click
+  node.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { tip.style.display = 'none'; CF.tipOn = null; } });
+  node.addEventListener('click', e => { if (e.pointerType === 'mouse' || matchMedia('(hover: hover)').matches) { cfTip(e, key); CF.tipOn = node; return; } if (tip.style.display === 'block' && CF.tipOn === node) { tip.style.display = 'none'; CF.tipOn = null; } else { cfTip(e, key); CF.tipOn = node; } });
+}
+async function renderConfig() {
+  const box = document.getElementById('config'), seq = ++CF.seq;
+  if (!CF.doc) { box.replaceChildren(h('div', {class: 'muted small'}, 'загрузка…')); await cfLoad(); }
+  if (seq !== CF.seq) return;
+  const d = CF.doc;
+  if (!d) { box.replaceChildren(h('div', {class: 'muted small'}, 'нет данных конфига (data/config/run.json)')); return; }
+  const oth = CF.per === 'old' && d.other_label;
+  const pers = h('div', {class: 'tabs', role: 'tablist'}, [['d30', '30 дней'], ['old', 'прошлые периоды']].filter(([k]) => k === 'd30' || d.other_label).map(([k, t]) => { const b = h('button', {role: 'tab', 'data-per': k, 'aria-selected': String(CF.per === k)}, t); b.onclick = () => { CF.per = k; renderConfig(); }; return b; }));
+  const copy = h('button', {type: 'button', class: 'cf-copy', 'data-act': 'copy'}, 'копировать текстом');
+  copy.onclick = async () => {
+    const t = await fetch('data/trades/config.txt', {cache: 'no-cache'}).then(r => r.text());
+    const ok = () => { copy.textContent = 'скопировано'; setTimeout(() => { copy.textContent = 'копировать текстом'; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => { eqCopyOld(t); ok(); }); else { eqCopyOld(t); ok(); }
+  };
+  const head = h('div', {class: 'eq-h'}, [h('h2', {}, 'Конфиг'), h('span', {class: 'muted small'}, d.title + (oth ? ' · значения: ' + d.other_label : ''))]);
+  const ctl = h('div', {class: 'cf-ctl'}, [pers, copy]);
+  const cards = d.sections.map(s => {
+    const rs = d.rows.filter(r => r.sec === s);
+    if (!rs.length) return null;
+    const tb = h('tbody');
+    rs.forEach(r => {
+      const val = oth && r.kind === 'param' && r.other != null ? r.other : r.val, diff = oth && r.kind === 'param' && r.other != null && r.other !== r.val;
+      const off = r.kind === 'rule' && (r.state === 'выкл.' || r.state === 'нет');
+      let vnode;
+      if (r.kind === 'list') {
+        const n = val === '—' ? 0 : val.split(',').length;
+        vnode = n ? h('details', {class: 'cf-list'}, [h('summary', {}, n + ' монет ▸'), h('div', {class: 'cf-coins'}, val.split(',').join(', '))]) : '—';
+      } else vnode = h('span', {class: 'cf-v'}, val + (r.unit && val !== '—' && !/нет/.test(val) ? ' ' + r.unit : ''));
+      const st0 = diff ? (/^(вкл\.|выкл\.)$/.test(r.state) ? (val === '0' ? 'выкл.' : /нет/.test(val) ? '' : 'вкл.') : '') : r.state;      // прошлые периоды: состояние — по их значению
+      const st = st0 ? h('span', {class: 'cf-st' + (/выкл|нет|не действует/.test(st0) ? ' off' : / вкл|^вкл/.test(st0) ? ' on' : '')}, st0) : '';
+      const tr = h('tr', {class: (off ? 'cf-off' : '') + (diff ? ' cf-diff' : '') + (r.inrun === false ? ' cf-na' : ''), 'data-key': r.key}, [h('td', {class: 'cf-k'}, r.key.replace(/_/g, ' ')), h('td', {class: 'cf-val'}, vnode), h('td', {class: 'cf-s'}, st)]);
+      cfTipBind(tr, r.key);
+      tb.append(tr);
+    });
+    return h('div', {class: 'card cf-card', 'data-sec': s}, [h('div', {class: 'card-h'}, [h('b', {}, s), h('span', {}, rs.length + '')]), h('div', {class: 'card-b'}, h('table', {class: 'cf-t'}, tb))]);
+  }).filter(Boolean);
+  box.replaceChildren(head, ctl, h('div', {class: 'cf-grid'}, cards));
 }
 function initEquity() {
   const vs = document.getElementById('eq-views');
@@ -499,7 +679,7 @@ function renderFeatures() {
 /*__FANJS__*/
 /*__TRADESJS__*/
 // ── вкладки верхнего уровня: хеш #equity[/short|long|both[/<лонг>/<шорт>]] (TK-684: id варианта, токен клетки веера или «-») | #equity/fan/<short|long>/<параметры веера> (+ /f=<избранное через точку>) | #features[/<набор>[/<№>]]; всё прочее — «Эквити»
-const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['funnel', 'Воронка'], ['features', 'Признаки']];
+const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг']];      // TK-760: «Конфиг»
 const ST = {tab: 'equity', ft: null, fn: null, eq: 'short', view: 'var', vl: V.default.long, vs: V.default.short, fan: FAN_DEF(), fav: []};
 function parseHash() {
   const [a, b, c, d] = location.hash.replace(/^#/, '').split('/');
@@ -526,8 +706,9 @@ function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
   document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades');      // «Эквити» — на всю ширину окна (боковые поля те же)
   document.querySelectorAll('#toptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ST.tab));
-  if (ST.tab === 'equity') renderEquity();
+  if (ST.tab === 'equity') { renderEquity(); loadEqBlocks(); }      // TK-760: блоки — заново при каждом открытии вкладки
   if (ST.tab === 'trades') renderTrades();
+  if (ST.tab === 'config') renderConfig();      // TK-760
   if (ST.tab === 'funnel') renderFunnel();      // TK-749
   if (ST.tab === 'features') { renderFeatures(); if (ST.ft) setTimeout(ftGo, 0); }
   setHash();
