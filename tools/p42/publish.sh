@@ -20,14 +20,14 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
 ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090; PREV=/data/pages/_prev      # PREV — вне раздаваемого каталога: заготовка новой сборки и прежнее приложение (откат), :8090 их не отдаёт
 LIVE=/data/p42-live/bin/alpha; LIVE_TARGET=/data/p42-tk747/bin/alpha-tk747      # первая установка ссылки: бинарь набора «30 дней» (TK-760, md5 7587c7bd)
-SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk741_trades.js ml_page_server.py)
+SRC=(ml_features.schema.json tk593_page.py tk593_template.html tk741_trades.js ml_page_server.py ctor_api.py ctor_run.sh eq_runs.py)      # TK-776b: ручки и прогон «Конструктора»
 TREE=$(git rev-parse "$SHA:tools/p42/trades-app")
 if [ "$REBUILD" = 1 ] || [ "$(cat trades-app/dist/BUILD_TREE 2>/dev/null)" != "$TREE" ]; then
   BUILD_SHA=$SHA bash trades-app/build.sh > /tmp/publish-app-build.log 2>&1 || { tail -25 /tmp/publish-app-build.log; exit 3; }
 fi
 [ "$(cat trades-app/dist/BUILD_TREE)" = "$TREE" ] || { echo "dist не той сборки"; exit 3; }
 APP=$(cd trades-app/dist && ls | grep -v '^BUILD_TREE$')
-for f in funnel.js funnel.css trades.js trades.css; do echo "$APP" | grep -qx "$f" || { echo "в dist нет $f"; exit 3; }; done
+for f in funnel.js funnel.css trades.js trades.css ctor.js ctor.css; do echo "$APP" | grep -qx "$f" || { echo "в dist нет $f"; exit 3; }; done
 # ожидаемые md5: исходники — блобы git, приложение — dist этой сборки
 EXP=$( { for f in "${SRC[@]}"; do echo "$(git cat-file blob "$SHA:tools/p42/$f" | md5sum | cut -d' ' -f1)  _src/$f"; done
          for f in $APP; do echo "$(md5sum < trades-app/dist/$f | cut -d' ' -f1)  trades-app/$f"; done; } )
