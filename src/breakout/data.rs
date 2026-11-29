@@ -344,7 +344,9 @@ pub fn natr_series(cols: &Cols, p: usize) -> Vec<i32> {
     natr_of(&cols.o, &cols.h, &cols.l, &cols.c, p)
 }
 
-fn natr_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
+/// Префиксные суммы истинных диапазонов минуток сетки и числа минуток с данными: `trp[t + 1] − trp[a]` — сумма TR минут `[a, t]`. TR первой минутки после пропуска считается от
+/// последнего известного закрытия (`prevc`). Общий ряд NATR (`natr_of`) и сжатия NATR (TK-756, `Sym::squeeze`).
+fn tr_prefix(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64]) -> (Vec<i64>, Vec<u32>) {
     let n = N_MIN;
     let mut trp = vec![0i64; n + 1];
     let mut cnt = vec![0u32; n + 1];
@@ -363,6 +365,12 @@ fn natr_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32>
         trp[t + 1] = trp[t] + tr;
         cnt[t + 1] = cnt[t] + c;
     }
+    (trp, cnt)
+}
+
+fn natr_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
+    let n = N_MIN;
+    let (trp, cnt) = tr_prefix(co, ch, cl, cc);
     let mut out = vec![-1i32; n];
     for t in p - 1..n {
         if co[t] == 0 {
@@ -434,6 +442,8 @@ pub struct Sym {
     bars: [OnceLock<Bars>; 3],
     /// TK-676: NATR 5 баров (код 1) и реализованная волатильность 5 / 15 / 30 / 60 минут (коды 5–8); считаются при первом обращении.
     vol: [OnceLock<Vec<i32>>; 5],
+    /// TK-756 (`nq`): префиксные суммы TR и числа минуток с данными (`tr_prefix`); считаются при первом обращении.
+    trs: OnceLock<(Vec<i64>, Vec<u32>)>,
     /// TK-747 (`pp`): шаг цены монеты ×1e8 — наибольший общий делитель всех цен минуток; считается при первом обращении.
     tick: OnceLock<i64>,
     /// TK-751 (`bt`): шаг цены биржи (Binance USD-M) по минутам — интервалы `(первая минута сетки, шаг ×1e8)` по возрастанию; пусто — монеты нет в файле биржи.
@@ -458,6 +468,7 @@ impl Sym {
             natr: Default::default(),
             bars: Default::default(),
             vol: Default::default(),
+            trs: OnceLock::new(),
             tick: OnceLock::new(),
             ex_ticks: Vec::new(),
             fund,
@@ -557,6 +568,31 @@ impl Sym {
             }
             _ => None,
         }
+    }
+
+    /// TK-756 (`nq`, §1 crit-756): сжатие NATR `r ×1000` (округление вниз) = ATR короткого окна `[t−30, t)` / ATR базового окна `[base_end − base_len, base_end)`; ATR — среднее TR минут с данными.
+    /// Только закрытые минутки `< t`: сигнальная минута и позже в значение не входят; база кончается не позже `t − 30` (окна не пересекаются). −1 — значения нет: окна выходят за начало сетки,
+    /// в коротком окне меньше половины минут с данными (< 15 из 30), в базе меньше половины (< `base_len / 2`), ATR базы равен нулю.
+    pub fn squeeze(&self, t: usize, base_end: usize, base_len: usize) -> i64 {
+        const SHORT: usize = 30;
+        if t < SHORT || t > N_MIN || base_len == 0 || base_end < base_len || base_end + SHORT > t {
+            return -1;
+        }
+        let (trp, cnt) = self.trs.get_or_init(|| tr_prefix(&self.o, &self.h, &self.l, &self.c));
+        let (ks, kb) = (
+            u64::from(cnt[t] - cnt[t - SHORT]),
+            u64::from(cnt[base_end] - cnt[base_end - base_len]),
+        );
+        if ks * 2 < SHORT as u64 || kb * 2 < base_len as u64 {
+            return -1;
+        }
+        let (ss, sb) = (trp[t] - trp[t - SHORT], trp[base_end] - trp[base_end - base_len]);
+        if sb <= 0 {
+            return -1;
+        }
+        let num = i128::from(ss) * i128::from(kb) * 1000;
+        let den = i128::from(ks) * i128::from(sb);
+        (num / den).min(i128::from(i64::MAX)) as i64
     }
 
     pub fn bars_for(&self, tf: usize) -> Option<&Bars> {

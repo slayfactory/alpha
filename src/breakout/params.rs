@@ -157,6 +157,13 @@ pub struct SigCfg {
     pub ft: u8,
     /// TK-747 (`fc`, часть `fw`): запрет закрытия у уровня в окне `[t − fk, t)` — 1 как раньше (ни одного закрытия на уровне и за ним); 2 — только закрытие дальше `уровень + допуск прокола`; 0 — выкл. Действует при `fw > 0`.
     pub fc: u8,
+    /// TK-756 (`nq`, сжатие NATR вместо абсолютного порога): 0 — выкл. (по умолчанию); 1 — `r24`/`r72`: `r = ATR30(t−1) / ATR базы` (база `nb` минут, кончается за 30 минут до `t`);
+    /// 2 — `rlife`: `r = ATR30(t−1) / ATR30(t_set−1)`, `t_set` — постановка версии цены уровня (`Level::fresh_at`). Правило «монеты» = `r ≤ nr` и `NATR ≥ natr_min`. Только `breakout tick`.
+    pub nq: u8,
+    /// TK-756 (`nr`): порог `R` ×1000 (`r ≤ nr`, `r ×1000` — с округлением вниз); при `nq > 0` обязателен, иначе 0.
+    pub nr_m: i64,
+    /// TK-756 (`nb`): длина базы в минутах при `nq = 1`: 1440 (по умолчанию) или 4320.
+    pub nb: usize,
 }
 
 /// Ручной `Debug`: строка `params` в meta.json при `fg = 0` — та же, что у производного `Debug` до TK-669 (поле печатается только при `fg ≠ 0`).
@@ -207,6 +214,11 @@ impl std::fmt::Debug for SigCfg {
         }
         if self.fc != 1 {
             d.field("fc", &self.fc);
+        }
+        if self.nq != 0 {
+            d.field("nq", &self.nq)
+                .field("nr_m", &self.nr_m)
+                .field("nb", &self.nb);
         }
         d.finish()
     }
@@ -671,6 +683,9 @@ impl Params {
                 fw_min: 0,
                 ft: 1,
                 fc: 1,
+                nq: 0,
+                nr_m: 0,
+                nb: 1440,
             },
             exit: ExitCfg {
                 natr_p: 30,
@@ -875,6 +890,9 @@ impl Params {
             "el" => self.sig.el_pm = pm(f),
             "eh" => self.sig.eh_pm = pm(f),
             "vx" => self.sig.vx_pm = pm(f),
+            "nq" => self.sig.nq = u.min(255) as u8,
+            "nr" => self.sig.nr_m = f.round() as i64,
+            "nb" => self.sig.nb = u,
             "hr" => self.sig.hr_min = (f * 60.0).round() as i64,
             "hw" => self.sig.hw_min = (f * 60.0).round() as i64,
             "fv" => self.filt.v = Some(f),
@@ -1218,6 +1236,19 @@ impl Params {
         // TK-738: потолок RV60 и окно часа UTC; `hr` без `hw` — опечатка, а не «выкл.»
         if s.vx_pm < 0 {
             bail!("vx ≥ 0 (потолок RV60, проценты цены; 0 — выкл.)");
+        }
+        // TK-756: сжатие NATR; `nr`, `nb` без `nq` — опечатка, а не «выкл.»
+        if s.nq > 2 {
+            bail!("nq ∈ {{0, 1, 2}} (0 — выкл., 1 — r к базе nb минут, 2 — rlife)");
+        }
+        if s.nq == 0 && (s.nr_m != 0 || s.nb != 1440) {
+            bail!("nr, nb требуют nq > 0 (сжатие NATR)");
+        }
+        if s.nq > 0 && !(1..=10_000).contains(&s.nr_m) {
+            bail!("nr ∈ 1…10000 (порог R ×1000: r ≤ nr)");
+        }
+        if !matches!(s.nb, 1440 | 4320) || (s.nq == 2 && s.nb != 1440) {
+            bail!("nb ∈ {{1440, 4320}} и только при nq = 1");
         }
         if !(0..=1440).contains(&s.hw_min) || !(0..1440).contains(&s.hr_min) {
             bail!("hr ∈ [0; 24) ч, hw ∈ [0; 24] ч (0 — выкл.)");

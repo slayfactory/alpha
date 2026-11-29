@@ -378,6 +378,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.sig.vx_pm != 0 || p.sig.hw_min != 0 {
         bail!("vx/hr/hw (TK-738) считает только `breakout tick`: {line}");
     }
+    if p.sig.nq != 0 {
+        bail!("nq/nr/nb (TK-756) считает только `breakout tick`: {line}");
+    }
     if p.sig.lv.lm != 0 || p.sig.lv.lz || p.sig.lv.li || p.sig.lv.bt || p.sig.fw_min != 0 {
         bail!("lm/lz/li/bt/fw (TK-747, TK-751) считает только `breakout tick`: {line}");
     }
