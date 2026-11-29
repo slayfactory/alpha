@@ -29,7 +29,7 @@ const TRADES = [1016, 1000, 1002, 1004];      // 1016 — пример влад�
       return {rows, ok: f.dataset.ok, sum: +f.dataset.sum, pnl: +pn, usdSum: usd.reduce((a, c) => a + c, 0), stop: (f.querySelector('[data-f="stop-line"]') || {}).textContent, over: doc.scrollWidth > doc.clientWidth + 1, cw: card.width, hdr: [...f.querySelectorAll('th')].map(t => t.textContent), foot: f.querySelector('[data-f="fills-sum"]').textContent};
     });
     ok(`${i}: Σ исполнений == P&L ± 0,01`, d.ok === '1' && Math.abs(d.sum - d.pnl) <= 0.0101, {sum: d.sum, pnl: d.pnl});
-    ok(`${i}: сумма строк «$» (округлённых) ≈ P&L ± 0,03`, Math.abs(d.usdSum - d.pnl) <= 0.03, {usdSum: d.usdSum});
+    ok(`${i}: сумма видимых строк «$» (3 знака) = итог ± 0,006`, Math.abs(d.usdSum - d.sum) <= 0.006, {usdSum: d.usdSum, sum: d.sum});
     ok(`${i}: колонки и итог`, d.hdr.join('|') === 'Время (GMT+4)|Что|Цена|Доля, %|$' && /^Итого/.test(d.foot), d.hdr);
     ok(`${i}: строка стопа с исходом`, /^Стоп: .*(не сработал|сработал)/.test(d.stop || ''), d.stop);
     ok(`${i}: без горизонтального перелива страницы`, !d.over, d.over);

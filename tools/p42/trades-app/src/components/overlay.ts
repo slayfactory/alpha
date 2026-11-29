@@ -2,7 +2,7 @@
 // Заявка = отрезки по цене от выставления до исполнения / снятия (пересчёт цены — новый отрезок), отметка исполнения — круг размером по доле ставки; уровни сетапа — линии со времени рождения / пивота.
 import type {ISeriesPrimitivePaneRenderer, ISeriesPrimitivePaneView, ISeriesApi, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time} from 'lightweight-charts';
 import {GMT4} from '@/lib/bars';
-import {trPx} from '@/lib/fmt';
+import {trPx, trPxF} from '@/lib/fmt';
 import {FILL_SHORT, GRPS, lvLabel, lvTip, ordTip, type Grp, type Lv, type Ord} from '@/lib/orders';
 import {lowerBound, type Book} from '@/lib/book';
 
@@ -188,7 +188,7 @@ export class Overlay implements ISeriesPrimitive<Time> {
     for (const [o, ss] of segsBy) {
       const color = col.grp[o.grp];
       if (o.role === 'stop') {      // TK-771: стоп подписан ценой и исходом — линия живёт, пока заявка стоит, даже если её не задело
-        const l = ss[ss.length - 1], px = trPx(o.segs[o.segs.length - 1].px), key = px + o.kind;
+        const l = ss[ss.length - 1], px = trPxF(o.segs[o.segs.length - 1].px), key = px + o.kind;
         if (!stopSeen.has(key)) { stopSeen.add(key); labels.push({y: l.y, x: Math.min(l.x1, L.W - 4), text: 'стоп ' + px + (o.kind === 'f' ? ' · сработал' : ' · не сработал'), color}); }
       }
       ss.forEach((s, i) => {
