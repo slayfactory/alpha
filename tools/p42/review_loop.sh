@@ -62,8 +62,8 @@ fi
 lap "код выложен"
 UNIT=rv-run-$TAG
 GENV=""
-if [ -n "$GRAPH" ]; then   # TK-776: занятость — до выкладки графа (тот же замок, что в review_srv.sh: юниты tk7*-run, плюс свой юнит rv-run-<метка>)
-  busy=$(ssh "${KEY[@]}" "$HOST" "systemctl list-units --no-legend --state=active 'tk7*-run*' '$UNIT.service' 2>/dev/null | awk '{print \$1}' | tr '\n' ' '")
+if [ -n "$GRAPH" ]; then   # TK-776: занятость — до выкладки графа (тот же замок, что в review_srv.sh: юниты tk7*-run, плюс все rv-run-* — свой, «Прогнать» «Конструктора», /api/recalc rv-run-ui-*, TK-776 M2)
+  busy=$(ssh "${KEY[@]}" "$HOST" "systemctl list-units --no-legend --state=active 'tk7*-run*' 'rv-run-*' 2>/dev/null | awk '{print \$1}' | tr '\n' ' '")
   if [ -n "${busy// /}" ]; then echo "BUSY: идёт счёт ($busy) — один движок за раз; ждать"; exit 4; fi
   if [ -f "$GRAPH" ]; then
     SG=/data/p42-review/graphs/$TAG.graph.json
