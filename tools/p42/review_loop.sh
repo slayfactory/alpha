@@ -6,7 +6,7 @@
 #   --bin   бинарь движка на srv (по умолчанию движок страницы /data/p42-live/bin/alpha — ссылка, md5 в :8090/VERSION, TK-764; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
 #   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt
 #   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d30)
-#   --lo / --hi  сутки входа ISO (по умолчанию 2026-10-26 … 2026-11-24 — последние 30 суток подготовленных окон wc / n1)
+#   --lo / --hi  сутки входа ISO (по умолчанию 2026-09-25 … 2026-11-24 — два месяца, TK-767)
 #   --funnel  TK-749: воронка уровней — ключ окружения `P42_FUNNEL=<--lo>:<--hi>` (один вариант; файлы `short-funnel*.csv` рядом со сделками); без него прогон прежний
 #   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
 #   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
@@ -14,7 +14,7 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d30; LO=2026-10-26; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
+BIN=/data/p42-live/bin/alpha; KEYS=""; TAG=d30; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0
 while [ $# -gt 0 ]; do
   case $1 in
     --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;;

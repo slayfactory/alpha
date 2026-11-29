@@ -21,7 +21,9 @@ const TR_F: [string, string, (v: number) => string][] = [
   ['r15', 'За 15 мин, %', v => num(v, 1, true)], ['r60', 'За час, %', v => num(v, 1, true)], ['r240', 'За 4 ч, %', v => num(v, 1, true)], ['rv60', 'Размах за час, %', v => num(v, 1)],
   ['near', 'У уровня, % минут', v => num(v * 100, 0)], ['touch', 'Касаний за 4 ч', v => String(v)], ['age', 'Возраст уровня, ч', v => num(v, 0)], ['turn', 'Оборот к обычному, ×', v => num(v, 1)],
   ['stab', 'Проколов за час', v => String(v)], ['hi24', 'До максимума суток, %', v => num(v, 1)], ['lo24', 'До минимума суток, %', v => num(v, 1)], ['btc60', 'BTC за час, %', v => num(v, 2, true)]];
-const TR_PER: [string, string, string[]][] = [['d30', '30 дней', ['D30']], ['main', 'фев–13.11', ['FJ', 'SEL']], ['JAN', 'январь', ['JAN']], ['N1', '14–24.11', ['N1']], ['all', 'все', ['FJ', 'SEL', 'JAN', 'N1']]];
+// TK-767: один набор — прогон review_loop.sh (два месяца, слово владельца 29.11); подпись — даты первой и последней сделки
+const TR_PER: [string, string, string[]][] = [['d30', '', ['D30']]];
+const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · 500 $ на сделку · время GMT+4 · кластеры найдены на этих данных';
@@ -300,7 +302,7 @@ export function App() {
     return () => { window.removeEventListener('keydown', kd); document.body.style.overflow = ''; };
   }, [fs]);
   if (!idx) return <div className="my-4 text-[13px] text-muted-foreground"><div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1"><h2 className="text-xl font-bold tracking-tight text-foreground">Сделки</h2><span className="text-xs">{SUB}</span></div><div className="mt-4">{err ? 'не загрузилось: ' + err : 'загрузка…'}</div></div>;
-  if (S.per === 'd30' && !rows.some(r => r.per === 'D30')) S.per = 'main';      // нет прогона «30 дней» — прежний набор
+  S.per = 'd30';      // TK-767: других наборов нет (старые хеши #trades/main/… ведут сюда)
   const per = rows.filter(x => (TR_PER.find(p => p[0] === S.per) as any)[2].includes(x.per)), view = S.cl ? per.filter(x => x.cluster === S.cl) : per;
   if (S.open != null && !rows.some(r => r.i === S.open)) S.open = null;
   const open = S.open != null ? rows.find(r => r.i === S.open) : null;
@@ -315,7 +317,7 @@ export function App() {
       </div>
       <Tabs value={S.per} onValueChange={k => update({per: k, open: null})} className="my-3">
         <TabsList id="tr-per" aria-label="Период">
-          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{`${t} · ${rows.filter(x => set.includes(x.per)).length}`}</TabsTrigger>)}
+          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = rows.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
         </TabsList>
       </Tabs>
       <Card className="mt-5"><CardContent><Summary idx={idx} rows={per} cl={S.cl} /></CardContent></Card>

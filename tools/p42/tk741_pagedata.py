@@ -3,7 +3,7 @@
 
   python3 tk741_pagedata.py trades <каталог страницы /data/pages/ml>   # data/trades/index.json (сделки, кластеры, описание), data/trades/<i>.json (минутки сделки: max(14 суток, старейший пивот сетапа + 1 сутки) до входа … 1 сутки после выхода, цепочка окон, целые столбцы; TK-742, TK-752;
                                                                        #   TK-745: + все заявки `ord` и уровни сетапа `lv` из журнала движка TK-743, формат — tk745_orders.py), data/trades/check.json (числа из БД и счёт заявок по CSV для клик-теста);
-                                                                       #   TK745_REVIEW=<каталог прогона review_loop.sh> добавляет набор «30 дней» (период D30, № сделок с 1000)
+                                                                       #   TK745_REVIEW=<каталог прогона review_loop.sh> — на странице только этот набор (период D30, № сделок с 1000; TK-767)
   python3 tk741_pagedata.py equity                                      # /data/p42-tk741/page/{wa,wb,wc}/short-{trades,daily}.csv для варианта s4nt (tk684_variants.json)
 
 Входы — res/trades.json, res/cluster.json (`tk741_cluster.py run`) и БД /data/p42-tk741/tk741.sqlite.
@@ -128,7 +128,8 @@ def build_trades(page):
     if rv:
         rv_meta = json.load(open(rv + "/meta.json", encoding="utf-8"))
         rows2 = json.load(open(rv + "/res/trades.json", encoding="utf-8"))
-        srcs.append((rows2, O.load_orderlog(rv + "/trades", rv_meta["prefix"], rv_meta["cid"], t0, rv_meta["wins"])))
+        # TK-767: на странице только этот набор (владелец 29.11: «какие остальные мне два месяца нужны») — старые периоды FJ/SEL/JAN/N1 не упаковываются
+        srcs = [(rows2, O.load_orderlog(rv + "/trades", rv_meta["prefix"], rv_meta["cid"], t0, rv_meta["wins"]))]
     allrows = [(rw, lg) for rows_, lg in srcs for rw in rows_]
     trades, sizes, ocheck, nord, nlv = [], [], {}, 0, 0
     hist, dsum = {}, 0
