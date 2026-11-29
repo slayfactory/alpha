@@ -516,9 +516,11 @@ function parseHash() {
   ST.eq = eqv && EQ_SIDES.some(s => s[0] === b) ? b : 'short';
   ST.vl = pick(eqv ? c : null, 'long'); ST.vs = pick(eqv ? d : null, 'short');
 }
+// TK-754: #funnel/<набор правил> — адрес набора ведёт приложение «Воронка» (history.replaceState); при смене вкладки и маршрутизации остаётся как есть
+function fnHash() { const h = location.hash; return h.startsWith('#funnel/') && h.length > 8 ? h.slice(7) : ''; }
 function setHash() {
   const eq = ST.view === 'fan' ? '/fan/' + ST.eq + '/' + fanHash() : '/' + ST.eq + '/' + (ST.vl || '-') + '/' + (ST.vs || '-');
-  history.replaceState(null, '', '#' + ST.tab + (ST.tab === 'equity' ? eq + (ST.fav.length ? '/f=' + ST.fav.join('.') : '') : ST.tab === 'features' && ST.ft ? '/' + ST.ft + (ST.fn ? '/' + ST.fn : '') : ST.tab === 'trades' ? trHash() : ''));
+  history.replaceState(null, '', '#' + ST.tab + (ST.tab === 'equity' ? eq + (ST.fav.length ? '/f=' + ST.fav.join('.') : '') : ST.tab === 'features' && ST.ft ? '/' + ST.ft + (ST.fn ? '/' + ST.fn : '') : ST.tab === 'trades' ? trHash() : ST.tab === 'funnel' ? fnHash() : ''));
 }
 function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });

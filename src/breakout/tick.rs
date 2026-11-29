@@ -1166,14 +1166,21 @@ pub fn candidates_group_tr(
     trace: Option<&mut Vec<(u32, u32, &'static str)>>,
 ) {
     // TK-749: воронка уровней — только при `P42_FUNNEL` и одном задании в группе; счётчики монеты кладутся в общие одним взносом
-    let mut fl = if cfgs.len() == 1 && trace.is_none() {
+    let mut fl = if super::universe::on() && trace.is_none() {
+        // TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной, задания групп — ступени зоны
+        Some(super::universe::local())
+    } else if cfgs.len() == 1 && trace.is_none() {
         funnel::local()
     } else {
         None
     };
     candidates_group_fun(sym, levels, cfgs, side, outs, fgc, trace, fl.as_mut());
     if let Some(l) = &fl {
-        funnel::flush(l);
+        if l.uni.is_some() {
+            super::universe::flush(&sym.name, l);
+        } else {
+            funnel::flush(l);
+        }
     }
 }
 
@@ -1420,6 +1427,19 @@ pub fn candidates_group_fun(
                                 lp,
                                 far: far.unwrap_or(lp),
                             });
+                            // TK-754 (`P42_UNIVERSE`): запись кандидат-минуты с квантованным вектором правил
+                            if let Some(f) = fun.as_deref_mut().filter(|f| f.uni_in(t)) {
+                                super::universe::note(f, li as u32, t as u32, e.k, || {
+                                    super::universe::quant(
+                                        super::universe::grids(),
+                                        sym,
+                                        e.cfg,
+                                        (lv, seg),
+                                        (s, t, lp, nv),
+                                        last_touch,
+                                    )
+                                });
+                            }
                         } else {
                             FR_REJECTED.fetch_add(1, Ordering::Relaxed);
                         }
