@@ -69,6 +69,16 @@ pub fn fqb_pm() -> i64 {
 
 /// Включает режим: ключи-переключатели варианта ослаблены, их значения — `Live`.
 pub fn init(vs: &mut [(String, Params)]) -> Result<Live> {
+    let (live, fqb) = relax(vs)?;
+    if let Some(b) = fqb {
+        FQB.store(b, Relaxed);
+    }
+    ON.store(true, Relaxed);
+    Ok(live)
+}
+
+/// Ослабление ключей варианта без включения режима (глобальные `ON`/`FQB` не трогает — тесты в одном процессе): `Live` и полоса `fqb`, если `fq > 0`.
+pub(super) fn relax(vs: &mut [(String, Params)]) -> Result<(Live, Option<i64>)> {
     if vs.len() != 1 {
         bail!("P42_SW: один вариант");
     }
@@ -98,17 +108,14 @@ pub fn init(vs: &mut [(String, Params)]) -> Result<Live> {
         ra_w: s.ra_w,
         fq: s.fq_min,
     };
-    if s.fq_min > 0 {
-        FQB.store(s.fq_b_pm, Relaxed);
-    }
+    let fqb = (s.fq_min > 0).then_some(s.fq_b_pm);
     s.fw_min = 1;
     s.fx_min = 0;
     s.ra_pm = 0;
     s.ra_w = 0;
     s.fq_min = 0;
     s.fq_b_pm = 0;
-    ON.store(true, Relaxed);
-    Ok(live)
+    Ok((live, fqb))
 }
 
 /// Записи кандидат-минут одной монеты — в общие.
