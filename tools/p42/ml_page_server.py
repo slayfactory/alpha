@@ -7,6 +7,7 @@ TK-754: ручка «пересчитать движком» интеракти�
 TK-758: HTTP/1.1 с keep-alive (одно соединение на все файлы вместо нового TCP на каждый), очередь приёма 128 (было 5), сжатие gzip на лету для html/js/css/json
 (gzip -1: 13 мс на файл сделки против 87 мс у -6 при +25 % байт; сжатое держится в памяти по mtime и размеру файла, ETag → 304;
 при запуске фоном сжимаются index.html, trades-app/* и data/trades/*.json — первый клик по сделке не ждёт сжатия), trades-app/trades.js|css?v=<mtime> — на год (адрес меняется вместе с файлом).
+TK-776b: ручки вкладки «Конструктор» — /api/ctor/live, /api/ctor/run (ctor_api.py рядом).
 Запуск: python3 ml_page_server.py <порт> <каталог>   (юнит ml-page-8090, ставит ml_page_update.sh)."""
 import fcntl
 import functools
@@ -20,6 +21,9 @@ import sys
 import threading
 import time
 from urllib.parse import parse_qs, urlsplit
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ctor_api  # noqa: E402
 
 # ступени сетки по осям (как tk754_pack.AXES / universe.rs): значение ключа движка по номеру ступени q = 1…N (0 — правило выкл.)
 NATR = ["0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.35", "0.4", "0.45", "0.5", "0.55", "0.6", "0.65", "0.7", "0.75", "0.8", "0.85", "0.9", "0.95", "1"]
@@ -202,6 +206,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path.startswith("/data/universe") and u.path.endswith(".json") and "/" not in u.path[len("/data/"):] and "gzip" in (self.headers.get("Accept-Encoding") or ""):
             if self._gz(self.translate_path(u.path) + ".gz"):
                 return
+        if u.path == "/api/ctor/live":
+            return self._json(ctor_api.live(self.directory))
+        if u.path == "/api/ctor/run":
+            return self._json(ctor_api.state((parse_qs(u.query).get("name") or [""])[0]))
         if u.path == "/api/recalc":
             h = (parse_qs(u.query).get("h") or [""])[0]
             return self._json(state_of(h) if h and all(c in "0123456789abcdef" for c in h) and len(h) == 12 else {"state": "error", "msg": "нет хэша"})
@@ -214,6 +222,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if urlsplit(self.path).path == "/api/ctor/run":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > ctor_api.GRAPH_MAX + 4096:
+                    return self._json({"state": "error", "msg": "запрос больше 64 КБ"}, 413)
+                return self._json(ctor_api.start(json.loads(self.rfile.read(n) or b"{}")))
+            except Exception as e:      # noqa: BLE001
+                return self._json({"state": "error", "msg": "запрос: %s" % str(e)[:150]}, 400)
         if urlsplit(self.path).path != "/api/recalc":
             return self._json({"state": "error", "msg": "нет такой ручки"}, 404)
         try:

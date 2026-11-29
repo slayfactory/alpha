@@ -1,0 +1,91 @@
+/* TK-776b: вкладка «Конструктор» — вид макета mock-776 (критик TK-776); цвета — переменные страницы (светлая и тёмная тема), всё ограничено корнем #ctor-root. */
+#ctor-root { --c-ind: #3b82f6; --c-sen: #f59e0b; --c-act: #10b981; --c-logic: #a78bfa; --c-pos: #10b981; --c-neg: #ef4444; color: var(--fg); font-variant-numeric: tabular-nums; }
+#ctor-root, #ctor-root * { box-sizing: border-box; }
+#ctor-root :is(h1, h2, p) { margin: 0; }
+#ctor-root button { font: inherit; color: inherit; cursor: pointer; }
+#ctor-root .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+#ctor-root .bar h1 { font-size: 20px; font-weight: 600; margin-right: 8px; }
+#ctor-root .chip { height: 22px; padding: 0 8px; border-radius: 999px; background: var(--muted); color: var(--mfg); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#ctor-root .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-pos); }
+#ctor-root .chip.warn { color: #b45309; background: rgba(245, 158, 11, .14); }
+#ctor-root .chip.ed { color: var(--accent); background: var(--hi); }
+#ctor-root .sp { flex: 1; }
+#ctor-root .seg { display: inline-flex; background: var(--muted); border-radius: 8px; padding: 3px; gap: 2px; }
+#ctor-root .seg button { border: 0; background: transparent; height: 28px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 6px; color: var(--mfg); white-space: nowrap; font-size: 14px; }
+#ctor-root .seg button.on { background: var(--tabsel); color: var(--fg); box-shadow: 0 1px 2px var(--sh2); }
+#ctor-root .seg.sm button { height: 24px; font-size: 12px; padding: 0 10px; }
+#ctor-root .btn { height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; background: transparent; white-space: nowrap; font-size: 14px; }
+#ctor-root .btn:hover:not(:disabled) { background: var(--hover); }
+#ctor-root .btn:disabled { opacity: .5; cursor: default; }
+#ctor-root .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+#ctor-root .btn.primary:hover:not(:disabled) { opacity: .9; background: var(--fg); }
+#ctor-root .name { height: 28px; width: 150px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); padding: 0 10px; font: 13px ui-monospace, Consolas, monospace; }
+#ctor-root .res { display: flex; align-items: stretch; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; flex-wrap: wrap; }
+#ctor-root .res > div { padding: 10px 16px; border-right: 1px solid var(--border); min-width: 120px; }
+#ctor-root .res > div.info { border-right: 0; margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--mfg); font-size: 12px; }
+#ctor-root .res .l { font-size: 12px; color: var(--mfg); }
+#ctor-root .res .v { font-size: 16px; font-weight: 600; }
+#ctor-root .res .v.pos { color: var(--c-pos); }
+#ctor-root .res .v.neg { color: var(--c-neg); }
+#ctor-root .res .d { font-size: 12px; color: var(--z400); }
+#ctor-root .run { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; display: flex; gap: 8px; align-items: center; background: var(--card); }
+#ctor-root .run.err { border-color: var(--c-neg); }
+#ctor-root .run pre { margin: 0; white-space: pre-wrap; font: 12px/17px ui-monospace, Consolas, monospace; color: var(--mfg); }
+#ctor-root .run a { color: var(--accent); }
+#ctor-root .wrap2 { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+@media (max-width: 900px) { #ctor-root .wrap2 { grid-template-columns: 1fr; } }
+#ctor-root .canvas { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 16px 16px; }
+#ctor-root svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#ctor-root .lanes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; }
+#ctor-root .lane h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mfg); display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; }
+#ctor-root .lane h2 i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+#ctor-root .lane h2 .n { margin-left: auto; font-weight: 400; color: var(--z400); text-transform: none; letter-spacing: 0; }
+#ctor-root .stack { display: flex; flex-direction: column; gap: 10px; }
+#ctor-root .blk { position: relative; background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--c); border-radius: 8px; padding: 7px 10px; cursor: pointer; text-align: left; width: 100%; }
+#ctor-root .blk:hover { background: var(--hover); }
+#ctor-root .blk.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ctor-root .blk.off { opacity: .45; }
+#ctor-root .blk .t { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; line-height: 18px; }
+#ctor-root .blk .t .k { margin-left: auto; font-weight: 400; font-size: 11px; color: var(--z400); font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+#ctor-root .blk .t .chg { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+#ctor-root .blk .p { font-size: 12px; color: var(--mfg); line-height: 17px; margin-top: 2px; }
+#ctor-root .blk .p b { font-weight: 500; color: var(--fg); }
+#ctor-root .tag { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 4px; background: var(--muted); color: var(--mfg); font-weight: 400; }
+#ctor-root .port { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--card); border: 2px solid var(--c); top: 50%; margin-top: -4px; }
+#ctor-root .port.in { left: -6px; }
+#ctor-root .port.out { right: -5px; }
+#ctor-root .blk.and { --c: var(--c-logic); border-left-width: 1px; border-color: color-mix(in srgb, var(--c-logic) 35%, var(--border)); background: color-mix(in srgb, var(--c-logic) 8%, var(--bg)); text-align: center; }
+#ctor-root .blk.and .t { justify-content: center; }
+#ctor-root .ind { --c: var(--c-ind); }
+#ctor-root .sens { --c: var(--c-sen); }
+#ctor-root .act { --c: var(--c-act); }
+#ctor-root .h .lanes { grid-template-columns: 1fr; gap: 44px; }
+#ctor-root .h .stack { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+#ctor-root .h .blk { width: calc((100% - 40px) / 5); }
+#ctor-root .h .blk.and { width: 130px; }
+#ctor-root .h .port { top: auto; left: 50%; margin: 0 0 0 -4px; }
+#ctor-root .h .port.in { top: -6px; }
+#ctor-root .h .port.out { bottom: -5px; right: auto; }
+#ctor-root .ed { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow: auto; }
+#ctor-root .ed .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+#ctor-root .ed .hd b { font-size: 15px; font-weight: 600; }
+#ctor-root .ed .sub { font-size: 12px; color: var(--mfg); margin-bottom: 12px; }
+#ctor-root .f { margin-bottom: 12px; }
+#ctor-root .f label { display: flex; gap: 6px; font-size: 12px; color: var(--mfg); margin-bottom: 4px; }
+#ctor-root .f label code { margin-left: auto; font: 11px ui-monospace, Consolas, monospace; color: var(--z400); }
+#ctor-root .f label.chg { color: var(--accent); }
+#ctor-root .inp { height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); display: flex; align-items: center; padding: 0 10px; gap: 6px; }
+#ctor-root .inp.bad { border-color: var(--c-neg); }
+#ctor-root .inp:focus-within { border-color: var(--accent); }
+#ctor-root .inp input { border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; width: 100%; min-width: 0; }
+#ctor-root .inp .u { margin-left: auto; color: var(--z400); font-size: 12px; white-space: nowrap; }
+#ctor-root .seg.wrapseg { flex-wrap: wrap; }
+#ctor-root .code { font: 12px/18px ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--mfg); white-space: pre-wrap; word-break: break-word; }
+#ctor-root .code b { color: var(--accent); font-weight: 500; }
+#ctor-root .ins { display: flex; flex-wrap: wrap; gap: 6px; }
+#ctor-root .ins span { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--mfg); }
+#ctor-root .ins span i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+#ctor-root .ed .ft { display: flex; gap: 8px; margin-top: 16px; }
+#ctor-root .ed .ft .btn { flex: 1; justify-content: center; }
+#ctor-root .hr { height: 1px; background: var(--border); margin: 12px 0; }
+#ctor-root .msg { color: var(--mfg); font-size: 13px; padding: 16px 0; }
