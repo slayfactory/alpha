@@ -4,7 +4,7 @@
 //! `Params`, что строка ключей; выгрузка (`export`) — обратный путь. Всё — до цикла событий: на событие ничего нового.
 
 use super::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
-use super::params::{parse_col, Params};
+use super::params::{parse_col, Params, UNIT_KEYS};
 use anyhow::{bail, Context, Result};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -103,6 +103,18 @@ pub const BLOCKS: &[Block] = &[
             ("ns", Int),
             ("ug", Spec),
             ("ue", Spec),
+            ("utp", Spec),
+            ("utr", Spec),
+            ("usn", Spec),
+            ("uls", Spec),
+            ("usl", Spec),
+            ("ucw", Spec),
+            ("utno", Spec),
+            ("unx", Spec),
+            ("uxb", Spec),
+            ("ulsl", Spec),
+            ("uvx", Spec),
+            ("upr", Spec),
         ],
     },
     Block {
@@ -344,6 +356,10 @@ fn flag(b: bool) -> Value {
     Value::from(u8::from(b))
 }
 
+fn spec(u: Option<ColSpec>) -> Value {
+    u.map_or(Value::Null, |u| Value::from(u.to_string()))
+}
+
 fn hour(min: i64) -> Value {
     Value::from(min as f64 / 60.0)
 }
@@ -448,13 +464,17 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "trp" => flag(x.trp),
         "tr" => flag(x.tr),
         "vf" => int(x.vf.into()),
-        "vs" => int(x.vs.into()),
+        "vs" => x
+            .vsc
+            .map_or_else(|| int(x.vs.into()), |u| Value::from(u.to_string())),
         "va" => milli(x.va_m),
         "vb" => milli(x.vb_pm),
         "vp" => milli(x.vp_m),
         "v0" => milli(x.v0_pm),
         "vm" => milli(x.vm_pm),
-        "vz" => int(x.vz.into()),
+        "vz" => x
+            .vzc
+            .map_or_else(|| int(x.vz.into()), |u| Value::from(u.to_string())),
         "vr" => milli(x.vr_m),
         "w2" => int(x.w2_pct),
         "e2t" => int(x.e2t),
@@ -465,7 +485,9 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "rk" => flag(x.rt_k),
         "fg" => milli(s.fg_m),
         "nf" => int(s.nf.into()),
-        "ev" => int(s.ev.into()),
+        "ev" => s
+            .evc
+            .map_or_else(|| int(s.ev.into()), |u| Value::from(u.to_string())),
         "ea" => milli(s.ea_m),
         "el" => milli(s.el_pm),
         "eh" => milli(s.eh_pm),
@@ -498,6 +520,16 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "xb" => milli(p.xb),
         "ug" => s.ug.map_or(Value::Null, |u| Value::from(u.to_string())),
         "ue" => x.ue.map_or(Value::Null, |u| Value::from(u.to_string())),
+        // TK-776 V3: единицы механик выхода и источники гнёзд `slope`, `vx`, `prio`
+        "ulsl" => spec(s.lv.ulsl),
+        "uvx" => spec(s.uvx),
+        "upr" => spec(o.upr),
+        k if UNIT_KEYS.contains(&k) => spec(
+            x.um[UNIT_KEYS
+                .iter()
+                .position(|u| *u == k)
+                .expect("ключ единицы")],
+        ),
         _ => bail!("граф: у ключа {key} нет чтения"),
     })
 }
@@ -510,6 +542,8 @@ fn val_text(kind: &str, key: &str, ty: Ty, v: &Value) -> Result<Option<String>> 
         (LoHi, Value::String(s)) if s == "lo" || s == "hi" => Some(s.clone()),
         (LoHi | OptNum | Spec, Value::Null) => None,
         (Spec, Value::String(s)) => Some(s.clone()),
+        // TK-776 V3: `ev`/`vs`/`vz` — код или текст источника
+        (Int, Value::String(s)) if matches!(key, "ev" | "vs" | "vz") => Some(s.clone()),
         (Flag, Value::Bool(b)) => Some(if *b { "1" } else { "0" }.to_string()),
         (Int | Flag | Milli | Musd | Hour | OptNum, Value::Number(n)) => Some(n.to_string()),
         _ => bail!(bad()),

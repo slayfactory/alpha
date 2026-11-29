@@ -431,7 +431,7 @@ export function Ctor() {
     if (!sb) return <div className="sub">блок не выбран — клик по блоку</div>;
     const d = CAT.kinds[sb.kind], ln: Lane = d?.lane || 'act', bb = blockOf(base, sb.id), same = !!bb && bb.kind === sb.kind;
     const cnt = CNT[sb.kind] && s ? CNT[sb.kind] : null, ss = socks(CAT, g, sb);
-    const row = (k: string) => <Field key={k} k={k} v={pv(CAT, sb, k)} bv={same ? pv(CAT, bb!, k) : null} m={meta[k]} pair={LBL[k] || (FLG[k] ? {k, l: FLG[k]} : undefined)} p={{...d.def, ...sb.p}} us={x => uLab(sb, x)} onSet={v => setP(sb.id, k, v)} />;
+    const row = (k: string) => <Field key={k} k={k} v={pv(CAT, sb, k)} bv={same ? pv(CAT, bb!, k) : null} m={meta[k] ?? (d?.allowed[k] ? {key: k, val: '', unit: '', note: '', allowed: d.allowed[k], inrun: true} : undefined)} pair={LBL[k] || (FLG[k] ? {k, l: FLG[k]} : undefined)} p={{...d.def, ...sb.p}} us={x => uLab(sb, x)} onSet={v => setP(sb.id, k, v)} />;
     const vs2 = d?.outs.some(o => o.ty === 'vol') ? vols(sb.id) : [];
     return (
       <div data-insp={sb.id}>

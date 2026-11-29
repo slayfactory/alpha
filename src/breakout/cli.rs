@@ -445,6 +445,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.sig.ug.is_some() || p.exit.ue.is_some() {
         bail!("ug/ue (TK-776, единицы живости и выхода) считает только `breakout tick`: {line}");
     }
+    if p.has_v3_units() {
+        bail!("utp…uxb, uvx, upr, ulsl, ev/vs/vz текстом (TK-776 V3, единицы механик) считает только `breakout tick`: {line}");
+    }
     if !p.exit.tr {
         bail!("tr=0 (TK-776 V2, трейл снят) считает только `breakout tick`: {line}");
     }

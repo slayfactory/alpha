@@ -963,8 +963,12 @@ fn build_line_levels(sym: &Sym, cfg: &LevelCfg, side: Side) -> Vec<Level> {
         s: side.s(),
     };
     let pivs = find_pivots(&f, cfg);
+    // TK-776 V3 (`ulsl`): единица предела наклона — источник гнезда `slope` или NATR60 (как раньше)
     let natr = if cfg.lsl_m > 0 {
-        sym.natr_for(LINE_NATR_P)
+        match cfg.ulsl {
+            Some(u) => sym.col(u),
+            None => sym.natr_for(LINE_NATR_P),
+        }
     } else {
         None
     };

@@ -461,7 +461,20 @@ impl ColSpec {
     pub fn native(self) -> bool {
         matches!(self, ColSpec::Natr(_) | ColSpec::Rv(_))
     }
+
+    /// Код прежних ключей `nf`/`ev`/`vs`/`vz`: 1…4 — NATR 5/15/30/60, 5…8 — реализованная 5/15/30/60; иной источник — `None`.
+    pub fn vol_code(self) -> Option<u8> {
+        let at = |p: u16| VOL_PERIODS.iter().position(|&x| x == usize::from(p));
+        match self {
+            ColSpec::Natr(p) => at(p).map(|i| 1 + i as u8),
+            ColSpec::Rv(p) => at(p).map(|i| 5 + i as u8),
+            _ => None,
+        }
+    }
 }
+
+/// TK-776 V3: код `ev`/`vs`/`vz` «источник — не из кодов 1…8» (сам источник — в поле `*c` рядом, `Sym::vol_src`).
+pub const VOL_COL: u8 = 9;
 
 /// TK-776 V1: столбцов новых источников на монету в одном прогоне (`ColTable`).
 pub const MAX_COLS: usize = 8;
@@ -482,7 +495,7 @@ impl ColTable {
                 continue;
             }
             if n == MAX_COLS {
-                bail!("источников единицы (ug/ue) в прогоне больше {MAX_COLS}");
+                bail!("источников единицы (ug, ue, u*, uvx, upr, ulsl, ev/vs/vz) в прогоне больше {MAX_COLS}");
             }
             t.specs[n] = Some(s);
             n += 1;
@@ -770,6 +783,14 @@ impl Sym {
                 )
             }
             _ => None,
+        }
+    }
+
+    /// TK-776 V3: ряд источника по коду `ev`/`vs`/`vz` или, при `c = Some` (код `VOL_COL`), по `ColSpec` (`col`).
+    pub fn vol_src(&self, code: u8, c: Option<ColSpec>) -> Option<&[i32]> {
+        match c {
+            Some(s) => self.col(s),
+            None => self.vol_for(code),
         }
     }
 

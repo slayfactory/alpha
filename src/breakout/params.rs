@@ -3,7 +3,7 @@
 //! Проценты хранятся в тысячных долях процента (`*_pm`: 0,3 % = 300), кратные NATR — в тысячных (`*_m`),
 //! обороты — в единицах кэша (1e-5 котируемой валюты). Строка варианта: `<id> ключ=значение ключ=значение…`.
 
-use super::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
+use super::data::{ColSpec, NATR_PERIODS, VOL_COL, VOL_PERIODS};
 use anyhow::{bail, Context, Result};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -60,6 +60,9 @@ pub struct LevelCfg {
     /// (пробитый пивот остаётся в свободных до «пробой + `l` суток», вместо «подтверждение + `l` суток»). Уровень, кончившийся проколом / закрытием основного, оставляет пробитых членов маркерами зоны. Выкл. — прежнее побайтно.
     /// Требует `lm = 1`. Только `breakout tick`.
     pub kd: bool,
+    /// TK-776 V3 (`ulsl`, arch-776v3 §3 № 6): источник единицы предела наклона `lsl` (гнездо «Уровни: наклонная · slope»); `None` — NATR60 (как раньше).
+    /// Требует `lx = 4`, `lsl > 0`. Только `breakout tick`.
+    pub ulsl: Option<ColSpec>,
 }
 
 /// Ручной `Debug`: отпечаток параметров в `meta.json` при `lx = 0` — тот же, что у версий до TK-668 (`lx` и `lw` печатаются только при `lx ≠ 0`).
@@ -101,6 +104,9 @@ impl std::fmt::Debug for LevelCfg {
         }
         if self.kd {
             d.field("kd", &self.kd);
+        }
+        if let Some(u) = self.ulsl {
+            d.field("ulsl", &format_args!("{u}"));
         }
         d.finish()
     }
@@ -201,6 +207,10 @@ pub struct SigCfg {
     /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
     /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
     pub ug: Option<ColSpec>,
+    /// TK-776 V3: источник зоны входа `ev` не из кодов 1…8 (тогда `ev = VOL_COL`); `None` — код `ev`.
+    pub evc: Option<ColSpec>,
+    /// TK-776 V3 (`uvx`): источник потолка `vx` (гнездо «Потолок волатильности · mera»); `None` — RV60 (как раньше). Требует `vx > 0`.
+    pub uvx: Option<ColSpec>,
 }
 
 /// Ручной `Debug`: строка `params` в meta.json при `fg = 0` — та же, что у производного `Debug` до TK-669 (поле печатается только при `fg ≠ 0`).
@@ -231,13 +241,19 @@ impl std::fmt::Debug for SigCfg {
             d.field("nf", &self.nf);
         }
         if self.ev != 0 {
-            d.field("ev", &self.ev)
-                .field("ea_m", &self.ea_m)
-                .field("el_pm", &self.el_pm)
-                .field("eh_pm", &self.eh_pm);
+            match self.evc {
+                Some(u) => d.field("ev", &format_args!("{u}")),
+                None => d.field("ev", &self.ev),
+            }
+            .field("ea_m", &self.ea_m)
+            .field("el_pm", &self.el_pm)
+            .field("eh_pm", &self.eh_pm);
         }
         if self.vx_pm != 0 {
             d.field("vx_pm", &self.vx_pm);
+        }
+        if let Some(u) = self.uvx {
+            d.field("uvx", &format_args!("{u}"));
         }
         if self.hw_min != 0 {
             d.field("hr_min", &self.hr_min)
@@ -433,7 +449,28 @@ pub struct ExitCfg {
     /// TK-776 V2 (`tr`, arch-776v3 §4.5): трейл включён (по умолчанию); `false` — трейл не взводится никогда (блок «Трейл» снят с графа).
     /// В `Debug` — только `false`. Только `breakout tick`.
     pub tr: bool,
+    /// TK-776 V3: источник `vs` / `vz` не из кодов 1…8 (тогда код = `VOL_COL`); `None` — код.
+    pub vsc: Option<ColSpec>,
+    pub vzc: Option<ColSpec>,
+    /// TK-776 V3 (arch-776v3 §4.4, ключи `UNIT_KEYS`): единица каждой механики выхода (индексы `U_*`); `None` — единица выхода `ue` / NATR `natr_exit_p`.
+    pub um: [Option<ColSpec>; N_UNITS],
 }
+
+/// TK-776 V3: механики выхода со своей единицей — лестница (+ `tj`), трейл, стоп в единицах, стоп за зоной (+ безубыток `bm = 3`), стоп от уровня,
+/// стоп за боковиком, тейк у следующего уровня, «ушла против», вход за уровнем `xb`.
+pub const N_UNITS: usize = 9;
+pub const U_TP: usize = 0;
+pub const U_TR: usize = 1;
+pub const U_SN: usize = 2;
+pub const U_LS: usize = 3;
+pub const U_SL: usize = 4;
+pub const U_CW: usize = 5;
+pub const U_TNO: usize = 6;
+pub const U_NX: usize = 7;
+pub const U_XB: usize = 8;
+pub const UNIT_KEYS: [&str; N_UNITS] = [
+    "utp", "utr", "usn", "uls", "usl", "ucw", "utno", "unx", "uxb",
+];
 
 /// Ручной `Debug`: при выключенных ключах §13.31 строка `params` в meta.json — та же, что у производного `Debug` до §13.31.
 impl std::fmt::Debug for ExitCfg {
@@ -487,15 +524,21 @@ impl std::fmt::Debug for ExitCfg {
             d.field("tpp", &self.tpp).field("trp", &self.trp);
         }
         if self.vf != 0 {
-            d.field("vf", &self.vf)
-                .field("vs", &self.vs)
-                .field("va_m", &self.va_m)
-                .field("vb_pm", &self.vb_pm)
-                .field("vp_m", &self.vp_m)
-                .field("v0_pm", &self.v0_pm)
-                .field("vm_pm", &self.vm_pm)
-                .field("vz", &self.vz)
-                .field("vr_m", &self.vr_m);
+            d.field("vf", &self.vf);
+            match self.vsc {
+                Some(u) => d.field("vs", &format_args!("{u}")),
+                None => d.field("vs", &self.vs),
+            }
+            .field("va_m", &self.va_m)
+            .field("vb_pm", &self.vb_pm)
+            .field("vp_m", &self.vp_m)
+            .field("v0_pm", &self.v0_pm)
+            .field("vm_pm", &self.vm_pm);
+            match self.vzc {
+                Some(u) => d.field("vz", &format_args!("{u}")),
+                None => d.field("vz", &self.vz),
+            }
+            .field("vr_m", &self.vr_m);
         }
         if self.w2_pct != 50 || self.e2t != 0 || self.s2 {
             d.field("w2_pct", &self.w2_pct)
@@ -525,6 +568,11 @@ impl std::fmt::Debug for ExitCfg {
         }
         if !self.tr {
             d.field("tr", &self.tr);
+        }
+        for (k, u) in UNIT_KEYS.iter().zip(self.um) {
+            if let Some(u) = u {
+                d.field(k, &format_args!("{u}"));
+            }
         }
         d.finish()
     }
@@ -575,6 +623,8 @@ pub struct PortCfg {
     /// ранжируются по `pr` и входят по ленте на `T + lat` (кандидат, у которого сделка в `(сигнал, T]` дошла до уровня, снят). При двух и более
     /// свободных местах вход сразу, как было. Требует `ew > 0`, несовместим с `mk`, `ek`, `xb`. Только `breakout tick`.
     pub pw_ms: i64,
+    /// TK-776 V3 (`upr`, гнездо «Места и очередь · prio»): источник приоритета `pr = 1`; `None` — NATR30 (как раньше). Требует `pr = 1`.
+    pub upr: Option<ColSpec>,
 }
 
 /// Ручной `Debug`: отпечаток в `meta.json` при `pr = 0`, `pw = 0` — прежний (поля печатаются только при включённом приоритете).
@@ -595,6 +645,9 @@ impl std::fmt::Debug for PortCfg {
         }
         if self.pr != 0 || self.pw_ms != 0 {
             d.field("pr", &self.pr).field("pw_ms", &self.pw_ms);
+        }
+        if let Some(u) = self.upr {
+            d.field("upr", &format_args!("{u}"));
         }
         d.finish()
     }
@@ -634,6 +687,36 @@ impl std::fmt::Debug for Params {
             d.field("xb", &self.xb);
         }
         d.finish()
+    }
+}
+
+impl Params {
+    fn set_unit(&mut self, i: usize, key: &str, val: &str) -> Result<()> {
+        self.exit.um[i] = Some(parse_col(val).with_context(|| format!("{key}={val}"))?);
+        Ok(())
+    }
+
+    /// TK-776: все источники `vol` варианта (`ug`, `ue`, `u*`, `ev`/`vs`/`vz` вне кодов, `uvx`, `upr`, `ulsl`) — для `ColTable`.
+    pub fn col_specs(&self) -> impl Iterator<Item = ColSpec> + '_ {
+        [
+            self.sig.ug,
+            self.exit.ue,
+            self.sig.evc,
+            self.exit.vsc,
+            self.exit.vzc,
+            self.sig.uvx,
+            self.port.upr,
+            self.sig.lv.ulsl,
+        ]
+        .into_iter()
+        .chain(self.exit.um)
+        .flatten()
+    }
+
+    /// TK-776 V3: заданы источники V3 (`u*`, `uvx`, `upr`, `ulsl`, `ev`/`vs`/`vz` текстом) — их считает только `breakout tick`.
+    pub fn has_v3_units(&self) -> bool {
+        self.col_specs().count()
+            > usize::from(self.sig.ug.is_some()) + usize::from(self.exit.ue.is_some())
     }
 }
 
@@ -797,6 +880,7 @@ impl Params {
                     lr: false,
                     bt: false,
                     kd: false,
+                    ulsl: None,
                 },
                 natr_p: 30,
                 natr_min_pm: pm(0.4),
@@ -841,6 +925,8 @@ impl Params {
                 jx_pm: 1000,
                 jd_pm: 1000,
                 ug: None,
+                evc: None,
+                uvx: None,
             },
             exit: ExitCfg {
                 natr_p: 30,
@@ -908,6 +994,9 @@ impl Params {
                 keep_orders: false,
                 ue: None,
                 tr: true,
+                vsc: None,
+                vzc: None,
+                um: [None; N_UNITS],
             },
             port: PortCfg {
                 cool_min: 5,
@@ -922,6 +1011,7 @@ impl Params {
                 busy: true,
                 pr: 0,
                 pw_ms: 0,
+                upr: None,
             },
             filt: FilterCfg::default(),
             mk: 0,
@@ -945,6 +1035,45 @@ impl Params {
             }
             "ue" => {
                 self.exit.ue = Some(parse_col(val).with_context(|| format!("ue={val}"))?);
+                return Ok(());
+            }
+            // TK-776 V3: единица каждой механики выхода и источники гнёзд `slope`, `vx`, `prio`
+            "utp" => return self.set_unit(U_TP, key, val),
+            "utr" => return self.set_unit(U_TR, key, val),
+            "usn" => return self.set_unit(U_SN, key, val),
+            "uls" => return self.set_unit(U_LS, key, val),
+            "usl" => return self.set_unit(U_SL, key, val),
+            "ucw" => return self.set_unit(U_CW, key, val),
+            "utno" => return self.set_unit(U_TNO, key, val),
+            "unx" => return self.set_unit(U_NX, key, val),
+            "uxb" => return self.set_unit(U_XB, key, val),
+            "ulsl" => {
+                self.sig.lv.ulsl = Some(parse_col(val).with_context(|| format!("{key}={val}"))?);
+                return Ok(());
+            }
+            "uvx" => {
+                self.sig.uvx = Some(parse_col(val).with_context(|| format!("{key}={val}"))?);
+                return Ok(());
+            }
+            "upr" => {
+                self.port.upr = Some(parse_col(val).with_context(|| format!("{key}={val}"))?);
+                return Ok(());
+            }
+            // TK-776 V3: `ev`/`vs`/`vz` — код 0…8 или текст источника (`atrw30`); источник с кодом пишется кодом (прежний текст)
+            "ev" | "vs" | "vz" if val.parse::<f64>().is_err() => {
+                let sp = parse_col(val).with_context(|| format!("{key}={val}"))?;
+                let (code, c) = match sp.vol_code() {
+                    Some(k) => (k, None),
+                    None => (VOL_COL, Some(sp)),
+                };
+                // не `match`: строки `"ключ" =>` в `set` — список ключей тестов каталога
+                if key == "ev" {
+                    (self.sig.ev, self.sig.evc) = (code, c);
+                } else if key == "vs" {
+                    (self.exit.vs, self.exit.vsc) = (code, c);
+                } else {
+                    (self.exit.vz, self.exit.vzc) = (code, c);
+                }
                 return Ok(());
             }
             "fo" => {
@@ -1067,13 +1196,13 @@ impl Params {
             "trp" => self.exit.trp = b,
             "tr" => self.exit.tr = b,
             "vf" => self.exit.vf = u.min(255) as u8,
-            "vs" => self.exit.vs = u.min(255) as u8,
+            "vs" => (self.exit.vs, self.exit.vsc) = (u.min(255) as u8, None),
             "va" => self.exit.va_m = pm(f),
             "vb" => self.exit.vb_pm = pm(f),
             "vp" => self.exit.vp_m = pm(f),
             "v0" => self.exit.v0_pm = pm(f),
             "vm" => self.exit.vm_pm = pm(f),
-            "vz" => self.exit.vz = u.min(255) as u8,
+            "vz" => (self.exit.vz, self.exit.vzc) = (u.min(255) as u8, None),
             "vr" => self.exit.vr_m = pm(f),
             "w2" => self.exit.w2_pct = f.round() as i64,
             "e2t" => self.exit.e2t = f.round() as i64,
@@ -1084,7 +1213,7 @@ impl Params {
             "rk" => self.exit.rt_k = b,
             "fg" => self.sig.fg_m = pm(f),
             "nf" => self.sig.nf = u.min(255) as u8,
-            "ev" => self.sig.ev = u.min(255) as u8,
+            "ev" => (self.sig.ev, self.sig.evc) = (u.min(255) as u8, None),
             "ea" => self.sig.ea_m = pm(f),
             "el" => self.sig.el_pm = pm(f),
             "eh" => self.sig.eh_pm = pm(f),
@@ -1154,6 +1283,16 @@ impl Params {
         // TK-776 V1: единица живости `ug` заменяет NATR `natr_p` и `nf` — два источника живости сразу нельзя
         if self.sig.ug.is_some() && self.sig.nf != 0 {
             bail!("ug (единица живости) и nf ≠ 0 несовместимы: источник живости — один");
+        }
+        // TK-776 V3: источник гнезда без своей механики — опечатка, а не «выкл.»
+        if self.sig.uvx.is_some() && self.sig.vx_pm == 0 {
+            bail!("uvx (источник потолка) требует vx > 0");
+        }
+        if self.port.upr.is_some() && self.port.pr != 1 {
+            bail!("upr (источник приоритета) требует pr = 1");
+        }
+        if self.sig.lv.ulsl.is_some() && (self.sig.lv.lx != 4 || self.sig.lv.lsl_m == 0) {
+            bail!("ulsl (единица наклона) требует lx = 4 и lsl > 0");
         }
         if self.exit.ent_w_ms < 0 || self.exit.ent_x_bp < 0 {
             bail!("ew ≥ 0, ex ≥ 0");
@@ -1465,7 +1604,7 @@ impl Params {
         if e.vf > 4 {
             bail!("vf ∈ {{0, 1, 2, 3, 4}}");
         }
-        if !(1..=8).contains(&e.vs) {
+        if !((1..=8).contains(&e.vs) || (e.vs == VOL_COL && e.vsc.is_some())) {
             bail!("vs ∈ 1…8 (NATR 5/15/30/60, реализованная 5/15/30/60)");
         }
         if e.va_m <= 0 || e.vm_pm < 0 || e.vr_m < 0 {
@@ -1482,7 +1621,8 @@ impl Params {
         if (e.vz != 0) != (e.vr_m != 0) {
             bail!("vz и vr задаются вместе");
         }
-        if e.vz != 0 && (!(1..=8).contains(&e.vz) || e.vz == e.vs) {
+        let vz_ok = (1..=8).contains(&e.vz) || (e.vz == VOL_COL && e.vzc.is_some());
+        if e.vz != 0 && (!vz_ok || (e.vz, e.vzc) == (e.vs, e.vsc)) {
             bail!("vz ∈ 1…8 и ≠ vs");
         }
         if e.sn_m != 0 {
@@ -1494,7 +1634,7 @@ impl Params {
     /// TK-681: источник фильтра живости (`nf`) и зона входа от волатильности (`ev/ea/el/eh`); ключ без `ev` — опечатка, а не «выкл.».
     fn validate_zone(&self) -> Result<()> {
         let s = &self.sig;
-        if s.nf > 8 || s.ev > 8 {
+        if s.nf > 8 || (s.ev > 8 && !(s.ev == VOL_COL && s.evc.is_some())) {
             bail!("nf, ev ∈ 0…8 (0 — выкл.; NATR 5/15/30/60, реализованная 5/15/30/60)");
         }
         // TK-738: потолок RV60 и окно часа UTC; `hr` без `hw` — опечатка, а не «выкл.»

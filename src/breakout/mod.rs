@@ -56,6 +56,8 @@ mod tests;
 #[cfg(test)]
 mod tick_tests;
 #[cfg(test)]
+mod units_tests;
+#[cfg(test)]
 mod universe_tests;
 #[cfg(test)]
 mod volstop_tests;
