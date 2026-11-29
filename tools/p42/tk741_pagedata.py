@@ -2,7 +2,7 @@
 """TK-741 (В-192): данные страницы :8090 — вкладка «Сделки» и вариант «база без выхода по времени» в «Эквити». Только srv; движок не запускает.
 
   python3 tk741_pagedata.py trades <каталог страницы /data/pages/ml>   # data/trades/index.json (сделки, кластеры, описание), data/trades/<i>.json (минутки сделки: max(14 суток, старейший пивот сетапа + 1 сутки) до входа … 1 сутки после выхода, цепочка окон, целые столбцы; TK-742, TK-752;
-                                                                       #   TK-745: + все заявки `ord` и уровни сетапа `lv` из журнала движка TK-743, формат — tk745_orders.py), data/trades/check.json (числа из БД и счёт заявок по CSV для клик-теста);
+                                                                       #   TK-745: + все заявки `ord` и уровни сетапа `lv` из журнала движка TK-743, формат — tk745_orders.py), data/trades/check.json (счёт заявок по CSV и история для клик-тестов);
                                                                        #   TK745_REVIEW=<каталог прогона review_loop.sh> — на странице только этот набор (период D30, № сделок с 1000; TK-767)
   python3 tk741_pagedata.py equity                                      # /data/p42-tk741/page/{wa,wb,wc}/short-{trades,daily}.csv для варианта s4nt (tk684_variants.json)
 
@@ -14,7 +14,6 @@ import csv
 import json
 import os
 import shutil
-import sqlite3
 import sys
 
 import numpy as np
@@ -30,7 +29,6 @@ TK743 = os.environ.get("TK743_ROOT", "/data/p42-tk743/trades")
 # TK-742: минутки до 1 суток после выхода; TK-752: история до входа — max(14 суток, самый старый пивот / уровень сетапа + 1 сутки), на каждом таймфрейме
 PRE_MIN, PRE_PAD, POST_MIN = 14 * 1440, 1440, 1440
 RES = T.RES
-DB = T.ROOT + "/tk741.sqlite"
 KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени"}
 PERIOD_RU = {"D30": "30 дней", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
 
@@ -184,19 +182,8 @@ def build_trades(page):
                  clusters=[dict(id=c["id"], name=c["name"], med={k: r(v, 3) for k, v in c["med"].items()}) for c in cl["clusters"]],
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px"], trades=trades)
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    # числа из БД — для клик-теста (страница считает свои из сделок, тест сверяет)
-    db = sqlite3.connect("file:%s?mode=ro" % DB, uri=True)
-    chk = {"clusters": {}, "periods": {}}
-    for per_set, key in ((("FJ", "SEL"), "main"), (("FJ", "SEL", "JAN", "N1"), "all"), (("JAN",), "JAN"), (("N1",), "N1")):
-        q = ",".join("'%s'" % p for p in per_set)
-        for cid in [0] + [c["id"] for c in cl["clusters"]]:
-            cond = "per IN (%s)" % q + ("" if cid == 0 else " AND cluster=%d" % cid)
-            rows_ = db.execute("SELECT pnl, kind FROM t741_trade WHERE " + cond).fetchall()
-            pn = np.array([x[0] for x in rows_])
-            st = np.array([x[1] == "stop" for x in rows_])
-            w_, l_ = pn[pn > 0], pn[pn < 0]
-            chk["clusters"]["%s/%d" % (key, cid)] = dict(n=len(pn), sum=float(pn.sum()), mean=float(pn.mean()) if len(pn) else None, rr=float(w_.mean() / abs(l_.mean())) if len(w_) and len(l_) else None,
-                                                         stops=int(st.sum()), loss_per_stop=float(pn[st].mean()) if st.any() else None)
+    # TK-767: числа кластеров клик-тест считает из index.json (БД старых периодов не нужна); здесь — только счёт заявок и история
+    chk = {}
     chk["orders"] = ocheck
     chk["hist"] = hist
     json.dump(chk, open(out + "/check.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
