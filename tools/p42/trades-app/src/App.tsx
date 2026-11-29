@@ -335,7 +335,7 @@ export function App() {
   const [SW, setSW] = useState<any>(null), [sw, setSw] = useState<Sw | null>(null);
   useEffect(() => {
     setSW(null); setSw(null);
-    if (!idx) return;
+    if (!idx || S.run) return;      // TK-776 M2: у прогона «Конструктора» (data/runs/<метка>/trades) sw.json нет — без запроса (404 в консоли)
     fetch(`${tbase}/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(j.gate.sum - base.reduce((z, x) => z + x.pnl, 0)) < 0.01) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
   }, [idx, base]);      // sw.json другого прогона, чем набор страницы (n, Σ не совпали), — переключатели не показываются
   const rows: Row[] = useMemo(() => {
