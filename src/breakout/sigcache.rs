@@ -95,6 +95,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         fw_min,
         ft,
         fc,
+        fx_min,
         nq,
         nr_m,
         nb,
@@ -184,6 +185,12 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
+    // TK-768: `fx` (максимум минут от пивота) — только при ≠ 0
+    let fxs = if *fx_min != 0 {
+        format!(",fx_min={fx_min}")
+    } else {
+        String::new()
+    };
     // TK-756: сжатие NATR — только при `nq ≠ 0` (текст прежних конфигураций не меняется)
     let nqs = if *nq != 0 {
         format!(",nq={nq},nr_m={nr_m},nb={nb}")
@@ -203,7 +210,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     };
     format!(
         "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{nqs}{fqs}{ras}"
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}"
     )
 }
 
