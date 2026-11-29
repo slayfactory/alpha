@@ -1,0 +1,1181 @@
+//! TK-776 V2 (arch-776v3 §1, §2, §4.5, §4.6): граф v2 — блоки с типизированными гнёздами и провода. Каталог видов `KINDS` — один источник
+//! правды для движка и страницы (`alpha breakout keys --json` → `catalog.json`). Опускание: `Params::off()` → ключи блоков (умолчание ключа —
+//! `Params::base()`) → провода `vol` в старые ключи (`natr_p`, `natr_exit_p`, `ev`, `vs`, `vz`), иначе `ug`/`ue` → `validate`.
+//! Всё — до загрузки данных: на событие ничего нового.
+
+use super::{get, val_text, vol_spec, Ty};
+use crate::breakout::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
+use crate::breakout::params::Params;
+use anyhow::{bail, Context, Result};
+use serde_json::{json, Map, Value};
+use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Str};
+
+/// Тип порта (§1): выход подходит в гнездо только того же типа.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PortTy {
+    Bars,
+    Tape,
+    Vol,
+    Money,
+    Price,
+    Levels,
+    Bool,
+    Signal,
+    Lot,
+    Pos,
+    Event,
+    Trades,
+}
+
+impl PortTy {
+    pub const ALL: [PortTy; 12] = [
+        PortTy::Bars,
+        PortTy::Tape,
+        PortTy::Vol,
+        PortTy::Money,
+        PortTy::Price,
+        PortTy::Levels,
+        PortTy::Bool,
+        PortTy::Signal,
+        PortTy::Lot,
+        PortTy::Pos,
+        PortTy::Event,
+        PortTy::Trades,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            PortTy::Bars => "bars",
+            PortTy::Tape => "tape",
+            PortTy::Vol => "vol",
+            PortTy::Money => "money",
+            PortTy::Price => "price",
+            PortTy::Levels => "levels",
+            PortTy::Bool => "bool",
+            PortTy::Signal => "signal",
+            PortTy::Lot => "lot",
+            PortTy::Pos => "pos",
+            PortTy::Event => "event",
+            PortTy::Trades => "trades",
+        }
+    }
+
+    fn colour(self) -> &'static str {
+        match self {
+            PortTy::Bars | PortTy::Tape => "grey",
+            PortTy::Vol => "orange",
+            PortTy::Money => "green",
+            PortTy::Price => "blue",
+            PortTy::Levels => "violet",
+            PortTy::Bool => "yellow",
+            PortTy::Signal => "white",
+            PortTy::Lot | PortTy::Pos => "teal",
+            PortTy::Event => "pink",
+            PortTy::Trades => "slate",
+        }
+    }
+}
+
+/// Гнездо: `req` — обязательно; `unless` — не обязательно, если флаг-ключ блока = 1; `when` — обязательно, если ключ блока ≠ 0; `many` — много проводов.
+pub struct Sock {
+    pub name: &'static str,
+    pub ty: PortTy,
+    pub req: bool,
+    pub many: bool,
+    pub unless: Option<&'static str>,
+    pub when: Option<&'static str>,
+}
+
+/// Ключ вида: (ключ, тип значения, значение «выкл.» текстом строки ключей; `None` — как в `Params::base()`).
+type Key = (&'static str, Ty, Option<&'static str>);
+
+pub struct Kind {
+    pub kind: &'static str,
+    pub title: &'static str,
+    pub group: &'static str,
+    /// несколько блоков этого вида в графе (только источники `vol`)
+    pub multi: bool,
+    /// вид обязателен в графе
+    pub need: bool,
+    pub ins: &'static [Sock],
+    pub outs: &'static [(&'static str, PortTy)],
+    keys: &'static [Key],
+    /// ключи, которые блок пишет сам (не параметры)
+    fixed: &'static [(&'static str, &'static str)],
+}
+
+pub const GROUPS: &[&str] = &[
+    "Источники",
+    "Волатильность",
+    "Уровни",
+    "Сенсоры",
+    "Входы",
+    "Позиция",
+    "Стопы",
+    "Тейки",
+    "Сопровождение",
+    "Выходы",
+    "Портфель",
+];
+
+/// Ключи, которые пишут провода `vol` (правило «старый ключ, если он выражает провод»), и единицы V1; в параметрах блоков их нет.
+pub const WIRED_KEYS: &[&str] = &["natr_p", "natr_exit_p", "ug", "ue", "ev", "vs", "vz"];
+
+use PortTy as P;
+
+const fn s(name: &'static str, ty: PortTy) -> Sock {
+    Sock {
+        name,
+        ty,
+        req: true,
+        many: false,
+        unless: None,
+        when: None,
+    }
+}
+
+const fn o(name: &'static str, ty: PortTy) -> Sock {
+    Sock {
+        name,
+        ty,
+        req: false,
+        many: false,
+        unless: None,
+        when: None,
+    }
+}
+
+const fn unless(mut x: Sock, flag: &'static str) -> Sock {
+    x.unless = Some(flag);
+    x
+}
+
+const fn when(mut x: Sock, key: &'static str) -> Sock {
+    x.when = Some(key);
+    x
+}
+
+const fn many(mut x: Sock) -> Sock {
+    x.many = true;
+    x
+}
+
+const OK: &[(&str, PortTy)] = &[("ok", P::Bool)];
+const VOL_OUT: &[(&str, PortTy)] = &[("vol", P::Vol)];
+const LVL_OUT: &[(&str, PortTy)] = &[("levels", P::Levels)];
+const BARS: &[Sock] = &[s("bars", P::Bars)];
+const LVL: &[Sock] = &[s("levels", P::Levels)];
+const LVL_BARS: &[Sock] = &[s("levels", P::Levels), s("bars", P::Bars)];
+const POS: &[Sock] = &[s("pos", P::Pos)];
+const TRADES: &[Sock] = &[s("trades", P::Trades)];
+const POS_UNIT: &[Sock] = &[s("pos", P::Pos), s("unit", P::Vol)];
+const POS_LVL_UNIT: &[Sock] = &[s("pos", P::Pos), s("levels", P::Levels), s("unit", P::Vol)];
+const NONE: &[(&str, &str)] = &[];
+
+const fn k(
+    kind: &'static str,
+    title: &'static str,
+    group: &'static str,
+    ins: &'static [Sock],
+    outs: &'static [(&'static str, PortTy)],
+    keys: &'static [Key],
+) -> Kind {
+    Kind {
+        kind,
+        title,
+        group,
+        multi: false,
+        need: false,
+        ins,
+        outs,
+        keys,
+        fixed: NONE,
+    }
+}
+
+const fn need(mut x: Kind) -> Kind {
+    x.need = true;
+    x
+}
+
+const fn vol(kind: &'static str, title: &'static str, keys: &'static [Key]) -> Kind {
+    let mut x = k(kind, title, "Волатильность", BARS, VOL_OUT, keys);
+    x.multi = true;
+    x
+}
+
+/// Каталог видов v2 (arch-776v3 §2; контракт со страницей — `graph-v2/kinds.md`, имена не меняются).
+/// Ключи источников `vol.*` — параметры ряда (`p`, `n`, `k`), не ключи `Params`.
+pub const KINDS: &[Kind] = &[
+    k(
+        "src.bars",
+        "Минутки",
+        "Источники",
+        &[],
+        &[("bars", P::Bars)],
+        &[],
+    ),
+    k(
+        "src.tape",
+        "Лента сделок",
+        "Источники",
+        &[],
+        &[("tape", P::Tape)],
+        &[],
+    ),
+    k(
+        "src.turnover",
+        "Оборот",
+        "Источники",
+        BARS,
+        &[("money", P::Money)],
+        &[],
+    ),
+    vol("vol.natr", "NATR", &[("p", Int, None)]),
+    vol("vol.rv", "Реализованная волатильность", &[("p", Int, None)]),
+    vol("vol.atrw", "ATR Wilder", &[("p", Int, None)]),
+    vol(
+        "vol.bbw",
+        "Ширина Боллинджера",
+        &[("n", Int, None), ("k", Milli, None)],
+    ),
+    vol("vol.rng", "Диапазон N минут", &[("n", Int, None)]),
+    k(
+        "lvl.pivots",
+        "Уровни: пивоты",
+        "Уровни",
+        BARS,
+        LVL_OUT,
+        &[
+            ("tf", Int, None),
+            ("k", Int, None),
+            ("d", Milli, None),
+            ("n_bounce", Int, None),
+            ("tau", Milli, None),
+            ("l_days", Int, None),
+            ("pk", Flag, None),
+            ("lm", Int, None),
+            ("lz", Flag, None),
+            ("pp", Flag, None),
+            ("li", Flag, None),
+            ("lr", Flag, None),
+            ("bt", Flag, None),
+        ],
+    ),
+    k(
+        "lvl.source",
+        "Уровни: вчера / неделя / профиль",
+        "Уровни",
+        BARS,
+        LVL_OUT,
+        &[("lx", Int, Some("0")), ("lw", Int, Some("0"))],
+    ),
+    Kind {
+        fixed: &[("lx", "4")],
+        ..k(
+            "lvl.slant",
+            "Уровни: наклонная по разворотам",
+            "Уровни",
+            &[s("bars", P::Bars), o("slope", P::Vol)],
+            LVL_OUT,
+            &[
+                ("lk", Int, Some("0")),
+                ("ld", Int, Some("0")),
+                ("lsl", Milli, Some("0")),
+            ],
+        )
+    },
+    k(
+        "line.minute",
+        "Минутная наклонная",
+        "Уровни",
+        BARS,
+        &[("price", P::Price)],
+        &[
+            ("jk", Int, None),
+            ("jg", Int, None),
+            ("ja", Int, None),
+            ("jx", Milli, None),
+            ("jd", Milli, None),
+        ],
+    ),
+    k(
+        "sens.live",
+        "Живость",
+        "Сенсоры",
+        &[s("mera", P::Vol)],
+        OK,
+        &[("natr_min", Milli, Some("0")), ("nf", Int, Some("0"))],
+    ),
+    k(
+        "sens.volcap",
+        "Потолок волатильности",
+        "Сенсоры",
+        &[s("mera", P::Vol)],
+        OK,
+        &[("vx", Milli, Some("0"))],
+    ),
+    k(
+        "sens.turn",
+        "Оборот за час / сутки",
+        "Сенсоры",
+        &[s("turn", P::Money)],
+        OK,
+        &[("t1h", Musd, Some("0")), ("t24", Musd, Some("0"))],
+    ),
+    k(
+        "sens.squeeze",
+        "Сжатие волатильности",
+        "Сенсоры",
+        BARS,
+        OK,
+        &[
+            ("nq", Int, Some("0")),
+            ("nr", Int, Some("0")),
+            ("nb", Int, Some("1440")),
+        ],
+    ),
+    k(
+        "sens.hours",
+        "Часы торговли",
+        "Сенсоры",
+        &[],
+        OK,
+        &[("hr", Hour, Some("0")), ("hw", Hour, Some("0"))],
+    ),
+    k(
+        "sens.window",
+        "Окно от пивота",
+        "Сенсоры",
+        LVL,
+        OK,
+        &[
+            ("fw", Int, Some("0")),
+            ("fx", Int, Some("0")),
+            ("ft", Int, Some("1")),
+            ("fc", Int, Some("1")),
+        ],
+    ),
+    k(
+        "sens.touch",
+        "Касание не старше",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[("fh", Hour, Some("0"))],
+    ),
+    k(
+        "sens.stand",
+        "Стояние у уровня",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[
+            ("fk", Int, None),
+            ("fm", Int, Some("0")),
+            ("fb", Milli, None),
+        ],
+    ),
+    k(
+        "sens.consol",
+        "Проторговка у уровня",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[("fq", Int, Some("0")), ("fqb", Milli, Some("0"))],
+    ),
+    k(
+        "sens.dead",
+        "Мёртвый уровень после пробоя",
+        "Сенсоры",
+        LVL,
+        OK,
+        &[("kd", Flag, Some("0"))],
+    ),
+    k(
+        "sens.zone",
+        "Зона входа",
+        "Сенсоры",
+        &[
+            s("levels", P::Levels),
+            s("bars", P::Bars),
+            when(o("width", P::Vol), "ea"),
+        ],
+        OK,
+        &[
+            ("track", Milli, None),
+            ("e", Milli, None),
+            ("color", Flag, None),
+            ("ea", Milli, None),
+            ("el", Milli, None),
+            ("eh", Milli, None),
+        ],
+    ),
+    k(
+        "sens.side",
+        "Сторона подхода",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[("ap", Int, Some("0"))],
+    ),
+    k(
+        "sens.sharp",
+        "Резкий подход",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[("ra", Milli, Some("0")), ("raw", Int, Some("0"))],
+    ),
+    k(
+        "sens.false",
+        "Ложный пробой",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[
+            ("f", Milli, None),
+            ("r", Int, None),
+            ("ban", Flag, Some("0")),
+        ],
+    ),
+    k(
+        "sens.kill",
+        "Убийцы уровня",
+        "Сенсоры",
+        &[s("levels", P::Levels), when(o("mera", P::Vol), "fg")],
+        OK,
+        &[("pb", Flag, Some("0")), ("fg", Milli, Some("0"))],
+    ),
+    k(
+        "sens.feature",
+        "Фильтр по признаку",
+        "Сенсоры",
+        &[],
+        OK,
+        &[("fa", Str, None), ("fo", LoHi, None), ("fv", OptNum, None)],
+    ),
+    need(k(
+        "sens.and",
+        "И (допуск)",
+        "Сенсоры",
+        &[many(o("in", P::Bool)), s("levels", P::Levels)],
+        &[("signal", P::Signal)],
+        &[],
+    )),
+    k(
+        "ent.tape",
+        "Вход по ленте",
+        "Входы",
+        &[
+            s("signal", P::Signal),
+            s("tape", P::Tape),
+            when(o("xb", P::Vol), "xb"),
+        ],
+        &[("lot", P::Lot)],
+        &[
+            ("ew", Int, Some("0")),
+            ("ex", Int, Some("0")),
+            ("lat", Int, Some("0")),
+            ("mk", Int, Some("0")),
+            ("ek", Int, Some("0")),
+            ("xb", Milli, Some("0")),
+            ("e1t", Int, Some("0")),
+        ],
+    ),
+    k(
+        "ent.second",
+        "Второй вход",
+        "Входы",
+        &[s("signal", P::Signal), s("tape", P::Tape)],
+        &[("lot", P::Lot)],
+        &[
+            ("e2", Milli, Some("0")),
+            ("w2", Int, Some("50")),
+            ("e2t", Int, Some("0")),
+        ],
+    ),
+    k(
+        "ent.line",
+        "Вход в наклонную",
+        "Входы",
+        &[s("signal", P::Signal), s("line", P::Price)],
+        &[("lot", P::Lot)],
+        &[("jw", Int, Some("0")), ("jm", Int, Some("1"))],
+    ),
+    need(k(
+        "pos.hub",
+        "Позиция",
+        "Позиция",
+        &[many(o("lots", P::Lot))],
+        &[("pos", P::Pos), ("event", P::Event), ("trades", P::Trades)],
+        &[("ns", Int, Some("0"))],
+    )),
+    need(k(
+        "stop.entry",
+        "Стоп от входа",
+        "Стопы",
+        POS,
+        &[],
+        &[
+            ("s", Milli, None),
+            ("sm", Milli, Some("0")),
+            ("s2", Flag, Some("0")),
+        ],
+    )),
+    k(
+        "stop.short",
+        "Короткий стоп за уровнем",
+        "Стопы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("zs", Milli, Some("0"))],
+    ),
+    k(
+        "stop.zone",
+        "Стоп за зоной входа",
+        "Стопы",
+        POS_UNIT,
+        &[],
+        &[("ls", Milli, Some("0"))],
+    ),
+    k(
+        "stop.level",
+        "Стоп от уровня",
+        "Стопы",
+        POS_LVL_UNIT,
+        &[],
+        &[("sl", Milli, Some("0"))],
+    ),
+    k(
+        "stop.units",
+        "Стоп в единицах",
+        "Стопы",
+        &[s("pos", P::Pos), s("unit", P::Vol), o("take", P::Event)],
+        &[],
+        &[
+            ("sn", Milli, Some("0")),
+            ("sg", Int, Some("0")),
+            ("sb", Milli, Some("0")),
+            ("sr", Milli, Some("0")),
+            ("sd", Milli, Some("0")),
+        ],
+    ),
+    k(
+        "stop.consol",
+        "Стоп за боковиком",
+        "Стопы",
+        &[s("pos", P::Pos), s("bars", P::Bars), s("unit", P::Vol)],
+        &[],
+        &[
+            ("cw", Int, Some("0")),
+            ("cl", Milli, Some("0")),
+            ("ch", Milli, Some("0")),
+            ("cm", Milli, Some("0")),
+        ],
+    ),
+    k(
+        "stop.vol",
+        "Стоп по волатильности",
+        "Стопы",
+        &[
+            s("pos", P::Pos),
+            s("src", P::Vol),
+            when(o("regime", P::Vol), "vr"),
+        ],
+        &[],
+        &[
+            ("vf", Int, Some("0")),
+            ("va", Milli, Some("0")),
+            ("vb", Milli, Some("0")),
+            ("vp", Milli, Some("0")),
+            ("v0", Milli, Some("0")),
+            ("vm", Milli, Some("0.5")),
+            ("vr", Milli, Some("0")),
+        ],
+    ),
+    k(
+        "take.ladder",
+        "Лестница тейков",
+        "Тейки",
+        &[s("pos", P::Pos), unless(s("unit", P::Vol), "tpp")],
+        &[],
+        &[
+            ("n_tp", Int, Some("2")),
+            ("t_low", Milli, None),
+            ("t_high", Milli, None),
+            ("q", Int, Some("0")),
+            ("tpg", Milli, None),
+            ("tpk", Milli, None),
+            ("tj", Milli, Some("0")),
+            ("tpp", Flag, Some("0")),
+        ],
+    ),
+    k(
+        "take.next",
+        "Тейк у следующего уровня",
+        "Тейки",
+        POS_LVL_UNIT,
+        &[],
+        &[("tn", Int, Some("0")), ("tno", Milli, Some("0"))],
+    ),
+    k(
+        "mng.breakeven",
+        "Безубыток",
+        "Сопровождение",
+        &[s("pos", P::Pos), s("take", P::Event)],
+        &[],
+        &[("be", Flag, Some("0")), ("bm", Int, Some("0"))],
+    ),
+    k(
+        "mng.trail",
+        "Трейл",
+        "Сопровождение",
+        &[s("pos", P::Pos), unless(s("unit", P::Vol), "trp")],
+        &[],
+        &[
+            ("tr", Flag, Some("0")),
+            ("a", Milli, None),
+            ("rr", Milli, None),
+            ("tl", Int, Some("0")),
+            ("trp", Flag, Some("0")),
+        ],
+    ),
+    k(
+        "exit.return",
+        "Возврат за уровень",
+        "Выходы",
+        &[
+            s("pos", P::Pos),
+            s("levels", P::Levels),
+            o("take", P::Event),
+        ],
+        &[],
+        &[
+            ("rf", Milli, Some("0")),
+            ("rs", Int, Some("0")),
+            ("rk", Flag, Some("0")),
+        ],
+    ),
+    k(
+        "exit.time",
+        "Выход по времени",
+        "Выходы",
+        POS,
+        &[],
+        &[("tt", Int, Some("0")), ("tb", Milli, Some("0"))],
+    ),
+    k(
+        "exit.untouched",
+        "Уровень не тронут",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("tu", Int, Some("0"))],
+    ),
+    k(
+        "exit.against",
+        "Ушла против до касания",
+        "Выходы",
+        POS_LVL_UNIT,
+        &[],
+        &[("nx", Milli, Some("0"))],
+    ),
+    k(
+        "port.reentry",
+        "Перезаход после стопа",
+        "Портфель",
+        &[s("stop", P::Event), s("signal", P::Signal)],
+        &[],
+        &[("reentry", Int, Some("0")), ("zn", Int, Some("0"))],
+    ),
+    k(
+        "port.coin",
+        "Пауза по монете",
+        "Портфель",
+        TRADES,
+        &[],
+        &[
+            ("c", Int, Some("0")),
+            ("m", Int, Some("0")),
+            ("mm", Int, Some("0")),
+        ],
+    ),
+    k(
+        "port.global",
+        "Общая пауза",
+        "Портфель",
+        TRADES,
+        &[],
+        &[
+            ("s_glob", Int, Some("0")),
+            ("w", Int, Some("0")),
+            ("ww", Int, Some("0")),
+        ],
+    ),
+    k(
+        "port.slots",
+        "Места и очередь",
+        "Портфель",
+        &[s("trades", P::Trades), o("prio", P::Vol)],
+        &[],
+        &[
+            ("p", Int, Some("100000")),
+            ("busy", Flag, Some("1")),
+            ("pr", Int, Some("0")),
+            ("pw", Int, Some("0")),
+        ],
+    ),
+    k(
+        "exec",
+        "Исполнение",
+        "Портфель",
+        &[],
+        &[],
+        &[
+            ("slip", Int, None),
+            ("latx", Int, None),
+            ("best", Flag, None),
+        ],
+    ),
+];
+
+/// Гнёзда единицы живости (V2: одна на граф) и единицы выхода (V2: одна на все механики выхода).
+const GATE_SOCKS: &[(&str, &str)] = &[("sens.live", "mera"), ("sens.kill", "mera")];
+const EXIT_SOCKS: &[(&str, &str)] = &[
+    ("ent.tape", "xb"),
+    ("stop.zone", "unit"),
+    ("stop.level", "unit"),
+    ("stop.units", "unit"),
+    ("stop.consol", "unit"),
+    ("take.ladder", "unit"),
+    ("take.next", "unit"),
+    ("mng.trail", "unit"),
+    ("exit.against", "unit"),
+];
+
+pub fn kind_of(kind: &str) -> Option<&'static Kind> {
+    KINDS.iter().find(|x| x.kind == kind)
+}
+
+fn is_vol(kd: &Kind) -> bool {
+    kd.kind.starts_with("vol.")
+}
+
+impl Params {
+    /// TK-776 V2 (§4.5): все механики выключены — каждый ключ каталога `KINDS` в значении «выкл.» (`None` — как в `Params::base()`);
+    /// так опускается граф, из которого убраны блоки. «Стоп от входа» (`s`) и уровни — как в базе (обязательны).
+    pub fn off() -> Params {
+        let mut p = Params::base();
+        for kd in KINDS.iter().filter(|x| !is_vol(x)) {
+            for &(key, _, off) in kd.keys {
+                if let Some(t) = off {
+                    p.set(key, t).expect("значение «выкл.» каталога");
+                }
+            }
+        }
+        p
+    }
+}
+
+struct Blk<'a> {
+    id: &'a str,
+    kd: &'static Kind,
+    p: &'a Map<String, Value>,
+}
+
+/// Провод после разбора: (блок-источник, индекс выхода) → (блок-приёмник, индекс гнезда).
+struct Wire {
+    from: usize,
+    out: usize,
+    to: usize,
+    sock: usize,
+}
+
+fn port_ref(s: &str) -> Result<(&str, &str)> {
+    match s.rsplit_once('.') {
+        Some((b, p)) if !b.is_empty() && !p.is_empty() => Ok((b, p)),
+        _ => bail!("граф: провод «{s}» — ожидалось «<id блока>.<порт>»"),
+    }
+}
+
+/// Значение ключа блока: из `p` или умолчание (`Params::base()`).
+fn key_flag(b: &Blk, key: &str) -> Result<bool> {
+    let v = match b.p.get(key) {
+        Some(v) => v.clone(),
+        None => get(&Params::base(), key)?,
+    };
+    Ok(match v {
+        Value::Bool(x) => x,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        _ => false,
+    })
+}
+
+/// Граф v2 → `Params` (с `validate`).
+pub fn lower(g: &Value) -> Result<Params> {
+    let Some(top) = g.as_object() else {
+        bail!("граф: ожидался объект JSON");
+    };
+    for k in top.keys() {
+        if !["v", "name", "side", "preset", "blocks", "wires", "ui"].contains(&k.as_str()) {
+            bail!("граф: неизвестное поле верхнего уровня «{k}»");
+        }
+    }
+    let empty_arr = Vec::new();
+    let arr = |k: &str| -> Result<&Vec<Value>> {
+        match top.get(k) {
+            None => Ok(&empty_arr),
+            Some(Value::Array(a)) => Ok(a),
+            Some(_) => bail!("граф: «{k}» — ожидался массив"),
+        }
+    };
+    let empty = Map::new();
+    let mut bl: Vec<Blk> = Vec::new();
+    for b in arr("blocks")? {
+        let Some(b) = b.as_object() else {
+            bail!("граф: блок — ожидался объект");
+        };
+        for k in b.keys() {
+            if !["id", "kind", "p", "title", "ui"].contains(&k.as_str()) {
+                bail!("граф: неизвестное поле блока «{k}»");
+            }
+        }
+        let id = b.get("id").and_then(Value::as_str).unwrap_or("");
+        let kind = b.get("kind").and_then(Value::as_str).unwrap_or("");
+        let Some(kd) = kind_of(kind) else {
+            bail!("граф: неизвестный вид блока «{kind}»");
+        };
+        if id.is_empty() {
+            bail!("граф: у блока {kind} нет id");
+        }
+        if bl.iter().any(|x| x.id == id) {
+            bail!("граф: повтор id «{id}»");
+        }
+        if !kd.multi && bl.iter().any(|x| x.kd.kind == kind) {
+            bail!("граф: блок «{}» повторён (один на граф)", kd.title);
+        }
+        let p = match b.get("p") {
+            None => &empty,
+            Some(Value::Object(m)) => m,
+            Some(_) => bail!("граф: {id}.p — ожидался объект"),
+        };
+        for key in p.keys() {
+            if !kd.keys.iter().any(|(k, _, _)| k == key) {
+                bail!("граф: у блока «{}» ({id}) нет ключа «{key}»", kd.title);
+            }
+        }
+        bl.push(Blk { id, kd, p });
+    }
+    let find = |id: &str| bl.iter().position(|b| b.id == id);
+    let mut wires: Vec<Wire> = Vec::new();
+    for w in arr("wires")? {
+        let pair = w.as_array().filter(|a| a.len() == 2);
+        let (Some(a), Some(b)) = (
+            pair.and_then(|a| a[0].as_str()),
+            pair.and_then(|a| a[1].as_str()),
+        ) else {
+            bail!("граф: провод {w} — ожидалось [\"<id>.<выход>\", \"<id>.<гнездо>\"]");
+        };
+        let ((fa, fp), (ta, tp)) = (port_ref(a)?, port_ref(b)?);
+        let (Some(from), Some(to)) = (find(fa), find(ta)) else {
+            bail!(
+                "граф: провод {a} → {b} — нет блока «{}»",
+                if find(fa).is_none() { fa } else { ta }
+            );
+        };
+        let (fk, tk) = (bl[from].kd, bl[to].kd);
+        let Some(out) = fk.outs.iter().position(|(n, _)| *n == fp) else {
+            bail!("граф: у блока «{}» ({fa}) нет выхода «{fp}»", fk.title);
+        };
+        let Some(sock) = tk.ins.iter().position(|x| x.name == tp) else {
+            bail!("граф: у блока «{}» ({ta}) нет гнезда «{tp}»", tk.title);
+        };
+        let (ot, it) = (fk.outs[out].1, tk.ins[sock].ty);
+        if ot != it {
+            bail!(
+                "граф: {a} → {b} — типы не совпадают ({} → {})",
+                ot.name(),
+                it.name()
+            );
+        }
+        if !tk.ins[sock].many && wires.iter().any(|w| w.to == to && w.sock == sock) {
+            bail!("граф: второй провод в гнездо {}: {b}", tk.title);
+        }
+        wires.push(Wire {
+            from,
+            out,
+            to,
+            sock,
+        });
+    }
+    // обязательные гнёзда
+    for (i, b) in bl.iter().enumerate() {
+        for (j, sk) in b.kd.ins.iter().enumerate() {
+            let req = match (sk.req, sk.unless, sk.when) {
+                (true, Some(f), _) => !key_flag(b, f)?,
+                (true, None, _) => true,
+                (false, _, Some(kk)) => key_flag(b, kk)?,
+                (false, _, None) => false,
+            };
+            if req && !wires.iter().any(|w| w.to == i && w.sock == j) {
+                bail!("граф: не подключено: {} · {}", b.kd.title, sk.name);
+            }
+        }
+    }
+    // устройство стратегии
+    let has = |pre: &str| bl.iter().filter(|b| b.kd.kind.starts_with(pre)).count();
+    match has("lvl.") {
+        1 => {}
+        0 => bail!("граф: нет источника уровней — сигналов не будет"),
+        _ => bail!("граф: источник уровней — один на граф"),
+    }
+    if has("ent.") == 0 {
+        bail!("граф: нет входа — сделок не будет");
+    }
+    for kd in KINDS.iter().filter(|x| x.need) {
+        if !bl.iter().any(|b| std::ptr::eq(b.kd, kd)) {
+            bail!("граф: нет блока «{}» — он обязателен", kd.title);
+        }
+    }
+    for (i, b) in bl.iter().enumerate() {
+        let lone = |port: &str| {
+            let o = b.kd.outs.iter().position(|(n, _)| *n == port);
+            o.is_some_and(|o| !wires.iter().any(|w| w.from == i && w.out == o))
+        };
+        if b.kd.kind.starts_with("sens.") && b.kd.kind != "sens.and" && lone("ok") {
+            bail!("граф: не подключено: {} · ok → И (допуск)", b.kd.title);
+        }
+        if b.kd.kind.starts_with("ent.") && lone("lot") {
+            bail!("граф: не подключено: {} · lot → Позиция", b.kd.title);
+        }
+    }
+    let order = topo(&bl, &wires)?;
+    // ключи блоков: «выкл.» для снятых, умолчание базы и `p` для стоящих
+    let base = Params::base();
+    let mut p = Params::off();
+    for &i in &order {
+        let b = &bl[i];
+        if is_vol(b.kd) {
+            continue;
+        }
+        for &(key, ty, _) in b.kd.keys {
+            let v = match b.p.get(key) {
+                Some(v) => v.clone(),
+                None => get(&base, key)?,
+            };
+            if let Some(t) = val_text(b.kd.kind, key, ty, &v)? {
+                p.set(key, &t)
+                    .with_context(|| format!("граф: {}.{key}", b.id))?;
+            }
+        }
+        for &(key, t) in b.kd.fixed {
+            p.set(key, t)?;
+        }
+    }
+    // провода `vol`
+    let spec_of = |i: usize| -> Result<ColSpec> {
+        let b = &bl[i];
+        vol_spec(b.kd.kind, b.p).with_context(|| format!("граф: блок {}", b.id))
+    };
+    let src_into = |kind: &str, sock: &str| -> Result<Option<(ColSpec, String)>> {
+        let Some(to) = bl.iter().position(|b| b.kd.kind == kind) else {
+            return Ok(None);
+        };
+        let j = bl[to]
+            .kd
+            .ins
+            .iter()
+            .position(|x| x.name == sock)
+            .expect("гнездо каталога");
+        match wires.iter().find(|w| w.to == to && w.sock == j) {
+            Some(w) => Ok(Some((
+                spec_of(w.from)?,
+                format!("{} · {sock}", bl[to].kd.title),
+            ))),
+            None => Ok(None),
+        }
+    };
+    let one = |socks: &[(&str, &str)], what: &str| -> Result<Option<ColSpec>> {
+        let mut out: Option<(ColSpec, String)> = None;
+        for &(kind, sock) in socks {
+            if let Some((sp, at)) = src_into(kind, sock)? {
+                match &out {
+                    Some((o, a0)) if *o != sp => bail!(
+                        "граф: разные единицы у {what} ({a0} = {o}, {at} = {sp}) — будет в V3"
+                    ),
+                    Some(_) => {}
+                    None => out = Some((sp, at)),
+                }
+            }
+        }
+        Ok(out.map(|x| x.0))
+    };
+    if let Some(sp) = one(GATE_SOCKS, "живости")? {
+        match sp {
+            ColSpec::Natr(n) if VOL_PERIODS.contains(&usize::from(n)) => {
+                p.set("natr_p", &n.to_string())?;
+            }
+            _ => p.sig.ug = Some(sp),
+        }
+    }
+    if let Some(sp) = one(EXIT_SOCKS, "выходов")? {
+        match sp {
+            ColSpec::Natr(n) if NATR_PERIODS.contains(&usize::from(n)) => {
+                p.set("natr_exit_p", &n.to_string())?;
+            }
+            _ => p.exit.ue = Some(sp),
+        }
+    }
+    for (kind, sock, key) in [
+        ("sens.zone", "width", "ev"),
+        ("stop.vol", "src", "vs"),
+        ("stop.vol", "regime", "vz"),
+    ] {
+        if let Some((sp, at)) = src_into(kind, sock)? {
+            let Some(c) = vol_code(sp) else {
+                bail!("граф: {at} = {sp} — сейчас только NATR / реализованная 5, 15, 30, 60 (любой источник — V3)");
+            };
+            p.set(key, &c.to_string())?;
+        }
+    }
+    for (kind, sock, want) in [
+        ("sens.volcap", "mera", ColSpec::Rv(60)),
+        ("port.slots", "prio", ColSpec::Natr(30)),
+        ("lvl.slant", "slope", ColSpec::Natr(60)),
+    ] {
+        if let Some((sp, at)) = src_into(kind, sock)? {
+            if sp != want {
+                bail!("граф: {at} = {sp} — сейчас только {want} (любой источник — V3)");
+            }
+        }
+    }
+    p.validate().context("граф: параметры после опускания")?;
+    Ok(p)
+}
+
+/// Код прежних ключей `nf`/`ev`/`vs`/`vz`: 1…4 — NATR 5/15/30/60, 5…8 — реализованная 5/15/30/60.
+fn vol_code(sp: ColSpec) -> Option<u8> {
+    let at = |p: u16| VOL_PERIODS.iter().position(|&x| x == usize::from(p));
+    match sp {
+        ColSpec::Natr(p) => at(p).map(|i| 1 + i as u8),
+        ColSpec::Rv(p) => at(p).map(|i| 5 + i as u8),
+        _ => None,
+    }
+}
+
+/// Порядок блоков по проводам (Кан); цикл — отказ.
+fn topo(bl: &[Blk], wires: &[Wire]) -> Result<Vec<usize>> {
+    let n = bl.len();
+    let mut deg = vec![0usize; n];
+    for w in wires {
+        deg[w.to] += 1;
+    }
+    let mut q: Vec<usize> = (0..n).filter(|&i| deg[i] == 0).collect();
+    let mut out = Vec::with_capacity(n);
+    while let Some(i) = q.pop() {
+        out.push(i);
+        for w in wires.iter().filter(|w| w.from == i) {
+            deg[w.to] -= 1;
+            if deg[w.to] == 0 {
+                q.push(w.to);
+            }
+        }
+    }
+    if out.len() != n {
+        let at: Vec<&str> = (0..n).filter(|&i| deg[i] > 0).map(|i| bl[i].id).collect();
+        bail!("граф: цикл проводов через блоки {at:?}");
+    }
+    Ok(out)
+}
+
+fn ty_name(t: Ty) -> &'static str {
+    match t {
+        Int => "int",
+        Flag => "flag",
+        Milli => "milli",
+        Musd => "musd",
+        Hour => "hour",
+        Str => "str",
+        LoHi => "lohi",
+        OptNum => "optnum",
+        Ty::Spec => "spec",
+    }
+}
+
+/// Параметры источника `vol`: умолчание и допустимое.
+fn vol_param(kind: &str, key: &str) -> (Value, &'static str) {
+    match (kind, key) {
+        ("vol.natr" | "vol.rv", _) => (json!(30), "5|15|30|60"),
+        ("vol.atrw", _) => (json!(30), "2…1440"),
+        ("vol.bbw", "n") => (json!(20), "2…1440"),
+        ("vol.bbw", _) => (json!(2.0), "> 0"),
+        _ => (json!(60), "1…1440"),
+    }
+}
+
+/// `catalog.json` (V2-E → страница): типы портов, группы, виды с гнёздами, выходами и ключами (`def` — умолчание, `off` — значение снятого блока).
+pub fn catalog() -> Result<Value> {
+    let (base, off) = (Params::base(), Params::off());
+    let mut kinds = Map::new();
+    for kd in KINDS {
+        let ins: Vec<Value> = kd
+            .ins
+            .iter()
+            .map(|x| {
+                let mut m =
+                    json!({"name": x.name, "ty": x.ty.name(), "req": x.req, "many": x.many});
+                if let Some(f) = x.unless {
+                    m["unless"] = json!(f);
+                }
+                if let Some(f) = x.when {
+                    m["when"] = json!(f);
+                }
+                m
+            })
+            .collect();
+        let outs: Vec<Value> = kd
+            .outs
+            .iter()
+            .map(|(n, t)| json!({"name": n, "ty": t.name()}))
+            .collect();
+        let mut keys = Vec::new();
+        for &(key, ty, _) in kd.keys {
+            let mut m = json!({"key": key, "ty": ty_name(ty)});
+            if is_vol(kd) {
+                let (d, allowed) = vol_param(kd.kind, key);
+                m["def"] = d;
+                m["off"] = Value::Null;
+                m["allowed"] = json!(allowed);
+            } else {
+                m["def"] = get(&base, key)?;
+                m["off"] = get(&off, key)?;
+            }
+            keys.push(m);
+        }
+        let mut m = json!({"title": kd.title, "group": kd.group, "multi": kd.multi, "need": kd.need,
+                           "ins": ins, "outs": outs, "keys": keys});
+        if !kd.fixed.is_empty() {
+            let f: Map<String, Value> = kd
+                .fixed
+                .iter()
+                .map(|(k, v)| (k.to_string(), json!(v)))
+                .collect();
+            m["fixed"] = Value::Object(f);
+        }
+        kinds.insert(kd.kind.to_string(), m);
+    }
+    let ports: Map<String, Value> = PortTy::ALL
+        .iter()
+        .map(|t| (t.name().to_string(), json!(t.colour())))
+        .collect();
+    Ok(json!({"v": 2, "ports": ports, "groups": GROUPS, "wired_keys": WIRED_KEYS, "kinds": kinds}))
+}
+
+/// Предустановка «по умолчанию» (fx300rk) — только чтение; страница восстанавливает её одной кнопкой.
+pub const DEFAULT_GRAPH: &str = include_str!("default.graph.json");
+
+#[cfg(test)]
+#[path = "v2_tests.rs"]
+mod tests;
