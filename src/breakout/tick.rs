@@ -969,6 +969,9 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         vx_pm: 0,
         hr_min: 0,
         hw_min: 0,
+        nq: 0,
+        nr_m: 0,
+        nb: 1440,
         ..cfg.clone()
     }
 }
@@ -991,6 +994,29 @@ struct Emit<'a> {
     dmax0: Option<i64>,
     /// Нижняя граница зоны входа при `dmax0` для текущей версии цены уровня.
     zone_lo0: i64,
+}
+
+/// TK-756 (`nq`, `nb`): сжатие NATR `r ×1000` сигнальной минуты `t` (−1 — значения нет): `nq = 1` — база `nb` минут, кончающаяся за 30 минут до `t`; `nq = 2` — ATR30 на постановке `t_set` версии цены
+/// (`Level::fresh_at`: подтверждение последнего присоединившегося пивота, не минута экстремума); окна не пересекаются (`t − t_set ≥ 30`). Значение зависит только от минут `< t`.
+pub fn squeeze_of(sym: &Sym, nq: u8, nb: usize, t_set: usize, t: usize) -> i64 {
+    match nq {
+        1 => sym.squeeze(t, t.wrapping_sub(30), nb),
+        2 => sym.squeeze(t, t_set, 30),
+        _ => -1,
+    }
+}
+
+impl Emit<'_> {
+    /// Правило «монеты»: `NATR ≥ natr_min` (как раньше) и, при `nq > 0`, сжатие `0 ≤ r ≤ nr`; без значения `r` правило не сдано.
+    #[inline]
+    fn coin_ok(&self, sym: &Sym, nv: i64, (lv, seg): (&Level, usize), t: usize) -> bool {
+        nv >= 0
+            && nv >= self.natr_min
+            && (self.cfg.nq == 0 || {
+                let r = squeeze_of(sym, self.cfg.nq, self.cfg.nb, lv.fresh_at(seg), t);
+                r >= 0 && r <= self.cfg.nr_m
+            })
+    }
 }
 
 /// `candidates_fg` для группы заданий `cfgs` с одним состоянием уровня (`level_state_key` и сторона равны): состояние (запрет, ложный пробой,
@@ -1020,7 +1046,7 @@ fn gate_stage(
     touched: bool,
 ) -> (u8, u8) {
     let mut mk = 0u8;
-    if !(nv >= 0 && nv >= e.natr_min) {
+    if !e.coin_ok(sym, nv, (lv, seg), t) {
         mk |= 1 << funnel::G_NATR;
     }
     let vx_ok = e.vx.is_none_or(|(v, cap)| {
@@ -1113,12 +1139,17 @@ fn zone_vals(
         }
     }
     let zlo = if zone_lo == i64::MIN { 0 } else { s * zone_lo };
+    // TK-756: значения сжатия NATR ×1000 (−1 — нет) — печатаются всегда, независимо от `nq`: `r24`, `r72` (база 1 / 3 суток), `rl` (`rlife`)
+    let set = lv.fresh_at(seg);
     format!(
-        "natr:{nv};t1h:{};t24:{};set:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo}",
+        "natr:{nv};t1h:{};t24:{};set:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo};r24:{};r72:{};rl:{}",
         sym.pq[t] - sym.pq[t - 60],
         sym.pq[t] - sym.pq[t - 1440],
-        t as i64 - lv.fresh_at(seg) as i64,
+        t as i64 - set as i64,
         last_touch.map_or(-1, |m| t as i64 - m as i64),
+        squeeze_of(sym, 1, 1440, set, t),
+        squeeze_of(sym, 1, 4320, set, t),
+        squeeze_of(sym, 2, 1440, set, t),
     )
 }
 
@@ -1361,8 +1392,7 @@ pub fn candidates_group_fun(
                         }
                     }
                     if hi >= zone_lo
-                        && nv >= 0
-                        && nv >= e.natr_min
+                        && e.coin_ok(sym, nv, (lv, seg), t)
                         && e.vx.is_none_or(|(v, cap)| {
                             let x = i64::from(v[t - 1]);
                             x >= 0 && x <= cap

@@ -22,7 +22,7 @@ type Engine = {state: 'idle' | 'running' | 'busy' | 'error' | 'done'; msg?: stri
 
 function ruleText(U: Uni, t: Theta): string {
   const p: string[] = [];
-  U.axes.forEach((ax, a) => { if (t.q[a] > 0) p.push(ax.steps.length === 1 && !ax.unit ? ax.name : `${ax.name} ≥ ${X.stepLabel(U, a, t.q[a])}`); });
+  U.axes.forEach((ax, a) => { if (t.q[a] > 0) p.push(ax.steps.length === 1 && !ax.unit ? ax.name : `${ax.name} ${X.axSign(U, a)} ${X.stepLabel(U, a, t.q[a])}`); });
   p.push(`зона ≤ ${X.zoneLabel(U, t.zone)}`);
   return p.join(' И ');
 }
@@ -68,7 +68,7 @@ function Hist({U, a, th, entRelax, onSet}: {U: Uni; a: number; th: Theta; entRel
     onSet(i);
   };
   const q = th.q[a], ax = U.axes[a];
-  const label = (i: number) => (i === 0 ? `ниже ${X.stepLabel(U, a, 1)}` : X.stepLabel(U, a, i));
+  const label = (i: number) => X.binLabel(U, a, i);
   return (
     <div className="mt-1" data-fn="hist" data-axis={ax.key}>
       <svg viewBox={`0 0 ${nb * W} ${H + H2}`} preserveAspectRatio="none" className="h-24 w-full cursor-ew-resize touch-none select-none" onPointerDown={e => { drag.current = true; e.currentTarget.setPointerCapture(e.pointerId); pick(e); }} onPointerMove={e => drag.current && pick(e)} onPointerUp={() => { drag.current = false; }}>
@@ -82,7 +82,7 @@ function Hist({U, a, th, entRelax, onSet}: {U: Uni; a: number; th: Theta; entRel
         <line x1={0} x2={nb * W} y1={H + H2 / 2} y2={H + H2 / 2} stroke="currentColor" strokeWidth={0.5} opacity={0.4} vectorEffect="non-scaling-stroke" />
         {q > 0 ? <line x1={q * W} x2={q * W} y1={0} y2={H + H2} stroke="var(--accent)" strokeWidth={2.5} vectorEffect="non-scaling-stroke" /> : null}
       </svg>
-      <div className="flex text-[10px] leading-none text-muted-foreground">{h.bins.map((_, i) => <span key={i} className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-center max-sm:[&:not(:nth-child(4n+1))]:text-transparent">{i === 0 ? '<' : X.stepLabel(U, a, i).replace(' ', '')}</span>)}</div>
+      <div className="flex text-[10px] leading-none text-muted-foreground">{h.bins.map((_, i) => <span key={i} className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-center max-sm:[&:not(:nth-child(4n+1))]:text-transparent">{i === 0 ? (X.axSign(U, a) === '≤' ? '>' : '<') : X.stepLabel(U, a, i).replace(' ', '')}</span>)}</div>
     </div>
   );
 }
@@ -237,7 +237,7 @@ export function Builder() {
                 </select>
                 {bin ? <Btn className={cn(q > 0 && 'bg-accent font-semibold')} onClick={() => setQ(a, q > 0 ? 0 : 1)}>{q > 0 ? 'да (нужно)' : 'выкл.'}</Btn> : (
                   <>
-                    <span className="text-sm">≥</span>
+                    <span className="text-sm">{X.axSign(U, a)}</span>
                     <Btn onClick={() => setQ(a, Math.max(0, q - 1))} disabled={q === 0} aria-label="меньше">◀</Btn>
                     <select className="rounded border bg-card px-1 py-0.5 text-sm tabular-nums" value={q} onChange={e => setQ(a, Number(e.target.value))} data-fn="thr">
                       {['выкл.', ...ax.steps.map((_, i) => X.stepLabel(U, a, i + 1))].map((t, i) => <option key={i} value={i}>{t}</option>)}
@@ -250,7 +250,7 @@ export function Builder() {
                 <Btn className="ml-auto" onClick={() => dropRule(a)} title="убрать правило" aria-label="убрать правило">×</Btn>
               </div>
               {!bin ? <Hist U={U} a={a} th={th} entRelax={offs[a] ?? X.entries(U, th, a)} onSet={q2 => setQ(a, q2)} /> : null}
-              {lad === a ? <Ladder U={U} rows={X.ladder(U, th, a, live)} cur={q} label={i => (i === 0 ? 'выкл.' : '≥ ' + X.stepLabel(U, a, i))} onPick={i => setQ(a, i)} /> : null}
+              {lad === a ? <Ladder U={U} rows={X.ladder(U, th, a, live)} cur={q} label={i => (i === 0 ? 'выкл.' : X.axSign(U, a) + ' ' + X.stepLabel(U, a, i))} onPick={i => setQ(a, i)} /> : null}
             </div>
           );
         })}
@@ -332,7 +332,7 @@ export function Builder() {
                 const o = offSum[a]!, n = X.cutBy(offs[a]!, ent).length;
                 return (
                   <TableRow key={a} className={cn('cursor-pointer', cutAxis === a && 'bg-accent font-semibold')} data-cut={U.axes[a].key} onClick={() => { setCutAxis(cutAxis === a ? null : a); setCutPage(0); }}>
-                    <TableCell className="whitespace-normal">{U.axes[a].name}{U.axes[a].steps.length > 1 || U.axes[a].unit ? ` ≥ ${X.stepLabel(U, a, th.q[a])}` : ''}</TableCell>
+                    <TableCell className="whitespace-normal">{U.axes[a].name}{U.axes[a].steps.length > 1 || U.axes[a].unit ? ` ${X.axSign(U, a)} ${X.stepLabel(U, a, th.q[a])}` : ''}</TableCell>
                     <TableCell className="text-right tabular-nums">{ints(n)}</TableCell>
                     <TableCell className="text-right tabular-nums">{ints(o.trades)}</TableCell>
                     <TableCell className="text-right tabular-nums">{money(o.sum, 2)}</TableCell>
@@ -452,7 +452,7 @@ function CutList({U, th, a, off, base, page, setPage}: {U: Uni; th: Theta; a: nu
                 <Fragment key={i}>
                   <TableRow className="cursor-pointer" onClick={() => setOpen(open === i ? null : i)}>
                     <TableCell className="whitespace-normal"><b>{U.syms[U.S.s[i]].replace(/USDT$/, '')}</b> <span className="text-muted-foreground">{trDT(U.R.e[r] * 1000)}</span></TableCell>
-                    <TableCell className="whitespace-normal">{X.unq(U.R.q[r], a) === 0 ? `ниже ${X.stepLabel(U, a, 1)}` : X.stepLabel(U, a, X.unq(U.R.q[r], a))} (нужно {X.stepLabel(U, a, th.q[a])})</TableCell>
+                    <TableCell className="whitespace-normal">{X.binLabel(U, a, X.unq(U.R.q[r], a))} (нужно {X.stepLabel(U, a, th.q[a])})</TableCell>
                     <TableCell className="text-right tabular-nums">{money(U.R.n[r] / 10000, 2)}</TableCell>
                   </TableRow>
                   {open === i ? <TableRow className="hover:bg-transparent"><TableCell colSpan={3} className="whitespace-normal bg-muted/30 p-0"><SetupView U={U} setup={i} entryMs={U.R.e[r] * 1000} /></TableCell></TableRow> : null}

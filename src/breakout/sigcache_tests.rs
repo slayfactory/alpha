@@ -47,6 +47,7 @@ fn cfg_key_text_changes_with_every_field() {
         ("ev", Box::new(|c| c.ev += 1)),
         ("vx_pm", Box::new(|c| c.vx_pm += 1)),
         ("hw_min", Box::new(|c| c.hw_min += 1)),
+        ("nq", Box::new(|c| c.nq += 1)),
     ];
     let t0 = cfg_key_text(&base);
     assert_eq!(t0, cfg_key_text(&base.clone()));

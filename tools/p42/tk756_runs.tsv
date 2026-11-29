@@ -1,0 +1,13 @@
+# TK-756: манифест прогонов (id, keep, ключи поверх V0nt). База — v1-own (TK-747/749). Предрегистрация — PS-1093, L-560.
+# B0 — база (NATR ≥ 0,40 %), B1 — NATR выкл.; T1…T6 — nq=1 nb=1440 natr_min=0, nr 500…1000; T7 — r72; T8 — rlife; T9 — пол 0,10 % при лучшем nr (строка дописывается после T1…T6)
+B0	1	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0
+B1	1	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0
+T1	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=500
+T2	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=600
+T3	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=700
+T4	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=800
+T5	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=900
+T6	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=1440 nr=1000
+T7	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=1 nb=4320 nr=800
+T8	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0 nq=2 nr=800
+T9	0	fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0 natr_min=0.1 nq=1 nb=1440 nr=700
