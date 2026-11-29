@@ -575,10 +575,16 @@ impl Sym {
     /// в коротком окне меньше половины минут с данными (< 15 из 30), в базе меньше половины (< `base_len / 2`), ATR базы равен нулю.
     pub fn squeeze(&self, t: usize, base_end: usize, base_len: usize) -> i64 {
         const SHORT: usize = 30;
-        if t < SHORT || t > N_MIN || base_len == 0 || base_end < base_len || base_end + SHORT > t {
+        if !(SHORT..=N_MIN).contains(&t)
+            || base_len == 0
+            || base_end < base_len
+            || base_end + SHORT > t
+        {
             return -1;
         }
-        let (trp, cnt) = self.trs.get_or_init(|| tr_prefix(&self.o, &self.h, &self.l, &self.c));
+        let (trp, cnt) = self
+            .trs
+            .get_or_init(|| tr_prefix(&self.o, &self.h, &self.l, &self.c));
         let (ks, kb) = (
             u64::from(cnt[t] - cnt[t - SHORT]),
             u64::from(cnt[base_end] - cnt[base_end - base_len]),
@@ -586,7 +592,10 @@ impl Sym {
         if ks * 2 < SHORT as u64 || kb * 2 < base_len as u64 {
             return -1;
         }
-        let (ss, sb) = (trp[t] - trp[t - SHORT], trp[base_end] - trp[base_end - base_len]);
+        let (ss, sb) = (
+            trp[t] - trp[t - SHORT],
+            trp[base_end] - trp[base_end - base_len],
+        );
         if sb <= 0 {
             return -1;
         }

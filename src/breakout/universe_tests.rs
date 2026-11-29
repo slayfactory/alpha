@@ -9,13 +9,13 @@ fn q(v: [u8; NAX]) -> [u8; NAX] {
 
 #[test]
 fn pareto_keeps_only_minutes_not_covered_by_earlier() {
-    // оси: natr, t1h, t24, wait, share, touch, close
+    // оси: natr, t1h, t24, wait, share, touch, close, r24, r72, rlife
     let rows = [
-        (0b11u16, q([3, 2, 1, 0, 0, 0, 1])), // первая — на обеих ступенях зоны
-        (0b11, q([3, 2, 1, 0, 0, 0, 1])),    // равная первой — не нужна
-        (0b11, q([4, 1, 1, 0, 0, 0, 1])),    // выше по NATR, ниже по обороту — нужна
-        (0b01, q([3, 2, 1, 1, 0, 0, 1])),    // выше по ожиданию, но только ступень 0 — нужна там
-        (0b10, q([2, 1, 0, 0, 0, 0, 0])),    // ниже первой — не нужна (ступень 1)
+        (0b11u16, q([3, 2, 1, 0, 0, 0, 1, 0, 0, 0])), // первая — на обеих ступенях зоны
+        (0b11, q([3, 2, 1, 0, 0, 0, 1, 0, 0, 0])),    // равная первой — не нужна
+        (0b11, q([4, 1, 1, 0, 0, 0, 1, 0, 0, 0])),    // выше по NATR, ниже по обороту — нужна
+        (0b01, q([3, 2, 1, 1, 0, 0, 1, 0, 0, 0])), // выше по ожиданию, но только ступень 0 — нужна там
+        (0b10, q([2, 1, 0, 0, 0, 0, 0, 0, 0, 0])), // ниже первой — не нужна (ступень 1)
     ];
     let k = pareto(&rows);
     assert_eq!(k, vec![0b11, 0, 0b11, 0b01, 0]);
@@ -93,4 +93,20 @@ fn settle_without_rejections_simulates_front_once() {
     assert_eq!(rounds, 1);
     assert_eq!(km, vec![vec![0b11, 0, 0b01]]);
     assert_eq!(st, vec![vec![1, 0, 1]]);
+}
+
+#[test]
+fn squeeze_axes_are_named_in_the_headers_and_steps_go_from_loose_to_strict() {
+    use super::universe::{AX_NAMES, ROW_HEADER, RS, SETUP_HEADER};
+    for h in [ROW_HEADER, SETUP_HEADER] {
+        let cols: Vec<&str> = h.trim_end().split(',').collect();
+        for a in AX_NAMES {
+            assert!(cols.contains(&a), "{a} в заголовке");
+        }
+    }
+    assert_eq!(NAX, 10);
+    assert!(
+        RS.windows(2).all(|w| w[0] > w[1]),
+        "от мягкой (1,0) к жёсткой (0,5)"
+    );
 }

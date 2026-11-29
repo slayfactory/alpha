@@ -13,6 +13,7 @@ use super::data::Sym;
 use super::funnel::{self, FunLocal};
 use super::levels::Level;
 use super::params::{Params, PortCfg, SigCfg};
+use super::tick::squeeze_of;
 use super::tick::{
     mul_div, run_tick_xb, signals_for_coin, TSig, TickCtr, TickResult, TickTrade, TradeSrc,
 };
@@ -45,9 +46,14 @@ pub const SHARE: [usize; 3] = [10, 25, 50];
 /// Окно проторговки, касания и закрытия у уровня вселенной (ключи `fk`, `fb`).
 pub const FK: usize = 30;
 pub const FB: &str = "1";
-/// Оси вектора: NATR, оборот час, оборот сутки, ожидание, доля, касание за `FK` минут (`ft=1`), нет закрытия на уровне или за ним за `FK` минут (`fc=1`).
-pub const NAX: usize = 7;
-pub const AX_NAMES: [&str; NAX] = ["natr", "t1h", "t24", "wait", "share", "touch", "close"];
+/// TK-756: ступени сжатия NATR `R ×1000` (правило `r ≤ R`) — от мягкой к жёсткой (1,0 … 0,5): минута сдаёт ступень `j`, если `r ≤ RS[j]`, значит сданные ступени — префикс (как у осей «не меньше»).
+pub const RS: [i64; 6] = [1000, 900, 800, 700, 600, 500];
+/// Оси вектора: NATR, оборот час, оборот сутки, ожидание, доля, касание за `FK` минут (`ft=1`), нет закрытия на уровне или за ним за `FK` минут (`fc=1`);
+/// TK-756: сжатие NATR к базе суток `r24`, трёх суток `r72` и к постановке уровня `rlife` (правило «не больше»: ступени `RS`).
+pub const NAX: usize = 10;
+pub const AX_NAMES: [&str; NAX] = [
+    "natr", "t1h", "t24", "wait", "share", "touch", "close", "r24", "r72", "rlife",
+];
 
 static ON: AtomicBool = AtomicBool::new(false);
 static ROWS: Mutex<Vec<(String, Vec<UniRec>)>> = Mutex::new(Vec::new());
@@ -125,6 +131,9 @@ pub fn quant(
             SHARE.len() as u8,
             1,
             1,
+            RS.len() as u8,
+            RS.len() as u8,
+            RS.len() as u8,
         ];
     }
     let lim = mul_div(lp.abs(), cfg.fr_b_pm, 100_000) as i64;
@@ -141,7 +150,16 @@ pub fn quant(
             n_in += 1;
         }
     }
-    let wait = t as i64 - lv.fresh_at(seg) as i64;
+    let set = lv.fresh_at(seg);
+    let wait = t as i64 - set as i64;
+    // TK-756: сжатие NATR — число ступеней `RS`, которые сдаёт `r`; нет значения — ни одной
+    let rq = |r: i64| {
+        if r < 0 {
+            0
+        } else {
+            RS.iter().filter(|&&x| r <= x).count() as u8
+        }
+    };
     [
         n(&g.natr, nv),
         n(&g.t1h, sym.pq[t] - sym.pq[t - 60]),
@@ -153,6 +171,9 @@ pub fn quant(
             .count() as u8,
         u8::from(last_touch.is_some_and(|m| m + cfg.fr_k >= t)),
         u8::from(!beyond),
+        rq(squeeze_of(sym, 1, 1440, set, t)),
+        rq(squeeze_of(sym, 1, 4320, set, t)),
+        rq(squeeze_of(sym, 2, 1440, set, t)),
     ]
 }
 
@@ -238,6 +259,9 @@ pub fn jobs(base: &SigCfg, side: Side) -> Result<Vec<(SigCfg, Side)>> {
         .map(|z| {
             let mut c = base.clone();
             c.natr_min_pm = 0;
+            c.nq = 0; // TK-756: сжатие NATR — оси вектора, не правило задания
+            c.nr_m = 0;
+            c.nb = 1440;
             c.t1h_u = 0;
             c.t24_u = 0;
             c.fw_min = 1;
@@ -253,11 +277,11 @@ pub fn jobs(base: &SigCfg, side: Side) -> Result<Vec<(SigCfg, Side)>> {
         .collect())
 }
 
-/// Строка вселенной: `sym,level,t,sig_ms,zmask,kmask,q0..q6,entry_ms,exit_ms,entry_px,kind,takes,net,dist`.
-pub const ROW_HEADER: &str = "sym,level,t,sig_ms,zmask,kmask,natr,t1h,t24,wait,share,touch,close,entry_ms,exit_ms,entry_px,kind,takes,net,dist\n";
-/// Сетап: `sym,level,first_t,n_cand,n_sig,n_sim,n_front,q0..q6` — вектор на первой минуте в зоне (самая широкая ступень); `n_sim` — сигналов, по которым моделировалась сделка.
+/// Строка вселенной: `sym,level,t,sig_ms,zmask,kmask,q0..q9,entry_ms,exit_ms,entry_px,kind,takes,net,dist`.
+pub const ROW_HEADER: &str = "sym,level,t,sig_ms,zmask,kmask,natr,t1h,t24,wait,share,touch,close,r24,r72,rlife,entry_ms,exit_ms,entry_px,kind,takes,net,dist\n";
+/// Сетап: `sym,level,first_t,n_cand,n_sig,n_sim,n_front,q0..q9` — вектор на первой минуте в зоне (самая широкая ступень); `n_sim` — сигналов, по которым моделировалась сделка.
 pub const SETUP_HEADER: &str =
-    "sym,level,first_t,n_cand,n_sig,n_sim,n_front,natr,t1h,t24,wait,share,touch,close\n";
+    "sym,level,first_t,n_cand,n_sig,n_sim,n_front,natr,t1h,t24,wait,share,touch,close,r24,r72,rlife\n";
 
 /// Строка уровня для границы Парето: ступени зоны и квантованный вектор.
 pub type PRow = (u16, [u8; NAX]);
@@ -437,7 +461,7 @@ fn coin(
             };
             let _ = writeln!(
                 co.text,
-                "{name},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.6},{}",
+                "{name},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.6},{}",
                 sg.level,
                 sg.t,
                 sg.ms,
@@ -450,6 +474,9 @@ fn coin(
                 q[4],
                 q[5],
                 q[6],
+                q[7],
+                q[8],
+                q[9],
                 tr.entry_ms,
                 tr.exit_ms,
                 tr.entry_px,
@@ -463,7 +490,7 @@ fn coin(
         if let Some((ft, fq, nc)) = firsts.get(lv) {
             let _ = writeln!(
                 co.stext,
-                "{name},{lv},{ft},{nc},{},{n_sim},{nf},{},{},{},{},{},{},{}",
+                "{name},{lv},{ft},{nc},{},{n_sim},{nf},{},{},{},{},{},{},{},{},{},{}",
                 rows[l].len(),
                 fq[0],
                 fq[1],
@@ -471,7 +498,10 @@ fn coin(
                 fq[3],
                 fq[4],
                 fq[5],
-                fq[6]
+                fq[6],
+                fq[7],
+                fq[8],
+                fq[9]
             );
         }
         co.n_front += nf;
