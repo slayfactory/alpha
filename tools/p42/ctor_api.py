@@ -38,7 +38,7 @@ STEPS = 6      # строк «ШАГ» в логе прогона: клетка,
 RUN_MAX_SEC = 1800
 TAG_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_]{1,24}$")
-VAL_RE = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+VAL_RE = re.compile(r"^[A-Za-z0-9_.-]{0,40}$")      # пустая строка — признак не задан (`fa` выгрузки движка)
 KEYS_RE = re.compile(r"^[A-Za-z0-9_=. -]{0,8000}$")
 TOP = {"v", "name", "side", "src", "ind", "sens", "act", "ui"}      # поля графа и блока — как у движка (TK-776a, graph.rs: лишнее — отказ)
 BLK = {"id", "kind", "p", "in", "title", "ui"}

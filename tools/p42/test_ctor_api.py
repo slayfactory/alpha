@@ -92,6 +92,7 @@ exit 2
 def test_check_graph(env):
     api, _, _ = env
     assert api.check_graph(graph(), "k1") is None
+    g = graph(); g["sens"][0]["p"]["fa"] = ""; assert api.check_graph(g, "k1") is None      # выгрузка движка: fa = "" (признак не задан)
     assert api.check_graph(graph(e2="0.05 fw=1"), "k1")      # пробел в значении — отказ
     assert api.check_graph(graph(**{"e 2": 1}), "k1")
     g = graph(); g["act"].append(dict(g["act"][0])); assert api.check_graph(g, "k1")      # повтор метки
