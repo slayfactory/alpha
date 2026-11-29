@@ -2,8 +2,8 @@
 // Заявка = отрезки по цене от выставления до исполнения / снятия (пересчёт цены — новый отрезок), отметка исполнения — круг размером по доле ставки; уровни сетапа — линии со времени рождения / пивота.
 import type {ISeriesPrimitivePaneRenderer, ISeriesPrimitivePaneView, ISeriesApi, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time} from 'lightweight-charts';
 import {GMT4} from '@/lib/bars';
-import {trPx} from '@/lib/fmt';
-import {GRPS, lvLabel, lvTip, ordTip, type Grp, type Lv, type Ord} from '@/lib/orders';
+import {trPx, trPxF} from '@/lib/fmt';
+import {FILL_SHORT, GRPS, lvLabel, lvTip, ordTip, type Grp, type Lv, type Ord} from '@/lib/orders';
 import {lowerBound, type Book} from '@/lib/book';
 
 export type OvColors = {grp: Record<Grp, string>; setup: string; pivot: string; card: string; fg: string; buy: string; sell: string};      // buy / sell — цвета агрессора на ленте (TK-753)
@@ -184,10 +184,15 @@ export class Overlay implements ISeriesPrimitive<Time> {
     // заявки
     const segsBy = new Map<Ord, Seg2[]>();
     for (const s of L.segs) { inc(dr.seg, s.o.grp); (segsBy.get(s.o) || segsBy.set(s.o, []).get(s.o)!).push(s); }
+    const stopSeen = new Set<string>();
     for (const [o, ss] of segsBy) {
       const color = col.grp[o.grp];
+      if (o.role === 'stop') {      // TK-771: стоп подписан ценой и исходом — линия живёт, пока заявка стоит, даже если её не задело
+        const l = ss[ss.length - 1], px = trPxF(o.segs[o.segs.length - 1].px), key = px + o.kind;
+        if (!stopSeen.has(key)) { stopSeen.add(key); labels.push({y: l.y, x: Math.min(l.x1, L.W - 4), text: 'стоп ' + px + (o.kind === 'f' ? ' · сработал' : ' · не сработал'), color}); }
+      }
       ss.forEach((s, i) => {
-        c.strokeStyle = color; c.lineWidth = o.kind === 'f' ? 1.8 : 1.2;
+        c.strokeStyle = color; c.lineWidth = o.kind === 'f' ? 1.8 : o.role === 'stop' ? 1.6 : 1.2;
         c.setLineDash(o.kind === 'f' || i + 1 < ss.length ? [] : o.kind === 'c' ? [5, 3] : [2, 3]);
         c.beginPath(); c.moveTo(s.x0, s.y); c.lineTo(s.x1, s.y); c.stroke(); c.setLineDash([]);
         if (i + 1 < ss.length) {      // пересчёт цены: тонкая вертикаль к следующему отрезку
@@ -213,6 +218,17 @@ export class Overlay implements ISeriesPrimitive<Time> {
       c.beginPath();
       if (f.o.grp === 'e2') { c.fillStyle = rgba(color, 0.15); c.strokeStyle = color; c.lineWidth = 2.5; c.arc(f.x, f.y, f.r + 2.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
       else { c.fillStyle = color; c.strokeStyle = col.card; c.lineWidth = 1.5; c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    }
+    // TK-771: подпись у каждого исполнения (вход, тейк N, возврат за уровень, стоп / трейл…): справа от круга, при тесноте — выше / ниже; не налезает на уже поставленные подписи
+    c.font = '10.5px Inter, ui-sans-serif, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    type Bx = {x0: number; x1: number; y0: number; y1: number};
+    const boxes: Bx[] = [], free = (b: Bx) => !boxes.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
+    for (const f of fills.slice().sort((a, b) => a.x - b.x || a.y - b.y)) {
+      const text = FILL_SHORT(f.o), w = c.measureText(text).width, gap = f.r + 5, left = f.x + gap + w > L.W - 2 && f.x - gap - w > 2, x0 = left ? f.x - gap - w : f.x + gap;
+      const dys = [0, -12, 12, -24, 24, -36, 36, -48, 48];
+      const dy = dys.find(d => free({x0, x1: x0 + w, y0: f.y + d - 6, y1: f.y + d + 6})) ?? 0;
+      boxes.push({x0, x1: x0 + w, y0: f.y + dy - 6, y1: f.y + dy + 6});
+      c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(text, x0, f.y + dy); c.fillStyle = col.grp[f.o.grp]; c.fillText(text, x0, f.y + dy);
     }
     c.restore();
     this.drawn = dr;

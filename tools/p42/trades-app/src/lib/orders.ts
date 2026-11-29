@@ -101,3 +101,33 @@ export const ordTip = (o: Ord, s: Seg, si: number, fill: boolean): string[] => {
   if (si === o.segs.length - 1 && o.kind !== 'f') a.push(`${END_RU[o.kind]}${o.note ? ': ' + noteRu(o.note) : ''}`);
   return a;
 };
+
+// TK-771: исполнения сделки — каждая исполненная заявка (вход, тейки, возврат за уровень, стоп / трейл, прочие выходы) с временем, ценой, долей ставки и $ части.
+// $ части выхода = размер × (вход лота − цена выхода) / вход лота (шорт, цены простые) − доля комиссий пропорционально размеру; строки выходов в сумме дают P&L сделки.
+export const FILL_SHORT = (o: Ord): string => {
+  if (o.grp === 'e1') return 'вход';
+  if (o.grp === 'e2') return 'вход 2';
+  if (o.grp === 'take') return 'тейк ' + o.role.slice(4);
+  if (o.grp === 'rt') return 'возврат за уровень';
+  if (o.grp === 'stop') return o.note === 'trail' ? 'трейл' : o.note === 'be' ? 'безубыток' : 'стоп';
+  return ({nx: 'выход nx', tu: 'выход tu', tx: 'выход tx', trail_limit: 'лимитный трейл', exit: 'конец данных'} as Record<string, string>)[o.role] || o.role;
+};
+export type FillRow = {t: number; what: string; px: number; share: number; usd: number | null; entry: boolean};
+export function fillRows(ords: Ord[], fees: number, stake: number): {rows: FillRow[]; sum: number} {
+  const f = ords.filter(o => o.kind === 'f' && o.fsz > 0), entry = new Map<number, number>();
+  for (const o of f) if (o.grp === 'e1' || o.grp === 'e2') entry.set(o.lot, o.endPx);
+  const ex = f.filter(o => o.grp !== 'e1' && o.grp !== 'e2'), tot = ex.reduce((a, o) => a + o.fsz, 0);
+  const two = new Set(f.map(o => o.lot)).size > 1;
+  const rows: FillRow[] = f.map(o => {
+    const inn = o.grp === 'e1' || o.grp === 'e2', e = entry.get(o.lot);
+    const usd = inn ? null : (e ? o.fsz * (e - o.endPx) / e : 0) - (tot > 0 ? fees * o.fsz / tot : 0);
+    return {t: o.end, what: FILL_SHORT(o) + (two && !inn && o.grp !== 'rt' && o.grp !== 'other' ? ' · лот ' + (o.lot + 1) : ''), px: o.endPx, share: o.fsz / stake * 100, usd, entry: inn};
+  }).sort((a, b) => a.t - b.t || (a.entry === b.entry ? 0 : a.entry ? -1 : 1));
+  return {rows, sum: rows.reduce((a, r) => a + (r.usd ?? 0), 0)};
+}
+/** стоп-линии сделки: цена выставления, сдвиг (если был), сработал ли */
+export function stopInfo(ords: Ord[]): {lot: number; px: number; last: number; hit: boolean}[] {
+  return ords.filter(o => o.role === 'stop').map(o => ({lot: o.lot, px: o.segs[0].px, last: o.segs[o.segs.length - 1].px, hit: o.kind === 'f'}));
+}
+/** время с секундами, дд.мм чч:мм:сс (GMT+4) */
+export const fmtSec = (ms: number) => fmtMs(ms).slice(0, -4);
