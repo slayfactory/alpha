@@ -10,8 +10,8 @@
 //! Фаза 2 (`run_tick`): портфель (как `portfolio::run`, но в мс) и исход сделки по сделкам (`simulate_tick`).
 
 use super::data::{
-    day_string, parse_dec, Sym, COUNT_DAYS, DAYS_TOTAL, HALF_DAYS, MIN_MS, N_MIN, SCALE, START_DAY,
-    START_MIN,
+    day_string, parse_dec, ColSpec, Sym, COUNT_DAYS, DAYS_TOTAL, HALF_DAYS, MIN_MS, N_MIN, SCALE,
+    START_DAY, START_MIN,
 };
 use super::funnel::{self, FunLocal};
 use super::jline::{JLine, JPar};
@@ -22,7 +22,10 @@ use super::orders::{
     OID_EL, OID_EXIT, OID_NX, OID_RT, OID_STOP, OID_TRL, OID_TU, OID_TX, TY_COND, TY_LIMIT,
     TY_MARKET, TY_STOP,
 };
-use super::params::{ExitCfg, LevelCfg, PortCfg, SigCfg};
+use super::params::{
+    ExitCfg, LevelCfg, PortCfg, SigCfg, N_UNITS, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP, U_TR,
+    U_XB,
+};
 use super::portfolio::Settled;
 use super::store::{DayHead, DayTrades, QtyRaw, SrcMeta, TickStore};
 use super::trade::{frac, ExitKind, NOTIONAL_U};
@@ -1056,6 +1059,8 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         // TK-761: `ra`/`raw` — условие выдачи задания; `fq`/`fqb` — цепь проторговки ведётся в проходе (остаются в ключе)
         ra_pm: 0,
         ra_w: 0,
+        evc: None,
+        uvx: None,
         ..cfg.clone()
     }
 }
@@ -1300,11 +1305,11 @@ pub fn candidates_group_fun(
                 (None, Some((c.e_pm * 1000).min(track)))
             } else {
                 let ub = (c.eh_pm >= 0 && track >= 0).then(|| (c.eh_pm * 1000).min(track));
-                (Some(sym.vol_for(c.ev)?), ub)
+                (Some(sym.vol_src(c.ev, c.evc)?), ub)
             };
-            // TK-738: потолок RV60 — ряд источника 8, нет ряда — задания нет (как у `nf`, `ev`)
+            // TK-738: потолок RV60 — ряд источника 8 (TK-776 V3: или `uvx`), нет ряда — задания нет (как у `nf`, `ev`)
             let vx = if c.vx_pm != 0 {
-                Some((sym.vol_for(8)?, c.vx_pm * 1000))
+                Some((sym.vol_src(8, c.uvx)?, c.vx_pm * 1000))
             } else {
                 None
             };
@@ -1909,7 +1914,8 @@ pub fn zone_at(sym: &Sym, cfg: &SigCfg, t: usize) -> Option<i64> {
     let v = if cfg.ev == 0 || t == 0 {
         -1
     } else {
-        sym.vol_for(cfg.ev).map_or(-1, |v| i64::from(v[t - 1]))
+        sym.vol_src(cfg.ev, cfg.evc)
+            .map_or(-1, |v| i64::from(v[t - 1]))
     };
     cfg.zone_e8(v)
 }
@@ -2203,6 +2209,62 @@ pub fn exit_natr(sym: &Sym, ex: &ExitCfg, t: usize) -> i64 {
     col.map_or(-1, |v| i64::from(v[t - 1 + usize::from(ex.natr_src)]))
 }
 
+/// TK-776 V3 (arch-776v3 §4.4): единицы механик выхода на входе (доля цены ×1e8, −1 — нет значения): `base` — единица выхода (`exit_natr`:
+/// `ue` или NATR `natr_exit_p`), `v[U_*]` — единица механики (`ExitCfg::um`; не задана — `base`). Без `u*` все слоты равны `base` — прежний счёт.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Units {
+    pub base: i64,
+    pub v: [i64; N_UNITS],
+}
+
+impl From<i64> for Units {
+    fn from(n: i64) -> Units {
+        Units {
+            base: n,
+            v: [n; N_UNITS],
+        }
+    }
+}
+
+impl Units {
+    /// Вход возможен: у каждой включённой механики (`unit_used`) единица > 0; ни одной включённой — единица выхода > 0. Без `u*` — прежнее `natr > 0`.
+    pub fn ok(&self, ex: &ExitCfg, xb: bool) -> bool {
+        let used = unit_used(ex, xb);
+        if !used.contains(&true) {
+            return self.base > 0;
+        }
+        used.iter().zip(self.v).all(|(&on, u)| !on || u > 0)
+    }
+}
+
+/// TK-776 V3: механики, которые читают свою единицу при данном `ExitCfg` (индексы `U_*`); `xb` — вход за уровнем включён (`Params::xb > 0`).
+pub fn unit_used(ex: &ExitCfg, xb: bool) -> [bool; N_UNITS] {
+    let mut u = [false; N_UNITS];
+    u[U_TP] = !ex.tpp;
+    u[U_TR] = ex.tr && !ex.trp;
+    u[U_SN] = ex.sn_m > 0;
+    u[U_LS] = ex.ls_m > 0 || ex.be_mode == 3;
+    u[U_SL] = ex.sl_m > 0;
+    u[U_CW] = ex.cs_w > 0;
+    u[U_TNO] = ex.tn_pct > 0;
+    u[U_NX] = ex.nx_m > 0;
+    u[U_XB] = xb;
+    u
+}
+
+/// TK-776 V3: единицы механик выхода сигнала на минуте `t` (та же минута, что у `exit_natr`: `t−1` или, при `ns = 1`, `t`).
+pub fn exit_units(sym: &Sym, ex: &ExitCfg, t: usize) -> Units {
+    let mut u = Units::from(exit_natr(sym, ex, t));
+    for (slot, spec) in u.v.iter_mut().zip(ex.um) {
+        if let Some(sp) = spec {
+            *slot = sym
+                .col(sp)
+                .map_or(-1, |v| i64::from(v[t - 1 + usize::from(ex.natr_src)]));
+        }
+    }
+    u
+}
+
 /// Цена версии уровня на сигнале и дальний край зоны (длинная рама) — для выходов от уровня (§13.19).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LevelCtx {
@@ -2218,8 +2280,8 @@ pub struct LevelCtx {
 }
 
 /// TK-676: значение источника волатильности `src` (коды `vs`) на закрытой минутке `t−1` сигнала в минуту `t`; −1 — нет значения.
-fn vol_at(sym: &Sym, src: u8, t: usize) -> i64 {
-    sym.vol_for(src).map_or(-1, |v| i64::from(v[t - 1]))
+fn vol_at(sym: &Sym, src: u8, c: Option<ColSpec>, t: usize) -> i64 {
+    sym.vol_src(src, c).map_or(-1, |v| i64::from(v[t - 1]))
 }
 
 /// §13.31: диапазон проторговки — минимум low и максимум high (длинная рама, `s` — сторона) закрытых минут `t−w … t−1` с данными; минуты без данных пропускаются;
@@ -2252,12 +2314,12 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         far: sg.far,
         rng: cons_range(sym, side.s(), sg.t as usize, ex.cs_w as usize),
         vol: if ex.vf != 0 {
-            vol_at(sym, ex.vs, sg.t as usize)
+            vol_at(sym, ex.vs, ex.vsc, sg.t as usize)
         } else {
             -1
         },
         volz: if ex.vz != 0 {
-            vol_at(sym, ex.vz, sg.t as usize)
+            vol_at(sym, ex.vz, ex.vzc, sg.t as usize)
         } else {
             -1
         },
@@ -2378,15 +2440,16 @@ impl Pos {
         e: i64,
         p0: i64,
         entry_ms: i64,
-        natr_e8: i64,
+        u: Units,
         ex: &ExitCfg,
         lc: Option<LevelCtx>,
         notional: i64,
         stop_px: Option<i64>,
     ) -> Pos {
         let ea = e.abs();
-        let nat = |x_m: i64| -> i64 {
-            (i128::from(ea) * i128::from(natr_e8) * i128::from(x_m) / (i128::from(SCALE) * 1000))
+        // TK-776 V3: расстояние `x_m` тысячных единицы механики `k` (`U_*`)
+        let nat = |k: usize, x_m: i64| -> i64 {
+            (i128::from(ea) * i128::from(u.v[k]) * i128::from(x_m) / (i128::from(SCALE) * 1000))
                 as i64
         };
         let n = ex.n_tp as i64;
@@ -2406,21 +2469,21 @@ impl Pos {
         let mut be_lvl = None;
         if let Some(l) = lc {
             if ex.ls_m > 0 {
-                stop_base = stop_base.max(e.min(l.far) - nat(ex.ls_m));
+                stop_base = stop_base.max(e.min(l.far) - nat(U_LS, ex.ls_m));
             }
             // §13.31: стоп за проторговкой (`cw`) — если ширина диапазона в допуске `[cl, ch]` NATR; иначе запасной резиновый стоп от уровня (`sl`)
             let mut cons_ok = false;
             if ex.cs_w > 0 {
                 if let Some((rlo, rhi)) = l.rng {
                     let w = rhi - rlo;
-                    if w >= nat(ex.cs_lo_m) && w <= nat(ex.cs_hi_m) {
-                        stop_base = stop_base.max(lvl_px(rlo - nat(ex.cs_m_m)));
+                    if w >= nat(U_CW, ex.cs_lo_m) && w <= nat(U_CW, ex.cs_hi_m) {
+                        stop_base = stop_base.max(lvl_px(rlo - nat(U_CW, ex.cs_m_m)));
                         cons_ok = true;
                     }
                 }
             }
             if !cons_ok && ex.sl_m > 0 {
-                stop_base = stop_base.max(lvl_px(l.lp - nat(ex.sl_m)));
+                stop_base = stop_base.max(lvl_px(l.lp - nat(U_SL, ex.sl_m)));
             }
             // TK-773 (`zs`): короткий стоп — одна цена над уровнем (`L·(1 + zs %)`) на все лоты; «самый плотный» вместе с `s`, `sl`, `cw`
             if ex.zs_pm > 0 {
@@ -2429,7 +2492,7 @@ impl Pos {
             }
             if ex.be_mode == 3 {
                 let kb = if ex.ls_m > 0 { ex.ls_m } else { 500 };
-                be_lvl = Some(e.min(l.far) - nat(kb));
+                be_lvl = Some(e.min(l.far) - nat(U_LS, kb));
             }
             // TK-676 (`vf`): стоп от волатильности — расстояние заморожено на входе; «самый плотный» вместе с `s`, `ls`, `sl`, `cw`
             if let Some(d_pm) = volstop::stop_pm(ex, l.vol, l.volz) {
@@ -2442,21 +2505,21 @@ impl Pos {
         }
         let lp = lc.map_or(0, |l| l.lp);
         let nx_lvl = if ex.nx_m > 0 {
-            lvl_px(lp - nat(ex.nx_m))
+            lvl_px(lp - nat(U_NX, ex.nx_m))
         } else {
             i64::MIN
         };
         let rules =
             lc.is_some() && (ex.tx_min > 0 || ex.rt_f_pm > 0 || ex.nx_m > 0 || ex.tu_min > 0);
         let dist = |x_pm: i64| (i128::from(lp.abs()) * i128::from(x_pm) / 100_000) as i64;
-        let unit = i128::from(ea) * i128::from(natr_e8);
+        let unit = |k: usize| i128::from(ea) * i128::from(u.v[k]);
         let natr_stop = (ex.sn_m > 0).then(|| NatrStop {
             k0_m: ex.sn_m,
             sg: ex.sg,
             sb_m: ex.sb_m,
             sr_m: ex.sr_m,
             sd_m: ex.sd_m,
-            unit,
+            unit: unit(U_SN),
             lo: frac(ea, NATR_STOP_MIN_PM, 100_000),
             hi: frac(ea, ex.s_pm, 100_000),
             entry_ms,
@@ -2466,13 +2529,13 @@ impl Pos {
             if ex.tpp {
                 e + frac(ea, tp_mult_m(ex, i, n), 100_000)
             } else {
-                e + nat(tp_mult_m(ex, i, n))
+                e + nat(U_TP, tp_mult_m(ex, i, n))
             }
         };
         let ladder: Vec<i64> = (0..n).map(tp_at).collect();
         // TK-697 (`tn`): первый тейк у следующего уровня; `None` — обычная лестница (ключ выключен или тейк не годится)
         let nt = if ex.tn_pct > 0 {
-            lc.and_then(|l| next_take_plan(ex, l.nxt, e, nat(ex.tno_m), &ladder, notional))
+            lc.and_then(|l| next_take_plan(ex, l.nxt, e, nat(U_TNO, ex.tno_m), &ladder, notional))
         } else {
             None
         };
@@ -2487,7 +2550,7 @@ impl Pos {
                     .collect(),
                 None => (0..n).map(|i| tp_mult_m(ex, i, n)).collect(),
             },
-            unit,
+            unit: unit(U_TP),
         });
         let (tps, lots) = match nt {
             Some(pl) => (pl.tps, pl.lots),
@@ -2497,11 +2560,11 @@ impl Pos {
             e,
             tps,
             lots,
-            a_dist: nat(ex.a_m),
+            a_dist: nat(U_TR, ex.a_m),
             r_dist: if ex.trp {
                 frac(ea, ex.r_m, 100_000)
             } else {
-                nat(ex.r_m)
+                nat(U_TR, ex.r_m)
             },
             trp: ex.trp,
             tr: ex.tr,
@@ -2988,9 +3051,10 @@ pub fn sim_stream(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     sig_ms: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
 ) -> Option<TickOut> {
+    let natr_e8 = natr_e8.into();
     let s = side.s();
     let taker_bm = side == Side::Short;
     let (entry_ms, p0) = loop {
@@ -3010,7 +3074,7 @@ pub fn sim_fill(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
 ) -> TickOut {
     sim_fill_lc(next, entry_ms, p0, side, natr_e8, ex, None, NOTIONAL_U)
@@ -3023,7 +3087,7 @@ pub fn sim_fill_lc(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     notional: i64,
@@ -3048,7 +3112,7 @@ pub fn sim_fill_lc_e(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     notional: i64,
@@ -3073,13 +3137,13 @@ pub fn sim_fill_lc_e(
 pub fn entry_stop_px(
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     entry_slip_bps: i64,
 ) -> i64 {
     let e = p0 + frac(p0.abs(), entry_slip_bps, 10_000);
-    Pos::new(side.s(), e, p0, 0, natr_e8, ex, lc, NOTIONAL_U, None).stop_base
+    Pos::new(side.s(), e, p0, 0, natr_e8.into(), ex, lc, NOTIONAL_U, None).stop_base
 }
 
 /// `sim_fill_lc_e` с заданной ценой жёсткого стопа `stop_px` (рама; TK-677 `s2` — стоп лота 1); `None` — стоп от своей цены входа.
@@ -3089,13 +3153,14 @@ pub fn sim_fill_lc_s(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     notional: i64,
     entry_slip_bps: i64,
     stop_px: Option<i64>,
 ) -> TickOut {
+    let natr_e8 = natr_e8.into();
     let mut after = || -> Option<(i64, i64, bool)> {
         loop {
             let t = next()?;
@@ -3129,7 +3194,7 @@ pub(super) fn sim_fill_mem(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: Units,
     ex: &ExitCfg,
     lc: LevelCtx,
     notional: i64,
@@ -3164,7 +3229,7 @@ pub(super) fn sim_fill_mem(
         entry_ms,
         p0,
         side,
-        natr_e8,
+        u: natr_e8,
         ex: ex.clone(),
         lc: Some(lc),
         notional,
@@ -3181,7 +3246,7 @@ fn sim_tail(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: Units,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     notional: i64,
@@ -3207,7 +3272,7 @@ fn sim_tail_e(
     entry_ms: i64,
     p0: i64,
     side: Side,
-    natr_e8: i64,
+    natr_e8: Units,
     ex: &ExitCfg,
     lc: Option<LevelCtx>,
     notional: i64,
@@ -3358,9 +3423,10 @@ pub fn simulate_tick(
     sym: &Sym,
     side: Side,
     sig: &TSig,
-    natr_e8: i64,
+    natr_e8: impl Into<Units>,
     ex: &ExitCfg,
 ) -> Option<TickOut> {
+    let natr_e8 = natr_e8.into();
     let mut cur = Cursor::new(src, &sym.name, usize::from(sig.day), sig.idx as usize + 1);
     let taker_bm = side == Side::Short;
     let mut next = || cur.next_tick();
@@ -4398,8 +4464,15 @@ impl TickResult {
 /// TK-679 (`pr`): значение приоритета кандидата по закрытым минутам до минуты сигнала `t` (больше — раньше): 1 — NATR(30) минуты `t−1`,
 /// 2 — оборот за 15 минут `t−15 … t−1`, 3 — за 60; 0 — приоритета нет (прежний порядок).
 pub fn prio_val(sym: &Sym, t: usize, pr: u8) -> i64 {
+    prio_val_u(sym, t, pr, None)
+}
+
+/// `prio_val` с источником приоритета `pr = 1` (TK-776 V3 `upr`; `None` — NATR30).
+pub fn prio_val_u(sym: &Sym, t: usize, pr: u8, upr: Option<ColSpec>) -> i64 {
     match pr {
-        1 => sym.natr_for(30).map_or(-1, |v| i64::from(v[t - 1])),
+        1 => sym
+            .col(upr.unwrap_or(ColSpec::Natr(30)))
+            .map_or(-1, |v| i64::from(v[t - 1])),
         2 => sym.pq[t] - sym.pq[t - 15],
         3 => sym.pq[t] - sym.pq[t - 60],
         _ => 0,
@@ -4636,7 +4709,7 @@ pub fn run_tick_xb(
     let sigs: &[TSig] = if pc.pr > 0 {
         let mut v = sigs.to_vec();
         v.sort_unstable_by_key(|s| {
-            let pv = prio_val(&syms[s.sym as usize], s.t as usize, pc.pr);
+            let pv = prio_val_u(&syms[s.sym as usize], s.t as usize, pc.pr, pc.upr);
             (s.ms, std::cmp::Reverse(pv), s.dist, s.sym, s.level)
         });
         res.prio[5] = v
@@ -4671,7 +4744,7 @@ pub fn run_tick_xb(
             let first_old = batch.iter().min_by_key(|&k| old(k)).copied();
             batch.sort_unstable_by_key(|k| {
                 let s = &sigs[*k as usize];
-                let pv = prio_val(&syms[s.sym as usize], s.t as usize, pc.pr);
+                let pv = prio_val_u(&syms[s.sym as usize], s.t as usize, pc.pr, pc.upr);
                 (std::cmp::Reverse(pv), old(k))
             });
             res.prio[1] += u64::from(batch.len() > 1);
@@ -4776,7 +4849,9 @@ pub fn run_tick_xb(
             }
         }
         let sym = &syms[si];
-        let natr = exit_natr(sym, ex, sg.t as usize);
+        // TK-776 V3: единицы механик выхода (`u*`); `natr` — единица выхода (столбец `natr_e8` сделки)
+        let units = exit_units(sym, ex, sg.t as usize);
+        let natr = units.base;
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
@@ -4798,7 +4873,7 @@ pub fn run_tick_xb(
         // TK-743: решение о втором входе для журнала заявок — (цена условия, вердикт, момент события, причина)
         let mut l2_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
         let mut plan_px = 0i64;
-        let tr = if natr > 0 {
+        let tr = if units.ok(ex, xb > 0) {
             dec = if ex.e1t != 0 {
                 let mut tick_of = |t: i64| tick_at(src, &sym.name, sg.sym, t, &mut tick_cache);
                 e1_decision(src, sym, side, sg, ex, ex.e1t, &mut tick_of)
@@ -4810,7 +4885,7 @@ pub fn run_tick_xb(
                 ek_end = end;
                 d
             } else if xb > 0 {
-                let (d, end) = xb_decision(src, sym, side, sg, ex, natr, xb);
+                let (d, end) = xb_decision(src, sym, side, sg, ex, units.v[U_XB], xb);
                 xb_end = end;
                 d
             } else if late {
@@ -4825,11 +4900,11 @@ pub fn run_tick_xb(
                 entry_decision(src, sym, side, sg, ex)
             };
             match dec {
-                EntryDec::Next => simulate_tick(src, sym, side, sg, natr, ex),
+                EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
                     let t1 = sim_fill_mem(
-                        src, &sym.name, ms, p0, side, natr, ex, lc, lot_n, entry_slip, None,
+                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, None,
                     );
                     if maker {
                         res.mk[0] += 1;
@@ -4876,7 +4951,7 @@ pub fn run_tick_xb(
                         // TK-677 (`s2`): общий стоп позиции — лот 2 наследует цену жёсткого стопа лота 1
                         let stop2 = ex
                             .s2
-                            .then(|| entry_stop_px(p0, side, natr, ex, Some(lc), entry_slip));
+                            .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip));
                         match l2 {
                             Lot2Dec::Fill {
                                 ms: m2,
@@ -4885,8 +4960,8 @@ pub fn run_tick_xb(
                             } => {
                                 res.lot2[usize::from(!immediate)] += 1;
                                 tr2 = Some(sim_fill_mem(
-                                    src, &sym.name, m2, q0, side, natr, ex, lc, lot2_n, entry_slip,
-                                    stop2,
+                                    src, &sym.name, m2, q0, side, units, ex, lc, lot2_n,
+                                    entry_slip, stop2,
                                 ));
                             }
                             Lot2Dec::Cancel => res.lot2[2] += 1,
@@ -4900,8 +4975,8 @@ pub fn run_tick_xb(
                             l3_ord = Some((sg.lp - d1, l3, m3, why3));
                             if let Lot2Dec::Fill { ms: m3, p0: q3, .. } = l3 {
                                 tr3 = Some(sim_fill_mem(
-                                    src, &sym.name, m3, q3, side, natr, ex, lc, lot3_n, entry_slip,
-                                    stop2,
+                                    src, &sym.name, m3, q3, side, units, ex, lc, lot3_n,
+                                    entry_slip, stop2,
                                 ));
                             }
                         }

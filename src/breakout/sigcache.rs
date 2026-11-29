@@ -111,6 +111,8 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         jx_pm: _,
         jd_pm: _,
         ug,
+        evc,
+        uvx,
     } = cfg;
     let LevelCfg {
         tf_min,
@@ -132,6 +134,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         lr,
         bt,
         kd,
+        ulsl,
     } = lv;
     // TK-669: `fg` — в тексте только при ≠ 0 (текст прежних конфигураций не меняется)
     let fg = if *fg_m != 0 {
@@ -146,6 +149,8 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         String::new()
     };
     let evs = if *ev != 0 {
+        // TK-776 V3: источник вне кодов — текстом (`ev=atrw30`)
+        let ev = evc.map_or_else(|| ev.to_string(), |u| u.to_string());
         format!(",ev={ev},ea_m={ea_m},el_pm={el_pm},eh_pm={eh_pm}")
     } else {
         String::new()
@@ -220,9 +225,12 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     };
     // TK-776 V1: единица живости `ug` — только когда задана (текст прежних конфигураций не меняется)
     let ugs = ug.map_or_else(String::new, |u| format!(",ug={u}"));
+    // TK-776 V3: источники потолка `uvx` и наклона `ulsl` — только когда заданы
+    let uvxs = uvx.map_or_else(String::new, |u| format!(",uvx={u}"));
+    let ulsls = ulsl.map_or_else(String::new, |u| format!(",ulsl={u}"));
     format!(
-        "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{ugs}"
+        "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}{ulsls}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{ugs}{uvxs}"
     )
 }
 

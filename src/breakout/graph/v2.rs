@@ -1,6 +1,7 @@
 //! TK-776 V2 (arch-776v3 §1, §2, §4.5, §4.6): граф v2 — блоки с типизированными гнёздами и провода. Каталог видов `KINDS` — один источник
 //! правды для движка и страницы (`alpha breakout keys --json` → `catalog.json`). Опускание: `Params::off()` → ключи блоков (умолчание ключа —
-//! `Params::base()`) → провода `vol` в старые ключи (`natr_p`, `natr_exit_p`, `ev`, `vs`, `vz`), иначе `ug`/`ue` → `validate`.
+//! `Params::base()`) → провода `vol` в старые ключи (`natr_p`, `natr_exit_p`, `ev`, `vs`, `vz`), иначе `ug`/`ue`; V3 — у каждого гнезда выхода
+//! своя единица (`utp`…`uxb`), источники `slope`/`vx`/`prio` (`ulsl`, `uvx`, `upr`), `ev`/`vs`/`vz` текстом → `validate`.
 //! Всё — до загрузки данных: на событие ничего нового.
 
 use super::{get, val_text, vol_spec, Ty};
@@ -119,7 +120,27 @@ pub const GROUPS: &[&str] = &[
 ];
 
 /// Ключи, которые пишут провода `vol` (правило «старый ключ, если он выражает провод»), и единицы V1; в параметрах блоков их нет.
-pub const WIRED_KEYS: &[&str] = &["natr_p", "natr_exit_p", "ug", "ue", "ev", "vs", "vz"];
+pub const WIRED_KEYS: &[&str] = &[
+    "natr_p",
+    "natr_exit_p",
+    "ug",
+    "ue",
+    "ev",
+    "vs",
+    "vz",
+    "utp",
+    "utr",
+    "usn",
+    "uls",
+    "usl",
+    "ucw",
+    "utno",
+    "unx",
+    "uxb",
+    "ulsl",
+    "uvx",
+    "upr",
+];
 
 use PortTy as P;
 
@@ -742,18 +763,18 @@ pub const KINDS: &[Kind] = &[
     )),
 ];
 
-/// Гнёзда единицы живости (V2: одна на граф) и единицы выхода (V2: одна на все механики выхода).
+/// Гнёзда единицы живости (одна на граф: `ug`/`natr_p`) и единиц выхода (V3: у каждого гнезда своя — ключ `u*` механики).
 const GATE_SOCKS: &[(&str, &str)] = &[("sens.live", "mera"), ("sens.kill", "mera")];
-const EXIT_SOCKS: &[(&str, &str)] = &[
-    ("ent.tape", "xb"),
-    ("stop.zone", "unit"),
-    ("stop.level", "unit"),
-    ("stop.units", "unit"),
-    ("stop.consol", "unit"),
-    ("take.ladder", "unit"),
-    ("take.next", "unit"),
-    ("mng.trail", "unit"),
-    ("exit.against", "unit"),
+const EXIT_SOCKS: &[(&str, &str, &str)] = &[
+    ("ent.tape", "xb", "uxb"),
+    ("stop.zone", "unit", "uls"),
+    ("stop.level", "unit", "usl"),
+    ("stop.units", "unit", "usn"),
+    ("stop.consol", "unit", "ucw"),
+    ("take.ladder", "unit", "utp"),
+    ("take.next", "unit", "utno"),
+    ("mng.trail", "unit", "utr"),
+    ("exit.against", "unit", "unx"),
 ];
 
 pub fn kind_of(kind: &str) -> Option<&'static Kind> {
@@ -1005,7 +1026,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             if let Some((sp, at)) = src_into(kind, sock)? {
                 match &out {
                     Some((o, a0)) if *o != sp => bail!(
-                        "граф: разные единицы у {what} ({a0} = {o}, {at} = {sp}) — будет в V3"
+                        "граф: разные единицы у {what} ({a0} = {o}, {at} = {sp}) — единица допуска у графа одна"
                     ),
                     Some(_) => {}
                     None => out = Some((sp, at)),
@@ -1022,49 +1043,60 @@ pub fn lower(g: &Value) -> Result<Params> {
             _ => p.sig.ug = Some(sp),
         }
     }
-    if let Some(sp) = one(EXIT_SOCKS, "выходов")? {
-        match sp {
+    // V3 (§4.4): единица выхода — источник большинства гнёзд выхода (при равенстве — первый по `EXIT_SOCKS`), прежним ключом (`natr_exit_p`, иначе `ue`);
+    // гнездо с другим источником — свой ключ механики `u*`. Все гнёзда с одним источником — ровно прежние ключи (V1/V2).
+    let mut ex_w: Vec<(ColSpec, &str)> = Vec::new();
+    for &(kind, sock, key) in EXIT_SOCKS {
+        if let Some((sp, _)) = src_into(kind, sock)? {
+            ex_w.push((sp, key));
+        }
+    }
+    let n_of = |sp: ColSpec| ex_w.iter().filter(|x| x.0 == sp).count();
+    let base = ex_w
+        .iter()
+        .fold(None, |acc: Option<ColSpec>, &(sp, _)| match acc {
+            Some(b) if n_of(b) >= n_of(sp) => Some(b),
+            _ => Some(sp),
+        });
+    if let Some(b) = base {
+        match b {
             ColSpec::Natr(n) if NATR_PERIODS.contains(&usize::from(n)) => {
                 p.set("natr_exit_p", &n.to_string())?;
             }
-            _ => p.exit.ue = Some(sp),
+            _ => p.exit.ue = Some(b),
+        }
+        for &(sp, key) in ex_w.iter().filter(|x| x.0 != b) {
+            p.set(key, &sp.to_string())?;
         }
     }
+    // V3: `ev`/`vs`/`vz` — код, если источник его имеет (прежний текст), иначе текст источника
     for (kind, sock, key) in [
         ("sens.zone", "width", "ev"),
         ("stop.vol", "src", "vs"),
         ("stop.vol", "regime", "vz"),
     ] {
         if let Some((sp, at)) = src_into(kind, sock)? {
-            let Some(c) = vol_code(sp) else {
-                bail!("граф: {at} = {sp} — сейчас только NATR / реализованная 5, 15, 30, 60 (любой источник — V3)");
-            };
-            p.set(key, &c.to_string())?;
+            let t = sp
+                .vol_code()
+                .map_or_else(|| sp.to_string(), |c| c.to_string());
+            p.set(key, &t).with_context(|| format!("граф: {at}"))?;
         }
     }
-    for (kind, sock, want) in [
-        ("sens.volcap", "mera", ColSpec::Rv(60)),
-        ("port.slots", "prio", ColSpec::Natr(30)),
-        ("lvl.slant", "slope", ColSpec::Natr(60)),
+    // V3: потолок, приоритет, наклон — прежний источник ключа не пишет, иной — `uvx` / `upr` / `ulsl`
+    for (kind, sock, def, key) in [
+        ("sens.volcap", "mera", ColSpec::Rv(60), "uvx"),
+        ("port.slots", "prio", ColSpec::Natr(30), "upr"),
+        ("lvl.slant", "slope", ColSpec::Natr(60), "ulsl"),
     ] {
         if let Some((sp, at)) = src_into(kind, sock)? {
-            if sp != want {
-                bail!("граф: {at} = {sp} — сейчас только {want} (любой источник — V3)");
+            if sp != def {
+                p.set(key, &sp.to_string())
+                    .with_context(|| format!("граф: {at}"))?;
             }
         }
     }
     p.validate().context("граф: параметры после опускания")?;
     Ok(p)
-}
-
-/// Код прежних ключей `nf`/`ev`/`vs`/`vz`: 1…4 — NATR 5/15/30/60, 5…8 — реализованная 5/15/30/60.
-fn vol_code(sp: ColSpec) -> Option<u8> {
-    let at = |p: u16| VOL_PERIODS.iter().position(|&x| x == usize::from(p));
-    match sp {
-        ColSpec::Natr(p) => at(p).map(|i| 1 + i as u8),
-        ColSpec::Rv(p) => at(p).map(|i| 5 + i as u8),
-        _ => None,
-    }
 }
 
 /// Порядок блоков по проводам (Кан); цикл — отказ.

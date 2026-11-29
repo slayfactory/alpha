@@ -246,6 +246,7 @@ pub fn free_port(base: &PortCfg) -> PortCfg {
         busy: false,
         pr: 0,
         pw_ms: 0,
+        upr: None,
         ..base.clone()
     }
 }

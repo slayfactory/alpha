@@ -651,10 +651,7 @@ pub fn run(
         bail!("нет вариантов");
     }
     // TK-776 V1: источники единиц (`ug`, `ue`) прогона — не больше `MAX_COLS` новых столбцов на монету (иначе ряд не построится и монета молча выпадет)
-    data::ColTable::build(
-        vs.iter()
-            .flat_map(|(_, p)| [p.sig.ug, p.exit.ue].into_iter().flatten()),
-    )?;
+    data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
     // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
     if let Ok(v) = std::env::var("P42_FUNNEL") {
         if vs.len() != 1 || wanted_sides().len() != 1 || sig_cache.is_some() {

@@ -182,13 +182,12 @@ fn refusals() {
             Box::new(|g| {
                 blocks(g).push(json!({"id": "rng", "kind": "vol.rng", "p": {"n": 60}}));
                 wires(g).push(json!(["m1.bars", "rng.bars"]));
-                for w in wires(g).iter_mut() {
-                    if w[1] == "trail.unit" {
-                        w[0] = json!("rng.vol");
-                    }
-                }
+                wires(g).push(json!(["rng.vol", "kill.mera"]));
+                blocks(g).push(json!({"id": "kill", "kind": "sens.kill", "p": {"fg": 1}}));
+                wires(g).push(json!(["levels.levels", "kill.levels"]));
+                wires(g).push(json!(["kill.ok", "and.in"]));
             }),
-            "разные единицы у выходов",
+            "разные единицы у живости",
         ),
         (
             Box::new(|g| {

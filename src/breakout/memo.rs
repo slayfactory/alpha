@@ -11,7 +11,7 @@
 //! гейт); `P42_MEMO_MAX=<записей>` — предел памяти (по умолчанию 3 млн; выше предела исходы считаются, но не записываются).
 
 use super::params::ExitCfg;
-use super::tick::{LevelCtx, TickOut};
+use super::tick::{LevelCtx, TickOut, Units};
 use super::Side;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
@@ -32,7 +32,8 @@ pub struct MoveKey {
     pub entry_ms: i64,
     pub p0: i64,
     pub side: Side,
-    pub natr_e8: i64,
+    /// TK-776 V3: единицы механик выхода (`Units`; без `u*` — все равны NATR выхода).
+    pub u: Units,
     pub ex: ExitCfg,
     pub lc: Option<LevelCtx>,
     pub notional: i64,

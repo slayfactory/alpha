@@ -3,7 +3,7 @@
 use super::*;
 use crate::breakout::memo::{MoveKey, MoveMemo};
 use crate::breakout::tick::{
-    level_ctx, sim_fill_lc_s, sim_fill_mem, Cursor as TickCursor, LevelCtx, TickResult,
+    level_ctx, sim_fill_lc_s, sim_fill_mem, Cursor as TickCursor, LevelCtx, TickResult, Units,
 };
 
 struct MemoSrc<'a> {
@@ -142,7 +142,7 @@ fn get_or_compute_computes_each_key_once_and_the_key_includes_every_argument() {
         entry_ms,
         p0: px(100.0),
         side: Side::Long,
-        natr_e8: 1_000_000,
+        u: 1_000_000.into(),
         ex: p.exit.clone(),
         lc: None,
         notional: NOTIONAL_U,
@@ -209,7 +209,7 @@ fn derived_stream_start_equals_every_valid_cursor_start() {
         entry_ms,
         p0,
         Side::Long,
-        1_000_000,
+        Units::from(1_000_000),
         &p.exit,
         lc,
         NOTIONAL_U,
@@ -254,7 +254,7 @@ fn derived_stream_start_crosses_midnight_and_skips_a_day_without_file() {
         entry_ms,
         p0,
         Side::Long,
-        1_000_000,
+        Units::from(1_000_000),
         &p.exit,
         lc,
         NOTIONAL_U,
@@ -270,7 +270,7 @@ fn derived_stream_start_crosses_midnight_and_skips_a_day_without_file() {
         day as i64 * DAY_MS + 500,
         p0,
         Side::Long,
-        1_000_000,
+        Units::from(1_000_000),
         &p.exit,
         lc,
         NOTIONAL_U,
@@ -287,7 +287,7 @@ fn derived_stream_start_crosses_midnight_and_skips_a_day_without_file() {
         (day as i64 + 1) * DAY_MS + 5,
         p0,
         Side::Long,
-        1_000_000,
+        Units::from(1_000_000),
         &p.exit,
         lc,
         NOTIONAL_U,
