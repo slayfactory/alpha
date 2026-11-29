@@ -1,10 +1,10 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ints, money, num} from '@/lib/fmt';
 import {VIEW, enumOf, eqV, fmtVal, fromConfig, parseIn, showV, unitOf, type KeyMeta, type Pair, type Val} from './graph';
-import {TY_C, TY_N, addBlock2, blockOf, canWire, canon, catalogOf, checklist, clone2, connect, delBlock2, disconnect, ep, exportG2, fromV1, inPort, lostFor, outTy, problems2, pv, replaceSrc, socks, titleOf2, unitOf2,
+import {TY_C, TY_N, addBlock2, blockOf, canWire, canon, catalogOf, checklist, clone2, connect, delBlock2, disconnect, ep, exportG2, fromV1, norm2, inPort, lostFor, outTy, problems2, pv, replaceSrc, socks, titleOf2,
   type B2, type Catalog, type G2, type Lane, type Wire} from './graph2';
 import CATALOG from './catalog.json';
-import {defaultGraph} from './default';
+import DEFAULT_G2 from './default.graph.json';
 
 // ── вкладка «Конструктор», граф v2 (TK-776 V2-P, arch-776v3 §5): блоки с гнёздами (слева, точка цвета типа) и выходами (справа); провод — тянуть от выхода к гнезду
 // (подходящие гнёзда подсвечены, прочие притушены; тип — точное совпадение); клик по проводу + Del — снять; любой блок удаляется (×), гнёзда без источника — красные;
@@ -18,16 +18,16 @@ type Menu = {key: string; t: 'sock' | 'src'; x: number; y: number} | null;
 const LANE: Record<Lane, [string, string, string]> = {ind: ['Источники и индикаторы', 'var(--c-ind)', 'индикатор'], sens: ['Сенсоры', 'var(--c-sen)', 'сенсор'], act: ['Действия', 'var(--c-act)', 'действие']};
 const LS = 'p42ctor.layout';
 const CAT: Catalog = catalogOf(CATALOG);
-// «по умолчанию»: файл движка (V2-E default.graph.json, v2) — когда он в каталоге страницы; до того — выгрузка v1 fx300rk → v2
-const DEF: G2 = fromV1(CAT, defaultGraph() as any, 'default'), DEF_C = canon(CAT, DEF);
+// «по умолчанию»: файл движка (V2-E src/breakout/graph/default.graph.json = fx300rk, G-A) — копия в каталоге страницы, только чтение
+const DEF: G2 = Object.freeze(norm2(DEFAULT_G2)), DEF_C = canon(CAT, DEF);
 const EMPTY_KINDS = ['src.bars', 'src.tape', 'exec'];
 // подписи и единицы ключей — из вида блока экрана v1 (VIEW): «тейков», «от … NATR»
 const LBL: Record<string, Pair> = Object.fromEntries(Object.values(VIEW).flatMap(v => v.main.map(x => [x.k, x])));
 const FLG: Record<string, string> = Object.fromEntries(Object.values(VIEW).flatMap(v => v.flags || []));
 Object.assign(LBL, {p: {k: 'p', l: 'период', u: 'мин'}, n: {k: 'n', l: 'окно', u: 'мин'}, k: {k: 'k', l: 'k', u: 'σ'}, tr: {k: 'tr', l: 'включён'}, kd: {k: 'kd', l: 'после пробоя', u: 'мин'}, fh: {k: 'fh', l: 'не старше', u: 'ч'},
   ft: {k: 'ft', l: 'после появления', u: 'мин'}, fc: {k: 'fc', l: 'без закрытий', u: 'мин'}, e2: {k: 'e2', l: 'у уровня', u: '%'}, w2: {k: 'w2', l: 'окно', u: 'мс'}, zs: {k: 'zs', l: 'за уровнем', u: '%'},
-  sn: {k: 'sn', l: 'в единицах', u: 'NATR'}, ls: {k: 'ls', l: 'за зоной', u: 'NATR'}, sl: {k: 'sl', l: 'от уровня', u: 'NATR'}, tn: {k: 'tn', l: 'уровней'}, tno: {k: 'tno', l: 'отступ', u: 'NATR'},
-  nx: {k: 'nx', l: 'против ≥', u: 'NATR'}, tu: {k: 'tu', l: 'не тронут', u: 'мин'}, s_glob: {k: 's_glob', l: 'стопов всего'}, w: {k: 'w', l: 'за', u: 'мин'}, ww: {k: 'ww', l: '→ пауза', u: 'мин'},
+  sn: {k: 'sn', l: 'в единицах', u: '× NATR'}, ls: {k: 'ls', l: 'за зоной', u: '× NATR'}, sl: {k: 'sl', l: 'от уровня', u: '× NATR'}, tn: {k: 'tn', l: 'уровней'}, tno: {k: 'tno', l: 'отступ', u: '× NATR'},
+  nx: {k: 'nx', l: 'против ≥', u: '× NATR'}, tu: {k: 'tu', l: 'не тронут', u: 'мин'}, s_glob: {k: 's_glob', l: 'стопов всего'}, w: {k: 'w', l: 'за', u: 'мин'}, ww: {k: 'ww', l: '→ пауза', u: 'мин'},
   busy: {k: 'busy', l: 'занято'}, cw: {k: 'cw', l: 'окно', u: 'мин'}, vf: {k: 'vf', l: 'режим'}, natr_min: {k: 'natr_min', l: 'NATR ≥', u: '%'}, vx: {k: 'vx', l: 'RV60 ≤', u: '%'}});
 const ALIAS: Record<string, string> = {'vol.natr': 'natr нормированный atr', 'vol.atrw': 'atr wilder атр уайлдер', 'vol.bbw': 'bollinger боллинджер bb ширина полос', 'vol.rng': 'range диапазон high low', 'vol.rv': 'rv realized реализованная'};
 const getJ = (u: string) => fetch(u, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -183,7 +183,7 @@ export function Ctor() {
       for (const r of rows) if ((r.kind === 'param' || r.kind === 'avail') && !m[r.key]) m[r.key] = r;
       // основной: граф v2 прогона; v1 (выгрузка движка или конфиг «Сделок») — переводится в v2
       const v = lv.graph;
-      const gr: G2 | null = v?.v === 2 ? v : v?.v === 1 ? fromV1(CAT, v, lv.tag || 'live') : rows.length ? fromV1(CAT, fromConfig(rows, lv.tag || 'live') as any, lv.tag || 'live') : null;
+      const gr: G2 | null = v?.v === 2 ? norm2(v) : v?.v === 1 ? fromV1(CAT, v, lv.tag || 'live') : rows.length ? fromV1(CAT, fromConfig(rows, lv.tag || 'live') as any, lv.tag || 'live') : null;
       if (!gr) { setErr('нет графа и конфига прогона (data/config/run.json)'); return; }
       setLive(lv); setMeta(m); setBase(gr); setG(clone2(gr));
       if (ix?.margin) setMargin(ix.margin);
@@ -327,11 +327,11 @@ export function Ctor() {
     const o = d && d.outs.length > 1 ? ' · ' + (d.outs.find(x => x.name === ep(e)[1])?.title || ep(e)[1]) : '';
     return titleOf2(CAT, b) + (b && d?.keys[0] && /^vol\./.test(b.kind) ? ' ' + fmtVal(pv(CAT, b, d.keys[0])) : '') + o;
   };
-  // подпись по подключённому источнику (владелец 29.11): сенсор — полное имя с периодом («NATR 30 ≥ 0,4 %», «ATR Wilder 30 ≥ …»), действие — единица («через 2 ATR»)
+  // подпись по подключённому источнику (быстрая правка 30.11): имя с периодом — «NATR 30 ≥ 0,4 %», «1 … 5 × NATR 30», на ATR — «2 × ATR Wilder 30»; без источника — «ед.»
   const uLab = (b: B2, x: string) => {
+    if (!/NATR/.test(x) || /^vol\./.test(b.kind)) return x;
     const so = socks(CAT, g, b).find(y => y.port.ty === 'vol' && y.st === 'ok');
-    if (!so) return x;
-    return x.replace(/NATR/g, CAT.kinds[b.kind]?.lane === 'sens' ? srcTitle(so.from[0]) : unitOf2(CAT, g, b) || 'ед.');
+    return x.replace(/NATR/g, so ? srcTitle(so.from[0]) : 'ед.');
   };
   const openSock = (e: React.MouseEvent, key: string) => { e.stopPropagation(); const r = cv!.getBoundingClientRect(), q2 = (e.currentTarget as HTMLElement).getBoundingClientRect(); setMenu({key, t: 'sock', x: q2.left - r.left, y: q2.bottom - r.top + 4}); };
   const candOf = (key: string, ty: string) => g.blocks.flatMap(o => (CAT.kinds[o.kind]?.outs || []).filter(t => t.ty === ty).map(t => `${o.id}.${t.name}`)).filter(f => ep(f)[0] !== ep(key)[0]);

@@ -14,7 +14,7 @@ const [dist, liveG, out, wArg] = process.argv.slice(2);
 const W = +(wArg || 1920);
 fs.mkdirSync(out, {recursive: true});
 let bad = 0;
-const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (info !== undefined ? ' — ' + JSON.stringify(info).slice(0, 500) : '')); if (!c) bad++; };
+const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (info !== undefined ? ' — ' + JSON.stringify(info).slice(0, 2500) : '')); if (!c) bad++; };
 const LIVE = {tag: 'fx300rk', engine: true, busy: [], meta: {lo: '2026-09-25', hi: '2026-11-24'}, summary: {n: 18, sum: 17.09, kinds: {stop: 5}}, graph: JSON.parse(fs.readFileSync(liveG, 'utf8'))};
 const HTML = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="ctor.css"><style>
 :root{--fg:#e5e7eb;--bg:#0b0d10;--card:#13161b;--muted:#1d2128;--mfg:#9aa3ad;--border:#2a2f37;--accent:#60a5fa;--hi:#1e2a3b;--hover:#1a1e24;--z400:#7b8490;--grid:#1b1f25;--tabsel:#2a2f37;--sh2:rgba(0,0,0,.5)}
@@ -40,15 +40,20 @@ const errs = [];
 pg.on('pageerror', e => errs.push(String(e)));
 pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await pg.goto(URL0, {waitUntil: 'networkidle'});
-await pg.waitForSelector('#ctor-root .runb');
+await pg.waitForSelector('#ctor-root .runb', {timeout: 15000}).catch(async e => { console.log('FAIL страница не поднялась —', errs.slice(0, 5), (await pg.locator('#ctor-root').textContent()).slice(0, 300)); process.exit(1); });
 const R = '#ctor-root ';
 const shot = async n => pg.screenshot({path: `${out}/v2p-${W}-${n}.png`, fullPage: true}).catch(e => console.log('shot ' + n + ': ' + e.message.split('\n')[0]));
 const G = () => pg.evaluate(() => window.P42CtorGraph());
 const nRed = () => pg.locator(R + '.sk.red').count();
 const runOff = () => pg.locator(R + '.runb').isDisabled();
 
-// 0 по умолчанию: чип, ▶ открыт, красных нет
-const def = await G();
+// 0 основной (v1 fx300rk → v2) = «по умолчанию» (файл движка default.graph.json): виды, значения, провода; затем «по умолчанию» на холсте
+const sig = gr => { const k = id => gr.blocks.find(x => x.id === id)?.kind; return {b: gr.blocks.map(x => x.kind + JSON.stringify(Object.entries(x.p).sort())).sort(), w: gr.wires.map(w => w.map(e => k(e.slice(0, e.lastIndexOf('.'))) + e.slice(e.lastIndexOf('.'))).join('>')).sort()}; };
+const lv = sig(await G());
+if (!(await pg.locator(R + '[data-act="restore-default"]').isDisabled())) await pg.click(R + '[data-act="restore-default"]');
+const def = await G(), dv = sig(def);
+const dd = {b: [lv.b.filter(x => !dv.b.includes(x)), dv.b.filter(x => !lv.b.includes(x))], w: [lv.w.filter(x => !dv.w.includes(x)), dv.w.filter(x => !lv.w.includes(x))]};
+ok('0 основной (v1 → v2) = «по умолчанию» движка', !dd.b[0].length && !dd.b[1].length && !dd.w[0].length && !dd.w[1].length, dd);
 fs.writeFileSync(`${out}/default.graph.json`, JSON.stringify(def, null, 1));
 ok('0 по умолчанию: чип «по умолчанию»', (await pg.locator(R + '[data-preset="default"]').count()) === 1);
 ok('0 по умолчанию: красных гнёзд нет, ▶ открыт', (await nRed()) === 0 && !(await runOff()), await pg.locator(R + '.chip.err').getAttribute('title').catch(() => null));
@@ -147,6 +152,7 @@ for (const k of kinds) {
   g = await G();
   const cur = pvOf(g, k), id = idOf(g, k), todo = Object.keys(dp).filter(x => String(cur[x]) !== String(dp[x]));
   if (!todo.length) continue;
+  if (await pg.locator(R + '.insp.open .itabs .x').isVisible()) await pg.click(R + '.insp.open .itabs .x');      // узкий экран: инспектор — выдвижная панель поверх холста, закрыть перед следующим блоком
   await pg.locator(R + `[data-b="${id}"] .hd .t`).click();
   for (const key of todo) {
     const f = pg.locator(R + `[data-insp="${id}"] input[data-f="${key}"]`);

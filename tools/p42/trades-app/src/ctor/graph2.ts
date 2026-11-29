@@ -4,11 +4,11 @@
 import type {Val} from './graph';
 
 export type PortTy = 'bars' | 'tape' | 'vol' | 'money' | 'price' | 'levels' | 'bool' | 'signal' | 'lot' | 'pos' | 'event' | 'trades' | string;
-export type PIn = {name: string; ty: PortTy; required: boolean; multi: boolean; title: string; unless?: string};
+export type PIn = {name: string; ty: PortTy; required: boolean; multi: boolean; title: string; unless?: string; when?: string};
 export type POut = {name: string; ty: PortTy; title: string};
 // kinds.md V2-E: multi — блоков вида может быть несколько (vol.*); need — обязательный блок; def — значение ключа при блоке без него в p; off — при отсутствии блока
 export type KindDef = {kind: string; lane: Lane; group: string; title: string; keys: string[]; kty: Record<string, string>; ins: PIn[]; outs: POut[];
-  def: Record<string, Val>; off: Record<string, Val>; synonyms: string[]; required: boolean; multi: boolean};
+  def: Record<string, Val>; off: Record<string, Val>; allowed: Record<string, string>; fixed: Record<string, string>; synonyms: string[]; required: boolean; multi: boolean};
 export type Lane = 'ind' | 'sens' | 'act';
 export type Catalog = {v: number; kinds: Record<string, KindDef>; order: string[]; groups: string[]};
 export type P = Record<string, Val>;
@@ -27,7 +27,7 @@ export const TY_N: Record<string, string> = {bars: 'минутки', tape: 'ле
 const arr = (x: any): any[] => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.entries(x).map(([k, v]) => (typeof v === 'string' ? [k, v] : {name: k, ...(v as any)})) : []);
 function pin(x: any): PIn {
   if (Array.isArray(x)) return {name: x[0], ty: x[1], required: !!x[2], multi: !!x[3], title: SN[x[0]] || TY_N[x[1]] || x[0]};
-  return {name: x.name, ty: x.ty ?? x.type, required: !!(x.required ?? x.req), multi: !!(x.multi ?? x.many), title: x.title || SN[x.name] || TY_N[x.ty ?? x.type] || x.name, unless: x.unless};
+  return {name: x.name, ty: x.ty ?? x.type, required: !!(x.required ?? x.req), multi: !!(x.multi ?? x.many), title: x.title || SN[x.name] || TY_N[x.ty ?? x.type] || x.name, unless: x.unless, when: x.when};
 }
 function pout(x: any): POut {
   if (Array.isArray(x)) return {name: x[0], ty: x[1], title: TY_N[x[1]] || x[0]};
@@ -47,6 +47,7 @@ export function catalogOf(raw: any): Catalog {
     kinds[d.kind] = {kind: d.kind, lane: IND.includes(grp) ? 'ind' : grp === 'Сенсоры' ? 'sens' : 'act', group: grp, title: d.title || d.kind, keys: ks.map(key),
       kty: Object.fromEntries(ks.filter(k => typeof k !== 'string').map(k => [k.key, k.ty])),
       def: Object.fromEntries(ks.filter(k => typeof k !== 'string' && 'def' in k).map(k => [k.key, k.def])), off: Object.fromEntries(ks.filter(k => typeof k !== 'string' && 'off' in k).map(k => [k.key, k.off])),
+      allowed: Object.fromEntries(ks.filter(k => typeof k !== 'string' && k.allowed).map(k => [k.key, k.allowed])), fixed: d.fixed || {},
       ins: arr(d.ins).map(pin), outs: arr(d.outs).map(pout), synonyms: d.synonyms || [], required: !!(d.need ?? d.required), multi: !!d.multi};
   }
   return {v: raw?.v ?? 2, kinds, order: list.map(d => d.kind).filter(Boolean), groups: raw?.groups || [...new Set(list.map(d => d.group))]};
@@ -55,6 +56,8 @@ export function catalogOf(raw: any): Catalog {
 // ── провода
 export const ep = (s: string): [string, string] => { const i = s.lastIndexOf('.'); return [s.slice(0, i), s.slice(i + 1)]; };
 export const clone2 = (g: G2): G2 => JSON.parse(JSON.stringify(g));
+// файл движка: `p`, `wires`, `ui` необязательны (kinds.md) — у страницы всегда есть
+export const norm2 = (g: any): G2 => { const o = JSON.parse(JSON.stringify(g)); o.blocks = (o.blocks || []).map((b: any) => ({...b, p: b.p || {}})); o.wires = o.wires || []; o.ui = o.ui || {}; return o; };
 export const blockOf = (g: G2, id: string) => g.blocks.find(b => b.id === id);
 export const kindOf = (c: Catalog, g: G2, id: string) => { const b = blockOf(g, id); return b ? c.kinds[b.kind] : undefined; };
 export const outTy = (c: Catalog, g: G2, e: string) => { const [id, n] = ep(e); return kindOf(c, g, id)?.outs.find(o => o.name === n)?.ty; };
@@ -166,7 +169,8 @@ export function socks(c: Catalog, g: G2, b: B2): Sock[] {
   return (c.kinds[b.kind]?.ins || []).map(port => {
     const key = `${b.id}.${port.name}`, from = wiresTo(g, key).map(w => w[0]), l = g.ui?.lost?.[key];
     const bad = from.some(f => outTy(c, g, f) !== port.ty) || (!port.multi && from.length > 1);
-    const need = port.required && !(port.unless && on1(pv(c, b, port.unless)));
+    // engine (graph/v2.rs): req + unless — нужно, если флаг ≠ 1; не req + when — нужно, если ключ ≠ 0
+    const need = port.required ? !(port.unless && on1(pv(c, b, port.unless))) : !!(port.when && on1(pv(c, b, port.when)));
     return {id: b.id, port, key, from, st: bad ? 'bad' : from.length ? 'ok' : l ? 'lost' : 'none', lost: l?.title, need};
   });
 }
@@ -252,7 +256,8 @@ export function fromV1(c: Catalog, v1: V1, name = 'default'): G2 {
   const gp = Number(kv.natr_p ?? 30), xp = Number(kv.natr_exit_p ?? gp);
   const ng = add('vol.natr', {p: gp}, 'natr'), nx = xp !== gp ? add('vol.natr', {p: xp}, 'natrx') : ng;
   add(LVL[Number(kv.lx ?? 0)] || 'lvl.pivots', take(LVL[Number(kv.lx ?? 0)] || 'lvl.pivots'));
-  const diffOff = (kind: string) => { const d = c.kinds[kind]; return d.keys.some(k => k in kv && kv[k] !== '' && kv[k] != null && String(kv[k]) !== String(d.off[k] ?? 0)); };
+  // ключа нет в v1 (новый V2-E: `tr` — трейл вкл/выкл) — v1 подразумевает базу (def); def ≠ off → блок стоял
+  const diffOff = (kind: string) => { const d = c.kinds[kind]; return d.keys.some(k => (k in kv ? kv[k] !== '' && kv[k] != null && String(kv[k]) !== String(d.off[k] ?? 0) : k in d.def && String(d.def[k]) !== String(d.off[k]))); };
   const skip = new Set(['src.bars', 'src.tape', 'vol.natr', 'vol.rv', 'vol.atrw', 'vol.bbw', 'vol.rng', 'lvl.pivots', 'lvl.source', 'lvl.slant', 'line.minute', 'ent.line']);
   if (on1(kv.t1h) || on1(kv.t24)) add('src.turnover', {});
   for (const k of c.order) if (!skip.has(k) && (c.kinds[k].required || c.kinds[k].lane === 'sens' && diffOff(k) || c.kinds[k].lane === 'act' && (diffOff(k) || k === 'exec' || k === 'ent.tape'))) {
