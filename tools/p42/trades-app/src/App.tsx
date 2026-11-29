@@ -123,19 +123,22 @@ function TradesTable({idx, sorted, open, sk, sd, onSort}: {idx: any; sorted: Row
 
 // минутки сделки: один файл на сделку, подгрузка по клику; запомненные не качаются повторно
 // TK-758: в памяти — обещание (наведение, клик и соседи не качают один файл дважды) и готовые минутки (открытие из памяти — без кадра «загрузка минуток…»)
-const minutesCache = new Map<number, Promise<Minutes>>(), minutesDone = new Map<number, Minutes>();
+// TK-776 M2: каталог сделок — data/trades («Сделки») или data/runs/<метка>/trades (прогон «Конструктора», #trades/<метка>); ключ памяти — каталог + №
+export const tradesBase = (run?: string) => (run ? `data/runs/${run}/trades` : 'data/trades');
+const minutesCache = new Map<string, Promise<Minutes>>(), minutesDone = new Map<string, Minutes>();
+const mk = (i: number) => tradesBase(shared.state.run) + '/' + i;
 let TF = '1m';                                           // выбранный таймфрейм переживает смену сделки
 function loadMinutes(i: number, v: number): Promise<Minutes> {
-  const hit = minutesCache.get(i);
+  const k = mk(i), hit = minutesCache.get(k);
   if (hit) return hit;
-  const p = fetch(`data/trades/${i}.json?v=${v}`).then(async r => {
+  const p = fetch(`${k}.json?v=${v}`).then(async r => {
     if (!r.ok) throw new Error(`${i}.json: HTTP ${r.status}`);
     const m = decode(await r.json());
-    minutesDone.set(i, m);
+    minutesDone.set(k, m);
     return m;
   });
-  minutesCache.set(i, p);
-  p.catch(() => { minutesCache.delete(i); });      // сбой — следующая попытка качает заново
+  minutesCache.set(k, p);
+  p.catch(() => { minutesCache.delete(k); });      // сбой — следующая попытка качает заново
   return p;
 }
 const prefetch = (i: number, v: number) => { loadMinutes(i, v).catch(() => {}); };
@@ -197,7 +200,7 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
 
 function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
-  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => minutesDone.get(x.i) ?? null), [err, setErr] = useState('');
+  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => minutesDone.get(mk(x.i)) ?? null), [err, setErr] = useState('');
   const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
   const [menu, setMenu] = useState(false);      // меню коротких таймфреймов (TK-753)
   useEffect(() => {
@@ -213,7 +216,7 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
   useEffect(() => {
     let live = true;
     const near = () => { for (const d of [1, -1, 2]) { const y = nav.at(d); if (y != null) prefetch(y, idx.v); } };      // TK-758: соседи по таблице — заранее (← → на полном экране, клик по соседней строке)
-    if (minutesDone.has(x.i)) { near(); return; }
+    if (minutesDone.has(mk(x.i))) { near(); return; }
     setMins(null); setErr('');
     loadMinutes(x.i, idx.v).then(m => { if (live) { setMins(m); near(); } }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
@@ -318,16 +321,22 @@ export function App() {
   useStore();
   const S = shared.state, dark = useDark();
   const [idx, setIdx] = useState<any>(null), [err, setErr] = useState(''), [sk, setSk] = useState('time'), [sd, setSd] = useState('d');
+  const tbase = tradesBase(S.run);
   useEffect(() => {
-    const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdx;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением
+    const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdxBase === tbase ? w.P42TradesIdx : undefined;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением
     w.P42TradesIdx = undefined;
-    (pre || fetch('data/trades/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); })).then(setIdx).catch(e => setErr(String(e.message || e)));
-  }, []);
+    setIdx(null); setErr('');
+    let live = true;
+    (pre || fetch(tbase + '/index.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json(); }))
+      .then(x => { if (live) setIdx(x); }).catch(e => { if (live) setErr(String(e.message || e)); });
+    return () => { live = false; };
+  }, [tbase]);
   const base: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
   const [SW, setSW] = useState<any>(null), [sw, setSw] = useState<Sw | null>(null);
   useEffect(() => {
-    if (!idx) return;
-    fetch(`data/trades/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(j.gate.sum - base.reduce((z, x) => z + x.pnl, 0)) < 0.01) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
+    setSW(null); setSw(null);
+    if (!idx || S.run) return;      // TK-776 M2: у прогона «Конструктора» (data/runs/<метка>/trades) sw.json нет — без запроса (404 в консоли)
+    fetch(`${tbase}/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(j.gate.sum - base.reduce((z, x) => z + x.pnl, 0)) < 0.01) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
   }, [idx, base]);      // sw.json другого прогона, чем набор страницы (n, Σ не совпали), — переключатели не показываются
   const rows: Row[] = useMemo(() => {
     if (!SW || !sw || same(sw, liveOf(SW))) return base;
@@ -366,7 +375,7 @@ export function App() {
   return (
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
-        <h2 className="text-xl font-bold tracking-tight">Сделки</h2>
+        <h2 className="text-xl font-bold tracking-tight">Сделки{S.run ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
         <span id="tr-sub" className="text-xs text-muted-foreground">{SUB}</span>
       </div>
       <Tabs value={S.per} onValueChange={k => update({per: k, open: null})} className="my-3">
