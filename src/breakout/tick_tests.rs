@@ -582,6 +582,64 @@ fn reentry_modes_consume_level_per_protocol() {
     assert!(p.validate().is_err());
 }
 
+/// TK-773: `zn` — один перезаход после жёсткого стопа; `zs` — стоп у уровня вместо `s`.
+#[test]
+fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
+    let mut p = lv_params();
+    let t1 = BORN + 100;
+    let ts = [t1, t1 + 60, t1 + 120];
+    let mut c = level_world();
+    for t in ts {
+        for m in t - 5..t {
+            set(&mut c, m, 99.5, 99.6, 99.4, 99.5);
+        }
+    }
+    let s = Sym::from_cols("TEST", c, Vec::new());
+    let mut ticks = Vec::new();
+    let mut sigs = Vec::new();
+    for t in ts {
+        sigs.push(TSig {
+            ms: (t as i64 / 1440) * DAY_MS + (t as i64 % 1440) * MIN_MS + 10_000,
+            sym: 0,
+            level: 0,
+            dist: 0,
+            t: t as u32,
+            day: (t / 1440) as u16,
+            idx: ticks.len() as u32 + 1,
+            lp: px(100.0),
+            far: px(100.0),
+            ws: false,
+            nxt: 0,
+        });
+        ticks.push(tk(t, 0, 99.6, false));
+        ticks.push(tk(t, 10_000, 99.8, false));
+        ticks.push(tk(t, 20_000, 100.0, false));
+        ticks.push(tk(t, 25_000, 99.0, true));
+        ticks.push(tk(t, 30_000, 90.0, true));
+    }
+    let mut m = HashMap::new();
+    m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
+    let src = MemSrc(m);
+    let syms = [s];
+    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    assert_eq!((r.trades.len(), r.rej[0]), (1, 2), "zn=0: одна сделка");
+    let base = r.trades[0].net;
+    p.port.zn = 1;
+    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let att: Vec<u8> = r.trades.iter().map(|t| t.att).collect();
+    assert_eq!((att, r.rej[0]), (vec![1, 2], 1), "zn=1: один перезаход");
+    p.port.zn = 2;
+    assert!(p.validate().is_err());
+    p.port.zn = 1;
+    p.port.reentry = 1;
+    assert!(p.validate().is_err());
+    p.port.reentry = 0;
+    p.exit.zs_pm = 500;
+    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    assert_eq!(r.trades[0].kind, ExitKind::HardStop);
+    assert!(r.trades[0].net > base, "zs=0.5: стоп ближе s=5 %");
+}
+
 fn cand_minutes(c: Cols, p: &Params, side: Side) -> Vec<usize> {
     let s = sym(c);
     let lv = build_levels(&s, &p.sig.lv, side);

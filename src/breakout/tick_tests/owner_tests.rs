@@ -892,3 +892,208 @@ fn funnel_counts_levels_and_leaves_candidates_unchanged() {
     assert_eq!(run(approach_world(Some(BORN + 12)), Some(&mut out)), plain);
     assert_eq!(out.n[funnel::ALIVE], 0);
 }
+
+// ───────────────────────── kd: мёртвая зона пробитого пивота (TK-774) ─────────────────────────
+
+const KD_BASE: [(&str, &str); 5] = [
+    ("lm", "1"),
+    ("lz", "1"),
+    ("pp", "1"),
+    ("li", "1"),
+    ("lr", "1"),
+];
+
+fn kd_keys(kd: &'static str, extra: &[(&'static str, &'static str)]) -> Params {
+    let mut k = KD_BASE.to_vec();
+    k.push(("kd", kd));
+    k.extend_from_slice(extra);
+    with_keys(&k)
+}
+
+/// Бары `HB + i`: (максимум, закрытие); пустые бары — «низкие». `top(h)` — пивот-максимум `h`; `pair(h, cl)` — два подряд равных бара (не пивот); `at` — позиция в `spec`.
+fn kd_world(len: usize, set: &[(usize, (f64, f64))]) -> Cols {
+    let mut spec = vec![(98.0, 97.6); len];
+    spec[0] = (99.0, 98.6);
+    for (i, v) in set {
+        spec[*i] = *v;
+    }
+    bars_world(&spec)
+}
+
+const TOP: (f64, f64) = (100.0, 99.6);
+const AFTER: (f64, f64) = (98.5, 98.1);
+const WICK: (f64, f64) = (100.10, 99.7);
+
+/// XNY 21.10: пивот A (бар 1), цена прошла сквозь него (пара баров 3–4 с high 100,10 — прокол больше допуска 0,05, закрытия под ценой), пивот B на той же цене (бар 7).
+fn xny_world() -> Cols {
+    kd_world(
+        12,
+        &[
+            (1, TOP),
+            (2, AFTER),
+            (3, WICK),
+            (4, WICK),
+            (5, AFTER),
+            (7, TOP),
+            (8, AFTER),
+        ],
+    )
+}
+
+#[test]
+fn kd_pivot_at_the_price_of_a_pierced_pivot_forms_no_setup() {
+    let (off, on) = (kd_keys("0", &[]), kd_keys("1", &[]));
+    // kd = 0: пробитый A — «внутренний», B строит основной уровень сквозь него (как в XNY)
+    let lv = levels_of(xny_world(), &off, Side::Long);
+    assert_eq!(lv.len(), 1);
+    assert_eq!(lv[0].born as usize, (HB + 9) * 60);
+    assert_eq!(lv[0].segs[0].1, px(100.0));
+    // kd = 1: A пробит до рождения группы — уровня нет
+    assert!(levels_of(xny_world(), &on, Side::Long).is_empty());
+    // шорт: зеркало
+    assert_eq!(
+        levels_of(mirror(&xny_world(), 200.0), &off, Side::Short).len(),
+        1
+    );
+    assert!(levels_of(mirror(&xny_world(), 200.0), &on, Side::Short).is_empty());
+    // прокол в допуске (high 100,05, один шаг) пивот не пробивает — уровень рождается и с kd
+    let tol = (100.05, 99.7);
+    let w = kd_world(
+        12,
+        &[
+            (1, TOP),
+            (2, AFTER),
+            (3, tol),
+            (4, tol),
+            (5, AFTER),
+            (7, TOP),
+            (8, AFTER),
+        ],
+    );
+    assert_eq!(levels_of(w, &on, Side::Long).len(), 1);
+    // пробоя нет вовсе — то же
+    let w = kd_world(
+        12,
+        &[(1, TOP), (2, AFTER), (5, AFTER), (7, TOP), (8, AFTER)],
+    );
+    assert_eq!(levels_of(w.clone(), &off, Side::Long).len(), 1);
+    assert_eq!(levels_of(w, &on, Side::Long).len(), 1);
+}
+
+#[test]
+fn kd_a_pivot_closed_through_is_broken_too() {
+    // закрытие часового бара за ценой A (100,15 > 100,00 + допуск): без kd A молча выпадает из группы, B и C дают уровень; с kd A — пробитый, группа с ним мертва
+    let beyond = (100.20, 100.15);
+    let w = || {
+        kd_world(
+            16,
+            &[
+                (1, TOP),
+                (2, AFTER),
+                (3, beyond),
+                (4, beyond),
+                (5, AFTER),
+                (7, TOP),
+                (8, AFTER),
+                (10, TOP),
+                (11, AFTER),
+            ],
+        )
+    };
+    let lv = levels_of(w(), &kd_keys("0", &[]), Side::Long);
+    assert_eq!(lv.len(), 1);
+    assert_eq!(lv[0].born as usize, (HB + 12) * 60, "на C");
+    assert!(levels_of(w(), &kd_keys("1", &[]), Side::Long).is_empty());
+}
+
+#[test]
+fn kd_the_dead_zone_holds_for_later_pivots() {
+    // третий пивот C на той же цене (бар 10): зона всё ещё мертва — A в свободных как маркер
+    let w = || {
+        kd_world(
+            14,
+            &[
+                (1, TOP),
+                (2, AFTER),
+                (3, WICK),
+                (4, WICK),
+                (5, AFTER),
+                (7, TOP),
+                (8, AFTER),
+                (10, TOP),
+                (11, AFTER),
+            ],
+        )
+    };
+    assert_eq!(levels_of(w(), &kd_keys("0", &[]), Side::Long).len(), 1);
+    assert!(levels_of(w(), &kd_keys("1", &[]), Side::Long).is_empty());
+}
+
+#[test]
+fn kd_the_dead_zone_lasts_l_days_from_the_break() {
+    // l = 1 сутки (24 бара). A (бар 1) пробит на баре 20 (пара 20–21), B (бар 24), D — бар 30 или 45. Зона мертва до «пробой + 24 бара» = бар 44
+    let build = |d: usize| {
+        kd_world(
+            d + 4,
+            &[
+                (1, TOP),
+                (2, AFTER),
+                (20, WICK),
+                (21, WICK),
+                (22, AFTER),
+                (24, TOP),
+                (25, AFTER),
+                (d, TOP),
+                (d + 1, AFTER),
+            ],
+        )
+    };
+    let on = kd_keys("1", &[("l_days", "1")]);
+    // D на баре 30: A уже старше суток от подтверждения (бар 2 + 24 = 26), но пробит недавно — маркер жив, группа мертва
+    assert!(levels_of(build(30), &on, Side::Long).is_empty());
+    // D на баре 45: от пробоя прошло больше суток — маркера нет, B и D дают уровень на D
+    let lv = levels_of(build(45), &on, Side::Long);
+    assert_eq!(lv.len(), 1);
+    assert_eq!(lv[0].born as usize, (HB + 47) * 60);
+    // без kd (в тех же ключах) D на баре 30 даёт уровень с B
+    assert!(!levels_of(build(30), &kd_keys("0", &[("l_days", "1")]), Side::Long).is_empty());
+}
+
+#[test]
+fn kd_a_level_ended_by_a_pierce_leaves_its_broken_pivots_as_dead_zone_markers() {
+    // L = {A 100,15; B 100,00}; пара баров 8–9 (100,10) прокалывает основной B (A не тронут); lr возвращает A в свободные; C (бар 12) на цене B:
+    // без kd — новый уровень {C, A}; с kd — B пробит и остался маркером, группа {C, B, A} мертва
+    let w = || {
+        kd_world(
+            16,
+            &[
+                (1, (100.15, 99.75)),
+                (2, AFTER),
+                (4, TOP),
+                (5, AFTER),
+                (8, WICK),
+                (9, WICK),
+                (12, TOP),
+                (13, AFTER),
+            ],
+        )
+    };
+    let off = levels_of(w(), &kd_keys("0", &[]), Side::Long);
+    assert_eq!(off.len(), 2);
+    assert_eq!((off[0].end as usize, off[0].why), ((HB + 9) * 60, 2));
+    let on = levels_of(w(), &kd_keys("1", &[]), Side::Long);
+    assert_eq!(on.len(), 1, "новый уровень в пробитой зоне не рождается");
+    assert_eq!(on[0].born, off[0].born);
+    assert_eq!((on[0].end, on[0].why), (off[0].end, 2));
+}
+
+#[test]
+fn kd_requires_lm_and_changes_the_cache_key() {
+    let mut p = lv_params();
+    p.set("kd", "1").expect("ключ");
+    assert!(p.validate().is_err(), "kd без lm = 1");
+    let on = kd_keys("1", &[]);
+    let off = kd_keys("0", &[]);
+    assert_ne!(cfg_key_text(&on.sig), cfg_key_text(&off.sig));
+    assert!(!cfg_key_text(&off.sig).contains("kd"));
+}

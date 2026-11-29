@@ -242,6 +242,7 @@ pub fn free_port(base: &PortCfg) -> PortCfg {
         ww_min: 0,
         p: usize::MAX,
         reentry: 2,
+        zn: 0,
         busy: false,
         pr: 0,
         pw_ms: 0,
