@@ -41,23 +41,25 @@ BASE_WIN = {"wc": ("fx300rk-jw33-0221-v787-sel/wc/7450001-trades.csv", [(24, 53)
             "n1": ("fx300rk-jw33-0221-v787-n1/n1/7450001-trades.csv", [(20, 30)])}
 
 
-def load(path, nseg):
+def load(path, nseg, nsets=384):
+    """`cells.bin` → массивы (отрезок, поле) формы (nsets, 5, 4, 4, 5, 3, 16); nsets = 384 (сетка этапа 1), 96 — срез tf = 15 (TK-792)."""
     seg = [("n", "<u2"), ("nt", "<u2"), ("sum", "<f8"), ("peak", "<f8"), ("trough", "<f8"), ("dd", "<f8")]
-    if os.path.getsize(path) == 384 * 19200 * (8 + nseg * 44):      # TK-790 PS-1096: + Σ net² на отрезок
+    dist = (nsets,) + DIST[1:]
+    if os.path.getsize(path) == nsets * 19200 * (8 + nseg * 44):      # TK-790 PS-1096: + Σ net² на отрезок
         seg.append(("sq", "<f8"))
     dt = np.dtype([("ls", "<u2"), ("key", "u1", (6,))] + [(f"s{i}_{n}", t) for i in range(nseg) for n, t in seg])
     a = np.fromfile(path, dtype=dt)
-    if len(a) != 384 * 19200:
-        raise SystemExit(f"{path}: записей {len(a)}, ожидалось {384 * 19200}")
-    idx = np.ravel_multi_index((a["ls"].astype(np.int64),) + tuple(a["key"][:, j].astype(np.int64) for j in range(6)), DIST)
+    if len(a) != nsets * 19200:
+        raise SystemExit(f"{path}: записей {len(a)}, ожидалось {nsets * 19200}")
+    idx = np.ravel_multi_index((a["ls"].astype(np.int64),) + tuple(a["key"][:, j].astype(np.int64) for j in range(6)), dist)
     if len(np.unique(idx)) != len(idx):
         raise SystemExit(f"{path}: повторы клеток")
     out = {}
     for i in range(nseg):
         for n, _ in seg:
-            arr = np.zeros(int(np.prod(DIST)), dtype=a.dtype[f"s{i}_{n}"])
+            arr = np.zeros(int(np.prod(dist)), dtype=a.dtype[f"s{i}_{n}"])
             arr[idx] = a[f"s{i}_{n}"]
-            out[(i, n)] = arr.reshape(DIST)
+            out[(i, n)] = arr.reshape(dist)
     return out
 
 
