@@ -1,5 +1,5 @@
 //! TK-790: правила прохода портфеля, метрики отрезков и ключи клетки `breakout grid` на синтетических исходах.
-//! Равенство сделок настоящему `breakout tick` — гейт `tools/p42/tk790_gate.py` (байт в байт, обе окна).
+//! Равенство сделок настоящему `breakout tick` — гейт `tools/p42/archive/tk790_gate.py` (байт в байт, обе окна).
 
 use super::super::params::PortCfg;
 use super::*;
