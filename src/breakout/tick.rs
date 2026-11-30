@@ -2439,6 +2439,111 @@ struct StepLadder {
     unit: i128,
 }
 
+/// TK-799: наибольшая сила пивота `tk` — окно `2·tk + 1` закрытых баров в кольце фиксированного размера.
+const AD_MAX_K: usize = 10;
+const AD_RING: usize = 2 * AD_MAX_K + 1;
+
+/// TK-799 (`tw`): адаптивный трейл — бары из сделок после входа (длинная рама: «низ» бара — худшая для позиции цена) и показатель режима.
+/// Память фиксирована: кольцо низов последних `2·tk + 1` закрытых баров.
+struct AdTrail {
+    mode: u8,
+    /// Режим 1: доля отдачи хода ×1000.
+    g_m: i64,
+    bar_ms: i64,
+    /// Текущий бар: номер (мс / `bar_ms`; `i64::MIN` — ещё нет), верх, низ, закрытие.
+    bar: i64,
+    hi: i64,
+    lo: i64,
+    close: i64,
+    /// Закрытие предыдущего закрытого бара (истинный диапазон); `i64::MIN` — нет.
+    prev_close: i64,
+    /// Режим 2: сила пивота, кольцо низов закрытых баров, их число, отступ за пивот (цена).
+    k: usize,
+    ring: [i64; AD_RING],
+    n: usize,
+    buf: i64,
+    /// Режим 3: ATR (цена ×1, ×1000 для точности деления), период.
+    atr_k: i128,
+    atr_n: i128,
+    /// Режим 4: шаг расстояния на тейк ×1000.
+    step_m: i64,
+    /// Режим 3: множитель ATR (`rr`) ×1000.
+    rr_m: i64,
+}
+
+impl AdTrail {
+    fn new(ex: &ExitCfg, unit: i64) -> Option<AdTrail> {
+        if ex.tw == 0 {
+            return None;
+        }
+        let bar_min = if ex.tbm > 0 { ex.tbm } else { 1 };
+        let atr_n = if ex.tan > 0 { ex.tan } else { 30 };
+        Some(AdTrail {
+            mode: ex.tw,
+            g_m: ex.tg_m,
+            bar_ms: bar_min * 60_000,
+            bar: i64::MIN,
+            hi: 0,
+            lo: 0,
+            close: 0,
+            prev_close: i64::MIN,
+            k: (ex.tk.clamp(1, AD_MAX_K as i64)) as usize,
+            ring: [0; AD_RING],
+            n: 0,
+            buf: (i128::from(unit) * i128::from(ex.tsx_m) / 1000) as i64,
+            atr_k: i128::from(unit) * 1000,
+            atr_n: i128::from(atr_n),
+            step_m: ex.tsd_m,
+            rr_m: ex.r_m,
+        })
+    }
+
+    /// Сделка `p` (рама) в `ms`: закрывает прежний бар, если начался новый. Возвращает низ подтверждённого на этой сделке пивота (режим 2).
+    fn on_tick(&mut self, ms: i64, p: i64) -> Option<i64> {
+        let b = ms.div_euclid(self.bar_ms);
+        if b == self.bar {
+            self.hi = self.hi.max(p);
+            self.lo = self.lo.min(p);
+            self.close = p;
+            return None;
+        }
+        let piv = if self.bar != i64::MIN {
+            self.close_bar()
+        } else {
+            None
+        };
+        self.bar = b;
+        (self.hi, self.lo, self.close) = (p, p, p);
+        piv
+    }
+
+    fn close_bar(&mut self) -> Option<i64> {
+        // режим 3: истинный диапазон и среднее Уайлдера
+        let tr = match self.prev_close {
+            i64::MIN => self.hi - self.lo,
+            c => self.hi.max(c) - self.lo.min(c),
+        };
+        self.atr_k += (i128::from(tr) * 1000 - self.atr_k) / self.atr_n;
+        self.prev_close = self.close;
+        // режим 2: низ бара в кольцо; центр окна `2k + 1` — пивот, если он строго ниже k баров до и не выше k баров после
+        self.ring[self.n % AD_RING] = self.lo;
+        self.n += 1;
+        let w = 2 * self.k + 1;
+        if self.mode != 2 || self.n < w {
+            return None;
+        }
+        let at = |j: usize| self.ring[(self.n - w + j) % AD_RING];
+        let c = at(self.k);
+        let left = (0..self.k).all(|j| at(j) > c);
+        let right = (self.k + 1..w).all(|j| at(j) >= c);
+        (left && right).then_some(c)
+    }
+
+    fn atr(&self) -> i64 {
+        (self.atr_k / 1000) as i64
+    }
+}
+
 /// Состояние позиции в длинной раме; сделки подаются по одной.
 struct Pos {
     e: i64,
@@ -2478,6 +2583,8 @@ struct Pos {
     /// §13.21: NATR-стоп (`sn`) и шаг лестницы тейков (`tj`); `None` — выкл.
     natr_stop: Option<NatrStop>,
     step: Option<StepLadder>,
+    /// TK-799 (`tw`): адаптивный трейл; `None` — прежний.
+    ad: Option<AdTrail>,
     /// v22 (`tl`): лимитный приказ трейла стоит — тейки сняты, трейл заморожен, остаются рыночные стопы и выходы от уровня.
     lim: bool,
     /// TK-669 (`trp`): трейл включается первым исполненным тейком (откат `r_dist` — уже в цене), а не ходом `+a` NATR.
@@ -2659,6 +2766,7 @@ impl Pos {
             },
             natr_stop,
             step,
+            ad: AdTrail::new(ex, nat(U_TR, 1000)),
             lim: false,
             floor,
             ord: Vec::new(),
@@ -3018,13 +3126,48 @@ impl Pos {
         if !self.armed && arm && self.tr {
             self.armed = true;
         }
-        if self.armed {
-            self.trail = self.trail.max(self.maxp - self.r_dist);
+        match self.ad.is_some() {
+            false if self.armed => self.trail = self.trail.max(self.maxp - self.r_dist),
+            false => {}
+            true => self.ad_trail(ms, p),
         }
         if self.rules {
             return self.level_exit(ms, p);
         }
         None
+    }
+
+    /// TK-799 (`tw`): бары адаптивного трейла обновляются на каждой сделке (и до взвода); трейл только подтягивается.
+    fn ad_trail(&mut self, ms: i64, p: i64) {
+        let Some(ad) = self.ad.as_mut() else {
+            return;
+        };
+        let piv = ad.on_tick(ms, p);
+        if !self.armed {
+            return;
+        }
+        let r = self.r_dist;
+        let lvl = match ad.mode {
+            1 => {
+                let give = (i128::from(self.maxp - self.e) * i128::from(ad.g_m) / 1000) as i64;
+                self.maxp - r.max(give)
+            }
+            2 => match piv {
+                Some(c) => c - ad.buf,
+                // взвод: стартовый уровень `макс − rr·NATR` один раз, дальше — только пивоты
+                None if self.trail == i64::MIN => self.maxp - r,
+                None => i64::MIN,
+            },
+            3 => {
+                let d = (i128::from(ad.atr()) * i128::from(ad.rr_m) / 1000) as i64;
+                self.maxp - d
+            }
+            _ => {
+                let f = (1000 + ad.step_m * self.next_tp as i64).max(100);
+                self.maxp - (i128::from(r) * i128::from(f) / 1000) as i64
+            }
+        };
+        self.trail = self.trail.max(lvl);
     }
 
     /// §13.19: выход по времени (`tt/tb`) и при возврате за уровень (`rf/rs`); «пересекли» — сделка `p ≥ L`.

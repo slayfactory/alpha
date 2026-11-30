@@ -461,6 +461,26 @@ pub struct ExitCfg {
     pub vzc: Option<ColSpec>,
     /// TK-776 V3 (arch-776v3 §4.4, ключи `UNIT_KEYS`): единица каждой механики выхода (индексы `U_*`); `None` — единица выхода `ue` / NATR `natr_exit_p`.
     pub um: [Option<ColSpec>; N_UNITS],
+    /// TK-799 (`tw`): режим адаптивного трейла (взвод — как раньше: `a` NATR или первый тейк при `trp`; трейл только подтягивается, «храповик»):
+    /// 0 — прежний (`макс − rr·NATR`); 1 — отдача доли хода: `макс − max(rr·NATR, tg·(макс − вход))`; 2 — по структуре: на взводе `макс − rr·NATR`
+    /// (один раз, за максимумом не идёт), дальше — за каждым подтверждённым после взвода пивотом баров `tbm` мин (сила `tk` баров с каждой стороны)
+    /// плюс `tsx`·NATR; 3 — «люстра» от
+    /// живого ATR: `макс − rr·ATR`, ATR — среднее Уайлдера истинных диапазонов баров `tbm` мин за `tan` баров по сделкам после входа, старт — NATR
+    /// входа; 4 — шаг по тейкам: `макс − rr·NATR·(1 + tsd·j)`, `j` — исполнено тейков лота. Бары — из сделок после входа, только закрытые (без
+    /// заглядывания). Только `breakout tick`; в `Debug` — только при `tw ≠ 0`.
+    pub tw: u8,
+    /// TK-799 (`tg`): доля отдачи хода, ×1000 (режим 1).
+    pub tg_m: i64,
+    /// TK-799 (`tbm`): длина бара, мин (режимы 2, 3; 0 — 1 мин).
+    pub tbm: i64,
+    /// TK-799 (`tk`): сила пивота — баров с каждой стороны, 1…10 (режим 2).
+    pub tk: i64,
+    /// TK-799 (`tsx`): отступ трейла за пивот, NATR ×1000 (режим 2).
+    pub tsx_m: i64,
+    /// TK-799 (`tan`): период ATR, баров (режим 3; 0 — 30).
+    pub tan: i64,
+    /// TK-799 (`tsd`): шаг расстояния на каждый тейк, ×1000 (режим 4; < 0 — сужение, не меньше 0,1·rr).
+    pub tsd_m: i64,
 }
 
 /// TK-776 V3: механики выхода со своей единицей — лестница (+ `tj`), трейл, стоп в единицах, стоп за зоной (+ безубыток `bm = 3`), стоп от уровня,
@@ -583,6 +603,15 @@ impl std::fmt::Debug for ExitCfg {
             if let Some(u) = u {
                 d.field(k, &format_args!("{u}"));
             }
+        }
+        if self.tw != 0 {
+            d.field("tw", &self.tw)
+                .field("tg_m", &self.tg_m)
+                .field("tbm", &self.tbm)
+                .field("tk", &self.tk)
+                .field("tsx_m", &self.tsx_m)
+                .field("tan", &self.tan)
+                .field("tsd_m", &self.tsd_m);
         }
         d.finish()
     }
@@ -1008,6 +1037,13 @@ impl Params {
                 vsc: None,
                 vzc: None,
                 um: [None; N_UNITS],
+                tw: 0,
+                tg_m: 0,
+                tbm: 0,
+                tk: 0,
+                tsx_m: 0,
+                tan: 0,
+                tsd_m: 0,
             },
             port: PortCfg {
                 cool_min: 5,
@@ -1207,6 +1243,13 @@ impl Params {
             "tpp" => self.exit.tpp = b,
             "trp" => self.exit.trp = b,
             "tr" => self.exit.tr = b,
+            "tw" => self.exit.tw = u.min(255) as u8,
+            "tg" => self.exit.tg_m = pm(f),
+            "tbm" => self.exit.tbm = f.round() as i64,
+            "tk" => self.exit.tk = f.round() as i64,
+            "tsx" => self.exit.tsx_m = pm(f),
+            "tan" => self.exit.tan = f.round() as i64,
+            "tsd" => self.exit.tsd_m = pm(f),
             "vf" => self.exit.vf = u.min(255) as u8,
             "vs" => (self.exit.vs, self.exit.vsc) = (u.min(255) as u8, None),
             "va" => self.exit.va_m = pm(f),
@@ -1256,6 +1299,26 @@ impl Params {
         Ok(())
     }
 
+    /// TK-799: ключи адаптивного трейла (`tw` и его параметры).
+    fn validate_trail(&self) -> Result<()> {
+        let x = &self.exit;
+        if x.tw > 4 {
+            bail!("tw ∈ {{0, 1, 2, 3, 4}}");
+        }
+        if x.tw != 0 && x.trp {
+            bail!("tw ≠ 0 несовместим с trp (откат в процентах цены)");
+        }
+        if x.tbm < 0 || x.tbm > 60 || x.tan < 0 || x.tan > 1000 {
+            bail!("0 ≤ tbm ≤ 60, 0 ≤ tan ≤ 1000");
+        }
+        match x.tw {
+            1 if x.tg_m <= 0 || x.tg_m >= 1000 => bail!("tw = 1: 0 < tg < 1"),
+            2 if x.tk < 1 || x.tk > 10 || x.tsx_m < 0 => bail!("tw = 2: 1 ≤ tk ≤ 10, tsx ≥ 0"),
+            4 if x.tsd_m <= -1000 => bail!("tw = 4: tsd > −1"),
+            _ => Ok(()),
+        }
+    }
+
     pub fn validate(&self) -> Result<()> {
         // TK-681: окно 5 — только у фильтра живости (`natr_p`); NATR выхода — прежние периоды
         if !(NATR_PERIODS.contains(&self.sig.natr_p) || self.sig.natr_p == 5)
@@ -1293,6 +1356,7 @@ impl Params {
         if self.exit.natr_src > 1 {
             bail!("ns ∈ {{0, 1}}");
         }
+        self.validate_trail()?;
         // TK-776 V1: единица живости `ug` заменяет NATR `natr_p` и `nf` — два источника живости сразу нельзя
         if self.sig.ug.is_some() && self.sig.nf != 0 {
             bail!("ug (единица живости) и nf ≠ 0 несовместимы: источник живости — один");

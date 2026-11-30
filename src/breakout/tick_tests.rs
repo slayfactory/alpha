@@ -6352,3 +6352,6 @@ mod fq_tests;
 
 // TK-773b: наклонная линия на минутках (`jw`)
 mod jline_tests;
+
+// TK-799: адаптивный трейл (`tw`)
+mod tw_tests;
