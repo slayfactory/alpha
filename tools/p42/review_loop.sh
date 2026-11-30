@@ -14,20 +14,25 @@
 #           и исход без ограничений портфеля (`short-sw.csv`, `sw/`); сделки прогона — как без ключа; tk775_pack.py → res/sw.json → data/trades/sw.json (страница считает сама)
 #   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
 #   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
+#   --winrange "wa:ISO:ISO,wb:…"  TK-805: свои окна (wa / wb / wc) и сутки входа каждого вместо wc + n1 (период «01.07–30.09»: wa:2026-07-01:2026-08-25,wb:2026-08-26:2026-09-24,wc:2026-09-25:2026-09-30)
+#   --per <ID> --out <имя>  TK-805: период строк сделок (по умолчанию D30) и каталог страницы data/<имя> (по умолчанию trades; «01.07–30.09» — Q3 и trades-q3)
 #   --app   выложить код страницы из коммита (publish.sh, TK-764: приложение, шаблон, сервер, VERSION) — после правок tools/p42/trades-app
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-live/bin/alpha; KEYS=""; GRAPH=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0; SW=0
+BIN=/data/p42-live/bin/alpha; KEYS=""; GRAPH=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0; SW=0; WRANGE=""; PER=D30; OUT=trades
 while [ $# -gt 0 ]; do
   case $1 in
-    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --graph) GRAPH=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;; --sw) SW=1; shift;;
+    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --graph) GRAPH=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;; --sw) SW=1; shift;; --winrange) WRANGE=$2; shift 2;; --per) PER=$2; shift 2;; --out) OUT=$2; shift 2;;
     *) echo "неизвестный ключ $1"; sed -n 2,17p "$0"; exit 2;;
   esac
 done
 case $TAG in *[!A-Za-z0-9_-]*|"") echo "метка — латиница, цифры, _ и -"; exit 2;; esac
 FUNENV=""; [ "$FUN" = 1 ] && FUNENV="-E P42_FUNNEL=$LO:$HI"
 [ "$SW" = 1 ] && FUNENV="$FUNENV -E P42_SW=1"
+case $WRANGE$PER$OUT in *[!A-Za-z0-9_:,-]*) echo "--winrange / --per / --out — латиница, цифры, : , - _"; exit 2;; esac
+[ -n "$WRANGE" ] && FUNENV="$FUNENV -E P42_WINRANGE=$WRANGE"
+FUNENV="$FUNENV -E P42_PER=$PER -E P42_OUT=$OUT"
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
 T0=$(date +%s)
