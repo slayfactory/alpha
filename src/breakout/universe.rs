@@ -151,7 +151,8 @@ pub fn quant(
         }
     }
     let set = lv.fresh_at(seg);
-    let wait = t as i64 - set as i64;
+    // TK-787: окно `fw` / `fx` — от экстремума последнего присоединившегося пивота; `set` (подтверждение) — только для сжатия `nq = 2`
+    let wait = t as i64 - lv.ext_at(seg) as i64;
     // TK-756: сжатие NATR — число ступеней `RS`, которые сдаёт `r`; нет значения — ни одной
     let rq = |r: i64| {
         if r < 0 {

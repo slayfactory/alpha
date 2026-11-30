@@ -5,7 +5,7 @@ use crate::breakout::levels::build_levels_tracked;
 use crate::breakout::params::{parse_variant, SigCfg};
 use crate::breakout::sigcache::cfg_key_text;
 use crate::breakout::tests::{bars_world, HB};
-use crate::breakout::tick::fresh_fw_ok;
+use crate::breakout::tick::{fresh_fw_ok, fw_parts};
 
 fn with_keys(keys: &[(&str, &str)]) -> Params {
     let mut p = lv_params();
@@ -64,22 +64,14 @@ fn lm_level_price_is_the_extreme_pivot_in_the_breakout_direction() {
     assert_eq!(levels_of(wide(), &with_keys(&[]), Side::Long).len(), 1);
     assert!(levels_of(wide(), &p, Side::Long).is_empty());
     assert!(levels_of(mirror(&wide(), 200.0), &p, Side::Short).is_empty());
-    // пивоты 100,00 и 100,15: от ближнего 0,15 % — группа; второй (100,15) прокололближний (100,00) дальше допуска (шаг 0,05) — ближний непроколотый теперь второй, цена уровня — 100,15
+    // пивоты 100,00 и 100,15: второй (100,15) прокололближний (100,00) дальше допуска (шаг 0,05) — проколотый пивот выброшен (TK-787, В-237), пары нет
     let near = levels_of(pivots_world(100.0, 100.15, None), &p, Side::Long);
-    assert_eq!(near.len(), 1);
-    assert_eq!(near[0].segs[0].1, px(100.15));
-    assert_eq!(
-        near[0].mem[0].len(),
-        2,
-        "проколотый пивот остаётся внутренним уровнем"
-    );
-    // каскад: 100,00 прокололи (100,10), третий (100,05) — ближний из непроколотых: цена уровня идёт 100,10 → 100,05
+    assert!(near.is_empty(), "проколотый пивот в пару не входит");
+    // каскад: 100,00 прокололи (100,10) — выброшен; третий (100,05) с вторым (100,10) — уровень {100,10; 100,05}, цена — ближний, 100,05 (раньше версия 100,10 → 100,05 с проколотым внутренним)
     let cas = levels_of(pivots_world(100.0, 100.10, Some(100.05)), &p, Side::Long);
     assert_eq!(cas.len(), 1);
-    assert_eq!(
-        cas[0].segs.iter().take(2).map(|x| x.1).collect::<Vec<_>>(),
-        vec![px(100.10), px(100.05)]
-    );
+    assert_eq!(cas[0].segs[0].1, px(100.05));
+    assert_eq!(cas[0].mem[0].len(), 2, "проколотый пивот не член");
 }
 
 // ───────────────────────── lz: закол двух пивотов ─────────────────────────
@@ -166,7 +158,7 @@ fn fw_entry_waits_the_minimum_after_the_level_is_set_and_needs_a_touch() {
     let lp = px(101.0);
     let s = closes(SET - 200, SET + 200, 100.7); // 0,297 % ниже уровня — в полосе 0,5 %
     let cfg = wcfg(30, 120, 50);
-    let ok = |t: usize, touched: bool| fresh_fw_ok(&s, &cfg, SET, 1, lp, touched, t);
+    let ok = |t: usize, touched: bool| fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, touched, t);
     assert!(!ok(SET + 29, true), "29 минут после постановки — рано");
     assert!(ok(SET + 30, true), "30 минут и проторговка — можно");
     assert!(!ok(SET + 30, false), "касания нет — нельзя");
@@ -179,8 +171,8 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
     let cfg = wcfg(30, 120, 50);
     let t = SET + 130; // окно [t − 120, t): доля 50 % от минут с данными — 60 минут в полосе
     let in_band = |n: usize| closes(t - n, t, 100.7);
-    assert!(fresh_fw_ok(&in_band(60), &cfg, SET, 1, lp, true, t));
-    assert!(!fresh_fw_ok(&in_band(59), &cfg, SET, 1, lp, true, t));
+    assert!(fresh_fw_ok(&in_band(60), &cfg, (SET, SET), 1, lp, true, t));
+    assert!(!fresh_fw_ok(&in_band(59), &cfg, (SET, SET), 1, lp, true, t));
     // закрытие на уровне и за ним в окне — отказ; до окна — не мешает
     let beyond = |m: usize| {
         fresh_cols(move |c| {
@@ -190,8 +182,24 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
             set(c, m, 100.9, 101.2, 100.9, 101.0);
         })
     };
-    assert!(!fresh_fw_ok(&beyond(t - 5), &cfg, SET, 1, lp, true, t));
-    assert!(fresh_fw_ok(&beyond(t - 121), &cfg, SET, 1, lp, true, t));
+    assert!(!fresh_fw_ok(
+        &beyond(t - 5),
+        &cfg,
+        (SET, SET),
+        1,
+        lp,
+        true,
+        t
+    ));
+    assert!(fresh_fw_ok(
+        &beyond(t - 121),
+        &cfg,
+        (SET, SET),
+        1,
+        lp,
+        true,
+        t
+    ));
     // минуты без данных долю не занижают: из 40 минут с данными 20 в полосе — 50 %
     let gaps = fresh_cols(|c| {
         for x in t - 120..t - 40 {
@@ -204,14 +212,22 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
             set(c, x, 99.0, 99.0, 99.0, 99.0);
         }
     });
-    assert!(fresh_fw_ok(&gaps, &cfg, SET, 1, lp, true, t));
+    assert!(fresh_fw_ok(&gaps, &cfg, (SET, SET), 1, lp, true, t));
     // шорт: рама с обратным знаком — уровень −99,0, закрытия 99,3 (в раме ниже уровня)
     let sh = fresh_cols(|c| {
         for x in SET - 100..SET + 100 {
             set(c, x, 99.3, 99.3, 99.3, 99.3);
         }
     });
-    assert!(fresh_fw_ok(&sh, &cfg, SET, -1, px(-99.0), true, SET + 40));
+    assert!(fresh_fw_ok(
+        &sh,
+        &cfg,
+        (SET, SET),
+        -1,
+        px(-99.0),
+        true,
+        SET + 40
+    ));
 }
 
 #[test]
@@ -306,7 +322,7 @@ fn fx_rejects_entries_after_the_window_and_admits_inside_it() {
     let s = closes(SET - 200, SET + 600, 100.7);
     let mut cfg = wcfg(30, 120, 50);
     cfg.fx_min = 300;
-    let ok = |cfg: &SigCfg, t: usize| fresh_fw_ok(&s, cfg, SET, 1, lp, true, t);
+    let ok = |cfg: &SigCfg, t: usize| fresh_fw_ok(&s, cfg, (SET, SET), 1, lp, true, t);
     assert!(!ok(&cfg, SET + 29), "fw — минимум: раньше нельзя");
     assert!(ok(&cfg, SET + 30) && ok(&cfg, SET + 299), "внутри окна");
     assert!(ok(&cfg, SET + 300), "ровно fx минут от пивота — ещё можно");
@@ -325,12 +341,13 @@ fn fx_rejects_entries_after_the_window_and_admits_inside_it() {
 }
 
 #[test]
-fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
-    // мир с тремя пивотами: уровень поставлен на `S0` (подтверждение 2-го пивота), третий присоединяется на `S0 + 120` — новая постановка (версия 2)
+fn fx_candidates_stop_after_the_window_counted_from_the_pivot_extremum() {
+    // TK-787. Мир с тремя пивотами: максимум 2-го — минута `S0 − 120`, его подтверждение (постановка версии 1) — `S0`; максимум 3-го — минута `S0`,
+    // его подтверждение (постановка версии 2) — `S0 + 120`. Окно считается от экстремума пивота, не от подтверждения.
     let s0 = (HB + 6) * 60;
     let world = || {
         let mut c = pivots_world(100.0, 100.05, Some(100.02));
-        // бар 7 (отскок от пивота c не меньше d) оставлен как есть; остальное — в зоне входа (99,8)
+        // остальное — в зоне входа (99,8)
         for m in (s0 + 1..s0 + 60).chain(s0 + 120..s0 + 700) {
             set(&mut c, m, 99.8, 99.8, 99.8, 99.8);
         }
@@ -338,21 +355,89 @@ fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
     };
     let keys = [("fw", "30"), ("fm", "0"), ("ft", "0"), ("fc", "0")];
     let off = cand_minutes(world(), &with_keys(&keys));
-    assert_eq!(off.first(), Some(&(s0 + 30)));
     assert!(
-        off.contains(&(s0 + 46)) && off.contains(&(s0 + 400)),
+        off.iter().all(|&t| t >= s0),
+        "вход раньше подтверждения невозможен: {off:?}"
+    );
+    assert!(
+        off.contains(&(s0 + 250)) && off.contains(&(s0 + 400)),
         "fx = 0: допуск до конца жизни уровня"
     );
+    // fx = 200: версия 2 (экстремум `S0`) допущена до `S0 + 200`; от подтверждения (`S0 + 120`) окно шло бы до `S0 + 320`
     let on = cand_minutes(
+        world(),
+        &with_keys(&[keys.as_slice(), &[("fx", "200")]].concat()),
+    );
+    let expected: Vec<usize> = off.iter().copied().filter(|&t| t <= s0 + 200).collect();
+    assert_eq!(on, expected, "окно версии 2 — до экстремум + fx");
+    assert!(on.contains(&(s0 + 200)) && !on.contains(&(s0 + 201)));
+    assert!(off.contains(&(s0 + 250)) && !on.contains(&(s0 + 250)));
+    // fx = 45: пивот подтверждён позже `fx` минут после своего экстремума (120 минут) — уровень не допускается никогда (при отсчёте от подтверждения был бы допуск)
+    let tight = cand_minutes(
         world(),
         &with_keys(&[keys.as_slice(), &[("fx", "45")]].concat()),
     );
-    let expected: Vec<usize> = (s0 + 30..=s0 + 45).chain(s0 + 150..=s0 + 165).collect();
-    assert_eq!(
-        on, expected,
-        "окно [set + 30, set + 45]; после него — тишина до нового пивота; новый пивот (set = S0 + 120) даёт новое окно"
+    assert!(tight.is_empty(), "{tight:?}");
+}
+
+#[test]
+fn ext_follows_the_last_joined_pivot_extremum() {
+    // пивоты 100,00 (бар 1), 100,05 (бар 4): постановка — подтверждение 2-го, экстремум — первая минута бара 4; третий (бар 6) — версия 2
+    let hb = HB as u32;
+    let lv = levels_of(
+        pivots_world(100.0, 100.05, Some(100.02)),
+        &with_keys(&[]),
+        Side::Long,
     );
-    assert!(on.iter().all(|t| off.contains(t)), "подмножество прежних");
+    // третья версия — пересчёт без нового пивота (постановка и экстремум те же, что у второй)
+    assert_eq!(
+        lv[0].fresh,
+        vec![(hb + 6) * 60, (hb + 8) * 60, (hb + 8) * 60]
+    );
+    assert_eq!(lv[0].ext, vec![(hb + 4) * 60, (hb + 6) * 60, (hb + 6) * 60]);
+    assert_eq!(lv[0].ext.len(), lv[0].segs.len());
+    assert_eq!(lv[0].ext_at(0), ((hb + 4) * 60) as usize);
+    assert_eq!(lv[0].ext_at(1), ((hb + 6) * 60) as usize);
+    // шорт: те же минуты
+    let sh = levels_of(
+        mirror(&pivots_world(100.0, 100.05, Some(100.02)), 200.0),
+        &with_keys(&[]),
+        Side::Short,
+    );
+    assert_eq!(sh[0].ext, lv[0].ext);
+}
+
+#[test]
+fn window_counts_from_the_pivot_extremum_not_from_the_confirmation() {
+    // TK-787 (владелец 30.11: «последний пивот был 07.11 23:13, а сделка 08.11 06:36»): экстремум за 167 минут до подтверждения, `fx = 400`
+    let lp = px(101.0);
+    let s = closes(SET - 200, SET + 700, 100.7);
+    let ext = SET - 167;
+    let mut cfg = wcfg(15, 120, 50);
+    cfg.fx_min = 400;
+    let ok = |t: usize| fresh_fw_ok(&s, &cfg, (SET, ext), 1, lp, true, t);
+    // подтверждение + 276 = экстремум + 443: от подтверждения допущен бы (276 ≤ 400), от пивота — отказ
+    assert!(!ok(SET + 276), "443 минуты от пивота — вне окна");
+    assert!(fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, true, SET + 276));
+    assert!(
+        ok(ext + 400) && !ok(ext + 401),
+        "граница — fx минут от пивота"
+    );
+    // fw — от экстремума: экстремум за 5 минут до подтверждения, ждать нужно ещё 10 минут после подтверждения
+    cfg.fx_min = 0;
+    let near = SET - 5;
+    let ok_near = |t: usize| fresh_fw_ok(&s, &cfg, (SET, near), 1, lp, true, t);
+    assert!(!ok_near(near + 14) && ok_near(near + 15));
+    // до подтверждения входа нет, даже если от экстремума окно уже прошло (без заглядывания вперёд)
+    let old = SET - 300;
+    let ok_old = |t: usize| fresh_fw_ok(&s, &cfg, (SET, old), 1, lp, true, t);
+    assert!(!ok_old(SET - 1) && ok_old(SET));
+    // независимая часть допуска `fw_parts` (окно) совпадает с условиями `fresh_fw_ok`
+    cfg.fx_min = 400;
+    for t in [SET - 1, SET, SET + 232, SET + 233, SET + 234, SET + 276] {
+        let w = fw_parts(&s, &cfg, (SET, ext), 1, lp, true, t)[0];
+        assert_eq!(w, t >= SET && t >= ext + 15 && t <= ext + 400, "t = {t}");
+    }
 }
 
 #[test]
@@ -468,14 +553,18 @@ fn ft_touch_switch_none_tick_band_or_tau_band() {
     // ft = 1 (как раньше): касания в полосе «шаг цены» нет — кандидатов нет совсем
     assert!(cand_minutes(approach_world(None), &own("1")).is_empty());
     assert!(cand_minutes(tau_touch_world(99.9), &own("1")).is_empty());
-    // ft = 0: отдельного касания нет — вход через `fw` минут после постановки, дальше без ограничения
+    // ft = 0: отдельного касания нет — вход через `fw` минут после экстремума пивота (TK-787; экстремум 2-го пивота — за 20 минут до постановки `BORN`), дальше без ограничения
     let none = cand_minutes(approach_world(None), &own("0"));
-    assert_eq!(none.first(), Some(&(BORN + 30)));
+    assert_eq!(none.first(), Some(&(BORN + 10)));
     assert!(none.iter().any(|&t| t > BORN + 72), "{none:?}");
     // ft = 2: полоса τ, касание в любой минуте после постановки (не только в последних fk)
     assert!(cand_minutes(approach_world(None), &own("2")).is_empty());
     let tau = cand_minutes(tau_touch_world(99.9), &own("2"));
-    assert_eq!(tau.first(), Some(&(BORN + 30)));
+    assert_eq!(
+        tau.first(),
+        Some(&(BORN + 13)),
+        "первая минута после касания (окно от экстремума уже открыто)"
+    );
     assert!(
         tau.iter().any(|&t| t > BORN + 72),
         "касание старше fk допуск не отнимает: {tau:?}"
@@ -493,7 +582,7 @@ fn fc_close_rule_off_beyond_tolerance_or_at_the_level() {
     let ok = |cl: f64, fc: u8, share: usize| {
         let mut cfg = wcfg(30, 120, share);
         cfg.fc = fc;
-        fresh_fw_ok(&world(cl), &cfg, SET, 1, lp, true, t)
+        fresh_fw_ok(&world(cl), &cfg, (SET, SET), 1, lp, true, t)
     };
     assert!(!ok(101.0, 1, 0), "fc = 1: закрытие на уровне — отказ");
     assert!(!ok(101.01, 1, 0) && !ok(101.03, 1, 0));
@@ -827,7 +916,7 @@ fn bt_close_beyond_tolerance_rule_uses_the_step_of_the_checked_minute() {
         let mut cfg = wcfg(30, 120, 0);
         cfg.fc = 2;
         cfg.lv.bt = true;
-        fresh_fw_ok(&s, &cfg, SET, 1, lp, true, t)
+        fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, true, t)
     };
     // закрытия 101,03: шаг 0,01 ⇒ допуск до 101,01 — отказ; шаг 0,05 ⇒ допуск до 101,05 — можно
     assert!(!ok(101.03, &[(0, 0.01)]));
@@ -943,18 +1032,12 @@ fn xny_world() -> Cols {
 #[test]
 fn kd_pivot_at_the_price_of_a_pierced_pivot_forms_no_setup() {
     let (off, on) = (kd_keys("0", &[]), kd_keys("1", &[]));
-    // kd = 0: пробитый A — «внутренний», B строит основной уровень сквозь него (как в XNY)
-    let lv = levels_of(xny_world(), &off, Side::Long);
-    assert_eq!(lv.len(), 1);
-    assert_eq!(lv[0].born as usize, (HB + 9) * 60);
-    assert_eq!(lv[0].segs[0].1, px(100.0));
+    // kd = 0 (база, TK-787): пробитый A выброшен, B один — уровня нет (раньше B строил основной уровень сквозь A, как в XNY)
+    assert!(levels_of(xny_world(), &off, Side::Long).is_empty());
     // kd = 1: A пробит до рождения группы — уровня нет
     assert!(levels_of(xny_world(), &on, Side::Long).is_empty());
     // шорт: зеркало
-    assert_eq!(
-        levels_of(mirror(&xny_world(), 200.0), &off, Side::Short).len(),
-        1
-    );
+    assert!(levels_of(mirror(&xny_world(), 200.0), &off, Side::Short).is_empty());
     assert!(levels_of(mirror(&xny_world(), 200.0), &on, Side::Short).is_empty());
     // прокол в допуске (high 100,05, один шаг) пивот не пробивает — уровень рождается и с kd
     let tol = (100.05, 99.7);
@@ -982,7 +1065,7 @@ fn kd_pivot_at_the_price_of_a_pierced_pivot_forms_no_setup() {
 
 #[test]
 fn kd_a_pivot_closed_through_is_broken_too() {
-    // закрытие часового бара за ценой A (100,15 > 100,00 + допуск): без kd A молча выпадает из группы, B и C дают уровень; с kd A — пробитый, группа с ним мертва
+    // закрытие часового бара за ценой A (100,15 > 100,00 + допуск): в базе (kd = 0) A выброшен, B и C дают уровень; с kd = 1 A — пробитый, группа с ним мертва
     let beyond = (100.20, 100.15);
     let w = || {
         kd_world(
@@ -1008,7 +1091,7 @@ fn kd_a_pivot_closed_through_is_broken_too() {
 
 #[test]
 fn kd_the_dead_zone_holds_for_later_pivots() {
-    // третий пивот C на той же цене (бар 10): зона всё ещё мертва — A в свободных как маркер
+    // третий пивот C на той же цене (бар 10): kd = 1 — зона всё ещё мертва, A в свободных как маркер; база — A выброшен, свежая пара B, C строит уровень
     let w = || {
         kd_world(
             14,
@@ -1055,14 +1138,14 @@ fn kd_the_dead_zone_lasts_l_days_from_the_break() {
     let lv = levels_of(build(45), &on, Side::Long);
     assert_eq!(lv.len(), 1);
     assert_eq!(lv[0].born as usize, (HB + 47) * 60);
-    // без kd (в тех же ключах) D на баре 30 даёт уровень с B
+    // в базе (kd = 0) A выброшен — D на баре 30 даёт уровень с B
     assert!(!levels_of(build(30), &kd_keys("0", &[("l_days", "1")]), Side::Long).is_empty());
 }
 
 #[test]
 fn kd_a_level_ended_by_a_pierce_leaves_its_broken_pivots_as_dead_zone_markers() {
     // L = {A 100,15; B 100,00}; пара баров 8–9 (100,10) прокалывает основной B (A не тронут); lr возвращает A в свободные; C (бар 12) на цене B:
-    // без kd — новый уровень {C, A}; с kd — B пробит и остался маркером, группа {C, B, A} мертва
+    // в базе (kd = 0) — новый уровень {C, A}; с kd = 1 — B пробит и остался маркером, группа {C, B, A} мертва
     let w = || {
         kd_world(
             16,
@@ -1098,7 +1181,7 @@ fn kd_requires_lm_and_changes_the_cache_key() {
     assert!(!cfg_key_text(&off.sig).contains("kd"));
 }
 
-// ───────────────────────── kd = 2: пробитый пивот только выбрасывается (TK-783) ─────────────────────────
+// ───────────────────────── kd = 0: пробитый пивот только выбрасывается — база (TK-783, TK-787, В-237) ─────────────────────────
 
 /// USELESS 04–05.11: пивот A (бар 1) проколот (пара 3–4), B (бар 7) и C (бар 10) — свежие пивоты на той же цене после прокола
 fn useless_world() -> Cols {
@@ -1119,37 +1202,36 @@ fn useless_world() -> Cols {
 }
 
 #[test]
-fn kd2_drops_the_pierced_pivot_and_the_fresh_pair_builds_a_level() {
-    // kd = 0: B строит уровень сквозь проколотый A (как #54 USELESS 05.11 05:20)
-    let off = levels_of(useless_world(), &kd_keys("0", &[]), Side::Long);
-    assert_eq!(off[0].born as usize, (HB + 9) * 60);
-    // kd = 1: A — маркер мёртвой зоны на l суток, сетапа нет вовсе
+fn kd0_drops_the_pierced_pivot_and_the_fresh_pair_builds_a_level() {
+    // база (kd = 0): A выброшен — на B уровня нет (один свежий пивот; раньше B строил уровень сквозь проколотый A, как #54 USELESS 05.11 05:20), на C — уровень {B, C}
+    // kd = 1: A — маркер мёртвой зоны на l суток, сетапа нет вовсе; kd = 2 — прежнее имя базы, тот же результат
+    let on = kd_keys("0", &[]);
     assert!(levels_of(useless_world(), &kd_keys("1", &[]), Side::Long).is_empty());
-    // kd = 2: A выброшен — на B уровня нет (один свежий пивот), на C — уровень {B, C}
-    let on = kd_keys("2", &[]);
     for (w, side) in [
         (useless_world(), Side::Long),
         (mirror(&useless_world(), 200.0), Side::Short),
     ] {
-        let lv = levels_of(w, &on, side);
-        assert_eq!(lv.len(), 1, "{side:?}");
-        assert_eq!(lv[0].born as usize, (HB + 12) * 60, "на C");
-        assert_eq!(lv[0].segs[0].1, px(100.0));
-        let mut m = lv[0].mem[0].clone();
-        m.sort_unstable();
-        let b = |i: usize| (HB + i) as u32;
-        assert_eq!(m.iter().map(|x| x.0).collect::<Vec<_>>(), vec![b(7), b(10)]);
+        for keys in [&on, &kd_keys("2", &[])] {
+            let lv = levels_of(w.clone(), keys, side);
+            assert_eq!(lv.len(), 1, "{side:?}");
+            assert_eq!(lv[0].born as usize, (HB + 12) * 60, "на C");
+            assert_eq!(lv[0].segs[0].1, px(100.0));
+            let mut m = lv[0].mem[0].clone();
+            m.sort_unstable();
+            let b = |i: usize| (HB + i) as u32;
+            assert_eq!(m.iter().map(|x| x.0).collect::<Vec<_>>(), vec![b(7), b(10)]);
+        }
     }
-    // пробитый проколом внутренний пивот в группу не входит: 100,15 прокалывает 100,00 — пары нет (только `lm = 1`, без закола: kd = 0 — уровень с внутренним)
+    // пробитый проколом внутренний пивот в группу не входит: 100,15 прокалывает 100,00 — пары нет (`lm = 1`, без закола)
     let w = || pivots_world(100.0, 100.15, None);
     let lm = |kd: &str| with_keys(&[("lm", "1"), ("kd", kd)]);
-    assert_eq!(levels_of(w(), &lm("0"), Side::Long).len(), 1);
+    assert!(levels_of(w(), &lm("0"), Side::Long).is_empty());
     assert!(levels_of(w(), &lm("2"), Side::Long).is_empty());
 }
 
 #[test]
-fn kd2_a_level_ended_by_a_pierce_does_not_veto_a_fresh_pair() {
-    // мир `kd_a_level_ended…`: L = {A 100,15; B 100,00}, B проколот (бары 8–9), C (бар 12) на цене B. kd = 1 — нового уровня нет; kd = 2 — B выброшен, {C, A} строит уровень, как kd = 0
+fn kd0_a_level_ended_by_a_pierce_does_not_veto_a_fresh_pair() {
+    // мир `kd_a_level_ended…`: L = {A 100,15; B 100,00}, B проколот (бары 8–9), C (бар 12) на цене B. kd = 1 — нового уровня нет; база — B выброшен, {C, A} строит уровень
     let w = || {
         kd_world(
             16,
@@ -1165,33 +1247,36 @@ fn kd2_a_level_ended_by_a_pierce_does_not_veto_a_fresh_pair() {
             ],
         )
     };
-    let off = levels_of(w(), &kd_keys("0", &[]), Side::Long);
-    let on = levels_of(w(), &kd_keys("2", &[]), Side::Long);
+    let on = levels_of(w(), &kd_keys("0", &[]), Side::Long);
     assert_eq!(on.len(), 2);
+    assert_eq!((on[0].end as usize, on[0].why), ((HB + 9) * 60, 2));
+    let alias = levels_of(w(), &kd_keys("2", &[]), Side::Long);
     assert_eq!(
-        on.iter()
+        alias
+            .iter()
             .map(|l| (l.born, l.end, l.why))
             .collect::<Vec<_>>(),
-        off.iter()
+        on.iter()
             .map(|l| (l.born, l.end, l.why))
             .collect::<Vec<_>>()
     );
 }
 
 #[test]
-fn kd2_is_its_own_cache_key_and_kd_stays_0_1_2() {
+fn kd2_is_an_alias_of_kd0_and_kd_stays_0_1() {
     let (k0, k1, k2) = (kd_keys("0", &[]), kd_keys("1", &[]), kd_keys("2", &[]));
     let t = |p: &Params| cfg_key_text(&p.sig);
     assert!(t(&k1).contains(",kd=true"), "kd = 1 — прежний отпечаток");
-    assert!(t(&k2).contains(",kd=2"));
-    assert_ne!(t(&k0), t(&k2));
+    assert_eq!(t(&k0), t(&k2), "kd = 2 — то же, что kd = 0");
+    assert_eq!(k2.sig.lv.kd, 0);
     let mut p = lv_params();
     for (k, v) in KD_BASE {
         p.set(k, v).expect("ключ");
     }
     p.set("kd", "3").expect("ключ");
     assert!(p.validate().is_err(), "kd = 3");
+    // старые графы с kd = 2 без lm = 1 (база без статусов пивотов) не ошибка
     let mut p = lv_params();
     p.set("kd", "2").expect("ключ");
-    assert!(p.validate().is_err(), "kd = 2 без lm = 1");
+    assert!(p.validate().is_ok(), "kd = 2 принимается как 0");
 }

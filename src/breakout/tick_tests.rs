@@ -1056,6 +1056,7 @@ fn fresh_world() -> (Sym, Level, i64) {
         src: 0,
         why: 0,
         fresh: Vec::new(),
+        ext: Vec::new(),
     };
     (sym(c), lv, px(101.0))
 }
@@ -1660,6 +1661,8 @@ fn run_lc(
         vol: -1,
         volz: -1,
         nxt: 0,
+        rp_from: None,
+        pre: None,
     };
     sim_fill_lc(
         &mut stream(ticks),
@@ -3885,6 +3888,8 @@ fn run_rng(
         vol: -1,
         volz: -1,
         nxt: 0,
+        rp_from: None,
+        pre: None,
     };
     sim_fill_lc(
         &mut stream(ticks),
@@ -6237,6 +6242,9 @@ mod tn_tests;
 
 // TK-706: память исходов хода — отдельным файлом
 mod memo_tests;
+
+// TK-787 (`rp`): касание внутри задержки сигнал → заполнение — отдельным файлом
+mod rp_tests;
 
 // ───────────────────────────── TK-683: группа заданий с одним состоянием уровня ─────────────────────────────
 

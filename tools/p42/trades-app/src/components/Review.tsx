@@ -27,7 +27,7 @@ export function lineOf(r: Dg): [string, string] {
     case 'main_pierce': return ['основной ' + trPx(r.px), join([w(k.pierce_minutes, s => `проколов ${s} мин`), w(e8(k.max_wick_e8), s => `наибольший фитиль ${s}`)])];
     case 'inner': return ['внутренний ' + trPx(r.px), join([w(k.pierce_minutes, s => `проколов ${s} мин`), w(e8(k.max_wick_e8), s => `наибольший фитиль ${s}`)])];
     case 'age': return ['возраст набора', join([w(k.setup_age_min, s => `${s} мин от первого подтверждения` + (tm(k.first_confirm_ms) ? ` (${tm(k.first_confirm_ms)})` : '')), w(tm(k.oldest_extremum_ms), s => `старший экстремум ${s}` + (has(k.oldest_age_min) ? ` (${k.oldest_age_min} мин)` : '')),
-      w(k.members, s => `членов ${s}`), w(n1(k.cascade_width_pct, 3), s => `ширина каскада ${s} %`), w(k.min_from_set, s => `от постановки ${s} мин`), w(k.max_gap_min, s => `наибольший разрыв ${s} мин`)])];
+      w(k.members, s => `членов ${s}`), w(n1(k.cascade_width_pct, 3), s => `ширина каскада ${s} %`), w(k.min_from_pivot, s => `от пивота ${s} мин`), w(k.min_from_set, s => `от постановки ${s} мин`), w(k.max_gap_min, s => `наибольший разрыв ${s} мин`)])];
     case 'tick': return ['тик и допуск', join([w(e8(k.tick_e8), s => `тик ${s}` + (n1(k.tick_pct, 4) ? ` (${n1(k.tick_pct, 4)} %)` : '')), w(e8(k.tol_e8), s => `допуск ${s}` + (n1(k.tol_pct, 4) ? ` (${n1(k.tol_pct, 4)} %)` : ''))])];
     case 'first_touch': return ['касание уровня', join([w(tms(k.first_ms), s => `первое ${s}` + (has(k.first_dist_ticks) || n1(k.first_dist_pct, 3) ? ` (${[has(k.first_dist_ticks) ? `${k.first_dist_ticks} тиков` : null, n1(k.first_dist_pct, 3) ? `${n1(k.first_dist_pct, 3)} % от уровня` : null].filter(Boolean).join(', ')})` : '')),
       w(tms(k.last_ms), s => `последнее ${s}` + (has(k.last_age_min) ? ` (${k.last_age_min} мин до сигнала)` : '')), w(k.touch_minutes, s => `минут с касанием ${s}`)])];
@@ -39,13 +39,13 @@ export function lineOf(r: Dg): [string, string] {
 
 const ORDER = ['touch', 'main_pierce', 'inner', 'age', 'tick', 'first_touch', 'consol'];
 
-/** одна строка-итог закрытого блока: «пивотов 2 · основной 0,07133 · проколов 0 · от постановки 320 мин» */
+/** одна строка-итог закрытого блока: «пивотов 2 · основной 0,07133 · проколов 0 · от пивота 320 мин» */
 export function summaryOf(dg: Dg[]): string {
   const main = dg.find(r => r.role === 'main_pierce'), age = dg.find(r => r.role === 'age');
   const piv = dg.filter(r => r.role === 'touch').length;
   const pierce = dg.filter(r => (r.role === 'main_pierce' || r.role === 'inner') && has(r.kv.pierce_minutes)).reduce((a, r) => a + Number(r.kv.pierce_minutes), 0);
   const anyPierce = dg.some(r => (r.role === 'main_pierce' || r.role === 'inner') && has(r.kv.pierce_minutes));
-  return [piv ? `пивотов ${piv}` : null, main ? `основной ${trPx(main.px)}` : null, anyPierce ? `проколов ${pierce}` : null, age && has(age.kv.min_from_set) ? `от постановки ${age.kv.min_from_set} мин` : null].filter(Boolean).join(' · ') || 'строки разбора';
+  return [piv ? `пивотов ${piv}` : null, main ? `основной ${trPx(main.px)}` : null, anyPierce ? `проколов ${pierce}` : null, age && has(age.kv.min_from_pivot) ? `от пивота ${age.kv.min_from_pivot} мин` : age && has(age.kv.min_from_set) ? `от постановки ${age.kv.min_from_set} мин` : null].filter(Boolean).join(' · ') || 'строки разбора';
 }
 
 let OPEN = false;      // состояние блока переживает смену сделки (Detail перемонтируется) и полный экран
