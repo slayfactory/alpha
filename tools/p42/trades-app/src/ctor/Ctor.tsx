@@ -24,7 +24,7 @@ const EMPTY_KINDS = ['src.bars', 'src.tape', 'exec'];
 // подписи и единицы ключей — из вида блока экрана v1 (VIEW): «тейков», «от … NATR»
 const LBL: Record<string, Pair> = Object.fromEntries(Object.values(VIEW).flatMap(v => v.main.map(x => [x.k, x])));
 const FLG: Record<string, string> = Object.fromEntries(Object.values(VIEW).flatMap(v => v.flags || []));
-Object.assign(LBL, {p: {k: 'p', l: 'период', u: 'мин'}, n: {k: 'n', l: 'окно', u: 'мин'}, k: {k: 'k', l: 'k', u: 'σ'}, tr: {k: 'tr', l: 'включён'}, kd: {k: 'kd', l: 'после пробоя', u: 'мин'}, fh: {k: 'fh', l: 'не старше', u: 'ч'},
+Object.assign(LBL, {p: {k: 'p', l: 'период', u: 'мин'}, n: {k: 'n', l: 'окно', u: 'мин'}, k: {k: 'k', l: 'k', u: 'σ'}, tr: {k: 'tr', l: 'включён'}, kd: {k: 'kd', l: 'режим'}, fh: {k: 'fh', l: 'не старше', u: 'ч'},
   ft: {k: 'ft', l: 'после появления', u: 'мин'}, fc: {k: 'fc', l: 'без закрытий', u: 'мин'}, e2: {k: 'e2', l: 'у уровня', u: '%'}, w2: {k: 'w2', l: 'окно', u: 'мс'}, zs: {k: 'zs', l: 'за уровнем', u: '%'},
   sn: {k: 'sn', l: 'в единицах', u: '× NATR'}, ls: {k: 'ls', l: 'за зоной', u: '× NATR'}, sl: {k: 'sl', l: 'от уровня', u: '× NATR'}, tn: {k: 'tn', l: 'уровней'}, tno: {k: 'tno', l: 'отступ', u: '× NATR'},
   nx: {k: 'nx', l: 'против ≥', u: '× NATR'}, tu: {k: 'tu', l: 'не тронут', u: 'мин'}, s_glob: {k: 's_glob', l: 'стопов всего'}, w: {k: 'w', l: 'за', u: 'мин'}, ww: {k: 'ww', l: '→ пауза', u: 'мин'},
