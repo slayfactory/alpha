@@ -50,17 +50,73 @@ function eqStats(e: Eq | null) {
   flat = Math.max(flat, e.start_ms + e.days * 864e5 - lastHi);
   let c = 0;
   const curve = day.map(x => (c += x));
-  return {sharpe: sd > 0 ? (m / sd) * Math.sqrt(365) : null, dd, flat: flat / 864e5, curve};
+  return {sharpe: sd > 0 ? (m / sd) * Math.sqrt(365) : null, dd, flat: flat / 864e5, curve, start_ms: e.start_ms, sum: cum};
+}
+// компаундинг 100 % (владелец 30.11): счёт на начало суток d — acc_d, acc_0 = маржа (250 $ при ставке 500 $), acc_{d+1} = acc_d × (1 + pnl_d / маржа); ставка идёт за счётом —
+// сделка суток входа d масштабируется на acc_d / маржа; дальше — та же сводка eqStats (Σ = acc_конец − маржа)
+function compound(e: Eq | null, mg: number): Eq | null {
+  if (!e || !e.v.length) return e;
+  const day = new Array(e.days).fill(0);
+  e.d.forEach((d, i) => { day[d] += e.v[i]; });
+  const k: number[] = [];
+  let acc = mg;
+  for (const x of day) { k.push(acc / mg); acc *= 1 + x / mg; }
+  return {...e, v: e.v.map((x, i) => x * k[e.d[i]])};
 }
 
-function Spark({a}: {a: number[]}) {
-  if (a.length < 2) return null;
-  const W = 300, H = 44, lo = Math.min(0, ...a), hi = Math.max(...a), y = (v: number) => H - 3 - ((v - lo) / (hi - lo || 1)) * (H - 6), x = (i: number) => (i / (a.length - 1)) * W;
+// эквити полосы итогов (TK-796): $ нарастающим по суткам при ставке 500 $; Основной — серый 1,4 px, Вариант — акцент 2 px, ноль пунктиром; наведение — дата и $ обеих линий
+type Crv = {curve: number[]; start_ms: number};
+const niceStep = (span: number, n: number) => { const r = span / n, p = 10 ** Math.floor(Math.log10(r || 1)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10) * p; };
+const dmy = (ms: number) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+function EqChart({m, v, mName, vName, mg, cmp, onCmp}: {m: Crv | null; v: Crv | null; mName: string; vName: string; mg: number; cmp: boolean; onCmp: (on: boolean) => void}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  const [hp, setHp] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.clientWidth);
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const ls = ([[m, 'm', mName], [v, 'v', vName]] as [Crv | null, string, string][]).filter(x => x[0] && x[0].curve.length > 0) as [Crv, string, string][];
+  if (!ls.length) return <div className="eqc" ref={ref} />;
+  const t0 = Math.min(...ls.map(x => x[0].start_ms)), off = (c: Crv) => Math.round((c.start_ms - t0) / 864e5);
+  const n = Math.max(...ls.map(x => off(x[0]) + x[0].curve.length)), at = (c: Crv, p: number) => { const i = p - off(c); return i >= 0 && i < c.curve.length ? c.curve[i] : null; };
+  const all = ls.flatMap(x => x[0].curve), lo0 = Math.min(0, ...all), hi0 = Math.max(0, ...all), stp = niceStep(hi0 - lo0 || 1, 3);
+  const lo = Math.floor(lo0 / stp) * stp, hi = Math.ceil(hi0 / stp) * stp || stp;
+  const H = 132, L = 64, R = 56, T = 8, B = 20, pw = Math.max(1, w - L - R), ph = H - T - B;
+  const x = (p: number) => L + (n > 1 ? (p / (n - 1)) * pw : pw / 2), y = (val: number) => T + ph - ((val - lo) / (hi - lo)) * ph;
+  const ticks: number[] = [];
+  for (let t = lo; t <= hi + stp / 2; t += stp) ticks.push(Math.round(t / stp) * stp);
+  // правая ось — % от начальной маржи (mg), свои круглые деления
+  const pst = niceStep(((hi - lo) / mg) * 100, 3), pt: number[] = [];
+  for (let q = Math.ceil(((lo / mg) * 100) / pst) * pst; q <= (hi / mg) * 100 + 1e-9; q += pst) pt.push(Math.round(q / pst) * pst);
+  const xt = Array.from({length: Math.min(n, 7)}, (_, i) => Math.round((i * (n - 1)) / Math.max(1, Math.min(n, 7) - 1)));
+  const path = (c: Crv) => c.curve.map((val, i) => `${i ? 'L' : 'M'}${x(i + off(c)).toFixed(1)},${y(val).toFixed(1)}`).join('');
+  const move = (e: React.MouseEvent) => { const r = (e.currentTarget as SVGElement).getBoundingClientRect(), p = Math.round(((e.clientX - r.left - L) / pw) * (n - 1)); setHp(p >= 0 && p < n ? p : null); };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-      <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="var(--border)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-      <path d={a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--z400)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div className="eqc" ref={ref} data-eq={ls.map(z => z[1]).join('')} data-cmp={cmp ? 1 : 0}>
+      <div className="lg">{ls.map(([, k, nm]) => <span key={k} data-lg={k}><i className={k} />{nm}</span>)}
+        <label className="cmp"><input type="checkbox" data-act="compound" checked={cmp} onChange={e => onCmp(e.target.checked)} />компаундинг 100 %</label></div>
+      {w > 0 && (
+        <svg width={w} height={H} onMouseMove={move} onMouseLeave={() => setHp(null)}>
+          {ticks.map(t => <g key={t}><line x1={L} x2={L + pw} y1={y(t)} y2={y(t)} className={t === 0 ? 'z' : 'gr'} /><text x={L - 6} y={y(t) + 4} textAnchor="end">{money(t, 0)} $</text></g>)}
+          {pt.map(q => <text key={q} className="pr" data-pr={q} x={L + pw + 6} y={y((q * mg) / 100) + 4} textAnchor="start">{num(q, pst < 1 ? 1 : 0, true)} %</text>)}
+          {xt.map(p => <text key={p} x={x(p)} y={H - 5} textAnchor={p === 0 ? 'start' : p === n - 1 ? 'end' : 'middle'}>{dmy(t0 + p * 864e5)}</text>)}
+          {ls.map(([c, k]) => <path key={k} className={'ln ' + k} data-line={k} data-pts={c.curve.length} data-end={c.curve[c.curve.length - 1]} d={path(c)} />)}
+          {hp != null && <line className="hl" x1={x(hp)} x2={x(hp)} y1={T} y2={T + ph} />}
+          {hp != null && ls.map(([c, k]) => { const val = at(c, hp); return val == null ? null : <circle key={k} className={'dt ' + k} cx={x(hp)} cy={y(val)} r={3} />; })}
+        </svg>
+      )}
+      {hp != null && (
+        <div className="tip" data-tip={hp} style={x(hp) > w / 2 ? {right: w - x(hp) + 10} : {left: x(hp) + 10}}>
+          <b>{dmy(t0 + hp * 864e5)}</b>
+          {ls.map(([c, k, nm]) => { const val = at(c, hp); return <span key={k} data-tv={k}><i className={k} />{nm}<b>{val == null ? '—' : `${money(val, 2)} $ · ${num((val / mg) * 100, 1, true)} %`}</b></span>; })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -154,6 +210,7 @@ export function Ctor() {
   const [hist, setHist] = useState<{u: G2[]; r: G2[]}>({u: [], r: []});
   const [eq, setEq] = useState<Eq | null>(null);
   const [margin, setMargin] = useState(250);
+  const [cmp, setCmp] = useState(false);      // компаундинг 100 % — линии и полоса итогов
   const [sel, setSel] = useState('');
   const [selW, setSelW] = useState<Wire | null>(null);
   const [hov, setHov] = useState('');
@@ -277,8 +334,8 @@ export function Ctor() {
   const probs = useMemo(() => (g ? problems2(CAT, g) : []), [g]), nSock = probs.filter(x => x.startsWith('не подключено')).length;
   const steps = useMemo(() => (g ? checklist(CAT, g) : []), [g]);
   const isDef = useMemo(() => !!g && canon(CAT, g) === DEF_C, [g]);
-  const st = useMemo(() => eqStats(eq), [eq]);
-  const vst = useMemo(() => eqStats(res?.eq || null), [res]);
+  const st = useMemo(() => eqStats(cmp ? compound(eq, margin) : eq), [eq, cmp, margin]);
+  const vst = useMemo(() => eqStats(cmp ? compound(res?.eq || null, margin) : res?.eq || null), [res, cmp, margin]);
   const running = run?.state === 'running' || run?.state === 'queued', rt = run?.tag || run?.name || '';
 
   const go = () => {
@@ -410,12 +467,20 @@ export function Ctor() {
     );
   };
 
-  const cell = (l: string, v: string | null, cls = '', key: string, w?: string | null, wcls = '') => (
-    <div key={key} data-cell={key} data-of={vr ? vr.tag : chg ? 'draft' : 'base'}><div className="l">{l}</div>
-      {vr ? <div className={'v ' + wcls}>{w ?? '—'}</div> : <div className={'v ' + (chg ? 'na' : cls)}>{chg ? '—' : v ?? '—'}</div>}
-      <div className="b">{vr || chg ? `осн. ${v ?? '—'}` : 'основной'}</div></div>
-  );
-  const pos = s && s.sum >= 0 ? 'pos' : 'neg', vpos = vs && vs.sum >= 0 ? 'pos' : 'neg';
+  // ячейка полосы: Вариант (прогон на экране) / «осн. X · Δ ±Y» — цвет Δ по направлению (dir 1: больше — лучше, −1: больше — хуже); правка без прогона — «—»
+  // ячейка полосы: Вариант (прогон на экране) / «осн. X · Δ ±Y» — цвет Δ по направлению (dir 1: больше — лучше, −1: больше — хуже); правка без прогона — «—»;
+  // деньги (pc) — $ и % от маржи (владелец 30.11: «всегда теперь выводишь с процентами»)
+  const cell = (key: string, l: string, a: number | null, b: number | null, f: (x: number, sg?: boolean) => string, dir: 1 | -1, cls = '', vcls = '', pc = false) => {
+    const fa = a != null ? f(a) : '—', d = vr && a != null && b != null ? b - a : null, same = d == null || f(b!) === fa;
+    const dc = same ? '' : (d! > 0) === (dir > 0) ? 'good' : 'bad', sg0 = key === 'sum';
+    const P = (x: number | null, sg: boolean) => (pc && x != null ? <small> {num((x / margin) * 100, 1, sg)} %</small> : null);
+    return (
+      <div key={key} data-cell={key} data-of={vr ? vr.tag : chg ? 'draft' : 'base'}><div className="l">{l}</div>
+        {vr ? <div className={'v ' + vcls}>{b != null ? f(b) : '—'}{P(b, sg0)}</div> : <div className={'v ' + (chg ? 'na' : cls)}>{chg ? '—' : <>{fa}{P(a, sg0)}</>}</div>}
+        <div className="b">{vr || chg ? <><span>осн. {fa}{P(a, sg0)}</span>{d != null && <span className={'dl ' + dc} data-d={d}> · Δ {f(d, true)}{P(d, true)}</span>}</> : 'основной'}</div></div>
+    );
+  };
+  const sumA = s ? (cmp ? st?.sum ?? s.sum : s.sum) : 0, sumB = vs ? (cmp ? vst?.sum ?? vs.sum : vs.sum) : 0, pos = sumA >= 0 ? 'pos' : 'neg', vpos = sumB >= 0 ? 'pos' : 'neg';
   const sb = sel ? blockOf(g, sel) : undefined;
   const runCard = (
     <div className="runr cur" data-run={live.tag || ''}>
@@ -500,7 +565,7 @@ export function Ctor() {
           {run?.state === 'running' && <span className="chip ed" data-run-state="running" title={run.msg || ''}>{rt}: считает {run.sec ?? 0} с{run.expect ? ` из ~${run.expect}` : ''}{run.steps ? ` · шаг ${run.step ?? 0} из ${run.steps}` : ''}</span>}
           {run?.state === 'queued' && <span className="chip stale" data-run-state="queued" data-queue={run.pos} title={run.msg || ''}>{rt}: {run.msg || 'в очереди'}{run.expect ? ` · прогон ~${run.expect} с` : ''}</span>}
           {run && !['running', 'queued', 'done'].includes(run.state) && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка' + (run.msg ? ': ' + run.msg.slice(0, 80) : '')}</span>}
-          {run?.state === 'done' && <span className="chip done" data-run-state="done">{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''}{run.sec != null ? ` · ${run.sec} с` : ''}
+          {run?.state === 'done' && !(chg && !vr) && <span className="chip done" data-run-state="done">{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''}{run.sec != null ? ` · ${run.sec} с` : ''}
             {' · '}<a data-trades={rt} href={`#trades/${rt}/0`}>«Сделки» прогона</a>
             {rt === live.tag ? <span data-badge="live"> · основной</span> : <>{' · '}<button type="button" className="lnk" data-promote={rt} onClick={() => promote(rt)}>Сделать основным</button></>}</span>}
           <button type="button" className="ib" data-act="undo" title="назад, Ctrl+Z" disabled={!hist.u.length} onClick={undo}>↶</button>
@@ -515,15 +580,14 @@ export function Ctor() {
           <button type="button" className="runb" data-run="1" disabled={running || probs.length > 0} title={probs.length ? probs.join(' · ') : 'Ctrl+Enter'} onClick={go}>{runBtn} <kbd>Ctrl ↵</kbd></button>
         </div>
         <div className="strip">
-          {cell('Сделок', s ? ints(s.n) : null, '', 'n', vs ? ints(vs.n) : null)}
-          {cell('Σ, ставка 500 $', s ? money(s.sum, 2) + ' $' : null, pos, 'sum', vs ? money(vs.sum, 2) + ' $' : null, vpos)}
-          {cell(`% маржи ${margin} $`, s ? num((s.sum / margin) * 100, 1, true) + ' %' : null, pos, 'pct', vs ? num((vs.sum / margin) * 100, 1, true) + ' %' : null, vpos)}
-          {cell('Шарп, год', st?.sharpe != null ? num(st.sharpe, 2) : null, '', 'sharpe', vst?.sharpe != null ? num(vst.sharpe, 2) : null)}
-          {cell('Просадка $', st ? num(st.dd, 2) + ' $' : null, '', 'dd', vst ? num(vst.dd, 2) + ' $' : null)}
-          {cell('Перехай', st ? num(st.flat, 1) + ' дн' : null, '', 'flat', vst ? num(vst.flat, 1) + ' дн' : null)}
-          <div className="spark">{vst ? <Spark a={vst.curve} /> : st && <Spark a={st.curve} />}<div className="lg"><span><i style={{background: 'var(--z400)'}} />{vr ? vr.tag : 'основной'}</span></div></div>
+          {cell('n', 'Сделок', s ? s.n : null, vs ? vs.n : null, (x, sg) => (x < 0 ? '−' : sg && x > 0 ? '+' : '') + ints(Math.abs(x)), 1)}
+          {cell('sum', `Σ, ставка 500 $ · % от ${margin} $`, s ? (cmp ? st?.sum ?? null : s.sum) : null, vs ? (cmp ? vst?.sum ?? null : vs.sum) : null, x => money(x, 2) + ' $', 1, pos, vpos, true)}
+          {cell('sharpe', 'Шарп, год', st?.sharpe ?? null, vst?.sharpe ?? null, (x, sg) => num(x, 2, sg), 1)}
+          {cell('dd', 'Просадка $ · %', st ? st.dd : null, vst ? vst.dd : null, (x, sg) => num(x, 2, sg) + ' $', -1, '', '', true)}
+          {cell('flat', 'Перехай', st ? st.flat : null, vst ? vst.flat : null, (x, sg) => num(x, 1, sg) + ' дн', -1)}
           <div className="links"><a href="#trades">Сделки ›</a><a href="#equity">Эквити ›</a></div>
         </div>
+        <EqChart m={st} v={vr ? vst : null} mName={'основной ' + (live.tag || '')} vName={vr ? vr.tag : ''} mg={margin} cmp={cmp} onCmp={setCmp} />
       </div>
       <div className="body">
         <div className={'canvas' + (drag ? ' dragging' : '')} ref={setCv} onClick={() => { setMenu(null); setSelW(null); }}>
