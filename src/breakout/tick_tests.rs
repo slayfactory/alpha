@@ -223,7 +223,7 @@ fn ex_test() -> super::params::ExitCfg {
                        // TK-800: тесты до TK-800 — прежнее исполнение (выход любой сделкой, касание только после заполнения, без верха зоны); новое — `tk800_tests`
     e.x_side = false;
     e.rt_p = false;
-    e.ez = false;
+    e.ez = 0;
     e
 }
 

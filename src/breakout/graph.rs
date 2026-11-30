@@ -217,7 +217,7 @@ pub const BLOCKS: &[Block] = &[
             ("mk", Int),
             ("ek", Int),
             ("xb", Milli),
-            ("ez", Flag),
+            ("ez", Int),
         ],
     },
     Block {
@@ -503,7 +503,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "rp" => flag(x.rt_p),
         "rd" => flag(x.rt_d1),
         "xs" => flag(x.x_side),
-        "ez" => flag(x.ez),
+        "ez" => int(x.ez.into()),
         "fg" => milli(s.fg_m),
         "nf" => int(s.nf.into()),
         "ev" => s

@@ -456,9 +456,10 @@ pub struct ExitCfg {
     /// выхода: у шорта выход — покупка, исполняет первая сделка покупателя-агрессора (`is_buyer_maker = false`, цена аска) не раньше прихода заявки; у лонга — продавца.
     /// 0 — первая сделка любой стороны (до TK-800). Тейки-лимитки и лимитный трейл (`tl`) не меняются. В `Debug` — только `false`.
     pub x_side: bool,
-    /// TK-800 (`ez`, верх зоны): 1 (по умолчанию) — вход лота 1 сигнала зоны (`lx = 0`) по цене-заменителю дальше верхнего края зоны (`TSig::zone`, расстояние от уровня
-    /// больше ширины зоны сигнала) не исполняется — отказ `zone`; 0 — без проверки (до TK-800). В `Debug` — только `false`.
-    pub ez: bool,
+    /// TK-800 (`ez`, верх зоны): цена-заменитель входа лота 1 сигнала зоны (`lx = 0`) дальше верхнего края зоны (`TSig::zone`, расстояние от уровня больше ширины
+    /// зоны сигнала): 0 — без проверки (до TK-800); 1 — отказ `zone`; 2 (по умолчанию; > 2 — как 2) — заменитель устарел, вход по первой сделке стороны входа не раньше прихода
+    /// заявки (`≤ +ew` мс), если она в зоне, иначе отказ (`tick::zone_top`). В `Debug` — только при `ez ≠ 2`.
+    pub ez: u8,
     /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В `Debug` не входит (meta.json прежний).
     pub keep_orders: bool,
     /// TK-776 V1 (`ue`, arch-776v3 §4.4): единица выхода — источник `vol` числа «NATR выхода» на входе (лестница, трейл, стопы в единицах, `xb` …, `exit_natr`);
@@ -605,7 +606,7 @@ impl std::fmt::Debug for ExitCfg {
         if !self.x_side {
             d.field("x_side", &self.x_side);
         }
-        if !self.ez {
+        if self.ez != 2 {
             d.field("ez", &self.ez);
         }
         if self.jw_pct != 0 {
@@ -1054,7 +1055,7 @@ impl Params {
                 rt_p: true,
                 rt_d1: false,
                 x_side: true,
-                ez: true,
+                ez: 2,
                 keep_orders: false,
                 ue: None,
                 tr: true,
@@ -1293,7 +1294,7 @@ impl Params {
             "rp" => self.exit.rt_p = b,
             "rd" => self.exit.rt_d1 = b,
             "xs" => self.exit.x_side = b,
-            "ez" => self.exit.ez = b,
+            "ez" => self.exit.ez = u.min(255) as u8,
             "fg" => self.sig.fg_m = pm(f),
             "nf" => self.sig.nf = u.min(255) as u8,
             "ev" => (self.sig.ev, self.sig.evc) = (u.min(255) as u8, None),

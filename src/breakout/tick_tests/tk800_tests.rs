@@ -128,49 +128,86 @@ fn zsig(lx: i64, zone: i64) -> TSig {
     }
 }
 
+/// Лента шорта (сутки 3, минута 0): сделка продавца-агрессора 100,61 в 0 мс (устаревший заменитель), продавец 100,25 в 6 мс, покупатель 100,2 в 8 мс.
+fn ez_src(late_px: f64) -> MemSrc {
+    let mut m = HashMap::new();
+    let v = vec![
+        tk(0, 0, 100.61, true),
+        tk(0, 6, late_px, true),
+        tk(0, 8, 100.2, false),
+    ];
+    m.insert(("TEST".to_string(), 3usize), Arc::new(v));
+    MemSrc(m)
+}
+
 #[test]
-fn ez_rejects_a_short_entry_above_the_zone_top() {
+fn ez_entry_above_the_zone_top_is_rejected_or_refilled_in_the_zone() {
+    let sym = Sym::from_cols("TEST", level_world(), Vec::new());
+    let t = 3 * DAY_MS + 4; // приход заявки
     let mut ex = ex_test();
-    ex.ez = true;
+    ex.ent_w_ms = 5;
     let sig = zsig(0, E_E8); // уровень 100, зона 0,3 % — верх 100,3
-    let fill = |p: f64| EntryDec::Fill { ms: 5, p0: -px(p) };
-    assert_eq!(zone_top(fill(100.29), &sig, &ex), fill(100.29));
+    let fill = |p: f64| EntryDec::Fill { ms: t, p0: -px(p) };
+    let src = ez_src(100.25);
+    let go =
+        |ex: &ExitCfg, sig: &TSig, d: EntryDec| zone_top(&src, &sym, Side::Short, sig, ex, t, d);
+    for ez in [1, 2] {
+        ex.ez = ez;
+        assert_eq!(go(&ex, &sig, fill(100.29)), fill(100.29));
+        assert_eq!(go(&ex, &sig, fill(100.3)), fill(100.3), "на краю — в зоне");
+        assert_eq!(
+            go(&ex, &sig, fill(99.9)),
+            fill(99.9),
+            "ниже уровня — дело `ex`"
+        );
+    }
+    ex.ez = 1;
     assert_eq!(
-        zone_top(fill(100.3), &sig, &ex),
-        fill(100.3),
-        "на краю — в зоне"
-    );
-    assert_eq!(
-        zone_top(fill(100.61), &sig, &ex),
+        go(&ex, &sig, fill(100.61)),
         EntryDec::Reject(EntryRej::Zone)
     );
-    // ниже уровня — не дело `ez` (проверка «за уровнем» — `ex`)
-    assert_eq!(zone_top(fill(99.9), &sig, &ex), fill(99.9));
-    // ключ выключен, сигнал линии, ширина зоны неизвестна — без проверки
-    ex.ez = false;
-    assert_eq!(zone_top(fill(100.61), &sig, &ex), fill(100.61));
-    ex.ez = true;
+    // ez = 2: первая сделка продавца не раньше прихода заявки (6 мс ≤ 4 + 5) — в зоне: вход по ней
+    ex.ez = 2;
     assert_eq!(
-        zone_top(fill(100.61), &zsig(-px(100.5), E_E8), &ex),
-        fill(100.61)
+        go(&ex, &sig, fill(100.61)),
+        EntryDec::Fill {
+            ms: 3 * DAY_MS + 6,
+            p0: -px(100.25)
+        }
     );
-    assert_eq!(zone_top(fill(100.61), &zsig(0, 0), &ex), fill(100.61));
+    // она тоже выше зоны — отказ; позже окна `ew` — отказ
+    let hi = ez_src(100.4);
+    assert_eq!(
+        zone_top(&hi, &sym, Side::Short, &sig, &ex, t, fill(100.61)),
+        EntryDec::Reject(EntryRej::Zone)
+    );
+    ex.ent_w_ms = 1;
+    assert_eq!(
+        go(&ex, &sig, fill(100.61)),
+        EntryDec::Reject(EntryRej::Zone)
+    );
+    // ключ выключен, сигнал линии, ширина зоны неизвестна, не вход — без проверки
+    ex.ez = 0;
+    assert_eq!(go(&ex, &sig, fill(100.61)), fill(100.61));
+    ex.ez = 2;
+    assert_eq!(go(&ex, &zsig(-px(100.5), E_E8), fill(100.61)), fill(100.61));
+    assert_eq!(go(&ex, &zsig(0, 0), fill(100.61)), fill(100.61));
     let r = EntryDec::Reject(EntryRej::Stale);
-    assert_eq!(zone_top(r, &sig, &ex), r);
+    assert_eq!(go(&ex, &sig, r), r);
 }
 
 #[test]
 fn tk800_defaults_and_keys() {
     let e = Params::base().exit;
     assert!(
-        e.x_side && e.ez && e.rt_p && !e.rt_d1,
+        e.x_side && e.ez == 2 && e.rt_p && !e.rt_d1,
         "правила — по умолчанию, D1 выключен"
     );
     assert!(!format!("{e:?}").contains("x_side") && !format!("{e:?}").contains("rt_d1"));
     let (_, p) = parse_variant("x xs=0 ez=0 rp=0 rd=1").expect("разбор");
-    assert!(!p.exit.x_side && !p.exit.ez && !p.exit.rt_p && p.exit.rt_d1);
+    assert!(!p.exit.x_side && p.exit.ez == 0 && !p.exit.rt_p && p.exit.rt_d1);
     let d = format!("{:?}", p.exit);
-    for k in ["x_side: false", "ez: false", "rt_p: false", "rt_d1: true"] {
+    for k in ["x_side: false", "ez: 0", "rt_p: false", "rt_d1: true"] {
         assert!(d.contains(k), "{k} в описании");
     }
 }

@@ -3816,31 +3816,66 @@ pub fn entry_decision(
     if !ex.tape_entry() {
         return EntryDec::Next;
     }
+    let t = sig.ms + ex.lat_ms;
     zone_top(
-        entry_at(
-            src,
-            sym,
-            side,
-            usize::from(sig.day),
-            sig.ms + ex.lat_ms,
-            sig.lp,
-            ex,
-        ),
+        src,
+        sym,
+        side,
         sig,
         ex,
+        t,
+        entry_at(src, sym, side, usize::from(sig.day), t, sig.lp, ex),
     )
 }
 
 /// TK-800 (`ez`, верх зоны): вход лота 1 сигнала зоны по цене `p0` (рама), чьё расстояние от уровня `(lp − p0)/|lp|` (×1e8, как у `first_signal`) больше ширины зоны
-/// сигнала `TSig::zone`, — отказ `Zone` (у шорта: цена-заменитель выше `L·(1 + e)`). Сигнал линии и сигнал без ширины зоны не проверяются.
-pub fn zone_top(dec: EntryDec, sig: &TSig, ex: &ExitCfg) -> EntryDec {
+/// сигнала `TSig::zone` (у шорта: цена-заменитель выше `L·(1 + e)`). `ez = 1` — отказ `Zone`; `ez = 2` — цена-заменитель устарела: вход по первой сделке стороны
+/// входа со временем ≥ `t` (приход заявки) не позже `t + W` (`ew`), если её цена в зоне и не за уровнем больше X (`ex`); иначе отказ `Zone` / `Beyond`.
+/// Сигнал линии и сигнал без ширины зоны не проверяются.
+#[allow(clippy::too_many_arguments)]
+pub fn zone_top(
+    src: &dyn TradeSrc,
+    sym: &Sym,
+    side: Side,
+    sig: &TSig,
+    ex: &ExitCfg,
+    t: i64,
+    dec: EntryDec,
+) -> EntryDec {
+    let above = |p: i64| {
+        sig.lx == 0
+            && sig.zone > 0
+            && mul_div(sig.lp - p, SCALE, sig.lp.abs()) > i128::from(sig.zone)
+    };
     match dec {
-        EntryDec::Fill { p0, .. }
-            if ex.ez
-                && sig.lx == 0
-                && sig.zone > 0
-                && mul_div(sig.lp - p0, SCALE, sig.lp.abs()) > i128::from(sig.zone) =>
-        {
+        EntryDec::Fill { p0, .. } if ex.ez > 0 && above(p0) => {
+            if ex.ez >= 2 {
+                let day = (t / DAY_MS) as usize;
+                let base = day as i64 * DAY_MS;
+                let idx = src
+                    .day(&sym.name, day)
+                    .map_or(0, |v| v.partition_point(|x| base + i64::from(x.off()) < t));
+                let mut cur = Cursor::new(src, &sym.name, day, idx);
+                let taker_bm = side == Side::Short;
+                while let Some((ms, px, bm)) = cur.next_tick() {
+                    if ms > t + ex.ent_w_ms {
+                        break;
+                    }
+                    if bm != taker_bm {
+                        continue;
+                    }
+                    let p = side.s() * px;
+                    if above(p) {
+                        break;
+                    }
+                    if i128::from(p - sig.lp) * 10_000
+                        > i128::from(ex.ent_x_bp) * i128::from(sig.lp.abs())
+                    {
+                        return EntryDec::Reject(EntryRej::Beyond);
+                    }
+                    return EntryDec::Fill { ms, p0: p };
+                }
+            }
             EntryDec::Reject(EntryRej::Zone)
         }
         d => d,
@@ -4810,9 +4845,13 @@ pub fn late_entry(
     }
     let t = t_dec + ex.lat_ms;
     zone_top(
-        entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex),
+        src,
+        sym,
+        side,
         sig,
         ex,
+        t,
+        entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex),
     )
 }
 
