@@ -411,7 +411,7 @@ pub const KINDS: &[Kind] = &[
         "Сенсоры",
         LVL,
         OK,
-        &[("kd", Flag, Some("0"))],
+        &[("kd", Int, Some("0"))],
     ),
     // снят — значения базы (`track`, `e`, `color` без «выкл.»): обязателен
     need(k(

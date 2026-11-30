@@ -551,7 +551,7 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
         || p.sig.lv.lz
         || p.sig.lv.li
         || p.sig.lv.bt
-        || p.sig.lv.kd
+        || p.sig.lv.kd != 0
         || p.sig.fw_min != 0
     {
         bail!("lm/lz/li/bt/kd/fw (TK-747, TK-751, TK-774) считает только `breakout tick`: {line}");

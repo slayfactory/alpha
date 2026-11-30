@@ -938,7 +938,7 @@
           "def": 0,
           "key": "kd",
           "off": 0,
-          "ty": "flag"
+          "ty": "int"
         }
       ],
       "multi": false,
