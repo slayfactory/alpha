@@ -30,7 +30,7 @@ def test_sharpe_dd_rr_by_hand():
 def test_metrics_line():
     m = mt.metrics([0, 0, 2, 3], [3.0, -1.0, -4.0, 5.0], ndays=5)
     assert m["n"] == 4 and m["sum"] == 3.0 and m["mean"] == 0.75 and m["worst"] == -4.0
-    assert m["dd"] == 4.0 and m["ddp"] == 4.0 / 250 * 100 and m["gap"] == 3          # ряд 2 0 −4 5 0: максимумы на 0 и 3
+    assert m["dd"] == 4.0 and m["ddp"] == 4.0 / 500 * 100 and m["gap"] == 3          # ряд 2 0 −4 5 0: максимумы на 0 и 3
     assert abs(m["rr"] - 4.0 / 2.5) < 1e-12
     e = mt.metrics([], [], ndays=5)
     assert e["n"] == 0 and e["sum"] == 0 and e["mean"] is None and e["sharpe"] is None and e["worst"] is None and e["gap"] == 5
@@ -43,7 +43,7 @@ def test_combine_is_sum_of_daily_series_with_double_margin():
     sa, sb = mt.daily(a["d"], a["v"], 4), mt.daily(b["d"], b["v"], 4)
     both = [x + y for x, y in zip(sa, sb)]
     assert c["n"] == 5 and c["sum"] == 2.0 and c["mean"] == 0.4 and c["worst"] == -3.0
-    assert c["dd"] == mt.maxdd(both) == 2.0 and c["ddp"] == 2.0 / 500 * 100 and c["gap"] == mt.gap_longest(both)
+    assert c["dd"] == mt.maxdd(both) == 2.0 and c["ddp"] == 2.0 / 1000 * 100 and c["gap"] == mt.gap_longest(both)
     assert abs(c["sharpe"] - mt.sharpe(both)) < 1e-12 and abs(c["rr"] - (7 / 3) / (5 / 2)) < 1e-12
     # сумма просадок частей не обязана равняться просадке суммы; итог — всегда сумма итогов
     assert c["sum"] == mt.metrics(a["d"], a["v"], 4)["sum"] + mt.metrics(b["d"], b["v"], 4)["sum"]
@@ -54,10 +54,10 @@ def test_fwd_metrics_use_describe_rows_gap():
     assert mt.gap_under([-1.0, -1.0, 3.0]) == 1 and mt.gap_longest([-1.0, -1.0, 3.0]) == 3
     assert mt.gap_under([1, -1, 1]) == 2 and mt.gap_under([1, 2, 3]) == 0 and mt.gap_under([-1, -1, -1]) == 2
     m = mt.fwd_metrics([0, 0, 2], [3.0, -1.0, -4.0], ndays=4)
-    assert m["n"] == 3 and m["sum"] == -2.0 and m["gap"] == mt.gap_under([2.0, 0.0, -4.0, 0.0]) == 3 and m["dd"] == 4.0 and m["ddp"] == 4.0 / 250 * 100
+    assert m["n"] == 3 and m["sum"] == -2.0 and m["gap"] == mt.gap_under([2.0, 0.0, -4.0, 0.0]) == 3 and m["dd"] == 4.0 and m["ddp"] == 4.0 / 500 * 100
     a, b = {"d": [0], "v": [2.0]}, {"d": [0, 1], "v": [1.0, -4.0]}
     c = mt.fwd_combine(a, b, ndays=3)
-    assert c["n"] == 3 and c["sum"] == -1.0 and c["ddp"] == c["dd"] / 500 * 100 and c["gap"] == mt.gap_under([3.0, -4.0, 0.0])
+    assert c["n"] == 3 and c["sum"] == -1.0 and c["ddp"] == c["dd"] / 1000 * 100 and c["gap"] == mt.gap_under([3.0, -4.0, 0.0])
 
 
 def test_variants_list():

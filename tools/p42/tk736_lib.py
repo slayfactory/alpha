@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import math
+import os
+import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position  # noqa: E402
+
 SEED = 20261127
 NBOOT = 20000
-STAKE = 500.0            # $ на сделку (В-169)
+STAKE = position.ENGINE_USD      # $ на сделку движка (номинал 500 $; В-238: на страницах × 3 = позиция 1 500 $)
 VM = 0.005               # нижний зажим стопа от V (`vm` по умолчанию, 0,5 %)
 SLIP = 0.0001            # проскальзывание 0,01 % на ногу
 S_CAP = {"short": 0.04, "long": 0.03}
@@ -200,7 +205,7 @@ def outcome(k_fj, k_sel, res_a, res_b, p_side_holm, c3_ok, powered=True, defined
 
 # ───────────────────────────── метрики описательных таблиц (В-169) ─────────────────────────────
 
-MARGIN = 250.0           # $ на линию (В-169)
+MARGIN = position.MARGIN_ENGINE_USD      # В-238: % — от маржи 500 $ позиции 1 500 $ (в $ движка — 166,67 $; было 250 $)
 
 
 def sharpe(x):

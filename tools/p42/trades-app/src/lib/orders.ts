@@ -1,6 +1,7 @@
 // TK-745: заявки движка и уровни сетапа сделки (журнал TK-743 → файл сделки `ord` / `lv`, формат — tools/p42/tk745_orders.py) → модель для графика.
 // Времена в модели — мс эпохи; на график идут как сек + GMT4 (ось GMT+4).
 import {trPx} from './fmt';
+import {POS} from './position';      // В-238: размер исполнения `fsz` — в $ позиции 1 500 $ ($ движка × POS.scale)
 
 export type Grp = 'e1' | 'e2' | 'take' | 'stop' | 'rt' | 'other';
 export const GRPS: Grp[] = ['e1', 'e2', 'take', 'stop', 'rt', 'other'];
@@ -26,7 +27,7 @@ export function decodeOrders(raw: any[] | undefined, t0: number): Ord[] {
     const [role, lot, type, pm, kind, end, endPx, note, trig, path, fpm, fsz] = r as [string, number, string, number, 'f' | 'c' | 'o', number, number, string, number, number[], number, number | undefined];
     const segs: Seg[] = [], n = path.length / 3;
     for (let i = 0; i < n; i++) segs.push({t0: t0 + path[3 * i], t1: i + 1 < n ? t0 + path[3 * i + 3] : kind === 'o' ? NaN : t0 + end, px: path[3 * i + 1] / 1e8, why: path[3 * i + 2]});
-    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, fsz: fsz ? fsz / 1e6 : (fpm || 0) * 0.5, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
+    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, fsz: (fsz ? fsz / 1e6 : (fpm || 0) * 0.5) * POS.scale, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
   });
 }
 

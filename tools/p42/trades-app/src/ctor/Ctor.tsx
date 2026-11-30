@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ints, money, num} from '@/lib/fmt';
+import {POS, usd} from '@/lib/position';
 import {VIEW, enumOf, eqV, fmtVal, fromConfig, parseIn, showV, unitOf, type KeyMeta, type Pair, type Val} from './graph';
 import {TY_C, TY_N, addBlock2, blockOf, canWire, canon, catalogOf, checklist, clone2, connect, delBlock2, disconnect, ep, exportG2, fromV1, norm2, inPort, lostFor, outTy, problems2, pv, replaceSrc, socks, titleOf2,
   type B2, type Catalog, type G2, type Lane, type Wire} from './graph2';
@@ -52,8 +53,11 @@ function eqStats(e: Eq | null) {
   const curve = day.map(x => (c += x));
   return {sharpe: sd > 0 ? (m / sd) * Math.sqrt(365) : null, dd, flat: flat / 864e5, curve, start_ms: e.start_ms, sum: cum};
 }
-// компаундинг 100 % (владелец 30.11): счёт на начало суток d — acc_d, acc_0 = маржа (250 $ при ставке 500 $), acc_{d+1} = acc_d × (1 + pnl_d / маржа); ставка идёт за счётом —
+// компаундинг 100 % (владелец 30.11; В-238 — от депозита 500 $): счёт на начало суток d — acc_d, acc_0 = маржа 500 $ (позиция = счёт × 3), $ сделок — на позицию 1 500 $, acc_{d+1} = acc_d × (1 + pnl_d / маржа); ставка идёт за счётом —
 // сделка суток входа d масштабируется на acc_d / маржа; дальше — та же сводка eqStats (Σ = acc_конец − маржа)
+// В-238: сделки прогона ($ движка, номинал 500 $) и сводки /api/ctor (sum) — сразу в $ на позицию 1 500 $
+const eqUsd = (e: Eq | null): Eq | null => (e && e.v ? {...e, sum: usd(e.sum), v: e.v.map(usd)} : e);
+const smUsd = (s: any) => (s && s.sum != null ? {...s, sum: usd(s.sum)} : s);
 function compound(e: Eq | null, mg: number): Eq | null {
   if (!e || !e.v.length) return e;
   const day = new Array(e.days).fill(0);
@@ -64,7 +68,7 @@ function compound(e: Eq | null, mg: number): Eq | null {
   return {...e, v: e.v.map((x, i) => x * k[e.d[i]])};
 }
 
-// эквити полосы итогов (TK-796): $ нарастающим по суткам при ставке 500 $; Основной — серый 1,4 px, Вариант — акцент 2 px, ноль пунктиром; наведение — дата и $ обеих линий
+// эквити полосы итогов (TK-796): $ нарастающим по суткам на позицию 1 500 $ (В-238); Основной — серый 1,4 px, Вариант — акцент 2 px, ноль пунктиром; наведение — дата и $ обеих линий
 type Crv = {curve: number[]; start_ms: number};
 const niceStep = (span: number, n: number) => { const r = span / n, p = 10 ** Math.floor(Math.log10(r || 1)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10) * p; };
 const dmy = (ms: number) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
@@ -209,7 +213,7 @@ export function Ctor() {
   const [g, setG] = useState<G2 | null>(null);
   const [hist, setHist] = useState<{u: G2[]; r: G2[]}>({u: [], r: []});
   const [eq, setEq] = useState<Eq | null>(null);
-  const [margin, setMargin] = useState(250);
+  const margin = POS.margin;      // В-238: % и компаундинг — от маржи 500 $ (position.py)
   const [cmp, setCmp] = useState(false);      // компаундинг 100 % — линии и полоса итогов
   const [sel, setSel] = useState('');
   const [selW, setSelW] = useState<Wire | null>(null);
@@ -233,7 +237,7 @@ export function Ctor() {
   const poll = useRef(0);
 
   const load = useCallback(() => {
-    Promise.all([getJ('api/ctor/live'), getJ('data/config/run.json'), getJ('data/trades/index.json')]).then(([lv, cfg, ix]) => {
+    Promise.all([getJ('api/ctor/live'), getJ('data/config/run.json')]).then(([lv, cfg]) => {
       if (!lv) { setErr('нет ответа /api/ctor/live'); return; }
       const rows = (cfg?.rows || []) as any[];
       const m: Record<string, KeyMeta> = {};
@@ -243,8 +247,7 @@ export function Ctor() {
       const gr: G2 | null = v?.v === 2 ? norm2(v) : v?.v === 1 ? fromV1(CAT, v, lv.tag || 'live') : rows.length ? fromV1(CAT, fromConfig(rows, lv.tag || 'live') as any, lv.tag || 'live') : null;
       if (!gr) { setErr('нет графа и конфига прогона (data/config/run.json)'); return; }
       setLive(lv); setMeta(m); setBase(gr); setG(clone2(gr));
-      if (ix?.margin) setMargin(ix.margin);
-      if (lv.tag) getJ(`data/equity/runs/${lv.tag}.json`).then(setEq);
+      if (lv.tag) getJ(`data/equity/runs/${lv.tag}.json`).then(e => setEq(eqUsd(e)));
     });
   }, []);
   useEffect(load, [load]);
@@ -304,7 +307,7 @@ export function Ctor() {
   const got = useCallback((r: Run) => {
     setRun(r);
     const tag = r.tag || r.name;
-    if (r.state === 'done' && tag) { const key = runKey.current; getJ(`data/equity/runs/${tag}.json`).then(e => setRes({tag, key, eq: e})); }
+    if (r.state === 'done' && tag) { const key = runKey.current; getJ(`data/equity/runs/${tag}.json`).then(e => setRes({tag, key, eq: eqUsd(e)})); }
   }, []);
   const watch = useCallback((nm: string) => {
     clearTimeout(poll.current);
@@ -375,8 +378,8 @@ export function Ctor() {
   if (err) return <div className="msg">{err}</div>;
   if (!g || !base || !live) return <div className="msg">загрузка…</div>;
 
-  const s = live.summary, chg = nChg > 0;
-  const vr = res && run?.state === 'done' && res.tag === rt && res.tag !== live.tag && res.key === JSON.stringify(g) ? res : null, vs = vr ? run!.summary : null;
+  const s = smUsd(live.summary), chg = nChg > 0;
+  const vr = res && run?.state === 'done' && res.tag === rt && res.tag !== live.tag && res.key === JSON.stringify(g) ? res : null, vs = vr ? smUsd(run!.summary) : null;
   const pick = (id: string) => { setSel(id); setSelW(null); setTab('blk'); setDrawer(true); };
   const mainOf = (b: B2) => (CAT.kinds[b.kind]?.keys || []).filter(k => LBL[k] && !FLG[k]).slice(0, 5);
   const srcTitle = (e: string) => {
@@ -564,7 +567,7 @@ export function Ctor() {
           {run?.state === 'running' && <span className="chip ed" data-run-state="running" title={run.msg || ''}>{rt}: считает {run.sec ?? 0} с{run.expect ? ` из ~${run.expect}` : ''}{run.steps ? ` · шаг ${run.step ?? 0} из ${run.steps}` : ''}</span>}
           {run?.state === 'queued' && <span className="chip stale" data-run-state="queued" data-queue={run.pos} title={run.msg || ''}>{rt}: {run.msg || 'в очереди'}{run.expect ? ` · прогон ~${run.expect} с` : ''}</span>}
           {run && !['running', 'queued', 'done'].includes(run.state) && <span className={'chip ' + (run.state === 'error' ? 'err' : 'stale')} data-run-state={run.state} title={run.msg || ''}>{run.state === 'wait_engine' ? 'ждёт движок' : run.state === 'busy' ? 'очередь: ' + (run.msg || 'движок занят') : 'ошибка' + (run.msg ? ': ' + run.msg.slice(0, 80) : '')}</span>}
-          {run?.state === 'done' && !(chg && !vr) && <span className="chip done" data-run-state="done">{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(run.summary.sum, 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''}{run.sec != null ? ` · ${run.sec} с` : ''}
+          {run?.state === 'done' && !(chg && !vr) && <span className="chip done" data-run-state="done">{rt}: {run.summary ? `${ints(run.summary.n)} сд., Σ ${money(usd(run.summary.sum), 2)} $` : 'готово'}{run.cached ? ' · из кэша' : ''}{run.sec != null ? ` · ${run.sec} с` : ''}
             {' · '}<a data-trades={rt} href={`#trades/${rt}/0`}>«Сделки» прогона</a>
             {rt === live.tag ? <span data-badge="live"> · основной</span> : <>{' · '}<button type="button" className="lnk" data-promote={rt} onClick={() => promote(rt)}>Сделать основным</button></>}</span>}
           <button type="button" className="ib" data-act="undo" title="назад, Ctrl+Z" disabled={!hist.u.length} onClick={undo}>↶</button>
@@ -580,7 +583,7 @@ export function Ctor() {
         </div>
         <div className="strip">
           {cell('n', 'Сделок', s ? s.n : null, vs ? vs.n : null, (x, sg) => (x < 0 ? '−' : sg && x > 0 ? '+' : '') + ints(Math.abs(x)), 1)}
-          {cell('sum', `Σ, ставка 500 $ · % от ${margin} $`, s ? (cmp ? st?.sum ?? null : s.sum) : null, vs ? (cmp ? vst?.sum ?? null : vs.sum) : null, x => money(x, 2) + ' $', 1, pos, vpos, true)}
+          {cell('sum', `Σ, позиция ${ints(POS.pos)} $ · % от маржи ${margin} $`, s ? (cmp ? st?.sum ?? null : s.sum) : null, vs ? (cmp ? vst?.sum ?? null : vs.sum) : null, x => money(x, 2) + ' $', 1, pos, vpos, true)}
           {cell('sharpe', 'Шарп, год', st?.sharpe ?? null, vst?.sharpe ?? null, (x, sg) => num(x, 2, sg), 1)}
           {cell('dd', 'Просадка $ · %', st ? st.dd : null, vst ? vst.dd : null, (x, sg) => num(x, 2, sg) + ' $', -1, '', '', true)}
           {cell('flat', 'Перехай', st ? st.flat : null, vst ? vst.flat : null, (x, sg) => num(x, 1, sg) + ' дн', -1)}

@@ -10,7 +10,7 @@ export type Uni = {
 export type Theta = {q: number[]; zone: number};
 export type Summary = {
   setups: number; trades: number; sum: number; mean: number | null; wins: number; rr: number | null; stops: number; stopLoss: number | null; stopMean: number | null;
-  dd: number; ddPct: number; gap: number; sharpe: number | null; daily: number[]; halves: [number, number]; rows: number[];
+  dd: number; gap: number; sharpe: number | null; daily: number[]; halves: [number, number]; rows: number[];
 };
 
 /** Осей во вселенной (TK-756: +r24, r72, rlife): вектор осей — по 5 бит на ось, 50 бит в одном числе (< 2^53), поэтому разбор делением на половины, не `>>` по всему числу. */
@@ -43,7 +43,7 @@ export function entries(U: Uni, th: Theta, relax = -1): Int32Array {
 
 const sd = (x: number[]) => { const m = x.reduce((s, v) => s + v, 0) / x.length; return Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / (x.length - 1)); };
 
-/** Итоги набора по строкам входа (метрики В-169: Σ $ при ставке 500 $, Шарп по суткам × √365, просадка и перехай суточного ряда, R:R = средний выигрыш ÷ |средний проигрыш|). */
+/** Итоги набора по строкам входа (метрики В-169: Σ $ на номинал движка 500 $ (В-238: на странице % — от маржи 500 $ позиции 1 500 $), Шарп по суткам × √365, просадка и перехай суточного ряда, R:R = средний выигрыш ÷ |средний проигрыш|). */
 export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
   const {R} = U, days = U.days, daily = new Array(days).fill(0) as number[], rows: number[] = [];
   let sum = 0, wins = 0, w = 0, l = 0, nl = 0, nw = 0, stops = 0, stopSum = 0;
@@ -68,7 +68,8 @@ export function summarize(U: Uni, ent: Int32Array, nSetups: number): Summary {
   const half = (a: number, b: number) => daily.slice(a, b).reduce((x, y) => x + y, 0);
   return {
     setups: nSetups, trades, sum, mean: trades ? sum / trades : null, wins, rr: nw && nl ? (w / nw) / Math.abs(l / nl) : null, stops, stopLoss: stops ? stopSum : null, stopMean: stops ? stopSum / stops : null,
-    dd, ddPct: (dd / U.margin) * 100, gap, sharpe: s > 0 ? (m / s) * Math.sqrt(365) : null, daily, halves: [half(0, days >> 1), half(days >> 1, days)], rows,
+    dd, gap,      // В-238: % от маржи 500 $ — в Builder.tsx (lib/position.ts), здесь только $ движка (номинал 500 $; ядро без window)
+    sharpe: s > 0 ? (m / s) * Math.sqrt(365) : null, daily, halves: [half(0, days >> 1), half(days >> 1, days)], rows,
   };
 }
 
