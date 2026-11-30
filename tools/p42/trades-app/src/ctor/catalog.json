@@ -667,6 +667,48 @@
           "key": "trp",
           "off": 0,
           "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "tw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "tg",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "tbm",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "tk",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "tsx",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "tan",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "tsd",
+          "off": 0.0,
+          "ty": "milli"
         }
       ],
       "multi": false,
