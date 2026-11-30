@@ -434,8 +434,9 @@ impl<'a> SetupCtx<'a> {
                 min_ms(set as u32),
                 min_ms(sg.t),
                 format!(
-                    "min_from_set={};first_confirm_ms={};setup_age_min={};oldest_extremum_ms={};oldest_age_min={};max_gap_min={max_gap};members={};cascade_width_pct={}",
+                    "min_from_set={};min_from_pivot={};first_confirm_ms={};setup_age_min={};oldest_extremum_ms={};oldest_age_min={};max_gap_min={max_gap};members={};cascade_width_pct={}",
                     t.saturating_sub(set),
+                    t.saturating_sub(lv.ext_at(si)),
                     min_ms(first_conf as u32),
                     t.saturating_sub(first_conf),
                     min_ms(oldest_ext as u32),

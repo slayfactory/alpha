@@ -19,6 +19,7 @@ fn lvl(born: u32, end: u32, segs: &[(u32, f64)]) -> Level {
         src: 0,
         why: 0,
         fresh: Vec::new(),
+        ext: Vec::new(),
     }
 }
 
@@ -261,6 +262,8 @@ fn run_tn(ex: &ExitCfg, side: Side, nxt: f64, ticks: &[(i64, f64, bool)]) -> Tic
         vol: -1,
         volz: -1,
         nxt: if nxt > 0.0 { s * px(m(nxt)) } else { 0 },
+        rp_from: None,
+        pre: None,
     };
     let t: Vec<(i64, f64, bool)> = ticks.iter().map(|&(ms, p, bm)| (ms, m(p), bm)).collect();
     sim_fill_lc(

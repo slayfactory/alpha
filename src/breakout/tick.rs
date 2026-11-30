@@ -903,25 +903,26 @@ pub fn approach_pm(sym: &Sym, s: i64, t: usize, w: usize) -> Option<i64> {
     Some((i128::from(s * (c1 - c0)) * 100_000 / i128::from(c0)) as i64)
 }
 
-/// TK-747 (`fw`, В-195, В-196, В-197) свежесть по владельцу: допуск кандидата пивотного уровня (`set` — минута постановки версии цены, `Level::fresh_at`; минута `t`), цена версии `lp` в длинной раме (`s` — сторона), `touched` —
+/// TK-747 (`fw`, В-195, В-196, В-197) свежесть по владельцу: допуск кандидата пивотного уровня (`(set, ext)` — минута постановки версии цены `Level::fresh_at` и минута экстремума её последнего присоединившегося пивота `Level::ext_at`; минута `t`), цена версии `lp` в длинной раме (`s` — сторона), `touched` —
 /// после постановки уровня была минута с high не ниже `lp − допуск прокола` (по минутам ≤ `t−1`, ведёт `candidates_group_tr`). Постановка — подтверждение последнего присоединившегося (нового) пивота:
-/// без нового пивота, «заметившего» старые (в окне `l` суток) пивоты, уровня и постановки нет. Допуск — все условия сразу: (1) `t − постановка ≥ fw`; (2) было касание; (3) проторговка в окне `[t − fk, t)` (окно может начинаться до постановки; `fm = 0` — доли нет, `fc` — правило закрытия у уровня): не меньше `доля fm` закрытий строго ниже `lp` и не дальше `fb` от него, ни одного закрытия
+/// без нового пивота, «заметившего» старые (в окне `l` суток) пивоты, уровня и постановки нет. Допуск — все условия сразу: (1) `t − экстремум пивота ≥ fw` (TK-787: окно `fw` и `fx` считается от самого пивота, не от подтверждения; вход раньше подтверждения (`t < set`) невозможен);
+/// (2) было касание; (3) проторговка в окне `[t − fk, t)` (окно может начинаться до постановки; `fm = 0` — доли нет, `fc` — правило закрытия у уровня): не меньше `доля fm` закрытий строго ниже `lp` и не дальше `fb` от него, ни одного закрытия
 /// на уровне или за ним (минуты без данных пропускаются, как в `fresh_ok`). Уровни источника (`src ≠ 0`) допущены всегда — вызывающий их не проверяет.
 pub fn fresh_fw_ok(
     sym: &Sym,
     cfg: &SigCfg,
-    set: usize,
+    (set, ext): (usize, usize),
     s: i64,
     lp: i64,
     touched: bool,
     t: usize,
 ) -> bool {
-    if t < set + cfg.fw_min {
+    if t < set || t < ext + cfg.fw_min {
         FW_REJECT[0].fetch_add(1, Ordering::Relaxed);
         return false;
     }
-    // TK-768 (`fx`): окно «от пивота» закрыто — вход только после нового пивота (новая постановка `set`)
-    if cfg.fx_min > 0 && t > set + cfg.fx_min {
+    // TK-768 (`fx`, TK-787: от экстремума пивота): окно «от пивота» закрыто — вход только после нового пивота (новая постановка `set`)
+    if cfg.fx_min > 0 && t > ext + cfg.fx_min {
         FW_REJECT[3].fetch_add(1, Ordering::Relaxed);
         return false;
     }
@@ -969,11 +970,11 @@ pub fn fresh_fw_ok(
     ok
 }
 
-/// TK-749: независимые части допуска `fresh_fw_ok` — (ожидание после постановки, касание, доля проторговки, нет закрытия по правилу `fc`); без счётчиков, части те же, что в `fresh_fw_ok` (доля `fm = 0` и `fc = 0` — часть сдана).
+/// TK-749: независимые части допуска `fresh_fw_ok` — (окно от пивота `fw` / `fx` и не раньше подтверждения, касание, доля проторговки, нет закрытия по правилу `fc`); без счётчиков, части те же, что в `fresh_fw_ok` (доля `fm = 0` и `fc = 0` — часть сдана).
 pub fn fw_parts(
     sym: &Sym,
     cfg: &SigCfg,
-    set: usize,
+    (set, ext): (usize, usize),
     s: i64,
     lp: i64,
     touched: bool,
@@ -1001,7 +1002,7 @@ pub fn fw_parts(
         }
     }
     [
-        t >= set + cfg.fw_min && (cfg.fx_min == 0 || t <= set + cfg.fx_min),
+        t >= set && t >= ext + cfg.fw_min && (cfg.fx_min == 0 || t <= ext + cfg.fx_min),
         touched,
         // доля — от минут с данными (пустые минуты долю не занижают)
         cfg.fr_share == 0 || (n_data > 0 && n_in * 100 >= n_data * cfg.fr_share),
@@ -1170,7 +1171,15 @@ fn gate_stage(
     }
     if lv.src == 0 {
         if e.cfg.fw_min > 0 {
-            let p = fw_parts(sym, e.cfg, lv.fresh_at(seg), s, lp, touched, t);
+            let p = fw_parts(
+                sym,
+                e.cfg,
+                (lv.fresh_at(seg), lv.ext_at(seg)),
+                s,
+                lp,
+                touched,
+                t,
+            );
             for (k, g) in [
                 funnel::G_WAIT,
                 funnel::G_TOUCH,
@@ -1245,10 +1254,11 @@ fn zone_vals(
     // TK-756: значения сжатия NATR ×1000 (−1 — нет) — печатаются всегда, независимо от `nq`: `r24`, `r72` (база 1 / 3 суток), `rl` (`rlife`)
     let set = lv.fresh_at(seg);
     format!(
-        "natr:{nv};t1h:{};t24:{};set:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo};r24:{};r72:{};rl:{}",
+        "natr:{nv};t1h:{};t24:{};set:{};pv:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo};r24:{};r72:{};rl:{}",
         sym.pq[t] - sym.pq[t - 60],
         sym.pq[t] - sym.pq[t - 1440],
         t as i64 - set as i64,
+        t as i64 - lv.ext_at(seg) as i64,
         last_touch.map_or(-1, |m| t as i64 - m as i64),
         squeeze_of(sym, 1, 1440, set, t),
         squeeze_of(sym, 1, 4320, set, t),
@@ -1539,7 +1549,7 @@ pub fn candidates_group_fun(
                                 || fresh_fw_ok(
                                     sym,
                                     e.cfg,
-                                    set,
+                                    (set, lv.ext_at(seg)),
                                     s,
                                     lp,
                                     touched_at(e.cfg, last_touch, t),
@@ -1625,7 +1635,7 @@ pub fn candidates_group_fun(
                                 || fresh_fw_ok(
                                     sym,
                                     e.cfg,
-                                    lv.fresh_at(seg),
+                                    (lv.fresh_at(seg), lv.ext_at(seg)),
                                     s,
                                     lp,
                                     match e.cfg.ft {
@@ -1673,7 +1683,7 @@ pub fn candidates_group_fun(
                                     wait: if lv.src != 0 {
                                         super::switches::WAIT_SRC
                                     } else {
-                                        t as i64 - lv.fresh_at(seg) as i64
+                                        t as i64 - lv.ext_at(seg) as i64
                                     },
                                     ra: super::switches::ra_all(sym, s, t),
                                     fq: if lv.src != 0 { u16::MAX } else { fq_run as u16 },
@@ -2291,6 +2301,41 @@ pub struct LevelCtx {
     pub volz: i64,
     /// TK-697 (`tn`): цена следующего уровня (длинная рама), `TSig::nxt`; 0 — нет.
     pub nxt: i64,
+    /// TK-787 (`rp`): место ленты сразу после сигнальной сделки — (сутки, индекс); ставит `level_ctx` при `rp = 1`, иначе `None` (ключ памяти ходов прежний).
+    pub rp_from: Option<(usize, usize)>,
+    /// TK-787 (`rp`): касание уровня внутри задержки сигнал → заполнение — (время первой сделки не ниже `lp`, была ли сделка не ниже `lp + tb`); заполняет вход по ленте, сделки позже заполнения не читаются.
+    pub pre: Option<(i64, bool)>,
+}
+
+/// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
+fn lvl_dist(lp: i64, x_pm: i64) -> i64 {
+    (i128::from(lp.abs()) * i128::from(x_pm) / 100_000) as i64
+}
+
+/// TK-787 (`rp`): касание уровня внутри задержки — по ленте монеты от места `from` до `entry_ms` включительно: время первой сделки, чья цена (рама, сторона `s`) не ниже `lp`,
+/// и признак сделки не ниже `lp + tb` (`tx_x_pm`, «пробой» отменяет выход по времени). Сделки позже `entry_ms` не читаются.
+fn pre_touch(
+    src: &dyn TradeSrc,
+    coin: &str,
+    s: i64,
+    from: (usize, usize),
+    entry_ms: i64,
+    (lp, tx_x_pm): (i64, i64),
+) -> Option<(i64, bool)> {
+    let mut cur = Cursor::new(src, coin, from.0, from.1);
+    let (mut first, mut broke) = (None, false);
+    let beyond = lp + lvl_dist(lp, tx_x_pm);
+    while let Some((ms, px, _)) = cur.next_tick() {
+        if ms > entry_ms {
+            break;
+        }
+        let p = s * px;
+        if p >= lp {
+            first.get_or_insert(ms);
+            broke |= p >= beyond;
+        }
+    }
+    first.map(|m| (m, broke))
 }
 
 /// TK-676: значение источника волатильности `src` (коды `vs`) на закрытой минутке `t−1` сигнала в минуту `t`; −1 — нет значения.
@@ -2338,6 +2383,8 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
             -1
         },
         nxt: sg.nxt,
+        rp_from: ex.rt_p.then(|| (usize::from(sg.day), sg.idx as usize + 1)),
+        pre: None,
     }
 }
 
@@ -2525,7 +2572,7 @@ impl Pos {
         };
         let rules =
             lc.is_some() && (ex.tx_min > 0 || ex.rt_f_pm > 0 || ex.nx_m > 0 || ex.tu_min > 0);
-        let dist = |x_pm: i64| (i128::from(lp.abs()) * i128::from(x_pm) / 100_000) as i64;
+        let dist = |x_pm: i64| lvl_dist(lp, x_pm);
         let unit = |k: usize| i128::from(ea) * i128::from(u.v[k]);
         let natr_stop = (ex.sn_m > 0).then(|| NatrStop {
             k0_m: ex.sn_m,
@@ -2619,8 +2666,21 @@ impl Pos {
             ord_stop: i64::MIN,
             ord_rem: 0,
         };
+        // TK-787 (`rp`): сделка за уровнем внутри задержки сигнал → заполнение — касание уже было; дальше `rt`, `tt`, `tu`, `nx` как после касания
+        if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
+            pos.touched_ms = m;
+            pos.broke = broke;
+        }
         if ex.keep_orders {
             pos.ord_init(entry_ms);
+            if pos.touched_ms != NONE_MS {
+                pos.ord_touch(entry_ms);
+                if pos.broke && pos.tx_ms > 0 {
+                    pos.ord.push(OrdEv::new(
+                        entry_ms, EV_CANCEL, OID_TX, TY_COND, 0, pos.rem, "broke",
+                    ));
+                }
+            }
         }
         pos
     }
@@ -2755,7 +2815,7 @@ impl Pos {
         }
         if self.tx_ms > 0 {
             let mut e = OrdEv::new(ms, EV_PLACE, OID_TX, TY_COND, 0, self.rem, "touched");
-            e.aux = ms + self.tx_ms;
+            e.aux = self.touched_ms + self.tx_ms;
             self.ord.push(e);
         }
     }
@@ -3215,6 +3275,14 @@ pub(super) fn sim_fill_mem(
     entry_slip_bps: i64,
     stop_px: Option<i64>,
 ) -> TickOut {
+    // TK-787 (`rp`): касание внутри задержки — по ленте от сигнала до `entry_ms`; результат входит в ключ памяти через `lc.pre`
+    let lc = match lc.rp_from {
+        Some(from) if ex.rt_p => LevelCtx {
+            pre: pre_touch(src, coin, side.s(), from, entry_ms, (lc.lp, ex.tx_x_pm)),
+            ..lc
+        },
+        _ => lc,
+    };
     let mut compute = || {
         let day = (entry_ms.max(0) / DAY_MS) as usize;
         let base = day as i64 * DAY_MS;
@@ -3444,13 +3512,21 @@ pub fn simulate_tick(
     let mut cur = Cursor::new(src, &sym.name, usize::from(sig.day), sig.idx as usize + 1);
     let taker_bm = side == Side::Short;
     let mut next = || cur.next_tick();
+    // TK-787 (`rp`): касание внутри задержки — сделки после сигнальной до заполнения включительно (те же, что читает вход)
+    let beyond = sig.lp + lvl_dist(sig.lp, ex.tx_x_pm);
+    let (mut pre_first, mut pre_broke) = (None::<i64>, false);
     let (entry_ms, p0) = loop {
         let (ms, px, bm) = next()?;
+        if ex.rt_p && side.s() * px >= sig.lp {
+            pre_first.get_or_insert(ms);
+            pre_broke |= side.s() * px >= beyond;
+        }
         if ms >= sig.ms + ex.lat_ms && bm == taker_bm {
             break (ms, side.s() * px);
         }
     };
-    let lc = level_ctx(sym, side, sig, ex);
+    let mut lc = level_ctx(sym, side, sig, ex);
+    lc.pre = pre_first.map(|m| (m, pre_broke));
     Some(sim_tail(
         &mut next,
         entry_ms,

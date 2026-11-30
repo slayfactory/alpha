@@ -46,6 +46,9 @@ pub struct Level {
     /// TK-747 (`fw`): для каждой версии цены (параллельно `segs`) — минута постановки уровня: подтверждение последнего присоединившегося пивота версии (новый пивот, «заметивший» старые уровни).
     /// Пусто у уровней источника и линий — для них не определено.
     pub fresh: Vec<u32>,
+    /// TK-787 (`fw`, `fx`): для каждой версии цены (параллельно `fresh`) — минута экстремума последнего присоединившегося пивота (того же, что даёт `fresh`); окно «от пивота» считается от неё, не от подтверждения.
+    /// Пусто у уровней источника и линий — для них не определено.
+    pub ext: Vec<u32>,
 }
 
 #[derive(Clone, Copy)]
@@ -275,6 +278,21 @@ fn fresh_of(m: &[Pv], tfm: i64) -> u32 {
         .map_or(0, |last| ((i64::from(last.active) + 1) * tfm) as u32)
 }
 
+/// Минута экстремума пивота `pv` внутри его бара (первая минута с данными, где high (лонг) / −low (шорт) равен цене пивота; нет — начало бара).
+fn ext_minute(sym: &Sym, s: i64, tfm: usize, pv: &Pv) -> u32 {
+    let from = pv.bar as usize * tfm;
+    (from..from + tfm)
+        .find(|&m| sym.o[m] != 0 && (if s > 0 { sym.h[m] } else { -sym.l[m] }) == pv.p)
+        .unwrap_or(from) as u32
+}
+
+/// TK-787: минута экстремума последнего присоединившегося пивота (тот же пивот, что у `fresh_of`).
+fn ext_of(sym: &Sym, s: i64, tfm: usize, m: &[Pv]) -> u32 {
+    m.iter()
+        .max_by_key(|p| (p.active, p.bar))
+        .map_or(0, |last| ext_minute(sym, s, tfm, last))
+}
+
 /// TK-747 (`kill_from`, В-197): бар, с которого действуют убийцы уровня «закрытие за ценой» / перепроверка: при `lm = 0` — первый пивот группы; при `lm = 1` — пивот, давший цену уровня
 /// (ближний; при равных ценах — более ранний): до него этой цены ещё не было, закрытия прежних баров её не убивают.
 fn kill_from(m: &[Pv], lm: u8) -> usize {
@@ -315,13 +333,12 @@ pub fn pivot_minutes(sym: &Sym, cfg: &LevelCfg, side: Side) -> PivotMinutes {
     find_pivots(&f, cfg)
         .iter()
         .map(|pv| {
-            let from = pv.bar as usize * tfm;
-            let ext = (from..from + tfm)
-                .find(|&m| sym.o[m] != 0 && (if f.s > 0 { sym.h[m] } else { -sym.l[m] }) == pv.p)
-                .unwrap_or(from);
             (
                 (pv.bar, pv.p.abs()),
-                (ext as u32, ((pv.active as usize + 1) * tfm) as u32),
+                (
+                    ext_minute(sym, f.s, tfm, pv),
+                    ((pv.active as usize + 1) * tfm) as u32,
+                ),
             )
         })
         .collect()
@@ -368,6 +385,13 @@ impl Level {
         self.fresh
             .get(seg)
             .map_or(self.born as usize, |&s| s as usize)
+    }
+
+    /// TK-787 (`fw`, `fx`): минута экстремума последнего присоединившегося пивота версии цены `seg` — от неё считается окно «от пивота»; у уровней источника и линий — минута рождения.
+    pub fn ext_at(&self, seg: usize) -> usize {
+        self.ext
+            .get(seg)
+            .map_or(self.born as usize, |&e| e as usize)
     }
 
     /// Дальний край зоны версии цены `seg` в длинной раме: минимум цен пивотов (лонг — самый низкий, шорт — минус самый высокий).
@@ -587,6 +611,8 @@ fn build_levels_impl(
                     levels[id].segs.push((now_u, mean.abs()));
                     let prev = levels[id].fresh.last().copied().unwrap_or(0);
                     levels[id].fresh.push(prev);
+                    let prev_ext = levels[id].ext.last().copied().unwrap_or(0);
+                    levels[id].ext.push(prev_ext);
                     if track {
                         levels[id].mem.push(members(&live[li].members));
                     }
@@ -609,6 +635,8 @@ fn build_levels_impl(
                 levels[id].segs.push((now as u32, mean.abs()));
                 let prev = levels[id].fresh.last().copied().unwrap_or(0);
                 levels[id].fresh.push(prev);
+                let prev_ext = levels[id].ext.last().copied().unwrap_or(0);
+                levels[id].ext.push(prev_ext);
                 if track {
                     levels[id].mem.push(members(&live[li].members));
                 }
@@ -654,6 +682,9 @@ fn build_levels_impl(
                     live[li].main = mean;
                     levels[id].segs.push((now as u32, mean.abs()));
                     levels[id].fresh.push(fresh_of(&live[li].members, tfm));
+                    levels[id]
+                        .ext
+                        .push(ext_of(sym, f.s, cfg.tf_min, &live[li].members));
                     if track {
                         levels[id].mem.push(members(&live[li].members));
                     }
@@ -764,6 +795,7 @@ fn build_levels_impl(
                     src: 0,
                     why: 0,
                     fresh: vec![fresh_of(&grp, tfm)],
+                    ext: vec![ext_of(sym, f.s, cfg.tf_min, &grp)],
                 });
                 live.push(Live {
                     id: levels.len() - 1,
@@ -829,6 +861,7 @@ fn build_source_levels(sym: &Sym, cfg: &LevelCfg, side: Side) -> Vec<Level> {
                 src: cfg.lx,
                 why: 0,
                 fresh: Vec::new(),
+                ext: Vec::new(),
             });
         }
         a += step;
@@ -1099,5 +1132,6 @@ fn line_level(
         src: 4,
         why: 0,
         fresh: Vec::new(),
+        ext: Vec::new(),
     })
 }

@@ -164,6 +164,8 @@ fn pos_uses_unit_of_its_mechanic() {
         vol: -1,
         volz: -1,
         nxt: 0,
+        rp_from: None,
+        pre: None,
     };
     let one = SCALE / 100; // 1 % цены
     let st = |u: Units| entry_stop_px(px, Side::Long, u, &p.exit, Some(lc), 0);

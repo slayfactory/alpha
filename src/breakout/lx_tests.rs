@@ -380,6 +380,7 @@ fn plain_level(src: u8) -> Level {
         src,
         why: 0,
         fresh: Vec::new(),
+        ext: Vec::new(),
     }
 }
 

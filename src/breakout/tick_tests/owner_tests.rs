@@ -5,7 +5,7 @@ use crate::breakout::levels::build_levels_tracked;
 use crate::breakout::params::{parse_variant, SigCfg};
 use crate::breakout::sigcache::cfg_key_text;
 use crate::breakout::tests::{bars_world, HB};
-use crate::breakout::tick::fresh_fw_ok;
+use crate::breakout::tick::{fresh_fw_ok, fw_parts};
 
 fn with_keys(keys: &[(&str, &str)]) -> Params {
     let mut p = lv_params();
@@ -166,7 +166,7 @@ fn fw_entry_waits_the_minimum_after_the_level_is_set_and_needs_a_touch() {
     let lp = px(101.0);
     let s = closes(SET - 200, SET + 200, 100.7); // 0,297 % ниже уровня — в полосе 0,5 %
     let cfg = wcfg(30, 120, 50);
-    let ok = |t: usize, touched: bool| fresh_fw_ok(&s, &cfg, SET, 1, lp, touched, t);
+    let ok = |t: usize, touched: bool| fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, touched, t);
     assert!(!ok(SET + 29, true), "29 минут после постановки — рано");
     assert!(ok(SET + 30, true), "30 минут и проторговка — можно");
     assert!(!ok(SET + 30, false), "касания нет — нельзя");
@@ -179,8 +179,8 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
     let cfg = wcfg(30, 120, 50);
     let t = SET + 130; // окно [t − 120, t): доля 50 % от минут с данными — 60 минут в полосе
     let in_band = |n: usize| closes(t - n, t, 100.7);
-    assert!(fresh_fw_ok(&in_band(60), &cfg, SET, 1, lp, true, t));
-    assert!(!fresh_fw_ok(&in_band(59), &cfg, SET, 1, lp, true, t));
+    assert!(fresh_fw_ok(&in_band(60), &cfg, (SET, SET), 1, lp, true, t));
+    assert!(!fresh_fw_ok(&in_band(59), &cfg, (SET, SET), 1, lp, true, t));
     // закрытие на уровне и за ним в окне — отказ; до окна — не мешает
     let beyond = |m: usize| {
         fresh_cols(move |c| {
@@ -190,8 +190,24 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
             set(c, m, 100.9, 101.2, 100.9, 101.0);
         })
     };
-    assert!(!fresh_fw_ok(&beyond(t - 5), &cfg, SET, 1, lp, true, t));
-    assert!(fresh_fw_ok(&beyond(t - 121), &cfg, SET, 1, lp, true, t));
+    assert!(!fresh_fw_ok(
+        &beyond(t - 5),
+        &cfg,
+        (SET, SET),
+        1,
+        lp,
+        true,
+        t
+    ));
+    assert!(fresh_fw_ok(
+        &beyond(t - 121),
+        &cfg,
+        (SET, SET),
+        1,
+        lp,
+        true,
+        t
+    ));
     // минуты без данных долю не занижают: из 40 минут с данными 20 в полосе — 50 %
     let gaps = fresh_cols(|c| {
         for x in t - 120..t - 40 {
@@ -204,14 +220,22 @@ fn fw_consolidation_window_is_the_last_fk_minutes() {
             set(c, x, 99.0, 99.0, 99.0, 99.0);
         }
     });
-    assert!(fresh_fw_ok(&gaps, &cfg, SET, 1, lp, true, t));
+    assert!(fresh_fw_ok(&gaps, &cfg, (SET, SET), 1, lp, true, t));
     // шорт: рама с обратным знаком — уровень −99,0, закрытия 99,3 (в раме ниже уровня)
     let sh = fresh_cols(|c| {
         for x in SET - 100..SET + 100 {
             set(c, x, 99.3, 99.3, 99.3, 99.3);
         }
     });
-    assert!(fresh_fw_ok(&sh, &cfg, SET, -1, px(-99.0), true, SET + 40));
+    assert!(fresh_fw_ok(
+        &sh,
+        &cfg,
+        (SET, SET),
+        -1,
+        px(-99.0),
+        true,
+        SET + 40
+    ));
 }
 
 #[test]
@@ -306,7 +330,7 @@ fn fx_rejects_entries_after_the_window_and_admits_inside_it() {
     let s = closes(SET - 200, SET + 600, 100.7);
     let mut cfg = wcfg(30, 120, 50);
     cfg.fx_min = 300;
-    let ok = |cfg: &SigCfg, t: usize| fresh_fw_ok(&s, cfg, SET, 1, lp, true, t);
+    let ok = |cfg: &SigCfg, t: usize| fresh_fw_ok(&s, cfg, (SET, SET), 1, lp, true, t);
     assert!(!ok(&cfg, SET + 29), "fw — минимум: раньше нельзя");
     assert!(ok(&cfg, SET + 30) && ok(&cfg, SET + 299), "внутри окна");
     assert!(ok(&cfg, SET + 300), "ровно fx минут от пивота — ещё можно");
@@ -325,12 +349,13 @@ fn fx_rejects_entries_after_the_window_and_admits_inside_it() {
 }
 
 #[test]
-fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
-    // мир с тремя пивотами: уровень поставлен на `S0` (подтверждение 2-го пивота), третий присоединяется на `S0 + 120` — новая постановка (версия 2)
+fn fx_candidates_stop_after_the_window_counted_from_the_pivot_extremum() {
+    // TK-787. Мир с тремя пивотами: максимум 2-го — минута `S0 − 120`, его подтверждение (постановка версии 1) — `S0`; максимум 3-го — минута `S0`,
+    // его подтверждение (постановка версии 2) — `S0 + 120`. Окно считается от экстремума пивота, не от подтверждения.
     let s0 = (HB + 6) * 60;
     let world = || {
         let mut c = pivots_world(100.0, 100.05, Some(100.02));
-        // бар 7 (отскок от пивота c не меньше d) оставлен как есть; остальное — в зоне входа (99,8)
+        // остальное — в зоне входа (99,8)
         for m in (s0 + 1..s0 + 60).chain(s0 + 120..s0 + 700) {
             set(&mut c, m, 99.8, 99.8, 99.8, 99.8);
         }
@@ -338,21 +363,85 @@ fn fx_candidates_stop_after_the_window_and_a_new_pivot_readmits() {
     };
     let keys = [("fw", "30"), ("fm", "0"), ("ft", "0"), ("fc", "0")];
     let off = cand_minutes(world(), &with_keys(&keys));
-    assert_eq!(off.first(), Some(&(s0 + 30)));
     assert!(
-        off.contains(&(s0 + 46)) && off.contains(&(s0 + 400)),
+        off.iter().all(|&t| t >= s0),
+        "вход раньше подтверждения невозможен: {off:?}"
+    );
+    assert!(
+        off.contains(&(s0 + 250)) && off.contains(&(s0 + 400)),
         "fx = 0: допуск до конца жизни уровня"
     );
+    // fx = 200: версия 2 (экстремум `S0`) допущена до `S0 + 200`; от подтверждения (`S0 + 120`) окно шло бы до `S0 + 320`
     let on = cand_minutes(
+        world(),
+        &with_keys(&[keys.as_slice(), &[("fx", "200")]].concat()),
+    );
+    let expected: Vec<usize> = off.iter().copied().filter(|&t| t <= s0 + 200).collect();
+    assert_eq!(on, expected, "окно версии 2 — до экстремум + fx");
+    assert!(on.contains(&(s0 + 200)) && !on.contains(&(s0 + 201)));
+    assert!(off.contains(&(s0 + 250)) && !on.contains(&(s0 + 250)));
+    // fx = 45: пивот подтверждён позже `fx` минут после своего экстремума (120 минут) — уровень не допускается никогда (при отсчёте от подтверждения был бы допуск)
+    let tight = cand_minutes(
         world(),
         &with_keys(&[keys.as_slice(), &[("fx", "45")]].concat()),
     );
-    let expected: Vec<usize> = (s0 + 30..=s0 + 45).chain(s0 + 150..=s0 + 165).collect();
-    assert_eq!(
-        on, expected,
-        "окно [set + 30, set + 45]; после него — тишина до нового пивота; новый пивот (set = S0 + 120) даёт новое окно"
+    assert!(tight.is_empty(), "{tight:?}");
+}
+
+#[test]
+fn ext_follows_the_last_joined_pivot_extremum() {
+    // пивоты 100,00 (бар 1), 100,05 (бар 4): постановка — подтверждение 2-го, экстремум — первая минута бара 4; третий (бар 6) — версия 2
+    let hb = HB as u32;
+    let lv = levels_of(
+        pivots_world(100.0, 100.05, Some(100.02)),
+        &with_keys(&[]),
+        Side::Long,
     );
-    assert!(on.iter().all(|t| off.contains(t)), "подмножество прежних");
+    assert_eq!(lv[0].fresh, vec![(hb + 6) * 60, (hb + 8) * 60]);
+    assert_eq!(lv[0].ext, vec![(hb + 4) * 60, (hb + 6) * 60]);
+    assert_eq!(lv[0].ext.len(), lv[0].segs.len());
+    assert_eq!(lv[0].ext_at(0), ((hb + 4) * 60) as usize);
+    assert_eq!(lv[0].ext_at(1), ((hb + 6) * 60) as usize);
+    // шорт: те же минуты
+    let sh = levels_of(
+        mirror(&pivots_world(100.0, 100.05, Some(100.02)), 200.0),
+        &with_keys(&[]),
+        Side::Short,
+    );
+    assert_eq!(sh[0].ext, lv[0].ext);
+}
+
+#[test]
+fn window_counts_from_the_pivot_extremum_not_from_the_confirmation() {
+    // TK-787 (владелец 30.11: «последний пивот был 07.11 23:13, а сделка 08.11 06:36»): экстремум за 167 минут до подтверждения, `fx = 400`
+    let lp = px(101.0);
+    let s = closes(SET - 200, SET + 700, 100.7);
+    let ext = SET - 167;
+    let mut cfg = wcfg(15, 120, 50);
+    cfg.fx_min = 400;
+    let ok = |t: usize| fresh_fw_ok(&s, &cfg, (SET, ext), 1, lp, true, t);
+    // подтверждение + 276 = экстремум + 443: от подтверждения допущен бы (276 ≤ 400), от пивота — отказ
+    assert!(!ok(SET + 276), "443 минуты от пивота — вне окна");
+    assert!(fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, true, SET + 276));
+    assert!(
+        ok(ext + 400) && !ok(ext + 401),
+        "граница — fx минут от пивота"
+    );
+    // fw — от экстремума: экстремум за 5 минут до подтверждения, ждать нужно ещё 10 минут после подтверждения
+    cfg.fx_min = 0;
+    let near = SET - 5;
+    let ok_near = |t: usize| fresh_fw_ok(&s, &cfg, (SET, near), 1, lp, true, t);
+    assert!(!ok_near(near + 14) && ok_near(near + 15));
+    // до подтверждения входа нет, даже если от экстремума окно уже прошло (без заглядывания вперёд)
+    let old = SET - 300;
+    let ok_old = |t: usize| fresh_fw_ok(&s, &cfg, (SET, old), 1, lp, true, t);
+    assert!(!ok_old(SET - 1) && ok_old(SET));
+    // независимая часть допуска `fw_parts` (окно) совпадает с условиями `fresh_fw_ok`
+    cfg.fx_min = 400;
+    for t in [SET - 1, SET, SET + 232, SET + 233, SET + 234, SET + 276] {
+        let w = fw_parts(&s, &cfg, (SET, ext), 1, lp, true, t)[0];
+        assert_eq!(w, t >= SET && t >= ext + 15 && t <= ext + 400, "t = {t}");
+    }
 }
 
 #[test]
@@ -493,7 +582,7 @@ fn fc_close_rule_off_beyond_tolerance_or_at_the_level() {
     let ok = |cl: f64, fc: u8, share: usize| {
         let mut cfg = wcfg(30, 120, share);
         cfg.fc = fc;
-        fresh_fw_ok(&world(cl), &cfg, SET, 1, lp, true, t)
+        fresh_fw_ok(&world(cl), &cfg, (SET, SET), 1, lp, true, t)
     };
     assert!(!ok(101.0, 1, 0), "fc = 1: закрытие на уровне — отказ");
     assert!(!ok(101.01, 1, 0) && !ok(101.03, 1, 0));
@@ -827,7 +916,7 @@ fn bt_close_beyond_tolerance_rule_uses_the_step_of_the_checked_minute() {
         let mut cfg = wcfg(30, 120, 0);
         cfg.fc = 2;
         cfg.lv.bt = true;
-        fresh_fw_ok(&s, &cfg, SET, 1, lp, true, t)
+        fresh_fw_ok(&s, &cfg, (SET, SET), 1, lp, true, t)
     };
     // закрытия 101,03: шаг 0,01 ⇒ допуск до 101,01 — отказ; шаг 0,05 ⇒ допуск до 101,05 — можно
     assert!(!ok(101.03, &[(0, 0.01)]));
