@@ -21,8 +21,11 @@ import sys
 
 D = datetime.date
 DAY_MS = 86_400_000
-POS_K = 3.0          # движок считает на номинал 500 $; позиция 1 500 $ (В-238)
-MARGIN = 500.0       # % и компаунд — от маржи 500 $
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position  # noqa: E402     # В-238: единственный источник (позиция 1 500 $, маржа 500 $)
+
+POS_K = position.SCALE          # $ движка (номинал 500 $) → $ позиции 1 500 $
+MARGIN = position.MARGIN_USD    # % и компаунд — от маржи 500 $
 YEAR_DAYS = 365
 EPS = 1e-9
 T0_DEF = "2026-11-05"
