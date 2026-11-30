@@ -6,6 +6,8 @@
   python3 tk800_run.py gate <out>                          — варианты «*_old» (xs=0 ez=0 rp=0) = эталону байт в байт
   python3 tk800_run.py report <out> [json] [окна]          — таблица: период и месяц × вариант (N, Σ $, % маржи, компаунд %, просадка, Шарп, перехай)
   python3 tk800_run.py d1 <out>                            — правило PS-1100 на 25.09–24.11 (R2, rd 0/1): М1, М2, просадка, перехай, бутстреп
+  python3 tk800_run.py fix1 <bin> <out> <пред_out> <окна>  — критик FIX-1 (окно ez=2 вперёд без потолка ew): только base, r2, base_d1, r2_d1;
+                                                             прежние base / r2 из <пред_out> — ссылками base_pre / r2_pre (пары в report)
 Окна: m01…m06, wa, wb — как `archive/tk793_oos.py`; wc, n1 — как `tk799/tk799_trail.py`; n2 — как `archive/tk794_fwd.py`. Сутки — по дню входа UTC.
 Метрики — `tk684_metrics` (суточный ряд, нули в сутки без сделок, маржа 250 $); компаундинг 100 % — счёт × (1 + P&L суток / 250 $) (preferences п. 39)."""
 import csv
@@ -57,6 +59,7 @@ for _w in ("wc", "n1"):
 PERIODS = [("01.01–24.09", "2026-01-01", "2026-09-24"), ("25.09–24.11", "2026-09-25", "2026-11-24"), ("25–29.11", "2026-11-25", "2026-11-29")]
 SEL = ("2026-09-25", "2026-10-24", "2026-11-24")   # PS-1100: отбор, М1 до 24.10, М2 с 25.10
 BLOCK, NBOOT, SEED = 4, 10_000, 800
+FIX1 = [("base", ""), ("r2", R2), ("base_d1", "rd=1"), ("r2_d1", f"{R2} rd=1")]
 # разложение: каждое исправление по одному (остальные — как до TK-800)
 DECOMP = [
     ("r2_xs", f"{R2} ez=0 rp=0"), ("r2_ez", f"{R2} xs=0 rp=0"), ("r2_rp", f"{R2} xs=0 ez=0"),
@@ -167,7 +170,7 @@ def row(lab, name, s):
 
 
 def report(out, jpath=None, wins=None):
-    labs = [lab for lab, _ in VARIANTS if not lab.endswith("_old")] + [lab for lab, _ in VARIANTS if lab.endswith("_old")]
+    labs = [lab for lab, _ in VARIANTS if not lab.endswith("_old")] + [lab for lab, _ in VARIANTS if lab.endswith("_old")] + ["r2_pre", "base_pre"]
     data = {lab: trades(out, lab, wins) for lab in labs}
     js = {}
     print("| вариант | период / месяц | N | Σ $ | % маржи | компаунд % | просадка $ (%) | Шарп | перехай: долг. / сред. / хвост, сут |")
@@ -186,7 +189,7 @@ def report(out, jpath=None, wins=None):
     print()
     print("| пара | период | Δ Σ $ | общие входы N | Δ на общих $ | только в новом N / $ | только в старом N / $ |")
     print("|---|---|---|---|---|---|---|")
-    for new, old in (("r2", "r2_old"), ("base", "base_old"), ("r2_d1", "r2"), ("base_d1", "base")):
+    for new, old in (("r2", "r2_old"), ("base", "base_old"), ("r2", "r2_pre"), ("base", "base_pre"), ("r2_d1", "r2"), ("base_d1", "base")):
         if not data[new] or not data[old]:
             continue
         for pname, lo, hi in PERIODS:
@@ -255,6 +258,13 @@ if __name__ == "__main__":
     if cmd == "run":
         for w in sys.argv[4].split(","):
             engine(sys.argv[2], sys.argv[3], w, VARIANTS)
+    elif cmd == "fix1":
+        for w in sys.argv[5].split(","):
+            engine(sys.argv[2], sys.argv[3], w, FIX1)
+            for lab in ("base", "r2"):
+                dst = f"{sys.argv[3]}/{w}/{lab}_pre"
+                if not os.path.lexists(dst):
+                    os.symlink(f"{sys.argv[4]}/{w}/{lab}", dst)
     elif cmd == "decomp":
         for w in sys.argv[4].split(","):
             engine(sys.argv[2], sys.argv[3], w, DECOMP)

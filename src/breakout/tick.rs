@@ -3805,7 +3805,7 @@ pub fn tape_last_side(
 }
 
 /// §13.16: вход по ленте «как на момент сигнала + `lat`»: цена-заменитель — последняя сделка стороны ≤ `T` не старше W; за уровнем
-/// больше чем на X бп — отказ.
+/// больше чем на X бп — отказ; TK-800 (`ez`) — проверка верха зоны (`zone_top`). Простой вход лота 1 (`run_tick_xb`, без `mk`/`ek`/`xb`).
 pub fn entry_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -3813,24 +3813,24 @@ pub fn entry_decision(
     sig: &TSig,
     ex: &ExitCfg,
 ) -> EntryDec {
+    let dec = entry_anchor(src, sym, side, sig, ex);
+    zone_top(src, sym, side, sig, ex, sig.ms + ex.lat_ms, dec)
+}
+
+/// §13.16 без проверки верха зоны: опора `ek`/`xb` (момент и цена постановки приказа). TK-800: пути `ek`/`xb` верх зоны не проверяют
+/// ни на опоре, ни на настоящем входе (`ez` для них не действует, `config_tips.json`).
+fn entry_anchor(src: &dyn TradeSrc, sym: &Sym, side: Side, sig: &TSig, ex: &ExitCfg) -> EntryDec {
     if !ex.tape_entry() {
         return EntryDec::Next;
     }
     let t = sig.ms + ex.lat_ms;
-    zone_top(
-        src,
-        sym,
-        side,
-        sig,
-        ex,
-        t,
-        entry_at(src, sym, side, usize::from(sig.day), t, sig.lp, ex),
-    )
+    entry_at(src, sym, side, usize::from(sig.day), t, sig.lp, ex)
 }
 
 /// TK-800 (`ez`, верх зоны): вход лота 1 сигнала зоны по цене `p0` (рама), чьё расстояние от уровня `(lp − p0)/|lp|` (×1e8, как у `first_signal`) больше ширины зоны
 /// сигнала `TSig::zone` (у шорта: цена-заменитель выше `L·(1 + e)`). `ez = 1` — отказ `Zone`; `ez = 2` — цена-заменитель устарела: вход по первой сделке стороны
-/// входа со временем ≥ `t` (приход заявки) не позже `t + W` (`ew`), если её цена в зоне и не за уровнем больше X (`ex`); иначе отказ `Zone` / `Beyond`.
+/// входа со временем ≥ `t` (приход заявки; заменитель бида/аска в момент прихода — без потолка по времени, как у `xs`; `ew` — только возраст
+/// заменителя назад, §13.16), если её цена в зоне и не за уровнем больше X (`ex`); иначе отказ `Zone` / `Beyond`.
 /// Сигнал линии и сигнал без ширины зоны не проверяются.
 #[allow(clippy::too_many_arguments)]
 pub fn zone_top(
@@ -3858,9 +3858,6 @@ pub fn zone_top(
                 let mut cur = Cursor::new(src, &sym.name, day, idx);
                 let taker_bm = side == Side::Short;
                 while let Some((ms, px, bm)) = cur.next_tick() {
-                    if ms > t + ex.ent_w_ms {
-                        break;
-                    }
                     if bm != taker_bm {
                         continue;
                     }
@@ -4050,7 +4047,7 @@ pub fn lot2_trace(
 pub const EK_EXPIRY_MS: i64 = 3_600_000;
 
 /// TK-660 (`ek`): вход по подтверждению E(k), обе стороны в раме. Опора `p_ref` — вход по ленте §13.16 на `сигнал + lat`
-/// (`entry_decision`; её отказ — отказ сигнала, приказа нет, второй элемент `None`). Порог рамы `p_ref + k·|p_ref|/10⁴` (лонг — рост
+/// (`entry_anchor`, без верха зоны; её отказ — отказ сигнала, приказа нет, второй элемент `None`). Порог рамы `p_ref + k·|p_ref|/10⁴` (лонг — рост
 /// на k бп, шорт — падение) не ниже уровня ни при одной цене `p < L` — приказ не ставится (`NoRoom`, без занятости). Иначе приказ
 /// живёт с `сигнал + lat`: первая сделка ленты (любой стороны) на уровне или за ним (`p ≥ L`) — снят (`Touched`); первая сделка с
 /// ценой у порога или дальше — срабатывание; не сработал за `EK_EXPIRY_MS` — снят (`Unfilled`);
@@ -4064,7 +4061,7 @@ pub fn ek_decision(
     ex: &ExitCfg,
     k_bp: i64,
 ) -> (EntryDec, Option<i64>) {
-    let (t0, pref) = match entry_decision(src, sym, side, sig, ex) {
+    let (t0, pref) = match entry_anchor(src, sym, side, sig, ex) {
         EntryDec::Fill { ms, p0 } => (ms, p0),
         other => return (other, None),
     };
@@ -4096,7 +4093,7 @@ pub fn ek_decision(
     (EntryDec::Reject(EntryRej::Unfilled), Some(until))
 }
 
-/// TK-669 (`xb`): вход за уровнем, обе стороны в раме. Опора и срок — как у `ek`: вход по ленте §13.16 на `сигнал + lat` (`entry_decision`; её
+/// TK-669 (`xb`): вход за уровнем, обе стороны в раме. Опора и срок — как у `ek`: вход по ленте §13.16 на `сигнал + lat` (`entry_anchor`, без верха зоны; её
 /// отказ — отказ сигнала, приказа нет, второй элемент `None`), приказ живёт `EK_EXPIRY_MS` с этого момента. Порог рамы
 /// `T = lp + |lp|·NATR·xb/10³` (`natr_e8` — NATR выхода на сигнале, `xb_m` — X в тысячных NATR): первая сделка ленты (любой стороны) позже
 /// момента опоры с ценой `p ≥ T` — срабатывание в `ms`; вход — рыночный по ленте §13.16 на `ms + lat` (`entry_at_ex` без проверки «за уровнем»;
@@ -4111,7 +4108,7 @@ pub fn xb_decision(
     natr_e8: i64,
     xb_m: i64,
 ) -> (EntryDec, Option<i64>) {
-    let t0 = match entry_decision(src, sym, side, sig, ex) {
+    let t0 = match entry_anchor(src, sym, side, sig, ex) {
         EntryDec::Fill { ms, .. } => ms,
         other => return (other, None),
     };

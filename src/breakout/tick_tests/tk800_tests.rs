@@ -3,7 +3,10 @@
 
 use super::*;
 use crate::breakout::params::{parse_variant, ExitCfg, Params};
-use crate::breakout::tick::{sim_fill_mem, zone_top, EntryDec, EntryRej, LevelCtx, TSig, Units};
+use crate::breakout::tick::{
+    ek_decision, entry_decision, sim_fill_mem, xb_decision, zone_top, EntryDec, EntryRej, LevelCtx,
+    TSig, Units,
+};
 
 fn xs_exit(xs: bool, lat: i64) -> ExitCfg {
     let mut ex = ex_test();
@@ -175,16 +178,20 @@ fn ez_entry_above_the_zone_top_is_rejected_or_refilled_in_the_zone() {
             p0: -px(100.25)
         }
     );
-    // она тоже выше зоны — отказ; позже окна `ew` — отказ
+    // она тоже выше зоны — отказ
     let hi = ez_src(100.4);
     assert_eq!(
         zone_top(&hi, &sym, Side::Short, &sig, &ex, t, fill(100.61)),
         EntryDec::Reject(EntryRej::Zone)
     );
+    // критик FIX-1: окно вперёд без потолка `ew` — сделка продавца через 2 мс при `ew = 1` всё равно заменитель
     ex.ent_w_ms = 1;
     assert_eq!(
         go(&ex, &sig, fill(100.61)),
-        EntryDec::Reject(EntryRej::Zone)
+        EntryDec::Fill {
+            ms: 3 * DAY_MS + 6,
+            p0: -px(100.25)
+        }
     );
     // ключ выключен, сигнал линии, ширина зоны неизвестна, не вход — без проверки
     ex.ez = 0;
@@ -194,6 +201,44 @@ fn ez_entry_above_the_zone_top_is_rejected_or_refilled_in_the_zone() {
     assert_eq!(go(&ex, &zsig(0, 0), fill(100.61)), fill(100.61));
     let r = EntryDec::Reject(EntryRej::Stale);
     assert_eq!(go(&ex, &sig, r), r);
+}
+
+/// Проверяющий FIX: `ek`/`xb` верх зоны не проверяют — опора выше зоны (100,61) при `ez = 2` даёт то же решение, что при `ez = 0`;
+/// простой вход при `ez = 2` перезаполняется в зоне.
+#[test]
+fn ez_does_not_touch_ek_and_xb_anchor() {
+    let sym = Sym::from_cols("TEST", level_world(), Vec::new());
+    let src = ez_src(100.25);
+    let mut sig = zsig(0, E_E8);
+    sig.ms = 3 * DAY_MS;
+    sig.day = 3;
+    let mut ex = ex_test();
+    ex.ent_w_ms = 5;
+    ex.lat_ms = 4;
+    let run = |ex: &ExitCfg| {
+        (
+            ek_decision(&src, &sym, Side::Short, &sig, ex, 10),
+            xb_decision(&src, &sym, Side::Short, &sig, ex, 0, 400),
+        )
+    };
+    ex.ez = 0;
+    let off = run(&ex);
+    assert_eq!(
+        entry_decision(&src, &sym, Side::Short, &sig, &ex),
+        EntryDec::Fill {
+            ms: 3 * DAY_MS + 4,
+            p0: -px(100.61)
+        }
+    );
+    ex.ez = 2;
+    assert_eq!(run(&ex), off);
+    assert_eq!(
+        entry_decision(&src, &sym, Side::Short, &sig, &ex),
+        EntryDec::Fill {
+            ms: 3 * DAY_MS + 6,
+            p0: -px(100.25)
+        }
+    );
 }
 
 #[test]
