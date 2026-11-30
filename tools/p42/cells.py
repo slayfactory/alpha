@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ.setdefault("TK674_REBASE", "1")
 import axes_def as ax  # noqa: E402
+import engine_keys  # noqa: E402
 
 SEED = 718
 ROOT = "/data/p42-tk718"
@@ -57,10 +58,7 @@ LINES = {
     "L2": ("long", "busy=0 ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=20 s=3 t24=12 tpk=3 F=big1800<=0.29&vpin1h>=0.2", 15450),
     "L401": ("short", "bm=1 e=0.15 e2t=2 ew=5 fh=4 fm=50 lat=4 latx=4 n_bounce=1 natr_min=0.6 nf=1 pb=1 pk=1 rf=0.2 rr=1 rs=2 s=4 t24=12 tb=0.1 tt=20", 758805),
 }
-ANCHOR = {   # якоря L-334 (PS-1007 §5)
-    "long": "ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=20 s=3 t24=12",
-    "short": "bm=1 e=0.15 e2=0.05 ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=2 s=4 t24=12 tb=0.1 tt=20",
-}
+ANCHOR = {"long": engine_keys.preset("L334-long"), "short": engine_keys.preset("L334-short")}   # якоря L-334 (PS-1007 §5); TK-804 (D5): строки — presets.json
 GRID_L_DAYS, GRID_TF = (3, 7, 14), (30, 60, 240)
 VERDICT_LINES = {"short": ("S1", "S2"), "long": ("L1", "L2")}
 NOAXIS = {"lat", "latx", "pk", "pb", "busy", "nf", "bm", "natr_p"}  # PS-1038 п. 5: задержка, флаги, категории; PS-1039: natr_p — только 15 / 30 / 60 (движок), ±25 % недопустим

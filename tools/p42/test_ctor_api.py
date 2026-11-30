@@ -252,7 +252,7 @@ def test_shared_engine_lock(env, monkeypatch):
     monkeypatch.setattr(srv, "busy_units", lambda: ["tk773-run.service"])
     out = []
     with api.engine_lock():
-        th = threading.Thread(target=lambda: out.append(srv.start([0] * len(srv.LIMITS), 0)))
+        th = threading.Thread(target=lambda: out.append(srv.start([0] * len(srv.funnel_keys.LIMITS), 0)))
         th.start()
         time.sleep(0.5)
         assert not out      # ждёт замок
