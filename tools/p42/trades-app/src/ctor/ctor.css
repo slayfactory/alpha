@@ -34,19 +34,41 @@
 #ctor-root .runb:disabled { opacity: .5; }
 #ctor-root .runb kbd { font: 11px ui-monospace, Consolas, monospace; opacity: .55; }
 @media (max-width: 1599px) { #ctor-root .lbl { display: none; } }
-#ctor-root .strip { display: grid; grid-template-columns: repeat(6, minmax(96px, 1fr)) minmax(200px, 1.6fr) auto; border-top: 1px solid var(--border); }
-#ctor-root .strip > div { padding: 8px 16px; border-right: 1px solid var(--border); min-width: 0; }
+#ctor-root .strip { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(250px, 1.6fr) minmax(130px, .9fr) minmax(200px, 1.3fr) minmax(150px, 1fr) auto; border-top: 1px solid var(--border); }
+#ctor-root .strip > div { padding: 8px 12px; border-right: 1px solid var(--border); min-width: 0; }
 #ctor-root .strip > div:last-child { border-right: 0; }
 #ctor-root .strip .l { font-size: 12px; color: var(--mfg); white-space: nowrap; }
 #ctor-root .strip .v { font-size: 18px; font-weight: 600; line-height: 24px; white-space: nowrap; }
 #ctor-root .strip .v.pos { color: var(--pos); }
 #ctor-root .strip .v.neg { color: var(--neg); }
 #ctor-root .strip .v.na { color: var(--z400); }
-#ctor-root .strip .b { font-size: 12px; color: var(--mfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ctor-root .spark { display: flex; align-items: center; gap: 10px; }
-#ctor-root .spark svg { flex: 1; height: 44px; min-width: 100px; }
-#ctor-root .lg { font-size: 11px; color: var(--mfg); display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
-#ctor-root .lg i { display: inline-block; width: 10px; height: 2px; vertical-align: 3px; margin-right: 5px; }
+#ctor-root .strip .b { font-size: 12px; color: var(--mfg); }
+#ctor-root .strip .b > span { white-space: nowrap; }
+#ctor-root .strip .v small { font-size: 13px; font-weight: 500; }
+#ctor-root .strip .b .dl.good { color: var(--pos); }
+#ctor-root .strip .b .dl.bad { color: var(--neg); }
+/* TK-796: эквити под полосой — Основной серый 1,4 px, Вариант акцент 2 px, ноль пунктиром */
+#ctor-root .eqc { position: relative; border-top: 1px solid var(--border); padding: 4px 0 2px; }
+#ctor-root .eqc:empty { display: none; }
+#ctor-root .eqc svg { display: block; font-size: 11px; }
+#ctor-root .eqc text { fill: var(--mfg); }
+#ctor-root .eqc .gr { stroke: var(--border); stroke-width: 1; }
+#ctor-root .eqc .z { stroke: var(--z400); stroke-width: 1; stroke-dasharray: 4 4; }
+#ctor-root .eqc .ln { fill: none; stroke-linejoin: round; }
+#ctor-root .eqc .ln.m { stroke: var(--z400); stroke-width: 1.4; }
+#ctor-root .eqc .ln.v { stroke: var(--accent); stroke-width: 2; }
+#ctor-root .eqc .hl { stroke: var(--mfg); stroke-width: 1; opacity: .5; }
+#ctor-root .eqc .dt.m { fill: var(--z400); }
+#ctor-root .eqc .dt.v { fill: var(--accent); }
+#ctor-root .eqc .lg { display: flex; padding-left: 64px; line-height: 16px; gap: 14px; font-size: 11px; color: var(--mfg); white-space: nowrap; pointer-events: none; }
+#ctor-root .eqc .cmp { margin-left: auto; margin-right: 56px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--fg); cursor: pointer; pointer-events: auto; }
+#ctor-root .eqc .cmp input { margin: 0; accent-color: var(--accent); }
+#ctor-root .eqc i { display: inline-block; width: 12px; vertical-align: 3px; margin-right: 5px; }
+#ctor-root .eqc i.m { height: 1.4px; background: var(--z400); }
+#ctor-root .eqc i.v { height: 2px; background: var(--accent); }
+#ctor-root .eqc .tip { position: absolute; top: 24px; min-width: 200px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); box-shadow: 0 2px 8px var(--sh2); font-size: 12px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; z-index: 2; }
+#ctor-root .eqc .tip span { display: flex; align-items: baseline; color: var(--mfg); white-space: nowrap; }
+#ctor-root .eqc .tip span b { margin-left: auto; padding-left: 8px; color: var(--fg); }
 #ctor-root .links { display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 13px; }
 #ctor-root .links a { color: var(--accent); text-decoration: none; white-space: nowrap; }
 
