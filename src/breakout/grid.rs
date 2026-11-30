@@ -180,7 +180,12 @@ struct SegM {
     peak: f64,
     trough: f64,
     dd: f64,
+    /// Σ net² (Шарп по сделкам: PS-1096).
+    sq: f64,
 }
+
+/// Байт на отрезок в `cells.bin`: u16 n, u16 nt, f64 × 5 (Σ, пик, дно, просадка, Σ net²).
+const SEG_BYTES: usize = 44;
 
 struct Ctx<'a> {
     syms: &'a [Sym],
@@ -537,6 +542,7 @@ fn seg_metrics<'a>(
                 res[k].n += 1;
                 res[k].nt += u32::from(o.takes >= 1);
                 res[k].sum += o.net;
+                res[k].sq += o.net * o.net;
                 sc.seg_tr[k].push((o.exit_ms, o.net));
             }
         }
@@ -564,7 +570,7 @@ fn push_cell(buf: &mut Vec<u8>, ls: u16, key: [u8; 6], res: &[SegM]) {
     for r in res {
         buf.extend_from_slice(&(r.n as u16).to_le_bytes());
         buf.extend_from_slice(&(r.nt as u16).to_le_bytes());
-        for v in [r.sum, r.peak, r.trough, r.dd] {
+        for v in [r.sum, r.peak, r.trough, r.dd, r.sq] {
             buf.extend_from_slice(&v.to_le_bytes());
         }
     }
@@ -734,7 +740,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         }
         let chunks = par_map(&jobs, o.threads, |&(ni, ti, t24i, wi)| {
             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
-            let mut buf: Vec<u8> = Vec::with_capacity(E.len() * E2.len() * (8 + nseg * 36));
+            let mut buf: Vec<u8> = Vec::with_capacity(E.len() * E2.len() * (8 + nseg * SEG_BYTES));
             let (fw, fx) = win_of(wi);
             let mut res = vec![SegM::default(); nseg];
             for ei in 0..E.len() {
@@ -781,7 +787,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         let mut ncell = 0u64;
         for c in &chunks {
             cells_f.write_all(c)?;
-            ncell += (c.len() / (8 + nseg * 36)) as u64;
+            ncell += (c.len() / (8 + nseg * SEG_BYTES)) as u64;
         }
         total_cells += ncell;
         let n_out: usize = outs

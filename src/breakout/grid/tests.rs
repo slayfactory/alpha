@@ -170,6 +170,7 @@ fn segment_metrics_peak_trough_drawdown() {
     assert!((res[0].peak - 3.0).abs() < 1e-12);
     assert!((res[0].trough + 2.0).abs() < 1e-12);
     assert!((res[0].dd - 5.0).abs() < 1e-12);
+    assert!((res[0].sq - 35.0).abs() < 1e-12, "Σ net² = 9 + 25 + 1");
     assert_eq!((res[1].n, res[1].nt), (1, 1));
     assert!((res[1].sum - 7.0).abs() < 1e-12 && res[1].dd == 0.0);
 }

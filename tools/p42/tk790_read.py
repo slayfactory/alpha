@@ -43,6 +43,8 @@ BASE_WIN = {"wc": ("fx300rk-jw33-0221-v787-sel/wc/7450001-trades.csv", [(24, 53)
 
 def load(path, nseg):
     seg = [("n", "<u2"), ("nt", "<u2"), ("sum", "<f8"), ("peak", "<f8"), ("trough", "<f8"), ("dd", "<f8")]
+    if os.path.getsize(path) == 384 * 19200 * (8 + nseg * 44):      # TK-790 PS-1096: + Σ net² на отрезок
+        seg.append(("sq", "<f8"))
     dt = np.dtype([("ls", "<u2"), ("key", "u1", (6,))] + [(f"s{i}_{n}", t) for i in range(nseg) for n, t in seg])
     a = np.fromfile(path, dtype=dt)
     if len(a) != 384 * 19200:
@@ -65,12 +67,15 @@ def glue_dd(a, b):
 
 
 def months(wc, n1):
-    m1 = {k: wc[(0, k)] for k in ("n", "nt", "sum", "peak", "trough", "dd")}
-    a = {k: wc[(1, k)] for k in ("n", "nt", "sum", "peak", "trough", "dd")}
-    b = {k: n1[(0, k)] for k in ("n", "nt", "sum", "peak", "trough", "dd")}
+    ks = [k for k in ("n", "nt", "sum", "peak", "trough", "dd", "sq") if (0, k) in wc]
+    m1 = {k: wc[(0, k)] for k in ks}
+    a = {k: wc[(1, k)] for k in ks}
+    b = {k: n1[(0, k)] for k in ks}
     m2 = dict(n=a["n"].astype(np.int32) + b["n"], nt=a["nt"].astype(np.int32) + b["nt"], sum=a["sum"] + b["sum"], dd=glue_dd(a, b))
-    m1 = dict(n=m1["n"].astype(np.int32), nt=m1["nt"].astype(np.int32), sum=m1["sum"], dd=m1["dd"])
-    return m1, m2
+    m1o = dict(n=m1["n"].astype(np.int32), nt=m1["nt"].astype(np.int32), sum=m1["sum"], dd=m1["dd"])
+    if "sq" in ks:
+        m2["sq"], m1o["sq"] = a["sq"] + b["sq"], m1["sq"]
+    return m1o, m2
 
 
 def base_ref():
@@ -138,7 +143,7 @@ def components(mask):
     return coords, lab, n
 
 
-def region_table(mask, vals, topn):
+def region_table(mask, vals, topn, best_cols=("nt1", "nt2")):
     """Крупнейшие области маски: диапазоны по осям (мин–макс и число различных значений) и средние метрики по клеткам области."""
     coords, lab, n = components(mask)
     if n == 0:
@@ -158,7 +163,12 @@ def region_table(mask, vals, topn):
         rec = dict(cells=int(len(d)), ranges=rng)
         for k in vals:
             rec[k] = float(d[k].mean())
-        best = d.loc[(d["nt1"] + d["nt2"]).idxmax()]
+        best = d.loc[sum(d[c] for c in best_cols).idxmax()]
+        cen = d[[a for a, _ in AXES]].mean()
+        centre = d.loc[((d[[a for a, _ in AXES]] - cen) ** 2).sum(axis=1).idxmin()]
+        rec["centre"] = {name: vv[int(centre[name])] for name, vv in AXES}
+        rec["centre_idx"] = [int(centre[name]) for name, _ in AXES]
+        rec["centre_m"] = {k: float(centre[k]) for k in vals}
         rec["best"] = {name: vv[int(best[name])] for name, vv in AXES}
         rec["best_m"] = {k: float(best[k]) for k in vals}
         out.append(rec)
