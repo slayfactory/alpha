@@ -22,6 +22,7 @@ pub mod feat;
 pub mod ftab;
 pub mod funnel;
 pub mod graph;
+pub mod grid;
 pub mod jline;
 pub mod levels;
 pub mod memo;
