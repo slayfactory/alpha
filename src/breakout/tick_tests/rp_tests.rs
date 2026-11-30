@@ -44,6 +44,7 @@ fn sig_at(idx: u32, s: i64, lp: f64) -> TSig {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     }
 }
 
@@ -197,6 +198,7 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
         nxt: 0,
         rp_from: rp.then_some((D, sig.idx as usize + 1)),
         pre: None,
+        tk_ext: None,
     };
     let go = |rp: bool, entry: u32| {
         sim_fill_mem(
@@ -226,15 +228,13 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
 }
 
 #[test]
-fn rp_key_parses_validates_and_stays_out_of_the_old_meta() {
+fn rp_key_parses_and_is_on_by_default_since_tk800() {
     use crate::breakout::params::parse_variant;
-    let (_, p) = parse_variant("x rf=0.2 rs=2 rp=1").expect("разбор");
-    assert!(p.exit.rt_p);
-    assert!(format!("{:?}", p.exit).contains("rt_p"));
+    // TK-800 (B2): лот, вошедший на касании или после, взводит `rt` — `rp = 1` по умолчанию; в описании — только `rp = 0`
     let (_, p) = parse_variant("x rf=0.2 rs=2").expect("разбор");
+    assert!(p.exit.rt_p);
+    assert!(!format!("{:?}", p.exit).contains("rt_p"));
+    let (_, p) = parse_variant("x rf=0.2 rs=2 rp=0").expect("разбор");
     assert!(!p.exit.rt_p);
-    assert!(
-        !format!("{:?}", p.exit).contains("rt_p"),
-        "ключ выключен — описание прежнее (хэши прежних запусков)"
-    );
+    assert!(format!("{:?}", p.exit).contains("rt_p: false"));
 }

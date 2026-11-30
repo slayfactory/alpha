@@ -14,7 +14,7 @@ use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
     cons_range, exit_natr, gate_unit, old_entry, run_tick_xb, signals_for_coin, sort_tsigs,
-    tape_last_side, Cursor, EntryRej, TSig, TickCtr, TickResult, TradeSrc, ZipSrc, DAY_MS,
+    tape_last_side, zone_at, Cursor, EntryRej, TSig, TickCtr, TickResult, TradeSrc, ZipSrc, DAY_MS,
 };
 use super::{par_map, par_map_wide, Side};
 use anyhow::{bail, Context, Result};
@@ -182,6 +182,7 @@ fn write_funnel(dir: &Path, syms: &[Sym], side: Side, sigs: &[TSig], r: &TickRes
                 EntryRej::Touched => "touched",
                 EntryRej::NoTick => "notick",
                 EntryRej::NoRoom => "noroom",
+                EntryRej::Zone => "zone",
             };
             let _ = writeln!(t, "ent,{},{level},{m},{w}", syms[usize::from(*si)].name);
         }
@@ -201,6 +202,7 @@ fn write_entry_rej(dir: &Path, syms: &[Sym], side: Side, r: &TickResult) -> Resu
             EntryRej::Touched => "touched",
             EntryRej::NoTick => "notick",
             EntryRej::NoRoom => "noroom",
+            EntryRej::Zone => "zone",
         };
         let _ = writeln!(t, "{},{level},{ms},{w}", syms[*si as usize].name);
     }
@@ -895,6 +897,12 @@ pub(super) fn compute(
         }
         for &j in &todo {
             sort_tsigs(&mut sigs[j]);
+        }
+    }
+    // TK-800 (`ez`): ширина зоны сигнала — кэш сигналов и память резидентного движка её не хранят; та же `zone_at`, что дала сигнал
+    for (v, (cfg, _)) in sigs.iter_mut().zip(&jobs) {
+        for sg in v.iter_mut().filter(|sg| sg.lx == 0) {
+            sg.zone = zone_at(&syms[usize::from(sg.sym)], cfg, sg.t as usize).unwrap_or(0);
         }
     }
     if vs.iter().any(|(_, p)| p.sig.lv.pk || p.sig.lv.pp) {

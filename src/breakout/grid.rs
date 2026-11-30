@@ -329,6 +329,7 @@ fn coin_rows(
                         ws: false,
                         nxt,
                         lx: 0,
+                        zone: *d,
                     });
                 }
             }

@@ -220,6 +220,10 @@ fn ex_test() -> super::params::ExitCfg {
     e.q_pct = 50;
     e.be = true;
     e.a_m = 1_000_000; // трейл не взводится
+                       // TK-800: тесты до TK-800 — прежнее исполнение (выход любой сделкой, касание только после заполнения, без верха зоны); новое — `tk800_tests`
+    e.x_side = false;
+    e.rt_p = false;
+    e.ez = 0;
     e
 }
 
@@ -539,6 +543,7 @@ fn reentry_modes_consume_level_per_protocol() {
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
@@ -612,6 +617,7 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
@@ -1408,6 +1414,7 @@ fn esig(k: usize, lp: f64) -> TSig {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     }
 }
 
@@ -1631,6 +1638,7 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     };
     let syms = [s];
     let r = run_tick(&syms, &[sg], Side::Long, &ex, &p.port, &src);
@@ -1663,6 +1671,7 @@ fn run_lc(
         nxt: 0,
         rp_from: None,
         pre: None,
+        tk_ext: None,
     };
     sim_fill_lc(
         &mut stream(ticks),
@@ -2016,6 +2025,7 @@ impl E2World {
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         };
         run_tick(&self.syms, &[sg], Side::Long, &self.ex, &self.port, &src)
     }
@@ -2141,6 +2151,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
     // лот 1 вошёл в 10 004 и закрыт в 30 004: T2 = 30 004 — не раньше выхода → нет второго лота
@@ -2653,6 +2664,7 @@ fn fsig(ms: i64) -> TSig {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     }
 }
 
@@ -2746,6 +2758,7 @@ fn filtered_run(
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     };
     let mut sigs = vec![sg];
     if let Some((hi, fv)) = keep {
@@ -2819,6 +2832,7 @@ fn multi_run(
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         })
         .collect();
     run_tick(&w.syms, &sigs, Side::Long, &w.ex, port, &src)
@@ -3356,6 +3370,7 @@ impl E2World {
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         };
         run_tick_mk(&self.syms, &[sg], Side::Long, ex, &self.port, &src, mk)
     }
@@ -3890,6 +3905,7 @@ fn run_rng(
         nxt: 0,
         rp_from: None,
         pre: None,
+        tk_ext: None,
     };
     sim_fill_lc(
         &mut stream(ticks),
@@ -4218,6 +4234,7 @@ impl E2World {
                 ws: false,
                 nxt: 0,
                 lx: 0,
+                zone: 0,
             })
             .collect();
         super::tick::run_tick_ek(&self.syms, &sgs, Side::Long, ex, &self.port, &src, 0, ek)
@@ -4374,6 +4391,7 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     };
     let (d, end) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 10);
     assert_eq!(
@@ -4486,6 +4504,7 @@ impl E2World {
                 ws: false,
                 nxt: 0,
                 lx: 0,
+                zone: 0,
             })
             .collect();
         super::tick::run_tick_xb(&self.syms, &sgs, Side::Long, ex, &self.port, &src, 0, 0, xb)
@@ -4651,6 +4670,7 @@ fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame
         ws: false,
         nxt: 0,
         lx: 0,
+        zone: 0,
     };
     let natr = exit_natr(&w.syms[0], &ex, w.t1);
     let (d, end) = xb_decision(&src, &w.syms[0], Side::Short, &sg, &ex, natr, 400);
@@ -6078,6 +6098,7 @@ fn prio_run(
             ws: false,
             nxt: 0,
             lx: 0,
+            zone: 0,
         });
     }
     super::tick::sort_tsigs(&mut v);
@@ -6355,3 +6376,6 @@ mod jline_tests;
 
 // TK-799: адаптивный трейл (`tw`)
 mod tw_tests;
+
+// TK-800: сторона выхода (`xs`), верх зоны (`ez`), `rt` после тейка любого лота позиции (`rd`)
+mod tk800_tests;

@@ -164,6 +164,12 @@
           "key": "e1t",
           "off": 0,
           "ty": "int"
+        },
+        {
+          "def": 2,
+          "key": "ez",
+          "off": 2,
+          "ty": "int"
         }
       ],
       "multi": false,
@@ -196,6 +202,12 @@
           "def": 0,
           "key": "best",
           "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 1,
+          "key": "xs",
+          "off": 1,
           "ty": "flag"
         }
       ],
@@ -281,8 +293,14 @@
           "ty": "flag"
         },
         {
-          "def": 0,
+          "def": 1,
           "key": "rp",
+          "off": 0,
+          "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "rd",
           "off": 0,
           "ty": "flag"
         }

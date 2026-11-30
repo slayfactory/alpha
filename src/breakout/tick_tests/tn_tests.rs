@@ -264,6 +264,7 @@ fn run_tn(ex: &ExitCfg, side: Side, nxt: f64, ticks: &[(i64, f64, bool)]) -> Tic
         nxt: if nxt > 0.0 { s * px(m(nxt)) } else { 0 },
         rp_from: None,
         pre: None,
+        tk_ext: None,
     };
     let t: Vec<(i64, f64, bool)> = ticks.iter().map(|&(ms, p, bm)| (ms, m(p), bm)).collect();
     sim_fill_lc(
