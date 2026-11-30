@@ -18,9 +18,9 @@ use super::jline::{JLine, JPar};
 use super::levels::{build_levels_far, pierce_tol, Level};
 use super::memo::{MoveKey, MoveMemo};
 use super::orders::{
-    cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_E1, OID_E2,
-    OID_EL, OID_EXIT, OID_NX, OID_RT, OID_STOP, OID_TRL, OID_TU, OID_TX, TY_COND, TY_LIMIT,
-    TY_MARKET, TY_STOP,
+    cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_AV, OID_E1,
+    OID_E2, OID_EL, OID_EXIT, OID_LT, OID_NX, OID_RT, OID_STOP, OID_SX, OID_TRL, OID_TU, OID_TX,
+    TY_COND, TY_LIMIT, TY_MARKET, TY_STOP,
 };
 use super::params::{
     ExitCfg, LevelCfg, PortCfg, SigCfg, N_UNITS, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP, U_TR,
@@ -2311,6 +2311,9 @@ pub struct LevelCtx {
     pub pre: Option<(i64, bool)>,
     /// TK-800 (`rd`, D1): время первого исполненного тейка другого лота позиции — с него порог возврата `rt` = уровень (при `rk`); `None` — нет / ключ выключен.
     pub tk_ext: Option<i64>,
+    /// TK-789 (`sx`): дальний от направления сделки экстремум 24 ч закрытых минут `t−1440 … t−1` до сигнальной (длинная рама, максимум; шорт — минус минимум
+    /// цены); 0 — ключ выключен или данных меньше половины суток.
+    pub ext24: i64,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -2392,6 +2395,11 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         rp_from: ex.rt_p.then(|| (usize::from(sg.day), sg.idx as usize + 1)),
         pre: None,
         tk_ext: None,
+        ext24: if ex.sx_pm > 0 {
+            cons_range(sym, side.s(), sg.t as usize, 1440).map_or(0, |(_, hi)| hi)
+        } else {
+            0
+        },
     }
 }
 
@@ -2552,6 +2560,115 @@ impl AdTrail {
 }
 
 /// Состояние позиции в длинной раме; сделки подаются по одной.
+/// TK-789 (P-42 §13.88): защиты от стопа 4 % — выходы раньше стопа (рама: против позиции — вниз, `p < e` — убыток).
+/// `lt` — непрерывное время в убытке до касания; `av` — уход против от лучшей цены окна `aw` с до касания; `sx` — ситуационный стоп TK-786.
+struct Guard {
+    e: i64,
+    /// `lt`: мс непрерывного убытка (0 — выкл.) и начало текущего отрезка убытка.
+    lt_ms: i64,
+    loss_since: i64,
+    /// `av`: расстояние (цена, рама; 0 — выкл.), окно (мс) и монотонная очередь максимумов окна `(мс, цена)`.
+    av_d: i64,
+    aw_ms: i64,
+    av_q: VecDeque<(i64, i64)>,
+    /// `sx`: расстояние `sxk`·NATR (цена; 0 — выкл. или контекст не тот), конец окна (мс), текущая секунда и цена её последней сделки.
+    sx_d: i64,
+    sx_end: i64,
+    sec: i64,
+    sec_px: i64,
+}
+
+impl Guard {
+    fn new(
+        s: i64,
+        e: i64,
+        entry_ms: i64,
+        ex: &ExitCfg,
+        lc: Option<&LevelCtx>,
+        natr: i64,
+    ) -> Option<Box<Guard>> {
+        if !ex.guard_opts() {
+            return None;
+        }
+        let ea = i128::from(e.abs());
+        // `sx`: контекст на входе — цена дальше `sx` % от экстремума 24 ч против направления сделки (шорт: над минимумом; лонг: под максимумом)
+        let far24 = lc.is_some_and(|l| {
+            let x = i128::from(l.ext24.abs());
+            let k = 100_000 + i128::from(ex.sx_pm);
+            l.ext24 != 0
+                && if s < 0 {
+                    ea * 100_000 >= x * k
+                } else {
+                    x * 100_000 >= ea * k
+                }
+        });
+        let sx_d = if ex.sx_pm > 0 && far24 && natr > 0 {
+            (ea * i128::from(natr) * i128::from(ex.sxk_m) / (i128::from(SCALE) * 1000)) as i64
+        } else {
+            0
+        };
+        Some(Box::new(Guard {
+            e,
+            lt_ms: ex.lt_min * 60_000,
+            loss_since: NONE_MS,
+            av_d: (ea * i128::from(ex.av_bps) / 10_000) as i64,
+            aw_ms: ex.aw_s * 1000,
+            av_q: VecDeque::new(),
+            sx_d,
+            sx_end: entry_ms + ex.sxw_min * 60_000,
+            sec: NONE_MS,
+            sec_px: 0,
+        }))
+    }
+
+    /// Сделка `(ms, p)` после стопов и тейков; `before` — касания уровня ещё не было. `Some` — выход на этой сделке.
+    fn on_trade(&mut self, ms: i64, p: i64, before: bool) -> Option<ExitKind> {
+        if self.sx_d > 0 {
+            let sec = ms.div_euclid(1000);
+            if self.sec != NONE_MS && sec > self.sec {
+                // закрылся 1-с бар `self.sec` (цена закрытия — его последняя сделка); решение — на первой сделке следующей секунды
+                let closed_in = (self.sec + 1) * 1000 <= self.sx_end;
+                if closed_in && self.e - self.sec_px > self.sx_d {
+                    return Some(ExitKind::Situational);
+                }
+                if !closed_in {
+                    self.sx_d = 0;
+                }
+            }
+            self.sec = sec;
+            self.sec_px = p;
+        }
+        if !before {
+            return None;
+        }
+        if self.lt_ms > 0 {
+            if p < self.e {
+                if self.loss_since == NONE_MS {
+                    self.loss_since = ms;
+                }
+                if ms - self.loss_since >= self.lt_ms {
+                    return Some(ExitKind::LossTime);
+                }
+            } else {
+                self.loss_since = NONE_MS;
+            }
+        }
+        if self.av_d > 0 {
+            while self.av_q.back().is_some_and(|&(_, q)| q <= p) {
+                self.av_q.pop_back();
+            }
+            self.av_q.push_back((ms, p));
+            while self.av_q.front().is_some_and(|&(m, _)| m < ms - self.aw_ms) {
+                self.av_q.pop_front();
+            }
+            if self.av_q.front().is_some_and(|&(_, q)| q - p >= self.av_d) {
+                return Some(ExitKind::Adverse);
+            }
+        }
+        None
+    }
+}
+
 struct Pos {
     e: i64,
     tps: Vec<i64>,
@@ -2590,6 +2707,8 @@ struct Pos {
     nx_lvl: i64,
     /// TK-649 (`tu`): срок касания — `вход + T` (мс); `i64::MAX` — выкл.
     tu_due: i64,
+    /// TK-789: защиты от стопа (`lt`, `av`, `sx`); `None` — выкл.
+    guard: Option<Box<Guard>>,
     /// §13.21: NATR-стоп (`sn`) и шаг лестницы тейков (`tj`); `None` — выкл.
     natr_stop: Option<NatrStop>,
     step: Option<StepLadder>,
@@ -2687,8 +2806,8 @@ impl Pos {
         } else {
             i64::MIN
         };
-        let rules =
-            lc.is_some() && (ex.tx_min > 0 || ex.rt_f_pm > 0 || ex.nx_m > 0 || ex.tu_min > 0);
+        let rules = lc.is_some()
+            && (ex.tx_min > 0 || ex.rt_f_pm > 0 || ex.nx_m > 0 || ex.tu_min > 0 || ex.guard_opts());
         let dist = |x_pm: i64| lvl_dist(lp, x_pm);
         let unit = |k: usize| i128::from(ea) * i128::from(u.v[k]);
         let natr_stop = (ex.sn_m > 0).then(|| NatrStop {
@@ -2734,6 +2853,7 @@ impl Pos {
             Some(pl) => (pl.tps, pl.lots),
             None => (ladder, tp_lots_n(ex, notional)),
         };
+        let guard = Guard::new(s, e, entry_ms, ex, lc.as_ref(), u.base);
         let mut pos = Pos {
             e,
             tps,
@@ -2776,6 +2896,7 @@ impl Pos {
             } else {
                 i64::MAX
             },
+            guard,
             natr_stop,
             step,
             ad: AdTrail::new(ex, nat(U_TR, 1000)),
@@ -2989,6 +3110,9 @@ impl Pos {
             ExitKind::TimeExit => (OID_TX, TY_COND, "tx"),
             ExitKind::NoTouch => (OID_NX, TY_COND, "nx"),
             ExitKind::TimeNoTouch => (OID_TU, TY_COND, "tu"),
+            ExitKind::LossTime => (OID_LT, TY_COND, "lt"),
+            ExitKind::Adverse => (OID_AV, TY_COND, "av"),
+            ExitKind::Situational => (OID_SX, TY_COND, "sx"),
             ExitKind::Forced => (OID_EXIT, TY_MARKET, "forced: end of data"),
         };
         if !self.ord.iter().any(|e| e.oid == oid) {
@@ -3211,6 +3335,12 @@ impl Pos {
             self.touched_ms = ms;
             if self.ord_on {
                 self.ord_touch(ms);
+            }
+        }
+        // TK-789: защиты от стопа — ситуационный стоп (`sx`) действует и после касания; `lt`, `av` — только до касания
+        if let Some(g) = self.guard.as_mut() {
+            if let Some(k) = g.on_trade(ms, p, self.touched_ms == NONE_MS) {
+                return Some(k);
             }
         }
         if self.touched_ms == NONE_MS {
