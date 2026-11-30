@@ -121,7 +121,7 @@ def main(root):
             if k in out and out[k] != lvj[k]:
                 sys.exit("окна с разными ключами: %s" % k)
             out[k] = lvj[k]
-        a = T.A.read_cell("%s/sw/%d-trades.csv" % (kd, CID), t0, w)
+        a = T.A.read_cell("%s/sw/%d-trades.csv" % (kd, CID), t0, w, lo if w == "wc" else None)      # TK-791: wc — с суток lo прогона, как в review_rows
         sx = {}
         with open("%s/sw/%d-sigsx.csv" % (kd, CID), encoding="utf-8", newline="") as f:
             for q in csv.DictReader(f):
