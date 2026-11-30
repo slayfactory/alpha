@@ -17,6 +17,7 @@ import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
 import {liveOf, same, select, type Sw} from '@/lib/switches';
+import {FLT0, XK_RU, monthName, monthOf, pass, reviewFits, xkOf, type Flt, type ReviewSet, type Rv} from '@/lib/review';
 import {shared, update, useDark, useStore} from '@/store';
 
 // ── вкладка «Сделки» (TK-741 / TK-742): сделки базы шорта без выхода по времени по кластерам сетапа; данные — data/trades/ (tk741_pagedata.py)
@@ -24,9 +25,14 @@ const TR_F: [string, string, (v: number) => string][] = [
   ['r15', 'За 15 мин, %', v => num(v, 1, true)], ['r60', 'За час, %', v => num(v, 1, true)], ['r240', 'За 4 ч, %', v => num(v, 1, true)], ['rv60', 'Размах за час, %', v => num(v, 1)],
   ['near', 'У уровня, % минут', v => num(v * 100, 0)], ['touch', 'Касаний за 4 ч', v => String(v)], ['age', 'Возраст уровня, ч', v => num(v, 0)], ['turn', 'Оборот к обычному, ×', v => num(v, 1)],
   ['stab', 'Проколов за час', v => String(v)], ['hi24', 'До максимума суток, %', v => num(v, 1)], ['lo24', 'До минимума суток, %', v => num(v, 1)], ['btc60', 'BTC за час, %', v => num(v, 2, true)]];
-// TK-767: один набор — прогон review_loop.sh (два месяца, слово владельца 29.11); подпись — даты первой и последней сделки
-const TR_PER: [string, string, string[]][] = [['d30', '', ['D30']]];
+// TK-767: набор — прогон review_loop.sh (два месяца, слово владельца 29.11); подпись — даты первой и последней сделки · число
+// TK-805: второй период — 01.07–30.09 (R2 живого движка), свой каталог data/trades-q3 (рядом review.json — «Разбор» по каждой сделке)
+// пятый элемент — какие файлы есть рядом с index.json (sw.json — переключатели TK-775, review.json — «Разбор»): отсутствующие не запрашиваются (404 в консоли)
+type Per = [string, string, string[], string, {sw: boolean; rv: boolean}];
+const TR_PER: Per[] = [['d30', '25.09–24.11', ['D30'], 'data/trades', {sw: true, rv: false}], ['q3', '01.07–30.09', ['Q3'], 'data/trades-q3', {sw: false, rv: true}]];
+const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
+const perLabel = (rs: Record<string, any>[], p: Per) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms); return e.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${p[1]} · 0`; };
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
@@ -76,11 +82,15 @@ function Summary({idx, rows, cl}: {idx: any; rows: Row[]; cl: number}) {
   );
 }
 
-function sortVal(idx: any, x: Row, k: string) {
+function sortVal(idx: any, x: Row, k: string, rv?: Rv) {
+  if (k === 'xk') return rv ? rv.xk : x.kind;
+  if (k === 'cls') return rv ? rv.cls || '' : '';
+  if (k === 'pct') return x.pnl;
   return k === 'time' ? x.entry_ms : k === 'sym' ? x.sym : k === 'pnl' ? x.pnl : k === 'cl' ? x.cluster : k === 'kind' ? x.kind : k === 'ep' ? x.entry_px : k === 'xp' ? x.exit_px : TR_F.some(f => f[0] === k) ? x.f[idx.feats.indexOf(k)] : x.entry_ms;
 }
 
-const sortRows = (idx: any, rows: Row[], sk: string, sd: string) => { const dir = sd === 'a' ? 1 : -1; return rows.slice().sort((a, b) => { const x = sortVal(idx, a, sk), y = sortVal(idx, b, sk); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.entry_ms - b.entry_ms; }); };
+type RvMap = Map<number, Rv> | null;
+const sortRows = (idx: any, rows: Row[], sk: string, sd: string, rvm: RvMap) => { const dir = sd === 'a' ? 1 : -1; return rows.slice().sort((a, b) => { const x = sortVal(idx, a, sk, rvm?.get(a.i)), y = sortVal(idx, b, sk, rvm?.get(b.i)); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.entry_ms - b.entry_ms; }); };
 
 // TK-758: строка таблицы перерисовывается, только если сменилась её сделка или выделение (смена открытой сделки не перерисовывает все строки);
 // наведение / нажатие заранее качает минутки сделки (к клику файл уже идёт или в памяти)
@@ -88,6 +98,22 @@ const NEW_I = 100000;      // TK-775: сделки, которых нет в н�
 const openTrade = (i: number) => { if (i < NEW_I) update({open: i}); };
 let hoverT: ReturnType<typeof setTimeout> | undefined;      // наведение качает файл, только если курсор задержался на строке 120 мс: проход мышью по списку не ставит в очередь десятки файлов впереди нужного
 const hoverOn = (i: number, v: number) => { clearTimeout(hoverT); hoverT = setTimeout(() => prefetch(i, v), 120); }, hoverOff = () => clearTimeout(hoverT);
+const pctOf = (v: number) => v / POS.margin * 100;      // В-238: % от маржи 500 $
+const pnlCls = (v: number) => v < 0 ? 'text-red-700 dark:text-red-400' : '';
+// TK-805: строка набора с «Разбором» — по макету: время, монета, выход, $, %, класс минуса, первая строка текста (полный — в открытой сделке над графиком)
+const RvRow = memo(function RvRow({x, rv, cls, sel, v}: {x: Row; rv: Rv; cls: Record<string, string>; sel: boolean; v: number}) {
+  return (
+    <TableRow data-i={x.i} data-cl={x.cluster} data-rv="1" className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, v)}>
+      <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
+      <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
+      <TableCell data-f="xk" data-lab="Выход" className={cn(cellLab, mobCell)}>{XK_RU[rv.xk] || rv.xk}</TableCell>
+      <TableCell data-f="pnl" data-lab="$" className={cn('text-right tabular-nums', pnlCls(x.pnl), cellLab, mobCell)}>{money(x.pnl, 2)}</TableCell>
+      <TableCell data-f="pct" data-lab="% маржи" className={cn('text-right tabular-nums', pnlCls(x.pnl), cellLab, mobCell)}>{money(pctOf(x.pnl), 2)}</TableCell>
+      <TableCell data-f="cls" data-lab="Класс" title={rv.cls ? cls[rv.cls] : undefined} className={cn(cellLab, mobCell)}>{rv.cls || '—'}</TableCell>
+      <TableCell data-f="rv" data-lab="Разбор" title={rv.t} className={cn('max-w-[560px] truncate text-muted-foreground mob:col-span-full mob:max-w-none mob:line-clamp-2', cellLab, mobCell)}>{rv.t}</TableCell>
+    </TableRow>
+  );
+});
 const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {
   const ix = (k: string) => idx.feats.indexOf(k);
   return (
@@ -105,20 +131,21 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
 });
 
 // порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
-function TradesTable({idx, sorted, open, sk, sd, onSort}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void}) {
-  const cols: [string, string][] = [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
-  const left = (k: string) => k === 'time' || k === 'sym' || k === 'kind';
+function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; rv: ReviewSet | null}) {
+  const cols: [string, string][] = rv ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['xk', 'Выход'], ['pnl', '$'], ['pct', '% маржи'], ['cls', 'Класс'], ['rv', 'Разбор']]
+    : [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
+  const left = (k: string) => k === 'time' || k === 'sym' || k === 'kind' || k === 'xk' || k === 'cls' || k === 'rv';
   return (
     <Table data-trt="1">
       <TableHeader>
         <TableRow className="hover:bg-transparent mob:flex mob:flex-wrap mob:gap-x-3.5 mob:gap-y-1 mob:pb-2">
           {cols.map(([k, t]) => (
-            <TableHead key={k} data-sort={k} onClick={() => onSort(k)} className={cn('cursor-pointer select-none whitespace-normal', left(k) ? '' : 'text-right', 'mob:h-auto mob:p-0')}>{t + (sk === k ? (sd === 'a' ? ' ↑' : ' ↓') : '')}</TableHead>
+            <TableHead key={k} data-sort={k} onClick={() => k !== 'rv' && onSort(k)} className={cn('cursor-pointer select-none whitespace-normal', left(k) ? '' : 'text-right', 'mob:h-auto mob:p-0')}>{t + (sk === k ? (sd === 'a' ? ' ↑' : ' ↓') : '')}</TableHead>
           ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sorted.map(x => <TrRow key={x.i} idx={idx} x={x} sel={open === x.i} />)}
+        {sorted.map(x => rv ? <RvRow key={x.i} x={x} rv={rv.trades[String(x.i)]} cls={rv.cls} sel={open === x.i} v={idx.v} /> : <TrRow key={x.i} idx={idx} x={x} sel={open === x.i} />)}
       </TableBody>
     </Table>
   );
@@ -127,9 +154,9 @@ function TradesTable({idx, sorted, open, sk, sd, onSort}: {idx: any; sorted: Row
 // минутки сделки: один файл на сделку, подгрузка по клику; запомненные не качаются повторно
 // TK-758: в памяти — обещание (наведение, клик и соседи не качают один файл дважды) и готовые минутки (открытие из памяти — без кадра «загрузка минуток…»)
 // TK-776 M2: каталог сделок — data/trades («Сделки») или data/runs/<метка>/trades (прогон «Конструктора», #trades/<метка>); ключ памяти — каталог + №
-export const tradesBase = (run?: string) => (run ? `data/runs/${run}/trades` : 'data/trades');
+export const tradesBase = (run?: string, per?: string) => (run ? `data/runs/${run}/trades` : perOf(per || 'd30')[3]);
 const minutesCache = new Map<string, Promise<Minutes>>(), minutesDone = new Map<string, Minutes>();
-const mk = (i: number) => tradesBase(shared.state.run) + '/' + i;
+const mk = (i: number) => tradesBase(shared.state.run, shared.state.per) + '/' + i;
 let TF = '1m';                                           // выбранный таймфрейм переживает смену сделки
 function loadMinutes(i: number, v: number): Promise<Minutes> {
   const k = mk(i), hit = minutesCache.get(k);
@@ -201,7 +228,7 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
   );
 }
 
-function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
+function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
   const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => minutesDone.get(mk(x.i)) ?? null), [err, setErr] = useState('');
   const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
@@ -269,6 +296,10 @@ function Detail({idx, x, dark, nav, fs, setFs}: {idx: any; x: Row; dark: boolean
         </Tooltip>
       </CardHeader>
       <CardContent className="pt-1.5">
+        {rv ? <div data-f="rv-text" className="mb-2 border-l-[3px] border-primary bg-muted/50 px-3 py-2 text-[13.5px] leading-snug">
+          <b>{`${x.sym.replace(/USDT$/, '')} · ${trDT(x.entry_ms)} · ${XK_RU[rv.xk] || rv.xk} · ${money(x.pnl, 2)} $ (${money(pctOf(x.pnl), 2)} %)`}</b>
+          <div>{rv.t}</div>
+        </div> : null}
         {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
@@ -304,6 +335,45 @@ function Switches({SW, s, set, rows, base}: {SW: any; s: Sw; set: (s: Sw) => voi
   );
 }
 
+// TK-805: фильтры набора по макету — месяц, итог ±, вид выхода, класс минуса (есть разбор), монета; у кнопки — число сделок при остальных фильтрах; под фильтром — Σ $ и % маржи
+const chip = (on: boolean) => cn('h-7 rounded-md border px-2.5 text-[13px] tabular-nums transition-colors', on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-hi');
+function Filters({rows, rvm, rv, f, set}: {rows: Row[]; rvm: RvMap; rv: ReviewSet | null; f: Flt; set: (f: Flt) => void}) {
+  const cnt = (k: keyof Flt, v: any) => rows.filter(x => pass({...f, [k]: v}, x, rvm?.get(x.i))).length;
+  const months = [...new Set(rows.map(x => monthOf(x, rvm?.get(x.i))))].sort((a, b) => a - b);
+  const xks = ['stop', 'rt', 'trail', 'take', 'other'].filter(k => k === f.x || rows.some(x => xkOf(x, rvm?.get(x.i)) === k));
+  const grp = (lab: string, key: keyof Flt, opts: [any, string][]) => (
+    <span className="inline-flex flex-wrap items-center gap-1" data-flt={key} role="group" aria-label={lab}>
+      <span className="mr-0.5 text-muted-foreground">{lab}</span>
+      {opts.map(([v, t]) => <button key={String(v)} data-v={String(v)} aria-pressed={f[key] === v} className={chip(f[key] === v)} onClick={() => set({...f, [key]: v})}>{t}{v === FLT0[key] ? null : <span className="ml-1">{cnt(key, v)}</span>}</button>)}
+    </span>);
+  const sel = rows.filter(x => pass(f, x, rvm?.get(x.i))), a = agg(sel);
+  const stops = sel.filter(x => x.kind === 'stop'), sst = stops.reduce((z, x) => z + x.pnl, 0);
+  const dirty = f.m !== FLT0.m || f.s !== FLT0.s || f.x !== FLT0.x || f.c !== FLT0.c || f.q !== FLT0.q;
+  return (
+    <Card className="mt-5" data-f="flt">
+      <CardContent className="flex flex-col gap-2 pt-4 text-[13px]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {grp('Месяц', 'm', [[0, 'все'], ...months.map(m => [m, monthName(m)] as [number, string])])}
+          {grp('Итог', 's', [['', 'все'], ['+', '+'], ['-', '−']])}
+          {grp('Выход', 'x', [['', 'все'], ...xks.map(k => [k, XK_RU[k]] as [string, string])])}
+          {rv ? <label className="inline-flex items-center gap-1"><span className="text-muted-foreground">Класс минуса</span>
+            <select data-flt="c" className="h-7 max-w-[260px] rounded border bg-card px-1 text-[13px]" value={f.c} onChange={e => set({...f, c: e.target.value})}>
+              <option value="">все</option>
+              <option value="+">{`плюс или ноль · ${cnt('c', '+')}`}</option>
+              {Object.entries(rv.cls).map(([k, t]) => <option key={k} value={k}>{`${k} — ${t} · ${cnt('c', k)}`}</option>)}
+            </select></label> : null}
+          <label className="inline-flex items-center gap-1"><span className="text-muted-foreground">Монета</span>
+            <input data-flt="q" type="search" placeholder="поиск" className="h-7 w-36 rounded border bg-card px-2 text-[13px]" value={f.q} onChange={e => set({...f, q: e.target.value})} /></label>
+          {dirty ? <Button size="sm" variant="outline" data-flt="reset" className="h-7" onClick={() => set(FLT0)}>сбросить</Button> : null}
+        </div>
+        <div data-f="flt-sum" data-n={a.n} data-sum={a.sum.toFixed(2)} className="tabular-nums">
+          <b className="text-[15px]">{ints(a.n)}</b> сделок · <b className={cn('text-[15px]', pnlCls(a.sum))}>{money(a.sum, 2)} $</b> · <b className={cn('text-[15px]', pnlCls(a.sum))}>{money(pctOf(a.sum), 2)} %</b> маржи {ints(POS.margin)} $ · прибыльных {a.wins} из {a.n} · стопов {stops.length}{stops.length ? ` (${money(sst, 2)} $)` : ''}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function EqLine({rows, base}: {rows: Row[]; base: Row[] | null}) {
   const W = 320, H = 44, line = (rs: Row[]) => { const v = rs.slice().sort((x, y) => x.exit_ms - y.exit_ms); let c = 0; return [{t: 0, y: 0}, ...v.map(x => ({t: x.exit_ms, y: (c += x.pnl)}))]; };
   const L = line(rows), B = base ? line(base) : [], all = [...L, ...B], ts = all.filter(p => p.t).map(p => p.t);
@@ -324,7 +394,8 @@ export function App() {
   useStore();
   const S = shared.state, dark = useDark();
   const [idx, setIdx] = useState<any>(null), [err, setErr] = useState(''), [sk, setSk] = useState('time'), [sd, setSd] = useState('d');
-  const tbase = tradesBase(S.run);
+  if (!TR_PER.some(p => p[0] === S.per)) S.per = 'd30';      // TK-767: старые хеши #trades/main/… — к набору d30
+  const tbase = tradesBase(S.run, S.per);
   useEffect(() => {
     const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdxBase === tbase ? w.P42TradesIdx : undefined;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением
     w.P42TradesIdx = undefined;
@@ -335,10 +406,27 @@ export function App() {
     return () => { live = false; };
   }, [tbase]);
   const base: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => rowOf(idx.cols, a)) : [], [idx]);
+  // TK-805: подписи вкладок периодов — даты первой–последней сделки · число; другой период — по его index.json (качается один раз)
+  const [labs, setLabs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (S.run) return;
+    let live = true;
+    for (const [k, , , dir] of TR_PER) if (k !== S.per && !labs[k]) fetch(dir + '/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (live && j) setLabs(l => ({...l, [k]: perLabel(j.trades.map((a: any[]) => rowOf(j.cols, a)), perOf(k))})); }).catch(() => {});
+    return () => { live = false; };
+  }, [tbase]);
+  const [rv, setRv] = useState<ReviewSet | null>(null), [flt, setFlt] = useState<Flt>(FLT0);
+  useEffect(() => {      // TK-805: «Разбор» набора — review.json рядом с index.json; нет файла или не тот набор — без класса и текста
+    setRv(null); setFlt(FLT0);
+    if (!idx || S.run || !perOf(S.per)[4].rv) return;
+    let live = true;
+    fetch(`${tbase}/review.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (live && reviewFits(j, base)) setRv(j); }).catch(() => {});
+    return () => { live = false; };
+  }, [idx, base]);
+  const rvm: RvMap = useMemo(() => rv ? new Map(Object.entries(rv.trades).map(([k, v]) => [Number(k), v] as [number, Rv])) : null, [rv]);
   const [SW, setSW] = useState<any>(null), [sw, setSw] = useState<Sw | null>(null);
   useEffect(() => {
     setSW(null); setSw(null);
-    if (!idx || S.run) return;      // TK-776 M2: у прогона «Конструктора» (data/runs/<метка>/trades) sw.json нет — без запроса (404 в консоли)
+    if (!idx || S.run || !perOf(S.per)[4].sw) return;      // TK-805: у периода без sw.json — без запроса; TK-776 M2: у прогона «Конструктора» (data/runs/<метка>/trades) sw.json нет — без запроса (404 в консоли)
     fetch(`${tbase}/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(usd(j.gate.sum) - base.reduce((z, x) => z + x.pnl, 0)) < 0.01 * POS.scale) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
   }, [idx, base]);      // sw.json другого прогона, чем набор страницы (n, Σ не совпали), — переключатели не показываются
   const rows: Row[] = useMemo(() => {
@@ -368,11 +456,10 @@ export function App() {
     return () => { window.removeEventListener('keydown', kd); document.body.style.overflow = ''; };
   }, [fs]);
   if (!idx) return <div className="my-4 text-[13px] text-muted-foreground"><div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1"><h2 className="text-xl font-bold tracking-tight text-foreground">Сделки</h2><span className="text-xs">{SUB}</span></div><div className="mt-4">{err ? 'не загрузилось: ' + err : 'загрузка…'}</div></div>;
-  S.per = 'd30';      // TK-767: других наборов нет (старые хеши #trades/main/… ведут сюда)
-  const per = rows.filter(x => (TR_PER.find(p => p[0] === S.per) as any)[2].includes(x.per)), view = S.cl ? per.filter(x => x.cluster === S.cl) : per;
+  const per = rows.filter(x => perOf(S.per)[2].includes(x.per)), flr = per.filter(x => pass(flt, x, rvm?.get(x.i))), view = S.cl ? flr.filter(x => x.cluster === S.cl) : flr;
   if (S.open != null && !rows.some(r => r.i === S.open)) S.open = null;
   const open = S.open != null ? rows.find(r => r.i === S.open) : null;
-  const sorted = sortRows(idx, view, sk, sd), pos = open ? sorted.findIndex(r => r.i === open.i) : -1;      // порядок таблицы = порядок перехода на полном экране
+  const sorted = sortRows(idx, view, sk, sd, rvm), pos = open ? sorted.findIndex(r => r.i === open.i) : -1;      // порядок таблицы = порядок перехода на полном экране
   goRef.current = d => { const j = pos + d; if (pos >= 0 && j >= 0 && j < sorted.length) update({open: sorted[j].i}); };
   atRef.current = d => { const j = pos + d; return pos >= 0 && j >= 0 && j < sorted.length ? sorted[j].i : null; };
   return (
@@ -381,21 +468,22 @@ export function App() {
         <h2 className="text-xl font-bold tracking-tight">Сделки{S.run ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
         <span id="tr-sub" className="text-xs text-muted-foreground">{SUB}</span>
       </div>
-      <Tabs value={S.per} onValueChange={k => update({per: k, open: null})} className="my-3">
+      {S.run ? null : <Tabs value={S.per} onValueChange={k => update({per: k, open: null, cl: 0})} className="my-3">
         <TabsList id="tr-per" aria-label="Период">
-          {TR_PER.map(([k, t, set]) => <TabsTrigger key={k} value={k} data-per={k}>{(() => { const xs = base.filter(x => set.includes(x.per)), e = xs.map(x => x.entry_ms); return xs.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${xs.length}` : `${t} · 0`; })()}</TabsTrigger>)}
+          {TR_PER.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]}>{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
         </TabsList>
-      </Tabs>
+      </Tabs>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
-      <Card className="mt-5"><CardContent><Summary idx={idx} rows={per} cl={S.cl} /></CardContent></Card>
-      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
+      <Filters rows={per} rvm={rvm} rv={rv} f={flt} set={v => { setFlt(v); if (S.open != null) update({open: null}); }} />
+      <Card className="mt-5"><CardContent><Summary idx={idx} rows={flr} cl={S.cl} /></CardContent></Card>
+      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} rv={rvm?.get(open.i)} dark={dark} nav={{pos, total: sorted.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
       <Card className="mt-5">
         <CardHeader>
           <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
           <span id="tr-cnt" className="text-xs text-muted-foreground">{`${ints(view.length)} сделок`}</span>
         </CardHeader>
         <CardContent>
-          <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd}
+          <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd} rv={rv}
             onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }} />
         </CardContent>
       </Card>
