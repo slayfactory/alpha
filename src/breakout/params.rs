@@ -1198,11 +1198,10 @@ impl Params {
             Ok(f as u8)
         };
         let b = || -> Result<bool> {
-            match f {
-                x if x == 0.0 => Ok(false),
-                x if x == 1.0 => Ok(true),
-                _ => bail!("{key}={val}: флаг — 0 или 1"),
+            if f.fract() != 0.0 || !(0.0..=1.0).contains(&f) {
+                bail!("{key}={val}: флаг — 0 или 1");
             }
+            Ok(f != 0.0)
         };
         match key {
             "natr_p" => self.sig.natr_p = u()?,
@@ -1229,10 +1228,12 @@ impl Params {
             "lr" => self.sig.lv.lr = b()?,
             "bt" => self.sig.lv.bt = b()?,
             // TK-787 (В-237): 2 — прежнее имя базы (TK-783), принимается как 0
-            "kd" => self.sig.lv.kd = match u8v()? {
-                2 => 0,
-                v => v,
-            },
+            "kd" => {
+                self.sig.lv.kd = match u8v()? {
+                    2 => 0,
+                    v => v,
+                }
+            }
             "track" => self.sig.track_pm = pm(f),
             "e" => {
                 self.sig.e_pm = pm(f);

@@ -145,7 +145,8 @@ pub fn preset_full(name: &str) -> Result<String> {
 pub fn check_presets() -> Result<()> {
     let all = presets()?;
     for name in all.as_object().into_iter().flatten().map(|(n, _)| n) {
-        parse_variant(&format!("p {}", preset_full(name)?)).with_context(|| format!("набор {name}"))?;
+        parse_variant(&format!("p {}", preset_full(name)?))
+            .with_context(|| format!("набор {name}"))?;
     }
     Ok(())
 }

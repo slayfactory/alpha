@@ -18,12 +18,27 @@ fn every_block_key_has_one_row_and_back() {
     for r in &rows {
         *n.entry(r.key).or_default() += 1;
         assert!(ty_of(r.key).is_some(), "keys.tsv: {} нет в BLOCKS", r.key);
-        assert!(SECTIONS.contains(&r.section), "{}: раздел {}", r.key, r.section);
-        assert!(r.field.contains('.') || ["mk", "ek", "xb"].contains(&r.field), "{}: поле {}", r.key, r.field);
+        assert!(
+            SECTIONS.contains(&r.section),
+            "{}: раздел {}",
+            r.key,
+            r.section
+        );
+        assert!(
+            r.field.contains('.') || ["mk", "ek", "xb"].contains(&r.field),
+            "{}: поле {}",
+            r.key,
+            r.field
+        );
     }
     for b in BLOCKS {
         for (k, _) in b.keys {
-            assert_eq!(n.get(k), Some(&1), "ключ {k}: строк в keys.tsv {:?}", n.get(k));
+            assert_eq!(
+                n.get(k),
+                Some(&1),
+                "ключ {k}: строк в keys.tsv {:?}",
+                n.get(k)
+            );
         }
     }
     assert_eq!(n.len(), rows.len());
@@ -33,7 +48,12 @@ fn every_block_key_has_one_row_and_back() {
 fn tips_are_short() {
     for r in rows().unwrap() {
         let w = r.tip.split_whitespace().count();
-        assert!((1..=TIP_WORDS).contains(&w), "{}: подсказка {w} слов: {}", r.key, r.tip);
+        assert!(
+            (1..=TIP_WORDS).contains(&w),
+            "{}: подсказка {w} слов: {}",
+            r.key,
+            r.tip
+        );
     }
 }
 
@@ -45,7 +65,12 @@ fn table_defaults_are_base() {
         let k = r["key"].as_str().unwrap();
         assert_eq!(r["def"], get(&base, k).unwrap(), "{k}");
     }
-    let nr = t.as_array().unwrap().iter().find(|r| r["key"] == "nr").unwrap();
+    let nr = t
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "nr")
+        .unwrap();
     assert_eq!(nr["ty"], "milli");
 }
 
@@ -84,7 +109,10 @@ fn generated_files_are_fresh() {
         ),
     ] {
         let v: Value = serde_json::from_str(text).unwrap();
-        assert!(v == cat, "{name} устарел: пересобрать `alpha breakout keys --json`");
+        assert!(
+            v == cat,
+            "{name} устарел: пересобрать `alpha breakout keys --json`"
+        );
     }
 }
 
@@ -96,7 +124,10 @@ fn p(line: &str) -> Result<Params> {
 fn nr_is_a_share_with_legacy_milli() {
     let a = p("nq=1 nr=0.7").unwrap();
     assert_eq!(a.sig.nr_m, 700);
-    assert!(a == p("nq=1 nr=700").unwrap(), "прежняя запись ×1000 — то же");
+    assert!(
+        a == p("nq=1 nr=700").unwrap(),
+        "прежняя запись ×1000 — то же"
+    );
     assert_eq!(get(&a, "nr").unwrap(), Value::from(0.7));
     assert_eq!(p("nq=1 nr=1").unwrap().sig.nr_m, 1000);
     assert_eq!(p("nq=1 nr=10").unwrap().sig.nr_m, 10);
@@ -108,7 +139,8 @@ fn nr_is_a_share_with_legacy_milli() {
 #[test]
 fn set_is_strict() {
     for bad in [
-        "fw=-30", "ft=300", "pp=0.4", "pp=2", "k=2.5", "lx=-1", "busy=-1", "p=1.5", "q=nan", "fw=inf", "zz=1",
+        "fw=-30", "ft=300", "pp=0.4", "pp=2", "k=2.5", "lx=-1", "busy=-1", "p=1.5", "q=nan",
+        "fw=inf", "zz=1",
     ] {
         assert!(p(bad).is_err(), "{bad} должно быть ошибкой");
     }

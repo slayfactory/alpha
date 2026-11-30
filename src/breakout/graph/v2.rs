@@ -1216,8 +1216,10 @@ pub fn catalog() -> Result<Value> {
         .map(|t| (t.name().to_string(), json!(t.colour())))
         .collect();
     // TK-804: таблица ключей и наборы (`graph/keys.rs`) — один источник для Python и страницы
-    Ok(json!({"v": 2, "ports": ports, "groups": GROUPS, "wired_keys": WIRED_KEYS, "kinds": kinds,
-               "keys": super::keys::table()?, "presets": super::keys::presets()?}))
+    Ok(
+        json!({"v": 2, "ports": ports, "groups": GROUPS, "wired_keys": WIRED_KEYS, "kinds": kinds,
+               "keys": super::keys::table()?, "presets": super::keys::presets()?}),
+    )
 }
 
 /// Предустановка «по умолчанию» (fx300rk) — только чтение; страница восстанавливает её одной кнопкой.
