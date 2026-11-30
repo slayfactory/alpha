@@ -183,7 +183,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         (false, false, false, false) => String::new(),
         _ => format!(",lm={lm},lz={lz},pp={pp},li={li}"),
     };
-    // TK-783: `kd = 1` — прежний текст `kd=true`, `kd = 2` — `kd=2`
+    // `kd = 1` — прежний текст `kd=true`; `kd = 0` (база, TK-787; значение 2 разбор ключа сводит к 0) текста не даёт
     let kds = match *kd {
         0 => String::new(),
         1 => ",kd=true".to_string(),
