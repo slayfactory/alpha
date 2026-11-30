@@ -32,6 +32,7 @@ VARIANTS = [
     ("base_old", OLD), ("r2_old", f"{R2} {OLD}"),
     ("base", ""), ("r2", R2),
     ("base_d1", "rd=1"), ("r2_d1", f"{R2} rd=1"),
+    ("base_ez1", "ez=1"), ("r2_ez1", f"{R2} ez=1"),
 ]
 T621 = "/data/p42-tk621"
 # окно: (T0, кэш, сделки, файл монет, первые и последние сутки входа)
@@ -234,6 +235,21 @@ def d1(out):
         json.dump({"res": res, "rule": rule, "choice": "on" if all(rule) else "off"}, f, ensure_ascii=False, indent=1, default=str)
 
 
+def d1check(out):
+    """PS-1100, проверка замороженного выбора на 01.01–24.09: Δ (вкл − выкл) за период и число месяцев с Δ > 0 из 9; 25–29.11 — наблюдение."""
+    on, off = trades(out, "r2_d1"), trades(out, "r2")
+    _, lo, hi = PERIODS[0]
+    pos = 0
+    for mname, a, b in months(lo, hi):
+        dl = sum(series(on, a, b)) - sum(series(off, a, b))
+        pos += dl > 0
+        print(f"{mname}: Δ {dl:+.2f}")
+    tot = sum(series(on, lo, hi)) - sum(series(off, lo, hi))
+    _, nlo, nhi = PERIODS[2]
+    print(f"01.01–24.09: Δ {tot:+.2f}, месяцев с Δ > 0: {pos} из 9; 25–29.11: Δ {sum(series(on, nlo, nhi)) - sum(series(off, nlo, nhi)):+.2f}")
+    print("выбор «выкл.» подтверждён" if tot <= 0 or pos < 5 else "выбор «выкл.» НЕ подтверждён (вкл. лучше на проверке)")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "run":
@@ -242,6 +258,12 @@ if __name__ == "__main__":
     elif cmd == "decomp":
         for w in sys.argv[4].split(","):
             engine(sys.argv[2], sys.argv[3], w, DECOMP)
+    elif cmd == "dsum":
+        for lab, _ in DECOMP:
+            tr = trades(sys.argv[2], lab)
+            print(lab, " | ".join(f"{p}: {stats(tr, lo, hi)['n']} {stats(tr, lo, hi)['sum']:+.2f}" for p, lo, hi in PERIODS))
+    elif cmd == "d1check":
+        d1check(sys.argv[2])
     elif cmd == "ref":
         for w in sys.argv[4].split(","):
             engine(sys.argv[2], f"{sys.argv[3]}/ref799", w, [("base", ""), ("r2", R2)])
