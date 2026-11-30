@@ -18,8 +18,8 @@ use super::memo::MoveMemo;
 use super::params::{parse_variant_on, Params, SigCfg};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
-    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick_xb, TSig,
-    TradeSrc, ZipSrc, DAY_MS,
+    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick_xb, TSig, TradeSrc,
+    ZipSrc, DAY_MS,
 };
 use super::{par_map, Side};
 use anyhow::{bail, Context, Result};
@@ -245,7 +245,14 @@ fn zone_lo_of(lp: i64, dmax: i64) -> i64 {
 }
 
 /// Таблица кандидат-минут монеты для «широкого» задания: значения правил и сигнал на каждой ступени зоны.
-fn coin_rows(sym: &Sym, si: u16, cfg: &SigCfg, side: Side, src: &dyn TradeSrc, dmax: &[i64; 5]) -> Vec<Row> {
+fn coin_rows(
+    sym: &Sym,
+    si: u16,
+    cfg: &SigCfg,
+    side: Side,
+    src: &dyn TradeSrc,
+    dmax: &[i64; 5],
+) -> Vec<Row> {
     let levels = build_levels_far(sym, &cfg.lv, side);
     let mut outs = vec![Vec::new()];
     let mut fg = vec![[0u64; 4]];
@@ -263,7 +270,10 @@ fn coin_rows(sym: &Sym, si: u16, cfg: &SigCfg, side: Side, src: &dyn TradeSrc, d
         .map(|c| {
             let t = c.t as usize;
             let lv = &levels[c.level as usize];
-            let seg = lv.segs.partition_point(|x| x.0 as usize <= t).saturating_sub(1);
+            let seg = lv
+                .segs
+                .partition_point(|x| x.0 as usize <= t)
+                .saturating_sub(1);
             let hi = if s > 0 { sym.h[t] } else { -sym.l[t] };
             let mut zmask = 0u8;
             for (i, d) in dmax.iter().enumerate() {
@@ -334,9 +344,12 @@ struct Table {
     rows: usize,
 }
 
+/// Запись списка до сортировки: (время, расстояние, монета, уровень) — порядок движка — и запись признаков.
+type SortRec = (i64, u32, u16, u32, Ent);
+
 fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr) -> Table {
     let mut slot_sig: Vec<TSig> = Vec::new();
-    let mut tmp: [Vec<(i64, u32, u16, u32, Ent)>; 5] = Default::default();
+    let mut tmp: [Vec<SortRec>; 5] = Default::default();
     let mut lid = 0u32;
     let mut last: Option<(u16, u32)> = None;
     let mut nrows = 0usize;
@@ -420,7 +433,12 @@ impl Thr {
 }
 
 /// Проход портфеля по списку `sc.pass` (номера записей `ents`): правила `run_tick_xb` при `reentry = 0`, `zn = 0`, `pr = 0`, `pw = 0`.
-fn run_pass(sc: &mut Scratch, ents: &[Ent], pc: &super::params::PortCfg, out: &dyn Fn(u32) -> &'_ Outcome) {
+fn run_pass<'a>(
+    sc: &mut Scratch,
+    ents: &[Ent],
+    pc: &super::params::PortCfg,
+    out: &dyn Fn(u32) -> &'a Outcome,
+) {
     sc.epoch += 1;
     sc.busy.fill(false);
     sc.cool.fill(0);
@@ -499,7 +517,12 @@ fn run_pass(sc: &mut Scratch, ents: &[Ent], pc: &super::params::PortCfg, out: &d
 }
 
 /// Метрики отрезков по принятым сделкам прохода.
-fn seg_metrics(sc: &mut Scratch, segs: &[(i64, i64)], out: &dyn Fn(u32) -> &'_ Outcome, res: &mut [SegM]) {
+fn seg_metrics<'a>(
+    sc: &mut Scratch,
+    segs: &[(i64, i64)],
+    out: &dyn Fn(u32) -> &'a Outcome,
+    res: &mut [SegM],
+) {
     for r in res.iter_mut() {
         *r = SegM::default();
     }
@@ -520,7 +543,8 @@ fn seg_metrics(sc: &mut Scratch, segs: &[(i64, i64)], out: &dyn Fn(u32) -> &'_ O
     }
     for (k, v) in sc.seg_tr.iter_mut().enumerate() {
         v.sort_by_key(|x| x.0);
-        let (mut cum, mut peak, mut trough, mut run, mut dd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        let (mut cum, mut peak, mut trough, mut run, mut dd) =
+            (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
         for &(_, net) in v.iter() {
             cum += net;
             run = run.max(cum);
@@ -547,7 +571,7 @@ fn push_cell(buf: &mut Vec<u8>, ls: u16, key: [u8; 6], res: &[SegM]) {
 }
 
 /// Строки сделок клетки — как `breakout tick` (`write_outputs`), для гейта «байт в байт».
-fn trades_csv(syms: &[Sym], acc: &[u32], out: &dyn Fn(u32) -> &'_ Outcome) -> String {
+fn trades_csv<'a>(syms: &[Sym], acc: &[u32], out: &dyn Fn(u32) -> &'a Outcome) -> String {
     use super::data::START_DAY;
     let mut t = String::from(
         "sym,level,sig_min,entry_min,exit_min,entry_px_e8,kind,takes,gross,fees,funding,net,entry_day,sig_ms,entry_ms,exit_ms\n",
@@ -606,7 +630,10 @@ pub fn run(o: GridOpts) -> Result<()> {
     if base.exit.keep_orders {
         bail!("grid: keep_orders не поддержан");
     }
-    let only: Option<Vec<String>> = o.symbols.as_ref().map(|s| s.split(',').map(str::to_string).collect());
+    let only: Option<Vec<String>> = o
+        .symbols
+        .as_ref()
+        .map(|s| s.split(',').map(str::to_string).collect());
     let files = data::cache_files(&o.cache, only.as_deref())?;
     let syms = data::load_files(&files, o.threads);
     let mut syms = syms?;
@@ -652,7 +679,11 @@ pub fn run(o: GridOpts) -> Result<()> {
         }
         let tl = Instant::now();
         let ls_id = line.split_whitespace().next().unwrap_or("").to_string();
-        let keys: String = line.split_whitespace().skip(1).collect::<Vec<_>>().join(" ");
+        let keys: String = line
+            .split_whitespace()
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join(" ");
         // широкое задание: самые мягкие пороги сетки, зона e — максимум, окна нет
         let sup_line = format!(
             "{ls_id} {keys} natr_min={} t1h={} t24={} e={} fw=0 fx=0 ft=1 fc=1",
@@ -685,13 +716,22 @@ pub fn run(o: GridOpts) -> Result<()> {
             .collect();
         let t_tab = tl.elapsed().as_secs_f64();
         let pc = p_e2[0].port.clone();
-        let jobs: Vec<(usize, usize, usize, usize)> = (0..NATR.len())
+        let mut jobs: Vec<(usize, usize, usize, usize)> = (0..NATR.len())
             .flat_map(|n| {
                 (0..T1H.len()).flat_map(move |t| {
                     (0..T24.len()).flat_map(move |t24| (0..NW).map(move |w| (n, t, t24, w)))
                 })
             })
             .collect();
+        // порядок заданий — перемешан (фиксированное зерно): соседние клетки нужны одни и те же исходы, и в прямом порядке потоки идут
+        // шеренгой по одним и тем же слотам, ожидая друг друга на `OnceLock` (загрузка потоков ≈ 3,6 из 7)
+        let mut rng = 0x9E37_79B9_7F4A_7C15u64;
+        for i in (1..jobs.len()).rev() {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            jobs.swap(i, (rng % (i as u64 + 1)) as usize);
+        }
         let chunks = par_map(&jobs, o.threads, |&(ni, ti, t24i, wi)| {
             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
             let mut buf: Vec<u8> = Vec::with_capacity(E.len() * E2.len() * (8 + nseg * 36));
@@ -704,29 +744,34 @@ pub fn run(o: GridOpts) -> Result<()> {
                     let ok = usize::from(en.rn) > ni
                         && usize::from(en.r1) > ti
                         && usize::from(en.r24) > t24i
-                        && (wi == 0
-                            || (en.setok && en.w >= fw as i32 && en.w <= fx as i32));
+                        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32));
                     if ok {
                         sc.pass.push(k as u32);
                     }
                 }
                 for e2i in 0..E2.len() {
                     let outf = |slot: u32| -> &Outcome {
-                        outs[e2i][slot as usize]
-                            .get_or_init(|| compute_outcome(&cx, &p_e2[e2i], &tab.slot_sig[slot as usize]))
+                        outs[e2i][slot as usize].get_or_init(|| {
+                            compute_outcome(&cx, &p_e2[e2i], &tab.slot_sig[slot as usize])
+                        })
                     };
                     run_pass(&mut sc, ents, &pc, &outf);
                     seg_metrics(&mut sc, &o.segs, &outf, &mut res);
                     push_cell(
                         &mut buf,
                         ls_n,
-                        [ei as u8, e2i as u8, ni as u8, ti as u8, t24i as u8, wi as u8],
+                        [
+                            ei as u8, e2i as u8, ni as u8, ti as u8, t24i as u8, wi as u8,
+                        ],
                         &res,
                     );
                     if let Some(label) = dump.get(&(ls_id.clone(), [ei, e2i, ni, ti, t24i, wi])) {
                         let d = o.out.join("dump").join(label);
                         let _ = fs::create_dir_all(&d);
-                        let _ = fs::write(d.join("short-trades.csv"), trades_csv(&syms, &sc.acc, &outf));
+                        let _ = fs::write(
+                            d.join("short-trades.csv"),
+                            trades_csv(&syms, &sc.acc, &outf),
+                        );
                     }
                 }
             }
@@ -739,7 +784,10 @@ pub fn run(o: GridOpts) -> Result<()> {
             ncell += (c.len() / (8 + nseg * 36)) as u64;
         }
         total_cells += ncell;
-        let n_out: usize = outs.iter().map(|v| v.iter().filter(|x| x.get().is_some()).count()).sum();
+        let n_out: usize = outs
+            .iter()
+            .map(|v| v.iter().filter(|x| x.get().is_some()).count())
+            .sum();
         eprintln!(
             "набор {ls_id} (№{ls_n}): записей {} → слотов {nslots}, исходов посчитано {n_out}, клеток {ncell}; строки {t_rows:.1} с, таблица {:.1} с, клетки {:.1} с, итого {:.1} с (с начала {:.0} с)",
             tab.rows,
@@ -760,3 +808,6 @@ pub fn run(o: GridOpts) -> Result<()> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

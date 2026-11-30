@@ -89,6 +89,38 @@ pub enum BreakoutCommand {
         #[arg(long)]
         graph: Option<PathBuf>,
     },
+    /// TK-790: совместная сетка входов П-42 §13.84 одним проходом по окну (клетки в `cells.bin`; `--dump` — сделки клеток для гейта «байт в байт»).
+    Grid {
+        #[arg(long)]
+        cache: PathBuf,
+        #[arg(long)]
+        trades: PathBuf,
+        #[arg(long)]
+        symbols: Option<String>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 7)]
+        threads: usize,
+        #[arg(long, default_value_t = 24)]
+        cap_gb: usize,
+        #[arg(long)]
+        tick_store: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        tick_store_cap_gb: u64,
+        #[arg(long, default_value_t = 5)]
+        tick_store_min_free_gb: u64,
+        #[arg(long)]
+        graph: PathBuf,
+        /// Файл наборов уровней: строка `<id> tf=… k=… d=… n_bounce=… tau=… [lz=0]`.
+        #[arg(long)]
+        levels: PathBuf,
+        /// Отрезок суток входа `lo:hi` (сутки от T0 окна, включительно); повторяемый.
+        #[arg(long = "seg")]
+        segs: Vec<String>,
+        /// Файл клеток для выгрузки сделок (строка `<метка> <id набора> e e2 natr t1h t24 win`, индексы осей).
+        #[arg(long)]
+        dump: Option<PathBuf>,
+    },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
     Serve {
@@ -309,6 +341,49 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             keep_orders,
             graph.as_deref(),
         ),
+        BreakoutCommand::Grid {
+            cache,
+            trades,
+            symbols,
+            out,
+            threads,
+            cap_gb,
+            tick_store,
+            tick_store_cap_gb,
+            tick_store_min_free_gb,
+            graph,
+            levels,
+            segs,
+            dump,
+        } => {
+            let mut sg = Vec::new();
+            for s in &segs {
+                let (a, b) = s
+                    .split_once(':')
+                    .ok_or_else(|| anyhow::anyhow!("--seg lo:hi, получено «{s}»"))?;
+                sg.push((a.parse::<i64>()?, b.parse::<i64>()?));
+            }
+            if sg.is_empty() {
+                anyhow::bail!("grid: нужен хотя бы один --seg lo:hi");
+            }
+            super::grid::run(super::grid::GridOpts {
+                cache,
+                trades,
+                symbols,
+                out,
+                threads,
+                cap_gb,
+                store: tick_store.map(|dir| StoreOpts {
+                    dir,
+                    cap_gb: tick_store_cap_gb,
+                    min_free_gb: tick_store_min_free_gb,
+                }),
+                graph,
+                levels,
+                segs: sg,
+                dump,
+            })
+        }
         #[cfg(unix)]
         BreakoutCommand::Serve {
             cache,
