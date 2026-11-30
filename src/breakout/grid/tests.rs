@@ -183,3 +183,22 @@ fn trades_csv_header_matches_tick() {
     assert!(t.starts_with("sym,level,sig_min,entry_min,exit_min,entry_px_e8,kind,takes,gross,fees,funding,net,entry_day,sig_ms,entry_ms,exit_ms\n"));
     assert_eq!(t.lines().count(), 1, "без сделок — одна строка заголовка");
 }
+
+/// TK-792: свеча 15 мин — в списке движка; все свечи делят сутки (сетка баров целая), `validate` принимает 15, чужую (7) отвергает;
+/// бары 15 мин совпадают с эталонной сборкой (общий цикл по `TF_MINUTES` — `store_tests`).
+#[test]
+fn tf15_is_supported_and_every_tf_divides_the_day() {
+    use super::super::data::{N_MIN, TF_MINUTES};
+    assert!(TF_MINUTES.contains(&15));
+    assert!(TF_MINUTES
+        .iter()
+        .all(|&t| 1440usize.is_multiple_of(t) && N_MIN.is_multiple_of(t)));
+    let mut p = Params::base();
+    p.sig.lv.tf_min = 15;
+    assert!(p.validate().is_ok());
+    p.sig.lv.tf_min = 7;
+    assert!(p.validate().is_err());
+    let (_, q) = parse_variant_on("L384 tf=15 k=2 d=0.5 n_bounce=2 tau=0.2", &Params::base())
+        .expect("разбор");
+    assert_eq!(q.sig.lv.tf_min, 15);
+}

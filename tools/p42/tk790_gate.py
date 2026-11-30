@@ -2,6 +2,8 @@
 """TK-790: наборы уровней сетки П-42 §13.84 и гейт «байт в байт» `breakout grid` против `breakout tick`.
 
   tk790_gate.py levels <файл>                       — 384 набора уровней (tf, k, d, n_bounce, tau); n_bounce = 3 → lz = 0
+  tk790_gate.py levels15 <файл>                     — TK-792: 96 наборов уровней tf = 15 (L384…L479; номера прежних 384 не меняются)
+  tk790_gate.py gate15 <bin> <wc|n1> <каталог> [число наборов, 4] [клеток на набор, 40] [seed]   — то же, что gate, но только наборы tf = 15
   tk790_gate.py gate <bin> <wc|n1> <каталог> [число наборов, 4] [клеток на набор, 40] [seed]
       — выбирает наборы (всегда есть n_bounce = 3 и tf 30 / 120 / 240) и клетки по всем осям, считает их `breakout grid --dump`
         и `breakout tick`, сравнивает `short-trades.csv` побайтно; печатает итог и время клеток/с по каждому набору.
@@ -13,6 +15,7 @@ import subprocess
 import sys
 
 TF = [30, 60, 120, 240]
+TF15 = [15]          # TK-792: наборы tf = 15 нумеруются после прежних 384 (L384…L479)
 K = [1, 2, 3]
 D = [0.3, 0.5, 0.8, 1.2]
 NB = [2, 3]
@@ -34,9 +37,9 @@ WIN = {
 }
 
 
-def level_sets():
+def level_sets(tfs=TF, start=0):
     out = []
-    for i, (tf, k, d, nb, tau) in enumerate(itertools.product(TF, K, D, NB, TAU)):
+    for i, (tf, k, d, nb, tau) in enumerate(itertools.product(tfs, K, D, NB, TAU), start):
         s = f"L{i:03d} tf={tf} k={k} d={d} n_bounce={nb} tau={tau}"
         if nb == 3:
             s += " lz=0"
@@ -58,13 +61,18 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, shell=True, check=True, **kw)
 
 
-def gate(binp, w, out, nsets=4, ncell=40, seed=790):
+def gate(binp, w, out, nsets=4, ncell=40, seed=790, tf15=False):
     rnd = random.Random(seed)
-    sets = level_sets()
+    sets = level_sets(TF15, 384) if tf15 else level_sets()
     pick = [rnd.choice([s for s in sets if "n_bounce=3" in s])]
-    pick.append(rnd.choice([s for s in sets if "tf=30 " in s and "n_bounce=2" in s]))
-    pick.append(rnd.choice([s for s in sets if "tf=240 " in s and "n_bounce=2" in s]))
-    pick.append(rnd.choice([s for s in sets if "tf=120 " in s and "n_bounce=2" in s]))
+    if tf15:       # TK-792: все наборы tf = 15; хотя бы один с n_bounce = 3 (lz = 0) и по одному с k = 1 и k = 3
+        pick.append(rnd.choice([s for s in sets if " k=1 " in s and "n_bounce=2" in s]))
+        pick.append(rnd.choice([s for s in sets if " k=3 " in s and "n_bounce=2" in s]))
+    else:
+        pick.append(rnd.choice([s for s in sets if "tf=30 " in s and "n_bounce=2" in s]))
+        pick.append(rnd.choice([s for s in sets if "tf=240 " in s and "n_bounce=2" in s]))
+        pick.append(rnd.choice([s for s in sets if "tf=120 " in s and "n_bounce=2" in s]))
+    pick = list(dict.fromkeys(pick))
     while len(pick) < nsets:
         s = rnd.choice(sets)
         if s not in pick:
@@ -120,11 +128,14 @@ if __name__ == "__main__":
     if a and a[0] == "levels":
         open(a[1], "w").write("\n".join(level_sets()) + "\n")
         print(len(level_sets()), "наборов")
-    elif a and a[0] == "gate":
+    elif a and a[0] == "levels15":
+        open(a[1], "w").write(chr(10).join(level_sets(TF15, 384)) + chr(10))
+        print(len(level_sets(TF15, 384)), "наборов tf = 15")
+    elif a and a[0] in ("gate", "gate15"):
         n = int(a[4]) if len(a) > 4 else 4
         c = int(a[5]) if len(a) > 5 else 40
         s = int(a[6]) if len(a) > 6 else 790
-        sys.exit(1 if gate(a[1], a[2], a[3], n, c, s) else 0)
+        sys.exit(1 if gate(a[1], a[2], a[3], n, c, s, a[0] == "gate15") else 0)
     else:
         print(__doc__)
         sys.exit(2)
