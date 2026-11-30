@@ -33,6 +33,8 @@ pub enum ExitKind {
     LossTime,
     /// TK-789 (`av`): до касания уровня цена ушла против от лучшего значения за окно `aw` на `av` bps.
     Adverse,
+    /// TK-789 (`ax`): до касания уровня цена ушла против от входа на X %.
+    AgainstEntry,
     /// TK-789 (`sx`): ситуационный стоп TK-786 — далеко от экстремума 24 ч и закрытие 1-с бара дальше `sxk`·NATR против в первые `sxw` мин.
     Situational,
     /// TK-669 (`q = 100`): лестница тейков закрыла позицию целиком (остаток нулевой) — выход на сделке последнего тейка.
@@ -52,6 +54,7 @@ impl ExitKind {
             ExitKind::TimeNoTouch => "tu",
             ExitKind::LossTime => "lt",
             ExitKind::Adverse => "av",
+            ExitKind::AgainstEntry => "ax",
             ExitKind::Situational => "sx",
             ExitKind::Takes => "takes",
         }

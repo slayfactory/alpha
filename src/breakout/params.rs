@@ -501,6 +501,9 @@ pub struct ExitCfg {
     /// (вид `av`, рыночный; скорость хода против). `av = 0` — выкл.; `aw` по умолчанию 60 с. Только `breakout tick`.
     pub av_bps: i64,
     pub aw_s: i64,
+    /// TK-789 (`ax`, «тезис отменён»): до касания уровня цена ушла против от входа лота на `ax` % (тысячные %; шорт: сделка выше входа на X %) → выход
+    /// (вид `ax`, рыночный); после касания не действует. 0 — выкл. Только `breakout tick`.
+    pub ax_pm: i64,
     /// TK-789 (`sx`, `sxk`, `sxw`; ситуационный стоп TK-786): на входе цена дальше `sx` % от экстремума 24 ч закрытых минут до сигнальной против направления
     /// сделки (шорт: над минимумом 24 ч; лонг: под максимумом) и в первые `sxw` мин после входа закрытие 1-с бара по сделкам дальше `sxk`·NATR выхода от входа
     /// против позиции → выход на первой сделке следующей секунды (вид `sx`, рыночный); касание уровня не отменяет. `sx = 0` — выкл. (тысячные %);
@@ -647,6 +650,9 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.av_bps != 0 {
             d.field("av_bps", &self.av_bps).field("aw_s", &self.aw_s);
+        }
+        if self.ax_pm != 0 {
+            d.field("ax_pm", &self.ax_pm);
         }
         if self.sx_pm != 0 {
             d.field("sx_pm", &self.sx_pm)
@@ -899,7 +905,7 @@ impl ExitCfg {
 
     /// TK-789: защиты от стопа (`lt`, `av`, `sx`) включены — нужен контекст уровня (касание, экстремум 24 ч).
     pub fn guard_opts(&self) -> bool {
-        self.lt_min != 0 || self.av_bps != 0 || self.sx_pm != 0
+        self.lt_min != 0 || self.av_bps != 0 || self.ax_pm != 0 || self.sx_pm != 0
     }
 
     /// Опции §13.31 (`nx`, `sl`, `cw`, `cl`, `ch`, `cm`) включены — `breakout tick` only.
@@ -1105,6 +1111,7 @@ impl Params {
                 lt_min: 0,
                 av_bps: 0,
                 aw_s: 60,
+                ax_pm: 0,
                 sx_pm: 0,
                 sxk_m: 3000,
                 sxw_min: 10,
@@ -1317,6 +1324,7 @@ impl Params {
             "lt" => self.exit.lt_min = f.round() as i64,
             "av" => self.exit.av_bps = f.round() as i64,
             "aw" => self.exit.aw_s = f.round() as i64,
+            "ax" => self.exit.ax_pm = pm(f),
             "sx" => self.exit.sx_pm = pm(f),
             "sxk" => self.exit.sxk_m = pm(f),
             "sxw" => self.exit.sxw_min = f.round() as i64,
@@ -1554,8 +1562,8 @@ impl Params {
             bail!("sm требует nx, sl или cw (нижний зажим цен от уровня)");
         }
         // TK-789: защиты от стопа
-        if e.lt_min < 0 || e.av_bps < 0 || e.sx_pm < 0 {
-            bail!("lt, av, sx ≥ 0");
+        if e.lt_min < 0 || e.av_bps < 0 || e.ax_pm < 0 || e.sx_pm < 0 {
+            bail!("lt, av, ax, sx ≥ 0");
         }
         if e.av_bps > 0 && e.aw_s <= 0 {
             bail!("av требует aw > 0 с");

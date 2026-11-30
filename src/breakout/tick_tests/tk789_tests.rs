@@ -130,6 +130,28 @@ fn av_exits_on_adverse_move_from_window_best_before_touch_only() {
 }
 
 #[test]
+fn ax_exits_when_price_moves_x_percent_against_entry_before_touch_only() {
+    let (_, p) = parse_variant("x ax=1.5").expect("разбор");
+    assert_eq!(p.exit.ax_pm, 1500);
+    assert!(p.exit.guard_opts() && format!("{:?}", p.exit).ends_with("ax_pm: 1500 }"));
+    assert!(parse_variant("x ax=-1").is_err());
+    let mut ex = ex_test();
+    ex.ax_pm = 1000; // 1 % → 101,0
+    let t = vec![
+        (2_000, 99.8, false),
+        (3_000, 100.99, false),
+        (4_000, 101.0, false),
+        (5_000, 101.5, false),
+    ];
+    let out = short_lc(t, &ex, 0.0);
+    assert_eq!((out.kind, out.exit_ms), (ExitKind::AgainstEntry, 4_000));
+    assert_eq!(out.kind.name(), "ax");
+    // после касания не действует
+    let t = vec![(2_000, 99.7, false), (4_000, 101.5, false)];
+    assert_eq!(short_lc(t, &ex, 0.0).kind, ExitKind::Forced);
+}
+
+#[test]
 fn sx_exits_on_one_second_close_beyond_k_natr_in_window_only_when_far_from_24h_low() {
     let mut ex = ex_test();
     ex.sx_pm = 10_000; // 10 %

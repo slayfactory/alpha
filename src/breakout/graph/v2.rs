@@ -715,6 +715,14 @@ pub const KINDS: &[Kind] = &[
         &[("lt", Int, Some("0"))],
     ),
     k(
+        "exit.thesis",
+        "Ушла против от входа до касания",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("ax", Milli, Some("0"))],
+    ),
+    k(
         "exit.speed",
         "Рывок против до касания",
         "Выходы",

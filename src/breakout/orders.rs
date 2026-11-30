@@ -38,6 +38,7 @@ pub const OID_TRL: u8 = 105;
 pub const OID_LT: u8 = 106;
 pub const OID_AV: u8 = 107;
 pub const OID_SX: u8 = 108;
+pub const OID_AX: u8 = 109;
 pub const OID_EXIT: u8 = 110;
 pub const OID_E1: u8 = 120;
 pub const OID_E2: u8 = 121;
@@ -115,6 +116,7 @@ fn role_name(oid: u8) -> String {
         OID_LT => "lt".into(),
         OID_AV => "av".into(),
         OID_SX => "sx".into(),
+        OID_AX => "ax".into(),
         OID_EXIT => "exit".into(),
         OID_E1 => "e1".into(),
         OID_E2 => "e2".into(),

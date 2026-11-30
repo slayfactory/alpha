@@ -18,9 +18,9 @@ use super::jline::{JLine, JPar};
 use super::levels::{build_levels_far, pierce_tol, Level};
 use super::memo::{MoveKey, MoveMemo};
 use super::orders::{
-    cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_AV, OID_E1,
-    OID_E2, OID_EL, OID_EXIT, OID_LT, OID_NX, OID_RT, OID_STOP, OID_SX, OID_TRL, OID_TU, OID_TX,
-    TY_COND, TY_LIMIT, TY_MARKET, TY_STOP,
+    cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_AV, OID_AX,
+    OID_E1, OID_E2, OID_EL, OID_EXIT, OID_LT, OID_NX, OID_RT, OID_STOP, OID_SX, OID_TRL, OID_TU,
+    OID_TX, TY_COND, TY_LIMIT, TY_MARKET, TY_STOP,
 };
 use super::params::{
     ExitCfg, LevelCfg, PortCfg, SigCfg, N_UNITS, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP, U_TR,
@@ -2571,6 +2571,8 @@ struct Guard {
     av_d: i64,
     aw_ms: i64,
     av_q: VecDeque<(i64, i64)>,
+    /// `ax`: расстояние от входа (цена; 0 — выкл.).
+    ax_d: i64,
     /// `sx`: расстояние `sxk`·NATR (цена; 0 — выкл. или контекст не тот), конец окна (мс), текущая секунда и цена её последней сделки.
     sx_d: i64,
     sx_end: i64,
@@ -2614,6 +2616,7 @@ impl Guard {
             av_d: (ea * i128::from(ex.av_bps) / 10_000) as i64,
             aw_ms: ex.aw_s * 1000,
             av_q: VecDeque::new(),
+            ax_d: (ea * i128::from(ex.ax_pm) / 100_000) as i64,
             sx_d,
             sx_end: entry_ms + ex.sxw_min * 60_000,
             sec: NONE_MS,
@@ -2652,6 +2655,9 @@ impl Guard {
             } else {
                 self.loss_since = NONE_MS;
             }
+        }
+        if self.ax_d > 0 && self.e - p >= self.ax_d {
+            return Some(ExitKind::AgainstEntry);
         }
         if self.av_d > 0 {
             while self.av_q.back().is_some_and(|&(_, q)| q <= p) {
@@ -3112,6 +3118,7 @@ impl Pos {
             ExitKind::TimeNoTouch => (OID_TU, TY_COND, "tu"),
             ExitKind::LossTime => (OID_LT, TY_COND, "lt"),
             ExitKind::Adverse => (OID_AV, TY_COND, "av"),
+            ExitKind::AgainstEntry => (OID_AX, TY_COND, "ax"),
             ExitKind::Situational => (OID_SX, TY_COND, "sx"),
             ExitKind::Forced => (OID_EXIT, TY_MARKET, "forced: end of data"),
         };
