@@ -411,9 +411,10 @@ export function App() {
   useEffect(() => {
     if (S.run) return;
     let live = true;
+    if (idx && base.some(x => perOf(S.per)[2].includes(x.per))) setLabs(l => ({...l, [S.per]: perLabel(base, perOf(S.per))}));      // подпись своего периода помнится: после смены вкладки не ждёт загрузки
     for (const [k, , , dir] of TR_PER) if (k !== S.per && !labs[k]) fetch(dir + '/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (live && j) setLabs(l => ({...l, [k]: perLabel(j.trades.map((a: any[]) => rowOf(j.cols, a)), perOf(k))})); }).catch(() => {});
     return () => { live = false; };
-  }, [tbase]);
+  }, [tbase, base]);
   const [rv, setRv] = useState<ReviewSet | null>(null), [flt, setFlt] = useState<Flt>(FLT0);
   useEffect(() => {      // TK-805: «Разбор» набора — review.json рядом с index.json; нет файла или не тот набор — без класса и текста
     setRv(null); setFlt(FLT0);

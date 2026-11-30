@@ -18,11 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import position as P  # noqa: E402
 
+GMT4 = 4 * 3600      # время страницы — GMT+4
 MONTH_RU = {7: 'июль', 8: 'август', 9: 'сентябрь'}
 # классы минуса TK-798 (`tk798_losers.cls`); класс F («плюс только у движка») к исправленному движку TK-800 не относится — выход уже по стороне покупателя
 CLS_RU = {'S1': 'стоп без касания уровня', 'S2': 'стоп после касания', 'D1': 'лот 2 вышел у уровня после тейка лота 1', 'T': 'прочие с тейками',
           'R1': 'возврат, убыток = комиссия', 'R2': 'возврат, минус от лота 2', 'R3': 'возврат, лот 1 вошёл ниже порога', 'R4': 'возврат, лот 1 выше порога, выход выше входа'}
-XK_RU = {'stop': 'стоп', 'rt': 'rt', 'trail': 'трейл', 'take': 'тейки', 'other': 'прочее'}
+XK_RU = {'stop': 'стоп', 'rt': 'возврат к уровню', 'trail': 'трейл', 'take': 'тейки', 'other': 'прочее'}
 
 
 def load_facts(d):
@@ -104,7 +105,7 @@ def build(F, idx, texts):
     assert not miss, ('нет текста разбора', miss)
     out = {}
     for f in F:
-        m = datetime.datetime.fromtimestamp(f['entry_ms'] / 1000, datetime.timezone.utc).month      # месяц — по суткам входа UTC, как окна движка
+        m = datetime.datetime.fromtimestamp(f['entry_ms'] / 1000 + GMT4, datetime.timezone.utc).month      # месяц — по времени входа GMT+4, как время в таблице страницы
         t = texts[f['id']].strip()
         assert 'bps' not in t and ' bp' not in t, ('в тексте bps — владелец читает $ и %', f['id'])
         out[str(ids[f['id']])] = dict(fid=f['id'], m=m, xk=exit_kind(f), cls=cls(f), t=t)

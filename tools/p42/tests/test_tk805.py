@@ -75,3 +75,8 @@ def test_build_rejects_missing_text_bps_and_mismatch():
         R.build(F, idx, {'wa-001': 'x', 'wa-002': 'y'})
     with pytest.raises(AssertionError, match='нет сделки'):
         R.build(F + [fact('wa-003', sym='CUSDT')], idx_of(F), {'wa-001': 'x', 'wa-002': 'y', 'wa-003': 'z'})
+
+
+def test_month_by_gmt4():
+    F = [fact('wa-001', sym='AUSDT', ms=1785541260000)]      # 31.07.2026 23:41 UTC = 01.08 03:41 GMT+4
+    assert R.build(F, idx_of(F), {'wa-001': 'x'})['trades']['1000']['m'] == 8
