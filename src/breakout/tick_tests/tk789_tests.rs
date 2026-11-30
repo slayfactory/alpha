@@ -3,7 +3,7 @@
 //! Шорт: вход 100 в 1000 мс, уровень 99,7 (касание — сделка ≤ 99,7), NATR 0,5 % (1 NATR = 0,5).
 
 use super::*;
-use crate::breakout::params::parse_variant;
+use crate::breakout::params::{parse_variant, ExitCfg};
 use crate::breakout::tick::LevelCtx;
 
 fn short_lc(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, low24: f64) -> TickOut {
@@ -65,7 +65,7 @@ fn guard_keys_parse_validate_default_off_and_keep_the_params_debug_string() {
     }
     let (_, p) = parse_variant("x lt=5").expect("разбор");
     assert!(
-        super::cli::reject_tick_only(&p, "x lt=5").is_err(),
+        crate::breakout::cli::reject_tick_only(&p, "x lt=5").is_err(),
         "минутный движок отвергает"
     );
 }

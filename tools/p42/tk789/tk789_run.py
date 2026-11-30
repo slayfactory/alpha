@@ -3,7 +3,8 @@
   python3 tk789_run.py run <bin> <out> <набор>            — один вызов `breakout tick --graph` на окно, все варианты набора (6 потоков)
   python3 tk789_run.py gate <out>                          — вариант `r2` (ключи по умолчанию) = TK-800 out-fix1 байт в байт
   python3 tk789_run.py report <out> <json> [<facts>]       — таблица по PS-1102 (+ фильтр lo24 ≥ 10 % по фактам базы)
-Наборы: old — ключи, что уже есть в движке (tu, nx, zs, zs+zn); new — новые ключи TK-789 (lt, av, sx).
+Наборы: old — ключи, что уже есть в движке (tu, nx, zs, zs+zn); new — новые ключи TK-789 (lt, av, sx, ax); thesis — ls, cw (PS-1103).
+  Каталоги: <out> (old), <out>-new, <out>-thesis.
 Деньги — на позицию 1 500 $ (В-238: net движка × 3), проценты — от маржи 500 $; компаундинг 100 % — по суткам (п. 39)."""
 import csv
 import datetime
@@ -28,7 +29,10 @@ SETS = {
     "old": [("r2", R2)] + [(f"tu{t}", f"{R2} tu={t}") for t in (5, 15, 30, 60)] + [(f"nx{x}", f"{R2} nx={x}") for x in (1, 2, 3)]
     + [(f"zs{z}", f"{R2} zs={z}") for z in (1, 2, 3)] + [(f"zs{z}zn", f"{R2} zs={z} zn=1") for z in (2, 3)],
     "new": [("r2", R2)] + [(f"lt{t}", f"{R2} lt={t}") for t in (5, 15, 30)] + [(f"av{x}", f"{R2} av={x} aw=60") for x in (100, 150, 200)]
-    + [("sx10", f"{R2} sx=10 sxk=3 sxw=10")],
+    + [("sx10", f"{R2} sx=10 sxk=3 sxw=10")] + [(f"ax{x}", f"{R2} ax={x}") for x in (0.5, 1, 1.5, 2, 3)],
+    # поправка PS-1103: «тезис отменён» ключами, что уже есть в движке — верх зоны (`ls`) и хай подхода (`cw`)
+    "thesis": [("r2", R2)] + [(f"ls{k}", f"{R2} ls={k}") for k in (0.5, 1, 2)]
+    + [(f"cw{w}", f"{R2} cw={w} cl=0 ch=1000 cm=0.5") for w in (15, 60)],
 }
 HALVES = (("П1", "2026-01-01", "2026-04-30"), ("П2", "2026-05-01", "2026-09-24"))
 
@@ -128,7 +132,7 @@ def report(out, outj, facts=None):
                 labs.append(lab)
     for lab in labs:
         var = None
-        for root in (out, out + "-new"):
+        for root in (out, out + "-new", out + "-thesis"):
             var = var or trades(root, lab)
         if var is None:
             continue
