@@ -768,6 +768,9 @@ pub struct TSig {
     pub nxt: i64,
     /// TK-773b (`jw`): сигнал линии — порог срабатывания в раме (`линия + допуск`, первая сделка не ближе него к уровню); 0 — сигнал зоны. В кэш сигналов не пишется.
     pub lx: i64,
+    /// TK-800 (`ez`): ширина зоны сигнала (доля цены уровня ×1e8, `zone_at` минуты `t`) — верхний край зоны для проверки цены входа; 0 — нет (сигнал линии).
+    /// В кэш сигналов не пишется: после чтения кэша `breakout tick` заполняет его по `zone_at`.
+    pub zone: i64,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -2038,6 +2041,7 @@ pub fn signals_for_coin(
                         c.t as usize,
                     ),
                     lx: c.lx,
+                    zone: if c.lx == 0 { dmax } else { 0 },
                 });
                 ctrs[j].signals[half_of_day(day)] += 1;
             }
@@ -2305,6 +2309,8 @@ pub struct LevelCtx {
     pub rp_from: Option<(usize, usize)>,
     /// TK-787 (`rp`): касание уровня внутри задержки сигнал → заполнение — (время первой сделки не ниже `lp`, была ли сделка не ниже `lp + tb`); заполняет вход по ленте, сделки позже заполнения не читаются.
     pub pre: Option<(i64, bool)>,
+    /// TK-800 (`rd`, D1): время первого исполненного тейка другого лота позиции — с него порог возврата `rt` = уровень (при `rk`); `None` — нет / ключ выключен.
+    pub tk_ext: Option<i64>,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -2385,6 +2391,7 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         nxt: sg.nxt,
         rp_from: ex.rt_p.then(|| (usize::from(sg.day), sg.idx as usize + 1)),
         pre: None,
+        tk_ext: None,
     }
 }
 
@@ -2573,6 +2580,9 @@ struct Pos {
     rt_ms: i64,
     /// TK-772 (`rk`): после первого исполненного тейка порог возврата — сам уровень (расстояние 0), а не `lp − rt_d`.
     rt_k: bool,
+    /// TK-800 (`rd`, D1): время первого тейка другого лота позиции (`i64::MAX` — нет) и признак «уже наступило».
+    tk_ext: i64,
+    pos_tk: bool,
     touched_ms: i64,
     broke: bool,
     below_since: i64,
@@ -2755,6 +2765,8 @@ impl Pos {
             rt_d: dist(ex.rt_f_pm),
             rt_ms: ex.rt_s * 1000,
             rt_k: ex.rt_k,
+            tk_ext: lc.and_then(|l| l.tk_ext).unwrap_or(i64::MAX),
+            pos_tk: false,
             touched_ms: NONE_MS,
             broke: false,
             below_since: NONE_MS,
@@ -2930,7 +2942,7 @@ impl Pos {
 
     /// TK-772 (`rk`): действующая глубина возврата — после первого тейка 0 (порог — уровень), иначе `rt_d`.
     fn rt_dist(&self) -> i64 {
-        if self.rt_k && self.next_tp > 0 {
+        if self.rt_k && (self.next_tp > 0 || self.pos_tk) {
             0
         } else {
             self.rt_d
@@ -3031,6 +3043,7 @@ impl Pos {
         if self.rt_k
             && filled0 == 0
             && self.next_tp > 0
+            && !self.pos_tk
             && self.ord_on
             && self.rt_d > 0
             && self.touched_ms != NONE_MS
@@ -3172,6 +3185,28 @@ impl Pos {
 
     /// §13.19: выход по времени (`tt/tb`) и при возврате за уровень (`rf/rs`); «пересекли» — сделка `p ≥ L`.
     fn level_exit(&mut self, ms: i64, p: i64) -> Option<ExitKind> {
+        // TK-800 (`rd`, D1): тейк другого лота позиции исполнен — порог возврата этого лота тоже уровень (условная заявка, если уже стоит, переносится)
+        if !self.pos_tk && ms >= self.tk_ext {
+            self.pos_tk = true;
+            if self.rt_k
+                && self.next_tp == 0
+                && self.ord_on
+                && self.rt_d > 0
+                && self.touched_ms != NONE_MS
+            {
+                let mut e = OrdEv::new(
+                    ms,
+                    EV_REPRICE,
+                    OID_RT,
+                    TY_COND,
+                    self.s * self.lp,
+                    self.rem,
+                    "position take",
+                );
+                e.aux = self.rt_ms;
+                self.ord.push(e);
+            }
+        }
         if self.touched_ms == NONE_MS && p >= self.lp {
             self.touched_ms = ms;
             if self.ord_on {
@@ -3517,7 +3552,11 @@ fn sim_tail_e(
     let mut lim: Option<(i64, i64, i64)> = None;
     let mut tl_info: Option<(i64, i64)> = None;
     let mut maker_exit = false;
-    while let Some((ms, px, _)) = next() {
+    // TK-800 (`xs`): рыночный выход исполняет только сделка стороны выхода — у шорта покупатель-агрессор (`bm = false`, аск), у лонга продавец (`bm = true`);
+    // сработавший выход ждёт такую сделку не раньше прихода заявки (`pending`). `xs = 0` — любая сделка (до TK-800).
+    let x_bm = s > 0;
+    while let Some((ms, px, bm)) = next() {
+        let fills_x = !ex.x_side || bm == x_bm;
         let d = (ms / DAY_MS) as usize;
         while cur_day < d {
             marks.push((cur_day, s * last.1));
@@ -3534,8 +3573,14 @@ fn sim_tail_e(
             }
             // `tl = 2`: к приходу приказа цена уже строго за ним — приказ маркетабелен и исполняется как рыночный выход v21 (тейкер по сделке, с проскальзыванием)
             if ex.tl == 2 && arrival > lpx {
-                exit = Some((ms, p, ExitKind::Trail));
-                break;
+                if fills_x {
+                    exit = Some((ms, p, ExitKind::Trail));
+                    break;
+                }
+                // TK-800 (`xs`): маркетабельный приказ — рыночный выход первой сделкой стороны выхода
+                pending = Some((ms, ExitKind::Trail));
+                lim = None;
+                continue;
             }
             lim = Some((lpx, live, i64::MIN));
             if pos.ord_on && !pos.lim {
@@ -3543,7 +3588,7 @@ fn sim_tail_e(
             }
             pos.lim = true;
             if let Some((due, kind)) = pending {
-                if ms >= due {
+                if ms >= due && fills_x {
                     exit = Some((ms, p, kind));
                     break;
                 }
@@ -3555,7 +3600,7 @@ fn sim_tail_e(
             }
             if pending.is_none() {
                 if let Some(kind) = pos.on_trade(ms, p) {
-                    if ex.lat_exit_ms > 0 {
+                    if ex.lat_exit_ms > 0 || !fills_x {
                         pending = Some((ms + ex.lat_exit_ms, kind));
                     } else {
                         exit = Some((ms, p, kind));
@@ -3566,7 +3611,7 @@ fn sim_tail_e(
             continue;
         }
         if let Some((due, kind)) = pending {
-            if ms >= due {
+            if ms >= due && fills_x {
                 exit = Some((ms, p, kind));
                 break;
             }
@@ -3593,7 +3638,7 @@ fn sim_tail_e(
                 continue;
             }
             // TK-669: «всё взято» — лимитки уже исполнены, выхода (и его задержки) нет
-            if ex.lat_exit_ms > 0 && kind != ExitKind::Takes {
+            if (ex.lat_exit_ms > 0 || !fills_x) && kind != ExitKind::Takes {
                 pending = Some((ms + ex.lat_exit_ms, kind));
                 continue;
             }
@@ -3682,6 +3727,16 @@ pub fn simulate_tick(
     ))
 }
 
+/// TK-800 (`rd`, D1): заполнение лота — (время входа, цена входа в раме, размер, цена общего стопа `s2`).
+type LotFill = (i64, i64, i64, Option<i64>);
+
+/// TK-800 (`rd`, D1): время первого исполненного тейка лота (`None` — лота нет или тейков не было).
+fn first_take(t: Option<&TickOut>) -> Option<i64> {
+    t.filter(|t| t.takes > 0)
+        .and_then(|t| t.legs.first())
+        .map(|l| l.ms)
+}
+
 /// Причина отказа входа по ленте (§13.16).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryRej {
@@ -3697,6 +3752,8 @@ pub enum EntryRej {
     NoTick,
     /// TK-660 (`ek`): порог E(k) на уровне или за ним уже при постановке — приказ не ставится.
     NoRoom,
+    /// TK-800 (`ez`): цена-заменитель входа дальше верхнего края зоны сигнала — правило зоны вход не берёт.
+    Zone,
 }
 
 /// Решение о входе для сигнала (§13.16).
@@ -3759,15 +3816,35 @@ pub fn entry_decision(
     if !ex.tape_entry() {
         return EntryDec::Next;
     }
-    entry_at(
-        src,
-        sym,
-        side,
-        usize::from(sig.day),
-        sig.ms + ex.lat_ms,
-        sig.lp,
+    zone_top(
+        entry_at(
+            src,
+            sym,
+            side,
+            usize::from(sig.day),
+            sig.ms + ex.lat_ms,
+            sig.lp,
+            ex,
+        ),
+        sig,
         ex,
     )
+}
+
+/// TK-800 (`ez`, верх зоны): вход лота 1 сигнала зоны по цене `p0` (рама), чьё расстояние от уровня `(lp − p0)/|lp|` (×1e8, как у `first_signal`) больше ширины зоны
+/// сигнала `TSig::zone`, — отказ `Zone` (у шорта: цена-заменитель выше `L·(1 + e)`). Сигнал линии и сигнал без ширины зоны не проверяются.
+pub fn zone_top(dec: EntryDec, sig: &TSig, ex: &ExitCfg) -> EntryDec {
+    match dec {
+        EntryDec::Fill { p0, .. }
+            if ex.ez
+                && sig.lx == 0
+                && sig.zone > 0
+                && mul_div(sig.lp - p0, SCALE, sig.lp.abs()) > i128::from(sig.zone) =>
+        {
+            EntryDec::Reject(EntryRej::Zone)
+        }
+        d => d,
+    }
 }
 
 /// Вход по ленте на момент `t` (мс от 01.09; сутки файла — `day`) при цене уровня `lp` (рама): цена-заменитель — последняя сделка
@@ -4732,7 +4809,11 @@ pub fn late_entry(
         }
     }
     let t = t_dec + ex.lat_ms;
-    entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex)
+    zone_top(
+        entry_at(src, sym, side, (t / DAY_MS) as usize, t, sig.lp, ex),
+        sig,
+        ex,
+    )
 }
 
 /// TK-773b: решение условного входа для журнала заявок — (цена условия, вердикт, момент события, причина).
@@ -5136,7 +5217,7 @@ pub fn run_tick_xb(
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
-                    let t1 = sim_fill_mem(
+                    let mut t1 = sim_fill_mem(
                         src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, None,
                     );
                     if maker {
@@ -5185,6 +5266,9 @@ pub fn run_tick_xb(
                         let stop2 = ex
                             .s2
                             .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip));
+                        // TK-800 (`rd`, D1): заполнения лотов (вход, цена, размер, стоп) — для пересчёта с тейком другого лота
+                        let mut fills: [Option<LotFill>; 3] =
+                            [Some((ms, p0, lot_n, None)), None, None];
                         match l2 {
                             Lot2Dec::Fill {
                                 ms: m2,
@@ -5192,6 +5276,7 @@ pub fn run_tick_xb(
                                 immediate,
                             } => {
                                 res.lot2[usize::from(!immediate)] += 1;
+                                fills[1] = Some((m2, q0, lot2_n, stop2));
                                 tr2 = Some(sim_fill_mem(
                                     src, &sym.name, m2, q0, side, units, ex, lc, lot2_n,
                                     entry_slip, stop2,
@@ -5207,10 +5292,49 @@ pub fn run_tick_xb(
                                 lot2_trace(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d1);
                             l3_ord = Some((sg.lp - d1, l3, m3, why3));
                             if let Lot2Dec::Fill { ms: m3, p0: q3, .. } = l3 {
+                                fills[2] = Some((m3, q3, lot3_n, stop2));
                                 tr3 = Some(sim_fill_mem(
                                     src, &sym.name, m3, q3, side, units, ex, lc, lot3_n,
                                     entry_slip, stop2,
                                 ));
+                            }
+                        }
+                        // TK-800 (`rd`, D1): возврат к уровню после тейка любого лота позиции — лот пересчитывается со временем первого тейка других лотов, пока
+                        // времена не перестанут меняться. Решения о лотах 2, 3 (по выходу лота 1) не пересчитываются: ход лота меняется только после тейка другого
+                        // лота, а тот исполняется после своего заполнения.
+                        if ex.rt_d1 && ex.rt_k {
+                            let mut ext: [Option<i64>; 3] = [None; 3];
+                            for _ in 0..4 {
+                                let ft = [
+                                    first_take(Some(&t1)),
+                                    first_take(tr2.as_ref()),
+                                    first_take(tr3.as_ref()),
+                                ];
+                                let mut changed = false;
+                                for (i, fl) in fills.iter().enumerate() {
+                                    let Some((m, q, n, sp)) = *fl else {
+                                        continue;
+                                    };
+                                    let x = (0..3).filter(|&j| j != i).filter_map(|j| ft[j]).min();
+                                    if x == ext[i] {
+                                        continue;
+                                    }
+                                    ext[i] = x;
+                                    changed = true;
+                                    let lci = LevelCtx { tk_ext: x, ..lc };
+                                    let o = sim_fill_mem(
+                                        src, &sym.name, m, q, side, units, ex, lci, n, entry_slip,
+                                        sp,
+                                    );
+                                    match i {
+                                        0 => t1 = o,
+                                        1 => tr2 = Some(o),
+                                        _ => tr3 = Some(o),
+                                    }
+                                }
+                                if !changed {
+                                    break;
+                                }
                             }
                         }
                         if maker && ex.keep_orders {

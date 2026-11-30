@@ -329,6 +329,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
                 ws: b[44] != 0,
                 nxt: i64_at(45),
                 lx: 0,
+                zone: 0,
             }
         })
         .collect();

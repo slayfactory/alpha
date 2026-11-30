@@ -503,6 +503,7 @@ pub const KINDS: &[Kind] = &[
             ("ek", Int, Some("0")),
             ("xb", Milli, Some("0")),
             ("e1t", Int, Some("0")),
+            ("ez", Flag, None),
         ],
     ),
     k(
@@ -685,6 +686,7 @@ pub const KINDS: &[Kind] = &[
             ("rs", Int, Some("0")),
             ("rk", Flag, Some("0")),
             ("rp", Flag, Some("0")),
+            ("rd", Flag, Some("0")),
         ],
     ),
     k(
@@ -767,6 +769,7 @@ pub const KINDS: &[Kind] = &[
             ("slip", Int, None),
             ("latx", Int, None),
             ("best", Flag, None),
+            ("xs", Flag, None),
         ],
     )),
 ];

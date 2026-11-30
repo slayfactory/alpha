@@ -134,6 +134,7 @@ fn sig(i: u64) -> TSig {
         ws: i % 2 == 1,
         nxt: -(i as i64) * 7_654_321 - 1,
         lx: 0,
+        zone: 0,
     }
 }
 
