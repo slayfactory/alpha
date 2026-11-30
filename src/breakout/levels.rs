@@ -429,7 +429,9 @@ fn build_levels_impl(
     // TK-747 (`lm`, В-197): модель «основной / внутренние уровни каскада» — статусы пивотов (прокол, выход по часовому закрытию) по цене и минутам монеты
     let owner = cfg.lm != 0;
     // TK-774 (`kd`): мёртвая зона пробитого пивота — только в модели `lm = 1` (статусы пивотов `Pstat`)
-    let kd = cfg.kd && owner;
+    let kd = owner && cfg.kd == 1;
+    // TK-783 (`kd = 2`): пробитый пивот (признак `brk`) только выбрасывается — из свободных и из членов живых уровней; групп не отменяет
+    let kx = owner && cfg.kd == 2;
     let tick = if cfg.pp || cfg.lz || owner {
         sym.tick()
     } else {
@@ -486,6 +488,8 @@ fn build_levels_impl(
                     t < now_u && i64::from(t) + lwin >= now
                 }
             });
+        } else if kx {
+            free.retain(|p| young(p) && brk(&mut st, p) >= now_u);
         } else {
             free.retain(|p| young(p));
         }
@@ -559,7 +563,12 @@ fn build_levels_impl(
                         }
                     }
                 }
-                live[li].members.retain(|p| st.get(p).1 >= now_u);
+                // `kd = 2`: пробитый член (прокол или закрытие) выбрасывается; иначе — только вышедший по закрытию
+                if kx {
+                    live[li].members.retain(|p| brk(&mut st, p) >= now_u);
+                } else {
+                    live[li].members.retain(|p| st.get(p).1 >= now_u);
+                }
                 if live[li].members.len() != before {
                     if live[li].members.len() < cfg.n {
                         levels[id].end = now_u;

@@ -1097,3 +1097,101 @@ fn kd_requires_lm_and_changes_the_cache_key() {
     assert_ne!(cfg_key_text(&on.sig), cfg_key_text(&off.sig));
     assert!(!cfg_key_text(&off.sig).contains("kd"));
 }
+
+// ───────────────────────── kd = 2: пробитый пивот только выбрасывается (TK-783) ─────────────────────────
+
+/// USELESS 04–05.11: пивот A (бар 1) проколот (пара 3–4), B (бар 7) и C (бар 10) — свежие пивоты на той же цене после прокола
+fn useless_world() -> Cols {
+    kd_world(
+        14,
+        &[
+            (1, TOP),
+            (2, AFTER),
+            (3, WICK),
+            (4, WICK),
+            (5, AFTER),
+            (7, TOP),
+            (8, AFTER),
+            (10, TOP),
+            (11, AFTER),
+        ],
+    )
+}
+
+#[test]
+fn kd2_drops_the_pierced_pivot_and_the_fresh_pair_builds_a_level() {
+    // kd = 0: B строит уровень сквозь проколотый A (как #54 USELESS 05.11 05:20)
+    let off = levels_of(useless_world(), &kd_keys("0", &[]), Side::Long);
+    assert_eq!(off[0].born as usize, (HB + 9) * 60);
+    // kd = 1: A — маркер мёртвой зоны на l суток, сетапа нет вовсе
+    assert!(levels_of(useless_world(), &kd_keys("1", &[]), Side::Long).is_empty());
+    // kd = 2: A выброшен — на B уровня нет (один свежий пивот), на C — уровень {B, C}
+    let on = kd_keys("2", &[]);
+    for (w, side) in [
+        (useless_world(), Side::Long),
+        (mirror(&useless_world(), 200.0), Side::Short),
+    ] {
+        let lv = levels_of(w, &on, side);
+        assert_eq!(lv.len(), 1, "{side:?}");
+        assert_eq!(lv[0].born as usize, (HB + 12) * 60, "на C");
+        assert_eq!(lv[0].segs[0].1, px(100.0));
+        let mut m = lv[0].mem[0].clone();
+        m.sort_unstable();
+        let b = |i: usize| (HB + i) as u32;
+        assert_eq!(m.iter().map(|x| x.0).collect::<Vec<_>>(), vec![b(7), b(10)]);
+    }
+    // пробитый проколом внутренний пивот в группу не входит: 100,15 прокалывает 100,00 — пары нет (только `lm = 1`, без закола: kd = 0 — уровень с внутренним)
+    let w = || pivots_world(100.0, 100.15, None);
+    let lm = |kd: &str| with_keys(&[("lm", "1"), ("kd", kd)]);
+    assert_eq!(levels_of(w(), &lm("0"), Side::Long).len(), 1);
+    assert!(levels_of(w(), &lm("2"), Side::Long).is_empty());
+}
+
+#[test]
+fn kd2_a_level_ended_by_a_pierce_does_not_veto_a_fresh_pair() {
+    // мир `kd_a_level_ended…`: L = {A 100,15; B 100,00}, B проколот (бары 8–9), C (бар 12) на цене B. kd = 1 — нового уровня нет; kd = 2 — B выброшен, {C, A} строит уровень, как kd = 0
+    let w = || {
+        kd_world(
+            16,
+            &[
+                (1, (100.15, 99.75)),
+                (2, AFTER),
+                (4, TOP),
+                (5, AFTER),
+                (8, WICK),
+                (9, WICK),
+                (12, TOP),
+                (13, AFTER),
+            ],
+        )
+    };
+    let off = levels_of(w(), &kd_keys("0", &[]), Side::Long);
+    let on = levels_of(w(), &kd_keys("2", &[]), Side::Long);
+    assert_eq!(on.len(), 2);
+    assert_eq!(
+        on.iter()
+            .map(|l| (l.born, l.end, l.why))
+            .collect::<Vec<_>>(),
+        off.iter()
+            .map(|l| (l.born, l.end, l.why))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn kd2_is_its_own_cache_key_and_kd_stays_0_1_2() {
+    let (k0, k1, k2) = (kd_keys("0", &[]), kd_keys("1", &[]), kd_keys("2", &[]));
+    let t = |p: &Params| cfg_key_text(&p.sig);
+    assert!(t(&k1).contains(",kd=true"), "kd = 1 — прежний отпечаток");
+    assert!(t(&k2).contains(",kd=2"));
+    assert_ne!(t(&k0), t(&k2));
+    let mut p = lv_params();
+    for (k, v) in KD_BASE {
+        p.set(k, v).expect("ключ");
+    }
+    p.set("kd", "3").expect("ключ");
+    assert!(p.validate().is_err(), "kd = 3");
+    let mut p = lv_params();
+    p.set("kd", "2").expect("ключ");
+    assert!(p.validate().is_err(), "kd = 2 без lm = 1");
+}

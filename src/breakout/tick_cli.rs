@@ -919,7 +919,7 @@ pub(super) fn compute(
             super::tick::PK_MINUTE_KILLED.load(Relaxed)
         );
     }
-    if vs.iter().any(|(_, p)| p.sig.lv.kd) {
+    if vs.iter().any(|(_, p)| p.sig.lv.kd != 0) {
         eprintln!(
             "TK-774: мёртвая зона (kd) отменила групп пивотов {}",
             super::levels::KD_CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
