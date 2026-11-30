@@ -47,6 +47,10 @@ def stats(tr):
         t = [x for x in tr if lo <= x[0] <= hi]
         m = M.metrics([x[0] - lo for x in t], [x[1] for x in t], hi - lo + 1)
         m["nt"] = sum(1 for x in t if x[2] >= 1)
+        nets = [x[1] for x in t]                       # PS-1096: Шарп по сделкам (среднее / станд. откл. net, ddof = 1, не годовой)
+        mu = sum(nets) / len(nets) if nets else 0.0
+        sd = (sum((v - mu) ** 2 for v in nets) / (len(nets) - 1)) ** 0.5 if len(nets) > 1 else 0.0
+        m["tsharpe"] = mu / sd if sd > 1e-9 else None
         res[name] = m
     return res
 
@@ -56,7 +60,8 @@ def line(label, st):
     for k in ("M1", "M2", "all"):
         m = st[k]
         sh = "—" if m["sharpe"] is None else f"{m['sharpe']:.1f}"
-        out.append(f"{k}: N {m['n']} целевых {m['nt']} Σ {m['sum']:.1f} $ Шарп {sh} просадка {m['dd']:.1f} $ ({m['ddp']:.0f} % маржи) перехай {m['gap']} сут.")
+        ts = "—" if m["tsharpe"] is None else f"{m['tsharpe']:.3f}"
+        out.append(f"{k}: N {m['n']} целевых {m['nt']} Σ {m['sum']:.1f} $ Шарп {sh} (по сделкам {ts}) просадка {m['dd']:.1f} $ ({m['ddp']:.0f} % маржи) перехай {m['gap']} сут.")
     return "\n  ".join(out)
 
 
