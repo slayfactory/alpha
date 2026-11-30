@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# TK-803: добавить сутки к наблюдению вперёд R2 (L-567) и базы 0221 на живом движке. Одна команда на сутки (srv):
+#   systemd-run --unit=tk803-day --collect -p Nice=10 -p CPUQuota=600% -p MemoryMax=40G bash /data/p42-tk803/code/tk803_day.sh [D]
+# D — последние ЗАВЕРШЁННЫЕ сутки UTC (по умолчанию вчера). Окно растёт: T0 05.11 … D (дерево и кэш — заново, `tk794_n2_prep.sh`), счёт — `breakout tick` живого
+# движка /data/p42-live/bin/alpha, отчёт 25.11 … D → <окно>/out/report.md, /data/p42-tk803/report-latest.md, /data/p42-tk803/tk803.sqlite (tk803_tot / _day / _trade).
+# Кэш и дерево предыдущих окон удаляются после успеха (out/ остаётся). Один движок счёта за раз: при чужом `breakout tick` — отказ.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+PREP=$HERE/tk794_n2_prep.sh; [ -e "$PREP" ] || PREP=$HERE/archive/tk794_n2_prep.sh       # на srv код лежит одним каталогом
+ROOT=${ROOT:-/data/p42-tk803}
+BIN=${BIN:-/data/p42-live/bin/alpha}
+LO=${LO:-2026-11-25}
+T0=${T0:-2026-11-05}
+D=${1:-$(date -u -d yesterday +%F)}
+W=$ROOT/w-$D
+LOG=$ROOT/day.log
+mkdir -p "$ROOT"
+say() { echo "$(date -u +%FT%TZ) $D $*" | tee -a "$LOG"; }
+fail() { say "FAIL $*"; exit 1; }
+[ -s "$W/out/report.md" ] && { say "уже посчитано: $W/out/report.md"; exit 0; }
+pgrep -f "breakout tick" > /dev/null && fail "идёт чужой счёт (breakout tick) — один движок за раз"
+rm -rf "$W"
+say "подготовка окна $T0 … $D"
+T0=$T0 R=$W bash "$PREP" "$D" || fail "prep: $(grep FAIL "$W/prep.log" | tail -1)"
+say "счёт: $(readlink -f "$BIN")"
+python3 "$HERE/tk803_fwd.py" run "$BIN" "$W" "$T0" || fail "run"
+python3 "$HERE/tk803_fwd.py" report "$W" "$LO" "$D" "$ROOT/tk803.sqlite" > /dev/null || fail "report"
+cp "$W/out/report.md" "$ROOT/report-latest.md"
+for old in "$ROOT"/w-*; do
+  [ "$old" != "$W" ] && [ -d "$old/n2" ] && rm -rf "$old/n2" "$old/list"
+done
+say "готово: $ROOT/report-latest.md ($(python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); print(m["md5"][:8], m["sec"], "s")' "$W/out/run.json"))"
