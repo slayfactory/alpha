@@ -1,0 +1,762 @@
+//! TK-790 (`breakout grid`): совместная сетка входов П-42 §13.84 одним проходом, в памяти, без файлов на клетку.
+//!
+//! Что общее и считается один раз на набор уровней (tf, k, d, n_bounce, tau):
+//! - уровни и кандидат-минуты — движком (`candidates_group`) одним «широким» заданием (самые мягкие пороги сетки: natr_min, t1h, t24, зона e = максимум, окна нет);
+//!   фильтры сетки (natr_min, t1h, t24, окно fw/fx, зона e) в `candidates_group_fun` — условия выдачи, состояние уровня от них не зависит
+//!   (`level_state_key` их обнуляет), поэтому клетка = фильтр по таблице кандидат-минут с теми же предикатами;
+//! - сигнал кандидат-минуты (`first_signal`) для каждой ступени зоны e — по одному разу;
+//! - исход сигнала (вход, лоты, выходы, P&L) — настоящим `run_tick_xb` на одном сигнале (портфель пуст — сделка принимается), по одному разу на (сигнал, e2).
+//!
+//! На клетку остаётся: отбор записей таблицы по порогам (целочисленные ранги) и проход портфеля по готовым исходам (те же правила, что в `run_tick_xb`:
+//! уровень израсходован, монета занята, пауза монеты, общая пауза, потолок позиций P), без выделений памяти на клетку. Результат — компактная запись на клетку
+//! (по отрезкам суток: N, N целевых = сделки с хотя бы одним тейком, Σ P&L, пик/дно/просадка кривой закрытий).
+//! Гейт: `--dump` пишет `trades.csv` клетки в формате `breakout tick` — байт в байт против обычного прогона (`tools/p42/tk790_gate.py`).
+
+use super::data::{self, Sym, MIN_MS, SCALE};
+use super::levels::{build_levels_far, next_px};
+use super::memo::MoveMemo;
+use super::params::{parse_variant_on, Params, SigCfg};
+use super::store::{StoreOpts, TickStore};
+use super::tick::{
+    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick_xb, TSig,
+    TradeSrc, ZipSrc, DAY_MS,
+};
+use super::{par_map, Side};
+use anyhow::{bail, Context, Result};
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::fmt::Write as _;
+use std::fs;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use std::time::Instant;
+
+/// Оси сетки (протокол §13.84, этап 1). Порядок значений — по возрастанию (ранги порогов).
+pub const E: [f64; 5] = [0.05, 0.1, 0.15, 0.2, 0.3];
+pub const E2: [f64; 4] = [0.0, 0.03, 0.05, 0.1];
+pub const NATR: [f64; 4] = [0.1, 0.2, 0.3, 0.4];
+pub const T1H: [f64; 5] = [0.3, 0.4, 0.5, 0.6, 0.7];
+pub const T24: [f64; 3] = [20.0, 50.0, 100.0];
+pub const FW: [usize; 3] = [30, 60, 120];
+pub const FX: [usize; 5] = [240, 300, 400, 600, 900];
+/// Варианты окна от пивота: 0 — правило выключено (`fw = 0`, `fx` не определён), далее `fw × fx`.
+pub const NW: usize = 16;
+
+fn pm(x: f64) -> i64 {
+    (x * 1000.0).round() as i64
+}
+
+fn win_of(wi: usize) -> (usize, usize) {
+    if wi == 0 {
+        (0, 0)
+    } else {
+        (FW[(wi - 1) / 5], FX[(wi - 1) % 5])
+    }
+}
+
+/// Ключи клетки в строке варианта `breakout tick` (для гейта).
+pub fn cell_keys(ei: usize, e2i: usize, ni: usize, ti: usize, t24i: usize, wi: usize) -> String {
+    let mut s = format!(
+        "e={} e2={} natr_min={} t1h={} t24={}",
+        E[ei], E2[e2i], NATR[ni], T1H[ti], T24[t24i]
+    );
+    let (fw, fx) = win_of(wi);
+    if fw == 0 {
+        s.push_str(" fw=0 fx=0 ft=1 fc=1");
+    } else {
+        let _ = write!(s, " fw={fw} fx={fx}");
+    }
+    s
+}
+
+pub struct GridOpts {
+    pub cache: PathBuf,
+    pub trades: PathBuf,
+    pub symbols: Option<String>,
+    pub out: PathBuf,
+    pub threads: usize,
+    pub cap_gb: usize,
+    pub store: Option<StoreOpts>,
+    pub graph: PathBuf,
+    /// Файл наборов уровней: строка `<id> ключ=значение …`.
+    pub levels: PathBuf,
+    /// Отрезки суток входа (сутки от T0 окна, включительно): метрики считаются по каждому отдельно.
+    pub segs: Vec<(i64, i64)>,
+    /// Файл клеток для выгрузки сделок: строка `<метка> <id набора> e e2 natr t1h t24 win` (индексы осей).
+    pub dump: Option<PathBuf>,
+}
+
+/// Строка таблицы кандидат-минут «широкого» задания.
+struct Row {
+    level: u32,
+    t: u32,
+    nv: i64,
+    t1h: i64,
+    t24: i64,
+    set: u32,
+    ext: u32,
+    /// Бит `i` — минута проходит зону ступени `E[i]`.
+    zmask: u8,
+    sig: [Option<TSig>; 5],
+}
+
+/// Запись отсортированного списка сигналов ступени e: признаки отбора клетки — целые.
+#[derive(Clone, Copy)]
+struct Ent {
+    ms: i64,
+    slot: u32,
+    lid: u32,
+    /// Минут от экстремума пивота до минуты сигнала.
+    w: i32,
+    sym: u16,
+    rn: u8,
+    r1: u8,
+    r24: u8,
+    setok: bool,
+}
+
+struct Outcome {
+    ok: bool,
+    hard: bool,
+    kind: &'static str,
+    sym: u16,
+    level: u32,
+    sig_min: u32,
+    sig_ms: i64,
+    entry_ms: i64,
+    exit_ms: i64,
+    entry_px: i64,
+    takes: u32,
+    gross: f64,
+    fees: f64,
+    funding: f64,
+    net: f64,
+}
+
+struct Open {
+    exit_ms: i64,
+    sym: usize,
+    hard: bool,
+}
+
+struct Scratch {
+    busy: Vec<bool>,
+    cool: Vec<i64>,
+    cpause: Vec<i64>,
+    streak: Vec<usize>,
+    cons: Vec<u32>,
+    epoch: u32,
+    gstops: VecDeque<i64>,
+    open: Vec<Open>,
+    pass: Vec<u32>,
+    acc: Vec<u32>,
+    seg_tr: Vec<Vec<(i64, f64)>>,
+}
+
+impl Scratch {
+    fn new(nsym: usize, nlid: usize, nseg: usize) -> Scratch {
+        Scratch {
+            busy: vec![false; nsym],
+            cool: vec![0; nsym],
+            cpause: vec![0; nsym],
+            streak: vec![0; nsym],
+            cons: vec![0; nlid],
+            epoch: 0,
+            gstops: VecDeque::new(),
+            open: Vec::new(),
+            pass: Vec::new(),
+            acc: Vec::new(),
+            seg_tr: vec![Vec::new(); nseg],
+        }
+    }
+}
+
+/// Метрики отрезка суток по одной клетке.
+#[derive(Clone, Copy, Default)]
+struct SegM {
+    n: u32,
+    nt: u32,
+    sum: f64,
+    peak: f64,
+    trough: f64,
+    dd: f64,
+}
+
+struct Ctx<'a> {
+    syms: &'a [Sym],
+    src: &'a ZipSrc,
+    side: Side,
+    base: Params,
+}
+
+/// Исход сигнала: настоящий `run_tick_xb` на одном сигнале (портфель пуст — сделка принимается; нет исхода — сделки нет).
+fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig) -> Outcome {
+    let r = run_tick_xb(
+        cx.syms,
+        std::slice::from_ref(sg),
+        cx.side,
+        &p.exit,
+        &p.port,
+        cx.src,
+        p.mk,
+        p.ek,
+        p.xb,
+    );
+    match r.trades.first() {
+        Some(t) => Outcome {
+            ok: true,
+            hard: t.kind == super::trade::ExitKind::HardStop,
+            kind: t.kind.name(),
+            sym: t.sym,
+            level: t.level,
+            sig_min: t.sig_min,
+            sig_ms: t.sig_ms,
+            entry_ms: t.entry_ms,
+            exit_ms: t.exit_ms,
+            entry_px: t.entry_px,
+            takes: t.takes,
+            gross: t.gross,
+            fees: t.fees,
+            funding: t.funding,
+            net: t.net,
+        },
+        None => Outcome {
+            ok: false,
+            hard: false,
+            kind: "",
+            sym: 0,
+            level: 0,
+            sig_min: 0,
+            sig_ms: 0,
+            entry_ms: 0,
+            exit_ms: 0,
+            entry_px: 0,
+            takes: 0,
+            gross: 0.0,
+            fees: 0.0,
+            funding: 0.0,
+            net: 0.0,
+        },
+    }
+}
+
+fn zone_lo_of(lp: i64, dmax: i64) -> i64 {
+    lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1
+}
+
+/// Таблица кандидат-минут монеты для «широкого» задания: значения правил и сигнал на каждой ступени зоны.
+fn coin_rows(sym: &Sym, si: u16, cfg: &SigCfg, side: Side, src: &dyn TradeSrc, dmax: &[i64; 5]) -> Vec<Row> {
+    let levels = build_levels_far(sym, &cfg.lv, side);
+    let mut outs = vec![Vec::new()];
+    let mut fg = vec![[0u64; 4]];
+    candidates_group(sym, &levels, &[cfg], side, &mut outs, &mut fg);
+    let cands = outs.pop().unwrap_or_default();
+    if cands.is_empty() {
+        return Vec::new();
+    }
+    let Some(live) = gate_unit(sym, cfg) else {
+        return Vec::new();
+    };
+    let s = side.s();
+    let mut rows: Vec<Row> = cands
+        .iter()
+        .map(|c| {
+            let t = c.t as usize;
+            let lv = &levels[c.level as usize];
+            let seg = lv.segs.partition_point(|x| x.0 as usize <= t).saturating_sub(1);
+            let hi = if s > 0 { sym.h[t] } else { -sym.l[t] };
+            let mut zmask = 0u8;
+            for (i, d) in dmax.iter().enumerate() {
+                if hi >= zone_lo_of(c.lp, *d) {
+                    zmask |= 1 << i;
+                }
+            }
+            Row {
+                level: c.level,
+                t: c.t,
+                nv: i64::from(live[t - 1]),
+                t1h: sym.pq[t] - sym.pq[t - 60],
+                t24: sym.pq[t] - sym.pq[t - 1440],
+                set: lv.fresh_at(seg) as u32,
+                ext: lv.ext_at(seg) as u32,
+                zmask,
+                sig: [None; 5],
+            }
+        })
+        .collect();
+    let mut by_day: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, c) in cands.iter().enumerate() {
+        by_day.entry(c.t as usize / 1440).or_default().push(i);
+    }
+    for (day, idxs) in by_day {
+        let Some(ticks) = src.day(&sym.name, day) else {
+            continue;
+        };
+        for i in idxs {
+            let c = cands[i];
+            let (from, to) = minute_range(&ticks, c.t as usize);
+            let nxt = next_px(&levels, s, c.lp, c.t as usize);
+            for (e, d) in dmax.iter().enumerate() {
+                if rows[i].zmask >> e & 1 == 0 {
+                    continue;
+                }
+                if let Some((k, dist)) = first_signal(&ticks, from, to, s, c.lp, *d, cfg.color) {
+                    rows[i].sig[e] = Some(TSig {
+                        ms: day as i64 * DAY_MS + i64::from(ticks[k].off()),
+                        sym: si,
+                        level: c.level,
+                        dist,
+                        t: c.t,
+                        day: day as u16,
+                        idx: k as u32,
+                        lp: c.lp,
+                        far: c.far,
+                        ws: false,
+                        nxt,
+                        lx: 0,
+                    });
+                }
+            }
+        }
+    }
+    rows
+}
+
+fn rank(v: i64, thr: &[i64]) -> u8 {
+    thr.iter().filter(|&&x| v >= x).count() as u8
+}
+
+/// Таблица набора уровней: списки сигналов по ступеням зоны (в порядке движка) и слоты исходов.
+struct Table {
+    ent: [Vec<Ent>; 5],
+    slot_sig: Vec<TSig>,
+    nlid: usize,
+    rows: usize,
+}
+
+fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr) -> Table {
+    let mut slot_sig: Vec<TSig> = Vec::new();
+    let mut tmp: [Vec<(i64, u32, u16, u32, Ent)>; 5] = Default::default();
+    let mut lid = 0u32;
+    let mut last: Option<(u16, u32)> = None;
+    let mut nrows = 0usize;
+    for rows in &rows_by_coin {
+        for r in rows {
+            nrows += 1;
+            let sym = r.sig.iter().flatten().next().map(|s| s.sym);
+            let Some(sym) = sym else { continue };
+            if last != Some((sym, r.level)) {
+                if last.is_some() {
+                    lid += 1;
+                }
+                last = Some((sym, r.level));
+            }
+            let (rn, r1, r24) = (
+                if r.nv >= 0 { rank(r.nv, &thr.natr) } else { 0 },
+                rank(r.t1h, &thr.t1h),
+                rank(r.t24, &thr.t24),
+            );
+            let mut slots: [Option<(u32, u32)>; 5] = [None; 5];
+            for e in 0..5 {
+                let Some(sg) = r.sig[e] else { continue };
+                let slot = match slots[..e].iter().flatten().find(|x| x.0 == sg.idx) {
+                    Some(x) => x.1,
+                    None => {
+                        slot_sig.push(sg);
+                        (slot_sig.len() - 1) as u32
+                    }
+                };
+                slots[e] = Some((sg.idx, slot));
+                tmp[e].push((
+                    sg.ms,
+                    sg.dist,
+                    sg.sym,
+                    sg.level,
+                    Ent {
+                        ms: sg.ms,
+                        slot,
+                        lid,
+                        w: (i64::from(r.t) - i64::from(r.ext)) as i32,
+                        sym: sg.sym,
+                        rn,
+                        r1,
+                        r24,
+                        setok: r.t >= r.set,
+                    },
+                ));
+            }
+        }
+    }
+    let nlid = if last.is_some() { lid as usize + 1 } else { 0 };
+    let mut ent: [Vec<Ent>; 5] = Default::default();
+    for e in 0..5 {
+        // порядок движка: `sort_tsigs` — (время, расстояние, монета, уровень)
+        tmp[e].sort_unstable_by_key(|x| (x.0, x.1, x.2, x.3));
+        ent[e] = tmp[e].iter().map(|x| x.4).collect();
+    }
+    Table {
+        ent,
+        slot_sig,
+        nlid,
+        rows: nrows,
+    }
+}
+
+struct Thr {
+    natr: Vec<i64>,
+    t1h: Vec<i64>,
+    t24: Vec<i64>,
+}
+
+impl Thr {
+    fn new() -> Thr {
+        let u = |f: f64| (f * 1e6 * 1e5).round() as i64;
+        Thr {
+            natr: NATR.iter().map(|&x| pm(x) * 1000).collect(),
+            t1h: T1H.iter().map(|&x| u(x)).collect(),
+            t24: T24.iter().map(|&x| u(x)).collect(),
+        }
+    }
+}
+
+/// Проход портфеля по списку `sc.pass` (номера записей `ents`): правила `run_tick_xb` при `reentry = 0`, `zn = 0`, `pr = 0`, `pw = 0`.
+fn run_pass(sc: &mut Scratch, ents: &[Ent], pc: &super::params::PortCfg, out: &dyn Fn(u32) -> &'_ Outcome) {
+    sc.epoch += 1;
+    sc.busy.fill(false);
+    sc.cool.fill(0);
+    sc.cpause.fill(0);
+    sc.streak.fill(0);
+    sc.gstops.clear();
+    sc.open.clear();
+    sc.acc.clear();
+    let mut gpause = 0i64;
+    let mn = |m: usize| m as i64 * MIN_MS;
+    for pi in 0..sc.pass.len() {
+        let en = ents[sc.pass[pi] as usize];
+        let t = en.ms;
+        while !sc.open.is_empty() && sc.open[0].exit_ms <= t {
+            let o = sc.open.remove(0);
+            sc.busy[o.sym] = false;
+            sc.cool[o.sym] = o.exit_ms + mn(pc.cool_min);
+            if o.hard {
+                sc.streak[o.sym] += 1;
+                if sc.streak[o.sym] >= pc.m_stops {
+                    sc.cpause[o.sym] = o.exit_ms + mn(pc.mm_min);
+                    sc.streak[o.sym] = 0;
+                }
+                sc.gstops.push_back(o.exit_ms);
+                while let Some(&f) = sc.gstops.front() {
+                    if o.exit_ms >= f + mn(pc.w_min) {
+                        sc.gstops.pop_front();
+                    } else {
+                        break;
+                    }
+                }
+                if sc.gstops.len() >= pc.s_glob {
+                    if pc.ww_min > 0 {
+                        gpause = o.exit_ms + mn(pc.ww_min);
+                    }
+                    sc.gstops.clear();
+                }
+            } else {
+                sc.streak[o.sym] = 0;
+            }
+        }
+        let si = en.sym as usize;
+        if sc.cons[en.lid as usize] == sc.epoch {
+            continue;
+        }
+        if pc.busy && sc.busy[si] {
+            continue;
+        }
+        if t < sc.cool[si] || t < sc.cpause[si] {
+            continue;
+        }
+        if t < gpause {
+            continue;
+        }
+        if sc.open.len() >= pc.p {
+            continue;
+        }
+        let o = out(en.slot);
+        if !o.ok {
+            continue;
+        }
+        sc.cons[en.lid as usize] = sc.epoch;
+        sc.busy[si] = true;
+        // `open.sort_by_key(exit_ms)` стабильна: новая запись — после равных
+        let at = sc.open.partition_point(|x| x.exit_ms <= o.exit_ms);
+        sc.open.insert(
+            at,
+            Open {
+                exit_ms: o.exit_ms,
+                sym: si,
+                hard: o.hard,
+            },
+        );
+        sc.acc.push(en.slot);
+    }
+}
+
+/// Метрики отрезков по принятым сделкам прохода.
+fn seg_metrics(sc: &mut Scratch, segs: &[(i64, i64)], out: &dyn Fn(u32) -> &'_ Outcome, res: &mut [SegM]) {
+    for r in res.iter_mut() {
+        *r = SegM::default();
+    }
+    for v in sc.seg_tr.iter_mut() {
+        v.clear();
+    }
+    for &slot in &sc.acc {
+        let o = out(slot);
+        let d = o.entry_ms / DAY_MS;
+        for (k, &(lo, hi)) in segs.iter().enumerate() {
+            if d >= lo && d <= hi {
+                res[k].n += 1;
+                res[k].nt += u32::from(o.takes >= 1);
+                res[k].sum += o.net;
+                sc.seg_tr[k].push((o.exit_ms, o.net));
+            }
+        }
+    }
+    for (k, v) in sc.seg_tr.iter_mut().enumerate() {
+        v.sort_by_key(|x| x.0);
+        let (mut cum, mut peak, mut trough, mut run, mut dd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        for &(_, net) in v.iter() {
+            cum += net;
+            run = run.max(cum);
+            peak = peak.max(cum);
+            trough = trough.min(cum);
+            dd = dd.max(run - cum);
+        }
+        res[k].peak = peak;
+        res[k].trough = trough;
+        res[k].dd = dd;
+    }
+}
+
+fn push_cell(buf: &mut Vec<u8>, ls: u16, key: [u8; 6], res: &[SegM]) {
+    buf.extend_from_slice(&ls.to_le_bytes());
+    buf.extend_from_slice(&key);
+    for r in res {
+        buf.extend_from_slice(&(r.n as u16).to_le_bytes());
+        buf.extend_from_slice(&(r.nt as u16).to_le_bytes());
+        for v in [r.sum, r.peak, r.trough, r.dd] {
+            buf.extend_from_slice(&v.to_le_bytes());
+        }
+    }
+}
+
+/// Строки сделок клетки — как `breakout tick` (`write_outputs`), для гейта «байт в байт».
+fn trades_csv(syms: &[Sym], acc: &[u32], out: &dyn Fn(u32) -> &'_ Outcome) -> String {
+    use super::data::START_DAY;
+    let mut t = String::from(
+        "sym,level,sig_min,entry_min,exit_min,entry_px_e8,kind,takes,gross,fees,funding,net,entry_day,sig_ms,entry_ms,exit_ms\n",
+    );
+    for &slot in acc {
+        let x = out(slot);
+        let _ = writeln!(
+            t,
+            "{},{},{},{},{},{},{},{},{:.6},{:.6},{:.6},{:.6},{},{},{},{}",
+            syms[x.sym as usize].name,
+            x.level,
+            x.sig_min,
+            x.entry_ms / MIN_MS,
+            x.exit_ms / MIN_MS,
+            x.entry_px,
+            x.kind,
+            x.takes,
+            x.gross,
+            x.fees,
+            x.funding,
+            x.net,
+            x.entry_ms / DAY_MS - data::START_DAY as i64,
+            x.sig_ms,
+            x.entry_ms,
+            x.exit_ms
+        );
+    }
+    let _ = START_DAY;
+    t
+}
+
+type DumpKey = (String, [usize; 6]);
+
+fn load_dump(path: &Path) -> Result<HashMap<DumpKey, String>> {
+    let mut m = HashMap::new();
+    for line in fs::read_to_string(path)?.lines() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() != 8 {
+            continue;
+        }
+        let mut k = [0usize; 6];
+        for (i, v) in f[2..].iter().enumerate() {
+            k[i] = v.parse()?;
+        }
+        m.insert((f[1].to_string(), k), f[0].to_string());
+    }
+    Ok(m)
+}
+
+pub fn run(o: GridOpts) -> Result<()> {
+    let t0 = Instant::now();
+    let base = super::tick_cli::base_of(Some(&o.graph))?;
+    if base.port.reentry != 0 || base.port.zn != 0 || base.port.pr != 0 || base.port.pw_ms != 0 {
+        bail!("grid: портфель с reentry / zn / pr / pw не поддержан");
+    }
+    if base.exit.keep_orders {
+        bail!("grid: keep_orders не поддержан");
+    }
+    let only: Option<Vec<String>> = o.symbols.as_ref().map(|s| s.split(',').map(str::to_string).collect());
+    let files = data::cache_files(&o.cache, only.as_deref())?;
+    let syms = data::load_files(&files, o.threads);
+    let mut syms = syms?;
+    let n_ex = data::attach_ex_ticks(&mut syms, &o.cache)?;
+    let _ = n_ex;
+    let store = o
+        .store
+        .as_ref()
+        .map(|so| TickStore::open(so).map(Arc::new))
+        .transpose()
+        .context("склад сделок")?;
+    let mut src = ZipSrc::new(o.trades.clone(), o.cap_gb << 30).with_memo(MoveMemo::from_env());
+    if let Some(st) = &store {
+        src = src.with_store(Arc::clone(st));
+    }
+    eprintln!(
+        "загружено символов {} за {:.1} с",
+        syms.len(),
+        t0.elapsed().as_secs_f64()
+    );
+    let side = Side::Short;
+    let cx = Ctx {
+        syms: &syms,
+        src: &src,
+        side,
+        base: base.clone(),
+    };
+    fs::create_dir_all(&o.out)?;
+    let dump = match &o.dump {
+        Some(p) => load_dump(p)?,
+        None => HashMap::new(),
+    };
+    let levels_text = fs::read_to_string(&o.levels)?;
+    let mut cells_f = fs::File::create(o.out.join("cells.bin"))?;
+    let thr = Thr::new();
+    let nseg = o.segs.len();
+    let mut ls_n = 0u16;
+    let mut total_cells = 0u64;
+    for line in levels_text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let tl = Instant::now();
+        let ls_id = line.split_whitespace().next().unwrap_or("").to_string();
+        let keys: String = line.split_whitespace().skip(1).collect::<Vec<_>>().join(" ");
+        // широкое задание: самые мягкие пороги сетки, зона e — максимум, окна нет
+        let sup_line = format!(
+            "{ls_id} {keys} natr_min={} t1h={} t24={} e={} fw=0 fx=0 ft=1 fc=1",
+            NATR[0], T1H[0], T24[0], E[4]
+        );
+        let (_, p_sup) = parse_variant_on(&sup_line, &cx.base).with_context(|| sup_line.clone())?;
+        let cfg = p_sup.sig.clone();
+        let track = cfg.track_pm * 1000;
+        let mut dmax = [0i64; 5];
+        for (i, e) in E.iter().enumerate() {
+            let mut p_e = cfg.clone();
+            p_e.e_pm = pm(*e);
+            dmax[i] = p_e.zone_e8(-1).unwrap_or((pm(*e) * 1000).min(track));
+        }
+        // параметры выхода по e2 (портфель и выходы не зависят от остальных осей)
+        let mut p_e2: Vec<Params> = Vec::new();
+        for e2 in E2 {
+            let l = format!("{ls_id} {keys} e2={e2}");
+            p_e2.push(parse_variant_on(&l, &cx.base).with_context(|| l.clone())?.1);
+        }
+        let idx: Vec<usize> = (0..syms.len()).collect();
+        let rows_by_coin = par_map(&idx, o.threads, |&i| {
+            coin_rows(&syms[i], i as u16, &cfg, side, &src, &dmax)
+        });
+        let t_rows = tl.elapsed().as_secs_f64();
+        let tab = build_table(rows_by_coin, &thr);
+        let nslots = tab.slot_sig.len();
+        let outs: Vec<Vec<OnceLock<Outcome>>> = (0..E2.len())
+            .map(|_| (0..nslots).map(|_| OnceLock::new()).collect())
+            .collect();
+        let t_tab = tl.elapsed().as_secs_f64();
+        let pc = p_e2[0].port.clone();
+        let jobs: Vec<(usize, usize, usize, usize)> = (0..NATR.len())
+            .flat_map(|n| {
+                (0..T1H.len()).flat_map(move |t| {
+                    (0..T24.len()).flat_map(move |t24| (0..NW).map(move |w| (n, t, t24, w)))
+                })
+            })
+            .collect();
+        let chunks = par_map(&jobs, o.threads, |&(ni, ti, t24i, wi)| {
+            let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
+            let mut buf: Vec<u8> = Vec::with_capacity(E.len() * E2.len() * (8 + nseg * 36));
+            let (fw, fx) = win_of(wi);
+            let mut res = vec![SegM::default(); nseg];
+            for ei in 0..E.len() {
+                let ents = &tab.ent[ei];
+                sc.pass.clear();
+                for (k, en) in ents.iter().enumerate() {
+                    let ok = usize::from(en.rn) > ni
+                        && usize::from(en.r1) > ti
+                        && usize::from(en.r24) > t24i
+                        && (wi == 0
+                            || (en.setok && en.w >= fw as i32 && en.w <= fx as i32));
+                    if ok {
+                        sc.pass.push(k as u32);
+                    }
+                }
+                for e2i in 0..E2.len() {
+                    let outf = |slot: u32| -> &Outcome {
+                        outs[e2i][slot as usize]
+                            .get_or_init(|| compute_outcome(&cx, &p_e2[e2i], &tab.slot_sig[slot as usize]))
+                    };
+                    run_pass(&mut sc, ents, &pc, &outf);
+                    seg_metrics(&mut sc, &o.segs, &outf, &mut res);
+                    push_cell(
+                        &mut buf,
+                        ls_n,
+                        [ei as u8, e2i as u8, ni as u8, ti as u8, t24i as u8, wi as u8],
+                        &res,
+                    );
+                    if let Some(label) = dump.get(&(ls_id.clone(), [ei, e2i, ni, ti, t24i, wi])) {
+                        let d = o.out.join("dump").join(label);
+                        let _ = fs::create_dir_all(&d);
+                        let _ = fs::write(d.join("short-trades.csv"), trades_csv(&syms, &sc.acc, &outf));
+                    }
+                }
+            }
+            buf
+        });
+        let t_jobs = tl.elapsed().as_secs_f64();
+        let mut ncell = 0u64;
+        for c in &chunks {
+            cells_f.write_all(c)?;
+            ncell += (c.len() / (8 + nseg * 36)) as u64;
+        }
+        total_cells += ncell;
+        let n_out: usize = outs.iter().map(|v| v.iter().filter(|x| x.get().is_some()).count()).sum();
+        eprintln!(
+            "набор {ls_id} (№{ls_n}): записей {} → слотов {nslots}, исходов посчитано {n_out}, клеток {ncell}; строки {t_rows:.1} с, таблица {:.1} с, клетки {:.1} с, итого {:.1} с (с начала {:.0} с)",
+            tab.rows,
+            t_tab - t_rows,
+            t_jobs - t_tab,
+            tl.elapsed().as_secs_f64(),
+            t0.elapsed().as_secs_f64()
+        );
+        ls_n += 1;
+    }
+    cells_f.flush()?;
+    if let Some(m) = src.move_memo() {
+        eprintln!("{}", m.summary());
+    }
+    eprintln!(
+        "готово: наборов {ls_n}, клеток {total_cells}, {:.1} с",
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
