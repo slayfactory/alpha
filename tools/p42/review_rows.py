@@ -4,7 +4,7 @@
   python3 review_rows.py <каталог прогона> <метка> <первые сутки ISO> <последние сутки ISO> [<ключи> <бинарь> <md5>]
     → <каталог>/res/trades.json (№ сделок с 1000, период D30), <каталог>/meta.json, <каталог>/summary.json; печатает «сделок, Σ $».
 
-Сделки — окна wc (03.10–13.11) и n1 (14.11–24.11) прогона, отобранные по суткам входа (UTC, как `entry_day` движка). Признаки — `tk741_cluster.features` (только минутки ≤ t−1); кластер — ближайший центр
+Сделки — окна wc (с суток `lo`, TK-791: 25.09–13.11; зачёт окна — с 03.10, раньше — wb) и n1 (14.11–24.11) прогона, отобранные по суткам входа (UTC, как `entry_day` движка). Признаки — `tk741_cluster.features` (только минутки ≤ t−1); кластер — ближайший центр
 уже подогнанных кластеров TK-741 (`res/cluster.json`: mu, sd, центры z; кластеры не пересчитываются, «найдено на этих данных» на сделки набора не распространяется).
 """
 from __future__ import annotations
@@ -22,10 +22,13 @@ import tk741_cluster as C  # noqa: E402
 from review_cells import CID, WINS  # noqa: E402
 
 I0 = 1000      # № сделок набора в index.json (прежние — 0…531)
+WC_FIRST = "2026-09-15"      # wc: T0 = 01.09, движок торгует с суток T0 + 14 (`GRID_START_DAY`)
 
 
 def main(root, tag, lo, hi, keys="", binp="", md5=""):
-    parts = [T.read_win("nt", w, d="%s/trades/%s-%s" % (root, tag, "sel" if w == "wc" else "n1"), cid=CID) for w in WINS]
+    if T.sm.day_of(lo) < T.sm.day_of(WC_FIRST):                            # TK-791: wc считает с суток T0 + 14 (15.09), зачёт окна — с 03.10; сделки 25.09–02.10 лежат в файле wc (n1 — своё окно с 14.11, ему «lo» не даём)
+        raise SystemExit("--lo %s раньше первых суток движка wc (%s)" % (lo, WC_FIRST))
+    parts = [T.read_win("nt", w, d="%s/trades/%s-%s" % (root, tag, "sel" if w == "wc" else "n1"), cid=CID, lo=lo if w == "wc" else None) for w in WINS]
     a = T.A.concat(parts)
     lo_d, hi_d = T.sm.day_of(lo), T.sm.day_of(hi)
     sel = np.nonzero((a["eday"] >= lo_d) & (a["eday"] <= hi_d))[0]

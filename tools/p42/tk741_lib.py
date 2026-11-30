@@ -32,14 +32,14 @@ def run_dir(stage, win):
     return "%s/tk741-%s-%s" % (TRADES, stage, part)
 
 
-def read_win(stage, win, d=None, cid=None):
+def read_win(stage, win, d=None, cid=None, lo=None):
     """Сделки клетки этапа в зачётных сутках окна + цена уровня и данные уровня из `*-sigsx.csv` (ключ — монета, номер уровня, сигнал).
-    `d`, `cid` (TK-745) — каталог прогона и номер клетки другого прогона (`review_loop.sh`); по умолчанию — этапы TK-741."""
+    `d`, `cid` (TK-745) — каталог прогона и номер клетки другого прогона (`review_loop.sh`); по умолчанию — этапы TK-741. `lo` (TK-791) — первые сутки входа ISO, если раньше зачёта окна (`tk736_an.read_cell`)."""
     d = d or run_dir(stage, win)
     cid = cid or CID[stage]
     p = os.path.join(d, win, "%d-trades.csv" % cid)
     t0 = json.load(open(os.path.join(d, "t0.json"), encoding="utf-8"))[win]
-    a = A.read_cell(p, t0, win)
+    a = A.read_cell(p, t0, win, lo)
     sx = {}
     with open(os.path.join(d, win, "%d-sigsx.csv" % cid), encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):

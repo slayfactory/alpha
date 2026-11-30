@@ -51,10 +51,11 @@ def b9_cids():
     return [(n, d[n]) for n in B_NAMES]
 
 
-def read_cell(path, t0_ms, win):
-    """Сделки одного файла в зачётных сутках окна: `sm.read_trades` + level, sig_min, entry_min, exit_min (колонки файла)."""
+def read_cell(path, t0_ms, win, lo=None):
+    """Сделки одного файла в зачётных сутках окна: `sm.read_trades` + level, sig_min, entry_min, exit_min (колонки файла).
+    `lo` (TK-791, ISO) — раньше первых зачётных суток окна: сделки с этих суток входа (движок пишет их с суток T0 + 14; «Сделки» берут wc с 25.09, не с 03.10); позже — не действует."""
     a = sm.read_trades(path, t0_ms)
-    lo, hi = sm.WINDOWS[win][0], sm.WINDOWS[win][1]
+    lo, hi = min(lo, sm.WINDOWS[win][0]) if lo else sm.WINDOWS[win][0], sm.WINDOWS[win][1]
     m = sm.in_days(a, sm.day_of(lo), sm.day_of(hi))
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
