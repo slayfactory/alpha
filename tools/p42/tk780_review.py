@@ -18,7 +18,10 @@ import json
 import os
 import sys
 
-STAKE = 500.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position  # noqa: E402
+
+STAKE = position.ENGINE_USD      # номинал движка (В-238: $ здесь — движка; на страницах × 3 = позиция 1 500 $)
 REV = '/data/p42-review'
 PAGE = '/data/pages/ml/data'
 GMT4 = dt.timezone(dt.timedelta(hours=4))

@@ -22,12 +22,13 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import position  # noqa: E402
 import tk741_lib as T  # noqa: E402
 
 A, L = T.A, T.L
 DB = T.ROOT + "/tk741.sqlite"
 SEED = 20261127
-BAND, TOUCH_PCT, STAKE = 0.003, 0.001, 500.0
+BAND, TOUCH_PCT, STAKE = 0.003, 0.001, position.ENGINE_USD      # STAKE — номинал движка (В-238)
 FEATS = ["r15", "r60", "r240", "rv60", "near", "touch", "age", "turn", "stab", "hi24", "lo24", "btc60"]
 LOGF, LOG1P = {"rv60", "turn", "hi24", "lo24"}, {"touch", "age", "stab"}
 OUT = []

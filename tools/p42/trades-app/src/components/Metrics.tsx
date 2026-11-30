@@ -1,10 +1,12 @@
-// TK-748: метрики сделки под графиком (вместо пояснений и блока признаков сетапа): P&L, R:R, МПП, МПУ — $ и % от ставки 500 $; метод — в подсказке.
+// TK-748: метрики сделки под графиком (вместо пояснений и блока признаков сетапа): P&L, R:R, МПП, МПУ — $ на позицию 1 500 $ и % от маржи 500 $ (В-238); метод — в подсказке.
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
-import {STAKE, type TradeMetrics} from '@/lib/metrics';
+import {type TradeMetrics} from '@/lib/metrics';
+import {POS} from '@/lib/position';
 import {money, num} from '@/lib/fmt';
 
 const MP_TIP = 'Кривая сделки = закрытые части + плавающее открытых, до комиссий, от первого исполнения входа до последнего выхода, на фактически открытом размере в каждый момент (e1, затем e2; тейки уменьшают размер). Путь — минутные минимум / максимум (минута целиком внутри неизменной позиции; на неполной минуте — открытие / закрытие внутри интервала) и цены исполнений; не тики.';
-const pct = (v: number) => num(v / STAKE * 100, 2, true) + ' %';
+const pct = (v: number) => num(v / POS.margin * 100, 2, true) + ' %';
+const OF = ` $ — на ${POS.label}; % — от маржи ${POS.margin} $.`;
 
 export function Metrics({pnl, mt}: {pnl: number; mt: TradeMetrics | null}) {
   const tile = (k: string, label: string, val: string, sub: string, tip: string) => (
@@ -16,12 +18,12 @@ export function Metrics({pnl, mt}: {pnl: number; mt: TradeMetrics | null}) {
     </Tooltip>);
   return (
     <div data-f="metrics" className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-2 mob:grid-cols-2">
-      {tile('pnl', 'P&L', money(pnl, 2) + ' $', pct(pnl), 'Результат сделки после комиссий; % — от ставки 500 $.')}
+      {tile('pnl', 'P&L', money(pnl, 2) + ' $', pct(pnl), 'Результат сделки после комиссий;' + OF)}
       {tile('rrp', 'R:R план', mt?.rrPlan == null ? '—' : num(mt.rrPlan, 2), '', 'Плановое: средняя дистанция тейков лестницы от входа (веса — доли заявок) к дистанции начального стопа (веса — размеры частей).')}
       {tile('rr', 'R:R факт', mt?.rr == null ? '—' : num(mt.rr, 2), '', 'Фактическое: P&L сделки (после комиссий) к убытку на стопе.')}
-      {tile('sl', 'Убыток на стопе', mt?.risk == null ? '—' : money(-mt.risk, 2) + ' $', mt?.risk == null ? '' : pct(-mt.risk), 'Что стоила бы сделка, если бы обе части вышли по начальным стопам: убыток частей на стопах плюс комиссии; % — от ставки 500 $.')}
-      {tile('mpp', 'МПП', mt ? money(mt.mpp, 2) + ' $' : '—', mt ? pct(mt.mpp) : '', MP_TIP + ' МПП — наибольшее значение кривой (максимальная плавающая прибыль). % — от ставки 500 $.')}
-      {tile('mpu', 'МПУ', mt ? money(mt.mpu, 2) + ' $' : '—', mt ? pct(mt.mpu) : '', MP_TIP + ' МПУ — наименьшее значение кривой (максимальный плавающий убыток). % — от ставки 500 $.')}
+      {tile('sl', 'Убыток на стопе', mt?.risk == null ? '—' : money(-mt.risk, 2) + ' $', mt?.risk == null ? '' : pct(-mt.risk), 'Что стоила бы сделка, если бы обе части вышли по начальным стопам: убыток частей на стопах плюс комиссии;' + OF)}
+      {tile('mpp', 'МПП', mt ? money(mt.mpp, 2) + ' $' : '—', mt ? pct(mt.mpp) : '', MP_TIP + ' МПП — наибольшее значение кривой (максимальная плавающая прибыль).' + OF)}
+      {tile('mpu', 'МПУ', mt ? money(mt.mpu, 2) + ' $' : '—', mt ? pct(mt.mpu) : '', MP_TIP + ' МПУ — наименьшее значение кривой (максимальный плавающий убыток).' + OF)}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 Использование: <venv>/bin/python tk593_page.py <template.html> <выход: каталог страницы> [features.json]
 TK-770 (29.11): «Эквити» — только прогоны review_loop из data/equity/runs.json (tools/p42/eq_runs.py) и блоки; варианты, веер и их данные со страницы убраны (код и данные — в git и на srv).
 Пишет <каталог>/index.html (страница статическая: после правки JSON — запустить сборку ещё раз).
+В-238: деньги страницы — position.py (позиция 1 500 $, маржа 500 $), вшиваются как window.P42_POS (метка /*__POS__*/ шаблона).
 TK-696: вкладка «Цели TK-598» убрана (владелец 23.11: «удаляй»); данные целей и схема — docs/archive/page-8090-removed-tabs-2026-11-22/.
 TK-606: вкладка «Признаки» — features.json (по умолчанию <каталог>/data/features.json; источник — tools/p42/ml_features.json, схема ml_features.schema.json,
 плюс проверки: ссылки src ∈ sources, имена признаков не повторяются, у набора «идёт» нет цифр).
@@ -14,6 +15,9 @@ import os
 import sys
 
 import jsonschema
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position  # noqa: E402     # В-238: позиция 1 500 $, маржа 500 $ — единственный источник (window.P42_POS)
 
 tpl_path, out_dir = sys.argv[1:3]
 features_path = sys.argv[3] if len(sys.argv) > 3 else f"{out_dir}/data/features.json"
@@ -50,7 +54,7 @@ def main():
     app_v = str(int(os.path.getmtime(app_js))) if os.path.exists(app_js) else ""
     trades_js = open(os.path.join(HERE, "tk741_trades.js"), encoding="utf-8").read().replace("/*__TRADESV__*/''", repr(app_v))
     assert os.path.exists(app_js), "нет trades-app/trades.js: сначала tools/p42/trades-app/build.sh и ml_page_update.sh (кладёт dist на srv)"
-    parts = {"/*__TRADESJS__*/": trades_js, "/*__FEATURES__*/": blob(features)}
+    parts = {"/*__TRADESJS__*/": trades_js, "/*__FEATURES__*/": blob(features), "/*__POS__*/null": blob(position.page())}
     assert all(tpl.count(k) == 1 for k in parts), "шаблон: метки данных"
     html = tpl
     for k, v in parts.items():

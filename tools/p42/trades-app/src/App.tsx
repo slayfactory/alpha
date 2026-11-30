@@ -10,6 +10,7 @@ import {Fills} from '@/components/Fills';
 import {Metrics} from '@/components/Metrics';
 import {Review} from '@/components/Review';
 import {STAKE, tradeMetrics} from '@/lib/metrics';
+import {POS, usd} from '@/lib/position';
 import {GRPS, GRP_RU, GRP_TIP, type Grp} from '@/lib/orders';
 import {TFS, decode, type Minutes} from '@/lib/bars';
 import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
@@ -28,8 +29,10 @@ const TR_PER: [string, string, string[]][] = [['d30', '', ['D30']]];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
-const SUB = 'шорт, база без выхода по времени · после комиссий · 500 $ на сделку · время GMT+4 · кластеры найдены на этих данных';
+const SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
 type Row = Record<string, any>;
+// В-238: строка сделки из описи (index.json / sw.json, $ движка на номинал 500 $) — P&L сразу в $ на позицию 1 500 $ (× POS.scale); дальше страница считает только в них
+const rowOf = (cols: string[], a: any[]): Row => { const R: Row = {}; cols.forEach((c, k) => { R[c] = a[k]; }); R.pnl = usd(R.pnl); return R; };
 const cellLab = 'mob:before:mb-px mob:before:block mob:before:text-[11.5px] mob:before:font-normal mob:before:text-muted-foreground mob:before:content-[attr(data-lab)]';
 const mobRow = 'mob:grid mob:grid-cols-2 mob:gap-x-3 mob:gap-y-1 mob:py-2.5';
 const mobCell = 'mob:whitespace-normal mob:p-0 mob:text-left';
@@ -331,17 +334,17 @@ export function App() {
       .then(x => { if (live) setIdx(x); }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
   }, [tbase]);
-  const base: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => { const R: Row = {}; idx.cols.forEach((c: string, k: number) => { R[c] = a[k]; }); return R; }) : [], [idx]);
+  const base: Row[] = useMemo(() => idx ? idx.trades.map((a: any[]) => rowOf(idx.cols, a)) : [], [idx]);
   const [SW, setSW] = useState<any>(null), [sw, setSw] = useState<Sw | null>(null);
   useEffect(() => {
     setSW(null); setSw(null);
     if (!idx || S.run) return;      // TK-776 M2: у прогона «Конструктора» (data/runs/<метка>/trades) sw.json нет — без запроса (404 в консоли)
-    fetch(`${tbase}/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(j.gate.sum - base.reduce((z, x) => z + x.pnl, 0)) < 0.01) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
+    fetch(`${tbase}/sw.json?v=${idx.v}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.gate && j.gate.ok && j.gate.n === base.length && Math.abs(usd(j.gate.sum) - base.reduce((z, x) => z + x.pnl, 0)) < 0.01 * POS.scale) { setSW(j); setSw(liveOf(j)); } }).catch(() => {});
   }, [idx, base]);      // sw.json другого прогона, чем набор страницы (n, Σ не совпали), — переключатели не показываются
   const rows: Row[] = useMemo(() => {
     if (!SW || !sw || same(sw, liveOf(SW))) return base;
     const byI = new Map(base.map(x => [x.i, x]));
-    return select(SW, sw).map(k => { const a = SW.trades[k]; if (byI.has(a[0])) return byI.get(a[0])!; const R: Row = {}; idx.cols.forEach((c: string, j: number) => { R[c] = a[j]; }); return R; });
+    return select(SW, sw).map(k => { const a = SW.trades[k]; return byI.get(a[0]) || rowOf(idx.cols, a); });
   }, [SW, sw, base]);
   const wasOpen = useRef<number | null>(null);
   const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)

@@ -1,6 +1,6 @@
 """TK-620 (§13.31 п. 4): risk:reward клетки/базы по склеенным сделкам — печатается, не ворота (требование критика 19.11).
   python tk620_rr.py --root /data/p42-tk599/out --cell L_base=c53a116125b39:long --cell S_base=c10fbba7be522:short [--out <отчёт.md>]
-Каталоги — `<root>/<окно>/<ячейка>/<side>-trades.csv`; сделки — зачётные сутки (`short_autopsy_base.spliced_rows`); P&L сделки = gross − fees ($ при позиции 500 $, маржа при плече 2 = 250 $).
+Каталоги — `<root>/<окно>/<ячейка>/<side>-trades.csv`; сделки — зачётные сутки (`short_autopsy_base.spliced_rows`); P&L сделки = gross − fees ($ движка на номинал 500 $; % — от маржи 500 $ позиции 1 500 $, В-238; прежде — 250 $).
 `rr_stats(rows)` — функция для `stops_redesign.py`."""
 import argparse
 import os
@@ -9,9 +9,10 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position  # noqa: E402
 import short_autopsy_base as sb  # noqa: E402
 
-MARGIN = 250.0                       # 500 $ / плечо 2
+MARGIN = position.MARGIN_ENGINE_USD   # В-238: % — от маржи 500 $ позиции 1 500 $ ($ здесь — движка, номинал 500 $)
 STOP_KINDS = ("stop", "nt")          # выходы «стоп» (`HardStop`, в т.ч. стоп от уровня/за проторговкой) и «отмена сценария до касания» (`nt`)
 
 

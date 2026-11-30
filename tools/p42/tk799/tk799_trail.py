@@ -8,7 +8,8 @@ TK-801 (PS-1101, P-42 §13.87): S1, C14, W3 вне отбора, исправл�
   python3 tk799_trail.py oos-gate <out>          — база = `/data/p42-tk800/out-fix1/<окно>/r2` байт в байт (→ out/gate.txt)
   python3 tk799_trail.py oos-report <out> [json] — период и месяц × вариант, Δ к базе, парный бутстреп по сделкам, Холм, вердикт PS-1101
 Окна и сутки — как `tools/p42/archive/tk790_check.py`: wc (T0 01.09) сутки 24…73, n1 (T0 25.10) сутки 20…30 со сдвигом +54; период 24…84, М1 24…53, М2 54…84.
-Метрики — `tools/p42/tk684_metrics.py` (суточный ряд по дню входа, маржа 250 $); компаундинг 100 % — счёт × (1 + P&L суток / 250 $) (preferences п. 39)."""
+Метрики — `tools/p42/tk684_metrics.py` (суточный ряд по дню входа). В-238 (01.12): $ — на позицию 1 500 $ (net движка × 3 при чтении, `position.py`), % — от маржи 500 $;
+компаундинг 100 % — счёт_0 = 500 $, счёт × (1 + P&L суток / 500 $) (preferences п. 39). Числа отчётов до 01.12 — в номинале 500 $ / марже 250 $."""
 import csv
 import filecmp
 import json
@@ -21,6 +22,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tk800"))
 import tk684_metrics as M  # noqa: E402
+import position as P  # noqa: E402
 import tk800_run as R  # noqa: E402
 
 GRAPH = "/data/p42-review/fx300rk-jw33-0221/graph.json"
@@ -75,7 +77,7 @@ def trades(out, lab):
         for r in csv.DictReader(open(f"{out}/{w}/{lab}/short-trades.csv")):
             d = int(r["entry_ms"]) // 86_400_000
             if lo <= d <= hi:
-                res.append({"d": d + shift, "net": float(r["net"]), "kind": r["kind"], "key": (w, r["sym"], r["entry_ms"])})
+                res.append({"d": d + shift, "net": P.usd(float(r["net"])), "kind": r["kind"], "key": (w, r["sym"], r["entry_ms"])})
     return res
 
 
