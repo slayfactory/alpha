@@ -16,7 +16,7 @@ use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
     cons_range, exit_natr, gate_unit, old_entry, run_tick, signals_for_coin, sort_tsigs,
-    tape_last_side, zone_at, Cursor, EntryRej, RunOpts, TSig, TickCtr, TickResult, TradeSrc,
+    tape_last_side, zone_at, Cursor, Diag, EntryRej, RunOpts, TSig, TickCtr, TickResult, TradeSrc,
     ZipSrc, DAY_MS,
 };
 use super::{par_map, par_map_wide, Side};
@@ -709,17 +709,7 @@ pub(super) fn reset_counters() {
         &super::levels::PK_RETRO_KILLED,
         &super::levels::LZ_CANCELLED,
         &super::levels::KD_CANCELLED,
-        &super::tick::PK_MINUTE_KILLED,
-        &super::tick::FR_REJECTED,
-        &super::tick::PB_KILLED,
     ] {
-        c.store(0, Relaxed);
-    }
-    for c in super::tick::FW_REJECT
-        .iter()
-        .chain(&super::tick::FQ_REJECT)
-        .chain(&super::tick::FQ_DIAG)
-    {
         c.store(0, Relaxed);
     }
 }
@@ -897,7 +887,11 @@ pub(super) fn compute(
                 .sigmem
                 .and_then(|m| m.lock().ok().and_then(|g| g.get(&jobs[j]).cloned()))
             {
-                Some((s, c)) => (sigs[j], ctr[j]) = (s, c),
+                // диагностика прохода — только у счёта этого запроса (как у прежних статиков, TK-809)
+                Some((s, c)) => {
+                    (sigs[j], ctr[j]) = (s, c);
+                    ctr[j].diag = Default::default();
+                }
                 None => todo.push(j),
             },
         }
@@ -931,26 +925,31 @@ pub(super) fn compute(
             sg.zone = zone_at(&syms[usize::from(sg.sym)], cfg, sg.t as usize).unwrap_or(0);
         }
     }
+    // TK-809 (аудит E1): диагностика прохода кандидатов — сумма по заданиям, посчитанным в этом вызове
+    let dg = ctr.iter().fold(Diag::default(), |mut a, c| {
+        a.add(&c.diag);
+        a
+    });
     if vs.iter().any(|(_, p)| p.sig.lv.pk || p.sig.lv.pp) {
         use std::sync::atomic::Ordering::Relaxed;
         eprintln!(
             "pk (§13.11): не родилось из-за предыстории {}, убито перепроверкой при смене версии {}, убито минутным проколом {}",
             super::levels::PK_BIRTH_BLOCKED.load(Relaxed),
             super::levels::PK_RETRO_KILLED.load(Relaxed),
-            super::tick::PK_MINUTE_KILLED.load(Relaxed)
+            dg.pk_minute_killed
         );
     }
     if vs.iter().any(|(_, p)| p.sig.lv.lz || p.sig.fw_min > 0) {
         use std::sync::atomic::Ordering::Relaxed;
-        let r = &super::tick::FW_REJECT;
+        let r = &dg.fw_reject;
         eprintln!(
             "TK-747: закол отменил пар {}; отсев кандидат-минут: ожидание fw {}, нет касания {}, проторговка {}, окно fx истекло {}; убито минутным проколом {}",
             super::levels::LZ_CANCELLED.load(Relaxed),
-            r[0].load(Relaxed),
-            r[1].load(Relaxed),
-            r[2].load(Relaxed),
-            r[3].load(Relaxed),
-            super::tick::PK_MINUTE_KILLED.load(Relaxed)
+            r[0],
+            r[1],
+            r[2],
+            r[3],
+            dg.pk_minute_killed
         );
     }
     if vs.iter().any(|(_, p)| p.sig.lv.kd != 0) {
@@ -960,13 +959,11 @@ pub(super) fn compute(
         );
     }
     if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {
-        use std::sync::atomic::Ordering::Relaxed;
-        let (r, d) = (&super::tick::FQ_REJECT, &super::tick::FQ_DIAG);
-        let v: Vec<u64> = d.iter().map(|x| x.load(Relaxed)).collect();
+        let (r, v) = (&dg.fq_reject, &dg.fq_diag);
         eprintln!(
             "TK-761: отсев кандидат-минут: нет проторговки fq {}, резкий подход ra {}; уровни fq: кандидат {}, прокол после проторговки {}, прокол без проторговки {}, отрыв после проторговки {}, отрыв без проторговки {}, жив — отсев fq на подходе {}, жив — отсева fq нет {}",
-            r[0].load(Relaxed),
-            r[1].load(Relaxed),
+            r[0],
+            r[1],
             v[0],
             v[1],
             v[2],
@@ -979,13 +976,13 @@ pub(super) fn compute(
     if vs.iter().any(|(_, p)| p.sig.pb) {
         eprintln!(
             "pb (§13.13): уровней убито сделкой на уровне или за ним {}",
-            super::tick::PB_KILLED.load(std::sync::atomic::Ordering::Relaxed)
+            dg.pb_killed
         );
     }
     if vs.iter().any(|(_, p)| p.sig.fresh_on()) {
         eprintln!(
             "свежий уровень (§13.14): кандидатов отвергнуто {} (по всем заданиям сигналов)",
-            super::tick::FR_REJECTED.load(std::sync::atomic::Ordering::Relaxed)
+            dg.fr_rejected
         );
     }
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();

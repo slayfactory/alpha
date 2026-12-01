@@ -949,6 +949,7 @@ fn funnel_counts_levels_and_leaves_candidates_unchanged() {
             CandOpts {
                 trace: None,
                 fun: fun.map_or(FunSink::Off, FunSink::Own),
+                diag: None,
             },
         );
         outs.remove(0)

@@ -297,6 +297,7 @@ impl<'a> SetupCtx<'a> {
                 CandOpts {
                     trace: Some(&mut tr),
                     fun: FunSink::Process,
+                    diag: None,
                 },
             );
             tr
