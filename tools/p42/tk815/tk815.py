@@ -131,7 +131,7 @@ def trades(out, lab, wins):
                 l2 = bool(lt and lt["lot2"] not in ("0", ""))
                 res.append({"day": day, "net": net, "fees": float(r["fees"]) * K, "kind": r["kind"], "grp": grp_of(r["kind"], net),
                             "lot2": l2, "net2": float(lt["net2"]) * K if l2 else 0.0, "lv": (w, r["sym"], r["level"]),
-                            "id": (w, r["sym"], r["level"], r["entry_ms"]), "w": w})
+                            "id": (w, r["sym"], r["level"], r["entry_ms"]), "w": w, "takes": int(r["takes"]), "hold": (int(r["exit_ms"]) - int(r["entry_ms"])) / 60000.0})
     return res
 
 
@@ -452,9 +452,14 @@ def devrep():
 
 # ───────────────────────────── подтверждение ─────────────────────────────
 
+def fin_list(rep):
+    """Финалисты по правилу или список из FIN=X1,X4 (поправка PS-1113: пост-хок подтверждение)."""
+    return os.environ["FIN"].split(",") if os.environ.get("FIN") else rep["fin"]
+
+
 def run_conf():
     rep = json.load(open(f"{ROOT}/dev/report.json"))
-    V = [("R2", R2)] + [(lab, rep["keys"][lab]) for lab in rep["fin"]]
+    V = [("R2", R2)] + [(lab, rep["keys"][lab]) for lab in fin_list(rep)]
     os.environ["P42_DETAIL"] = "1"
     for w in CONFW:
         T.engine(BIN, f"{ROOT}/conf", w, V, threads=6)
@@ -472,7 +477,7 @@ def holm(ps):
 
 def confrep():
     rep = json.load(open(f"{ROOT}/dev/report.json"))
-    fin = rep["fin"]
+    fin = fin_list(rep)
     labs = ["R2"] + fin
     data = load(f"{ROOT}/conf", labs, CONFW)
     ctl = all(filecmp.cmp(f"{ROOT}/conf/{w}/R2/short-trades.csv", f"{REF}/{w}/r2/short-trades.csv", shallow=False) for w in CONFW)
@@ -522,6 +527,43 @@ def confrep():
     print("\n".join(L))
 
 
+def xmech(stage, labs):
+    """Механизм по виду выхода (п. 43, PS-1113): сделки с одним входом, вид выхода R2 → вариант; только чтение сделок.
+    stage dev: окна m01…m06; stage conf: wa, wb | wc, n1 | n2 по периодам CP."""
+    import statistics as st
+    wins = DEVW if stage == "dev" else CONFW
+    periods = [("разработка 01.01–30.06", *DEV)] if stage == "dev" else CP
+    D = T.D.fromisoformat
+    data = {lab: trades(f"{ROOT}/{stage}", lab, wins) for lab in ["R2"] + labs}
+    sg = lambda t: t["kind"] + ("+" if t["net"] > 0 else "-")  # noqa: E731
+    L = [f"## Механизм по виду выхода: {', '.join(labs)} против R2 ({stage}), позиция 1 500 $", ""]
+    for lab in labs:
+        for pn, lo, hi in periods:
+            b = {t["id"]: t for t in data["R2"] if D(lo) <= t["day"] <= D(hi)}
+            v = {t["id"]: t for t in data[lab] if D(lo) <= t["day"] <= D(hi)}
+            tab = {}
+            for k in b.keys() & v.keys():
+                e = tab.setdefault((sg(b[k]), sg(v[k])), [0, 0.0, 0.0, [], []])
+                e[0] += 1
+                e[1] += b[k]["net"]
+                e[2] += v[k]["net"]
+                e[3].append(b[k]["hold"])
+                e[4].append(v[k]["hold"])
+            L += [f"#### {lab} · {pn}", "", "| выход R2 → выход " + lab + " | n | средний net R2 $ | средний net " + lab + " $ | Σ Δ $ | удержание R2 / " + lab + " мин (медиана) |", "|---|---|---|---|---|---|"]
+            for key in sorted(tab, key=lambda x: -tab[x][0]):
+                n, sb, sv, hb, hv = tab[key]
+                L.append(f"| {key[0]} → {key[1]} | {n} | {sb / n:+.2f} | {sv / n:+.2f} | {sv - sb:+.2f} | {st.median(hb):.1f} / {st.median(hv):.1f} |")
+            moved = [k for k in b.keys() & v.keys() if b[k]["kind"] == "rt" and v[k]["kind"] != "rt"]
+            kept = [k for k in b.keys() & v.keys() if b[k]["kind"] == "rt" and v[k]["kind"] == "rt"]
+            ns = [k for k in b.keys() & v.keys() if v[k]["kind"] == "stop" and b[k]["kind"] != "stop"]
+            gs = [k for k in b.keys() & v.keys() if b[k]["kind"] == "stop" and v[k]["kind"] != "stop"]
+            L += ["", f"rt-выходы R2 (возврат за линию): {len(moved) + len(kept)}; ушли с rt в вариант: {len(moved)} (R2 Σ {sum(b[k]['net'] for k in moved):+.2f} → {sum(v[k]['net'] for k in moved):+.2f} $), остались rt: {len(kept)} "
+                  f"(Δ {sum(v[k]['net'] - b[k]['net'] for k in kept):+.2f} $); новые стопы: {len(ns)} ({sum(v[k]['net'] for k in ns):+.2f} $, R2 по ним {sum(b[k]['net'] for k in ns):+.2f}); ушедшие стопы: {len(gs)}; "
+                  f"только в варианте {len(v.keys() - b.keys())} / только в R2 {len(b.keys() - v.keys())}.", ""]
+    open(f"{ROOT}/{stage}/xmech.md", "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def w2ctx():
     """Контекст: сетка w2 из готового /data/p42-coord/w2 (r2, r2_w67, r2_w75, r2_w80), без пересчёта (В-213)."""
     labs = ["r2", "r2_w67", "r2_w75", "r2_w80"]
@@ -548,5 +590,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "mech":
         mech_cmd(sys.argv[2:] or None)
+    elif cmd == "xmech":
+        xmech(sys.argv[2], sys.argv[3:])
     else:
         {"check": run_check, "dev": run_dev, "devrep": devrep, "c": run_c, "conf": run_conf, "confrep": confrep, "w2ctx": w2ctx}[cmd]()
