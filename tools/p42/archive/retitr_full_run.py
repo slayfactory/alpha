@@ -58,7 +58,7 @@ RECORDED = {
     "grids_sha256": "e1d6bded92ddd44c68c130b98187756f9f3eaa36759291a619435e0e9a369e5d",
     "manifests_sha256": "e377de791796bcc93bee2ad5ad70c5ee69cf1e45499369637cdf293e07c9bd59",   # §13.24.4 п. 8 (глубина предыстории H = 32, 18.11); до этого 06e0993e… (§13.24.3 п. 7), 9f52379e…
 }
-# §13.24.6 (TK-607): допустимые бинари движка {md5: sha256}: a03c91df (§13.24) и бинарь «только скорость» (склад суток сделок, кэш сигналов; ворота и PASS критика — docs/findings/p42-speed-2026-11-18.md §9–§10).
+# §13.24.6 (TK-607): допустимые бинари движка {md5: sha256}: a03c91df (§13.24) и бинарь «только скорость» (склад суток сделок, кэш сигналов; ворота и PASS критика — docs/archive/findings/p42-speed-2026-11-18.md §9–§10).
 ACCEPTED_BIN = {RECORDED["bin_md5"]: RECORDED["bin_sha256"], "a112684a495e61cf5219610e4eecff22": "ee28fd7b85eada7dd30ef96e3a91bba14df0489fb929c7a7e7163c8b72a49b53"}
 GuardError = rf.GuardError
 

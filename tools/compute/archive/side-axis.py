@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ось стороны (этап 1 docs/plan/alpha-roadmap-2026-09-19.md): бид-стены (лонг) против аск-стен (шорт)
+"""Ось стороны (этап 1 docs/archive/plan/alpha-roadmap-2026-09-19.md): бид-стены (лонг) против аск-стен (шорт)
 по семьям флоров — из четырёх сеток `lob bounce-grid --side` и их вердиктов.
 
     python3 tools/compute/side-axis.py --prefix b5/side-2026-09-19 --verdict-dir study \\

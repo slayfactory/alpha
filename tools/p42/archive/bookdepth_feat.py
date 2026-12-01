@@ -5,7 +5,7 @@
   python3 bookdepth_feat.py selftest                         # ворота G-B2 (причинное правило) и G-B3 (усечение), синтетика
   python3 bookdepth_feat.py gate-trunc <ep_u0> <zip> <N>     # G-B3 на N случайных строках: усечь снимки позже sig_ms − 30 с → признаки те же
 
-Определения (фиксируются до чтения z; см. docs/findings/p42-retitration-labels-columns.txt):
+Определения (фиксируются до чтения z; см. docs/archive/findings/p42-retitration-labels-columns.txt):
   снимок = строки одного `timestamp` (UTC, ≈ каждые 30 с), 12 полос ±0,2 / 1 / 2 / 3 / 4 / 5 %, `notional` — накопленный объём в USDT
   внутри полосы (минус — бид, плюс — аск).
   Причинное правило (G-B2): берётся последний снимок с ts + 30 с ≤ sig (sig = 2026-09-01 00:00:00 UTC + sig_ms); если его возраст

@@ -1,6 +1,6 @@
 # Проверка отчёта arb-holding (TK-534, G-023), 17.11.2026
 
-Проверяемое: `docs/findings/arb-holding-divergences-2026-11-16.md` (ветка `bb/tk-534-arb-holding-v3-thr_ymhiqc62pu` @ `b826ce97`), код `tools/arb_stats/hold_*.py`, данные srv `/data/arb-hold/`. Слова владельца: «да найди что держится да».
+Проверяемое: `docs/archive/findings/arb-holding-divergences-2026-11-16.md` (ветка `bb/tk-534-arb-holding-v3-thr_ymhiqc62pu` @ `b826ce97`), код `tools/arb_stats/hold_*.py`, данные srv `/data/arb-hold/`. Слова владельца: «да найди что держится да».
 
 Код проверки — `tools/arb_stats/hold_review/` (свой разбор сырья, свой счёт эпизодов и фильтра «молчание ноги», не через `hold_scan` / `core` / `maker_run`); счёт на srv (`systemd-run`, nice 15, ionice idle), рабочий каталог srv `/root/rev534/`.
 

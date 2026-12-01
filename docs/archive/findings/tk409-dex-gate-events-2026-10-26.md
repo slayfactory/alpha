@@ -115,7 +115,7 @@
 
 ## Дополнение 26.10 ~10:55: LAPTOP и SUE посчитаны (хвост TK-409, возврат Судьи 08:58)
 
-Данные: свопы из SQD (BSC v2 Sync — SUE; Base slipstream v3 — LAPTOP; докачка base с блока 52796749), середины `tools/compute/archive/tk409-lpsue-mid.py`: SUE = WBNB за SUE × середина Gate BNB (gev2) на момент свопа; LAPTOP = 1e12/mid_raw (token0=USDC; масштаб сокращается базисом). Пул LAPTOP — **v3, не v2** (прежний скрипт брал только v2 → 0 свопов, поправлено). gev2 LAPTOP готов (06:01). Каркас — как у остальных (tk409-ev-conv/rq, BASIS=ev, V=1000 мс). Артефакты — `docs/findings/tk409-ls/`.
+Данные: свопы из SQD (BSC v2 Sync — SUE; Base slipstream v3 — LAPTOP; докачка base с блока 52796749), середины `tools/compute/archive/tk409-lpsue-mid.py`: SUE = WBNB за SUE × середина Gate BNB (gev2) на момент свопа; LAPTOP = 1e12/mid_raw (token0=USDC; масштаб сокращается базисом). Пул LAPTOP — **v3, не v2** (прежний скрипт брал только v2 → 0 свопов, поправлено). gev2 LAPTOP готов (06:01). Каркас — как у остальных (tk409-ev-conv/rq, BASIS=ev, V=1000 мс). Артефакты — `docs/archive/findings/tk409-ls/`.
 
 Главная клетка (T=2 %, xf=0,5, TO=7200 мс, L=250 мс, A=5 с), бп, валовый / избыток над контролем:
 

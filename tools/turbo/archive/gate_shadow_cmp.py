@@ -2,7 +2,7 @@
 """G-022 Gate: side-by-side check of the Rust collector against an independent raw capture of the same exchange at the same time (the oracle for the book and the marks, which REST cannot give).
 
   gate_shadow_cmp.py <collector data root> <frames prefix> <t0_ms> [--from-s 20 --to-s 170]
-The raw capture is `docs/findings/gate-ws-prep-2026-11-15/w.py` (one Python connection per channel, one subscription per contract, every frame kept with its receive time): <frames prefix>-book.jsonl,
+The raw capture is `docs/archive/findings/gate-ws-prep-2026-11-15/w.py` (one Python connection per channel, one subscription per contract, every frame kept with its receive time): <frames prefix>-book.jsonl,
 -trade.jsonl, -mark.jsonl. Keys: book (symbol, u), trade (contract, id), mark (contract, t); the window is [t0 + from, t0 + to) by exchange time (book `t`, trade `create_time_ms`, ticker `t`).
 Per channel: keys of the raw capture, keys of the collector's files, common, only in the raw capture (= a record the exchange delivered to the independent client and the collector did not write: the loss signal),
 only in the collector (the collector has two lines per shard, the raw capture one connection: the second line brings states the single connection did not get — book and mark are sampled per connection).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-164 (КТ-3b): гейт семей клеток на проб-сутках — diff 0 (cmp всех выходов) нового бинарника против опорного семьи.
-# Опись опорных бинарей — docs/findings/gate-families-2026-10-10.md. Запуск на calc ТОЛЬКО через alsched:
+# Опись опорных бинарей — docs/archive/findings/gate-families-2026-10-10.md. Запуск на calc ТОЛЬКО через alsched:
 #   python3 /data/sched/alsched.py submit --cls prod --kind gate --name gate-fam --max-runtime 3600 --cores 4 --mem 8 --why "КТ-3b гейт семей" \
 #     -- bash /data/tk164/gate-families.sh <новый бинарник, путь> [base,r2,dl,tk115,tk115j,tk115w,tk115e]
 #   семьи r2, tk115*, tk115j/w/e считают сборкой с feature r2: NEW_R2=<путь> (иначе берётся <новый бинарник>)
@@ -105,7 +105,7 @@ cmpdirs() {  # $1 A $2 B: cmp всех файлов (без логов), files>0
     bad=$((bad+1)); echo "DIFF $f"; done
   echo "files=$n diff=$bad"; [ "$n" -gt 0 ] && [ "$bad" = 0 ]
 }
-# пороги v5 марта (docs/findings/p12-r2b-thresholds-2026-10-10.json): e112 tape30q, e116 cxl30q, e133 chase W=12080 мс ×0,5/1/2
+# пороги v5 марта (docs/archive/findings/p12-r2b-thresholds-2026-10-10.json): e112 tape30q, e116 cxl30q, e133 chase W=12080 мс ×0,5/1/2
 WFORMS="chase86400000 chase6040 chase12080 chase24160 tape30q0.014653226867454029 tape30q0.21387408589803297 cxl30q1.5778084895559001 cxl30q15.839990627236537"
 tk115j_run() {  # $1 метка ref|new $2 бинарь: tk115-delta-day (signals/e106/walls), красный при fail.txt/нет done/пустых подпапках
   local O=/data/tk0115/delta/g${TAG}-$1 rc=0 s

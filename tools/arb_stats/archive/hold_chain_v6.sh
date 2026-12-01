@@ -18,5 +18,5 @@ bash hold_run_v4.sh report stay > $V/report.log 2>&1
 python3 hold_window.py $V/flag-strict.pkl $V/rawgaps.pkl $V/window.json $V/dead.json $V/window.md > $V/window.log 2>&1
 python3 hold_cmp_review.py $V/flag-strict.pkl $V/cmp.md > $V/cmp.log 2>&1
 python3 hold_check.py raw $V/flag-strict.pkl $B 30 7 $V/check-raw.md > $V/check-raw.log 2>&1
-python3 hold_incident.py $V/flag-strict.pkl $V/inc/incidents.txt $V/inc/ser > $V/incident.md 2> $V/incident.err   # inc/ — копия docs/findings/arb-holding-incidents-2026-11-17.txt и снимки series-minutes.jsonl пяти бирж (<биржа>.jsonl)
+python3 hold_incident.py $V/flag-strict.pkl $V/inc/incidents.txt $V/inc/ser > $V/incident.md 2> $V/incident.err   # inc/ — копия docs/archive/findings/arb-holding-incidents-2026-11-17.txt и снимки series-minutes.jsonl пяти бирж (<биржа>.jsonl)
 touch $V/CHAIN6.DONE

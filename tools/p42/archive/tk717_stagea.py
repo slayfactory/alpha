@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-717 стадия A (протокол P-42 § TK-717, критик `docs/research/reviews/regime-window-critic-2026-11-26.md`): «окно от точки смены режима» — без движка, по посуточным P&L `mass_day` TK-700 (пул A `all1`, сутки 0–180 = 01.01–30.06.2026, только чтение).
+"""TK-717 стадия A (протокол P-42 § TK-717, критик `docs/archive/research/reviews/regime-window-critic-2026-11-26.md`): «окно от точки смены режима» — без движка, по посуточным P&L `mass_day` TK-700 (пул A `all1`, сутки 0–180 = 01.01–30.06.2026, только чтение).
 
   pack    --db mass.sqlite --side short --runs h1-jan-A-short,… --out /data/p42-tk717/pool-short       # один раз на сторону: X / N / P в .npy
   t1      --pool /data/p42-tk717/pool-short --side short --out /data/p42-tk717/tk717.sqlite             # устойчивость рангов клеток по лагам 1–8 недель
