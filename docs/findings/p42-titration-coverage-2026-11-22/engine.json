@@ -483,7 +483,7 @@
     "stop_base": "5% (old base)",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "no: S dPerTrade -0.10 p 0.65; L 907 trades -417 $",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],
@@ -760,7 +760,7 @@
     "stop_base": "5% (old base)",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "no (see tf)",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],
@@ -1227,7 +1227,7 @@
     "stop_base": "5% (old base)",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "no: trades x2.5-4, dPerTrade -0.22..-0.73",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],
@@ -1722,7 +1722,7 @@
     "stop_base": "5% (old base)",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "no: dPerTrade -0.50/-0.38",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],
@@ -3378,7 +3378,7 @@
     "stop_base": "s=4 in cell, bases 5%",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "S dPerTrade +2.49 p 0.0244 but Sharpe 3.73 < bar 4.94 -> descriptive; L +0.35 p 0.37",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],
@@ -3750,7 +3750,7 @@
     "stop_base": "s=4 in cell, bases 5%",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "descriptive (see tpp)",
-    "source": "L-264, L-265, L-267; PS-941/942; docs/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
+    "source": "L-264, L-265, L-267; PS-941/942; docs/archive/findings/p42-viking-features-2026-11-21/prereg-13.69.md:34-36; kb/task/TK-669.md"
    }
   ],
   "flags": [],

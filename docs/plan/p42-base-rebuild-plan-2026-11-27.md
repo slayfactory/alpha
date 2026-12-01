@@ -563,5 +563,5 @@
 - Диагноз переподгонки (TK-718) — `docs/findings/p42-overfit-diagnosis-2026-11-27.md`.
 - Режимы, свежий взгляд — `docs/findings/p42-regime-fresh-look-2026-11-27.md`.
 - Критик плана базы B — `docs/research/reviews/p42-plan-critic-2026-11-27.md`; план B — `docs/plan/p42-protocol-plan-2026-11-27.md` (форвард B остаётся контролем).
-- Стоп от волатильности (TK-676) — `docs/findings/p42-vol-stop-2026-11-22.md`.
+- Стоп от волатильности (TK-676) — `docs/archive/findings/p42-vol-stop-2026-11-22.md`.
 - Передача дел — `docs/plan/coord-handoff.md`.
