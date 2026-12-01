@@ -500,6 +500,7 @@ fn print_phase1_diag(vs: &[(String, Params)], ctr: &[TickCtr]) {
 
 /// Посчитанные задания (`todo`) — в кэш сигналов и в память резидентного движка; при ошибках загрузки суток (`ok = false`) — нет
 /// (ошибка неотличима от «нет файла»).
+#[allow(clippy::type_complexity)]
 fn keep_sigs(
     ctx: &Ctx,
     ok: bool,
