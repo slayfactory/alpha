@@ -110,6 +110,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         ja_min: _,
         jx_pm: _,
         jd_pm: _,
+        jt: _,
         // TK-808: место первой пачки — сигналы с порогом (`TSig::lx`) в кэш не идут (`key` — `None` при `pl > 0`)
         pl: _,
         pn_min: _,
@@ -362,6 +363,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
                 nxt: i64_at(45),
                 lx: 0,
                 zone: 0,
+                pa: 0,
             }
         })
         .collect();

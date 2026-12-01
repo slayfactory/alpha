@@ -96,6 +96,22 @@ fn no_valid_threshold_falls_back_to_zone_e_only_with_pz1() {
 }
 
 #[test]
+fn pl2_candidate_carries_the_chain_top_as_the_ps_anchor() {
+    // TK-813 (`ps`): опора стопа первой пачки — верх цепи (рама), у кандидата зоны `e` — 0
+    let p = pl2(&[]);
+    let s = sym(world(99.65, &[]));
+    let lv = build_levels(&s, &p.sig.lv, Side::Long);
+    let mut cs = Vec::new();
+    candidates(&s, &lv, &p.sig, Side::Long, &mut cs);
+    let c = cs
+        .iter()
+        .find(|c| c.t as usize == BORN + 40)
+        .expect("кандидат");
+    assert_eq!((c.lx, c.pa), (px(99.605), px(99.5)));
+    assert!(cs.iter().filter(|c| c.lx == 0).all(|c| c.pa == 0));
+}
+
+#[test]
 fn pl3_candidate_carries_the_chain_start() {
     let p = with_keys(&[("e2", "0.05"), ("pl", "3")]);
     let on = cands(world(99.65, &[]), &p);

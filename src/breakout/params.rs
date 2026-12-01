@@ -166,6 +166,9 @@ pub struct SigCfg {
     /// Тысячные процента в час / тысячные процента цены уровня.
     pub jx_pm: i64,
     pub jd_pm: i64,
+    /// TK-813 (`jt`, владелец 01.12 «можно поразвивать наклонку»): линия по `jt`-минутным барам (1 — минутки, прежний путь); пивоты — на барах
+    /// (полуширина `jk` баров), точки — минута экстремума бара, `jg`, `ja` — в минутах, срабатывание — минутка за линией. Только при `jw > 0` или `pl = 1`.
+    pub jt: usize,
     /// TK-808 (`pl`, владелец 01.12 «нужно подумать над размещением первой пачки внутри проторговки»): место первой пачки — 0 выкл. (зона `e`),
     /// 1 наклонная линия (`jk`…`jd`, полоса от края `e2`), 2 доля высоты проторговки (`pf`), 3 POC проторговки по сделкам (`pv`). Требует `e2 > 0`. Только `breakout tick`.
     pub pl: u8,
@@ -337,6 +340,11 @@ pub struct ExitCfg {
     pub gs_pct: i64,
     /// TK-808 (`gp`): размеры ступеней — 0 растут 1:2:…:K, 1 поровну, 2 удвоение 1:2:4:…, 3 убывают K:…:2:1 (TK-812)
     pub gp: u8,
+    /// TK-813 (`ps`): стоп первой пачки `pl` по отмене идеи — `pl = 1` линия на входе, `pl = 2, 3` верх цепи проторговки, за ней ещё `ps` тысячных процента
+    /// цены уровня; «самый плотный» вместе с `s`, `zs`, `cw`, `sl` (стоп `s` — потолок). Вторая пачка — прежний стоп. 0 — выкл.
+    pub ps_pm: i64,
+    /// TK-813 (`jq`): доля второго лота `w2` на сигналах линии `pl = 1` (первая пачка — остаток), %; 0 — `w2` (выкл.).
+    pub jq_pct: i64,
     /// TK-677 (`e2t`): второй вход за N тиков до уровня (`p ≥ L − N·тик`, тик — `tick_at` на входе лота 1); 0 — выкл. Вместо `e2`, требует `ew > 0`.
     pub e2t: i64,
     /// TK-677 (`s2`): 1 — общий стоп позиции: жёсткий стоп лота 2 стоит на цене стопа лота 1; 0 — у каждого лота свой стоп от своей цены входа.
@@ -683,6 +691,15 @@ impl ExitCfg {
         (notional - b, b)
     }
 
+    /// TK-813 (`jq`): лоты сигнала — у сигнала с порогом линии первой пачки (`pl = 1`, `lx ≠ 0`) второй лот `jq` % ставки, иначе `lots` (`w2`).
+    pub fn lots_sig(&self, notional: i64, lx: bool) -> (i64, i64) {
+        if self.jq_pct > 0 && self.pl == 1 && lx && self.split() {
+            let b = notional * self.jq_pct / 100;
+            return (notional - b, b);
+        }
+        self.lots(notional)
+    }
+
     /// Опции §13.21 (NATR-стоп `sn/sg/sb/sr/sd`, шаг тейков `tj`) включены — `breakout tick` only.
     pub fn natr_stop_opts(&self) -> bool {
         self.sn_m != 0
@@ -768,6 +785,7 @@ impl Params {
                 ja_min: 120,
                 jx_pm: 1000,
                 jd_pm: 1000,
+                jt: 1,
                 pl: 0,
                 pn_min: 15,
                 ph_pm: 1000,
@@ -851,6 +869,8 @@ impl Params {
                 gk: 0,
                 gs_pct: 25,
                 gp: 0,
+                ps_pm: 0,
+                jq_pct: 0,
                 e2t: 0,
                 s2: false,
                 e1t: 0,
@@ -1086,6 +1106,9 @@ impl Params {
             "gk" => self.exit.gk = u8v()?,
             "gs" => self.exit.gs_pct = f.round() as i64,
             "gp" => self.exit.gp = u8v()?,
+            "ps" => self.exit.ps_pm = pm(f),
+            "jq" => self.exit.jq_pct = f.round() as i64,
+            "jt" => self.sig.jt = u()?,
             "jk" => self.sig.jk = u()?,
             "jg" => self.sig.jg_min = u()?,
             "ja" => self.sig.ja_min = u()?,
@@ -1256,6 +1279,7 @@ impl Params {
         self.validate_owner_rules()?;
         self.validate_jline()?;
         self.validate_first_lot()?;
+        self.validate_slant_dev()?;
         self.validate_weak()?;
         if self.exit.tp_gamma_m <= 0 || self.exit.tp_kappa_m <= -1000 {
             bail!("tpg > 0, tpk > −1");
@@ -1491,6 +1515,30 @@ impl Params {
             2 => bail!("wm = 2 (пометка) требует kc > 0 или ov > 0"),
             _ => bail!("wm ∈ {{1, 2}} (1 пропуск, 2 пометка)"),
         }
+    }
+
+    /// TK-813: развитие наклонки — бары линии (`jt`), стоп первой пачки по отмене идеи (`ps`), доля второго лота на сигналах линии (`jq`).
+    fn validate_slant_dev(&self) -> Result<()> {
+        let (s, e) = (&self.sig, &self.exit);
+        if !(1..=15).contains(&s.jt) {
+            bail!("jt ∈ [1, 15] (минут в баре линии)");
+        }
+        if s.jt != 1 && s.jw_pct == 0 && s.pl != 1 {
+            bail!("jt — часть линии: требует jw > 0 или pl = 1");
+        }
+        if !(0..=10_000).contains(&e.ps_pm) {
+            bail!("ps ∈ [0, 10] %");
+        }
+        if e.ps_pm > 0 && s.pl == 0 {
+            bail!("ps — стоп первой пачки места: требует pl > 0");
+        }
+        if !(0..=99).contains(&e.jq_pct) {
+            bail!("jq ∈ [0, 99] (% ставки во втором лоте на сигналах линии)");
+        }
+        if e.jq_pct > 0 && s.pl != 1 {
+            bail!("jq — доля на сигналах линии: требует pl = 1");
+        }
+        Ok(())
     }
 
     fn validate_first_lot(&self) -> Result<()> {

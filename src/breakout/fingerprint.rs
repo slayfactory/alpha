@@ -204,6 +204,7 @@ impl Display for FpSig<'_> {
             ja_min,
             jx_pm,
             jd_pm,
+            jt,
             pl,
             pn_min,
             ph_pm,
@@ -314,6 +315,10 @@ impl Display for FpSig<'_> {
                     .field("jx_pm", jx_pm)
                     .field("jd_pm", jd_pm);
             }
+        }
+        // TK-813: бары линии — только не минутки
+        if *jt != 1 {
+            d.field("jt", jt);
         }
         // TK-811: слабый пробой — каждый признак только при включении, `wm` — при любом из них
         if *kc != 0 {
@@ -437,6 +442,8 @@ impl Display for FpExit<'_> {
             gk,
             gs_pct,
             gp,
+            ps_pm,
+            jq_pct,
         } = x;
         let mut d = W::new(f, "ExitCfg");
         d.field("natr_p", natr_p)
@@ -544,6 +551,13 @@ impl Display for FpExit<'_> {
         }
         if *gk != 0 {
             d.field("gk", gk).field("gs_pct", gs_pct).field("gp", gp);
+        }
+        // TK-813: стоп первой пачки по отмене идеи, доля второго лота на сигналах линии — только при включении
+        if *ps_pm != 0 {
+            d.field("ps_pm", ps_pm);
+        }
+        if *jq_pct != 0 {
+            d.field("jq_pct", jq_pct);
         }
         if let Some(u) = ue {
             d.field("ue", u);
