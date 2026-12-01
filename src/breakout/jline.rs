@@ -62,6 +62,11 @@ fn bar_hi(hi: &dyn Fn(usize) -> Option<i64>, n: usize, b: usize) -> Option<(usiz
 pub struct JLine {
     piv: Vec<(usize, i64)>,
     pub act: Option<Ln>,
+    /// TK-813 (выписка `P42_PDIAG_J`): дальний этап, до которого дошёл кандидат: 1 — годный пивот, 2 — пара `P1`, `P2` (`jg`, `ja`),
+    /// 3 — минимумы растут (рама убывает), 4 — наклон ≤ `jx`, 5 — между точками никто не за линией, 6 — линия в полосе (принята). Решений не меняет.
+    pub why: u8,
+    /// TK-813 (выписка): причина смерти последней принятой линии: 1 — `P1` старше `ja`, 2 — линия вышла из полосы, 3 — минута пробила линию.
+    pub died: u8,
 }
 
 impl JLine {
@@ -94,10 +99,12 @@ impl JLine {
         let lt = ln.at(t);
         if t - ln.x1 > p.a || !in_band(lt) {
             self.act = None;
+            self.died = if t - ln.x1 > p.a { 1 } else { 2 };
             return None;
         }
         if hi(t).is_some_and(|v| v >= lt + p.tol) {
             self.act = None;
+            self.died = 3;
             return Some(lt + p.tol);
         }
         None
@@ -137,6 +144,7 @@ impl JLine {
         (_lp, set, t): (i64, usize, usize),
         in_band: &dyn Fn(i64) -> bool,
     ) {
+        self.why = self.why.max(1);
         // наименьший наклон (v2 − vq) / (h − qb): сравнение дробей перекрёстным умножением
         let mut best: Option<(usize, i64)> = None;
         for &(qb, vq) in &self.piv {
@@ -153,9 +161,11 @@ impl JLine {
         let Some((qb, vq)) = best else {
             return;
         };
+        self.why = self.why.max(2);
         if v2 >= vq {
             return;
         }
+        self.why = self.why.max(3);
         let ln = Ln {
             x1: qb,
             v1: vq,
@@ -170,6 +180,7 @@ impl JLine {
         {
             return;
         }
+        self.why = self.why.max(4);
         let beyond = if p.n > 1 {
             // TK-813: экстремумы баров между баром `P1` и текущим, кроме бара `P2`
             let (b1, b2) = (qb / p.n, h / p.n);
@@ -184,7 +195,9 @@ impl JLine {
         if beyond {
             return;
         }
+        self.why = self.why.max(5);
         if in_band(lt) {
+            self.why = 6;
             self.act = Some(ln);
         }
     }

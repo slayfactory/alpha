@@ -30,7 +30,7 @@ fn world3(extra: &[(usize, i64)]) -> Vec<i64> {
     h
 }
 
-/// Шаги минут `0..to`: (первое срабатывание, линия по минутам `at`).
+/// Шаги минут `0..to`: (первое срабатывание, линия по минутам `at`); воронка `(why, died)` — в `FUNNEL` потока.
 fn run3(h: &[i64], p: &JPar, to: usize, at: &[usize]) -> (Option<(usize, i64)>, Vec<Option<Ln>>) {
     let hi = |m: usize| Some(h[m]);
     let mut jl = JLine::default();
@@ -43,7 +43,12 @@ fn run3(h: &[i64], p: &JPar, to: usize, at: &[usize]) -> (Option<(usize, i64)>, 
             seen[i] = jl.act;
         }
     }
+    FUNNEL.with(|f| f.set((jl.why, jl.died)));
     (fire, seen)
+}
+
+thread_local! {
+    static FUNNEL: std::cell::Cell<(u8, u8)> = const { std::cell::Cell::new((0, 0)) };
 }
 
 #[test]
@@ -60,6 +65,8 @@ fn jt_bars_build_the_line_from_bar_extremes_and_a_minute_triggers_it() {
     assert_eq!(seen, vec![None, Some(want)]);
     // линия(135) = −1001 − 4·104/90 = −1005 (усечение); минута 135 за ней → срабатывание
     assert_eq!(fire, Some((135, -1005)));
+    // воронка выписки: линия принята (6), умерла пробоем (3)
+    assert_eq!(FUNNEL.with(std::cell::Cell::get), (6, 3));
 }
 
 #[test]
@@ -68,6 +75,13 @@ fn jt_a_bar_above_the_line_between_the_points_rejects_it() {
     let h = world3(&[(70, -1001), (73, -1001), (135, -1003)]);
     let (fire, seen) = run3(&h, &par3(), 200, &[129]);
     assert_eq!((fire, seen), (None, vec![None]));
+    // воронка к минуте 129: пара 31 → 121, минимумы растут, наклон не ограничен (`jx = 0`) — отвергнута барами 23, 24 за линией (дальний этап 4)
+    let _ = run3(&h, &par3(), 130, &[129]);
+    assert_eq!(FUNNEL.with(std::cell::Cell::get), (4, 0));
+    let _ = run3(&h, &par3(), 200, &[129]);
+    // воронка к минуте 199: пивот 135 (−1003, подтверждён в 144) даёт линию 31 → 135, бары 23, 24 на ней (−1001), не за ней —
+    // принята (6) и жива (0); срабатывания нет — минуты после 144 ниже линии
+    assert_eq!(FUNNEL.with(std::cell::Cell::get), (6, 0));
 }
 
 #[test]
@@ -119,14 +133,14 @@ fn short_ps(ticks: Vec<(i64, f64, bool)>, ps: i64) -> TickOut {
 
 #[test]
 fn ps_stop_is_the_tightest_and_s_stays_the_ceiling() {
-    // стоп 101 (ближе стопа s 4 % = 104): цена 101,05 — стоп; без ps — позиция живёт
+    // стоп 101 (ближе стопа s 5 % по умолчанию = 105): цена 101,05 — стоп; без ps — позиция живёт
     let t = vec![(2_000, 100.5, false), (3_000, 101.05, false)];
     let on = short_ps(t.clone(), -px(101.0));
     assert_eq!((on.kind, on.exit_ms), (ExitKind::HardStop, 3_000));
     let off = short_ps(t, 0);
     assert_ne!(off.kind, ExitKind::HardStop);
-    // стоп 106 дальше s: действует s (104)
-    let t = vec![(2_000, 103.0, false), (3_000, 104.1, false)];
+    // стоп 106 дальше s: действует s (105)
+    let t = vec![(2_000, 104.0, false), (3_000, 105.1, false)];
     let far = short_ps(t.clone(), -px(106.0));
     let base = short_ps(t, 0);
     assert_eq!((far.kind, far.exit_ms), (ExitKind::HardStop, 3_000));

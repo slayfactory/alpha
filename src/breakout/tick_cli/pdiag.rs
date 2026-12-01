@@ -4,7 +4,8 @@
 //! запрещённых минутах движка), ступени каскада (`weak_at`, умолчания TK-811) и нога с объёмом (`ow = 60`, `ob = 30`: отношение ×1000, ход ноги).
 //! Нужна для выбора умолчаний `pn`, `ph` до предрегистрации (карточка TK-812). Не горячий путь: один раз на сделку на выходе.
 //! TK-813 (шаг 0 покрытия линией): `P42_PDIAG_J="jk,jg,ja,jx,jd,jt;…"` (`jx`, `jd` — в %) — столбцы `line_j0…` для каждого набора ключей линии
-//! (тот же повтор `JLine`, полоса от края `e2` до `jd` набора); без переменной столбцов нет.
+//! (тот же повтор `JLine`, полоса от края `e2` до `jd` набора); без переменной столбцов нет. Столбцы `why_j0…` — воронка линии набора:
+//! `10·why + died` (`JLine::why`, `JLine::died` к минуте сигнала).
 
 use crate::breakout::data::{Sym, SCALE};
 use crate::breakout::jline::{JLine, JPar};
@@ -57,14 +58,15 @@ pub fn parse_jsets(v: &str) -> Vec<JKeys> {
         .unwrap_or_default()
 }
 
-/// Линия `pl = 1` на минуте `t`: повтор шагов `JLine` с рождения уровня по версиям цены; `Some(расстояние линии от уровня)` — линия есть (активна или сработала на `t`).
+/// Линия `pl = 1` на минуте `t`: повтор шагов `JLine` с рождения уровня по версиям цены; `Some(расстояние линии от уровня)` — линия есть (активна или сработала на `t`);
+/// второе — воронка `10·why + died` (`JLine`).
 fn line_at(
     sym: &Sym,
     (p, jk): (&Params, JKeys),
     s: i64,
     lv: &crate::breakout::levels::Level,
     t: usize,
-) -> Option<i64> {
+) -> (Option<i64>, u16) {
     let hi_of = |m: usize| (sym.o[m] != 0).then(|| if s > 0 { sym.h[m] } else { -sym.l[m] });
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     let tick = sym.tick();
@@ -95,7 +97,7 @@ fn line_at(
                 .or_else(|| jl.act.map(|ln| lp - ln.at(t)));
         }
     }
-    out
+    (out, u16::from(jl.why) * 10 + u16::from(jl.died))
 }
 
 /// `P42_PDIAG=1`: строка на сделку — см. шапку модуля.
@@ -119,6 +121,9 @@ pub(crate) fn write_pdiag(
         .unwrap_or_default();
     for i in 0..jsets.len() {
         let _ = write!(t, ",line_j{i}");
+    }
+    for i in 0..jsets.len() {
+        let _ = write!(t, ",why_j{i}");
     }
     t.push('\n');
     let own = JKeys(
@@ -166,7 +171,9 @@ pub(crate) fn write_pdiag(
             };
             let _ = write!(t, ",{},{h},{poc}", ch.n);
         }
-        let line = line_at(sym, (p, own), s, lv, tm).map_or(-1, |d| pm_of(d, lp));
+        let line = line_at(sym, (p, own), s, lv, tm)
+            .0
+            .map_or(-1, |d| pm_of(d, lp));
         let (_, k, v) = crate::breakout::weak::weak_at(sym, &wk, s, (lp, set), tm);
         let leg = if tm >= wk.ob_min {
             approach_pm(sym, s, tm - wk.ob_min, wk.ow_min)
@@ -175,9 +182,14 @@ pub(crate) fn write_pdiag(
             "na".into()
         };
         let _ = write!(t, ",{line},{k},{v},{leg}");
+        let mut why = Vec::with_capacity(jsets.len());
         for &jk in &jsets {
-            let l = line_at(sym, (p, jk), s, lv, tm).map_or(-1, |d| pm_of(d, lp));
-            let _ = write!(t, ",{l}");
+            let (l, w) = line_at(sym, (p, jk), s, lv, tm);
+            let _ = write!(t, ",{}", l.map_or(-1, |d| pm_of(d, lp)));
+            why.push(w);
+        }
+        for w in why {
+            let _ = write!(t, ",{w}");
         }
         t.push('\n');
     }
