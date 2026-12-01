@@ -31,7 +31,7 @@ VERDICTS = ("работает", "не работает", "не ясно", "оп�
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 # почему у записи нет чисел (TK-661): строка metric_gap — объяснение пробела в БД, не в карточке
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -304,6 +304,21 @@ CREATE TABLE infl_vlevel(
 """
 MIGRATE[11] = ("CREATE TABLE inflv_v11_guard(x INTEGER CHECK (x = 0));\nINSERT INTO inflv_v11_guard SELECT count(*) FROM infl_vunit;\nDROP TABLE inflv_v11_guard;\n"
                "DROP TABLE infl_vlevel;\nDROP TABLE infl_vunit;\n" + INFLV_DDL11 + inflv_triggers(("infl_vunit", "infl_vlevel")))
+# v12 (TK-818): раздел «Конфига» записи (L-N) и раздела протокола (PS-N) — производная таблица, сами записи не меняются. Раздел — по ключам движка
+# (src/breakout/keys.tsv, колонка 4), найденным в тексте записи / связанных PS-N / карточке задачи; у одной записи может быть несколько разделов.
+# source = auto (пересчитывается `sections fill --retag`) | manual (`--section`, `sections set`; действует вместо auto и не пересчитывается).
+MIGRATE[12] = """
+CREATE TABLE rec_section(
+  node_id TEXT NOT NULL,                   -- L-N | PS-N
+  section TEXT NOT NULL,                   -- Уровень | Сигнал и фильтры | Вход | Выход | Портфель | Исполнение и издержки | —
+  source TEXT NOT NULL CHECK (source IN ('auto','manual')),
+  keys TEXT,                               -- найденные ключи «ключ@откуда» через пробел (откуда: text | ps:PS-N | card | term); у «—» — причина
+  author TEXT, created TEXT NOT NULL,
+  PRIMARY KEY (node_id, section, source)) WITHOUT ROWID;
+CREATE INDEX rec_section_sec ON rec_section(section, node_id);
+CREATE VIEW rec_section_cur AS SELECT * FROM rec_section r
+  WHERE r.source = 'manual' OR NOT EXISTS (SELECT 1 FROM rec_section m WHERE m.node_id = r.node_id AND m.source = 'manual');
+"""
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
 
@@ -377,6 +392,131 @@ def rel_for(dst, kb_types=None):
     if re.match(r"^(TK-\d+|G-\d{3})$", dst):
         return "task"
     return "protocol" if dst.startswith("P-") else "kb"
+
+
+# ───────────────────────── разделы «Конфига» (TK-818) ─────────────────────────
+
+KEYS_TSV = "src/breakout/keys.tsv"
+SEC_COST = "Исполнение и издержки"
+SECTIONS = ("Уровень", "Сигнал и фильтры", "Вход", "Выход", "Портфель", SEC_COST)
+NO_SEC = "—"
+SEC_RENAME = {"Издержки": SEC_COST}                       # раздел в keys.tsv → раздел летописи
+P42_PROTOCOL = "P-42-level-breakout"
+# слова об исполнении и издержках — только в заголовке и гипотезе записи (в теле «комиссия по тарифу» стоит в каждом отчёте)
+COST_TERMS = re.compile(r"проскальзыван|комисси|тариф|фандинг|задержк\w+ (?:заявк|ордер|сети|биржи)|очеред\w+ (?:заявк|лимит|в стакан)|"
+                        r"правдоподоб\w+|рыночн\w+ механик|исполнени[еяю] (?:заявок|ордер|рыночн)|издержк", re.I)
+# слова Конфига в заголовке и гипотезе записи (там, где ключ не назван): стоп, тейк, трейл, вход… — только у записей П-42; тело записи не читается (в нём «стоп» и «вход» везде)
+SEC_WORDS = (
+    ("Выход", re.compile(r"\bстоп\w*|\bтейк\w*|\bтрейл\w*|безубыт\w*|\bвыход(?:а|ы|ов|е|у|ом)?\b|\bвыходн(?:ой|ая|ые|ых)\b|защит\w+ (?:стоп|от стоп)", re.I)),
+    ("Вход", re.compile(r"\bвход(?:а|ы|ов|е|у|ом)?\b|\bвходн(?:ой|ая|ые|ых) зон\w*|лимитн\w+ (?:заявк|вход)", re.I)),
+    ("Сигнал и фильтры", re.compile(r"\bфильтр\w*|килзон\w*|\bоборот\w*|режим\w* BTC|\bложн\w+ пробо\w*|пробиваемост\w*|живост\w*", re.I)),
+    ("Уровень", re.compile(r"\bпивот\w*|\bотскок\w*|возраст\w* уровн\w*|свеч\w+ уровн\w*", re.I)),
+    ("Портфель", re.compile(r"позици\w+ на сторон\w*|\bпортфел\w*|пауз\w+ (?:по )?монет\w*|занятост\w*|\bреэнтри\b|re-?entry|стопов подряд|одновременн\w+ позиц\w*", re.I)),
+)
+SEC_TITLE_ONLY = ("correction", "step", "note", "measure")   # поправки подписей, шаги, заметки и замеры: ключи в теле — настройки счёта / перечень клеток, не предмет записи
+SEC_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+SEC_TICK = re.compile(r"`([^`\n]{1,300})`")
+SEC_BARE_STOP = frozenset(("best", "color", "track", "busy"))   # обычные английские слова: ключом считаются только с «=» или в `…`
+SEC_PREV_BAD = frozenset("./\\:-<>@#$_%")
+SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси)\s*[(«\"]?$", re.I)     # «ключ ek», «ось p»: короткое имя без `…` и «=», но названное ключом
+
+
+def read_keymap(root):
+    """keys.tsv → {ключ: раздел летописи}; строки «#…» — комментарии, колонка 4 — раздел «Конфига»."""
+    p = Path(root) / KEYS_TSV
+    if not p.is_file():
+        raise ChronError("нет %s (ключи движка)" % KEYS_TSV)
+    out = {}
+    for ln in p.read_text(encoding="utf-8").splitlines():
+        if not ln.strip() or ln.startswith("#"):
+            continue
+        c = ln.split("\t")
+        if len(c) >= 4 and c[0].strip():
+            out[c[0].strip()] = SEC_RENAME.get(c[3].strip(), c[3].strip())
+    if not out:
+        raise ChronError("%s пуст" % KEYS_TSV)
+    return out
+
+
+def p42_tasks(root, only=None):
+    """Задачи, у чьей карточки kb/task/TK-N.md в `links:` есть П-42: их записи — П-42, даже без проекта в записи. only — проверить только эти задачи."""
+    out = []
+    d = Path(root) / "kb" / "task"
+    for f in sorted(d.glob("TK-*.md")) if d.is_dir() else []:
+        if only is not None and f.stem not in only:
+            continue
+        m = re.search(r"^links:\s*\[(.*?)\]", f.read_text(encoding="utf-8"), re.M)
+        if m and re.search(r"(?<![\w-])(?:P-42|П-42)(?![\w-])", m.group(1)):
+            out.append(f.stem)
+    return out
+
+
+def sec_ctx(root, task=None):
+    """Контекст разметки для хранилища: ключи → разделы и задачи П-42 (для одной записи — только её задача)."""
+    return {"keymap": read_keymap(root), "p42_tasks": p42_tasks(root, None if task is None else {task})}
+
+
+def key_mentions(text, keymap):
+    """Ключи движка в тексте → {ключ: форма}: tight — `ключ=значение` без пробелов; tick — внутри `…`; bare — отдельным словом (только длинные / с «_» или цифрой).
+    Короткие имена (1–2 буквы: s, p, m, e…) — только tight, tick или после слова «ключ» (named) или в скобках из 2+ букв «(tu)»: иначе это обычные буквы. p — только `p=<целое>` (иначе это p-value:
+    «p = 0,03»)."""
+    found = {}
+    if not text:
+        return found
+    tick = [(m.start(1), m.end(1)) for m in SEC_TICK.finditer(text)]
+    ti = 0
+    for m in SEC_WORD.finditer(text):
+        k = m.group(0)
+        if k not in keymap:
+            continue
+        a, b = m.span()
+        if a and (text[a - 1] in SEC_PREV_BAD or text[a - 1].isalnum()):
+            continue
+        nxt = text[b] if b < len(text) else ""
+        if nxt in ("-", "/", "\\", "<", "(", "[") or nxt.isalnum() or (nxt == "." and b + 1 < len(text) and text[b + 1].isalnum()):
+            continue
+        while ti < len(tick) and tick[ti][1] < a:
+            ti += 1
+        in_tick = ti < len(tick) and tick[ti][0] <= a < tick[ti][1]
+        if nxt == "=" and b + 1 < len(text) and not text[b + 1].isspace() and text[b + 1] != "=":
+            if k == "p" and not re.match(r"\d+(?![.,]\d)", text[b + 1:b + 12]):
+                continue
+            form = "tight"
+        elif in_tick:
+            form = "tick"
+        elif SEC_NAMED.search(text[max(0, a - 16):a]):
+            form = "named"
+        elif len(k) >= 2 and a and text[a - 1] == "(" and nxt == ")":
+            form = "paren"
+        elif (len(k) >= 4 and k.isalpha() and k not in SEC_BARE_STOP) or (len(k) >= 3 and ("_" in k or any(ch.isdigit() for ch in k))):
+            form = "bare"
+        else:
+            continue
+        found.setdefault(k, form)
+    # короткое имя только в `…` / после слова «ключ» — буква текста (`m` = число гипотез, `bm` = бит ленты): считается, если рядом есть надёжный ключ
+    # (с «=», в скобках, длинное имя, с «_» / цифрой); без него — ничего (на спот-чеке `q`, `m`, `tl`, `lw`, `bm`, `sd` оказались буквами из текста)
+    if all(len(k) <= 2 and f in ("tick", "named") for k, f in found.items()):
+        return {}
+    return found
+
+
+def sections_of_keys(found, keymap, origin):
+    """{ключ: форма} → {раздел: ['ключ@откуда', …]}."""
+    out = {}
+    for k in sorted(found):
+        out.setdefault(keymap[k], []).append("%s@%s" % (k, origin))
+    return out
+
+
+def sec_text(r):
+    """Текст записи для поиска ключей: заголовок, гипотеза, тело, ячейки fields."""
+    parts = [r["title"] or "", r["hypothesis"] or "", r["body"] or ""]
+    if r.get("fields"):
+        try:
+            parts += [str(v) for v in json.loads(r["fields"]).values()]
+        except ValueError:
+            parts.append(r["fields"])
+    return "\n".join(parts)
 
 
 # ───────────────────────── перенос файлов (TK-704) ─────────────────────────
@@ -551,8 +691,9 @@ class Store:
         self.c.execute("INSERT INTO fts(node, title, body) VALUES (?,?,?)", (node, fold(title), fold(body)))
 
     # ── запись
-    def add_entry(self, e, links, author=None, metrics=None):
-        """e: поля записи; links: ссылки (строки ввода); metrics: строки чисел (TK-647). Битая ссылка — отказ, ничего не пишется."""
+    def add_entry(self, e, links, author=None, metrics=None, secctx=None, section=None):
+        """e: поля записи; links: ссылки (строки ввода); metrics: строки чисел (TK-647); secctx / section — раздел «Конфига» (TK-818: по ключам из secctx
+        или вручную, `--section`). Битая ссылка — отказ, ничего не пишется."""
         if e.get("verdict") and e["verdict"] not in VERDICTS:
             raise ChronError("вердикт «%s» — только %s" % (e["verdict"], " / ".join(VERDICTS)))
         if e.get("kind") not in KINDS:
@@ -591,6 +732,7 @@ class Store:
             self._fts(nid, e["title"] + " " + (e.get("hypothesis") or ""), body)
             if metrics:
                 self._metric_rows(cur.lastrowid, metrics, author)
+            self._tag_new(nid, secctx, section, author)
             self.c.execute("COMMIT")
             return nid
         except BaseException:
@@ -601,7 +743,7 @@ class Store:
         self.c.execute("INSERT INTO protocol VALUES (?,?,?,?,?)", (pid, short or protocol_short(pid), title, path, now()))
         return pid
 
-    def add_psec(self, s, links, author=None):
+    def add_psec(self, s, links, author=None, secctx=None, section=None):
         self.c.execute("BEGIN IMMEDIATE")
         try:
             pr = self.c.execute("SELECT id FROM protocol WHERE id=? OR short=? ORDER BY id<>? LIMIT 1", (s["protocol"],) * 3).fetchone()
@@ -651,6 +793,7 @@ class Store:
                 dsts.append("PS-%d" % amends)
             self._links(nid, dsts, "add", self.kb_types())
             self._fts(nid, head, body)
+            self._tag_new(nid, secctx, section, author)
             self.c.execute("COMMIT")
             return nid
         except BaseException:
@@ -700,6 +843,155 @@ class Store:
         cur = self.c.execute("INSERT INTO psec_num(psec, num, reason, author, created) VALUES (?,?,?,?,?)",
                              (int(d[3:]), num.strip(), reason, author, now()))
         return "%s номер «%s» #%d" % (d, num.strip(), cur.lastrowid)
+
+    # ── разделы «Конфига» (TK-818): производная таблица rec_section; записи и разделы протоколов не меняются
+    def _p42_ps(self):
+        return {"PS-%d" % r[0] for r in self.c.execute("SELECT id FROM psec WHERE protocol=?", (P42_PROTOCOL,))}
+
+    def _sec_row(self, node):
+        """L-N / PS-N → (текст для поиска, заголовок и гипотеза, project, task) или None."""
+        if node_kind(node) == "entry":
+            r = self.c.execute("SELECT title, hypothesis, body, fields, project, task FROM entry WHERE id=?", (int(node[2:]),)).fetchone()
+            return (sec_text(dict(r)), (r["title"] or "") + "\n" + (r["hypothesis"] or ""), r["project"], r["task"]) if r else None
+        r = self.c.execute("SELECT p.heading, p.body, p.protocol FROM psec p WHERE p.id=?", (int(node[3:]),)).fetchone()
+        return (r["heading"] + "\n" + r["body"], r["heading"], "П-42" if r["protocol"] == P42_PROTOCOL else None, None) if r else None
+
+    def _in_scope(self, node, project, task, ctx, p42ps):
+        """Ключи движка (keys.tsv) — это П-42: запись проекта П-42, ссылающаяся на П-42 / его разделы, задача с карточкой «links: П-42»; раздел протокола П-42."""
+        if project == "П-42" or (task and task in ctx.get("p42_tasks", ())):
+            return True
+        if node_kind(node) == "psec":
+            return node in p42ps
+        for r in self.c.execute("SELECT dst FROM link WHERE src=? UNION SELECT src FROM link WHERE dst=?", (node, node)):
+            if r[0] == "P-42" or r[0] in p42ps:
+                return True
+        return False
+
+    def auto_sections(self, node, ctx, p42ps=None):
+        """→ ([(раздел, 'ключ@откуда …')], причина «—»). Ключи движка — в тексте самой записи / раздела (только П-42); слова об исполнении и издержках — в заголовке
+        и гипотезе (в любом проекте); если ключей нет — слова Конфига в заголовке (SEC_WORDS, только П-42). Ключи из связанных PS-N и карточки задачи не берутся: на спот-чеке TK-818 9 из 11 таких разметок — перечень базы, не предмет записи."""
+        row = self._sec_row(node)
+        if row is None:
+            raise ChronError("нет узла %s" % node)
+        text, head, project, task = row
+        if node_kind(node) == "entry":
+            kind, corrects = self.c.execute("SELECT kind, corrects FROM entry WHERE id=?", (int(node[2:]),)).fetchone()
+            if corrects and kind == "correction":      # исправление — тот же предмет, что у исправляемой записи
+                rows, why = self.auto_sections("L-%d" % corrects, ctx, p42ps)
+                return [(sec, "из L-%d: %s" % (corrects, ks)) for sec, ks in rows], why
+            if kind in SEC_TITLE_ONLY:
+                text = head
+        keymap = ctx["keymap"]
+        p42ps = self._p42_ps() if p42ps is None else p42ps
+        secs = {}
+        scope = self._in_scope(node, project, task, ctx, p42ps)
+        if scope:
+            secs = sections_of_keys(key_mentions(text, keymap), keymap, "text")
+        if scope and not secs:
+            for sec, rx in SEC_WORDS:
+                ws = sorted({m.group(0).lower() for m in rx.finditer(head)})
+                if ws:
+                    secs[sec] = ["%s@word" % w.replace(" ", "_") for w in ws]
+        terms = sorted({m.group(0).lower() for m in COST_TERMS.finditer(head)})
+        if terms:
+            secs.setdefault(SEC_COST, []).extend("%s@term" % t.replace(" ", "_") for t in terms)
+        if secs:
+            return [(sec, " ".join(secs[sec])) for sec in SECTIONS if sec in secs], None
+        return [], ("нет ключей" if scope else "вне П-42")
+
+    def _put_sections(self, node, rows, source, author):
+        self.c.execute("DELETE FROM rec_section WHERE node_id=? AND source=?", (node, source))
+        for sec, keys in rows:
+            self.c.execute("INSERT INTO rec_section(node_id, section, source, keys, author, created) VALUES (?,?,?,?,?,?)", (node, sec, source, keys, author, now()))
+
+    def _tag_new(self, node, secctx, section, author):
+        """Разметка только что записанного узла (внутри транзакции записи): вручную (--section) и / или по ключам."""
+        if section:
+            self._manual(node, section, author)
+        if secctx is not None:
+            rows, why = self.auto_sections(node, secctx)
+            self._put_sections(node, rows or [(NO_SEC, why)], "auto", author)
+
+    def _manual(self, node, sections, author):
+        secs = [sections] if isinstance(sections, str) else list(sections)
+        bad = [x for x in secs if x not in SECTIONS + (NO_SEC,)]
+        if bad or not secs:
+            raise ChronError("раздел «%s» — только %s" % (", ".join(bad) or "—", " / ".join(SECTIONS + (NO_SEC,))))
+        self._put_sections(node, [(x, "вручную") for x in dict.fromkeys(secs)], "manual", author)
+
+    def sections_set(self, node, sections, author=None):
+        """Раздел вручную у существующей записи / раздела протокола (заменяет прежний ручной выбор; auto остаётся в БД, но не действует)."""
+        d = self.canon(node)
+        if not d or node_kind(d) not in ("entry", "psec") or not self.exists(d):
+            raise ChronError("не запись и не раздел: %s" % node)
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            self._manual(d, sections, author)
+            self.c.execute("COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return d
+
+    def sections_fill(self, ctx, retag=False, dry_run=False, author=None):
+        """Разметить все записи и разделы протоколов без auto-строки (retag — пересчитать все auto; manual не трогается). Повтор ничего не меняет.
+        → {nodes, tagged, by_section: {раздел: узлов}, none_in_scope, out_of_scope}; dry_run — только счёт."""
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            p42ps = self._p42_ps()
+            have = {r[0] for r in self.c.execute("SELECT DISTINCT node_id FROM rec_section WHERE source='auto'")}
+            nodes = ["L-%d" % r[0] for r in self.c.execute("SELECT id FROM entry ORDER BY id")] + ["PS-%d" % r[0] for r in self.c.execute("SELECT id FROM psec ORDER BY id")]
+            by, tagged, none_in, out = {}, 0, 0, 0
+            for n in nodes:
+                if n in have and not retag:
+                    continue
+                rows, why = self.auto_sections(n, ctx, p42ps)
+                tagged += 1
+                for sec, _ in rows or [(NO_SEC, why)]:
+                    by[sec] = by.get(sec, 0) + 1
+                if not rows:
+                    none_in += why == "нет ключей"
+                    out += why == "вне П-42"
+                if not dry_run:
+                    self._put_sections(n, rows or [(NO_SEC, why)], "auto", author)
+            self.c.execute("ROLLBACK" if dry_run else "COMMIT")
+            return {"nodes": len(nodes), "tagged": tagged, "by_section": by, "none_in_scope": none_in, "out_of_scope": out}
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+
+    def sections_stats(self):
+        """Покрытие: по каждому разделу — записей (L) и разделов протоколов (PS); «—» с причинами; узлов без разметки."""
+        q = lambda s, *a: self.c.execute(s, a).fetchone()[0]
+        out = {"sections": {}}
+        for sec in SECTIONS + (NO_SEC,):
+            out["sections"][sec] = {"L": q("SELECT count(*) FROM rec_section_cur WHERE section=? AND node_id LIKE 'L-%'", sec),
+                                    "PS": q("SELECT count(*) FROM rec_section_cur WHERE section=? AND node_id LIKE 'PS-%'", sec)}
+        out["none_reasons"] = {r[0]: r[1] for r in self.c.execute(
+            "SELECT keys, count(*) FROM rec_section_cur WHERE section=? AND source='auto' AND node_id LIKE 'L-%' GROUP BY keys", (NO_SEC,))}
+        out["untagged"] = {"L": q("SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id='L-'||e.id)"),
+                           "PS": q("SELECT count(*) FROM psec p WHERE NOT EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id='PS-'||p.id)")}
+        out["nodes"] = {"L": q("SELECT count(*) FROM entry"), "PS": q("SELECT count(*) FROM psec")}
+        out["multi"] = {"L": q("SELECT count(*) FROM (SELECT node_id FROM rec_section_cur WHERE node_id LIKE 'L-%' GROUP BY node_id HAVING count(*) > 1)")}
+        return out
+
+    def sections_of(self, node):
+        return [dict(r) for r in self.c.execute("SELECT section, source, keys FROM rec_section WHERE node_id=? ORDER BY source DESC, section", (node,))]
+
+    def sections_view(self):
+        """Вид «По разделам» страницы /chron/: по каждому разделу — задачи, число вердиктов по исходам, последние 10 вердиктов."""
+        out = []
+        for sec in SECTIONS + (NO_SEC,):
+            j = "FROM entry e JOIN rec_section_cur s ON s.node_id = 'L-' || e.id AND s.section = ?"
+            n = self.c.execute("SELECT count(*) " + j, (sec,)).fetchone()[0]
+            tasks = [dict(r) for r in self.c.execute(
+                "SELECT e.task, count(*) AS n " + j + " WHERE e.task IS NOT NULL GROUP BY e.task ORDER BY max(e.id) DESC", (sec,))]
+            verdicts = {r[0]: r[1] for r in self.c.execute("SELECT e.verdict, count(*) " + j + " WHERE e.verdict IS NOT NULL GROUP BY e.verdict", (sec,))}
+            latest = [dict(r) for r in self.c.execute(
+                "SELECT e.id, e.ts, e.task, e.title, e.verdict " + j + " WHERE e.verdict IS NOT NULL ORDER BY " + ENTRY_TS + " DESC, e.id DESC LIMIT 10", (sec,))]
+            out.append({"section": sec, "n": n, "tasks": tasks, "verdicts": verdicts, "latest": latest})
+        untagged = self.c.execute("SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id='L-'||e.id)").fetchone()[0]
+        return {"sections": out, "untagged": untagged}
 
     # ── числа записи (TK-647): строки metric только добавляются; повтор (тот же h) не пишется
     def _metric_rows(self, eid, rows, author):
@@ -1064,6 +1356,9 @@ class Store:
             if f.get(k):
                 where.append("e.%s = ?" % k)
                 args.append(f[k])
+        if f.get("section"):
+            where.append("EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id = 'L-' || e.id AND s.section = ?)")
+            args.append(f["section"])
         if f.get("verdict"):
             if f["verdict"] == "—":
                 where.append("e.verdict IS NULL")
@@ -1089,7 +1384,8 @@ class Store:
         rows = self.c.execute("SELECT e.id, e.ts, e.task, e.project, e.kind, e.verdict, e.title, e.usd, e.trades, e.sharpe, e.same_data, e.corrects,"
                               " (SELECT max(c.id) FROM entry c WHERE c.corrects = e.id) AS corrected_by,"
                               " (SELECT count(*) FROM metric_cur m WHERE m.entry = e.id) AS n_metrics,"
-                              " (SELECT group_concat(g.reason, ', ') FROM metric_gap g WHERE g.entry = e.id) AS gap" + sql +
+                              " (SELECT group_concat(g.reason, ', ') FROM metric_gap g WHERE g.entry = e.id) AS gap,"
+                              " (SELECT group_concat(s.section, '|') FROM rec_section_cur s WHERE s.node_id = 'L-' || e.id) AS sections" + sql +
                               " ORDER BY " + ENTRY_TS + " DESC, e.id DESC LIMIT ? OFFSET ?",
                               args + [int(f.get("limit") or 50), int(f.get("offset") or 0)]).fetchall()
         return {"rows": [dict(r) for r in rows], "total": total}
@@ -1155,6 +1451,7 @@ class Store:
                 "SELECT f.metric, f.replaced_by, f.reason, m.src_ptr AS old_ptr, n.src_ptr AS new_ptr FROM metric_fix f"
                 " JOIN metric m ON m.id = f.metric JOIN metric n ON n.id = f.replaced_by WHERE m.entry=? ORDER BY f.id", (r["id"],))]
             res["gaps"] = [dict(x, lifted=1 if res["metrics_total"] else 0) for x in self.c.execute("SELECT * FROM metric_gap WHERE entry=? ORDER BY id", (r["id"],))]
+            res["sections"] = self.sections_of(n)
         elif k == "psec":
             r = self.c.execute("SELECT p.*, r.short FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?", (int(n[3:]),)).fetchone()
             if not r:
@@ -1163,6 +1460,7 @@ class Store:
             res["amended_by"] = [x[0] for x in self.c.execute("SELECT id FROM psec WHERE amends=? ORDER BY id", (r["id"],))]
             res["flags"] = [dict(x) for x in self.c.execute("SELECT * FROM psec_flag WHERE psec=? ORDER BY id", (r["id"],))]
             res["nums"] = [dict(x) for x in self.c.execute("SELECT * FROM psec_num WHERE psec=? ORDER BY id", (r["id"],))]
+            res["sections"] = self.sections_of(n)
         else:
             p = self.c.execute("SELECT * FROM protocol WHERE id=?", (n,)).fetchone()
             if p:
@@ -1200,7 +1498,7 @@ class Store:
     def facets(self):
         return {"projects": [r[0] for r in self.c.execute("SELECT project FROM entry WHERE project IS NOT NULL GROUP BY project ORDER BY count(*) DESC")],
                 "kinds": [r[0] for r in self.c.execute("SELECT kind FROM entry GROUP BY kind ORDER BY count(*) DESC")],
-                "verdicts": list(VERDICTS)}
+                "verdicts": list(VERDICTS), "sections": list(SECTIONS) + [NO_SEC]}
 
     def links_all(self):
         return [list(r) for r in self.c.execute("SELECT src, dst, rel FROM link")]
@@ -1995,7 +2293,8 @@ def call(op, *args, **kw):
 
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
-          "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves"}
+          "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
+          "sections_stats", "sections_view", "sections_of"}
 
 
 def rpc_main():
@@ -2003,7 +2302,7 @@ def rpc_main():
     os.environ.setdefault("CHRON_DB", SRV_DB)
     try:
         if req["op"] not in RO_OPS | {"add_entry", "add_psec", "edit_psec", "lock_psec", "flag_psec", "num_psec", "add_metrics", "add_gaps", "add_metric_fixes", "cells_put", "sync_kb", "import_docs",
-                                      "new_protocol", "relink", "optimize"}:
+                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set"}:
             raise ChronError("операция %s недоступна" % req["op"])
         res = {"ok": call(req["op"], *req["args"], **req["kw"])}
     except (ChronError, sqlite3.Error) as e:
@@ -2090,8 +2389,23 @@ def cmd_add(a):
          "hypothesis": a.hyp, "verdict": a.verdict, "usd": a.usd, "trades": a.trades, "sharpe": a.sharpe,
          "same_data": 1 if a.same_data else (0 if a.not_same_data else None), "title": a.title, "body": read_body(a),
          "corrects": a.corrects}
-    print(call("add_entry", e, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in links], author(), metrics))
+    print(call("add_entry", e, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in links], author(), metrics,
+               add_sec_ctx(a.task), parse_sections(a.section)))
     return 0
+
+
+def parse_sections(v):
+    """--section «Вход, Выход» → ['Вход', 'Выход'] (или None)."""
+    return [x.strip() for x in re.split(r"[,;]", v) if x.strip()] if v else None
+
+
+def add_sec_ctx(task):
+    """Контекст разметки для новой записи / раздела (ключи keys.tsv + П-42 ли задача). Вне репозитория разметки нет — `sections fill` дома догонит."""
+    root = repo_root()
+    if not root or not (root / KEYS_TSV).is_file():
+        print("chron: нет %s рядом — раздел «Конфига» не проставлен (потом: chron.py sections fill)" % KEYS_TSV, file=sys.stderr)
+        return None
+    return sec_ctx(root, task)
 
 
 SIDE_RU = {"long": "лонг", "short": "шорт", "both": "обе"}
@@ -2377,7 +2691,8 @@ def cmd_psec(a):
             s["body"] = "%s %s\n\n%s" % ("#" * (a.level or 3), s["heading"], s["body"])
         if not s["body"].endswith("\n"):
             s["body"] += "\n"
-        print(call("add_psec", s, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in (a.link or [])], author()))
+        print(call("add_psec", s, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in (a.link or [])], author(),
+                   add_sec_ctx(None), parse_sections(a.section)))
     elif a.psec_cmd == "edit":
         print(call("edit_psec", a.id, read_body(a)))
     elif a.psec_cmd == "lock":
@@ -2386,6 +2701,29 @@ def cmd_psec(a):
         print(call("flag_psec", a.id, a.prereg == "1", a.at, a.reason, author()))
     elif a.psec_cmd == "num":
         print(call("num_psec", a.id, a.num, a.reason, author()))
+    return 0
+
+
+def cmd_sections(a):
+    """Разделы «Конфига» записей и разделов протоколов (TK-818): fill — разметить неразмеченное; stats — покрытие; set — вручную."""
+    if a.sections_cmd == "fill":
+        root = repo_root()
+        if not root:
+            raise ChronError("sections fill — из репозитория (ключи движка и карточки задач)")
+        r = call("sections_fill", sec_ctx(root), bool(a.retag), bool(a.dry_run), author())
+        print("%s: узлов %d, размечено сейчас %d; по разделам: %s; «—» в П-42 без ключей %d, вне П-42 %d" % (
+            "dry-run" if a.dry_run else "разметка", r["nodes"], r["tagged"], ", ".join("%s %d" % kv for kv in sorted(r["by_section"].items(), key=lambda kv: -kv[1])) or "—",
+            r["none_in_scope"], r["out_of_scope"]))
+    elif a.sections_cmd == "set":
+        print(call("sections_set", a.node, parse_sections(a.sections), author()))
+    else:
+        st = call("sections_stats")
+        print("%-24s %8s %8s" % ("раздел", "записей", "разд.PS"))
+        for sec, v in st["sections"].items():
+            print("%-24s %8d %8d" % (sec, v["L"], v["PS"]))
+        print("записей %d (в нескольких разделах %d), разделов протоколов %d; без разметки: записей %d, разделов %d" % (
+            st["nodes"]["L"], st["multi"]["L"], st["nodes"]["PS"], st["untagged"]["L"], st["untagged"]["PS"]))
+        print("«—» у записей: " + ", ".join("%s %d" % kv for kv in st["none_reasons"].items()))
     return 0
 
 
@@ -2698,6 +3036,7 @@ def main(argv=None):
     s.add_argument("--link", action="append", help="L-N, PS-N, «P-42 §13.28», TK-NNN, В-NNN, карточка kb, SHA коммита, путь файла (повторяемо)")
     s.add_argument("--corrects", help="L-N: эта запись исправляет ту")
     s.add_argument("--ts", help="когда сделано (по умолчанию — сейчас, GMT+4)")
+    s.add_argument("--section", help="раздел Конфига вручную (TK-818; вместо разметки по ключам): " + " / ".join(SECTIONS + (NO_SEC,)) + "; несколько — через запятую")
     s.add_argument("--metric", action="append", help="число записи (повторяемо): «side=long; cell=L_n24; uni=h775; win=01.07–13.11; trades=181; usd=294.31;"
                    " sharpe=5.11; verdict=не ясно; same_data=1; src=файл[@коммит][#место]»; text=1 — «из текста» (src = файл:строка)")
     s.set_defaults(fn=cmd_add)
@@ -2729,6 +3068,7 @@ def main(argv=None):
     x.add_argument("--after", help="PS-N: поставить после раздела")
     x.add_argument("--link", action="append")
     x.add_argument("--new-title", help="создать протокол с этим заголовком, если его нет")
+    x.add_argument("--section", help="раздел Конфига вручную (TK-818; вместо разметки по ключам); несколько — через запятую")
     x = ps.add_parser("edit", help="заменить текст черновика (не «до счёта»)")
     x.add_argument("id")
     x.add_argument("--body")
@@ -2745,6 +3085,16 @@ def main(argv=None):
     x.add_argument("--at", help="когда записан до счёта (ГГГГ-ММ-ДД[THH:MM+04:00])")
     x.add_argument("--reason", required=True)
     s.set_defaults(fn=cmd_psec)
+    s = sp.add_parser("sections", help="разделы Конфига у записей и разделов протоколов (TK-818): fill | stats | set")
+    ps = s.add_subparsers(dest="sections_cmd", required=True)
+    x = ps.add_parser("fill", help="разметить записи и разделы без разметки по ключам движка (повтор ничего не меняет)")
+    x.add_argument("--retag", action="store_true", help="пересчитать и размеченные (ручной выбор не трогается)")
+    x.add_argument("--dry-run", action="store_true")
+    ps.add_parser("stats", help="покрытие по разделам")
+    x = ps.add_parser("set", help="раздел вручную у существующей записи / раздела протокола")
+    x.add_argument("node", help="L-N / PS-N")
+    x.add_argument("sections", help="раздел (несколько — через запятую)")
+    s.set_defaults(fn=cmd_sections)
     s = sp.add_parser("protocol", help="протоколы: list | new | show")
     ps = s.add_subparsers(dest="protocol_cmd", required=True)
     ps.add_parser("list")
