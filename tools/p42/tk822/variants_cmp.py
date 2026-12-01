@@ -3,9 +3,10 @@
 
   variants_cmp.py <base-root> <variants-root> <id> [<id> ...]
 Key of a trade = (window, sym, level, sig_ms). Money on the 1 500 $ position, periods by lot-1 entry day. Writes table
-`variants` into /data/p42-tk822/tk822.sqlite.
+`variants` (env TK822_TABLE - another name) into /data/p42-tk822/tk822.sqlite.
 """
 import json
+import os
 import sqlite3
 import sys
 
@@ -15,6 +16,7 @@ sys.path.insert(0, __import__("os").path.dirname(__file__))
 import lib822 as L
 
 DB = "/data/p42-tk822/tk822.sqlite"
+TABLE = os.environ.get("TK822_TABLE", "variants")
 KEY = ["win", "sym", "level", "sig_ms"]
 
 
@@ -52,7 +54,7 @@ def main():
             })
     df = pd.DataFrame(rows)
     con = sqlite3.connect(DB)
-    df.to_sql("variants", con, if_exists="replace", index=False)
+    df.to_sql(TABLE, con, if_exists="replace", index=False)
     con.commit()
     pd.set_option("display.width", 250)
     print(df.drop(columns=["counters"]).round(2).to_string(index=False))
