@@ -3,6 +3,7 @@
 //! `trades.csv` в конце добавлены `sig_ms,entry_ms,exit_ms` (мс от 01.09 00:00 UTC).
 
 use super::data::{self, Sym, HALF_DAYS, MIN_MS, SCALE, START_DAY};
+use super::fingerprint::fingerprint;
 use super::ftab::{filter_sigs, FeatTab};
 use super::funnel;
 use super::levels::build_levels_tracked;
@@ -10,11 +11,13 @@ use super::memo::MoveMemo;
 use super::orders::{write_orders_rows, SetupCtx, ORDERS_HEADER, SETUP_HEADER};
 use super::params::ExitCfg;
 use super::params::{parse_variant_on, Params, SigCfg};
+use super::run_env::RunEnv;
 use super::sigcache::{SigCache, SigCacheOpts};
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
-    cons_range, exit_natr, gate_unit, old_entry, run_tick_xb, signals_for_coin, sort_tsigs,
-    tape_last_side, zone_at, Cursor, EntryRej, TSig, TickCtr, TickResult, TradeSrc, ZipSrc, DAY_MS,
+    cons_range, exit_natr, gate_unit, old_entry, run_tick, signals_for_coin, sort_tsigs,
+    tape_last_side, zone_at, Cursor, EntryRej, RunOpts, TSig, TickCtr, TickResult, TradeSrc,
+    ZipSrc, DAY_MS,
 };
 use super::{par_map, par_map_wide, Side};
 use anyhow::{bail, Context, Result};
@@ -293,15 +296,6 @@ fn write_sigs(
     }
     fs::write(dir.join(format!("{}-sigs.csv", side.name())), t)?;
     Ok(())
-}
-
-/// TK-671: `P42_SIDES=long|short` — считать только одну сторону (фаза 1 и фаза 2 пропускают вторую); без переменной — обе, как раньше.
-fn wanted_sides() -> Vec<Side> {
-    match std::env::var("P42_SIDES").as_deref() {
-        Ok("long") => vec![Side::Long],
-        Ok("short") => vec![Side::Short],
-        _ => vec![Side::Long, Side::Short],
-    }
 }
 
 /// `P42_SIGSX=<сутки от>:<сутки до>` (§13.17): по каждому сигналу задания — `<side>-sigsx.csv`: монета, уровень, время сигнала, расстояние,
@@ -599,6 +593,7 @@ pub fn run(
     sig_cache: Option<SigCacheOpts>,
     keep_orders: bool,
     graph: Option<&Path>,
+    env: &RunEnv,
 ) -> Result<()> {
     let t0 = Instant::now();
     // TK-776 (`--graph`): база вариантов — граф блоков (до загрузки данных: ошибка графа — сразу); строки вариантов — поверх
@@ -639,7 +634,7 @@ pub fn run(
         .map_err(|_| anyhow::anyhow!("поток открытия кэша сигналов упал"))?
         .context("кэш сигналов")?;
     // TK-706: память исходов хода — общая для рабочих всех вариантов запуска (`P42_MEMO=0` выключает, `P42_MEMO_VERIFY` — шаг сверки)
-    let memo = MoveMemo::from_env();
+    let memo = MoveMemo::of(env);
     let mut src = ZipSrc::new(trades.to_path_buf(), cap_gb << 30).with_memo(memo);
     if let Some(st) = &store {
         src = src.with_store(Arc::clone(st));
@@ -656,6 +651,7 @@ pub fn run(
         sigcache: sigcache.as_ref(),
         has_sig_cache: sig_cache.is_some(),
         sigmem: None,
+        env,
     };
     compute(&ctx, t0, &base, variants, out, threads, ftab, keep_orders)
 }
@@ -714,6 +710,8 @@ pub(super) struct Ctx<'a> {
     /// Задан ли `--sig-cache` (проверки P42_FUNNEL / P42_SW / P42_UNIVERSE).
     pub has_sig_cache: bool,
     pub sigmem: Option<&'a SigMem>,
+    /// TK-806 (D8): окружение запуска `P42_*` — прочитано один раз (`RunEnv::from_env`).
+    pub env: &'a RunEnv,
 }
 
 /// Варианты файла `variants` над загруженными данными `ctx` → файлы `out` (фазы 1 и 2 `breakout tick`).
@@ -728,7 +726,14 @@ pub(super) fn compute(
     ftab: Option<&Path>,
     keep_orders: bool,
 ) -> Result<()> {
-    let (syms, n_ex, store, src, sigcache) = (ctx.syms, ctx.n_ex, ctx.store, ctx.src, ctx.sigcache);
+    let (syms, n_ex, store, src, sigcache, env) = (
+        ctx.syms,
+        ctx.n_ex,
+        ctx.store,
+        ctx.src,
+        ctx.sigcache,
+        ctx.env,
+    );
     let text = fs::read_to_string(variants).with_context(|| variants.display().to_string())?;
     let mut vs: Vec<(String, Params)> = Vec::new();
     for line in text.lines() {
@@ -744,15 +749,15 @@ pub(super) fn compute(
     // TK-776 V1: источники единиц (`ug`, `ue`) прогона — не больше `MAX_COLS` новых столбцов на монету (иначе ряд не построится и монета молча выпадет)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
     // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
-    if let Ok(v) = std::env::var("P42_FUNNEL") {
-        if vs.len() != 1 || wanted_sides().len() != 1 || ctx.has_sig_cache {
+    if let Some(v) = &env.funnel {
+        if vs.len() != 1 || env.sides.len() != 1 || ctx.has_sig_cache {
             bail!("P42_FUNNEL: один вариант, одна сторона (P42_SIDES), без --sig-cache");
         }
-        funnel::init(&v)?;
+        funnel::init(v)?;
     }
     // TK-775: переключатели правил входа «Сделок» — один вариант, без кэша сигналов, воронки и фильтра признаков; без `P42_SW` ничего не меняется
-    let sw_live = if std::env::var_os("P42_SW").is_some() {
-        if ctx.has_sig_cache || funnel::on() || std::env::var_os("P42_UNIVERSE").is_some() {
+    let sw_live = if env.sw {
+        if ctx.has_sig_cache || funnel::on() || env.universe.is_some() {
             bail!("P42_SW: без --sig-cache, P42_FUNNEL и P42_UNIVERSE");
         }
         Some(super::switches::init(&mut vs)?)
@@ -813,12 +818,14 @@ pub(super) fn compute(
         Some(t)
     };
     fs::create_dir_all(out)?;
+    // TK-806 (D8): окружение `P42_*`, прочитанное движком, — рядом с прогоном
+    fs::write(out.join("run-env.json"), env.json().to_string())?;
     // TK-683: время этапов вызова — в журнал (на результат не влияет)
     let t_parsed = t0.elapsed().as_secs_f64();
     // задания фазы 1: различные (SigCfg, сторона)
     let mut job_idx: HashMap<(SigCfg, Side), usize> = HashMap::new();
     let mut jobs: Vec<(SigCfg, Side)> = Vec::new();
-    let sides = wanted_sides();
+    let sides = env.sides.clone();
     for (_, p) in &vs {
         for &side in &sides {
             let k = (p.sig.clone(), side);
@@ -830,20 +837,11 @@ pub(super) fn compute(
     }
     let t_store = t0.elapsed().as_secs_f64();
     // TK-754: вселенная кандидатов для интерактивной воронки — один вариант, одна сторона, без кэша сигналов и фильтра признаков; без `P42_UNIVERSE` ничего не меняется
-    if let Ok(v) = std::env::var("P42_UNIVERSE") {
+    if let Some(v) = &env.universe {
         if vs.len() != 1 || sides.len() != 1 || ctx.has_sig_cache || funnel::on() || tab.is_some() {
             bail!("P42_UNIVERSE: один вариант, одна сторона (P42_SIDES), без --sig-cache, P42_FUNNEL и фильтра признаков");
         }
-        return super::universe::run(
-            &v,
-            syms,
-            &vs,
-            sides[0],
-            src,
-            threads,
-            out,
-            std::env::var_os("P42_UNIVERSE_STAT").is_some(),
-        );
+        return super::universe::run(v, syms, &vs, sides[0], src, threads, out, env.universe_stat);
     }
     eprintln!(
         "фаза 1: монет {}, заданий сигналов {}",
@@ -1015,7 +1013,7 @@ pub(super) fn compute(
     // (на партии из 400 вариантов — две трети времени фазы 2). До фазы 2 несколько вариантов, взятых равномерно по списку, проходятся
     // по монетам параллельно (исходы отбрасываются): разные потоки разбирают разные сутки. На результат вариантов разогрев не влияет;
     // мало заданий на поток — лишние проходы не окупаются.
-    if threads > 1 && tasks.len() >= 4 * threads && std::env::var_os("P42_SIGSX_ONLY").is_none() {
+    if threads > 1 && tasks.len() >= 4 * threads && !env.sigsx_only {
         let t1 = std::time::Instant::now();
         let n_scout = WARM_VARIANTS.min(tasks.len());
         let mut split: HashMap<usize, Vec<Vec<TSig>>> = HashMap::new();
@@ -1044,7 +1042,7 @@ pub(super) fn compute(
                 return;
             }
             let p = &vs[vi].1;
-            run_tick_xb(syms, v, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb);
+            run_tick(syms, v, side, &p.exit, &p.port, src, RunOpts::of(p));
         });
         eprintln!(
             "разогрев суток сделок: {:.1} с, вариантов {}, проходов по монетам {}{}",
@@ -1071,13 +1069,7 @@ pub(super) fn compute(
     );
     // TK-683: `P42_WIDE=<рабочих фазы 2>` (не меньше `threads`): сутки, не помещающиеся в `--cap-gb`, каждая волна вариантов разбирает
     // заново — чем шире волна, тем меньше разборов; считают одновременно по-прежнему `threads` рабочих. На результат не влияет.
-    let wide = match std::env::var("P42_WIDE") {
-        Ok(v) => v
-            .parse::<usize>()
-            .with_context(|| format!("P42_WIDE={v}"))?
-            .max(threads),
-        Err(_) => threads,
-    };
+    let wide = env.wide.map_or(threads, |w| w.max(threads));
     if wide > threads {
         eprintln!("фаза 2: рабочих {wide}, считают одновременно {threads} (P42_WIDE)");
     }
@@ -1117,12 +1109,10 @@ pub(super) fn compute(
             };
             // `P42_SIGSX_ONLY` (§13.18, v20): сетка суток длиннее окна сделок (COUNT_DAYS), портфель не считается — только сигналы и дампы.
             let t_run = std::time::Instant::now();
-            let r = if std::env::var_os("P42_SIGSX_ONLY").is_some() {
+            let r = if env.sigsx_only {
                 TickResult::empty()
             } else {
-                run_tick_xb(
-                    syms, port_sigs, side, &p.exit, &p.port, src, p.mk, p.ek, p.xb,
-                )
+                run_tick(syms, port_sigs, side, &p.exit, &p.port, src, RunOpts::of(p))
             };
             run_ns.fetch_add(
                 t_run.elapsed().as_nanos() as u64,
@@ -1150,31 +1140,21 @@ pub(super) fn compute(
             if p.exit.vf > 0 {
                 write_vstop(&dir, syms, side, &r)?;
             }
-            if let Some(v) = std::env::var_os("P42_SIGS") {
-                let v = v.to_string_lossy().into_owned();
-                let (a, b) = v.split_once(':').context("P42_SIGS=<от>:<до>")?;
-                let days = (a.parse::<usize>()?, b.parse::<usize>()?);
+            if let Some(days) = env.sigs {
                 write_sigs(&dir, syms, side, base, &p.exit, src, days)?;
             }
-            if let Some(v) = std::env::var_os("P42_SIGSX") {
-                let v = v.to_string_lossy().into_owned();
-                let (a, b) = v.split_once(':').context("P42_SIGSX=<от>:<до>")?;
-                let days = (a.parse::<usize>()?, b.parse::<usize>()?);
+            if let Some(days) = env.sigsx {
                 write_sigsx(&dir, syms, side, p, base, days)?;
             }
-            if let Some(v) = std::env::var_os("P42_EXC") {
-                let v = v.to_string_lossy().into_owned();
-                let (a, b) = v
-                    .split_once(':')
-                    .context("P42_EXC=<горизонт, мин>:<окно W, мин>")?;
-                write_exc(&dir, syms, side, base, &p.exit, src, a.parse()?, b.parse()?)?;
+            if let Some((hz, w)) = env.exc {
+                write_exc(&dir, syms, side, base, &p.exit, src, hz, w)?;
             }
-            if std::env::var_os("P42_LEVELS").is_some() {
+            if env.levels {
                 write_levels(&dir, syms, side, p)?;
             }
             if let Some(lv) = &sw_live {
                 let free = super::switches::free(&p.port);
-                let fr = run_tick_xb(syms, &sigs[j], side, &p.exit, &free, src, p.mk, p.ek, p.xb);
+                let fr = run_tick(syms, &sigs[j], side, &p.exit, &free, src, RunOpts::of(p));
                 super::switches::write(&dir, syms, side, p, lv, &sw_map, &fr)?;
                 // сделки без ограничений портфеля и их сигналы — в форматах прогона (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
                 let swd = dir.join("sw");
@@ -1192,7 +1172,7 @@ pub(super) fn compute(
                     .collect();
                 write_sigsx(&swd, syms, side, p, &fs_sigs, (0, usize::MAX))?;
             }
-            if std::env::var_os("P42_DETAIL").is_some() {
+            if env.detail {
                 write_detail(&dir, syms, side, p, &r)?;
             }
             let n = r.trades.len();
@@ -1263,7 +1243,7 @@ pub(super) fn compute(
         .map(|(id, p)| {
             let mut m = serde_json::Map::new();
             m.insert("id".into(), id.clone().into());
-            m.insert("params".into(), format!("{p:?}").into());
+            m.insert("params".into(), fingerprint(p).into());
             m
         })
         .collect();

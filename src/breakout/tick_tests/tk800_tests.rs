@@ -2,6 +2,7 @@
 //! лонг — продавец); `ez` — вход дальше верхнего края зоны не берётся; `rp` по умолчанию 1 (B2); `rd` (D1) — порог `rt` = уровень после тейка любого лота позиции.
 
 use super::*;
+use crate::breakout::fingerprint::exit_text;
 use crate::breakout::params::{parse_variant, ExitCfg, Params};
 use crate::breakout::tick::{
     ek_decision, entry_decision, sim_fill_mem, xb_decision, zone_top, EntryDec, EntryRej, LevelCtx,
@@ -24,7 +25,15 @@ fn short_stop(ex: &ExitCfg) -> TickOut {
         (2006, 105.8, false),
         (3000, 106.0, true),
     ];
-    sim_fill(&mut stream(t), 1000, -px(100.0), Side::Short, NATR, ex)
+    sim_fill(
+        &mut stream(t),
+        1000,
+        -px(100.0),
+        Side::Short,
+        NATR,
+        ex,
+        FillOpts::default(),
+    )
 }
 
 #[test]
@@ -70,6 +79,7 @@ fn xs_long_exit_is_a_sell_filled_by_a_seller_trade() {
         Side::Long,
         NATR,
         &xs_exit(true, 4),
+        FillOpts::default(),
     );
     assert_eq!(
         (on.exit_ms, on.legs.last().map(|l| l.px)),
@@ -82,6 +92,7 @@ fn xs_long_exit_is_a_sell_filled_by_a_seller_trade() {
         Side::Long,
         NATR,
         &xs_exit(false, 4),
+        FillOpts::default(),
     );
     assert_eq!(off.exit_ms, 2004);
 }
@@ -97,6 +108,7 @@ fn xs_takes_still_fill_while_the_exit_waits() {
         Side::Short,
         NATR,
         &xs_exit(true, 4),
+        FillOpts::default(),
     );
     let b = sim_fill(
         &mut stream(t),
@@ -105,6 +117,7 @@ fn xs_takes_still_fill_while_the_exit_waits() {
         Side::Short,
         NATR,
         &xs_exit(false, 4),
+        FillOpts::default(),
     );
     assert_eq!(a.takes, b.takes);
     assert_eq!(
@@ -248,10 +261,10 @@ fn tk800_defaults_and_keys() {
         e.x_side && e.ez == 2 && e.rt_p && !e.rt_d1,
         "правила — по умолчанию, D1 выключен"
     );
-    assert!(!format!("{e:?}").contains("x_side") && !format!("{e:?}").contains("rt_d1"));
+    assert!(!exit_text(&e).contains("x_side") && !exit_text(&e).contains("rt_d1"));
     let (_, p) = parse_variant("x xs=0 ez=0 rp=0 rd=1").expect("разбор");
     assert!(!p.exit.x_side && p.exit.ez == 0 && !p.exit.rt_p && p.exit.rt_d1);
-    let d = format!("{:?}", p.exit);
+    let d = exit_text(&p.exit);
     for k in ["x_side: false", "ez: 0", "rt_p: false", "rt_d1: true"] {
         assert!(d.contains(k), "{k} в описании");
     }

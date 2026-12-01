@@ -1,6 +1,7 @@
 //! Тесты TK-756 (`nq`, `nr`, `nb`): сжатие NATR `r` вместо абсолютного порога — ряд TR, окна, заглядывание вперёд, постановка уровня для `rlife`, ключи и кэш.
 
 use super::*;
+use crate::breakout::fingerprint::sig_text;
 use crate::breakout::levels::pivot_minutes;
 use crate::breakout::params::parse_variant;
 use crate::breakout::sigcache::cfg_key_text;
@@ -306,7 +307,7 @@ fn nq_keys_validate_and_enter_the_cache_key_only_when_on() {
     let off = with_keys(&[]);
     let on = with_keys(&[("nq", "1"), ("nr", "800")]);
     assert_eq!(off.sig.nq, 0);
-    assert!(!format!("{:?}", off.sig).contains("nq") && format!("{:?}", on.sig).contains("nq: 1"));
+    assert!(!sig_text(&off.sig).contains("nq") && sig_text(&on.sig).contains("nq: 1"));
     assert!(
         !cfg_key_text(&off.sig).contains("nq"),
         "выкл. — ключ прежний"

@@ -369,12 +369,12 @@ pub fn build_levels_funnel(
 }
 
 impl Level {
-    /// Уровень известен и жив на минуте `t`: `born ≤ t < end` (как цикл `tick::candidates_fg`).
+    /// Уровень известен и жив на минуте `t`: `born ≤ t < end` (как цикл `tick::candidates_group`).
     pub fn alive_at(&self, t: usize) -> bool {
         self.born as usize <= t && t < self.end as usize
     }
 
-    /// Цена версии на минуте `t` (настоящая, не рама): последняя версия с началом ≤ `t`, до первой — первая (как переход версий в `tick::candidates_fg`).
+    /// Цена версии на минуте `t` (настоящая, не рама): последняя версия с началом ≤ `t`, до первой — первая (как переход версий в `tick::candidates_group`).
     pub fn price_at(&self, t: usize) -> i64 {
         let k = self.segs.partition_point(|&(from, _)| from as usize <= t);
         self.segs[k.saturating_sub(1)].1

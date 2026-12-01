@@ -3,6 +3,7 @@
 //! откаты на обычную лестницу, выключенный ключ = прежний путь, разбор и отпечаток, сквозной путь «фаза 1 → тейк сделки» (лонг и шорт).
 
 use super::*;
+use crate::breakout::fingerprint::{exit_text, fingerprint};
 use crate::breakout::levels::next_px;
 use crate::breakout::params::{parse_variant, ExitCfg};
 use crate::breakout::sigcache::cfg_key_text;
@@ -77,23 +78,21 @@ fn next_px_ignores_unborn_and_dead_levels_and_uses_the_price_version_of_the_minu
 fn tn_keys_parse_validate_default_off_and_keep_the_params_string() {
     let (_, p0) = parse_variant("x").expect("разбор");
     assert_eq!((p0.exit.tn_pct, p0.exit.tno_m), (0, 0));
-    // выключено — `Debug` ExitCfg и всех Params как до ключа (meta.json байт в байт)
+    // выключено — отпечаток ExitCfg и всех Params как до ключа (meta.json байт в байт)
     assert_eq!(
-        format!("{:?}", p0.exit),
+        exit_text(&p0.exit),
         "ExitCfg { natr_p: 30, n_tp: 8, t_low_m: 1000, t_high_m: 5000, q_pct: 50, be: true, a_m: 2000, r_m: 2000, s_pm: 5000, slip_bps: 1, \
          best_order: false, lat_ms: 0, lat_exit_ms: 0, tp_gamma_m: 1000, tp_kappa_m: 0, natr_src: 0, ent_w_ms: 0, ent_x_bp: 0, ls_m: 0, \
          tx_min: 0, tx_x_pm: 0, rt_f_pm: 0, rt_s: 0, be_mode: 0, e2_pm: 0, sn_m: 0, sg: 0, sb_m: 0, sr_m: 0, sd_m: 0, tj_m: 0, tl: 0 }"
     );
-    assert!(!format!("{p0:?}").contains("tn_pct") && !format!("{p0:?}").contains("tno_m"));
+    assert!(!fingerprint(&p0).contains("tn_pct") && !fingerprint(&p0).contains("tno_m"));
     assert_eq!(parse_variant("x tn=0 tno=0").expect("разбор").1, p0);
     // сетка перебора: доля 25 / 50 / 100 × отступ 0 / 0,1 / 0,25 NATR
     for tn in [25, 50, 100] {
         for (tno, m) in [("0", 0), ("0.1", 100), ("0.25", 250)] {
             let (_, p) = parse_variant(&format!("x tn={tn} tno={tno}")).expect("разбор");
             assert_eq!((p.exit.tn_pct, p.exit.tno_m), (tn, m), "tn={tn} tno={tno}");
-            assert!(
-                format!("{:?}", p.exit).ends_with(&format!("tl: 0, tn_pct: {tn}, tno_m: {m} }}"))
-            );
+            assert!(exit_text(&p.exit).ends_with(&format!("tl: 0, tn_pct: {tn}, tno_m: {m} }}")));
             assert_eq!(p.sig, p0.sig, "ключи выхода сигнал не меняют");
         }
     }
@@ -268,15 +267,17 @@ fn run_tn(ex: &ExitCfg, side: Side, nxt: f64, ticks: &[(i64, f64, bool)]) -> Tic
         ext24: 0,
     };
     let t: Vec<(i64, f64, bool)> = ticks.iter().map(|&(ms, p, bm)| (ms, m(p), bm)).collect();
-    sim_fill_lc(
+    sim_fill(
         &mut stream(t),
         1000,
         s * px(100.0),
         side,
         NATR,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     )
 }
 
@@ -583,7 +584,15 @@ fn next_level_flows_from_the_signal_into_the_take_of_the_simulated_trade() {
         assert_eq!(sig_minutes(&outs[0]), vec![t], "{side:?}");
         let syms = [s];
         // ключ выключен — обычная лестница: первый тейк не у уровня 102,025
-        let off = run_tick(&syms, &outs[0], side, &Params::base().exit, &p.port, &src);
+        let off = run_tick(
+            &syms,
+            &outs[0],
+            side,
+            &Params::base().exit,
+            &p.port,
+            &src,
+            RunOpts::default(),
+        );
         assert_eq!(off.trades.len(), 1, "{side:?}: отказы {:?}", off.rej);
         let l2 = if flip {
             px(200.0) - px(102.025)
@@ -593,7 +602,15 @@ fn next_level_flows_from_the_signal_into_the_take_of_the_simulated_trade() {
         assert!(off.trades[0].legs.iter().all(|l| l.px != l2), "{side:?}");
         for tno_m in [0i64, 100, 250] {
             p.exit.tno_m = tno_m;
-            let r = run_tick(&syms, &outs[0], side, &p.exit, &p.port, &src);
+            let r = run_tick(
+                &syms,
+                &outs[0],
+                side,
+                &p.exit,
+                &p.port,
+                &src,
+                RunOpts::default(),
+            );
             assert_eq!(r.trades.len(), 1, "{side:?}: отказы {:?}", r.rej);
             let tr = &r.trades[0];
             // отступ — доля NATR от цены входа лота (формула ступеней лестницы)

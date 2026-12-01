@@ -3,7 +3,7 @@
 use super::*;
 use crate::breakout::memo::{MoveKey, MoveMemo};
 use crate::breakout::tick::{
-    level_ctx, sim_fill_lc_s, sim_fill_mem, Cursor as TickCursor, LevelCtx, TickResult, Units,
+    level_ctx, sim_fill, sim_fill_mem, Cursor as TickCursor, FillOpts, LevelCtx, TickResult, Units,
 };
 
 struct MemoSrc<'a> {
@@ -65,7 +65,17 @@ fn equal_exit_cfgs_take_the_outcome_from_memory_and_results_equal_the_plain_run(
     let cfgs = [p.exit.clone(), p.exit.clone(), other];
     let plain: Vec<String> = cfgs
         .iter()
-        .map(|e| trades(&run_tick(&syms, &sigs, Side::Long, e, &p.port, &src)))
+        .map(|e| {
+            trades(&run_tick(
+                &syms,
+                &sigs,
+                Side::Long,
+                e,
+                &p.port,
+                &src,
+                RunOpts::default(),
+            ))
+        })
         .collect();
     assert_ne!(plain[0], plain[2], "другой ExitCfg — другой исход");
     let ms = MemoSrc {
@@ -74,7 +84,17 @@ fn equal_exit_cfgs_take_the_outcome_from_memory_and_results_equal_the_plain_run(
     };
     let with: Vec<String> = cfgs
         .iter()
-        .map(|e| trades(&run_tick(&syms, &sigs, Side::Long, e, &p.port, &ms)))
+        .map(|e| {
+            trades(&run_tick(
+                &syms,
+                &sigs,
+                Side::Long,
+                e,
+                &p.port,
+                &ms,
+                RunOpts::default(),
+            ))
+        })
         .collect();
     assert_eq!(plain, with);
     // ходов 3, из памяти 1 (второй равный вариант), различных 2, сверено 1 (шаг 1: каждое попадание)
@@ -94,9 +114,25 @@ fn check_catches_a_corrupted_cached_outcome() {
         inner: &src,
         memo: MoveMemo::new(1, 1000),
     };
-    run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &ms);
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    );
     ms.memo.corrupt_all();
-    run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &ms);
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    );
 }
 
 #[test]
@@ -108,10 +144,42 @@ fn without_check_a_hit_is_not_recomputed_and_the_cap_stops_recording() {
     };
     let mut other = p.exit.clone();
     other.slip_bps += 5;
-    run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &ms);
-    run_tick(&syms, &sigs, Side::Long, &other, &p.port, &ms); // предел 1 запись: второй исход считается, но не записывается
-    run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &ms); // первый — из памяти, без сверки
-    run_tick(&syms, &sigs, Side::Long, &other, &p.port, &ms); // второго в памяти нет — снова считается
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    );
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &other,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    ); // предел 1 запись: второй исход считается, но не записывается
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    ); // первый — из памяти, без сверки
+    run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &other,
+        &p.port,
+        &ms,
+        RunOpts::default(),
+    ); // второго в памяти нет — снова считается
     assert_eq!(ms.memo.counts(), (4, 1, 1, 0));
     assert!(
         ms.memo
@@ -180,17 +248,19 @@ fn reference(
     lc: LevelCtx,
 ) -> TickOut {
     let mut cur = TickCursor::new(src, "TEST", day, idx);
-    sim_fill_lc_s(
+    sim_fill(
         &mut || cur.next_tick(),
         entry_ms,
         p0,
         Side::Long,
         1_000_000,
         &p.exit,
-        Some(lc),
-        NOTIONAL_U,
-        0,
-        None,
+        FillOpts {
+            lc: Some(lc),
+            notional: NOTIONAL_U,
+            entry_slip_bps: Some(0),
+            stop_px: None,
+        },
     )
 }
 

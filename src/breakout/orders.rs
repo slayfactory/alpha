@@ -1,6 +1,6 @@
 //! TK-743: журнал заявок сделки движка пробоев (`breakout tick --keep-orders`) и уровни сетапа сделки — данные для графиков :8090.
 //!
-//! Журнал ведёт сам движок из состояния заявок (`Pos`, `sim_tail_e`, `run_tick_xb`), а не пересчитывает их по параметрам: событие пишется там, где
+//! Журнал ведёт сам движок из состояния заявок (`Pos`, `sim_tail`, `run_tick`), а не пересчитывает их по параметрам: событие пишется там, где
 //! движок ставит заявку, двигает её цену, исполняет или снимает. Ключ выключен — вектор событий пуст (не выделяет память), счёт и `trades.csv`
 //! те же байт в байт. Включён — событие дописывается в вектор сделки (один на лот), файл пишется при закрытии прогона.
 //!
@@ -9,7 +9,7 @@
 use super::data::{Sym, MIN_MS, SCALE};
 use super::levels::{build_levels_tracked, pierce_tol, pivot_minutes, Level, PivotMinutes};
 use super::params::{Params, SigCfg};
-use super::tick::{candidates_group_tr, mul_div, zone_at, TSig, TickTrade};
+use super::tick::{candidates_group, mul_div, zone_at, CandOpts, FunSink, TSig, TickTrade};
 use super::trade::NOTIONAL_U;
 use super::Side;
 use std::collections::HashMap;
@@ -242,7 +242,7 @@ fn wicks(sym: &Sym, s: i64, px: i64, from: usize, to: usize) -> (usize, i64) {
 /// Уровни сетапа сделки `x`: торгуемый уровень с версиями цены, зона (ближний край — цена версии, нижний край зоны входа, дальний край `P_far`),
 /// члены версии (пивоты-касания) и выпавшие члены, следующий уровень (`tn`), прочие живые уровни монеты на минуте сигнала с их состоянием
 /// (живой / убит `pk`, `pb`, `ban` с минутой / уже торговался). Данные — из `Level` движка (журнал членов, версии цены, причина конца) и из прохода
-/// состояний уровней `candidates_group_tr`; цены — настоящие ×1e8.
+/// состояний уровней `candidates_group`; цены — настоящие ×1e8.
 pub struct SetupCtx<'a> {
     syms: &'a [Sym],
     side: Side,
@@ -284,14 +284,17 @@ impl<'a> SetupCtx<'a> {
             let mut tr = Vec::new();
             let cfg: &SigCfg = &p.sig;
             let mut outs = [Vec::new()];
-            candidates_group_tr(
+            candidates_group(
                 sym,
                 levels,
                 &[cfg],
                 side,
                 &mut outs,
                 &mut [[0; 4]],
-                Some(&mut tr),
+                CandOpts {
+                    trace: Some(&mut tr),
+                    fun: FunSink::Process,
+                },
             );
             tr
         });

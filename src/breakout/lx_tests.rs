@@ -9,6 +9,7 @@ use super::tests::{flat, level_world, lv_params, px, set, sym};
 use super::tick::{candidates, fresh_ok, TSig};
 use super::tick_cli::{write_levels, write_sigsx};
 use super::Side;
+use crate::breakout::fingerprint::level_text;
 
 fn lx_cfg(lx: u8, lw: usize) -> LevelCfg {
     let mut p = Params::base();
@@ -317,10 +318,10 @@ fn lx0_is_the_pivot_path_and_leaves_no_trace() {
     }
     // отпечаток params в meta.json при lx = 0 — как у версий до TK-668
     assert_eq!(
-        format!("{:?}", Params::base().sig.lv),
+        level_text(&Params::base().sig.lv),
         "LevelCfg { tf_min: 60, k: 2, d_pm: 500, n: 2, tau_pm: 200, l_days: 7, pk: false }"
     );
-    assert!(format!("{:?}", lx_cfg(1, 3)).ends_with("pk: false, lx: 1, lw: 3 }"));
+    assert!(level_text(&lx_cfg(1, 3)).ends_with("pk: false, lx: 1, lw: 3 }"));
     assert_eq!(
         Params::base().sig.lv,
         lx_cfg(0, 0),

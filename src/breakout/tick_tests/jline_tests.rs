@@ -2,6 +2,7 @@
 
 use super::super::jline::{JLine, JPar, Ln};
 use super::super::params::parse_variant;
+use crate::breakout::fingerprint::{exit_text, sig_text};
 
 const LP: i64 = -1000;
 const BAND: (i64, i64) = (-1002, -1010);
@@ -120,9 +121,9 @@ fn keys_and_validation() {
     let (_, p2) = parse_variant("v ew=5 jw=33 e=0.2 e2=0.05").unwrap();
     assert_eq!(p2.exit.je_pm, 200);
     // выкл. — печать ключей прежняя
-    assert!(!format!("{:?}", p0.sig).contains("jw"));
-    assert!(!format!("{:?}", p0.exit).contains("jw"));
-    assert!(format!("{:?}", p1.sig).contains("jw_pct: 33"));
+    assert!(!sig_text(&p0.sig).contains("jw"));
+    assert!(!exit_text(&p0.exit).contains("jw"));
+    assert!(sig_text(&p1.sig).contains("jw_pct: 33"));
     for bad in [
         "v ew=5 e=0.15 jw=33",
         "v ew=5 e=0.15 e2=0.05 jw=99",

@@ -3,10 +3,11 @@
 use super::data::{natr_series, Cols, Sym, N_MIN, SCALE, VOL_PERIODS};
 use super::params::{parse_variant, ExitCfg, Params};
 use super::tests::{flat, px, set, sym};
-use super::tick::{sim_fill_lc, LevelCtx, TickOut};
-use super::trade::{ExitKind, NOTIONAL_U};
+use super::tick::{sim_fill, FillOpts, LevelCtx, TickOut};
+use super::trade::ExitKind;
 use super::volstop::stop_pm;
 use super::Side;
+use crate::breakout::fingerprint::fingerprint;
 
 /// Детерминированное блуждание с дырами и нулевыми приращениями.
 fn walk(seed: u64, price: i64) -> Cols {
@@ -140,13 +141,13 @@ fn vol_keys_parse_validate_and_default_params_string_unchanged() {
         (3, 5, 2500, 750, 1000, 8, 500, 3000)
     );
     let base = Params::base();
-    let s0 = format!("{base:?}");
+    let s0 = fingerprint(&base);
     assert!(
         !s0.contains("vf") && !s0.contains("vm_pm"),
         "ключ выключен — строка params прежняя"
     );
     let (_, p) = parse_variant("x vf=1 vs=3 va=3").expect("разбор");
-    assert!(format!("{p:?}").contains("vf: 1"));
+    assert!(fingerprint(&p).contains("vf: 1"));
     assert_eq!(vex("s=5"), base.exit, "умолчания не трогаются");
     for bad in [
         "va=3",                     // без vf
@@ -196,15 +197,17 @@ fn run(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, vol_e8: i64) -> TickOut {
     };
     let mut it = ticks.into_iter();
     let mut next = move || it.next().map(|(ms, p, bm)| (ms, px(p), bm));
-    sim_fill_lc(
+    sim_fill(
         &mut next,
         1000,
         px(100.0),
         Side::Long,
         500_000,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     )
 }
 

@@ -3,8 +3,9 @@
 //! Шорт: вход 100 в 1000 мс, уровень 99,7 (касание — сделка ≤ 99,7), NATR 0,5 % (1 NATR = 0,5).
 
 use super::*;
+use crate::breakout::fingerprint::exit_text;
 use crate::breakout::params::{parse_variant, ExitCfg};
-use crate::breakout::tick::LevelCtx;
+use crate::breakout::tick::{FillOpts, LevelCtx};
 
 fn short_lc(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, low24: f64) -> TickOut {
     let lc = LevelCtx {
@@ -19,15 +20,17 @@ fn short_lc(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, low24: f64) -> TickOut {
         tk_ext: None,
         ext24: if low24 > 0.0 { -px(low24) } else { 0 },
     };
-    sim_fill_lc(
+    sim_fill(
         &mut stream(ticks),
         1000,
         -px(100.0),
         Side::Short,
         NATR,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     )
 }
 
@@ -40,7 +43,7 @@ fn guard_keys_parse_validate_default_off_and_keep_the_params_debug_string() {
         (0, 0, 60, 0, 3000, 10)
     );
     assert!(!e.guard_opts() && !e.level_opts());
-    let d0 = format!("{e:?}");
+    let d0 = exit_text(e);
     for f in ["lt_min", "av_bps", "aw_s", "sx_pm", "sxk_m", "sxw_min"] {
         assert!(
             !d0.contains(f),
@@ -49,11 +52,11 @@ fn guard_keys_parse_validate_default_off_and_keep_the_params_debug_string() {
     }
     let (_, p) = parse_variant("x lt=15").expect("разбор");
     assert!(p.exit.guard_opts() && p.exit.level_opts());
-    assert!(format!("{:?}", p.exit).ends_with("lt_min: 15 }"));
+    assert!(exit_text(&p.exit).ends_with("lt_min: 15 }"));
     let (_, p) = parse_variant("x av=150 aw=30").expect("разбор");
-    assert!(format!("{:?}", p.exit).ends_with("av_bps: 150, aw_s: 30 }"));
+    assert!(exit_text(&p.exit).ends_with("av_bps: 150, aw_s: 30 }"));
     let (_, p) = parse_variant("x sx=10").expect("разбор");
-    assert!(format!("{:?}", p.exit).ends_with("sx_pm: 10000, sxk_m: 3000, sxw_min: 10 }"));
+    assert!(exit_text(&p.exit).ends_with("sx_pm: 10000, sxk_m: 3000, sxw_min: 10 }"));
     for bad in [
         "x lt=-1",
         "x av=-5",
@@ -133,7 +136,7 @@ fn av_exits_on_adverse_move_from_window_best_before_touch_only() {
 fn ax_exits_when_price_moves_x_percent_against_entry_before_touch_only() {
     let (_, p) = parse_variant("x ax=1.5").expect("разбор");
     assert_eq!(p.exit.ax_pm, 1500);
-    assert!(p.exit.guard_opts() && format!("{:?}", p.exit).ends_with("ax_pm: 1500 }"));
+    assert!(p.exit.guard_opts() && exit_text(&p.exit).ends_with("ax_pm: 1500 }"));
     assert!(parse_variant("x ax=-1").is_err());
     let mut ex = ex_test();
     ex.ax_pm = 1000; // 1 % → 101,0
