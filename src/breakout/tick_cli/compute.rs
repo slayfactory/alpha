@@ -8,7 +8,7 @@ use super::{Ctx, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
 use crate::breakout::data::HALF_DAYS;
 use crate::breakout::fingerprint::fingerprint;
-use crate::breakout::ftab::{filter_sigs, FeatTab};
+use crate::breakout::ftab::{filter_sigs, FeatTab, FilterStat};
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
     run_tick, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig, TickCtr,
@@ -33,26 +33,8 @@ pub(in crate::breakout) fn compute(
     ftab: Option<&Path>,
     keep_orders: bool,
 ) -> Result<()> {
-    let (syms, n_ex, store, src, sigcache, env) = (
-        ctx.syms,
-        ctx.n_ex,
-        ctx.store,
-        ctx.src,
-        ctx.sigcache,
-        ctx.env,
-    );
-    let text = fs::read_to_string(variants).with_context(|| variants.display().to_string())?;
-    let mut vs: Vec<(String, Params)> = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        vs.push(parse_variant_on(line, base).with_context(|| line.to_string())?);
-    }
-    if vs.is_empty() {
-        bail!("нет вариантов");
-    }
+    let (syms, n_ex, store, src, env) = (ctx.syms, ctx.n_ex, ctx.store, ctx.src, ctx.env);
+    let mut vs = read_variants(variants, base)?;
     // TK-776 V1: источники единиц (`ug`, `ue`) прогона — не больше `MAX_COLS` новых столбцов на монету (иначе ряд не построится и монета молча выпадет)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
     // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
@@ -130,18 +112,8 @@ pub(in crate::breakout) fn compute(
     // TK-683: время этапов вызова — в журнал (на результат не влияет)
     let t_parsed = t0.elapsed().as_secs_f64();
     // задания фазы 1: различные (SigCfg, сторона)
-    let mut job_idx: HashMap<(SigCfg, Side), usize> = HashMap::new();
-    let mut jobs: Vec<(SigCfg, Side)> = Vec::new();
     let sides = env.sides.clone();
-    for (_, p) in &vs {
-        for &side in &sides {
-            let k = (p.sig.clone(), side);
-            if !job_idx.contains_key(&k) {
-                job_idx.insert(k.clone(), jobs.len());
-                jobs.push(k);
-            }
-        }
-    }
+    let (jobs, job_idx) = phase1_jobs(&vs, &sides);
     let t_store = t0.elapsed().as_secs_f64();
     // TK-754: вселенная кандидатов для интерактивной воронки — один вариант, одна сторона, без кэша сигналов и фильтра признаков; без `P42_UNIVERSE` ничего не меняется
     if let Some(v) = &env.universe {
@@ -166,123 +138,19 @@ pub(in crate::breakout) fn compute(
     );
     // TK-607 (L2): задания с записью в кэше сигналов фазу 1 не проходят; остальные считаются как прежде
     let t_sc_open = t0.elapsed().as_secs_f64();
-    let keys: Vec<Option<String>> = jobs
-        .iter()
-        .map(|(cfg, side)| sigcache.as_ref().and_then(|c| c.key(cfg, *side)))
-        .collect();
-    let mut sigs: Vec<Vec<TSig>> = vec![Vec::new(); jobs.len()];
-    let mut ctr: Vec<TickCtr> = vec![TickCtr::default(); jobs.len()];
-    let mut todo: Vec<usize> = Vec::new();
-    for (j, key) in keys.iter().enumerate() {
-        match key
-            .as_deref()
-            .zip(sigcache.as_ref())
-            .and_then(|(k, c)| c.get(k))
-        {
-            Some((s, c)) => (sigs[j], ctr[j]) = (s, c),
-            // TK-778: резидентный движок — сигналы задания из памяти прежних запросов
-            None => match ctx
-                .sigmem
-                .and_then(|m| m.lock().ok().and_then(|g| g.get(&jobs[j]).cloned()))
-            {
-                // диагностика прохода — только у счёта этого запроса (как у прежних статиков, TK-809)
-                Some((s, c)) => {
-                    (sigs[j], ctr[j]) = (s, c);
-                    ctr[j].diag = Default::default();
-                }
-                None => todo.push(j),
-            },
-        }
-    }
+    let (keys, mut sigs, mut ctr, todo) = cached_sigs(ctx, &jobs);
     let t_sc_read = t0.elapsed().as_secs_f64();
     eprintln!(
         "этапы до фазы 1, с от старта: варианты и таблица {t_parsed:.2}, склад сделок {t_store:.2}, кэш сигналов открыт {t_sc_open:.2}, прочитан {t_sc_read:.2}"
     );
-    if !todo.is_empty() {
-        let tjobs: Vec<(SigCfg, Side)> = todo.iter().map(|&j| jobs[j].clone()).collect();
-        let idx: Vec<usize> = (0..syms.len()).collect();
-        let parts = par_map(&idx, threads, |&i| {
-            let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); tjobs.len()];
-            let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); tjobs.len()];
-            signals_for_coin(&syms[i], i as u16, &tjobs, src, &mut outs, &mut ctrs);
-            outs.into_iter().zip(ctrs).collect::<Vec<_>>()
-        });
-        for part in parts {
-            for (k, (v, c)) in part.into_iter().enumerate() {
-                sigs[todo[k]].extend(v);
-                ctr[todo[k]].add(&c);
-            }
-        }
-        for &j in &todo {
-            sort_tsigs(&mut sigs[j]);
-        }
-    }
+    count_sigs(ctx, &jobs, &todo, threads, (&mut sigs, &mut ctr));
     // TK-800 (`ez`): ширина зоны сигнала — кэш сигналов и память резидентного движка её не хранят; та же `zone_at`, что дала сигнал
     for (v, (cfg, _)) in sigs.iter_mut().zip(&jobs) {
         for sg in v.iter_mut().filter(|sg| sg.lx == 0) {
             sg.zone = zone_at(&syms[usize::from(sg.sym)], cfg, sg.t as usize).unwrap_or(0);
         }
     }
-    // TK-809 (аудит E1): диагностика прохода кандидатов — сумма по заданиям, посчитанным в этом вызове
-    let dg = ctr.iter().fold(Diag::default(), |mut a, c| {
-        a.add(&c.diag);
-        a
-    });
-    if vs.iter().any(|(_, p)| p.sig.lv.pk || p.sig.lv.pp) {
-        use std::sync::atomic::Ordering::Relaxed;
-        eprintln!(
-            "pk (§13.11): не родилось из-за предыстории {}, убито перепроверкой при смене версии {}, убито минутным проколом {}",
-            crate::breakout::levels::PK_BIRTH_BLOCKED.load(Relaxed),
-            crate::breakout::levels::PK_RETRO_KILLED.load(Relaxed),
-            dg.pk_minute_killed
-        );
-    }
-    if vs.iter().any(|(_, p)| p.sig.lv.lz || p.sig.fw_min > 0) {
-        use std::sync::atomic::Ordering::Relaxed;
-        let r = &dg.fw_reject;
-        eprintln!(
-            "TK-747: закол отменил пар {}; отсев кандидат-минут: ожидание fw {}, нет касания {}, проторговка {}, окно fx истекло {}; убито минутным проколом {}",
-            crate::breakout::levels::LZ_CANCELLED.load(Relaxed),
-            r[0],
-            r[1],
-            r[2],
-            r[3],
-            dg.pk_minute_killed
-        );
-    }
-    if vs.iter().any(|(_, p)| p.sig.lv.kd != 0) {
-        eprintln!(
-            "TK-774: проколотый пивот (kd) отменил групп пивотов {}",
-            crate::breakout::levels::KD_CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
-        );
-    }
-    if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {
-        let (r, v) = (&dg.fq_reject, &dg.fq_diag);
-        eprintln!(
-            "TK-761: отсев кандидат-минут: нет проторговки fq {}, резкий подход ra {}; уровни fq: кандидат {}, прокол после проторговки {}, прокол без проторговки {}, отрыв после проторговки {}, отрыв без проторговки {}, жив — отсев fq на подходе {}, жив — отсева fq нет {}",
-            r[0],
-            r[1],
-            v[0],
-            v[1],
-            v[2],
-            v[3],
-            v[4],
-            v[5],
-            v[6]
-        );
-    }
-    if vs.iter().any(|(_, p)| p.sig.pb) {
-        eprintln!(
-            "pb (§13.13): уровней убито сделкой на уровне или за ним {}",
-            dg.pb_killed
-        );
-    }
-    if vs.iter().any(|(_, p)| p.sig.fresh_on()) {
-        eprintln!(
-            "свежий уровень (§13.14): кандидатов отвергнуто {} (по всем заданиям сигналов)",
-            dg.fr_rejected
-        );
-    }
+    print_phase1_diag(&vs, &ctr);
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();
     eprintln!(
         "фаза 1 готова за {:.1} с; файлов {}, строк {}, не по порядку {}, вне суток {}, плохих строк {}, ошибок {}",
@@ -298,30 +166,7 @@ pub(in crate::breakout) fn compute(
     if let Some(st) = &store {
         eprintln!("{}", st.summary());
     }
-    if let Some(sc) = &sigcache {
-        // ошибка загрузки суток неотличима от «нет файла»: при ошибках запись не закрепляется
-        if ls.errors == 0 {
-            for &j in &todo {
-                if let Some(k) = &keys[j] {
-                    sc.put(k, &sigs[j], &ctr[j]);
-                }
-            }
-        }
-        eprintln!("{}", sc.summary());
-    }
-    // TK-778: сигналы посчитанных заданий — в память резидентного движка (при ошибках загрузки — нет, как у кэша на диске)
-    if let Some(m) = ctx.sigmem {
-        if ls.errors == 0 && !todo.is_empty() {
-            if let Ok(mut g) = m.lock() {
-                if g.len() + todo.len() > SIGMEM_MAX_JOBS {
-                    g.clear();
-                }
-                for &j in &todo {
-                    g.insert(jobs[j].clone(), (sigs[j].clone(), ctr[j].clone()));
-                }
-            }
-        }
-    }
+    keep_sigs(ctx, ls.errors == 0, (&jobs, &keys, &todo), &sigs, &ctr);
     // TK-775: значения переключателей кандидат-минут (фаза 1)
     let sw_map = if sw_live.is_some() {
         crate::breakout::switches::take(syms)
@@ -337,47 +182,7 @@ pub(in crate::breakout) fn compute(
     // по монетам параллельно (исходы отбрасываются): разные потоки разбирают разные сутки. На результат вариантов разогрев не влияет;
     // мало заданий на поток — лишние проходы не окупаются.
     if threads > 1 && tasks.len() >= 4 * threads && !env.sigsx_only {
-        let t1 = std::time::Instant::now();
-        let n_scout = WARM_VARIANTS.min(tasks.len());
-        let mut split: HashMap<usize, Vec<Vec<TSig>>> = HashMap::new();
-        let mut scouts: Vec<(usize, Side, usize)> = Vec::new();
-        for k in 0..n_scout {
-            let (vi, side) = tasks[k * tasks.len() / n_scout];
-            if let Some(&j) = job_idx.get(&(vs[vi].1.sig.clone(), side)) {
-                split.entry(j).or_insert_with(|| {
-                    let mut by_sym: Vec<Vec<TSig>> = vec![Vec::new(); syms.len()];
-                    for s in &sigs[j] {
-                        by_sym[s.sym as usize].push(*s);
-                    }
-                    by_sym.retain(|v| !v.is_empty());
-                    by_sym
-                });
-                scouts.push((vi, side, j));
-            }
-        }
-        let items: Vec<(usize, Side, &Vec<TSig>)> = scouts
-            .iter()
-            .flat_map(|&(vi, side, j)| split[&j].iter().map(move |v| (vi, side, v)))
-            .collect();
-        par_map(&items, threads, |&(vi, side, v)| {
-            // память под сутки кончилась — дальше разогрев только вытеснял бы загруженное
-            if src.evicted() {
-                return;
-            }
-            let p = &vs[vi].1;
-            run_tick(syms, v, side, &p.exit, &p.port, src, RunOpts::of(p));
-        });
-        eprintln!(
-            "разогрев суток сделок: {:.1} с, вариантов {}, проходов по монетам {}{}",
-            t1.elapsed().as_secs_f64(),
-            scouts.len(),
-            items.len(),
-            if src.evicted() {
-                " (прерван: память под сутки исчерпана)"
-            } else {
-                ""
-            }
-        );
+        warm_days(ctx, &vs, &tasks, (&job_idx, &sigs), threads);
     }
     let done = std::sync::atomic::AtomicUsize::new(0);
     let total = tasks.len();
@@ -447,34 +252,7 @@ pub(in crate::breakout) fn compute(
                 t_write.elapsed().as_nanos() as u64,
                 std::sync::atomic::Ordering::Relaxed,
             );
-            if p.exit.keep_orders {
-                write_orders(&dir, syms, side, &r)?;
-                write_setup(&dir, syms, side, p, base, &r)?;
-            }
-            if funnel::on() {
-                write_funnel(&dir, syms, side, base, &r)?;
-            }
-            if p.exit.tape_entry() {
-                write_entry_rej(&dir, syms, side, &r)?;
-            }
-            if p.mk > 0 || p.exit.e1t != 0 {
-                write_maker(&dir, side, &r)?;
-            }
-            if p.exit.vf > 0 {
-                write_vstop(&dir, syms, side, &r)?;
-            }
-            if let Some(days) = env.sigs {
-                write_sigs(&dir, syms, side, base, &p.exit, src, days)?;
-            }
-            if let Some(days) = env.sigsx {
-                write_sigsx(&dir, syms, side, p, base, days)?;
-            }
-            if let Some((hz, w)) = env.exc {
-                write_exc(&dir, syms, side, base, &p.exit, src, hz, w)?;
-            }
-            if env.levels {
-                write_levels(&dir, syms, side, p)?;
-            }
+            write_extras(ctx, &dir, (side, p, base), &r)?;
             if let Some(lv) = &sw_live {
                 let free = crate::breakout::switches::free(&p.port);
                 let fr = run_tick(syms, &sigs[j], side, &p.exit, &free, src, RunOpts::of(p));
@@ -498,60 +276,7 @@ pub(in crate::breakout) fn compute(
             if env.detail {
                 write_detail(&dir, syms, side, p, &r)?;
             }
-            let n = r.trades.len();
-            let stops = r
-                .trades
-                .iter()
-                .filter(|x| x.kind == crate::breakout::trade::ExitKind::HardStop)
-                .count();
-            let total_net: f64 = r.daily.iter().sum();
-            let ma = mean(&r.daily[..HALF_DAYS]);
-            let mb = mean(&r.daily[HALF_DAYS..]);
-            let row = format!(
-                "{id},{},{n},{:.3},{:.4},{:.4},{:.4}",
-                side.name(),
-                total_net,
-                ma,
-                mb,
-                if n > 0 { stops as f64 / n as f64 } else { 0.0 }
-            );
-            let mut meta = serde_json::json!({
-                "trades": n, "hard_stops": stops, "net_total": total_net,
-                "rej_[consumed,busy,coin_pause,global_pause,cap,no_outcome]": r.rej,
-                "signals_AB": ctr[j].signals, "cand_minutes": ctr[j].cands,
-                "missing_days": ctr[j].missing_days, "signals_total": base.len(),
-            });
-            if p.sig.ap != 0 {
-                meta["ap_wrong_signals"] = ctr[j].ap_wrong.into();
-            }
-            if let Some(st) = fstat {
-                meta["filter_[cands,dropped,no_key,no_value]"] =
-                    serde_json::json!([st.cands, st.dropped, st.no_key, st.no_value]);
-            }
-            if p.exit.split() {
-                meta["lot2_[now,later,cancelled,rejected]"] = serde_json::json!(r.lot2);
-            }
-            if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
-                meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
-            }
-            if p.port.pr != 0 || p.port.pw_ms != 0 {
-                meta["prio_[windows,multi,order_changed,late_fill,late_rej,same_ms_moved]"] =
-                    serde_json::json!(r.prio);
-            }
-            if p.ek > 0 {
-                meta["ek_[filled,expired,touched,rejected,not_placed]"] = serde_json::json!(r.ek);
-            }
-            if p.xb > 0 {
-                meta["xb_[filled,expired,rejected]"] = serde_json::json!(r.xb);
-            }
-            if p.sig.fg_m > 0 {
-                meta["fg_[susp_pk,susp_pb,susp_ban,resumed]"] = serde_json::json!(ctr[j].fg);
-            }
-            if p.exit.tape_entry() {
-                let n_of = |w: EntryRej| r.entry_rej.iter().filter(|x| x.3 == w).count();
-                meta["entry_rej_[beyond,stale]"] =
-                    serde_json::json!([n_of(EntryRej::Beyond), n_of(EntryRej::Stale)]);
-            }
+            let (row, meta) = variant_row(id, (side, p), &r, &ctr[j], (base.len(), fstat));
             let k = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
             eprintln!(
                 "[{k}/{total}] {id} {}  {:.0} с",
@@ -561,35 +286,8 @@ pub(in crate::breakout) fn compute(
             Ok((vi, side, row, meta))
         },
     );
-    let mut metas: Vec<serde_json::Map<String, serde_json::Value>> = vs
-        .iter()
-        .map(|(id, p)| {
-            let mut m = serde_json::Map::new();
-            m.insert("id".into(), id.clone().into());
-            m.insert("params".into(), fingerprint(p).into());
-            m
-        })
-        .collect();
-    let mut rows: Vec<String> = Vec::new();
-    for part in parts {
-        let (vi, side, row, meta) = part?;
-        rows.push(row);
-        metas[vi].insert(side.name().into(), meta);
-    }
-    for ((id, _), m) in vs.iter().zip(metas) {
-        fs::write(
-            out.join(id).join("meta.json"),
-            serde_json::to_string_pretty(&m)?,
-        )?;
-    }
+    write_summary(out, &vs, parts)?;
     let total = vs.len();
-    let mut summary =
-        String::from("variant,side,trades,net_total,mean_day_A,mean_day_B,stop_share\n");
-    for line in rows {
-        summary.push_str(&line);
-        summary.push('\n');
-    }
-    fs::write(out.join("summary.csv"), summary)?;
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();
     eprintln!(
         "готово: {total} вариантов, {:.1} с; файлов прочитано {}, ошибок загрузки {}",
@@ -623,5 +321,409 @@ pub(in crate::breakout) fn compute(
     if ls.errors > 0 {
         bail!("ошибок загрузки: {}", ls.errors);
     }
+    Ok(())
+}
+
+/// Варианты вызова: строки файла `variants` (пустые и `#…` пропускаются) поверх базы `base`.
+fn read_variants(variants: &Path, base: &Params) -> Result<Vec<(String, Params)>> {
+    let text = fs::read_to_string(variants).with_context(|| variants.display().to_string())?;
+    let mut vs: Vec<(String, Params)> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        vs.push(parse_variant_on(line, base).with_context(|| line.to_string())?);
+    }
+    if vs.is_empty() {
+        bail!("нет вариантов");
+    }
+    Ok(vs)
+}
+
+/// Задания фазы 1: различные `(SigCfg, сторона)` вариантов в порядке первого появления и их номера.
+#[allow(clippy::type_complexity)]
+fn phase1_jobs(
+    vs: &[(String, Params)],
+    sides: &[Side],
+) -> (Vec<(SigCfg, Side)>, HashMap<(SigCfg, Side), usize>) {
+    let mut job_idx: HashMap<(SigCfg, Side), usize> = HashMap::new();
+    let mut jobs: Vec<(SigCfg, Side)> = Vec::new();
+    for (_, p) in vs {
+        for &side in sides {
+            let k = (p.sig.clone(), side);
+            if !job_idx.contains_key(&k) {
+                job_idx.insert(k.clone(), jobs.len());
+                jobs.push(k);
+            }
+        }
+    }
+    (jobs, job_idx)
+}
+
+/// Задания из кэша сигналов (TK-607) и памяти резидентного движка (TK-778); остальные — в `todo` (считать фазой 1).
+#[allow(clippy::type_complexity)]
+fn cached_sigs(
+    ctx: &Ctx,
+    jobs: &[(SigCfg, Side)],
+) -> (
+    Vec<Option<String>>,
+    Vec<Vec<TSig>>,
+    Vec<TickCtr>,
+    Vec<usize>,
+) {
+    let sigcache = ctx.sigcache;
+    let keys: Vec<Option<String>> = jobs
+        .iter()
+        .map(|(cfg, side)| sigcache.as_ref().and_then(|c| c.key(cfg, *side)))
+        .collect();
+    let mut sigs: Vec<Vec<TSig>> = vec![Vec::new(); jobs.len()];
+    let mut ctr: Vec<TickCtr> = vec![TickCtr::default(); jobs.len()];
+    let mut todo: Vec<usize> = Vec::new();
+    for (j, key) in keys.iter().enumerate() {
+        match key
+            .as_deref()
+            .zip(sigcache.as_ref())
+            .and_then(|(k, c)| c.get(k))
+        {
+            Some((s, c)) => (sigs[j], ctr[j]) = (s, c),
+            // TK-778: резидентный движок — сигналы задания из памяти прежних запросов
+            None => match ctx
+                .sigmem
+                .and_then(|m| m.lock().ok().and_then(|g| g.get(&jobs[j]).cloned()))
+            {
+                // диагностика прохода — только у счёта этого запроса (как у прежних статиков, TK-809)
+                Some((s, c)) => {
+                    (sigs[j], ctr[j]) = (s, c);
+                    ctr[j].diag = Default::default();
+                }
+                None => todo.push(j),
+            },
+        }
+    }
+    (keys, sigs, ctr, todo)
+}
+
+/// Фаза 1 по заданиям `todo` (монеты параллельно): сигналы и счётчики заданий; сигналы задания — по `sort_tsigs`.
+fn count_sigs(
+    ctx: &Ctx,
+    jobs: &[(SigCfg, Side)],
+    todo: &[usize],
+    threads: usize,
+    (sigs, ctr): (&mut [Vec<TSig>], &mut [TickCtr]),
+) {
+    let (syms, src) = (ctx.syms, ctx.src);
+    if !todo.is_empty() {
+        let tjobs: Vec<(SigCfg, Side)> = todo.iter().map(|&j| jobs[j].clone()).collect();
+        let idx: Vec<usize> = (0..syms.len()).collect();
+        let parts = par_map(&idx, threads, |&i| {
+            let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); tjobs.len()];
+            let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); tjobs.len()];
+            signals_for_coin(&syms[i], i as u16, &tjobs, src, &mut outs, &mut ctrs);
+            outs.into_iter().zip(ctrs).collect::<Vec<_>>()
+        });
+        for part in parts {
+            for (k, (v, c)) in part.into_iter().enumerate() {
+                sigs[todo[k]].extend(v);
+                ctr[todo[k]].add(&c);
+            }
+        }
+        for &j in todo {
+            sort_tsigs(&mut sigs[j]);
+        }
+    }
+}
+
+/// Журнал фазы 1: счётчики правил уровней и кандидатов (только для включённых в вариантах правил).
+fn print_phase1_diag(vs: &[(String, Params)], ctr: &[TickCtr]) {
+    // TK-809 (аудит E1): диагностика прохода кандидатов — сумма по заданиям, посчитанным в этом вызове
+    let dg = ctr.iter().fold(Diag::default(), |mut a, c| {
+        a.add(&c.diag);
+        a
+    });
+    if vs.iter().any(|(_, p)| p.sig.lv.pk || p.sig.lv.pp) {
+        use std::sync::atomic::Ordering::Relaxed;
+        eprintln!(
+            "pk (§13.11): не родилось из-за предыстории {}, убито перепроверкой при смене версии {}, убито минутным проколом {}",
+            crate::breakout::levels::PK_BIRTH_BLOCKED.load(Relaxed),
+            crate::breakout::levels::PK_RETRO_KILLED.load(Relaxed),
+            dg.pk_minute_killed
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.lv.lz || p.sig.fw_min > 0) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let r = &dg.fw_reject;
+        eprintln!(
+            "TK-747: закол отменил пар {}; отсев кандидат-минут: ожидание fw {}, нет касания {}, проторговка {}, окно fx истекло {}; убито минутным проколом {}",
+            crate::breakout::levels::LZ_CANCELLED.load(Relaxed),
+            r[0],
+            r[1],
+            r[2],
+            r[3],
+            dg.pk_minute_killed
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.lv.kd != 0) {
+        eprintln!(
+            "TK-774: проколотый пивот (kd) отменил групп пивотов {}",
+            crate::breakout::levels::KD_CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.fq_min > 0 || p.sig.ra_pm > 0) {
+        let (r, v) = (&dg.fq_reject, &dg.fq_diag);
+        eprintln!(
+            "TK-761: отсев кандидат-минут: нет проторговки fq {}, резкий подход ra {}; уровни fq: кандидат {}, прокол после проторговки {}, прокол без проторговки {}, отрыв после проторговки {}, отрыв без проторговки {}, жив — отсев fq на подходе {}, жив — отсева fq нет {}",
+            r[0],
+            r[1],
+            v[0],
+            v[1],
+            v[2],
+            v[3],
+            v[4],
+            v[5],
+            v[6]
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.pb) {
+        eprintln!(
+            "pb (§13.13): уровней убито сделкой на уровне или за ним {}",
+            dg.pb_killed
+        );
+    }
+    if vs.iter().any(|(_, p)| p.sig.fresh_on()) {
+        eprintln!(
+            "свежий уровень (§13.14): кандидатов отвергнуто {} (по всем заданиям сигналов)",
+            dg.fr_rejected
+        );
+    }
+}
+
+/// Посчитанные задания (`todo`) — в кэш сигналов и в память резидентного движка; при ошибках загрузки суток (`ok = false`) — нет
+/// (ошибка неотличима от «нет файла»).
+fn keep_sigs(
+    ctx: &Ctx,
+    ok: bool,
+    (jobs, keys, todo): (&[(SigCfg, Side)], &[Option<String>], &[usize]),
+    sigs: &[Vec<TSig>],
+    ctr: &[TickCtr],
+) {
+    if let Some(sc) = ctx.sigcache {
+        // ошибка загрузки суток неотличима от «нет файла»: при ошибках запись не закрепляется
+        if ok {
+            for &j in todo {
+                if let Some(k) = &keys[j] {
+                    sc.put(k, &sigs[j], &ctr[j]);
+                }
+            }
+        }
+        eprintln!("{}", sc.summary());
+    }
+    // TK-778: сигналы посчитанных заданий — в память резидентного движка (при ошибках загрузки — нет, как у кэша на диске)
+    if let Some(m) = ctx.sigmem {
+        if ok && !todo.is_empty() {
+            if let Ok(mut g) = m.lock() {
+                if g.len() + todo.len() > SIGMEM_MAX_JOBS {
+                    g.clear();
+                }
+                for &j in todo {
+                    g.insert(jobs[j].clone(), (sigs[j].clone(), ctr[j].clone()));
+                }
+            }
+        }
+    }
+}
+
+/// TK-683: разогрев суток сделок — `WARM_VARIANTS` вариантов, взятых равномерно по списку, проходятся по монетам параллельно (исходы отбрасываются).
+#[allow(clippy::type_complexity)]
+fn warm_days(
+    ctx: &Ctx,
+    vs: &[(String, Params)],
+    tasks: &[(usize, Side)],
+    (job_idx, sigs): (&HashMap<(SigCfg, Side), usize>, &[Vec<TSig>]),
+    threads: usize,
+) {
+    let (syms, src) = (ctx.syms, ctx.src);
+    let t1 = std::time::Instant::now();
+    let n_scout = WARM_VARIANTS.min(tasks.len());
+    let mut split: HashMap<usize, Vec<Vec<TSig>>> = HashMap::new();
+    let mut scouts: Vec<(usize, Side, usize)> = Vec::new();
+    for k in 0..n_scout {
+        let (vi, side) = tasks[k * tasks.len() / n_scout];
+        if let Some(&j) = job_idx.get(&(vs[vi].1.sig.clone(), side)) {
+            split.entry(j).or_insert_with(|| {
+                let mut by_sym: Vec<Vec<TSig>> = vec![Vec::new(); syms.len()];
+                for s in &sigs[j] {
+                    by_sym[s.sym as usize].push(*s);
+                }
+                by_sym.retain(|v| !v.is_empty());
+                by_sym
+            });
+            scouts.push((vi, side, j));
+        }
+    }
+    let items: Vec<(usize, Side, &Vec<TSig>)> = scouts
+        .iter()
+        .flat_map(|&(vi, side, j)| split[&j].iter().map(move |v| (vi, side, v)))
+        .collect();
+    par_map(&items, threads, |&(vi, side, v)| {
+        // память под сутки кончилась — дальше разогрев только вытеснял бы загруженное
+        if src.evicted() {
+            return;
+        }
+        let p = &vs[vi].1;
+        run_tick(syms, v, side, &p.exit, &p.port, src, RunOpts::of(p));
+    });
+    eprintln!(
+        "разогрев суток сделок: {:.1} с, вариантов {}, проходов по монетам {}{}",
+        t1.elapsed().as_secs_f64(),
+        scouts.len(),
+        items.len(),
+        if src.evicted() {
+            " (прерван: память под сутки исчерпана)"
+        } else {
+            ""
+        }
+    );
+}
+
+/// Файлы результата по ключам и окружению: заявки и сетапы, воронка, отказы входа, мейкер, стоп по объёму, сигналы, исключения, уровни.
+fn write_extras(
+    ctx: &Ctx,
+    dir: &Path,
+    (side, p, base): (Side, &Params, &[TSig]),
+    r: &TickResult,
+) -> Result<()> {
+    let (syms, src, env) = (ctx.syms, ctx.src, ctx.env);
+    if p.exit.keep_orders {
+        write_orders(dir, syms, side, r)?;
+        write_setup(dir, syms, side, p, base, r)?;
+    }
+    if funnel::on() {
+        write_funnel(dir, syms, side, base, r)?;
+    }
+    if p.exit.tape_entry() {
+        write_entry_rej(dir, syms, side, r)?;
+    }
+    if p.mk > 0 || p.exit.e1t != 0 {
+        write_maker(dir, side, r)?;
+    }
+    if p.exit.vf > 0 {
+        write_vstop(dir, syms, side, r)?;
+    }
+    if let Some(days) = env.sigs {
+        write_sigs(dir, syms, side, base, &p.exit, src, days)?;
+    }
+    if let Some(days) = env.sigsx {
+        write_sigsx(dir, syms, side, p, base, days)?;
+    }
+    if let Some((hz, w)) = env.exc {
+        write_exc(dir, syms, side, base, &p.exit, src, hz, w)?;
+    }
+    if env.levels {
+        write_levels(dir, syms, side, p)?;
+    }
+    Ok(())
+}
+
+/// Строка `summary.csv` и раздел стороны в `meta.json` варианта: сделки, стопы, P&L, отказы портфеля и счётчики включённых правил.
+fn variant_row(
+    id: &str,
+    (side, p): (Side, &Params),
+    r: &TickResult,
+    c: &TickCtr,
+    (n_base, fstat): (usize, Option<FilterStat>),
+) -> (String, serde_json::Value) {
+    let n = r.trades.len();
+    let stops = r
+        .trades
+        .iter()
+        .filter(|x| x.kind == crate::breakout::trade::ExitKind::HardStop)
+        .count();
+    let total_net: f64 = r.daily.iter().sum();
+    let ma = mean(&r.daily[..HALF_DAYS]);
+    let mb = mean(&r.daily[HALF_DAYS..]);
+    let row = format!(
+        "{id},{},{n},{:.3},{:.4},{:.4},{:.4}",
+        side.name(),
+        total_net,
+        ma,
+        mb,
+        if n > 0 { stops as f64 / n as f64 } else { 0.0 }
+    );
+    let mut meta = serde_json::json!({
+        "trades": n, "hard_stops": stops, "net_total": total_net,
+        "rej_[consumed,busy,coin_pause,global_pause,cap,no_outcome]": r.rej,
+        "signals_AB": c.signals, "cand_minutes": c.cands,
+        "missing_days": c.missing_days, "signals_total": n_base,
+    });
+    if p.sig.ap != 0 {
+        meta["ap_wrong_signals"] = c.ap_wrong.into();
+    }
+    if let Some(st) = fstat {
+        meta["filter_[cands,dropped,no_key,no_value]"] =
+            serde_json::json!([st.cands, st.dropped, st.no_key, st.no_value]);
+    }
+    if p.exit.split() {
+        meta["lot2_[now,later,cancelled,rejected]"] = serde_json::json!(r.lot2);
+    }
+    if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
+        meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
+    }
+    if p.port.pr != 0 || p.port.pw_ms != 0 {
+        meta["prio_[windows,multi,order_changed,late_fill,late_rej,same_ms_moved]"] =
+            serde_json::json!(r.prio);
+    }
+    if p.ek > 0 {
+        meta["ek_[filled,expired,touched,rejected,not_placed]"] = serde_json::json!(r.ek);
+    }
+    if p.xb > 0 {
+        meta["xb_[filled,expired,rejected]"] = serde_json::json!(r.xb);
+    }
+    if p.sig.fg_m > 0 {
+        meta["fg_[susp_pk,susp_pb,susp_ban,resumed]"] = serde_json::json!(c.fg);
+    }
+    if p.exit.tape_entry() {
+        let n_of = |w: EntryRej| r.entry_rej.iter().filter(|x| x.3 == w).count();
+        meta["entry_rej_[beyond,stale]"] =
+            serde_json::json!([n_of(EntryRej::Beyond), n_of(EntryRej::Stale)]);
+    }
+    (row, meta)
+}
+
+/// `meta.json` каждого варианта (отпечаток + разделы сторон) и `summary.csv` (строки в порядке заданий).
+#[allow(clippy::type_complexity)]
+fn write_summary(
+    out: &Path,
+    vs: &[(String, Params)],
+    parts: Vec<Result<(usize, Side, String, serde_json::Value)>>,
+) -> Result<()> {
+    let mut metas: Vec<serde_json::Map<String, serde_json::Value>> = vs
+        .iter()
+        .map(|(id, p)| {
+            let mut m = serde_json::Map::new();
+            m.insert("id".into(), id.clone().into());
+            m.insert("params".into(), fingerprint(p).into());
+            m
+        })
+        .collect();
+    let mut rows: Vec<String> = Vec::new();
+    for part in parts {
+        let (vi, side, row, meta) = part?;
+        rows.push(row);
+        metas[vi].insert(side.name().into(), meta);
+    }
+    for ((id, _), m) in vs.iter().zip(metas) {
+        fs::write(
+            out.join(id).join("meta.json"),
+            serde_json::to_string_pretty(&m)?,
+        )?;
+    }
+    let mut summary =
+        String::from("variant,side,trades,net_total,mean_day_A,mean_day_B,stop_share\n");
+    for line in rows {
+        summary.push_str(&line);
+        summary.push('\n');
+    }
+    fs::write(out.join("summary.csv"), summary)?;
     Ok(())
 }
