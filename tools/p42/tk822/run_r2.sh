@@ -1,7 +1,8 @@
 #!/bin/bash
 # TK-822 (PS-1115 §2): R2 runs of an unchanged engine binary on the TK-800 windows, one systemd unit, one engine at a time.
 #   run_r2.sh <unit-suffix> <binary> <out-root> <variants-file> [window ...]
-# Env: TK822_CACHE_ROOT / TK822_TRADES_ROOT - roots with <win>/cache and <win>/aggtrades (truncation test); TK822_KEEP=1 - --keep-orders.
+# Env: TK822_CACHE_ROOT / TK822_TRADES_ROOT - roots with <win>/cache and <win>/aggtrades (truncation test); TK822_KEEP=1 - --keep-orders;
+#      TK822_THREADS - engine threads (6); TK822_WAIT=1 - wait for other engine units instead of exit 3.
 # The variants file holds lines "<id> <keys>"; R2 keys = tools/p42/tk800/tk800_run.py:33. Tick store is read-only for whole-day zips.
 set -u
 SUF=$1; BIN=$2; OUT=$3; VAR=$4; shift 4
@@ -12,12 +13,14 @@ declare -A SY=([m01]=/data/p42-tk700/universe/m01.txt [m02]=/data/p42-tk700/univ
 CR=${TK822_CACHE_ROOT:-$T}; TR=${TK822_TRADES_ROOT:-$T}
 KEEP=""; [ "${TK822_KEEP:-0}" = 1 ] && KEEP="--keep-orders"
 mkdir -p "$OUT"
-if systemctl list-units --state=running 'tk8*' 'rv-run*' 'coord-*' --no-legend | grep -q .; then echo "BUSY: another engine unit is running"; exit 3; fi
+busy() { systemctl list-units --state=running 'tk8*' 'rv-run*' 'coord-*' --no-legend | grep -q .; }
+if [ "${TK822_WAIT:-0}" = 1 ]; then while busy; do sleep 15; done; fi
+if busy; then echo "BUSY: another engine unit is running"; exit 3; fi
 J="$OUT/job-$SUF.sh"
 {
   echo "#!/bin/bash"
   for w in $WINS; do
-    echo "s=\$(date +%s); P42_T0=${T0[$w]} P42_SIDES=short $BIN breakout tick --cache $CR/$w/cache --trades $TR/$w/aggtrades --variants $VAR --out $OUT/$w --symbols \"\$(cat ${TK822_SYMS:-${SY[$w]}})\" --threads 6 --cap-gb 20 --tick-store /data/p42-tk599/tick-store --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph /data/p42-review/fx300rk-jw33-0221/graph.json $KEEP > $OUT/$w.log 2>&1; echo \"$w rc=\$? \$(( \$(date +%s) - s ))s\" >> $OUT/run-$SUF.txt"
+    echo "s=\$(date +%s); P42_T0=${T0[$w]} P42_SIDES=short $BIN breakout tick --cache $CR/$w/cache --trades $TR/$w/aggtrades --variants $VAR --out $OUT/$w --symbols \"\$(cat ${TK822_SYMS:-${SY[$w]}})\" --threads ${TK822_THREADS:-6} --cap-gb 20 --tick-store /data/p42-tk599/tick-store --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph /data/p42-review/fx300rk-jw33-0221/graph.json $KEEP > $OUT/$w.log 2>&1; echo \"$w rc=\$? \$(( \$(date +%s) - s ))s\" >> $OUT/run-$SUF.txt"
   done
 } > "$J"
 chmod +x "$J"
