@@ -112,3 +112,8 @@ def md(df, floatfmt="{:.2f}"):
     for r in df.itertuples(index=False):
         out.append("| " + " | ".join(floatfmt.format(x) if isinstance(x, float) else str(x) for x in r) + " |")
     return "\n".join(out)
+
+
+def power(mu, sig, days, z):
+    """Power of a one-sided z-test of the daily mean over `days` days (normal approximation)."""
+    return float(0.5 * (1 + math.erf((mu * math.sqrt(days) / sig - z) / math.sqrt(2)))) if sig > 0 else 0.0
