@@ -1,6 +1,6 @@
 # Проверка отчёта arb-holding v6 (TK-534, G-023), вторая, 17.11.2026
 
-Проверялся отчёт `docs/findings/arb-holding-divergences-2026-11-16.md` (ветка `bb/tk-534-arb-holding-v6-thr_5f8pj62h9w` @ `4b8cf777`), код `tools/arb_stats/hold_*.py` и данные srv `/data/arb-hold/v4/`. Прошлые проверки — `arb-holding-review-2026-11-17.md` (замечания 1–7) и `arb-holding-stay-protocol-review-2026-11-17.md` (ветка `bb/tk-534-stay-protocol-v1-thr_nj8qssrw58`).
+Проверялся отчёт `docs/archive/findings/arb-holding-divergences-2026-11-16.md` (ветка `bb/tk-534-arb-holding-v6-thr_5f8pj62h9w` @ `4b8cf777`), код `tools/arb_stats/hold_*.py` и данные srv `/data/arb-hold/v4/`. Прошлые проверки — `arb-holding-review-2026-11-17.md` (замечания 1–7) и `arb-holding-stay-protocol-review-2026-11-17.md` (ветка `bb/tk-534-stay-protocol-v1-thr_nj8qssrw58`).
 
 Слова владельца: «да найди что держится да»; «то что держится больше 30 минут мне неинтересно»; «также нужно понять единичные ли это расхождения или несколько раз расходилось. и как отличить те кто разошелся надолго от тех кто расходится и сходится».
 

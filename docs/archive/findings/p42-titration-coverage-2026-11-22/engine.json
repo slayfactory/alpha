@@ -11,7 +11,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.6 (7,21, 5), B-pick 0.8 (3,54, 3), accepted=**да**; short: A-pick 0.8 (0,11, 2), B-pick 0.4 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:80 (long), docs/findings/p42-level-breakout-2026-11-14.md:163 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:80 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:163 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -109,7 +109,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 60 (3,55, 30) ⚠, B-pick 60 (1,85, 49) ⚠, accepted=**да**; short: A-pick 60 (−0,89, 30) ⚠, B-pick 15 (0,41, 54) ⚠, accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:79 (long), docs/findings/p42-level-breakout-2026-11-14.md:162 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:79 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:162 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -149,7 +149,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 10 (3,94, 15) ⚠, B-pick 10 (1,74, 28) ⚠, accepted=**да**; short: A-pick 5 (0,58, 25), B-pick 0.1 (0,23, 35) ⚠, accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:81 (long), docs/findings/p42-level-breakout-2026-11-14.md:164 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:81 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:164 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -285,7 +285,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 1000 (7,23, 3), B-pick 1000 (3,78, 3), accepted=**да**; short: A-pick 0 (0,00, 38), B-pick 0 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:82 (long), docs/findings/p42-level-breakout-2026-11-14.md:165 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:82 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:165 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -404,7 +404,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 240 (8,50, 5) ⚠, B-pick 240 (3,75, 15) ⚠, accepted=**да**; short: A-pick 240 (−0,47, 10) ⚠, B-pick 240 (−2,15, 10) ⚠, accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:84 (long), docs/findings/p42-level-breakout-2026-11-14.md:167 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:84 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:167 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -503,7 +503,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 4 (5,51, 25) ⚠, B-pick 4 (0,23, 39) ⚠, accepted=**да**; short: A-pick 4 (0,62, 19) ⚠, B-pick 1 (−1,77, 83) ⚠, accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:85 (long), docs/findings/p42-level-breakout-2026-11-14.md:168 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:85 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:168 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -592,7 +592,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.5 (0,00, 57), B-pick 0.2 (0,99, 67) ⚠, accepted=нет; short: A-pick 0.3 (−0,02, 35), B-pick 0.3 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:86 (long), docs/findings/p42-level-breakout-2026-11-14.md:169 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:86 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:169 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -681,7 +681,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 4 (8,08, 1), B-pick 3 (3,88, 11), accepted=**да**; short: A-pick 2 (0,00, 38), B-pick 2 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:87 (long), docs/findings/p42-level-breakout-2026-11-14.md:170 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:87 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:170 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -780,7 +780,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.05 (6,61, 20) ⚠, B-pick 0.05 (3,20, 25) ⚠, accepted=**да**; short: A-pick 0.2 (0,00, 38), B-pick 0.2 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:88 (long), docs/findings/p42-level-breakout-2026-11-14.md:171 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:88 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:171 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -820,7 +820,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 2 (6,36, 39) ⚠, B-pick 2 (2,61, 41) ⚠, accepted=**да**; short: A-pick 21 (0,87, 50) ⚠, B-pick 7 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:89 (long), docs/findings/p42-level-breakout-2026-11-14.md:172 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:89 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:172 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1247,7 +1247,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0 (−0,00, 56) ⚠, B-pick 0 (0,00, 68) ⚠, accepted=нет; short: A-pick 0 (0,00, 38) ⚠, B-pick 0.5 (0,77, 64) ⚠, accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:92 (long), docs/findings/p42-level-breakout-2026-11-14.md:175 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:92 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:175 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1287,7 +1287,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 60 (0,00, 57), B-pick 15 (0,00, 68), accepted=нет; short: A-pick 15 (0,00, 38), B-pick 15 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:93 (long), docs/findings/p42-level-breakout-2026-11-14.md:176 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:93 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:176 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1337,7 +1337,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 1 (0,00, 57), B-pick 1 (0,00, 68), accepted=нет; short: A-pick 1 (0,00, 38), B-pick 1 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:94 (long), docs/findings/p42-level-breakout-2026-11-14.md:177 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:94 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:177 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1377,7 +1377,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10 / B 15.10-13.11 (60 d)",
     "verdict": "no effect by construction: E<=D on the whole grid, axis absent from the result table",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:196 (note under short table); tools/p42/axes.py:12,22 (VACUOUS)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:196 (note under short table); tools/p42/axes.py:12,22 (VACUOUS)"
    },
    {
     "task": "no TK (P-42 v2)",
@@ -1418,7 +1418,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.05 (6,39, 2) ⚠, B-pick 0.05 (4,46, 3) ⚠, accepted=**да**; short: A-pick 0.2 (0,18, 14), B-pick 0.2 (−0,33, 12), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:90 (long), docs/findings/p42-level-breakout-2026-11-14.md:173 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:90 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:173 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1517,7 +1517,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 1 (0,00, 57), B-pick 1 (0,00, 68), accepted=нет; short: A-pick 1 (0,00, 38), B-pick 1 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:91 (long), docs/findings/p42-level-breakout-2026-11-14.md:174 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:91 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:174 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -1881,7 +1881,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 1 (5,66, 57) ⚠, B-pick 12 (2,43, 68) ⚠, accepted=нет; short: A-pick 12 (0,88, 38) ⚠, B-pick 5 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:102 (long), docs/findings/p42-level-breakout-2026-11-14.md:185 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:102 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:185 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -2000,13 +2000,13 @@
    },
    {
     "task": "TK-674",
-    "entry": "stop-axis table (docs/findings/p42-joint-search-2026-11-22/stop-axis.md), L-292 anchors",
+    "entry": "stop-axis table (docs/archive/findings/p42-joint-search-2026-11-22/stop-axis.md), L-292 anchors",
     "grid": "s 1/1.5/2/3/4/5 at other keys = base; best Sharpe L s=3 (3.38) S s=4 (3.16)",
     "universe": "h775",
     "stop_base": "5% (old base)",
     "window": "01.07-13.11 (136 d, wa/wb/wc)",
     "verdict": "descriptive; fixed anchors L3/S4 chosen (PS-955 sec 2.1, owner В-171)",
-    "source": "docs/findings/p42-joint-search-2026-11-22/stop-axis.md; PS-955"
+    "source": "docs/archive/findings/p42-joint-search-2026-11-22/stop-axis.md; PS-955"
    }
   ],
   "flags": [],
@@ -2732,7 +2732,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 3 (0,08, 57) ⚠, B-pick 3 (0,17, 68) ⚠, accepted=**да**; short: A-pick 8 (0,00, 38), B-pick 4 (−0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:95 (long), docs/findings/p42-level-breakout-2026-11-14.md:178 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:95 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:178 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -2821,7 +2821,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.25 (5,72, 57) ⚠, B-pick 0.25 (4,15, 73) ⚠, accepted=**да**; short: A-pick 3 (2,67, 35) ⚠, B-pick 3 (3,17, 33) ⚠, accepted=**да** (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:96 (long), docs/findings/p42-level-breakout-2026-11-14.md:179 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:96 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:179 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -2910,7 +2910,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 2 (0,22, 57) ⚠, B-pick 2 (0,55, 68) ⚠, accepted=**да**; short: A-pick 2 (0,46, 38) ⚠, B-pick 2 (0,15, 33) ⚠, accepted=**да** (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:97 (long), docs/findings/p42-level-breakout-2026-11-14.md:180 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:97 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:180 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -3036,7 +3036,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 90 (0,61, 57) ⚠, B-pick 90 (0,83, 68) ⚠, accepted=**да**; short: A-pick 90 (0,43, 38) ⚠, B-pick 90 (0,04, 33) ⚠, accepted=**да** (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:98 (long), docs/findings/p42-level-breakout-2026-11-14.md:181 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:98 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:181 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -3398,7 +3398,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0 (2,55, 57), B-pick 0 (1,18, 65), accepted=**да**; short: A-pick 0 (2,90, 35), B-pick 0 (3,17, 33), accepted=**да** (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:99 (long), docs/findings/p42-level-breakout-2026-11-14.md:182 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:99 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:182 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -3545,7 +3545,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.5 (2,91, 57) ⚠, B-pick 0.5 (1,36, 69) ⚠, accepted=**да**; short: A-pick 2 (0,00, 38), B-pick 2 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:100 (long), docs/findings/p42-level-breakout-2026-11-14.md:183 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:100 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:183 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -3604,7 +3604,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 0.5 (−0,03, 57) ⚠, B-pick 0.5 (0,71, 69) ⚠, accepted=нет; short: A-pick 0.5 (0,41, 38) ⚠, B-pick 3 (−0,08, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:101 (long), docs/findings/p42-level-breakout-2026-11-14.md:184 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:101 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:184 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4292,7 +4292,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 30 (0,00, 57), B-pick 15 (0,66, 66) ⚠, accepted=нет; short: A-pick 15 (0,28, 36) ⚠, B-pick 15 (0,41, 33) ⚠, accepted=**да** (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:83 (long), docs/findings/p42-level-breakout-2026-11-14.md:166 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:83 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:166 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4375,7 +4375,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 1 (0,85, 54) ⚠, B-pick 1 (1,30, 51) ⚠, accepted=**да**; short: A-pick 1 (0,02, 30) ⚠, B-pick 5 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:109 (long), docs/findings/p42-level-breakout-2026-11-14.md:192 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:109 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:192 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4415,7 +4415,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 5 (0,00, 57), B-pick 15 (0,00, 68), accepted=нет; short: A-pick 5 (0,00, 38), B-pick 5 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:103 (long), docs/findings/p42-level-breakout-2026-11-14.md:186 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:103 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:186 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4455,7 +4455,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 3 (0,00, 57), B-pick 3 (0,00, 68), accepted=нет; short: A-pick 3 (0,00, 38), B-pick 3 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:104 (long), docs/findings/p42-level-breakout-2026-11-14.md:187 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:104 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:187 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4495,7 +4495,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 60 (0,00, 57), B-pick 60 (0,00, 68), accepted=нет; short: A-pick 60 (0,00, 38), B-pick 60 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:105 (long), docs/findings/p42-level-breakout-2026-11-14.md:188 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:105 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:188 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4545,7 +4545,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 4 (0,00, 57), B-pick 4 (0,00, 68), accepted=нет; short: A-pick 4 (0,00, 38), B-pick 4 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:106 (long), docs/findings/p42-level-breakout-2026-11-14.md:189 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:106 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:189 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4585,7 +4585,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 10 (0,00, 57), B-pick 10 (0,00, 68), accepted=нет; short: A-pick 10 (0,00, 38), B-pick 10 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:107 (long), docs/findings/p42-level-breakout-2026-11-14.md:190 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:107 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:190 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4625,7 +4625,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10, B 15.10-13.11 2026 (60 d; warm-up 01.09-14.09)",
     "verdict": "long: A-pick 60 (0,00, 57), B-pick 60 (0,00, 68), accepted=нет; short: A-pick 60 (0,00, 38), B-pick 60 (0,00, 33), accepted=нет (one axis at a time vs base, cross-half rule; found on these data; v1 verdict long refuted / short not clear)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:108 (long), docs/findings/p42-level-breakout-2026-11-14.md:191 (short)"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:108 (long), docs/archive/findings/p42-level-breakout-2026-11-14.md:191 (short)"
    },
    {
     "task": "no TK (coordinator thr_ty6ae9r46y, P-42 v2 step A, minutes)",
@@ -4769,7 +4769,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10 / B 15.10-13.11 (60 d)",
     "verdict": "reference only (break-even threshold); base 1 bp",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:71,154; docs/archive/chronicle-2026-11-20/P-42-level-breakout.md:76"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:71,154; docs/archive/chronicle-2026-11-20/P-42-level-breakout.md:76"
    },
    {
     "task": "TK-658",
@@ -4801,7 +4801,7 @@
     "stop_base": "5 %",
     "window": "A 15.09-14.10 / B 15.10-13.11 (60 d)",
     "verdict": "reference only (optimistic ordering)",
-    "source": "docs/findings/p42-level-breakout-2026-11-14.md:71,154"
+    "source": "docs/archive/findings/p42-level-breakout-2026-11-14.md:71,154"
    }
   ],
   "flags": [

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """П-42, TK-680: singles.json для таблицы покрытия — по карте единичек каждого набора (основной L-321, история L-324, сетки L-325, контекст L-326) и стороне
 два поля на имя ключа / столбца: «где» (значения оси) и «вердикт» (чтение карты: активна / не активна, шум отбора, $, Sharpe, просадка, перехай, R:R).
-  python tools/p42/archive/tk680_singles_json.py            — docs/findings/p42-titration-coverage-2026-11-22/singles.json (читает map674b1-{L,S}.json и подкаталоги hist/ grid/ ctx/)
+  python tools/p42/archive/tk680_singles_json.py            — docs/archive/findings/p42-titration-coverage-2026-11-22/singles.json (читает map674b1-{L,S}.json и подкаталоги hist/ grid/ ctx/)
   python tools/p42/archive/tk680_singles_json.py --search   — search-values.json: «Перебор» для страницы «Признаки» (имя → строка значений единичек); дополняет файл, прежние строки не меняет
 Доллары — ставка 500 $; описательно, найдено на этих данных; без бп и медиан."""
 from __future__ import annotations

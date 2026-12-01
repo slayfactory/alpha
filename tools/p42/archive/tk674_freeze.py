@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """П-42 TK-674: запись заморозки кандидатов отбора PS-1010 (`docs/research/freeze/tk674-frozen.json`): ключи клеток, `tsig`, карты-источники, пороги, бинарь, правила чтения. Без движка и без чтения января–июня.
-  python3 tk674_freeze.py --sel <sel.json (tk674_select.py --out)> --out docs/research/freeze/tk674-frozen.json [--select-copy docs/findings/p42-joint-search-2026-11-22/select-674.json]
+  python3 tk674_freeze.py --sel <sel.json (tk674_select.py --out)> --out docs/research/freeze/tk674-frozen.json [--select-copy docs/archive/findings/p42-joint-search-2026-11-22/select-674.json]
 Запись неизменяема после коммита: правки — только новой версией файла и записью в летописи."""
 from __future__ import annotations
 

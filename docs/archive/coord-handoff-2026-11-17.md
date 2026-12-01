@@ -28,7 +28,7 @@
 - Не трогать: `/data/aggtrades` (вход П-42), `arb-*` разобранные каталоги (вкладка), `bnws`/`bbws` (не проверено на боксе).
 
 ## Арбитраж G-023 (в master)
-Отчёт `docs/findings/arb-holding-divergences-2026-11-16.md` (v7, две проверки), суммы по длительности `arb-holding-sums-by-duration-2026-11-17.md`, сделки 5–60 с и по монетам `arb-holding-{trades,coins}-5-60s-2026-11-17.*`, размеры расхождений по парам `arb-divergence-sizes-2026-11-17.md` (без проверяющего).
+Отчёт `docs/archive/findings/arb-holding-divergences-2026-11-16.md` (v7, две проверки), суммы по длительности `arb-holding-sums-by-duration-2026-11-17.md`, сделки 5–60 с и по монетам `arb-holding-{trades,coins}-5-60s-2026-11-17.*`, размеры расхождений по парам `arb-divergence-sizes-2026-11-17.md` (без проверяющего).
 
 ## Steam Deck
 Удалены `xdl9`, `xdl`, `alpha-pump` (−93 ГБ). Таймеры alpha-* на Деке остались и падают (нет `~/alpha/bin`) — выключить по слову владельца.
