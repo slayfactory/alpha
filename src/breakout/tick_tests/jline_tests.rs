@@ -14,6 +14,7 @@ fn par() -> JPar {
         a: 120,
         x_pm: 0,
         tol: 0,
+        n: 1,
     }
 }
 

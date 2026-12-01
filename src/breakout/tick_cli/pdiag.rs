@@ -3,6 +3,9 @@
 //! наклонная линия первой пачки `pl = 1` (ключи линии варианта, полоса от края `e2` до `jd`; повтор шагов `JLine` от рождения уровня — без сброса на
 //! запрещённых минутах движка), ступени каскада (`weak_at`, умолчания TK-811) и нога с объёмом (`ow = 60`, `ob = 30`: отношение ×1000, ход ноги).
 //! Нужна для выбора умолчаний `pn`, `ph` до предрегистрации (карточка TK-812). Не горячий путь: один раз на сделку на выходе.
+//! TK-813 (шаг 0 покрытия линией): `P42_PDIAG_J="jk,jg,ja,jx,jd,jt;…"` (`jx`, `jd` — в %) — столбцы `line_j0…` для каждого набора ключей линии
+//! (тот же повтор `JLine`, полоса от края `e2` до `jd` набора); без переменной столбцов нет. Столбцы `why_j0…` — воронка линии набора:
+//! `10·why + died` (`JLine::why`, `JLine::died` к минуте сигнала).
 
 use crate::breakout::data::{Sym, SCALE};
 use crate::breakout::jline::{JLine, JPar};
@@ -27,14 +30,43 @@ fn pm_of(d: i64, lp: i64) -> i64 {
     (i128::from(d) * 100_000 / i128::from(lp.abs().max(1))) as i64
 }
 
-/// Линия `pl = 1` на минуте `t`: повтор шагов `JLine` с рождения уровня по версиям цены; `Some(расстояние линии от уровня)` — линия есть (активна или сработала на `t`).
+/// Ключи линии: `jk`, `jg`, `ja` (мин), `jx` (тысячные %/ч), `jd` (тысячные %), `jt` (мин в баре).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JKeys(pub usize, pub usize, pub usize, pub i64, pub i64, pub usize);
+
+/// `P42_PDIAG_J`: наборы ключей линии через `;`, поля через `,` (`jx`, `jd` — %); ошибка разбора — пусто.
+pub fn parse_jsets(v: &str) -> Vec<JKeys> {
+    let one = |x: &str| -> Option<JKeys> {
+        let f: Vec<&str> = x.split(',').map(str::trim).collect();
+        if f.len() != 6 {
+            return None;
+        }
+        let pm = |z: &str| z.parse::<f64>().ok().map(|v| (v * 1000.0).round() as i64);
+        Some(JKeys(
+            f[0].parse().ok()?,
+            f[1].parse().ok()?,
+            f[2].parse().ok()?,
+            pm(f[3])?,
+            pm(f[4])?,
+            f[5].parse().ok()?,
+        ))
+    };
+    v.split(';')
+        .filter(|x| !x.trim().is_empty())
+        .map(one)
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
+}
+
+/// Линия `pl = 1` на минуте `t`: повтор шагов `JLine` с рождения уровня по версиям цены; `Some(расстояние линии от уровня)` — линия есть (активна или сработала на `t`);
+/// второе — воронка `10·why + died` (`JLine`).
 fn line_at(
     sym: &Sym,
-    p: &Params,
+    (p, jk): (&Params, JKeys),
     s: i64,
     lv: &crate::breakout::levels::Level,
     t: usize,
-) -> Option<i64> {
+) -> (Option<i64>, u16) {
     let hi_of = |m: usize| (sym.o[m] != 0).then(|| if s > 0 { sym.h[m] } else { -sym.l[m] });
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     let tick = sym.tick();
@@ -47,15 +79,16 @@ fn line_at(
         }
         let lp = s * lv.segs[seg].1;
         let jp = JPar {
-            k: p.sig.jk,
-            g: p.sig.jg_min,
-            a: p.sig.ja_min,
-            x_pm: p.sig.jx_pm,
+            k: jk.0,
+            g: jk.1,
+            a: jk.2,
+            x_pm: jk.3,
             tol: pierce_tol(tick, lp),
+            n: jk.5,
         };
         let band = (
             zone_lo_of(lp, p.exit.e2_pm * 1000),
-            lp - mul_div(lp.abs(), p.sig.jd_pm, 100_000) as i64,
+            lp - mul_div(lp.abs(), jk.4, 100_000) as i64,
         );
         let fire = jl.step(&hi_of, &jp, (lp, lv.fresh_at(seg), m), band);
         if m == t {
@@ -64,7 +97,7 @@ fn line_at(
                 .or_else(|| jl.act.map(|ln| lp - ln.at(t)));
         }
     }
-    out
+    (out, u16::from(jl.why) * 10 + u16::from(jl.died))
 }
 
 /// `P42_PDIAG=1`: строка на сделку — см. шапку модуля.
@@ -82,7 +115,25 @@ pub(crate) fn write_pdiag(
     for ph in PH_PM {
         let _ = write!(t, ",n{ph},h{ph}_pm,poc{ph}_pm");
     }
-    t.push_str(",line_pm,casc_k,vol_m,leg_pm\n");
+    t.push_str(",line_pm,casc_k,vol_m,leg_pm");
+    let jsets = std::env::var("P42_PDIAG_J")
+        .map(|v| parse_jsets(&v))
+        .unwrap_or_default();
+    for i in 0..jsets.len() {
+        let _ = write!(t, ",line_j{i}");
+    }
+    for i in 0..jsets.len() {
+        let _ = write!(t, ",why_j{i}");
+    }
+    t.push('\n');
+    let own = JKeys(
+        p.sig.jk,
+        p.sig.jg_min,
+        p.sig.ja_min,
+        p.sig.jx_pm,
+        p.sig.jd_pm,
+        p.sig.jt,
+    );
     let mut wk = p.sig.clone();
     wk.kc = 1;
     wk.ov_m = 1000;
@@ -120,7 +171,9 @@ pub(crate) fn write_pdiag(
             };
             let _ = write!(t, ",{},{h},{poc}", ch.n);
         }
-        let line = line_at(sym, p, s, lv, tm).map_or(-1, |d| pm_of(d, lp));
+        let line = line_at(sym, (p, own), s, lv, tm)
+            .0
+            .map_or(-1, |d| pm_of(d, lp));
         let (_, k, v) = crate::breakout::weak::weak_at(sym, &wk, s, (lp, set), tm);
         let leg = if tm >= wk.ob_min {
             approach_pm(sym, s, tm - wk.ob_min, wk.ow_min)
@@ -128,7 +181,17 @@ pub(crate) fn write_pdiag(
         } else {
             "na".into()
         };
-        let _ = writeln!(t, ",{line},{k},{v},{leg}");
+        let _ = write!(t, ",{line},{k},{v},{leg}");
+        let mut why = Vec::with_capacity(jsets.len());
+        for &jk in &jsets {
+            let (l, w) = line_at(sym, (p, jk), s, lv, tm);
+            let _ = write!(t, ",{}", l.map_or(-1, |d| pm_of(d, lp)));
+            why.push(w);
+        }
+        for w in why {
+            let _ = write!(t, ",{w}");
+        }
+        t.push('\n');
     }
     fs::write(dir.join(format!("{}-pdiag.csv", side.name())), t)?;
     Ok(())

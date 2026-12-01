@@ -318,6 +318,7 @@ pub const KINDS: &[Kind] = &[
             ("ja", Int, None),
             ("jx", Milli, None),
             ("jd", Milli, None),
+            ("jt", Int, Some("1")),
         ],
     ),
     k(
@@ -560,6 +561,8 @@ pub const KINDS: &[Kind] = &[
             ("pf", Int, Some("50")),
             ("pv", Milli, Some("0.05")),
             ("pz", Int, Some("1")),
+            ("ps", Milli, Some("0")),
+            ("jq", Int, Some("0")),
         ],
     ),
     k(

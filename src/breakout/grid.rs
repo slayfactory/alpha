@@ -337,6 +337,7 @@ fn coin_rows(
                         nxt,
                         lx: 0,
                         zone: *d,
+                        pa: 0,
                     });
                 }
             }
