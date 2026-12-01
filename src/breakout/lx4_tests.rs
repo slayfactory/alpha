@@ -9,6 +9,7 @@ use super::sigcache::cfg_key_text;
 use super::tests::{mirror, px, set, sym};
 use super::tick::{candidates, signals_for_coin, TSig, Tick, TickCtr, TradeSrc};
 use super::Side;
+use crate::breakout::fingerprint::{fingerprint, level_text};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -644,7 +645,7 @@ fn parse_and_round_trip_of_the_line_keys() {
     assert_eq!((p.sig.lv.lk, p.sig.lv.ld, p.sig.lv.lsl_m), (0, 0, 0));
     // отпечаток в meta.json: поля линии печатаются только при lx = 4
     let (_, p) = parse_variant("x lx=4 lk=3 ld=5 lsl=1.5").expect("разбор");
-    let dbg = format!("{:?}", p.sig.lv);
+    let dbg = level_text(&p.sig.lv);
     assert!(
         dbg.ends_with("pk: false, lx: 4, lw: 0, lk: 3, ld: 5, lsl_m: 1500 }"),
         "{dbg}"
@@ -690,7 +691,7 @@ fn old_configurations_keep_their_fingerprint_and_cache_key() {
     // отпечаток params в meta.json и ключ кэша сигналов у lx = 0…3 — как до D № 1
     let base = Params::base();
     assert_eq!(
-        format!("{:?}", base.sig.lv),
+        level_text(&base.sig.lv),
         "LevelCfg { tf_min: 60, k: 2, d_pm: 500, n: 2, tau_pm: 200, l_days: 7, pk: false }"
     );
     for lx in 1..=3u8 {
@@ -698,7 +699,7 @@ fn old_configurations_keep_their_fingerprint_and_cache_key() {
         p.sig.lv.lx = lx;
         p.sig.lv.lw = 2;
         assert_eq!(
-            format!("{:?}", p.sig.lv),
+            level_text(&p.sig.lv),
             format!(
                 "LevelCfg {{ tf_min: 60, k: 2, d_pm: 500, n: 2, tau_pm: 200, l_days: 7, pk: false, lx: {lx}, lw: 2 }}"
             )
@@ -720,7 +721,7 @@ fn old_configurations_keep_their_fingerprint_and_cache_key() {
     assert_eq!(cfg_key_text(&p.sig), k0);
     // отпечаток всего варианта (meta.json) при выключенном ключе — тот же, что у базы
     let (_, v) = parse_variant("x lx=1 tf=60").expect("разбор");
-    assert!(!format!("{v:?}").contains(" lk:"));
+    assert!(!fingerprint(&v).contains(" lk:"));
 }
 
 #[test]

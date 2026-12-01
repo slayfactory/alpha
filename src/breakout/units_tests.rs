@@ -9,6 +9,7 @@ use super::sigcache::cfg_key_text;
 use super::tests::{set, sym};
 use super::tick::{entry_stop_px, exit_natr, exit_units, unit_used, LevelCtx, Units};
 use super::Side;
+use crate::breakout::fingerprint::fingerprint;
 use serde_json::{json, Value};
 
 fn walk(upto: usize, seed: u64) -> Cols {
@@ -47,11 +48,11 @@ fn unit_keys_parse_and_print() {
     for (i, k) in UNIT_KEYS.iter().enumerate() {
         assert_eq!(p.exit.um[i], Some(ColSpec::Natr(30)), "{k}");
     }
-    let d = format!("{:?}", p);
+    let d = fingerprint(&p);
     for k in UNIT_KEYS {
         assert!(d.contains(&format!("{k}: natr30")), "{k}: {d}");
     }
-    assert!(!format!("{base:?}").contains("utp"));
+    assert!(!fingerprint(&base).contains("utp"));
     assert_eq!(base.exit.um, [None; N_UNITS]);
     // сигнальная часть и её ключ кэша не меняются
     assert_eq!(cfg_key_text(&p.sig), cfg_key_text(&base.sig));
@@ -71,10 +72,10 @@ fn source_keys_accept_any_spec() {
     let (_, a) = parse_variant("a ev=3 ea=1").unwrap();
     let (_, b) = parse_variant("a ev=natr30 ea=1").unwrap();
     assert!(a == b);
-    assert_eq!(format!("{a:?}"), format!("{b:?}"));
+    assert_eq!(fingerprint(&a), fingerprint(&b));
     let (_, c) = parse_variant("a ev=atrw30 ea=1").unwrap();
     assert_eq!((c.sig.ev, c.sig.evc), (VOL_COL, Some(ColSpec::AtrW(30))));
-    assert!(format!("{c:?}").contains("ev: atrw30"));
+    assert!(fingerprint(&c).contains("ev: atrw30"));
     assert!(cfg_key_text(&c.sig).contains(",ev=atrw30,"));
     // число после текста снимает источник
     let (_, d) = parse_variant("a ev=atrw30 ev=3 ea=1").unwrap();
@@ -82,7 +83,7 @@ fn source_keys_accept_any_spec() {
 
     let (_, v) = parse_variant("a vf=1 vs=rng60 va=1").unwrap();
     assert_eq!((v.exit.vs, v.exit.vsc), (VOL_COL, Some(ColSpec::Range(60))));
-    assert!(format!("{v:?}").contains("vs: rng60"));
+    assert!(fingerprint(&v).contains("vs: rng60"));
     assert!(parse_variant("a vf=1 vs=rng60 va=1 vz=rng60 vr=1").is_err());
     assert!(parse_variant("a vf=1 vs=rng60 va=1 vz=atrw30 vr=1").is_ok());
     assert!(parse_variant("a vs=rng60").is_err(), "vs без vf");
@@ -104,7 +105,7 @@ fn source_keys_accept_any_spec() {
         )
     );
     assert!(cfg_key_text(&x.sig).ends_with(",uvx=atrw30"));
-    assert!(format!("{x:?}").contains("upr: bbw20k2"));
+    assert!(fingerprint(&x).contains("upr: bbw20k2"));
     let specs: Vec<ColSpec> = x.col_specs().collect();
     assert_eq!(specs.len(), 2);
     assert!(x.has_v3_units());

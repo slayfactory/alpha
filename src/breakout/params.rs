@@ -12,7 +12,7 @@
 use super::data::{ColSpec, NATR_PERIODS, VOL_COL, VOL_PERIODS};
 use anyhow::{bail, Context, Result};
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct LevelCfg {
     pub tf_min: usize,
     pub k: usize,
@@ -74,55 +74,7 @@ pub struct LevelCfg {
     pub ulsl: Option<ColSpec>,
 }
 
-/// Ручной `Debug`: отпечаток параметров в `meta.json` при `lx = 0` — тот же, что у версий до TK-668 (`lx` и `lw` печатаются только при `lx ≠ 0`).
-impl std::fmt::Debug for LevelCfg {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("LevelCfg");
-        d.field("tf_min", &self.tf_min)
-            .field("k", &self.k)
-            .field("d_pm", &self.d_pm)
-            .field("n", &self.n)
-            .field("tau_pm", &self.tau_pm)
-            .field("l_days", &self.l_days)
-            .field("pk", &self.pk);
-        if self.lx != 0 {
-            d.field("lx", &self.lx).field("lw", &self.lw);
-        }
-        if self.lx == 4 {
-            d.field("lk", &self.lk)
-                .field("ld", &self.ld)
-                .field("lsl_m", &self.lsl_m);
-        }
-        if self.lm != 0 {
-            d.field("lm", &self.lm);
-        }
-        if self.lz {
-            d.field("lz", &self.lz);
-        }
-        if self.pp {
-            d.field("pp", &self.pp);
-        }
-        if self.li {
-            d.field("li", &self.li);
-        }
-        if self.lr {
-            d.field("lr", &self.lr);
-        }
-        if self.bt {
-            d.field("bt", &self.bt);
-        }
-        // `kd = 1` печатается как прежний флаг (`true`) — отпечаток прежних прогонов тот же
-        if self.kd == 1 {
-            d.field("kd", &true);
-        }
-        if let Some(u) = self.ulsl {
-            d.field("ulsl", &format_args!("{u}"));
-        }
-        d.finish()
-    }
-}
-
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SigCfg {
     pub lv: LevelCfg,
     pub natr_p: usize,
@@ -238,101 +190,7 @@ pub struct SigCfg {
     pub uvx: Option<ColSpec>,
 }
 
-/// Ручной `Debug`: строка `params` в meta.json при `fg = 0` — та же, что у производного `Debug` до TK-669 (поле печатается только при `fg ≠ 0`).
-impl std::fmt::Debug for SigCfg {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("SigCfg");
-        d.field("lv", &self.lv)
-            .field("natr_p", &self.natr_p)
-            .field("natr_min_pm", &self.natr_min_pm)
-            .field("t1h_u", &self.t1h_u)
-            .field("t24_u", &self.t24_u)
-            .field("track_pm", &self.track_pm)
-            .field("e_pm", &self.e_pm)
-            .field("color", &self.color)
-            .field("f_pm", &self.f_pm)
-            .field("r_min", &self.r_min)
-            .field("ban", &self.ban)
-            .field("ap", &self.ap)
-            .field("pb", &self.pb)
-            .field("fr_h_min", &self.fr_h_min)
-            .field("fr_k", &self.fr_k)
-            .field("fr_share", &self.fr_share)
-            .field("fr_b_pm", &self.fr_b_pm);
-        if self.fg_m != 0 {
-            d.field("fg_m", &self.fg_m);
-        }
-        if self.nf != 0 {
-            d.field("nf", &self.nf);
-        }
-        if self.ev != 0 {
-            match self.evc {
-                Some(u) => d.field("ev", &format_args!("{u}")),
-                None => d.field("ev", &self.ev),
-            }
-            .field("ea_m", &self.ea_m)
-            .field("el_pm", &self.el_pm)
-            .field("eh_pm", &self.eh_pm);
-        }
-        if self.vx_pm != 0 {
-            d.field("vx_pm", &self.vx_pm);
-        }
-        if let Some(u) = self.uvx {
-            d.field("uvx", &format_args!("{u}"));
-        }
-        if self.hw_min != 0 {
-            d.field("hr_min", &self.hr_min)
-                .field("hw_min", &self.hw_min);
-        }
-        if self.fw_min != 0 {
-            d.field("fw_min", &self.fw_min);
-        }
-        if self.ft != 1 {
-            d.field("ft", &self.ft);
-        }
-        if self.fc != 1 {
-            d.field("fc", &self.fc);
-        }
-        if self.fx_min != 0 {
-            d.field("fx_min", &self.fx_min);
-        }
-        if self.nq != 0 {
-            d.field("nq", &self.nq)
-                .field("nr_m", &self.nr_m)
-                .field("nb", &self.nb);
-        }
-        if self.fq_min != 0 || self.fq_b_pm != 0 {
-            d.field("fq_min", &self.fq_min)
-                .field("fq_b_pm", &self.fq_b_pm);
-        }
-        if self.ra_pm != 0 || self.ra_w != 0 {
-            d.field("ra_pm", &self.ra_pm).field("ra_w", &self.ra_w);
-        }
-        if self.jw_pct != 0 {
-            d.field("jw_pct", &self.jw_pct)
-                .field("jk", &self.jk)
-                .field("jg_min", &self.jg_min)
-                .field("ja_min", &self.ja_min)
-                .field("jx_pm", &self.jx_pm)
-                .field("jd_pm", &self.jd_pm);
-        }
-        if self.pl != 0 {
-            d.field("pl", &self.pl)
-                .field("pn_min", &self.pn_min)
-                .field("ph_pm", &self.ph_pm)
-                .field("pf_pct", &self.pf_pct)
-                .field("pv_pm", &self.pv_pm)
-                .field("pz", &self.pz)
-                .field("pe2_pm", &self.pe2_pm);
-        }
-        if let Some(u) = self.ug {
-            d.field("ug", &format_args!("{u}"));
-        }
-        d.finish()
-    }
-}
-
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ExitCfg {
     pub natr_p: usize,
     pub n_tp: usize,
@@ -489,24 +347,24 @@ pub struct ExitCfg {
     /// у лота 2 лента читается от сигнала до его заполнения. Только `breakout tick`.
     pub rt_p: bool,
     /// TK-800 (`rd`, D1; владелец не решал — по умолчанию 0): при `rk` порог возврата `rt` — сам уровень после исполнения любого тейка **позиции** (любого её лота),
-    /// а не только своего лота; время первого тейка другого лота приходит в `LevelCtx::tk_ext`. 0 — по лоту (как раньше). Только `breakout tick`; в `Debug` — только `true`.
+    /// а не только своего лота; время первого тейка другого лота приходит в `LevelCtx::tk_ext`. 0 — по лоту (как раньше). Только `breakout tick`; в отпечатке (`fingerprint.rs`) — только `true`.
     pub rt_d1: bool,
     /// TK-800 (`xs`, правило стороны исполнения): 1 (по умолчанию) — рыночный выход (стоп, безубыток, трейл, `rt`, `tt`, `tu`, `nx`) исполняется только сделкой стороны
     /// выхода: у шорта выход — покупка, исполняет первая сделка покупателя-агрессора (`is_buyer_maker = false`, цена аска) не раньше прихода заявки; у лонга — продавца.
-    /// 0 — первая сделка любой стороны (до TK-800). Тейки-лимитки и лимитный трейл (`tl`) не меняются. В `Debug` — только `false`.
+    /// 0 — первая сделка любой стороны (до TK-800). Тейки-лимитки и лимитный трейл (`tl`) не меняются. В отпечатке — только `false`.
     pub x_side: bool,
     /// TK-800 (`ez`, верх зоны): цена-заменитель входа лота 1 сигнала зоны (`lx = 0`) дальше верхнего края зоны (`TSig::zone`, расстояние от уровня больше ширины
     /// зоны сигнала): 0 — без проверки (до TK-800); 1 — отказ `zone`; 2 (по умолчанию; > 2 — как 2) — заменитель устарел, вход по первой сделке стороны входа не раньше прихода
     /// заявки (без потолка по времени; `ew` — только возраст заменителя назад), если она в зоне, иначе отказ (`tick::zone_top`). Пути `mk`/`ek`/`xb`/`e1t`, лот 2 — без проверки.
-    /// В `Debug` — только при `ez ≠ 2`.
+    /// В отпечатке — только при `ez ≠ 2`.
     pub ez: u8,
-    /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В `Debug` не входит (meta.json прежний).
+    /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В отпечаток не входит (meta.json прежний).
     pub keep_orders: bool,
     /// TK-776 V1 (`ue`, arch-776v3 §4.4): единица выхода — источник `vol` числа «NATR выхода» на входе (лестница, трейл, стопы в единицах, `xb` …, `exit_natr`);
     /// `None` — NATR `natr_exit_p` (как раньше). Только `breakout tick`.
     pub ue: Option<ColSpec>,
     /// TK-776 V2 (`tr`, arch-776v3 §4.5): трейл включён (по умолчанию); `false` — трейл не взводится никогда (блок «Трейл» снят с графа).
-    /// В `Debug` — только `false`. Только `breakout tick`.
+    /// В отпечатке — только `false`. Только `breakout tick`.
     pub tr: bool,
     /// TK-776 V3: источник `vs` / `vz` не из кодов 1…8 (тогда код = `VOL_COL`); `None` — код.
     pub vsc: Option<ColSpec>,
@@ -519,7 +377,7 @@ pub struct ExitCfg {
     /// плюс `tsx`·NATR; 3 — «люстра» от
     /// живого ATR: `макс − rr·ATR`, ATR — среднее Уайлдера истинных диапазонов баров `tbm` мин за `tan` баров по сделкам после входа, старт — NATR
     /// входа; 4 — шаг по тейкам: `макс − rr·NATR·(1 + tsd·j)`, `j` — исполнено тейков лота. Бары — из сделок после входа, только закрытые (без
-    /// заглядывания). Только `breakout tick`; в `Debug` — только при `tw ≠ 0`.
+    /// заглядывания). Только `breakout tick`; в отпечатке — только при `tw ≠ 0`.
     pub tw: u8,
     /// TK-799 (`tg`): доля отдачи хода, ×1000 (режим 1).
     pub tg_m: i64,
@@ -568,157 +426,6 @@ pub const UNIT_KEYS: [&str; N_UNITS] = [
     "utp", "utr", "usn", "uls", "usl", "ucw", "utno", "unx", "uxb",
 ];
 
-/// Ручной `Debug`: при выключенных ключах §13.31 строка `params` в meta.json — та же, что у производного `Debug` до §13.31.
-impl std::fmt::Debug for ExitCfg {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("ExitCfg");
-        d.field("natr_p", &self.natr_p)
-            .field("n_tp", &self.n_tp)
-            .field("t_low_m", &self.t_low_m)
-            .field("t_high_m", &self.t_high_m)
-            .field("q_pct", &self.q_pct)
-            .field("be", &self.be)
-            .field("a_m", &self.a_m)
-            .field("r_m", &self.r_m)
-            .field("s_pm", &self.s_pm)
-            .field("slip_bps", &self.slip_bps)
-            .field("best_order", &self.best_order)
-            .field("lat_ms", &self.lat_ms)
-            .field("lat_exit_ms", &self.lat_exit_ms)
-            .field("tp_gamma_m", &self.tp_gamma_m)
-            .field("tp_kappa_m", &self.tp_kappa_m)
-            .field("natr_src", &self.natr_src)
-            .field("ent_w_ms", &self.ent_w_ms)
-            .field("ent_x_bp", &self.ent_x_bp)
-            .field("ls_m", &self.ls_m)
-            .field("tx_min", &self.tx_min)
-            .field("tx_x_pm", &self.tx_x_pm)
-            .field("rt_f_pm", &self.rt_f_pm)
-            .field("rt_s", &self.rt_s)
-            .field("be_mode", &self.be_mode)
-            .field("e2_pm", &self.e2_pm)
-            .field("sn_m", &self.sn_m)
-            .field("sg", &self.sg)
-            .field("sb_m", &self.sb_m)
-            .field("sr_m", &self.sr_m)
-            .field("sd_m", &self.sd_m)
-            .field("tj_m", &self.tj_m)
-            .field("tl", &self.tl);
-        if self.stop_redesign_opts() {
-            d.field("nx_m", &self.nx_m)
-                .field("sl_m", &self.sl_m)
-                .field("zs_pm", &self.zs_pm)
-                .field("cs_w", &self.cs_w)
-                .field("cs_lo_m", &self.cs_lo_m)
-                .field("cs_hi_m", &self.cs_hi_m)
-                .field("cs_m_m", &self.cs_m_m);
-        }
-        if self.tu_min != 0 {
-            d.field("tu_min", &self.tu_min);
-        }
-        if self.tpp || self.trp {
-            d.field("tpp", &self.tpp).field("trp", &self.trp);
-        }
-        if self.vf != 0 {
-            d.field("vf", &self.vf);
-            match self.vsc {
-                Some(u) => d.field("vs", &format_args!("{u}")),
-                None => d.field("vs", &self.vs),
-            }
-            .field("va_m", &self.va_m)
-            .field("vb_pm", &self.vb_pm)
-            .field("vp_m", &self.vp_m)
-            .field("v0_pm", &self.v0_pm)
-            .field("vm_pm", &self.vm_pm);
-            match self.vzc {
-                Some(u) => d.field("vz", &format_args!("{u}")),
-                None => d.field("vz", &self.vz),
-            }
-            .field("vr_m", &self.vr_m);
-        }
-        if self.w2_pct != 50 || self.e2t != 0 || self.s2 {
-            d.field("w2_pct", &self.w2_pct)
-                .field("e2t", &self.e2t)
-                .field("s2", &self.s2);
-        }
-        if self.sm_pm != 0 {
-            d.field("sm_pm", &self.sm_pm);
-        }
-        if self.e1t != 0 {
-            d.field("e1t", &self.e1t);
-        }
-        if self.tn_pct != 0 {
-            d.field("tn_pct", &self.tn_pct).field("tno_m", &self.tno_m);
-        }
-        if self.rt_k {
-            d.field("rt_k", &self.rt_k);
-        }
-        // TK-800: `rp` по умолчанию 1 — в `Debug` только `false`
-        if !self.rt_p {
-            d.field("rt_p", &self.rt_p);
-        }
-        if self.rt_d1 {
-            d.field("rt_d1", &self.rt_d1);
-        }
-        if !self.x_side {
-            d.field("x_side", &self.x_side);
-        }
-        if self.ez != 2 {
-            d.field("ez", &self.ez);
-        }
-        if self.jw_pct != 0 {
-            d.field("jw_pct", &self.jw_pct).field("je_pm", &self.je_pm);
-        }
-        if self.jm != 1 {
-            d.field("jm", &self.jm);
-        }
-        if self.pl != 0 {
-            d.field("pl", &self.pl);
-        }
-        if self.gk != 0 {
-            d.field("gk", &self.gk)
-                .field("gs_pct", &self.gs_pct)
-                .field("gp", &self.gp);
-        }
-        if let Some(u) = self.ue {
-            d.field("ue", &format_args!("{u}"));
-        }
-        if !self.tr {
-            d.field("tr", &self.tr);
-        }
-        for (k, u) in UNIT_KEYS.iter().zip(self.um) {
-            if let Some(u) = u {
-                d.field(k, &format_args!("{u}"));
-            }
-        }
-        // TK-789: поля защит — только при включённом ключе (meta.json прежних прогонов прежний)
-        if self.lt_min != 0 {
-            d.field("lt_min", &self.lt_min);
-        }
-        if self.av_bps != 0 {
-            d.field("av_bps", &self.av_bps).field("aw_s", &self.aw_s);
-        }
-        if self.ax_pm != 0 {
-            d.field("ax_pm", &self.ax_pm);
-        }
-        if self.sx_pm != 0 {
-            d.field("sx_pm", &self.sx_pm)
-                .field("sxk_m", &self.sxk_m)
-                .field("sxw_min", &self.sxw_min);
-        }
-        if self.tw != 0 {
-            d.field("tw", &self.tw)
-                .field("tg_m", &self.tg_m)
-                .field("tbm", &self.tbm)
-                .field("tk", &self.tk)
-                .field("tsx_m", &self.tsx_m)
-                .field("tan", &self.tan)
-                .field("tsd_m", &self.tsd_m);
-        }
-        d.finish()
-    }
-}
-
 /// §13.21: фильтр кандидатов по признаку (`fa=<имя> fo=lo|hi fv=<число>`): кандидат отбрасывается ДО портфеля, если значение признака
 /// меньше `fv` (`fo=lo`) или больше `fv` (`fo=hi`); нет строки в таблице или значение пусто/NaN — кандидат проходит. Таблица — `--ftab`.
 /// Только `breakout tick`.
@@ -737,7 +444,7 @@ impl FilterCfg {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PortCfg {
     pub cool_min: usize,
     pub m_stops: usize,
@@ -768,33 +475,7 @@ pub struct PortCfg {
     pub upr: Option<ColSpec>,
 }
 
-/// Ручной `Debug`: отпечаток в `meta.json` при `pr = 0`, `pw = 0` — прежний (поля печатаются только при включённом приоритете).
-impl std::fmt::Debug for PortCfg {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("PortCfg");
-        d.field("cool_min", &self.cool_min)
-            .field("m_stops", &self.m_stops)
-            .field("mm_min", &self.mm_min)
-            .field("s_glob", &self.s_glob)
-            .field("w_min", &self.w_min)
-            .field("ww_min", &self.ww_min)
-            .field("p", &self.p)
-            .field("reentry", &self.reentry)
-            .field("busy", &self.busy);
-        if self.zn != 0 {
-            d.field("zn", &self.zn);
-        }
-        if self.pr != 0 || self.pw_ms != 0 {
-            d.field("pr", &self.pr).field("pw_ms", &self.pw_ms);
-        }
-        if let Some(u) = self.upr {
-            d.field("upr", &format_args!("{u}"));
-        }
-        d.finish()
-    }
-}
-
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Params {
     pub sig: SigCfg,
     pub exit: ExitCfg,
@@ -808,27 +489,6 @@ pub struct Params {
     /// TK-669 (`xb`): вход за уровнем — X ×1000 NATR (0 — выкл.): условный приказ на пробой `p ≥ L + L·NATR·X`, срок 60 мин, вся ставка одним входом;
     /// требует `ew > 0`, `e2 = 0`, несовместим с `mk`, `ek`. Только `breakout tick`.
     pub xb: i64,
-}
-
-/// Ручной `Debug`: отпечаток параметров в `meta.json` при `mk = 0` — тот же, что у версий до §13.28 (поле `mk` печатается только при `mk ≠ 0`).
-impl std::fmt::Debug for Params {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("Params");
-        d.field("sig", &self.sig)
-            .field("exit", &self.exit)
-            .field("port", &self.port)
-            .field("filt", &self.filt);
-        if self.mk != 0 {
-            d.field("mk", &self.mk);
-        }
-        if self.ek != 0 {
-            d.field("ek", &self.ek);
-        }
-        if self.xb != 0 {
-            d.field("xb", &self.xb);
-        }
-        d.finish()
-    }
 }
 
 impl Params {

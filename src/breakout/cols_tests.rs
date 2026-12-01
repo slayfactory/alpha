@@ -7,6 +7,7 @@ use super::params::{parse_col, parse_variant, Params};
 use super::sigcache::cfg_key_text;
 use super::tests::{flat, set, sym};
 use super::tick::{exit_natr, gate_unit};
+use crate::breakout::fingerprint::fingerprint;
 
 /// Минутки 0…`upto` со случайным блужданием цены (детерминированно) и дырами (каждая `gap`-я минута пуста).
 fn walk(upto: usize, seed: u64, gap: usize) -> Cols {
@@ -218,7 +219,7 @@ fn keys_ug_ue_parse_validate_print() {
     p.validate().unwrap();
     assert_eq!(p.sig.ug, Some(ColSpec::AtrW(30)));
     assert_eq!(p.exit.ue, Some(ColSpec::BbW { n: 20, k_m: 2000 }));
-    let (d0, d1) = (format!("{base:?}"), format!("{p:?}"));
+    let (d0, d1) = (fingerprint(&base), fingerprint(&p));
     assert!(!d0.contains(" ug:") && !d0.contains(" ue:"), "{d0}");
     assert!(
         d1.contains("ug: atrw30") && d1.contains("ue: bbw20k2"),

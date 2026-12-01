@@ -1,4 +1,5 @@
 use super::*;
+use crate::breakout::fingerprint::fingerprint;
 use crate::breakout::graph::keys_line;
 use crate::breakout::params::parse_variant;
 use std::collections::HashMap;
@@ -31,12 +32,12 @@ fn refused(g: &Value) -> String {
     format!("{:#}", lower(g).unwrap_err())
 }
 
-/// G-A (arch-776v3 §6): предустановка `default` (граф v2) = ключи fx300rk — `Params`, `Debug` и строка ключей.
+/// G-A (arch-776v3 §6): предустановка `default` (граф v2) = ключи fx300rk — `Params`, отпечаток и строка ключей.
 #[test]
 fn default_preset_is_fx300rk() {
     let (_, want) = parse_variant(&format!("k7450001 {FX300RK}")).unwrap();
     let got = lower(&default_graph()).unwrap();
-    assert_eq!(format!("{got:?}"), format!("{want:?}"));
+    assert_eq!(fingerprint(&got), fingerprint(&want));
     assert!(got == want);
     assert_eq!(keys_line(&got).unwrap(), keys_line(&want).unwrap());
     // через общий вход `graph::lower` (как `--graph`)
@@ -48,8 +49,8 @@ fn off_validates() {
     let p = Params::off();
     p.validate().unwrap();
     assert!(!p.exit.tr && p.exit.q_pct == 0 && p.exit.n_tp == 2 && p.port.p == 100_000);
-    assert!(format!("{p:?}").contains("tr: false"));
-    assert!(!format!("{:?}", Params::base()).contains("tr:"));
+    assert!(fingerprint(&p).contains("tr: false"));
+    assert!(!fingerprint(&Params::base()).contains("tr:"));
 }
 
 /// Каждый ключ `Params::set` — ровно в одном виде v2 или в ключах проводов `WIRED_KEYS`.

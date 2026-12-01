@@ -1,6 +1,7 @@
 //! Тесты TK-747 (В-194, В-195, В-196): ключи `lm` (уровень без усреднения, ближний пивот), `lz` (закол двух пивотов), `pp` (любой прокол), `fw` (свежесть по владельцу). Ключи выключены — уровни и кандидаты прежние.
 
 use super::*;
+use crate::breakout::fingerprint::{fingerprint, sig_text};
 use crate::breakout::levels::build_levels_tracked;
 use crate::breakout::params::{parse_variant, SigCfg};
 use crate::breakout::sigcache::cfg_key_text;
@@ -450,9 +451,9 @@ fn fx_key_validates_parses_and_enters_the_cache_key_only_when_on() {
     assert_eq!((p.sig.fw_min, p.sig.fx_min), (30, 300));
     let base = Params::base().sig;
     assert!(!cfg_key_text(&base).contains("fx_min"));
-    assert!(!format!("{base:?}").contains("fx_min"));
+    assert!(!sig_text(&base).contains("fx_min"));
     assert!(cfg_key_text(&p.sig).contains("fx_min=300"));
-    assert!(format!("{:?}", p.sig).contains("fx_min"));
+    assert!(sig_text(&p.sig).contains("fx_min"));
 }
 
 #[test]
@@ -493,7 +494,7 @@ fn owner_keys_validate_parse_and_enter_the_cache_key_only_when_on() {
             && !t0.contains("ft=")
             && !t0.contains("fc=")
     );
-    let dbg = format!("{:?}", Params::base());
+    let dbg = fingerprint(&Params::base());
     assert!(
         !dbg.contains("lm:")
             && !dbg.contains("lz:")
@@ -932,21 +933,23 @@ fn bt_close_beyond_tolerance_rule_uses_the_step_of_the_checked_minute() {
 fn funnel_counts_levels_and_leaves_candidates_unchanged() {
     use crate::breakout::funnel::{self, FunLocal};
     use crate::breakout::levels::build_levels_funnel;
-    use crate::breakout::tick::candidates_group_fun;
+    use crate::breakout::tick::FunSink;
     let fw = with_keys(&[("fw", "30"), ("fm", "50"), ("fk", "60")]);
     let run = |c: Cols, fun: Option<&mut FunLocal>| {
         let s = sym(c);
         let lv = build_levels(&s, &fw.sig.lv, Side::Long);
         let (mut outs, mut fg) = (vec![Vec::new()], [[0u64; 4]]);
-        candidates_group_fun(
+        candidates_group(
             &s,
             &lv,
             &[&fw.sig],
             Side::Long,
             &mut outs,
             &mut fg,
-            None,
-            fun,
+            CandOpts {
+                trace: None,
+                fun: fun.map_or(FunSink::Off, FunSink::Own),
+            },
         );
         outs.remove(0)
             .iter()

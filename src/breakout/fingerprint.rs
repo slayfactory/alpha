@@ -1,0 +1,628 @@
+//! Отпечаток параметров варианта (TK-806, аудит TK-762 D3): строка `params` в `meta.json` и сверка «граф → ключи» (`breakout graph`).
+//!
+//! Текст — прежний ручной `Debug` (`Имя { поле: значение, … }`; поле, добавленное после первых прогонов, печатается только при отличии от
+//! умолчания — чтобы отпечаток прежних прогонов не менялся). Отпечаток не зависит от `Debug` структур: каждая структура разобрана без `..`
+//! (новое поле не соберётся, пока его не внесут сюда — печатать или нет), `Debug` у `params` — производный и в отпечаток не входит.
+//! Ключ кэша сигналов — отдельный исчерпывающий текст `sigcache::cfg_key_text`. Не горячий путь: один раз на вариант.
+
+use super::params::{ExitCfg, FilterCfg, LevelCfg, Params, PortCfg, SigCfg, UNIT_KEYS};
+use std::fmt::{self, Display, Formatter};
+
+/// Отпечаток варианта (`meta.json` `params`).
+pub fn fingerprint(p: &Params) -> String {
+    Fp(p).to_string()
+}
+
+/// Писатель `Имя { поле: значение, … }` — форма `Formatter::debug_struct` без `{:#?}`.
+struct W<'a, 'b> {
+    f: &'a mut Formatter<'b>,
+    any: bool,
+    r: fmt::Result,
+}
+
+impl<'a, 'b> W<'a, 'b> {
+    fn new(f: &'a mut Formatter<'b>, name: &str) -> Self {
+        let r = f.write_str(name);
+        W { f, any: false, r }
+    }
+
+    fn field(&mut self, k: &str, v: &dyn Display) -> &mut Self {
+        if self.r.is_ok() {
+            let sep = if self.any { ", " } else { " { " };
+            self.r = write!(self.f, "{sep}{k}: {v}");
+            self.any = true;
+        }
+        self
+    }
+
+    fn finish(&mut self) -> fmt::Result {
+        self.r?;
+        if self.any {
+            self.f.write_str(" }")
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// Значение листа в записи `Debug` стандартной библиотеки (строки в кавычках, `Option`, `f64` с точкой).
+struct Dbg<T>(T);
+
+impl<T: fmt::Debug> Display for Dbg<T> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{:?}", self.0)
+    }
+}
+
+struct Fp<'a>(&'a Params);
+
+impl Display for Fp<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let Params {
+            sig,
+            exit,
+            port,
+            filt,
+            mk,
+            ek,
+            xb,
+        } = self.0;
+        let mut d = W::new(f, "Params");
+        d.field("sig", &FpSig(sig))
+            .field("exit", &FpExit(exit))
+            .field("port", &FpPort(port))
+            .field("filt", &FpFilt(filt));
+        // §13.28, TK-660, TK-669: при 0 — отпечаток версий до ключа
+        if *mk != 0 {
+            d.field("mk", mk);
+        }
+        if *ek != 0 {
+            d.field("ek", ek);
+        }
+        if *xb != 0 {
+            d.field("xb", xb);
+        }
+        d.finish()
+    }
+}
+
+struct FpLv<'a>(&'a LevelCfg);
+
+impl Display for FpLv<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let LevelCfg {
+            tf_min,
+            k,
+            d_pm,
+            n,
+            tau_pm,
+            l_days,
+            pk,
+            lx,
+            lw,
+            lk,
+            ld,
+            lsl_m,
+            lm,
+            lz,
+            pp,
+            li,
+            lr,
+            bt,
+            kd,
+            ulsl,
+        } = self.0;
+        let mut d = W::new(f, "LevelCfg");
+        d.field("tf_min", tf_min)
+            .field("k", k)
+            .field("d_pm", d_pm)
+            .field("n", n)
+            .field("tau_pm", tau_pm)
+            .field("l_days", l_days)
+            .field("pk", pk);
+        // при `lx = 0` — отпечаток версий до TK-668
+        if *lx != 0 {
+            d.field("lx", lx).field("lw", lw);
+        }
+        if *lx == 4 {
+            d.field("lk", lk).field("ld", ld).field("lsl_m", lsl_m);
+        }
+        if *lm != 0 {
+            d.field("lm", lm);
+        }
+        if *lz {
+            d.field("lz", lz);
+        }
+        if *pp {
+            d.field("pp", pp);
+        }
+        if *li {
+            d.field("li", li);
+        }
+        if *lr {
+            d.field("lr", lr);
+        }
+        if *bt {
+            d.field("bt", bt);
+        }
+        // `kd = 1` печатается как прежний флаг (`true`) — отпечаток прежних прогонов тот же
+        if *kd == 1 {
+            d.field("kd", &true);
+        }
+        if let Some(u) = ulsl {
+            d.field("ulsl", u);
+        }
+        d.finish()
+    }
+}
+
+struct FpSig<'a>(&'a SigCfg);
+
+impl Display for FpSig<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let SigCfg {
+            lv,
+            natr_p,
+            natr_min_pm,
+            t1h_u,
+            t24_u,
+            track_pm,
+            e_pm,
+            color,
+            f_pm,
+            r_min,
+            ban,
+            ap,
+            pb,
+            fr_h_min,
+            fr_k,
+            fr_share,
+            fr_b_pm,
+            fg_m,
+            nf,
+            ev,
+            ea_m,
+            el_pm,
+            eh_pm,
+            vx_pm,
+            hr_min,
+            hw_min,
+            fw_min,
+            ft,
+            fc,
+            fx_min,
+            nq,
+            nr_m,
+            nb,
+            fq_min,
+            fq_b_pm,
+            ra_pm,
+            ra_w,
+            jw_pct,
+            jk,
+            jg_min,
+            ja_min,
+            jx_pm,
+            jd_pm,
+            pl,
+            pn_min,
+            ph_pm,
+            pf_pct,
+            pv_pm,
+            pz,
+            pe2_pm,
+            ug,
+            evc,
+            uvx,
+        } = self.0;
+        let mut d = W::new(f, "SigCfg");
+        d.field("lv", &FpLv(lv))
+            .field("natr_p", natr_p)
+            .field("natr_min_pm", natr_min_pm)
+            .field("t1h_u", t1h_u)
+            .field("t24_u", t24_u)
+            .field("track_pm", track_pm)
+            .field("e_pm", e_pm)
+            .field("color", color)
+            .field("f_pm", f_pm)
+            .field("r_min", r_min)
+            .field("ban", ban)
+            .field("ap", ap)
+            .field("pb", pb)
+            .field("fr_h_min", fr_h_min)
+            .field("fr_k", fr_k)
+            .field("fr_share", fr_share)
+            .field("fr_b_pm", fr_b_pm);
+        // при `fg = 0` — отпечаток версий до TK-669; дальше — каждый ключ только при включении
+        if *fg_m != 0 {
+            d.field("fg_m", fg_m);
+        }
+        if *nf != 0 {
+            d.field("nf", nf);
+        }
+        if *ev != 0 {
+            match evc {
+                Some(u) => d.field("ev", u),
+                None => d.field("ev", ev),
+            }
+            .field("ea_m", ea_m)
+            .field("el_pm", el_pm)
+            .field("eh_pm", eh_pm);
+        }
+        if *vx_pm != 0 {
+            d.field("vx_pm", vx_pm);
+        }
+        if let Some(u) = uvx {
+            d.field("uvx", u);
+        }
+        if *hw_min != 0 {
+            d.field("hr_min", hr_min).field("hw_min", hw_min);
+        }
+        if *fw_min != 0 {
+            d.field("fw_min", fw_min);
+        }
+        if *ft != 1 {
+            d.field("ft", ft);
+        }
+        if *fc != 1 {
+            d.field("fc", fc);
+        }
+        if *fx_min != 0 {
+            d.field("fx_min", fx_min);
+        }
+        if *nq != 0 {
+            d.field("nq", nq).field("nr_m", nr_m).field("nb", nb);
+        }
+        if *fq_min != 0 || *fq_b_pm != 0 {
+            d.field("fq_min", fq_min).field("fq_b_pm", fq_b_pm);
+        }
+        if *ra_pm != 0 || *ra_w != 0 {
+            d.field("ra_pm", ra_pm).field("ra_w", ra_w);
+        }
+        if *jw_pct != 0 {
+            d.field("jw_pct", jw_pct)
+                .field("jk", jk)
+                .field("jg_min", jg_min)
+                .field("ja_min", ja_min)
+                .field("jx_pm", jx_pm)
+                .field("jd_pm", jd_pm);
+        }
+        // TK-808: место первой пачки — только при `pl > 0` (при `pl = 1` и линия: `jk` … `jd`)
+        if *pl != 0 {
+            d.field("pl", pl)
+                .field("pn_min", pn_min)
+                .field("ph_pm", ph_pm)
+                .field("pf_pct", pf_pct)
+                .field("pv_pm", pv_pm)
+                .field("pz", pz)
+                .field("pe2_pm", pe2_pm);
+            if *pl == 1 && *jw_pct == 0 {
+                d.field("jk", jk)
+                    .field("jg_min", jg_min)
+                    .field("ja_min", ja_min)
+                    .field("jx_pm", jx_pm)
+                    .field("jd_pm", jd_pm);
+            }
+        }
+        if let Some(u) = ug {
+            d.field("ug", u);
+        }
+        d.finish()
+    }
+}
+
+struct FpExit<'a>(&'a ExitCfg);
+
+impl Display for FpExit<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let x = self.0;
+        let ExitCfg {
+            natr_p,
+            n_tp,
+            t_low_m,
+            t_high_m,
+            q_pct,
+            be,
+            a_m,
+            r_m,
+            s_pm,
+            slip_bps,
+            best_order,
+            lat_ms,
+            lat_exit_ms,
+            tp_gamma_m,
+            tp_kappa_m,
+            natr_src,
+            ent_w_ms,
+            ent_x_bp,
+            ls_m,
+            tx_min,
+            tx_x_pm,
+            rt_f_pm,
+            rt_s,
+            be_mode,
+            e2_pm,
+            sn_m,
+            sg,
+            sb_m,
+            sr_m,
+            sd_m,
+            tj_m,
+            tl,
+            nx_m,
+            sl_m,
+            zs_pm,
+            cs_w,
+            cs_lo_m,
+            cs_hi_m,
+            cs_m_m,
+            tu_min,
+            tpp,
+            trp,
+            vf,
+            vs,
+            va_m,
+            vb_pm,
+            vp_m,
+            v0_pm,
+            vm_pm,
+            vz,
+            vr_m,
+            sm_pm,
+            w2_pct,
+            jw_pct,
+            je_pm,
+            jm,
+            e2t,
+            s2,
+            e1t,
+            tn_pct,
+            tno_m,
+            rt_k,
+            rt_p,
+            rt_d1,
+            x_side,
+            ez,
+            // журнал заявок (`--keep-orders`) на счёт не влияет — в отпечаток не входит
+            keep_orders: _,
+            ue,
+            tr,
+            vsc,
+            vzc,
+            um,
+            tw,
+            tg_m,
+            tbm,
+            tk,
+            tsx_m,
+            tan,
+            tsd_m,
+            lt_min,
+            av_bps,
+            aw_s,
+            ax_pm,
+            sx_pm,
+            sxk_m,
+            sxw_min,
+            pl,
+            gk,
+            gs_pct,
+            gp,
+        } = x;
+        let mut d = W::new(f, "ExitCfg");
+        d.field("natr_p", natr_p)
+            .field("n_tp", n_tp)
+            .field("t_low_m", t_low_m)
+            .field("t_high_m", t_high_m)
+            .field("q_pct", q_pct)
+            .field("be", be)
+            .field("a_m", a_m)
+            .field("r_m", r_m)
+            .field("s_pm", s_pm)
+            .field("slip_bps", slip_bps)
+            .field("best_order", best_order)
+            .field("lat_ms", lat_ms)
+            .field("lat_exit_ms", lat_exit_ms)
+            .field("tp_gamma_m", tp_gamma_m)
+            .field("tp_kappa_m", tp_kappa_m)
+            .field("natr_src", natr_src)
+            .field("ent_w_ms", ent_w_ms)
+            .field("ent_x_bp", ent_x_bp)
+            .field("ls_m", ls_m)
+            .field("tx_min", tx_min)
+            .field("tx_x_pm", tx_x_pm)
+            .field("rt_f_pm", rt_f_pm)
+            .field("rt_s", rt_s)
+            .field("be_mode", be_mode)
+            .field("e2_pm", e2_pm)
+            .field("sn_m", sn_m)
+            .field("sg", sg)
+            .field("sb_m", sb_m)
+            .field("sr_m", sr_m)
+            .field("sd_m", sd_m)
+            .field("tj_m", tj_m)
+            .field("tl", tl);
+        // при выключенных ключах §13.31 — отпечаток версий до §13.31; дальше — каждый ключ только при включении
+        if x.stop_redesign_opts() {
+            d.field("nx_m", nx_m)
+                .field("sl_m", sl_m)
+                .field("zs_pm", zs_pm)
+                .field("cs_w", cs_w)
+                .field("cs_lo_m", cs_lo_m)
+                .field("cs_hi_m", cs_hi_m)
+                .field("cs_m_m", cs_m_m);
+        }
+        if *tu_min != 0 {
+            d.field("tu_min", tu_min);
+        }
+        if *tpp || *trp {
+            d.field("tpp", tpp).field("trp", trp);
+        }
+        if *vf != 0 {
+            d.field("vf", vf);
+            match vsc {
+                Some(u) => d.field("vs", u),
+                None => d.field("vs", vs),
+            }
+            .field("va_m", va_m)
+            .field("vb_pm", vb_pm)
+            .field("vp_m", vp_m)
+            .field("v0_pm", v0_pm)
+            .field("vm_pm", vm_pm);
+            match vzc {
+                Some(u) => d.field("vz", u),
+                None => d.field("vz", vz),
+            }
+            .field("vr_m", vr_m);
+        }
+        if *w2_pct != 50 || *e2t != 0 || *s2 {
+            d.field("w2_pct", w2_pct).field("e2t", e2t).field("s2", s2);
+        }
+        if *sm_pm != 0 {
+            d.field("sm_pm", sm_pm);
+        }
+        if *e1t != 0 {
+            d.field("e1t", e1t);
+        }
+        if *tn_pct != 0 {
+            d.field("tn_pct", tn_pct).field("tno_m", tno_m);
+        }
+        if *rt_k {
+            d.field("rt_k", rt_k);
+        }
+        // TK-800: `rp`, `xs` по умолчанию 1 — печатаются только `false`; `ez` — только при `≠ 2`
+        if !*rt_p {
+            d.field("rt_p", rt_p);
+        }
+        if *rt_d1 {
+            d.field("rt_d1", rt_d1);
+        }
+        if !*x_side {
+            d.field("x_side", x_side);
+        }
+        if *ez != 2 {
+            d.field("ez", ez);
+        }
+        if *jw_pct != 0 {
+            d.field("jw_pct", jw_pct).field("je_pm", je_pm);
+        }
+        if *jm != 1 {
+            d.field("jm", jm);
+        }
+        // TK-808: место первой пачки и лесенка — только при включённом ключе
+        if *pl != 0 {
+            d.field("pl", pl);
+        }
+        if *gk != 0 {
+            d.field("gk", gk).field("gs_pct", gs_pct).field("gp", gp);
+        }
+        if let Some(u) = ue {
+            d.field("ue", u);
+        }
+        if !*tr {
+            d.field("tr", tr);
+        }
+        for (k, u) in UNIT_KEYS.iter().zip(um) {
+            if let Some(u) = u {
+                d.field(k, u);
+            }
+        }
+        // TK-789: поля защит — только при включённом ключе (meta.json прежних прогонов прежний)
+        if *lt_min != 0 {
+            d.field("lt_min", lt_min);
+        }
+        if *av_bps != 0 {
+            d.field("av_bps", av_bps).field("aw_s", aw_s);
+        }
+        if *ax_pm != 0 {
+            d.field("ax_pm", ax_pm);
+        }
+        if *sx_pm != 0 {
+            d.field("sx_pm", sx_pm)
+                .field("sxk_m", sxk_m)
+                .field("sxw_min", sxw_min);
+        }
+        if *tw != 0 {
+            d.field("tw", tw)
+                .field("tg_m", tg_m)
+                .field("tbm", tbm)
+                .field("tk", tk)
+                .field("tsx_m", tsx_m)
+                .field("tan", tan)
+                .field("tsd_m", tsd_m);
+        }
+        d.finish()
+    }
+}
+
+struct FpPort<'a>(&'a PortCfg);
+
+impl Display for FpPort<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let PortCfg {
+            cool_min,
+            m_stops,
+            mm_min,
+            s_glob,
+            w_min,
+            ww_min,
+            p,
+            reentry,
+            zn,
+            busy,
+            pr,
+            pw_ms,
+            upr,
+        } = self.0;
+        let mut d = W::new(f, "PortCfg");
+        d.field("cool_min", cool_min)
+            .field("m_stops", m_stops)
+            .field("mm_min", mm_min)
+            .field("s_glob", s_glob)
+            .field("w_min", w_min)
+            .field("ww_min", ww_min)
+            .field("p", p)
+            .field("reentry", reentry)
+            .field("busy", busy);
+        // при `pr = 0`, `pw = 0`, `zn = 0` — отпечаток версий до ключей
+        if *zn != 0 {
+            d.field("zn", zn);
+        }
+        if *pr != 0 || *pw_ms != 0 {
+            d.field("pr", pr).field("pw_ms", pw_ms);
+        }
+        if let Some(u) = upr {
+            d.field("upr", u);
+        }
+        d.finish()
+    }
+}
+
+struct FpFilt<'a>(&'a FilterCfg);
+
+impl Display for FpFilt<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        // прежний производный `Debug`: строка в кавычках, `Option` как `Some(…)` / `None`
+        let FilterCfg { name, hi, v } = self.0;
+        W::new(f, "FilterCfg")
+            .field("name", &Dbg(name))
+            .field("hi", &Dbg(hi))
+            .field("v", &Dbg(v))
+            .finish()
+    }
+}
+
+/// Отпечаток уровня (`LevelCfg`) — часть `fingerprint`.
+pub fn level_text(c: &LevelCfg) -> String {
+    FpLv(c).to_string()
+}
+
+/// Отпечаток сигнала (`SigCfg`) — часть `fingerprint`.
+pub fn sig_text(c: &SigCfg) -> String {
+    FpSig(c).to_string()
+}
+
+/// Отпечаток выхода (`ExitCfg`) — часть `fingerprint`.
+pub fn exit_text(c: &ExitCfg) -> String {
+    FpExit(c).to_string()
+}

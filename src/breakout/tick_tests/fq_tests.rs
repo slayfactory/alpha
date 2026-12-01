@@ -1,6 +1,7 @@
 //! Тесты TK-761 (В-233): `fq`/`fqb` — проторговка у уровня не короче `fq` минут подряд до входа без отрыва дальше полосы; `ra`/`raw` — отсев резкого подхода. Ключи выключены — кандидаты прежние.
 
 use super::*;
+use crate::breakout::fingerprint::fingerprint;
 use crate::breakout::params::parse_variant;
 use crate::breakout::sigcache::cfg_key_text;
 use crate::breakout::tests::BORN;
@@ -135,7 +136,7 @@ fn fq_ra_keys_validate_and_enter_the_cache_key_and_debug_only_when_on() {
     let base = Params::base();
     let t0 = cfg_key_text(&base.sig);
     assert!(!t0.contains("fq_") && !t0.contains("ra_"));
-    let dbg = format!("{base:?}");
+    let dbg = fingerprint(&base);
     assert!(!dbg.contains("fq_") && !dbg.contains("ra_"));
     let (_, a) = parse_variant("x fq=30 fqb=0.5").unwrap();
     let (_, b) = parse_variant("x fq=30 fqb=1").unwrap();
