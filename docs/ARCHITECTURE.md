@@ -56,10 +56,15 @@ src/
   breakout/       П-42: пробой уровня Binance USD-M; ниже — по факту на 01.12.2026 (TK-804, аудит TK-762 A7)
     data, store*, sigcache   минутки → кэш `.b42`; склад суточных сделок (zip → бинарь, `store_fill`); кэш сигналов фазы 1
     levels, signals, jline   уровни из пивотов / источников `lx`; минутный проход сигналов; наклонная линия `jw`
-    tick, tick_cli          боевой путь `breakout tick`: сигнал, вход и выходы по ленте aggTrades, портфель; CLI вариантов и писатели файлов
+    tick/                   боевой путь `breakout tick` (TK-809, разбит по ответственности; внешний код зовёт `tick::…`):
+                            `src` лента сделок (zip, LRU, разбор) · `ticksize` шаг цены · `ctr` счётчики фазы 1 (`TickCtr`, `Diag`) ·
+                            фаза 1: `fresh` свежесть, `cands` уровень → кандидаты, `sigs` кандидат → сигнал ·
+                            фаза 2: `plan` план выхода, `stops` стопы и трейлы, `pos` позиция, `sim` прогон по ленте ·
+                            `entry`, `maker` решения о входе · `settle` расчёт сделки · `run` портфель (`run_tick`, `Book`)
+    tick_cli/               CLI `breakout tick`: корень (`run`, `Ctx`) · `compute` фаза 1 и варианты по шагам · `out` писатели файлов
     params, graph/          ключи варианта (`Params::set` / `validate`), граф блоков v1/v2; таблица ключей `keys.tsv` и наборы
                             `presets.json` → `breakout keys --json` (`graph/keys.rs`) → tools/p42/engine_keys.json и catalog.json страницы
-    funnel, universe, switches, orders, memo   воронка причин, вселенная «Воронки», переключатели правил, журнал заявок, память исходов
+    funnel, universe/, switches, orders, memo   воронка причин, вселенная «Воронки» (`jobs`, `coin`, `io`), переключатели правил, журнал заявок, память исходов
     grid, serve, ftab, volstop, feat/   совместная сетка §13.84, резидентный движок окна, признаки кандидатов, стоп от волатильности
     portfolio, trade, cli   прежний минутный путь `breakout run` (портфель, выход по минуткам) и `convert`, `hand`
   statarb/        стат-арбитраж: ядро `kernel::run_pair` (пары, корзины, кросс-биржа, фандинг); G-021

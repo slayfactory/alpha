@@ -306,6 +306,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
         missing_days: u64_at(36),
         ap_wrong: u64_at(44),
         fg: [0; 4],
+        diag: Default::default(),
     };
     let (raw_len, comp_len) = (u32_at(52) as usize, u32_at(56) as usize);
     if buf.len() != HEAD_LEN + comp_len || raw_len != n * TSIG_LEN {

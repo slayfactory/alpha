@@ -1,0 +1,301 @@
+//! Фаза 1, по сделкам: кандидат → сигнал (`TSig`, `signals_for_coin`, `first_signal`).
+
+use super::cands::{candidates_group, level_state_key, Cand, CandOpts};
+use super::ctr::{Diag, TickCtr};
+use super::entry::lot2_dist;
+use super::fresh::half_of_day;
+use super::src::{Tick, TradeSrc};
+use super::{mul_div, AP_LOOKBACK_DAYS, DAY_MS};
+use crate::breakout::data::{Sym, MIN_MS, SCALE};
+use crate::breakout::levels::{build_levels_far, Level};
+use crate::breakout::params::{LevelCfg, SigCfg};
+use crate::breakout::store::DayTrades;
+use crate::breakout::{place, Side};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+/// Сигнал по сделке: `ms` — время сделки от 01.09 00:00 UTC, `day`/`idx` — её место в файле суток.
+#[derive(Debug, Clone, Copy)]
+pub struct TSig {
+    pub ms: i64,
+    pub sym: u16,
+    pub level: u32,
+    pub dist: u32,
+    pub t: u32,
+    pub day: u16,
+    pub idx: u32,
+    /// §13.16: цена версии уровня в минуте сигнала, длинная рама (`s·цена`, ×1e8).
+    pub lp: i64,
+    /// §13.19: дальний край зоны версии уровня (минимум цен пивотов в длинной раме), для стопа от уровня (`ls`, `bm = 3`).
+    pub far: i64,
+    /// §13.13 (`ap = 2`): цена пришла в зону сверху (сигнал помечен, не отвергнут).
+    pub ws: bool,
+    /// TK-697 (`tn`): цена следующего уровня за пробиваемым (длинная рама) — ближайший по цене уровень того же набора строго за `lp` по ходу сделки, известный и живой
+    /// на минуте сигнала `t` (`levels::next_px`); 0 — такого уровня нет. Считается всегда (фаза 1 не знает ключей выхода, кэш сигналов хранит поле).
+    pub nxt: i64,
+    /// TK-773b (`jw`): сигнал линии — порог срабатывания в раме (`линия + допуск`, первая сделка не ближе него к уровню); 0 — сигнал зоны. В кэш сигналов не пишется.
+    pub lx: i64,
+    /// TK-800 (`ez`): ширина зоны сигнала (доля цены уровня ×1e8, `zone_at` минуты `t`) — верхний край зоны для проверки цены входа; 0 — нет (сигнал линии).
+    /// В кэш сигналов не пишется: после чтения кэша `breakout tick` заполняет его по `zone_at`.
+    pub zone: i64,
+}
+
+/// Первая сделка среди `ticks[from..to]` (сделки одной минуты), дающая сигнал: ни одна сделка минуты до неё
+/// включительно не дошла до уровня (длинная рама: цена < `lp`), расстояние `(lp − цена)/lp ≤ dmax`, цвет (если
+/// включён) — цена выше цены первой сделки минуты. Возвращает (индекс в `ticks`, расстояние ×1e8).
+pub fn first_signal(
+    ticks: &[Tick],
+    from: usize,
+    to: usize,
+    s: i64,
+    lp: i64,
+    dmax: i64,
+    color: bool,
+) -> Option<(usize, u32)> {
+    let mut hi = i64::MIN;
+    let mut op = 0i64;
+    for (k, tk) in ticks.iter().enumerate().take(to).skip(from) {
+        let p = s * tk.px;
+        if k == from {
+            op = p;
+        }
+        hi = hi.max(p);
+        if hi >= lp {
+            return None;
+        }
+        let dist = mul_div(lp - p, SCALE, lp.abs()) as i64;
+        if dist > dmax || (color && p <= op) {
+            continue;
+        }
+        return Some((k, dist as u32));
+    }
+    None
+}
+
+/// TK-773b (`jw`): первая сделка минуты `ticks[from..to]` за линией (рама: `p ≥ thr`); сделка уже на уровне или за ним (`p ≥ lp`) — сигнала нет.
+/// Возвращает (индекс в `ticks`, расстояние до уровня ×1e8).
+pub fn first_line_signal(
+    ticks: &[Tick],
+    from: usize,
+    to: usize,
+    s: i64,
+    lp: i64,
+    thr: i64,
+) -> Option<(usize, u32)> {
+    for (k, tk) in ticks.iter().enumerate().take(to).skip(from) {
+        let p = s * tk.px;
+        if p >= lp {
+            return None;
+        }
+        if p >= thr {
+            return Some((k, mul_div(lp - p, SCALE, lp.abs()) as u32));
+        }
+    }
+    None
+}
+
+/// Границы сделок минуты `t` в `ticks` суток (по времени).
+pub fn minute_range(ticks: &[Tick], t: usize) -> (usize, usize) {
+    let start = ((t % 1440) as i64 * MIN_MS) as u32;
+    let end = start + MIN_MS as u32;
+    (
+        ticks.partition_point(|x| x.off() < start),
+        ticks.partition_point(|x| x.off() < end),
+    )
+}
+
+/// TK-681: зона входа (доля цены ×1e8) кандидата минуты `t` — `SigCfg::zone_e8` по закрытой минутке `t−1`.
+pub fn zone_at(sym: &Sym, cfg: &SigCfg, t: usize) -> Option<i64> {
+    let v = if cfg.ev == 0 || t == 0 {
+        -1
+    } else {
+        sym.vol_src(cfg.ev, cfg.evc)
+            .map_or(-1, |v| i64::from(v[t - 1]))
+    };
+    cfg.zone_e8(v)
+}
+
+/// Сигналы одной монеты для всех заданий `(SigCfg, сторона)`: сделки каждых суток читаются один раз.
+pub fn signals_for_coin(
+    sym: &Sym,
+    si: u16,
+    jobs: &[(SigCfg, Side)],
+    src: &dyn TradeSrc,
+    outs: &mut [Vec<TSig>],
+    ctrs: &mut [TickCtr],
+) {
+    let mut lev: HashMap<(LevelCfg, Side), Vec<Level>> = HashMap::new();
+    let mut by_day: BTreeMap<usize, Vec<(usize, Cand)>> = BTreeMap::new();
+    // TK-683: задания с одним состоянием уровня (`level_state_key`, сторона) идут по минутам одним проходом
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut group_of: HashMap<(SigCfg, Side), usize> = HashMap::new();
+    for (j, (cfg, side)) in jobs.iter().enumerate() {
+        let g = *group_of
+            .entry((level_state_key(cfg), *side))
+            .or_insert_with(|| {
+                groups.push(Vec::new());
+                groups.len() - 1
+            });
+        groups[g].push(j);
+    }
+    let mut cands: Vec<Vec<Cand>> = jobs.iter().map(|_| Vec::new()).collect();
+    for g in &groups {
+        let (cfg, side) = &jobs[g[0]];
+        let levels = lev
+            .entry((cfg.lv.clone(), *side))
+            .or_insert_with(|| build_levels_far(sym, &cfg.lv, *side));
+        let cfgs: Vec<&SigCfg> = g.iter().map(|&j| &jobs[j].0).collect();
+        let mut outs_g: Vec<Vec<Cand>> = g.iter().map(|_| Vec::new()).collect();
+        let mut fg = vec![[0u64; 4]; g.len()];
+        let mut diag = Diag::default();
+        candidates_group(
+            sym,
+            levels,
+            &cfgs,
+            *side,
+            &mut outs_g,
+            &mut fg,
+            CandOpts {
+                diag: Some(&mut diag),
+                ..CandOpts::default()
+            },
+        );
+        ctrs[g[0]].diag.add(&diag);
+        for ((&j, cs), f) in g.iter().zip(outs_g).zip(fg) {
+            cands[j] = cs;
+            for (a, b) in ctrs[j].fg.iter_mut().zip(f) {
+                *a += b;
+            }
+        }
+    }
+    // порядок кандидатов суток — по номеру задания, как при отдельных проходах
+    for (j, cs) in cands.into_iter().enumerate() {
+        ctrs[j].cands += cs.len() as u64;
+        for c in cs {
+            by_day.entry(c.t as usize / 1440).or_default().push((j, c));
+        }
+    }
+    // TK-808 (`pl = 3`): профили объёма цепей (задание, уровень, начало цепи, цена уровня) и сутки с количеством — на монету
+    let mut profs: HashMap<(usize, u32, u32, i64), place::Prof> = HashMap::new();
+    let mut qdays: HashMap<usize, Option<Arc<DayTrades>>> = HashMap::new();
+    for (day, list) in by_day {
+        let Some(ticks) = src.day(&sym.name, day) else {
+            for (j, _) in &list {
+                ctrs[*j].missing_days += 1;
+            }
+            continue;
+        };
+        for (j, c) in list {
+            let (cfg, side) = &jobs[j];
+            let (from, to) = minute_range(&ticks, c.t as usize);
+            // TK-681 (`ev`): зона — та же, что дала кандидата (волатильность закрытой минутки `t−1`)
+            let dmax = zone_at(sym, cfg, c.t as usize).unwrap_or(0);
+            // TK-808 (`pl = 3`): порог первой пачки — POC цепи по сделкам `[начало, t)`; негодный — зона `e` (`pz = 1`) или ничего
+            let lx = if c.pc != 0 {
+                let start = c.pc as usize - 1;
+                let w = place::bin_w(c.lp, cfg.pv_pm, sym.tick());
+                let p = profs
+                    .entry((j, c.level, c.pc, c.lp))
+                    .or_insert_with(|| place::Prof::new(w, start));
+                if p.upto > c.t as usize {
+                    *p = place::Prof::new(w, start);
+                }
+                for d in p.upto / 1440..=(c.t as usize).saturating_sub(1) / 1440 {
+                    let qd = qdays.entry(d).or_insert_with(|| src.qty_day(&sym.name, d));
+                    p.add_day(qd.as_deref(), d, side.s(), c.lp, c.t as usize);
+                }
+                p.upto = p.upto.max(c.t as usize);
+                match p.thr(c.lp, lot2_dist(c.lp, cfg.pe2_pm)) {
+                    Some(th) => th,
+                    None if cfg.pz == 1 => 0,
+                    None => continue,
+                }
+            } else {
+                c.lx
+            };
+            let hit = if lx != 0 {
+                first_line_signal(&ticks, from, to, side.s(), c.lp, lx)
+            } else {
+                first_signal(&ticks, from, to, side.s(), c.lp, dmax, cfg.color)
+            };
+            if let Some((k, dist)) = hit {
+                let mut ws = false;
+                if lx == 0
+                    && cfg.ap != 0
+                    && came_from_above(src, &sym.name, day, &ticks, k, side.s(), (c.lp, dmax))
+                {
+                    ctrs[j].ap_wrong += 1;
+                    if cfg.ap == 1 {
+                        continue;
+                    }
+                    ws = true;
+                }
+                outs[j].push(TSig {
+                    ms: day as i64 * DAY_MS + i64::from(ticks[k].off()),
+                    sym: si,
+                    level: c.level,
+                    dist,
+                    t: c.t,
+                    day: day as u16,
+                    idx: k as u32,
+                    lp: c.lp,
+                    far: c.far,
+                    ws,
+                    nxt: crate::breakout::levels::next_px(
+                        &lev[&(cfg.lv.clone(), *side)],
+                        side.s(),
+                        c.lp,
+                        c.t as usize,
+                    ),
+                    lx,
+                    zone: if lx == 0 { dmax } else { 0 },
+                });
+                ctrs[j].signals[half_of_day(day)] += 1;
+            }
+        }
+    }
+}
+
+/// §13.13 (`ap`): сигнал по сделке `k` суток `day` пришёл в зону сверху? Назад по сделкам монеты (не дальше
+/// `AP_LOOKBACK_DAYS` суток): решает первая сделка, которая дошла до уровня (`p ≥ lp` — цена пришла сверху → `true`)
+/// или стоит ниже зоны (`dist > dmax` — подход снизу → `false`); сделки внутри зоны не решают; решающей нет → `false`.
+/// `zone` = (цена уровня в длинной раме, `dmax` ×1e8).
+pub fn came_from_above(
+    src: &dyn TradeSrc,
+    name: &str,
+    day: usize,
+    ticks: &[Tick],
+    k: usize,
+    s: i64,
+    zone: (i64, i64),
+) -> bool {
+    let (lp, dmax) = zone;
+    let decide = |tk: &Tick| -> Option<bool> {
+        let p = s * tk.px;
+        if p >= lp {
+            return Some(true);
+        }
+        let dist = mul_div(lp - p, SCALE, lp.abs()) as i64;
+        (dist > dmax).then_some(false)
+    };
+    if let Some(r) = ticks[..k].iter().rev().find_map(decide) {
+        return r;
+    }
+    for back in 1..=AP_LOOKBACK_DAYS {
+        let Some(d) = day.checked_sub(back) else {
+            break;
+        };
+        if let Some(v) = src.day(name, d) {
+            if let Some(r) = v.iter().rev().find_map(decide) {
+                return r;
+            }
+        }
+    }
+    false
+}
+
+/// Порядок обработки (§13.2): время сделки, расстояние до уровня, монета по алфавиту, уровень.
+pub fn sort_tsigs(v: &mut [TSig]) {
+    // TK-773b: при равном времени сигнал линии раньше сигнала зоны (без линии порядок прежний)
+    v.sort_unstable_by_key(|s| (s.ms, s.lx == 0, s.dist, s.sym, s.level));
+}
