@@ -1,6 +1,6 @@
 //! TK-706: память исходов хода на один запуск движка (`breakout tick`).
 //!
-//! Ход лота (`sim_fill_lc_s`: тейки, стоп, трейл по сделкам монеты после входа) — чистая функция своих аргументов и ленты сделок монеты; лента неизменна.
+//! Ход лота (`sim_fill`: тейки, стоп, трейл по сделкам монеты после входа) — чистая функция своих аргументов и ленты сделок монеты; лента неизменна.
 //! Варианты одного вызова с одинаковым входом и одинаковыми параметрами хода считают один и тот же ход, поэтому первый вариант считает, остальные берут исход
 //! из памяти. Ключ — **весь набор аргументов функции хода по значению** (монета, `entry_ms`, `p0`, сторона, NATR, весь `ExitCfg`, контекст уровня, размер лота,
 //! проскальзывание входа, цена общего стопа): новое поле `ExitCfg` / `LevelCtx` меняет ключ само, списка исключений нет. Ни один тик не пропускается:
@@ -11,6 +11,7 @@
 //! гейт); `P42_MEMO_MAX=<записей>` — предел памяти (по умолчанию 3 млн; выше предела исходы считаются, но не записываются).
 
 use super::params::ExitCfg;
+use super::run_env::RunEnv;
 use super::tick::{LevelCtx, TickOut, Units};
 use super::Side;
 use std::collections::hash_map::RandomState;
@@ -80,21 +81,14 @@ impl MoveMemo {
         }
     }
 
-    /// По окружению (`P42_MEMO`, `P42_MEMO_VERIFY`, `P42_MEMO_MAX`); `None` — память выключена (`P42_MEMO=0`).
-    pub fn from_env() -> Option<MoveMemo> {
-        let num = |k: &str, d: u64| {
-            std::env::var(k)
-                .ok()
-                .and_then(|v| v.parse::<u64>().ok())
-                .unwrap_or(d)
-        };
-        if std::env::var("P42_MEMO").is_ok_and(|v| v == "0") {
-            return None;
-        }
-        Some(MoveMemo::new(
-            num("P42_MEMO_VERIFY", VERIFY_DEFAULT),
-            num("P42_MEMO_MAX", MAX_DEFAULT),
-        ))
+    /// По окружению запуска (`P42_MEMO`, `P42_MEMO_VERIFY`, `P42_MEMO_MAX` — `RunEnv`); `None` — память выключена (`P42_MEMO=0`).
+    pub fn of(env: &RunEnv) -> Option<MoveMemo> {
+        env.memo.then(|| {
+            MoveMemo::new(
+                env.memo_verify.unwrap_or(VERIFY_DEFAULT),
+                env.memo_max.unwrap_or(MAX_DEFAULT),
+            )
+        })
     }
 
     /// Исход хода по ключу: из памяти или `compute()` (считает ход по свежему потоку сделок монеты). Каждое `verify_every`-е попадание

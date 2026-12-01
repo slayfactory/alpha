@@ -1,4 +1,5 @@
 use super::*;
+use crate::breakout::fingerprint::fingerprint;
 use crate::breakout::params::{parse_variant, parse_variant_on};
 use std::collections::HashMap;
 
@@ -108,7 +109,7 @@ fn round_trip_per_block() {
             .unwrap();
         }
         let q = round_trip(&p);
-        assert_eq!(format!("{q:?}"), format!("{p:?}"), "блок {}", b.kind);
+        assert_eq!(fingerprint(&q), fingerprint(&p), "блок {}", b.kind);
         assert!(q == p, "блок {}", b.kind);
         let mut r = base.clone();
         for kv in keys_line(&p).unwrap().split_whitespace() {
@@ -124,7 +125,7 @@ fn live_fx300rk_round_trip() {
     let (_, p) = parse_variant(&format!("k7450001 {FX300RK}")).unwrap();
     let q = round_trip(&p);
     q.validate().unwrap();
-    assert_eq!(format!("{q:?}"), format!("{p:?}"));
+    assert_eq!(fingerprint(&q), fingerprint(&p));
     assert!(q == p);
     let (_, r) = parse_variant(&format!("x {}", keys_line(&p).unwrap())).unwrap();
     assert!(r == p);

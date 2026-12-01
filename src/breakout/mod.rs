@@ -19,6 +19,7 @@
 pub mod cli;
 pub mod data;
 pub mod feat;
+pub mod fingerprint;
 pub mod ftab;
 pub mod funnel;
 pub mod graph;
@@ -29,6 +30,7 @@ pub mod memo;
 pub mod orders;
 pub mod params;
 pub mod portfolio;
+pub mod run_env;
 #[cfg(unix)]
 pub mod serve;
 pub mod sigcache;

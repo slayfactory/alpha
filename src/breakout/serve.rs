@@ -9,6 +9,7 @@
 use super::cli::BreakoutCommand;
 use super::data::{self, Sym};
 use super::memo::MoveMemo;
+use super::run_env::RunEnv;
 use super::store::{StoreOpts, TickStore};
 use super::tick::ZipSrc;
 use super::tick_cli::{base_of, compute, Ctx, SigMem};
@@ -112,6 +113,8 @@ pub fn serve(o: ServeOpts) -> Result<()> {
     }
     let sigmem: SigMem = Mutex::new(Default::default());
     let env0 = engine_env(std::env::vars());
+    // TK-806 (D8): окружение `P42_*` процесса — один раз; запрос с другим окружением отвергается (`env0`)
+    let run_env = RunEnv::from_env()?;
     let _ = std::fs::remove_file(&o.sock);
     let lis = UnixListener::bind(&o.sock).with_context(|| o.sock.display().to_string())?;
     eprintln!(
@@ -175,6 +178,7 @@ pub fn serve(o: ServeOpts) -> Result<()> {
             &mut src,
             &sigmem,
             &env0,
+            &run_env,
             &conn,
         );
         let (msg, fatal) = match reply {
@@ -232,6 +236,7 @@ fn handle(
     src: &mut ZipSrc,
     sigmem: &SigMem,
     env0: &BTreeMap<String, String>,
+    run_env: &RunEnv,
     conn: &UnixStream,
 ) -> Result<Answer> {
     let mut line = String::new();
@@ -299,7 +304,7 @@ fn handle(
         ));
     }
     // начало запроса: своя память исходов хода, счётчики загрузки и журнала — с нуля, слоты столбцов `ug`/`ue` свободны
-    src.reset_run(MoveMemo::from_env());
+    src.reset_run(MoveMemo::of(run_env));
     super::tick_cli::reset_counters();
     for s in syms.iter_mut() {
         s.clear_cols();
@@ -322,6 +327,7 @@ fn handle(
             sigcache: None,
             has_sig_cache: false,
             sigmem: Some(sigmem),
+            env: run_env,
         };
         compute(
             &ctx,

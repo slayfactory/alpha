@@ -2,6 +2,7 @@
 //! `rt`, `tt`, `tb` дальше как после касания. `rp = 0` — прежний счёт; сделки позже заполнения и до сигнала в касание внутри задержки не входят.
 
 use super::*;
+use crate::breakout::fingerprint::exit_text;
 use crate::breakout::params::ExitCfg;
 use crate::breakout::tick::{sim_fill_mem, simulate_tick, LevelCtx, TSig, Units};
 
@@ -233,8 +234,8 @@ fn rp_key_parses_and_is_on_by_default_since_tk800() {
     // TK-800 (B2): лот, вошедший на касании или после, взводит `rt` — `rp = 1` по умолчанию; в описании — только `rp = 0`
     let (_, p) = parse_variant("x rf=0.2 rs=2").expect("разбор");
     assert!(p.exit.rt_p);
-    assert!(!format!("{:?}", p.exit).contains("rt_p"));
+    assert!(!exit_text(&p.exit).contains("rt_p"));
     let (_, p) = parse_variant("x rf=0.2 rs=2 rp=0").expect("разбор");
     assert!(!p.exit.rt_p);
-    assert!(format!("{:?}", p.exit).contains("rt_p: false"));
+    assert!(exit_text(&p.exit).contains("rt_p: false"));
 }

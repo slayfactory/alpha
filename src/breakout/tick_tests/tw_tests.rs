@@ -2,6 +2,7 @@
 //! Лонг, вход 100, NATR 0,5 % (1 NATR = 0,5); взвод `a = 1` NATR, откат `rr = 1` NATR; тейки далеко, безубыток выключен.
 
 use super::*;
+use crate::breakout::fingerprint::exit_text;
 use crate::breakout::params::ExitCfg;
 
 fn tw_exit(tw: u8) -> ExitCfg {
@@ -125,6 +126,6 @@ fn trail_keys_parse_and_validate() {
     let mut p = Params::base();
     p.set("tw", "1").unwrap();
     p.set("tg", "0.4").unwrap();
-    assert!(format!("{:?}", p.exit).contains("tw: 1, tg_m: 400"));
-    assert!(!format!("{:?}", Params::base().exit).contains("tw"));
+    assert!(exit_text(&p.exit).contains("tw: 1, tg_m: 400"));
+    assert!(!exit_text(&Params::base().exit).contains("tw"));
 }

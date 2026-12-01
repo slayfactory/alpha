@@ -15,7 +15,7 @@ use super::levels::Level;
 use super::params::{Params, PortCfg, SigCfg};
 use super::tick::squeeze_of;
 use super::tick::{
-    mul_div, run_tick_xb, signals_for_coin, TSig, TickCtr, TickResult, TickTrade, TradeSrc,
+    mul_div, run_tick, signals_for_coin, RunOpts, TSig, TickCtr, TickResult, TickTrade, TradeSrc,
 };
 use super::{par_map, Side};
 use anyhow::{bail, Result};
@@ -442,7 +442,7 @@ fn coin(
             let mut sigs: Vec<TSig> = batch.iter().map(|&(l, j)| rows[l][j].0).collect();
             sigs.sort_unstable_by_key(|s| (s.ms, s.dist, s.sym, s.level));
             co.n_sim += sigs.len();
-            for t in run_tick_xb(syms, &sigs, side, &p.exit, free, src, p.mk, p.ek, p.xb).trades {
+            for t in run_tick(syms, &sigs, side, &p.exit, free, src, RunOpts::of(p)).trades {
                 trades.insert((t.level, t.sig_ms), t);
             }
             batch

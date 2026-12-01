@@ -9,6 +9,7 @@ use super::sigcache::cfg_key_text;
 use super::tests::{set, sym};
 use super::tick::{entry_stop_px, exit_natr, exit_units, unit_used, LevelCtx, Units};
 use super::Side;
+use crate::breakout::fingerprint::fingerprint;
 use serde_json::{json, Value};
 
 fn walk(upto: usize, seed: u64) -> Cols {
@@ -47,11 +48,11 @@ fn unit_keys_parse_and_print() {
     for (i, k) in UNIT_KEYS.iter().enumerate() {
         assert_eq!(p.exit.um[i], Some(ColSpec::Natr(30)), "{k}");
     }
-    let d = format!("{:?}", p);
+    let d = fingerprint(&p);
     for k in UNIT_KEYS {
         assert!(d.contains(&format!("{k}: natr30")), "{k}: {d}");
     }
-    assert!(!format!("{base:?}").contains("utp"));
+    assert!(!fingerprint(&base).contains("utp"));
     assert_eq!(base.exit.um, [None; N_UNITS]);
     // сигнальная часть и её ключ кэша не меняются
     assert_eq!(cfg_key_text(&p.sig), cfg_key_text(&base.sig));

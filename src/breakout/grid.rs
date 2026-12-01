@@ -2,12 +2,12 @@
 //!
 //! Что общее и считается один раз на набор уровней (tf, k, d, n_bounce, tau):
 //! - уровни и кандидат-минуты — движком (`candidates_group`) одним «широким» заданием (самые мягкие пороги сетки: natr_min, t1h, t24, зона e = максимум, окна нет);
-//!   фильтры сетки (natr_min, t1h, t24, окно fw/fx, зона e) в `candidates_group_fun` — условия выдачи, состояние уровня от них не зависит
+//!   фильтры сетки (natr_min, t1h, t24, окно fw/fx, зона e) в `candidates_group` — условия выдачи, состояние уровня от них не зависит
 //!   (`level_state_key` их обнуляет), поэтому клетка = фильтр по таблице кандидат-минут с теми же предикатами;
 //! - сигнал кандидат-минуты (`first_signal`) для каждой ступени зоны e — по одному разу;
-//! - исход сигнала (вход, лоты, выходы, P&L) — настоящим `run_tick_xb` на одном сигнале (портфель пуст — сделка принимается), по одному разу на (сигнал, e2).
+//! - исход сигнала (вход, лоты, выходы, P&L) — настоящим `run_tick` на одном сигнале (портфель пуст — сделка принимается), по одному разу на (сигнал, e2).
 //!
-//! На клетку остаётся: отбор записей таблицы по порогам (целочисленные ранги) и проход портфеля по готовым исходам (те же правила, что в `run_tick_xb`:
+//! На клетку остаётся: отбор записей таблицы по порогам (целочисленные ранги) и проход портфеля по готовым исходам (те же правила, что в `run_tick`:
 //! уровень израсходован, монета занята, пауза монеты, общая пауза, потолок позиций P), без выделений памяти на клетку. Результат — компактная запись на клетку
 //! (по отрезкам суток: N, N целевых = сделки с хотя бы одним тейком, Σ P&L, пик/дно/просадка кривой закрытий).
 //! Гейт: `--dump` пишет `trades.csv` клетки в формате `breakout tick` — байт в байт против обычного прогона (`tools/p42/archive/tk790_gate.py`).
@@ -16,10 +16,11 @@ use super::data::{self, Sym, MIN_MS, SCALE};
 use super::levels::{build_levels_far, next_px};
 use super::memo::MoveMemo;
 use super::params::{parse_variant_on, Params, SigCfg};
+use super::run_env::RunEnv;
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
-    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick_xb, TSig, TradeSrc,
-    ZipSrc, DAY_MS,
+    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick, CandOpts, RunOpts,
+    TSig, TradeSrc, ZipSrc, DAY_MS,
 };
 use super::{par_map, Side};
 use anyhow::{bail, Context, Result};
@@ -194,18 +195,16 @@ struct Ctx<'a> {
     base: Params,
 }
 
-/// Исход сигнала: настоящий `run_tick_xb` на одном сигнале (портфель пуст — сделка принимается; нет исхода — сделки нет).
+/// Исход сигнала: настоящий `run_tick` на одном сигнале (портфель пуст — сделка принимается; нет исхода — сделки нет).
 fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig) -> Outcome {
-    let r = run_tick_xb(
+    let r = run_tick(
         cx.syms,
         std::slice::from_ref(sg),
         cx.side,
         &p.exit,
         &p.port,
         cx.src,
-        p.mk,
-        p.ek,
-        p.xb,
+        RunOpts::of(p),
     );
     match r.trades.first() {
         Some(t) => Outcome {
@@ -261,7 +260,15 @@ fn coin_rows(
     let levels = build_levels_far(sym, &cfg.lv, side);
     let mut outs = vec![Vec::new()];
     let mut fg = vec![[0u64; 4]];
-    candidates_group(sym, &levels, &[cfg], side, &mut outs, &mut fg);
+    candidates_group(
+        sym,
+        &levels,
+        &[cfg],
+        side,
+        &mut outs,
+        &mut fg,
+        CandOpts::default(),
+    );
     let cands = outs.pop().unwrap_or_default();
     if cands.is_empty() {
         return Vec::new();
@@ -438,7 +445,7 @@ impl Thr {
     }
 }
 
-/// Проход портфеля по списку `sc.pass` (номера записей `ents`): правила `run_tick_xb` при `reentry = 0`, `zn = 0`, `pr = 0`, `pw = 0`.
+/// Проход портфеля по списку `sc.pass` (номера записей `ents`): правила `run_tick` при `reentry = 0`, `zn = 0`, `pr = 0`, `pw = 0`.
 fn run_pass<'a>(
     sc: &mut Scratch,
     ents: &[Ent],
@@ -652,7 +659,8 @@ pub fn run(o: GridOpts) -> Result<()> {
         .map(|so| TickStore::open(so).map(Arc::new))
         .transpose()
         .context("склад сделок")?;
-    let mut src = ZipSrc::new(o.trades.clone(), o.cap_gb << 30).with_memo(MoveMemo::from_env());
+    let mut src =
+        ZipSrc::new(o.trades.clone(), o.cap_gb << 30).with_memo(MoveMemo::of(&RunEnv::from_env()?));
     if let Some(st) = &store {
         src = src.with_store(Arc::clone(st));
     }

@@ -23,8 +23,8 @@ use super::orders::{
     TY_MARKET, TY_STOP,
 };
 use super::params::{
-    ExitCfg, LevelCfg, PortCfg, SigCfg, N_UNITS, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP, U_TR,
-    U_XB,
+    ExitCfg, LevelCfg, Params, PortCfg, SigCfg, N_UNITS, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP,
+    U_TR, U_XB,
 };
 use super::portfolio::Settled;
 use super::store::{DayHead, DayTrades, QtyRaw, SrcMeta, TickStore};
@@ -443,7 +443,7 @@ impl ZipSrc {
         }
     }
 
-    /// TK-706: включить память исходов хода (`MoveMemo::from_env()`; `None` — выключена).
+    /// TK-706: включить память исходов хода (`MoveMemo::of(&RunEnv)`; `None` — выключена).
     pub fn with_memo(mut self, memo: Option<MoveMemo>) -> ZipSrc {
         self.memo = memo;
         self
@@ -907,7 +907,7 @@ pub fn approach_pm(sym: &Sym, s: i64, t: usize, w: usize) -> Option<i64> {
 }
 
 /// TK-747 (`fw`, В-195, В-196, В-197) свежесть по владельцу: допуск кандидата пивотного уровня (`(set, ext)` — минута постановки версии цены `Level::fresh_at` и минута экстремума её последнего присоединившегося пивота `Level::ext_at`; минута `t`), цена версии `lp` в длинной раме (`s` — сторона), `touched` —
-/// после постановки уровня была минута с high не ниже `lp − допуск прокола` (по минутам ≤ `t−1`, ведёт `candidates_group_tr`). Постановка — подтверждение последнего присоединившегося (нового) пивота:
+/// после постановки уровня была минута с high не ниже `lp − допуск прокола` (по минутам ≤ `t−1`, ведёт `candidates_group`). Постановка — подтверждение последнего присоединившегося (нового) пивота:
 /// без нового пивота, «заметившего» старые (в окне `l` суток) пивоты, уровня и постановки нет. Допуск — все условия сразу: (1) `t − экстремум пивота ≥ fw` (TK-787: окно `fw` и `fx` считается от самого пивота, не от подтверждения; вход раньше подтверждения (`t < set`) невозможен);
 /// (2) было касание; (3) проторговка в окне `[t − fk, t)` (окно может начинаться до постановки; `fm = 0` — доли нет, `fc` — правило закрытия у уровня): не меньше `доля fm` закрытий строго ниже `lp` и не дальше `fb` от него, ни одного закрытия
 /// на уровне или за ним (минуты без данных пропускаются, как в `fresh_ok`). Уровни источника (`src ≠ 0`) допущены всегда — вызывающий их не проверяет.
@@ -1017,32 +1017,18 @@ pub fn fw_parts(
 /// закрытым минутам ≤ `t−1`; минутка по диапазону может дать сделку в зоне входа под уровнем. Затем состояние
 /// обновляется минуткой `t` (как в `signals::scan`).
 pub fn candidates(sym: &Sym, levels: &[Level], cfg: &SigCfg, side: Side, out: &mut Vec<Cand>) {
-    candidates_fg(sym, levels, cfg, side, out, &mut [0; 4]);
-}
-
-/// `candidates` со счётчиками `fg` (TK-669): `fgc` = `[приостановок от pk, от pb, от ban, снятых]`; при `fg = 0` не меняется.
-///
-/// `fg > 0` («закол прощаем после отката X NATR»): убийцы уровня `ban`, `pk`, `pb` приостанавливают уровень (минута `ts`, действует со следующей),
-/// а не убивают его. Приостановка снимается на первой минуте `t > ts`, чей low (в раме стороны) ≤ `lp − lp·NATR[t−1]·X` (NATR нет — не снимается):
-/// со следующей минуты уровень снова даёт кандидатов, память касания (`pend`) и метка `pk` сброшены. Минута, снявшая приостановку, сама проверяется
-/// убийцами заново (широкая минута с откатом и новым проколом — новая приостановка). Повторное срабатывание убийцы на приостановленном уровне
-/// ни время приостановки, ни счётчик не меняет.
-pub fn candidates_fg(
-    sym: &Sym,
-    levels: &[Level],
-    cfg: &SigCfg,
-    side: Side,
-    out: &mut Vec<Cand>,
-    fgc: &mut [u64; 4],
-) {
     let mut outs = [std::mem::take(out)];
-    let mut fg = [[0u64; 4]];
-    candidates_group(sym, levels, &[cfg], side, &mut outs, &mut fg);
+    candidates_group(
+        sym,
+        levels,
+        &[cfg],
+        side,
+        &mut outs,
+        &mut [[0; 4]],
+        CandOpts::default(),
+    );
     let [o] = outs;
     *out = o;
-    for (a, b) in fgc.iter_mut().zip(fg[0]) {
-        *a += b;
-    }
 }
 
 /// TK-683: ключ состояния уровня в `candidates_group` — `SigCfg` без полей, от которых зависит только выдача кандидата
@@ -1124,21 +1110,6 @@ impl Emit<'_> {
                 r >= 0 && r <= self.cfg.nr_m
             })
     }
-}
-
-/// `candidates_fg` для группы заданий `cfgs` с одним состоянием уровня (`level_state_key` и сторона равны): состояние (запрет, ложный пробой,
-/// приостановка) ведётся один раз, кандидаты выдаются каждому заданию по его условию — в `outs[k]`, счётчики `fg` — в `fgc[k]`.
-/// Результат каждого задания тот же, что у отдельного прохода; счётчики `pk` / `pb` растут на число заданий группы.
-#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
-pub fn candidates_group(
-    sym: &Sym,
-    levels: &[Level],
-    cfgs: &[&SigCfg],
-    side: Side,
-    outs: &mut [Vec<Cand>],
-    fgc: &mut [[u64; 4]],
-) {
-    candidates_group_tr(sym, levels, cfgs, side, outs, fgc, None);
 }
 
 /// TK-749: этап минуты кандидата и независимая маска несданных правил — `(этап, маска)`; `(сторона, минута, цена уровня в раме, значение фильтра живости NATR)`, `touched` — было касание.
@@ -1269,41 +1240,77 @@ fn zone_vals(
     )
 }
 
-/// `candidates_group` с журналом запретов уровней (TK-743): `trace` получает `(номер уровня, минута, причина)` — первую причину запрета (`ban`, `pk`, `pb`) каждого
-/// перехода уровня в «запрещён»; на кандидатов и счётчики не влияет.
-#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
-pub fn candidates_group_tr(
+/// Сток воронки уровней кандидатов (TK-749, TK-754).
+#[derive(Default)]
+pub enum FunSink<'a> {
+    /// Воронка процесса: `P42_UNIVERSE` (`universe::on`) — записи кандидат-минут; `P42_FUNNEL` (`funnel::on`) при одном задании в группе — счётчики;
+    /// при журнале запретов (`trace`) — нет.
+    #[default]
+    Process,
+    /// Без воронки.
+    Off,
+    /// Свои счётчики (тест TK-749).
+    Own(&'a mut FunLocal),
+}
+
+/// Выходы прохода кандидатов (TK-806, аудит TK-762 D2): журнал запретов уровней `trace` (TK-743) — `(номер уровня, минута, причина)`, первая причина
+/// запрета (`ban`, `pk`, `pb`) каждого перехода уровня в «запрещён»; сток воронки `fun`. На кандидатов и счётчики не влияют. `CandOpts::default()` — без
+/// журнала, воронка процесса.
+#[derive(Default)]
+pub struct CandOpts<'a> {
+    pub trace: Option<&'a mut Vec<(u32, u32, &'static str)>>,
+    pub fun: FunSink<'a>,
+}
+
+/// Кандидаты для группы заданий `cfgs` с одним состоянием уровня (`level_state_key` и сторона равны): состояние (запрет, ложный пробой,
+/// приостановка) ведётся один раз, кандидаты выдаются каждому заданию по его условию — в `outs[k]`, счётчики `fg` — в `fgc[k]`.
+/// Результат каждого задания тот же, что у отдельного прохода; счётчики `pk` / `pb` растут на число заданий группы.
+/// Счётчики `fg` (TK-669): `fgc[k]` = `[приостановок от pk, от pb, от ban, снятых]`; при `fg = 0` не меняются.
+///
+/// `fg > 0` («закол прощаем после отката X NATR»): убийцы уровня `ban`, `pk`, `pb` приостанавливают уровень (минута `ts`, действует со следующей),
+/// а не убивают его. Приостановка снимается на первой минуте `t > ts`, чей low (в раме стороны) ≤ `lp − lp·NATR[t−1]·X` (NATR нет — не снимается):
+/// со следующей минуты уровень снова даёт кандидатов, память касания (`pend`) и метка `pk` сброшены. Минута, снявшая приостановку, сама проверяется
+/// убийцами заново (широкая минута с откатом и новым проколом — новая приостановка). Повторное срабатывание убийцы на приостановленном уровне
+/// ни время приостановки, ни счётчик не меняет.
+pub fn candidates_group(
     sym: &Sym,
     levels: &[Level],
     cfgs: &[&SigCfg],
     side: Side,
     outs: &mut [Vec<Cand>],
     fgc: &mut [[u64; 4]],
-    trace: Option<&mut Vec<(u32, u32, &'static str)>>,
+    o: CandOpts<'_>,
 ) {
-    // TK-749: воронка уровней — только при `P42_FUNNEL` и одном задании в группе; счётчики монеты кладутся в общие одним взносом
-    let mut fl = if super::universe::on() && trace.is_none() {
-        // TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной, задания групп — ступени зоны
-        Some(super::universe::local())
-    } else if cfgs.len() == 1 && trace.is_none() {
-        funnel::local()
-    } else {
-        None
-    };
-    candidates_group_fun(sym, levels, cfgs, side, outs, fgc, trace, fl.as_mut());
-    if let Some(l) = &fl {
-        if l.uni.is_some() {
-            super::universe::flush(&sym.name, l);
-        } else {
-            funnel::flush(l);
+    let CandOpts { trace, fun } = o;
+    match fun {
+        FunSink::Off => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, None),
+        FunSink::Own(f) => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, Some(f)),
+        FunSink::Process => {
+            // TK-749: воронка уровней — только при `P42_FUNNEL` и одном задании в группе; счётчики монеты кладутся в общие одним взносом
+            let mut fl = if super::universe::on() && trace.is_none() {
+                // TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной, задания групп — ступени зоны
+                Some(super::universe::local())
+            } else if cfgs.len() == 1 && trace.is_none() {
+                funnel::local()
+            } else {
+                None
+            };
+            cands_pass(sym, levels, cfgs, side, outs, fgc, trace, fl.as_mut());
+            if let Some(l) = &fl {
+                if l.uni.is_some() {
+                    super::universe::flush(&sym.name, l);
+                } else {
+                    funnel::flush(l);
+                }
+            }
         }
     }
 }
 
-/// `candidates_group_tr` со счётчиками воронки `fun` (TK-749): кандидаты, запреты и счётчики те же при любом `fun`.
+/// Проход `candidates_group` по минутам монеты со стоком воронки `fun`: кандидаты, запреты и счётчики те же при любом `fun`.
 #[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
 #[allow(clippy::too_many_arguments)]
-pub fn candidates_group_fun(
+fn cands_pass(
     sym: &Sym,
     levels: &[Level],
     cfgs: &[&SigCfg],
@@ -1979,7 +1986,15 @@ pub fn signals_for_coin(
         let cfgs: Vec<&SigCfg> = g.iter().map(|&j| &jobs[j].0).collect();
         let mut outs_g: Vec<Vec<Cand>> = g.iter().map(|_| Vec::new()).collect();
         let mut fg = vec![[0u64; 4]; g.len()];
-        candidates_group(sym, levels, &cfgs, *side, &mut outs_g, &mut fg);
+        candidates_group(
+            sym,
+            levels,
+            &cfgs,
+            *side,
+            &mut outs_g,
+            &mut fg,
+            CandOpts::default(),
+        );
         for ((&j, cs), f) in g.iter().zip(outs_g).zip(fg) {
             cands[j] = cs;
             for (a, b) in ctrs[j].fg.iter_mut().zip(f) {
@@ -3316,75 +3331,17 @@ pub fn sim_stream(
         }
     };
     Some(sim_tail(
-        next, entry_ms, p0, side, natr_e8, ex, None, NOTIONAL_U,
+        next,
+        entry_ms,
+        p0,
+        side,
+        natr_e8,
+        ex,
+        FillOpts::default(),
     ))
 }
 
-/// §13.16: вход заполнен в момент `entry_ms` по цене `p0` (рама); выходы — по сделкам со временем строго после `entry_ms`.
-pub fn sim_fill(
-    next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
-    entry_ms: i64,
-    p0: i64,
-    side: Side,
-    natr_e8: impl Into<Units>,
-    ex: &ExitCfg,
-) -> TickOut {
-    sim_fill_lc(next, entry_ms, p0, side, natr_e8, ex, None, NOTIONAL_U)
-}
-
-/// `sim_fill` с контекстом уровня (§13.19: стоп/выходы от уровня) и размером лота `notional` (мкУЕ).
-#[allow(clippy::too_many_arguments)]
-pub fn sim_fill_lc(
-    next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
-    entry_ms: i64,
-    p0: i64,
-    side: Side,
-    natr_e8: impl Into<Units>,
-    ex: &ExitCfg,
-    lc: Option<LevelCtx>,
-    notional: i64,
-) -> TickOut {
-    sim_fill_lc_e(
-        next,
-        entry_ms,
-        p0,
-        side,
-        natr_e8,
-        ex,
-        lc,
-        notional,
-        ex.slip_bps,
-    )
-}
-
-/// `sim_fill_lc` с проскальзыванием входа `entry_slip_bps` (§13.28: лимитный вход — 0).
-#[allow(clippy::too_many_arguments)]
-pub fn sim_fill_lc_e(
-    next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
-    entry_ms: i64,
-    p0: i64,
-    side: Side,
-    natr_e8: impl Into<Units>,
-    ex: &ExitCfg,
-    lc: Option<LevelCtx>,
-    notional: i64,
-    entry_slip_bps: i64,
-) -> TickOut {
-    sim_fill_lc_s(
-        next,
-        entry_ms,
-        p0,
-        side,
-        natr_e8,
-        ex,
-        lc,
-        notional,
-        entry_slip_bps,
-        None,
-    )
-}
-
-/// TK-677: цена жёсткого стопа лота (рама) на входе по `p0` с проскальзыванием `entry_slip_bps` — та, с которой стартует `sim_fill_lc_e`
+/// TK-677: цена жёсткого стопа лота (рама) на входе по `p0` с проскальзыванием `entry_slip_bps` — та, с которой стартует `sim_fill`
 /// («самый плотный» из `s`, `ls`, `sl`, `cw`, `vf`); для общего стопа позиции (`s2`).
 pub fn entry_stop_px(
     p0: i64,
@@ -3398,19 +3355,37 @@ pub fn entry_stop_px(
     Pos::new(side.s(), e, p0, 0, natr_e8.into(), ex, lc, NOTIONAL_U, None).stop_base
 }
 
-/// `sim_fill_lc_e` с заданной ценой жёсткого стопа `stop_px` (рама; TK-677 `s2` — стоп лота 1); `None` — стоп от своей цены входа.
-#[allow(clippy::too_many_arguments)]
-pub fn sim_fill_lc_s(
+/// Лот на входе (TK-806, аудит TK-762 D2): контекст уровня `lc` (§13.19: стоп и выходы от уровня), размер лота `notional` (мкУЕ),
+/// проскальзывание входа `entry_slip_bps` (`None` — `ex.slip_bps`; §13.28: лимитный вход — 0), цена жёсткого стопа `stop_px` (рама; TK-677 `s2` — стоп
+/// лота 1; `None` — от своей цены входа). `FillOpts::default()` — лот на всю ставку без уровня.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FillOpts {
+    pub lc: Option<LevelCtx>,
+    pub notional: i64,
+    pub entry_slip_bps: Option<i64>,
+    pub stop_px: Option<i64>,
+}
+
+impl Default for FillOpts {
+    fn default() -> FillOpts {
+        FillOpts {
+            lc: None,
+            notional: NOTIONAL_U,
+            entry_slip_bps: None,
+            stop_px: None,
+        }
+    }
+}
+
+/// §13.16: вход заполнен в момент `entry_ms` по цене `p0` (рама); выходы — по сделкам со временем строго после `entry_ms`; лот — `o`.
+pub fn sim_fill(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     entry_ms: i64,
     p0: i64,
     side: Side,
     natr_e8: impl Into<Units>,
     ex: &ExitCfg,
-    lc: Option<LevelCtx>,
-    notional: i64,
-    entry_slip_bps: i64,
-    stop_px: Option<i64>,
+    o: FillOpts,
 ) -> TickOut {
     let natr_e8 = natr_e8.into();
     let mut after = || -> Option<(i64, i64, bool)> {
@@ -3421,18 +3396,7 @@ pub fn sim_fill_lc_s(
             }
         }
     };
-    sim_tail_e(
-        &mut after,
-        entry_ms,
-        p0,
-        side,
-        natr_e8,
-        ex,
-        lc,
-        notional,
-        entry_slip_bps,
-        stop_px,
-    )
+    sim_tail(&mut after, entry_ms, p0, side, natr_e8, ex, o)
 }
 
 /// TK-706: ход лота по ленте монеты `coin` (сделки строго после `entry_ms`) с памятью исходов запуска: ход — чистая функция аргументов и ленты, поэтому равный
@@ -3468,17 +3432,19 @@ pub(super) fn sim_fill_mem(
             v.partition_point(|x| base + i64::from(x.off()) <= entry_ms)
         });
         let mut cur = Cursor::new(src, coin, day, idx);
-        sim_fill_lc_s(
+        sim_fill(
             &mut || cur.next_tick(),
             entry_ms,
             p0,
             side,
             natr_e8,
             ex,
-            Some(lc),
-            notional,
-            entry_slip_bps,
-            stop_px,
+            FillOpts {
+                lc: Some(lc),
+                notional,
+                entry_slip_bps: Some(entry_slip_bps),
+                stop_px,
+            },
         )
     };
     let Some(memo) = src.move_memo() else {
@@ -3499,8 +3465,8 @@ pub(super) fn sim_fill_mem(
     memo.get_or_compute(key, &mut compute)
 }
 
-/// Позиция после входа: цена входа `p0` (рама) ± проскальзывание, тейки, стоп, трейл по потоку `next` (сделки после входа).
-#[allow(clippy::too_many_arguments)]
+/// Позиция после входа: цена входа `p0` (рама) ± проскальзывание входа (`o.entry_slip_bps`, §13.28: у лимитного входа 0; проскальзывание выходов —
+/// `ex.slip_bps`), тейки, стоп, трейл по потоку `next` (сделки после входа).
 fn sim_tail(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     entry_ms: i64,
@@ -3508,37 +3474,15 @@ fn sim_tail(
     side: Side,
     natr_e8: Units,
     ex: &ExitCfg,
-    lc: Option<LevelCtx>,
-    notional: i64,
+    o: FillOpts,
 ) -> TickOut {
-    sim_tail_e(
-        next,
-        entry_ms,
-        p0,
-        side,
-        natr_e8,
-        ex,
+    let FillOpts {
         lc,
         notional,
-        ex.slip_bps,
-        None,
-    )
-}
-
-/// `sim_tail` с проскальзыванием входа `entry_slip_bps` (§13.28: у лимитного входа 0; проскальзывание выходов — `ex.slip_bps`).
-#[allow(clippy::too_many_arguments)]
-fn sim_tail_e(
-    next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
-    entry_ms: i64,
-    p0: i64,
-    side: Side,
-    natr_e8: Units,
-    ex: &ExitCfg,
-    lc: Option<LevelCtx>,
-    notional: i64,
-    entry_slip_bps: i64,
-    stop_px: Option<i64>,
-) -> TickOut {
+        entry_slip_bps,
+        stop_px,
+    } = o;
+    let entry_slip_bps = entry_slip_bps.unwrap_or(ex.slip_bps);
     let s = side.s();
     let e = p0 + frac(p0.abs(), entry_slip_bps, 10_000);
     let mut pos = Pos::new(s, e, p0, entry_ms, natr_e8, ex, lc, notional, stop_px);
@@ -3722,8 +3666,10 @@ pub fn simulate_tick(
         side,
         natr_e8,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     ))
 }
 
@@ -3805,7 +3751,7 @@ pub fn tape_last_side(
 }
 
 /// §13.16: вход по ленте «как на момент сигнала + `lat`»: цена-заменитель — последняя сделка стороны ≤ `T` не старше W; за уровнем
-/// больше чем на X бп — отказ; TK-800 (`ez`) — проверка верха зоны (`zone_top`). Простой вход лота 1 (`run_tick_xb`, без `mk`/`ek`/`xb`).
+/// больше чем на X бп — отказ; TK-800 (`ez`) — проверка верха зоны (`zone_top`). Простой вход лота 1 (`run_tick`, без `mk`/`ek`/`xb`).
 pub fn entry_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -3938,45 +3884,17 @@ pub enum Lot2Dec {
     Reject,
 }
 
-/// Второй лот (§13.19): рыночный вход, когда цена подошла к уровню ближе d (`p ≥ L − d·|L|`) и ещё не пересекла (`p < L`), пока лот 1 открыт.
-/// `lot1` — (время входа, цена без проскальзывания) лота 1, `lot1_exit_ms` — время его выхода.
-pub fn lot2_decision(
-    src: &dyn TradeSrc,
-    sym: &Sym,
-    side: Side,
-    sig: &TSig,
-    ex: &ExitCfg,
-    lot1: (i64, i64),
-    lot1_exit_ms: i64,
-) -> Lot2Dec {
-    let d = lot2_dist(sig.lp, ex.e2_pm);
-    lot2_decision_d(src, sym, side, sig, ex, lot1, lot1_exit_ms, d)
-}
-
 /// Расстояние второго входа `e2` от уровня `lp` в единицах цены.
 pub fn lot2_dist(lp: i64, e2_pm: i64) -> i64 {
     (i128::from(lp.abs()) * i128::from(e2_pm) / 100_000) as i64
 }
 
-/// `lot2_decision` с расстоянием `d` в единицах цены (TK-677 `e2t`: `d = N·тик`).
+/// Второй лот (§13.19): рыночный вход, когда цена подошла к уровню ближе `d` единиц цены (`p ≥ L − d`; `e2` — `lot2_dist`, TK-677 `e2t` — `N·тик`) и ещё
+/// не пересекла (`p < L`), пока лот 1 открыт. `lot1` — (время входа, цена без проскальзывания) лота 1, `lot1_exit_ms` — время его выхода.
+/// Второй и третий элементы — пометка для журнала заявок (TK-743): момент события и его причина — срабатывание условия входа (исполнение / отказ), снятие заявки
+/// (лот 1 закрыт / цена дошла до уровня раньше подхода на `d`). Лимитный вход лота 2 — `lot2_decision_mk`.
 #[allow(clippy::too_many_arguments)]
-pub fn lot2_decision_d(
-    src: &dyn TradeSrc,
-    sym: &Sym,
-    side: Side,
-    sig: &TSig,
-    ex: &ExitCfg,
-    lot1: (i64, i64),
-    lot1_exit_ms: i64,
-    d: i64,
-) -> Lot2Dec {
-    lot2_trace(src, sym, side, sig, ex, lot1, lot1_exit_ms, d).0
-}
-
-/// `lot2_decision_d` с пометкой для журнала заявок (TK-743): момент события и его причина — срабатывание условия входа (исполнение / отказ), снятие заявки
-/// (лот 1 закрыт / цена дошла до уровня раньше подхода на `d`).
-#[allow(clippy::too_many_arguments)]
-pub fn lot2_trace(
+pub fn lot2_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
     side: Side,
@@ -4052,7 +3970,7 @@ pub const EK_EXPIRY_MS: i64 = 3_600_000;
 /// живёт с `сигнал + lat`: первая сделка ленты (любой стороны) на уровне или за ним (`p ≥ L`) — снят (`Touched`); первая сделка с
 /// ценой у порога или дальше — срабатывание; не сработал за `EK_EXPIRY_MS` — снят (`Unfilled`);
 /// сработал в `ms` — рыночный вход по ленте §13.16 на `ms + lat` (`entry_at`; отказ — `Stale` / `Beyond`). Второй элемент —
-/// момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick_ek`).
+/// момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick`).
 pub fn ek_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -4098,7 +4016,7 @@ pub fn ek_decision(
 /// `T = lp + |lp|·NATR·xb/10³` (`natr_e8` — NATR выхода на сигнале, `xb_m` — X в тысячных NATR): первая сделка ленты (любой стороны) позже
 /// момента опоры с ценой `p ≥ T` — срабатывание в `ms`; вход — рыночный по ленте §13.16 на `ms + lat` (`entry_at_ex` без проверки «за уровнем»;
 /// отказ — `Stale`). Не сработал за срок — `Unfilled`. Отмены «коснулась уровня» нет: цена пересекает уровень до порога по построению.
-/// Второй элемент — момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick_xb`).
+/// Второй элемент — момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick`).
 pub fn xb_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -4438,38 +4356,10 @@ pub fn mk_decision(
     )
 }
 
-/// Второй лот лимиткой (§13.28): как `lot2_decision`, но заявка подхода (`t2 = ms + lat`) — мейкер mk1, живёт до конца минуты `t2` и не дольше
+/// Второй лот лимиткой (§13.28): как `lot2_decision` (расстояние подхода `d`), но заявка подхода (`t2 = ms + lat`) — мейкер mk1, живёт до конца минуты `t2` и не дольше
 /// выхода лота 1; не заполнилась / уровень сорван — `Cancel`; у mk2 лот 2 заполняется тем же событием и по той же цене, что лот 1.
 #[allow(clippy::too_many_arguments)]
 pub fn lot2_decision_mk(
-    src: &dyn TradeSrc,
-    sym: &Sym,
-    side: Side,
-    sig: &TSig,
-    ex: &ExitCfg,
-    lot1: (i64, i64),
-    lot1_exit_ms: i64,
-    mode: u8,
-    tick_of: &mut dyn FnMut(i64) -> Option<i64>,
-) -> Lot2Dec {
-    let d = lot2_dist(sig.lp, ex.e2_pm);
-    lot2_decision_mk_d(
-        src,
-        sym,
-        side,
-        sig,
-        ex,
-        lot1,
-        lot1_exit_ms,
-        mode,
-        tick_of,
-        d,
-    )
-}
-
-/// `lot2_decision_mk` с расстоянием `d` в единицах цены (TK-677 `e2t`).
-#[allow(clippy::too_many_arguments)]
-pub fn lot2_decision_mk_d(
     src: &dyn TradeSrc,
     sym: &Sym,
     side: Side,
@@ -4619,18 +4509,9 @@ fn with_slip(side: Side, px: i64, slip_bps: i64) -> i64 {
     side.s() * (p0 + frac(p0.abs(), slip_bps, 10_000))
 }
 
-/// Деньги сделки (как `portfolio::settle`, но по времени сделок): валовая, комиссии, фандинг, суточные приращения.
-pub fn settle_tick(sym: &Sym, side: Side, tr: &TickOut) -> Settled {
-    settle_tick_n(sym, side, tr, NOTIONAL_U)
-}
-
-/// `settle_tick` для лота размера `notional` (мкУЕ): §13.19 — два входа по 50 %.
-pub fn settle_tick_n(sym: &Sym, side: Side, tr: &TickOut, notional: i64) -> Settled {
-    settle_tick_mk(sym, side, tr, notional, true)
-}
-
-/// `settle_tick_n` с видом комиссии входа: `entry_taker = false` — лимитный вход (§13.28, мейкер).
-pub fn settle_tick_mk(
+/// Деньги сделки (как `portfolio::settle`, но по времени сделок): валовая, комиссии, фандинг, суточные приращения. Лот размера `notional` (мкУЕ;
+/// §13.19 — два входа по 50 %; вся ставка — `NOTIONAL_U`); `entry_taker = false` — лимитный вход (§13.28, мейкер).
+pub fn settle_tick(
     sym: &Sym,
     side: Side,
     tr: &TickOut,
@@ -4856,7 +4737,7 @@ pub fn late_entry(
 type L2Ord = (i64, Lot2Dec, i64, &'static str);
 
 /// TK-743: заявки сделки — входы лотов и выходы лотов из `TickOut::ord`. Вход лота 1 — рыночная заявка (лимитная у мейкера), поставлена в момент сигнала, исполнена в момент входа;
-/// второй вход (`e2`) — условная заявка на цене `уровень − d`, поставлена в момент входа лота 1, исполнена / снята по решению `lot2_trace`.
+/// второй вход (`e2`) — условная заявка на цене `уровень − d`, поставлена в момент входа лота 1, исполнена / снята по решению `lot2_decision`.
 #[allow(clippy::too_many_arguments)]
 fn entry_orders(
     sg: &TSig,
@@ -4971,7 +4852,27 @@ struct Open {
     hold: bool,
 }
 
-/// Портфель стороны по сигналам-сделкам (как `portfolio::run`; паузы — в мс).
+/// Путь входа варианта (TK-806, аудит TK-762 D2): ключи `mk` (§13.28, вход лимиткой: 1 — mk1, 2 — mk2), `ek` (TK-660, вход по подтверждению E(k), бп),
+/// `xb` (TK-669, вход за уровнем, тысячные NATR); все требуют `ew > 0` и несовместимы друг с другом. `RunOpts::default()` — путь тейкера на сигнале.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RunOpts {
+    pub mk: u8,
+    pub ek: i64,
+    pub xb: i64,
+}
+
+impl RunOpts {
+    /// Путь входа из ключей варианта.
+    pub fn of(p: &Params) -> RunOpts {
+        RunOpts {
+            mk: p.mk,
+            ek: p.ek,
+            xb: p.xb,
+        }
+    }
+}
+
+/// Портфель стороны по сигналам-сделкам (как `portfolio::run`; паузы — в мс); путь входа — `o`.
 pub fn run_tick(
     syms: &[Sym],
     sigs: &[TSig],
@@ -4979,51 +4880,9 @@ pub fn run_tick(
     ex: &ExitCfg,
     pc: &PortCfg,
     src: &dyn TradeSrc,
+    o: RunOpts,
 ) -> TickResult {
-    run_tick_mk(syms, sigs, side, ex, pc, src, 0)
-}
-
-/// `run_tick` с входом лимиткой (§13.28): `mk = 0` — прежний путь тейкера; 1 — mk1; 2 — mk2 (требует `ew > 0`).
-pub fn run_tick_mk(
-    syms: &[Sym],
-    sigs: &[TSig],
-    side: Side,
-    ex: &ExitCfg,
-    pc: &PortCfg,
-    src: &dyn TradeSrc,
-    mk: u8,
-) -> TickResult {
-    run_tick_ek(syms, sigs, side, ex, pc, src, mk, 0)
-}
-
-/// `run_tick_mk` со входом по подтверждению E(k) (TK-660): `ek = 0` — прежний путь; `ek > 0` — k, бп (требует `ew > 0`, без `mk`).
-#[allow(clippy::too_many_arguments)]
-pub fn run_tick_ek(
-    syms: &[Sym],
-    sigs: &[TSig],
-    side: Side,
-    ex: &ExitCfg,
-    pc: &PortCfg,
-    src: &dyn TradeSrc,
-    mk: u8,
-    ek: i64,
-) -> TickResult {
-    run_tick_xb(syms, sigs, side, ex, pc, src, mk, ek, 0)
-}
-
-/// `run_tick_ek` со входом за уровнем (TK-669, `xb`): `xb = 0` — прежний путь; `xb > 0` — X, тысячные NATR (требует `ew > 0`, без `mk`, `ek`, `e2`).
-#[allow(clippy::too_many_arguments)]
-pub fn run_tick_xb(
-    syms: &[Sym],
-    sigs: &[TSig],
-    side: Side,
-    ex: &ExitCfg,
-    pc: &PortCfg,
-    src: &dyn TradeSrc,
-    mk: u8,
-    ek: i64,
-    xb: i64,
-) -> TickResult {
+    let RunOpts { mk, ek, xb } = o;
     let ns = syms.len();
     let mut res = TickResult {
         trades: Vec::new(),
@@ -5278,7 +5137,7 @@ pub fn run_tick_xb(
                             Some(d2) if maker => {
                                 let mut tick_of =
                                     |t: i64| tick_at(src, &sym.name, sg.sym, t, &mut tick_cache);
-                                lot2_decision_mk_d(
+                                lot2_decision_mk(
                                     src,
                                     sym,
                                     side,
@@ -5293,7 +5152,7 @@ pub fn run_tick_xb(
                             }
                             Some(d2) => {
                                 let (l, m, why) =
-                                    lot2_trace(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d2);
+                                    lot2_decision(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d2);
                                 l2_ord = Some((sg.lp - d2, l, m, why));
                                 l
                             }
@@ -5325,7 +5184,7 @@ pub fn run_tick_xb(
                             // TK-773b: e1 — условный вход на краю зоны (`e` сигнала), снимается, как e2
                             let d1 = lot2_dist(sg.lp, ex.je_pm);
                             let (l3, m3, why3) =
-                                lot2_trace(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d1);
+                                lot2_decision(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d1);
                             l3_ord = Some((sg.lp - d1, l3, m3, why3));
                             if let Lot2Dec::Fill { ms: m3, p0: q3, .. } = l3 {
                                 fills[2] = Some((m3, q3, lot3_n, stop2));
@@ -5478,17 +5337,17 @@ pub fn run_tick_xb(
             hold: false,
         });
         open.sort_by_key(|o| o.exit_ms);
-        let mut st = settle_tick_mk(sym, side, &tr, lot_n, !maker);
+        let mut st = settle_tick(sym, side, &tr, lot_n, !maker);
         let net1 = split.then_some(st.gross - st.fees + st.funding);
         if let Some(t2) = &tr2 {
-            let s2 = settle_tick_mk(sym, side, t2, lot2_n, !maker);
+            let s2 = settle_tick(sym, side, t2, lot2_n, !maker);
             st.gross += s2.gross;
             st.fees += s2.fees;
             st.funding += s2.funding;
             st.daily.extend(s2.daily);
         }
         if let Some(t3) = &tr3 {
-            let s3 = settle_tick_mk(sym, side, t3, lot3_n, !maker);
+            let s3 = settle_tick(sym, side, t3, lot3_n, !maker);
             st.gross += s3.gross;
             st.fees += s3.fees;
             st.funding += s3.funding;

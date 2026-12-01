@@ -6,13 +6,14 @@ use super::levels::{build_levels, Level};
 use super::params::Params;
 use super::tests::{flat, level_world, lv_params, mirror, px, run_scan, set, sym, BORN};
 use super::tick::{
-    candidates, candidates_fg, entry_decision, exit_natr, first_signal, fresh_ok, minute_range,
+    candidates, candidates_group, entry_decision, exit_natr, first_signal, fresh_ok, minute_range,
     parse_px, parse_trades, run_tick, settle_tick, signals_for_coin, sim_fill, sim_stream, tp_lots,
-    tp_mult_m, xb_decision, EntryDec, EntryRej, LoadStat, TLeg, TSig, Tick, TickCtr, TickOut,
-    TradeSrc, DAY_MS,
+    tp_mult_m, xb_decision, CandOpts, EntryDec, EntryRej, FillOpts, LoadStat, RunOpts, TLeg, TSig,
+    Tick, TickCtr, TickOut, TradeSrc, DAY_MS,
 };
 use super::trade::{ExitKind, NOTIONAL_U};
 use super::Side;
+use crate::breakout::fingerprint::{exit_text, fingerprint, sig_text};
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::Arc;
@@ -430,7 +431,7 @@ fn funding_strictly_between_entry_and_exit_and_daily_mtm_sums() {
         102.0,
         vec![(START_DAY, px(101.0))],
     );
-    let st = settle_tick(&s, Side::Long, &tr);
+    let st = settle_tick(&s, Side::Long, &tr, NOTIONAL_U, true);
     assert!(
         (st.funding - (-0.05)).abs() < 1e-9,
         "лонг платит 0,05: {}",
@@ -452,16 +453,20 @@ fn funding_strictly_between_entry_and_exit_and_daily_mtm_sums() {
         &s,
         Side::Long,
         &out_manual(day_end, day_end + 3_600_000, 100.0, vec![]),
+        NOTIONAL_U,
+        true,
     );
     assert!(at_entry.funding.abs() < 1e-12);
     let at_exit = settle_tick(
         &s,
         Side::Long,
         &out_manual(day_end - 3_600_000, day_end, 100.0, vec![]),
+        NOTIONAL_U,
+        true,
     );
     assert!(at_exit.funding.abs() < 1e-12);
     // шорт получает
-    let sh = settle_tick(&s, Side::Short, &tr);
+    let sh = settle_tick(&s, Side::Short, &tr, NOTIONAL_U, true);
     assert!((sh.funding - 0.05).abs() < 1e-9);
 }
 
@@ -506,7 +511,15 @@ fn end_to_end_trade_entered_before_the_break_inside_the_crossing_minute() {
     assert_eq!(outs[0].len(), 1);
     assert_eq!(outs[0][0].t as usize, t1);
     let syms = [s];
-    let r = run_tick(&syms, &outs[0], Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &outs[0],
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!(r.trades.len(), 1, "отказы: {:?}", r.rej);
     let tr = &r.trades[0];
     assert_eq!(tr.entry_ms % DAY_MS, (t1 as i64 % 1440) * MIN_MS + 30_000);
@@ -560,14 +573,30 @@ fn reentry_modes_consume_level_per_protocol() {
     let src = MemSrc(m);
     let syms = [s];
     let kinds = |r: &super::tick::TickResult| r.trades.iter().map(|t| t.kind).collect::<Vec<_>>();
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!(kinds(&r), vec![ExitKind::Trail], "отказы: {:?}", r.rej);
     assert_eq!(
         r.rej[0], 2,
         "второй и третий сигналы — уровень израсходован"
     );
     p.port.reentry = 1;
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!(
         kinds(&r),
         vec![ExitKind::Trail, ExitKind::HardStop],
@@ -576,7 +605,15 @@ fn reentry_modes_consume_level_per_protocol() {
     );
     assert_eq!(r.rej[0], 1, "после жёсткого стопа уровень расходуется");
     p.port.reentry = 2;
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!(
         kinds(&r),
         vec![ExitKind::Trail, ExitKind::HardStop, ExitKind::HardStop],
@@ -629,11 +666,27 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
     m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
     let src = MemSrc(m);
     let syms = [s];
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!((r.trades.len(), r.rej[0]), (1, 2), "zn=0: одна сделка");
     let base = r.trades[0].net;
     p.port.zn = 1;
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     let att: Vec<u8> = r.trades.iter().map(|t| t.att).collect();
     assert_eq!((att, r.rej[0]), (vec![1, 2], 1), "zn=1: один перезаход");
     p.port.zn = 2;
@@ -643,7 +696,15 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
     assert!(p.validate().is_err());
     p.port.reentry = 0;
     p.exit.zs_pm = 500;
-    let r = run_tick(&syms, &sigs, Side::Long, &p.exit, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert_eq!(r.trades[0].kind, ExitKind::HardStop);
     assert!(r.trades[0].net > base, "zs=0.5: стоп ближе s=5 %");
 }
@@ -1593,7 +1654,15 @@ fn sim_fill_enters_at_t_and_exits_only_on_trades_after_t() {
     let ex = etape_cfg(100, 0);
     // вход в 1004 по 100,0; сделки до T и ровно в T выходами не бывают; ниже стопа 5 % после T — выход
     let ticks = vec![(1000, 80.0, false), (1004, 80.0, true), (1010, 90.0, true)];
-    let out = sim_fill(&mut stream(ticks), 1004, px(100.0), Side::Long, NATR, &ex);
+    let out = sim_fill(
+        &mut stream(ticks),
+        1004,
+        px(100.0),
+        Side::Long,
+        NATR,
+        &ex,
+        FillOpts::default(),
+    );
     assert_eq!(out.entry_ms, 1004);
     assert_eq!(out.entry_px, px(100.0), "slip = 0 в ex_test");
     assert_eq!(out.exit_ms, 1010);
@@ -1641,7 +1710,15 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         zone: 0,
     };
     let syms = [s];
-    let r = run_tick(&syms, &[sg], Side::Long, &ex, &p.port, &src);
+    let r = run_tick(
+        &syms,
+        &[sg],
+        Side::Long,
+        &ex,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    );
     assert!(r.trades.is_empty());
     assert_eq!(r.entry_rej, vec![(0, 0, sg.ms, EntryRej::Beyond)]);
     assert_eq!(r.rej[5], 1, "в счётчике «нет исхода»");
@@ -1651,7 +1728,7 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
 // ───────────────────────── §13.19: стоп и выходы от уровня, безубыток, два входа ─────────────────────────
 
 use super::levels::build_levels_far;
-use super::tick::{lot2_decision, sim_fill_lc, LevelCtx, Lot2Dec};
+use super::tick::{lot2_decision, lot2_dist, LevelCtx, Lot2Dec};
 
 /// Выход лота по потоку `ticks` после входа в 1000 мс по цене 100,0 (рама `s`); `lp`/`far` — настоящие цены уровня и дальнего пивота.
 fn run_lc(
@@ -1673,15 +1750,17 @@ fn run_lc(
         pre: None,
         tk_ext: None,
     };
-    sim_fill_lc(
+    sim_fill(
         &mut stream(ticks),
         1000,
         s * px(100.0),
         side,
         NATR,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     )
 }
 
@@ -1917,9 +1996,9 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
 fn rk_parses_validates_and_stays_out_of_debug_when_off() {
     use super::params::parse_variant;
     let (_, p) = parse_variant("x ew=5 rf=0.2 rs=2").expect("разбор");
-    assert!(!p.exit.rt_k && !format!("{:?}", p.exit).contains("rt_k"));
+    assert!(!p.exit.rt_k && !exit_text(&p.exit).contains("rt_k"));
     let (_, p) = parse_variant("x ew=5 rf=0.2 rs=2 rk=1").expect("разбор");
-    assert!(p.exit.rt_k && format!("{:?}", p.exit).contains("rt_k: true"));
+    assert!(p.exit.rt_k && exit_text(&p.exit).contains("rt_k: true"));
     let (_, p) = parse_variant("x ew=5 rf=0.2 rk=0").expect("разбор");
     assert!(!p.exit.rt_k);
     assert!(
@@ -2027,7 +2106,15 @@ impl E2World {
             lx: 0,
             zone: 0,
         };
-        run_tick(&self.syms, &[sg], Side::Long, &self.ex, &self.port, &src)
+        run_tick(
+            &self.syms,
+            &[sg],
+            Side::Long,
+            &self.ex,
+            &self.port,
+            &src,
+            RunOpts::default(),
+        )
     }
 
     fn abs(&self, off: i64) -> i64 {
@@ -2163,7 +2250,9 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         &w.ex,
         (d0 + 10_004, px(99.7)),
         d0 + 30_004,
-    );
+        lot2_dist(sg.lp, w.ex.e2_pm),
+    )
+    .0;
     assert_eq!(dec, Lot2Dec::Cancel);
     // закрыт на 1 мс позже — второй лот входит (T2 = 30 004 < 30 005)
     let dec = lot2_decision(
@@ -2174,7 +2263,9 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         &w.ex,
         (d0 + 10_004, px(99.7)),
         d0 + 30_005,
-    );
+        lot2_dist(sg.lp, w.ex.e2_pm),
+    )
+    .0;
     assert_eq!(
         dec,
         Lot2Dec::Fill {
@@ -2765,7 +2856,15 @@ fn filtered_run(
         let t = ftab(&format!("sym,sig_ms,f\nTEST,{},5\n", sg.ms), &["f"]).expect("таблица");
         sigs = filter_sigs(&sigs, &t, 0, hi, fv).0;
     }
-    run_tick(&w.syms, &sigs, Side::Long, &w.ex, &w.port, &src)
+    run_tick(
+        &w.syms,
+        &sigs,
+        Side::Long,
+        &w.ex,
+        &w.port,
+        &src,
+        RunOpts::default(),
+    )
 }
 
 #[test]
@@ -2835,7 +2934,15 @@ fn multi_run(
             zone: 0,
         })
         .collect();
-    run_tick(&w.syms, &sigs, Side::Long, &w.ex, port, &src)
+    run_tick(
+        &w.syms,
+        &sigs,
+        Side::Long,
+        &w.ex,
+        port,
+        &src,
+        RunOpts::default(),
+    )
 }
 
 /// Режим сигналов (§13.21): лимиты портфеля выключены значениями ключей; одна сделка на уровень остаётся.
@@ -3019,7 +3126,7 @@ fn sig_mode_off_values_disable_every_portfolio_limit_and_each_one_alone_binds() 
 
 // ───────────────────────── §13.28: вход лимиткой (`mk`) ─────────────────────────
 
-use super::tick::{e1_decision, mk_decision, run_tick_mk, tick_at};
+use super::tick::{e1_decision, mk_decision, tick_at};
 
 /// TK-683: ступени НОД дают тот же НОД, первую цену и число сделок, что прямой проход, для каждого начала суток.
 #[test]
@@ -3333,7 +3440,7 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
 }
 
 impl E2World {
-    /// `run_tick_mk` для сигнала как в `run`, но с 100 заполняющими сделками на сетке 0,01 за 5 с до сценария (тик и окно ≥ 100 сделок).
+    /// `run_tick` с `mk` для сигнала как в `run`, но с 100 заполняющими сделками на сетке 0,01 за 5 с до сценария (тик и окно ≥ 100 сделок).
     fn run_mk(
         &self,
         ex: &super::params::ExitCfg,
@@ -3372,7 +3479,18 @@ impl E2World {
             lx: 0,
             zone: 0,
         };
-        run_tick_mk(&self.syms, &[sg], Side::Long, ex, &self.port, &src, mk)
+        run_tick(
+            &self.syms,
+            &[sg],
+            Side::Long,
+            ex,
+            &self.port,
+            &src,
+            RunOpts {
+                mk,
+                ..RunOpts::default()
+            },
+        )
     }
 }
 
@@ -3860,7 +3978,7 @@ fn tl_trail_leg_pays_maker_fee_and_no_slippage_in_settle() {
         .collect();
     let out = sim_stream(&mut stream(ticks), base, Side::Long, NATR, &ex_tl(1)).expect("исход");
     assert_eq!(out.kind, ExitKind::Trail);
-    let st = settle_tick(&s, Side::Long, &out);
+    let st = settle_tick(&s, Side::Long, &out, NOTIONAL_U, true);
     let maker = |n: f64| n * 1.4 * 0.9 / 1e4;
     assert!(
         (st.gross - 0.5).abs() < 1e-9,
@@ -3907,15 +4025,17 @@ fn run_rng(
         pre: None,
         tk_ext: None,
     };
-    sim_fill_lc(
+    sim_fill(
         &mut stream(ticks),
         1000,
         s * px(100.0),
         side,
         NATR,
         ex,
-        Some(lc),
-        NOTIONAL_U,
+        FillOpts {
+            lc: Some(lc),
+            ..FillOpts::default()
+        },
     )
 }
 
@@ -4012,13 +4132,13 @@ fn tu_key_parses_validates_defaults_off_and_keeps_the_params_debug_string() {
     assert_eq!(p0.exit.tu_min, 0);
     assert!(!p0.exit.level_opts() && !p0.exit.lvl_exit_opts());
     // выключено — `Debug` ExitCfg без поля `tu_min` (meta.json базы байт в байт)
-    assert!(!format!("{:?}", p0.exit).contains("tu_min"));
+    assert!(!exit_text(&p0.exit).contains("tu_min"));
     let (_, p) = parse_variant("x tu=30").expect("разбор");
     assert_eq!(p.exit.tu_min, 30);
     assert!(p.exit.level_opts() && p.exit.lvl_exit_opts());
-    assert!(format!("{:?}", p.exit).ends_with("tl: 0, tu_min: 30 }"));
+    assert!(exit_text(&p.exit).ends_with("tl: 0, tu_min: 30 }"));
     let (_, p) = parse_variant("x nx=1 tu=15").expect("разбор");
-    assert!(format!("{:?}", p.exit).ends_with("cs_m_m: 0, tu_min: 15 }"));
+    assert!(exit_text(&p.exit).ends_with("cs_m_m: 0, tu_min: 15 }"));
     assert!(parse_variant("x tu=-1").is_err());
     let (_, p) = parse_variant("x tu=60").expect("разбор");
     assert!(
@@ -4204,7 +4324,7 @@ fn cons_range_is_causal_skips_holes_and_needs_half_the_window() {
 // ───────────────────────────── TK-660: вход по подтверждению E(k), опция `ek` ─────────────────────────────
 
 impl E2World {
-    /// `run_tick_ek` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
+    /// `run_tick` с `ek` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
     fn run_ek(
         &self,
         ex: &super::params::ExitCfg,
@@ -4237,7 +4357,18 @@ impl E2World {
                 zone: 0,
             })
             .collect();
-        super::tick::run_tick_ek(&self.syms, &sgs, Side::Long, ex, &self.port, &src, 0, ek)
+        super::tick::run_tick(
+            &self.syms,
+            &sgs,
+            Side::Long,
+            ex,
+            &self.port,
+            &src,
+            RunOpts {
+                ek,
+                ..RunOpts::default()
+            },
+        )
     }
 }
 
@@ -4474,7 +4605,7 @@ fn ek_trade_at_the_level_cancels_before_the_threshold_test() {
 // ───────────────────────────── TK-669: ключи `xb` / `fg` / `tpp` / `trp`, выход `takes` ─────────────────────────────
 
 impl E2World {
-    /// `run_tick_xb` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
+    /// `run_tick` с `xb` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
     fn run_xb(
         &self,
         ex: &super::params::ExitCfg,
@@ -4507,7 +4638,18 @@ impl E2World {
                 zone: 0,
             })
             .collect();
-        super::tick::run_tick_xb(&self.syms, &sgs, Side::Long, ex, &self.port, &src, 0, 0, xb)
+        super::tick::run_tick(
+            &self.syms,
+            &sgs,
+            Side::Long,
+            ex,
+            &self.port,
+            &src,
+            RunOpts {
+                xb,
+                ..RunOpts::default()
+            },
+        )
     }
 
     /// Порог `xb` (цена, лонг) по формуле `lp + lp·NATR·X/10³` для уровня 100,0 на сигнальной минуте мира.
@@ -4759,10 +4901,21 @@ fn fg_world(p: &Params, a: (f64, f64, f64, f64), keep: usize, back: f64) -> (Col
 fn fg_cands(c: Cols, p: &Params, side: Side) -> (Vec<usize>, [u64; 4]) {
     let s = sym(c);
     let lv = build_levels(&s, &p.sig.lv, side);
-    let mut cs = Vec::new();
-    let mut fgc = [0u64; 4];
-    candidates_fg(&s, &lv, &p.sig, side, &mut cs, &mut fgc);
+    let (cs, fgc) = cands_fg(&s, &lv, &p.sig, side);
     (cs.iter().map(|c| c.t as usize).collect(), fgc)
+}
+
+/// Кандидаты одного задания со счётчиками `fg` (`candidates_group` на группе из одного задания).
+fn cands_fg(
+    s: &Sym,
+    lv: &[super::levels::Level],
+    cfg: &super::params::SigCfg,
+    side: Side,
+) -> (Vec<super::tick::Cand>, [u64; 4]) {
+    let (mut outs, mut fg) = ([Vec::new()], [[0u64; 4]]);
+    candidates_group(s, lv, &[cfg], side, &mut outs, &mut fg, CandOpts::default());
+    let [o] = outs;
+    (o, fg[0])
 }
 
 fn fg_params(fg_m: i64) -> Params {
@@ -4889,8 +5042,8 @@ fn fg_key_parses_validates_and_stays_out_of_the_signal_cache_key_and_debug_strin
     let (_, p) = parse_variant("x fg=0.5").expect("разбор");
     assert_eq!(p.sig.fg_m, 500);
     assert!(parse_variant("x fg=-1").is_err());
-    assert!(!format!("{:?}", p0.sig).contains("fg_m"));
-    assert!(format!("{:?}", p.sig).ends_with(", fg_m: 500 }"));
+    assert!(!sig_text(&p0.sig).contains("fg_m"));
+    assert!(sig_text(&p.sig).ends_with(", fg_m: 500 }"));
     // ключ кэша сигналов: при fg = 0 текст не меняется, при fg ≠ 0 содержит значение
     assert!(!super::sigcache::cfg_key_text(&p0.sig).contains("fg_m"));
     assert!(super::sigcache::cfg_key_text(&p.sig).contains("fg_m=500"));
@@ -4928,6 +5081,7 @@ fn tpp_puts_the_take_ladder_in_percent_of_the_entry_price_not_in_natr() {
         Side::Long,
         NATR,
         &ex,
+        FillOpts::default(),
     );
     assert_eq!(out.takes, 2);
     assert_eq!(
@@ -4938,12 +5092,28 @@ fn tpp_puts_the_take_ladder_in_percent_of_the_entry_price_not_in_natr() {
     assert_eq!((out.legs[1].ms, out.legs[1].px), (30, px(112.0)));
     // tpp выкл.: 4 / 12 тысячных NATR (NATR = 0,5 %) — 102,0 / 106,0
     ex.tpp = false;
-    let out = sim_fill(&mut stream(ticks), 0, px(100.0), Side::Long, NATR, &ex);
+    let out = sim_fill(
+        &mut stream(ticks),
+        0,
+        px(100.0),
+        Side::Long,
+        NATR,
+        &ex,
+        FillOpts::default(),
+    );
     assert_eq!((out.legs[0].ms, out.legs[0].px), (10, px(102.0)));
     // шорт: цены зеркально, тейк на −4 %
     ex.tpp = true;
     let sh = vec![(10, 96.01, true), (20, 95.99, true)];
-    let out = sim_fill(&mut stream(sh), 0, -px(100.0), Side::Short, NATR, &ex);
+    let out = sim_fill(
+        &mut stream(sh),
+        0,
+        -px(100.0),
+        Side::Short,
+        NATR,
+        &ex,
+        FillOpts::default(),
+    );
     assert_eq!((out.takes, out.legs[0].px), (1, px(96.0)));
 }
 
@@ -4970,6 +5140,7 @@ fn takes_exit_closes_the_position_at_the_last_take_without_exit_latency_and_pays
         Side::Long,
         NATR,
         &ex,
+        FillOpts::default(),
     );
     assert_eq!(
         (out.kind, out.exit_ms, out.takes),
@@ -4978,7 +5149,7 @@ fn takes_exit_closes_the_position_at_the_last_take_without_exit_latency_and_pays
     assert_eq!(out.legs.len(), 2, "остатка нет — ноги выхода-тейкера нет");
     assert!(out.legs.iter().all(|l| l.maker && l.u == NOTIONAL_U / 2));
     assert_eq!(ExitKind::Takes.name(), "takes");
-    let st = settle_tick(&s, Side::Long, &out);
+    let st = settle_tick(&s, Side::Long, &out, NOTIONAL_U, true);
     assert!(
         (st.gross - (250.0 * 0.04 + 250.0 * 0.12)).abs() < 1e-6,
         "брутто: {}",
@@ -4993,7 +5164,15 @@ fn takes_exit_closes_the_position_at_the_last_take_without_exit_latency_and_pays
     );
     // q = 50: остаток 50 % не закрыт тейками — выход `takes` не включается (путь баз)
     ex.q_pct = 50;
-    let out = sim_fill(&mut stream(ticks), base, px(100.0), Side::Long, NATR, &ex);
+    let out = sim_fill(
+        &mut stream(ticks),
+        base,
+        px(100.0),
+        Side::Long,
+        NATR,
+        &ex,
+        FillOpts::default(),
+    );
     assert_ne!(out.kind, ExitKind::Takes);
     assert_eq!(out.takes, 2);
 }
@@ -5016,6 +5195,7 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
         Side::Long,
         NATR,
         &ex,
+        FillOpts::default(),
     );
     assert_eq!((out.kind, out.exit_ms, out.takes), (ExitKind::Trail, 50, 1));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(102.0)));
@@ -5030,12 +5210,21 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
         Side::Long,
         NATR,
         &off,
+        FillOpts::default(),
     );
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 60));
     // стоп −4 % работает до первого тейка
     ticks.truncate(2);
     ticks.push((25, 95.9, true));
-    let out = sim_fill(&mut stream(ticks), 0, px(100.0), Side::Long, NATR, &ex);
+    let out = sim_fill(
+        &mut stream(ticks),
+        0,
+        px(100.0),
+        Side::Long,
+        NATR,
+        &ex,
+        FillOpts::default(),
+    );
     assert_eq!(
         (out.kind, out.exit_ms, out.takes),
         (ExitKind::HardStop, 25, 0)
@@ -5046,7 +5235,7 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
 fn tpp_trp_keys_parse_validate_and_show_in_debug_only_when_on() {
     use super::params::parse_variant;
     let (_, p0) = parse_variant("x ew=5").expect("разбор");
-    let d = format!("{:?}", p0.exit);
+    let d = exit_text(&p0.exit);
     assert!(!d.contains("tpp") && !d.contains("trp"));
     let (_, p) =
         parse_variant("x n_tp=2 t_low=4 t_high=12 tpp=1 q=100 s=4 bm=2 trp=1 rr=2 rf=0 tt=0 e2=0")
@@ -5490,7 +5679,7 @@ fn e1t_key_parses_before_the_level_only_validates_and_keeps_the_params_string_at
     ] {
         let (_, p) = parse_variant(line).expect(line);
         assert_eq!(p.exit.e1t, t, "{line}");
-        assert!(format!("{:?}", p.exit).ends_with(&format!("e1t: {t} }}")));
+        assert!(exit_text(&p.exit).ends_with(&format!("e1t: {t} }}")));
     }
     let (_, p) = parse_variant("x ew=100 e1t=2").expect("разбор");
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
@@ -5769,9 +5958,9 @@ fn vx_hr_hw_parse_validate_and_defaults() {
     let (_, off) = super::params::parse_variant("x vx=0 hw=0").expect("разбор");
     assert!(super::cli::reject_tick_only(&off, "x").is_ok());
     // строка `params` (Debug) при выключенных ключах прежняя
-    assert!(!format!("{:?}", off.sig).contains("vx_pm"));
-    assert!(!format!("{:?}", off.sig).contains("hw_min"));
-    assert!(format!("{p:?}").contains("vx_pm: 800") && format!("{p:?}").contains("hw_min: 240"));
+    assert!(!sig_text(&off.sig).contains("vx_pm"));
+    assert!(!sig_text(&off.sig).contains("hw_min"));
+    assert!(fingerprint(&p).contains("vx_pm: 800") && fingerprint(&p).contains("hw_min: 240"));
 }
 
 #[test]
@@ -5798,7 +5987,15 @@ fn vx_hr_hw_share_level_state_and_group_equals_separate_passes() {
     let cfgs: Vec<&super::params::SigCfg> = ps.iter().map(|p| &p.sig).collect();
     let mut outs: Vec<Vec<super::tick::Cand>> = ps.iter().map(|_| Vec::new()).collect();
     let mut fg = vec![[0u64; 4]; ps.len()];
-    super::tick::candidates_group(&s, &lv, &cfgs, Side::Long, &mut outs, &mut fg);
+    candidates_group(
+        &s,
+        &lv,
+        &cfgs,
+        Side::Long,
+        &mut outs,
+        &mut fg,
+        CandOpts::default(),
+    );
     for (p, o) in ps.iter().zip(&outs) {
         let mut one = Vec::new();
         candidates(&s, &lv, &p.sig, Side::Long, &mut one);
@@ -5889,14 +6086,14 @@ fn zone_from_volatility_mirrors_for_short() {
 #[test]
 fn tk681_keys_default_off_validate_and_stay_out_of_fingerprints() {
     let base = Params::base();
-    assert!(format!("{:?}", base.sig).ends_with("fr_b_pm: 500 }"));
+    assert!(sig_text(&base.sig).ends_with("fr_b_pm: 500 }"));
     assert_eq!((base.sig.nf, base.sig.ev, base.sig.ea_m), (0, 0, 0));
     let k0 = super::sigcache::cfg_key_text(&base.sig);
     assert!(!k0.contains("nf=") && !k0.contains("ev="));
     let p = z_params("nf=5");
-    assert!(format!("{:?}", p.sig).ends_with(", nf: 5 }"));
+    assert!(sig_text(&p.sig).ends_with(", nf: 5 }"));
     let q = z_params("ev=6 ea=0.5 el=0.1 eh=0.6");
-    assert!(format!("{:?}", q.sig).ends_with(", ev: 6, ea_m: 500, el_pm: 100, eh_pm: 600 }"));
+    assert!(sig_text(&q.sig).ends_with(", ev: 6, ea_m: 500, el_pm: 100, eh_pm: 600 }"));
     let key = |line: &str| super::sigcache::cfg_key_text(&z_params(line).sig);
     let keys = [
         key(""),
@@ -6015,9 +6212,9 @@ fn sm_floor_applies_to_nx_and_cw() {
 fn sm_key_default_off_validates_and_stays_out_of_fingerprint() {
     let base = Params::base();
     assert_eq!(base.exit.sm_pm, 0);
-    assert!(!format!("{:?}", base.exit).contains("sm_pm"));
+    assert!(!exit_text(&base.exit).contains("sm_pm"));
     let p = z_params("sl=1 sm=0.2");
-    assert!(format!("{:?}", p.exit).ends_with(", sm_pm: 200 }"));
+    assert!(exit_text(&p.exit).ends_with(", sm_pm: 200 }"));
     for ok in ["nx=1 sm=0.2", "cw=60 cl=1 ch=3 sm=0.2"] {
         assert!(
             super::params::parse_variant(&format!("x {ok}")).is_ok(),
@@ -6102,7 +6299,15 @@ fn prio_run(
         });
     }
     super::tick::sort_tsigs(&mut v);
-    run_tick(&w.syms, &v, Side::Long, &w.ex, port, &MemSrc(m))
+    run_tick(
+        &w.syms,
+        &v,
+        Side::Long,
+        &w.ex,
+        port,
+        &MemSrc(m),
+        RunOpts::default(),
+    )
 }
 
 #[test]
@@ -6271,7 +6476,7 @@ mod rp_tests;
 
 #[test]
 fn candidates_group_equals_separate_passes() {
-    use super::tick::{candidates_group, level_state_key};
+    use super::tick::level_state_key;
     let mut c = level_world();
     // подходы к уровню 100 на разной глубине, оборот появляется с минуты BORN+61, затем ложный пробой с запретом
     set(&mut c, BORN + 60, 99.85, 99.95, 99.84, 99.90);
@@ -6301,14 +6506,20 @@ fn candidates_group_equals_separate_passes() {
         let refs: Vec<&super::params::SigCfg> = cfgs.iter().collect();
         let mut outs = vec![Vec::new(); cfgs.len()];
         let mut fgs = vec![[0u64; 4]; cfgs.len()];
-        candidates_group(&s, &lv, &refs, Side::Long, &mut outs, &mut fgs);
+        candidates_group(
+            &s,
+            &lv,
+            &refs,
+            Side::Long,
+            &mut outs,
+            &mut fgs,
+            CandOpts::default(),
+        );
         let row = |v: &[super::tick::Cand]| -> Vec<(u32, u32, i64, i64)> {
             v.iter().map(|x| (x.t, x.level, x.lp, x.far)).collect()
         };
         for (k, cfg) in cfgs.iter().enumerate() {
-            let mut one = Vec::new();
-            let mut fg = [0u64; 4];
-            candidates_fg(&s, &lv, cfg, Side::Long, &mut one, &mut fg);
+            let (one, fg) = cands_fg(&s, &lv, cfg, Side::Long);
             assert_eq!(row(&outs[k]), row(&one), "задание {k}, fg {fg_m}");
             assert_eq!(fgs[k], fg, "счётчики fg, задание {k}, fg {fg_m}");
         }

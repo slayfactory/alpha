@@ -3,6 +3,7 @@
 //! `meta.json`; общий `<out>/summary.csv`.
 
 use super::data::{self, Sym, HALF_DAYS, START_DAY};
+use super::fingerprint::fingerprint;
 use super::levels::{build_levels, Level};
 use super::params::{parse_variant, LevelCfg, Params, SigCfg};
 use super::portfolio::{self, settle, PortResult};
@@ -214,12 +215,12 @@ pub enum GraphCommand {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Граф → строка ключей (отличия от витрины) и `Debug` параметров; `--keys` — поверх графа, как строка варианта.
+    /// Граф → строка ключей (отличия от витрины) и отпечаток параметров (`fingerprint`); `--keys` — поверх графа, как строка варианта.
     Lower {
         graph: PathBuf,
         #[arg(long, default_value = "", allow_hyphen_values = true)]
         keys: String,
-        /// TK-776 V1: печатать только строку ключей (для страницы и ворот), без `Debug`.
+        /// TK-776 V1: печатать только строку ключей (для страницы и ворот), без отпечатка.
         #[arg(long)]
         print_keys: bool,
     },
@@ -252,7 +253,7 @@ fn graph_cmd(cmd: GraphCommand) -> Result<()> {
             let (_, p) = parse_variant(&format!("g {keys}"))?;
             let text = graph::export(&p, &name, &side, &keys)?;
             let back = graph::lower(&serde_json::from_str(&text)?)?;
-            if format!("{back:?}") != format!("{p:?}") || back != p {
+            if fingerprint(&back) != fingerprint(&p) || back != p {
                 bail!("граф: выгрузка → опускание не равно ключам (ошибка выгрузки)");
             }
             fs::write(&out, text).with_context(|| out.display().to_string())?;
@@ -273,7 +274,7 @@ fn graph_cmd(cmd: GraphCommand) -> Result<()> {
             let (_, p) = parse_variant_on(&format!("g {keys}"), &base)?;
             println!("{}", graph::keys_line(&p)?);
             if !print_keys {
-                println!("{p:?}");
+                println!("{}", fingerprint(&p));
             }
             Ok(())
         }
@@ -340,6 +341,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             }),
             keep_orders,
             graph.as_deref(),
+            &super::run_env::RunEnv::from_env()?,
         ),
         BreakoutCommand::Grid {
             cache,
@@ -680,7 +682,7 @@ fn run(
         let mut rows = Vec::new();
         let mut meta = serde_json::Map::new();
         meta.insert("id".into(), id.clone().into());
-        meta.insert("params".into(), format!("{p:?}").into());
+        meta.insert("params".into(), fingerprint(p).into());
         for side in [Side::Long, Side::Short] {
             let sg = get_sigs(&lc, &sc, &syms, &p.sig, side, inner);
             let r = portfolio::run(&syms, &sg.0, side, &p.exit, &p.port);
