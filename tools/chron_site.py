@@ -51,7 +51,7 @@ article.body{overflow-wrap:anywhere}
 
 
 # доля ошибок авторазметки разделов — по последнему замеру проверяющего (TK-818); пока замера нет — «N»
-SEC_ERR_PCT = "N"
+SEC_ERR_PCT = "15"
 SEC_ERR_LABEL = '<span class="ft" title="Правка вручную: chron.py sections set L-N «раздел»">разделы проставлены автоматически, ошибок ≈ %s %%</span>' % SEC_ERR_PCT
 
 
