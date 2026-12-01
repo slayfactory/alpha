@@ -57,3 +57,24 @@ def test_breakeven_one_and_two_lots():
     two = [f(0, "e1", 25119488, 250_000_000), f(1, "e2", 25059494, 250_000_000)]
     x = FP.breakeven(two, fees)
     assert 250 * (1 - x / 0.25119488) + 250 * (1 - x / 0.25059494) == pytest.approx(fees)
+
+
+def test_jw_line_lot_el():
+    # jw: лот 1 — лот линии `el` (вместо e1), вторая часть e2; обе вышли по возврату к уровню
+    rows = [f(0, "el", 100_000_000, 250_000_000), f(1, "e2", 99_000_000, 250_000_000), f(0, "rt", 99_500_000, 250_000_000), f(1, "rt", 99_500_000, 250_000_000)]
+    px, g, n = FP.exit_px(rows)
+    assert n == 2 and px == pytest.approx(0.995)
+    assert g == pytest.approx(250 * (1 - 99.5 / 100) + 250 * (1 - 99.5 / 99))
+    assert FP.breakeven(rows, 0.3) == pytest.approx((500 - 0.3) / (250 / 1.0 + 250 / 0.99))
+
+
+def test_gk_ladder_steps():
+    # gk: e1 (лот 0) + ступени g2 (лот 3, исполнена) и g3 (лот 4, снята); размеры ступеней свои; выход — стоп обеих
+    rows = [f(0, "e1", 100_000_000, 200_000_000), f(3, "g2", 101_000_000, 100_000_000), f(4, "g3", 102_000_000, 50_000_000, "cancel"),
+            f(0, "stop", 104_000_000, 200_000_000), f(3, "stop", 104_000_000, 100_000_000)]
+    assert FP.is_entry("g2") and FP.is_entry("g8") and FP.is_entry("el") and not FP.is_entry("take1") and not FP.is_entry("trail_limit")
+    px, g, n = FP.exit_px(rows)
+    assert n == 2 and px == pytest.approx(1.04)
+    assert g == pytest.approx(200 * (1 - 104 / 100) + 100 * (1 - 104 / 101))
+    x = FP.breakeven(rows, 0.2)
+    assert 200 * (1 - x / 1.0) + 100 * (1 - x / 1.01) == pytest.approx(0.2)

@@ -10,7 +10,12 @@
 """
 from __future__ import annotations
 
-ENTRY_ROLES = ("e1", "e2")
+ENTRY_ROLES = ("e1", "e2", "el")      # роли входа журнала (src/breakout/orders.rs role_name): e1, e2; el — лот линии `jw` (TK-773b, вместо e1)
+
+
+def is_entry(role):
+    """Вход: e1, e2, el и ступени лесенки `gk` g2…g8 (TK-808, лот j + 1); выходных ролей на «g» нет."""
+    return role in ENTRY_ROLES or (role[:1] == "g" and role[1:].isdigit())
 GROSS_TOL = 1e-4        # $ движка: `gross` в trades.csv — 6 знаков, цены — e8
 
 
@@ -18,7 +23,7 @@ def entries(orows):
     """Вошедшие части сделки: часть → (цена входа e8, size_u)."""
     ent = {}
     for r in orows:
-        if r["event"] == "fill" and r["role"] in ENTRY_ROLES:
+        if r["event"] == "fill" and is_entry(r["role"]):
             lot = int(r["lot"])
             assert lot not in ent, ("часть вошла дважды", lot)
             ent[lot] = (int(r["px_e8"]), int(r["size_u"]))
@@ -38,7 +43,7 @@ def exit_px(orows):
     q = qx = g = 0.0
     out = {}
     for r in orows:
-        if r["event"] != "fill" or r["role"] in ENTRY_ROLES:
+        if r["event"] != "fill" or is_entry(r["role"]):
             continue
         lot = int(r["lot"])
         assert lot in ent, ("выход части без входа", lot, r["role"])
