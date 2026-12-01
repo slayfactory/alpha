@@ -31,7 +31,7 @@ VERDICTS = ("работает", "не работает", "не ясно", "оп�
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 11
 # почему у записи нет чисел (TK-661): строка metric_gap — объяснение пробела в БД, не в карточке
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -249,6 +249,61 @@ CREATE TABLE file_move(
 CREATE TRIGGER file_move_noupdate BEFORE UPDATE ON file_move BEGIN SELECT RAISE(ABORT, 'chron: переносы файлов только добавляются'); END;
 CREATE TRIGGER file_move_nodelete BEFORE DELETE ON file_move BEGIN SELECT RAISE(ABORT, 'chron: переносы файлов только добавляются'); END;
 """
+# вердикты по признакам (TK-693): единица = признак «Признаки» или вкладка; правило и константы — kb/task/TK-693.md; таблицы только добавляются
+INFLV_DDL = """
+CREATE TABLE infl_vrun(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_key TEXT NOT NULL UNIQUE,            -- sha1(код + константы + прогоны infl + прогоны J): тот же ключ — тот же вердикт, повтор не пишется
+  created TEXT NOT NULL,                   -- GMT+4
+  rule TEXT NOT NULL,                      -- sha1[:10] текста правила (карточка kb/task/TK-693.md, раздел «Вердикт по признакам»)
+  params TEXT NOT NULL,                    -- JSON: константы (назначено), сид и число повторов знак-флипа
+  infl_runs TEXT NOT NULL,                 -- JSON {"сторона:k": прогон infl_run}
+  mass TEXT, git_sha TEXT, note TEXT,
+  summary TEXT);                           -- JSON: числа вердиктов и случайный фон (знак-флип) по сторонам
+CREATE TABLE infl_vunit(
+  vrun INTEGER NOT NULL REFERENCES infl_vrun(id), side TEXT NOT NULL CHECK (side IN ('long','short')), kind TEXT NOT NULL CHECK (kind IN ('feat','tab')),
+  unit TEXT NOT NULL, name TEXT, verdict TEXT NOT NULL, reason TEXT,
+  n_axes INTEGER, n INTEGER, n_j INTEGER, levels_vote TEXT,
+  d_usd REAL, d_dd REAL, dj_usd REAL, dj_dd REAL, jsub_usd REAL, all_j_usd REAL, sign_a INTEGER, sign_b INTEGER, sign_j INTEGER,
+  sel_n INTEGER, sel_usd REAL, sel_dd REAL,
+  PRIMARY KEY(vrun, side, kind, unit)) WITHOUT ROWID;
+CREATE TABLE infl_vlevel(
+  vrun INTEGER NOT NULL REFERENCES infl_vrun(id), side TEXT NOT NULL, kind TEXT NOT NULL, unit TEXT NOT NULL, k INTEGER NOT NULL, grid TEXT NOT NULL,
+  n INTEGER, n_axes INTEGER, d_usd REAL, d_a REAL, d_b REAL, d_dd REAL, share_pos REAL, share_neg REAL, excess REAL, vote TEXT,
+  n_j INTEGER, dj_usd REAL, dj_dd REAL, share_j_pos REAL, share_j_neg REAL, jsub_usd REAL,
+  PRIMARY KEY(vrun, side, kind, unit, k, grid)) WITHOUT ROWID;
+"""
+INFLV_TABLES = ("infl_vrun", "infl_vunit", "infl_vlevel")
+
+
+def inflv_triggers(tables):
+    return "".join(
+        "CREATE TRIGGER %s_noupdate BEFORE UPDATE ON %s BEGIN SELECT RAISE(ABORT, 'chron: вердикты по признакам только добавляются (прогон — новой строкой)'); END;\n"
+        "CREATE TRIGGER %s_nodelete BEFORE DELETE ON %s BEGIN SELECT RAISE(ABORT, 'chron: вердикты по признакам только добавляются'); END;\n" % (x, x, x, x) for x in tables)
+
+
+INFLV_TRIGGERS = inflv_triggers(INFLV_TABLES)
+MIGRATE[10] = INFLV_DDL + INFLV_TRIGGERS
+# v11 (TK-693, поправка 2): единица «key» (ключ движка), источник (движок / фильтр / смесь) и кандидат в базу у единицы, размер на половинах A / B и на J у уровня.
+# Таблицы единиц и уровней пересоздаются; миграция останавливается, если в них уже есть строки (на момент записи вердиктов в БД нет)
+INFLV_DDL11 = """
+CREATE TABLE infl_vunit(
+  vrun INTEGER NOT NULL REFERENCES infl_vrun(id), side TEXT NOT NULL CHECK (side IN ('long','short')), kind TEXT NOT NULL CHECK (kind IN ('feat','tab','key')),
+  unit TEXT NOT NULL, name TEXT, verdict TEXT NOT NULL, reason TEXT,
+  n_axes INTEGER, n INTEGER, n_j INTEGER, levels_vote TEXT,
+  d_usd REAL, d_dd REAL, dj_usd REAL, dj_dd REAL, jsub_usd REAL, all_j_usd REAL, sign_a INTEGER, sign_b INTEGER, sign_j INTEGER,
+  sel_n INTEGER, sel_usd REAL, sel_dd REAL,
+  src TEXT, cand TEXT,                     -- источник единицы (движок / фильтр / смесь); кандидат в базу у ключей: пусто / «кандидат (J подтверждает)» / «кандидат (без J)»
+  PRIMARY KEY(vrun, side, kind, unit)) WITHOUT ROWID;
+CREATE TABLE infl_vlevel(
+  vrun INTEGER NOT NULL REFERENCES infl_vrun(id), side TEXT NOT NULL, kind TEXT NOT NULL, unit TEXT NOT NULL, k INTEGER NOT NULL, grid TEXT NOT NULL,
+  n INTEGER, n_axes INTEGER, d_usd REAL, d_a REAL, d_b REAL, d_dd REAL, share_pos REAL, share_neg REAL, excess REAL, vote TEXT,
+  n_j INTEGER, dj_usd REAL, dj_dd REAL, share_j_pos REAL, share_j_neg REAL, jsub_usd REAL,
+  r_a REAL, r_b REAL, r_j REAL,            -- размер Σ|Δ| / Σ|Σ $ опоры| на ногах A, B, J
+  PRIMARY KEY(vrun, side, kind, unit, k, grid)) WITHOUT ROWID;
+"""
+MIGRATE[11] = ("CREATE TABLE inflv_v11_guard(x INTEGER CHECK (x = 0));\nINSERT INTO inflv_v11_guard SELECT count(*) FROM infl_vunit;\nDROP TABLE inflv_v11_guard;\n"
+               "DROP TABLE infl_vlevel;\nDROP TABLE infl_vunit;\n" + INFLV_DDL11 + inflv_triggers(("infl_vunit", "infl_vlevel")))
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
 
@@ -390,12 +445,17 @@ def connect(path, ro=False):
         v = conn.execute("PRAGMA user_version").fetchone()[0]
         if v < SCHEMA_VERSION:
             conn.execute("BEGIN IMMEDIATE")
-            v = conn.execute("PRAGMA user_version").fetchone()[0]
-            for ver in range(v + 1, SCHEMA_VERSION + 1):
-                for stmt in split_sql(MIGRATE[ver]):
-                    conn.execute(stmt)
-            conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
-            conn.execute("COMMIT")
+            try:
+                v = conn.execute("PRAGMA user_version").fetchone()[0]
+                for ver in range(v + 1, SCHEMA_VERSION + 1):
+                    for stmt in split_sql(MIGRATE[ver]):
+                        conn.execute(stmt)
+                conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
+                conn.execute("COMMIT")
+            except BaseException:      # отказ шага миграции (например, защита v11): откатить и отпустить файл
+                conn.execute("ROLLBACK")
+                conn.close()
+                raise
         conn.execute("PRAGMA synchronous=FULL")
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
@@ -1281,7 +1341,7 @@ class Store:
         for t in ("entry_immutable", "entry_nodelete", "psec_locked", "psec_nodelete", "link_nodelete", "link_noupdate",
                   "psec_flag_noupdate", "psec_flag_nodelete", "metric_noupdate", "metric_nodelete", "psec_num_noupdate", "psec_num_nodelete",
                   "metric_gap_noupdate", "metric_gap_nodelete", "metric_fix_noupdate", "metric_fix_nodelete",
-                  "file_move_noupdate", "file_move_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES for w in ("noupdate", "nodelete"))):
+                  "file_move_noupdate", "file_move_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
             if t not in trig:
                 issues.append("нет триггера %s" % t)
         for src, dst, rel in self.c.execute("SELECT src, dst, rel FROM link").fetchall():
