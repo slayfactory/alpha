@@ -770,6 +770,17 @@ class TestRelink(Base):
             self.assertEqual(chron.move_path(p, mv), want, p)
         with self.assertRaises(chron.ChronError):
             chron.move_path("a/b", [("a/", "c/"), ("c/", "a/")])
+        # TK-819: перенос туда и обратно — не ошибка проверки: файл ищется по всей цепочке
+        cyc = [("a/f.json", "z/f.json"), ("z/", "a/")]
+        self.assertEqual(chron.move_chain("a/f.json", cyc), ["a/f.json", "z/f.json"])
+        self.assertEqual(chron.move_chain("a/f.json:3", cyc), ["a/f.json", "z/f.json"])
+        self.assertEqual(chron.move_chain("q/g", cyc), ["q/g"])
+        git_a = type("G", (), {"file_ok": staticmethod(lambda x: x in ("a/f.json", "z/f.json"))})
+        git_z = type("G", (), {"file_ok": staticmethod(lambda x: x == "z/f.json")})
+        git_0 = type("G", (), {"file_ok": staticmethod(lambda x: False)})
+        self.assertTrue(chron.file_present(git_a, "a/f.json", cyc))
+        self.assertTrue(chron.file_present(git_z, "a/f.json", cyc))
+        self.assertFalse(chron.file_present(git_0, "a/f.json", cyc))
         self.assertEqual(chron.norm_move(r"./docs\a.md", "docs/b.md"), ("docs/a.md", "docs/b.md"))
         for bad in (("a/", "b"), ("", "b"), ("a", "a/")):
             with self.assertRaises(chron.ChronError):
@@ -1120,6 +1131,107 @@ class TestMetricSpec(unittest.TestCase):
         self.assertTrue(g.at(self.old, "docs/old.json"))
         self.assertFalse(g.at(self.old, "docs/none.json"))
         self.assertFalse(g.at(None, "docs/old.json"))
+
+
+class TestSectionsConfig(Base):
+    """TK-818: раздел «Конфига» у записей — ключи keys.tsv, слова заголовка, ручной выбор, вид «По разделам», фильтр, страница."""
+    KM = {"sl": "Выход", "tr": "Выход", "ek": "Вход", "ms": "Уровень", "best": "Сигнал и фильтры", "max_pos": "Портфель", "p": "Уровень", "m": "Вход"}
+
+    def ctx(self):
+        return {"keymap": self.KM, "p42_tasks": ["TK-900"]}
+
+    def test_key_mentions(self):
+        f = chron.key_mentions("стоп `sl=0.5`, вход ek=2, фильтр max_pos, p = 0,03, best из пяти, «ключ ms»", self.KM)
+        self.assertEqual(f, {"sl": "tight", "ek": "tight", "max_pos": "bare", "ms": "named"})   # p-value и «best» — не ключи
+        self.assertEqual(chron.key_mentions("p=3", self.KM), {"p": "tight"})
+        self.assertEqual(chron.key_mentions("в `m` и `p` буквы текста", self.KM), {})            # одни короткие имена без надёжного ключа — ничего
+
+    def test_varied_keys_and_words(self):
+        """TK-818, проверяющий FIX: перечень настроек / база R2 / клетка не считаются; ключ — только если запись его меняет; слова-двусмысленности отброшены."""
+        km, vk = self.KM, lambda t, h="": set(chron.varied_keys(t, h, self.KM)[0])
+        self.assertEqual(vk("база R2: `sl=0.5 tp=2 ek=1 ms=3`"), set())                      # перечень настроек базы
+        self.assertEqual(vk("клетка: sl 0.5 tp 2 ek 1 ms 3", "заголовок"), set())            # «ключ число» подряд — дамп клетки
+        self.assertEqual(vk("sl=0.5 в базе", "стоп sl=1 вместо базы"), {"sl"})                  # назван в заголовке
+        self.assertEqual(vk("sl=0.5 и sl=1; ek=2"), {"sl"})                                  # ≥ 2 значения; ek с одним — нет
+        self.assertEqual(vk("перебор ek=1,2,3 и tr=4; max_pos ∈ {2,3}"), {"ek", "max_pos"})   # перечисление значений / сетка; tr с одним значением — нет
+        self.assertEqual(vk("ось ms и ключ max_pos"), {"ms", "max_pos"}); self.assertEqual(vk("в тексте max_pos"), set())                                # названы без значений
+        self.assertEqual(vk("поправка Холм m=12, p=0.03"), set())                              # Холм m — число гипотез
+        self.assertEqual(vk("`bm` как в v1"), set())                                           # одно упоминание — не предмет записи
+        w = lambda sec, t: any(rx.search(t) for n, rx in chron.SEC_WORDS if n == sec)
+        self.assertFalse(w("Выход", "выходы TK-596 и выход прогона"))                          # «выходы» = выводы
+        self.assertTrue(w("Выход", "новый выход по стопу"))
+        self.assertFalse(w("Вход", "ход до входа и после входа, фильтр входа"))                # момент / предмет фильтра, не правило входа
+        self.assertTrue(w("Вход", "правило входа"))
+        self.assertIsNone(chron.COST_TERMS.search("фандинг как размер; выше комиссии; ниже комиссии"))
+        self.assertTrue(chron.COST_TERMS.search("плата за фандинг и комиссия по тарифу"))
+
+    def test_v3_one_letter_meta_time_cost(self):
+        """TK-818 повтор проверяющего: однобуквенные ключи, мета-разборы, «после выхода» / задержка, издержки только когда меняются, «портфельный режим»."""
+        km, vk = self.KM, lambda t, h="": set(chron.varied_keys(t, h, self.KM)[0])
+        hk = lambda t: {h[0] for h in chron.key_hits(t, km)}
+        self.assertEqual(hk("m=3 и p=2; tl=k; n_ok(m=2, D); c = 2"), {"m", "p"})                 # `m=3`, `p=2` — ключи; `m=2` внутри вызова n_ok(…), `tl=k`, `c = 2` — формулы / заглушки
+        self.assertEqual(vk("`m=3` и `m=5`"), {"m"})                                             # два значения
+        self.assertEqual(vk("Ось `p`: лонг p = 2 и ключ max_pos"), {"p", "max_pos"})              # «Ось `p`» — названный
+        self.assertEqual(vk("`p` буква и max_pos"), set())                                       # одно упоминание
+        c = self.ctx()
+        got = lambda n: [x["section"] for x in self.st.get(n)["sections"]]
+        a = self.st.add_entry(entry("TK-9: задержка 200 мс на вход", project="П-42"), [], secctx=c)
+        b = self.st.add_entry(entry("TK-9: влияние осей на прибыль", project="П-42", body="`sl=0.5` `sl=1` ek=1,2 max_pos=3,4"), [], secctx=c)
+        d = self.st.add_entry(entry("TK-9: ответ через 4 мс после выхода", project="П-42"), [], secctx=c)
+        e = self.st.add_entry(entry("TK-9: в портфельном режиме, комиссия после стопа", project="П-42"), [], secctx=c)
+        f = self.st.add_entry(entry("TK-9: фильтр режима BTC", project="П-42", body="`s` = +1 лонг, −1 шорт"), [], secctx=c)
+        g = self.st.add_entry(entry("TK-9: стресс", project="П-42", body="При slip +2 бп Шарп 0,5"), [], secctx=c)
+        self.assertEqual(got(a), ["Исполнение и издержки"])                                      # вход рядом с задержкой — издержки
+        self.assertEqual(got(b), ["—"])                                                          # мета-разбор по осям: ключи тела — «вся конфигурация»
+        self.assertEqual(self.st.get(b)["sections"][0]["keys"], "вся конфигурация")
+        self.assertEqual(got(d), ["Исполнение и издержки"])                                      # «после выхода» — время, мс — задержка
+        self.assertEqual(got(e), ["Выход"])                                                      # «портфельный режим» — не Портфель, «комиссия после стопа» — не издержки; «стопа» — слово Выхода
+        self.assertEqual(got(f), ["Сигнал и фильтры"])                                           # слова заголовка считаются, `s` без числа — нет
+        self.assertEqual(got(g), ["Исполнение и издержки"])                                      # сдвиг slip +N бп в теле
+        self.assertIsNone(chron.COST_TERMS.search("после комиссии; вход+комиссии; выше комиссии"))
+        self.assertTrue(chron.COST_TERMS.search("комиссия ×2") and chron.COST_TERMS.search("+2 бп к комиссии"))
+
+    def test_tag_scope_words_and_manual(self):
+        c = self.ctx()
+        a = self.st.add_entry(entry("sl=0.5 и ek=2", project="П-42"), [], secctx=c)
+        b = self.st.add_entry(entry("sl=0.5 в другом проекте", project="П-40"), [], secctx=c)
+        w = self.st.add_entry(entry("тейк и трейл", project="П-42"), [], secctx=c)
+        t = self.st.add_entry(entry("комиссия по тарифу", project="П-40"), [], secctx=c)
+        k = self.st.add_entry(entry("карточка П-42", task="TK-900", body="варьируем sl=0.5 и sl=1, а также ключ m"), [], secctx=c)
+        got = lambda n: [(x["section"], x["source"]) for x in self.st.get(n)["sections"]]
+        self.assertEqual(got(a), [("Вход", "auto"), ("Выход", "auto")])
+        self.assertEqual(got(b), [("—", "auto")])                                  # вне П-42 ключи не читаются
+        self.assertEqual(got(w), [("Выход", "auto")])
+        self.assertEqual(got(t), [("Исполнение и издержки", "auto")])
+        self.assertEqual([x for x, _ in got(k)], ["Вход", "Выход"])                # задача с карточкой П-42
+        d = self.st.add_entry(entry("исправление sl=1", kind="correction", corrects=a, project="П-42"), [], secctx=c)
+        self.assertTrue(all("из " + a in x["keys"] for x in self.st.get(d)["sections"]))   # correction берёт раздел исправляемой
+        self.st.sections_set(a, ["Уровень"])
+        rows = self.st.query({"section": "Уровень"})["rows"]
+        self.assertEqual([r["id"] for r in rows], [int(a[2:])])                    # ручной выбор действует вместо auto
+        self.assertEqual(self.st.query({"section": "Вход"})["total"], 1 + 1)       # k (auto) и d (из a: Вход) — a ушла в «Уровень» вручную, d сохранила auto
+        with self.assertRaises(chron.ChronError):
+            self.st.sections_set(a, ["Неизвестный"])
+
+    def test_view_filter_page(self):
+        c = self.ctx()
+        self.st.add_entry(entry("sl=0.5", project="П-42", verdict="не работает", task="TK-900"), [], secctx=c)
+        self.st.add_entry(entry("sl=1", project="П-42", verdict="работает", task="TK-901"), [], secctx=c)
+        self.st.add_entry(entry("ничего", project="П-40"), [], secctx=c)
+        v = self.st.sections_view()
+        by = {b["section"]: b for b in v["sections"]}
+        self.assertEqual(by["Выход"]["n"], 2)
+        self.assertEqual(by["Выход"]["verdicts"], {"не работает": 1, "работает": 1})
+        self.assertEqual([r["task"] for r in by["Выход"]["latest"]], ["TK-901", "TK-900"])
+        self.assertEqual(by["—"]["n"], 1)
+        self.assertEqual(v["untagged"], 0)
+        self.assertIn("Выход", self.st.facets()["sections"])
+        site = chron_site.Site(self.db, None)
+        page = site.sections_view()
+        self.assertIn("По разделам", page)
+        self.assertIn("разделы проставлены автоматически, ошибок ≈", site.index({}))
+        self.assertRegex(page, r"Выход</a> <span class=\"ft\">2 записей · 2 вердиктов · 2 задач")
+        gc.collect()  # связь Site (ro) держит файл на Windows
 
 
 if __name__ == "__main__":

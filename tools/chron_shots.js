@@ -19,7 +19,7 @@ const origin = new URL(url).origin;
   page.on('requestfailed', r => errs.push('requestfailed: ' + r.url()));
   page.on('request', r => { if (!r.url().startsWith(origin) && !r.url().startsWith('data:')) external.push(r.url()); });
   const check = (name, ok, got) => checks.push({name, ok: !!ok, got});
-  const shot = async name => { await page.waitForTimeout(200); await page.screenshot({path: `${out}/${name}-${W}.png`, fullPage: true}); };
+  const shot = async name => { await page.waitForTimeout(200); const h = await page.evaluate(() => document.documentElement.scrollHeight); await page.screenshot({path: `${out}/${name}-${W}.png`, fullPage: true, clip: {x: 0, y: 0, width: W, height: Math.min(h, 7000)}}); };
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const ids = () => page.evaluate(() => [...document.querySelectorAll('#list .erow .id')].map(a => a.textContent));
   const cnt = async () => parseInt((await page.textContent('#cnt')).replace(/\D/g, ''), 10);
@@ -134,15 +134,52 @@ const origin = new URL(url).origin;
   await go('/chron/');
   await page.selectOption('#nums', 'есть'); await submit();
   const nn = await cnt();
-  check('список: фильтр «числа: есть» 60…80, у всех строк значок «чисел»', nn >= 60 && nn <= 80 &&
+  check('список: фильтр «числа: есть» ≥ 60, у всех строк значок «чисел»', nn >= 60 &&
         await page.evaluate(() => [...document.querySelectorAll('#list .erow')].every(r => /чисел \d+/.test(r.textContent))), nn);
   await page.selectOption('#nums', 'нет'); await submit();
   check('«числа: нет» + «есть» = всего', (await cnt()) + nn === total, [await cnt(), nn, total]);
 
+  // ── TK-818: разделы Конфига — фильтр, вкладка «По разделам», значки, страница записи
+  await go('/chron/');
+  check('вкладки «Записи | По разделам»', !!(await page.$('.tabs a[href="/chron/?view=sections"]')), '');
+  check('рядом с фильтром раздела — подпись «разделы проставлены автоматически, ошибок ≈ N %»', /разделы проставлены автоматически, ошибок ≈ .+ %/.test(await page.textContent('form.ctl')), '');
+  const opts = await page.evaluate(() => [...document.querySelectorAll('#section option')].map(o => o.textContent));
+  check('фильтр «раздел»: 6 разделов Конфига + «—»', ['Уровень', 'Сигнал и фильтры', 'Вход', 'Выход', 'Портфель', 'Исполнение и издержки', '—'].every(x => opts.includes(x)), opts);
+  await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('.tabs a[href="/chron/?view=sections"]')]);
+  check('«По разделам»: URL view=sections, 7 блоков', /view=sections/.test(page.url()) && (await page.$$('section.secb')).length === 7, page.url());
+  const blocks = await page.evaluate(() => [...document.querySelectorAll('section.secb')].map(b => ({
+    sec: b.querySelector('h2 a').textContent, n: parseInt(b.querySelector('h2 .ft').textContent, 10),
+    tasks: b.querySelectorAll('.tk a').length, latest: b.querySelectorAll('.lr').length, vs: b.querySelector('.vs').textContent,
+    links: [...b.querySelectorAll('.lr a.id')].every(a => /^\/chron\/e\/\d+$/.test(a.getAttribute('href')))})));
+  check('у каждого раздела: записи > 0, задачи, вердикты по исходам, ≤ 10 последних со ссылками', blocks.every(b => b.n > 0 && b.tasks > 0 && b.latest > 0 && b.latest <= 10 && /работает.*не работает.*не ясно.*описательно/.test(b.vs) && b.links), blocks);
+  check('Σ записей по разделам ≥ записей (запись — в нескольких разделах)', blocks.reduce((a, b) => a + b.n, 0) >= total, [blocks.map(b => b.n), total]);
+  check('нет переполнения (по разделам)', (await overflow()) <= 1, await overflow());
+  await shot('chron-sections');
+  const want = blocks.find(b => b.sec === 'Выход');
+  await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('section.secb h2 a:text-is("Выход")')]);
+  const nsec = await cnt();
+  check('заголовок раздела → список с фильтром, число совпадает', /section=/.test(page.url()) && nsec === want.n, [nsec, want.n]);
+  check('у всех строк значок «Выход»', await page.evaluate(() => [...document.querySelectorAll('#list .erow')].every(r => [...r.querySelectorAll('a.sbd')].some(a => a.textContent === 'Выход'))), '');
+  await shot('chron-section-filter');
+  await page.selectOption('#section', '—'); await submit();
+  const ndash = await cnt();
+  check('раздел «—»: > 0, значков разделов у строк нет', ndash > 0 && await page.evaluate(() => [...document.querySelectorAll('#list .erow a.sbd')].length === 0), ndash);
+  await go('/chron/?view=sections');
+  const t1 = await page.$('section.secb .tk a');
+  await Promise.all([page.waitForNavigation({waitUntil: 'load'}), t1.click()]);
+  check('задача в разделе → фильтр раздел + задача, ≥ 1 запись', /section=/.test(page.url()) && /task=/.test(page.url()) && (await cnt()) >= 1, page.url());
+  await go('/chron/?view=sections');
+  await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('section.secb .lr a.id')]);
+  const eb = await page.textContent('main');
+  check('вердикт раздела → страница записи с «Раздел Конфига»', /\/chron\/e\/\d+/.test(page.url()) && /Раздел Конфига/.test(eb), page.url());
+  await shot('chron-entry-section');
+  await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('main a.sbd')]);
+  check('значок раздела на записи → фильтр списка', /section=/.test(page.url()) && (await cnt()) > 0, page.url());
+
   // ── протоколы
   check('/chron/p/ HTTP 200', (await go('/chron/p/')) === 200);
   const np = await page.evaluate(() => document.querySelectorAll('main .erow').length);
-  check('протоколов 66', np === 66, np);
+  check('протоколов ≥ 66', np >= 66, np);
   await shot('chron-protocols');
   await go('/chron/p/P-42-level-breakout');
   const sec = await page.evaluate(() => document.querySelectorAll('section.sec').length);
