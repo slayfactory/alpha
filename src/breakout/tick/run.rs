@@ -311,6 +311,104 @@ impl RunOpts {
     }
 }
 
+/// Состояние портфеля `run_tick` (TK-809, аудит D11): занятые монеты, паузы, серии стопов, сданные уровни, попытки, открытые позиции.
+struct Book {
+    busy: Vec<bool>,
+    cool_until: Vec<i64>,
+    cpause_until: Vec<i64>,
+    streak: Vec<usize>,
+    gstops: VecDeque<i64>,
+    gpause_until: i64,
+    consumed: HashSet<u64>,
+    /// TK-773 (`zn`): попыток по уровню (ключ sym|level)
+    attempts: HashMap<u64, u8>,
+    open: Vec<Open>,
+}
+
+fn min_ms(m: usize) -> i64 {
+    m as i64 * MIN_MS
+}
+
+impl Book {
+    fn new(ns: usize) -> Self {
+        Book {
+            busy: vec![false; ns],
+            cool_until: vec![0i64; ns],
+            cpause_until: vec![0i64; ns],
+            streak: vec![0usize; ns],
+            gstops: VecDeque::new(),
+            gpause_until: 0i64,
+            consumed: HashSet::new(),
+            attempts: HashMap::new(),
+            open: Vec::new(),
+        }
+    }
+
+    /// Позиции с выходом не позже `t` закрываются: монета свободна, остывание, серии стопов монеты и общие (паузы `mm`, `ww`), сдача уровня.
+    fn close_due(&mut self, t: i64, pc: &PortCfg) {
+        while !self.open.is_empty() && self.open[0].exit_ms <= t {
+            let o = self.open.remove(0);
+            self.busy[o.sym] = false;
+            if o.hold {
+                continue;
+            }
+            self.cool_until[o.sym] = o.exit_ms + min_ms(pc.cool_min);
+            if o.kind == ExitKind::HardStop {
+                if pc.reentry == 1 {
+                    self.consumed.insert(o.key);
+                }
+                // TK-773 (`zn`): жёсткий стоп оставляет уровень живым, пока попыток ≤ zn
+                if pc.zn > 0 && self.attempts.get(&o.key).is_some_and(|&a| a <= pc.zn) {
+                    self.consumed.remove(&o.key);
+                }
+                self.streak[o.sym] += 1;
+                if self.streak[o.sym] >= pc.m_stops {
+                    self.cpause_until[o.sym] = o.exit_ms + min_ms(pc.mm_min);
+                    self.streak[o.sym] = 0;
+                }
+                self.gstops.push_back(o.exit_ms);
+                while let Some(&f) = self.gstops.front() {
+                    if o.exit_ms >= f + min_ms(pc.w_min) {
+                        self.gstops.pop_front();
+                    } else {
+                        break;
+                    }
+                }
+                if self.gstops.len() >= pc.s_glob {
+                    if pc.ww_min > 0 {
+                        self.gpause_until = o.exit_ms + min_ms(pc.ww_min);
+                    }
+                    self.gstops.clear();
+                }
+            } else {
+                self.streak[o.sym] = 0;
+            }
+        }
+    }
+
+    /// Отказ портфеля сигналу (номер счётчика `TickResult::rej`): 0 — уровень сдан, 1 — монета занята (`busy`), 2 — остывание / пауза монеты,
+    /// 3 — общая пауза, 4 — нет мест.
+    fn reject(&self, si: usize, key: u64, t: i64, pc: &PortCfg) -> Option<usize> {
+        if self.consumed.contains(&key) {
+            return Some(0);
+        }
+        // §13.21 (`busy = 0`): монета с открытой позицией принимает сигналы других уровней
+        if pc.busy && self.busy[si] {
+            return Some(1);
+        }
+        if t < self.cool_until[si] || t < self.cpause_until[si] {
+            return Some(2);
+        }
+        if t < self.gpause_until {
+            return Some(3);
+        }
+        if self.open.len() >= pc.p {
+            return Some(4);
+        }
+        None
+    }
+}
+
 /// Портфель стороны по сигналам-сделкам (как `portfolio::run`; паузы — в мс); путь входа — `o`.
 pub fn run_tick(
     syms: &[Sym],
@@ -341,17 +439,7 @@ pub fn run_tick(
     let maker = mk > 0 || ex.e1t != 0;
     let entry_slip = if maker { 0 } else { ex.slip_bps };
     let mut tick_cache: HashMap<(u16, usize), PxGcd> = HashMap::new();
-    let mut busy = vec![false; ns];
-    let mut cool_until = vec![0i64; ns];
-    let mut cpause_until = vec![0i64; ns];
-    let mut streak = vec![0usize; ns];
-    let mut gstops: VecDeque<i64> = VecDeque::new();
-    let mut gpause_until = 0i64;
-    let mut consumed: HashSet<u64> = HashSet::new();
-    // TK-773 (`zn`): попыток по уровню (ключ sym|level)
-    let mut attempts: HashMap<u64, u8> = HashMap::new();
-    let mut open: Vec<Open> = Vec::new();
-    let min = |m: usize| m as i64 * MIN_MS;
+    let mut book = Book::new(ns);
     // TK-679 (`pr`): сигналы с одним и тем же временем — по приоритету, затем прежний порядок
     let by_prio;
     let sigs: &[TSig] = if pc.pr > 0 {
@@ -407,79 +495,13 @@ pub fn run_tick(
         } else {
             break;
         };
-        while !open.is_empty() && open[0].exit_ms <= t {
-            let o = open.remove(0);
-            busy[o.sym] = false;
-            if o.hold {
-                continue;
-            }
-            cool_until[o.sym] = o.exit_ms + min(pc.cool_min);
-            if o.kind == ExitKind::HardStop {
-                if pc.reentry == 1 {
-                    consumed.insert(o.key);
-                }
-                // TK-773 (`zn`): жёсткий стоп оставляет уровень живым, пока попыток ≤ zn
-                if pc.zn > 0 && attempts.get(&o.key).is_some_and(|&a| a <= pc.zn) {
-                    consumed.remove(&o.key);
-                }
-                streak[o.sym] += 1;
-                if streak[o.sym] >= pc.m_stops {
-                    cpause_until[o.sym] = o.exit_ms + min(pc.mm_min);
-                    streak[o.sym] = 0;
-                }
-                gstops.push_back(o.exit_ms);
-                while let Some(&f) = gstops.front() {
-                    if o.exit_ms >= f + min(pc.w_min) {
-                        gstops.pop_front();
-                    } else {
-                        break;
-                    }
-                }
-                if gstops.len() >= pc.s_glob {
-                    if pc.ww_min > 0 {
-                        gpause_until = o.exit_ms + min(pc.ww_min);
-                    }
-                    gstops.clear();
-                }
-            } else {
-                streak[o.sym] = 0;
-            }
-        }
+        book.close_due(t, pc);
         let si = sg.sym as usize;
         let key = (u64::from(sg.sym) << 32) | u64::from(sg.level);
-        if consumed.contains(&key) {
-            res.rej[0] += 1;
+        if let Some(k) = book.reject(si, key, t, pc) {
+            res.rej[k] += 1;
             if funnel::on() {
-                res.rej_log.push((sg.sym, sg.level, sg.t, 0));
-            }
-            continue;
-        }
-        // §13.21 (`busy = 0`): монета с открытой позицией принимает сигналы других уровней
-        if pc.busy && busy[si] {
-            res.rej[1] += 1;
-            if funnel::on() {
-                res.rej_log.push((sg.sym, sg.level, sg.t, 1));
-            }
-            continue;
-        }
-        if t < cool_until[si] || t < cpause_until[si] {
-            res.rej[2] += 1;
-            if funnel::on() {
-                res.rej_log.push((sg.sym, sg.level, sg.t, 2));
-            }
-            continue;
-        }
-        if t < gpause_until {
-            res.rej[3] += 1;
-            if funnel::on() {
-                res.rej_log.push((sg.sym, sg.level, sg.t, 3));
-            }
-            continue;
-        }
-        if open.len() >= pc.p {
-            res.rej[4] += 1;
-            if funnel::on() {
-                res.rej_log.push((sg.sym, sg.level, sg.t, 4));
+                res.rej_log.push((sg.sym, sg.level, sg.t, k as u8));
             }
             continue;
         }
@@ -489,7 +511,7 @@ pub fn run_tick(
                 batch.push((next - 1) as u32);
                 continue;
             }
-            if open.len() + 1 >= pc.p {
+            if book.open.len() + 1 >= pc.p {
                 batch_end = Some(t + pc.pw_ms);
                 batch.push((next - 1) as u32);
                 res.prio[0] += 1;
@@ -786,15 +808,15 @@ pub fn run_tick(
                                 _ => 3,
                             }] += 1;
                         }
-                        busy[si] = true;
-                        open.push(Open {
+                        book.busy[si] = true;
+                        book.open.push(Open {
                             exit_ms: end,
                             sym: si,
                             key,
                             kind: ExitKind::Forced,
                             hold: true,
                         });
-                        open.sort_by_key(|o| o.exit_ms);
+                        book.open.sort_by_key(|o| o.exit_ms);
                     }
                     res.entry_rej.push((sg.sym, sg.level, sg.ms, why));
                     None
@@ -810,16 +832,16 @@ pub fn run_tick(
         res.floor[0] += u64::from(tr.floor[0]);
         res.floor[1] += u64::from(tr.floor[1]);
         if pc.reentry == 0 {
-            consumed.insert(key);
+            book.consumed.insert(key);
         }
         let att = if pc.zn > 0 {
-            let a = attempts.entry(key).or_insert(0);
+            let a = book.attempts.entry(key).or_insert(0);
             *a += 1;
             *a
         } else {
             1
         };
-        busy[si] = true;
+        book.busy[si] = true;
         // §13.19: позиция из двух лотов — выход последнего лота; «стоп», если хоть один лот закрыт стопом
         let (exit_all, kind_all) = match &tr2 {
             Some(t2) => (
@@ -864,14 +886,14 @@ pub fn run_tick(
                         },
                     )
                 });
-        open.push(Open {
+        book.open.push(Open {
             exit_ms: exit_all,
             sym: si,
             key,
             kind: kind_all,
             hold: false,
         });
-        open.sort_by_key(|o| o.exit_ms);
+        book.open.sort_by_key(|o| o.exit_ms);
         let mut st = settle_tick(sym, side, &tr, lot_n, !maker);
         // TK-808 (`gk`): ступени лесенки — деньги первой пачки (мейкер на входе)
         for g in &lad {

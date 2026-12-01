@@ -328,31 +328,10 @@ pub fn candidates_group(
     }
 }
 
-/// Проход `candidates_group` по минутам монеты со стоком воронки `fun`: кандидаты, запреты и счётчики те же при любом `fun`.
-#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
-#[allow(clippy::too_many_arguments)]
-fn cands_pass(
-    sym: &Sym,
-    levels: &[Level],
-    cfgs: &[&SigCfg],
-    side: Side,
-    outs: &mut [Vec<Cand>],
-    fgc: &mut [[u64; 4]],
-    mut trace: Option<&mut Vec<(u32, u32, &'static str)>>,
-    mut fun: Option<&mut FunLocal>,
-    diag: &mut Diag,
-) {
-    let s = side.s();
-    let Some(&cfg) = cfgs.first() else {
-        return;
-    };
-    // TK-776 V1 (`ug`): единица живости группы — у заданий группы одна (`ug`, `natr_p` входят в `level_state_key`)
-    let Some(natr) = gate_unit(sym, cfg) else {
-        return;
-    };
-    // задание без ряда источника (`nf`, `ev`) кандидатов и счётчиков не даёт
-    let mut em: Vec<Emit> = cfgs
-        .iter()
+/// Задания прохода (TK-809, аудит D11): ряд живости (`nf`), источник зоны (`ev`), потолок RV60 (`vx`), окно часа (`hw`) и потолок зоны;
+/// задание без ряда источника (`nf`, `ev`, `vx`) выпадает. `natr` — единица живости группы.
+fn emits<'a>(sym: &'a Sym, cfgs: &[&'a SigCfg], natr: &'a [i32]) -> Vec<Emit<'a>> {
+    cfgs.iter()
         .enumerate()
         .filter_map(|(k, &c)| {
             let live = if c.nf == 0 { natr } else { sym.vol_for(c.nf)? };
@@ -383,7 +362,33 @@ fn cands_pass(
                 zone_lo0: i64::MIN,
             })
         })
-        .collect();
+        .collect()
+}
+
+/// Проход `candidates_group` по минутам монеты со стоком воронки `fun`: кандидаты, запреты и счётчики те же при любом `fun`.
+#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
+#[allow(clippy::too_many_arguments)]
+fn cands_pass(
+    sym: &Sym,
+    levels: &[Level],
+    cfgs: &[&SigCfg],
+    side: Side,
+    outs: &mut [Vec<Cand>],
+    fgc: &mut [[u64; 4]],
+    mut trace: Option<&mut Vec<(u32, u32, &'static str)>>,
+    mut fun: Option<&mut FunLocal>,
+    diag: &mut Diag,
+) {
+    let s = side.s();
+    let Some(&cfg) = cfgs.first() else {
+        return;
+    };
+    // TK-776 V1 (`ug`): единица живости группы — у заданий группы одна (`ug`, `natr_p` входят в `level_state_key`)
+    let Some(natr) = gate_unit(sym, cfg) else {
+        return;
+    };
+    // задание без ряда источника (`nf`, `ev`) кандидатов и счётчиков не даёт
+    let mut em = emits(sym, cfgs, natr);
     if em.is_empty() {
         return;
     }
