@@ -45,6 +45,7 @@ pub mod tick_cli;
 pub mod trade;
 pub mod universe;
 pub mod volstop;
+pub mod weak;
 
 #[cfg(test)]
 mod cols_tests;

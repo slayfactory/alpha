@@ -211,6 +211,17 @@ impl Display for FpSig<'_> {
             pv_pm,
             pz,
             pe2_pm,
+            kc,
+            kl_pm,
+            kh_pm,
+            kk,
+            kt_pm,
+            kw_min,
+            ov_m,
+            ow_min,
+            ob_min,
+            om_pm,
+            wm,
             ug,
             evc,
             uvx,
@@ -303,6 +314,24 @@ impl Display for FpSig<'_> {
                     .field("jx_pm", jx_pm)
                     .field("jd_pm", jd_pm);
             }
+        }
+        // TK-811: слабый пробой — каждый признак только при включении, `wm` — при любом из них
+        if *kc != 0 {
+            d.field("kc", kc)
+                .field("kl_pm", kl_pm)
+                .field("kh_pm", kh_pm)
+                .field("kk", kk)
+                .field("kt_pm", kt_pm)
+                .field("kw_min", kw_min);
+        }
+        if *ov_m != 0 {
+            d.field("ov_m", ov_m)
+                .field("ow_min", ow_min)
+                .field("ob_min", ob_min)
+                .field("om_pm", om_pm);
+        }
+        if *kc != 0 || *ov_m != 0 {
+            d.field("wm", wm);
         }
         if let Some(u) = ug {
             d.field("ug", u);
