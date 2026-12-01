@@ -6,10 +6,13 @@
 //! `out` — писатели файлов результата.
 
 mod compute;
+mod ext;
 mod out;
 mod pdiag;
 
 pub(super) use compute::*;
+use ext::{ext_phase1, ExtPhase1, ExtStat};
+pub use ext::{parse_ext_entries, ExtRow};
 pub(super) use out::*;
 
 use super::data::Sym;
@@ -46,9 +49,17 @@ pub fn run(
     sig_cache: Option<SigCacheOpts>,
     keep_orders: bool,
     graph: Option<&Path>,
+    ext_entries: Option<&Path>,
     env: &RunEnv,
 ) -> Result<()> {
     let t0 = Instant::now();
+    // TK-825 (`--ext-entries`): внешние входы вместо фазы 1 — файл разбирается до загрузки данных (ошибка файла — сразу)
+    let ext: Option<Vec<ExtRow>> = ext_entries
+        .map(|p| {
+            let text = std::fs::read_to_string(p).with_context(|| p.display().to_string())?;
+            parse_ext_entries(&text).with_context(|| p.display().to_string())
+        })
+        .transpose()?;
     // TK-776 (`--graph`): база вариантов — граф блоков (до загрузки данных: ошибка графа — сразу); строки вариантов — поверх
     let base = base_of(graph)?;
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
@@ -104,6 +115,7 @@ pub fn run(
         sigcache: sigcache.as_ref(),
         has_sig_cache: sig_cache.is_some(),
         sigmem: None,
+        ext: ext.as_deref(),
         env,
     };
     compute(&ctx, t0, &base, variants, out, threads, ftab, keep_orders)
@@ -153,6 +165,8 @@ pub(super) struct Ctx<'a> {
     /// Задан ли `--sig-cache` (проверки P42_FUNNEL / P42_SW / P42_UNIVERSE).
     pub has_sig_cache: bool,
     pub sigmem: Option<&'a SigMem>,
+    /// TK-825 (`--ext-entries`): внешние входы — сигналы заданий берутся из них, фаза 1 не считается; `None` — прежний путь.
+    pub ext: Option<&'a [ExtRow]>,
     /// TK-806 (D8): окружение запуска `P42_*` — прочитано один раз (`RunEnv::from_env`).
     pub env: &'a RunEnv,
 }

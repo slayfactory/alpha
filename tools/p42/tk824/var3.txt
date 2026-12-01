@@ -1,0 +1,2 @@
+l_e20 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 ew=200 e=0.2
+p_e20 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 ew=200 ex=10000 e=0.2

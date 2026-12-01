@@ -1,0 +1,13 @@
+diff --git a/src/breakout/levels.rs b/src/breakout/levels.rs
+index 436fba1bf..8035e9fe4 100644
+--- a/src/breakout/levels.rs
++++ b/src/breakout/levels.rs
+@@ -137,7 +137,7 @@ fn find_pivots(f: &Frame, cfg: &LevelCfg) -> Vec<Pv> {
+                     out.push(Pv {
+                         bar: h as u32,
+                         p: ph,
+-                        active: j.max(h + k) as u32,
++                        active: j.max(h + 1) as u32,
+                     });
+                     break;
+                 }

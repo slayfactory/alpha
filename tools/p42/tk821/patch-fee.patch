@@ -1,0 +1,13 @@
+diff --git a/src/breakout/tick/settle.rs b/src/breakout/tick/settle.rs
+index 5e192571d..d0b73ca89 100644
+--- a/src/breakout/tick/settle.rs
++++ b/src/breakout/tick/settle.rs
+@@ -30,7 +30,7 @@ pub fn settle_tick(
+     for leg in &tr.legs {
+         let u = leg.u as f64 / 1e6;
+         let g = u * s * (leg.px - tr.entry_px) as f64 / e;
+-        let fee = u * (leg.px as f64 / e) * leg_fee_bps(!leg.maker) / 1e4;
++        let fee = u * (leg.px as f64 / e) * leg_fee_bps(!leg.maker) / 1e4 * if leg.maker { -1.0 } else { 1.0 };
+         gross += g;
+         fees += fee;
+         flows.push((leg.ms, g - fee));

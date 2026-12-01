@@ -1,0 +1,13 @@
+diff --git a/src/breakout/tick/pos.rs b/src/breakout/tick/pos.rs
+index 21fb66774..971ff80a8 100644
+--- a/src/breakout/tick/pos.rs
++++ b/src/breakout/tick/pos.rs
+@@ -486,7 +486,7 @@ impl Pos {
+     /// Тейки-лимитки, пройденные сделкой `p` строго насквозь.
+     pub(super) fn fill_takes(&mut self, ms: i64, p: i64) {
+         let filled0 = self.next_tp;
+-        while self.next_tp < self.tps.len() && p > self.tps[self.next_tp] {
++        while self.next_tp < self.tps.len() && p >= self.tps[self.next_tp] {
+             let lot = self.lots[self.next_tp];
+             self.legs.push(TLeg {
+                 ms,
