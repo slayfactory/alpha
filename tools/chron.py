@@ -403,12 +403,12 @@ NO_SEC = "—"
 SEC_RENAME = {"Издержки": SEC_COST}                       # раздел в keys.tsv → раздел летописи
 P42_PROTOCOL = "P-42-level-breakout"
 # слова об исполнении и издержках — только в заголовке и гипотезе записи (в теле «комиссия по тарифу» стоит в каждом отчёте)
-COST_TERMS = re.compile(r"проскальзыван|комисси|тариф|фандинг|задержк\w+ (?:заявк|ордер|сети|биржи)|очеред\w+ (?:заявк|лимит|в стакан)|"
+COST_TERMS = re.compile(r"проскальзыван|(?<!выше )(?<!ниже )комисси|тариф|плат\w+ за фандинг|задержк\w+ (?:заявк|ордер|сети|биржи)|очеред\w+ (?:заявк|лимит|в стакан)|"
                         r"правдоподоб\w+|рыночн\w+ механик|исполнени[еяю] (?:заявок|ордер|рыночн)|издержк", re.I)
 # слова Конфига в заголовке и гипотезе записи (там, где ключ не назван): стоп, тейк, трейл, вход… — только у записей П-42; тело записи не читается (в нём «стоп» и «вход» везде)
 SEC_WORDS = (
-    ("Выход", re.compile(r"\bстоп\w*|\bтейк\w*|\bтрейл\w*|безубыт\w*|\bвыход(?:а|ы|ов|е|у|ом)?\b|\bвыходн(?:ой|ая|ые|ых)\b|защит\w+ (?:стоп|от стоп)", re.I)),
-    ("Вход", re.compile(r"\bвход(?:а|ы|ов|е|у|ом)?\b|\bвходн(?:ой|ая|ые|ых) зон\w*|лимитн\w+ (?:заявк|вход)", re.I)),
+    ("Выход", re.compile(r"\bстоп\w*|\bтейк\w*|\bтрейл\w*|безубыт\w*|\bвыход(?:а|ы|ов|е|у|ом)?\b(?!\s+(?:TK-|ТК-|задач|прогон))|\bвыходн(?:ой|ая|ые|ых)\b|защит\w+ (?:стоп|от стоп)", re.I)),
+    ("Вход", re.compile(r"(?<!до )(?<!после )(?<!перед )(?<!фильтр )(?<!фильтра )(?<!фильтром )\bвход(?:а|ы|ов|е|у|ом)?\b|\bвходн(?:ой|ая|ые|ых) зон\w*|лимитн\w+ (?:заявк|вход)", re.I)),
     ("Сигнал и фильтры", re.compile(r"\bфильтр\w*|килзон\w*|\bоборот\w*|режим\w* BTC|\bложн\w+ пробо\w*|пробиваемост\w*|живост\w*", re.I)),
     ("Уровень", re.compile(r"\bпивот\w*|\bотскок\w*|возраст\w* уровн\w*|свеч\w+ уровн\w*", re.I)),
     ("Портфель", re.compile(r"позици\w+ на сторон\w*|\bпортфел\w*|пауз\w+ (?:по )?монет\w*|занятост\w*|\bреэнтри\b|re-?entry|стопов подряд|одновременн\w+ позиц\w*", re.I)),
@@ -419,6 +419,11 @@ SEC_TICK = re.compile(r"`([^`\n]{1,300})`")
 SEC_BARE_STOP = frozenset(("best", "color", "track", "busy"))   # обычные английские слова: ключом считаются только с «=» или в `…`
 SEC_PREV_BAD = frozenset("./\\:-<>@#$_%")
 SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси)\s*[(«\"]?$", re.I)     # «ключ ek», «ось p»: короткое имя без `…` и «=», но названное ключом
+SEC_PAIR_VAL = re.compile(r"\s+([-−]?\d[\d.,]*)")                # «ключ значение» без «=»
+SEC_HOLM = re.compile(r"холм\w*|holm|m_р", re.I)               # `m=12` после «Холм» — число гипотез, не ключ Входа
+SEC_DUMP_GAP, SEC_DUMP_MIN = 60, 3                           # перечень настроек: ≥ 3 разных пары «ключ значение» подряд, разрыв ≤ 60 знаков
+SEC_GRID_VAL = re.compile(r"[\d)][/|;][\d(\-]|\d,\d+,\d|\.\.|[{}]")   # значение-перечисление: 1,2,3 · 0.5/1/2 · 1..3 · {…}; «0,49» — десятичная запятая, не перечень
+SEC_GRID_NEAR = re.compile(r"∈|×|\bи без\b")
 
 
 def read_keymap(root):
@@ -456,13 +461,13 @@ def sec_ctx(root, task=None):
     return {"keymap": read_keymap(root), "p42_tasks": p42_tasks(root, None if task is None else {task})}
 
 
-def key_mentions(text, keymap):
-    """Ключи движка в тексте → {ключ: форма}: tight — `ключ=значение` без пробелов; tick — внутри `…`; bare — отдельным словом (только длинные / с «_» или цифрой).
-    Короткие имена (1–2 буквы: s, p, m, e…) — только tight, tick или после слова «ключ» (named) или в скобках из 2+ букв «(tu)»: иначе это обычные буквы. p — только `p=<целое>` (иначе это p-value:
-    «p = 0,03»)."""
-    found = {}
+def key_hits(text, keymap):
+    """Все упоминания ключей движка в тексте → [(ключ, форма, начало, конец, значение|None)] (форма: tight — `ключ=значение` без пробелов; tick — внутри `…`;
+    named — «ключ ek»; paren — «(tu)»; bare — отдельным словом, только длинные / с «_» или цифрой). Короткие имена (1–2 буквы) — только tight, tick, named или paren: иначе это
+    обычные буквы. p — только `p=<целое>` (иначе p-value: «p = 0,03»); m после «Холм» / «Holm» — число гипотез, не ключ (TK-818, проверяющий)."""
+    hits = []
     if not text:
-        return found
+        return hits
     tick = [(m.start(1), m.end(1)) for m in SEC_TICK.finditer(text)]
     ti = 0
     for m in SEC_WORD.finditer(text):
@@ -478,10 +483,12 @@ def key_mentions(text, keymap):
         while ti < len(tick) and tick[ti][1] < a:
             ti += 1
         in_tick = ti < len(tick) and tick[ti][0] <= a < tick[ti][1]
+        val = None
         if nxt == "=" and b + 1 < len(text) and not text[b + 1].isspace() and text[b + 1] != "=":
             if k == "p" and not re.match(r"\d+(?![.,]\d)", text[b + 1:b + 12]):
                 continue
             form = "tight"
+            val = re.match(r"[^\s;`]*", text[b + 1:]).group(0)
         elif in_tick:
             form = "tick"
         elif SEC_NAMED.search(text[max(0, a - 16):a]):
@@ -492,12 +499,70 @@ def key_mentions(text, keymap):
             form = "bare"
         else:
             continue
-        found.setdefault(k, form)
+        if k == "m" and SEC_HOLM.search(text[max(0, a - 24):a]):
+            continue
+        if form != "tight" and val is None:      # «ключ значение» без «=» (`tf 30`, `natr_min 2,57`) — тоже пара ключ-значение
+            pv = SEC_PAIR_VAL.match(text, b)
+            val = pv.group(1) if pv else None
+        elif form == "tick" and val is not None and not isinstance(val, str):
+            val = val.group(1)
+        hits.append((k, form, a, b, val))
     # короткое имя только в `…` / после слова «ключ» — буква текста (`m` = число гипотез, `bm` = бит ленты): считается, если рядом есть надёжный ключ
     # (с «=», в скобках, длинное имя, с «_» / цифрой); без него — ничего (на спот-чеке `q`, `m`, `tl`, `lw`, `bm`, `sd` оказались буквами из текста)
-    if all(len(k) <= 2 and f in ("tick", "named") for k, f in found.items()):
-        return {}
+    if all(len(h[0]) <= 2 and h[1] in ("tick", "named") for h in hits):
+        return []
+    return hits
+
+
+def key_mentions(text, keymap):
+    """Ключи движка в тексте → {ключ: форма первого упоминания} (все упоминания, без отбора по «варьируется»)."""
+    found = {}
+    for k, form, *_ in key_hits(text, keymap):
+        found.setdefault(k, form)
     return found
+
+
+def varied_keys(text, head, keymap):
+    """Ключи, которые запись **меняет** (TK-818, проверяющий): ключ засчитывается, если он назван в заголовке / гипотезе, или у него ≥ 2 разных значения `ключ=значение`,
+    или значение с перечислением (`k=1,2,3`, `{…}`, `a/b`, `1..3`), или рядом сетка (`∈`, `×`, «и без»), или он назван вне перечня без значения («ось p», «ключ ek») либо упомянут ≥ 2 раз (предмет записи, не одно
+    упоминание база-настройки). Не засчитываются ключи из перечня настроек — ≥ 3 разных пары «ключ=значение» / «ключ число» подряд с разрывом ≤ 60 знаков (база R2 / дамп конфигурации клетки), если они не варьируются.
+    → ({ключ: форма}, всего ключей в тексте до отбора)."""
+    hits = key_hits(text, keymap)
+    allk = {h[0] for h in hits}
+    if not hits:
+        return {}, 0
+    in_head = set(key_mentions(head, keymap))
+    spans = []                       # перечни настроек: пары «ключ=значение» / «ключ число» (любые слова keys.tsv, и короткие) подряд
+    pairs = []
+    for m in SEC_WORD.finditer(text):
+        k = m.group(0)
+        a, b = m.span()
+        if k in keymap and not (a and (text[a - 1] in SEC_PREV_BAD or text[a - 1].isalnum())) and (
+                (b < len(text) and text[b] == "=" and b + 1 < len(text) and not text[b + 1].isspace()) or SEC_PAIR_VAL.match(text, b)):
+            pairs.append((k, a, b))
+    run = []
+    for k, a, b in pairs + [("", 10 ** 9, 10 ** 9)]:      # последняя — барьер: закрыть перечень
+        if run and a - run[-1][2] > SEC_DUMP_GAP:
+            if len({x[0] for x in run}) >= SEC_DUMP_MIN:
+                spans.append((run[0][1], run[-1][2]))
+            run = []
+        run.append((k, a, b))
+    dump = {i for i, h in enumerate(hits) if any(x <= h[2] and h[3] <= y for x, y in spans)}
+    vals = {}
+    for k, form, a, b, v in hits:
+        if v and form == "tight":        # значения настроек; «ключ число» без «=» — измерение (ρ оси, доля), не настройка
+            vals.setdefault(k, set()).add(v.rstrip(",.;:)"))
+    nhit = {}
+    for h in hits:
+        nhit[h[0]] = nhit.get(h[0], 0) + 1
+    out = {}
+    for i, (k, form, a, b, v) in enumerate(hits):
+        if k in out:
+            continue
+        grid = bool(v and form == "tight" and (SEC_GRID_VAL.search(v.rstrip(",.;:)")) or len(vals.get(k, ())) >= 2)) or bool(SEC_GRID_NEAR.search(text[max(0, a - 3):b + 11]))
+        if k in in_head or grid or (i not in dump and v is None and (form == "named" or nhit[k] >= 2)):
+            out[k] = form
+    return out, len(allk)
 
 
 def sections_of_keys(found, keymap, origin):
@@ -908,8 +973,11 @@ class Store:
         p42ps = self._p42_ps() if p42ps is None else p42ps
         secs = {}
         scope = self._in_scope(node, project, task, ctx, p42ps)
+        dumped = False
         if scope:
-            secs = sections_of_keys(key_mentions(text, keymap), keymap, "text")
+            varied, total = varied_keys(text, head, keymap)
+            secs = sections_of_keys(varied, keymap, "text")
+            dumped = bool(total and not varied)      # ключи есть, но все — из перечня настроек (база R2, клетка): запись их не меняет
         if scope and not secs:
             for sec, rx in SEC_WORDS:
                 ws = sorted({m.group(0).lower() for m in rx.finditer(head)})
@@ -920,7 +988,7 @@ class Store:
             secs.setdefault(SEC_COST, []).extend("%s@term" % t.replace(" ", "_") for t in terms)
         if secs:
             return [(sec, " ".join(secs[sec])) for sec in SECTIONS if sec in secs], None
-        return [], ("нет ключей" if scope else "вне П-42")
+        return [], ("вся конфигурация" if dumped else "нет ключей" if scope else "вне П-42")
 
     def _put_sections(self, node, rows, source, author):
         self.c.execute("DELETE FROM rec_section WHERE node_id=? AND source=?", (node, source))

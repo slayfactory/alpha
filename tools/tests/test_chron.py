@@ -1146,13 +1146,32 @@ class TestSectionsConfig(Base):
         self.assertEqual(chron.key_mentions("p=3", self.KM), {"p": "tight"})
         self.assertEqual(chron.key_mentions("в `m` и `p` буквы текста", self.KM), {})            # одни короткие имена без надёжного ключа — ничего
 
+    def test_varied_keys_and_words(self):
+        """TK-818, проверяющий FIX: перечень настроек / база R2 / клетка не считаются; ключ — только если запись его меняет; слова-двусмысленности отброшены."""
+        km, vk = self.KM, lambda t, h="": set(chron.varied_keys(t, h, self.KM)[0])
+        self.assertEqual(vk("база R2: `sl=0.5 tp=2 ek=1 ms=3`"), set())                      # перечень настроек базы
+        self.assertEqual(vk("клетка: sl 0.5 tp 2 ek 1 ms 3", "заголовок"), set())            # «ключ число» подряд — дамп клетки
+        self.assertEqual(vk("sl=0.5 в базе", "стоп sl=1 вместо базы"), {"sl"})                  # назван в заголовке
+        self.assertEqual(vk("sl=0.5 и sl=1; ek=2"), {"sl"})                                  # ≥ 2 значения; ek с одним — нет
+        self.assertEqual(vk("перебор ek=1,2,3 и tr=4; max_pos ∈ {2,3}"), {"ek", "max_pos"})   # перечисление значений / сетка; tr с одним значением — нет
+        self.assertEqual(vk("ось ms и ключ max_pos"), {"ms", "max_pos"}); self.assertEqual(vk("в тексте max_pos"), set())                                # названы без значений
+        self.assertEqual(vk("поправка Холм m=12, p=0.03"), set())                              # Холм m — число гипотез
+        self.assertEqual(vk("`bm` как в v1"), set())                                           # одно упоминание — не предмет записи
+        w = lambda sec, t: any(rx.search(t) for n, rx in chron.SEC_WORDS if n == sec)
+        self.assertFalse(w("Выход", "выходы TK-596 и выход прогона"))                          # «выходы» = выводы
+        self.assertTrue(w("Выход", "новый выход по стопу"))
+        self.assertFalse(w("Вход", "ход до входа и после входа, фильтр входа"))                # момент / предмет фильтра, не правило входа
+        self.assertTrue(w("Вход", "правило входа"))
+        self.assertIsNone(chron.COST_TERMS.search("фандинг как размер; выше комиссии; ниже комиссии"))
+        self.assertTrue(chron.COST_TERMS.search("плата за фандинг и комиссия по тарифу"))
+
     def test_tag_scope_words_and_manual(self):
         c = self.ctx()
         a = self.st.add_entry(entry("sl=0.5 и ek=2", project="П-42"), [], secctx=c)
         b = self.st.add_entry(entry("sl=0.5 в другом проекте", project="П-40"), [], secctx=c)
         w = self.st.add_entry(entry("тейк и трейл", project="П-42"), [], secctx=c)
         t = self.st.add_entry(entry("комиссия по тарифу", project="П-40"), [], secctx=c)
-        k = self.st.add_entry(entry("карточка П-42", task="TK-900", body="m=3 sl=1"), [], secctx=c)
+        k = self.st.add_entry(entry("карточка П-42", task="TK-900", body="варьируем sl=0.5 и sl=1, а также ключ m"), [], secctx=c)
         got = lambda n: [(x["section"], x["source"]) for x in self.st.get(n)["sections"]]
         self.assertEqual(got(a), [("Вход", "auto"), ("Выход", "auto")])
         self.assertEqual(got(b), [("—", "auto")])                                  # вне П-42 ключи не читаются
