@@ -1,0 +1,204 @@
+//! TK-825: ключ `breakout tick --ext-entries <csv>` — внешние входы вместо фазы 1 (нули N1–N3 аудита «палач», PS-1115 §2, PS-1117 Т6).
+//!
+//! Форма данных: файл `id,sym,sig_ms,side,lp_e8` → `Vec<ExtRow>` → по строке стороны задания один `TSig` (`tick::ext_sig`; `zone` ставит `compute` тем же `zone_at`, что и после фазы 1)
+//! → тот же `run_tick` (вход `entry_decision`, единицы выхода, лот 2, портфель, расчёт) и те же файлы результата. Без ключа ничего не меняется.
+
+use crate::breakout::data::Sym;
+use crate::breakout::params::SigCfg;
+use crate::breakout::tick::{ext_sig, TSig, Tick, TickCtr, TradeSrc, DAY_MS};
+use crate::breakout::{par_map, Side};
+use anyhow::{bail, Context, Result};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+/// Заголовок файла внешних входов.
+pub const EXT_HEADER: &str = "id,sym,sig_ms,side,lp_e8";
+
+/// Строка файла: `id` — номер уровня (колонка `level` результата, ключ уровня портфеля), `sig_ms` — мс от `P42_T0`, `lp_e8` — настоящая цена уровня ×1e8.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExtRow {
+    pub id: u32,
+    pub sym: String,
+    pub sig_ms: i64,
+    pub side: Side,
+    pub lp_e8: i64,
+}
+
+/// Счётчики строк стороны: всего, ставших сигналом, без файла суток, без сделки ≤ `sig_ms` в сутках.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ExtStat {
+    pub rows: u64,
+    pub used: u64,
+    pub no_day: u64,
+    pub no_trade: u64,
+}
+
+/// Разбор файла: заголовок `EXT_HEADER`, пять полей, `id` уникален, `side` — `short` | `long`, время и цена > 0. Ошибка называет номер строки.
+pub fn parse_ext_entries(text: &str) -> Result<Vec<ExtRow>> {
+    let mut lines = text.lines();
+    let head = lines.next().unwrap_or("").trim();
+    if head != EXT_HEADER {
+        bail!("ext-entries: заголовок «{head}», нужен «{EXT_HEADER}»");
+    }
+    let mut rows = Vec::new();
+    let mut ids = HashSet::new();
+    for (i, line) in lines.enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let n = i + 2;
+        let f: Vec<&str> = line.split(',').map(str::trim).collect();
+        if f.len() != 5 {
+            bail!("ext-entries: строка {n}: полей {}, нужно 5", f.len());
+        }
+        let side = match f[3] {
+            "short" => Side::Short,
+            "long" => Side::Long,
+            s => bail!("ext-entries: строка {n}: side «{s}», нужно short | long"),
+        };
+        let row = ExtRow {
+            id: f[0]
+                .parse()
+                .with_context(|| format!("ext-entries: строка {n}: id «{}»", f[0]))?,
+            sym: f[1].to_string(),
+            sig_ms: f[2]
+                .parse()
+                .with_context(|| format!("ext-entries: строка {n}: sig_ms «{}»", f[2]))?,
+            side,
+            lp_e8: f[4]
+                .parse()
+                .with_context(|| format!("ext-entries: строка {n}: lp_e8 «{}»", f[4]))?,
+        };
+        if row.sig_ms < 0 || row.lp_e8 <= 0 {
+            bail!("ext-entries: строка {n}: sig_ms и lp_e8 должны быть положительными");
+        }
+        if !ids.insert(row.id) {
+            bail!("ext-entries: строка {n}: id {} повторён", row.id);
+        }
+        rows.push(row);
+    }
+    if rows.is_empty() {
+        bail!("ext-entries: нет строк");
+    }
+    Ok(rows)
+}
+
+/// Монеты файла — из набора `syms` (`--symbols`); иначе ошибка до фазы 1.
+pub fn check_ext_syms(rows: &[ExtRow], syms: &[Sym]) -> Result<()> {
+    let known: HashSet<&str> = syms.iter().map(|s| s.name.as_str()).collect();
+    if let Some(r) = rows.iter().find(|r| !known.contains(r.sym.as_str())) {
+        bail!(
+            "ext-entries: монета {} (id {}) не в наборе --symbols",
+            r.sym,
+            r.id
+        );
+    }
+    Ok(())
+}
+
+/// Сигналы стороны `side` по строкам файла: порядок `(sig_ms, id)`. Монеты — параллельно; сутки монеты читаются один раз на подряд идущие строки одних суток.
+pub fn ext_sigs(
+    rows: &[ExtRow],
+    syms: &[Sym],
+    side: Side,
+    src: &dyn TradeSrc,
+    threads: usize,
+) -> (Vec<TSig>, ExtStat) {
+    let idx: HashMap<&str, u16> = syms
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.name.as_str(), i as u16))
+        .collect();
+    let mut by_sym: Vec<(u16, Vec<&ExtRow>)> = Vec::new();
+    let mut slot: HashMap<u16, usize> = HashMap::new();
+    for r in rows.iter().filter(|r| r.side == side) {
+        let Some(&si) = idx.get(r.sym.as_str()) else {
+            continue;
+        };
+        let k = *slot.entry(si).or_insert_with(|| {
+            by_sym.push((si, Vec::new()));
+            by_sym.len() - 1
+        });
+        by_sym[k].1.push(r);
+    }
+    let parts = par_map(&by_sym, threads, |(si, rs)| {
+        let name = &syms[usize::from(*si)].name;
+        let mut rs = rs.clone();
+        rs.sort_by_key(|r| (r.sig_ms, r.id));
+        let (mut out, mut st) = (Vec::new(), ExtStat::default());
+        let mut cur: Option<(i64, Option<Arc<Vec<Tick>>>)> = None;
+        for r in rs {
+            st.rows += 1;
+            let day = r.sig_ms / DAY_MS;
+            if cur.as_ref().map(|c| c.0) != Some(day) {
+                cur = Some((day, src.day(name, day as usize)));
+            }
+            let Some(ticks) = cur.as_ref().and_then(|c| c.1.as_ref()) else {
+                st.no_day += 1;
+                continue;
+            };
+            match ext_sig(*si, r.id, (r.sig_ms, r.lp_e8), side, ticks) {
+                Some(sg) => {
+                    st.used += 1;
+                    out.push(sg);
+                }
+                None => st.no_trade += 1,
+            }
+        }
+        (out, st)
+    });
+    let mut sigs = Vec::new();
+    let mut st = ExtStat::default();
+    for (v, s) in parts {
+        sigs.extend(v);
+        st.rows += s.rows;
+        st.used += s.used;
+        st.no_day += s.no_day;
+        st.no_trade += s.no_trade;
+    }
+    sigs.sort_unstable_by_key(|s| (s.ms, s.level));
+    (sigs, st)
+}
+
+/// Результат замены фазы 1: сигналы по заданиям и счётчики по сторонам.
+pub(super) struct ExtPhase1 {
+    pub sigs: Vec<Vec<TSig>>,
+    pub ctr: Vec<TickCtr>,
+    pub stats: Vec<(Side, ExtStat)>,
+}
+
+/// Фаза 1 вместо прежней: сигналы каждого задания — строки файла его стороны (кэш и память сигналов не используются и не пишутся).
+pub(super) fn ext_phase1(
+    rows: &[ExtRow],
+    syms: &[Sym],
+    src: &dyn TradeSrc,
+    jobs: &[(SigCfg, Side)],
+    threads: usize,
+) -> Result<ExtPhase1> {
+    check_ext_syms(rows, syms)?;
+    let mut stats: Vec<(Side, ExtStat)> = Vec::new();
+    let mut sigs: Vec<Vec<TSig>> = Vec::with_capacity(jobs.len());
+    for (_, side) in jobs {
+        let (v, st) = ext_sigs(rows, syms, *side, src, threads);
+        if !stats.iter().any(|(s, _)| s == side) {
+            stats.push((*side, st));
+        }
+        sigs.push(v);
+    }
+    for (side, st) in &stats {
+        eprintln!(
+            "ext-entries {}: строк {}, сигналов {}, без суток {}, без сделки ≤ sig_ms {}",
+            side.name(),
+            st.rows,
+            st.used,
+            st.no_day,
+            st.no_trade
+        );
+    }
+    Ok(ExtPhase1 {
+        sigs,
+        ctr: vec![TickCtr::default(); jobs.len()],
+        stats,
+    })
+}
