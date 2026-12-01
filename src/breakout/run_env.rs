@@ -36,6 +36,8 @@ pub struct RunEnv {
     pub levels: bool,
     /// `P42_DETAIL` — подробности сделок (`*-detail.jsonl`).
     pub detail: bool,
+    /// TK-812 `P42_PDIAG` — шаг 0: проторговка, POC, линия, каскад, нога на минуте сигнала (`*-pdiag.csv`, `tick_cli/pdiag.rs`).
+    pub pdiag: bool,
     /// TK-706 память исходов хода: `P42_MEMO=0` выключает; `P42_MEMO_VERIFY` — шаг сверки, `P42_MEMO_MAX` — предел записей (нет / не число — умолчание).
     pub memo: bool,
     pub memo_verify: Option<u64>,
@@ -58,6 +60,7 @@ impl Default for RunEnv {
             exc: None,
             levels: false,
             detail: false,
+            pdiag: false,
             memo: true,
             memo_verify: None,
             memo_max: None,
@@ -116,6 +119,7 @@ impl RunEnv {
                 "P42_EXC" => e.exc = Some(pair("P42_EXC", &v, "<горизонт, мин>:<окно W, мин>")?),
                 "P42_LEVELS" => e.levels = true,
                 "P42_DETAIL" => e.detail = true,
+                "P42_PDIAG" => e.pdiag = true,
                 "P42_MEMO" => e.memo = v != "0",
                 "P42_MEMO_VERIFY" => e.memo_verify = v.parse().ok(),
                 "P42_MEMO_MAX" => e.memo_max = v.parse().ok(),
@@ -169,6 +173,9 @@ impl RunEnv {
         }
         if self.detail {
             put("P42_DETAIL", "1".into());
+        }
+        if self.pdiag {
+            put("P42_PDIAG", "1".into());
         }
         if !self.memo {
             put("P42_MEMO", "0".into());

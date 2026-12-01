@@ -10,6 +10,11 @@ fn sizes_follow_gp_and_sum_to_the_first_lot() {
     assert_eq!(sizes(1000, 4, 0), vec![100, 200, 300, 400], "1:2:3:4");
     assert_eq!(sizes(1000, 4, 1), vec![250, 250, 250, 250], "поровну");
     assert_eq!(sizes(1500, 4, 2), vec![100, 200, 400, 800], "удвоение");
+    // TK-812 (`gp = 3`): убывают 4:3:2:1 — первая ступень крупнее
+    assert_eq!(sizes(1000, 4, 3), vec![400, 300, 200, 100], "4:3:2:1");
+    let d = sizes(1001, 3, 3);
+    assert_eq!(d, vec![500, 333, 168], "3:2:1, остаток — последней ступени");
+    assert_eq!(d.iter().sum::<i64>(), 1001);
     let v = sizes(1001, 3, 0);
     assert_eq!(v, vec![166, 333, 502], "остаток — последней ступени");
     assert_eq!(v.iter().sum::<i64>(), 1001);
@@ -210,7 +215,13 @@ fn ladder_keys_are_strict() {
     assert!(p("ew=5 e2=0.05 gs=20").is_err(), "gs без gk — опечатка");
     assert!(p("ew=5 e2=0.05 gk=1").is_err(), "gk ∈ [2, 8]");
     assert!(p("ew=5 e2=0.05 gk=4 gs=34").is_err(), "(gk − 1)·gs < 100");
-    assert!(p("ew=5 e2=0.05 gk=4 gp=3").is_err());
+    assert!(p("ew=5 e2=0.05 gk=4 gp=4").is_err());
+    let dec = p("ew=5 e2=0.05 gk=4 gs=12 gp=3").unwrap();
+    assert_eq!(
+        (dec.exit.gk, dec.exit.gs_pct, dec.exit.gp),
+        (4, 12, 3),
+        "TK-812: gp = 3 убывают"
+    );
     assert!(p("ew=5 gk=4").is_err(), "нужен второй вход");
     assert!(p("e2=0.05 gk=4").is_err(), "нужен вход по ленте");
     assert!(p("ew=5 e2=0.05 gk=4 mk=1").is_err());
