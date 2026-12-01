@@ -6,6 +6,7 @@
 Здесь: монеты каждого выхода q = size_u / цена входа своей части (size_u — доля части в $ движка по цене её входа);
 цена выхода = Σ q · px / Σ q по всем выходам (тейки, возврат к уровню, трейл, стоп — любые роли, кроме входов).
 Валовой P&L по тем же исполнениям Σ size · (1 − px / вход части) сверяется с `gross` движка (`check_gross`).
+Безубыток (`breakeven`) — цена выхода всех вошедших частей, при которой Σ size_части · (1 − x / вход части) = комиссии.
 """
 from __future__ import annotations
 
@@ -13,14 +14,27 @@ ENTRY_ROLES = ("e1", "e2")
 GROSS_TOL = 1e-4        # $ движка: `gross` в trades.csv — 6 знаков, цены — e8
 
 
-def exit_px(orows):
-    """Строки журнала заявок одной сделки (dict: lot, role, event, px_e8, size_u) → (цена выхода, валовой P&L $ движка, частей вошло)."""
+def entries(orows):
+    """Вошедшие части сделки: часть → (цена входа e8, size_u)."""
     ent = {}
     for r in orows:
         if r["event"] == "fill" and r["role"] in ENTRY_ROLES:
             lot = int(r["lot"])
             assert lot not in ent, ("часть вошла дважды", lot)
             ent[lot] = (int(r["px_e8"]), int(r["size_u"]))
+    return ent
+
+
+def breakeven(orows, fees):
+    """Безубыток шорта (цена): Σ usd_части · (1 − x / вход части) = fees ($ движка) → x = (Σ usd − fees) / Σ (usd / вход)."""
+    ent = entries(orows)
+    assert ent, "нет входа"
+    return (sum(sz / 1e6 for _, sz in ent.values()) - fees) / sum(sz / 1e6 / (e / 1e8) for e, sz in ent.values())
+
+
+def exit_px(orows):
+    """Строки журнала заявок одной сделки (dict: lot, role, event, px_e8, size_u) → (цена выхода, валовой P&L $ движка, частей вошло)."""
+    ent = entries(orows)
     q = qx = g = 0.0
     out = {}
     for r in orows:

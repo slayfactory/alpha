@@ -172,13 +172,14 @@ def build_trades(page):
         f = rw["f"]
         trades.append([rw["i"], rw["per"], rw["sym"], rw["entry_ms"], rw["exit_ms"], r(rw["entry_px"], 8), r(rw["exit_px"], 8), r(rw["lvl"], 8), rw["kind"], r(rw["pnl"], 6), rw["cluster"],
                        [r(f[k], 4) for k in C.FEATS], pk["t0"], m1 - m0 + 1,
-                       r(rw["entry_px"] * (1.0 - rw["fees"] / C.STAKE), 8)])      # be_px: безубыток — цена выхода шорта, при которой P&L после комиссий = 0 (gross = STAKE·(1 − выход/вход) = fees)
+                       r(rw["entry_px"] * (1.0 - rw["fees"] / C.STAKE), 8),      # be_px: комиссии сделки для страницы (App: (1 − be_px / вход) × ставка); как безубыток верен только для одной части по цене входа
+                       r(rw["be"], 8) if "be" in rw else None])      # TK-810: be — безубыток по вошедшим частям (fill_px.breakeven); линия «безубыток» страницы
     ver = int(os.path.getmtime(RES + "/trades.json"))
     if rv_meta:
         ver = max(ver, int(os.path.getmtime(rv + "/res/trades.json")))
     index = dict(v=ver, feats=C.FEATS, kinds=KIND_RU, periods=PERIOD_RU, k=cl["k"], silhouette=cl["silhouette"], margin=P.MARGIN_USD, pos=P.POS_USD, scale=P.SCALE,      # В-238: pnl в описи — $ движка, страница × scale
                  clusters=[dict(id=c["id"], name=c["name"], med={k: r(v, 3) for k, v in c["med"].items()}) for c in cl["clusters"]],
-                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px"], trades=trades)
+                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be"], trades=trades)
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     # TK-767: числа кластеров клик-тест считает из index.json (БД старых периодов не нужна); здесь — только счёт заявок и история
     chk = {}

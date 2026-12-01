@@ -48,3 +48,12 @@ def test_stop_two_lots_and_gross_mismatch():
 def test_unclosed_lot_fails():
     with pytest.raises(AssertionError):
         FP.exit_px([f(0, "e1", 100, 250_000_000), f(0, "take1", 99, 15_625_000)])
+
+
+def test_breakeven_one_and_two_lots():
+    fees = 0.3
+    one = [f(0, "e1", 100_000_000, 250_000_000), f(1, "e2", 99_000_000, 250_000_000, "cancel")]
+    assert FP.breakeven(one, fees) == pytest.approx(1.0 * (1 - fees / 250))          # одна часть: комиссии на 250 $, не на 500 $
+    two = [f(0, "e1", 25119488, 250_000_000), f(1, "e2", 25059494, 250_000_000)]
+    x = FP.breakeven(two, fees)
+    assert 250 * (1 - x / 0.25119488) + 250 * (1 - x / 0.25059494) == pytest.approx(fees)

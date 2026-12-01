@@ -82,15 +82,16 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     ex = a["entry_px_e8"][sel] / 1e8
     # TK-810: цена выхода — по исполнениям журнала заявок (fill_px.py), не `вход × (1 − gross / 500 $)` (та ставила линию одной части на половину хода)
     lg = O.load_orderlog(root + "/trades", tag, CID, {w: int(a["t0"][np.nonzero(a["win"] == w)[0][0]]) for w in sorted(set(a["win"][sel]))}, sorted(set(a["win"][sel])))
-    avg_exit, nlots = np.zeros(len(sel)), np.zeros(len(sel), np.int64)
+    avg_exit, be, nlots = np.zeros(len(sel)), np.zeros(len(sel)), np.zeros(len(sel), np.int64)
     for r, i in enumerate(sel):
         key = (str(a["win"][i]), str(a["sym"][i]), int(a["level"][i]), int(a["sig_ms"][i]) - int(a["t0"][i]))
         avg_exit[r], g, nlots[r] = FP.exit_px(lg[key][0])
         FP.check_gross(g, float(a["gross"][i]), key)
+        be[r] = FP.breakeven(lg[key][0], float(a["fees"][i]))          # TK-810: безубыток по вошедшим частям (страница: столбец `be`)
     rows = []
     for r, i in enumerate(sel):
         rows.append(dict(i=I0 + r, win=str(a["win"][i]), per=per, sym=str(a["sym"][i]), level=int(a["level"][i]), sig_ms=int(a["sig_ms"][i]), entry_ms=int(a["entry_ms"][i]), exit_ms=int(a["exit_ms"][i]),
-                         sig_min=int(a["sig_min"][i]), entry_min=int(a["entry_min"][i]), exit_min=int(a["exit_min"][i]), entry_px=float(ex[r]), exit_px=float(avg_exit[r]), lvl=float(a["lvl"][i]), kind=str(a["kind"][i]),
+                         sig_min=int(a["sig_min"][i]), entry_min=int(a["entry_min"][i]), exit_min=int(a["exit_min"][i]), entry_px=float(ex[r]), exit_px=float(avg_exit[r]), be=float(be[r]), lvl=float(a["lvl"][i]), kind=str(a["kind"][i]),
                          gross=float(a["gross"][i]), fees=float(a["fees"][i]), pnl=float(a["pnl"][i]), natr=float(a["natr"][i]), cluster=int(lab[r]),
                          f={k: (None if not np.isfinite(F[r, j]) else float(F[r, j])) for j, k in enumerate(C.FEATS)}))
     rows.sort(key=lambda x: x["entry_ms"])
