@@ -807,6 +807,123 @@
       "unit": "%"
     },
     {
+      "allowed": "0 выкл. | 1 | 2 | 3; e2>0; не с jw, mk, ek, xb, e1t",
+      "block": "first_lot",
+      "def": 0,
+      "field": "sig.pl",
+      "key": "pl",
+      "note": "место первой пачки: 0 зона e, 1 линия, 2 доля высоты проторговки, 3 POC",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Где первая пачка: e, линия, треть, POC",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "3…1440 мин; pl=2,3",
+      "block": "first_lot",
+      "def": 15,
+      "field": "sig.pn_min",
+      "key": "pn",
+      "note": "первая пачка: проторговка не короче",
+      "off": 15,
+      "section": "Вход",
+      "tip": "Проторговка не короче, минут",
+      "ty": "int",
+      "unit": "мин"
+    },
+    {
+      "allowed": "> e2, ≤ track %; pl=2,3",
+      "block": "first_lot",
+      "def": 1.0,
+      "field": "sig.ph_pm",
+      "key": "ph",
+      "note": "первая пачка: полоса проторговки над уровнем",
+      "off": 1.0,
+      "section": "Вход",
+      "tip": "Проторговка не выше уровня, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "5…95 % (33 — нижняя треть); pl=2",
+      "block": "first_lot",
+      "def": 50,
+      "field": "sig.pf_pct",
+      "key": "pf",
+      "note": "первая пачка: доля высоты проторговки от уровня",
+      "off": 50,
+      "section": "Вход",
+      "tip": "Первая пачка: доля высоты от уровня",
+      "ty": "int",
+      "unit": "%"
+    },
+    {
+      "allowed": "0,01…0,5 %, не уже шага цены; pl=3",
+      "block": "first_lot",
+      "def": 0.05,
+      "field": "sig.pv_pm",
+      "key": "pv",
+      "note": "первая пачка: ширина корзины профиля объёма",
+      "off": 0.05,
+      "section": "Вход",
+      "tip": "Ширина корзины объёма для POC, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "0 | 1; pl>0",
+      "block": "first_lot",
+      "def": 1,
+      "field": "sig.pz",
+      "key": "pz",
+      "note": "первая пачка: нет проторговки — 0 без сделки, 1 вход по зоне e",
+      "off": 1,
+      "section": "Вход",
+      "tip": "Нет проторговки: 0 ждём, 1 вход e",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "0 выкл. | 2…8; ew>0, e2>0, s>0; не с jw, mk, ek, xb, e1t",
+      "block": "lot_ladder",
+      "def": 0,
+      "field": "exit.gk",
+      "key": "gk",
+      "note": "лесенка первой пачки: ступеней",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Первая пачка: ступеней лесенки, шт",
+      "ty": "int",
+      "unit": "шт"
+    },
+    {
+      "allowed": "1…99, (gk−1)·gs < 100; gk>0",
+      "block": "lot_ladder",
+      "def": 25,
+      "field": "exit.gs_pct",
+      "key": "gs",
+      "note": "лесенка: шаг ступени, % расстояния стопа s",
+      "off": 25,
+      "section": "Вход",
+      "tip": "Шаг ступени, % расстояния до стопа",
+      "ty": "int",
+      "unit": "%"
+    },
+    {
+      "allowed": "0 | 1 | 2; gk>0",
+      "block": "lot_ladder",
+      "def": 0,
+      "field": "exit.gp",
+      "key": "gp",
+      "note": "лесенка: размеры ступеней — 0 растут 1:2:…:K, 1 поровну, 2 удвоение",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Размеры ступеней: растут, поровну, удвоение",
+      "ty": "int",
+      "unit": ""
+    },
+    {
       "allowed": "1",
       "block": "slant",
       "def": 1,
@@ -2251,6 +2368,116 @@
     }
   ],
   "kinds": {
+    "ent.first": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "pl",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 15,
+          "key": "pn",
+          "off": 15,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "ph",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 50,
+          "key": "pf",
+          "off": 50,
+          "ty": "int"
+        },
+        {
+          "def": 0.05,
+          "key": "pv",
+          "off": 0.05,
+          "ty": "milli"
+        },
+        {
+          "def": 1,
+          "key": "pz",
+          "off": 1,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход · первая пачка"
+    },
+    "ent.ladder": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "gk",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 25,
+          "key": "gs",
+          "off": 25,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "gp",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход · лесенка первой пачки"
+    },
     "ent.line": {
       "group": "Входы",
       "ins": [

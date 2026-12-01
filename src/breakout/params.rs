@@ -214,6 +214,21 @@ pub struct SigCfg {
     /// Тысячные процента в час / тысячные процента цены уровня.
     pub jx_pm: i64,
     pub jd_pm: i64,
+    /// TK-808 (`pl`, владелец 01.12 «нужно подумать над размещением первой пачки внутри проторговки»): место первой пачки — 0 выкл. (зона `e`),
+    /// 1 наклонная линия (`jk`…`jd`, полоса от края `e2`), 2 доля высоты проторговки (`pf`), 3 POC проторговки по сделкам (`pv`). Требует `e2 > 0`. Только `breakout tick`.
+    pub pl: u8,
+    /// TK-808 (`pn`): проторговка не короче, минут с данными (`pl = 2, 3`).
+    pub pn_min: usize,
+    /// TK-808 (`ph`): полоса проторговки над уровнем, тысячные процента цены уровня (`pl = 2, 3`).
+    pub ph_pm: i64,
+    /// TK-808 (`pf`): порог первой пачки — доля высоты проторговки от уровня, % (`pl = 2`).
+    pub pf_pct: i64,
+    /// TK-808 (`pv`): ширина корзины профиля объёма, тысячные процента цены уровня (`pl = 3`).
+    pub pv_pm: i64,
+    /// TK-808 (`pz`): минута без годного порога — 0 кандидата нет, 1 зона `e` (`pl > 0`).
+    pub pz: u8,
+    /// TK-808: второй вход `e2` (тысячные процента) при `pl > 0` — первая пачка дальше второй (полоса линии `pl = 1`, годность порога); 0 при `pl = 0`.
+    pub pe2_pm: i64,
     /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
     /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
     pub ug: Option<ColSpec>,
@@ -300,6 +315,15 @@ impl std::fmt::Debug for SigCfg {
                 .field("ja_min", &self.ja_min)
                 .field("jx_pm", &self.jx_pm)
                 .field("jd_pm", &self.jd_pm);
+        }
+        if self.pl != 0 {
+            d.field("pl", &self.pl)
+                .field("pn_min", &self.pn_min)
+                .field("ph_pm", &self.ph_pm)
+                .field("pf_pct", &self.pf_pct)
+                .field("pv_pm", &self.pv_pm)
+                .field("pz", &self.pz)
+                .field("pe2_pm", &self.pe2_pm);
         }
         if let Some(u) = self.ug {
             d.field("ug", &format_args!("{u}"));
@@ -424,6 +448,15 @@ pub struct ExitCfg {
     pub je_pm: i64,
     /// TK-773b (`jm`): пачки сигнала линии — 1: линия + e1 + e2 (единственный реализованный).
     pub jm: u8,
+    /// TK-808 (`pl`): место первой пачки (копия `SigCfg::pl` для выхода: у сигнала с `TSig::lx` — порог первой пачки, а не лот линии).
+    pub pl: u8,
+    /// TK-808 (`gk`, владелец 01.12 «на 4 лимитки разделить первую пачку на уменьшение»): ступеней лесенки первой пачки, 0 — выкл., 2…8.
+    /// Ступень 1 — вход первой пачки по ленте; ступени 2…K — лимитки против хода на `(j−1)·gs` % расстояния стопа `s` от входа (`flot`).
+    pub gk: u8,
+    /// TK-808 (`gs`): шаг ступени, % расстояния стопа `s`; `(gk − 1)·gs < 100`.
+    pub gs_pct: i64,
+    /// TK-808 (`gp`): размеры ступеней — 0 растут 1:2:…:K, 1 поровну, 2 удвоение 1:2:4:…
+    pub gp: u8,
     /// TK-677 (`e2t`): второй вход за N тиков до уровня (`p ≥ L − N·тик`, тик — `tick_at` на входе лота 1); 0 — выкл. Вместо `e2`, требует `ew > 0`.
     pub e2t: i64,
     /// TK-677 (`s2`): 1 — общий стоп позиции: жёсткий стоп лота 2 стоит на цене стопа лота 1; 0 — у каждого лота свой стоп от своей цены входа.
@@ -638,6 +671,14 @@ impl std::fmt::Debug for ExitCfg {
         }
         if self.jm != 1 {
             d.field("jm", &self.jm);
+        }
+        if self.pl != 0 {
+            d.field("pl", &self.pl);
+        }
+        if self.gk != 0 {
+            d.field("gk", &self.gk)
+                .field("gs_pct", &self.gs_pct)
+                .field("gp", &self.gp);
         }
         if let Some(u) = self.ue {
             d.field("ue", &format_args!("{u}"));
@@ -1045,6 +1086,13 @@ impl Params {
                 ja_min: 120,
                 jx_pm: 1000,
                 jd_pm: 1000,
+                pl: 0,
+                pn_min: 15,
+                ph_pm: 1000,
+                pf_pct: 50,
+                pv_pm: 50,
+                pz: 1,
+                pe2_pm: 0,
                 ug: None,
                 evc: None,
                 uvx: None,
@@ -1106,6 +1154,10 @@ impl Params {
                 jw_pct: 0,
                 je_pm: 0,
                 jm: 1,
+                pl: 0,
+                gk: 0,
+                gs_pct: 25,
+                gp: 0,
                 e2t: 0,
                 s2: false,
                 e1t: 0,
@@ -1316,6 +1368,20 @@ impl Params {
                 self.exit.je_pm = if w > 0 { self.sig.e_pm } else { 0 };
             }
             "jm" => self.exit.jm = u8v()?,
+            "pl" => {
+                let v = u8v()?;
+                self.sig.pl = v;
+                self.exit.pl = v;
+                self.sig.pe2_pm = if v > 0 { self.exit.e2_pm } else { 0 };
+            }
+            "pn" => self.sig.pn_min = u()?,
+            "ph" => self.sig.ph_pm = pm(f),
+            "pf" => self.sig.pf_pct = f.round() as i64,
+            "pv" => self.sig.pv_pm = pm(f),
+            "pz" => self.sig.pz = u8v()?,
+            "gk" => self.exit.gk = u8v()?,
+            "gs" => self.exit.gs_pct = f.round() as i64,
+            "gp" => self.exit.gp = u8v()?,
             "jk" => self.sig.jk = u()?,
             "jg" => self.sig.jg_min = u()?,
             "ja" => self.sig.ja_min = u()?,
@@ -1344,7 +1410,13 @@ impl Params {
             "rf" => self.exit.rt_f_pm = pm(f),
             "rs" => self.exit.rt_s = f.round() as i64,
             "bm" => self.exit.be_mode = u8v()?,
-            "e2" => self.exit.e2_pm = pm(f),
+            "e2" => {
+                self.exit.e2_pm = pm(f);
+                // TK-808: `pl` знает `e2` (порядок ключей любой)
+                if self.sig.pl > 0 {
+                    self.sig.pe2_pm = self.exit.e2_pm;
+                }
+            }
             "sn" => self.exit.sn_m = pm(f),
             "sg" => self.exit.sg = u8v()?,
             "sb" => self.exit.sb_m = pm(f),
@@ -1479,6 +1551,7 @@ impl Params {
         self.validate_line()?;
         self.validate_owner_rules()?;
         self.validate_jline()?;
+        self.validate_first_lot()?;
         if self.exit.tp_gamma_m <= 0 || self.exit.tp_kappa_m <= -1000 {
             bail!("tpg > 0, tpk > −1");
         }
@@ -1656,6 +1729,91 @@ impl Params {
         }
         if s.jd_pm <= s.e_pm {
             bail!("jd > e (линия выше зоны входа и ближе jd % от уровня)");
+        }
+        Ok(())
+    }
+
+    /// TK-808: место первой пачки (`pl`, `pn`, `ph`, `pf`, `pv`, `pz`) и лесенка первой пачки (`gk`, `gs`, `gp`); ключ без `pl` / `gk` — опечатка.
+    fn validate_first_lot(&self) -> Result<()> {
+        let (s, e) = (&self.sig, &self.exit);
+        let other = self.mk > 0
+            || self.ek > 0
+            || self.xb > 0
+            || e.e1t != 0
+            || s.jw_pct > 0
+            || self.port.pw_ms > 0;
+        if s.pl == 0 {
+            if (s.pn_min, s.ph_pm, s.pf_pct, s.pv_pm, s.pz) != (15, 1000, 50, 50, 1) {
+                bail!("pn, ph, pf, pv, pz — части места первой пачки: требуют pl > 0");
+            }
+        } else {
+            if s.pl > 3 {
+                bail!("pl ∈ {{0, 1, 2, 3}} (зона e, линия, доля высоты, POC)");
+            }
+            if e.e2_pm <= 0 || e.e2t != 0 {
+                bail!("pl требует e2 > 0 (первая пачка дальше второй)");
+            }
+            if other {
+                bail!("pl несовместим с jw, mk, ek, xb, e1t, pw");
+            }
+            if s.ev != 0 {
+                bail!("pl требует ev = 0 (постоянная зона входа)");
+            }
+            let line_keys = (s.jk, s.jg_min, s.ja_min, s.jx_pm, s.jd_pm);
+            if s.pl != 1 && line_keys != (2, 15, 120, 1000, 1000) {
+                bail!("jk, jg, ja, jx, jd — линия первой пачки: требуют pl = 1 или jw > 0");
+            }
+            if s.pl == 1 {
+                if !(1..=10).contains(&s.jk) || s.jg_min == 0 || s.ja_min <= s.jg_min || s.jx_pm < 0
+                {
+                    bail!("jk ∈ [1, 10], jg ≥ 1, ja > jg, jx ≥ 0");
+                }
+                if s.jd_pm <= e.e2_pm {
+                    bail!("pl = 1: jd > e2 (линия дальше второго входа)");
+                }
+            }
+            if !(3..=1440).contains(&s.pn_min) {
+                bail!("pn ∈ [3, 1440] мин");
+            }
+            if s.ph_pm <= e.e2_pm || (s.track_pm >= 0 && s.ph_pm > s.track_pm) {
+                bail!("ph > e2 и ph ≤ track");
+            }
+            if !(5..=95).contains(&s.pf_pct) {
+                bail!("pf ∈ [5, 95] (% высоты проторговки)");
+            }
+            if !(10..=500).contains(&s.pv_pm) {
+                bail!("pv ∈ [0.01, 0.5] %");
+            }
+            if s.pz > 1 {
+                bail!("pz ∈ {{0, 1}}");
+            }
+        }
+        if e.gk == 0 {
+            if (e.gs_pct, e.gp) != (25, 0) {
+                bail!("gs, gp — части лесенки первой пачки: требуют gk > 0");
+            }
+            return Ok(());
+        }
+        if !(2..=8).contains(&e.gk) {
+            bail!("gk ∈ [2, 8] (ступеней лесенки)");
+        }
+        if !(1..=99).contains(&e.gs_pct) || i64::from(e.gk - 1) * e.gs_pct >= 100 {
+            bail!("gs ∈ [1, 99] и (gk − 1)·gs < 100 (ступени ближе стопа)");
+        }
+        if e.gp > 2 {
+            bail!("gp ∈ {{0, 1, 2}} (растут, поровну, удвоение)");
+        }
+        if other {
+            bail!("gk несовместим с jw, mk, ek, xb, e1t, pw");
+        }
+        if !e.tape_entry() {
+            bail!("gk требует ew > 0 (вход по ленте)");
+        }
+        if !e.split() {
+            bail!("gk требует второй вход (e2 > 0 или e2t > 0): лесенка — у первой пачки");
+        }
+        if e.s_pm <= 0 {
+            bail!("gk требует s > 0 (шаг ступени — доля стопа)");
         }
         Ok(())
     }

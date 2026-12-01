@@ -98,8 +98,8 @@ pub(super) fn relax(vs: &mut [(String, Params)]) -> Result<(Live, Option<i64>)> 
         bail!("P42_SW: портфель браузера — без pr, pw, ek, xb, mk, e1t");
     }
     // TK-773b: сигналы линии (`jw`) идут мимо переключателей (свои `fq`, без записи SwRec)
-    if s.jw_pct != 0 {
-        bail!("P42_SW: без jw (наклонная линия на переключатели не разложена)");
+    if s.jw_pct != 0 || s.pl != 0 || p.exit.gk != 0 {
+        bail!("P42_SW: без jw, pl, gk (линия, место и лесенка первой пачки на переключатели не разложены)");
     }
     let live = Live {
         fw: s.fw_min,

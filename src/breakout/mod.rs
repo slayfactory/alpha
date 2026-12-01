@@ -19,6 +19,7 @@
 pub mod cli;
 pub mod data;
 pub mod feat;
+pub mod flot;
 pub mod ftab;
 pub mod funnel;
 pub mod graph;
@@ -28,6 +29,7 @@ pub mod levels;
 pub mod memo;
 pub mod orders;
 pub mod params;
+pub mod place;
 pub mod portfolio;
 #[cfg(unix)]
 pub mod serve;
