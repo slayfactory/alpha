@@ -540,6 +540,7 @@ pub const KINDS: &[Kind] = &[
             ("e2", Milli, Some("0")),
             ("w2", Int, Some("50")),
             ("e2t", Int, Some("0")),
+            ("e2x", Int, Some("0")),
         ],
     ),
     k(
