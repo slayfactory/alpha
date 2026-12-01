@@ -1,0 +1,42 @@
+"""TK-810: средняя цена выхода шорта по исполнениям сделки из журнала заявок движка (`<клетка>-orders.csv`, `TK743_ORDERS=1`).
+
+Прежняя формула `вход × (1 − gross / 500 $)` считала, что обе части вошли по цене первой: у сделки одной частью (вторая не вошла) линия
+«выход (ср.)» вставала на половине хода, у сделки двумя частями ход второй части мерился от цены первой.
+
+Здесь: монеты каждого выхода q = size_u / цена входа своей части (size_u — доля части в $ движка по цене её входа);
+цена выхода = Σ q · px / Σ q по всем выходам (тейки, возврат к уровню, трейл, стоп — любые роли, кроме входов).
+Валовой P&L по тем же исполнениям Σ size · (1 − px / вход части) сверяется с `gross` движка (`check_gross`).
+"""
+from __future__ import annotations
+
+ENTRY_ROLES = ("e1", "e2")
+GROSS_TOL = 1e-4        # $ движка: `gross` в trades.csv — 6 знаков, цены — e8
+
+
+def exit_px(orows):
+    """Строки журнала заявок одной сделки (dict: lot, role, event, px_e8, size_u) → (цена выхода, валовой P&L $ движка, частей вошло)."""
+    ent = {}
+    for r in orows:
+        if r["event"] == "fill" and r["role"] in ENTRY_ROLES:
+            lot = int(r["lot"])
+            assert lot not in ent, ("часть вошла дважды", lot)
+            ent[lot] = (int(r["px_e8"]), int(r["size_u"]))
+    q = qx = g = 0.0
+    out = {}
+    for r in orows:
+        if r["event"] != "fill" or r["role"] in ENTRY_ROLES:
+            continue
+        lot = int(r["lot"])
+        assert lot in ent, ("выход части без входа", lot, r["role"])
+        e, sz, px = ent[lot][0], int(r["size_u"]), int(r["px_e8"])
+        qi = sz / e
+        q += qi
+        qx += qi * px
+        g += sz / 1e6 * (1.0 - px / e)
+        out[lot] = out.get(lot, 0) + sz
+    assert ent and out == {k: v[1] for k, v in ent.items()}, ("выходы не закрыли вошедшие части", ent, out)
+    return qx / q / 1e8, g, len(ent)
+
+
+def check_gross(g, gross, key):
+    assert abs(g - gross) <= GROSS_TOL, ("валовой P&L по исполнениям не равен движку", key, g, gross)
