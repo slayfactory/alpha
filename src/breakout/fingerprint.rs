@@ -204,6 +204,13 @@ impl Display for FpSig<'_> {
             ja_min,
             jx_pm,
             jd_pm,
+            pl,
+            pn_min,
+            ph_pm,
+            pf_pct,
+            pv_pm,
+            pz,
+            pe2_pm,
             ug,
             evc,
             uvx,
@@ -279,6 +286,23 @@ impl Display for FpSig<'_> {
                 .field("ja_min", ja_min)
                 .field("jx_pm", jx_pm)
                 .field("jd_pm", jd_pm);
+        }
+        // TK-808: место первой пачки — только при `pl > 0` (при `pl = 1` и линия: `jk` … `jd`)
+        if *pl != 0 {
+            d.field("pl", pl)
+                .field("pn_min", pn_min)
+                .field("ph_pm", ph_pm)
+                .field("pf_pct", pf_pct)
+                .field("pv_pm", pv_pm)
+                .field("pz", pz)
+                .field("pe2_pm", pe2_pm);
+            if *pl == 1 && *jw_pct == 0 {
+                d.field("jk", jk)
+                    .field("jg_min", jg_min)
+                    .field("ja_min", ja_min)
+                    .field("jx_pm", jx_pm)
+                    .field("jd_pm", jd_pm);
+            }
         }
         if let Some(u) = ug {
             d.field("ug", u);
@@ -380,6 +404,10 @@ impl Display for FpExit<'_> {
             sx_pm,
             sxk_m,
             sxw_min,
+            pl,
+            gk,
+            gs_pct,
+            gp,
         } = x;
         let mut d = W::new(f, "ExitCfg");
         d.field("natr_p", natr_p)
@@ -480,6 +508,13 @@ impl Display for FpExit<'_> {
         }
         if *jm != 1 {
             d.field("jm", jm);
+        }
+        // TK-808: место первой пачки и лесенка — только при включённом ключе
+        if *pl != 0 {
+            d.field("pl", pl);
+        }
+        if *gk != 0 {
+            d.field("gk", gk).field("gs_pct", gs_pct).field("gp", gp);
         }
         if let Some(u) = ue {
             d.field("ue", u);

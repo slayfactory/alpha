@@ -556,6 +556,34 @@ fn write_detail(dir: &Path, syms: &[Sym], side: Side, p: &Params, r: &TickResult
                 });
             }
         }
+        // TK-808 (`gk`): ступени 2…K лесенки первой пачки — лимит, размер, исход заявки; исполненные — лот
+        if !x.lad.is_empty() {
+            rec["ladder"] = x
+                .lad
+                .iter()
+                .map(|g| {
+                    let mut r = serde_json::json!({
+                        "j": g.j, "limit_px_e8": side.s() * g.limit, "u": g.u, "stop_px_e8": side.s() * g.stop,
+                        "end_ms": g.end.ms, "filled": g.end.filled, "why": g.end.why,
+                    });
+                    if let Some(o) = &g.out {
+                        r["entry_ms"] = o.entry_ms.into();
+                        r["entry_px_e8"] = o.entry_px.into();
+                        r["exit_ms"] = o.exit_ms.into();
+                        r["kind"] = o.kind.name().into();
+                        r["takes"] = o.takes.into();
+                        r["legs"] = o
+                            .legs
+                            .iter()
+                            .map(|l| serde_json::json!([l.ms, l.px, l.u, l.maker]))
+                            .collect::<Vec<_>>()
+                            .into();
+                    }
+                    r
+                })
+                .collect::<Vec<_>>()
+                .into();
+        }
         t.push_str(&rec.to_string());
         t.push('\n');
     }

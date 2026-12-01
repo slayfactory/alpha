@@ -110,6 +110,14 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         ja_min: _,
         jx_pm: _,
         jd_pm: _,
+        // TK-808: место первой пачки — сигналы с порогом (`TSig::lx`) в кэш не идут (`key` — `None` при `pl > 0`)
+        pl: _,
+        pn_min: _,
+        ph_pm: _,
+        pf_pct: _,
+        pv_pm: _,
+        pz: _,
+        pe2_pm: _,
         ug,
         evc,
         uvx,
@@ -402,7 +410,7 @@ impl SigCache {
     pub fn key(&self, cfg: &SigCfg, side: Side) -> Option<String> {
         // `ap` и `fg` (TK-669: счётчики приостановок в записи не хранятся) в кэш сигналов не идут
         // TK-773b (`jw`): сигналы линии (`TSig::lx`) в запись не сериализуются
-        if cfg.ap != 0 || cfg.fg_m != 0 || cfg.jw_pct != 0 {
+        if cfg.ap != 0 || cfg.fg_m != 0 || cfg.jw_pct != 0 || cfg.pl != 0 {
             return None;
         }
         let mut h = Sha256::new();
