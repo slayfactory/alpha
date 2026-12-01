@@ -1,5 +1,7 @@
 // TK-754: ядро интерактивной «Воронки» — выбор минуты входа сетапа по набору порогов на сетке и итоги набора. Без DOM: то же считает гейт точности 2.4 (tk754_gate.mjs).
 // Данные — data/universe.json (tk754_pack.py): сетапы S и строки R (граница Парето по сетапу и ступени зоны, у каждой строки готовый независимый исход сделки).
+import {presets} from '../ctor/catalog.json';
+
 export type Axis = {key: string; name: string; unit: string; steps: number[]};
 export type Uni = {
   v: number; label: string; day0: number; days: number; stake: number; margin: number; axes: Axis[]; zones: number[]; kinds: string[]; syms: string[];
@@ -19,7 +21,7 @@ const LO_AX = 6, LO_BASE = 2 ** (5 * LO_AX);
 /** Ступень оси `a` из упакованного вектора `q` (точно для 50 бит). */
 export const unq = (q: number, a: number) => { const lo = q % LO_BASE; return a < LO_AX ? (lo >> (5 * a)) & 31 : (((q - lo) / LO_BASE) >> (5 * (a - LO_AX))) & 31; };
 /** Базовый набор v1-own: NATR 0,4 %, оборот час 500k, сутки 12M, ожидание 30 мин, зона 0,15 %; доля / касание / закрытие / сжатие NATR выключены. */
-export const BASE_Q: Theta = {q: [8, 4, 3, 4, 0, 0, 0, 0, 0, 0], zone: 2};
+export const BASE_Q: Theta = presets['v1-own'].theta;      // TK-804 (D5): набор v1-own — src/breakout/presets.json (через catalog.json движка), не копией
 export const emptyTheta = (zone = 2): Theta => ({q: new Array(NAX).fill(0), zone});
 export const cloneTheta = (t: Theta): Theta => ({q: t.q.slice(), zone: t.zone});
 

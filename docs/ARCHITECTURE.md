@@ -53,7 +53,15 @@ src/
     strategy/       решение о сделке — `on_event` (единственная стратегия), handlers, exit, cancel, pyramid
     backtest/       Backtest + RiskAdverseQueueModel (модель очереди крейта hftbacktest)
     markout, excursion, moves, costs, final_metrics (DSR, PBO, CPCV), sigma, shortlist, …   метрики и отчёты
-  breakout/       П-42: пробой уровня на минутках Binance USD-M (агрегатный рантайм); data → levels → signals → portfolio / trade
+  breakout/       П-42: пробой уровня Binance USD-M; ниже — по факту на 01.12.2026 (TK-804, аудит TK-762 A7)
+    data, store*, sigcache   минутки → кэш `.b42`; склад суточных сделок (zip → бинарь, `store_fill`); кэш сигналов фазы 1
+    levels, signals, jline   уровни из пивотов / источников `lx`; минутный проход сигналов; наклонная линия `jw`
+    tick, tick_cli          боевой путь `breakout tick`: сигнал, вход и выходы по ленте aggTrades, портфель; CLI вариантов и писатели файлов
+    params, graph/          ключи варианта (`Params::set` / `validate`), граф блоков v1/v2; таблица ключей `keys.tsv` и наборы
+                            `presets.json` → `breakout keys --json` (`graph/keys.rs`) → tools/p42/engine_keys.json и catalog.json страницы
+    funnel, universe, switches, orders, memo   воронка причин, вселенная «Воронки», переключатели правил, журнал заявок, память исходов
+    grid, serve, ftab, volstop, feat/   совместная сетка §13.84, резидентный движок окна, признаки кандидатов, стоп от волатильности
+    portfolio, trade, cli   прежний минутный путь `breakout run` (портфель, выход по минуткам) и `convert`, `hand`
   statarb/        стат-арбитраж: ядро `kernel::run_pair` (пары, корзины, кросс-биржа, фандинг); G-021
   collector/      Rust-коллекторы рынка по WebSocket (G-022; только Linux, живут на srv); формат — `docs/collector-ws-format.md`
   stats/          wild cluster bootstrap-t на весах Уэбба

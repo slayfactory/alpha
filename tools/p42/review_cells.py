@@ -35,14 +35,15 @@ def parse_keys(s):
 
 def row_for(tag, keys):
     import cells as c
-    keys0, _ = c.split_ckey(c.ANCHOR["short"])
-    assert float(keys0["tt"]) == 20, keys0
+    import engine_keys
+    keys0, _ = c.split_ckey(engine_keys.preset("V0nt", full=True))      # TK-804 (D5): V0nt — набор presets.json (якорь L-334 шорт + tt=0)
+    assert float(keys0["tt"]) == 0, keys0
     import axes_def as ax
     known = set(keys0) | set(ax.DEFAULTS)        # TK-747: ключи движка вне якоря (`lm`, `lz`, `pp`, `li`, `fw`, `ban`, …) — по оси DEFAULTS; их нет в якоре, значит клетка берёт их умолчание, пока не заданы
     unknown = [k for k in keys if k not in known]
     if unknown:
         raise SystemExit("нет такого ключа в якоре s4 и в осях: %s (в якоре: %s)" % (",".join(unknown), ",".join(sorted(keys0))))
-    keys0 = dict(keys0, tt="0", **keys)
+    keys0 = dict(keys0, **keys)
     ckey = c.ckey_of("short", keys0, [])
     r = c.cell_row("x", 0, "short", ckey)[1:]
     return "rv-" + tag, ("rv-" + tag, CID, "short", r[2], r[3], r[4], r[5], r[6], 0, 0.0, None, 0, r[11])

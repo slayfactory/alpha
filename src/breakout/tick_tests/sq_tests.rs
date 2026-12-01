@@ -254,7 +254,7 @@ fn nq_keeps_only_candidates_whose_r_is_within_the_threshold() {
     );
     let on = cand_minutes(
         approach(BORN + 12),
-        &with_keys(&[("nq", "1"), ("nr", &thr.to_string())]),
+        &with_keys(&[("nq", "1"), ("nr", "0.001")]), // D6 (TK-804): nr — доля, 0,001 = порог 1 (тысячные)
     );
     let expect: Vec<usize> = off
         .iter()
