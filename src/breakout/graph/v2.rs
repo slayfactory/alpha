@@ -705,6 +705,43 @@ pub const KINDS: &[Kind] = &[
         &[],
         &[("tu", Int, Some("0"))],
     ),
+    // TK-789 (P-42 §13.88): защиты от стопа 4 % — выходы раньше стопа; по умолчанию выкл.
+    k(
+        "exit.loss",
+        "В убытке до касания",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("lt", Int, Some("0"))],
+    ),
+    k(
+        "exit.thesis",
+        "Ушла против от входа до касания",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("ax", Milli, Some("0"))],
+    ),
+    k(
+        "exit.speed",
+        "Рывок против до касания",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("av", Int, Some("0")), ("aw", Int, None)],
+    ),
+    k(
+        "exit.situ",
+        "Ситуационный стоп",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[
+            ("sx", Milli, Some("0")),
+            ("sxk", Milli, None),
+            ("sxw", Int, None),
+        ],
+    ),
     k(
         "exit.against",
         "Ушла против до касания",

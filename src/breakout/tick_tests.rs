@@ -1749,6 +1749,7 @@ fn run_lc(
         rp_from: None,
         pre: None,
         tk_ext: None,
+        ext24: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4024,6 +4025,7 @@ fn run_rng(
         rp_from: None,
         pre: None,
         tk_ext: None,
+        ext24: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -6590,3 +6592,6 @@ mod tw_tests;
 
 // TK-800: сторона выхода (`xs`), верх зоны (`ez`), `rt` после тейка любого лота позиции (`rd`)
 mod tk800_tests;
+
+// TK-789: защиты от стопа 4 % (`lt`, `av`, `sx`)
+mod tk789_tests;

@@ -373,6 +373,13 @@ impl Display for FpExit<'_> {
             tsx_m,
             tan,
             tsd_m,
+            lt_min,
+            av_bps,
+            aw_s,
+            ax_pm,
+            sx_pm,
+            sxk_m,
+            sxw_min,
         } = x;
         let mut d = W::new(f, "ExitCfg");
         d.field("natr_p", natr_p)
@@ -484,6 +491,21 @@ impl Display for FpExit<'_> {
             if let Some(u) = u {
                 d.field(k, u);
             }
+        }
+        // TK-789: поля защит — только при включённом ключе (meta.json прежних прогонов прежний)
+        if *lt_min != 0 {
+            d.field("lt_min", lt_min);
+        }
+        if *av_bps != 0 {
+            d.field("av_bps", av_bps).field("aw_s", aw_s);
+        }
+        if *ax_pm != 0 {
+            d.field("ax_pm", ax_pm);
+        }
+        if *sx_pm != 0 {
+            d.field("sx_pm", sx_pm)
+                .field("sxk_m", sxk_m)
+                .field("sxw_min", sxw_min);
         }
         if *tw != 0 {
             d.field("tw", tw)

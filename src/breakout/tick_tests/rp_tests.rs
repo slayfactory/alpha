@@ -200,6 +200,7 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
         rp_from: rp.then_some((D, sig.idx as usize + 1)),
         pre: None,
         tk_ext: None,
+        ext24: 0,
     };
     let go = |rp: bool, entry: u32| {
         sim_fill_mem(

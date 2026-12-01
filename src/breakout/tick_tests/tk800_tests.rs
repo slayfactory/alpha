@@ -299,6 +299,7 @@ fn d1_out(rd_ext: Option<i64>, rk: bool) -> TickOut {
         rp_from: None,
         pre: None,
         tk_ext: rd_ext.map(|x| base + x),
+        ext24: 0,
     };
     sim_fill_mem(
         &src,

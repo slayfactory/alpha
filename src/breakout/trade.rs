@@ -29,6 +29,14 @@ pub enum ExitKind {
     NoTouch,
     /// TK-649 (`tu`): уровень не тронут за T минут от входа.
     TimeNoTouch,
+    /// TK-789 (`lt`): до касания уровня цена непрерывно в убытке от входа T мин.
+    LossTime,
+    /// TK-789 (`av`): до касания уровня цена ушла против от лучшего значения за окно `aw` на `av` bps.
+    Adverse,
+    /// TK-789 (`ax`): до касания уровня цена ушла против от входа на X %.
+    AgainstEntry,
+    /// TK-789 (`sx`): ситуационный стоп TK-786 — далеко от экстремума 24 ч и закрытие 1-с бара дальше `sxk`·NATR против в первые `sxw` мин.
+    Situational,
     /// TK-669 (`q = 100`): лестница тейков закрыла позицию целиком (остаток нулевой) — выход на сделке последнего тейка.
     Takes,
 }
@@ -44,6 +52,10 @@ impl ExitKind {
             ExitKind::Return => "rt",
             ExitKind::NoTouch => "nt",
             ExitKind::TimeNoTouch => "tu",
+            ExitKind::LossTime => "lt",
+            ExitKind::Adverse => "av",
+            ExitKind::AgainstEntry => "ax",
+            ExitKind::Situational => "sx",
             ExitKind::Takes => "takes",
         }
     }

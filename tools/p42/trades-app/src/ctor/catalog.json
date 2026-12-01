@@ -1509,6 +1509,97 @@
       "unit": "мин"
     },
     {
+      "allowed": "≥ 0 мин (0 выкл.); только tick",
+      "block": "exit",
+      "def": 0,
+      "field": "exit.lt_min",
+      "key": "lt",
+      "note": "до касания в убытке — выход",
+      "off": 0,
+      "section": "Выход",
+      "tip": "Выход, если до касания всё в убытке, мин",
+      "ty": "int",
+      "unit": "мин"
+    },
+    {
+      "allowed": "≥ 0 bps (0 выкл.); только tick",
+      "block": "exit",
+      "def": 0,
+      "field": "exit.av_bps",
+      "key": "av",
+      "note": "рывок против до касания: размер",
+      "off": 0,
+      "section": "Выход",
+      "tip": "Выход при рывке против до касания, bps",
+      "ty": "int",
+      "unit": "bps"
+    },
+    {
+      "allowed": "> 0 с; av>0",
+      "block": "exit",
+      "def": 60,
+      "field": "exit.aw_s",
+      "key": "aw",
+      "note": "рывок против до касания: окно",
+      "off": 60,
+      "section": "Выход",
+      "tip": "Окно, за которое меряем рывок, с",
+      "ty": "int",
+      "unit": "с"
+    },
+    {
+      "allowed": "≥ 0 % (0 выкл.); только tick",
+      "block": "exit",
+      "def": 0.0,
+      "field": "exit.ax_pm",
+      "key": "ax",
+      "note": "тезис отменён до касания",
+      "off": 0.0,
+      "section": "Выход",
+      "tip": "Выход, если до касания ушли против, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "≥ 0 % (0 выкл.); только tick",
+      "block": "exit",
+      "def": 0.0,
+      "field": "exit.sx_pm",
+      "key": "sx",
+      "note": "ситуационный стоп: от экстремума 24 ч",
+      "off": 0.0,
+      "section": "Выход",
+      "tip": "Вход далеко от экстремума 24 ч, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "> 0; sx>0",
+      "block": "exit",
+      "def": 3.0,
+      "field": "exit.sxk_m",
+      "key": "sxk",
+      "note": "ситуационный стоп: ход против",
+      "off": 3.0,
+      "section": "Выход",
+      "tip": "Ход против после входа для выхода, NATR",
+      "ty": "milli",
+      "unit": "NATR"
+    },
+    {
+      "allowed": "> 0 мин; sx>0",
+      "block": "exit",
+      "def": 10,
+      "field": "exit.sxw_min",
+      "key": "sxw",
+      "note": "ситуационный стоп: окно",
+      "off": 10,
+      "section": "Выход",
+      "tip": "Сколько минут после входа действует, мин",
+      "ty": "int",
+      "unit": "мин"
+    },
+    {
       "allowed": "0 | 1; не с tj",
       "block": "ladder",
       "def": 0,
@@ -2398,6 +2489,35 @@
       "outs": [],
       "title": "Ушла против до касания"
     },
+    "exit.loss": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "lt",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "В убытке до касания"
+    },
     "exit.return": {
       "group": "Выходы",
       "ins": [
@@ -2456,6 +2576,111 @@
       "need": false,
       "outs": [],
       "title": "Возврат за уровень"
+    },
+    "exit.situ": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "sx",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 3.0,
+          "key": "sxk",
+          "off": 3.0,
+          "ty": "milli"
+        },
+        {
+          "def": 10,
+          "key": "sxw",
+          "off": 10,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Ситуационный стоп"
+    },
+    "exit.speed": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "av",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 60,
+          "key": "aw",
+          "off": 60,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Рывок против до касания"
+    },
+    "exit.thesis": {
+      "group": "Выходы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        },
+        {
+          "many": false,
+          "name": "levels",
+          "req": true,
+          "ty": "levels"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "ax",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Ушла против от входа до касания"
     },
     "exit.time": {
       "group": "Выходы",
