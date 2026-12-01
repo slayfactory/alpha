@@ -7447,7 +7447,7 @@
     "universe": "h775 (136 d)",
     "stop_base": "5 %",
     "verdict": "L not works (-0.153 +- 0.144 $/tr), S not clear (+0.045 +- 0.114, below MDE 0.46); family m=69",
-    "source": "docs/findings/p42-funding-premium-confluence-2026-11-21.md:9-27; chron PS-936/PS-940"
+    "source": "docs/archive/findings/p42-funding-premium-confluence-2026-11-21.md:9-27; chron PS-936/PS-940"
    },
    {
     "task": "TK-600",
@@ -7670,7 +7670,7 @@
     "universe": "h775 (136 d)",
     "stop_base": "5 %",
     "verdict": "L not works (-0.089 +- 0.164), S not works (-0.032 +- 0.114)",
-    "source": "docs/findings/p42-funding-premium-confluence-2026-11-21.md:9-27; chron PS-936/PS-940"
+    "source": "docs/archive/findings/p42-funding-premium-confluence-2026-11-21.md:9-27; chron PS-936/PS-940"
    },
    {
     "task": "TK-600",
