@@ -1,7 +1,13 @@
 //! Конфиг варианта П-42 (§5.2): база = правила витрины; вариант = база + переопределения `ключ=значение`.
 //!
-//! Проценты хранятся в тысячных долях процента (`*_pm`: 0,3 % = 300), кратные NATR — в тысячных (`*_m`),
-//! обороты — в единицах кэша (1e-5 котируемой валюты). Строка варианта: `<id> ключ=значение ключ=значение…`.
+//! Ссылки `§N` / `§13.N` в коде — разделы протокола П-42 в летописи (TK-646): `python tools/chron.py psec show <раздел>`;
+//! `docs/research/P-42-level-breakout.md` — заглушка.
+//!
+//! Ключи (единица, раздел, допустимое, подсказка) — `keys.tsv`, наборы — `presets.json`; печать — `alpha breakout keys --json`
+//! (`graph/keys.rs`, TK-804). Единица ключа в строке варианта — поле `unit` таблицы; хранение: проценты — тысячные доли
+//! процента (`*_pm`: 0,3 % = 300), кратные NATR и доли — тысячные (`*_m`: `nr=0.7` = 700), часы — минуты (`fh`, `hr`, `hw`),
+//! обороты — единицы кэша (1e-5 котируемой валюты; ключ — млн $). Ввод строгий (TK-804, D7): беззнаковый ключ < 0, дробный
+//! или больше своего типа, флаг не 0/1 — ошибка, не тихое округление. Строка варианта: `<id> ключ=значение ключ=значение…`.
 
 use super::data::{ColSpec, NATR_PERIODS, VOL_COL, VOL_PERIODS};
 use anyhow::{bail, Context, Result};
@@ -786,6 +792,21 @@ fn pm(x: f64) -> i64 {
     (x * 1000.0).round() as i64
 }
 
+/// TK-804 (аудит D6): `nr` — доля (порог R: r ≤ R, `nr=0.7`), хранится ×1000 как прочие `_m`. Переходное правило: значение ≥ 10 —
+/// прежняя запись ×1000 (`nr=700` = 0,7; строки клеток TK-756), только целое; доли ≥ 10 смысла не имеют (r — отношение NATR к базе).
+fn nr_value(key: &str, val: &str, f: f64) -> Result<i64> {
+    if f < 0.0 {
+        bail!("{key}={val}: доля ≥ 0");
+    }
+    if f >= 10.0 {
+        if f.fract() != 0.0 {
+            bail!("{key}={val}: прежняя запись ×1000 — только целое (доля — меньше 10, например nr=0.7)");
+        }
+        return Ok(f as i64);
+    }
+    Ok(pm(f))
+}
+
 /// TK-776 V1 (§4.1): текст источника `vol` → `ColSpec`: `natr<p>` (p 5/15/30/60), `rv<p>` (5/15/30/60), `atrw<p>` (2…1440), `bbw<n>k<k>` (n 2…1440, k > 0, ×1000 как `pm`),
 /// `rng<n>` (1…1440).
 pub fn parse_col(s: &str) -> Result<ColSpec> {
@@ -1093,7 +1114,7 @@ impl Params {
         }
     }
 
-    /// Применяет одно переопределение; ключи — в `docs/research/P-42-level-breakout.md` §5.2.
+    /// Применяет одно переопределение; ключи и их единицы — `keys.tsv` (`alpha breakout keys --json`).
     pub fn set(&mut self, key: &str, val: &str) -> Result<()> {
         // §13.21: строковые значения фильтра признаков — до числового разбора
         match key {
@@ -1160,34 +1181,59 @@ impl Params {
             _ => {}
         }
         let f: f64 = val.parse().with_context(|| format!("{key}={val}"))?;
-        let u = f.round() as usize;
-        let b = f != 0.0;
+        if !f.is_finite() {
+            bail!("{key}={val}: ожидалось конечное число");
+        }
+        // TK-804 (D7): беззнаковые и флаги — без тихого округления и обрезки
+        let u = || -> Result<usize> {
+            if f < 0.0 || f.fract() != 0.0 || f > u32::MAX as f64 {
+                bail!("{key}={val}: ожидалось целое ≥ 0");
+            }
+            Ok(f as usize)
+        };
+        let u8v = || -> Result<u8> {
+            if f < 0.0 || f.fract() != 0.0 || f > 255.0 {
+                bail!("{key}={val}: ожидалось целое 0…255");
+            }
+            Ok(f as u8)
+        };
+        let b = || -> Result<bool> {
+            if f.fract() != 0.0 || !(0.0..=1.0).contains(&f) {
+                bail!("{key}={val}: флаг — 0 или 1");
+            }
+            Ok(f != 0.0)
+        };
         match key {
-            "natr_p" => self.sig.natr_p = u,
+            "natr_p" => self.sig.natr_p = u()?,
             "natr_min" => self.sig.natr_min_pm = pm(f),
             "t1h" => self.sig.t1h_u = (f * 1e6 * 1e5).round() as i64,
             "t24" => self.sig.t24_u = (f * 1e6 * 1e5).round() as i64,
-            "natr_exit_p" => self.exit.natr_p = u,
-            "tf" => self.sig.lv.tf_min = u,
-            "k" => self.sig.lv.k = u,
+            "natr_exit_p" => self.exit.natr_p = u()?,
+            "tf" => self.sig.lv.tf_min = u()?,
+            "k" => self.sig.lv.k = u()?,
             "d" => self.sig.lv.d_pm = pm(f),
-            "n_bounce" => self.sig.lv.n = u,
+            "n_bounce" => self.sig.lv.n = u()?,
             "tau" => self.sig.lv.tau_pm = pm(f),
-            "l_days" => self.sig.lv.l_days = u,
-            "pk" => self.sig.lv.pk = b,
-            "lx" => self.sig.lv.lx = u.min(255) as u8,
-            "lw" => self.sig.lv.lw = u,
-            "lk" => self.sig.lv.lk = u,
-            "ld" => self.sig.lv.ld = u,
+            "l_days" => self.sig.lv.l_days = u()?,
+            "pk" => self.sig.lv.pk = b()?,
+            "lx" => self.sig.lv.lx = u8v()?,
+            "lw" => self.sig.lv.lw = u()?,
+            "lk" => self.sig.lv.lk = u()?,
+            "ld" => self.sig.lv.ld = u()?,
             "lsl" => self.sig.lv.lsl_m = pm(f),
-            "lm" => self.sig.lv.lm = u.min(255) as u8,
-            "lz" => self.sig.lv.lz = b,
-            "pp" => self.sig.lv.pp = b,
-            "li" => self.sig.lv.li = b,
-            "lr" => self.sig.lv.lr = b,
-            "bt" => self.sig.lv.bt = b,
+            "lm" => self.sig.lv.lm = u8v()?,
+            "lz" => self.sig.lv.lz = b()?,
+            "pp" => self.sig.lv.pp = b()?,
+            "li" => self.sig.lv.li = b()?,
+            "lr" => self.sig.lv.lr = b()?,
+            "bt" => self.sig.lv.bt = b()?,
             // TK-787 (В-237): 2 — прежнее имя базы (TK-783), принимается как 0
-            "kd" => self.sig.lv.kd = if u == 2 { 0 } else { u.min(255) as u8 },
+            "kd" => {
+                self.sig.lv.kd = match u8v()? {
+                    2 => 0,
+                    v => v,
+                }
+            }
             "track" => self.sig.track_pm = pm(f),
             "e" => {
                 self.sig.e_pm = pm(f);
@@ -1195,51 +1241,56 @@ impl Params {
                     self.exit.je_pm = self.sig.e_pm;
                 }
             }
-            "color" => self.sig.color = b,
+            "color" => self.sig.color = b()?,
             "f" => self.sig.f_pm = pm(f),
-            "r" => self.sig.r_min = u,
-            "ban" => self.sig.ban = b,
-            "ap" => self.sig.ap = u.min(255) as u8,
-            "pb" => self.sig.pb = b,
-            "fh" => self.sig.fr_h_min = (f * 60.0).round() as usize,
-            "fk" => self.sig.fr_k = u,
-            "fm" => self.sig.fr_share = u,
+            "r" => self.sig.r_min = u()?,
+            "ban" => self.sig.ban = b()?,
+            "ap" => self.sig.ap = u8v()?,
+            "pb" => self.sig.pb = b()?,
+            "fh" => {
+                if f < 0.0 {
+                    bail!("{key}={val}: ожидалось ≥ 0 (часы)");
+                }
+                self.sig.fr_h_min = (f * 60.0).round() as usize
+            }
+            "fk" => self.sig.fr_k = u()?,
+            "fm" => self.sig.fr_share = u()?,
             "fb" => self.sig.fr_b_pm = pm(f),
-            "fw" => self.sig.fw_min = u,
-            "ft" => self.sig.ft = u.min(255) as u8,
-            "fc" => self.sig.fc = u.min(255) as u8,
-            "fx" => self.sig.fx_min = u,
-            "fq" => self.sig.fq_min = u,
+            "fw" => self.sig.fw_min = u()?,
+            "ft" => self.sig.ft = u8v()?,
+            "fc" => self.sig.fc = u8v()?,
+            "fx" => self.sig.fx_min = u()?,
+            "fq" => self.sig.fq_min = u()?,
             "fqb" => self.sig.fq_b_pm = pm(f),
             "ra" => self.sig.ra_pm = pm(f),
-            "raw" => self.sig.ra_w = u,
+            "raw" => self.sig.ra_w = u()?,
             "jw" => {
                 let w = f.round() as i64;
                 self.sig.jw_pct = w;
                 self.exit.jw_pct = w;
                 self.exit.je_pm = if w > 0 { self.sig.e_pm } else { 0 };
             }
-            "jm" => self.exit.jm = u.min(255) as u8,
-            "jk" => self.sig.jk = u,
-            "jg" => self.sig.jg_min = u,
-            "ja" => self.sig.ja_min = u,
+            "jm" => self.exit.jm = u8v()?,
+            "jk" => self.sig.jk = u()?,
+            "jg" => self.sig.jg_min = u()?,
+            "ja" => self.sig.ja_min = u()?,
             "jx" => self.sig.jx_pm = pm(f),
             "jd" => self.sig.jd_pm = pm(f),
-            "n_tp" => self.exit.n_tp = u,
+            "n_tp" => self.exit.n_tp = u()?,
             "t_low" => self.exit.t_low_m = pm(f),
             "t_high" => self.exit.t_high_m = pm(f),
             "q" => self.exit.q_pct = f.round() as i64,
-            "be" => self.exit.be = b,
+            "be" => self.exit.be = b()?,
             "a" => self.exit.a_m = pm(f),
             "rr" => self.exit.r_m = pm(f),
             "s" => self.exit.s_pm = pm(f),
             "slip" => self.exit.slip_bps = f.round() as i64,
-            "best" => self.exit.best_order = b,
+            "best" => self.exit.best_order = b()?,
             "lat" => self.exit.lat_ms = f.round() as i64,
             "latx" => self.exit.lat_exit_ms = f.round() as i64,
             "tpg" => self.exit.tp_gamma_m = pm(f),
             "tpk" => self.exit.tp_kappa_m = pm(f),
-            "ns" => self.exit.natr_src = u.min(255) as u8,
+            "ns" => self.exit.natr_src = u8v()?,
             "ew" => self.exit.ent_w_ms = f.round() as i64,
             "ex" => self.exit.ent_x_bp = f.round() as i64,
             "ls" => self.exit.ls_m = pm(f),
@@ -1247,80 +1298,80 @@ impl Params {
             "tb" => self.exit.tx_x_pm = pm(f),
             "rf" => self.exit.rt_f_pm = pm(f),
             "rs" => self.exit.rt_s = f.round() as i64,
-            "bm" => self.exit.be_mode = u.min(255) as u8,
+            "bm" => self.exit.be_mode = u8v()?,
             "e2" => self.exit.e2_pm = pm(f),
             "sn" => self.exit.sn_m = pm(f),
-            "sg" => self.exit.sg = u.min(255) as u8,
+            "sg" => self.exit.sg = u8v()?,
             "sb" => self.exit.sb_m = pm(f),
             "sr" => self.exit.sr_m = pm(f),
             "sd" => self.exit.sd_m = pm(f),
             "tj" => self.exit.tj_m = pm(f),
-            "tl" => self.exit.tl = u.min(255) as u8,
+            "tl" => self.exit.tl = u8v()?,
             "nx" => self.exit.nx_m = pm(f),
             "sl" => self.exit.sl_m = pm(f),
             "zs" => self.exit.zs_pm = pm(f),
-            "zn" => self.port.zn = u.min(255) as u8,
+            "zn" => self.port.zn = u8v()?,
             "sm" => self.exit.sm_pm = pm(f),
             "cw" => self.exit.cs_w = f.round() as i64,
             "cl" => self.exit.cs_lo_m = pm(f),
             "ch" => self.exit.cs_hi_m = pm(f),
             "cm" => self.exit.cs_m_m = pm(f),
             "tu" => self.exit.tu_min = f.round() as i64,
-            "tpp" => self.exit.tpp = b,
-            "trp" => self.exit.trp = b,
-            "tr" => self.exit.tr = b,
-            "tw" => self.exit.tw = u.min(255) as u8,
+            "tpp" => self.exit.tpp = b()?,
+            "trp" => self.exit.trp = b()?,
+            "tr" => self.exit.tr = b()?,
+            "tw" => self.exit.tw = u8v()?,
             "tg" => self.exit.tg_m = pm(f),
             "tbm" => self.exit.tbm = f.round() as i64,
             "tk" => self.exit.tk = f.round() as i64,
             "tsx" => self.exit.tsx_m = pm(f),
             "tan" => self.exit.tan = f.round() as i64,
             "tsd" => self.exit.tsd_m = pm(f),
-            "vf" => self.exit.vf = u.min(255) as u8,
-            "vs" => (self.exit.vs, self.exit.vsc) = (u.min(255) as u8, None),
+            "vf" => self.exit.vf = u8v()?,
+            "vs" => (self.exit.vs, self.exit.vsc) = (u8v()?, None),
             "va" => self.exit.va_m = pm(f),
             "vb" => self.exit.vb_pm = pm(f),
             "vp" => self.exit.vp_m = pm(f),
             "v0" => self.exit.v0_pm = pm(f),
             "vm" => self.exit.vm_pm = pm(f),
-            "vz" => (self.exit.vz, self.exit.vzc) = (u.min(255) as u8, None),
+            "vz" => (self.exit.vz, self.exit.vzc) = (u8v()?, None),
             "vr" => self.exit.vr_m = pm(f),
             "w2" => self.exit.w2_pct = f.round() as i64,
             "e2t" => self.exit.e2t = f.round() as i64,
-            "s2" => self.exit.s2 = b,
+            "s2" => self.exit.s2 = b()?,
             "e1t" => self.exit.e1t = f.round() as i64,
             "tn" => self.exit.tn_pct = f.round() as i64,
             "tno" => self.exit.tno_m = pm(f),
-            "rk" => self.exit.rt_k = b,
-            "rp" => self.exit.rt_p = b,
-            "rd" => self.exit.rt_d1 = b,
-            "xs" => self.exit.x_side = b,
-            "ez" => self.exit.ez = u.min(255) as u8,
+            "rk" => self.exit.rt_k = b()?,
+            "rp" => self.exit.rt_p = b()?,
+            "rd" => self.exit.rt_d1 = b()?,
+            "xs" => self.exit.x_side = b()?,
+            "ez" => self.exit.ez = u8v()?,
             "fg" => self.sig.fg_m = pm(f),
-            "nf" => self.sig.nf = u.min(255) as u8,
-            "ev" => (self.sig.ev, self.sig.evc) = (u.min(255) as u8, None),
+            "nf" => self.sig.nf = u8v()?,
+            "ev" => (self.sig.ev, self.sig.evc) = (u8v()?, None),
             "ea" => self.sig.ea_m = pm(f),
             "el" => self.sig.el_pm = pm(f),
             "eh" => self.sig.eh_pm = pm(f),
             "vx" => self.sig.vx_pm = pm(f),
-            "nq" => self.sig.nq = u.min(255) as u8,
-            "nr" => self.sig.nr_m = f.round() as i64,
-            "nb" => self.sig.nb = u,
+            "nq" => self.sig.nq = u8v()?,
+            "nr" => self.sig.nr_m = nr_value(key, val, f)?,
+            "nb" => self.sig.nb = u()?,
             "hr" => self.sig.hr_min = (f * 60.0).round() as i64,
             "hw" => self.sig.hw_min = (f * 60.0).round() as i64,
             "fv" => self.filt.v = Some(f),
-            "c" => self.port.cool_min = u,
-            "m" => self.port.m_stops = u,
-            "mm" => self.port.mm_min = u,
-            "s_glob" => self.port.s_glob = u,
-            "w" => self.port.w_min = u,
-            "ww" => self.port.ww_min = u,
-            "p" => self.port.p = u,
-            "reentry" => self.port.reentry = u.min(255) as u8,
-            "busy" => self.port.busy = b,
-            "pr" => self.port.pr = u.min(255) as u8,
+            "c" => self.port.cool_min = u()?,
+            "m" => self.port.m_stops = u()?,
+            "mm" => self.port.mm_min = u()?,
+            "s_glob" => self.port.s_glob = u()?,
+            "w" => self.port.w_min = u()?,
+            "ww" => self.port.ww_min = u()?,
+            "p" => self.port.p = u()?,
+            "reentry" => self.port.reentry = u8v()?,
+            "busy" => self.port.busy = b()?,
+            "pr" => self.port.pr = u8v()?,
             "pw" => self.port.pw_ms = f.round() as i64,
-            "mk" => self.mk = u.min(255) as u8,
+            "mk" => self.mk = u8v()?,
             "ek" => self.ek = f.round() as i64,
             "xb" => self.xb = pm(f),
             _ => bail!("неизвестный ключ {key}"),
@@ -1760,7 +1811,7 @@ impl Params {
             bail!("nr, nb требуют nq > 0 (сжатие NATR)");
         }
         if s.nq > 0 && !(1..=10_000).contains(&s.nr_m) {
-            bail!("nr ∈ 1…10000 (порог R ×1000: r ≤ nr)");
+            bail!("nr ∈ 0,001…10 (доля: r ≤ nr; прежняя запись ×1000 — 10…10000)");
         }
         if !matches!(s.nb, 1440 | 4320) || (s.nq == 2 && s.nb != 1440) {
             bail!("nb ∈ {{1440, 4320}} и только при nq = 1");

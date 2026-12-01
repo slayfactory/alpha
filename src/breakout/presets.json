@@ -1,0 +1,9 @@
+{
+  "_": "TK-804 (аудит TK-762 D5): именованные наборы ключей движка — одно место. keys — свои ключи, base — набор, чьи ключи идут первыми, over — якорь, поверх которого набор задан (строка прогона = якорь + набор), theta — набор ступенями сетки «Воронки». Читают: engine_keys.py (Python), catalog.json (страница), review_loop.sh --preset.",
+  "L334-long": {"keys": "ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=20 s=3 t24=12", "note": "якорь L-334 (PS-1007 §5), лонг; cells.ANCHOR"},
+  "L334-short": {"keys": "bm=1 e=0.15 e2=0.05 ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=2 s=4 t24=12 tb=0.1 tt=20", "note": "якорь L-334 (PS-1007 §5), шорт; cells.ANCHOR"},
+  "V0nt": {"base": "L334-short", "keys": "tt=0", "note": "якорь «Сделок» и review_loop.sh: шорт L-334 без выхода по времени (tk718_cells.row_for)"},
+  "v1-own-levels": {"keys": "fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1", "over": "V0nt", "note": "структура уровней v1-own (TK-747): ближний пивот, закол, прокол с допуском, целостность"},
+  "v1-own": {"base": "v1-own-levels", "keys": "fw=30 ft=0 fm=0 fc=0", "over": "V0nt", "theta": {"q": [8, 4, 3, 4, 0, 0, 0, 0, 0, 0], "zone": 2}, "note": "база v1-own (TK-747, слово владельца): ожидание 30 мин от пивота; D30 — 37 сд. / +21,315827 $ (TK-762)"},
+  "funnel": {"base": "v1-own-levels", "keys": "fk=30 fb=1", "over": "V0nt", "note": "база «Пересчитать движком» «Воронки» (ml_page_server, TK-754): пороговые ключи — из набора theta (funnel_keys.py)"}
+}

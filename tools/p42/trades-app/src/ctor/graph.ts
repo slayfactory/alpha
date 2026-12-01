@@ -1,39 +1,43 @@
 // TK-776b: граф стратегии v1 (S0) — форма файла TK-776a (docs/findings/p42-graph-v1-2026-11-29.md): макроблоки = группы ключей движка, значения — в единицах строки ключей.
+import {keys as CAT_KEYS} from './catalog.json';
+
 export type Val = number | string | boolean | null;
 export type Col = 'ind' | 'sens' | 'act';
 export type Block = {id: string; kind: string; in?: string[]; p: Record<string, Val>; title?: string; ui?: unknown};
 export type Graph = {v: 1; name: string; side?: string; src?: {keys?: string}; ind: Block[]; sens: Block[]; act: Block[]; ui?: {layout?: string}};
 export type KeyMeta = {key: string; val: string; unit: string; note: string; allowed: string; inrun: boolean};
 export const COLS: Col[] = ['ind', 'sens', 'act'];
+const K = (block: string): string[] => CAT_KEYS.filter(r => r.block === block).map(r => r.key);
 
-// вид блока → слой, имя, ключи (порядок — как в схеме), провода выгрузки
+// вид блока → слой, имя, ключи, провода выгрузки; ключи блока — из каталога движка (TK-804: src/breakout/keys.tsv → `alpha breakout keys --json`), не копией
 // page — вид только страницы (V1-P: источники единицы, кроме NATR): движку v1 не уходит, опускается в ключ ug / ue (lower)
 type Kind = {col: Col; t: string; keys: string[]; in: string[]; off?: (p: Record<string, Val>) => boolean; page?: boolean};
 const z = (v: Val) => v == null || v === '' || v === 0 || v === '0' || v === false;
 export const KINDS: Record<string, Kind> = {
-  levels: {col: 'ind', t: 'Уровни пивотов', in: [], keys: ['tf', 'k', 'd', 'n_bounce', 'tau', 'l_days', 'pk', 'lx', 'lw', 'lk', 'ld', 'lsl', 'lm', 'lz', 'pp', 'li', 'lr', 'bt']},
-  natr: {col: 'ind', t: 'NATR', in: [], keys: ['natr_p', 'natr_exit_p', 'ns', 'ug', 'ue']},
+  levels: {col: 'ind', t: 'Уровни пивотов', in: [], keys: K('levels')},
+  natr: {col: 'ind', t: 'NATR', in: [], keys: K('natr')},
   atrw: {col: 'ind', t: 'ATR Wilder', in: [], keys: ['atrw_p'], page: true},
   bbw: {col: 'ind', t: 'Ширина Боллинджера', in: [], keys: ['bbw_n', 'bbw_k'], page: true},
   rng: {col: 'ind', t: 'Диапазон N минут', in: [], keys: ['rng_n'], page: true},
   turnover: {col: 'ind', t: 'Оборот', in: [], keys: []},
-  live: {col: 'sens', t: 'Живость', in: ['natr', 'turnover'], keys: ['natr_min', 'nf', 't1h', 't24', 'vx'], off: p => z(p.natr_min) && z(p.t1h) && z(p.t24) && z(p.vx)},
-  squeeze: {col: 'sens', t: 'Сжатие волатильности', in: [], keys: ['nq', 'nr', 'nb'], off: p => z(p.nq)},
-  hours: {col: 'sens', t: 'Час суток', in: [], keys: ['hr', 'hw'], off: p => z(p.hw)},
-  zone: {col: 'sens', t: 'Зона входа', in: ['levels'], keys: ['track', 'e', 'color', 'f', 'r', 'ev', 'ea', 'el', 'eh']},
-  fresh: {col: 'sens', t: 'Окно от пивота', in: ['levels'], keys: ['fh', 'fk', 'fm', 'fb', 'fw', 'ft', 'fc', 'fx'], off: p => z(p.fw) && z(p.fx) && z(p.fm) && z(p.fh)},
-  consol: {col: 'sens', t: 'Проторговка у уровня', in: ['levels'], keys: ['fq', 'fqb'], off: p => z(p.fq)},
-  approach: {col: 'sens', t: 'Подход к уровню', in: ['levels'], keys: ['ap', 'ra', 'raw'], off: p => z(p.ap) && z(p.ra)},
-  feature: {col: 'sens', t: 'Фильтр по признаку', in: [], keys: ['fa', 'fo', 'fv'], off: p => z(p.fa)},
-  kill_level: {col: 'act', t: 'Убийцы уровня', in: ['levels', 'natr'], keys: ['pb', 'ban', 'fg'], off: p => z(p.pb) && z(p.ban) && z(p.fg)},
-  entry: {col: 'act', t: 'Вход', in: ['*sens', 'natr'], keys: ['ew', 'ex', 'lat', 'e2', 'w2', 'e2t', 'e1t', 'mk', 'ek', 'xb']},
-  stop: {col: 'act', t: 'Стоп', in: ['entry', 'natr'], keys: ['s', 's2', 'ls', 'sl', 'sm', 'sn', 'sg', 'sb', 'sr', 'sd', 'cw', 'cl', 'ch', 'cm', 'vf', 'vs', 'va', 'vb', 'vp', 'v0', 'vm', 'vz', 'vr']},
-  ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: ['n_tp', 't_low', 't_high', 'q', 'tpg', 'tpk', 'tj', 'tpp', 'tn', 'tno']},
-  breakeven: {col: 'act', t: 'Безубыток', in: ['entry'], keys: ['be', 'bm'], off: p => z(p.be)},
-  trail: {col: 'act', t: 'Трейл', in: ['entry', 'natr'], keys: ['a', 'rr', 'tl', 'trp'], off: p => z(p.a)},
-  exit: {col: 'act', t: 'Выход от уровня', in: ['entry', 'natr'], keys: ['rf', 'rs', 'rk', 'tt', 'tb', 'nx', 'tu'], off: p => z(p.rf) && z(p.tt) && z(p.tu) && z(p.nx)},
-  portfolio: {col: 'act', t: 'Портфель', in: [], keys: ['c', 'm', 'mm', 's_glob', 'w', 'ww', 'p', 'reentry', 'busy', 'pr', 'pw']},
-  exec: {col: 'act', t: 'Исполнение', in: [], keys: ['slip', 'best', 'latx']},
+  live: {col: 'sens', t: 'Живость', in: ['natr', 'turnover'], keys: K('live'), off: p => z(p.natr_min) && z(p.t1h) && z(p.t24) && z(p.vx)},
+  squeeze: {col: 'sens', t: 'Сжатие волатильности', in: [], keys: K('squeeze'), off: p => z(p.nq)},
+  hours: {col: 'sens', t: 'Час суток', in: [], keys: K('hours'), off: p => z(p.hw)},
+  zone: {col: 'sens', t: 'Зона входа', in: ['levels'], keys: K('zone')},
+  fresh: {col: 'sens', t: 'Окно от пивота', in: ['levels'], keys: K('fresh'), off: p => z(p.fw) && z(p.fx) && z(p.fm) && z(p.fh)},
+  consol: {col: 'sens', t: 'Проторговка у уровня', in: ['levels'], keys: K('consol'), off: p => z(p.fq)},
+  approach: {col: 'sens', t: 'Подход к уровню', in: ['levels'], keys: K('approach'), off: p => z(p.ap) && z(p.ra)},
+  feature: {col: 'sens', t: 'Фильтр по признаку', in: [], keys: K('feature'), off: p => z(p.fa)},
+  kill_level: {col: 'act', t: 'Убийцы уровня', in: ['levels', 'natr'], keys: K('kill_level'), off: p => z(p.pb) && z(p.ban) && z(p.fg)},
+  entry: {col: 'act', t: 'Вход', in: ['*sens', 'natr'], keys: K('entry')},
+  slant: {col: 'act', t: 'Наклонная линия', in: ['levels', 'entry'], keys: K('slant'), off: p => z(p.jw)},
+  stop: {col: 'act', t: 'Стоп', in: ['entry', 'natr'], keys: K('stop')},
+  ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: K('ladder')},
+  breakeven: {col: 'act', t: 'Безубыток', in: ['entry'], keys: K('breakeven'), off: p => z(p.be)},
+  trail: {col: 'act', t: 'Трейл', in: ['entry', 'natr'], keys: K('trail'), off: p => z(p.a)},
+  exit: {col: 'act', t: 'Выход от уровня', in: ['entry', 'natr'], keys: K('exit'), off: p => z(p.rf) && z(p.tt) && z(p.tu) && z(p.nx)},
+  portfolio: {col: 'act', t: 'Портфель', in: [], keys: K('portfolio')},
+  exec: {col: 'act', t: 'Исполнение', in: [], keys: K('exec')},
 };
 export const KEY_KIND: Record<string, string> = Object.fromEntries(Object.entries(KINDS).filter(([, d]) => !d.page).flatMap(([k, d]) => d.keys.map(x => [x, k])));
 export const isOff = (b: Block) => !!KINDS[b.kind]?.off?.(b.p);

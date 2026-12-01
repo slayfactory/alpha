@@ -4,6 +4,7 @@
 # Один круг: выкладывает код на srv → движок на окнах wc + n1 (юнит rv-run, `--keep-trades --keep-orders`) → строки сделок, заявки и уровни сетапа → data/trades страницы :8090.
 # Печатает число сделок, Σ $ и время шагов; цель — ≤ 10 мин на круг (движок ≈ 20 с, упаковка ≈ 1 мин, остальное — выкладка).
 #   --bin   бинарь движка на srv (по умолчанию движок страницы /data/p42-live/bin/alpha — ссылка, md5 в :8090/VERSION, TK-764; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
+#   --preset TK-804 (D5): набор ключей из presets.json (`python engine_keys.py presets` — имена; v1-own — база v1-own) перед --keys
 #   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt; с `--graph` — поверх блоков графа
 #   --graph TK-776: граф блоков v1 (docs/findings/p42-graph-v1-2026-11-29.md) — база клетки вместо V0nt; файл здесь (выкладывается в /data/p42-review/graphs/<метка>.graph.json) или путь на srv;
 #           бинарь — с `breakout graph` (TK-776). Занято (идёт другой движок или круг с той же меткой) — строка BUSY, код 4, ничего не запущено
@@ -20,14 +21,15 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-BIN=/data/p42-live/bin/alpha; KEYS=""; GRAPH=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0; SW=0; WRANGE=""; PER=D30; OUT=trades
+BIN=/data/p42-live/bin/alpha; KEYS=""; PRESET=""; GRAPH=""; TAG=d60; LO=2026-09-25; HI=2026-11-24; APP=0; NOPAGE=0; SYNC=1; FUN=0; SW=0; WRANGE=""; PER=D30; OUT=trades
 while [ $# -gt 0 ]; do
   case $1 in
-    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --graph) GRAPH=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;; --sw) SW=1; shift;; --winrange) WRANGE=$2; shift 2;; --per) PER=$2; shift 2;; --out) OUT=$2; shift 2;;
-    *) echo "неизвестный ключ $1"; sed -n 2,17p "$0"; exit 2;;
+    --bin) BIN=$2; shift 2;; --keys) KEYS=$2; shift 2;; --preset) PRESET=$2; shift 2;; --graph) GRAPH=$2; shift 2;; --tag) TAG=$2; shift 2;; --lo) LO=$2; shift 2;; --hi) HI=$2; shift 2;; --app) APP=1; shift;; --nopage) NOPAGE=1; shift;; --nosync) SYNC=0; shift;; --funnel) FUN=1; shift;; --sw) SW=1; shift;; --winrange) WRANGE=$2; shift 2;; --per) PER=$2; shift 2;; --out) OUT=$2; shift 2;;
+    *) echo "неизвестный ключ $1"; sed -n 2,20p "$0"; exit 2;;
   esac
 done
 case $TAG in *[!A-Za-z0-9_-]*|"") echo "метка — латиница, цифры, _ и -"; exit 2;; esac
+if [ -n "$PRESET" ]; then PK=$(python engine_keys.py preset "$PRESET") || exit 2; KEYS="$PK${KEYS:+ $KEYS}"; fi
 FUNENV=""; [ "$FUN" = 1 ] && FUNENV="-E P42_FUNNEL=$LO:$HI"
 [ "$SW" = 1 ] && FUNENV="$FUNENV -E P42_SW=1"
 case $WRANGE$PER$OUT in *[!A-Za-z0-9_:,-]*) echo "--winrange / --per / --out — латиница, цифры, : , - _"; exit 2;; esac

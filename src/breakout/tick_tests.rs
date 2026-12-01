@@ -2861,15 +2861,15 @@ fn sum_net(r: &super::tick::TickResult) -> f64 {
 fn busy_key_parses_defaults_to_one_and_minute_engine_rejects_it() {
     let (_, base) = super::params::parse_variant("x").expect("разбор");
     assert!(base.port.busy);
-    for on in ["x busy=1", "x busy=2"] {
-        assert!(
-            super::params::parse_variant(on)
-                .expect("разбор")
-                .1
-                .port
-                .busy
-        );
-    }
+    assert!(
+        super::params::parse_variant("x busy=1")
+            .expect("разбор")
+            .1
+            .port
+            .busy
+    );
+    // D7 (TK-804): флаг строгий — busy=2 ошибка, не «включено»
+    assert!(super::params::parse_variant("x busy=2").is_err());
     assert_eq!(
         super::params::parse_variant("x busy=1").expect("разбор").1,
         base,

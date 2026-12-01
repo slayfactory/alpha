@@ -139,7 +139,7 @@ pub const BLOCKS: &[Block] = &[
         kind: "squeeze",
         layer: Layer::Sens,
         inp: &["natr"],
-        keys: &[("nq", Int), ("nr", Int), ("nb", Int)],
+        keys: &[("nq", Int), ("nr", Milli), ("nb", Int)],
     },
     Block {
         kind: "hours",
@@ -514,7 +514,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "eh" => milli(s.eh_pm),
         "vx" => milli(s.vx_pm),
         "nq" => int(s.nq.into()),
-        "nr" => int(s.nr_m),
+        "nr" => milli(s.nr_m),
         "nb" => uint(s.nb),
         "hr" => hour(s.hr_min),
         "hw" => hour(s.hw_min),
@@ -855,6 +855,7 @@ pub fn keys_line(p: &Params) -> Result<String> {
     Ok(out.join(" "))
 }
 
+pub mod keys;
 pub mod v2;
 
 #[cfg(test)]
