@@ -162,7 +162,7 @@ fn poc_is_heaviest_bin_ties_go_closer_to_the_level_and_ignores_minute_t() {
 
 #[test]
 fn place_keys_validation() {
-    let ok = |v: &str| parse_variant(v).and_then(|(_, mut p)| p.validate().map(|_| p));
+    let ok = |v: &str| parse_variant(v).and_then(|(_, p)| p.validate().map(|_| p));
     assert!(ok("v ew=5 e2=0.05 pl=2").is_ok());
     assert!(ok("v ew=5 pl=2").is_err(), "pl без e2");
     assert!(ok("v ew=5 e2=0.05 pn=20").is_err(), "pn без pl");
