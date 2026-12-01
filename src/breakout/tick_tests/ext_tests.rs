@@ -147,3 +147,18 @@ fn ext_entries_file_parse_rules() {
     assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,1,short,0\n").contains("положительными"));
     assert!(bad("id,sym,sig_ms,side,lp_e8\n").contains("нет строк"));
 }
+
+#[test]
+fn ext_sig_idx_is_the_first_trade_of_the_sig_ms_else_the_last_before() {
+    // сделки суток 0 в мс 10, 20, 20, 20, 30: сигнал в 20 — первая из трёх (остальные — после сигнала, как у R2); между сделками — последняя до него
+    let ticks: Vec<Tick> = [10u32, 20, 20, 20, 30]
+        .iter()
+        .map(|&ms| Tick::new(px(100.0), ms, false))
+        .collect();
+    let idx = |ms: i64| ext_sig(0, 1, (ms, px(LEVEL)), Side::Long, &ticks).map(|s| s.idx);
+    assert_eq!(idx(10), Some(0));
+    assert_eq!(idx(20), Some(1));
+    assert_eq!(idx(25), Some(3));
+    assert_eq!(idx(30), Some(4));
+    assert_eq!(idx(9), None, "до первой сделки суток");
+}
