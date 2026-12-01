@@ -86,12 +86,12 @@ fn ext_row_long_gives_the_mirror_of_the_short_row() {
 }
 
 #[test]
-fn ext_sig_takes_the_last_trade_not_after_sig_ms_and_mirrors_the_frame() {
+fn ext_sig_fields_idx_between_trades_and_the_short_frame() {
     let t1 = BORN + 100;
     let (_, src) = ext_world(t1, false);
     let day = src.day("TEST", t1 / 1440).expect("сутки");
     let m0 = (t1 as i64 / 1440) * DAY_MS + (t1 as i64 % 1440) * MIN_MS;
-    // на сделку (20 000) и между сделками (25 000) — один и тот же idx; на 30 000 — следующая
+    // на сделку (20 000) и между сделками (25 000) — один и тот же idx (последняя до 25 000); на 30 000 — следующая
     let at = |ms: i64| ext_sig(3, 9, (m0 + ms, px(LEVEL)), Side::Long, &day).expect("сигнал");
     assert_eq!((at(20_000).idx, at(25_000).idx, at(30_000).idx), (2, 2, 3));
     let sg = at(20_000);
