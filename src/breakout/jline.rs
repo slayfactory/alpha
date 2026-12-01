@@ -67,6 +67,8 @@ pub struct JLine {
     pub why: u8,
     /// TK-813 (выписка): причина смерти последней принятой линии: 1 — `P1` старше `ja`, 2 — линия вышла из полосы, 3 — минута пробила линию.
     pub died: u8,
+    /// TK-814 (`jn`): линия последнего срабатывания (ставит `step` вместе с порогом; возраст линии на пробое — `t − x1`).
+    pub hit: Option<Ln>,
 }
 
 impl JLine {
@@ -105,6 +107,7 @@ impl JLine {
         if hi(t).is_some_and(|v| v >= lt + p.tol) {
             self.act = None;
             self.died = 3;
+            self.hit = Some(ln);
             return Some(lt + p.tol);
         }
         None

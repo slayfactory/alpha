@@ -83,6 +83,9 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         // TK-761: `ra`/`raw` — условие выдачи задания; `fq`/`fqb` — цепь проторговки ведётся в проходе (остаются в ключе)
         ra_pm: 0,
         ra_w: 0,
+        // TK-814: форма пробоя линии — условие выдачи задания (линия ведётся на задание)
+        jv_pct: 0,
+        jn_min: 0,
         // TK-811: слабый пробой — условие выдачи задания (каскад ведётся на задание)
         kc: 0,
         kl_pm: 0,
@@ -99,6 +102,31 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         uvx: None,
         ..cfg.clone()
     }
+}
+
+/// TK-814 (владелец 01.12 «отрабатывать ее там где она есть в хорошем виде»): форма пробоя линии на минуте `t`, только минуты `< t`.
+/// `jv`: оборот 15 мин `[t − 15, t)` ≥ `jv` % среднего поминутного за 1 425 мин `[t − 1440, t − 15)` × 15 (пустые минуты — в среднем);
+/// `jn`: возраст линии `t − P1` ≥ `jn` мин. 0 — выкл.
+pub fn line_form_ok(
+    sym: &Sym,
+    cfg: &SigCfg,
+    ln: Option<crate::breakout::jline::Ln>,
+    t: usize,
+) -> bool {
+    if cfg.jn_min > 0 && ln.is_none_or(|l| t < l.x1 + cfg.jn_min) {
+        return false;
+    }
+    if cfg.jv_pct > 0 {
+        if t < 1440 {
+            return false;
+        }
+        let v15 = i128::from(sym.pq[t] - sym.pq[t - 15]);
+        let base = i128::from(sym.pq[t - 15] - sym.pq[t - 1440]);
+        if v15 * 1425 * 100 < i128::from(cfg.jv_pct) * 15 * base {
+            return false;
+        }
+    }
+    true
 }
 
 /// Условие выдачи кандидата одного задания группы (`candidates_group`).
@@ -656,6 +684,8 @@ fn cands_pass(
                         lp - mul_div(lp.abs(), e.cfg.jd_pm, 100_000) as i64,
                     );
                     let fire = jl[ei].step(&hi_of, &jp, (lp, set, t), band);
+                    // TK-814 (`jv`, `jn`): пробой не «в хорошем виде» — сигнала линии нет, линия умерла; `pskip` по итогу проверки — зона `e` на минуте работает (уровень как R2)
+                    let fire = fire.filter(|_| line_form_ok(sym, e.cfg, jl[ei].hit, t));
                     if e.cfg.pl == 1 {
                         pskip[ei] = fire.is_some() || jl[ei].act.is_some();
                     }
