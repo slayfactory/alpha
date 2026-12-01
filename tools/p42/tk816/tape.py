@@ -64,6 +64,29 @@ def _decode_q(raw, n, step):
 def day_date(d):
     return (EPOCH + dt.timedelta(days=int(d))).isoformat()
 
+ZIP_DIRS = ["/data/p42-tk621/n1/aggtrades", "/data/p42-tk621/wc/aggtrades"]
+
+def read_day_zip(sym, d):
+    """Fallback for days outside the tick-store (23-24.11): aggTrades zip of the window tree, same columns."""
+    import zipfile
+    import pandas as pd
+    date = day_date(d)
+    for root in ZIP_DIRS:
+        zp = f"{root}/{sym}/{sym}-aggTrades-{date}.zip"
+        if os.path.exists(zp):
+            with zipfile.ZipFile(zp) as zf, zf.open(f"{sym}-aggTrades-{date}.csv") as fh:
+                df = pd.read_csv(fh, usecols=["price", "quantity", "transact_time", "is_buyer_maker"], dtype={"price": np.float64, "quantity": np.float64, "transact_time": np.int64})
+            t = df["transact_time"].to_numpy()
+            p = np.rint(df["price"].to_numpy() * 1e8).astype(np.int64)
+            q = df["quantity"].to_numpy()
+            col = df["is_buyer_maker"]
+            bm = col.to_numpy() if col.dtype == bool else col.astype(str).str.lower().eq("true").to_numpy()
+            if len(t) > 1 and np.any(np.diff(t) < 0):
+                o = np.argsort(t, kind="stable")
+                t, p, q, bm = t[o], p[o], q[o], bm[o]
+            return t, p, q, bm
+    return None
+
 def read_day(sym, d):
     """-> (t ms abs, px e8 int64, qty float, bm bool) or None."""
     path = f"{STORE}/{sym}/{sym}-{day_date(d)}.tk"
@@ -95,6 +118,8 @@ class Tape:
         if d in self.cache:
             return self.cache[d]
         v = read_day(self.sym, d)
+        if v is None:
+            v = read_day_zip(self.sym, d)
         self.cache[d] = v; self.order.append(d)
         while len(self.order) > self.keep:
             self.cache.pop(self.order.pop(0), None)
