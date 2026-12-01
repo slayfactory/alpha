@@ -3426,17 +3426,20 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
     assert!(parse_variant("x mk=1").is_err(), "mk требует ew");
     assert!(parse_variant("x ew=5 mk=3").is_err());
     // при mk = 0 строка `params` в meta.json — как у производного Debug до §13.28
-    let d = format!("{p0:?}");
+    let d = fingerprint(&p0);
     assert!(!d.contains("mk: "));
     assert_eq!(
         d,
         format!(
-            "Params {{ sig: {:?}, exit: {:?}, port: {:?}, filt: {:?} }}",
-            p0.sig, p0.exit, p0.port, p0.filt
+            "Params {{ sig: {}, exit: {}, port: {:?}, filt: {:?} }}",
+            sig_text(&p0.sig),
+            exit_text(&p0.exit),
+            p0.port,
+            p0.filt
         )
     );
     let (_, p1) = parse_variant("x ew=5 mk=1").expect("разбор");
-    assert!(format!("{p1:?}").ends_with(", mk: 1 }"));
+    assert!(fingerprint(&p1).ends_with(", mk: 1 }"));
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
 }
 
@@ -4053,7 +4056,7 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
     assert!(!e.stop_redesign_opts() && !e.lvl_exit_opts());
     // выключено — `Debug` ExitCfg как у производного до §13.31 (meta.json байт в байт)
     assert_eq!(
-        format!("{e:?}"),
+        exit_text(e),
         "ExitCfg { natr_p: 30, n_tp: 8, t_low_m: 1000, t_high_m: 5000, q_pct: 50, be: true, a_m: 2000, r_m: 2000, s_pm: 5000, slip_bps: 1, \
          best_order: false, lat_ms: 0, lat_exit_ms: 0, tp_gamma_m: 1000, tp_kappa_m: 0, natr_src: 0, ent_w_ms: 5, ent_x_bp: 0, ls_m: 0, \
          tx_min: 0, tx_x_pm: 0, rt_f_pm: 0, rt_s: 0, be_mode: 0, e2_pm: 0, sn_m: 0, sg: 0, sb_m: 0, sr_m: 0, sd_m: 0, tj_m: 0, tl: 0 }"
@@ -4065,7 +4068,7 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
         (1500, 2000, 60, 2000, 6000, 500)
     );
     assert!(e.stop_redesign_opts() && e.level_opts() && e.lvl_exit_opts());
-    let d = format!("{e:?}");
+    let d = exit_text(e);
     assert!(d.ends_with(
         "tl: 0, nx_m: 1500, sl_m: 2000, zs_pm: 0, cs_w: 60, cs_lo_m: 2000, cs_hi_m: 6000, cs_m_m: 500 }"
     ));
@@ -4554,10 +4557,10 @@ fn ek_key_parses_validates_and_keeps_the_params_debug_string_at_ek0() {
         parse_variant("x ew=5 ek=10 mk=1").is_err(),
         "ek несовместим с mk"
     );
-    let d = format!("{p0:?}");
+    let d = fingerprint(&p0);
     assert!(!d.contains("ek: "));
     let (_, p1) = parse_variant("x ew=5 ek=10").expect("разбор");
-    assert!(format!("{p1:?}").ends_with(", ek: 10 }"));
+    assert!(fingerprint(&p1).ends_with(", ek: 10 }"));
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
 }
 
@@ -4854,10 +4857,10 @@ fn xb_key_parses_validates_and_keeps_the_params_debug_string_at_xb0() {
         "xb несовместим с e2"
     );
     assert!(parse_variant("x ew=5 xb=0.4 e2=0").is_ok());
-    let d = format!("{p0:?}");
+    let d = fingerprint(&p0);
     assert!(!d.contains("xb: ") && !d.contains("fg_m") && !d.contains("tpp") && !d.contains("trp"));
     let (_, p1) = parse_variant("x ew=5 xb=0.4").expect("разбор");
-    assert!(format!("{p1:?}").ends_with(", xb: 400 }"));
+    assert!(fingerprint(&p1).ends_with(", xb: 400 }"));
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
 }
 
@@ -5247,7 +5250,7 @@ fn tpp_trp_keys_parse_validate_and_show_in_debug_only_when_on() {
         (e.tpp, e.trp, e.q_pct, e.s_pm, e.r_m, e.t_low_m, e.t_high_m),
         (true, true, 100, 4000, 2000, 4000, 12000)
     );
-    assert!(format!("{e:?}").ends_with("tpp: true, trp: true }"));
+    assert!(exit_text(e).ends_with("tpp: true, trp: true }"));
     assert!(
         parse_variant("x tpp=1 tj=1").is_err(),
         "tpp несовместим с tj"
@@ -5270,14 +5273,14 @@ const SPLIT_SCEN: [(i64, f64, bool); 5] = [
 fn split_keys_parse_validate_and_default_params_string_unchanged() {
     use super::params::parse_variant;
     let base = Params::base();
-    let s0 = format!("{base:?}");
+    let s0 = fingerprint(&base);
     assert!(
         !s0.contains("w2_pct") && !s0.contains("e2t") && !s0.contains("s2"),
         "ключи выключены — строка params прежняя"
     );
     let (_, p0) = parse_variant("x ew=100 e2=0.05").expect("разбор");
     assert!(
-        !format!("{p0:?}").contains("w2_pct"),
+        !fingerprint(&p0).contains("w2_pct"),
         "прежние 50/50 — строка params прежняя"
     );
     assert_eq!(
@@ -5290,7 +5293,7 @@ fn split_keys_parse_validate_and_default_params_string_unchanged() {
     let e = &p.exit;
     assert_eq!((e.e2t, e.w2_pct, e.s2, e.split()), (1, 25, true, true));
     assert_eq!(e.lots(NOTIONAL_U), (375_000_000, 125_000_000));
-    assert!(format!("{e:?}").ends_with("w2_pct: 25, e2t: 1, s2: true }"));
+    assert!(exit_text(e).ends_with("w2_pct: 25, e2t: 1, s2: true }"));
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
     for bad in [
         "w2=25",                  // доля без второго входа
@@ -5671,7 +5674,7 @@ fn e1t_key_parses_before_the_level_only_validates_and_keeps_the_params_string_at
     let (_, p0) = parse_variant("x ew=100").expect("разбор");
     assert_eq!(p0.exit.e1t, 0);
     assert!(
-        !format!("{p0:?}").contains("e1t"),
+        !fingerprint(&p0).contains("e1t"),
         "выключен — строка params прежняя"
     );
     for (line, t) in [
@@ -5962,7 +5965,7 @@ fn vx_hr_hw_parse_validate_and_defaults() {
     // строка `params` (Debug) при выключенных ключах прежняя
     assert!(!sig_text(&off.sig).contains("vx_pm"));
     assert!(!sig_text(&off.sig).contains("hw_min"));
-    assert!(fingerprint(&p).contains("vx_pm: 800") && fingerprint(&p).contains("hw_min: 240"));
+    assert!(sig_text(&p).contains("vx_pm: 800") && sig_text(&p).contains("hw_min: 240"));
 }
 
 #[test]
@@ -6322,14 +6325,14 @@ fn prio_keys_parse_validate_default_off_and_minute_engine_rejects() {
             .1,
         base
     );
-    let dbg = format!("{base:?}");
+    let dbg = fingerprint(&base);
     assert!(
         dbg.contains("reentry: 0, busy: true }") && !dbg.contains("pr:"),
         "отпечаток параметров при выключенном приоритете прежний: {dbg}"
     );
     let (_, on) = super::params::parse_variant("x ew=5 pr=2 pw=1000").expect("разбор");
     assert_eq!((on.port.pr, on.port.pw_ms), (2, 1000));
-    assert!(format!("{on:?}").contains("busy: true, pr: 2, pw_ms: 1000 }"));
+    assert!(fingerprint(&on).contains("busy: true, pr: 2, pw_ms: 1000 }"));
     for bad in [
         "x pr=4",
         "x ew=5 pw=-1",

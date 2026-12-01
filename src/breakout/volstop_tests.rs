@@ -4,7 +4,7 @@ use super::data::{natr_series, Cols, Sym, N_MIN, SCALE, VOL_PERIODS};
 use super::params::{parse_variant, ExitCfg, Params};
 use super::tests::{flat, px, set, sym};
 use super::tick::{sim_fill, FillOpts, LevelCtx, TickOut};
-use super::trade::{ExitKind, NOTIONAL_U};
+use super::trade::ExitKind;
 use super::volstop::stop_pm;
 use super::Side;
 use crate::breakout::fingerprint::fingerprint;
@@ -141,7 +141,7 @@ fn vol_keys_parse_validate_and_default_params_string_unchanged() {
         (3, 5, 2500, 750, 1000, 8, 500, 3000)
     );
     let base = Params::base();
-    let s0 = format!("{base:?}");
+    let s0 = fingerprint(&base);
     assert!(
         !s0.contains("vf") && !s0.contains("vm_pm"),
         "ключ выключен — строка params прежняя"
