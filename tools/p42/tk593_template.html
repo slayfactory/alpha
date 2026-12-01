@@ -237,7 +237,7 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 <div class="wrap">
   <div class="pane" id="pane-equity" hidden>
     <div class="prog" id="equity">
-      <div class="eq-h"><h2>Эквити</h2><span class="muted small" id="eq-sub">после комиссий, без фандинга · 500 $ на сделку</span></div>
+      <div class="eq-h"><h2>Эквити</h2><span class="muted small" id="eq-sub">после комиссий, без фандинга</span></div>
       <div id="eq-view"></div>
       <div id="eq-blocks"></div>
     </div>
@@ -251,6 +251,8 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 <div id="tip"></div>
 <script id="features-data" type="application/json">/*__FEATURES__*/</script>
 <script>
+// В-238: позиция 1 500 $ (маржа 500 $ × плечо 3) — tools/p42/position.py, вшито сборкой (tk593_page.py); $ движка (номинал 500 $) × POS.scale = $ позиции, % — от POS.margin
+const POS = window.P42_POS = /*__POS__*/null;
 const NS = 'http://www.w3.org/2000/svg';
 const MINUS = '−';
 
@@ -332,11 +334,11 @@ async function renderEquity() {
     const e = list.find(x => x.tag === t), key = t + '@' + (e.v || '');
     if (RUN.data[t] && RUN.data[t].key === key) return;
     const r = await fetch('data/equity/runs/' + encodeURIComponent(t) + '.json' + (e.v ? '?v=' + e.v : ''), {cache: 'no-cache'}).catch(() => null);
-    RUN.data[t] = r && r.ok ? Object.assign(await r.json(), {key}) : null;
+    RUN.data[t] = r && r.ok ? runScale(Object.assign(await r.json(), {key})) : null;
   }));
   if (seq !== RUN.seq) return;
   RUN.list = list; ST.runs = pick.filter(t => RUN.data[t]);
-  const sub = document.getElementById('eq-sub'), base = 'после комиссий, без фандинга · 500 $ на сделку';
+  const sub = document.getElementById('eq-sub'), base = 'после комиссий, без фандинга · ' + POS.label + ' · компаундинг 100 % от ' + POS.margin + ' $ (пунктир — без реинвеста)';
   if (!ST.runs.length) { view.replaceChildren(h('div', {class: 'fan-msg'}, list.length ? 'прогон не загрузился' : 'нет прогонов')); sub.textContent = base; return; }
   const width = Math.max(300, Math.floor(view.clientWidth - (view.clientWidth < 520 ? 22 : 42)));
   view.replaceChildren(runsView(width));
@@ -492,11 +494,19 @@ async function renderConfig() {
   box.replaceChildren(head, ctl, h('div', {class: 'cf-grid'}, cards));
 }
 // ── прогоны (TK-770): сделки прогона review_loop — t (закрытие, мс, по возрастанию), d (сутки входа от start_ms), v ($, после комиссий); линия — по времени закрытия сделки.
-// Метрики — как tk684_metrics.py: суточный ряд Σ $ по дню ВХОДА за все сутки окна (r.days), Шарп годовой, просадка от пика накопленного, % — от маржи 250 $, перехай — сутки между новыми максимумами (с хвостом), R:R — средний выигрыш ÷ |средний проигрыш|.
-const MARGIN = 250, DAYMS = 86400e3;
+// Метрики — как tk684_metrics.py: суточный ряд Σ $ по дню ВХОДА за все сутки окна (r.days), Шарп годовой, просадка от пика накопленного, % — от маржи, перехай — сутки между новыми максимумами (с хвостом), R:R — средний выигрыш ÷ |средний проигрыш|.
+// В-238: $ — на позицию 1 500 $ ($ движка × POS.scale при загрузке, runScale), % — от маржи 500 $; компаундинг 100 % (п. 39): счёт_0 = маржа, счёт_{d+1} = счёт_d × (1 + P&L суток / маржа), сделка суток d — × счёт_d / маржа.
+const MARGIN = POS.margin, DAYMS = 86400e3;
+function runScale(r) { r.v = r.v.map(x => x * POS.scale); r.sum *= POS.scale; return r; }
+function runComp(r) {      // множитель сделки по суткам входа и итог компаундинга
+  const S = new Array(r.days).fill(0), k = []; let acc = MARGIN;
+  r.d.forEach((d, i) => { S[d] += r.v[i]; });
+  S.forEach(x => { k.push(acc / MARGIN); acc *= 1 + x / MARGIN; });
+  return {k, acc};
+}
 const V_COLORS = ['#2a78d6', '#eb6834', '#2f9e6f', '#a259d9', '#c9a227', '#d6457f'];
-const V_COLS = [['n', 'Сделок'], ['sum', 'Сумма, $'], ['mean', 'На сделку, $'], ['sharpe', 'Шарп (год)'], ['dd', 'Просадка, $'], ['ddp', 'Просадка, % маржи'], ['gap', 'Перехай, сут.'], ['rr', 'R:R'], ['worst', 'Худшая сделка, $']];
-const V_FMT = {n: ints, sum: v => ints(money(v, Math.abs(v) >= 1000 ? 0 : 2)), mean: v => money(v, 2), sharpe: v => num(v, 2), dd: v => num(v, v >= 1000 ? 0 : 2), ddp: v => num(v, 0) + ' %', gap: String, rr: v => num(v, 2), worst: v => money(v, 2)};
+const V_COLS = [['n', 'Сделок'], ['sum', 'Сумма, $'], ['sump', 'Сумма, % маржи'], ['comp', 'Компаунд, %'], ['mean', 'На сделку, $'], ['sharpe', 'Шарп (год)'], ['dd', 'Просадка, $'], ['ddp', 'Просадка, % маржи'], ['gap', 'Перехай, сут.'], ['rr', 'R:R'], ['worst', 'Худшая сделка, $']];
+const V_FMT = {sump: v => num(v, 1, true) + ' %', comp: v => num(v, 1, true) + ' %', n: ints, sum: v => ints(money(v, Math.abs(v) >= 1000 ? 0 : 2)), mean: v => money(v, 2), sharpe: v => num(v, 2), dd: v => num(v, v >= 1000 ? 0 : 2), ddp: v => num(v, 0) + ' %', gap: String, rr: v => num(v, 2), worst: v => money(v, 2)};
 function runStats(r) {
   const S = new Array(r.days).fill(0), s = a => a.reduce((x, y) => x + y, 0), w = r.v.filter(x => x > 0), l = r.v.filter(x => x < 0), n = r.v.length, sum = s(r.v);
   r.d.forEach((d, i) => { S[d] += r.v[i]; });
@@ -505,25 +515,28 @@ function runStats(r) {
   let c = 0, pk = 0, dd = 0, hi = 0, last = -1, gap = 0;
   S.forEach((x, i) => { c += x; pk = Math.max(pk, c); dd = Math.max(dd, pk - c); if (c > hi + 1e-9) { gap = Math.max(gap, i - last); last = i; hi = c; } });
   gap = Math.max(gap, r.days - 1 - last);
-  return {n, sum, mean: n ? sum / n : null, sharpe: sd > 0 ? mean / sd * Math.sqrt(365) : null, dd, ddp: dd / MARGIN * 100, gap, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, worst: n ? Math.min(...r.v) : null};
+  return {n, sum, sump: sum / MARGIN * 100, comp: (runComp(r).acc / MARGIN - 1) * 100, mean: n ? sum / n : null, sharpe: sd > 0 ? mean / sd * Math.sqrt(365) : null, dd, ddp: dd / MARGIN * 100, gap, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, worst: n ? Math.min(...r.v) : null};
 }
 function runLines() {
   return ST.runs.map(t => {
-    const r = RUN.data[t], e = RUN.list.find(x => x.tag === t); let c = 0;
-    return {k: t, name: (e && e.name) || t, col: V_COLORS[RUN.list.findIndex(x => x.tag === t) % V_COLORS.length], r, t: r.t, y: r.v.map(v => (c += v)), x0: r.start_ms, x1: r.start_ms + r.days * DAYMS};
+    const r = RUN.data[t], e = RUN.list.find(x => x.tag === t), {k} = runComp(r); let c = 0, cc = 0;
+    return {k: t, name: (e && e.name) || t, col: V_COLORS[RUN.list.findIndex(x => x.tag === t) % V_COLORS.length], r, t: r.t, y: r.v.map(v => (c += v)), yc: r.v.map((v, i) => (cc += v * k[r.d[i]])), x0: r.start_ms, x1: r.start_ms + r.days * DAYMS};
   });
 }
 function runChart(lines, w) {
   const hh = w < 520 ? 360 : 432, x0 = Math.min(...lines.map(l => l.x0)), x1 = Math.max(...lines.map(l => l.x1)), days = Math.round((x1 - x0) / DAYMS);
-  let [ylo, yhi] = rng(lines.flatMap(l => l.y).concat([0]), .08); if (yhi - ylo < 1) { ylo = -5; yhi = 5; }      // TK-744: все линии без сделок — ось ±5 $
+  let [ylo, yhi] = rng(lines.flatMap(l => l.y.concat(l.yc)).concat([0]), .08); if (yhi - ylo < 1) { ylo = -5; yhi = 5; }      // TK-744: все линии без сделок — ось ±5 $
   const stepD = days > 200 ? (w < 560 ? 56 : 28) : days > 70 ? (w < 560 ? 28 : 14) : (w < 560 ? 14 : 7), xt = []; for (let t = x0; t <= x1; t += stepD * DAYMS) xt.push(t);
-  const p = plot({id: 'var', w, h: hh, xd: [x0, x1], yd: [ylo, yhi], xt, xf: fday, yf: v => num(v, 0), ylab: 'накопленная прибыль, $', m: {l: 50, r: 14, t: 22, b: 30}});
+  const p = plot({id: 'var', w, h: hh, xd: [x0, x1], yd: [ylo, yhi], xt, xf: fday, yf: v => num(v, 0), ylab: 'накопленная прибыль, $', m: {l: 50, r: 46, t: 22, b: 30}});
   const {X, Y} = p;
+  p.svg.append(el('text', {x: w, y: 9, 'text-anchor': 'end'}, '% маржи ' + POS.margin + ' $'));      // правая ось — % от стартовой маржи (п. 39)
+  ticks(ylo / MARGIN * 100, yhi / MARGIN * 100, 5).forEach(q => p.svg.append(el('text', {x: w - p.m.r + 6, y: Y(q * MARGIN / 100) + 3.5, 'text-anchor': 'start', 'data-pct': q}, num(q, 0, true) + ' %')));
   p.svg.append(el('line', {x1: X(x0), x2: X(x1), y1: Y(0), y2: Y(0), stroke: 'var(--dash)', 'stroke-dasharray': '3 3'}));
-  const path = l => { let d = `M${X(l.x0).toFixed(1)} ${Y(0).toFixed(1)}`, prev = 0; for (let i = 0; i < l.t.length; i++) { const xx = X(l.t[i]).toFixed(1); d += `L${xx} ${Y(prev).toFixed(1)}L${xx} ${Y(l.y[i]).toFixed(1)}`; prev = l.y[i]; } return d + `L${X(Math.max(l.x1, l.t.length ? l.t[l.t.length - 1] : 0)).toFixed(1)} ${Y(prev).toFixed(1)}`; };
-  const main = lines.length === 1;
-  lines.slice().reverse().forEach(l => p.svg.append(el('path', {d: path(l), fill: 'none', stroke: l.col, 'stroke-width': main ? 2.6 : 2, 'stroke-linejoin': 'round', 'data-chart': 'var.' + l.k, 'data-final': l.y.length ? l.y[l.y.length - 1] : 0})));
-  const at = (l, tx) => { let lo = 0, hi = l.t.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (l.t[mid] <= tx) lo = mid + 1; else hi = mid; } return lo ? l.y[lo - 1] : 0; };
+  const path = (l, ys) => { let d = `M${X(l.x0).toFixed(1)} ${Y(0).toFixed(1)}`, prev = 0; for (let i = 0; i < l.t.length; i++) { const xx = X(l.t[i]).toFixed(1); d += `L${xx} ${Y(prev).toFixed(1)}L${xx} ${Y(ys[i]).toFixed(1)}`; prev = ys[i]; } return d + `L${X(Math.max(l.x1, l.t.length ? l.t[l.t.length - 1] : 0)).toFixed(1)} ${Y(prev).toFixed(1)}`; };
+  const main = lines.length === 1, fin = ys => (ys.length ? ys[ys.length - 1] : 0);
+  lines.slice().reverse().forEach(l => p.svg.append(el('path', {d: path(l, l.y), fill: 'none', stroke: l.col, 'stroke-width': 1.3, 'stroke-dasharray': '4 3', 'stroke-linejoin': 'round', opacity: .75, 'data-chart': 'var.' + l.k + '.simple', 'data-final': fin(l.y)}),
+    el('path', {d: path(l, l.yc), fill: 'none', stroke: l.col, 'stroke-width': main ? 2.6 : 2, 'stroke-linejoin': 'round', 'data-chart': 'var.' + l.k, 'data-final': fin(l.yc)})));
+  const at = (l, tx, ys = l.yc) => { let lo = 0, hi = l.t.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (l.t[mid] <= tx) lo = mid + 1; else hi = mid; } return lo ? ys[lo - 1] : 0; };
   const vl = el('line', {y1: p.m.t, y2: hh - p.m.b, stroke: 'var(--dash)', 'stroke-dasharray': '3 3', visibility: 'hidden'});
   const dots = lines.map(l => el('circle', {r: 4, fill: l.col, stroke: 'var(--card)', 'stroke-width': 1.5, visibility: 'hidden'}));
   const r = el('rect', {x: p.m.l, y: p.m.t, width: w - p.m.l - p.m.r, height: hh - p.m.t - p.m.b, fill: 'transparent', 'data-chart': 'var.hover'});
@@ -533,7 +546,7 @@ function runChart(lines, w) {
     vl.setAttribute('x1', xx); vl.setAttribute('x2', xx); vl.setAttribute('visibility', 'visible');
     const live = l => tx >= l.x0 && tx <= l.x1;      // вне окна прогона значения нет
     dots.forEach((d, k) => { d.setAttribute('cx', xx); d.setAttribute('cy', Y(at(lines[k], tx))); d.setAttribute('visibility', live(lines[k]) ? 'visible' : 'hidden'); });
-    tip.innerHTML = `<div class="t">${fdt(tx)} UTC</div>` + lines.map(l => `<div class="r"><span><span style="display:inline-block;width:12px;border-top:${main ? 4 : 3}px solid ${l.col};vertical-align:middle;margin-right:6px"></span>${l.name}</span><span>${live(l) ? money(at(l, tx)) + ' $' : '—'}</span></div>`).join('');
+    tip.innerHTML = `<div class="t">${fdt(tx)} UTC</div>` + lines.map(l => `<div class="r"><span><span style="display:inline-block;width:12px;border-top:${main ? 4 : 3}px solid ${l.col};vertical-align:middle;margin-right:6px"></span>${l.name}</span><span>${live(l) ? money(at(l, tx)) + ' $ · ' + num(at(l, tx) / MARGIN * 100, 1, true) + ' % (без реинвеста ' + money(at(l, tx, l.y)) + ' $)' : '—'}</span></div>`).join('');
     tip.style.display = 'block'; moveTip(ev);
   };
   r.addEventListener('mouseenter', show); r.addEventListener('mousemove', show);
@@ -563,7 +576,7 @@ function runsView(width) {
     box.append(h('div', {class: 'vr-pick', 'data-pick': 'runs'}, [h('b', {}, 'Прогоны'), tabs]));
   }
   const lines = runLines(), card = h('div', {class: 'card eq-card', 'data-varcard': 'runs'}), b = h('div', {class: 'card-b'});
-  b.append(legend(lines.map(l => [swLine(l.col, lines.length === 1 ? 3 : 2), l.name])), runChart(lines, width), runTable(lines));
+  b.append(legend(lines.map(l => [swLine(l.col, lines.length === 1 ? 3 : 2), l.name]).concat([[swLine('var(--dash)', 1.3, '4 3'), 'без реинвеста']])), runChart(lines, width), runTable(lines));
   card.append(b); box.append(card);
   return box;
 }

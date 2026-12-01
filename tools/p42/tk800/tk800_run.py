@@ -9,7 +9,8 @@
   python3 tk800_run.py fix1 <bin> <out> <пред_out> <окна>  — критик FIX-1 (окно ez=2 вперёд без потолка ew): только base, r2, base_d1, r2_d1;
                                                              прежние base / r2 из <пред_out> — ссылками base_pre / r2_pre (пары в report)
 Окна: m01…m06, wa, wb — как `archive/tk793_oos.py`; wc, n1 — как `tk799/tk799_trail.py`; n2 — как `archive/tk794_fwd.py`. Сутки — по дню входа UTC.
-Метрики — `tk684_metrics` (суточный ряд, нули в сутки без сделок, маржа 250 $); компаундинг 100 % — счёт × (1 + P&L суток / 250 $) (preferences п. 39)."""
+Метрики — `tk684_metrics` (суточный ряд, нули в сутки без сделок). В-238 (01.12): $ — на позицию 1 500 $ (net движка × 3 при чтении, `position.py`), % — от маржи 500 $;
+компаундинг 100 % — счёт_0 = 500 $, счёт × (1 + P&L суток / 500 $) (preferences п. 39). Числа отчётов до 01.12 — в номинале 500 $ / марже 250 $."""
 import csv
 import datetime
 import filecmp
@@ -24,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import tk684_metrics as M  # noqa: E402
+import position as P  # noqa: E402
 
 D = datetime.date
 DAY_MS = 86_400_000
@@ -115,7 +117,7 @@ def trades(out, lab, wins=None):
         for r in csv.DictReader(open(p)):
             day = d0 + datetime.timedelta(days=int(r["entry_ms"]) // DAY_MS)
             if dlo <= day <= dhi:
-                res.append({"day": day, "net": float(r["net"]), "kind": r["kind"], "key": (r["sym"], day.isoformat(), r["entry_ms"])})
+                res.append({"day": day, "net": P.usd(float(r["net"])), "kind": r["kind"], "key": (r["sym"], day.isoformat(), r["entry_ms"])})
     return res
 
 
@@ -220,7 +222,7 @@ def boot(delta):
 
 
 def d1(out):
-    """PS-1100: правило выбора на 25.09–24.11 (R2): Δ > 0 в М1 и М2, просадка ≤ выкл. + 5 $, самый долгий перехай ≤ выкл. + 7 сут."""
+    """PS-1100: правило выбора на 25.09–24.11 (R2): Δ > 0 в М1 и М2, просадка ≤ выкл. + 5 $ номинала 500 $ (= 15 $ позиции), самый долгий перехай ≤ выкл. + 7 сут."""
     on, off = trades(out, "r2_d1", ("wc", "n1")), trades(out, "r2", ("wc", "n1"))
     lo, m1hi, hi = SEL
     m2lo = (D.fromisoformat(m1hi) + datetime.timedelta(days=1)).isoformat()
@@ -231,7 +233,7 @@ def d1(out):
         res[name] = {"on": stats(on, a, b), "off": stats(off, a, b), "delta": sum(dl), "ci": ci[:2], "p": ci[2]}
         print(f"{name}: вкл {res[name]['on']['sum']:+.2f} / выкл {res[name]['off']['sum']:+.2f}, Δ {sum(dl):+.2f} [{ci[0]:+.2f}; {ci[1]:+.2f}] p {ci[2]:.3f}")
     p_on, p_off = res["период"]["on"], res["период"]["off"]
-    rule = (res["М1"]["delta"] > 0 and res["М2"]["delta"] > 0, p_on["dd"] <= p_off["dd"] + 5, p_on["longest"] <= p_off["longest"] + 7)
+    rule = (res["М1"]["delta"] > 0 and res["М2"]["delta"] > 0, p_on["dd"] <= p_off["dd"] + 5 * P.SCALE, p_on["longest"] <= p_off["longest"] + 7)
     print(f"просадка вкл {p_on['dd']:.2f} / выкл {p_off['dd']:.2f}; перехай вкл {p_on['longest']} / выкл {p_off['longest']} сут")
     print("условия (Δ М1 и М2 > 0, просадка, перехай):", rule, "→ ВЫБОР:", "вкл. (rd=1)" if all(rule) else "выкл. (rd=0)")
     with open(f"{out}/d1-select.json", "w") as f:

@@ -23,6 +23,7 @@ import numpy as np
 code, src_path, chron_path, out_path, check_path = sys.argv[1:6]
 sys.path.insert(0, code)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import position as P  # noqa: E402     # В-238: сверка с летописью — в $ движка, выход и печать — в $ позиции 1 500 $, % от маржи 500 $
 import tk684_metrics as mt  # noqa: E402     # первым: модули движка сами ставят свой каталог в начало sys.path, а в нём лежит старая копия tk684_metrics.py
 import tk604_stats as st  # noqa: E402
 import tk625_run as r5  # noqa: E402
@@ -121,19 +122,22 @@ for v in SRC["variants"]:
     one = {"id": v["id"], "side": v["side"], "group": v["group"], "label": v["label"], "status": v.get("status", ""), "key": v["key"],
            "t": [int(ser.t_out[i]) for i in order], "d": [int(ser.day[i]) for i in order], "v": [round(float(ser.val[i]), 6) for i in order]}
     assert not len(ser.t_in) or (min(int(x) for x in ser.t_in) >= D0_MS and max(int(x) for x in ser.t_in) < st.LAST_MS), v["id"] + ": вход вне 01.07–13.11"   # TK-744: у варианта может не быть сделок в окне
-    m = mt.metrics(one["d"], one["v"])
+    m = mt.metrics(one["d"], one["v"], margin=P.MARGIN_ENGINE_USD)      # $ движка — как в летописи
     if "chron" in v:
         bad += compare(v["id"], m, want, 1e-5, "летопись, metric «%s»" % v["chron"])
     if "ref" in v:
         bad += compare(v["id"], m, {k: x for k, x in v["ref"].items() if k != "entry"}, TOL, v["ref"].get("entry", "ref"))
+    one["v"] = [round(P.usd(x), 6) for x in one["v"]]
+    m = mt.metrics(one["d"], one["v"])      # В-238: $ на позицию 1 500 $, % от маржи 500 $
     single[v["id"]] = m
     if "fwd" in v:
         assert FW, v["id"] + ": fwd без блока forward"
         one["fwd"] = load_fwd(v["side"], v["fwd"]["dir"], FW)
-        fm = mt.fwd_metrics(one["fwd"]["d"], one["fwd"]["v"], FW_DAYS)
+        fm = mt.fwd_metrics(one["fwd"]["d"], one["fwd"]["v"], FW_DAYS, margin=P.MARGIN_ENGINE_USD)
         th = FW_POINT[v["fwd"]["cell"]]["through"]
         bad += compare(v["id"], fm, {"n": th["n"], "sum": th["sum"], "sharpe": th["sharpe"], "dd": th["maxdd"], "gap": th["gap_longest"]}, 1e-5, "вперёд, чтение %s, %s" % (FW["read"], v["fwd"]["cell"]))
-        fsingle[v["id"]] = fm
+        one["fwd"]["v"] = [round(P.usd(x), 6) for x in one["fwd"]["v"]]
+        fsingle[v["id"]] = mt.fwd_metrics(one["fwd"]["d"], one["fwd"]["v"], FW_DAYS)
     out.append(one)
     print("%-6s %-5s %4d сд., Σ %+9.2f $, Шарп %5.2f, просадка %6.2f $ (%4.1f %%), перехай %3d сут., R:R %.2f, худшая %+.2f $  %s" % (
         v["id"], v["side"], m["n"], m["sum"], m["sharpe"] or float("nan"), m["dd"], m["ddp"], m["gap"], m["rr"] or float("nan"), m["worst"] or 0.0, v["key"]))
@@ -143,7 +147,7 @@ if bad:
 both = {"%s|%s" % (a["id"], b["id"]): mt.combine(a, b) for a in out if a["side"] == "long" for b in out if b["side"] == "short"}
 fboth = {"%s|%s" % (a["id"], b["id"]): mt.fwd_combine(a["fwd"], b["fwd"], FW_DAYS) for a in out if a["side"] == "long" and "fwd" in a for b in out if b["side"] == "short" and "fwd" in b}
 fwd_end = max([max(x["fwd"]["t"]) for x in out if "fwd" in x] + [int(dt.datetime.combine(dt.date.fromisoformat(FW["to"]) + dt.timedelta(days=1), dt.time(), dt.timezone.utc).timestamp() * 1000)]) if FW else None
-page = {"d0": str(st.D0), "days": st.NDAYS, "stake": mt.STAKE, "margin": mt.MARGIN, "start_ms": D0_MS, "end_ms": max(max(x["t"]) for x in out if x["t"]),
+page = {"d0": str(st.D0), "days": st.NDAYS, "stake": P.POS_USD, "margin": mt.MARGIN, "start_ms": D0_MS, "end_ms": max(max(x["t"]) for x in out if x["t"]),
         "groups": SRC["groups"], "default": SRC["default"], "variants": out}
 if FW:
     page["forward"] = {"read": FW["read"], "label": "%s–%s.%s" % (FW["from"][8:], FW["to"][8:], FW["to"][5:7]), "days": FW_DAYS,

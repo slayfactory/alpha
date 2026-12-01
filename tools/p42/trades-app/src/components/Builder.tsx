@@ -1,6 +1,7 @@
 import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {ints, money, num, trDT} from '@/lib/fmt';
+import {POS, usd} from '@/lib/position';
 import {cn} from '@/lib/utils';
 import * as X from '@/lib/universe';
 import type {Summary, Theta, Uni} from '@/lib/universe';
@@ -15,6 +16,8 @@ const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 const PAGE = 50;
 const FEW = 15;
 const pctS = (v: number | null, d = 1) => (v == null ? '—' : num(v, d) + ' %');
+// В-238: $ «Воронки» — движка (номинал 500 $, вселенная tk754_pack.py); % — от маржи 500 $ позиции 1 500 $: $ × 3 / 500
+const mPct = (x: number) => (usd(x) / POS.margin) * 100;
 const D4 = (ms: number) => new Date(ms + 4 * 3600e3);
 
 type Pin = {id: number; name: string; th: Theta};
@@ -43,13 +46,13 @@ function Totals({U, s}: {U: Uni; s: Summary}) {
   return (
     <div className={cn('flex flex-wrap gap-x-6 gap-y-2', few && 'opacity-60')} data-fn="totals">
       <Metric label="сетапов → сделок" value={`${ints(s.setups)} → ${ints(s.trades)}`} sub={few ? 'мало сделок' : undefined} />
-      <Metric label={`Σ $ (ставка ${U.stake} $), ${ints(s.trades)} сд.`} value={money(s.sum, 2)} sub={`с фандингом (в «Воронке» TK-749 — без) · % к марже ${U.margin} $: ${pctS((s.sum / U.margin) * 100)}`} />
+      <Metric label={`Σ $ (номинал ${U.stake} $), ${ints(s.trades)} сд.`} value={money(s.sum, 2)} sub={`с фандингом (в «Воронке» TK-749 — без) · % от маржи ${POS.margin} $ (позиция ${ints(POS.pos)} $): ${pctS(mPct(s.sum))}`} />
       <Metric label="среднее на сделку, $" value={s.mean == null ? '—' : money(s.mean, 2)} />
       <Metric label="побед / всего" value={`${ints(s.wins)} / ${ints(s.trades)}`} sub={s.trades ? pctS((s.wins / s.trades) * 100, 0) : undefined} />
       <Metric label="Шарп (по суткам)" value={s.sharpe == null ? '—' : num(s.sharpe, 2)} />
       <Metric label="R:R (выигрыш ÷ проигрыш)" value={s.rr == null ? '—' : num(s.rr, 2)} />
       <Metric label="убыток на стопе, $" value={s.stopMean == null ? '—' : money(s.stopMean, 2)} sub={`стопов ${ints(s.stops)}, Σ ${s.stopLoss == null ? '—' : money(s.stopLoss, 2)}`} />
-      <Metric label="просадка" value={`${num(s.dd, 2)} $`} sub={pctS(s.ddPct) + ' маржи'} />
+      <Metric label="просадка" value={`${num(s.dd, 2)} $`} sub={pctS(mPct(s.dd)) + ' маржи ' + POS.margin + ' $'} />
       <Metric label="перехай, сут" value={String(s.gap)} sub={`из ${U.days}`} />
       <Metric label="Σ $ половины 26.10–09.11 / 10.11–24.11" value={`${money(s.halves[0], 1)} / ${money(s.halves[1], 1)}`} sub={s.halves[0] > 0 === s.halves[1] > 0 ? 'знак совпал' : 'знак разный'} />
     </div>
@@ -362,7 +365,7 @@ export function Builder() {
                       <TableCell className="text-right tabular-nums">{money(s.sum, 2)}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.mean == null ? '—' : money(s.mean, 2)}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.sharpe == null ? '—' : num(s.sharpe, 2)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{pctS(s.ddPct)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pctS(mPct(s.dd))}</TableCell>
                       <TableCell className="text-right tabular-nums">{money(s.halves[0], 1)} / {money(s.halves[1], 1)}</TableCell>
                       <TableCell className="text-right tabular-nums">{pr ? `${money(pr.sum, 1)} (${ints(pr.trades)})` : '—'}</TableCell>
                       <TableCell className="text-right tabular-nums">{e ? `${money(e.sum, 2)} (${ints(e.n)})` : '—'}</TableCell>

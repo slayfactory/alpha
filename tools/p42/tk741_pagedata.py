@@ -20,6 +20,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import position as P  # noqa: E402
 import tk741_lib as T  # noqa: E402
 import tk741_cluster as C  # noqa: E402
 import tk745_orders as O  # noqa: E402
@@ -30,7 +31,7 @@ TK743 = os.environ.get("TK743_ROOT", "/data/p42-tk743/trades")
 PRE_MIN, PRE_PAD, POST_MIN = 14 * 1440, 1440, 1440
 RES = T.RES
 KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени"}
-PERIOD_RU = {"D30": "прогон review_loop", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
+PERIOD_RU = {"D30": "прогон review_loop", "Q3": "01.07–30.09", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
 
 
 def r(x, d):
@@ -112,7 +113,7 @@ def chain_bars(sym, own, t0, lo_ms, hi_ms):
 def build_trades(page):
     rows = json.load(open(RES + "/trades.json", encoding="utf-8"))
     cl = json.load(open(RES + "/cluster.json", encoding="utf-8"))
-    out0 = os.path.join(page, "data", "trades")
+    out0 = os.path.join(page, "data", os.environ.get("TK745_OUT", "trades"))      # TK-805: второй набор (data/trades-q3, период 01.07–30.09)
     out = out0 + ".new"                       # сборка рядом, потом подмена каталога (страница не остаётся без данных)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
@@ -175,7 +176,7 @@ def build_trades(page):
     ver = int(os.path.getmtime(RES + "/trades.json"))
     if rv_meta:
         ver = max(ver, int(os.path.getmtime(rv + "/res/trades.json")))
-    index = dict(v=ver, feats=C.FEATS, kinds=KIND_RU, periods=PERIOD_RU, k=cl["k"], silhouette=cl["silhouette"], margin=250,
+    index = dict(v=ver, feats=C.FEATS, kinds=KIND_RU, periods=PERIOD_RU, k=cl["k"], silhouette=cl["silhouette"], margin=P.MARGIN_USD, pos=P.POS_USD, scale=P.SCALE,      # В-238: pnl в описи — $ движка, страница × scale
                  clusters=[dict(id=c["id"], name=c["name"], med={k: r(v, 3) for k, v in c["med"].items()}) for c in cl["clusters"]],
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px"], trades=trades)
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

@@ -21,6 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import eq_config_keys as K  # noqa: E402
+import position as P  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(HERE))
 HOST = "root@5.231.25.224"
 HOME = os.path.expanduser("~")
@@ -372,13 +373,15 @@ def build(a):
     # издержки — константы кода
     mk, tk, rb = (float(const_of("src/lob/costs.rs", n)) for n in ("MAKER_FEE_BPS", "TAKER_FEE_BPS", "FEE_REBATE_SHARE"))
     stake = int(const_of("src/breakout/trade.rs", "NOTIONAL_U")) / 1e6
+    assert stake == P.ENGINE_USD, ("номинал движка != position.ENGINE_USD", stake)
     fund = sum(wins[w]["funding"] for w in rv["wins"])
     rows += [row("Издержки", "мейкер", fmt_num(mk), "bps", "комиссия лимитки"), row("Издержки", "тейкер", fmt_num(tk), "bps", "комиссия рыночной"),
-             row("Издержки", "возврат", fmt_num(rb * 100), "%", "возврат комиссии"), row("Издержки", "ставка", fmt_num(stake), "$", "позиция на сделку"),
-             row("Издержки", "фандинг", "в P&L", "", "история Binance, Σ %s $ окон" % ru(round(fund, 2)), "вкл.")]
+             row("Издержки", "возврат", fmt_num(rb * 100), "%", "возврат комиссии"), row("Издержки", "позиция", fmt_num(P.POS_USD), "$", "на сделку: маржа %s $ × плечо %d (В-238)" % (fmt_num(P.MARGIN_USD), P.LEVERAGE)),
+             row("Издержки", "номинал_движка", fmt_num(stake), "$", "счёт движка; $ страниц = × %s" % fmt_num(P.SCALE)),
+             row("Издержки", "фандинг", "в P&L", "", "история Binance, Σ %s $ окон" % ru(round(P.usd(fund), 2)), "вкл.")]
     # периоды
     per = D["index"]["per"]
-    cnt = lambda p: "%d сд., Σ %s $" % (per[p][0], ru(round(per[p][1], 2))) if p in per else "нет сделок"
+    cnt = lambda p: "%d сд., Σ %s $" % (per[p][0], ru(round(P.usd(per[p][1]), 2))) if p in per else "нет сделок"      # В-238: $ на позицию 1 500 $
     rows.append(row("Периоды", "D30", "окна %s, вход %s…%s" % ("+".join(rv["wins"]), rv["lo"], rv["hi"]), "", PERIOD_RU["D30"] + ", " + cnt("D30") + ", этот конфиг"))
     if P2:
         sc = D["scopes"]
