@@ -5,5 +5,5 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/../../_ssh.sh"
 KEY=("${SSH_ID[@]}" -o BatchMode=yes -o ConnectTimeout=15)
-tar -C "$HERE" -czf - $(cd "$HERE" && ls *.py) | ssh "${KEY[@]}" root@5.231.25.224 'mkdir -p /data/p42-tk823 && tar -C /data/p42-tk823 -xzf -'
+tar -C "$HERE" -czf - $(cd "$HERE" && ls *.py *.tsv) | ssh "${KEY[@]}" root@5.231.25.224 'mkdir -p /data/p42-tk823 && tar -C /data/p42-tk823 -xzf -'
 ssh "${KEY[@]}" root@5.231.25.224 "cd /data/p42-tk823 && $*"
