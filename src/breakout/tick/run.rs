@@ -525,6 +525,8 @@ pub fn run_tick(
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
+        // TK-813 (`ps`): стоп по отмене идеи — только у первой пачки; лоты 2, 3 и ступени лесенки — прежний стоп
+        let lc2 = LevelCtx { ps: 0, ..lc };
         let split = ex.split();
         // TK-773b (`jw`): сигнал линии — три пачки: линия `jw` %, остаток — e1 и e2 по `w2`; сигнал зоны — прежние два лота
         let line = sg.lx != 0 && ex.pl == 0;
@@ -533,7 +535,8 @@ pub fn run_tick(
             let b = (NOTIONAL_U - l) * ex.w2_pct / 100;
             (l, b, NOTIONAL_U - l - b)
         } else {
-            let (a, b) = ex.lots(NOTIONAL_U);
+            // TK-813 (`jq`): у сигнала линии первой пачки (`pl = 1`) второй лот — `jq` % вместо `w2`
+            let (a, b) = ex.lots_sig(NOTIONAL_U, sg.lx != 0);
             (a, b, 0)
         };
         // TK-808 (`gk`): лесенка первой пачки — ступень 1 входит долей `w₁/Σw` денег первой пачки, ступени 2…K — лимитками (`flot`)
@@ -642,7 +645,7 @@ pub fn run_tick(
                                 res.lot2[usize::from(!immediate)] += 1;
                                 fills[1] = Some((m2, q0, lot2_n, stop2));
                                 tr2 = Some(sim_fill_mem(
-                                    src, &sym.name, m2, q0, side, units, ex, lc, lot2_n,
+                                    src, &sym.name, m2, q0, side, units, ex, lc2, lot2_n,
                                     entry_slip, stop2,
                                 ));
                             }
@@ -658,7 +661,7 @@ pub fn run_tick(
                             if let Lot2Dec::Fill { ms: m3, p0: q3, .. } = l3 {
                                 fills[2] = Some((m3, q3, lot3_n, stop2));
                                 tr3 = Some(sim_fill_mem(
-                                    src, &sym.name, m3, q3, side, units, ex, lc, lot3_n,
+                                    src, &sym.name, m3, q3, side, units, ex, lc2, lot3_n,
                                     entry_slip, stop2,
                                 ));
                             }
@@ -700,7 +703,7 @@ pub fn run_tick(
                                         side,
                                         units,
                                         ex,
-                                        lc,
+                                        lc2,
                                         g_sizes[k + 1],
                                         0,
                                         Some(stop1),
@@ -757,7 +760,10 @@ pub fn run_tick(
                                     }
                                     ext[i] = x;
                                     changed = true;
-                                    let lci = LevelCtx { tk_ext: x, ..lc };
+                                    let lci = LevelCtx {
+                                        tk_ext: x,
+                                        ..if i == 0 { lc } else { lc2 }
+                                    };
                                     let o = sim_fill_mem(
                                         src, &sym.name, m, q, side, units, ex, lci, n, slip, sp,
                                     );

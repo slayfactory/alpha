@@ -130,6 +130,10 @@ impl Pos {
                 let d = (i128::from(l.lp.abs()) * i128::from(ex.zs_pm) / 100_000) as i64;
                 stop_base = stop_base.max(lvl_px(l.lp - d));
             }
+            // TK-813 (`ps`): стоп первой пачки места по отмене идеи — «самый плотный» вместе с `s`, `sl`, `cw`, `zs`
+            if l.ps != 0 {
+                stop_base = stop_base.max(lvl_px(l.ps));
+            }
             if ex.be_mode == 3 {
                 let kb = if ex.ls_m > 0 { ex.ls_m } else { 500 };
                 be_lvl = Some(e.min(l.far) - nat(U_LS, kb));

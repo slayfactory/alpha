@@ -46,6 +46,7 @@ fn sig_at(idx: u32, s: i64, lp: f64) -> TSig {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     }
 }
 
@@ -201,6 +202,7 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
         pre: None,
         tk_ext: None,
         ext24: 0,
+        ps: 0,
     };
     let go = |rp: bool, entry: u32| {
         sim_fill_mem(

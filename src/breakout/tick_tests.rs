@@ -557,6 +557,7 @@ fn reentry_modes_consume_level_per_protocol() {
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
@@ -655,6 +656,7 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
@@ -1476,6 +1478,7 @@ fn esig(k: usize, lp: f64) -> TSig {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     }
 }
 
@@ -1708,6 +1711,7 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     };
     let syms = [s];
     let r = run_tick(
@@ -1750,6 +1754,7 @@ fn run_lc(
         pre: None,
         tk_ext: None,
         ext24: 0,
+        ps: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -2106,6 +2111,7 @@ impl E2World {
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         };
         run_tick(
             &self.syms,
@@ -2240,6 +2246,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
     // лот 1 вошёл в 10 004 и закрыт в 30 004: T2 = 30 004 — не раньше выхода → нет второго лота
@@ -2757,6 +2764,7 @@ fn fsig(ms: i64) -> TSig {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     }
 }
 
@@ -2851,6 +2859,7 @@ fn filtered_run(
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     };
     let mut sigs = vec![sg];
     if let Some((hi, fv)) = keep {
@@ -2933,6 +2942,7 @@ fn multi_run(
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         })
         .collect();
     run_tick(
@@ -3479,6 +3489,7 @@ impl E2World {
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         };
         run_tick(
             &self.syms,
@@ -4026,6 +4037,7 @@ fn run_rng(
         pre: None,
         tk_ext: None,
         ext24: 0,
+        ps: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4357,6 +4369,7 @@ impl E2World {
                 nxt: 0,
                 lx: 0,
                 zone: 0,
+                pa: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4525,6 +4538,7 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     };
     let (d, end) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 10);
     assert_eq!(
@@ -4638,6 +4652,7 @@ impl E2World {
                 nxt: 0,
                 lx: 0,
                 zone: 0,
+                pa: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4815,6 +4830,7 @@ fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame
         nxt: 0,
         lx: 0,
         zone: 0,
+        pa: 0,
     };
     let natr = exit_natr(&w.syms[0], &ex, w.t1);
     let (d, end) = xb_decision(&src, &w.syms[0], Side::Short, &sg, &ex, natr, 400);
@@ -6298,6 +6314,7 @@ fn prio_run(
             nxt: 0,
             lx: 0,
             zone: 0,
+            pa: 0,
         });
     }
     super::tick::sort_tsigs(&mut v);
@@ -6604,3 +6621,6 @@ mod place_tests;
 
 // TK-811: слабый пробой (закол каскада `kc`, нога с объёмом `ov`, пропуск / пометка `wm`) — отдельным файлом
 mod weak_tests;
+
+// TK-813: развитие наклонки — бары линии `jt`, стоп первой пачки `ps`, доля второго лота на сигналах линии `jq`
+mod tk813_tests;

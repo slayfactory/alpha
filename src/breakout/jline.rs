@@ -8,6 +8,11 @@
 //! линия дальше края зоны входа и ближе `jd` % к уровню. Принятый кандидат сменяет активную линию; отвергнутый её не трогает.
 //! Активная линия умирает на первой минуте, где `hi ≥ линия + допуск` (минута срабатывания — сигнал, если её примет вызывающий),
 //! где `P1` старше `ja` или линия вышла из полосы. Цены — i64 ×1e8, значения линии — i128, без f64.
+//!
+//! TK-813 (`jt = n > 1`): пивоты — на `n`-минутных барах (сетка `[b·n, b·n + n)` от начала данных): бар `b` — пивот, если его максимум строго больше
+//! максимумов баров `[b − k, b + k]`, подтверждён закрытием бара `b + k` (виден с минуты `(b + k + 1)·n`); точка — минута экстремума бара (первая из равных);
+//! бар годен, если начинается не раньше постановки версии цены. «Никто не за линией» — экстремумы баров между точками (без баров `P1`, `P2`).
+//! `jg`, `ja`, наклон, полоса, срабатывание — как на минутках (в минутах). `n = 1` — прежний путь без изменений.
 
 /// Прямая через две минуты (`x1 < x2`) и значения рамы в них.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +40,21 @@ pub struct JPar {
     pub a: usize,
     pub x_pm: i64,
     pub tol: i64,
+    /// TK-813 (`jt`): минут в баре пивотов (1 — минутки).
+    pub n: usize,
+}
+
+/// Экстремум бара `b` (`n` минут): (минута, значение); `None` — в баре нет данных.
+fn bar_hi(hi: &dyn Fn(usize) -> Option<i64>, n: usize, b: usize) -> Option<(usize, i64)> {
+    let mut best: Option<(usize, i64)> = None;
+    for m in b * n..(b + 1) * n {
+        if let Some(v) = hi(m) {
+            if best.is_none_or(|(_, w)| v > w) {
+                best = Some((m, v));
+            }
+        }
+    }
+    best
 }
 
 /// Состояние линии одного уровня одного задания.
@@ -55,7 +75,9 @@ impl JLine {
         band: (i64, i64),
     ) -> Option<i64> {
         let in_band = |v: i64| v < band.0 && v > band.1;
-        if t > 2 * p.k {
+        if p.n > 1 {
+            self.bar_pivot(hi, p, (lp, set, t), &in_band);
+        } else if t > 2 * p.k {
             let h = t - p.k - 1;
             if let Some(v) = hi(h) {
                 let strict = (h - p.k..=h + p.k)
@@ -79,6 +101,32 @@ impl JLine {
             return Some(lt + p.tol);
         }
         None
+    }
+
+    /// TK-813 (`jt > 1`): пивот бара на границе бара `t = bt·n` (бары `< bt` закрыты).
+    fn bar_pivot(
+        &mut self,
+        hi: &dyn Fn(usize) -> Option<i64>,
+        p: &JPar,
+        (lp, set, t): (i64, usize, usize),
+        in_band: &dyn Fn(i64) -> bool,
+    ) {
+        let n = p.n;
+        if t % n != 0 || t / n <= 2 * p.k {
+            return;
+        }
+        let hb = t / n - p.k - 1;
+        let Some((h, v)) = bar_hi(hi, n, hb) else {
+            return;
+        };
+        let strict = (hb - p.k..=hb + p.k)
+            .filter(|&b| b != hb)
+            .all(|b| bar_hi(hi, n, b).is_none_or(|(_, w)| v > w));
+        if strict && hb * n >= set && v <= lp {
+            self.piv.retain(|&(b, _)| t - b <= p.a);
+            self.try_line(hi, p, (h, v), (lp, set, t), in_band);
+            self.piv.push((h, v));
+        }
     }
 
     fn try_line(
@@ -122,10 +170,18 @@ impl JLine {
         {
             return;
         }
-        if ((qb + 1)..t)
-            .filter(|&m| m != h)
-            .any(|m| hi(m).is_some_and(|w| w > ln.at(m) + p.tol))
-        {
+        let beyond = if p.n > 1 {
+            // TK-813: экстремумы баров между баром `P1` и текущим, кроме бара `P2`
+            let (b1, b2) = (qb / p.n, h / p.n);
+            ((b1 + 1)..t / p.n)
+                .filter(|&b| b != b2)
+                .any(|b| bar_hi(hi, p.n, b).is_some_and(|(m, w)| w > ln.at(m) + p.tol))
+        } else {
+            ((qb + 1)..t)
+                .filter(|&m| m != h)
+                .any(|m| hi(m).is_some_and(|w| w > ln.at(m) + p.tol))
+        };
+        if beyond {
             return;
         }
         if in_band(lt) {
