@@ -47,6 +47,8 @@ pub mod volstop;
 #[cfg(test)]
 mod cols_tests;
 #[cfg(test)]
+mod fingerprint_tests;
+#[cfg(test)]
 mod lx4_tests;
 #[cfg(test)]
 mod lx_tests;

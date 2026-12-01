@@ -3428,16 +3428,13 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
     // при mk = 0 строка `params` в meta.json — как у производного Debug до §13.28
     let d = fingerprint(&p0);
     assert!(!d.contains("mk: "));
-    assert_eq!(
-        d,
-        format!(
-            "Params {{ sig: {}, exit: {}, port: {:?}, filt: {:?} }}",
-            sig_text(&p0.sig),
-            exit_text(&p0.exit),
-            p0.port,
-            p0.filt
-        )
+    let head = format!(
+        "Params {{ sig: {}, exit: {}, port: PortCfg {{ ",
+        sig_text(&p0.sig),
+        exit_text(&p0.exit)
     );
+    assert!(d.starts_with(&head), "{d}");
+    assert!(d.ends_with(&format!(" }}, filt: {:?} }}", p0.filt)), "{d}");
     let (_, p1) = parse_variant("x ew=5 mk=1").expect("разбор");
     assert!(fingerprint(&p1).ends_with(", mk: 1 }"));
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
