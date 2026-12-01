@@ -205,6 +205,8 @@ impl Display for FpSig<'_> {
             jx_pm,
             jd_pm,
             jt,
+            jv_pct,
+            jn_min,
             pl,
             pn_min,
             ph_pm,
@@ -319,6 +321,13 @@ impl Display for FpSig<'_> {
         // TK-813: бары линии — только не минутки
         if *jt != 1 {
             d.field("jt", jt);
+        }
+        // TK-814: форма пробоя линии — только при включении
+        if *jv_pct != 0 {
+            d.field("jv_pct", jv_pct);
+        }
+        if *jn_min != 0 {
+            d.field("jn_min", jn_min);
         }
         // TK-811: слабый пробой — каждый признак только при включении, `wm` — при любом из них
         if *kc != 0 {

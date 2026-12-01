@@ -111,6 +111,8 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         jx_pm: _,
         jd_pm: _,
         jt: _,
+        jv_pct: _,
+        jn_min: _,
         // TK-808: место первой пачки — сигналы с порогом (`TSig::lx`) в кэш не идут (`key` — `None` при `pl > 0`)
         pl: _,
         pn_min: _,
