@@ -1122,5 +1122,60 @@ class TestMetricSpec(unittest.TestCase):
         self.assertFalse(g.at(None, "docs/old.json"))
 
 
+class TestSectionsConfig(Base):
+    """TK-818: раздел «Конфига» у записей — ключи keys.tsv, слова заголовка, ручной выбор, вид «По разделам», фильтр, страница."""
+    KM = {"sl": "Выход", "tr": "Выход", "ek": "Вход", "ms": "Уровень", "best": "Сигнал и фильтры", "max_pos": "Портфель", "p": "Уровень", "m": "Вход"}
+
+    def ctx(self):
+        return {"keymap": self.KM, "p42_tasks": ["TK-900"]}
+
+    def test_key_mentions(self):
+        f = chron.key_mentions("стоп `sl=0.5`, вход ek=2, фильтр max_pos, p = 0,03, best из пяти, «ключ ms»", self.KM)
+        self.assertEqual(f, {"sl": "tight", "ek": "tight", "max_pos": "bare", "ms": "named"})   # p-value и «best» — не ключи
+        self.assertEqual(chron.key_mentions("p=3", self.KM), {"p": "tight"})
+        self.assertEqual(chron.key_mentions("в `m` и `p` буквы текста", self.KM), {})            # одни короткие имена без надёжного ключа — ничего
+
+    def test_tag_scope_words_and_manual(self):
+        c = self.ctx()
+        a = self.st.add_entry(entry("sl=0.5 и ek=2", project="П-42"), [], secctx=c)
+        b = self.st.add_entry(entry("sl=0.5 в другом проекте", project="П-40"), [], secctx=c)
+        w = self.st.add_entry(entry("тейк и трейл", project="П-42"), [], secctx=c)
+        t = self.st.add_entry(entry("комиссия по тарифу", project="П-40"), [], secctx=c)
+        k = self.st.add_entry(entry("карточка П-42", task="TK-900", body="m=3 sl=1"), [], secctx=c)
+        got = lambda n: [(x["section"], x["source"]) for x in self.st.get(n)["sections"]]
+        self.assertEqual(got(a), [("Вход", "auto"), ("Выход", "auto")])
+        self.assertEqual(got(b), [("—", "auto")])                                  # вне П-42 ключи не читаются
+        self.assertEqual(got(w), [("Выход", "auto")])
+        self.assertEqual(got(t), [("Исполнение и издержки", "auto")])
+        self.assertEqual([x for x, _ in got(k)], ["Вход", "Выход"])                # задача с карточкой П-42
+        d = self.st.add_entry(entry("исправление sl=1", kind="correction", corrects=a, project="П-42"), [], secctx=c)
+        self.assertTrue(all("из " + a in x["keys"] for x in self.st.get(d)["sections"]))   # correction берёт раздел исправляемой
+        self.st.sections_set(a, ["Уровень"])
+        rows = self.st.query({"section": "Уровень"})["rows"]
+        self.assertEqual([r["id"] for r in rows], [int(a[2:])])                    # ручной выбор действует вместо auto
+        self.assertEqual(self.st.query({"section": "Вход"})["total"], 1 + 1)       # k (auto) и d (из a: Вход) — a ушла в «Уровень» вручную, d сохранила auto
+        with self.assertRaises(chron.ChronError):
+            self.st.sections_set(a, ["Неизвестный"])
+
+    def test_view_filter_page(self):
+        c = self.ctx()
+        self.st.add_entry(entry("sl=0.5", project="П-42", verdict="не работает", task="TK-900"), [], secctx=c)
+        self.st.add_entry(entry("sl=1", project="П-42", verdict="работает", task="TK-901"), [], secctx=c)
+        self.st.add_entry(entry("ничего", project="П-40"), [], secctx=c)
+        v = self.st.sections_view()
+        by = {b["section"]: b for b in v["sections"]}
+        self.assertEqual(by["Выход"]["n"], 2)
+        self.assertEqual(by["Выход"]["verdicts"], {"не работает": 1, "работает": 1})
+        self.assertEqual([r["task"] for r in by["Выход"]["latest"]], ["TK-901", "TK-900"])
+        self.assertEqual(by["—"]["n"], 1)
+        self.assertEqual(v["untagged"], 0)
+        self.assertIn("Выход", self.st.facets()["sections"])
+        site = chron_site.Site(self.db, None)
+        page = site.sections_view()
+        self.assertIn("По разделам", page)
+        self.assertRegex(page, r"Выход</a> <span class=\"ft\">2 записей · 2 вердиктов · 2 задач")
+        gc.collect()  # связь Site (ro) держит файл на Windows
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

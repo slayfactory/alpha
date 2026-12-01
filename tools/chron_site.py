@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
-from chron import (HERE, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
+from chron import (HERE, NO_SEC, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
                    node_kind)
 
 
@@ -39,6 +39,12 @@ EXTRA_CSS = """
 table.m{font-size:13px}table.m td,table.m th{padding:4px 7px;white-space:nowrap}table.m td.c{white-space:normal;min-width:140px;max-width:340px;overflow-wrap:anywhere}
 table.m td.n{text-align:right;font-variant-numeric:tabular-nums}table.m th a{color:inherit}.neg{color:var(--bad)}.pos{color:var(--ok)}
 .ft{color:var(--mut);font-size:12px}.ctl input.sm{flex:0 1 110px}
+.tabs{display:flex;gap:16px;margin:6px 0 10px}.tabs a.cur{font-weight:600;color:var(--fg)}
+.secb{border-top:1px solid var(--line);padding-top:6px;margin-top:14px}.secb h2{margin:0 0 4px}.secb .vs{margin:4px 0}.secb .tk{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.secb .lr{display:grid;grid-template-columns:72px 90px 90px 1fr;gap:2px 12px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.secb .lr .d{color:var(--mut);font-size:13px}.secb .lr .t{min-width:0;overflow-wrap:anywhere}
+.sbd{background:var(--soft)}
+@media(max-width:640px){.secb .lr{grid-template-columns:72px 1fr}.secb .lr .t{grid-column:1/-1}.secb h2{overflow-wrap:anywhere}}
 article.body{overflow-wrap:anywhere}
 @media(max-width:640px){.erow{grid-template-columns:1fr auto}.erow .t{grid-column:1/-1}.fields th{width:110px}}
 """
@@ -104,16 +110,43 @@ class Site:
             corr += ' <a class="badge" href="/chron/m/?entry=%d">чисел %d</a>' % (r["id"], r["n_metrics"])
         elif r.get("gap"):
             corr += ' <span class="badge">нет чисел: %s</span>' % html.escape(r["gap"])
+        secs = "".join('<a class="badge sbd" href="/chron/?section=%s">%s</a>' % (quote(x), html.escape(x)) for x in (r.get("sections") or "").split("|") if x and x != NO_SEC)
         return ('<div class="erow"><a class="id" href="/chron/e/%d">L-%d</a><span class="d">%s</span><span class="t">%s'
-                '<span class="b">%s%s%s%s%s</span></span></div>') % (
+                '<span class="b">%s%s%s%s%s%s</span></span></div>') % (
             r["id"], r["id"], html.escape((r.get("ts") or "")[:16].replace("T", " ")), html.escape(r["title"]),
             ('<a class="badge" href="/chron/n/%s">%s</a>' % (quote(r["project"].replace("П-", "P-", 1)), html.escape(r["project"]))) if r.get("project") else "",
             ('<a class="badge" href="/chron/n/%s">%s</a>' % (quote(r["task"]), html.escape(r["task"]))) if r.get("task") else "",
-            '<span class="badge">%s</span>' % html.escape(r["kind"]), self.vbadge(r.get("verdict")), corr)
+            '<span class="badge">%s</span>' % html.escape(r["kind"]), self.vbadge(r.get("verdict")), secs, corr)
+
+    def tabs(self, cur):
+        return '<p class="tabs"><a href="/chron/"%s>Записи</a><a href="/chron/?view=sections"%s>По разделам</a></p>' % (
+            ' class="cur"' if cur == "list" else "", ' class="cur"' if cur == "sections" else "")
+
+    def sections_view(self):
+        st = self.store()
+        v = st.sections_view()
+        blocks = []
+        for b in v["sections"]:
+            sec = b["section"]
+            vs = " · ".join("%s <b>%d</b>" % (html.escape(x), b["verdicts"].get(x, 0)) for x in VERDICTS)
+            tasks = "".join('<a class="badge" href="/chron/?section=%s&amp;task=%s">%s <span class="ft">%d</span></a>' % (quote(sec), quote(t["task"]), html.escape(t["task"]), t["n"])
+                            for t in b["tasks"]) or '<span class="ft">нет</span>'
+            latest = "".join('<div class="lr"><a class="id" href="/chron/e/%d">L-%d</a><span class="d">%s</span><span>%s</span><span class="t">%s %s</span></div>' % (
+                r["id"], r["id"], html.escape((r["ts"] or "")[:10]), ('<a href="/chron/n/%s">%s</a>' % (quote(r["task"]), html.escape(r["task"]))) if r["task"] else "—",
+                self.vbadge(r["verdict"]), html.escape(r["title"])) for r in b["latest"]) or '<p class="ft">Вердиктов нет.</p>'
+            blocks.append('<section class="secb" id="sec%d"><h2><a href="/chron/?section=%s">%s</a> <span class="ft">%d записей · %d вердиктов · %d задач</span></h2>'
+                          '<p class="vs">Вердикты: %s</p><div class="tk">%s</div><details open><summary class="ft">последние %d вердиктов</summary>%s</details></section>' % (
+                len(blocks), quote(sec), html.escape(sec), b["n"], sum(b["verdicts"].values()), len(b["tasks"]), vs, tasks, len(b["latest"]), latest))
+        note = ('<p class="meta">Раздел — раздел «Конфига» стратегии (Уровень, Сигнал и фильтры, Вход, Выход, Портфель, Исполнение и издержки): по ключам движка, '
+                'названным в записи; запись может быть в нескольких разделах. «—» — ключей нет (процесс, инфраструктура, другие проекты).%s</p>') % (
+            (" Не размечено: %d (chron.py sections fill)." % v["untagged"]) if v["untagged"] else "")
+        return self.page("Летопись — по разделам", "<h1>Летопись</h1>%s%s%s" % (self.tabs("sections"), note, "".join(blocks)), "chron")
 
     def index(self, qs):
+        if (qs.get("view") or [""])[0] == "sections":
+            return self.sections_view()
         st = self.store()
-        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "project", "verdict", "kind", "since", "until", "task", "nums")}
+        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "project", "verdict", "kind", "since", "until", "task", "nums", "section")}
         page_n = max(1, int((qs.get("page") or ["1"])[0] or 1))
         f.update(limit=100, offset=(page_n - 1) * 100)
         res = st.query(f)
@@ -123,10 +156,10 @@ class Site:
             return '<select name="%s" id="%s"><option value="">%s</option>%s</select>' % (name, name, first, "".join(
                 '<option%s>%s</option>' % (" selected" if f[name] == v else "", html.escape(v)) for v in vals))
         ctl = ('<form class="ctl" method="get" action="/chron/"><input id="q" name="q" type="search" placeholder="поиск по тексту" value="%s">'
-               '%s%s%s%s<input type="date" name="since" id="since" value="%s" title="с"><input type="date" name="until" id="until" value="%s" title="по">'
+               '%s%s%s%s%s<input type="date" name="since" id="since" value="%s" title="с"><input type="date" name="until" id="until" value="%s" title="по">'
                '<input type="hidden" name="task" value="%s"><button>найти</button></form>') % (
             html.escape(f["q"]), sel("project", fc["projects"], "все проекты"), sel("verdict", fc["verdicts"] + ["—"], "любой вердикт"),
-            sel("kind", fc["kinds"], "любой вид"), sel("nums", ["есть", "файл", "текст", "нет", "пометка", "без объяснения"], "числа: любые"),
+            sel("kind", fc["kinds"], "любой вид"), sel("section", fc["sections"], "любой раздел"), sel("nums", ["есть", "файл", "текст", "нет", "пометка", "без объяснения"], "числа: любые"),
             html.escape(f["since"]), html.escape(f["until"]), html.escape(f["task"]))
         rows = "".join(self.erow(r) for r in res["rows"]) or "<p>Ничего не найдено.</p>"
         q = {k: v for k, v in f.items() if v and k not in ("limit", "offset")}
@@ -136,7 +169,7 @@ class Site:
             pager = '<div class="pager">%s<span>стр. %d из %d</span>%s</div>' % (
                 ('<a href="?%s">← назад</a>' % urlencode(dict(q, page=page_n - 1))) if page_n > 1 else "", page_n, pages,
                 ('<a href="?%s">дальше →</a>' % urlencode(dict(q, page=page_n + 1))) if page_n < pages else "")
-        body = '<h1>Летопись</h1>%s<p id="cnt">%d записей</p><div id="list">%s</div>%s' % (ctl, res["total"], rows, pager)
+        body = '<h1>Летопись</h1>%s%s<p id="cnt">%d записей</p><div id="list">%s</div>%s' % (self.tabs("list"), ctl, res["total"], rows, pager)
         return self.page("Летопись", body, "chron")
 
     def entry(self, n):
@@ -154,6 +187,12 @@ class Site:
         if e["hypothesis"]:
             tbl = "<tr><th>гипотеза</th><td>%s</td></tr>" % html.escape(e["hypothesis"]) + tbl
         notes = ""
+        if r.get("sections"):
+            cur_src = "manual" if any(x["source"] == "manual" for x in r["sections"]) else "auto"
+            cur = [x for x in r["sections"] if x["source"] == cur_src]
+            notes += '<p class="meta">Раздел Конфига: %s</p>' % " ".join(
+                '<a class="badge sbd" href="/chron/?section=%s">%s</a>' % (quote(x["section"]), html.escape(x["section"])) for x in cur)
+            notes += '<p class="meta ft">%s: %s</p>' % ("вручную" if cur_src == "manual" else "найдено", html.escape("; ".join(x["keys"] for x in cur if x["keys"])[:600]))
         if e.get("parsed"):
             names = {"verdict": "вердикт", "usd": "$", "trades": "сделок", "sharpe": "Шарп", "same_data": "найдено на этих данных"}
             notes += '<details class="meta"><summary>откуда поля (разбор текста при переносе)</summary><table class="fields">%s</table></details>' % "".join(
