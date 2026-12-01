@@ -45,7 +45,7 @@ def _read_zip(sym, d):
 
 
 B.read_zip = _read_zip
-ORD = '/data/p42-tk797/orders'
+ORD = os.environ.get('TK797_ORD', '/data/p42-tk797/orders')   # TK-789: журнал другого прогона
 # окно: T0, первые / последние сутки входа, кэш минуток, исходные сделки (для сверки)
 WIN = {
     'm01': ('2025-12-12', '2026-01-01', '2026-01-31', '/data/p42-tk621/m01/cache'),
