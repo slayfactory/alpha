@@ -50,6 +50,11 @@ article.body{overflow-wrap:anywhere}
 """
 
 
+# доля ошибок авторазметки разделов — по последнему замеру проверяющего (TK-818); пока замера нет — «N»
+SEC_ERR_PCT = "N"
+SEC_ERR_LABEL = '<span class="ft" title="Правка вручную: chron.py sections set L-N «раздел»">разделы проставлены автоматически, ошибок ≈ %s %%</span>' % SEC_ERR_PCT
+
+
 class Site:
     def __init__(self, db, static):
         self.db, self.static = db, static
@@ -159,7 +164,7 @@ class Site:
                '%s%s%s%s%s<input type="date" name="since" id="since" value="%s" title="с"><input type="date" name="until" id="until" value="%s" title="по">'
                '<input type="hidden" name="task" value="%s"><button>найти</button></form>') % (
             html.escape(f["q"]), sel("project", fc["projects"], "все проекты"), sel("verdict", fc["verdicts"] + ["—"], "любой вердикт"),
-            sel("kind", fc["kinds"], "любой вид"), sel("section", fc["sections"], "любой раздел"), sel("nums", ["есть", "файл", "текст", "нет", "пометка", "без объяснения"], "числа: любые"),
+            sel("kind", fc["kinds"], "любой вид"), sel("section", fc["sections"], "любой раздел") + SEC_ERR_LABEL, sel("nums", ["есть", "файл", "текст", "нет", "пометка", "без объяснения"], "числа: любые"),
             html.escape(f["since"]), html.escape(f["until"]), html.escape(f["task"]))
         rows = "".join(self.erow(r) for r in res["rows"]) or "<p>Ничего не найдено.</p>"
         q = {k: v for k, v in f.items() if v and k not in ("limit", "offset")}

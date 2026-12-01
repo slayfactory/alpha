@@ -403,23 +403,32 @@ NO_SEC = "—"
 SEC_RENAME = {"Издержки": SEC_COST}                       # раздел в keys.tsv → раздел летописи
 P42_PROTOCOL = "P-42-level-breakout"
 # слова об исполнении и издержках — только в заголовке и гипотезе записи (в теле «комиссия по тарифу» стоит в каждом отчёте)
-COST_TERMS = re.compile(r"проскальзыван|(?<!выше )(?<!ниже )комисси|тариф|плат\w+ за фандинг|задержк\w+ (?:заявк|ордер|сети|биржи)|очеред\w+ (?:заявк|лимит|в стакан)|"
-                        r"правдоподоб\w+|рыночн\w+ механик|исполнени[еяю] (?:заявок|ордер|рыночн)|издержк", re.I)
+COST_TERMS = re.compile(r"проскальзыван|\bslip\b|тариф|плат\w+ за фандинг|задержк\w*|\d+\s*мс\b|"
+                        r"комисси\w*\s*(?:[×x]\s*\d|[+−-]\s*\d|удво\w*|вдвое)|(?:[×x]\s*\d+|[+−]\s*\d+\s*(?:бп|bps))\s*(?:к\s+)?комисси\w*|"
+                        r"очеред\w+ (?:заявк|лимит|в стакан)|правдоподоб\w+|рыночн\w+ механик|исполнени[еяю] (?:заявок|ордер|рыночн)|издержк", re.I)
+# издержки, названные в теле записи (там же «после комиссии» / «вход+комиссии» — не издержки): сдвиг slip +N бп, комиссия ×N — стресс-сдвиг издержек, только у записей П-42
+COST_BODY = re.compile(r"\bslip\s*[+−-]?\s*\d|комисси\w*\s*[×x]\s*\d|[×x]\s*\d+\s*комисси", re.I)
+# «после выхода», «до входа», «входы и выходы» — время / пара, не предмет записи (рядом с задержкой / мс — издержки)
+SEC_DELAY = re.compile(r"задержк\w*|\d+\s*мс\b|\bslip\b|проскальзыван\w*", re.I)
+SEC_TIME_CTX = re.compile(r"(?:до|после|перед)\s+(?:вход|выход)\w*|вход\w*\s+и\s+выход\w*", re.I)
+# мета-разборы по всем осям: ключи в теле случайны (TK-818, повтор проверяющего)
+SEC_META = re.compile(r"все\s+оси|влияни\w+\s+осей|условност\w+\s+карты|нулев\w+\s+модел|G-cov|G-count|мета-?разбор", re.I)
 # слова Конфига в заголовке и гипотезе записи (там, где ключ не назван): стоп, тейк, трейл, вход… — только у записей П-42; тело записи не читается (в нём «стоп» и «вход» везде)
 SEC_WORDS = (
     ("Выход", re.compile(r"\bстоп\w*|\bтейк\w*|\bтрейл\w*|безубыт\w*|\bвыход(?:а|ы|ов|е|у|ом)?\b(?!\s+(?:TK-|ТК-|задач|прогон))|\bвыходн(?:ой|ая|ые|ых)\b|защит\w+ (?:стоп|от стоп)", re.I)),
     ("Вход", re.compile(r"(?<!до )(?<!после )(?<!перед )(?<!фильтр )(?<!фильтра )(?<!фильтром )\bвход(?:а|ы|ов|е|у|ом)?\b|\bвходн(?:ой|ая|ые|ых) зон\w*|лимитн\w+ (?:заявк|вход)", re.I)),
     ("Сигнал и фильтры", re.compile(r"\bфильтр\w*|килзон\w*|\bоборот\w*|режим\w* BTC|\bложн\w+ пробо\w*|пробиваемост\w*|живост\w*", re.I)),
     ("Уровень", re.compile(r"\bпивот\w*|\bотскок\w*|возраст\w* уровн\w*|свеч\w+ уровн\w*", re.I)),
-    ("Портфель", re.compile(r"позици\w+ на сторон\w*|\bпортфел\w*|пауз\w+ (?:по )?монет\w*|занятост\w*|\bреэнтри\b|re-?entry|стопов подряд|одновременн\w+ позиц\w*", re.I)),
+    ("Портфель", re.compile(r"позици\w+ на сторон\w*|\bпортфел(?!ьн\w*\s+(?:и\s+\w+\s+)?режим)\w*|пауз\w+ (?:по )?монет\w*|занятост\w*|\bреэнтри\b|re-?entry|стопов подряд|одновременн\w+ позиц\w*", re.I)),
 )
 SEC_TITLE_ONLY = ("correction", "step", "note", "measure")   # поправки подписей, шаги, заметки и замеры: ключи в теле — настройки счёта / перечень клеток, не предмет записи
 SEC_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 SEC_TICK = re.compile(r"`([^`\n]{1,300})`")
 SEC_BARE_STOP = frozenset(("best", "color", "track", "busy"))   # обычные английские слова: ключом считаются только с «=» или в `…`
 SEC_PREV_BAD = frozenset("./\\:-<>@#$_%")
-SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси)\s*[(«\"]?$", re.I)     # «ключ ek», «ось p»: короткое имя без `…` и «=», но названное ключом
-SEC_PAIR_VAL = re.compile(r"\s+([-−]?\d[\d.,]*)")                # «ключ значение» без «=»
+SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси|активн\w+)\s*[(«\"`]?$", re.I)     # «ключ ek», «ось p»: короткое имя без `…` и «=», но названное ключом
+SEC_PAIR_VAL = re.compile(r"\s+([-−+]?\d[\d.,]*)")                # «ключ значение» без «=»
+SEC_IN_CALL = re.compile(r"\w\([^)]*$")                          # перед ключом незакрытая скобка вызова: f(m, D) — переменная формулы
 SEC_HOLM = re.compile(r"холм\w*|holm|m_р", re.I)               # `m=12` после «Холм» — число гипотез, не ключ Входа
 SEC_DUMP_GAP, SEC_DUMP_MIN = 60, 3                           # перечень настроек: ≥ 3 разных пары «ключ значение» подряд, разрыв ≤ 60 знаков
 SEC_GRID_VAL = re.compile(r"[\d)][/|;][\d(\-]|\d,\d+,\d|\.\.|[{}]")   # значение-перечисление: 1,2,3 · 0.5/1/2 · 1..3 · {…}; «0,49» — десятичная запятая, не перечень
@@ -489,10 +498,10 @@ def key_hits(text, keymap):
                 continue
             form = "tight"
             val = re.match(r"[^\s;`]*", text[b + 1:]).group(0)
+        elif SEC_NAMED.search(text[max(0, a - 16):a]):
+            form = "named"                      # «ось p», «Ось `p`», «ключ ek» — и внутри `…`
         elif in_tick:
             form = "tick"
-        elif SEC_NAMED.search(text[max(0, a - 16):a]):
-            form = "named"
         elif len(k) >= 2 and a and text[a - 1] == "(" and nxt == ")":
             form = "paren"
         elif (len(k) >= 4 and k.isalpha() and k not in SEC_BARE_STOP) or (len(k) >= 3 and ("_" in k or any(ch.isdigit() for ch in k))):
@@ -501,6 +510,8 @@ def key_hits(text, keymap):
             continue
         if k == "m" and SEC_HOLM.search(text[max(0, a - 24):a]):
             continue
+        if len(k) == 1 and not (form == "named" or (form == "tight" and re.match(r"[-−+]?\d", val or "") and not SEC_IN_CALL.search(text[max(0, a - 40):a]))):
+            continue      # буква-заглушка (`tl=k`, `n_ok(m, D)`, `c = 2`): однобуквенный ключ — только `ключ=число` вне формулы или «ось p»
         if form != "tight" and val is None:      # «ключ значение» без «=» (`tf 30`, `natr_min 2,57`) — тоже пара ключ-значение
             pv = SEC_PAIR_VAL.match(text, b)
             val = pv.group(1) if pv else None
@@ -560,7 +571,7 @@ def varied_keys(text, head, keymap):
         if k in out:
             continue
         grid = bool(v and form == "tight" and (SEC_GRID_VAL.search(v.rstrip(",.;:)")) or len(vals.get(k, ())) >= 2)) or bool(SEC_GRID_NEAR.search(text[max(0, a - 3):b + 11]))
-        if k in in_head or grid or (i not in dump and v is None and (form == "named" or nhit[k] >= 2)):
+        if k in in_head or grid or (v is None and (form == "named" or (i not in dump and nhit[k] >= 2))):
             out[k] = form
     return out, len(allk)
 
@@ -974,18 +985,31 @@ class Store:
         secs = {}
         scope = self._in_scope(node, project, task, ctx, p42ps)
         dumped = False
+        hsecs = {}                                   # слова Конфига и ключи заголовка / гипотезы — считаются всегда
         if scope:
-            varied, total = varied_keys(text, head, keymap)
-            secs = sections_of_keys(varied, keymap, "text")
-            dumped = bool(total and not varied)      # ключи есть, но все — из перечня настроек (база R2, клетка): запись их не меняет
-        if scope and not secs:
+            hw = SEC_TIME_CTX.sub(" ", head)         # «после выхода» — время, не Выход
+            for m in SEC_DELAY.finditer(head):       # «задержка 200 мс на вход» — вход рядом с задержкой / slip — издержки, не Вход
+                hw = hw[:max(0, m.start() - 30)] + " " * (min(len(hw), m.end() + 30) - max(0, m.start() - 30)) + hw[m.end() + 30:]
             for sec, rx in SEC_WORDS:
-                ws = sorted({m.group(0).lower() for m in rx.finditer(head)})
+                ws = sorted({m.group(0).lower() for m in rx.finditer(hw)})
                 if ws:
-                    secs[sec] = ["%s@word" % w.replace(" ", "_") for w in ws]
+                    hsecs[sec] = ["%s@word" % w.replace(" ", "_") for w in ws]
+            for sec, ks in sections_of_keys(varied_keys(head, head, keymap)[0], keymap, "title").items():
+                hsecs.setdefault(sec, []).extend(ks)
+            varied, total = varied_keys(text, head, keymap)
+            bsecs = sections_of_keys(varied, keymap, "text")
+            if SEC_META.search(head) or len([x for x in bsecs if x not in hsecs]) >= 3:
+                bsecs = {}                           # мета-разбор по всем осям: ключи тела случайны — «вся конфигурация»
+                dumped = True
+            secs = {sec: list(ks) for sec, ks in hsecs.items()}
+            for sec, ks in bsecs.items():
+                secs.setdefault(sec, []).extend(x for x in ks if x not in secs[sec])
+            dumped = dumped or bool(total and not varied)      # ключи есть, но все — из перечня настроек (база R2, клетка): запись их не меняет
         terms = sorted({m.group(0).lower() for m in COST_TERMS.finditer(head)})
+        if scope:
+            terms += sorted({m.group(0).lower() for m in COST_BODY.finditer(text)} - set(terms))
         if terms:
-            secs.setdefault(SEC_COST, []).extend("%s@term" % t.replace(" ", "_") for t in terms)
+            secs.setdefault(SEC_COST, []).extend("%s@term" % re.sub(r"\s+", "_", t) for t in terms)
         if secs:
             return [(sec, " ".join(secs[sec])) for sec in SECTIONS if sec in secs], None
         return [], ("вся конфигурация" if dumped else "нет ключей" if scope else "вне П-42")

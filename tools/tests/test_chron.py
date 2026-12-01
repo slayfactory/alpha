@@ -1165,6 +1165,32 @@ class TestSectionsConfig(Base):
         self.assertIsNone(chron.COST_TERMS.search("фандинг как размер; выше комиссии; ниже комиссии"))
         self.assertTrue(chron.COST_TERMS.search("плата за фандинг и комиссия по тарифу"))
 
+    def test_v3_one_letter_meta_time_cost(self):
+        """TK-818 повтор проверяющего: однобуквенные ключи, мета-разборы, «после выхода» / задержка, издержки только когда меняются, «портфельный режим»."""
+        km, vk = self.KM, lambda t, h="": set(chron.varied_keys(t, h, self.KM)[0])
+        hk = lambda t: {h[0] for h in chron.key_hits(t, km)}
+        self.assertEqual(hk("m=3 и p=2; tl=k; n_ok(m=2, D); c = 2"), {"m", "p"})                 # `m=3`, `p=2` — ключи; `m=2` внутри вызова n_ok(…), `tl=k`, `c = 2` — формулы / заглушки
+        self.assertEqual(vk("`m=3` и `m=5`"), {"m"})                                             # два значения
+        self.assertEqual(vk("Ось `p`: лонг p = 2 и ключ max_pos"), {"p", "max_pos"})              # «Ось `p`» — названный
+        self.assertEqual(vk("`p` буква и max_pos"), set())                                       # одно упоминание
+        c = self.ctx()
+        got = lambda n: [x["section"] for x in self.st.get(n)["sections"]]
+        a = self.st.add_entry(entry("TK-9: задержка 200 мс на вход", project="П-42"), [], secctx=c)
+        b = self.st.add_entry(entry("TK-9: влияние осей на прибыль", project="П-42", body="`sl=0.5` `sl=1` ek=1,2 max_pos=3,4"), [], secctx=c)
+        d = self.st.add_entry(entry("TK-9: ответ через 4 мс после выхода", project="П-42"), [], secctx=c)
+        e = self.st.add_entry(entry("TK-9: в портфельном режиме, комиссия после стопа", project="П-42"), [], secctx=c)
+        f = self.st.add_entry(entry("TK-9: фильтр режима BTC", project="П-42", body="`s` = +1 лонг, −1 шорт"), [], secctx=c)
+        g = self.st.add_entry(entry("TK-9: стресс", project="П-42", body="При slip +2 бп Шарп 0,5"), [], secctx=c)
+        self.assertEqual(got(a), ["Исполнение и издержки"])                                      # вход рядом с задержкой — издержки
+        self.assertEqual(got(b), ["—"])                                                          # мета-разбор по осям: ключи тела — «вся конфигурация»
+        self.assertEqual(self.st.get(b)["sections"][0]["keys"], "вся конфигурация")
+        self.assertEqual(got(d), ["Исполнение и издержки"])                                      # «после выхода» — время, мс — задержка
+        self.assertEqual(got(e), ["Выход"])                                                      # «портфельный режим» — не Портфель, «комиссия после стопа» — не издержки; «стопа» — слово Выхода
+        self.assertEqual(got(f), ["Сигнал и фильтры"])                                           # слова заголовка считаются, `s` без числа — нет
+        self.assertEqual(got(g), ["Исполнение и издержки"])                                      # сдвиг slip +N бп в теле
+        self.assertIsNone(chron.COST_TERMS.search("после комиссии; вход+комиссии; выше комиссии"))
+        self.assertTrue(chron.COST_TERMS.search("комиссия ×2") and chron.COST_TERMS.search("+2 бп к комиссии"))
+
     def test_tag_scope_words_and_manual(self):
         c = self.ctx()
         a = self.st.add_entry(entry("sl=0.5 и ek=2", project="П-42"), [], secctx=c)
@@ -1203,6 +1229,7 @@ class TestSectionsConfig(Base):
         site = chron_site.Site(self.db, None)
         page = site.sections_view()
         self.assertIn("По разделам", page)
+        self.assertIn("разделы проставлены автоматически, ошибок ≈", site.index({}))
         self.assertRegex(page, r"Выход</a> <span class=\"ft\">2 записей · 2 вердиктов · 2 задач")
         gc.collect()  # связь Site (ro) держит файл на Windows
 

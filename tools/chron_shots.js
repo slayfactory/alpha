@@ -142,6 +142,7 @@ const origin = new URL(url).origin;
   // ── TK-818: разделы Конфига — фильтр, вкладка «По разделам», значки, страница записи
   await go('/chron/');
   check('вкладки «Записи | По разделам»', !!(await page.$('.tabs a[href="/chron/?view=sections"]')), '');
+  check('рядом с фильтром раздела — подпись «разделы проставлены автоматически, ошибок ≈ N %»', /разделы проставлены автоматически, ошибок ≈ .+ %/.test(await page.textContent('form.ctl')), '');
   const opts = await page.evaluate(() => [...document.querySelectorAll('#section option')].map(o => o.textContent));
   check('фильтр «раздел»: 6 разделов Конфига + «—»', ['Уровень', 'Сигнал и фильтры', 'Вход', 'Выход', 'Портфель', 'Исполнение и издержки', '—'].every(x => opts.includes(x)), opts);
   await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('.tabs a[href="/chron/?view=sections"]')]);
