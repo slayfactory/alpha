@@ -449,6 +449,27 @@ pub const KINDS: &[Kind] = &[
         OK,
         &[("ra", Milli, Some("0")), ("raw", Int, Some("0"))],
     ),
+    // TK-811: слабый пробой (закол каскада, нога с объёмом) — фильтр кандидата; выкл. — `kc = 0`, `ov = 0`, части — умолчания
+    k(
+        "sens.weak",
+        "Сигнал · слабый пробой",
+        "Сенсоры",
+        LVL_BARS,
+        OK,
+        &[
+            ("kc", Int, Some("0")),
+            ("kl", Milli, Some("0.2")),
+            ("kh", Milli, Some("0.6")),
+            ("kk", Int, Some("5")),
+            ("kt", Milli, Some("0.1")),
+            ("kw", Int, Some("120")),
+            ("ov", Milli, Some("0")),
+            ("ow", Int, Some("60")),
+            ("ob", Int, Some("30")),
+            ("om", Milli, Some("1")),
+            ("wm", Int, Some("1")),
+        ],
+    ),
     k(
         "sens.false",
         "Ложный пробой",

@@ -62,7 +62,7 @@ pub struct Block {
 use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Spec, Str};
 
 const SENS: &[&str] = &[
-    "live", "squeeze", "hours", "zone", "fresh", "consol", "approach", "feature",
+    "live", "squeeze", "hours", "zone", "fresh", "consol", "approach", "weak", "feature",
 ];
 
 /// Макроблоки v1: каждый ключ `Params::set` — ровно в одном блоке (тест `every_set_key_is_in_one_block`).
@@ -189,6 +189,25 @@ pub const BLOCKS: &[Block] = &[
         layer: Layer::Sens,
         inp: &["levels"],
         keys: &[("ap", Int), ("ra", Milli), ("raw", Int)],
+    },
+    // TK-811: слабый пробой — закол каскада и нога с объёмом
+    Block {
+        kind: "weak",
+        layer: Layer::Sens,
+        inp: &["levels"],
+        keys: &[
+            ("kc", Int),
+            ("kl", Milli),
+            ("kh", Milli),
+            ("kk", Int),
+            ("kt", Milli),
+            ("kw", Int),
+            ("ov", Milli),
+            ("ow", Int),
+            ("ob", Int),
+            ("om", Milli),
+            ("wm", Int),
+        ],
     },
     Block {
         kind: "feature",
@@ -450,6 +469,17 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "fq" => uint(s.fq_min),
         "fqb" => milli(s.fq_b_pm),
         "ra" => milli(s.ra_pm),
+        "kc" => int(s.kc.into()),
+        "kl" => milli(s.kl_pm),
+        "kh" => milli(s.kh_pm),
+        "kk" => uint(s.kk),
+        "kt" => milli(s.kt_pm),
+        "kw" => uint(s.kw_min),
+        "ov" => milli(s.ov_m),
+        "ow" => uint(s.ow_min),
+        "ob" => uint(s.ob_min),
+        "om" => milli(s.om_pm),
+        "wm" => int(s.wm.into()),
         "raw" => uint(s.ra_w),
         "jw" => int(s.jw_pct),
         "jk" => uint(s.jk),

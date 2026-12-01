@@ -522,6 +522,18 @@ pub(super) fn write_detail(
         if p.sig.ap != 0 {
             rec["ws"] = serde_json::Value::Bool(x.ws);
         }
+        // TK-811: признаки слабого пробоя на минуте сигнала (`kv` — маска: 1 закол каскада, 2 нет ноги с объёмом; `k` — ступеней заколото; `v` — объём ноги ×1000, −1 нет базы)
+        if p.sig.kc > 0 || p.sig.ov_m > 0 {
+            let lp = side.s() * lv.segs[si].1;
+            let (kv, k, v) = crate::breakout::weak::weak_at(
+                sym,
+                &p.sig,
+                side.s(),
+                (lp, lv.fresh_at(si)),
+                x.sig_min as usize,
+            );
+            rec["weak"] = serde_json::json!({"kv": kv, "k": k, "v": v});
+        }
         if let Some((ms, px)) = x.old_entry {
             rec["old_entry_ms"] = ms.into();
             rec["old_entry_px_e8"] = px.into();

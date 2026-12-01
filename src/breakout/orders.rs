@@ -558,6 +558,18 @@ impl<'a> SetupCtx<'a> {
                 ),
             ));
         }
+        // TK-811: признаки слабого пробоя на минуте сигнала (`kv` — маска: 1 закол каскада, 2 нет ноги с объёмом; `k` — ступеней заколото; `v` — объём ноги ×1000, −1 нет базы) — только при `kc > 0` или `ov > 0`
+        if p.sig.kc > 0 || p.sig.ov_m > 0 {
+            let (kv, n, v) =
+                crate::breakout::weak::weak_at(sym, &p.sig, s, (sg.lp, lv.fresh_at(si)), t);
+            let _ = out.write_str(&key(
+                "weak",
+                lv.segs[si].1,
+                min_ms(t.saturating_sub(p.sig.kw_min.max(p.sig.ob_min + p.sig.ow_min)) as u32),
+                min_ms(sg.t),
+                format!("kv={kv};k={n};v={v};wm={}", p.sig.wm),
+            ));
+        }
         let mut gone: Vec<(u32, i64, usize)> = Vec::new();
         for (k, m) in lv.mem.iter().enumerate().take(si + 1) {
             for e in m {

@@ -13,6 +13,7 @@ use crate::breakout::jline::{JLine, JPar};
 use crate::breakout::levels::{pierce_tol, Level};
 use crate::breakout::params::SigCfg;
 use crate::breakout::place::PChain;
+use crate::breakout::weak::{vol_leg, CPar, Casc};
 use crate::breakout::{funnel, place, Side};
 
 /// Кандидат: уровень `level` жив в минуте `t`, цена уровня `lp` в длинной раме, минутка по диапазону может дать сигнал.
@@ -80,6 +81,18 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         // TK-761: `ra`/`raw` — условие выдачи задания; `fq`/`fqb` — цепь проторговки ведётся в проходе (остаются в ключе)
         ra_pm: 0,
         ra_w: 0,
+        // TK-811: слабый пробой — условие выдачи задания (каскад ведётся на задание)
+        kc: 0,
+        kl_pm: 0,
+        kh_pm: 0,
+        kk: 0,
+        kt_pm: 0,
+        kw_min: 0,
+        ov_m: 0,
+        ow_min: 0,
+        ob_min: 0,
+        om_pm: 0,
+        wm: 0,
         evc: None,
         uvx: None,
         ..cfg.clone()
@@ -127,6 +140,31 @@ impl Emit<'_> {
                 r >= 0 && r <= self.cfg.nr_m
             })
     }
+}
+
+/// TK-811 (`wm = 1`): минута-кандидат `t` не слабый пробой — заколото ступеней каскада меньше `kc` (`casc` — состояние задания к минуте `t`) и есть нога с объёмом (`ov`);
+/// иначе отсев в `Diag::weak_reject`. При `wm = 2` и выключенных ключах — `true` (метка `wm = 2` — на выходе, `weak::weak_at`).
+fn weak_ok(
+    sym: &Sym,
+    e: &Emit,
+    casc: Option<&Casc>,
+    (s, lp, t): (i64, i64, usize),
+    diag: &mut Diag,
+) -> bool {
+    if e.cfg.wm != 1 {
+        return true;
+    }
+    if let Some(c) = casc.filter(|_| e.cfg.kc > 0) {
+        if c.count(e.cfg, lp, t) >= u32::from(e.cfg.kc) {
+            diag.weak_reject[0] += 1;
+            return false;
+        }
+    }
+    if e.cfg.ov_m > 0 && vol_leg(sym, e.cfg, s, t).0 {
+        diag.weak_reject[1] += 1;
+        return false;
+    }
+    true
 }
 
 /// TK-749: этап минуты кандидата и независимая маска несданных правил — `(этап, маска)`; `(сторона, минута, цена уровня в раме, значение фильтра живости NATR)`, `touched` — было касание.
@@ -414,6 +452,14 @@ fn cands_pass(
     // TK-808 (`pl`): место первой пачки хотя бы у одного задания; `pskip` — на минуте у задания годный порог (зона `e` не работает)
     let p_on = em.iter().any(|e| e.cfg.pl > 0);
     let mut pskip = vec![false; if p_on { em.len() } else { 0 }];
+    // TK-811 (`kc`, `wm = 1`): каскад хотя бы у одного задания — состояние на задание, переиспользуется по уровням (пересборка на рождении и смене версии)
+    let wk_on = em.iter().any(|e| e.cfg.kc > 0 && e.cfg.wm == 1);
+    let mut casc: Vec<Casc> = if wk_on {
+        vec![Casc::default(); em.len()]
+    } else {
+        Vec::new()
+    };
+    let wtick = if wk_on { sym.tick() } else { 0 };
     let jtick = if j_on { sym.tick() } else { 0 };
     let jtol = |lp: i64| pierce_tol(jtick, lp);
     // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
@@ -553,6 +599,21 @@ fn cands_pass(
             if fw_on && seg != seg0 {
                 last_touch = last_before(t, s * price, lv.fresh_at(seg));
             }
+            // TK-811: каскад к минуте `t` — шаг минуты `t − 1`; на рождении и смене версии цены — заново
+            if wk_on {
+                let (lp1, set1) = (s * price, lv.fresh_at(seg));
+                for (ei, e) in em.iter().enumerate() {
+                    if e.cfg.kc == 0 || e.cfg.wm != 1 {
+                        continue;
+                    }
+                    let cp = CPar::of(e.cfg, lp1, set1, wtick);
+                    if t == lv.born as usize || seg != seg0 {
+                        casc[ei].rebuild(sym, s, &cp, t);
+                    } else {
+                        casc[ei].push(sym, s, &cp, t - 1);
+                    }
+                }
+            }
             if fq_on && seg != seg0 {
                 let (lp1, set1) = (s * price, lv.fresh_at(seg));
                 fq_run = fq_run_back(sym, s, lp1, fq_lim(lp1), set1, t, fq_cap);
@@ -630,7 +691,8 @@ fn cands_pass(
                         && (!fq_on || fq_run >= cfg.fq_min)
                         && (e.cfg.ra_pm == 0
                             || lv.src != 0
-                            || approach_pm(sym, s, t, e.cfg.ra_w).is_none_or(|a| a < e.cfg.ra_pm));
+                            || approach_pm(sym, s, t, e.cfg.ra_w).is_none_or(|a| a < e.cfg.ra_pm))
+                        && weak_ok(sym, e, casc.get(ei), (s, lp, t), diag);
                     if ok {
                         outs[e.k].push(Cand {
                             t: t as u32,
@@ -679,7 +741,10 @@ fn cands_pass(
                     }
                     let touched = touched_at(e.cfg, last_touch, t);
                     let fq_ok = !fq_on || fq_run >= cfg.fq_min;
-                    if pl_stages(sym, e, (lv, seg), (s, lp, t), touched, diag) && fq_ok {
+                    if pl_stages(sym, e, (lv, seg), (s, lp, t), touched, diag)
+                        && fq_ok
+                        && weak_ok(sym, e, casc.get(ei), (s, lp, t), diag)
+                    {
                         outs[e.k].push(Cand {
                             t: t as u32,
                             level: li as u32,
@@ -776,7 +841,8 @@ fn cands_pass(
                                     diag.fq_reject[1] += 1;
                                 }
                                 ok
-                            });
+                            })
+                            && weak_ok(sym, e, casc.get(ei), (s, lp, t), diag);
                         if fresh {
                             q_cand = true;
                             outs[e.k].push(Cand {

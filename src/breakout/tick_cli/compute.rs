@@ -484,6 +484,16 @@ fn print_phase1_diag(vs: &[(String, Params)], ctr: &[TickCtr]) {
             v[6]
         );
     }
+    if vs
+        .iter()
+        .any(|(_, p)| p.sig.wm == 1 && (p.sig.kc > 0 || p.sig.ov_m > 0))
+    {
+        let r = &dg.weak_reject;
+        eprintln!(
+            "TK-811: отсев кандидат-минут слабого пробоя: закол каскада kc {}, нет ноги с объёмом ov {}",
+            r[0], r[1]
+        );
+    }
     if vs.iter().any(|(_, p)| p.sig.pb) {
         eprintln!(
             "pb (§13.13): уровней убито сделкой на уровне или за ним {}",

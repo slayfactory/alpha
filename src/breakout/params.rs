@@ -181,6 +181,28 @@ pub struct SigCfg {
     pub pz: u8,
     /// TK-808: второй вход `e2` (тысячные процента) при `pl > 0` — первая пачка дальше второй (полоса линии `pl = 1`, годность порога); 0 при `pl = 0`.
     pub pe2_pm: i64,
+    /// TK-811 (`kc`, владелец 28.11 «если в сетапе закалываются каскады - признак слабого пробоя»): заколото ступеней каскада под уровнем не меньше `kc` — слабый пробой; 0 — выкл.
+    /// Ступени, закол, полоса — `weak.rs`. Только `breakout tick`.
+    pub kc: u8,
+    /// TK-811 (`kl`, `kh`): полоса ступеней каскада под уровнем, тысячные процента цены уровня (`kc > 0`).
+    pub kl_pm: i64,
+    pub kh_pm: i64,
+    /// TK-811 (`kk`): полуширина пивота ступени, минут (`kc > 0`).
+    pub kk: usize,
+    /// TK-811 (`kt`): закол — прокол ступени не меньше, тысячные процента (не меньше шага цены; `kc > 0`).
+    pub kt_pm: i64,
+    /// TK-811 (`kw`): заколы учитываются за последние `kw` минут (`kc > 0`).
+    pub kw_min: usize,
+    /// TK-811 (`ov`, владелец 28.11 «заход объема с ростом монеты трендовым, остановка для формирования пробоя и продолжение»): оборот ноги на минуту к обороту суток перед ней
+    /// не меньше `ov` (×1000), иначе слабый пробой; 0 — выкл. Только `breakout tick`.
+    pub ov_m: i64,
+    /// TK-811 (`ow`, `ob`): нога — `ow` минут, кончилась за `ob` минут до сигнала (`ov > 0`).
+    pub ow_min: usize,
+    pub ob_min: usize,
+    /// TK-811 (`om`): ход ноги к уровню не меньше, тысячные процента; 0 — без условия (`ov > 0`).
+    pub om_pm: i64,
+    /// TK-811 (`wm`): слабый пробой — 1 пропуск минуты-кандидата, 2 пометка (`weak` в `detail.jsonl` и журнале заявок, сделки прежние).
+    pub wm: u8,
     /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
     /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
     pub ug: Option<ColSpec>,
@@ -753,6 +775,17 @@ impl Params {
                 pv_pm: 50,
                 pz: 1,
                 pe2_pm: 0,
+                kc: 0,
+                kl_pm: 200,
+                kh_pm: 600,
+                kk: 5,
+                kt_pm: 100,
+                kw_min: 120,
+                ov_m: 0,
+                ow_min: 60,
+                ob_min: 30,
+                om_pm: 1000,
+                wm: 1,
                 ug: None,
                 evc: None,
                 uvx: None,
@@ -1039,6 +1072,17 @@ impl Params {
             "pf" => self.sig.pf_pct = f.round() as i64,
             "pv" => self.sig.pv_pm = pm(f),
             "pz" => self.sig.pz = u8v()?,
+            "kc" => self.sig.kc = u8v()?,
+            "kl" => self.sig.kl_pm = pm(f),
+            "kh" => self.sig.kh_pm = pm(f),
+            "kk" => self.sig.kk = u()?,
+            "kt" => self.sig.kt_pm = pm(f),
+            "kw" => self.sig.kw_min = u()?,
+            "ov" => self.sig.ov_m = pm(f),
+            "ow" => self.sig.ow_min = u()?,
+            "ob" => self.sig.ob_min = u()?,
+            "om" => self.sig.om_pm = pm(f),
+            "wm" => self.sig.wm = u8v()?,
             "gk" => self.exit.gk = u8v()?,
             "gs" => self.exit.gs_pct = f.round() as i64,
             "gp" => self.exit.gp = u8v()?,
@@ -1212,6 +1256,7 @@ impl Params {
         self.validate_owner_rules()?;
         self.validate_jline()?;
         self.validate_first_lot()?;
+        self.validate_weak()?;
         if self.exit.tp_gamma_m <= 0 || self.exit.tp_kappa_m <= -1000 {
             bail!("tpg > 0, tpk > −1");
         }
@@ -1401,6 +1446,53 @@ impl Params {
     }
 
     /// TK-808: место первой пачки (`pl`, `pn`, `ph`, `pf`, `pv`, `pz`) и лесенка первой пачки (`gk`, `gs`, `gp`); ключ без `pl` / `gk` — опечатка.
+    /// TK-811: ключи слабого пробоя (`kc`… закол каскада, `ov`… нога с объёмом, `wm`); части выключенного признака — только умолчания.
+    fn validate_weak(&self) -> Result<()> {
+        let s = &self.sig;
+        if s.kc == 0 {
+            if (s.kl_pm, s.kh_pm, s.kk, s.kt_pm, s.kw_min) != (200, 600, 5, 100, 120) {
+                bail!("kl, kh, kk, kt, kw — части закола каскада: требуют kc > 0");
+            }
+        } else {
+            if s.kc > 5 {
+                bail!("kc ∈ [0, 5] (заколото ступеней, шт)");
+            }
+            if s.kl_pm < 50 || s.kh_pm <= s.kl_pm || (s.track_pm >= 0 && s.kh_pm > s.track_pm) {
+                bail!("kl ≥ 0,05 %, kh > kl, kh ≤ track");
+            }
+            if !(1..=30).contains(&s.kk) {
+                bail!("kk ∈ [1, 30] мин");
+            }
+            if !(0..=500).contains(&s.kt_pm) {
+                bail!("kt ∈ [0, 0,5] %");
+            }
+            if !(5..=1440).contains(&s.kw_min) {
+                bail!("kw ∈ [5, 1440] мин");
+            }
+        }
+        if s.ov_m == 0 {
+            if (s.ow_min, s.ob_min, s.om_pm) != (60, 30, 1000) {
+                bail!("ow, ob, om — части ноги с объёмом: требуют ov > 0");
+            }
+        } else {
+            if !(1000..=20_000).contains(&s.ov_m) {
+                bail!("ov ∈ [1, 20] (объём ноги к среднему за сутки, раз)");
+            }
+            if !(5..=240).contains(&s.ow_min) || s.ob_min > 240 {
+                bail!("ow ∈ [5, 240] мин, ob ∈ [0, 240] мин");
+            }
+            if s.om_pm != 0 && !(100..=10_000).contains(&s.om_pm) {
+                bail!("om = 0 или om ∈ [0,1, 10] %");
+            }
+        }
+        match s.wm {
+            1 => Ok(()),
+            2 if s.kc > 0 || s.ov_m > 0 => Ok(()),
+            2 => bail!("wm = 2 (пометка) требует kc > 0 или ov > 0"),
+            _ => bail!("wm ∈ {{1, 2}} (1 пропуск, 2 пометка)"),
+        }
+    }
+
     fn validate_first_lot(&self) -> Result<()> {
         let (s, e) = (&self.sig, &self.exit);
         let other = self.mk > 0

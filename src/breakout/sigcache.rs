@@ -118,6 +118,17 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         pv_pm: _,
         pz: _,
         pe2_pm: _,
+        kc,
+        kl_pm,
+        kh_pm,
+        kk,
+        kt_pm,
+        kw_min,
+        ov_m,
+        ow_min,
+        ob_min,
+        om_pm,
+        wm,
         ug,
         evc,
         uvx,
@@ -236,6 +247,18 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
+    // TK-811: слабый пробой — закол каскада `kc…` и нога с объёмом `ov…` — только при включении (текст прежних конфигураций не меняется)
+    let mut wks = String::new();
+    if *kc != 0 {
+        wks +=
+            &format!(",kc={kc},kl_pm={kl_pm},kh_pm={kh_pm},kk={kk},kt_pm={kt_pm},kw_min={kw_min}");
+    }
+    if *ov_m != 0 {
+        wks += &format!(",ov_m={ov_m},ow_min={ow_min},ob_min={ob_min},om_pm={om_pm}");
+    }
+    if !wks.is_empty() {
+        wks += &format!(",wm={wm}");
+    }
     // TK-776 V1: единица живости `ug` — только когда задана (текст прежних конфигураций не меняется)
     let ugs = ug.map_or_else(String::new, |u| format!(",ug={u}"));
     // TK-776 V3: источники потолка `uvx` и наклона `ulsl` — только когда заданы
@@ -243,7 +266,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     let ulsls = ulsl.map_or_else(String::new, |u| format!(",ulsl={u}"));
     format!(
         "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}{ulsls}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{ugs}{uvxs}"
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{wks}{ugs}{uvxs}"
     )
 }
 

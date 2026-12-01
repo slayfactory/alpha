@@ -637,6 +637,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.sig.fq_min != 0 || p.sig.fq_b_pm != 0 || p.sig.ra_pm != 0 || p.sig.ra_w != 0 {
         bail!("fq/fqb/ra/raw (TK-761) считает только `breakout tick`: {line}");
     }
+    if p.sig.kc != 0 || p.sig.ov_m != 0 {
+        bail!("kc/ov (TK-811, слабый пробой) считает только `breakout tick`: {line}");
+    }
     Ok(())
 }
 
