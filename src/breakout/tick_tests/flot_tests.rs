@@ -204,8 +204,9 @@ fn ladder_keys_are_strict() {
     let p = |l: &str| parse_variant(&format!("x {l}")).map(|(_, p)| p);
     let ok = p("ew=5 e2=0.05 gk=4 gs=25 gp=0").unwrap();
     assert_eq!((ok.exit.gk, ok.exit.gs_pct, ok.exit.gp), (4, 25, 0));
-    assert!(format!("{:?}", ok.exit).contains("gk: 4"));
-    assert!(!format!("{:?}", Params::base().exit).contains("gk"));
+    let xt = crate::breakout::fingerprint::exit_text;
+    assert!(xt(&ok.exit).contains("gk: 4"));
+    assert!(!xt(&Params::base().exit).contains("gk"));
     assert!(p("ew=5 e2=0.05 gs=20").is_err(), "gs без gk — опечатка");
     assert!(p("ew=5 e2=0.05 gk=1").is_err(), "gk ∈ [2, 8]");
     assert!(p("ew=5 e2=0.05 gk=4 gs=34").is_err(), "(gk − 1)·gs < 100");

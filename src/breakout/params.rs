@@ -1361,6 +1361,13 @@ impl Params {
     /// TK-773b: наклонная линия (`jw`, `jk`, `jg`, `ja`, `jx`, `jd`): три пачки — линия, e1 на краю зоны, e2; ключ без `jw` — опечатка.
     fn validate_jline(&self) -> Result<()> {
         let s = &self.sig;
+        // TK-808 (`pl = 1`): ключи линии — у линии первой пачки (проверка — `validate_first_lot`)
+        if s.jw_pct == 0 && s.pl == 1 {
+            if self.exit.jm != 1 {
+                bail!("jm — часть правила линии jw: требует jw > 0");
+            }
+            return Ok(());
+        }
         if s.jw_pct == 0 {
             if (s.jk, s.jg_min, s.ja_min, s.jx_pm, s.jd_pm, self.exit.jm)
                 != (2, 15, 120, 1000, 1000, 1)

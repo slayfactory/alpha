@@ -173,4 +173,11 @@ fn place_keys_validation() {
     assert!(ok("v ew=5 e2=0.05 pl=2 jk=3").is_err(), "jk — только pl 1");
     let (_, p) = parse_variant("v ew=5 pl=2 e2=0.05").unwrap();
     assert_eq!(p.sig.pe2_pm, p.exit.e2_pm, "порядок ключей любой");
+    // отпечаток: выкл. — полей нет; pl = 1 — и ключи линии (разные jk — разные отпечатки)
+    let st = crate::breakout::fingerprint::sig_text;
+    assert!(!st(&Params::base().sig).contains("pl:"));
+    let l3 = ok("v ew=5 e2=0.05 pl=1 jk=3").unwrap();
+    let l4 = ok("v ew=5 e2=0.05 pl=1 jk=4").unwrap();
+    assert!(st(&l3.sig).contains("pl: 1"));
+    assert_ne!(st(&l3.sig), st(&l4.sig));
 }
