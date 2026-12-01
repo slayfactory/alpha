@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-722: проверки замороженной базы B шорта по критику плана (`docs/research/reviews/p42-plan-critic-2026-11-27.md`, шаги 0, 1, 3а, 4).
+"""TK-722: проверки замороженной базы B шорта по критику плана (`docs/archive/research/reviews/p42-plan-critic-2026-11-27.md`, шаги 0, 1, 3а, 4).
 
   python3 tk722_checks.py prep  --out <json> [--kill-out <json>]   # srv: шаг 4 (концентрация, знак членов на FJ, PSR / DSR, MinTRL), e-процесс «работает», таблица остановки до n = 365
   python3 tk722_checks.py venue --out <json> --bybit-dir <каталог>  # srv: шаг 1 — монеты без Bybit, цены B против публичных сделок Bybit ±1 с (N1 + форвард)

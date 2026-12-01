@@ -2,7 +2,7 @@
 
 **Вердикт одной строкой:** опровергнуто на обеих сторонах — O2 «не помогло»: Σ разность V2′ − V0 во всех четырёх судимых направлениях ниже нуля (шорт B9 −14,5 / −20,1 $, лонг s3 −52,8 / −70,8 $), нижняя граница C1 (5-й перцентиль) на 39–138 $ ниже порога; база прежняя (V0), шаг 8 — в старых единицах.
 
-Задача TK-736, ветка `bb/tk-736-p42-step7-vol-stop-v1-thr_8np34ju2ea`; протокол — летопись PS-1080…PS-1083 (v3, закреплён L-539; читаемая копия — `docs/research/p42-step7-protocol-draft-2026-11-28.md`), поправки L-538, L-540, заморозка k — L-541 (`docs/research/freeze/tk736-frozen.json`, sha256 `44050174…ad8df`). Код — `tools/p42/tk736_{cells,lib,an,desc}.py`, `tk736_run.sh`, тесты `test_tk736.py` (9). Результаты — БД на srv `/data/p42-tk736/tk736.sqlite` (`t736_check`, `t736_k`, `t736_pow`, `t736_run`), текст таблиц — `/data/p42-tk736/res/report.txt`, сделки — `/data/p42-tk736/trades/tk736-*`.
+Задача TK-736, ветка `bb/tk-736-p42-step7-vol-stop-v1-thr_8np34ju2ea`; протокол — летопись PS-1080…PS-1083 (v3, закреплён L-539; читаемая копия — `docs/archive/research/p42-step7-protocol-draft-2026-11-28.md`), поправки L-538, L-540, заморозка k — L-541 (`docs/research/freeze/tk736-frozen.json`, sha256 `44050174…ad8df`). Код — `tools/p42/tk736_{cells,lib,an,desc}.py`, `tk736_run.sh`, тесты `test_tk736.py` (9). Результаты — БД на srv `/data/p42-tk736/tk736.sqlite` (`t736_check`, `t736_k`, `t736_pow`, `t736_run`), текст таблиц — `/data/p42-tk736/res/report.txt`, сделки — `/data/p42-tk736/trades/tk736-*`.
 
 ## Протокол
 

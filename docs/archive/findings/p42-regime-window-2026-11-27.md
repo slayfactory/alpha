@@ -1,6 +1,6 @@
 # П-42 (TK-717): окно от точки смены режима — стадия A без движка
 
-Заглушка (В-179: результаты — в БД, не в md). Протокол — летопись PS-1035 (27.11.2026, до счёта); карточка — `kb/task/TK-717.md`; правило — критик `docs/research/reviews/regime-window-critic-2026-11-26.md` §4.
+Заглушка (В-179: результаты — в БД, не в md). Протокол — летопись PS-1035 (27.11.2026, до счёта); карточка — `kb/task/TK-717.md`; правило — критик `docs/archive/research/reviews/regime-window-critic-2026-11-26.md` §4.
 
 Результаты (после счёта): БД `/data/p42-tk717/tk717.sqlite` на srv (`rid = SA`, таблицы `tk717_t1`, `tk717_t1_m`, `tk717_t2_sum`, `tk717_t2_trial`, `tk717_t2_holm`, `tk717_t3`, `tk717_verdict`); таблицы — `python3 tools/p42/archive/tk717_stagea.py report --out /data/p42-tk717/tk717.sqlite`. Вердикт — запись летописи `verdict`.
 

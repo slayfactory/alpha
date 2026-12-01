@@ -27,7 +27,7 @@
 - engineer, researcher: формулировки шаблона про итог/доказательство и worktree.
 
 **Оставить alpha (не терять):** зоны (`src/`, `tools/`, `docs/research/`, `docs/findings/`); планка Судьи —
-`docs/research/reviews/PRECEDENTS.md` (не `docs/reviews/`); гейт «байт в байт»; страницы владельца (три ширины экрана);
+`docs/archive/research/reviews/PRECEDENTS.md` (не `docs/reviews/`); гейт «байт в байт»; страницы владельца (три ширины экрана);
 сборки только на VPS (В-147); замки ssh на calc (`bench_guard`, `bare_systemd_run`, никаких `find`/`du` вне юнитов);
 В-170 (алгоритм), В-172 (как было), В-178 (`calibrate.sh`), В-213 (Летопись, `guard.py plan|step`); навык `alpha-research`;
 Steam Deck выведен.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Боковая таблица σ монеты на взводе для σ-лестницы (В-131, Судья 27.09 «Окончательно»,
-`docs/research/reviews/v131-sigma-geometry-2026-09-27.md`) → `lob bounce-grid --sigma-from <out-dir>`.
+`docs/archive/research/reviews/v131-sigma-geometry-2026-09-27.md`) → `lob bounce-grid --sigma-from <out-dir>`.
 
     python3 tools/compute/sigma-table.py --klines epochs/e-aug/study/klines --klines study/klines \\
             [--klines study/klines-0831] --out-dir study/sigma240 [--symbols AAVEUSDT,…]
