@@ -633,6 +633,9 @@ fn write_extras(
     if env.levels {
         write_levels(dir, syms, side, p)?;
     }
+    if env.pdiag {
+        super::pdiag::write_pdiag(dir, syms, side, p, src, r)?;
+    }
     Ok(())
 }
 

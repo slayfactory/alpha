@@ -7,6 +7,7 @@
 
 mod compute;
 mod out;
+mod pdiag;
 
 pub(super) use compute::*;
 pub(super) use out::*;

@@ -14,20 +14,21 @@ use super::params::ExitCfg;
 /// Ступеней не больше (`gk ∈ [2, 8]`).
 pub const GK_MAX: usize = 8;
 
-/// Вес ступени `j` (1…K): `gp = 0` — растут 1:2:…:K, 1 — поровну, 2 — удвоение 1:2:4:…
-pub fn weight(gp: u8, j: usize) -> i64 {
+/// Вес ступени `j` (1…K): `gp = 0` — растут 1:2:…:K, 1 — поровну, 2 — удвоение 1:2:4:…, 3 — убывают K:…:2:1 (TK-812, прочтение «на уменьшение»).
+pub fn weight(gp: u8, j: usize, k: usize) -> i64 {
     match gp {
         0 => j as i64,
         1 => 1,
-        _ => 1i64 << (j - 1),
+        2 => 1i64 << (j - 1),
+        _ => (k + 1 - j) as i64,
     }
 }
 
 /// Размеры ступеней 1…K (мкУЕ) из денег первой пачки `lot`: `lot·wⱼ/Σw` вниз, остаток — последней ступени (сумма = `lot`).
 pub fn sizes(lot: i64, gk: u8, gp: u8) -> Vec<i64> {
     let k = usize::from(gk);
-    let sw: i64 = (1..=k).map(|j| weight(gp, j)).sum();
-    let mut v: Vec<i64> = (1..=k).map(|j| lot * weight(gp, j) / sw).collect();
+    let sw: i64 = (1..=k).map(|j| weight(gp, j, k)).sum();
+    let mut v: Vec<i64> = (1..=k).map(|j| lot * weight(gp, j, k) / sw).collect();
     let rest = lot - v.iter().sum::<i64>();
     if let Some(x) = v.last_mut() {
         *x += rest;
