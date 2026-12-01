@@ -770,6 +770,17 @@ class TestRelink(Base):
             self.assertEqual(chron.move_path(p, mv), want, p)
         with self.assertRaises(chron.ChronError):
             chron.move_path("a/b", [("a/", "c/"), ("c/", "a/")])
+        # TK-819: перенос туда и обратно — не ошибка проверки: файл ищется по всей цепочке
+        cyc = [("a/f.json", "z/f.json"), ("z/", "a/")]
+        self.assertEqual(chron.move_chain("a/f.json", cyc), ["a/f.json", "z/f.json"])
+        self.assertEqual(chron.move_chain("a/f.json:3", cyc), ["a/f.json", "z/f.json"])
+        self.assertEqual(chron.move_chain("q/g", cyc), ["q/g"])
+        git_a = type("G", (), {"file_ok": staticmethod(lambda x: x in ("a/f.json", "z/f.json"))})
+        git_z = type("G", (), {"file_ok": staticmethod(lambda x: x == "z/f.json")})
+        git_0 = type("G", (), {"file_ok": staticmethod(lambda x: False)})
+        self.assertTrue(chron.file_present(git_a, "a/f.json", cyc))
+        self.assertTrue(chron.file_present(git_z, "a/f.json", cyc))
+        self.assertFalse(chron.file_present(git_0, "a/f.json", cyc))
         self.assertEqual(chron.norm_move(r"./docs\a.md", "docs/b.md"), ("docs/a.md", "docs/b.md"))
         for bad in (("a/", "b"), ("", "b"), ("a", "a/")):
             with self.assertRaises(chron.ChronError):

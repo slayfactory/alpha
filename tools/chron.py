@@ -347,9 +347,32 @@ def move_path(p, moves):
     raise ChronError("цикл переносов: %s" % p)
 
 
+def move_chain(p, moves):
+    """Пути цепочки переносов p → … (по `move_path`, без «#якоря» / «:строки» у звеньев). Возврат на уже пройденный путь (файл вернули назад
+    записью `относительно прежней`: TK-819, p42-honest-universe) цепочку обрывает, а не считается циклом: файл есть там, где лежит в git."""
+    base, _ = PATH_TAIL_RE.match(p).groups()
+    seen = [base]
+    for _ in range(len(moves) + 2):
+        hits = [(o, n) for o, n in moves if move_under(base, o)]
+        if not hits:
+            break
+        o, n = max(hits, key=lambda x: len(x[0]))
+        nxt = n + base[len(o):] if o.endswith("/") and base.startswith(o) else n.rstrip("/") if o.endswith("/") else n
+        if nxt in seen:
+            break
+        seen.append(nxt)
+        base = nxt
+    return seen
+
+
 def file_present(g, p, moves):
-    """Файл есть в git по записанному пути или по пути после переноса."""
-    return g.file_ok(p) or (bool(moves) and g.file_ok(move_path(p, moves)))
+    """Файл есть в git по записанному пути или по любому пути цепочки переносов (перенесён, потом возвращён — цикл не ошибка)."""
+    if g.file_ok(p):
+        return True
+    if not moves:
+        return False
+    tail = PATH_TAIL_RE.match(p).group(2) or ""
+    return any(g.file_ok(c + tail) for c in move_chain(p, moves)[1:])
 
 
 def norm_move(old, new):
