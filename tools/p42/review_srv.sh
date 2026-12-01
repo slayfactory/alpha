@@ -6,6 +6,7 @@
 # TK-778: окна wc и n1 считаются одновременно; `P42_ENGINE_SERVE=<каталог сокетов>` — движок резидентным процессом (`tk700_holdout.served`), без переменной — прежний вызов.
 # TK-778: байт-код Python — в /var/cache/p42-pyc (PYTHONPYCACHEPREFIX; каталог кода чистый, без __pycache__): без него каждый вызов компилирует ~120 файлов (0,4 с на прогон).
 # TK-776: `P42_GRAPH=<файл на srv>` — граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`) база клетки, ключи — поверх; копия — <каталог>/graph.json.
+# TK-805: `P42_WINRANGE=<окно:первые:последние,…>` (wa / wb / wc) — свои окна вместо wc + n1 (один вызов движка, часть «sel»), период строк `P42_PER`, каталог страницы `P42_OUT` (data/<имя>, по умолчанию trades).
 # Один движок счёта за раз (AGENTS.md): если идёт юнит tk7*-run — отказ (код 4, строка BUSY). Каждый круг начисто: каталог прогона /data/p42-review/<метка> пересоздаётся (готовые партии mass.py иначе пропускаются).
 set -uo pipefail
 TAG=${1:?метка}; BIN=${2:?бинарь}; KEYS=${3:-}; LO=${4:?первые сутки}; HI=${5:?последние сутки}
@@ -46,9 +47,14 @@ mass() {   # run-id, остальное — аргументы mass.py run
 # (дескриптор 3 держит канал открытым: запись не блокируется, если процесс уже упал)
 mkfifo "$R/rows.go" && exec 3<> "$R/rows.go" || die "канал $R/rows.go" 2
 REVIEW_ROWS_GO="$R/rows.go" $PYV review_rows.py "$R" "$TAG" "$LO" "$HI" "$KEYS" "$BIN" "$MD5" > "$R/log/rows.log" 2>&1 & PR=$!
+if [ -n "${P42_WINRANGE:-}" ]; then      # TK-805: только окна диапазона (часть «sel»), n1 не считается
+  WR=$(echo "$P42_WINRANGE" | sed 's/:[^,]*//g')
+  mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins "$WR" --sides short; RW=$?; RN=0
+else
 mass "$TAG-sel" --cellset "rv-$TAG" --dry --wins wc --sides short & PW=$!      # TK-778: окна wc и n1 — одновременно (свои run-id, замки и каталоги; mass.sqlite — WAL)
 TK700_WINSET=n1 mass "$TAG-n1" --cellset "rv-$TAG" --wins n1 --sides short & PN=$!
 wait $PW; RW=$?; wait $PN; RN=$?
+fi
 if [ $RW = 0 ] && [ $RN = 0 ]; then echo go >&3; else echo stop >&3; fi
 [ $RW = 0 ] || { wait $PR; die "движок wc" 3; }
 [ $RN = 0 ] || { wait $PR; die "движок n1" 3; }
@@ -66,11 +72,12 @@ if [ "${NOPAGE:-0}" = 1 ]; then
   echo "выкладка data/trades пропущена (NOPAGE=1)"
 else
   mkdir -p "$PAGE/data"
-  TK745_REVIEW="$R" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
-  [ ! -s "$R/res/sw.json" ] || cp "$R/res/sw.json" "$PAGE/data/trades/sw.json"   # TK-775: переключатели «Сделок» (каталог data/trades только что подменён)
+  OUTN=${P42_OUT:-trades}
+  TK745_REVIEW="$R" TK745_OUT="$OUTN" $PYV tk741_pagedata.py trades "$PAGE" 2>&1 | tail -3
+  [ ! -s "$R/res/sw.json" ] || cp "$R/res/sw.json" "$PAGE/data/$OUTN/sw.json"   # TK-775: переключатели «Сделок» (каталог data/trades только что подменён)
   step "упаковка и выкладка data/trades"
   # TK-753: тики Binance (склад) и bid/ask (живой коллектор, если есть записи) в окне каждой сделки → data/book/<МОНЕТА>-<вход_мс>.json; готовые файлы не пересчитываются
-  python3 -I "$C/tk753_book.py" plan "$PAGE/data/trades" D30 "$R/book-windows.json" 2>&1 | tail -1     && python3 -I "$C/tk753_book.py" build "$R/book-windows.json" "$PAGE/data/book" 2>&1 | tail -2 || echo "тики окон сделок: не собраны (см. tk753_book.py)"
+  python3 -I "$C/tk753_book.py" plan "$PAGE/data/$OUTN" "${P42_PER:-D30}" "$R/book-windows.json" 2>&1 | tail -1     && python3 -I "$C/tk753_book.py" build "$R/book-windows.json" "$PAGE/data/book" 2>&1 | tail -2 || echo "тики окон сделок: не собраны (см. tk753_book.py)"
   step "тики и стакан окон сделок (data/book)"
 fi
 echo "ИТОГ $(cat "$R/summary.json") ; всего $(( $(date +%s) - S0 )) с"

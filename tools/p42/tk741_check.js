@@ -51,9 +51,9 @@ const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = 
   await go('#trades/d30/0');
   let d = await dom();
   eq(d.tab, 'trades', 'вкладка'); eq(d.pane, 'pane-trades', 'панель');
-  eq(d.per.map(p => p.k), ['d30'], 'одна кнопка периода (TK-767)');
+  eq(d.per.map(p => p.k), ['d30', 'q3'], 'кнопки периода: d30 (TK-767) и q3 01.07–30.09 (TK-805)');
   eq(d.hash, '#trades/d30/0', 'хеш набора');
-  eq(d.per.map(p => p.sel), [true], 'период выбран');
+  eq(d.per.map(p => p.sel), [true, false], 'период выбран');
   eq(d.per[0].t, label, 'подпись кнопки: даты первой–последней сделки · число');
   ok(ALL.length > 0 && ALL.every(r => r.per === 'D30'), 'index.json: только набор D30');
   eq(d.cnt, `${ints(ALL.length)} сделок`, 'счётчик');
@@ -156,7 +156,7 @@ const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = 
   // прежний хеш удалённого периода (#trades/main/…) ведёт на единственный набор
   await go('#trades/main/0');
   d = await dom();
-  eq([d.per.map(p => p.k), d.rows.length], [['d30'], ALL.length], 'прежний хеш периода main: набор d30');
+  eq([d.per.filter(p => p.sel).map(p => p.k), d.rows.length], [['d30'], ALL.length], 'прежний хеш периода main: набор d30');
   // текст вкладки
   await go('#trades/d30/0');
   d = await dom();

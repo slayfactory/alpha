@@ -4,7 +4,9 @@
   python3 review_rows.py <каталог прогона> <метка> <первые сутки ISO> <последние сутки ISO> [<ключи> <бинарь> <md5>]
     → <каталог>/res/trades.json (№ сделок с 1000, период D30), <каталог>/meta.json, <каталог>/summary.json; печатает «сделок, Σ $».
 
-Сделки — окна wc (с суток `lo`, TK-791: 25.09–13.11; зачёт окна — с 03.10, раньше — wb) и n1 (14.11–24.11) прогона, отобранные по суткам входа (UTC, как `entry_day` движка). Признаки — `tk741_cluster.features` (только минутки ≤ t−1); кластер — ближайший центр
+Сделки — окна wc (с суток `lo`, TK-791: 25.09–13.11; зачёт окна — с 03.10, раньше — wb) и n1 (14.11–24.11) прогона, отобранные по суткам входа (UTC, как `entry_day` движка).
+TK-805: `P42_WINRANGE="wa:2026-07-01:2026-08-25,wb:2026-08-26:2026-09-24,wc:2026-09-25:2026-09-30"` — свои окна и сутки входа каждого (как tk800_run.py; все окна — часть «sel»
+прогона, n1 нет), период строк — `P42_PER` (по умолчанию D30). Признаки — `tk741_cluster.features` (только минутки ≤ t−1); кластер — ближайший центр
 уже подогнанных кластеров TK-741 (`res/cluster.json`: mu, sd, центры z; кластеры не пересчитываются, «найдено на этих данных» на сделки набора не распространяется).
 """
 from __future__ import annotations
@@ -25,11 +27,33 @@ I0 = 1000      # № сделок набора в index.json (прежние —
 WC_FIRST = "2026-09-15"      # wc: T0 = 01.09, движок торгует с суток T0 + 14 (`GRID_START_DAY`)
 
 
-def main(root, tag, lo, hi, keys="", binp="", md5=""):
+def winrange(spec):
+    """TK-805: «окно:первые:последние,…» → [(окно, первые ISO, последние ISO)]."""
+    out = []
+    for part in spec.split(","):
+        w, a, b = part.split(":")
+        if w not in T.SEL or T.sm.day_of(a) > T.sm.day_of(b):
+            raise SystemExit("P42_WINRANGE: «%s» — окно wa / wb / wc и первые ≤ последние сутки" % part)
+        out.append((w, a, b))
+    return out
+
+
+def read_parts(root, tag, lo, wr):
+    if wr:                                                                 # TK-805: каждое окно — в своих сутках входа (стык окон как tk800_run.py, не как зачёт tk726_seam)
+        parts = []
+        for w, a, b in wr:
+            x = T.read_win("nt", w, d="%s/trades/%s-sel" % (root, tag), cid=CID, lo=a)
+            parts.append(T.sm.take(x, (x["eday"] >= T.sm.day_of(a)) & (x["eday"] <= T.sm.day_of(b))))
+        return parts
     if T.sm.day_of(lo) < T.sm.day_of(WC_FIRST):                            # TK-791: wc считает с суток T0 + 14 (15.09), зачёт окна — с 03.10; сделки 25.09–02.10 лежат в файле wc (n1 — своё окно с 14.11, ему «lo» не даём)
         raise SystemExit("--lo %s раньше первых суток движка wc (%s)" % (lo, WC_FIRST))
-    parts = [T.read_win("nt", w, d="%s/trades/%s-%s" % (root, tag, "sel" if w == "wc" else "n1"), cid=CID, lo=lo if w == "wc" else None) for w in WINS]
-    a = T.A.concat(parts)
+    return [T.read_win("nt", w, d="%s/trades/%s-%s" % (root, tag, "sel" if w == "wc" else "n1"), cid=CID, lo=lo if w == "wc" else None) for w in WINS]
+
+
+def main(root, tag, lo, hi, keys="", binp="", md5=""):
+    wr = winrange(os.environ["P42_WINRANGE"]) if os.environ.get("P42_WINRANGE") else None
+    per = os.environ.get("P42_PER", "D30")
+    a = T.A.concat(read_parts(root, tag, lo, wr))
     lo_d, hi_d = T.sm.day_of(lo), T.sm.day_of(hi)
     sel = np.nonzero((a["eday"] >= lo_d) & (a["eday"] <= hi_d))[0]
     cl = json.load(open(T.RES + "/cluster.json", encoding="utf-8"))
@@ -57,7 +81,7 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     avg_exit = ex * (1.0 - a["gross"][sel] / C.STAKE)
     rows = []
     for r, i in enumerate(sel):
-        rows.append(dict(i=I0 + r, win=str(a["win"][i]), per="D30", sym=str(a["sym"][i]), level=int(a["level"][i]), sig_ms=int(a["sig_ms"][i]), entry_ms=int(a["entry_ms"][i]), exit_ms=int(a["exit_ms"][i]),
+        rows.append(dict(i=I0 + r, win=str(a["win"][i]), per=per, sym=str(a["sym"][i]), level=int(a["level"][i]), sig_ms=int(a["sig_ms"][i]), entry_ms=int(a["entry_ms"][i]), exit_ms=int(a["exit_ms"][i]),
                          sig_min=int(a["sig_min"][i]), entry_min=int(a["entry_min"][i]), exit_min=int(a["exit_min"][i]), entry_px=float(ex[r]), exit_px=float(avg_exit[r]), lvl=float(a["lvl"][i]), kind=str(a["kind"][i]),
                          gross=float(a["gross"][i]), fees=float(a["fees"][i]), pnl=float(a["pnl"][i]), natr=float(a["natr"][i]), cluster=int(lab[r]),
                          f={k: (None if not np.isfinite(F[r, j]) else float(F[r, j])) for j, k in enumerate(C.FEATS)}))
@@ -66,7 +90,7 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
         x["i"] = I0 + r
     os.makedirs(root + "/res", exist_ok=True)
     json.dump(rows, open(root + "/res/trades.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
-    meta = dict(tag=tag, prefix=tag, cid=CID, wins=list(WINS), lo=lo, hi=hi, keys=keys, bin=binp, md5=md5, n=n)
+    meta = dict(tag=tag, prefix=tag, cid=CID, wins=[x[0] for x in wr] if wr else list(WINS), per=per, lo=lo, hi=hi, keys=keys, bin=binp, md5=md5, n=n)
     if os.environ.get("P42_GRAPH"):                                        # TK-776: прогон по графу блоков — `keys` поверх графа (копия графа в каталоге прогона)
         meta["graph"] = os.environ["P42_GRAPH"]
     json.dump(meta, open(root + "/meta.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
@@ -74,7 +98,7 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     kinds = {k: int(sum(1 for x in rows if x["kind"] == k)) for k in sorted({x["kind"] for x in rows})}
     summ = dict(n=n, sum=float(pn.sum()) if n else 0.0, mean=float(pn.mean()) if n else None, kinds=kinds, stops=kinds.get("stop", 0), no_features=int((~ok).sum()), lo=lo, hi=hi)
     json.dump(summ, open(root + "/summary.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
-    print("30 дней %s…%s: сделок %d, Σ %.2f $, на сделку %s $, по виду выхода %s, без полного набора признаков %d" % (lo, hi, n, summ["sum"], "—" if not n else "%.3f" % summ["mean"], kinds, summ["no_features"]))
+    print("%s %s…%s: сделок %d, Σ %.2f $, на сделку %s $, по виду выхода %s, без полного набора признаков %d" % (per, lo, hi, n, summ["sum"], "—" if not n else "%.3f" % summ["mean"], kinds, summ["no_features"]))
     return 0
 
 
