@@ -195,6 +195,8 @@ fn run(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, vol_e8: i64) -> TickOut {
         tk_ext: None,
         ext24: 0,
         ps: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let mut it = ticks.into_iter();
     let mut next = move || it.next().map(|(ms, p, bm)| (ms, px(p), bm));

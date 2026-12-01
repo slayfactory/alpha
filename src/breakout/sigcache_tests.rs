@@ -136,6 +136,8 @@ fn sig(i: u64) -> TSig {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     }
 }
 

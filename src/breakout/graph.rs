@@ -325,6 +325,7 @@ pub const BLOCKS: &[Block] = &[
             ("tpp", Flag),
             ("tn", Int),
             ("tno", Milli),
+            ("rnt", Int),
         ],
     },
     Block {
@@ -350,6 +351,8 @@ pub const BLOCKS: &[Block] = &[
             ("tsx", Milli),
             ("tan", Int),
             ("tsd", Milli),
+            ("rns", Int),
+            ("lvs", Int),
         ],
     },
     Block {
@@ -584,6 +587,9 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "e1t" => int(x.e1t),
         "tn" => int(x.tn_pct),
         "tno" => milli(x.tno_m),
+        "rnt" => int(x.rnt_pm),
+        "rns" => int(x.rns_pm),
+        "lvs" => int(x.lvs_pm),
         "rk" => flag(x.rt_k),
         "rp" => flag(x.rt_p),
         "rd" => flag(x.rt_d1),

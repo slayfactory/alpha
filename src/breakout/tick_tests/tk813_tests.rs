@@ -116,6 +116,8 @@ fn short_ps(ticks: Vec<(i64, f64, bool)>, ps: i64) -> TickOut {
         tk_ext: None,
         ext24: 0,
         ps,
+        lv: [0; 8],
+        lv_n: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -163,6 +165,8 @@ fn sig(lx: i64, pa: i64) -> TSig {
         lx,
         zone: 0,
         pa,
+        lv: [0; 8],
+        lv_n: 0,
     }
 }
 

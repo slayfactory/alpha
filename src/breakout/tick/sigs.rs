@@ -40,6 +40,10 @@ pub struct TSig {
     pub zone: i64,
     /// TK-813 (`ps`): опора стопа первой пачки места (рама, `Cand::pa`) — только у сигнала с порогом (`lx ≠ 0`); 0 — нет. В кэш сигналов не пишется.
     pub pa: i64,
+    /// TK-827 (`lvs`): уровни набора за уровнем сигнала по ходу сделки (длинная рама, по возрастанию — ближайший к `lp` первый), известные и живые на минуте сигнала; до 8, `lv_n` — сколько.
+    /// Первый — `nxt`. Считается всегда (фаза 1 не знает ключей выхода). В кэш сигналов не пишется: из кэша и у внешних входов (`ext_sig`) `lv_n = 0` — `lvs` там не действует.
+    pub lv: [i64; 8],
+    pub lv_n: u8,
 }
 
 /// TK-825 (`--ext-entries`): внешний вход (строка файла) → сигнал вместо фазы 1. `sig_ms` — мс от начала сетки (часы `TSig::ms`), `lp_e8` — цена уровня ×1e8 (настоящая),
@@ -84,6 +88,8 @@ pub fn ext_sig(
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     })
 }
 
@@ -277,6 +283,8 @@ pub fn signals_for_coin(
                     }
                     ws = true;
                 }
+                let lev_j = &lev[&(cfg.lv.clone(), *side)];
+                let (lv, lv_n) = beyond_levels(lev_j, side.s(), c.lp, c.t as usize);
                 outs[j].push(TSig {
                     ms: day as i64 * DAY_MS + i64::from(ticks[k].off()),
                     sym: si,
@@ -288,20 +296,40 @@ pub fn signals_for_coin(
                     lp: c.lp,
                     far: c.far,
                     ws,
-                    nxt: crate::breakout::levels::next_px(
-                        &lev[&(cfg.lv.clone(), *side)],
-                        side.s(),
-                        c.lp,
-                        c.t as usize,
-                    ),
+                    nxt: crate::breakout::levels::next_px(lev_j, side.s(), c.lp, c.t as usize),
                     lx,
                     zone: if lx == 0 { dmax } else { 0 },
                     pa: if lx != 0 { c.pa } else { 0 },
+                    lv,
+                    lv_n,
                 });
                 ctrs[j].signals[half_of_day(day)] += 1;
             }
         }
     }
+}
+
+/// TK-827 (`lvs`): уровни набора `levels` строго за ценой `lp` (длинная рама, `s` — сторона) по ходу сделки, известные и живые на минуте `t` (как `levels::next_px`, но все): до 8 ближайших к `lp`,
+/// по возрастанию цены в рамe, остальные — нули; второе — сколько заполнено. Фаза 1, не горячий путь: массив фиксированной длины, без `Vec`.
+pub fn beyond_levels(levels: &[Level], s: i64, lp: i64, t: usize) -> ([i64; 8], u8) {
+    let mut a = [0i64; 8];
+    let mut n = 0usize;
+    for p in levels
+        .iter()
+        .filter(|l| l.alive_at(t))
+        .map(|l| s * l.price_at(t))
+        .filter(|&p| p > lp)
+    {
+        if n < 8 {
+            a[n] = p;
+            n += 1;
+            a[..n].sort_unstable();
+        } else if p < a[7] {
+            a[7] = p;
+            a.sort_unstable();
+        }
+    }
+    (a, n as u8)
 }
 
 /// §13.13 (`ap`): сигнал по сделке `k` суток `day` пришёл в зону сверху? Назад по сделкам монеты (не дальше

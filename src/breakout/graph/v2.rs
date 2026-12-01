@@ -686,6 +686,7 @@ pub const KINDS: &[Kind] = &[
             ("tpk", Milli, None),
             ("tj", Milli, Some("0")),
             ("tpp", Flag, Some("0")),
+            ("rnt", Int, Some("0")),
         ],
     ),
     k(
@@ -723,6 +724,8 @@ pub const KINDS: &[Kind] = &[
             ("tsx", Milli, Some("0")),
             ("tan", Int, Some("0")),
             ("tsd", Milli, Some("0")),
+            ("rns", Int, Some("0")),
+            ("lvs", Int, Some("0")),
         ],
     ),
     k(

@@ -1,6 +1,7 @@
 //! Фаза 2: модель позиции `Pos` — вход, тейки, стопы и выход по сделкам.
 
 use super::plan::{lvl_dist, next_take_plan, tp_lots_n, tp_mult_m, LevelCtx, TLeg, Units};
+use super::round::{level_anchor, round_anchor, snap_take};
 use super::stops::{AdTrail, Guard, NatrStop, StepLadder, NATR_STOP_MIN_PM, NONE_MS};
 use crate::breakout::data::SCALE;
 use crate::breakout::orders::{
@@ -71,6 +72,16 @@ pub(super) struct Pos {
     /// Последняя записанная цена действующего стопа (рама) и остаток, под который он стоит.
     pub(super) ord_stop: i64,
     pub(super) ord_rem: i64,
+    /// TK-827: отступы `rnt` (цель у круглого), `rns` (якорь за круглым), `lvs` (якорь за уровнем), тысячные процента; 0 — выкл.
+    pub(super) rnt: i64,
+    pub(super) rns: i64,
+    pub(super) lvs: i64,
+    /// TK-827: стоп-якоря (рама) — цена якоря за последним пройденным круглым / уровнем; `i64::MIN` — нет. Одно `i64` на ключ, без поиска и памяти.
+    pub(super) rn_a: i64,
+    pub(super) lv_a: i64,
+    /// TK-827 (`lvs`): уровни за уровнем входа (рама, по возрастанию), `lv_n` — сколько (`LevelCtx::lv`).
+    pub(super) lv: [i64; 8],
+    pub(super) lv_n: u8,
 }
 
 impl Pos {
@@ -184,6 +195,8 @@ impl Pos {
             None
         };
         // пересчёт `tj` идёт по множителям исходных ступеней (у тейка у уровня множитель не используется: после его исполнения он не пересчитывается)
+        // TK-827 (`rnt`): тейк у следующего уровня (`tn`) — первый в плане и не привязывается к круглому
+        let snap_from = usize::from(nt.is_some());
         let step = (ex.tj_m > 0).then(|| StepLadder {
             delta_m: ex.tj_m,
             mults: match &nt {
@@ -196,10 +209,19 @@ impl Pos {
             },
             unit: unit(U_TP),
         });
-        let (tps, lots) = match nt {
+        let (mut tps, lots) = match nt {
             Some(pl) => (pl.tps, pl.lots),
             None => (ladder, tp_lots_n(ex, notional)),
         };
+        // TK-827 (`rnt`): цель у круглого — один раз на входе, до триггера; тейк по ту сторону входа или совпавший с соседом не меняется
+        if ex.rnt_pm > 0 {
+            for i in snap_from..tps.len() {
+                let prev = if i == 0 { e } else { tps[i - 1] };
+                if let Some(v) = snap_take(s, tps[i], ex.rnt_pm).filter(|&v| v > prev) {
+                    tps[i] = v;
+                }
+            }
+        }
         let guard = Guard::new(s, e, entry_ms, ex, lc.as_ref(), u.base);
         let mut pos = Pos {
             e,
@@ -253,6 +275,13 @@ impl Pos {
             ord_on: false,
             ord_stop: i64::MIN,
             ord_rem: 0,
+            rnt: ex.rnt_pm,
+            rns: ex.rns_pm,
+            lvs: if lc.is_some() { ex.lvs_pm } else { 0 },
+            rn_a: i64::MIN,
+            lv_a: i64::MIN,
+            lv: lc.map_or([0; 8], |l| l.lv),
+            lv_n: lc.map_or(0, |l| l.lv_n),
         };
         // TK-787 (`rp`): сделка за уровнем внутри задержки сигнал → заполнение — касание уже было; дальше `rt`, `tt`, `tu`, `nx` как после касания
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -284,7 +313,11 @@ impl Pos {
             .natr_stop
             .as_ref()
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
-        self.stop_base.max(trail_lvl).max(natr_lvl)
+        self.stop_base
+            .max(trail_lvl)
+            .max(natr_lvl)
+            .max(self.rn_a)
+            .max(self.lv_a)
     }
 
     /// TK-743: заявки лота на входе — лестница тейков (лимитки), стоп и условные выходы до касания (`nx`, `tu`).
@@ -345,7 +378,11 @@ impl Pos {
     pub(super) fn log_stop(&mut self, ms: i64) {
         let sp = self.eff_stop(ms);
         if sp != self.ord_stop || self.rem != self.ord_rem {
-            let note = if self.armed && !self.lim && self.trail >= sp {
+            let note = if self.rn_a == sp {
+                "rn"
+            } else if self.lv_a == sp {
+                "lv"
+            } else if self.armed && !self.lim && self.trail >= sp {
                 "trail"
             } else if self.be_on {
                 "be"
@@ -470,6 +507,8 @@ impl Pos {
             ExitKind::AgainstEntry => (OID_AX, TY_COND, "ax"),
             ExitKind::Situational => (OID_SX, TY_COND, "sx"),
             ExitKind::Forced => (OID_EXIT, TY_MARKET, "forced: end of data"),
+            ExitKind::RoundAnchor => (OID_STOP, TY_STOP, "rn"),
+            ExitKind::LevelAnchor => (OID_STOP, TY_STOP, "lv"),
         };
         if !self.ord.iter().any(|e| e.oid == oid) {
             self.ord
@@ -545,11 +584,19 @@ impl Pos {
             if let Some(st) = &self.step {
                 let f = 1000 + i128::from(st.delta_m) * self.next_tp as i128;
                 let nt = self.next_tp;
+                // TK-827 (`rnt`): пересчитанные ступени снова привязываются к круглому (после пересчёта `tj`)
+                let mut prev = nt.checked_sub(1).map_or(self.e, |j| self.tps[j]);
                 let rest = self.tps[nt..].iter_mut().zip(&st.mults[nt..]).enumerate();
                 for (k, (tp, &m)) in rest {
                     let old = *tp;
                     *tp = self.e
                         + (st.unit * i128::from(m) * f / (i128::from(SCALE) * 1_000_000)) as i64;
+                    if self.rnt > 0 {
+                        if let Some(v) = snap_take(self.s, *tp, self.rnt).filter(|&v| v > prev) {
+                            *tp = v;
+                        }
+                    }
+                    prev = *tp;
                     if self.ord_on && *tp != old {
                         self.ord.push(OrdEv::new(
                             ms,
@@ -586,8 +633,17 @@ impl Pos {
             .natr_stop
             .as_ref()
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
-        let sp = self.stop_base.max(trail_lvl).max(natr_lvl);
+        let sp0 = self.stop_base.max(trail_lvl).max(natr_lvl);
+        let sp = sp0.max(self.rn_a).max(self.lv_a);
         if p <= sp {
+            // TK-827: якорь строго плотнее остальных стопов — выход `rn` / `lv` (при равенстве — прежний вид выхода)
+            if self.rn_a.max(self.lv_a) > sp0 {
+                return Some(if self.rn_a >= self.lv_a {
+                    ExitKind::RoundAnchor
+                } else {
+                    ExitKind::LevelAnchor
+                });
+            }
             return Some(if trail_lvl > self.stop_base.max(natr_lvl) {
                 ExitKind::Trail
             } else if natr_lvl > self.stop_base {
@@ -623,6 +679,21 @@ impl Pos {
             false if self.armed => self.trail = self.trail.max(self.maxp - self.r_dist),
             false => {}
             true => self.ad_trail(ms, p),
+        }
+        // TK-827: якоря за пройденным круглым (`rns`) и уровнем (`lvs`) — только в плюсе (за ценой входа), только подтягиваются; считается целым делением на каждой сделке
+        if self.rns > 0 {
+            let a = round_anchor(self.s, p, self.rns);
+            if a > self.e {
+                self.rn_a = self.rn_a.max(a);
+            }
+        }
+        if self.lvs > 0 {
+            for &lf in &self.lv[..usize::from(self.lv_n)] {
+                let a = level_anchor(lf, p, self.lvs);
+                if a > self.e {
+                    self.lv_a = self.lv_a.max(a);
+                }
+            }
         }
         if self.rules {
             return self.level_exit(ms, p);
