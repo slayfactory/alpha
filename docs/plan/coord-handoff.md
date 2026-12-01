@@ -4,6 +4,10 @@
 
 
 
+## 01.12 ≈ 15:40 GMT+4 — ВЫЛОЖЕНО (детей нет)
+Движок с ключами TK-813/814 выложен: /data/p42-live/bin/alpha → alpha-master.46bad915b (md5 0b333a40), гейт 8/8, publish.sh 46bad915b. Очередь: chron check (L-449, L-556), pdiag.rs:93. Отложено владельцем: TK-815, TK-816, TK-807, TK-785, V4. Дни вперёд — 11:30.
+
+
 ## 01.12 ≈ 16:30 GMT+4 — ПЕРЕД CLEAR (контекст 261k) — ЧИТАТЬ ПЕРВЫМ
 Детей нет. Слиты сегодня после 13:00: TK-813 (раунд «вытащить прибыль», ps/jt/jq, финалистов нет, L-579), TK-814 (наклонка «в хорошем виде», jv/jn/pskip, на подтверждении не держит, L-580: новые уровни линии теряют, общие чуть лучше R2 +4/+38 $).
 СЛЕДУЮЩЕЕ (сразу): выкладка движка с ключами TK-813/814 — `CHECK_HOST=srv BIN_OUT=/data/p42-live/bin/alpha-master.<sha> bash tools/vps-check.sh . binrel` → гейт `systemd-run --unit=coord-dgate3 --wait python3 /data/p42-tk800/dgate_coord.py <bin>` (8/8 = out-fix1) → `ln -sfn` /data/p42-live/bin/alpha → `bash tools/p42/publish.sh` → карточки TK-813/814 «выложено». Живой сейчас alpha-master.25311080f.
