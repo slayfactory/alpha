@@ -5,11 +5,13 @@ import {isTick, tickBars, type Book} from '@/lib/book';
 import {ints, num, pad2, trPx} from '@/lib/fmt';
 import {Overlay, ovColors} from '@/components/overlay';
 
-export type Trade = {i: number; sym: string; entry_ms: number; exit_ms: number; entry_px: number; exit_px: number; lvl: number; kind: string; be_px: number};
+export type Trade = {i: number; sym: string; entry_ms: number; exit_ms: number; entry_px: number; exit_px: number; lvl: number; kind: string; be_px: number; be?: number | null};
+// TK-810: линия «безубыток» — `be` (по вошедшим частям, fill_px.breakeven); `be_px` — прежняя оценка «обе части по цене первой» (страница берёт из неё комиссии сделки)
+export const beOf = (x: {[k: string]: any}): number => x.be ?? x.be_px;
 
 // цвета трёх линий: вход / выход / безубыток (уровень и график — нейтральные)
 export const lineColors = (dark: boolean) => dark ? {entry: '#60a5fa', exit: '#fb923c', be: '#c084fc'} : {entry: '#2563eb', exit: '#ea580c', be: '#9333ea'};
-export const BE_TIP = 'Безубыток — цена, при которой P&L сделки равен нулю после комиссий (шорт: вход × (1 − комиссии / позиция 1 500 $)). Безубыточного стопа в базе нет (bm=1), поэтому это нулевая линия с учётом комиссий.';
+export const BE_TIP = 'Безубыток — цена, при которой P&L сделки равен нулю после комиссий (шорт: цена выхода вошедших частей, при которой их валовой P&L равен комиссиям). Безубыточного стопа в базе нет (bm=1), поэтому это нулевая линия с учётом комиссий.';
 // окно при открытии, по таймфреймам: запас в секундах до входа и после выхода; null — всё загруженное окно
 export const RANGE_PAD: Record<string, number | null> = {'1s': 90, '10s': 600, 'tk': 45, '1m': 3600, '5m': 6 * 3600, '15m': 24 * 3600, '1h': null, '4h': null};      // TK-753: 1с / 10с / тики — секунды вокруг входа…выхода
 
@@ -82,7 +84,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       kineticScroll: {touch: true, mouse: false},
     } as any);
     const pf = {type: 'custom' as const, formatter: (v: number) => fixed(v, prec), minMove: step};
-    const extra = [x.lvl, x.entry_px, x.exit_px, x.be_px], ov = new Overlay();
+    const extra = [x.lvl, x.entry_px, x.exit_px, beOf(x)], ov = new Overlay();
     const candles = chart.addCandlestickSeries({
       upColor: p.card, downColor: p.z600, borderUpColor: p.z600, borderDownColor: p.z600, wickUpColor: p.z600, wickDownColor: p.z600, priceFormat: pf, lastValueVisible: false, priceLineVisible: false,
       autoscaleInfoProvider: (orig: () => any) => {
@@ -104,7 +106,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       candles.createPriceLine({price: x.lvl, color: p.mfg, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: 'уровень'}),
       candles.createPriceLine({price: x.entry_px, color: lc.entry, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'вход'}),
       candles.createPriceLine({price: x.exit_px, color: lc.exit, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'выход (ср.)'}),
-      candles.createPriceLine({price: x.be_px, color: lc.be, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'безубыток'}),
+      candles.createPriceLine({price: beOf(x), color: lc.be, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'безубыток'}),
     ];
     // NATR30 — отдельный график под свечами (lightweight-charts v4 без панелей): та же ширина шкалы, окно по времени и перекрестие синхронизированы
     const nel = nbox.current!;
@@ -242,7 +244,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       const cx = s.chart.timeScale().timeToCoordinate(t as UTCTimestamp), cy = s.candles.priceToCoordinate(price);
       return cx == null || cy == null ? null : {x: cx, y: cy};
     };
-    chartRef.cur = {tf, bars, markers: mk.map(m => ({time: +m.time, position: m.position, shape: m.shape, text: m.text})), lines: [{k: 'level', price: x.lvl, color: p.mfg}, {k: 'entry', price: x.entry_px, color: lc.entry}, {k: 'exit', price: x.exit_px, color: lc.exit}, {k: 'breakeven', price: x.be_px, color: lc.be}], orders: s.ov.counts().seg,
+    chartRef.cur = {tf, bars, markers: mk.map(m => ({time: +m.time, position: m.position, shape: m.shape, text: m.text})), lines: [{k: 'level', price: x.lvl, color: p.mfg}, {k: 'entry', price: x.entry_px, color: lc.entry}, {k: 'exit', price: x.exit_px, color: lc.exit}, {k: 'breakeven', price: beOf(x), color: lc.be}], orders: s.ov.counts().seg,
       book: {n: book ? book.tr.n : 0, bk: !!(book && book.bk), tick},
       ov: {xms: (ms: number) => s.ov.xms(ms), bookAt: (ms: number) => s.ov.bookAt(ms), counts: () => s.ov.counts(), drawn: () => s.ov.drawn, hit: (px: number, py: number) => s.ov.hit(px, py).map(h => h.title), prices: () => s.ov.prices(), coord: ca},
       visible: () => { const r = s.chart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, coord: ca, ready: true,

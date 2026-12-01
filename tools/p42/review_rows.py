@@ -21,6 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tk741_lib as T  # noqa: E402
 import tk741_cluster as C  # noqa: E402
+import tk745_orders as O  # noqa: E402
+import fill_px as FP  # noqa: E402
 from review_cells import CID, WINS  # noqa: E402
 
 I0 = 1000      # № сделок набора в index.json (прежние — 0…531)
@@ -78,11 +80,18 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     if ok.any():
         lab[ok] = [ids[j] for j in ((Z[ok][:, None, :] - cen[None]) ** 2).sum(-1).argmin(1)]
     ex = a["entry_px_e8"][sel] / 1e8
-    avg_exit = ex * (1.0 - a["gross"][sel] / C.STAKE)
+    # TK-810: цена выхода — по исполнениям журнала заявок (fill_px.py), не `вход × (1 − gross / 500 $)` (та ставила линию одной части на половину хода)
+    lg = O.load_orderlog(root + "/trades", tag, CID, {w: int(a["t0"][np.nonzero(a["win"] == w)[0][0]]) for w in sorted(set(a["win"][sel]))}, sorted(set(a["win"][sel])))
+    avg_exit, be, nlots = np.zeros(len(sel)), np.zeros(len(sel)), np.zeros(len(sel), np.int64)
+    for r, i in enumerate(sel):
+        key = (str(a["win"][i]), str(a["sym"][i]), int(a["level"][i]), int(a["sig_ms"][i]) - int(a["t0"][i]))
+        avg_exit[r], g, nlots[r] = FP.exit_px(lg[key][0])
+        FP.check_gross(g, float(a["gross"][i]), key)
+        be[r] = FP.breakeven(lg[key][0], float(a["fees"][i]))          # TK-810: безубыток по вошедшим частям (страница: столбец `be`)
     rows = []
     for r, i in enumerate(sel):
         rows.append(dict(i=I0 + r, win=str(a["win"][i]), per=per, sym=str(a["sym"][i]), level=int(a["level"][i]), sig_ms=int(a["sig_ms"][i]), entry_ms=int(a["entry_ms"][i]), exit_ms=int(a["exit_ms"][i]),
-                         sig_min=int(a["sig_min"][i]), entry_min=int(a["entry_min"][i]), exit_min=int(a["exit_min"][i]), entry_px=float(ex[r]), exit_px=float(avg_exit[r]), lvl=float(a["lvl"][i]), kind=str(a["kind"][i]),
+                         sig_min=int(a["sig_min"][i]), entry_min=int(a["entry_min"][i]), exit_min=int(a["exit_min"][i]), entry_px=float(ex[r]), exit_px=float(avg_exit[r]), be=float(be[r]), lvl=float(a["lvl"][i]), kind=str(a["kind"][i]),
                          gross=float(a["gross"][i]), fees=float(a["fees"][i]), pnl=float(a["pnl"][i]), natr=float(a["natr"][i]), cluster=int(lab[r]),
                          f={k: (None if not np.isfinite(F[r, j]) else float(F[r, j])) for j, k in enumerate(C.FEATS)}))
     rows.sort(key=lambda x: x["entry_ms"])
@@ -98,7 +107,7 @@ def main(root, tag, lo, hi, keys="", binp="", md5=""):
     kinds = {k: int(sum(1 for x in rows if x["kind"] == k)) for k in sorted({x["kind"] for x in rows})}
     summ = dict(n=n, sum=float(pn.sum()) if n else 0.0, mean=float(pn.mean()) if n else None, kinds=kinds, stops=kinds.get("stop", 0), no_features=int((~ok).sum()), lo=lo, hi=hi)
     json.dump(summ, open(root + "/summary.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
-    print("%s %s…%s: сделок %d, Σ %.2f $, на сделку %s $, по виду выхода %s, без полного набора признаков %d" % (per, lo, hi, n, summ["sum"], "—" if not n else "%.3f" % summ["mean"], kinds, summ["no_features"]))
+    print("%s %s…%s: сделок %d, Σ %.2f $, на сделку %s $, по виду выхода %s, без полного набора признаков %d, одной частью %d" % (per, lo, hi, n, summ["sum"], "—" if not n else "%.3f" % summ["mean"], kinds, summ["no_features"], int((nlots == 1).sum())))
     return 0
 
 

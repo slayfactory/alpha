@@ -4,7 +4,7 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
-import {BE_TIP, TradeChart, lineColors} from '@/components/TradeChart';
+import {BE_TIP, TradeChart, beOf, lineColors} from '@/components/TradeChart';
 import {ovColors} from '@/components/overlay';
 import {Fills} from '@/components/Fills';
 import {Metrics} from '@/components/Metrics';
@@ -220,7 +220,7 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
       {it('entry', c.entry, 'вход', x.entry_px)}
       {it('exit', c.exit, 'выход (ср.)', x.exit_px)}
       <Tooltip>
-        <TooltipTrigger asChild>{it('be', c.be, 'безубыток', x.be_px, false, BE_TIP)}</TooltipTrigger>
+        <TooltipTrigger asChild>{it('be', c.be, 'безубыток', beOf(x), false, BE_TIP)}</TooltipTrigger>
         <TooltipContent className="max-w-[300px]">{BE_TIP}</TooltipContent>
       </Tooltip>
       {it('level', 'var(--mfg)', 'уровень', x.lvl, true)}
