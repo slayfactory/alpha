@@ -42,6 +42,46 @@ pub struct TSig {
     pub pa: i64,
 }
 
+/// TK-825 (`--ext-entries`): внешний вход (строка файла) → сигнал вместо фазы 1. `sig_ms` — мс от начала сетки (часы `TSig::ms`), `lp_e8` — цена уровня ×1e8 (настоящая),
+/// `ticks` — сделки суток `sig_ms / DAY_MS`. Место в ленте — последняя сделка со временем ≤ `sig_ms` (`idx`), вход ищется строго после неё; нет такой сделки (сигнал раньше
+/// первой сделки суток) — `None`. Кандидатов, датчиков и зон не считает: `far = lp`, `nxt = 0`, `lx = 0`; `zone` заполняет вызывающий (`zone_at` минуты `t`).
+/// `dist` — расстояние сделки `idx` до уровня (как в `first_signal`, не меньше 0), в порядок входа не входит (строки сортирует вызывающий по `(sig_ms, id)`).
+pub fn ext_sig(
+    sym: u16,
+    id: u32,
+    (sig_ms, lp_e8): (i64, i64),
+    side: Side,
+    ticks: &[Tick],
+) -> Option<TSig> {
+    if sig_ms < 0 {
+        return None;
+    }
+    let day = sig_ms / DAY_MS;
+    let base = day * DAY_MS;
+    let n = ticks.partition_point(|x| base + i64::from(x.off()) <= sig_ms);
+    let idx = n.checked_sub(1)?;
+    let s = side.s();
+    let lp = s * lp_e8;
+    let p = s * ticks[idx].px;
+    let dist = mul_div(lp - p, SCALE, lp.abs().max(1)).clamp(0, i128::from(u32::MAX)) as u32;
+    Some(TSig {
+        ms: sig_ms,
+        sym,
+        level: id,
+        dist,
+        t: (sig_ms / MIN_MS) as u32,
+        day: day as u16,
+        idx: idx as u32,
+        lp,
+        far: lp,
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: 0,
+        pa: 0,
+    })
+}
+
 /// Первая сделка среди `ticks[from..to]` (сделки одной минуты), дающая сигнал: ни одна сделка минуты до неё
 /// включительно не дошла до уровня (длинная рама: цена < `lp`), расстояние `(lp − цена)/lp ≤ dmax`, цвет (если
 /// включён) — цена выше цены первой сделки минуты. Возвращает (индекс в `ticks`, расстояние ×1e8).

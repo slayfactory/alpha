@@ -4,7 +4,7 @@ use super::out::{
     mem_line, write_detail, write_entry_rej, write_exc, write_funnel, write_levels, write_maker,
     write_orders, write_outputs, write_setup, write_sigs, write_sigsx, write_vstop,
 };
-use super::{Ctx, SIGMEM_MAX_JOBS, WARM_VARIANTS};
+use super::{ext_phase1, Ctx, ExtPhase1, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
 use crate::breakout::data::HALF_DAYS;
 use crate::breakout::fingerprint::fingerprint;
@@ -53,6 +53,29 @@ pub(in crate::breakout) fn compute(
     } else {
         None
     };
+    // TK-825 (`--ext-entries`): сигналы задаёт файл — всё, что читает фазу 1 (кэш сигналов, воронка, переключатели, вселенная, дампы сигналов и уровней, фильтр признаков), не применимо
+    if ctx.ext.is_some() {
+        let on = [
+            (ctx.has_sig_cache, "--sig-cache"),
+            (env.funnel.is_some(), "P42_FUNNEL"),
+            (env.sw, "P42_SW"),
+            (env.universe.is_some(), "P42_UNIVERSE"),
+            (env.sigsx_only, "P42_SIGSX_ONLY"),
+            (env.sigs.is_some(), "P42_SIGS"),
+            (env.sigsx.is_some(), "P42_SIGSX"),
+            (env.exc.is_some(), "P42_EXC"),
+            (env.levels, "P42_LEVELS"),
+            (env.detail, "P42_DETAIL"),
+            (env.pdiag, "P42_PDIAG"),
+            (
+                vs.iter().any(|(_, p)| p.filt.on()),
+                "фильтр признаков fa/fo/fv",
+            ),
+        ];
+        if let Some((_, k)) = on.iter().find(|(f, _)| *f) {
+            bail!("--ext-entries несовместим с {k}");
+        }
+    }
     if vs.iter().any(|(_, p)| p.sig.lv.bt) {
         if n_ex == 0 {
             bail!(
@@ -138,7 +161,18 @@ pub(in crate::breakout) fn compute(
     );
     // TK-607 (L2): задания с записью в кэше сигналов фазу 1 не проходят; остальные считаются как прежде
     let t_sc_open = t0.elapsed().as_secs_f64();
-    let (keys, mut sigs, mut ctr, todo) = cached_sigs(ctx, &jobs);
+    let (keys, mut sigs, mut ctr, todo) = match ctx.ext {
+        // TK-825: сигналы — строки файла; `todo` пуст — фаза 1, кэш и память сигналов не трогаются
+        Some(rows) => {
+            let ExtPhase1 { sigs, ctr, stats } = ext_phase1(rows, syms, src, &jobs, threads)?;
+            fs::write(
+                out.join("ext-entries.json"),
+                ext_stat_json(&stats).to_string(),
+            )?;
+            (vec![None; jobs.len()], sigs, ctr, Vec::new())
+        }
+        None => cached_sigs(ctx, &jobs),
+    };
     let t_sc_read = t0.elapsed().as_secs_f64();
     eprintln!(
         "этапы до фазы 1, с от старта: варианты и таблица {t_parsed:.2}, склад сделок {t_store:.2}, кэш сигналов открыт {t_sc_open:.2}, прочитан {t_sc_read:.2}"
@@ -322,6 +356,20 @@ pub(in crate::breakout) fn compute(
         bail!("ошибок загрузки: {}", ls.errors);
     }
     Ok(())
+}
+
+/// TK-825: счётчики строк файла внешних входов по сторонам — `ext-entries.json` каталога прогона.
+fn ext_stat_json(stats: &[(Side, super::ExtStat)]) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for (side, st) in stats {
+        m.insert(
+            side.name().into(),
+            serde_json::json!({
+                "rows": st.rows, "signals": st.used, "no_day": st.no_day, "no_trade_before_sig_ms": st.no_trade,
+            }),
+        );
+    }
+    m.into()
 }
 
 /// Варианты вызова: строки файла `variants` (пустые и `#…` пропускаются) поверх базы `base`.
@@ -607,7 +655,10 @@ fn write_extras(
     let (syms, src, env) = (ctx.syms, ctx.src, ctx.env);
     if p.exit.keep_orders {
         write_orders(dir, syms, side, r)?;
-        write_setup(dir, syms, side, p, base, r)?;
+        // TK-825: у внешних входов нет уровней движка (`level` — номер строки файла) — сетапа нет
+        if ctx.ext.is_none() {
+            write_setup(dir, syms, side, p, base, r)?;
+        }
     }
     if funnel::on() {
         write_funnel(dir, syms, side, base, r)?;

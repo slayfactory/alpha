@@ -89,6 +89,9 @@ pub enum BreakoutCommand {
         /// TK-776: граф блоков `graph.json` v1 — база вариантов вместо витрины; ключи строки варианта — поверх блоков.
         #[arg(long)]
         graph: Option<PathBuf>,
+        /// TK-825: внешние входы `id,sym,sig_ms,side,lp_e8` вместо сигналов фазы 1 (нули аудита): каждая строка — сигнал, дальше обычный путь `run_tick`; без ключа выход прежний.
+        #[arg(long)]
+        ext_entries: Option<PathBuf>,
     },
     /// TK-790: совместная сетка входов П-42 §13.84 одним проходом по окну (клетки в `cells.bin`; `--dump` — сделки клеток для гейта «байт в байт»).
     Grid {
@@ -321,6 +324,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             sig_cache,
             keep_orders,
             graph,
+            ext_entries,
         } => super::tick_cli::run(
             &cache,
             &trades,
@@ -341,6 +345,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             }),
             keep_orders,
             graph.as_deref(),
+            ext_entries.as_deref(),
             &super::run_env::RunEnv::from_env()?,
         ),
         BreakoutCommand::Grid {

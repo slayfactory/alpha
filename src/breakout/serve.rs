@@ -281,10 +281,16 @@ fn handle(
         sig_cache,
         keep_orders,
         graph,
+        ext_entries,
     } = req.cmd
     else {
         return Ok(Answer::Refused("не `breakout tick`".into()));
     };
+    if ext_entries.is_some() {
+        return Ok(Answer::Refused(
+            "--ext-entries (TK-825) резидентный движок не принимает".into(),
+        ));
+    }
     let same_store = match (&o.store, &tick_store) {
         (None, None) => true,
         (Some(s), Some(d)) => {
@@ -327,6 +333,7 @@ fn handle(
             sigcache: None,
             has_sig_cache: false,
             sigmem: Some(sigmem),
+            ext: None,
             env: run_env,
         };
         compute(
