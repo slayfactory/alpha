@@ -64,3 +64,13 @@ def test_funnel_base_and_theta():
 
 def test_preset_cli():
     assert E.main(["preset", "v1-own"]) == 0 and E.main(["preset", "нет"]) == 2
+
+
+def test_config_keys_skips_debug_only_and_rejects_unknown():
+    import pytest
+    import eq_config as EC
+    head = "# t\n\n[Вход]\n"
+    assert EC.config_keys(head + "e = 0.15 %  # x\njw = 50 %  # sig\njw = 50 %  # exit\nje = 0.15 %  # debug\n") == "e=0.15 jw=50"
+    assert EC.config_keys(head + "je = 0.15  # x\nzz = 1  # нет в движке прогона\n") == ""
+    with pytest.raises(ValueError, match="zz"):
+        EC.config_keys(head + "zz = 1  # поле движка\n")

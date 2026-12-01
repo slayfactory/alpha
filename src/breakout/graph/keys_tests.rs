@@ -140,11 +140,12 @@ fn nr_is_a_share_with_legacy_milli() {
 fn set_is_strict() {
     for bad in [
         "fw=-30", "ft=300", "pp=0.4", "pp=2", "k=2.5", "lx=-1", "busy=-1", "p=1.5", "q=nan",
-        "fw=inf", "zz=1",
+        "fw=inf", "zz=1", "fh=-4",
     ] {
         assert!(p(bad).is_err(), "{bad} должно быть ошибкой");
     }
     assert_eq!(p("fw=30.0").unwrap().sig.fw_min, 30);
+    assert_eq!(p("fh=1.5").unwrap().sig.fr_h_min, 90);
     assert_eq!(p("kd=2").unwrap().sig.lv.kd, 0, "kd=2 — прежнее имя базы");
     assert!(p("pp=1 pk=0").unwrap().sig.lv.pp);
 }

@@ -309,19 +309,27 @@ def render_text(title, rows):
 
 
 def config_keys(text):
-    """Строка ключей движка из конфига: разделы параметров, кроме выключенных фильтров и строк-описаний (без единиц)."""
+    """Строка ключей движка из конфига: разделы параметров, кроме выключенных фильтров и строк-описаний (без единиц).
+    TK-804 (проверяющий FIX 2): поля Debug без своего ключа `set` (engine_keys.DEBUG_ONLY: je) — пропуск;
+    прочий ключ, которого нет в `Params::set`, — ошибка (не молчаливый пропуск); ключ — один раз."""
     keys = {v[0]: v[1] for v in F.values()}
-    out, sect = [], None
+    debug = {f[0] for _, f, _ in E.DEBUG_ONLY} - set(E.BY_KEY)
+    out, seen, sect = [], set(), None
     for ln in text.splitlines():
         if ln.startswith("["):
             sect = ln
             continue
         m = re.match(r"^([a-z_0-9]+) = (\S+)", ln)
-        if not m or sect in ("[Правила владельца]", "[Данные]", "[Монеты]", "[Периоды]") or m.group(1) not in keys or "нет в движке прогона" in ln:
+        if not m or sect in ("[Правила владельца]", "[Данные]", "[Монеты]", "[Периоды]") or "нет в движке прогона" in ln:
             continue
         k, v = m.groups()
-        if keys[k] == "s":
-            continue                      # фильтр признака: выкл. (—) — ключа нет
+        if k in debug:
+            continue                      # поле Debug без ключа set (je = e при jw > 0)
+        if k not in E.BY_KEY:
+            raise ValueError("конфиг: ключа %s нет в движке (Params::set): %s" % (k, ln.strip()))
+        if keys[k] == "s" or k in seen:
+            continue                      # фильтр признака: выкл. (—) — ключа нет; jw — поле входа и выхода, одно значение
+        seen.add(k)
         out.append("%s=%s" % (k, v))
     return " ".join(out)
 

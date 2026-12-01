@@ -1247,7 +1247,12 @@ impl Params {
             "ban" => self.sig.ban = b()?,
             "ap" => self.sig.ap = u8v()?,
             "pb" => self.sig.pb = b()?,
-            "fh" => self.sig.fr_h_min = (f * 60.0).round() as usize,
+            "fh" => {
+                if f < 0.0 {
+                    bail!("{key}={val}: ожидалось ≥ 0 (часы)");
+                }
+                self.sig.fr_h_min = (f * 60.0).round() as usize
+            }
             "fk" => self.sig.fr_k = u()?,
             "fm" => self.sig.fr_share = u()?,
             "fb" => self.sig.fr_b_pm = pm(f),
