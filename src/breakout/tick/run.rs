@@ -2,7 +2,8 @@
 
 use super::entry::{
     e1_decision, ek_decision, entry_at, entry_decision, first_take, lot2_decision, lot2_dist,
-    old_entry, with_slip, xb_decision, zone_top, EntryDec, EntryRej, Lot2Dec, LotFill,
+    lot2x_decision, old_entry, with_slip, xb_decision, zone_top, EntryDec, EntryRej, Lot2Dec,
+    LotFill,
 };
 use super::maker::{lot2_decision_mk, mk_decision};
 use super::plan::{exit_units, level_ctx, LevelCtx, TickOut};
@@ -225,7 +226,11 @@ fn entry_orders(
             TY_COND,
             s * trig,
             lots.1,
-            "e2 at level - d",
+            if ex.e2x_bp > 0 {
+                "e2x stop beyond level + X"
+            } else {
+                "e2 at level - d"
+            },
         );
         p.lot = 1;
         v.push(p);
@@ -621,6 +626,22 @@ pub fn run_tick(
                                     &mut tick_of,
                                     d2,
                                 )
+                            }
+                            Some(_) if ex.e2x_bp > 0 => {
+                                // TK-815 (`e2x`): второй лот — стоп-заявка на `L + X` за уровнем (X — bps цены уровня; 1 bp = 10 тысячных процента)
+                                let dx = lot2_dist(sg.lp, ex.e2x_bp * 10);
+                                let (l, m, why) = lot2x_decision(
+                                    src,
+                                    sym,
+                                    side,
+                                    sg,
+                                    ex,
+                                    (ms, p0),
+                                    t1.exit_ms,
+                                    dx,
+                                );
+                                l2_ord = Some((sg.lp + dx, l, m, why));
+                                l
                             }
                             Some(d2) => {
                                 let (l, m, why) =

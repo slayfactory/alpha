@@ -417,6 +417,7 @@ impl Display for FpExit<'_> {
             je_pm,
             jm,
             e2t,
+            e2x_bp,
             s2,
             e1t,
             tn_pct,
@@ -522,6 +523,10 @@ impl Display for FpExit<'_> {
         }
         if *w2_pct != 50 || *e2t != 0 || *s2 {
             d.field("w2_pct", w2_pct).field("e2t", e2t).field("s2", s2);
+        }
+        // TK-815: второй лот — стоп-заявка за уровнем, только при включении
+        if *e2x_bp != 0 {
+            d.field("e2x_bp", e2x_bp);
         }
         if *sm_pm != 0 {
             d.field("sm_pm", sm_pm);

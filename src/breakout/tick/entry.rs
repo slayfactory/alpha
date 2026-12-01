@@ -298,6 +298,76 @@ pub fn lot2_decision(
     (Lot2Dec::Cancel, lot1_exit_ms, "lot 1 closed first")
 }
 
+/// TK-815 (`e2x`): второй лот — стоп-заявка за уровнем (вместо лимитки `lot2_decision`): рыночный вход по ленте, когда сделка (любой стороны) прошла за уровень
+/// на `dx` единиц цены (`p ≥ L + dx`, рама), пока лот 1 открыт. Пересечение уровня не снимает заявку — оно условие срабатывания; не дошла до `L + dx` — лота 2 нет
+/// (`Cancel`, лот 1 закрыт раньше). Вход — `entry_at_ex` без проверки «за уровнем» (как `xb`): лот входит за уровнем по построению.
+#[allow(clippy::too_many_arguments)]
+pub fn lot2x_decision(
+    src: &dyn TradeSrc,
+    sym: &Sym,
+    side: Side,
+    sig: &TSig,
+    ex: &ExitCfg,
+    lot1: (i64, i64),
+    lot1_exit_ms: i64,
+    dx: i64,
+) -> (Lot2Dec, i64, &'static str) {
+    let (ms1, p1) = lot1;
+    if p1 >= sig.lp + dx {
+        return (
+            Lot2Dec::Fill {
+                ms: ms1,
+                p0: p1,
+                immediate: true,
+            },
+            ms1,
+            "immediate: lot 1 entry already beyond the e2x trigger",
+        );
+    }
+    let s = side.s();
+    let mut cur = Cursor::new(src, &sym.name, usize::from(sig.day), sig.idx as usize + 1);
+    while let Some((ms, px, _)) = cur.next_tick() {
+        if ms <= ms1 {
+            continue;
+        }
+        if ms >= lot1_exit_ms {
+            return (Lot2Dec::Cancel, lot1_exit_ms, "lot 1 closed first");
+        }
+        if s * px >= sig.lp + dx {
+            let t2 = ms + ex.lat_ms;
+            if t2 >= lot1_exit_ms {
+                return (
+                    Lot2Dec::Cancel,
+                    lot1_exit_ms,
+                    "lot 1 closed before the entry",
+                );
+            }
+            return match entry_at_ex(
+                src,
+                sym,
+                side,
+                (t2 / DAY_MS) as usize,
+                t2,
+                sig.lp,
+                ex,
+                false,
+            ) {
+                EntryDec::Fill { ms: m2, p0 } => (
+                    Lot2Dec::Fill {
+                        ms: m2,
+                        p0,
+                        immediate: false,
+                    },
+                    ms,
+                    "later: price went beyond the level by the e2x distance",
+                ),
+                _ => (Lot2Dec::Reject, ms, "rejected: no tape for the stop entry"),
+            };
+        }
+    }
+    (Lot2Dec::Cancel, lot1_exit_ms, "lot 1 closed first")
+}
+
 // ───────────────────────────── TK-660: вход по подтверждению E(k), опция `ek` ─────────────────────────────
 
 /// TK-660 (`ek`): приказ E(k) живёт столько от `сигнал + lat`, мс (60 мин, как повтор TK-617 / §13.55).
