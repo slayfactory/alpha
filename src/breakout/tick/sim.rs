@@ -154,7 +154,7 @@ pub fn sim_fill(
 /// чтения **выводится из `entry_ms`** (сутки входа, первая сделка со временем > `entry_ms` — двоичный поиск), а не берётся извне: ключ определяет ход целиком
 /// (условие C1 критика). Ход лота 2 — тот же вызов с `m2` / `q0` / `lot2_n` / `stop2`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn sim_fill_mem(
+pub(in crate::breakout) fn sim_fill_mem(
     src: &dyn TradeSrc,
     coin: &str,
     entry_ms: i64,

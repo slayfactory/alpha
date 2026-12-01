@@ -521,7 +521,7 @@ impl Params {
     }
 }
 
-fn pm(x: f64) -> i64 {
+pub(crate) fn pm(x: f64) -> i64 {
     (x * 1000.0).round() as i64
 }
 

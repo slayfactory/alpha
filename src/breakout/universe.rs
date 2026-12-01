@@ -12,7 +12,7 @@
 use super::data::Sym;
 use super::funnel::{self, FunLocal};
 use super::levels::Level;
-use super::params::{Params, PortCfg, SigCfg};
+use super::params::{pm, Params, PortCfg, SigCfg};
 use super::tick::squeeze_of;
 use super::tick::{
     mul_div, run_tick, signals_for_coin, RunOpts, TSig, TickCtr, TickResult, TickTrade, TradeSrc,
@@ -69,10 +69,6 @@ pub struct UniRec {
 
 pub fn on() -> bool {
     ON.load(Relaxed)
-}
-
-fn pm(x: f64) -> i64 {
-    (x * 1000.0).round() as i64
 }
 
 fn parse(s: &str) -> f64 {

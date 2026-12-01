@@ -542,7 +542,8 @@ fn write_outputs(dir: &std::path::Path, syms: &[Sym], side: Side, r: &PortResult
     Ok(())
 }
 
-fn mean(v: &[f64]) -> f64 {
+/// Среднее (пустой ряд — 0); общее у `breakout run` и `breakout tick` (TK-809, аудит D9: был дубль в `tick_cli`).
+pub(crate) fn mean(v: &[f64]) -> f64 {
     if v.is_empty() {
         0.0
     } else {
