@@ -14,7 +14,7 @@ for ln in open(f"{R}/featb/steps.log"):
     if m:
         d = feat.setdefault(m.group(1), [0.0, 0, 0]); d[0] += float(m.group(7)); d[1] = max(d[1], int(m.group(8))); d[2] += int(m.group(3))
 jn = {}
-for f in ("join_a.json", "join.json"):
+for f in ("join_a.json", "join_b.json", "join_c.json"):
     try:
         for w, v in json.load(open(f"{R}/featb/{f}")).items(): jn[w] = v["seconds"]
     except FileNotFoundError: pass
