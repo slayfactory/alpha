@@ -181,8 +181,12 @@ def main():
     dec = np.load(f"{OUT}/decisions.npz")
     r2m = cells["r2_x2"].merge(M[KEY + ["row"]], on=KEY, how="left")
     r2m["flagged"] = dec["flag_b"][r2m.row.values.astype(int)]
-    cause_b = {"rejected_by_kind": r2m[r2m.flagged].groupby("kind").usd.agg(["size", "sum"]).reset_index().to_dict("records"),
-               "kept_by_kind": r2m[~r2m.flagged].groupby("kind").usd.agg(["size", "sum"]).reset_index().to_dict("records")}
+    r2m["hour"] = ((r2m.sig_ms + np.array([L.t0_ms(w) for w in r2m.win])) // 3600000 % 24).astype(int)
+    rj = r2m[r2m.flagged]
+    cause_b = {"rejected_by_kind": rj.groupby("kind").usd.agg(["size", "sum"]).reset_index().to_dict("records"),
+               "kept_by_kind": r2m[~r2m.flagged].groupby("kind").usd.agg(["size", "sum"]).reset_index().to_dict("records"),
+               "rejected_by_coin": rj.groupby("sym").usd.agg(["size", "sum"]).sort_values("sum").head(8).reset_index().to_dict("records"),
+               "rejected_by_hour4": rj.assign(h4=rj.hour // 4 * 4).groupby("h4").usd.agg(["size", "sum"]).reset_index().to_dict("records")}
     j = cb["joined"]
     van = j[(j.u1 == 0) & (j.d1.isna())]
     app = j[(j.u0 == 0) & (j.d0.isna())]
