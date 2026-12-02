@@ -1,0 +1,1 @@
+# TK-836: exceptions of tools/translate_check.py. path<TAB>category<TAB>token<TAB>reason. One line removes ONE occurrence of the token from the difference lists.
