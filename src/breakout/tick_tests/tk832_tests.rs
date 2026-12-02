@@ -459,6 +459,17 @@ fn swb_touch_of_e_does_not_kill_and_the_level_lives_1440_minutes() {
 }
 
 #[test]
+fn swb_one_candidate_per_born_level_even_with_later_breaks() {
+    // вторая и третья минуты пробоя `E` того же рождённого уровня — кандидата не добавляют (одна сделка на уровень)
+    let mut c = swb_world();
+    set(&mut c, TP + 80, 99.9, 100.2, 99.85, 100.1);
+    set(&mut c, TP + 300, 99.9, 100.3, 99.85, 100.2);
+    let cs = cands(c, &swb_params("1"), Side::Long);
+    assert_eq!(cs.len(), 1, "{cs:?}");
+    assert_eq!(cs[0].t as usize, TP + 50);
+}
+
+#[test]
 fn swb_short_side_mirrors_long() {
     let l = cands(swb_world(), &swb_params("1"), Side::Long);
     let s = cands(mirror(&swb_world()), &swb_params("1"), Side::Short);

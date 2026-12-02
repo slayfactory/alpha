@@ -160,7 +160,9 @@ def robust():
                 rows.append({"id": vid(rg, v, 3), "regime": RG[rg], "period": per, "delta": d, "top3_new_usd": float(top3.sum()), "delta_wo_top3": d - float(top3.sum()),
                              "best_coin": cd.index[-1] if len(cd) else "", "best_coin_delta": float(cd.iloc[-1]) if len(cd) else 0.0, "delta_wo_best_coin": d - (float(cd.iloc[-1]) if len(cd) else 0.0),
                              "worst_coin": cd.index[0] if len(cd) else "", "worst_coin_delta": float(cd.iloc[0]) if len(cd) else 0.0,
-                             "best_day": str(G.PER_DAYS[per][j]), "best_day_delta": float(dv[j]), "delta_wo_best_day": d - float(dv[j])})
+                             "delta_wo_worst_coin": d - (float(cd.iloc[0]) if len(cd) else 0.0),
+                             "best_day": str(G.PER_DAYS[per][j]), "best_day_delta": float(dv[j]), "delta_wo_best_day": d - float(dv[j]),
+                             "worst_day": str(G.PER_DAYS[per][int(np.argmin(dv))]), "worst_day_delta": float(dv.min()), "delta_wo_worst_day": d - float(dv.min())})
     return pd.DataFrame(rows)
 
 
@@ -210,8 +212,22 @@ def orders(rg, v, pp):
     return pd.concat(fr, ignore_index=True) if fr else pd.DataFrame(columns=["sym", "level", "sig_ms", "stop_px", "place_px", "win"])
 
 
+def rtfills(rg, v, pp):
+    """first `rt` fill price of the position (lot 0): the return-to-level exit (short-orders.csv)."""
+    fr = []
+    for w in L.WIN:
+        f = f"{E.BATCH}/{w}/{vid(rg, v, pp)}/short-orders.csv"
+        if not os.path.exists(f):
+            continue
+        d = pd.read_csv(f, keep_default_na=False)
+        d = d[(d.lot == 0) & (d.event == "fill") & (d.role == "rt")].drop_duplicates(subset=["sym", "level", "sig_ms"])[["sym", "level", "sig_ms", "px_e8"]].rename(columns={"px_e8": "rt_px"})
+        d["win"] = w
+        fr.append(d)
+    return pd.concat(fr, ignore_index=True) if fr else pd.DataFrame(columns=["sym", "level", "sig_ms", "rt_px", "win"])
+
+
 def causes():
-    groups, newrows, byd, byc, funnel, ntr = [], [], [], [], [], []
+    groups, newrows, byd, byc, funnel, ntr, nkinds, chk, rtd = [], [], [], [], [], [], [], [], []
     for rg in RG:
         for pp in (3, 1):
             r0 = E.load(rg, "r0", pp)
@@ -225,7 +241,7 @@ def causes():
                 new, other, common_v = tv[is_new].copy(), tv[~is_new & ~key_v.isin(k0)], tv[~is_new & key_v.isin(k0)]
                 common_0, lost = r0[key_0.isin(kv)], r0[~key_0.isin(kv)]
                 od = orders(rg, v, pp)
-                new = new.merge(od, on=["win", "sym", "level", "sig_ms"], how="left")
+                new = new.merge(od, on=["win", "sym", "level", "sig_ms"], how="left").merge(rtfills(rg, v, pp), on=["win", "sym", "level", "sig_ms"], how="left")
                 new["delay_min"] = new.entry_min - new.ret_min
                 new["slip_e_bp"] = (new.e_px - new.entry_px_e8) / new.e_px * 1e4          # short: > 0 = entry below E (sold lower than the level)
                 new["slip_place_bp"] = (new.place_px - new.entry_px_e8) / new.place_px * 1e4  # entry against the proxy price at the placement
@@ -238,6 +254,30 @@ def causes():
                         fr.append(bool(np.nanmax(h[m + 1:m + 1 + k]) >= x.e_px) if m + 1 < len(h) else False)
                     new[f"fr{k}"] = fr
                 new["id"] = vid(rg, v, pp)
+                new["hold_min"] = new.exit_min - new.entry_min
+                if pp == 3:
+                    # the exits of the new trades by kind (rt = return to the level, trail, stop) and the engine-rule checks of the rows
+                    for per in ("A", "B"):
+                        nn_ = new[new.period == per]
+                        for k_, t in nn_.groupby("kind"):
+                            nkinds.append({"id": vid(rg, v, pp), "regime": RG[rg], "period": per, "kind": k_, "n": len(t), "usd": float(t.usd.sum()), "usd_mean": float(t.usd.mean()),
+                                           "hold_med_min": float(t.hold_min.median()), "hold_q90_min": float(t.hold_min.quantile(.9)), "fr1_share": float(t.fr1.mean()), "slipE_med": float(t.slip_e_bp.median())})
+                    # the rt exits of the new trades: the price loss split into the entry below E and the exit above E (bp of E), lot 0
+                    new["rt_above_e_bp"] = (new.rt_px - new.e_px) / new.e_px * 1e4
+                    new["rt_price_bp"] = (new.rt_px - new.entry_px_e8) / new.entry_px_e8 * 1e4
+                    for per in ("A", "B"):
+                        r_ = new[(new.period == per) & (new.kind == "rt") & new.rt_px.notna()]
+                        if len(r_):
+                            rtd.append({"id": vid(rg, v, pp), "regime": RG[rg], "period": per, "rt_n": len(r_), "rt_usd": float(r_.usd.sum()), "rt_usd_mean": float(r_.usd.mean()),
+                                        "entry_below_E_bp_mean": float(r_.slip_e_bp.mean()), "entry_below_E_bp_med": float(r_.slip_e_bp.median()),
+                                        "exit_above_E_bp_mean": float(r_.rt_above_e_bp.mean()), "exit_above_E_bp_med": float(r_.rt_above_e_bp.median()), "exit_above_E_bp_q90": float(r_.rt_above_e_bp.quantile(.9)),
+                                        "price_move_bp_mean": float(r_.rt_price_bp.mean()), "price_move_bp_med": float(r_.rt_price_bp.median()),
+                                        "price_loss_usd_mean": float((-r_.rt_price_bp * 1500 / 1e4).mean()), "rt_fill_share_above_E": float((r_.rt_px > r_.e_px).mean())})
+                    dup = new.groupby(["win", "sym", "level", "e_px", "ret_min"]).size()
+                    chk.append({"id": vid(rg, v, pp), "regime": RG[rg], "new_n": len(new), "levels": len(dup), "levels_with_2plus_trades": int((dup > 1).sum()),
+                                "entry_before_return": int((new.entry_min < new.ret_min).sum()), "entry_after_1440": int((new.delay_min > 1440).sum()),
+                                "entry_above_E": int((new.slip_e_bp < 0).sum()), "entry_above_E_min_bp": float(new.slip_e_bp.min()) if len(new) else np.nan,
+                                "slipE_ge_tol_share": float((new.slip_e_bp >= 1).mean()) if len(new) else np.nan, "no_orders_row": int(new.stop_px.isna().sum())})
                 if pp == 3:
                     ntr.append(new[["id", "win", "sym", "level", "sig_ms", "period", "case", "depth_m", "e_px", "entry_px_e8", "place_px", "stop_px", "ret_min", "entry_min", "exit_min", "kind", "usd",
                                     "delay_min", "slip_e_bp", "slip_place_bp", "stop_bp", "fr1", "fr5"]])
@@ -282,9 +322,9 @@ def causes():
                     f.update(dict(zip("pierced,no_return,returned,case_b,case_v,case_a,not_in_mask,too_deep,late,cand_minutes,signals".split(","), s1)))
                     f.update({"sig_" + k: x for k, x in zip("level_spent,coin_busy,coin_pause,global_pause,no_slots,no_outcome,traded".split(","), s2)})
                     funnel.append(f)
-    gr, nw, bc, bd, fu = (pd.DataFrame(x) for x in (groups, newrows, byc, byd, funnel))
+    gr, nw, bc, bd, fu, nk, ck, rd = (pd.DataFrame(x) for x in (groups, newrows, byc, byd, funnel, nkinds, chk, rtd))
     nt = pd.concat(ntr, ignore_index=True)
-    for nm, df in (("ps1136_groups", gr), ("ps1136_new", nw), ("ps1136_case", bc), ("ps1136_depth", bd), ("ps1136_funnel", fu), ("ps1136_newtrades", nt)):
+    for nm, df in (("ps1136_newkinds", nk), ("ps1136_checks", ck), ("ps1136_rtdecomp", rd), ("ps1136_groups", gr), ("ps1136_new", nw), ("ps1136_case", bc), ("ps1136_depth", bd), ("ps1136_funnel", fu), ("ps1136_newtrades", nt)):
         G.put(nm, df, E.DB)
     pd.set_option("display.width", 340, "display.max_columns", 80, "display.float_format", "{:.2f}".format)
     cols = ["id", "period", "group", "n", "sum_usd", "win_n", "win_avg", "loss_n", "loss_avg", "wl_ratio", "stops_n", "stops_usd", "stop_avg"]
