@@ -33,7 +33,7 @@ URL = re.compile(r'https?://[^\s)>\]`]+')
 COMMENT = re.compile(r'(^|\s)#\s(.*)$')
 COMMENT_TOK = re.compile(r'--[\w-]+|\$\{?\w+\}?')
 PLACEHOLDER = re.compile(r'<[^<>\s=][^<>\n]{0,60}>')
-ID = re.compile(r'(?<![\w/])(?:[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]{0,3})-(?:\d+(?:[.-]\d+)*|N{1,3}(?![\w])|(?=<))'
+ID = re.compile(r'(?<![\w/])(?:[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]{0,3})-(?:\d+(?:[.-]\d+)*|[NM]{1,3}(?![\w])|(?=<))'
                 r'|thr_[a-z0-9]+|(?<![\w])п\. ?\d+|(?<![\w])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w])')
 TOP = r'(?:kb|docs|src|tools|data|\.claude|\.github|playbooks|references|templates|scripts|memory|vendor|examples|fuzz|tests|\.autopilot|\.memory)'
 PATH = re.compile(r'(?<![\w/.])(?:~/|/)?(?:' + TOP + r'/[\w.\-<>*{}~$%]+(?:/[\w.\-<>*{}~$%]+)*/?'
@@ -148,6 +148,10 @@ def residual(rest):
     return out
 
 
+def unescape(t):
+    return re.sub(r'\\(.)', lambda m: {'n': chr(10), 't': chr(9)}.get(m.group(1), m.group(1)), t)
+
+
 def load_exceptions(path, fname):
     ex = collections.defaultdict(collections.Counter)
     used = []
@@ -159,7 +163,7 @@ def load_exceptions(path, fname):
             continue
         parts = ln.split('\t')
         if len(parts) >= 3 and parts[0] == path:
-            ex[parts[1]][parts[2]] += 1
+            ex[parts[1]][unescape(parts[2])[:200]] += 1
     return ex, used
 
 
@@ -188,8 +192,8 @@ def main(argv):
         for side, cnt in (('only in original', lost), ('only in translation', gained)):
             for tok, n in sorted(cnt.items()):
                 n_left = n
-                while n_left and exc[cat][tok] > 0:
-                    exc[cat][tok] -= 1
+                while n_left and exc[cat][tok[:200]] > 0:
+                    exc[cat][tok[:200]] -= 1
                     n_left -= 1
                     print(f'  [{cat}] exception applied ({side}): {tok[:100]!r}')
                 if n_left:

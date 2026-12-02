@@ -56,3 +56,27 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено	template phrase translated
 .claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено, если …; опровергнуто, если …; иначе — не ясно	template phrase translated
 .claude/skills/alpha-research/templates/protocol.md	quotes	поиск по шуму	template phrase translated
+kb/README.md	code	```markdown\n---\nid: TK-625\ntype: task\nstatus: done\ntitle: "Короткий заголовок"\ndate: 2026-11-20\nlinks: [P-42, docs/findings/отчёт.md]\nsupersedes: []\n---\nТело — Markdown. Ссылка на карточку в тексте: [	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new decision В-162 "В-162 — суть в одну строку"	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new task TK-630 "заголовок"	README examples, headings and phrases translated
+kb/README.md	code	```markdown\n---\nid: TK-625\ntype: task\nstatus: done\ntitle: "A short title"\ndate: 2026-11-20\nlinks: [P-42, docs/findings/report.md]\nsupersedes: []\n---\nThe body is Markdown. A link to a card in the text:	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new decision В-162 "В-162 — the essence in one line"	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new task TK-630 "title"	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Заменяет	README examples, headings and phrases translated
+kb/README.md	quotes	Заменяет	README examples, headings and phrases translated
+kb/README.md	quotes	Слово владельца	README examples, headings and phrases translated
+kb/README.md	quotes	Состояние	README examples, headings and phrases translated
+kb/README.md	quotes	Состояние	README examples, headings and phrases translated
+kb/README.md	quotes	Суть	README examples, headings and phrases translated
+kb/README.md	quotes	Частично заменена В-N	README examples, headings and phrases translated
+kb/README.md	quotes	в части …	README examples, headings and phrases translated
+kb/README.md	quotes	свалка	README examples, headings and phrases translated
+kb/README.md	quotes	Partially superseded by В-N	README examples, headings and phrases translated
+kb/README.md	residual	ё = е	the Cyrillic letters are the subject of the sentence
+kb/_templates/default.md	links	[[docs/findings/имя.md]]	example file name in a template translated
+kb/_templates/default.md	links	[[docs/findings/name.md]]	example file name in a template translated
+kb/_templates/task.md	links	[[docs/findings/имя.md]]	example file name in a template translated
+kb/_templates/task.md	links	[[docs/findings/name.md]]	example file name in a template translated
