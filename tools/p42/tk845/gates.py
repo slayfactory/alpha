@@ -39,20 +39,6 @@ def keyset(path):
     return set(zip(s.sym, s.level, s.sig_ms))
 
 
-def sim_simple(t, p=3):
-    """Pre-registered cap simulation: <= p open positions, one per coin, first come by entry time. t: rows with entry_ms, exit_ms, sym, usd."""
-    t = t.sort_values(["entry_ms", "sig_ms", "sym"], kind="stable")
-    open_, busy, take = [], set(), []
-    for i, r in zip(t.index, t.itertuples()):
-        open_ = [o for o in open_ if o[0] > r.entry_ms]
-        busy = {o[1] for o in open_}
-        if len(open_) >= p or r.sym in busy:
-            continue
-        open_.append((r.exit_ms, r.sym))
-        take.append(i)
-    return t.loc[take]
-
-
 def sim_engine_rules(t, p=3, cool_ms=300_000, m_stops=3, mm_ms=3_600_000, s_glob=4, w_ms=600_000, ww_ms=3_600_000):
     """Replica of the engine portfolio rules (tick/run.rs close_due / reject, reentry=0, busy=1) over candidate rows in signal order;
     rows without outcome (no_fill) are skipped like `rej[5]`. t: all candidate rows with sig_ms, dist_e8, sym, level, exit_ms, usd, stop, has_y."""
@@ -188,8 +174,6 @@ def main():
     bt["usd"] = bt.y_usd
     bt["entry_day"] = pd.to_datetime(bt.entry_ms + T0_MS, unit="ms").dt.date
     r2_sum = float(r2.usd[(r2.entry_day >= LO) & (r2.entry_day <= HI)].sum())
-    s1 = sim_simple(bt)
-    s1o = s1[(s1.entry_day >= LO) & (s1.entry_day <= HI)]
     bp2 = bp.copy()
     bp2["usd"] = bp2.y_usd
     bp2["stop"] = bp2.y_stop
@@ -201,13 +185,12 @@ def main():
     gb = {
         "r2_sum_usd_owned": r2_sum, "r2_trades_owned": int(((r2.entry_day >= LO) & (r2.entry_day <= HI)).sum()),
         "base_pass_rows_owned_days": int(len(bp)), "base_pass_rows_with_trade": int(len(bt)),
-        "simple_cap_sim": {"trades": int(len(s1o)), "sum_usd": float(s1o.usd.sum()), "gap_usd": float(s1o.usd.sum() - r2_sum), "gap_pct": float((s1o.usd.sum() - r2_sum) / abs(r2_sum) * 100) if r2_sum else None,
-                           "trades_in_common_with_R2": int(len(set(zip(s1o.sym, s1o.level, s1o.sig_ms)) & key_r2))},
         "engine_rule_replica_owned_days_only_rows": {"trades": int(len(s2o)), "sum_usd": float(s2o.usd.sum()), "gap_usd": float(s2o.usd.sum() - r2_sum), "gap_pct": float((s2o.usd.sum() - r2_sum) / abs(r2_sum) * 100) if r2_sum else None,
                                                      "rej_[consumed,busy,pause,gpause,cap,no_outcome]": rej2,
                                                      "trades_in_common_with_R2": int(len(set(zip(s2o.sym, s2o.level, s2o.sig_ms)) & key_r2))},
     }
-    gb["verdict_simple"] = "PASS" if gb["simple_cap_sim"]["gap_pct"] is not None and abs(gb["simple_cap_sim"]["gap_pct"]) <= 1.0 else "FAIL (gap printed as the bias)"
+    gb["verdict"] = "PASS" if gb["engine_rule_replica_owned_days_only_rows"]["gap_pct"] is not None and abs(gb["engine_rule_replica_owned_days_only_rows"]["gap_pct"]) <= 1.0 else "FAIL"
+    gb["note"] = "the simple simulation (<= 3 open, one per coin) was deleted on 03.12 (ruling 2): it was +78,6 % off on m02 (pilot, TK-845 card); the replica is the cap simulation of the study"
     OUT["gate_b"] = gb
     steps["gate_b_s"] = time.time() - t_all - steps["labels_and_flags_s"]
     # ---- tables

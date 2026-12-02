@@ -16,7 +16,9 @@ ENV = dict(os.environ, TK594_METRICS="/data/p42-tk600/metrics-all", TK594_PREMIU
 FULL = {k: pd.read_csv(f"{FEAT}/{k}.csv") for k in ("f12", "all", "tcount", "tsize", "tox")}
 KEY = pd.read_csv(f"{FEAT}/eps-key.csv"); POS = {int(r): i for i, r in enumerate(KEY.row_id)}
 SIG = pd.read_csv(f"{FEAT}/sigsx.csv", keep_default_na=False)
-PICKS = pd.read_csv(f"{G}/picks.csv").head(NR)
+SUF = os.environ.get("SUF", "")
+SKIP = set(filter(None, os.environ.get("SKIP", "").split(",")))  # dropped columns (not compared)
+PICKS = pd.read_csv(f"{G}/{os.environ.get('PICKS', 'picks.csv')}").head(NR)
 # f12.csv (and all.csv, one row per f12 row) is in (sym, level, sig_ms) order, NOT in eps-key order: join by key
 F12POS = {(a, int(b), int(c)): i for i, (a, b, c) in enumerate(zip(FULL["f12"].sym, FULL["f12"].level, FULL["f12"].sig_ms))}
 
@@ -55,7 +57,7 @@ def run(cmd, cwd):
 def cmp(full_row, new_row):
     bad = []
     for c in new_row.index:
-        if c == "ep_id" or c not in full_row.index:
+        if c == "ep_id" or c in SKIP or c not in full_row.index:
             continue
         a, b = full_row[c], new_row[c]
         try:
@@ -158,6 +160,6 @@ if __name__ == "__main__":
             lat.setdefault(k, []).append(v)
     latq = {k: {"p50": float(np.percentile(v, 50)), "p90": float(np.percentile(v, 90)), "max": max(v), "n": len(v)} for k, v in lat.items()}
     json.dump({"n_rows": len(res), "wall_s": time.time() - t0, "agg": agg, "lat_ms": latq, "errors": [(r["row_id"], r["errors"]) for r in res if r["errors"]][:20],
-               "n_err_rows": sum(1 for r in res if r["errors"])}, open(f"{G}/result.json", "w"), indent=1)
-    json.dump(res, open(f"{G}/rows.json", "w"))
+               "n_err_rows": sum(1 for r in res if r["errors"])}, open(f"{G}/result{SUF}.json", "w"), indent=1)
+    json.dump(res, open(f"{G}/rows{SUF}.json", "w"))
     print(json.dumps({"agg": agg, "err_rows": sum(1 for r in res if r["errors"])}, indent=1)[:3000])
