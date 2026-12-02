@@ -1,111 +1,111 @@
-# docs/findings — живые разборы
+# docs/findings — live analyses
 
-Здесь только живое (TK-640, 20.11.2026): на что ссылаются `AGENTS.md`, `docs/COMMANDS.md`, `docs/ARCHITECTURE.md`, протокол П-42 и `docs/research/freeze/`, `docs/plan/coord-handoff.md`, G-022 handoff, открытые карточки `kb/`, код `src/` и `tools/`, плюс разборы последних трёх дней. Остальное — [`docs/archive/findings/`](../archive/findings/) (пути те же, ссылки в репо поправлены).
+Only live material is here (TK-640, 20.11.2026): what is referenced by `AGENTS.md`, `docs/COMMANDS.md`, `docs/ARCHITECTURE.md`, the П-42 protocol and `docs/research/freeze/`, `docs/plan/coord-handoff.md`, the G-022 handoff, open `kb/` cards, the code `src/` and `tools/`, plus the analyses of the last three days. The rest is in [`docs/archive/findings/`](../archive/findings/) (the paths are the same, the links in the repo are fixed).
 
-Уборка заново: `python tools/findings_archive.py plan` (что живое и почему) → `apply` (git mv + правка ссылок) → `check` (битые ссылки). Новый разбор — строкой сюда.
+Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) → `apply` (git mv + fixing the links) → `check` (broken links). A new analysis — as a line here.
 
-105 записей верхнего уровня (файлы и каталоги); TK-820 (02.12.2026) перенёс в `docs/archive/findings/` ещё 48 записей и 76 файлов `p42-titration-coverage-2026-11-22/` (остались `search-values.json`, `t681/volq681.json` — читают тесты `tools/p42/`), крупные таблицы (> 1 МБ) — на Storage Box `alpha/docs-data/…`, в дереве `*.where.md`. Остаётся то, на что ссылается код (`src/`, живые `tools/`), решение `kb/decision/`, живой док, открытая карточка, каталог признаков `tools/p42/ml_features.json` или разбор свежее 29.11.
+105 top-level entries (files and directories); TK-820 (02.12.2026) moved to `docs/archive/findings/` another 48 entries and 76 files of `p42-titration-coverage-2026-11-22/` (`search-values.json`, `t681/volq681.json` remained — they are read by the `tools/p42/` tests), large tables (> 1 MB) — to the Storage Box `alpha/docs-data/…`, in the tree `*.where.md`. What remains is what is referenced by the code (`src/`, live `tools/`), a decision of `kb/decision/`, a live doc, an open card, the feature catalog `tools/p42/ml_features.json` or an analysis fresher than 29.11.
 
-- [arb-holding-stay-protocol-2026-11-17.md](arb-holding-stay-protocol-2026-11-17.md) — arb-holding: «разошлись и остались» против «расходятся и сходятся» — протокол замера (G-023, TK-534 v4 → v5), 17.11.2026 · 2026-11-17
-- [archive-compression-2026-09-15.md](archive-compression-2026-09-15.md) — Архивация закрытых суток: сколько реально даёт сжатие (2026-09-15) · 2026-09-15
-- [audit-2026-09-18.md](audit-2026-09-18.md) — Аудит 2026-09-18: корректность A8/B5 и семь осей по списку владельца · 2026-09-18
-- [backtest-optimization-2026-09-26.md](backtest-optimization-2026-09-26.md) — Оптимизация бэктеста и конвейера счёта — рычаги с замером, 2026-09-26 (T-15) · 2026-09-26
-- [backtest-speed-2026-09-18.md](backtest-speed-2026-09-18.md) — Скорость бэктестера: замер и план ускорения (2026-09-18) · 2026-09-18
-- [bingx-collector-2026-11-13.md](bingx-collector-2026-11-13.md) — G-022: коллектор BingX на Rust-ядре — адаптер, лестница, приёмка (13.11.2026) · 2026-11-13
-- [bingx-load-sensitivity-2026-11-17.md](bingx-load-sensitivity-2026-11-17.md) — BingX: чувствительность `queue_lag` к нагрузке хоста — узкое место, правка, проверка пути (TK-580, 17.11.2026) · 2026-11-17
-- [bingx-ws-prep-2026-11-12.md](bingx-ws-prep-2026-11-12.md) — G-022: подготовка BingX USDT-M swap (без боевого запуска) — лимиты, пул, каналы → формат, проба (12.11.2026) · 2026-11-12
-- [binlog-format-2026-09-13.md](binlog-format-2026-09-13.md) — Что лежит в бинлоге и за что платятся байты (2026-09-13) · 2026-09-13
-- [cellhash-map-2026-10-11.csv](cellhash-map-2026-10-11.csv) — таблица · 2026-10-11
-- [collect-followups-deploy-2026-11-16.md](collect-followups-deploy-2026-11-16.md) — G-022: выкладка доработок коллекторов (follow-ups v2) в бой (16.11.2026) · 2026-11-16
-- [collect-gap-audit-2026-11-16.md](collect-gap-audit-2026-11-16.md) — G-022: аудит дыр сбора «символ × минута» против REST (13–15.11.2026) · 2026-11-16
-- [collect-pool-fix-2026-11-16.md](collect-pool-fix-2026-11-16.md) — G-022: пул-фикс коллекторов — живой пул, топ-10, бюджет подключений (16.11.2026) · 2026-11-16
-- [collector-2026-09-12.md](collector-2026-09-12.md) — Коллектор: горячий путь записи «до → после» — таск 24, 2026-09-12 · 2026-09-12
-- [collector-health-format-2026-11-11.md](collector-health-format-2026-11-11.md) — Формат health.json коллекторов G-022 (TK-529, для согласования с TK-527) · 2026-11-11
-- [depth-200-ab-2026-09-15.md](depth-200-ab-2026-09-15.md) — Глубина стакана: `.50` против `.200` — живой A/B (2026-09-15) · 2026-09-15
-- [design-audit-2026-09-22.md](design-audit-2026-09-22.md) — Аудит дизайна стратегии «отскок» и проверка Jev (TypeSafe) — 2026-09-22 · 2026-09-22
-- [family-titrate-2026-09-25.txt](family-titrate-2026-09-25.txt) — текст · 2026-09-25
-- [g022-integrate-2026-11-12.md](g022-integrate-2026-11-12.md) — G-022: слияние Binance + Bybit на общем ядре — отчёт 12.11 (остановлено по слову владельца) · 2026-11-12
-- [g022-prep-3-tools](g022-prep-3-tools/) — каталог, 10 файлов · 2026-11-12
-- [gate-ws-prep-2026-11-15.md](gate-ws-prep-2026-11-15.md) — G-022: подготовка Gate USDT-M фьючерсы (без боевого запуска) — лимиты, пул, каналы → формат, проба (15.11.2026) · 2026-11-15
-- [health-red-review-2026-11-16.md](health-red-review-2026-11-16.md) — Проверка отчёта «Красные слоты» — классы A и C (16.11.2026) · 2026-11-16
-- [health-red-slots-2026-11-16.md](health-red-slots-2026-11-16.md) — Красные слоты страницы здоровья за сутки — причины (16.11.2026) · 2026-11-16
-- [hft-underground-2026-09-16.md](hft-underground-2026-09-16.md) — HFT Underground → что берём в alpha (2026-09-16) · 2026-09-16
-- [hftbacktest-partialfill-fix-2026-09-20.md](hftbacktest-partialfill-fix-2026-09-20.md) — Крейт hftbacktest 0.9.4: баг `PartialFillExchange` и локальная правка (F3/F4 этапа F, 2026-09-20) · 2026-09-20
-- [intra-hour-validation-design-2026-10-03.md](intra-hour-validation-design-2026-10-03.md) — Валидация внутри часа — дизайн `lob validate` (TK-038, В-169) — 03.10.2026 · 2026-10-03
-- [latency-2026-09-19.md](latency-2026-09-19.md) — Задержки торгового пути — живые прогоны `lob latency` (2026-09-19): сервер Сингапур и ноутбук владельца · 2026-09-19
-- [loss-days-2026-09-25.md](loss-days-2026-09-25.md) — Убыточные дни главного варианта — разбор по месяцам (2026-09-25) · 2026-09-25
-- [okx-ws-prep-2026-11-12.md](okx-ws-prep-2026-11-12.md) — G-022: подготовка OKX (без боевого запуска) — лимиты, пул, каналы → формат, проба (12.11.2026) · 2026-11-12
-- [p07-h9r-h14-2026-09-27.md](p07-h9r-h14-2026-09-27.md) — П-07 §13 поправка 3: H9р (запрет повтора после неудачи) и H14 (номер подхода) — отчёт (2026-09-27) · 2026-09-27
-- [p07-stage12-2026-09-27.json](p07-stage12-2026-09-27.json) — данные · 2026-09-27
-- [p07-stage12-2026-09-27.md](p07-stage12-2026-09-27.md) — П-07 — чтение ступени 2 (Г-85а): база, H6, H7, H2 + H9/H10 — решение А/Б/В · 2026-09-27
-- [p42-bookdepth-g1-2026-11-18.md](p42-bookdepth-g1-2026-11-18.md) — П-42 §13.21, ворота G-B1: к какому моменту относится метка `timestamp` строки `bookDepth` (TK-595, 18.11.2026) · 2026-11-18
-- [p42-breakout-history-r2-2026-11-20.md](p42-breakout-history-r2-2026-11-20.md) — Лонг-история и шорт-история монеты для сделок обеих сторон; обратный фильтр лонга (П-42 §13.33, TK-633) — отчёт, 20.11.2026 · 2026-11-20
-- [p42-coin-as-feature-2026-11-20](p42-coin-as-feature-2026-11-20/) — каталог, 9 файлов · 2026-11-20
-- [p42-coin-as-feature-2026-11-20.md](p42-coin-as-feature-2026-11-20.md) — П-42: монета как признак — класс, оборот, возраст, волатильность, связь с рынком и кластером (TK-636, §13.35) — 20.11.2026 · 2026-11-20
-- [p42-coin-breakability-2026-11-18.md](p42-coin-breakability-2026-11-18.md) — Пробиваемость монеты как признак и исключение монет, которые исторически не пробиваются: отчёт по П-42 §13.26 (18.11.2026, TK-604) · 2026-11-18
-- [p42-engine-speedup-2026-11-25.md](p42-engine-speedup-2026-11-25.md) — П-42 (TK-706): ускорение движка `breakout tick` — где время, рычаги, дублирование ходов (21×), пред-компоновка веера, оценка со стеком (В-184) · 2026-11-25
-- [p42-flow-deriv-2026-11-18.md](p42-flow-deriv-2026-11-18.md) — П-42 §13.20 (TK-594): поток сделок и производные метрики → тот же CatBoost; отложенный август (18.11.2026) · 2026-11-18
-- [p42-impulse-flow-on-history-2026-11-20](p42-impulse-flow-on-history-2026-11-20/) — каталог, 13 файлов · 2026-11-20
-- [p42-impulse-flow-on-history-2026-11-20.md](p42-impulse-flow-on-history-2026-11-20.md) — Импульсные и сделочные признаки поверх истории пробоев (П-42 §13.34, TK-634) — отчёт, 20.11.2026 · 2026-11-20
-- [p42-level-breakout-v2-2026-11-14.md](p42-level-breakout-v2-2026-11-14.md) — П-42 версия 2 (универсум ≥ $12 млн, 566 монет; вход и выходы по сделкам Binance): пробой часового уровня, лонг и шорт отдельно — отчёт (14.11.2026) · 2026-11-14
-- [p42-pairs-core-2026-11-18.md](p42-pairs-core-2026-11-18.md) — П-42 §13.18: пары признаков → ядро → CatBoost → отложенные сутки — отчёт (18.11.2026, TK-592) · 2026-11-18
-- [p42-per-coin-month](p42-per-coin-month/) — каталог, 3 файлов · 2026-11-14
-- [p42-r2-trades-audit](p42-r2-trades-audit/) — каталог, 8 файлов: разбор каждой из 549 сделок R2 (01.01–24.09 и 25–29.11), 5 ответов владельцу на сделку; свод — kb TK-797 · 2026-11-30
-- [p42-retitration-2026-11-18.md](p42-retitration-2026-11-18.md) — П-42 §13.21 (TK-595, В-160): перетитровка стопа и параметров на текущей конфигурации — итог · 2026-11-18
-- [p42-retitration-labels-2026-11-18.md](p42-retitration-labels-2026-11-18.md) — П-42 §13.21 (TK-595): стадия меток — признаки сетапа по метке O3 на половине A (18.11.2026) · 2026-11-18
-- [p42-signal-features-2026-11-17.md](p42-signal-features-2026-11-17.md) — П-42 §13.17: признаки подхода к уровню и «где пошло в пробой» — отчёт (17.11.2026, TK-588) · 2026-11-17
-- [p42-speed-2026-11-18](p42-speed-2026-11-18/) — каталог, 13 файлов · 2026-11-18
-- [p42-stats-and-outsiders-2026-11-14.md](p42-stats-and-outsiders-2026-11-14.md) — П-42 (пробой часового уровня): обычная торговая статистика и полные списки аутсайдеров, лонг и шорт отдельно (14.11.2026) · 2026-11-14
-- [p42-successful-breakouts-2026-11-19.md](p42-successful-breakouts-2026-11-19.md) — Признак «число минимально успешных пробоев монеты» (П-42 §13.32, TK-625) — отчёт, 20.11.2026 · 2026-11-19
-- [p42-toxic-flow-2026-11-18.md](p42-toxic-flow-2026-11-18.md) — П-42 §13.25 (TK-600): токсичный поток сделок + поток и производные TK-594 как набор X к целям TK-598 — этап 1 (18.11.2026) · 2026-11-18
-- [p42-tradecount-size-2026-11-20.md](p42-tradecount-size-2026-11-20.md) — П-42 §13.37 (TK-639): число сделок за 6 и 12 ч и средний размер сделки — 20.11.2026 · 2026-11-20
-- [p42-turnover-grid-2026-11-20](p42-turnover-grid-2026-11-20/) — Приложение: все клетки (TK-638, §13.36) · 2026-11-20
-- [p42-turnover-grid-2026-11-20.md](p42-turnover-grid-2026-11-20.md) — П-42 §13.36 (TK-638): титровка оборота D × H и числа сделок — 20.11.2026 · 2026-11-20
-- [practitioners-2026-09-13.md](practitioners-2026-09-13.md) — Практики отскоков от плотностей — что говорят два трейдера и что из этого измеримо · 2026-09-13
-- [rbuild-queue-md5-2026-11-19.md](rbuild-queue-md5-2026-11-19.md) — TK-614 — очередь rbuild, установка бинарей по содержимому, место на Софии (19.11.2026) · 2026-11-19
-- [recording-2026-09-11.md](recording-2026-09-11.md) — Экономность записи пула — таск 20, 2026-09-11 · 2026-09-11
-- [rust-max-plan-2026-11-18.md](rust-max-plan-2026-11-18.md) — TK-609: максимум Rust в счёте П-42 — опись Python и план портов (18.11.2026) · 2026-11-18
-- [p42-features-2026-11-22.md](p42-features-2026-11-22.md) — П-42 — опись всех признаков: 94 ключа движка и около 160 столбцов таблицы, база и участие в переборе · 2026-11-22
-- [p42-titration-coverage-2026-11-22.md](p42-titration-coverage-2026-11-22.md) — П-42 — что титровалось: 94 ключа и 157 столбцов, статус (текущая база / устарело / никогда), где и вердикт (TK-680; данные — `p42-titration-coverage-2026-11-22/`) · 2026-11-22
-- [p42-titration-coverage-2026-11-23/audit.json](p42-titration-coverage-2026-11-23/audit.json) — П-42 — значения осей и столбцов в строках перебора c539 (TK-696; питает `tools/p42/test_tk606.py`, правка «Перебор» вкладки «Признаки») · 2026-11-23
-- [p42-features-audit-2026-11-22.md](p42-features-audit-2026-11-22.md) — П-42 — опись связей признаков № 1–251: дубли, связи, конфликты ключей, вердикт (TK-682) · 2026-11-22
-- [srv-offload-2026-11-22.md](srv-offload-2026-11-22.md) — TK-675 — диск srv 22.11: свободно 37,1 → 99 ГиБ, 45 путей сверены на Storage Box · 2026-11-22
-- [steamdeck-throughput-2026-09-26.md](steamdeck-throughput-2026-09-26.md) — Что ограничивает скорость счёта на Steam Deck — замер, 2026-09-26 · 2026-09-26
-- [t21-metrics-canon-2026-09-27.md](t21-metrics-canon-2026-09-27.md) — T-21 (У4/У5/У6): опись счёта и канонические определения — до пересчёта (2026-09-27) · 2026-09-27
-- [tk014-design-2026-09-28.md](tk014-design-2026-09-28.md) — TK-014: Г-55 как правило выхода — дизайн кода (Инженер, 28.09) · 2026-09-28
-- [tk024-pool-inventory-2026-10-02.csv](tk024-pool-inventory-2026-10-02.csv) — таблица · 2026-10-02
-- [tk025-design-2026-10-02.md](tk025-design-2026-10-02.md) — TK-025: пакет признаков R1 (колонки кэша подходов) — дизайн и договор (Инженер, 02.10) · 2026-10-02
-- [tk527-binance-ws-2026-11-11.md](tk527-binance-ws-2026-11-11.md) — TK-527 (G-022, шаг 1): коллектор Binance USD-M по вебсокету — итоговый отчёт (редакция 12.11) · 2026-11-11
-- [verify-gate-v177-2026-10-04.csv](verify-gate-v177-2026-10-04.csv) — таблица · 2026-10-04
-- [verify-gate-v177-2026-10-04.md](verify-gate-v177-2026-10-04.md) — Гейт по признакам порчи (В-177, В-179) — пул v171b, версия 4 (вердикт = (б), В-181), 04.10.2026 · 2026-10-04
-- [video-batch2-features-2026-11-29.csv](video-batch2-features-2026-11-29.csv) — таблица · 2026-11-29
-- [video-batch2-features-2026-11-29.md](video-batch2-features-2026-11-29.md) — Видео пачки 2 (7 роликов Tiger.com): пул признаков и связь с базой П-42 (TK-757, 29.11.2026) · 2026-11-29
-- [p42-trade-groups-2026-11-22](p42-trade-groups-2026-11-22/) — Приложение: TK-685 (tables.md, paths.png, auc-diag.png, prereg-13.76.md, amend-1.md, amend-2.md) · 2026-11-22
-- [grid-minutes-2026-11-28.md](grid-minutes-2026-11-28.md) — TK-729: грид на минутках c539 (C0 + бот MR: OU, Калман, датчик срыва) — «плюса нет»; C0 −90 / −87 тыс. $, лучший MR −0,3 тыс. $; абляции; корзина монет, карта денег, слои позиции (TK-730) — корзины и слоя нет · 2026-11-28
-- [p42-trade-review-0221-2026-11-30.md](p42-trade-review-0221-2026-11-30.md) — П-42 (TK-780): разбор 83 сделок прогона fx300rk-jw33-0221 — числа, картинки, категории; rt по одному отпечатку (47 из 56 < 5 с), два стопа без касания = −25,41 $ · 2026-11-30
-- [p42-losers-audit-0221-2026-11-30.md](p42-losers-audit-0221-2026-11-30.md) — П-42 (TK-784): все 83 сделки fx300rk-jw33-0221 по классам и МПП / МПУ; «не должно быть» 34 (Σ −3,35 $) = снимаемые `kd`, выход тянет 8 (−6,06 $), rt после выхода ещё 159 bps за 60 мин · 2026-11-30
-- [p42-situational-stop-2026-11-30.md](p42-situational-stop-2026-11-30.md) — П-42 (TK-786): ситуационный стоп на 83 сделках fx300rk-jw33-0221; lo24 ≥ 10 % → выход при > 3 NATR против за 10 мин: М1 Δ 0, М2 +20,60 $ (#54, #58), просадка 28,08 → 7,47 $; 90 настроек, найдено на этих данных · 2026-11-30
-- [p42-adaptive-trail-design-2026-11-30.md](p42-adaptive-trail-design-2026-11-30.md) — П-42 (TK-799): адаптивный трейл — 10 механизмов, сетка и объём по тейкам, ключи `tw` в движке (гейт байт в байт), замер PS-1099: кандидаты W3 / S1 / C14 +8…+12 $, на 2 сделках · 2026-11-30
-- [p42-trail-oos-2026-12-01.md](p42-trail-oos-2026-12-01.md) — П-42 (TK-801): трейл S1 / C14 / W3 вне отбора (01.01–24.09, исправленный движок) — все три не держат: ΔΣ −76,35 / −6,20 / −17,40 $; трейл R2 по умолчанию · 2026-12-01
-- [p42-graph-v1-2026-11-29.md](p42-graph-v1-2026-11-29.md) — П-42 (TK-776 S0): `graph.json` v1 — все ключи движка в 20 макроблоках, `--graph` движка и `review_loop.sh --graph`; G0: прогон fx300rk по графу побайтно равен прогону по ключам · 2026-11-29
-- [project-audit-2026-11-29.md](project-audit-2026-11-29.md) — аудит проекта TK-762: 27 находок, план 6 веток
-- [p42-r2-stops-2026-12-01.md](p42-r2-stops-2026-12-01.md) — TK-789: 26 стопов 4 % R2 на 01.01–24.09 (−862 $), ход против до тейка, 30 защит — ни одна не обходит рабочие.
-- [p14-axes-hyp_axes-2026-10-11.csv](p14-axes-hyp_axes-2026-10-11.csv) — данные · 2026-10-11
-- [p14-axes-params-2026-10-11.csv](p14-axes-params-2026-10-11.csv) — данные · 2026-10-11
-- [p14-axes-rules-2026-10-11.csv](p14-axes-rules-2026-10-11.csv) — данные · 2026-10-11
-- [p14-axes-stacks-2026-10-11.csv](p14-axes-stacks-2026-10-11.csv) — данные · 2026-10-11
-- [p42-axis-influence-2026-11-23.md](p42-axis-influence-2026-11-23.md) — П-42 · влияние осей (TK-689) — перенесено в БД (TK-693, В-179) · 2026-11-23
-- [p42-bank-round1-2026-11-21.md](p42-bank-round1-2026-11-21.md) — П-42, банк гипотез, раунд 1 (TK-668): разворот после `rt`, место до уровня, место цены, шок BTC, встречный сигнал, новые источники уровней — 21.11.2026 · 2026-11-21
-- [p42-exit-px/](p42-exit-px/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-honest-universe-2026-11-19/](p42-honest-universe-2026-11-19/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-lmk2-forward-2026-11-20/](p42-lmk2-forward-2026-11-20/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-lmk2-forward-2026-11-20.md](p42-lmk2-forward-2026-11-20.md) — П-42: мейкер-вход лонга `L_mk2` — своё место в проверке вперёд (TK-641, 20.11.2026) · 2026-11-20
-- [p42-q3-trades-review/](p42-q3-trades-review/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-r2-losers-deep/](p42-r2-losers-deep/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-r2-losers-deep-2026-11-30.md](p42-r2-losers-deep-2026-11-30.md) — П-42 R2: каждая минусовая сделка — механизм, ошибки движка, бессмысленные и «дурацкие» (TK-798, 30.11.2026) · 2026-11-30
-- [p42-regime-fresh-look-2026-11-27.md](p42-regime-fresh-look-2026-11-27.md) — П-42: режимы — свежий взгляд и план (27.11.2026) · 2026-11-27
-- [p42-stage-a-step-4-2026-11-28.md](p42-stage-a-step-4-2026-11-28.md) — П-42 этап A, шаг 4: чистка признаков и меток (TK-728, 2026-11-28) · 2026-11-28
-- [p42-tk697-trader-features-2026-11-23/](p42-tk697-trader-features-2026-11-23/) — каталог-приложение к одноимённому разбору или рабочие входы кода (TK-820)
-- [p42-tk800-engine-fixes-2026-12-01.md](p42-tk800-engine-fixes-2026-12-01.md) — TK-800: исправления движка R2 и базы 0221 — счёт по периодам и месяцам · 2026-12-01
-- [practitioners-vs-r2-2026-12-02.md](practitioners-vs-r2-2026-12-02.md) — П-42: практики против R2 — таблица «практик говорит / R2 делает / расхождение / что проверить», 26 строк (TK-826, 02.12.2026) · 2026-12-02
-- [roadmap-2026-09-17.md](roadmap-2026-09-17.md) — План развития до торговли и фича «сила плотности» (этап 4, 2026-09-17) · 2026-09-17
+- [arb-holding-stay-protocol-2026-11-17.md](arb-holding-stay-protocol-2026-11-17.md) — arb-holding: «diverged and stayed» versus «diverge and converge» — measurement protocol (G-023, TK-534 v4 → v5), 17.11.2026 · 2026-11-17
+- [archive-compression-2026-09-15.md](archive-compression-2026-09-15.md) — Archiving of closed days: how much compression really gives (2026-09-15) · 2026-09-15
+- [audit-2026-09-18.md](audit-2026-09-18.md) — Audit 2026-09-18: correctness of A8/B5 and seven axes from the owner's list · 2026-09-18
+- [backtest-optimization-2026-09-26.md](backtest-optimization-2026-09-26.md) — Optimization of the backtest and the computation pipeline — levers with measurements, 2026-09-26 (T-15) · 2026-09-26
+- [backtest-speed-2026-09-18.md](backtest-speed-2026-09-18.md) — Backtester speed: measurement and speedup plan (2026-09-18) · 2026-09-18
+- [bingx-collector-2026-11-13.md](bingx-collector-2026-11-13.md) — G-022: BingX collector on the Rust core — adapter, ladder, acceptance (13.11.2026) · 2026-11-13
+- [bingx-load-sensitivity-2026-11-17.md](bingx-load-sensitivity-2026-11-17.md) — BingX: sensitivity of `queue_lag` to the host load — bottleneck, fix, path check (TK-580, 17.11.2026) · 2026-11-17
+- [bingx-ws-prep-2026-11-12.md](bingx-ws-prep-2026-11-12.md) — G-022: BingX USDT-M swap preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
+- [binlog-format-2026-09-13.md](binlog-format-2026-09-13.md) — What lies in the binlog and what the bytes are paid for (2026-09-13) · 2026-09-13
+- [cellhash-map-2026-10-11.csv](cellhash-map-2026-10-11.csv) — table · 2026-10-11
+- [collect-followups-deploy-2026-11-16.md](collect-followups-deploy-2026-11-16.md) — G-022: deployment of the collector follow-ups (follow-ups v2) to production (16.11.2026) · 2026-11-16
+- [collect-gap-audit-2026-11-16.md](collect-gap-audit-2026-11-16.md) — G-022: audit of the collection holes «symbol × minute» against REST (13–15.11.2026) · 2026-11-16
+- [collect-pool-fix-2026-11-16.md](collect-pool-fix-2026-11-16.md) — G-022: collector pool fix — live pool, top-10, connection budget (16.11.2026) · 2026-11-16
+- [collector-2026-09-12.md](collector-2026-09-12.md) — Collector: hot write path «before → after» — task 24, 2026-09-12 · 2026-09-12
+- [collector-health-format-2026-11-11.md](collector-health-format-2026-11-11.md) — Format of health.json of the G-022 collectors (TK-529, for agreement with TK-527) · 2026-11-11
+- [depth-200-ab-2026-09-15.md](depth-200-ab-2026-09-15.md) — Order book depth: `.50` versus `.200` — live A/B (2026-09-15) · 2026-09-15
+- [design-audit-2026-09-22.md](design-audit-2026-09-22.md) — Audit of the design of the «bounce» strategy and the Jev check (TypeSafe) — 2026-09-22 · 2026-09-22
+- [family-titrate-2026-09-25.txt](family-titrate-2026-09-25.txt) — text · 2026-09-25
+- [g022-integrate-2026-11-12.md](g022-integrate-2026-11-12.md) — G-022: merge of Binance + Bybit on the shared core — report 12.11 (stopped at the owner's word) · 2026-11-12
+- [g022-prep-3-tools](g022-prep-3-tools/) — directory, 10 files · 2026-11-12
+- [gate-ws-prep-2026-11-15.md](gate-ws-prep-2026-11-15.md) — G-022: preparation of Gate USDT-M futures (without a production launch) — limits, pool, channels → format, probe (15.11.2026) · 2026-11-15
+- [health-red-review-2026-11-16.md](health-red-review-2026-11-16.md) — Check of the report «Red slots» — classes A and C (16.11.2026) · 2026-11-16
+- [health-red-slots-2026-11-16.md](health-red-slots-2026-11-16.md) — Red slots of the health page over a day — causes (16.11.2026) · 2026-11-16
+- [hft-underground-2026-09-16.md](hft-underground-2026-09-16.md) — HFT Underground → what we take into alpha (2026-09-16) · 2026-09-16
+- [hftbacktest-partialfill-fix-2026-09-20.md](hftbacktest-partialfill-fix-2026-09-20.md) — Crate hftbacktest 0.9.4: the `PartialFillExchange` bug and a local fix (F3/F4 of stage F, 2026-09-20) · 2026-09-20
+- [intra-hour-validation-design-2026-10-03.md](intra-hour-validation-design-2026-10-03.md) — Intra-hour validation — design of `lob validate` (TK-038, В-169) — 03.10.2026 · 2026-10-03
+- [latency-2026-09-19.md](latency-2026-09-19.md) — Latencies of the trading path — live runs of `lob latency` (2026-09-19): the Singapore server and the owner's laptop · 2026-09-19
+- [loss-days-2026-09-25.md](loss-days-2026-09-25.md) — Losing days of the main variant — analysis by months (2026-09-25) · 2026-09-25
+- [okx-ws-prep-2026-11-12.md](okx-ws-prep-2026-11-12.md) — G-022: OKX preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
+- [p07-h9r-h14-2026-09-27.md](p07-h9r-h14-2026-09-27.md) — П-07 §13 amendment 3: H9р (ban on a repeat after a failure) and H14 (approach number) — report (2026-09-27) · 2026-09-27
+- [p07-stage12-2026-09-27.json](p07-stage12-2026-09-27.json) — data · 2026-09-27
+- [p07-stage12-2026-09-27.md](p07-stage12-2026-09-27.md) — П-07 — reading of step 2 (Г-85а): base, H6, H7, H2 + H9/H10 — decision А/Б/В · 2026-09-27
+- [p42-bookdepth-g1-2026-11-18.md](p42-bookdepth-g1-2026-11-18.md) — П-42 §13.21, gate G-B1: to which moment the label `timestamp` of the `bookDepth` row refers (TK-595, 18.11.2026) · 2026-11-18
+- [p42-breakout-history-r2-2026-11-20.md](p42-breakout-history-r2-2026-11-20.md) — Long history and short history of the coin for trades of both sides; the reverse filter of the long (П-42 §13.33, TK-633) — report, 20.11.2026 · 2026-11-20
+- [p42-coin-as-feature-2026-11-20](p42-coin-as-feature-2026-11-20/) — directory, 9 files · 2026-11-20
+- [p42-coin-as-feature-2026-11-20.md](p42-coin-as-feature-2026-11-20.md) — П-42: coin as a feature — class, turnover, age, volatility, relation to the market and to the cluster (TK-636, §13.35) — 20.11.2026 · 2026-11-20
+- [p42-coin-breakability-2026-11-18.md](p42-coin-breakability-2026-11-18.md) — Breakability of a coin as a feature and exclusion of coins that historically do not break out: report on П-42 §13.26 (18.11.2026, TK-604) · 2026-11-18
+- [p42-engine-speedup-2026-11-25.md](p42-engine-speedup-2026-11-25.md) — П-42 (TK-706): speedup of the `breakout tick` engine — where the time goes, levers, duplication of moves (21×), pre-layout of the fan, estimate with a stack (В-184) · 2026-11-25
+- [p42-flow-deriv-2026-11-18.md](p42-flow-deriv-2026-11-18.md) — П-42 §13.20 (TK-594): trade flow and derived metrics → the same CatBoost; the deferred August (18.11.2026) · 2026-11-18
+- [p42-impulse-flow-on-history-2026-11-20](p42-impulse-flow-on-history-2026-11-20/) — directory, 13 files · 2026-11-20
+- [p42-impulse-flow-on-history-2026-11-20.md](p42-impulse-flow-on-history-2026-11-20.md) — Impulse and trade features on top of the breakout history (П-42 §13.34, TK-634) — report, 20.11.2026 · 2026-11-20
+- [p42-level-breakout-v2-2026-11-14.md](p42-level-breakout-v2-2026-11-14.md) — П-42 version 2 (universe ≥ $12 M, 566 coins; entry and exits by Binance trades): breakout of the hourly level, long and short separately — report (14.11.2026) · 2026-11-14
+- [p42-pairs-core-2026-11-18.md](p42-pairs-core-2026-11-18.md) — П-42 §13.18: feature pairs → core → CatBoost → deferred days — report (18.11.2026, TK-592) · 2026-11-18
+- [p42-per-coin-month](p42-per-coin-month/) — directory, 3 files · 2026-11-14
+- [p42-r2-trades-audit](p42-r2-trades-audit/) — directory, 8 files: analysis of each of the 549 R2 trades (01.01–24.09 and 25–29.11), 5 answers to the owner per trade; summary — kb TK-797 · 2026-11-30
+- [p42-retitration-2026-11-18.md](p42-retitration-2026-11-18.md) — П-42 §13.21 (TK-595, В-160): re-titration of the stop and parameters on the current configuration — result · 2026-11-18
+- [p42-retitration-labels-2026-11-18.md](p42-retitration-labels-2026-11-18.md) — П-42 §13.21 (TK-595): the label stage — setup features by label O3 on half A (18.11.2026) · 2026-11-18
+- [p42-signal-features-2026-11-17.md](p42-signal-features-2026-11-17.md) — П-42 §13.17: features of the approach to the level and «where it went into the breakout» — report (17.11.2026, TK-588) · 2026-11-17
+- [p42-speed-2026-11-18](p42-speed-2026-11-18/) — directory, 13 files · 2026-11-18
+- [p42-stats-and-outsiders-2026-11-14.md](p42-stats-and-outsiders-2026-11-14.md) — П-42 (breakout of the hourly level): ordinary trading statistics and full lists of outsiders, long and short separately (14.11.2026) · 2026-11-14
+- [p42-successful-breakouts-2026-11-19.md](p42-successful-breakouts-2026-11-19.md) — The feature «number of minimally successful breakouts of the coin» (П-42 §13.32, TK-625) — report, 20.11.2026 · 2026-11-19
+- [p42-toxic-flow-2026-11-18.md](p42-toxic-flow-2026-11-18.md) — П-42 §13.25 (TK-600): toxic trade flow + flow and derivatives of TK-594 as the set X for the targets of TK-598 — stage 1 (18.11.2026) · 2026-11-18
+- [p42-tradecount-size-2026-11-20.md](p42-tradecount-size-2026-11-20.md) — П-42 §13.37 (TK-639): number of trades over 6 and 12 h and the average trade size — 20.11.2026 · 2026-11-20
+- [p42-turnover-grid-2026-11-20](p42-turnover-grid-2026-11-20/) — Appendix: all cells (TK-638, §13.36) · 2026-11-20
+- [p42-turnover-grid-2026-11-20.md](p42-turnover-grid-2026-11-20.md) — П-42 §13.36 (TK-638): titration of the turnover D × H and of the number of trades — 20.11.2026 · 2026-11-20
+- [practitioners-2026-09-13.md](practitioners-2026-09-13.md) — Practices of bounces from densities — what two traders say and what of it is measurable · 2026-09-13
+- [rbuild-queue-md5-2026-11-19.md](rbuild-queue-md5-2026-11-19.md) — TK-614 — rbuild queue, installing binaries by content, space on Sofia (19.11.2026) · 2026-11-19
+- [recording-2026-09-11.md](recording-2026-09-11.md) — Economy of the pool recording — task 20, 2026-09-11 · 2026-09-11
+- [rust-max-plan-2026-11-18.md](rust-max-plan-2026-11-18.md) — TK-609: maximum of Rust in the П-42 computation — inventory of Python and the porting plan (18.11.2026) · 2026-11-18
+- [p42-features-2026-11-22.md](p42-features-2026-11-22.md) — П-42 — inventory of all features: 94 engine keys and about 160 table columns, base and participation in the sweep · 2026-11-22
+- [p42-titration-coverage-2026-11-22.md](p42-titration-coverage-2026-11-22.md) — П-42 — what was titrated: 94 keys and 157 columns, status (current base / outdated / never), where and the verdict (TK-680; data — `p42-titration-coverage-2026-11-22/`) · 2026-11-22
+- [p42-titration-coverage-2026-11-23/audit.json](p42-titration-coverage-2026-11-23/audit.json) — П-42 — values of the axes and columns in the rows of the c539 sweep (TK-696; feeds `tools/p42/test_tk606.py`, the fix of the «Sweep» of the «Features» tab) · 2026-11-23
+- [p42-features-audit-2026-11-22.md](p42-features-audit-2026-11-22.md) — П-42 — inventory of the links of features № 1–251: duplicates, links, key conflicts, verdict (TK-682) · 2026-11-22
+- [srv-offload-2026-11-22.md](srv-offload-2026-11-22.md) — TK-675 — srv disk 22.11: free 37.1 → 99 GiB, 45 paths verified on the Storage Box · 2026-11-22
+- [steamdeck-throughput-2026-09-26.md](steamdeck-throughput-2026-09-26.md) — What limits the computation speed on the Steam Deck — measurement, 2026-09-26 · 2026-09-26
+- [t21-metrics-canon-2026-09-27.md](t21-metrics-canon-2026-09-27.md) — T-21 (У4/У5/У6): inventory of the computation and canonical definitions — before the recomputation (2026-09-27) · 2026-09-27
+- [tk014-design-2026-09-28.md](tk014-design-2026-09-28.md) — TK-014: Г-55 as an exit rule — code design (Engineer, 28.09) · 2026-09-28
+- [tk024-pool-inventory-2026-10-02.csv](tk024-pool-inventory-2026-10-02.csv) — table · 2026-10-02
+- [tk025-design-2026-10-02.md](tk025-design-2026-10-02.md) — TK-025: R1 feature package (columns of the approach cache) — design and contract (Engineer, 02.10) · 2026-10-02
+- [tk527-binance-ws-2026-11-11.md](tk527-binance-ws-2026-11-11.md) — TK-527 (G-022, step 1): Binance USD-M collector over websocket — final report (edition 12.11) · 2026-11-11
+- [verify-gate-v177-2026-10-04.csv](verify-gate-v177-2026-10-04.csv) — table · 2026-10-04
+- [verify-gate-v177-2026-10-04.md](verify-gate-v177-2026-10-04.md) — Gate on the spoilage features (В-177, В-179) — pool v171b, version 4 (verdict = (б), В-181), 04.10.2026 · 2026-10-04
+- [video-batch2-features-2026-11-29.csv](video-batch2-features-2026-11-29.csv) — table · 2026-11-29
+- [video-batch2-features-2026-11-29.md](video-batch2-features-2026-11-29.md) — Videos of batch 2 (7 Tiger.com clips): feature pool and relation to the П-42 base (TK-757, 29.11.2026) · 2026-11-29
+- [p42-trade-groups-2026-11-22](p42-trade-groups-2026-11-22/) — Appendix: TK-685 (tables.md, paths.png, auc-diag.png, prereg-13.76.md, amend-1.md, amend-2.md) · 2026-11-22
+- [grid-minutes-2026-11-28.md](grid-minutes-2026-11-28.md) — TK-729: grid on the minute bars c539 (C0 + MR bot: OU, Kalman, failure sensor) — «no plus»; C0 −90 / −87 k $, best MR −0.3 k $; ablations; coin basket, money map, position layers (TK-730) — no basket and no layer · 2026-11-28
+- [p42-trade-review-0221-2026-11-30.md](p42-trade-review-0221-2026-11-30.md) — П-42 (TK-780): analysis of 83 trades of the run fx300rk-jw33-0221 — numbers, pictures, categories; rt by one fingerprint (47 of 56 < 5 s), two stops without a touch = −25.41 $ · 2026-11-30
+- [p42-losers-audit-0221-2026-11-30.md](p42-losers-audit-0221-2026-11-30.md) — П-42 (TK-784): all 83 trades of fx300rk-jw33-0221 by classes and МПП / МПУ; «should not be» 34 (Σ −3.35 $) = removable by `kd`, the exit drags 8 (−6.06 $), rt after the exit another 159 bps in 60 min · 2026-11-30
+- [p42-situational-stop-2026-11-30.md](p42-situational-stop-2026-11-30.md) — П-42 (TK-786): situational stop on the 83 trades of fx300rk-jw33-0221; lo24 ≥ 10 % → exit at > 3 NATR against within 10 min: М1 Δ 0, М2 +20.60 $ (#54, #58), drawdown 28.08 → 7.47 $; 90 settings, found on this data · 2026-11-30
+- [p42-adaptive-trail-design-2026-11-30.md](p42-adaptive-trail-design-2026-11-30.md) — П-42 (TK-799): adaptive trail — 10 mechanisms, grid and volume across takes, `tw` keys in the engine (gate byte for byte), measurement PS-1099: candidates W3 / S1 / C14 +8…+12 $, on 2 trades · 2026-11-30
+- [p42-trail-oos-2026-12-01.md](p42-trail-oos-2026-12-01.md) — П-42 (TK-801): trail S1 / C14 / W3 outside the selection (01.01–24.09, corrected engine) — all three do not hold: ΔΣ −76.35 / −6.20 / −17.40 $; R2 trail by default · 2026-12-01
+- [p42-graph-v1-2026-11-29.md](p42-graph-v1-2026-11-29.md) — П-42 (TK-776 S0): `graph.json` v1 — all engine keys in 20 macro-blocks, the engine `--graph` and `review_loop.sh --graph`; G0: the fx300rk run by the graph is byte-for-byte equal to the run by the keys · 2026-11-29
+- [project-audit-2026-11-29.md](project-audit-2026-11-29.md) — audit of the project TK-762: 27 findings, a plan of 6 branches
+- [p42-r2-stops-2026-12-01.md](p42-r2-stops-2026-12-01.md) — TK-789: 26 stops of 4 % of R2 on 01.01–24.09 (−862 $), the move against before the take, 30 protections — none bypasses the working ones.
+- [p14-axes-hyp_axes-2026-10-11.csv](p14-axes-hyp_axes-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-params-2026-10-11.csv](p14-axes-params-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-rules-2026-10-11.csv](p14-axes-rules-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-stacks-2026-10-11.csv](p14-axes-stacks-2026-10-11.csv) — data · 2026-10-11
+- [p42-axis-influence-2026-11-23.md](p42-axis-influence-2026-11-23.md) — П-42 · influence of the axes (TK-689) — moved to the DB (TK-693, В-179) · 2026-11-23
+- [p42-bank-round1-2026-11-21.md](p42-bank-round1-2026-11-21.md) — П-42, hypothesis bank, round 1 (TK-668): reversal after `rt`, place before the level, price place, BTC shock, counter signal, new level sources — 21.11.2026 · 2026-11-21
+- [p42-exit-px/](p42-exit-px/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-honest-universe-2026-11-19/](p42-honest-universe-2026-11-19/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-lmk2-forward-2026-11-20/](p42-lmk2-forward-2026-11-20/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-lmk2-forward-2026-11-20.md](p42-lmk2-forward-2026-11-20.md) — П-42: maker entry of the long `L_mk2` — its own place in the forward check (TK-641, 20.11.2026) · 2026-11-20
+- [p42-q3-trades-review/](p42-q3-trades-review/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-r2-losers-deep/](p42-r2-losers-deep/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-r2-losers-deep-2026-11-30.md](p42-r2-losers-deep-2026-11-30.md) — П-42 R2: every losing trade — mechanism, engine errors, meaningless and «silly» ones (TK-798, 30.11.2026) · 2026-11-30
+- [p42-regime-fresh-look-2026-11-27.md](p42-regime-fresh-look-2026-11-27.md) — П-42: regimes — a fresh look and a plan (27.11.2026) · 2026-11-27
+- [p42-stage-a-step-4-2026-11-28.md](p42-stage-a-step-4-2026-11-28.md) — П-42 stage A, step 4: cleaning of features and labels (TK-728, 2026-11-28) · 2026-11-28
+- [p42-tk697-trader-features-2026-11-23/](p42-tk697-trader-features-2026-11-23/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
+- [p42-tk800-engine-fixes-2026-12-01.md](p42-tk800-engine-fixes-2026-12-01.md) — TK-800: fixes of the R2 engine and of the 0221 base — computation by periods and months · 2026-12-01
+- [practitioners-vs-r2-2026-12-02.md](practitioners-vs-r2-2026-12-02.md) — П-42: practitioners versus R2 — the table «practitioner says / R2 does / discrepancy / what to check», 26 rows (TK-826, 02.12.2026) · 2026-12-02
+- [roadmap-2026-09-17.md](roadmap-2026-09-17.md) — Development plan until trading and the «density strength» feature (stage 4, 2026-09-17) · 2026-09-17
