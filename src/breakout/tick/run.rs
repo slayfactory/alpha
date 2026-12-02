@@ -19,7 +19,7 @@ use crate::breakout::orders::{
     TY_MARKET,
 };
 use crate::breakout::params::{ExitCfg, Params, PortCfg, U_XB};
-use crate::breakout::trade::{ExitKind, NOTIONAL_U};
+use crate::breakout::trade::{frac, ExitKind, NOTIONAL_U};
 use crate::breakout::{funnel, volstop, Side};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
@@ -539,6 +539,12 @@ pub fn run_tick(
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
+        // TK-832 (`swb`, PS-1136): цена стопа рождённого уровня (рама) — `swb = 1`: `min(H, N) − шаг` (фаза 1, `SwTag::stop`), `swb = 2`: стоп R2 `s` от `E`; на все лоты позиции
+        let sw_stop = match sg.sw.brk {
+            1 => Some(sg.sw.stop),
+            2 => Some(sg.sw.e - frac(sg.sw.e.abs(), ex.s_pm, 100_000)),
+            _ => None,
+        };
         // TK-813 (`ps`): стоп по отмене идеи — только у первой пачки; лоты 2, 3 и ступени лесенки — прежний стоп
         let lc2 = LevelCtx { ps: 0, ..lc };
         let split = ex.split();
@@ -599,7 +605,7 @@ pub fn run_tick(
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
                     let mut t1 = sim_fill_mem(
-                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, None,
+                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, sw_stop,
                     );
                     if maker {
                         res.mk[0] += 1;
@@ -660,12 +666,13 @@ pub fn run_tick(
                             }
                         };
                         // TK-677 (`s2`): общий стоп позиции — лот 2 наследует цену жёсткого стопа лота 1
-                        let stop2 = ex
-                            .s2
-                            .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip));
+                        let stop2 = sw_stop.or_else(|| {
+                            ex.s2
+                                .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip))
+                        });
                         // TK-800 (`rd`, D1): заполнения лотов (вход, цена, размер, стоп) — для пересчёта с тейком другого лота
                         let mut fills: [Option<LotFill>; 3] =
-                            [Some((ms, p0, lot_n, None)), None, None];
+                            [Some((ms, p0, lot_n, sw_stop)), None, None];
                         match l2 {
                             Lot2Dec::Fill {
                                 ms: m2,

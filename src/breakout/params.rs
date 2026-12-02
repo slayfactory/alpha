@@ -117,6 +117,8 @@ pub struct SigCfg {
     pub swf: u8,
     /// TK-832 (`swc`, PS-1135): 1 — у рождённого уровня свой счёт сделок (одна сделка на рождённый уровень, сделка по заколотому уровню его не занимает); 0 — общий ключ уровня, как в первом заходе.
     pub swc: u8,
+    /// TK-832 (`swb`, PS-1136): третий заход — у рождённого уровня пробой `E` есть вход, а не смерть: 1 — стоп `max(H, N) + 1 шаг цены` (`H` — наибольшая цена с возврата, `N` — ближайший к `E` заколотый уровень сетапа), 2 — стоп R2 `s` от `E`; 0 — второй заход (вход на подходе).
+    pub swb: u8,
     /// TK-681 (`nf`): источник фильтра живости пула — 0 NATR `natr_p` (как раньше); 1–8 — коды `vs` (`Sym::vol_for`: NATR 5 / 15 / 30 / 60,
     /// реализованная волатильность 5 / 15 / 30 / 60 минут); порог — `natr_min`, проценты цены, закрытая минутка `t−1`. Только `breakout tick`.
     pub nf: u8,
@@ -800,6 +802,7 @@ impl Params {
                 swt: 0,
                 swf: 0,
                 swc: 0,
+                swb: 0,
                 nf: 0,
                 ev: 0,
                 ea_m: 0,
@@ -1257,6 +1260,7 @@ impl Params {
             "swt" => self.sig.swt = u8v()?,
             "swf" => self.sig.swf = u8v()?,
             "swc" => self.sig.swc = u8v()?,
+            "swb" => self.sig.swb = u8v()?,
             "nf" => self.sig.nf = u8v()?,
             "ev" => (self.sig.ev, self.sig.evc) = (u8v()?, None),
             "ea" => self.sig.ea_m = pm(f),
@@ -1415,6 +1419,15 @@ impl Params {
         if (self.sig.swf > 0 || self.sig.swc > 0) && self.sig.sw == 0 {
             bail!("swf, swc — части перепробоя после закола: требуют sw > 0");
         }
+        if self.sig.swb > 2 {
+            bail!("swb ∈ {{0, 1, 2}}");
+        }
+        if self.sig.swb > 0 && (self.sig.sw == 0 || self.sig.swc == 0) {
+            bail!("swb — вход по пробою экстремума закола: требует sw > 0 и swc = 1");
+        }
+        if self.sig.swb > 0 && (!self.sig.lv.pp || self.sig.swt != 0) {
+            bail!("swb — допуск пробоя `E` — допуск прокола: требует pp = 1 и swt = 0 (цена перепробоя — экстремум закола)");
+        }
         if self.sig.swf > 0 && self.sig.fw_min == 0 {
             bail!("swf — снимает ожидание правила fw: требует fw > 0");
         }
@@ -1429,6 +1442,16 @@ impl Params {
         }
         if self.xb > 0 && self.exit.split() {
             bail!("xb несовместим с e2 / e2t (вся ставка одним входом на срабатывании)");
+        }
+        if self.sig.swb > 0
+            && (!self.exit.tape_entry()
+                || self.mk > 0
+                || self.ek > 0
+                || self.xb > 0
+                || self.exit.e1t != 0
+                || self.port.pw_ms > 0)
+        {
+            bail!("swb требует ew > 0 (вход по ленте) и несовместим с mk, ek, xb, e1t, pw");
         }
         self.validate_split()?;
         self.validate_e1t()?;

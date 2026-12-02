@@ -185,6 +185,7 @@ impl Display for FpSig<'_> {
             swt,
             swf,
             swc,
+            swb,
             nf,
             ev,
             ea_m,
@@ -268,6 +269,9 @@ impl Display for FpSig<'_> {
             }
             if *swc != 0 {
                 d.field("swc", swc);
+            }
+            if *swb != 0 {
+                d.field("swb", swb);
             }
         }
         if *nf != 0 {

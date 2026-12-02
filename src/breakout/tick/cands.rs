@@ -538,6 +538,9 @@ fn cands_pass(
         // TK-832 (`swf`, PS-1135): рождённый уровень не ждёт свежести — правило `fw` целиком (ожидание, окно `fx`, касание, закрытие), как уровень с источником `lx`
         let fw_free = lv.src != 0 || (cfg.swf != 0 && tag.case != 0);
         let mut sw_pierce: Option<(usize, usize)> = None;
+        // TK-832 (`swb`, PS-1136): рождённый уровень — пробой `E` есть вход, а не смерть; на подходе входа нет; `swb_done` — пробой уже был (один кандидат на уровень)
+        let swb_lv = cfg.swb != 0 && tag.case != 0;
+        let mut swb_done = false;
         let end = (lv.end as usize).min(N_MIN);
         let mut seg = 0;
         let mut price = lv.segs[0].1;
@@ -681,7 +684,7 @@ fn cands_pass(
                     pch[ei] = pch_back(e, lp1, set1, t);
                 }
             }
-            if j_on {
+            if j_on && !swb_lv {
                 let lp = s * price;
                 let set = lv.fresh_at(seg);
                 let hi_of = |m: usize| (sym.o[m] != 0).then(|| touch_hi(m));
@@ -778,8 +781,49 @@ fn cands_pass(
                 }
                 f_alive = true;
             }
+            // TK-832 (`swb`, PS-1136): первая минута жизни рождённого уровня с high рамы не ниже `E + допуск прокола` — минута пробоя `E`; кандидат один, срабатывание — первая сделка
+            // минуты не ближе допуска к `E` (фаза 1 по сделкам); правила монеты, оборота, часа и подхода — как у кандидата зоны, свежесть `fw` (правило подхода) не читается
+            if swb_lv && !swb_done && t >= START_MIN && !forbidden {
+                let thr = if bt {
+                    lp + pierce_tol(sym.tick_at(t, true), lp)
+                } else {
+                    pk_thr
+                };
+                if hi >= thr {
+                    swb_done = true;
+                    for (ei, e) in em.iter().enumerate() {
+                        let nv = i64::from(e.live[t - 1]);
+                        if e.coin_ok(sym, nv, (lv, seg), t)
+                            && e.vx.is_none_or(|(v, cap)| {
+                                let x = i64::from(v[t - 1]);
+                                x >= 0 && x <= cap
+                            })
+                            && e.hour
+                                .is_none_or(|(hr, hw)| (t % 1440 + 1440 - hr) % 1440 < hw)
+                            && sym.pq[t] - sym.pq[t - 60] >= e.cfg.t1h_u
+                            && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
+                            && (!fq_on || fq_run >= cfg.fq_min)
+                            && (e.cfg.ra_pm == 0
+                                || approach_pm(sym, s, t, e.cfg.ra_w)
+                                    .is_none_or(|a| a < e.cfg.ra_pm))
+                            && weak_ok(sym, e, casc.get(ei), (s, lp, t), diag)
+                        {
+                            outs[e.k].push(Cand {
+                                t: t as u32,
+                                level: li as u32,
+                                lp,
+                                far: far.unwrap_or(lp),
+                                lx: 0,
+                                pc: 0,
+                                pa: 0,
+                                sw: tag,
+                            });
+                        }
+                    }
+                }
+            }
             // TK-808 (`pl` 2, 3): порог первой пачки по цепи проторговки (минуты < t); годный порог выключает зону `e` задания на минуте
-            if p_on {
+            if p_on && !swb_lv {
                 for (ei, e) in em.iter().enumerate() {
                     if e.cfg.pl < 2 {
                         continue;
@@ -821,7 +865,13 @@ fn cands_pass(
                 }
             }
             // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
-            if t >= START_MIN && !forbidden && (sw || !fq_dead) && lo < lp && hi >= zone_min {
+            if !swb_lv
+                && t >= START_MIN
+                && !forbidden
+                && (sw || !fq_dead)
+                && lo < lp
+                && hi >= zone_min
+            {
                 for (ei, e) in em.iter().enumerate() {
                     // TK-808 (`pl`): у задания годный порог первой пачки (или `pz = 0`) — зона `e` на минуте не работает
                     if p_on && e.cfg.pl > 0 && (e.cfg.pz == 0 || pskip[ei]) {
@@ -1033,7 +1083,7 @@ fn cands_pass(
             if hi > lp && pend.is_none() {
                 pend = Some(t);
             }
-            if cfg.ban && pend.is_some() && s * sym.c[t] < back {
+            if cfg.ban && !swb_lv && pend.is_some() && s * sym.c[t] < back {
                 if cfg.fg_m > 0 && susp.is_none() {
                     susp = Some(t);
                     fg[2] += 1;
@@ -1074,7 +1124,7 @@ fn cands_pass(
                 forbidden = true;
             }
             // §13.13 (`pb`): сделка минуты на уровне или за ним (high ≥ цены версии) убивает уровень со следующей минуты
-            if cfg.pb && hi >= lp {
+            if cfg.pb && !swb_lv && hi >= lp {
                 if !forbidden {
                     diag.pb_killed += n_jobs;
                     if let Some(tr) = trace.as_mut().filter(|_| tag.case == 0) {

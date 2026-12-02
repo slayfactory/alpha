@@ -500,6 +500,7 @@ pub const KINDS: &[Kind] = &[
             ("swt", Int, Some("0")),
             ("swf", Int, Some("0")),
             ("swc", Int, Some("0")),
+            ("swb", Int, Some("0")),
         ],
     ),
     k(

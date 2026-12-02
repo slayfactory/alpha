@@ -401,3 +401,264 @@ fn swc_tag_follows_the_key() {
     assert!(cs("1").iter().all(|c| c.sw.own));
     assert!(cs("0").iter().all(|c| !c.sw.own));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Третий заход (PS-1136, `swb`): пробой цены `E` рождённого уровня — вход, а не смерть; на подходе входа нет.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+/// Минута пробоя `E = 100,08` — `TP + 50`: high 100,12 (шаг цены 0,01 → допуск 0,01, порог 100,09); минута `TP + 30` касается `E` (high = 100,08), но не пробивает.
+fn swb_world() -> Cols {
+    let mut c = sweep_world(100.08, 1);
+    set(&mut c, TP + 30, 99.9, 100.08, 99.85, 99.9);
+    set(&mut c, TP + 50, 99.9, 100.12, 99.85, 100.1);
+    c
+}
+
+fn swb_params(swb: &'static str) -> Params {
+    params(&[
+        ("sw", "2"),
+        ("swc", "1"),
+        ("swb", swb),
+        ("ew", "200"),
+        ("lat", "200"),
+    ])
+}
+
+#[test]
+fn swb_one_candidate_on_the_first_minute_through_e_no_entry_on_the_approach() {
+    let cs = cands(swb_world(), &swb_params("1"), Side::Long);
+    // одна кандидат-минута на рождённый уровень: пробой `E`; подхода (зона `e`, касание `E` на TP + 30) нет
+    assert_eq!(cs.len(), 1, "{cs:?}");
+    let c = cs[0];
+    assert_eq!(c.t as usize, TP + 50);
+    assert_eq!((c.sw.case, c.sw.brk, c.sw.own), (2, 1, true));
+    assert_eq!((c.lp, c.sw.e), (px(100.08), px(100.08)));
+    // ближайший к `E` заколотый член сетапа — 100,05
+    assert_eq!(c.sw.n, px(100.05));
+    // swb = 0: вход на подходе, кандидаты с минуты после возврата
+    let z = cands(swb_world(), &swb_params("0"), Side::Long);
+    assert!(z.len() > 1 && z[0].t as usize == TP + 2, "{z:?}");
+    assert!(z.iter().all(|c| c.sw.brk == 0));
+    // swb = 2 — тот же кандидат
+    let c2 = cands(swb_world(), &swb_params("2"), Side::Long);
+    assert_eq!(c2.len(), 1);
+    assert_eq!((c2[0].t, c2[0].sw.brk), (c.t, 2));
+}
+
+#[test]
+fn swb_touch_of_e_does_not_kill_and_the_level_lives_1440_minutes() {
+    // касание `E` без сделки через порог — не пробой: уровень жив, кандидат — позже
+    let mut c = sweep_world(100.08, 1);
+    set(&mut c, TP + 30, 99.9, 100.08, 99.85, 99.9);
+    assert!(cands(c.clone(), &swb_params("1"), Side::Long).is_empty());
+    let late = TP + 1 + 400;
+    set(&mut c, late, 99.9, 100.2, 99.85, 100.1);
+    let cs = cands(c, &swb_params("1"), Side::Long);
+    assert_eq!(cs.len(), 1);
+    assert_eq!(cs[0].t as usize, late);
+}
+
+#[test]
+fn swb_short_side_mirrors_long() {
+    let l = cands(swb_world(), &swb_params("1"), Side::Long);
+    let s = cands(mirror(&swb_world()), &swb_params("1"), Side::Short);
+    assert_eq!(l.len(), 1);
+    assert_eq!(
+        l.iter().map(|c| c.t).collect::<Vec<_>>(),
+        s.iter().map(|c| c.t).collect::<Vec<_>>()
+    );
+    assert_eq!(s[0].lp, -(px(200.0) - px(100.08)));
+}
+
+fn swb_ticks() -> Vec<Tick> {
+    let t = TP + 50;
+    vec![
+        tk(t, 1_000, 99.9, false),
+        tk(t, 2_000, 100.05, false),
+        tk(t, 3_000, 100.08, false), // касание `E`: не срабатывание (порог 100,09)
+        tk(t, 4_000, 100.09, false), // срабатывание: первая сделка не ближе `E` + допуск
+        tk(t, 4_100, 100.20, false), // через 100 мс — последняя сделка стороны до прихода заявки (`lat` 200 мс)
+        tk(t, 9_000, 100.30, false),
+    ]
+}
+
+fn swb_signals(p: &Params, c: Cols) -> (Vec<TSig>, MemSrc, Sym) {
+    let s = Sym::from_cols("TEST", c, Vec::new());
+    let mut m = HashMap::new();
+    m.insert(
+        ("TEST".to_string(), (TP + 50) / 1440),
+        Arc::new(swb_ticks()),
+    );
+    let src = MemSrc(m);
+    let jobs = vec![(p.sig.clone(), Side::Long)];
+    let mut outs = vec![Vec::new()];
+    let mut ctrs = vec![TickCtr::default()];
+    signals_for_coin(&s, 0, &jobs, &src, &mut outs, &mut ctrs);
+    (outs.remove(0), src, s)
+}
+
+#[test]
+fn swb_signal_is_the_first_trade_through_e_stop_is_h_plus_one_tick() {
+    let p = swb_params("1");
+    let (sigs, src, s) = swb_signals(&p, swb_world());
+    assert_eq!(sigs.len(), 1);
+    let g = sigs[0];
+    let day = ((TP + 50) / 1440) as i64;
+    // сделка 4: 100,09 (первая не ближе `E + допуск`); касание 100,08 — не она
+    assert_eq!(g.idx, 3);
+    assert_eq!(g.ms, day * DAY_MS + i64::from(swb_ticks()[3].off()));
+    assert_eq!((g.lx, g.zone, g.dist), (0, 0, 0));
+    // `H` (для лонга — наименьшая цена с минуты возврата): low минут возврата и после — 99,85; `N` = 100,05 выше → стоп `H − шаг` = 99,84
+    assert_eq!(g.sw.stop, px(99.84));
+    assert_eq!(g.sw.n, px(100.05));
+    // swb = 2: стоп R2 считает фаза 2 от `E`, фаза 1 его не пишет
+    let (s2, _, _) = swb_signals(&swb_params("2"), swb_world());
+    assert_eq!((s2[0].sw.brk, s2[0].sw.stop, s2[0].idx), (2, 0, 3));
+    // вход: рыночный, приход `sig.ms + lat`, цена — последняя сделка стороны до прихода (100,20), отказа `Beyond` нет; без метки тот же вход отвергается
+    let mut ex = p.exit.clone();
+    ex.ent_x_bp = 1;
+    assert_eq!(
+        entry_decision(&src, &s, Side::Long, &g, &ex),
+        EntryDec::Fill {
+            ms: g.ms + 200,
+            p0: px(100.20)
+        }
+    );
+    let mut g0 = g;
+    g0.sw = SwTag::default();
+    assert_eq!(
+        entry_decision(&src, &s, Side::Long, &g0, &ex),
+        EntryDec::Reject(EntryRej::Beyond)
+    );
+}
+
+#[test]
+fn swb_signal_reads_no_trade_after_the_trigger() {
+    // содержимое после срабатывания (следующая минута) меняется — сигнал и стоп те же
+    let p = swb_params("1");
+    let a = swb_signals(&p, swb_world()).0[0];
+    let mut c = swb_world();
+    set(&mut c, TP + 51, 50.0, 200.0, 10.0, 77.0);
+    let b = swb_signals(&p, c).0[0];
+    assert_eq!(
+        (a.ms, a.idx, a.sw.stop, a.sw.n),
+        (b.ms, b.idx, b.sw.stop, b.sw.n)
+    );
+}
+
+/// Позиция по сигналу `swb = 1`: стоп — `sw.stop`, а не `s` от цены входа; без метки (`brk = 0`) тот же ход цены стоп не берёт.
+fn swb_run(sw: SwTag) -> TickResult {
+    let p = lv_params();
+    let t1 = BORN + 100;
+    let mut c = level_world();
+    for m in t1 - 5..t1 {
+        set(&mut c, m, 99.5, 99.6, 99.4, 99.5);
+    }
+    let s = Sym::from_cols("TEST", c, Vec::new());
+    let ticks = vec![
+        tk(t1, 0, 99.6, false),
+        tk(t1, 10_000, 99.8, false),  // сигнал
+        tk(t1, 20_000, 100.0, false), // вход
+        tk(t1, 25_000, 99.85, false), // ниже 99,9
+        tk(t1, 30_000, 105.0, false),
+        tk(t1, 40_000, 104.0, true),
+    ];
+    let sig = TSig {
+        ms: (t1 as i64 / 1440) * DAY_MS + (t1 as i64 % 1440) * MIN_MS + 10_000,
+        sym: 0,
+        level: 0,
+        dist: 0,
+        t: t1 as u32,
+        day: (t1 / 1440) as u16,
+        idx: 1,
+        lp: px(100.0),
+        far: px(100.0),
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: 0,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw,
+    };
+    let mut m = HashMap::new();
+    m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
+    run_tick(
+        &[s],
+        &[sig],
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &MemSrc(m),
+        RunOpts::default(),
+    )
+}
+
+#[test]
+fn swb_position_stop_is_the_one_from_the_signal() {
+    let tag = SwTag {
+        case: 2,
+        own: true,
+        brk: 1,
+        e: px(100.0),
+        n: px(99.95),
+        stop: px(99.9),
+        ..SwTag::default()
+    };
+    let on = swb_run(tag);
+    assert_eq!(on.trades.len(), 1);
+    assert_eq!(on.trades[0].kind, ExitKind::HardStop);
+    let off = swb_run(SwTag {
+        brk: 0,
+        stop: 0,
+        ..tag
+    });
+    assert_eq!(off.trades.len(), 1);
+    assert_ne!(off.trades[0].kind, ExitKind::HardStop);
+}
+
+#[test]
+fn swb_keys_validation_and_fingerprint() {
+    // умолчание 0; swb = 0 не меняет отпечаток
+    assert_eq!(params(&[]).sig.swb, 0);
+    let mut z = params(&[("sw", "2"), ("swc", "1")]);
+    let base = fingerprint(&z);
+    z.sig.swb = 0;
+    assert_eq!(fingerprint(&z), base);
+    assert_ne!(fingerprint(&swb_params("1")), fingerprint(&swb_params("2")));
+    assert_ne!(fingerprint(&swb_params("1")), fingerprint(&swb_params("0")));
+    // swb требует sw > 0, swc = 1, ew > 0, swt = 0; значения 0…2
+    let bad = |keys: &[(&str, &str)]| {
+        let mut p = lv_params();
+        for (k, v) in [("lm", "1"), ("pp", "1")].iter().chain(keys) {
+            p.set(k, v).expect("ключ");
+        }
+        p.validate().is_err()
+    };
+    assert!(bad(&[("swb", "1"), ("ew", "200")]), "без sw");
+    assert!(bad(&[("sw", "2"), ("swb", "1"), ("ew", "200")]), "без swc");
+    assert!(bad(&[("sw", "2"), ("swc", "1"), ("swb", "1")]), "без ew");
+    assert!(
+        bad(&[
+            ("sw", "2"),
+            ("swc", "1"),
+            ("swb", "1"),
+            ("ew", "200"),
+            ("swt", "1")
+        ]),
+        "swt = 1"
+    );
+    assert!(bad(&[
+        ("sw", "2"),
+        ("swc", "1"),
+        ("swb", "3"),
+        ("ew", "200")
+    ]));
+    assert!(!bad(&[
+        ("sw", "2"),
+        ("swc", "1"),
+        ("swb", "2"),
+        ("ew", "200")
+    ]));
+}
