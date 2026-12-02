@@ -25,3 +25,6 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/skills/poteto-mode/SKILL.md	ids	В-248	language rule (changed sentence)
 .claude/skills/poteto-mode/SKILL.md	ids	п.4	language rule (changed sentence)
 .claude/skills/poteto-mode/SKILL.md	residual	Verifiers (пров)	role token of thread titles kept verbatim
+.claude/skills/poteto-mode/references/bb-runtime.md	quotes	Машины	AGENTS.md heading translated: «Machines»
+.claude/skills/poteto-mode/references/models.md	code	role: provider model level	line-format code span translated (was: роль: провайдер модель уровень)
+.claude/skills/poteto-mode/references/models.md	code	роль: провайдер модель уровень	line-format code span translated

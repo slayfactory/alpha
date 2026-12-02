@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 CYR = re.compile(r'[Ѐ-ӿ]')
-FENCE = re.compile(r'^(```+|~~~+)[^\n]*\n.*?^\1[ \t]*$', re.S | re.M)
+FENCE = re.compile(r'^[ \t]*(```+|~~~+)[^\n]*\n.*?^[ \t]*\1[ \t]*$', re.S | re.M)
 INLINE = re.compile(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)', re.S)
 WIKI = re.compile(r'\[\[[^\]\n]+\]\]')
 MDLINK = re.compile(r'\]\(([^)\s]+)\)')

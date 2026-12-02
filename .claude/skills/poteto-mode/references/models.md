@@ -1,9 +1,9 @@
-# Модели pstack (alpha)
+# Models of pstack (alpha)
 
-Формат строки: `роль: провайдер модель уровень`. `inherit-parent` = модель текущего треда. Скорость всегда стандартная:
-`--service-tier fast` только когда человек ждёт результат прямо сейчас (fast ест лимит быстрее).
-Codex не используется (владелец 12.11: «кодекса нет и не будет»), все треды — Claude. Роли назначил владелец 12.11: координатор и проверяющий (бывший Судья) — Opus 5.5 medium; все исполнители — Sonnet 5.5 xhigh; чтение и разбор — Sonnet 5.5 medium; мелкие правки — Haiku 5.5 high. Исполнитель — всегда Sonnet, проверяющий — всегда Opus.
-Уровни — как ниже, без самодеятельности.
+Line format: `role: provider model level`. `inherit-parent` = the model of the current thread. Speed is always standard:
+`--service-tier fast` only when a person is waiting for the result right now (fast eats the limit faster).
+Codex is not used (owner 12.11: «кодекса нет и не будет»), all threads are Claude. The owner assigned the roles on 12.11: the coordinator and the verifier (formerly the Judge) — Opus 5.5 medium; all executors — Sonnet 5.5 xhigh; reading and analysis — Sonnet 5.5 medium; small edits — Haiku 5.5 high. The executor is always Sonnet, the verifier always Opus.
+Levels — as below, no improvising.
 
 coordinator: claude-code claude-opus-5-5 medium
 feature, refactoring: claude-code claude-sonnet-5-5 xhigh
