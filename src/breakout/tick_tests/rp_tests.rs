@@ -49,6 +49,7 @@ fn sig_at(idx: u32, s: i64, lp: f64) -> TSig {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     }
 }
 

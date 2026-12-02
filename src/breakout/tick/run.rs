@@ -19,7 +19,7 @@ use crate::breakout::orders::{
     TY_MARKET,
 };
 use crate::breakout::params::{ExitCfg, Params, PortCfg, U_XB};
-use crate::breakout::trade::{ExitKind, NOTIONAL_U};
+use crate::breakout::trade::{frac, ExitKind, NOTIONAL_U};
 use crate::breakout::{funnel, volstop, Side};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
@@ -99,6 +99,8 @@ pub struct TickResult {
     pub prio: [u64; 6],
     /// TK-749 (`P42_FUNNEL`): отказы портфеля по сигналам — (монета, номер уровня, минута сигнала, причина 0…4 как в `rej`); без воронки пусто.
     pub rej_log: Vec<(u16, u32, u32, u8)>,
+    /// TK-832 (`sw`): судьба сигналов рождённых уровней перепробоя — отказы портфеля 0…4 как в `rej`, 5 — нет исхода (вход отвергнут), 6 — сделка.
+    pub sw_rej: [u64; 7],
 }
 
 impl TickResult {
@@ -117,6 +119,7 @@ impl TickResult {
             floor: [0; 2],
             prio: [0; 6],
             rej_log: Vec::new(),
+            sw_rej: [0; 7],
         }
     }
 }
@@ -439,6 +442,7 @@ pub fn run_tick(
         floor: [0; 2],
         prio: [0; 6],
         rej_log: Vec::new(),
+        sw_rej: [0; 7],
     };
     // TK-688 (`e1t`): вход одной лимитной заявкой — мейкер (комиссия, проскальзывание 0, счётчики заявок), как у `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -502,9 +506,14 @@ pub fn run_tick(
         };
         book.close_due(t, pc);
         let si = sg.sym as usize;
-        let key = (u64::from(sg.sym) << 32) | u64::from(sg.level);
+        // TK-832 (`swc`, PS-1135): рождённый уровень — свой ключ счёта сделок (старший бит номера уровня), сделка по заколотому уровню его не занимает
+        let key =
+            (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
         if let Some(k) = book.reject(si, key, t, pc) {
             res.rej[k] += 1;
+            if sg.sw.case != 0 {
+                res.sw_rej[k] += 1;
+            }
             if funnel::on() {
                 res.rej_log.push((sg.sym, sg.level, sg.t, k as u8));
             }
@@ -530,6 +539,12 @@ pub fn run_tick(
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
+        // TK-832 (`swb`, PS-1136): цена стопа рождённого уровня (рама) — `swb = 1`: `min(H, N) − шаг` (фаза 1, `SwTag::stop`), `swb = 2`: стоп R2 `s` от `E`; на все лоты позиции
+        let sw_stop = match sg.sw.brk {
+            1 => Some(sg.sw.stop),
+            2 => Some(sg.sw.e - frac(sg.sw.e.abs(), ex.s_pm, 100_000)),
+            _ => None,
+        };
         // TK-813 (`ps`): стоп по отмене идеи — только у первой пачки; лоты 2, 3 и ступени лесенки — прежний стоп
         let lc2 = LevelCtx { ps: 0, ..lc };
         let split = ex.split();
@@ -590,7 +605,7 @@ pub fn run_tick(
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
                     let mut t1 = sim_fill_mem(
-                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, None,
+                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, sw_stop,
                     );
                     if maker {
                         res.mk[0] += 1;
@@ -651,12 +666,13 @@ pub fn run_tick(
                             }
                         };
                         // TK-677 (`s2`): общий стоп позиции — лот 2 наследует цену жёсткого стопа лота 1
-                        let stop2 = ex
-                            .s2
-                            .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip));
+                        let stop2 = sw_stop.or_else(|| {
+                            ex.s2
+                                .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip))
+                        });
                         // TK-800 (`rd`, D1): заполнения лотов (вход, цена, размер, стоп) — для пересчёта с тейком другого лота
                         let mut fills: [Option<LotFill>; 3] =
-                            [Some((ms, p0, lot_n, None)), None, None];
+                            [Some((ms, p0, lot_n, sw_stop)), None, None];
                         match l2 {
                             Lot2Dec::Fill {
                                 ms: m2,
@@ -854,6 +870,9 @@ pub fn run_tick(
         };
         let Some(tr) = tr else {
             res.rej[5] += 1;
+            if sg.sw.case != 0 {
+                res.sw_rej[5] += 1;
+            }
             continue;
         };
         res.floor[0] += u64::from(tr.floor[0]);
@@ -968,6 +987,9 @@ pub fn run_tick(
         } else {
             Vec::new()
         };
+        if sg.sw.case != 0 {
+            res.sw_rej[6] += 1;
+        }
         res.trades.push(TickTrade {
             sym: sg.sym,
             level: sg.level,

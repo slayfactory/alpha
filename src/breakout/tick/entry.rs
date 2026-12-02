@@ -98,6 +98,23 @@ pub fn entry_decision(
     sig: &TSig,
     ex: &ExitCfg,
 ) -> EntryDec {
+    // TK-832 (`swb`, PS-1136): сигнал пробоя `E` рождённого уровня — рыночная заявка бота приходит через `lat` мс после сделки срабатывания, цена — последняя сделка стороны ≤ прихода (`ew`), без отказа `Beyond`
+    if sig.sw.brk != 0 {
+        return if ex.tape_entry() {
+            entry_at_ex(
+                src,
+                sym,
+                side,
+                usize::from(sig.day),
+                sig.ms + ex.lat_ms,
+                sig.lp,
+                ex,
+                false,
+            )
+        } else {
+            EntryDec::Next
+        };
+    }
     let dec = entry_anchor(src, sym, side, sig, ex);
     zone_top(src, sym, side, sig, ex, sig.ms + ex.lat_ms, dec)
 }

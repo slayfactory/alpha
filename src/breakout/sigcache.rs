@@ -84,6 +84,13 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         fr_share,
         fr_b_pm,
         fg_m,
+        sw,
+        swr,
+        swd_m,
+        swt,
+        swf,
+        swc,
+        swb,
         nf,
         ev,
         ea_m,
@@ -161,6 +168,12 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     // TK-669: `fg` — в тексте только при ≠ 0 (текст прежних конфигураций не меняется)
     let fg = if *fg_m != 0 {
         format!(",fg_m={fg_m}")
+    } else {
+        String::new()
+    };
+    // TK-832: перепробой после закола — только при `sw ≠ 0` (такие задания в кэш не идут, текст — для полноты ключа)
+    let sws = if *sw != 0 {
+        format!(",sw={sw},swr={swr},swd_m={swd_m},swt={swt},swf={swf},swc={swc},swb={swb}")
     } else {
         String::new()
     };
@@ -269,7 +282,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     let ulsls = ulsl.map_or_else(String::new, |u| format!(",ulsl={u}"));
     format!(
         "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}{ulsls}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{wks}{ugs}{uvxs}"
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{sws}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{wks}{ugs}{uvxs}"
     )
 }
 
@@ -368,6 +381,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
                 pa: 0,
                 lv: [0; 8],
                 lv_n: 0,
+                sw: Default::default(),
             }
         })
         .collect();
@@ -440,7 +454,7 @@ impl SigCache {
     pub fn key(&self, cfg: &SigCfg, side: Side) -> Option<String> {
         // `ap` и `fg` (TK-669: счётчики приостановок в записи не хранятся) в кэш сигналов не идут
         // TK-773b (`jw`): сигналы линии (`TSig::lx`) в запись не сериализуются
-        if cfg.ap != 0 || cfg.fg_m != 0 || cfg.jw_pct != 0 || cfg.pl != 0 {
+        if cfg.ap != 0 || cfg.fg_m != 0 || cfg.sw != 0 || cfg.jw_pct != 0 || cfg.pl != 0 {
             return None;
         }
         let mut h = Sha256::new();
