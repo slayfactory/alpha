@@ -115,7 +115,7 @@ def method_check():
     out = {}
     ana = pd.read_csv(ANA)
     ana = ana[ana.comp == "elat"].copy()
-    ana["usd_copy"] = ana.net_lb200 * G.MULT
+    ana["usd_copy"] = ana.net_lb200  # the copy of TK-833 already holds $ of the 1 500 $ position (x3)
     ana["lot"] = ana.lot + 1
     e = load_lots("r0_x1")
     k = ["win", "sym", "sig_ms", "lot"]
@@ -156,8 +156,8 @@ def causes(vid, base_id):
             rows.append({"period": p, "class": c, "lots_changed": len(x), "usd_r0": float(x.usd_r0.sum()), "usd_variant": float(x.usd_v.sum()),
                          "stops_r0": int((x.kind_r0 == "stop").sum()), "stops_variant": int((x.kind_v == "stop").sum()),
                          "stop_usd_variant": float(x[x.kind_v == "stop"].usd_v.sum())})
-            for kd, g in x.groupby("kind_v"):
-                ends.append({"period": p, "class": c, "kind_r0->variant": f"{(x.kind_r0.mode().iat[0] if len(x) else '')}->{kd}", "n": len(g), "usd_variant": float(g.usd_v.sum()), "usd_r0": float(g.usd_r0.sum())})
+            for (k0, kv), g in x.groupby(["kind_r0", "kind_v"]):
+                ends.append({"period": p, "class": c, "kind_r0->variant": f"{k0}->{kv}", "n": len(g), "usd_variant": float(g.usd_v.sum()), "usd_r0": float(g.usd_r0.sum())})
         for side, lab in (("left_only", "vanished"), ("right_only", "appeared")):
             x = j[(j._merge == side) & (j.period == p)]
             u = x.usd_r0 if side == "left_only" else x.usd_v
