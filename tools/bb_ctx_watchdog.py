@@ -27,7 +27,7 @@ BB = shutil.which(BB) or BB
 
 RESTART = (
     "Context cleared by the watchdog at {n}k. git merge master first. "
-    "Read ONLY the latest handoff section («Передача дел») of your kb/task card "
+    "Read ONLY the latest handoff section («Handoff …»; older cards: «Передача дел») of your kb/task card "
     "and continue from its «Next». Write a new handoff section before 250k. "
     "Send progress lines and the final report with `bb thread tell {coord}` — "
     "a plain final answer does not reach the coordinator."
