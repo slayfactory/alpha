@@ -401,7 +401,14 @@ pub const BLOCKS: &[Block] = &[
         kind: "exec",
         layer: Layer::Act,
         inp: &["entry", "stop", "trail"],
-        keys: &[("slip", Int), ("best", Flag), ("latx", Int), ("xs", Flag)],
+        keys: &[
+            ("slip", Int),
+            ("best", Flag),
+            ("latx", Int),
+            ("xs", Flag),
+            ("xc", Int),
+            ("xp", Int),
+        ],
     },
 ];
 
@@ -594,6 +601,8 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "rp" => flag(x.rt_p),
         "rd" => flag(x.rt_d1),
         "xs" => flag(x.x_side),
+        "xc" => int(x.xc),
+        "xp" => int(x.xp),
         "ez" => int(x.ez.into()),
         "fg" => milli(s.fg_m),
         "nf" => int(s.nf.into()),
