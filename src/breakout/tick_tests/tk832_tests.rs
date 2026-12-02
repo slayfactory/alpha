@@ -549,6 +549,11 @@ fn swb_signal_reads_no_trade_after_the_trigger() {
 /// Позиция по сигналу `swb = 1`: стоп — `sw.stop`, а не `s` от цены входа; без метки (`brk = 0`) тот же ход цены стоп не берёт.
 fn swb_run(sw: SwTag) -> TickResult {
     let p = lv_params();
+    // вход по ленте (`ew > 0`, как требует `swb`): `Next` — старый путь `simulate_tick`, стоп сигнала он не несёт
+    let mut ex = p.exit.clone();
+    ex.lat_ms = 4;
+    ex.ent_w_ms = 200;
+    ex.ent_x_bp = 1_000;
     let t1 = BORN + 100;
     let mut c = level_world();
     for m in t1 - 5..t1 {
@@ -557,9 +562,9 @@ fn swb_run(sw: SwTag) -> TickResult {
     let s = Sym::from_cols("TEST", c, Vec::new());
     let ticks = vec![
         tk(t1, 0, 99.6, false),
-        tk(t1, 10_000, 99.8, false),  // сигнал
-        tk(t1, 20_000, 100.0, false), // вход
-        tk(t1, 25_000, 99.85, false), // ниже 99,9
+        tk(t1, 10_000, 100.1, false), // сигнал: пробой `E` = 100,0; заявка приходит через 4 мс — вход по этой сделке
+        tk(t1, 20_000, 100.2, false),
+        tk(t1, 25_000, 99.85, false), // ниже стопа сигнала 99,9
         tk(t1, 30_000, 105.0, false),
         tk(t1, 40_000, 104.0, true),
     ];
@@ -588,7 +593,7 @@ fn swb_run(sw: SwTag) -> TickResult {
         &[s],
         &[sig],
         Side::Long,
-        &p.exit,
+        &ex,
         &p.port,
         &MemSrc(m),
         RunOpts::default(),
