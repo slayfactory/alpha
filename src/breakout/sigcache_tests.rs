@@ -45,6 +45,7 @@ fn cfg_key_text_changes_with_every_field() {
         ("fr_share", Box::new(|c| c.fr_share += 1)),
         ("fr_b_pm", Box::new(|c| c.fr_b_pm += 1)),
         ("fg_m", Box::new(|c| c.fg_m += 1)),
+        ("sw", Box::new(|c| c.sw += 1)),
         ("nf", Box::new(|c| c.nf += 1)),
         ("ev", Box::new(|c| c.ev += 1)),
         ("vx_pm", Box::new(|c| c.vx_pm += 1)),
@@ -138,6 +139,7 @@ fn sig(i: u64) -> TSig {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     }
 }
 

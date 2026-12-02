@@ -491,7 +491,14 @@ pub const KINDS: &[Kind] = &[
         "Сенсоры",
         &[s("levels", P::Levels), when(o("mera", P::Vol), "fg")],
         OK,
-        &[("pb", Flag, Some("0")), ("fg", Milli, Some("0"))],
+        &[
+            ("pb", Flag, Some("0")),
+            ("fg", Milli, Some("0")),
+            ("sw", Int, Some("0")),
+            ("swr", Int, Some("60")),
+            ("swd", Milli, Some("2")),
+            ("swt", Int, Some("0")),
+        ],
     ),
     k(
         "sens.feature",

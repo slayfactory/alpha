@@ -560,6 +560,7 @@ fn reentry_modes_consume_level_per_protocol() {
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
@@ -661,6 +662,7 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
@@ -1485,6 +1487,7 @@ fn esig(k: usize, lp: f64) -> TSig {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     }
 }
 
@@ -1720,6 +1723,7 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     let syms = [s];
     let r = run_tick(
@@ -1765,6 +1769,7 @@ fn run_lc(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -2124,6 +2129,7 @@ impl E2World {
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         };
         run_tick(
             &self.syms,
@@ -2261,6 +2267,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
     // лот 1 вошёл в 10 004 и закрыт в 30 004: T2 = 30 004 — не раньше выхода → нет второго лота
@@ -2781,6 +2788,7 @@ fn fsig(ms: i64) -> TSig {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     }
 }
 
@@ -2878,6 +2886,7 @@ fn filtered_run(
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     let mut sigs = vec![sg];
     if let Some((hi, fv)) = keep {
@@ -2963,6 +2972,7 @@ fn multi_run(
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         })
         .collect();
     run_tick(
@@ -3512,6 +3522,7 @@ impl E2World {
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         };
         run_tick(
             &self.syms,
@@ -4062,6 +4073,7 @@ fn run_rng(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -4396,6 +4408,7 @@ impl E2World {
                 pa: 0,
                 lv: [0; 8],
                 lv_n: 0,
+                sw: Default::default(),
             })
             .collect();
         super::tick::run_tick(
@@ -4567,6 +4580,7 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     let (d, end) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 10);
     assert_eq!(
@@ -4683,6 +4697,7 @@ impl E2World {
                 pa: 0,
                 lv: [0; 8],
                 lv_n: 0,
+                sw: Default::default(),
             })
             .collect();
         super::tick::run_tick(
@@ -4863,6 +4878,7 @@ fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     };
     let natr = exit_natr(&w.syms[0], &ex, w.t1);
     let (d, end) = xb_decision(&src, &w.syms[0], Side::Short, &sg, &ex, natr, 400);
@@ -6349,6 +6365,7 @@ fn prio_run(
             pa: 0,
             lv: [0; 8],
             lv_n: 0,
+            sw: Default::default(),
         });
     }
     super::tick::sort_tsigs(&mut v);

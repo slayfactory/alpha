@@ -179,6 +179,10 @@ impl Display for FpSig<'_> {
             fr_share,
             fr_b_pm,
             fg_m,
+            sw,
+            swr,
+            swd_m,
+            swt,
             nf,
             ev,
             ea_m,
@@ -250,6 +254,13 @@ impl Display for FpSig<'_> {
         // при `fg = 0` — отпечаток версий до TK-669; дальше — каждый ключ только при включении
         if *fg_m != 0 {
             d.field("fg_m", fg_m);
+        }
+        // TK-832: перепробой после закола — только при включении
+        if *sw != 0 {
+            d.field("sw", sw)
+                .field("swr", swr)
+                .field("swd_m", swd_m)
+                .field("swt", swt);
         }
         if *nf != 0 {
             d.field("nf", nf);

@@ -219,7 +219,15 @@ pub const BLOCKS: &[Block] = &[
         kind: "kill_level",
         layer: Layer::Act,
         inp: &["levels"],
-        keys: &[("pb", Flag), ("ban", Flag), ("fg", Milli)],
+        keys: &[
+            ("pb", Flag),
+            ("ban", Flag),
+            ("fg", Milli),
+            ("sw", Int),
+            ("swr", Int),
+            ("swd", Milli),
+            ("swt", Int),
+        ],
     },
     Block {
         kind: "entry",
@@ -596,6 +604,10 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "xs" => flag(x.x_side),
         "ez" => int(x.ez.into()),
         "fg" => milli(s.fg_m),
+        "sw" => int(s.sw.into()),
+        "swr" => uint(s.swr),
+        "swd" => milli(s.swd_m),
+        "swt" => int(s.swt.into()),
         "nf" => int(s.nf.into()),
         "ev" => s
             .evc

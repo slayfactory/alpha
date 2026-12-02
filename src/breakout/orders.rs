@@ -340,6 +340,26 @@ impl<'a> SetupCtx<'a> {
                 pierce_note(sym, lv, s, pt, p.sig.lv.bt)
             ),
         ));
+        // TK-832 (`sw`): перепробой после закола — экстремум закола `E`, случай, глубина в тысячных NATR, минуты за сетапом (от прокола до возврата)
+        if sg.sw.case != 0 {
+            let case = match sg.sw.case {
+                1 => "b",
+                2 => "v",
+                _ => "a",
+            };
+            let _ = out.write_str(&key(
+                "sweep",
+                sg.sw.e.abs(),
+                min_ms(sg.sw.tp),
+                min_ms(sg.sw.tr),
+                format!(
+                    "case={case};depth_milli_natr={};back_min={};swt={}",
+                    sg.sw.depth_m,
+                    sg.sw.tr - sg.sw.tp,
+                    p.sig.swt
+                ),
+            ));
+        }
         for (k, (m, px)) in lv.segs.iter().enumerate() {
             let _ = out.write_str(&key(
                 "ver",

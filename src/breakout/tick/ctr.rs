@@ -22,6 +22,9 @@ pub struct Diag {
     pub fr_rejected: u64,
     /// Опция `pb` (§13.13): уровни, убитые сделкой на уровне или за ним, которых запрет ложного пробоя к этой минуте не убил (на число заданий группы).
     pub pb_killed: u64,
+    /// TK-832 (`sw`): перепробой после закола — [проколов (окон открыто), без возврата за `swr`, с возвратом, (б), (в), (а) рождено уровней, случай не в маске, глубже `swd`, (а) слишком поздно,
+    /// кандидат-минут рождённых уровней, сигналов рождённых уровней (фаза 1, по заданию)].
+    pub sw: [u64; 11],
 }
 
 impl Diag {
@@ -37,6 +40,9 @@ impl Diag {
         self.pk_minute_killed += o.pk_minute_killed;
         self.fr_rejected += o.fr_rejected;
         self.pb_killed += o.pb_killed;
+        for (a, b) in self.sw.iter_mut().zip(o.sw) {
+            *a += b;
+        }
         for (a, b) in self.fw_reject.iter_mut().zip(o.fw_reject) {
             *a += b;
         }

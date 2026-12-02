@@ -99,6 +99,8 @@ pub struct TickResult {
     pub prio: [u64; 6],
     /// TK-749 (`P42_FUNNEL`): отказы портфеля по сигналам — (монета, номер уровня, минута сигнала, причина 0…4 как в `rej`); без воронки пусто.
     pub rej_log: Vec<(u16, u32, u32, u8)>,
+    /// TK-832 (`sw`): судьба сигналов рождённых уровней перепробоя — отказы портфеля 0…4 как в `rej`, 5 — нет исхода (вход отвергнут), 6 — сделка.
+    pub sw_rej: [u64; 7],
 }
 
 impl TickResult {
@@ -117,6 +119,7 @@ impl TickResult {
             floor: [0; 2],
             prio: [0; 6],
             rej_log: Vec::new(),
+            sw_rej: [0; 7],
         }
     }
 }
@@ -439,6 +442,7 @@ pub fn run_tick(
         floor: [0; 2],
         prio: [0; 6],
         rej_log: Vec::new(),
+        sw_rej: [0; 7],
     };
     // TK-688 (`e1t`): вход одной лимитной заявкой — мейкер (комиссия, проскальзывание 0, счётчики заявок), как у `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -505,6 +509,9 @@ pub fn run_tick(
         let key = (u64::from(sg.sym) << 32) | u64::from(sg.level);
         if let Some(k) = book.reject(si, key, t, pc) {
             res.rej[k] += 1;
+            if sg.sw.case != 0 {
+                res.sw_rej[k] += 1;
+            }
             if funnel::on() {
                 res.rej_log.push((sg.sym, sg.level, sg.t, k as u8));
             }
@@ -854,6 +861,9 @@ pub fn run_tick(
         };
         let Some(tr) = tr else {
             res.rej[5] += 1;
+            if sg.sw.case != 0 {
+                res.sw_rej[5] += 1;
+            }
             continue;
         };
         res.floor[0] += u64::from(tr.floor[0]);
@@ -968,6 +978,9 @@ pub fn run_tick(
         } else {
             Vec::new()
         };
+        if sg.sw.case != 0 {
+            res.sw_rej[6] += 1;
+        }
         res.trades.push(TickTrade {
             sym: sg.sym,
             level: sg.level,
