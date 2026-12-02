@@ -4,7 +4,7 @@
   g_w2x2  (sw=2 swf=1 swc=1 swb=0, E200) vs the second-pass W2 output /data/p42-tk832/w2/<w>/x2_w2
   g_w2x0  (same, E0)                     vs /data/p42-tk832/w2/<w>/x0_w2
 Byte for byte: trades, lots, setup.
-  gate3.py <run-out-root>
+  gate3.py <run-out-root> [id ...]   (ids: all by default; TK-832 merge gate with master: g_base only)
 """
 import hashlib
 import os
@@ -24,8 +24,9 @@ def md5(p):
 
 
 root = sys.argv[1]
+ids = sys.argv[2:] or list(REF)
 bad = 0
-for i, ref in REF.items():
+for i, ref in ((i, REF[i]) for i in ids):
     ok = 0
     for w in WIN:
         for f in FILES:
