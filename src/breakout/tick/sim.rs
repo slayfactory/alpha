@@ -249,8 +249,27 @@ fn sim_tail(
     // TK-800 (`xs`): рыночный выход исполняет только сделка стороны выхода — у шорта покупатель-агрессор (`bm = false`, аск), у лонга продавец (`bm = true`);
     // сработавший выход ждёт такую сделку не раньше прихода заявки (`pending`). `xs = 0` — любая сделка (до TK-800).
     let x_bm = s > 0;
+    // TK-834 (`xp`): последняя сделка стороны выхода и последняя противоположной — (мс, цена в раме), два `i64` на позицию, `i64::MIN` — сделки ещё не было; обновляются на каждой
+    // сделке после входа (при `xp > 0`), памяти и поиска нет
+    let (mut last_x, mut last_o) = ((i64::MIN, 0_i64), (i64::MIN, 0_i64));
     while let Some((ms, px, bm)) = next() {
         let fills_x = !ex.x_side || bm == x_bm;
+        // TK-834 (`xp` > 0): заявка выхода пришла (`due`), эта сделка — первая строго после прихода: рыночный выход по цене, известной к приходу, в момент прихода. Проверка идёт до
+        // учёта этой сделки, поэтому в трекерах только сделки со временем ≤ приход (в том числе до срабатывания). Нет сделки стороны выхода с входа — прежнее правило (`xp = 0`).
+        let arr = ex.xp > 0 && lim.is_none() && last_x.0 != i64::MIN;
+        if arr {
+            if let Some((due, kind)) = pending {
+                if ms > due {
+                    let at = if ex.xp == 2 && last_o.0 != i64::MIN {
+                        last_x.1.min(last_o.1)
+                    } else {
+                        last_x.1
+                    };
+                    exit = Some((due, at, kind));
+                    break;
+                }
+            }
+        }
         let d = (ms / DAY_MS) as usize;
         while cur_day < d {
             marks.push((cur_day, s * last.1));
@@ -258,6 +277,14 @@ fn sim_tail(
         }
         let p = s * px;
         last = (ms, p);
+        pos.opp = bm != x_bm;
+        if ex.xp > 0 {
+            if pos.opp {
+                last_o = (ms, p);
+            } else {
+                last_x = (ms, p);
+            }
+        }
         if let Some((lpx, live, arrival)) = lim {
             if ms < live {
                 // приказ в пути (задержка выхода): как окно задержки рыночного выхода — сделки только исполняют тейки
@@ -305,11 +332,14 @@ fn sim_tail(
             continue;
         }
         if let Some((due, kind)) = pending {
-            if ms >= due && fills_x {
+            if !arr && ms >= due && fills_x {
                 exit = Some((ms, p, kind));
                 break;
             }
-            pos.fill_takes(ms, p);
+            // TK-834: при `xp > 0` сделка в момент прихода тейки не берёт — заявка выхода приходит раньше (консервативно); до прихода тейки исполняются как раньше
+            if !arr || ms < due {
+                pos.fill_takes(ms, p);
+            }
             continue;
         }
         if let Some(kind) = pos.on_trade(ms, p) {
@@ -332,7 +362,7 @@ fn sim_tail(
                 continue;
             }
             // TK-669: «всё взято» — лимитки уже исполнены, выхода (и его задержки) нет
-            if (ex.lat_exit_ms > 0 || !fills_x) && kind != ExitKind::Takes {
+            if (ex.lat_exit_ms > 0 || !fills_x || ex.xp > 0) && kind != ExitKind::Takes {
                 pending = Some((ms + ex.lat_exit_ms, kind));
                 continue;
             }
