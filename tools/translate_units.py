@@ -454,6 +454,8 @@ def tokens_of(text):
         t = t.strip(TRIM)
         if t and not CYR.search(t) and IDENT.fullmatch(t):
             cnt[t] += 1
+        elif t and CYR.search(t) and '_' in t and re.fullmatch(r'[\w.\-]+', t):
+            cnt[t] += 1  # a name with Cyrillic inside (`ρ_ось`) is an identifier too
     for ch in text:
         if ch in SYMBOLS:
             cnt['sym:' + ch] += 1

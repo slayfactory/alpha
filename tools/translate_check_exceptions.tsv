@@ -201,3 +201,15 @@ docs/COMMANDS.md	quotes	сделки байт в байт	page / UI names, progr
 docs/COMMANDS.md	quotes	срока после старых уровней	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
 docs/COMMANDS.md	quotes	уходим от среднего	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
 .claude/preferences.md	numbers	02.12.2026	п. 45: added clause naming the date of the heading change (В-248)
+kb/task/TK-726.md	quotes	Отступления	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	quotes	край есть	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	quotes	не ясно	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	quotes	Хвост	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	quotes	Отступления	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	quotes	ядро	term in «…» translated by the glossary (TK-843)
+kb/task/TK-726.md	residual	1г)	case label (Cyrillic letter) kept as written
+kb/task/TK-726.md	residual	1б,	case labels kept as written
+kb/task/TK-726.md	residual	Г2	case label kept as written
+kb/task/TK-726.md	residual	ρ_ось	identifier of the metric kept byte-for-byte
+kb/task/TK-726.md	residual	1е:	case label kept as written
+kb/task/TK-726.md	quotes	модель во времени / потолок	term in «…» translated by the glossary (TK-843)
