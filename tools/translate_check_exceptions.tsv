@@ -1,1 +1,12 @@
 # TK-836: exceptions of tools/translate_check.py. path<TAB>category<TAB>token<TAB>reason. One line removes ONE occurrence of the token from the difference lists.
+AGENTS.md	numbers	151	language rule В-248 replaces В-151 (added sentence)
+AGENTS.md	numbers	248	language rule В-248 (added sentence)
+AGENTS.md	numbers	4	п. 4 in the language rule (added sentence)
+AGENTS.md	ids	В-151	language rule (added sentence)
+AGENTS.md	ids	В-248	language rule (added sentence)
+AGENTS.md	ids	п.4	language rule (added sentence)
+AGENTS.md	code	.claude/**	language rule lists the covered trees
+AGENTS.md	code	AGENTS.md	language rule lists the covered trees
+AGENTS.md	code	kb/**	language rule lists the covered trees
+AGENTS.md	residual	ФК «Викинг»	proper name kept verbatim
+AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread titles, kept verbatim (п. 17)
