@@ -2,7 +2,17 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 02.12 20:02 — STATE (read this first; everything below is older, its RUNNING / NEXT lines are replaced here)
+## 02.12 20:20 — STATE (read this first; everything below is older, its RUNNING / NEXT lines are replaced here)
+
+THE AUDIT «EXECUTIONER» (В-240) IS CLOSED: all four tails done, no child thread is running.
+- TK-828 MERGED (CatBoost audit, В-244): verifier `thr_rhrd4r22mq` — every number matched, RETURN for text → fixes @ 0cba7302f read by the coordinator → merge 5b4d056ba → ruling + corrections 9284e65af (chronicle L-672 → L-280, L-673 → L-284, L-674 → L-247, L-675 → L-223; `kb/finding/p42-hypotheses-bank.md`), tag `archive/bb/tk-828-catboost-audit-v1-thr_4v2w8bkzbv`, pushed; both threads stopped. Result: «не добавляет» / «закрыто» of TK-610, TK-653, TK-671, TK-598 came from tests whose smallest visible effect was 2,4–13,2 × the base's own result — it stands on the MDE arithmetic alone (the planted runs are an illustration); TK-672 (model INSTEAD of the base) is measured worse; the TK-671 score has a small signal (+0,016 / +0,017 by day), top decile loses money; «model added to the base» never tested. All $ there at position 500 $. A new round of models = a NEW DIRECTION, the owner's decision — not launched.
+- The coordinator corrected to the owner (20:10) two overstatements of its own 20:05 message: «missed 6 of 6» is not a second proof; TK-598 is not «wrong».
+- THE AUDIT SUMMARY was told to the owner in chat at ≈ 20:25 (source: `audit-digest.md` in the coordinator's thread storage + the TK-828 card). Open questions put to the owner there: one more pass on `rns=300` (W4), a new round of models, what comes after the audit. Until the owner answers none of the three is launched.
+- CI of master: check `gh run list --branch master --limit 6` after the 9284e65af push (7c9874060: Quality green, GC was in progress at 20:10).
+
+NEXT without the owner (one translation unit at a time, В-250; the rule В-251 «numbers are not touched» goes into every translation brief): (c) the chronicle unit — brief `brief-tk838-exec.md` in the thread storage, to be narrowed to the tr mechanism + the 50 records opened by 3+ sessions (`data/translate/used.tsv`, kind `chron`), executor Sonnet xhigh → verifier Opus → merge; then the commit `da229d509` of the stopped TK-837 branch (look at the diff first). (d) The TK-835 measurement on forward days (first complete day exists) — observation only (В-115).
+
+## 02.12 20:02 — older state
 
 DONE since 19:30:
 - TK-843 MERGED (verifier `thr_cppp4g547h`: RETURN @ 241b5b824 → fixes → LAND @ a7059d52d): merge c01e54551, ruling + card closed 7f66683fb, tag `archive/bb/tk-843-active-set-to-english-v1-thr_2dnzghwdgs`, pushed; threads `thr_2dnzghwdgs`, `thr_cppp4g547h` stopped. CI of master after this push — NOT looked at yet (`gh run list --branch master --limit 6`).
