@@ -338,6 +338,8 @@ fn coin_rows(
                         lx: 0,
                         zone: *d,
                         pa: 0,
+                        lv: [0; 8],
+                        lv_n: 0,
                     });
                 }
             }

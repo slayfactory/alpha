@@ -418,6 +418,9 @@ impl Display for FpExit<'_> {
             jm,
             e2t,
             e2x_bp,
+            rnt_pm,
+            rns_pm,
+            lvs_pm,
             s2,
             e1t,
             tn_pct,
@@ -527,6 +530,16 @@ impl Display for FpExit<'_> {
         // TK-815: второй лот — стоп-заявка за уровнем, только при включении
         if *e2x_bp != 0 {
             d.field("e2x_bp", e2x_bp);
+        }
+        // TK-827: цели и якоря по круглым числам и уровням — только при включении
+        if *rnt_pm != 0 {
+            d.field("rnt_pm", rnt_pm);
+        }
+        if *rns_pm != 0 {
+            d.field("rns_pm", rns_pm);
+        }
+        if *lvs_pm != 0 {
+            d.field("lvs_pm", lvs_pm);
         }
         if *sm_pm != 0 {
             d.field("sm_pm", sm_pm);

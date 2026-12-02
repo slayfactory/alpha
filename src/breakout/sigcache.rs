@@ -366,6 +366,8 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
                 lx: 0,
                 zone: 0,
                 pa: 0,
+                lv: [0; 8],
+                lv_n: 0,
             }
         })
         .collect();

@@ -142,6 +142,8 @@ fn zsig(lx: i64, zone: i64) -> TSig {
         lx,
         zone,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     }
 }
 
@@ -302,6 +304,8 @@ fn d1_out(rd_ext: Option<i64>, rk: bool) -> TickOut {
         tk_ext: rd_ext.map(|x| base + x),
         ext24: 0,
         ps: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     sim_fill_mem(
         &src,

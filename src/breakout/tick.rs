@@ -20,6 +20,7 @@ mod fresh;
 mod maker;
 mod plan;
 mod pos;
+mod round;
 mod run;
 mod settle;
 mod sigs;
@@ -34,6 +35,9 @@ pub use entry::*;
 pub use fresh::*;
 pub use maker::*;
 pub use plan::*;
+pub use round::{
+    digits, grid_step, level_anchor, round_above, round_anchor, round_below, round_ceil, snap_take,
+};
 pub use run::*;
 pub use settle::*;
 pub use sigs::*;

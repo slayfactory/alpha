@@ -170,6 +170,8 @@ fn pos_uses_unit_of_its_mechanic() {
         tk_ext: None,
         ext24: 0,
         ps: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let one = SCALE / 100; // 1 % цены
     let st = |u: Units| entry_stop_px(px, Side::Long, u, &p.exit, Some(lc), 0);

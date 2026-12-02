@@ -558,6 +558,8 @@ fn reentry_modes_consume_level_per_protocol() {
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
@@ -657,6 +659,8 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
@@ -1479,6 +1483,8 @@ fn esig(k: usize, lp: f64) -> TSig {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     }
 }
 
@@ -1712,6 +1718,8 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let syms = [s];
     let r = run_tick(
@@ -1755,6 +1763,8 @@ fn run_lc(
         tk_ext: None,
         ext24: 0,
         ps: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -2112,6 +2122,8 @@ impl E2World {
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         };
         run_tick(
             &self.syms,
@@ -2247,6 +2259,8 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
     // лот 1 вошёл в 10 004 и закрыт в 30 004: T2 = 30 004 — не раньше выхода → нет второго лота
@@ -2765,6 +2779,8 @@ fn fsig(ms: i64) -> TSig {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     }
 }
 
@@ -2860,6 +2876,8 @@ fn filtered_run(
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let mut sigs = vec![sg];
     if let Some((hi, fv)) = keep {
@@ -2943,6 +2961,8 @@ fn multi_run(
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         })
         .collect();
     run_tick(
@@ -3490,6 +3510,8 @@ impl E2World {
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         };
         run_tick(
             &self.syms,
@@ -4038,6 +4060,8 @@ fn run_rng(
         tk_ext: None,
         ext24: 0,
         ps: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4370,6 +4394,8 @@ impl E2World {
                 lx: 0,
                 zone: 0,
                 pa: 0,
+                lv: [0; 8],
+                lv_n: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4539,6 +4565,8 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let (d, end) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 10);
     assert_eq!(
@@ -4653,6 +4681,8 @@ impl E2World {
                 lx: 0,
                 zone: 0,
                 pa: 0,
+                lv: [0; 8],
+                lv_n: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4831,6 +4861,8 @@ fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame
         lx: 0,
         zone: 0,
         pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
     };
     let natr = exit_natr(&w.syms[0], &ex, w.t1);
     let (d, end) = xb_decision(&src, &w.syms[0], Side::Short, &sg, &ex, natr, 400);
@@ -6315,6 +6347,8 @@ fn prio_run(
             lx: 0,
             zone: 0,
             pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
         });
     }
     super::tick::sort_tsigs(&mut v);
@@ -6633,3 +6667,6 @@ mod tk815_tests;
 
 // TK-825: внешние входы `--ext-entries` — строка файла как сигнал фазы 1, лонг и шорт зеркальны
 mod ext_tests;
+
+// TK-827: управление позицией — цели и якоря трейла по круглым числам и уровням `rnt`, `rns`, `lvs`
+mod tk827_tests;

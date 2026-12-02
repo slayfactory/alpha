@@ -39,6 +39,10 @@ pub enum ExitKind {
     Situational,
     /// TK-669 (`q = 100`): лестница тейков закрыла позицию целиком (остаток нулевой) — выход на сделке последнего тейка.
     Takes,
+    /// TK-827 (`rns`): стоп-якорь за пройденным круглым числом (сетка gd2) сработал — самый плотный из стопов лота.
+    RoundAnchor,
+    /// TK-827 (`lvs`): стоп-якорь за пройденным уровнем сработал — самый плотный из стопов лота.
+    LevelAnchor,
 }
 
 impl ExitKind {
@@ -57,6 +61,8 @@ impl ExitKind {
             ExitKind::AgainstEntry => "ax",
             ExitKind::Situational => "sx",
             ExitKind::Takes => "takes",
+            ExitKind::RoundAnchor => "rn",
+            ExitKind::LevelAnchor => "lv",
         }
     }
 }
