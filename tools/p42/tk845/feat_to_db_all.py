@@ -10,6 +10,8 @@ import pandas as pd
 R = sys.argv[1] if len(sys.argv) > 1 else "/data/p42-tk845"
 WINS = sys.argv[2:] or ["m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb", "wc", "n1"]
 DROP = ["ep_id", "ep_no", "emp_coin", "n_sig_ep", "last_sig_ms"]
+DERIV = ["oi_c1", "oi_c4", "oi_c24", "loi_turn", "ls_tc", "ls_ts", "ls_a", "dls_tc", "dls_ts", "dls_a", "fund_last", "fund_chg24", "fund_int", "basis"]  # the `flow` output carries them (NaN before 17.06.2026): dropped for the whole study (ruling 4)
+DROP = DROP + DERIV
 db = sqlite3.connect(f"{R}/tk845.sqlite")
 out = {}
 for w in WINS:
