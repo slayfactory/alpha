@@ -1,4 +1,4 @@
-//! Тесты TK-607 (L2): ключ кэша сигналов учитывает каждое поле `SigCfg`/`LevelCfg`, сторону и входы запуска; запись кодируется без потерь; повреждение — промах.
+//! Tests of TK-607 (L2): the signal cache key accounts for every field of `SigCfg`/`LevelCfg`, the side and the run's entries; a record is encoded losslessly; corruption is a miss.
 
 use super::params::{Params, SigCfg};
 use super::sigcache::{cfg_key_text, roundtrip, SigCache, SigCacheOpts};
@@ -61,7 +61,7 @@ fn cfg_key_text_changes_with_every_field() {
     }
 }
 
-/// Текст ключа базовой конфигурации — дословно как в `master` (до TK-668): иначе промахнутся все записи `sig-cache` (В-213).
+/// The text of the base configuration key — verbatim as in `master` (before TK-668): otherwise all `sig-cache` records would miss (В-213).
 #[test]
 fn base_key_text_matches_master() {
     let want = "lv[tf_min=60,k=2,d_pm=500,n=2,tau_pm=200,l_days=7,pk=false],natr_p=30,natr_min_pm=400,t1h_u=50000000000,t24_u=0,\
@@ -69,7 +69,7 @@ fn base_key_text_matches_master() {
     assert_eq!(cfg_key_text(&Params::base().sig), want);
 }
 
-/// TK-738: `vx`, `hr`, `hw` входят в ключ кэша сигналов; при `vx = 0` и `hw = 0` текст ключа прежний (`hr` без окна не действует и в текст не идёт).
+/// TK-738: `vx`, `hr`, `hw` enter the signal cache key; with `vx = 0` and `hw = 0` the key text is the old one (`hr` without a window has no effect and does not go into the text).
 #[test]
 fn vx_hr_hw_enter_the_key_only_when_on() {
     let base = Params::base().sig;
@@ -92,7 +92,7 @@ fn vx_hr_hw_enter_the_key_only_when_on() {
     ];
     let distinct: std::collections::HashSet<&String> = keys.iter().collect();
     assert_eq!(distinct.len(), keys.len(), "{keys:?}");
-    // кэшируется (в отличие от `ap` / `fg`)
+    // is cached (unlike `ap` / `fg`)
     let tmp = tempfile::tempdir().expect("tmp");
     let (cache, trades) = (tmp.path().join("c"), tmp.path().join("t"));
     std::fs::create_dir_all(&cache).expect("c");

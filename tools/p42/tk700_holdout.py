@@ -38,7 +38,7 @@ TOL_USD = 1e-6
 
 def modes(dry):
     """Корни и окна режима. H1: окна отложенной выборки; dry: wa / wb / wc."""
-    if not dry and os.environ.get("TK700_WINSET") != "n1":                      # n1 — окно дельты 14.11–24.11 (`tk700_win.apply_n1`), замок и корни те же
+    if not dry and os.environ.get("TK700_WINSET") != "n1":                      # n1 — the delta window 14.11–24.11 (`tk700_win.apply_n1`), the lock and the roots are the same
         os.environ["TK700_WINSET"] = "h1"
     import tk604_stats as st
     return dict(dry=dry, st=st, lock=ROOT + ("/lock-dry" if dry else "/lock"), out=ROOT + ("/dry" if dry else "/read"), wins=[w.name for w in st.TRADE_WINDOWS])
@@ -69,7 +69,7 @@ def tree_of(m, name):
     return "/data/p42-tk621/" + name
 
 
-# ---- таблицы кандидатов и фильтры ---------------------------------------------------------------------------------------------------
+# ---- candidate tables and filters ---------------------------------------------------------------------------------------------------
 
 def load_tabs(m, side):
     """{окно: tab} — строки кандидатов базы окна (одна на (sym, sig_ms); бит 1 раньше бита 2, как `tk680_singles.add_columns`) со столбцами таблицы признаков."""
@@ -189,7 +189,7 @@ def write_ftab(path, tab, cols, cells):
     return {s: int(p.sum()) for s, p in pm.items()}
 
 
-# ---- план / ворота ------------------------------------------------------------------------------------------------------------------
+# ---- plan / gate ------------------------------------------------------------------------------------------------------------------
 
 def coverage(m, fz):
     """Охват столбцов фильтров клеток по месяцам (доля не-пустых; охрана 0,7)."""
@@ -274,7 +274,7 @@ def cmd_gate(a):
     return 0 if res["passed"] else 3
 
 
-# ---- чтение -------------------------------------------------------------------------------------------------------------------------
+# ---- reading -------------------------------------------------------------------------------------------------------------------------
 
 def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, log):
     d = tree_of(m, w.name)
@@ -286,14 +286,14 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
     cmd = [binary, "breakout", "tick", "--cache", d + "/cache", "--trades", d + "/aggtrades", "--variants", vf, "--symbols", coins, "--out", out, "--threads", str(threads), "--cap-gb", str(cap_gb)] + TICK_STORE
     if ftab:
         cmd += ["--ftab", ftab]
-    if os.environ.get("TK743_ORDERS"):                                      # TK-743: журнал заявок сделок и уровни сетапа (`<сторона>-orders.csv`, `<сторона>-setup.csv`); счёт и сделки те же
+    if os.environ.get("TK743_ORDERS"):                                      # TK-743: the order log of the trades and the setup levels (`<сторона>-orders.csv`, `<сторона>-setup.csv`); the run and the trades are the same
         cmd += ["--keep-orders"]
-    if os.environ.get("P42_GRAPH"):                                        # TK-776: граф блоков — база вариантов (`--graph`); строки вариантов — поверх блоков
+    if os.environ.get("P42_GRAPH"):                                        # TK-776: the block graph — the base of the variants (`--graph`); the variant lines go on top of the blocks
         cmd += ["--graph", os.environ["P42_GRAPH"]]
     env = dict(os.environ)
     env.update({"P42_T0": w.t0, "P42_SIDES": side})
     env.update(env_extra)
-    with open(os.path.join(out, "engine.json"), "w", encoding="utf-8") as f:      # TK-760: точный запуск движка (командная строка и ключи окружения P42_*) — для «Конфига прогона»
+    with open(os.path.join(out, "engine.json"), "w", encoding="utf-8") as f:      # TK-760: the exact engine launch (command line and the environment keys P42_*) — for the «Run Config»
         json.dump(dict(cmd=cmd, env={k: v for k, v in env.items() if k.startswith(("P42_", "TK743_"))}, md5=file_md5(binary)), f, ensure_ascii=False)
     if os.environ.get("P42_ENGINE_SERVE") and served(cmd, env, log):
         return
@@ -301,9 +301,9 @@ def engine(m, w, side, variants, out, ftab, env_extra, binary, threads, cap_gb, 
         subprocess.run(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT, check=True)
 
 
-SERVE_PER_REQ = {"--variants": 1, "--out": 1, "--graph": 1, "--ftab": 1, "--cap-gb": 1, "--keep-orders": 0}     # ключи запроса; остальные — данные окна процесса `breakout serve`
-SERVE_SKIP_ENV = ("P42_GRAPH", "P42_BIN", "P42_CODE")                                                           # в engine.json для «Конфига прогона», движок их не читает
-SERVE_SINGLE = ("P42_FUNNEL", "P42_SW", "P42_UNIVERSE")                                                         # состояние на запуск — только прежним вызовом
+SERVE_PER_REQ = {"--variants": 1, "--out": 1, "--graph": 1, "--ftab": 1, "--cap-gb": 1, "--keep-orders": 0}     # request keys; the rest — the window data of the `breakout serve` process
+SERVE_SKIP_ENV = ("P42_GRAPH", "P42_BIN", "P42_CODE")                                                           # in engine.json for the «Run Config», the engine does not read them
+SERVE_SINGLE = ("P42_FUNNEL", "P42_SW", "P42_UNIVERSE")                                                         # state at launch — only through the old call
 
 
 def served(cmd, env, log):
@@ -313,7 +313,7 @@ def served(cmd, env, log):
     ошибка движка — CalledProcessError, как у `subprocess.run(check=True)`."""
     import socket
     if getattr(w7, "_installed", False):
-        w7.check_cmd(cmd, env)                                              # охрана TK-700 — как у Popen с охраной (запрос идёт мимо него)
+        w7.check_cmd(cmd, env)                                              # the TK-700 guard — as for Popen with a guard (the request goes past it)
     envs = {k: v for k, v in env.items() if k.startswith("P42_") and k not in SERVE_SKIP_ENV}
     if any(k in envs for k in SERVE_SINGLE) or not hasattr(socket, "AF_UNIX"):
         return False
@@ -362,7 +362,7 @@ def served(cmd, env, log):
         while not buf.endswith(b"\n"):
             b = s.recv(65536)
             if not b:
-                return False                                                # процесс вышел посреди запроса — прежним вызовом
+                return False                                                # the process exited in the middle of a request — through the old call
             buf += b
     r = json.loads(buf)
     if r.get("ok"):
@@ -388,7 +388,7 @@ def cmd_read(a):
     import tk638_post as p8
     import tk674_stats as ms
     root = os.path.join(m["out"], fz["_sha"][:12])
-    lj_path, nonce = lk.claim(m["lock"], fz["_sha"], info=dict(freeze=os.path.abspath(a.freeze), dry=a.dry, wins=m["wins"]))      # второй read с тем же sha — LockError
+    lj_path, nonce = lk.claim(m["lock"], fz["_sha"], info=dict(freeze=os.path.abspath(a.freeze), dry=a.dry, wins=m["wins"]))      # a second read with the same sha — LockError
     token = lk.token_env(lj_path, nonce)
     lk.set_state(m["lock"], fz["_sha"], nonce, "started")
     t_start = time.time()

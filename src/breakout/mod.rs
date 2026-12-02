@@ -1,13 +1,13 @@
-//! П-42: пробой часового уровня на минутках Binance USD-M, лонг и шорт отдельно (агрегатный рантайм).
+//! П-42: breakout of an hourly level on Binance USD-M minute bars, long and short separately (aggregate runtime).
 //!
-//! Конвейер: `data` (CSV → кэш `.b42`, цены — `i64` ×1e8 точно как у биржи) → `levels` (часовые бары → пивоты
-//! → уровни; зависит только от `LevelCfg`) → `signals` (минутный проход: ложный пробой, зона входа, цвет, пул;
-//! зависит от `SigCfg`) → `portfolio` (слияние сигналов монет по минутам: потолок P, порядок, паузы) с `trade`
-//! (выход одной сделки по минуткам, худший порядок внутри минутки). Выход сделки зависит только от траектории
-//! цены и параметров выхода, поэтому исход считается в момент принятия сигнала.
+//! Pipeline: `data` (CSV → `.b42` cache, prices are `i64` ×1e8 exactly as on the exchange) → `levels` (hourly bars → pivots
+//! → levels; depends only on `LevelCfg`) → `signals` (minute pass: false breakout, entry zone, color, pool;
+//! depends on `SigCfg`) → `portfolio` (merging the coins' signals by minute: cap P, order, pauses) with `trade`
+//! (exit of a single trade by minute bars, worst order within the minute bar). A trade's exit depends only on the price
+//! trajectory and the exit parameters, so the outcome is computed at the moment the signal is accepted.
 //!
-//! Правила и оси — `docs/research/P-42-level-breakout.md`; уточнения реализации — его §12.
-//! Деньги — `f64` (доллары), цены и размеры позиций — целые.
+//! Rules and axes — `docs/research/P-42-level-breakout.md`; implementation clarifications — its §12.
+//! Money — `f64` (dollars), prices and position sizes — integers.
 #![allow(
     clippy::indexing_slicing,
     clippy::cast_possible_truncation,
@@ -74,7 +74,7 @@ mod volstop_tests;
 
 use std::sync::Mutex;
 
-/// Сторона: лонг ловит пробой потолка (пивоты-максимумы), шорт — пробой пола (пивоты-минимумы).
+/// Side: long catches a breakout of the cap (pivot highs), short — a breakout of the floor (pivot lows).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Side {
     Long,
@@ -82,7 +82,7 @@ pub enum Side {
 }
 
 impl Side {
-    /// Знак: в «длинной раме» цены шорта берутся с обратным знаком.
+    /// Sign: in the «long frame» the short's prices are taken with the opposite sign.
     pub fn s(self) -> i64 {
         match self {
             Side::Long => 1,
@@ -98,7 +98,7 @@ impl Side {
     }
 }
 
-/// Параллельное отображение: задания раздаются потокам по атомарному счётчику, порядок результатов — как у входа.
+/// Parallel map: jobs are dealt to threads by an atomic counter, the order of results is the same as the input.
 pub fn par_map<T: Sync, R: Send>(
     items: &[T],
     threads: usize,
@@ -125,12 +125,12 @@ pub fn par_map<T: Sync, R: Send>(
         .collect()
 }
 
-/// TK-683: разрешения на счёт. Рабочих фазы 2 больше, чем потоков счёта (`P42_WIDE`): одни сутки сделок разбираются один раз на всех, кто
-/// их ждёт, а считают одновременно не больше `threads` рабочих. Ожидающий суток разрешение отдаёт (`pause`).
+/// TK-683: permits for computing. Phase-2 workers outnumber the compute threads (`P42_WIDE`): one day of trades is parsed once for everyone who
+/// waits for it, and no more than `threads` workers compute at the same time. A worker waiting for a day gives its permit away (`pause`).
 ///
-/// Очередь за разрешением — по номеру суток, которых ждёт рабочий (меньший — первым, при равных — кто раньше встал): отставшие варианты
-/// догоняют ушедших вперёд, рабочие идут по суткам плотной группой, и сутки, не помещающиеся в `--cap-gb`, не разбираются заново
-/// для отставших. Разрешение передаётся ждущему из рук в руки (`give`), без общего пробуждения.
+/// The queue for a permit is by the number of the day the worker waits for (the smaller first, on a tie — whoever stood in line earlier): lagging variants
+/// catch up with those that went ahead, the workers move through the days as a tight group, and a day that does not fit in `--cap-gb` is not parsed again
+/// for the laggards. The permit is handed to the waiter from hand to hand (`give`), without a general wake-up.
 pub struct Permits {
     st: Mutex<PermitState>,
 }
@@ -138,7 +138,7 @@ pub struct Permits {
 struct PermitState {
     free: usize,
     seq: u64,
-    /// (сутки, номер в очереди) → ждущий поток и его флаг «разрешение выдано».
+    /// (day, queue number) → the waiting thread and its «permit granted» flag.
     waiting: std::collections::BTreeMap<(usize, u64), PermitWaiter>,
 }
 
@@ -148,7 +148,7 @@ type PermitWaiter = (
 );
 
 thread_local! {
-    /// Разрешения рабочего потока `par_map_wide`; у прочих потоков — `None`.
+    /// Permits of the `par_map_wide` worker thread; `None` for other threads.
     static PERMITS: std::cell::RefCell<Option<std::sync::Arc<Permits>>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -194,10 +194,10 @@ impl Permits {
     }
 }
 
-/// Разрешение потока отдано на время ожидания; возвращается при уничтожении. У потока без разрешений — пустышка.
+/// The thread's permit is given away for the duration of the wait; it comes back on drop. For a thread without permits — a dummy.
 pub struct Paused(Option<std::sync::Arc<Permits>>, usize);
 
-/// Отдать разрешение потока перед ожиданием чужого результата (сутки `day` грузит другой поток).
+/// Give the thread's permit away before waiting for someone else's result (day `day` is being loaded by another thread).
 pub fn pause(day: usize) -> Paused {
     let p = PERMITS.with(|c| c.borrow().clone());
     if let Some(p) = &p {
@@ -207,7 +207,7 @@ pub fn pause(day: usize) -> Paused {
 }
 
 impl Paused {
-    /// Счёт внутри ожидания (поток сам оказался загрузчиком): на его время разрешение берётся снова.
+    /// Computation inside a wait (the thread itself turned out to be the loader): the permit is taken again for its duration.
     pub fn work<R>(&self, f: impl FnOnce() -> R) -> R {
         if let Some(p) = &self.0 {
             p.take(self.1);
@@ -228,7 +228,7 @@ impl Drop for Paused {
     }
 }
 
-/// `par_map` с `wide` рабочими, из которых одновременно считают не больше `threads`; `wide <= threads` — обычный `par_map`.
+/// `par_map` with `wide` workers, of which no more than `threads` compute at the same time; `wide <= threads` — an ordinary `par_map`.
 pub fn par_map_wide<T: Sync, R: Send>(
     items: &[T],
     wide: usize,
@@ -241,7 +241,7 @@ pub fn par_map_wide<T: Sync, R: Send>(
     let permits = std::sync::Arc::new(Permits::new(threads.max(1)));
     par_map(items, wide, |it| {
         PERMITS.with(|c| *c.borrow_mut() = Some(permits.clone()));
-        // новый вариант начинает с первых суток — в очереди он первый
+        // a new variant starts from the first day — it is first in the queue
         permits.take(0);
         let r = f(it);
         permits.give();

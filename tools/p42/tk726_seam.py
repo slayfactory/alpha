@@ -31,7 +31,7 @@ SEED = 20261127                         # PS-1053 п. 11
 NBOOT = 20000
 DAY_MS = 86_400_000
 EPOCH0 = int(datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc).timestamp() * 1000)
-EQ_MARGIN = 0.2                         # $ на сделку (PS-1060 п. 7)
+EQ_MARGIN = 0.2                         # $ per trade (PS-1060 п. 7)
 SHARE_MAX, DSUM_MAX = 0.01, 1.0         # 1в (PS-1054)
 CONTRIB_MIN = 0.25                      # 1б (PS-1054)
 ROOT = os.environ.get("TK726_ROOT", "/data/p42-tk726")
@@ -43,7 +43,7 @@ C539 = "/data/p42-tk621/universe/symbols-crypto.txt"
 N1_UNI = "/data/p42-tk700/universe/n1.txt"
 D = datetime.date.fromisoformat
 
-# окна: имя → (первые, последние зачётные сутки (ISO), каталог сделок)
+# windows: name → (first, last scored day (ISO), trades directory)
 WINDOWS = {
     "m01": ("2026-01-01", "2026-01-31", TRADES_718), "m02": ("2026-02-01", "2026-02-28", TRADES_718), "m03": ("2026-03-01", "2026-03-31", TRADES_718),
     "m04": ("2026-04-01", "2026-04-30", TRADES_718), "m05": ("2026-05-01", "2026-05-31", TRADES_718), "m06": ("2026-06-01", "2026-06-30", TRADES_718),
@@ -57,7 +57,7 @@ def day_of(iso):
     return (D(iso) - D("2026-01-01")).days
 
 
-# ───────────────────────────── чтение сделок ─────────────────────────────
+# ───────────────────────────── reading trades ─────────────────────────────
 
 FIELDS = ("sym", "kind", "entry_px_e8", "gross", "fees", "funding", "net", "sig_ms", "entry_ms", "exit_ms")
 
@@ -95,7 +95,7 @@ def day_arrays(a, lo_day, hi_day):
     return np.bincount(d, weights=a["pnl"][m], minlength=nd), np.bincount(d, minlength=nd).astype(np.int64)
 
 
-# ───────────────────────────── статистика ─────────────────────────────
+# ───────────────────────────── statistics ─────────────────────────────
 
 def block_len(n):
     return max(1, math.ceil(round(n ** (1.0 / 3.0), 9)))
@@ -239,7 +239,7 @@ def forced_last_day(a, hi_day):
     return int(m.sum()), float(a["pnl"][m].sum()), int(((a["kind"] == "forced")).sum())
 
 
-# ───────────────────────────── запуск ─────────────────────────────
+# ───────────────────────────── run ─────────────────────────────
 
 def read_symbols(path):
     with open(path, encoding="utf-8") as f:

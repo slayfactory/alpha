@@ -1,14 +1,14 @@
-//! TK-706: память исходов хода на один запуск движка (`breakout tick`).
+//! TK-706: memory of lot-move outcomes for one engine run (`breakout tick`).
 //!
-//! Ход лота (`sim_fill`: тейки, стоп, трейл по сделкам монеты после входа) — чистая функция своих аргументов и ленты сделок монеты; лента неизменна.
-//! Варианты одного вызова с одинаковым входом и одинаковыми параметрами хода считают один и тот же ход, поэтому первый вариант считает, остальные берут исход
-//! из памяти. Ключ — **весь набор аргументов функции хода по значению** (монета, `entry_ms`, `p0`, сторона, NATR, весь `ExitCfg`, контекст уровня, размер лота,
-//! проскальзывание входа, цена общего стопа): новое поле `ExitCfg` / `LevelCtx` меняет ключ само, списка исключений нет. Ни один тик не пропускается:
-//! равное вычисление берётся готовым (В-184).
+//! The lot's move (`sim_fill`: takes, stop, trail over the coin's trades after the entry) is a pure function of its arguments and the coin's trade tape; the tape is immutable.
+//! Variants of one call with the same input and the same move parameters compute one and the same move, so the first variant computes and the rest take the outcome
+//! from memory. The key is **the whole set of the move function's arguments by value** (coin, `entry_ms`, `p0`, side, NATR, the whole `ExitCfg`, level context, lot size,
+//! entry slippage, the price of the common stop): a new `ExitCfg` / `LevelCtx` field changes the key by itself, there is no exception list. No tick is skipped:
+//! an equal computation is taken ready-made (В-184).
 //!
-//! Проверка (B3): каждое `verify_every`-е попадание пересчитывается заново и сверяется с памятью; любое расхождение — `panic!` (вызов падает, партия не
-//! помечается готовой). Включение: `P42_MEMO=0` выключает; `P42_MEMO_VERIFY=<N>` — каждое N-е попадание (по умолчанию 50, 0 — без проверки, 1 — все:
-//! гейт); `P42_MEMO_MAX=<записей>` — предел памяти (по умолчанию 3 млн; выше предела исходы считаются, но не записываются).
+//! Check (B3): every `verify_every`-th hit is recomputed from scratch and compared with the memory; any mismatch — `panic!` (the call fails, the batch is not
+//! marked as done). Switches: `P42_MEMO=0` turns it off; `P42_MEMO_VERIFY=<N>` — every N-th hit (default 50, 0 — no check, 1 — all:
+//! gate); `P42_MEMO_MAX=<записей>` — memory limit (default 3 M; above the limit outcomes are computed but not stored).
 
 use super::params::ExitCfg;
 use super::run_env::RunEnv;
@@ -21,19 +21,19 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 const SHARDS: usize = 64;
-/// Каждое N-е попадание сверяется пересчётом (если не задано `P42_MEMO_VERIFY`).
+/// Every N-th hit is verified by recomputation (if `P42_MEMO_VERIFY` is not set).
 pub const VERIFY_DEFAULT: u64 = 50;
-/// Предел записей (≈ 1 КБ каждая; 3 млн ≈ 3 ГБ — в 4 раза выше замеренного на полном вызове).
+/// Entries limit (≈ 1 KB each; 3 M ≈ 3 GB — 4 times above what was measured on a full call).
 pub const MAX_DEFAULT: u64 = 3_000_000;
 
-/// Все аргументы хода по значению + монета (лента — единственный другой вход функции хода).
+/// All the move's arguments by value + the coin (the tape is the only other input of the move function).
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct MoveKey {
     pub coin: Box<str>,
     pub entry_ms: i64,
     pub p0: i64,
     pub side: Side,
-    /// TK-776 V3: единицы механик выхода (`Units`; без `u*` — все равны NATR выхода).
+    /// TK-776 V3: units of the exit mechanics (`Units`; without `u*` — all equal to the exit NATR).
     pub u: Units,
     pub ex: ExitCfg,
     pub lc: Option<LevelCtx>,
@@ -81,7 +81,7 @@ impl MoveMemo {
         }
     }
 
-    /// По окружению запуска (`P42_MEMO`, `P42_MEMO_VERIFY`, `P42_MEMO_MAX` — `RunEnv`); `None` — память выключена (`P42_MEMO=0`).
+    /// By the run environment (`P42_MEMO`, `P42_MEMO_VERIFY`, `P42_MEMO_MAX` — `RunEnv`); `None` — memory is off (`P42_MEMO=0`).
     pub fn of(env: &RunEnv) -> Option<MoveMemo> {
         env.memo.then(|| {
             MoveMemo::new(
@@ -91,9 +91,9 @@ impl MoveMemo {
         })
     }
 
-    /// Исход хода по ключу: из памяти или `compute()` (считает ход по свежему потоку сделок монеты). Каждое `verify_every`-е попадание
-    /// пересчитывается и сверяется — расхождение даёт `panic!`.
-    #[allow(clippy::panic)] // расхождение памяти с пересчётом = порча результатов, счёт обязан упасть
+    /// Move outcome by key: from memory or `compute()` (computes the move over a fresh stream of the coin's trades). Every `verify_every`-th hit
+    /// is recomputed and compared — a mismatch gives `panic!`.
+    #[allow(clippy::panic)] // a mismatch of memory with the recomputation = corrupted results, the computation must fail
     pub fn get_or_compute(&self, key: MoveKey, compute: &mut dyn FnMut() -> TickOut) -> TickOut {
         let shard = &self.shards[(self.hasher.hash_one(&key) % SHARDS as u64) as usize];
         let found = lock(shard).get(&key).cloned();
@@ -119,7 +119,7 @@ impl MoveMemo {
             self.capped.fetch_add(1, Relaxed);
             return out;
         }
-        // два потока могли посчитать один ключ одновременно: записывается первый, второй — повтор (в различные не идёт)
+        // two threads could compute the same key at the same time: the first is stored, the second is a repeat (it does not go into the distinct count)
         if lock(shard).insert(key, Arc::new(out.clone())).is_none() {
             self.distinct.fetch_add(1, Relaxed);
             self.hold_distinct_ms.fetch_add(hold_ms(&out), Relaxed);
@@ -127,7 +127,7 @@ impl MoveMemo {
         out
     }
 
-    /// Строка итога запуска: ходов, различных ключей, G (по ходам и по времени удержания), сверка.
+    /// Run summary line: moves, distinct keys, G (by moves and by holding time), check.
     pub fn summary(&self) -> String {
         let (moves, hits) = (self.moves.load(Relaxed), self.hits.load(Relaxed));
         let distinct = self.distinct.load(Relaxed);
@@ -148,7 +148,7 @@ impl MoveMemo {
         )
     }
 
-    /// (ходов, из памяти, различных, сверено) — для тестов.
+    /// (moves, from memory, distinct, checked) — for tests.
     pub fn counts(&self) -> (u64, u64, u64, u64) {
         (
             self.moves.load(Relaxed),
@@ -158,7 +158,7 @@ impl MoveMemo {
         )
     }
 
-    /// Подменить все записанные исходы испорченными (тест проверки сверкой).
+    /// Replace all stored outcomes with corrupted ones (a test of the verification by comparison).
     #[cfg(test)]
     pub fn corrupt_all(&self) {
         for sh in &self.shards {

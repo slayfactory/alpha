@@ -93,8 +93,8 @@ fn presets_parse_and_compose() {
     assert!(preset_full("нет").is_err());
 }
 
-/// `tools/p42/engine_keys.json` и `catalog.json` страницы — вывод `alpha breakout keys --json` этого кода
-/// (пересобрать: `alpha breakout keys --json > tools/p42/engine_keys.json`, тот же файл — в `trades-app/src/ctor/catalog.json`).
+/// `tools/p42/engine_keys.json` and the page's `catalog.json` — the output of `alpha breakout keys --json` of this code
+/// (regenerate: `alpha breakout keys --json > tools/p42/engine_keys.json`, the same file goes to `trades-app/src/ctor/catalog.json`).
 #[test]
 fn generated_files_are_fresh() {
     let cat = catalog().unwrap();

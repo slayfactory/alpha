@@ -1,5 +1,5 @@
-//! Тесты шага B П-42 (§13.2): сигнал по сделкам без заглядывания, вход до пробоя, вход по агрессивной сделке стороны,
-//! тейки только строго через цену, стоп по цене сделки, фандинг и суточная переоценка по сделкам.
+//! Tests of step B of П-42 (§13.2): signal from trades without look-ahead, entry before the breakout, entry on the side's aggressive trade,
+//! takes only strictly through the price, stop at the trade price, funding and daily revaluation from trades.
 
 use super::data::{Cols, Fund, Sym, MIN_MS, SCALE, START_DAY};
 use super::levels::{build_levels, Level};
@@ -35,9 +35,9 @@ fn csv_parse_header_fields_and_out_of_day() {
          3,78549.0,0.003,17,17,{},true\n\
          4,1.0,1,18,18,{},false\n",
         base + 5,
-        base + 3, // время назад — файл будет отсортирован
+        base + 3, // time going backwards — the file will be sorted
         base + 20,
-        base + DAY_MS + 1, // вне суток — отброшена
+        base + DAY_MS + 1, // outside the day — discarded
     );
     let mut st = LoadStat::default();
     let v = parse_trades(Cursor::new(csv.as_bytes()), day, &mut st).expect("разбор");
@@ -57,7 +57,7 @@ fn csv_parse_header_fields_and_out_of_day() {
 
 #[test]
 fn csv_parse_java_exponent_prices() {
-    // Binance пишет цены < 0,001 как `9.16E-4`: раньше такие строки отбрасывались как «плохие»
+    // Binance writes prices < 0.001 as `9.16E-4`: such rows used to be discarded as «bad»
     assert_eq!(parse_px(b"9.16E-4"), Some(91_600));
     assert_eq!(parse_px(b"5.996E-5"), Some(5_996));
     assert_eq!(parse_px(b"1.3E-4"), Some(13_000));
@@ -87,7 +87,7 @@ fn csv_parse_java_exponent_prices() {
 
 #[test]
 fn signal_on_approach_before_the_break_in_the_crossing_minute() {
-    // 1м-версия: минутка пересекла уровень → сделки нет; по сделкам сигнал стоит на подходе, до пересечения
+    // 1m version: the minute bar crossed the level → no trade; by trades the signal stands at the approach, before the crossing
     let p = lv_params();
     let t1 = BORN + 100;
     let mut c = level_world();
@@ -107,8 +107,8 @@ fn signal_on_approach_before_the_break_in_the_crossing_minute() {
         .expect("кандидат в минуте пересечения");
     let ticks = vec![
         tk(t1, 0, 99.0, false),
-        tk(t1, 10_000, 99.5, false), // дальше 0,3 %
-        tk(t1, 20_000, 99.8, false), // 0,22 % ниже уровня, выше открытия минуты → сигнал
+        tk(t1, 10_000, 99.5, false), // further than 0.3 %
+        tk(t1, 20_000, 99.8, false), // 0.22 % below the level, above the minute's open → signal
         tk(t1, 30_000, 100.10, false),
         tk(t1, 40_000, 99.9, true),
     ];
@@ -123,7 +123,7 @@ fn no_signal_after_level_reached_in_same_minute() {
     let lp = px(100.025);
     let ticks = vec![
         tk(10, 0, 99.0, false),
-        tk(10, 5_000, 100.025, false), // дошла до уровня (касание = дошла)
+        tk(10, 5_000, 100.025, false), // reached the level (touch = reached)
         tk(10, 9_000, 99.9, false),
     ];
     assert!(first_signal(&ticks, 0, 3, 1, lp, E_E8, true).is_none());
@@ -133,18 +133,18 @@ fn no_signal_after_level_reached_in_same_minute() {
 fn colour_uses_forming_minute_and_signal_ignores_later_trades() {
     let lp = px(100.025);
     let mut ticks = vec![
-        tk(10, 0, 99.9, false), // первая сделка минуты: открытие, сигналом быть не может
-        tk(10, 1_000, 99.85, true), // ниже открытия — красная
-        tk(10, 2_000, 99.95, false), // выше открытия — зелёная, в зоне → сигнал
+        tk(10, 0, 99.9, false), // first trade of the minute: the open, cannot be a signal
+        tk(10, 1_000, 99.85, true), // below the open — red
+        tk(10, 2_000, 99.95, false), // above the open — green, in the zone → signal
     ];
     let a = first_signal(&ticks, 0, 3, 1, lp, E_E8, true).expect("сигнал");
     assert_eq!(a.0, 2);
-    // без цвета сигнал стоит на сделке, подошедшей к зоне (99,9 — первая в зоне, но она первая: открытие, не сигнал по цвету; без цвета — сигнал)
+    // without color the signal stands on the trade that approached the zone (99.9 is the first in the zone, but it is the first: the open, not a signal by color; without color — a signal)
     assert_eq!(
         first_signal(&ticks, 0, 3, 1, lp, E_E8, false).map(|x| x.0),
         Some(0)
     );
-    // заглядывания вперёд нет: сделки после сигнала сигнал не меняют
+    // no look-ahead: trades after the signal do not change the signal
     ticks.push(tk(10, 3_000, 150.0, false));
     ticks.push(tk(10, 4_000, 1.0, true));
     assert_eq!(
@@ -159,11 +159,11 @@ fn colour_uses_forming_minute_and_signal_ignores_later_trades() {
 
 #[test]
 fn short_side_mirrors_signal() {
-    // шорт: уровень-пол 100, цена подходит сверху; в длинной раме цены с обратным знаком
+    // short: floor level 100, the price approaches from above; in the long frame the prices have the opposite sign
     let lp = -px(100.0);
     let ticks = vec![
         tk(10, 0, 101.0, true),
-        tk(10, 1_000, 100.20, true), // 0,2 % над полом, ниже открытия минуты (красная для шорта = зелёная в раме) → сигнал
+        tk(10, 1_000, 100.20, true), // 0.2 % above the floor, below the minute's open (red for a short = green in the frame) → signal
         tk(10, 2_000, 99.9, true),
     ];
     let r = first_signal(&ticks, 0, 3, -1, lp, E_E8, true).expect("сигнал шорта");
@@ -172,7 +172,7 @@ fn short_side_mirrors_signal() {
 
 #[test]
 fn candidates_use_closed_minutes_for_pool() {
-    // оборот минуты t1 в оборот часа на сигнале минуты t1 не входит (только закрытые минуты ≤ t1−1); с t1+1 — входит
+    // the turnover of minute t1 does not enter the hour turnover at the signal of minute t1 (only closed minutes ≤ t1−1); with t1+1 it does
     let mut p = lv_params();
     p.sig.t1h_u = 1;
     let t1 = BORN + 100;
@@ -200,7 +200,7 @@ fn candidates_use_closed_minutes_for_pool() {
 fn false_breakout_ban_applies_from_next_minute() {
     let p = lv_params();
     let mut c = level_world();
-    set(&mut c, BORN + 50, 100.00, 100.20, 99.80, 99.85); // пересечение и возврат глубже f: запрет с закрытия минуты
+    set(&mut c, BORN + 50, 100.00, 100.20, 99.80, 99.85); // crossing and return deeper than f: ban from the close of the minute
     set(&mut c, BORN + 51, 99.85, 99.95, 99.84, 99.90);
     let s = sym(c);
     let lv = build_levels(&s, &p.sig.lv, Side::Long);
@@ -220,15 +220,15 @@ fn ex_test() -> super::params::ExitCfg {
     e.t_high_m = 2000;
     e.q_pct = 50;
     e.be = true;
-    e.a_m = 1_000_000; // трейл не взводится
-                       // TK-800: тесты до TK-800 — прежнее исполнение (выход любой сделкой, касание только после заполнения, без верха зоны); новое — `tk800_tests`
+    e.a_m = 1_000_000; // trail is not armed
+                       // TK-800: tests before TK-800 — the previous execution (exit on any trade, touch only after the fill, without the top of the zone); the new one — `tk800_tests`
     e.x_side = false;
     e.rt_p = false;
     e.ez = 0;
     e
 }
 
-const NATR: i64 = 500_000; // 0,5 %: 1 NATR = 0,5 при входе 100
+const NATR: i64 = 500_000; // 0.5 %: 1 NATR = 0.5 at entry 100
 
 fn stream(ticks: Vec<(i64, f64, bool)>) -> impl FnMut() -> Option<(i64, i64, bool)> {
     let mut it = ticks.into_iter();
@@ -240,15 +240,15 @@ fn entry_is_next_aggressor_trade_of_side_with_slippage_and_latency() {
     let mut ex = ex_test();
     ex.slip_bps = 1;
     let ticks = vec![
-        (900, 100.0, false),  // до сигнала
-        (1000, 99.0, true),   // продавец-тейкер: лонгу не подходит
-        (1200, 100.0, false), // покупатель-тейкер → вход
+        (900, 100.0, false),  // before the signal
+        (1000, 99.0, true),   // seller-taker: does not suit a long
+        (1200, 100.0, false), // buyer-taker → entry
         (1300, 100.0, false),
     ];
     let out = sim_stream(&mut stream(ticks.clone()), 1000, Side::Long, NATR, &ex).expect("исход");
     assert_eq!(out.entry_ms, 1200);
     assert_eq!(out.entry_px, 10_001_000_000, "100,0 + 1 bp");
-    // задержка: сделки раньше 1500 мс не берутся
+    // latency: trades earlier than 1500 ms are not taken
     ex.lat_ms = 500;
     let ticks2 = vec![
         (1200, 100.0, false),
@@ -257,12 +257,12 @@ fn entry_is_next_aggressor_trade_of_side_with_slippage_and_latency() {
     ];
     let out = sim_stream(&mut stream(ticks2), 1000, Side::Long, NATR, &ex).expect("исход");
     assert_eq!(out.entry_ms, 1600);
-    // шорт: продавец-тейкер, цена входа ниже на 1 bp; сделка в момент сигнала подходит (≥)
+    // short: seller-taker, entry price lower by 1 bp; a trade at the moment of the signal suits (≥)
     ex.lat_ms = 0;
     let out = sim_stream(&mut stream(ticks), 1000, Side::Short, NATR, &ex).expect("исход");
     assert_eq!(out.entry_ms, 1000);
     assert_eq!(out.entry_px, 9_899_010_000, "99,0 − 1 bp");
-    // нет подходящей сделки — нет исхода
+    // no suitable trade — no outcome
     assert!(sim_stream(
         &mut stream(vec![(1100, 100.0, true)]),
         1000,
@@ -301,7 +301,7 @@ fn take_fills_only_when_trade_goes_strictly_through() {
 #[test]
 fn stop_fills_at_trade_price_that_broke_it() {
     let ex = ex_test();
-    // касание уровня стопа (95,0) — срабатывает, цена сделки = 95
+    // touch of the stop level (95.0) — triggers, trade price = 95
     let t = vec![
         (10, 100.0, false),
         (20, 96.0, true),
@@ -311,11 +311,11 @@ fn stop_fills_at_trade_price_that_broke_it() {
     let out = sim_stream(&mut stream(t), 0, Side::Long, NATR, &ex).expect("исход");
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(95.0)));
-    // гэп: следующая сделка 94,0 → исполнение по 94,0, а не по стопу
+    // gap: the next trade 94.0 → fill at 94.0, not at the stop
     let g = vec![(10, 100.0, false), (20, 94.0, true)];
     let out = sim_stream(&mut stream(g), 0, Side::Long, NATR, &ex).expect("исход");
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(94.0)));
-    // тейкер: проскальзывание хуже на 1 bp
+    // taker: slippage worse by 1 bp
     let mut ex1 = ex_test();
     ex1.slip_bps = 1;
     let g = vec![(10, 100.0, false), (20, 94.0, true)];
@@ -328,13 +328,13 @@ fn stop_fills_at_trade_price_that_broke_it() {
 
 #[test]
 fn exit_latency_fills_stop_on_first_trade_after_delay_and_takes_stay_limits() {
-    // §13.6: задержка выхода — стоп/трейл/БУ исполняются по первой сделке не раньше срабатывания + задержка; тейки — лимитки
+    // §13.6: exit latency — stop/trail/BE fill on the first trade not earlier than the trigger + latency; takes are limit orders
     let mut ex = ex_test();
     let ticks = vec![
-        (10, 100.0, false),  // вход
-        (100, 94.0, true),   // стоп 5 % сработал
-        (120, 101.5, false), // за время задержки цена прошла оба тейка (100,5 и 101,0)
-        (160, 93.0, true),   // первая сделка ≥ 100 + 50 → исполнение выхода по её цене
+        (10, 100.0, false),  // entry
+        (100, 94.0, true),   // stop 5 % triggered
+        (120, 101.5, false), // during the latency the price passed both takes (100.5 and 101.0)
+        (160, 93.0, true),   // first trade ≥ 100 + 50 → exit fill at its price
         (200, 90.0, true),
     ];
     let out = sim_stream(&mut stream(ticks.clone()), 0, Side::Long, NATR, &ex).expect("исход");
@@ -358,8 +358,8 @@ fn breakeven_after_first_take_then_exit_on_next_trade_at_entry() {
     let ex = ex_test();
     let t = vec![
         (10, 100.0, false),
-        (20, 100.6, false), // тейк 1 (100,5) исполнен → стоп переезжает на цену входа
-        (30, 100.0, true),  // сделка по цене входа → безубыток
+        (20, 100.6, false), // take 1 (100.5) filled → the stop moves to the entry price
+        (30, 100.0, true),  // trade at the entry price → breakeven
         (40, 90.0, true),
     ];
     let out = sim_stream(&mut stream(t), 0, Side::Long, NATR, &ex).expect("исход");
@@ -372,17 +372,17 @@ fn breakeven_after_first_take_then_exit_on_next_trade_at_entry() {
 #[test]
 fn trail_arms_on_trade_prices_and_exits_on_trade() {
     let mut ex = ex_test();
-    ex.a_m = 1000; // взвод при +1 NATR (0,5)
-    ex.r_m = 1000; // откат 1 NATR
+    ex.a_m = 1000; // arming at +1 NATR (0.5)
+    ex.r_m = 1000; // pullback of 1 NATR
     ex.be = false;
     ex.n_tp = 2;
     ex.t_low_m = 4000;
-    ex.t_high_m = 5000; // тейки далеко
+    ex.t_high_m = 5000; // takes far away
     let t = vec![
         (10, 100.0, false),
-        (20, 100.6, false), // максимум 100,6 ≥ вход + 0,5 → трейл взведён: 100,6 − 0,5 = 100,1
-        (30, 100.3, true),  // выше трейла
-        (40, 100.1, true),  // ≤ 100,1 → выход по трейлу по цене сделки
+        (20, 100.6, false), // maximum 100.6 ≥ entry + 0.5 → trail armed: 100.6 − 0.5 = 100.1
+        (30, 100.3, true),  // above the trail
+        (40, 100.1, true),  // ≤ 100.1 → exit on the trail at the trade price
     ];
     let out = sim_stream(&mut stream(t), 0, Side::Long, NATR, &ex).expect("исход");
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Trail, 40));
@@ -448,7 +448,7 @@ fn funding_strictly_between_entry_and_exit_and_daily_mtm_sums() {
         (st.daily[0].1 + st.daily[1].1 - total).abs() < 1e-9,
         "сумма по суткам = итог сделки"
     );
-    // выплата в момент входа или выхода — не «строго через»
+    // payment at the moment of entry or exit — not «strictly through»
     let at_entry = settle_tick(
         &s,
         Side::Long,
@@ -465,7 +465,7 @@ fn funding_strictly_between_entry_and_exit_and_daily_mtm_sums() {
         true,
     );
     assert!(at_exit.funding.abs() < 1e-12);
-    // шорт получает
+    // the short receives
     let sh = settle_tick(&s, Side::Short, &tr, NOTIONAL_U, true);
     assert!((sh.funding - 0.05).abs() < 1e-9);
 }
@@ -484,7 +484,7 @@ fn end_to_end_trade_entered_before_the_break_inside_the_crossing_minute() {
     let t1 = BORN + 100;
     let mut c = level_world();
     for m in t1 - 5..t1 {
-        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // волатильность до сигнала: NATR выхода > 0
+        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // volatility before the signal: exit NATR > 0
     }
     set(&mut c, t1, 99.0, 100.10, 98.9, 100.00);
     let (sigs, _) = run_scan(c.clone(), &p);
@@ -496,10 +496,10 @@ fn end_to_end_trade_entered_before_the_break_inside_the_crossing_minute() {
     let ticks = vec![
         tk(t1, 0, 99.0, false),
         tk(t1, 10_000, 99.5, false),
-        tk(t1, 20_000, 99.8, false),   // сигнал
-        tk(t1, 30_000, 100.10, false), // следующая сделка покупателя-тейкера → вход, уже выше уровня
+        tk(t1, 20_000, 99.8, false),   // signal
+        tk(t1, 30_000, 100.10, false), // next buyer-taker trade → entry, already above the level
         tk(t1, 40_000, 99.9, true),
-        tk(t1 + 1, 0, 90.0, true), // ниже стопа 5 % → выход
+        tk(t1 + 1, 0, 90.0, true), // below the stop 5 % → exit
     ];
     let mut m = HashMap::new();
     m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
@@ -529,14 +529,14 @@ fn end_to_end_trade_entered_before_the_break_inside_the_crossing_minute() {
 
 #[test]
 fn reentry_modes_consume_level_per_protocol() {
-    // §13.5: без `reentry` любой выход расходует уровень; с `reentry` — только жёсткий стоп
+    // §13.5: without `reentry` any exit consumes the level; with `reentry` — only the hard stop
     let mut p = lv_params();
     let t1 = BORN + 100;
     let (t2, t3) = (t1 + 60, t1 + 120);
     let mut c = level_world();
     for t in [t1, t2, t3] {
         for m in t - 5..t {
-            set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // NATR выхода > 0
+            set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // exit NATR > 0
         }
     }
     let s = Sym::from_cols("TEST", c, Vec::new());
@@ -563,13 +563,13 @@ fn reentry_modes_consume_level_per_protocol() {
             sw: Default::default(),
         });
         ticks.push(tk(t, 0, 99.6, false));
-        ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
-        ticks.push(tk(t, 20_000, 100.0, false)); // вход
+        ticks.push(tk(t, 10_000, 99.8, false)); // signal
+        ticks.push(tk(t, 20_000, 100.0, false)); // entry
         if good {
-            ticks.push(tk(t, 30_000, 105.0, false)); // тейки, трейл взведён
-            ticks.push(tk(t, 40_000, 104.0, true)); // выход по трейлу
+            ticks.push(tk(t, 30_000, 105.0, false)); // takes, trail armed
+            ticks.push(tk(t, 40_000, 104.0, true)); // exit on the trail
         } else {
-            ticks.push(tk(t, 30_000, 90.0, true)); // жёсткий стоп 5 %
+            ticks.push(tk(t, 30_000, 90.0, true)); // hard stop 5 %
         }
     }
     let mut m = HashMap::new();
@@ -629,7 +629,7 @@ fn reentry_modes_consume_level_per_protocol() {
     assert!(p.validate().is_err());
 }
 
-/// TK-773: `zn` — один перезаход после жёсткого стопа; `zs` — стоп у уровня вместо `s`.
+/// TK-773: `zn` — one re-entry after the hard stop; `zs` — stop at the level instead of `s`.
 #[test]
 fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
     let mut p = lv_params();
@@ -727,8 +727,8 @@ fn cand_minutes(c: Cols, p: &Params, side: Side) -> Vec<usize> {
 
 #[test]
 fn pk_minute_pierce_kills_level_from_next_minute() {
-    // минута BORN+50: high 100,30 (> предела 100,225), закрытие 100,10 выше границы запрета ложного пробоя (99,925);
-    // BORN+51 — кандидат, если уровень жив. Минута прокола остаётся кандидатом (сигнал до прокола возможен), следующая — нет.
+    // minute BORN+50: high 100.30 (> limit 100.225), close 100.10 above the false-breakout ban boundary (99.925);
+    // BORN+51 — a candidate if the level is alive. The pierce minute remains a candidate (a signal before the pierce is possible), the next one does not.
     let mut c = level_world();
     set(&mut c, BORN + 50, 99.85, 100.30, 99.84, 100.10);
     set(&mut c, BORN + 51, 99.85, 99.95, 99.84, 99.90);
@@ -745,14 +745,14 @@ fn pk_minute_pierce_kills_level_from_next_minute() {
         vec![BORN + 50],
         "pk: прокол 0,27 % > τ убивает со следующей минуты"
     );
-    // шорт — зеркально
+    // short — mirrored
     let m = mirror(&c, 200.0);
     assert_eq!(
         cand_minutes(m.clone(), &off, Side::Short),
         vec![BORN + 50, BORN + 51]
     );
     assert_eq!(cand_minutes(m, &on, Side::Short), vec![BORN + 50]);
-    // прокол в пределах τ (100,20 < 100,225) — уровень жив и с pk
+    // pierce within τ (100.20 < 100.225) — the level is alive with pk too
     let mut c = level_world();
     set(&mut c, BORN + 50, 99.85, 100.20, 99.84, 100.10);
     set(&mut c, BORN + 51, 99.85, 99.95, 99.84, 99.90);
@@ -761,7 +761,7 @@ fn pk_minute_pierce_kills_level_from_next_minute() {
 
 #[test]
 fn pk_death_is_permanent() {
-    // после прокола уровень не оживает, даже если цена вернулась и стоит в зоне входа много минут подряд
+    // after the pierce the level does not come back to life, even if the price returned and stays in the entry zone for many minutes in a row
     let mut c = level_world();
     set(&mut c, BORN + 50, 99.85, 100.30, 99.84, 100.10);
     for m in BORN + 51..BORN + 70 {
@@ -773,9 +773,9 @@ fn pk_death_is_permanent() {
     assert_eq!(cand_minutes(c, &on, Side::Long), vec![BORN + 50]);
 }
 
-// ───────────── §13.13: `ap` (подход с правильной стороны) и `pb` (прокол убивает уровень на сделке) ─────────────
+// ───────────── §13.13: `ap` (approach from the correct side) and `pb` (a pierce kills the level on a trade) ─────────────
 
-/// Сигналы монеты TEST стороны `side` по сделкам `days` = [(сутки, сделки)]; без `ap`/`pb` — как прежде.
+/// Signals of coin TEST of side `side` from trades `days` = [(day, trades)]; without `ap`/`pb` — as before.
 fn ap_signals(
     c: Cols,
     p: &Params,
@@ -799,11 +799,11 @@ fn sig_minutes(v: &[TSig]) -> Vec<usize> {
     v.iter().map(|s| s.t as usize).collect()
 }
 
-/// Мир на двух минутах: `t1` — цена у уровня 100,025 (high 100,30 → дошла до уровня), `t2 = t1 + 1` — зона входа
-/// (99,7249 … 100,025). `flip` зеркалит мир для шорта (цена → 200 − цена); вторая часть — конструктор сделок мира.
+/// World on two minutes: `t1` — the price is at the level 100.025 (high 100.30 → reached the level), `t2 = t1 + 1` — the entry zone
+/// (99.7249 … 100.025). `flip` mirrors the world for a short (price → 200 − price); the second part is the trade constructor of the world.
 fn ap_world(t1: usize, flip: bool) -> (Cols, impl Fn(usize, u32, f64, bool) -> Tick) {
     let mut c = level_world();
-    set(&mut c, t1, 99.0, 100.30, 98.9, 99.90); // закрытие минуты ниже уровня: часовой бар не закрывается за ним
+    set(&mut c, t1, 99.0, 100.30, 98.9, 99.90); // minute close below the level: the hour bar does not close beyond it
     set(&mut c, t1 + 1, 99.90, 99.95, 99.85, 99.95);
     let f = move |m: usize, ms: u32, price: f64, bm: bool| -> Tick {
         tk(m, ms, if flip { 200.0 - price } else { price }, bm)
@@ -813,7 +813,7 @@ fn ap_world(t1: usize, flip: bool) -> (Cols, impl Fn(usize, u32, f64, bool) -> T
 
 fn ap_params(ap: u8) -> Params {
     let mut p = lv_params();
-    p.sig.ban = false; // ложный пробой по закрытиям минут не мешает: проверяется только `ap`
+    p.sig.ban = false; // a false breakout by minute closes does not interfere: only `ap` is checked
     p.sig.ap = ap;
     p
 }
@@ -828,11 +828,11 @@ fn ap_rejects_signal_when_price_came_into_the_zone_from_above() {
         let (c, f) = ap_world(t1, flip);
         let above = vec![
             f(t1, 0, 99.0, false),
-            f(t1, 10_000, 100.30, false), // дошла до уровня
+            f(t1, 10_000, 100.30, false), // reached the level
             f(t1, 20_000, 100.10, true),
-            f(t2, 0, 99.90, true), // вернулась в зону сверху
+            f(t2, 0, 99.90, true), // returned to the zone from above
             f(t2, 10_000, 99.85, true),
-            f(t2, 20_000, 99.95, false), // сигнал (зелёная, в зоне)
+            f(t2, 20_000, 99.95, false), // signal (green, in the zone)
         ];
         let (s0, c0) = ap_signals(c.clone(), &ap_params(0), side, vec![(day, above.clone())]);
         assert_eq!(sig_minutes(&s0), vec![t2], "ap=0: сигнал есть, как прежде");
@@ -864,13 +864,13 @@ fn ap_accepts_approach_from_below_and_recovery_below_the_zone() {
             v.push(f(t2, 10_000, 99.85, true));
             v.push(f(t2, 20_000, 99.95, false));
         };
-        // подход снизу: последняя сделка вне зоны — ниже зоны
+        // approach from below: the last trade outside the zone is below the zone
         let mut below = vec![f(t1, 0, 99.0, false), f(t1, 10_000, 99.3, false)];
         tail(&mut below);
         let (s, cn) = ap_signals(c.clone(), &ap_params(1), side, vec![(day, below)]);
         assert_eq!(sig_minutes(&s), vec![t2]);
         assert_eq!(cn.ap_wrong, 0);
-        // сверху → ушла ниже зоны → снова подошла снизу: решает последнее внезонное состояние — «ниже зоны»
+        // from above → went below the zone → approached again from below: the last out-of-zone state decides — «below the zone»
         let mut again = vec![
             f(t1, 0, 99.0, false),
             f(t1, 10_000, 100.30, false),
@@ -880,7 +880,7 @@ fn ap_accepts_approach_from_below_and_recovery_below_the_zone() {
         let (s, cn) = ap_signals(c.clone(), &ap_params(1), side, vec![(day, again)]);
         assert_eq!(sig_minutes(&s), vec![t2]);
         assert_eq!(cn.ap_wrong, 0);
-        // решающей сделки нет (все предыдущие — в зоне, прошлых суток нет) → принимается
+        // there is no deciding trade (all previous ones are in the zone, no previous day) → accepted
         let mut none = vec![f(t1, 0, 99.9, false), f(t1, 10_000, 99.95, false)];
         tail(&mut none);
         let (s, _) = ap_signals(c, &ap_params(1), side, vec![(day, none)]);
@@ -895,8 +895,8 @@ fn ap_accepts_approach_from_below_and_recovery_below_the_zone() {
 #[test]
 fn ap_looks_back_across_the_day_boundary() {
     for (flip, side) in [(false, Side::Long), (true, Side::Short)] {
-        let t2 = 17 * 1440; // первая минута суток
-        let t1 = t2 - 1; // последняя минута прошлых суток
+        let t2 = 17 * 1440; // first minute of the day
+        let t1 = t2 - 1; // last minute of the previous day
         assert!(t1 > BORN);
         let (c, f) = ap_world(t1, flip);
         let today = vec![
@@ -926,7 +926,7 @@ fn ap_looks_back_across_the_day_boundary() {
             vec![t2],
             "до полуночи последним внезонным было «ниже зоны»"
         );
-        // прошлых суток нет вовсе — решающей сделки нет → принимается
+        // there is no previous day at all — no deciding trade → accepted
         let (s, _) = ap_signals(c, &ap_params(1), side, vec![(17, today)]);
         assert_eq!(sig_minutes(&s), vec![t2]);
     }
@@ -934,8 +934,8 @@ fn ap_looks_back_across_the_day_boundary() {
 
 #[test]
 fn pb_trade_at_or_beyond_level_kills_it_from_next_minute() {
-    // минута BORN+50: high на 0,005 % выше уровня (без `pb` уровень жив: прокол ≪ τ, запрет ложного пробоя выключен);
-    // минута прокола остаётся кандидатом (сигнал до прокола возможен), следующая — нет; смерть необратима
+    // minute BORN+50: high 0.005 % above the level (without `pb` the level is alive: pierce ≪ τ, the false-breakout ban is off);
+    // the pierce minute remains a candidate (a signal before the pierce is possible), the next one does not; death is irreversible
     let mut c = level_world();
     set(&mut c, BORN + 50, 99.85, 100.030, 99.84, 99.95);
     for m in BORN + 51..BORN + 70 {
@@ -948,7 +948,7 @@ fn pb_trade_at_or_beyond_level_kills_it_from_next_minute() {
     let all: Vec<usize> = (BORN + 50..BORN + 70).collect();
     assert_eq!(cand_minutes(c.clone(), &off, Side::Long), all);
     assert_eq!(cand_minutes(c.clone(), &on, Side::Long), vec![BORN + 50]);
-    // касание ровно уровня (100,025) — тоже «дошла»
+    // touch of exactly the level (100.025) — also «reached»
     let mut t = level_world();
     set(&mut t, BORN + 50, 99.85, 100.025, 99.84, 99.95);
     set(&mut t, BORN + 51, 99.85, 99.95, 99.84, 99.95);
@@ -957,12 +957,12 @@ fn pb_trade_at_or_beyond_level_kills_it_from_next_minute() {
         vec![BORN + 50, BORN + 51]
     );
     assert_eq!(cand_minutes(t, &on, Side::Long), vec![BORN + 50]);
-    // на 0,001 ниже уровня — жив
+    // 0.001 below the level — alive
     let mut u = level_world();
     set(&mut u, BORN + 50, 99.85, 100.024, 99.84, 99.95);
     set(&mut u, BORN + 51, 99.85, 99.95, 99.84, 99.95);
     assert_eq!(cand_minutes(u, &on, Side::Long), vec![BORN + 50, BORN + 51]);
-    // шорт — зеркально
+    // short — mirrored
     let m = mirror(&c, 200.0);
     assert_eq!(cand_minutes(m.clone(), &off, Side::Short), all);
     assert_eq!(cand_minutes(m, &on, Side::Short), vec![BORN + 50]);
@@ -977,12 +977,12 @@ fn ap_and_pb_keys_parse_validate_and_default_off() {
     assert_eq!(p.sig.ap, 1);
     assert!(p.sig.pb);
     assert!(super::params::parse_variant("v ap=3").is_err());
-    // ключи — часть SigCfg: задания сигналов с разными ap/pb различаются
+    // the keys are part of SigCfg: signal jobs with different ap/pb differ
     let (_, q) = super::params::parse_variant("v").expect("разбор");
     assert_ne!(p.sig, q.sig);
 }
 
-// ───────────── §13.12: сетка тейков — перекос цены γ, перекос объёма κ, источник NATR ns ─────────────
+// ───────────── §13.12: grid of takes — price skew γ, volume skew κ, NATR source ns ─────────────
 
 #[test]
 fn take_grid_defaults_keep_the_old_ladder_and_lots() {
@@ -1040,11 +1040,11 @@ fn take_grid_kappa_weights_sum_to_q_and_tilt_by_sign() {
             assert!(l[0] < l[7], "κ>0 — больше на дальних");
         }
     }
-    // q = 25 %: сумма долей — q, не 50 %
+    // q = 25 %: the sum of the shares is q, not 50 %
     ex.q_pct = 25;
     ex.tp_kappa_m = 1000;
     assert_eq!(tp_lots(&ex).iter().sum::<i64>(), NOTIONAL_U / 4);
-    // допустимость значений
+    // admissibility of values
     for bad in ["tpk=-1", "tpg=0", "tpg=-1", "ns=2"] {
         assert!(
             super::params::parse_variant(&format!("x {bad}")).is_err(),
@@ -1061,7 +1061,7 @@ fn take_grid_kappa_weights_sum_to_q_and_tilt_by_sign() {
 
 #[test]
 fn take_grid_gamma_and_kappa_drive_the_simulated_takes() {
-    // γ: n = 3, 1 NATR = 0,5 → тейки 100,5 / 100,75 / 101,0 при γ = 1 и 100,5 / 100,625 / 101,0 при γ = 2
+    // γ: n = 3, 1 NATR = 0.5 → takes 100.5 / 100.75 / 101.0 at γ = 1 and 100.5 / 100.625 / 101.0 at γ = 2
     let mut ex = ex_test();
     ex.n_tp = 3;
     let t = vec![(10, 100.0, false), (20, 100.7, false), (30, 100.0, true)];
@@ -1074,7 +1074,7 @@ fn take_grid_gamma_and_kappa_drive_the_simulated_takes() {
     let out = sim_stream(&mut stream(t), 0, Side::Long, NATR, &ex).expect("исход");
     assert_eq!(out.takes, 2, "γ=2: 100,5 и 100,625 пройдены");
     assert_eq!(out.legs[1].px, px(100.625));
-    // κ = 1, n = 2: доли 1 : 2 от q = 50 % → 83 333 333 и 166 666 667 мкУЕ; остаток 50 % уходит выходом
+    // κ = 1, n = 2: shares 1 : 2 of q = 50 % → 83 333 333 and 166 666 667 micro-USD; the remaining 50 % goes out by the exit
     let mut ex = ex_test();
     ex.tp_kappa_m = 1000;
     let t = vec![(10, 100.0, false), (20, 101.5, false), (30, 100.0, true)];
@@ -1089,7 +1089,7 @@ fn take_grid_gamma_and_kappa_drive_the_simulated_takes() {
 fn exit_natr_is_the_closed_minute_before_the_signal_unless_ns() {
     let mut c = flat(3000, 100.0);
     let t = 2000;
-    set(&mut c, t, 100.0, 101.0, 99.0, 100.0); // диапазон 2 только в сигнальной минуте
+    set(&mut c, t, 100.0, 101.0, 99.0, 100.0); // range 2 only in the signal minute
     let s = sym(c);
     let mut ex = Params::base().exit;
     assert_eq!(
@@ -1115,11 +1115,11 @@ fn take_grid_opts_flag_marks_non_default_keys() {
     }
 }
 
-// ───────────── §13.14: «свежий уровень» — касание в пределах H или проторговка ─────────────
+// ───────────── §13.14: «fresh level» — a touch within H or consolidation ─────────────
 
-const FT: usize = 3000; // минута сигнала в мире `fresh_world`
+const FT: usize = 3000; // signal minute in the world `fresh_world`
 
-/// Плоский мир (все цены 100,0), уровень 101,0 с первым пивотом на баре 10 (минута 600), версия цены с минуты 1000.
+/// Flat world (all prices 100.0), level 101.0 with the first pivot on bar 10 (minute 600), price version from minute 1000.
 fn fresh_world() -> (Sym, Level, i64) {
     let c = flat(5000, 100.0);
     let lv = Level {
@@ -1163,19 +1163,19 @@ fn fresh_off_always_allows() {
 fn fresh_touch_age_boundary_and_band_edge() {
     let lp = px(101.0);
     let lv = fresh_world().1;
-    // касание в минуте FT−100 (high 101,0): возраст 100 — допускается при H = 100, не при H = 99
+    // touch in minute FT−100 (high 101.0): age 100 — admitted at H = 100, not at H = 99
     let s = fresh_cols(|c| set(c, FT - 100, 100.0, 101.0, 100.0, 100.0));
     assert!(fresh_ok(&s, &fcfg(100, 120, 0, 500), &lv, 1, lp, FT));
     assert!(!fresh_ok(&s, &fcfg(99, 120, 0, 500), &lv, 1, lp, FT));
-    // граница полосы: уровень − 0,2 % = 100,798 — касание (≥), на 1e-8 ниже — нет
+    // band boundary: level − 0.2 % = 100.798 — a touch (≥), 1e-8 below — not
     let s = fresh_cols(|c| set(c, FT - 1, 100.0, 100.798, 100.0, 100.0));
     assert!(fresh_ok(&s, &fcfg(5, 120, 0, 500), &lv, 1, lp, FT));
     let s = fresh_cols(|c| set(c, FT - 1, 100.0, 100.797_999_99, 100.0, 100.0));
     assert!(!fresh_ok(&s, &fcfg(5, 120, 0, 500), &lv, 1, lp, FT));
-    // прокол (high выше уровня) — тоже касание
+    // pierce (high above the level) — also a touch
     let s = fresh_cols(|c| set(c, FT - 2, 100.0, 101.5, 100.0, 100.0));
     assert!(fresh_ok(&s, &fcfg(2, 120, 0, 500), &lv, 1, lp, FT));
-    // минутка t (сигнальная) в счёт не идёт: касание в t не освежает уровень
+    // minute bar t (the signal one) does not count: a touch in t does not refresh the level
     let s = fresh_cols(|c| set(c, FT, 100.0, 101.0, 100.0, 100.0));
     assert!(!fresh_ok(&s, &fcfg(120, 120, 0, 500), &lv, 1, lp, FT));
 }
@@ -1184,7 +1184,7 @@ fn fresh_touch_age_boundary_and_band_edge() {
 fn fresh_touch_run_counts_from_its_last_minute_and_holes_are_ignored() {
     let lp = px(101.0);
     let lv = fresh_world().1;
-    // подряд минутки FT−5…FT−3 — одно касание, возраст от последней (3)
+    // consecutive minute bars FT−5…FT−3 — one touch, age from the last one (3)
     let s = fresh_cols(|c| {
         for m in FT - 5..=FT - 3 {
             set(c, m, 100.0, 100.9, 100.0, 100.0);
@@ -1192,7 +1192,7 @@ fn fresh_touch_run_counts_from_its_last_minute_and_holes_are_ignored() {
     });
     assert!(fresh_ok(&s, &fcfg(3, 120, 0, 500), &lv, 1, lp, FT));
     assert!(!fresh_ok(&s, &fcfg(2, 120, 0, 500), &lv, 1, lp, FT));
-    // минутка без данных (o = 0) касанием не считается
+    // a minute bar without data (o = 0) does not count as a touch
     let s = fresh_cols(|c| {
         set(c, FT - 1, 100.0, 100.9, 100.0, 100.0);
         c.o[FT - 1] = 0;
@@ -1203,7 +1203,7 @@ fn fresh_touch_run_counts_from_its_last_minute_and_holes_are_ignored() {
 #[test]
 fn fresh_touch_window_starts_at_first_pivot_bar() {
     let lp = px(101.0);
-    let lv = fresh_world().1; // first_bar = 10 → окно с минуты 600
+    let lv = fresh_world().1; // first_bar = 10 → window from minute 600
     let before = fresh_cols(|c| set(c, 599, 100.0, 101.0, 100.0, 100.0));
     assert!(!fresh_ok(
         &before,
@@ -1228,7 +1228,7 @@ fn fresh_touch_window_starts_at_first_pivot_bar() {
 fn fresh_consolidation_counts_closes_in_band_and_forbids_closes_at_or_beyond() {
     let lp = px(101.0);
     let lv = fresh_world().1;
-    // закрытие 100,7: 0,297 % ниже уровня, high 100,7 < полосы касания — в полосе b = 0,5 %, не касание
+    // close 100.7: 0.297 % below the level, high 100.7 < the touch band — inside band b = 0.5 %, not a touch
     let n_in = |n: usize| {
         fresh_cols(move |c| {
             for m in FT - n..FT {
@@ -1239,16 +1239,16 @@ fn fresh_consolidation_counts_closes_in_band_and_forbids_closes_at_or_beyond() {
     // K = 60, share 50 % → M = 30
     assert!(fresh_ok(&n_in(30), &fcfg(0, 60, 50, 500), &lv, 1, lp, FT));
     assert!(!fresh_ok(&n_in(29), &fcfg(0, 60, 50, 500), &lv, 1, lp, FT));
-    // K = 120: M = 60 — 40 минут мало, 60 хватает; окно K = 60 тех же 40 минут пропускает
+    // K = 120: M = 60 — 40 minutes are too few, 60 suffice; window K = 60 skips the same 40 minutes
     assert!(!fresh_ok(&n_in(40), &fcfg(0, 120, 50, 500), &lv, 1, lp, FT));
     assert!(fresh_ok(&n_in(60), &fcfg(0, 120, 50, 500), &lv, 1, lp, FT));
     assert!(fresh_ok(&n_in(40), &fcfg(0, 60, 50, 500), &lv, 1, lp, FT));
-    // доля 25 % и 75 % при K = 60: M = 15 и 45
+    // share 25 % and 75 % at K = 60: M = 15 and 45
     assert!(fresh_ok(&n_in(15), &fcfg(0, 60, 25, 500), &lv, 1, lp, FT));
     assert!(!fresh_ok(&n_in(14), &fcfg(0, 60, 25, 500), &lv, 1, lp, FT));
     assert!(!fresh_ok(&n_in(44), &fcfg(0, 60, 75, 500), &lv, 1, lp, FT));
     assert!(fresh_ok(&n_in(45), &fcfg(0, 60, 75, 500), &lv, 1, lp, FT));
-    // одно закрытие на уровне (101,0) — отказ; вне окна K — не мешает
+    // one close at the level (101.0) — rejection; outside window K — does not interfere
     let beyond = |m: usize| {
         fresh_cols(move |c| {
             for x in FT - 60..FT {
@@ -1273,7 +1273,7 @@ fn fresh_consolidation_counts_closes_in_band_and_forbids_closes_at_or_beyond() {
         lp,
         FT
     ));
-    // тень выше уровня при закрытии ниже — не нарушение
+    // a shadow above the level with a close below — not a violation
     let wick = fresh_cols(|c| {
         for x in FT - 60..FT {
             set(c, x, 100.7, 100.7, 100.7, 100.7);
@@ -1281,7 +1281,7 @@ fn fresh_consolidation_counts_closes_in_band_and_forbids_closes_at_or_beyond() {
         set(c, FT - 7, 100.7, 101.5, 100.7, 100.7);
     });
     assert!(fresh_ok(&wick, &fcfg(0, 60, 50, 500), &lv, 1, lp, FT));
-    // минутки без данных пропускаются: 30 минут в полосе и 30 дыр — достаточно при M = 30
+    // minute bars without data are skipped: 30 minutes in the band and 30 holes — enough at M = 30
     let holes = fresh_cols(|c| {
         for x in FT - 60..FT {
             if x % 2 == 0 {
@@ -1299,7 +1299,7 @@ fn fresh_consolidation_counts_closes_in_band_and_forbids_closes_at_or_beyond() {
 fn fresh_consolidation_band_width_edge() {
     let lp = px(101.0);
     let lv = fresh_world().1;
-    // b = 0,5 %: 101,0 − 0,505 = 100,495 — в полосе (включительно), 100,494 999 99 — нет
+    // b = 0.5 %: 101.0 − 0.505 = 100.495 — in the band (inclusive), 100.494 999 99 — not
     let at = |cl: f64| {
         fresh_cols(move |c| {
             for x in FT - 60..FT {
@@ -1323,7 +1323,7 @@ fn fresh_consolidation_band_width_edge() {
         lp,
         FT
     ));
-    // b = 1 % и 0,3 %
+    // b = 1 % and 0.3 %
     assert!(fresh_ok(
         &at(100.0),
         &fcfg(0, 60, 100, 1000),
@@ -1346,22 +1346,22 @@ fn fresh_consolidation_band_width_edge() {
 fn fresh_branches_combine_with_or_and_each_can_be_off() {
     let lp = px(101.0);
     let lv = fresh_world().1;
-    let old_touch = |c: &mut Cols| set(c, FT - 1000, 100.0, 101.0, 100.0, 100.0); // касание давно
+    let old_touch = |c: &mut Cols| set(c, FT - 1000, 100.0, 101.0, 100.0, 100.0); // touch long ago
     let consolidation = |c: &mut Cols| {
         for x in FT - 60..FT {
             set(c, x, 100.7, 100.7, 100.7, 100.7);
         }
     };
     let recent = |c: &mut Cols| set(c, FT - 5, 100.0, 100.9, 100.0, 100.0);
-    let a = fcfg(240, 60, 0, 500); // только (а), H = 4 ч
-    let b = fcfg(0, 60, 50, 500); // только (б)
+    let a = fcfg(240, 60, 0, 500); // only (а), H = 4 h
+    let b = fcfg(0, 60, 50, 500); // only (б)
     let ab = fcfg(240, 60, 50, 500);
-    // давнее касание, нет проторговки: везде отказ
+    // old touch, no consolidation: rejection everywhere
     let s = fresh_cols(old_touch);
     assert!(!fresh_ok(&s, &a, &lv, 1, lp, FT));
     assert!(!fresh_ok(&s, &b, &lv, 1, lp, FT));
     assert!(!fresh_ok(&s, &ab, &lv, 1, lp, FT));
-    // давнее касание, проторговка: (б) и «или» — да; (а) — нет
+    // old touch, consolidation: (б) and «or» — yes; (а) — no
     let s = fresh_cols(|c| {
         old_touch(c);
         consolidation(c);
@@ -1369,7 +1369,7 @@ fn fresh_branches_combine_with_or_and_each_can_be_off() {
     assert!(!fresh_ok(&s, &a, &lv, 1, lp, FT));
     assert!(fresh_ok(&s, &b, &lv, 1, lp, FT));
     assert!(fresh_ok(&s, &ab, &lv, 1, lp, FT));
-    // свежее касание, нет проторговки: (а) и «или» — да; (б) — нет
+    // fresh touch, no consolidation: (а) and «or» — yes; (б) — no
     let s = fresh_cols(recent);
     assert!(fresh_ok(&s, &a, &lv, 1, lp, FT));
     assert!(!fresh_ok(&s, &b, &lv, 1, lp, FT));
@@ -1378,16 +1378,16 @@ fn fresh_branches_combine_with_or_and_each_can_be_off() {
 
 #[test]
 fn fresh_short_mirrors_long() {
-    // шорт: цены в длинной раме с обратным знаком; мир 100,0 / уровень 99,0 под ценой (зеркало мира лонга около 200)
+    // short: prices in the long frame with the opposite sign; world 100.0 / level 99.0 below the price (mirror of the long world around 200)
     let lv = fresh_world().1;
     let lp = -px(99.0);
     let a = fcfg(100, 120, 0, 500);
     let b = fcfg(0, 60, 50, 500);
-    // касание: low не выше 99,0 + 0,198 = 99,198
+    // touch: low not above 99.0 + 0.198 = 99.198
     let s = fresh_cols(|c| set(c, FT - 100, 100.0, 100.0, 99.0, 100.0));
     assert!(fresh_ok(&s, &a, &lv, -1, lp, FT));
     assert!(!fresh_ok(&s, &fcfg(99, 120, 0, 500), &lv, -1, lp, FT));
-    // проторговка выше уровня: закрытия 99,3 (0,3 % над уровнем); закрытие на уровне или ниже — отказ
+    // consolidation above the level: closes 99.3 (0.3 % above the level); a close at or below the level — rejection
     let cons = |bad: Option<f64>| {
         fresh_cols(move |c| {
             for x in FT - 60..FT {
@@ -1405,9 +1405,9 @@ fn fresh_short_mirrors_long() {
 
 #[test]
 fn fresh_rejection_does_not_consume_the_level_and_next_minute_is_rechecked() {
-    // мир уровня 100,025: последнее касание — пивот-бар 5 на минуте BORN−120 (возраст на BORN+50 — 170 минут)
+    // world of level 100.025: the last touch — pivot bar 5 at minute BORN−120 (age at BORN+50 — 170 minutes)
     let mut c = level_world();
-    set(&mut c, BORN + 50, 99.85, 99.95, 99.84, 99.90); // кандидат; high в полосе (≥ 99,825) — касание для следующей минуты
+    set(&mut c, BORN + 50, 99.85, 99.95, 99.84, 99.90); // candidate; high in the band (≥ 99.825) — a touch for the next minute
     set(&mut c, BORN + 51, 99.85, 99.95, 99.84, 99.90);
     let off = lv_params();
     let mut on = lv_params();
@@ -1427,7 +1427,7 @@ fn fresh_rejection_does_not_consume_the_level_and_next_minute_is_rechecked() {
         vec![BORN + 50, BORN + 51],
         "возраст ровно 170 допускается"
     );
-    // шорт — зеркально (мир, отражённый около 200)
+    // short — mirrored (world reflected around 200)
     let m = mirror(&c, 200.0);
     on.sig.fr_h_min = 120;
     assert_eq!(cand_minutes(m, &on, Side::Short), vec![BORN + 51]);
@@ -1461,7 +1461,7 @@ fn fresh_keys_parse_and_validate_and_minute_engine_flag() {
     }
 }
 
-// ───────────────────────────── §13.16: вход по ленте «как на момент сигнала + lat» ─────────────────────────────
+// ───────────────────────────── §13.16: entry by the tape «as at the moment of the signal + lat» ─────────────────────────────
 
 const EDAY: usize = 20;
 
@@ -1525,12 +1525,12 @@ fn tape_entry_keys_parse_and_default_to_old_entry() {
 
 #[test]
 fn tape_entry_proxy_is_last_trade_of_side_at_or_before_t() {
-    // сигнал в 1000 мс (идёт сделка 0), T = 1004
+    // signal at 1000 ms (trade 0 is in progress), T = 1004
     let ticks = vec![
-        et(1000, 99.00, false), // сигнальная: покупатель-тейкер
-        et(1002, 98.90, true),  // продавец-тейкер: лонгу не подходит
-        et(1004, 99.10, false), // ровно T — берётся
-        et(1005, 99.50, false), // после T — не берётся
+        et(1000, 99.00, false), // signal trade: buyer-taker
+        et(1002, 98.90, true),  // seller-taker: does not suit a long
+        et(1004, 99.10, false), // exactly T — taken
+        et(1005, 99.50, false), // after T — not taken
     ];
     let src = esrc(ticks);
     let sg = esig(0, 100.0);
@@ -1542,7 +1542,7 @@ fn tape_entry_proxy_is_last_trade_of_side_at_or_before_t() {
             p0: px(99.10)
         }
     );
-    // шорт: продавец-тейкер ≤ T; цена в раме отрицательна, уровень шорта 98,0 (цена 98,90 выше уровня — до пробоя)
+    // short: seller-taker ≤ T; the price in the frame is negative, the short's level is 98.0 (price 98.90 is above the level — before the breakout)
     let mut shg = esig(0, 98.0);
     shg.lp = -px(98.0);
     let dec = entry_decision(&src, &esym(), Side::Short, &shg, &etape_cfg(100, 0));
@@ -1560,7 +1560,7 @@ fn tape_entry_age_limit_is_inclusive_and_missing_side_is_stale() {
     let ticks = vec![et(500, 99.0, false), et(1000, 98.0, true)];
     let src = esrc(ticks);
     let sg = esig(1, 100.0);
-    // последняя сделка покупателя — 500 мс; T = 1004 → возраст 504
+    // the last buyer trade — 500 ms; T = 1004 → age 504
     let d = |w| entry_decision(&src, &esym(), Side::Long, &sg, &etape_cfg(w, 0));
     assert_eq!(
         d(504),
@@ -1575,7 +1575,7 @@ fn tape_entry_age_limit_is_inclusive_and_missing_side_is_stale() {
         EntryDec::Reject(EntryRej::Stale),
         "W − 1 — нет исхода"
     );
-    // сделок стороны вообще нет
+    // there are no trades of the side at all
     let src = esrc(vec![et(1000, 98.0, true)]);
     assert_eq!(
         entry_decision(
@@ -1603,7 +1603,7 @@ fn tape_entry_looks_back_into_previous_day_within_age() {
     let src = MemSrc(m);
     let mut sg = esig(0, 100.0);
     sg.ms = EDAY as i64 * DAY_MS + 1;
-    // T = день + 5; сделка предыдущих суток за 15 мс до T
+    // T = day + 5; a trade of the previous day 15 ms before T
     let dec = entry_decision(&src, &esym(), Side::Long, &sg, &etape_cfg(15, 0));
     assert_eq!(
         dec,
@@ -1620,7 +1620,7 @@ fn tape_entry_looks_back_into_previous_day_within_age() {
 
 #[test]
 fn tape_entry_beyond_level_rule_x_bp_and_short_mirror() {
-    // лонг: уровень 100,0
+    // long: level 100.0
     let long = |p: f64, x: i64| {
         let src = esrc(vec![et(1000, p, false)]);
         entry_decision(
@@ -1645,7 +1645,7 @@ fn tape_entry_beyond_level_rule_x_bp_and_short_mirror() {
         "1 бп = 0,01: допускается при X = 1"
     );
     assert_eq!(long(100.02, 1), EntryDec::Reject(EntryRej::Beyond));
-    // шорт: уровень 100,0 в раме −100,0; сделка продавца-тейкера
+    // short: level 100.0 in the frame −100.0; a seller-taker trade
     let short = |p: f64, x: i64| {
         let src = esrc(vec![et(1000, p, true)]);
         let mut sg = esig(0, 100.0);
@@ -1664,7 +1664,7 @@ fn tape_entry_beyond_level_rule_x_bp_and_short_mirror() {
 #[test]
 fn sim_fill_enters_at_t_and_exits_only_on_trades_after_t() {
     let ex = etape_cfg(100, 0);
-    // вход в 1004 по 100,0; сделки до T и ровно в T выходами не бывают; ниже стопа 5 % после T — выход
+    // entry at 1004 at 100.0; trades before T and exactly at T are never exits; below the stop 5 % after T — exit
     let ticks = vec![(1000, 80.0, false), (1004, 80.0, true), (1010, 90.0, true)];
     let out = sim_fill(
         &mut stream(ticks),
@@ -1683,7 +1683,7 @@ fn sim_fill_enters_at_t_and_exits_only_on_trades_after_t() {
 
 #[test]
 fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
-    // цена-заменитель за уровнем → отказ с причиной; уровень не расходуется; в счётчике «нет исхода»
+    // proxy price beyond the level → rejection with a reason; the level is not consumed; in the counter «no outcome»
     let p = lv_params();
     let mut ex = p.exit.clone();
     ex.lat_ms = 4;
@@ -1692,14 +1692,14 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
     let t1 = BORN + 100;
     let mut c = level_world();
     for m in t1 - 5..t1 + 2 {
-        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // NATR выхода > 0
+        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // exit NATR > 0
     }
     let s = Sym::from_cols("TEST", c, Vec::new());
     let base = (t1 as i64 % 1440) * MIN_MS;
     let mk = |off: i64, price: f64, bm: bool| Tick::new(px(price), (base + off) as u32, bm);
     let ticks = vec![
         mk(0, 99.6, false),
-        mk(10_000, 100.20, false), // за уровнем 100,05
+        mk(10_000, 100.20, false), // beyond the level 100.05
         mk(10_010, 100.30, false),
         mk(20_000, 90.0, true),
     ];
@@ -1741,12 +1741,12 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
     assert_eq!(r.rej[0], 0, "уровень не расходуется");
 }
 
-// ───────────────────────── §13.19: стоп и выходы от уровня, безубыток, два входа ─────────────────────────
+// ───────────────────────── §13.19: stop and exits from the level, breakeven, two entries ─────────────────────────
 
 use super::levels::build_levels_far;
 use super::tick::{lot2_decision, lot2_dist, LevelCtx, Lot2Dec};
 
-/// Выход лота по потоку `ticks` после входа в 1000 мс по цене 100,0 (рама `s`); `lp`/`far` — настоящие цены уровня и дальнего пивота.
+/// Exit of a lot by the stream `ticks` after entry at 1000 ms at the price 100.0 (frame `s`); `lp`/`far` are the real prices of the level and of the far pivot.
 fn run_lc(
     ticks: Vec<(i64, f64, bool)>,
     side: Side,
@@ -1817,9 +1817,9 @@ fn far_edge_is_lowest_pivot_for_long_and_highest_for_short() {
     );
     let m = mirror(&level_world(), 200.0);
     let lv = build_levels_far(&sym(m), &p.sig.lv, Side::Short);
-    // шорт: пивоты-минимумы 100,00 и 99,95 — самый высокий 100,00, в длинной раме −100,00
+    // short: pivot-minimums 100.00 and 99.95 — the highest is 100.00, in the long frame −100.00
     assert_eq!(lv[0].far_edge(0, -1), Some(-px(100.0)));
-    // без журнала членов дальнего края нет
+    // without the journal there are no members of the far edge
     let plain = build_levels(&sym(level_world()), &p.sig.lv, Side::Long);
     assert_eq!(plain[0].far_edge(0, 1), None);
 }
@@ -1827,8 +1827,8 @@ fn far_edge_is_lowest_pivot_for_long_and_highest_for_short() {
 #[test]
 fn ls_stop_is_beyond_far_edge_plus_k_natr_capped_by_hard_stop() {
     let mut ex = ex_test();
-    ex.ls_m = 500; // 0,5 NATR = 0,25 при входе 100
-                   // дальний пивот ниже входа: стоп 99,90 − 0,25 = 99,65
+    ex.ls_m = 500; // 0.5 NATR = 0.25 at entry 100
+                   // far pivot below the entry: stop 99.90 − 0.25 = 99.65
     let t = vec![
         (1100, 100.2, false),
         (1200, 99.70, true),
@@ -1838,11 +1838,11 @@ fn ls_stop_is_beyond_far_edge_plus_k_natr_capped_by_hard_stop() {
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.65)));
-    // дальний пивот выше входа: от входа — 100,00 − 0,25 = 99,75
+    // far pivot above the entry: from the entry — 100.00 − 0.25 = 99.75
     let t = vec![(1100, 99.76, true), (1200, 99.75, true)];
     let out = run_lc(t, Side::Long, &ex, 100.4, 100.2);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // шорт зеркально: пивот-минимум 99,80 (самый высокий), стоп от входа 100,00 + 0,25 = 100,25
+    // short mirrored: pivot-minimum 99.80 (the highest), stop from the entry 100.00 + 0.25 = 100.25
     let t = vec![
         (1100, 99.9, true),
         (1200, 100.24, false),
@@ -1851,12 +1851,12 @@ fn ls_stop_is_beyond_far_edge_plus_k_natr_capped_by_hard_stop() {
     let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(100.25)));
-    // не дальше жёсткого стопа 5 %: k = 20 NATR → 10 % → 95
+    // not farther than the hard stop 5 %: k = 20 NATR → 10 % → 95
     ex.ls_m = 20_000;
     let t = vec![(1100, 95.01, true), (1200, 95.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // выключен — стоп 5 %, как раньше
+    // off — stop 5 %, as before
     ex.ls_m = 0;
     let t = vec![(1100, 99.0, true), (1200, 95.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
@@ -1867,8 +1867,8 @@ fn ls_stop_is_beyond_far_edge_plus_k_natr_capped_by_hard_stop() {
 fn time_exit_counts_from_first_touch_and_breakout_cancels() {
     let mut ex = ex_test();
     ex.tx_min = 5;
-    ex.tx_x_pm = 300; // «пробой» глубиной 0,3 % → 100,6009
-                      // касание в 2000; до дедлайна 302000 выхода нет; на первой сделке не раньше — выход «время»
+    ex.tx_x_pm = 300; // «breakout» of depth 0.3 % → 100.6009
+                      // touch at 2000; before the deadline 302000 there is no exit; on the first trade not earlier — exit «time»
     let t = vec![
         (1100, 100.0, false),
         (2000, 100.3, false),
@@ -1880,7 +1880,7 @@ fn time_exit_counts_from_first_touch_and_breakout_cancels() {
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::TimeExit, 302_000));
     assert_eq!(out.kind.name(), "tx");
-    // «пробой» до дедлайна отменяет выход (тейк 1 взят на 100,61)
+    // «breakout» before the deadline cancels the exit (take 1 taken at 100.61)
     let t = vec![
         (2000, 100.3, false),
         (3000, 100.61, false),
@@ -1889,11 +1889,11 @@ fn time_exit_counts_from_first_touch_and_breakout_cancels() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // касания не было — таймер не идёт
+    // there was no touch — the timer does not run
     let t = vec![(1100, 100.0, false), (400_000, 100.1, false)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // выключено — выхода нет
+    // off — no exit
     ex.tx_min = 0;
     let t = vec![(2000, 100.3, false), (400_000, 100.4, false)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
@@ -1903,9 +1903,9 @@ fn time_exit_counts_from_first_touch_and_breakout_cancels() {
 #[test]
 fn return_exit_needs_cross_depth_and_duration_and_resets() {
     let mut ex = ex_test();
-    ex.rt_f_pm = 200; // 0,2 % от 100,3 → порог 100,0994
+    ex.rt_f_pm = 200; // 0.2 % of 100.3 → threshold 100.0994
     ex.rt_s = 2;
-    // до касания возврата нет, хотя цена ниже порога
+    // before the touch there is no return, although the price is below the threshold
     let t = vec![
         (1100, 99.95, false),
         (1200, 100.05, false),
@@ -1919,7 +1919,7 @@ fn return_exit_needs_cross_depth_and_duration_and_resets() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 5000));
     assert_eq!(out.kind.name(), "rt");
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(100.0)));
-    // сделка выше порога сбрасывает отсчёт
+    // a trade above the threshold resets the count
     let t = vec![
         (2000, 100.3, false),
         (3000, 100.05, false),
@@ -1929,7 +1929,7 @@ fn return_exit_needs_cross_depth_and_duration_and_resets() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // t = 0: первая сделка глубже f
+    // t = 0: the first trade deeper than f
     ex.rt_s = 0;
     let t = vec![
         (2000, 100.3, false),
@@ -1938,7 +1938,7 @@ fn return_exit_needs_cross_depth_and_duration_and_resets() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 3000));
-    // шорт зеркально: пол 99,7, возврат — цена выше 99,7 + 0,2 % = 99,8994
+    // short mirrored: floor 99.7, return — price above 99.7 + 0.2 % = 99.8994
     let t = vec![(2000, 99.7, true), (3000, 99.95, true), (3500, 99.95, true)];
     let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 3000));
@@ -1947,9 +1947,9 @@ fn return_exit_needs_cross_depth_and_duration_and_resets() {
 #[test]
 fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
     let mut ex = ex_test();
-    ex.rt_f_pm = 200; // порог до тейка: 100,3 − 0,2 % = 100,0994
+    ex.rt_f_pm = 200; // threshold before the take: 100.3 − 0.2 % = 100.0994
     ex.rt_s = 0;
-    // тейк 1 на 100,61, затем цена вернулась к уровню 100,3 (но выше 100,0994)
+    // take 1 at 100.61, then the price returned to the level 100.3 (but above 100.0994)
     let after_take = || {
         vec![
             (2000, 100.3, false),
@@ -1958,10 +1958,10 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
             (5000, 100.4, false),
         ]
     };
-    // rk = 0 — как раньше: 100,25 выше порога rf, выхода нет
+    // rk = 0 — as before: 100.25 is above the threshold rf, no exit
     let out = run_lc(after_take(), Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.takes), (ExitKind::Forced, 1));
-    // rk = 1: после тейка порог — уровень; выход на первой сделке не выше 100,3
+    // rk = 1: after the take the threshold is the level; exit on the first trade not above 100.3
     ex.rt_k = true;
     let out = run_lc(after_take(), Side::Long, &ex, 100.3, 99.9);
     assert_eq!(
@@ -1969,7 +1969,7 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
         (ExitKind::Return, 4000, 1)
     );
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(100.25)));
-    // цена ровно на уровне — тоже возврат (расстояние 0)
+    // price exactly at the level — also a return (distance 0)
     let t = vec![
         (2000, 100.3, false),
         (3000, 100.61, false),
@@ -1977,7 +1977,7 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 4000));
-    // до первого тейка rk не действует: 100,25 выше порога rf — выхода нет, глубже rf — возврат
+    // before the first take rk does not act: 100.25 is above the threshold rf — no exit, deeper than rf — return
     let t = vec![
         (2000, 100.3, false),
         (3000, 100.25, false),
@@ -1991,7 +1991,7 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
         (out.kind, out.exit_ms, out.takes),
         (ExitKind::Return, 3000, 0)
     );
-    // `rs` не меняется: после тейка выход только после удержания 2 с ниже уровня
+    // `rs` does not change: after the take, exit only after holding 2 s below the level
     ex.rt_s = 2;
     let t = vec![
         (2000, 100.3, false),
@@ -2002,7 +2002,7 @@ fn return_exit_after_a_take_uses_the_level_when_rk_is_on() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Return, 6000));
-    // шорт зеркально: пол 99,7, тейк 1 на 99,39, возврат — цена выше 99,7
+    // short mirrored: floor 99.7, take 1 at 99.39, return — price above 99.7
     ex.rt_s = 0;
     let t = vec![(2000, 99.7, true), (3000, 99.39, true), (4000, 99.75, true)];
     let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
@@ -2034,7 +2034,7 @@ fn be_modes_move_the_stop_as_registered() {
         ex.be_mode = bm;
         ex
     };
-    // 0: стоп в цену входа после 1-го тейка (100,5)
+    // 0: stop at the entry price after the 1st take (100.5)
     let t = vec![
         (1100, 100.6, false),
         (1200, 99.9, true),
@@ -2045,7 +2045,7 @@ fn be_modes_move_the_stop_as_registered() {
         (out.kind, out.exit_ms, out.takes),
         (ExitKind::BreakEven, 1200, 1)
     );
-    // 1: выкл — стоп не двигается
+    // 1: off — the stop does not move
     let t4 = vec![
         (1100, 100.6, false),
         (1200, 99.9, true),
@@ -2054,17 +2054,17 @@ fn be_modes_move_the_stop_as_registered() {
     ];
     let out = run_lc(t4.clone(), Side::Long, &base(1), 100.3, 99.9);
     assert_eq!((out.kind, out.takes), (ExitKind::Forced, 2));
-    // 2: после 2-го тейка (101,0)
+    // 2: after the 2nd take (101.0)
     let out = run_lc(t4, Side::Long, &base(2), 100.3, 99.9);
     assert_eq!(
         (out.kind, out.exit_ms, out.takes),
         (ExitKind::BreakEven, 1400, 2)
     );
-    // 3: за уровнем — дальний пивот 99,90 − 0,25 = 99,65 (k = 0,5 при ls = 0)
+    // 3: beyond the level — far pivot 99.90 − 0.25 = 99.65 (k = 0.5 at ls = 0)
     let t = vec![(1100, 100.6, false), (1200, 99.9, true), (1250, 99.6, true)];
     let out = run_lc(t, Side::Long, &base(3), 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::BreakEven, 1250));
-    // 3 + ls = 1: стоп k = 1 → 99,90 − 0,5 = 99,40
+    // 3 + ls = 1: stop k = 1 → 99.90 − 0.5 = 99.40
     let mut ex = base(3);
     ex.ls_m = 1000;
     let t = vec![(1100, 100.6, false), (1200, 99.5, true), (1250, 99.4, true)];
@@ -2072,7 +2072,7 @@ fn be_modes_move_the_stop_as_registered() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::BreakEven, 1250));
 }
 
-/// Мир для проверки двух входов: сигнал на минуте `t1`, цена уровня 100,0, дальний пивот 99,9, второй вход ближе 0,1 % (99,9).
+/// World for checking two entries: signal at minute `t1`, level price 100.0, far pivot 99.9, second entry closer than 0.1 % (99.9).
 struct E2World {
     syms: Vec<Sym>,
     base: i64,
@@ -2086,7 +2086,7 @@ fn e2_world() -> E2World {
     let t1 = BORN + 100;
     let mut c = level_world();
     for m in t1 - 5..t1 + 2 {
-        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // NATR выхода > 0
+        set(&mut c, m, 99.5, 99.6, 99.4, 99.5); // exit NATR > 0
     }
     let mut ex = ex_test();
     ex.lat_ms = 4;
@@ -2151,9 +2151,9 @@ fn e2_second_lot_enters_when_price_comes_within_d_and_both_exit_independently() 
     let w = e2_world();
     let r = w.run(&[
         (0, 99.6, false),
-        (10_000, 99.7, false), // сигнал
+        (10_000, 99.7, false), // signal
         (20_000, 99.85, false),
-        (30_000, 99.95, false), // подошла ближе 0,1 % и ниже уровня → лот 2
+        (30_000, 99.95, false), // approached closer than 0.1 % and below the level → lot 2
         (40_000, 85.0, true),
     ]);
     assert_eq!(r.trades.len(), 1);
@@ -2169,10 +2169,10 @@ fn e2_second_lot_enters_when_price_comes_within_d_and_both_exit_independently() 
     );
     assert_eq!((t.exit_ms, l2.exit_ms), (w.abs(40_000), w.abs(40_000)));
     assert_eq!(t.kind, ExitKind::HardStop);
-    // 50/50: каждая нога выхода — по $250
+    // 50/50: each exit leg — $250
     assert_eq!(t.legs.last().map(|l| l.u), Some(NOTIONAL_U / 2));
     assert_eq!(l2.legs.last().map(|l| l.u), Some(NOTIONAL_U / 2));
-    // брутто двух лотов: (85 − 99,7)/99,7·250 + (85 − 99,95)/99,95·250
+    // gross of two lots: (85 − 99.7)/99.7·250 + (85 − 99.95)/99.95·250
     let want = 250.0 * (85.0 - 99.7) / 99.7 + 250.0 * (85.0 - 99.95) / 99.95;
     assert!(
         (t.gross - want).abs() < 0.01,
@@ -2180,7 +2180,7 @@ fn e2_second_lot_enters_when_price_comes_within_d_and_both_exit_independently() 
         t.gross,
         want
     );
-    // комиссия: две комиссии входа по $250 = одна по $500; выходы — по $250 каждый, тейкер
+    // fee: two entry fees of $250 = one of $500; exits — $250 each, taker
     let fee = crate::lob::costs::leg_fee_bps(true) / 1e4;
     let want_fees = 500.0 * fee + 250.0 * (85.0 / 99.7) * fee + 250.0 * (85.0 / 99.95) * fee;
     assert!((t.fees - want_fees).abs() < 0.01, "комиссии {}", t.fees);
@@ -2191,7 +2191,7 @@ fn e2_immediate_when_lot1_price_already_within_d() {
     let w = e2_world();
     let r = w.run(&[
         (0, 99.6, false),
-        (10_000, 99.95, false), // сигнал: цена лота 1 уже в пределах 0,1 %
+        (10_000, 99.95, false), // signal: the price of lot 1 is already within 0.1 %
         (40_000, 85.0, true),
     ]);
     assert_eq!(r.lot2, [1, 0, 0, 0]);
@@ -2207,7 +2207,7 @@ fn e2_immediate_when_lot1_price_already_within_d() {
 #[test]
 fn e2_cancelled_by_cross_by_lot1_exit_and_rejected_when_tape_is_stale() {
     let w = e2_world();
-    // пересекла уровень раньше, чем зашла в зону d → лота 2 нет
+    // crossed the level before entering zone d → no lot 2
     let r = w.run(&[
         (0, 99.6, false),
         (10_000, 99.7, false),
@@ -2217,7 +2217,7 @@ fn e2_cancelled_by_cross_by_lot1_exit_and_rejected_when_tape_is_stale() {
     ]);
     assert_eq!(r.lot2, [0, 0, 1, 0]);
     assert!(r.trades[0].lot2.is_none());
-    // лот 1 закрыт стопом до подхода → лота 2 нет
+    // lot 1 closed by the stop before the approach → no lot 2
     let r = w.run(&[
         (0, 99.6, false),
         (10_000, 99.7, false),
@@ -2226,7 +2226,7 @@ fn e2_cancelled_by_cross_by_lot1_exit_and_rejected_when_tape_is_stale() {
     ]);
     assert_eq!(r.lot2, [0, 0, 1, 0]);
     assert!(r.trades[0].lot2.is_none());
-    // сделка-триггер есть, но сделки стороны (покупатель-тейкер) старше W → отказ, лот 1 остаётся полусделкой
+    // a trigger trade exists, but the side's trades (buyer-taker) are older than W → rejection, lot 1 stays a half-trade
     let r = w.run(&[
         (0, 99.6, false),
         (10_000, 99.7, false),
@@ -2269,7 +2269,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         sw: Default::default(),
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
-    // лот 1 вошёл в 10 004 и закрыт в 30 004: T2 = 30 004 — не раньше выхода → нет второго лота
+    // lot 1 entered at 10 004 and closed at 30 004: T2 = 30 004 — not earlier than the exit → no second lot
     let dec = lot2_decision(
         &src,
         &w.syms[0],
@@ -2282,7 +2282,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
     )
     .0;
     assert_eq!(dec, Lot2Dec::Cancel);
-    // закрыт на 1 мс позже — второй лот входит (T2 = 30 004 < 30 005)
+    // closed 1 ms later — the second lot enters (T2 = 30 004 < 30 005)
     let dec = lot2_decision(
         &src,
         &w.syms[0],
@@ -2304,16 +2304,16 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
     );
 }
 
-// ───────────────────────── §13.21: NATR-стоп (`sn/sg/sb/sr/sd`), шаг тейков (`tj`), фильтр признаков (`fa/fo/fv`) ─────────────────────────
+// ───────────────────────── §13.21: NATR stop (`sn/sg/sb/sr/sd`), take step (`tj`), feature filter (`fa/fo/fv`) ─────────────────────────
 
 use super::ftab::{filter_sigs, FeatTab};
 
-/// Расстояние NATR-стопа без множителя `g`: `|e|·NATR·k0` (формула движка, цена ×1e8).
+/// Distance of the NATR stop without the multiplier `g`: `|e|·NATR·k0` (engine formula, price ×1e8).
 fn natr_d(e: i64, natr: i64, k0_m: i64) -> i64 {
     (i128::from(e) * i128::from(natr) * i128::from(k0_m) / (100_000_000i128 * 1000)) as i64
 }
 
-/// ex_test + NATR-стоп: 1 NATR = 0,5 при входе 100; тейки 100,5 / 101,0; безубыток выключен (`bm = 1`), чтобы j-семейства были осмысленны.
+/// ex_test + NATR stop: 1 NATR = 0.5 at entry 100; takes 100.5 / 101.0; breakeven off (`bm = 1`) so that the j-families make sense.
 fn nex(sn: f64, sg: u8) -> super::params::ExitCfg {
     let mut e = ex_test();
     e.sn_m = (sn * 1000.0).round() as i64;
@@ -2322,7 +2322,7 @@ fn nex(sn: f64, sg: u8) -> super::params::ExitCfg {
     e
 }
 
-/// Исход по потоку: вход по первой сделке покупателя-тейкера (лонг) / продавца (шорт) в момент ≥ 0.
+/// Outcome by the stream: entry on the first buyer-taker trade (long) / seller-taker trade (short) at the moment ≥ 0.
 fn sim(ticks: Vec<(i64, f64, bool)>, side: Side, ex: &super::params::ExitCfg) -> TickOut {
     sim_stream(&mut stream(ticks), 0, side, NATR, ex).expect("исход")
 }
@@ -2337,7 +2337,7 @@ fn v21_keys_parse_validate_default_off_and_minute_engine_rejects() {
     assert_eq!((p.exit.sg, p.exit.sb_m), (1, 1000));
     let (_, p) = super::params::parse_variant("x sn=3 sg=2 sr=1.5").expect("разбор");
     assert_eq!((p.exit.sg, p.exit.sr_m), (2, 1500));
-    // выключено по умолчанию; явные нули = база
+    // off by default; explicit zeros = base
     let (_, base) = super::params::parse_variant("x lat=4").expect("разбор");
     assert!(!base.exit.natr_stop_opts() && !base.filt.on());
     let (_, zero) =
@@ -2348,20 +2348,20 @@ fn v21_keys_parse_validate_default_off_and_minute_engine_rejects() {
         "sn=-1",
         "tj=-0.1",
         "sg=4 sn=3",
-        "sg=1 sb=1",             // семейство без sn
-        "sn=3 sg=1",             // sg=1 без β
-        "sn=3 sg=2",             // sg=2 без ρ
-        "sn=3 sg=3",             // sg=3 без δ
-        "sn=3 sb=1",             // β при sg=0
-        "sn=3 sg=1 sb=1 sd=0.5", // чужой параметр
-        "sn=3 ns=1",             // NATR стопа — минута t−1
+        "sg=1 sb=1",             // family without sn
+        "sn=3 sg=1",             // sg=1 without β
+        "sn=3 sg=2",             // sg=2 without ρ
+        "sn=3 sg=3",             // sg=3 without δ
+        "sn=3 sb=1",             // β at sg=0
+        "sn=3 sg=1 sb=1 sd=0.5", // foreign parameter
+        "sn=3 ns=1",             // stop NATR — minute t−1
     ] {
         assert!(
             super::params::parse_variant(&format!("x {bad}")).is_err(),
             "{bad}"
         );
     }
-    // фильтр признаков
+    // feature filter
     let (_, p) = super::params::parse_variant("x fa=tfv300 fo=hi fv=-1.5").expect("разбор");
     assert!(p.filt.on());
     assert_eq!(
@@ -2371,12 +2371,12 @@ fn v21_keys_parse_validate_default_off_and_minute_engine_rejects() {
     let (_, p) = super::params::parse_variant("x fa=f fo=lo fv=0").expect("разбор");
     assert_eq!(p.filt.hi, Some(false));
     for bad in [
-        "fa=f fo=lo",        // нет порога
-        "fa=f fv=1",         // нет направления
-        "fo=lo fv=1",        // без имени
-        "fa=f fo=mid fv=1",  // направление
-        "fa=f fo=lo fv=nan", // не конечное
-        "fa=f-g fo=lo fv=1", // имя
+        "fa=f fo=lo",        // no threshold
+        "fa=f fv=1",         // no direction
+        "fo=lo fv=1",        // no name
+        "fa=f fo=mid fv=1",  // direction
+        "fa=f fo=lo fv=nan", // not finite
+        "fa=f-g fo=lo fv=1", // name
         "fv=1",
     ] {
         assert!(
@@ -2384,7 +2384,7 @@ fn v21_keys_parse_validate_default_off_and_minute_engine_rejects() {
             "{bad}"
         );
     }
-    // минутный движок отвергает новые ключи, а не игнорирует
+    // the minute engine rejects new keys rather than ignoring them
     for line in [
         "x sn=3",
         "x sn=3 sg=1 sb=1",
@@ -2403,7 +2403,7 @@ fn v21_keys_parse_validate_default_off_and_minute_engine_rejects() {
 
 #[test]
 fn natr_stop_const_level_is_entry_minus_k0_natr_and_fills_at_or_through() {
-    // k0 = 3 → 3·0,5 = 1,5 → стоп 98,5; касание цены стопа срабатывает, исполнение — по цене сделки
+    // k0 = 3 → 3·0.5 = 1.5 → stop 98.5; a touch of the stop price triggers, the fill — at the trade price
     let ex = nex(3.0, 0);
     let t = vec![
         (10, 100.0, false),
@@ -2415,29 +2415,29 @@ fn natr_stop_const_level_is_entry_minus_k0_natr_and_fills_at_or_through() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
     assert_eq!(out.kind.name(), "stop", "вид выхода — «стоп»");
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(98.5)));
-    // гэп: следующая сделка 97,0 → по её цене
+    // gap: the next trade 97.0 → at its price
     let g = vec![(10, 100.0, false), (20, 98.6, true), (30, 97.0, true)];
     let out = sim(g.clone(), Side::Long, &ex);
     assert_eq!(
         (out.exit_ms, out.legs.last().map(|l| l.px)),
         (30, Some(px(97.0)))
     );
-    // выключен — стоп 5 % (95), сделки 98,5 и 97,0 его не трогают
+    // off — stop 5 % (95), trades 98.5 and 97.0 do not touch it
     let out = sim(g, Side::Long, &nex(0.0, 0));
     assert_eq!(out.kind, ExitKind::Forced);
 }
 
 #[test]
 fn natr_stop_distance_is_clamped_to_half_percent_and_hard_stop() {
-    // нижний зажим 0,5 %: k0 = 0,2 → 0,1 → зажато в 0,5 (стоп 99,5)
+    // lower clamp 0.5 %: k0 = 0.2 → 0.1 → clamped to 0.5 (stop 99.5)
     let t = vec![(10, 100.0, false), (20, 99.6, true), (30, 99.5, true)];
     let out = sim(t, Side::Long, &nex(0.2, 0));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
-    // верхний зажим S = 5 %: k0 = 20 → 10 % → стоп 95
+    // upper clamp S = 5 %: k0 = 20 → 10 % → stop 95
     let t = vec![(10, 100.0, false), (20, 95.01, true), (30, 95.0, true)];
     let out = sim(t, Side::Long, &nex(20.0, 0));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
-    // S = 2 %: k0 = 5 → 2,5 % → зажато в 2 % (стоп 98,0); k0 = 3 → 1,5 % — не зажато
+    // S = 2 %: k0 = 5 → 2.5 % → clamped to 2 % (stop 98.0); k0 = 3 → 1.5 % — not clamped
     let mut ex = nex(5.0, 0);
     ex.s_pm = 2000;
     let t = vec![(10, 100.0, false), (20, 98.01, true), (30, 98.0, true)];
@@ -2445,7 +2445,7 @@ fn natr_stop_distance_is_clamped_to_half_percent_and_hard_stop() {
     ex.sn_m = 3000;
     let t = vec![(10, 100.0, false), (20, 98.51, true), (30, 98.5, true)];
     assert_eq!(sim(t, Side::Long, &ex).exit_ms, 30);
-    // S < 0,5 %: верхняя граница главнее — стоп = жёсткий (99,7), а не 99,5
+    // S < 0.5 %: the upper bound takes precedence — the stop = the hard one (99.7), not 99.5
     ex.s_pm = 300;
     let t = vec![(10, 100.0, false), (20, 99.71, true), (30, 99.7, true)];
     assert_eq!(sim(t, Side::Long, &ex).exit_ms, 30);
@@ -2453,7 +2453,7 @@ fn natr_stop_distance_is_clamped_to_half_percent_and_hard_stop() {
 
 #[test]
 fn natr_stop_short_mirrors_long() {
-    // шорт: вход продавцом-тейкером по 100,0; стоп 100 + 1,5 = 101,5
+    // short: entry by a seller-taker at 100.0; stop 100 + 1.5 = 101.5
     let ex = nex(3.0, 0);
     let t = vec![
         (10, 100.0, true),
@@ -2464,12 +2464,12 @@ fn natr_stop_short_mirrors_long() {
     let out = sim(t, Side::Short, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(101.5)));
-    // зажимы зеркально: k0 = 0,2 → 0,5 % → 100,5; k0 = 20 → S = 5 % → 105
+    // clamps mirrored: k0 = 0.2 → 0.5 % → 100.5; k0 = 20 → S = 5 % → 105
     let t = vec![(10, 100.0, true), (20, 100.4, false), (30, 100.5, false)];
     assert_eq!(sim(t, Side::Short, &nex(0.2, 0)).exit_ms, 30);
     let t = vec![(10, 100.0, true), (20, 104.99, false), (30, 105.0, false)];
     assert_eq!(sim(t, Side::Short, &nex(20.0, 0)).exit_ms, 30);
-    // j-семейство зеркально: шаг δ = 0,5 → после 1-го тейка (99,5) стоп 100 + 2,25 = 102,25
+    // j-family mirrored: step δ = 0.5 → after the 1st take (99.5) stop 100 + 2.25 = 102.25
     let mut ex = nex(3.0, 3);
     ex.sd_m = 500;
     let t = vec![
@@ -2487,10 +2487,10 @@ fn natr_stop_short_mirrors_long() {
 
 #[test]
 fn natr_stop_linear_in_hold_time_is_recomputed_on_every_trade() {
-    // β = 1/ч: d = 1,5·(1 + Δt_ч), Δt от входа (10 мс)
+    // β = 1/h: d = 1.5·(1 + Δt_h), Δt from the entry (10 ms)
     let mut ex = nex(3.0, 1);
     ex.sb_m = 1000;
-    // через 0,5 ч стоп 97,75, через 1 ч — 97,0: сделки выше уровня на своё время не выбивают
+    // after 0.5 h the stop is 97.75, after 1 h — 97.0: trades above the level at their own time do not knock it out
     let t = vec![
         (10, 100.0, false),
         (1_800_010, 97.76, true),
@@ -2502,7 +2502,7 @@ fn natr_stop_linear_in_hold_time_is_recomputed_on_every_trade() {
     let out = sim(t, Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 3_600_010));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(97.0)));
-    // та же цена 97,0 на 1 мс позже уже выше уровня (он ушёл ниже: 96,99999996) — не выбивает; следующая 96,99 — выбивает
+    // the same price 97.0 1 ms later is already above the level (it went lower: 96.99999996) — does not knock out; the next one 96.99 — does
     let t = vec![
         (10, 100.0, false),
         (3_600_011, 97.0, true),
@@ -2511,10 +2511,10 @@ fn natr_stop_linear_in_hold_time_is_recomputed_on_every_trade() {
     let out = sim(t, Side::Long, &ex);
     assert_eq!(out.exit_ms, 3_600_012);
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(96.99)));
-    // константа (sg = 0): тот же поток выбивает уже на первой сделке ниже 98,5
+    // constant (sg = 0): the same stream knocks out already on the first trade below 98.5
     let t = vec![(10, 100.0, false), (1_800_010, 97.76, true)];
     assert_eq!(sim(t, Side::Long, &nex(3.0, 0)).exit_ms, 1_800_010);
-    // верхний зажим растущего стопа: через 10 ч g = 11 → 16,5 → S = 5 % (95)
+    // upper clamp of a growing stop: after 10 h g = 11 → 16.5 → S = 5 % (95)
     let t = vec![
         (10, 100.0, false),
         (36_000_010, 95.01, true),
@@ -2529,7 +2529,7 @@ fn natr_stop_geometric_and_step_follow_filled_takes_from_the_next_trade() {
     geo.sr_m = 1500; // d = 1,5·1,5^j
     let mut step = nex(3.0, 3);
     step.sd_m = 500; // d = 1,5·(1 + 0,5·j)
-                     // j = 1 (тейк 100,5): стоп 97,75 — сделка 98,0 уже не выбивает (константа 98,5 выбила бы)
+                     // j = 1 (take 100.5): stop 97.75 — a trade at 98.0 no longer knocks out (the constant 98.5 would have)
     let t = vec![
         (10, 100.0, false),
         (20, 100.6, false),
@@ -2550,7 +2550,7 @@ fn natr_stop_geometric_and_step_follow_filled_takes_from_the_next_trade() {
         (30, 1),
         "sg = 0: стоп не двигается"
     );
-    // j = 2 (оба тейка одной сделкой 101,1): geo 96,625; step 97,0
+    // j = 2 (both takes by one trade 101.1): geo 96.625; step 97.0
     let t = vec![
         (10, 100.0, false),
         (20, 101.1, false),
@@ -2561,7 +2561,7 @@ fn natr_stop_geometric_and_step_follow_filled_takes_from_the_next_trade() {
     assert_eq!((out.exit_ms, out.takes), (40, 2), "geo: 96,625");
     let out = sim(t, Side::Long, &step);
     assert_eq!((out.exit_ms, out.takes), (30, 2), "step: 97,0 — 96,9 ниже");
-    // j = 0 до тейка: оба семейства — как константа (g = 1)
+    // j = 0 before a take: both families — as the constant (g = 1)
     let t = vec![(10, 100.0, false), (20, 98.5, true)];
     assert_eq!(sim(t.clone(), Side::Long, &geo).exit_ms, 20);
     assert_eq!(sim(t, Side::Long, &step).exit_ms, 20);
@@ -2571,51 +2571,51 @@ fn ex3(tj: f64) -> super::params::ExitCfg {
     let mut e = ex_test();
     e.n_tp = 3;
     e.t_low_m = 1000;
-    e.t_high_m = 3000; // ступени 1, 2, 3 NATR → 100,5 / 101,0 / 101,5
+    e.t_high_m = 3000; // steps 1, 2, 3 NATR → 100.5 / 101.0 / 101.5
     e.tj_m = (tj * 1000.0).round() as i64;
     e
 }
 
 #[test]
 fn tj_recomputes_remaining_ladder_after_each_take_and_acts_from_the_next_trade() {
-    // δ = 1: после j-го тейка оставшиеся ступени — исходные × (1 + j) (не накопительно)
+    // δ = 1: after the j-th take the remaining steps are the original × (1 + j) (not cumulative)
     let t = vec![
         (10, 100.0, false),
-        (20, 100.6, false), // тейк 1 (100,5); ступени 2, 3 → ×2: 102,0 / 103,0
-        (30, 101.9, false), // прежняя ступень 2 (101,0) исполнилась бы — новая нет
-        (40, 102.1, false), // тейк 2 по 102,0; ступень 3 → ×3: 104,5
-        (50, 103.2, false), // накопительно было бы 109, исходная 101,5 — здесь не исполняется
-        (60, 104.6, false), // тейк 3 по 104,5
+        (20, 100.6, false), // take 1 (100.5); steps 2, 3 → ×2: 102.0 / 103.0
+        (30, 101.9, false), // the former step 2 (101.0) would have filled — the new one does not
+        (40, 102.1, false), // take 2 at 102.0; step 3 → ×3: 104.5
+        (50, 103.2, false), // cumulatively it would be 109, the original 101.5 — does not fill here
+        (60, 104.6, false), // take 3 at 104.5
     ];
     let out = sim(t, Side::Long, &ex3(1.0));
     assert_eq!(out.takes, 3);
     let v: Vec<(i64, i64)> = out.legs.iter().take(3).map(|l| (l.ms, l.px)).collect();
     assert_eq!(v, vec![(20, px(100.5)), (40, px(102.0)), (60, px(104.5))]);
     assert!(out.legs.iter().take(3).all(|l| l.maker));
-    // сделка, прошедшая две ступени сразу, исполняет обе по прежним ценам; пересчёт — со следующей сделки
+    // a trade that passed two steps at once fills both at the former prices; the recalculation — from the next trade
     let t = vec![
         (10, 100.0, false),
-        (20, 101.2, false), // тейки 1 и 2 по 100,5 и 101,0 (лестница на начало сделки)
-        (30, 101.6, false), // ступень 3 → ×3: 104,5 — 101,6 не исполняет
+        (20, 101.2, false), // takes 1 and 2 at 100.5 and 101.0 (the ladder at the start of the trade)
+        (30, 101.6, false), // step 3 → ×3: 104.5 — 101.6 does not fill
         (40, 104.6, false),
     ];
     let out = sim(t.clone(), Side::Long, &ex3(1.0));
     let v: Vec<(i64, i64)> = out.legs.iter().take(3).map(|l| (l.ms, l.px)).collect();
     assert_eq!(v, vec![(20, px(100.5)), (20, px(101.0)), (40, px(104.5))]);
-    // выключено (tj = 0): ступень 3 — прежняя 101,5, исполняется на сделке 101,6
+    // off (tj = 0): step 3 — the former 101.5, fills on the trade 101.6
     let out = sim(t, Side::Long, &ex3(0.0));
     assert_eq!(out.legs.get(2).map(|l| (l.ms, l.px)), Some((30, px(101.5))));
 }
 
 #[test]
 fn natr_stop_coexists_with_other_stops_tightest_wins() {
-    // (а) безубыток: после 1-го тейка стоп → цена входа (100,0) плотнее NATR-стопа 98,5 → «безубыток»
+    // (а) breakeven: after the 1st take the stop → the entry price (100.0) is tighter than the NATR stop 98.5 → «breakeven»
     let mut ex = nex(3.0, 0);
     ex.be_mode = 0;
     let t = vec![(10, 100.0, false), (20, 100.6, false), (30, 99.9, true)];
     let out = sim(t, Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::BreakEven, 30));
-    // (б) трейл плотнее: взвод +1 NATR, откат 1 NATR → 100,1 выше 98,5
+    // (б) trail is tighter: arming +1 NATR, pullback 1 NATR → 100.1 above 98.5
     let mut ex = nex(3.0, 0);
     ex.a_m = 1000;
     ex.r_m = 1000;
@@ -2624,7 +2624,7 @@ fn natr_stop_coexists_with_other_stops_tightest_wins() {
     let t = vec![(10, 100.0, false), (20, 100.6, false), (30, 100.1, true)];
     let out = sim(t, Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Trail, 30));
-    // (в) NATR-стоп плотнее трейла: откат 5 NATR → трейл 98,1 ниже 98,5 → выбивает NATR-стоп, вид «стоп»
+    // (в) NATR stop is tighter than the trail: pullback 5 NATR → trail 98.1 below 98.5 → the NATR stop knocks out, kind «stop»
     ex.r_m = 5000;
     let t = vec![
         (10, 100.0, false),
@@ -2634,39 +2634,39 @@ fn natr_stop_coexists_with_other_stops_tightest_wins() {
     ];
     let out = sim(t.clone(), Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 30));
-    ex.sn_m = 0; // без NATR-стопа выбивает трейл на 98,1
+    ex.sn_m = 0; // without the NATR stop the trail knocks out at 98.1
     let out = sim(t, Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Trail, 40));
-    // (г) стоп за краем зоны (`ls`) и NATR-стоп: побеждает ближайший к цене, дальний не берётся
+    // (г) stop beyond the zone edge (`ls`) and the NATR stop: the one nearest to the price wins, the far one is not taken
     let mut ex = nex(1.0, 0); // d = max(0,5, 0,5 %) = 0,5 → 99,5
     ex.ls_m = 500; // 0,25
     let t = vec![(1100, 99.7, true), (1200, 99.65, true), (1300, 90.0, true)];
-    // дальний пивот 99,9 → ls-уровень 99,65 плотнее 99,5
+    // far pivot 99.9 → ls-level 99.65 is tighter than 99.5
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.65)));
-    // дальний пивот 99,0 → ls-уровень 98,75 дальше NATR-стопа 99,5 → выбивает NATR-стоп
+    // far pivot 99.0 → ls-level 98.75 is farther than the NATR stop 99.5 → the NATR stop knocks out
     let t = vec![(1100, 99.6, true), (1200, 99.5, true), (1300, 90.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.0);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.5)));
-    // (д) жёсткий стоп S: NATR-стоп зажат в [0,5 %, S], поэтому никогда не дальше жёсткого — при k0 = 20 это ровно 95
+    // (д) hard stop S: the NATR stop is clamped to [0.5 %, S], so it is never farther than the hard one — at k0 = 20 exactly 95
     let t = vec![(10, 100.0, false), (20, 95.0, true)];
     assert_eq!(sim(t, Side::Long, &nex(20.0, 0)).kind, ExitKind::HardStop);
 }
 
 #[test]
 fn natr_stop_executes_with_exit_latency_and_one_bp_slippage_and_gap() {
-    // slip 1 бп: вход 100,0 → 100,01; стоп 100,01 − 3·0,5 % · 100,01 = 98,50985; latx = 4 мс
+    // slip 1 bp: entry 100.0 → 100.01; stop 100.01 − 3·0.5 % · 100.01 = 98.50985; latx = 4 ms
     let mut ex = nex(3.0, 0);
     ex.slip_bps = 1;
     ex.lat_exit_ms = 4;
     let t = vec![
         (10, 100.0, false),
-        (20, 98.51, true),    // выше стопа
-        (30, 98.50985, true), // ровно на стопе → срабатывание; исполнение не раньше 34
-        (33, 98.0, true),     // раньше срока — не исполняется
-        (40, 97.0, true),     // первая сделка ≥ 34: гэп → по её цене, минус 1 бп
+        (20, 98.51, true),    // above the stop
+        (30, 98.50985, true), // exactly at the stop → triggers; fill not earlier than 34
+        (33, 98.0, true),     // earlier than the due time — not filled
+        (40, 97.0, true),     // first trade ≥ 34: gap → at its price, minus 1 bp
         (50, 90.0, true),
     ];
     let out = sim(t, Side::Long, &ex);
@@ -2677,12 +2677,12 @@ fn natr_stop_executes_with_exit_latency_and_one_bp_slippage_and_gap() {
         Some(px(97.0) - px(97.0) / 10_000)
     );
     assert!(!out.legs.last().is_some_and(|l| l.maker), "стоп — тейкер");
-    // уровень — от цены входа лота с проскальзыванием: 98,51 его не трогает
+    // the level is from the entry price of the lot with slippage: 98.51 does not touch it
     let t = vec![(10, 100.0, false), (20, 98.51, true)];
     assert_eq!(sim(t, Side::Long, &ex).kind, ExitKind::Forced);
 }
 
-/// Мир для NATR-стопа через портфель: сигнал на минуте `t1`; диапазон минут до неё 0,2; при `t1_range` у сигнальной минуты диапазон 3,0.
+/// World for the NATR stop via the portfolio: signal at minute `t1`; the range of the minutes before it is 0.2; with `t1_range` the signal minute has range 3.0.
 fn natr_world(t1_range: bool) -> E2World {
     let mut w = e2_world();
     let mut c = flat(w.t1 + 10, 100.0);
@@ -2695,7 +2695,7 @@ fn natr_world(t1_range: bool) -> E2World {
     w.syms = vec![Sym::from_cols("TEST", c, Vec::new())];
     w.ex.e2_pm = 0;
     w.ex.sn_m = 30_000;
-    w.ex.t_low_m = 100_000; // тейки далеко: выходы — только стопы
+    w.ex.t_low_m = 100_000; // takes far away: exits are only stops
     w.ex.t_high_m = 200_000;
     w
 }
@@ -2733,18 +2733,18 @@ fn natr_stop_takes_natr_from_the_closed_minute_before_the_signal_not_the_signal_
     );
     assert_eq!(t.legs.last().map(|l| l.px), Some(lvl));
     assert_eq!(t.entry_px, e);
-    // та же лента без диапазона в сигнальной минуте — тот же стоп (NATR t−1 от неё не зависит)
+    // the same tape without the range in the signal minute — the same stop (NATR t−1 does not depend on it)
     let w2 = natr_world(false);
     let r2 = w2.run(&ticks);
     assert_eq!(r2.trades[0].exit_ms, w2.abs(30_000));
-    // вид выхода «стоп» — HardStop: паузы и серии стопов портфеля считают его как жёсткий
+    // exit kind «stop» — HardStop: portfolio pauses and stop series count it as a hard one
     assert_eq!(r2.trades[0].kind, ExitKind::HardStop);
 }
 
 #[test]
 fn natr_stop_each_lot_of_e2_has_its_own_stop_from_its_own_entry() {
     let mut w = natr_world(false);
-    w.ex.e2_pm = 100; // 0,1 %: лот 2 входит по 99,95
+    w.ex.e2_pm = 100; // 0.1 %: lot 2 enters at 99.95
     let n = i64::from(w.syms[0].natr_for(30).expect("кэш 30")[w.t1 - 1]);
     let (e1, e2) = (px(99.7), px(99.95));
     let (l1, l2) = (e1 - natr_d(e1, n, 30_000), e2 - natr_d(e2, n, 30_000));
@@ -2752,10 +2752,10 @@ fn natr_stop_each_lot_of_e2_has_its_own_stop_from_its_own_entry() {
     let f = |x: i64| x as f64 / 1e8;
     let r = w.run(&[
         (0, 99.6, false),
-        (10_000, 99.7, false), // сигнал, лот 1
+        (10_000, 99.7, false), // signal, lot 1
         (20_000, 99.85, false),
-        (30_000, 99.95, false), // лот 2
-        (40_000, f(l2), true),  // стоп лота 2; уровень лота 1 ниже
+        (30_000, 99.95, false), // lot 2
+        (40_000, f(l2), true),  // stop of lot 2; the level of lot 1 is lower
         (50_000, f(l1), true),
     ]);
     assert_eq!(r.lot2, [0, 1, 0, 0]);
@@ -2767,7 +2767,7 @@ fn natr_stop_each_lot_of_e2_has_its_own_stop_from_its_own_entry() {
     assert_eq!(t.legs.last().map(|l| l.px), Some(l1));
 }
 
-// ───────────────────────────── фильтр признаков ─────────────────────────────
+// ───────────────────────────── feature filter ─────────────────────────────
 
 fn fsig(ms: i64) -> TSig {
     TSig {
@@ -2818,15 +2818,15 @@ fn feature_filter_semantics_lo_hi_missing_passes() {
     );
     let sigs: Vec<TSig> = [1000, 2000, 3000, 4000, 5000].map(fsig).to_vec();
     let ms = |v: &[TSig]| v.iter().map(|s| s.ms).collect::<Vec<_>>();
-    // lo: отбросить value < 1,0 — 1000 (0,5); 1,0 не отбрасывается; NaN и нет строки — проходят
+    // lo: discard value < 1.0 — 1000 (0.5); 1.0 is not discarded; NaN and no row — pass
     let (kept, st) = filter_sigs(&sigs, &t, c1, false, 1.0);
     assert_eq!(ms(&kept), vec![2000, 3000, 4000, 5000]);
     assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (5, 1, 1, 1));
-    // hi: отбросить value > 1,0 — 2000 (1,5)
+    // hi: discard value > 1.0 — 2000 (1.5)
     let (kept, st) = filter_sigs(&sigs, &t, c1, true, 1.0);
     assert_eq!(ms(&kept), vec![1000, 3000, 4000, 5000]);
     assert_eq!(st.dropped, 1);
-    // пустое значение второго признака проходит при любом пороге
+    // an empty value of the second feature passes at any threshold
     let (kept, _) = filter_sigs(&sigs[1..2], &t, c2, false, 100.0);
     assert_eq!(ms(&kept), vec![2000]);
 }
@@ -2851,11 +2851,11 @@ fn feature_table_rejects_bad_input_and_skips_unwanted_columns() {
         ftab("sym,sig_ms,f\nTEST,x,1\n", &["f"]).is_err(),
         "время не число"
     );
-    // текст в НЕ нужном столбце не разбирается
+    // text in a column that is NOT needed is not parsed
     assert!(ftab("sym,sig_ms,f,note\nTEST,1,2,hello\n", &["f"]).is_ok());
 }
 
-/// Один сигнал в мире `natr_world`, лента для него и портфель; `keep` — фильтр по столбцу `f` со значением 5 у кандидата.
+/// One signal in the world `natr_world`, the tape for it, and the portfolio; `keep` — a filter on column `f` with the value 5 at the candidate.
 fn filtered_run(
     w: &E2World,
     ticks: &[(i64, f64, bool)],
@@ -2914,7 +2914,7 @@ fn feature_filter_pass_all_is_identical_and_cut_all_gives_zero_trades() {
     ];
     let plain = filtered_run(&w, &ticks, None);
     assert_eq!(plain.trades.len(), 1);
-    // значение 5: lo при пороге не выше 5 и hi при пороге не ниже 5 — пропускают всех
+    // value 5: lo at a threshold not above 5 and hi at a threshold not below 5 — pass everyone
     for keep in [(false, -1e18), (true, 1e18), (false, 5.0), (true, 5.0)] {
         let r = filtered_run(&w, &ticks, Some(keep));
         assert_eq!(
@@ -2926,7 +2926,7 @@ fn feature_filter_pass_all_is_identical_and_cut_all_gives_zero_trades() {
         assert_eq!(r.coinday, plain.coinday);
         assert_eq!(r.rej, plain.rej);
     }
-    // режет всех
+    // cuts everyone
     for keep in [(false, 1e18), (true, -1e18)] {
         let r = filtered_run(&w, &ticks, Some(keep));
         assert!(r.trades.is_empty(), "{keep:?}");
@@ -2935,9 +2935,9 @@ fn feature_filter_pass_all_is_identical_and_cut_all_gives_zero_trades() {
     }
 }
 
-// ───────────────────────────── §13.21: `busy` и режим сигналов портфеля ─────────────────────────────
+// ───────────────────────────── §13.21: `busy` and the portfolio signal mode ─────────────────────────────
 
-/// Портфель по сигналам одной монеты: `sigs` — (время сигнала в мс от начала минуты `t1`, номер сделки-триггера в ленте); уровень сигнала — его номер.
+/// Portfolio by the signals of one coin: `sigs` — (signal time in ms from the start of minute `t1`, number of the trigger trade in the tape); the signal's level is its number.
 fn multi_run(
     w: &E2World,
     ticks: &[(i64, f64, bool)],
@@ -2985,7 +2985,7 @@ fn multi_run(
     )
 }
 
-/// Режим сигналов (§13.21): лимиты портфеля выключены значениями ключей; одна сделка на уровень остаётся.
+/// Signal mode (§13.21): the portfolio limits are turned off by key values; one trade per level remains.
 fn sig_mode_port() -> super::params::PortCfg {
     let (_, p) =
         super::params::parse_variant("x p=100000 c=0 m=1000000 s_glob=1000000 ww=0 busy=0")
@@ -3015,7 +3015,7 @@ fn busy_key_parses_defaults_to_one_and_minute_engine_rejects_it() {
             .port
             .busy
     );
-    // D7 (TK-804): флаг строгий — busy=2 ошибка, не «включено»
+    // D7 (TK-804): the flag is strict — busy=2 is an error, not «on»
     assert!(super::params::parse_variant("x busy=2").is_err());
     assert_eq!(
         super::params::parse_variant("x busy=1").expect("разбор").1,
@@ -3033,17 +3033,17 @@ fn busy_off_lets_a_busy_coin_take_a_second_level_with_independent_exits_and_sums
     let mut w = natr_world(false);
     w.ex.e2_pm = 0;
     w.ex.sn_m = 0;
-    // сигнал A (лента 1) и сигнал B другого уровня (лента 3) на той же монете; жёсткий стоп 5 %: A (99,7) → 94,715; B (99,85) → 94,8575
+    // signal A (tape 1) and signal B of another level (tape 3) on the same coin; hard stop 5 %: A (99.7) → 94.715; B (99.85) → 94.8575
     let ticks = [
         (0, 99.6, false),
-        (10_000, 99.7, false), // сигнал A
+        (10_000, 99.7, false), // signal A
         (20_000, 99.8, false),
-        (30_000, 99.85, false), // сигнал B, позиция A ещё открыта
-        (40_000, 94.8, true),   // ниже стопа B, выше стопа A
-        (50_000, 94.7, true),   // ниже стопа A
+        (30_000, 99.85, false), // signal B, position A still open
+        (40_000, 94.8, true),   // below stop B, above stop A
+        (50_000, 94.7, true),   // below stop A
     ];
     let sigs = [(10_000, 1), (30_000, 3)];
-    // busy = 1 (по умолчанию и явно): B отвергнут как «занята», результат = только A
+    // busy = 1 (default and explicit): B is rejected as «busy», result = only A
     let mut p1 = port_with("busy=1");
     p1.p = 3;
     let r1 = multi_run(&w, &ticks, &sigs, &p1);
@@ -3054,7 +3054,7 @@ fn busy_off_lets_a_busy_coin_take_a_second_level_with_independent_exits_and_sums
         (format!("{:?}", r1.trades), r1.rej, r1.daily),
         "лимиты по умолчанию и busy=1 — одно и то же"
     );
-    // busy = 0: обе позиции открыты одновременно, выходы независимы
+    // busy = 0: both positions are open simultaneously, exits are independent
     let mut p0 = w.port.clone();
     p0.busy = false;
     let r0 = multi_run(&w, &ticks, &sigs, &p0);
@@ -3074,9 +3074,9 @@ fn busy_off_lets_a_busy_coin_take_a_second_level_with_independent_exits_and_sums
     );
     assert_eq!(a.legs.last().map(|l| l.px), Some(px(94.7)));
     assert_eq!(b.legs.last().map(|l| l.px), Some(px(94.8)));
-    // сделка A при busy = 0 такая же, как при busy = 1
+    // trade A at busy = 0 is the same as at busy = 1
     assert_eq!(format!("{:?}", a), format!("{:?}", r1.trades[0]));
-    // учёт: сумма по суткам и по монето-суткам = сумма сделок
+    // accounting: the sum by days and by coin-days = the sum of trades
     let tot = sum_net(&r0);
     assert!((r0.daily.iter().sum::<f64>() - tot).abs() < 1e-9);
     assert!((r0.coinday.values().sum::<f64>() - tot).abs() < 1e-9);
@@ -3087,7 +3087,7 @@ fn busy_off_lets_a_busy_coin_take_a_second_level_with_independent_exits_and_sums
 fn sig_mode_off_values_disable_every_portfolio_limit_and_each_one_alone_binds() {
     let mut w = natr_world(false);
     w.ex.sn_m = 0;
-    // 6 сигналов одной монеты (разные уровни), каждый выбит жёстким стоп-ордером через 5 с, следующий — через 15 с
+    // 6 signals of one coin (different levels), each knocked out by a hard stop order after 5 s, the next — after 15 s
     let (mut ticks, mut sigs) = (vec![(0, 99.6, false)], Vec::new());
     for k in 0..6i64 {
         let b = 20_000 * k;
@@ -3096,14 +3096,14 @@ fn sig_mode_off_values_disable_every_portfolio_limit_and_each_one_alone_binds() 
         ticks.push((b + 15_000, 90.0, true));
     }
     let run = |port: &super::params::PortCfg| multi_run(&w, &ticks, &sigs, port);
-    // по умолчанию: пауза после стопа (c = 5 мин) отвергает остальные
+    // by default: the pause after a stop (c = 5 min) rejects the rest
     let r = run(&w.port);
     assert_eq!((r.trades.len(), r.rej), (1, [0, 0, 5, 0, 0, 0]));
-    // режим сигналов — все 6 сделок, ни одного отказа
+    // signal mode — all 6 trades, no rejections at all
     let r = run(&sig_mode_port());
     assert_eq!((r.trades.len(), r.rej), (6, [0; 6]));
     assert!(r.trades.iter().all(|t| t.kind == ExitKind::HardStop));
-    // каждый ключ режима по отдельности (остальные — как в режиме сигналов) действует
+    // each mode key individually (the rest as in the signal mode) takes effect
     let r = run(&port_with(
         "p=100000 c=5 m=1000000 s_glob=1000000 ww=0 busy=0",
     ));
@@ -3132,7 +3132,7 @@ fn sig_mode_off_values_disable_every_portfolio_limit_and_each_one_alone_binds() 
         (6, [0; 6]),
         "ww = 0 выключает общую паузу и при малом s_glob"
     );
-    // потолок позиций p и «занята»: пять сигналов подряд, позиции живут до общего выбива
+    // position cap p and «busy»: five signals in a row, positions live until the common knockout
     let (mut t2, mut s2) = (vec![(0, 99.6, false)], Vec::new());
     for k in 0..5i64 {
         s2.push((10_000 + 1000 * k, t2.len() as u32));
@@ -3164,11 +3164,11 @@ fn sig_mode_off_values_disable_every_portfolio_limit_and_each_one_alone_binds() 
     assert_eq!((r.trades.len(), r.rej[1]), (1, 4), "busy = 1: «занята»");
 }
 
-// ───────────────────────── §13.28: вход лимиткой (`mk`) ─────────────────────────
+// ───────────────────────── §13.28: entry by a limit order (`mk`) ─────────────────────────
 
 use super::tick::{e1_decision, mk_decision, tick_at};
 
-/// TK-683: ступени НОД дают тот же НОД, первую цену и число сделок, что прямой проход, для каждого начала суток.
+/// TK-683: GCD steps give the same GCD, first price and trade count as the direct pass, for every day start.
 #[test]
 fn gcd_steps_prefix_equals_direct_gcd_of_every_prefix() {
     use super::tick::{GcdSteps, PxGcd};
@@ -3187,7 +3187,7 @@ fn gcd_steps_prefix_equals_direct_gcd_of_every_prefix() {
         (300, 7_000),
         (40, 1 << 20),
     ] {
-        // сетка дробится по ходу суток: первые сделки на крупном шаге, дальше — на всё более мелком
+        // the grid is refined through the day: the first trades on a coarse step, then on an ever finer one
         let ticks: Vec<Tick> = (0..n)
             .map(|i| {
                 Tick::new(
@@ -3211,14 +3211,14 @@ fn gcd_steps_prefix_equals_direct_gcd_of_every_prefix() {
     }
 }
 
-/// 100 сделок суток `EDAY` в первые 100 мс на сетке 0,01 (цены 98,00 / 98,01): тик 0,01 и ≥ 100 сделок до сигнала.
+/// 100 trades of day `EDAY` in the first 100 ms on grid 0.01 (prices 98.00 / 98.01): tick 0.01 and ≥ 100 trades before the signal.
 fn mk_fill() -> Vec<Tick> {
     (0..100u32)
         .map(|i| et(i, if i % 2 == 0 { 98.00 } else { 98.01 }, i % 3 == 0))
         .collect()
 }
 
-/// Решение мейкера для сигнала на сделке `extra[0]` (1000 мс), уровень `lp` (рама), заявка `mode`.
+/// Maker decision for the signal on trade `extra[0]` (1000 ms), level `lp` (frame), order `mode`.
 fn mk_run(extra: Vec<Tick>, side: Side, lp: i64, mode: u8) -> EntryDec {
     let mut v = mk_fill();
     let k = v.len();
@@ -3253,7 +3253,7 @@ fn mk1_limit_is_ask_minus_tick_and_fills_only_on_a_trade_strictly_through() {
         e.extend(tail);
         mk_run(e, Side::Long, px(100.0), 1)
     };
-    // лимит 99,49; сделка ровно на лимите не заполняет, 99,48 — заполняет по цене лимита в момент сделки
+    // limit 99.49; a trade exactly at the limit does not fill, 99.48 — fills at the limit price at the moment of the trade
     assert_eq!(
         run(vec![et(1010, 99.49, true), et(1020, 99.50, false)]),
         rej(EntryRej::Unfilled)
@@ -3262,9 +3262,9 @@ fn mk1_limit_is_ask_minus_tick_and_fills_only_on_a_trade_strictly_through() {
         run(vec![et(1010, 99.49, true), et(1030, 99.48, true)]),
         fill(1030, 99.49)
     );
-    // заявка встаёт в T = 1004: сделка в T и раньше не заполняет
+    // the order is placed at T = 1004: a trade at T and earlier does not fill
     assert_eq!(run(vec![et(1004, 99.40, true)]), rej(EntryRej::Unfilled));
-    // жизнь — до конца минуты, содержащей T
+    // lifetime — until the end of the minute containing T
     assert_eq!(
         run(vec![et(59_999, 99.40, true)]),
         fill(59_999, 99.49),
@@ -3303,7 +3303,7 @@ fn mk1_is_cancelled_by_a_trade_at_or_beyond_the_level_but_only_before_the_fill()
 
 #[test]
 fn mk1_short_mirrors_the_long_in_the_frame() {
-    // шорт: уровень 98,0 (рама −98,0); сигнальная — продавец-тейкер 98,90; лимит = bid + тик = 98,91 (рама −98,91)
+    // short: level 98.0 (frame −98.0); the signal trade — seller-taker 98.90; limit = bid + tick = 98.91 (frame −98.91)
     let run = |tail: Vec<Tick>| {
         let mut e = vec![et(1000, 98.90, true)];
         e.extend(tail);
@@ -3333,7 +3333,7 @@ fn mk2_rests_at_the_level_after_the_breakout_and_fills_on_the_retest_through_it(
         e.extend(tail);
         mk_run(e, Side::Long, px(lp), 2)
     };
-    // пробой (≥ 100,00) в 1010 → рабочая с 1014; сделка в 1012 ниже лимита ещё не заполняет, в 1020 — заполняет по 100,00
+    // breakout (≥ 100.00) at 1010 → working from 1014; a trade at 1012 below the limit does not fill yet, at 1020 — fills at 100.00
     assert_eq!(
         run(
             vec![
@@ -3345,12 +3345,12 @@ fn mk2_rests_at_the_level_after_the_breakout_and_fills_on_the_retest_through_it(
         ),
         fill(1020, 100.00)
     );
-    // ровно на лимите — нет
+    // exactly at the limit — no
     assert_eq!(
         run(vec![et(1010, 100.01, false), et(1020, 100.00, true)], 100.0),
         rej(EntryRej::Unfilled)
     );
-    // без пробоя — нет; пробой без ретеста — нет
+    // no breakout — no; breakout without retest — no
     assert_eq!(
         run(vec![et(1010, 99.99, false), et(1020, 99.98, true)], 100.0),
         rej(EntryRej::Unfilled)
@@ -3359,7 +3359,7 @@ fn mk2_rests_at_the_level_after_the_breakout_and_fills_on_the_retest_through_it(
         run(vec![et(1010, 100.20, false), et(1020, 100.10, true)], 100.0),
         rej(EntryRej::Unfilled)
     );
-    // жизнь — до конца минуты сигнала
+    // lifetime — until the end of the signal minute
     assert_eq!(
         run(
             vec![et(1010, 100.00, false), et(60_000, 99.99, true)],
@@ -3367,7 +3367,7 @@ fn mk2_rests_at_the_level_after_the_breakout_and_fills_on_the_retest_through_it(
         ),
         rej(EntryRej::Unfilled)
     );
-    // уровень 100,004 не на тике: лимит округлён вниз до 100,00; сделка на 100,00 — ещё не пробой (< 100,004)
+    // level 100.004 is not on a tick: the limit is rounded down to 100.00; a trade at 100.00 is not yet a breakout (< 100.004)
     assert_eq!(
         run(
             vec![et(1010, 100.01, false), et(1020, 99.99, true)],
@@ -3382,7 +3382,7 @@ fn mk2_rests_at_the_level_after_the_breakout_and_fills_on_the_retest_through_it(
         ),
         rej(EntryRej::Unfilled)
     );
-    // шорт: уровень 98,004 (рама −98,004) → лимит продажи 98,01 (округлён вверх); пробой — сделка ≤ 98,004, ретест — выше 98,01
+    // short: level 98.004 (frame −98.004) → sell limit 98.01 (rounded up); breakout — a trade ≤ 98.004, retest — above 98.01
     let mut e = vec![et(1000, 98.90, true)];
     e.extend([et(1010, 98.00, true), et(1020, 98.02, false)]);
     assert_eq!(
@@ -3410,7 +3410,7 @@ fn tick_is_causal_windowed_and_falls_back_to_the_last_defined_one() {
         }
         tick_at(&MemSrc(m), "TEST", 0, t, &mut HashMap::new())
     };
-    // сегодня 100 сделок на сетке 0,02 → 0,02; сделки после T тик не меняют
+    // today 100 trades on grid 0.02 → 0.02; trades after T do not change the tick
     let mut later = on_grid(100, 0.02);
     assert_eq!(tick(later.clone(), vec![]), Some(2_000_000));
     later.push(et(5000, 98.01, false));
@@ -3420,7 +3420,7 @@ fn tick_is_causal_windowed_and_falls_back_to_the_last_defined_one() {
         Some(2_000_000),
         "сделки после T не читаются"
     );
-    // окно: сутки EDAY−7 на сетке 0,03 входят (НОД 0,01), EDAY−8 — нет
+    // window: day EDAY−7 on grid 0.03 enters (GCD 0.01), EDAY−8 — does not
     assert_eq!(
         tick(on_grid(100, 0.02), vec![(EDAY - 7, on_grid(10, 0.03))]),
         Some(1_000_000)
@@ -3429,12 +3429,12 @@ fn tick_is_causal_windowed_and_falls_back_to_the_last_defined_one() {
         tick(on_grid(100, 0.02), vec![(EDAY - 8, on_grid(10, 0.03))]),
         Some(2_000_000)
     );
-    // меньше 100 сделок в окне → последний определённый тик (EDAY−12: сетка 0,05)
+    // fewer than 100 trades in the window → the last determined tick (EDAY−12: grid 0.05)
     assert_eq!(
         tick(on_grid(50, 0.02), vec![(EDAY - 12, on_grid(150, 0.05))]),
         Some(5_000_000)
     );
-    // нигде нет 100 сделок → тика нет; мейкер отказывает `notick`, тейкер по тому же сигналу входит
+    // nowhere are there 100 trades → no tick; the maker rejects with `notick`, the taker enters on the same signal
     assert_eq!(tick(on_grid(50, 0.02), vec![]), None);
     let mut v = on_grid(50, 0.02);
     v.push(et(1000, 99.50, false));
@@ -3464,7 +3464,7 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
     }
     assert!(parse_variant("x mk=1").is_err(), "mk требует ew");
     assert!(parse_variant("x ew=5 mk=3").is_err());
-    // при mk = 0 строка `params` в meta.json — как у производного Debug до §13.28
+    // at mk = 0 the `params` line in meta.json is as in the derived Debug before §13.28
     let d = fingerprint(&p0);
     assert!(!d.contains("mk: "));
     let head = format!(
@@ -3480,7 +3480,7 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
 }
 
 impl E2World {
-    /// `run_tick` с `mk` для сигнала как в `run`, но с 100 заполняющими сделками на сетке 0,01 за 5 с до сценария (тик и окно ≥ 100 сделок).
+    /// `run_tick` with `mk` for the signal as in `run`, but with 100 filling trades on grid 0.01 5 s before the scenario (tick and window ≥ 100 trades).
     fn run_mk(
         &self,
         ex: &super::params::ExitCfg,
@@ -3544,16 +3544,16 @@ fn mk_entry_is_maker_without_slippage_and_exit_clocks_run_from_the_fill() {
     let mut ex = w.ex.clone();
     ex.e2_pm = 0;
     ex.slip_bps = 1;
-    ex.tx_min = 1; // выход по времени: 1 мин от первой после заполнения сделки ≥ L
+    ex.tx_min = 1; // exit by time: 1 min from the first trade ≥ L after the fill
     ex.tx_x_pm = 500; // «пробой» — 100,5
     let scen = [
         (0, 99.60, false),
-        (10_000, 99.70, false),  // сигнал
-        (10_100, 100.00, false), // пробой до заполнения (mk2)
-        (10_200, 99.99, true),   // ретест → заполнение по 100,00
-        (10_300, 100.00, false), // первое «пересекли» после заполнения
-        (70_100, 99.95, true),   // 1 мин от пробоя до заполнения — выхода быть не должно
-        (70_300, 99.95, true),   // 1 мин от (10 300) → выход по времени
+        (10_000, 99.70, false),  // signal
+        (10_100, 100.00, false), // breakout before the fill (mk2)
+        (10_200, 99.99, true),   // retest → fill at 100.00
+        (10_300, 100.00, false), // the first «crossed» after the fill
+        (70_100, 99.95, true),   // 1 min from the breakout to the fill — there must be no exit
+        (70_300, 99.95, true),   // 1 min from (10 300) → exit by time
     ];
     let r = w.run_mk(&ex, &scen, 2);
     assert_eq!((r.trades.len(), r.mk), (1, [1, 0, 0]));
@@ -3572,7 +3572,7 @@ fn mk_entry_is_maker_without_slippage_and_exit_clocks_run_from_the_fill() {
         t.fees,
         want
     );
-    // тейкер на том же потоке: вход со своим проскальзыванием 1 бп
+    // taker on the same stream: entry with its own slippage of 1 bp
     let r0 = w.run_mk(&ex, &scen, 0);
     let t0 = &r0.trades[0];
     assert_eq!(t0.entry_px, px(99.70) + px(99.70) / 10_000, "99,70 + 1 бп");
@@ -3584,7 +3584,7 @@ fn mk1_unfilled_and_touched_orders_are_rejects_that_do_not_consume_the_level() {
     let w = e2_world();
     let mut ex = w.ex.clone();
     ex.e2_pm = 0;
-    // не заполнилась: сделок ниже лимита 99,69 нет
+    // not filled: there are no trades below the limit 99.69
     let r = w.run_mk(
         &ex,
         &[
@@ -3598,7 +3598,7 @@ fn mk1_unfilled_and_touched_orders_are_rejects_that_do_not_consume_the_level() {
     assert_eq!((r.mk, r.rej[0], r.rej[5]), ([0, 1, 0], 0, 1));
     assert_eq!(r.entry_rej.len(), 1);
     assert_eq!(r.entry_rej[0].3, EntryRej::Unfilled);
-    // сорван уровень
+    // level broken
     let r = w.run_mk(
         &ex,
         &[
@@ -3615,7 +3615,7 @@ fn mk1_unfilled_and_touched_orders_are_rejects_that_do_not_consume_the_level() {
 #[test]
 fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
     let w = e2_world();
-    // сразу: заменитель 99,95 → лимит 99,94 ≥ L − d = 99,90; лот 2 — тем же событием и по той же цене
+    // at once: proxy 99.95 → limit 99.94 ≥ L − d = 99.90; lot 2 — by the same event and at the same price
     let r = w.run_mk(
         &w.ex,
         &[
@@ -3631,7 +3631,7 @@ fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
     let l2 = t.lot2.as_ref().expect("второй лот");
     assert_eq!((t.entry_ms, t.entry_px), (w.abs(10_100), px(99.94)));
     assert_eq!((l2.entry_ms, l2.entry_px), (t.entry_ms, t.entry_px));
-    // позже: лимит лота 1 99,69 (заполнен в 10 100 по 99,69), подход к 99,92 в 20 000 → заявка 99,91, заполнена в 20 100
+    // later: the limit of lot 1 is 99.69 (filled at 10 100 at 99.69), the approach to 99.92 at 20 000 → order 99.91, filled at 20 100
     let r = w.run_mk(
         &w.ex,
         &[
@@ -3647,7 +3647,7 @@ fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
     assert_eq!(r.lot2, [0, 1, 0, 0]);
     let l2 = r.trades[0].lot2.as_ref().expect("второй лот");
     assert_eq!((l2.entry_ms, l2.entry_px), (w.abs(20_100), px(99.91)));
-    // отмена: уровень сорван до заполнения
+    // cancellation: the level was broken before the fill
     let touched = [
         (0, 99.60, false),
         (10_000, 99.70, false),
@@ -3657,7 +3657,7 @@ fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
         (40_000, 85.0, true),
     ];
     assert_eq!(w.run_mk(&w.ex, &touched, 1).lot2, [0, 0, 1, 0]);
-    // отмена: заполняющая сделка пришла на выходе лота 1 — заявка живёт не дольше его
+    // cancellation: the filling trade came at the exit of lot 1 — the order lives no longer than it
     let late = [
         (0, 99.60, false),
         (10_000, 99.70, false),
@@ -3668,7 +3668,7 @@ fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
     let r = w.run_mk(&w.ex, &late, 1);
     assert_eq!(r.lot2, [0, 0, 1, 0]);
     assert!(r.trades[0].lot2.is_none());
-    // mk2: лот 2 заполняется тем же событием, что лот 1
+    // mk2: lot 2 fills on the same event as lot 1
     let r = w.run_mk(
         &w.ex,
         &[
@@ -3686,9 +3686,9 @@ fn mk_second_lot_is_immediate_late_or_cancelled_and_follows_mk2_with_lot1() {
     assert_eq!((l2.entry_ms, l2.entry_px), (t.entry_ms, px(100.00)));
 }
 
-// ───────────────────────────── v22 (`tl`): трейл лимиткой (TK-603) ─────────────────────────────
+// ───────────────────────────── v22 (`tl`): trail by a limit order (TK-603) ─────────────────────────────
 
-/// Трейл взводится при +0,5 (1 NATR) и держит откат 0,5: вход 100,0 → максимум 100,6 → уровень трейла 100,1; тейки далеко (102,0 / 102,5), безубыток выкл.
+/// The trail arms at +0.5 (1 NATR) and holds a pullback of 0.5: entry 100.0 → maximum 100.6 → trail level 100.1; takes far away (102.0 / 102.5), breakeven off.
 fn ex_tl(tl: u8) -> super::params::ExitCfg {
     let mut e = ex_test();
     e.a_m = 1000;
@@ -3700,7 +3700,7 @@ fn ex_tl(tl: u8) -> super::params::ExitCfg {
     e
 }
 
-/// Вход 100,0 → максимум 100,6 (трейл 100,1) → срабатывание на сделке в 40 мс по цене `trig`.
+/// Entry 100.0 → maximum 100.6 (trail 100.1) → trigger on the trade at 40 ms at the price `trig`.
 fn tl_head(trig: f64) -> Vec<(i64, f64, bool)> {
     vec![(10, 100.0, false), (20, 100.6, false), (40, trig, true)]
 }
@@ -3743,7 +3743,7 @@ fn tl_off_trail_is_taker_at_the_trade_price_that_broke_it() {
 
 #[test]
 fn tl_limit_fills_at_its_price_when_a_later_trade_reaches_it_for_both_modes() {
-    // срабатывание 100,05 ≤ 100,1; сделка по самой цене приказа 100,1; затем 100,2
+    // trigger 100.05 ≤ 100.1; a trade at the order's own price 100.1; then 100.2
     let ticks = with_tail(tl_head(100.05), &[(50, 100.1, false), (60, 100.2, false)]);
     for tl in [1, 2] {
         let out = sim(ticks.clone(), Side::Long, &ex_tl(tl));
@@ -3757,14 +3757,14 @@ fn tl_limit_fills_at_its_price_when_a_later_trade_reaches_it_for_both_modes() {
         assert_eq!(last.u, NOTIONAL_U, "приказ на весь остаток");
         assert_eq!(out.tl, Some((40, px(100.1))));
     }
-    // прежнее поведение на тех же сделках: тейкер на сделке срабатывания
+    // former behaviour on the same trades: taker on the trigger trade
     let old = sim(tl_head(100.05), Side::Long, &ex_tl(0));
     assert_eq!((old.kind, old.exit_ms), (ExitKind::Trail, 40));
 }
 
 #[test]
 fn tl_trigger_trade_never_fills_its_own_order() {
-    // сделка срабатывания ровно по цене приказа (100,1 ≤ 100,1); дальше сделок нет — приказ не исполнен, конец потока
+    // the trigger trade is exactly at the order price (100.1 ≤ 100.1); there are no further trades — the order is not filled, end of the stream
     let out = sim(tl_head(100.1), Side::Long, &ex_tl(1));
     assert_eq!(out.kind, ExitKind::Forced);
     assert!(!out.legs.last().expect("нога").maker);
@@ -3773,7 +3773,7 @@ fn tl_trigger_trade_never_fills_its_own_order() {
 
 #[test]
 fn tl_gap_through_rests_and_fills_at_limit_price_when_price_comes_back() {
-    // гэп: сделка срабатывания 99,0 (ниже приказа 100,1, выше стопа 95,0); потом цена вернулась выше приказа до 100,4
+    // gap: trigger trade 99.0 (below the order 100.1, above the stop 95.0); then the price returned above the order up to 100.4
     let ticks = with_tail(
         tl_head(99.0),
         &[(50, 99.5, false), (60, 100.4, false), (70, 90.0, true)],
@@ -3836,12 +3836,12 @@ fn tl_breakeven_stays_market_while_limit_rests_and_takes_stay_makers() {
     let mut ex = ex_tl(1);
     ex.be = true;
     ex.t_low_m = 1000;
-    ex.t_high_m = 2000; // тейки 100,5 / 101,0
+    ex.t_high_m = 2000; // takes 100.5 / 101.0
     let ticks = vec![
         (10, 100.0, false),
-        (20, 100.6, false), // тейк 1 → стоп на цену входа 100,0; максимум 100,6 → трейл 100,1
-        (30, 100.05, true), // ≤ 100,1: трейл главнее безубытка → приказ на остаток по 100,1
-        (40, 99.9, true),   // ≤ 100,0 → безубыток, рынок
+        (20, 100.6, false), // take 1 → the stop to the entry price 100.0; maximum 100.6 → trail 100.1
+        (30, 100.05, true), // ≤ 100.1: the trail takes precedence over breakeven → order for the remainder at 100.1
+        (40, 99.9, true),   // ≤ 100.0 → breakeven, market
         (50, 100.5, false),
     ];
     let out = sim(ticks, Side::Long, &ex);
@@ -3869,7 +3869,7 @@ fn tl_limit_sells_only_the_remainder_after_takes() {
         (10, 100.0, false),
         (20, 100.6, false),
         (30, 100.05, true),
-        (40, 100.2, false), // ≥ 100,1 → приказ исполнен
+        (40, 100.2, false), // ≥ 100.1 → order filled
     ];
     let out = sim(ticks, Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms, out.takes), (ExitKind::Trail, 40, 1));
@@ -3882,7 +3882,7 @@ fn tl_limit_sells_only_the_remainder_after_takes() {
 
 #[test]
 fn tl_short_mirrors_long() {
-    // шорт: вход 100,0 продавцом-тейкером; минимум 99,4 → трейл 99,9; срабатывание на росте до 99,95; приказ — откуп по 99,9
+    // short: entry 100.0 by a seller-taker; minimum 99.4 → trail 99.9; trigger on the rise to 99.95; the order — a buyback at 99.9
     let head = |trig: f64| vec![(10, 100.0, true), (20, 99.4, true), (40, trig, false)];
     let touch = with_tail(head(99.95), &[(50, 99.9, true), (60, 99.8, true)]);
     let out = sim(touch.clone(), Side::Short, &ex_tl(1));
@@ -3900,7 +3900,7 @@ fn tl_short_mirrors_long() {
         (ExitKind::Trail, 50),
         "tl=2: дошла"
     );
-    // гэп вверх (стоп 105,0 не задет), затем падение цены ниже приказа: исполнение по 99,9, не по сделке 99,5
+    // gap up (stop 105.0 not touched), then the price falls below the order: fill at 99.9, not at the trade 99.5
     let out = sim(
         with_tail(head(101.0), &[(50, 100.5, true), (60, 99.5, true)]),
         Side::Short,
@@ -3909,7 +3909,7 @@ fn tl_short_mirrors_long() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Trail, 60));
     let last = out.legs.last().expect("нога");
     assert_eq!((last.px, last.maker), (px(99.9), true));
-    // рыночный стоп шорта (цена ≥ 105,0) — тейкер по цене сделки
+    // market stop of the short (price ≥ 105.0) — taker at the trade price
     let out = sim(
         with_tail(head(101.0), &[(50, 106.0, false)]),
         Side::Short,
@@ -3924,8 +3924,8 @@ fn tl_short_mirrors_long() {
 fn tl_order_goes_live_after_exit_latency_and_a_pending_stop_does_not_cancel_it_before_it_executes()
 {
     let mut ex = ex_tl(1);
-    ex.lat_exit_ms = 50; // приказ живёт с 40 + 50 = 90
-                         // цена ≥ приказа до 90 мс — приказ ещё в пути, не исполняется; исполняется первой сделкой ≥ 90 мс
+    ex.lat_exit_ms = 50; // the order lives from 40 + 50 = 90
+                         // price ≥ order until 90 ms — the order is still in transit, not filled; it fills on the first trade ≥ 90 ms
     let out = sim(
         with_tail(tl_head(100.05), &[(60, 100.2, false), (100, 100.2, false)]),
         Side::Long,
@@ -3936,7 +3936,7 @@ fn tl_order_goes_live_after_exit_latency_and_a_pending_stop_does_not_cancel_it_b
         out.legs.last().map(|l| (l.px, l.maker)),
         Some((px(100.1), true))
     );
-    // стоп сработал на 100 мс (рыночный выход — с 150), до 150 цена вернулась на приказ → исполнен приказ
+    // the stop triggered at 100 ms (the market exit — from 150), before 150 the price returned to the order → the order filled
     let back = with_tail(
         tl_head(99.0),
         &[(100, 94.0, true), (120, 100.2, false), (160, 93.0, true)],
@@ -3947,7 +3947,7 @@ fn tl_order_goes_live_after_exit_latency_and_a_pending_stop_does_not_cancel_it_b
         out.legs.last().map(|l| (l.px, l.maker)),
         Some((px(100.1), true))
     );
-    // цена не вернулась: рыночный выход на первой сделке ≥ 150 мс — тейкер по её цене
+    // the price did not return: market exit on the first trade ≥ 150 ms — taker at its price
     let down = with_tail(
         tl_head(99.0),
         &[(100, 94.0, true), (120, 94.5, true), (160, 93.0, true)],
@@ -3964,19 +3964,19 @@ fn tl_order_goes_live_after_exit_latency_and_a_pending_stop_does_not_cancel_it_b
 fn tl2_order_that_arrives_when_price_is_already_beyond_it_is_a_v21_market_exit_while_tl1_fills_at_its_price(
 ) {
     let mut ex = ex_tl(1);
-    ex.lat_exit_ms = 50; // приказ доходит на 90 мс; цена до этого вернулась выше приказа (100,2 > 100,1), а на 100 мс снова ниже
+    ex.lat_exit_ms = 50; // the order arrives at 90 ms; before that the price had returned above the order (100.2 > 100.1), and at 100 ms again below
     let ticks = with_tail(
         tl_head(100.05),
         &[(60, 100.2, false), (100, 100.0, true), (110, 100.3, false)],
     );
-    // tl=1 (буква приказа): на приход приказа сделка 100,0 < 100,1 — приказ стоит; исполнен сделкой 100,3 по цене приказа
+    // tl=1 (the letter of the order): at the order's arrival the trade 100.0 < 100.1 — the order rests; filled by the trade 100.3 at the order price
     let out = sim(ticks.clone(), Side::Long, &ex);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::Trail, 110));
     assert_eq!(
         out.legs.last().map(|l| (l.px, l.maker)),
         Some((px(100.1), true))
     );
-    // tl=2: к приходу цена уже выше приказа — приказ исполняется сразу как рыночный: первая сделка ≥ 90 мс, тейкер (как выход v21)
+    // tl=2: by the arrival the price is already above the order — the order fills at once as a market one: first trade ≥ 90 ms, taker (like a v21 exit)
     ex.tl = 2;
     ex.slip_bps = 1;
     let out = sim(ticks.clone(), Side::Long, &ex);
@@ -3985,7 +3985,7 @@ fn tl2_order_that_arrives_when_price_is_already_beyond_it_is_a_v21_market_exit_w
     assert!(!last.maker);
     assert_eq!(last.px, px(100.0) - px(100.0) / 10_000);
     assert_eq!(out.tl, Some((40, out.tl.expect("приказ").1)));
-    // tl=2: к приходу цена ещё ниже приказа — приказ стоит и исполняется по своей цене (как tl=1)
+    // tl=2: by the arrival the price is still below the order — the order rests and fills at its own price (as tl=1)
     ex.slip_bps = 0;
     let rest = with_tail(
         tl_head(100.05),
@@ -3997,7 +3997,7 @@ fn tl2_order_that_arrives_when_price_is_already_beyond_it_is_a_v21_market_exit_w
         out.legs.last().map(|l| (l.px, l.maker)),
         Some((px(100.1), true))
     );
-    // без задержки приказ приходит сразу после срабатывания: цена срабатывания ≤ приказа — приказ стоит (tl=2 как tl=1)
+    // without latency the order arrives right after the trigger: trigger price ≤ order — the order rests (tl=2 as tl=1)
     ex.lat_exit_ms = 0;
     let out = sim(
         with_tail(tl_head(99.0), &[(50, 99.5, false), (60, 100.4, false)]),
@@ -4037,11 +4037,11 @@ fn tl_trail_leg_pays_maker_fee_and_no_slippage_in_settle() {
     );
 }
 
-// ───────────────────────── §13.31: выход «сценарий отменён» (`nx`), стоп от уровня (`sl`), стоп за проторговкой (`cw`) ─────────────────────────
+// ───────────────────────── §13.31: exit «scenario cancelled» (`nx`), stop from the level (`sl`), stop behind the consolidation (`cw`) ─────────────────────────
 
 use super::tick::cons_range;
 
-/// `run_lc` с диапазоном проторговки `rng` = (low, high) в настоящих ценах (рама — по стороне).
+/// `run_lc` with the consolidation range `rng` = (low, high) in real prices (the frame — by side).
 fn run_rng(
     ticks: Vec<(i64, f64, bool)>,
     side: Side,
@@ -4050,7 +4050,7 @@ fn run_rng(
     rng: Option<(f64, f64)>,
 ) -> TickOut {
     let s = side.s();
-    // рама: нижний край диапазона = s·(low для лонга | high для шорта)
+    // frame: the lower edge of the range = s·(low for a long | high for a short)
     let rng = rng.map(|(lo, hi)| {
         if s > 0 {
             (px(lo), px(hi))
@@ -4097,7 +4097,7 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
         (0, 0, 0, 0, 0, 0)
     );
     assert!(!e.stop_redesign_opts() && !e.lvl_exit_opts());
-    // выключено — `Debug` ExitCfg как у производного до §13.31 (meta.json байт в байт)
+    // off — `Debug` of ExitCfg as in the derived one before §13.31 (meta.json byte for byte)
     assert_eq!(
         exit_text(e),
         "ExitCfg { natr_p: 30, n_tp: 8, t_low_m: 1000, t_high_m: 5000, q_pct: 50, be: true, a_m: 2000, r_m: 2000, s_pm: 5000, slip_bps: 1, \
@@ -4115,14 +4115,14 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
     assert!(d.ends_with(
         "tl: 0, nx_m: 1500, sl_m: 2000, zs_pm: 0, cs_w: 60, cs_lo_m: 2000, cs_hi_m: 6000, cs_m_m: 500 }"
     ));
-    // валидация: ключи проторговки только вместе с cw, cl < ch, неотрицательность
+    // validation: consolidation keys only together with cw, cl < ch, non-negativity
     assert!(parse_variant("x cl=2 ch=6").is_err());
     assert!(parse_variant("x cm=1").is_err());
     assert!(parse_variant("x cw=60 cl=6 ch=2").is_err());
     assert!(parse_variant("x cw=60").is_err(), "ch > cl обязателен");
     assert!(parse_variant("x nx=-1").is_err());
     assert!(parse_variant("x sl=-1").is_err());
-    // минутный движок отвергает
+    // the minute engine rejects
     for line in ["x nx=1", "x sl=1", "x cw=60 cl=1 ch=3"] {
         let (_, p) = parse_variant(line).expect("разбор");
         assert!(super::cli::reject_tick_only(&p, line).is_err(), "{line}");
@@ -4132,7 +4132,7 @@ fn stop_redesign_keys_parse_validate_default_off_and_keep_the_params_debug_strin
 #[test]
 fn nx_exits_before_touch_when_price_is_x_natr_below_the_level_and_not_after() {
     let mut ex = ex_test();
-    ex.nx_m = 1000; // 1 NATR = 0,5 при входе 100; уровень 100,3 → порог 99,8
+    ex.nx_m = 1000; // 1 NATR = 0.5 at entry 100; level 100.3 → threshold 99.8
     let t = vec![
         (1100, 99.85, true),
         (1200, 99.81, true),
@@ -4143,7 +4143,7 @@ fn nx_exits_before_touch_when_price_is_x_natr_below_the_level_and_not_after() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::NoTouch, 1300));
     assert_eq!(out.kind.name(), "nt");
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.8)));
-    // после касания (сделка ≥ уровня) правило не действует: падение до 99,0 — не NoTouch (жёсткий стоп 5 % = 95)
+    // after the touch (a trade ≥ level) the rule does not act: a drop to 99.0 is not NoTouch (hard stop 5 % = 95)
     let t = vec![
         (1100, 100.0, false),
         (1200, 100.3, false),
@@ -4152,17 +4152,17 @@ fn nx_exits_before_touch_when_price_is_x_natr_below_the_level_and_not_after() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // выключено — выхода нет
+    // off — no exit
     ex.nx_m = 0;
     let t = vec![(1100, 99.0, true), (1200, 98.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // порог не выше входа: X = 0,25 NATR → 100,3 − 0,125 = 100,175 > e − 1 → порог = цена входа − 1 (e8)
+    // threshold not above the entry: X = 0.25 NATR → 100.3 − 0.125 = 100.175 > e − 1 → threshold = entry price − 1 (e8)
     ex.nx_m = 250;
     let t = vec![(1100, 100.0, false), (1200, 99.99, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::NoTouch, 1200));
-    // шорт зеркально: уровень 99,7 (пол), вход 100,0; порог = 99,7 + 0,5 = 100,2
+    // short mirrored: level 99.7 (floor), entry 100.0; threshold = 99.7 + 0.5 = 100.2
     ex.nx_m = 1000;
     let t = vec![
         (1100, 100.1, false),
@@ -4179,7 +4179,7 @@ fn tu_key_parses_validates_defaults_off_and_keeps_the_params_debug_string() {
     let (_, p0) = parse_variant("x ew=5").expect("разбор");
     assert_eq!(p0.exit.tu_min, 0);
     assert!(!p0.exit.level_opts() && !p0.exit.lvl_exit_opts());
-    // выключено — `Debug` ExitCfg без поля `tu_min` (meta.json базы байт в байт)
+    // off — `Debug` of ExitCfg without the field `tu_min` (meta.json of the base byte for byte)
     assert!(!exit_text(&p0.exit).contains("tu_min"));
     let (_, p) = parse_variant("x tu=30").expect("разбор");
     assert_eq!(p.exit.tu_min, 30);
@@ -4198,7 +4198,7 @@ fn tu_key_parses_validates_defaults_off_and_keeps_the_params_debug_string() {
 #[test]
 fn tu_exits_at_first_trade_t_minutes_after_entry_while_level_untouched_and_not_after_touch() {
     let mut ex = ex_test();
-    ex.tu_min = 1; // вход 1000 мс → срок 61 000 мс; уровень 100,3
+    ex.tu_min = 1; // entry 1000 ms → deadline 61 000 ms; level 100.3
     let t = vec![
         (30_000, 100.1, true),
         (60_999, 100.2, true),
@@ -4208,11 +4208,11 @@ fn tu_exits_at_first_trade_t_minutes_after_entry_while_level_untouched_and_not_a
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::TimeNoTouch, 61_000));
     assert_eq!(out.kind.name(), "tu");
-    // первая сделка после срока (между сделками срок прошёл) — выход на ней
+    // the first trade after the deadline (the deadline passed between trades) — exit on it
     let t = vec![(30_000, 100.1, true), (90_000, 100.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::TimeNoTouch, 90_000));
-    // касание до срока (сделка ≥ уровня) — правило не действует
+    // touch before the deadline (a trade ≥ level) — the rule does not act
     let t = vec![
         (30_000, 100.3, false),
         (61_000, 100.0, true),
@@ -4220,20 +4220,20 @@ fn tu_exits_at_first_trade_t_minutes_after_entry_while_level_untouched_and_not_a
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // касание сделкой ровно в срок — касание засчитано раньше проверки срока
+    // a touch by a trade exactly at the deadline — the touch is counted before the deadline check
     let t = vec![(61_000, 100.3, false), (62_000, 100.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // жёсткий стоп до срока срабатывает как раньше
+    // the hard stop before the deadline triggers as before
     let t = vec![(30_000, 94.0, true), (61_000, 100.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::HardStop);
-    // выключено — выхода нет
+    // off — no exit
     ex.tu_min = 0;
     let t = vec![(30_000, 100.1, true), (90_000, 100.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!(out.kind, ExitKind::Forced);
-    // шорт зеркально: уровень 99,7 (пол), вход 100,0
+    // short mirrored: level 99.7 (floor), entry 100.0
     ex.tu_min = 1;
     let t = vec![
         (30_000, 99.8, false),
@@ -4245,8 +4245,8 @@ fn tu_exits_at_first_trade_t_minutes_after_entry_while_level_untouched_and_not_a
     let t = vec![(30_000, 99.7, true), (61_000, 99.9, false)];
     let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
     assert_eq!(out.kind, ExitKind::Forced);
-    // вместе с `nx`: что раньше — то и выход
-    ex.nx_m = 1000; // порог 99,8
+    // together with `nx`: whichever is earlier is the exit
+    ex.nx_m = 1000; // threshold 99.8
     let t = vec![(30_000, 99.8, true), (61_000, 100.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::NoTouch, 30_000));
@@ -4255,7 +4255,7 @@ fn tu_exits_at_first_trade_t_minutes_after_entry_while_level_untouched_and_not_a
 #[test]
 fn sl_is_level_minus_k_natr_capped_by_hard_stop_and_works_after_touch() {
     let mut ex = ex_test();
-    ex.sl_m = 1500; // 1,5 NATR = 0,75: уровень 100,3 → стоп 99,55
+    ex.sl_m = 1500; // 1.5 NATR = 0.75: level 100.3 → stop 99.55
     let t = vec![
         (1100, 99.6, true),
         (1200, 99.56, true),
@@ -4265,7 +4265,7 @@ fn sl_is_level_minus_k_natr_capped_by_hard_stop_and_works_after_touch() {
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.55)));
-    // стоп действует и после касания уровня
+    // the stop also acts after the touch of the level
     let t = vec![
         (1100, 100.0, false),
         (1200, 100.3, false),
@@ -4274,23 +4274,23 @@ fn sl_is_level_minus_k_natr_capped_by_hard_stop_and_works_after_touch() {
     ];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1400));
-    // жёсткий стоп 5 % остаётся потолком: k = 40 NATR → 20 → стоп 80,3, но не ниже 95
+    // the hard stop 5 % remains the cap: k = 40 NATR → 20 → stop 80.3, but not lower than 95
     ex.sl_m = 40_000;
     let t = vec![(1100, 95.01, true), (1200, 95.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // стоп не выше входа − 1: k = 0,25 → 100,3 − 0,125 = 100,175 → стоп = e − 1
+    // the stop not above entry − 1: k = 0.25 → 100.3 − 0.125 = 100.175 → stop = e − 1
     ex.sl_m = 250;
     let t = vec![(1100, 100.0, false), (1200, 99.99, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // шорт зеркально: уровень 99,7, k = 1,5 → стоп 99,7 + 0,75 = 100,45
+    // short mirrored: level 99.7, k = 1.5 → stop 99.7 + 0.75 = 100.45
     ex.sl_m = 1500;
     let t = vec![(1100, 100.4, false), (1200, 100.45, false)];
     let out = run_lc(t, Side::Short, &ex, 99.7, 99.8);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(100.45)));
-    // выключен — жёсткий стоп 5 % (в тесте выход только по данным потока: Forced)
+    // off — hard stop 5 % (in the test the exit is only by stream data: Forced)
     ex.sl_m = 0;
     let t = vec![(1100, 99.0, true), (1200, 98.0, true)];
     let out = run_lc(t, Side::Long, &ex, 100.3, 99.9);
@@ -4301,39 +4301,39 @@ fn sl_is_level_minus_k_natr_capped_by_hard_stop_and_works_after_touch() {
 fn cs_stop_is_beyond_range_low_when_width_in_band_else_falls_back_to_sl() {
     let mut ex = ex_test();
     ex.cs_w = 60;
-    ex.cs_lo_m = 1000; // ширина ≥ 1 NATR = 0,5
+    ex.cs_lo_m = 1000; // width ≥ 1 NATR = 0.5
     ex.cs_hi_m = 3000; // ≤ 3 NATR = 1,5
-    ex.cs_m_m = 500; // отступ 0,5 NATR = 0,25
-    ex.sl_m = 2000; // запасной стоп 100,3 − 1,0 = 99,3
-                    // диапазон 99,4–100,0 (ширина 0,6 ∈ [0,5; 1,5]) → стоп 99,4 − 0,25 = 99,15
+    ex.cs_m_m = 500; // offset 0.5 NATR = 0.25
+    ex.sl_m = 2000; // fallback stop 100.3 − 1.0 = 99.3
+                    // range 99.4–100.0 (width 0.6 ∈ [0.5; 1.5]) → stop 99.4 − 0.25 = 99.15
     let t = vec![(1100, 99.2, true), (1200, 99.16, true), (1300, 99.15, true)];
     let out = run_rng(t, Side::Long, &ex, 100.3, Some((99.4, 100.0)));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.15)));
-    // узкий диапазон (ширина 0,2 < 0,5) → запасной стоп 99,3
+    // narrow range (width 0.2 < 0.5) → fallback stop 99.3
     let t = vec![(1100, 99.31, true), (1200, 99.3, true)];
     let out = run_rng(t, Side::Long, &ex, 100.3, Some((99.8, 100.0)));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // широкий диапазон (ширина 2,0 > 1,5) → запасной стоп
+    // wide range (width 2.0 > 1.5) → fallback stop
     let t = vec![(1100, 99.31, true), (1200, 99.3, true)];
     let out = run_rng(t, Side::Long, &ex, 100.3, Some((98.0, 100.0)));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // диапазона нет (мало данных) → запасной стоп
+    // no range (little data) → fallback stop
     let t = vec![(1100, 99.31, true), (1200, 99.3, true)];
     let out = run_rng(t, Side::Long, &ex, 100.3, None);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // границы допуска включены: ширина ровно 0,5 и ровно 1,5
+    // tolerance bounds are included: width exactly 0.5 and exactly 1.5
     for (lo, hi) in [(99.5, 100.0), (98.5, 100.0)] {
         let stop = lo - 0.25;
         let t = vec![(1100, stop + 0.01, true), (1200, stop, true)];
         let out = run_rng(t, Side::Long, &ex, 100.3, Some((lo, hi)));
         assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200), "{lo}");
     }
-    // стоп за краем не выше входа − 1: край выше входа (цена вышла из диапазона вниз) → стоп = e − 1
+    // stop beyond the edge not above entry − 1: the edge is above the entry (the price left the range downward) → stop = e − 1
     let t = vec![(1100, 100.0, false), (1200, 99.99, true)];
     let out = run_rng(t, Side::Long, &ex, 100.3, Some((100.3, 100.8)));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
-    // шорт зеркально: диапазон 100,0–100,6 (рама: нижний край = −100,6), стоп = 100,6 + 0,25 = 100,85
+    // short mirrored: range 100.0–100.6 (frame: lower edge = −100.6), stop = 100.6 + 0.25 = 100.85
     let t = vec![(1100, 100.8, false), (1200, 100.85, false)];
     let out = run_rng(t, Side::Short, &ex, 99.7, Some((100.0, 100.6)));
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
@@ -4347,17 +4347,17 @@ fn cons_range_is_causal_skips_holes_and_needs_half_the_window() {
         set(&mut c, m, 100.0, 100.2, 99.8, 100.0);
     }
     set(&mut c, 4010, 100.0, 100.5, 99.5, 100.0);
-    set(&mut c, 4060, 100.0, 120.0, 80.0, 100.0); // сигнальная минута — не читается
+    set(&mut c, 4060, 100.0, 120.0, 80.0, 100.0); // signal minute — not read
     let s = sym(c);
     let (lo, hi) = cons_range(&s, 1, 4060, 60).expect("диапазон");
     assert_eq!((lo, hi), (px(99.5), px(100.5)));
-    // шорт: рама — отрицательные цены, lo = −max(high), hi = −min(low)
+    // short: the frame — negative prices, lo = −max(high), hi = −min(low)
     let (lo, hi) = cons_range(&s, -1, 4060, 60).expect("диапазон");
     assert_eq!((lo, hi), (-px(100.5), -px(99.5)));
-    // окно короче: минуты 4040…4059 — без выброса 4010
+    // shorter window: minutes 4040…4059 — without the outlier 4010
     let (lo, hi) = cons_range(&s, 1, 4060, 20).expect("диапазон");
     assert_eq!((lo, hi), (px(99.8), px(100.2)));
-    // дыры: 29 из 60 минут с данными — диапазона нет; 30 — есть
+    // holes: 29 of 60 minutes with data — no range; 30 — there is one
     let mut c = Cols::new();
     for m in 4000..4029 {
         set(&mut c, m, 100.0, 100.2, 99.8, 100.0);
@@ -4365,14 +4365,14 @@ fn cons_range_is_causal_skips_holes_and_needs_half_the_window() {
     assert!(cons_range(&sym(c.clone()), 1, 4060, 60).is_none());
     set(&mut c, 4029, 100.0, 100.2, 99.8, 100.0);
     assert!(cons_range(&sym(c), 1, 4060, 60).is_some());
-    // выключено
+    // off
     assert!(cons_range(&s, 1, 4060, 0).is_none());
 }
 
-// ───────────────────────────── TK-660: вход по подтверждению E(k), опция `ek` ─────────────────────────────
+// ───────────────────────────── TK-660: entry on confirmation E(k), option `ek` ─────────────────────────────
 
 impl E2World {
-    /// `run_tick` с `ek` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
+    /// `run_tick` with `ek` for signals `(смещение, индекс сделки сигнала, уровень)` on one trade stream of coin `TEST` (long).
     fn run_ek(
         &self,
         ex: &super::params::ExitCfg,
@@ -4437,9 +4437,9 @@ fn ek_enters_at_market_after_the_tape_moves_k_bp_from_the_reference_and_exits_ru
     ex.slip_bps = 1;
     let scen = [
         (0, 99.60, false),
-        (10_000, 99.70, false), // сигнал; опора 99,70 (сделка покупателя ≤ сигнал + 4 мс)
-        (20_000, 99.79, false), // +9 бп — мало
-        (30_000, 99.80, false), // ≥ 99,70·(1 + 10/10⁴) = 99,7997 → срабатывание, вход по ленте на 30 004
+        (10_000, 99.70, false), // signal; anchor 99.70 (buyer trade ≤ signal + 4 ms)
+        (20_000, 99.79, false), // +9 bp — too little
+        (30_000, 99.80, false), // ≥ 99.70·(1 + 10/10⁴) = 99.7997 → trigger, entry by the tape at 30 004
         (40_000, 85.0, true),
     ];
     let r = w.run_ek(&ex, &scen, &[(10_000, 1, 0)], 10);
@@ -4448,7 +4448,7 @@ fn ek_enters_at_market_after_the_tape_moves_k_bp_from_the_reference_and_exits_ru
     assert_eq!(t.entry_ms, w.abs(30_004));
     assert_eq!(t.entry_px, px(99.80) + px(99.80) / 10_000, "99,80 + 1 бп");
     assert_eq!((t.kind, t.exit_ms), (ExitKind::HardStop, w.abs(40_000)));
-    // ek = 0 — прежний путь: вход на сигнале, тот же результат, что `run_tick`
+    // ek = 0 — the former path: entry at the signal, the same result as `run_tick`
     let r0 = w.run_ek(&ex, &scen, &[(10_000, 1, 0)], 0);
     let mut w0 = e2_world();
     w0.ex = ex.clone();
@@ -4464,7 +4464,7 @@ fn ek_trigger_at_or_beyond_the_level_or_no_trigger_in_60_min_cancels_and_stale_f
     let w = e2_world();
     let ex = ek_ex(&w);
     let sig = [(10_000, 1, 0)];
-    // срабатывание на сделке ≥ уровня — приказ снят
+    // trigger on a trade ≥ level — the order is cancelled
     let r = w.run_ek(
         &ex,
         &[
@@ -4478,7 +4478,7 @@ fn ek_trigger_at_or_beyond_the_level_or_no_trigger_in_60_min_cancels_and_stale_f
     assert!(r.trades.is_empty());
     assert_eq!((r.ek, r.rej[5], r.rej[0]), ([0, 0, 1, 0, 0], 1, 0));
     assert_eq!(r.entry_rej[0].3, EntryRej::Touched);
-    // нет срабатывания за 60 мин: сделка позже `сигнал + lat + 60 мин` не исполняет
+    // no trigger within 60 min: a trade later than `сигнал + lat + 60 мин` does not fill
     let late = 10_004 + super::tick::EK_EXPIRY_MS + 1;
     let r = w.run_ek(
         &ex,
@@ -4493,7 +4493,7 @@ fn ek_trigger_at_or_beyond_the_level_or_no_trigger_in_60_min_cancels_and_stale_f
     assert!(r.trades.is_empty());
     assert_eq!(r.ek, [0, 1, 0, 0, 0]);
     assert_eq!(r.entry_rej[0].3, EntryRej::Unfilled);
-    // сработало на сделке продавца, сделки покупателя за W = 100 мс до `ms + lat` нет — отказ входа (как §13.16)
+    // triggered on a seller's trade, there is no buyer trade within W = 100 ms before `ms + lat` — entry rejection (as §13.16)
     let r = w.run_ek(
         &ex,
         &[
@@ -4507,7 +4507,7 @@ fn ek_trigger_at_or_beyond_the_level_or_no_trigger_in_60_min_cancels_and_stale_f
     assert!(r.trades.is_empty());
     assert_eq!(r.ek, [0, 0, 0, 1, 0]);
     assert_eq!(r.entry_rej[0].3, EntryRej::Stale);
-    // отказ опоры (нет сделки покупателя ≤ сигнал + lat за W) — приказа нет, счётчики E(k) пусты
+    // anchor rejection (no buyer trade ≤ signal + lat within W) — there is no order, the E(k) counters are empty
     let r = w.run_ek(&ex, &[(0, 99.6, true), (10_000, 99.70, true)], &sig, 10);
     assert_eq!((r.ek, r.entry_rej[0].3), ([0; 5], EntryRej::Stale));
 }
@@ -4519,8 +4519,8 @@ fn ek_live_order_holds_the_coin_until_cancelled_without_pauses() {
     let mut port = w.port.clone();
     port.cool_min = 30;
     let w = E2World { port, ..w };
-    // сигнал 1 (уровень 0): приказ живёт до 10 004 + 60 мин и снимается; сигнал 2 (уровень 1) через 10 мин — монета занята приказом;
-    // сигнал 3 (уровень 2) после снятия — принят, без паузы монеты `c` (снятие приказа — не выход позиции)
+    // signal 1 (level 0): the order lives until 10 004 + 60 min and is cancelled; signal 2 (level 1) after 10 min — the coin is occupied by the order;
+    // signal 3 (level 2) after the cancellation — accepted, without the coin pause `c` (cancelling an order is not a position exit)
     let after = 10_004 + super::tick::EK_EXPIRY_MS + 1_000;
     let scen = [
         (0, 99.6, false),
@@ -4539,7 +4539,7 @@ fn ek_live_order_holds_the_coin_until_cancelled_without_pauses() {
         (r.trades[0].level, r.trades[0].entry_ms),
         (2, w.abs(after + 10_004))
     );
-    // без E(k) сигнал 1 входит на сигнале
+    // without E(k) signal 1 enters at the signal
     let r0 = w.run_ek(&ex, &scen, &sigs[..1], 0);
     assert_eq!(r0.trades[0].entry_ms, w.abs(10_004));
 }
@@ -4551,9 +4551,9 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
     let day = w.t1 / 1440;
     let ticks: Vec<Tick> = [
         (0, 100.40, true),
-        (10_000, 100.30, true), // сигнал шорта: опора — сделка продавца 100,30
-        (20_000, 100.21, true), // −9 бп — мало
-        (30_000, 100.19, true), // ≤ 100,30·(1 − 10/10⁴) = 100,1997 → срабатывание
+        (10_000, 100.30, true), // short signal: anchor — seller trade 100.30
+        (20_000, 100.21, true), // −9 bp — too little
+        (30_000, 100.19, true), // ≤ 100.30·(1 − 10/10⁴) = 100.1997 → trigger
     ]
     .iter()
     .map(|&(off, price, bm)| Tick::new(px(price), (w.base + off) as u32, bm))
@@ -4591,7 +4591,7 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
             Some(w.abs(30_004))
         )
     );
-    // k = 11 бп: порог 100,1897 — 100,19 мало, приказ не сработал
+    // k = 11 bp: threshold 100.1897 — 100.19 is too little, the order did not trigger
     let (d, _) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 11);
     assert_eq!(d, EntryDec::Reject(EntryRej::Unfilled));
 }
@@ -4619,7 +4619,7 @@ fn ek_key_parses_validates_and_keeps_the_params_debug_string_at_ek0() {
 fn ek_order_with_threshold_at_or_beyond_the_level_is_not_placed_and_holds_nothing() {
     let w = e2_world();
     let ex = ek_ex(&w);
-    // опора 99,70: k = 31 — порог 100,009 ≥ уровня 100 — приказ не ставится; k = 30 — порог 99,9991 < 100 — ставится
+    // anchor 99.70: k = 31 — threshold 100.009 ≥ level 100 — the order is not placed; k = 30 — threshold 99.9991 < 100 — placed
     let scen = [
         (0, 99.6, false),
         (10_000, 99.70, false),
@@ -4632,7 +4632,7 @@ fn ek_order_with_threshold_at_or_beyond_the_level_is_not_placed_and_holds_nothin
     assert_eq!(r.ek, [0, 0, 0, 0, 2], "оба сигнала — приказ не поставлен");
     assert_eq!(r.rej[1], 0, "не поставленный приказ монету не держит");
     assert_eq!(r.entry_rej[0].3, EntryRej::NoRoom);
-    // k = 30: сигнал 1 ставит приказ, сигнал 2 — монета занята; срабатывание на 99,9995 < 100
+    // k = 30: signal 1 places the order, signal 2 — the coin is occupied; trigger at 99.9995 < 100
     let r = w.run_ek(&ex, &scen, &sigs, 30);
     assert_eq!((r.ek, r.rej[1]), ([1, 0, 0, 0, 0], 1));
     assert_eq!(r.trades[0].entry_ms, w.abs(30_004));
@@ -4642,7 +4642,7 @@ fn ek_order_with_threshold_at_or_beyond_the_level_is_not_placed_and_holds_nothin
 fn ek_trade_at_the_level_cancels_before_the_threshold_test() {
     let w = e2_world();
     let ex = ek_ex(&w);
-    // порог 99,7997; первая сделка после сигнала — ровно на уровне 100: снятие, а не срабатывание
+    // threshold 99.7997; the first trade after the signal is exactly at the level 100: cancellation, not a trigger
     let r = w.run_ek(
         &ex,
         &[
@@ -4658,10 +4658,10 @@ fn ek_trade_at_the_level_cancels_before_the_threshold_test() {
     assert_eq!(r.ek, [0, 0, 1, 0, 0]);
 }
 
-// ───────────────────────────── TK-669: ключи `xb` / `fg` / `tpp` / `trp`, выход `takes` ─────────────────────────────
+// ───────────────────────────── TK-669: keys `xb` / `fg` / `tpp` / `trp`, exit `takes` ─────────────────────────────
 
 impl E2World {
-    /// `run_tick` с `xb` для сигналов `(смещение, индекс сделки сигнала, уровень)` на одном потоке сделок монеты `TEST` (лонг).
+    /// `run_tick` with `xb` for signals `(смещение, индекс сделки сигнала, уровень)` on one trade stream of coin `TEST` (long).
     fn run_xb(
         &self,
         ex: &super::params::ExitCfg,
@@ -4712,7 +4712,7 @@ impl E2World {
         )
     }
 
-    /// Порог `xb` (цена, лонг) по формуле `lp + lp·NATR·X/10³` для уровня 100,0 на сигнальной минуте мира.
+    /// Threshold `xb` (price, long) by the formula `lp + lp·NATR·X/10³` for the level 100.0 at the signal minute of the world.
     fn xb_thr(&self, ex: &super::params::ExitCfg, xb_m: i64) -> f64 {
         let natr = exit_natr(&self.syms[0], ex, self.t1);
         assert!(natr > 0);
@@ -4733,9 +4733,9 @@ fn xb_enters_beyond_the_level_on_the_first_trade_at_the_threshold_without_the_be
     let hit = thr + 0.005;
     let scen = [
         (0, 99.60, false),
-        (10_000, 99.70, false), // сигнал; опора — сделка покупателя ≤ сигнал + 4 мс
-        (20_000, thr - 0.005, false), // уровень пройден, порога нет
-        (30_000, hit, false), // порог → вход по ленте на 30 004 по цене этой сделки (ex = 0: за уровнем — не отказ)
+        (10_000, 99.70, false), // signal; anchor — buyer trade ≤ signal + 4 ms
+        (20_000, thr - 0.005, false), // level passed, no threshold
+        (30_000, hit, false), // threshold → entry by the tape at 30 004 at the price of this trade (ex = 0: beyond the level — not a rejection)
         (40_000, 85.0, true),
     ];
     let r = w.run_xb(&ex, &scen, &[(10_000, 1, 0)], 400);
@@ -4744,7 +4744,7 @@ fn xb_enters_beyond_the_level_on_the_first_trade_at_the_threshold_without_the_be
     assert_eq!(t.entry_ms, w.abs(30_004));
     assert_eq!(t.entry_px, px(hit), "slip = 0 в ex_test; цена выше уровня");
     assert_eq!((t.kind, t.exit_ms), (ExitKind::HardStop, w.abs(40_000)));
-    // xb = 0 — прежний путь байт в байт: вход на сигнале, тот же результат, что `run_tick`
+    // xb = 0 — the former path byte for byte: entry at the signal, the same result as `run_tick`
     let r0 = w.run_xb(&ex, &scen, &[(10_000, 1, 0)], 0);
     let mut w0 = e2_world();
     w0.ex = ex.clone();
@@ -4761,7 +4761,7 @@ fn xb_expiry_stale_fill_and_reference_rejection_are_counted_and_listed() {
     let ex = ek_ex(&w);
     let thr = w.xb_thr(&ex, 400);
     let sig = [(10_000, 1, 0)];
-    // нет срабатывания за 60 мин: сделка позже `сигнал + lat + 60 мин` не исполняет
+    // no trigger within 60 min: a trade later than `сигнал + lat + 60 мин` does not fill
     let late = 10_004 + super::tick::EK_EXPIRY_MS + 1;
     let r = w.run_xb(
         &ex,
@@ -4776,7 +4776,7 @@ fn xb_expiry_stale_fill_and_reference_rejection_are_counted_and_listed() {
     assert!(r.trades.is_empty());
     assert_eq!((r.xb, r.rej[5]), ([0, 1, 0], 1));
     assert_eq!(r.entry_rej[0].3, EntryRej::Unfilled);
-    // сработало на сделке продавца, сделки покупателя за W = 100 мс до `ms + lat` нет — отказ входа (как §13.16)
+    // triggered on a seller's trade, there is no buyer trade within W = 100 ms before `ms + lat` — entry rejection (as §13.16)
     let r = w.run_xb(
         &ex,
         &[
@@ -4790,10 +4790,10 @@ fn xb_expiry_stale_fill_and_reference_rejection_are_counted_and_listed() {
     assert!(r.trades.is_empty());
     assert_eq!(r.xb, [0, 0, 1]);
     assert_eq!(r.entry_rej[0].3, EntryRej::Stale);
-    // отказ опоры (нет сделки покупателя ≤ сигнал + lat за W) — приказа нет, счётчики xb пусты
+    // anchor rejection (no buyer trade ≤ signal + lat within W) — there is no order, the xb counters are empty
     let r = w.run_xb(&ex, &[(0, 99.6, true), (10_000, 99.70, true)], &sig, 400);
     assert_eq!((r.xb, r.entry_rej[0].3), ([0; 3], EntryRej::Stale));
-    // сделка на уровне приказ не снимает (в отличие от ek): порог выше уровня, исполнение — на первой сделке у порога
+    // a trade at the level does not cancel the order (unlike ek): the threshold is above the level, the fill — on the first trade at the threshold
     let r = w.run_xb(
         &ex,
         &[
@@ -4816,8 +4816,8 @@ fn xb_live_order_holds_the_coin_until_expiry_without_pauses_and_the_level_is_not
     let mut port = w.port.clone();
     port.cool_min = 30;
     let w = E2World { port, ..w };
-    // сигнал 1 (уровень 0): приказ живёт 60 мин и снимается; сигнал 2 (уровень 1) через 10 мин — монета занята приказом;
-    // сигнал 3 (уровень 2) после снятия — принят, без паузы монеты `c` (снятие приказа — не выход позиции)
+    // signal 1 (level 0): the order lives 60 min and is cancelled; signal 2 (level 1) after 10 min — the coin is occupied by the order;
+    // signal 3 (level 2) after the cancellation — accepted, without the coin pause `c` (cancelling an order is not a position exit)
     let after = 10_004 + super::tick::EK_EXPIRY_MS + 1_000;
     let scen = [
         (0, 99.6, false),
@@ -4844,14 +4844,14 @@ fn xb_live_order_holds_the_coin_until_expiry_without_pauses_and_the_level_is_not
 fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame() {
     let w = e2_world();
     let ex = ek_ex(&w);
-    let thr = w.xb_thr(&ex, 400); // зеркально: порог цены — 100,0 − (thr − 100,0)
+    let thr = w.xb_thr(&ex, 400); // mirrored: the price threshold — 100.0 − (thr − 100.0)
     let below = 100.0 - (thr - 100.0);
     let day = w.t1 / 1440;
     let ticks: Vec<Tick> = [
         (0, 100.40, true),
-        (10_000, 100.30, true), // сигнал шорта: опора — сделка продавца 100,30
-        (20_000, below + 0.005, true), // ниже пола, но выше порога — мало
-        (30_000, below - 0.005, true), // ≤ порога → срабатывание
+        (10_000, 100.30, true), // short signal: anchor — seller trade 100.30
+        (20_000, below + 0.005, true), // below the floor, but above the threshold — too little
+        (30_000, below - 0.005, true), // ≤ threshold → trigger
     ]
     .iter()
     .map(|&(off, price, bm)| Tick::new(px(price), (w.base + off) as u32, bm))
@@ -4923,8 +4923,8 @@ fn xb_key_parses_validates_and_keeps_the_params_debug_string_at_xb0() {
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
 }
 
-/// Мир `fg` (лонг, уровень 100,025): волатильная прелюдия (NATR ≫ 0), минута прокола `A = BORN + 50` свечой `a`, `keep` минут в зоне входа
-/// без отката за порог `fg`, минута отката `R` (low на `back` выше порога — `back < 0` глубже порога) и три минуты в зоне после неё; дальше — дыры.
+/// World `fg` (long, level 100.025): volatile prelude (NATR ≫ 0), pierce minute `A = BORN + 50` with candle `a`, `keep` minutes in the entry zone
+/// without a pullback past threshold `fg`, pullback minute `R` (low `back` above the threshold — `back < 0` deeper than the threshold) and three minutes in the zone after it; then — holes.
 fn fg_world(p: &Params, a: (f64, f64, f64, f64), keep: usize, back: f64) -> (Cols, usize, usize) {
     let thr_at = |c: &Cols, t: usize| -> f64 {
         let s = sym(c.clone());
@@ -4955,7 +4955,7 @@ fn fg_world(p: &Params, a: (f64, f64, f64, f64), keep: usize, back: f64) -> (Col
     for i in 1..=3 {
         set(&mut c, r_min + i, 99.95, 99.98, 99.90, 99.95);
     }
-    // дальше — дыры в данных (минуты пропускаются): плоский мир 90,0 снял бы приостановку и исказил счётчики
+    // then — holes in the data (minutes are skipped): a flat world 90.0 would have lifted the suspension and distorted the counters
     for m in r_min + 4..c.o.len() {
         (c.o[m], c.h[m], c.l[m], c.c[m]) = (0, 0, 0, 0);
     }
@@ -4969,7 +4969,7 @@ fn fg_cands(c: Cols, p: &Params, side: Side) -> (Vec<usize>, [u64; 4]) {
     (cs.iter().map(|c| c.t as usize).collect(), fgc)
 }
 
-/// Кандидаты одного задания со счётчиками `fg` (`candidates_group` на группе из одного задания).
+/// Candidates of one job with `fg` counters (`candidates_group` on a group of one job).
 fn cands_fg(
     s: &Sym,
     lv: &[super::levels::Level],
@@ -4997,21 +4997,21 @@ const FG_PIERCE: (f64, f64, f64, f64) = (99.85, 100.30, 99.84, 100.10);
 fn fg_pierce_suspends_the_level_and_a_pullback_of_x_natr_after_it_resumes_the_signals() {
     let p = fg_params(500);
     let (c, a, r) = fg_world(&p, FG_PIERCE, 4, -0.5);
-    // fg = 0: прокол убивает навсегда (pk), как прежде
+    // fg = 0: a pierce kills forever (pk), as before
     let off = fg_params(0);
     assert_eq!(fg_cands(c.clone(), &off, Side::Long), (vec![a], [0; 4]));
-    // fg = 0,5: минута отката R и минуты приостановки не дают кандидатов; со следующей за R — снова; счётчики [pk, pb, ban, снято]
+    // fg = 0.5: pullback minute R and the suspension minutes give no candidates; from the one after R — again; counters [pk, pb, ban, lifted]
     assert_eq!(
         fg_cands(c.clone(), &p, Side::Long),
         (vec![a, r + 1, r + 2, r + 3], [1, 0, 0, 1])
     );
-    // шорт — зеркально
+    // short — mirrored
     let m = mirror(&c, 200.0);
     assert_eq!(
         fg_cands(m, &p, Side::Short),
         (vec![a, r + 1, r + 2, r + 3], [1, 0, 0, 1])
     );
-    // откат мельче порога — приостановка держится
+    // a pullback shallower than the threshold — the suspension holds
     let (c2, a2, _) = fg_world(&p, FG_PIERCE, 4, 0.6);
     assert_eq!(
         fg_cands(c2.clone(), &p, Side::Long),
@@ -5027,7 +5027,7 @@ fn fg_pierce_suspends_the_level_and_a_pullback_of_x_natr_after_it_resumes_the_si
 fn fg_release_needs_a_minute_strictly_after_the_suspension_and_a_deeper_x_needs_a_deeper_pullback()
 {
     let p = fg_params(500);
-    // глубокий low уже на минуте прокола A — не снимает (нужна минута строго после); снятие — на R
+    // a deep low already at the pierce minute A — does not lift (a minute strictly after is needed); lifting — at R
     let (c, a, r) = fg_world(&p, (99.85, 100.30, 60.0, 100.10), 3, -0.5);
     let (cands, fgc) = fg_cands(c, &p, Side::Long);
     assert_eq!(cands, vec![a, r + 1, r + 2, r + 3]);
@@ -5036,7 +5036,7 @@ fn fg_release_needs_a_minute_strictly_after_the_suspension_and_a_deeper_x_needs_
         [1, 0, 0, 1],
         "A: приостановка, откат на той же минуте не снимает"
     );
-    // fg = 2 против 0,5: порог глубже — тот же откат (на 0,5 ниже порога 0,5) не дотягивает до порога 2
+    // fg = 2 against 0.5: a deeper threshold — the same pullback (0.5 below the threshold 0.5) does not reach threshold 2
     let (c, a, _) = fg_world(&p, FG_PIERCE, 4, -0.5);
     let mut deep = p.clone();
     deep.sig.fg_m = 2000;
@@ -5047,7 +5047,7 @@ fn fg_release_needs_a_minute_strictly_after_the_suspension_and_a_deeper_x_needs_
 
 #[test]
 fn fg_counts_the_first_source_in_code_order_ban_then_pk_then_pb() {
-    // только pb: high на 0,005 % выше уровня
+    // only pb: high 0.005 % above the level
     let mut p = fg_params(500);
     p.sig.lv.pk = false;
     p.sig.pb = true;
@@ -5056,7 +5056,7 @@ fn fg_counts_the_first_source_in_code_order_ban_then_pk_then_pb() {
         fg_cands(c, &p, Side::Long),
         (vec![a, r + 1, r + 2, r + 3], [0, 1, 0, 1])
     );
-    // только ban: пересечение и возврат глубже f
+    // only ban: crossing and return deeper than f
     let mut p = fg_params(500);
     p.sig.lv.pk = false;
     p.sig.ban = true;
@@ -5065,7 +5065,7 @@ fn fg_counts_the_first_source_in_code_order_ban_then_pk_then_pb() {
         fg_cands(c, &p, Side::Long),
         (vec![a, r + 1, r + 2, r + 3], [0, 0, 1, 1])
     );
-    // все три на одной минуте: источник — ban (первый по порядку в коде), приостановка одна
+    // all three on one minute: the source is ban (the first in code order), one suspension
     let mut p = fg_params(500);
     p.sig.pb = true;
     p.sig.ban = true;
@@ -5080,11 +5080,11 @@ fn fg_counts_the_first_source_in_code_order_ban_then_pk_then_pb() {
 fn fg_a_release_minute_that_pierces_again_suspends_anew_and_counters_reach_tick_ctr() {
     let p = fg_params(500);
     let (mut c, a, r) = fg_world(&p, FG_PIERCE, 4, -0.5);
-    // минута отката R сама пробивает уровень выше τ: снятие, и тут же новая приостановка (счётчики 2 / 1), кандидатов после неё нет
+    // pullback minute R itself breaks the level above τ: lifting, and at once a new suspension (counters 2 / 1), no candidates after it
     let lo = c.l[r] as f64 / 1e8;
     set(&mut c, r, 99.95, 100.30, lo, 100.10);
     assert_eq!(fg_cands(c.clone(), &p, Side::Long), (vec![a], [2, 0, 0, 1]));
-    // счётчики доходят до `TickCtr` через `signals_for_coin` (сутки без сделок — кандидаты считаются до чтения суток)
+    // the counters reach `TickCtr` via `signals_for_coin` (a day without trades — candidates are counted before the day is read)
     let s = sym(c);
     let src = MemSrc(HashMap::new());
     let jobs = vec![(p.sig.clone(), Side::Long)];
@@ -5108,7 +5108,7 @@ fn fg_key_parses_validates_and_stays_out_of_the_signal_cache_key_and_debug_strin
     assert!(parse_variant("x fg=-1").is_err());
     assert!(!sig_text(&p0.sig).contains("fg_m"));
     assert!(sig_text(&p.sig).ends_with(", fg_m: 500 }"));
-    // ключ кэша сигналов: при fg = 0 текст не меняется, при fg ≠ 0 содержит значение
+    // signal cache key: at fg = 0 the text does not change, at fg ≠ 0 it contains the value
     assert!(!super::sigcache::cfg_key_text(&p0.sig).contains("fg_m"));
     assert!(super::sigcache::cfg_key_text(&p.sig).contains("fg_m=500"));
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
@@ -5119,12 +5119,12 @@ fn v11_exit() -> super::params::ExitCfg {
     ex.tpp = true;
     ex.trp = true;
     ex.n_tp = 2;
-    ex.t_low_m = 4000; // +4 % цены входа
+    ex.t_low_m = 4000; // +4 % of the entry price
     ex.t_high_m = 12000; // +12 %
     ex.q_pct = 100;
-    ex.s_pm = 4000; // стоп −4 %
+    ex.s_pm = 4000; // stop −4 %
     ex.be_mode = 2;
-    ex.r_m = 2000; // трейл 2 % цены входа
+    ex.r_m = 2000; // trail 2 % of the entry price
     ex
 }
 
@@ -5154,7 +5154,7 @@ fn tpp_puts_the_take_ladder_in_percent_of_the_entry_price_not_in_natr() {
         "103,99 не доходит до +4 %"
     );
     assert_eq!((out.legs[1].ms, out.legs[1].px), (30, px(112.0)));
-    // tpp выкл.: 4 / 12 тысячных NATR (NATR = 0,5 %) — 102,0 / 106,0
+    // tpp off: 4 / 12 thousandths of NATR (NATR = 0.5 %) — 102.0 / 106.0
     ex.tpp = false;
     let out = sim_fill(
         &mut stream(ticks),
@@ -5166,7 +5166,7 @@ fn tpp_puts_the_take_ladder_in_percent_of_the_entry_price_not_in_natr() {
         FillOpts::default(),
     );
     assert_eq!((out.legs[0].ms, out.legs[0].px), (10, px(102.0)));
-    // шорт: цены зеркально, тейк на −4 %
+    // short: prices mirrored, take at −4 %
     ex.tpp = true;
     let sh = vec![(10, 96.01, true), (20, 95.99, true)];
     let out = sim_fill(
@@ -5186,13 +5186,13 @@ fn takes_exit_closes_the_position_at_the_last_take_without_exit_latency_and_pays
     let base = START_DAY as i64 * DAY_MS;
     let s = Sym::from_cols("T", flat(START_DAY * 1440 + 4000, 100.0), vec![]);
     let mut ex = v11_exit();
-    ex.lat_exit_ms = 500; // выходы-тейкеры задержаны, лимитки — нет
+    ex.lat_exit_ms = 500; // taker exits are delayed, limit orders are not
     let ticks: Vec<(i64, f64, bool)> = vec![
         (10, 103.0, false),
         (20, 104.01, false),
         (30, 111.0, false),
         (40, 112.01, false),
-        (50, 50.0, true), // после закрытия не читается
+        (50, 50.0, true), // not read after closing
     ]
     .into_iter()
     .map(|(ms, p, bm)| (base + ms, p, bm))
@@ -5226,7 +5226,7 @@ fn takes_exit_closes_the_position_at_the_last_take_without_exit_latency_and_pays
         "комиссии {} против {want}",
         st.fees
     );
-    // q = 50: остаток 50 % не закрыт тейками — выход `takes` не включается (путь баз)
+    // q = 50: the remaining 50 % is not closed by takes — exit `takes` is not enabled (base path)
     ex.q_pct = 50;
     let out = sim_fill(
         &mut stream(ticks),
@@ -5246,10 +5246,10 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
     let ex = v11_exit();
     let mut ticks = vec![
         (10, 103.0, false),
-        (20, 98.0, false),   // до первого тейка трейла нет, стоп 96
-        (30, 104.01, false), // 1-й тейк: трейл = 104,01 − 2 % от входа (2,0) = 102,01
+        (20, 98.0, false),   // before the first take there is no trail, stop 96
+        (30, 104.01, false), // 1st take: trail = 104.01 − 2 % of the entry (2.0) = 102.01
         (40, 102.5, false),
-        (50, 102.0, false), // ≤ 102,01 → трейл
+        (50, 102.0, false), // ≤ 102.01 → trail
         (60, 90.0, true),
     ];
     let out = sim_fill(
@@ -5263,7 +5263,7 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
     );
     assert_eq!((out.kind, out.exit_ms, out.takes), (ExitKind::Trail, 50, 1));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(102.0)));
-    // trp выкл.: трейл не взводится (a = 10⁶ тысячных NATR) — сделка 102,0 выходом не бывает, позиция доходит до стопа
+    // trp off: the trail is not armed (a = 10⁶ thousandths of NATR) — a trade at 102.0 is not an exit, the position goes to the stop
     let mut off = ex.clone();
     off.trp = false;
     off.q_pct = 50;
@@ -5277,7 +5277,7 @@ fn trp_arms_the_trail_on_the_first_take_with_a_pullback_in_percent_of_the_entry_
         FillOpts::default(),
     );
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 60));
-    // стоп −4 % работает до первого тейка
+    // stop −4 % works until the first take
     ticks.truncate(2);
     ticks.push((25, 95.9, true));
     let out = sim_fill(
@@ -5317,9 +5317,9 @@ fn tpp_trp_keys_parse_validate_and_show_in_debug_only_when_on() {
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
 }
 
-// ───────────────────────── TK-677: доля второго лота (`w2`), вход за N тиков (`e2t`), общий стоп (`s2`) ─────────────────────────
+// ───────────────────────── TK-677: share of the second lot (`w2`), entry in N ticks (`e2t`), common stop (`s2`) ─────────────────────────
 
-/// Сценарий §13.19: лот 1 по 99,70 на сигнале, подход к 99,95 → лот 2, затем обвал до 85.
+/// Scenario §13.19: lot 1 at 99.70 at the signal, approach to 99.95 → lot 2, then a collapse to 85.
 const SPLIT_SCEN: [(i64, f64, bool); 5] = [
     (0, 99.6, false),
     (10_000, 99.7, false),
@@ -5355,15 +5355,15 @@ fn split_keys_parse_validate_and_default_params_string_unchanged() {
     assert!(exit_text(e).ends_with("w2_pct: 25, e2t: 1, s2: true }"));
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
     for bad in [
-        "w2=25",                  // доля без второго входа
-        "s2=1",                   // общий стоп без второго входа
-        "e2t=1",                  // без входа по ленте
-        "ew=100 e2t=1 e2=0.05",   // два правила второго входа
-        "ew=100 e2t=-1",          // отрицательные тики
-        "ew=100 e2=0.05 w2=0",    // доля вне [5, 95]
-        "ew=100 e2=0.05 w2=100",  // вся ставка во втором лоте — не две части
-        "ew=100 e2t=1 s2=1 sn=2", // общий стоп с NATR-стопом лота
-        "ew=100 e2t=1 xb=1",      // вход на пробой — одной ставкой
+        "w2=25",                  // share without a second entry
+        "s2=1",                   // common stop without a second entry
+        "e2t=1",                  // without entry by the tape
+        "ew=100 e2t=1 e2=0.05",   // two rules of the second entry
+        "ew=100 e2t=-1",          // negative ticks
+        "ew=100 e2=0.05 w2=0",    // share outside [5, 95]
+        "ew=100 e2=0.05 w2=100",  // the whole stake in the second lot — not two parts
+        "ew=100 e2t=1 s2=1 sn=2", // common stop with the NATR stop of the lot
+        "ew=100 e2t=1 xb=1",      // entry on breakout — by a single stake
     ] {
         assert!(parse_variant(&format!("x {bad}")).is_err(), "{bad}");
     }
@@ -5413,7 +5413,7 @@ fn w2_share_sizes_both_lots_and_lot1_alone_is_counted_at_its_share() {
     let fee = crate::lob::costs::leg_fee_bps(true) / 1e4;
     let want_fees = 500.0 * fee + 375.0 * (85.0 / 99.7) * fee + 125.0 * (85.0 / 99.95) * fee;
     assert!((t.fees - want_fees).abs() < 0.01, "комиссии {}", t.fees);
-    // уровень не достигнут (лот 1 закрыт стопом до подхода): сделка остаётся в счёте размером лота 1 — 375 $
+    // level not reached (lot 1 closed by the stop before the approach): the trade stays counted at the size of lot 1 — 375 $
     let r = w.run(&[
         (0, 99.6, false),
         (10_000, 99.7, false),
@@ -5432,12 +5432,12 @@ fn w2_share_sizes_both_lots_and_lot1_alone_is_counted_at_its_share() {
 fn e2t_second_lot_enters_n_ticks_before_level_and_is_rejected_without_tick() {
     let mut w = e2_world();
     w.ex.e2_pm = 0;
-    w.ex.e2t = 2; // тик 0,01 → L − d = 99,98
+    w.ex.e2t = 2; // tick 0.01 → L − d = 99.98
     let scen = [
         (0, 99.60, false),
-        (10_000, 99.70, false), // сигнал, лот 1
-        (20_000, 99.97, false), // 3 тика до уровня — рано
-        (30_000, 99.98, false), // 2 тика → лот 2
+        (10_000, 99.70, false), // signal, lot 1
+        (20_000, 99.97, false), // 3 ticks to the level — too early
+        (30_000, 99.98, false), // 2 ticks → lot 2
         (40_000, 85.0, true),
     ];
     let ex = w.ex.clone();
@@ -5445,13 +5445,13 @@ fn e2t_second_lot_enters_n_ticks_before_level_and_is_rejected_without_tick() {
     assert_eq!(r.lot2, [0, 1, 0, 0]);
     let l2 = r.trades[0].lot2.as_ref().expect("второй лот");
     assert_eq!((l2.entry_ms, l2.entry_px), (w.abs(30_004), px(99.98)));
-    // на 1 тике та же лента лот 2 не даёт: 99,98 < L − 0,01
+    // at 1 tick the same tape does not give lot 2: 99.98 < L − 0.01
     let mut ex1 = ex.clone();
     ex1.e2t = 1;
     let r = w.run_mk(&ex1, &scen, 0);
     assert_eq!(r.lot2, [0, 0, 1, 0]);
     assert!(r.trades[0].lot2.is_none());
-    // сделок до входа лота 1 меньше окна — тика нет: лот 2 — отказ, лот 1 остаётся в счёте
+    // fewer trades before the entry of lot 1 than the window — no tick: lot 2 is a rejection, lot 1 stays counted
     let r = w.run(&scen);
     assert_eq!((r.trades.len(), r.lot2), (1, [0, 0, 0, 1]));
 }
@@ -5462,7 +5462,7 @@ fn s2_common_stop_puts_lot2_hard_stop_at_lot1_stop_price() {
     let scen = [
         (0, 99.6, false),
         (10_000, 99.7, false),
-        (30_000, 99.95, false), // лот 2 по 99,95: свой стоп 5 % — 94,9525; стоп лота 1 — 94,715
+        (30_000, 99.95, false), // lot 2 at 99.95: its own stop 5 % — 94.9525; the stop of lot 1 — 94.715
         (40_000, 94.9, true),
         (50_000, 94.6, true),
     ];
@@ -5488,9 +5488,9 @@ fn s2_common_stop_puts_lot2_hard_stop_at_lot1_stop_price() {
     assert_eq!(sp, px(99.7) - px(99.7) / 20);
 }
 
-// ───────────── TK-688: вход одной лимиткой в N тиках от уровня (`e1t`, знак — сторона) ─────────────
+// ───────────── TK-688: entry by a single limit order within N ticks of the level (`e1t`, the sign is the side) ─────────────
 
-/// Решение `e1t` для сигнала на сделке `extra[0]` (1000 мс), уровень `lp` (рама), `ticks` тиков со знаком; тик 0,01 (`mk_fill`), заявка встаёт в 1004 мс.
+/// Decision `e1t` for the signal on trade `extra[0]` (1000 ms), level `lp` (frame), `ticks` signed ticks; tick 0.01 (`mk_fill`), the order is placed at 1004 ms.
 fn e1_run(extra: Vec<Tick>, side: Side, lp: i64, ticks: i64) -> EntryDec {
     let mut v = mk_fill();
     let k = v.len();
@@ -5512,12 +5512,12 @@ fn e1t_approach_limit_is_level_minus_n_ticks_armed_in_the_zone_and_filled_strict
         e.extend(tail);
         e1_run(e, Side::Long, px(100.0), ticks)
     };
-    // 2 тика: лимит 99,98; сделка 99,99 (зона p ≥ L − 2·тик) ставит заявку с 1014; сделка 99,97 после — заполняет по цене лимита
+    // 2 ticks: limit 99.98; trade 99.99 (zone p ≥ L − 2·tick) places the order from 1014; trade 99.97 after it — fills at the limit price
     assert_eq!(
         run(2, vec![et(1010, 99.99, false), et(1030, 99.97, true)]),
         fill(1030, 99.98)
     );
-    // сделка до конца задержки (1012 ≤ 1014) не заполняет; сделка на цене лимита (очередь впереди) — тоже
+    // a trade before the end of the latency (1012 ≤ 1014) does not fill; a trade at the limit price (queue ahead) — neither
     assert_eq!(
         run(
             2,
@@ -5533,16 +5533,16 @@ fn e1t_approach_limit_is_level_minus_n_ticks_armed_in_the_zone_and_filled_strict
         run(2, vec![et(1010, 99.99, false), et(1030, 99.98, true)]),
         rej(EntryRej::Unfilled)
     );
-    // цена не дошла до зоны: заявка выше рынка — не мейкер, не заполняется; нет заполнения и на сделках ниже лимита
+    // the price did not reach the zone: the order is above the market — not a maker, does not fill; no fill on trades below the limit either
     assert_eq!(
         run(2, vec![et(1010, 99.60, false), et(1020, 99.40, true)]),
         rej(EntryRej::Unfilled)
     );
-    // N задаёт цену лимита: 1 тик — 99,99, 3 тика — 99,97
+    // N sets the limit price: 1 tick — 99.99, 3 ticks — 99.97
     let tail = || vec![et(1010, 99.99, false), et(1030, 99.95, true)];
     assert_eq!(run(1, tail()), fill(1030, 99.99));
     assert_eq!(run(3, tail()), fill(1030, 99.97));
-    // рынок уже в зоне при постановке: заявка стоит с 1004
+    // the market is already in the zone at the setting: the order rests from 1004
     let r = e1_run(
         vec![et(1000, 99.99, false), et(1010, 99.97, true)],
         Side::Long,
@@ -5550,7 +5550,7 @@ fn e1t_approach_limit_is_level_minus_n_ticks_armed_in_the_zone_and_filled_strict
         2,
     );
     assert_eq!(r, fill(1010, 99.98));
-    // жизнь — до конца минуты, содержащей 1004
+    // lifetime — until the end of the minute containing 1004
     assert_eq!(
         run(2, vec![et(1010, 99.99, false), et(59_999, 99.90, true)]),
         fill(59_999, 99.98)
@@ -5585,7 +5585,7 @@ fn e1t_approach_is_cancelled_by_a_touch_of_the_level_only_before_the_fill() {
         fill(1030, 99.98),
         "касание после заполнения заявку не трогает"
     );
-    // последняя сделка стороны на уровне при постановке — уровень уже тронут
+    // the last trade of the side is at the level at the setting — the level has already been touched
     assert_eq!(
         e1_run(vec![et(1000, 100.00, false)], Side::Long, px(100.0), 2),
         rej(EntryRej::Touched)
@@ -5599,7 +5599,7 @@ fn e1t_beyond_limit_is_level_plus_n_ticks_armed_after_the_breakout_and_filled_on
         e.extend(tail);
         e1_run(e, Side::Long, px(100.0), ticks)
     };
-    // −1: лимит 100,01; касание уровня заявку не снимает; сделка 100,02 ставит её с 1024; возврат на 100,00 заполняет по 100,01
+    // −1: limit 100.01; a touch of the level does not cancel the order; trade 100.02 places it from 1024; the return to 100.00 fills at 100.01
     assert_eq!(
         run(
             -1,
@@ -5611,7 +5611,7 @@ fn e1t_beyond_limit_is_level_plus_n_ticks_armed_after_the_breakout_and_filled_on
         ),
         fill(1030, 100.01)
     );
-    // сделка на цене лимита не заполняет; цена не ушла за лимит — заявки нет
+    // a trade at the limit price does not fill; the price did not go beyond the limit — no order
     assert_eq!(
         run(-1, vec![et(1020, 100.02, false), et(1030, 100.01, true)]),
         rej(EntryRej::Unfilled)
@@ -5620,7 +5620,7 @@ fn e1t_beyond_limit_is_level_plus_n_ticks_armed_after_the_breakout_and_filled_on
         run(-1, vec![et(1010, 100.00, false), et(1020, 99.90, true)]),
         rej(EntryRej::Unfilled)
     );
-    // −2: лимит 100,02
+    // −2: limit 100.02
     assert_eq!(
         run(-2, vec![et(1020, 100.03, false), et(1030, 100.01, true)]),
         fill(1030, 100.02)
@@ -5629,7 +5629,7 @@ fn e1t_beyond_limit_is_level_plus_n_ticks_armed_after_the_breakout_and_filled_on
 
 #[test]
 fn e1t_short_mirrors_the_long_in_the_frame_on_both_sides_of_the_level() {
-    // шорт: уровень 98,00 (рама −98,00), сигнальная — продавец-тейкер 98,50; подход — сверху
+    // short: level 98.00 (frame −98.00), the signal trade — seller-taker 98.50; approach — from above
     let run = |ticks: i64, tail: Vec<Tick>| {
         let mut e = vec![et(1000, 98.50, true)];
         e.extend(tail);
@@ -5639,7 +5639,7 @@ fn e1t_short_mirrors_the_long_in_the_frame_on_both_sides_of_the_level() {
         ms: MK_DAY + off,
         p0: -px(price),
     };
-    // 2 тика: лимит 98,02 (зона 98,00 < p ≤ 98,02); цена выше лимита заполняет
+    // 2 ticks: limit 98.02 (zone 98.00 < p ≤ 98.02); a price above the limit fills
     assert_eq!(
         run(2, vec![et(1010, 98.02, false), et(1030, 98.03, false)]),
         short(1030, 98.02)
@@ -5655,7 +5655,7 @@ fn e1t_short_mirrors_the_long_in_the_frame_on_both_sides_of_the_level() {
         ),
         rej(EntryRej::Touched)
     );
-    // за уровнем (−1): лимит 97,99 — заявка после ухода цены ниже, заполняет возврат выше
+    // beyond the level (−1): limit 97.99 — the order after the price went below, a return above fills
     assert_eq!(
         run(
             -1,
@@ -5678,9 +5678,9 @@ fn e1t_run_is_one_maker_lot_without_slippage_and_counts_orders() {
     ex.e1t = 2;
     let crash = [
         (0, 99.60, false),
-        (10_000, 99.70, false), // сигнал
-        (10_100, 99.99, false), // зона L − 2·тик, заявка с 10 104
-        (10_200, 99.97, true),  // заполнение по 99,98
+        (10_000, 99.70, false), // signal
+        (10_100, 99.99, false), // zone L − 2·tick, order from 10 104
+        (10_200, 99.97, true),  // fill at 99.98
         (40_000, 85.0, true),
     ];
     let r = w.run_mk(&ex, &crash, 0);
@@ -5697,7 +5697,7 @@ fn e1t_run_is_one_maker_lot_without_slippage_and_counts_orders() {
         t.fees,
         want
     );
-    // не заполнилась / сорван уровень — отказы, уровень не потрачен
+    // not filled / level broken — rejections, the level is not spent
     let r = w.run_mk(
         &ex,
         &[
@@ -5719,7 +5719,7 @@ fn e1t_run_is_one_maker_lot_without_slippage_and_counts_orders() {
         0,
     );
     assert_eq!((r.mk, r.entry_rej[0].3), ([0, 0, 1], EntryRej::Touched));
-    // выключен: тейкер со своим проскальзыванием, счётчики заявок нулевые
+    // off: taker with its own slippage, the order counters are zero
     ex.e1t = 0;
     let r = w.run_mk(&ex, &crash, 0);
     let t = &r.trades[0];
@@ -5748,12 +5748,12 @@ fn e1t_key_parses_before_the_level_only_validates_and_keeps_the_params_string_at
     let (_, p) = parse_variant("x ew=100 e1t=2").expect("разбор");
     assert!(super::cli::reject_tick_only(&p, "x").is_err());
     for bad in [
-        "e1t=2",                // без входа по ленте
-        "ew=100 e1t=1 mk=1",    // два правила лимитного входа
-        "ew=100 e1t=1 ek=5",    // и подтверждения
-        "ew=100 e1t=1 xb=1",    // и пробоя
-        "ew=100 e1t=-1",        // за уровнем не регистрируется (В-178)
-        "ew=100 e1t=1 e2=0.05", // вся ставка одной заявкой
+        "e1t=2",                // without entry by the tape
+        "ew=100 e1t=1 mk=1",    // two rules of limit entry
+        "ew=100 e1t=1 ek=5",    // and confirmation
+        "ew=100 e1t=1 xb=1",    // and breakout
+        "ew=100 e1t=-1",        // beyond the level is not registered (В-178)
+        "ew=100 e1t=1 e2=0.05", // the whole stake by a single order
         "ew=100 e1t=1 e2t=1",
         "ew=100 e1t=2 w2=25",
         "ew=100 e1t=1001",
@@ -5786,10 +5786,10 @@ fn w2_67_and_70_are_accepted_by_both_second_entry_keys_and_split_the_stake() {
     }
 }
 
-// ───────────── TK-681: окно NATR 5 (`natr_p=5`), источник фильтра живости (`nf`), зона входа от волатильности (`ev/ea/el/eh`) ─────────────
+// ───────────── TK-681: NATR window 5 (`natr_p=5`), liveness filter source (`nf`), entry zone from volatility (`ev/ea/el/eh`) ─────────────
 
-/// Мир TK-681: ход цены +1 % на минуте `a` и возврат на `a + 1` (остальное — 90,0), минута `t1` — у уровня 100,025 (`o, h, l, c` = `q`).
-/// Реализованная волатильность окна с обеими минутами — 1,407 % (1_407_229 e8), с одной минутой возврата — 0,990 %.
+/// World TK-681: a price move of +1 % at minute `a` and a return at `a + 1` (the rest — 90.0), minute `t1` — at the level 100.025 (`o, h, l, c` = `q`).
+/// The realized volatility of the window with both minutes — 1.407 % (1_407_229 e8), with one return minute — 0.990 %.
 fn z_world(t1: usize, a: usize, q: (f64, f64, f64, f64)) -> Cols {
     let mut c = level_world();
     set(&mut c, a, 90.0, 90.9, 90.0, 90.9);
@@ -5818,7 +5818,7 @@ fn natr_window_5_is_allowed_for_the_pool_filter_only() {
         s.natr_for(5).expect("окно 5"),
         super::data::natr_series(&c, 5).as_slice()
     );
-    // NATR 5 на `t1 − 1`: (0,9 + 0,9) / 5 / 90 = 0,4 %; NATR 30 — 0,067 %
+    // NATR 5 at `t1 − 1`: (0.9 + 0.9) / 5 / 90 = 0.4 %; NATR 30 — 0.067 %
     let on = z_params("natr_p=5 natr_min=0.3");
     assert_eq!(cand_minutes(c.clone(), &on, Side::Long), vec![t1]);
     let base = z_params("natr_min=0.3");
@@ -5835,14 +5835,14 @@ fn natr_window_5_is_allowed_for_the_pool_filter_only() {
 fn nf_switches_the_liveness_filter_to_a_volatility_series_of_closed_minutes() {
     let t1 = BORN + 100;
     let c = z_world(t1, t1 - 3, Z_NEAR);
-    // порог 0,5 %: NATR 30 (0,067 %) не проходит, реализованная 5 минут (1,407 %) проходит
+    // threshold 0.5 %: NATR 30 (0.067 %) does not pass, the realized 5 minutes (1.407 %) passes
     assert!(cand_minutes(c.clone(), &z_params("natr_min=0.5"), Side::Long).is_empty());
     for nf in [5, 6, 7, 8] {
         let p = z_params(&format!("nf={nf} natr_min=0.5"));
         assert_eq!(cand_minutes(c.clone(), &p, Side::Long), vec![t1], "nf={nf}");
     }
     assert!(cand_minutes(c.clone(), &z_params("nf=5 natr_min=1.5"), Side::Long).is_empty());
-    // коды 1–4 — NATR: `nf=1` — тот же ряд, что `natr_p=5`
+    // codes 1–4 are NATR: `nf=1` is the same series as `natr_p=5`
     let a = cand_minutes(c.clone(), &z_params("nf=1 natr_min=0.3"), Side::Long);
     let b = cand_minutes(c.clone(), &z_params("natr_p=5 natr_min=0.3"), Side::Long);
     assert_eq!((a, b), (vec![t1], vec![t1]));
@@ -5856,27 +5856,27 @@ fn nf_switches_the_liveness_filter_to_a_volatility_series_of_closed_minutes() {
 #[test]
 fn nf_window_edges_and_no_lookahead() {
     let t1 = BORN + 100;
-    // окно 5 минут на `t1 − 1` — минуты `t1 − 5 … t1 − 1`: возврат на `t1 − 5` ещё в окне (0,990 %), на `t1 − 6` — уже нет
+    // 5-minute window at `t1 − 1` — minutes `t1 − 5 … t1 − 1`: the return at `t1 − 5` is still in the window (0.990 %), at `t1 − 6` — no longer
     let p5 = z_params("nf=5 natr_min=0.5");
     let inside = z_world(t1, t1 - 6, Z_NEAR);
     assert_eq!(cand_minutes(inside, &p5, Side::Long), vec![t1]);
     let outside = z_world(t1, t1 - 7, Z_NEAR);
     assert!(cand_minutes(outside.clone(), &p5, Side::Long).is_empty());
-    // тот же мир в окне 15 минут виден
+    // the same world is visible in the 15-minute window
     let p15 = z_params("nf=6 natr_min=0.5");
     assert_eq!(cand_minutes(outside.clone(), &p15, Side::Long), vec![t1]);
-    // скачок самой минуты `t1` (90 → 99,9) фильтр не читает: значение — закрытая минутка `t1 − 1`
+    // the jump of minute `t1` itself (90 → 99.9) is not read by the filter: the value is the closed minute bar `t1 − 1`
     let rv5 = sym(outside).vol_for(5).expect("rv5").to_vec();
     assert_eq!(rv5[t1 - 1], 0);
     assert!(rv5[t1] > 5_000_000);
 }
 
-/// TK-738: RV60 (`vol_for(8)`, доля цены ×1e8) на минуте `t`.
+/// TK-738: RV60 (`vol_for(8)`, a fraction of the price ×1e8) at minute `t`.
 fn rv60_at(c: &Cols, t: usize) -> i64 {
     i64::from(sym(c.clone()).vol_for(8).expect("rv60")[t])
 }
 
-/// Ключ `vx` в процентах цены для потолка в тысячных процента.
+/// Key `vx` in percent of the price for the cap in thousandths of a percent.
 fn vx_line(pm: i64) -> String {
     format!("natr_min=0 vx={}", pm as f64 / 1000.0)
 }
@@ -5887,7 +5887,7 @@ fn vx_caps_rv60_of_the_closed_minute_and_keys_off_change_nothing() {
     let c = z_world(t1, t1 - 3, Z_NEAR);
     let v = rv60_at(&c, t1 - 1);
     assert!(v > 0, "RV60 закрытой минутки есть: {v}");
-    // значение самой минуты `t1` (скачок 90 → 99,9) фильтр не читает: потолок чуть выше `V[t1−1]` её пропускает, хотя `V[t1]` выше потолка
+    // the filter does not read the value of minute `t1` itself (jump 90 → 99.9): a cap slightly above `V[t1−1]` lets it pass, although `V[t1]` is above the cap
     assert!(rv60_at(&c, t1) > v);
     let ceil_pm = (v + 999) / 1000;
     let floor_pm = v / 1000;
@@ -5907,7 +5907,7 @@ fn vx_caps_rv60_of_the_closed_minute_and_keys_off_change_nothing() {
     assert_eq!(at(ceil_pm + 500), off);
     assert!(at(floor_pm - 1).is_empty(), "потолок < V — кандидата нет");
     assert!(at(1).is_empty());
-    // зеркало: шорт
+    // mirror: short
     let m = mirror(&c, 200.0);
     let vm = rv60_at(&m, t1 - 1);
     assert_eq!(
@@ -5926,7 +5926,7 @@ fn vx_caps_rv60_of_the_closed_minute_and_keys_off_change_nothing() {
 fn vx_without_rv60_value_gives_no_candidate() {
     let t1 = BORN + 100;
     let mut c = z_world(t1, t1 - 3, Z_NEAR);
-    // 30 пустых минут в окне 60: годных доходностей меньше p / 2 → RV60 нет, RV5 (фильтр живости `nf=5`) есть
+    // 30 empty minutes in window 60: usable returns fewer than p / 2 → no RV60, RV5 (liveness filter `nf=5`) exists
     for m in t1 - 40..t1 - 10 {
         (c.o[m], c.h[m], c.l[m], c.c[m]) = (0, 0, 0, 0);
     }
@@ -5945,7 +5945,7 @@ fn vx_without_rv60_value_gives_no_candidate() {
 
 #[test]
 fn hour_window_passes_signal_minute_inclusive_start_exclusive_end_and_wraps() {
-    // t1 = BORN + 100 → минута суток 40 (00:40 UTC); минута `t1 − 1` — 00:39
+    // t1 = BORN + 100 → minute of the day 40 (00:40 UTC); minute `t1 − 1` — 00:39
     let t1 = BORN + 100;
     assert_eq!(t1 % 1440, 40);
     let c = z_world(t1, t1 - 3, Z_NEAR);
@@ -5963,21 +5963,21 @@ fn hour_window_passes_signal_minute_inclusive_start_exclusive_end_and_wraps() {
     assert_eq!(on("hr=0 hw=0.5"), none, "00:00–00:30");
     assert_eq!(on("hr=0.5 hw=1"), pass, "00:30–01:30");
     assert_eq!(on("hr=0.75 hw=1"), none, "00:45–01:45");
-    // границы: начало включено, конец исключён — по минуте сигнала `t`, не `t − 1`
+    // bounds: the start is included, the end is excluded — by the signal minute `t`, not `t − 1`
     assert_eq!(on("hr=0.6666667 hw=1"), pass, "окно с 00:40");
     assert_eq!(on("hr=0.6833333 hw=1"), none, "окно с 00:41");
     assert_eq!(on("hr=0 hw=0.6833333"), pass, "окно [00:00; 00:41)");
     assert_eq!(on("hr=0 hw=0.6666667"), none, "окно [00:00; 00:40)");
-    // заворот через полночь
+    // wrap-around past midnight
     assert_eq!(on("hr=22 hw=4"), pass, "22:00–02:00");
     assert_eq!(on("hr=22 hw=2"), none, "22:00–24:00");
     assert_eq!(on("hr=23 hw=1.6666667"), none, "[23:00; 00:40)");
     assert_eq!(on("hr=23 hw=1.6833333"), pass, "[23:00; 00:41)");
     assert_eq!(on("hr=1 hw=23"), none, "01:00–24:00");
-    // ширина 24 ч — все сутки, начало не важно
+    // width 24 h — the whole day, the start does not matter
     assert_eq!(on("hr=5 hw=24"), pass);
     assert_eq!(on("hr=0 hw=24"), pass);
-    // шорт — тот же час
+    // short — the same hour
     let m = mirror(&c, 200.0);
     let sh = |line: &str| {
         cand_minutes(
@@ -6014,14 +6014,14 @@ fn vx_hr_hw_parse_validate_and_defaults() {
             "{ok}"
         );
     }
-    // минутный движок (`signals::scan`) трёх ключей не считает — отказ; выключенные ключи проходят
+    // the minute engine (`signals::scan`) does not compute the three keys — rejection; disabled keys pass
     for line in ["x vx=0.8", "x hw=4", "x hr=2 hw=4"] {
         let (_, p) = super::params::parse_variant(line).expect("разбор");
         assert!(super::cli::reject_tick_only(&p, line).is_err(), "{line}");
     }
     let (_, off) = super::params::parse_variant("x vx=0 hw=0").expect("разбор");
     assert!(super::cli::reject_tick_only(&off, "x").is_ok());
-    // строка `params` (Debug) при выключенных ключах прежняя
+    // the `params` line (Debug) with disabled keys is as before
     assert!(!sig_text(&off.sig).contains("vx_pm"));
     assert!(!sig_text(&off.sig).contains("hw_min"));
     assert!(sig_text(&p).contains("vx_pm: 800") && sig_text(&p).contains("hw_min: 240"));
@@ -6041,7 +6041,7 @@ fn vx_hr_hw_share_level_state_and_group_equals_separate_passes() {
         "natr_min=0 vx=1000 hr=0 hw=1".to_string(),
     ];
     let ps: Vec<Params> = lines.iter().map(|l| z_params(l)).collect();
-    // состояние уровня от трёх ключей не зависит: все задания — одна группа
+    // the level state does not depend on the three keys: all jobs are one group
     let k0 = super::tick::level_state_key(&ps[0].sig);
     assert!(ps
         .iter()
@@ -6092,7 +6092,7 @@ fn zone_from_volatility_formula_clamp_and_track() {
         Some(500_000),
         "как раньше — не шире track"
     );
-    // ev = 0: прежняя зона `min(e, track)`, волатильность не читается
+    // ev = 0: the former zone `min(e, track)`, volatility is not read
     let b = z_params("").sig;
     assert_eq!(
         (b.zone_e8(-1), b.zone_e8(9_000_000)),
@@ -6105,20 +6105,20 @@ fn zone_from_volatility_formula_clamp_and_track() {
 fn zone_from_volatility_drives_candidates_and_tick_signals() {
     let t1 = BORN + 100;
     let day = t1 / 1440;
-    // минутка в 0,525 % под уровнем: постоянная зона 0,3 % кандидата не даёт
+    // a minute bar 0.525 % under the level: the constant zone 0.3 % gives no candidate
     let c = z_world(t1, t1 - 3, Z_FAR);
     assert!(cand_minutes(c.clone(), &z_params("natr_min=0"), Side::Long).is_empty());
-    // V = 1,407 % на `t1 − 1`: зона 0,5·V = 0,7036 % — кандидат есть; 0,2·V = 0,281 % — нет
+    // V = 1.407 % at `t1 − 1`: zone 0.5·V = 0.7036 % — there is a candidate; 0.2·V = 0.281 % — none
     let wide = z_params("natr_min=0 ev=5 ea=0.5");
     assert_eq!(cand_minutes(c.clone(), &wide, Side::Long), vec![t1]);
     let narrow = z_params("natr_min=0 ev=5 ea=0.2");
     assert!(cand_minutes(c.clone(), &narrow, Side::Long).is_empty());
-    // ход вышел из окна 5 минут: V = 0 → зона = el (0,05 %) — кандидата нет; в окне 15 минут — есть
+    // the move left the 5-minute window: V = 0 → zone = el (0.05 %) — no candidate; in the 15-minute window — there is one
     let old = z_world(t1, t1 - 7, Z_FAR);
     assert!(cand_minutes(old.clone(), &wide, Side::Long).is_empty());
     let wide15 = z_params("natr_min=0 ev=6 ea=0.5");
     assert_eq!(cand_minutes(old, &wide15, Side::Long), vec![t1]);
-    // сигнал по сделкам — в той же зоне: 99,30 (0,725 %) дальше зоны, 99,45 (0,575 %) — сигнал
+    // the signal by trades is in the same zone: 99.30 (0.725 %) is farther than the zone, 99.45 (0.575 %) — a signal
     let ticks = vec![
         tk(t1, 0, 99.25, false),
         tk(t1, 5_000, 99.30, false),
@@ -6186,7 +6186,7 @@ fn tk681_keys_default_off_validate_and_stay_out_of_fingerprints() {
             "{bad}"
         );
     }
-    // минутный движок ключи отвергает
+    // the minute engine rejects the keys
     for line in ["nf=5", "ev=5 ea=1"] {
         assert!(super::cli::reject_tick_only(&z_params(line), line).is_err());
     }
@@ -6196,30 +6196,30 @@ fn tk681_keys_default_off_validate_and_stay_out_of_fingerprints() {
 #[test]
 fn sm_floor_keeps_level_stops_away_from_entry() {
     let mut ex = ex_test();
-    // k = 0,25 NATR: 100,3 − 0,125 = 100,175 выше входа; sm = 0 — прежний зажим «вход − 1e-8»
+    // k = 0.25 NATR: 100.3 − 0.125 = 100.175 above the entry; sm = 0 — the former clamp «entry − 1e-8»
     ex.sl_m = 250;
     let t = || vec![(1100, 99.99, true), (1200, 99.81, true), (1300, 99.8, true)];
     let out = run_lc(t(), Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1100));
     assert_eq!(out.floor, [false, true]);
-    // sm = 0,2 %: стоп не ближе 99,8 — край: 99,81 не стоп, 99,8 стоп
+    // sm = 0.2 %: the stop is not closer than 99.8 — the edge: 99.81 is not a stop, 99.8 is a stop
     ex.sm_pm = 200;
     let out = run_lc(t(), Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.8)));
     assert_eq!(out.floor, [true, true]);
-    // форма ниже входа, но ближе sm (k = 0,7 → 99,95): сдвинута, прежний зажим не сработал бы
+    // the shape is below the entry but closer than sm (k = 0.7 → 99.95): shifted, the former clamp would not have triggered
     ex.sl_m = 700;
     let out = run_lc(t(), Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.floor, [true, false]);
-    // форма дальше sm (k = 1,5 → 99,55) не меняется
+    // the shape farther than sm (k = 1.5 → 99.55) does not change
     ex.sl_m = 1500;
     let far = vec![(1100, 99.8, true), (1200, 99.56, true), (1300, 99.55, true)];
     let out = run_lc(far, Side::Long, &ex, 100.3, 99.9);
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1300));
     assert_eq!(out.floor, [false, false]);
-    // потолок s: sm = 10 % дальше жёсткого стопа 5 % → стоп 95
+    // cap s: sm = 10 % is farther than the hard stop 5 % → stop 95
     ex.sl_m = 250;
     ex.sm_pm = 10_000;
     let out = run_lc(
@@ -6231,7 +6231,7 @@ fn sm_floor_keeps_level_stops_away_from_entry() {
     );
     assert_eq!((out.kind, out.exit_ms), (ExitKind::HardStop, 1200));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(95.0)));
-    // шорт зеркально: уровень 99,7, k = 0,25 → 99,825 ниже входа; sm = 0,2 % → стоп 100,2
+    // short mirrored: level 99.7, k = 0.25 → 99.825 below the entry; sm = 0.2 % → stop 100.2
     ex.sm_pm = 200;
     let t = vec![
         (1100, 100.01, false),
@@ -6247,7 +6247,7 @@ fn sm_floor_keeps_level_stops_away_from_entry() {
 #[test]
 fn sm_floor_applies_to_nx_and_cw() {
     let mut ex = ex_test();
-    // nx: k = 0,25 NATR → порог 100,175 выше входа; sm = 0 — выход первой же сделкой ниже входа
+    // nx: k = 0.25 NATR → threshold 100.175 above the entry; sm = 0 — exit on the very first trade below the entry
     ex.nx_m = 250;
     let t = || vec![(1100, 99.99, true), (1200, 99.81, true), (1300, 99.8, true)];
     let out = run_lc(t(), Side::Long, &ex, 100.3, 99.9);
@@ -6258,7 +6258,7 @@ fn sm_floor_applies_to_nx_and_cw() {
     assert_eq!((out.kind, out.exit_ms), (ExitKind::NoTouch, 1300));
     assert_eq!(out.legs.last().map(|l| l.px), Some(px(99.8)));
     assert_eq!(out.floor, [true, true]);
-    // cw: диапазон 99,95–100,5 (ширина 0,55 ∈ [0,5; 1,5]), отступ 0 → стоп 99,95; sm = 0,2 % → 99,8
+    // cw: range 99.95–100.5 (width 0.55 ∈ [0.5; 1.5]), offset 0 → stop 99.95; sm = 0.2 % → 99.8
     let mut ex = ex_test();
     ex.cs_w = 60;
     ex.cs_lo_m = 1000;
@@ -6291,13 +6291,13 @@ fn sm_key_default_off_validates_and_stays_out_of_fingerprint() {
             "{bad}"
         );
     }
-    // минутный движок ключ отвергает
+    // the minute engine rejects the key
     assert!(super::cli::reject_tick_only(&z_params("sl=1 sm=0.2"), "sl=1 sm=0.2").is_err());
 }
 
-// ───────────────────────── TK-679: приоритет кандидатов (`pr`, `pw`) ─────────────────────────
+// ───────────────────────── TK-679: priority of candidates (`pr`, `pw`) ─────────────────────────
 
-/// Три монеты с уровнем 100,0 и сигналом на минуте `t1`: BBB — выше NATR(30) и оборот за 15 минут, AAA — выше оборот за 60 минут, CCC — между ними.
+/// Three coins with the level 100.0 and a signal at minute `t1`: BBB has higher NATR(30) and 15-minute turnover, AAA has higher 60-minute turnover, CCC is between them.
 fn prio_world() -> E2World {
     let mut w = natr_world(false);
     w.ex.sn_m = 0;
@@ -6321,9 +6321,9 @@ fn prio_world() -> E2World {
     w
 }
 
-/// Портфель по сигналам монет мира `prio_world`: `sigs` — (монета, время сигнала в мс от начала минуты, расстояние до уровня); `touch` — монета,
-/// у которой через 800 мс после сигнала сделка дошла до уровня. Лента монеты: сделка-сигнал, сделка стороны через 900 мс, ещё одна на 12-й с,
-/// общий выбив на 60-й с.
+/// Portfolio by the signals of the coins of the world `prio_world`: `sigs` — (coin, signal time in ms from the start of the minute, distance to the level); `touch` — the coin
+/// whose trade reached the level 800 ms after the signal. The coin's tape: the signal trade, a trade of the side after 900 ms, another at the 12th s,
+/// common knockout at the 60th s.
 fn prio_run(
     w: &E2World,
     port: &super::params::PortCfg,
@@ -6429,7 +6429,7 @@ fn prio_values_come_from_closed_minutes_before_the_signal_minute() {
         "60 минут"
     );
     assert_eq!(prio_val(a, w.t1, 0), 0);
-    // минута сигнала в значение не входит
+    // the signal minute is not part of the value
     let mut c = flat(w.t1 + 10, 100.0);
     c.qv[w.t1] = 777;
     set(&mut c, w.t1, 99.5, 105.0, 95.0, 99.5);
@@ -6447,7 +6447,7 @@ fn prio_values_come_from_closed_minutes_before_the_signal_minute() {
 #[test]
 fn prio_window_ranks_two_candidates_for_the_last_slot_and_delays_the_entry() {
     let w = prio_world();
-    // AAA — сигнал на 10,0 с (ближе к уровню), BBB — на 10,5 с; одно место, окно 1 с: решение на 11,0 с, вход на 11,004 с
+    // AAA — signal at 10.0 s (closer to the level), BBB — at 10.5 s; one place, window 1 s: decision at 11.0 s, entry at 11.004 s
     let sigs = [(0u16, 10_000i64, 0u32), (1, 10_500, 5)];
     for (pr, win, changed) in [(0, 0u16, 0u64), (1, 1, 1), (2, 1, 1), (3, 0, 0)] {
         let port = port_with(&format!("ew=5 p=1 pw=1000 pr={pr}"));
@@ -6464,7 +6464,7 @@ fn prio_window_ranks_two_candidates_for_the_last_slot_and_delays_the_entry() {
         assert_eq!(r.rej, [0, 0, 0, 0, 1, 0], "pr={pr}: проигравший — потолок");
         assert_eq!(r.prio, [1, 1, changed, 1, 0, 0], "pr={pr}");
     }
-    // без окна — как было: первый по времени берёт место сразу, второй — потолок
+    // without a window — as before: the first by time takes the place at once, the second — the cap
     for line in ["ew=5 p=1", "ew=5 p=1 pr=1"] {
         let r = prio_run(&w, &port_with(line), &sigs, None);
         let t = &r.trades[0];
@@ -6489,7 +6489,7 @@ fn prio_window_opens_only_for_the_last_free_slot() {
         "два свободных места — вход сразу; последнее — через окно"
     );
     assert_eq!((r.rej, r.prio), ([0; 6], [1, 0, 0, 1, 0, 0]));
-    // при выключенных ключах результат тот же, что у базы
+    // with the keys off the result is the same as the base's
     let (r0, r1) = (
         prio_run(&w, &port_with("ew=5 p=3"), &sigs, None),
         prio_run(&w, &port_with("ew=5 p=3 pr=0 pw=0"), &sigs, None),
@@ -6502,11 +6502,11 @@ fn prio_window_opens_only_for_the_last_free_slot() {
 fn prio_window_drops_a_candidate_whose_level_was_reached_inside_the_window() {
     let w = prio_world();
     let sigs = [(0u16, 10_000i64, 0u32), (1, 10_500, 5)];
-    // окно 1 с: сделка BBB на уровне (11,3 с) — после конца окна (11,0 с), кандидату не мешает
+    // window 1 s: the trade of BBB at the level (11.3 s) is after the end of the window (11.0 s), it does not interfere with the candidate
     let port = port_with("ew=5 p=1 pw=1000 pr=1");
     let r = prio_run(&w, &port, &sigs, Some(1));
     assert_eq!((r.trades.len(), r.trades[0].sym), (1, 1));
-    // окно 2 с: та же сделка внутри (сигнал, T = 12,0 с] → BBB снят, место берёт AAA
+    // window 2 s: the same trade is inside (signal, T = 12.0 s] → BBB is removed, AAA takes the place
     let port = port_with("ew=5 p=1 pw=2000 pr=1");
     let r = prio_run(&w, &port, &sigs, Some(1));
     assert_eq!(r.trades.len(), 1);
@@ -6531,22 +6531,22 @@ fn prio_reorders_same_ms_signals_without_a_window_and_without_delay() {
     }
 }
 
-// TK-697 (банк № 9): тесты ключей `tn` / `tno` — отдельным файлом
+// TK-697 (bank № 9): tests of the keys `tn` / `tno` — in a separate file
 mod tn_tests;
 
-// TK-706: память исходов хода — отдельным файлом
+// TK-706: move-outcome memory — in a separate file
 mod memo_tests;
 
-// TK-787 (`rp`): касание внутри задержки сигнал → заполнение — отдельным файлом
+// TK-787 (`rp`): a touch within the signal → fill delay — in a separate file
 mod rp_tests;
 
-// ───────────────────────────── TK-683: группа заданий с одним состоянием уровня ─────────────────────────────
+// ───────────────────────────── TK-683: a group of jobs with one level state ─────────────────────────────
 
 #[test]
 fn candidates_group_equals_separate_passes() {
     use super::tick::level_state_key;
     let mut c = level_world();
-    // подходы к уровню 100 на разной глубине, оборот появляется с минуты BORN+61, затем ложный пробой с запретом
+    // approaches to the level 100 at different depths, turnover appears from minute BORN+61, then a false breakout with a ban
     set(&mut c, BORN + 60, 99.85, 99.95, 99.84, 99.90);
     set(&mut c, BORN + 61, 99.75, 99.80, 99.70, 99.75);
     c.qv[BORN + 61] = 1_000_000_000_000;
@@ -6623,7 +6623,7 @@ fn gcd_steps_file_roundtrip() {
     assert_eq!(GcdSteps::from_bytes(&empty.to_bytes()), Some(empty));
 }
 
-/// TK-683: сделка — 12 байт; `off` и `bm` возвращаются как положены, на краях суток тоже.
+/// TK-683: a trade is 12 bytes; `off` and `bm` are returned as they should be, at the day edges too.
 #[test]
 fn tick_is_12_bytes_and_keeps_off_and_bm() {
     assert_eq!(std::mem::size_of::<Tick>(), 12);
@@ -6638,55 +6638,55 @@ fn tick_is_12_bytes_and_keeps_off_and_bm() {
     assert_ne!(Tick::new(1, 5, false), Tick::new(1, 5, true));
 }
 
-// TK-743: журнал заявок сделки (`--keep-orders`) — отдельным файлом
+// TK-743: the order journal of a trade (`--keep-orders`) — in a separate file
 mod orders_tests;
 
-// TK-747: уровни без усреднения, закол, свежесть по владельцу (`lm`, `lz`, `fw`, `fz`) — отдельным файлом
+// TK-747: levels without averaging, zakol (a stab through the level), owner freshness (`lm`, `lz`, `fw`, `fz`) — in a separate file
 mod owner_tests;
 
-// TK-756: сжатие NATR (`nq`, `nr`, `nb`) вместо абсолютного порога — отдельным файлом
+// TK-756: NATR squeeze (`nq`, `nr`, `nb`) instead of the absolute threshold — in a separate file
 mod sq_tests;
 
-// TK-761: проторговка у уровня (`fq`, `fqb`) и резкий подход (`ra`, `raw`) — отдельным файлом
+// TK-761: consolidation at the level (`fq`, `fqb`) and a sharp approach (`ra`, `raw`) — in a separate file
 mod fq_tests;
 
-// TK-773b: наклонная линия на минутках (`jw`)
+// TK-773b: sloped line on minute bars (`jw`)
 mod jline_tests;
 
-// TK-799: адаптивный трейл (`tw`)
+// TK-799: adaptive trail (`tw`)
 mod tw_tests;
 
-// TK-800: сторона выхода (`xs`), верх зоны (`ez`), `rt` после тейка любого лота позиции (`rd`)
+// TK-800: exit side (`xs`), top of the zone (`ez`), `rt` after a take of any lot of the position (`rd`)
 mod tk800_tests;
 
-// TK-789: защиты от стопа 4 % (`lt`, `av`, `sx`)
+// TK-789: protections against the 4 % stop (`lt`, `av`, `sx`)
 mod tk789_tests;
 
-// TK-808 (`gk`): лесенка первой пачки — отдельным файлом
+// TK-808 (`gk`): first lot ladder — in a separate file
 mod flot_tests;
 
-// TK-808 (`pl`): место первой пачки внутри проторговки — отдельным файлом
+// TK-808 (`pl`): place of the first lot inside the consolidation — in a separate file
 mod place_tests;
 
-// TK-811: слабый пробой (закол каскада `kc`, нога с объёмом `ov`, пропуск / пометка `wm`) — отдельным файлом
+// TK-811: weak breakout (zakol of the cascade `kc`, leg with volume `ov`, skip / mark `wm`) — in a separate file
 mod weak_tests;
 
-// TK-813: развитие наклонки — бары линии `jt`, стоп первой пачки `ps`, доля второго лота на сигналах линии `jq`
+// TK-813: development of the sloped line — line bars `jt`, stop of the first lot `ps`, share of the second lot on line signals `jq`
 mod tk813_tests;
 
-// TK-814: форма пробоя линии — оборот 15 мин до пробоя `jv`, возраст линии `jn`, отвергнутая линия = зона `e`
+// TK-814: shape of the line breakout — turnover of the 15 min before the breakout `jv`, line age `jn`, a rejected line = zone `e`
 mod tk814_tests;
 
-// TK-815: вытягивание R:R — второй лот стоп-заявкой за уровнем `e2x`
+// TK-815: stretching R:R — the second lot by a stop order beyond the level `e2x`
 mod tk815_tests;
 
-// TK-825: внешние входы `--ext-entries` — строка файла как сигнал фазы 1, лонг и шорт зеркальны
+// TK-825: external entries `--ext-entries` — a file row as a phase 1 signal, long and short are mirrored
 mod ext_tests;
 
-// TK-827: управление позицией — цели и якоря трейла по круглым числам и уровням `rnt`, `rns`, `lvs`
+// TK-827: position management — targets and trail anchors by round numbers and levels `rnt`, `rns`, `lvs`
 mod tk827_tests;
 
-// TK-832: перепробой после закола — ключи `sw`, `swr`, `swd`, `swt`
+// TK-832: re-breakout after a zakol — keys `sw`, `swr`, `swd`, `swt`
 mod tk832_tests;
-// TK-834: срабатывание выхода по противоположной стороне `xc` и цена выхода к приходу заявки `xp`
+// TK-834: exit trigger by the opposite side `xc` and the exit price at the order's arrival `xp`
 mod tk834_tests;

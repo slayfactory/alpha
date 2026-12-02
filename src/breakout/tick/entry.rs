@@ -1,4 +1,4 @@
-//! Решения о входе тейкером: `entry_decision`, `entry_at*`, второй лот (`lot2_decision`), `ek` (TK-660), `xb`, `e1`, старый вход.
+//! Taker entry decisions: `entry_decision`, `entry_at*`, second lot (`lot2_decision`), `ek` (TK-660), `xb`, `e1`, old entry.
 
 use super::maker::minute_end;
 use super::plan::TickOut;
@@ -12,41 +12,41 @@ use crate::breakout::params::ExitCfg;
 use crate::breakout::trade::frac;
 use crate::breakout::Side;
 
-/// TK-800 (`rd`, D1): заполнение лота — (время входа, цена входа в раме, размер, цена общего стопа `s2`).
+/// TK-800 (`rd`, D1): lot fill — (entry time, entry price in the frame, size, price of the common stop `s2`).
 pub(super) type LotFill = (i64, i64, i64, Option<i64>);
 
-/// TK-800 (`rd`, D1): время первого исполненного тейка лота (`None` — лота нет или тейков не было).
+/// TK-800 (`rd`, D1): time of the first executed take of the lot (`None` — no lot or no takes).
 pub(super) fn first_take(t: Option<&TickOut>) -> Option<i64> {
     t.filter(|t| t.takes > 0)
         .and_then(|t| t.legs.first())
         .map(|l| l.ms)
 }
 
-/// Причина отказа входа по ленте (§13.16).
+/// Reason for the entry refusal by the tape (§13.16).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryRej {
-    /// Цена-заменитель уже за уровнем больше чем на X бп.
+    /// The proxy price is already beyond the level by more than X bps.
     Beyond,
-    /// Нет сделки стороны входа со временем ≤ `сигнал + lat` не старше W мс.
+    /// No trade of the entry side with time ≤ `сигнал + lat` not older than W ms.
     Stale,
-    /// §13.28 (`mk`): заявка мейкера не заполнилась до конца минуты.
+    /// §13.28 (`mk`): the maker order was not filled by the end of the minute.
     Unfilled,
-    /// §13.28 (`mk = 1`): до заполнения сделка дошла до уровня — заявка снята.
+    /// §13.28 (`mk = 1`): before the fill a trade reached the level — the order is cancelled.
     Touched,
-    /// §13.28 (`mk`): тик монеты нигде не определён (нет окна из ≥ 100 сделок).
+    /// §13.28 (`mk`): the price tick of the coin is not defined anywhere (no window of ≥ 100 trades).
     NoTick,
-    /// TK-660 (`ek`): порог E(k) на уровне или за ним уже при постановке — приказ не ставится.
+    /// TK-660 (`ek`): the threshold E(k) is at the level or beyond it already at setting — the order is not placed.
     NoRoom,
-    /// TK-800 (`ez`): цена-заменитель входа дальше верхнего края зоны сигнала — правило зоны вход не берёт.
+    /// TK-800 (`ez`): the entry proxy price is farther than the upper edge of the signal zone — the zone rule does not take the entry.
     Zone,
 }
 
-/// Решение о входе для сигнала (§13.16).
+/// Entry decision for a signal (§13.16).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryDec {
-    /// `ew = 0`: прежний вход — следующая сделка стороны (§13.2 п. 2).
+    /// `ew = 0`: old entry — the next trade of the side (§13.2 п. 2).
     Next,
-    /// Вход в момент `ms` по цене `p0` (рама).
+    /// Entry at moment `ms` at price `p0` (frame).
     Fill {
         ms: i64,
         p0: i64,
@@ -54,8 +54,8 @@ pub enum EntryDec {
     Reject(EntryRej),
 }
 
-/// Последняя сделка стороны входа (лонг — покупатель-тейкер, `bm = false`; шорт — `bm = true`) со временем ≤ `t_abs` (мс от
-/// 01.09) не старше `cap_ms`: (цена ×1e8, возраст мс). `ticks` — сутки `day`; при исчерпании суток в пределах возраста — предыдущие.
+/// The last trade of the entry side (long — buyer-taker, `bm = false`; short — `bm = true`) with time ≤ `t_abs` (ms from
+/// 01.09) not older than `cap_ms`: (price ×1e8, age in ms). `ticks` — day `day`; when the day is exhausted within the age — the previous ones.
 pub fn tape_last_side(
     src: &dyn TradeSrc,
     name: &str,
@@ -89,8 +89,8 @@ pub fn tape_last_side(
     None
 }
 
-/// §13.16: вход по ленте «как на момент сигнала + `lat`»: цена-заменитель — последняя сделка стороны ≤ `T` не старше W; за уровнем
-/// больше чем на X бп — отказ; TK-800 (`ez`) — проверка верха зоны (`zone_top`). Простой вход лота 1 (`run_tick`, без `mk`/`ek`/`xb`).
+/// §13.16: entry by the tape «as at the signal moment + `lat`»: proxy price — the last trade of the side ≤ `T` not older than W; beyond the level
+/// by more than X bps — refusal; TK-800 (`ez`) — check of the zone top (`zone_top`). Plain entry of lot 1 (`run_tick`, without `mk`/`ek`/`xb`).
 pub fn entry_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -98,7 +98,7 @@ pub fn entry_decision(
     sig: &TSig,
     ex: &ExitCfg,
 ) -> EntryDec {
-    // TK-832 (`swb`, PS-1136): сигнал пробоя `E` рождённого уровня — рыночная заявка бота приходит через `lat` мс после сделки срабатывания, цена — последняя сделка стороны ≤ прихода (`ew`), без отказа `Beyond`
+    // TK-832 (`swb`, PS-1136): breakout signal `E` of the born level — the bot's market order arrives `lat` ms after the trigger trade, the price — the last trade of the side ≤ the arrival (`ew`), without the `Beyond` refusal
     if sig.sw.brk != 0 {
         return if ex.tape_entry() {
             entry_at_ex(
@@ -119,8 +119,8 @@ pub fn entry_decision(
     zone_top(src, sym, side, sig, ex, sig.ms + ex.lat_ms, dec)
 }
 
-/// §13.16 без проверки верха зоны: опора `ek`/`xb` (момент и цена постановки приказа). TK-800: пути `ek`/`xb` верх зоны не проверяют
-/// ни на опоре, ни на настоящем входе (`ez` для них не действует, `config_tips.json`).
+/// §13.16 without the zone-top check: the anchor of `ek`/`xb` (moment and price of setting the order). TK-800: the `ek`/`xb` paths do not check the zone top
+/// neither at the anchor nor at the real entry (`ez` does not apply to them, `config_tips.json`).
 fn entry_anchor(src: &dyn TradeSrc, sym: &Sym, side: Side, sig: &TSig, ex: &ExitCfg) -> EntryDec {
     if !ex.tape_entry() {
         return EntryDec::Next;
@@ -129,11 +129,11 @@ fn entry_anchor(src: &dyn TradeSrc, sym: &Sym, side: Side, sig: &TSig, ex: &Exit
     entry_at(src, sym, side, usize::from(sig.day), t, sig.lp, ex)
 }
 
-/// TK-800 (`ez`, верх зоны): вход лота 1 сигнала зоны по цене `p0` (рама), чьё расстояние от уровня `(lp − p0)/|lp|` (×1e8, как у `first_signal`) больше ширины зоны
-/// сигнала `TSig::zone` (у шорта: цена-заменитель выше `L·(1 + e)`). `ez = 1` — отказ `Zone`; `ez = 2` — цена-заменитель устарела: вход по первой сделке стороны
-/// входа со временем ≥ `t` (приход заявки; заменитель бида/аска в момент прихода — без потолка по времени, как у `xs`; `ew` — только возраст
-/// заменителя назад, §13.16), если её цена в зоне и не за уровнем больше X (`ex`); иначе отказ `Zone` / `Beyond`.
-/// Сигнал линии и сигнал без ширины зоны не проверяются.
+/// TK-800 (`ez`, zone top): entry of lot 1 of a zone signal at price `p0` (frame) whose distance from the level `(lp − p0)/|lp|` (×1e8, as in `first_signal`) is greater than the zone width
+/// of the signal `TSig::zone` (for a short: the proxy price above `L·(1 + e)`). `ez = 1` — refusal `Zone`; `ez = 2` — the proxy price is stale: entry at the first trade of the side of
+/// entry with time ≥ `t` (arrival of the order; the bid/ask proxy at the moment of arrival — no time cap, as in `xs`; `ew` — only the age
+/// of the proxy backwards, §13.16), if its price is in the zone and not beyond the level by more than X (`ex`); otherwise refusal `Zone` / `Beyond`.
+/// A line signal and a signal without a zone width are not checked.
 #[allow(clippy::too_many_arguments)]
 pub fn zone_top(
     src: &dyn TradeSrc,
@@ -181,8 +181,8 @@ pub fn zone_top(
     }
 }
 
-/// Вход по ленте на момент `t` (мс от 01.09; сутки файла — `day`) при цене уровня `lp` (рама): цена-заменитель — последняя сделка
-/// стороны ≤ `t` не старше W; за уровнем больше чем на X бп — отказ.
+/// Entry by the tape at moment `t` (ms from 01.09; day of the file — `day`) at level price `lp` (frame): proxy price — the last trade
+/// of the side ≤ `t` not older than W; beyond the level by more than X bps — refusal.
 pub fn entry_at(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -195,7 +195,7 @@ pub fn entry_at(
     entry_at_ex(src, sym, side, day, t, lp, ex, true)
 }
 
-/// `entry_at` с выключаемой проверкой «за уровнем — отказ» (`check_beyond = false` — вход за уровнем, TK-669 `xb`).
+/// `entry_at` with a switchable check «beyond the level — refusal» (`check_beyond = false` — entry beyond the level, TK-669 `xb`).
 #[allow(clippy::too_many_arguments)]
 pub fn entry_at_ex(
     src: &dyn TradeSrc,
@@ -229,26 +229,26 @@ pub fn entry_at_ex(
     EntryDec::Fill { ms: t, p0: p }
 }
 
-/// Решение о втором лоте (§13.19, `e2`).
+/// Decision on the second lot (§13.19, `e2`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lot2Dec {
-    /// Лот 2 входит в `ms` по цене `p0` (рама); `immediate` — цена лота 1 уже в пределах d, вход в тот же момент по той же цене.
+    /// Lot 2 enters at `ms` at price `p0` (frame); `immediate` — the price of lot 1 is already within d, entry at the same moment at the same price.
     Fill { ms: i64, p0: i64, immediate: bool },
-    /// Лот 1 закрыт к моменту входа / цена пересекла уровень раньше, чем подошла на d.
+    /// Lot 1 is closed by the moment of entry / the price crossed the level earlier than it came within d.
     Cancel,
-    /// Цена-заменитель лота 2 за уровнем или ленты нет — отказ (как у лота 1).
+    /// The proxy price of lot 2 is beyond the level or there is no tape — refusal (as for lot 1).
     Reject,
 }
 
-/// Расстояние второго входа `e2` от уровня `lp` в единицах цены.
+/// Distance of the second entry `e2` from level `lp` in price units.
 pub fn lot2_dist(lp: i64, e2_pm: i64) -> i64 {
     (i128::from(lp.abs()) * i128::from(e2_pm) / 100_000) as i64
 }
 
-/// Второй лот (§13.19): рыночный вход, когда цена подошла к уровню ближе `d` единиц цены (`p ≥ L − d`; `e2` — `lot2_dist`, TK-677 `e2t` — `N·тик`) и ещё
-/// не пересекла (`p < L`), пока лот 1 открыт. `lot1` — (время входа, цена без проскальзывания) лота 1, `lot1_exit_ms` — время его выхода.
-/// Второй и третий элементы — пометка для журнала заявок (TK-743): момент события и его причина — срабатывание условия входа (исполнение / отказ), снятие заявки
-/// (лот 1 закрыт / цена дошла до уровня раньше подхода на `d`). Лимитный вход лота 2 — `lot2_decision_mk`.
+/// Second lot (§13.19): market entry when the price has come closer to the level than `d` price units (`p ≥ L − d`; `e2` — `lot2_dist`, TK-677 `e2t` — `N·тик`) and has not
+/// yet crossed it (`p < L`), while lot 1 is open. `lot1` — (entry time, price without slippage) of lot 1, `lot1_exit_ms` — the time of its exit.
+/// The second and third elements — a mark for the order log (TK-743): the moment of the event and its cause — the entry condition fired (execution / refusal), the order cancelled
+/// (lot 1 closed / the price reached the level before approaching within `d`). Limit entry of lot 2 — `lot2_decision_mk`.
 #[allow(clippy::too_many_arguments)]
 pub fn lot2_decision(
     src: &dyn TradeSrc,
@@ -315,9 +315,9 @@ pub fn lot2_decision(
     (Lot2Dec::Cancel, lot1_exit_ms, "lot 1 closed first")
 }
 
-/// TK-815 (`e2x`): второй лот — стоп-заявка за уровнем (вместо лимитки `lot2_decision`): рыночный вход по ленте, когда сделка (любой стороны) прошла за уровень
-/// на `dx` единиц цены (`p ≥ L + dx`, рама), пока лот 1 открыт. Пересечение уровня не снимает заявку — оно условие срабатывания; не дошла до `L + dx` — лота 2 нет
-/// (`Cancel`, лот 1 закрыт раньше). Вход — `entry_at_ex` без проверки «за уровнем» (как `xb`): лот входит за уровнем по построению.
+/// TK-815 (`e2x`): second lot — a stop order beyond the level (instead of the limit order `lot2_decision`): market entry by the tape when a trade (of any side) went beyond the level
+/// by `dx` price units (`p ≥ L + dx`, frame), while lot 1 is open. Crossing the level does not cancel the order — it is the trigger condition; not reaching `L + dx` — no lot 2
+/// (`Cancel`, lot 1 closed earlier). Entry — `entry_at_ex` without the check «beyond the level» (as `xb`): the lot enters beyond the level by construction.
 #[allow(clippy::too_many_arguments)]
 pub fn lot2x_decision(
     src: &dyn TradeSrc,
@@ -385,18 +385,18 @@ pub fn lot2x_decision(
     (Lot2Dec::Cancel, lot1_exit_ms, "lot 1 closed first")
 }
 
-// ───────────────────────────── TK-660: вход по подтверждению E(k), опция `ek` ─────────────────────────────
+// ───────────────────────────── TK-660: entry on E(k) confirmation, option `ek` ─────────────────────────────
 
-/// TK-660 (`ek`): приказ E(k) живёт столько от `сигнал + lat`, мс (60 мин, как повтор TK-617 / §13.55).
+/// TK-660 (`ek`): the E(k) order lives this long from `сигнал + lat`, ms (60 min, as the TK-617 repeat / §13.55).
 pub const EK_EXPIRY_MS: i64 = 3_600_000;
 
-/// TK-660 (`ek`): вход по подтверждению E(k), обе стороны в раме. Опора `p_ref` — вход по ленте §13.16 на `сигнал + lat`
-/// (`entry_anchor`, без верха зоны; её отказ — отказ сигнала, приказа нет, второй элемент `None`). Порог рамы `p_ref + k·|p_ref|/10⁴` (лонг — рост
-/// на k бп, шорт — падение) не ниже уровня ни при одной цене `p < L` — приказ не ставится (`NoRoom`, без занятости). Иначе приказ
-/// живёт с `сигнал + lat`: первая сделка ленты (любой стороны) на уровне или за ним (`p ≥ L`) — снят (`Touched`); первая сделка с
-/// ценой у порога или дальше — срабатывание; не сработал за `EK_EXPIRY_MS` — снят (`Unfilled`);
-/// сработал в `ms` — рыночный вход по ленте §13.16 на `ms + lat` (`entry_at`; отказ — `Stale` / `Beyond`). Второй элемент —
-/// момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick`).
+/// TK-660 (`ek`): entry on E(k) confirmation, both sides in the frame. The anchor `p_ref` — tape entry §13.16 at `сигнал + lat`
+/// (`entry_anchor`, without the zone top; its refusal is the refusal of the signal, no order, the second element `None`). Frame threshold `p_ref + k·|p_ref|/10⁴` (long — a rise
+/// by k bps, short — a fall) not below the level at any price `p < L` — the order is not placed (`NoRoom`, no occupancy). Otherwise the order
+/// lives from `сигнал + lat`: the first trade of the tape (of any side) at the level or beyond it (`p ≥ L`) — cancelled (`Touched`); the first trade with
+/// a price at the threshold or farther — trigger; not triggered within `EK_EXPIRY_MS` — cancelled (`Unfilled`);
+/// triggered at `ms` — market entry by the tape §13.16 at `ms + lat` (`entry_at`; refusal — `Stale` / `Beyond`). The second element —
+/// the moment the order is cancelled / executed (occupancy of the coin and of the portfolio slot up to it, `run_tick`).
 pub fn ek_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -437,12 +437,12 @@ pub fn ek_decision(
     (EntryDec::Reject(EntryRej::Unfilled), Some(until))
 }
 
-/// TK-669 (`xb`): вход за уровнем, обе стороны в раме. Опора и срок — как у `ek`: вход по ленте §13.16 на `сигнал + lat` (`entry_anchor`, без верха зоны; её
-/// отказ — отказ сигнала, приказа нет, второй элемент `None`), приказ живёт `EK_EXPIRY_MS` с этого момента. Порог рамы
-/// `T = lp + |lp|·NATR·xb/10³` (`natr_e8` — NATR выхода на сигнале, `xb_m` — X в тысячных NATR): первая сделка ленты (любой стороны) позже
-/// момента опоры с ценой `p ≥ T` — срабатывание в `ms`; вход — рыночный по ленте §13.16 на `ms + lat` (`entry_at_ex` без проверки «за уровнем»;
-/// отказ — `Stale`). Не сработал за срок — `Unfilled`. Отмены «коснулась уровня» нет: цена пересекает уровень до порога по построению.
-/// Второй элемент — момент снятия / исполнения приказа (занятость монеты и места в портфеле до него, `run_tick`).
+/// TK-669 (`xb`): entry beyond the level, both sides in the frame. The anchor and the deadline — as for `ek`: tape entry §13.16 at `сигнал + lat` (`entry_anchor`, without the zone top; its
+/// refusal is the refusal of the signal, no order, the second element `None`), the order lives `EK_EXPIRY_MS` from this moment. Frame threshold
+/// `T = lp + |lp|·NATR·xb/10³` (`natr_e8` — NATR of the exit at the signal, `xb_m` — X in thousandths of NATR): the first trade of the tape (of any side) later than the
+/// anchor moment with price `p ≥ T` — trigger at `ms`; entry — market by the tape §13.16 at `ms + lat` (`entry_at_ex` without the check «beyond the level»;
+/// refusal — `Stale`). Not triggered within the deadline — `Unfilled`. There is no cancellation «touched the level»: the price crosses the level before the threshold by construction.
+/// The second element — the moment the order is cancelled / executed (occupancy of the coin and of the portfolio slot up to it, `run_tick`).
 pub fn xb_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -486,14 +486,14 @@ pub fn xb_decision(
     (EntryDec::Reject(EntryRej::Unfilled), Some(until))
 }
 
-/// TK-688 (`e1t`): вся ставка одной лимитной заявкой в `|ticks|` тиков от уровня; `ticks` со знаком: > 0 — со стороны подхода (лимит `L − ticks·тик`
-/// в раме), < 0 — за уровнем (лимит `L + |ticks|·тик`). Заявка встаёт в `сигнал + lat` и живёт до конца минуты этого момента (как `mk`); допуск по
-/// ленте и тик — как у `mk_order` (`Stale` / `Beyond` / `NoTick`). Цена — уровень, округлённый вниз на сетку заменителя (как mk2), минус `ticks·тик`.
-/// В книге заявка стоит, только пока рынок не ниже лимита (зона как у `e2t`: `p ≥ L − N·тик`; лимитная покупка выше рынка исполнилась бы сразу
-/// как тейкер — мейкером она не была бы): последняя сделка стороны ≥ лимита — со времени постановки, иначе — с первой сделки `p ≥ лимит` плюс `lat`.
-/// Заполняет первая сделка строго позже этого момента строго ниже лимита (сделка на цене лимита — очередь впереди — не заполняет), по цене лимита.
-/// Со стороны подхода сделка `p ≥ L` до заполнения снимает заявку (`Touched`; последняя сделка стороны ≥ L при постановке — тоже); за уровнем снятия
-/// касанием нет: заявка встаёт после пробоя на `|ticks|` тиков и заполняется возвратом цены ниже лимита (ретест), как mk2 со сдвигом.
+/// TK-688 (`e1t`): the whole stake as one limit order `|ticks|` price ticks from the level; `ticks` signed: > 0 — from the approach side (limit `L − ticks·тик`
+/// in the frame), < 0 — beyond the level (limit `L + |ticks|·тик`). The order is set at `сигнал + lat` and lives until the end of the minute of that moment (as `mk`); the tape tolerance
+/// and the price tick — as in `mk_order` (`Stale` / `Beyond` / `NoTick`). The price — the level rounded down to the proxy grid (as mk2), minus `ticks·тик`.
+/// In the book the order stands only while the market is not below the limit (the zone as for `e2t`: `p ≥ L − N·тик`; a limit buy order above the market would have been executed at once
+/// as a taker — it would not have been a maker): the last trade of the side ≥ the limit — from the setting time, otherwise — from the first trade `p ≥ лимит` plus `lat`.
+/// It is filled by the first trade strictly later than this moment strictly below the limit (a trade at the limit price — the queue is ahead — does not fill), at the limit price.
+/// From the approach side a trade `p ≥ L` before the fill cancels the order (`Touched`; the last trade of the side ≥ L at setting does too); beyond the level there is no cancellation
+/// by touch: the order is set after the breakout by `|ticks|` price ticks and filled by the price returning below the limit (retest), like mk2 with a shift.
 pub fn e1_decision(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -545,8 +545,8 @@ pub fn e1_decision(
     EntryDec::Reject(EntryRej::Unfilled)
 }
 
-/// Вход прежней модели для сигнала (§13.2 п. 2): (время, цена ×1e8 без проскальзывания) первой сделки стороны со временем
-/// ≥ `сигнал + lat` после сигнальной; справочно для сравнения с §13.16.
+/// Entry of the old model for a signal (§13.2 п. 2): (time, price ×1e8 without slippage) of the first trade of the side with time
+/// ≥ `сигнал + lat` after the signal one; for reference, to compare with §13.16.
 pub fn old_entry(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -564,7 +564,7 @@ pub fn old_entry(
     None
 }
 
-/// Цена входа прежней модели с проскальзыванием (`px` — настоящая цена сделки, ×1e8).
+/// Entry price of the old model with slippage (`px` — the real trade price, ×1e8).
 pub(super) fn with_slip(side: Side, px: i64, slip_bps: i64) -> i64 {
     let p0 = side.s() * px;
     side.s() * (p0 + frac(p0.abs(), slip_bps, 10_000))

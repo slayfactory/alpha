@@ -1,7 +1,7 @@
-//! TK-776 S0: стратегия графом блоков (`graph.json` v1, `docs/findings/p42-graph-v1-2026-11-29.md`).
+//! TK-776 S0: the strategy as a block graph (`graph.json` v1, `docs/findings/p42-graph-v1-2026-11-29.md`).
 //!
-//! Граф v1 — те же ключи строки варианта (`params::Params::set`), разложенные по макроблокам; опускание (`lower`) даёт тот же
-//! `Params`, что строка ключей; выгрузка (`export`) — обратный путь. Всё — до цикла событий: на событие ничего нового.
+//! Graph v1 — the same keys of the variant line (`params::Params::set`), laid out over macro-blocks; lowering (`lower`) gives the same
+//! `Params` as the key line; export (`export`) is the reverse path. All of it — before the event loop: nothing new per event.
 
 use super::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
 use super::params::{parse_col, Params, UNIT_KEYS};
@@ -11,26 +11,26 @@ use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Как значение ключа пишется в граф (единицы — те же, что в строке ключей).
+/// How a key's value is written into the graph (the units are the same as in the key line).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Ty {
-    /// целое (`f.round()`): счётчики, минуты, мс, коды
+    /// integer (`f.round()`): counters, minutes, ms, codes
     Int,
-    /// флаг 0/1
+    /// flag 0/1
     Flag,
-    /// дробное, хранится ×1000 (`pm`): проценты, кратные NATR
+    /// fractional, stored ×1000 (`pm`): percents, multiples of NATR
     Milli,
-    /// миллионы $ оборота (`t1h`, `t24`)
+    /// millions of $ of turnover (`t1h`, `t24`)
     Musd,
-    /// часы → минуты (`fh`, `hr`, `hw`)
+    /// hours → minutes (`fh`, `hr`, `hw`)
     Hour,
-    /// строка (`fa`)
+    /// string (`fa`)
     Str,
     /// `"lo"` / `"hi"` / null (`fo`)
     LoHi,
-    /// число или null (`fv`)
+    /// a number or null (`fv`)
     OptNum,
-    /// TK-776 V1: источник `vol` текстом (`natr30`, `atrw30`, `bbw20k2`, `rng60`) или null (`ug`, `ue`)
+    /// TK-776 V1: the `vol` source as text (`natr30`, `atrw30`, `bbw20k2`, `rng60`) or null (`ug`, `ue`)
     Spec,
 }
 
@@ -54,7 +54,7 @@ impl Layer {
 pub struct Block {
     pub kind: &'static str,
     pub layer: Layer,
-    /// провода выгрузки (только для рисования в S0)
+    /// export wires (for drawing only in S0)
     inp: &'static [&'static str],
     keys: &'static [(&'static str, Ty)],
 }
@@ -65,7 +65,7 @@ const SENS: &[&str] = &[
     "live", "squeeze", "hours", "zone", "fresh", "consol", "approach", "weak", "feature",
 ];
 
-/// Макроблоки v1: каждый ключ `Params::set` — ровно в одном блоке (тест `every_set_key_is_in_one_block`).
+/// V1 macro-blocks: each `Params::set` key is in exactly one block (test `every_set_key_is_in_one_block`).
 pub const BLOCKS: &[Block] = &[
     Block {
         kind: "levels",
@@ -190,7 +190,7 @@ pub const BLOCKS: &[Block] = &[
         inp: &["levels"],
         keys: &[("ap", Int), ("ra", Milli), ("raw", Int)],
     },
-    // TK-811: слабый пробой — закол каскада и нога с объёмом
+    // TK-811: weak breakout — the cascade zakol (a stab through the level) and the leg with volume
     Block {
         kind: "weak",
         layer: Layer::Sens,
@@ -268,7 +268,7 @@ pub const BLOCKS: &[Block] = &[
             ("jm", Int),
         ],
     },
-    // TK-808: место первой пачки и лесенка первой пачки
+    // TK-808: the place of the first lot and the ladder of the first lot
     Block {
         kind: "first_lot",
         layer: Layer::Act,
@@ -447,7 +447,7 @@ fn hour(min: i64) -> Value {
     Value::from(min as f64 / 60.0)
 }
 
-/// Значение ключа в единицах строки ключей (обратное `Params::set`).
+/// The key's value in key-line units (the inverse of `Params::set`).
 fn get(p: &Params, key: &str) -> Result<Value> {
     let (s, l, x, o) = (&p.sig, &p.sig.lv, &p.exit, &p.port);
     Ok(match key {
@@ -659,7 +659,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "xb" => milli(p.xb),
         "ug" => s.ug.map_or(Value::Null, |u| Value::from(u.to_string())),
         "ue" => x.ue.map_or(Value::Null, |u| Value::from(u.to_string())),
-        // TK-776 V3: единицы механик выхода и источники гнёзд `slope`, `vx`, `prio`
+        // TK-776 V3: units of the exit mechanics and the sources of the sockets `slope`, `vx`, `prio`
         "ulsl" => spec(s.lv.ulsl),
         "uvx" => spec(s.uvx),
         "upr" => spec(o.upr),
@@ -673,7 +673,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
     })
 }
 
-/// Значение блока → текст для `Params::set`; `None` — ключ не задан (null у `fo`/`fv`).
+/// A block value → text for `Params::set`; `None` — the key is not set (null for `fo`/`fv`).
 fn val_text(kind: &str, key: &str, ty: Ty, v: &Value) -> Result<Option<String>> {
     let bad = || format!("граф: {kind}.{key} — значение {v} не того типа ({ty:?})");
     Ok(match (ty, v) {
@@ -681,7 +681,7 @@ fn val_text(kind: &str, key: &str, ty: Ty, v: &Value) -> Result<Option<String>> 
         (LoHi, Value::String(s)) if s == "lo" || s == "hi" => Some(s.clone()),
         (LoHi | OptNum | Spec, Value::Null) => None,
         (Spec, Value::String(s)) => Some(s.clone()),
-        // TK-776 V3: `ev`/`vs`/`vz` — код или текст источника
+        // TK-776 V3: `ev`/`vs`/`vz` — a code or the source text
         (Int, Value::String(s)) if matches!(key, "ev" | "vs" | "vz") => Some(s.clone()),
         (Flag, Value::Bool(b)) => Some(if *b { "1" } else { "0" }.to_string()),
         (Int | Flag | Milli | Musd | Hour | OptNum, Value::Number(n)) => Some(n.to_string()),
@@ -693,12 +693,12 @@ fn block_of(kind: &str) -> Option<&'static Block> {
     BLOCKS.iter().find(|b| b.kind == kind)
 }
 
-/// Граф → `Params`: v1 — база `Params::base()`, ключи блоков поверх, без `validate` (его делает строка варианта поверх графа); v2 — `v2::lower`.
+/// Graph → `Params`: v1 — base `Params::base()`, the blocks' keys on top, without `validate` (the variant line over the graph does it); v2 — `v2::lower`.
 pub fn lower(g: &Value) -> Result<Params> {
     let Some(top) = g.as_object() else {
         bail!("граф: ожидался объект JSON");
     };
-    // TK-776 V2: блоки и провода (`graph/v2.rs`)
+    // TK-776 V2: blocks and wires (`graph/v2.rs`)
     if top.get("v").and_then(Value::as_u64) == Some(2) {
         return v2::lower(g);
     }
@@ -732,19 +732,19 @@ pub fn lower(g: &Value) -> Result<Params> {
     Ok(p)
 }
 
-/// TK-776 V1 (arch-776v3 §4.6, граф v1): источники `vol` — блоки слоя `ind` вида `vol.*` (несколько, разные id; ключей не пишут):
+/// TK-776 V1 (arch-776v3 §4.6, graph v1): `vol` sources — blocks of the `ind` layer of kind `vol.*` (several, with different ids; they write no keys):
 /// `vol.natr {p}`, `vol.rv {p}`, `vol.atrw {p}`, `vol.bbw {n, k}`, `vol.rng {n}`.
 pub const VOL_KINDS: &[&str] = &["vol.natr", "vol.rv", "vol.atrw", "vol.bbw", "vol.rng"];
 
-/// Гнёзда единицы `in: {"unit": "<id источника vol>"}` в графе v1: блоки живости (единица живости `ug`) и блоки выхода (единица выхода `ue`).
+/// Unit sockets `in: {"unit": "<id источника vol>"}` in graph v1: liveness blocks (the liveness unit `ug`) and exit blocks (the exit unit `ue`).
 const GATE_UNIT: &[&str] = &["live", "kill_level"];
 const EXIT_UNIT: &[&str] = &["entry", "stop", "ladder", "trail", "exit"];
 
-/// Источники и провода `unit`, собранные при опускании; применяются после всех блоков.
+/// Sources and `unit` wires collected during lowering; applied after all the blocks.
 #[derive(Default)]
 struct Wiring {
     src: Vec<(String, ColSpec)>,
-    /// (вид блока, id источника)
+    /// (block kind, source id)
     gate: Vec<(String, String)>,
     exit: Vec<(String, String)>,
 }
@@ -757,7 +757,7 @@ impl Wiring {
         }
     }
 
-    /// Одна единица на группу гнёзд (V1); правило «старый ключ, если он выражает провод»: NATR → `natr_p` / `natr_exit_p`, иначе `ug` / `ue`.
+    /// One unit per socket group (V1); the rule «the old key if it expresses the wire»: NATR → `natr_p` / `natr_exit_p`, otherwise `ug` / `ue`.
     fn apply(&self, p: &mut Params) -> Result<()> {
         if let Some(s) = self.one(&self.gate, "живости")? {
             match s {
@@ -796,7 +796,7 @@ impl Wiring {
     }
 }
 
-/// Параметры блока `vol.*` → `ColSpec` (окна — целые, `k` — дробное).
+/// Parameters of the `vol.*` block → `ColSpec` (windows are integers, `k` is fractional).
 fn vol_spec(kind: &str, pm: &Map<String, Value>) -> Result<ColSpec> {
     let allowed: &[&str] = match kind {
         "vol.bbw" => &["n", "k"],
@@ -850,7 +850,7 @@ fn lower_block(
         Some(Value::Object(m)) => m,
         Some(_) => bail!("граф: {kind}.p — ожидался объект"),
     };
-    // TK-776 V1: источник `vol` — свой вид блока, повторы вида допустимы (разные id)
+    // TK-776 V1: a `vol` source is its own block kind, repeats of the kind are allowed (different ids)
     if VOL_KINDS.contains(&kind) {
         if layer != Layer::Ind {
             bail!("граф: блок {kind} — слой ind, а не {}", layer.name());
@@ -867,7 +867,7 @@ fn lower_block(
         w.src.push((id.to_string(), vol_spec(kind, pm)?));
         return Ok(());
     }
-    // TK-776 V1: гнездо единицы `in: {"unit": "<id>"}` (массив `in` — как раньше, только для рисования)
+    // TK-776 V1: the unit socket `in: {"unit": "<id>"}` (the `in` array — as before, for drawing only)
     if let Some(Value::Object(inp)) = b.get("in") {
         for (sock, v) in inp {
             let Some(src) = v.as_str() else {
@@ -912,7 +912,7 @@ fn lower_block(
     Ok(())
 }
 
-/// Файл графа → база вариантов (ключи строки варианта — поверх).
+/// A graph file → the base of the variants (the keys of the variant line go on top).
 pub fn load(path: &Path) -> Result<Params> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
     let g: Value =
@@ -920,7 +920,7 @@ pub fn load(path: &Path) -> Result<Params> {
     lower(&g).with_context(|| path.display().to_string())
 }
 
-/// `Params` → текст `graph.json` v1: все ключи всех блоков, порядок — как в `BLOCKS`.
+/// `Params` → the text of `graph.json` v1: all keys of all blocks, the order — as in `BLOCKS`.
 pub fn export(p: &Params, name: &str, side: &str, src_keys: &str) -> Result<String> {
     let js = |v: &Value| serde_json::to_string(v).expect("json");
     let mut o = String::new();
@@ -955,7 +955,7 @@ pub fn export(p: &Params, name: &str, side: &str, src_keys: &str) -> Result<Stri
     Ok(o)
 }
 
-/// Строка ключей `k=v …`, которую даёт граф (для печати и для проверки: строка поверх `Params::base()` = граф).
+/// The key line `k=v …` that the graph gives (for printing and checking: the line over `Params::base()` = the graph).
 pub fn keys_line(p: &Params) -> Result<String> {
     let base = Params::base();
     let mut out = Vec::new();

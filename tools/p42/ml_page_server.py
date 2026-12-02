@@ -28,7 +28,7 @@ import funnel_keys  # noqa: E402
 
 RECALC = "/data/p42-tk754/recalc"
 CODE = "/data/p42-tk754/code"
-RUN_MAX_SEC = 300      # юнит движка сам останавливается через 5 мин (зависший счёт не держит srv)
+RUN_MAX_SEC = 300      # the engine unit stops itself after 5 min (a hung run does not hold srv)
 
 
 def busy_units():
@@ -51,15 +51,15 @@ def state_of(h):
 
 
 def start(q, zone):
-    keys, err = funnel_keys.check(q, zone)      # TK-804 (B4): строку ключей собирает funnel_keys.py, сервер только принимает θ и ставит задачу
+    keys, err = funnel_keys.check(q, zone)      # TK-804 (B4): the key line is built by funnel_keys.py, the server only accepts θ and queues the task
     if err:
         return {"state": "error", "msg": err}
     h = hashlib.sha1(keys.encode()).hexdigest()[:12]
     if os.path.exists("%s/%s/result.json" % (RECALC, h)):
         return state_of(h)
     os.makedirs(RECALC, exist_ok=True)
-    with ctor_api.engine_lock():      # проверка «занято» и запуск юнита — под общим замком движка (TK-776 M2: тот же у «Прогнать» «Конструктора»): два POST не пройдут проверку одновременно
-        b = [u for u in busy_units() if u.split(".")[0] != "rv-run-ui-" + h]      # свой юнит (повторный POST того же набора) — не «занято», а «уже считает»
+    with ctor_api.engine_lock():      # the «busy» check and the unit start — under the shared lock of the engine (TK-776 M2: the same one as the «Run» of the «Constructor»): two POST requests will not pass the check at the same time
+        b = [u for u in busy_units() if u.split(".")[0] != "rv-run-ui-" + h]      # its own unit (a repeated POST of the same set) is not «busy» but «already computing»
         if b:
             return {"state": "busy", "h": h, "msg": "занято: " + ", ".join(b)}
         if subprocess.run(["systemctl", "is-active", "-q", "rv-run-ui-" + h]).returncode == 0:
@@ -73,10 +73,10 @@ def start(q, zone):
     return {"state": "running", "h": h, "msg": "запущено"}
 
 
-GZ_EXT = (".html", ".js", ".css", ".json", ".txt", ".svg")      # TK-758: что сжимать на лету
+GZ_EXT = (".html", ".js", ".css", ".json", ".txt", ".svg")      # TK-758: what to compress on the fly
 GZ_MIN = 1024
-GZ_MAX = 32 << 20      # больше — отдаётся как есть (data/universe*.json сжаты заранее, см. _gz)
-GZ_CAP = 256 << 20      # сжатое в памяти: не больше 256 МБ, сверх — кэш сбрасывается
+GZ_MAX = 32 << 20      # larger — served as is (data/universe*.json are pre-compressed, see _gz)
+GZ_CAP = 256 << 20      # compressed in memory: no more than 256 MB, beyond that the cache is reset
 _gz_cache = {}
 _gz_lock = threading.Lock()
 _gz_total = [0]
@@ -111,27 +111,27 @@ def gz_of(path):
 
 
 class Server(http.server.ThreadingHTTPServer):
-    request_queue_size = 128      # TK-758: очередь 5 переполнялась — SYN терялся, соединение ждало повтора 1…7 с
+    request_queue_size = 128      # TK-758: the queue of 5 overflowed — a SYN was lost, the connection waited for a retry for 1…7 s
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"      # TK-758: keep-alive
-    timeout = 60      # простаивающее соединение закрывается через минуту
+    timeout = 60      # an idle connection is closed after a minute
 
     def end_headers(self):
         u = urlsplit(self.path)
         q = parse_qs(u.query)
         pack = u.path.startswith("/data/fan/") and u.path.endswith(".gz") and "v" in q
-        app = u.path in ("/trades-app/trades.js", "/trades-app/trades.css") and "v" in q      # v = mtime файла (tk593_page.py)
+        app = u.path in ("/trades-app/trades.js", "/trades-app/trades.css") and "v" in q      # v = file mtime (tk593_page.py)
         self.send_header("Cache-Control", "public, max-age=31536000, immutable" if pack or app else "no-cache")
         super().end_headers()
 
     def guess_type(self, path):
-        # TK-764: /VERSION (publish.sh) — текст
+        # TK-764: /VERSION (publish.sh) — text
         return "text/plain" if os.path.basename(path) == "VERSION" else super().guess_type(path)
 
     def _gz_file(self, path):
-        # TK-758: сжатый ответ из кэша памяти; 304 по ETag
+        # TK-758: a compressed response from the memory cache; 304 by ETag
         r = gz_of(path)
         if r is None:
             return False
@@ -163,7 +163,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(b)
 
     def _gz(self, path):
-        # TK-754: data/universe*.json отдаётся сжатым (рядом лежит .json.gz): 15 МБ вместо 85 (универсум «раньше») по сети
+        # TK-754: data/universe*.json is served compressed (a .json.gz lies next to it): 15 MB instead of 85 (the «earlier» universe) over the network
         try:
             b = open(path, "rb").read()
         except OSError:
@@ -223,7 +223,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port, root = int(sys.argv[1]), sys.argv[2]
-    def warm():      # TK-758: прогрев кэша сжатого (zlib отпускает GIL — ответы не ждут)
+    def warm():      # TK-758: warm-up of the compressed cache (zlib releases the GIL — responses do not wait)
         for d in ("", "trades-app", "data/trades"):
             try:
                 names = sorted(os.listdir(os.path.join(root, d)))
@@ -233,5 +233,5 @@ if __name__ == "__main__":
                 if n.endswith(GZ_EXT):
                     gz_of(os.path.join(root, d, n))
     threading.Thread(target=warm, daemon=True).start()
-    ctor_api.start_pump()      # TK-776 M2: очередь прогонов «Конструктора»
+    ctor_api.start_pump()      # TK-776 M2: the run queue of the «Constructor»
     Server(("0.0.0.0", port), functools.partial(Handler, directory=root)).serve_forever()

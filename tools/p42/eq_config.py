@@ -29,21 +29,21 @@ HOME = os.path.expanduser("~")
 SSH = ["ssh", "-i", os.path.join(HOME, ".ssh", "id_rsa"), "-o", "UserKnownHostsFile=" + os.path.join(HOME, ".ssh", "known_hosts"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", HOST]
 PAGE = "/data/pages/ml"
 
-# поле Params → (ключ движка, перевод, единица, пояснение, раздел); перевод: u — как есть, b — 0/1, e — перечисление, pm — ÷1000, h — мин → ч, mu — ×1e-11 (млн $), s — строка.
-# TK-804 (аудит D4): из engine_keys.json (`alpha breakout keys --json`, src/breakout/keys.tsv) — все ключи `Params::set` и поля Debug без своего ключа (jw выхода, je);
-# OFF0 — 0 значит «выкл.»
+# Params field → (engine key, conversion, unit, explanation, section); conversion: u — as is, b — 0/1, e — enumeration, pm — ÷1000, h — min → h, mu — ×1e-11 (M $), s — string.
+# TK-804 (audit D4): from engine_keys.json (`alpha breakout keys --json`, src/breakout/keys.tsv) — all `Params::set` keys and the Debug fields with no key of their own (jw of the exit, je);
+# OFF0 — 0 means «off»
 F = K.FIELDS
 OFF0 = {"lx", "lw", "lk", "ld", "lsl", "lm", "ap", "fh", "fm", "fg", "nf", "ev", "vx", "hw", "fw", "ft", "fc", "fx", "nq", "nr", "ex", "e2", "tpk", "tj", "ls", "sn", "sg", "sb", "sr", "sd", "tt", "tb", "rf", "tl",
         "reentry", "ns", "t24", "t1h", "natr_min", "ew", "latx", "lat", "ww", "c", "tpg", "fq", "fqb", "ra", "raw"}
-OFF0 -= {"lat", "latx", "c", "tpg", "ns"}     # у этих 0 — значение, не выключатель
-BRIEF = ["e", "s", "rf", "t_low", "t_high", "a", "rr", "fw"]       # строки свёрнутого блока: зона входа, стоп, выход возвратом, лестница тейков, трейл, свежесть
+OFF0 -= {"lat", "latx", "c", "tpg", "ns"}     # for these 0 is a value, not a switch
+BRIEF = ["e", "s", "rf", "t_low", "t_high", "a", "rr", "fw"]       # rows of the collapsed block: entry zone, stop, return-to-level exit, take ladder, trail, freshness
 UNUSED_SEC = "Не используется в прогоне"
-UNUSED = {"lx", "lw", "lk", "ld", "lsl", "bt"}      # TK-761 (координатор): ключи других источников уровней и шаг биржи — в свёрнутую группу вкладки «Конфиг»
+UNUSED = {"lx", "lw", "lk", "ld", "lsl", "bt"}      # TK-761 (coordinator): keys of other level sources and the exchange step — into the collapsed group of the «Config» tab
 SECTIONS = ["Правила владельца", "Данные", "Монеты", "Уровень", "Сигнал и фильтры", "Вход", "Выход", "Портфель", "Издержки", "Периоды", UNUSED_SEC]
 PERIOD_RU = {"D30": "30 дней", "FJ": "фев–июн", "SEL": "июл–13.11", "JAN": "январь", "N1": "14–24.11"}
 
 
-# ── Debug Rust → словарь (Name { a: 1, b: Some(2), c: None, d: "x", e: Inner { … } })
+# ── Debug Rust → dictionary (Name { a: 1, b: Some(2), c: None, d: "x", e: Inner { … } })
 def parse_debug(s):
     pos = [0]
 
@@ -95,7 +95,7 @@ def parse_debug(s):
                 ws()
                 if s[pos[0]] == ",":
                     pos[0] += 1
-        return name              # перечисление без полей
+        return name              # enumeration without fields
 
     return value()
 
@@ -122,7 +122,7 @@ def conv(kind, v):
         return "—"
     if kind == "b":
         return "1" if v else "0"
-    if kind == "e":          # TK-783: перечисление 0/1/2; движок печатает 1 как прежний флаг `true`
+    if kind == "e":          # TK-783: an enumeration 0/1/2; the engine prints 1 as the former flag `true`
         return str(int(v))
     if kind == "pm":
         return fmt_num(v / 1000.0)
@@ -208,7 +208,7 @@ def build(a):
     P2 = dict(leaves(parse_debug(D["other"]["params"]))) if "other" in D else {}
     FF = F
     rows = []
-    # правила владельца — сверху
+    # owner's rules — on top
     for name, key, ref in K.OWNER_RULES:
         path = next(p for p, f in FF.items() if f[0] == key)
         kind = FF[path][1]
@@ -217,7 +217,7 @@ def build(a):
         rows.append(row("Правила владельца", key, val, FF[path][2] if val != "—" else "", "%s (%s)" % (name, ref), st, K.ALLOWED.get(key, ""), brief=st == "выкл.", kind="rule"))
     for name, near in K.NO_KEY:
         rows.append(row("Правила владельца", name.replace(" ", "_"), "нет такого ключа", "", near, "нет", "", brief=True, kind="rule"))
-    # параметры прогона: каждое поле `params`
+    # run parameters: every `params` field
     nfield = 0
     for path, v in L.items():
         key, kind, unit, note, sec = FF.get(path, (path.split(".")[-1], "u", "", "поле движка", "Сигнал и фильтры"))
@@ -230,7 +230,7 @@ def build(a):
             oth = conv(kind, P2[path]) if path in P2 else "нет в движке"
         rows.append(row(sec, key, val, unit, note, st, K.ALLOWED.get(key, ""), key in BRIEF, True, oth, "param"))
         nfield += 1
-    # доступные в коде ключи, которых нет в движке прогона: умолчание кода
+    # keys available in the code that are not in the run's engine: the code default
     base = K.base_defaults(REPO)
     setkeys = re.findall(r'^\s*"([a-z0-9_]+)" =>', open(os.path.join(REPO, "src/breakout/params.rs"), encoding="utf-8").read(), re.M)
     covered = {f[0] for f in FF.values()} | {"lo", "hi"}
@@ -242,7 +242,7 @@ def build(a):
         v = base.get(path)
         val = conv(kind, v) if path in base else "—"
         rows.append(row(sec, key, val, unit, note, "нет в движке прогона", K.ALLOWED.get(key, ""), False, False, ("нет в движке" if P2 and path not in P2 else None), "avail"))
-    # данные и монеты — командная строка движка (по окнам)
+    # data and coins — the engine command line (by windows)
     eng = {w: wins[w]["engine"] for w in rv["wins"]}
     cmd0 = eng[w0]["cmd"]
     opt = lambda c, k: c[c.index(k) + 1] if k in c else None
@@ -263,7 +263,7 @@ def build(a):
         if syms[w] != s0:
             rows += [row("Монеты", "нет_в_" + w, ",".join(x for x in s0 if x not in syms[w]) or "—", "", "нет в окне " + w, kind="list"),
                      row("Монеты", "лишние_в_" + w, ",".join(x for x in syms[w] if x not in s0) or "—", "", "только в " + w)]
-    # издержки — константы кода
+    # costs — code constants
     mk, tk, rb = (float(const_of("src/lob/costs.rs", n)) for n in ("MAKER_FEE_BPS", "TAKER_FEE_BPS", "FEE_REBATE_SHARE"))
     stake = int(const_of("src/breakout/trade.rs", "NOTIONAL_U")) / 1e6
     assert stake == P.ENGINE_USD, ("номинал движка != position.ENGINE_USD", stake)
@@ -272,9 +272,9 @@ def build(a):
              row("Издержки", "возврат", fmt_num(rb * 100), "%", "возврат комиссии"), row("Издержки", "позиция", fmt_num(P.POS_USD), "$", "на сделку: маржа %s $ × плечо %d (В-238)" % (fmt_num(P.MARGIN_USD), P.LEVERAGE)),
              row("Издержки", "номинал_движка", fmt_num(stake), "$", "счёт движка; $ страниц = × %s" % fmt_num(P.SCALE)),
              row("Издержки", "фандинг", "в P&L", "", "история Binance, Σ %s $ окон" % ru(round(P.usd(fund), 2)), "вкл.")]
-    # периоды
+    # periods
     per = D["index"]["per"]
-    cnt = lambda p: "%d сд., Σ %s $" % (per[p][0], ru(round(P.usd(per[p][1]), 2))) if p in per else "нет сделок"      # В-238: $ на позицию 1 500 $
+    cnt = lambda p: "%d сд., Σ %s $" % (per[p][0], ru(round(P.usd(per[p][1]), 2))) if p in per else "нет сделок"      # В-238: $ per position of 1 500 $
     rows.append(row("Периоды", "D30", "окна %s, вход %s…%s" % ("+".join(rv["wins"]), rv["lo"], rv["hi"]), "", PERIOD_RU["D30"] + ", " + cnt("D30") + ", этот конфиг"))
     if P2:
         sc = D["scopes"]
@@ -324,11 +324,11 @@ def config_keys(text):
             continue
         k, v = m.groups()
         if k in debug:
-            continue                      # поле Debug без ключа set (je = e при jw > 0)
+            continue                      # Debug field without a set key (je = e when jw > 0)
         if k not in E.BY_KEY:
             raise ValueError("конфиг: ключа %s нет в движке (Params::set): %s" % (k, ln.strip()))
         if keys[k] == "s" or k in seen:
-            continue                      # фильтр признака: выкл. (—) — ключа нет; jw — поле входа и выхода, одно значение
+            continue                      # feature filter: off (—) — there is no key; jw — a field of entry and exit, one value
         seen.add(k)
         out.append("%s=%s" % (k, v))
     return " ".join(out)
@@ -349,7 +349,7 @@ def main(argv=None):
         print(config_keys(open(a.file, encoding="utf-8").read()))
         return 0
     marked, doc = build(a)
-    text = re.sub(r" !$", "", marked, flags=re.M)        # config.txt и «копировать» — без меток свёрнутого вида
+    text = re.sub(r" !$", "", marked, flags=re.M)        # config.txt and «copy» — without the marks of the collapsed view
     if a.out:
         open(a.out, "w", encoding="utf-8", newline="\n").write(text)
     if a.cmd == "publish":
@@ -358,11 +358,11 @@ def main(argv=None):
             return r.returncode
         print("data/trades/config.txt выложен")
         tips = json.load(open(os.path.join(HERE, "config_tips.json"), encoding="utf-8"))
-        tips.update(E.TIPS)       # TK-804: подсказки ключей движка — из engine_keys.json (keys.tsv), в config_tips.json — прочие строки
+        tips.update(E.TIPS)       # TK-804: engine key hints — from engine_keys.json (keys.tsv), the other rows are in config_tips.json
         nokey = [r["key"] for r in doc["rows"] if r["key"] not in tips]
         if nokey:
             raise SystemExit("нет подсказки (config_tips.json): %s" % ", ".join(nokey))
-        for name, obj in (("run.json", doc), ("tips.json", tips)):      # вкладка «Конфиг»: строки конфига и подсказки (ключ → текст)
+        for name, obj in (("run.json", doc), ("tips.json", tips)):      # the «Config» tab: config rows and hints (key → text)
             r = subprocess.run(SSH + ["mkdir -p {p}/data/config && cat > {p}/data/config/{n}.tmp && mv {p}/data/config/{n}.tmp {p}/data/config/{n}".format(p=PAGE, n=name)],
                                input=json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
             if r.returncode:

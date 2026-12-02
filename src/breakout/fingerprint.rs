@@ -1,19 +1,19 @@
-//! Отпечаток параметров варианта (TK-806, аудит TK-762 D3): строка `params` в `meta.json` и сверка «граф → ключи» (`breakout graph`).
+//! Variant parameter fingerprint (TK-806, audit TK-762 D3): the `params` line in `meta.json` and the «graph → keys» check (`breakout graph`).
 //!
-//! Текст — прежний ручной `Debug` (`Имя { поле: значение, … }`; поле, добавленное после первых прогонов, печатается только при отличии от
-//! умолчания — чтобы отпечаток прежних прогонов не менялся). Отпечаток не зависит от `Debug` структур: каждая структура разобрана без `..`
-//! (новое поле не соберётся, пока его не внесут сюда — печатать или нет), `Debug` у `params` — производный и в отпечаток не входит.
-//! Ключ кэша сигналов — отдельный исчерпывающий текст `sigcache::cfg_key_text`. Не горячий путь: один раз на вариант.
+//! The text — the earlier hand-written `Debug` (`Имя { поле: значение, … }`; a field added after the first runs is printed only when it differs from the
+//! default — so that the fingerprint of earlier runs does not change). The fingerprint does not depend on the structs' `Debug`: every struct is destructured without `..`
+//! (a new field does not build until it is entered here — print it or not), the `Debug` of `params` is derived and is not part of the fingerprint.
+//! The signal cache key is a separate exhaustive text `sigcache::cfg_key_text`. Not the hot path: once per variant.
 
 use super::params::{ExitCfg, FilterCfg, LevelCfg, Params, PortCfg, SigCfg, UNIT_KEYS};
 use std::fmt::{self, Display, Formatter};
 
-/// Отпечаток варианта (`meta.json` `params`).
+/// Variant fingerprint (`meta.json` `params`).
 pub fn fingerprint(p: &Params) -> String {
     Fp(p).to_string()
 }
 
-/// Писатель `Имя { поле: значение, … }` — форма `Formatter::debug_struct` без `{:#?}`.
+/// Writer of `Имя { поле: значение, … }` — the form of `Formatter::debug_struct` without `{:#?}`.
 struct W<'a, 'b> {
     f: &'a mut Formatter<'b>,
     any: bool,
@@ -45,7 +45,7 @@ impl<'a, 'b> W<'a, 'b> {
     }
 }
 
-/// Значение листа в записи `Debug` стандартной библиотеки (строки в кавычках, `Option`, `f64` с точкой).
+/// Value of a leaf in the standard library's `Debug` form (strings in quotes, `Option`, `f64` with a point).
 struct Dbg<T>(T);
 
 impl<T: fmt::Debug> Display for Dbg<T> {
@@ -72,7 +72,7 @@ impl Display for Fp<'_> {
             .field("exit", &FpExit(exit))
             .field("port", &FpPort(port))
             .field("filt", &FpFilt(filt));
-        // §13.28, TK-660, TK-669: при 0 — отпечаток версий до ключа
+        // §13.28, TK-660, TK-669: at 0 — the fingerprint of the versions before the key
         if *mk != 0 {
             d.field("mk", mk);
         }
@@ -120,7 +120,7 @@ impl Display for FpLv<'_> {
             .field("tau_pm", tau_pm)
             .field("l_days", l_days)
             .field("pk", pk);
-        // при `lx = 0` — отпечаток версий до TK-668
+        // at `lx = 0` — the fingerprint of the versions before TK-668
         if *lx != 0 {
             d.field("lx", lx).field("lw", lw);
         }
@@ -145,7 +145,7 @@ impl Display for FpLv<'_> {
         if *bt {
             d.field("bt", bt);
         }
-        // `kd = 1` печатается как прежний флаг (`true`) — отпечаток прежних прогонов тот же
+        // `kd = 1` is printed as the old flag (`true`) — the fingerprint of earlier runs is the same
         if *kd == 1 {
             d.field("kd", &true);
         }
@@ -254,11 +254,11 @@ impl Display for FpSig<'_> {
             .field("fr_k", fr_k)
             .field("fr_share", fr_share)
             .field("fr_b_pm", fr_b_pm);
-        // при `fg = 0` — отпечаток версий до TK-669; дальше — каждый ключ только при включении
+        // at `fg = 0` — the fingerprint of the versions before TK-669; then — each key only when enabled
         if *fg_m != 0 {
             d.field("fg_m", fg_m);
         }
-        // TK-832: перепробой после закола — только при включении
+        // TK-832: re-breakout after a zakol (a stab through the level) — only when enabled
         if *sw != 0 {
             d.field("sw", sw)
                 .field("swr", swr)
@@ -324,7 +324,7 @@ impl Display for FpSig<'_> {
                 .field("jx_pm", jx_pm)
                 .field("jd_pm", jd_pm);
         }
-        // TK-808: место первой пачки — только при `pl > 0` (при `pl = 1` и линия: `jk` … `jd`)
+        // TK-808: place of the first lot — only when `pl > 0` (at `pl = 1` and a line: `jk` … `jd`)
         if *pl != 0 {
             d.field("pl", pl)
                 .field("pn_min", pn_min)
@@ -341,18 +341,18 @@ impl Display for FpSig<'_> {
                     .field("jd_pm", jd_pm);
             }
         }
-        // TK-813: бары линии — только не минутки
+        // TK-813: line bars — only those that are not minute bars
         if *jt != 1 {
             d.field("jt", jt);
         }
-        // TK-814: форма пробоя линии — только при включении
+        // TK-814: the line breakout form — only when enabled
         if *jv_pct != 0 {
             d.field("jv_pct", jv_pct);
         }
         if *jn_min != 0 {
             d.field("jn_min", jn_min);
         }
-        // TK-811: слабый пробой — каждый признак только при включении, `wm` — при любом из них
+        // TK-811: weak breakout — each feature only when enabled, `wm` — when any of them is
         if *kc != 0 {
             d.field("kc", kc)
                 .field("kl_pm", kl_pm)
@@ -455,7 +455,7 @@ impl Display for FpExit<'_> {
             xc,
             xp,
             ez,
-            // журнал заявок (`--keep-orders`) на счёт не влияет — в отпечаток не входит
+            // the order log (`--keep-orders`) does not affect the computation — it is not part of the fingerprint
             keep_orders: _,
             ue,
             tr,
@@ -516,7 +516,7 @@ impl Display for FpExit<'_> {
             .field("sd_m", sd_m)
             .field("tj_m", tj_m)
             .field("tl", tl);
-        // при выключенных ключах §13.31 — отпечаток версий до §13.31; дальше — каждый ключ только при включении
+        // with the §13.31 keys off — the fingerprint of the versions before §13.31; then — each key only when enabled
         if x.stop_redesign_opts() {
             d.field("nx_m", nx_m)
                 .field("sl_m", sl_m)
@@ -552,11 +552,11 @@ impl Display for FpExit<'_> {
         if *w2_pct != 50 || *e2t != 0 || *s2 {
             d.field("w2_pct", w2_pct).field("e2t", e2t).field("s2", s2);
         }
-        // TK-815: второй лот — стоп-заявка за уровнем, только при включении
+        // TK-815: the second lot — a stop order beyond the level, only when enabled
         if *e2x_bp != 0 {
             d.field("e2x_bp", e2x_bp);
         }
-        // TK-827: цели и якоря по круглым числам и уровням — только при включении
+        // TK-827: targets and anchors at round numbers and levels — only when enabled
         if *rnt_pm != 0 {
             d.field("rnt_pm", rnt_pm);
         }
@@ -578,7 +578,7 @@ impl Display for FpExit<'_> {
         if *rt_k {
             d.field("rt_k", rt_k);
         }
-        // TK-800: `rp`, `xs` по умолчанию 1 — печатаются только `false`; `ez` — только при `≠ 2`
+        // TK-800: `rp`, `xs` default to 1 — only `false` is printed; `ez` — only when `≠ 2`
         if !*rt_p {
             d.field("rt_p", rt_p);
         }
@@ -588,7 +588,7 @@ impl Display for FpExit<'_> {
         if !*x_side {
             d.field("x_side", x_side);
         }
-        // TK-834: срабатывание по противоположной стороне и цена выхода к приходу заявки — только при включении
+        // TK-834: trigger by the opposite side and the exit price at the order's arrival — only when enabled
         if *xc != 0 {
             d.field("xc", xc);
         }
@@ -604,14 +604,14 @@ impl Display for FpExit<'_> {
         if *jm != 1 {
             d.field("jm", jm);
         }
-        // TK-808: место первой пачки и лесенка — только при включённом ключе
+        // TK-808: place of the first lot and the ladder — only when the key is on
         if *pl != 0 {
             d.field("pl", pl);
         }
         if *gk != 0 {
             d.field("gk", gk).field("gs_pct", gs_pct).field("gp", gp);
         }
-        // TK-813: стоп первой пачки по отмене идеи, доля второго лота на сигналах линии — только при включении
+        // TK-813: the first lot's stop on idea cancellation, the second lot's share on line signals — only when enabled
         if *ps_pm != 0 {
             d.field("ps_pm", ps_pm);
         }
@@ -629,7 +629,7 @@ impl Display for FpExit<'_> {
                 d.field(k, u);
             }
         }
-        // TK-789: поля защит — только при включённом ключе (meta.json прежних прогонов прежний)
+        // TK-789: protection fields — only when the key is on (meta.json of earlier runs stays as before)
         if *lt_min != 0 {
             d.field("lt_min", lt_min);
         }
@@ -686,7 +686,7 @@ impl Display for FpPort<'_> {
             .field("p", p)
             .field("reentry", reentry)
             .field("busy", busy);
-        // при `pr = 0`, `pw = 0`, `zn = 0` — отпечаток версий до ключей
+        // at `pr = 0`, `pw = 0`, `zn = 0` — the fingerprint of the versions before the keys
         if *zn != 0 {
             d.field("zn", zn);
         }
@@ -704,7 +704,7 @@ struct FpFilt<'a>(&'a FilterCfg);
 
 impl Display for FpFilt<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        // прежний производный `Debug`: строка в кавычках, `Option` как `Some(…)` / `None`
+        // the earlier derived `Debug`: a string in quotes, `Option` as `Some(…)` / `None`
         let FilterCfg { name, hi, v } = self.0;
         W::new(f, "FilterCfg")
             .field("name", &Dbg(name))
@@ -714,17 +714,17 @@ impl Display for FpFilt<'_> {
     }
 }
 
-/// Отпечаток уровня (`LevelCfg`) — часть `fingerprint`.
+/// Fingerprint of the level (`LevelCfg`) — part of `fingerprint`.
 pub fn level_text(c: &LevelCfg) -> String {
     FpLv(c).to_string()
 }
 
-/// Отпечаток сигнала (`SigCfg`) — часть `fingerprint`.
+/// Fingerprint of the signal (`SigCfg`) — part of `fingerprint`.
 pub fn sig_text(c: &SigCfg) -> String {
     FpSig(c).to_string()
 }
 
-/// Отпечаток выхода (`ExitCfg`) — часть `fingerprint`.
+/// Fingerprint of the exit (`ExitCfg`) — part of `fingerprint`.
 pub fn exit_text(c: &ExitCfg) -> String {
     FpExit(c).to_string()
 }

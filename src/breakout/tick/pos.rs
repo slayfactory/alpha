@@ -1,4 +1,4 @@
-//! Фаза 2: модель позиции `Pos` — вход, тейки, стопы и выход по сделкам.
+//! Phase 2: the position model `Pos` — entry, takes, stops and exit by trades.
 
 use super::plan::{lvl_dist, next_take_plan, tp_lots_n, tp_mult_m, LevelCtx, TLeg, Units};
 use super::round::{level_anchor, round_anchor, snap_take};
@@ -29,62 +29,62 @@ pub(super) struct Pos {
     pub(super) next_tp: usize,
     pub(super) legs: Vec<TLeg>,
     pub(super) s: i64,
-    /// §13.19: безубыток (режим `bm`) и его стоп «за уровнем».
+    /// §13.19: breakeven (mode `bm`) and its «beyond the level» stop.
     pub(super) be_mode: u8,
     pub(super) be_lvl: Option<i64>,
-    /// §13.19: правила от уровня — цена уровня (рама), выход по времени (мс; 0 — нет) и глубина «пробоя», возврат (глубина, мс; 0 — нет).
+    /// §13.19: rules from the level — the level price (frame), exit by time (ms; 0 — none) and the «breakout» depth, return (depth, ms; 0 — none).
     pub(super) rules: bool,
     pub(super) lp: i64,
     pub(super) tx_ms: i64,
     pub(super) tx_x: i64,
     pub(super) rt_d: i64,
     pub(super) rt_ms: i64,
-    /// TK-772 (`rk`): после первого исполненного тейка порог возврата — сам уровень (расстояние 0), а не `lp − rt_d`.
+    /// TK-772 (`rk`): after the first filled take the return threshold is the level itself (distance 0), not `lp − rt_d`.
     pub(super) rt_k: bool,
-    /// TK-800 (`rd`, D1): время первого тейка другого лота позиции (`i64::MAX` — нет) и признак «уже наступило».
+    /// TK-800 (`rd`, D1): time of the first take of another lot of the position (`i64::MAX` — none) and the «has already happened» flag.
     pub(super) tk_ext: i64,
     pub(super) pos_tk: bool,
     pub(super) touched_ms: i64,
     pub(super) broke: bool,
     pub(super) below_since: i64,
-    /// §13.31 (`nx`): до касания цена ≤ этого порога (рама) — выход «сценарий отменён»; `i64::MIN` — выкл.
+    /// §13.31 (`nx`): before the touch the price ≤ this threshold (frame) — the exit «scenario cancelled»; `i64::MIN` — off.
     pub(super) nx_lvl: i64,
-    /// TK-649 (`tu`): срок касания — `вход + T` (мс); `i64::MAX` — выкл.
+    /// TK-649 (`tu`): touch deadline — `вход + T` (ms); `i64::MAX` — off.
     pub(super) tu_due: i64,
-    /// TK-789: защиты от стопа (`lt`, `av`, `sx`); `None` — выкл.
+    /// TK-789: protections from the stop (`lt`, `av`, `sx`); `None` — off.
     pub(super) guard: Option<Box<Guard>>,
-    /// §13.21: NATR-стоп (`sn`) и шаг лестницы тейков (`tj`); `None` — выкл.
+    /// §13.21: NATR stop (`sn`) and the take-ladder step (`tj`); `None` — off.
     pub(super) natr_stop: Option<NatrStop>,
     pub(super) step: Option<StepLadder>,
-    /// TK-799 (`tw`): адаптивный трейл; `None` — прежний.
+    /// TK-799 (`tw`): adaptive trail; `None` — the earlier one.
     pub(super) ad: Option<AdTrail>,
-    /// v22 (`tl`): лимитный приказ трейла стоит — тейки сняты, трейл заморожен, остаются рыночные стопы и выходы от уровня.
+    /// v22 (`tl`): a limit trail order is standing — the takes are cancelled, the trail is frozen, the market stops and exits from the level remain.
     pub(super) lim: bool,
-    /// TK-669 (`trp`): трейл включается первым исполненным тейком (откат `r_dist` — уже в цене), а не ходом `+a` NATR.
+    /// TK-669 (`trp`): the trail is switched on by the first filled take (the pullback `r_dist` is already in the price), not by a move of `+a` NATR.
     pub(super) trp: bool,
-    /// TK-776 V2 (`tr`): `false` — трейл не взводится.
+    /// TK-776 V2 (`tr`): `false` — the trail is not armed.
     pub(super) tr: bool,
-    /// TK-681 (`sm`): см. `TickOut::floor`.
+    /// TK-681 (`sm`): see `TickOut::floor`.
     pub(super) floor: [bool; 2],
-    /// TK-743: журнал заявок лота (`ExitCfg::keep_orders`); выключен — пуст, память не выделяется.
+    /// TK-743: the lot's order log (`ExitCfg::keep_orders`); off — empty, no memory is allocated.
     pub(super) ord: Vec<OrdEv>,
     pub(super) ord_on: bool,
-    /// Последняя записанная цена действующего стопа (рама) и остаток, под который он стоит.
+    /// The last recorded price of the standing stop (frame) and the remainder it stands for.
     pub(super) ord_stop: i64,
     pub(super) ord_rem: i64,
-    /// TK-827: отступы `rnt` (цель у круглого), `rns` (якорь за круглым), `lvs` (якорь за уровнем), тысячные процента; 0 — выкл.
+    /// TK-827: offsets `rnt` (target at a round number), `rns` (anchor behind a round number), `lvs` (anchor behind a level), thousandths of a percent; 0 — off.
     pub(super) rnt: i64,
     pub(super) rns: i64,
     pub(super) lvs: i64,
-    /// TK-827: стоп-якоря (рама) — цена якоря за последним пройденным круглым / уровнем; `i64::MIN` — нет. Одно `i64` на ключ, без поиска и памяти.
+    /// TK-827: stop anchors (frame) — the anchor price behind the last passed round number / level; `i64::MIN` — none. One `i64` per key, no search and no memory.
     pub(super) rn_a: i64,
     pub(super) lv_a: i64,
-    /// TK-827 (`lvs`): уровни за уровнем входа (рама, по возрастанию), `lv_n` — сколько (`LevelCtx::lv`).
+    /// TK-827 (`lvs`): levels beyond the entry level (frame, ascending), `lv_n` — how many (`LevelCtx::lv`).
     pub(super) lv: [i64; 8],
     pub(super) lv_n: u8,
-    /// TK-834 (`xc`): маска видов выхода, которые срабатывают только на сделке стороны, противоположной заявке выхода (1 `rt`, 2 трейл и якоря, 4 стоп); 0 — выкл.
+    /// TK-834 (`xc`): mask of the exit kinds that trigger only on a trade of the side opposite to the exit order (1 `rt`, 2 trail and anchors, 4 stop); 0 — off.
     pub(super) xc: i64,
-    /// TK-834: текущая сделка — противоположной стороны (бид у шорта); проставляет `sim_tail` перед каждым `on_trade`; `true` — «любая сделка» (до TK-834).
+    /// TK-834: the current trade is of the opposite side (the bid for a short); set by `sim_tail` before each `on_trade`; `true` — «any trade» (before TK-834).
     pub(super) opp: bool,
 }
 
@@ -102,13 +102,13 @@ impl Pos {
         stop_px: Option<i64>,
     ) -> Pos {
         let ea = e.abs();
-        // TK-776 V3: расстояние `x_m` тысячных единицы механики `k` (`U_*`)
+        // TK-776 V3: the distance `x_m` thousandths of the mechanic's unit `k` (`U_*`)
         let nat = |k: usize, x_m: i64| -> i64 {
             (i128::from(ea) * i128::from(u.v[k]) * i128::from(x_m) / (i128::from(SCALE) * 1000))
                 as i64
         };
         let n = ex.n_tp as i64;
-        // TK-681 (`sm`): цена от уровня не ближе `sm` % от входа (расстояние округлено от входа); `sm = 0` — прежний зажим `вход − 1e-8`
+        // TK-681 (`sm`): the price from the level is no closer than `sm` % from the entry (the distance is rounded from the entry); `sm = 0` — the earlier clamp `вход − 1e-8`
         let near = if ex.sm_pm > 0 {
             e - ((i128::from(ea) * i128::from(ex.sm_pm) + 99_999) / 100_000).max(1) as i64
         } else {
@@ -126,7 +126,7 @@ impl Pos {
             if ex.ls_m > 0 {
                 stop_base = stop_base.max(e.min(l.far) - nat(U_LS, ex.ls_m));
             }
-            // §13.31: стоп за проторговкой (`cw`) — если ширина диапазона в допуске `[cl, ch]` NATR; иначе запасной резиновый стоп от уровня (`sl`)
+            // §13.31: the stop behind the consolidation (`cw`) — if the range width is within the tolerance `[cl, ch]` NATR; otherwise the fallback rubber stop from the level (`sl`)
             let mut cons_ok = false;
             if ex.cs_w > 0 {
                 if let Some((rlo, rhi)) = l.rng {
@@ -140,12 +140,12 @@ impl Pos {
             if !cons_ok && ex.sl_m > 0 {
                 stop_base = stop_base.max(lvl_px(l.lp - nat(U_SL, ex.sl_m)));
             }
-            // TK-773 (`zs`): короткий стоп — одна цена над уровнем (`L·(1 + zs %)`) на все лоты; «самый плотный» вместе с `s`, `sl`, `cw`
+            // TK-773 (`zs`): short stop — a single price above the level (`L·(1 + zs %)`) for all lots; the «tightest» together with `s`, `sl`, `cw`
             if ex.zs_pm > 0 {
                 let d = (i128::from(l.lp.abs()) * i128::from(ex.zs_pm) / 100_000) as i64;
                 stop_base = stop_base.max(lvl_px(l.lp - d));
             }
-            // TK-813 (`ps`): стоп первой пачки места по отмене идеи — «самый плотный» вместе с `s`, `sl`, `cw`, `zs`
+            // TK-813 (`ps`): stop of the first lot of the place on idea cancellation — the «tightest» together with `s`, `sl`, `cw`, `zs`
             if l.ps != 0 {
                 stop_base = stop_base.max(lvl_px(l.ps));
             }
@@ -153,12 +153,12 @@ impl Pos {
                 let kb = if ex.ls_m > 0 { ex.ls_m } else { 500 };
                 be_lvl = Some(e.min(l.far) - nat(U_LS, kb));
             }
-            // TK-676 (`vf`): стоп от волатильности — расстояние заморожено на входе; «самый плотный» вместе с `s`, `ls`, `sl`, `cw`
+            // TK-676 (`vf`): volatility stop — the distance is frozen at entry; the «tightest» together with `s`, `ls`, `sl`, `cw`
             if let Some(d_pm) = volstop::stop_pm(ex, l.vol, l.volz) {
                 stop_base = stop_base.max(e - frac(ea, d_pm, 100_000));
             }
         }
-        // TK-677 (`s2`): общий стоп позиции — жёсткий стоп лота стоит на заданной цене (стоп лота 1), а не от своей цены входа
+        // TK-677 (`s2`): the position's common stop — the lot's hard stop stands at the given price (the stop of lot 1), not from its own entry price
         if let Some(sp) = stop_px {
             stop_base = sp.min(e - 1);
         }
@@ -183,7 +183,7 @@ impl Pos {
             hi: frac(ea, ex.s_pm, 100_000),
             entry_ms,
         });
-        // TK-669 (`tpp`, `trp`): тейки и откат трейла — в процентах цены входа, а не в NATR
+        // TK-669 (`tpp`, `trp`): takes and the trail pullback — in percent of the entry price, not in NATR
         let tp_at = |i: i64| {
             if ex.tpp {
                 e + frac(ea, tp_mult_m(ex, i, n), 100_000)
@@ -192,14 +192,14 @@ impl Pos {
             }
         };
         let ladder: Vec<i64> = (0..n).map(tp_at).collect();
-        // TK-697 (`tn`): первый тейк у следующего уровня; `None` — обычная лестница (ключ выключен или тейк не годится)
+        // TK-697 (`tn`): the first take at the next level; `None` — the ordinary ladder (key off or the take is not suitable)
         let nt = if ex.tn_pct > 0 {
             lc.and_then(|l| next_take_plan(ex, l.nxt, e, nat(U_TNO, ex.tno_m), &ladder, notional))
         } else {
             None
         };
-        // пересчёт `tj` идёт по множителям исходных ступеней (у тейка у уровня множитель не используется: после его исполнения он не пересчитывается)
-        // TK-827 (`rnt`): тейк у следующего уровня (`tn`) — первый в плане и не привязывается к круглому
+        // the recomputation of `tj` goes by the multipliers of the original steps (the take at the level does not use a multiplier: after it is filled it is not recomputed)
+        // TK-827 (`rnt`): the take at the next level (`tn`) is first in the plan and is not snapped to a round number
         let snap_from = usize::from(nt.is_some());
         let step = (ex.tj_m > 0).then(|| StepLadder {
             delta_m: ex.tj_m,
@@ -217,7 +217,7 @@ impl Pos {
             Some(pl) => (pl.tps, pl.lots),
             None => (ladder, tp_lots_n(ex, notional)),
         };
-        // TK-827 (`rnt`): цель у круглого — один раз на входе, до триггера; тейк по ту сторону входа или совпавший с соседом не меняется
+        // TK-827 (`rnt`): target at a round number — once at entry, before the trigger; a take on the other side of the entry or coinciding with a neighbor does not change
         if ex.rnt_pm > 0 {
             for i in snap_from..tps.len() {
                 let prev = if i == 0 { e } else { tps[i - 1] };
@@ -289,7 +289,7 @@ impl Pos {
             xc: ex.xc,
             opp: true,
         };
-        // TK-787 (`rp`): сделка за уровнем внутри задержки сигнал → заполнение — касание уже было; дальше `rt`, `tt`, `tu`, `nx` как после касания
+        // TK-787 (`rp`): a trade beyond the level within the signal → fill latency — the touch has already happened; then `rt`, `tt`, `tu`, `nx` as after a touch
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
             pos.touched_ms = m;
             pos.broke = broke;
@@ -308,7 +308,7 @@ impl Pos {
         pos
     }
 
-    /// TK-743: действующий стоп лота (рама) на сделке в `ms` — «самый плотный» из жёсткого, безубытка, трейла и NATR-стопа (та же формула, что в `on_trade`).
+    /// TK-743: the lot's standing stop (frame) at a trade at `ms` — the «tightest» of the hard stop, breakeven, trail and NATR stop (the same formula as in `on_trade`).
     pub(super) fn eff_stop(&self, ms: i64) -> i64 {
         let trail_lvl = if self.armed && !self.lim {
             self.trail
@@ -326,7 +326,7 @@ impl Pos {
             .max(self.lv_a)
     }
 
-    /// TK-743: заявки лота на входе — лестница тейков (лимитки), стоп и условные выходы до касания (`nx`, `tu`).
+    /// TK-743: the lot's orders at entry — the take ladder (limit orders), the stop and the conditional exits before the touch (`nx`, `tu`).
     pub(super) fn ord_init(&mut self, entry_ms: i64) {
         self.ord_on = true;
         self.ord = Vec::with_capacity(64);
@@ -380,7 +380,7 @@ impl Pos {
         }
     }
 
-    /// TK-743: сдвиг действующего стопа после сделки в `ms` (безубыток, трейл, NATR-стоп, остаток после тейков) — одно событие на мс.
+    /// TK-743: a shift of the standing stop after a trade at `ms` (breakeven, trail, NATR stop, the remainder after takes) — one event per ms.
     pub(super) fn log_stop(&mut self, ms: i64) {
         let sp = self.eff_stop(ms);
         if sp != self.ord_stop || self.rem != self.ord_rem {
@@ -412,7 +412,7 @@ impl Pos {
         }
     }
 
-    /// TK-743: первое касание уровня в `ms` — снимаются условия «до касания», ставятся условия «после касания» (возврат, выход по времени).
+    /// TK-743: the first touch of the level at `ms` — the «before the touch» conditions are removed, the «after the touch» conditions are set (return, exit by time).
     pub(super) fn ord_touch(&mut self, ms: i64) {
         let s = self.s;
         if self.nx_lvl != i64::MIN {
@@ -451,7 +451,7 @@ impl Pos {
         }
     }
 
-    /// TK-772 (`rk`): действующая глубина возврата — после первого тейка 0 (порог — уровень), иначе `rt_d`.
+    /// TK-772 (`rk`): the effective return depth — after the first take 0 (the threshold is the level), otherwise `rt_d`.
     pub(super) fn rt_dist(&self) -> i64 {
         if self.rt_k && (self.next_tp > 0 || self.pos_tk) {
             0
@@ -460,7 +460,7 @@ impl Pos {
         }
     }
 
-    /// TK-743: лимитный трейл встал на биржу (`tl`) — оставшиеся тейки сняты в `ms`.
+    /// TK-743: the limit trail has been placed on the exchange (`tl`) — the remaining takes are cancelled at `ms`.
     pub(super) fn ord_cancel_takes(&mut self, ms: i64) {
         for i in self.next_tp..self.tps.len() {
             self.ord.push(OrdEv::new(
@@ -475,8 +475,8 @@ impl Pos {
         }
     }
 
-    /// TK-743: конец лота — исполнение выходной заявки по виду выхода и снятие всех остальных заявок. `xm`, `px` — время и цена последней ноги, `trig` — время срабатывания
-    /// (отличается от `xm` при задержке выхода), `limit` — выход лимитным приказом трейла, `trl` — выход трейлом-лимиткой.
+    /// TK-743: end of the lot — the fill of the exit order by exit kind and the cancellation of all other orders. `xm`, `px` — time and price of the last leg, `trig` — trigger time
+    /// (differs from `xm` with an exit latency), `limit` — an exit by the limit trail order, `trl` — an exit by the trail as a limit order.
     pub(super) fn ord_close(
         &mut self,
         xm: i64,
@@ -528,7 +528,7 @@ impl Pos {
         cancel_open(&mut self.ord, xm, "position closed");
     }
 
-    /// Тейки-лимитки, пройденные сделкой `p` строго насквозь.
+    /// Limit takes passed strictly through by trade `p`.
     pub(super) fn fill_takes(&mut self, ms: i64, p: i64) {
         let filled0 = self.next_tp;
         while self.next_tp < self.tps.len() && p > self.tps[self.next_tp] {
@@ -552,7 +552,7 @@ impl Pos {
             }
             self.rem -= lot;
             if self.be_cfg {
-                // §13.19 `bm`: 0 — стоп в цену входа после 1-го тейка; 1 — выкл; 2 — после 2-го; 3 — за уровнем
+                // §13.19 `bm`: 0 — stop at the entry price after the 1st take; 1 — off; 2 — after the 2nd; 3 — beyond the level
                 let to = match (self.be_mode, self.next_tp) {
                     (0 | 3, 0) | (2, 1) => Some(self.be_lvl.unwrap_or(self.e)),
                     _ => None,
@@ -564,7 +564,7 @@ impl Pos {
             }
             self.next_tp += 1;
         }
-        // TK-772 (`rk`): первый тейк исполнен — условная заявка возврата, если уже стоит (уровень тронут), переносится на уровень
+        // TK-772 (`rk`): the first take is filled — the conditional return order, if it is already standing (the level was touched), is moved to the level
         if self.rt_k
             && filled0 == 0
             && self.next_tp > 0
@@ -585,12 +585,12 @@ impl Pos {
             e.aux = self.rt_ms;
             self.ord.push(e);
         }
-        // §13.21 (`tj`): лестница пересчитана после этой сделки — действует со следующей (внутри сделки ступени идут по прежним ценам)
+        // §13.21 (`tj`): the ladder is recomputed after this trade — effective from the next one (within the trade the steps go at the earlier prices)
         if self.next_tp > filled0 {
             if let Some(st) = &self.step {
                 let f = 1000 + i128::from(st.delta_m) * self.next_tp as i128;
                 let nt = self.next_tp;
-                // TK-827 (`rnt`): пересчитанные ступени снова привязываются к круглому (после пересчёта `tj`)
+                // TK-827 (`rnt`): the recomputed steps are snapped to a round number again (after the `tj` recomputation)
                 let mut prev = nt.checked_sub(1).map_or(self.e, |j| self.tps[j]);
                 let rest = self.tps[nt..].iter_mut().zip(&st.mults[nt..]).enumerate();
                 for (k, (tp, &m)) in rest {
@@ -619,7 +619,7 @@ impl Pos {
         }
     }
 
-    /// Сделка с ценой `p` (рама) в момент `ms`. `Some(вид)` — стоп сработал на этой сделке (исполнение по `p`).
+    /// A trade at price `p` (frame) at the moment `ms`. `Some(вид)` — a stop triggered on this trade (filled at `p`).
     pub(super) fn on_trade(&mut self, ms: i64, p: i64) -> Option<ExitKind> {
         let r = self.on_trade_inner(ms, p);
         if self.ord_on && r.is_none() {
@@ -634,12 +634,12 @@ impl Pos {
         } else {
             i64::MIN
         };
-        // §13.21: NATR-стоп пересчитывается на каждой сделке; «самый плотный из активных» — уровень, ближайший к цене (в рамe — наибольший)
+        // §13.21: the NATR stop is recomputed on every trade; the «tightest of the active» — the level closest to the price (in the frame — the largest)
         let natr_lvl = self
             .natr_stop
             .as_ref()
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
-        // TK-834 (`xc`): на сделке стороны выхода стоп отмеченного вида не срабатывает — его уровень не учитывается (остальные стопы — как раньше)
+        // TK-834 (`xc`): on a trade of the exit side a stop of the marked kind does not trigger — its level is not counted (the other stops — as before)
         let skip = |bit: i64| self.xc & bit != 0 && !self.opp;
         let (stop_base, natr_lvl) = if skip(4) {
             (i64::MIN, i64::MIN)
@@ -655,7 +655,7 @@ impl Pos {
         let sp0 = stop_base.max(trail_lvl).max(natr_lvl);
         let sp = sp0.max(rn_a).max(lv_a);
         if p <= sp {
-            // TK-827: якорь строго плотнее остальных стопов — выход `rn` / `lv` (при равенстве — прежний вид выхода)
+            // TK-827: the anchor strictly tighter than the other stops — the exit `rn` / `lv` (on a tie — the earlier exit kind)
             if rn_a.max(lv_a) > sp0 {
                 return Some(if rn_a >= lv_a {
                     ExitKind::RoundAnchor
@@ -681,7 +681,7 @@ impl Pos {
             };
         }
         self.fill_takes(ms, p);
-        // TK-669 (`q = 100`): лестница закрыла позицию целиком — выход на сделке последнего тейка
+        // TK-669 (`q = 100`): the ladder closed the position entirely — exit at the trade of the last take
         if self.rem <= 0 {
             return Some(ExitKind::Takes);
         }
@@ -699,7 +699,7 @@ impl Pos {
             false => {}
             true => self.ad_trail(ms, p),
         }
-        // TK-827: якоря за пройденным круглым (`rns`) и уровнем (`lvs`) — только в плюсе (за ценой входа), только подтягиваются; считается целым делением на каждой сделке
+        // TK-827: anchors behind a passed round number (`rns`) and level (`lvs`) — only in profit (beyond the entry price), only tightened; computed by integer division on every trade
         if self.rns > 0 {
             let a = round_anchor(self.s, p, self.rns);
             if a > self.e {
@@ -720,7 +720,7 @@ impl Pos {
         None
     }
 
-    /// TK-799 (`tw`): бары адаптивного трейла обновляются на каждой сделке (и до взвода); трейл только подтягивается.
+    /// TK-799 (`tw`): the adaptive trail's bars are updated on every trade (and before arming); the trail only tightens.
     pub(super) fn ad_trail(&mut self, ms: i64, p: i64) {
         let Some(ad) = self.ad.as_mut() else {
             return;
@@ -737,7 +737,7 @@ impl Pos {
             }
             2 => match piv {
                 Some(c) => c - ad.buf,
-                // взвод: стартовый уровень `макс − rr·NATR` один раз, дальше — только пивоты
+                // arming: the starting level `макс − rr·NATR` once, afterwards — pivots only
                 None if self.trail == i64::MIN => self.maxp - r,
                 None => i64::MIN,
             },
@@ -753,9 +753,9 @@ impl Pos {
         self.trail = self.trail.max(lvl);
     }
 
-    /// §13.19: выход по времени (`tt/tb`) и при возврате за уровень (`rf/rs`); «пересекли» — сделка `p ≥ L`.
+    /// §13.19: exit by time (`tt/tb`) and on a return beyond the level (`rf/rs`); «crossed» — a trade `p ≥ L`.
     pub(super) fn level_exit(&mut self, ms: i64, p: i64) -> Option<ExitKind> {
-        // TK-800 (`rd`, D1): тейк другого лота позиции исполнен — порог возврата этого лота тоже уровень (условная заявка, если уже стоит, переносится)
+        // TK-800 (`rd`, D1): a take of another lot of the position is filled — the return threshold of this lot is also the level (a conditional order, if already standing, is moved)
         if !self.pos_tk && ms >= self.tk_ext {
             self.pos_tk = true;
             if self.rt_k
@@ -783,18 +783,18 @@ impl Pos {
                 self.ord_touch(ms);
             }
         }
-        // TK-789: защиты от стопа — ситуационный стоп (`sx`) действует и после касания; `lt`, `av` — только до касания
+        // TK-789: protections from the stop — the situational stop (`sx`) also acts after the touch; `lt`, `av` — only before the touch
         if let Some(g) = self.guard.as_mut() {
             if let Some(k) = g.on_trade(ms, p, self.touched_ms == NONE_MS) {
                 return Some(k);
             }
         }
         if self.touched_ms == NONE_MS {
-            // §13.31 (`nx`): до касания цена ушла от уровня против позиции на X·NATR — сценарий отменён
+            // §13.31 (`nx`): before the touch the price moved away from the level against the position by X·NATR — the scenario is cancelled
             if p <= self.nx_lvl {
                 return Some(ExitKind::NoTouch);
             }
-            // TK-649 (`tu`): уровень не тронут за T минут от входа
+            // TK-649 (`tu`): the level was not touched within T minutes of the entry
             return (ms >= self.tu_due).then_some(ExitKind::TimeNoTouch);
         }
         if !self.broke && p >= self.lp + self.tx_x {
@@ -808,7 +808,7 @@ impl Pos {
         if self.tx_ms > 0 && !self.broke && ms >= self.touched_ms + self.tx_ms {
             return Some(ExitKind::TimeExit);
         }
-        // TK-834 (`xc` & 1): сделка стороны выхода возврат не запускает и выдержку `rs` не начинает и не сбрасывает
+        // TK-834 (`xc` & 1): a trade of the exit side does not start the return and does not start or reset the hold `rs`
         if self.rt_d > 0 && (self.xc & 1 == 0 || self.opp) {
             if p <= self.lp - self.rt_dist() {
                 if self.below_since == NONE_MS {

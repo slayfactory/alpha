@@ -49,7 +49,7 @@ def plan(trades_dir, per, out):
     print('plan: %d сделок → %s' % (len(res), out))
 
 
-# ── тики: склад *.tk
+# ── ticks: the *.tk store
 def zstd(b):
     r = subprocess.run(['zstd', '-dc'], input=b, capture_output=True)
     if r.returncode: raise RuntimeError('zstd: ' + r.stderr.decode()[:200])
@@ -99,7 +99,7 @@ def dec8(x):
     return int(v.scaleb(8).to_integral_value(rounding=ROUND_DOWN))
 
 
-BAD_ROWS = []      # (монета, сутки, строка) — пропущенные строки zip, печатаются в итоге build
+BAD_ROWS = []      # (coin, day, line) — skipped zip lines, printed in the build summary
 
 
 def parse_agg_csv(text, d0):
@@ -111,7 +111,7 @@ def parse_agg_csv(text, d0):
         p, q = (dec8(c[1]), dec8(c[2])) if len(c) >= 7 else (None, None)
         if p is None or q is None or not c[5].strip().isdigit(): bad.append(line); continue
         offs.append(int(c[5]) - d0); pxs.append(p); qs.append(q); bms.append(1 if c[6].strip().lower() == 'true' else 0)
-    order = sorted(range(len(offs)), key=lambda i: offs[i])      # склад — стабильная сортировка по времени
+    order = sorted(range(len(offs)), key=lambda i: offs[i])      # store — a stable sort by time
     return [offs[i] for i in order], [pxs[i] for i in order], [qs[i] for i in order], [bms[i] for i in order], bad
 
 
@@ -134,7 +134,7 @@ def ticks_window(sym, lo, hi):
         got = read_tk(f) if os.path.exists(f) else read_zip(sym, d)
         if got is None: miss.append(d); continue
         offs, pxs, qs, bms, qd, fl = got; flags |= fl
-        if qd0 is not None and qd != qd0:      # разные qty_dec у суток: приводим к большему
+        if qd0 is not None and qd != qd0:      # different qty_dec across days: bring to the larger
             k = 10 ** (max(qd, qd0) - qd); qs = [x * k for x in qs]; qd = max(qd, qd0)
         qd0 = qd
         d0 = day_start(d)
@@ -156,7 +156,7 @@ def pack_ticks(t, p, q, s, qd, lo):
     return out
 
 
-# ── bid/ask: b-записи коллектора
+# ── bid/ask: the collector's b-records
 AWK = r'''BEGIN{FS="\t"; t=0; n=split(S,a,","); for(i=1;i<=n;i++) w[a[i]]=1}
 NR==1{base=$2 ""; print "#BASE\t" base; b0=$2+0}
 NR>1{t+=$2; if (E > 0 && (b0 + t) / 1e6 > E) exit}
@@ -172,7 +172,7 @@ def collector_rows(day, items):
     for s, lo, hi in items: by.setdefault(s, []).append((lo, hi))
     E = str(max(hi for v in by.values() for _, hi in v) + 600_000)
 
-    def one(f):      # один шард: поток zstd | awk (раннее завершение по концу последнего окна), в памяти — только окна
+    def one(f):      # one shard: stream zstd | awk (early exit at the end of the last window), only the windows are kept in memory
         part = {(s, lo): {'rows': [], 'before': None} for s, lo, hi in items}
         pr = subprocess.Popen('zstd -dc --long=27 "$F" | LC_ALL=C awk -v S="$S" -v E="$E" "$A"', shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                               bufsize=1 << 20, env={**os.environ, 'F': f, 'S': ','.join(sorted(by)), 'E': E, 'A': AWK})

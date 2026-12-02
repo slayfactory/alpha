@@ -1,4 +1,4 @@
-//! Счёт вариантов `breakout tick` на загруженном окне: фаза 1 (сигналы, кэш, память `breakout serve`), фаза 2 по вариантам, файлы результата.
+//! Computation of the `breakout tick` variants on the loaded window: phase 1 (signals, cache, memory of `breakout serve`), phase 2 by variants, result files.
 
 use super::out::{
     mem_line, write_detail, write_entry_rej, write_exc, write_funnel, write_levels, write_maker,
@@ -21,7 +21,7 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-/// Варианты файла `variants` над загруженными данными `ctx` → файлы `out` (фазы 1 и 2 `breakout tick`).
+/// Variants of the `variants` file over the loaded data `ctx` → `out` files (phases 1 and 2 of `breakout tick`).
 #[allow(clippy::too_many_arguments)]
 pub(in crate::breakout) fn compute(
     ctx: &Ctx,
@@ -35,16 +35,16 @@ pub(in crate::breakout) fn compute(
 ) -> Result<()> {
     let (syms, n_ex, store, src, env) = (ctx.syms, ctx.n_ex, ctx.store, ctx.src, ctx.env);
     let mut vs = read_variants(variants, base)?;
-    // TK-776 V1: источники единиц (`ug`, `ue`) прогона — не больше `MAX_COLS` новых столбцов на монету (иначе ряд не построится и монета молча выпадет)
+    // TK-776 V1: unit sources (`ug`, `ue`) of the run — no more than `MAX_COLS` new columns per coin (otherwise the series will not be built and the coin silently drops out)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
-    // TK-749: воронка уровней — один вариант, одна сторона, без кэша сигналов (счётчики считаются в фазе 1); без `P42_FUNNEL` ничего не меняется
+    // TK-749: level funnel — one variant, one side, no signal cache (counters are computed in phase 1); without `P42_FUNNEL` nothing changes
     if let Some(v) = &env.funnel {
         if vs.len() != 1 || env.sides.len() != 1 || ctx.has_sig_cache {
             bail!("P42_FUNNEL: один вариант, одна сторона (P42_SIDES), без --sig-cache");
         }
         funnel::init(v)?;
     }
-    // TK-775: переключатели правил входа «Сделок» — один вариант, без кэша сигналов, воронки и фильтра признаков; без `P42_SW` ничего не меняется
+    // TK-775: switches of the entry rules of «Trades» — one variant, no signal cache, funnel or feature filter; without `P42_SW` nothing changes
     let sw_live = if env.sw {
         if ctx.has_sig_cache || funnel::on() || env.universe.is_some() {
             bail!("P42_SW: без --sig-cache, P42_FUNNEL и P42_UNIVERSE");
@@ -53,7 +53,7 @@ pub(in crate::breakout) fn compute(
     } else {
         None
     };
-    // TK-825 (`--ext-entries`): сигналы задаёт файл — всё, что читает фазу 1 (кэш сигналов, воронка, переключатели, вселенная, дампы сигналов и уровней, фильтр признаков), не применимо
+    // TK-825 (`--ext-entries`): the signals are given by the file — everything that reads phase 1 (signal cache, funnel, switches, universe, dumps of signals and levels, feature filter) is not applicable
     if ctx.ext.is_some() {
         let on = [
             (ctx.has_sig_cache, "--sig-cache"),
@@ -95,12 +95,12 @@ pub(in crate::breakout) fn compute(
         );
     }
     if keep_orders {
-        // TK-743: журнал заявок — для всех вариантов задания; счёт и `trades.csv` от ключа не зависят
+        // TK-743: order log — for all variants of the job; the computation and `trades.csv` do not depend on the key
         for (_, p) in &mut vs {
             p.exit.keep_orders = true;
         }
     }
-    // §13.21: таблица признаков кандидатов — один раз, только столбцы, названные в `fa`; ошибка таблицы — до тяжёлой фазы 1
+    // §13.21: table of candidate features — once, only the columns named in `fa`; a table error — before the heavy phase 1
     let mut want: Vec<&str> = vs
         .iter()
         .filter(|(_, p)| p.filt.on())
@@ -130,15 +130,15 @@ pub(in crate::breakout) fn compute(
         Some(t)
     };
     fs::create_dir_all(out)?;
-    // TK-806 (D8): окружение `P42_*`, прочитанное движком, — рядом с прогоном
+    // TK-806 (D8): the `P42_*` environment read by the engine — next to the run
     fs::write(out.join("run-env.json"), env.json().to_string())?;
-    // TK-683: время этапов вызова — в журнал (на результат не влияет)
+    // TK-683: timing of the call stages — into the log (does not affect the result)
     let t_parsed = t0.elapsed().as_secs_f64();
-    // задания фазы 1: различные (SigCfg, сторона)
+    // phase 1 jobs: distinct (SigCfg, side)
     let sides = env.sides.clone();
     let (jobs, job_idx) = phase1_jobs(&vs, &sides);
     let t_store = t0.elapsed().as_secs_f64();
-    // TK-754: вселенная кандидатов для интерактивной воронки — один вариант, одна сторона, без кэша сигналов и фильтра признаков; без `P42_UNIVERSE` ничего не меняется
+    // TK-754: universe of candidates for the interactive funnel — one variant, one side, no signal cache and feature filter; without `P42_UNIVERSE` nothing changes
     if let Some(v) = &env.universe {
         if vs.len() != 1 || sides.len() != 1 || ctx.has_sig_cache || funnel::on() || tab.is_some() {
             bail!("P42_UNIVERSE: один вариант, одна сторона (P42_SIDES), без --sig-cache, P42_FUNNEL и фильтра признаков");
@@ -159,10 +159,10 @@ pub(in crate::breakout) fn compute(
         syms.len(),
         jobs.len()
     );
-    // TK-607 (L2): задания с записью в кэше сигналов фазу 1 не проходят; остальные считаются как прежде
+    // TK-607 (L2): jobs with an entry in the signal cache do not go through phase 1; the others are computed as before
     let t_sc_open = t0.elapsed().as_secs_f64();
     let (keys, mut sigs, mut ctr, todo) = match ctx.ext {
-        // TK-825: сигналы — строки файла; `todo` пуст — фаза 1, кэш и память сигналов не трогаются
+        // TK-825: the signals are file rows; `todo` is empty — phase 1, the signal cache and the signal memory are not touched
         Some(rows) => {
             let ExtPhase1 { sigs, ctr, stats } = ext_phase1(rows, syms, src, &jobs, threads)?;
             fs::write(
@@ -178,7 +178,7 @@ pub(in crate::breakout) fn compute(
         "этапы до фазы 1, с от старта: варианты и таблица {t_parsed:.2}, склад сделок {t_store:.2}, кэш сигналов открыт {t_sc_open:.2}, прочитан {t_sc_read:.2}"
     );
     count_sigs(ctx, &jobs, &todo, threads, (&mut sigs, &mut ctr));
-    // TK-800 (`ez`): ширина зоны сигнала — кэш сигналов и память резидентного движка её не хранят; та же `zone_at`, что дала сигнал
+    // TK-800 (`ez`): width of the signal zone — the signal cache and the memory of the resident engine do not store it; the same `zone_at` that gave the signal
     for (v, (cfg, _)) in sigs.iter_mut().zip(&jobs) {
         for sg in v.iter_mut().filter(|sg| sg.lx == 0) {
             sg.zone = zone_at(&syms[usize::from(sg.sym)], cfg, sg.t as usize).unwrap_or(0);
@@ -201,20 +201,20 @@ pub(in crate::breakout) fn compute(
         eprintln!("{}", st.summary());
     }
     keep_sigs(ctx, ls.errors == 0, (&jobs, &keys, &todo), &sigs, &ctr);
-    // TK-775: значения переключателей кандидат-минут (фаза 1)
+    // TK-775: values of the switches of the candidate minutes (phase 1)
     let sw_map = if sw_live.is_some() {
         crate::breakout::switches::take(syms)
     } else {
         HashMap::new()
     };
-    // фаза 2: портфель и исходы — задания (вариант, сторона) параллельно
+    // phase 2: portfolio and outcomes — jobs (variant, side) in parallel
     let tasks: Vec<(usize, Side)> = (0..vs.len())
         .flat_map(|i| sides.iter().map(move |&sd| (i, sd)))
         .collect();
-    // TK-683: разогрев суток сделок. Потоки вариантов идут по сигналам в одном порядке и ждут разбора одних и тех же суток по цепочке
-    // (на партии из 400 вариантов — две трети времени фазы 2). До фазы 2 несколько вариантов, взятых равномерно по списку, проходятся
-    // по монетам параллельно (исходы отбрасываются): разные потоки разбирают разные сутки. На результат вариантов разогрев не влияет;
-    // мало заданий на поток — лишние проходы не окупаются.
+    // TK-683: warm-up of the days of trades. The variant threads go through the signals in the same order and wait for the same days to be parsed, one after another
+    // (on a batch of 400 variants — two thirds of the phase 2 time). Before phase 2 several variants, taken evenly from the list, are gone through
+    // over the coins in parallel (outcomes are discarded): different threads parse different days. The warm-up does not affect the result of the variants;
+    // with few jobs per thread the extra passes do not pay off.
     if threads > 1 && tasks.len() >= 4 * threads && !env.sigsx_only {
         warm_days(ctx, &vs, &tasks, (&job_idx, &sigs), threads);
     }
@@ -229,8 +229,8 @@ pub(in crate::breakout) fn compute(
         src.load_ns.load(std::sync::atomic::Ordering::Relaxed),
         src.wait_ns.load(std::sync::atomic::Ordering::Relaxed),
     );
-    // TK-683: `P42_WIDE=<рабочих фазы 2>` (не меньше `threads`): сутки, не помещающиеся в `--cap-gb`, каждая волна вариантов разбирает
-    // заново — чем шире волна, тем меньше разборов; считают одновременно по-прежнему `threads` рабочих. На результат не влияет.
+    // TK-683: `P42_WIDE=<рабочих фазы 2>` (not less than `threads`): the days that do not fit into `--cap-gb` are parsed by every wave of variants
+    // anew — the wider the wave, the fewer parses; `threads` workers still compute at the same time. Does not affect the result.
     let wide = env.wide.map_or(threads, |w| w.max(threads));
     if wide > threads {
         eprintln!("фаза 2: рабочих {wide}, считают одновременно {threads} (P42_WIDE)");
@@ -246,7 +246,7 @@ pub(in crate::breakout) fn compute(
             let Some(&j) = job_idx.get(&(p.sig.clone(), side)) else {
                 bail!("{id}: нет задания сигналов");
             };
-            // TK-775 (`P42_SW`): портфель и дампы — по сигналам, сданным при своих значениях переключателей (как прогон без `P42_SW`)
+            // TK-775 (`P42_SW`): portfolio and dumps — over the signals passed at their own values of the switches (as a run without `P42_SW`)
             let sw_sigs;
             let base: &[TSig] = match &sw_live {
                 Some(lv) => {
@@ -255,7 +255,7 @@ pub(in crate::breakout) fn compute(
                 }
                 None => &sigs[j],
             };
-            // §13.21: фильтр признаков — кандидат отбрасывается до портфеля; дампы ниже остаются по полному потоку кандидатов
+            // §13.21: feature filter — a candidate is dropped before the portfolio; the dumps below stay over the full stream of candidates
             let mut fstat = None;
             let filtered;
             let port_sigs: &[TSig] = match (&tab, p.filt.on()) {
@@ -269,7 +269,7 @@ pub(in crate::breakout) fn compute(
                 }
                 _ => base,
             };
-            // `P42_SIGSX_ONLY` (§13.18, v20): сетка суток длиннее окна сделок (COUNT_DAYS), портфель не считается — только сигналы и дампы.
+            // `P42_SIGSX_ONLY` (§13.18, v20): the day grid is longer than the window of trades (COUNT_DAYS), the portfolio is not computed — only signals and dumps.
             let t_run = std::time::Instant::now();
             let r = if env.sigsx_only {
                 TickResult::empty()
@@ -291,7 +291,7 @@ pub(in crate::breakout) fn compute(
                 let free = crate::breakout::switches::free(&p.port);
                 let fr = run_tick(syms, &sigs[j], side, &p.exit, &free, src, RunOpts::of(p));
                 crate::breakout::switches::write(&dir, syms, side, p, lv, &sw_map, &fr)?;
-                // сделки без ограничений портфеля и их сигналы — в форматах прогона (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
+                // trades without portfolio limits and their signals — in the formats of the run (`sw/<сторона>-trades.csv`, `sw/<сторона>-sigsx.csv`)
                 let swd = dir.join("sw");
                 fs::create_dir_all(&swd)?;
                 write_outputs(&swd, syms, side, &fr)?;
@@ -358,7 +358,7 @@ pub(in crate::breakout) fn compute(
     Ok(())
 }
 
-/// TK-825: счётчики строк файла внешних входов по сторонам — `ext-entries.json` каталога прогона.
+/// TK-825: counters of the rows of the external-entry file by side — `ext-entries.json` of the run directory.
 fn ext_stat_json(stats: &[(Side, super::ExtStat)]) -> serde_json::Value {
     let mut m = serde_json::Map::new();
     for (side, st) in stats {
@@ -372,7 +372,7 @@ fn ext_stat_json(stats: &[(Side, super::ExtStat)]) -> serde_json::Value {
     m.into()
 }
 
-/// Варианты вызова: строки файла `variants` (пустые и `#…` пропускаются) поверх базы `base`.
+/// Variants of the call: rows of the `variants` file (empty ones and `#…` are skipped) on top of the base `base`.
 fn read_variants(variants: &Path, base: &Params) -> Result<Vec<(String, Params)>> {
     let text = fs::read_to_string(variants).with_context(|| variants.display().to_string())?;
     let mut vs: Vec<(String, Params)> = Vec::new();
@@ -389,7 +389,7 @@ fn read_variants(variants: &Path, base: &Params) -> Result<Vec<(String, Params)>
     Ok(vs)
 }
 
-/// Задания фазы 1: различные `(SigCfg, сторона)` вариантов в порядке первого появления и их номера.
+/// Phase 1 jobs: distinct `(SigCfg, сторона)` of the variants in order of first appearance and their numbers.
 #[allow(clippy::type_complexity)]
 fn phase1_jobs(
     vs: &[(String, Params)],
@@ -409,7 +409,7 @@ fn phase1_jobs(
     (jobs, job_idx)
 }
 
-/// Задания из кэша сигналов (TK-607) и памяти резидентного движка (TK-778); остальные — в `todo` (считать фазой 1).
+/// Jobs from the signal cache (TK-607) and from the memory of the resident engine (TK-778); the others — into `todo` (to be computed in phase 1).
 #[allow(clippy::type_complexity)]
 fn cached_sigs(
     ctx: &Ctx,
@@ -435,12 +435,12 @@ fn cached_sigs(
             .and_then(|(k, c)| c.get(k))
         {
             Some((s, c)) => (sigs[j], ctr[j]) = (s, c),
-            // TK-778: резидентный движок — сигналы задания из памяти прежних запросов
+            // TK-778: resident engine — the signals of the job from the memory of earlier requests
             None => match ctx
                 .sigmem
                 .and_then(|m| m.lock().ok().and_then(|g| g.get(&jobs[j]).cloned()))
             {
-                // диагностика прохода — только у счёта этого запроса (как у прежних статиков, TK-809)
+                // pass diagnostics — only for the computation of this request (as for the earlier statics, TK-809)
                 Some((s, c)) => {
                     (sigs[j], ctr[j]) = (s, c);
                     ctr[j].diag = Default::default();
@@ -452,7 +452,7 @@ fn cached_sigs(
     (keys, sigs, ctr, todo)
 }
 
-/// Фаза 1 по заданиям `todo` (монеты параллельно): сигналы и счётчики заданий; сигналы задания — по `sort_tsigs`.
+/// Phase 1 over the `todo` jobs (coins in parallel): signals and counters of the jobs; the signals of a job — by `sort_tsigs`.
 fn count_sigs(
     ctx: &Ctx,
     jobs: &[(SigCfg, Side)],
@@ -482,9 +482,9 @@ fn count_sigs(
     }
 }
 
-/// Журнал фазы 1: счётчики правил уровней и кандидатов (только для включённых в вариантах правил).
+/// Phase 1 log: counters of the level rules and candidates (only for the rules enabled in the variants).
 fn print_phase1_diag(vs: &[(String, Params)], ctr: &[TickCtr]) {
-    // TK-809 (аудит E1): диагностика прохода кандидатов — сумма по заданиям, посчитанным в этом вызове
+    // TK-809 (audit E1): diagnostics of the candidate pass — the sum over the jobs computed in this call
     let dg = ctr.iter().fold(Diag::default(), |mut a, c| {
         a.add(&c.diag);
         a
@@ -556,8 +556,8 @@ fn print_phase1_diag(vs: &[(String, Params)], ctr: &[TickCtr]) {
     }
 }
 
-/// Посчитанные задания (`todo`) — в кэш сигналов и в память резидентного движка; при ошибках загрузки суток (`ok = false`) — нет
-/// (ошибка неотличима от «нет файла»).
+/// Computed jobs (`todo`) — into the signal cache and into the memory of the resident engine; on day load errors (`ok = false`) — no
+/// (an error is indistinguishable from «no file»).
 #[allow(clippy::type_complexity)]
 fn keep_sigs(
     ctx: &Ctx,
@@ -567,7 +567,7 @@ fn keep_sigs(
     ctr: &[TickCtr],
 ) {
     if let Some(sc) = ctx.sigcache {
-        // ошибка загрузки суток неотличима от «нет файла»: при ошибках запись не закрепляется
+        // a day load error is indistinguishable from «no file»: on errors the entry is not stored
         if ok {
             for &j in todo {
                 if let Some(k) = &keys[j] {
@@ -577,7 +577,7 @@ fn keep_sigs(
         }
         eprintln!("{}", sc.summary());
     }
-    // TK-778: сигналы посчитанных заданий — в память резидентного движка (при ошибках загрузки — нет, как у кэша на диске)
+    // TK-778: signals of the computed jobs — into the memory of the resident engine (on load errors — no, as with the cache on disk)
     if let Some(m) = ctx.sigmem {
         if ok && !todo.is_empty() {
             if let Ok(mut g) = m.lock() {
@@ -592,7 +592,7 @@ fn keep_sigs(
     }
 }
 
-/// TK-683: разогрев суток сделок — `WARM_VARIANTS` вариантов, взятых равномерно по списку, проходятся по монетам параллельно (исходы отбрасываются).
+/// TK-683: warm-up of the days of trades — `WARM_VARIANTS` variants, taken evenly from the list, are gone through over the coins in parallel (outcomes are discarded).
 #[allow(clippy::type_complexity)]
 fn warm_days(
     ctx: &Ctx,
@@ -625,7 +625,7 @@ fn warm_days(
         .flat_map(|&(vi, side, j)| split[&j].iter().map(move |v| (vi, side, v)))
         .collect();
     par_map(&items, threads, |&(vi, side, v)| {
-        // память под сутки кончилась — дальше разогрев только вытеснял бы загруженное
+        // the memory for days has run out — further warm-up would only evict what is loaded
         if src.evicted() {
             return;
         }
@@ -645,7 +645,7 @@ fn warm_days(
     );
 }
 
-/// Файлы результата по ключам и окружению: заявки и сетапы, воронка, отказы входа, мейкер, стоп по объёму, сигналы, исключения, уровни.
+/// Result files by keys and environment: orders and setups, funnel, entry refusals, maker, volume stop, signals, exceptions, levels.
 fn write_extras(
     ctx: &Ctx,
     dir: &Path,
@@ -655,7 +655,7 @@ fn write_extras(
     let (syms, src, env) = (ctx.syms, ctx.src, ctx.env);
     if p.exit.keep_orders {
         write_orders(dir, syms, side, r)?;
-        // TK-825: у внешних входов нет уровней движка (`level` — номер строки файла) — сетапа нет
+        // TK-825: external entries have no engine levels (`level` is a file row number) — no setup
         if ctx.ext.is_none() {
             write_setup(dir, syms, side, p, base, r)?;
         }
@@ -690,7 +690,7 @@ fn write_extras(
     Ok(())
 }
 
-/// Строка `summary.csv` и раздел стороны в `meta.json` варианта: сделки, стопы, P&L, отказы портфеля и счётчики включённых правил.
+/// Row of `summary.csv` and the side section in the `meta.json` of the variant: trades, stops, P&L, portfolio refusals and counters of the enabled rules.
 fn variant_row(
     id: &str,
     (side, p): (Side, &Params),
@@ -763,7 +763,7 @@ fn variant_row(
     (row, meta)
 }
 
-/// `meta.json` каждого варианта (отпечаток + разделы сторон) и `summary.csv` (строки в порядке заданий).
+/// `meta.json` of each variant (fingerprint + side sections) and `summary.csv` (rows in the order of the jobs).
 #[allow(clippy::type_complexity)]
 fn write_summary(
     out: &Path,
