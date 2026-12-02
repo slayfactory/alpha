@@ -1,11 +1,11 @@
-## Слово владельца
+## Owner's words
 
-> (дословно, по-русски; несколько реплик — несколько строк `>`)
+> (verbatim, in Russian; several remarks — several `>` lines)
 
-## Суть
+## Summary
 
-(одно-два предложения: что решено и что меняется)
+(one or two sentences: what was decided and what changes)
 
-## Заменяет
+## Supersedes
 
 —

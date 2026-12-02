@@ -1,65 +1,65 @@
-# kb — база знаний проекта
+# kb — the project's knowledge base
 
-Карточки Markdown в git (`kb/<тип>/<id>.md`) — единственный источник правды. `tools/kb.py` (один файл, только стандартный Python 3) строит из них sqlite/FTS5 (`kb/.kb.sqlite`, не в git), проверяет перелинковку и собирает сайт: http://5.231.25.224:8091/ (карточки, поиск, фильтры тип/статус/задача, обратные ссылки, граф). Перенос в другой репозиторий — [PORTING.md](PORTING.md).
+Markdown cards in git (`kb/<type>/<id>.md`) are the only source of truth. `tools/kb.py` (one file, standard Python 3 only) builds sqlite/FTS5 from them (`kb/.kb.sqlite`, not in git), checks the cross-linking and builds the site: http://5.231.25.224:8091/ (cards, search, filters type/status/task, backlinks, graph). Moving to another repository — [PORTING.md](PORTING.md).
 
-## Карточка
+## A card
 
 ```markdown
 ---
-id: TK-625              # = имя файла; буквы, цифры, «.», «-», «_»
-type: task              # decision | task | finding | protocol | runbook | rule | machine  (= каталог)
+id: TK-625              # = the file name; letters, digits, «.», «-», «_»
+type: task              # decision | task | finding | protocol | runbook | rule | machine  (= the directory)
 status: done            # open | running | done | dropped | superseded
-title: "Короткий заголовок"
+title: "A short title"
 date: 2026-11-20
-links: [P-42, docs/findings/отчёт.md]   # карточки по id, файлы репозитория по пути
-supersedes: []          # id карточек, которые эта заменяет
+links: [P-42, docs/findings/report.md]   # cards by id, repository files by path
+supersedes: []          # ids of the cards this one replaces
 ---
-Тело — Markdown. Ссылка на карточку в тексте: [[P-42]]; на файл: [[docs/findings/отчёт.md]].
+The body is Markdown. A link to a card in the text: [[P-42]]; to a file: [[docs/findings/report.md]].
 ```
 
-Новая карточка из шаблона (`kb/_templates/<тип>.md`): `python tools/kb.py new task TK-630 "заголовок"`.
+A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new task TK-630 "title"`.
 
-## Команды
+## Commands
 
-| команда | что делает |
+| command | what it does |
 |---|---|
-| `new <тип> <id> "<заголовок>"` | создаёт карточку из шаблона |
-| `build` | пересобирает `kb/.kb.sqlite` (find / show / list делают это сами, если карточки новее) |
-| `find "<запрос>"` | полнотекстовый поиск (префиксы, регистр, ё = е) |
-| `show <id>` | карточка + ссылки из неё и на неё |
-| `list [--type T] [--status S] [--link ID]` | список; `--link` — связанные с id в любую сторону |
-| `check` | битые ссылки, сироты, дубли id, неверный front matter, `superseded` без замены; код 1 при ошибках |
-| `site <каталог>` · `serve` | статический сайт без внешних зависимостей · локальный сервер (`--port 8095`) |
-| `precommit [--changed]` · `install-hook` | `check` только если в коммит попал `kb/` · установка git-хука |
+| `new <type> <id> "<title>"` | creates a card from the template |
+| `build` | rebuilds `kb/.kb.sqlite` (find / show / list do it themselves if the cards are newer) |
+| `find "<query>"` | full-text search (prefixes, case, ё = е) |
+| `show <id>` | the card + the links from it and to it |
+| `list [--type T] [--status S] [--link ID]` | a list; `--link` — those linked with the id in either direction |
+| `check` | broken links, orphans, duplicate ids, wrong front matter, `superseded` without a replacement; exit code 1 on errors |
+| `site <directory>` · `serve` | a static site with no external dependencies · a local server (`--port 8095`) |
+| `precommit [--changed]` · `install-hook` | `check` only if `kb/` got into the commit · installing the git hook |
 
-## Правила для тредов
+## Rules for threads
 
-1. **Результат = карточка.** Итог работы — карточка в `kb/` (`finding`, `decision`, `runbook`, `rule`…), а не новый файл-«свалка».
-2. **Статус и «Дальше» — в карточке задачи** (`kb/task/TK-NNN.md`, разделы «Состояние» и «Дальше»); новые `handoff-vN` не заводим.
-3. Каждая карточка ссылается минимум на одну другую; файлы `docs/**` — по пути, числа — с источником (`[[docs/findings/…]]`).
-4. **`python tools/kb.py check` перед коммитом.** Хук `.claude/hooks/kb_check.py` запускает его сам при `git commit`, если правился `kb/`; красный — коммит не проходит.
-5. Заменённая карточка — `status: superseded`, а заменяющая указывает её в `supersedes:`. Удалять карточки не нужно.
+1. **A result = a card.** The outcome of work is a card in `kb/` (`finding`, `decision`, `runbook`, `rule`…), not a new «dump» file.
+2. **The status and «Next» live in the task card** (`kb/task/TK-NNN.md`, sections «State» and «Next»); we do not create new `handoff-vN`.
+3. Every card links to at least one other; `docs/**` files — by path, numbers — with a source (`[[docs/findings/…]]`).
+4. **`python tools/kb.py check` before a commit.** The hook `.claude/hooks/kb_check.py` runs it by itself on `git commit` if `kb/` was edited; red — the commit does not pass.
+5. A replaced card — `status: superseded`, and the replacing one lists it in `supersedes:`. There is no need to delete cards.
 
-## Решения и протоколы (TK-632)
+## Decisions and protocols (TK-632)
 
-- Решения владельца — карточки `decision` в `kb/decision/`, **единственный реестр** (с 20.11.2026): **В-N** (бывший `.claude/decisions.md`, [[decisions-registry]]) и **S-N** (бывший `docs/plan/SETTLED.md`, [[settled-registry]]); сами файлы заморожены в `docs/archive/`, на старых путях — заглушки-указатели. В брифах и коде «SETTLED В-NNN» = карточка `S-NNN`, «В-NNN» = карточка `В-NNN` (кириллическая «В»); номера двух реестров пересекаются, id — нет. Найти: `python tools/kb.py find "<слова>"`, `python tools/kb.py show В-NNN`.
-- Импортёр `tools/kb_import_decisions.py` — разовый (читает замороженные реестры из `docs/archive/`); поверх существующих карточек пишет только с `--force` и затирает их правки — не запускать.
+- The owner's decisions are `decision` cards in `kb/decision/`, **the only registry** (since 20.11.2026): **В-N** (formerly `.claude/decisions.md`, [[decisions-registry]]) and **S-N** (formerly `docs/plan/SETTLED.md`, [[settled-registry]]); the files themselves are frozen in `docs/archive/`, at the old paths there are pointer stubs. In briefs and code «SETTLED В-NNN» = the card `S-NNN`, «В-NNN» = the card `В-NNN` (the Cyrillic «В»); the numbers of the two registries overlap, the ids do not. To find: `python tools/kb.py find "<words>"`, `python tools/kb.py show В-NNN`.
+- The importer `tools/kb_import_decisions.py` is one-off (it reads the frozen registries from `docs/archive/`); over existing cards it writes only with `--force` and wipes their edits — do not run.
 
-### Как записать решение
+### How to record a decision
 
-1. Следующий номер: `python tools/kb.py list --type decision | awk '{print $1}' | grep '^В-' | sort -t- -k2 -n | tail -1` → +1 (сейчас **В-162**). Номер с кириллической «В», id = имя файла.
-2. `python tools/kb.py new decision В-162 "В-162 — суть в одну строку"` → `kb/decision/В-162.md` из шаблона `kb/_templates/decision.md`. В шапке: `status: done`, `date:` — день решения, `links:` — минимум одна карточка (задача, протокол, соседнее решение; файлы — по пути).
-3. Тело: «Слово владельца» — цитата дословно, по-русски, не пересказ; «Суть» — что решено; «Заменяет» — `—` или номера. Согласие, которого владелец не давал, не приписывать.
-4. Заменяет полностью: у новой `supersedes: [В-M]`, у В-M `status: superseded`. Заменяет «в части …» — оговорка в «Заменяет», у старой карточки строка «Частично заменена В-N», статус не меняется.
-5. `python tools/kb.py check` → коммит. Слова владельца в старой карточке правятся только при опечатке; смена решения — новая карточка.
-- Протоколы — по карточке `P-NN` на каждый `docs/research/P-<NN>-*.md` ([[research-protocols]]); задачи — `TK-NNN`; машины и страницы — `machine` / `runbook`.
+1. The next number: `python tools/kb.py list --type decision | awk '{print $1}' | grep '^В-' | sort -t- -k2 -n | tail -1` → +1 (now **В-162**). The number with the Cyrillic «В», id = the file name.
+2. `python tools/kb.py new decision В-162 "В-162 — the essence in one line"` → `kb/decision/В-162.md` from the template `kb/_templates/decision.md`. In the header: `status: done`, `date:` — the day of the decision, `links:` — at least one card (a task, a protocol, a neighboring decision; files — by path).
+3. The body: «Owner's words» — a quote verbatim, in Russian, not a retelling; «Summary» — what was decided; «Supersedes» — `—` or numbers. Do not attribute consent the owner did not give.
+4. Replaces fully: the new one has `supersedes: [В-M]`, В-M gets `status: superseded`. Replaces «in part …» — a caveat in «Supersedes», the old card gets a line «Partially superseded by В-N», the status does not change.
+5. `python tools/kb.py check` → commit. The owner's words in an old card are edited only for a typo; a change of decision — a new card.
+- Protocols — a card `P-NN` for each `docs/research/P-<NN>-*.md` ([[research-protocols]]); tasks — `TK-NNN`; machines and pages — `machine` / `runbook`.
 
-## Летопись (TK-646)
+## The Chronicle (TK-646)
 
-Выводы, журнал, реестр экспериментов и тексты протоколов — **не карточки и не md, а БД на srv** (`/data/chron/chron.sqlite`): `python tools/chron.py add` (новый вердикт / шаг), `chron.py psec add` (раздел протокола; `--prereg` — до счёта, неизменяем), `find` / `show` / `links` / `check`. Сайт — тот же :8091, раздел http://5.231.25.224:8091/chron/; карточки kb — связанный индекс летописи (`chron.py sync-kb`, делает `tools/kb_deploy.sh`), ссылки из записей на карточки (`TK-NNN`, `В-NNN`, `P-NN`…) проверяет `chron.py check`. Карточка задачи по-прежнему держит «Состояние» и «Дальше»; вывод — запись летописи со ссылкой на карточку. Порядок — [[docs/research/CHRONICLE.md]].
+Conclusions, the journal, the registry of experiments and the texts of protocols are **not cards and not md, but a DB on srv** (`/data/chron/chron.sqlite`): `python tools/chron.py add` (a new verdict / step), `chron.py psec add` (a protocol section; `--prereg` — before the run, immutable), `find` / `show` / `links` / `check`. The site is the same :8091, the section http://5.231.25.224:8091/chron/; the kb cards are the Chronicle's linked index (`chron.py sync-kb`, done by `tools/kb_deploy.sh`), the links from entries to cards (`TK-NNN`, `В-NNN`, `P-NN`…) are checked by `chron.py check`. A task card still holds «State» and «Next»; a conclusion is a Chronicle entry with a link to the card. The procedure — [[docs/research/CHRONICLE.md]].
 
-## Публикация и тесты
+## Publishing and tests
 
-- Сайт на srv: `bash tools/kb_deploy.sh` (юнит `kb-page`, порт 8091, каталог `/data/pages/kb`; как устроены страницы — `kb/runbook/srv-pages.md`).
-- Тесты: `python tools/tests/test_kb.py`.
-- Настройки (типы, статусы, заголовок сайта, строгость проверки сирот) — `kb/kb.toml`.
+- The site on srv: `bash tools/kb_deploy.sh` (unit `kb-page`, port 8091, directory `/data/pages/kb`; how the pages are built — `kb/runbook/srv-pages.md`).
+- Tests: `python tools/tests/test_kb.py`.
+- Settings (types, statuses, the site title, strictness of the orphan check) — `kb/kb.toml`.

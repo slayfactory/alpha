@@ -1,11 +1,11 @@
-## Состояние
+## State
 
-(что сделано, на каком коммите, числа — одним абзацем; обновляется в этой карточке, новые handoff-файлы не плодим)
+(what was done, at which commit, numbers — in one paragraph; updated in this card, we do not breed new handoff files)
 
-## Дальше
+## Next
 
-- (следующий шаг, кто делает)
+- (the next step, who does it)
 
-## Артефакты
+## Artifacts
 
-- ветка, коммит, отчёт: [[docs/findings/имя.md]]
+- branch, commit, report: [[docs/findings/name.md]]

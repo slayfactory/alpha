@@ -1,28 +1,28 @@
-# pstack в bb (alpha)
+# pstack in bb (alpha)
 
-Правила проекта: `AGENTS.md` в корне. Постоянные приказы владельца: `.claude/preferences.md`. Они выше правил навыков.
+Project rules: `AGENTS.md` in the root. The owner's standing orders: `.claude/preferences.md`. They rank above the skills' rules.
 
-## Запуск исполнителя или проверяющего
+## Launching an executor or a verifier
 
-1. Бриф (шаблон в `SKILL.md`) записать в файл в `$BB_THREAD_STORAGE` (не в репо).
-2. Запуск:
+1. Write the brief (the template is in `SKILL.md`) to a file in `$BB_THREAD_STORAGE` (not in the repo).
+2. Launch:
    ```
    bb thread spawn --parent-self --project "$BB_PROJECT_ID" \
-     --new-environment worktree --base-branch <ветка>   # пишущий исполнитель: свой worktree
-     # или --environment "$BB_ENVIRONMENT_ID"           # только чтение / непересекающиеся файлы
-     --provider claude-code --model <модель> --reasoning-level <уровень> \
-     --title "<короткое имя>" --prompt-file <бриф>
+     --new-environment worktree --base-branch <branch>   # a writing executor: its own worktree
+     # or --environment "$BB_ENVIRONMENT_ID"           # read-only / non-overlapping files
+     --provider claude-code --model <model> --reasoning-level <level> \
+     --title "<short name>" --prompt-file <brief>
    ```
-   Название треда — строго по п. 17 `.claude/preferences.md` (`<роль> · TK-<NNN> · <тема> · v<N>`; тема — одно kebab-case имя на всю работу, `v<N>` у исполнителя и его проверяющего одинаковый). Пример: `исп · TK-725 · stack-compress · v1`.
-   Провайдер, модель и уровень — строка роли из `models.md`. Режим разрешений не расширять.
-3. Сразу после запуска: `bb thread update <id> --parent-notifications stuck` — ходы «жду» и промежуточные согласования координатора не будят (владелец 22.11: «А нахуй ты весь этот мусор пишешь? Приказ же ксть»). В брифе обязательно: до итога тред молчит — ни строки текста между вызовами инструментов (владелец 27.11; хук `child_silence.py`); итог с числами (≤ 5 строк), сбой с потерей времени или данных, нужное решение — `bb thread tell <id координатора>`; больше ничего не слать. Результат: `bb thread output <id>`; сверить с файлами, diff и выводом проверки. Отчёт исполнителя сам по себе не доказательство.
-4. Учесть каждый запущенный тред до отчёта владельцу. Список: `bb thread list --parent-thread "$BB_THREAD_ID"`.
+   The thread title — strictly per п. 17 of `.claude/preferences.md` (`<role> · TK-<NNN> · <topic> · v<N>`; topic — one kebab-case name for the whole work, `v<N>` is the same for the executor and its verifier). Example: `исп · TK-725 · stack-compress · v1`.
+   Provider, model and level — the role's line from `models.md`. Do not widen the permission mode.
+3. Right after the launch: `bb thread update <id> --parent-notifications stuck` — the turns «жду» (waiting) and the intermediate approvals do not wake the coordinator (owner 22.11: «А нахуй ты весь этот мусор пишешь? Приказ же ксть»). The brief must say: until the result the thread is silent — not a line of text between tool calls (owner 27.11; hook `child_silence.py`); the result with numbers (≤ 5 lines), a failure with lost time or data, a needed decision — `bb thread tell <coordinator id>`; send nothing else. The result: `bb thread output <id>`; check it against files, the diff and the check output. The executor's report is not proof in itself.
+4. Account for every launched thread before reporting to the owner. The list: `bb thread list --parent-thread "$BB_THREAD_ID"`.
 
 
-## Машины
+## Machines
 
-Счёт и коллекторы — на серверах по ssh (`AGENTS.md`, раздел «Машины»). Долгие процессы на сервере — только `systemd-run`, не висящая ssh-сессия. Ожидание долгого юнита — не опрос в цикле, а одна проверка по счётчику на машине.
+Runs and collectors — on the servers over ssh (`AGENTS.md`, section «Machines»). Long processes on a server — only `systemd-run`, not a hanging ssh session. Waiting for a long unit — not polling in a loop but one check of the counter on the machine.
 
-## Расписания
+## Schedules
 
-Регулярные проверки (`bb automation`, `/loop`) — только по прямой просьбе владельца. Интервал — не чаще, чем реально меняется состояние.
+Regular checks (`bb automation`, `/loop`) — only on the owner's direct request. The interval — no more often than the state really changes.
