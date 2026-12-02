@@ -133,3 +133,72 @@ docs/research/CHRONICLE.md	residual	работает / не работает / �
 docs/research/CHRONICLE.md	residual	decision В / S	the letters of the decision series В / S
 docs/research/CHRONICLE.md	residual	ё = е	the Cyrillic letters are the subject of the sentence
 docs/research/CHRONICLE.md	residual	Сигнал и фильтры (Signal and filters)	stored section names (Russian values of rec_section), glossed
+docs/COMMANDS.md	numbers	30	gloss «30 дней» (30 days) of the tab name
+docs/COMMANDS.md	residual	(а) / (б)	Cyrillic item labels of §13.14 (ids)
+docs/COMMANDS.md	residual	cycle Д3	cycle id Д3 (Cyrillic letter of an id)
+docs/COMMANDS.md	residual	нагрузим под 90 % софию	owner's words verbatim
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	<P> ключ=значение …	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[max(постановка, t − fk), t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[Раздел]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[постановка, t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	alpha breakout grid --cache … --trades … --graph graph.json --levels levels384.txt --seg lo:hi [--seg …] --out <P> [--dump клетки.txt]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ban@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	bash tools/srv-wait.sh unit:<P> [минут]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	consumed@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	env:ALPHA_X=значение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	file:<P> [минут]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pb@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pk@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pp@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	tr -d '\n'	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ключ = значение  # пояснение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ключ=значение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень + допуск прокола	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − d	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − tau	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − допуск прокола	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	<P> key=value …	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[Section]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[max(placement, t − fk), t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[placement, t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	alpha breakout grid --cache … --trades … --graph graph.json --levels levels384.txt --seg lo:hi [--seg …] --out <P> [--dump cells.txt]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ban@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	bash tools/srv-wait.sh unit:<P> [minutes]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	consumed@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	env:ALPHA_X=value	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	file:<P> [minutes]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	key = value  # comment	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	key=value	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level + the pierce tolerance	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − d	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − tau	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − the pierce tolerance	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pb@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pk@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pp@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	tr -d '\\n'	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	Грабли	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	байт в байт	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	включён	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	данные как на бирже	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	закрытие за ценой	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	заметившего	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	лучший: P=…, readahead=… КБ	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	мелкого	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	новее запроса	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пивот → пробой → второй пивот	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	последней	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	правим код → смотрим сделки	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пробитый остаётся внутренним членом	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пробой +  	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	псевдо-стена	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	резкий подход	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	сделки байт в байт	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	срока после старых уровней	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	уходим от среднего	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
