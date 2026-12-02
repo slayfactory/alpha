@@ -1,6 +1,6 @@
 # Glossary RU → EN (TK-836, В-248)
 
-One English term per project term. Used by every translator and reviewer of `TK-836`; a term in a translated document must be the one from this table. Source of the English form: `code` — identifiers in `src/**`; `repo` — English text already in the repository (`.claude/skills/poteto-mode/**`, `AGENTS.md`, thread names, briefs); `new` — chosen here. **[?]** — doubtful, to be confirmed by the coordinator before phase 2; until then the proposed form is used.
+One English term per project term. Used by every translator and reviewer of `TK-836`; a term in a translated document must be the one from this table. Source of the English form: `code` — identifiers in `src/**`; `repo` — English text already in the repository (`.claude/skills/poteto-mode/**`, `AGENTS.md`, thread names, briefs); `new` — chosen here. All terms confirmed by the coordinator (02.12).
 
 Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, `L-…`, `Г-…`, `п. N`), paths, commands, engine keys, `[[links]]`, code spans; the letters «В», «П», «Г», «Т», «Н» in ids stay Cyrillic. Owner's words stay verbatim in Russian inside «…». Enum values that tools match (`работает`, `не работает`, `не ясно`, `описательно` in `chron.py`; `## ` headings in `kb/**`) stay Russian until the tool is changed (see the card, section «Tools that match Russian»).
 
@@ -14,13 +14,13 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | пивот | pivot | code (`PIV`, `pivots`) | a reversal point of candles |
 | каскад | cascade | code (`kc`, cascade steps) | a setup of ≥ 3 pivots |
 | ступень каскада | cascade step | code | |
-| закол | zakol | code (`ZAKOL`, `"zakol"`) **[?]** | a new pivot beyond the earlier one in the breakout direction (a stab through the level). Kept as the code identifier; gloss at first use: «zakol (a stab through the level)» |
+| закол | zakol | code (`ZAKOL`, `"zakol"`) | a new pivot beyond the earlier one in the breakout direction (a stab through the level). Kept as the code identifier; gloss at first use: «zakol (a stab through the level)» |
 | прокол | pierce | code (`noapp_pierce`) | a candle / tick goes through the level and does not close beyond it |
 | пробой | breakout | code (`src/breakout`) | |
 | ложный пробой | false breakout | new | |
 | слабый пробой | weak breakout | new (key `kc`, `ov` group) | |
-| перепробой | re-breakout | new **[?]** | breakout again after a zakol (В-246); no English usage in the repository |
-| проторговка | consolidation | code (`consolidation`, 2 hits) **[?]** | price trading in a narrow band at the level before the breakout |
+| перепробой | re-breakout | new | breakout again after a zakol (В-246); no English usage in the repository |
+| проторговка | consolidation | code (`consolidation`, 2 hits) | price trading in a narrow band at the level before the breakout |
 | касание | touch | code (`touch`) | |
 | подход | approach | code (`approach`) | |
 | свежесть | freshness | code (`fresh`) | age of the pivot / setup |
@@ -46,7 +46,7 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | стоп | stop | code | |
 | безубыток | breakeven | code (`breakeven`) | |
 | возврат к уровню | return to level | code (`rt`) | exit by return through the level |
-| пачка / лот | lot | code (`lot`, `lot1`, `lot2`) | «первая пачка» = first lot **[?]** |
+| пачка / лот | lot | code (`lot`, `lot1`, `lot2`) | «первая пачка» = first lot |
 | заявка | order | new | an exchange order; «ордер» = order as well |
 | маржа | margin | new | |
 | плечо | leverage | new | |
@@ -61,9 +61,9 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | RU | EN | Source | Note |
 |---|---|---|---|
 | просадка (счёта, $ и % маржи) | drawdown | code / new | equity drawdown in reports (п. 35) |
-| просадка (рынка, режим) | market dip | new **[?]** | routine intraday market drop (В-86); never «flash crash» |
+| просадка (рынка, режим) | market dip | new | routine intraday market drop (В-86); never «flash crash» |
 | пролив | flash crash | repo (owner: «флеш-креш») | a real market crash only (В-86) |
-| перехай | re-high | new **[?]** | days between new equity highs (longest, mean, p90, open tail) = time under water; keep the word «перехай» in owner quotes |
+| перехай | re-high | new | days between new equity highs (longest, mean, p90, open tail) = time under water; keep the word «перехай» in owner quotes |
 | эквити / кривая счёта | equity curve | new | |
 | компаундинг | compounding | new | 100 % reinvestment (п. 39) |
 | Шарп | Sharpe | new | |
@@ -81,9 +81,9 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | раздел протокола | protocol section | new (`PS-N`) | |
 | вердикт | verdict | repo | |
 | работает / не работает / не ясно / описательно | works / does not work / unclear / descriptive | new | chron.py enum values — the tool keeps the Russian values until it is changed |
-| «не увидели» | «not seen» | new **[?]** | the check could see an effect of plausible size and saw none |
+| «не увидели» | «not seen» | new | the check could see an effect of plausible size and saw none |
 | «опровергнут» | «refuted» | new | |
-| «проверка слепа» | «the check is blind» | new **[?]** | underpowered: the minimal detectable effect exceeds the plausible effect |
+| «проверка слепа» | «the check is blind» | new | underpowered: the minimal detectable effect exceeds the plausible effect |
 | подбор / подтверждение | selection / confirmation | repo (`selection_bias.py`) | parameters chosen on one part / checked on another |
 | «найдено на этих данных» | «found on this data» | new | owner-ordered label (п. 9) |
 | измерено / модель / догадка | measured / model / guess | new | labels of numbers (п. 9) |
@@ -108,7 +108,7 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | читатель (чит) | reader | repo (`reader` helper) | |
 | критик (крит) | critic | repo | |
 | палач | executioner | repo (thread names `executioner-*`) | the audit mode that attacks every result (В-240, В-247, п. 45) |
-| суд координатора | coordinator's ruling | new **[?]** | the coordinator's decision on a pass |
+| суд координатора | coordinator's ruling | new | the coordinator's decision on a pass |
 | приказ (приказы владельца) | standing order | repo (`preferences.md`) | owner's standing orders, numbered `п. N` |
 | бриф | brief | repo | the task text given to a child thread |
 | передача дел | handoff | repo (`coord-handoff.md`) | |
