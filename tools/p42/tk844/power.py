@@ -198,3 +198,92 @@ def main_v2():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v2":
     main_v2()
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# v3 (coordinator's rulings B2, B8 on the critic-2 return, 02.12.2026):  python3 power.py v3  -> tables pw_size, pw_perm
+#   Test of (b) = permutation p: random skip sets of the same size per test month among that month's R2 trades (WF days);
+#   p = share of random sets with delta >= observed. 2 000 random sets per run (MC SE of p at 0.05 ~ 0.005).
+#   pw_size: null scores clustered by day, s = sqrt(c) u_day + sqrt(1 - c) e, c = 0 / 0.5 / 1.0, skip = pooled 10 % quantile,
+#            2 000 runs -> size at one-sided 0.025 (Holm first step) and 0.05.
+#   pw_perm: power by the permutation test vs the day rule (p = share of block-bootstrap sums of the delta day series <= 0,
+#            2 000 draws) for the stop plant AUC 0.7 / 0.8 / 0.9 and for the pipeline plant in $ (B8): group G = a random 10 % of
+#            R2 trades (stands for a pre-signal group independent of y), y := y - 30 $ on G (mean R2 stop -32.43 $), the score
+#            detects G with AUC 0.9 / 1.0. 600 runs per row. Every number assumes a skipped trade vanishes (no re-entry).
+def perm_p(dv_obs, skip, pnl, month, rng, draws=2000):
+    obs = -pnl[skip].sum()
+    null = np.zeros(draws)
+    for m in np.unique(month):
+        idx = np.where(month == m)[0]
+        k = int(skip[idx].sum())
+        if k == 0:
+            continue
+        r = rng.random((draws, len(idx))).argsort(axis=1)[:, :k]
+        null += -pnl[idx][r].sum(axis=1)
+    return float((null >= obs).mean())
+
+
+def day_p(dv, rng, draws=2000):
+    v = np.asarray(dv, float)
+    n = len(v)
+    b = int(math.ceil(n ** (1 / 3)))
+    k = int(math.ceil(n / b))
+    st = rng.integers(0, n, size=(draws, k))
+    idx = (st[:, :, None] + np.arange(b)[None, None, :]) % n
+    return float((v[idx.reshape(draws, -1)[:, :n]].sum(axis=1) <= 0).mean())
+
+
+def main_v3():
+    from statistics import NormalDist
+    nd = NormalDist()
+    t = E.load("r0_x2")
+    days = periods(t)["WF"]
+    tp = t[t.day.isin(set(days))].reset_index(drop=True)
+    pnl = tp.usd.values
+    n = len(pnl)
+    month = np.array([d.month for d in tp.day])
+    dayidx = pd.Index(days).get_indexer(tp.day)
+    uday, dcode = np.unique(dayidx, return_inverse=True)
+    stop = (tp.kind == "stop").values
+    rows_size, rows_pow = [], []
+    for c in (0.0, 0.5, 1.0):
+        rng = np.random.default_rng(SEED + 31 + int(c * 10))
+        ps = []
+        for _ in range(2000):
+            s = math.sqrt(c) * rng.standard_normal(len(uday))[dcode] + math.sqrt(1 - c) * rng.standard_normal(n)
+            skip = s <= np.quantile(s, 0.10)
+            ps.append(perm_p(None, skip, pnl, month, rng))
+        ps = np.array(ps)
+        rows_size.append({"intra_day_corr": c, "runs": 2000, "size_0025": float((ps < 0.025).mean()), "size_005": float((ps < 0.05).mean())})
+        print(rows_size[-1], flush=True)
+    plants = [("stop auc 0.7", 0.7, None), ("stop auc 0.8", 0.8, None), ("stop auc 0.9", 0.9, None),
+              ("G -30$ auc 0.9", 0.9, 30.0), ("G -30$ auc 1.0", 0.999, 30.0)]
+    for name, auc, x in plants:
+        rng = np.random.default_rng(SEED + 41 + int(auc * 100) + (0 if x is None else 7))
+        mu = math.sqrt(2) * nd.inv_cdf(auc)
+        pp = pd_ = 0
+        gains = []
+        for _ in range(600):
+            if x is None:
+                y, grp = pnl, stop
+            else:
+                grp = rng.random(n) < 0.10
+                y = pnl - x * grp
+            s = rng.standard_normal(n) - mu * grp
+            skip = s <= np.quantile(s, 0.10)
+            dv = np.zeros(len(days))
+            np.add.at(dv, dayidx[skip], -y[skip])
+            g = dv.sum()
+            gains.append(g)
+            pp += (g > 0) and perm_p(None, skip, y, month, rng) < 0.025
+            pd_ += (g > 0) and day_p(dv, rng) < 0.025
+        rows_pow.append({"plant": name, "runs": 600, "gain_mean": float(np.mean(gains)), "power_perm": pp / 600, "power_day": pd_ / 600})
+        print(rows_pow[-1], flush=True)
+    con = sqlite3.connect(DB)
+    pd.DataFrame(rows_size).to_sql("pw_size", con, if_exists="replace", index=False)
+    pd.DataFrame(rows_pow).to_sql("pw_perm", con, if_exists="replace", index=False)
+    con.close()
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v3":
+    main_v3()
