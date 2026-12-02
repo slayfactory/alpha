@@ -1,6 +1,6 @@
-//! `alpha breakout convert|run|hand` (П-42). `run` читает кэш `.b42`, считает варианты параллельно (общие
-//! уровни и сигналы — один раз на ключ), пишет на вариант: `<out>/<id>/<side>-trades.csv`, `<side>-daily.csv`,
-//! `meta.json`; общий `<out>/summary.csv`.
+//! `alpha breakout convert|run|hand` (П-42). `run` reads the `.b42` cache, computes variants in parallel (the shared
+//! levels and signals — once per key), writes per variant: `<out>/<id>/<side>-trades.csv`, `<side>-daily.csv`,
+//! `meta.json`; the shared `<out>/summary.csv`.
 
 use super::data::{self, Sym, HALF_DAYS, START_DAY};
 use super::fingerprint::fingerprint;
@@ -24,7 +24,7 @@ use std::time::Instant;
 
 #[derive(Debug, Subcommand)]
 pub enum BreakoutCommand {
-    /// Каталог `<SYM>/<день>.csv` + `funding.csv` → кэш `<SYM>.b42` (один раз; перезапуск — когда дозакачан фандинг).
+    /// A directory `<SYM>/<день>.csv` + `funding.csv` → the cache `<SYM>.b42` (once; rerun — when funding has been topped up).
     Convert {
         #[arg(long)]
         src: PathBuf,
@@ -33,7 +33,7 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 7)]
         threads: usize,
     },
-    /// Варианты из файла (`<id> ключ=значение …` на строку) → сделки, суточный P&L, счётчики.
+    /// Variants from a file (`<id> ключ=значение …` per line) → trades, daily P&L, counters.
     Run {
         #[arg(long)]
         cache: PathBuf,
@@ -43,15 +43,15 @@ pub enum BreakoutCommand {
         out: PathBuf,
         #[arg(long, default_value_t = 7)]
         threads: usize,
-        /// Список символов через запятую (проверки на малом); по умолчанию — все.
+        /// A comma-separated list of symbols (checks on a small set); by default — all.
         #[arg(long)]
         symbols: Option<String>,
     },
-    /// Шаг B (§13.2): те же варианты, но сигнал, вход и выходы — по сделкам Binance aggTrades.
+    /// Step B (§13.2): the same variants, but the signal, entry and exits — from Binance aggTrades trades.
     Tick {
         #[arg(long)]
         cache: PathBuf,
-        /// Каталог `<МОНЕТА>/<МОНЕТА>-aggTrades-<день>.zip`.
+        /// A directory `<МОНЕТА>/<МОНЕТА>-aggTrades-<день>.zip`.
         #[arg(long)]
         trades: PathBuf,
         #[arg(long)]
@@ -62,38 +62,38 @@ pub enum BreakoutCommand {
         threads: usize,
         #[arg(long)]
         symbols: Option<String>,
-        /// Предел памяти кэша распакованных суток, ГБ.
+        /// Memory limit of the unpacked-days cache, GB.
         #[arg(long, default_value_t = 24)]
         cap_gb: usize,
-        /// §13.21: таблица признаков кандидатов `sym,sig_ms,<признак>,…` для фильтров `fa/fo/fv`.
+        /// §13.21: a table of candidate features `sym,sig_ms,<признак>,…` for the filters `fa/fo/fv`.
         #[arg(long)]
         ftab: Option<PathBuf>,
-        /// TK-607 (L1): склад разобранных суток сделок (`<МОНЕТА>/<МОНЕТА>-<дата>.tk`): первое чтение суток пишет файл, дальше —
-        /// чтение без `unzip` и CSV. Без ключа — прежний путь.
+        /// TK-607 (L1): a store of parsed trade days (`<МОНЕТА>/<МОНЕТА>-<дата>.tk`): the first read of a day writes the file, after that —
+        /// reading without `unzip` and CSV. Without the key — the old path.
         #[arg(long)]
         tick_store: Option<PathBuf>,
-        /// Потолок объёма склада, ГБ (при достижении склад только читается).
+        /// Cap of the store volume, GB (when reached, the store is only read).
         #[arg(long, default_value_t = 3)]
         tick_store_cap_gb: u64,
-        /// Запись в склад прекращается, когда свободного места на его диске меньше, ГБ.
+        /// Writing to the store stops when the free space on its disk is below this, GB.
         #[arg(long, default_value_t = 5)]
         tick_store_min_free_gb: u64,
-        /// TK-607 (L2): кэш сигналов фазы 1 по `(SigCfg, сторона)`; запись и чтение — только при совпадении ключа (бинарь, сетка, монеты, `.b42`,
-        /// все суточные zip окна). Запись прекращается при свободном месте < `--tick-store-min-free-gb`.
+        /// TK-607 (L2): the phase 1 signal cache by `(SigCfg, сторона)`; written and read only when the key matches (binary, grid, coins, `.b42`,
+        /// all the daily zips of the window). Writing stops when free space < `--tick-store-min-free-gb`.
         #[arg(long)]
         sig_cache: Option<PathBuf>,
-        /// TK-743: журнал заявок сделок — рядом с `<side>-trades.csv` файлы `<side>-orders.csv` (все заявки входа и выхода: поставлена / сдвинута / исполнена / снята) и
-        /// `<side>-setup.csv` (уровни сетапа каждой сделки). Сделки и деньги те же байт в байт; без ключа файлов нет.
+        /// TK-743: the order log of the trades — next to `<side>-trades.csv` the files `<side>-orders.csv` (all entry and exit orders: placed / moved / filled / cancelled) and
+        /// `<side>-setup.csv` (the setup levels of each trade). Trades and money are the same byte for byte; without the key there are no files.
         #[arg(long)]
         keep_orders: bool,
-        /// TK-776: граф блоков `graph.json` v1 — база вариантов вместо витрины; ключи строки варианта — поверх блоков.
+        /// TK-776: the block graph `graph.json` v1 — the base of the variants instead of the showcase; the keys of the variant line go on top of the blocks.
         #[arg(long)]
         graph: Option<PathBuf>,
-        /// TK-825: внешние входы `id,sym,sig_ms,side,lp_e8` вместо сигналов фазы 1 (нули аудита): каждая строка — сигнал, дальше обычный путь `run_tick`; без ключа выход прежний.
+        /// TK-825: external entries `id,sym,sig_ms,side,lp_e8` instead of the phase 1 signals (audit zeros): each line is a signal, then the usual `run_tick` path; without the key the output is as before.
         #[arg(long)]
         ext_entries: Option<PathBuf>,
     },
-    /// TK-790: совместная сетка входов П-42 §13.84 одним проходом по окну (клетки в `cells.bin`; `--dump` — сделки клеток для гейта «байт в байт»).
+    /// TK-790: the joint grid of П-42 §13.84 entries in one pass over the window (cells in `cells.bin`; `--dump` — the cells' trades for the byte-for-byte gate).
     Grid {
         #[arg(long)]
         cache: PathBuf,
@@ -115,18 +115,18 @@ pub enum BreakoutCommand {
         tick_store_min_free_gb: u64,
         #[arg(long)]
         graph: PathBuf,
-        /// Файл наборов уровней: строка `<id> tf=… k=… d=… n_bounce=… tau=… [lz=0]`.
+        /// A file of level sets: a line `<id> tf=… k=… d=… n_bounce=… tau=… [lz=0]`.
         #[arg(long)]
         levels: PathBuf,
-        /// Отрезок суток входа `lo:hi` (сутки от T0 окна, включительно); повторяемый.
+        /// A range of entry days `lo:hi` (days from the window's T0, inclusive); repeatable.
         #[arg(long = "seg")]
         segs: Vec<String>,
-        /// Файл клеток для выгрузки сделок (строка `<метка> <id набора> e e2 natr t1h t24 win`, индексы осей).
+        /// A cells file for the trade dump (a line `<метка> <id набора> e e2 natr t1h t24 win`, axis indexes).
         #[arg(long)]
         dump: Option<PathBuf>,
     },
-    /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
-    /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
+    /// TK-778: a resident engine of one window — minute bars, store and signals in memory; `breakout tick …` requests with the same window data — through a Unix socket
+    /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). The request's files are the same bytes as for `breakout tick`.
     Serve {
         #[arg(long)]
         cache: PathBuf,
@@ -136,7 +136,7 @@ pub enum BreakoutCommand {
         threads: usize,
         #[arg(long)]
         symbols: Option<String>,
-        /// Предел памяти разобранных суток сделок, ГБ (на результат не влияет).
+        /// Memory limit of the parsed trade days, GB (does not affect the result).
         #[arg(long, default_value_t = 4)]
         cap_gb: usize,
         #[arg(long)]
@@ -145,51 +145,51 @@ pub enum BreakoutCommand {
         tick_store_cap_gb: u64,
         #[arg(long, default_value_t = 5)]
         tick_store_min_free_gb: u64,
-        /// Сокет Unix запросов (появляется, когда данные загружены).
+        /// The Unix socket of requests (appears when the data are loaded).
         #[arg(long)]
         sock: PathBuf,
-        /// Простой без запросов, с, после которого процесс выходит.
+        /// Idle time without requests, s, after which the process exits.
         #[arg(long, default_value_t = 1800)]
         idle_s: u64,
-        /// Свободная память машины (MemAvailable), ГБ, ниже которой процесс без запроса выходит.
+        /// The machine's free memory (MemAvailable), GB, below which the process exits without a request.
         #[arg(long, default_value_t = 8)]
         min_avail_gb: u64,
     },
-    /// TK-776 V2: каталог видов блоков графа v2 (гнёзда, выходы, ключи: умолчание и «выкл.») — `catalog.json` страницы.
+    /// TK-776 V2: the catalog of the block kinds of the v2 graph (sockets, outputs, keys: default and «off») — the page's `catalog.json`.
     Keys {
-        /// JSON (`catalog.json`); без ключа — строки `вид ключ умолчание выкл.`.
+        /// JSON (`catalog.json`); without the key — lines `вид ключ умолчание выкл.`.
         #[arg(long)]
         json: bool,
     },
-    /// TK-776: граф блоков v1 (`docs/findings/p42-graph-v1-2026-11-29.md`).
+    /// TK-776: the v1 block graph (`docs/findings/p42-graph-v1-2026-11-29.md`).
     Graph {
         #[command(subcommand)]
         cmd: GraphCommand,
     },
-    /// TK-607: однократное заполнение склада суточных сделок по каталогам zip (разжатие в процессе с проверкой CRC32 zip, один разбор
-    /// движка, запись). `P42_T0` — не позже самой ранней даты. Лежащие файлы пропускаются.
+    /// TK-607: a one-time fill of the daily trades store from zip directories (in-process unpacking with the zip's CRC32 check, one parse by
+    /// the engine, write). `P42_T0` — no later than the earliest date. Existing files are skipped.
     StoreFill {
-        /// Каталог `<МОНЕТА>/<МОНЕТА>-aggTrades-<день>.zip`; ключ повторяется.
+        /// A directory `<МОНЕТА>/<МОНЕТА>-aggTrades-<день>.zip`; the key is repeated.
         #[arg(long = "trades", required = true)]
         trades: Vec<PathBuf>,
         #[arg(long)]
         store: PathBuf,
         #[arg(long, default_value_t = 2)]
         threads: usize,
-        /// Запись прекращается (прогон останавливается), когда свободного места на диске склада меньше, ГБ.
+        /// Writing stops (the run is stopped) when the free space on the store's disk is below this, GB.
         #[arg(long, default_value_t = 40)]
         min_free_gb: u64,
-        /// Потолок объёма склада, ГБ.
+        /// Cap of the store volume, GB.
         #[arg(long, default_value_t = 1000)]
         cap_gb: u64,
-        /// Каталог отчёта (`report.txt`, `errors.txt`).
+        /// The report directory (`report.txt`, `errors.txt`).
         #[arg(long)]
         report: PathBuf,
-        /// Только первые N заданий (проверка на малом).
+        /// Only the first N jobs (a check on a small set).
         #[arg(long)]
         limit: Option<usize>,
     },
-    /// Одна сделка базы по монете со всеми шагами и арифметикой P&L.
+    /// One trade of the base on a coin with all the steps and the P&L arithmetic.
     Hand {
         #[arg(long)]
         cache: PathBuf,
@@ -199,7 +199,7 @@ pub enum BreakoutCommand {
         side: String,
         #[arg(long, default_value_t = 0)]
         nth: usize,
-        /// Переопределения `ключ=значение`.
+        /// Overrides `ключ=значение`.
         #[arg(long = "set")]
         set: Vec<String>,
     },
@@ -207,7 +207,7 @@ pub enum BreakoutCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum GraphCommand {
-    /// Строка ключей движка (`k=v …`, как в `--variants` без id) → `graph.json` v1: все ключи всех блоков.
+    /// A line of engine keys (`k=v …`, as in `--variants` without id) → `graph.json` v1: all keys of all blocks.
     Export {
         #[arg(long, allow_hyphen_values = true)]
         keys: String,
@@ -218,12 +218,12 @@ pub enum GraphCommand {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Граф → строка ключей (отличия от витрины) и отпечаток параметров (`fingerprint`); `--keys` — поверх графа, как строка варианта.
+    /// The graph → a key line (differences from the showcase) and the parameter fingerprint (`fingerprint`); `--keys` goes on top of the graph, like a variant line.
     Lower {
         graph: PathBuf,
         #[arg(long, default_value = "", allow_hyphen_values = true)]
         keys: String,
-        /// TK-776 V1: печатать только строку ключей (для страницы и ворот), без отпечатка.
+        /// TK-776 V1: print only the key line (for the page and the gate), without the fingerprint.
         #[arg(long)]
         print_keys: bool,
     },
@@ -547,7 +547,7 @@ fn write_outputs(dir: &std::path::Path, syms: &[Sym], side: Side, r: &PortResult
     Ok(())
 }
 
-/// Среднее (пустой ряд — 0); общее у `breakout run` и `breakout tick` (TK-809, аудит D9: был дубль в `tick_cli`).
+/// Mean (an empty series — 0); shared by `breakout run` and `breakout tick` (TK-809, audit D9: there was a duplicate in `tick_cli`).
 pub(crate) fn mean(v: &[f64]) -> f64 {
     if v.is_empty() {
         0.0
@@ -556,7 +556,7 @@ pub(crate) fn mean(v: &[f64]) -> f64 {
     }
 }
 
-/// Ключи, которые считает только `breakout tick` (по сделкам ленты): минутный движок их отвергает, а не игнорирует.
+/// Keys that only `breakout tick` computes (from the tape's trades): the minute engine rejects them rather than ignoring them.
 pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.port.reentry > 0 {
         bail!("reentry считает только `breakout tick`: {line}");

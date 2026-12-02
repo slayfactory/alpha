@@ -3,7 +3,7 @@ use crate::breakout::fingerprint::fingerprint;
 use crate::breakout::params::{parse_variant, parse_variant_on};
 use std::collections::HashMap;
 
-/// Строка движка живого прогона «Сделок» `fx300rk` (`/data/p42-review/fx300rk/log/cells.log`: якорь V0nt + ключи meta.json).
+/// Engine line of the live «Trades» run `fx300rk` (`/data/p42-review/fx300rk/log/cells.log`: anchor V0nt + keys of meta.json).
 const FX300RK: &str = "lat=4 latx=4 pk=1 pb=1 fh=4 fk=120 fm=50 fb=0.5 ew=5 ex=0 tt=20 tb=0.1 rf=0.2 rs=2 bm=1 e=0.15 e2=0.05 t24=12 \
 pk=0 pb=0 fh=0 fm=0 tt=0 tb=0 rs=0 ban=0 bm=1 e=0.15 e2=0.05 ew=5 fc=0 ft=0 fw=30 fx=300 lat=4 latx=4 li=1 lm=1 lr=1 lz=1 pp=1 rf=0.2 rk=1 s=4 t24=12";
 
@@ -54,7 +54,7 @@ fn every_set_key_is_in_one_block() {
     );
 }
 
-/// Значение, отличное от умолчания, в единицах ключа.
+/// A value different from the default, in the key's units.
 fn other(base: &Params, k: &str, ty: Ty) -> Value {
     let v = get(base, k).unwrap();
     match ty {
@@ -129,7 +129,7 @@ fn live_fx300rk_round_trip() {
     assert!(q == p);
     let (_, r) = parse_variant(&format!("x {}", keys_line(&p).unwrap())).unwrap();
     assert!(r == p);
-    // пустая строка варианта поверх графа = граф; ключи строки — поверх блоков
+    // an empty variant line over a graph = the graph; the line's keys go over the blocks
     let (_, v) = parse_variant_on("k7450001", &q).unwrap();
     assert!(v == p);
     let (_, v) = parse_variant_on("k7450001 e=0.2 fx=240", &q).unwrap();
