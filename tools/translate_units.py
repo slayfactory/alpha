@@ -451,7 +451,7 @@ def extract_file(path):
 def tokens_of(text):
     cnt = collections.Counter()
     for t in text.split():
-        t = t.strip(TRIM)
+        t = re.sub(r'(?<=\d),(?=\d)', '.', t.strip(TRIM))  # a decimal comma inside a name (MR(1,5) == MR(1.5)
         if t and not CYR.search(t) and IDENT.fullmatch(t):
             cnt[t] += 1
         elif t and CYR.search(t) and '_' in t and re.fullmatch(r'[\w.\-]+', t):
