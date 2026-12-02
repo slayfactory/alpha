@@ -23,8 +23,9 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else "/data/p42-tk845"
 NW = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 T0 = {"m01": "2025-12-12", "m02": "2026-01-12", "m03": "2026-02-09"}
 BLOCK_LO, BLOCK_HI = pd.Timestamp("2025-12-12").date(), pd.Timestamp("2026-03-31").date()
-KS, RHOS, REPS, DRAWS, SEED, ZA, TEST_DAYS = [5, 10, 30, 100], [0.02, 0.05, 0.10, 0.20], 400, 2000, 844, 1.959964, 238
-NRAND = 1000
+KS, RHOS, SEED, ZA, TEST_DAYS = [5, 10, 30, 100], [0.02, 0.05, 0.10, 0.20], 844, 1.959964, 238
+# pre-registered sizes; KT_* overrides exist ONLY for test_ktable.py (small synthetic run)
+REPS, DRAWS, NRAND = (int(__import__("os").environ.get(k, v)) for k, v in (("KT_REPS", 400), ("KT_DRAWS", 2000), ("KT_NRAND", 1000)))
 
 db = sqlite3.connect(f"{ROOT}/tk845.sqlite")
 parts = []
