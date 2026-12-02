@@ -988,7 +988,7 @@ impl Line {
 /// - `lk` points were gathered (the latest by bar number among the confirmed ones) and their prices in the frame of the side strictly fall (long — falling maxima, short — rising
 ///   minima: the slope against the breakout);
 /// - the age of the oldest point at the birth minute (from the start of its bar) ≤ `ld` days;
-/// - with `lsl > 0`: |наклон| ≤ `lsl`·NATR60[рождение − 1]·the line price per hour (measured once, at the birth; no NATR value — no line);
+/// - with `lsl > 0`: |slope| ≤ `lsl`·NATR60[birth − 1]·the line price per hour (measured once, at the birth; no NATR value — no line);
 /// - the line price at the moment of birth is positive, and no closed bar `tf` after the oldest point closed above the line (a close against the version of
 ///   the last minute of the bar; the frame of the side).
 ///
@@ -1079,7 +1079,7 @@ fn line_level(
         return None;
     }
     if cfg.lsl_m > 0 {
-        // |наклон|·60 / цена ≤ lsl·NATR60 (shares ×SCALE): nn·60·1000·SCALE ≤ d·lsl_m·natr·цена
+        // |slope|·60 / price ≤ lsl·NATR60 (shares ×SCALE): nn·60·1000·SCALE ≤ d·lsl_m·natr·price
         let nv = i64::from(*natr?.get(now - 1)?);
         if nv < 0 {
             return None;

@@ -551,7 +551,7 @@ fn cands_pass(
         let mut pk_dead = false;
         // TK-747 (`fw`): after the setting of the price version there was a minute with high not below `lp − τ` (over minutes < t); at a version change it is recomputed over the window `[постановка, t)`
         let fw_on = em.iter().any(|e| e.cfg.fw_min > 0);
-        // TK-747 (В-197, critic б): a touch is an approach to the very price of the level: high not below `lp − допуск прокола` (1 price tick, if it is ≤ 0.05 % of the price; otherwise high ≥ lp is needed)
+        // TK-747 (В-197, critic б): a touch is an approach to the very price of the level: high not below `lp − pierce tolerance` (1 price tick, if it is ≤ 0.05 % of the price; otherwise high ≥ lp is needed)
         let ftick = if fw_on { sym.tick() } else { 0 };
         // `ft` (shared by the pass: part of the level state key): 1 — the «price tick» band, a touch in `[max(set, t − fk), t)`; 2 — the `τ` band, a touch in any minute `[set, t)`; 0 — no touch (it is the joining of the pivot, already in `set`)
         let ftk = cfg.ft;
@@ -781,7 +781,7 @@ fn cands_pass(
                 }
                 f_alive = true;
             }
-            // TK-832 (`swb`, PS-1136): the first minute of the life of the born level with frame high not below `E + допуск прокола` — the minute of the breakout of `E`; one candidate, the trigger — the first trade
+            // TK-832 (`swb`, PS-1136): the first minute of the life of the born level with frame high not below `E + pierce tolerance` — the minute of the breakout of `E`; one candidate, the trigger — the first trade
             // of the minute not short of the tolerance from `E` (phase 1 by trades); the rules of coin, turnover, hour and approach — as for a zone candidate, the freshness `fw` (the approach rule) is not read
             if swb_lv && !swb_done && t >= START_MIN && !forbidden {
                 let thr = if bt {
@@ -1096,7 +1096,7 @@ fn cands_pass(
                 forbidden = true;
             }
             // §13.11 (`pk`): a pierce of the version price by more than τ kills the level forever, from the next minute
-            // TK-747 (`pp`, В-197): any minute pierce beyond the tolerance (1 price tick ≤ 0.05 %) — the same kill, threshold `lp + допуск`
+            // TK-747 (`pp`, В-197): any minute pierce beyond the tolerance (1 price tick ≤ 0.05 %) — the same kill, threshold `lp + tolerance`
             let pk_cut = if bt && cfg.lv.pp {
                 lp + pierce_tol(sym.tick_at(t, true), lp)
             } else {

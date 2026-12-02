@@ -2487,7 +2487,7 @@ fn natr_stop_short_mirrors_long() {
 
 #[test]
 fn natr_stop_linear_in_hold_time_is_recomputed_on_every_trade() {
-    // β = 1/ч: d = 1.5·(1 + Δt_ч), Δt from the entry (10 ms)
+    // β = 1/h: d = 1.5·(1 + Δt_h), Δt from the entry (10 ms)
     let mut ex = nex(3.0, 1);
     ex.sb_m = 1000;
     // after 0.5 h the stop is 97.75, after 1 h — 97.0: trades above the level at their own time do not knock it out
