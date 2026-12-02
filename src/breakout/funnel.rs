@@ -1,33 +1,33 @@
-//! TK-749 (`P42_FUNNEL=<от>:<до>`, даты ISO, сутки UTC включительно): воронка «сколько уровней (сетапов) убито каким правилом». Только счётчики и файл `<сторона>-funnel.csv`;
-//! сигналы, сделки и деньги от ключа не зависят (без `P42_FUNNEL` — ни счётчиков, ни файла). Один вариант и одна сторона за прогон (счётчики общие на процесс).
+//! TK-749 (`P42_FUNNEL=<от>:<до>`, ISO dates, UTC days inclusive): the funnel «how many levels (setups) were killed by which rule». Only counters and the file `<сторона>-funnel.csv`;
+//! signals, trades and money do not depend on the key (without `P42_FUNNEL` — neither counters nor the file). One variant and one side per run (the counters are shared across the process).
 //!
-//! Единица — уровень (сетап: кластер пивотов с ценой): счёт по минутам периода `[от, до]` сетки движка. Этапы воронки уровней — «лучший достигнутый»: уровень живой в периоде
-//! (есть минута с данными, не убитая) → цена вошла в зону входа → фильтр монеты (NATR) → потолок волатильности и окно часа → оборот за час → оборот за сутки → ожидание после постановки
-//! (`fw`) → касание → проторговка = кандидат. Уровень, у которого ни одна минута не прошла очередное правило, «срезан» им. Уровень, до зоны не дошедший, — по причине конца жизни.
-//! Формирование уровня (события периода): пивот подтверждён → присоединился к живому уровню / новая попытка → пивотов меньше `n` в допуске → закол → уровень рождён.
+//! The unit is a level (setup: a cluster of pivots with a price): counted by the minutes of the period `[от, до]` of the engine grid. The stages of the level funnel — «best reached»: the level is alive in the period
+//! (there is a minute with data, not killed) → the price entered the entry zone → coin filter (NATR) → volatility cap and hour window → hourly turnover → daily turnover → wait after placement
+//! (`fw`) → touch → consolidation = candidate. A level none of whose minutes passed the next rule is «cut off» by it. A level that did not reach the zone — by the cause of the end of life.
+//! Level formation (events of the period): pivot confirmed → joined a live level / new attempt → fewer than `n` pivots within the tolerance → zakol (a stab through the level) → level born.
 
 use anyhow::{bail, Context, Result};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
 
-// формирование (события периода)
+// formation (events of the period)
 pub const PIV: usize = 0;
 pub const JOIN: usize = 1;
 pub const TRY: usize = 2;
 pub const SMALL: usize = 3;
 pub const ZAKOL: usize = 4;
 pub const BORN: usize = 5;
-// живые уровни периода и причины, по которым зона так и не была достигнута
+// live levels of the period and the causes why the zone was never reached
 pub const ALIVE: usize = 6;
 pub const NOAPP_PP: usize = 7;
-/// Причины конца жизни `Level::why` 1…4 — индексы `NOAPP_WHY + why − 1`: 1 — `li` / членов < n, 2 — прокол основного, 3 — закрытие часа за уровнем, 4 — внутренний вышел.
+/// Causes of the end of life `Level::why` 1…4 — indices `NOAPP_WHY + why − 1`: 1 — `li` / members < n, 2 — pierce of the main level, 3 — an hourly close beyond the level, 4 — an inner level left.
 pub const NOAPP_WHY: usize = 8;
 pub const NOAPP_NONE: usize = 12;
-/// Достигнутые этапы: `REACH + (этап − 1)`, этапы 1…8 (`STAGE_*`).
+/// Reached stages: `REACH + (этап − 1)`, stages 1…8 (`STAGE_*`).
 pub const REACH: usize = 13;
 pub const N: usize = 21;
 
-/// Биты маски несданных правил минуты (`tick::gate_stage`).
+/// Bits of the mask of the minute's unpassed rules (`tick::gate_stage`).
 pub const G_NATR: u8 = 0;
 pub const G_VXHR: u8 = 1;
 pub const G_T1H: u8 = 2;
@@ -42,7 +42,7 @@ pub const STAGE_NATR: u8 = 2;
 pub const STAGE_VXHR: u8 = 3;
 pub const STAGE_T1H: u8 = 4;
 pub const STAGE_T24: u8 = 5;
-/// Дальше — `5 + вердикт fw` (0 ожидание, 1 касание, 2 проторговка); 8 — кандидат.
+/// Then — `5 + вердикт fw` (0 wait, 1 touch, 2 consolidation); 8 — candidate.
 pub const STAGE_CAND: u8 = 8;
 
 pub const NAMES: [&str; N] = [
@@ -74,7 +74,7 @@ static LO: AtomicUsize = AtomicUsize::new(0);
 static HI: AtomicUsize = AtomicUsize::new(0);
 static CNT: [AtomicU64; N] = [const { AtomicU64::new(0) }; N];
 static ROWS: Mutex<Vec<String>> = Mutex::new(Vec::new());
-/// Пороги правил варианта (одни на процесс): имена — `THR_NAMES`.
+/// Thresholds of the variant's rules (one set per process): the names — `THR_NAMES`.
 static THR: [AtomicI64; 7] = [const { AtomicI64::new(0) }; 7];
 const THR_NAMES: [&str; 7] = [
     "thr_natr",
@@ -86,23 +86,23 @@ const THR_NAMES: [&str; 7] = [
     "thr_fb_pm",
 ];
 
-/// Пороги правил варианта для вкладки «Воронка»: NATR ×1e8, оборот ×1e5 $, ожидание и окно — минуты, доля — %, допуск — на 100 000 цены.
+/// Thresholds of the variant's rules for the «Funnel» tab: NATR ×1e8, turnover ×1e5 $, wait and window — minutes, share — %, tolerance — per 100 000 of the price.
 pub fn set_thr(v: [i64; 7]) {
     for (a, x) in THR.iter().zip(v) {
         a.store(x, Relaxed);
     }
 }
 
-/// Счётчики одного прохода (уровни монеты / кандидаты монеты): копятся локально, в общие кладутся одним `flush`.
+/// Counters of one pass (the coin's levels / the coin's candidates): accumulated locally, put into the shared ones with a single `flush`.
 #[derive(Clone, Debug)]
 pub struct FunLocal {
-    /// Период — минуты сетки `[lo, hi)`.
+    /// Period — grid minutes `[lo, hi)`.
     pub lo: usize,
     pub hi: usize,
     pub n: [u64; N],
-    /// Строки уровней периода (`ROW_HEADER`).
+    /// Rows of the period's levels (`ROW_HEADER`).
     pub rows: Vec<String>,
-    /// TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной (`universe::UniRec`); `Some` — режим вселенной (счётчики воронки не ведутся).
+    /// TK-754 (`P42_UNIVERSE`): records of the universe's candidate minutes (`universe::UniRec`); `Some` — universe mode (funnel counters are not kept).
     pub uni: Option<Vec<super::universe::UniRec>>,
 }
 
@@ -117,7 +117,7 @@ impl FunLocal {
         }
     }
 
-    /// Локальные записи вселенной (TK-754): период `[lo, hi)` — минуты сетки.
+    /// Local universe records (TK-754): period `[lo, hi)` — grid minutes.
     pub fn new_uni(lo: usize, hi: usize) -> FunLocal {
         FunLocal {
             uni: Some(Vec::new()),
@@ -125,7 +125,7 @@ impl FunLocal {
         }
     }
 
-    /// Отметить маску `mk` в наборе увиденных масок уровня (256 бит).
+    /// Mark mask `mk` in the set of masks seen for the level (256 bits).
     pub fn seen_mask(&self, set: &mut [u64; 4], mk: u8) {
         set[usize::from(mk >> 6)] |= 1u64 << (mk & 63);
     }
@@ -134,12 +134,12 @@ impl FunLocal {
         self.uni.is_none() && t >= self.lo && t < self.hi
     }
 
-    /// TK-754: минута `t` в периоде вселенной (режим `P42_UNIVERSE`).
+    /// TK-754: minute `t` is within the universe period (mode `P42_UNIVERSE`).
     pub fn uni_in(&self, t: usize) -> bool {
         self.uni.is_some() && t >= self.lo && t < self.hi
     }
 
-    /// Уровень закончил проход: `best` — лучший этап (0 — до зоны не дошёл), `pp` — убит минутным проколом внутри периода, `why` — причина конца жизни, если конец в периоде (иначе 0).
+    /// The level finished the pass: `best` — the best stage (0 — did not reach the zone), `pp` — killed by a minute pierce within the period, `why` — the cause of the end of life if the end is within the period (otherwise 0).
     pub fn level_done(&mut self, best: u8, pp: bool, why: u8) {
         self.n[ALIVE] += 1;
         if best == 0 {
@@ -158,7 +158,7 @@ impl FunLocal {
     }
 }
 
-/// `+1` к счётчику `i`, если событие в минуте `t` попадает в период.
+/// `+1` to counter `i` if the event at minute `t` falls into the period.
 pub fn bump(fun: &mut Option<&mut FunLocal>, t: usize, i: usize) {
     if let Some(f) = fun.as_deref_mut().filter(|f| f.inside(t)) {
         f.n[i] += 1;
@@ -169,7 +169,7 @@ pub fn on() -> bool {
     ON.load(Relaxed)
 }
 
-/// Локальные счётчики прохода, если воронка включена.
+/// Local counters of the pass, if the funnel is on.
 pub fn local() -> Option<FunLocal> {
     on().then(|| FunLocal::new(LO.load(Relaxed), HI.load(Relaxed)))
 }
@@ -188,9 +188,9 @@ pub fn flush(l: &FunLocal) {
 pub const ROW_HEADER: &str =
     "sym,level,born,end,why,price,first,pp_min,best,shadow,seen,shadow_seen,members,zone_min,zone_mask,zone_vals,segs\n";
 
-/// Строка уровня: `(монета, номер уровня, первая живая минута периода, минута убийства проколом)`, уровень, `(лучший этап, лучший этап «тени»)`, `(виденные маски, маски тени)`.
-/// Маски — четыре слова по 64 бита (hex через `:`): бит `m` — в периоде была минута с набором несданных правил `m`; маска 0 — кандидат. `zone` — первая минута периода в зоне входа, маска на ней и значения
-/// правил на этой минуте (`tick::zone_vals`). `segs` — версии цены уровня `минута:цена` через `;` (в раме движка).
+/// Level row: `(монета, номер уровня, первая живая минута периода, минута убийства проколом)`, the level, `(лучший этап, лучший этап «тени»)`, `(виденные маски, маски тени)`.
+/// Masks — four words of 64 bits (hex via `:`): bit `m` — in the period there was a minute with the set of unpassed rules `m`; mask 0 — a candidate. `zone` — the first minute of the period in the entry zone, the mask on it and the values
+/// of the rules at that minute (`tick::zone_vals`). `segs` — the level's price versions `минута:цена` via `;` (in the engine frame).
 pub fn row(
     (name, li, first, pp): (&str, usize, usize, Option<usize>),
     lv: &super::levels::Level,
@@ -224,7 +224,7 @@ pub fn row(
     )
 }
 
-/// Файл уровней периода: заголовок и строки по (монета, номер).
+/// Level file of the period: header and rows by (coin, number).
 pub fn csv_rows() -> String {
     let mut v = ROWS.lock().map(|r| r.clone()).unwrap_or_default();
     v.sort_by_cached_key(|l| {
@@ -241,12 +241,12 @@ pub fn csv_rows() -> String {
     t
 }
 
-/// Период воронки в минутах сетки (`on()` — включена).
+/// Funnel period in grid minutes (`on()` — enabled).
 pub fn range() -> (usize, usize) {
     (LO.load(Relaxed), HI.load(Relaxed))
 }
 
-/// `<от>:<до>` — сутки UTC `YYYY-MM-DD`, обе включительно; минуты сетки — от начала сетки (`P42_T0`), не раньше начала счёта; `name` — ключ окружения для сообщений об ошибках.
+/// `<от>:<до>` — UTC days `YYYY-MM-DD`, both inclusive; grid minutes — from the start of the grid (`P42_T0`), not earlier than the start of the computation; `name` — the environment key for error messages.
 pub fn period(spec: &str, name: &str) -> Result<(usize, usize)> {
     let (a, b) = spec
         .split_once(':')
@@ -273,7 +273,7 @@ pub fn period(spec: &str, name: &str) -> Result<(usize, usize)> {
     Ok((lo, hi))
 }
 
-/// `P42_FUNNEL=<от>:<до>` — сутки UTC `YYYY-MM-DD`, обе включительно; минуты сетки — от начала сетки (`P42_T0`), не раньше начала счёта.
+/// `P42_FUNNEL=<от>:<до>` — UTC days `YYYY-MM-DD`, both inclusive; grid minutes — from the start of the grid (`P42_T0`), not earlier than the start of the computation.
 pub fn init(spec: &str) -> Result<()> {
     let (lo, hi) = period(spec, "P42_FUNNEL")?;
     LO.store(lo, Relaxed);
@@ -282,7 +282,7 @@ pub fn init(spec: &str) -> Result<()> {
     Ok(())
 }
 
-/// Строки `ключ,число` счётчиков уровней (общие на процесс).
+/// Rows `ключ,число` of the level counters (shared across the process).
 pub fn csv_levels() -> String {
     let (lo, hi) = range();
     let mut t = format!("period_lo_min,{lo}\nperiod_hi_min,{hi}\n");

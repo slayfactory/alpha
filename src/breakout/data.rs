@@ -1,9 +1,9 @@
-//! Минутки Binance → компактный кэш `<SYM>.b42` (один раз) и загрузка в память.
+//! Binance minute bars → a compact cache `<SYM>.b42` (once) and loading into memory.
 //!
-//! Цены — `i64` в единицах 1e-8 (десятичная строка биржи разбирается точно, без `f64`); оборот в котируемой
-//! валюте — `i64` в единицах 1e-5. Минута без строки (дыра) — `open == 0`; нулевой объём — обычная минутка.
-//! Сетка — минуты с 2026-09-01 00:00 UTC (`T0_MS`) по 2026-11-19 23:59 (`N_MIN` минут). До v19 сетка кончалась 13.11 (74 суток);
-//! v20 (TK-592, §13.18) продлил её на отложенные сутки — сутки без файлов минуток/сделок остаются пустыми (`open == 0`).
+//! Prices — `i64` in units of 1e-8 (the exchange's decimal string is parsed exactly, without `f64`); turnover in the quote
+//! currency — `i64` in units of 1e-5. A minute without a row (a hole) — `open == 0`; zero volume is an ordinary minute bar.
+//! The grid — minutes from 2026-09-01 00:00 UTC (`T0_MS`) to 2026-11-19 23:59 (`N_MIN` minutes). Before v19 the grid ended on 13.11 (74 days);
+//! v20 (TK-592, §13.18) extended it by the deferred days — days without minute-bar or trade files stay empty (`open == 0`).
 
 use super::par_map;
 use super::tick::mul_div;
@@ -18,22 +18,22 @@ const T0_DATE: (i32, u32, u32) = (2026, 9, 1);
 pub const MIN_MS: i64 = 60_000;
 pub const DAYS_TOTAL: usize = 80;
 pub const N_MIN: usize = DAYS_TOTAL * 1440;
-/// Первый торгуемый день (15.09) — до него прогрев.
+/// The first traded day (15.09) — before it the warm-up.
 pub const START_DAY: usize = 14;
 pub const START_MIN: usize = START_DAY * 1440;
 pub const COUNT_DAYS: usize = 60;
 pub const HALF_DAYS: usize = 30;
 pub const SCALE: i64 = 100_000_000;
 pub const NATR_PERIODS: [usize; 3] = [15, 30, 60];
-/// TK-676 (`vs`, `vz`): окна источников волатильности стопа, минуты: коды 1–4 — NATR этих периодов, 5–8 — реализованная волатильность этих окон.
+/// TK-676 (`vs`, `vz`): windows of the stop volatility sources, minutes: codes 1–4 — NATR of these periods, 5–8 — the realized volatility of these windows.
 pub const VOL_PERIODS: [usize; 4] = [5, 15, 30, 60];
-/// TK-790: 120 добавлен в конец (сетка П-42 §13.84: tf 30 · 60 · 120 · 240); TK-792: 15 — следом (владелец 30.11: «до 30 минут или 15?»).
-/// Порядок прежних четырёх и их результаты не меняются; свеча должна делить сутки (`N_MIN / tf` целое).
+/// TK-790: 120 added at the end (П-42 grid §13.84: tf 30 · 60 · 120 · 240); TK-792: 15 — right after (owner 30.11: «до 30 минут или 15?»).
+/// The order of the previous four and their results do not change; a candle must divide the day (`N_MIN / tf` is an integer).
 pub const TF_MINUTES: [usize; 5] = [30, 60, 240, 120, 15];
 const MAGIC: [u8; 4] = *b"B42\x01";
 
-/// Начало сетки минуток: дата и мс UTC. По умолчанию 2026-09-01 (`T0_MS`); `P42_T0=<YYYY-MM-DD>` (TK-594, §13.20) сдвигает сетку — для прошлых суток
-/// (`2026-07-18`: сутки сетки 14 = 01.08). Читается один раз; неверная дата — остановка, а не тихий возврат к умолчанию.
+/// Start of the minute-bar grid: date and ms UTC. Default 2026-09-01 (`T0_MS`); `P42_T0=<YYYY-MM-DD>` (TK-594, §13.20) shifts the grid — for past days
+/// (`2026-07-18`: grid day 14 = 01.08). Read once; a wrong date — a stop, not a quiet fallback to the default.
 #[allow(clippy::panic)]
 fn grid_start() -> (chrono::NaiveDate, i64) {
     static G: std::sync::OnceLock<(chrono::NaiveDate, i64)> = std::sync::OnceLock::new();
@@ -52,12 +52,12 @@ fn grid_start() -> (chrono::NaiveDate, i64) {
     })
 }
 
-/// Начало сетки, мс UTC (см. `grid_start`).
+/// Grid start, ms UTC (see `grid_start`).
 pub fn t0_ms() -> i64 {
     grid_start().1
 }
 
-/// Десятичная строка → целое в единицах `10^-digits` (лишние знаки отбрасываются).
+/// Decimal string → an integer in units of `10^-digits` (extra digits are dropped).
 pub fn parse_dec(b: &[u8], digits: usize) -> Option<i64> {
     let (neg, b) = match b.first()? {
         b'-' => (true, &b[1..]),
@@ -126,7 +126,7 @@ impl Cols {
     }
 }
 
-/// Строки дневного файла → столбцы. Возвращает число разобранных строк.
+/// Rows of a daily file → columns. Returns the number of parsed rows.
 pub fn parse_day(buf: &[u8], cols: &mut Cols) -> Result<usize> {
     let t0 = t0_ms();
     let mut rows = 0;
@@ -252,7 +252,7 @@ fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
         Err(_) => Vec::new(),
     };
     write_cache(&out.join(format!("{name}.b42")), &cols, &fund)?;
-    // дыры — только внутри листинга (между первой и последней минуткой монеты), по частям окна
+    // holes — only inside the listing (between the coin's first and last minute bar), by window parts
     let first = cols.o.iter().position(|&x| x != 0);
     let last = cols.o.iter().rposition(|&x| x != 0);
     let mut st = ConvertStat {
@@ -275,7 +275,7 @@ fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
     Ok(st)
 }
 
-/// Каталог `<src>/<SYM>/<день>.csv` + `funding.csv` → `<out>/<SYM>.b42`.
+/// Directory `<src>/<SYM>/<день>.csv` + `funding.csv` → `<out>/<SYM>.b42`.
 pub fn convert(src: &Path, out: &Path, threads: usize) -> Result<Vec<ConvertStat>> {
     fs::create_dir_all(out)?;
     let mut names: Vec<String> = Vec::new();
@@ -288,7 +288,7 @@ pub fn convert(src: &Path, out: &Path, threads: usize) -> Result<Vec<ConvertStat
         }
     }
     names.sort();
-    // монета входит, если у неё есть хотя бы один дневной файл в торгуемом окне (15.09–13.11): листинги после 01.10 тоже
+    // a coin is included if it has at least one daily file in the traded window (15.09–13.11): listings after 01.10 too
     names.retain(|n| {
         (START_DAY..DAYS_TOTAL).any(|d| src.join(n).join(format!("{}.csv", day_string(d))).exists())
     });
@@ -308,7 +308,7 @@ pub fn build_bars(cols: &Cols, tfm: usize) -> Bars {
     bars_of(&cols.o, &cols.h, &cols.l, &cols.c, tfm)
 }
 
-/// Бары таймфрейма `tfm` минут из рядов минуток (`Sym` держит ряды у себя и строит бары лениво).
+/// Bars of timeframe `tfm` minutes from the minute-bar series (`Sym` keeps the series itself and builds the bars lazily).
 fn bars_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], tfm: usize) -> Bars {
     let nb = N_MIN / tfm;
     let mut b = Bars {
@@ -340,14 +340,14 @@ fn bars_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], tfm: usize) -> Bars {
     b
 }
 
-/// NATR (ATR/close ×1e8) по `p` последним минутам сетки; простое среднее истинных диапазонов, закрытая минута
-/// включена. `-1` — нет значения (мало истории, дыра).
+/// NATR (ATR/close ×1e8) over the `p` last minutes of the grid; a simple mean of true ranges, the closed minute
+/// included. `-1` — no value (too little history, a hole).
 pub fn natr_series(cols: &Cols, p: usize) -> Vec<i32> {
     natr_of(&cols.o, &cols.h, &cols.l, &cols.c, p)
 }
 
-/// Префиксные суммы истинных диапазонов минуток сетки и числа минуток с данными: `trp[t + 1] − trp[a]` — сумма TR минут `[a, t]`. TR первой минутки после пропуска считается от
-/// последнего известного закрытия (`prevc`). Общий ряд NATR (`natr_of`) и сжатия NATR (TK-756, `Sym::squeeze`).
+/// Prefix sums of the true ranges of the grid minutes and of the counts of minute bars with data: `trp[t + 1] − trp[a]` — the sum of TR of minutes `[a, t]`. TR of the first minute bar after a gap is computed from
+/// the last known close (`prevc`). Shared by the NATR series (`natr_of`) and the NATR squeeze (TK-756, `Sym::squeeze`).
 fn tr_prefix(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64]) -> (Vec<i64>, Vec<u32>) {
     let n = N_MIN;
     let mut trp = vec![0i64; n + 1];
@@ -392,8 +392,8 @@ fn natr_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32>
     out
 }
 
-/// TK-676 (§13.74): реализованная волатильность `RV_p[t] = √Σ r²` по `p` последним закрытым минуткам `t−p+1 … t`, `r = (c_j − c_{j−1}) / c_{j−1}` —
-/// доля цены ×`SCALE`, целочисленно (усечение к нулю); нужна минутка `t` и ≥ ⌈p/2⌉ доходностей с обеими минутками (иначе −1, как у NATR).
+/// TK-676 (§13.74): realized volatility `RV_p[t] = √Σ r²` over the `p` last closed minute bars `t−p+1 … t`, `r = (c_j − c_{j−1}) / c_{j−1}` —
+/// a fraction of the price ×`SCALE`, integer (truncation toward zero); needs minute bar `t` and ≥ ⌈p/2⌉ returns with both minute bars (otherwise −1, as for NATR).
 fn rv_of(co: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
     let n = N_MIN;
     let mut sq = vec![0u128; n + 1];
@@ -423,14 +423,14 @@ fn rv_of(co: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
     out
 }
 
-/// TK-776 V1 (arch-776v3 §4.1): источник ряда `vol` (единица расстояния, доля цены ×`SCALE`, −1 — нет значения). `Natr`/`Rv` — прежние ряды
-/// (`natr_for`, `vol_for`), остальные строятся при первом обращении (`Sym::col`). Текст — `natr30`, `rv60`, `atrw30`, `bbw20k2`, `rng60`.
+/// TK-776 V1 (arch-776v3 §4.1): the `vol` series source (distance unit, a fraction of the price ×`SCALE`, −1 — no value). `Natr`/`Rv` — the earlier series
+/// (`natr_for`, `vol_for`), the rest are built on first access (`Sym::col`). Text — `natr30`, `rv60`, `atrw30`, `bbw20k2`, `rng60`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ColSpec {
     Natr(u16),
     Rv(u16),
     AtrW(u16),
-    /// Ширина Боллинджера: окно `n` минут, `k_m` — множитель ×1000.
+    /// Bollinger width: window `n` minutes, `k_m` — multiplier ×1000.
     BbW {
         n: u16,
         k_m: u32,
@@ -459,12 +459,12 @@ impl std::fmt::Display for ColSpec {
 }
 
 impl ColSpec {
-    /// Прежний ряд движка (`natr_for` / `vol_for`): своего столбца у монеты не занимает.
+    /// The engine's earlier series (`natr_for` / `vol_for`): takes no column of its own on the coin.
     pub fn native(self) -> bool {
         matches!(self, ColSpec::Natr(_) | ColSpec::Rv(_))
     }
 
-    /// Код прежних ключей `nf`/`ev`/`vs`/`vz`: 1…4 — NATR 5/15/30/60, 5…8 — реализованная 5/15/30/60; иной источник — `None`.
+    /// Code of the earlier keys `nf`/`ev`/`vs`/`vz`: 1…4 — NATR 5/15/30/60, 5…8 — realized 5/15/30/60; another source — `None`.
     pub fn vol_code(self) -> Option<u8> {
         let at = |p: u16| VOL_PERIODS.iter().position(|&x| x == usize::from(p));
         match self {
@@ -475,14 +475,14 @@ impl ColSpec {
     }
 }
 
-/// TK-776 V3: код `ev`/`vs`/`vz` «источник — не из кодов 1…8» (сам источник — в поле `*c` рядом, `Sym::vol_src`).
+/// TK-776 V3: the `ev`/`vs`/`vz` code «the source is not from codes 1…8» (the source itself is in the adjacent `*c` field, `Sym::vol_src`).
 pub const VOL_COL: u8 = 9;
 
-/// TK-776 V1: столбцов новых источников на монету в одном прогоне (`ColTable`).
+/// TK-776 V1: columns of new sources per coin in one run (`ColTable`).
 pub const MAX_COLS: usize = 8;
 
-/// TK-776 V1: таблица источников прогона — объединение `ug`/`ue` всех заданий без повторов (прежние ряды `Natr`/`Rv` не считаются);
-/// больше `MAX_COLS` разных — ошибка до загрузки данных.
+/// TK-776 V1: the run's source table — the union of `ug`/`ue` of all jobs without repeats (the earlier `Natr`/`Rv` series are not counted);
+/// more than `MAX_COLS` distinct — an error before the data is loaded.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ColTable {
     pub specs: [Option<ColSpec>; MAX_COLS],
@@ -514,13 +514,13 @@ impl ColTable {
     }
 }
 
-/// TR минуты `t` (`tr_prefix`) и есть ли у неё данные.
+/// TR of minute `t` (`tr_prefix`) and whether it has data.
 #[inline]
 fn tr_at(trp: &[i64], cnt: &[u32], t: usize) -> (i64, bool) {
     (trp[t + 1] - trp[t], cnt[t + 1] != cnt[t])
 }
 
-/// `v·SCALE/d` → `i32`; −1 — `d ≤ 0` или переполнение `i32`.
+/// `v·SCALE/d` → `i32`; −1 — `d ≤ 0` or `i32` overflow.
 #[inline]
 fn norm_i32(v: i128, d: i128) -> i32 {
     if d <= 0 {
@@ -534,8 +534,8 @@ fn norm_i32(v: i128, d: i128) -> i32 {
     }
 }
 
-/// TK-776 V1 (§4.2): ATR Уайлдера `p` / закрытие той же минуты ×`SCALE`. TR и пропуски — как у `natr_of` (`tr_prefix`). Затравка — сумма TR первых `p` минут
-/// с данными, дальше на каждой минуте с данными `w = w − w/p + TR` (деление к нулю); минута без данных `w` не меняет и даёт −1; до затравки −1.
+/// TK-776 V1 (§4.2): Wilder's ATR `p` / the close of the same minute ×`SCALE`. TR and gaps — as in `natr_of` (`tr_prefix`). The seed — the sum of TR of the first `p` minutes
+/// with data, then on every minute with data `w = w − w/p + TR` (division toward zero); a minute without data leaves `w` unchanged and gives −1; before the seed −1.
 pub(super) fn atrw_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) -> Vec<i32> {
     let n = N_MIN;
     let (trp, cnt) = tr_prefix(co, ch, cl, cc);
@@ -561,8 +561,8 @@ pub(super) fn atrw_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], p: usize) 
     out
 }
 
-/// TK-776 V1 (§4.2): ширина Боллинджера `2·k·σ / среднее` закрытий последних `n` минут `t−n+1 … t` (σ — по минутам с данными, генеральная), ×`SCALE`.
-/// Нужна минута `t` и ≥ ⌈n/2⌉ минут с данными (правило `natr_of`), иначе −1. Целочисленно: `σ·k = isqrt(k·S2 − S1²)`.
+/// TK-776 V1 (§4.2): Bollinger width `2·k·σ / среднее` of the closes of the last `n` minutes `t−n+1 … t` (σ — over the minutes with data, population), ×`SCALE`.
+/// Needs minute `t` and ≥ ⌈n/2⌉ minutes with data (the `natr_of` rule), otherwise −1. In integers: `σ·k = isqrt(k·S2 − S1²)`.
 pub(super) fn bbw_of(co: &[i64], cc: &[i64], n_w: usize, k_m: u32) -> Vec<i32> {
     let n = N_MIN;
     let mut s1 = vec![0i128; n + 1];
@@ -596,8 +596,8 @@ pub(super) fn bbw_of(co: &[i64], cc: &[i64], n_w: usize, k_m: u32) -> Vec<i32> {
     out
 }
 
-/// TK-776 V1 (§4.2): диапазон `(max high − min low) / закрытие t` по минутам с данными из последних `n` минут `t−n+1 … t`, ×`SCALE`;
-/// нужна минута `t` и ≥ ⌈n/2⌉ минут с данными, иначе −1. Максимум и минимум — монотонные очереди (O(N)).
+/// TK-776 V1 (§4.2): range `(max high − min low) / закрытие t` over the minutes with data among the last `n` minutes `t−n+1 … t`, ×`SCALE`;
+/// needs minute `t` and ≥ ⌈n/2⌉ minutes with data, otherwise −1. Maximum and minimum — monotonic queues (O(N)).
 pub(super) fn rng_of(co: &[i64], ch: &[i64], cl: &[i64], cc: &[i64], n_w: usize) -> Vec<i32> {
     use std::collections::VecDeque;
     let n = N_MIN;
@@ -650,20 +650,20 @@ pub struct Sym {
     pub l: Vec<i64>,
     pub c: Vec<i64>,
     pub qv: Vec<i64>,
-    /// Префиксные суммы оборота: оборот минут `[a, b)` = `pq[b] - pq[a]`.
+    /// Prefix sums of turnover: turnover of minutes `[a, b)` = `pq[b] - pq[a]`.
     pub pq: Vec<i64>,
-    /// L4 (TK-607): NATR и бары считаются при первом обращении (сетки берут один период и один таймфрейм).
+    /// L4 (TK-607): NATR and bars are computed on first access (the grids take one period and one timeframe).
     natr: [OnceLock<Vec<i32>>; 3],
     bars: [OnceLock<Bars>; TF_MINUTES.len()],
-    /// TK-676: NATR 5 баров (код 1) и реализованная волатильность 5 / 15 / 30 / 60 минут (коды 5–8); считаются при первом обращении.
+    /// TK-676: NATR of 5 bars (code 1) and realized volatility of 5 / 15 / 30 / 60 minutes (codes 5–8); computed on first access.
     vol: [OnceLock<Vec<i32>>; 5],
-    /// TK-756 (`nq`): префиксные суммы TR и числа минуток с данными (`tr_prefix`); считаются при первом обращении.
+    /// TK-756 (`nq`): prefix sums of TR and counts of minute bars with data (`tr_prefix`); computed on first access.
     trs: OnceLock<(Vec<i64>, Vec<u32>)>,
-    /// TK-776 V1 (`ug`, `ue`): столбцы новых источников `vol` (`ColSpec`, не `Natr`/`Rv`) — слот хранит свой источник; занимаются по порядку при первом обращении.
+    /// TK-776 V1 (`ug`, `ue`): columns of the new `vol` sources (`ColSpec`, not `Natr`/`Rv`) — a slot keeps its own source; taken in order on first access.
     cols: [OnceLock<(ColSpec, Vec<i32>)>; MAX_COLS],
-    /// TK-747 (`pp`): шаг цены монеты ×1e8 — наибольший общий делитель всех цен минуток; считается при первом обращении.
+    /// TK-747 (`pp`): the coin's price step ×1e8 — the greatest common divisor of all minute-bar prices; computed on first access.
     tick: OnceLock<i64>,
-    /// TK-751 (`bt`): шаг цены биржи (Binance USD-M) по минутам — интервалы `(первая минута сетки, шаг ×1e8)` по возрастанию; пусто — монеты нет в файле биржи.
+    /// TK-751 (`bt`): the exchange's price step (Binance USD-M) by minute — intervals `(первая минута сетки, шаг ×1e8)` in ascending order; empty — the coin is not in the exchange file.
     ex_ticks: Vec<(u32, i64)>,
     pub fund: Vec<Fund>,
 }
@@ -693,24 +693,24 @@ impl Sym {
         }
     }
 
-    /// TK-751 (`bt`): шаг цены биржи по интервалам (`ex_ticks`); вызывается до расчёта, один раз при загрузке.
+    /// TK-751 (`bt`): the exchange's price step by intervals (`ex_ticks`); called before the computation, once on loading.
     pub fn set_ex_ticks(&mut self, v: Vec<(u32, i64)>) {
         self.ex_ticks = v;
     }
 
-    /// TK-778 (`breakout serve`): освободить слоты `cols` между запросами резидентного движка — слоты занимаются по первому обращению,
-    /// и источники прежних запросов иначе заняли бы место источников следующего (монета молча выпала бы).
+    /// TK-778 (`breakout serve`): free the `cols` slots between requests of the resident engine — slots are taken on first access,
+    /// and the sources of earlier requests would otherwise take the place of the next request's sources (a coin would silently drop out).
     pub fn clear_cols(&mut self) {
         self.cols = Default::default();
     }
 
-    /// Есть ли у монеты шаг биржи (`bt`).
+    /// Whether the coin has an exchange step (`bt`).
     pub fn has_ex_ticks(&self) -> bool {
         !self.ex_ticks.is_empty()
     }
 
-    /// TK-751 (`bt`, В-172): шаг цены монеты ×1e8 на минуте `m`. `ex = false` — как прежде (`tick`, НОД цен минуток). `ex = true` — шаг биржи (Binance USD-M), действовавший на минуте `m`
-    /// (позднейший шаг к прошлому не применяется); монеты нет в файле биржи — НОД цен минуток.
+    /// TK-751 (`bt`, В-172): the coin's price step ×1e8 at minute `m`. `ex = false` — as before (`tick`, the GCD of minute-bar prices). `ex = true` — the exchange step (Binance USD-M) in force at minute `m`
+    /// (a later step is not applied to the past); the coin is not in the exchange file — the GCD of minute-bar prices.
     pub fn tick_at(&self, m: usize, ex: bool) -> i64 {
         if ex && !self.ex_ticks.is_empty() {
             let k = self
@@ -722,7 +722,7 @@ impl Sym {
         }
     }
 
-    /// TK-751 (`bt`): наименьший шаг на минутах `[a, b)` — порог «бар достаточно высок, чтобы содержать прокол» (точная проверка — по минутам с `tick_at`).
+    /// TK-751 (`bt`): the smallest step over minutes `[a, b)` — the threshold «the bar is tall enough to contain a pierce» (the exact check — by minutes with `tick_at`).
     pub fn tick_min(&self, a: usize, b: usize, ex: bool) -> i64 {
         if ex && !self.ex_ticks.is_empty() && b > a {
             let k0 = self
@@ -741,8 +741,8 @@ impl Sym {
         }
     }
 
-    /// TK-747 (`pp`, В-197): шаг цены монеты ×1e8. Биржевых данных об инструменте в кэше минуток нет, шаг берётся из цен: наибольший общий делитель всех открытий, максимумов,
-    /// минимумов и закрытий минут с данными (цены биржи кратны шагу; на сотнях тысяч минут делитель сходится к шагу). Нет данных — 0 (допуск прокола 0).
+    /// TK-747 (`pp`, В-197): the coin's price step ×1e8. There is no exchange data on the instrument in the minute-bar cache, the step is taken from prices: the greatest common divisor of all opens, highs,
+    /// lows and closes of minutes with data (exchange prices are multiples of the step; over hundreds of thousands of minutes the divisor converges to the step). No data — 0 (pierce tolerance 0).
     pub fn tick(&self) -> i64 {
         *self.tick.get_or_init(|| {
             let mut g = 0i64;
@@ -762,7 +762,7 @@ impl Sym {
     }
 
     pub fn natr_for(&self, period: usize) -> Option<&[i32]> {
-        // TK-681: окно 5 — ряд `vol_for(1)` (вне `NATR_PERIODS`: отпечаток кэша сигналов не меняется)
+        // TK-681: window 5 — the series `vol_for(1)` (outside `NATR_PERIODS`: the signal cache fingerprint does not change)
         if period == VOL_PERIODS[0] {
             return self.vol_for(1);
         }
@@ -773,7 +773,7 @@ impl Sym {
         })
     }
 
-    /// TK-676: ряд источника волатильности стопа по коду `vs` (1–4 NATR 5/15/30/60, 5–8 реализованная 5/15/30/60), доля цены ×`SCALE`, −1 — нет значения.
+    /// TK-676: the series of the stop volatility source by code `vs` (1–4 NATR 5/15/30/60, 5–8 realized 5/15/30/60), a fraction of the price ×`SCALE`, −1 — no value.
     pub fn vol_for(&self, src: u8) -> Option<&[i32]> {
         match src {
             1 => Some(
@@ -794,7 +794,7 @@ impl Sym {
         }
     }
 
-    /// TK-776 V3: ряд источника по коду `ev`/`vs`/`vz` или, при `c = Some` (код `VOL_COL`), по `ColSpec` (`col`).
+    /// TK-776 V3: the series of a source by code `ev`/`vs`/`vz` or, when `c = Some` (code `VOL_COL`), by `ColSpec` (`col`).
     pub fn vol_src(&self, code: u8, c: Option<ColSpec>) -> Option<&[i32]> {
         match c {
             Some(s) => self.col(s),
@@ -802,9 +802,9 @@ impl Sym {
         }
     }
 
-    /// TK-776 V1 (§4.1): ряд источника `spec` (доля цены ×`SCALE`, −1 — нет значения). `Natr`/`Rv` — прежние ряды (`natr_for`, `vol_for`: те же байты и память);
-    /// остальные строятся один раз при первом обращении в первый свободный слот `cols` (или берутся из слота с тем же источником). Нет ряда (период вне
-    /// прежних, все `MAX_COLS` слотов заняты другими) — `None`.
+    /// TK-776 V1 (§4.1): the series of source `spec` (a fraction of the price ×`SCALE`, −1 — no value). `Natr`/`Rv` — the earlier series (`natr_for`, `vol_for`: the same bytes and memory);
+    /// the others are built once on first access into the first free `cols` slot (or taken from the slot with the same source). No series (a period outside the
+    /// earlier ones, all `MAX_COLS` slots taken by others) — `None`.
     pub fn col(&self, spec: ColSpec) -> Option<&[i32]> {
         match spec {
             ColSpec::Natr(p) => return self.natr_for(usize::from(p)),
@@ -833,9 +833,9 @@ impl Sym {
         }
     }
 
-    /// TK-756 (`nq`, §1 crit-756): сжатие NATR `r ×1000` (округление вниз) = ATR короткого окна `[t−30, t)` / ATR базового окна `[base_end − base_len, base_end)`; ATR — среднее TR минут с данными.
-    /// Только закрытые минутки `< t`: сигнальная минута и позже в значение не входят; база кончается не позже `t − 30` (окна не пересекаются). −1 — значения нет: окна выходят за начало сетки,
-    /// в коротком окне меньше половины минут с данными (< 15 из 30), в базе меньше половины (< `base_len / 2`), ATR базы равен нулю.
+    /// TK-756 (`nq`, §1 crit-756): NATR squeeze `r ×1000` (rounded down) = ATR of the short window `[t−30, t)` / ATR of the base window `[base_end − base_len, base_end)`; ATR — the mean TR of minutes with data.
+    /// Only closed minute bars `< t`: the signal minute and later do not enter the value; the base ends no later than `t − 30` (the windows do not overlap). −1 — no value: the windows go beyond the start of the grid,
+    /// the short window has fewer than half of its minutes with data (< 15 of 30), the base has fewer than half (< `base_len / 2`), the base ATR is zero.
     pub fn squeeze(&self, t: usize, base_end: usize, base_len: usize) -> i64 {
         const SHORT: usize = 30;
         if !(SHORT..=N_MIN).contains(&t)
@@ -925,12 +925,12 @@ fn read_cache(path: &Path) -> Result<(Cols, Vec<Fund>)> {
     Ok((cols, fund))
 }
 
-/// Все `.b42` каталога → символы по алфавиту (индекс символа = порядок тай-брейка П-42).
+/// All `.b42` of the directory → symbols in alphabetical order (the symbol index = the П-42 tie-break order).
 pub fn load_all(cache: &Path, threads: usize, only: Option<&[String]>) -> Result<Vec<Sym>> {
     load_files(&cache_files(cache, only)?, threads)
 }
 
-/// Файлы минуток задания (монета, путь) по возрастанию имени — в этом порядке `load_files` отдаёт монеты.
+/// The job's minute-bar files (coin, path) in ascending name order — `load_files` returns the coins in this order.
 pub fn cache_files(cache: &Path, only: Option<&[String]>) -> Result<Vec<(String, PathBuf)>> {
     let mut files: Vec<(String, PathBuf)> = Vec::new();
     for e in fs::read_dir(cache)? {
@@ -947,10 +947,10 @@ pub fn cache_files(cache: &Path, only: Option<&[String]>) -> Result<Vec<(String,
     Ok(files)
 }
 
-/// Имя файла шагов цены биржи (Binance USD-M) рядом с `.b42` (TK-751, `tools/p42/tk751_binance_ticks.py`): `symbol,from_ms,tick_e8`, по возрастанию `from_ms` у монеты, первая строка монеты — `from_ms = 0`.
+/// Name of the exchange price-step file (Binance USD-M) next to `.b42` (TK-751, `tools/p42/tk751_binance_ticks.py`): `symbol,from_ms,tick_e8`, ascending `from_ms` per coin, the coin's first row — `from_ms = 0`.
 pub const EX_TICKS_FILE: &str = "tick-sizes.csv";
 
-/// TK-751 (`bt`): разбор файла шагов → интервалы по монетам `(первая минута сетки, шаг ×1e8)`; `from_ms` до начала сетки — минута 0.
+/// TK-751 (`bt`): parsing the step file → intervals per coin `(первая минута сетки, шаг ×1e8)`; `from_ms` before the grid start — minute 0.
 pub fn parse_ex_ticks(text: &str) -> Result<HashMap<String, Vec<(u32, i64)>>> {
     let mut out: HashMap<String, Vec<(u32, i64)>> = HashMap::new();
     for (i, line) in text.lines().enumerate().skip(1) {
@@ -985,7 +985,7 @@ pub fn parse_ex_ticks(text: &str) -> Result<HashMap<String, Vec<(u32, i64)>>> {
             Some(&(m, _)) if m > min => {
                 bail!("{EX_TICKS_FILE}: {sym}: интервалы не по возрастанию")
             }
-            // два интервала с одной первой минутой — действует поздний
+            // two intervals with the same first minute — the later one is in force
             Some(&(m, _)) if m == min => {
                 v.pop();
             }
@@ -996,7 +996,7 @@ pub fn parse_ex_ticks(text: &str) -> Result<HashMap<String, Vec<(u32, i64)>>> {
     Ok(out)
 }
 
-/// TK-751 (`bt`): присоединить шаги биржи (Binance USD-M) к монетам. Файла нет — `Ok(0)`; монет без записи (нет на бирже) шаг остаётся «НОД цен минуток» (`Sym::tick_at`). Возвращает число монет с шагом биржи.
+/// TK-751 (`bt`): attach the exchange steps (Binance USD-M) to the coins. No file — `Ok(0)`; for a coin without a record (not on the exchange) the step stays «GCD of minute-bar prices» (`Sym::tick_at`). Returns the number of coins with an exchange step.
 pub fn attach_ex_ticks(syms: &mut [Sym], cache: &Path) -> Result<usize> {
     let path = cache.join(EX_TICKS_FILE);
     if !path.is_file() {

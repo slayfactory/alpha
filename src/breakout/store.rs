@@ -1,24 +1,24 @@
-//! TK-607 (L1): бинарный склад суточных сделок. Первая загрузка `(монета, дата)` из zip пишет компактный файл
-//! `<склад>/<МОНЕТА>/<МОНЕТА>-<дата>.tk`, следующие читают его вместо `unzip -p` + разбора CSV.
+//! TK-607 (L1): binary store of daily trades. The first load of `(монета, дата)` from a zip writes a compact file
+//! `<склад>/<МОНЕТА>/<МОНЕТА>-<дата>.tk`, subsequent loads read it instead of `unzip -p` + CSV parsing.
 //!
-//! Содержимое файла — чистая функция байтов исходного zip: сделки суток сразу после `parse_trades` (отсев строк вне суток и
-//! стабильная сортировка при `unsorted` уже применены; `off` — мс от полуночи календарной даты файла, поэтому окна с разным
-//! `P42_T0` делят одни файлы) и счётчики `LoadStat`. `Vec<Tick>` со склада равен прежнему байт в байт.
+//! The file's content is a pure function of the bytes of the source zip: the day's trades right after `parse_trades` (the filtering of rows outside the day and
+//! the stable sort at `unsorted` are already applied; `off` — ms from midnight of the file's calendar date, so windows with different
+//! `P42_T0` share the same files) and the `LoadStat` counters. `Vec<Tick>` from the store equals the earlier one byte for byte.
 //!
-//! Формат v2 (little-endian): заголовок `HEAD_LEN` байт — магия, версия, размер и mtime zip, число строк, счётчики, длины
-//! блоков, флаги точности, масштаб и шаг количества; блок A — zstd (с контрольной суммой) от «первая цена `i64`, НОД шагов
-//! цены `u64`, затем на сделку два varint: зигзаг `(цена − прежняя) / НОД` и `(off − прежний) << 1 | bm`»; блок Q (количество,
-//! TK-609) — zstd от varint `количество / шаг` на сделку, в порядке блока A. Путь движка читает только заголовок и блок A (`read`),
-//! потребители признаков — оба (`read_day`). Запись — во временный файл и `rename`.
+//! Format v2 (little-endian): header of `HEAD_LEN` bytes — magic, version, size and mtime of the zip, row count, counters, block
+//! lengths, precision flags, scale and quantity step; block A — zstd (with a checksum) of «first price `i64`, GCD of price
+//! steps `u64`, then per trade two varints: zigzag `(цена − прежняя) / НОД` and `(off − прежний) << 1 | bm`»; block Q (quantity,
+//! TK-609) — zstd of varint `количество / шаг` per trade, in the order of block A. The engine path reads only the header and block A (`read`),
+//! feature consumers — both (`read_day`). The write goes to a temporary file and `rename`.
 //!
-//! Количество — целое в единицах `10^-qty_dec` (`qty_dec` — максимум знаков после точки в файле без хвостовых нулей, ≤ 18);
-//! `qty / 10^qty_dec` как `f64` равно разбору десятичной строки (`pandas`/`strtod`) при `flags == 0`: оба числа точны в `f64`, одно
-//! деление. Флаги: `F_PX_INEXACT` — цена с > 8 знаками (отброшены `parse_px`) или > 2^53 в ×1e8; `F_QTY_BAD` — количество не
-//! разобрано / > 18 знаков / переполнение (записан 0); `F_QTY_F64` — количество > 2^53 (двойное округление).
+//! Quantity — an integer in units of `10^-qty_dec` (`qty_dec` — the maximum number of digits after the point in the file without trailing zeros, ≤ 18);
+//! `qty / 10^qty_dec` as `f64` equals the parse of the decimal string (`pandas`/`strtod`) at `flags == 0`: both numbers are exact in `f64`, one
+//! division. Flags: `F_PX_INEXACT` — a price with > 8 digits (dropped by `parse_px`) or > 2^53 in ×1e8; `F_QTY_BAD` — the quantity is not
+//! parsed / > 18 digits / overflow (0 written); `F_QTY_F64` — the quantity > 2^53 (double rounding).
 //!
-//! Предохранители: потолок объёма (`cap_bytes`, считается при открытии по каталогу и растёт с записями этого процесса;
-//! параллельные процессы видят потолок приблизительно) и страж `df`: при свободном месте < `min_free_bytes` запись
-//! прекращается, чтение продолжается.
+//! Safeguards: the volume cap (`cap_bytes`, computed at opening from the directory and growing with this process's writes;
+//! parallel processes see the cap approximately) and the `df` guard: when free space < `min_free_bytes` writing
+//! stops, reading continues.
 
 use super::tick::{LoadStat, Tick, DAY_MS};
 use std::fs;
@@ -31,15 +31,15 @@ use std::time::UNIX_EPOCH;
 mod fold;
 pub use fold::DayHead;
 
-/// Версия формата склада (входит в ключ кэша сигналов L2).
+/// Store format version (part of the L2 signal cache key).
 pub const STORE_VERSION: u32 = 2;
 const MAGIC: [u8; 4] = *b"TK42";
 const HEAD_LEN: usize = 4 + 4 + 8 + 8 + 4 + 4 + 4 * 8 + 4 + 4 + 4 + 4 + 8 + 4 + 4;
 const ZSTD_LEVEL: i32 = 3;
-/// Проверка `df` — раз в столько попыток записи.
+/// The `df` check — once per this many write attempts.
 const DF_EVERY: u64 = 128;
 
-/// Размер и mtime исходного zip: склад устаревает, когда они изменились.
+/// Size and mtime of the source zip: the store becomes stale when they change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SrcMeta {
     pub size: u64,
@@ -58,7 +58,7 @@ impl SrcMeta {
     }
 }
 
-/// Параметры склада из командной строки.
+/// Store parameters from the command line.
 #[derive(Debug, Clone)]
 pub struct StoreOpts {
     pub dir: PathBuf,
@@ -75,7 +75,7 @@ pub struct StoreCounters {
     pub bad: u64,
     pub write_err: u64,
     pub used_bytes: u64,
-    /// Сжатый блок количества и строки по записанным этим процессом суткам (для оценки доли количества в объёме).
+    /// Compressed quantity block and rows for the days written by this process (to estimate the share of quantity in the volume).
     pub qty_bytes: u64,
     pub rows: u64,
 }
@@ -85,7 +85,7 @@ pub struct TickStore {
     cap_bytes: u64,
     min_free_bytes: u64,
     used: AtomicU64,
-    /// Потолок достигнут или `df` ниже порога: только чтение.
+    /// Cap reached or `df` below the threshold: read-only.
     read_only: AtomicBool,
     attempts: AtomicU64,
     hit: AtomicU64,
@@ -106,9 +106,9 @@ fn put(out: &mut Vec<u8>, mut v: u64) {
     out.push(v as u8);
 }
 
-/// Одно число varint. Значения в один и два байта (почти все в потоке сделок) — прямо в месте вызова, без ветвления по длине
-/// (курсор остаётся в регистре); остальное (три байта и больше, последний байт буфера) — `get_multi`.
-/// Результат и ошибки (`None`: обрыв, больше 10 байт) те же, что у цикла по байтам.
+/// One varint number. Values of one and two bytes (almost all in the trade stream) — right at the call site, without branching on the length
+/// (the cursor stays in a register); the rest (three bytes and more, the last byte of the buffer) — `get_multi`.
+/// The result and errors (`None`: truncation, more than 10 bytes) are the same as in the byte-by-byte loop.
 #[inline(always)]
 pub(super) fn get(b: &[u8], i: &mut usize) -> Option<u64> {
     let p = *i;
@@ -149,9 +149,9 @@ fn gcd(mut a: u64, mut b: u64) -> u64 {
 pub const F_PX_INEXACT: u32 = 1;
 pub const F_QTY_BAD: u32 = 2;
 pub const F_QTY_F64: u32 = 4;
-/// Наибольшее целое, точное в `f64`.
+/// The largest integer exact in `f64`.
 const F64_EXACT: u64 = 1 << 53;
-/// Больше знаков после точки в количестве не храним (`10^18` ещё в `u64`, `10^22` точно в `f64`).
+/// More digits after the point in a quantity are not stored (`10^18` is still in `u64`, `10^22` is exact in `f64`).
 const MAX_QTY_DEC: u8 = 18;
 const BAD_DEC: u8 = u8::MAX;
 const POW10: [f64; MAX_QTY_DEC as usize + 1] = [
@@ -159,8 +159,8 @@ const POW10: [f64; MAX_QTY_DEC as usize + 1] = [
     1e17, 1e18,
 ];
 
-/// Количество сделок «как разобрано»: на строку мантисса и число знаков (`BAD_DEC` — не разобрано). Заполняется при разборе
-/// CSV вместе с `Vec<Tick>` и переставляется с ним при сортировке.
+/// Trade quantity «as parsed»: per row the mantissa and the number of digits (`BAD_DEC` — not parsed). Filled during the CSV parse
+/// together with `Vec<Tick>` and permuted with it on sorting.
 #[derive(Default)]
 pub struct QtyRaw {
     mant: Vec<u64>,
@@ -169,7 +169,7 @@ pub struct QtyRaw {
 }
 
 impl QtyRaw {
-    /// `p`, `q` — поля цены и количества строки; `px` — цена ×1e8, как её разобрал движок.
+    /// `p`, `q` — the price and quantity fields of the row; `px` — the price ×1e8 as the engine parsed it.
     pub fn push(&mut self, p: &[u8], px: i64, q: Option<&[u8]>) {
         match q.and_then(super::tick::dec_parts) {
             Some((m, d)) => {
@@ -189,7 +189,7 @@ impl QtyRaw {
         }
     }
 
-    /// Та же устойчивая сортировка по `off`, что у `Vec<Tick>` без количества.
+    /// The same stable sort by `off` as for `Vec<Tick>` without quantity.
     pub fn sort_with(&mut self, v: &mut Vec<Tick>) {
         let mut idx: Vec<u32> = (0..v.len() as u32).collect();
         idx.sort_by_key(|&i| v[i as usize].off());
@@ -198,7 +198,7 @@ impl QtyRaw {
         self.dec = idx.iter().map(|&i| self.dec[i as usize]).collect();
     }
 
-    /// Единый масштаб файла: `(qty_dec, количество целым в единицах 10^-qty_dec, флаги)`.
+    /// A single scale of the file: `(qty_dec, количество целым в единицах 10^-qty_dec, флаги)`.
     fn finish(self) -> (u8, Vec<u64>, u32) {
         let d = self
             .dec
@@ -235,14 +235,14 @@ impl QtyRaw {
     }
 }
 
-/// Сутки сделок со склада или из zip: путь движка берёт `ticks`, признаки — ещё `qty`.
+/// A day of trades from the store or from a zip: the engine path takes `ticks`, the features — `qty` as well.
 #[derive(Debug, Default, Clone)]
 pub struct DayTrades {
     pub ticks: Vec<Tick>,
-    /// Количество целым в единицах `10^-qty_dec`, по сделке параллельно `ticks`; пусто, если читали без количества.
+    /// Quantity as an integer in units of `10^-qty_dec`, one per trade in parallel with `ticks`; empty if read without quantity.
     pub qty: Vec<u64>,
     pub qty_dec: u8,
-    /// `F_*`; 0 — цена и количество переводятся в `f64` точно как десятичные строки.
+    /// `F_*`; 0 — the price and quantity convert to `f64` exactly as the decimal strings.
     pub flags: u32,
     pub stat: LoadStat,
 }
@@ -259,18 +259,18 @@ impl DayTrades {
         }
     }
 
-    /// Цена сделки `i` как `f64` (точна при `flags & F_PX_INEXACT == 0`).
+    /// Price of trade `i` as `f64` (exact when `flags & F_PX_INEXACT == 0`).
     pub fn px_f64(&self, i: usize) -> f64 {
         self.ticks[i].px as f64 / 1e8
     }
 
-    /// Количество сделки `i` как `f64` (точно при `flags & (F_QTY_BAD | F_QTY_F64) == 0`).
+    /// Quantity of trade `i` as `f64` (exact when `flags & (F_QTY_BAD | F_QTY_F64) == 0`).
     pub fn qty_f64(&self, i: usize) -> f64 {
         self.qty[i] as f64 / POW10[usize::from(self.qty_dec)]
     }
 }
 
-/// Количество → `(шаг, нагрузка)`: шаг — НОД ненулевых значений, на сделку varint `значение / шаг`.
+/// Quantity → `(шаг, нагрузка)`: the step — GCD of the non-zero values, per trade a varint `значение / шаг`.
 fn encode_qty(q: &[u64]) -> (u64, Vec<u8>) {
     let g = q.iter().fold(0u64, |g, &x| gcd(g, x)).max(1);
     let mut out = Vec::with_capacity(q.len() * 2 + 8);
@@ -288,7 +288,7 @@ fn decode_qty(b: &[u8], n: usize, step: u64) -> Option<Vec<u64>> {
     (i == b.len()).then_some(v)
 }
 
-/// Сделки → несжатая нагрузка. `None` — сделки вне допущений кодека (не по порядку, переполнение шага цены): склад не пишется.
+/// Trades → an uncompressed payload. `None` — the trades are outside the codec's assumptions (out of order, price-step overflow): the store is not written.
 pub fn encode(t: &[Tick]) -> Option<Vec<u8>> {
     let first = t.first().map_or(0, |x| x.px);
     let mut g = 0u64;
@@ -324,7 +324,7 @@ pub fn encode(t: &[Tick]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// Нагрузка → `n` сделок; `None` — повреждение (обрыв, лишние байты, `off` вне суток).
+/// Payload → `n` trades; `None` — corruption (truncation, extra bytes, `off` outside the day).
 pub fn decode(b: &[u8], n: usize) -> Option<Vec<Tick>> {
     let mut px = i64::from_le_bytes(b.get(0..8)?.try_into().ok()?);
     let g = i64::try_from(u64::from_le_bytes(b.get(8..16)?.try_into().ok()?)).ok()?;
@@ -352,7 +352,7 @@ pub(super) fn compress(raw: &[u8]) -> Option<Vec<u8>> {
     enc.finish().ok()
 }
 
-/// Разобранный заголовок файла.
+/// Parsed file header.
 struct Head {
     n: usize,
     st: LoadStat,
@@ -388,7 +388,7 @@ fn head(meta: &SrcMeta, d: &DayTrades, step: u64, lens: [usize; 4]) -> Option<Ve
     Some(h)
 }
 
-/// Заголовок файла. `Err(true)` — повреждён, `Err(false)` — устарел или иной формат.
+/// File header. `Err(true)` — corrupted, `Err(false)` — stale or another format.
 fn parse_head(buf: &[u8; HEAD_LEN], meta: &SrcMeta) -> Result<Head, bool> {
     if buf[..4] != MAGIC {
         return Err(true);
@@ -430,7 +430,7 @@ fn parse_head(buf: &[u8; HEAD_LEN], meta: &SrcMeta) -> Result<Head, bool> {
     })
 }
 
-/// Файл склада → сутки (`full` — с количеством). `Err(true)` — файл повреждён, `Err(false)` — нет, устарел или иной формат.
+/// Store file → a day (`full` — with quantity). `Err(true)` — the file is corrupted, `Err(false)` — absent, stale or another format.
 fn read_file(p: &Path, meta: &SrcMeta, full: bool) -> Result<DayTrades, bool> {
     let mut f = fs::File::open(p).map_err(|_| false)?;
     let mut hb = [0u8; HEAD_LEN];
@@ -530,13 +530,13 @@ impl TickStore {
         self.dir.join(name).join(format!("{name}-{date}.tk"))
     }
 
-    /// Сутки со склада для движка (сделки без количества); `None` — нет файла, устарел, повреждён (сосчитано) — вызывающий читает zip.
+    /// A day from the store for the engine (trades without quantity); `None` — no file, stale, corrupted (counted) — the caller reads the zip.
     pub fn read(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<(Vec<Tick>, LoadStat)> {
         self.read_with(name, date, meta, false)
             .map(|d| (d.ticks, d.stat))
     }
 
-    /// Сутки со склада целиком (сделки и количество) для признаков; `None` — как у `read`.
+    /// A whole day from the store (trades and quantity) for features; `None` — as for `read`.
     pub fn read_day(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<DayTrades> {
         self.read_with(name, date, meta, true)
     }
@@ -559,7 +559,7 @@ impl TickStore {
         }
     }
 
-    /// Записать сутки (после успешного разбора zip). Сбой записи — предупреждение: склад не влияет на результат счёта.
+    /// Write a day (after a successful zip parse). A write failure is a warning: the store does not affect the result of the computation.
     pub fn write(&self, name: &str, date: &str, meta: &SrcMeta, d: &DayTrades) {
         if self.attempts.fetch_add(1, Ordering::Relaxed) % DF_EVERY == DF_EVERY - 1 {
             self.check_limits();
@@ -613,8 +613,8 @@ impl TickStore {
         }
     }
 
-    /// Число строк файла, если он лежит, ключ (размер и mtime zip) тот же и длина сходится с заголовком — без разбора блоков
-    /// (быстрый пропуск лежащих файлов в store-fill).
+    /// Number of rows of the file if it exists, the key (zip size and mtime) is the same and the length agrees with the header — without parsing the blocks
+    /// (a fast skip of existing files in store-fill).
     pub fn valid_rows(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<u64> {
         let mut f = fs::File::open(self.path(name, date)).ok()?;
         let mut hb = [0u8; HEAD_LEN];
@@ -624,7 +624,7 @@ impl TickStore {
         (f.metadata().ok()?.len() == total).then_some(h.n as u64)
     }
 
-    /// Потолок достигнут, `df` ниже порога или запись не удалась: склад только читается.
+    /// Cap reached, `df` below the threshold or a write failed: the store is read-only.
     pub fn is_read_only(&self) -> bool {
         self.read_only.load(Ordering::Relaxed)
     }

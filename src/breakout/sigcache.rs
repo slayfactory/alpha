@@ -1,11 +1,11 @@
-//! TK-607 (L2): кэш сигналов фазы 1. Фаза 1 зависит только от `(SigCfg, сторона)`, сетки, набора монет, минуток `.b42` и сделок;
-//! её выход — `Vec<TSig>` (после `sort_tsigs`) и `TickCtr`. Запись на задание — файл `<кэш>/<ключ>.sg`; при попадании фаза 1 по заданию не идёт.
+//! TK-607 (L2): signal cache of phase 1. Phase 1 depends only on `(SigCfg, сторона)`, the grid, the set of coins, the `.b42` minute bars and the trades;
+//! its output is `Vec<TSig>` (after `sort_tsigs`) and `TickCtr`. One file per job — `<cache>/<key>.sg`; on a hit phase 1 does not run for the job.
 //!
-//! Ключ задания = sha256 от: базы запуска (версии формата, sha256 исполняемого файла, `unzip -v`, `t0_ms`, константы сетки, список монет,
-//! отпечатки `.b42` и ВСЕХ суточных zip монет окна — размер, mtime или «нет файла»; считается заново на каждом запуске, поэтому замена
-//! любого zip или `.b42` меняет ключи) + сторона + исчерпывающий текст `SigCfg`/`LevelCfg` (без `..`: новое поле ломает сборку). Аудит входов —
-//! `docs/findings/p42-speed-2026-11-18/phase1-inputs.txt`. Задания с `ap != 0` не кэшируются (`came_from_above` читает прежние сутки).
-//! Запись — только если фаза 1 прошла без ошибок загрузки суток (ошибка неотличима от «нет файла» и закрепила бы усечённый результат).
+//! The job key = sha256 of: the run base (format versions, sha256 of the executable, `unzip -v`, `t0_ms`, grid constants, coin list,
+//! fingerprints of the `.b42` files and of ALL daily zips of the window's coins — size, mtime or «no file»; recomputed on every run, so replacing
+//! any zip or `.b42` changes the keys) + side + the exhaustive text of `SigCfg`/`LevelCfg` (without `..`: a new field breaks the build). Audit of inputs —
+//! `docs/findings/p42-speed-2026-11-18/phase1-inputs.txt`. Jobs with `ap != 0` are not cached (`came_from_above` reads the previous day).
+//! A write happens only if phase 1 passed without day-loading errors (an error is indistinguishable from «no file» and would pin a truncated result).
 
 use super::params::{LevelCfg, SigCfg};
 use super::store::{compress, free_bytes, STORE_VERSION};
@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-/// Версия формата записи и состава ключа. 2 — TK-697: в записи сигнала появилось `nxt` (цена следующего уровня); текст ключа `cfg_key_text` не менялся
-/// (поле зависит только от `SigCfg` и минуты сигнала, ключи выхода `tn`/`tno` в кэш сигналов не входят).
+/// Version of the record format and of the key composition. 2 — TK-697: the signal record gained `nxt` (price of the next level); the key text `cfg_key_text` did not change
+/// (the field depends only on `SigCfg` and the signal minute, the exit keys `tn`/`tno` are not part of the signal cache).
 pub const SIGCACHE_VERSION: u32 = 2;
 const MAGIC: [u8; 4] = *b"SG42";
 const HEAD_LEN: usize = 4 + 4 + 4 + 5 * 8 + 4 + 4;
@@ -42,7 +42,7 @@ pub struct SigCacheCounters {
 pub struct SigCache {
     dir: PathBuf,
     base: [u8; 32],
-    /// TK-751 (`bt`): отпечаток файла шагов биржи (Binance USD-M) (`tick-sizes.csv` рядом с `.b42`) — входит в ключ только у заданий с `bt`.
+    /// TK-751 (`bt`): fingerprint of the exchange step file (Binance USD-M) (`tick-sizes.csv` next to `.b42`) — part of the key only for jobs with `bt`.
     ex_fp: String,
     min_free_bytes: u64,
     read_only: AtomicBool,
@@ -63,7 +63,7 @@ fn fingerprint(h: &mut Sha256, path: &Path) {
     }
 }
 
-/// Исчерпывающий текст конфигурации сигнала: каждое поле названо явно, без `..` — добавленное в `SigCfg`/`LevelCfg` поле не соберётся, пока его не внесут в ключ.
+/// Exhaustive text of the signal configuration: every field is named explicitly, without `..` — a field added to `SigCfg`/`LevelCfg` does not build until it is entered into the key.
 pub fn cfg_key_text(cfg: &SigCfg) -> String {
     let SigCfg {
         lv,
@@ -110,7 +110,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         fq_b_pm,
         ra_pm,
         ra_w,
-        // TK-773b: сигналы линии в кэш не идут (`key` — `None` при `jw > 0`)
+        // TK-773b: line signals do not go into the cache (`key` is `None` when `jw > 0`)
         jw_pct: _,
         jk: _,
         jg_min: _,
@@ -120,7 +120,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         jt: _,
         jv_pct: _,
         jn_min: _,
-        // TK-808: место первой пачки — сигналы с порогом (`TSig::lx`) в кэш не идут (`key` — `None` при `pl > 0`)
+        // TK-808: place of the first lot — signals with a threshold (`TSig::lx`) do not go into the cache (`key` is `None` when `pl > 0`)
         pl: _,
         pn_min: _,
         ph_pm: _,
@@ -165,32 +165,32 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         kd,
         ulsl,
     } = lv;
-    // TK-669: `fg` — в тексте только при ≠ 0 (текст прежних конфигураций не меняется)
+    // TK-669: `fg` — in the text only when ≠ 0 (the text of earlier configurations does not change)
     let fg = if *fg_m != 0 {
         format!(",fg_m={fg_m}")
     } else {
         String::new()
     };
-    // TK-832: перепробой после закола — только при `sw ≠ 0` (такие задания в кэш не идут, текст — для полноты ключа)
+    // TK-832: re-breakout after a zakol (a stab through the level) — only when `sw ≠ 0` (such jobs do not go into the cache, the text is for completeness of the key)
     let sws = if *sw != 0 {
         format!(",sw={sw},swr={swr},swd_m={swd_m},swt={swt},swf={swf},swc={swc},swb={swb}")
     } else {
         String::new()
     };
-    // TK-681: `nf`, `ev/ea/el/eh` — только при ≠ 0
+    // TK-681: `nf`, `ev/ea/el/eh` — only when ≠ 0
     let nfs = if *nf != 0 {
         format!(",nf={nf}")
     } else {
         String::new()
     };
     let evs = if *ev != 0 {
-        // TK-776 V3: источник вне кодов — текстом (`ev=atrw30`)
+        // TK-776 V3: a source outside the codes — as text (`ev=atrw30`)
         let ev = evc.map_or_else(|| ev.to_string(), |u| u.to_string());
         format!(",ev={ev},ea_m={ea_m},el_pm={el_pm},eh_pm={eh_pm}")
     } else {
         String::new()
     };
-    // TK-738: `vx` (потолок RV60) и `hr/hw` (окно часа UTC) — только при ≠ 0 (`hw = 0` — окно выкл., `hr` не действует)
+    // TK-738: `vx` (RV60 cap) and `hr/hw` (UTC hour window) — only when ≠ 0 (`hw = 0` — window off, `hr` has no effect)
     let vxs = if *vx_pm != 0 {
         format!(",vx_pm={vx_pm}")
     } else {
@@ -201,24 +201,24 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
-    // TK-668: `lx`/`lw` — тоже только при ≠ 0 (ключи базовых конфигураций совпадают с `master`, кэш не промахивается)
+    // TK-668: `lx`/`lw` — also only when ≠ 0 (keys of base configurations match `master`, the cache does not miss)
     let lxw = if *lx != 0 || *lw != 0 {
         format!(",lx={lx},lw={lw}")
     } else {
         String::new()
     };
-    // TK-697 D № 1: параметры наклонной линии — только при `lx = 4` (у остальных они не действуют, ключи прежних конфигураций не меняются)
+    // TK-697 D № 1: parameters of the sloped line — only when `lx = 4` (for the others they have no effect, keys of earlier configurations do not change)
     let line = if *lx == 4 {
         format!(",lk={lk},ld={ld},lsl_m={lsl_m}")
     } else {
         String::new()
     };
-    // TK-747: `lm`, `lz`, `pp` (уровни без усреднения, закол, любой прокол) и `fw` (свежесть по владельцу) — только при включении (текст прежних конфигураций не меняется)
+    // TK-747: `lm`, `lz`, `pp` (levels without averaging, zakol, any pierce) and `fw` (freshness per the owner) — only when enabled (the text of earlier configurations does not change)
     let lmz = match (*lm != 0, *lz, *pp, *li) {
         (false, false, false, false) => String::new(),
         _ => format!(",lm={lm},lz={lz},pp={pp},li={li}"),
     };
-    // `kd = 1` — прежний текст `kd=true`; `kd = 0` (база, TK-787; значение 2 разбор ключа сводит к 0) текста не даёт
+    // `kd = 1` — the earlier text `kd=true`; `kd = 0` (base, TK-787; the key parser reduces value 2 to 0) gives no text
     let kds = match *kd {
         0 => String::new(),
         1 => ",kd=true".to_string(),
@@ -234,25 +234,25 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
-    // TK-747: `ft`, `fc` (части `fw`) — только при отличии от умолчания (1)
+    // TK-747: `ft`, `fc` (parts of `fw`) — only when different from the default (1)
     let ftc = if *ft != 1 || *fc != 1 {
         format!(",ft={ft},fc={fc}")
     } else {
         String::new()
     };
-    // TK-768: `fx` (максимум минут от пивота) — только при ≠ 0
+    // TK-768: `fx` (maximum minutes from the pivot) — only when ≠ 0
     let fxs = if *fx_min != 0 {
         format!(",fx_min={fx_min}")
     } else {
         String::new()
     };
-    // TK-756: сжатие NATR — только при `nq ≠ 0` (текст прежних конфигураций не меняется)
+    // TK-756: NATR squeeze — only when `nq ≠ 0` (the text of earlier configurations does not change)
     let nqs = if *nq != 0 {
         format!(",nq={nq},nr_m={nr_m},nb={nb}")
     } else {
         String::new()
     };
-    // TK-761: проторговка у уровня `fq/fqb` и резкий подход `ra/raw` — только при ≠ 0 (текст прежних конфигураций не меняется)
+    // TK-761: consolidation at the level `fq/fqb` and sharp approach `ra/raw` — only when ≠ 0 (the text of earlier configurations does not change)
     let fqs = if *fq_min != 0 || *fq_b_pm != 0 {
         format!(",fq_min={fq_min},fq_b_pm={fq_b_pm}")
     } else {
@@ -263,7 +263,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
-    // TK-811: слабый пробой — закол каскада `kc…` и нога с объёмом `ov…` — только при включении (текст прежних конфигураций не меняется)
+    // TK-811: weak breakout — cascade zakol `kc…` and volume leg `ov…` — only when enabled (the text of earlier configurations does not change)
     let mut wks = String::new();
     if *kc != 0 {
         wks +=
@@ -275,9 +275,9 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     if !wks.is_empty() {
         wks += &format!(",wm={wm}");
     }
-    // TK-776 V1: единица живости `ug` — только когда задана (текст прежних конфигураций не меняется)
+    // TK-776 V1: liveness unit `ug` — only when set (the text of earlier configurations does not change)
     let ugs = ug.map_or_else(String::new, |u| format!(",ug={u}"));
-    // TK-776 V3: источники потолка `uvx` и наклона `ulsl` — только когда заданы
+    // TK-776 V3: sources of the cap `uvx` and of the slope `ulsl` — only when set
     let uvxs = uvx.map_or_else(String::new, |u| format!(",uvx={u}"));
     let ulsls = ulsl.map_or_else(String::new, |u| format!(",ulsl={u}"));
     format!(
@@ -389,7 +389,7 @@ fn decode(buf: &[u8]) -> Option<(Vec<TSig>, TickCtr)> {
 }
 
 impl SigCache {
-    /// `cache` — каталог `.b42`, `trades` — каталог суток `<МОНЕТА>/<МОНЕТА>-aggTrades-<дата>.zip`, `names` — монеты запуска по порядку.
+    /// `cache` — the `.b42` directory, `trades` — the daily directory `<МОНЕТА>/<МОНЕТА>-aggTrades-<дата>.zip`, `names` — the run's coins in order.
     pub fn open(
         o: &SigCacheOpts,
         cache: &Path,
@@ -450,10 +450,10 @@ impl SigCache {
         })
     }
 
-    /// Ключ задания; `None` — задание не кэшируется (`ap != 0`).
+    /// Job key; `None` — the job is not cached (`ap != 0`).
     pub fn key(&self, cfg: &SigCfg, side: Side) -> Option<String> {
-        // `ap` и `fg` (TK-669: счётчики приостановок в записи не хранятся) в кэш сигналов не идут
-        // TK-773b (`jw`): сигналы линии (`TSig::lx`) в запись не сериализуются
+        // `ap` and `fg` (TK-669: pause counters are not stored in the record) do not go into the signal cache
+        // TK-773b (`jw`): line signals (`TSig::lx`) are not serialized into the record
         if cfg.ap != 0 || cfg.fg_m != 0 || cfg.sw != 0 || cfg.jw_pct != 0 || cfg.pl != 0 {
             return None;
         }
@@ -534,7 +534,7 @@ impl SigCache {
     }
 }
 
-/// Тест: кодек записи без файловой системы.
+/// Test: the record codec without a file system.
 #[cfg(test)]
 pub(super) fn roundtrip(sigs: &[TSig], ctr: &TickCtr) -> Option<(Vec<TSig>, TickCtr)> {
     decode(&encode(sigs, ctr)?)

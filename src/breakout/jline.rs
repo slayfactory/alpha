@@ -1,20 +1,20 @@
-//! TK-773b (`jw`, В-235 «попытка найти наклонную линию и в нее пихнуть треть»): наклонная линия на минутках, причинно.
+//! TK-773b (`jw`, В-235 «попытка найти наклонную линию и в нее пихнуть треть»): a sloped line on minute bars, causal.
 //!
-//! Всё — в раме стороны (`s·цена`, уровень `lp`, цена подходит снизу): для шорта это восходящая поддержка (минимумы low), для лонга — нисходящее сопротивление.
-//! Пивот минуты `h` — строгий максимум `hi` рамы в `[h − k, h + k]` (пустые минуты не сравниваются), подтверждён закрытием `h + k`, виден с минуты `h + k + 1`.
-//! Пивот годен для уровня, если `h ≥` постановки версии цены и `hi ≤ lp` (не за уровнем). На каждом новом пивоте `P2` кандидат — прямая `P1 → P2`
-//! с наименьшим наклоном в раме среди годных `P1` (`P2 − P1 ≥ jg`, `t − P1 ≤ ja`; все прочие пивоты под ней), наклон строго < 0 (рама убывает).
-//! Кандидат принят, если: |наклон| ≤ `jx` %/ч цены линии; ни одна минута `(P1, t)`, кроме `P2`, не заходит за линию дальше допуска; на минуте `t`
-//! линия дальше края зоны входа и ближе `jd` % к уровню. Принятый кандидат сменяет активную линию; отвергнутый её не трогает.
-//! Активная линия умирает на первой минуте, где `hi ≥ линия + допуск` (минута срабатывания — сигнал, если её примет вызывающий),
-//! где `P1` старше `ja` или линия вышла из полосы. Цены — i64 ×1e8, значения линии — i128, без f64.
+//! Everything is in the side's frame (`s·цена`, level `lp`, the price approaches from below): for a short this is rising support (minima, low), for a long — falling resistance.
+//! The pivot of minute `h` — a strict maximum `hi` of the frame in `[h − k, h + k]` (empty minutes are not compared), confirmed by the close of `h + k`, visible from minute `h + k + 1`.
+//! A pivot is valid for the level if `h ≥` the placement of the price version and `hi ≤ lp` (not beyond the level). At every new pivot `P2` the candidate is the straight line `P1 → P2`
+//! with the smallest slope in the frame among valid `P1` (`P2 − P1 ≥ jg`, `t − P1 ≤ ja`; all other pivots under it), the slope strictly < 0 (the frame decreases).
+//! A candidate is accepted if: |slope| ≤ `jx` %/h of the line's price; no minute `(P1, t)` other than `P2` goes beyond the line farther than the tolerance; at minute `t`
+//! the line is farther than the edge of the entry zone and closer than `jd` % to the level. An accepted candidate replaces the active line; a rejected one does not touch it.
+//! The active line dies at the first minute where `hi ≥ линия + допуск` (the trigger minute is a signal if the caller accepts it),
+//! where `P1` is older than `ja` or the line left the band. Prices — i64 ×1e8, line values — i128, no f64.
 //!
-//! TK-813 (`jt = n > 1`): пивоты — на `n`-минутных барах (сетка `[b·n, b·n + n)` от начала данных): бар `b` — пивот, если его максимум строго больше
-//! максимумов баров `[b − k, b + k]`, подтверждён закрытием бара `b + k` (виден с минуты `(b + k + 1)·n`); точка — минута экстремума бара (первая из равных);
-//! бар годен, если начинается не раньше постановки версии цены. «Никто не за линией» — экстремумы баров между точками (без баров `P1`, `P2`).
-//! `jg`, `ja`, наклон, полоса, срабатывание — как на минутках (в минутах). `n = 1` — прежний путь без изменений.
+//! TK-813 (`jt = n > 1`): pivots — on `n`-minute bars (grid `[b·n, b·n + n)` from the start of the data): bar `b` is a pivot if its maximum is strictly greater than the
+//! maxima of bars `[b − k, b + k]`, confirmed by the close of bar `b + k` (visible from minute `(b + k + 1)·n`); the point — the bar's extremum minute (the first of the equal ones);
+//! a bar is valid if it starts no earlier than the placement of the price version. «Nobody beyond the line» — the extrema of bars between the points (without bars `P1`, `P2`).
+//! `jg`, `ja`, slope, band, trigger — as on minute bars (in minutes). `n = 1` — the earlier path unchanged.
 
-/// Прямая через две минуты (`x1 < x2`) и значения рамы в них.
+/// A straight line through two minutes (`x1 < x2`) and the frame values at them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ln {
     pub x1: usize,
@@ -24,7 +24,7 @@ pub struct Ln {
 }
 
 impl Ln {
-    /// Значение линии на минуте `m` (рама ×1e8, усечение к нулю).
+    /// Line value at minute `m` (frame ×1e8, truncation toward zero).
     pub fn at(&self, m: usize) -> i64 {
         let dx = (self.x2 - self.x1) as i128;
         let dm = m as i128 - self.x1 as i128;
@@ -32,7 +32,7 @@ impl Ln {
     }
 }
 
-/// Пороги линии одного задания; `zone_lo` — край зоны входа в раме (линия должна быть строго ниже), `far` — `lp − jd %` (строго выше), `tol` — допуск пробоя.
+/// Thresholds of a job's line; `zone_lo` — the edge of the entry zone in the frame (the line must be strictly below), `far` — `lp − jd %` (strictly above), `tol` — the breakout tolerance.
 #[derive(Debug, Clone, Copy)]
 pub struct JPar {
     pub k: usize,
@@ -40,11 +40,11 @@ pub struct JPar {
     pub a: usize,
     pub x_pm: i64,
     pub tol: i64,
-    /// TK-813 (`jt`): минут в баре пивотов (1 — минутки).
+    /// TK-813 (`jt`): minutes in the pivot bar (1 — minute bars).
     pub n: usize,
 }
 
-/// Экстремум бара `b` (`n` минут): (минута, значение); `None` — в баре нет данных.
+/// Extremum of bar `b` (`n` minutes): (minute, value); `None` — no data in the bar.
 fn bar_hi(hi: &dyn Fn(usize) -> Option<i64>, n: usize, b: usize) -> Option<(usize, i64)> {
     let mut best: Option<(usize, i64)> = None;
     for m in b * n..(b + 1) * n {
@@ -57,23 +57,23 @@ fn bar_hi(hi: &dyn Fn(usize) -> Option<i64>, n: usize, b: usize) -> Option<(usiz
     best
 }
 
-/// Состояние линии одного уровня одного задания.
+/// State of one level's line of one job.
 #[derive(Debug, Default, Clone)]
 pub struct JLine {
     piv: Vec<(usize, i64)>,
     pub act: Option<Ln>,
-    /// TK-813 (выписка `P42_PDIAG_J`): дальний этап, до которого дошёл кандидат: 1 — годный пивот, 2 — пара `P1`, `P2` (`jg`, `ja`),
-    /// 3 — минимумы растут (рама убывает), 4 — наклон ≤ `jx`, 5 — между точками никто не за линией, 6 — линия в полосе (принята). Решений не меняет.
+    /// TK-813 (extract `P42_PDIAG_J`): the farthest stage the candidate reached: 1 — a valid pivot, 2 — the pair `P1`, `P2` (`jg`, `ja`),
+    /// 3 — the minima rise (the frame decreases), 4 — slope ≤ `jx`, 5 — nobody beyond the line between the points, 6 — the line is in the band (accepted). Does not change decisions.
     pub why: u8,
-    /// TK-813 (выписка): причина смерти последней принятой линии: 1 — `P1` старше `ja`, 2 — линия вышла из полосы, 3 — минута пробила линию.
+    /// TK-813 (extract): the cause of death of the last accepted line: 1 — `P1` older than `ja`, 2 — the line left the band, 3 — a minute broke the line.
     pub died: u8,
-    /// TK-814 (`jn`): линия последнего срабатывания (ставит `step` вместе с порогом; возраст линии на пробое — `t − x1`).
+    /// TK-814 (`jn`): the line of the last trigger (set by `step` together with the threshold; the line's age at the breakout — `t − x1`).
     pub hit: Option<Ln>,
 }
 
 impl JLine {
-    /// Шаг минуты `t`: подтверждение пивота `t − k − 1`, возможная смена линии, проверка срабатывания. `hi(m)` — максимум рамы минуты (`None` — нет данных),
-    /// `band = (zone_lo, far)`, `set` — постановка версии цены. Возвращает порог срабатывания (`линия(t) + tol`), если минута `t` пробила активную линию (линия умерла).
+    /// Step of minute `t`: confirmation of pivot `t − k − 1`, a possible line change, the trigger check. `hi(m)` — the frame's maximum of the minute (`None` — no data),
+    /// `band = (zone_lo, far)`, `set` — the placement of the price version. Returns the trigger threshold (`линия(t) + tol`) if minute `t` broke the active line (the line died).
     pub fn step(
         &mut self,
         hi: &dyn Fn(usize) -> Option<i64>,
@@ -113,7 +113,7 @@ impl JLine {
         None
     }
 
-    /// TK-813 (`jt > 1`): пивот бара на границе бара `t = bt·n` (бары `< bt` закрыты).
+    /// TK-813 (`jt > 1`): the bar pivot at the bar boundary `t = bt·n` (bars `< bt` are closed).
     fn bar_pivot(
         &mut self,
         hi: &dyn Fn(usize) -> Option<i64>,
@@ -148,7 +148,7 @@ impl JLine {
         in_band: &dyn Fn(i64) -> bool,
     ) {
         self.why = self.why.max(1);
-        // наименьший наклон (v2 − vq) / (h − qb): сравнение дробей перекрёстным умножением
+        // the smallest slope (v2 − vq) / (h − qb): fractions are compared by cross-multiplication
         let mut best: Option<(usize, i64)> = None;
         for &(qb, vq) in &self.piv {
             if qb < set || h - qb < p.g || t - qb > p.a {
@@ -176,7 +176,7 @@ impl JLine {
             v2,
         };
         let lt = ln.at(t);
-        // |наклон| за час ≤ jx % цены линии: |Δv|·60·1e5 ≤ |lt|·jx·Δx
+        // |slope| per hour ≤ jx % of the line's price: |Δv|·60·1e5 ≤ |lt|·jx·Δx
         if p.x_pm > 0
             && i128::from(vq - v2) * 60 * 100_000
                 > i128::from(lt.abs()) * i128::from(p.x_pm) * (h - qb) as i128
@@ -185,7 +185,7 @@ impl JLine {
         }
         self.why = self.why.max(4);
         let beyond = if p.n > 1 {
-            // TK-813: экстремумы баров между баром `P1` и текущим, кроме бара `P2`
+            // TK-813: extrema of the bars between bar `P1` and the current one, except bar `P2`
             let (b1, b2) = (qb / p.n, h / p.n);
             ((b1 + 1)..t / p.n)
                 .filter(|&b| b != b2)
