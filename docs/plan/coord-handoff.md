@@ -2,6 +2,10 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 00:40 (clock `date`) — UPDATE (read first, then the 00:27 section — it stays valid)
+
+`thr_s3apk6htiw` hit its context limit the second time @ 1bbc96991 → stop → clear → restarted 00:38 with `cont3-tk845.md` (points to the brief, `cont2-tk845.md` and the card «State»), 80 min → 01:58. Decided by it per the rulings: `lat` = 200 (warm 7,96 ms against cold 729 ms), `emp_coin` and the `deriv` family DROPPED (gate c after the drop — in its final report). srv unit `tk845-lab` (labelling of the 10 windows, ≈ 12 min) was running at 00:36. If it asks for a clear again: the same three commands with `cont3-tk845.md`.
+
 ## 03.12 00:27 (clock `date`) — STATE (read first; replaces the RUNNING lines below)
 
 PILOT TK-845 DONE @ 786b42a1b (branch `bb/tk-845-gbm-pilot-v1-thr_s3apk6htiw`, card `kb/task/TK-845.md`; NOT verified, NOT merged): route by engine keys, no engine code; m02 — 82 289 rows labelled, 0 left unlabelled by counters, 5 582 `no_fill` (y = 0); gate a PASS 78 / 78 (max diff 0,000 $); gate b — replica of the engine's rules 62 / 62, gap 0,000 % (the simple simulation +78,6 % is dropped); gate c FAIL — 200 rows, one feature `emp_coin` looks ahead; N11 — cold latency 729 ms against 200 (warm not measured); cost — one window 4,5 min, 10 windows ≈ 51 srv min (estimate), block 12.12–31.03 ≈ 14 min. Deviations: production binary, 2,5 GB of zips restored from the Storage Box, `deriv` features NaN before 17.06.2026.
