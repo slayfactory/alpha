@@ -1,0 +1,20 @@
+w1_x2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rs=15
+w1_x2_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rs=15 p=1
+w1_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rs=15
+w1_x0_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rs=15 p=1
+w2_x2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2
+w2_x2_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 p=1
+w2_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0
+w2_x0_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.2 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 p=1
+w3_x2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rnt=100
+w3_x2_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rnt=100 p=1
+w3_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rnt=100
+w3_x0_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rnt=100 p=1
+w4_x2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rns=300
+w4_x2_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 rns=300 p=1
+w4_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rns=300
+w4_x0_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 rns=300 p=1
+w5_x2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 lvs=300
+w5_x2_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=2 lvs=300 p=1
+w5_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 lvs=300
+w5_x0_p1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 lat=200 latx=200 ew=200 xp=0 lvs=300 p=1
