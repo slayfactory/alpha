@@ -42,3 +42,17 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/skills/alpha-research/SKILL.md	quotes	проверено на старых данных	report / doc phrase translated (not an owner quote)
 .claude/skills/alpha-research/SKILL.md	quotes	что есть / что считаем нового / стоимость	report / doc phrase translated (not an owner quote)
 .claude/skills/alpha-research/templates/review.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	да	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	дней до перехая	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	как конфиг стратегии	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	края нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	лучше по KPI	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	максимум счёта → новый максимум	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	опровергнуто	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено, если …; опровергнуто, если …; иначе — не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	поиск по шуму	template phrase translated

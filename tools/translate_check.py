@@ -105,7 +105,7 @@ def extract(text, translated):
     for m in ID.finditer(prose):
         items['ids'][m.group(0).replace(' ', '')] += 1
     for m in PATH.finditer(prose):
-        t = PLACEHOLDER.sub('<P>', m.group(0))
+        t = PLACEHOLDER.sub('<P>', m.group(0)).rstrip('.,;:')
         if '/' in t and not re.search(r'[.\d_\-<>~]', t) and not re.match(r'^(?:~/|/)?' + TOP + '/', t):
             continue  # plain «and/or»
         items['paths'][t] += 1
