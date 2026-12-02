@@ -106,7 +106,12 @@ pub fn sweep_scan(
     }
     // глубина за самый дальний член — в тысячных NATR минуты прокола; глубже `swd` — сетап мёртв
     let depth_m = if e > far {
-        let nv = i64::from(tp.checked_sub(1).and_then(|k| natr.get(k)).copied().unwrap_or(-1));
+        let nv = i64::from(
+            tp.checked_sub(1)
+                .and_then(|k| natr.get(k))
+                .copied()
+                .unwrap_or(-1),
+        );
         if nv <= 0 {
             return SwOut::Deep;
         }

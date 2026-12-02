@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::breakout::levels::{build_levels_far, pivot_minutes};
+use crate::breakout::tests::HB;
 use crate::breakout::tick::Cand;
 
 /// Мир: часовые бары пивотов — 100,05 (бар 1, первый и самый дальний по ходу пробоя) и 100,0 (бар 5, ближний, цена уровня при `lm = 1`); уровень рождён на `BORN`.
@@ -51,12 +52,18 @@ fn params(keys: &[(&str, &str)]) -> Params {
     p
 }
 
-fn cands(c: Cols, p: &Params, side: Side) -> Vec<Cand> {
+/// Кандидаты строго после минуты прокола `t0`: обычный пробой на самой минуте прокола — поведение R2 (`pp` убивает уровень со следующей минуты), его не считаем.
+fn cands_from(c: Cols, p: &Params, side: Side, t0: usize) -> Vec<Cand> {
     let s = sym(c);
     let lv = build_levels_far(&s, &p.sig.lv, side);
     let mut cs = Vec::new();
     candidates(&s, &lv, &p.sig, side, &mut cs);
+    cs.retain(|c| c.t as usize > t0);
     cs
+}
+
+fn cands(c: Cols, p: &Params, side: Side) -> Vec<Cand> {
+    cands_from(c, p, side, TP)
 }
 
 fn mirror(c: &Cols) -> Cols {
@@ -75,16 +82,22 @@ fn mirror(c: &Cols) -> Cols {
 #[test]
 fn sw_off_is_r2_and_keys_parse() {
     let p = params(&[]);
-    assert_eq!((p.sig.sw, p.sig.swr, p.sig.swd_m, p.sig.swt), (0, 60, 2000, 0));
+    assert_eq!(
+        (p.sig.sw, p.sig.swr, p.sig.swd_m, p.sig.swt),
+        (0, 60, 2000, 0)
+    );
     let q = params(&[("sw", "6"), ("swr", "30"), ("swd", "1.5"), ("swt", "1")]);
-    assert_eq!((q.sig.sw, q.sig.swr, q.sig.swd_m, q.sig.swt), (6, 30, 1500, 1));
+    assert_eq!(
+        (q.sig.sw, q.sig.swr, q.sig.swd_m, q.sig.swt),
+        (6, 30, 1500, 1)
+    );
     // закол (в), но sw = 0: после прокола уровень мёртв — кандидатов нет
     let cs = cands(sweep_world(100.08, 1), &p, Side::Long);
     assert!(cs.is_empty(), "{cs:?}");
     // ключи не меняют отпечаток при sw = 0
     let mut off = params(&[]);
     off.sig.swr = 30;
-    assert_eq!(format!("{}", off.fingerprint()), format!("{}", p.fingerprint()));
+    assert_eq!(fingerprint(&off), fingerprint(&p));
 }
 
 #[test]
@@ -101,7 +114,11 @@ fn case_v_returns_in_time_and_enters_at_extreme() {
     }
     assert_eq!(cs[0].t as usize, TP + 2);
     // глубина — тысячные NATR минуты прокола: 0,03 % / ≈ 0,2 % NATR
-    assert!(cs[0].sw.depth_m > 0 && cs[0].sw.depth_m < 500, "{:?}", cs[0].sw);
+    assert!(
+        cs[0].sw.depth_m > 0 && cs[0].sw.depth_m < 500,
+        "{:?}",
+        cs[0].sw
+    );
 }
 
 #[test]
@@ -116,12 +133,16 @@ fn return_after_swr_means_no_entry() {
 
 #[test]
 fn depth_over_swd_kills_the_setup() {
-    // 100,30: 0,25 % за дальним членом — около 1,2 NATR
-    let c = || sweep_world(100.30, 1);
+    // 100,18: 0,13 % за дальним членом (100,05) — около 0,6 NATR минуты прокола; зона входа от 100,18 (0,3 % вниз) держит цену 99,9
+    let c = || sweep_world(100.18, 1);
     assert!(cands(c(), &params(&[("sw", "2"), ("swd", "0.5")]), Side::Long).is_empty());
-    let cs = cands(c(), &params(&[("sw", "2"), ("swd", "2")]), Side::Long);
+    let cs = cands(c(), &params(&[("sw", "2"), ("swd", "1")]), Side::Long);
     assert!(!cs.is_empty());
-    assert!(cs[0].sw.depth_m > 500 && cs[0].sw.depth_m < 2000, "{:?}", cs[0].sw);
+    assert!(
+        cs[0].sw.depth_m > 300 && cs[0].sw.depth_m < 1000,
+        "{:?}",
+        cs[0].sw
+    );
 }
 
 #[test]
@@ -132,20 +153,28 @@ fn masks_pick_the_case() {
     assert!(!cs.is_empty() && cs.iter().all(|c| c.sw.case == 1 && c.lp == px(100.04)));
     assert!(cands(b(), &params(&[("sw", "2")]), Side::Long).is_empty());
     assert!(cands(b(), &params(&[("sw", "4")]), Side::Long).is_empty());
-    assert_eq!(cands(b(), &params(&[("sw", "7")]), Side::Long)[0].sw.case, 1);
+    assert_eq!(
+        cands(b(), &params(&[("sw", "7")]), Side::Long)[0].sw.case,
+        1
+    );
     // 100,08: за первым — случай (в); (б) его не берёт
     let v = || sweep_world(100.08, 1);
     assert!(cands(v(), &params(&[("sw", "1")]), Side::Long).is_empty());
-    assert!(cands(v(), &params(&[("sw", "5")]), Side::Long).is_empty() || {
-        // (а) в 5 = 1 | 4: экстремум без пивота — случая нет
-        false
-    });
-    assert_eq!(cands(v(), &params(&[("sw", "7")]), Side::Long)[0].sw.case, 2);
+    // (а) в 5 = 1 | 4: экстремум без пивота — случая нет
+    assert!(cands(v(), &params(&[("sw", "5")]), Side::Long).is_empty());
+    assert_eq!(
+        cands(v(), &params(&[("sw", "7")]), Side::Long)[0].sw.case,
+        2
+    );
 }
 
 #[test]
 fn near_level_when_swt_is_one() {
-    let cs = cands(sweep_world(100.08, 1), &params(&[("sw", "2"), ("swt", "1")]), Side::Long);
+    let cs = cands(
+        sweep_world(100.08, 1),
+        &params(&[("sw", "2"), ("swt", "1")]),
+        Side::Long,
+    );
     assert!(!cs.is_empty());
     assert!(cs.iter().all(|c| c.lp == px(100.0) && c.sw.e == px(100.08)));
 }
@@ -157,7 +186,10 @@ fn second_pierce_kills_the_reborn_level() {
     set(&mut c, t2, 99.9, 100.3, 99.9, 99.9);
     let cs = cands(c, &params(&[("sw", "2")]), Side::Long);
     assert!(!cs.is_empty());
-    assert!(cs.iter().all(|c| (c.t as usize) <= t2), "после второго прокола кандидатов нет");
+    assert!(
+        cs.iter().all(|c| (c.t as usize) <= t2),
+        "после второго прокола кандидатов нет"
+    );
     // и нового заола не рождает: уровень один раз
     assert!(cs.iter().all(|c| c.sw.e == px(100.08)));
 }
@@ -168,10 +200,13 @@ fn short_side_mirrors_long() {
     let l = cands(sweep_world(100.08, 1), &p, Side::Long);
     let s = cands(mirror(&sweep_world(100.08, 1)), &p, Side::Short);
     assert!(!l.is_empty());
-    assert_eq!(
-        l.iter().map(|c| (c.t, c.sw.case, c.sw.depth_m)).collect::<Vec<_>>(),
-        s.iter().map(|c| (c.t, c.sw.case, c.sw.depth_m)).collect::<Vec<_>>()
-    );
+    let key = |v: &[Cand]| v.iter().map(|c| (c.t, c.sw.case)).collect::<Vec<_>>();
+    assert_eq!(key(&l), key(&s));
+    // глубина — доля цены: зеркало сдвигает цену на ≈ 2 %, допуск 5 %
+    for (a, b) in l.iter().zip(&s) {
+        let (a, b) = (i64::from(a.sw.depth_m), i64::from(b.sw.depth_m));
+        assert!((a - b).abs() * 20 <= a, "{a} {b}");
+    }
     // цена в раме шорта — минус настоящая
     assert_eq!(s[0].lp, -(px(200.0) - px(100.08)));
 }
@@ -192,12 +227,15 @@ fn case_a_waits_for_the_pivot_confirmation() {
     let pv = pivot_minutes(&s, &p.sig.lv, Side::Long);
     let (_, conf) = pv[&((HB + 8) as u32, px(100.08))];
     assert_eq!(conf as usize, (HB + 10) * 60);
-    let cs = cands(c.clone(), &p, Side::Long);
+    let cs = cands_from(c.clone(), &p, Side::Long, tp);
     assert!(!cs.is_empty());
     assert!(cs.iter().all(|x| x.sw.case == 4 && x.lp == px(100.08)));
-    assert_eq!(cs[0].t as usize, conf as usize, "до подтверждения пивота сигналов нет");
+    assert_eq!(
+        cs[0].t as usize, conf as usize,
+        "до подтверждения пивота сигналов нет"
+    );
     // в (в) тот же закол — вход сразу после возврата
-    let v = cands(c, &params(&[("sw", "2")]), Side::Long);
+    let v = cands_from(c, &params(&[("sw", "2")]), Side::Long, tp);
     assert_eq!(v[0].t as usize, tp + 2);
 }
 
@@ -222,5 +260,8 @@ fn counters_and_tags_flow_to_signals() {
         },
     );
     assert_eq!(dg.sw[..9], [1, 0, 1, 0, 1, 0, 0, 0, 0]);
-    assert_eq!(dg.sw[9] as usize, outs[0].len());
+    assert_eq!(
+        dg.sw[9] as usize,
+        outs[0].iter().filter(|c| c.sw.case != 0).count()
+    );
 }

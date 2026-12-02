@@ -1769,7 +1769,6 @@ fn run_lc(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
-        sw: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -4073,7 +4072,6 @@ fn run_rng(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
-        sw: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -6687,3 +6685,6 @@ mod ext_tests;
 
 // TK-827: управление позицией — цели и якоря трейла по круглым числам и уровням `rnt`, `rns`, `lvs`
 mod tk827_tests;
+
+// TK-832: перепробой после закола — ключи `sw`, `swr`, `swd`, `swt`
+mod tk832_tests;
