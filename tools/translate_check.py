@@ -30,6 +30,8 @@ INLINE = re.compile(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)', re.S)
 WIKI = re.compile(r'\[\[[^\]\n]+\]\]')
 MDLINK = re.compile(r'\]\(([^)\s]+)\)')
 URL = re.compile(r'https?://[^\s)>\]`]+')
+COMMENT = re.compile(r'(^|\s)#\s(.*)$')
+COMMENT_TOK = re.compile(r'--[\w-]+|\$\{?\w+\}?')
 PLACEHOLDER = re.compile(r'<[^<>\s=][^<>\n]{0,60}>')
 ID = re.compile(r'(?<![\w/])(?:[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]{0,3})-(?:\d+(?:[.-]\d+)*|N{1,3}(?![\w])|(?=<))'
                 r'|thr_[a-z0-9]+|(?<![\w])п\. ?\d+|(?<![\w])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w])')
@@ -72,10 +74,19 @@ def canon_number(tok, translated):
 
 
 def extract(text, translated):
-    items = {k: collections.Counter() for k in ('numbers', 'ids', 'code', 'paths', 'links', 'quotes', 'structure')}
+    items = {k: collections.Counter() for k in ('numbers', 'ids', 'code', 'code_comment_tokens', 'paths', 'links', 'quotes', 'structure')}
     # fenced blocks and inline code first; they are removed before the other categories
     for m in FENCE.finditer(text):
-        items['code'][PLACEHOLDER.sub('<P>', m.group(0))] += 1
+        # shell comments inside a fenced block are prose (translated): compared by their flags / $VARS only
+        body = []
+        for ln in m.group(0).split(chr(10)):
+            cm = COMMENT.search(ln)
+            if cm:
+                for t in COMMENT_TOK.findall(cm.group(2)):
+                    items['code_comment_tokens'][t] += 1
+                ln = ln[:cm.start()].rstrip()
+            body.append(ln)
+        items['code'][PLACEHOLDER.sub('<P>', chr(10).join(body))] += 1
     rest = FENCE.sub(' ', text)
     for m in INLINE.finditer(rest):
         items['code'][PLACEHOLDER.sub('<P>', m.group(2))] += 1
@@ -171,7 +182,7 @@ def main(argv):
     bad = 0
     print(f'{path}: original {ref} {len(old)} chars (Cyrillic {len(CYR.findall(old))}) -> translation {len(new)} chars '
           f'(Cyrillic {len(CYR.findall(new))}); ratio {len(new) / max(len(old), 1):.2f}')
-    for cat in ('numbers', 'ids', 'code', 'paths', 'links', 'quotes', 'structure'):
+    for cat in ('numbers', 'ids', 'code', 'code_comment_tokens', 'paths', 'links', 'quotes', 'structure'):
         lost = a[cat] - b[cat]
         gained = b[cat] - a[cat]
         for side, cnt in (('only in original', lost), ('only in translation', gained)):

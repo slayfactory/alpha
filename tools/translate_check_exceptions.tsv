@@ -20,3 +20,8 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/preferences.md	quotes	Слабые места	п. 45: card section name translated: «Weak points»
 .claude/preferences.md	quotes	ещё жду / в очереди / ещё идёт	п. 33: phrases forbidden for child threads (English reports) translated
 .claude/preferences.md	residual	role ∈ {коорд, исп, пров, чит, крит}	п. 17: role tokens of thread titles kept verbatim, glossed
+.claude/skills/poteto-mode/SKILL.md	numbers	248	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	numbers	4	п. 4 in the language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	ids	В-248	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	ids	п.4	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	residual	Verifiers (пров)	role token of thread titles kept verbatim
