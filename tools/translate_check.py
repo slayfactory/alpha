@@ -30,7 +30,8 @@ INLINE = re.compile(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)', re.S)
 WIKI = re.compile(r'\[\[[^\]\n]+\]\]')
 MDLINK = re.compile(r'\]\(([^)\s]+)\)')
 URL = re.compile(r'https?://[^\s)>\]`]+')
-ID = re.compile(r'(?<![\w/])(?:[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]{0,3})-\d+(?:[.-]\d+)*'
+PLACEHOLDER = re.compile(r'<[^<>\s=][^<>\n]{0,60}>')
+ID = re.compile(r'(?<![\w/])(?:[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]{0,3})-(?:\d+(?:[.-]\d+)*|N{1,3}(?![\w])|(?=<))'
                 r'|thr_[a-z0-9]+|(?<![\w])п\. ?\d+|(?<![\w])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w])')
 TOP = r'(?:kb|docs|src|tools|data|\.claude|\.github|playbooks|references|templates|scripts|memory|vendor|examples|fuzz|tests|\.autopilot|\.memory)'
 PATH = re.compile(r'(?<![\w/.])(?:~/|/)?(?:' + TOP + r'/[\w.\-<>*{}~$%]+(?:/[\w.\-<>*{}~$%]+)*/?'
@@ -74,10 +75,10 @@ def extract(text, translated):
     items = {k: collections.Counter() for k in ('numbers', 'ids', 'code', 'paths', 'links', 'quotes', 'structure')}
     # fenced blocks and inline code first; they are removed before the other categories
     for m in FENCE.finditer(text):
-        items['code'][m.group(0)] += 1
+        items['code'][PLACEHOLDER.sub('<P>', m.group(0))] += 1
     rest = FENCE.sub(' ', text)
     for m in INLINE.finditer(rest):
-        items['code'][m.group(2)] += 1
+        items['code'][PLACEHOLDER.sub('<P>', m.group(2))] += 1
     rest = INLINE.sub(' ', rest)
     for m in WIKI.finditer(rest):
         items['links'][m.group(0)] += 1
@@ -93,7 +94,7 @@ def extract(text, translated):
     for m in ID.finditer(prose):
         items['ids'][m.group(0).replace(' ', '')] += 1
     for m in PATH.finditer(prose):
-        t = m.group(0)
+        t = PLACEHOLDER.sub('<P>', m.group(0))
         if '/' in t and not re.search(r'[.\d_\-<>~]', t) and not re.match(r'^(?:~/|/)?' + TOP + '/', t):
             continue  # plain «and/or»
         items['paths'][t] += 1
@@ -126,9 +127,10 @@ def residual(rest):
     out = []
     for i, line in enumerate(rest.split('\n'), 1):
         s = QUOTE.sub(' ', line)
+        s = ID.sub(' ', s)
+        s = PLACEHOLDER.sub(' ', s)
         s = WIKI.sub(' ', s)
         s = URL.sub(' ', s)
-        s = ID.sub(' ', s)
         s = PATH.sub(' ', s)
         if CYR.search(s):
             out.append((i, line.strip()))
@@ -184,6 +186,11 @@ def main(argv):
                     print(f'  [{cat}] {side} x{n_left}: {tok[:200]!r}')
     if res and not allow_res:
         for i, line in res:
+            hit = [t for t in exc['residual'] if exc['residual'][t] > 0 and t in line]
+            if hit:
+                exc['residual'][hit[0]] -= 0  # a residual exception covers every line that holds the substring
+                print(f'  [residual] exception applied, line {i}: {hit[0]!r}')
+                continue
             bad += 1
             print(f'  [residual Russian] line {i}: {line[:160]}')
     elif res:
