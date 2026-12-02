@@ -28,7 +28,7 @@ DPOS = {d: i for i, d in enumerate(WF)}
 A_DAYS = np.array([d <= dt.date(2026, 9, 24) for d in WF])
 X_B, XM_B = 149.0, 225.0  # PS-1142 item 3 (b)
 S1 = json.load(open(f"{OUT}/stage1_real{TAG}.json" if not TAG else f"{OUT}/stage1_all{TAG}.json"))
-if not TAG:
+if not TAG and os.path.exists(f"{OUT}/stage1_gates.json"):  # absent only while the gates are still being computed: the numbers are NOT read before the gates have passed
     S1.update({k: v for k, v in json.load(open(f"{OUT}/stage1_gates.json")).items() if k.startswith("gate_")})
 X_A = json.load(open("/data/p42-tk845/ktable.json"))["chosen"]["X_usd_238d"]  # +2 935 $ (PS-1143)
 M = pd.read_pickle(f"{OUT}/meta.pkl")
