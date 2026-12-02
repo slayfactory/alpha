@@ -102,7 +102,7 @@ def csv_fp(path, keep):
 
 WRAP = {"benchrun-inner.sh": 2, "regrun.sh": 1, "benchrun.sh": 1, "benchrun2.sh": 1, "benchrun-sched.sh": 1}
 DIRCAP = 5000
-DERIVED = re.compile(r"\.abin(\.tmp\d*)?$")   # кэши счёта во входных каталогах (abin.rs/tbin.rs): версию данных несёт сам csv
+DERIVED = re.compile(r"\.abin(\.tmp\d*)?$")   # run caches in input directories (abin.rs/tbin.rs): the data version is carried by the csv itself
 
 
 def core_argv(argv):
@@ -138,15 +138,15 @@ def dir_fp(path, keep=ANY, rel=False):
             if n >= DIRCAP:
                 break
             try:
-                st = e.stat()   # симлинк — по цели (ферма ссылок на эпохи: смена файла-цели должна быть видна)
+                st = e.stat()   # a symlink — by its target (a farm of links to epochs: a change of the target file must be visible)
             except OSError:
                 try:
                     st = e.stat(follow_symlinks=False)
                 except OSError:
                     continue
             isdir = e.is_dir()
-            nm = (d[len(base):] if rel else d) + "/" + e.name   # rel: имена от корня входа (копия/ферма ссылок в другом каталоге — та же версия)
-            if isdir and os.name == "nt":   # NTFS обновляет mtime каталога в родителе лениво — отпечаток мигал бы
+            nm = (d[len(base):] if rel else d) + "/" + e.name   # rel: names from the input root (a copy / a farm of links in another directory — the same version)
+            if isdir and os.name == "nt":   # NTFS updates a directory's mtime in the parent lazily — the fingerprint would flicker
                 h.update(f"{nm}/;".encode())
             else:
                 h.update(f"{nm}|{st.st_size}|{st.st_mtime_ns};".encode())
@@ -156,7 +156,7 @@ def dir_fp(path, keep=ANY, rel=False):
 
 
 DATA_ROOTS = ("/data/alpha/epochs", "/data/tk037/roots")
-# входы bounce-grid (args.rs: root, touches_from, carry_root, sigma_from, regime_from, btc_minutes, verdict_csv) и touches (root, moves, numbers, minute_flow)
+# inputs of bounce-grid (args.rs: root, touches_from, carry_root, sigma_from, regime_from, btc_minutes, verdict_csv) and touches (root, moves, numbers, minute_flow)
 INPUT_FLAGS = ("--root", "--touches-from", "--carry-root", "--sigma-from", "--regime-from", "--btc-minutes", "--verdict-csv",
                "--touches-dir", "--moves", "--numbers", "--minute-flow")
 
@@ -251,11 +251,11 @@ def context(argv, scope=None):
     env = {k: v for k, v in sorted(os.environ.items()) if snap.ENVRE.match(k) and k not in VOLATILE_ENV}
     files, inputs, bins = snap.collect(argv)
     go = os.environ.get("GUARD_OUT", "").rstrip("/")
-    if go:   # выход шага возникает в ходе счёта: не вход и не скрипт
+    if go:   # a step's output arises during the run: neither an input nor a script
         files, inputs = ({p: v for p, v in x.items() if not _under(p, go)} for x in (files, inputs))
     bins = {**{p: b["md5"] for p, b in bins.items()}, **_binaries(argv, env)}
     eq = equiv_map(read_ledger(), scope)
-    # TK-118: доказанно равный бинарник — тот же код: md5 и путь в команде берутся от старого (его отпечаток уже в журнале)
+    # TK-118: a provably equal binary — the same code: the md5 and the path in the command are taken from the old one (its fingerprint is already in the log)
     swap = {p: eq[v][1] for p, v in bins.items() if v in eq and eq[v][1]}
     bins = {swap.get(p, p): eq[v][0] if v in eq else v for p, v in bins.items()}
     argv = [swap.get(x, x) for x in argv]
@@ -265,7 +265,7 @@ def context(argv, scope=None):
     out_dir = next((rest[i + 1] for i, x in enumerate(rest[:-1]) if x == "--out-dir"), None)
     rest = [x for i, x in enumerate(rest) if x != "--out-dir" and not (i and rest[i - 1] == "--out-dir")]
     dir_list = input_dirs(texts, rest, out_dir)
-    keep0 = frozenset() if days else ANY   # в режиме «сутки» общая часть — только записи без даты, даты — в отпечатке единицы
+    keep0 = frozenset() if days else ANY   # in the «day» mode the common part is only the entries without a date, the dates go into the unit's fingerprint
     nm = norm_map()
     dirs = {nrm(d, nm): dir_fp(d, keep0, rel=bool(nm)) for d in dir_list}
     code = {"bins": dict(sorted(bins.items()))}
@@ -355,7 +355,7 @@ def check(cls, argv, recompute=False, why="", repeat=0, say=print, scope=None):
             calc = missing
             if got:
                 part = (ctx["cells"] or out_dir or "guard") + f".todo-{ctx['fp']}"
-                if ctx["days"]:   # выход один на запуск: считаем произведение недостающих клеток на недостающие сутки (готовые внутри — пересчёт ради простоты)
+                if ctx["days"]:   # the output is one per launch: we count the product of the missing cells by the missing days (the ready ones inside are recomputed for simplicity)
                     mlines = list(dict.fromkeys(ctx["pairs"][k][0] for k in missing))
                     mdays = list(dict.fromkeys(ctx["pairs"][k][1] for k in missing))
                     calc = {k: f for k, f in cfp.items() if ctx["pairs"][k][0] in mlines and ctx["pairs"][k][1] in mdays}
@@ -368,7 +368,7 @@ def check(cls, argv, recompute=False, why="", repeat=0, say=print, scope=None):
                     with open(part, "w", encoding="utf-8", newline="\n") as pf:
                         pf.write("\n".join(mlines) + "\n")
                     run_argv = _swap(run_argv, "--cells", ctx["cells"], part)
-                if out_dir:   # урезанный счёт — в свой каталог: иначе перезапишет rounds.csv прежних клеток
+                if out_dir:   # a trimmed run — into its own directory: otherwise it would overwrite rounds.csv of the earlier cells
                     out_dir = out_dir.rstrip("/") + f"-part-{ctx['fp'][:8]}"
                     run_argv = _swap(run_argv, "--out-dir", ctx["out_dir"], out_dir)
                 else:
@@ -398,7 +398,7 @@ def done(cls, rc, argv=None, result=None, wall_s=None, pending=None, say=print):
         declared = os.environ.get("GUARD_CELLS_DECLARED")
     declared = declared if declared and os.path.isfile(declared) else (os.path.join(result, "cells-declared.txt") if result else None)
     if not cells and declared and os.path.isfile(declared):
-        # TK-089 п.2: оркестратор (R1/R2/П-12/TK-084) строит клетки на лету и объявляет их в файле GUARD_CELLS_DECLARED (env при подаче) или <выход>/cells-declared.txt («форма набор» по строке)
+        # TK-089 п.2: the orchestrator (R1/R2/П-12/TK-084) builds cells on the fly and declares them in the file GUARD_CELLS_DECLARED (env at submission) or <выход>/cells-declared.txt («form set» per line)
         lines = [ln.strip() for ln in open(declared, encoding="utf-8") if len(ln.split()) == 2]
         cells = {ln: _h({"ctx": fp, "line": ln}) for ln in lines}
     append({"kind": "run", "ts": ts, "fp": fp, "code": code, "data": data, "cls": cls, "rc": int(rc),
@@ -420,10 +420,10 @@ def _step_env(ins, out=None, norm=()):
     else:
         os.environ.pop("GUARD_NORM", None)
     if out:
-        os.environ["GUARD_OUT"] = out   # выход шага — не вход: исключается из отпечатка каталогов (как --out-dir)
+        os.environ["GUARD_OUT"] = out   # a step's output is not an input: excluded from the directory fingerprint (like --out-dir)
     else:
         os.environ.pop("GUARD_OUT", None)
-    base = _STEP_BASE.setdefault("inputs", os.environ.get("GUARD_INPUTS", ""))   # входы шага не копятся от вызова к вызову
+    base = _STEP_BASE.setdefault("inputs", os.environ.get("GUARD_INPUTS", ""))   # a step's inputs do not accumulate from call to call
     os.environ["GUARD_INPUTS"] = os.pathsep.join([x for x in [base] + list(ins) if x])
 
 
@@ -582,7 +582,7 @@ def verify_pairs(pairs):
     return total, h.hexdigest()
 
 
-def equiv(new, old, scope, pairs):  # new/old — путь бинарника или md5; pairs — [(выход старого, выход нового)] на одной пробе
+def equiv(new, old, scope, pairs):  # new/old — a binary path or md5; pairs — [(old output, new output)] on one probe
     """Гейт «байт в байт» нового бинарника против старого (TK-118): guard сам сверяет все файлы пар; равенство -> запись в журнал."""
     def md(x):
         return snap.sha(x, 5) if os.path.isfile(x) else x

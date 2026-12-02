@@ -1,4 +1,4 @@
-//! Фаза 2: прогон позиции по ленте сделок (`Cursor`, `sim_stream`, `sim_fill`, `sim_tail`, `simulate_tick`).
+//! Phase 2: running a position over the trade tape (`Cursor`, `sim_stream`, `sim_fill`, `sim_tail`, `simulate_tick`).
 
 use super::plan::{level_ctx, lvl_dist, pre_touch, LevelCtx, TLeg, TickOut, Units};
 use super::pos::Pos;
@@ -13,7 +13,7 @@ use crate::breakout::trade::{frac, ExitKind, NOTIONAL_U};
 use crate::breakout::Side;
 use std::sync::Arc;
 
-/// Курсор по сделкам монеты от места `(day, idx)`; сутки без файла пропускаются.
+/// Cursor over the coin's trades from the place `(day, idx)`; a day without a file is skipped.
 pub struct Cursor<'a> {
     src: &'a dyn TradeSrc,
     name: &'a str,
@@ -33,7 +33,7 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    /// (время от 01.09 в мс, цена, `is_buyer_maker`).
+    /// (time from 01.09 in ms, price, `is_buyer_maker`).
     pub fn next_tick(&mut self) -> Option<(i64, i64, bool)> {
         loop {
             if self.day >= DAYS_TOTAL {
@@ -63,7 +63,7 @@ impl<'a> Cursor<'a> {
     }
 }
 
-/// Вход и выходы по потоку сделок `next` (после сигнала в момент `sig_ms`): §13.2 п. 2–3.
+/// Entry and exits over the trade stream `next` (after the signal at the moment `sig_ms`): §13.2 п. 2–3.
 pub fn sim_stream(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     sig_ms: i64,
@@ -91,8 +91,8 @@ pub fn sim_stream(
     ))
 }
 
-/// TK-677: цена жёсткого стопа лота (рама) на входе по `p0` с проскальзыванием `entry_slip_bps` — та, с которой стартует `sim_fill`
-/// («самый плотный» из `s`, `ls`, `sl`, `cw`, `vf`); для общего стопа позиции (`s2`).
+/// TK-677: the lot's hard-stop price (frame) at entry by `p0` with slippage `entry_slip_bps` — the one with which `sim_fill` starts
+/// (the «tightest» of `s`, `ls`, `sl`, `cw`, `vf`); for the position's common stop (`s2`).
 pub fn entry_stop_px(
     p0: i64,
     side: Side,
@@ -105,9 +105,9 @@ pub fn entry_stop_px(
     Pos::new(side.s(), e, p0, 0, natr_e8.into(), ex, lc, NOTIONAL_U, None).stop_base
 }
 
-/// Лот на входе (TK-806, аудит TK-762 D2): контекст уровня `lc` (§13.19: стоп и выходы от уровня), размер лота `notional` (мкУЕ),
-/// проскальзывание входа `entry_slip_bps` (`None` — `ex.slip_bps`; §13.28: лимитный вход — 0), цена жёсткого стопа `stop_px` (рама; TK-677 `s2` — стоп
-/// лота 1; `None` — от своей цены входа). `FillOpts::default()` — лот на всю ставку без уровня.
+/// Lot at entry (TK-806, audit TK-762 D2): level context `lc` (§13.19: stop and exits from the level), lot size `notional` (micro-USD),
+/// entry slippage `entry_slip_bps` (`None` — `ex.slip_bps`; §13.28: a limit entry — 0), the hard-stop price `stop_px` (frame; TK-677 `s2` — the stop of
+/// lot 1; `None` — from its own entry price). `FillOpts::default()` — a lot for the whole stake without a level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FillOpts {
     pub lc: Option<LevelCtx>,
@@ -127,7 +127,7 @@ impl Default for FillOpts {
     }
 }
 
-/// §13.16: вход заполнен в момент `entry_ms` по цене `p0` (рама); выходы — по сделкам со временем строго после `entry_ms`; лот — `o`.
+/// §13.16: the entry is filled at the moment `entry_ms` at price `p0` (frame); exits — by trades with time strictly after `entry_ms`; the lot — `o`.
 pub fn sim_fill(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     entry_ms: i64,
@@ -149,10 +149,10 @@ pub fn sim_fill(
     sim_tail(&mut after, entry_ms, p0, side, natr_e8, ex, o)
 }
 
-/// TK-706: ход лота по ленте монеты `coin` (сделки строго после `entry_ms`) с памятью исходов запуска: ход — чистая функция аргументов и ленты, поэтому равный
-/// ключ (`MoveKey`: все аргументы по значению + монета) берёт готовый исход; без памяти (`move_memo` = `None`) — прежний счёт по свежему курсору. Место старта
-/// чтения **выводится из `entry_ms`** (сутки входа, первая сделка со временем > `entry_ms` — двоичный поиск), а не берётся извне: ключ определяет ход целиком
-/// (условие C1 критика). Ход лота 2 — тот же вызов с `m2` / `q0` / `lot2_n` / `stop2`.
+/// TK-706: the lot's move over the tape of coin `coin` (trades strictly after `entry_ms`) with the run's outcome memory: the move is a pure function of the arguments and the tape, so an equal
+/// key (`MoveKey`: all arguments by value + the coin) takes a ready outcome; without memory (`move_memo` = `None`) — the earlier computation over a fresh cursor. The start place
+/// of reading is **derived from `entry_ms`** (the entry day, the first trade with time > `entry_ms` — binary search), not taken from outside: the key determines the move entirely
+/// (condition C1 of the critic). The move of lot 2 — the same call with `m2` / `q0` / `lot2_n` / `stop2`.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::breakout) fn sim_fill_mem(
     src: &dyn TradeSrc,
@@ -167,7 +167,7 @@ pub(in crate::breakout) fn sim_fill_mem(
     entry_slip_bps: i64,
     stop_px: Option<i64>,
 ) -> TickOut {
-    // TK-787 (`rp`): касание внутри задержки — по ленте от сигнала до `entry_ms`; результат входит в ключ памяти через `lc.pre`
+    // TK-787 (`rp`): a touch within the latency — by the tape from the signal to `entry_ms`; the result enters the memory key via `lc.pre`
     let lc = match lc.rp_from {
         Some(from) if ex.rt_p => LevelCtx {
             pre: pre_touch(src, coin, side.s(), from, entry_ms, (lc.lp, ex.tx_x_pm)),
@@ -215,8 +215,8 @@ pub(in crate::breakout) fn sim_fill_mem(
     memo.get_or_compute(key, &mut compute)
 }
 
-/// Позиция после входа: цена входа `p0` (рама) ± проскальзывание входа (`o.entry_slip_bps`, §13.28: у лимитного входа 0; проскальзывание выходов —
-/// `ex.slip_bps`), тейки, стоп, трейл по потоку `next` (сделки после входа).
+/// Position after the entry: entry price `p0` (frame) ± entry slippage (`o.entry_slip_bps`, §13.28: 0 for a limit entry; exit slippage —
+/// `ex.slip_bps`), takes, stop, trail over the stream `next` (trades after the entry).
 fn sim_tail(
     next: &mut dyn FnMut() -> Option<(i64, i64, bool)>,
     entry_ms: i64,
@@ -241,21 +241,21 @@ fn sim_tail(
     let mut last = (entry_ms, p0);
     let mut exit: Option<(i64, i64, ExitKind)> = None;
     let mut pending: Option<(i64, ExitKind)> = None;
-    // v22 (`tl`): стоящий приказ трейла — (цена в рамe, момент, с которого он живёт, цена последней сделки до его прихода); `tl_info` — (мс срабатывания,
-    // настоящая цена) для вывода
+    // v22 (`tl`): the standing trail order — (price in the frame, the moment from which it lives, the price of the last trade before its arrival); `tl_info` — (trigger ms,
+    // real price) for the output
     let mut lim: Option<(i64, i64, i64)> = None;
     let mut tl_info: Option<(i64, i64)> = None;
     let mut maker_exit = false;
-    // TK-800 (`xs`): рыночный выход исполняет только сделка стороны выхода — у шорта покупатель-агрессор (`bm = false`, аск), у лонга продавец (`bm = true`);
-    // сработавший выход ждёт такую сделку не раньше прихода заявки (`pending`). `xs = 0` — любая сделка (до TK-800).
+    // TK-800 (`xs`): a market exit is filled only by a trade of the exit side — for a short a buyer-aggressor (`bm = false`, ask), for a long a seller (`bm = true`);
+    // a triggered exit waits for such a trade no earlier than the arrival of the order (`pending`). `xs = 0` — any trade (before TK-800).
     let x_bm = s > 0;
-    // TK-834 (`xp`): последняя сделка стороны выхода и последняя противоположной — (мс, цена в раме), два `i64` на позицию, `i64::MIN` — сделки ещё не было; обновляются на каждой
-    // сделке после входа (при `xp > 0`), памяти и поиска нет
+    // TK-834 (`xp`): the last trade of the exit side and the last of the opposite one — (ms, price in the frame), two `i64` per position, `i64::MIN` — no trade yet; updated on every
+    // trade after the entry (when `xp > 0`), no memory and no search
     let (mut last_x, mut last_o) = ((i64::MIN, 0_i64), (i64::MIN, 0_i64));
     while let Some((ms, px, bm)) = next() {
         let fills_x = !ex.x_side || bm == x_bm;
-        // TK-834 (`xp` > 0): заявка выхода пришла (`due`), эта сделка — первая строго после прихода: рыночный выход по цене, известной к приходу, в момент прихода. Проверка идёт до
-        // учёта этой сделки, поэтому в трекерах только сделки со временем ≤ приход (в том числе до срабатывания). Нет сделки стороны выхода с входа — прежнее правило (`xp = 0`).
+        // TK-834 (`xp` > 0): the exit order arrived (`due`), this trade is the first strictly after the arrival: a market exit at the price known by the arrival, at the moment of arrival. The check runs before
+        // this trade is accounted, so the trackers hold only trades with time ≤ arrival (including those before the trigger). No trade of the exit side since the entry — the earlier rule (`xp = 0`).
         let arr = ex.xp > 0 && lim.is_none() && last_x.0 != i64::MIN;
         if arr {
             if let Some((due, kind)) = pending {
@@ -287,18 +287,18 @@ fn sim_tail(
         }
         if let Some((lpx, live, arrival)) = lim {
             if ms < live {
-                // приказ в пути (задержка выхода): как окно задержки рыночного выхода — сделки только исполняют тейки
+                // an order in flight (exit latency): like the latency window of a market exit — trades only fill takes
                 pos.fill_takes(ms, p);
                 lim = Some((lpx, live, p));
                 continue;
             }
-            // `tl = 2`: к приходу приказа цена уже строго за ним — приказ маркетабелен и исполняется как рыночный выход v21 (тейкер по сделке, с проскальзыванием)
+            // `tl = 2`: by the arrival of the order the price is already strictly beyond it — the order is marketable and is filled as the v21 market exit (taker by the trade, with slippage)
             if ex.tl == 2 && arrival > lpx {
                 if fills_x {
                     exit = Some((ms, p, ExitKind::Trail));
                     break;
                 }
-                // TK-800 (`xs`): маркетабельный приказ — рыночный выход первой сделкой стороны выхода
+                // TK-800 (`xs`): a marketable order — a market exit by the first trade of the exit side
                 pending = Some((ms, ExitKind::Trail));
                 lim = None;
                 continue;
@@ -336,7 +336,7 @@ fn sim_tail(
                 exit = Some((ms, p, kind));
                 break;
             }
-            // TK-834: при `xp > 0` сделка в момент прихода тейки не берёт — заявка выхода приходит раньше (консервативно); до прихода тейки исполняются как раньше
+            // TK-834: at `xp > 0` a trade at the moment of arrival does not take the takes — the exit order arrives earlier (conservative); before the arrival the takes are filled as before
             if !arr || ms < due {
                 pos.fill_takes(ms, p);
             }
@@ -361,7 +361,7 @@ fn sim_tail(
                 }
                 continue;
             }
-            // TK-669: «всё взято» — лимитки уже исполнены, выхода (и его задержки) нет
+            // TK-669: «all taken» — the limit orders are already filled, there is no exit (and no latency of it)
             if (ex.lat_exit_ms > 0 || !fills_x || ex.xp > 0) && kind != ExitKind::Takes {
                 pending = Some((ms + ex.lat_exit_ms, kind));
                 continue;
@@ -371,14 +371,14 @@ fn sim_tail(
         }
     }
     let (xm, xp, kind) = exit.unwrap_or((last.0, last.1, ExitKind::Forced));
-    // лимитный выход трейла — по цене приказа, мейкер, без проскальзывания; остальные выходы — тейкер с проскальзыванием
+    // the limit exit of the trail — at the order's price, maker, no slippage; the other exits — taker with slippage
     let px_frame = if maker_exit {
         xp
     } else {
         xp - frac(xp.abs(), ex.slip_bps, 10_000)
     };
     if pos.ord_on {
-        // TK-743: срабатывание выхода — момент ухода сделки в задержку (`pending`), для трейла-лимитки — момент постановки приказа
+        // TK-743: the trigger of an exit — the moment the trade goes into latency (`pending`), for a limit trail — the moment the order is placed
         let trl = tl_info.is_some() && kind == ExitKind::Trail;
         let trig = match (pending, tl_info) {
             (Some((due, _)), _) => due - ex.lat_exit_ms,
@@ -424,7 +424,7 @@ pub fn simulate_tick(
     let mut cur = Cursor::new(src, &sym.name, usize::from(sig.day), sig.idx as usize + 1);
     let taker_bm = side == Side::Short;
     let mut next = || cur.next_tick();
-    // TK-787 (`rp`): касание внутри задержки — сделки после сигнальной до заполнения включительно (те же, что читает вход)
+    // TK-787 (`rp`): a touch within the latency — trades after the signal one up to and including the fill (the same ones the entry reads)
     let beyond = sig.lp + lvl_dist(sig.lp, ex.tx_x_pm);
     let (mut pre_first, mut pre_broke) = (None::<i64>, false);
     let (entry_ms, p0) = loop {

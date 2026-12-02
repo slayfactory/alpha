@@ -1,18 +1,18 @@
-//! Выход одной сделки по минуткам (П-42 §5.1). Исход зависит только от траектории цены и параметров выхода.
+//! Exit of a single trade by minute bars (П-42 §5.1). The outcome depends only on the price trajectory and the exit parameters.
 //!
-//! Длинная рама: для шорта цены с обратным знаком, потолок/пол — один код. Порядок внутри минутки (худший —
-//! основной): в минутке входа сначала стоп; дальше стоп/трейл/безубыток — по состоянию на конец прошлой минутки
-//! (гэп через стоп — по открытию минутки); затем тейки (мейкер, только строго через цену); если в этой минутке
-//! исполнился первый тейк и безубыток включён, а минимум дошёл до входа — остаток уходит по безубытку; затем
-//! обновляется трейл (действует со следующей минутки). Любой стоп закрывает весь остаток и снимает тейки.
-//! Тейки и трейл считаются от NATR выхода на закрытии сигнальной минутки; цена входа — открытие `t+1` плюс
-//! проскальзывание; цены без округления до тика (тик-сайз не загружался).
+//! Long frame: for a short, prices with the opposite sign, cap/floor — one code path. Order within the minute bar (the worst is
+//! the main one): in the entry minute bar the stop first; then stop/trail/breakeven — by the state at the end of the previous minute bar
+//! (a gap through the stop — at the minute bar's open); then the takes (maker, only strictly through the price); if in this minute bar
+//! the first take was filled and breakeven is on, and the minimum reached the entry — the remainder goes out at breakeven; then
+//! the trail is updated (effective from the next minute bar). Any stop closes the whole remainder and removes the takes.
+//! Takes and trail are computed from the exit NATR at the close of the signal minute bar; the entry price — the open of `t+1` plus
+//! slippage; prices without rounding to the tick (the tick size was not loaded).
 
 use super::data::{Sym, N_MIN, SCALE};
 use super::params::ExitCfg;
 use super::Side;
 
-/// Размер позиции $500 в миллионных долях доллара.
+/// Position size $500 in millionths of a dollar.
 pub const NOTIONAL_U: i64 = 500_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,27 +21,27 @@ pub enum ExitKind {
     BreakEven,
     Trail,
     Forced,
-    /// §13.19 (`tt/tb`): выход по времени — за T мин после касания уровня «пробоя» глубиной X не было.
+    /// §13.19 (`tt/tb`): exit by time — within T min after the touch of the «breakout» level, depth X was not reached.
     TimeExit,
-    /// §13.19 (`rf/rs`): выход при возврате за уровень.
+    /// §13.19 (`rf/rs`): exit on a return beyond the level.
     Return,
-    /// §13.31 (`nx`): до касания цена ушла от уровня против позиции на X·NATR — сценарий отменён.
+    /// §13.31 (`nx`): before the touch the price moved away from the level against the position by X·NATR — the scenario is cancelled.
     NoTouch,
-    /// TK-649 (`tu`): уровень не тронут за T минут от входа.
+    /// TK-649 (`tu`): the level was not touched within T minutes of the entry.
     TimeNoTouch,
-    /// TK-789 (`lt`): до касания уровня цена непрерывно в убытке от входа T мин.
+    /// TK-789 (`lt`): before the level is touched the price is continuously at a loss from the entry for T min.
     LossTime,
-    /// TK-789 (`av`): до касания уровня цена ушла против от лучшего значения за окно `aw` на `av` bps.
+    /// TK-789 (`av`): before the level is touched the price moved against from the best value within the window `aw` by `av` bps.
     Adverse,
-    /// TK-789 (`ax`): до касания уровня цена ушла против от входа на X %.
+    /// TK-789 (`ax`): before the level is touched the price moved against from the entry by X %.
     AgainstEntry,
-    /// TK-789 (`sx`): ситуационный стоп TK-786 — далеко от экстремума 24 ч и закрытие 1-с бара дальше `sxk`·NATR против в первые `sxw` мин.
+    /// TK-789 (`sx`): TK-786 situational stop — far from the 24 h extreme and the close of a 1-s bar farther than `sxk`·NATR against in the first `sxw` min.
     Situational,
-    /// TK-669 (`q = 100`): лестница тейков закрыла позицию целиком (остаток нулевой) — выход на сделке последнего тейка.
+    /// TK-669 (`q = 100`): the take ladder closed the position entirely (zero remainder) — exit at the trade of the last take.
     Takes,
-    /// TK-827 (`rns`): стоп-якорь за пройденным круглым числом (сетка gd2) сработал — самый плотный из стопов лота.
+    /// TK-827 (`rns`): the stop anchor behind a passed round number (grid gd2) triggered — the tightest of the lot's stops.
     RoundAnchor,
-    /// TK-827 (`lvs`): стоп-якорь за пройденным уровнем сработал — самый плотный из стопов лота.
+    /// TK-827 (`lvs`): the stop anchor behind a passed level triggered — the tightest of the lot's stops.
     LevelAnchor,
 }
 
@@ -70,7 +70,7 @@ impl ExitKind {
 #[derive(Debug, Clone)]
 pub struct Leg {
     pub min: u32,
-    /// Настоящая цена исполнения (не рама).
+    /// Real fill price (not the frame).
     pub px: i64,
     pub u: i64,
     pub maker: bool,
@@ -83,7 +83,7 @@ pub struct TradeOut {
     pub legs: Vec<Leg>,
     pub exit_min: u32,
     pub kind: ExitKind,
-    /// Выход гэпом по открытию минутки.
+    /// Exit by a gap at the minute bar's open.
     pub at_open: bool,
     pub takes: u32,
 }
@@ -241,7 +241,7 @@ pub fn simulate(
             (last_valid, c, ExitKind::Forced, false)
         }
     };
-    // стоп — тейкер: цена хуже на проскальзывание (в длинной раме — ниже)
+    // the stop is a taker: the price is worse by the slippage (in the long frame — lower)
     let px_frame = xpx - frac(xpx.abs(), ex.slip_bps, 10_000);
     legs.push(Leg {
         min: xm as u32,

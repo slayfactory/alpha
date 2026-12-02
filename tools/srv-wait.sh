@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Сторож на сервере: ждёт конца долгой работы и печатает одну итоговую строку + хвост журнала (владелец 17.11:
-# «давай попробуем сторожа на сервере» — вместо опроса srv из треда, который съедает контекст).
-#   tools/srv-wait.sh unit:<имя юнита>  [минут, по умолчанию 240]   — ждёт, пока юнит перестанет быть active/activating
-#   tools/srv-wait.sh file:<путь>       [минут]                     — ждёт появления файла (например .../DONE)
-# Запускать из треда фоном (Bash run_in_background): цикл крутится на сервере, тред получает одно уведомление по
-# завершении. CHECK_HOST=srv (по умолчанию) | vps. Обрыв ssh убивает и серверный цикл — ничего не остаётся висеть.
+# Watchdog on the server: waits for the end of a long job and prints one summary line + the log tail (owner 17.11:
+# «давай попробуем сторожа на сервере» — instead of polling srv from the thread, which eats context).
+#   tools/srv-wait.sh unit:<unit name>  [minutes, default 240]   — waits until the unit stops being active/activating
+#   tools/srv-wait.sh file:<path>       [minutes]                     — waits for a file to appear (for example .../DONE)
+# Run from a thread in the background (Bash run_in_background): the loop runs on the server, the thread gets one notification on
+# completion. CHECK_HOST=srv (default) | vps. A dropped ssh kills the server loop too — nothing is left hanging.
 set -euo pipefail
 WHAT="${1:?unit:<имя> | file:<путь>}"
 MIN="${2:-240}"

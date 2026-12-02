@@ -28,7 +28,7 @@ import tk741_lib as T  # noqa: E402
 A, L = T.A, T.L
 DB = T.ROOT + "/tk741.sqlite"
 SEED = 20261127
-BAND, TOUCH_PCT, STAKE = 0.003, 0.001, position.ENGINE_USD      # STAKE — номинал движка (В-238)
+BAND, TOUCH_PCT, STAKE = 0.003, 0.001, position.ENGINE_USD      # STAKE — the notional of the engine (В-238)
 FEATS = ["r15", "r60", "r240", "rv60", "near", "touch", "age", "turn", "stab", "hi24", "lo24", "btc60"]
 LOGF, LOG1P = {"rv60", "turn", "hi24", "lo24"}, {"touch", "age", "stab"}
 OUT = []
@@ -62,7 +62,7 @@ def bars(win, sym):
 
 
 _mm = {}
-SPAN = 1441      # минут до сигнала, которые читает `features` (сутки + 1)
+SPAN = 1441      # minutes before the signal that `features` reads (day + 1)
 
 
 def bars_at(win, sym, t):
@@ -110,7 +110,7 @@ def features(b, btc, t, lvl, first_bar, t_abs=None):
     lo240, p240 = l[t - 240:t], pres[t - 240:t]
     hit = p240 & (lo240 <= lvl8 * (1.0 + TOUCH_PCT))
     f["touch"] = int(hit[0]) + int((hit[1:] & ~hit[:-1]).sum())
-    f["age"] = max(0.0, ((t if t_abs is None else t_abs) - first_bar * 60) / 60.0)      # t_abs — минута сигнала в окне, когда минутки — срез `bars_at`
+    f["age"] = max(0.0, ((t if t_abs is None else t_abs) - first_bar * 60) / 60.0)      # t_abs — the signal minute in the window, when the minute bars are a slice of `bars_at`
     q15, q24 = qv[t - 15:t].sum(), qv[t - 1440:t].sum()
     f["turn"] = float(q15 / (q24 / 96.0)) if q24 > 0 else np.nan
     l60, cc60 = l[t - 60:t], c[t - 60:t]
@@ -170,7 +170,7 @@ def silhouette(X, lab):
     return float(s.mean())
 
 
-# названия кластеров по их центрам (после просмотра центров k = 3; условия — проверка, что центр похож на описание; при другом k или центрах скрипт останавливается)
+# cluster names by their centres (after viewing the centres at k = 3; the conditions check that the centre resembles the description; at another k or other centres the script stops)
 NAMES = {
     1: ("Тихий подход к молодому уровню", lambda z, m: z["age"] < 0 and z["turn"] < 0 and z["lo24"] > 0),
     2: ("Падение к старому уровню у минимума суток", lambda z, m: z["age"] > 0 and z["turn"] > 0 and z["lo24"] < 0 and z["btc60"] < 0),
@@ -210,7 +210,7 @@ def cmd_run(_a):
         say("k = %d: силуэт %.4f, инерция %.1f, размеры %s" % (k, sil[k], inertia, sorted(np.bincount(lab, minlength=k).tolist(), reverse=True)))
     kbest = max(sil, key=lambda k: (round(sil[k], 6), -k))
     cen, lab_fit = fits[kbest]
-    order = np.argsort(-np.bincount(lab_fit, minlength=kbest), kind="stable")      # кластер 1 — самый большой
+    order = np.argsort(-np.bincount(lab_fit, minlength=kbest), kind="stable")      # cluster 1 — the largest
     rank = np.empty(kbest, int)
     rank[order] = np.arange(kbest)
     cen = cen[order]
@@ -218,7 +218,7 @@ def cmd_run(_a):
     idx = np.nonzero(ok)[0]
     lab[idx] = ((Z[idx][:, None, :] - cen[None]) ** 2).sum(-1).argmin(1)
     say("выбрано k = %d (силуэт %.4f)" % (kbest, sil[kbest]))
-    # центры в исходных единицах: медиана признаков кластера (по сделкам области подгонки) и стандартизованный центр
+    # centres in original units: the median of the cluster's features (over the trades of the fitting scope) and the standardised centre
     clusters = []
     for j in range(kbest):
         m = fit & (lab == j)
@@ -236,13 +236,13 @@ def cmd_run(_a):
                                                                                           "—" if st["loss_per_stop"] is None else "%.2f" % st["loss_per_stop"]))
         say("    медианы: " + ", ".join("%s %.2f" % (k, v) for k, v in med.items()))
         say("    центр z: " + ", ".join("%s %+.2f" % (k, v) for k, v in z.items()))
-    # описательно: январь и N1 по кластерам
+    # descriptive: January and N1 by cluster
     for nm, ws in (("январь", ("m01",)), ("N1", ("n1",))):
         m = np.isin(a["win"], list(ws)) & ok
         say("%s: %s" % (nm, "; ".join("К%d n %d Σ %.2f" % (j + 1, ((lab == j) & m).sum(), a["pnl"][(lab == j) & m].sum()) for j in range(kbest))))
-    # запись: сделки с кластерами и признаками — в БД и json
+    # write: trades with clusters and features — to the DB and json
     ex = (a["entry_px_e8"] / 1e8)
-    avg_exit = ex * (1.0 - a["gross"] / STAKE)          # шорт: средняя цена выхода по валовому P&L ставки 500 $
+    avg_exit = ex * (1.0 - a["gross"] / STAKE)          # short: the average exit price from the gross P&L of a 500 $ stake
     period = np.where(np.isin(a["win"], list(T.FJ)), "FJ", np.where(np.isin(a["win"], list(T.SEL)), "SEL", np.where(a["win"] == "m01", "JAN", "N1")))
     rows = []
     for i in range(n):

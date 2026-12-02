@@ -17,7 +17,7 @@ import sys
 import jsonschema
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import position  # noqa: E402     # В-238: позиция 1 500 $, маржа 500 $ — единственный источник (window.P42_POS)
+import position  # noqa: E402     # В-238: position 1 500 $, margin 500 $ — the only source (window.P42_POS)
 
 tpl_path, out_dir = sys.argv[1:3]
 features_path = sys.argv[3] if len(sys.argv) > 3 else f"{out_dir}/data/features.json"
@@ -50,7 +50,7 @@ def main():
     jsonschema.validate(features, json.load(open(os.path.join(HERE, "ml_features.schema.json"), encoding="utf-8")))
     check_features(features)
     tpl = open(tpl_path, encoding="utf-8").read()
-    app_js = f"{out_dir}/trades-app/trades.js"      # TK-742: версия приложения «Сделки» — адрес файлов с ?v=<время файла> (кэш браузера)
+    app_js = f"{out_dir}/trades-app/trades.js"      # TK-742: version of the «Trades» app — file addresses with ?v=<file time> (browser cache)
     app_v = str(int(os.path.getmtime(app_js))) if os.path.exists(app_js) else ""
     trades_js = open(os.path.join(HERE, "tk741_trades.js"), encoding="utf-8").read().replace("/*__TRADESV__*/''", repr(app_v))
     assert os.path.exists(app_js), "нет trades-app/trades.js: сначала tools/p42/trades-app/build.sh и ml_page_update.sh (кладёт dist на srv)"

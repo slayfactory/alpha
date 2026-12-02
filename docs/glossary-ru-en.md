@@ -2,7 +2,7 @@
 
 One English term per project term. Used by every translator and reviewer of `TK-836`; a term in a translated document must be the one from this table. Source of the English form: `code` — identifiers in `src/**`; `repo` — English text already in the repository (`.claude/skills/poteto-mode/**`, `AGENTS.md`, thread names, briefs); `new` — chosen here. All terms confirmed by the coordinator (02.12).
 
-Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, `L-…`, `Г-…`, `п. N`), paths, commands, engine keys, `[[links]]`, code spans; the letters «В», «П», «Г», «Т», «Н» in ids stay Cyrillic. Owner's words stay verbatim in Russian inside «…». Enum values that tools match (`работает`, `не работает`, `не ясно`, `описательно` in `chron.py`; `## ` headings in `kb/**`) stay Russian until the tool is changed (see the card, section «Tools that match Russian»).
+Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, `L-…`, `Г-…`, `п. N`), paths, commands, engine keys, `[[links]]`, code spans; the letters «В», «П», «Г», «Т», «Н» in ids stay Cyrillic. Owner's words stay verbatim in Russian inside «…». Enum values that tools match (`работает`, `не работает`, `не ясно`, `описательно` in `chron.py`; `## ` headings in `kb/**`: they are translated, no tool matches them — grep of 02.12, see the card, section «Tools that match Russian»).
 
 ## Strategy and market
 
@@ -14,7 +14,7 @@ Do not translate: identifiers (`TK-…`, `В-…`, `S-…`, `П-…`, `PS-…`, 
 | пивот | pivot | code (`PIV`, `pivots`) | a reversal point of candles |
 | каскад | cascade | code (`kc`, cascade steps) | a setup of ≥ 3 pivots |
 | ступень каскада | cascade step | code | |
-| закол | zakol | code (`ZAKOL`, `"zakol"`) | a new pivot beyond the earlier one in the breakout direction (a stab through the level). Kept as the code identifier; gloss at first use: «zakol (a stab through the level)» |
+| закол / заколоть | zakol / to zakol / zakoled | code (`ZAKOL`, `"zakol"`) | a new pivot beyond the earlier one in the breakout direction (a stab through the level). Kept as the code identifier; gloss at first use: «zakol (a stab through the level)» |
 | прокол | pierce | code (`noapp_pierce`) | a candle / tick goes through the level and does not close beyond it |
 | пробой | breakout | code (`src/breakout`) | |
 | ложный пробой | false breakout | new | |
@@ -228,3 +228,83 @@ Keys: `id`, `type`, `status`, `title`, `date`, `links`, `supersedes`, `source`. 
 | «живая страница» | live page |
 | «потолок» / «пол» | cap / floor |
 | «база» (вариант) | base (variant) |
+
+## Terms added by TK-843 (В-250)
+
+Chosen by the translators of the active set, used consistently in the files translated by `TK-843`. `МПП` / `МПУ` (abbreviations nobody decoded) stay as written.
+
+### Names of the owner's pages (UI)
+
+| RU | EN |
+|---|---|
+| «Сделки» | Trades |
+| «Воронка» | Funnel |
+| «Эквити» | Equity |
+| «Признаки» | Features |
+| «Конфиг» | Config |
+| «Конфиг прогона» | Run Config |
+| «Конструктор» | Constructor |
+| «Пересчитать движком» | Recalculate with the engine |
+| «30 дней» | 30 days |
+
+### Engine
+
+| RU | EN |
+|---|---|
+| минутка | minute bar |
+| дыра | hole |
+| гэп | gap |
+| ступень | step |
+| отпечаток | fingerprint |
+| постановка | setting |
+| шаг цены | price tick |
+| рама | frame |
+| допускающий пивот | admitting pivot |
+| пробитый пивот | broken pivot |
+| мёртвая зона | dead zone |
+| заход | attempt |
+| заход за дальний член | an excursion beyond the far member |
+| лента | tape |
+| гнездо | slot |
+| лимитка | limit order |
+| боковик | sideways range |
+| перебор | grid search |
+| свежий уровень | fresh level |
+| свежесть по владельцу | owner freshness |
+| наклонная линия / наклонка | sloped line |
+| отрыв | drift |
+| пул | pool |
+| живость | liveness |
+| запрет | ban |
+| отсев | rejection |
+| цена-заменитель | proxy price |
+| опора | anchor |
+| место (портфеля) | place (of the portfolio) |
+| перекос | skew |
+| обвал | collapse |
+| выброс | spike |
+| запас | cushion |
+
+### Research
+
+| RU | EN |
+|---|---|
+| витрина | showcase |
+| зачёт | scoring |
+| опись | inventory |
+| ворота | gate |
+| светофор | traffic light |
+| веер | fan |
+| вилка | bracket |
+| МДЭ | MDE |
+| ДИ | CI |
+| допуск входа | entry permission |
+| обрезка | truncation |
+| пост-хок | post-hoc |
+| Срез | Slice |
+| Винрейт | Win rate |
+| «Найдено:» | «Finding:» |
+| задание | job |
+| НОД | GCD |
+| мкУЕ | micro-USD |
+| сжатие NATR | NATR squeeze |

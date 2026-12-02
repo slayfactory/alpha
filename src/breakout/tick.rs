@@ -1,17 +1,17 @@
-//! П-42 шаг B (протокол §13.2): сигнал, вход и выходы по сделкам Binance aggTrades вместо минутного приближения.
+//! П-42 step B (protocol §13.2): signal, entry and exits from Binance aggTrades trades instead of the minute approximation.
 //!
-//! Что не меняется: уровни (часовые бары из минуток), пул и NATR (по закрытым минуткам), запрет ложного пробоя
-//! (по закрытиям минуток), портфель, издержки, фандинг. Что меняется: (1) сигнал — первая сделка минуты `t`,
-//! подошедшая к уровню на ≤ E % снизу, пока ни одна сделка минуты не дошла до уровня; (2) вход — следующая
-//! агрессивная сделка стороны входа (± проскальзывание); (3) тейки/стоп/трейл — по ценам сделок: тейк — только
-//! строго через цену, стоп — по цене сделки, пробившей его.
+//! What does not change: levels (hourly bars built from minute bars), the pool and NATR (from closed minute bars), the false-breakout ban
+//! (from minute closes), the portfolio, costs, funding. What changes: (1) the signal — the first trade of minute `t`
+//! that came within ≤ E % below the level, while no trade of the minute has reached the level; (2) the entry — the next
+//! aggressive trade on the entry side (± slippage); (3) takes/stop/trail — by trade prices: a take — only
+//! strictly through the price, a stop — at the price of the trade that broke through it.
 //!
-//! Фаза 1 (`signals_for_coin`): кандидаты (уровень, минута) по минуткам → проверка по сделкам суток монеты.
-//! Фаза 2 (`run_tick`): портфель (как `portfolio::run`, но в мс) и исход сделки по сделкам (`simulate_tick`).
+//! Phase 1 (`signals_for_coin`): candidates (level, minute) from the minute bars → checked against the coin's trades of the day.
+//! Phase 2 (`run_tick`): the portfolio (like `portfolio::run`, but in ms) and the trade outcome from trades (`simulate_tick`).
 //!
-//! Модули (TK-809, аудит D1): `src` — лента сделок; `ticksize` — шаг цены; `ctr` — счётчики фазы 1; `fresh`, `cands`, `sigs` — фаза 1;
-//! `plan`, `stops`, `pos`, `sim` — фаза 2, позиция; `entry`, `maker` — решения о входе; `settle`, `run` — расчёт и портфель.
-//! Внешний код зовёт всё через `tick::…` (реэкспорт ниже).
+//! Modules (TK-809, audit D1): `src` — the trade tape; `ticksize` — the price step; `ctr` — phase 1 counters; `fresh`, `cands`, `sigs` — phase 1;
+//! `plan`, `stops`, `pos`, `sim` — phase 2, the position; `entry`, `maker` — entry decisions; `settle`, `run` — settlement and the portfolio.
+//! External code calls everything through `tick::…` (re-exported below).
 
 mod cands;
 mod ctr;
@@ -47,12 +47,12 @@ pub use src::*;
 pub use sweep::{sweep_scan, SwOut, SwTag, SW_A, SW_B, SW_LIFE_MIN, SW_V};
 pub use ticksize::*;
 
-/// Опция `ap` (§13.13): сколько суток назад искать решающую сделку.
+/// Option `ap` (§13.13): how many days back to look for the deciding trade.
 pub const AP_LOOKBACK_DAYS: usize = 3;
 
 pub const DAY_MS: i64 = 86_400_000;
 
-/// `a·b/d` с усечением к нулю — как прежнее `i128`-выражение; быстрый путь в `i64`, при переполнении (и делителе 0, `MIN/−1`) — `i128`.
+/// `a·b/d` truncated toward zero — like the earlier `i128` expression; fast path in `i64`, on overflow (and divisor 0, `MIN/−1`) — `i128`.
 #[inline]
 pub fn mul_div(a: i64, b: i64, d: i64) -> i128 {
     if let Some(q) = a.checked_mul(b).and_then(|x| x.checked_div(d)) {

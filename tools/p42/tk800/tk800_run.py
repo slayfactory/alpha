@@ -39,7 +39,7 @@ VARIANTS = [
     ("base_ez1", "ez=1"), ("r2_ez1", f"{R2} ez=1"),
 ]
 T621 = "/data/p42-tk621"
-# окно: (T0, кэш, сделки, файл монет, первые и последние сутки входа)
+# window: (T0, cache, trades, coin file, first and last entry days)
 WIN = {
     "m01": ("2025-12-12", f"{T621}/m01/cache", f"{T621}/m01/aggtrades", "/data/p42-tk700/universe/m01.txt", "2026-01-01", "2026-01-31"),
     "m02": ("2026-01-12", f"{T621}/m02/cache", f"{T621}/m02/aggtrades", "/data/p42-tk700/universe/m02.txt", "2026-02-01", "2026-02-28"),
@@ -53,16 +53,16 @@ WIN = {
     "n1": ("2026-10-25", f"{T621}/n1/cache", f"{T621}/n1/aggtrades", "/data/p42-tk790/syms-n1.txt", "2026-11-14", "2026-11-24"),
     "n2": ("2026-11-05", "/data/p42-tk794/n2/cache", "/data/p42-tk794/n2/tree/aggtrades", "/data/p42-tk794/universe/symbols-crypto.txt", "2026-11-25", "2026-11-29"),
 }
-# эталон (бинарь до TK-800): окно → {метка нового прогона: каталог эталона}
+# reference (binary before TK-800): window → {label of the new run: reference directory}
 REF = {w: {"base_old": f"/data/p42-tk793/out/{w}/base", "r2_old": f"/data/p42-tk793/out/{w}/r2"} for w in ("m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb")}
 REF["n2"] = {"base_old": "/data/p42-tk794/out/n2/base", "r2_old": "/data/p42-tk794/out/n2/r2"}
 for _w in ("wc", "n1"):
     REF[_w] = {"base_old": f"REF799/{_w}/base", "r2_old": f"/data/p42-tk790/check-ps1096/{_w}/x50_4_2_3_3_0_1"}
 PERIODS = [("01.01–24.09", "2026-01-01", "2026-09-24"), ("25.09–24.11", "2026-09-25", "2026-11-24"), ("25–29.11", "2026-11-25", "2026-11-29")]
-SEL = ("2026-09-25", "2026-10-24", "2026-11-24")   # PS-1100: отбор, М1 до 24.10, М2 с 25.10
+SEL = ("2026-09-25", "2026-10-24", "2026-11-24")   # PS-1100: selection, М1 until 24.10, М2 from 25.10
 BLOCK, NBOOT, SEED = 4, 10_000, 800
 FIX1 = [("base", ""), ("r2", R2), ("base_d1", "rd=1"), ("r2_d1", f"{R2} rd=1")]
-# разложение: каждое исправление по одному (остальные — как до TK-800)
+# breakdown: each fix on its own (the rest as before TK-800)
 DECOMP = [
     ("r2_xs", f"{R2} ez=0 rp=0"), ("r2_ez", f"{R2} xs=0 rp=0"), ("r2_rp", f"{R2} xs=0 ez=0"),
     ("base_xs", "ez=0 rp=0"), ("base_ez", "xs=0 rp=0"), ("base_rp", "xs=0 ez=0"),

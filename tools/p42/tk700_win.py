@@ -27,12 +27,12 @@ import sys
 WINSET_ENV = "TK700_WINSET"
 TOKEN_ENV, NONCE_ENV = "TK700_PNL_TOKEN", "TK700_PNL_NONCE"
 ROOT = os.environ.get("TK700_ROOT", "/data/p42-tk700")
-TREE_ROOT = "/data/p42-tk621"                                   # деревья окон, которые читают скрипты TK-671 / 681 / 697 (`<корень>/<окно>/{cache,aggtrades,klines}`)
-C539 = "/data/p42-tk621/universe/symbols-crypto.txt"            # вселенная поиска (539 крипто-контрактов), через запятую
+TREE_ROOT = "/data/p42-tk621"                                   # window trees that the TK-671 / 681 / 697 scripts read (`<корень>/<окно>/{cache,aggtrades,klines}`)
+C539 = "/data/p42-tk621/universe/symbols-crypto.txt"            # search universe (539 crypto contracts), comma-separated
 WARMUP_DAYS = 20
-GRID_START_DAY = 14                                             # как у wa / wb / wc: сигналы с 14-х суток от T0 (суток до зачёта — 20, до 14-х суток дамп хранит только границы эпизодов)
+GRID_START_DAY = 14                                             # as for wa / wb / wc: signals from the 14th day from T0 (days before the scoring — 20, before the 14th day the dump keeps only episode boundaries)
 
-# имя, месяц, T0, первые зачётные сутки, последние зачётные сутки, корень дерева, список контрактов месяца (TK-695 `plan/universe.json`; июнь — TK-686 `plan-crypto`)
+# name, month, T0, first scored day, last scored day, tree root, list of the month's contracts (TK-695 `plan/universe.json`; June — TK-686 `plan-crypto`)
 _SPEC = (
     ("m01", "jan", "2025-12-12", "2026-01-01", "2026-01-31", "/data/p42-tk695/jan", "/data/p42-tk695/jan/plan/universe.json"),
     ("m02", "feb", "2026-01-12", "2026-02-01", "2026-02-28", "/data/p42-tk695/feb", "/data/p42-tk695/feb/plan/universe.json"),
@@ -41,21 +41,21 @@ _SPEC = (
     ("m05", "may", "2026-04-11", "2026-05-01", "2026-05-31", "/data/p42-tk695/may", "/data/p42-tk695/may/plan/universe.json"),
     ("m06", "jun", "2026-05-12", "2026-06-01", "2026-06-30", "/data/p42-tk686/wj", "/data/p42-tk686/plan-crypto/universe.json"),
 )
-# окно n1 вне `_SPEC` (геометрия H1 — 181 сутки от 01.01 — для него не годится): 14.11…последние опубликованные сутки; контракты — c539 ∩ список TK-710 на 24.11
+# window n1 is outside `_SPEC` (the H1 geometry — 181 days from 01.01 — does not fit it): 14.11…the last published day; contracts — c539 ∩ the TK-710 list at 24.11
 _SPEC_N1 = (
     ("n1", "nov", "2026-10-25", "2026-11-14", "2026-11-24", "/data/p42-tk700/n1", "/data/p42-tk710/fwd0/plan/universe.json"),
 )
 N1_NAMES = tuple(s[0] for s in _SPEC_N1)
 NAMES = tuple(s[0] for s in _SPEC)
 MONTH_TAG = {s[0]: s[1] for s in _SPEC}
-LAST_DAY = datetime.date(2026, 7, 1)                            # T0 + 50 у июня; данные позже не читаются (последние зачётные сутки — 30.06)
+LAST_DAY = datetime.date(2026, 7, 1)                            # T0 + 50 for June; later data are not read (the last scored day — 30.06)
 D0 = datetime.date(2026, 1, 1)
 
 
-# окна ворот (Июль–ноябрь, читать можно): T0 прежних окон; `wa20` — wa с прогревом 20 суток (T0 = 11.06; сутки до 17.06 — дерево w0 /data/p42-tk625/h775/w0)
+# gate windows (July–November, may be read): T0 of the earlier windows; `wa20` — wa with a 20-day warm-up (T0 = 11.06; the days up to 17.06 — the tree w0 /data/p42-tk625/h775/w0)
 GATE_T0 = {"wa": "2026-06-17", "wb": "2026-07-25", "wc": "2026-09-01", "wa20": "2026-06-11"}
 GATE_SYMS = "/data/p42-tk621/universe/symbols-all.txt"
-GATE_SIGSX_HI = 73                                              # зачётные сутки движка 14…73 (`START_DAY` + `COUNT_DAYS` − 1), как у двойников TK-671
+GATE_SIGSX_HI = 73                                              # the engine's scored days 14…73 (`START_DAY` + `COUNT_DAYS` − 1), as for the TK-671 twins
 
 
 def winset():
@@ -136,7 +136,7 @@ def apply(st):
     st.TRADE_WINDOWS = st.HIST_WINDOWS = ws
     st.ALLOWED_WINDOWS = NAMES
     st.GRID_START_DAY, st.COUNT_DAYS = GRID_START_DAY, 37
-    st.TRADE_END = st.GRID_START_DAY + st.COUNT_DAYS - 1                # 50: самый длинный интервал T0…hi (янв., мар.)
+    st.TRADE_END = st.GRID_START_DAY + st.COUNT_DAYS - 1                # 50: the longest interval T0…hi (Jan., Mar.)
     st.LAST_MS = int(datetime.datetime(2026, 7, 1, tzinfo=datetime.timezone.utc).timestamp() * 1000)
     st.check_windows(ws)
     install_fence()
@@ -176,7 +176,7 @@ def apply_n1(st):
     install_fence()
 
 
-# ---- охрана P&L -------------------------------------------------------------------------------------------------------------------
+# ---- P&L guard -------------------------------------------------------------------------------------------------------------------
 
 H1_PATH_MARKERS = tuple("/%s/" % n for n in NAMES + N1_NAMES) + ("/data/p42-tk700/", "/data/p42-tk695/", "/data/p42-tk686/wj")
 
@@ -233,7 +233,7 @@ def install_fence():
     _installed = True
 
 
-# ---- служебные команды ------------------------------------------------------------------------------------------------------------
+# ---- service commands ------------------------------------------------------------------------------------------------------------
 
 def env_of(name):
     """Переменные для sh-драйверов подготовки: окно ворот или месяц H1."""

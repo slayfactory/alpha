@@ -27,7 +27,7 @@ ROOT = os.environ.get("EQ_ROOT", "/data/pages/ml/data/equity/blocks")
 HOME = os.path.expanduser("~")
 SSH = ["ssh", "-i", os.path.join(HOME, ".ssh", "id_rsa"), "-o", "UserKnownHostsFile=" + os.path.join(HOME, ".ssh", "known_hosts"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", HOST]
 
-# сторона srv: запись блока (stdin) атомарно и пересборка описи; rm; ls
+# srv side: write a block (stdin) atomically and rebuild the inventory; rm; ls
 REMOTE = r'''
 import json, os, sys, glob
 root, cmd, arg = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -58,7 +58,7 @@ for x in idx:
 
 
 def remote(cmd, arg="", data=""):
-    code = base64.b64encode(REMOTE.encode("utf-8")).decode()      # сценарий — base64 в одной строке: без кавычек и $ в оболочке srv
+    code = base64.b64encode(REMOTE.encode("utf-8")).decode()      # the script is base64 on one line: no quotes and no $ in the srv shell
     r = subprocess.run(SSH + ["python3 -c \"import base64;exec(base64.b64decode('%s'))\" %s %s %s" % (code, ROOT, cmd, arg or "-")], input=data.encode("utf-8"), capture_output=True)
     sys.stdout.write(r.stdout.decode("utf-8", "replace"))
     sys.stderr.write(r.stderr.decode("utf-8", "replace"))
@@ -106,7 +106,7 @@ def build(a, text):
         b["collapsed"] = bool(a.collapsed)
     if not b.get("id"):
         b["id"] = re.sub(r"[^a-z0-9_-]+", "-", os.path.splitext(os.path.basename(a.file))[0].lower()).strip("-") if a.file != "-" else None
-    if not b.get("id") or not re.fullmatch(r"[a-z0-9_-]{1,64}", b["id"]) or b["id"] == "index":      # index.json — опись блоков
+    if not b.get("id") or not re.fullmatch(r"[a-z0-9_-]{1,64}", b["id"]) or b["id"] == "index":      # index.json — inventory of blocks
         raise SystemExit("--id: латиница, цифры, _ и - (до 64), не index")
     b.setdefault("title", b["id"])
     b.setdefault("order", 100)
@@ -138,7 +138,7 @@ def main(argv=None):
         if rc == 0:
             print("выложен %s → http://5.231.25.224:8090/#equity" % b["id"])
         return rc
-    if a.cmd == "rm" and (not re.fullmatch(r"[a-z0-9_-]{1,64}", a.id) or a.id == "index"):      # id уходит в строку ssh и в путь на srv
+    if a.cmd == "rm" and (not re.fullmatch(r"[a-z0-9_-]{1,64}", a.id) or a.id == "index"):      # id goes into the ssh string and into a path on srv
         raise SystemExit("id: латиница, цифры, _ и - (до 64), не index")
     return remote(a.cmd, getattr(a, "id", ""))
 

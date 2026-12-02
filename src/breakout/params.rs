@@ -1,13 +1,13 @@
-//! Конфиг варианта П-42 (§5.2): база = правила витрины; вариант = база + переопределения `ключ=значение`.
+//! Config of a П-42 variant (§5.2): base = the showcase rules; variant = base + `ключ=значение` overrides.
 //!
-//! Ссылки `§N` / `§13.N` в коде — разделы протокола П-42 в летописи (TK-646): `python tools/chron.py psec show <раздел>`;
-//! `docs/research/P-42-level-breakout.md` — заглушка.
+//! References `§N` / `§13.N` in the code are the sections of the П-42 protocol in the Chronicle (TK-646): `python tools/chron.py psec show <раздел>`;
+//! `docs/research/P-42-level-breakout.md` is a stub.
 //!
-//! Ключи (единица, раздел, допустимое, подсказка) — `keys.tsv`, наборы — `presets.json`; печать — `alpha breakout keys --json`
-//! (`graph/keys.rs`, TK-804). Единица ключа в строке варианта — поле `unit` таблицы; хранение: проценты — тысячные доли
-//! процента (`*_pm`: 0,3 % = 300), кратные NATR и доли — тысячные (`*_m`: `nr=0.7` = 700), часы — минуты (`fh`, `hr`, `hw`),
-//! обороты — единицы кэша (1e-5 котируемой валюты; ключ — млн $). Ввод строгий (TK-804, D7): беззнаковый ключ < 0, дробный
-//! или больше своего типа, флаг не 0/1 — ошибка, не тихое округление. Строка варианта: `<id> ключ=значение ключ=значение…`.
+//! Keys (unit, section, allowed values, hint) — `keys.tsv`, presets — `presets.json`; printed by `alpha breakout keys --json`
+//! (`graph/keys.rs`, TK-804). The key's unit in the variant line is the `unit` field of the table; storage: percents are thousandths
+//! of a percent (`*_pm`: 0.3 % = 300), NATR multiples and shares are thousandths (`*_m`: `nr=0.7` = 700), hours are minutes (`fh`, `hr`, `hw`),
+//! turnovers are cache units (1e-5 of the quote currency; the key is in M $). Input is strict (TK-804, D7): an unsigned key < 0, a fractional one
+//! or one larger than its type, a flag not 0/1 — an error, not a silent rounding. Variant line: `<id> ключ=значение ключ=значение…`.
 
 use super::data::{ColSpec, NATR_PERIODS, VOL_COL, VOL_PERIODS};
 use anyhow::{bail, Context, Result};
@@ -20,57 +20,57 @@ pub struct LevelCfg {
     pub n: usize,
     pub tau_pm: i64,
     pub l_days: usize,
-    /// §13.11: уровень умирает от прокола с первого пивота (минутный high/low за ценой > τ; предыстория и
-    /// перепроверка при смене версии цены). Только `breakout tick`.
+    /// §13.11: a level dies from a pierce since the first pivot (a minute high/low beyond the price > τ; the history and
+    /// the re-check on a price-version change). Only `breakout tick`.
     pub pk: bool,
-    /// TK-668 (`lx`): источник уровней — 0 пивоты (как раньше); 1 `D` (вчерашний максимум / минимум суток UTC); 2 `W` (прошлая календарная неделя UTC);
-    /// 3 `P` (центр самой оборотной корзины профиля объёма вчерашних суток). При `lx = 1, 2, 3` уровни строятся только из источника по закрытым часовым барам
-    /// (`k`, `d`, `n_bounce`, `tau`-группировка, `l_days` не действуют), правило «свежий уровень» (`fh/fk/fm/fb`) не действует. Только `breakout tick`.
-    /// TK-697 D № 1: 4 — наклонная линия (`levels::build_line_levels`) по `lk` последним разворотам стороны (разворот — как у `lx = 0`: ключи `k`, `d`, свечи `tf` 30 / 60 / 240;
-    /// `n_bounce`, `tau`, `l_days` не действуют, давность — `ld`), наклон против пробоя, предел наклона `lsl`; «свежий уровень» не действует.
+    /// TK-668 (`lx`): level source — 0 pivots (as before); 1 `D` (yesterday's high / low of the day UTC); 2 `W` (the last calendar UTC week);
+    /// 3 `P` (the centre of the highest-turnover bin of the volume profile of yesterday). With `lx = 1, 2, 3` levels are built only from the source over closed hourly bars
+    /// (`k`, `d`, `n_bounce`, the `tau` grouping, `l_days` do not apply), the «fresh level» rule (`fh/fk/fm/fb`) does not apply. Only `breakout tick`.
+    /// TK-697 D № 1: 4 — a sloped line (`levels::build_line_levels`) over the `lk` latest reversals of the side (a reversal — as for `lx = 0`: keys `k`, `d`, candles `tf` 30 / 60 / 240;
+    /// `n_bounce`, `tau`, `l_days` do not apply, the age limit — `ld`), the slope against the breakout, the slope limit `lsl`; the «fresh level» does not apply.
     pub lx: u8,
-    /// TK-668 (`lw`): для `lx = 2` — дни от начала сетки до первого понедельника окна (0…6); задаёт драйвер по дате `T0`.
+    /// TK-668 (`lw`): for `lx = 2` — days from the grid start to the first Monday of the window (0…6); set by the driver from the date `T0`.
     pub lw: usize,
-    /// TK-697 D № 1 (`lk`): для `lx = 4` — число последних подтверждённых разворотов стороны, через которые идёт линия (2…8; 0 — не задано, при `lx ≠ 4` только 0).
+    /// TK-697 D № 1 (`lk`): for `lx = 4` — the number of the latest confirmed reversals of the side through which the line runs (2…8; 0 — not set, with `lx ≠ 4` only 0).
     pub lk: usize,
-    /// TK-697 D № 1 (`ld`): для `lx = 4` — давность старшей точки линии, сутки (1…30): линия живёт, пока возраст старшей точки ≤ `ld` суток (0 — не задано, при `lx ≠ 4` только 0).
+    /// TK-697 D № 1 (`ld`): for `lx = 4` — the age limit of the oldest point of the line, days (1…30): the line lives while the age of the oldest point ≤ `ld` days (0 — not set, with `lx ≠ 4` only 0).
     pub ld: usize,
-    /// TK-697 D № 1 (`lsl`): для `lx = 4` — предел наклона линии, NATR60 ×1000 в час (0 — без предела); мерится один раз, при рождении линии.
+    /// TK-697 D № 1 (`lsl`): for `lx = 4` — the slope limit of the line, NATR60 ×1000 per hour (0 — no limit); measured once, at the birth of the line.
     pub lsl_m: i64,
-    /// TK-747 (`lm`, В-194, В-197, «модель без средних уровней», слово владельца «уходим от среднего», «не дальний, ближний»): 0 — как раньше (цена уровня — среднее цен пивотов, `tau` от среднего);
-    /// 1 — среднего нет нигде: цена уровня — БЛИЖНИЙ к цене пивот сетапа (шорт — самый высокий из минимумов, лонг — самый низкий из максимумов), допуск `tau` группы (рождение, присоединение
-    /// пивота) мерится от цены этого пивота; прочие члены лежат дальше по ходу пробоя и остаются со своей ценой (журнал `--keep-orders`, роль `touch`). Убийцы «закрытие за ценой» и `pk` считаются
-    /// с бара пивота, давшего цену уровня. Только `breakout tick`, только `lx = 0`.
+    /// TK-747 (`lm`, В-194, В-197, «model without average levels», owner's word «уходим от среднего», «не дальний, ближний»): 0 — as before (the level price is the average of the pivot prices, `tau` from the average);
+    /// 1 — there is no average anywhere: the level price is the pivot of the setup NEAREST to the price (short — the highest of the minima, long — the lowest of the maxima), the `tau` tolerance of the group (birth, joining
+    /// of a pivot) is measured from the price of this pivot; the other members lie farther along the breakout and keep their own price (the `--keep-orders` log, role `touch`). The killers «close beyond the price» and `pk` are counted
+    /// from the bar of the pivot that gave the level price. Only `breakout tick`, only `lx = 0`.
     pub lm: u8,
-    /// TK-747 (`lz`, В-194, В-196, «закол»): уровень ровно из двух пивотов, где более поздний пивот дальше раннего по ходу пробоя (шорт — ниже минимум, лонг — выше максимум,
-    /// строго), не рождается — «второй перебивает первый, сценарий отменён». Пивоты остаются свободными: с третьим они дают каскад (≥ 3 пивота), он не отменяется.
-    /// Только при `n_bounce = 2`, только `breakout tick`, только `lx = 0`.
+    /// TK-747 (`lz`, В-194, В-196, «zakol (a stab through the level)»): a level of exactly two pivots, where the later pivot is farther than the earlier one along the breakout (short — a lower minimum, long — a higher maximum,
+    /// strictly), is not born — «второй перебивает первый, сценарий отменён». The pivots stay free: with a third they give a cascade (≥ 3 pivots), which is not cancelled.
+    /// Only with `n_bounce = 2`, only `breakout tick`, only `lx = 0`.
     pub lz: bool,
-    /// TK-747 (`pp`, В-197, «минутный прокол любой, допустимый заход на 1 тик, если не больше 0,05 %»; заменяет `pk` и `pb`): после постановки версии цены уровень убит, как только минута зашла за цену
-    /// дальше допуска — 1 шаг цены, если шаг ≤ 0,05 % цены, иначе 0 (шаг монеты — `Sym::tick`, из цен минуток). Действует на ту же минуту, что и `pk`: уровень запрещён со следующей. Закрытие бара за ценой
-    /// дальше допуска убивает уровень и при построении. Перебития внутри каскада до постановки не в счёт. Несовместим с `pk`. Только `breakout tick`.
+    /// TK-747 (`pp`, В-197, «минутный прокол любой, допустимый заход на 1 тик, если не больше 0,05 %»; replaces `pk` and `pb`): after the price version is set, the level is killed as soon as a minute went beyond the price
+    /// farther than the tolerance — 1 price tick if the tick ≤ 0.05 % of the price, otherwise 0 (the coin tick — `Sym::tick`, from the minute-bar prices). Acts on the same minute as `pk`: the level is forbidden from the next. A bar close beyond the price
+    /// farther than the tolerance kills the level at the construction too. Overshoots inside a cascade before the setting do not count. Incompatible with `pk`. Only `breakout tick`.
     pub pp: bool,
-    /// TK-747 (`li`, В-197, критик 11–18, «целостность сетапа»): при `lm = 1` пивоты сетапа не стареют по `l` суток от старшего; сетап жив, пока цел (основной не проколот, внутренние держатся по часовым закрытиям)
-    /// и пока от подтверждения последнего присоединившегося пивота не прошло `l` суток — на минуте «подтверждение + `l` суток» отмена, без воскрешения. Присоединение пивота перепроверяет `tau` от нового ближнего по всем членам.
-    /// Свободные пивоты стареют `l` суток от подтверждения. Требует `lm = 1`. Только `breakout tick`.
+    /// TK-747 (`li`, В-197, critic 11–18, «setup integrity»): with `lm = 1` the pivots of the setup do not age by `l` days from the oldest; the setup lives while intact (the main is not pierced, the inner ones hold by hourly closes)
+    /// and while `l` days have not passed since the confirmation of the last joined pivot — at the minute «confirmation + `l` days» it is cancelled, with no resurrection. The joining of a pivot re-checks `tau` from the new nearest over all members.
+    /// Free pivots age `l` days from the confirmation. Requires `lm = 1`. Only `breakout tick`.
     pub li: bool,
-    /// TK-747 (`lr`, критик цикла Д3, слово владельца «ненормально только когда основной уровень переколот. внутренние в каскаде могут колоться, но структура каскада должна сохраняться»): при проколе основного
-    /// уровня сценарий отменяется от этого основного, но непроколотые члены (не вышедшие по часовому закрытию) возвращаются в свободные пивоты (возраст — как у свободных, по `li`) и могут войти в сетап
-    /// с новым пивотом; без `lr` отменённый сетап уносит все пивоты. Требует `lm = 1`. Только `breakout tick`.
+    /// TK-747 (`lr`, loop critic Д3, owner's word «ненормально только когда основной уровень переколот. внутренние в каскаде могут колоться, но структура каскада должна сохраняться»): on a pierce of the main
+    /// level the scenario is cancelled from this main, but the unpierced members (those that have not left by an hourly close) return to the free pivots (age — as for the free ones, per `li`) and may enter a setup
+    /// with a new pivot; without `lr` a cancelled setup takes all the pivots with it. Requires `lm = 1`. Only `breakout tick`.
     pub lr: bool,
-    /// TK-751 (`bt`, В-172 «данные как на бирже»): шаг цены для допуска прокола, закола, касания и проторговки — шаг биржи (Binance USD-M), действовавший на минуте (`Sym::tick_at`; файл `tick-sizes.csv`
-    /// рядом с `.b42`, `tools/p42/tk751_binance_ticks.py`), а не НОД цен минуток. Монеты нет в файле — прежний шаг. Выкл. — прежнее побайтно. Только `breakout tick`.
+    /// TK-751 (`bt`, В-172 «data as on the exchange»): the price tick for the tolerance of a pierce, zakol, touch and consolidation is the exchange tick (Binance USD-M) in force at the minute (`Sym::tick_at`; the file `tick-sizes.csv`
+    /// next to `.b42`, `tools/p42/tk751_binance_ticks.py`), not the GCD of the minute-bar prices. A coin absent from the file keeps the previous tick. Off — byte-for-byte as before. Only `breakout tick`.
     pub bt: bool,
-    /// TK-774 (`kd`, владелец 29.11 «почему пивоты строятся сквозь пробитый уровень? не должно было быть сделки»): пивот, который цена пробила (прокол дальше допуска `pierce_tol` или закрытие часового бара за ним), — мёртвая зона:
-    /// группа (новый пивот + свободные), в которую входит пробитый пивот, уровня не рождает — новый пивот на той же цене пробитый уровень не оживляет; каскад с пробитым членом мёртв целиком. Зона мертва `l` суток от минуты пробоя
-    /// (пробитый пивот остаётся в свободных до «пробой + `l` суток», вместо «подтверждение + `l` суток»). Уровень, кончившийся проколом / закрытием основного, оставляет пробитых членов маркерами зоны. Выкл. — прежнее побайтно.
-    /// TK-787 (В-237, владелец 30.11 «у нас не может быть стратегии где первый пивот существует, дальше пробоина и потом второй пивот. нечего отключать просто убери вариант где включается вариант с пробоиной»):
-    /// `0` — база, всегда (прежний `kd = 2`, TK-783): пробитый пивот (тот же признак) только выбрасывается — из свободных
-    /// и из членов живых уровней; в группы не входит и их не отменяет, сетап из свежих пивотов после прокола строится как обычно. Прежний `kd = 0` (пробитый пивот остаётся внутренним членом) убран; `1` — запрет зоны на `l` суток (выше).
-    /// Значение `2` принимается как `0` (старые графы и строки вариантов). База действует при `lm != 0` (статусы пивотов), `kd = 1` требует `lm = 1`. Только `breakout tick`.
+    /// TK-774 (`kd`, owner 29.11 «почему пивоты строятся сквозь пробитый уровень? не должно было быть сделки»): a pivot that the price broke through (a pierce beyond the tolerance `pierce_tol` or a close of an hourly bar beyond it) is a dead zone:
+    /// a group (new pivot + free ones) that contains the broken pivot does not give birth to a level — a new pivot at the same price does not revive the broken level; a cascade with a broken member is dead as a whole. The zone is dead for `l` days from the breakout minute
+    /// (the broken pivot stays among the free ones until «breakout + `l` days», instead of «confirmation + `l` days»). A level that ended with a pierce / a close of the main leaves the broken members as zone markers. Off — byte-for-byte as before.
+    /// TK-787 (В-237, owner 30.11 «у нас не может быть стратегии где первый пивот существует, дальше пробоина и потом второй пивот. нечего отключать просто убери вариант где включается вариант с пробоиной»):
+    /// `0` — the base, always (the former `kd = 2`, TK-783): a broken pivot (the same feature) is only thrown out — from the free ones
+    /// and from the members of live levels; it does not enter groups and does not cancel them, a setup of fresh pivots after the pierce is built as usual. The former `kd = 0` (a broken pivot stays an inner member) is removed; `1` — a ban of the zone for `l` days (above).
+    /// The value `2` is accepted as `0` (old graphs and variant lines). The base acts with `lm != 0` (pivot statuses), `kd = 1` requires `lm = 1`. Only `breakout tick`.
     pub kd: u8,
-    /// TK-776 V3 (`ulsl`, arch-776v3 §3 № 6): источник единицы предела наклона `lsl` (гнездо «Уровни: наклонная · slope»); `None` — NATR60 (как раньше).
-    /// Требует `lx = 4`, `lsl > 0`. Только `breakout tick`.
+    /// TK-776 V3 (`ulsl`, arch-776v3 §3 № 6): the source of the unit of the slope limit `lsl` (slot «Уровни: наклонная · slope»); `None` — NATR60 (as before).
+    /// Requires `lx = 4`, `lsl > 0`. Only `breakout tick`.
     pub ulsl: Option<ColSpec>,
 }
 
@@ -80,7 +80,7 @@ pub struct SigCfg {
     pub natr_p: usize,
     pub natr_min_pm: i64,
     pub t1h_u: i64,
-    /// 0 — фильтра нет.
+    /// 0 — no filter.
     pub t24_u: i64,
     pub track_pm: i64,
     pub e_pm: i64,
@@ -88,150 +88,150 @@ pub struct SigCfg {
     pub f_pm: i64,
     pub r_min: usize,
     pub ban: bool,
-    /// §13.13: подход к уровню с правильной стороны — 0 выкл.; 1 — отвергать сигнал, пришедший в зону сверху (назад по сделкам:
-    /// первая, дошедшая до уровня, решает «сверху», первая ниже зоны — «снизу»); 2 — только пометить (`ws`). Только `breakout tick`.
+    /// §13.13: approach to the level from the right side — 0 off; 1 — reject a signal that came into the zone from above (backward over trades:
+    /// the first one that reached the level decides «from above», the first one below the zone — «from below»); 2 — only mark (`ws`). Only `breakout tick`.
     pub ap: u8,
-    /// §13.13: сделка на уровне или за ним (high ≥ цены версии) убивает уровень со следующей минуты. Только `breakout tick`.
+    /// §13.13: a trade at the level or beyond it (high ≥ the version price) kills the level from the next minute. Only `breakout tick`.
     pub pb: bool,
-    /// §13.14 «свежий уровень», (а): H в минутах — последнее касание уровня не старше H; 0 — (а) выключено. Только `breakout tick`.
+    /// §13.14 «fresh level», (а): H in minutes — the last touch of the level is not older than H; 0 — (а) is off. Only `breakout tick`.
     pub fr_h_min: usize,
-    /// §13.14, (б) «проторговка»: окно K в минутах.
+    /// §13.14, (б) «consolidation»: window K in minutes.
     pub fr_k: usize,
-    /// §13.14, (б): доля K в % — минимум минут закрытия в полосе подхода; 0 — (б) выключено.
+    /// §13.14, (б): share of K in % — the minimum of close minutes in the approach band; 0 — (б) is off.
     pub fr_share: usize,
-    /// §13.14, (б): ширина полосы подхода b в тысячных процента.
+    /// §13.14, (б): width of the approach band b in thousandths of a percent.
     pub fr_b_pm: i64,
-    /// TK-669 (`fg`, «закол прощаем после отката»): X ×1000 NATR (0 — выкл.): минутные убийцы уровня `pk`, `pb`, `ban` в `tick::candidates` приостанавливают уровень, а не
-    /// убивают его; приостановка снимается на первой минуте строго после минуты приостановки, чей low за уровнем ≤ `L − L·NATR[t−1]·X`. Только `breakout tick`.
+    /// TK-669 (`fg`, «закол прощаем после отката»): X ×1000 NATR (0 — off): the minute killers of the level `pk`, `pb`, `ban` in `tick::candidates` suspend the level instead of
+    /// killing it; the suspension is lifted at the first minute strictly after the suspension minute whose low beyond the level ≤ `L − L·NATR[t−1]·X`. Only `breakout tick`.
     pub fg_m: i64,
-    /// TK-832 (`sw`, В-246 «перепробой после закола»): маска случаев, где минутный прокол ближнего уровня (`pp`) не убивает сетап, а открывает окно `swr` (0 — выкл., сетап как у R2):
-    /// 1 = (б) закол ступеней при целом первом (самом раннем) уровне, 2 = (в) закол всего сетапа, 4 = (а) экстремум закола сам стал подтверждённым пивотом. Только `breakout tick`.
+    /// TK-832 (`sw`, В-246 «re-breakout after zakol»): a mask of the cases where a minute pierce of the nearest level (`pp`) does not kill the setup but opens the window `swr` (0 — off, the setup as in R2):
+    /// 1 = (б) zakol of cascade steps while the first (the earliest) level is intact, 2 = (в) zakol of the whole setup, 4 = (а) the zakol extremum itself became a confirmed pivot. Only `breakout tick`.
     pub sw: u8,
-    /// TK-832 (`swr`): срок возврата — закрытие минуты на нашей стороне ближнего уровня не позже `swr` минут от минуты прокола; 60 — по умолчанию.
+    /// TK-832 (`swr`): the return deadline — a minute close on our side of the nearest level no later than `swr` minutes from the pierce minute; 60 — by default.
     pub swr: usize,
-    /// TK-832 (`swd`): наибольшая глубина закола за самый дальний член сетапа, тысячные NATR минуты прокола (2000 = 2 NATR); глубже — сетап мёртв, как сейчас.
+    /// TK-832 (`swd`): the greatest zakol depth beyond the farthest member of the setup, thousandths of the NATR of the pierce minute (2000 = 2 NATR); deeper — the setup is dead, as now.
     pub swd_m: i64,
-    /// TK-832 (`swt`): цена перепробоя — 0 экстремум закола `E`, 1 ближний уровень (зона входа строится от неё).
+    /// TK-832 (`swt`): the re-breakout price — 0 the zakol extremum `E`, 1 the nearest level (the entry zone is built from it).
     pub swt: u8,
-    /// TK-832 (`swf`, PS-1135): 1 — рождённый уровень перепробоя не ждёт свежести `fw` (правило `fw` целиком: ожидание, окно `fx`, касание `ft`, закрытие `fc`, доля `fm`): сигналы — с минуты после возврата (для (а) — с подтверждения пивота); 0 — как в первом заходе.
+    /// TK-832 (`swf`, PS-1135): 1 — the born re-breakout level does not wait for the freshness `fw` (the whole rule `fw`: waiting, window `fx`, touch `ft`, close `fc`, share `fm`): signals — from the minute after the return (for (а) — from the confirmation of the pivot); 0 — as in the first attempt.
     pub swf: u8,
-    /// TK-832 (`swc`, PS-1135): 1 — у рождённого уровня свой счёт сделок (одна сделка на рождённый уровень, сделка по заколотому уровню его не занимает); 0 — общий ключ уровня, как в первом заходе.
+    /// TK-832 (`swc`, PS-1135): 1 — the born level has its own trade count (one trade per born level, a trade on the stabbed level does not occupy it); 0 — the common key of the level, as in the first attempt.
     pub swc: u8,
-    /// TK-832 (`swb`, PS-1136): третий заход — у рождённого уровня пробой `E` есть вход, а не смерть: 1 — стоп `max(H, N) + 1 шаг цены` (`H` — наибольшая цена с возврата, `N` — ближайший к `E` заколотый уровень сетапа), 2 — стоп R2 `s` от `E`; 0 — второй заход (вход на подходе).
+    /// TK-832 (`swb`, PS-1136): the third attempt — for the born level the breakout of `E` is an entry, not a death: 1 — stop `max(H, N) + 1 шаг цены` (`H` — the highest price since the return, `N` — the stabbed level of the setup nearest to `E`), 2 — stop R2 `s` from `E`; 0 — the second attempt (entry on the approach).
     pub swb: u8,
-    /// TK-681 (`nf`): источник фильтра живости пула — 0 NATR `natr_p` (как раньше); 1–8 — коды `vs` (`Sym::vol_for`: NATR 5 / 15 / 30 / 60,
-    /// реализованная волатильность 5 / 15 / 30 / 60 минут); порог — `natr_min`, проценты цены, закрытая минутка `t−1`. Только `breakout tick`.
+    /// TK-681 (`nf`): the source of the pool liveness filter — 0 NATR `natr_p` (as before); 1–8 — codes `vs` (`Sym::vol_for`: NATR 5 / 15 / 30 / 60,
+    /// realized volatility 5 / 15 / 30 / 60 minutes); the threshold — `natr_min`, percent of the price, the closed minute bar `t−1`. Only `breakout tick`.
     pub nf: u8,
-    /// TK-681 (`ev`): зона входа от волатильности — источник `V` (коды `vs`; 0 — выкл., зона = `e`): `e = clamp(ea·V[t−1], el, eh)`, затем как раньше
-    /// `min(e, track)`; нет значения `V` — кандидата нет. Только `breakout tick`.
+    /// TK-681 (`ev`): the entry zone from volatility — the source `V` (codes `vs`; 0 — off, zone = `e`): `e = clamp(ea·V[t−1], el, eh)`, then as before
+    /// `min(e, track)`; no value of `V` — no candidate. Only `breakout tick`.
     pub ev: u8,
-    /// TK-681 (`ea`): коэффициент `k` при `V`, ×1000.
+    /// TK-681 (`ea`): the coefficient `k` at `V`, ×1000.
     pub ea_m: i64,
-    /// TK-681 (`el`, `eh`): зажим зоны входа, тысячные процента (по умолчанию 0,05 % и 1 %).
+    /// TK-681 (`el`, `eh`): the clamp of the entry zone, thousandths of a percent (defaults 0.05 % and 1 %).
     pub el_pm: i64,
     pub eh_pm: i64,
-    /// TK-738 (`vx`): потолок `V` = RV60 (реализованная волатильность 60 минут, код `vs = 8`) закрытой минутки `t−1`, тысячные процента цены (как `natr_min`);
-    /// сигнал с `V > vx` кандидата не даёт, нет значения `V` — кандидата нет; 0 — выкл. Только `breakout tick`.
+    /// TK-738 (`vx`): the cap of `V` = RV60 (realized volatility of 60 minutes, code `vs = 8`) of the closed minute bar `t−1`, thousandths of a percent of the price (as `natr_min`);
+    /// a signal with `V > vx` gives no candidate, no value of `V` — no candidate; 0 — off. Only `breakout tick`.
     pub vx_pm: i64,
-    /// TK-738 (`hr`, `hw`): окно часа UTC сигнальной минуты `t`: начало `hr` и ширина `hw`, в минутах суток (ключи — часы, дробные можно); минута `m = t mod 1440`
-    /// проходит, если `(m − hr) mod 1440 < hw` (окно заворачивается через сутки); `hw = 0` — выкл., `hw ≥ 1440` — окно на все сутки (проходит всё). Только `breakout tick`.
+    /// TK-738 (`hr`, `hw`): the UTC hour window of the signal minute `t`: the start `hr` and the width `hw`, in minutes of the day (the keys are hours, fractions allowed); minute `m = t mod 1440`
+    /// passes if `(m − hr) mod 1440 < hw` (the window wraps around the day); `hw = 0` — off, `hw ≥ 1440` — the window covers the whole day (everything passes). Only `breakout tick`.
     pub hr_min: i64,
     pub hw_min: i64,
-    /// TK-747 (`fw`, В-195, В-196, свежесть по владельцу): минуты — 0 выкл.; при `fw > 0` вместо (а) / (б) §13.14 действует правило владельца: вход на минуте `t` допускается, только если
-    /// (1) от самого пивота (минута экстремума последнего присоединившегося пивота версии цены, `Level::ext_at`, TK-787; владелец 30.11: «мы не считаем от подтверждения») прошло не меньше `fw` минут, а раньше подтверждения (`Level::fresh_at`) входа нет; (2) проторговка: в закрытых минутах `[max(постановка, t − fk), t)` не меньше
-    /// `fm` % закрытий строго ниже уровня и не дальше `fb` % от него, и ни одного закрытия на уровне или за ним; (3) после постановки было касание — минута `[постановка, t)` с high не ниже `уровень − допуск прокола` (1 шаг цены, если он ≤ 0,05 %).
-    /// Требует `fm > 0`, `fh = 0` ((а) «касание за 4 ч» выкл.), `fw ≤ fk`. Уровни источника (`lx ≠ 0`) допущены всегда. Только `breakout tick`.
+    /// TK-747 (`fw`, В-195, В-196, owner freshness): minutes — 0 off; with `fw > 0` the owner's rule acts instead of (а) / (б) §13.14: an entry at minute `t` is allowed only if
+    /// (1) from the pivot itself (the extremum minute of the last joined pivot of the price version, `Level::ext_at`, TK-787; owner 30.11: «мы не считаем от подтверждения») at least `fw` minutes have passed, and before the confirmation (`Level::fresh_at`) there is no entry; (2) consolidation: in the closed minutes `[max(постановка, t − fk), t)` at least
+    /// `fm` % of the closes are strictly below the level and not farther than `fb` % from it, and not a single close at the level or beyond it; (3) after the setting there was a touch — a minute `[постановка, t)` with a high not below `уровень − допуск прокола` (1 price tick if it is ≤ 0.05 %).
+    /// Requires `fm > 0`, `fh = 0` ((а) «touch within 4 h» is off), `fw ≤ fk`. Source levels (`lx ≠ 0`) are always allowed. Only `breakout tick`.
     pub fw_min: usize,
-    /// TK-747 (`ft`, часть `fw`, критик цикла Д1, В-197 «касание свежего уровня» = новый уровень, который «заметил» старые): 1 — как раньше (касание после постановки: high не ниже `уровень − допуск прокола`
-    /// в `[max(постановка, t − fk), t)`); 2 — полоса `τ` вместо шага цены и касание в любой минуте `[постановка, t)`; 0 — отдельного касания нет (касание — присоединение нового пивота к сетапу, оно уже даёт постановку).
-    /// Действует при `fw > 0`.
+    /// TK-747 (`ft`, part of `fw`, loop critic Д1, В-197 «touch of a fresh level» = a new level that «noticed» the old ones): 1 — as before (a touch after the setting: a high not below `уровень − допуск прокола`
+    /// in `[max(постановка, t − fk), t)`); 2 — the band `τ` instead of the price tick, and a touch in any minute `[постановка, t)`; 0 — no separate touch (a touch is the joining of a new pivot to the setup, which already gives the setting).
+    /// Acts with `fw > 0`.
     pub ft: u8,
-    /// TK-747 (`fc`, часть `fw`): запрет закрытия у уровня в окне `[t − fk, t)` — 1 как раньше (ни одного закрытия на уровне и за ним); 2 — только закрытие дальше `уровень + допуск прокола`; 0 — выкл. Действует при `fw > 0`.
+    /// TK-747 (`fc`, part of `fw`): a ban on a close near the level in the window `[t − fk, t)` — 1 as before (not a single close at the level and beyond it); 2 — only a close farther than `уровень + допуск прокола`; 0 — off. Acts with `fw > 0`.
     pub fc: u8,
-    /// TK-768 (`fx`, владелец 29.11 «ОТ 30 минут и ДО 5 часов»): максимум минут от пивота (минута экстремума последнего присоединившегося пивота, `Level::ext_at`; TK-787 — не от подтверждения) до минуты входа; 0 — выкл.
-    /// Вход на минуте `t` с `t > экстремум + fx` отвергается; уровень для этого пивота мёртв, снова допускается только после нового пивота (новая постановка). `fw` — минимум, `fx` — максимум; требует `fw > 0`, `fx ≥ fw`. Только `breakout tick`.
+    /// TK-768 (`fx`, owner 29.11 «ОТ 30 минут и ДО 5 часов»): the maximum minutes from the pivot (the extremum minute of the last joined pivot, `Level::ext_at`; TK-787 — not from the confirmation) to the entry minute; 0 — off.
+    /// An entry at minute `t` with `t > экстремум + fx` is rejected; the level for this pivot is dead, it is allowed again only after a new pivot (a new setting). `fw` is the minimum, `fx` the maximum; requires `fw > 0`, `fx ≥ fw`. Only `breakout tick`.
     pub fx_min: usize,
-    /// TK-756 (`nq`, сжатие NATR вместо абсолютного порога): 0 — выкл. (по умолчанию); 1 — `r24`/`r72`: `r = ATR30(t−1) / ATR базы` (база `nb` минут, кончается за 30 минут до `t`);
-    /// 2 — `rlife`: `r = ATR30(t−1) / ATR30(t_set−1)`, `t_set` — постановка версии цены уровня (`Level::fresh_at`). Правило «монеты» = `r ≤ nr` и `NATR ≥ natr_min`. Только `breakout tick`.
+    /// TK-756 (`nq`, NATR squeeze instead of an absolute threshold): 0 — off (default); 1 — `r24`/`r72`: `r = ATR30(t−1) / ATR базы` (the base of `nb` minutes, ends 30 minutes before `t`);
+    /// 2 — `rlife`: `r = ATR30(t−1) / ATR30(t_set−1)`, `t_set` — the setting of the level's price version (`Level::fresh_at`). The «coin» rule = `r ≤ nr` and `NATR ≥ natr_min`. Only `breakout tick`.
     pub nq: u8,
-    /// TK-756 (`nr`): порог `R` ×1000 (`r ≤ nr`, `r ×1000` — с округлением вниз); при `nq > 0` обязателен, иначе 0.
+    /// TK-756 (`nr`): the threshold `R` ×1000 (`r ≤ nr`, `r ×1000` — rounded down); mandatory with `nq > 0`, otherwise 0.
     pub nr_m: i64,
-    /// TK-756 (`nb`): длина базы в минутах при `nq = 1`: 1440 (по умолчанию) или 4320.
+    /// TK-756 (`nb`): the length of the base in minutes with `nq = 1`: 1440 (default) or 4320.
     pub nb: usize,
-    /// TK-761 (`fq`, В-233 «проторговка у уровней длиной минимум 30 минут … от пробойных уровней она не должна отрываться далеко»): минуты, 0 — выкл.
-    /// Вход на минуте `t` допускается, только если последние `fq` минут с данными перед `t` (кончаются минутой `t − 1`) все не раньше постановки версии цены
-    /// (`Level::fresh_at`) и каждое их закрытие на нашей стороне уровня (не за ним: `s·c ≤ lp`) и не дальше `fqb` от него. Пустые минуты не считаются и цепь не рвут.
-    /// Длиннее — можно; закрытие за уровнем обнуляет цепь; закрытие на нашей стороне дальше `fqb` после постановки (отрыв; владелец 29.11 «если цена ушла выше 2% то все»)
-    /// убивает уровень навсегда, со следующей минуты. Уровни источника (`lx ≠ 0`) допущены всегда. Только `breakout tick`.
+    /// TK-761 (`fq`, В-233 «проторговка у уровней длиной минимум 30 минут … от пробойных уровней она не должна отрываться далеко»): minutes, 0 — off.
+    /// An entry at minute `t` is allowed only if the last `fq` minutes with data before `t` (ending with minute `t − 1`) are all not earlier than the setting of the price version
+    /// (`Level::fresh_at`) and each of their closes is on our side of the level (not beyond it: `s·c ≤ lp`) and not farther than `fqb` from it. Empty minutes are not counted and do not break the chain.
+    /// Longer is allowed; a close beyond the level resets the chain; a close on our side farther than `fqb` after the setting (a break-away; owner 29.11 «если цена ушла выше 2% то все»)
+    /// kills the level for good, from the next minute. Source levels (`lx ≠ 0`) are always allowed. Only `breakout tick`.
     pub fq_min: usize,
-    /// TK-761 (`fqb`): ширина полосы проторговки `fq`, тысячные процента цены уровня; при `fq > 0` обязательна (> 0).
+    /// TK-761 (`fqb`): the width of the `fq` consolidation band, thousandths of a percent of the level price; mandatory (> 0) with `fq > 0`.
     pub fq_b_pm: i64,
-    /// TK-761 (`ra`, В-233 «резкий подход»): порог, тысячные процента, 0 — выкл.: кандидат минуты `t` отвергается, если `(c(t−1)/c(t−1−raw) − 1)` в сторону уровня
-    /// (лонг — рост, шорт — падение) ≥ `ra`. Закрытие пустой минуты — последнее закрытие с данными не раньше 60 минут; значения нет — не отвергается. Только `breakout tick`.
+    /// TK-761 (`ra`, В-233 «sharp approach»): the threshold, thousandths of a percent, 0 — off: the candidate of minute `t` is rejected if `(c(t−1)/c(t−1−raw) − 1)` toward the level
+    /// (long — a rise, short — a fall) ≥ `ra`. The close of an empty minute is the last close with data not earlier than 60 minutes; no value — not rejected. Only `breakout tick`.
     pub ra_pm: i64,
-    /// TK-761 (`raw`): окно резкого подхода, минуты; при `ra > 0` обязательно (> 0). `raw > 0` при `ra = 0` — отбора нет, только печать подхода в `setup.csv`.
+    /// TK-761 (`raw`): the window of the sharp approach, minutes; mandatory (> 0) with `ra > 0`. `raw > 0` with `ra = 0` — no filtering, only the approach print in `setup.csv`.
     pub ra_w: usize,
-    /// TK-773b (`jw`, В-235 «попытка найти наклонную линию и в нее пихнуть треть»): доля линии, % ставки; 0 — выкл. При `jw > 0` фаза 1 строит наклонную линию
-    /// на минутках (пивоты `jk`, точки не ближе `jg` мин, старшая не старше `ja` мин, наклон ≤ `jx` %/ч, линия дальше зоны и ближе `jd` % от уровня)
-    /// и выдаёт сигнал линии — первую сделку за линией (`TSig::lx`). Только `breakout tick`.
+    /// TK-773b (`jw`, В-235 «попытка найти наклонную линию и в нее пихнуть треть»): the share of the line, % of the stake; 0 — off. With `jw > 0` phase 1 builds a sloped line
+    /// on minute bars (pivots `jk`, points not closer than `jg` min, the oldest not older than `ja` min, slope ≤ `jx` %/h, the line farther than the zone and closer than `jd` % to the level)
+    /// and emits the line signal — the first trade beyond the line (`TSig::lx`). Only `breakout tick`.
     pub jw_pct: i64,
     pub jk: usize,
     pub jg_min: usize,
     pub ja_min: usize,
-    /// Тысячные процента в час / тысячные процента цены уровня.
+    /// Thousandths of a percent per hour / thousandths of a percent of the level price.
     pub jx_pm: i64,
     pub jd_pm: i64,
-    /// TK-813 (`jt`, владелец 01.12 «можно поразвивать наклонку»): линия по `jt`-минутным барам (1 — минутки, прежний путь); пивоты — на барах
-    /// (полуширина `jk` баров), точки — минута экстремума бара, `jg`, `ja` — в минутах, срабатывание — минутка за линией. Только при `jw > 0` или `pl = 1`.
+    /// TK-813 (`jt`, owner 01.12 «можно поразвивать наклонку»): the line over `jt`-minute bars (1 — minute bars, the previous path); pivots — on bars
+    /// (half-width `jk` bars), points — the extremum minute of the bar, `jg`, `ja` — in minutes, the trigger — a minute bar beyond the line. Only with `jw > 0` or `pl = 1`.
     pub jt: usize,
-    /// TK-814 (`jv`, владелец 01.12 «отрабатывать ее там где она есть в хорошем виде»): пробой линии на объёме — оборот 15 мин до минуты пробоя
-    /// ≥ `jv` % среднего поминутного за 1 425 мин до них × 15; не прошёл — сигнала линии нет, уровень торгуется зоной `e`. 0 — выкл. Только при `jw > 0` или `pl = 1`.
+    /// TK-814 (`jv`, owner 01.12 «отрабатывать ее там где она есть в хорошем виде»): a line breakout on volume — the turnover of 15 min before the breakout minute
+    /// ≥ `jv` % of the average per-minute turnover over the 1 425 min before them × 15; failed — no line signal, the level is traded by the zone `e`. 0 — off. Only with `jw > 0` or `pl = 1`.
     pub jv_pct: i64,
-    /// TK-814 (`jn`): линия на пробое не моложе `jn` минут (`t − P1`); иначе — как `jv`. 0 — выкл.
+    /// TK-814 (`jn`): the line at the breakout is not younger than `jn` minutes (`t − P1`); otherwise — as `jv`. 0 — off.
     pub jn_min: usize,
-    /// TK-808 (`pl`, владелец 01.12 «нужно подумать над размещением первой пачки внутри проторговки»): место первой пачки — 0 выкл. (зона `e`),
-    /// 1 наклонная линия (`jk`…`jd`, полоса от края `e2`), 2 доля высоты проторговки (`pf`), 3 POC проторговки по сделкам (`pv`). Требует `e2 > 0`. Только `breakout tick`.
+    /// TK-808 (`pl`, owner 01.12 «нужно подумать над размещением первой пачки внутри проторговки»): the place of the first lot — 0 off (zone `e`),
+    /// 1 a sloped line (`jk`…`jd`, the band from the edge `e2`), 2 a share of the consolidation height (`pf`), 3 the POC of the consolidation by trades (`pv`). Requires `e2 > 0`. Only `breakout tick`.
     pub pl: u8,
-    /// TK-808 (`pn`): проторговка не короче, минут с данными (`pl = 2, 3`).
+    /// TK-808 (`pn`): the consolidation is not shorter than, minutes with data (`pl = 2, 3`).
     pub pn_min: usize,
-    /// TK-808 (`ph`): полоса проторговки над уровнем, тысячные процента цены уровня (`pl = 2, 3`).
+    /// TK-808 (`ph`): the consolidation band above the level, thousandths of a percent of the level price (`pl = 2, 3`).
     pub ph_pm: i64,
-    /// TK-808 (`pf`): порог первой пачки — доля высоты проторговки от уровня, % (`pl = 2`).
+    /// TK-808 (`pf`): the threshold of the first lot — a share of the consolidation height from the level, % (`pl = 2`).
     pub pf_pct: i64,
-    /// TK-808 (`pv`): ширина корзины профиля объёма, тысячные процента цены уровня (`pl = 3`).
+    /// TK-808 (`pv`): the width of the volume-profile bin, thousandths of a percent of the level price (`pl = 3`).
     pub pv_pm: i64,
-    /// TK-808 (`pz`): минута без годного порога — 0 кандидата нет, 1 зона `e` (`pl > 0`).
+    /// TK-808 (`pz`): a minute without a usable threshold — 0 no candidate, 1 zone `e` (`pl > 0`).
     pub pz: u8,
-    /// TK-808: второй вход `e2` (тысячные процента) при `pl > 0` — первая пачка дальше второй (полоса линии `pl = 1`, годность порога); 0 при `pl = 0`.
+    /// TK-808: the second entry `e2` (thousandths of a percent) with `pl > 0` — the first lot is farther than the second (the line band `pl = 1`, the validity of the threshold); 0 with `pl = 0`.
     pub pe2_pm: i64,
-    /// TK-811 (`kc`, владелец 28.11 «если в сетапе закалываются каскады - признак слабого пробоя»): заколото ступеней каскада под уровнем не меньше `kc` — слабый пробой; 0 — выкл.
-    /// Ступени, закол, полоса — `weak.rs`. Только `breakout tick`.
+    /// TK-811 (`kc`, owner 28.11 «если в сетапе закалываются каскады - признак слабого пробоя»): the number of cascade steps stabbed below the level is not less than `kc` — a weak breakout; 0 — off.
+    /// Steps, zakol, band — `weak.rs`. Only `breakout tick`.
     pub kc: u8,
-    /// TK-811 (`kl`, `kh`): полоса ступеней каскада под уровнем, тысячные процента цены уровня (`kc > 0`).
+    /// TK-811 (`kl`, `kh`): the band of the cascade steps below the level, thousandths of a percent of the level price (`kc > 0`).
     pub kl_pm: i64,
     pub kh_pm: i64,
-    /// TK-811 (`kk`): полуширина пивота ступени, минут (`kc > 0`).
+    /// TK-811 (`kk`): the half-width of the pivot of a step, minutes (`kc > 0`).
     pub kk: usize,
-    /// TK-811 (`kt`): закол — прокол ступени не меньше, тысячные процента (не меньше шага цены; `kc > 0`).
+    /// TK-811 (`kt`): zakol — the pierce of a step is not less than, thousandths of a percent (not less than the price tick; `kc > 0`).
     pub kt_pm: i64,
-    /// TK-811 (`kw`): заколы учитываются за последние `kw` минут (`kc > 0`).
+    /// TK-811 (`kw`): zakols are counted over the last `kw` minutes (`kc > 0`).
     pub kw_min: usize,
-    /// TK-811 (`ov`, владелец 28.11 «заход объема с ростом монеты трендовым, остановка для формирования пробоя и продолжение»): оборот ноги на минуту к обороту суток перед ней
-    /// не меньше `ov` (×1000), иначе слабый пробой; 0 — выкл. Только `breakout tick`.
+    /// TK-811 (`ov`, owner 28.11 «заход объема с ростом монеты трендовым, остановка для формирования пробоя и продолжение»): the turnover of the leg per minute to the turnover of the day before it
+    /// is not less than `ov` (×1000), otherwise a weak breakout; 0 — off. Only `breakout tick`.
     pub ov_m: i64,
-    /// TK-811 (`ow`, `ob`): нога — `ow` минут, кончилась за `ob` минут до сигнала (`ov > 0`).
+    /// TK-811 (`ow`, `ob`): the leg — `ow` minutes, ended `ob` minutes before the signal (`ov > 0`).
     pub ow_min: usize,
     pub ob_min: usize,
-    /// TK-811 (`om`): ход ноги к уровню не меньше, тысячные процента; 0 — без условия (`ov > 0`).
+    /// TK-811 (`om`): the move of the leg toward the level is not less than, thousandths of a percent; 0 — no condition (`ov > 0`).
     pub om_pm: i64,
-    /// TK-811 (`wm`): слабый пробой — 1 пропуск минуты-кандидата, 2 пометка (`weak` в `detail.jsonl` и журнале заявок, сделки прежние).
+    /// TK-811 (`wm`): weak breakout — 1 skip the candidate minute, 2 mark (`weak` in `detail.jsonl` and in the order log, the trades as before).
     pub wm: u8,
-    /// TK-776 V1 (`ug`, arch-776v3 §4.3): единица живости — источник `vol` фильтра живости (`natr_min`, порог как раньше), раннего выхода «нет ряда»,
-    /// `fg` и столбца NATR `sigsx.csv`; `None` — NATR `natr_p` (как раньше). Несовместим с `nf ≠ 0`. Только `breakout tick`.
+    /// TK-776 V1 (`ug`, arch-776v3 §4.3): the liveness unit — the `vol` source of the liveness filter (`natr_min`, the threshold as before), of the early exit «no series»,
+    /// `fg` and of the NATR column of `sigsx.csv`; `None` — NATR `natr_p` (as before). Incompatible with `nf ≠ 0`. Only `breakout tick`.
     pub ug: Option<ColSpec>,
-    /// TK-776 V3: источник зоны входа `ev` не из кодов 1…8 (тогда `ev = VOL_COL`); `None` — код `ev`.
+    /// TK-776 V3: the source of the entry zone `ev` not from the codes 1…8 (then `ev = VOL_COL`); `None` — the code `ev`.
     pub evc: Option<ColSpec>,
-    /// TK-776 V3 (`uvx`): источник потолка `vx` (гнездо «Потолок волатильности · mera»); `None` — RV60 (как раньше). Требует `vx > 0`.
+    /// TK-776 V3 (`uvx`): the source of the cap `vx` (slot «Потолок волатильности · mera»); `None` — RV60 (as before). Requires `vx > 0`.
     pub uvx: Option<ColSpec>,
 }
 
@@ -247,239 +247,239 @@ pub struct ExitCfg {
     pub r_m: i64,
     pub s_pm: i64,
     pub slip_bps: i64,
-    /// Лучший порядок внутри минутки (справочно, не для вердикта).
+    /// The best order within the minute bar (for reference, not for a verdict).
     pub best_order: bool,
-    /// Задержка входа, мс (только шаг B по сделкам; 1м-счёт её не использует).
+    /// Entry latency, ms (only step B by trades; the 1m run does not use it).
     pub lat_ms: i64,
-    /// Задержка исполнения выхода по стопу/трейлу/безубытку, мс (§13.6, справочно): выход — по первой сделке не раньше
-    /// срабатывания + задержка; тейки остаются лимитками. 0 — выход на сделке срабатывания (как в §13.2).
+    /// Execution latency of an exit by stop/trail/breakeven, ms (§13.6, for reference): the exit — at the first trade not earlier than
+    /// the trigger + latency; takes remain limit orders. 0 — the exit at the trigger trade (as in §13.2).
     pub lat_exit_ms: i64,
-    /// §13.12: перекос цены лестницы тейков — ступень i стоит на `t_low + (t_high − t_low)·(i/(n−1))^γ` (γ ×1000; 1000 — равные шаги).
-    /// Только `breakout tick`.
+    /// §13.12: skew of the take-ladder price — step i stands at `t_low + (t_high − t_low)·(i/(n−1))^γ` (γ ×1000; 1000 — equal steps).
+    /// Only `breakout tick`.
     pub tp_gamma_m: i64,
-    /// §13.12: перекос объёма — вес ступени ∝ `1 + κ·i/(n−1)` (κ ×1000; 0 — равные доли); сумма долей остаётся q. Только `breakout tick`.
+    /// §13.12: volume skew — the weight of a step ∝ `1 + κ·i/(n−1)` (κ ×1000; 0 — equal shares); the sum of the shares stays q. Only `breakout tick`.
     pub tp_kappa_m: i64,
-    /// §13.12: источник NATR выхода: 0 — закрытая минутка t−1 (30 баров до сигнальной, §13.2); 1 — включая сигнальную минуту t
-    /// (заглядывание вперёд, справочно). Только `breakout tick`.
+    /// §13.12: the source of the exit NATR: 0 — the closed minute bar t−1 (30 bars before the signal one, §13.2); 1 — including the signal minute t
+    /// (look-ahead, for reference). Only `breakout tick`.
     pub natr_src: u8,
-    /// §13.16: вход по ленте «как на момент сигнала + `lat`»: W, мс — максимальный возраст последней сделки стороны; 0 — прежний вход
-    /// (следующая сделка стороны после `сигнал + lat`). Только `breakout tick`.
+    /// §13.16: entry by the tape «as at the moment of the signal + `lat`»: W, ms — the maximum age of the last trade of the side; 0 — the previous entry
+    /// (the next trade of the side after `сигнал + lat`). Only `breakout tick`.
     pub ent_w_ms: i64,
-    /// §13.16: допустимый перелёт цены-заменителя за уровень, бп (0 — строго за уровнем отвергается). Действует при `ent_w_ms > 0`.
+    /// §13.16: the allowed overshoot of the substitute price beyond the level, bps (0 — strictly beyond the level is rejected). Acts with `ent_w_ms > 0`.
     pub ent_x_bp: i64,
-    /// §13.19 (`ls`): стоп за дальним краем зоны + k·NATR (k ×1000; 0 — выкл): `max(e − S%, min(e, P_far) − nat(k))`. Только `breakout tick`.
+    /// §13.19 (`ls`): the stop beyond the far edge of the zone + k·NATR (k ×1000; 0 — off): `max(e − S%, min(e, P_far) − nat(k))`. Only `breakout tick`.
     pub ls_m: i64,
-    /// §13.19 (`tt`): выход по времени — T мин от первого «пересекли»; 0 — выкл.
+    /// §13.19 (`tt`): the exit by time — T min from the first «crossed»; 0 — off.
     pub tx_min: i64,
-    /// §13.19 (`tb`): «пробой» глубиной X (тысячные процента от уровня) отменяет выход по времени.
+    /// §13.19 (`tb`): a «breakout» of depth X (thousandths of a percent of the level) cancels the exit by time.
     pub tx_x_pm: i64,
-    /// §13.19 (`rf`): выход при возврате — глубина f (тысячные процента от уровня); 0 — выкл.
+    /// §13.19 (`rf`): the exit on return — depth f (thousandths of a percent of the level); 0 — off.
     pub rt_f_pm: i64,
-    /// §13.19 (`rs`): длительность возврата, с.
+    /// §13.19 (`rs`): the duration of the return, s.
     pub rt_s: i64,
-    /// §13.19 (`bm`): безубыток — 0 как раньше; 1 выкл; 2 после 2-го тейка; 3 за уровнем.
+    /// §13.19 (`bm`): breakeven — 0 as before; 1 off; 2 after the 2nd take; 3 beyond the level.
     pub be_mode: u8,
-    /// §13.19 (`e2`): второй вход 50/50 при подходе к уровню ближе d (тысячные процента от уровня); 0 — выкл. Требует `ew > 0`.
+    /// §13.19 (`e2`): the second entry 50/50 when approaching the level closer than d (thousandths of a percent of the level); 0 — off. Requires `ew > 0`.
     pub e2_pm: i64,
-    /// §13.21 (`sn`): стоп в NATR — k0 ×1000 (0 — выкл.): `d = clamp(k0·NATR·g, 0,5 %, S_жёсткий)`, стоп = цена входа лота ∓ `d`; NATR — закрытая
-    /// минутка `t−1`, заморожен на входе. Только `breakout tick`.
+    /// §13.21 (`sn`): the stop in NATR — k0 ×1000 (0 — off): `d = clamp(k0·NATR·g, 0,5 %, S_жёсткий)`, stop = the entry price of the lot ∓ `d`; NATR — the closed
+    /// minute bar `t−1`, frozen at the entry. Only `breakout tick`.
     pub sn_m: i64,
-    /// §13.21 (`sg`): семейство множителя `g` — 0 константа (`g = 1`); 1 линейно по времени удержания (`g = 1 + β·Δt_ч`, пересчёт на каждой сделке);
-    /// 2 геометрически по числу исполненных тейков `j` (`g = ρ^j`); 3 шаг по `j` (`g = 1 + δ·j`).
+    /// §13.21 (`sg`): the family of the multiplier `g` — 0 a constant (`g = 1`); 1 linear in the holding time (`g = 1 + β·Δt_ч`, recomputed on every trade);
+    /// 2 geometric in the number of executed takes `j` (`g = ρ^j`); 3 a step in `j` (`g = 1 + δ·j`).
     pub sg: u8,
-    /// §13.21 (`sb`): β семейства `sg = 1`, 1/ч ×1000.
+    /// §13.21 (`sb`): β of the family `sg = 1`, 1/h ×1000.
     pub sb_m: i64,
-    /// §13.21 (`sr`): ρ семейства `sg = 2`, ×1000.
+    /// §13.21 (`sr`): ρ of the family `sg = 2`, ×1000.
     pub sr_m: i64,
-    /// §13.21 (`sd`): δ семейства `sg = 3`, ×1000.
+    /// §13.21 (`sd`): δ of the family `sg = 3`, ×1000.
     pub sd_m: i64,
-    /// §13.21 (`tj`): шаг лестницы тейков δ ×1000 (0 — выкл.): после исполнения тейков оставшиеся ступени стоят на `mult_i·(1 + δ·j)` NATR, `j` — число
-    /// исполненных тейков; пересчитанная лестница действует со следующей сделки. Только `breakout tick`.
+    /// §13.21 (`tj`): the step of the take ladder δ ×1000 (0 — off): after takes are executed, the remaining steps stand at `mult_i·(1 + δ·j)` NATR, `j` — the number
+    /// of executed takes; the recomputed ladder acts from the next trade. Only `breakout tick`.
     pub tj_m: i64,
-    /// v22 (`tl`, TK-603): трейл лимиткой — 0 выкл. (трейл тейкером по цене сделки, как в v21); 1 — лимитный приказ на остаток по цене трейла, мейкер,
-    /// без проскальзывания, исполняется сделкой «дошла или прошла» (по цене приказа и тогда, когда к приходу приказа цена уже за ним); 2 — то же, но приказ,
-    /// пришедший при цене уже строго за ним, исполняется как рыночный выход v21. Стопы и безубыток остаются рыночными. Только `breakout tick`.
+    /// v22 (`tl`, TK-603): the trail by a limit order — 0 off (the trail by a taker at the trade price, as in v21); 1 — a limit order for the remainder at the trail price, maker,
+    /// without slippage, executed by a trade «reached or passed» (at the order price, also when by the time the order arrives the price is already beyond it); 2 — the same, but an order
+    /// that arrives with the price already strictly beyond it is executed as a market exit of v21. Stops and breakeven stay market. Only `breakout tick`.
     pub tl: u8,
-    /// §13.31 (`nx`): выход «сценарий отменён» до касания — цена ушла от уровня против позиции на X·NATR (X ×1000; 0 — выкл.): пока не было сделки
-    /// `p ≥ L`, первая сделка `p ≤ L − X·NATR` (не выше `e − 1`) закрывает остаток; после касания не действует. Вид выхода `nt`, не «стоп».
-    /// Только `breakout tick`.
+    /// §13.31 (`nx`): the exit «scenario cancelled» before the touch — the price moved away from the level against the position by X·NATR (X ×1000; 0 — off): while there has been no trade
+    /// `p ≥ L`, the first trade `p ≤ L − X·NATR` (not above `e − 1`) closes the remainder; after the touch it does not act. The exit kind `nt`, not «stop».
+    /// Only `breakout tick`.
     pub nx_m: i64,
-    /// §13.31 (`sl`): резиновый стоп от уровня — `L − k·NATR` (k ×1000; 0 — выкл.), не выше `e − 1`; жёсткий стоп `s` остаётся потолком убытка.
-    /// Только `breakout tick`.
+    /// §13.31 (`sl`): the rubber stop from the level — `L − k·NATR` (k ×1000; 0 — off), not above `e − 1`; the hard stop `s` remains the cap on the loss.
+    /// Only `breakout tick`.
     pub sl_m: i64,
-    /// TK-773 (`zs`): короткий стоп — цена уровня ± zs % (тысячные %; 0 — выкл.), одна цена на все лоты; `s` остаётся потолком убытка. Только `breakout tick`.
+    /// TK-773 (`zs`): the short stop — the level price ± zs % (thousandths of a %; 0 — off), one price for all lots; `s` remains the cap on the loss. Only `breakout tick`.
     pub zs_pm: i64,
-    /// §13.31 (`cw`): стоп за проторговкой — окно W закрытых минут перед сигнальной (0 — выкл.).
+    /// §13.31 (`cw`): the stop beyond the consolidation — a window of W closed minutes before the signal one (0 — off).
     pub cs_w: i64,
-    /// §13.31 (`cl`, `ch`): допустимая ширина проторговки в NATR ×1000 — `cl ≤ ширина ≤ ch`; вне диапазона — запасной стоп `sl`.
+    /// §13.31 (`cl`, `ch`): the allowed width of the consolidation in NATR ×1000 — `cl ≤ ширина ≤ ch`; outside the range — the fallback stop `sl`.
     pub cs_lo_m: i64,
     pub cs_hi_m: i64,
-    /// §13.31 (`cm`): отступ стопа за дальний край проторговки, NATR ×1000.
+    /// §13.31 (`cm`): the offset of the stop beyond the far edge of the consolidation, NATR ×1000.
     pub cs_m_m: i64,
-    /// TK-649 (`tu`): выход «уровень не тронут за T минут от входа» (0 — выкл.): пока не было сделки `p ≥ L`, первая сделка не раньше `вход + T`
-    /// закрывает остаток рыночным выходом; после касания не действует. Вид выхода `tu`. Только `breakout tick`.
+    /// TK-649 (`tu`): the exit «level not touched within T minutes of the entry» (0 — off): while there has been no trade `p ≥ L`, the first trade not earlier than `вход + T`
+    /// closes the remainder with a market exit; after the touch it does not act. The exit kind `tu`. Only `breakout tick`.
     pub tu_min: i64,
-    /// TK-669 (`tpp`): тейки лестницы в процентах цены входа (`t_low`, `t_high` — проценты, а не NATR); требует `tj = 0`. Только `breakout tick`.
+    /// TK-669 (`tpp`): the ladder takes in percent of the entry price (`t_low`, `t_high` — percents, not NATR); requires `tj = 0`. Only `breakout tick`.
     pub tpp: bool,
-    /// TK-669 (`trp`): трейл v11 — откат `rr` в процентах цены входа, включается первым исполненным тейком (а не ходом `+a` NATR). Только `breakout tick`.
+    /// TK-669 (`trp`): trail v11 — a pullback `rr` in percent of the entry price, switched on by the first executed take (not by a move of `+a` NATR). Only `breakout tick`.
     pub trp: bool,
-    /// TK-676 (`vf`): стоп от волатильности — форма расстояния `d` (проценты цены входа), заморожена на входе: 0 выкл.; 1 `a·V`; 2 `b + a·V`; 3 `a·V^p`;
-    /// 4 `a·ln(1 + V/v0)`, `V` — в процентах цены; итог зажат в `[vm, s]` и работает «самым плотным» вместе с `s`, `ls`, `sl`. Только `breakout tick`.
+    /// TK-676 (`vf`): the stop from volatility — the form of the distance `d` (percent of the entry price), frozen at the entry: 0 off; 1 `a·V`; 2 `b + a·V`; 3 `a·V^p`;
+    /// 4 `a·ln(1 + V/v0)`, `V` — in percent of the price; the result is clamped to `[vm, s]` and works as «the tightest» together with `s`, `ls`, `sl`. Only `breakout tick`.
     pub vf: u8,
-    /// TK-676 (`vs`): источник `V` (закрытая минутка `t−1`): 1–4 NATR 5 / 15 / 30 / 60 баров, 5–8 реализованная волатильность 5 / 15 / 30 / 60 минут.
+    /// TK-676 (`vs`): the source of `V` (the closed minute bar `t−1`): 1–4 NATR 5 / 15 / 30 / 60 bars, 5–8 realized volatility 5 / 15 / 30 / 60 minutes.
     pub vs: u8,
-    /// TK-676 (`va`): коэффициент `a` ×1000.
+    /// TK-676 (`va`): the coefficient `a` ×1000.
     pub va_m: i64,
-    /// TK-676 (`vb`): сдвиг `b`, тысячные процента (форма 2).
+    /// TK-676 (`vb`): the shift `b`, thousandths of a percent (form 2).
     pub vb_pm: i64,
-    /// TK-676 (`vp`): степень `p` ×1000 (форма 3).
+    /// TK-676 (`vp`): the power `p` ×1000 (form 3).
     pub vp_m: i64,
-    /// TK-676 (`v0`): масштаб `v0`, тысячные процента (форма 4).
+    /// TK-676 (`v0`): the scale `v0`, thousandths of a percent (form 4).
     pub v0_pm: i64,
-    /// TK-676 (`vm`): нижний зажим расстояния, тысячные процента (по умолчанию 500 = 0,5 %); верхний — `s`.
+    /// TK-676 (`vm`): the lower clamp of the distance, thousandths of a percent (default 500 = 0.5 %); the upper — `s`.
     pub vm_pm: i64,
-    /// TK-676 (`vz`, `vr`): режимный множитель `(V_z / V)^ρ` — источник `V_z` (коды `vs`; 0 выкл.) и ρ ×1000.
+    /// TK-676 (`vz`, `vr`): the regime multiplier `(V_z / V)^ρ` — the source `V_z` (codes `vs`; 0 off) and ρ ×1000.
     pub vz: u8,
     pub vr_m: i64,
-    /// TK-681 (`sm`): нижний зажим стопов от уровня (`sl`, `cw`) и порога `nx` — не ближе `sm` % цены входа; тысячные процента, 0 — выкл.
+    /// TK-681 (`sm`): the lower clamp of the stops from the level (`sl`, `cw`) and of the threshold `nx` — not closer than `sm` % of the entry price; thousandths of a percent, 0 — off.
     pub sm_pm: i64,
-    /// TK-677 (`w2`): доля второго лота (ближнего к уровню), % ставки; первый лот — остаток. 50 — прежние 50/50; только при включённом втором входе.
+    /// TK-677 (`w2`): the share of the second lot (the one nearer the level), % of the stake; the first lot is the remainder. 50 — the previous 50/50; only with the second entry switched on.
     pub w2_pct: i64,
-    /// TK-773b (`jw`): доля лота линии, % ставки (0 — выкл.); остаток делят e1 (условный вход на краю зоны `je`) и e2 по `w2`.
+    /// TK-773b (`jw`): the share of the line lot, % of the stake (0 — off); the remainder is split between e1 (a conditional entry at the zone edge `je`) and e2 by `w2`.
     pub jw_pct: i64,
-    /// TK-773b: край зоны входа (`e` сигнала), тысячные процента — расстояние условного e1 при сигнале линии; 0 при `jw = 0`.
+    /// TK-773b: the edge of the entry zone (`e` of the signal), thousandths of a percent — the distance of the conditional e1 on a line signal; 0 with `jw = 0`.
     pub je_pm: i64,
-    /// TK-773b (`jm`): пачки сигнала линии — 1: линия + e1 + e2 (единственный реализованный).
+    /// TK-773b (`jm`): the lots of a line signal — 1: line + e1 + e2 (the only one implemented).
     pub jm: u8,
-    /// TK-808 (`pl`): место первой пачки (копия `SigCfg::pl` для выхода: у сигнала с `TSig::lx` — порог первой пачки, а не лот линии).
+    /// TK-808 (`pl`): the place of the first lot (a copy of `SigCfg::pl` for the exit: for a signal with `TSig::lx` — the threshold of the first lot, not the line lot).
     pub pl: u8,
-    /// TK-808 (`gk`, владелец 01.12 «на 4 лимитки разделить первую пачку на уменьшение»): ступеней лесенки первой пачки, 0 — выкл., 2…8.
-    /// Ступень 1 — вход первой пачки по ленте; ступени 2…K — лимитки против хода на `(j−1)·gs` % расстояния стопа `s` от входа (`flot`).
+    /// TK-808 (`gk`, owner 01.12 «на 4 лимитки разделить первую пачку на уменьшение»): the number of ladder steps of the first lot, 0 — off, 2…8.
+    /// Step 1 — the entry of the first lot by the tape; steps 2…K — limit orders against the move at `(j−1)·gs` % of the stop distance `s` from the entry (`flot`).
     pub gk: u8,
-    /// TK-808 (`gs`): шаг ступени, % расстояния стопа `s`; `(gk − 1)·gs < 100`.
+    /// TK-808 (`gs`): the ladder step size, % of the stop distance `s`; `(gk − 1)·gs < 100`.
     pub gs_pct: i64,
-    /// TK-808 (`gp`): размеры ступеней — 0 растут 1:2:…:K, 1 поровну, 2 удвоение 1:2:4:…, 3 убывают K:…:2:1 (TK-812)
+    /// TK-808 (`gp`): the sizes of the steps — 0 grow 1:2:…:K, 1 equal, 2 doubling 1:2:4:…, 3 decrease K:…:2:1 (TK-812)
     pub gp: u8,
-    /// TK-813 (`ps`): стоп первой пачки `pl` по отмене идеи — `pl = 1` линия на входе, `pl = 2, 3` верх цепи проторговки, за ней ещё `ps` тысячных процента
-    /// цены уровня; «самый плотный» вместе с `s`, `zs`, `cw`, `sl` (стоп `s` — потолок). Вторая пачка — прежний стоп. 0 — выкл.
+    /// TK-813 (`ps`): the idea-cancel stop of the first lot `pl` — `pl = 1` the line at the entry, `pl = 2, 3` the top of the consolidation chain, plus `ps` more thousandths of a percent
+    /// of the level price; «the tightest» together with `s`, `zs`, `cw`, `sl` (the stop `s` is the cap). The second lot — the previous stop. 0 — off.
     pub ps_pm: i64,
-    /// TK-813 (`jq`): доля второго лота `w2` на сигналах линии `pl = 1` (первая пачка — остаток), %; 0 — `w2` (выкл.).
+    /// TK-813 (`jq`): the share of the second lot `w2` on line signals `pl = 1` (the first lot is the remainder), %; 0 — `w2` (off).
     pub jq_pct: i64,
-    /// TK-677 (`e2t`): второй вход за N тиков до уровня (`p ≥ L − N·тик`, тик — `tick_at` на входе лота 1); 0 — выкл. Вместо `e2`, требует `ew > 0`.
+    /// TK-677 (`e2t`): the second entry N ticks before the level (`p ≥ L − N·tick`, tick — `tick_at` at the entry of lot 1); 0 — off. Instead of `e2`, requires `ew > 0`.
     pub e2t: i64,
-    /// TK-815 (`e2x`, владелец 01.12 «провести исследование на вытягивание рр»): второй лот — стоп-заявка за уровнем вместо лимитки `e2`: входит рыночным по ленте,
-    /// когда цена ушла за уровень на `e2x` bps цены уровня (`p ≥ L + X`, рама); не дошла до `X` — лота 2 нет (лимитка `e2` брала ложные касания). Размер — `w2`. 0 — выкл.
+    /// TK-815 (`e2x`, owner 01.12 «провести исследование на вытягивание рр»): the second lot — a stop order beyond the level instead of the limit order `e2`: enters at market by the tape
+    /// when the price went beyond the level by `e2x` bps of the level price (`p ≥ L + X`, frame); if it did not reach `X` — there is no lot 2 (the limit order `e2` caught false touches). The size — `w2`. 0 — off.
     pub e2x_bp: i64,
-    /// TK-827 (`rnt`, В-242 «движение до круглых чисел»): цель у круглого — тейк, у которого круглое (сетка gd2, две значащие цифры) лежит в пределах 0,3 % по ходу сделки, переносится
-    /// на `R·(1 ± rnt)` перед ним (тысячные процента: 100 = 0,10 %); считается один раз на входе и после пересчёта `tj`; `tn`-тейк не трогается. 0 — выкл.
+    /// TK-827 (`rnt`, В-242 «movement to round numbers»): a target at a round number — a take near which a round number (grid gd2, two significant digits) lies within 0.3 % along the trade — is moved
+    /// to `R·(1 ± rnt)` in front of it (thousandths of a percent: 100 = 0.10 %); computed once at the entry and after the `tj` recomputation; the `tn` take is not touched. 0 — off.
     pub rnt_pm: i64,
-    /// TK-827 (`rns`): якорь трейла за пройденным круглым — сделка прошла круглое `R` в сторону прибыли на ≥ 0,05 % → стоп лота «самый плотный» с `R·(1 ∓ rns)` (тысячные процента), только если
-    /// якорь в плюсе (за ценой входа); вид выхода `rn`. 0 — выкл.
+    /// TK-827 (`rns`): the trail anchor behind a passed round number — the trade passed the round `R` toward profit by ≥ 0.05 % → the stop of the lot «the tightest» with `R·(1 ∓ rns)` (thousandths of a percent), only if
+    /// the anchor is in the plus (beyond the entry price); the exit kind `rn`. 0 — off.
     pub rns_pm: i64,
-    /// TK-827 (`lvs`): то же для уровней — `nxt` и живые уровни той же рамы за уровнем входа (до 8 ближайших, `LevelCtx::lv`); вид выхода `lv`. 0 — выкл.
+    /// TK-827 (`lvs`): the same for levels — `nxt` and the live levels of the same frame beyond the entry level (up to the 8 nearest, `LevelCtx::lv`); the exit kind `lv`. 0 — off.
     pub lvs_pm: i64,
-    /// TK-677 (`s2`): 1 — общий стоп позиции: жёсткий стоп лота 2 стоит на цене стопа лота 1; 0 — у каждого лота свой стоп от своей цены входа.
+    /// TK-677 (`s2`): 1 — a common stop of the position: the hard stop of lot 2 stands at the stop price of lot 1; 0 — each lot has its own stop from its own entry price.
     pub s2: bool,
-    /// TK-688 (`e1t`): вся ставка одной лимитной заявкой в N тиках до уровня (лимит `L − N·тик`, В-178 «исключительно до уровня, никогда не после»);
-    /// 0 — выкл. Мейкер, как `mk`; требует `ew > 0`, несовместим с `mk`, `ek`, `xb`, `e2`, `e2t`, `pw`. `e1_decision` знак понимает (< 0 — за уровнем), ключом он отвергается.
+    /// TK-688 (`e1t`): the whole stake by one limit order N ticks before the level (limit `L − N·tick`, В-178 «исключительно до уровня, никогда не после»);
+    /// 0 — off. Maker, like `mk`; requires `ew > 0`, incompatible with `mk`, `ek`, `xb`, `e2`, `e2t`, `pw`. `e1_decision` understands the sign (< 0 — beyond the level), the key rejects it.
     pub e1t: i64,
-    /// TK-697 (`tn`, банк № 9 «тейк у следующего уровня»; только `breakout tick`): доля позиции, %, которую закрывает ПЕРВЫЙ тейк, поставленный у следующего уровня
-    /// (0 — выкл., по умолчанию; 1…100, перебор 25 / 50 / 100). Определение (его проверяет критик, менять только с картой `kb/task/TK-697.md`):
-    /// - следующий уровень — ближайший по цене уровень той же монеты СТРОГО за пробиваемым по ходу сделки (выше — лонг, ниже — шорт) из ТОГО ЖЕ набора уровней,
-    ///   что дал сигнал (тот же `lx`, тот же `tf`: набор `build_levels_far(sym, &lv, сторона)`), и только из уровней, известных на минуте сигнала `t` и живых на ней
-    ///   (`Level::born ≤ t < Level::end`, цена — версия `segs` минуты `t`). Считает фаза 1 один раз на сигнал (`TSig::nxt`); вход не раньше сигнала, поэтому
-    ///   уровень, родившийся после сигнала, не виден (заглядывания вперёд нет);
-    /// - цена тейка = следующий уровень − `tno`·NATR (лонг; шорт зеркально), целые цены 1e-8, как тейки лестницы (`tps`);
-    /// - тейк заменяет ступень 1 лестницы: лот = `tn` % позиции. Оставшиеся (100 − `tn`) % — позиция, на которой лестница работает как обычно: ступени 2…n с ценой строго
-    ///   выше тейка `tn` (ступени ниже него и ступень 1 сняты), в тейки уходит `q` % остатка, веса ступеней (`tpk`) нормируются заново по оставшимся ступеням, остаток
-    ///   делится на ступени с остатком целого деления на последней; всё, что не ушло в тейки, — обычный выход (стоп, безубыток, трейл, выходы от уровня). `tn = 100` —
-    ///   вся позиция закрыта этим тейком; при `q = 0` ступени лестницы безлотные, как и без `tn`;
-    /// - откат на обычную лестницу (ключ на этой сделке не действует): следующего уровня нет; тейк ≤ цены входа лота (не по ту сторону, нулевое расстояние после отступа);
-    ///   тейк дальше внешней ступени лестницы (`t_high`: расстояние тейка от входа больше расстояния внешней ступени; лестница в конфиге есть всегда — `validate` требует
+    /// TK-697 (`tn`, bank № 9 «take at the next level»; only `breakout tick`): the share of the position, %, closed by the FIRST take placed at the next level
+    /// (0 — off, default; 1…100, sweep 25 / 50 / 100). The definition (checked by the critic, change only together with the card `kb/task/TK-697.md`):
+    /// - the next level — the level of the same coin nearest in price STRICTLY beyond the one being broken along the trade (higher — long, lower — short) from the SAME set of levels
+    ///   that gave the signal (the same `lx`, the same `tf`: the set `build_levels_far(sym, &lv, сторона)`), and only from the levels known at the signal minute `t` and alive at it
+    ///   (`Level::born ≤ t < Level::end`, price — the version `segs` of minute `t`). Phase 1 computes it once per signal (`TSig::nxt`); the entry is not earlier than the signal, so
+    ///   a level born after the signal is not seen (there is no look-ahead);
+    /// - the take price = the next level − `tno`·NATR (long; short mirrored), integer prices 1e-8, like the ladder takes (`tps`);
+    /// - the take replaces step 1 of the ladder: lot = `tn` % of the position. The remaining (100 − `tn`) % — the position on which the ladder works as usual: steps 2…n with a price strictly
+    ///   above the take `tn` (the steps below it and step 1 are removed), `q` % of the remainder goes into takes, the weights of the steps (`tpk`) are normalised anew over the remaining steps, the remainder
+    ///   is divided across the steps with the remainder of the integer division on the last one; whatever did not go into takes is an ordinary exit (stop, breakeven, trail, exits from the level). `tn = 100` —
+    ///   the whole position is closed by this take; with `q = 0` the ladder steps carry no lots, as without `tn`;
+    /// - the fallback to the ordinary ladder (the key does not act on this trade): there is no next level; the take ≤ the entry price of the lot (not on that side, zero distance after the offset);
+    ///   the take is farther than the outer ladder step (`t_high`: the distance of the take from the entry is greater than the distance of the outer step; the ladder is always in the config — `validate` requires
     ///   `n_tp ≥ 2`, `t_low < t_high`).
     pub tn_pct: i64,
-    /// TK-697 (`tno`): отступ тейка `tn` от следующего уровня внутрь, NATR ×1000 (0 — ровно на уровне, по умолчанию; перебор 0 / 0,1 / 0,25); значим только при `tn > 0`.
+    /// TK-697 (`tno`): the offset of the `tn` take from the next level inward, NATR ×1000 (0 — exactly at the level, default; sweep 0 / 0.1 / 0.25); meaningful only with `tn > 0`.
     pub tno_m: i64,
-    /// TK-772 (`rk`, владелец 29.11 «если уже взяли тейки любые то возврат считается к уровню пробоя»): после исполнения любого тейка позиции порог возврата `rt` — сам уровень
-    /// (расстояние 0: цена вернулась за уровень), а не уровень минус `rf`; до первого тейка — как раньше. Длительность `rs` не меняется. Требует `rf > 0`. Только `breakout tick`.
+    /// TK-772 (`rk`, owner 29.11 «если уже взяли тейки любые то возврат считается к уровню пробоя»): after any take of the position is executed, the return threshold `rt` is the level itself
+    /// (distance 0: the price returned beyond the level), not the level minus `rf`; before the first take — as before. The duration `rs` does not change. Requires `rf > 0`. Only `breakout tick`.
     pub rt_k: bool,
-    /// TK-787 (`rp`, владелец 30.11 «пробитие же было. значит работает возврат к уровню»): 1 — сделка за уровнем между сигналом и заполнением входа (по ленте, время ≥ сигнала и ≤ момента заполнения) считается касанием:
-    /// на заполнении `touched_ms` — время этой сделки, дальше `rt`, `tt`, `tu`, `nx` как после касания; 0 — касание только по сделкам после заполнения (до TK-800). TK-800 (B2, «лот, вошедший на касании или после, взводит `rt`»): по умолчанию 1;
-    /// у лота 2 лента читается от сигнала до его заполнения. Только `breakout tick`.
+    /// TK-787 (`rp`, owner 30.11 «пробитие же было. значит работает возврат к уровню»): 1 — a trade beyond the level between the signal and the fill of the entry (by the tape, time ≥ the signal and ≤ the fill moment) counts as a touch:
+    /// at the fill `touched_ms` — the time of this trade, further `rt`, `tt`, `tu`, `nx` as after a touch; 0 — a touch only by trades after the fill (before TK-800). TK-800 (B2, «a lot that entered at the touch or after arms `rt`»): by default 1;
+    /// for lot 2 the tape is read from the signal to its fill. Only `breakout tick`.
     pub rt_p: bool,
-    /// TK-800 (`rd`, D1; владелец не решал — по умолчанию 0): при `rk` порог возврата `rt` — сам уровень после исполнения любого тейка **позиции** (любого её лота),
-    /// а не только своего лота; время первого тейка другого лота приходит в `LevelCtx::tk_ext`. 0 — по лоту (как раньше). Только `breakout tick`; в отпечатке (`fingerprint.rs`) — только `true`.
+    /// TK-800 (`rd`, D1; the owner did not decide — default 0): with `rk` the return threshold `rt` is the level itself after any take of the **position** (of any of its lots),
+    /// not only of its own lot; the time of the first take of the other lot comes in `LevelCtx::tk_ext`. 0 — per lot (as before). Only `breakout tick`; in the fingerprint (`fingerprint.rs`) — only `true`.
     pub rt_d1: bool,
-    /// TK-800 (`xs`, правило стороны исполнения): 1 (по умолчанию) — рыночный выход (стоп, безубыток, трейл, `rt`, `tt`, `tu`, `nx`) исполняется только сделкой стороны
-    /// выхода: у шорта выход — покупка, исполняет первая сделка покупателя-агрессора (`is_buyer_maker = false`, цена аска) не раньше прихода заявки; у лонга — продавца.
-    /// 0 — первая сделка любой стороны (до TK-800). Тейки-лимитки и лимитный трейл (`tl`) не меняются. В отпечатке — только `false`.
+    /// TK-800 (`xs`, the execution-side rule): 1 (default) — a market exit (stop, breakeven, trail, `rt`, `tt`, `tu`, `nx`) is executed only by a trade of the side
+    /// of the exit: for a short the exit is a buy order, executed by the first trade of the buyer-aggressor (`is_buyer_maker = false`, the ask price) not earlier than the arrival of the order; for a long — of the seller.
+    /// 0 — the first trade of either side (before TK-800). Limit takes and the limit trail (`tl`) do not change. In the fingerprint — only `false`.
     pub x_side: bool,
-    /// TK-834 (`xc`, В-247; PS-1132): срабатывание по стороне, противоположной заявке выхода — битовая маска видов: 1 — возврат к уровню (`rt`), 2 — трейл (и якоря `rn`, `lv`),
-    /// 4 — стоп (жёсткий, NATR, безубыток). Для отмеченного вида условие проверяется только на сделках противоположной стороны (шорт: продавец-агрессор, `bm = true`, цена бида);
-    /// сделки стороны выхода его не запускают и выдержку `rs` не начинают и не сбрасывают. Максимум трейла, касание уровня, тейки — по всем сделкам. 0 — как раньше. Только `breakout tick`.
+    /// TK-834 (`xc`, В-247; PS-1132): the trigger by the side opposite to the exit order — a bit mask of kinds: 1 — return to level (`rt`), 2 — trail (and the anchors `rn`, `lv`),
+    /// 4 — stop (hard, NATR, breakeven). For a marked kind the condition is checked only on trades of the opposite side (short: seller-aggressor, `bm = true`, the bid price);
+    /// trades of the exit side do not trigger it and neither start nor reset the hold `rs`. The trail maximum, the level touch, the takes — over all trades. 0 — as before. Only `breakout tick`.
     pub xc: i64,
-    /// TK-834 (`xp`): цена рыночного выхода в момент прихода заявки `срабатывание + latx`: 0 — первая сделка стороны выхода со временем ≥ приход (как раньше); 1 — последняя сделка стороны
-    /// выхода со временем ≤ приход; 2 — худшая для нас из неё и последней сделки противоположной стороны со временем ≤ приход. Время выхода при 1, 2 — приход. Лимитный трейл (`tl > 0`) не меняется.
+    /// TK-834 (`xp`): the price of a market exit at the moment the order arrives `срабатывание + latx`: 0 — the first trade of the exit side with time ≥ the arrival (as before); 1 — the last trade of the side
+    /// of the exit with time ≤ the arrival; 2 — the worse for us of it and the last trade of the opposite side with time ≤ the arrival. The exit time with 1, 2 is the arrival. The limit trail (`tl > 0`) does not change.
     pub xp: i64,
-    /// TK-800 (`ez`, верх зоны): цена-заменитель входа лота 1 сигнала зоны (`lx = 0`) дальше верхнего края зоны (`TSig::zone`, расстояние от уровня больше ширины
-    /// зоны сигнала): 0 — без проверки (до TK-800); 1 — отказ `zone`; 2 (по умолчанию; > 2 — как 2) — заменитель устарел, вход по первой сделке стороны входа не раньше прихода
-    /// заявки (без потолка по времени; `ew` — только возраст заменителя назад), если она в зоне, иначе отказ (`tick::zone_top`). Пути `mk`/`ek`/`xb`/`e1t`, лот 2 — без проверки.
-    /// В отпечатке — только при `ez ≠ 2`.
+    /// TK-800 (`ez`, the top of the zone): the substitute price of the entry of lot 1 of a zone signal (`lx = 0`) is farther than the upper edge of the zone (`TSig::zone`, the distance from the level is greater than the width
+    /// of the signal's zone): 0 — no check (before TK-800); 1 — a rejection `zone`; 2 (default; > 2 — as 2) — the substitute is stale, entry by the first trade of the entry side not earlier than the arrival
+    /// of the order (no cap by time; `ew` — only the age of the substitute backward), if it is in the zone, otherwise a rejection (`tick::zone_top`). The paths `mk`/`ek`/`xb`/`e1t`, lot 2 — no check.
+    /// In the fingerprint — only with `ez ≠ 2`.
     pub ez: u8,
-    /// TK-743 (`--keep-orders`, не ключ строки варианта): вести журнал заявок сделки (`TickOut::ord`); на счёт и `trades.csv` не влияет. В отпечаток не входит (meta.json прежний).
+    /// TK-743 (`--keep-orders`, not a key of the variant line): keep the order log of the trade (`TickOut::ord`); does not affect the run and `trades.csv`. Not part of the fingerprint (meta.json as before).
     pub keep_orders: bool,
-    /// TK-776 V1 (`ue`, arch-776v3 §4.4): единица выхода — источник `vol` числа «NATR выхода» на входе (лестница, трейл, стопы в единицах, `xb` …, `exit_natr`);
-    /// `None` — NATR `natr_exit_p` (как раньше). Только `breakout tick`.
+    /// TK-776 V1 (`ue`, arch-776v3 §4.4): the exit unit — the `vol` source of the number «exit NATR» at the entry (ladder, trail, stops in units, `xb` …, `exit_natr`);
+    /// `None` — NATR `natr_exit_p` (as before). Only `breakout tick`.
     pub ue: Option<ColSpec>,
-    /// TK-776 V2 (`tr`, arch-776v3 §4.5): трейл включён (по умолчанию); `false` — трейл не взводится никогда (блок «Трейл» снят с графа).
-    /// В отпечатке — только `false`. Только `breakout tick`.
+    /// TK-776 V2 (`tr`, arch-776v3 §4.5): the trail is on (default); `false` — the trail is never armed (the «Trail» block is removed from the graph).
+    /// In the fingerprint — only `false`. Only `breakout tick`.
     pub tr: bool,
-    /// TK-776 V3: источник `vs` / `vz` не из кодов 1…8 (тогда код = `VOL_COL`); `None` — код.
+    /// TK-776 V3: the source of `vs` / `vz` not from the codes 1…8 (then the code = `VOL_COL`); `None` — the code.
     pub vsc: Option<ColSpec>,
     pub vzc: Option<ColSpec>,
-    /// TK-776 V3 (arch-776v3 §4.4, ключи `UNIT_KEYS`): единица каждой механики выхода (индексы `U_*`); `None` — единица выхода `ue` / NATR `natr_exit_p`.
+    /// TK-776 V3 (arch-776v3 §4.4, keys `UNIT_KEYS`): the unit of each exit mechanic (indices `U_*`); `None` — the exit unit `ue` / NATR `natr_exit_p`.
     pub um: [Option<ColSpec>; N_UNITS],
-    /// TK-799 (`tw`): режим адаптивного трейла (взвод — как раньше: `a` NATR или первый тейк при `trp`; трейл только подтягивается, «храповик»):
-    /// 0 — прежний (`макс − rr·NATR`); 1 — отдача доли хода: `макс − max(rr·NATR, tg·(макс − вход))`; 2 — по структуре: на взводе `макс − rr·NATR`
-    /// (один раз, за максимумом не идёт), дальше — за каждым подтверждённым после взвода пивотом баров `tbm` мин (сила `tk` баров с каждой стороны)
-    /// плюс `tsx`·NATR; 3 — «люстра» от
-    /// живого ATR: `макс − rr·ATR`, ATR — среднее Уайлдера истинных диапазонов баров `tbm` мин за `tan` баров по сделкам после входа, старт — NATR
-    /// входа; 4 — шаг по тейкам: `макс − rr·NATR·(1 + tsd·j)`, `j` — исполнено тейков лота. Бары — из сделок после входа, только закрытые (без
-    /// заглядывания). Только `breakout tick`; в отпечатке — только при `tw ≠ 0`.
+    /// TK-799 (`tw`): the adaptive trail mode (arming — as before: `a` NATR or the first take with `trp`; the trail only tightens, a «ratchet»):
+    /// 0 — the previous (`макс − rr·NATR`); 1 — giving back a share of the move: `макс − max(rr·NATR, tg·(макс − вход))`; 2 — by structure: at arming `макс − rr·NATR`
+    /// (once, does not follow the maximum), then — behind each pivot confirmed after arming of bars of `tbm` min (the strength of `tk` bars on each side)
+    /// plus `tsx`·NATR; 3 — the «chandelier» from
+    /// the live ATR: `макс − rr·ATR`, ATR — the Wilder average of the true ranges of bars of `tbm` min over `tan` bars by trades after the entry, the start — the NATR
+    /// of the entry; 4 — a step by takes: `макс − rr·NATR·(1 + tsd·j)`, `j` — the number of executed takes of the lot. Bars — from trades after the entry, closed only (no
+    /// look-ahead). Only `breakout tick`; in the fingerprint — only with `tw ≠ 0`.
     pub tw: u8,
-    /// TK-799 (`tg`): доля отдачи хода, ×1000 (режим 1).
+    /// TK-799 (`tg`): the share of the move given back, ×1000 (mode 1).
     pub tg_m: i64,
-    /// TK-799 (`tbm`): длина бара, мин (режимы 2, 3; 0 — 1 мин).
+    /// TK-799 (`tbm`): the bar length, min (modes 2, 3; 0 — 1 min).
     pub tbm: i64,
-    /// TK-799 (`tk`): сила пивота — баров с каждой стороны, 1…10 (режим 2).
+    /// TK-799 (`tk`): the pivot strength — bars on each side, 1…10 (mode 2).
     pub tk: i64,
-    /// TK-799 (`tsx`): отступ трейла за пивот, NATR ×1000 (режим 2).
+    /// TK-799 (`tsx`): the trail offset beyond the pivot, NATR ×1000 (mode 2).
     pub tsx_m: i64,
-    /// TK-799 (`tan`): период ATR, баров (режим 3; 0 — 30).
+    /// TK-799 (`tan`): the ATR period, bars (mode 3; 0 — 30).
     pub tan: i64,
-    /// TK-799 (`tsd`): шаг расстояния на каждый тейк, ×1000 (режим 4; < 0 — сужение, не меньше 0,1·rr).
+    /// TK-799 (`tsd`): the distance step per take, ×1000 (mode 4; < 0 — narrowing, not less than 0.1·rr).
     pub tsd_m: i64,
-    /// TK-789 (`lt`, защита от стопа; P-42 §13.88): до касания уровня цена непрерывно на стороне убытка от входа лота (шорт: каждая сделка строго выше входа)
-    /// T мин → выход (вид `lt`, рыночный); сделка по входу или лучше обнуляет отсчёт; после касания не действует. 0 — выкл. Только `breakout tick`.
+    /// TK-789 (`lt`, stop protection; P-42 §13.88): before the level is touched the price is continuously on the loss side of the entry of the lot (short: every trade strictly above the entry)
+    /// for T min → exit (kind `lt`, market); a trade at the entry or better resets the countdown; after the touch it does not act. 0 — off. Only `breakout tick`.
     pub lt_min: i64,
-    /// TK-789 (`av`, `aw`): до касания уровня цена ушла против от своего лучшего значения за последние `aw` с (с момента входа) на `av` bps цены входа → выход
-    /// (вид `av`, рыночный; скорость хода против). `av = 0` — выкл.; `aw` по умолчанию 60 с. Только `breakout tick`.
+    /// TK-789 (`av`, `aw`): before the level is touched the price moved against from its best value over the last `aw` s (since the entry) by `av` bps of the entry price → exit
+    /// (kind `av`, market; the speed of the move against). `av = 0` — off; `aw` by default 60 s. Only `breakout tick`.
     pub av_bps: i64,
     pub aw_s: i64,
-    /// TK-789 (`ax`, «тезис отменён»): до касания уровня цена ушла против от входа лота на `ax` % (тысячные %; шорт: сделка выше входа на X %) → выход
-    /// (вид `ax`, рыночный); после касания не действует. 0 — выкл. Только `breakout tick`.
+    /// TK-789 (`ax`, «thesis cancelled»): before the level is touched the price moved against from the entry of the lot by `ax` % (thousandths of a %; short: a trade above the entry by X %) → exit
+    /// (kind `ax`, market); after the touch it does not act. 0 — off. Only `breakout tick`.
     pub ax_pm: i64,
-    /// TK-789 (`sx`, `sxk`, `sxw`; ситуационный стоп TK-786): на входе цена дальше `sx` % от экстремума 24 ч закрытых минут до сигнальной против направления
-    /// сделки (шорт: над минимумом 24 ч; лонг: под максимумом) и в первые `sxw` мин после входа закрытие 1-с бара по сделкам дальше `sxk`·NATR выхода от входа
-    /// против позиции → выход на первой сделке следующей секунды (вид `sx`, рыночный); касание уровня не отменяет. `sx = 0` — выкл. (тысячные %);
-    /// `sxk` ×1000 (по умолчанию 3 NATR), `sxw` мин (по умолчанию 10). Только `breakout tick`.
+    /// TK-789 (`sx`, `sxk`, `sxw`; the situational stop TK-786): at the entry the price is farther than `sx` % from the 24 h extremum of the closed minutes before the signal one against the direction
+    /// of the trade (short: above the 24 h minimum; long: below the maximum) and in the first `sxw` min after the entry the close of a 1-s bar by trades is farther than `sxk`·NATR of the exit from the entry
+    /// against the position → exit at the first trade of the next second (kind `sx`, market); a touch of the level does not cancel. `sx = 0` — off (thousandths of a %);
+    /// `sxk` ×1000 (by default 3 NATR), `sxw` min (by default 10). Only `breakout tick`.
     pub sx_pm: i64,
     pub sxk_m: i64,
     pub sxw_min: i64,
 }
 
-/// TK-776 V3: механики выхода со своей единицей — лестница (+ `tj`), трейл, стоп в единицах, стоп за зоной (+ безубыток `bm = 3`), стоп от уровня,
-/// стоп за боковиком, тейк у следующего уровня, «ушла против», вход за уровнем `xb`.
+/// TK-776 V3: the exit mechanics with their own unit — ladder (+ `tj`), trail, stop in units, stop beyond the zone (+ breakeven `bm = 3`), stop from the level,
+/// stop beyond the sideways range, take at the next level, «moved against», entry beyond the level `xb`.
 pub const N_UNITS: usize = 9;
 pub const U_TP: usize = 0;
 pub const U_TR: usize = 1;
@@ -494,14 +494,14 @@ pub const UNIT_KEYS: [&str; N_UNITS] = [
     "utp", "utr", "usn", "uls", "usl", "ucw", "utno", "unx", "uxb",
 ];
 
-/// §13.21: фильтр кандидатов по признаку (`fa=<имя> fo=lo|hi fv=<число>`): кандидат отбрасывается ДО портфеля, если значение признака
-/// меньше `fv` (`fo=lo`) или больше `fv` (`fo=hi`); нет строки в таблице или значение пусто/NaN — кандидат проходит. Таблица — `--ftab`.
-/// Только `breakout tick`.
+/// §13.21: the filter of candidates by a feature (`fa=<имя> fo=lo|hi fv=<число>`): a candidate is dropped BEFORE the portfolio if the value of the feature
+/// is less than `fv` (`fo=lo`) or greater than `fv` (`fo=hi`); no row in the table or the value is empty/NaN — the candidate passes. The table — `--ftab`.
+/// Only `breakout tick`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FilterCfg {
-    /// Имя столбца таблицы признаков; пусто — фильтра нет.
+    /// The name of the column of the features table; empty — no filter.
     pub name: String,
-    /// `fo`: `Some(false)` — `lo` (отбросить значения ниже `fv`), `Some(true)` — `hi` (выше `fv`).
+    /// `fo`: `Some(false)` — `lo` (drop the values below `fv`), `Some(true)` — `hi` (above `fv`).
     pub hi: Option<bool>,
     pub v: Option<f64>,
 }
@@ -521,25 +521,25 @@ pub struct PortCfg {
     pub w_min: usize,
     pub ww_min: usize,
     pub p: usize,
-    /// §13.5: 0 — одна сделка на уровень (любой выход расходует уровень); 1 — повторный вход после тейков/безубытка/
-    /// трейла, уровень расходует только жёсткий стоп; 2 — выходы уровень не расходуют вовсе (ложный и истинный пробой —
-    /// как и раньше). Только `breakout tick`.
+    /// §13.5: 0 — one trade per level (any exit uses up the level); 1 — re-entry after takes/breakeven/
+    /// trail, the level is used up only by the hard stop; 2 — exits do not use up the level at all (a false and a true breakout —
+    /// as before). Only `breakout tick`.
     pub reentry: u8,
-    /// TK-773 (`zn`): перезаходов по уровню после жёсткого стопа (0 — выкл., максимум 1; требует `reentry = 0`). Только `breakout tick`.
+    /// TK-773 (`zn`): re-entries on a level after the hard stop (0 — off, maximum 1; requires `reentry = 0`). Only `breakout tick`.
     pub zn: u8,
-    /// §13.21 (`busy`): `true` (по умолчанию) — монета с открытой позицией отвергает новые сигналы (отказ «занята»); `false` — второй сигнал
-    /// другого уровня той же монеты входит при открытой позиции (режим сигналов: одна сделка на уровень, лимиты портфеля — `p`, `c`, `m`, `s_glob`,
-    /// `ww` — выключаются своими значениями). Только `breakout tick`.
+    /// §13.21 (`busy`): `true` (default) — a coin with an open position rejects new signals (the «busy» rejection); `false` — a second signal
+    /// of another level of the same coin enters with the position open (the signal mode: one trade per level, the portfolio limits — `p`, `c`, `m`, `s_glob`,
+    /// `ww` — are switched off by their own values). Only `breakout tick`.
     pub busy: bool,
-    /// TK-679 (`pr`): кто из кандидатов берёт место, когда всех взять нельзя: 0 — как было (расстояние до уровня, монета по алфавиту);
-    /// 1 — выше NATR(30) закрытой минуты `t−1`; 2 — выше оборот за 15 закрытых минут; 3 — за 60. Равенство — прежний порядок. Только `breakout tick`.
+    /// TK-679 (`pr`): which of the candidates takes the place when not all can be taken: 0 — as before (the distance to the level, the coin in alphabetical order);
+    /// 1 — the higher NATR(30) of the closed minute `t−1`; 2 — the higher turnover over 15 closed minutes; 3 — over 60. A tie — the previous order. Only `breakout tick`.
     pub pr: u8,
-    /// TK-679 (`pw`): окно сбора кандидатов, мс. 0 — правило `pr` действует только среди сигналов с одним и тем же временем (мс). `> 0` — кандидат,
-    /// который занял бы последнее свободное место, открывает окно `[t0, t0 + pw]`; прошедшие проверки кандидаты окна собираются, в `T = t0 + pw`
-    /// ранжируются по `pr` и входят по ленте на `T + lat` (кандидат, у которого сделка в `(сигнал, T]` дошла до уровня, снят). При двух и более
-    /// свободных местах вход сразу, как было. Требует `ew > 0`, несовместим с `mk`, `ek`, `xb`. Только `breakout tick`.
+    /// TK-679 (`pw`): the candidate collection window, ms. 0 — the rule `pr` acts only among signals with the same time (ms). `> 0` — a candidate
+    /// that would take the last free place opens the window `[t0, t0 + pw]`; the candidates of the window that passed the checks are collected, at `T = t0 + pw`
+    /// they are ranked by `pr` and enter by the tape at `T + lat` (a candidate whose trade in `(сигнал, T]` reached the level is dropped). With two or more
+    /// free places the entry is immediate, as before. Requires `ew > 0`, incompatible with `mk`, `ek`, `xb`. Only `breakout tick`.
     pub pw_ms: i64,
-    /// TK-776 V3 (`upr`, гнездо «Места и очередь · prio»): источник приоритета `pr = 1`; `None` — NATR30 (как раньше). Требует `pr = 1`.
+    /// TK-776 V3 (`upr`, slot «Места и очередь · prio»): the source of the priority `pr = 1`; `None` — NATR30 (as before). Requires `pr = 1`.
     pub upr: Option<ColSpec>,
 }
 
@@ -548,14 +548,14 @@ pub struct Params {
     pub sig: SigCfg,
     pub exit: ExitCfg,
     pub port: PortCfg,
-    /// §13.21: фильтр кандидатов по признаку (`fa/fo/fv`); выключен по умолчанию.
+    /// §13.21: the filter of candidates by a feature (`fa/fo/fv`); off by default.
     pub filt: FilterCfg,
-    /// §13.28 (`mk`): вход лимиткой — 0 выкл. (путь тейкера), 1 — mk1, 2 — mk2 (ретест у уровня); требует `ew > 0`. Только `breakout tick`.
+    /// §13.28 (`mk`): entry by a limit order — 0 off (the taker path), 1 — mk1, 2 — mk2 (a retest at the level); requires `ew > 0`. Only `breakout tick`.
     pub mk: u8,
-    /// TK-660 (`ek`): вход по подтверждению E(k) — k, бп (0 — выкл., вход на сигнале); требует `ew > 0`, несовместим с `mk`. Только `breakout tick`.
+    /// TK-660 (`ek`): entry on the confirmation E(k) — k, bps (0 — off, entry at the signal); requires `ew > 0`, incompatible with `mk`. Only `breakout tick`.
     pub ek: i64,
-    /// TK-669 (`xb`): вход за уровнем — X ×1000 NATR (0 — выкл.): условный приказ на пробой `p ≥ L + L·NATR·X`, срок 60 мин, вся ставка одним входом;
-    /// требует `ew > 0`, `e2 = 0`, несовместим с `mk`, `ek`. Только `breakout tick`.
+    /// TK-669 (`xb`): entry beyond the level — X ×1000 NATR (0 — off): a conditional order on the breakout `p ≥ L + L·NATR·X`, lifetime 60 min, the whole stake by one entry;
+    /// requires `ew > 0`, `e2 = 0`, incompatible with `mk`, `ek`. Only `breakout tick`.
     pub xb: i64,
 }
 
@@ -565,7 +565,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-776: все источники `vol` варианта (`ug`, `ue`, `u*`, `ev`/`vs`/`vz` вне кодов, `uvx`, `upr`, `ulsl`) — для `ColTable`.
+    /// TK-776: all `vol` sources of the variant (`ug`, `ue`, `u*`, `ev`/`vs`/`vz` outside the codes, `uvx`, `upr`, `ulsl`) — for `ColTable`.
     pub fn col_specs(&self) -> impl Iterator<Item = ColSpec> + '_ {
         [
             self.sig.ug,
@@ -582,7 +582,7 @@ impl Params {
         .flatten()
     }
 
-    /// TK-776 V3: заданы источники V3 (`u*`, `uvx`, `upr`, `ulsl`, `ev`/`vs`/`vz` текстом) — их считает только `breakout tick`.
+    /// TK-776 V3: V3 sources are set (`u*`, `uvx`, `upr`, `ulsl`, `ev`/`vs`/`vz` as text) — only `breakout tick` computes them.
     pub fn has_v3_units(&self) -> bool {
         self.col_specs().count()
             > usize::from(self.sig.ug.is_some()) + usize::from(self.exit.ue.is_some())
@@ -593,8 +593,8 @@ pub(crate) fn pm(x: f64) -> i64 {
     (x * 1000.0).round() as i64
 }
 
-/// TK-804 (аудит D6): `nr` — доля (порог R: r ≤ R, `nr=0.7`), хранится ×1000 как прочие `_m`. Переходное правило: значение ≥ 10 —
-/// прежняя запись ×1000 (`nr=700` = 0,7; строки клеток TK-756), только целое; доли ≥ 10 смысла не имеют (r — отношение NATR к базе).
+/// TK-804 (audit D6): `nr` — a share (the threshold R: r ≤ R, `nr=0.7`), stored ×1000 like the other `_m`. A transitional rule: a value ≥ 10 —
+/// the previous notation ×1000 (`nr=700` = 0.7; the rows of the TK-756 cells), an integer only; shares ≥ 10 make no sense (r is the ratio of NATR to the base).
 fn nr_value(key: &str, val: &str, f: f64) -> Result<i64> {
     if f < 0.0 {
         bail!("{key}={val}: доля ≥ 0");
@@ -608,7 +608,7 @@ fn nr_value(key: &str, val: &str, f: f64) -> Result<i64> {
     Ok(pm(f))
 }
 
-/// TK-776 V1 (§4.1): текст источника `vol` → `ColSpec`: `natr<p>` (p 5/15/30/60), `rv<p>` (5/15/30/60), `atrw<p>` (2…1440), `bbw<n>k<k>` (n 2…1440, k > 0, ×1000 как `pm`),
+/// TK-776 V1 (§4.1): the text of the `vol` source → `ColSpec`: `natr<p>` (p 5/15/30/60), `rv<p>` (5/15/30/60), `atrw<p>` (2…1440), `bbw<n>k<k>` (n 2…1440, k > 0, ×1000 like `pm`),
 /// `rng<n>` (1…1440).
 pub fn parse_col(s: &str) -> Result<ColSpec> {
     let num = |t: &str| -> Result<u16> {
@@ -654,13 +654,13 @@ pub fn parse_col(s: &str) -> Result<ColSpec> {
 }
 
 impl SigCfg {
-    /// Правило §13.14 «свежий уровень» включено (хотя бы одна из ветвей (а), (б)) либо свежесть по владельцу TK-747 (`fw`).
+    /// The rule §13.14 «fresh level» is on (at least one of the branches (а), (б)) or the owner freshness TK-747 (`fw`).
     pub fn fresh_on(&self) -> bool {
         self.fr_h_min > 0 || self.fr_share > 0 || self.fw_min > 0
     }
 
-    /// TK-681 (`ev`): зона входа на минуте с волатильностью `v` (доля цены ×1e8, −1 — нет значения) — доля цены ×1e8, уже с `min(·, track)`;
-    /// `None` — зоны нет (нет значения `V`). При `ev = 0` — прежнее `min(e, track)`.
+    /// TK-681 (`ev`): the entry zone at a minute with volatility `v` (a share of the price ×1e8, −1 — no value) — a share of the price ×1e8, already with `min(·, track)`;
+    /// `None` — no zone (no value of `V`). With `ev = 0` — the previous `min(e, track)`.
     pub fn zone_e8(&self, v: i64) -> Option<i64> {
         let track = self.track_pm * 1000;
         if self.ev == 0 {
@@ -677,12 +677,12 @@ impl SigCfg {
 }
 
 impl ExitCfg {
-    /// Вход по ленте §13.16 включён (`ew > 0`).
+    /// Entry by the tape §13.16 is on (`ew > 0`).
     pub fn tape_entry(&self) -> bool {
         self.ent_w_ms > 0
     }
 
-    /// Опции §13.19, зависящие от цены уровня (`ls`, `tt`, `rf`, `bm = 3`) включены — нужны `lp` и `P_far`.
+    /// The options §13.19 that depend on the level price (`ls`, `tt`, `rf`, `bm = 3`) are on — `lp` and `P_far` are needed.
     pub fn level_opts(&self) -> bool {
         self.ls_m > 0
             || self.tx_min > 0
@@ -693,12 +693,12 @@ impl ExitCfg {
             || self.guard_opts()
     }
 
-    /// TK-789: защиты от стопа (`lt`, `av`, `sx`) включены — нужен контекст уровня (касание, экстремум 24 ч).
+    /// TK-789: the stop protections (`lt`, `av`, `sx`) are on — the level context is needed (touch, 24 h extremum).
     pub fn guard_opts(&self) -> bool {
         self.lt_min != 0 || self.av_bps != 0 || self.ax_pm != 0 || self.sx_pm != 0
     }
 
-    /// Опции §13.31 (`nx`, `sl`, `cw`, `cl`, `ch`, `cm`) включены — `breakout tick` only.
+    /// The options §13.31 (`nx`, `sl`, `cw`, `cl`, `ch`, `cm`) are on — `breakout tick` only.
     pub fn stop_redesign_opts(&self) -> bool {
         self.nx_m != 0
             || self.sl_m != 0
@@ -710,12 +710,12 @@ impl ExitCfg {
             || self.sm_pm != 0
     }
 
-    /// TK-827: цели и якоря по круглым числам и уровням (`rnt`, `rns`, `lvs`) включены (`breakout tick` only).
+    /// TK-827: the targets and anchors by round numbers and levels (`rnt`, `rns`, `lvs`) are on (`breakout tick` only).
     pub fn pos_tools_opts(&self) -> bool {
         self.rnt_pm != 0 || self.rns_pm != 0 || self.lvs_pm != 0
     }
 
-    /// Любая опция §13.19 включена (`breakout tick` only).
+    /// Any option §13.19 is on (`breakout tick` only).
     pub fn lvl_exit_opts(&self) -> bool {
         self.level_opts()
             || self.be_mode != 0
@@ -725,12 +725,12 @@ impl ExitCfg {
             || self.xp != 0
     }
 
-    /// Позиция из двух лотов: второй вход включён (`e2` или `e2t`).
+    /// A position of two lots: the second entry is on (`e2` or `e2t`).
     pub fn split(&self) -> bool {
         self.e2_pm > 0 || self.e2t > 0
     }
 
-    /// Размеры лотов 1 и 2 (мкУЕ) при ставке `notional`: без второго входа — вся ставка в лоте 1.
+    /// The sizes of lots 1 and 2 (micro-USD) at the stake `notional`: without the second entry — the whole stake is in lot 1.
     pub fn lots(&self, notional: i64) -> (i64, i64) {
         if !self.split() {
             return (notional, 0);
@@ -739,7 +739,7 @@ impl ExitCfg {
         (notional - b, b)
     }
 
-    /// TK-813 (`jq`): лоты сигнала — у сигнала с порогом линии первой пачки (`pl = 1`, `lx ≠ 0`) второй лот `jq` % ставки, иначе `lots` (`w2`).
+    /// TK-813 (`jq`): the lots of a signal — for a signal with the line threshold of the first lot (`pl = 1`, `lx ≠ 0`) the second lot is `jq` % of the stake, otherwise `lots` (`w2`).
     pub fn lots_sig(&self, notional: i64, lx: bool) -> (i64, i64) {
         if self.jq_pct > 0 && self.pl == 1 && lx && self.split() {
             let b = notional * self.jq_pct / 100;
@@ -748,7 +748,7 @@ impl ExitCfg {
         self.lots(notional)
     }
 
-    /// Опции §13.21 (NATR-стоп `sn/sg/sb/sr/sd`, шаг тейков `tj`) включены — `breakout tick` only.
+    /// The options §13.21 (NATR stop `sn/sg/sb/sr/sd`, take step `tj`) are on — `breakout tick` only.
     pub fn natr_stop_opts(&self) -> bool {
         self.sn_m != 0
             || self.sg != 0
@@ -758,14 +758,14 @@ impl ExitCfg {
             || self.tj_m != 0
     }
 
-    /// Опции §13.12 не по умолчанию (лестница тейков с перекосом или NATR по другой минутке) — только `breakout tick`.
+    /// The options §13.12 not at the defaults (a take ladder with a skew or NATR from another minute bar) — only `breakout tick`.
     pub fn take_grid_opts(&self) -> bool {
         self.tp_gamma_m != 1000 || self.tp_kappa_m != 0 || self.natr_src != 0
     }
 }
 
 impl Params {
-    /// База витрины (§5.2).
+    /// The base of the showcase (§5.2).
     pub fn base() -> Params {
         Params {
             sig: SigCfg {
@@ -987,15 +987,15 @@ impl Params {
         }
     }
 
-    /// Применяет одно переопределение; ключи и их единицы — `keys.tsv` (`alpha breakout keys --json`).
+    /// Applies one override; the keys and their units — `keys.tsv` (`alpha breakout keys --json`).
     pub fn set(&mut self, key: &str, val: &str) -> Result<()> {
-        // §13.21: строковые значения фильтра признаков — до числового разбора
+        // §13.21: string values of the features filter — before the numeric parsing
         match key {
             "fa" => {
                 self.filt.name = val.to_string();
                 return Ok(());
             }
-            // TK-776 V1: единицы живости и выхода — текст источника (`natr30`, `atrw30`, `bbw20k2`, `rng60`, `rv60`)
+            // TK-776 V1: the liveness and exit units — the text of the source (`natr30`, `atrw30`, `bbw20k2`, `rng60`, `rv60`)
             "ug" => {
                 self.sig.ug = Some(parse_col(val).with_context(|| format!("ug={val}"))?);
                 return Ok(());
@@ -1004,7 +1004,7 @@ impl Params {
                 self.exit.ue = Some(parse_col(val).with_context(|| format!("ue={val}"))?);
                 return Ok(());
             }
-            // TK-776 V3: единица каждой механики выхода и источники гнёзд `slope`, `vx`, `prio`
+            // TK-776 V3: the unit of each exit mechanic and the sources of the slots `slope`, `vx`, `prio`
             "utp" => return self.set_unit(U_TP, key, val),
             "utr" => return self.set_unit(U_TR, key, val),
             "usn" => return self.set_unit(U_SN, key, val),
@@ -1026,14 +1026,14 @@ impl Params {
                 self.port.upr = Some(parse_col(val).with_context(|| format!("{key}={val}"))?);
                 return Ok(());
             }
-            // TK-776 V3: `ev`/`vs`/`vz` — код 0…8 или текст источника (`atrw30`); источник с кодом пишется кодом (прежний текст)
+            // TK-776 V3: `ev`/`vs`/`vz` — a code 0…8 or the text of the source (`atrw30`); a source with a code is written by the code (the previous text)
             "ev" | "vs" | "vz" if val.parse::<f64>().is_err() => {
                 let sp = parse_col(val).with_context(|| format!("{key}={val}"))?;
                 let (code, c) = match sp.vol_code() {
                     Some(k) => (k, None),
                     None => (VOL_COL, Some(sp)),
                 };
-                // не `match`: строки `"ключ" =>` в `set` — список ключей тестов каталога
+                // not `match`: the lines `"ключ" =>` in `set` — the list of keys of the catalog tests
                 if key == "ev" {
                     (self.sig.ev, self.sig.evc) = (code, c);
                 } else if key == "vs" {
@@ -1057,7 +1057,7 @@ impl Params {
         if !f.is_finite() {
             bail!("{key}={val}: ожидалось конечное число");
         }
-        // TK-804 (D7): беззнаковые и флаги — без тихого округления и обрезки
+        // TK-804 (D7): unsigned values and flags — without a silent rounding and truncation
         let u = || -> Result<usize> {
             if f < 0.0 || f.fract() != 0.0 || f > u32::MAX as f64 {
                 bail!("{key}={val}: ожидалось целое ≥ 0");
@@ -1100,7 +1100,7 @@ impl Params {
             "li" => self.sig.lv.li = b()?,
             "lr" => self.sig.lv.lr = b()?,
             "bt" => self.sig.lv.bt = b()?,
-            // TK-787 (В-237): 2 — прежнее имя базы (TK-783), принимается как 0
+            // TK-787 (В-237): 2 — the former name of the base (TK-783), accepted as 0
             "kd" => {
                 self.sig.lv.kd = match u8v()? {
                     2 => 0,
@@ -1204,7 +1204,7 @@ impl Params {
             "bm" => self.exit.be_mode = u8v()?,
             "e2" => {
                 self.exit.e2_pm = pm(f);
-                // TK-808: `pl` знает `e2` (порядок ключей любой)
+                // TK-808: `pl` knows `e2` (the order of the keys is arbitrary)
                 if self.sig.pl > 0 {
                     self.sig.pe2_pm = self.exit.e2_pm;
                 }
@@ -1308,7 +1308,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-799: ключи адаптивного трейла (`tw` и его параметры).
+    /// TK-799: the keys of the adaptive trail (`tw` and its parameters).
     fn validate_trail(&self) -> Result<()> {
         let x = &self.exit;
         if x.tw > 4 {
@@ -1329,7 +1329,7 @@ impl Params {
     }
 
     pub fn validate(&self) -> Result<()> {
-        // TK-681: окно 5 — только у фильтра живости (`natr_p`); NATR выхода — прежние периоды
+        // TK-681: window 5 — only for the liveness filter (`natr_p`); the exit NATR — the previous periods
         if !(NATR_PERIODS.contains(&self.sig.natr_p) || self.sig.natr_p == 5)
             || !NATR_PERIODS.contains(&self.exit.natr_p)
         {
@@ -1369,11 +1369,11 @@ impl Params {
             bail!("ns ∈ {{0, 1}}");
         }
         self.validate_trail()?;
-        // TK-776 V1: единица живости `ug` заменяет NATR `natr_p` и `nf` — два источника живости сразу нельзя
+        // TK-776 V1: the liveness unit `ug` replaces NATR `natr_p` and `nf` — two liveness sources at once are not allowed
         if self.sig.ug.is_some() && self.sig.nf != 0 {
             bail!("ug (единица живости) и nf ≠ 0 несовместимы: источник живости — один");
         }
-        // TK-776 V3: источник гнезда без своей механики — опечатка, а не «выкл.»
+        // TK-776 V3: a source of a slot without its own mechanic is a typo, not «off»
         if self.sig.uvx.is_some() && self.sig.vx_pm == 0 {
             bail!("uvx (источник потолка) требует vx > 0");
         }
@@ -1419,7 +1419,7 @@ impl Params {
         if self.xb < 0 || self.sig.fg_m < 0 {
             bail!("xb ≥ 0, fg ≥ 0");
         }
-        // TK-832: перепробой после закола
+        // TK-832: re-breakout after zakol
         if self.sig.sw > 7 || self.sig.swt > 1 || !(1..=1440).contains(&self.sig.swr) {
             bail!("sw ∈ [0, 7] (маска 1 (б), 2 (в), 4 (а)), swr ∈ [1, 1440] мин, swt ∈ {{0, 1}}");
         }
@@ -1509,7 +1509,7 @@ impl Params {
         Ok(())
     }
 
-    /// §13.31: `nx`, `sl`, `cw/cl/ch/cm` ≥ 0; ключи проторговки заданы только вместе с `cw` (ключ без `cw` — опечатка, а не «выкл.»); `cl < ch`.
+    /// §13.31: `nx`, `sl`, `cw/cl/ch/cm` ≥ 0; the consolidation keys are set only together with `cw` (a key without `cw` is a typo, not «off»); `cl < ch`.
     fn validate_stops(&self) -> Result<()> {
         let e = &self.exit;
         if e.nx_m < 0
@@ -1533,7 +1533,7 @@ impl Params {
         if e.sm_pm > 0 && e.nx_m == 0 && e.sl_m == 0 && e.cs_w == 0 {
             bail!("sm требует nx, sl или cw (нижний зажим цен от уровня)");
         }
-        // TK-789: защиты от стопа
+        // TK-789: stop protections
         if e.lt_min < 0 || e.av_bps < 0 || e.ax_pm < 0 || e.sx_pm < 0 {
             bail!("lt, av, ax, sx ≥ 0");
         }
@@ -1546,10 +1546,10 @@ impl Params {
         Ok(())
     }
 
-    /// TK-773b: наклонная линия (`jw`, `jk`, `jg`, `ja`, `jx`, `jd`): три пачки — линия, e1 на краю зоны, e2; ключ без `jw` — опечатка.
+    /// TK-773b: the sloped line (`jw`, `jk`, `jg`, `ja`, `jx`, `jd`): three lots — the line, e1 at the zone edge, e2; a key without `jw` is a typo.
     fn validate_jline(&self) -> Result<()> {
         let s = &self.sig;
-        // TK-808 (`pl = 1`): ключи линии — у линии первой пачки (проверка — `validate_first_lot`)
+        // TK-808 (`pl = 1`): the line keys — for the line of the first lot (checked in `validate_first_lot`)
         if s.jw_pct == 0 && s.pl == 1 {
             if self.exit.jm != 1 {
                 bail!("jm — часть правила линии jw: требует jw > 0");
@@ -1588,8 +1588,8 @@ impl Params {
         Ok(())
     }
 
-    /// TK-808: место первой пачки (`pl`, `pn`, `ph`, `pf`, `pv`, `pz`) и лесенка первой пачки (`gk`, `gs`, `gp`); ключ без `pl` / `gk` — опечатка.
-    /// TK-811: ключи слабого пробоя (`kc`… закол каскада, `ov`… нога с объёмом, `wm`); части выключенного признака — только умолчания.
+    /// TK-808: the place of the first lot (`pl`, `pn`, `ph`, `pf`, `pv`, `pz`) and the ladder of the first lot (`gk`, `gs`, `gp`); a key without `pl` / `gk` is a typo.
+    /// TK-811: the weak-breakout keys (`kc`… cascade zakol, `ov`… the leg with volume, `wm`); the parts of a switched-off feature — only the defaults.
     fn validate_weak(&self) -> Result<()> {
         let s = &self.sig;
         if s.kc == 0 {
@@ -1636,7 +1636,7 @@ impl Params {
         }
     }
 
-    /// TK-813: развитие наклонки — бары линии (`jt`), стоп первой пачки по отмене идеи (`ps`), доля второго лота на сигналах линии (`jq`).
+    /// TK-813: the development of the sloped line — the line bars (`jt`), the idea-cancel stop of the first lot (`ps`), the share of the second lot on line signals (`jq`).
     fn validate_slant_dev(&self) -> Result<()> {
         let (s, e) = (&self.sig, &self.exit);
         if !(1..=15).contains(&s.jt) {
@@ -1645,7 +1645,7 @@ impl Params {
         if s.jt != 1 && s.jw_pct == 0 && s.pl != 1 {
             bail!("jt — часть линии: требует jw > 0 или pl = 1");
         }
-        // TK-814: форма пробоя линии
+        // TK-814: the shape of the line breakout
         if !(0..=10_000).contains(&s.jv_pct) {
             bail!("jv ∈ [0, 10000] (% среднего оборота за 24 ч; 0 выкл.)");
         }
@@ -1754,7 +1754,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-677: `e2t` — вместо `e2`, по ленте; `w2`, `s2` — только при включённом втором входе (ключ без него — опечатка, а не «выкл.»).
+    /// TK-677: `e2t` — instead of `e2`, by the tape; `w2`, `s2` — only with the second entry switched on (a key without it is a typo, not «off»).
     fn validate_split(&self) -> Result<()> {
         let e = &self.exit;
         if e.e2t < 0 {
@@ -1798,7 +1798,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-688: `e1t` — вход одной лимиткой до уровня (В-178): `0 ≤ e1t ≤ 1000` тиков, за уровнем не регистрируется.
+    /// TK-688: `e1t` — entry by one limit order before the level (В-178): `0 ≤ e1t ≤ 1000` ticks, beyond the level it is not registered.
     fn validate_e1t(&self) -> Result<()> {
         let e = &self.exit;
         if !(0..=1000).contains(&e.e1t) {
@@ -1813,7 +1813,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-747: `lm`, `lz` (уровни без усреднения, закол), `pp` (любой минутный прокол) и `fw` (свежесть по владельцу); ключ без основы — опечатка, а не «выкл.».
+    /// TK-747: `lm`, `lz` (levels without averaging, zakol), `pp` (any minute pierce) and `fw` (owner freshness); a key without its prerequisite is a typo, not «off».
     fn validate_owner_rules(&self) -> Result<()> {
         let (lv, s) = (&self.sig.lv, &self.sig);
         if lv.lm > 1 {
@@ -1881,9 +1881,9 @@ impl Params {
         Ok(())
     }
 
-    /// TK-697 D № 1: `lk` ∈ 2…8, `ld` ∈ 1…30 заданы явно (значений по умолчанию нет — сетку не подставить молча), `lsl` ∈ 0…100 (NATR60 в час, 0 — без предела) —
-    /// ровно при `lx = 4`; ключ без `lx = 4` — опечатка, а не «выкл.». `ap ≠ 0` несовместим: `came_from_above` сравнивает историю суток с одной ценой уровня,
-    /// у движущейся линии она не определена.
+    /// TK-697 D № 1: `lk` ∈ 2…8, `ld` ∈ 1…30 are set explicitly (there are no defaults — the grid cannot be filled in silently), `lsl` ∈ 0…100 (NATR60 per hour, 0 — no limit) —
+    /// exactly with `lx = 4`; a key without `lx = 4` is a typo, not «off». `ap ≠ 0` is incompatible: `came_from_above` compares the history of the day with one level price,
+    /// which is undefined for a moving line.
     fn validate_line(&self) -> Result<()> {
         let lv = &self.sig.lv;
         if lv.lx != 4 {
@@ -1907,7 +1907,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-697: `tn` ∈ [0, 100] (0 — выкл.), `tno` ≥ 0 и только вместе с `tn > 0` (отступ без доли — опечатка, а не «выкл.»).
+    /// TK-697: `tn` ∈ [0, 100] (0 — off), `tno` ≥ 0 and only together with `tn > 0` (an offset without a share is a typo, not «off»).
     fn validate_tn(&self) -> Result<()> {
         let e = &self.exit;
         if !(0..=100).contains(&e.tn_pct) {
@@ -1922,7 +1922,7 @@ impl Params {
         Ok(())
     }
 
-    /// TK-676: стоп от волатильности (`vf/vs/va/vb/vp/v0/vm/vz/vr`) — параметр задан ровно для своей формы; ключ без `vf` — опечатка, а не «выкл.».
+    /// TK-676: the stop from volatility (`vf/vs/va/vb/vp/v0/vm/vz/vr`) — a parameter is set exactly for its own form; a key without `vf` is a typo, not «off».
     fn validate_vol(&self) -> Result<()> {
         let e = &self.exit;
         if e.vf == 0 {
@@ -1969,17 +1969,17 @@ impl Params {
         Ok(())
     }
 
-    /// TK-681: источник фильтра живости (`nf`) и зона входа от волатильности (`ev/ea/el/eh`); ключ без `ev` — опечатка, а не «выкл.».
+    /// TK-681: the source of the liveness filter (`nf`) and the entry zone from volatility (`ev/ea/el/eh`); a key without `ev` is a typo, not «off».
     fn validate_zone(&self) -> Result<()> {
         let s = &self.sig;
         if s.nf > 8 || (s.ev > 8 && !(s.ev == VOL_COL && s.evc.is_some())) {
             bail!("nf, ev ∈ 0…8 (0 — выкл.; NATR 5/15/30/60, реализованная 5/15/30/60)");
         }
-        // TK-738: потолок RV60 и окно часа UTC; `hr` без `hw` — опечатка, а не «выкл.»
+        // TK-738: the RV60 cap and the UTC hour window; `hr` without `hw` is a typo, not «off»
         if s.vx_pm < 0 {
             bail!("vx ≥ 0 (потолок RV60, проценты цены; 0 — выкл.)");
         }
-        // TK-756: сжатие NATR; `nr`, `nb` без `nq` — опечатка, а не «выкл.»
+        // TK-756: NATR squeeze; `nr`, `nb` without `nq` is a typo, not «off»
         if s.nq > 2 {
             bail!("nq ∈ {{0, 1, 2}} (0 — выкл., 1 — r к базе nb минут, 2 — rlife)");
         }
@@ -2010,7 +2010,7 @@ impl Params {
         Ok(())
     }
 
-    /// §13.21: NATR-стоп (`sn/sg/sb/sr/sd`), шаг тейков (`tj`), фильтр признаков (`fa/fo/fv`).
+    /// §13.21: the NATR stop (`sn/sg/sb/sr/sd`), the take step (`tj`), the features filter (`fa/fo/fv`).
     fn validate_v21(&self) -> Result<()> {
         let e = &self.exit;
         if e.sn_m < 0 || e.sb_m < 0 || e.sr_m < 0 || e.sd_m < 0 || e.tj_m < 0 {
@@ -2028,7 +2028,7 @@ impl Params {
         if e.sn_m > 0 && e.natr_src != 0 {
             bail!("sn требует ns = 0: NATR стопа — закрытая минутка t−1");
         }
-        // параметр семейства задан ровно для своего семейства: ключ без семейства (или семейство без ключа) — опечатка, а не «выкл.»
+        // a parameter of a family is set exactly for its own family: a key without a family (or a family without a key) is a typo, not «off»
         let fam = [(1u8, e.sb_m, "sb"), (2, e.sr_m, "sr"), (3, e.sd_m, "sd")];
         for (g, v, name) in fam {
             if e.sg == g && v == 0 {
@@ -2060,12 +2060,12 @@ impl Params {
     }
 }
 
-/// Строка `<id> k=v k=v…` → (id, параметры).
+/// The line `<id> k=v k=v…` → (id, parameters).
 pub fn parse_variant(line: &str) -> Result<(String, Params)> {
     parse_variant_on(line, &Params::base())
 }
 
-/// TK-776 (`--graph`): строка варианта поверх заданной базы (граф блоков); без графа база — `Params::base()`.
+/// TK-776 (`--graph`): a variant line on top of the given base (the block graph); without a graph the base is `Params::base()`.
 pub fn parse_variant_on(line: &str, base: &Params) -> Result<(String, Params)> {
     let mut it = line.split_whitespace();
     let Some(id) = it.next() else {

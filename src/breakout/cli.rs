@@ -1,6 +1,6 @@
-//! `alpha breakout convert|run|hand` (П-42). `run` читает кэш `.b42`, считает варианты параллельно (общие
-//! уровни и сигналы — один раз на ключ), пишет на вариант: `<out>/<id>/<side>-trades.csv`, `<side>-daily.csv`,
-//! `meta.json`; общий `<out>/summary.csv`.
+//! `alpha breakout convert|run|hand` (П-42). `run` reads the `.b42` cache, computes variants in parallel (the shared
+//! levels and signals — once per key), writes per variant: `<out>/<id>/<side>-trades.csv`, `<side>-daily.csv`,
+//! `meta.json`; the shared `<out>/summary.csv`.
 
 use super::data::{self, Sym, HALF_DAYS, START_DAY};
 use super::fingerprint::fingerprint;

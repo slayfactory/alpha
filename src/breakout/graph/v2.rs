@@ -1,8 +1,8 @@
-//! TK-776 V2 (arch-776v3 §1, §2, §4.5, §4.6): граф v2 — блоки с типизированными гнёздами и провода. Каталог видов `KINDS` — один источник
-//! правды для движка и страницы (`alpha breakout keys --json` → `catalog.json`). Опускание: `Params::off()` → ключи блоков (умолчание ключа —
-//! `Params::base()`) → провода `vol` в старые ключи (`natr_p`, `natr_exit_p`, `ev`, `vs`, `vz`), иначе `ug`/`ue`; V3 — у каждого гнезда выхода
-//! своя единица (`utp`…`uxb`), источники `slope`/`vx`/`prio` (`ulsl`, `uvx`, `upr`), `ev`/`vs`/`vz` текстом → `validate`.
-//! Всё — до загрузки данных: на событие ничего нового.
+//! TK-776 V2 (arch-776v3 §1, §2, §4.5, §4.6): graph v2 — blocks with typed sockets and wires. The catalog of kinds `KINDS` is the single source
+//! of truth for the engine and the page (`alpha breakout keys --json` → `catalog.json`). Lowering: `Params::off()` → block keys (a key's default is
+//! `Params::base()`) → `vol` wires into the old keys (`natr_p`, `natr_exit_p`, `ev`, `vs`, `vz`), otherwise `ug`/`ue`; V3 — each exit socket has
+//! its own unit (`utp`…`uxb`), sources `slope`/`vx`/`prio` (`ulsl`, `uvx`, `upr`), `ev`/`vs`/`vz` as text → `validate`.
+//! All of it happens before the data is loaded: nothing new per event.
 
 use super::{get, val_text, vol_spec, Ty};
 use crate::breakout::data::{ColSpec, NATR_PERIODS, VOL_PERIODS};
@@ -11,7 +11,7 @@ use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
 use Ty::{Flag, Hour, Int, LoHi, Milli, Musd, OptNum, Str};
 
-/// Тип порта (§1): выход подходит в гнездо только того же типа.
+/// Port type (§1): an output fits only a socket of the same type.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PortTy {
     Bars,
@@ -77,7 +77,7 @@ impl PortTy {
     }
 }
 
-/// Гнездо: `req` — обязательно; `unless` — не обязательно, если флаг-ключ блока = 1; `when` — обязательно, если ключ блока ≠ 0; `many` — много проводов.
+/// Socket: `req` — required; `unless` — not required if the block's flag key = 1; `when` — required if the block key ≠ 0; `many` — many wires.
 pub struct Sock {
     pub name: &'static str,
     pub ty: PortTy,
@@ -87,21 +87,21 @@ pub struct Sock {
     pub when: Option<&'static str>,
 }
 
-/// Ключ вида: (ключ, тип значения, значение «выкл.» текстом строки ключей; `None` — как в `Params::base()`).
+/// Kind key: (key, value type, the «off» value as the text of the key string; `None` — as in `Params::base()`).
 type Key = (&'static str, Ty, Option<&'static str>);
 
 pub struct Kind {
     pub kind: &'static str,
     pub title: &'static str,
     pub group: &'static str,
-    /// несколько блоков этого вида в графе (только источники `vol`)
+    /// several blocks of this kind in the graph (only `vol` sources)
     pub multi: bool,
-    /// вид обязателен в графе
+    /// the kind is required in the graph
     pub need: bool,
     pub ins: &'static [Sock],
     pub outs: &'static [(&'static str, PortTy)],
     keys: &'static [Key],
-    /// ключи, которые блок пишет сам (не параметры)
+    /// keys the block writes itself (not parameters)
     fixed: &'static [(&'static str, &'static str)],
 }
 
@@ -119,7 +119,7 @@ pub const GROUPS: &[&str] = &[
     "Портфель",
 ];
 
-/// Ключи, которые пишут провода `vol` (правило «старый ключ, если он выражает провод»), и единицы V1; в параметрах блоков их нет.
+/// Keys written by the `vol` wires (the rule «the old key, if it expresses the wire») and the V1 units; they are not among the block parameters.
 pub const WIRED_KEYS: &[&str] = &[
     "natr_p",
     "natr_exit_p",
@@ -225,8 +225,8 @@ const fn vol(kind: &'static str, title: &'static str, keys: &'static [Key]) -> K
     x
 }
 
-/// Каталог видов v2 (arch-776v3 §2; контракт со страницей — `graph-v2/kinds.md`, имена не меняются).
-/// Ключи источников `vol.*` — параметры ряда (`p`, `n`, `k`), не ключи `Params`.
+/// Catalog of v2 kinds (arch-776v3 §2; the contract with the page — `graph-v2/kinds.md`, names do not change).
+/// Keys of the `vol.*` sources are series parameters (`p`, `n`, `k`), not `Params` keys.
 pub const KINDS: &[Kind] = &[
     k(
         "src.bars",
@@ -416,7 +416,7 @@ pub const KINDS: &[Kind] = &[
         OK,
         &[("kd", Int, Some("0"))],
     ),
-    // снят — значения базы (`track`, `e`, `color` без «выкл.»): обязателен
+    // removed — base values (`track`, `e`, `color` without «off»): required
     need(k(
         "sens.zone",
         "Зона входа",
@@ -452,7 +452,7 @@ pub const KINDS: &[Kind] = &[
         OK,
         &[("ra", Milli, Some("0")), ("raw", Int, Some("0"))],
     ),
-    // TK-811: слабый пробой (закол каскада, нога с объёмом) — фильтр кандидата; выкл. — `kc = 0`, `ov = 0`, части — умолчания
+    // TK-811: weak breakout (cascade zakol (a stab through the level), volume leg) — a candidate filter; off — `kc = 0`, `ov = 0`, parts at defaults
     k(
         "sens.weak",
         "Сигнал · слабый пробой",
@@ -772,7 +772,7 @@ pub const KINDS: &[Kind] = &[
         &[],
         &[("tu", Int, Some("0"))],
     ),
-    // TK-789 (P-42 §13.88): защиты от стопа 4 % — выходы раньше стопа; по умолчанию выкл.
+    // TK-789 (P-42 §13.88): protections from the 4 % stop — exits earlier than the stop; off by default.
     k(
         "exit.loss",
         "В убытке до касания",
@@ -862,7 +862,7 @@ pub const KINDS: &[Kind] = &[
             ("pw", Int, Some("0")),
         ],
     ),
-    // снят — значения базы (`latx = 0`): обязателен
+    // removed — base values (`latx = 0`): required
     need(k(
         "exec",
         "Исполнение",
@@ -880,7 +880,7 @@ pub const KINDS: &[Kind] = &[
     )),
 ];
 
-/// Гнёзда единицы живости (одна на граф: `ug`/`natr_p`) и единиц выхода (V3: у каждого гнезда своя — ключ `u*` механики).
+/// Sockets of the liveness unit (one per graph: `ug`/`natr_p`) and of the exit units (V3: each socket has its own — the mechanic key `u*`).
 const GATE_SOCKS: &[(&str, &str)] = &[("sens.live", "mera"), ("sens.kill", "mera")];
 const EXIT_SOCKS: &[(&str, &str, &str)] = &[
     ("ent.tape", "xb", "uxb"),
@@ -903,8 +903,8 @@ fn is_vol(kd: &Kind) -> bool {
 }
 
 impl Params {
-    /// TK-776 V2 (§4.5): все механики выключены — каждый ключ каталога `KINDS` в значении «выкл.» (`None` — как в `Params::base()`);
-    /// так опускается граф, из которого убраны блоки. «Стоп от входа» (`s`) и уровни — как в базе (обязательны).
+    /// TK-776 V2 (§4.5): all mechanics off — every key of the `KINDS` catalog at its «off» value (`None` — as in `Params::base()`);
+    /// this is how a graph with blocks removed is lowered. «Stop from entry» (`s`) and the levels — as in the base (required).
     pub fn off() -> Params {
         let mut p = Params::base();
         for kd in KINDS.iter().filter(|x| !is_vol(x)) {
@@ -924,7 +924,7 @@ struct Blk<'a> {
     p: &'a Map<String, Value>,
 }
 
-/// Провод после разбора: (блок-источник, индекс выхода) → (блок-приёмник, индекс гнезда).
+/// A wire after parsing: (source block, output index) → (sink block, socket index).
 struct Wire {
     from: usize,
     out: usize,
@@ -939,7 +939,7 @@ fn port_ref(s: &str) -> Result<(&str, &str)> {
     }
 }
 
-/// Значение ключа блока: из `p` или умолчание (`Params::base()`).
+/// Value of a block key: from `p` or the default (`Params::base()`).
 fn key_flag(b: &Blk, key: &str) -> Result<bool> {
     let v = match b.p.get(key) {
         Some(v) => v.clone(),
@@ -953,7 +953,7 @@ fn key_flag(b: &Blk, key: &str) -> Result<bool> {
     })
 }
 
-/// Граф v2 → `Params` (с `validate`).
+/// Graph v2 → `Params` (with `validate`).
 pub fn lower(g: &Value) -> Result<Params> {
     let Some(top) = g.as_object() else {
         bail!("граф: ожидался объект JSON");
@@ -1050,7 +1050,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             sock,
         });
     }
-    // обязательные гнёзда
+    // required sockets
     for (i, b) in bl.iter().enumerate() {
         for (j, sk) in b.kd.ins.iter().enumerate() {
             let req = match (sk.req, sk.unless, sk.when) {
@@ -1064,7 +1064,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             }
         }
     }
-    // устройство стратегии
+    // strategy design
     let has = |pre: &str| bl.iter().filter(|b| b.kd.kind.starts_with(pre)).count();
     match has("lvl.") {
         1 => {}
@@ -1092,7 +1092,7 @@ pub fn lower(g: &Value) -> Result<Params> {
         }
     }
     let order = topo(&bl, &wires)?;
-    // ключи блоков: «выкл.» для снятых, умолчание базы и `p` для стоящих
+    // block keys: «off» for the removed ones, the base default and `p` for the present ones
     let base = Params::base();
     let mut p = Params::off();
     for &i in &order {
@@ -1114,7 +1114,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             p.set(key, t)?;
         }
     }
-    // провода `vol`
+    // `vol` wires
     let spec_of = |i: usize| -> Result<ColSpec> {
         let b = &bl[i];
         vol_spec(b.kd.kind, b.p).with_context(|| format!("граф: блок {}", b.id))
@@ -1160,8 +1160,8 @@ pub fn lower(g: &Value) -> Result<Params> {
             _ => p.sig.ug = Some(sp),
         }
     }
-    // V3 (§4.4): единица выхода — источник большинства гнёзд выхода (при равенстве — первый по `EXIT_SOCKS`), прежним ключом (`natr_exit_p`, иначе `ue`);
-    // гнездо с другим источником — свой ключ механики `u*`. Все гнёзда с одним источником — ровно прежние ключи (V1/V2).
+    // V3 (§4.4): the exit unit — the source of most exit sockets (on a tie — the first by `EXIT_SOCKS`), with the old key (`natr_exit_p`, otherwise `ue`);
+    // a socket with another source — its own mechanic key `u*`. All sockets with one source — exactly the old keys (V1/V2).
     let mut ex_w: Vec<(ColSpec, &str)> = Vec::new();
     for &(kind, sock, key) in EXIT_SOCKS {
         if let Some((sp, _)) = src_into(kind, sock)? {
@@ -1186,7 +1186,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             p.set(key, &sp.to_string())?;
         }
     }
-    // V3: `ev`/`vs`/`vz` — код, если источник его имеет (прежний текст), иначе текст источника
+    // V3: `ev`/`vs`/`vz` — a code if the source has one (the old text), otherwise the source's text
     for (kind, sock, key) in [
         ("sens.zone", "width", "ev"),
         ("stop.vol", "src", "vs"),
@@ -1199,7 +1199,7 @@ pub fn lower(g: &Value) -> Result<Params> {
             p.set(key, &t).with_context(|| format!("граф: {at}"))?;
         }
     }
-    // V3: потолок, приоритет, наклон — прежний источник ключа не пишет, иной — `uvx` / `upr` / `ulsl`
+    // V3: cap, priority, slope — the old source is not written to the key, another one — `uvx` / `upr` / `ulsl`
     for (kind, sock, def, key) in [
         ("sens.volcap", "mera", ColSpec::Rv(60), "uvx"),
         ("port.slots", "prio", ColSpec::Natr(30), "upr"),
@@ -1216,7 +1216,7 @@ pub fn lower(g: &Value) -> Result<Params> {
     Ok(p)
 }
 
-/// Порядок блоков по проводам (Кан); цикл — отказ.
+/// Order of blocks by wires (Kahn); a cycle — rejection.
 fn topo(bl: &[Blk], wires: &[Wire]) -> Result<Vec<usize>> {
     let n = bl.len();
     let mut deg = vec![0usize; n];
@@ -1255,7 +1255,7 @@ fn ty_name(t: Ty) -> &'static str {
     }
 }
 
-/// Параметры источника `vol`: умолчание и допустимое.
+/// Parameters of the `vol` source: default and permitted.
 fn vol_param(kind: &str, key: &str) -> (Value, &'static str) {
     match (kind, key) {
         ("vol.natr" | "vol.rv", _) => (json!(30), "5|15|30|60"),
@@ -1266,7 +1266,7 @@ fn vol_param(kind: &str, key: &str) -> (Value, &'static str) {
     }
 }
 
-/// `catalog.json` (V2-E → страница): типы портов, группы, виды с гнёздами, выходами и ключами (`def` — умолчание, `off` — значение снятого блока).
+/// `catalog.json` (V2-E → page): port types, groups, kinds with sockets, outputs and keys (`def` — default, `off` — the value of a removed block).
 pub fn catalog() -> Result<Value> {
     let (base, off) = (Params::base(), Params::off());
     let mut kinds = Map::new();
@@ -1321,14 +1321,14 @@ pub fn catalog() -> Result<Value> {
         .iter()
         .map(|t| (t.name().to_string(), json!(t.colour())))
         .collect();
-    // TK-804: таблица ключей и наборы (`graph/keys.rs`) — один источник для Python и страницы
+    // TK-804: the key table and sets (`graph/keys.rs`) — a single source for Python and the page
     Ok(
         json!({"v": 2, "ports": ports, "groups": GROUPS, "wired_keys": WIRED_KEYS, "kinds": kinds,
                "keys": super::keys::table()?, "presets": super::keys::presets()?}),
     )
 }
 
-/// Предустановка «по умолчанию» (fx300rk) — только чтение; страница восстанавливает её одной кнопкой.
+/// The «default» preset (fx300rk) — read-only; the page restores it with one button.
 pub const DEFAULT_GRAPH: &str = include_str!("default.graph.json");
 
 #[cfg(test)]

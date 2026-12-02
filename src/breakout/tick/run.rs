@@ -1,4 +1,4 @@
-//! Фаза 2, портфель: `run_tick` (`RunOpts`) — занятость монет, места, заявки входа и лесенки, итог `TickResult`.
+//! Phase 2, portfolio: `run_tick` (`RunOpts`) — coin occupancy, places, entry orders and the ladder, the result `TickResult`.
 
 use super::entry::{
     e1_decision, ek_decision, entry_at, entry_decision, first_take, lot2_decision, lot2_dist,
@@ -23,7 +23,7 @@ use crate::breakout::trade::{frac, ExitKind, NOTIONAL_U};
 use crate::breakout::{funnel, volstop, Side};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
-/// TK-808 (`gk`): ступень `j` (2…K) лесенки первой пачки — лимит (рама), размер (мкУЕ), стоп (рама, = стоп ступени 1), исход заявки и лот.
+/// TK-808 (`gk`): step `j` (2…K) of the first lot's ladder — limit (frame), size (micro-USD), stop (frame, = the stop of step 1), order outcome and lot.
 #[derive(Debug, Clone)]
 pub struct LadStep {
     pub j: u8,
@@ -34,8 +34,8 @@ pub struct LadStep {
     pub out: Option<TickOut>,
 }
 
-/// TK-808 (`gk`): журнал заявок ступеней `g2…gK` — постановка в `live` (вход + `lat`), исполнение или снятие с причиной, затем заявки лота ступени
-/// (номер лота в журнале — `j + 1`: 0 — e1, 1 — e2).
+/// TK-808 (`gk`): order log of the steps `g2…gK` — placement in `live` (entry + `lat`), fill or cancellation with a cause, then the step lot's orders
+/// (the lot number in the log — `j + 1`: 0 — e1, 1 — e2).
 fn ladder_orders(v: &mut Vec<OrdEv>, side: Side, live: i64, lad: &[LadStep]) {
     let s = side.s();
     for g in lad {
@@ -77,34 +77,34 @@ fn ladder_orders(v: &mut Vec<OrdEv>, side: Side, live: i64, lad: &[LadStep]) {
 #[derive(Debug, Clone)]
 pub struct TickResult {
     pub trades: Vec<TickTrade>,
-    /// §13.16: отвергнутые входом сигналы (монета, уровень, `sig_ms`, причина).
+    /// §13.16: signals rejected by the entry (coin, level, `sig_ms`, cause).
     pub entry_rej: Vec<(u16, u32, i64, EntryRej)>,
     pub daily: [f64; COUNT_DAYS],
     pub coinday: BTreeMap<(u16, usize), f64>,
-    /// Отказы: уровень израсходован, монета занята, пауза монеты, общая пауза, потолок P, нет исхода.
+    /// Rejections: level spent, coin busy, coin pause, common pause, cap P, no outcome.
     pub rej: [u64; 6],
-    /// §13.19 (`e2`): лот 2 — вошёл сразу (цена лота 1 уже в пределах d), вошёл позже, отменён (лот 1 закрыт / цена пересекла уровень), отказ (за уровнем / нет ленты).
+    /// §13.19 (`e2`): lot 2 — entered at once (the price of lot 1 is already within d), entered later, cancelled (lot 1 closed / the price crossed the level), rejected (beyond the level / no tape).
     pub lot2: [u64; 4],
-    /// §13.28 (`mk > 0`): заявки лота 1 — заполнено, не заполнено, снято уровнем (число отказов `notick` — в `entry_rej`).
+    /// §13.28 (`mk > 0`): orders of lot 1 — filled, not filled, cancelled by the level (the number of `notick` rejections is in `entry_rej`).
     pub mk: [u64; 3],
-    /// TK-660 (`ek > 0`): приказы E(k) — исполнено, снято за 60 мин, снято уровнем, отказ входа после срабатывания (`stale` / `beyond`),
-    /// не поставлено (порог за уровнем, `noroom`).
+    /// TK-660 (`ek > 0`): E(k) orders — filled, cancelled after 60 min, cancelled by the level, entry rejected after the trigger (`stale` / `beyond`),
+    /// not placed (threshold beyond the level, `noroom`).
     pub ek: [u64; 5],
-    /// TK-669 (`xb > 0`): приказы на пробой — исполнено, снято за 60 мин, отказ входа после срабатывания (нет ленты стороны).
+    /// TK-669 (`xb > 0`): breakout orders — filled, cancelled after 60 min, entry rejected after the trigger (no tape of the side).
     pub xb: [u64; 3],
-    /// TK-681 (`sm`): сделки (по лоту 1) — стоп от уровня или `nx` сдвинут нижним зажимом; прежний зажим `вход − 1e-8` сработал бы.
+    /// TK-681 (`sm`): trades (by lot 1) — the stop from the level or `nx` was shifted by the lower clamp; the earlier clamp `вход − 1e-8` would have triggered.
     pub floor: [u64; 2],
-    /// TK-679 (`pr`, `pw`): окон сбора; окон с двумя и более кандидатами; окон, где первым по `pr` стал не первый по прежнему порядку;
-    /// входов после окна; отказов входа после окна (уровень достигнут / нет ленты / за уровнем); сигналов, переставленных `pr` внутри одной мс.
+    /// TK-679 (`pr`, `pw`): collection windows; windows with two or more candidates; windows where the first by `pr` turned out not to be the first in the earlier order;
+    /// entries after the window; entry rejections after the window (level reached / no tape / beyond the level); signals reordered by `pr` within one ms.
     pub prio: [u64; 6],
-    /// TK-749 (`P42_FUNNEL`): отказы портфеля по сигналам — (монета, номер уровня, минута сигнала, причина 0…4 как в `rej`); без воронки пусто.
+    /// TK-749 (`P42_FUNNEL`): portfolio rejections by signal — (coin, level number, signal minute, cause 0…4 as in `rej`); empty without the funnel.
     pub rej_log: Vec<(u16, u32, u32, u8)>,
-    /// TK-832 (`sw`): судьба сигналов рождённых уровней перепробоя — отказы портфеля 0…4 как в `rej`, 5 — нет исхода (вход отвергнут), 6 — сделка.
+    /// TK-832 (`sw`): the fate of the signals of the re-breakout's born levels — portfolio rejections 0…4 as in `rej`, 5 — no outcome (entry rejected), 6 — trade.
     pub sw_rej: [u64; 7],
 }
 
 impl TickResult {
-    /// Пустой результат (режим `P42_SIGSX_ONLY`, §13.18: только сигналы и дампы, без портфеля и без сделок).
+    /// Empty result (mode `P42_SIGSX_ONLY`, §13.18: only signals and dumps, no portfolio and no trades).
     pub fn empty() -> TickResult {
         TickResult {
             trades: Vec::new(),
@@ -124,13 +124,13 @@ impl TickResult {
     }
 }
 
-/// TK-679 (`pr`): значение приоритета кандидата по закрытым минутам до минуты сигнала `t` (больше — раньше): 1 — NATR(30) минуты `t−1`,
-/// 2 — оборот за 15 минут `t−15 … t−1`, 3 — за 60; 0 — приоритета нет (прежний порядок).
+/// TK-679 (`pr`): the candidate's priority value by the closed minutes before signal minute `t` (larger — earlier): 1 — NATR(30) of minute `t−1`,
+/// 2 — turnover over 15 minutes `t−15 … t−1`, 3 — over 60; 0 — no priority (the earlier order).
 pub fn prio_val(sym: &Sym, t: usize, pr: u8) -> i64 {
     prio_val_u(sym, t, pr, None)
 }
 
-/// `prio_val` с источником приоритета `pr = 1` (TK-776 V3 `upr`; `None` — NATR30).
+/// `prio_val` with the priority source `pr = 1` (TK-776 V3 `upr`; `None` — NATR30).
 pub fn prio_val_u(sym: &Sym, t: usize, pr: u8, upr: Option<ColSpec>) -> i64 {
     match pr {
         1 => sym
@@ -142,8 +142,8 @@ pub fn prio_val_u(sym: &Sym, t: usize, pr: u8, upr: Option<ColSpec>) -> i64 {
     }
 }
 
-/// TK-679 (`pw`): вход кандидата после окна сбора — решение в `t_dec` (конец окна). Сделка в `(сигнал, t_dec]` на уровне или за ним — кандидат снят
-/// (`Touched`); иначе вход по ленте на `t_dec + lat` с прежними проверками (`stale`, `beyond`).
+/// TK-679 (`pw`): entry of a candidate after the collection window — the decision at `t_dec` (the end of the window). A trade in `(сигнал, t_dec]` at the level or beyond it — the candidate is removed
+/// (`Touched`); otherwise entry by the tape at `t_dec + lat` with the earlier checks (`stale`, `beyond`).
 pub fn late_entry(
     src: &dyn TradeSrc,
     sym: &Sym,
@@ -173,11 +173,11 @@ pub fn late_entry(
     )
 }
 
-/// TK-773b: решение условного входа для журнала заявок — (цена условия, вердикт, момент события, причина).
+/// TK-773b: the decision of a conditional entry for the order log — (condition price, verdict, event moment, cause).
 type L2Ord = (i64, Lot2Dec, i64, &'static str);
 
-/// TK-743: заявки сделки — входы лотов и выходы лотов из `TickOut::ord`. Вход лота 1 — рыночная заявка (лимитная у мейкера), поставлена в момент сигнала, исполнена в момент входа;
-/// второй вход (`e2`) — условная заявка на цене `уровень − d`, поставлена в момент входа лота 1, исполнена / снята по решению `lot2_decision`.
+/// TK-743: orders of a trade — lot entries and lot exits from `TickOut::ord`. The entry of lot 1 is a market order (limit for the maker), placed at the signal moment, filled at the entry moment;
+/// the second entry (`e2`) — a conditional order at the price `уровень − d`, placed at the entry moment of lot 1, filled / cancelled by the decision `lot2_decision`.
 #[allow(clippy::too_many_arguments)]
 fn entry_orders(
     sg: &TSig,
@@ -202,11 +202,11 @@ fn entry_orders(
     };
     let mut v = Vec::with_capacity(tr.ord.len() + tr2.map_or(0, |t| t.ord.len()) + 8);
     let px0 = if plan_px != 0 { plan_px } else { tr.entry_px };
-    // TK-773b: при сигнале линии лот 1 — лот линии (`el`)
+    // TK-773b: on a line signal lot 1 is the line lot (`el`)
     let (oid1, note) = if sg.lx != 0 && ex.pl == 0 {
         (OID_EL, "line lot: first trade past the line")
     } else if sg.lx != 0 {
-        // TK-808 (`pl`): первая пачка — первая сделка за порогом места
+        // TK-808 (`pl`): the first lot — the first trade beyond the place threshold
         (OID_E1, "first lot: first trade past the pl threshold")
     } else {
         (OID_E1, note)
@@ -257,7 +257,7 @@ fn entry_orders(
         v.push(e);
     }
     if let Some((t1, u3, (trig, dec, ms, why))) = e1c {
-        // TK-773b: e1 — условная заявка на краю зоны входа, лот 2 сделки линии
+        // TK-773b: e1 — a conditional order at the edge of the entry zone, lot 2 of a line trade
         let mut p = OrdEv::new(
             tr.entry_ms,
             EV_PLACE,
@@ -295,12 +295,12 @@ struct Open {
     sym: usize,
     key: u64,
     kind: ExitKind,
-    /// TK-660 (`ek`): не позиция, а живой приказ E(k), снятый без входа: держит монету и место до `exit_ms`, на паузы и серии стопов не влияет.
+    /// TK-660 (`ek`): not a position but a live E(k) order cancelled without entry: it holds the coin and the place until `exit_ms`, does not affect pauses and stop series.
     hold: bool,
 }
 
-/// Путь входа варианта (TK-806, аудит TK-762 D2): ключи `mk` (§13.28, вход лимиткой: 1 — mk1, 2 — mk2), `ek` (TK-660, вход по подтверждению E(k), бп),
-/// `xb` (TK-669, вход за уровнем, тысячные NATR); все требуют `ew > 0` и несовместимы друг с другом. `RunOpts::default()` — путь тейкера на сигнале.
+/// Entry path of a variant (TK-806, audit TK-762 D2): keys `mk` (§13.28, entry by a limit order: 1 — mk1, 2 — mk2), `ek` (TK-660, entry on E(k) confirmation, bp),
+/// `xb` (TK-669, entry beyond the level, thousandths of NATR); all require `ew > 0` and are mutually incompatible. `RunOpts::default()` — the taker path at the signal.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RunOpts {
     pub mk: u8,
@@ -309,7 +309,7 @@ pub struct RunOpts {
 }
 
 impl RunOpts {
-    /// Путь входа из ключей варианта.
+    /// Entry path from the variant's keys.
     pub fn of(p: &Params) -> RunOpts {
         RunOpts {
             mk: p.mk,
@@ -319,7 +319,7 @@ impl RunOpts {
     }
 }
 
-/// Состояние портфеля `run_tick` (TK-809, аудит D11): занятые монеты, паузы, серии стопов, сданные уровни, попытки, открытые позиции.
+/// Portfolio state of `run_tick` (TK-809, audit D11): busy coins, pauses, stop series, consumed levels, attempts, open positions.
 struct Book {
     busy: Vec<bool>,
     cool_until: Vec<i64>,
@@ -328,7 +328,7 @@ struct Book {
     gstops: VecDeque<i64>,
     gpause_until: i64,
     consumed: HashSet<u64>,
-    /// TK-773 (`zn`): попыток по уровню (ключ sym|level)
+    /// TK-773 (`zn`): attempts per level (key sym|level)
     attempts: HashMap<u64, u8>,
     open: Vec<Open>,
 }
@@ -352,7 +352,7 @@ impl Book {
         }
     }
 
-    /// Позиции с выходом не позже `t` закрываются: монета свободна, остывание, серии стопов монеты и общие (паузы `mm`, `ww`), сдача уровня.
+    /// Positions with an exit no later than `t` are closed: the coin is free, cooldown, coin and common stop series (pauses `mm`, `ww`), level consumption.
     fn close_due(&mut self, t: i64, pc: &PortCfg) {
         while !self.open.is_empty() && self.open[0].exit_ms <= t {
             let o = self.open.remove(0);
@@ -365,7 +365,7 @@ impl Book {
                 if pc.reentry == 1 {
                     self.consumed.insert(o.key);
                 }
-                // TK-773 (`zn`): жёсткий стоп оставляет уровень живым, пока попыток ≤ zn
+                // TK-773 (`zn`): a hard stop leaves the level alive while attempts ≤ zn
                 if pc.zn > 0 && self.attempts.get(&o.key).is_some_and(|&a| a <= pc.zn) {
                     self.consumed.remove(&o.key);
                 }
@@ -394,13 +394,13 @@ impl Book {
         }
     }
 
-    /// Отказ портфеля сигналу (номер счётчика `TickResult::rej`): 0 — уровень сдан, 1 — монета занята (`busy`), 2 — остывание / пауза монеты,
-    /// 3 — общая пауза, 4 — нет мест.
+    /// Portfolio rejection of a signal (number of the counter `TickResult::rej`): 0 — level consumed, 1 — coin busy (`busy`), 2 — cooldown / coin pause,
+    /// 3 — common pause, 4 — no places.
     fn reject(&self, si: usize, key: u64, t: i64, pc: &PortCfg) -> Option<usize> {
         if self.consumed.contains(&key) {
             return Some(0);
         }
-        // §13.21 (`busy = 0`): монета с открытой позицией принимает сигналы других уровней
+        // §13.21 (`busy = 0`): a coin with an open position accepts signals of other levels
         if pc.busy && self.busy[si] {
             return Some(1);
         }
@@ -417,7 +417,7 @@ impl Book {
     }
 }
 
-/// Портфель стороны по сигналам-сделкам (как `portfolio::run`; паузы — в мс); путь входа — `o`.
+/// Portfolio of a side by signal-trades (as `portfolio::run`; pauses — in ms); the entry path — `o`.
 pub fn run_tick(
     syms: &[Sym],
     sigs: &[TSig],
@@ -444,12 +444,12 @@ pub fn run_tick(
         rej_log: Vec::new(),
         sw_rej: [0; 7],
     };
-    // TK-688 (`e1t`): вход одной лимитной заявкой — мейкер (комиссия, проскальзывание 0, счётчики заявок), как у `mk`
+    // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
     let entry_slip = if maker { 0 } else { ex.slip_bps };
     let mut tick_cache: HashMap<(u16, usize), PxGcd> = HashMap::new();
     let mut book = Book::new(ns);
-    // TK-679 (`pr`): сигналы с одним и тем же временем — по приоритету, затем прежний порядок
+    // TK-679 (`pr`): signals with the same time — by priority, then the earlier order
     let by_prio;
     let sigs: &[TSig] = if pc.pr > 0 {
         let mut v = sigs.to_vec();
@@ -467,7 +467,7 @@ pub fn run_tick(
     } else {
         sigs
     };
-    // TK-679 (`pw`): окно сбора — номера сигналов, конец открытого окна, момент решения разбираемого окна
+    // TK-679 (`pw`): collection window — signal numbers, the end of the open window, the decision moment of the window being processed
     let mut batch: Vec<u32> = Vec::new();
     let mut batch_end: Option<i64> = None;
     let mut flush: Option<i64> = None;
@@ -506,7 +506,7 @@ pub fn run_tick(
         };
         book.close_due(t, pc);
         let si = sg.sym as usize;
-        // TK-832 (`swc`, PS-1135): рождённый уровень — свой ключ счёта сделок (старший бит номера уровня), сделка по заколотому уровню его не занимает
+        // TK-832 (`swc`, PS-1135): a born level has its own trade-count key (the top bit of the level number), a trade on the level that took the zakol (a stab through the level) does not occupy it
         let key =
             (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
         if let Some(k) = book.reject(si, key, t, pc) {
@@ -520,7 +520,7 @@ pub fn run_tick(
             continue;
         }
         if pc.pw_ms > 0 && !late {
-            // идёт окно — кандидат в него; последнее свободное место — кандидат открывает окно
+            // a window is running — the candidate goes into it; the last free place — the candidate opens the window
             if batch_end.is_some() {
                 batch.push((next - 1) as u32);
                 continue;
@@ -533,33 +533,33 @@ pub fn run_tick(
             }
         }
         let sym = &syms[si];
-        // TK-776 V3: единицы механик выхода (`u*`); `natr` — единица выхода (столбец `natr_e8` сделки)
+        // TK-776 V3: units of the exit mechanics (`u*`); `natr` — the exit unit (the `natr_e8` column of the trade)
         let units = exit_units(sym, ex, sg.t as usize);
         let natr = units.base;
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
-        // TK-832 (`swb`, PS-1136): цена стопа рождённого уровня (рама) — `swb = 1`: `min(H, N) − шаг` (фаза 1, `SwTag::stop`), `swb = 2`: стоп R2 `s` от `E`; на все лоты позиции
+        // TK-832 (`swb`, PS-1136): the stop price of the born level (frame) — `swb = 1`: `min(H, N) − шаг` (phase 1, `SwTag::stop`), `swb = 2`: the R2 stop `s` from `E`; for all lots of the position
         let sw_stop = match sg.sw.brk {
             1 => Some(sg.sw.stop),
             2 => Some(sg.sw.e - frac(sg.sw.e.abs(), ex.s_pm, 100_000)),
             _ => None,
         };
-        // TK-813 (`ps`): стоп по отмене идеи — только у первой пачки; лоты 2, 3 и ступени лесенки — прежний стоп
+        // TK-813 (`ps`): stop on idea cancellation — only for the first lot; lots 2, 3 and the ladder steps — the earlier stop
         let lc2 = LevelCtx { ps: 0, ..lc };
         let split = ex.split();
-        // TK-773b (`jw`): сигнал линии — три пачки: линия `jw` %, остаток — e1 и e2 по `w2`; сигнал зоны — прежние два лота
+        // TK-773b (`jw`): a line signal — three lots: the line `jw` %, the remainder — e1 and e2 by `w2`; a zone signal — the earlier two lots
         let line = sg.lx != 0 && ex.pl == 0;
         let (lot_n, lot2_n, lot3_n) = if line {
             let l = NOTIONAL_U * ex.jw_pct / 100;
             let b = (NOTIONAL_U - l) * ex.w2_pct / 100;
             (l, b, NOTIONAL_U - l - b)
         } else {
-            // TK-813 (`jq`): у сигнала линии первой пачки (`pl = 1`) второй лот — `jq` % вместо `w2`
+            // TK-813 (`jq`): for a line signal of the first lot (`pl = 1`) the second lot is `jq` % instead of `w2`
             let (a, b) = ex.lots_sig(NOTIONAL_U, sg.lx != 0);
             (a, b, 0)
         };
-        // TK-808 (`gk`): лесенка первой пачки — ступень 1 входит долей `w₁/Σw` денег первой пачки, ступени 2…K — лимитками (`flot`)
+        // TK-808 (`gk`): the first lot's ladder — step 1 enters with the share `w₁/Σw` of the first lot's money, steps 2…K — by limit orders (`flot`)
         let g_sizes = if ex.gk > 0 {
             crate::breakout::flot::sizes(lot_n, ex.gk, ex.gp)
         } else {
@@ -571,7 +571,7 @@ pub fn run_tick(
         let mut l3_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
         let mut ek_end: Option<i64> = None;
         let mut xb_end: Option<i64> = None;
-        // TK-743: решение о втором входе для журнала заявок — (цена условия, вердикт, момент события, причина)
+        // TK-743: the decision on the second entry for the order log — (condition price, verdict, event moment, cause)
         let mut l2_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
         let mut plan_px = 0i64;
         let tr = if units.ok(ex, xb > 0) {
@@ -617,7 +617,7 @@ pub fn run_tick(
                         res.xb[0] += 1;
                     }
                     if split {
-                        // TK-677 (`e2t`): расстояние второго входа — N тиков; тик — по сделкам строго до входа лота 1 (нет тика — отказ лота 2)
+                        // TK-677 (`e2t`): the distance of the second entry — N ticks; the tick — by the trades strictly before the entry of lot 1 (no tick — lot 2 rejected)
                         let d2 = if ex.e2t > 0 {
                             tick_at(src, &sym.name, sg.sym, ms, &mut tick_cache)
                                 .map(|tk| ex.e2t * tk)
@@ -643,7 +643,7 @@ pub fn run_tick(
                                 )
                             }
                             Some(_) if ex.e2x_bp > 0 => {
-                                // TK-815 (`e2x`): второй лот — стоп-заявка на `L + X` за уровнем (X — bps цены уровня; 1 bp = 10 тысячных процента)
+                                // TK-815 (`e2x`): the second lot — a stop order at `L + X` beyond the level (X — bps of the level price; 1 bp = 10 thousandths of a percent)
                                 let dx = lot2_dist(sg.lp, ex.e2x_bp * 10);
                                 let (l, m, why) = lot2x_decision(
                                     src,
@@ -665,12 +665,12 @@ pub fn run_tick(
                                 l
                             }
                         };
-                        // TK-677 (`s2`): общий стоп позиции — лот 2 наследует цену жёсткого стопа лота 1
+                        // TK-677 (`s2`): the common stop of the position — lot 2 inherits the hard-stop price of lot 1
                         let stop2 = sw_stop.or_else(|| {
                             ex.s2
                                 .then(|| entry_stop_px(p0, side, units, ex, Some(lc), entry_slip))
                         });
-                        // TK-800 (`rd`, D1): заполнения лотов (вход, цена, размер, стоп) — для пересчёта с тейком другого лота
+                        // TK-800 (`rd`, D1): lot fills (entry, price, size, stop) — for recomputation with the take of another lot
                         let mut fills: [Option<LotFill>; 3] =
                             [Some((ms, p0, lot_n, sw_stop)), None, None];
                         match l2 {
@@ -690,7 +690,7 @@ pub fn run_tick(
                             Lot2Dec::Reject => res.lot2[3] += 1,
                         }
                         if line {
-                            // TK-773b: e1 — условный вход на краю зоны (`e` сигнала), снимается, как e2
+                            // TK-773b: e1 — a conditional entry at the zone edge (`e` of the signal), cancelled like e2
                             let d1 = lot2_dist(sg.lp, ex.je_pm);
                             let (l3, m3, why3) =
                                 lot2_decision(src, sym, side, sg, ex, (ms, p0), t1.exit_ms, d1);
@@ -704,7 +704,7 @@ pub fn run_tick(
                             }
                         }
                         if ex.gk > 0 {
-                            // TK-808 (`gk`): ступени 2…K — лимитки с `вход + lat`, стоп — цена стопа ступени 1
+                            // TK-808 (`gk`): steps 2…K — limit orders with `вход + lat`, the stop — the price of the stop of step 1
                             let stop1 = entry_stop_px(p0, side, units, ex, Some(lc), entry_slip);
                             let tick = tick_at(src, &sym.name, sg.sym, ms, &mut tick_cache);
                             let lims = crate::breakout::flot::limits(p0, ex, tick);
@@ -761,11 +761,11 @@ pub fn run_tick(
                                 });
                             }
                         }
-                        // TK-800 (`rd`, D1): возврат к уровню после тейка любого лота позиции — лот пересчитывается со временем первого тейка других лотов, пока
-                        // времена не перестанут меняться. Решения о лотах 2, 3 (по выходу лота 1) не пересчитываются: ход лота меняется только после тейка другого
-                        // лота, а тот исполняется после своего заполнения.
+                        // TK-800 (`rd`, D1): return to the level after the take of any lot of the position — the lot is recomputed with the time of the first take of the other lots, until
+                        // the times stop changing. The decisions on lots 2, 3 (by the exit of lot 1) are not recomputed: the lot's move changes only after the take of another
+                        // lot, and that one is filled after its own fill.
                         if ex.rt_d1 && ex.rt_k {
-                            // TK-808: ступени лесенки 2…K — лоты 3… (мейкер, без проскальзывания входа)
+                            // TK-808: ladder steps 2…K — lots 3… (maker, no entry slippage)
                             let nl = 3 + lad.len();
                             let mut ext: Vec<Option<i64>> = vec![None; nl];
                             for _ in 0..4 {
@@ -817,7 +817,7 @@ pub fn run_tick(
                             }
                         }
                         if maker && ex.keep_orders {
-                            // заявки мейкера (`mk`, `e1t`) в журнале — без подробностей: условие и причина не восстанавливаются
+                            // maker orders (`mk`, `e1t`) in the log — without details: the condition and the cause are not reconstructed
                             l2_ord = Some((
                                 sg.lp - d2.unwrap_or(0),
                                 l2,
@@ -843,7 +843,7 @@ pub fn run_tick(
                         res.xb[usize::from(why != EntryRej::Unfilled) + 1] += 1;
                     }
                     if let Some(end) = ek_end.or(xb_end) {
-                        // TK-660 / TK-669: живой приказ E(k) / на пробой занимал монету и место в портфеле до снятия
+                        // TK-660 / TK-669: a live E(k) / breakout order held the coin and the place in the portfolio until cancelled
                         if ek_end.is_some() {
                             res.ek[match why {
                                 EntryRej::Unfilled => 1,
@@ -888,7 +888,7 @@ pub fn run_tick(
             1
         };
         book.busy[si] = true;
-        // §13.19: позиция из двух лотов — выход последнего лота; «стоп», если хоть один лот закрыт стопом
+        // §13.19: a two-lot position — the exit of the last lot; «stop» if at least one lot was closed by a stop
         let (exit_all, kind_all) = match &tr2 {
             Some(t2) => (
                 tr.exit_ms.max(t2.exit_ms),
@@ -902,7 +902,7 @@ pub fn run_tick(
             ),
             None => (tr.exit_ms, tr.kind),
         };
-        // TK-773b: третий лот (e1 сделки линии) — то же правило
+        // TK-773b: the third lot (e1 of a line trade) — the same rule
         let (exit_all, kind_all) = match &tr3 {
             Some(t3) => (
                 exit_all.max(t3.exit_ms),
@@ -916,7 +916,7 @@ pub fn run_tick(
             ),
             None => (exit_all, kind_all),
         };
-        // TK-808 (`gk`): исполненные ступени лесенки — то же правило
+        // TK-808 (`gk`): filled ladder steps — the same rule
         let (exit_all, kind_all) =
             lad.iter()
                 .filter_map(|g| g.out.as_ref())
@@ -941,7 +941,7 @@ pub fn run_tick(
         });
         book.open.sort_by_key(|o| o.exit_ms);
         let mut st = settle_tick(sym, side, &tr, lot_n, !maker);
-        // TK-808 (`gk`): ступени лесенки — деньги первой пачки (мейкер на входе)
+        // TK-808 (`gk`): ladder steps — the money of the first lot (maker at entry)
         for g in &lad {
             if let Some(o) = &g.out {
                 let sg2 = settle_tick(sym, side, o, g.u, false);

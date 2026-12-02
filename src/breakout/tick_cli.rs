@@ -1,9 +1,9 @@
-//! `alpha breakout tick` (П-42 шаг B, §13.2): варианты из файла → сделки по Binance aggTrades. Файлы результата — как
-//! у `breakout run` (`<out>/<id>/<side>-{trades,daily,coinday}.csv`, `meta.json`, `<out>/summary.csv`); в
-//! `trades.csv` в конце добавлены `sig_ms,entry_ms,exit_ms` (мс от 01.09 00:00 UTC).
+//! `alpha breakout tick` (П-42 step B, §13.2): variants from a file → trades on Binance aggTrades. The result files are as
+//! for `breakout run` (`<out>/<id>/<side>-{trades,daily,coinday}.csv`, `meta.json`, `<out>/summary.csv`); in
+//! `trades.csv` the columns `sig_ms,entry_ms,exit_ms` are appended at the end (ms since 01.09 00:00 UTC).
 //!
-//! Модули (TK-809, аудит D9): корень — вход `run` (данные окна, кэш сигналов), контекст счёта `Ctx`; `compute` — фаза 1 и варианты;
-//! `out` — писатели файлов результата.
+//! Modules (TK-809, audit D9): the root — the `run` entry (window data, signal cache), the run context `Ctx`; `compute` — phase 1 and variants;
+//! `out` — result file writers.
 
 mod compute;
 mod ext;
@@ -29,10 +29,10 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// TK-683: сколько вариантов вызова проходится по монетам для разогрева суток сделок перед фазой 2.
+/// TK-683: how many call variants walk over the coins to warm up the trade days before phase 2.
 const WARM_VARIANTS: usize = 16;
 
-/// TK-778: заданий сигналов в памяти резидентного движка, после которых память сигналов очищается целиком (предел памяти процесса).
+/// TK-778: signal jobs in the memory of the resident engine, after which the signal memory is cleared entirely (process memory limit).
 const SIGMEM_MAX_JOBS: usize = 10_000;
 
 #[allow(clippy::too_many_arguments)]
@@ -53,17 +53,17 @@ pub fn run(
     env: &RunEnv,
 ) -> Result<()> {
     let t0 = Instant::now();
-    // TK-825 (`--ext-entries`): внешние входы вместо фазы 1 — файл разбирается до загрузки данных (ошибка файла — сразу)
+    // TK-825 (`--ext-entries`): external entries instead of phase 1 — the file is parsed before the data is loaded (a file error — at once)
     let ext: Option<Vec<ExtRow>> = ext_entries
         .map(|p| {
             let text = std::fs::read_to_string(p).with_context(|| p.display().to_string())?;
             parse_ext_entries(&text).with_context(|| p.display().to_string())
         })
         .transpose()?;
-    // TK-776 (`--graph`): база вариантов — граф блоков (до загрузки данных: ошибка графа — сразу); строки вариантов — поверх
+    // TK-776 (`--graph`): the base of the variants — a block graph (before the data is loaded: a graph error — at once); the variant lines go on top
     let base = base_of(graph)?;
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
-    // TK-683: склад сделок (обход каталога) и отпечаток кэша сигналов (метаданные всех суток) — пока грузятся минутки, а не после них
+    // TK-683: the trade store (directory walk) and the signal cache fingerprint (metadata of all days) — while the minute bars are loading, not after them
     let files = data::cache_files(cache, only.as_deref())?;
     let (syms, store, sigcache) = std::thread::scope(|sc| {
         let h_store = sc.spawn(|| {
@@ -83,7 +83,7 @@ pub fn run(
         (syms, h_store.join(), h_sig.join())
     });
     let mut syms = syms?;
-    // TK-751 (`bt`): шаги цены биржи из `tick-sizes.csv` рядом с `.b42` (нет файла — 0 монет; нужен только вариантам с `bt`)
+    // TK-751 (`bt`): the exchange price steps from `tick-sizes.csv` next to `.b42` (no file — 0 coins; needed only by variants with `bt`)
     let n_ex = data::attach_ex_ticks(&mut syms, cache)?;
     eprintln!("{}", mem_line("после загрузки минуток"));
     eprintln!(
@@ -97,13 +97,13 @@ pub fn run(
     let sigcache = sigcache
         .map_err(|_| anyhow::anyhow!("поток открытия кэша сигналов упал"))?
         .context("кэш сигналов")?;
-    // TK-706: память исходов хода — общая для рабочих всех вариантов запуска (`P42_MEMO=0` выключает, `P42_MEMO_VERIFY` — шаг сверки)
+    // TK-706: the move-outcome memory — shared by the workers of all variants of the run (`P42_MEMO=0` turns it off, `P42_MEMO_VERIFY` — the verification step)
     let memo = MoveMemo::of(env);
     let mut src = ZipSrc::new(trades.to_path_buf(), cap_gb << 30).with_memo(memo);
     if let Some(st) = &store {
         src = src.with_store(Arc::clone(st));
     }
-    // TK-683: ступени НОД суток — рядом с кэшем сигналов (тот же каталог, подкаталог `gcd`)
+    // TK-683: the GCD steps of the day — next to the signal cache (the same directory, subdirectory `gcd`)
     if let Some(o) = &sig_cache {
         src = src.with_gcd_dir(o.dir.join("gcd"));
     }
@@ -121,7 +121,7 @@ pub fn run(
     compute(&ctx, t0, &base, variants, out, threads, ftab, keep_orders)
 }
 
-/// TK-776 (`--graph`): база вариантов — граф блоков; без графа — витрина `Params::base()`.
+/// TK-776 (`--graph`): the base of the variants — a block graph; without a graph — the `Params::base()` showcase.
 pub(super) fn base_of(graph: Option<&Path>) -> Result<Params> {
     Ok(match graph {
         Some(g) => {
@@ -137,7 +137,7 @@ pub(super) fn base_of(graph: Option<&Path>) -> Result<Params> {
     })
 }
 
-/// TK-778 (`breakout serve`): счётчики журнала фазы 1 (глобальные, только для строк журнала) — с нуля в начале запроса.
+/// TK-778 (`breakout serve`): phase 1 log counters (global, for log lines only) — from zero at the start of a request.
 #[cfg(unix)]
 pub(super) fn reset_counters() {
     use std::sync::atomic::Ordering::Relaxed;
@@ -151,22 +151,22 @@ pub(super) fn reset_counters() {
     }
 }
 
-/// TK-778: сигналы фазы 1 в памяти резидентного движка (`breakout serve`) по `(SigCfg, сторона)` — как кэш сигналов TK-607, без диска.
+/// TK-778: phase 1 signals in the memory of the resident engine (`breakout serve`) by `(SigCfg, сторона)` — like the TK-607 signal cache, without disk.
 pub(super) type SigMem = std::sync::Mutex<HashMap<(SigCfg, Side), (Vec<TSig>, TickCtr)>>;
 
-/// TK-778: данные окна для счёта вариантов — загружаются один раз (`run` — на вызов, `breakout serve` — на процесс).
+/// TK-778: the window data for computing variants — loaded once (`run` — per call, `breakout serve` — per process).
 pub(super) struct Ctx<'a> {
     pub syms: &'a [Sym],
-    /// Монет с шагом цены биржи (`bt`).
+    /// Coins with an exchange price step (`bt`).
     pub n_ex: usize,
     pub store: Option<&'a Arc<TickStore>>,
     pub src: &'a ZipSrc,
     pub sigcache: Option<&'a SigCache>,
-    /// Задан ли `--sig-cache` (проверки P42_FUNNEL / P42_SW / P42_UNIVERSE).
+    /// Whether `--sig-cache` is set (checks P42_FUNNEL / P42_SW / P42_UNIVERSE).
     pub has_sig_cache: bool,
     pub sigmem: Option<&'a SigMem>,
-    /// TK-825 (`--ext-entries`): внешние входы — сигналы заданий берутся из них, фаза 1 не считается; `None` — прежний путь.
+    /// TK-825 (`--ext-entries`): external entries — the signals of the jobs are taken from them, phase 1 is not computed; `None` — the old path.
     pub ext: Option<&'a [ExtRow]>,
-    /// TK-806 (D8): окружение запуска `P42_*` — прочитано один раз (`RunEnv::from_env`).
+    /// TK-806 (D8): the run environment `P42_*` — read once (`RunEnv::from_env`).
     pub env: &'a RunEnv,
 }

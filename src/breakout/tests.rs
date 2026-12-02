@@ -1,5 +1,5 @@
-//! Тесты П-42: пивот без заглядывания, вход до пробоя, порядок внутри минутки (худший), тейкер/мейкер «строго
-//! через», фандинг, суточная переоценка. Синтетические минутки на сетке кэша (минута 0 = 2026-09-01 00:00 UTC).
+//! П-42 tests: pivot without look-ahead, entry before the breakout, order within the minute bar (worst), taker/maker «strictly
+//! through», funding, daily revaluation. Synthetic minute bars on the cache grid (minute 0 = 2026-09-01 00:00 UTC).
 
 use super::data::{parse_dec, Cols, Fund, Sym, HALF_DAYS, START_DAY, START_MIN};
 use super::levels::{build_levels, build_levels_tracked};
@@ -44,8 +44,8 @@ fn decimal_parse_exact() {
     assert_eq!(parse_dec(b"1790812800000", 0), Some(1_790_812_800_000));
 }
 
-/// Мир с уровнем: часовые бары `HB + i` с максимумами H, пивоты на барах 1 и 5 (ширина k = 1), уровень
-/// 100,025, рождён на закрытии бара 6 → минута `(HB + 7) * 60`.
+/// World with a level: hourly bars `HB + i` with maxima H, pivots on bars 1 and 5 (width k = 1), the level
+/// 100.025, born at the close of bar 6 → minute `(HB + 7) * 60`.
 pub(super) const HB: usize = 400;
 pub(super) const BORN: usize = (HB + 7) * 60;
 const _: () = assert!(BORN > START_MIN);
@@ -88,7 +88,7 @@ fn pivot_level_no_lookahead() {
         px(100.025),
         "цена уровня — среднее пивотов"
     );
-    // всё после минуты рождения заменено мусором: рождение и цена не меняются (будущее не читается)
+    // everything after the birth minute is replaced with garbage: the birth and the price do not change (the future is not read)
     let mut c = level_world();
     for m in BORN..BORN + 2000 {
         set(&mut c, m, 50.0, 200.0, 10.0, 77.0);
@@ -96,7 +96,7 @@ fn pivot_level_no_lookahead() {
     let lv2 = build_levels(&sym(c), &p.sig.lv, Side::Long);
     assert_eq!(lv2[0].born, lv[0].born);
     assert_eq!(lv2[0].segs[0], lv[0].segs[0]);
-    // без бара справа от второго пивота (дыра) уровня нет
+    // without a bar to the right of the second pivot (a hole) there is no level
     let mut c = level_world();
     for m in (HB + 6) * 60..(HB + 7) * 60 {
         c.o[m] = 0;
@@ -136,7 +136,7 @@ fn tracked_levels_log_members_without_changing_levels() {
 fn level_killed_by_hourly_close_beyond() {
     let p = lv_params();
     let mut c = level_world();
-    // часовой бар закрылся выше уровня: истинный пробой — уровень израсходован с минуты после закрытия бара
+    // the hourly bar closed above the level: a true breakout — the level is spent from the minute after the bar's close
     let b = (HB + 9) * 60;
     for m in b..b + 60 {
         set(&mut c, m, 101.0, 101.0, 101.0, 101.0);
@@ -157,14 +157,14 @@ pub(super) fn run_scan(c: Cols, p: &Params) -> (Vec<Sig>, SigCtr) {
 #[test]
 fn entry_before_break_only() {
     let mut p = lv_params();
-    p.sig.r_min = 0; // после пересечения в тесте цена уходит на 90 (плоские минутки) — это не ложный пробой
+    p.sig.r_min = 0; // after the cross in the test the price goes to 90 (flat minute bars) — this is not a false breakout
     let mut c = level_world();
     let t1 = BORN + 100;
-    set(&mut c, t1, 99.85, 99.95, 99.84, 99.90); // зелёная, внутри 0,3 %, ниже уровня → сигнал
-    set(&mut c, t1 + 10, 99.90, 100.10, 99.90, 100.00); // пересекла уровень в этой минутке → сделки нет
-    set(&mut c, t1 + 40, 99.95, 99.96, 99.80, 99.85); // красная → нет
-    set(&mut c, t1 + 50, 99.40, 99.60, 99.40, 99.55); // зелёная, но дальше 0,3 % (0,47 %) → нет
-    set(&mut c, t1 + 60, 99.80, 100.02, 99.80, 100.01); // high ниже уровня 100,025, зелёная, 0,015 % → сигнал
+    set(&mut c, t1, 99.85, 99.95, 99.84, 99.90); // green, within 0.3 %, below the level → signal
+    set(&mut c, t1 + 10, 99.90, 100.10, 99.90, 100.00); // crossed the level in this minute bar → no trade
+    set(&mut c, t1 + 40, 99.95, 99.96, 99.80, 99.85); // red → no
+    set(&mut c, t1 + 50, 99.40, 99.60, 99.40, 99.55); // green, but farther than 0.3 % (0.47 %) → no
+    set(&mut c, t1 + 60, 99.80, 100.02, 99.80, 100.01); // high below the level 100.025, green, 0.015 % → signal
     let (sigs, ctr) = run_scan(c, &p);
     let ts: Vec<u32> = sigs.iter().map(|s| s.t).collect();
     assert_eq!(ts, vec![t1 as u32, (t1 + 60) as u32]);
@@ -192,9 +192,9 @@ fn false_breakout_forbids_level_forever() {
     let mut p = lv_params();
     let mk = || {
         let mut c = level_world();
-        // пересечение и возврат с закрытием глубже f = 0,1 % (ниже 99,925) → уровень запрещён
+        // cross and return with a close deeper than f = 0.1 % (below 99.925) → the level is banned
         set(&mut c, BORN + 50, 100.00, 100.20, 99.80, 99.85);
-        // зелёная минутка в зоне спустя 3 часа — вне окна r, но запрет вечный
+        // a green minute bar in the zone 3 hours later — outside the window r, but the ban is permanent
         set(&mut c, BORN + 200, 99.85, 99.95, 99.84, 99.90);
         c
     };
@@ -214,7 +214,7 @@ fn ex_nos() -> super::params::ExitCfg {
 }
 
 const T: usize = 24_500;
-const NATR: i64 = 500_000; // 0,5 % → 1 NATR = 0,5 при входе 100
+const NATR: i64 = 500_000; // 0.5 % → 1 NATR = 0.5 at entry 100
 
 fn trade_world() -> Cols {
     flat(30_000, 100.0)
@@ -228,7 +228,7 @@ fn sim(c: Cols, side: Side, ex: &super::params::ExitCfg) -> TradeOut {
 #[test]
 fn entry_minute_stop_first_beats_take() {
     let mut c = trade_world();
-    set(&mut c, T + 1, 100.0, 101.2, 94.0, 100.0); // и тейк 1 (100,5), и стоп 95 — в минутке входа стоп первым
+    set(&mut c, T + 1, 100.0, 101.2, 94.0, 100.0); // both take 1 (100.5) and stop 95 — in the entry minute bar the stop goes first
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!(tr.kind, ExitKind::HardStop);
     assert_eq!(tr.legs.len(), 1);
@@ -239,9 +239,9 @@ fn entry_minute_stop_first_beats_take() {
 #[test]
 fn take_is_strictly_through_and_stop_touches() {
     let mut c = trade_world();
-    set(&mut c, T + 1, 100.0, 100.5, 99.9, 100.1); // high == цена тейка → не исполнен
-    set(&mut c, T + 2, 100.1, 100.5 + 1e-8, 100.05, 100.1); // на единицу выше → исполнен
-    set(&mut c, T + 3, 100.1, 100.2, 100.0, 100.05); // low == стоп (безубыток уже включён → стоп на 100): касание → выход
+    set(&mut c, T + 1, 100.0, 100.5, 99.9, 100.1); // high == take price → not filled
+    set(&mut c, T + 2, 100.1, 100.5 + 1e-8, 100.05, 100.1); // one unit higher → filled
+    set(&mut c, T + 3, 100.1, 100.2, 100.0, 100.05); // low == stop (breakeven already on → stop at 100): a touch → exit
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!(tr.takes, 1);
     assert_eq!(tr.legs[0].min as usize, T + 2);
@@ -255,7 +255,7 @@ fn take_is_strictly_through_and_stop_touches() {
 fn take_and_breakeven_same_minute_breakeven_wins() {
     let mut c = trade_world();
     set(&mut c, T + 1, 100.0, 100.2, 99.9, 100.1);
-    set(&mut c, T + 2, 100.2, 100.6, 99.9, 100.0); // первый тейк (100,5) и касание входа в одной минутке
+    set(&mut c, T + 2, 100.2, 100.6, 99.9, 100.0); // first take (100.5) and the touch of the entry in one minute bar
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!(tr.takes, 1, "тейк исполнен");
     assert_eq!(
@@ -271,8 +271,8 @@ fn take_and_breakeven_same_minute_breakeven_wins() {
 fn breakeven_uses_previous_minute_state() {
     let mut c = trade_world();
     set(&mut c, T + 1, 100.0, 100.2, 99.9, 100.1);
-    set(&mut c, T + 2, 100.3, 100.6, 100.2, 100.5); // первый тейк, вход не тронут
-    set(&mut c, T + 3, 100.1, 100.2, 99.5, 99.8); // стоп = вход (состояние прошлой минутки), цена прошла вниз
+    set(&mut c, T + 2, 100.3, 100.6, 100.2, 100.5); // first take, the entry is not touched
+    set(&mut c, T + 3, 100.1, 100.2, 99.5, 99.8); // stop = entry (the state of the previous minute bar), the price went down
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!(tr.takes, 1);
     assert_eq!(
@@ -286,7 +286,7 @@ fn breakeven_uses_previous_minute_state() {
 fn gap_through_stop_fills_at_open() {
     let mut c = trade_world();
     set(&mut c, T + 1, 100.0, 100.1, 99.9, 100.0);
-    set(&mut c, T + 2, 94.0, 94.5, 93.0, 93.5); // гэп ниже стопа 95 → по открытию
+    set(&mut c, T + 2, 94.0, 94.5, 93.0, 93.5); // gap below the stop 95 → at the open
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!(tr.kind, ExitKind::HardStop);
     assert!(tr.at_open);
@@ -297,8 +297,8 @@ fn gap_through_stop_fills_at_open() {
 fn trail_arms_then_exits_on_next_minute() {
     let mut c = trade_world();
     set(&mut c, T + 1, 100.0, 100.2, 99.9, 100.1);
-    set(&mut c, T + 2, 100.1, 101.2, 100.05, 101.0); // 2 NATR = 1,0 пройдено → трейл 101,2 − 1,0 = 100,2; тейк 1 исполнен
-    set(&mut c, T + 3, 101.0, 101.0, 100.1, 100.3); // low ниже трейла 100,2 → выход по трейлу
+    set(&mut c, T + 2, 100.1, 101.2, 100.05, 101.0); // 2 NATR = 1.0 passed → trail 101.2 − 1.0 = 100.2; take 1 filled
+    set(&mut c, T + 3, 101.0, 101.0, 100.1, 100.3); // low below the trail 100.2 → exit by the trail
     let tr = sim(c, Side::Long, &ex_nos());
     assert_eq!((tr.kind, tr.exit_min as usize), (ExitKind::Trail, T + 3));
     assert_eq!(tr.legs.last().map(|l| l.px), Some(px(100.2)));
@@ -308,13 +308,13 @@ fn trail_arms_then_exits_on_next_minute() {
 fn taker_slippage_and_short_mirror() {
     let mut c = trade_world();
     set(&mut c, T + 1, 100.0, 100.1, 99.9, 100.0);
-    set(&mut c, T + 2, 100.0, 105.5, 99.9, 105.4); // шорт: стоп 5 % = 105,0 (+ проскальзывание на входе)
+    set(&mut c, T + 2, 100.0, 105.5, 99.9, 105.4); // short: stop 5 % = 105.0 (+ slippage at entry)
     let ex = Params::base().exit; // slip 1 bp
     let tr = sim(c, Side::Short, &ex);
-    // вход шорта: продажа по open 100 с проскальзыванием 1 bp вниз = 99,99
+    // short entry: a sell order at open 100 with slippage 1 bp downward = 99.99
     assert_eq!(tr.entry_px, px(99.99));
     assert_eq!(tr.kind, ExitKind::HardStop);
-    // стоп = 99,99 · 1,05 = 104,9895; тейкер покупает дороже на 1 bp: 104,9895 · 1,0001
+    // stop = 99.99 · 1.05 = 104.9895; the taker buys 1 bp higher: 104.9895 · 1.0001
     let stop = (px(99.99) as i128 * 105 / 100) as i64;
     let fill = stop + (stop as i128 / 10_000) as i64;
     assert_eq!(tr.legs.last().map(|l| l.px), Some(fill));
@@ -349,7 +349,7 @@ fn funding_only_when_held_strictly_through() {
     };
     let s = Sym::from_cols("T", c, vec![fund(base), fund(base + 50), fund(base + 100)]);
     let tr = mk_trade(base, base + 100, 100.0, false);
-    // выплата в минуте входа — не «строго через»; в минуте выхода (не по гэпу) — платится
+    // the payment in the entry minute bar is not «strictly through»; in the exit minute bar (not by a gap) — it is paid
     let long = settle(&s, Side::Long, &tr);
     assert!(
         (long.funding - (-0.05 * 2.0)).abs() < 1e-9,
@@ -371,7 +371,7 @@ fn fee_taker(n: f64) -> f64 {
 
 #[test]
 fn daily_mtm_splits_and_sums_to_total() {
-    // вход 15.09 23:00 UTC (день 0), выход 16.09 01:00 (день 1); отметка на 00:00 — закрытие 23:59
+    // entry 15.09 23:00 UTC (day 0), exit 16.09 01:00 (day 1); the mark at 00:00 — the close of 23:59
     let e = (START_DAY + 1) * 1440 - 60;
     let x = (START_DAY + 1) * 1440 + 60;
     let mut c = flat(START_MIN + 4000, 100.0);
@@ -409,9 +409,9 @@ fn trade_across_half_boundary_stays_in_entry_half() {
     );
 }
 
-// ───────────────────────────── §13.11: опция `pk` ─────────────────────────────
+// ───────────────────────────── §13.11: option `pk` ─────────────────────────────
 
-/// Мир для `pk`: бары `HB + i` — (максимум, закрытие); минимум бара = максимум − 0,5; остальные бары — 90.
+/// World for `pk`: bars `HB + i` — (maximum, close); the bar's minimum = maximum − 0.5; the other bars — 90.
 pub(super) fn bars_world(spec: &[(f64, f64)]) -> Cols {
     let mut c = flat(HB * 60 + 3000, 90.0);
     for (i, (h, close)) in spec.iter().enumerate() {
@@ -430,7 +430,7 @@ pub(super) fn pk_params() -> Params {
     p
 }
 
-/// Зеркало мира для шорта: цена → `k − цена`, high ↔ low; дыры остаются дырами.
+/// Mirror of the world for a short: price → `k − цена`, high ↔ low; holes stay holes.
 pub(super) fn mirror(c: &Cols, k: f64) -> Cols {
     let mut m = Cols::new();
     for i in 0..c.o.len() {
@@ -448,8 +448,8 @@ pub(super) fn mirror(c: &Cols, k: f64) -> Cols {
 
 #[test]
 fn pk_blocks_birth_when_pierced_between_first_pivot_and_birth() {
-    // пивоты — бары 1 (100,00) и 7 (100,05), уровень 100,025, предел прокола 100,225; бары 3–4 — пара с равным
-    // максимумом 100,30 (не пивот), закрытия ниже уровня: без `pk` проверка закрытий прокола не видит
+    // pivots — bars 1 (100.00) and 7 (100.05), level 100.025, pierce limit 100.225; bars 3–4 — a pair with an equal
+    // maximum 100.30 (not a pivot), closes below the level: without `pk` the check of the pierce closes does not see it
     let spec = [
         (99.0, 98.6),
         (100.0, 99.6),
@@ -475,7 +475,7 @@ fn pk_blocks_birth_when_pierced_between_first_pivot_and_birth() {
     ok[4].0 = 100.22;
     let on = build_levels(&sym(bars_world(&ok)), &pk_params().sig.lv, Side::Long);
     assert_eq!(on.len(), 1, "прокол в пределах τ уровень не убивает");
-    // шорт — зеркально
+    // short — mirrored
     let mc = mirror(&bars_world(&spec), 200.0);
     assert_eq!(
         build_levels(&sym(mc.clone()), &lv_params().sig.lv, Side::Short).len(),
@@ -486,8 +486,8 @@ fn pk_blocks_birth_when_pierced_between_first_pivot_and_birth() {
 
 #[test]
 fn pk_rechecks_history_when_pivot_joins() {
-    // пивоты 1 (100,00), 6 (100,10) → уровень 100,05 (предел 100,2501), пара баров 3–4 с максимумом 100,24 проходит;
-    // 3-й пивот (бар 9, 99,85) присоединяется, цена уровня 99,983 (предел 100,183): прокол 100,24 — нарушение
+    // pivots 1 (100.00), 6 (100.10) → level 100.05 (limit 100.2501), the pair of bars 3–4 with maximum 100.24 passes;
+    // the 3rd pivot (bar 9, 99.85) joins, the level price 99.983 (limit 100.183): the pierce 100.24 — a violation
     let spec = [
         (99.0, 98.6),
         (100.0, 99.6),
@@ -502,7 +502,7 @@ fn pk_rechecks_history_when_pivot_joins() {
         (98.0, 97.6),
         (98.0, 97.6),
     ];
-    // окно L = 90 сут. > сетки (80 сут., v20): до конца данных никто не выпадает
+    // window L = 90 d > the grid (80 d, v20): until the end of the data nobody drops out
     let mut p0 = lv_params();
     p0.sig.lv.l_days = 90;
     let mut p1 = pk_params();
@@ -530,8 +530,8 @@ fn pk_rechecks_history_when_pivot_joins() {
 
 #[test]
 fn pk_rechecks_history_when_member_expires() {
-    // окно L = 1 сут.; пивоты 1 (100,30), 6 (100,10), 13 (99,95): присоединение (цена 100,117, предел 100,317) прокол
-    // 100,24 (пара баров 9–10) прощает; на баре 25 пивот 1 выпадает → цена 100,025 (предел 100,225): прокол — нарушение
+    // window L = 1 d; pivots 1 (100.30), 6 (100.10), 13 (99.95): at joining (price 100.117, limit 100.317) the pierce
+    // 100.24 (pair of bars 9–10) is forgiven; at bar 25 pivot 1 drops out → price 100.025 (limit 100.225): the pierce — a violation
     let mut spec = vec![(98.0, 97.6); 31];
     spec[0] = (99.0, 98.6);
     spec[1] = (100.30, 99.9);
@@ -561,7 +561,7 @@ fn pk_rechecks_history_when_member_expires() {
     );
 }
 
-/// TK-594 (§13.20): без `P42_T0` сетка начинается 2026-09-01 — поведение v20 не меняется.
+/// TK-594 (§13.20): without `P42_T0` the grid starts 2026-09-01 — the v20 behavior does not change.
 #[test]
 fn grid_start_default_is_sep_01() {
     if std::env::var_os("P42_T0").is_some() {
@@ -572,8 +572,8 @@ fn grid_start_default_is_sep_01() {
     assert_eq!(super::data::day_string(14), "2026-09-15");
 }
 
-/// TK-683: `par_map_wide` — считают одновременно не больше `threads` рабочих, результат в порядке входа; ожидающий (`pause`) разрешение
-/// отдаёт, работа внутри ожидания (`Paused::work`) снова под разрешением.
+/// TK-683: `par_map_wide` — no more than `threads` workers compute at the same time, the result is in input order; a waiter (`pause`) gives its permit
+/// away, the work inside the wait (`Paused::work`) is again under a permit.
 #[test]
 fn par_map_wide_limits_running_workers() {
     use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -611,12 +611,12 @@ fn par_map_wide_limits_running_workers() {
         "ждали одновременно {}",
         peak_wait.load(SeqCst)
     );
-    // без `wide` и вне рабочих потоков `pause` — пустышка
+    // without `wide` and outside worker threads `pause` is a dummy
     super::pause(0).work(|| ());
     assert_eq!(super::par_map_wide(&items, 2, 2, |&i| i + 1)[23], 24);
 }
 
-/// TK-683: за разрешением первым идёт ждущий меньших суток, при равных — вставший раньше.
+/// TK-683: the permit goes first to the waiter of the smaller day, on a tie — the one who stood in line earlier.
 #[test]
 fn par_map_wide_serves_lowest_day_first() {
     let order = std::sync::Mutex::new(Vec::new());
@@ -624,18 +624,18 @@ fn par_map_wide_serves_lowest_day_first() {
     let items: Vec<usize> = vec![0, 5, 3, 9, 1, 7];
     super::par_map_wide(&items, items.len(), 1, |&day| {
         {
-            // все рабочие отдают разрешение и собираются здесь; назад его берут по одному
+            // all workers give the permit away and gather here; they take it back one at a time
             let _paused = super::pause(day);
             ready.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             while ready.load(std::sync::atomic::Ordering::SeqCst) < items.len() {
                 std::thread::yield_now();
             }
         }
-        // взявший разрешение держит его, пока остальные не встанут в очередь
+        // whoever took the permit holds it until the others get in the queue
         std::thread::sleep(std::time::Duration::from_millis(100));
         order.lock().expect("order").push(day);
     });
     let got = order.into_inner().expect("order");
-    // первым проходит тот, кому разрешение досталось свободным; остальные — по возрастанию суток
+    // first goes the one who got the permit free; the rest — in ascending day order
     assert!(got[1..].windows(2).all(|w| w[0] < w[1]), "{got:?}");
 }

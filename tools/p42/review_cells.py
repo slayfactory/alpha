@@ -36,10 +36,10 @@ def parse_keys(s):
 def row_for(tag, keys):
     import cells as c
     import engine_keys
-    keys0, _ = c.split_ckey(engine_keys.preset("V0nt", full=True))      # TK-804 (D5): V0nt — набор presets.json (якорь L-334 шорт + tt=0)
+    keys0, _ = c.split_ckey(engine_keys.preset("V0nt", full=True))      # TK-804 (D5): V0nt — the presets.json set (anchor L-334 short + tt=0)
     assert float(keys0["tt"]) == 0, keys0
     import axes_def as ax
-    known = set(keys0) | set(ax.DEFAULTS)        # TK-747: ключи движка вне якоря (`lm`, `lz`, `pp`, `li`, `fw`, `ban`, …) — по оси DEFAULTS; их нет в якоре, значит клетка берёт их умолчание, пока не заданы
+    known = set(keys0) | set(ax.DEFAULTS)        # TK-747: engine keys outside the anchor (`lm`, `lz`, `pp`, `li`, `fw`, `ban`, …) — along the DEFAULTS axis; they are not in the anchor, so a cell takes their default until they are set
     unknown = [k for k in keys if k not in known]
     if unknown:
         raise SystemExit("нет такого ключа в якоре s4 и в осях: %s (в якоре: %s)" % (",".join(unknown), ",".join(sorted(keys0))))
