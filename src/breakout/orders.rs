@@ -340,7 +340,7 @@ impl<'a> SetupCtx<'a> {
                 pierce_note(sym, lv, s, pt, p.sig.lv.bt)
             ),
         ));
-        // TK-832 (`sw`): re-breakout after a zakol (a stab through the level) — the zakol extreme `E`, the case, the depth in thousandths of NATR, minutes beyond the setup (from the pierce to the return)
+        // TK-832 (`sw`): re-breakout after a zakol (a stab through the level) — the zakol extreme `E`, the case, the depth in thousandths of NATR, minutes spent in the setup (from the pierce to the return)
         if sg.sw.case != 0 {
             let case = match sg.sw.case {
                 1 => "b",

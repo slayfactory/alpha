@@ -14,20 +14,20 @@ Abbreviations: FJ — 01.02–30.06.2026 (150 days, windows m02…m06); SEL — 
 
 | Step | Outcome | What it changes in the plan | Source |
 |---|---|---|---|
-| 1. Window seam, coin set | «not passed»: in the first 2 days of the window −0.72 $ per trade for S1 (interval [−1.25; −0.17]), the same for S2 / L401; the coin set does not matter (1б), twins 24 / 24 (1в); for B, «edge» in 3 cells of tf240 (1–4 trades), 6 «unclear» («не ясно») | N1 and January were removed «until fixed»; TK-733: the window edge is not code → **restored** as descriptive («описательно») and as a deferred check of the 9в transfer, with the note «first 2 days» (L-519 п. 1) | TK-726, L-505 |
-| 2. Exit kinds (Г1) | «core»: (about the spread between months) none of the 9 cells of B has a tail; stops are random, not in clusters. But stops cut Σ by more than half: B9 +1 845 $, without stops +4 539 $; S1 +2 359 $ / 4 994 trades, without stops +4 654 $; the average adverse move of stops is 8.1–8.6 V | step 9б is not done for now — the coordinator's choice, not a conclusion; it remains an option for step 10 (L-519 п. 4) | TK-726, L-506 |
+| 1. Window seam, coin set | «not passed»: in the first 2 days of the window −0,72 $ per trade for S1 (interval [−1,25; −0,17]), the same for S2 / L401; the coin set does not matter (1б), twins 24 / 24 (1в); for B, «edge» in 3 cells of tf240 (1–4 trades), 6 «unclear» («не ясно») | N1 and January were removed «until fixed»; TK-733: the window edge is not code → **restored** as descriptive («описательно») and as a deferred check of the 9в transfer, with the note «first 2 days» (L-519 п. 1) | TK-726, L-505 |
+| 2. Exit kinds (Г1) | «core»: (about the spread between months) none of the 9 cells of B has a tail; stops are random, not in clusters. But stops cut Σ by more than half: B9 +1 845 $, without stops +4 539 $; S1 +2 359 $ / 4 994 trades, without stops +4 654 $; the average adverse move of stops is 8,1–8,6 V | step 9б is not done for now — the coordinator's choice, not a conclusion; it remains an option for step 10 (L-519 п. 4) | TK-726, L-506 |
 | 3. V estimator (Г4) | nothing new: by the deciding set (б) H = 60 — RV60, H = 20 — NATR60 | by the rule of §13.78.7 п. 8 **the unit of V is RV60**; the label `y_n` is recomputed with X = 1·V; NATR30 — descriptive (L-519 п. 2) | TK-727, L-476 |
-| 4. Feature cleaning (Г5) | 229 → 117 clusters, 112 copies; the main label is `y_n`. 4г: OR 0.945 [0.909; 0.982] was compared with 1, whereas the permutation null is 0.835 (p = 0.0001) → **memory is weak / unclear**, the history family is replaced by the share with shrinkage p̂ (L-521; within a side too: long 0.737 versus 0.676, short 0.798 versus 0.709); statuses of 368 features: in use 250, copies 112, with look-ahead 6; causality — 0 discrepancies; **not allowed into the 9в filters:** IMP / FLOW / COUP_*, b697, 17 history features (only through p̂), 20 Rust columns not covered by the check (m60…m1440, 14 all-deriv); bk20/30/40/60 sit on y. Merged (TK-728, L-520…L-523) | the list of 9в filters closes only after LAND TK-728, only features with checked causality | TK-728 |
-| 5. Mixed units (Г2) | **refuted** («опровергнута») (= no slope detected; upper bound +1.75 $ per percentage point of V, L-519 п. 6): α covers 0 on both halves (FJ +0.04 [−1.72; 1.75], SEL +0.99 [−0.52; 3.23]); the month forecast is 2 of 5 and 2 of 5. Into step 8 go F3 (hour) and F1 (V); they passed only on the `y_n` approaches (Holm 0.0003 / 0.0085), not on trades. Stops are 3.3 / 3.9 % of trades and 33 / 40 % of the loss sum, 12.4 / 12.7 $ per stop | converting distances into V units **is not done**: V1, V3, V4 of step 7 are removed; step 9а is removed; the new list of step 7 is V0 and V2′ (L-519 п. 3) | TK-727 (merged 52c8814ba), L-508…L-510 |
-| 6. Conditionality of the map (Г3) | «additive near the anchor» **by a measure replaced after the run** (the literal rule is not defined, L-511): short R² out of sample 0.942, ρ of the axes 0.82 (inflated by shared trades, L-513); the verifier's symmetric check 0.96 / 0.87 — also after the run. Holds only near the anchor, on Σ $ of SEL | step 8 is cut down to a rebuild around the new base, **but** the far regions (e, rf, tt, d together, §13.78.7 п. 9(4)) stay in step 8; step 9в does not rely on additivity (L-519 п. 5) | TK-726 (text fix), L-507 |
+| 4. Feature cleaning (Г5) | 229 → 117 clusters, 112 copies; the main label is `y_n`. 4г: OR 0,945 [0,909; 0,982] was compared with 1, whereas the permutation null is 0,835 (p = 0,0001) → **memory is weak / unclear**, the history family is replaced by the share with shrinkage p̂ (L-521; within a side too: long 0,737 versus 0,676, short 0,798 versus 0,709); statuses of 368 features: in use 250, copies 112, with look-ahead 6; causality — 0 discrepancies; **not allowed into the 9в filters:** IMP / FLOW / COUP_*, b697, 17 history features (only through p̂), 20 Rust columns not covered by the check (m60…m1440, 14 all-deriv); bk20/30/40/60 sit on y. Merged (TK-728, L-520…L-523) | the list of 9в filters closes only after LAND TK-728, only features with checked causality | TK-728 |
+| 5. Mixed units (Г2) | **refuted** («опровергнута») (= no slope detected; upper bound +1,75 $ per percentage point of V, L-519 п. 6): α covers 0 on both halves (FJ +0,04 [−1,72; 1,75], SEL +0,99 [−0,52; 3,23]); the month forecast is 2 of 5 and 2 of 5. Into step 8 go F3 (hour) and F1 (V); they passed only on the `y_n` approaches (Holm 0,0003 / 0,0085), not on trades. Stops are 3,3 / 3,9 % of trades and 33 / 40 % of the loss sum, 12,4 / 12,7 $ per stop | converting distances into V units **is not done**: V1, V3, V4 of step 7 are removed; step 9а is removed; the new list of step 7 is V0 and V2′ (L-519 п. 3) | TK-727 (merged 52c8814ba), L-508…L-510 |
+| 6. Conditionality of the map (Г3) | «additive near the anchor» **by a measure replaced after the run** (the literal rule is not defined, L-511): short R² out of sample 0,942, ρ of the axes 0,82 (inflated by shared trades, L-513); the verifier's symmetric check 0,96 / 0,87 — also after the run. Holds only near the anchor, on Σ $ of SEL | step 8 is cut down to a rebuild around the new base, **but** the far regions (e, rf, tt, d together, §13.78.7 п. 9(4)) stay in step 8; step 9в does not rely on additivity (L-519 п. 5) | TK-726 (text fix), L-507 |
 
-**Conclusion of stage A.** A dependence of the result on V was not detected (this is not a «нет» (no): the upper bound is +1.75 $ per percentage point); the spread between months sits in ordinary trades, although stops cut Σ by more than half; why the result changes from month to month is **not explained** by V or by stops. The critic of the 28.11 state: 16 defects, all accepted (L-519; the review is in the coordinator's storage `crit-plan-2026-11-28.md`). Both ready layers of the regime (9а, 9б) dropped out. What remains is the regime as a property of the season («сезона») and coin baskets — the owner's direction В-190 (step 9в).
+**Conclusion of stage A.** A dependence of the result on V was not detected (this is not a «нет» (no): the upper bound is +1,75 $ per percentage point); the spread between months sits in ordinary trades, although stops cut Σ by more than half; why the result changes from month to month is **not explained** by V or by stops. The critic of the 28.11 state: 16 defects, all accepted (L-519; the review is in the coordinator's storage `crit-plan-2026-11-28.md`). Both ready layers of the regime (9а, 9б) dropped out. What remains is the regime as a property of the season («сезона») and coin baskets — the owner's direction В-190 (step 9в).
 
 **Order from here.**
 1. ~~Close stage A~~ — **done 28.11**: TK-726, TK-727, TK-728, TK-733 merged (all LAND).
 2. ~~Step 6а — fixing the window edge~~ — **done 28.11 (TK-733, L-517/L-518): the window edge is not code** — a warm start and a cold start give the same trades (0 discrepancies, 458 trades of the first 2 days); the cause is the market / selection, not proven. The engine does not change; N1 and January stay outside the conclusions by the rule of step 1.
-3. ~~Step 9в (В-190)~~ — **done 28.11 (TK-735, protocol PS-1073…1079, L-524; result L-531…L-536): outcome O6 «no edge ≥ 0.5 $» in all 10 scopes of L40** (pool + 4 types × FJ / SEL). The selected trades on the twin are better than the rest (FJ +0.33 versus −0.05 $, SEL +0.51 versus +0.21 $), but this is the weight of days: beyond random trades of the same days the filter gives +0.05 / +0.07 $ (zero inside), PBO 0.42 / 0.55; the contribution of days on the twin's other days is not significant. Property P4 (the share of successful breakouts) did not pass the stability gate — types by P1–P3. Steps 9в.4–9в.5 are not done (O6 is a stop). It goes **before** steps 7 and 8: it answers whether there is an edge inside a regime at all; without it the base sweep again looks for a «summer» on a «winter».
-4. ~~Step 7~~ — **done 28.11 (TK-736, §13.80, L-537…L-542): O2 «did not help» on both sides** — the working stop k·V (k = 0.72 RV60 short B9 / 0.81 long s3, by wins, without P&L) is worse than V0 in all 4 directions: ΔΣ short −14.5 / −20.1 $, long −52.8 / −70.8 $; σ of the monthly $ is not lower. **The base stays V0.**
+3. ~~Step 9в (В-190)~~ — **done 28.11 (TK-735, protocol PS-1073…1079, L-524; result L-531…L-536): outcome O6 «no edge ≥ 0,5 $» in all 10 scopes of L40** (pool + 4 types × FJ / SEL). The selected trades on the twin are better than the rest (FJ +0,33 versus −0,05 $, SEL +0,51 versus +0,21 $), but this is the weight of days: beyond random trades of the same days the filter gives +0,05 / +0,07 $ (zero inside), PBO 0,42 / 0,55; the contribution of days on the twin's other days is not significant. Property P4 (the share of successful breakouts) did not pass the stability gate — types by P1–P3. Steps 9в.4–9в.5 are not done (O6 is a stop). It goes **before** steps 7 and 8: it answers whether there is an edge inside a regime at all; without it the base grid search again looks for a «summer» on a «winter».
+4. ~~Step 7~~ — **done 28.11 (TK-736, §13.80, L-537…L-542): O2 «did not help» on both sides** — the working stop k·V (k = 0,72 RV60 short B9 / 0,81 long s3, by wins, without P&L) is worse than V0 in all 4 directions: ΔΣ short −14,5 / −20,1 $, long −52,8 / −70,8 $; σ of the monthly $ is not lower. **The base stays V0.**
 5. Step 8 — reduced near the anchor + far regions (п. 9(4)); axes — step 6 + F1 (V), F3 (hour) only as a continuous function + the selection of step 9в.
 6. Step 10 — a check not of the edge but of regime recognition (В-190): in the periods that the rule calls a «season» the edge must exist, outside them there are no trades.
 
@@ -44,9 +44,9 @@ Abbreviations: FJ — 01.02–30.06.2026 (150 days, windows m02…m06); SEL — 
 | Short base (anchor) | `bm=1 e=0.15 e2=0.05 ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=2 s=4 t24=12 tb=0.1 tt=20` | L-334, `tk718_cells.py:61-64` |
 | Long base (anchor) | `ew=5 fh=4 fm=50 lat=4 latx=4 pb=1 pk=1 rf=0.2 rs=20 s=3 t24=12` | same source |
 | The anchor was chosen on the same data | SEL, coin set c539 «chosen by result» | L-334 |
-| Selection noise (the expected maximum Sharpe from noise) | 6.1 over 286 days; 8.8 on SEL with 2.1 M variants | model: daily P&L is independent and normal |
-| Best short quadruple | 1 469 trades, +1 187 $, Sharpe 11.31 — did not exceed the selection noise | L-401 |
-| Ranks of cells between weeks | ρ = +0.030 (lower bound −0.122) — they do not persist | TK-717, L-450 |
+| Selection noise (the expected maximum Sharpe from noise) | 6,1 over 286 days; 8,8 on SEL with 2,1 M variants | model: daily P&L is independent and normal |
+| Best short quadruple | 1 469 trades, +1 187 $, Sharpe 11,31 — did not exceed the selection noise | L-401 |
+| Ranks of cells between weeks | ρ = +0,030 (lower bound −0,122) — they do not persist | TK-717, L-450 |
 | Neighbours ±25 % of S1 / S2 | hold 41 % / 31 % on FJ with ⅔ required | TK-718, L-453 |
 
 ### 1.2. The frozen S1 line by keys
@@ -61,11 +61,11 @@ The units in which its distances are expressed (units — `src/breakout/params.r
 | Loss | exit on return `rf=0.2` (within `rs=2` s) | **% of the level price** |
 | Loss | entry zone `e=0.15` | **% of price** |
 | Loss | emergency stop `s=4` | **% of the entry price** |
-| Loss | fee and slippage | **% of turnover** (≈ 0.42 $ per round trip with two market legs — a model from the constants of `src/lob/costs.rs:45-71` and `slip=1`) |
+| Loss | fee and slippage | **% of turnover** (≈ 0,42 $ per round trip with two market legs — a model from the constants of `src/lob/costs.rs:45-71` and `slip=1`) |
 | Time | exit by time `tt=20` minutes, cancel on breakout `tb=0.1` | minutes; **% of the level price** |
 | Level | retreat `d=0.5`, tolerance `tau=0.2`, return `f=0.1` | **% of price** |
 
-A conclusion from the code, not from a run: **the profit aspect of a trade is measured in volatility units, the loss aspect in percent of price.** The working loss limiter of S1 is not the 4 % stop but the return at 0.2 % and 20 minutes; the 4 % stop is an emergency one (20 $ per trade at a 500 $ stake).
+A conclusion from the code, not from a run: **the profit aspect of a trade is measured in volatility units, the loss aspect in percent of price.** The working loss limiter of S1 is not the 4 % stop but the return at 0,2 % and 20 minutes; the 4 % stop is an emergency one (20 $ per trade at a 500 $ stake).
 
 ### 1.3. What was already computed about a volatility stop (TK-676, §13.74)
 
@@ -78,22 +78,22 @@ A conclusion from the code, not from a run: **the profit aspect of a trade is me
 
 | Window | Σ $ | Trades | $ per trade | $ per day |
 |---|---|---|---|---|
-| January | +12.8 | 516 | 0.03 | 0.41 |
-| February | +70.1 | 548 | 0.13 | 2.51 |
-| March | +133.4 | 443 | 0.30 | 4.30 |
-| April | +185.8 | 548 | 0.34 | 6.19 |
-| May | +313.3 | 518 | 0.61 | 10.11 |
-| June | +297.0 | 779 | 0.38 | 9.90 |
-| July | +353.0 | 502 | 0.70 | 11.39 |
-| August | +374.4 | 536 | 0.70 | 12.08 |
-| September | +245.1 | 442 | 0.56 | 8.17 |
-| October | +294.2 | 470 | 0.63 | 9.49 |
-| 1–13.11 | +92.2 | 208 | 0.44 | 7.09 |
-| 14–24.11 | −59.2 | 169 | −0.35 | −5.38 |
+| January | +12,8 | 516 | 0,03 | 0,41 |
+| February | +70,1 | 548 | 0,13 | 2,51 |
+| March | +133,4 | 443 | 0,30 | 4,30 |
+| April | +185,8 | 548 | 0,34 | 6,19 |
+| May | +313,3 | 518 | 0,61 | 10,11 |
+| June | +297,0 | 779 | 0,38 | 9,90 |
+| July | +353,0 | 502 | 0,70 | 11,39 |
+| August | +374,4 | 536 | 0,70 | 12,08 |
+| September | +245,1 | 442 | 0,56 | 8,17 |
+| October | +294,2 | 470 | 0,63 | 9,49 |
+| 1–13.11 | +92,2 | 208 | 0,44 | 7,09 |
+| 14–24.11 | −59,2 | 169 | −0,35 | −5,38 |
 
-- The line did not see February–June during selection: +999.6 $, 5 months of 5 positive.
-- S1 daily results over 01.02–13.11: mean 8.25 $, σ 20.12 $.
-- The net result per trade over 01.02–13.11 is 0.47 $ (2 358.6 $ / 4 994 trades). The costs per round trip are of the same order (≈ 0.42 $, model) — the edge before costs is ≈ 0.9 $ per trade.
+- The line did not see February–June during selection: +999,6 $, 5 months of 5 positive.
+- S1 daily results over 01.02–13.11: mean 8,25 $, σ 20,12 $.
+- The net result per trade over 01.02–13.11 is 0,47 $ (2 358,6 $ / 4 994 trades). The costs per round trip are of the same order (≈ 0,42 $, model) — the edge before costs is ≈ 0,9 $ per trade.
 
 ### 1.5. What was already checked about the regime and the features
 
@@ -110,14 +110,14 @@ A conclusion from the code, not from a run: **the profit aspect of a trade is me
 | The list has 362 features, 22 tabs | `tools/p42/ml_features.json`, measured |
 | The approach table: 1 471 259 rows (long 780 096, short 691 163), coin set h775, SEL only | `kb/task/TK-671.md:69` |
 | For January–June the table has only the rows where the base could enter | `kb/task/TK-700.md:33` |
-| Label `y`: the price touched the level, then reached the level + 1 % before it fell 0.1 % below | `tools/p42/sigfeat_lib.py:138-156` |
+| Label `y`: the price touched the level, then reached the level + 1 % before it fell 0,1 % below | `tools/p42/sigfeat_lib.py:138-156` |
 | Label `y_n`: the same with a move of 1 NATR — **already exists** | `tools/p42/tk604_episodes.py:125` |
-| `ok10_*`, `xok10_*`, `ok05_d14` are computed in NATR (0.5 / 1 / 2 NATR), not in percent | `tools/p42/tk625_feat.py:30-39` |
+| `ok10_*`, `xok10_*`, `ok05_d14` are computed in NATR (0,5 / 1 / 2 NATR), not in percent | `tools/p42/tk625_feat.py:30-39` |
 | `bk20 / bk40 / bk60 / bk30` sit on the label `y` (1 %) | `tools/p42/tk604_feat.py:129-141` |
 | The summary ranks `IMP`, `FLOW`, `COUP_*` rank a row against all trades of the base over the whole window — **look-ahead** | `tools/p42/tk634_run.py:117-119`, `:279-284` |
 | The time features (`t_hour`, `t_wday`, `t_to_fund_min`, sessions) are computed but did not enter the list of 362 | `tools/p42/archive/tk671_time.py:8-37` |
 | The engine computes the coin's price step (the GCD of differences of trade prices); it is not a feature | `src/breakout/tick.rs:2732` |
-| Open interest: coverage 0.3–0.5 with a threshold of 0.7 | TK-718 T6 |
+| Open interest: coverage 0,3–0,5 with a threshold of 0,7 | TK-718 T6 |
 | Spread and depth for January–June: no data | PS-1038 |
 
 ### 1.7. Data map: what is ready
@@ -144,9 +144,9 @@ Trades are saved only for the run `tk718c-h1-A/B` (windows m01…m06, 23 cells):
 | № | Hypothesis | What would refute it | Step |
 |---|---|---|---|
 | Г0 | The loss of 14–24.11 and the weak January are our computation, not the market: window n1 was computed on 522 coins instead of 539 and with a different warm-up | the trades of overlapping windows coincide; the contribution of 17 coins is small | 1 |
-| Г1 | The month-to-month course of the result is a number of rare large losses (an emergency stop of 20 $ at 0.47 $ per trade), not a market change | Σ without stops by month is just as uneven; the share of stops in the spread is < half | 2 |
+| Г1 | The month-to-month course of the result is a number of rare large losses (an emergency stop of 20 $ at 0,47 $ per trade), not a market change | Σ without stops by month is just as uneven; the share of stops in the spread is < half | 2 |
 | Г2 | **Mixed units.** A trade's win grows with the coin's volatility; its loss and the costs do not. The expectation of a trade ≈ α·V − β: profitable above the threshold V\* = β / α. The monthly course = the course of coin volatility | the slope α is indistinguishable from 0 within a day; a model trained on FJ does not predict the other months | 5 |
-| Г3 | A conditional optimum: the influence of an axis was measured only on the anchor; on another background the sign differs | the sum of single effects predicts triples and quadruples (R² ≥ 0.5) and the ranks of the axis values transfer (ρ ≥ 0.5) | 6 |
+| Г3 | A conditional optimum: the influence of an axis was measured only on the anchor; on another background the sign differs | the sum of single effects predicts triples and quadruples (R² ≥ 0,5) and the ranks of the axis values transfer (ρ ≥ 0,5) | 6 |
 | Г4 | NATR over 30 minutes is a poor forecast of the range for the duration of a trade; a better one exists | no estimator beats NATR in both halves | 3 |
 | Г5 | Some of the features are unfit: look-ahead, copies, a label in percent, noisy shares over a small number of events | the checks of step 4 find nothing | 4 |
 
@@ -160,7 +160,7 @@ Trades are saved only for the run `tk718c-h1-A/B` (windows m01…m06, 23 cells):
 2. **Correction for the number of tests** — Holm over the family written in the protocol before the run (`lib.holm`).
 3. **Split.** FJ and SEL are the two halves; a rule is accepted if it holds both ways (found on FJ → checked on SEL and vice versa). January and N1 — descriptive (31 and 11 days). A clean check — only the history before 2026 and the forward from 25.11.
 4. **Metrics of every run (В-169):** Σ $, trades, $ per trade, Sharpe (annual from daily), drawdown $ and % of margin, re-high (longest, mean, tail), R:R, loss per stop. No medians.
-5. **Costs** — the owner's tariff (В-47): taker 0.035 %, maker 0.014 %, refund 10 %; slippage 0.01 % per leg; latency 4 ms without variants (В-168).
+5. **Costs** — the owner's tariff (В-47): taker 0,035 %, maker 0,014 %, refund 10 %; slippage 0,01 % per leg; latency 4 ms without variants (В-168).
 6. **Trial counter** — section 6; everything that was read goes into it, including what was discarded.
 7. **«It exists / we compute» (В-213)** — before any pass longer than 15 minutes: `python tools/registry/guard.py plan --steps <файл>`.
 8. **Engine** — the production binary of TK-706 (PGO, md5 `06367f45…`); new code — only with a «byte for byte» gate on the list g1 (603 cells). On srv one run at a time, as a `systemd-run` unit, `MemoryMax=40G`.
@@ -169,13 +169,13 @@ Trades are saved only for the run `tk718c-h1-A/B` (windows m01…m06, 23 cells):
 
 ---
 
-## 4. Stage A — diagnosis without a new sweep
+## 4. Stage A — diagnosis without a new grid search
 
-Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not a sweep).
+Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not a grid search).
 
 ### Step 1. Our code: window seam and coin set
 
-**Question.** The loss of 14–24.11 (S1 −59.2 $, S2 −74.6 $, L401 −73.3 $ with base B at +6 $) and the weak January — the market or the computation?
+**Question.** The loss of 14–24.11 (S1 −59,2 $, S2 −74,6 $, L401 −73,3 $ with base B at +6 $) and the weak January — the market or the computation?
 
 **Why the suspicion.** The loss starts exactly at the selection boundary. Window n1 differs from wc in three things (measured, `tools/p42/tk700_win.py:45-47`): the coin set — c539 ∩ the list on 24.11 = 522 coins; the warm-up is 20 days (for wa — 14); another data tree. In January a full 30-day candle history exists only from 11.01 (PS-1038).
 
@@ -191,7 +191,7 @@ Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not 
 | 1е | Forward: finish reading 25.11 → yesterday for S1, S2, L401, B (В-185, `tk616_forward.py thru`) | engine, ≈ 1 min per read (measured, TK-720) |
 
 **Decision rule (before the run).**
-- 1б: the contribution of the 17 coins ≥ 25 % of the N1 shortfall (the S1 shortfall = 8.25 − (−5.38) = 13.6 $ per day) → the coin set matters; n1 is recomputed on the full set if the coins' data exists; otherwise the N1 numbers are marked «coin set trimmed».
+- 1б: the contribution of the 17 coins ≥ 25 % of the N1 shortfall (the S1 shortfall = 8,25 − (−5,38) = 13,6 $ per day) → the coin set matters; n1 is recomputed on the full set if the coins' data exists; otherwise the N1 numbers are marked «coin set trimmed».
 - 1в: the discrepancy ≤ 1 % of trades and |Δ Σ| ≤ 1 $ outside the first days of the window → the window mechanics are correct. Otherwise — analysis (the warm-up of levels, the reset of portfolio pauses, the pierce memory `pk` / `ban`) and a fix as a separate task.
 - 1г: the interval of the difference «first 2 days − the rest» covers 0 → there is no window-edge effect.
 - All three passed → 14–24.11 is attributed to the market or to selection. At least one not passed → the N1 and January numbers are removed from all conclusions until fixed.
@@ -202,7 +202,7 @@ Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not 
 
 ### Step 2. Decomposition of the result by exit kinds (Г1)
 
-**Question.** What makes up the course 0.03 → 0.70 → −0.35 $ per trade: rare large losses or ordinary exits?
+**Question.** What makes up the course 0,03 → 0,70 → −0,35 $ per trade: rare large losses or ordinary exits?
 
 **Data.** The trades of 13 cells of the short (S1, S2, L401, the anchor, 9 members of B) and of the long (L1, L2, the anchor s3, 9 members of B) for m01…m06 — available; for SEL and N1 — from step 1. Exit kinds (`src/breakout/trade.rs:37-49`): `stop`, `be`, `trail`, `forced`, `tx` (by time), `rt` (by return), `nt`, `tu`, `takes`.
 
@@ -220,7 +220,7 @@ Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not 
 - (iii) Sharpe corrected for the skew and kurtosis of the daily series (the PSR formula): error = √((1 − γ₃·SR + (γ₄ − 1)/4·SR²)/(n − 1)).
 
 **Decision rule (before the run).**
-- «Tail»: the share of the tail ≥ 0.5 **and** Σ without stops is positive in ≥ 9 months of 10 (February–November). Then: (i) p ≥ 0.05 → there is no regime, there is a rare large loss — it is fixed in step 7, step 9 is not done; (i) p < 0.05 → stops come in clusters, step 9 is switched on.
+- «Tail»: the share of the tail ≥ 0,5 **and** Σ without stops is positive in ≥ 9 months of 10 (February–November). Then: (i) p ≥ 0,05 → there is no regime, there is a rare large loss — it is fixed in step 7, step 9 is not done; (i) p < 0,05 → stops come in clusters, step 9 is switched on.
 - «Core»: otherwise. The course sits in ordinary exits → the main one is Г2, step 5.
 - N1 (11 days) — a description only.
 
@@ -234,7 +234,7 @@ Six steps. The engine is needed only in step 1 (≈ 25 runs of ready cells, not 
 
 **Why NATR is in question.** The formula (`src/breakout/data.rs:340-382`): the mean true range of 30 minute candles divided by the price. Weaknesses: 30 observations; it looks backward; the approach to the level itself inflates the estimate before the signal; it does not know the time of day; for illiquid coins the range of a minute candle is inflated by the price step.
 
-**What we predict.** The range over the next H minutes after the moment t: (maximum − minimum) / price. The main H = 60 (the window of the breakout label, the trade length of base B is 0.1–1.4 h), the additional H = 20 (`tt=20` for the short).
+**What we predict.** The range over the next H minutes after the moment t: (maximum − minimum) / price. The main H = 60 (the window of the breakout label, the trade length of base B is 0,1–1,4 h), the additional H = 20 (`tt=20` for the short).
 
 **Moments.** (а) All signals of the approach table (SEL, c539); (б) a control — 20 random minutes per coin per day (the seed is in the protocol), January–24.11, so that the conclusion does not depend on the selection of signals.
 
@@ -263,7 +263,7 @@ One scale coefficient is fitted for each estimator on the past (an expanding win
 
 **Method check before reading.** The Python NATR formula is checked against the engine at 100 random moments (a match with `natr_bp` of the approach table).
 
-**Cost.** Code 1.5 h; run ≈ 30–60 min (an estimate: 539 coins × 328 days × 1 440 minutes = 254 M minute candles, vectorized per coin); report 30 min. The engine is not needed. **Trials on profit — 0.**
+**Cost.** Code 1,5 h; run ≈ 30–60 min (an estimate: 539 coins × 328 days × 1 440 minutes = 254 M minute candles, vectorized per coin); report 30 min. The engine is not needed. **Trials on profit — 0.**
 
 ### Step 4. Cleaning features and labels (Г5)
 
@@ -272,7 +272,7 @@ One scale coefficient is fitted for each estimator on the past (an expanding win
 - The thresholds of the quantile filters (`thr674.json`: TPM60, CN60, ZV6, N24, SHARP) were computed over the whole SEL — the note «found on this data» («найдено на этих данных»).
 - A common look-ahead test for all families: a feature is recomputed on data truncated at the moment of the signal, for 2 000 random rows; any discrepancy means look-ahead. Python families — fully; Rust families — on 5 coin-days.
 
-**4б. Copies.** Spearman correlation on a random 200 000 rows of the approach table (SEL, c539, the seed is in the protocol); hierarchical clustering, average linkage; the threshold |ρ| ≥ 0.7 (before the run). A cluster's representative is the feature with the largest coverage, on a tie — the one with the shortest window. My estimate from the descriptions (not a measurement): copies ≈ 140 — flow and tape 79, correlations and betas to BTC / ETH ≈ 30, turnover 7, empty minutes 6, breakout history 17.
+**4б. Copies.** Spearman correlation on a random 200 000 rows of the approach table (SEL, c539, the seed is in the protocol); hierarchical clustering, average linkage; the threshold |ρ| ≥ 0,7 (before the run). A cluster's representative is the feature with the largest coverage, on a tie — the one with the shortest window. My estimate from the descriptions (not a measurement): copies ≈ 140 — flow and tape 79, correlations and betas to BTC / ETH ≈ 30, turnover 7, empty minutes 6, breakout history 17.
 
 **4в. Labels.** `y` (a move of 1 % of price) versus `y_n` (a move of 1 NATR): the share of `y = 1` by thirds of V, the agreement of the labels. The main label of all further checks is `y_n` (one variant, no selection); if step 3 changes the unit — the label is recomputed by the function `sigfeat_lib.outcome` with X = 1·V. `bk20 / 40 / 60 / 30` (sit on `y`): in one cluster with `ok10_*` → removed; otherwise recomputed on `y_n`.
 
@@ -283,11 +283,11 @@ One scale coefficient is fitted for each estimator on the past (an expanding win
 - Separately: the spread of success shares between coins versus the binomial one (beta-binomial overdispersion).
 - Rule: the lower bound of the odds ratio > 1 → there is memory; the family is replaced by one feature — a share shrunk toward the market one: p̂ = (k + m·p₀)/(n + m), where p₀ is the market share over the same window, m is from past data. Otherwise the family is removed entirely.
 
-**4д. Open interest and long / short (10 features).** Coverage 0.3–0.5 → the status «no data» until a backfill. The backfill is a separate task, only if the hypothesis about positions behind the level is taken up (section 9).
+**4д. Open interest and long / short (10 features).** Coverage 0,3–0,5 → the status «no data» until a backfill. The backfill is a separate task, only if the hypothesis about positions behind the level is taken up (section 9).
 
 **4е. Time features.** `t_hour`, `t_wday`, `t_to_fund_min`, sessions are computed (`tk671_time.py`) but not entered in the list — enter them.
 
-**Cost.** 4а 1.5 h; 4б 40 min; 4в 30 min; 4г 1 h; total ≈ 3.5–4 h. The engine is not needed. Trials on profit — 0.
+**Cost.** 4а 1,5 h; 4б 40 min; 4в 30 min; 4г 1 h; total ≈ 3,5–4 h. The engine is not needed. Trials on profit — 0.
 
 **Output.** `ml_features.json` with statuses (in use / copy № … / with look-ahead / no data / removed), a table of clusters in the DB.
 
@@ -331,9 +331,9 @@ We do not take: `vr15`, `vr60`, `volratio` — already checked in T6, did not pa
 
 **Admission to step 8.** No more than three features, only as a continuous function (a scale of distance or size), not as a threshold.
 
-**Cost.** F1 and the mechanism 1.5 h; F2–F6 2 h; run 20 min; report 30 min. The engine is not needed. We do not build the approach table for FJ: О2 is computed on SEL, where it exists.
+**Cost.** F1 and the mechanism 1,5 h; F2–F6 2 h; run 20 min; report 30 min. The engine is not needed. We do not build the approach table for FJ: О2 is computed on SEL, where it exists.
 
-**Limitation.** S2 and L401 have `natr_min=0.6` — the range of V is truncated from below; the slope is estimated within the truncated range, for the anchor and B — from 0.4.
+**Limitation.** S2 and L401 have `natr_min=0.6` — the range of V is truncated from below; the slope is estimated within the truncated range, for the anchor and B — from 0,4.
 
 ### Step 6. Conditionality of the map (Г3)
 
@@ -345,19 +345,19 @@ We do not take: `vr15`, `vr60`, `volratio` — already checked in T6, did not pa
 1. Finishing levels 3–4: `bash tools/p42/archive/tk689_update.sh --levels 3,4` (2 cores, 8 GB, no engine; the duration — by a measurement at level 3).
 2. **An out-of-sample additivity check:** the model «anchor + the sum of single effects + pairwise corrections» is trained on cells of levels 1–2 and predicts Σ $ of cells of levels 3–4. The measure is the R² of the prediction.
 3. **Rank transfer:** for each axis — the ranks of its values under different backgrounds (the other active axes of the cell); the mean Spearman correlation between the backgrounds, ρ_ось.
-4. **The stop as a background:** the effects of the other axes at `s` ≤ 2 % versus `s` ≥ 4 % (the «stop × axis» pairs are in the map: `s` ∈ {1; 1.5; 2; 3; 4; 5}).
+4. **The stop as a background:** the effects of the other axes at `s` ≤ 2 % versus `s` ≥ 4 % (the «stop × axis» pairs are in the map: `s` ∈ {1; 1,5; 2; 3; 4; 5}).
 5. A repeat on FJ for the short pool A (361 509 cells; caveat: the pool is cut by the condition Σ > 1 $ on SEL).
 
 **Statistics.** The intervals of R² and ρ — a block bootstrap by days on the daily series of a random sample of 20 000 cells per level (the seed is in the protocol). Noise — by the ready rule of TK-689 (the null of random dropping of trades).
 
 **Decision rule.**
-- Out-of-sample R² < 0.5 **or** the mean ρ_ось < 0.5 → the map is conditional: the selection «best cell on the base» as a method is invalid, step 8 is mandatory in full.
+- Out-of-sample R² < 0,5 **or** the mean ρ_ось < 0,5 → the map is conditional: the selection «best cell on the base» as a method is invalid, step 8 is mandatory in full.
 - Otherwise the map is additive near the anchor: step 8 is cut down to a rebuild around the new base.
 - In both cases the output is a list of axes by full influence (single + interactions): the top 6–8 go to step 8; the axes of the «nothing» group are fixed (`n_tp`, `tpk` are already so).
 
-**Limitation.** All 2.1 M cells lie in the neighbourhood of the anchor (a difference of ≤ 4 keys). Far regions — other `e`, `rf`, `tt`, `d` at the same time — are covered by nothing; step 6 is silent about them, only step 8 closes them.
+**Limitation.** All 2,1 M cells lie in the neighbourhood of the anchor (a difference of ≤ 4 keys). Far regions — other `e`, `rf`, `tt`, `d` at the same time — are covered by nothing; step 6 is silent about them, only step 8 closes them.
 
-**Cost.** The additional run — by measurement; the summary code 1.5 h; the run ≈ 30 min; the report 30 min.
+**Cost.** The additional run — by measurement; the summary code 1,5 h; the run ≈ 30 min; the report 30 min.
 
 ---
 
@@ -384,7 +384,7 @@ The numbers V2–V4 are taken on FJ and checked on SEL; then taken on SEL and ch
 
 **Metrics (main, before the run).** M1 — months with Σ > 0 out of 10 (February–November); M2 — the spread of the monthly $ per trade, σ / |mean|; M3 — the slope α of the result on V (expected to be smaller than for V0); the largest loss per trade. Alongside — the full set of п. 3.4.
 
-**Statistics.** The paired daily difference «variant − V0» on the confirmation half; a block bootstrap by days. There is no ranking by Sharpe: the expected noise maximum from 6 variants over 136 days ≈ 3.1 (model).
+**Statistics.** The paired daily difference «variant − V0» on the confirmation half; a block bootstrap by days. There is no ranking by Sharpe: the expected noise maximum from 6 variants over 136 days ≈ 3,1 (model).
 
 **Decision rule.** A variant becomes the base if on the confirmation half **in both directions**: the lower bound of the Σ difference ≥ −10 % of Σ of V0 on this half; M2 is lower than that of V0 (one-sided bootstrap, Holm over the variants); the largest loss per trade ≤ 10 $. Several passed → the simplest (fewer changed keys). None passed → the base stays the same, the entry «did not help», step 8 goes in the old units.
 
@@ -402,11 +402,11 @@ The conditions of the critic of TK-711 (V1–V6, `docs/plan/turbo-stack.md` in t
 
 **Check.**
 - Nested: 10 groups of days, 2 per test, 45 splits, purge and ban of 1 day; in each training part the selection procedure is repeated in full (V1). The set of points is fixed and the daily series are saved — repeating the procedure does not require the engine.
-- The probability of overfitting of the procedure (PBO) — the share of splits where the chosen point on the test is not above the middle of the anchor set; threshold 0.2. CSCV exists: `tools/p42/archive/tk718_pool.py:247`.
-- Counter: N — every evaluated point, including the anchor ones and the neighbours; next to it N by clusters; the Sharpe discount (DSR) by N (`.claude/skills/alpha-research/scripts/selection_bias.py`). For claims on SEL, N includes the earlier 2.1 M cells.
+- The probability of overfitting of the procedure (PBO) — the share of splits where the chosen point on the test is not above the middle of the anchor set; threshold 0,2. CSCV exists: `tools/p42/archive/tk718_pool.py:247`.
+- Counter: N — every evaluated point, including the anchor ones and the neighbours; next to it N by clusters; the Sharpe discount (DSR) by N (`.claude/skills/alpha-research/scripts/selection_bias.py`). For claims on SEL, N includes the earlier 2,1 M cells.
 - Plateau: ≥ ⅔ of the neighbours hold on FJ and ≥ ½ on SEL (rule C2 of PS-1037).
 
-**Decision rule.** PBO ≤ 0.2, the plateau is met, the lower bound of the mean daily $ on the test parts > 0 → the candidate is frozen (sha256) and goes to step 10. Otherwise the conclusion «в этом семействе края нет» is a legitimate outcome, the owner decides the direction.
+**Decision rule.** PBO ≤ 0,2, the plateau is met, the lower bound of the mean daily $ on the test parts > 0 → the candidate is frozen (sha256) and goes to step 10. Otherwise the conclusion «в этом семействе края нет» is a legitimate outcome, the owner decides the direction.
 
 **Cost.** Not estimated before a measurement: cost = S × windows × seconds per point-window; the measurement — 8 points × 1 month. Without the cell store and the run server of TK-711 (branches F0, F1 are not merged) the cost of a point is higher.
 
@@ -416,13 +416,13 @@ Done in one of two forms, by the outcomes of steps 2 and 5. **28.11: both droppe
 
 **9а. Г2 is confirmed.** The regime layer is continuous: a lower bound of volatility V\* or a size ∝ max(0, α·V − β). There are no thresholds beyond the cost break-even. It is checked inside step 7 (V3) and in step 10.
 
-**9б. Stops come in clusters (step 2).** A sequential check of the family's daily result: the cumulative sum S_t = max(0, S_{t−1} + (μ₀ − x_t)/σ₀ − k), an alarm at S_t > h; μ₀, σ₀ — from FJ; h is calibrated by a block bootstrap by days of FJ (10 000 paths) for a false alarm ≤ 5 % per 60 days. The delay of detecting a drop of the mean to zero — from the same bootstrap; by the formula for independent days ≈ 37 days for S1 (model: mean 8.25 $, σ 20.12 $, error 5 %, power 0.8). The available share of the regime — 1 − delay / regime length; the regime length from two shifts — an interval, not a number.
+**9б. Stops come in clusters (step 2).** A sequential check of the family's daily result: the cumulative sum S_t = max(0, S_{t−1} + (μ₀ − x_t)/σ₀ − k), an alarm at S_t > h; μ₀, σ₀ — from FJ; h is calibrated by a block bootstrap by days of FJ (10 000 paths) for a false alarm ≤ 5 % per 60 days. The delay of detecting a drop of the mean to zero — from the same bootstrap; by the formula for independent days ≈ 37 days for S1 (model: mean 8,25 $, σ 20,12 $, error 5 %, power 0,8). The available share of the regime — 1 − delay / regime length; the regime length from two shifts — an interval, not a number.
 
 **9в. Baskets of similar coins within one regime (В-190, owner 28.11).** The owner's words — the card В-190 («…месяцы брать те же но форвард тесты делать на разных баскетах с одинаковыми характеристиками/режимами»; «как продажа кондиционеров»; «минимум сделок снижаем до 10»).
 1. **Baskets by the coin's properties, not by the result:** NATR, turnover, price tick / V (F2), the frequency of realized breakouts (how many approaches to the level ended with a move ≥ 1 V) — all from the past, before the trade. The number of baskets and the bounds — before the run.
 2. **Inside a basket** the filters are tightened (NATR, volume, the axes of step 6, F1, F3) down to ≥ 10 trades; the measure — what cuts the noise: the share of positive days, the spread of the daily $, Σ $, R:R, the loss per stop.
 3. **Check** — on twins with the same properties **in the same months**; a split by time is not used at the search stage. The critic's amendments (28.11): ≥ 100 random splits of the coins of a type into a «basket» and a «twin», the selection procedure is repeated on each, PBO — over the coin splits; the null «the same filter, random coins, the same days» (otherwise the edge is the days, not the basket); the correlation of the daily series is printed. «One regime» — by a rule without the P&L of the lines: FJ and SEL are two separate regimes, the search is inside each. A fit to time is judged only by the transfer (step 10).
-   One main measure ($ per trade or Σ $ of the twins, pooled over all baskets of the type; a block bootstrap by days); the null — a random subset of the same size from the same basket on the same days; the smallest distinguishable effect — before the run (≈ 250 trades in total for 0.5 $, model σ ≈ 4 $). «≥ 10 trades» is the lower threshold of a single basket; the decision — only by the sum of baskets. The other measures — descriptive.
+   One main measure ($ per trade or Σ $ of the twins, pooled over all baskets of the type; a block bootstrap by days); the null — a random subset of the same size from the same basket on the same days; the smallest distinguishable effect — before the run (≈ 250 trades in total for 0,5 $, model σ ≈ 4 $). «≥ 10 trades» is the lower threshold of a single basket; the decision — only by the sum of baskets. The other measures — descriptive.
    The base — the anchor s4 / B with the note «found on this data» (not S1); descriptively — the twin from h775 without c539. The filters — «by the trade list» (an approximation, one to be checked with the engine) and «engine axes». The combinations of filters are computed directly and go to the counter; into the budget — the row 9в, judged by the procedure (PBO) and DSR over the full N.
 4. **Regime.** To describe on which days the basket has an edge, by the data at the moment of entry; a placebo of random features and the expected share of false findings (one shift is «explained» by 92–98 % of random features, п. 1.5); the rule is frozen before the transfer and is judged only by it.
 5. **Transfer** to other periods and coins — a check of the regime rule (step 10): N1 and January (deferred, the note «первые 2 суток»), the history before 2026 — **the owner's word is needed before reading the results of 9в**, forward from 25.11 — the last check before money.
@@ -455,7 +455,7 @@ Not done: tuning the settings to the last weeks (ranks do not persist, TK-717); 
 | Check | Rule |
 |---|---|
 | Costs ×2 | Σ > 0 |
-| Slippage 0.10 and 0.15 $ per leg at a stake of 500 $ (instead of 0.05 $) | Σ > 0 at 0.10 $ |
+| Slippage 0,10 and 0,15 $ per leg at a stake of 500 $ (instead of 0,05 $) | Σ > 0 at 0,10 $ |
 | Bybit prices instead of Binance: the share of trades on coins without Bybit; the entry and exit price against Bybit trades ±1 s | the harmful deviation < half of the edge per trade; coins without Bybit < 30 % of Σ |
 | Without the best episodes: Σ without 1 and without 2 best weeks | Σ > 0 without two |
 | The «no level» null: the same trades with a shifted entry time within coin-days, 100 repeats | line − null: the lower bound > 0 |
@@ -475,9 +475,9 @@ A delay of 1–2 bars is not counted (В-168). Then incubation: forward dates on
 | 4 | 0 | 1 test of the memory of outcomes |
 | 5 | 6 features × 2 outcomes | Holm 6 per outcome; a repeat on the second half is mandatory |
 | 6 | 0 new (ready cells) | 2 measures with intervals |
-| 7 | ≤ 9 runs per side | paired differences, Holm over the variants; the noise of the maximum ≈ 3.1 Sharpe (model) |
+| 7 | ≤ 9 runs per side | paired differences, Holm over the variants; the noise of the maximum ≈ 3,1 Sharpe (model) |
 | 8 | S + 2d + 256 points (S ≤ 4 096) | PBO of the procedure, DSR over the full N |
-| 9в | baskets × a grid of filters × coin splits (hundreds and more) | PBO over ≥ 100 coin splits, DSR over the full N (for SEL — with the earlier 2.1 M cells) |
+| 9в | baskets × a grid of filters × coin splits (hundreds and more) | PBO over ≥ 100 coin splits, DSR over the full N (for SEL — with the earlier 2,1 M cells) |
 | 10 | 1 | once, by pre-registration |
 
 Actually read at stage A beyond the rows above (the critic, 28.11): the first run of 1д; the test for errors of step 6 + the change of the measure + the symmetric re-check; 24 losses of step 3; 13 trials of step 5; the trials of TK-676 enter the counter of step 7.
@@ -523,7 +523,7 @@ Roles and models — `.claude/skills/poteto-mode/references/models.md`. Tasks �
 | **28.11 — the fact:** Г2 refuted, «core», stops are random, the map is additive | 9а and 9б removed; step 9в (baskets, В-190) before steps 7–8; step 8 cut down |
 | Step 9в: the edge exists on a basket and holds on the twin in the same months | the regime rule → step 10 (recognising the season on other periods) |
 | Step 9в: it does not hold on the twin | the basket's edge is a fit to the coins; the direction — the owner |
-| Step 8: PBO > 0.2 or no plateau | «there is no edge in this family»; the direction — the owner |
+| Step 8: PBO > 0,2 or no plateau | «there is no edge in this family»; the direction — the owner |
 | Step 10: the candidate does not hold on the history before 2026 | removed |
 
 ---
@@ -531,14 +531,14 @@ Roles and models — `.claude/skills/poteto-mode/references/models.md`. Tasks �
 ## 9. What we do not do and open questions
 
 **We do not do.**
-- New triples and quadruples on the old base; a recomputation of the 2.1 M cells.
+- New triples and quadruples on the old base; a recomputation of the 2,1 M cells.
 - Tuning the settings to the last weeks (TK-717).
 - GARCH; a model of market regimes (HMM) on 11 months; Hurst (biased on short windows); VPIN as a separate feature (it repeats volume and volatility); entropy, wavelets, fractals.
-- A bet on the base B as the main one (0.56 $ per day on FJ; the goal ×10, В-185, is not delivered). Its forward runs in the background as a control.
+- A bet on the base B as the main one (0,56 $ per day on FJ; the goal ×10, В-185, is not delivered). Its forward runs in the background as a control.
 
 **Open.**
 1. The history before 2026 — the owner's word is needed (step 10).
-2. Positions and liquidations behind the level — the breakout mechanism by the research; there is no data (the liquidation stream — the collectors are on hold, В-166; open interest — coverage 0.3–0.5). It is not in the plan until a decision about the data.
+2. Positions and liquidations behind the level — the breakout mechanism by the research; there is no data (the liquidation stream — the collectors are on hold, В-166; open interest — coverage 0,3–0,5). It is not in the plan until a decision about the data.
 3. Long: there are no daily series of the pool for SEL and N1 (only Σ and the number of trades) — step 6 for long is computed on SEL from the Chronicle series, without a repeat on FJ.
 4. A contradiction in the cards about `bookDepth` for January–June (TK-700 writes «backfilled», TK-718 — «no data») — to be checked before any use of the order book.
 5. The condition V7 of the critic of TK-711 is not spelled out in the text — to be clarified with the critic before step 8.
@@ -551,7 +551,7 @@ Roles and models — `.claude/skills/poteto-mode/references/models.md`. Tasks �
 2. «The label must be converted into volatility units» — the label `y_n` (1 NATR) **already exists**; it needs to be made the main one.
 3. «There is no trendiness feature» — it is not in the list of 362, but `vr15` and `vr60` **were checked** in TK-718 T6 and did not pass. They are removed from the new features.
 4. «There is not a single time feature» — it is not in the list of 362, but `t_hour`, `t_wday`, `t_to_fund_min` **are computed** (`tk671_time.py`).
-5. «One stop = 40 trades, the shortfall of 14–24.11 = 7–8 stops» — remains a model. A clarification by keys: the working loss limiter of S1 is the return of 0.2 % and 20 minutes, the 4 % stop is the emergency one. Therefore the main hypothesis is now Г2 (mixed units), Г1 is the second.
+5. «One stop = 40 trades, the shortfall of 14–24.11 = 7–8 stops» — remains a model. A clarification by keys: the working loss limiter of S1 is the return of 0,2 % and 20 minutes, the 4 % stop is the emergency one. Therefore the main hypothesis is now Г2 (mixed units), Г1 is the second.
 
 Confirmed: the aggregate ranks `IMP`, `FLOW`, `COUP_*` are computed with look-ahead.
 

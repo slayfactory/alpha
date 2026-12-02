@@ -15,6 +15,9 @@ Compared as multisets, original vs translation, every difference printed, exit 1
   structure    counts of heading / bullet / numbered / table / quote / fence lines
 Residual Russian prose in the translation (Cyrillic outside code, ids, paths, links and «…» quotes) is listed and
 fails too, unless --allow-residual.
+`--exact-numbers` (default; `--comma-normalised` switches it off): per line, the number tokens of the translation are byte-equal to
+the original's — `0,5` stays `0,5`, it is not read as `0.5` (code spans left out; the same numbers in another order are allowed).
+A `residual` exception cuts its substring out of the line and the REST of the line is tested again.
 Category `residual_token` (whole token, not a substring): a residual line is excused when EVERY Cyrillic token left in it
 (`А`, `Э200`, `(а)` ...; trailing punctuation and, for upper-case labels, brackets are ignored) is listed for the file.
 Exceptions: tools/translate_check_exceptions.tsv, tab-separated `path<TAB>category<TAB>token<TAB>reason`; a line removes
@@ -66,8 +69,13 @@ def pick_ref(path, new):
     return 'HEAD~1'
 
 
+EXACT_MODE = True  # --exact-numbers (default): the notation is gated per line by exact_number_diff, here only the value
+
+
 def canon_number(tok, translated):
     tok = tok.rstrip('.,')
+    if EXACT_MODE:
+        return tok.replace(',', '.')
     if translated:
         tok = GROUP_COMMA.sub(lambda m: m.group(1) + m.group(2).replace(',', ''), tok)
     else:
@@ -162,7 +170,7 @@ def cyr_tokens(line):
 def token_forms(tok):
     """Forms a leftover token is compared with the `residual_token` exceptions in: trailing punctuation cut; an upper-case
     label also without its brackets (`(А,` / `А)` -> `А`); a lower-case label keeps them (`(а)`), a bare `а` / `в` is a word."""
-    t = tok.strip('*').rstrip(',.:;')
+    t = tok.strip('*').rstrip(',.:;–—')
     while t[-1:] in (')', ']') and t.count(t[-1]) > t.count('(' if t[-1] == ')' else '['):
         t = t[:-1]  # a closing bracket of the surrounding text
     forms = {t}
@@ -191,7 +199,44 @@ def load_exceptions(path, fname):
     return ex, used
 
 
+CODE_SPAN = re.compile(r'`[^`\n]*`')
+NUM_EXACT = re.compile(r'(?<!\w)\d+(?:[.,]\d+)*')
+
+
+def number_seq(line):
+    """Number tokens of a line exactly as written (a decimal comma stays a comma), code spans left out."""
+    return NUM_EXACT.findall(CODE_SPAN.sub(' ', line))
+
+
+def exact_number_diff(old, new):
+    """[(line, original tokens, translation tokens, same multiset)] where the number tokens differ byte for byte
+    (not comma-normalised: `0,5` and `0.5` differ). Same number of lines: per line; otherwise the whole text."""
+    ol, nl = old.split(chr(10)), new.split(chr(10))
+    if len(ol) != len(nl):
+        sa, sb = number_seq(old), number_seq(new)
+        return [] if sa == sb else [(0, sa, sb, sorted(sa) == sorted(sb))]
+    out = []
+    for i, (x, y) in enumerate(zip(ol, nl), 1):
+        sa, sb = number_seq(x), number_seq(y)
+        if sa != sb:
+            out.append((i, sa, sb, sorted(sa) == sorted(sb)))
+    return out
+
+
+def residual_left(line, exc):
+    """Cyrillic tokens of a residual line that no exception covers: every `residual` substring exception that the line
+    holds is cut out of the line first and the REST is tested again; `residual_token` exceptions cover whole tokens."""
+    hit = [t for t in exc['residual'] if exc['residual'][t] > 0 and t in line]
+    rest = line
+    for t in sorted(hit, key=len, reverse=True):
+        rest = rest.replace(t, ' ')
+    tok_ok = set(exc['residual_token'])
+    return [t for t in cyr_tokens(rest) if not (token_forms(t) & tok_ok)], hit
+
+
 def main(argv):
+    global EXACT_MODE
+    EXACT_MODE = '--comma-normalised' not in argv
     args = [a for a in argv if not a.startswith('--')]
     allow_res = '--allow-residual' in argv
     exc_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'translate_check_exceptions.tsv')
@@ -223,19 +268,25 @@ def main(argv):
                 if n_left:
                     bad += n_left
                     print(f'  [{cat}] {side} x{n_left}: {tok[:200]!r}')
-    if res and not allow_res:
-        for i, line in res:
-            hit = [t for t in exc['residual'] if exc['residual'][t] > 0 and t in line]
-            if hit:
-                exc['residual'][hit[0]] -= 0  # a residual exception covers every line that holds the substring
-                print(f'  [residual] exception applied, line {i}: {hit[0]!r}')
-                continue
-            toks = cyr_tokens(line)
-            if toks and all(token_forms(t) & set(exc['residual_token']) for t in toks):
-                print(f'  [residual] token exception applied, line {i}: {sorted(set(toks))[:6]}')
+    if '--comma-normalised' not in argv:  # --exact-numbers (default): the notation of every number is the original's
+        for i, sa, sb, same in exact_number_diff(old, new):
+            if same:
+                print(f'  [numbers exact] line {i}: same numbers in another order (allowed): {sa[:6]} -> {sb[:6]}')
                 continue
             bad += 1
-            print(f'  [residual Russian] line {i}: {line[:160]}')
+            print(f'  [numbers exact] line {i}: original {sa[:8]} translation {sb[:8]}')
+    if res and not allow_res:
+        old_lines = {x.strip() for x in old.split(chr(10))}
+        for i, line in res:
+            if line.startswith('>') and line in old_lines:  # a `>` line (the owner's words) kept verbatim
+                print(f'  [residual] owner quote line kept verbatim, line {i}')
+                continue
+            left, hit = residual_left(line, exc)
+            if not left:
+                print(f'  [residual] exception applied, line {i}: {hit[:4] if hit else "whole tokens"}')
+                continue
+            bad += 1
+            print(f'  [residual Russian] line {i}: {line[:160]}  [left: {" ".join(left[:6])}]')
     elif res:
         print(f'  [residual Russian] {len(res)} lines (allowed by --allow-residual)')
     print(f'{path}: {"FAIL, " + str(bad) + " differences" if bad else "PASS"}')

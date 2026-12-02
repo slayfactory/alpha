@@ -135,7 +135,7 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
   - format of the price ticks file: `GcdSteps`, `GCD_MAGIC` :3451–3593;
   - calculation and portfolio: `settle_*` :3866, `TickResult` :3998, `run_tick*` :4161–4631.
 - Tests — `tick_tests.rs`, 6184 lines.
-- Cost: any edit of a rule means reading 4.6 k lines. Static counters make parallel runs in one process incompatible. Merge conflicts between branches (TK-747/751/756 edited one file).
+- Cost: any edit of a rule means reading 4,6 k lines. Static counters make parallel runs in one process incompatible. Merge conflicts between branches (TK-747/751/756 edited one file).
 - Fix — split without changing the logic: `tick/{src.rs (zip, LRU, parse), ticksize.rs (GcdSteps, tick_at), cands.rs (уровень → кандидаты, свежесть, воронка), pos.rs (Pos, sim_*), entry.rs (все *_decision), run.rs (run_tick, settle, TickResult)}`; statics — into `TickCtr`, passed explicitly.
 - Risk: low with a one-to-one move. Size L. Byte-for-byte: **yes**.
 
@@ -167,7 +167,7 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
 **D5. The v1-own base is written in at least five places.**
 - `tools/p42/tk749_runs.tsv:5`, `tk754_runs.tsv:2–9`, `ml_page_server.py:33` (`BASE_KEYS` + `fk=30 fb=1`, which are absent in 749), `trades-app/src/lib/universe.ts:21` (`BASE_Q`), a string from the card TK-760 for `review_loop.sh --keys`.
 - The V0nt anchor is one more string (`tk718_cells.py:63`), and `review_cells.py:43` replaces `tt=0` in it.
-- Cost: the «base» on the page and in the engine can drift apart unnoticed (TK-754: 37/+21.41 against 38/+23.23 at `busy=0 c=0 …`).
+- Cost: the «base» on the page and in the engine can drift apart unnoticed (TK-754: 37/+21,41 against 38/+23,23 at `busy=0 c=0 …`).
 - Fix: the file `tools/p42/presets.toml` (`V0nt`, `v1-own`, `D30` — keys and binary); all places read it.
 - Risk: low. Size S. Byte-for-byte: **yes**.
 
@@ -178,7 +178,7 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
 - `t1h`, `t24` — M $ → 1e-5 units (`:794`);
 - `ex`, `ek` — bps; `slip` — bps; `ew`, `lat` — ms; `q`, `w2`, `tn` — whole %;
 - `xb` — «thousandths of NATR» through `pm`.
-- AGENTS.md requires distances in bps; the engine holds fractions of % ×1000 (= 0.1 bps), the page shows %.
+- AGENTS.md requires distances in bps; the engine holds fractions of % ×1000 (= 0,1 bps), the page shows %.
 - Cost: input errors by a factor of 1000 (`nr=0.7` silently = 1 → the rule lets almost nothing through). The «Config» hints are forced to explain every unit.
 - Fix: in `keys --json` (D4) the unit is a field; accept `nr` as a fraction (`pm(f)`) with a transitional `validate` that rejects `nr < 10` (an explicit error, not a silent meaning).
 - Risk: medium — old cell rows with `nr=700` must give the same result; a comparison is needed. Size S. Byte-for-byte: **yes** with the transitional rule.
@@ -210,7 +210,7 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
 
 **D10. The logic of the portfolio and of the rules is duplicated in the browser.**
 - `trades-app/src/lib/universe.ts:28` (`entries`) selects the entry minute anew by the grid of axes; there is no portfolio there (busy coin, pause, limit of places).
-- Hence the gap: the page +80.71 $ against the engine −27.94 $ with NATR switched off (crit-759), 227/200 (TK-756), 38/37 (TK-754). Now the gap is labelled in the UI and reconciled by gate 2.4 (`tk754_core_check.mjs`) — this is a deliberate approximation.
+- Hence the gap: the page +80,71 $ against the engine −27,94 $ with NATR switched off (crit-759), 227/200 (TK-756), 38/37 (TK-754). Now the gap is labelled in the UI and reconciled by gate 2.4 (`tk754_core_check.mjs`) — this is a deliberate approximation.
 - Cost: every new rule is written twice (Rust and TS), and the sign of the sum on the page can be opposite to the engine.
 - Fix: (а) at minimum — generate the axes and thresholds from D4, so that TS does not hold a copy of the rules; (б) optionally — a portfolio model `busy` / `c` / `p` in TS on the engine data (`R.x/m/e` already exist) with a gate «TS portfolio = engine» on g1–g7. (б) is a new direction, the coordinator decides.
 - Risk: medium. Size M/L. Byte-for-byte: **yes** for the engine; the page changes for (б).
@@ -256,7 +256,7 @@ The only thing worth noting: the static counters `tick.rs:41–49` — global mu
 ## Work plan — 6 independent branches
 
 The common engine gate: **a fixed set of runs** (srv, one engine at a time, each ≈ 13–24 s). Compare with the reference on the current master binary: the trades CSV + `meta.json params` + `engine.json` byte-for-byte, sums to 6 digits.
-1. D30 v1-own: `review_loop.sh --keys "fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0" --nopage`, reference 37 trades / +21.315827 $.
+1. D30 v1-own: `review_loop.sh --keys "fh=0 lm=1 lz=1 pp=1 li=1 pb=0 ban=0 pk=0 lr=1 fw=30 ft=0 fm=0 fc=0" --nopage`, reference 37 trades / +21,315827 $.
 2. V0nt on wc + n1 (`nt-params/v.txt`, FJ/SEL/JAN/N1).
 3. `tk754_runs.tsv` g1–g7.
 4. `tk756_runs.tsv`.

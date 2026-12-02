@@ -566,7 +566,11 @@ def apply_units(units, translated, dry=False):
                 refused.append((u, 'protected: ' + '; '.join(diff[:4])))
                 continue
             if not u.get('owner') and path.endswith('.md'):
-                for q in lost_quotes(u['text'], new):
+                lq = lost_quotes(u['text'], new)
+                if lq and re.search(r'В-\d+', u['text']):  # a quote next to a decision id may be the owner's words
+                    refused.append((u, f'a translated quote {lq[0][:60]!r} in a unit with a В-NNN id: keep the Russian quote and add the gloss'))
+                    continue
+                for q in lq:
                     quote_exc.append((path, q))
             edits.append((s, e, r))
         edits.sort()

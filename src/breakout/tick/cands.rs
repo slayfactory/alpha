@@ -781,7 +781,7 @@ fn cands_pass(
                 }
                 f_alive = true;
             }
-            // TK-832 (`swb`, PS-1136): the first minute of the life of the born level with frame high not below `E + допуск прокола` — the breakout minute `E`; one candidate, the trigger — the first trade
+            // TK-832 (`swb`, PS-1136): the first minute of the life of the born level with frame high not below `E + допуск прокола` — the minute of the breakout of `E`; one candidate, the trigger — the first trade
             // of the minute not short of the tolerance from `E` (phase 1 by trades); the rules of coin, turnover, hour and approach — as for a zone candidate, the freshness `fw` (the approach rule) is not read
             if swb_lv && !swb_done && t >= START_MIN && !forbidden {
                 let thr = if bt {
