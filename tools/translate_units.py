@@ -463,6 +463,19 @@ def tokens_of(text):
 
 
 def protected_diff(src, dst, owner):
+    if owner:  # owner quotes are compared whole (category quotes); their decimal commas are not numbers of the text
+        cut = lambda t: tc.QUOTE.sub(lambda m: m.group(0) if not CYR.search(m.group(1)) else '«»', t)
+        a, _ = tc.extract(cut(src), False)
+        b, _ = tc.extract(cut(dst), True)
+        qa = [m.group(1) for m in tc.QUOTE.finditer(src) if CYR.search(m.group(1))]
+        qb = collections.Counter(m.group(1) for m in tc.QUOTE.finditer(dst) if CYR.search(m.group(1)))
+        out = [f'quotes lost: {q[:80]!r}' for q in (collections.Counter(qa) - qb).elements()]
+        for cat in ['numbers', 'ids', 'code', 'paths', 'links']:
+            out += [f'{cat} lost x{n}: {t[:80]!r}' for t, n in (a[cat] - b[cat]).items()]
+            out += [f'{cat} added x{n}: {t[:80]!r}' for t, n in (b[cat] - a[cat]).items()]
+        for tok, n in (tokens_of(src) - tokens_of(dst)).items():
+            out.append(f'token lost x{n}: {tok!r}')
+        return out
     a, _ = tc.extract(src, False)
     b, _ = tc.extract(dst, True)
     cats = ['numbers', 'ids', 'code', 'paths', 'links'] + (['quotes'] if owner else [])
