@@ -88,6 +88,8 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         swr,
         swd_m,
         swt,
+        swf,
+        swc,
         nf,
         ev,
         ea_m,
@@ -170,7 +172,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     };
     // TK-832: перепробой после закола — только при `sw ≠ 0` (такие задания в кэш не идут, текст — для полноты ключа)
     let sws = if *sw != 0 {
-        format!(",sw={sw},swr={swr},swd_m={swd_m},swt={swt}")
+        format!(",sw={sw},swr={swr},swd_m={swd_m},swt={swt},swf={swf},swc={swc}")
     } else {
         String::new()
     };

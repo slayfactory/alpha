@@ -113,6 +113,10 @@ pub struct SigCfg {
     pub swd_m: i64,
     /// TK-832 (`swt`): цена перепробоя — 0 экстремум закола `E`, 1 ближний уровень (зона входа строится от неё).
     pub swt: u8,
+    /// TK-832 (`swf`, PS-1135): 1 — рождённый уровень перепробоя не ждёт свежести `fw` (правило `fw` целиком: ожидание, окно `fx`, касание `ft`, закрытие `fc`, доля `fm`): сигналы — с минуты после возврата (для (а) — с подтверждения пивота); 0 — как в первом заходе.
+    pub swf: u8,
+    /// TK-832 (`swc`, PS-1135): 1 — у рождённого уровня свой счёт сделок (одна сделка на рождённый уровень, сделка по заколотому уровню его не занимает); 0 — общий ключ уровня, как в первом заходе.
+    pub swc: u8,
     /// TK-681 (`nf`): источник фильтра живости пула — 0 NATR `natr_p` (как раньше); 1–8 — коды `vs` (`Sym::vol_for`: NATR 5 / 15 / 30 / 60,
     /// реализованная волатильность 5 / 15 / 30 / 60 минут); порог — `natr_min`, проценты цены, закрытая минутка `t−1`. Только `breakout tick`.
     pub nf: u8,
@@ -794,6 +798,8 @@ impl Params {
                 swr: 60,
                 swd_m: 2000,
                 swt: 0,
+                swf: 0,
+                swc: 0,
                 nf: 0,
                 ev: 0,
                 ea_m: 0,
@@ -1249,6 +1255,8 @@ impl Params {
             "swr" => self.sig.swr = u()?,
             "swd" => self.sig.swd_m = pm(f),
             "swt" => self.sig.swt = u8v()?,
+            "swf" => self.sig.swf = u8v()?,
+            "swc" => self.sig.swc = u8v()?,
             "nf" => self.sig.nf = u8v()?,
             "ev" => (self.sig.ev, self.sig.evc) = (u8v()?, None),
             "ea" => self.sig.ea_m = pm(f),
@@ -1400,6 +1408,15 @@ impl Params {
         }
         if self.sig.sw > 0 && !(self.sig.lv.pp || self.sig.lv.pk) {
             bail!("sw — вход после минутного прокола уровня: требует pp = 1 или pk = 1");
+        }
+        if self.sig.swf > 1 || self.sig.swc > 1 {
+            bail!("swf, swc ∈ {{0, 1}}");
+        }
+        if (self.sig.swf > 0 || self.sig.swc > 0) && self.sig.sw == 0 {
+            bail!("swf, swc — части перепробоя после закола: требуют sw > 0");
+        }
+        if self.sig.swf > 0 && self.sig.fw_min == 0 {
+            bail!("swf — снимает ожидание правила fw: требует fw > 0");
         }
         if self.sig.sw > 0 && self.sig.lv.lx != 0 {
             bail!("sw считается по членам пивотного сетапа: не с источником уровней lx");

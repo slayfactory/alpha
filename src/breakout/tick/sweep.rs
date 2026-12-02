@@ -29,6 +29,8 @@ pub struct SwTag {
     pub tp: u32,
     /// Минута возврата (закрытие на нашей стороне ближнего уровня).
     pub tr: u32,
+    /// `swc = 1` (PS-1135): у рождённого уровня свой счёт сделок — ключ портфеля отделён от заколотого уровня.
+    pub own: bool,
 }
 
 /// Исход разбора закола.
@@ -152,6 +154,7 @@ pub fn sweep_scan(
         depth_m: depth_m.clamp(0, i64::from(i32::MAX)) as i32,
         tp: tp as u32,
         tr: tr as u32,
+        own: cfg.swc != 0,
     };
     SwOut::Spawn(Box::new((lvl, tag)))
 }

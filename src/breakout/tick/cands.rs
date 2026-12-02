@@ -535,6 +535,8 @@ fn cands_pass(
             (*a, &lv_own, *c)
         };
         qi += 1;
+        // TK-832 (`swf`, PS-1135): рождённый уровень не ждёт свежести — правило `fw` целиком (ожидание, окно `fx`, касание, закрытие), как уровень с источником `lx`
+        let fw_free = lv.src != 0 || (cfg.swf != 0 && tag.case != 0);
         let mut sw_pierce: Option<(usize, usize)> = None;
         let end = (lv.end as usize).min(N_MIN);
         let mut seg = 0;
@@ -729,7 +731,7 @@ fn cands_pass(
                         && sym.pq[t] - sym.pq[t - 60] >= e.cfg.t1h_u
                         && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
                         && (if e.cfg.fw_min > 0 {
-                            lv.src != 0
+                            fw_free
                                 || diag.fw(fw_reject(
                                     sym,
                                     e.cfg,
@@ -865,7 +867,7 @@ fn cands_pass(
                         && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
                     {
                         let fresh = if e.cfg.fw_min > 0 {
-                            lv.src != 0
+                            fw_free
                                 || diag.fw(fw_reject(
                                     sym,
                                     e.cfg,

@@ -183,6 +183,8 @@ impl Display for FpSig<'_> {
             swr,
             swd_m,
             swt,
+            swf,
+            swc,
             nf,
             ev,
             ea_m,
@@ -261,6 +263,12 @@ impl Display for FpSig<'_> {
                 .field("swr", swr)
                 .field("swd_m", swd_m)
                 .field("swt", swt);
+            if *swf != 0 {
+                d.field("swf", swf);
+            }
+            if *swc != 0 {
+                d.field("swc", swc);
+            }
         }
         if *nf != 0 {
             d.field("nf", nf);

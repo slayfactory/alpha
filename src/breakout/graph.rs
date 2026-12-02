@@ -227,6 +227,8 @@ pub const BLOCKS: &[Block] = &[
             ("swr", Int),
             ("swd", Milli),
             ("swt", Int),
+            ("swf", Int),
+            ("swc", Int),
         ],
     },
     Block {
@@ -608,6 +610,8 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "swr" => uint(s.swr),
         "swd" => milli(s.swd_m),
         "swt" => int(s.swt.into()),
+        "swf" => int(s.swf.into()),
+        "swc" => int(s.swc.into()),
         "nf" => int(s.nf.into()),
         "ev" => s
             .evc

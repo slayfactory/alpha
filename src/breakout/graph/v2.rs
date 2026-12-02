@@ -498,6 +498,8 @@ pub const KINDS: &[Kind] = &[
             ("swr", Int, Some("60")),
             ("swd", Milli, Some("2")),
             ("swt", Int, Some("0")),
+            ("swf", Int, Some("0")),
+            ("swc", Int, Some("0")),
         ],
     ),
     k(

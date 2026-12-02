@@ -1,4 +1,4 @@
-//! TK-832 (В-246, «перепробой после закола»): ключи `sw`, `swr`, `swd`, `swt` — прокол ближнего уровня не убивает сетап, а открывает окно возврата;
+//! TK-832 (В-246, «перепробой после закола»): ключи `sw`, `swr`, `swd`, `swt`, `swf`, `swc` (второй заход, PS-1135) — прокол ближнего уровня не убивает сетап, а открывает окно возврата;
 //! случаи (б) / (в) / (а), срок возврата, глубина, цена перепробоя, второй закол, `sw = 0` — как R2. Мир: лонг, уровень пивотов (100,05 первый, 100,0 ближний).
 
 use super::*;
@@ -264,4 +264,140 @@ fn counters_and_tags_flow_to_signals() {
         dg.sw[9] as usize,
         outs[0].iter().filter(|c| c.sw.case != 0).count()
     );
+}
+
+/// Мир второго захода: закол (в) на `TP`, возврат на следующей минуте, касание цены перепробоя (high = 100,08) на `TP + 35` — правило `fw` (ожидание 30 мин и касание) снимается только при `swf = 1`.
+fn fw_world() -> Cols {
+    let mut c = sweep_world(100.08, 1);
+    set(&mut c, TP + 35, 99.9, 100.08, 99.85, 99.9);
+    c
+}
+
+#[test]
+fn swf_one_signals_from_the_minute_after_return_zero_waits_fw() {
+    let k = |swf: &'static str| params(&[("sw", "2"), ("fw", "30"), ("swf", swf)]);
+    // swf = 1: сигналы с минуты после возврата (возврат на TP + 1, рождение TP + 2), без ожидания и касания
+    let on = cands(fw_world(), &k("1"), Side::Long);
+    assert!(!on.is_empty());
+    assert_eq!(on[0].t as usize, TP + 2, "{:?}", on[0].sw);
+    assert!(on.iter().all(|c| c.sw.case == 2));
+    // swf = 0: ни одного кандидата раньше `fw` от минуты экстремума (TP + 30) и раньше касания (TP + 35 → кандидат с TP + 36)
+    let off = cands(fw_world(), &k("0"), Side::Long);
+    assert!(!off.is_empty());
+    assert!(off.iter().all(|c| c.t as usize >= TP + 30), "{off:?}");
+    assert_eq!(off[0].t as usize, TP + 36);
+    // swf = 1 не трогает обычный уровень: без закола (sw = 2 есть, но прокола нет) кандидаты те же, что при swf = 0
+    let plain = |swf: &'static str| {
+        cands_from(world(), &k(swf), Side::Long, 0)
+            .iter()
+            .map(|c| (c.t, c.lp))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(plain("0"), plain("1"));
+    // ключи: умолчание 0, swf / swc требуют sw > 0, swf — fw > 0
+    let q = params(&[("sw", "2"), ("fw", "30"), ("swf", "1"), ("swc", "1")]);
+    assert_eq!((q.sig.swf, q.sig.swc), (1, 1));
+    assert_eq!((params(&[]).sig.swf, params(&[]).sig.swc), (0, 0));
+    let mut bad = params(&[]);
+    bad.set("swc", "1").unwrap();
+    assert!(bad.validate().is_err());
+    let mut bad = params(&[("sw", "2")]);
+    bad.set("swf", "1").unwrap();
+    assert!(bad.validate().is_err(), "swf без fw");
+    // отпечаток: при sw = 0 ключи не читаются, при sw > 0 различаются
+    let mut off = params(&[]);
+    off.sig.swf = 1;
+    assert_eq!(fingerprint(&off), fingerprint(&params(&[])));
+    assert_ne!(
+        fingerprint(&params(&[("sw", "2"), ("fw", "30"), ("swf", "1")])),
+        fingerprint(&params(&[("sw", "2"), ("fw", "30")]))
+    );
+}
+
+/// Три сигнала одного уровня подряд: обычный (сделка по заколотому уровню), два рождённых; ключ счёта рождённого — по `swc`.
+fn swc_run(own: bool) -> super::tick::TickResult {
+    let p = lv_params();
+    let t1 = BORN + 100;
+    let ts = [t1, t1 + 60, t1 + 120];
+    let mut c = level_world();
+    for t in ts {
+        for m in t - 5..t {
+            set(&mut c, m, 99.5, 99.6, 99.4, 99.5);
+        }
+    }
+    let s = Sym::from_cols("TEST", c, Vec::new());
+    let (mut ticks, mut sigs) = (Vec::new(), Vec::new());
+    for (i, t) in ts.into_iter().enumerate() {
+        sigs.push(TSig {
+            ms: (t as i64 / 1440) * DAY_MS + (t as i64 % 1440) * MIN_MS + 10_000,
+            sym: 0,
+            level: 0,
+            dist: 0,
+            t: t as u32,
+            day: (t / 1440) as u16,
+            idx: ticks.len() as u32 + 1,
+            lp: px(100.0),
+            far: px(100.0),
+            ws: false,
+            nxt: 0,
+            lx: 0,
+            zone: 0,
+            pa: 0,
+            lv: [0; 8],
+            lv_n: 0,
+            sw: if i == 0 {
+                SwTag::default()
+            } else {
+                SwTag {
+                    case: 2,
+                    own,
+                    ..SwTag::default()
+                }
+            },
+        });
+        ticks.push(tk(t, 0, 99.6, false));
+        ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
+        ticks.push(tk(t, 20_000, 100.0, false)); // вход
+        ticks.push(tk(t, 30_000, 105.0, false)); // тейки, трейл взведён
+        ticks.push(tk(t, 40_000, 104.0, true)); // выход по трейлу
+    }
+    let mut m = HashMap::new();
+    m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
+    let src = MemSrc(m);
+    run_tick(
+        &[s],
+        &sigs,
+        Side::Long,
+        &p.exit,
+        &p.port,
+        &src,
+        RunOpts::default(),
+    )
+}
+
+#[test]
+fn swc_one_gives_the_reborn_level_its_own_single_trade() {
+    // swc = 1: сделка по заколотому уровню не занимает рождённый; рождённый торгует один раз, третий сигнал — «уровень исчерпан»
+    let on = swc_run(true);
+    assert_eq!(on.trades.len(), 2, "отказы: {:?}", on.rej);
+    assert_eq!(on.rej[0], 1);
+    assert_eq!(on.sw_rej[0], 1);
+    // swc = 0: общий ключ уровня — оба рождённых сигнала отказаны, как в первом заходе
+    let off = swc_run(false);
+    assert_eq!(off.trades.len(), 1, "отказы: {:?}", off.rej);
+    assert_eq!(off.rej[0], 2);
+    assert_eq!(off.sw_rej[0], 2);
+}
+
+#[test]
+fn swc_tag_follows_the_key() {
+    let cs = |swc: &'static str| {
+        cands(
+            sweep_world(100.08, 1),
+            &params(&[("sw", "2"), ("swc", swc)]),
+            Side::Long,
+        )
+    };
+    assert!(cs("1").iter().all(|c| c.sw.own));
+    assert!(cs("0").iter().all(|c| !c.sw.own));
 }

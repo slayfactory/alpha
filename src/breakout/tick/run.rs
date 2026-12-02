@@ -506,7 +506,9 @@ pub fn run_tick(
         };
         book.close_due(t, pc);
         let si = sg.sym as usize;
-        let key = (u64::from(sg.sym) << 32) | u64::from(sg.level);
+        // TK-832 (`swc`, PS-1135): рождённый уровень — свой ключ счёта сделок (старший бит номера уровня), сделка по заколотому уровню его не занимает
+        let key =
+            (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
         if let Some(k) = book.reject(si, key, t, pc) {
             res.rej[k] += 1;
             if sg.sw.case != 0 {
