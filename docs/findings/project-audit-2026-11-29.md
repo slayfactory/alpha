@@ -15,7 +15,7 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
 - Live: 40 keys from the files tk74x–76x, `review_*`, `eq_config*`, plus the V0nt anchor `tools/p42/tk718_cells.py:63` (`bm e e2 ew fh fm lat latx pb pk rf rs s t24 tb tt`).
 - Never set: `vb vp v0 vm vz vr` (extra stop on volatility, TK-676; the branch `bb/tk-676-vol-stop-v1-…` is not merged) and `fg` (TK-669).
 - Only in closed experiments: `mk` (TK-616), `ek` (TK-660), `xb` (TK-669), `tl` (TK-652), `tpg tpk` (TK-650), `nx sl sm cw cl ch cm` (§13.31, TK-680/684), `sn sb sr sd tj` (§13.21), `tn tno lk ld lsl` (TK-697 D), `nf ev ea el eh` (TK-681), `vx hr hw` (TK-738), `pr pw` (TK-679), `tu tpp trp e1t w2 e2t s2 ls fv reentry mm ww` and others.
-- Cost if kept: a key is added in ≈ 10 places (see D4), the «Config» hints (157 lines) are 2/3 about what is not switched on, the branches on the path of `run_tick_xb` and `Pos` (D2) are kept for the sake of switched-off options.
+- Cost if kept: a key is added in ≈ 10 places (see D4), the «Config» («Конфиг») hints (157 lines) are 2/3 about what is not switched on, the branches on the path of `run_tick_xb` and `Pos` (D2) are kept for the sake of switched-off options.
 - Fix: after the coordinator and the critic decide (each key has a card with a verdict), delete the keys of closed experiments with the answer «no edge». For reproducing old runs, the binaries on srv and the tags `archive/*` remain.
 - Risk: medium — old cell rows (`tk*_runs.tsv`, the DB `mass.sqlite`) will no longer be parsed by the new binary. Size L. Byte-for-byte: **yes** — the deleted keys have defaults in live runs, and `Debug` prints such fields only when they differ from the default.
 
@@ -94,10 +94,10 @@ In total **27 findings**: A dead weight — 8, B site :8090 — 4, C speed — 3
 - Old `tk7xx_publish.sh` — to the archive.
 - Risk: low. Size S. Byte-for-byte: **yes** (the page = the build of the same SHA).
 
-**B3. In the «Trades» tab there are two strategies and three engine binaries.**
+**B3. In the «Trades» («Сделки») tab there are two strategies and three engine binaries.**
 - D30 — `alpha-tk747` (md5 7587c7bd, v1-own).
 - FJ / SEL / JAN / N1 — V0nt on `alpha-tk706pgo-plain` (pk=1 ban=1 pb=1 fh=4 fm=50).
-- «Recalculate with the engine» in «Funnel» — `alpha-tk756u` (`tools/p42/tk754_recalc.sh:10`).
+- «Recalculate with the engine» («Пересчитать движком») in «Funnel» («Воронка») — `alpha-tk756u` (`tools/p42/tk754_recalc.sh:10`).
 - Default of `review_loop.sh:5` — `alpha-tk743`, a binary older than v1-own: a run without `--bin` computes with the old engine.
 - Cost: the sums of the periods are incomparable; the owner sees «сделки, которые должны были отсечься» (TK-760 «Найдено» — "Finding").
 - Fix: one engine binary for the page (`/data/p42-live/bin/alpha` → a link to the md5, the md5 itself is recorded in VERSION). Recalculating all periods with one config — already proposed by the coordinator (handoff 29.11). The default of `review_loop` — the same link.
