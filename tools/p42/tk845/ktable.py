@@ -2,7 +2,7 @@
 """TK-845 step 4b (PS-1142 items 5, 10): on the labels of the training block 12.12.2025-31.03.2026 ONLY (windows m01, m02, m03; nothing of 01.04.2026+ is read):
   (1) table «candidate rows / base_pass rows / stops among each», by month, and the 200-stop floor of the (b) head (pass / blind);
   (2) label horizon (exit - signal) and the embargo = max(24 h, 99,9th percentile) of PS-1142 item 5;
-  (3) the K table of item 10: K in {5, 10, 30, 100} picks per day, planted rho in {0,02; 0,05; 0,10; 0,20}, 400 replicates per cell, 2 000 bootstrap draws per replicate, seed 844.
+  (3) the K table of item 10: K in {5, 10, 30, 100} picks per labelled day (days with candidate rows inside 12.12.2025-31.03.2026), planted rho in {0,02; 0,05; 0,10; 0,20}, 400 replicates per cell, 2 000 bootstrap draws per replicate, seed 844.
       Plant: s = rho * z(rank of y within the day) + sqrt(1 - rho^2) * e, e ~ N(0, 1) per row (z = normal score of the average rank, so no_fill rows with y = 0 tie).
       theta_K = the pooled quantile of s that gives K picks per day over the block; picks = rows with s >= theta_K (a no_fill row counts as a pick and earns 0).
       Cap simulation = the replica of the engine rules (gates.py sim_engine_rules: one per coin, consumed level, cool-down, coin and common pause, 3 slots), signal order.
@@ -39,7 +39,7 @@ for w, t0 in T0.items():
 D = pd.concat(parts, ignore_index=True)
 D["day"] = pd.to_datetime(D.sig_day).dt.date
 D = D[(D.day >= BLOCK_LO) & (D.day <= BLOCK_HI)].sort_values(["sig_abs", "dist_e8", "sym", "level"], kind="stable").reset_index(drop=True)
-days = pd.date_range(BLOCK_LO, BLOCK_HI).date
+days = pd.date_range(D.day.min(), BLOCK_HI).date  # labelled days only: m01 starts labelling at its first test day (01.01), the warm-up days 12.12-31.12 carry no candidate
 NDAYS = len(days)
 DAYIDX = np.searchsorted(np.array(days, dtype="datetime64[D]"), D.day.values.astype("datetime64[D]"))
 N = len(D)
