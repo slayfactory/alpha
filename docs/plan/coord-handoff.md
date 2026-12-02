@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 01:30 (clock `date`) — UPDATE (read first, then 00:40 and 00:27 — they stay valid)
+
+`thr_s3apk6htiw` active, NOT reported yet. Seen by the coordinator on srv at 01:28 (NOT verified, the executor's own files): `/data/p42-tk845/ktable.out` — the K table on 12.12.2025–31.03.2026 is computed (555 s): (a′) is NOT blind; chosen by the PS-1142 rule K = 100, ρ 0,05, power 0,9525, X of (a′) = +2 935 $ scaled to 238 days. Coordinator's reading for the verifier and the verdict (п. 45): the random-picks baseline loses money — Σ −592 / −1 082 / −2 251 / −3 602 $ over the block at K = 5 / 10 / 30 / 100 (≈ −1,39 $ per trade), so «better than random» is far from «makes money»: at K = 100 a planted ρ 0,05 gains +1 184 $ against −3 602 $; break-even needs ρ ≈ 0,15–0,20 (K = 100) or ≈ 0,10 (K = 5). The second criterion of PS-1142 (paired ΔΣ against R2 > 0) is what guards the outcome — the verifier checks it is applied; the K rule picks the largest K (the critic's dilution point) — report next to the verdict the same reading at K = 5. Running on srv at 01:26: `tk845-featb` (features of the 10 windows), `tk845-gatec-a` (gate c after the drop); `bench/DONE` exists (library bench finished). The 200-stop floor — not seen yet.
+OWNER 00:41 (verbatim): «какой статус? оптимистичные сроки какие» — answered: optimistic verdict 04:30 (estimate), table of steps; 00:45: «приблизительное понимание не хуетой ли мы занимаемся когда будет?» — answered: first answer 01:35 (K table: is the test blind), money answer 04:00; 01:26: «ну че там» — answered with the K table (unverified).
+COORDINATOR'S CONTEXT ≈ 255k — clear at the next event.
+
 ## 03.12 00:40 (clock `date`) — UPDATE (read first, then the 00:27 section — it stays valid)
 
 `thr_s3apk6htiw` hit its context limit the second time @ 1bbc96991 → stop → clear → restarted 00:38 with `cont3-tk845.md` (points to the brief, `cont2-tk845.md` and the card «State»), 80 min → 01:58. Decided by it per the rulings: `lat` = 200 (warm 7,96 ms against cold 729 ms), `emp_coin` and the `deriv` family DROPPED (gate c after the drop — in its final report). srv unit `tk845-lab` (labelling of the 10 windows, ≈ 12 min) was running at 00:36. If it asks for a clear again: the same three commands with `cont3-tk845.md`.
