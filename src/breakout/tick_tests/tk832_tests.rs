@@ -4,7 +4,7 @@
 use super::*;
 use crate::breakout::levels::{build_levels_far, pivot_minutes};
 use crate::breakout::tests::HB;
-use crate::breakout::tick::Cand;
+use crate::breakout::tick::{Cand, SwTag, TickResult};
 
 /// Мир: часовые бары пивотов — 100,05 (бар 1, первый и самый дальний по ходу пробоя) и 100,0 (бар 5, ближний, цена уровня при `lm = 1`); уровень рождён на `BORN`.
 /// Дальше шумовая полоса 99,0 ± 0,1 (NATR около 0,2 %).
@@ -315,7 +315,7 @@ fn swf_one_signals_from_the_minute_after_return_zero_waits_fw() {
 }
 
 /// Три сигнала одного уровня подряд: обычный (сделка по заколотому уровню), два рождённых; ключ счёта рождённого — по `swc`.
-fn swc_run(own: bool) -> super::tick::TickResult {
+fn swc_run(own: bool) -> TickResult {
     let p = lv_params();
     let t1 = BORN + 100;
     let ts = [t1, t1 + 60, t1 + 120];
