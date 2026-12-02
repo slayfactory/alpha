@@ -1,4 +1,4 @@
-//! Фаза 1, по минуткам: уровень → кандидаты (уровень, минута); шаги отсева и воронка (`candidates_group`, `cands_pass`).
+//! Phase 1, by minute bars: level → candidates (level, minute); rejection steps and funnel (`candidates_group`, `cands_pass`).
 
 use super::ctr::Diag;
 use super::entry::lot2_dist;
@@ -17,28 +17,28 @@ use crate::breakout::place::PChain;
 use crate::breakout::weak::{vol_leg, CPar, Casc};
 use crate::breakout::{funnel, place, Side};
 
-/// Кандидат: уровень `level` жив в минуте `t`, цена уровня `lp` в длинной раме, минутка по диапазону может дать сигнал.
+/// Candidate: level `level` is alive at minute `t`, level price `lp` in the long frame, the minute bar by its range can give a signal.
 #[derive(Debug, Clone, Copy)]
 pub struct Cand {
     pub t: u32,
     pub level: u32,
     pub lp: i64,
-    /// §13.19: дальний край зоны версии цены (длинная рама); без журнала членов — равен `lp`.
+    /// §13.19: far edge of the zone of the price version (long frame); without the member log — equal to `lp`.
     pub far: i64,
-    /// TK-773b (`jw`): кандидат линии — порог срабатывания в раме (`линия + допуск`); 0 — кандидат зоны.
-    /// TK-808 (`pl` 1, 2): порог первой пачки (рама, `lp − d1`).
+    /// TK-773b (`jw`): line candidate — trigger threshold in the frame (`линия + допуск`); 0 — zone candidate.
+    /// TK-808 (`pl` 1, 2): threshold of the first lot (frame, `lp − d1`).
     pub lx: i64,
-    /// TK-808 (`pl = 3`): начало цепи проторговки + 1 (POC считает фаза 2 по сделкам `[начало, t)`); 0 — нет.
+    /// TK-808 (`pl = 3`): start of the consolidation chain + 1 (POC is computed by phase 2 over the trades `[начало, t)`); 0 — none.
     pub pc: u32,
-    /// TK-813 (`ps`): опора стопа первой пачки (рама) — линия на минуте срабатывания (`pl = 1`, сигнал линии), верх цепи проторговки (`pl = 2, 3`); 0 — нет.
+    /// TK-813 (`ps`): stop anchor of the first lot (frame) — the line at the trigger minute (`pl = 1`, line signal), the top of the consolidation chain (`pl = 2, 3`); 0 — none.
     pub pa: i64,
-    /// TK-832 (`sw`): метка перепробоя после закола — кандидат рождённого уровня (цена `lp` — экстремум закола `E` или ближний уровень); `case = 0` — обычный уровень.
+    /// TK-832 (`sw`): re-breakout tag after a zakol (a stab through the level) — a candidate of the born level (price `lp` — the zakol extremum `E` or the nearest level); `case = 0` — an ordinary level.
     pub sw: SwTag,
 }
 
-/// Кандидаты (§13.2 п. 1): состояние уровня (запрет, ложный пробой) — по закрытиям минут ≤ `t−1`; пул — по
-/// закрытым минутам ≤ `t−1`; минутка по диапазону может дать сделку в зоне входа под уровнем. Затем состояние
-/// обновляется минуткой `t` (как в `signals::scan`).
+/// Candidates (§13.2 п. 1): level state (ban, false breakout) — by the closes of minutes ≤ `t−1`; the pool — by
+/// closed minutes ≤ `t−1`; the minute bar by its range can give a trade in the entry zone under the level. Then the state
+/// is updated by minute `t` (as in `signals::scan`).
 pub fn candidates(sym: &Sym, levels: &[Level], cfg: &SigCfg, side: Side, out: &mut Vec<Cand>) {
     let mut outs = [std::mem::take(out)];
     candidates_group(
@@ -54,8 +54,8 @@ pub fn candidates(sym: &Sym, levels: &[Level], cfg: &SigCfg, side: Side, out: &m
     *out = o;
 }
 
-/// TK-683: ключ состояния уровня в `candidates_group` — `SigCfg` без полей, от которых зависит только выдача кандидата
-/// (живость, обороты, зона входа, «свежий уровень», цвет, `ap`). Задания с равным ключом и стороной делят один проход по минутам.
+/// TK-683: level state key in `candidates_group` — `SigCfg` without the fields on which only the emission of a candidate depends
+/// (liveness, turnover, entry zone, «fresh level», color, `ap`). Jobs with an equal key and side share one pass over the minutes.
 pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
     SigCfg {
         natr_min_pm: 0,
@@ -83,13 +83,13 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         nq: 0,
         nr_m: 0,
         nb: 1440,
-        // TK-761: `ra`/`raw` — условие выдачи задания; `fq`/`fqb` — цепь проторговки ведётся в проходе (остаются в ключе)
+        // TK-761: `ra`/`raw` — condition of emitting for the job; `fq`/`fqb` — the consolidation chain is maintained in the pass (they stay in the key)
         ra_pm: 0,
         ra_w: 0,
-        // TK-814: форма пробоя линии — условие выдачи задания (линия ведётся на задание)
+        // TK-814: line breakout form — condition of emitting for the job (the line is maintained per job)
         jv_pct: 0,
         jn_min: 0,
-        // TK-811: слабый пробой — условие выдачи задания (каскад ведётся на задание)
+        // TK-811: weak breakout — condition of emitting for the job (the cascade is maintained per job)
         kc: 0,
         kl_pm: 0,
         kh_pm: 0,
@@ -107,9 +107,9 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
     }
 }
 
-/// TK-814 (владелец 01.12 «отрабатывать ее там где она есть в хорошем виде»): форма пробоя линии на минуте `t`, только минуты `< t`.
-/// `jv`: оборот 15 мин `[t − 15, t)` ≥ `jv` % среднего поминутного за 1 425 мин `[t − 1440, t − 15)` × 15 (пустые минуты — в среднем);
-/// `jn`: возраст линии `t − P1` ≥ `jn` мин. 0 — выкл.
+/// TK-814 (owner 01.12 «отрабатывать ее там где она есть в хорошем виде»): line breakout form at minute `t`, only minutes `< t`.
+/// `jv`: 15-min turnover `[t − 15, t)` ≥ `jv` % of the per-minute average over 1 425 min `[t − 1440, t − 15)` × 15 (empty minutes — in the average);
+/// `jn`: line age `t − P1` ≥ `jn` min. 0 — off.
 pub fn line_form_ok(
     sym: &Sym,
     cfg: &SigCfg,
@@ -132,28 +132,28 @@ pub fn line_form_ok(
     true
 }
 
-/// Условие выдачи кандидата одного задания группы (`candidates_group`).
+/// Condition of emitting a candidate for one job of the group (`candidates_group`).
 struct Emit<'a> {
     cfg: &'a SigCfg,
-    /// Номер задания в группе.
+    /// Job number in the group.
     k: usize,
-    /// TK-681 (`nf`): ряд фильтра живости — NATR `natr_p` или источник волатильности.
+    /// TK-681 (`nf`): liveness filter series — NATR `natr_p` or the volatility source.
     live: &'a [i32],
-    /// TK-681 (`ev`): ряд зоны входа.
+    /// TK-681 (`ev`): entry zone series.
     evol: Option<&'a [i32]>,
     natr_min: i64,
-    /// TK-738 (`vx`): ряд RV60 (`vol_for(8)`) и потолок ×1e8; `None` — потолка нет.
+    /// TK-738 (`vx`): RV60 series (`vol_for(8)`) and the cap ×1e8; `None` — no cap.
     vx: Option<(&'a [i32], i64)>,
-    /// TK-738 (`hr`, `hw`): начало и ширина окна часа UTC, минуты суток; `None` — окна нет (`hw = 0` или на все сутки).
+    /// TK-738 (`hr`, `hw`): start and width of the UTC hour window, minutes of the day; `None` — no window (`hw = 0` or the whole day).
     hour: Option<(usize, usize)>,
-    /// Зона входа ×1e8: постоянная, при `ev ≠ 0` — её верхняя граница (зажим `eh`, `track`); `None` — границы нет.
+    /// Entry zone ×1e8: constant, with `ev ≠ 0` — its upper bound (clamp `eh`, `track`); `None` — no bound.
     dmax0: Option<i64>,
-    /// Нижняя граница зоны входа при `dmax0` для текущей версии цены уровня.
+    /// Lower bound of the entry zone with `dmax0` for the current price version of the level.
     zone_lo0: i64,
 }
 
-/// TK-756 (`nq`, `nb`): сжатие NATR `r ×1000` сигнальной минуты `t` (−1 — значения нет): `nq = 1` — база `nb` минут, кончающаяся за 30 минут до `t`; `nq = 2` — ATR30 на постановке `t_set` версии цены
-/// (`Level::fresh_at`: подтверждение последнего присоединившегося пивота, не минута экстремума); окна не пересекаются (`t − t_set ≥ 30`). Значение зависит только от минут `< t`.
+/// TK-756 (`nq`, `nb`): NATR squeeze `r ×1000` of the signal minute `t` (−1 — no value): `nq = 1` — a base of `nb` minutes ending 30 minutes before `t`; `nq = 2` — ATR30 at the setting `t_set` of the price version
+/// (`Level::fresh_at`: confirmation of the last joined pivot, not the extremum minute); the windows do not overlap (`t − t_set ≥ 30`). The value depends only on minutes `< t`.
 pub fn squeeze_of(sym: &Sym, nq: u8, nb: usize, t_set: usize, t: usize) -> i64 {
     match nq {
         1 => sym.squeeze(t, t.wrapping_sub(30), nb),
@@ -163,7 +163,7 @@ pub fn squeeze_of(sym: &Sym, nq: u8, nb: usize, t_set: usize, t: usize) -> i64 {
 }
 
 impl Emit<'_> {
-    /// Правило «монеты»: `NATR ≥ natr_min` (как раньше) и, при `nq > 0`, сжатие `0 ≤ r ≤ nr`; без значения `r` правило не сдано.
+    /// The «coin» rule: `NATR ≥ natr_min` (as before) and, with `nq > 0`, the squeeze `0 ≤ r ≤ nr`; without a value `r` the rule is not passed.
     #[inline]
     fn coin_ok(&self, sym: &Sym, nv: i64, (lv, seg): (&Level, usize), t: usize) -> bool {
         nv >= 0
@@ -175,8 +175,8 @@ impl Emit<'_> {
     }
 }
 
-/// TK-811 (`wm = 1`): минута-кандидат `t` не слабый пробой — заколото ступеней каскада меньше `kc` (`casc` — состояние задания к минуте `t`) и есть нога с объёмом (`ov`);
-/// иначе отсев в `Diag::weak_reject`. При `wm = 2` и выключенных ключах — `true` (метка `wm = 2` — на выходе, `weak::weak_at`).
+/// TK-811 (`wm = 1`): candidate minute `t` is not a weak breakout — fewer than `kc` cascade steps stabbed by a zakol (`casc` — the job state at minute `t`) and there is a leg with volume (`ov`);
+/// otherwise rejection into `Diag::weak_reject`. With `wm = 2` and the keys off — `true` (the mark `wm = 2` — at the exit, `weak::weak_at`).
 fn weak_ok(
     sym: &Sym,
     e: &Emit,
@@ -200,9 +200,9 @@ fn weak_ok(
     true
 }
 
-/// TK-749: этап минуты кандидата и независимая маска несданных правил — `(этап, маска)`; `(сторона, минута, цена уровня в раме, значение фильтра живости NATR)`, `touched` — было касание.
-/// Этапы (`funnel::STAGE_*`): 1 зона, 2 фильтр монеты (NATR), 3 потолок волатильности и окно часа, 4 оборот за час, 5 оборот за сутки, 6 ожидание после постановки, 7 касание, 8 проторговка = кандидат.
-/// Биты маски (`funnel::G_*`): монета, потолок/час, оборот час, оборот сутки, ожидание, касание, доля проторговки, закрытие на уровне. Маска 0 — минута даёт кандидата. Правило свежести без `fw` — бит доли.
+/// TK-749: stage of the candidate minute and an independent mask of the failed rules — `(этап, маска)`; `(сторона, минута, цена уровня в раме, значение фильтра живости NATR)`, `touched` — there was a touch.
+/// Stages (`funnel::STAGE_*`): 1 zone, 2 coin filter (NATR), 3 volatility cap and hour window, 4 hourly turnover, 5 daily turnover, 6 waiting after setting, 7 touch, 8 consolidation = candidate.
+/// Mask bits (`funnel::G_*`): coin, cap/hour, hourly turnover, daily turnover, waiting, touch, consolidation share, close at the level. Mask 0 — the minute gives a candidate. The freshness rule without `fw` — the share bit.
 fn gate_stage(
     sym: &Sym,
     e: &Emit,
@@ -259,7 +259,7 @@ fn gate_stage(
             mk |= 1 << funnel::G_SHARE;
         }
     }
-    // этап — число подряд сданных правил в порядке проверки движка
+    // stage — the number of consecutively passed rules in the engine's checking order
     let mut st = funnel::STAGE_ZONE;
     for g in [
         funnel::G_NATR,
@@ -280,7 +280,7 @@ fn gate_stage(
     (funnel::STAGE_CAND, mk)
 }
 
-/// TK-749: было ли касание по правилу `ft` (0 — касания не требуется, 2 — любое после постановки, иначе — в последних `fk` минутах); те же условия, что у вызова `fresh_fw_ok`.
+/// TK-749: was there a touch by the rule `ft` (0 — no touch required, 2 — any after setting, otherwise — in the last `fk` minutes); the same conditions as in the `fresh_fw_ok` call.
 fn touched_at(cfg: &SigCfg, last_touch: Option<usize>, t: usize) -> bool {
     match cfg.ft {
         0 => true,
@@ -289,8 +289,8 @@ fn touched_at(cfg: &SigCfg, last_touch: Option<usize>, t: usize) -> bool {
     }
 }
 
-/// TK-749: значения правил на минуте среза (первая минута периода в зоне входа) — `ключ:значение;…`, целые: `natr` ×1e8, `t1h` / `t24` ×1e5 $, `set` — минут с постановки, `tch` — минут с последнего касания (−1 нет),
-/// `in` / `nd` / `by` — минут окна проторговки у уровня / с данными / закрытий на уровне или за ним, `zlo` — нижняя граница зоны входа в реальной цене ×1e8 (0 — границы нет).
+/// TK-749: rule values at the slice minute (the first minute of the period in the entry zone) — `ключ:значение;…`, integers: `natr` ×1e8, `t1h` / `t24` ×1e5 $, `set` — minutes since setting, `tch` — minutes since the last touch (−1 none),
+/// `in` / `nd` / `by` — minutes of the consolidation window at the level / with data / closes at the level or beyond it, `zlo` — lower bound of the entry zone in the real price ×1e8 (0 — no bound).
 fn zone_vals(
     sym: &Sym,
     e: &Emit,
@@ -313,7 +313,7 @@ fn zone_vals(
         }
     }
     let zlo = if zone_lo == i64::MIN { 0 } else { s * zone_lo };
-    // TK-756: значения сжатия NATR ×1000 (−1 — нет) — печатаются всегда, независимо от `nq`: `r24`, `r72` (база 1 / 3 суток), `rl` (`rlife`)
+    // TK-756: NATR squeeze values ×1000 (−1 — none) — always printed, regardless of `nq`: `r24`, `r72` (base of 1 / 3 days), `rl` (`rlife`)
     let set = lv.fresh_at(seg);
     format!(
         "natr:{nv};t1h:{};t24:{};set:{};pv:{};tch:{};in:{n_in};nd:{n_data};by:{beyond};zlo:{zlo};r24:{};r72:{};rl:{}",
@@ -328,40 +328,40 @@ fn zone_vals(
     )
 }
 
-/// Сток воронки уровней кандидатов (TK-749, TK-754).
+/// Sink of the funnel of candidate levels (TK-749, TK-754).
 #[derive(Default)]
 pub enum FunSink<'a> {
-    /// Воронка процесса: `P42_UNIVERSE` (`universe::on`) — записи кандидат-минут; `P42_FUNNEL` (`funnel::on`) при одном задании в группе — счётчики;
-    /// при журнале запретов (`trace`) — нет.
+    /// Process funnel: `P42_UNIVERSE` (`universe::on`) — candidate-minute records; `P42_FUNNEL` (`funnel::on`) with one job in the group — counters;
+    /// with the ban log (`trace`) — none.
     #[default]
     Process,
-    /// Без воронки.
+    /// No funnel.
     Off,
-    /// Свои счётчики (тест TK-749).
+    /// Own counters (test TK-749).
     Own(&'a mut FunLocal),
 }
 
-/// Выходы прохода кандидатов (TK-806, аудит TK-762 D2): журнал запретов уровней `trace` (TK-743) — `(номер уровня, минута, причина)`, первая причина
-/// запрета (`ban`, `pk`, `pb`) каждого перехода уровня в «запрещён»; сток воронки `fun`. На кандидатов и счётчики не влияют. `CandOpts::default()` — без
-/// журнала, воронка процесса.
+/// Outputs of the candidate pass (TK-806, audit TK-762 D2): the level ban log `trace` (TK-743) — `(номер уровня, минута, причина)`, the first reason
+/// of the ban (`ban`, `pk`, `pb`) of each transition of the level to «banned»; the funnel sink `fun`. They do not affect the candidates and counters. `CandOpts::default()` — no
+/// log, process funnel.
 #[derive(Default)]
 pub struct CandOpts<'a> {
     pub trace: Option<&'a mut Vec<(u32, u32, &'static str)>>,
     pub fun: FunSink<'a>,
-    /// Диагностика прохода (TK-809, аудит E1: бывшие глобальные счётчики) — прибавляется сюда; `None` — не нужна.
+    /// Pass diagnostics (TK-809, audit E1: the former global counters) — added here; `None` — not needed.
     pub diag: Option<&'a mut Diag>,
 }
 
-/// Кандидаты для группы заданий `cfgs` с одним состоянием уровня (`level_state_key` и сторона равны): состояние (запрет, ложный пробой,
-/// приостановка) ведётся один раз, кандидаты выдаются каждому заданию по его условию — в `outs[k]`, счётчики `fg` — в `fgc[k]`.
-/// Результат каждого задания тот же, что у отдельного прохода; счётчики `pk` / `pb` (`Diag`) растут на число заданий группы.
-/// Счётчики `fg` (TK-669): `fgc[k]` = `[приостановок от pk, от pb, от ban, снятых]`; при `fg = 0` не меняются.
+/// Candidates for the group of jobs `cfgs` with one level state (`level_state_key` and side are equal): the state (ban, false breakout,
+/// suspension) is maintained once, candidates are emitted to each job by its condition — into `outs[k]`, the `fg` counters — into `fgc[k]`.
+/// The result of each job is the same as of a separate pass; the `pk` / `pb` counters (`Diag`) grow by the number of jobs in the group.
+/// The `fg` counters (TK-669): `fgc[k]` = `[приостановок от pk, от pb, от ban, снятых]`; with `fg = 0` they do not change.
 ///
-/// `fg > 0` («закол прощаем после отката X NATR»): убийцы уровня `ban`, `pk`, `pb` приостанавливают уровень (минута `ts`, действует со следующей),
-/// а не убивают его. Приостановка снимается на первой минуте `t > ts`, чей low (в раме стороны) ≤ `lp − lp·NATR[t−1]·X` (NATR нет — не снимается):
-/// со следующей минуты уровень снова даёт кандидатов, память касания (`pend`) и метка `pk` сброшены. Минута, снявшая приостановку, сама проверяется
-/// убийцами заново (широкая минута с откатом и новым проколом — новая приостановка). Повторное срабатывание убийцы на приостановленном уровне
-/// ни время приостановки, ни счётчик не меняет.
+/// `fg > 0` («we forgive the zakol after a pullback of X NATR»): the level killers `ban`, `pk`, `pb` suspend the level (minute `ts`, in effect from the next one),
+/// rather than kill it. The suspension is lifted at the first minute `t > ts` whose low (in the side's frame) ≤ `lp − lp·NATR[t−1]·X` (no NATR — not lifted):
+/// from the next minute the level gives candidates again, the touch memory (`pend`) and the `pk` mark are reset. The minute that lifted the suspension is itself checked
+/// by the killers anew (a wide minute with a pullback and a new pierce — a new suspension). A repeated firing of a killer on a suspended level
+/// changes neither the suspension time nor the counter.
 pub fn candidates_group(
     sym: &Sym,
     levels: &[Level],
@@ -378,9 +378,9 @@ pub fn candidates_group(
         FunSink::Off => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, None, diag),
         FunSink::Own(f) => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, Some(f), diag),
         FunSink::Process => {
-            // TK-749: воронка уровней — только при `P42_FUNNEL` и одном задании в группе; счётчики монеты кладутся в общие одним взносом
+            // TK-749: level funnel — only with `P42_FUNNEL` and one job in the group; the coin counters are added to the shared ones in one contribution
             let mut fl = if crate::breakout::universe::on() && trace.is_none() {
-                // TK-754 (`P42_UNIVERSE`): записи кандидат-минут вселенной, задания групп — ступени зоны
+                // TK-754 (`P42_UNIVERSE`): candidate-minute records of the universe, jobs of the groups — zone steps
                 Some(crate::breakout::universe::local())
             } else if cfgs.len() == 1 && trace.is_none() {
                 funnel::local()
@@ -399,8 +399,8 @@ pub fn candidates_group(
     }
 }
 
-/// Задания прохода (TK-809, аудит D11): ряд живости (`nf`), источник зоны (`ev`), потолок RV60 (`vx`), окно часа (`hw`) и потолок зоны;
-/// задание без ряда источника (`nf`, `ev`, `vx`) выпадает. `natr` — единица живости группы.
+/// Jobs of the pass (TK-809, audit D11): liveness series (`nf`), zone source (`ev`), RV60 cap (`vx`), hour window (`hw`) and zone cap;
+/// a job without a source series (`nf`, `ev`, `vx`) drops out. `natr` — the liveness unit of the group.
 fn emits<'a>(sym: &'a Sym, cfgs: &[&'a SigCfg], natr: &'a [i32]) -> Vec<Emit<'a>> {
     cfgs.iter()
         .enumerate()
@@ -413,7 +413,7 @@ fn emits<'a>(sym: &'a Sym, cfgs: &[&'a SigCfg], natr: &'a [i32]) -> Vec<Emit<'a>
                 let ub = (c.eh_pm >= 0 && track >= 0).then(|| (c.eh_pm * 1000).min(track));
                 (Some(sym.vol_src(c.ev, c.evc)?), ub)
             };
-            // TK-738: потолок RV60 — ряд источника 8 (TK-776 V3: или `uvx`), нет ряда — задания нет (как у `nf`, `ev`)
+            // TK-738: RV60 cap — a series of source 8 (TK-776 V3: or `uvx`), no series — no job (as for `nf`, `ev`)
             let vx = if c.vx_pm != 0 {
                 Some((sym.vol_src(8, c.uvx)?, c.vx_pm * 1000))
             } else {
@@ -436,8 +436,8 @@ fn emits<'a>(sym: &'a Sym, cfgs: &[&'a SigCfg], natr: &'a [i32]) -> Vec<Emit<'a>
         .collect()
 }
 
-/// Проход `candidates_group` по минутам монеты со стоком воронки `fun`: кандидаты, запреты и счётчики те же при любом `fun`.
-#[allow(clippy::needless_range_loop)] // t индексирует сразу несколько рядов монеты
+/// Pass of `candidates_group` over the coin's minutes with the funnel sink `fun`: candidates, bans and counters are the same for any `fun`.
+#[allow(clippy::needless_range_loop)] // t indexes several series of the coin at once
 #[allow(clippy::too_many_arguments)]
 fn cands_pass(
     sym: &Sym,
@@ -454,11 +454,11 @@ fn cands_pass(
     let Some(&cfg) = cfgs.first() else {
         return;
     };
-    // TK-776 V1 (`ug`): единица живости группы — у заданий группы одна (`ug`, `natr_p` входят в `level_state_key`)
+    // TK-776 V1 (`ug`): liveness unit of the group — the jobs of the group have one (`ug`, `natr_p` are part of `level_state_key`)
     let Some(natr) = gate_unit(sym, cfg) else {
         return;
     };
-    // задание без ряда источника (`nf`, `ev`) кандидатов и счётчиков не даёт
+    // a job without a source series (`nf`, `ev`) gives no candidates or counters
     let mut em = emits(sym, cfgs, natr);
     if em.is_empty() {
         return;
@@ -479,19 +479,19 @@ fn cands_pass(
     let mut fg = [0u64; 4];
     let sw = crate::breakout::switches::on();
     let mut swl: Vec<crate::breakout::switches::SwRec> = Vec::new();
-    // TK-832 (`sw`): перепробой после закола — рождённые уровни обходятся тем же проходом после исходных; пивоты монеты нужны только случаю (а)
+    // TK-832 (`sw`): re-breakout after a zakol — born levels are traversed by the same pass after the original ones; the coin's pivots are needed only in case (а)
     let swm = cfg.sw;
     let sw_piv = (swm & SW_A != 0 && cfg.lv.lx == 0)
         .then(|| crate::breakout::levels::pivot_minutes(sym, &cfg.lv, side));
     let mut spawned: Vec<(usize, Level, SwTag)> = Vec::new();
     let mut swc = [0u64; 10];
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
-    // TK-773b (`jw`): линия хотя бы у одного задания; допуск пробоя линии — 1 шаг цены ≤ 0,05 %
+    // TK-773b (`jw`): a line in at least one job; the tolerance of the line breakout — 1 price tick ≤ 0.05 %
     let j_on = em.iter().any(|e| e.cfg.jw_pct > 0 || e.cfg.pl == 1);
-    // TK-808 (`pl`): место первой пачки хотя бы у одного задания; `pskip` — на минуте у задания годный порог (зона `e` не работает)
+    // TK-808 (`pl`): place of the first lot in at least one job; `pskip` — at the minute the job has a valid threshold (zone `e` does not work)
     let p_on = em.iter().any(|e| e.cfg.pl > 0);
     let mut pskip = vec![false; if p_on { em.len() } else { 0 }];
-    // TK-811 (`kc`, `wm = 1`): каскад хотя бы у одного задания — состояние на задание, переиспользуется по уровням (пересборка на рождении и смене версии)
+    // TK-811 (`kc`, `wm = 1`): a cascade in at least one job — state per job, reused across levels (rebuilt at birth and at a version change)
     let wk_on = em.iter().any(|e| e.cfg.kc > 0 && e.cfg.wm == 1);
     let mut casc: Vec<Casc> = if wk_on {
         vec![Casc::default(); em.len()]
@@ -501,12 +501,12 @@ fn cands_pass(
     let wtick = if wk_on { sym.tick() } else { 0 };
     let jtick = if j_on { sym.tick() } else { 0 };
     let jtol = |lp: i64| pierce_tol(jtick, lp);
-    // TK-747 (`pp`): шаг цены монеты для допуска прокола (1 шаг ≤ 0,05 % цены)
+    // TK-747 (`pp`): price tick of the coin for the pierce tolerance (1 price tick ≤ 0.05 % of the price)
     let tick = if cfg.lv.pp { sym.tick() } else { 0 };
-    // `bt` (TK-751): шаг биржи на минуте; порог прокола пересчитывается на каждой минуте (шаг меняется редко), без `bt` — порог версии из `marks`
+    // `bt` (TK-751): exchange price tick at the minute; the pierce threshold is recomputed every minute (the price tick changes rarely), without `bt` — the version threshold from `marks`
     let bt = cfg.lv.bt;
-    // пороги, зависящие только от цены версии уровня, считаются при смене версии, а не на каждой минуте:
-    // нижние границы зон входа заданий (возвращается наименьшая), порог возврата `ban`, порог прокола `pk`
+    // thresholds that depend only on the price of the level version are computed at a version change, not at every minute:
+    // lower bounds of the entry zones of the jobs (the smallest is returned), return threshold `ban`, pierce threshold `pk`
     let marks = |lp: i64, em: &mut [Emit]| {
         let mut zone_min = i64::MAX;
         for e in em.iter_mut() {
@@ -535,10 +535,10 @@ fn cands_pass(
             (*a, &lv_own, *c)
         };
         qi += 1;
-        // TK-832 (`swf`, PS-1135): рождённый уровень не ждёт свежести — правило `fw` целиком (ожидание, окно `fx`, касание, закрытие), как уровень с источником `lx`
+        // TK-832 (`swf`, PS-1135): a born level does not wait for freshness — the `fw` rule as a whole (waiting, window `fx`, touch, close), like a level with source `lx`
         let fw_free = lv.src != 0 || (cfg.swf != 0 && tag.case != 0);
         let mut sw_pierce: Option<(usize, usize)> = None;
-        // TK-832 (`swb`, PS-1136): рождённый уровень — пробой `E` есть вход, а не смерть; на подходе входа нет; `swb_done` — пробой уже был (один кандидат на уровень)
+        // TK-832 (`swb`, PS-1136): born level — the breakout `E` is an entry, not a death; no entry on the approach; `swb_done` — the breakout already happened (one candidate per level)
         let swb_lv = cfg.swb != 0 && tag.case != 0;
         let mut swb_done = false;
         let end = (lv.end as usize).min(N_MIN);
@@ -549,13 +549,13 @@ fn cands_pass(
         let mut pend: Option<usize> = None;
         let mut forbidden = false;
         let mut pk_dead = false;
-        // TK-747 (`fw`): после постановки версии цены была минута с high не ниже `lp − τ` (по минутам < t); при смене версии пересчитывается по окну `[постановка, t)`
+        // TK-747 (`fw`): after the setting of the price version there was a minute with high not below `lp − τ` (over minutes < t); at a version change it is recomputed over the window `[постановка, t)`
         let fw_on = em.iter().any(|e| e.cfg.fw_min > 0);
-        // TK-747 (В-197, критик б): касание — подход к самой цене уровня: high не ниже `lp − допуск прокола` (1 шаг цены, если он ≤ 0,05 % цены; иначе нужен high ≥ lp)
+        // TK-747 (В-197, critic б): a touch is an approach to the very price of the level: high not below `lp − допуск прокола` (1 price tick, if it is ≤ 0.05 % of the price; otherwise high ≥ lp is needed)
         let ftick = if fw_on { sym.tick() } else { 0 };
-        // `ft` (общий у прохода: входит в ключ состояния уровня): 1 — полоса «шаг цены», касание в `[max(set, t − fk), t)`; 2 — полоса `τ`, касание в любой минуте `[set, t)`; 0 — касания нет (оно — присоединение пивота, уже в `set`)
+        // `ft` (shared by the pass: part of the level state key): 1 — the «price tick» band, a touch in `[max(set, t − fk), t)`; 2 — the `τ` band, a touch in any minute `[set, t)`; 0 — no touch (it is the joining of the pivot, already in `set`)
         let ftk = cfg.ft;
-        // `bt`: полоса касания минуты `m` — по шагу биржи на этой минуте
+        // `bt`: touch band of minute `m` — by the exchange price tick at that minute
         let touch_band = |lp: i64, m: usize| {
             if ftk == 2 {
                 lp - mul_div(lp.abs(), cfg.lv.tau_pm, 100_000) as i64
@@ -572,9 +572,9 @@ fn cands_pass(
                 -sym.l[m]
             }
         };
-        // TK-747 (`fw`): минута последнего касания (по минутам < t); допуск требует касания в последних `fk` минутах
+        // TK-747 (`fw`): minute of the last touch (over minutes < t); the tolerance requires a touch in the last `fk` minutes
         let fk_max = em.iter().map(|e| e.cfg.fr_k).max().unwrap_or(0);
-        // касание — подход к уровню ПОСЛЕ постановки версии цены (`set`): экстремум самого нового пивота (до его подтверждения) касанием не считается, окно — `[max(set, t − fk), t)`
+        // a touch is an approach to the level AFTER the setting of the price version (`set`): the extremum of the newest pivot (before its confirmation) does not count as a touch, window — `[max(set, t − fk), t)`
         let last_before = |t: usize, lp: i64, set: usize| -> Option<usize> {
             (if ftk == 2 {
                 set
@@ -588,8 +588,8 @@ fn cands_pass(
         if fw_on {
             last_touch = last_before(lv.born as usize, s * price, lv.fresh_at(0));
         }
-        // TK-761 (`fq`, общий у прохода: входит в ключ состояния уровня): длина цепи проторговки, кончающейся минутой `t − 1` (не больше `fq`); при смене версии — заново по `[постановка, t)`
-        // TK-775 (`P42_SW`): цепь и отрыв ведутся всегда (полоса режима, предел `FQ_CAP`), но не отсеивают — значения пишутся на кандидате
+        // TK-761 (`fq`, shared by the pass: part of the level state key): length of the consolidation chain ending at minute `t − 1` (not more than `fq`); at a version change — anew over `[постановка, t)`
+        // TK-775 (`P42_SW`): the chain and the drift are always maintained (regime band, limit `FQ_CAP`), but do not reject — the values are written on the candidate
         let fq_on = (cfg.fq_min > 0 || sw) && lv.src == 0;
         let fq_cap = if sw {
             crate::breakout::switches::FQ_CAP
@@ -602,7 +602,7 @@ fn cands_pass(
             cfg.fq_b_pm
         };
         let fq_lim = |lp: i64| mul_div(lp.abs(), fq_b, 100_000) as i64;
-        // отрыв (закрытие дальше `fqb` от уровня после постановки) убивает уровень навсегда (`fq_dead`; отдельно от `forbidden`: снятие приостановки `fg` его не возвращает)
+        // drift (a close farther than `fqb` from the level after setting) kills the level forever (`fq_dead`; separately from `forbidden`: lifting the `fg` suspension does not bring it back)
         let (mut fq_run, mut fq_dead) = if fq_on {
             let (lp0, set0, b0) = (s * price, lv.fresh_at(0), lv.born as usize);
             (
@@ -612,24 +612,24 @@ fn cands_pass(
         } else {
             (0, false)
         };
-        // TK-761: исход уровня для `Diag::fq_diag` — живой в периоде, дал кандидата, цепь ≥ `fq` была (до гибели), отсев `fq` на подходе, первым убил отрыв
+        // TK-761: outcome of the level for `Diag::fq_diag` — alive in the period, gave a candidate, a chain ≥ `fq` was present (before death), `fq` rejection on the approach, killed first by drift
         let (mut q_alive, mut q_cand, mut q_cons, mut q_rej) = (false, false, false, false);
         let mut q_drift_first = false;
-        // TK-669 (`fg`): минута приостановки уровня
+        // TK-669 (`fg`): minute of the level suspension
         let mut susp: Option<usize> = None;
-        // TK-749 (воронка): лучший этап уровня в периоде, была ли живая минута, убит ли минутным проколом внутри периода
+        // TK-749 (funnel): best stage of the level in the period, whether there was an alive minute, whether killed by a minute pierce inside the period
         let (mut f_best, mut f_alive, mut f_pp, mut f_first) = (0u8, false, None::<usize>, 0usize);
         let (mut f_seen, mut f_sh_seen, mut f_sh_best) = ([0u64; 4], [0u64; 4], 0u8);
-        // первая минута периода в зоне входа (живой уровень) и маска несданных правил на ней
+        // first minute of the period in the entry zone (alive level) and the mask of failed rules at it
         let mut f_zone: Option<(usize, u8)> = None;
         let mut f_zv = String::new();
-        // TK-773b (`jw`): наклонная линия на минутках — состояние на задание
+        // TK-773b (`jw`): sloped line on minute bars — state per job
         let mut jl: Vec<JLine> = if j_on {
             vec![JLine::default(); em.len()]
         } else {
             Vec::new()
         };
-        // TK-808 (`pl` 2, 3): цепь проторговки на задание; при смене версии — заново по `[постановка, t)`
+        // TK-808 (`pl` 2, 3): consolidation chain per job; at a version change — anew over `[постановка, t)`
         let pch_back = |e: &Emit, lp: i64, set: usize, t: usize| {
             if e.cfg.pl >= 2 {
                 PChain::back(sym, s, (lp, place::band_lim(lp, e.cfg.ph_pm), set), t)
@@ -655,7 +655,7 @@ fn cands_pass(
             if fw_on && seg != seg0 {
                 last_touch = last_before(t, s * price, lv.fresh_at(seg));
             }
-            // TK-811: каскад к минуте `t` — шаг минуты `t − 1`; на рождении и смене версии цены — заново
+            // TK-811: cascade to minute `t` — the step of minute `t − 1`; at birth and at a price version change — anew
             if wk_on {
                 let (lp1, set1) = (s * price, lv.fresh_at(seg));
                 for (ei, e) in em.iter().enumerate() {
@@ -700,7 +700,7 @@ fn cands_pass(
                         tol: jtol(lp),
                         n: e.cfg.jt,
                     };
-                    // TK-808 (`pl = 1`): линия первой пачки — между краем `e2` и `jd`
+                    // TK-808 (`pl = 1`): line of the first lot — between the edge `e2` and `jd`
                     let band = (
                         if e.cfg.pl == 1 {
                             zone_lo_of(lp, e.cfg.pe2_pm * 1000)
@@ -710,7 +710,7 @@ fn cands_pass(
                         lp - mul_div(lp.abs(), e.cfg.jd_pm, 100_000) as i64,
                     );
                     let fire = jl[ei].step(&hi_of, &jp, (lp, set, t), band);
-                    // TK-814 (`jv`, `jn`): пробой не «в хорошем виде» — сигнала линии нет, линия умерла; `pskip` по итогу проверки — зона `e` на минуте работает (уровень как R2)
+                    // TK-814 (`jv`, `jn`): the breakout is not «in good shape» — no line signal, the line died; `pskip` by the result of the check — zone `e` works at the minute (the level as R2)
                     let fire = fire.filter(|_| line_form_ok(sym, e.cfg, jl[ei].hit, t));
                     if e.cfg.pl == 1 {
                         pskip[ei] = fire.is_some() || jl[ei].act.is_some();
@@ -722,7 +722,7 @@ fn cands_pass(
                     let Some(thr) = fire else {
                         continue;
                     };
-                    // этапы 2–8 те же, что у кандидата зоны (без зоны и без счётчиков отсева)
+                    // stages 2–8 are the same as for a zone candidate (without the zone and without rejection counters)
                     let nv = i64::from(e.live[t - 1]);
                     let ok = e.coin_ok(sym, nv, (lv, seg), t)
                         && e.vx.is_none_or(|(v, cap)| {
@@ -781,8 +781,8 @@ fn cands_pass(
                 }
                 f_alive = true;
             }
-            // TK-832 (`swb`, PS-1136): первая минута жизни рождённого уровня с high рамы не ниже `E + допуск прокола` — минута пробоя `E`; кандидат один, срабатывание — первая сделка
-            // минуты не ближе допуска к `E` (фаза 1 по сделкам); правила монеты, оборота, часа и подхода — как у кандидата зоны, свежесть `fw` (правило подхода) не читается
+            // TK-832 (`swb`, PS-1136): the first minute of the life of the born level with frame high not below `E + допуск прокола` — the breakout minute `E`; one candidate, the trigger — the first trade
+            // of the minute not short of the tolerance from `E` (phase 1 by trades); the rules of coin, turnover, hour and approach — as for a zone candidate, the freshness `fw` (the approach rule) is not read
             if swb_lv && !swb_done && t >= START_MIN && !forbidden {
                 let thr = if bt {
                     lp + pierce_tol(sym.tick_at(t, true), lp)
@@ -822,7 +822,7 @@ fn cands_pass(
                     }
                 }
             }
-            // TK-808 (`pl` 2, 3): порог первой пачки по цепи проторговки (минуты < t); годный порог выключает зону `e` задания на минуте
+            // TK-808 (`pl` 2, 3): threshold of the first lot by the consolidation chain (minutes < t); a valid threshold switches off the zone `e` of the job at the minute
             if p_on && !swb_lv {
                 for (ei, e) in em.iter().enumerate() {
                     if e.cfg.pl < 2 {
@@ -834,7 +834,7 @@ fn cands_pass(
                         let th = place::share_thr(&ch, lp, e.cfg.pf_pct, e.cfg.pn_min, e2d);
                         (th.is_some(), th.unwrap_or(i64::MAX))
                     } else {
-                        // `pl = 3`: порог (POC) — в фазе 2; кандидат — минута, дошедшая до верха цепи или до зоны `e` (откат при негодном POC)
+                        // `pl = 3`: the threshold (POC) — in phase 2; the candidate — a minute that reached the top of the chain or zone `e` (fallback when POC is unfit)
                         (ch.ok(e.cfg.pn_min), ch.top.min(e.zone_lo0))
                     };
                     pskip[ei] = ok;
@@ -864,7 +864,7 @@ fn cands_pass(
                     }
                 }
             }
-            // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
+            // a minute below the widest zone of the group gives a candidate to no job
             if !swb_lv
                 && t >= START_MIN
                 && !forbidden
@@ -873,11 +873,11 @@ fn cands_pass(
                 && hi >= zone_min
             {
                 for (ei, e) in em.iter().enumerate() {
-                    // TK-808 (`pl`): у задания годный порог первой пачки (или `pz = 0`) — зона `e` на минуте не работает
+                    // TK-808 (`pl`): the job has a valid first-lot threshold (or `pz = 0`) — zone `e` does not work at the minute
                     if p_on && e.cfg.pl > 0 && (e.cfg.pz == 0 || pskip[ei]) {
                         continue;
                     }
-                    // зона входа минуты: постоянная или от волатильности закрытой минутки `t−1` (`ev`); нет значения — кандидата нет
+                    // entry zone of the minute: constant or from the volatility of the closed minute bar `t−1` (`ev`); no value — no candidate
                     let zone_lo = match e.evol {
                         None => e.zone_lo0,
                         Some(v) => match e.cfg.zone_e8(i64::from(v[t - 1])) {
@@ -888,7 +888,7 @@ fn cands_pass(
                     let nv = i64::from(e.live[t - 1]);
                     if hi >= zone_lo {
                         if let Some(f) = fun.as_deref_mut().filter(|f| f.inside(t)) {
-                            // TK-749: этап минуты и маска несданных правил (условия те же, что в проверке ниже; без счётчиков)
+                            // TK-749: stage of the minute and mask of failed rules (the same conditions as in the check below; without counters)
                             let touched = touched_at(e.cfg, last_touch, t);
                             let (st, mk) = gate_stage(sym, e, lv, seg, (s, t, lp, nv), touched);
                             f_best = f_best.max(st);
@@ -934,7 +934,7 @@ fn cands_pass(
                         } else {
                             fresh_ok(sym, e.cfg, lv, s, lp, t)
                         };
-                        // TK-761: проторговка у уровня (`fq`) и резкий подход (`ra`) — после прочих правил
+                        // TK-761: consolidation at the level (`fq`) and sharp approach (`ra`) — after the other rules
                         let fresh = fresh
                             && {
                                 let fq_ok = !fq_on || sw || fq_run >= cfg.fq_min;
@@ -965,7 +965,7 @@ fn cands_pass(
                                 pa: 0,
                                 sw: tag,
                             });
-                            // TK-775 (`P42_SW`): значения переключателей на кандидат-минуте
+                            // TK-775 (`P42_SW`): switch values at the candidate minute
                             if sw {
                                 swl.push(crate::breakout::switches::SwRec {
                                     level: li as u32,
@@ -980,7 +980,7 @@ fn cands_pass(
                                     fq_dead,
                                 });
                             }
-                            // TK-754 (`P42_UNIVERSE`): запись кандидат-минуты с квантованным вектором правил
+                            // TK-754 (`P42_UNIVERSE`): record of a candidate minute with the quantized rule vector
                             if let Some(f) = fun.as_deref_mut().filter(|f| f.uni_in(t)) {
                                 crate::breakout::universe::note(
                                     f,
@@ -1005,7 +1005,7 @@ fn cands_pass(
                     }
                 }
             }
-            // TK-749: «тень» — минуты убитого (`forbidden`) уровня, прошедшие бы правила, не будь убийцы: сетап убит единственным убийцей, если тень дала бы кандидата
+            // TK-749: «shadow» — the minutes of a killed (`forbidden`) level that would have passed the rules had there been no killer: the setup is killed by the only killer if the shadow would have given a candidate
             if t >= START_MIN
                 && forbidden
                 && lo < lp
@@ -1061,7 +1061,7 @@ fn cands_pass(
                     q_drift_first = !forbidden;
                 }
             }
-            // TK-669 (`fg`): откат на X NATR за уровень на минуте после приостановки — уровень возвращается к сигналам со следующей минуты
+            // TK-669 (`fg`): pullback by X NATR beyond the level at the minute after the suspension — the level returns to the signals from the next minute
             if let Some(ts) = susp {
                 let nv = i64::from(natr[t - 1]);
                 if t > ts
@@ -1095,8 +1095,8 @@ fn cands_pass(
                 }
                 forbidden = true;
             }
-            // §13.11 (`pk`): прокол цены версии больше чем на τ убивает уровень навсегда, со следующей минуты
-            // TK-747 (`pp`, В-197): любой минутный прокол дальше допуска (1 шаг ≤ 0,05 %) — то же убийство, порог `lp + допуск`
+            // §13.11 (`pk`): a pierce of the version price by more than τ kills the level forever, from the next minute
+            // TK-747 (`pp`, В-197): any minute pierce beyond the tolerance (1 price tick ≤ 0.05 %) — the same kill, threshold `lp + допуск`
             let pk_cut = if bt && cfg.lv.pp {
                 lp + pierce_tol(sym.tick_at(t, true), lp)
             } else {
@@ -1109,7 +1109,7 @@ fn cands_pass(
                         f_pp = Some(t);
                     }
                     diag.pk_minute_killed += n_jobs;
-                    // TK-832 (`sw`): первый убийца уровня — минутный прокол; окно возврата разбирается после прохода уровня
+                    // TK-832 (`sw`): the first killer of the level is a minute pierce; the return window is resolved after the pass of the level
                     if swm != 0 && tag.case == 0 && lv.src == 0 {
                         sw_pierce = Some((t, seg));
                     }
@@ -1123,7 +1123,7 @@ fn cands_pass(
                 }
                 forbidden = true;
             }
-            // §13.13 (`pb`): сделка минуты на уровне или за ним (high ≥ цены версии) убивает уровень со следующей минуты
+            // §13.13 (`pb`): a trade of the minute at the level or beyond it (high ≥ the version price) kills the level from the next minute
             if cfg.pb && !swb_lv && hi >= lp {
                 if !forbidden {
                     diag.pb_killed += n_jobs;
@@ -1138,7 +1138,7 @@ fn cands_pass(
                 forbidden = true;
             }
         }
-        // TK-832 (`sw`): закол — возврат за `swr` минут, случай (б) / (в) / (а), глубина; рождённый уровень обходится после исходных
+        // TK-832 (`sw`): zakol — return within `swr` minutes, case (б) / (в) / (а), depth; the born level is traversed after the original ones
         if let Some((tp, sp)) = sw_pierce {
             swc[0] += 1;
             match sweep_scan(sym, lv, (sp, s, tp), cfg, natr, sw_piv.as_ref()) {
@@ -1205,7 +1205,7 @@ fn cands_pass(
         }
     }
     if swm != 0 {
-        // кандидат-минуты рождённых уровней — по первому заданию группы (состояние уровня у заданий группы одно)
+        // candidate minutes of the born levels — by the first job of the group (the level state is the same for the jobs of the group)
         swc[9] = outs[em[0].k].iter().filter(|c| c.sw.case != 0).count() as u64;
         for (a, b) in diag.sw.iter_mut().zip(swc) {
             *a += b;
@@ -1214,8 +1214,8 @@ fn cands_pass(
     crate::breakout::switches::flush(&sym.name, swl);
 }
 
-/// TK-808 (`pl` 2, 3): этапы 2–8 кандидата первой пачки — те же, что у кандидата линии `jw` (живость, сжатие, потолок, час, оборот, свежесть, подход);
-/// `touched` — касание для `fw`. Проторговка `fq` — у вызывающего.
+/// TK-808 (`pl` 2, 3): stages 2–8 of the first-lot candidate — the same as for the line candidate `jw` (liveness, squeeze, cap, hour, turnover, freshness, approach);
+/// `touched` — the touch for `fw`. The consolidation `fq` — with the caller.
 fn pl_stages(
     sym: &Sym,
     e: &Emit,
