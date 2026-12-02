@@ -747,6 +747,14 @@ fn variant_row(
     if p.sig.fg_m > 0 {
         meta["fg_[susp_pk,susp_pb,susp_ban,resumed]"] = serde_json::json!(c.fg);
     }
+    if p.sig.sw > 0 {
+        meta["sw_[pierced,no_return,returned,case_b,case_v,case_a,not_in_mask,too_deep,late,cand_minutes,signals]"] =
+            serde_json::json!(c.diag.sw);
+    }
+    if p.sig.sw > 0 {
+        meta["sw_sig_[level_spent,coin_busy,coin_pause,global_pause,no_slots,no_outcome,traded]"] =
+            serde_json::json!(r.sw_rej);
+    }
     if p.exit.tape_entry() {
         let n_of = |w: EntryRej| r.entry_rej.iter().filter(|x| x.3 == w).count();
         meta["entry_rej_[beyond,stale]"] =

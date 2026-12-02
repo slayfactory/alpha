@@ -7,6 +7,7 @@ use super::fresh::{
 };
 use super::mul_div;
 use super::plan::gate_unit;
+use super::sweep::{sweep_scan, SwOut, SwTag, SW_A};
 use crate::breakout::data::{Sym, N_MIN, SCALE, START_MIN};
 use crate::breakout::funnel::FunLocal;
 use crate::breakout::jline::{JLine, JPar};
@@ -31,6 +32,8 @@ pub struct Cand {
     pub pc: u32,
     /// TK-813 (`ps`): опора стопа первой пачки (рама) — линия на минуте срабатывания (`pl = 1`, сигнал линии), верх цепи проторговки (`pl = 2, 3`); 0 — нет.
     pub pa: i64,
+    /// TK-832 (`sw`): метка перепробоя после закола — кандидат рождённого уровня (цена `lp` — экстремум закола `E` или ближний уровень); `case = 0` — обычный уровень.
+    pub sw: SwTag,
 }
 
 /// Кандидаты (§13.2 п. 1): состояние уровня (запрет, ложный пробой) — по закрытиям минут ≤ `t−1`; пул — по
@@ -476,6 +479,12 @@ fn cands_pass(
     let mut fg = [0u64; 4];
     let sw = crate::breakout::switches::on();
     let mut swl: Vec<crate::breakout::switches::SwRec> = Vec::new();
+    // TK-832 (`sw`): перепробой после закола — рождённые уровни обходятся тем же проходом после исходных; пивоты монеты нужны только случаю (а)
+    let swm = cfg.sw;
+    let sw_piv = (swm & SW_A != 0 && cfg.lv.lx == 0)
+        .then(|| crate::breakout::levels::pivot_minutes(sym, &cfg.lv, side));
+    let mut spawned: Vec<(usize, Level, SwTag)> = Vec::new();
+    let mut swc = [0u64; 10];
     let zone_lo_of = |lp: i64, dmax: i64| lp - mul_div(lp.abs(), dmax + 1, SCALE) as i64 - 1;
     // TK-773b (`jw`): линия хотя бы у одного задания; допуск пробоя линии — 1 шаг цены ≤ 0,05 %
     let j_on = em.iter().any(|e| e.cfg.jw_pct > 0 || e.cfg.pl == 1);
@@ -514,7 +523,24 @@ fn cands_pass(
             },
         )
     };
-    for (li, lv) in levels.iter().enumerate() {
+    let n0 = levels.len();
+    let mut qi = 0usize;
+    while qi < n0 + spawned.len() {
+        let lv_own: Level;
+        let (li, lv, tag): (usize, &Level, SwTag) = if qi < n0 {
+            (qi, &levels[qi], SwTag::default())
+        } else {
+            let (a, b, c) = &spawned[qi - n0];
+            lv_own = b.clone();
+            (*a, &lv_own, *c)
+        };
+        qi += 1;
+        // TK-832 (`swf`, PS-1135): рождённый уровень не ждёт свежести — правило `fw` целиком (ожидание, окно `fx`, касание, закрытие), как уровень с источником `lx`
+        let fw_free = lv.src != 0 || (cfg.swf != 0 && tag.case != 0);
+        let mut sw_pierce: Option<(usize, usize)> = None;
+        // TK-832 (`swb`, PS-1136): рождённый уровень — пробой `E` есть вход, а не смерть; на подходе входа нет; `swb_done` — пробой уже был (один кандидат на уровень)
+        let swb_lv = cfg.swb != 0 && tag.case != 0;
+        let mut swb_done = false;
         let end = (lv.end as usize).min(N_MIN);
         let mut seg = 0;
         let mut price = lv.segs[0].1;
@@ -658,7 +684,7 @@ fn cands_pass(
                     pch[ei] = pch_back(e, lp1, set1, t);
                 }
             }
-            if j_on {
+            if j_on && !swb_lv {
                 let lp = s * price;
                 let set = lv.fresh_at(seg);
                 let hi_of = |m: usize| (sym.o[m] != 0).then(|| touch_hi(m));
@@ -708,7 +734,7 @@ fn cands_pass(
                         && sym.pq[t] - sym.pq[t - 60] >= e.cfg.t1h_u
                         && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
                         && (if e.cfg.fw_min > 0 {
-                            lv.src != 0
+                            fw_free
                                 || diag.fw(fw_reject(
                                     sym,
                                     e.cfg,
@@ -735,6 +761,7 @@ fn cands_pass(
                             lx: thr,
                             pc: 0,
                             pa: thr - jtol(lp),
+                            sw: tag,
                         });
                     }
                 }
@@ -754,8 +781,49 @@ fn cands_pass(
                 }
                 f_alive = true;
             }
+            // TK-832 (`swb`, PS-1136): первая минута жизни рождённого уровня с high рамы не ниже `E + допуск прокола` — минута пробоя `E`; кандидат один, срабатывание — первая сделка
+            // минуты не ближе допуска к `E` (фаза 1 по сделкам); правила монеты, оборота, часа и подхода — как у кандидата зоны, свежесть `fw` (правило подхода) не читается
+            if swb_lv && !swb_done && t >= START_MIN && !forbidden {
+                let thr = if bt {
+                    lp + pierce_tol(sym.tick_at(t, true), lp)
+                } else {
+                    pk_thr
+                };
+                if hi >= thr {
+                    swb_done = true;
+                    for (ei, e) in em.iter().enumerate() {
+                        let nv = i64::from(e.live[t - 1]);
+                        if e.coin_ok(sym, nv, (lv, seg), t)
+                            && e.vx.is_none_or(|(v, cap)| {
+                                let x = i64::from(v[t - 1]);
+                                x >= 0 && x <= cap
+                            })
+                            && e.hour
+                                .is_none_or(|(hr, hw)| (t % 1440 + 1440 - hr) % 1440 < hw)
+                            && sym.pq[t] - sym.pq[t - 60] >= e.cfg.t1h_u
+                            && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
+                            && (!fq_on || fq_run >= cfg.fq_min)
+                            && (e.cfg.ra_pm == 0
+                                || approach_pm(sym, s, t, e.cfg.ra_w)
+                                    .is_none_or(|a| a < e.cfg.ra_pm))
+                            && weak_ok(sym, e, casc.get(ei), (s, lp, t), diag)
+                        {
+                            outs[e.k].push(Cand {
+                                t: t as u32,
+                                level: li as u32,
+                                lp,
+                                far: far.unwrap_or(lp),
+                                lx: 0,
+                                pc: 0,
+                                pa: 0,
+                                sw: tag,
+                            });
+                        }
+                    }
+                }
+            }
             // TK-808 (`pl` 2, 3): порог первой пачки по цепи проторговки (минуты < t); годный порог выключает зону `e` задания на минуте
-            if p_on {
+            if p_on && !swb_lv {
                 for (ei, e) in em.iter().enumerate() {
                     if e.cfg.pl < 2 {
                         continue;
@@ -791,12 +859,19 @@ fn cands_pass(
                                 0
                             },
                             pa: ch.top,
+                            sw: tag,
                         });
                     }
                 }
             }
             // минута ниже самой широкой зоны группы кандидата не даёт ни одному заданию
-            if t >= START_MIN && !forbidden && (sw || !fq_dead) && lo < lp && hi >= zone_min {
+            if !swb_lv
+                && t >= START_MIN
+                && !forbidden
+                && (sw || !fq_dead)
+                && lo < lp
+                && hi >= zone_min
+            {
                 for (ei, e) in em.iter().enumerate() {
                     // TK-808 (`pl`): у задания годный порог первой пачки (или `pz = 0`) — зона `e` на минуте не работает
                     if p_on && e.cfg.pl > 0 && (e.cfg.pz == 0 || pskip[ei]) {
@@ -842,7 +917,7 @@ fn cands_pass(
                         && (e.cfg.t24_u == 0 || sym.pq[t] - sym.pq[t - 1440] >= e.cfg.t24_u)
                     {
                         let fresh = if e.cfg.fw_min > 0 {
-                            lv.src != 0
+                            fw_free
                                 || diag.fw(fw_reject(
                                     sym,
                                     e.cfg,
@@ -888,6 +963,7 @@ fn cands_pass(
                                 lx: 0,
                                 pc: 0,
                                 pa: 0,
+                                sw: tag,
                             });
                             // TK-775 (`P42_SW`): значения переключателей на кандидат-минуте
                             if sw {
@@ -1007,13 +1083,13 @@ fn cands_pass(
             if hi > lp && pend.is_none() {
                 pend = Some(t);
             }
-            if cfg.ban && pend.is_some() && s * sym.c[t] < back {
+            if cfg.ban && !swb_lv && pend.is_some() && s * sym.c[t] < back {
                 if cfg.fg_m > 0 && susp.is_none() {
                     susp = Some(t);
                     fg[2] += 1;
                 }
                 if !forbidden {
-                    if let Some(tr) = trace.as_mut() {
+                    if let Some(tr) = trace.as_mut().filter(|_| tag.case == 0) {
                         tr.push((li as u32, t as u32, "ban"));
                     }
                 }
@@ -1033,7 +1109,11 @@ fn cands_pass(
                         f_pp = Some(t);
                     }
                     diag.pk_minute_killed += n_jobs;
-                    if let Some(tr) = trace.as_mut() {
+                    // TK-832 (`sw`): первый убийца уровня — минутный прокол; окно возврата разбирается после прохода уровня
+                    if swm != 0 && tag.case == 0 && lv.src == 0 {
+                        sw_pierce = Some((t, seg));
+                    }
+                    if let Some(tr) = trace.as_mut().filter(|_| tag.case == 0) {
                         tr.push((li as u32, t as u32, if cfg.lv.pp { "pp" } else { "pk" }));
                     }
                 }
@@ -1044,10 +1124,10 @@ fn cands_pass(
                 forbidden = true;
             }
             // §13.13 (`pb`): сделка минуты на уровне или за ним (high ≥ цены версии) убивает уровень со следующей минуты
-            if cfg.pb && hi >= lp {
+            if cfg.pb && !swb_lv && hi >= lp {
                 if !forbidden {
                     diag.pb_killed += n_jobs;
-                    if let Some(tr) = trace.as_mut() {
+                    if let Some(tr) = trace.as_mut().filter(|_| tag.case == 0) {
                         tr.push((li as u32, t as u32, "pb"));
                     }
                 }
@@ -1056,6 +1136,35 @@ fn cands_pass(
                     fg[1] += 1;
                 }
                 forbidden = true;
+            }
+        }
+        // TK-832 (`sw`): закол — возврат за `swr` минут, случай (б) / (в) / (а), глубина; рождённый уровень обходится после исходных
+        if let Some((tp, sp)) = sw_pierce {
+            swc[0] += 1;
+            match sweep_scan(sym, lv, (sp, s, tp), cfg, natr, sw_piv.as_ref()) {
+                SwOut::NoReturn => swc[1] += 1,
+                SwOut::Mask => {
+                    swc[2] += 1;
+                    swc[6] += 1;
+                }
+                SwOut::Deep => {
+                    swc[2] += 1;
+                    swc[7] += 1;
+                }
+                SwOut::Late => {
+                    swc[2] += 1;
+                    swc[8] += 1;
+                }
+                SwOut::Spawn(b) => {
+                    let (nl, tg) = *b;
+                    swc[2] += 1;
+                    swc[match tg.case {
+                        1 => 3,
+                        2 => 4,
+                        _ => 5,
+                    }] += 1;
+                    spawned.push((li, nl, tg));
+                }
             }
         }
         if fq_on && q_alive {
@@ -1092,6 +1201,13 @@ fn cands_pass(
     }
     for e in &em {
         for (a, b) in fgc[e.k].iter_mut().zip(fg) {
+            *a += b;
+        }
+    }
+    if swm != 0 {
+        // кандидат-минуты рождённых уровней — по первому заданию группы (состояние уровня у заданий группы одно)
+        swc[9] = outs[em[0].k].iter().filter(|c| c.sw.case != 0).count() as u64;
+        for (a, b) in diag.sw.iter_mut().zip(swc) {
             *a += b;
         }
     }

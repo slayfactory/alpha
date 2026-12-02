@@ -144,6 +144,7 @@ fn zsig(lx: i64, zone: i64) -> TSig {
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     }
 }
 

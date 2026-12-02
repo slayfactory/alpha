@@ -27,6 +27,7 @@ mod sigs;
 mod sim;
 mod src;
 mod stops;
+mod sweep;
 mod ticksize;
 
 pub use cands::*;
@@ -43,6 +44,7 @@ pub use settle::*;
 pub use sigs::*;
 pub use sim::*;
 pub use src::*;
+pub use sweep::{sweep_scan, SwOut, SwTag, SW_A, SW_B, SW_LIFE_MIN, SW_V};
 pub use ticksize::*;
 
 /// Опция `ap` (§13.13): сколько суток назад искать решающую сделку.

@@ -340,6 +340,7 @@ fn coin_rows(
                         pa: 0,
                         lv: [0; 8],
                         lv_n: 0,
+                        sw: Default::default(),
                     });
                 }
             }

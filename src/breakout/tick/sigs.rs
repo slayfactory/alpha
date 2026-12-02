@@ -5,9 +5,10 @@ use super::ctr::{Diag, TickCtr};
 use super::entry::lot2_dist;
 use super::fresh::half_of_day;
 use super::src::{Tick, TradeSrc};
+use super::sweep::SwTag;
 use super::{mul_div, AP_LOOKBACK_DAYS, DAY_MS};
 use crate::breakout::data::{Sym, MIN_MS, SCALE};
-use crate::breakout::levels::{build_levels_far, Level};
+use crate::breakout::levels::{build_levels_far, pierce_tol, Level};
 use crate::breakout::params::{LevelCfg, SigCfg};
 use crate::breakout::store::DayTrades;
 use crate::breakout::{place, Side};
@@ -44,6 +45,8 @@ pub struct TSig {
     /// Первый — `nxt`. Считается всегда (фаза 1 не знает ключей выхода). В кэш сигналов не пишется: из кэша и у внешних входов (`ext_sig`) `lv_n = 0` — `lvs` там не действует.
     pub lv: [i64; 8],
     pub lv_n: u8,
+    /// TK-832 (`sw`): метка перепробоя после закола (`Cand::sw`); `case = 0` — обычный уровень. В кэш сигналов не пишется (`sw ≠ 0` — задание не кэшируется).
+    pub sw: SwTag,
 }
 
 /// TK-825 (`--ext-entries`): внешний вход (строка файла) → сигнал вместо фазы 1. `sig_ms` — мс от начала сетки (часы `TSig::ms`), `lp_e8` — цена уровня ×1e8 (настоящая),
@@ -90,6 +93,7 @@ pub fn ext_sig(
         pa: 0,
         lv: [0; 8],
         lv_n: 0,
+        sw: Default::default(),
     })
 }
 
@@ -145,6 +149,35 @@ pub fn first_line_signal(
         }
     }
     None
+}
+
+/// TK-832 (`swb`, PS-1136): первая сделка среди `ticks[from..to]` (сделки одной минуты) не ближе `thr` к ходу пробоя (рама: `s·цена ≥ thr`, `thr = E + допуск прокола`) — срабатывание входа по пробою `E`.
+/// Сделки до неё — подход и цена ниже порога; сама сделка — срабатывание (не позже неё `H` не читает сделок).
+pub fn first_break(ticks: &[Tick], from: usize, to: usize, s: i64, thr: i64) -> Option<usize> {
+    (from..to.min(ticks.len())).find(|&k| s * ticks[k].px >= thr)
+}
+
+/// TK-832 (`swb = 1`): цена стопа в раме для сигнала пробоя `E` на сделке `k` минуты `t` (`ticks[from..]` — сделки минуты): `min(H, N) − шаг цены`, где `H` — крайняя против сделки цена от минуты
+/// возврата `tr` (включительно) до сделки срабатывания (минутки `tr..t − 1` и сделки минуты `t` до `k` включительно; для шорта `H` — наибольшая цена), `N` — ближайший к `E` заколотый член
+/// сетапа (`SwTag::n`). Шаг — как допуск прокола кандидата. Только сделки не позже срабатывания.
+pub fn swb_stop(
+    sym: &Sym,
+    ticks: &[Tick],
+    (from, k, t): (usize, usize, usize),
+    s: i64,
+    tag: &SwTag,
+    tk: i64,
+) -> i64 {
+    let mut h = i64::MAX;
+    for m in (tag.tr as usize)..t {
+        if sym.o[m] != 0 {
+            h = h.min(if s > 0 { sym.l[m] } else { -sym.h[m] });
+        }
+    }
+    for tick in &ticks[from..=k] {
+        h = h.min(s * tick.px);
+    }
+    h.min(tag.n) - tk
 }
 
 /// Границы сделок минуты `t` в `ticks` суток (по времени).
@@ -214,6 +247,12 @@ pub fn signals_for_coin(
             },
         );
         ctrs[g[0]].diag.add(&diag);
+        // TK-832: счётчики закола — свойство группы (состояние уровня общее), каждому заданию группы — свою копию (без сигналов, их ведёт задание)
+        if cfgs[0].sw != 0 {
+            for &j in &g[1..] {
+                ctrs[j].diag.sw[..10].copy_from_slice(&diag.sw[..10]);
+            }
+        }
         for ((&j, cs), f) in g.iter().zip(outs_g).zip(fg) {
             cands[j] = cs;
             for (a, b) in ctrs[j].fg.iter_mut().zip(f) {
@@ -266,7 +305,23 @@ pub fn signals_for_coin(
             } else {
                 c.lx
             };
-            let hit = if lx != 0 {
+            // TK-832 (`swb`, PS-1136): сигнал рождённого уровня — первая сделка минуты пробоя не ближе `E + допуск`; зоны и расстояния нет
+            let mut swt = c.sw;
+            let hit = if c.sw.brk != 0 {
+                let tk = if cfg.lv.bt {
+                    sym.tick_at(c.t as usize, true)
+                } else {
+                    sym.tick()
+                };
+                let thr = c.lp + pierce_tol(tk, c.lp);
+                first_break(&ticks, from, to, side.s(), thr).map(|k| {
+                    if c.sw.brk == 1 {
+                        swt.stop =
+                            swb_stop(sym, &ticks, (from, k, c.t as usize), side.s(), &c.sw, tk);
+                    }
+                    (k, 0)
+                })
+            } else if lx != 0 {
                 first_line_signal(&ticks, from, to, side.s(), c.lp, lx)
             } else {
                 first_signal(&ticks, from, to, side.s(), c.lp, dmax, cfg.color)
@@ -274,6 +329,7 @@ pub fn signals_for_coin(
             if let Some((k, dist)) = hit {
                 let mut ws = false;
                 if lx == 0
+                    && c.sw.brk == 0
                     && cfg.ap != 0
                     && came_from_above(src, &sym.name, day, &ticks, k, side.s(), (c.lp, dmax))
                 {
@@ -298,12 +354,16 @@ pub fn signals_for_coin(
                     ws,
                     nxt: crate::breakout::levels::next_px(lev_j, side.s(), c.lp, c.t as usize),
                     lx,
-                    zone: if lx == 0 { dmax } else { 0 },
+                    zone: if lx == 0 && c.sw.brk == 0 { dmax } else { 0 },
                     pa: if lx != 0 { c.pa } else { 0 },
                     lv,
                     lv_n,
+                    sw: swt,
                 });
                 ctrs[j].signals[half_of_day(day)] += 1;
+                if c.sw.case != 0 {
+                    ctrs[j].diag.sw[10] += 1;
+                }
             }
         }
     }
