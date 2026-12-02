@@ -1,0 +1,205 @@
+# TK-836: exceptions of tools/translate_check.py. path<TAB>category<TAB>token<TAB>reason. One line removes ONE occurrence of the token from the difference lists.
+AGENTS.md	numbers	151	language rule В-248 replaces В-151 (added sentence)
+AGENTS.md	numbers	248	language rule В-248 (added sentence)
+AGENTS.md	numbers	4	п. 4 in the language rule (added sentence)
+AGENTS.md	ids	В-151	language rule (added sentence)
+AGENTS.md	ids	В-248	language rule (added sentence)
+AGENTS.md	ids	п.4	language rule (added sentence)
+AGENTS.md	code	.claude/**	language rule lists the covered trees
+AGENTS.md	code	AGENTS.md	language rule lists the covered trees
+AGENTS.md	code	kb/**	language rule lists the covered trees
+AGENTS.md	residual	ФК «Викинг»	proper name kept verbatim
+AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread titles, kept verbatim (п. 17)
+.claude/preferences.md	numbers	151	п. 16: language rule В-248 replaces В-151 (added sentence)
+.claude/preferences.md	numbers	248	п. 16: language rule В-248 (added sentence)
+.claude/preferences.md	numbers	4	п. 16: «п. 4» in the language rule (added sentence)
+.claude/preferences.md	ids	В-151	п. 16 language rule (added sentence)
+.claude/preferences.md	ids	В-248	п. 16 language rule (added sentence)
+.claude/preferences.md	ids	п.4	п. 16 language rule (added sentence)
+.claude/preferences.md	quotes	Ожидание	п. 33: heading of docs/COMMANDS.md translated: «Waiting»
+.claude/preferences.md	quotes	Слабые места	п. 45: card section name translated: «Weak points»
+.claude/preferences.md	quotes	ещё жду / в очереди / ещё идёт	п. 33: phrases forbidden for child threads (English reports) translated
+.claude/preferences.md	residual	role ∈ {коорд, исп, пров, чит, крит}	п. 17: role tokens of thread titles kept verbatim, glossed
+.claude/skills/poteto-mode/SKILL.md	numbers	248	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	numbers	4	п. 4 in the language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	ids	В-248	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	ids	п.4	language rule (changed sentence)
+.claude/skills/poteto-mode/SKILL.md	residual	Verifiers (пров)	role token of thread titles kept verbatim
+.claude/skills/poteto-mode/references/bb-runtime.md	quotes	Машины	AGENTS.md heading translated: «Machines»
+.claude/skills/poteto-mode/references/models.md	code	role: provider model level	line-format code span translated (was: роль: провайдер модель уровень)
+.claude/skills/poteto-mode/references/models.md	code	роль: провайдер модель уровень	line-format code span translated
+.claude/skills/alpha-research/SKILL.md	quotes	Отступления	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	Сожжено	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	да	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	дай одно число	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	края нет	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	лучший вариант — X	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	направление отработано	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	нет	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	нижняя граница разницы по суткам ≥ −$X в каждом месяце	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	отскок от стены — альфа	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	поиск / проверка	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	проверено на старых данных	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	что есть / что считаем нового / стоимость	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/templates/review.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	да	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	дней до перехая	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	как конфиг стратегии	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	края нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	лучше по KPI	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	максимум счёта → новый максимум	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	нет	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	опровергнуто	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	подтверждено, если …; опровергнуто, если …; иначе — не ясно	template phrase translated
+.claude/skills/alpha-research/templates/protocol.md	quotes	поиск по шуму	template phrase translated
+kb/README.md	code	```markdown\n---\nid: TK-625\ntype: task\nstatus: done\ntitle: "Короткий заголовок"\ndate: 2026-11-20\nlinks: [P-42, docs/findings/отчёт.md]\nsupersedes: []\n---\nТело — Markdown. Ссылка на карточку в тексте: [	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new decision В-162 "В-162 — суть в одну строку"	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new task TK-630 "заголовок"	README examples, headings and phrases translated
+kb/README.md	code	```markdown\n---\nid: TK-625\ntype: task\nstatus: done\ntitle: "A short title"\ndate: 2026-11-20\nlinks: [P-42, docs/findings/report.md]\nsupersedes: []\n---\nThe body is Markdown. A link to a card in the text:	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new decision В-162 "В-162 — the essence in one line"	README examples, headings and phrases translated
+kb/README.md	code	python tools/kb.py new task TK-630 "title"	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Дальше	README examples, headings and phrases translated
+kb/README.md	quotes	Заменяет	README examples, headings and phrases translated
+kb/README.md	quotes	Заменяет	README examples, headings and phrases translated
+kb/README.md	quotes	Слово владельца	README examples, headings and phrases translated
+kb/README.md	quotes	Состояние	README examples, headings and phrases translated
+kb/README.md	quotes	Состояние	README examples, headings and phrases translated
+kb/README.md	quotes	Суть	README examples, headings and phrases translated
+kb/README.md	quotes	Частично заменена В-N	README examples, headings and phrases translated
+kb/README.md	quotes	в части …	README examples, headings and phrases translated
+kb/README.md	quotes	свалка	README examples, headings and phrases translated
+kb/README.md	quotes	Partially superseded by В-N	README examples, headings and phrases translated
+kb/README.md	residual	ё = е	the Cyrillic letters are the subject of the sentence
+kb/_templates/default.md	links	[[docs/findings/имя.md]]	example file name in a template translated
+kb/_templates/default.md	links	[[docs/findings/name.md]]	example file name in a template translated
+kb/_templates/task.md	links	[[docs/findings/имя.md]]	example file name in a template translated
+kb/_templates/task.md	links	[[docs/findings/name.md]]	example file name in a template translated
+docs/research/CHRONICLE.md	code	add --title "…" --kind verdict --task TK-NNN --project П-NN --verdict "не работает" --usd -120 --trades 431 --sharpe -0.8 [--same-data] --body-file отчёт.txt --link "P-42 §13.37" --link 76ffc4d14 --li	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	add … --metric "side=long; cell=L_n24; uni=h775; win=01.07–13.11; trades=181; usd=294.31; sharpe=5.11; verdict=не ясно; same_data=1; src=docs/research/freeze/x.json[@коммит][#место]"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	chron-full-ГГГГ-ММ-ДД.sqlite	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	find "<P>" [--project П-42] [--verdict …] [--kind …] [--since ГГГГ-ММ-ДД] [--until …] [--sections]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	import-md [пути] [--read-from путь=файл]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	list [фильтры]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	metrics [--entry L-N] [--project П-42] [--side short] [--uni h775] [--win …] [--cell подстрока] [--verdict …] [--min-trades 100] [--sort=-sharpe] [--coverage]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	protocol new P-43-тема "П-43. Заголовок"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	psec add P-42 --heading "13.38 … — записано ДД.ММ.ГГГГ ДО счёта" --body-file текст.md [--prereg] [--amends "P-42 §13.28"] [--after PS-N]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	psec flag PS-N --prereg 0\\|1 [--at ГГГГ-ММ-ДД] --reason "…"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	python tools/chron_rebuild_cmp.py <P> [--fix "причина"]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	relink --from пары.tsv [--reason TK-NNN] [--dry-run]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	{ckey: строка}	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	{side, uni, win, ckey, bin, cell (подпись), trades, usd (Σ $ на ставку 500 $), mean_usd, sharpe, extra (прочие числа: метрики В-169, сделки по окнам…), src, src_ptr}	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	ключ=значение	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	ключ=значение	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	ключ=число	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	--section	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	add --title "…" --kind verdict --task TK-NNN --project П-NN --verdict "не работает" --usd -120 --trades 431 --sharpe -0.8 [--same-data] --body-file report.txt --link "P-42 §13.37" --link 76ffc4d14 --l	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	add … --metric "side=long; cell=L_n24; uni=h775; win=01.07–13.11; trades=181; usd=294.31; sharpe=5.11; verdict=не ясно; same_data=1; src=docs/research/freeze/x.json[@commit][#place]"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	chron-full-YYYY-MM-DD.sqlite	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	find "<P>" [--project П-42] [--verdict …] [--kind …] [--since YYYY-MM-DD] [--until …] [--sections]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	import-md [paths] [--read-from path=file]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	key=number	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	key=value	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	key=value	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	list [filters]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	metrics [--entry L-N] [--project П-42] [--side short] [--uni h775] [--win …] [--cell substring] [--verdict …] [--min-trades 100] [--sort=-sharpe] [--coverage]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	protocol new P-43-topic "П-43. Heading"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	psec add P-42 --heading "13.38 … — записано DD.MM.YYYY ДО счёта" --body-file text.md [--prereg] [--amends "P-42 §13.28"] [--after PS-N]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	psec flag PS-N --prereg 0\\|1 [--at YYYY-MM-DD] --reason "…"	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	python tools/chron_rebuild_cmp.py <P> [--fix "reason"]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	relink --from pairs.tsv [--reason TK-NNN] [--dry-run]	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	{ckey: row}	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	code	{side, uni, win, ckey, bin, cell (caption), trades, usd (Σ $ per $500 stake), mean_usd, sharpe, extra (other numbers: the metrics of В-169, trades by windows…), src, src_ptr}	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до / после входа / выхода	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	до счёта	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	ключ ek	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	ключ число	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	ключ=значение	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	сначала lookup, потом счёт	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	старый путь → новый	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	старый → новый	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	quotes	старый<TAB>новый	metavariables / labels / phrases translated (verbatim data values kept)
+docs/research/CHRONICLE.md	residual	работает / не работает / не ясно / описательно	stored verdict values (Russian in the DB), glossed
+docs/research/CHRONICLE.md	residual	decision В / S	the letters of the decision series В / S
+docs/research/CHRONICLE.md	residual	ё = е	the Cyrillic letters are the subject of the sentence
+docs/research/CHRONICLE.md	residual	Сигнал и фильтры (Signal and filters)	stored section names (Russian values of rec_section), glossed
+docs/COMMANDS.md	numbers	30	gloss «30 дней» (30 days) of the tab name
+docs/COMMANDS.md	residual	(а) / (б)	Cyrillic item labels of §13.14 (ids)
+docs/COMMANDS.md	residual	cycle Д3	cycle id Д3 (Cyrillic letter of an id)
+docs/COMMANDS.md	residual	нагрузим под 90 % софию	owner's words verbatim
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	<P> ключ=значение …	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[max(постановка, t − fk), t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[Раздел]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[постановка, t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	alpha breakout grid --cache … --trades … --graph graph.json --levels levels384.txt --seg lo:hi [--seg …] --out <P> [--dump клетки.txt]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ban@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	bash tools/srv-wait.sh unit:<P> [минут]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	consumed@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	env:ALPHA_X=значение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	file:<P> [минут]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pb@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pk@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pp@мс	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	tr -d '\n'	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ключ = значение  # пояснение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ключ=значение	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень + допуск прокола	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − d	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − tau	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	уровень − допуск прокола	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	<P> key=value …	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[Section]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[max(placement, t − fk), t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	[placement, t)	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	\\n	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	alpha breakout grid --cache … --trades … --graph graph.json --levels levels384.txt --seg lo:hi [--seg …] --out <P> [--dump cells.txt]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	ban@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	bash tools/srv-wait.sh unit:<P> [minutes]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	consumed@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	env:ALPHA_X=value	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	file:<P> [minutes]	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	key = value  # comment	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	key=value	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level + the pierce tolerance	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − d	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − tau	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	level − the pierce tolerance	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pb@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pk@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	pp@ms	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	code	tr -d '\\n'	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	Грабли	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	байт в байт	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	включён	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	данные как на бирже	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	закрытие за ценой	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	заметившего	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	лучший: P=…, readahead=… КБ	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	мелкого	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	новее запроса	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пивот → пробой → второй пивот	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	последней	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	правим код → смотрим сделки	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пробитый остаётся внутренним членом	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	пробой +  	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	псевдо-стена	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	резкий подход	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	сделки байт в байт	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	срока после старых уровней	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+docs/COMMANDS.md	quotes	уходим от среднего	page / UI names, program output, owner's words kept verbatim; metavariables and file names inside code spans translated; two-character text backslash-n restored
+.claude/preferences.md	numbers	02.12.2026	п. 45: added clause naming the date of the heading change (В-248)

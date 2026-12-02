@@ -1,23 +1,23 @@
-# <Тема>: отчёт по П-<NN> (<YYYY-MM-DD>)
+# <Topic>: report on П-<NN> (<YYYY-MM-DD>)
 
-**Вердикт одной строкой:** подтверждено | опровергнуто | не ясно — <главное число с интервалом>.
+**Verdict in one line:** confirmed | refuted | unclear — <the main number with an interval>.
 
-## Протокол
-Ссылка на `docs/research/P-<NN>-….md`, дата утверждения, правило вердикта дословно.
+## Protocol
+A link to `docs/research/P-<NN>-….md`, the approval date, the verdict rule verbatim.
 
-## Данные
-Что прочитано (эпохи, даты, пул), суток и эффективных наблюдений по месяцам.
+## Data
+What was read (epochs, dates, pool), days and effective observations by month.
 
-## Замер
-Таблица по месяцам отдельно: главная метрика ± интервал, число испытаний, DSR/PBO при переборе.
-Измерение и толкование — раздельно: здесь только числа.
+## Measurement
+A table by months separately: the main metric ± interval, the number of trials, DSR/PBO when searching.
+Measurement and interpretation are separate: here only numbers.
 
-## Отступления
-Из протокола §12 и что они меняют в выводе.
+## Deviations
+From protocol §12 and what they change in the conclusion.
 
-## Вердикт
-Правило → результат → решение (что делаем дальше). Если правило теперь кажется неверным —
-сказать прямо, порог не двигать.
+## Verdict
+The rule → the result → the decision (what we do next). If the rule now seems wrong —
+say so plainly, do not move the threshold.
 
-## Смысл (толкование)
-Помечено как толкование. Что это значит для бота, какие идеи — в `HYPOTHESES.md`.
+## Meaning (interpretation)
+Marked as interpretation. What it means for the bot, which ideas — in `HYPOTHESES.md`.

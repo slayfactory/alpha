@@ -1,29 +1,29 @@
-# Проверка Судьи: П-<NN> <протокол | отчёт <файл>> (<YYYY-MM-DD>)
+# The Judge's check: П-<NN> <protocol | report <file>> (<YYYY-MM-DD>)
 
-**Итог:** принято | вернуть — <одна строка>.
+**Result:** accepted | return — <one line>.
 
-## Что проверено
-Файлы (протокол, отчёт, сырьё на Steam Deck — пути), что пересчитано самостоятельно.
+## What was checked
+Files (protocol, report, raw data on the Steam Deck — paths), what was recomputed independently.
 
-## Пункты договора (В-156)
-| пункт договора | да / нет | на чём проверено (свой счёт / клик по живой странице / сверка файла) |
+## Contract items (В-156)
+| contract item | yes / no | checked by what (own run / a click on the live page / a file reconciliation) |
 |---|---|---|
 
-## Ворота навыка
-| ворота | да / нет | замечание |
+## Skill gates
+| gate | yes / no | remark |
 |---|---|---|
-| записано до исходов (пороги, правило вердикта, бюджет испытаний) | | |
-| конфиг вариантов (§5, В-129): все варианты, все столбцы, значения сверены с формами/наборами прогона, «нет» где нет | | |
-| решение — по августу и сентябрю отдельно; свежие сутки в решении не участвуют (В-115) | | |
-| метод сверен с полным прогоном до чисел | | |
-| месяцы отдельно; интервалы; вывод по правилу R2 (П-02 §12, Судья `b39d9c5`), не по эфф. N | | |
-| поправка на перебор (Холм/DSR) по всему семейству проверок | | |
-| отступления записаны и учтены в выводе | | |
-| вывод не сильнее замера | | |
+| written before the outcomes (thresholds, verdict rule, trial budget) | | |
+| config of variants (§5, В-129): all variants, all columns, values reconciled with the shapes/sets of the run, «no» where there is none | | |
+| the decision — by August and September separately; fresh days do not take part in the decision (В-115) | | |
+| the method reconciled with a full run before the numbers | | |
+| months separately; intervals; the conclusion by rule R2 (П-02 §12, the Judge `b39d9c5`), not by effective N | | |
+| correction for search (Holm/DSR) over the whole family of checks | | |
+| deviations recorded and taken into account in the conclusion | | |
+| the conclusion is not stronger than the measurement | | |
 
-## Пересчёт ключевых чисел
-| число в отчёте | моё | совпало? |
+## Recomputation of key numbers
+| number in the report | mine | matched? |
 |---|---|---|
 
-## Вернуть (если есть)
+## Return (if any)
 1. …
