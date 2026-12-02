@@ -809,7 +809,7 @@ impl Pos {
             return Some(ExitKind::TimeExit);
         }
         // TK-834 (`xc` & 1): сделка стороны выхода возврат не запускает и выдержку `rs` не начинает и не сбрасывает
-        if self.rt_d > 0 && !(self.xc & 1 != 0 && !self.opp) {
+        if self.rt_d > 0 && (self.xc & 1 == 0 || self.opp) {
             if p <= self.lp - self.rt_dist() {
                 if self.below_since == NONE_MS {
                     self.below_since = ms;
