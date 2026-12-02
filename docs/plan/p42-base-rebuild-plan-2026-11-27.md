@@ -88,8 +88,8 @@ A conclusion from the code, not from a run: **the profit aspect of a trade is me
 | August | +374.4 | 536 | 0.70 | 12.08 |
 | September | +245.1 | 442 | 0.56 | 8.17 |
 | October | +294.2 | 470 | 0.63 | 9.49 |
-| 1–13.11 | +92,2 | 208 | 0,44 | 7,09 |
-| 14–24.11 | −59,2 | 169 | −0,35 | −5,38 |
+| 1–13.11 | +92.2 | 208 | 0.44 | 7.09 |
+| 14–24.11 | −59.2 | 169 | −0.35 | −5.38 |
 
 - The line did not see February–June during selection: +999.6 $, 5 months of 5 positive.
 - S1 daily results over 01.02–13.11: mean 8.25 $, σ 20.12 $.
