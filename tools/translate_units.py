@@ -4,6 +4,7 @@
   python tools/translate_units.py extract <paths...> --out units.jsonl [--kinds md,code]
   python tools/translate_units.py apply units.jsonl translated.jsonl [--dry-run] [--refused refused.jsonl] [--exceptions-out FILE]
   python tools/translate_units.py residual <paths...>
+  (translated.jsonl: {"id", "text"} lines; translated.txt: blocks `@@@ <n>` + text, n = 1-based position in units.jsonl)
 
 extract  Markdown: unit = paragraph / list item / heading / blockquote line / one table row / `title:` of the front matter /
          a `#` comment line inside a fenced shell block. Code (.rs .py .sh): unit = a block of consecutive comment lines or one
@@ -42,6 +43,8 @@ SHELL_FENCE = {'', 'bash', 'sh', 'shell', 'console', 'zsh', 'text', 'txt'}
 SYMBOLS = '→≥≤±×≈Σ'
 # identifier-like tokens: they must survive the translation at least as often as in the source
 IDENT = re.compile(r'[^\sА-Яа-яЁё]*(?:_|::|=|\(\)|[a-z][A-Z]|\b[A-Z][A-Z0-9]+\b)[^\sА-Яа-яЁё]*')
+CRLF = chr(13) + chr(10)
+LF = chr(10)
 TRIM = '.,;:!?"\'«»—–*()[]{}<>'
 
 
@@ -547,7 +550,7 @@ def apply_units(units, translated, dry=False):
             if diff:
                 refused.append((u, 'protected: ' + '; '.join(diff[:4])))
                 continue
-            if not u.get('owner'):
+            if not u.get('owner') and path.endswith('.md'):
                 for q in lost_quotes(u['text'], new):
                     quote_exc.append((path, q))
             edits.append((s, e, r))
@@ -606,6 +609,26 @@ def cmd_residual(paths):
     return 0
 
 
+def load_translated(units, path):
+    """{id: text}. *.jsonl: lines {"id", "text"}. *.txt: blocks `@@@ <n>` (n = 1-based position of the unit in the units
+    file) followed by the translated text; the text may span several lines."""
+    translated = {}
+    with open(path, encoding='utf-8') as f:
+        raw = f.read().replace(CRLF, LF)
+    if path.endswith('.txt'):
+        parts = re.split(r'(?m)^@@@ (\d+)[ \t]*$\n?', raw)
+        for k in range(1, len(parts) - 1, 2):
+            n = int(parts[k])
+            if 1 <= n <= len(units):
+                translated[units[n - 1]['id']] = parts[k + 1].rstrip(LF)
+        return translated
+    for x in raw.split(LF):
+        if x.strip():
+            d = json.loads(x)
+            translated[d['id']] = d['text']
+    return translated
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -633,11 +656,7 @@ def main(argv):
         return 0
     if args.cmd == 'apply':
         units = [json.loads(x) for x in open(args.units, encoding='utf-8') if x.strip()]
-        translated = {}
-        for x in open(args.translated, encoding='utf-8'):
-            if x.strip():
-                d = json.loads(x)
-                translated[d['id']] = d['text']
+        translated = load_translated(units, args.translated)
         done, refused, quote_exc = apply_units(units, translated, args.dry_run)
         print(f'{"would apply" if args.dry_run else "applied"} {done}, refused {len(refused)}')
         for u, why in refused:

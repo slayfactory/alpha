@@ -2,28 +2,28 @@
 id: srv
 type: machine
 status: running
-title: "srv 5.231.25.224 — счёт, закачка, коллекторы G-022, сборки, страницы"
+title: "srv 5.231.25.224 — runs, downloads, G-022 collectors, builds, pages"
 date: 2026-11-20
 links: [srv-pages, srv-no-pkill, docs/COMMANDS.md, sofia, storage-box, srv-offload, G-022, page-8088-health, page-8090-ml, page-8091-kb]
 supersedes: []
 ---
 
-## Что это
+## What this is
 
-Debian 13, 8 vCPU, 62 ГБ ОЗУ, NVMe 394 ГБ. Счёт, закачка, коллекторы G-022 (`/data/bnws`, `/data/bbws`, метрики `/data/health/<биржа>.json`), сборки.
+Debian 13, 8 vCPU, 62 GB RAM, NVMe 394 GB. Runs, downloads, G-022 collectors (`/data/bnws`, `/data/bbws`, metrics `/data/health/<биржа>.json`), builds.
 
-## Вход
+## Access
 
-ssh с ПК владельца — всегда с `-i` и `-o UserKnownHostsFile=…` (кириллица в HOME): `ssh -i /c/Users/Георгий/.ssh/id_rsa -o UserKnownHostsFile=/c/Users/Георгий/.ssh/known_hosts root@5.231.25.224`.
+ssh from the owner's PC — always with `-i` and `-o UserKnownHostsFile=…` (Cyrillic in HOME): `ssh -i /c/Users/Георгий/.ssh/id_rsa -o UserKnownHostsFile=/c/Users/Георгий/.ssh/known_hosts root@5.231.25.224`.
 
-## Порты страниц
+## Page ports
 
-8088 — здоровье коллекторов, 8090 — страница П-42, 8091 — эта база (`kb-page`). Как они поднимаются — [[srv-pages]].
+8088 — collector health, 8090 — the П-42 page, 8091 — this database (`kb-page`). How they are brought up — [[srv-pages]].
 
-## Грабли
+## Pitfalls
 
-- Никаких `pkill` / `killall` по имени — [[srv-no-pkill]].
-- `find` / `du` по большим каталогам — только внутри `systemd-run`: оборванная ssh-сессия оставляет их жить.
-- Склад тиков `/data/p42-tk599/tick-store` доказан — не сверять повторно.
+- No `pkill` / `killall` by name — [[srv-no-pkill]].
+- `find` / `du` over big directories — only inside `systemd-run`: a dropped ssh session leaves them running.
+- The tick store `/data/p42-tk599/tick-store` is proven — do not re-verify.
 
-Команды и ранбуки — [[docs/COMMANDS.md]].
+Commands and runbooks — [[docs/COMMANDS.md]].
