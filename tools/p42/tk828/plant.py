@@ -40,6 +40,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--ks", default="0.5,1,2")
+    ap.add_argument("--qa", type=float, default=0.8)
+    ap.add_argument("--tag", default="t1")
     a = ap.parse_args()
     ks = [float(x) for x in a.ks.split(",")]
     os.makedirs(a.out, exist_ok=True)
@@ -62,12 +64,12 @@ def main():
     fa, fb = ok[0], ok[-1]
     va = pc.cast(t.column(fa), pa.float64()).to_numpy(zero_copy_only=False)
     vb = pc.cast(t.column(fb), pa.float64()).to_numpy(zero_copy_only=False)
-    qa, qb = float(np.quantile(va, 0.8)), float(np.quantile(vb, 0.5))
+    qa, qb = float(np.quantile(va, a.qa)), float(np.quantile(vb, 0.5))
     g = (va >= qa) & (vb <= qb)
     win = np.asarray(pc.cast(t.column("win"), pa.string()).to_numpy(zero_copy_only=False), dtype=object)
     rid = t.column("row_id").to_numpy().astype(np.int64)
     gdf = pd.DataFrame({"win": win, "row_id": rid, "g": g})
-    gdf.to_parquet(os.path.join(a.out, "g-short.parquet"), index=False)
+    gdf.to_parquet(os.path.join(a.out, "g-short.parquet" if a.tag == "t1" else "g-%s.parquet" % a.tag), index=False)
     y_has = pc.fill_null(pc.cast(t.column("y_has"), pa.bool_()), False).to_numpy(zero_copy_only=False)
 
     # n_acc(G) by the work's own replica
@@ -93,7 +95,7 @@ def main():
     tr = R.run_line(c, pos)
     n_acc, oracle_sum = int(len(tr["net"])), float(tr["net"].sum())
     e1 = float(json.load(open(TABLES))["lines"]["S_base"]["total"]["sum"])
-    info = dict(src=SRC, src_sha256=src_sha, feature_a=fa, feature_b=fb, q80_a=qa, q50_b=qb, eligible_features=len(ok), rows=int(len(g)), g_rows=int(g.sum()),
+    info = dict(tag=a.tag, qa_level=a.qa, src=SRC, src_sha256=src_sha, feature_a=fa, feature_b=fb, q80_a=qa, q50_b=qb, eligible_features=len(ok), rows=int(len(g)), g_rows=int(g.sum()),
                 g_share=float(g.mean()), g_labeled=int((g & y_has).sum()), eval_labeled_rows=int(len(d)), eval_g_rows=int(len(pos)), n_acc=n_acc,
                 oracle_sum_before=oracle_sum, e1=e1, mean_y_net_labeled=float(np.nanmean(pc.cast(t.column("y_net"), pa.float64()).to_numpy(zero_copy_only=False)[y_has])),
                 report_sha256=sha(os.path.join(CODE, "tk671_report.py")), fit_sha256=sha(os.path.join(CODE, "tk671_fit.py")), plants={})
@@ -106,7 +108,7 @@ def main():
         y2[m] = y2[m] + delta
         arr = pa.array(y2, type=pa.float64(), mask=np.isnan(y2)).cast(t.schema.field("y_net").type)
         t2 = t.set_column(yi, t.schema.field("y_net"), arr)
-        kd = os.path.join(a.out, "t1-k%g" % k, "data")
+        kd = os.path.join(a.out, "%s-k%g" % (a.tag, k), "data")
         os.makedirs(kd, exist_ok=True)
         pq.write_table(t2, os.path.join(kd, "short.parquet"), compression="zstd")
         lp = os.path.join(kd, "long.parquet")
@@ -114,7 +116,7 @@ def main():
             os.symlink(LONG, lp)
         info["plants"]["%g" % k] = dict(delta=delta, oracle_gain=delta * n_acc, oracle_sum_after=oracle_sum + delta * n_acc)
         del t2, y2
-    json.dump(info, open(os.path.join(a.out, "plant.json"), "w"), indent=1)
+    json.dump(info, open(os.path.join(a.out, "plant.json" if a.tag == "t1" else "plant-%s.json" % a.tag), "w"), indent=1)
     print(json.dumps(info, indent=1))
 
 
