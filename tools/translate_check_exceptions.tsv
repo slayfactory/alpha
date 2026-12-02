@@ -41,3 +41,4 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/skills/alpha-research/SKILL.md	quotes	поиск / проверка	report / doc phrase translated (not an owner quote)
 .claude/skills/alpha-research/SKILL.md	quotes	проверено на старых данных	report / doc phrase translated (not an owner quote)
 .claude/skills/alpha-research/SKILL.md	quotes	что есть / что считаем нового / стоимость	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/templates/review.md	quotes	нет	template phrase translated
