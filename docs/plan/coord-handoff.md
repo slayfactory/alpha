@@ -2,7 +2,15 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 03.12 02:12 (clock `date`) — STATE (READ FIRST; the 01:58 «do at once» list below is DONE)
+## 03.12 02:16 (clock `date`) — UPDATE after the coordinator's clear (read first, then 02:12 — it stays valid)
+
+OWNER 02:13 (verbatim): «продолжай»; «и расскажи что нам даст градиентный бустинг и что это такое только простыми словами» — answered in chat (what it is, the two questions, the limits: visible effect from ≈ +150 $ over R2's +163,66 $, random picks −1,39 $ per trade; verdict estimate 05:00–05:30).
+DONE: commit `da229d509` (TK-837, one line of `tools/bb_ctx_watchdog.py`) cherry-picked to master as 911c1c52d, pushed — the queue item is closed. Verifier brief for TK-846 is WRITTEN: `brief-tk846-rev.md` in the thread storage (put the SHA instead of `<SHA>` at launch).
+WAITING: the coordinator holds a background `bb thread wait thr_xkkwwzasuv --status idle` (2 h, poll 60 s) — it wakes the coordinator when the executor goes idle (report OR a clear request: check `bb thread show` + the card «State» first).
+CI: the runs of 811a7336f and 77e812005 were cancelled by the next pushes; Quality + GC of 911c1c52d in progress at 02:15 — the only full run of the TK-845 merge, do NOT push to master until it ends (`gh run list --branch master --limit 4`); this handoff commit is local until then.
+Queue left behind the study: TK-838 only.
+
+## 03.12 02:12 (clock `date`) — STATE (the 01:58 «do at once» list below is DONE)
 
 DONE 02:00–02:11 (owner 02:00, verbatim: «а почему ниче не работает?» — the coordinator had stopped at its context limit instead of delegating; fixed at once): TK-845 merged 811a7336f + tag `archive/bb/tk-845-gbm-pilot-v1-thr_s3apk6htiw`; amendment **PS-1143** filed (`--prereg --amends PS-1142`, body `ps-tk844-amend.md` in the thread storage): K = 100, m = 2, embargo 128,4 h, working library CatBoost (learning_rate 0,05, depth 6; the repeat library LightGBM only after a positive), engine md5 bfb26054d217f921614103ce44b21eec, `lat` = 200, dropped columns, the feature-list RULE. Weak point of PS-1143: its line «Count reported by the build: 108 columns» came from a grep of the card and is not verified — the rule governs, the verifier of TK-846 checks the list file against the rule.
 RUNNING (1 child): `thr_xkkwwzasuv` «исп · TK-846 · gbm-fits · v1» (Sonnet 5.5 xhigh, own worktree, started 02:11, 150 min → 04:41; brief `brief-tk846-exec.md`): 240 fits in parallel on srv, pipeline gates, tests, engine readings, five exclusive outcomes, causes, card `kb/task/TK-846.md`, chronicle verdicts. It WILL ask for a clear at its context limit: `bb thread stop` → `bb thread clear` → `bb thread tell` «cleared; read `brief-tk846-exec.md` whole, then your card TK-846 «State», continue».
