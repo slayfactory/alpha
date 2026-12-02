@@ -10,6 +10,8 @@ THE AUDIT «EXECUTIONER» (В-240) IS CLOSED: all four tails done, no child thre
 - THE AUDIT SUMMARY was told to the owner in chat at ≈ 20:25 (source: `audit-digest.md` in the coordinator's thread storage + the TK-828 card). Open questions put to the owner there: one more pass on `rns=300` (W4), a new round of models, what comes after the audit. Until the owner answers none of the three is launched.
 - CI of master: check `gh run list --branch master --limit 6` after the 9284e65af push (7c9874060: Quality green, GC was in progress at 20:10).
 
+RUNNING (1 child): `thr_jqrfm44xm2` «исп · TK-838 · chronicle-to-english · v1» (Sonnet xhigh, own worktree, started 20:17, 75 min; brief `brief-tk838-exec-v2.md` = the old `brief-tk838-exec.md` + narrowed scope: the tr mechanism + the chronicle records of `data/translate/used.tsv` kind `chron` opened by 3+ sessions, rule В-251, DB backup before the first write). After its report: read the diff of `tools/chron.py` and the DB change yourself → verifier Opus «пров · TK-838 · chronicle-to-english · v1» → merge → tag → stop. Item (c) below is THIS thread — do not launch it twice.
+
 NEXT without the owner (one translation unit at a time, В-250; the rule В-251 «numbers are not touched» goes into every translation brief): (c) the chronicle unit — brief `brief-tk838-exec.md` in the thread storage, to be narrowed to the tr mechanism + the 50 records opened by 3+ sessions (`data/translate/used.tsv`, kind `chron`), executor Sonnet xhigh → verifier Opus → merge; then the commit `da229d509` of the stopped TK-837 branch (look at the diff first). (d) The TK-835 measurement on forward days (first complete day exists) — observation only (В-115).
 
 ## 02.12 20:02 — older state
