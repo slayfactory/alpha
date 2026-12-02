@@ -15,6 +15,8 @@ Compared as multisets, original vs translation, every difference printed, exit 1
   structure    counts of heading / bullet / numbered / table / quote / fence lines
 Residual Russian prose in the translation (Cyrillic outside code, ids, paths, links and «…» quotes) is listed and
 fails too, unless --allow-residual.
+Category `residual_token` (whole token, not a substring): a residual line is excused when EVERY Cyrillic token left in it
+(`А`, `Э200`, `(а)` ...; trailing punctuation and, for upper-case labels, brackets are ignored) is listed for the file.
 Exceptions: tools/translate_check_exceptions.tsv, tab-separated `path<TAB>category<TAB>token<TAB>reason`; a line removes
 ONE occurrence of that token from the difference lists (either side). Every applied exception is printed.
 """
@@ -148,6 +150,28 @@ def residual(rest):
     return out
 
 
+def cyr_tokens(line):
+    """Whitespace tokens with Cyrillic that are left of a line after the quotes, ids, links and paths are cut out."""
+    s = QUOTE.sub(' ', line)
+    for rx in (ID, PLACEHOLDER, WIKI, URL, PATH):
+        s = rx.sub(' ', s)
+    s = re.sub(r'[/\\|]', ' ', s)  # `(б)/(в)`, an escaped table bar `А\|`
+    return re.findall(r'\S*[Ѐ-ӿ]\S*', s)
+
+
+def token_forms(tok):
+    """Forms a leftover token is compared with the `residual_token` exceptions in: trailing punctuation cut; an upper-case
+    label also without its brackets (`(А,` / `А)` -> `А`); a lower-case label keeps them (`(а)`), a bare `а` / `в` is a word."""
+    t = tok.strip('*').rstrip(',.:;')
+    while t[-1:] in (')', ']') and t.count(t[-1]) > t.count('(' if t[-1] == ')' else '['):
+        t = t[:-1]  # a closing bracket of the surrounding text
+    forms = {t}
+    u = t.lstrip('([').rstrip(')]')
+    if u and u[0].isupper():
+        forms.add(u)
+    return forms
+
+
 def unescape(t):
     return re.sub(r'\\(.)', lambda m: {'n': chr(10), 't': chr(9)}.get(m.group(1), m.group(1)), t)
 
@@ -205,6 +229,10 @@ def main(argv):
             if hit:
                 exc['residual'][hit[0]] -= 0  # a residual exception covers every line that holds the substring
                 print(f'  [residual] exception applied, line {i}: {hit[0]!r}')
+                continue
+            toks = cyr_tokens(line)
+            if toks and all(token_forms(t) & set(exc['residual_token']) for t in toks):
+                print(f'  [residual] token exception applied, line {i}: {sorted(set(toks))[:6]}')
                 continue
             bad += 1
             print(f'  [residual Russian] line {i}: {line[:160]}')
