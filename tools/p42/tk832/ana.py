@@ -8,9 +8,9 @@
 - depth bins beyond the whole setup (в): NATR 0–0.5, 0.5–1, 1–2, 2–4, >4; % 0–0.25, 0.25–0.5, 0.5–1, 1–2, >2;
   time beyond (all sweeps): 1–5, 6–15, 16–60 min;
 - metric: share of entries where X*(1-NATR) is hit before X*(1+NATR) within H (15/60/240 min, 'neither' = 0);
-  mean MFE / MAE in NATR at H; Δ to C1 of the same period and filter; 95 % CI: bootstrap over days (2000, seed 832).
+  mean MFE / MAE in NATR at H; Δ to C1 (table mech) and to C2 chance (table mech_c2, TK832_TAB=mech_c2) of the same period and filter; 95 % CI: bootstrap over days (2000, seed 832).
 """
-import json, sys, sqlite3, datetime as dt
+import json, sys, os, sqlite3, datetime as dt
 import numpy as np
 
 B0 = (dt.date(2026, 9, 25) - dt.date(1970, 1, 1)).days
@@ -42,8 +42,9 @@ def boot(days, vals, ref_days, ref_vals, reps=2000):
 def main():
     ev = list(rows(sys.argv[1]))
     db = sqlite3.connect(sys.argv[2])
-    db.execute("drop table if exists mech"); db.execute("drop table if exists counts")
-    db.execute("create table mech(per text, filt text, grp text, h int, n int, days int, p_cont real, d_c1 real, lo real, hi real, mfe real, mae real)")
+    T = os.environ.get("TK832_TAB", "mech"); REF = "C2" if T == "mech_c2" else "C1"
+    db.execute(f"drop table if exists {T}"); db.execute("drop table if exists counts")
+    db.execute(f"create table {T}(per text, filt text, grp text, h int, n int, days int, p_cont real, d_c1 real, lo real, hi real, mfe real, mae real)")
     db.execute("create table counts(per text, filt text, what text, n int)")
     for per in ("А", "Б"):
         for filt in ("natr>=0.4", "all"):
@@ -68,15 +69,15 @@ def main():
                 for lo_, hi_ in ((0, 5), (5, 15), (15, 60)):
                     groups[f"{key}·за сетапом мин {lo_ + 1}–{hi_}"] = [(e, e[key]) for e in S if key in e and lo_ < e["tb"] <= hi_]
             for hi, H in enumerate(HS):
-                c1 = [(e["day"], o[3 * hi]) for e, o in groups["C1"] if o[3 * hi] is not None and not np.isnan(o[3 * hi])]
+                c1 = [(e["day"], o[3 * hi]) for e, o in groups[REF] if o[3 * hi] is not None and not np.isnan(o[3 * hi])]
                 c1d = np.array([d for d, _ in c1]); c1v = np.array([float(v == 1) for _, v in c1])
                 for g, lst in groups.items():
                     L = [(e["day"], o[3 * hi], o[3 * hi + 1], o[3 * hi + 2]) for e, o in lst if o[3 * hi] is not None and not np.isnan(o[3 * hi])]
                     if not L:
-                        db.execute("insert into mech values(?,?,?,?,?,?,?,?,?,?,?,?)", (per, filt, g, H, 0, 0, None, None, None, None, None, None)); continue
+                        db.execute(f"insert into {T} values(?,?,?,?,?,?,?,?,?,?,?,?)", (per, filt, g, H, 0, 0, None, None, None, None, None, None)); continue
                     d = np.array([x[0] for x in L]); v = np.array([float(x[1] == 1) for x in L])
-                    lo, hi_ = boot(d, v, c1d, c1v) if g != "C1" and len(L) >= 5 else (np.nan, np.nan)
-                    db.execute("insert into mech values(?,?,?,?,?,?,?,?,?,?,?,?)", (per, filt, g, H, len(L), len(np.unique(d)), v.mean(), v.mean() - c1v.mean(), lo, hi_,
+                    lo, hi_ = boot(d, v, c1d, c1v) if g != REF and len(L) >= 5 else (np.nan, np.nan)
+                    db.execute(f"insert into {T} values(?,?,?,?,?,?,?,?,?,?,?,?)", (per, filt, g, H, len(L), len(np.unique(d)), v.mean(), v.mean() - c1v.mean(), lo, hi_,
                                                                                 np.mean([x[2] for x in L]), np.mean([x[3] for x in L])))
     db.commit()
 
