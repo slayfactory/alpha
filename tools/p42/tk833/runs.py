@@ -23,10 +23,12 @@ for v in ("l0", "l0p", "x0", "x0p", "l1", "x1", "x2", "x3", "l10", "l20", "l50",
 for ln in open("/data/p42-tk833/var.txt"):
     v = ln.split()[0]
     SRC[v if v not in SRC else v + "k"] = (R833, v)
+for ln in open("/data/p42-tk833/var-posthoc.txt"):  # post hoc (after the first reading): entry 1 / 2 / 3 ms with the exit on the trigger print
+    SRC[ln.split()[0]] = ("/data/p42-tk833/run2", ln.split()[0])
 PAIRS = [("x0", "l0"), ("a4x0", "base"), ("a200x0", "elat"), ("a200x0", "a200x50"), ("a200x0", "a200x200"), ("a4x0", "a4x1"), ("a4x0", "a4x2"), ("a4x0", "a4x3"),
          ("a4x0", "a4x10"), ("a4x0", "a4x50"), ("a4x0", "a4x200"), ("a4x0", "a10x0"), ("a10x0", "a20x0"), ("a20x0", "a50x0"), ("a50x0", "a100x0"), ("a100x0", "a200x0"),
          ("a10x0", "a200x0"), ("a4x0", "a200x0"), ("s4x0", "a4x0"), ("s4x4", "base"), ("s4x0", "s4x4"), ("base", "l3"), ("base", "l2"), ("a4x0p", "base_p1"), ("a200x0p", "elat_p1"),
-         ("l10", "a10x0"), ("l50", "a50x0")]
+         ("l10", "a10x0"), ("l50", "a50x0"), ("x0", "a1x0"), ("a1x0", "a2x0"), ("a2x0", "a3x0"), ("a3x0", "a4x0"), ("x0", "a4x0"), ("a1x0", "l1"), ("a2x0", "l2"), ("a3x0", "l3")]
 
 
 def load(tag):
