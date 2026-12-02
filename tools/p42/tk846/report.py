@@ -20,17 +20,23 @@ from lib846 import boot_sums, holm  # noqa: E402
 
 OUT = "/data/p42-tk846"
 ENG = sys.argv[1] if len(sys.argv) > 1 else f"{OUT}/engine"
-WINS = ["m04", "m05", "m06", "wa", "wb", "wc", "n1"]
+TAG = os.environ.get("TK846_TAG", "")  # smoke only: fake scores / dummy engine
+WINS = os.environ.get("TK846_WINS", "m04,m05,m06,wa,wb,wc,n1").split(",")
 WF = pd.date_range("2026-04-01", "2026-11-24").date
 NWF = len(WF)
 DPOS = {d: i for i, d in enumerate(WF)}
 A_DAYS = np.array([d <= dt.date(2026, 9, 24) for d in WF])
 X_B, XM_B = 149.0, 225.0  # PS-1142 item 3 (b)
-S1 = json.load(open(f"{OUT}/stage1_real.json"))
-S1.update({k: v for k, v in json.load(open(f"{OUT}/stage1_gates.json")).items() if k.startswith("gate_")})
+S1 = json.load(open(f"{OUT}/stage1_real{TAG}.json" if not TAG else f"{OUT}/stage1_all{TAG}.json"))
+if not TAG:
+    S1.update({k: v for k, v in json.load(open(f"{OUT}/stage1_gates.json")).items() if k.startswith("gate_")})
 X_A = json.load(open("/data/p42-tk845/ktable.json"))["chosen"]["X_usd_238d"]  # +2 935 $ (PS-1143)
 M = pd.read_pickle(f"{OUT}/meta.pkl")
 M["row"] = np.arange(len(M))
+_XL = open(f"{OUT}/xlist.txt").read().split()
+_X = np.load(f"{OUT}/X.npy", mmap_mode="r")
+for _c in ("pass_live", "pass_turn", "pass_window"):  # sens pass flags live in X, not in meta.pkl
+    M[_c] = np.asarray(_X[:, _XL.index(_c)])
 KEY = ["win", "sym", "level", "sig_ms"]
 RES = {}
 
@@ -133,9 +139,9 @@ def main():
             c["rej"] += np.array(sh.get("rej_[consumed,busy,coin_pause,global_pause,cap,no_outcome]", [0] * 6))
             for k in ("signals_total", "trades"):
                 c["signals" if k == "signals_total" else "trades"] += sh.get(k, 0)
-            fs = mj.get("filter") or sh.get("filter") or {}
-            for k in ("cands", "dropped", "no_key", "no_value"):
-                c[k] += fs.get(k, 0) if isinstance(fs, dict) else 0
+            fl = sh.get("filter_[cands,dropped,no_key,no_value]", [0, 0, 0, 0])
+            for k, x in zip(("cands", "dropped", "no_key", "no_value"), fl):
+                c[k] += x
         c["rej"] = c["rej"].tolist()
         ctr[i] = c
     RES["counters"] = ctr
@@ -178,7 +184,7 @@ def main():
     RES["concentration"] = {k: {kk: vv for kk, vv in c.items() if kk not in ("joined", "top10")} for k, c in (("b", cb), ("a_prime", ca))}
     # ---------------------------------------------------------------- causes (b)
     r2 = cells["r2_x2"].merge(M[KEY + ["row", "base_pass", "pass_live", "pass_turn", "pass_window", "sig_min_hour"]], on=KEY, how="left") if False else cells["r2_x2"]
-    dec = np.load(f"{OUT}/decisions.npz")
+    dec = np.load(f"{OUT}/decisions{TAG}.npz")
     r2m = cells["r2_x2"].merge(M[KEY + ["row"]], on=KEY, how="left")
     r2m["flagged"] = dec["flag_b"][r2m.row.values.astype(int)]
     r2m["hour"] = ((r2m.sig_ms + np.array([L.t0_ms(w) for w in r2m.win])) // 3600000 % 24).astype(int)
@@ -222,8 +228,8 @@ def main():
     RES["causes_a"] = ca_
     # simulation vs engine gap for the model's picks (a'): printed next to the cap simulation
     RES["a_sim_vs_engine"] = {"cap_simulation_sum": S1["a"]["a100"]["model_sum"], "engine_sum": lines["a_x2"]["all"]["sum_usd"], "gap": S1["a"]["a100"]["model_sum"] - lines["a_x2"]["all"]["sum_usd"]}
-    json.dump(RES, open(f"{OUT}/stage3.json", "w"), indent=1, default=str)
-    db = sqlite3.connect(f"{OUT}/tk846.sqlite")
+    json.dump(RES, open(f"{OUT}/stage3{TAG}.json", "w"), indent=1, default=str)
+    db = sqlite3.connect(f"{OUT}/tk846{TAG}.sqlite")
     rows = []
     for i, d in lines.items():
         for per in ("all", "A", "B"):
