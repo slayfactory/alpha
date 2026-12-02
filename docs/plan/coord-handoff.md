@@ -9,6 +9,7 @@ DONE: commit `da229d509` (TK-837, one line of `tools/bb_ctx_watchdog.py`) cherry
 WAITING: the coordinator holds a background `bb thread wait thr_xkkwwzasuv --status idle` (2 h, poll 60 s) — it wakes the coordinator when the executor goes idle (report OR a clear request: check `bb thread show` + the card «State» first).
 CI: the runs of 811a7336f and 77e812005 were cancelled by the next pushes; Quality + GC of 911c1c52d in progress at 02:15 — the only full run of the TK-845 merge, do NOT push to master until it ends (`gh run list --branch master --limit 4`); this handoff commit is local until then.
 Queue left behind the study: TK-838 only.
+02:34 — executor `thr_xkkwwzasuv` asked for a clear at 261k @ dd5b862c0 (srv unit `tk846-fits` running: ETA real 03:00 / plant 03:35 / shuffled 03:50; stage1 / engine / report scripts written, not run) → stop → clear → told to continue from the card «State» (first clear; deadline stays 04:41). CI: Quality + GC of 911c1c52d GREEN — pushes to master are free again.
 
 ## 03.12 02:12 (clock `date`) — STATE (the 01:58 «do at once» list below is DONE)
 
