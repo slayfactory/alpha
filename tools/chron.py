@@ -28,10 +28,18 @@ SRV_DB = "/data/chron/chron.sqlite"
 SRV_HOST = "root@5.231.25.224"
 TZ = datetime.timezone(datetime.timedelta(hours=4))
 VERDICTS = ("работает", "не работает", "не ясно", "описательно")
+# the English forms of the verdict labels (glossary: works / does not work / unclear / descriptive) are accepted at input; the DB keeps the Russian enum
+VERDICT_EN = {"works": "работает", "does not work": "не работает", "unclear": "не ясно", "descriptive": "описательно"}
+
+
+def verdict_norm(v):
+    if not isinstance(v, str):
+        return v
+    return VERDICT_EN.get(re.sub(r"[\s_-]+", " ", v.strip().lower()), v)
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 # why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -319,6 +327,23 @@ CREATE INDEX rec_section_sec ON rec_section(section, node_id);
 CREATE VIEW rec_section_cur AS SELECT * FROM rec_section r
   WHERE r.source = 'manual' OR NOT EXISTS (SELECT 1 FROM rec_section m WHERE m.node_id = r.node_id AND m.source = 'manual');
 """
+# v13 (TK-838 / В-249): the English text of an entry (L-N) or of a protocol section (PS-N) is stored BESIDE the original: the rows of entry / psec are never
+# touched (a section written before the run stays immutable). Only added; the last row of a (node, lang) wins (view tr_cur); orig_sha = the sha of the original
+# fields the translation was made from (tr_sha) — a translation of a changed original is flagged by `check`. fts_tr — the full-text index of the translations.
+MIGRATE[13] = """
+CREATE TABLE tr(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  node TEXT NOT NULL,                      -- L-N | PS-N
+  lang TEXT NOT NULL DEFAULT 'en',
+  title TEXT, hypothesis TEXT, body TEXT,  -- entry: title, hypothesis, body; section: heading, -, body
+  orig_sha TEXT NOT NULL,
+  author TEXT, created TEXT NOT NULL);
+CREATE INDEX tr_node ON tr(node, lang, id);
+CREATE TRIGGER tr_noupdate BEFORE UPDATE ON tr BEGIN SELECT RAISE(ABORT, 'chron: translations are only added'); END;
+CREATE TRIGGER tr_nodelete BEFORE DELETE ON tr BEGIN SELECT RAISE(ABORT, 'chron: translations are only added'); END;
+CREATE VIEW tr_cur AS SELECT * FROM tr t WHERE t.id = (SELECT max(id) FROM tr WHERE node = t.node AND lang = t.lang);
+CREATE VIRTUAL TABLE fts_tr USING fts5(node UNINDEXED, title, body, tokenize='trigram');
+"""
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
 
@@ -332,6 +357,11 @@ def now():
 
 def sha(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def tr_sha(o):
+    """The sha of the original fields a translation is made from (title, hypothesis, body): a translation is valid while the original has this sha."""
+    return sha("\x00".join((o.get("title") or "", o.get("hypothesis") or "", o.get("body") or "")))
 
 
 def fold(s):
@@ -793,6 +823,7 @@ class Store:
     def add_entry(self, e, links, author=None, metrics=None, secctx=None, section=None):
         """e: поля записи; links: ссылки (строки ввода); metrics: строки чисел (TK-647); secctx / section — раздел «Конфига» (TK-818: по ключам из secctx
         или вручную, `--section`). Битая ссылка — отказ, ничего не пишется."""
+        e["verdict"] = verdict_norm(e.get("verdict"))
         if e.get("verdict") and e["verdict"] not in VERDICTS:
             raise ChronError("вердикт «%s» — только %s" % (e["verdict"], " / ".join(VERDICTS)))
         if e.get("kind") not in KINDS:
@@ -1112,6 +1143,7 @@ class Store:
     def _metric_rows(self, eid, rows, author):
         n = 0
         for r in rows:
+            r["verdict"] = verdict_norm(r.get("verdict"))
             if r.get("verdict") and r["verdict"] not in VERDICTS:
                 raise ChronError("вердикт «%s» — только %s" % (r["verdict"], " / ".join(VERDICTS)))
             if not r.get("src"):
@@ -1458,6 +1490,116 @@ class Store:
             return self.c.execute("SELECT body FROM entry WHERE id=?", (int(n[2:]),)).fetchone()[0]
         return self.c.execute("SELECT body FROM psec WHERE id=?", (int(n[3:]),)).fetchone()[0]
 
+    # ── translations (TK-838 / В-249): the English text beside the original; the rows of entry / psec are never touched
+    def tr_orig(self, node):
+        """The original fields of L-N / PS-N: {title, hypothesis, body, locked} or None."""
+        k = node_kind(node)
+        if k == "entry":
+            r = self.c.execute("SELECT title, hypothesis, body, 0 AS locked FROM entry WHERE id=?", (int(node[2:]),)).fetchone()
+        elif k == "psec":
+            r = self.c.execute("SELECT heading AS title, NULL AS hypothesis, body, locked FROM psec WHERE id=?", (int(node[3:]),)).fetchone()
+        else:
+            return None
+        return dict(r) if r else None
+
+    def tr_row(self, node, lang="en"):
+        r = self.c.execute("SELECT * FROM tr_cur WHERE node=? AND lang=?", (node, lang)).fetchone()
+        return dict(r) if r else None
+
+    def tr_originals(self, nodes):
+        """For `tr export`: {node: {title, hypothesis, body, locked, sha, translated, stale}}; a node that is not L-N / PS-N or does not exist → {node: None}."""
+        out = {}
+        for n in nodes:
+            o = self.tr_orig(n)
+            if not o:
+                out[n] = None
+                continue
+            t = self.tr_row(n)
+            o["sha"] = tr_sha(o)
+            o["translated"] = 1 if t else 0
+            o["stale"] = 1 if t and t["orig_sha"] != o["sha"] else 0
+            out[n] = o
+        return out
+
+    def tr_nodes(self, missing=True):
+        """All L-N / PS-N (newest first) — only those without a current translation when `missing`."""
+        rows = [("L-%d" % r[0]) for r in self.c.execute("SELECT id FROM entry ORDER BY id DESC")] + \
+               [("PS-%d" % r[0]) for r in self.c.execute("SELECT id FROM psec ORDER BY id DESC")]
+        if not missing:
+            return rows
+        done = {r[0]: r[1] for r in self.c.execute("SELECT node, orig_sha FROM tr_cur WHERE lang='en'")}
+        return [n for n in rows if n not in done or tr_sha(self.tr_orig(n)) != done[n]]
+
+    def tr_put(self, rows, author=None):
+        """rows: [{node, lang, title, hypothesis, body, orig_sha}] → {new, same, refused: [[node, reason]]}. A row is refused when the node does not exist, when the original
+        changed since the export (orig_sha ≠ the sha of the current original), or when a field of the original has no translation. The original rows are not touched."""
+        res = {"new": 0, "same": 0, "refused": []}
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            for r in rows:
+                n, lang = r["node"], r.get("lang") or "en"
+                o = self.tr_orig(n)
+                if not o:
+                    res["refused"].append([n, "no such node"])
+                    continue
+                if tr_sha(o) != r.get("orig_sha"):
+                    res["refused"].append([n, "the original changed since the export (sha differs)"])
+                    continue
+                miss = [f for f in ("title", "hypothesis", "body") if (o[f] or "").strip() and not (r.get(f) or "").strip()]
+                if miss:
+                    res["refused"].append([n, "no translation of: " + ", ".join(miss)])
+                    continue
+                cur = self.tr_row(n, lang)
+                f3 = lambda x: (x.get("title") or None, x.get("hypothesis") or None, x.get("body") or None)
+                if cur and cur["orig_sha"] == r["orig_sha"] and f3(cur) == f3(r):
+                    res["same"] += 1
+                    continue
+                self.c.execute("INSERT INTO tr(node, lang, title, hypothesis, body, orig_sha, author, created) VALUES (?,?,?,?,?,?,?,?)",
+                               (n, lang, *f3(r), r["orig_sha"], author, now()))
+                self.c.execute("DELETE FROM fts_tr WHERE node=?", (n,))
+                self.c.execute("INSERT INTO fts_tr(node, title, body) VALUES (?,?,?)",
+                               (n, fold((r.get("title") or "") + " " + (r.get("hypothesis") or "")), fold(r.get("body") or "")))
+                res["new"] += 1
+            self.c.execute("COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return res
+
+    def tr_stats(self):
+        """Translated / total (a translation counts when its sha matches the current original), stale, and the same for the locked (before the run) sections."""
+        cur = {r[0]: r[1] for r in self.c.execute("SELECT node, orig_sha FROM tr_cur WHERE lang='en'")}
+        out = {}
+        for kind, q in (("entries", "SELECT 'L-' || id FROM entry"), ("sections", "SELECT 'PS-' || id FROM psec"), ("sections_locked", "SELECT 'PS-' || id FROM psec WHERE locked=1")):
+            nodes = [r[0] for r in self.c.execute(q)]
+            ok = stale = 0
+            for n in nodes:
+                if n in cur:
+                    if tr_sha(self.tr_orig(n)) == cur[n]:
+                        ok += 1
+                    else:
+                        stale += 1
+            out[kind] = {"total": len(nodes), "translated": ok, "stale": stale}
+        out["protocols"] = {"total": self.c.execute("SELECT count(*) FROM protocol").fetchone()[0], "translated": 0, "stale": 0}
+        out["rows"] = self.c.execute("SELECT count(*) FROM tr").fetchone()[0]
+        return out
+
+    def tr_sizes(self):
+        """Characters and Cyrillic characters of the texts a translation covers: entries (title, hypothesis, body), sections (heading, body), protocol titles."""
+        cyr = re.compile("[Ѐ-ӿ]")
+        out = {}
+        for name, q in (("entries", "SELECT title, hypothesis, body FROM entry"), ("sections", "SELECT heading, NULL, body FROM psec"),
+                        ("protocol_titles", "SELECT title, NULL, NULL FROM protocol")):
+            n = ch = cy = 0
+            for row in self.c.execute(q):
+                n += 1
+                for t in row:
+                    if t:
+                        ch += len(t)
+                        cy += len(cyr.findall(t))
+            out[name] = {"rows": n, "chars": ch, "cyrillic": cy}
+        return out
+
     # ── reading
     def query(self, f):
         """Записи по фильтрам: q, project, task, verdict ('—' = не размечено), kind, since, until, limit, offset."""
@@ -1475,6 +1617,7 @@ class Store:
             where.append("EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id = 'L-' || e.id AND s.section = ?)")
             args.append(f["section"])
         if f.get("verdict"):
+            f["verdict"] = verdict_norm(f["verdict"])
             if f["verdict"] == "—":
                 where.append("e.verdict IS NULL")
             else:
@@ -1500,7 +1643,8 @@ class Store:
                               " (SELECT max(c.id) FROM entry c WHERE c.corrects = e.id) AS corrected_by,"
                               " (SELECT count(*) FROM metric_cur m WHERE m.entry = e.id) AS n_metrics,"
                               " (SELECT group_concat(g.reason, ', ') FROM metric_gap g WHERE g.entry = e.id) AS gap,"
-                              " (SELECT group_concat(s.section, '|') FROM rec_section_cur s WHERE s.node_id = 'L-' || e.id) AS sections" + sql +
+                              " (SELECT group_concat(s.section, '|') FROM rec_section_cur s WHERE s.node_id = 'L-' || e.id) AS sections,"
+                              " (SELECT t.title FROM tr_cur t WHERE t.node = 'L-' || e.id AND t.lang = 'en') AS title_en" + sql +
                               " ORDER BY " + ENTRY_TS + " DESC, e.id DESC LIMIT ? OFFSET ?",
                               args + [int(f.get("limit") or 50), int(f.get("offset") or 0)]).fetchall()
         return {"rows": [dict(r) for r in rows], "total": total}
@@ -1517,9 +1661,13 @@ class Store:
                                   (match, limit * 4)).fetchall()
         else:
             rows = self.c.execute("SELECT node, title, body FROM fts").fetchall()
+        if long_:   # the English translations (TK-838) are searched as well; a node found in both is listed once
+            rows += self.c.execute("SELECT node, title, body FROM fts_tr WHERE fts_tr MATCH ? ORDER BY bm25(fts_tr, 0, 4.0, 1.0) LIMIT ?", (match, limit * 4)).fetchall()
+        else:
+            rows += self.c.execute("SELECT node, title, body FROM fts_tr").fetchall()
         out = []
         for r in rows:
-            if not r[0].startswith(tuple(k + "-" for k in kinds)):
+            if not r[0].startswith(tuple(k + "-" for k in kinds)) or r[0] in out:
                 continue
             if all(t in r[1] or t in r[2] for t in short):
                 out.append(r[0])
@@ -1527,27 +1675,28 @@ class Store:
                 break
         return out
 
-    def links_of(self, n):
+    def links_of(self, n, tr=True):
         out = [dict(r) for r in self.c.execute("SELECT dst AS node, rel, origin FROM link WHERE src=? ORDER BY rel, dst", (n,))]
         inn = [dict(r) for r in self.c.execute("SELECT src AS node, rel, origin FROM link WHERE dst=? ORDER BY src", (n,))]
         for r in out + inn:
-            r["label"] = self.label(r["node"])
+            r["label"] = self.label(r["node"], tr)
         return {"out": out, "in": inn}
 
-    def label(self, n):
+    def label(self, n, tr=True):
         k = node_kind(n)
         if k == "entry":
-            r = self.c.execute("SELECT title FROM entry WHERE id=?", (int(n[2:]),)).fetchone()
+            r = self.c.execute("SELECT coalesce((SELECT t.title FROM tr_cur t WHERE t.node=? AND t.lang='en' AND ?), title) FROM entry WHERE id=?", (n, 1 if tr else 0, int(n[2:]))).fetchone()
         elif k == "psec":
-            r = self.c.execute("SELECT r.short || ' §' || coalesce(p.num, '') || ' ' || p.heading FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?",
-                               (int(n[3:]),)).fetchone()
+            r = self.c.execute("SELECT r.short || ' §' || coalesce(p.num, '') || ' ' || coalesce((SELECT t.title FROM tr_cur t WHERE t.node=? AND t.lang='en' AND ?), p.heading)"
+                               " FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?", (n, 1 if tr else 0, int(n[3:]))).fetchone()
         elif k in ("commit", "file"):
             return n.split(":", 1)[1]
         else:
             r = self.c.execute("SELECT title FROM protocol WHERE id=? UNION ALL SELECT title FROM kb_node WHERE id=?", (n, n)).fetchone()
         return r[0][:200] if r else ""
 
-    def get(self, ref, metrics_limit=200):
+    def get(self, ref, metrics_limit=200, tr=True):
+        """tr: attach the English translation (res["tr"], with "stale" = the original changed since) and give the links English labels; `show --orig` passes tr=False."""
         n = self.canon(ref)
         if not n:
             raise ChronError("не найдено: %s" % ref)
@@ -1567,6 +1716,7 @@ class Store:
                 " JOIN metric m ON m.id = f.metric JOIN metric n ON n.id = f.replaced_by WHERE m.entry=? ORDER BY f.id", (r["id"],))]
             res["gaps"] = [dict(x, lifted=1 if res["metrics_total"] else 0) for x in self.c.execute("SELECT * FROM metric_gap WHERE entry=? ORDER BY id", (r["id"],))]
             res["sections"] = self.sections_of(n)
+            res["tr"] = self._tr_for(n, tr)
         elif k == "psec":
             r = self.c.execute("SELECT p.*, r.short FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?", (int(n[3:]),)).fetchone()
             if not r:
@@ -1576,6 +1726,7 @@ class Store:
             res["flags"] = [dict(x) for x in self.c.execute("SELECT * FROM psec_flag WHERE psec=? ORDER BY id", (r["id"],))]
             res["nums"] = [dict(x) for x in self.c.execute("SELECT * FROM psec_num WHERE psec=? ORDER BY id", (r["id"],))]
             res["sections"] = self.sections_of(n)
+            res["tr"] = self._tr_for(n, tr)
         else:
             p = self.c.execute("SELECT * FROM protocol WHERE id=?", (n,)).fetchone()
             if p:
@@ -1589,10 +1740,19 @@ class Store:
             res["entries"] = [dict(x) for x in self.c.execute(
                 "SELECT id, ts, task, project, kind, verdict, title FROM entry WHERE task=? OR project=? ORDER BY coalesce(ts,'') DESC, id DESC",
                 (n, n.replace("P-", "П-", 1) if n.startswith("P-") else n))]
-        res["links"] = self.links_of(n)
+        res["links"] = self.links_of(n, tr)
         return res
 
-    def protocol_text(self, pid):
+    def _tr_for(self, n, on):
+        if not on:
+            return None
+        t = self.tr_row(n)
+        if not t:
+            return None
+        t["stale"] = 1 if tr_sha(self.tr_orig(n)) != t["orig_sha"] else 0
+        return t
+
+    def protocol_text(self, pid, tr=True):
         p = self.c.execute("SELECT * FROM protocol WHERE id=? OR short=? ORDER BY id<>(SELECT value FROM meta WHERE key='main:'||?) LIMIT 1", (pid, pid, pid)).fetchone()
         if not p:
             raise ChronError("нет протокола %s" % pid)
@@ -1602,8 +1762,18 @@ class Store:
             first = self.c.execute("SELECT node, text FROM chunk WHERE ver=? ORDER BY ord LIMIT 1", (ver[0],)).fetchone()
             if first and first["node"] is None:
                 pre = first["text"]
-        secs = self.c.execute("SELECT id, body, amends FROM psec WHERE protocol=? ORDER BY ord, id", (p["id"],)).fetchall()
-        return {"id": p["id"], "title": p["title"], "text": pre + "".join(s["body"] if s["body"].endswith("\n") else s["body"] + "\n" for s in secs)}
+        secs = self.c.execute("SELECT id, heading, body, amends FROM psec WHERE protocol=? ORDER BY ord, id", (p["id"],)).fetchall()
+        trs = {r["node"]: r for r in self.c.execute("SELECT node, title, body, orig_sha FROM tr_cur WHERE lang='en' AND node LIKE 'PS-%'")} if tr else {}
+        parts, done = [], 0
+        for s in secs:
+            t = trs.get("PS-%d" % s["id"])
+            if t and t["orig_sha"] == tr_sha({"title": s["heading"], "hypothesis": None, "body": s["body"]}):
+                b = "<!-- translated from the original: PS-%d (`protocol show --orig` gives the Russian text) -->\n" % s["id"] + t["body"]
+                done += 1
+            else:
+                b = s["body"]
+            parts.append(b if b.endswith("\n") else b + "\n")
+        return {"id": p["id"], "title": p["title"], "translated_sections": done, "text": pre + "".join(parts)}
 
     def protocols(self):
         return [dict(r) for r in self.c.execute(
@@ -1656,6 +1826,7 @@ class Store:
                     where.append("%s = ?" % col)
                     args.append(f[k].replace("P-", "П-", 1) if k == "project" else f[k])
         if f.get("verdict"):
+            f["verdict"] = verdict_norm(f["verdict"])
             where.append("m.verdict IS NULL" if f["verdict"] == "—" else "m.verdict = ?")
             args += [] if f["verdict"] == "—" else [f["verdict"]]
         for k, col in (("same_data", "m.same_data"), ("text", "m.from_text")):
@@ -1754,7 +1925,7 @@ class Store:
         for t in ("entry_immutable", "entry_nodelete", "psec_locked", "psec_nodelete", "link_nodelete", "link_noupdate",
                   "psec_flag_noupdate", "psec_flag_nodelete", "metric_noupdate", "metric_nodelete", "psec_num_noupdate", "psec_num_nodelete",
                   "metric_gap_noupdate", "metric_gap_nodelete", "metric_fix_noupdate", "metric_fix_nodelete",
-                  "file_move_noupdate", "file_move_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
+                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
             if t not in trig:
                 issues.append("нет триггера %s" % t)
         for src, dst, rel in self.c.execute("SELECT src, dst, rel FROM link").fetchall():
@@ -1765,6 +1936,17 @@ class Store:
         n_fts = self.c.execute("SELECT count(*) FROM fts").fetchone()[0]
         if n_nodes != n_fts:
             issues.append("FTS: строк %d, узлов %d" % (n_fts, n_nodes))
+        n_tr = 0
+        for r in self.c.execute("SELECT node, lang, orig_sha FROM tr_cur").fetchall():   # TK-838: a translation points to an existing node; its sha is the sha of the current original
+            n_tr += 1
+            o = self.tr_orig(r["node"])
+            if not o:
+                issues.append("translation %s/%s: no such node" % (r["node"], r["lang"]))
+            elif tr_sha(o) != r["orig_sha"]:
+                issues.append("translation %s/%s: the original changed since the translation was made" % (r["node"], r["lang"]))
+        n_ftr = self.c.execute("SELECT count(*) FROM fts_tr").fetchone()[0]
+        if n_ftr != n_tr:
+            issues.append("FTS of translations: rows %d, translations %d" % (n_ftr, n_tr))
         for r in self.c.execute("SELECT f.metric FROM metric_fix f JOIN metric m ON m.id = f.metric JOIN metric n ON n.id = f.replaced_by"
                                 " WHERE m.entry <> n.entry OR f.replaced_by IN (SELECT metric FROM metric_fix)"):
             issues.append("замена числа #%d — другая запись или замена заменённой" % r[0])
@@ -1794,9 +1976,9 @@ ENTRY_START_RE = re.compile(r"^(?:## |\[?\d{2}\.\d{2}(?:\s+\d{1,2}:\d{2})?\s+·)
 TABLE_SEP_RE = re.compile(r"^\|[\s:|-]*-[\s:|-]*\|?\s*$")
 HEAD_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 FENCE_RE = re.compile(r"^\s{0,3}(```|~~~)")
-PRE_RE = re.compile(r"(?i)\bдо\s+(?:первого\s+|любого\s+)?(?:сч[её]та|чтения)")
+PRE_RE = re.compile(r"(?i)\bдо\s+(?:первого\s+|любого\s+)?(?:сч[её]та|чтения)|\bbefore\s+(?:the\s+)?(?:first\s+|any\s+)?(?:run|count|reading)\b")
 # the label «after the run» in a subsection heading cancels the inheritance of «before the run» from the section (TK-646 v3)
-AFTER_RE = re.compile(r"^(?:§\s*)?\S+\s+результат\b|после\s+сч[её]та|\(после\s+pass\)")
+AFTER_RE = re.compile(r"^(?:§\s*)?\S+\s+результат\b|после\s+сч[её]та|\(после\s+pass\)|\bafter\s+the\s+run\b|\(after\s+pass\)")
 
 
 def first_line(s):
@@ -1897,7 +2079,11 @@ def entry_kind(title):
     u = title.upper()
     for kw, k in (("ПРЕДРЕГИСТРАЦ", "prereg"), ("ПЕРЕЗАМОРОЗК", "freeze"), ("ЗАМОРОЗК", "freeze"), ("ЗАМОРОЖЕНО", "freeze"),
                   ("ПОПРАВК", "amend"), ("ПРАВК", "amend"), ("ВЕРДИКТ", "verdict"), ("РЕЗУЛЬТАТ", "result"), ("ПРОЧИТАНО", "result"),
-                  ("ЧТЕНИЕ", "result"), ("ИТОГ", "result"), ("СЧЁТ ГОТОВ", "result"), ("ОПИСАТЕЛЬНО", "result")):
+                  ("ЧТЕНИЕ", "result"), ("ИТОГ", "result"), ("СЧЁТ ГОТОВ", "result"), ("ОПИСАТЕЛЬНО", "result"),
+                  # English forms (TK-838): the same order, the same kinds
+                  ("PRE-REGISTRATION", "prereg"), ("PREREGISTRATION", "prereg"), ("RE-FREEZE", "freeze"), ("REFREEZE", "freeze"), ("FREEZE", "freeze"),
+                  ("FROZEN", "freeze"), ("AMENDMENT", "amend"), ("VERDICT", "verdict"), ("RESULT", "result"), ("READ OUT", "result"), ("OUTCOME", "result"),
+                  ("RUN READY", "result"), ("DESCRIPTIVE", "result")):
         if kw in u:
             return k
     return "step"
@@ -2116,7 +2302,12 @@ def section_chunks(text):
 SEC_KINDS = (("правило вердикта", "verdict_rule"), ("вердикт", "verdict_rule"), ("ворот", "gates"), ("гейт", "gates"),
              ("бюджет испытаний", "alpha"), ("шум", "alpha"), ("множественност", "alpha"), ("α", "alpha"), ("альф", "alpha"),
              ("правил", "rules"), ("определени", "rules"), ("оси", "rules"), ("метрик", "rules"), ("данн", "data"), ("вселенн", "data"),
-             ("гипотез", "hypothesis"), ("вопрос", "hypothesis"), ("отступлени", "amendment"), ("поправк", "amendment"), ("правк", "amendment"))
+             ("гипотез", "hypothesis"), ("вопрос", "hypothesis"), ("отступлени", "amendment"), ("поправк", "amendment"), ("правк", "amendment"),
+             # English forms (TK-838): tried after the Russian stems, so a Russian heading classifies as before
+             ("verdict rule", "verdict_rule"), ("verdict", "verdict_rule"), ("gate", "gates"), ("trial budget", "alpha"), ("noise", "alpha"),
+             ("multiplicity", "alpha"), ("multiple testing", "alpha"), ("rule", "rules"), ("definition", "rules"), ("axes", "rules"), ("axis", "rules"),
+             ("metric", "rules"), ("universe", "data"), ("data", "data"), ("hypothes", "hypothesis"), ("question", "hypothesis"),
+             ("deviation", "amendment"), ("amendment", "amendment"))
 
 
 def section_meta(heading, body):
@@ -2409,7 +2600,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_view", "sections_of"}
+          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes"}
 
 
 def rpc_main():
@@ -2417,7 +2608,7 @@ def rpc_main():
     os.environ.setdefault("CHRON_DB", SRV_DB)
     try:
         if req["op"] not in RO_OPS | {"add_entry", "add_psec", "edit_psec", "lock_psec", "flag_psec", "num_psec", "add_metrics", "add_gaps", "add_metric_fixes", "cells_put", "sync_kb", "import_docs",
-                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set"}:
+                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set", "tr_put"}:
             raise ChronError("операция %s недоступна" % req["op"])
         res = {"ok": call(req["op"], *req["args"], **req["kw"])}
     except (ChronError, sqlite3.Error) as e:
@@ -2509,9 +2700,13 @@ def cmd_add(a):
     return 0
 
 
+SECTION_EN = {"level": "Уровень", "signal and filters": "Сигнал и фильтры", "entry": "Вход", "exit": "Выход", "portfolio": "Портфель",
+              "execution and costs": SEC_COST, "none": NO_SEC}   # English forms of the Config section names (TK-838): the DB keeps the Russian enum
+
+
 def parse_sections(v):
-    """--section «Вход, Выход» → ['Вход', 'Выход'] (или None)."""
-    return [x.strip() for x in re.split(r"[,;]", v) if x.strip()] if v else None
+    """--section «Вход, Выход» → ['Вход', 'Выход'] (или None); the English forms (`Entry, Exit`) are mapped to the stored Russian names."""
+    return [SECTION_EN.get(x.strip().lower(), x.strip()) for x in re.split(r"[,;]", v) if x.strip()] if v else None
 
 
 def add_sec_ctx(task):
@@ -2689,10 +2884,11 @@ def cmd_metrics_spec(a):
     return 0
 
 
-def fmt_entry_row(r):
+def fmt_entry_row(r, orig=False):
     v = r.get("verdict") or "—"
     corr = " → исправлена L-%s" % r["corrected_by"] if r.get("corrected_by") else ""
-    return "L-%-5s %-17s %-7s %-7s %-11s %s%s" % (r["id"], (r.get("ts") or "")[:16], r.get("project") or "", r.get("task") or "", v, r["title"][:110], corr)
+    title = r["title"] if orig or not r.get("title_en") else r["title_en"] + " [translated]"   # TK-838: the English title when it exists, marked
+    return "L-%-5s %-17s %-7s %-7s %-11s %s%s" % (r["id"], (r.get("ts") or "")[:16], r.get("project") or "", r.get("task") or "", v, title[:110], corr)
 
 
 def filters(a):
@@ -2703,10 +2899,10 @@ def filters(a):
 def cmd_find(a):
     res = call("query", filters(a))
     for r in res["rows"]:
-        print(fmt_entry_row(r))
+        print(fmt_entry_row(r, a.orig))
     if a.sections:
         for n in call("search", a.query, ["PS"], a.n):
-            print("%-8s %s" % (n, call("label", n)))
+            print("%-8s %s" % (n, call("label", n, not a.orig)))
     print("— %d из %d" % (len(res["rows"]), res["total"]), file=sys.stderr)
     return 0
 
@@ -2715,7 +2911,7 @@ cmd_list = cmd_find
 
 
 def cmd_show(a):
-    r = call("get", canon_ref(a.id) if not isinstance(canon_ref(a.id), tuple) else list(canon_ref(a.id)))
+    r = call("get", canon_ref(a.id) if not isinstance(canon_ref(a.id), tuple) else list(canon_ref(a.id)), tr=not a.orig)
     if a.json:
         print(json.dumps(r, ensure_ascii=False, indent=1, default=str))
         return 0
@@ -2726,15 +2922,21 @@ def cmd_show(a):
         nums = [("$", e["usd"]), ("сделок", e["trades"]), ("Шарп", e["sharpe"])]
         if any(v is not None for _, v in nums) or e["same_data"] is not None:
             print("  " + "  ".join("%s %s" % (k, v) for k, v in nums if v is not None) + ("  найдено на этих данных" if e["same_data"] == 1 else ""))
+        t = r.get("tr")
         if e["hypothesis"]:
-            print("гипотеза: " + e["hypothesis"])
+            print("гипотеза: " + ((t or {}).get("hypothesis") or e["hypothesis"]))
         if e["corrects"]:
             print("исправляет L-%d" % e["corrects"])
         if r["corrected_by"]:
             print("исправлена: " + ", ".join("L-%d" % x for x in r["corrected_by"]))
         print("источник: %s · автор %s · записано %s" % (e["src"] or "chron add", e["author"] or "—", e["created"]))
         print()
-        print(e["body"] or e["title"])
+        if t:
+            print(tr_mark(t))
+            print("title: " + t["title"])
+            print(t["body"] or t["title"])
+        else:
+            print(e["body"] or e["title"])
         if r.get("metrics"):
             print("\nчисла (%d из %d; все — `chron.py metrics --entry %s`):" % (len(r["metrics"]), r["metrics_total"], n))
             for m in r["metrics"]:
@@ -2758,7 +2960,12 @@ def cmd_show(a):
         if r["amended_by"]:
             print("поправки: " + ", ".join("PS-%d" % x for x in r["amended_by"]))
         print()
-        print(s["body"])
+        t = r.get("tr")
+        if t:
+            print(tr_mark(t))
+            sys.stdout.write(t["body"] if t["body"].endswith("\n") else t["body"] + "\n")
+        else:
+            print(s["body"])
     else:
         if r.get("protocol"):
             p = r["protocol"]
@@ -2774,6 +2981,11 @@ def cmd_show(a):
             print(fmt_entry_row(e))
     print_links(r["links"])
     return 0
+
+
+def tr_mark(t):
+    return "[translated from the original (%s, %s)%s; `--orig` gives the Russian text]" % (
+        t.get("author") or "—", t.get("created"), "; STALE: the original changed after the translation" if t.get("stale") else "")
 
 
 def print_links(l):
@@ -2846,7 +3058,7 @@ def cmd_protocol(a):
     if a.protocol_cmd == "new":
         print(call("new_protocol", a.id, a.title))
     elif a.protocol_cmd == "show":
-        sys.stdout.write(call("protocol_text", a.id)["text"])
+        sys.stdout.write(call("protocol_text", a.id, tr=not a.orig)["text"])
     else:
         for p in call("protocols"):
             print("%-48s %-8s %4d разделов, до счёта %3d  %s" % (p["id"], p["short"], p["sections"], p["prereg"] or 0, p["title"][:80]))
@@ -3012,7 +3224,7 @@ def cmd_fields(a):
     return 0
 
 
-BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node")
+BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr")
 
 
 def slim_copy(db, dst):
@@ -3034,6 +3246,8 @@ def slim_copy(db, dst):
                 raise ChronError("урезанная копия: в таблице %s строк не столько, сколько в БД" % t)
         conn.execute("INSERT INTO main.fts(node, title, body) SELECT node, title, body FROM live.fts")
         counts["fts"] = conn.execute("SELECT count(*) FROM main.fts").fetchone()[0]
+        conn.execute("INSERT INTO main.fts_tr(node, title, body) SELECT node, title, body FROM live.fts_tr")   # TK-838
+        counts["fts_tr"] = conn.execute("SELECT count(*) FROM main.fts_tr").fetchone()[0]
         conn.execute("COMMIT")
         conn.execute("DETACH DATABASE live")
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
@@ -3108,6 +3322,165 @@ def cmd_backup(a):
     return 0
 
 
+# ───────────────────────── translations (TK-838 / В-249) ─────────────────────────
+
+TR_FIELDS = ("title", "hypothesis", "body")
+TR_REF = re.compile(r"^(?:L|PS)-\d+$")
+
+
+def tr_tools():
+    sys.path.insert(0, str(HERE))
+    try:
+        import translate_check
+        import translate_units
+        return translate_units, translate_check
+    finally:
+        sys.path.pop(0)
+
+
+def tr_owner_quote(q, src):
+    """A Cyrillic «…» that must stay verbatim: the line of the original names the owner (владел / owner), or the quote is a sentence (≥ 5 words)."""
+    tu, _ = tr_tools()
+    if len(q.split()) >= 5:
+        return True
+    return any(("«%s»" % q) in ln and tu.OWNER_WORD.search(ln) for ln in src.split("\n"))
+
+
+def tr_check(src, dst):
+    """Differences between an original text and its translation that make the translation refused ([] = accepted): numbers byte for byte (В-251), identifiers,
+    code, paths, links, identifier-like tokens, the structure lines, the owner's quotes, no Russian prose left (a Russian label stays inside «…»)."""
+    tu, tc = tr_tools()
+    out = tu.protected_diff(src, dst, False)
+    a, _ = tc.extract(src, False)
+    b, res = tc.extract(dst, True)
+    for tok, n in (a["structure"] - b["structure"]).items():
+        out.append("structure lost x%d: %s" % (n, tok))
+    for tok, n in (b["structure"] - a["structure"]).items():
+        out.append("structure added x%d: %s" % (n, tok))
+    for i, sa, sb, same in tc.exact_number_diff(src, dst):
+        if not same:
+            out.append("numbers (byte for byte) line %d: original %s, translation %s" % (i, sa[:8], sb[:8]))
+    for q in tu.lost_quotes(src, dst):
+        if tr_owner_quote(q, src):
+            out.append("quote lost (stays verbatim in Russian): «%s»" % q[:80])
+    src_tok = {f for ln in src.splitlines() for t in tc.cyr_tokens(ln) for f in tc.token_forms(t)}
+    for i, line in res:
+        left = [t for t in tc.cyr_tokens(line) if not tr_label_ok(t, src_tok, tc)]
+        if left:
+            out.append("Russian left, line %d: %s [left: %s]" % (i, line[:100], " ".join(left[:6])))
+    return out
+
+
+def tr_label_ok(tok, src_tok, tc):
+    """A Cyrillic token that may stay: a label as the original writes it (`В0`, `Э200`, `А`, `ρ_ось`) — at most 2 Cyrillic letters plus a digit / upper case,
+    or an identifier with an underscore — and the original has the same token. A plain Russian word (`и`, `при`) never stays."""
+    return any(f in src_tok and re.search(r"[0-9_]|[А-ЯЁ]", f) and (len(tc.CYR.findall(f)) <= 2 or "_" in f) for f in tc.token_forms(tok))
+
+
+def tr_read(path):
+    with open(path, encoding="utf-8", newline="") as fh:   # no newline translation: the sha of the original is of its exact characters
+        return fh.read()
+
+
+def tr_nodes_from(a):
+    nodes = []
+    for x in a.nodes or []:
+        nodes += [t for t in re.split(r"[\s,]+", x) if t]
+    if a.nodes_file:
+        nodes += [t for t in re.split(r"[\s,]+", Path(a.nodes_file).read_text(encoding="utf-8")) if t]
+    if a.used:   # data/translate/used.tsv (tools/translate_used.py): kind, key, opens, sessions, chars, cyrillic — the chronicle rows opened by ≥ N sessions
+        for ln in Path(a.used).read_text(encoding="utf-8").splitlines()[1:]:
+            c = ln.split("\t")
+            if len(c) >= 4 and c[0] == "chron" and TR_REF.match(c[1]) and int(c[3] or 0) >= a.min_sessions and c[1] not in nodes:
+                nodes.append(c[1])
+    bad = [n for n in nodes if not TR_REF.match(n)]
+    if bad:
+        raise ChronError("not an entry / section: %s" % ", ".join(bad))
+    return nodes
+
+
+def cmd_tr(a):
+    if a.tr_cmd == "sizes":
+        for k, v in call("tr_sizes").items():
+            print("%-16s rows %5d  chars %9d  Cyrillic %9d" % (k, v["rows"], v["chars"], v["cyrillic"]))
+    elif a.tr_cmd == "stats":
+        st = call("tr_stats")
+        print("%-16s %8s %11s %6s" % ("", "total", "translated", "stale"))
+        for k in ("entries", "sections", "sections_locked", "protocols"):
+            v = st[k]
+            print("%-16s %8d %11d %6d  %s" % (k, v["total"], v["translated"], v["stale"], "%.0f %%" % (100.0 * v["translated"] / v["total"]) if v["total"] else "—"))
+        print("rows in tr: %d (a re-translation adds a row; the last one wins)" % st["rows"])
+    elif a.tr_cmd == "export":
+        out = Path(a.out)
+        nodes = tr_nodes_from(a) or (call("tr_nodes", True) if a.missing else [])
+        if not nodes:
+            raise ChronError("no nodes: give --nodes / --nodes-file / --used or --missing")
+        orig = call("tr_originals", nodes)
+        (out / "ru").mkdir(parents=True, exist_ok=True)
+        man, chars, skipped = {}, 0, []
+        for n in nodes:
+            o = orig[n]
+            if o is None:
+                raise ChronError("no such node: %s" % n)
+            if o["translated"] and not o["stale"] and not a.redo:
+                skipped.append(n)
+                continue
+            fields = [f for f in TR_FIELDS if (o[f] or "").strip()]
+            for f in fields:
+                with open(out / "ru" / ("%s.%s.txt" % (n, f)), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(o[f])
+                chars += len(o[f])
+            man[n] = {"sha": o["sha"], "fields": fields, "chars": sum(len(o[f]) for f in fields), "locked": o["locked"]}
+        (out / "manifest.json").write_text(json.dumps({"nodes": man}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("export: %d nodes, %d chars → %s (already translated, skipped: %d)" % (len(man), chars, out, len(skipped)))
+    elif a.tr_cmd == "import":
+        d = Path(a.dir)
+        man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))["nodes"]
+        rows, refused, pending = [], [], 0
+        for n, m in man.items():
+            src, dst = {}, {}
+            for f in m["fields"]:
+                src[f] = tr_read(d / "ru" / ("%s.%s.txt" % (n, f)))
+                fp = d / "en" / ("%s.%s.txt" % (n, f))
+                if fp.exists():
+                    dst[f] = tr_read(fp)
+            if not dst:
+                pending += 1
+                continue
+            if tr_sha({k: src.get(k) for k in TR_FIELDS}) != m["sha"]:
+                refused.append((n, ["the exported original was edited in ru/ (sha differs from the manifest)"]))
+                continue
+            miss = [f for f in m["fields"] if f not in dst]
+            if miss:
+                refused.append((n, ["no translation file for: " + ", ".join(miss)]))
+                continue
+            row = {"node": n, "lang": "en", "orig_sha": m["sha"]}
+            bad = []
+            for f in m["fields"]:
+                t = dst[f].replace("\r\n", "\n")
+                t = t.rstrip("\n") + ("\n" if src[f].endswith("\n") else "")   # the translation ends as the original ends
+                row[f] = t
+                bad += ["%s: %s" % (f, x) for x in tr_check(src[f].replace("\r\n", "\n"), t)]
+            if bad:
+                refused.append((n, bad))
+            else:
+                rows.append(row)
+        for n, why in refused:
+            print("REFUSED %s" % n)
+            for w in why[:12]:
+                print("    " + w)
+        if a.dry_run:
+            print("dry-run: accepted %d, refused %d, pending %d" % (len(rows), len(refused), pending))
+        else:
+            r = call("tr_put", rows, author()) if rows else {"new": 0, "same": 0, "refused": []}
+            for n, why in r["refused"]:
+                print("REFUSED by the store %s: %s" % (n, why))
+            print("import: new %d, same %d, refused by the check %d, refused by the store %d, pending %d" % (r["new"], r["same"], len(refused), len(r["refused"]), pending))
+            refused = refused + r["refused"]
+        return 1 if refused else 0
+    return 0
+
+
 # ───────────────────────── site: tools/chron_site.py ─────────────────────────
 
 def cmd_serve(a):
@@ -3132,6 +3505,7 @@ def main(argv=None):
         s.add_argument("--since", help="ГГГГ-ММ-ДД")
         s.add_argument("--until", help="ГГГГ-ММ-ДД")
         s.add_argument("-n", type=int, default=50)
+        s.add_argument("--orig", action="store_true", help="the Russian originals (default: the English translation where it exists)")
 
     s = sp.add_parser("add", help="новая запись (неизменяемая)")
     s.add_argument("--title", required=True)
@@ -3139,7 +3513,7 @@ def main(argv=None):
     s.add_argument("--task")
     s.add_argument("--project", help="П-NN / G-NNN")
     s.add_argument("--hyp", help="гипотеза")
-    s.add_argument("--verdict", choices=VERDICTS)
+    s.add_argument("--verdict", type=verdict_norm, choices=VERDICTS, help="работает | не работает | не ясно | описательно (also: works | does not work | unclear | descriptive)")
     s.add_argument("--usd", type=float, help="$ на ставку 500 $")
     s.add_argument("--trades", type=int)
     s.add_argument("--sharpe", type=float)
@@ -3165,6 +3539,7 @@ def main(argv=None):
     s = sp.add_parser("show", help="запись / раздел / протокол / узел + ссылки")
     s.add_argument("id")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--orig", action="store_true", help="the Russian original (default: the English translation where it exists)")
     s.set_defaults(fn=cmd_show)
     s = sp.add_parser("links", help="ссылки узла в обе стороны")
     s.add_argument("id")
@@ -3218,6 +3593,7 @@ def main(argv=None):
     x.add_argument("title")
     x = ps.add_parser("show", help="протокол целиком (Markdown)")
     x.add_argument("id")
+    x.add_argument("--orig", action="store_true", help="the Russian originals (default: the English translation of a section where it exists, marked)")
     s.set_defaults(fn=cmd_protocol)
     s = sp.add_parser("import-md", help="перенос md в БД (JOURNAL, EXPERIMENTS, P-*.md); повторный — только новое")
     s.add_argument("paths", nargs="*")
@@ -3291,6 +3667,22 @@ def main(argv=None):
     s.add_argument("--full", action="store_true", help="полная копия сейчас")
     s.add_argument("--box", help="rsync-цель, напр. box:chron/")
     s.set_defaults(fn=cmd_backup)
+    s = sp.add_parser("tr", help="translations beside the originals (TK-838): sizes | stats | export | import")
+    ps = s.add_subparsers(dest="tr_cmd", required=True)
+    ps.add_parser("sizes", help="characters and Cyrillic characters of the texts a translation covers")
+    ps.add_parser("stats", help="translated / total: entries, sections (before-the-run ones too), protocols")
+    x = ps.add_parser("export", help="the originals of nodes as files <dir>/ru/<node>.<field>.txt + manifest.json (the sha of each original)")
+    x.add_argument("--out", required=True)
+    x.add_argument("--nodes", action="append", help="L-N / PS-N, comma or space separated (repeatable)")
+    x.add_argument("--nodes-file")
+    x.add_argument("--used", help="data/translate/used.tsv: the chronicle nodes opened by ≥ --min-sessions sessions")
+    x.add_argument("--min-sessions", type=int, default=3)
+    x.add_argument("--missing", action="store_true", help="all nodes without a current translation, newest first")
+    x.add_argument("--redo", action="store_true", help="export nodes that already have a current translation too")
+    x = ps.add_parser("import", help="<dir>/en/<node>.<field>.txt → the store; refused: the original changed, a number / id / code / path / link / owner quote differs, Russian prose left")
+    x.add_argument("dir")
+    x.add_argument("--dry-run", action="store_true")
+    s.set_defaults(fn=cmd_tr)
     s = sp.add_parser("serve", help="сайт: статика kb + /chron/ (srv, порт 8091)")
     s.add_argument("--port", type=int, default=8091)
     s.add_argument("--host", default="0.0.0.0")

@@ -109,7 +109,8 @@ class Site:
     def vbadge(self, v):
         return '<span class="badge vd v-%s">%s</span>' % (html.escape((v or "").replace(" ", ".")), html.escape(v or "не размечено"))
 
-    def erow(self, r):
+    def erow(self, r, orig=False):
+        title = r["title"] if orig or not r.get("title_en") else r["title_en"]   # TK-838: the English title when it exists (?orig=1 — the originals)
         corr = ' <span class="badge">исправлена L-%s</span>' % r["corrected_by"] if r.get("corrected_by") else ""
         if r.get("n_metrics"):
             corr += ' <a class="badge" href="/chron/m/?entry=%d">чисел %d</a>' % (r["id"], r["n_metrics"])
@@ -118,7 +119,7 @@ class Site:
         secs = "".join('<a class="badge sbd" href="/chron/?section=%s">%s</a>' % (quote(x), html.escape(x)) for x in (r.get("sections") or "").split("|") if x and x != NO_SEC)
         return ('<div class="erow"><a class="id" href="/chron/e/%d">L-%d</a><span class="d">%s</span><span class="t">%s'
                 '<span class="b">%s%s%s%s%s%s</span></span></div>') % (
-            r["id"], r["id"], html.escape((r.get("ts") or "")[:16].replace("T", " ")), html.escape(r["title"]),
+            r["id"], r["id"], html.escape((r.get("ts") or "")[:16].replace("T", " ")), html.escape(title),
             ('<a class="badge" href="/chron/n/%s">%s</a>' % (quote(r["project"].replace("П-", "P-", 1)), html.escape(r["project"]))) if r.get("project") else "",
             ('<a class="badge" href="/chron/n/%s">%s</a>' % (quote(r["task"]), html.escape(r["task"]))) if r.get("task") else "",
             '<span class="badge">%s</span>' % html.escape(r["kind"]), self.vbadge(r.get("verdict")), secs, corr)
@@ -147,6 +148,15 @@ class Site:
             (" Не размечено: %d (chron.py sections fill)." % v["untagged"]) if v["untagged"] else "")
         return self.page("Летопись — по разделам", "<h1>Летопись</h1>%s%s%s" % (self.tabs("sections"), note, "".join(blocks)), "chron")
 
+    def tr_note(self, t, has_tr, orig, href):
+        """The line under the title: «translated from the original» + the way to the original, or (the original shown) the way back to the translation."""
+        if t and not orig:
+            return '<p class="meta"><span class="badge">translated from the original</span>%s <a href="%s?orig=1">show the original</a></p>' % (
+                ' <span class="badge">STALE: the original changed</span>' if t.get("stale") else "", href)
+        if has_tr and orig:
+            return '<p class="meta"><span class="badge">original</span> <a href="%s">show the English translation</a></p>' % href
+        return ""
+
     def index(self, qs):
         if (qs.get("view") or [""])[0] == "sections":
             return self.sections_view()
@@ -166,7 +176,8 @@ class Site:
             html.escape(f["q"]), sel("project", fc["projects"], "все проекты"), sel("verdict", fc["verdicts"] + ["—"], "любой вердикт"),
             sel("kind", fc["kinds"], "любой вид"), sel("section", fc["sections"], "любой раздел") + SEC_ERR_LABEL, sel("nums", ["есть", "файл", "текст", "нет", "пометка", "без объяснения"], "числа: любые"),
             html.escape(f["since"]), html.escape(f["until"]), html.escape(f["task"]))
-        rows = "".join(self.erow(r) for r in res["rows"]) or "<p>Ничего не найдено.</p>"
+        orig = bool((qs.get("orig") or [""])[0])
+        rows = "".join(self.erow(r, orig) for r in res["rows"]) or "<p>Ничего не найдено.</p>"
         q = {k: v for k, v in f.items() if v and k not in ("limit", "offset")}
         pager = ""
         if res["total"] > 100:
@@ -177,10 +188,13 @@ class Site:
         body = '<h1>Летопись</h1>%s%s<p id="cnt">%d записей</p><div id="list">%s</div>%s' % (self.tabs("list"), ctl, res["total"], rows, pager)
         return self.page("Летопись", body, "chron")
 
-    def entry(self, n):
+    def entry(self, n, orig=False):
         st = self.store()
-        r = st.get("L-%d" % n)
+        r = st.get("L-%d" % n, tr=not orig)
         e = r["entry"]
+        t = r.get("tr")
+        has_tr = bool(t or st.tr_row("L-%d" % n))
+        title = t["title"] if t else e["title"]
         meta = '<p class="meta">%s<span class="badge">%s</span>%s%s<span>%s</span></p>' % (
             self.vbadge(e["verdict"]), html.escape(e["kind"]),
             ('<a class="badge" href="/chron/n/%s">%s</a>' % (quote(e["project"].replace("П-", "P-", 1)), html.escape(e["project"]))) if e["project"] else "",
@@ -190,7 +204,7 @@ class Site:
                 ("найдено на этих данных", {1: "да", 0: "нет"}.get(e["same_data"]))]
         tbl = "".join("<tr><th>%s</th><td>%s</td></tr>" % (k, html.escape(str(v))) for k, v in nums if v is not None)
         if e["hypothesis"]:
-            tbl = "<tr><th>гипотеза</th><td>%s</td></tr>" % html.escape(e["hypothesis"]) + tbl
+            tbl = "<tr><th>гипотеза</th><td>%s</td></tr>" % html.escape((t or {}).get("hypothesis") or e["hypothesis"]) + tbl
         notes = ""
         if r.get("sections"):
             cur_src = "manual" if any(x["source"] == "manual" for x in r["sections"]) else "auto"
@@ -209,9 +223,11 @@ class Site:
         if e["fields"]:
             fl = json.loads(e["fields"])
             content = '<table class="fields">%s</table>' % "".join(
-                "<tr><th>%s</th><td>%s</td></tr>" % (html.escape(k), self.kb.md_inline(v, lambda t: html.escape(t)) if self.kb else html.escape(v)) for k, v in fl.items())
+                "<tr><th>%s</th><td>%s</td></tr>" % (html.escape(k), self.kb.md_inline(v, lambda x: html.escape(x)) if self.kb else html.escape(v)) for k, v in fl.items())
+            if t:   # the table of the source fields is Russian: the translated text is shown, the table stays folded
+                content = '<article class="body">%s</article><details class="meta"><summary>fields of the source (original)</summary>%s</details>' % (self.md(t["body"], st), content)
         else:
-            content = '<article class="body">%s</article>' % self.md(e["body"], st)
+            content = '<article class="body">%s</article>' % self.md(t["body"] if t else e["body"], st)
         src = '<p class="meta">%s · автор %s · записано %s</p>' % (html.escape(e["src"] or "chron add"), html.escape(e["author"] or "—"), html.escape(e["created"]))
         mt = ""
         if r["metrics_total"]:
@@ -227,8 +243,9 @@ class Site:
                 ' <span class="meta">(%s%s)</span>' % (html.escape(gp["src"]), " " + html.escape(gp["src_ptr"]) if gp["src_ptr"] else "") if gp["src"] else "")
                 for gp in r["gaps"])
         body = '%s<h1>L-%d <span style="color:var(--mut);font-weight:400">· %s</span></h1>%s%s%s%s%s%s' % (
-            meta, n, html.escape(e["title"]), ('<table class="fields">%s</table>' % tbl) if tbl else "", notes, mt, content, src, self.links_html(r["links"]))
-        return self.page("L-%d — %s" % (n, e["title"][:80]), body, "chron")
+            meta, n, html.escape(title), self.tr_note(t, has_tr, orig, "/chron/e/%d" % n) + (('<table class="fields">%s</table>' % tbl) if tbl else ""), notes, mt, content, src,
+            self.links_html(r["links"]))
+        return self.page("L-%d — %s" % (n, title[:80]), body, "chron")
 
     def src_href(self, m):
         path = re.sub(r":\d+(-\d+)?$", "", m["src"])
@@ -313,10 +330,12 @@ class Site:
                                                                    self.metrics_table(res["rows"], True, sort_link) if res["rows"] else "<p>Ничего не найдено.</p>", pager)
         return self.page("Числа", body, "nums")
 
-    def section(self, n):
+    def section(self, n, orig=False):
         st = self.store()
-        r = st.get("PS-%d" % n)
+        r = st.get("PS-%d" % n, tr=not orig)
         s = r["psec"]
+        t = r.get("tr")
+        has_tr = bool(t or st.tr_row("PS-%d" % n))
         meta = '<p class="meta"><a class="badge" href="/chron/p/%s">%s</a><span class="badge">%s</span>%s<span class="badge">%s</span>%s</p>' % (
             quote(s["protocol"]), html.escape(s["short"]), html.escape(s["kind"] or ""),
             ('<span class="badge st-done">до счёта %s</span>' % html.escape(s["prereg_at"] or "")) if s["prereg"] else "",
@@ -326,10 +345,10 @@ class Site:
             notes += '<p>Поправка к <a href="/chron/s/%d">PS-%d</a>.</p>' % (s["amends"], s["amends"])
         if r["amended_by"]:
             notes += "<p><b>Поправки:</b> %s</p>" % ", ".join('<a href="/chron/s/%d">PS-%d</a>' % (x, x) for x in r["amended_by"])
-        body = '%s<h1>PS-%d <span style="color:var(--mut);font-weight:400">· %s §%s</span></h1>%s<article class="body">%s</article><p class="meta">%s · записано %s</p>%s' % (
-            meta, n, html.escape(s["short"]), html.escape(s["num"] or "—"), notes, self.md(s["body"], st),
+        body = '%s<h1>PS-%d <span style="color:var(--mut);font-weight:400">· %s §%s</span></h1>%s%s<article class="body">%s</article><p class="meta">%s · записано %s</p>%s' % (
+            meta, n, html.escape(s["short"]), html.escape(s["num"] or "—"), self.tr_note(t, has_tr, orig, "/chron/s/%d" % n), notes, self.md(t["body"] if t else s["body"], st),
             html.escape(s["src"] or "chron psec add"), html.escape(s["created"]), self.links_html(r["links"]))
-        return self.page("PS-%d — %s" % (n, s["heading"][:80]), body, "proto")
+        return self.page("PS-%d — %s" % (n, (t["title"] if t else s["heading"])[:80]), body, "proto")
 
     def protocols(self):
         st = self.store()
@@ -337,7 +356,7 @@ class Site:
             quote(p["id"]), html.escape(p["short"]), p["sections"], p["prereg"] or 0, html.escape(p["title"])) for p in st.protocols())
         return self.page("Протоколы", "<h1>Протоколы</h1><div id=\"list\">%s</div>" % rows, "proto")
 
-    def protocol(self, pid):
+    def protocol(self, pid, orig=False):
         st = self.store()
         r = st.get(pid)
         if not r.get("protocol"):
@@ -345,11 +364,13 @@ class Site:
         p = r["protocol"]
         parts = []
         for s in r["sections"]:
-            full = st.get("PS-%d" % s["id"])["psec"]
+            g = st.get("PS-%d" % s["id"], tr=not orig)
+            full, t = g["psec"], g.get("tr")
             parts.append('<section class="sec%s" id="s%d"><p class="meta"><a href="/chron/s/%d">PS-%d</a>%s%s</p>%s</section>' % (
                 " amend" if s["amends"] else "", s["id"], s["id"], s["id"],
                 ' <span class="badge st-done">до счёта %s</span>' % html.escape(s["prereg_at"] or "") if s["prereg"] else "",
-                (' <span class="badge">поправка к PS-%d</span>' % s["amends"]) if s["amends"] else "", self.md(full["body"], st)))
+                ((' <span class="badge">поправка к PS-%d</span>' % s["amends"]) if s["amends"] else "") + (' <span class="badge">translated from the original</span>' if t else ""),
+                self.md(t["body"] if t else full["body"], st)))
         toc = "".join('<li style="margin-left:%dpx"><a href="#s%d">%s</a></li>' % (max(0, s["level"] - 2) * 16, s["id"], html.escape(s["heading"][:140]))
                       for s in r["sections"] if s["level"] <= 3)
         body = '<h1>%s</h1><p class="meta"><span>%s</span><span>%d разделов</span><a href="/chron/n/%s">связи</a></p><details><summary>Оглавление</summary><ul>%s</ul></details>%s' % (
@@ -401,17 +422,17 @@ def make_handler(site):
                     return self.send_html(site.index(parse_qs(u.query)))
                 m = re.match(r"^/chron/e/(\d+)/?$", p)
                 if m:
-                    return self.send_html(site.entry(int(m.group(1))))
+                    return self.send_html(site.entry(int(m.group(1)), "orig" in parse_qs(u.query)))
                 m = re.match(r"^/chron/s/(\d+)/?$", p)
                 if m:
-                    return self.send_html(site.section(int(m.group(1))))
+                    return self.send_html(site.section(int(m.group(1)), "orig" in parse_qs(u.query)))
                 if p in ("/chron/p", "/chron/p/"):
                     return self.send_html(site.protocols())
                 if p in ("/chron/m", "/chron/m/"):
                     return self.send_html(site.metrics_page(parse_qs(u.query)))
                 m = re.match(r"^/chron/p/(.+?)/?$", p)
                 if m:
-                    out = site.protocol(m.group(1))
+                    out = site.protocol(m.group(1), "orig" in parse_qs(u.query))
                     if out:
                         return self.send_html(out)
                 m = re.match(r"^/chron/n/(.+?)/?$", p)
