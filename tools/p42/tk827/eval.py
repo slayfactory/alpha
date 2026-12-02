@@ -150,10 +150,11 @@ def main():
     cells["p_holm"] = pd.Series(holm)
     # mechanism: lots closed by the anchor against the same lots in v0 (engine mode)
     mech = []
-    for v, kind in (("v2", "rn"), ("v3", "lv"), ("v4", "rn"), ("v4", "lv")):
-        if f"b_{v}" in tr:
-            for p, (n, uv, ub, ntr) in mech_lots(f"b_{v}", "b_v0", kind).items():
-                mech.append({"variant": VNAME[v], "kind": kind, "period": p, "lots": n, "usd_variant": uv, "usd_same_lots_v0": ub, "diff": uv - ub, "v0_closed_by_trail": ntr})
+    for m in ("b", "l", "x"):
+        for v, kind in (("v2", "rn"), ("v3", "lv"), ("v4", "rn"), ("v4", "lv")):
+            if f"{m}_{v}" in tr:
+                for p, (n, uv, ub, ntr) in mech_lots(f"{m}_{v}", f"{m}_v0", kind).items():
+                    mech.append({"mode": MODES[m], "variant": VNAME[v], "kind": kind, "period": p, "lots": n, "usd_variant": uv, "usd_same_lots_v0": ub, "diff": uv - ub, "v0_closed_by_trail": ntr})
     mech = pd.DataFrame(mech)
     # outcome by the PS-1124 rule, mechanically (v1 mechanism from mech.py: table ps1124_mech_rnt)
     mr = None
@@ -178,7 +179,7 @@ def main():
             mm_txt = "needs ps1124_mech_rnt" if mr is None else f"shifted-take lots: A {mr[mr.period=='A'].diff_usd.sum():.2f} $, B {mr[mr.period=='B'].diff_usd.sum():.2f} $ (variant - v0)"
         else:
             kk = {"v2": ["rn"], "v3": ["lv"], "v4": ["rn", "lv"]}[v]
-            sub = mech[(mech.variant == VNAME[v]) & mech.kind.isin(kk)]
+            sub = mech[(mech["mode"] == "engine") & (mech.variant == VNAME[v]) & mech.kind.isin(kk)]
             mm = bool(len(sub) and all(sub.groupby("kind")["diff"].sum() > 0))
             mm_txt = "; ".join(f"{k}: diff {x:.2f} $" for k, x in sub.groupby("kind")["diff"].sum().items())
         # sign of mechanism matched = anchor / shifted lots earned more than the same lots in v0, over A + B
