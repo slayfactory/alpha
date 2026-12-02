@@ -228,3 +228,82 @@ Keys: `id`, `type`, `status`, `title`, `date`, `links`, `supersedes`, `source`. 
 | «живая страница» | live page |
 | «потолок» / «пол» | cap / floor |
 | «база» (вариант) | base (variant) |
+
+## Terms added by TK-843 (В-250)
+
+Chosen by the translators of the active set, used consistently in the files translated by `TK-843`. `МПП` / `МПУ` (abbreviations nobody decoded) stay as written.
+
+### Names of the owner's pages (UI)
+
+| RU | EN |
+|---|---|
+| «Сделки» | Trades |
+| «Воронка» | Funnel |
+| «Эквити» | Equity |
+| «Признаки» | Features |
+| «Конфиг» | Config |
+| «Конфиг прогона» | Run Config |
+| «Конструктор» | Constructor |
+| «Пересчитать движком» | Recalculate with the engine |
+| «30 дней» | 30 days |
+
+### Engine
+
+| RU | EN |
+|---|---|
+| минутка | minute bar |
+| дыра | hole |
+| гэп | gap |
+| ступень | step |
+| отпечаток | fingerprint |
+| постановка | setting |
+| шаг цены | price tick |
+| рама | frame |
+| допускающий пивот | admitting pivot |
+| пробитый пивот | broken pivot |
+| мёртвая зона | dead zone |
+| заход | attempt |
+| лента | tape |
+| гнездо | slot |
+| лимитка | limit order |
+| боковик | sideways range |
+| перебор | sweep |
+| свежий уровень | fresh level |
+| свежесть по владельцу | owner freshness |
+| наклонная линия / наклонка | sloped line |
+| отрыв | drift |
+| пул | pool |
+| живость | liveness |
+| запрет | ban |
+| отсев | rejection |
+| цена-заменитель | proxy price |
+| опора | anchor |
+| место (портфеля) | place (of the portfolio) |
+| перекос | skew |
+| обвал | collapse |
+| выброс | spike |
+| запас | cushion |
+
+### Research
+
+| RU | EN |
+|---|---|
+| витрина | showcase |
+| зачёт | scoring |
+| опись | inventory |
+| ворота | gate |
+| светофор | traffic light |
+| веер | fan |
+| вилка | bracket |
+| МДЭ | MDE |
+| ДИ | CI |
+| допуск входа | entry permission |
+| обрезка | truncation |
+| пост-хок | post-hoc |
+| Срез | Slice |
+| Винрейт | Win rate |
+| «Найдено:» | «Finding:» |
+| задание | job |
+| НОД | GCD |
+| мкУЕ | micro-USD |
+| сжатие NATR | NATR squeeze |
