@@ -28,3 +28,16 @@ AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread
 .claude/skills/poteto-mode/references/bb-runtime.md	quotes	Машины	AGENTS.md heading translated: «Machines»
 .claude/skills/poteto-mode/references/models.md	code	role: provider model level	line-format code span translated (was: роль: провайдер модель уровень)
 .claude/skills/poteto-mode/references/models.md	code	роль: провайдер модель уровень	line-format code span translated
+.claude/skills/alpha-research/SKILL.md	quotes	Отступления	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	Сожжено	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	да	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	дай одно число	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	края нет	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	лучший вариант — X	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	направление отработано	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	нет	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	нижняя граница разницы по суткам ≥ −$X в каждом месяце	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	отскок от стены — альфа	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	поиск / проверка	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	проверено на старых данных	report / doc phrase translated (not an owner quote)
+.claude/skills/alpha-research/SKILL.md	quotes	что есть / что считаем нового / стоимость	report / doc phrase translated (not an owner quote)

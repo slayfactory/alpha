@@ -1,129 +1,129 @@
 ---
 name: alpha-research
 description: >
-  Порядок исследования в проекте alpha (бот по плотностям стакана Bybit): вопрос → протокол до
-  счёта (утверждает владелец) → счёт строго по протоколу → отчёт с шумом и числом испытаний →
-  вердикт по заранее записанному правилу → журнал. Загружать перед шагом, который ведёт к торговому
-  выводу: новая гипотеза, протокол, сетка/бэктест вариантов, сравнение вариантов, подбор параметров,
-  чтение результата, вердикт, разбор убытков — даже если просят «быстро одно число». Не нужен для
-  замеров скорости, инфраструктуры, переноса данных и правок кода без торгового вывода.
+  The research procedure in the alpha project (a bot on Bybit order-book densities): question → protocol before
+  the run (approved by the owner) → run strictly by the protocol → report with noise and the number of trials →
+  verdict by a rule written in advance → journal. Load before a step that leads to a trading
+  conclusion: a new hypothesis, protocol, grid/backtest of variants, comparison of variants, parameter selection,
+  reading a result, verdict, loss analysis — even if asked for «быстро одно число» (a quick single number). Not needed for
+  speed measurements, infrastructure, data transfers and code edits without a trading conclusion.
 ---
 
-# Исследование в alpha
+# Research in alpha
 
-Бэктест — это замер, а не результат. Исследование отличается от перебора тем, что вопрос, данные,
-метрика и правило вердикта записаны **до** счёта, а результат читается с шумом и числом испытаний.
+A backtest is a measurement, not a result. Research differs from brute-force search in that the question, the data,
+the metric and the verdict rule are written **before** the run, and the result is read with the noise and the number of trials.
 
-Основа — навык [quant-research-skill](https://github.com/Jimmy7892/quant-research-skill) (MIT,
-`LICENSE-quant-research-skill`), переработанный под проект: его справочники — `references/` (англ.),
-скрипты — `scripts/`. Реклама движка ManifoldBT, просьба о звезде и расчёт размера позиции убраны
-(размер задан владельцем: $500 / счёт $2500, В-89…В-91).
+The basis is the skill [quant-research-skill](https://github.com/Jimmy7892/quant-research-skill) (MIT,
+`LICENSE-quant-research-skill`), reworked for the project: its references are in `references/` (English),
+the scripts in `scripts/`. The ManifoldBT engine advertising, the request for a star and the position-size calculation were removed
+(the size is set by the owner: $500 / account $2500, В-89…В-91).
 
-## Где что лежит
+## Where things are
 
-| что | где |
+| what | where |
 |---|---|
-| протокол исследования | летопись (БД на srv): `python tools/chron.py protocol new P-<NN>-<тема> "П-<NN>. …"`, разделы по шаблону `templates/protocol.md` — `chron.py psec add P-<NN> --body-file … [--prereg]`; записанный до счёта раздел неизменяем, поправка — `--amends` (`docs/research/CHRONICLE.md`) |
-| журнал (запись на шаг, включая неудачи) | летопись: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, коммит, отчёт>` (не md; `JOURNAL.md` — заглушка) |
-| отчёт с вердиктом | `docs/findings/<тема>-<YYYY-MM-DD>.md` по `templates/report.md` |
-| реестр (что пробовали, каким значением, что вышло) | летопись: `chron.py list --project П-<NN>` / сайт http://5.231.25.224:8091/chron/ (`EXPERIMENTS.md` — заглушка) |
-| банк идей | `docs/plan/HYPOTHESES.md` (идея ≠ протокол) |
+| research protocol | the Chronicle (DB on srv): `python tools/chron.py protocol new P-<NN>-<topic> "П-<NN>. …"`, sections by the template `templates/protocol.md` — `chron.py psec add P-<NN> --body-file … [--prereg]`; a section written before the run is immutable, an amendment — `--amends` (`docs/research/CHRONICLE.md`) |
+| journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md; `JOURNAL.md` is a stub) |
+| report with a verdict | `docs/findings/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` |
+| registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / the site http://5.231.25.224:8091/chron/ (`EXPERIMENTS.md` is a stub) |
+| idea bank | `docs/plan/HYPOTHESES.md` (an idea ≠ a protocol) |
 
-## Контракт данных — главное правило
+## The data contract — the main rule
 
-- **Данные решения — август и сентябрь (В-115):** посылка «отскок от стены — альфа» месяцами не
-  сжигается (практика владельца). Изменение варианта принимается, если оно лучше базы **в августе и
-  в сентябре, каждый месяц отдельно**, по протоколу с порогами и правилом вердикта, записанными **до
-  счёта**. Обвалы (`e-crash`) — отдельно, вне двух месяцев.
-- **«Сожжено» — только для подгонки:** то, что подбирали на месяце (пороги, форма, набор), на этом
-  же месяце без разбиения не проверяется — разбиение (месяц ↔ месяц: подбор на августе, проверка на
-  сентябре, или наоборот; скользящее окно по неделям; CPCV `bounce-verdict`) записано в протоколе до
-  счёта. Подбираемое — перекрёстно: подбор на августе → проверка на сентябре и подбор на сентябре →
-  проверка на августе; решение — если держится в обе стороны. Перекрёстная подгонка — для
-  подбираемого перебором; правила из практики владельца с параметрами, заданными до счёта, подгонкой
-  не считаются (В-116: «да, но тут нужно осторожно»).
-- **Свежие сутки (П-01) — наблюдение, не проверка (В-115):** наша запись **с 24.09**, ночной прогон
-  (`nightly-grid.sh` → `fresh-days.py`) отслеживает только поломку — прогон прошёл, сделок n, ошибок
-  нет, нет резкого расхождения с ожиданием. Это не условие решения и не повод ждать: числа по ним в
-  решении не участвуют, один день ничего не даёт.
-- **Гипотезы, найденные на августе/сентябре, проверяются там же:** отчёт помечает «найдено на этих
-  данных», счётчик испытаний включает весь перебор, из которого гипотеза вышла (Холм по пакету
-  протокола; в отчёте — номер этой проверки в сквозном реестре проверок на августе/сентябре
-  (контекст, не поправка)). Разбиение «поиск / проверка» по дате регистрации кандидата — было в В-109, отменено
-  В-115. **Конкретные Г-134…Г-138** (пометка Судьи `6278d98` п.4б/4в) — решение по ним принимает
-  Судья, в рамках В-115.
-- **Альфу ищем на том, что есть — не ждём** (владелец 25.09, В-109; подтверждено В-115). Новая
-  гипотеза, которую ещё не подгоняли к этим данным, проверяется **внутри старых данных**: подбор на
-  одной части, проверка на другой, разбиение записано в протоколе до счёта. В отчёте — пометка
-  «проверено на старых данных» и деление на весь счётчик испытаний.
-- **Механизм вперёд данных:** отскок от плотности — торговля практиков (`docs/transcripts/`, В-64),
-  у неё есть механизм; гипотезы из правил практиков сильнее, чем найденные перебором.
-- У нас OOS (`references/01,03,05,10`, англ.) = второй месяц / разбиение из протокола, не свежие
-  сутки (В-115).
+- **The decision data is August and September (В-115):** the premise «bounce off a wall is alpha» is not
+  burned for months (the owner's practice). A change of a variant is accepted if it is better than the base **in August and
+  in September, each month separately**, by a protocol with thresholds and a verdict rule written **before
+  the run**. Crashes (`e-crash`) — separately, outside the two months.
+- **«Burned» — only for fitting:** what was selected on a month (thresholds, shape, set) is not checked on that
+  same month without a split — the split (month ↔ month: selection on August, check on
+  September, or the other way round; a rolling window by weeks; CPCV `bounce-verdict`) is written in the protocol before
+  the run. What is selected goes cross-wise: selection on August → check on September and selection on September →
+  check on August; the decision — if it holds both ways. Cross-fitting is for
+  what is selected by search; the owner's practitioner rules with parameters set before the run are not
+  counted as fitting (В-116: «да, но тут нужно осторожно»).
+- **Fresh days (П-01) — an observation, not a check (В-115):** our record **from 24.09**, the nightly run
+  (`nightly-grid.sh` → `fresh-days.py`) tracks only breakage — the run went through, trades n, no errors,
+  no sharp divergence from the expectation. It is not a condition of a decision and not a reason to wait: the numbers from them
+  do not take part in a decision, one day gives nothing.
+- **Hypotheses found on August/September are checked on the same data:** the report marks «found on this
+  data», the trial counter includes the whole search the hypothesis came out of (Holm over the batch
+  of the protocol; in the report — the number of this check in the end-to-end registry of checks on August/September
+  (context, not a correction)). The split «search / check» by the candidate's registration date — was in В-109, cancelled by
+  В-115. **The specific Г-134…Г-138** (the Judge's note `6278d98` п.4б/4в) — the Judge decides on them,
+  within В-115.
+- **We look for alpha in what we have — we do not wait** (owner 25.09, В-109; confirmed by В-115). A new
+  hypothesis that has not yet been fitted to this data is checked **inside the old data**: selection on
+  one part, check on another, the split written in the protocol before the run. In the report — the mark
+  «checked on old data» and division by the whole trial counter.
+- **Mechanism before data:** a bounce off a density is the practitioners' trade (`docs/transcripts/`, В-64),
+  it has a mechanism; hypotheses from the practitioners' rules are stronger than those found by search.
+- For us OOS (`references/01,03,05,10`, English) = the second month / the split from the protocol, not fresh
+  days (В-115).
 
-## Порядок работы — пять ворот
+## The order of work — five gates
 
-Каждый шаг кончается воротами; не прошли — это находка, а не помеха, которую обходят.
+Every step ends with a gate; not passing is a finding, not an obstacle to be bypassed.
 
-| шаг | вопрос | ворота |
+| step | question | gate |
 |---|---|---|
-| 1. Протокол | что проверяем, что нас опровергнет, что сделаем при «да»/«нет» | протокол записан, **владелец утвердил** («ок» в чате → в протокол с датой) |
-| 2. Честный счёт | замер честный? | издержки и задержка В-68 включены, K1-маркеры сверки, очередь `prob:3`, без заглядывания |
-| 3. Поверхность | есть край или одна удачная клетка? | для подбора — плато, а не пик; соседи того же знака |
-| 4. Поправка на поиск | не перебор ли это сделал? | счётчик испытаний, DSR/PBO, шум по дням |
-| 5. Вердикт | что делаем? | правило из протокола, без изменений; отчёт; запись `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
+| 1. Protocol | what we check, what would refute us, what we do on «yes»/«no» | the protocol is written, **the owner approved** («ок» in chat → into the protocol with the date) |
+| 2. Honest run | is the measurement honest? | the costs and latency of В-68 are included, K1 reconciliation markers, queue `prob:3`, no look-ahead |
+| 3. Surface | is there an edge or one lucky cell? | for selection — a plateau, not a peak; neighbors of the same sign |
+| 4. Search correction | was it brute-force that did this? | the trial counter, DSR/PBO, noise by days |
+| 5. Verdict | what do we do? | the rule from the protocol, unchanged; the report; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
 
-Справочник шага читать при входе в шаг: 1 — `references/01-framing.md`; 3 — `03-surface.md`;
-4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md`, образец —
-`worked-example.md`; живой бот — `10-live-monitoring.md`; просадка — `08-drawdown-risk.md`.
+Read the step's reference on entering the step: 1 — `references/01-framing.md`; 3 — `03-surface.md`;
+4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md`, the sample —
+`worked-example.md`; a live bot — `10-live-monitoring.md`; drawdown — `08-drawdown-risk.md`.
 
-**Ворота 0 перед подачей прохода > 15 мин (В-213):** выписка из Летописи — «что есть / что считаем нового / стоимость» (`python tools/registry/guard.py plan --steps <файл шагов>`); Судья проверяет её до подачи. Считать то, что лежит готовым, нельзя; новый бинарник равен старому по гейту «байт в байт» — записать `guard.py equiv`, и готовое старого засчитывается.
+**Gate 0 before submitting a pass > 15 min (В-213):** an extract from the Chronicle — «what exists / what we newly compute / the cost» (`python tools/registry/guard.py plan --steps <steps file>`); the Judge checks it before submission. What lies ready must not be recomputed; a new binary equals the old one by the «байт в байт» (byte-for-byte) gate — record `guard.py equiv`, and the old one's ready results count.
 
-## Статистика в этом проекте
+## Statistics in this project
 
-- **Месяцы отдельно** (август, сентябрь, октябрь…); общий столбец — только дополнительный.
-- **Наблюдение — сутки, не сделка.** Сделки главного варианта сидят в одних часах (вход — когда
-  падает BTC), перекрываются и коррелированы: 150 сделок — это десятки независимых наблюдений.
-  t-статистику по сделкам не считать никогда. Эффективное число — `scripts/effective_n.py`
-  (перекрытие по времени). Вывод — по правилу R2: знак в обоих месяцах, интервал блочного
-  бутстрепа по суткам (блок ⌈n^{1/3}⌉) не накрывает 0 после Холма по пакету, эффект не держится
-  на одних-двух сутках или монете. Эфф. N — справочно.
-- **Сравнение вариантов выхода на одних сделках** — разница по суткам в паре, интервал
-  бутстрепом по суткам: «Δ +$13 [−$20; +$41]», а не «+$13».
-- **Счётчик испытаний** — всё, на что смотрели, включая отброшенное и прикинутое в чате. Поиск
-  25.09 (E27–E34) — порядка 60 вариантов выхода на августе/сентябре; любой выигрыш оттуда
-  делится на этот перебор (`scripts/selection_bias.py`: ожидаемый максимум шума, DSR, PBO).
-- **Деньги — с размером позиции** (В-93), расстояния — в bps, время — GMT+4 для владельца.
-- Число — только после того, как метод прошёл свою проверку (сверка с полным прогоном).
-- **Просадка и перехай P&L (В-169, 21.11) — обязательны в каждом прогоне:** макс. просадка $ и % маржи, сутки между новыми максимумами (самый длинный, средний, p90, хвост, доля под водой) — в каждой таблице клеток, отчёте, вердикте летописи, рядом с базой; метод TK-663. Без них отчёт возвращается.
-- **KPI «дней до перехая» (В-120)** — главный критерий отбора вариантов, деньги вторичны: в каждой таблице вариантов — колонка KPI (самый долгий период с хвостом и p90 по времени, по месяцам, по кривой закрытий); цель — стабильный заработок.
-- **Не хуже базы:** для изменений, снижающих просадку или издержки, правило протокола может быть
-  «нижняя граница разницы по суткам ≥ −$X в каждом месяце» (X — до счёта; В-116).
+- **Months separately** (August, September, October…); the common column is only additional.
+- **The observation is a day, not a trade.** The trades of the main variant sit in the same hours (the entry — when
+  BTC falls), overlap and are correlated: 150 trades are tens of independent observations.
+  Never compute a t-statistic over trades. The effective number — `scripts/effective_n.py`
+  (overlap in time). The conclusion — by the rule R2: the sign in both months, the interval of the block
+  bootstrap by days (block ⌈n^{1/3}⌉) does not cover 0 after Holm over the batch, the effect does not rest
+  on one or two days or a coin. Effective N is for reference.
+- **Comparison of exit variants on the same trades** — the difference by day in a pair, the interval by the
+  bootstrap by days: «Δ +$13 [−$20; +$41]», not «+$13».
+- **The trial counter** — everything that was looked at, including the discarded and what was sketched in chat. The search of
+  25.09 (E27–E34) — about 60 exit variants on August/September; any win from there
+  is divided by this search (`scripts/selection_bias.py`: the expected maximum of noise, DSR, PBO).
+- **Money — with the position size** (В-93), distances — in bps, time — GMT+4 for the owner.
+- A number — only after the method has passed its check (reconciliation against a full run).
+- **Drawdown and the P&L re-high (В-169, 21.11) are mandatory in every run:** the max drawdown $ and % of margin, the days between new highs (the longest, the mean, p90, the tail, the share under water) — in every table of cells, report, Chronicle verdict, next to the base; the method of TK-663. Without them the report is returned.
+- **The KPI «дней до перехая» (days to re-high) (В-120)** is the main criterion for selecting variants, money is secondary: in every table of variants — a KPI column (the longest period with the tail and p90 in time, by months, by the curve of closes); the goal is a stable income.
+- **Not worse than the base:** for changes that reduce drawdown or costs, the protocol's rule may be
+  «the lower bound of the difference by days ≥ −$X in every month» (X — before the run; В-116).
 
-## Роли
+## Roles
 
-- **Владелец** утверждает протокол до счёта и читает вердикт. Тяжёлый счёт без утверждённого
-  протокола не запускать.
-- **Исполнитель** (субагент ≤ 100 шагов) считает строго по протоколу; отступление — в раздел
-  «Отступления» протокола и в журнал, а не молча.
-- **Проверяющий** (тред bb на другой модели, чем исполнитель; строка `review and verdicts` в
-  `.claude/skills/poteto-mode/references/models.md`): перед утверждением протокола и перед
-  вердиктом ищет нарушения ворот. Для вердикта, предрегистрации — по В-39.
+- **The owner** approves the protocol before the run and reads the verdict. Do not start a heavy run without an approved
+  protocol.
+- **The executor** (a subagent ≤ 100 steps) computes strictly by the protocol; a deviation — into the protocol's section
+  «Deviations» and into the journal, not silently.
+- **The verifier** (a bb thread on a different model than the executor; the line `review and verdicts` in
+  `.claude/skills/poteto-mode/references/models.md`): before the approval of the protocol and before the
+  verdict looks for gate violations. For a verdict, a pre-registration — per В-39.
 
-## Отказы (жёстко, даже если просят)
+## Refusals (hard, even if asked)
 
-| не делать | почему |
+| do not | why |
 |---|---|
-| «лучший вариант — X» после перебора | это максимум шума; ответ — область/плато и её среднее |
-| число без интервала и счётчика испытаний | не читается |
-| принимать решение по свежим суткам | один день — ничего не даёт (В-115) |
-| править и перечитывать проверку | это подгонка, как её ни назови |
-| вывод, который держится на одних сутках или одной монете / интервал накрывает 0 | метрики не определены |
-| t-статистика по сделкам | растёт с числом сделок, а не со знанием |
-| месяцы вместе как главный результат | прячет, что работало в одном месяце |
-| «направление отработано» без списка проверенного | проверенное ≠ всё возможное |
-| новый опыт на августе/сентябре мимо протокола как доказательство | решает протокол с порогами до счёта, не наблюдение по ходу (В-115) |
-| реализованная просадка как бюджет риска | одна реализация, хвост хуже |
+| «the best variant is X» after a search | that is the maximum of noise; the answer is the region/plateau and its mean |
+| a number without an interval and the trial counter | cannot be read |
+| deciding by fresh days | one day gives nothing (В-115) |
+| editing and re-reading a check | that is fitting, whatever you call it |
+| a conclusion that rests on one day or one coin / the interval covers 0 | the metrics are undefined |
+| a t-statistic over trades | grows with the number of trades, not with knowledge |
+| months together as the main result | hides what worked in one month |
+| «the direction is worked out» without a list of what was checked | what was checked ≠ everything possible |
+| a new experiment on August/September outside the protocol as proof | the protocol with thresholds before the run decides, not an observation on the way (В-115) |
+| the realized drawdown as a risk budget | one realization, the tail is worse |
 
-Если давят «дай одно число» — дать среднее и интервал и одной фразой сказать, почему не максимум.
-Писать «края нет» — нормальный и самый частый честный вывод.
+If pressed «give one number» — give the mean and the interval and say in one phrase why not the maximum.
+Writing «no edge» is a normal and the most frequent honest conclusion.
