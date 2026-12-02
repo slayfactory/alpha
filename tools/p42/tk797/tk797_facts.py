@@ -15,7 +15,7 @@ TZ4 = datetime.timezone(datetime.timedelta(hours=4))
 def _bps(a, b): return (a / b - 1) * 1e4
 
 
-# load.py TK-795 читает collect.json.gz при импорте — подменяем модулем без данных (D пуст), остальное то же
+# load.py of TK-795 reads collect.json.gz on import — replaced with a module without data (D is empty), the rest is the same
 _ld = types.ModuleType('load')
 _ld.D = []; _ld.gzip = gzip; _ld.json = json; _ld.datetime = datetime; _ld.TZ = TZ4; _ld.bps = _bps
 _ld.fmt = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, TZ4).strftime('%m-%d %H:%M:%S')
@@ -45,8 +45,8 @@ def _read_zip(sym, d):
 
 
 B.read_zip = _read_zip
-ORD = os.environ.get('TK797_ORD', '/data/p42-tk797/orders')   # TK-789: журнал другого прогона
-# окно: T0, первые / последние сутки входа, кэш минуток, исходные сделки (для сверки)
+ORD = os.environ.get('TK797_ORD', '/data/p42-tk797/orders')   # TK-789: the log of another run
+# window: T0, first / last entry days, minute-bar cache, source trades (for reconciliation)
 WIN = {
     'm01': ('2025-12-12', '2026-01-01', '2026-01-31', '/data/p42-tk621/m01/cache'),
     'm02': ('2026-01-12', '2026-02-01', '2026-02-28', '/data/p42-tk621/m02/cache'),
@@ -175,7 +175,7 @@ def facts(R, n):
          'L': L, 'tick_n': R['tick_n'], 'miss': R['miss']}
     try: f['sigdist'] = r1(int(R['zone_dist'].split('signal dist_e8=')[1]) / 1e8 * 1e4)
     except Exception: f['sigdist'] = None
-    # шаг 1: правила
+    # step 1: rules
     f['rule'] = {'n_mem': a['n_mem'], 'mem_mine': a['all_mine'], 'main_pierced': a['main_pierced'], 'inner_pierced': a['inner_pierced'], 'inner_left': a['inner_left'],
                  'zakol': a['zakol'], 'min_from_pivot': a['min_from_pivot'], 'min_from_set': a['min_from_set'], 'age_d': r1(a['age_d'], 2),
                  'neigh': len(a['neigh']), 'neigh_pierced': sum(1 for x in a['neigh'] if x['pierce'] is not None)}
@@ -185,9 +185,9 @@ def facts(R, n):
         if d['exit'] and d['exit'][0] == 'rt':
             ms, p, tch, thr = predict_rt(R, lot)
             if ms is None: rtc.append(None); continue
-            k = bisect.bisect_left(R['tsx'], ms + 4)          # исполнение = первый тик не раньше триггер + 4 мс
+            k = bisect.bisect_left(R['tsx'], ms + 4)          # execution = the first tick not earlier than trigger + 4 ms
             rtc.append(d['exit'][1] - R['tsx'][k] if k < len(R['tsx']) else None)
-    f['rule']['rt_lots'] = len(rtc); f['rule']['rt_dms'] = rtc     # мс: факт − правило (0 = ровно по правилу; ≠ 0 — порядок тиков в мс или отход)
+    f['rule']['rt_lots'] = len(rtc); f['rule']['rt_dms'] = rtc     # ms: actual − rule (0 = exactly by the rule; ≠ 0 — tick order within the ms or a departure)
     lots = {r['lot']: r for r in lots_table(R)}
     f['lots'] = []
     for lot in sorted(lots):
@@ -195,7 +195,7 @@ def facts(R, n):
         d['gross'] = round(lots[lot]['gross'], 4); d['fees'] = round(lots[lot]['fees'], 4); d['net'] = round(lots[lot]['net'], 4)
         f['lots'].append(d)
     f['e2_cancel'] = [c[3] for c in R['cancels']]
-    # D1: лот 2 вышел по L+rf (не по L) после тейка лота 1, своего тейка нет
+    # D1: lot 2 exited at L+rf (not at L) after the take of lot 1, it has no take of its own
     d1 = False
     if len(f['lots']) == 2:
         t1 = [x for x in f['lots'][0]['exits'] if x[0].startswith('take')]
@@ -205,7 +205,7 @@ def facts(R, n):
             t1_ms = min(fl[2] for fl in R['fills'] if fl[1] == 0 and fl[0].startswith('take'))
             d1 = l2['x_t'] > t1_ms
     f['rule']['d1'] = d1
-    # шаг 2/3: путь и ход после выхода (лот 1)
+    # step 2/3: path and move after the exit (lot 1)
     try:
         m = metrics(R)
         f['path'] = {k: r1(m.get(k)) for k in ('e1', 'sigdist', 'slip_e', 'touch_s', 'mae_pre', 'mfe', 'mfe_t', 'mae', 'mae_t', 'min_L', 'mae_L')}
@@ -214,10 +214,10 @@ def facts(R, n):
         f['post']['tp1_after_min'] = m.get('tp1_after_min'); f['post']['stop_after_min'] = m.get('stop_after_min')
     except Exception as ex:
         f['path'] = {'err': repr(ex)}; f['post'] = {}
-    # лестница тейков лота 1: последний (самый дальний) тейк, bps от L; достигнут ли за 60 мин после выхода
+    # take ladder of lot 1: the last (farthest) take, bps from L; whether it is reached within 60 min after the exit
     tp = sorted([p[3] for p in R['places'] if p[0].startswith('take') and p[1] == 0])
     f['tp_far_L'] = r1(_bps(tp[0], L)) if tp else None
-    # мини-симулятор TK-795 (без трейла; трейл-сделки не пересчитываются)
+    # TK-795 mini-simulator (no trail; trail trades are not recomputed)
     if R['kind'] != 'trail':
         base = {l: simlot(R, l) for l in lots}
         f['sim_err'] = round(sum(b['net'] for b in base.values()) - sum(v['net'] for v in lots.values()), 3)
@@ -226,7 +226,7 @@ def facts(R, n):
         for k, kw in SCEN.items():
             ss = {l: simlot(R, l, **kw) for l in lots}
             w[k] = [round(sum(s['net'] for s in ss.values()) - sum(b['net'] for b in base.values()), 3), sum(1 for s in ss.values() if s['kind'] == 'open')]
-        f['whatif'] = w    # {сценарий: [Δ$ против базы симулятора, лотов не закрыто к концу окна тиков]}
+        f['whatif'] = w    # {scenario: [Δ$ versus the simulator base, lots not closed by the end of the tick window]}
     else:
         f['whatif'] = None
     return f
@@ -245,7 +245,7 @@ def main():
     for r in csv.DictReader(open(os.path.join(d, 'short-orders.csv'), encoding='utf-8')):
         orders.setdefault((r['sym'], r['level'], r['sig_ms']), []).append(r)
     trs = [r for r in csv.DictReader(open(os.path.join(d, 'short-trades.csv'), encoding='utf-8'))
-           if dlo <= d0 + datetime.timedelta(days=int(r['entry_ms']) // DAY) <= dhi]   # как tk793_oos.read_trades
+           if dlo <= d0 + datetime.timedelta(days=int(r['entry_ms']) // DAY) <= dhi]   # as tk793_oos.read_trades
     raw = []
     with open(outp, 'w', encoding='utf-8') as fo:
         for n, tr in enumerate(trs, 1):

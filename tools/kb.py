@@ -36,7 +36,7 @@ class KbError(Exception):
     pass
 
 
-# ───────────────────────── разбор: нормализация, мини-TOML, front matter ─────────────────────────
+# ───────────────────────── parsing: normalisation, mini-TOML, front matter ─────────────────────────
 
 def nfc(s):
     return unicodedata.normalize("NFC", s)
@@ -197,7 +197,7 @@ def is_path(target):
     return "/" in target or bool(_FILE_EXT_RE.search(target))
 
 
-# ───────────────────────── корень kb, конфиг, загрузка карточек ─────────────────────────
+# ───────────────────────── kb root, config, card loading ─────────────────────────
 
 class Kb:
     def __init__(self, kb_dir):
@@ -460,7 +460,7 @@ def snippet(body, q, width=110):
     return flat[:width] + ("…" if len(flat) > width else "")
 
 
-# ───────────────────────── команды ─────────────────────────
+# ───────────────────────── commands ─────────────────────────
 
 def cmd_new(kb, a):
     if a.type not in kb.types:
@@ -648,7 +648,7 @@ def cmd_serve(kb, a):
     return 0
 
 
-# ───────────────────────── сайт: Markdown → HTML ─────────────────────────
+# ───────────────────────── site: Markdown → HTML ─────────────────────────
 
 def md_inline(text, link_for):
     """Встроенная разметка: `код`, **жирный**, *курсив*, [текст](url), [[id]], голые http(s)-ссылки. `link_for(target)` → HTML ссылки."""
@@ -710,7 +710,7 @@ def md_to_html(body, link_for):
             continue
         m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
         if m:
-            lvl = max(2, len(m.group(1)))   # h1 — заголовок страницы; `#` и `##` в теле — h2
+            lvl = max(2, len(m.group(1)))   # h1 — page heading; `#` and `##` in the body — h2
             out.append("<h%d>%s</h%d>" % (lvl, inl(m.group(2)), lvl))
             i += 1
             continue
@@ -778,7 +778,7 @@ def _md_list(lines, i, inl):
     return i, "<%s>%s</%s>" % (tag, "".join("<li>%s%s</li>" % (inl(t), sub) for t, sub in items), tag)
 
 
-# ───────────────────────── сайт: страницы ─────────────────────────
+# ───────────────────────── site: pages ─────────────────────────
 
 CSS = r"""
 :root{--bg:#fff;--fg:#1d2433;--mut:#6b7385;--line:#e3e6ee;--acc:#1f5fbf;--soft:#f4f6fb;--ok:#1d7a4a;--warn:#a15c00;--bad:#b3261e}

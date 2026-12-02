@@ -22,7 +22,7 @@ RES = ROOT + "/res"
 CID = {"v0": 7411001, "nt": 7412001, "pr": 7413001}
 FJ, SEL = ("m02", "m03", "m04", "m05", "m06"), ("wa", "wb", "wc")
 ALLW = ("m01",) + FJ + SEL + ("n1",)
-# область → (окна, первые, последние сутки от 01.01.2026); FJ и SEL — судимые, январь и N1 — описательно
+# scope → (windows, first and last days counted from 01.01.2026); FJ and SEL are judged, January and N1 are descriptive
 SCOPES = {"FJ": (FJ, 31, 180), "SEL": (SEL, 181, 316), "POOL": (FJ + SEL, 31, 316), "JAN": (("m01",), 0, 30), "N1": (("n1",), 317, 327)}
 STAKE_MARGIN = L.MARGIN
 

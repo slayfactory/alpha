@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# TK-745: цикл «правим код → смотрим сделки» на :8090 «Сделки», набор «30 дней» (по умолчанию — вкладка по умолчанию).
-#   bash tools/p42/review_loop.sh [--bin <бинарь на srv>] [--graph <graph.json>] [--keys "<k=v …>"] [--tag <метка>] [--lo ISO --hi ISO] [--app]
-# Один круг: выкладывает код на srv → движок на окнах wc + n1 (юнит rv-run, `--keep-trades --keep-orders`) → строки сделок, заявки и уровни сетапа → data/trades страницы :8090.
-# Печатает число сделок, Σ $ и время шагов; цель — ≤ 10 мин на круг (движок ≈ 20 с, упаковка ≈ 1 мин, остальное — выкладка).
-#   --bin   бинарь движка на srv (по умолчанию движок страницы /data/p42-live/bin/alpha — ссылка, md5 в :8090/VERSION, TK-764; свой — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
-#   --preset TK-804 (D5): набор ключей из presets.json (`python engine_keys.py presets` — имена; v1-own — база v1-own) перед --keys
-#   --keys  ключи клетки поверх V0nt (`fh=0` — V1, TK-744); без ключей — ровно V0nt; с `--graph` — поверх блоков графа
-#   --graph TK-776: граф блоков v1 (docs/findings/p42-graph-v1-2026-11-29.md) — база клетки вместо V0nt; файл здесь (выкладывается в /data/p42-review/graphs/<метка>.graph.json) или путь на srv;
-#           бинарь — с `breakout graph` (TK-776). Занято (идёт другой движок или круг с той же меткой) — строка BUSY, код 4, ничего не запущено
-#   --tag   метка прогона (каталог /data/p42-review/<метка>, по умолчанию d60)
-#   --lo / --hi  сутки входа ISO (по умолчанию 2026-09-25 … 2026-11-24 — два месяца, TK-767)
-#   --funnel  TK-749: воронка уровней — ключ окружения `P42_FUNNEL=<--lo>:<--hi>` (один вариант; файлы `short-funnel*.csv` рядом со сделками); без него прогон прежний
-#   --sw    TK-775: переключатели правил входа (окно от пивота fw/fx, резкий подход ra/raw, проторговка fq) — ключ окружения `P42_SW=1`: движок ослабляет их и пишет значения на каждом сигнале
-#           и исход без ограничений портфеля (`short-sw.csv`, `sw/`); сделки прогона — как без ключа; tk775_pack.py → res/sw.json → data/trades/sw.json (страница считает сама)
-#   --nopage  не выкладывать data/trades на :8090 (параллельные круги: на :8090 уходит один, без --nopage; юнит `rv-run-<метка>`, доля процессора — CPUQ, по умолчанию 490 %, потоки — THR)
-#   --nosync  не выкладывать код на srv (параллельные круги: код выкладывает первый, остальные идут следом)
-#   --winrange "wa:ISO:ISO,wb:…"  TK-805: свои окна (wa / wb / wc) и сутки входа каждого вместо wc + n1 (период «01.07–30.09»: wa:2026-07-01:2026-08-25,wb:2026-08-26:2026-09-24,wc:2026-09-25:2026-09-30)
-#   --per <ID> --out <имя>  TK-805: период строк сделок (по умолчанию D30) и каталог страницы data/<имя> (по умолчанию trades; «01.07–30.09» — Q3 и trades-q3)
-#   --app   выложить код страницы из коммита (publish.sh, TK-764: приложение, шаблон, сервер, VERSION) — после правок tools/p42/trades-app
+# TK-745: the loop «edit the code → look at the trades» on :8090 «Trades», the «30 days» set (by default — the default tab).
+#   bash tools/p42/review_loop.sh [--bin <binary on srv>] [--graph <graph.json>] [--keys "<k=v …>"] [--tag <label>] [--lo ISO --hi ISO] [--app]
+# One lap: puts the code on srv → the engine on the windows wc + n1 (unit rv-run, `--keep-trades --keep-orders`) → trade rows, orders and setup levels → data/trades of the :8090 page.
+# Prints the number of trades, Σ $ and the step times; the goal is ≤ 10 min per lap (engine ≈ 20 s, packing ≈ 1 min, the rest is the upload).
+#   --bin   the engine binary on srv (by default the page's engine /data/p42-live/bin/alpha — a link, md5 in :8090/VERSION, TK-764; your own — `CHECK_HOST=srv BIN_OUT=… bash tools/vps-check.sh <дерево> binrel`)
+#   --preset TK-804 (D5): a key set from presets.json (`python engine_keys.py presets` — the names; v1-own — the v1-own base) before --keys
+#   --keys  the cell's keys on top of V0nt (`fh=0` — V1, TK-744); without keys — exactly V0nt; with `--graph` — on top of the graph's blocks
+#   --graph TK-776: the v1 block graph (docs/findings/p42-graph-v1-2026-11-29.md) — the cell's base instead of V0nt; the file is here (uploaded to /data/p42-review/graphs/<метка>.graph.json) or a path on srv;
+#           the binary — with `breakout graph` (TK-776). Busy (another engine or a lap with the same label is running) — a BUSY line, code 4, nothing started
+#   --tag   the run label (directory /data/p42-review/<метка>, default d60)
+#   --lo / --hi  entry days ISO (default 2026-09-25 … 2026-11-24 — two months, TK-767)
+#   --funnel  TK-749: the level funnel — environment key `P42_FUNNEL=<--lo>:<--hi>` (one variant; `short-funnel*.csv` files next to the trades); without it the run is as before
+#   --sw    TK-775: the entry-rule switches (window from the pivot fw/fx, sharp approach ra/raw, consolidation fq) — environment key `P42_SW=1`: the engine relaxes them and writes the values on every signal
+#           and the outcome without portfolio limits (`short-sw.csv`, `sw/`); the run's trades — as without the key; tk775_pack.py → res/sw.json → data/trades/sw.json (the page computes by itself)
+#   --nopage  do not upload data/trades to :8090 (parallel laps: one goes to :8090, without --nopage; unit `rv-run-<метка>`, CPU share — CPUQ, default 490 %, threads — THR)
+#   --nosync  do not upload the code to srv (parallel laps: the first uploads the code, the rest follow)
+#   --winrange "wa:ISO:ISO,wb:…"  TK-805: own windows (wa / wb / wc) and the entry days of each instead of wc + n1 (the period «01.07–30.09»: wa:2026-07-01:2026-08-25,wb:2026-08-26:2026-09-24,wc:2026-09-25:2026-09-30)
+#   --per <ID> --out <name>  TK-805: the period of the trade rows (default D30) and the page directory data/<имя> (default trades; «01.07–30.09» — Q3 and trades-q3)
+#   --app   upload the page code from the commit (publish.sh, TK-764: the app, the template, the server, VERSION) — after edits in tools/p42/trades-app
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
@@ -43,7 +43,7 @@ if [ "$APP" = 1 ]; then
   bash publish.sh || exit 3
   lap "код страницы выложен (publish.sh)"
 fi
-# код на srv (LF; каталоги и архивы не берём). TK-764 (C1): только изменённые файлы — md5 здесь (без CR у .py/.sh) против md5 на srv, один tar
+# the code to srv (LF; directories and archives are not taken). TK-764 (C1): only changed files — md5 here (without CR for .py/.sh) against md5 on srv, one tar
 if [ "$SYNC" = 1 ]; then
   CH=$(ssh "${KEY[@]}" "$HOST" 'mkdir -p /data/p42-review/code && cd /data/p42-review/code && md5sum *.py *.sh *.json *.js 2>/dev/null' | python -c '
 import glob, hashlib, sys
@@ -58,7 +58,7 @@ for f in sorted(set(glob.glob("*.py") + glob.glob("*.sh") + glob.glob("*.json") 
     if f.endswith((".py", ".sh")):
         b = b.replace(b"\r\n", b"\n")
     if have.get(f) != hashlib.md5(b).hexdigest():
-        sys.stdout.buffer.write((f + "\n").encode())')      # без CRLF (python на ПК)
+        sys.stdout.buffer.write((f + "\n").encode())')      # without CRLF (python on the PC)
   if [ -n "$CH" ]; then
     LF=$(echo "$CH" | grep -E '\.(py|sh)$' | tr '\n' ' ' || true)
     SBT=""; echo "$CH" | grep -qx selection_bias.py && SBT="-C ../../.claude/skills/alpha-research/scripts selection_bias.py"
@@ -69,7 +69,7 @@ fi
 lap "код выложен"
 UNIT=rv-run-$TAG
 GENV=""
-if [ -n "$GRAPH" ]; then   # TK-776: занятость — до выкладки графа (тот же замок, что в review_srv.sh: юниты tk7*-run, плюс все rv-run-* — свой, «Прогнать» «Конструктора», /api/recalc rv-run-ui-*, TK-776 M2)
+if [ -n "$GRAPH" ]; then   # TK-776: the busy check — before the graph upload (the same lock as in review_srv.sh: units tk7*-run, plus all rv-run-* — its own, the «Run» of the «Constructor», /api/recalc rv-run-ui-*, TK-776 M2)
   busy=$(ssh "${KEY[@]}" "$HOST" "systemctl list-units --no-legend --state=active 'tk7*-run*' 'rv-run-*' 2>/dev/null | awk '{print \$1}' | tr '\n' ' '")
   if [ -n "${busy// /}" ]; then echo "BUSY: идёт счёт ($busy) — один движок за раз; ждать"; exit 4; fi
   if [ -f "$GRAPH" ]; then

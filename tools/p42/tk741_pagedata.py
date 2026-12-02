@@ -24,10 +24,10 @@ import position as P  # noqa: E402
 import tk741_lib as T  # noqa: E402
 import tk741_cluster as C  # noqa: E402
 import tk745_orders as O  # noqa: E402
-import tk727_lib as L727  # noqa: E402      # natr(): формула NATR30 движка (data.rs natr_of), сверена с natr_bp на 100 из 100 (TK-727)
+import tk727_lib as L727  # noqa: E402      # natr(): the engine's NATR30 formula (data.rs natr_of), checked against natr_bp on 100 of 100 (TK-727)
 
 TK743 = os.environ.get("TK743_ROOT", "/data/p42-tk743/trades")
-# TK-742: минутки до 1 суток после выхода; TK-752: история до входа — max(14 суток, самый старый пивот / уровень сетапа + 1 сутки), на каждом таймфрейме
+# TK-742: minute bars up to 1 day after the exit; TK-752: history before the entry — max(14 days, the oldest pivot / setup level + 1 day), on each timeframe
 PRE_MIN, PRE_PAD, POST_MIN = 14 * 1440, 1440, 1440
 RES = T.RES
 KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени"}
@@ -49,7 +49,7 @@ def pack_bars(b, m0, m1):
     tick = int(np.gcd.reduce(vals)) if len(vals) else 1
     tick = max(tick, 1)
     o, h, l, c = o // tick, h // tick, l // tick, c // tick
-    prev = np.empty_like(c)          # закрытие прошлой минуты с протяжкой через дыры
+    prev = np.empty_like(c)          # close of the previous minute carried across the gaps
     cc = np.where(pres, c, 0)
     idx = np.where(pres, np.arange(len(c)), 0)
     np.maximum.accumulate(idx, out=idx)
@@ -67,7 +67,7 @@ def pack_bars(b, m0, m1):
 def setup_oldest_ms(srows, t0w):
     """Самое раннее время сетапа сделки (мс эпохи): пивоты-члены (T, G), версии цены (V), зона (Z) и первый пивот торгуемого уровня (L: first_bar — часы от начала окна). Прочие уровни монеты (O) не берутся."""
     best = None
-    for r in O.pack_setup(srows, 0):      # времена — мс от начала окна
+    for r in O.pack_setup(srows, 0):      # times — ms from the start of the window
         k = r[0]
         v = (r[4] if k == "Z" else r[2]) if k in ("T", "G", "V", "Z") else (r[5] * 3600000 if k == "L" else None)
         if v is not None:
@@ -87,7 +87,7 @@ def chain_bars(sym, own, t0, lo_ms, hi_ms):
         if v != own and (e <= lo_ms or s >= hi_ms):
             continue
         segs.append((v, s, e, b))
-    segs.sort(key=lambda z: (z[0] == own, z[1]))      # окно сделки — последним (перекрывает соседей)
+    segs.sort(key=lambda z: (z[0] == own, z[1]))      # the trade's window goes last (it overrides its neighbours)
     a0, a1 = min(z[1] for z in segs), max(z[2] for z in segs)
     n = (a1 - a0) // 60000
     arr = np.zeros((5, n))
@@ -113,13 +113,13 @@ def chain_bars(sym, own, t0, lo_ms, hi_ms):
 def build_trades(page):
     rows = json.load(open(RES + "/trades.json", encoding="utf-8"))
     cl = json.load(open(RES + "/cluster.json", encoding="utf-8"))
-    out0 = os.path.join(page, "data", os.environ.get("TK745_OUT", "trades"))      # TK-805: второй набор (data/trades-q3, период 01.07–30.09)
-    out = out0 + ".new"                       # сборка рядом, потом подмена каталога (страница не остаётся без данных)
+    out0 = os.path.join(page, "data", os.environ.get("TK745_OUT", "trades"))      # TK-805: the second set (data/trades-q3, period 01.07–30.09)
+    out = out0 + ".new"                       # built alongside, then the directory is swapped (the page is never left without data)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     a = T.load("nt", T.ALLW, with_sigsx=True)
     t0 = {w: int(a["t0"][np.nonzero(a["win"] == w)[0][0]]) for w in T.ALLW}
-    # TK-767: на странице только набор прогона `review_loop.sh` (владелец 29.11: «какие остальные мне два месяца нужны»); старые периоды FJ/SEL/JAN/N1 и журнал TK-743 не берутся
+    # TK-767: the page holds only the set of the `review_loop.sh` run (owner 29.11: «какие остальные мне два месяца нужны»); the old periods FJ/SEL/JAN/N1 and the TK-743 log are not taken
     rv = os.environ.get("TK745_REVIEW", "")
     if not rv:
         sys.exit("нет TK745_REVIEW=<каталог прогона review_loop.sh> — «Сделки» показывают только его набор (TK-767)")
@@ -131,7 +131,7 @@ def build_trades(page):
     hist, dsum = {}, 0
     for rw, lg in allrows:
         w, sym = rw["win"], rw["sym"]
-        # TK-745: все заявки и уровни сетапа сделки из журнала движка (ключ как в tk741_lib.read_win)
+        # TK-745: all orders and setup levels of the trade from the engine log (the key as in tk741_lib.read_win)
         orows, srows = lg[(w, sym, int(rw["level"]), int(rw["sig_ms"]) - t0[w])]
         ent_ms = t0[w] + rw["entry_min"] * 60000
         old_ms = setup_oldest_ms(srows, t0[w])
@@ -141,7 +141,7 @@ def build_trades(page):
         b, a0, dif, wins = chain_bars(sym, w, t0, want, t0[w] + (rw["exit_min"] + POST_MIN + 1) * 60000)
         dsum += dif
         n = len(b[0])
-        sh = (t0[w] - a0) // 60000                 # минут от начала оси цепочки до начала окна сделки
+        sh = (t0[w] - a0) // 60000                 # minutes from the start of the chain axis to the start of the trade window
         ent, ext, sig = sh + rw["entry_min"], sh + rw["exit_min"], sh + rw["sig_min"]
         first = int(np.argmax(b[6]))
         m0w = max(0, (want - a0) // 60000)
@@ -150,8 +150,8 @@ def build_trades(page):
         pk["t0"] = a0 + m0 * 60000
         have_d, want_d = (ent - m0) / 1440.0, (ent_ms - want) / 86400000.0
         hist[str(rw["i"])] = dict(have_d=round(have_d, 2), want_d=round(want_d, 2), pivot_d=None if old_ms is None else round((ent_ms - old_ms) / 86400000.0, 2), wins=wins)
-        # TK-742: NATR30 как в движке, на целых окнах (разгон — минуты до m0), значение «известное на минуте k» = NATR30 закрытой минуты k − 1 (движок берёт natr[sig_ms // 60000 − 1]);
-        # nat — в единицах 1e-5 доли цены (0,001 %), −1 — значения нет (минуты нет, окно короче 15 присутствующих); sg — номер минуты сигнала в файле
+        # TK-742: NATR30 as in the engine, on whole windows (burn-in — minutes before m0), the value «known at minute k» = NATR30 of the closed minute k − 1 (the engine takes natr[sig_ms // 60000 − 1]);
+        # nat — in units of 1e-5 of the price fraction (0.001 %), −1 — no value (no minute, the window is shorter than 15 present minutes); sg — the number of the signal minute in the file
         nv = L727.natr(dict(h=b[1], l=b[2], c=b[3], pres=b[6].astype(bool)), 30)
         known = np.concatenate([[np.nan], nv[:-1]])
         pk["nat"] = np.where(np.isfinite(known[m0:m1 + 1]), np.rint(known[m0:m1 + 1] * 1e5), -1).astype(np.int64).tolist()
@@ -162,7 +162,7 @@ def build_trades(page):
         pk["ord"], pk["lv"] = O.pack_orders(orows, off), O.pack_setup(srows, off)
         dg = O.pack_diag(srows, off)
         if dg:
-            pk["dg"] = dg      # TK-747: строки разбора (только при `lm`); приложение их пока не рисует
+            pk["dg"] = dg      # TK-747: breakdown rows (only with `lm`); the app does not draw them yet
         nord += len(pk["ord"])
         nlv += len(pk["lv"])
         ocheck[str(rw["i"])] = O.count_orderlog(orows, srows)
@@ -172,21 +172,21 @@ def build_trades(page):
         f = rw["f"]
         trades.append([rw["i"], rw["per"], rw["sym"], rw["entry_ms"], rw["exit_ms"], r(rw["entry_px"], 8), r(rw["exit_px"], 8), r(rw["lvl"], 8), rw["kind"], r(rw["pnl"], 6), rw["cluster"],
                        [r(f[k], 4) for k in C.FEATS], pk["t0"], m1 - m0 + 1,
-                       r(rw["entry_px"] * (1.0 - rw["fees"] / C.STAKE), 8),      # be_px: комиссии сделки для страницы (App: (1 − be_px / вход) × ставка); как безубыток верен только для одной части по цене входа
-                       r(rw["be"], 8) if "be" in rw else None])      # TK-810: be — безубыток по вошедшим частям (fill_px.breakeven); линия «безубыток» страницы
+                       r(rw["entry_px"] * (1.0 - rw["fees"] / C.STAKE), 8),      # be_px: the trade's fees for the page (App: (1 − be_px / entry) × stake); valid as breakeven only for one lot at the entry price
+                       r(rw["be"], 8) if "be" in rw else None])      # TK-810: be — breakeven over the lots that entered (fill_px.breakeven); the page's «breakeven» line
     ver = int(os.path.getmtime(RES + "/trades.json"))
     if rv_meta:
         ver = max(ver, int(os.path.getmtime(rv + "/res/trades.json")))
-    index = dict(v=ver, feats=C.FEATS, kinds=KIND_RU, periods=PERIOD_RU, k=cl["k"], silhouette=cl["silhouette"], margin=P.MARGIN_USD, pos=P.POS_USD, scale=P.SCALE,      # В-238: pnl в описи — $ движка, страница × scale
+    index = dict(v=ver, feats=C.FEATS, kinds=KIND_RU, periods=PERIOD_RU, k=cl["k"], silhouette=cl["silhouette"], margin=P.MARGIN_USD, pos=P.POS_USD, scale=P.SCALE,      # В-238: pnl in the inventory is the engine's $, the page × scale
                  clusters=[dict(id=c["id"], name=c["name"], med={k: r(v, 3) for k, v in c["med"].items()}) for c in cl["clusters"]],
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be"], trades=trades)
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    # TK-767: числа кластеров клик-тест считает из index.json (БД старых периодов не нужна); здесь — только счёт заявок и история
+    # TK-767: the cluster numbers are computed by the click test from index.json (the DB of old periods is not needed); here — only the order count and the history
     chk = {}
     chk["orders"] = ocheck
     chk["hist"] = hist
     json.dump(chk, open(out + "/check.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    shutil.rmtree(out0 + ".old", ignore_errors=True)      # подмена каталога: прежний — в .old, новый на его место
+    shutil.rmtree(out0 + ".old", ignore_errors=True)      # swap the directory: the previous one goes to .old, the new one takes its place
     if os.path.isdir(out0):
         os.rename(out0, out0 + ".old")
     os.rename(out, out0)

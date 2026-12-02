@@ -12,8 +12,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import position  # noqa: E402
 
-STAKE = position.ENGINE_USD      # номинал сделки движка, $
-MARGIN = position.MARGIN_USD     # В-238: маржа 500 $ (было 250 $ при прежней трактовке «плечо 2»)
+STAKE = position.ENGINE_USD      # engine trade notional, $
+MARGIN = position.MARGIN_USD     # В-238: margin 500 $ (was 250 $ under the earlier reading «leverage 2»)
 NDAYS = 136
 YEAR_DAYS = 365
 EPS = 1e-9

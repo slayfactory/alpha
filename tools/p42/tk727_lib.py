@@ -13,30 +13,30 @@ import os
 
 import numpy as np
 
-SEED = 20261127  # §13.78 п. 11: одно зерно на этап
+SEED = 20261127  # §13.78 п. 11: one seed per stage
 NBOOT = 20000
 KROOT = "/data/p42-tk621"
-WINS = ("m01", "m02", "m03", "m04", "m05", "m06", "wa20", "wa", "wb", "wc", "n1")  # порядок: первая найденная копия дня
+WINS = ("m01", "m02", "m03", "m04", "m05", "m06", "wa20", "wa", "wb", "wc", "n1")  # order: the first found copy of the day
 G0_MS = 1765497600000  # 2025-12-12 00:00 UTC
 DAY_MS = 86_400_000
 MIN_MS = 60_000
-DAY0 = 20  # сутки G0 → 01.01.2026
+DAY0 = 20  # G0 day → 01.01.2026
 NDAYS = 348  # 12.12.2025 … 24.11.2026
 NMIN = NDAYS * 1440
-LAST_DAY = 327  # 24.11.2026 (сутки от 01.01.2026)
-# границы периодов в сутках от 01.01.2026 (FJ 31–180, SEL 181–316, N1 317–327), tk718_tests
+LAST_DAY = 327  # 24.11.2026 (day from 01.01.2026)
+# period boundaries in days from 01.01.2026 (FJ 31–180, SEL 181–316, N1 317–327), tk718_tests
 PERIODS = {
     "jan": (0, 31), "feb": (31, 59), "mar": (59, 90), "apr": (90, 120), "may": (120, 151), "jun": (151, 181),
     "jul": (181, 212), "aug": (212, 243), "sep": (243, 273), "oct": (273, 304), "nov1": (304, 317), "n1": (317, 328),
 }
 HALVES = {"FJ": (31, 181), "SEL": (181, 317)}
-BURN = 30  # разгон: сутки 0–29 только для масштаба и первой подгонки HAR (§13.78.7 п. 8)
-HL = 30.0  # полураспад EWTR, минут
-EW_WIN = 600  # окно усечения EWTR (20 полураспадов)
+BURN = 30  # burn-in: days 0–29 only for the scale and the first HAR fit (§13.78.7 п. 8)
+HL = 30.0  # EWTR half-life, minutes
+EW_WIN = 600  # EWTR truncation window (20 half-lives)
 NATR_P = (5, 15, 30, 60)
 RV_P = (5, 15, 30, 60)
 EST_NAMES = ["natr5", "natr15", "natr30", "natr60", "rv5", "rv15", "rv30", "rv60", "ewtr", "gk60", "bv60", "har"]
-TICK_DAYS = 7  # `MK_TICK_DAYS` движка
+TICK_DAYS = 7  # the engine's `MK_TICK_DAYS`
 
 
 def day_of_minute(m):
@@ -50,7 +50,7 @@ def date_str(di: int) -> str:
     return (datetime.date(2025, 12, 12) + datetime.timedelta(days=int(di))).isoformat()
 
 
-# ───────────────────────────── загрузка ─────────────────────────────
+# ───────────────────────────── loading ─────────────────────────────
 
 def csv_path(sym: str, di: int, kroot: str = KROOT, wins=WINS):
     fn = date_str(di) + ".csv"
@@ -89,7 +89,7 @@ def load_coin(sym: str, kroot: str = KROOT, wins=WINS, ndays: int = NDAYS, with_
     return out
 
 
-# ───────────────────────────── оценщики ─────────────────────────────
+# ───────────────────────────── estimators ─────────────────────────────
 
 def _wsum(a: np.ndarray, p: int) -> np.ndarray:
     """Скользящая сумма последних p элементов, конец окна — сам индекс (NaN, пока окна нет)."""
@@ -260,7 +260,7 @@ def all_estimators(S: dict) -> dict:
     return E
 
 
-# ───────────────────────────── размах ─────────────────────────────
+# ───────────────────────────── range ─────────────────────────────
 
 def future_range(S: dict, m: np.ndarray, H: int) -> np.ndarray:
     """Размах следующих H минут [m, m+H): (max h − min l) / c[m−1]; NaN, если закрытие m−1 отсутствует, окно выходит за сетку или присутствует < ½ H минут.
@@ -285,7 +285,7 @@ def future_range(S: dict, m: np.ndarray, H: int) -> np.ndarray:
     return out
 
 
-# ───────────────────────────── статистика ─────────────────────────────
+# ───────────────────────────── statistics ─────────────────────────────
 
 def block_means(x: np.ndarray, block: int, nboot: int | None = None, seed: int = SEED) -> np.ndarray:
     """Средние повторов кругового бутстрепа блоками по суткам (зерно — константа этапа)."""

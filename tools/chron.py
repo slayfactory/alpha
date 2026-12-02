@@ -32,7 +32,7 @@ METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharp
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
 SCHEMA_VERSION = 12
-# почему у записи нет чисел (TK-661): строка metric_gap — объяснение пробела в БД, не в карточке
+# why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 
@@ -92,7 +92,7 @@ PSEC_CUR_V3 = """CREATE VIEW psec_cur AS SELECT p.id, p.protocol, p.ord, p.level
   p.locked, p.amends, p.src, p.h, p.author, p.created, f.id AS flag_id, f.reason AS flag_reason
   FROM psec p LEFT JOIN psec_flag f ON f.id = (SELECT max(id) FROM psec_flag WHERE psec = p.id);
 """
-# user_version → операторы; новая БД = SCHEMA + все шаги по порядку
+# user_version → statements; a new DB = SCHEMA + all steps in order
 MIGRATE = {3: """
 -- исправление флага «до счёта» перенесённого раздела (строка psec неизменяема): действует последняя строка (TK-646 v3)
 CREATE TABLE psec_flag(
@@ -163,16 +163,16 @@ ALTER TABLE metric ADD COLUMN ckey TEXT;
 ALTER TABLE metric ADD COLUMN bin TEXT;
 CREATE INDEX metric_cell ON metric(side, uni, win, ckey);
 """}
-# индексы под реальные запросы к metric (TK-704): без них `check` читал всю таблицу (4,4 ГБ) четыре раза. Не версия схемы: только индексы, строки и триггеры не
-# затронуты; `optimize` и создание новой БД ставят их `IF NOT EXISTS`. metric_cell2 заменяет metric_cell (тот же префикс + ckey, bin → check_db покрывающий).
+# indexes for the real queries to metric (TK-704): without them `check` read the whole table (4.4 GB) four times. Not a schema version: only indexes — rows and triggers are not
+# affected; `optimize` and creation of a new DB put them with `IF NOT EXISTS`. metric_cell2 replaces metric_cell (the same prefix + ckey, bin → check_db covering).
 MAINT_INDEXES = (
-    ("metric_human", "CREATE INDEX IF NOT EXISTS metric_human ON metric(src, src_commit, from_text) WHERE ckey IS NULL"),   # metrics_sources, n_m в check_db
-    ("metric_cellname", "CREATE INDEX IF NOT EXISTS metric_cellname ON metric(cell, side, uni, win)"),                      # поиск клетки по имени (tk684 / tk698)
-    ("metric_cell2", "CREATE INDEX IF NOT EXISTS metric_cell2 ON metric(side, uni, win, ckey, bin)"),                      # cells_lookup / cells_count / n_c в check_db
+    ("metric_human", "CREATE INDEX IF NOT EXISTS metric_human ON metric(src, src_commit, from_text) WHERE ckey IS NULL"),   # metrics_sources, n_m in check_db
+    ("metric_cellname", "CREATE INDEX IF NOT EXISTS metric_cellname ON metric(cell, side, uni, win)"),                      # lookup of a cell by name (tk684 / tk698)
+    ("metric_cell2", "CREATE INDEX IF NOT EXISTS metric_cell2 ON metric(side, uni, win, ckey, bin)"),                      # cells_lookup / cells_count / n_c in check_db
 )
-MAINT_DROP = (("metric_cell", "metric_cell2"),)   # (лишний индекс, индекс, который его заменяет): удаляется только когда заменяющий есть
-# влияние осей на прибыль и просадку (TK-693, В-179): результаты разбора TK-689 по прогонам; таблицы только добавляются
-INFL_MET = ("n", "usd", "mean", "sh", "dd", "ddp", "gap", "rr")      # метрики клетки: сделок, Σ $, $/сд., Шарп, просадка $ / % маржи, перехай, R:R
+MAINT_DROP = (("metric_cell", "metric_cell2"),)   # (the redundant index, the index that replaces it): dropped only when the replacing one exists
+# influence of axes on profit and drawdown (TK-693, В-179): results of the TK-689 analysis by runs; tables are append-only
+INFL_MET = ("n", "usd", "mean", "sh", "dd", "ddp", "gap", "rr")      # cell metrics: trades, Σ $, $/trade, Sharpe, drawdown $ / % of margin, re-high, R:R
 INFL_DDL = """
 CREATE TABLE infl_run(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -249,7 +249,7 @@ CREATE TABLE file_move(
 CREATE TRIGGER file_move_noupdate BEFORE UPDATE ON file_move BEGIN SELECT RAISE(ABORT, 'chron: переносы файлов только добавляются'); END;
 CREATE TRIGGER file_move_nodelete BEFORE DELETE ON file_move BEGIN SELECT RAISE(ABORT, 'chron: переносы файлов только добавляются'); END;
 """
-# вердикты по признакам (TK-693): единица = признак «Признаки» или вкладка; правило и константы — kb/task/TK-693.md; таблицы только добавляются
+# verdicts by feature (TK-693): the unit = a feature of «Features» or a tab; the rule and constants — kb/task/TK-693.md; tables are append-only
 INFLV_DDL = """
 CREATE TABLE infl_vrun(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -284,8 +284,8 @@ def inflv_triggers(tables):
 
 INFLV_TRIGGERS = inflv_triggers(INFLV_TABLES)
 MIGRATE[10] = INFLV_DDL + INFLV_TRIGGERS
-# v11 (TK-693, поправка 2): единица «key» (ключ движка), источник (движок / фильтр / смесь) и кандидат в базу у единицы, размер на половинах A / B и на J у уровня.
-# Таблицы единиц и уровней пересоздаются; миграция останавливается, если в них уже есть строки (на момент записи вердиктов в БД нет)
+# v11 (TK-693, amendment 2): the unit «key» (engine key), the source (engine / filter / mix) and the base candidate on the unit, the size on halves A / B and on J on the level.
+# The unit and level tables are recreated; the migration stops if they already hold rows (at the time of writing there are no verdicts in the DB)
 INFLV_DDL11 = """
 CREATE TABLE infl_vunit(
   vrun INTEGER NOT NULL REFERENCES infl_vrun(id), side TEXT NOT NULL CHECK (side IN ('long','short')), kind TEXT NOT NULL CHECK (kind IN ('feat','tab','key')),
@@ -304,9 +304,9 @@ CREATE TABLE infl_vlevel(
 """
 MIGRATE[11] = ("CREATE TABLE inflv_v11_guard(x INTEGER CHECK (x = 0));\nINSERT INTO inflv_v11_guard SELECT count(*) FROM infl_vunit;\nDROP TABLE inflv_v11_guard;\n"
                "DROP TABLE infl_vlevel;\nDROP TABLE infl_vunit;\n" + INFLV_DDL11 + inflv_triggers(("infl_vunit", "infl_vlevel")))
-# v12 (TK-818): раздел «Конфига» записи (L-N) и раздела протокола (PS-N) — производная таблица, сами записи не меняются. Раздел — по ключам движка
-# (src/breakout/keys.tsv, колонка 4), найденным в тексте записи / связанных PS-N / карточке задачи; у одной записи может быть несколько разделов.
-# source = auto (пересчитывается `sections fill --retag`) | manual (`--section`, `sections set`; действует вместо auto и не пересчитывается).
+# v12 (TK-818): the «Config» section of an entry (L-N) and of a protocol section (PS-N) — a derived table, the entries themselves do not change. The section — by engine keys
+# (src/breakout/keys.tsv, column 4) found in the text of the entry / the linked PS-N / the task card; one entry may have several sections.
+# source = auto (recomputed by `sections fill --retag`) | manual (`--section`, `sections set`; takes effect instead of auto and is not recomputed).
 MIGRATE[12] = """
 CREATE TABLE rec_section(
   node_id TEXT NOT NULL,                   -- L-N | PS-N
@@ -338,7 +338,7 @@ def fold(s):
     return unicodedata.normalize("NFC", s or "").lower().replace("ё", "е")
 
 
-# ───────────────────────── узлы и ссылки ─────────────────────────
+# ───────────────────────── nodes and links ─────────────────────────
 
 PSEC_REF_RE = re.compile(r"^[PП]-?([0-9A-Za-zА-Яа-я]+)\s*§\s*([\d.]*\d)$")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
@@ -394,26 +394,26 @@ def rel_for(dst, kb_types=None):
     return "protocol" if dst.startswith("P-") else "kb"
 
 
-# ───────────────────────── разделы «Конфига» (TK-818) ─────────────────────────
+# ───────────────────────── «Config» sections (TK-818) ─────────────────────────
 
 KEYS_TSV = "src/breakout/keys.tsv"
 SEC_COST = "Исполнение и издержки"
 SECTIONS = ("Уровень", "Сигнал и фильтры", "Вход", "Выход", "Портфель", SEC_COST)
 NO_SEC = "—"
-SEC_RENAME = {"Издержки": SEC_COST}                       # раздел в keys.tsv → раздел летописи
+SEC_RENAME = {"Издержки": SEC_COST}                       # section in keys.tsv → Chronicle section
 P42_PROTOCOL = "P-42-level-breakout"
-# слова об исполнении и издержках — только в заголовке и гипотезе записи (в теле «комиссия по тарифу» стоит в каждом отчёте)
+# words about execution and costs — only in the title and hypothesis of an entry (in the body «fee at the tariff» stands in every report)
 COST_TERMS = re.compile(r"проскальзыван|\bslip\b|тариф|плат\w+ за фандинг|задержк\w*|\d+\s*мс\b|"
                         r"комисси\w*\s*(?:[×x]\s*\d|[+−-]\s*\d|удво\w*|вдвое)|(?:[×x]\s*\d+|[+−]\s*\d+\s*(?:бп|bps))\s*(?:к\s+)?комисси\w*|"
                         r"очеред\w+ (?:заявк|лимит|в стакан)|правдоподоб\w+|рыночн\w+ механик|исполнени[еяю] (?:заявок|ордер|рыночн)|издержк", re.I)
-# издержки, названные в теле записи (там же «после комиссии» / «вход+комиссии» — не издержки): сдвиг slip +N бп, комиссия ×N — стресс-сдвиг издержек, только у записей П-42
+# costs named in the body of an entry (also «after fee» / «entry+fees» there — not costs): slip shift +N bps, fee ×N — a cost stress shift, only for П-42 entries
 COST_BODY = re.compile(r"\bslip\s*[+−-]?\s*\d|комисси\w*\s*[×x]\s*\d|[×x]\s*\d+\s*комисси", re.I)
-# «после выхода», «до входа», «входы и выходы» — время / пара, не предмет записи (рядом с задержкой / мс — издержки)
+# «after exit», «before entry», «entries and exits» — time / pair, not the subject of an entry (next to latency / ms — costs)
 SEC_DELAY = re.compile(r"задержк\w*|\d+\s*мс\b|\bslip\b|проскальзыван\w*", re.I)
 SEC_TIME_CTX = re.compile(r"(?:до|после|перед)\s+(?:вход|выход)\w*|вход\w*\s+и\s+выход\w*", re.I)
-# мета-разборы по всем осям: ключи в теле случайны (TK-818, повтор проверяющего)
+# meta-analyses over all axes: keys in the body are incidental (TK-818, the verifier's repeat)
 SEC_META = re.compile(r"все\s+оси|влияни\w+\s+осей|условност\w+\s+карты|нулев\w+\s+модел|G-cov|G-count|мета-?разбор", re.I)
-# слова Конфига в заголовке и гипотезе записи (там, где ключ не назван): стоп, тейк, трейл, вход… — только у записей П-42; тело записи не читается (в нём «стоп» и «вход» везде)
+# Config words in the title and hypothesis of an entry (where no key is named): stop, take, trail, entry… — only for П-42 entries; the body of an entry is not read (it has «stop» and «entry» everywhere)
 SEC_WORDS = (
     ("Выход", re.compile(r"\bстоп\w*|\bтейк\w*|\bтрейл\w*|безубыт\w*|\bвыход(?:а|ы|ов|е|у|ом)?\b(?!\s+(?:TK-|ТК-|задач|прогон))|\bвыходн(?:ой|ая|ые|ых)\b|защит\w+ (?:стоп|от стоп)", re.I)),
     ("Вход", re.compile(r"(?<!до )(?<!после )(?<!перед )(?<!фильтр )(?<!фильтра )(?<!фильтром )\bвход(?:а|ы|ов|е|у|ом)?\b|\bвходн(?:ой|ая|ые|ых) зон\w*|лимитн\w+ (?:заявк|вход)", re.I)),
@@ -421,17 +421,17 @@ SEC_WORDS = (
     ("Уровень", re.compile(r"\bпивот\w*|\bотскок\w*|возраст\w* уровн\w*|свеч\w+ уровн\w*", re.I)),
     ("Портфель", re.compile(r"позици\w+ на сторон\w*|\bпортфел(?!ьн\w*\s+(?:и\s+\w+\s+)?режим)\w*|пауз\w+ (?:по )?монет\w*|занятост\w*|\bреэнтри\b|re-?entry|стопов подряд|одновременн\w+ позиц\w*", re.I)),
 )
-SEC_TITLE_ONLY = ("correction", "step", "note", "measure")   # поправки подписей, шаги, заметки и замеры: ключи в теле — настройки счёта / перечень клеток, не предмет записи
+SEC_TITLE_ONLY = ("correction", "step", "note", "measure")   # caption amendments, steps, notes and measurements: keys in the body are run settings / a list of cells, not the subject of the entry
 SEC_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 SEC_TICK = re.compile(r"`([^`\n]{1,300})`")
-SEC_BARE_STOP = frozenset(("best", "color", "track", "busy"))   # обычные английские слова: ключом считаются только с «=» или в `…`
+SEC_BARE_STOP = frozenset(("best", "color", "track", "busy"))   # ordinary English words: count as a key only with «=» or inside `…`
 SEC_PREV_BAD = frozenset("./\\:-<>@#$_%")
-SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси|активн\w+)\s*[(«\"`]?$", re.I)     # «ключ ek», «ось p»: короткое имя без `…` и «=», но названное ключом
-SEC_PAIR_VAL = re.compile(r"\s+([-−+]?\d[\d.,]*)")                # «ключ значение» без «=»
-SEC_IN_CALL = re.compile(r"\w\([^)]*$")                          # перед ключом незакрытая скобка вызова: f(m, D) — переменная формулы
-SEC_HOLM = re.compile(r"холм\w*|holm|m_р", re.I)               # `m=12` после «Холм» — число гипотез, не ключ Входа
-SEC_DUMP_GAP, SEC_DUMP_MIN = 60, 3                           # перечень настроек: ≥ 3 разных пары «ключ значение» подряд, разрыв ≤ 60 знаков
-SEC_GRID_VAL = re.compile(r"[\d)][/|;][\d(\-]|\d,\d+,\d|\.\.|[{}]")   # значение-перечисление: 1,2,3 · 0.5/1/2 · 1..3 · {…}; «0,49» — десятичная запятая, не перечень
+SEC_NAMED = re.compile(r"(?:ключ\w*|ось|оси|активн\w+)\s*[(«\"`]?$", re.I)     # «key ek», «axis p»: a short name without `…` and «=», but named as a key
+SEC_PAIR_VAL = re.compile(r"\s+([-−+]?\d[\d.,]*)")                # «key value» without «=»
+SEC_IN_CALL = re.compile(r"\w\([^)]*$")                          # an unclosed call parenthesis before the key: f(m, D) — a formula variable
+SEC_HOLM = re.compile(r"холм\w*|holm|m_р", re.I)               # `m=12` after «Holm» — the number of hypotheses, not an Entry key
+SEC_DUMP_GAP, SEC_DUMP_MIN = 60, 3                           # settings list: ≥ 3 different «key value» pairs in a row, gap ≤ 60 characters
+SEC_GRID_VAL = re.compile(r"[\d)][/|;][\d(\-]|\d,\d+,\d|\.\.|[{}]")   # enumerated value: 1.2.3 (a comma list) · 0.5/1/2 · 1..3 · {…}; «0.49» is a decimal-comma number, not a list
 SEC_GRID_NEAR = re.compile(r"∈|×|\bи без\b")
 
 
@@ -499,7 +499,7 @@ def key_hits(text, keymap):
             form = "tight"
             val = re.match(r"[^\s;`]*", text[b + 1:]).group(0)
         elif SEC_NAMED.search(text[max(0, a - 16):a]):
-            form = "named"                      # «ось p», «Ось `p`», «ключ ek» — и внутри `…`
+            form = "named"                      # «axis p», «Axis `p`», «key ek» — also inside `…`
         elif in_tick:
             form = "tick"
         elif len(k) >= 2 and a and text[a - 1] == "(" and nxt == ")":
@@ -511,15 +511,15 @@ def key_hits(text, keymap):
         if k == "m" and SEC_HOLM.search(text[max(0, a - 24):a]):
             continue
         if len(k) == 1 and not (form == "named" or (form == "tight" and re.match(r"[-−+]?\d", val or "") and not SEC_IN_CALL.search(text[max(0, a - 40):a]))):
-            continue      # буква-заглушка (`tl=k`, `n_ok(m, D)`, `c = 2`): однобуквенный ключ — только `ключ=число` вне формулы или «ось p»
-        if form != "tight" and val is None:      # «ключ значение» без «=» (`tf 30`, `natr_min 2,57`) — тоже пара ключ-значение
+            continue      # placeholder letter (`tl=k`, `n_ok(m, D)`, `c = 2`): a one-letter key — only `ключ=число` (key=number) outside a formula or «axis p»
+        if form != "tight" and val is None:      # «key value» without «=» (`tf 30`, `natr_min 2,57`) — also a key-value pair
             pv = SEC_PAIR_VAL.match(text, b)
             val = pv.group(1) if pv else None
         elif form == "tick" and val is not None and not isinstance(val, str):
             val = val.group(1)
         hits.append((k, form, a, b, val))
-    # короткое имя только в `…` / после слова «ключ» — буква текста (`m` = число гипотез, `bm` = бит ленты): считается, если рядом есть надёжный ключ
-    # (с «=», в скобках, длинное имя, с «_» / цифрой); без него — ничего (на спот-чеке `q`, `m`, `tl`, `lw`, `bm`, `sd` оказались буквами из текста)
+    # a short name only in `…` / after the word «key» — a letter of the text (`m` = number of hypotheses, `bm` = tape bit): counts if a reliable key is nearby
+    # (with «=», in parentheses, a long name, with «_» / a digit); without it — nothing (on a spot check `q`, `m`, `tl`, `lw`, `bm`, `sd` turned out to be letters from the text)
     if all(len(h[0]) <= 2 and h[1] in ("tick", "named") for h in hits):
         return []
     return hits
@@ -543,7 +543,7 @@ def varied_keys(text, head, keymap):
     if not hits:
         return {}, 0
     in_head = set(key_mentions(head, keymap))
-    spans = []                       # перечни настроек: пары «ключ=значение» / «ключ число» (любые слова keys.tsv, и короткие) подряд
+    spans = []                       # settings lists: pairs «key=value» / «key number» (any keys.tsv words, including short ones) in a row
     pairs = []
     for m in SEC_WORD.finditer(text):
         k = m.group(0)
@@ -552,7 +552,7 @@ def varied_keys(text, head, keymap):
                 (b < len(text) and text[b] == "=" and b + 1 < len(text) and not text[b + 1].isspace()) or SEC_PAIR_VAL.match(text, b)):
             pairs.append((k, a, b))
     run = []
-    for k, a, b in pairs + [("", 10 ** 9, 10 ** 9)]:      # последняя — барьер: закрыть перечень
+    for k, a, b in pairs + [("", 10 ** 9, 10 ** 9)]:      # the last one is a barrier: close the list
         if run and a - run[-1][2] > SEC_DUMP_GAP:
             if len({x[0] for x in run}) >= SEC_DUMP_MIN:
                 spans.append((run[0][1], run[-1][2]))
@@ -561,7 +561,7 @@ def varied_keys(text, head, keymap):
     dump = {i for i, h in enumerate(hits) if any(x <= h[2] and h[3] <= y for x, y in spans)}
     vals = {}
     for k, form, a, b, v in hits:
-        if v and form == "tight":        # значения настроек; «ключ число» без «=» — измерение (ρ оси, доля), не настройка
+        if v and form == "tight":        # settings values; «key number» without «=» is a measurement (ρ of an axis, a share), not a setting
             vals.setdefault(k, set()).add(v.rstrip(",.;:)"))
     nhit = {}
     for h in hits:
@@ -595,7 +595,7 @@ def sec_text(r):
     return "\n".join(parts)
 
 
-# ───────────────────────── перенос файлов (TK-704) ─────────────────────────
+# ───────────────────────── file moves (TK-704) ─────────────────────────
 
 PATH_TAIL_RE = re.compile(r"^(.*?)(#.*|:\d+(?:-\d+)?)?$", re.S)
 
@@ -656,14 +656,14 @@ def norm_move(old, new):
     return o, n
 
 
-# ───────────────────────── хранилище (исполняется там, где лежит БД) ─────────────────────────
+# ───────────────────────── storage (runs where the DB lives) ─────────────────────────
 
 def connect(path, ro=False):
     if ro and not Path(path).exists():
-        connect(path).close()  # первая встреча — создать схему
+        connect(path).close()  # first encounter — create the schema
     if ro:
         conn = sqlite3.connect("file:%s?mode=ro" % quote(str(path)), uri=True, timeout=30)
-        if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:  # старая схема — перевести (один раз)
+        if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:  # old schema — migrate (once)
             conn.close()
             connect(path).close()
             conn = sqlite3.connect("file:%s?mode=ro" % quote(str(path)), uri=True, timeout=30)
@@ -691,7 +691,7 @@ def connect(path, ro=False):
                         conn.execute(stmt)
                 conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
                 conn.execute("COMMIT")
-            except BaseException:      # отказ шага миграции (например, защита v11): откатить и отпустить файл
+            except BaseException:      # a migration step failed (for example the v11 guard): roll back and release the file
                 conn.execute("ROLLBACK")
                 conn.close()
                 raise
@@ -739,8 +739,8 @@ def split_sql(script):
     return out
 
 
-# время записи для порядка «новые первыми»: дата без времени, записанная в тот же день, — время создания (иначе запись 20.11
-# без часа оказалась бы ниже записи 20.11 19:38, сделанной раньше неё)
+# entry time for the «newest first» order: a date without a time, written on the same day, takes the creation time (otherwise an entry of 20.11
+# without an hour would end up below the entry of 20.11 19:38 made before it)
 ENTRY_TS = "(CASE WHEN length(e.ts) = 10 AND substr(e.created, 1, 10) = e.ts THEN e.created ELSE coalesce(e.ts, '') END)"
 
 
@@ -748,7 +748,7 @@ class Store:
     def __init__(self, conn):
         self.c = conn
 
-    # ── разрешение узлов
+    # ── node resolution
     def exists(self, n):
         k = node_kind(n)
         if k == "entry":
@@ -756,13 +756,13 @@ class Store:
         if k == "psec":
             return self.c.execute("SELECT 1 FROM psec WHERE id=?", (int(n[3:]),)).fetchone() is not None
         if k in ("commit", "file"):
-            return None  # проверяется по git на стороне клиента
+            return None  # checked against git on the client side
         if self.c.execute("SELECT 1 FROM protocol WHERE id=?", (n,)).fetchone():
             return True
         if self.c.execute("SELECT 1 FROM kb_node WHERE id=?", (n,)).fetchone():
             return True
         if re.match(r"^(TK-\d+|G-\d{3})$", n):
-            return True  # номер задачи / цели — узел по формату (реестра задач вне bb нет); страница узла собирает все упоминания
+            return True  # task / goal number — a node by format (there is no task registry outside bb); the node page collects all mentions
         return False
 
     def resolve_psec(self, proto, num):
@@ -789,7 +789,7 @@ class Store:
     def _fts(self, node, title, body):
         self.c.execute("INSERT INTO fts(node, title, body) VALUES (?,?,?)", (node, fold(title), fold(body)))
 
-    # ── запись
+    # ── writing
     def add_entry(self, e, links, author=None, metrics=None, secctx=None, section=None):
         """e: поля записи; links: ссылки (строки ввода); metrics: строки чисел (TK-647); secctx / section — раздел «Конфига» (TK-818: по ключам из secctx
         или вручную, `--section`). Битая ссылка — отказ, ничего не пишется."""
@@ -943,7 +943,7 @@ class Store:
                              (int(d[3:]), num.strip(), reason, author, now()))
         return "%s номер «%s» #%d" % (d, num.strip(), cur.lastrowid)
 
-    # ── разделы «Конфига» (TK-818): производная таблица rec_section; записи и разделы протоколов не меняются
+    # ── «Config» sections (TK-818): the derived table rec_section; entries and protocol sections do not change
     def _p42_ps(self):
         return {"PS-%d" % r[0] for r in self.c.execute("SELECT id FROM psec WHERE protocol=?", (P42_PROTOCOL,))}
 
@@ -975,7 +975,7 @@ class Store:
         text, head, project, task = row
         if node_kind(node) == "entry":
             kind, corrects = self.c.execute("SELECT kind, corrects FROM entry WHERE id=?", (int(node[2:]),)).fetchone()
-            if corrects and kind == "correction":      # исправление — тот же предмет, что у исправляемой записи
+            if corrects and kind == "correction":      # a correction has the same subject as the entry it corrects
                 rows, why = self.auto_sections("L-%d" % corrects, ctx, p42ps)
                 return [(sec, "из L-%d: %s" % (corrects, ks)) for sec, ks in rows], why
             if kind in SEC_TITLE_ONLY:
@@ -985,10 +985,10 @@ class Store:
         secs = {}
         scope = self._in_scope(node, project, task, ctx, p42ps)
         dumped = False
-        hsecs = {}                                   # слова Конфига и ключи заголовка / гипотезы — считаются всегда
+        hsecs = {}                                   # Config words and keys of the title / hypothesis — always counted
         if scope:
-            hw = SEC_TIME_CTX.sub(" ", head)         # «после выхода» — время, не Выход
-            for m in SEC_DELAY.finditer(head):       # «задержка 200 мс на вход» — вход рядом с задержкой / slip — издержки, не Вход
+            hw = SEC_TIME_CTX.sub(" ", head)         # «after exit» — time, not Exit
+            for m in SEC_DELAY.finditer(head):       # «latency 200 ms on entry» — entry next to latency / slip is a cost, not Entry
                 hw = hw[:max(0, m.start() - 30)] + " " * (min(len(hw), m.end() + 30) - max(0, m.start() - 30)) + hw[m.end() + 30:]
             for sec, rx in SEC_WORDS:
                 ws = sorted({m.group(0).lower() for m in rx.finditer(hw)})
@@ -999,12 +999,12 @@ class Store:
             varied, total = varied_keys(text, head, keymap)
             bsecs = sections_of_keys(varied, keymap, "text")
             if SEC_META.search(head) or len([x for x in bsecs if x not in hsecs]) >= 3:
-                bsecs = {}                           # мета-разбор по всем осям: ключи тела случайны — «вся конфигурация»
+                bsecs = {}                           # meta-analysis over all axes: the keys of the body are incidental — «the whole configuration»
                 dumped = True
             secs = {sec: list(ks) for sec, ks in hsecs.items()}
             for sec, ks in bsecs.items():
                 secs.setdefault(sec, []).extend(x for x in ks if x not in secs[sec])
-            dumped = dumped or bool(total and not varied)      # ключи есть, но все — из перечня настроек (база R2, клетка): запись их не меняет
+            dumped = dumped or bool(total and not varied)      # keys are present but all come from a settings list (base R2, a cell): the entry does not change them
         terms = sorted({m.group(0).lower() for m in COST_TERMS.finditer(head)})
         if scope:
             terms += sorted({m.group(0).lower() for m in COST_BODY.finditer(text)} - set(terms))
@@ -1108,7 +1108,7 @@ class Store:
         untagged = self.c.execute("SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id='L-'||e.id)").fetchone()[0]
         return {"sections": out, "untagged": untagged}
 
-    # ── числа записи (TK-647): строки metric только добавляются; повтор (тот же h) не пишется
+    # ── numbers of an entry (TK-647): metric rows are append-only; a repeat (the same h) is not written
     def _metric_rows(self, eid, rows, author):
         n = 0
         for r in rows:
@@ -1217,7 +1217,7 @@ class Store:
             self.c.execute("ROLLBACK")
             raise
 
-    # ── хранилище клеток бэктеста (TK-674, миграция 7): те же строки metric, у которых заполнен ckey; правило — «сначала lookup, потом счёт»
+    # ── backtest cell store (TK-674, migration 7): the same metric rows with ckey filled; the rule — «lookup first, then compute»
     CELL_SIDES = ("long", "short", "both")
     BIN_RE = re.compile(r"^[0-9a-f]{8,64}$")
 
@@ -1302,7 +1302,7 @@ class Store:
         self.c.execute("COMMIT")
         return len(nodes)
 
-    # ── перенос md (идемпотентно: совпавшие по тексту строки переиспользуются, новые добавляются, изменённые разделы — поправками)
+    # ── md import (idempotent: rows matching by text are reused, new ones are added, changed sections — as amendments)
     def import_docs(self, docs, kb_nodes=None):
         if kb_nodes is not None:
             self.sync_kb(kb_nodes)
@@ -1406,7 +1406,7 @@ class Store:
             nid = "L-%d" % cur.lastrowid
             self._fts(nid, e["title"], ch["body"])
             return nid
-        # раздел протокола
+        # protocol section
         pid = d["protocol"]["id"]
         s = ch["sec"]
         excl = ",".join(str(u) for u in used) or "0"
@@ -1415,8 +1415,8 @@ class Store:
             used.add(row[0])
             st["reused"] += 1
             return "PS-%d" % row[0]
-        # изменённый раздел = раздел прошлой версии файла с тем же номером, которого в файле больше нет (заголовок — для разрешения
-        # дублей номера); без номера или без такого раздела — новый. Совпадение одного заголовка («1. Вопрос…») поправкой не считается.
+        # a changed section = a section of the previous version of the file with the same number that is no longer in the file (the heading is for resolving
+        # number duplicates); with no number or no such section — a new one. A match of the heading alone («1. Question…») is not counted as an amendment.
         gone = [g for g in d.get("_gone", []) if s["num"] and g["num"] == s["num"] and g["id"] not in used]
         if len(gone) > 1:
             gone = [g for g in gone if g["heading"] == s["heading"]]
@@ -1458,7 +1458,7 @@ class Store:
             return self.c.execute("SELECT body FROM entry WHERE id=?", (int(n[2:]),)).fetchone()[0]
         return self.c.execute("SELECT body FROM psec WHERE id=?", (int(n[3:]),)).fetchone()[0]
 
-    # ── чтение
+    # ── reading
     def query(self, f):
         """Записи по фильтрам: q, project, task, verdict ('—' = не размечено), kind, since, until, limit, offset."""
         where, args = [], []
@@ -1486,7 +1486,7 @@ class Store:
         if f.get("until"):
             where.append("substr(e.ts, 1, 10) <= ?")
             args.append(f["until"])
-        if f.get("nums"):  # есть числа: «файл» — из файлов результатов, «текст» — только из текста, «нет»
+        if f.get("nums"):  # has numbers: «file» — from result files, «text» — from the text only, «none»
             where.append({"есть": "EXISTS (SELECT 1 FROM metric_cur m WHERE m.entry = e.id)",
                           "файл": "EXISTS (SELECT 1 FROM metric_cur m WHERE m.entry = e.id AND m.from_text = 0)",
                           "текст": "EXISTS (SELECT 1 FROM metric_cur m WHERE m.entry = e.id) AND NOT EXISTS (SELECT 1 FROM metric_cur m WHERE m.entry = e.id AND m.from_text = 0)",
@@ -1561,7 +1561,7 @@ class Store:
             res["corrected_by"] = [x[0] for x in self.c.execute("SELECT id FROM entry WHERE corrects=? ORDER BY id", (r["id"],))]
             res["metrics_total"] = self.c.execute("SELECT count(*) FROM metric_cur WHERE entry=?", (r["id"],)).fetchone()[0]
             res["metrics"] = [dict(x) for x in self.c.execute("SELECT * FROM metric_cur WHERE entry=? ORDER BY id LIMIT ?", (r["id"], metrics_limit))]
-            # пометка неудаляема: у записи появились числа — «снята: числа добавлены», в покрытии не считается
+            # the mark is not deletable: when an entry gets numbers — «removed: numbers added», it is not counted in the coverage
             res["metric_fixes"] = [dict(x) for x in self.c.execute(
                 "SELECT f.metric, f.replaced_by, f.reason, m.src_ptr AS old_ptr, n.src_ptr AS new_ptr FROM metric_fix f"
                 " JOIN metric m ON m.id = f.metric JOIN metric n ON n.id = f.replaced_by WHERE m.entry=? ORDER BY f.id", (r["id"],))]
@@ -1671,7 +1671,7 @@ class Store:
             args.append(int(f["min_trades"]))
         if f.get("has_usd"):
             where.append("m.usd IS NOT NULL")
-        if f.get("cells") in (1, "1", True):  # клетки хранилища (TK-674) — только по запросу или по записи, в общем списке их нет (их тысячи)
+        if f.get("cells") in (1, "1", True):  # store cells (TK-674) — only on request or per entry, not in the general list (there are thousands of them)
             where.append("m.ckey IS NOT NULL")
         elif not f.get("entry"):
             where.append("m.ckey IS NULL")
@@ -1785,17 +1785,17 @@ class Store:
         return issues
 
 
-Chron = Store  # имя для srv-скриптов: chron.Chron(chron.connect(chron.SRV_DB)).cells_put(...)
+Chron = Store  # name for srv scripts: chron.Chron(chron.connect(chron.SRV_DB)).cells_put(...)
 
 
-# ───────────────────────── разбор md (клиент) ─────────────────────────
+# ───────────────────────── md parsing (client) ─────────────────────────
 
 ENTRY_START_RE = re.compile(r"^(?:## |\[?\d{2}\.\d{2}(?:\s+\d{1,2}:\d{2})?\s+·)")
 TABLE_SEP_RE = re.compile(r"^\|[\s:|-]*-[\s:|-]*\|?\s*$")
 HEAD_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 FENCE_RE = re.compile(r"^\s{0,3}(```|~~~)")
 PRE_RE = re.compile(r"(?i)\bдо\s+(?:первого\s+|любого\s+)?(?:сч[её]та|чтения)")
-# метка «после счёта» в заголовке подраздела снимает наследование «до счёта» от раздела (TK-646 v3)
+# the label «after the run» in a subsection heading cancels the inheritance of «before the run» from the section (TK-646 v3)
 AFTER_RE = re.compile(r"^(?:§\s*)?\S+\s+результат\b|после\s+сч[её]та|\(после\s+pass\)")
 
 
@@ -1947,24 +1947,24 @@ def journal_entry(ch, ctx_head=None):
     task = find_task(title) or find_task(ctx)
     if not task:
         tks = set(re.findall(r"(?<![\w-])TK-\d+", body))
-        task = tks.pop() if len(tks) == 1 else None  # из тела — только если задача там одна
+        task = tks.pop() if len(tks) == 1 else None  # from the body — only if there is a single task there
     return {"ts": ts, "task": task, "project": proj, "kind": kind, "hypothesis": hyp,
             "title": title or "(без заголовка)", "fields": fields, **parse_marks(kind, title, body, fields, proj)}
 
 
-# ── разметка полей перенесённой записи: вердикт, $ на ставку 500 $, сделок, Шарп, «найдено на этих данных».
-# Поле заполняется, только если текст говорит однозначно; иначе пусто, а в parsed — причина (п. 9: не изобретать).
+# ── marking the fields of an imported entry: verdict, $ at a 500 $ stake, trades, Sharpe, «found on this data».
+# A field is filled only if the text is unambiguous; otherwise it is empty and parsed holds the reason (п. 9: do not invent).
 
 NUM_RX = r"[−+-]?\d{1,3}(?:[  ]\d{3})+(?:,\d+)?|[−+-]?\d+(?:[,.]\d+)?"
 V_LIST_RX = re.compile(r"«?работает»?\s*/\s*«?не работает»?\s*/\s*«?не ясно»?")
-V_RULES = (  # (вердикт, шаблон по fold-тексту); найденное вырезается до следующих правил — отрицания раньше утверждений
-    ("описательно", r"описательн\w*|не вердикт|вердикта нет"),  # во всём тексте — только в начале фразы (verdict_classes)
+V_RULES = (  # (verdict, a pattern over the fold text); what is found is cut out before the next rules — negations before assertions
+    ("описательно", r"описательн\w*|не вердикт|вердикта нет"),  # in the whole text — only at the start of a phrase (verdict_classes)
     ("не работает", r"не работает|(?<!не )опроверг\w*|не подтвердил\w*|не держит\w*|не годит\w*"),
     ("не ясно", r"не ясно|неясн\w*|мало данных|в шуме"),
     ("работает", r"(?<!не )\bработает\b|(?<!не )\bподтверждено\b(?!\s*0)|(?<!не )\bподтвердил\w*|\bзелен\w*|(?<!не )\bгодится\b"),
 )
-# без однозначного перевода в четыре значения: «не подтверждено» (не ясно или не работает), светофор реестра «красный»
-# (= нижняя граница ≤ 0), отметка клеток «…» в Летописи, счёт клеток «опровергнуты 38, прошли 10»
+# no unambiguous mapping to the four values: «not confirmed» (unclear or does not work), the registry traffic light «red»
+# (= lower bound ≤ 0), the «…» cell mark in the Chronicle, the cell count «refuted 38, passed 10»
 V_SKIP_RX = re.compile(r"не подтвержд\w*|\bкрасн\w*|«[^»]{0,40}»\s+в летописи|(?:опровергнут\w*|прошл\w*|не определен\w*)\s+\d+"
                        r"|«[^»]{0,30}»\s+(?:недостиж|невозмож)\w*")
 SAME_DATA_RX = re.compile(r"найден\w* (?:отбором )?на (?:этих|тех же) данных|на тех же данных|по тем же данным|найден\w* постфактум|"
@@ -2009,8 +2009,8 @@ def money_values(text):
 def clause_pairs(text):
     """Фразы, где рядом названы и число сделок, и сумма $: [(сделок, $, Шарп | None, фраза)] — числа одного объекта."""
     out = []
-    for cl in re.split(r";|\.\s|\n|·", re.sub(r"\[[^\]]*\]", "", text)):  # интервал […; …] фразу не рвёт
-        if re.search(r"(?i)плюсов|минусов|прибыльн|убыточн", cl):  # часть сделок по исходу — не итог объекта
+    for cl in re.split(r";|\.\s|\n|·", re.sub(r"\[[^\]]*\]", "", text)):  # an interval […; …] does not split the phrase
+        if re.search(r"(?i)плюсов|минусов|прибыльн|убыточн", cl):  # part of the trades by outcome — not the total of the object
             continue
         tc, mv = trade_counts(cl), money_values(cl)
         if len(tc) == 1 and len(mv) == 1:
@@ -2035,7 +2035,7 @@ def parse_marks(kind, title, body, fields, project):
         why["verdict"] = "—: вид записи без вердикта (%s)" % kind
     elif fields and "что мерили" in fields:
         why["verdict"] = "—: замер (строка M реестра), не вердикт"
-    elif "не вердикт" in fold(title) or "ОПИСАТЕЛЬНО" in title or re.search(r"(?:\(|;\s)описательн", title):  # не «D 20 — описательно»
+    elif "не вердикт" in fold(title) or "ОПИСАТЕЛЬНО" in title or re.search(r"(?:\(|;\s)описательн", title):  # not «D 20 — descriptive»
         out["verdict"], why["verdict"] = "описательно", "заголовок: " + title[:120]
     else:
         src = body
@@ -2044,7 +2044,7 @@ def parse_marks(kind, title, body, fields, project):
             src = cell if cell not in ("—", "") else (fields.get("результат") or "")
         bold = " · ".join(re.findall(r"\*\*(.+?)\*\*", src, re.S))
         vc = verdict_classes(bold) if bold else {}
-        if len(vc) != 1:  # выделенное жирным — главный вывод; если там вердикт не один или его нет — весь текст
+        if len(vc) != 1:  # what is highlighted in bold is the main conclusion; if there is not exactly one verdict there, or none — the whole text
             vc = verdict_classes(src, whole=True)
         if len(vc) == 1:
             (out["verdict"], q), = vc.items()
@@ -2052,8 +2052,8 @@ def parse_marks(kind, title, body, fields, project):
         else:
             why["verdict"] = ("—: несколько вердиктов (стороны / клетки): " + ", ".join("%s «%s»" % kv for kv in vc.items())
                               if vc else "—: вердикт словами не назван")
-    # Числа — только одного объекта: сделок и $ в одной фразе главного вывода (жирное; у заморозки — весь текст), фраза одна.
-    # $ на ставку 500 $: движок П-42 (номинал 500 $, trade.rs NOTIONAL_U) или реестр «P&L $1000» × 0,5; иные ставки не пересчитываются.
+    # Numbers — of one object only: trades and $ in one phrase of the main conclusion (bold; for a freeze — the whole text), one phrase.
+    # $ at a 500 $ stake: the П-42 engine (notional 500 $, trade.rs NOTIONAL_U) or the registry «P&L $1000» × 0.5; other stakes are not recomputed.
     text = body if not fields else " | ".join(v for k, v in fields.items() if k not in ("n", "P&L $1000"))
     bold = " · ".join(re.findall(r"\*\*(.+?)\*\*", text, re.S))
     pairs = {(t, u, s): cl for t, u, s, cl in clause_pairs(bold)}
@@ -2081,7 +2081,7 @@ def parse_marks(kind, title, body, fields, project):
         why["usd"] = why["trades"] = r
     if "sharpe" not in why:
         why["sharpe"] = "—: Шарп не назван рядом с числами главного вывода"
-    m = SAME_DATA_RX.search(fold(body))  # по словам текста; «нет» из молчания не выводится
+    m = SAME_DATA_RX.search(fold(body))  # by the words of the text; «none» is not inferred from silence
     if m and re.match(r"\s*:\s*нет\b", fold(body)[m.end():]):
         out["same_data"], why["same_data"] = 0, "«%s: нет»" % m.group(0)
     elif m:
@@ -2120,7 +2120,7 @@ SEC_KINDS = (("правило вердикта", "verdict_rule"), ("вердик
 
 
 def section_meta(heading, body):
-    m = re.match(r"^(?:§\s*)?(\d+(?:\.\d+)*[a-zа-я]?)[.\s)]", heading + " ")  # «11a.» — тоже номер
+    m = re.match(r"^(?:§\s*)?(\d+(?:\.\d+)*[a-zа-я]?)[.\s)]", heading + " ")  # «11a.» — also a number
     hl = fold(heading)
     kind = next((k for kw, k in SEC_KINDS if kw in hl), "other")
     am = re.search(r"α\s*(?:=|≤|<)\s*([0-9][0-9,.]*(?:\s*·\s*10\S*)?)", body)
@@ -2196,7 +2196,7 @@ def decision_ref(r, kb, entry_date):
     return None
 
 
-# ───────────────────────── git и kb (клиент) ─────────────────────────
+# ───────────────────────── git and kb (client) ─────────────────────────
 
 def repo_root():
     try:
@@ -2293,7 +2293,7 @@ def build_docs(root, paths, kb_nodes, git, archive_map=None):
     pending = []
     for rel in paths:
         src = (archive_map or {}).get(rel, rel)
-        raw = (root / src).read_bytes().replace(b"\r\n", b"\n")  # канон — блоб git (LF); CRLF — след checkout с autocrlf
+        raw = (root / src).read_bytes().replace(b"\r\n", b"\n")  # canon — the git blob (LF); CRLF — a trace of a checkout with autocrlf
         text = raw.decode("utf-8")
         d = {"path": rel, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "chunks": []}
         is_proto = Path(rel).name.startswith("P-")
@@ -2311,7 +2311,7 @@ def build_docs(root, paths, kb_nodes, git, archive_map=None):
                 ch["mode"] = mode
             ctx = None
         ctx_head = None
-        nums = []  # стек (уровень, номер) — номер подраздела «7.» внутри §13.28 → «13.28 п. 7»
+        nums = []  # stack (level, number) — the number of the subsection «7.» inside §13.28 → «13.28 п. 7»
         for ch in raws:
             if ch["kind"] == "frame":
                 d["chunks"].append({"kind": "frame", "text": ch["text"]})
@@ -2330,9 +2330,9 @@ def build_docs(root, paths, kb_nodes, git, archive_map=None):
                     sec["num"] = "%s п. %s" % (parent.split(" ")[0], sec["num"])
                 pre_parent = nums[-1] if nums and nums[-1][2] else None
                 if pre_parent and not sec["prereg"] and not AFTER_RE.search(fold(ch["heading"])):
-                    sec["prereg"], sec["prereg_at"] = 1, pre_parent[3]  # подраздел раздела «до счёта» — тоже до счёта, если не помечен «после счёта»
+                    sec["prereg"], sec["prereg_at"] = 1, pre_parent[3]  # a subsection of a «before the run» section is also before the run, unless marked «after the run»
                 elif pre_parent and sec["prereg"] and not sec["prereg_at"]:
-                    sec["prereg_at"] = pre_parent[3]  # своя метка «до счёта» без даты — дата раздела (§13.28 п. 8, TK-647)
+                    sec["prereg_at"] = pre_parent[3]  # its own «before the run» label without a date — the date of the section (§13.28 п. 8, TK-647)
                 nums.append((ch["level"], sec["num"], sec["prereg"], sec["prereg_at"]))
                 out = {"kind": "psec", "body": body, "suffix": suffix, "line": ch["line"], "sec": sec}
                 date = sec["prereg_at"]
@@ -2356,7 +2356,7 @@ def build_docs(root, paths, kb_nodes, git, archive_map=None):
             links += ["file:" + p for p in sorted(fpaths) if git.file_ok(p)]
         out["links"] = [list(r) if isinstance(r, tuple) else r for r in links]
         out["unverified"] = len(shas) - sum(1 for s in shas if ok.get(s)) + (len(fpaths) - sum(1 for p in fpaths if git and git.file_ok(p)))
-    # главный файл протокола — самый короткий путь среди файлов с тем же P-NN
+    # the main file of a protocol — the shortest path among files with the same P-NN
     by_short = {}
     for d in docs:
         if d.get("protocol"):
@@ -2367,13 +2367,13 @@ def build_docs(root, paths, kb_nodes, git, archive_map=None):
     return docs
 
 
-# ───────────────────────── вызов хранилища: локально или на srv по ssh ─────────────────────────
+# ───────────────────────── storage call: locally or on srv over ssh ─────────────────────────
 
 def local_db():
     p = os.environ.get("CHRON_DB")
     if p:
         return p
-    return SRV_DB if Path(SRV_DB).parent.is_dir() else None  # на srv каталог /data/chron есть всегда (chron_deploy.sh)
+    return SRV_DB if Path(SRV_DB).parent.is_dir() else None  # on srv the directory /data/chron always exists (chron_deploy.sh)
 
 
 def ssh_cmd():
@@ -2426,7 +2426,7 @@ def rpc_main():
     return 0
 
 
-# ───────────────────────── команды ─────────────────────────
+# ───────────────────────── commands ─────────────────────────
 
 def author():
     return os.environ.get("CHRON_AUTHOR") or os.environ.get("BB_THREAD_ID") or os.environ.get("USER") or os.environ.get("USERNAME")
@@ -2650,7 +2650,7 @@ def cmd_metrics_import(a):
             print("  L-%-5d из файлов %5d  из текста %4d" % (eid, by[eid][0], by[eid][1]))
         return 0
     res = {"new": 0, "same": 0}
-    for i in range(0, len(rows), 4000):  # частями: один ssh-вызов не раздувается
+    for i in range(0, len(rows), 4000):  # in chunks: a single ssh call does not bloat
         x = call("add_metrics", rows[i:i + 4000], author())
         res["new"] += x["new"]
         res["same"] += x["same"]
@@ -3020,7 +3020,7 @@ def slim_copy(db, dst):
     их полный снимок — раз в неделю). Одна транзакция чтения живой БД; счётчики таблиц сверяются. → {таблица: строк}."""
     conn = connect(dst)
     try:
-        conn.execute("PRAGMA foreign_keys=OFF")  # infl_obs.cell / infl_inter.cell ссылаются на клетки, которых в урезанной копии нет
+        conn.execute("PRAGMA foreign_keys=OFF")  # infl_obs.cell / infl_inter.cell refer to cells that are not in the trimmed copy
         conn.execute("ATTACH DATABASE ? AS live", (str(db),))
         conn.execute("BEGIN")
         tables = [r[0] for r in conn.execute("SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'fts_%' AND name <> 'fts'")]
@@ -3055,7 +3055,7 @@ def cmd_backup(a):
     out.mkdir(parents=True, exist_ok=True)
     day = datetime.datetime.now(TZ)
     stamp = day.strftime("%Y-%m-%d")
-    connect(db, ro=True).close()  # старая схема — перевести до копирования
+    connect(db, ro=True).close()  # old schema — migrate before copying
     dst = out / ("chron-%s.sqlite" % stamp)
     for f in (dst, Path(str(dst) + "-wal"), Path(str(dst) + "-shm")):
         if f.exists():
@@ -3108,10 +3108,10 @@ def cmd_backup(a):
     return 0
 
 
-# ───────────────────────── сайт: tools/chron_site.py ─────────────────────────
+# ───────────────────────── site: tools/chron_site.py ─────────────────────────
 
 def cmd_serve(a):
-    sys.modules.setdefault("chron", sys.modules[__name__])  # chron_site импортирует chron: не грузить файл второй раз, когда он запущен как скрипт
+    sys.modules.setdefault("chron", sys.modules[__name__])  # chron_site imports chron: do not load the file a second time when it is run as a script
     import chron_site
     return chron_site.serve(a)
 
