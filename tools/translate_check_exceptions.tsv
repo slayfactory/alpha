@@ -10,3 +10,13 @@ AGENTS.md	code	AGENTS.md	language rule lists the covered trees
 AGENTS.md	code	kb/**	language rule lists the covered trees
 AGENTS.md	residual	ФК «Викинг»	proper name kept verbatim
 AGENTS.md	residual	(исп / пров / чит / крит)	role tokens of thread titles, kept verbatim (п. 17)
+.claude/preferences.md	numbers	151	п. 16: language rule В-248 replaces В-151 (added sentence)
+.claude/preferences.md	numbers	248	п. 16: language rule В-248 (added sentence)
+.claude/preferences.md	numbers	4	п. 16: «п. 4» in the language rule (added sentence)
+.claude/preferences.md	ids	В-151	п. 16 language rule (added sentence)
+.claude/preferences.md	ids	В-248	п. 16 language rule (added sentence)
+.claude/preferences.md	ids	п.4	п. 16 language rule (added sentence)
+.claude/preferences.md	quotes	Ожидание	п. 33: heading of docs/COMMANDS.md translated: «Waiting»
+.claude/preferences.md	quotes	Слабые места	п. 45: card section name translated: «Weak points»
+.claude/preferences.md	quotes	ещё жду / в очереди / ещё идёт	п. 33: phrases forbidden for child threads (English reports) translated
+.claude/preferences.md	residual	role ∈ {коорд, исп, пров, чит, крит}	п. 17: role tokens of thread titles kept verbatim, glossed
