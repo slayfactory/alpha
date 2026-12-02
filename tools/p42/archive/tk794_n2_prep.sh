@@ -26,6 +26,9 @@ ND=$(awk -F'\t' -v d="$D" '$1=="aggTrades" && $3==d' "$R/list/files.tsv" | wc -l
 NP=$(awk -F'\t' -v d="$PREVDAY" '$1=="aggTrades" && $3==d' "$R/list/files.tsv" | wc -l)
 say "опубликовано aggTrades: $D — $ND файлов, $PREVDAY — $NP"
 [ "$NP" -gt 0 ] && [ $((ND * 100)) -ge $((NP * 99)) ] || fail "сутки $D опубликованы не полностью"
+# минутки за D публикуются позже сделок (01.12: у 60 контрактов не было минуток за 30.11 — прогон прошёл и потерял сделку): контракт со сделками за D без минуток за D = отказ
+NK=$(LC_ALL=C comm -23 <(awk -F'	' -v d="$D" '$1=="aggTrades" && $3==d {print $2}' "$R/list/files.tsv" | LC_ALL=C sort -u) <(awk -F'	' -v d="$D" '$1=="klines" && $3==d {print $2}' "$R/list/files.tsv" | LC_ALL=C sort -u) | wc -l)
+[ "$NK" -eq 0 ] || fail "сутки $D: минутки опубликованы не полностью (контрактов без минуток: $NK)"
 PREVU=$(ls -d /data/p42-tk616/fwd/thru-*/universe 2>/dev/null | LC_ALL=C sort | tail -1)
 python3 "$C/tk626_prep.py" universe --list-dir "$R/list" --base-dir "$BASE" --d "$D" --out "$R/universe" --only crypto ${PREVU:+--prev "$PREVU"} >> "$LOG" 2>&1 || fail universe
 # вселенная n2 = c539 ∩ контракты с aggTrades в сутки D (как у n1: c539 ∩ список на последние сутки); выбывшие до 14.11 монеты (17) не берутся
@@ -77,6 +80,8 @@ with open(os.path.join(R, "n2", "nofile.tsv"), "w", encoding="utf-8", newline="\
     f.writelines("\t".join(r) + "\n" for r in miss)
 print("n2 T0 %s: сутки %s…%s (%d), контрактов %d, минуток %d, сделок %d, funding %d, нет файла %d" % (T0, days[0], days[-1], len(days), len(syms), cnt["klines"], cnt["aggtrades"], cnt["funding"], len(miss)))
 EOF
+MISS=$(grep -o 'нет файла [0-9]*' "$LOG" | tail -1 | awk '{print $3}')
+[ "${MISS:-1}" = 0 ] || fail "дерево неполное: нет файла ${MISS:-?} (минутки или сделки ещё не опубликованы)"
 say "ворота дерева"
 PYTHONPATH=$C $PY - "$R" "$D" <<'EOF' >> "$LOG" 2>&1 || fail check
 import os, sys

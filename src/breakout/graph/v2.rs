@@ -874,6 +874,8 @@ pub const KINDS: &[Kind] = &[
             ("latx", Int, None),
             ("best", Flag, None),
             ("xs", Flag, None),
+            ("xc", Int, Some("0")),
+            ("xp", Int, Some("0")),
         ],
     )),
 ];

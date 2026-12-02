@@ -82,6 +82,10 @@ pub(super) struct Pos {
     /// TK-827 (`lvs`): уровни за уровнем входа (рама, по возрастанию), `lv_n` — сколько (`LevelCtx::lv`).
     pub(super) lv: [i64; 8],
     pub(super) lv_n: u8,
+    /// TK-834 (`xc`): маска видов выхода, которые срабатывают только на сделке стороны, противоположной заявке выхода (1 `rt`, 2 трейл и якоря, 4 стоп); 0 — выкл.
+    pub(super) xc: i64,
+    /// TK-834: текущая сделка — противоположной стороны (бид у шорта); проставляет `sim_tail` перед каждым `on_trade`; `true` — «любая сделка» (до TK-834).
+    pub(super) opp: bool,
 }
 
 impl Pos {
@@ -282,6 +286,8 @@ impl Pos {
             lv_a: i64::MIN,
             lv: lc.map_or([0; 8], |l| l.lv),
             lv_n: lc.map_or(0, |l| l.lv_n),
+            xc: ex.xc,
+            opp: true,
         };
         // TK-787 (`rp`): сделка за уровнем внутри задержки сигнал → заполнение — касание уже было; дальше `rt`, `tt`, `tu`, `nx` как после касания
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -633,20 +639,33 @@ impl Pos {
             .natr_stop
             .as_ref()
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
-        let sp0 = self.stop_base.max(trail_lvl).max(natr_lvl);
-        let sp = sp0.max(self.rn_a).max(self.lv_a);
+        // TK-834 (`xc`): на сделке стороны выхода стоп отмеченного вида не срабатывает — его уровень не учитывается (остальные стопы — как раньше)
+        let skip = |bit: i64| self.xc & bit != 0 && !self.opp;
+        let (stop_base, natr_lvl) = if skip(4) {
+            (i64::MIN, i64::MIN)
+        } else {
+            (self.stop_base, natr_lvl)
+        };
+        let trail_lvl = if skip(2) { i64::MIN } else { trail_lvl };
+        let (rn_a, lv_a) = if skip(2) {
+            (i64::MIN, i64::MIN)
+        } else {
+            (self.rn_a, self.lv_a)
+        };
+        let sp0 = stop_base.max(trail_lvl).max(natr_lvl);
+        let sp = sp0.max(rn_a).max(lv_a);
         if p <= sp {
             // TK-827: якорь строго плотнее остальных стопов — выход `rn` / `lv` (при равенстве — прежний вид выхода)
-            if self.rn_a.max(self.lv_a) > sp0 {
-                return Some(if self.rn_a >= self.lv_a {
+            if rn_a.max(lv_a) > sp0 {
+                return Some(if rn_a >= lv_a {
                     ExitKind::RoundAnchor
                 } else {
                     ExitKind::LevelAnchor
                 });
             }
-            return Some(if trail_lvl > self.stop_base.max(natr_lvl) {
+            return Some(if trail_lvl > stop_base.max(natr_lvl) {
                 ExitKind::Trail
-            } else if natr_lvl > self.stop_base {
+            } else if natr_lvl > stop_base {
                 ExitKind::HardStop
             } else if self.be_on {
                 ExitKind::BreakEven
@@ -789,7 +808,8 @@ impl Pos {
         if self.tx_ms > 0 && !self.broke && ms >= self.touched_ms + self.tx_ms {
             return Some(ExitKind::TimeExit);
         }
-        if self.rt_d > 0 {
+        // TK-834 (`xc` & 1): сделка стороны выхода возврат не запускает и выдержку `rs` не начинает и не сбрасывает
+        if self.rt_d > 0 && (self.xc & 1 == 0 || self.opp) {
             if p <= self.lp - self.rt_dist() {
                 if self.below_since == NONE_MS {
                     self.below_since = ms;

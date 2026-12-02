@@ -452,6 +452,8 @@ impl Display for FpExit<'_> {
             rt_p,
             rt_d1,
             x_side,
+            xc,
+            xp,
             ez,
             // журнал заявок (`--keep-orders`) на счёт не влияет — в отпечаток не входит
             keep_orders: _,
@@ -585,6 +587,13 @@ impl Display for FpExit<'_> {
         }
         if !*x_side {
             d.field("x_side", x_side);
+        }
+        // TK-834: срабатывание по противоположной стороне и цена выхода к приходу заявки — только при включении
+        if *xc != 0 {
+            d.field("xc", xc);
+        }
+        if *xp != 0 {
+            d.field("xp", xp);
         }
         if *ez != 2 {
             d.field("ez", ez);
