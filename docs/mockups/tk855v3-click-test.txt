@@ -1,0 +1,80 @@
+Running as unit: run-u85205.service
+ok 1920: no horizontal overflow
+ok 1920: one clock in the header: GMT+4 · 02.12 08:52:29
+ok 1920: #tbClosed row 0 opens a chart (7 canvases, 0 other levels)
+ok 1920: #tbClosed wheel zooms out (8 h → 21 h)
+ok 1920: #tbClosed drag pans back in time (7 h)
+ok 1920: #tbClosed «К …» returns to the default view
+ok 1920: #tbClosed crosshair shows OHLC
+ok 1920: #tbClosed default view 12-01T07:57 → 12-01T15:45 (GMT+4) holds 1 pivots and the entry / now
+ok 1920: #tbClosed row 1 opens a chart (7 canvases, 0 other levels)
+ok 1920: #tbClosed row 2 opens a chart (7 canvases, 6 other levels)
+ok 1920: #tbClosed row 3 opens a chart (7 canvases, 2 other levels)
+ok 1920: #tbClosed row 4 opens a chart (7 canvases, 1 other levels)
+ok 1920: #tbClosed row 5 opens a chart (7 canvases, 1 other levels)
+ok 1920: #tbClosed rows close
+ok 1920: #tbOpen row 0 opens a chart (7 canvases, 0 other levels)
+ok 1920: #tbOpen wheel zooms out (5 h → 10 h)
+ok 1920: #tbOpen drag pans back in time (4 h)
+ok 1920: #tbOpen «К …» returns to the default view
+ok 1920: #tbOpen crosshair shows OHLC
+ok 1920: #tbOpen default view 12-02T03:57 → 12-02T08:52 (GMT+4) holds 1 pivots and the entry / now
+ok 1920: #tbOpen rows close
+ok 1920: #tbWatch row 0 opens a chart (7 canvases, 2 other levels)
+ok 1920: #tbWatch wheel zooms out (5 h → 10 h)
+ok 1920: #tbWatch drag pans back in time (4 h)
+ok 1920: #tbWatch «К …» returns to the default view
+ok 1920: #tbWatch crosshair shows OHLC
+ok 1920: #tbWatch default view 12-02T03:57 → 12-02T08:52 (GMT+4) holds 1 pivots and the entry / now
+ok 1920: #tbWatch row 1 opens a chart (7 canvases, 3 other levels)
+ok 1920: #tbWatch row 2 opens a chart (7 canvases, 5 other levels)
+ok 1920: #tbWatch row 3 opens a chart (7 canvases, 0 other levels)
+ok 1920: #tbWatch row 4 opens a chart (7 canvases, 3 other levels)
+ok 1920: #tbWatch row 5 opens a chart (7 canvases, 1 other levels)
+ok 1920: #tbWatch row 6 opens a chart (7 canvases, 2 other levels)
+ok 1920: #tbWatch row 7 opens a chart (7 canvases, 4 other levels)
+ok 1920: #tbWatch rows close
+ok 1920: acc recomputed
+ok 1920: dd recomputed
+ok 1920: ddp recomputed
+ok 1920: sum recomputed
+ok 1920: pnl recomputed
+ok 1920: position in the trade = 1000 × 6
+ok 1920: back to 500 × 3 restores the numbers
+zoomout: watched row 2, 5 other levels
+ok 1920: no JS errors 
+ok 375: no horizontal overflow
+ok 375: one clock in the header: GMT+4 · 02.12 08:52:29
+ok 375: #tbClosed row 0 opens a chart (7 canvases, 0 other levels)
+ok 375: #tbClosed row 1 opens a chart (7 canvases, 0 other levels)
+ok 375: #tbClosed row 2 opens a chart (7 canvases, 6 other levels)
+ok 375: #tbClosed row 3 opens a chart (7 canvases, 2 other levels)
+ok 375: #tbClosed row 4 opens a chart (7 canvases, 1 other levels)
+ok 375: #tbClosed row 5 opens a chart (7 canvases, 1 other levels)
+ok 375: #tbClosed rows close
+ok 375: #tbOpen row 0 opens a chart (7 canvases, 0 other levels)
+ok 375: #tbOpen rows close
+ok 375: #tbWatch row 0 opens a chart (7 canvases, 2 other levels)
+ok 375: #tbWatch row 1 opens a chart (7 canvases, 3 other levels)
+ok 375: #tbWatch row 2 opens a chart (7 canvases, 5 other levels)
+ok 375: #tbWatch row 3 opens a chart (7 canvases, 0 other levels)
+ok 375: #tbWatch row 4 opens a chart (7 canvases, 3 other levels)
+ok 375: #tbWatch row 5 opens a chart (7 canvases, 1 other levels)
+ok 375: #tbWatch row 6 opens a chart (7 canvases, 2 other levels)
+ok 375: #tbWatch row 7 opens a chart (7 canvases, 4 other levels)
+ok 375: #tbWatch rows close
+ok 375: acc recomputed
+ok 375: dd recomputed
+ok 375: ddp recomputed
+ok 375: sum recomputed
+ok 375: pnl recomputed
+ok 375: position in the trade = 1000 × 6
+ok 375: back to 500 × 3 restores the numbers
+ok 375: no overflow with a chart open
+ok 375: no JS errors 
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 15.053s
+CPU time consumed: 20.236s
+Memory peak: 1.5M
+Memory swap peak: 0B

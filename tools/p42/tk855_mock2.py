@@ -21,7 +21,9 @@ import sys
 
 E8 = 1e8
 NC24 = 190_000
-HIST, PAD_AFTER = 2 * 86_400_000, 6 * 3600_000
+HIST, PAD_AFTER = 3 * 86_400_000, 6 * 3600_000
+PIV_PAD, HIST_MAX = 12 * 3600_000, 10 * 86_400_000  # history reaches back to the main level's first pivot − 12 h, at most 10 days
+LV_TF = 30 * 60_000  # level timeframe: pivot bars of `members` are 30-min bars from t0
 INF = 2**32 - 1
 
 
@@ -53,22 +55,31 @@ def bars(tree, sym, a, b):
 
 
 def read_levels(path, base, end_ms):
-    """Level versions by coin: [from ms, to ms, price, level number] (P42_LEVELS dump; end u32::MAX — to the end of the data)."""
+    """Level versions by coin: [from ms, to ms, price, level number, pivots [[ms, price], …]] (P42_LEVELS dump; end u32::MAX — to the end of the
+    data; pivots = members of that version, the 30-min bars the level price was built from)."""
     out = {}
     for r in csv.DictReader(open(path)):
         end = int(r["end"])
         end = end_ms if end >= INF else base + end * 60_000
         segs = [(int(m), int(px) / E8) for m, px in (x.split(":") for x in r["segs"].split("|") if x)]
+        mem = [[[base + int(b) * LV_TF, int(px) / E8] for b, px in (y.split(":") for y in g.split(",") if y)] for g in r["members"].split("|")]
         for i, (m, px) in enumerate(segs):
             a = base + m * 60_000
             b = base + segs[i + 1][0] * 60_000 if i + 1 < len(segs) else end
             if b > a:
-                out.setdefault(r["sym"], []).append([a, b, px, int(r["level"])])
+                out.setdefault(r["sym"], []).append([a, b, px, int(r["level"]), mem[i] if i < len(mem) else []])
     return out
 
 
 def lv_in(levels, sym, a, b):
     return [v for v in levels.get(sym, []) if v[1] > a and v[0] < b]
+
+
+def hist_from(levels, sym, no, at):
+    """Start of the chart history: `at` − HIST, earlier if the level `no` (versions alive at `at`) was built from older pivots; ≥ `at` − HIST_MAX."""
+    piv = [m for v in levels.get(sym, []) if v[3] == no and v[0] <= at for m, _ in v[4]]
+    a = min([at - HIST] + [m - PIV_PAD for m in piv])
+    return max(a, at - HIST_MAX)
 
 
 def agg_count(tree, sym, a, b):
@@ -115,9 +126,10 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         end = min(ex + PAD_AFTER, snap) if state == "closed" else snap
         lp, li = lvl.get(k, (None, None))
         lvs = lv_full if state == "closed" else lv_cut
+        h0 = hist_from(lvs, r["sym"], li, ent)
         it = {"state": state, "sym": r["sym"], "level": lp, "level_no": li, "sig": sig, "entry": ent, "exit": ex if state == "closed" else None,
-              "kind": r["kind"] if state == "closed" else None, "orders": ods, "bars": bars(tree, r["sym"], sig - HIST, end),
-              "levels": lv_in(lvs, r["sym"], sig - HIST, end)}
+              "kind": r["kind"] if state == "closed" else None, "orders": ods, "bars": bars(tree, r["sym"], h0, end),
+              "levels": lv_in(lvs, r["sym"], h0, end)}
         if state == "open":
             it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
         items.append(it)
@@ -131,11 +143,12 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
     smin = snap - snap % 60_000
     watched = []
     for x in near:
+        h0 = hist_from(lv_cut, x["sym"], int(x["level"]), snap)
         n = agg_count(tree, x["sym"], smin - 1440 * 60_000, smin)
         watched.append({"state": "watch", "sym": x["sym"], "level": x["px"], "zone": x["zone"], "close": x["close"],
                         "level_no": int(x["level"]), "set": base + int(x["set_min"]) * 60_000, "last": base + int(x["last_min"]) * 60_000,
                         "to_zone": round(x["to_zone"], 3), "to_level": round(x["to_level"], 3), "nc24": n, "active": n >= NC24,
-                        "bars": bars(tree, x["sym"], snap - HIST, snap), "levels": lv_in(lv_cut, x["sym"], snap - HIST, snap)})
+                        "bars": bars(tree, x["sym"], h0, snap), "levels": lv_in(lv_cut, x["sym"], h0, snap)})
     json.dump({"snapshot": snap, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "items": items, "watched": watched},
               sys.stdout, separators=(",", ":"))
 
