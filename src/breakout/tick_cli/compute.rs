@@ -2,7 +2,7 @@
 
 use super::out::{
     mem_line, write_detail, write_entry_rej, write_exc, write_funnel, write_levels, write_maker,
-    write_orders, write_outputs, write_setup, write_sigs, write_sigsx, write_vstop,
+    write_orders, write_outputs, write_setup, write_sigs, write_sigsx, write_vstop, write_watch,
 };
 use super::{ext_phase1, Ctx, ExtPhase1, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
@@ -44,6 +44,10 @@ pub(in crate::breakout) fn compute(
         }
         funnel::init(v)?;
     }
+    // TK-855 (`P42_WATCH`): alive levels are collected in phase 1 — not with the signal cache or the resident engine (phase 1 is skipped there)
+    if env.watch && (ctx.has_sig_cache || ctx.sigmem.is_some()) {
+        bail!("P42_WATCH: без --sig-cache и без breakout serve");
+    }
     // TK-775: switches of the entry rules of «Trades» — one variant, no signal cache, funnel or feature filter; without `P42_SW` nothing changes
     let sw_live = if env.sw {
         if ctx.has_sig_cache || funnel::on() || env.universe.is_some() {
@@ -65,6 +69,7 @@ pub(in crate::breakout) fn compute(
             (env.sigsx.is_some(), "P42_SIGSX"),
             (env.exc.is_some(), "P42_EXC"),
             (env.levels, "P42_LEVELS"),
+            (env.watch, "P42_WATCH"),
             (env.detail, "P42_DETAIL"),
             (env.pdiag, "P42_PDIAG"),
             (
@@ -287,6 +292,9 @@ pub(in crate::breakout) fn compute(
                 std::sync::atomic::Ordering::Relaxed,
             );
             write_extras(ctx, &dir, (side, p, base), &r)?;
+            if env.watch {
+                write_watch(&dir, syms, side, ctr[j].watch.as_deref().unwrap_or(&[]))?;
+            }
             if let Some(lv) = &sw_live {
                 let free = crate::breakout::switches::free(&p.port);
                 let fr = run_tick(syms, &sigs[j], side, &p.exit, &free, src, RunOpts::of(p));
@@ -466,7 +474,11 @@ fn count_sigs(
         let idx: Vec<usize> = (0..syms.len()).collect();
         let parts = par_map(&idx, threads, |&i| {
             let mut outs: Vec<Vec<TSig>> = vec![Vec::new(); tjobs.len()];
-            let mut ctrs: Vec<TickCtr> = vec![TickCtr::default(); tjobs.len()];
+            let c0 = TickCtr {
+                watch: ctx.env.watch.then(Vec::new),
+                ..TickCtr::default()
+            };
+            let mut ctrs: Vec<TickCtr> = vec![c0; tjobs.len()];
             signals_for_coin(&syms[i], i as u16, &tjobs, src, &mut outs, &mut ctrs);
             outs.into_iter().zip(ctrs).collect::<Vec<_>>()
         });

@@ -248,6 +248,7 @@ pub fn signals_for_coin(
         let mut outs_g: Vec<Vec<Cand>> = g.iter().map(|_| Vec::new()).collect();
         let mut fg = vec![[0u64; 4]; g.len()];
         let mut diag = Diag::default();
+        let mut watch: Option<Vec<super::cands::Watch>> = ctrs[g[0]].watch.is_some().then(Vec::new);
         candidates_group(
             sym,
             levels,
@@ -257,10 +258,19 @@ pub fn signals_for_coin(
             &mut fg,
             CandOpts {
                 diag: Some(&mut diag),
+                watch: watch.as_mut(),
                 ..CandOpts::default()
             },
         );
         ctrs[g[0]].diag.add(&diag);
+        // TK-855 (`P42_WATCH`): alive levels — a property of the group (the level state is shared), each watching job of the group gets them
+        if let Some(w) = watch {
+            for &j in g {
+                if let Some(v) = ctrs[j].watch.as_mut() {
+                    v.extend(w.iter().map(|x| (si, *x)));
+                }
+            }
+        }
         // TK-832: zakol counters — a property of the group (the level state is shared), each job of the group gets its own copy (without signals, which the job keeps itself)
         if cfgs[0].sw != 0 {
             for &j in &g[1..] {

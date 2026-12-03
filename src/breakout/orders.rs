@@ -298,6 +298,7 @@ impl<'a> SetupCtx<'a> {
                     trace: Some(&mut tr),
                     fun: FunSink::Process,
                     diag: None,
+                    watch: None,
                 },
             );
             tr

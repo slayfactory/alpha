@@ -6,7 +6,7 @@ use crate::breakout::orders::{write_orders_rows, SetupCtx, ORDERS_HEADER, SETUP_
 use crate::breakout::params::{ExitCfg, Params};
 use crate::breakout::tick::{
     cons_range, exit_natr, gate_unit, old_entry, tape_last_side, Cursor, EntryRej, TSig,
-    TickResult, TradeSrc, DAY_MS,
+    TickResult, TradeSrc, Watch, DAY_MS,
 };
 use crate::breakout::{funnel, Side};
 use anyhow::Result;
@@ -485,6 +485,31 @@ pub(in crate::breakout) fn write_levels(
         }
     }
     fs::write(dir.join(format!("{}-levels.csv", side.name())), t)?;
+    Ok(())
+}
+
+/// TK-855 `P42_WATCH=1`: levels alive at each coin's last data minute — `<side>-watch.csv`: coin, level number (as in `setup.csv`), setting
+/// minute of the last price version and the last data minute (minutes of the grid), level price, far edge of the entry zone (empty — no price bound)
+/// and the close of the last minute, ×1e8; coins in order, levels by number.
+pub(in crate::breakout) fn write_watch(
+    dir: &Path,
+    syms: &[Sym],
+    side: Side,
+    w: &[(u16, Watch)],
+) -> Result<()> {
+    let mut t = String::from(
+        "sym,level,set_min,last_min,px_e8,zone_e8,close_e8
+",
+    );
+    for (si, x) in w {
+        let zone = x.zone_e8.map_or(String::new(), |z| z.to_string());
+        let _ = writeln!(
+            t,
+            "{},{},{},{},{},{zone},{}",
+            syms[*si as usize].name, x.level, x.set, x.last, x.px_e8, x.close_e8
+        );
+    }
+    fs::write(dir.join(format!("{}-watch.csv", side.name())), t)?;
     Ok(())
 }
 

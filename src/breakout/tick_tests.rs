@@ -6693,3 +6693,5 @@ mod tk834_tests;
 // TK-847: coin activity filter `nc24` (aggTrades in the 24 h before the candidate minute)
 mod tk847_tests;
 mod tk852_tests;
+// TK-855: watched levels of the paper bot (`P42_WATCH`)
+mod tk855_tests;

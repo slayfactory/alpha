@@ -351,6 +351,24 @@ pub struct CandOpts<'a> {
     pub fun: FunSink<'a>,
     /// Pass diagnostics (TK-809, audit E1: the former global counters) — added here; `None` — not needed.
     pub diag: Option<&'a mut Diag>,
+    /// TK-855 (`P42_WATCH`): levels still alive at the coin's last data minute — added here; `None` — not needed.
+    pub watch: Option<&'a mut Vec<Watch>>,
+}
+
+/// TK-855 (`P42_WATCH`, paper bot «Под наблюдением»): an original level (not a re-breakout one) alive at the coin's last minute with data `last`:
+/// `born ≤ last < end`, not banned, not pierced, not drifted, not suspended. Prices — real ×1e8 (not the side frame); `zone_e8` — the far edge of the
+/// first job's entry zone of the last price version (`None` — the zone has no price bound, `ev`); `close_e8` — the close of minute `last`. It does not
+/// affect the candidates and counters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Watch {
+    /// Level number — the same numbering as `setup.csv` (`build_levels_far`).
+    pub level: u32,
+    /// Setting minute of the last price version (`Level::fresh_at`).
+    pub set: u32,
+    pub px_e8: i64,
+    pub zone_e8: Option<i64>,
+    pub close_e8: i64,
+    pub last: u32,
 }
 
 /// Candidates for the group of jobs `cfgs` with one level state (`level_state_key` and side are equal): the state (ban, false breakout,
@@ -372,12 +390,28 @@ pub fn candidates_group(
     fgc: &mut [[u64; 4]],
     o: CandOpts<'_>,
 ) {
-    let CandOpts { trace, fun, diag } = o;
+    let CandOpts {
+        trace,
+        fun,
+        diag,
+        watch,
+    } = o;
     let mut own = Diag::default();
     let diag = diag.unwrap_or(&mut own);
     match fun {
-        FunSink::Off => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, None, diag),
-        FunSink::Own(f) => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, Some(f), diag),
+        FunSink::Off => cands_pass(sym, levels, cfgs, side, outs, fgc, trace, None, diag, watch),
+        FunSink::Own(f) => cands_pass(
+            sym,
+            levels,
+            cfgs,
+            side,
+            outs,
+            fgc,
+            trace,
+            Some(f),
+            diag,
+            watch,
+        ),
         FunSink::Process => {
             // TK-749: level funnel — only with `P42_FUNNEL` and one job in the group; the coin counters are added to the shared ones in one contribution
             let mut fl = if crate::breakout::universe::on() && trace.is_none() {
@@ -388,7 +422,18 @@ pub fn candidates_group(
             } else {
                 None
             };
-            cands_pass(sym, levels, cfgs, side, outs, fgc, trace, fl.as_mut(), diag);
+            cands_pass(
+                sym,
+                levels,
+                cfgs,
+                side,
+                outs,
+                fgc,
+                trace,
+                fl.as_mut(),
+                diag,
+                watch,
+            );
             if let Some(l) = &fl {
                 if l.uni.is_some() {
                     crate::breakout::universe::flush(&sym.name, l);
@@ -450,8 +495,15 @@ fn cands_pass(
     mut trace: Option<&mut Vec<(u32, u32, &'static str)>>,
     mut fun: Option<&mut FunLocal>,
     diag: &mut Diag,
+    mut watch: Option<&mut Vec<Watch>>,
 ) {
     let s = side.s();
+    // TK-855 (`P42_WATCH`): the coin's last minute with data
+    let last_t = if watch.is_some() {
+        sym.o.iter().rposition(|&v| v != 0)
+    } else {
+        None
+    };
     let Some(&cfg) = cfgs.first() else {
         return;
     };
@@ -1137,6 +1189,28 @@ fn cands_pass(
                     fg[1] += 1;
                 }
                 forbidden = true;
+            }
+        }
+        // TK-855 (`P42_WATCH`): the level is alive at the last data minute — its last price version, zone edge and the close of that minute
+        if let (Some(w), Some(lt)) = (watch.as_deref_mut(), last_t) {
+            if tag.case == 0
+                && lv.born as usize <= lt
+                && lt < end
+                && !forbidden
+                && !pk_dead
+                && !fq_dead
+                && susp.is_none()
+                && !swb_done
+            {
+                let z = em[0].zone_lo0;
+                w.push(Watch {
+                    level: li as u32,
+                    set: lv.fresh_at(seg) as u32,
+                    px_e8: price,
+                    zone_e8: (z != i64::MIN).then(|| s * z),
+                    close_e8: sym.c[lt],
+                    last: lt as u32,
+                });
             }
         }
         // TK-832 (`sw`): zakol — return within `swr` minutes, case (б) / (в) / (а), depth; the born level is traversed after the original ones

@@ -159,6 +159,7 @@ fn entry_codec_round_trip() {
             ap_wrong: 8,
             fg: [0; 4],
             diag: Default::default(),
+            watch: None,
         };
         let (v, c) = roundtrip(&sigs, &ctr).expect("кодек");
         assert_eq!(v.len(), sigs.len());
@@ -251,6 +252,7 @@ fn keys_follow_inputs_and_entries_survive_only_intact() {
         ap_wrong: 0,
         fg: [0; 4],
         diag: Default::default(),
+        watch: None,
     };
     sc2.put(&k2, &sigs, &ctr);
     let (v, c) = sc2.get(&k2).expect("попадание");
