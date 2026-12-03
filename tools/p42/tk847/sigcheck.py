@@ -4,6 +4,7 @@
   python3 sigcheck.py trades <batch-root>      # the 547 R2 trades: per-signal count of `alpha-feat tcount` (the 1 440 closed minutes before the signal minute - the engine's window)
                                                # vs ncoin.csv n24 (L-680, ms-exact at entry): max / mean relative difference, missing days (m24)
   python3 sigcheck.py ftab <batch-root> <win> ...  # the existing fa=n24 fo=lo fv=T route (ftab from tcount) == the in-engine nc24 = T lines, trades byte for byte
+  python3 sigcheck.py ftabcmp <batch-root> <win> ...  # the same comparison restricted to the owned days (entry_day <= hi - lo): the engine run goes past `hi` where the ftab table has no rows
   python3 sigcheck.py sets <win> [<win> ...]   # engine signals (P42_SIGSX_ONLY dump) with nc24 = 0 and with nc24 = T, T in 150k / 225k / 300k:
                                                # the set with T must equal {s of the set with 0 : tcount n24(s) >= T}, exactly (sets of (sym, sig_ms))
 Results are printed and written to /data/p42-tk847/sigcheck.json.
@@ -131,6 +132,24 @@ def cmd_ftab(root, wins):
     upd(res, "ftab_route")
 
 
+def cmd_ftabcmp(root, wins):
+    """ftab route vs in-engine nc24 = T lines, owned days only: the engine runs on past `hi` (trailing days of the window data), where `ftab.csv` (signals of the owned days) has no rows, so the route lets those trades through."""
+    res = {}
+    for w in wins:
+        t0, lo, hi, symf = WIN[w]
+        last = (dt.date.fromisoformat(hi) - dt.date.fromisoformat(lo)).days
+        r = {"owned_last_day": last}
+        for t in (150, 190, 225, 260, 300):
+            a = list(csv.DictReader(open(f"{OUT}/ftab/{w}/o2/f{t}/short-trades.csv")))
+            b = list(csv.DictReader(open(f"{root}/{w}/x4_t{t}_p3/short-trades.csv")))
+            ao = [x for x in a if int(x["entry_day"]) <= last]
+            bo = [x for x in b if int(x["entry_day"]) <= last]
+            r[f"T{t}k"] = {"owned_equal": ao == bo, "n_owned": len(bo), "extra_beyond_hi_ftab": len(a) - len(ao), "extra_beyond_hi_nc24": len(b) - len(bo)}
+        res[w] = r
+        print(w, json.dumps(r))
+    upd(res, "ftab_route_owned_days")
+
+
 def cmd_sets(wins):
     thr = [0, 150000, 225000, 300000]
     res = {}
@@ -155,6 +174,8 @@ if __name__ == "__main__":
         cmd_trades(sys.argv[2])
     elif len(sys.argv) >= 4 and sys.argv[1] == "ftab":
         cmd_ftab(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "ftabcmp":
+        cmd_ftabcmp(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) >= 3 and sys.argv[1] == "sets":
         cmd_sets(sys.argv[2:])
     else:

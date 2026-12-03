@@ -313,6 +313,19 @@
       "unit": "млн $"
     },
     {
+      "allowed": "≥ 0 aggTrades (0 выкл.)",
+      "block": "live",
+      "def": 0,
+      "field": "sig.nc24",
+      "key": "nc24",
+      "note": "сделок за сутки не меньше",
+      "off": 0,
+      "section": "Сигнал и фильтры",
+      "tip": "Минимум сделок монеты за 24 часа до сигнала",
+      "ty": "int",
+      "unit": "сделок"
+    },
+    {
       "allowed": "> 0 %",
       "block": "zone",
       "def": 2.0,
@@ -4492,6 +4505,12 @@
           "key": "t24",
           "off": 0.0,
           "ty": "musd"
+        },
+        {
+          "def": 0,
+          "key": "nc24",
+          "off": 0,
+          "ty": "int"
         }
       ],
       "multi": false,
