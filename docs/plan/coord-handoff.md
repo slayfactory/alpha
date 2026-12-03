@@ -2,6 +2,8 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~00:40 — TK-850, TK-851 MERGED (LAND, claims scoped in cards: «none proved better», flat top 0,20–0,30, owner money lev 3), tags pushed, threads stopped. TK-852 verifier `thr_e9w6amdy69` running; chron check errors only L-693 until TK-852 merges. NEXT: TK-852 report → merge → owner summary of all three in $ lev 3.
+
 ## 04.12 ~00:10 — three verifiers RUNNING (Opus, project checkout, briefs `brief-tk85{0,1,2}-rev.md`): TK-850 `thr_y9b5jkheau`, TK-851 `thr_x3eujxk897`, TK-852 `thr_e9w6amdy69` (Rust keys e1b/e1c — code review + Sofia tests; fidelity: later parts are taker market entries, not limits). NEXT: reports `report-tk85N-rev.md` → merge 850 first (851 chron link) → tags → stop children → owner in $.
 
 ## 03.12 ~23:50 — TK-852 DONE, NOT verified: `thr_dm6sye2vvr` STOPPED @ 3066d1ca4 (branch `bb/tk-852-lot1-thirds-v1-thr_dm6sye2vvr`, card TK-852, PS-1149, L-693): thirds «not seen»; lev 1 A+B T3 +234,33 vs base +229,15 vs e 0,25 +254,44; Δ +5,18 [−21,38; +35,55], B −6,19. Report says keys `e1b` / `e1c` — CHECK whether Rust was added (then the verifier must check the gate / tests). NEXT after /clear: three verifiers TK-850, TK-851, TK-852 (≤ 4 threads) → merge → owner.
