@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 20:25 (clock `date`) — TK-849 merged; slope re-run TK-850
+
+TK-849 verifier RETURN (wording) → claim scoped by the coordinator (card + L-690), merged, tag pushed. Early lot by activity: no separation; inside 0,3 %: faster breaks 70 vs 59 % (p 0,007, filter only). Phase 2 NOT launched (recommended against). Owner asked «у нас включена логика "от наклонки"?» → no (pl=0; L-579, L-580 «не работает»).
+OWNER: «давай попробуем щас наклонки заново после того как внедрили сделки» → PS-1147 (prereg): J2, J5, J6, V2, V3, V11 + nc24=190000 vs base, Holm 6. RUNNING: `thr_yupsfgfs7r` «исп · TK-850 · slope-on-base · v1» (brief `brief-tk850-exec.md`, 90 min).
+NOTE: the ctx watchdog restarted a STOPPED finished child (thr_eb2fdr9edc) at 275k — bug, offered to fix; owner not answered.
+
 ## 03.12 ~21:00 (clock `date`) — activity entry for lot 1 (TK-849)
 
 TK-848 MERGED (verifier LAND, tag pushed, card closed 6833f796d). Tape before the LEVEL BREAK (owner: «за 5 секунд до пересечения уровня. 5-10») → L-687: 388 of 422 base trades broke the level (+422,71 $, 0 stops), 34 did not (−193,55 $, all 17 stops); 5–10 s before the break wins 0,85× vs losses 1,31× (p 0,01). Base rerun with --keep-orders: srv `/data/p42-coinwin/ord/` (level prices).
