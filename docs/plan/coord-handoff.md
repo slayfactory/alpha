@@ -7,6 +7,7 @@ Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner'
 - TK-857 stop grid MERGED (LAND, tag pushed, L-697 correction of L-696): 4 % flat zone, nothing beats it; owner told preliminary — after /clear tell the final in 3 lines (lev 3: 3,5 % +711 noise, 4,5 % −68 arithmetic, 17 stops real losers; 4 % = coordinator cap below owner's 5 % ban В-171; next idea dynamic stop).
 - TK-855 bot: re-verifier `thr_tdyab2ctev` RUNNING on @ e83a5c097 (brief `brief-tk855-rev2.md`) → on LAND merge branch `bb/design-and-plan-for-fwd-bot-page-thr_2rh5hrbrfs`, tag, stop `thr_2rh5hrbrfs`. Bot live http://5.231.25.224:8090/#bot (`p42-fwdbot`).
 - TK-856 «Сделки»: READY FOR VERDICT @ 4a1066568 (branch `bb/update-trades-app-with-mpp-mpu-and-data-thr_c2cnehvq4y`, executor `thr_c2cnehvq4y`, branched from TK-855 @ 8fce7b961 → merge AFTER TK-855): 431 trades 01.01–03.12, +656,47 $ (lev?), МПП/МПУ with fees, live days marked, 10-min timer. DEFECT to fix before/with verifier: «Base rows have no chart and don't open» — owner wants charts on every trade. NEXT: send fix to executor, then verifier (sample `brief-tk855-rev.md`), merge, tell owner.
+- OWNER 04.12: «куда из зделок пропал разворот графиков?» — regression in «Сделки» (row chart expand gone), sent to thr_c2cnehvq4y.
 - Owner mood: angry at mockup rounds and questions — build, don't ask; answers in $ lev 3.
 - Threads alive: thr_tdyab2ctev (verifier), thr_c2cnehvq4y (idle exec), thr_2rh5hrbrfs (idle exec).
 
