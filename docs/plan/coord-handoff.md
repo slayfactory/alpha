@@ -2,6 +2,11 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 ~21:00 (clock `date`) — activity entry for lot 1 (TK-849)
+
+TK-848 MERGED (verifier LAND, tag pushed, card closed 6833f796d). Tape before the LEVEL BREAK (owner: «за 5 секунд до пересечения уровня. 5-10») → L-687: 388 of 422 base trades broke the level (+422,71 $, 0 stops), 34 did not (−193,55 $, all 17 stops); 5–10 s before the break wins 0,85× vs losses 1,31× (p 0,01). Base rerun with --keep-orders: srv `/data/p42-coinwin/ord/` (level prices).
+OWNER hypothesis (verbatim in brief): throw lot 1 «на активности» instead of «от 03 от уровня»; lot 2 stays limit before the level. RUNNING: `thr_eb2fdr9edc` «исп · TK-849 · activity-entry · v1» (Sonnet xhigh, worktree, 90 min, brief `brief-tk849-exec.md`): phase 1 descriptive — episode set incl. approaches never reaching 0,3 %, trigger grid W {3,5,10}s × K {2,3,5,8} × Z {1,0,0,6,0,3} %, break share, distance bp, cross-tab vs base. Then: protocol (prereg) phase 2 Rust key → critic → engine run. Owner asked «ты точно понял что я сказал?» — restated understanding, awaiting correction.
+
 ## 03.12 19:55 (clock `date`) — BASE = R2 + 190k (В-254); tape before winners L-685
 
 OWNER: «окончательно замораживаем эту щтуку делаем ее базой» → decision В-254 (pushed). New question «есть ли ускорение ленты … за последний час перед сделкой» / «именно перед успешными» → L-685: NO acceleration before winners; winners after a quiet last hour (0,71 of day hour vs losses 0,80, p 0,001; A p 0,003, B p 0,37); acceleration share wins 31 % / stops 50 %.
