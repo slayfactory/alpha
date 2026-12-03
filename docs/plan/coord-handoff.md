@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 19:05 (clock `date`) — 190k FROZEN, forward lines
+
+OWNER (verbatim): «какой вывод в итоге? 190к сделок берем как основную гипотезу и замораживаем?» → PS-1146 (prereg, amends PS-1145): R2 + nc24 = 190 000 main, 225 000 control; forward F190 / F225 beside R2 from 25.11; reading when R2 has ≥ 60 forward trades: «filter helps» / «filter hurts» / «not seen» (Σ F190 − Σ R2 and Σ of removed trades, lev 1).
+RUNNING (1 child): `thr_4wbi84w54j` «исп · TK-848 · fwd-nc24-lines · v1» (Sonnet xhigh, worktree, 60 min; brief `brief-tk848-exec.md`): new binary from master, gate base/r2 byte-equal on the counted forward window, 4 lines in TK-803 automation, table 25.11…D, no verdict.
+NEXT after its report: read card → verifier → merge → tell the owner the forward table. Then: category-window prereg (L-682).
+
 ## 03.12 19:10 (clock `date`) — TK-847 MERGED; coin traits L-683
 
 TK-847 verifier LAND @ 7b4f27e9b → merge bd689bd71, card closed 1459d2ab7, tag pushed; key `nc24` KEPT for forward (the `fa=n24` route lets table-less signals through). Threads thr_rc3hmtnerc, thr_hu738e8i66 STOPPED. CI of 1459d2ab7 — check `gh run list --branch master --limit 4`.
