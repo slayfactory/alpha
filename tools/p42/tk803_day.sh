@@ -4,7 +4,9 @@
 # D — последние ЗАВЕРШЁННЫЕ сутки UTC (по умолчанию вчера). Окно растёт: T0 05.11 … D (дерево и кэш — заново, `tk794_n2_prep.sh`), счёт — `breakout tick` одним бинарём
 # (TK-848: закреплён файлом alpha-master.2f4ffd57e — master с ключом nc24; ссылка /data/p42-live/bin/alpha — движок страницы, её не трогаем), четыре линии base / r2 / f190 / f225
 # (PS-1146), отчёт 25.11 … D → <окно>/out/report.md, /data/p42-tk803/report-latest.md, /data/p42-tk803/tk803.sqlite (tk803_tot / _day / _trade / _line).
-# Кэш и дерево предыдущих окон удаляются после успеха (out/ остаётся). Один движок счёта за раз: при чужом `breakout tick` — отказ.
+# Кэш и дерево предыдущих окон удаляются после успеха (out/ остаётся). Один движок счёта за раз: счёт идёт под общим замком /data/p42-engine.lock
+# (flock, TK-855: бумажный бот p42-fwdbot считает под ним раз в 5 мин ~1 мин — счёт суток ждёт его прохода, а не падает); при чужом `breakout tick`
+# вне замка (не бот /data/tk855/bot) — отказ.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 PREP=$HERE/tk794_n2_prep.sh; [ -e "$PREP" ] || PREP=$HERE/archive/tk794_n2_prep.sh       # на srv код лежит одним каталогом
@@ -19,12 +21,18 @@ mkdir -p "$ROOT"
 say() { echo "$(date -u +%FT%TZ) $D $*" | tee -a "$LOG"; }
 fail() { say "FAIL $*"; exit 1; }
 [ -s "$W/out/report.md" ] && { say "уже посчитано: $W/out/report.md"; exit 0; }
-pgrep -f "breakout tick" > /dev/null && fail "идёт чужой счёт (breakout tick) — один движок за раз"
+LOCK=${LOCK:-/data/p42-engine.lock}
+other() { pgrep -af "breakout tick" | grep -v -e "/data/tk855/bot/" -e pgrep > /dev/null; }      # чужой движок; проход бота ждём на замке
+other && fail "идёт чужой счёт (breakout tick) — один движок за раз"
 rm -rf "$W"
 say "подготовка окна $T0 … $D"
 T0=$T0 R=$W bash "$PREP" "$D" || fail "prep: $(grep FAIL "$W/prep.log" | tail -1)"
 say "счёт: $(readlink -f "$BIN")"
+exec 9>>"$LOCK"
+flock -w 1800 9 || fail "замок $LOCK занят дольше 30 мин"
+other && fail "идёт чужой счёт (breakout tick) — один движок за раз"
 python3 "$HERE/tk803_fwd.py" run "$BIN" "$W" "$T0" || fail "run"
+exec 9>&-
 python3 "$HERE/tk803_fwd.py" report "$W" "$LO" "$D" "$ROOT/tk803.sqlite" > /dev/null || fail "report"
 cp "$W/out/report.md" "$ROOT/report-latest.md"
 for old in "$ROOT"/w-*; do

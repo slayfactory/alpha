@@ -950,6 +950,7 @@ fn funnel_counts_levels_and_leaves_candidates_unchanged() {
                 trace: None,
                 fun: fun.map_or(FunSink::Off, FunSink::Own),
                 diag: None,
+                watch: None,
             },
         );
         outs.remove(0)

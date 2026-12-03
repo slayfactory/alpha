@@ -34,6 +34,8 @@ pub struct RunEnv {
     pub exc: Option<(i64, usize)>,
     /// `P42_LEVELS` — дамп уровней.
     pub levels: bool,
+    /// TK-855 `P42_WATCH` — levels alive at the coin's last data minute (`<side>-watch.csv`, paper bot «Под наблюдением»).
+    pub watch: bool,
     /// `P42_DETAIL` — подробности сделок (`*-detail.jsonl`).
     pub detail: bool,
     /// TK-812 `P42_PDIAG` — шаг 0: проторговка, POC, линия, каскад, нога на минуте сигнала (`*-pdiag.csv`, `tick_cli/pdiag.rs`).
@@ -59,6 +61,7 @@ impl Default for RunEnv {
             sigsx: None,
             exc: None,
             levels: false,
+            watch: false,
             detail: false,
             pdiag: false,
             memo: true,
@@ -118,6 +121,7 @@ impl RunEnv {
                 "P42_SIGSX" => e.sigsx = Some(pair("P42_SIGSX", &v, "<от>:<до>")?),
                 "P42_EXC" => e.exc = Some(pair("P42_EXC", &v, "<горизонт, мин>:<окно W, мин>")?),
                 "P42_LEVELS" => e.levels = true,
+                "P42_WATCH" => e.watch = true,
                 "P42_DETAIL" => e.detail = true,
                 "P42_PDIAG" => e.pdiag = true,
                 "P42_MEMO" => e.memo = v != "0",
@@ -170,6 +174,9 @@ impl RunEnv {
         }
         if self.levels {
             put("P42_LEVELS", "1".into());
+        }
+        if self.watch {
+            put("P42_WATCH", "1".into());
         }
         if self.detail {
             put("P42_DETAIL", "1".into());

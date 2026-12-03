@@ -69,6 +69,9 @@ pub struct TickCtr {
     pub fg: [u64; 4],
     /// Диагностика прохода кандидатов; у группы заданий с одним состоянием уровня — на первом задании группы (печатается только сумма).
     pub diag: Diag,
+    /// TK-855 (`P42_WATCH`): `Some` — collect levels alive at the coin's last data minute (`(номер монеты, уровень)`, coins in order); `None` — off.
+    /// Not in the signal cache (`P42_WATCH` refuses `--sig-cache` and the resident engine).
+    pub watch: Option<Vec<(u16, super::cands::Watch)>>,
 }
 
 impl TickCtr {
@@ -83,5 +86,8 @@ impl TickCtr {
             self.fg[k] += o.fg[k];
         }
         self.diag.add(&o.diag);
+        if let Some(w) = &o.watch {
+            self.watch.get_or_insert_with(Vec::new).extend_from_slice(w);
+        }
     }
 }
