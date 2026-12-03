@@ -473,7 +473,7 @@ impl ZipSrc {
             .join(name)
             .join(format!("{name}-aggTrades-{date}.zip"));
         let Ok(md) = fs::metadata(&p) else {
-            return Ok(None);
+            return self.load_csv(name, &date, day, full);
         };
         let meta = SrcMeta::of(&md);
         if let (Some(store), Some(meta)) = (&self.store, &meta) {
@@ -532,6 +532,44 @@ impl ZipSrc {
         Ok(Some(d))
     }
 
+    /// TK-855 (paper bot): a live day — no zip yet, the plain `<SYM>-aggTrades-<day>.csv` (the zip's CSV, rows up to the moment) is read
+    /// by the same parser; never read from or written to the tick store (the file grows). No `.csv` either — no day.
+    fn load_csv(
+        &self,
+        name: &str,
+        date: &str,
+        day: usize,
+        full: bool,
+    ) -> Result<Option<DayTrades>> {
+        let p = self
+            .dir
+            .join(name)
+            .join(format!("{name}-aggTrades-{date}.csv"));
+        let Ok(f) = fs::File::open(&p) else {
+            return Ok(None);
+        };
+        let rd = BufReader::with_capacity(1 << 20, f);
+        let mut d = if full {
+            parse_trades_full(rd, day, LoadStat::default())?
+        } else {
+            let mut st = LoadStat::default();
+            let ticks = parse_trades(rd, day, &mut st)?;
+            DayTrades {
+                ticks,
+                stat: st,
+                ..DayTrades::default()
+            }
+        };
+        d.stat.files = 1;
+        if let Ok(mut g) = self.stat.lock() {
+            g.add(&d.stat);
+        }
+        if !full {
+            d.qty = Vec::new();
+        }
+        Ok(Some(d))
+    }
+
     /// Сутки с количеством, без кэша (потребитель решает сам, что держать в памяти): со склада или из zip с записью в склад.
     pub fn read_day(&self, name: &str, day: usize) -> Result<Option<DayTrades>> {
         self.load_day(name, day, true)
@@ -550,7 +588,13 @@ impl ZipSrc {
             .join(name)
             .join(format!("{name}-aggTrades-{date}.zip"));
         let Ok(md) = fs::metadata(&p) else {
-            return Fold::NoZip;
+            // TK-855: a live day `.csv` — not in the store, the caller reads it
+            let csv = p.with_extension("csv");
+            return if csv.exists() {
+                Fold::Miss
+            } else {
+                Fold::NoZip
+            };
         };
         match (&self.store, SrcMeta::of(&md)) {
             (Some(store), Some(meta)) => store

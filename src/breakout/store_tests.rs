@@ -1247,3 +1247,52 @@ fn zipsrc_keeps_held_day_and_evicts_free_one() {
     assert_eq!((b2.len(), c.len()), (2, 2));
     assert_eq!(files(), 4);
 }
+
+/// TK-855 (paper bot): a live day without a zip — `<SYM>-aggTrades-<day>.csv` gives the same day as the zip of the same text, the store is neither
+/// read nor written; no zip and no `.csv` — no day.
+#[test]
+fn zipsrc_reads_a_live_day_csv_like_the_zip_and_bypasses_the_store() {
+    if Command::new("unzip").arg("-v").output().is_err() {
+        return;
+    }
+    let tmp = tempfile::tempdir().expect("tmp");
+    let day = START_DAY;
+    let date = super::data::day_string(day);
+    let text = csv(
+        day,
+        &[
+            (10.5, 500, "false"),
+            (10.6, 100, "true"),
+            (10.4, 900, "true"),
+        ],
+    );
+    let (zr, cr) = (tmp.path().join("z"), tmp.path().join("c"));
+    for r in [&zr, &cr] {
+        std::fs::create_dir_all(r.join("TESTUSDT")).expect("dir");
+    }
+    write_zip(
+        &zr.join("TESTUSDT")
+            .join(format!("TESTUSDT-aggTrades-{date}.zip")),
+        "TESTUSDT.csv",
+        text.as_bytes(),
+    );
+    std::fs::write(
+        cr.join("TESTUSDT")
+            .join(format!("TESTUSDT-aggTrades-{date}.csv")),
+        &text,
+    )
+    .expect("csv");
+    let want = ZipSrc::new(zr, 1 << 20).day("TESTUSDT", day).expect("zip");
+    let store = open(&tmp.path().join("store"), 1);
+    let c = ZipSrc::new(cr.clone(), 1 << 20).with_store(Arc::clone(&store));
+    assert_eq!(c.day("TESTUSDT", day).as_deref(), Some(&*want));
+    let full = c.read_day("TESTUSDT", day).expect("read").expect("day");
+    assert_eq!(full.ticks, *want);
+    let k = store.counters();
+    assert_eq!(
+        (k.hit, k.miss, k.written),
+        (0, 0, 0),
+        "the store is bypassed"
+    );
+    assert!(ZipSrc::new(cr, 1 << 20).day("TESTUSDT", day + 1).is_none());
+}
