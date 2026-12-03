@@ -44,6 +44,7 @@ const hasMpp = (idx: any) => idx.cols.includes('mfe');
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
+const SUB_BASE = 'шорт, база бумажного бота (R2 + фильтр активности монеты 190 000, граф 0221, 4 мс), Binance · после комиссий · ' + POS.label + ' · время GMT+4 · период растёт сам с каждыми новыми сутками архива';      // TK-856
 type Row = Record<string, any>;
 // В-238: строка сделки из описи (index.json / sw.json, $ движка на номинал 500 $) — P&L сразу в $ на позицию 1 500 $ (× POS.scale); дальше страница считает только в них
 const rowOf = (cols: string[], a: any[]): Row => { const R: Row = {}; cols.forEach((c, k) => { R[c] = a[k]; }); R.pnl = usd(R.pnl); if (R.mfe != null) { R.mfe = usd(R.mfe); R.mae = usd(R.mae); } return R; };
@@ -501,7 +502,7 @@ export function App() {
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
         <h2 className="text-xl font-bold tracking-tight">Сделки{S.run ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/base/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
-        <span id="tr-sub" className="text-xs text-muted-foreground">{SUB}</span>
+        <span id="tr-sub" className="text-xs text-muted-foreground">{hasMpp(idx) && !S.run ? SUB_BASE : SUB}</span>
       </div>
       {S.run ? null : <Tabs value={S.per} onValueChange={k => update({per: k, open: null, cl: 0})} className="my-3">
         <TabsList id="tr-per" aria-label="Период">
