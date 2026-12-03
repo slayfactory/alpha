@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ru" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>П-42 · Бот (макет v2 TK-855)</title>
+<!-- TK-855 mockup v2: tab «Бот» of the P-42 page :8090. Real numbers: line f190 forward from 25.11, full-day run /data/tk855/keep (--keep-orders),
+     watched levels from the engine (P42_WATCH) on 02.12 cut at the snapshot, run /data/tk855/m2; bars — Binance 1m klines of the forward tree.
+     Data: tools/p42/tk855_mock2.py → built by tools/p42/tk855_mock2_build.py. Times GMT+4. $ = position (margin × leverage), % = of the margin. -->
+<style>
+:root{--bg:#09090b;--fg:#fafafa;--muted:#1f1f23;--mfg:#a1a1aa;--border:#27272a;--accent:#3b82f6;--z400:#71717a;--z500:#a1a1aa;--card:#111113;--hover:#1f1f23;
+--grid:#1c1c20;--axis:#3f3f46;--bar2:rgba(9,9,11,.96);--tabsel:#3f3f46;--sh1:rgba(0,0,0,.4);--sh2:rgba(0,0,0,.5);--r:12px;--pos:#22c55e;--neg:#ef4444;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.mock{background:#1e293b;color:#cbd5e1;font-size:12px;padding:4px 24px;text-align:center}
+.toptabs{position:sticky;top:0;z-index:8;height:54px;background:var(--bar2);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.toptabs-in{max-width:1180px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:16px}
+.brand{font-weight:600;font-size:14px;white-space:nowrap}
+.tabs{display:inline-flex;background:var(--muted);padding:4px;border-radius:9px;overflow-x:auto;max-width:100%}
+.tabs button{border:0;background:transparent;padding:6px 18px;border-radius:6px;font:500 13px Inter,system-ui,sans-serif;color:var(--mfg);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--tabsel);color:var(--fg);box-shadow:0 1px 2px var(--sh2)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 24px 32px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 2px var(--sh1);min-width:0}
+.card-h{display:flex;align-items:baseline;gap:10px;padding:12px 16px 0;flex-wrap:wrap}
+.card-h b{font-size:14px;font-weight:600}
+.card-h span{color:var(--mfg);font-size:12px}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:12px 16px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(34,197,94,.18);display:inline-block;margin-right:8px}
+.st-main{font-weight:600;display:flex;align-items:center}
+.kv{color:var(--mfg);font-size:13px}.kv b{color:var(--fg);font-weight:500;margin-left:4px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;border-top:1px solid var(--border)}
+.ctl label{color:var(--mfg);font-size:13px;display:flex;align-items:center;gap:8px}
+.ctl input,.ctl select{background:var(--muted);color:var(--fg);border:1px solid var(--border);border-radius:7px;padding:5px 9px;font:500 13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ctl input{width:92px}
+.ctl .eff{color:var(--mfg);font-size:13px}.ctl .eff b{color:var(--fg);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{padding:12px 16px}
+.tile .l{color:var(--mfg);font-size:12px}
+.tile .v{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.tile .s{font-size:12px;color:var(--mfg)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.prog{height:6px;background:var(--muted);border-radius:3px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.m-only{display:none}
+.tw{overflow-x:auto;padding:8px 4px 10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{color:var(--mfg);font-weight:500;text-align:right;padding:6px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+tbody tr.row:hover{background:var(--hover);cursor:pointer}
+tbody tr.row[aria-expanded=true]{background:var(--hover)}
+tbody tr.row td:first-child::before{content:"▸";color:var(--mfg);display:inline-block;width:14px;font-size:11px}
+tbody tr.row[aria-expanded=true] td:first-child::before{content:"▾"}
+tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space:normal}
+.sub{color:var(--mfg);font-size:12px}
+.wait{color:var(--mfg)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:var(--muted);color:var(--fg)}
+.chip.in{background:rgba(59,130,246,.18);color:#93c5fd}
+.chip.yes{background:rgba(34,197,94,.15);color:#86efac}
+.chip.no{background:var(--muted);color:var(--mfg)}
+.eq{padding:6px 8px 4px}
+.eq svg{width:100%;height:220px;display:block}
+.eq text{fill:var(--mfg);font-size:11px}
+.tt{border-bottom:1px dotted var(--z400);cursor:help}
+.ch{position:relative}
+.ch{border:1px solid var(--border);border-radius:8px;overflow:hidden}.ch .lw{width:100%}
+.ch .ohlc{position:absolute;left:8px;top:6px;font-size:11.5px;color:var(--mfg);pointer-events:none;z-index:3}.ch .ohlc b{color:var(--fg);font-weight:500;margin-right:6px}
+.tfb{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.tfb button{border:1px solid var(--border);background:var(--muted);color:var(--mfg);border-radius:6px;padding:3px 10px;font:500 12px Inter,system-ui,sans-serif;cursor:pointer}.tfb button[aria-pressed=true]{background:var(--tabsel);color:var(--fg)}.tfb button[data-home]{margin-left:auto}
+.ch text{fill:var(--mfg);font-size:11px;font-family:Inter,system-ui,sans-serif}
+.ch .tip{position:absolute;pointer-events:none;display:none;background:#18181b;border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:12px;line-height:1.45;min-width:150px;box-shadow:0 4px 12px var(--sh2);z-index:3}
+.ch .tip div{display:flex;justify-content:space-between;gap:14px}.ch .tip span{color:var(--mfg)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mfg);margin:6px 2px 0}
+.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.lg i.d{height:0;border-top:2px dashed}
+.lg i.b{height:10px;opacity:.35}
+.lg i.c{width:9px;height:9px;border-radius:50%}
+.ch-h{font-size:12.5px;color:var(--mfg);margin:2px 2px 6px}.ch-h b{color:var(--fg);font-weight:600}
+@media(max-width:640px){
+ .brand{display:none}.toptabs-in{padding:0 8px}.tabs button{padding:6px 8px;font-size:13px}
+ .wrap{padding:12px 10px 24px;gap:10px}
+ .tiles{grid-template-columns:1fr 1fr;gap:10px}
+ .tile .v{font-size:18px}
+ .status{gap:6px 14px}.ctl{gap:8px 12px}.ctl input{width:80px}
+ .mock{padding:4px 8px}
+ .m-hide{display:none}.m-only{display:block}
+ th,td{padding:6px 7px}td.l,td:first-child{white-space:normal}table{font-size:12.5px}
+ tr.det>td{padding:6px 2px 10px}
+}
+</style>
+</head>
+<body>
+<div class="mock">Макет · реальные сделки бота вперёд с 25.11 · снимок <span id="snap"></span>, во время сделки BLESSUSDT · все времена на странице — GMT+4</div>
+<div class="toptabs"><div class="toptabs-in"><span class="brand">П-42 · CatBoost</span>
+<div class="tabs" role="tablist">
+<button>Эквити</button><button>Сделки</button><button aria-selected="true">Бот</button><button>Воронка</button><button>Признаки</button><button>Конфиг</button><button>Конструктор</button>
+</div></div></div>
+
+<div class="wrap">
+
+<div class="card">
+ <div class="status">
+  <span class="st-main" title="Бумажный бот: те же правила и тот же движок, что в бэктесте; ордеров на бирже нет, денег нет"><span class="dot"></span>Работает · без ордеров</span>
+  <span class="kv" title="Время последней сделки биржи, которую бот уже учёл">Данные до<b id="dataTo"></b></span>
+  <span class="kv" title="Биржа → сервер, медиана 0,26 с, 99 % сделок быстрее 0,43 с (замер 02.12). Страница пересчитывается раз в 5 мин">Отставание<b>0,3 с</b></span>
+  <span class="kv" title="Все контракты USDT-M Binance, которые торгуются сегодня">Монет<b>522</b></span>
+  <span class="kv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки»">Стратегия<b>шорт · база 190 тыс.</b></span>
+  <span class="kv">Старт<b>25.11</b></span>
+ </div>
+ <div class="ctl">
+  <label title="Маржа на сделку; весь результат реинвестируется">Позиция, $ <input id="inM" type="number" min="10" step="50" value="500" inputmode="decimal"></label>
+  <label>Плечо <select id="inL"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></label>
+  <span class="eff">в сделке <b id="effPos"></b></span>
+  <span class="eff tt" title="Пересчёт линейный: $ — пропорционально позиции и плечу, % маржи — пропорционально плечу. Проскальзывание растёт с размером — в пересчёте не учтено">как считается</span>
+ </div>
+</div>
+
+<div class="tiles">
+ <div class="card tile" title="Весь результат реинвестируется"><div class="l">Счёт</div><div class="v" id="tAcc"></div><div class="s" id="tAccP"></div></div>
+ <div class="card tile"><div class="l">Сделок закрыто</div><div class="v" id="tN"></div><div class="s" id="tNs"></div></div>
+ <div class="card tile" title="Наибольшее падение счёта от максимума, по закрытым сделкам"><div class="l">Просадка</div><div class="v" id="tDD"></div><div class="s" id="tDDp"></div></div>
+ <div class="card tile" title="Итог проверки вперёд читается, когда у линии без фильтра 190 тыс. наберётся 60 сделок; у этого бота их меньше — фильтр снимает часть"><div class="l">До итога проверки</div><div class="v">7 <span class="sub">из 60</span></div><div class="prog"><i style="width:11.7%"></i></div></div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Открытые позиции</b><span id="hOpen"></span></div>
+ <div class="tw"><table id="tbOpen">
+  <thead><tr><th>Монета</th><th class="m-hide" title="Уровень, от которого бот ждёт пробоя вниз">Уровень</th><th class="m-hide">Вход 1-й пачки</th><th class="m-hide">Вход 2-й пачки</th><th class="m-hide" title="Цена последней сделки биржи">Цена</th><th title="С комиссией входа">P&amp;L сейчас</th><th>Стоп</th></tr></thead>
+  <tbody></tbody>
+ </table></div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Под наблюдением</b><span id="hWatch"></span></div>
+ <div class="tw"><table id="tbWatch">
+  <thead><tr><th>Монета</th><th class="m-hide" title="Цена уровня">Уровень</th><th class="m-hide" title="Закрытие последней минуты">Цена</th><th title="Сколько цене пройти до края зоны входа (зона — 0,30 % над уровнем)">До зоны</th><th title="Сколько цене пройти до уровня">До уровня</th><th title="Сделок монеты за 24 ч не меньше 190 тыс. — иначе сигнал не берётся">Активность</th><th class="m-hide" title="Когда уровень поставлен (последняя версия цены)">Поставлен</th></tr></thead>
+  <tbody></tbody>
+ </table></div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Сигналы сегодня</b><span>1</span></div>
+ <div class="tw"><table>
+  <thead><tr><th>Время</th><th>Монета</th><th class="m-hide">Уровень</th><th class="l">Что сделал бот</th></tr></thead>
+  <tbody id="tbSig"></tbody>
+ </table></div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Счёт с 25.11</b><span>реинвест 100 %</span></div>
+ <div class="eq"><svg id="eq" role="img" aria-label="Счёт по дням"></svg></div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Закрытые сделки</b><span id="hClosed"></span></div>
+ <div class="tw"><table id="tbClosed">
+  <thead><tr><th>Вход</th><th>Монета</th><th class="m-hide">1-я пачка</th><th class="m-hide">2-я пачка</th><th class="m-hide">Выход</th><th class="l">Как вышли</th><th>$</th><th class="m-hide">% маржи</th></tr></thead>
+  <tbody></tbody>
+ </table></div>
+</div>
+
+</div>
+<script>/*LWC*/</script>
+<script>
+const D = /*DATA*/null;
+const H4 = 4 * 3600e3, FEE = 3.5e-4 * 0.9, ZONE = 0.003;
+const COL = {lvl: '#a1a1aa', zone: '#3b82f6', e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', exit: '#fb923c', cand: '#a1a1aa', candDn: '#52525b', vol: '#3f3f46'};
+const pad2 = n => String(n).padStart(2, '0');
+const t4 = (ms, sec = true) => { const d = new Date(ms + H4); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}${sec ? ':' + pad2(d.getUTCSeconds()) : ''}`; };
+const d4 = ms => { const d = new Date(ms + H4); return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}`; };
+const nf = (v, d) => v.toLocaleString('ru-RU', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
+const sg = (v, d) => (v > 0 ? '+' : '') + nf(v, d);
+const pxf = v => { const s = String(+v.toPrecision(8)); return s.replace('.', ','); };
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const KIND = {rt: 'возврат к уровню', stop: 'стоп', take: 'тейки', trail: 'трейл', forced: 'конец данных'};
+const kindText = x => { const tk = x.orders.filter(o => o.role.startsWith('take') && o.event === 'fill').length; const k = KIND[x.kind] || x.kind; return tk && x.kind !== 'take' ? `${tk} ${tk === 1 ? 'тейк' : tk < 5 ? 'тейка' : 'тейков'}, остаток — ${x.kind === 'rt' ? 'возврат' : k}` : k; };
+const fill = (x, role) => x.orders.find(o => o.role === role && o.event === 'fill');
+
+let M = 500, L = 3;
+const kUsd = () => M / 500 * L / 3, kPct = () => L / 3;
+
+// ---------- chart: lightweight-charts (the engine of «Сделки»): pan / zoom by wheel and drag, crosshair with price and time ----------
+const G4 = 4 * 3600;      // chart times are GMT+4 seconds (as on «Сделки»)
+const TFS = [['1м', 60], ['5м', 300], ['15м', 900], ['1ч', 3600]];
+function barsOf(b, tf) {
+  const k = 10 ** b.dec, out = [];
+  for (let i = 0; i < b.t.length; i++) {
+    const t = Math.floor((b.t0 / 1000 + b.t[i] * 60 + G4) / tf) * tf, last = out[out.length - 1];
+    const o = b.o[i] / k, h = b.h[i] / k, l = b.l[i] / k, c = b.c[i] / k;
+    if (last && last.time === t) { last.high = Math.max(last.high, h); last.low = Math.min(last.low, l); last.close = c; last.v += b.v[i]; }
+    else out.push({time: t, open: o, high: h, low: l, close: c, v: b.v[i]});
+  }
+  return out;
+}
+function chart(box, x) {
+  box.innerHTML = `<div class="ch-h">${head(x)}</div><div class="tfb">${TFS.map(([n, s]) => `<button data-tf="${s}"${s === 60 ? ' aria-pressed="true"' : ''}>${n}</button>`).join('')}<button data-home>К ${x.state === 'watch' ? 'уровню' : 'сделке'}</button></div><div class="ch"><div class="lw"></div><div class="ohlc"></div></div><div class="lg"></div>`;
+  const el = box.querySelector('.lw'), mob = box.clientWidth < 560;
+  el.style.height = (mob ? 340 : 460) + 'px';
+  const dec = x.bars.dec, fmt = v => v.toFixed(dec).replace('.', ',');
+  const ch = LightweightCharts.createChart(el, {
+    width: el.clientWidth, height: el.clientHeight, layout: {background: {type: 'solid', color: '#111113'}, textColor: '#a1a1aa', fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif'},
+    grid: {vertLines: {color: '#1c1c20'}, horzLines: {color: '#1c1c20'}}, crosshair: {mode: 0, vertLine: {color: '#52525b', labelBackgroundColor: '#3f3f46'}, horzLine: {color: '#52525b', labelBackgroundColor: '#3f3f46'}},
+    rightPriceScale: {borderColor: '#27272a', minimumWidth: mob ? 64 : 80, scaleMargins: {top: 0.06, bottom: 0.16}},
+    timeScale: {borderColor: '#27272a', timeVisible: true, secondsVisible: false, rightOffset: 4, minBarSpacing: 0.3},
+    localization: {priceFormatter: fmt, timeFormatter: t => { const d = new Date(t * 1000); return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }},
+    handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false}, handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: true},
+  });
+  const cs = ch.addCandlestickSeries({upColor: '#111113', downColor: '#71717a', borderUpColor: '#a1a1aa', borderDownColor: '#a1a1aa', wickUpColor: '#a1a1aa', wickDownColor: '#a1a1aa', priceLineVisible: false, lastValueVisible: false});
+  const vol = ch.addHistogramSeries({priceScaleId: 'v', priceFormat: {type: 'volume'}, lastValueVisible: false, priceLineVisible: false});
+  ch.priceScale('v').applyOptions({scaleMargins: {top: 0.86, bottom: 0}});
+  let extra = [], cur = 60, bars = [];
+  const noScale = () => null;
+  const T = ms => ms / 1000 + G4;
+  function paint(tf) {
+    cur = tf; bars = barsOf(x.bars, tf);
+    for (const s of extra) ch.removeSeries(s); extra = [];
+    cs.setData(bars.map(({time, open, high, low, close}) => ({time, open, high, low, close})));
+    vol.setData(bars.map(b => ({time: b.time, value: b.v, color: b.close >= b.open ? 'rgba(113,113,122,.45)' : 'rgba(82,82,91,.6)'})));
+    const t0 = bars[0].time, t1 = bars[bars.length - 1].time, snap = ms => Math.min(t1, Math.max(t0, Math.floor(T(ms) / tf) * tf));
+    const line = (a, b, px, o) => { const s = ch.addLineSeries({priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: noScale, ...o}); const ta = snap(a), tb = Math.max(ta + tf, snap(b)); s.setData([{time: ta, value: px}, {time: tb, value: px}]); extra.push(s); return s; };
+    // all levels of the coin (versions over time), thin; the trade's / watched level — bright, with the axis label
+    const main = x.level_no;
+    for (const [a, b, px, no] of x.levels || []) {
+      if (no === main) continue;
+      line(a, b, px, {color: 'rgba(161,161,170,.55)', lineWidth: 1, lineStyle: 2, title: 'ур. ' + no, lastValueVisible: true});
+    }
+    const ml = (x.levels || []).filter(v => v[3] === main);
+    for (const [a, b, px] of ml.length ? ml : [[x.bars.t0, Infinity, x.level]]) {
+      // zone 0,30 % — baseline fill between the level and the zone edge
+      const zone = x.zone && Math.abs(px - x.level) < 1e-12 ? x.zone : px * (1 + ZONE);
+      const z = ch.addBaselineSeries({baseValue: {type: 'price', price: px}, topFillColor1: 'rgba(59,130,246,.22)', topFillColor2: 'rgba(59,130,246,.22)', topLineColor: 'rgba(0,0,0,0)', bottomLineColor: 'rgba(0,0,0,0)', bottomFillColor1: 'rgba(0,0,0,0)', bottomFillColor2: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: noScale});
+      const ta = snap(a), tb = Math.max(ta + tf, snap(Math.min(b, 8.64e15)));
+      z.setData([{time: ta, value: zone}, {time: tb, value: zone}]); extra.push(z);
+      line(a, Math.min(b, 8.64e15), px, {color: '#fafafa', lineWidth: 2, title: 'уровень ' + (main ?? ''), lastValueVisible: true});
+    }
+    // orders: life segments (place → fill / cancel / now), fills as points
+    const byId = {};
+    for (const o of x.orders || []) (byId[o.role + ':' + o.lot] = byId[o.role + ':' + o.lot] || []).push(o);
+    const seen = new Set(), grp = r => r.startsWith('take') ? 'take' : ['e1', 'e2', 'stop', 'rt'].includes(r) ? r : 'exit';
+    for (const k in byId) {
+      let open = null;
+      for (const o of byId[k].sort((a, b) => a.ms - b.ms)) {
+        const g = grp(o.role), c = COL[g];
+        if (open && (o.event !== 'fill' || true)) { line(open.ms, o.ms, open.px, {color: c, lineWidth: g === 'take' ? 1 : 2, lineStyle: g === 'e2' ? 2 : 0}); }
+        open = (o.event === 'place' || o.event === 'reprice') ? o : null;
+        if (o.event === 'fill') { const s = ch.addLineSeries({color: c, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2 + 3 * Math.sqrt(Math.min(1, o.share_pm / 500)), priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: noScale}); s.setData([{time: snap(o.ms), value: o.px}]); extra.push(s); }
+        seen.add(g);
+      }
+      if (open) { const g = grp(open.role); line(open.ms, D.snapshot, open.px, {color: COL[g], lineWidth: 2, lineStyle: 2, title: g === 'e2' ? 'ждёт' : g === 'stop' ? 'стоп' : '', lastValueVisible: g === 'e2' || g === 'stop'}); seen.add(g + ':live'); }
+    }
+    if (x.state === 'open' && x.price) cs.createPriceLine({price: x.price, color: COL.exit, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: 'сейчас'});
+    const L1 = {e1: '1-я пачка', e2: '2-я пачка', take: 'тейки', stop: 'стоп', rt: 'возврат к уровню'};
+    const lg = [`<span><i style="background:#fafafa"></i>уровень сделки</span>`, `<span><i class="d" style="border-color:#a1a1aa"></i>другие уровни монеты (${(x.levels || []).filter(v => v[3] !== main).length})</span>`, `<span><i class="b" style="background:${COL.zone}"></i>зона входа 0,30 %</span>`];
+    for (const g of ['e1', 'e2', 'take', 'rt', 'stop']) if (seen.has(g) || seen.has(g + ':live')) lg.push(`<span><i style="background:${COL[g]}"></i>${L1[g]}${seen.has(g + ':live') ? (g === 'e2' ? ' — ждёт' : ' — стоит') : ''}</span>`);
+    box.querySelector('.lg').innerHTML = lg.join('');
+  }
+  function home() {
+    const a = x.state === 'watch' ? D.snapshot - 3 * 3600e3 : x.entry - 3600e3, b = x.state === 'closed' ? x.exit + 3600e3 : D.snapshot;
+    const pad = Math.max(cur, 60);
+    ch.timeScale().setVisibleRange({from: T(a) - pad, to: T(b) + pad});
+  }
+  paint(60); home();
+  box.querySelectorAll('[data-tf]').forEach(bt => bt.addEventListener('click', e => { e.stopPropagation(); box.querySelectorAll('[data-tf]').forEach(q => q.removeAttribute('aria-pressed')); bt.setAttribute('aria-pressed', 'true'); paint(+bt.dataset.tf); home(); }));
+  box.querySelector('[data-home]').addEventListener('click', e => { e.stopPropagation(); home(); ch.priceScale('right').applyOptions({autoScale: true}); });
+  const ohlc = box.querySelector('.ohlc');
+  ch.subscribeCrosshairMove(p => { const b = p.time != null && p.seriesData.get(cs); ohlc.innerHTML = b ? `откр <b>${fmt(b.open)}</b> макс <b>${fmt(b.high)}</b> мин <b>${fmt(b.low)}</b> закр <b>${fmt(b.close)}</b>` : ''; });
+  new ResizeObserver(() => ch.resize(el.clientWidth, el.clientHeight)).observe(el);
+  box.chart = ch;
+}
+function niceStep(v) { const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+function ordTitle(o) { const n = {e1: '1-я пачка', e2: '2-я пачка', stop: 'стоп', rt: 'возврат к уровню'}[o.role] || (o.role.startsWith('take') ? 'тейк ' + o.role.slice(4) : o.role); const ev = {place: 'выставлен', fill: 'исполнен', cancel: 'снят', reprice: 'переставлен'}[o.event] || o.event; return `${n} · ${ev} ${d4(o.ms)} ${t4(o.ms)} · ${pxf(o.px)}`; }
+function head(x) {
+  if (x.state === 'watch') return `<b>${x.sym}</b> · уровень ${pxf(x.level)} · зона до ${pxf(x.zone)} · последнее закрытие ${pxf(x.close)} (${t4(x.last + 60e3, false)}) · 1-мин свечи, 4 ч до снимка`;
+  const e1 = fill(x, 'e1');
+  return `<b>${x.sym}</b> · ${x.state === 'open' ? 'открыта' : 'закрыта'} · уровень ${pxf(x.level)} · сигнал ${d4(x.sig)} ${t4(x.sig)}${e1 ? ' · 1-я пачка ' + pxf(e1.px) : ''}${x.state === 'closed' ? ' · выход ' + t4(x.exit) + ' — ' + kindText(x) : ''}`;
+}
+
+// ---------- tables ----------
+function rowToggle(tr, x, cols) {
+  tr.className = 'row'; tr.setAttribute('aria-expanded', 'false');
+  tr.addEventListener('click', () => {
+    const open = tr.getAttribute('aria-expanded') === 'true';
+    if (open) { tr.nextSibling.remove(); tr.setAttribute('aria-expanded', 'false'); return; }
+    const d = document.createElement('tr'); d.className = 'det'; const td = document.createElement('td'); td.colSpan = cols; d.appendChild(td);
+    tr.after(d); tr.setAttribute('aria-expanded', 'true'); chart(td, x);
+  });
+}
+const closed = () => D.items.filter(x => x.state === 'closed').sort((a, b) => b.entry - a.entry);
+function render() {
+  const k = kUsd(), kp = kPct();
+  document.getElementById('effPos').textContent = nf(M * L, 0) + ' $';
+  // closed + equity (by UTC day, 100 % reinvest: the stake of the day = account at its start)
+  const cs = closed(); let acc = M, peak = M, dd = 0, day = null, dayStart = M; const eqPts = [];
+  const asc = cs.slice().sort((a, b) => a.exit - b.exit);
+  const days = {}; for (const x of asc) { const dd0 = Math.floor(x.exit / 864e5); (days[dd0] = days[dd0] || []).push(x); }
+  const d0 = Math.floor(Date.UTC(2026, 10, 25) / 864e5), dl = Math.floor((D.snapshot - 864e5) / 864e5);
+  eqPts.push([d0 - 1, M, 0]);
+  for (let d = d0; d <= dl; d++) {
+    dayStart = acc; let n = 0;
+    for (const x of days[d] || []) { acc += x.usd3 / 500 * kp * dayStart; n++; peak = Math.max(peak, acc); dd = Math.max(dd, peak - acc); }
+    eqPts.push([d, acc, n]);
+  }
+  const accNow = acc;
+  let sum = 0;
+  for (const x of cs) {
+    const usd = x.usd3 * k, pc = x.pct * kp; sum += usd;
+    x.cUsd.className = cls(usd); x.cUsd.innerHTML = `${sg(usd, 2)}<div class="sub m-only">${sg(pc, 2)} %</div>`;
+    x.cPct.className = cls(usd) + ' m-hide'; x.cPct.textContent = sg(pc, 2) + ' %';
+  }
+  document.getElementById('hClosed').textContent = `${cs.length} · ${sg(sum, 2)} $`;
+  document.getElementById('tAcc').textContent = nf(accNow, 2) + ' $';
+  const ap = (accNow / M - 1) * 100; const ta = document.getElementById('tAccP'); ta.textContent = sg(ap, 1) + ' %'; ta.className = 's ' + cls(ap);
+  document.getElementById('tN').textContent = cs.length;
+  document.getElementById('tNs').textContent = `плюсовых ${cs.filter(x => x.usd3 > 0).length} · стопов ${cs.filter(x => x.kind === 'stop').length}`;
+  document.getElementById('tDD').textContent = nf(dd, 2) + ' $';
+  document.getElementById('tDDp').textContent = nf(dd / M * 100, 1) + ' % маржи';
+  drawEq(eqPts);
+  // open: lot 1 = half the position, P&L at the last price with the entry fee (taker)
+  for (const x of D.items.filter(x => x.state === 'open')) {
+    const e1 = fill(x, 'e1'), lot = M * L / 2, pnl = lot * (1 - x.price / e1.px) - lot * FEE, pc = pnl / M * 100;
+    x.cPnl.className = cls(pnl); x.cPnl.innerHTML = `${sg(pnl, 2)} $<div class="sub">${sg(pc, 1)} %</div>`;
+  }
+}
+function drawEq(pts) {
+  const svg = document.getElementById('eq'), W = svg.clientWidth || 1100, H = 220, mob = W < 560, l = mob ? 46 : 60, r = mob ? 44 : 60, t = 16, b = 26;
+  const vs = pts.map(p => p[1]); let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * .1 || M * .01; lo -= pad; hi += pad;
+  const X = i => l + i / (pts.length - 1) * (W - l - r), Y = v => t + (hi - v) / (hi - lo) * (H - t - b);
+  let s = ''; const st = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) { s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v, v >= 100 ? 0 : 2)} $</text><text x="${W - r + 6}" y="${Y(v) + 4}">${sg((v / M - 1) * 100, 1)} %</text>`; }
+  s += `<line x1="${l}" x2="${W - r}" y1="${Y(M)}" y2="${Y(M)}" stroke="var(--axis)" stroke-dasharray="4 4"/>`;
+  s += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((p, i) => X(i) + ',' + Y(p[1])).join(' ')}"/>`;
+  pts.forEach((p, i) => { const ms = p[0] * 864e5; s += `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="var(--accent)"><title>${d4(ms)} · ${nf(p[1], 2)} $ · ${sg((p[1] / M - 1) * 100, 1)} % · сделок ${p[2]}</title></circle>`; if (!mob || i % 2 === 0) s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${d4(ms)}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+}
+function renderStatic() {
+  document.getElementById('snap').textContent = `${d4(D.snapshot)} ${t4(D.snapshot)}`;
+  document.getElementById('dataTo').textContent = t4(D.items.find(x => x.state === 'open')?.price_ms ?? D.snapshot);
+  const wb = document.querySelector('#tbWatch tbody'); wb.innerHTML = '';
+  document.getElementById('hWatch').textContent = `${D.watch_total} уровней у ${D.watch_coins} монет · ближайшие к зоне ${D.watched.length}`;
+  for (const x of D.watched) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(x.close)}</td><td>${D.items.some(o => o.state === 'open' && o.sym === x.sym && o.level === x.level) ? '<span class="chip in">в позиции</span>' : x.to_zone <= 0 ? '<span class="chip in">в зоне</span>' : '−' + nf(x.to_zone, 2) + ' %'}</td><td>${x.to_level <= 0 ? 'пробит' : '−' + nf(x.to_level, 2) + ' %'}</td><td><span class="chip ${x.active ? 'yes' : 'no'}" title="${nf(x.nc24, 0)} сделок за 24 ч">${x.active ? 'да' : 'нет'}</span></td><td class="m-hide">${d4(x.set)} ${t4(x.set, false)}</td>`;
+    rowToggle(tr, x, 7); wb.appendChild(tr);
+  }
+  const tb = document.querySelector('#tbClosed tbody');
+  for (const x of closed()) {
+    const e1 = fill(x, 'e1'), e2 = fill(x, 'e2');
+    const ex = x.orders.filter(o => o.event === 'fill' && o.role !== 'e1' && o.role !== 'e2'); const exPx = ex.length ? ex.reduce((a, o) => a + o.px * o.share_pm, 0) / ex.reduce((a, o) => a + o.share_pm, 0) : null;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${d4(x.entry)} ${t4(x.entry)}</td><td>${x.sym}</td><td class="m-hide">${e1 ? pxf(e1.px) : '—'}</td><td class="m-hide ${e2 ? '' : 'wait'}">${e2 ? pxf(e2.px) : '—'}</td><td class="m-hide">${exPx ? pxf(+exPx.toPrecision(8)) : '—'}<div class="sub">${t4(x.exit)}</div></td><td class="l">${kindText(x)}</td><td></td><td></td>`;
+    [x.cUsd, x.cPct] = [tr.children[6], tr.children[7]];
+    rowToggle(tr, x, 8); tb.appendChild(tr);
+  }
+  const ob = document.querySelector('#tbOpen tbody');
+  const op = D.items.filter(x => x.state === 'open');
+  document.getElementById('hOpen').textContent = op.length;
+  for (const x of op) {
+    const e1 = fill(x, 'e1'), e2w = x.orders.filter(o => o.role === 'e2').pop(), st = x.orders.filter(o => o.role === 'stop' && o.lot === 0).pop();
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(e1.px)}<div class="sub">${t4(e1.ms)}</div></td><td class="wait m-hide">${e2w && e2w.event === 'place' ? 'ждёт ' + pxf(e2w.px) : e2w && e2w.event === 'fill' ? pxf(e2w.px) : '—'}</td><td class="m-hide">${pxf(x.price)}</td><td></td><td>${st ? pxf(st.px) : '—'}<div class="sub">${st ? sg((st.px / e1.px - 1) * 100, 1) + ' %' : ''}</div></td>`;
+    x.cPnl = tr.children[5];
+    rowToggle(tr, x, 7); ob.appendChild(tr);
+  }
+  document.getElementById('tbSig').innerHTML = op.map(x => `<tr><td>${t4(x.sig)}</td><td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="l"><span class="chip in">вход 1-й пачкой</span></td></tr>`).join('');
+}
+document.getElementById('inM').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { M = v; render(); } });
+document.getElementById('inL').addEventListener('change', e => { L = +e.target.value; render(); });
+renderStatic(); render();
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""TK-855 mockup v2 data (srv only, stdlib): closed trades, the open position and watched levels at a snapshot moment, each with 1m bars and
+the engine's order journal for the chart.
+
+  python3 tk855_mock2.py <full run>/<line> <cut run>/<line> <tree n2> <T0> <first forward day> <snapshot UTC 'YYYY-MM-DD HH:MM:SS'> [top] > mock2.json
+
+<full run> — the line's run on whole days with `--keep-orders` and `P42_LEVELS=1` (trades, orders, setup, levels); <cut run> — the same line on the
+day cut at the snapshot with `P42_WATCH=1 P42_LEVELS=1` (`short-watch.csv`, levels as the bot sees them then). Each chart gets 1m bars of up to
+`HIST` before the event (history for scrolling back) and the coin's level versions inside that window (`[from, to, price, level number]`). Closed = exit before the snapshot; open = entry before, exit after (orders cut at the snapshot); watched — the
+`top` levels nearest to their zone, with the coin's aggTrades count over the 1 440 closed minutes before the snapshot minute (activity filter nc24).
+Prices are real; times — unix ms UTC.
+"""
+from __future__ import annotations
+
+import csv
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+E8 = 1e8
+NC24 = 190_000
+HIST, PAD_AFTER = 2 * 86_400_000, 6 * 3600_000
+INF = 2**32 - 1
+
+
+def utc_ms(s: str) -> int:
+    return int(datetime.datetime.fromisoformat(s).replace(tzinfo=datetime.timezone.utc).timestamp() * 1000)
+
+
+def day_of(ms: int) -> str:
+    return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def bars(tree, sym, a, b):
+    """1m bars with a ≤ open_time < b, columns: `t` — minutes from `t0`, o/h/l/c — integers in units of 10^-dec, `v` — quote volume, $."""
+    rows, d = [], a - a % 86_400_000
+    while d < b:
+        p = os.path.join(tree, "tree", "klines", sym, day_of(d) + ".csv")
+        if os.path.exists(p):
+            for r in csv.reader(open(p)):
+                if r[0].isdigit() and a <= int(r[0]) < b:
+                    rows.append(r)
+        d += 86_400_000
+    if not rows:
+        return None
+    dec = max(len(x.split(".")[1]) if "." in x else 0 for r in rows for x in r[1:5])
+    t0 = int(rows[0][0])
+    q = lambda x: round(float(x) * 10**dec)
+    return {"t0": t0, "dec": dec, "t": [(int(r[0]) - t0) // 60_000 for r in rows], "o": [q(r[1]) for r in rows], "h": [q(r[2]) for r in rows],
+            "l": [q(r[3]) for r in rows], "c": [q(r[4]) for r in rows], "v": [round(float(r[7])) for r in rows]}
+
+
+def read_levels(path, base, end_ms):
+    """Level versions by coin: [from ms, to ms, price, level number] (P42_LEVELS dump; end u32::MAX — to the end of the data)."""
+    out = {}
+    for r in csv.DictReader(open(path)):
+        end = int(r["end"])
+        end = end_ms if end >= INF else base + end * 60_000
+        segs = [(int(m), int(px) / E8) for m, px in (x.split(":") for x in r["segs"].split("|") if x)]
+        for i, (m, px) in enumerate(segs):
+            a = base + m * 60_000
+            b = base + segs[i + 1][0] * 60_000 if i + 1 < len(segs) else end
+            if b > a:
+                out.setdefault(r["sym"], []).append([a, b, px, int(r["level"])])
+    return out
+
+
+def lv_in(levels, sym, a, b):
+    return [v for v in levels.get(sym, []) if v[1] > a and v[0] < b]
+
+
+def agg_count(tree, sym, a, b):
+    """aggTrades of the coin with a ≤ transact_time < b (zips of the forward tree)."""
+    n, d = 0, a - a % 86_400_000
+    while d < b:
+        p = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day_of(d)}.zip")
+        if os.path.exists(p):
+            z = subprocess.run(f"unzip -p '{p}' | awk -F, -v a={a} -v b={b} '$6>=a && $6<b' | wc -l", shell=True, capture_output=True, text=True)
+            n += int(z.stdout.strip() or 0)
+        d += 86_400_000
+    return n
+
+
+def last_price(tree, sym, snap):
+    p = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day_of(snap)}.zip")
+    z = subprocess.run(f"unzip -p '{p}' | awk -F, -v b={snap} '$6<b {{px=$2; t=$6}} END {{print px, t}}'", shell=True, capture_output=True, text=True)
+    px, t = z.stdout.split()
+    return float(px), int(t)
+
+
+def main(full, cut, tree, t0, lo, snap_s, top="14"):
+    base, lo_ms, snap = utc_ms(t0), utc_ms(lo), utc_ms(snap_s)
+    lv_full = read_levels(os.path.join(full, "short-levels.csv"), base, snap)
+    lv_cut = read_levels(os.path.join(cut, "short-levels.csv"), base, snap)
+    orders = {}
+    for r in csv.DictReader(open(os.path.join(full, "short-orders.csv"))):
+        orders.setdefault((r["sym"], r["sig_ms"]), []).append(r)
+    lvl = {}
+    for r in csv.DictReader(open(os.path.join(full, "short-setup.csv"))):
+        if r["role"] == "main_pierce":
+            lvl[(r["sym"], r["sig_ms"])] = (int(r["px_e8"]) / E8, int(r["level"]))
+    items = []
+    for r in csv.DictReader(open(os.path.join(full, "short-trades.csv"))):
+        sig, ent, ex = (base + int(r[k]) for k in ("sig_ms", "entry_ms", "exit_ms"))
+        if ent < lo_ms or ent >= snap:
+            continue
+        k = (r["sym"], r["sig_ms"])
+        state = "closed" if ex < snap else "open"
+        ods = [{"role": o["role"], "lot": int(o["lot"]), "event": o["event"], "ms": base + int(o["ms"]), "px": int(o["px_e8"]) / E8,
+                "share_pm": int(o["share_pm"])} for o in orders.get(k, [])]
+        if state == "open":
+            ods = [o for o in ods if o["ms"] < snap]
+        end = min(ex + PAD_AFTER, snap) if state == "closed" else snap
+        lp, li = lvl.get(k, (None, None))
+        lvs = lv_full if state == "closed" else lv_cut
+        it = {"state": state, "sym": r["sym"], "level": lp, "level_no": li, "sig": sig, "entry": ent, "exit": ex if state == "closed" else None,
+              "kind": r["kind"] if state == "closed" else None, "orders": ods, "bars": bars(tree, r["sym"], sig - HIST, end),
+              "levels": lv_in(lvs, r["sym"], sig - HIST, end)}
+        if state == "open":
+            it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
+        items.append(it)
+    w = list(csv.DictReader(open(os.path.join(cut, "short-watch.csv"))))
+    for x in w:
+        x["px"], x["close"] = int(x["px_e8"]) / E8, int(x["close_e8"]) / E8
+        x["zone"] = int(x["zone_e8"]) / E8 if x["zone_e8"] else None
+        x["to_zone"] = (x["close"] / x["zone"] - 1) * 100 if x["zone"] else None
+        x["to_level"] = (x["close"] / x["px"] - 1) * 100
+    near = sorted((x for x in w if x["to_zone"] is not None), key=lambda x: abs(x["to_zone"]))[: int(top)]
+    smin = snap - snap % 60_000
+    watched = []
+    for x in near:
+        n = agg_count(tree, x["sym"], smin - 1440 * 60_000, smin)
+        watched.append({"state": "watch", "sym": x["sym"], "level": x["px"], "zone": x["zone"], "close": x["close"],
+                        "level_no": int(x["level"]), "set": base + int(x["set_min"]) * 60_000, "last": base + int(x["last_min"]) * 60_000,
+                        "to_zone": round(x["to_zone"], 3), "to_level": round(x["to_level"], 3), "nc24": n, "active": n >= NC24,
+                        "bars": bars(tree, x["sym"], snap - HIST, snap), "levels": lv_in(lv_cut, x["sym"], snap - HIST, snap)})
+    json.dump({"snapshot": snap, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "items": items, "watched": watched},
+              sys.stdout, separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (7, 8):
+        print(__doc__)
+        sys.exit(2)
+    main(*sys.argv[1:])
