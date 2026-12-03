@@ -2,6 +2,8 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~01:40 — TK-853 MERGED (LAND, mechanism corrected: stops +97,9 / unfilled lot 2 −78,4 / entry −54,4 per 10 pp), tag pushed, threads stopped. OWNER: «понял. пока подвесь этот вопрос с распределением денег» → lot split PARKED. New owner topic: «стопа на полный объём и стопа на первую пачку … в теории два разных стопа». Fact (base, lev 3): stops are s=4 % per lot (s2=0) + return exit rf=0,2 % after touch; 16 of 17 stops = lot 1 only, −489,61 $ of −551,25 $; full-position exits: rt 189 −31,79 $, trail 53 +878,64 $. Old tests nx/tu (TK-620, TK-649, old bases) — short worse. Offered: descriptive MAE of lot-1-only trades before touch (winners vs 16 stops) → prereg nx/tu/zs. Awaiting owner.
+
 ## 04.12 ~01:10 — TK-853 RUNNING: `thr_wuihu3mmmp` «исп · TK-853 · lot2-share · v1» (worktree, brief `brief-tk853-exec.md`, 60 min). OWNER: «попробуй поиграть еще с маржой. не 50% во вторую а 40 60 70 80» → key `w2` = 40/60/70/80 vs base 50, prereg Holm 4, report lev 3 + per-month table (owner liked the monthly table base vs thirds: $, % margin, win rate, deltas). NEXT: verifier → merge → owner.
 
 ## 04.12 ~00:55 — TK-852 MERGED (LAND, Sofia 571 passed; thirds +703 vs +687 $ lev 3, not seen; no maker form exists for lower short adds). All three verified, tags pushed, threads stopped; owner told. Lot 1 stays one part at 0,30. No children running. Open offers to the owner: category-window prereg (L-682); «quiet last hour» filter prereg (L-685); watchdog fix (restarts stopped children).
