@@ -139,17 +139,24 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         x["zone"] = int(x["zone_e8"]) / E8 if x["zone_e8"] else None
         x["to_zone"] = (x["close"] / x["zone"] - 1) * 100 if x["zone"] else None
         x["to_level"] = (x["close"] / x["px"] - 1) * 100
-    near = sorted((x for x in w if x["to_zone"] is not None), key=lambda x: abs(x["to_zone"]))[: int(top)]
+    # all watched levels with a zone bound; the coins passing the activity filter (the bot can trade them) first, then by the distance to the zone
+    near = sorted((x for x in w if x["to_zone"] is not None), key=lambda x: abs(x["to_zone"]))
     smin = snap - snap % 60_000
+    nc = {}
+    for x in near:
+        if x["sym"] not in nc:
+            nc[x["sym"]] = agg_count(tree, x["sym"], smin - 1440 * 60_000, smin)
+    checked, n_act = len(near), sum(nc[x["sym"]] >= NC24 for x in near)
+    near = sorted(near, key=lambda x: (nc[x["sym"]] < NC24, abs(x["to_zone"])))[: int(top)]
     watched = []
     for x in near:
         h0 = hist_from(lv_cut, x["sym"], int(x["level"]), snap)
-        n = agg_count(tree, x["sym"], smin - 1440 * 60_000, smin)
+        n = nc[x["sym"]]
         watched.append({"state": "watch", "sym": x["sym"], "level": x["px"], "zone": x["zone"], "close": x["close"],
                         "level_no": int(x["level"]), "set": base + int(x["set_min"]) * 60_000, "last": base + int(x["last_min"]) * 60_000,
                         "to_zone": round(x["to_zone"], 3), "to_level": round(x["to_level"], 3), "nc24": n, "active": n >= NC24,
                         "bars": bars(tree, x["sym"], h0, snap), "levels": lv_in(lv_cut, x["sym"], h0, snap)})
-    json.dump({"snapshot": snap, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "items": items, "watched": watched},
+    json.dump({"snapshot": snap, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "checked": checked, "checked_active": n_act, "items": items, "watched": watched},
               sys.stdout, separators=(",", ":"))
 
 

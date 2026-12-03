@@ -8,7 +8,7 @@
 set -euo pipefail
 N2="${1:?n2 dir}"; D="${2:?day}"; CUT="${3:?cut}"; O="${4:?out}"; TR="${5:-}"
 : "${BIN:?BIN}" "${P42_T0:?P42_T0}"
-CUT_MS=$(( $(date -u -d "$D $CUT" +%s) * 1000 ))
+CUT_MS=$(( $(date -u -d "$D" +%s) * 1000 + $(echo "$CUT" | awk -F: '{print ($1 * 3600 + $2 * 60 + $3) * 1000}') ))  # 24:00:00 = the whole day
 mkdir -p "$O/tree"
 cp -a "$N2/tree/klines" "$O/tree/"
 export CUT_MS D O

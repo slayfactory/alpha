@@ -347,7 +347,7 @@ function renderStatic() {
   document.getElementById('snap').textContent = `${d4(D.snapshot)} ${t4(D.snapshot)}`;
   document.getElementById('dataTo').textContent = t4(D.items.find(x => x.state === 'open')?.price_ms ?? D.snapshot);
   const wb = document.querySelector('#tbWatch tbody'); wb.innerHTML = '';
-  document.getElementById('hWatch').textContent = `${D.watch_total} уровней у ${D.watch_coins} монет · ближайшие к зоне ${D.watched.length}`;
+  document.getElementById('hWatch').textContent = `${D.watch_total} уровней у ${D.watch_coins} монет · проходят фильтр активности ${D.checked_active} — показаны ближайшие к зоне из них, затем остальные`;
   for (const x of D.watched) {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(x.close)}</td><td>${D.items.some(o => o.state === 'open' && o.sym === x.sym && o.level === x.level) ? '<span class="chip in">в позиции</span>' : x.to_zone <= 0 ? '<span class="chip in">в зоне</span>' : '−' + nf(x.to_zone, 2) + ' %'}</td><td>${x.to_level <= 0 ? 'пробит' : '−' + nf(x.to_level, 2) + ' %'}</td><td><span class="chip ${x.active ? 'yes' : 'no'}" title="${nf(x.nc24, 0)} сделок за 24 ч">${x.active ? 'да' : 'нет'}</span></td><td class="m-hide">${d4(x.set)} ${t4(x.set, false)}</td>`;
