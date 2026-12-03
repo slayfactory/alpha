@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 19:55 (clock `date`) — BASE = R2 + 190k (В-254); tape before winners L-685
+
+OWNER: «окончательно замораживаем эту щтуку делаем ее базой» → decision В-254 (pushed). New question «есть ли ускорение ленты … за последний час перед сделкой» / «именно перед успешными» → L-685: NO acceleration before winners; winners after a quiet last hour (0,71 of day hour vs losses 0,80, p 0,001; A p 0,003, B p 0,37); acceleration share wins 31 % / stops 50 %.
+TK-848 DONE @ 745e36a5d (executor stopped): forward 25.11–02.12 lev 1 R2 −11,01, F190 = F225 −11,94 (each removed one R2 winner), 8 / 60. RUNNING: verifier `thr_jfm7ywtspy` (brief `brief-tk848-rev.md`, 30 min). After LAND: merge → tag → stop → owner.
+NEXT candidates: category-window prereg (L-682); a «quiet last hour» filter prereg (L-685) — against the new base.
+
 ## 03.12 19:05 (clock `date`) — 190k FROZEN, forward lines
 
 OWNER (verbatim): «какой вывод в итоге? 190к сделок берем как основную гипотезу и замораживаем?» → PS-1146 (prereg, amends PS-1145): R2 + nc24 = 190 000 main, 225 000 control; forward F190 / F225 beside R2 from 25.11; reading when R2 has ≥ 60 forward trades: «filter helps» / «filter hurts» / «not seen» (Σ F190 − Σ R2 and Σ of removed trades, lev 1).
