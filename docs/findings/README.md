@@ -70,6 +70,7 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [p42-titration-coverage-2026-11-22.md](p42-titration-coverage-2026-11-22.md) — П-42 — what was titrated: 94 keys and 157 columns, status (current base / outdated / never), where and the verdict (TK-680; data — `p42-titration-coverage-2026-11-22/`) · 2026-11-22
 - [p42-titration-coverage-2026-11-23/audit.json](p42-titration-coverage-2026-11-23/audit.json) — П-42 — values of the axes and columns in the rows of the c539 grid search (TK-696; feeds `tools/p42/test_tk606.py`, the fix of the «Grid search» of the «Features» («Признаки») tab) · 2026-11-23
 - [p42-features-audit-2026-11-22.md](p42-features-audit-2026-11-22.md) — П-42 — inventory of the links of features № 1–251: duplicates, links, key conflicts, verdict (TK-682) · 2026-11-22
+- [slope-on-base-tk850-2026-12-03.md](slope-on-base-tk850-2026-12-03.md) — П-42: slope-line variants J2 / J5 / J6 / V2 / V3 / V11 on the new base (R2 + nc24 = 190 000), PS-1147 — all six «not seen» (TK-850, L-691) · 2026-12-03
 - [srv-offload-2026-11-22.md](srv-offload-2026-11-22.md) — TK-675 — srv disk 22.11: free 37,1 → 99 GiB, 45 paths verified on the Storage Box · 2026-11-22
 - [steamdeck-throughput-2026-09-26.md](steamdeck-throughput-2026-09-26.md) — What limits the computation speed on the Steam Deck — measurement, 2026-09-26 · 2026-09-26
 - [t21-metrics-canon-2026-09-27.md](t21-metrics-canon-2026-09-27.md) — T-21 (У4/У5/У6): inventory of the computation and canonical definitions — before the recomputation (2026-09-27) · 2026-09-27
