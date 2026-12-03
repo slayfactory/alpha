@@ -113,3 +113,4 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [practitioners-vs-r2-2026-12-02.md](practitioners-vs-r2-2026-12-02.md) — П-42: practitioners versus R2 — the table «practitioner says / R2 does / discrepancy / what to check», 26 rows (TK-826, 02.12.2026) · 2026-12-02
 - [roadmap-2026-09-17.md](roadmap-2026-09-17.md) — Development plan until trading and the «density strength» feature (stage 4, 2026-09-17) · 2026-09-17
 - [lot1-thirds-tk852-2026-12-03.md](lot1-thirds-tk852-2026-12-03.md) — П-42: lot 1 in thirds at e 0,30 / 0,25 / 0,20 on the base R2 + nc24 190k — «not seen», fills per part, mechanism (TK-852, PS-1149) · 2026-12-03
+- [lot2-share-tk853-2026-12-03.md](lot2-share-tk853-2026-12-03.md) — П-42: share of lot 2 w2 40 / 60 / 70 / 80 vs 50 on the base R2 + nc24 190k — «not seen», exactly linear −34,8 $ lev 3 per +10 pp to lot 2 (TK-853, PS-1150) · 2026-12-03
