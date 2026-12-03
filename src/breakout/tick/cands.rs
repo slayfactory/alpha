@@ -61,6 +61,7 @@ pub fn level_state_key(cfg: &SigCfg) -> SigCfg {
         natr_min_pm: 0,
         t1h_u: 0,
         t24_u: 0,
+        nc24: 0,
         track_pm: 0,
         e_pm: 0,
         color: false,

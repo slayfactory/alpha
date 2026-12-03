@@ -82,6 +82,9 @@ pub struct SigCfg {
     pub t1h_u: i64,
     /// 0 — no filter.
     pub t24_u: i64,
+    /// TK-847 (`nc24`, PS-1145, L-680): the coin's activity — the number of aggTrades in the 1 440 closed minutes before the candidate minute `t` (`[(t − 1440)·60 000, t·60 000)`, the same window as `t24`)
+    /// is not below; 0 — off (the default: a run is the same byte for byte). Counted from the day arrays of trades in `signals_for_coin` (no per-minute count in the minute cache). Only `breakout tick`.
+    pub nc24: u64,
     pub track_pm: i64,
     pub e_pm: i64,
     pub color: bool,
@@ -795,6 +798,7 @@ impl Params {
                 natr_min_pm: pm(0.4),
                 t1h_u: 500_000 * 100_000,
                 t24_u: 0,
+                nc24: 0,
                 track_pm: pm(2.0),
                 e_pm: pm(0.3),
                 color: true,
@@ -1081,6 +1085,7 @@ impl Params {
             "natr_min" => self.sig.natr_min_pm = pm(f),
             "t1h" => self.sig.t1h_u = (f * 1e6 * 1e5).round() as i64,
             "t24" => self.sig.t24_u = (f * 1e6 * 1e5).round() as i64,
+            "nc24" => self.sig.nc24 = u()? as u64,
             "natr_exit_p" => self.exit.natr_p = u()?,
             "tf" => self.sig.lv.tf_min = u()?,
             "k" => self.sig.lv.k = u()?,
