@@ -2,6 +2,11 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 ~22:00 — TK-850 DONE, NOT verified (coordinator at 262k, /clear asked)
+
+TK-850 executor `thr_yupsfgfs7r` STOPPED @ 5600e616e (branch `bb/tk-850-slope-on-base-v1-thr_yupsfgfs7r`, card `kb/task/TK-850.md`, `docs/findings/slope-on-base-tk850-2026-12-03.md`, Chronicle L-691): all 6 «not seen» by PS-1147; Δ vs base A+B lev 1: J2 −112,11, J5 −24,17, J6 −28,83, V2 +17,74, V3 +3,32, V11 +16,80 (base +229,15). Told to the owner as preliminary.
+NEXT after /clear: read the card (mechanism: share reaching the zone vs L-579/L-580) → verifier Opus «пров · TK-850 · slope-on-base · v1» (sample `brief-tk849-rev.md`) → merge → tag → owner in $ and plain words. Open offers to the owner: activity phase 2 (recommended against); category-window prereg (L-682); «quiet last hour» filter prereg (L-685); watchdog fix (restarts stopped children).
+
 ## 03.12 20:25 (clock `date`) — TK-849 merged; slope re-run TK-850
 
 TK-849 verifier RETURN (wording) → claim scoped by the coordinator (card + L-690), merged, tag pushed. Early lot by activity: no separation; inside 0,3 %: faster breaks 70 vs 59 % (p 0,007, filter only). Phase 2 NOT launched (recommended against). Owner asked «у нас включена логика "от наклонки"?» → no (pl=0; L-579, L-580 «не работает»).
