@@ -4,8 +4,9 @@ Only live material is here (TK-640, 20.11.2026): what is referenced by `AGENTS.m
 
 Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) → `apply` (git mv + fixing the links) → `check` (broken links). A new analysis — as a line here.
 
-105 top-level entries (files and directories); TK-820 (02.12.2026) moved to `docs/archive/findings/` another 48 entries and 76 files of `p42-titration-coverage-2026-11-22/` (`search-values.json`, `t681/volq681.json` remained — they are read by the `tools/p42/` tests), large tables (> 1 MB) — to the Storage Box `alpha/docs-data/…`, in the tree `*.where.md`. What remains is what is referenced by the code (`src/`, live `tools/`), a decision of `kb/decision/`, a live doc, an open card, the feature catalog `tools/p42/ml_features.json` or an analysis fresher than 29.11.
+106 top-level entries (files and directories); TK-820 (02.12.2026) moved to `docs/archive/findings/` another 48 entries and 76 files of `p42-titration-coverage-2026-11-22/` (`search-values.json`, `t681/volq681.json` remained — they are read by the `tools/p42/` tests), large tables (> 1 MB) — to the Storage Box `alpha/docs-data/…`, in the tree `*.where.md`. What remains is what is referenced by the code (`src/`, live `tools/`), a decision of `kb/decision/`, a live doc, an open card, the feature catalog `tools/p42/ml_features.json` or an analysis fresher than 29.11.
 
+- [activity-entry-tk849-2026-12-03.md](activity-entry-tk849-2026-12-03.md) — П-42: activity trigger for lot 1 against the 0,3 % touch — phase 1 tables, 709 level approaches (TK-849, L-688) · 2026-12-03
 - [arb-holding-stay-protocol-2026-11-17.md](arb-holding-stay-protocol-2026-11-17.md) — arb-holding: «diverged and stayed» versus «diverge and converge» — measurement protocol (G-023, TK-534 v4 → v5), 17.11.2026 · 2026-11-17
 - [archive-compression-2026-09-15.md](archive-compression-2026-09-15.md) — Archiving of closed days: how much compression really gives (2026-09-15) · 2026-09-15
 - [audit-2026-09-18.md](audit-2026-09-18.md) — Audit 2026-09-18: correctness of A8/B5 and seven axes from the owner's list · 2026-09-18
