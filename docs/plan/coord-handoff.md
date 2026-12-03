@@ -2,6 +2,8 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~02:30 — TK-855 @ 108925738: mockup v2 shown to owner; watched-levels engine output + live-day source done, default-off byte gate 05.11–02.12 OK. OWNER: «все графики у бота интерактивные чтобы промотать можно было. и я уровни не вижу» → executor cleared (2nd context limit), brief `brief-tk855-p3.md` = ONLY v3 charts (pan/zoom, all coin levels, one clock). After: hourly gate 02.12 / 03.12, funding check (BLESS file ends 16.11), verifier. OPEN: owner «да» on v3; always-on bot beside research.
+
 ## 04.12 — TK-855 phase 1 done (branch `bb/design-and-plan-for-fwd-bot-page-thr_2rh5hrbrfs` @ 69fbc91e7, NOT merged; live data yes, delay ≤ 6 min, 43 s per pass, ≈ 4 h). Owner asked for watched levels, position / leverage controls and «графики конечно же» for closed / open / watched → phase 2a sent to `thr_2rh5hrbrfs` (brief `brief-tk855-p2.md`): mockup v2 (watch block, charts reusing «Сделки» chart, controls) + backend + 03.12 hourly-replay byte gate, no continuous deploy. OPEN owner decisions: «да» on mockup v2; bot running beside research (2 cores / 8 GB / 43 s per 5 min).
 
 ## 04.12 — TK-854 MERGED (RETURN wording-only → scoped by coordinator: lot-1-only estimate, time stops +22…+47 $ all in A; 4 % stop stays), tag pushed. Owner asked «мы сделали стратегию с альфой?» → answered: candidate, not proven; forward 7 trades −36 $, reading at 60 trades ≈ late Jan 2027.
