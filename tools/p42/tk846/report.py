@@ -176,7 +176,9 @@ def main():
         if eng[f"{v}_x2"]["B"]["d"] < 0:
             suf[q].append("Б negative")
         e0 = eng[f"{v}_x0"]["all"]
-        if not (e0["lo"] > 0):
+        # a gain (not «worse») must hold at xp=0 with lo > 0; a «worse» outcome holds at xp=0 unless the xp=0 upper bound reaches 0 (verifier TK-846: the old test was wrong for «worse»)
+        worse = out[q if q == "b" else "a_prime"].startswith("worse")
+        if (worse and not (e0["hi"] < 0)) or (not worse and not (e0["lo"] > 0)):
             suf[q].append("not significant at the corridor top (xp=0)")
     if not S1["b"]["rule_ran"]:
         suf["b"].append("the rule did not run at q 10 %")
