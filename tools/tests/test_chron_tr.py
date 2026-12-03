@@ -216,6 +216,85 @@ class TestTranslations(Base):
         self.assertNotIn("translated from the original", site.protocol("P-90-test", orig=True))
         gc.collect()   # the site opens a connection per page; on Windows the DB file stays locked until it is collected
 
+    # ── the fixes after the verifier's verdict (TK-838)
+    def test_russian_headings_keep_the_kind_master_derived(self):
+        # headings / titles of the live DB whose derived kind the English keys changed (found by the verifier); master gave «other» / «step» for all ten
+        ten = {"PS-239": "Таблица клеток для WF (источник — как П-15 §4: `verdicts.jsonl` «принято» + `run_id` + канонический хеш; выгрузку с хешами делает Инженер в `P-16-scope.json` до счёта)",
+               "PS-336": "P-26 — G-016: чистый пересчёт «схождение Gate-фьюча к DEX» (TK-386)",
+               "PS-351": "П-28 · TK-394 шаг 2 — двуногий арбитраж Gate ↔ Bybit, два режима (протокол до счёта)",
+               "PS-363": "П-29 · TK-401 — отклик Gate на своп DEX по событиям (замена метода TK-392; протокол до счёта, черновик Исследователя 25.10 23:00)",
+               "PS-373": "П-30 · TK-409 — DEX↔Gate фьюч по событиям: переделка схождения (TK-386/388) и «ёршика» (TK-385) (черновик Исследователя 26.10; протокол до счёта, Судье)",
+               "PS-385": "П-31 · TK-410 — карта связи DEX↔Gate: порог реакции, схождение, кто к кому, деньги, «улетел — догоняет» (черновик Исследователя 26.10; протокол до счёта, Судье)",
+               "PS-739": "10a. Результат (20.11.2026, после PASS критика на `2bf80404e`; юнит `tk642-pnl` один раз; отчёт `docs/findings/p42-owner-rules-recheck-2026-11-20.md`)",
+               "PS-769": "TK-414 протокол признаков стакана Gate фьючерсов для точек 1/4 (до счёта, 27.10)",
+               "PS-802": "0. Что найдено разведкой (числа — `tools/sancho_posts_parse.py`, `data/sancho-posts.csv`, gitignored)"}
+        for node, heading in ten.items():
+            self.assertEqual(chron.section_meta(heading, "")["kind"], "other", node)
+        self.assertEqual(chron.entry_kind("TK-735: реализации мест счёта этапа outcomes (Холм, (v), нет-границы, метрики, DSR) — до присвоения исходов"), "step")   # L-531
+
+    def test_english_keys_only_without_cyrillic_and_on_word_boundaries(self):
+        self.assertEqual(chron.section_meta("Gateway notes", "")["kind"], "other")          # «gate» inside a word
+        self.assertEqual(chron.section_meta("Metadata", "")["kind"], "other")               # «data» inside a word
+        self.assertEqual(chron.section_meta("3. Gate", "")["kind"], "gates")
+        self.assertEqual(chron.section_meta("3. Gate ↔ futures", "")["kind"], "gates")      # an English heading: the English keys apply
+        self.assertEqual(chron.section_meta("3. Gate ↔ фьюч", "")["kind"], "other")         # a Russian word in the heading: they do not
+        self.assertEqual(chron.entry_kind("Resulting plan"), "step")
+        self.assertEqual(chron.entry_kind("Outcomes of the run"), "result")
+        self.assertEqual(chron.entry_kind("Outcomes: итог"), "result")                       # the Russian key still works for a Cyrillic title
+        self.assertEqual(chron.entry_kind("Этап outcomes"), "step")
+
+    def test_stale_translation_is_never_shown_unmarked(self):
+        import chron_site
+        n, d, p = self.make()
+        self.put(d, title="1. Question", body="## 1. Question\nwhat we do\n")
+        self.put(n, title="Verdict on the level", body="Owner's words: «делаем быстро».\nPassed 1 113,24 $ in 12 trades, α = 0,05.\n", hypothesis="the level holds")
+        self.assertIn("Question", self.st.label(d))
+        self.assertEqual(self.st.query({})["rows"][0]["title_en"], "Verdict on the level")
+        self.st.edit_psec(d, "## 1. Вопрос\nчто делаем иначе\n")                              # the draft changed: its translation is stale
+        self.st.c.execute("INSERT INTO tr(node, lang, title, hypothesis, body, orig_sha, author, created) VALUES (?,?,?,?,?,?,?,?)",
+                          (n, "en", "stale title", "h", "b", "0" * 64, "t", "now"))           # the entry cannot change: a translation made from another original
+        self.assertIn("Вопрос", self.st.label(d))
+        self.assertNotIn("Question", self.st.label(d))
+        self.assertEqual(self.st.label(n), "Вердикт по уровню")
+        self.assertIsNone(self.st.query({})["rows"][0]["title_en"])
+        self.assertNotIn("stale title", self.st.links_of(n)["out"].__repr__())
+        site = chron_site.Site(self.db, None)
+        self.assertNotIn("stale title", site.index({}))
+        self.assertIn("Вердикт по уровню", site.index({}))
+        page = site.protocol("P-90-test")
+        self.assertIn("STALE", page)
+        self.assertNotIn("what we do", page)
+        self.assertIn("что делаем иначе", page)
+        self.assertIn("STALE", site.section(int(d[3:])))
+        gc.collect()
+
+    def test_locked_section_mark_names_the_binding_original(self):
+        import chron_site
+        n, d, p = self.make()
+        self.put(d, title="1. Question", body="## 1. Question\nwhat we do\n")
+        self.put(p, title="2. Verdict rule", body="## 2. Verdict rule\nα = 0,05 before the run\n")
+        self.assertEqual(self.st.get(p)["psec"]["locked"], 1)
+        self.assertEqual(self.st.get(d)["psec"]["locked"], 0)
+        rc, out = self.cli("show", p)
+        self.assertIn("the Russian original is the binding text", out)
+        rc, out = self.cli("show", d)
+        self.assertNotIn("binding text", out)
+        text = self.st.protocol_text("P-90")["text"]
+        self.assertIn("PS-%s; the Russian original is the binding text" % p[3:], text)
+        self.assertNotIn("PS-%s; the Russian original is the binding text" % d[3:], text)
+        site = chron_site.Site(self.db, None)
+        self.assertIn("the Russian original is the binding text", site.section(int(p[3:])))
+        self.assertNotIn("binding text", site.section(int(d[3:])))
+        self.assertIn("binding text", site.protocol("P-90-test"))
+        gc.collect()
+
+    def test_show_entry_mark_above_the_hypothesis(self):
+        n, d, p = self.make()
+        self.put(n, title="Verdict on the level", body="Owner's words: «делаем быстро».\nPassed 1 113,24 $ in 12 trades, α = 0,05.\n", hypothesis="the level holds")
+        rc, out = self.cli("show", n)
+        self.assertLess(out.index("[translated from the original"), out.index("гипотеза: the level holds"))
+        self.assertEqual(out.count("[translated from the original"), 1)
+
     def test_backup_slim_copy_keeps_translations(self):
         n, d, p = self.make()
         self.put(d, title="1. Question", body="## 1. Question\nwhat we do\n")

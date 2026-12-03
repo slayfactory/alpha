@@ -1506,6 +1506,13 @@ class Store:
         r = self.c.execute("SELECT * FROM tr_cur WHERE node=? AND lang=?", (node, lang)).fetchone()
         return dict(r) if r else None
 
+    def tr_fresh(self, node, field="title"):
+        """The English `field` of a node when its translation exists and is not stale (the original has not changed since), else None — a stale
+        translation is never shown unmarked: the callers fall back to the original."""
+        t = self.tr_row(node)
+        o = self.tr_orig(node) if t else None
+        return t[field] if t and o and tr_sha(o) == t["orig_sha"] else None
+
     def tr_originals(self, nodes):
         """For `tr export`: {node: {title, hypothesis, body, locked, sha, translated, stale}}; a node that is not L-N / PS-N or does not exist → {node: None}."""
         out = {}
@@ -1647,7 +1654,11 @@ class Store:
                               " (SELECT t.title FROM tr_cur t WHERE t.node = 'L-' || e.id AND t.lang = 'en') AS title_en" + sql +
                               " ORDER BY " + ENTRY_TS + " DESC, e.id DESC LIMIT ? OFFSET ?",
                               args + [int(f.get("limit") or 50), int(f.get("offset") or 0)]).fetchall()
-        return {"rows": [dict(r) for r in rows], "total": total}
+        rows = [dict(r) for r in rows]
+        for r in rows:   # a stale English title is not shown (the original is)
+            if r.get("title_en") and not self.tr_fresh("L-%d" % r["id"]):
+                r["title_en"] = None
+        return {"rows": rows, "total": total}
 
     def search(self, q, kinds=("L", "PS"), limit=500):
         toks = [t for t in fold(q).split() if t]
@@ -1685,10 +1696,13 @@ class Store:
     def label(self, n, tr=True):
         k = node_kind(n)
         if k == "entry":
-            r = self.c.execute("SELECT coalesce((SELECT t.title FROM tr_cur t WHERE t.node=? AND t.lang='en' AND ?), title) FROM entry WHERE id=?", (n, 1 if tr else 0, int(n[2:]))).fetchone()
+            r = self.c.execute("SELECT title FROM entry WHERE id=?", (int(n[2:]),)).fetchone()
+            if r and tr:
+                r = (self.tr_fresh(n) or r[0],)
         elif k == "psec":
-            r = self.c.execute("SELECT r.short || ' §' || coalesce(p.num, '') || ' ' || coalesce((SELECT t.title FROM tr_cur t WHERE t.node=? AND t.lang='en' AND ?), p.heading)"
-                               " FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?", (n, 1 if tr else 0, int(n[3:]))).fetchone()
+            r = self.c.execute("SELECT r.short || ' §' || coalesce(p.num, '') || ' ', p.heading FROM psec_cur p JOIN protocol r ON r.id=p.protocol WHERE p.id=?", (int(n[3:]),)).fetchone()
+            if r:
+                r = (r[0] + ((self.tr_fresh(n) if tr else None) or r[1]),)
         elif k in ("commit", "file"):
             return n.split(":", 1)[1]
         else:
@@ -1762,13 +1776,13 @@ class Store:
             first = self.c.execute("SELECT node, text FROM chunk WHERE ver=? ORDER BY ord LIMIT 1", (ver[0],)).fetchone()
             if first and first["node"] is None:
                 pre = first["text"]
-        secs = self.c.execute("SELECT id, heading, body, amends FROM psec WHERE protocol=? ORDER BY ord, id", (p["id"],)).fetchall()
+        secs = self.c.execute("SELECT id, heading, body, amends, locked FROM psec WHERE protocol=? ORDER BY ord, id", (p["id"],)).fetchall()
         trs = {r["node"]: r for r in self.c.execute("SELECT node, title, body, orig_sha FROM tr_cur WHERE lang='en' AND node LIKE 'PS-%'")} if tr else {}
         parts, done = [], 0
         for s in secs:
             t = trs.get("PS-%d" % s["id"])
             if t and t["orig_sha"] == tr_sha({"title": s["heading"], "hypothesis": None, "body": s["body"]}):
-                b = "<!-- translated from the original: PS-%d (`protocol show --orig` gives the Russian text) -->\n" % s["id"] + t["body"]
+                b = "<!-- translated from the original: PS-%d%s (`protocol show --orig` gives the Russian text) -->\n" % (s["id"], BINDING_NOTE if s["locked"] else "") + t["body"]
                 done += 1
             else:
                 b = s["body"]
@@ -2075,17 +2089,23 @@ def parse_ts(s, default_year=2026):
     return dt.strftime("%Y-%m-%dT%H:%M+04:00")
 
 
+# English forms (TK-838): tried ONLY for a title without a Cyrillic letter, on word boundaries — a Russian title keeps the kind it had (L-531 «…outcomes…» stays a step)
+ENTRY_KINDS_EN = tuple((re.compile(r"\b(?:%s)\b" % p), k) for p, k in (
+    (r"PRE-?REGISTRATIONS?", "prereg"), (r"RE-?FREEZE", "freeze"), (r"FREEZE", "freeze"), (r"FROZEN", "freeze"), (r"AMENDMENTS?", "amend"), (r"VERDICTS?", "verdict"),
+    (r"RESULTS?", "result"), (r"READ OUT", "result"), (r"OUTCOMES?", "result"), (r"RUN READY", "result"), (r"DESCRIPTIVE", "result")))
+
+
 def entry_kind(title):
     u = title.upper()
     for kw, k in (("ПРЕДРЕГИСТРАЦ", "prereg"), ("ПЕРЕЗАМОРОЗК", "freeze"), ("ЗАМОРОЗК", "freeze"), ("ЗАМОРОЖЕНО", "freeze"),
                   ("ПОПРАВК", "amend"), ("ПРАВК", "amend"), ("ВЕРДИКТ", "verdict"), ("РЕЗУЛЬТАТ", "result"), ("ПРОЧИТАНО", "result"),
-                  ("ЧТЕНИЕ", "result"), ("ИТОГ", "result"), ("СЧЁТ ГОТОВ", "result"), ("ОПИСАТЕЛЬНО", "result"),
-                  # English forms (TK-838): the same order, the same kinds
-                  ("PRE-REGISTRATION", "prereg"), ("PREREGISTRATION", "prereg"), ("RE-FREEZE", "freeze"), ("REFREEZE", "freeze"), ("FREEZE", "freeze"),
-                  ("FROZEN", "freeze"), ("AMENDMENT", "amend"), ("VERDICT", "verdict"), ("RESULT", "result"), ("READ OUT", "result"), ("OUTCOME", "result"),
-                  ("RUN READY", "result"), ("DESCRIPTIVE", "result")):
+                  ("ЧТЕНИЕ", "result"), ("ИТОГ", "result"), ("СЧЁТ ГОТОВ", "result"), ("ОПИСАТЕЛЬНО", "result")):
         if kw in u:
             return k
+    if not HAS_CYR.search(title):
+        for rx, k in ENTRY_KINDS_EN:
+            if rx.search(u):
+                return k
     return "step"
 
 
@@ -2302,18 +2322,28 @@ def section_chunks(text):
 SEC_KINDS = (("правило вердикта", "verdict_rule"), ("вердикт", "verdict_rule"), ("ворот", "gates"), ("гейт", "gates"),
              ("бюджет испытаний", "alpha"), ("шум", "alpha"), ("множественност", "alpha"), ("α", "alpha"), ("альф", "alpha"),
              ("правил", "rules"), ("определени", "rules"), ("оси", "rules"), ("метрик", "rules"), ("данн", "data"), ("вселенн", "data"),
-             ("гипотез", "hypothesis"), ("вопрос", "hypothesis"), ("отступлени", "amendment"), ("поправк", "amendment"), ("правк", "amendment"),
-             # English forms (TK-838): tried after the Russian stems, so a Russian heading classifies as before
-             ("verdict rule", "verdict_rule"), ("verdict", "verdict_rule"), ("gate", "gates"), ("trial budget", "alpha"), ("noise", "alpha"),
-             ("multiplicity", "alpha"), ("multiple testing", "alpha"), ("rule", "rules"), ("definition", "rules"), ("axes", "rules"), ("axis", "rules"),
-             ("metric", "rules"), ("universe", "data"), ("data", "data"), ("hypothes", "hypothesis"), ("question", "hypothesis"),
-             ("deviation", "amendment"), ("amendment", "amendment"))
+             ("гипотез", "hypothesis"), ("вопрос", "hypothesis"), ("отступлени", "amendment"), ("поправк", "amendment"), ("правк", "amendment"))
+# English forms (TK-838): tried ONLY for a heading without a Cyrillic letter, and on word boundaries — a Russian heading classifies exactly as before
+# (a Russian heading that names «Gate» (the exchange) or a `data/` path must not become «gates» / «data»)
+SEC_KINDS_EN = tuple((re.compile(r"\b(?:%s)\b" % p), k) for p, k in (
+    (r"verdict rules?", "verdict_rule"), (r"verdicts?", "verdict_rule"), (r"gates?", "gates"), (r"trial budgets?", "alpha"), (r"noise", "alpha"),
+    (r"multiplicity", "alpha"), (r"multiple testing", "alpha"), (r"rules?", "rules"), (r"definitions?", "rules"), (r"axes", "rules"), (r"axis", "rules"),
+    (r"metrics?", "rules"), (r"universe", "data"), (r"data", "data"), (r"hypothes[ie]s", "hypothesis"), (r"questions?", "hypothesis"),
+    (r"deviations?", "amendment"), (r"amendments?", "amendment")))
+HAS_CYR = re.compile("[А-Яа-яЁё]")
+
+
+def section_kind(heading):
+    hl = fold(heading)
+    k = next((k for kw, k in SEC_KINDS if kw in hl), None)
+    if k is None and not HAS_CYR.search(heading):
+        k = next((k for rx, k in SEC_KINDS_EN if rx.search(hl)), None)
+    return k or "other"
 
 
 def section_meta(heading, body):
     m = re.match(r"^(?:§\s*)?(\d+(?:\.\d+)*[a-zа-я]?)[.\s)]", heading + " ")  # «11a.» — also a number
-    hl = fold(heading)
-    kind = next((k for kw, k in SEC_KINDS if kw in hl), "other")
+    kind = section_kind(heading)
     am = re.search(r"α\s*(?:=|≤|<)\s*([0-9][0-9,.]*(?:\s*·\s*10\S*)?)", body)
     pre = bool(PRE_RE.search(heading) or PRE_RE.search(body[:600]))
     at = None
@@ -2923,6 +2953,8 @@ def cmd_show(a):
         if any(v is not None for _, v in nums) or e["same_data"] is not None:
             print("  " + "  ".join("%s %s" % (k, v) for k, v in nums if v is not None) + ("  найдено на этих данных" if e["same_data"] == 1 else ""))
         t = r.get("tr")
+        if t:   # the mark goes above the hypothesis line: every line below it may be English
+            print(tr_mark(t))
         if e["hypothesis"]:
             print("гипотеза: " + ((t or {}).get("hypothesis") or e["hypothesis"]))
         if e["corrects"]:
@@ -2932,7 +2964,6 @@ def cmd_show(a):
         print("источник: %s · автор %s · записано %s" % (e["src"] or "chron add", e["author"] or "—", e["created"]))
         print()
         if t:
-            print(tr_mark(t))
             print("title: " + t["title"])
             print(t["body"] or t["title"])
         else:
@@ -2962,7 +2993,7 @@ def cmd_show(a):
         print()
         t = r.get("tr")
         if t:
-            print(tr_mark(t))
+            print(tr_mark(t, s["locked"]))
             sys.stdout.write(t["body"] if t["body"].endswith("\n") else t["body"] + "\n")
         else:
             print(s["body"])
@@ -2983,9 +3014,12 @@ def cmd_show(a):
     return 0
 
 
-def tr_mark(t):
-    return "[translated from the original (%s, %s)%s; `--orig` gives the Russian text]" % (
-        t.get("author") or "—", t.get("created"), "; STALE: the original changed after the translation" if t.get("stale") else "")
+BINDING_NOTE = "; the Russian original is the binding text"   # an immutable («before the run») section: the translation is a reading aid only
+
+
+def tr_mark(t, locked=False):
+    return "[translated from the original (%s, %s)%s%s; `--orig` gives the Russian text]" % (
+        t.get("author") or "—", t.get("created"), BINDING_NOTE if locked else "", "; STALE: the original changed after the translation" if t.get("stale") else "")
 
 
 def print_links(l):

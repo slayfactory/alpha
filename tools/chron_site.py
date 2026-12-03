@@ -148,10 +148,12 @@ class Site:
             (" Не размечено: %d (chron.py sections fill)." % v["untagged"]) if v["untagged"] else "")
         return self.page("Летопись — по разделам", "<h1>Летопись</h1>%s%s%s" % (self.tabs("sections"), note, "".join(blocks)), "chron")
 
-    def tr_note(self, t, has_tr, orig, href):
-        """The line under the title: «translated from the original» + the way to the original, or (the original shown) the way back to the translation."""
+    def tr_note(self, t, has_tr, orig, href, locked=False):
+        """The line under the title: «translated from the original» + the way to the original, or (the original shown) the way back to the translation.
+        locked: an immutable («before the run») section — the Russian original is the binding text."""
         if t and not orig:
-            return '<p class="meta"><span class="badge">translated from the original</span>%s <a href="%s?orig=1">show the original</a></p>' % (
+            return '<p class="meta"><span class="badge">translated from the original</span>%s%s <a href="%s?orig=1">show the original</a></p>' % (
+                ' <span class="badge">the Russian original is the binding text</span>' if locked else "",
                 ' <span class="badge">STALE: the original changed</span>' if t.get("stale") else "", href)
         if has_tr and orig:
             return '<p class="meta"><span class="badge">original</span> <a href="%s">show the English translation</a></p>' % href
@@ -346,7 +348,7 @@ class Site:
         if r["amended_by"]:
             notes += "<p><b>Поправки:</b> %s</p>" % ", ".join('<a href="/chron/s/%d">PS-%d</a>' % (x, x) for x in r["amended_by"])
         body = '%s<h1>PS-%d <span style="color:var(--mut);font-weight:400">· %s §%s</span></h1>%s%s<article class="body">%s</article><p class="meta">%s · записано %s</p>%s' % (
-            meta, n, html.escape(s["short"]), html.escape(s["num"] or "—"), self.tr_note(t, has_tr, orig, "/chron/s/%d" % n), notes, self.md(t["body"] if t else s["body"], st),
+            meta, n, html.escape(s["short"]), html.escape(s["num"] or "—"), self.tr_note(t, has_tr, orig, "/chron/s/%d" % n, s["locked"]), notes, self.md(t["body"] if t else s["body"], st),
             html.escape(s["src"] or "chron psec add"), html.escape(s["created"]), self.links_html(r["links"]))
         return self.page("PS-%d — %s" % (n, (t["title"] if t else s["heading"])[:80]), body, "proto")
 
@@ -366,10 +368,17 @@ class Site:
         for s in r["sections"]:
             g = st.get("PS-%d" % s["id"], tr=not orig)
             full, t = g["psec"], g.get("tr")
+            stale = bool(t and t.get("stale"))   # a stale translation is never shown: the original is, with the mark
+            if stale:
+                t = None
+            mark = ""
+            if g.get("tr"):
+                mark = (' <span class="badge">STALE: the original changed — the Russian original is shown</span>' if stale else
+                        ' <span class="badge">translated from the original%s</span>' % (" — the Russian original is the binding text" if full["locked"] else ""))
             parts.append('<section class="sec%s" id="s%d"><p class="meta"><a href="/chron/s/%d">PS-%d</a>%s%s</p>%s</section>' % (
                 " amend" if s["amends"] else "", s["id"], s["id"], s["id"],
                 ' <span class="badge st-done">до счёта %s</span>' % html.escape(s["prereg_at"] or "") if s["prereg"] else "",
-                ((' <span class="badge">поправка к PS-%d</span>' % s["amends"]) if s["amends"] else "") + (' <span class="badge">translated from the original</span>' if t else ""),
+                ((' <span class="badge">поправка к PS-%d</span>' % s["amends"]) if s["amends"] else "") + mark,
                 self.md(t["body"] if t else full["body"], st)))
         toc = "".join('<li style="margin-left:%dpx"><a href="#s%d">%s</a></li>' % (max(0, s["level"] - 2) * 16, s["id"], html.escape(s["heading"][:140]))
                       for s in r["sections"] if s["level"] <= 3)

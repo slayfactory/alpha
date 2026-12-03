@@ -308,3 +308,69 @@ Chosen by the translators of the active set, used consistently in the files tran
 | НОД | GCD |
 | мкУЕ | micro-USD |
 | сжатие NATR | NATR squeeze |
+
+## Terms added by TK-838 (chronicle translations, В-249)
+
+A term the glossary lacked when the 43 records in use were translated. An existing line above wins over a line here; where one Russian word has two real senses, the second sense is a row in «Sense notes» with an example.
+
+| RU | EN | Note |
+|---|---|---|
+| состав | composition | the composition of a coin set |
+| подгонка / переподгонка | fitting / overfitting | |
+| охрана | guard | |
+| подсадка | plant | a planted known effect, a test of the pipeline |
+| усиление | strengthening | |
+| сожжённость | burn | |
+| средний плюс / средний минус | average win / average loss | always the two numbers with counts, never one mixed mean |
+| двойник | twin | a cell with the same signals |
+| разгон | warm-up | |
+| недобор | shortfall | |
+| ряд | series | a daily series |
+| признак | feature | |
+| прогон | run | |
+| хвост | tail | |
+| защита | protection | |
+| разрыв | break | |
+| равновесный | equal-weight | |
+| четвёрка / тройка | quad / triple | |
+| плато | plateau | |
+| граф | graph | the graph of regions |
+| тариф | tariff | the owner's fee tariff |
+| склейка | concatenation | |
+| повтор | rerun | |
+| пометка | mark | |
+| урезан | truncated | |
+| нуль | null | the null distribution, e.g. «нуль перестановок» → permutation null |
+| рождённый уровень | born level | |
+| свипы-вспышки | sweep bursts | |
+| кругооборот | round-trip flow | |
+| опорные ряды | anchor series | |
+| «Здорово» (verdict label) | «Sound» | |
+| «по вчера» | «through yesterday» | |
+| «назначено» | «assigned» | |
+| Записи (section of a card) | Notes | |
+| суд | ruling | the coordinator's ruling; «поправка суда» → amendment of the ruling. PS-1138 (immutable, written in English) says «court» |
+| держится на … | rests on … | a dependence (a check that «the effect does not rest on …»); not «holds» |
+| держится / не держится | holds / does not hold | a result stays true; not «rests on» |
+| R2 | R2 | the frozen candidate; a name, never glossed («the reference») |
+
+Section names for `--section` (English forms): Level, Signal and filters, Entry, Exit, Portfolio, Execution and costs.
+
+### Two senses of one word
+
+| RU | EN | When |
+|---|---|---|
+| корзина | basket | a group of coins: «корзина похожих монет» → a basket of similar coins (PS-1073) |
+| корзина | bucket | a statistical bin or category: «шесть четырёхчасовых корзин» → six four-hour buckets; «отдельная корзина «без истории»» → a separate bucket «no history» |
+
+### Sense notes (the English word is the same as an existing line; the original's sense differs)
+
+| RU | EN | Existing line | Sense and example |
+|---|---|---|---|
+| запас | inventory | запас → cushion | open levels of a quoting grid: «наклон котировок по запасу» → a tilt of quotes by inventory (PS-1062); a safety margin stays «cushion»: «охват с запасом ×2» → coverage with a ×2 cushion |
+| допуск | admission | допуск → tolerance | admission to a step: «Допуск в шаг 8» → Admission to step 8; a numeric match limit stays «tolerance»: «допуск 1e-9» → tolerance 1e-9 |
+| поправка | correction | поправка → amendment | a statistical correction: «поправка Холма» → Holm correction; an addition to an immutable record stays «amendment» |
+| настройка | setting | постановка → setting | a parameter set of a procedure: «решающая настройка L40» → the deciding setting L40; «постановка» is the formulation of a problem |
+| отбор | selection | подбор → selection | picking cells from a pool by a criterion: «отобрано по Σ > 1 $» → selected by Σ > 1 $; «подбор» is the choice of a parameter value |
+| шлюз | gate | ворота / гейт → gate | a check that stops the next step: «шлюз «байт в байт» пройден» → the «byte for byte» gate passed (L-428); the same sense as «гейт» |
+| якорь | anchor | опора → anchor | the reference cell of a family: «якорь s4» → the anchor s4; «опора» is a support of a line |
