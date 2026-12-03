@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # TK-803: добавить сутки к наблюдению вперёд R2 (L-567) и базы 0221 на живом движке. Одна команда на сутки (srv):
 #   systemd-run --unit=tk803-day --collect -p Nice=10 -p CPUQuota=600% -p MemoryMax=40G bash /data/p42-tk803/code/tk803_day.sh [D]
-# D — последние ЗАВЕРШЁННЫЕ сутки UTC (по умолчанию вчера). Окно растёт: T0 05.11 … D (дерево и кэш — заново, `tk794_n2_prep.sh`), счёт — `breakout tick` живого
-# движка /data/p42-live/bin/alpha, отчёт 25.11 … D → <окно>/out/report.md, /data/p42-tk803/report-latest.md, /data/p42-tk803/tk803.sqlite (tk803_tot / _day / _trade).
+# D — последние ЗАВЕРШЁННЫЕ сутки UTC (по умолчанию вчера). Окно растёт: T0 05.11 … D (дерево и кэш — заново, `tk794_n2_prep.sh`), счёт — `breakout tick` одним бинарём
+# (TK-848: закреплён файлом alpha-master.2f4ffd57e — master с ключом nc24; ссылка /data/p42-live/bin/alpha — движок страницы, её не трогаем), четыре линии base / r2 / f190 / f225
+# (PS-1146), отчёт 25.11 … D → <окно>/out/report.md, /data/p42-tk803/report-latest.md, /data/p42-tk803/tk803.sqlite (tk803_tot / _day / _trade / _line).
 # Кэш и дерево предыдущих окон удаляются после успеха (out/ остаётся). Один движок счёта за раз: при чужом `breakout tick` — отказ.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 PREP=$HERE/tk794_n2_prep.sh; [ -e "$PREP" ] || PREP=$HERE/archive/tk794_n2_prep.sh       # на srv код лежит одним каталогом
 ROOT=${ROOT:-/data/p42-tk803}
-BIN=${BIN:-/data/p42-live/bin/alpha}
+BIN=${BIN:-/data/p42-live/bin/alpha-master.2f4ffd57e}      # md5 d1d571d8… (= /data/p42-tk848/bin/alpha-nc24.d1d571d8); ворота TK-848: base и r2 байт в байт со счётом 02.12
 LO=${LO:-2026-11-25}
 T0=${T0:-2026-11-05}
 D=${1:-$(date -u -d yesterday +%F)}
