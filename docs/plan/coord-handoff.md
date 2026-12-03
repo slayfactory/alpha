@@ -358,3 +358,5 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 
 - OWNER 04.12 ~04:10: «верстка скачет … надо было обновить периоды и мпп с мпу куда нахуй все поменялось» → TK-856 told: redeploy pre-branch «Сделки», add ONLY base run + МПП/МПУ. Check after /clear.
 - TK-855 re-verifier `thr_tdyab2ctev` PASS @ e83a5c097, 0 blocking (report-tk855-rev2.md): NEXT after /clear — merge TK-855 branch, tag, stop thr_tdyab2ctev + thr_2rh5hrbrfs; follow-ups A (forward automation timeout 14 min < run 15 min) and B (amber «Пропущен цикл: идёт другой прогон»).
+- TK-855 merged incl. follow-ups d909a3fcd (amber status, timeout 30 min); executor stopped. Open: TK-856 «Сделки» revert + base run + МПП/МПУ (thr_c2cnehvq4y) → check myself, verifier, merge.
+- OWNER ~04:30: remove all feature columns right of МПП/МПУ in «Сделки», add 

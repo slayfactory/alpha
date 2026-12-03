@@ -30,6 +30,7 @@ body.live .mock,body.live .tabs,body.live .brand{display:none}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(34,197,94,.18);display:inline-block;margin-right:8px}
 .st-main{font-weight:600;display:flex;align-items:center}
 .status.stale .dot{background:var(--neg);box-shadow:0 0 0 3px rgba(239,68,68,.2)}.status.stale .st-main{color:var(--neg)}
+.status.skip .dot{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.2)}.status.skip .st-main{color:#fbbf24}
 .kv{color:var(--mfg);font-size:13px}.kv b{color:var(--fg);font-weight:500;margin-left:4px}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;border-top:1px solid var(--border)}
 .ctl label{color:var(--mfg);font-size:13px;display:flex;align-items:center;gap:8px}
@@ -383,15 +384,22 @@ function drawEq(pts) {
   pts.forEach((p, i) => { const ms = p[0] * 864e5; s += `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="var(--accent)"><title>${d4(ms)} · ${nf(p[1], 2)} $ · ${sg((p[1] / M - 1) * 100, 1)} % · сделок ${p[2]}</title></circle>`; if (!mob || i % 2 === 0) s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${d4(ms)}</text>`; });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
 }
-// status: the data age = now − the snapshot (the minute the bot's data reach); > 10 min — the bot is not publishing: red «Данные устарели»
+// status: the bot's heartbeat data/bot/status.json ({hb, last: ok | skipped | failed}, written at every cycle start and end).
+// No heartbeat for > 10 min (or no status file and the data older than 10 min) — red «Данные устарели: N мин» (N = the data age);
+// the last cycle skipped because another engine ran — amber «Пропущен цикл: идёт другой прогон»; the last cycle failed — amber; else green.
 const STALE = 10 * 60e3;
+let HB = null;
 function renderStatus() {
   if (!D) return;
-  const age = Date.now() - D.snapshot, mins = Math.max(0, Math.floor(age / 60e3)), stale = age > STALE;
-  document.querySelector('.status').classList.toggle('stale', stale);
-  document.getElementById('stTxt').textContent = stale ? `Данные устарели: ${mins} мин` : 'Работает · без ордеров';
+  const now = Date.now(), age = now - D.snapshot, mins = Math.max(0, Math.floor(age / 60e3));
+  const dead = HB && HB.hb ? now - HB.hb > STALE : age > STALE, last = HB && HB.last;
+  const skip = !dead && (last === 'skipped' || last === 'failed');
+  const el = document.querySelector('.status'); el.classList.toggle('stale', dead); el.classList.toggle('skip', skip);
+  document.getElementById('stTxt').textContent = dead ? `Данные устарели: ${mins} мин` : last === 'skipped' ? 'Пропущен цикл: идёт другой прогон'
+    : last === 'failed' ? 'Сбой цикла: данные не обновлены' : 'Работает · без ордеров';
   document.getElementById('dataAge').textContent = `${mins} мин`;
 }
+const loadHB = () => fetch('data/bot/status.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null).then(h => { HB = h; renderStatus(); });
 function renderStatic() {
   document.getElementById('coins').textContent = D.coins ?? '—';
   document.getElementById('snap').textContent = `${d4(D.snapshot)} ${t4(D.snapshot)}`;
@@ -434,7 +442,7 @@ else {
     if (!first && (d.snapshot === D.snapshot || document.querySelector('tr.det'))) return;      // an open chart is not torn down by a refresh
     D = d; boot();
   }).catch(e => { if (first) document.querySelector('.wrap').insertAdjacentHTML('afterbegin', `<div class="card">Бот ещё не выложил данные: ${e}</div>`); });
-  load(true); setInterval(() => load(false), 60e3); setInterval(renderStatus, 30e3);
+  load(true); loadHB(); setInterval(() => { load(false); loadHB(); }, 60e3); setInterval(renderStatus, 30e3);
 }
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (D) render(); }, 150); });      // the frame resizes before the data arrive
 if (window.parent !== window) {      // the «Бот» tab of :8090: the frame grows to the full height of this page — the outer page scrolls, the frame does not
