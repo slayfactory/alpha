@@ -102,6 +102,14 @@ def conc(vt, bt):
             "wo_best1": tot - top1, "wo_best3": tot - top3, "wo_best_day": tot - topd, "n_changed": int((j.du.abs() > 1e-9).sum()), "joined": j, "top10": srt.head(10)}
 
 
+def outcome_a_void(e):
+    """(a') after the coordinator's ruling PS-1144: the ordering test is VOID (shuffled gate failed 5 / 5), so only the engine dSigma and its day-bootstrap interval are read."""
+    d, lo, hi = e["d"], e["lo"], e["hi"]
+    if hi < 0:
+        return "worse than the base (the ordering test is void: shuffled gate failed 5 / 5 — no statement about ordering)"
+    return f"no outcome: the ordering test is void (shuffled gate failed 5 / 5); engine dSigma = {d:+.0f} $ [{lo:+.0f}; {hi:+.0f}], descriptive"
+
+
 def outcome(q, test_sig, e, X, Xm):
     d, lo, hi = e["d"], e["lo"], e["hi"]
     if hi < 0:
@@ -158,7 +166,9 @@ def main():
     hol = S1["holm"]
     out = {}
     out["b"] = outcome("b", hol["sig_b"], eng["b_x2"]["all"], X_B, XM_B)
-    out["a_prime"] = outcome("a", hol["sig_a_prime"], eng["a_x2"]["all"], X_A, X_A)
+    out["a_prime"] = outcome_a_void(eng["a_x2"]["all"])
+    # (b): Holm m = 2 as written; its second member (a') is void, so the conservative check p_b < 0.025 is printed next to it (never reading the void p of (a'))
+    RES["b_holm_check"] = {"sig_b_holm_as_computed": bool(hol["sig_b"]), "sig_b_p_lt_0.025": bool(S1["b"]["p"] < 0.025), "p_b": S1["b"]["p"]}
     RES["outcomes"] = out
     # suffixes (never a veto)
     suf = {"b": [], "a_prime": []}
@@ -173,8 +183,6 @@ def main():
     fc = S1["feature_controls"]
     if fc["b_d_sigma"] >= S1["b"]["d_sigma"]:
         suf["b"].append("a single feature (" + "/".join(sorted({x["b_feature"] for x in fc["folds"]})) + ") does as well")
-    if fc["a_d_sigma_vs_random"] >= S1["a"]["a100"]["d_sigma"]:
-        suf["a_prime"].append("a single feature (" + "/".join(sorted({x["a_feature"] for x in fc["folds"]})) + ") does as well")
     cb = conc(cells["b_x2"], cells["r2_x2"])
     ca = conc(cells["a_x2"], cells["r2_x2"])
     for q, c in (("b", cb), ("a_prime", ca)):
@@ -245,7 +253,7 @@ def main():
             rows.append(r)
     pd.DataFrame(rows).to_sql("s3_engine_delta", db, if_exists="replace", index=False)
     pd.DataFrame({"day": [str(d) for d in WF], **{i: ds[i] for i in ids}}).to_sql("s3_day_series", db, if_exists="replace", index=False)
-    print(json.dumps({"outcomes": out, "suffixes": suf, "engine_delta_x2p3": {k: eng[k]["all"] for k in ("b_x2", "a_x2")}, "a_sim_vs_engine": RES["a_sim_vs_engine"]}, indent=1, default=str))
+    print(json.dumps({"outcomes": out, "suffixes": suf, "b_holm_check": RES["b_holm_check"], "engine_delta_x2p3": {k: eng[k]["all"] for k in ("b_x2", "a_x2")}, "a_sim_vs_engine": RES["a_sim_vs_engine"]}, indent=1, default=str))
 
 
 if __name__ == "__main__":
