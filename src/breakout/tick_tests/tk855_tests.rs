@@ -104,3 +104,16 @@ fn watch_reaches_only_the_counters_that_asked_and_every_job_of_the_group() {
     sum.add(&ctrs[1]);
     assert_eq!(sum.watch.map(|v| v.len()), Some(2 * w0.len()));
 }
+
+#[test]
+fn watch_never_lists_a_version_that_becomes_fresh_after_the_data_ends() {
+    let p = fg_params(0);
+    let (_, a, _) = fg_world(&fg_params(500), FG_PIERCE, 4, -0.5);
+    for cut in BORN.saturating_sub(120)..a {
+        let c = cut_world(cut);
+        let (_, w) = watched(c, &p, Side::Long);
+        for x in &w {
+            assert!(x.set <= x.last, "cut {cut}: {x:?}");
+        }
+    }
+}

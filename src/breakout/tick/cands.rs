@@ -697,7 +697,15 @@ fn cands_pass(
         } else {
             Vec::new()
         };
+        // TK-855 (`P42_WATCH`): the level state after the last data minute — `(версия, убит / приостановлен)`, taken before the first minute after it
+        let mut watch_at: Option<(usize, bool)> = None;
         for t in lv.born as usize..end {
+            if watch_at.is_none() && last_t.is_some_and(|lt| t > lt) {
+                watch_at = Some((
+                    seg,
+                    forbidden || pk_dead || fq_dead || susp.is_some() || swb_done,
+                ));
+            }
             let seg0 = seg;
             while seg + 1 < lv.segs.len() && lv.segs[seg + 1].0 as usize <= t {
                 seg += 1;
@@ -1191,23 +1199,21 @@ fn cands_pass(
                 forbidden = true;
             }
         }
-        // TK-855 (`P42_WATCH`): the level is alive at the last data minute — its last price version, zone edge and the close of that minute
+        // TK-855 (`P42_WATCH`): the level is alive after the last data minute — the price version in effect then (a version set by an unfinished bar
+        // of the level timeframe becomes fresh only after the data ends — not yet set), its zone edge and the close of that minute
         if let (Some(w), Some(lt)) = (watch.as_deref_mut(), last_t) {
-            if tag.case == 0
-                && lv.born as usize <= lt
-                && lt < end
-                && !forbidden
-                && !pk_dead
-                && !fq_dead
-                && susp.is_none()
-                && !swb_done
+            let (sv, dead) = watch_at.unwrap_or((
+                seg,
+                forbidden || pk_dead || fq_dead || susp.is_some() || swb_done,
+            ));
+            if tag.case == 0 && lv.born as usize <= lt && lt < end && lv.fresh_at(sv) <= lt && !dead
             {
-                let z = em[0].zone_lo0;
+                let pv = lv.segs[sv].1;
                 w.push(Watch {
                     level: li as u32,
-                    set: lv.fresh_at(seg) as u32,
-                    px_e8: price,
-                    zone_e8: (z != i64::MIN).then(|| s * z),
+                    set: lv.fresh_at(sv) as u32,
+                    px_e8: pv,
+                    zone_e8: em[0].dmax0.map(|d| s * zone_lo_of(s * pv, d)),
                     close_e8: sym.c[lt],
                     last: lt as u32,
                 });
