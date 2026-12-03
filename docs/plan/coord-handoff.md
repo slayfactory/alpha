@@ -2,6 +2,11 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 ~22:10 — TK-851 e-grid running
+
+OWNER: «выясни какая первая пачка лучше всего / 04 03 02 01 / с шагом 0.5» → executor «исп · TK-851 · first-lot-e-grid · v1» (brief `brief-tk851-exec.md`; files its own prereg first; e 0,40…0,10 step 0,05 on base В-254). Owner was told: early entry boosts on reached approaches (+0,9 $/trade) and drains on reversals (−4,7 $), net negative; untested: e 0,2–0,4 and time-exit of the early lot (10–15 min).
+TK-850 still needs its verifier (see below). After /clear: check TK-851 thread, then TK-850 verifier.
+
 ## 03.12 ~22:00 — TK-850 DONE, NOT verified (coordinator at 262k, /clear asked)
 
 TK-850 executor `thr_yupsfgfs7r` STOPPED @ 5600e616e (branch `bb/tk-850-slope-on-base-v1-thr_yupsfgfs7r`, card `kb/task/TK-850.md`, `docs/findings/slope-on-base-tk850-2026-12-03.md`, Chronicle L-691): all 6 «not seen» by PS-1147; Δ vs base A+B lev 1: J2 −112,11, J5 −24,17, J6 −28,83, V2 +17,74, V3 +3,32, V11 +16,80 (base +229,15). Told to the owner as preliminary.
