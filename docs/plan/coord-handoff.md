@@ -357,3 +357,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - Sections of 01.12 before 16:30 and everything earlier (28.11–01.12) — [[docs/archive/plan/coord-handoff-2026-11.md]] (TK-820).
 
 - OWNER 04.12 ~04:10: «верстка скачет … надо было обновить периоды и мпп с мпу куда нахуй все поменялось» → TK-856 told: redeploy pre-branch «Сделки», add ONLY base run + МПП/МПУ. Check after /clear.
+- TK-855 re-verifier `thr_tdyab2ctev` PASS @ e83a5c097, 0 blocking (report-tk855-rev2.md): NEXT after /clear — merge TK-855 branch, tag, stop thr_tdyab2ctev + thr_2rh5hrbrfs; follow-ups A (forward automation timeout 14 min < run 15 min) and B (amber «Пропущен цикл: идёт другой прогон»).
