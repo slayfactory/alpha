@@ -36,6 +36,7 @@ body.live .mock,body.live .tabs,body.live .brand{display:none}
 .ctl input{width:92px}
 .ctl .eff{color:var(--mfg);font-size:13px}.ctl .eff b{color:var(--fg);font-weight:500}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile .s b{color:var(--fg);font-weight:500}
 .tile{padding:12px 16px}
 .tile .l{color:var(--mfg);font-size:12px}
 .tile .v{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
@@ -43,7 +44,7 @@ body.live .mock,body.live .tabs,body.live .brand{display:none}
 .pos{color:var(--pos)}.neg{color:var(--neg)}
 .prog{height:6px;background:var(--muted);border-radius:3px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .m-only{display:none}
-.tw{overflow-x:auto;padding:8px 4px 10px}
+.tw{padding:8px 4px 10px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{color:var(--mfg);font-weight:500;text-align:right;padding:6px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
 td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--grid);white-space:nowrap}
@@ -84,6 +85,7 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
  .status{gap:6px 14px}.ctl{gap:8px 12px}.ctl input{width:80px}
  .mock{padding:4px 8px}
  .m-hide{display:none}.m-only{display:block}
+ .tw{overflow-x:auto}
  th,td{padding:6px 7px}td.l,td:first-child{white-space:normal}table{font-size:12.5px}
  tr.det>td{padding:6px 2px 10px}
 }
@@ -116,24 +118,28 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
 </div>
 
 <div class="tiles">
+ <div class="card tile" title="Сумма закрытых сделок с 25.11 при выбранной позиции и плече, с комиссиями — та же сумма, что в таблице «Закрытые сделки»"><div class="l">P&amp;L</div><div class="v" id="tPnl"></div><div class="s" id="tPnlP"></div></div>
+ <div class="card tile" title="Доля сделок в плюс (после комиссий)"><div class="l">Винрейт</div><div class="v" id="tWr"></div><div class="s" id="tWrS"></div></div>
+ <div class="card tile" title="Средняя сделка в плюс, $ / |средняя сделка в минус, $|; стопы — в минусовых"><div class="l">Риск:ревард</div><div class="v" id="tRr"></div><div class="s" id="tRrS"></div></div>
+ <div class="card tile" id="tShT"><div class="l">Шарп (год)</div><div class="v" id="tSh"></div><div class="s" id="tShS"></div></div>
  <div class="card tile" title="Весь результат реинвестируется"><div class="l">Счёт</div><div class="v" id="tAcc"></div><div class="s" id="tAccP"></div></div>
- <div class="card tile"><div class="l">Сделок закрыто</div><div class="v" id="tN"></div><div class="s" id="tNs"></div></div>
  <div class="card tile" title="Наибольшее падение счёта от максимума, по закрытым сделкам"><div class="l">Просадка</div><div class="v" id="tDD"></div><div class="s" id="tDDp"></div></div>
+ <div class="card tile" title="МПП — максимальная потенциальная прибыль: лучший P&amp;L позиции между входом и выходом; МПУ — максимальный потенциальный убыток: худший. По сделкам биржи, пачки — как исполнены, без комиссий. Средние по закрытым сделкам в плюс и в минус отдельно"><div class="l">МПП / МПУ в среднем</div><div class="v" id="tMf" style="font-size:15px;line-height:1.6"></div></div>
  <div class="card tile" title="Итог проверки вперёд читается, когда у линии без фильтра 190 тыс. наберётся 60 сделок; у этого бота их меньше — фильтр снимает часть"><div class="l">До итога проверки</div><div class="v">7 <span class="sub">из 60</span></div><div class="prog"><i style="width:11.7%"></i></div></div>
 </div>
 
 <div class="card">
  <div class="card-h"><b>Открытые позиции</b><span id="hOpen"></span></div>
  <div class="tw"><table id="tbOpen">
-  <thead><tr><th>Монета</th><th class="m-hide" title="Уровень, от которого бот ждёт пробоя вниз">Уровень</th><th class="m-hide">Вход 1-й пачки</th><th class="m-hide">Вход 2-й пачки</th><th class="m-hide" title="Цена последней сделки биржи">Цена</th><th title="С комиссией входа">P&amp;L сейчас</th><th>Стоп</th></tr></thead>
+  <thead><tr><th>Монета</th><th class="m-hide" title="Уровень, от которого бот ждёт пробоя вниз">Уровень</th><th class="m-hide">Вход 1-й пачки</th><th class="m-hide">Вход 2-й пачки</th><th class="m-hide" title="Цена последней сделки биржи">Цена</th><th title="С комиссией входа">P&amp;L сейчас</th><th title="МПП — максимальная потенциальная прибыль: лучший P&amp;L позиции между входом и текущим моментом (по сделкам биржи, пачки как исполнены, без комиссий)">МПП</th><th title="МПУ — максимальный потенциальный убыток: худший P&amp;L позиции между входом и текущим моментом (по сделкам биржи, пачки как исполнены, без комиссий)">МПУ</th><th>Стоп</th></tr></thead>
   <tbody></tbody>
  </table></div>
 </div>
 
 <div class="card">
- <div class="card-h"><b>Под наблюдением</b><span id="hWatch"></span></div>
+ <div class="card-h"><b>Под наблюдением</b><span>только шорт: уровни ниже цены, бот ждёт, пока цена опустится к ним</span><span id="hWatch"></span></div>
  <div class="tw"><table id="tbWatch">
-  <thead><tr><th>Монета</th><th class="m-hide" title="Цена уровня">Уровень</th><th class="m-hide" title="Закрытие последней минуты">Цена</th><th title="Сколько цене пройти до края зоны входа (зона — 0,30 % над уровнем)">До зоны</th><th title="Сколько цене пройти до уровня">До уровня</th><th title="Сделок монеты за 24 ч не меньше 190 тыс. — иначе сигнал не берётся">Активность</th><th class="m-hide" title="Когда уровень поставлен (последняя версия цены)">Поставлен</th></tr></thead>
+  <thead><tr><th>Монета</th><th class="m-hide" title="Цена уровня">Уровень</th><th class="m-hide" title="Закрытие последней минуты">Цена</th><th title="Шорт: уровень ниже цены. Насколько цена должна опуститься до верхнего края зоны входа (зона — 0,30 % над уровнем)">До зоны ↓</th><th title="Шорт: насколько цена должна опуститься до уровня">До уровня ↓</th><th title="Сделок монеты за 24 ч не меньше 190 тыс. — иначе сигнал не берётся">Активность</th><th class="m-hide" title="Когда уровень поставлен (последняя версия цены)">Поставлен</th></tr></thead>
   <tbody></tbody>
  </table></div>
 </div>
@@ -154,7 +160,7 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
 <div class="card">
  <div class="card-h"><b>Закрытые сделки</b><span id="hClosed"></span></div>
  <div class="tw"><table id="tbClosed">
-  <thead><tr><th>Вход</th><th>Монета</th><th class="m-hide">1-я пачка</th><th class="m-hide">2-я пачка</th><th class="m-hide">Выход</th><th class="l">Как вышли</th><th>$</th><th class="m-hide">% маржи</th></tr></thead>
+  <thead><tr><th>Вход</th><th>Монета</th><th class="m-hide">1-я пачка</th><th class="m-hide">2-я пачка</th><th class="m-hide">Выход</th><th class="l">Как вышли</th><th>$</th><th class="m-hide">% маржи</th><th title="МПП — максимальная потенциальная прибыль: лучший P&amp;L позиции между входом и выходом (по сделкам биржи, пачки как исполнены, без комиссий)">МПП</th><th title="МПУ — максимальный потенциальный убыток: худший P&amp;L позиции между входом и выходом (по сделкам биржи, пачки как исполнены, без комиссий)">МПУ</th></tr></thead>
   <tbody></tbody>
  </table></div>
 </div>
@@ -220,9 +226,13 @@ function chart(box, x) {
     const line = (a, b, px, o) => { const op = {priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: noScale, ...o}; if (!op.autoscaleInfoProvider) delete op.autoscaleInfoProvider; const s = ch.addLineSeries(op); const ta = snap(a), tb = Math.max(ta + tf, snap(b)); s.setData([{time: ta, value: px}, {time: tb, value: px}]); extra.push(s); return s; };
     // all levels of the coin (versions over time), thin; the trade's / watched level — bright, with the axis label
     const main = x.level_no;
+    const tEnd = x.bars.t0 + x.bars.t[x.bars.t.length - 1] * 60e3 + 60e3, lastC = bars[bars.length - 1].close;
+    let nLive = 0, nDead = 0;
     for (const [a, b, px, no] of x.levels || []) {
       if (no === main) continue;
-      line(a, b, px, {color: 'rgba(196,181,253,.85)', lineWidth: 1, lineStyle: 2, title: 'ур. ' + no, lastValueVisible: true});
+      const live = b >= tEnd && px < lastC;      // short: a live level is below the price; a level the price is under is pierced
+      if (live) nLive++; else nDead++;
+      line(a, Math.min(b, tEnd), px, live ? {color: 'rgba(196,181,253,.85)', lineWidth: 1, lineStyle: 2, title: 'ур. ' + no, lastValueVisible: true} : {color: 'rgba(113,113,122,.55)', lineWidth: 1, lineStyle: 2});
     }
     const ml = (x.levels || []).filter(v => v[3] === main);
     for (const [a, b, px] of ml.length ? ml : [[x.bars.t0, Infinity, x.level]]) {
@@ -261,7 +271,7 @@ function chart(box, x) {
     }
     if (x.state === 'open' && x.price) cs.createPriceLine({price: x.price, color: COL.exit, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: 'сейчас'});
     const L1 = {e1: '1-я пачка', e2: '2-я пачка', take: 'тейки', stop: 'стоп', rt: 'возврат к уровню'};
-    const lg = [`<span><i style="background:#ffffff"></i>${x.state === 'watch' ? 'наблюдаемый уровень' : 'уровень сделки'}</span>`, `<span><i class="c" style="background:#ffffff"></i>вершины, по которым он построен</span>`, `<span><i class="d" style="border-color:#c4b5fd"></i>другие уровни монеты (${new Set((x.levels || []).filter(v => v[3] !== main).map(v => v[3])).size})</span>`, `<span><i class="b" style="background:${COL.zone}"></i>зона входа 0,30 %</span>`];
+    const lg = [`<span><i style="background:#ffffff"></i>${x.state === 'watch' ? 'наблюдаемый уровень' : 'уровень сделки'}</span>`, `<span><i class="c" style="background:#ffffff"></i>вершины, по которым он построен</span>`, `<span><i class="d" style="border-color:#c4b5fd"></i>другие живые уровни монеты, ниже цены (${nLive})</span>`, `<span><i class="d" style="border-color:#71717a"></i>отработанные уровни — до пробоя или запрета (${nDead})</span>`, `<span><i class="b" style="background:${COL.zone}"></i>зона входа 0,30 %</span>`];
     for (const g of ['e1', 'e2', 'take', 'rt', 'stop']) if (seen.has(g) || seen.has(g + ':live')) lg.push(`<span><i style="background:${COL[g]}"></i>${L1[g]}${seen.has(g + ':live') ? (g === 'e2' ? ' — ждёт' : ' — стоит') : ''}</span>`);
     box.querySelector('.lg').innerHTML = lg.join('');
   }
@@ -318,12 +328,12 @@ function render() {
     const usd = x.usd3 * k, pc = x.pct * kp; sum += usd;
     x.cUsd.className = cls(usd); x.cUsd.innerHTML = `${sg(usd, 2)}<div class="sub m-only">${sg(pc, 2)} %</div>`;
     x.cPct.className = cls(usd) + ' m-hide'; x.cPct.textContent = sg(pc, 2) + ' %';
+    mppCells(x, k, kp);
   }
   document.getElementById('hClosed').textContent = `${cs.length} · ${sg(sum, 2)} $`;
+  stats(cs, k, kp, sum);
   document.getElementById('tAcc').textContent = nf(accNow, 2) + ' $';
   const ap = (accNow / M - 1) * 100; const ta = document.getElementById('tAccP'); ta.textContent = sg(ap, 1) + ' %'; ta.className = 's ' + cls(ap);
-  document.getElementById('tN').textContent = cs.length;
-  document.getElementById('tNs').textContent = `плюсовых ${cs.filter(x => x.usd3 > 0).length} · стопов ${cs.filter(x => x.kind === 'stop').length}`;
   document.getElementById('tDD').textContent = nf(dd, 2) + ' $';
   document.getElementById('tDDp').textContent = nf(dd / M * 100, 1) + ' % маржи';
   drawEq(eqPts);
@@ -331,7 +341,35 @@ function render() {
   for (const x of D.items.filter(x => x.state === 'open')) {
     const e1 = fill(x, 'e1'), lot = M * L / 2, pnl = lot * (1 - x.price / e1.px) - lot * FEE, pc = pnl / M * 100;
     x.cPnl.className = cls(pnl); x.cPnl.innerHTML = `${sg(pnl, 2)} $<div class="sub">${sg(pc, 1)} %</div>`;
+    mppCells(x, k, kp);
   }
+}
+function mppCells(x, k, kp) {
+  if (x.mpp3 == null) return;
+  x.cMpp.className = cls(x.mpp3); x.cMpp.innerHTML = `${sg(x.mpp3 * k, 2)} $<div class="sub">${sg(x.mpp3 / 5 * kp, 1)} %</div>`;
+  x.cMpu.className = cls(x.mpu3); x.cMpu.innerHTML = `${sg(x.mpu3 * k, 2)} $<div class="sub">${sg(x.mpu3 / 5 * kp, 1)} %</div>`;
+}
+// tiles: the same closed trades and the same $ as the table (usd3 × k); Sharpe — as «Эквити»: daily sums over every UTC day 25.11 … the snapshot day, mean / sd × √365
+function stats(cs, k, kp, sum) {
+  const n = cs.length, v = cs.map(x => x.usd3 * k), sm = a => a.reduce((p, q) => p + q, 0);
+  const isLoss = x => x.usd3 < 0 || x.kind === 'stop';
+  const W = cs.filter(x => !isLoss(x) && x.usd3 > 0), Lo = cs.filter(isLoss), ns = cs.filter(x => x.kind === 'stop').length;
+  const aw = W.length ? sm(W.map(x => x.usd3 * k)) / W.length : null, al = Lo.length ? sm(Lo.map(x => x.usd3 * k)) / Lo.length : null;
+  const el = id => document.getElementById(id);
+  el('tPnl').textContent = sg(sum, 2) + ' $'; el('tPnl').className = 'v ' + cls(sum);
+  const sp = sm(cs.map(x => x.pct * kp)); el('tPnlP').innerHTML = `<b class="${cls(sp)}">${sg(sp, 1)} %</b> маржи · сделок ${n}`;
+  el('tWr').textContent = n ? nf(W.length / n * 100, 0) + ' %' : '—';
+  el('tWrS').innerHTML = `<b>${W.length}</b> из <b>${n}</b> в плюс`;
+  el('tRr').textContent = aw != null && al ? nf(aw / Math.abs(al), 2) : '—';
+  el('tRrS').innerHTML = `плюс <b>${W.length}</b> · ср <b class="pos">${aw != null ? sg(aw, 2) : '—'} $</b><br>минус <b>${Lo.length}</b> · ср <b class="neg">${al != null ? sg(al, 2) : '—'} $</b> · стопов <b>${ns}</b>`;
+  const d0 = Math.floor(Date.UTC(2026, 10, 25) / 864e5), d1 = Math.floor(D.snapshot / 864e5), nd = d1 - d0 + 1, S = new Array(nd).fill(0);
+  cs.forEach((x, i) => { const d = Math.floor(x.exit / 864e5) - d0; if (d >= 0 && d < nd) S[d] += v[i]; });
+  const mean = sm(S) / nd, sd = nd > 1 ? Math.sqrt(sm(S.map(q => (q - mean) ** 2)) / (nd - 1)) : 0, sh = sd > 0 ? mean / sd * Math.sqrt(365) : null;
+  el('tSh').textContent = sh == null ? '—' : nf(sh, 2); el('tSh').className = 'v ' + (n < 30 ? 'wait' : cls(sh));
+  el('tShS').textContent = `по дням UTC, ${nd} дн. с 25.11` + (n < 30 ? ` · мало сделок: ${n}` : '');
+  el('tShT').title = (n < 30 ? `мало сделок: ${n}. ` : '') + 'Как на вкладке «Эквити»: суммы P&L по дням (все календарные дни с 25.11, пустые — 0), среднее / ст. откл. × √365';
+  const avg = (a, f) => a.length ? sm(a.map(f)) / a.length : null, f$ = q => q == null ? '—' : sg(q * k, 2) + ' $';
+  el('tMf').innerHTML = `<div>в плюс (${W.length}): <span class="pos">${f$(avg(W, x => x.mpp3))}</span> / <span class="neg">${f$(avg(W, x => x.mpu3))}</span></div><div>в минус (${Lo.length}): <span class="pos">${f$(avg(Lo, x => x.mpp3))}</span> / <span class="neg">${f$(avg(Lo, x => x.mpu3))}</span></div>`;
 }
 function drawEq(pts) {
   const svg = document.getElementById('eq'), W = svg.clientWidth || 1100, H = 220, mob = W < 560, l = mob ? 46 : 60, r = mob ? 44 : 60, t = 16, b = 26;
@@ -349,9 +387,9 @@ function renderStatic() {
   document.getElementById('dataTo').textContent = t4(D.items.find(x => x.state === 'open')?.price_ms ?? D.snapshot);
   const wb = document.querySelector('#tbWatch tbody'); wb.innerHTML = '';
   document.getElementById('hWatch').textContent = `${D.watch_total} уровней у ${D.watch_coins} монет · проходят фильтр активности ${D.checked_active} — показаны ближайшие к зоне из них, затем остальные`;
-  for (const x of D.watched) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(x.close)}</td><td>${D.items.some(o => o.state === 'open' && o.sym === x.sym && o.level === x.level) ? '<span class="chip in">в позиции</span>' : x.to_zone <= 0 ? '<span class="chip in">в зоне</span>' : '−' + nf(x.to_zone, 2) + ' %'}</td><td>${x.to_level <= 0 ? 'пробит' : '−' + nf(x.to_level, 2) + ' %'}</td><td><span class="chip ${x.active ? 'yes' : 'no'}" title="${nf(x.nc24, 0)} сделок за 24 ч">${x.active ? 'да' : 'нет'}</span></td><td class="m-hide">${d4(x.set)} ${t4(x.set, false)}</td>`;
+  for (const x of D.watched.filter(x => x.close > x.level)) {      // short only: the level is below the price
+    const tr = document.createElement('tr'), dn = v => `<span title="цена должна опуститься на ${nf(v, 2)} %">↓ ${nf(v, 2)} %</span>`;
+    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(x.close)}</td><td>${D.items.some(o => o.state === 'open' && o.sym === x.sym && o.level === x.level) ? '<span class="chip in">в позиции</span>' : x.to_zone <= 0 ? '<span class="chip in">в зоне</span>' : dn(x.to_zone)}</td><td>${dn(x.to_level)}</td><td><span class="chip ${x.active ? 'yes' : 'no'}" title="${nf(x.nc24, 0)} сделок за 24 ч">${x.active ? 'да' : 'нет'}</span></td><td class="m-hide">${d4(x.set)} ${t4(x.set, false)}</td>`;
     rowToggle(tr, x, 7); wb.appendChild(tr);
   }
   const tb = document.querySelector('#tbClosed tbody');
@@ -359,9 +397,9 @@ function renderStatic() {
     const e1 = fill(x, 'e1'), e2 = fill(x, 'e2');
     const ex = x.orders.filter(o => o.event === 'fill' && o.role !== 'e1' && o.role !== 'e2'); const exPx = ex.length ? ex.reduce((a, o) => a + o.px * o.share_pm, 0) / ex.reduce((a, o) => a + o.share_pm, 0) : null;
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${d4(x.entry)} ${t4(x.entry)}</td><td>${x.sym}</td><td class="m-hide">${e1 ? pxf(e1.px) : '—'}</td><td class="m-hide ${e2 ? '' : 'wait'}">${e2 ? pxf(e2.px) : '—'}</td><td class="m-hide">${exPx ? pxf(+exPx.toPrecision(8)) : '—'}<div class="sub">${t4(x.exit)}</div></td><td class="l">${kindText(x)}</td><td></td><td></td>`;
-    [x.cUsd, x.cPct] = [tr.children[6], tr.children[7]];
-    rowToggle(tr, x, 8); tb.appendChild(tr);
+    tr.innerHTML = `<td>${d4(x.entry)} ${t4(x.entry)}</td><td>${x.sym}</td><td class="m-hide">${e1 ? pxf(e1.px) : '—'}</td><td class="m-hide ${e2 ? '' : 'wait'}">${e2 ? pxf(e2.px) : '—'}</td><td class="m-hide">${exPx ? pxf(+exPx.toPrecision(8)) : '—'}<div class="sub">${t4(x.exit)}</div></td><td class="l">${kindText(x)}</td><td></td><td></td><td></td><td></td>`;
+    [x.cUsd, x.cPct, x.cMpp, x.cMpu] = [tr.children[6], tr.children[7], tr.children[8], tr.children[9]];
+    rowToggle(tr, x, 10); tb.appendChild(tr);
   }
   const ob = document.querySelector('#tbOpen tbody');
   const op = D.items.filter(x => x.state === 'open');
@@ -369,9 +407,9 @@ function renderStatic() {
   for (const x of op) {
     const e1 = fill(x, 'e1'), e2w = x.orders.filter(o => o.role === 'e2').pop(), st = x.orders.filter(o => o.role === 'stop' && o.lot === 0).pop();
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(e1.px)}<div class="sub">${t4(e1.ms)}</div></td><td class="wait m-hide">${e2w && e2w.event === 'place' ? 'ждёт ' + pxf(e2w.px) : e2w && e2w.event === 'fill' ? pxf(e2w.px) : '—'}</td><td class="m-hide">${pxf(x.price)}</td><td></td><td>${st ? pxf(st.px) : '—'}<div class="sub">${st ? sg((st.px / e1.px - 1) * 100, 1) + ' %' : ''}</div></td>`;
-    x.cPnl = tr.children[5];
-    rowToggle(tr, x, 7); ob.appendChild(tr);
+    tr.innerHTML = `<td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="m-hide">${pxf(e1.px)}<div class="sub">${t4(e1.ms)}</div></td><td class="wait m-hide">${e2w && e2w.event === 'place' ? 'ждёт ' + pxf(e2w.px) : e2w && e2w.event === 'fill' ? pxf(e2w.px) : '—'}</td><td class="m-hide">${pxf(x.price)}</td><td></td><td></td><td></td><td>${st ? pxf(st.px) : '—'}<div class="sub">${st ? sg((st.px / e1.px - 1) * 100, 1) + ' %' : ''}</div></td>`;
+    [x.cPnl, x.cMpp, x.cMpu] = [tr.children[5], tr.children[6], tr.children[7]];
+    rowToggle(tr, x, 9); ob.appendChild(tr);
   }
   document.getElementById('tbSig').innerHTML = op.map(x => `<tr><td>${t4(x.sig)}</td><td>${x.sym}</td><td class="m-hide">${pxf(x.level)}</td><td class="l"><span class="chip in">вход 1-й пачкой</span></td></tr>`).join('');
 }
@@ -388,6 +426,10 @@ else {
   load(true); setInterval(() => load(false), 60e3);
 }
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+if (window.parent !== window) {      // the «Бот» tab of :8090: the frame grows to the full height of this page — the outer page scrolls, the frame does not
+  const fr = (() => { try { return window.frameElement; } catch (e) { return null; } })();
+  if (fr) { document.documentElement.style.overflow = 'hidden'; new ResizeObserver(() => { fr.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 'px'; }).observe(document.body); }
+}
 </script>
 </body>
 </html>

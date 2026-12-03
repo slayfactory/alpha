@@ -229,6 +229,7 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
 .cf-na .cf-k,.cf-na .cf-v{opacity:.6}
 .cf-list summary{cursor:pointer;color:var(--accent)}
 .cf-coins{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mfg);margin-top:4px}
+body.botw .page-version{display:none}
 .page-version{max-width:1400px;margin:24px auto 12px;padding:0 16px;font:11px/1.4 ui-monospace,monospace;color:var(--mfg)}
 </style>
 </head>
@@ -247,7 +248,7 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
   <div class="pane" id="pane-features" hidden><div class="prog" id="features"></div></div>
   <div class="pane" id="pane-config" hidden><div class="prog" id="config"></div></div>
   <div class="pane" id="pane-ctor" hidden><div class="prog" id="ctor"></div></div>
-  <div class="pane" id="pane-bot" hidden><iframe id="botfr" title="Бот" style="width:100%;height:calc(100vh - 64px);border:0;display:block"></iframe></div>      <!-- TK-855: бумажный бот -->
+  <div class="pane" id="pane-bot" hidden><iframe id="botfr" title="Бот" style="width:100%;height:1600px;border:0;display:block" scrolling="no"></iframe></div>      <!-- TK-855: бумажный бот -->
 </div>
 <div id="tip"></div>
 <script id="features-data" type="application/json">/*__FEATURES__*/</script>
@@ -656,6 +657,7 @@ function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
   document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades' || ST.tab === 'ctor');      // «Эквити» — на всю ширину окна (боковые поля те же)
   document.body.classList.toggle('ctorw', ST.tab === 'ctor');      // TK-776 M1
+  document.body.classList.toggle('botw', ST.tab === 'bot');      // TK-855: на вкладке «Бот» нет строки версии
   document.querySelectorAll('#toptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ST.tab));
   if (ST.tab === 'equity') { renderEquity(); loadEqBlocks(); }      // TK-760: блоки — заново при каждом открытии вкладки
   if (ST.tab === 'trades') renderTrades();

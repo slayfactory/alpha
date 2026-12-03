@@ -23,6 +23,7 @@ E8 = 1e8
 NC24 = 190_000
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from position import MARGIN_USD, SCALE  # noqa: E402
+U = 1e6  # size_u → engine $ (notional of the fill at its lot's entry price)
 HIST, PAD_AFTER = 3 * 86_400_000, 6 * 3600_000
 PIV_PAD, HIST_MAX = 12 * 3600_000, 10 * 86_400_000  # history reaches back to the main level's first pivot − 12 h, at most 10 days
 LV_TF = 30 * 60_000  # level timeframe: pivot bars of `members` are 30-min bars from t0
@@ -111,6 +112,45 @@ def last_price(tree, sym, snap):
     return float(px), int(t)
 
 
+def path_ext(tree, sym, ods, a, b):
+    """МПП / МПУ (max potential profit / loss) of a short trade: the best and the worst P&L of the position on every aggTrade a ≤ t ≤ b —
+    realised part of the lots already exited + open lots marked at the trade price (1 − p / entry); lot sizes as filled (`size_u`), no fees.
+    $ at the 1 500 $ position (× SCALE). `ods` — the trade's fills, absolute ms, with `lot`, `role`, `px`, `size`."""
+    fills = sorted((o for o in ods if o["event"] == "fill"), key=lambda o: o["ms"])
+    st = {"ent": {}, "rem": {}, "real": 0.0, "hi": 0.0, "lo": 0.0, "i": 0}
+
+    def mark(p):
+        v = st["real"] + sum(q * (1 - p / st["ent"][k]) for k, q in st["rem"].items() if q > 0)
+        st["hi"], st["lo"] = max(st["hi"], v), min(st["lo"], v)
+
+    def apply(upto, p):
+        while st["i"] < len(fills) and fills[st["i"]]["ms"] <= upto:
+            f = fills[st["i"]]
+            st["i"] += 1
+            if f["role"] in ("e1", "e2"):
+                st["ent"][f["lot"]], st["rem"][f["lot"]] = f["px"], st["rem"].get(f["lot"], 0) + f["size"]
+            elif f["lot"] in st["ent"]:
+                q = min(f["size"], st["rem"][f["lot"]])
+                st["real"] += q * (1 - f["px"] / st["ent"][f["lot"]])
+                st["rem"][f["lot"]] -= q
+            mark(f["px"] if p is None else p)      # the exit fill itself is a point of the path (its price, the open lots at the last trade)
+    d, last = a - a % 86_400_000, None
+    while d <= b:
+        src = day_cat(tree, sym, day_of(d))
+        d += 86_400_000
+        if not src:
+            continue
+        z = subprocess.run(f"{src} | awk -F, -v a={a} -v b={b} '$6>=a && $6<=b {{print $6, $2}}'", shell=True, capture_output=True, text=True)
+        for ln in z.stdout.splitlines():
+            t, p = ln.split()
+            t, last = int(t), float(p)
+            apply(t, last)
+            mark(last)
+    apply(b, last)      # fills after the last trade inside the window (the exit fill comes a few ms after its trigger trade)
+    hi, lo = st["hi"], st["lo"]
+    return round(hi * SCALE, 2), round(lo * SCALE, 2)
+
+
 def main(full, cut, tree, t0, lo, snap_s, top="14"):
     base, lo_ms, snap = utc_ms(t0), utc_ms(lo), utc_ms(snap_s)
     lv_full = read_levels(os.path.join(full, "short-levels.csv"), base, snap)
@@ -123,6 +163,8 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         if r["role"] == "main_pierce":
             lvl[(r["sym"], r["sig_ms"])] = (int(r["px_e8"]) / E8, int(r["level"]))
     items = []
+    ext_p = os.path.join(tree, "state", "mpp-mpu.json")      # МПП / МПУ of closed trades — computed once
+    ext = json.load(open(ext_p)) if os.path.exists(ext_p) else {}
     for r in csv.DictReader(open(os.path.join(full, "short-trades.csv"))):
         sig, ent, ex = (base + int(r[k]) for k in ("sig_ms", "entry_ms", "exit_ms"))
         if ent < lo_ms or ent >= snap:
@@ -130,7 +172,7 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         k = (r["sym"], r["sig_ms"])
         state = "closed" if ex < snap and r["kind"] != "forced" else "open"      # forced = the position open at the data end (paper bot)
         ods = [{"role": o["role"], "lot": int(o["lot"]), "event": o["event"], "ms": base + int(o["ms"]), "px": int(o["px_e8"]) / E8,
-                "share_pm": int(o["share_pm"])} for o in orders.get(k, [])]
+                "share_pm": int(o["share_pm"]), "size": int(o["size_u"]) / U} for o in orders.get(k, [])]
         if state == "open":
             ods = [o for o in ods if o["ms"] < snap]
         end = min(ex + PAD_AFTER, snap) if state == "closed" else snap
@@ -140,12 +182,21 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         it = {"state": state, "sym": r["sym"], "level": lp, "level_no": li, "sig": sig, "entry": ent, "exit": ex if state == "closed" else None,
               "kind": r["kind"] if state == "closed" else None, "orders": ods, "bars": bars(tree, r["sym"], h0, end),
               "levels": lv_in(lvs, r["sym"], h0, end)}
+        ck = f'{r["sym"]}|{r["sig_ms"]}'
+        if state == "closed" and ck in ext:
+            it["mpp3"], it["mpu3"] = ext[ck]
+        else:
+            it["mpp3"], it["mpu3"] = ext[ck] = path_ext(tree, r["sym"], ods, ent, ex if state == "closed" else snap)
+            if state == "open":
+                del ext[ck]
         if state == "open":
             it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
         else:
             it["usd3"] = round(float(r["net"]) * SCALE, 2)      # $ at the 1 500 $ position, fees and funding included (as tk855_mock_data.py)
             it["pct"] = round(it["usd3"] / MARGIN_USD * 100, 2)
         items.append(it)
+    if os.path.isdir(os.path.dirname(ext_p)):
+        json.dump(ext, open(ext_p, "w"))
     w = list(csv.DictReader(open(os.path.join(cut, "short-watch.csv"))))
     for x in w:
         x["px"], x["close"] = int(x["px_e8"]) / E8, int(x["close_e8"]) / E8
@@ -153,6 +204,8 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         x["to_zone"] = (x["close"] / x["zone"] - 1) * 100 if x["zone"] else None
         x["to_level"] = (x["close"] / x["px"] - 1) * 100
     # all watched levels with a zone bound; the coins passing the activity filter (the bot can trade them) first, then by the distance to the zone
+    # short only: a live level is below the price (the price has to come down to it); a level at or above the close is pierced — not shown
+    w = [x for x in w if x["close"] > x["px"]]
     near = sorted((x for x in w if x["to_zone"] is not None), key=lambda x: abs(x["to_zone"]))
     smin = snap - snap % 60_000
     nc = {}

@@ -1,6 +1,8 @@
 // TK-855: click test of the live «Бот» tab of :8090 (Sofia): node tk855_bot_tab_test.js <page url> <png>; PW = playwright-core path, CHROME = browser.
 // Checks: the tab exists and opens bot.html in its frame, the bot's data is loaded (snapshot ≤ 10 min old), tables filled, a row opens a canvas chart,
-// no JS errors. One screenshot at 1920 with the first watched chart open.
+// no JS errors. v2 (owner 04.12): no inner scroll (the frame is as tall as its page, no block scrolls), no version line on the tab, watched = only
+// levels below the price with «↓» distances, tiles = sums of the closed-trades table (at two position / leverage settings), МПП / МПУ columns filled.
+// One screenshot at 1920 with the first watched chart open.
 const pw = require(process.env.PW);
 const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 1; } else console.log('ok ' + m); };
 (async () => {
@@ -16,6 +18,35 @@ const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 
   console.log(JSON.stringify(s));
   ok(Date.now() - s.snap < 10 * 60e3, `data fresh: snapshot ${new Date(s.snap).toISOString()}`);
   ok(s.closed > 0 && s.watch > 0, `closed ${s.closed}, open ${s.open}, watched ${s.watch} (active coins ${s.active})`);
+  const sc = await fr.evaluate(() => {
+    const de = document.documentElement, fe = window.frameElement, bad = [];
+    for (const e of document.querySelectorAll('body *')) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1) bad.push(e.className || e.tagName); }
+    return {fh: fe.getBoundingClientRect().height, bh: document.body.getBoundingClientRect().height, inner: de.scrollHeight - de.clientHeight, bad};
+  });
+  ok(Math.abs(sc.fh - sc.bh) <= 2 && sc.inner <= 1 && sc.bad.length === 0, `no inner scroll: frame ${sc.fh} px = page ${sc.bh} px, frame overflow ${sc.inner}, scrolling blocks [${sc.bad}]`);
+  ok(await p.evaluate(() => { const v = document.getElementById('page-version'); return !v || getComputedStyle(v).display === 'none'; }), 'no version / engine line on the tab');
+  const w = await fr.evaluate(() => ({n: D.watched.length, above: D.watched.filter(x => !(x.close > x.level)).length, rows: document.querySelectorAll('#tbWatch tr.row').length,
+    cells: [...document.querySelectorAll('#tbWatch tr.row')].map(r => [r.children[3].textContent, r.children[4].textContent, r.children[4].querySelector('[title]')?.title || ''])}));
+  ok(w.above === 0 && w.rows === w.n && w.cells.every(([z, l, t]) => (z.startsWith('↓') || /зоне|позиции/.test(z)) && l.startsWith('↓') && t.startsWith('цена должна опуститься на')), `watched: ${w.rows} rows, all levels below the price, distances «↓», tooltip «цена должна опуститься на …»`);
+  for (const [m, lev] of [[500, 3], [1000, 5]]) {
+    const t = await fr.evaluate(async ([m, lev]) => {
+      const i = document.getElementById('inM'); i.value = m; i.dispatchEvent(new Event('input'));
+      const l = document.getElementById('inL'); l.value = lev; l.dispatchEvent(new Event('change'));
+      const num = q => parseFloat(q.replace(/\s/g, '').replace('−', '-').replace(',', '.'));
+      const rows = [...document.querySelectorAll('#tbClosed tbody tr.row')], usd = rows.map(r => num(r.children[6].textContent)), pct = rows.map(r => num(r.children[7].textContent));
+      const kinds = rows.map(r => r.children[5].textContent), sm = a => a.reduce((x, y) => x + y, 0);
+      const win = usd.filter((u, i) => u > 0 && kinds[i] !== 'стоп'), loss = usd.filter((u, i) => u < 0 || kinds[i] === 'стоп');
+      return {sum: sm(usd), sp: sm(pct), n: rows.length, w: win.length, l: loss.length, aw: sm(win) / win.length, al: sm(loss) / loss.length,
+        tPnl: num(document.getElementById('tPnl').textContent), tPnlP: num(document.getElementById('tPnlP').textContent), tWr: document.getElementById('tWrS').textContent,
+        tRr: num(document.getElementById('tRr').textContent), tRrS: document.getElementById('tRrS').textContent, mf: [...document.querySelectorAll('#tbClosed tbody tr.row')].every(r => /\$/.test(r.children[8].textContent) && /\$/.test(r.children[9].textContent)),
+        sh: document.getElementById('tShT').title, shv: document.getElementById('tSh').textContent};
+    }, [m, lev]);
+    console.log(JSON.stringify(t));
+    ok(Math.abs(t.tPnl - t.sum) < 0.015 * t.n && Math.abs(t.tPnlP - t.sp) < 0.15, `${m} $ × ${lev}: tile P&L ${t.tPnl} $ / ${t.tPnlP} % = table sum ${t.sum.toFixed(2)} $ / ${t.sp.toFixed(1)} %`);
+    ok(t.tWr.includes(`${t.w} из ${t.n}`) && Math.abs(t.tRr - t.aw / Math.abs(t.al)) < 0.02 && t.tRrS.includes(`минус ${t.l}`), `win rate ${t.tWr}; R:R ${t.tRr} = ${(t.aw / Math.abs(t.al)).toFixed(2)} (wins ${t.w}, losses ${t.l})`);
+    ok(t.mf && (t.n >= 30 || t.sh.startsWith('мало сделок: ' + t.n)), `МПП / МПУ cells filled; Sharpe ${t.shv}, tooltip «${t.sh.slice(0, 20)}…»`);
+  }
+  await fr.evaluate(() => { const i = document.getElementById('inM'); i.value = 500; i.dispatchEvent(new Event('input')); const l = document.getElementById('inL'); l.value = 3; l.dispatchEvent(new Event('change')); });
   await fr.click('#tbWatch tr.row >> nth=0');
   ok((await fr.$$('#tbWatch tr.det .lw canvas')).length > 0, 'a watched row opens a chart');
   await fr.$eval('#tbWatch tr.det', e => e.scrollIntoView({block: 'center'}));
