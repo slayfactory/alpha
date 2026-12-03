@@ -1210,6 +1210,32 @@
       "unit": ""
     },
     {
+      "allowed": "0 выкл. | e2 < e1b < e; ew>0, e2>0, ev=0; не с jw, mk, ek, xb, e1t, gk, pl, e2x",
+      "block": "lot_thirds",
+      "def": 0.0,
+      "field": "exit.e1b_pm",
+      "key": "e1b",
+      "note": "первая пачка частями: вторая часть у уровня",
+      "off": 0.0,
+      "section": "Вход",
+      "tip": "Первая пачка: вторая часть, когда цена ближе, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "0 выкл. | e2 < e1c < e1b; e1b>0",
+      "block": "lot_thirds",
+      "def": 0.0,
+      "field": "exit.e1c_pm",
+      "key": "e1c",
+      "note": "первая пачка частями: третья часть у уровня",
+      "off": 0.0,
+      "section": "Вход",
+      "tip": "Первая пачка: третья часть, когда цена ближе, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
       "allowed": "0 выкл. | ≤ 10 %; pl>0",
       "block": "first_lot",
       "def": 0.0,
@@ -3054,6 +3080,46 @@
         }
       ],
       "title": "Вход по ленте"
+    },
+    "ent.thirds": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "e1b",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "e1c",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход · первая пачка частями"
     },
     "exec": {
       "group": "Портфель",
