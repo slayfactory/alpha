@@ -222,7 +222,8 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
                         "level_no": int(x["level"]), "set": base + int(x["set_min"]) * 60_000, "last": base + int(x["last_min"]) * 60_000,
                         "to_zone": round(x["to_zone"], 3), "to_level": round(x["to_level"], 3), "nc24": n, "active": n >= NC24,
                         "bars": bars(tree, x["sym"], h0, snap), "levels": lv_in(lv_cut, x["sym"], h0, snap)})
-    json.dump({"snapshot": snap, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "checked": checked, "checked_active": n_act, "items": items, "watched": watched},
+    coins = int(os.environ.get("BOT_COINS", "0")) or None      # the paper bot passes its universe size (the page's «Монет»)
+    json.dump({"snapshot": snap, "coins": coins, "watch_total": len(w), "watch_coins": len({x["sym"] for x in w}), "checked": checked, "checked_active": n_act, "items": items, "watched": watched},
               sys.stdout, separators=(",", ":"))
 
 

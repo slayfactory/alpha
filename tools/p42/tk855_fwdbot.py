@@ -6,13 +6,17 @@
 3. 1m bars of the days after the forward tree — Binance REST `fapi/v1/klines`, closed minutes only → `klines/<SYM>/<day>.csv`; `breakout convert`;
 4. the same engine (`breakout tick`, line f190 of `/data/tk855/keep/variants.txt`, graph 0221, `P42_WATCH=1 P42_LEVELS=1`, `--keep-orders`);
 5. page data `/data/pages/ml/data/bot/bot.json` (tk855_mock2.py: closed trades since 25.11, the open position, watched levels, 1m bars, levels).
-A cycle is skipped when another `breakout tick` runs on srv. The collector's lost ids are not backfilled (the next-day archive zip replaces the day).
+One engine on srv at a time: the bot's convert + tick run under the shared lock `/data/p42-engine.lock` (flock; `tk803_day.sh`, `tk855_g1.sh` wait on it);
+a cycle is skipped while the lock is held or another `breakout tick` runs. The collector's lost ids are not backfilled (the next-day archive zip replaces the day).
+Day rollover: on a new UTC day the previous day is first finished up to 24:00 (its collector shards, until 10 min after midnight), then today.
+The archive files of a day (aggTrades zips, klines `<day>.csv`) replace the bot's own files of that day.
 
   python3 tk855_fwdbot.py loop | cycle
 """
 from __future__ import annotations
 
 import datetime
+import fcntl
 import glob
 import json
 import os
@@ -32,6 +36,7 @@ BIN = os.environ.get("BOT_BIN", "/data/tk855/bin/alpha-live.417ab984")
 VARIANTS, GRAPH = "/data/tk855/keep/variants.txt", "/data/p42-review/fx300rk-jw33-0221/graph.json"
 T0, LO = "2026-11-05", "2026-11-25"
 OUT = "/data/pages/ml/data/bot/bot.json"
+LOCK = "/data/p42-engine.lock"      # shared with tk803_day.sh / tk855_g1.sh: one engine at a time
 DAY = 86_400_000
 AGG_HDR = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n"
 KL_HDR = "open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore\n"
@@ -59,7 +64,8 @@ def fwd_tree():
 
 
 def link_tree(src, syms):
-    """ROOT/tree/{aggtrades,klines}/<SYM>/ — links to the forward tree's files (own .csv of later days stay)."""
+    """ROOT/tree/{aggtrades,klines}/<SYM>/ — links to the forward tree's files; an archive file replaces the bot's own file of that day
+    (klines: the same name `<day>.csv`; aggTrades: the zip replaces `<SYM>-aggTrades-<day>.csv`)."""
     for kind in ("aggtrades", "klines"):
         for s in syms:
             a, b = os.path.join(src, kind, s), os.path.join(ROOT, "tree", kind, s)
@@ -68,6 +74,8 @@ def link_tree(src, syms):
                 continue
             for f in os.listdir(a):
                 t = os.path.join(b, f)
+                if os.path.lexists(t) and not os.path.islink(t):      # own REST klines of a day the archive now has
+                    os.remove(t)
                 if not os.path.lexists(t):
                     os.symlink(os.path.realpath(os.path.join(a, f)), t)
                     # the archive zip of a day replaces the bot's own .csv of that day
@@ -79,6 +87,8 @@ def follow(day, cut, syms):
     """Append the collector's aggTrades of `day` with transact_time < cut to the tree's .csv files (incremental)."""
     st_p = os.path.join(ROOT, "state", f"follow-{day}.json")
     st = json.load(open(st_p)) if os.path.exists(st_p) else {"files": {}, "last": {}}
+    if st.get("done"):
+        return 0
     want, d0, n = set(syms), day_ms(day), 0
     outs = {}
 
@@ -123,6 +133,8 @@ def follow(day, cut, syms):
         fs.update(off=off, ns=ns, a=la, l=ll)
     for o in outs.values():
         o.close()
+    if time.time() * 1000 >= d0 + DAY + 600_000:      # a past day, 10 min after its end: the collector has closed its shards — never read again
+        st["done"] = True
     tmp = st_p + ".tmp"
     json.dump(st, open(tmp, "w"))
     os.replace(tmp, st_p)
@@ -183,6 +195,17 @@ def busy():
     return bool(r.stdout.strip())
 
 
+def engine_lock():
+    """The shared engine lock, non-blocking: the open file (held until closed) or None when another engine holds it."""
+    f = open(LOCK, "a")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return f
+    except OSError:
+        f.close()
+        return None
+
+
 def cycle():
     now = int(time.time() * 1000)
     cut = now - now % 60_000
@@ -190,15 +213,30 @@ def cycle():
     link_tree(src, syms)
     days = [day_of(m) for m in range(day_ms(last_arch) + DAY, cut, DAY)]
     t = time.time()
-    n = follow(day_of(cut), cut, syms)
+    today, prev = day_of(cut), day_of(cut - DAY)
+    if prev > last_arch:      # finish the previous day up to 24:00 first (no-op once done; an archive day is never followed)
+        n = follow(prev, min(cut, day_ms(today)), syms)
+        if n:
+            log(f"trades {prev} +{n} (previous day)")
+    n = follow(today, cut, syms)
     log(f"trades +{n} ({time.time() - t:.0f} s)")
     t = time.time()
     with ThreadPoolExecutor(8) as ex:
         nb = sum(ex.map(lambda a: klines(*a), [(s, d, cut) for d in days for s in syms]))
     log(f"bars +{nb} days {days} ({time.time() - t:.0f} s, weight {WEIGHT[0]})")
-    if busy():
+    lk = engine_lock()
+    if lk is None or busy():
         log("another engine runs — cycle skipped")
+        if lk:
+            lk.close()
         return
+    try:
+        engine(cut, syms)
+    finally:
+        lk.close()
+
+
+def engine(cut, syms):
     t = time.time()
     env = dict(os.environ, P42_T0=T0, P42_SIDES="short", P42_WATCH="1", P42_LEVELS="1")      # convert needs P42_T0 too (else a short default window)
     subprocess.run([BIN, "breakout", "convert", "--src", f"{ROOT}/tree/klines", "--out", f"{ROOT}/cache", "--threads", "2"], check=True, env=env,
@@ -219,8 +257,9 @@ def cycle():
     t = time.time()
     snap = datetime.datetime.fromtimestamp(cut / 1000, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT + ".tmp", "w") as f:
-        subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190", f"{ROOT}/run/f190", ROOT, T0, LO, snap, "8"], stdout=f, check=True)
+    with open(OUT + ".tmp", "w") as f:      # BOT_COINS — the number of coins the bot follows (the page's «Монет»)
+        subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190", f"{ROOT}/run/f190", ROOT, T0, LO, snap, "8"], stdout=f, check=True,
+                       env=dict(os.environ, BOT_COINS=str(len(syms))))
     os.replace(OUT + ".tmp", OUT)
     log(f"page data {snap} ({time.time() - t:.0f} s)")
 

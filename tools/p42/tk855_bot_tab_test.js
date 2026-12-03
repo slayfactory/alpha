@@ -3,6 +3,8 @@
 // no JS errors. v2 (owner 04.12): no inner scroll (the frame is as tall as its page, no block scrolls), no version line on the tab, watched = only
 // levels below the price with «↓» distances, tiles = sums of the closed-trades table (at two position / leverage settings), МПП / МПУ columns filled.
 // One screenshot at 1920 with the first watched chart open.
+// v3 (verifier 04.12): the status reads the data age (green «Работает», «Возраст данных N мин», «Монет» from the data); argv[4] = a copy of bot.html
+// whose bot.json snapshot is 30+ min old → red «Данные устарели: N мин» (1920 and 375, no JS errors on load).
 const pw = require(process.env.PW);
 const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 1; } else console.log('ok ' + m); };
 (async () => {
@@ -17,6 +19,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 
     watch: D.watched.length, active: D.checked_active, clock: document.querySelector('.clock').textContent}));
   console.log(JSON.stringify(s));
   ok(Date.now() - s.snap < 10 * 60e3, `data fresh: snapshot ${new Date(s.snap).toISOString()}`);
+  const st = await fr.evaluate(() => ({txt: document.querySelector('.st-main').textContent, red: document.querySelector('.status').classList.contains('stale'),
+    age: document.getElementById('dataAge').textContent, coins: document.getElementById('coins').textContent, dc: D.coins}));
+  ok(!st.red && st.txt === 'Работает · без ордеров' && /^\d+ мин$/.test(st.age) && st.coins === String(st.dc) && st.dc > 0, `status green «${st.txt}», age ${st.age}, coins ${st.coins} (data ${st.dc})`);
   ok(s.closed > 0 && s.watch > 0, `closed ${s.closed}, open ${s.open}, watched ${s.watch} (active coins ${s.active})`);
   const sc = await fr.evaluate(() => {
     const de = document.documentElement, fe = window.frameElement, bad = [];
@@ -53,5 +58,18 @@ const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 
   await p.waitForTimeout(300);
   await p.screenshot({path: process.argv[3]});
   ok(errs.length === 0, 'no JS errors ' + errs.join(' | '));
+  if (process.argv[4]) {
+    for (const [w, h] of [[1920, 1080], [375, 812]]) {
+      const q = await b.newPage({viewport: {width: w, height: h}}); const e2 = []; q.on('pageerror', e => e2.push(String(e)));
+      await q.goto(process.argv[4], {waitUntil: 'networkidle'});
+      await q.waitForFunction(() => typeof D !== 'undefined' && D, null, {timeout: 30000});
+      const r = await q.evaluate(() => ({txt: document.querySelector('.st-main').textContent, red: document.querySelector('.status').classList.contains('stale'),
+        dot: getComputedStyle(document.querySelector('.dot')).backgroundColor, age: Math.floor((Date.now() - D.snapshot) / 60e3)}));
+      ok(r.red && /^Данные устарели: \d+ мин$/.test(r.txt) && Math.abs(parseInt(r.txt.split(': ')[1]) - r.age) <= 1 && r.age >= 30 && r.dot === 'rgb(239, 68, 68)', `${w}: stale copy → «${r.txt}», dot ${r.dot}`);
+      ok(e2.length === 0, `${w}: no JS errors on load ` + e2.join(' | '));
+      if (w === 375) await q.screenshot({path: process.argv[3].replace('.png', '-stale-375.png')});
+      await q.close();
+    }
+  }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
