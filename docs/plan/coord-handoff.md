@@ -355,3 +355,5 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 
 - The Russian original of the section 02.12 13:15–14:45 and the sections 01.12 16:30 … 02.12 12:55 — [[docs/archive/plan/coord-handoff-2026-12-02.md]].
 - Sections of 01.12 before 16:30 and everything earlier (28.11–01.12) — [[docs/archive/plan/coord-handoff-2026-11.md]] (TK-820).
+
+- OWNER 04.12 ~04:10: «верстка скачет … надо было обновить периоды и мпп с мпу куда нахуй все поменялось» → TK-856 told: redeploy pre-branch «Сделки», add ONLY base run + МПП/МПУ. Check after /clear.
