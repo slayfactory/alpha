@@ -2,6 +2,8 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 ~23:25 — TK-852 LAUNCHED: `thr_dm6sye2vvr` «исп · TK-852 · lot1-thirds · v1» (owner «ну прогони»; brief `brief-tk852-exec.md`, files own prereg). Pending verifiers: TK-850, TK-851.
+
 ## 03.12 ~23:20 — owner idea: lot 1 split in thirds 0,30 / 0,25 / 0,20
 
 OWNER (verbatim): «а что если пачку делить надвое, одну на 0.3, другую на 0.25, третью на 0.2? натрое делить пачку первую. как тебе?» — answered: expectation ≈ average of the three single-e lines (≈ +239 $ lev 1 vs +229), smoother, not a boost; TK-808 ladder (L-576, `gk gs gp`) lost because steps were far apart; here steps 0,05 % apart. NEXT after /clear (owner direction → launch): check whether ladder keys can place 3 steps at 0,30/0,25/0,20 (else a key), prereg, one run vs base; together with verifiers TK-850, TK-851.
