@@ -2,6 +2,14 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~04:00 — HANDOFF at 260k (coordinator /clear)
+
+- TK-857 stop grid MERGED (LAND, tag pushed, L-697 correction of L-696): 4 % flat zone, nothing beats it; owner told preliminary — after /clear tell the final in 3 lines (lev 3: 3,5 % +711 noise, 4,5 % −68 arithmetic, 17 stops real losers; 4 % = coordinator cap below owner's 5 % ban В-171; next idea dynamic stop).
+- TK-855 bot: re-verifier `thr_tdyab2ctev` RUNNING on @ e83a5c097 (brief `brief-tk855-rev2.md`) → on LAND merge branch `bb/design-and-plan-for-fwd-bot-page-thr_2rh5hrbrfs`, tag, stop `thr_2rh5hrbrfs`. Bot live http://5.231.25.224:8090/#bot (`p42-fwdbot`).
+- TK-856 «Сделки»: READY FOR VERDICT @ 4a1066568 (branch `bb/update-trades-app-with-mpp-mpu-and-data-thr_c2cnehvq4y`, executor `thr_c2cnehvq4y`, branched from TK-855 @ 8fce7b961 → merge AFTER TK-855): 431 trades 01.01–03.12, +656,47 $ (lev?), МПП/МПУ with fees, live days marked, 10-min timer. DEFECT to fix before/with verifier: «Base rows have no chart and don't open» — owner wants charts on every trade. NEXT: send fix to executor, then verifier (sample `brief-tk855-rev.md`), merge, tell owner.
+- Owner mood: angry at mockup rounds and questions — build, don't ask; answers in $ lev 3.
+- Threads alive: thr_tdyab2ctev (verifier), thr_c2cnehvq4y (idle exec), thr_2rh5hrbrfs (idle exec).
+
 ## 04.12 ~03:25 — OWNER: «почему у нас стоп 4% вообще» + «в сделки добавь мпп мпу и обнови период, с 1 января по последний день. по замороженной страте которая в боте». RUNNING: TK-856 `thr_c2cnehvq4y` («Сделки»: base 01.01→last day, МПП/МПУ, auto-extend; branch from TK-855 @ 8fce7b961; brief `brief-tk856-exec.md`); TK-857 `thr_dcnfgtwd9s` (stop grid s 3/3,5/4,5/5/6/8 vs 4, prereg Holm 6; brief `brief-tk857-exec.md`). Verifier TK-855 `thr_e7zt7dy48w` running. 4 % origin: graph 0221 block stop.entry, never titrated on В-254 (В-160 says titrate).
 
 ## 04.12 ~03:10 — BOT LIVE: `p42-fwdbot` on srv (paper, every 5 min, same engine), tab http://5.231.25.224:8090/#bot; branch @ 8fce7b961 NOT merged; gate G1 PASS (24 hourly cuts 02.12 + in-trade). Owner fixes done: no inner scroll, no version line, short-only levels while alive, tiles P&L / win rate / R:R / Sharpe, МПП / МПУ. Owner was angry at mockup rounds («может еще раз 5 картинки порисуем?») — memory updated. Verifier `thr_e7zt7dy48w` running (brief `brief-tk855-rev.md`). Left: 03.12 gate, dead-level by engine, collector lost trades refill, funding refresh job.
