@@ -374,7 +374,7 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
         {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * STAKE} /> : null}
-        <Metrics pnl={x.pnl} mt={mt} />
+        <Metrics pnl={x.pnl} mt={mt} mfe={x.mfe} mae={x.mae} />
         {mins ? <Review dg={mins.dg} /> : null}
       </CardContent>
     </Card>

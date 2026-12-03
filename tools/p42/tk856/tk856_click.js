@@ -56,6 +56,9 @@ const LIVE_TIP = 'день без архива, заменится архиво�
   await p.click('[data-trt] tbody tr:nth-child(3)');
   await p.waitForSelector('#tr-detail canvas', {timeout: 20000});
   ok(true, 'base row opens its chart (canvas)');
+  const tl = await p.$$eval('#tr-detail [data-f="mpp"] [data-v="1"], #tr-detail [data-f="mpu"] [data-v="1"]', e => e.map(z => z.innerText));
+  const r3 = await p.$eval('[data-trt] tbody tr:nth-child(3)', tr => [tr.querySelector('[data-f="mfe"]').innerText, tr.querySelector('[data-f="mae"]').innerText]);
+  ok(tl.length === 2 && val(tl[0]) === val(r3[0]) && val(tl[1]) === val(r3[1]), `chart tiles МПП / МПУ ${tl.join(' / ')} = table ${r3.join(' / ')}`);
   await p.waitForTimeout(800);
   await p.screenshot({path: process.argv[3] + '-base.png'});
   const x1 = await p.$$eval('[data-trt] thead th', ths => ths.map(t => Math.round(t.getBoundingClientRect().x)));
