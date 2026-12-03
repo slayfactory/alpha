@@ -36,6 +36,7 @@ BIN = os.environ.get("BOT_BIN", "/data/tk855/bin/alpha-live.417ab984")
 VARIANTS, GRAPH = "/data/tk855/keep/variants.txt", "/data/p42-review/fx300rk-jw33-0221/graph.json"
 T0, LO = "2026-11-05", "2026-11-25"
 OUT = "/data/pages/ml/data/bot/bot.json"
+HB = os.path.join(os.path.dirname(OUT), "status.json")      # heartbeat for the page: {"hb": ms, "last": ok | skipped | failed, "last_ms": ms}
 LOCK = "/data/p42-engine.lock"      # shared with tk803_day.sh / tk855_g1.sh: one engine at a time
 DAY = 86_400_000
 AGG_HDR = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n"
@@ -206,7 +207,25 @@ def engine_lock():
         return None
 
 
+def beat(last=None):
+    """Heartbeat (cycle start and end); `last` = the outcome of the cycle that just ended (kept from the previous one on a start beat)."""
+    st = {}
+    try:
+        st = json.load(open(HB))
+    except (OSError, ValueError):
+        pass
+    now = int(time.time() * 1000)
+    st["hb"] = now
+    if last:
+        st["last"], st["last_ms"] = last, now
+    os.makedirs(os.path.dirname(HB), exist_ok=True)
+    with open(HB + ".tmp", "w") as f:
+        json.dump(st, f)
+    os.replace(HB + ".tmp", HB)
+
+
 def cycle():
+    beat()
     now = int(time.time() * 1000)
     cut = now - now % 60_000
     src, syms, last_arch = fwd_tree()
@@ -229,11 +248,13 @@ def cycle():
         log("another engine runs — cycle skipped")
         if lk:
             lk.close()
+        beat("skipped")
         return
     try:
-        engine(cut, syms)
+        ok = engine(cut, syms)
     finally:
         lk.close()
+    beat("ok" if ok else "failed")
 
 
 def engine(cut, syms):
@@ -248,7 +269,7 @@ def engine(cut, syms):
                        env=env, stdout=open(f"{ROOT}/run.log", "w"), stderr=subprocess.STDOUT)
     if r.returncode:
         log("engine failed — see run.log")
-        return
+        return False
     subprocess.run(["rm", "-rf", f"{ROOT}/run.old"])
     if os.path.exists(f"{ROOT}/run"):
         os.rename(f"{ROOT}/run", f"{ROOT}/run.old")
@@ -262,6 +283,7 @@ def engine(cut, syms):
                        env=dict(os.environ, BOT_COINS=str(len(syms))))
     os.replace(OUT + ".tmp", OUT)
     log(f"page data {snap} ({time.time() - t:.0f} s)")
+    return True
 
 
 def main(cmd):
@@ -274,6 +296,10 @@ def main(cmd):
             cycle()
         except Exception as e:  # noqa: BLE001
             log("cycle failed:", repr(e))
+            try:
+                beat("failed")
+            except OSError:
+                pass
         time.sleep(max(10, 300 - (time.time() - t)))
 
 
