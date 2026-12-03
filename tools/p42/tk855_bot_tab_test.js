@@ -5,6 +5,8 @@
 // One screenshot at 1920 with the first watched chart open.
 // v3 (verifier 04.12): the status reads the data age (green «Работает», «Возраст данных N мин», «Монет» from the data); argv[4] = a copy of bot.html
 // whose bot.json snapshot is 30+ min old → red «Данные устарели: N мин» (1920 and 375, no JS errors on load).
+// v4 (coordinator 04.12): argv[4] copy also has status.json with a 30+ min old heartbeat (red); argv[5] = a copy with old data but a fresh heartbeat
+// and last = skipped → amber «Пропущен цикл: идёт другой прогон», not red.
 const pw = require(process.env.PW);
 const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 1; } else console.log('ok ' + m); };
 (async () => {
@@ -21,7 +23,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 
   ok(Date.now() - s.snap < 10 * 60e3, `data fresh: snapshot ${new Date(s.snap).toISOString()}`);
   const st = await fr.evaluate(() => ({txt: document.querySelector('.st-main').textContent, red: document.querySelector('.status').classList.contains('stale'),
     age: document.getElementById('dataAge').textContent, coins: document.getElementById('coins').textContent, dc: D.coins}));
-  ok(!st.red && st.txt === 'Работает · без ордеров' && /^\d+ мин$/.test(st.age) && st.coins === String(st.dc) && st.dc > 0, `status green «${st.txt}», age ${st.age}, coins ${st.coins} (data ${st.dc})`);
+  ok(!st.red && /^(Работает · без ордеров|Пропущен цикл: идёт другой прогон)$/.test(st.txt) && /^\d+ мин$/.test(st.age) && st.coins === String(st.dc) && st.dc > 0, `status green «${st.txt}», age ${st.age}, coins ${st.coins} (data ${st.dc})`);
   ok(s.closed > 0 && s.watch > 0, `closed ${s.closed}, open ${s.open}, watched ${s.watch} (active coins ${s.active})`);
   const sc = await fr.evaluate(() => {
     const de = document.documentElement, fe = window.frameElement, bad = [];
@@ -70,6 +72,16 @@ const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 
       if (w === 375) await q.screenshot({path: process.argv[3].replace('.png', '-stale-375.png')});
       await q.close();
     }
+  }
+  if (process.argv[5]) {
+    const q = await b.newPage({viewport: {width: 1920, height: 1080}}); const e3 = []; q.on('pageerror', e => e3.push(String(e)));
+    await q.goto(process.argv[5], {waitUntil: 'networkidle'});
+    await q.waitForFunction(() => typeof D !== 'undefined' && D && HB, null, {timeout: 30000});
+    const r = await q.evaluate(() => ({txt: document.querySelector('.st-main').textContent, red: document.querySelector('.status').classList.contains('stale'),
+      dot: getComputedStyle(document.querySelector('.dot')).backgroundColor, age: document.getElementById('dataAge').textContent}));
+    ok(!r.red && r.txt === 'Пропущен цикл: идёт другой прогон' && r.dot === 'rgb(245, 158, 11)', `skipped copy (data age ${r.age}, fresh heartbeat) → amber «${r.txt}», dot ${r.dot}`);
+    ok(e3.length === 0, 'skipped copy: no JS errors ' + e3.join(' | '));
+    await q.close();
   }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

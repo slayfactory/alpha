@@ -20,7 +20,7 @@ day = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(
 cmd = ("systemd-run --unit=tk803-day-%s --wait --collect -p Nice=10 -p CPUQuota=600%% -p MemoryMax=40G "
        "bash /data/p42-tk803/code/tk803_day.sh %s >/dev/null 2>&1; echo rc=$?; tail -n 1 /data/p42-tk803/day.log; "
        "echo ---; head -c 1800 /data/p42-tk803/report-latest.md") % (day, day)
-r = subprocess.run(SSH + [cmd], capture_output=True, text=True, encoding="utf-8", timeout=840)
+r = subprocess.run(SSH + [cmd], capture_output=True, text=True, encoding="utf-8", timeout=1800)      # 30 min: the day run waits on the engine lock (the paper bot's pass)
 out = r.stdout or ""
 head = out.split("---", 1)[0]
 sys.stdout.reconfigure(encoding="utf-8")
