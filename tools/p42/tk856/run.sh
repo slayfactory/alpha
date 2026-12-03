@@ -30,7 +30,7 @@ live_copy() { flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $R
 if [ -s "$ROOT/base-$D.json" ] && [ -s /data/pages/ml/data/trades-base/index.json ] && grep -q "\"hi\":\"$D\"" /data/pages/ml/data/trades-base/index.json; then      # day already built — refresh the live days only
   [ "$BOTRUN/short-trades.csv" -nt /data/pages/ml/data/trades-base/index.json ] || exit 0
   live_copy || { echo "$(date -u +%FT%TZ) live copy failed" >> "$ROOT/live.log"; exit 0; }
-  /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$ROOT/live.log" 2>&1 || fail "build (live refresh)"
+  flock -w 900 "$ROOT/.build.lock" /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$ROOT/live.log" 2>&1 || fail "build (live refresh)"
   exit 0
 fi
 exec 9>>"$LOCK"
@@ -62,6 +62,6 @@ if ! cmp -s "$F/f190/short-trades.csv" "$W/out/w/f190/short-trades.csv"; then
 fi
 exec 9>&-      # engine part over — release the lock
 live_copy || say "live copy failed (live days not refreshed)"
-/data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$LOG" 2>&1 || fail "build"
+flock -w 900 "$ROOT/.build.lock" /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$LOG" 2>&1 || fail "build"
 for old in "$ROOT"/fwd/w-*; do [ "$old" != "$F" ] && rm -rf "$old"; done
 say "done: $(tail -1 "$LOG" | cut -c1-200)"

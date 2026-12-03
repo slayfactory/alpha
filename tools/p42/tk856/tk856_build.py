@@ -240,7 +240,7 @@ def main(root, D, page):
         cost = float(r["fees"]) + float(r["funding"])
         net = float(r["net"])
         gdev = max(gdev, abs(last - float(r["gross"])))
-        xp, g, _ = FP.exit_px([dict(o) for o in x["fills"]])
+        xp, g, nlots = FP.exit_px([dict(o) for o in x["fills"]])
         mfe, mae = round(max(hi - cost, net), 6), round(min(lo - cost, net), 6)      # the path ends at the trade's P&L (|end − gross| ≤ 1e-6, checked: max_gross_dev); 6-digit rounding of net
         if not (mfe >= round(net, 6) >= mae) or abs(last - float(r["gross"])) > 1e-5:
             bad.append(i)
@@ -257,7 +257,7 @@ def main(root, D, page):
         be = FP.breakeven([dict(o) for o in x["fills"]], fees)
         ep = int(r["entry_px_e8"]) / E8
         trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
-                       round(ep * (1.0 - fees / 500.0), 8), round(be, 8), mfe, mae, x.get("live", 0)])
+                       round(ep * (1.0 - fees / 500.0), 8), round(be, 8), mfe, mae, x.get("live", 0), nlots])
     first, last_d = day_of(items[0]["ent"]), D
     v = int(os.path.getmtime(f"{root}/fwd/w-{D}/f190/short-trades.csv"))
     if os.path.exists(f"{root}/live/short-trades.csv"):
@@ -265,7 +265,7 @@ def main(root, D, page):
     index = dict(v=v, feats=[], kinds=KIND_RU, periods={"BASE": "База (бот)"}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D, live_hi=live_hi,
                  live_ms=int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000) if live_hi else None,
                  note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803",
-                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live"], trades=trades)
+                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots"], trades=trades)
     pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
