@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>П-42 · Бот (макет TK-855)</title>
+<!-- TK-855 mockup: new tab «Бот» of the P-42 page :8090 (tk593_template.html variables, dark theme). Numbers are real: forward observation of line f190
+     (R2 keys L-567 + nc24=190000, graph 0221, engine alpha-master.2f4ffd57e md5 d1d571d8), run /data/tk855/keep (--keep-orders, trades byte-equal to
+     /data/p42-tk803/w-2026-12-02). Snapshot moment = 02.12 07:52:29 GMT+4 (04:52:29 UTC), during the BLESSUSDT trade, so that every block has real content.
+     Equity = closed days 25.11–01.12 UTC, compounding from 500 $; $ = position 1 500 $ (lev 3), % = of the 500 $ margin. Times GMT+4. -->
+<style>
+:root{--bg:#09090b;--fg:#fafafa;--muted:#1f1f23;--mfg:#a1a1aa;--border:#27272a;--accent:#3b82f6;--z400:#71717a;--z500:#a1a1aa;--card:#111113;--hover:#1f1f23;
+--grid:#1c1c20;--axis:#3f3f46;--bar2:rgba(9,9,11,.96);--tabsel:#3f3f46;--sh1:rgba(0,0,0,.4);--sh2:rgba(0,0,0,.5);--r:12px;--pos:#22c55e;--neg:#ef4444;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.mock{background:#1e293b;color:#cbd5e1;font-size:12px;padding:4px 24px;text-align:center}
+.toptabs{position:sticky;top:0;z-index:8;height:54px;background:var(--bar2);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.toptabs-in{max-width:1180px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:16px}
+.brand{font-weight:600;font-size:14px;white-space:nowrap}
+.tabs{display:inline-flex;background:var(--muted);padding:4px;border-radius:9px;overflow-x:auto;max-width:100%}
+.tabs button{border:0;background:transparent;padding:6px 18px;border-radius:6px;font:500 13px Inter,system-ui,sans-serif;color:var(--mfg);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--tabsel);color:var(--fg);box-shadow:0 1px 2px var(--sh2)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 24px 32px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 2px var(--sh1);min-width:0}
+.card-h{display:flex;align-items:baseline;gap:10px;padding:12px 16px 0}
+.card-h b{font-size:14px;font-weight:600}
+.card-h span{color:var(--mfg);font-size:12px}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:12px 16px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(34,197,94,.18);display:inline-block;margin-right:8px}
+.st-main{font-weight:600;display:flex;align-items:center}
+.kv{color:var(--mfg);font-size:13px}.kv b{color:var(--fg);font-weight:500;margin-left:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{padding:12px 16px}
+.tile .l{color:var(--mfg);font-size:12px}
+.tile .v{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.tile .s{font-size:12px;color:var(--mfg)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.prog{height:6px;background:var(--muted);border-radius:3px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.two{display:grid;grid-template-columns:1fr;gap:14px}
+.m-only{display:none}.eq .mob{display:none}
+.tw{overflow-x:auto;padding:8px 4px 10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{color:var(--mfg);font-weight:500;text-align:right;padding:6px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--hover);cursor:pointer}
+.sub{color:var(--mfg);font-size:12px}
+.wait{color:var(--mfg)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:var(--muted);color:var(--fg)}
+.chip.in{background:rgba(59,130,246,.18);color:#93c5fd}
+.eq{padding:6px 8px 4px}
+.eq svg{width:100%;height:220px;display:block}
+.eq text{fill:var(--mfg);font-size:11px}
+[title]{text-decoration:none}
+.tt{border-bottom:1px dotted var(--z400);cursor:help}
+@media(max-width:640px){
+ .brand{display:none}.toptabs-in{padding:0 8px}.tabs button{padding:6px 8px;font-size:13px}
+ .wrap{padding:12px 10px 24px;gap:10px}
+ .tiles{grid-template-columns:1fr 1fr;gap:10px}
+ .tile .v{font-size:18px}
+ .two{grid-template-columns:1fr;gap:10px}
+ .status{gap:6px 14px}
+ .mock{padding:4px 8px}
+ .eq .desk{display:none}.eq .mob{display:block;height:auto}
+ .m-hide{display:none}.m-only{display:block}
+ th,td{padding:6px 7px}td.l,td:first-child{white-space:normal}table{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<div class="mock">Макет · реальные сделки бота вперёд 25.11–02.12 · снимок 02.12 07:52 (GMT+4), во время сделки BLESSUSDT</div>
+<div class="toptabs"><div class="toptabs-in"><span class="brand">П-42 · CatBoost</span>
+<div class="tabs" role="tablist">
+<button>Эквити</button><button>Сделки</button><button aria-selected="true">Бот</button><button>Воронка</button><button>Признаки</button><button>Конфиг</button><button>Конструктор</button>
+</div></div></div>
+
+<div class="wrap">
+
+<div class="card status">
+ <span class="st-main" title="Бумажный бот: те же правила и тот же движок, что в бэктесте; ордеров на бирже нет, денег нет"><span class="dot"></span>Работает · без ордеров</span>
+ <span class="kv" title="Время последней сделки биржи, которую бот уже учёл">Данные до<b>07:52:29</b></span>
+ <span class="kv" title="Биржа → сервер, медиана 0,26 с, 99 % сделок быстрее 0,43 с (замер 02.12). Страница пересчитывается раз в 5 мин">Отставание<b>0,3 с</b></span>
+ <span class="kv" title="Все контракты USDT-M Binance, которые торгуются сегодня">Монет<b>522</b></span>
+ <span class="kv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки»">Стратегия<b>шорт · база 190 тыс.</b></span>
+ <span class="kv">Старт<b>25.11</b></span>
+</div>
+
+<div class="tiles">
+ <div class="card tile" title="Маржа 500 $, позиция 1 500 $ (плечо 3), весь результат реинвестируется"><div class="l">Счёт</div><div class="v">465,88 $</div><div class="s neg">−6,8 %</div></div>
+ <div class="card tile"><div class="l">Сделок закрыто</div><div class="v">6</div><div class="s">плюсовых 1 · стопов 1</div></div>
+ <div class="card tile" title="Наибольшее падение счёта от максимума"><div class="l">Просадка</div><div class="v">34,20 $</div><div class="s">6,8 % маржи</div></div>
+ <div class="card tile" title="Итог проверки вперёд читается, когда у линии без фильтра 190 тыс. наберётся 60 сделок; у этого бота их меньше — фильтр снимает часть"><div class="l">До итога проверки</div><div class="v">7 <span class="sub">из 60</span></div><div class="prog"><i style="width:11.7%"></i></div></div>
+</div>
+
+<div class="two">
+ <div class="card">
+  <div class="card-h"><b>Открытые позиции</b><span>1</span></div>
+  <div class="tw"><table>
+   <thead><tr><th>Монета</th><th class="m-hide" title="Уровень, от которого бот ждёт пробоя вниз">Уровень</th><th class="m-hide">Вход 1-й пачки</th><th class="m-hide">Вход 2-й пачки</th><th class="m-hide" title="Цена последней сделки биржи">Цена</th><th title="С комиссией входа; позиция 1 500 $">P&amp;L сейчас</th><th>Стоп</th></tr></thead>
+   <tbody><tr>
+    <td>BLESSUSDT</td><td class="m-hide">0,015146</td>
+    <td class="m-hide">0,01516049<div class="sub">07:51:00</div></td>
+    <td class="wait m-hide">ждёт 0,01515357</td>
+    <td class="m-hide">0,015358</td>
+    <td class="neg">−10,01 $<div class="sub">−2,0 %</div></td>
+    <td>0,0157669<div class="sub">+4,0 %</div></td>
+   </tr></tbody>
+  </table></div>
+ </div>
+ <div class="card">
+  <div class="card-h"><b>Сигналы сегодня</b><span>1</span></div>
+  <div class="tw"><table>
+   <thead><tr><th>Время</th><th>Монета</th><th class="m-hide">Уровень</th><th class="l">Что сделал бот</th></tr></thead>
+   <tbody><tr><td>07:51:00</td><td>BLESSUSDT</td><td class="m-hide">0,015146</td><td class="l"><span class="chip in">вход 1-й пачкой</span></td></tr></tbody>
+  </table></div>
+ </div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Счёт с 25.11</b><span>реинвест 100 %</span></div>
+ <div class="eq">
+ <svg class="desk" viewBox="0 0 1100 220" preserveAspectRatio="none" role="img" aria-label="Счёт по дням">
+  <!-- y: 460…505 $ → px 190…20; x: 8 points 24.11…01.12 → 60…1040 -->
+  <g stroke="var(--grid)" stroke-width="1">
+   <line x1="60" x2="1040" y1="20" y2="20"/><line x1="60" x2="1040" y1="57.8" y2="57.8"/><line x1="60" x2="1040" y1="95.6" y2="95.6"/><line x1="60" x2="1040" y1="133.3" y2="133.3"/><line x1="60" x2="1040" y1="171.1" y2="171.1"/>
+  </g>
+  <line x1="60" x2="1040" y1="38.9" y2="38.9" stroke="var(--axis)" stroke-dasharray="4 4"/>
+  <g text-anchor="end"><text x="52" y="24">505 $</text><text x="52" y="62">495 $</text><text x="52" y="100">485 $</text><text x="52" y="137">475 $</text><text x="52" y="175">465 $</text></g>
+  <g text-anchor="start"><text x="1048" y="24">+1 %</text><text x="1048" y="62">−1 %</text><text x="1048" y="100">−3 %</text><text x="1048" y="137">−5 %</text><text x="1048" y="175">−7 %</text></g>
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="60,38.9 200,163.1 340,163.1 480,155.0 620,155.0 760,155.0 900,162.3 1040,167.8"/>
+  <g fill="var(--accent)">
+   <circle cx="60" cy="38.9" r="3.5"><title>24.11 · 500,00 $ · 0,0 %</title></circle>
+   <circle cx="200" cy="163.1" r="3.5"><title>25.11 · 467,13 $ · −6,6 % · 2 сделки</title></circle>
+   <circle cx="340" cy="163.1" r="3.5"><title>26.11 · 467,13 $ · −6,6 % · сделок нет</title></circle>
+   <circle cx="480" cy="155.0" r="3.5"><title>27.11 · 469,26 $ · −6,1 % · 2 сделки</title></circle>
+   <circle cx="620" cy="155.0" r="3.5"><title>28.11 · 469,26 $ · −6,1 % · сделок нет</title></circle>
+   <circle cx="760" cy="155.0" r="3.5"><title>29.11 · 469,26 $ · −6,1 % · сделок нет</title></circle>
+   <circle cx="900" cy="162.3" r="3.5"><title>30.11 · 467,34 $ · −6,5 % · 1 сделка</title></circle>
+   <circle cx="1040" cy="167.8" r="3.5"><title>01.12 · 465,88 $ · −6,8 % · 1 сделка</title></circle>
+  </g>
+  <g text-anchor="middle"><text x="60" y="212">24.11</text><text x="200" y="212">25.11</text><text x="340" y="212">26.11</text><text x="480" y="212">27.11</text><text x="620" y="212">28.11</text><text x="760" y="212">29.11</text><text x="900" y="212">30.11</text><text x="1040" y="212">01.12</text></g>
+ </svg>
+ <svg class="mob" viewBox="0 0 360 200" role="img" aria-label="Счёт по дням">
+  <g stroke="var(--grid)" stroke-width="1"><line x1="40" x2="320" y1="15" y2="15"/><line x1="40" x2="320" y1="49.4" y2="49.4"/><line x1="40" x2="320" y1="83.9" y2="83.9"/><line x1="40" x2="320" y1="118.3" y2="118.3"/><line x1="40" x2="320" y1="152.8" y2="152.8"/></g>
+  <line x1="40" x2="320" y1="32.2" y2="32.2" stroke="var(--axis)" stroke-dasharray="4 4"/>
+  <g text-anchor="end"><text x="34" y="19">505 $</text><text x="34" y="53">495 $</text><text x="34" y="88">485 $</text><text x="34" y="122">475 $</text><text x="34" y="157">465 $</text></g>
+  <g text-anchor="start"><text x="326" y="19">+1 %</text><text x="326" y="53">−1 %</text><text x="326" y="88">−3 %</text><text x="326" y="122">−5 %</text><text x="326" y="157">−7 %</text></g>
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="40,32.2 80,145.4 120,145.4 160,138.1 200,138.1 240,138.1 280,144.7 320,149.7"/>
+  <g fill="var(--accent)"><circle cx="40" cy="32.2" r="3"/><circle cx="80" cy="145.4" r="3"/><circle cx="120" cy="145.4" r="3"/><circle cx="160" cy="138.1" r="3"/><circle cx="200" cy="138.1" r="3"/><circle cx="240" cy="138.1" r="3"/><circle cx="280" cy="144.7" r="3"/><circle cx="320" cy="149.7" r="3"/></g>
+  <g text-anchor="middle"><text x="40" y="190">24.11</text><text x="120" y="190">26.11</text><text x="200" y="190">28.11</text><text x="280" y="190">30.11</text></g>
+ </svg>
+ </div>
+</div>
+
+<div class="card">
+ <div class="card-h"><b>Закрытые сделки</b><span>6 · −34,21 $</span></div>
+ <div class="tw"><table>
+  <thead><tr><th>Вход</th><th>Монета</th><th class="m-hide">1-я пачка</th><th class="m-hide">2-я пачка</th><th class="m-hide">Выход</th><th class="l">Как вышли</th><th title="Позиция 1 500 $, с комиссиями">$</th><th class="m-hide">% маржи</th></tr></thead>
+  <tbody>
+   <tr><td>01.12 14:41:53</td><td>OUSDT</td><td class="m-hide">0,55604439</td><td class="wait m-hide">—</td><td class="m-hide">0,55685568<div class="sub">14:41:53</div></td><td class="l">возврат к уровню</td><td class="neg">−1,57<div class="sub m-only">−0,31 %</div></td><td class="neg m-hide">−0,31 %</td></tr>
+   <tr><td>30.11 14:02:19</td><td>TAGUSDT</td><td class="m-hide">0,00054655</td><td class="m-hide">0,00054495</td><td class="m-hide">0,00054615<div class="sub">14:10:09</div></td><td class="l">возврат к уровню</td><td class="neg">−2,05<div class="sub m-only">−0,41 %</div></td><td class="neg m-hide">−0,41 %</td></tr>
+   <tr><td>28.11 00:01:34</td><td>BLURUSDT</td><td class="m-hide">0,00686732</td><td class="m-hide">0,00685132</td><td class="m-hide">0,00686568<div class="sub">00:01:38</div></td><td class="l">возврат к уровню</td><td class="neg">−2,34<div class="sub m-only">−0,47 %</div></td><td class="neg m-hide">−0,47 %</td></tr>
+   <tr><td>27.11 09:39:05</td><td>MMTUSDT</td><td class="m-hide">0,18328167</td><td class="wait m-hide">—</td><td class="m-hide">0,1820182<div class="sub">09:49:32</div></td><td class="l">2 тейка, остаток — возврат</td><td class="pos">+4,62<div class="sub m-only">+0,92 %</div></td><td class="pos m-hide">+0,92 %</td></tr>
+   <tr><td>25.11 07:17:18</td><td>BLESSUSDT</td><td class="m-hide">0,01720528</td><td class="wait m-hide">—</td><td class="m-hide">0,01790379<div class="sub">07:57:07</div></td><td class="l">стоп</td><td class="neg">−30,93<div class="sub m-only">−6,19 %</div></td><td class="neg m-hide">−6,19 %</td></tr>
+   <tr><td>25.11 07:09:46</td><td>MMTUSDT</td><td class="m-hide">0,21737826</td><td class="m-hide">0,2169783</td><td class="m-hide">0,21732173<div class="sub">07:19:41</div></td><td class="l">возврат к уровню</td><td class="neg">−1,94<div class="sub m-only">−0,39 %</div></td><td class="neg m-hide">−0,39 %</td></tr>
+  </tbody>
+ </table></div>
+</div>
+
+</div>
+</body>
+</html>
