@@ -38,7 +38,7 @@ KL_HDR = "open_time,open,high,low,close,volume,close_time,quote_volume,count,tak
 
 
 def log(*a):
-    print(datetime.datetime.utcnow().strftime("%H:%M:%S"), *a, flush=True)
+    print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
 
 
 def day_of(ms):
@@ -200,11 +200,11 @@ def cycle():
         log("another engine runs — cycle skipped")
         return
     t = time.time()
-    subprocess.run([BIN, "breakout", "convert", "--src", f"{ROOT}/tree/klines", "--out", f"{ROOT}/cache", "--threads", "2"], check=True,
+    env = dict(os.environ, P42_T0=T0, P42_SIDES="short", P42_WATCH="1", P42_LEVELS="1")      # convert needs P42_T0 too (else a short default window)
+    subprocess.run([BIN, "breakout", "convert", "--src", f"{ROOT}/tree/klines", "--out", f"{ROOT}/cache", "--threads", "2"], check=True, env=env,
                    stdout=open(f"{ROOT}/convert.log", "w"), stderr=subprocess.STDOUT)
     run = f"{ROOT}/run.new"
     subprocess.run(["rm", "-rf", run], check=True)
-    env = dict(os.environ, P42_T0=T0, P42_SIDES="short", P42_WATCH="1", P42_LEVELS="1")
     r = subprocess.run([BIN, "breakout", "tick", "--cache", f"{ROOT}/cache", "--trades", f"{ROOT}/tree/aggtrades", "--variants", VARIANTS,
                         "--out", run, "--symbols", ",".join(syms), "--threads", "2", "--cap-gb", "6", "--graph", GRAPH, "--keep-orders"],
                        env=env, stdout=open(f"{ROOT}/run.log", "w"), stderr=subprocess.STDOUT)

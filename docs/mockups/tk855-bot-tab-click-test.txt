@@ -1,0 +1,6 @@
+ok tab «Бот» in the top bar
+{"snap":1796337720000,"closed":9,"open":0,"watch":8,"active":10,"clock":"GMT+4 · 04.12 02:42:00"}
+ok data fresh: snapshot 2026-12-03T22:42:00.000Z
+ok closed 9, open 0, watched 8 (active coins 10)
+ok a watched row opens a chart
+ok no JS errors 
