@@ -26,7 +26,7 @@ idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/
 [ -n "$D" ] || { echo "no forward window with report.md and n2"; exit 0; }
 # live days (after D, no archive yet): the bot's closed trades (/data/tk855/bot/run/f190, copied under the engine lock — the bot writes it under the same lock)
 BOTRUN=/data/tk855/bot/run/f190
-live_copy() { flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $ROOT/live.new && cp -p $BOTRUN/short-trades.csv $BOTRUN/short-orders.csv $BOTRUN/meta.json $ROOT/live.new/" && rm -rf "$ROOT/live" && mv "$ROOT/live.new" "$ROOT/live"; }
+live_copy() { flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $ROOT/live.new && cp -p $BOTRUN/short-trades.csv $BOTRUN/short-orders.csv $BOTRUN/short-setup.csv $BOTRUN/meta.json $ROOT/live.new/" && rm -rf "$ROOT/live" && mv "$ROOT/live.new" "$ROOT/live"; }
 if [ -s "$ROOT/base-$D.json" ] && [ -s /data/pages/ml/data/trades-base/index.json ] && grep -q "\"hi\":\"$D\"" /data/pages/ml/data/trades-base/index.json; then      # day already built — refresh the live days only
   [ "$BOTRUN/short-trades.csv" -nt /data/pages/ml/data/trades-base/index.json ] || exit 0
   live_copy || { echo "$(date -u +%FT%TZ) live copy failed" >> "$ROOT/live.log"; exit 0; }

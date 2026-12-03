@@ -23,6 +23,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fill_px as FP  # noqa: E402
+import numpy as np  # noqa: E402
+sys.path.insert(1, "/data/p42-review/code")      # the «Сделки» packers of the page (tk745_orders, tk727_lib; tk741_pagedata.pack_bars copied as PB below)
+import tk745_orders as O  # noqa: E402
+import tk727_lib as L727  # noqa: E402
 
 E8 = 1e8
 WIN = [("m01", "2025-12-12", "2026-01-01", "2026-01-31"), ("m02", "2026-01-12", "2026-02-01", "2026-02-28"), ("m03", "2026-02-09", "2026-03-01", "2026-03-31"),
@@ -94,22 +98,114 @@ def load(run, t0, lo, hi):
     orders = {}
     for r in csv.DictReader(open(os.path.join(run, "short-orders.csv"))):
         orders.setdefault((r["sym"], r["sig_ms"]), []).append(r)
+    setup = {}
+    if os.path.exists(os.path.join(run, "short-setup.csv")):
+        for r in csv.DictReader(open(os.path.join(run, "short-setup.csv"))):
+            setup.setdefault((r["sym"], r["sig_ms"]), []).append(r)
     out = []
     for r in csv.DictReader(open(os.path.join(run, "short-trades.csv"))):
         ent = base + int(r["entry_ms"])
         if not (lo <= day_of(ent) <= hi):
             continue
         ods = orders[(r["sym"], r["sig_ms"])]
+        srows = setup.get((r["sym"], r["sig_ms"]), [])
         lvl = next((int(o["px_e8"]) / E8 for o in ods if o["role"] == "main_pierce"), None)
+        if lvl is None:
+            lvl = next((abs(int(o["px_e8"])) / E8 for o in srows if o["role"] == "level" and o["reason"].startswith("traded")), None)
         fills = [dict(o, ms=base + int(o["ms"])) for o in ods if o["event"] == "fill"]
-        out.append(dict(r=r, sym=r["sym"], sig=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), lvl=lvl, fills=fills))
+        out.append(dict(r=r, sym=r["sym"], sig=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), lvl=lvl, fills=fills, ods=ods, srows=srows, base=base))
     return out
+
+
+def PB(b, m0, m1):      # = tk741_pagedata.pack_bars (copy: that module imports the TK-741 window store)
+    """Минутки [m0, m1] окна одной монеты → компактный словарь целых столбцов (TK-742): цены — в шагах цены (НОД всех значений), открытие — к закрытию прошлой минуты,
+    максимум — к max(откр., закр.), минимум — к min(откр., закр.), закрытие — к открытию; оборот q — в центах ($ = q/100); g — номера минут без сделок (там всё 0, цена = прошлое закрытие)."""
+    sl = slice(m0, m1 + 1)
+    pres = b[6][sl].astype(bool)
+    o, h, l, c = (np.where(pres, b[k][sl], 0).astype(np.int64) for k in range(4))
+    qv = np.where(pres, b[4][sl], 0).astype(np.int64)
+    vals = np.concatenate([o[pres], h[pres], l[pres], c[pres]])
+    tick = int(np.gcd.reduce(vals)) if len(vals) else 1
+    tick = max(tick, 1)
+    o, h, l, c = o // tick, h // tick, l // tick, c // tick
+    prev = np.empty_like(c)          # close of the previous minute carried across the gaps
+    cc = np.where(pres, c, 0)
+    idx = np.where(pres, np.arange(len(c)), 0)
+    np.maximum.accumulate(idx, out=idx)
+    ff = np.where(np.cumsum(pres) > 0, cc[idx], 0)
+    prev[0], prev[1:] = 0, ff[:-1]
+    do = np.where(pres, o - prev, 0)
+    dh = np.where(pres, h - np.maximum(o, c), 0)
+    dl = np.where(pres, np.minimum(o, c) - l, 0)
+    dc = np.where(pres, c - o, 0)
+    q = np.where(pres, np.rint(qv / 1e6), 0).astype(np.int64)
+    assert (dh >= 0).all() and (dl >= 0).all(), "минутка с max/min внутри тела"
+    return dict(v=1, n=int(len(c)), tick=tick, o=do.tolist(), h=dh.tolist(), l=dl.tolist(), c=dc.tolist(), q=q.tolist(), g=np.nonzero(~pres)[0].tolist()), int(sl.start)
+
+
+KDIRS = [f"/data/p42-tk621/{w[0]}/klines" for w in WIN] + ["/data/klines/binance", "/data/tk855/bot/tree/klines"]
+PRE_D, PRE_MAX_D, POST_D = 3, 14, 1      # chart minutes: from min(entry − 3 d, oldest setup point − 1 d), not earlier than entry − 14 d, to exit + 1 d
+
+
+def minutes(sym, a0, a1, own):
+    """1m bars of the coin on [a0, a1) (ms, minute grid) from the daily kline files: the trade's window first, then the other windows, the forward store, the bot."""
+    n = (a1 - a0) // 60000
+    o, h, l, c, q = (np.zeros(n, np.int64) for _ in range(5))
+    pres = np.zeros(n, bool)
+    d = a0 - a0 % 86_400_000
+    while d < a1:
+        day = day_of(d)
+        d += 86_400_000
+        for kd in [own] + KDIRS:
+            f = f"{kd}/{sym}/{day}.csv"
+            if kd and os.path.exists(f):
+                break
+        else:
+            continue
+        for ln in open(f).read().splitlines()[1:]:
+            v = ln.split(",")
+            k = (int(v[0]) - a0) // 60000
+            if 0 <= k < n:
+                o[k], h[k], l[k], c[k] = (round(float(v[j]) * E8) for j in (1, 2, 3, 4))
+                q[k], pres[k] = round(float(v[7]) * E8), True
+    return o, h, l, c, q, pres
+
+
+def chart(x, own, now_ms):
+    """The trade's chart file in the «Сделки» format (tk741_pagedata.build_trades): packed minutes, NATR30, signal minute, orders and setup lines."""
+    so = O.pack_setup(x["srows"], 0) if x["srows"] else []
+    old = None
+    for r in so:      # the oldest setup point (as tk741_pagedata.setup_oldest_ms)
+        k = r[0]
+        v = (r[4] if k == "Z" else r[2]) if k in ("T", "G", "V", "Z") else (r[5] * 3600000 if k == "L" else None)
+        if v is not None:
+            old = v if old is None else min(old, v)
+    want = x["ent"] - PRE_D * 86_400_000
+    if old is not None:
+        want = min(want, x["base"] + old - 86_400_000)
+    want = max(want, x["ent"] - PRE_MAX_D * 86_400_000)
+    a0 = want - want % 60000
+    a1 = min(x["ext"] + POST_D * 86_400_000, now_ms)
+    a1 = a1 - a1 % 60000 + 60000
+    o, h, l, c, q, pres = minutes(x["sym"], a0, a1, own)
+    first, last = int(np.argmax(pres)), len(pres) - 1 - int(np.argmax(pres[::-1]))
+    b = (o, h, l, c, q, None, pres)
+    pk, _ = PB(b, first, last)
+    pk["t0"] = a0 + first * 60000
+    nv = L727.natr(dict(h=h.astype(float), l=l.astype(float), c=c.astype(float), pres=pres), 30)
+    known = np.concatenate([[np.nan], nv[:-1]])[first:last + 1]
+    pk["nat"] = np.where(np.isfinite(known), np.rint(known * 1e5), -1).astype(np.int64).tolist()
+    pk["sg"] = int((x["sig"] // 60000 * 60000 - pk["t0"]) // 60000)
+    off = x["base"] - pk["t0"]
+    pk["ord"] = O.pack_orders(x["ods"], off)
+    pk["lv"] = O.pack_setup(x["srows"], off) if x["srows"] else []
+    return pk
 
 
 def main(root, D, page):
     items = []
     for w, t0, lo, hi in WIN:
-        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades") for x in load(f"{root}/hist/{w}/f190", t0, lo, hi)]
+        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades", kdir=f"/data/p42-tk621/{w}/klines") for x in load(f"{root}/hist/{w}/f190", t0, lo, hi)]
     items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/f190", FWD_T0, FWD_LO, D)]
     live_hi = None
     if os.path.exists(f"{root}/live/short-trades.csv"):      # live days after D: the paper bot's closed trades (same binary, line f190, T0 05.11), marked live
@@ -130,6 +226,13 @@ def main(root, D, page):
         keys = list(ex.map(one, items))
     json.dump(cache, open(cf + ".tmp", "w"))
     os.replace(cf + ".tmp", cf)
+    cdir = f"{root}/charts"
+    os.makedirs(cdir, exist_ok=True)
+    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    out0 = os.path.join(page, "data", "trades-base")
+    out = out0 + ".new"
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
     trades, bad, gdev = [], [], 0.0
     for i, (x, k) in enumerate(zip(items, keys), 1):
         r = x["r"]
@@ -141,7 +244,20 @@ def main(root, D, page):
         mfe, mae = round(max(hi - cost, net), 6), round(min(lo - cost, net), 6)      # the path ends at the trade's P&L (|end − gross| ≤ 1e-6, checked: max_gross_dev); 6-digit rounding of net
         if not (mfe >= round(net, 6) >= mae) or abs(last - float(r["gross"])) > 1e-5:
             bad.append(i)
-        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(int(r["entry_px_e8"]) / E8, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], None, None, None, None, mfe, mae, x.get("live", 0)])
+        # the trade's chart file (the «Сделки» format); closed trades with the whole post-exit day present are cached (charts/<key>.json)
+        cf_ = f'{cdir}/{k.replace("|", "_")}.json'
+        if os.path.exists(cf_):
+            pk = json.load(open(cf_))
+        else:
+            pk = chart(x, x.get("kdir", ""), now_ms)
+            if x["ext"] + POST_D * 86_400_000 < now_ms - 3 * 3_600_000 and not x.get("live"):
+                json.dump(pk, open(cf_, "w"), separators=(",", ":"))
+        json.dump(pk, open(f"{out}/{i}.json", "w"), separators=(",", ":"))
+        fees = float(r["fees"])
+        be = FP.breakeven([dict(o) for o in x["fills"]], fees)
+        ep = int(r["entry_px_e8"]) / E8
+        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
+                       round(ep * (1.0 - fees / 500.0), 8), round(be, 8), mfe, mae, x.get("live", 0)])
     first, last_d = day_of(items[0]["ent"]), D
     v = int(os.path.getmtime(f"{root}/fwd/w-{D}/f190/short-trades.csv"))
     if os.path.exists(f"{root}/live/short-trades.csv"):
@@ -152,10 +268,6 @@ def main(root, D, page):
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live"], trades=trades)
     pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
-    out0 = os.path.join(page, "data", "trades-base")
-    out = out0 + ".new"
-    shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(out)
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     shutil.rmtree(out0 + ".old", ignore_errors=True)
     if os.path.isdir(out0):
