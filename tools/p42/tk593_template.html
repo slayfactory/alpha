@@ -247,6 +247,7 @@ html:not(.dark) #theme-toggle .i-sun,html.dark #theme-toggle .i-moon{display:non
   <div class="pane" id="pane-features" hidden><div class="prog" id="features"></div></div>
   <div class="pane" id="pane-config" hidden><div class="prog" id="config"></div></div>
   <div class="pane" id="pane-ctor" hidden><div class="prog" id="ctor"></div></div>
+  <div class="pane" id="pane-bot" hidden><iframe id="botfr" title="Бот" style="width:100%;height:calc(100vh - 64px);border:0;display:block"></iframe></div>      <!-- TK-855: бумажный бот -->
 </div>
 <div id="tip"></div>
 <script id="features-data" type="application/json">/*__FEATURES__*/</script>
@@ -635,7 +636,7 @@ function renderFeatures() {
 
 /*__TRADESJS__*/
 // ── вкладки верхнего уровня: хеш #equity[/short|long|both[/<лонг>/<шорт>]] (TK-684: id варианта, токен клетки веера или «-») | #equity/fan/<short|long>/<параметры веера> (+ /f=<избранное через точку>) | #features[/<набор>[/<№>]]; всё прочее — «Эквити»
-const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг'], ['ctor', 'Конструктор']];      // TK-760: «Конфиг»; TK-776b: «Конструктор»
+const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['bot', 'Бот'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг'], ['ctor', 'Конструктор']];      // TK-760: «Конфиг»; TK-776b: «Конструктор»
 const ST = {tab: 'equity', ft: null, fn: null, runs: []};
 function parseHash() {
   const [a, b, c, d] = location.hash.replace(/^#/, '').split('/');
@@ -661,6 +662,7 @@ function route() {
   if (ST.tab === 'config') renderConfig();      // TK-760
   if (ST.tab === 'funnel') renderFunnel();      // TK-749
   if (ST.tab === 'ctor') renderCtor();      // TK-776b
+  if (ST.tab === 'bot') { const f = document.getElementById('botfr'); if (!f.src) f.src = 'bot.html'; }      // TK-855: бумажный бот p42-fwdbot
   if (ST.tab === 'features') { renderFeatures(); if (ST.ft) setTimeout(ftGo, 0); }
   setHash();
 }

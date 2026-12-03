@@ -16,6 +16,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-s
 .toptabs{position:sticky;top:0;z-index:8;height:54px;background:var(--bar2);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .toptabs-in{max-width:1180px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:16px}
 .brand{font-weight:600;font-size:14px;white-space:nowrap}
+body.live .mock,body.live .tabs,body.live .brand{display:none}
 .clock{margin-left:auto;font-size:12.5px;color:var(--mfg);white-space:nowrap}.clock b{color:var(--fg);font-weight:500}
 .tabs{display:inline-flex;background:var(--muted);padding:4px;border-radius:9px;overflow-x:auto;max-width:100%}
 .tabs button{border:0;background:transparent;padding:6px 18px;border-radius:6px;font:500 13px Inter,system-ui,sans-serif;color:var(--mfg);cursor:pointer;white-space:nowrap}
@@ -161,7 +162,7 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
 </div>
 <script>/*LWC*/</script>
 <script>
-const D = /*DATA*/null;
+let D = /*DATA*/null;      // null — the live page: data/bot/bot.json of the paper bot (p42-fwdbot), reloaded every minute
 const H4 = 4 * 3600e3, FEE = 3.5e-4 * 0.9, ZONE = 0.003;
 const COL = {lvl: '#a1a1aa', zone: '#3b82f6', e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', exit: '#fb923c', cand: '#a1a1aa', candDn: '#52525b', vol: '#3f3f46'};
 const pad2 = n => String(n).padStart(2, '0');
@@ -376,7 +377,16 @@ function renderStatic() {
 }
 document.getElementById('inM').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { M = v; render(); } });
 document.getElementById('inL').addEventListener('change', e => { L = +e.target.value; render(); });
-renderStatic(); render();
+function boot() { renderStatic(); render(); }
+if (D) boot();
+else {
+  document.body.classList.add('live');
+  const load = first => fetch('data/bot/bot.json', {cache: 'no-cache'}).then(r => r.json()).then(d => {
+    if (!first && (d.snapshot === D.snapshot || document.querySelector('tr.det'))) return;      // an open chart is not torn down by a refresh
+    D = d; boot();
+  }).catch(e => { if (first) document.querySelector('.wrap').insertAdjacentHTML('afterbegin', `<div class="card">Бот ещё не выложил данные: ${e}</div>`); });
+  load(true); setInterval(() => load(false), 60e3);
+}
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 </script>
 </body>

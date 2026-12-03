@@ -21,6 +21,8 @@ import sys
 
 E8 = 1e8
 NC24 = 190_000
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from position import MARGIN_USD, SCALE  # noqa: E402
 HIST, PAD_AFTER = 3 * 86_400_000, 6 * 3600_000
 PIV_PAD, HIST_MAX = 12 * 3600_000, 10 * 86_400_000  # history reaches back to the main level's first pivot − 12 h, at most 10 days
 LV_TF = 30 * 60_000  # level timeframe: pivot bars of `members` are 30-min bars from t0
@@ -82,21 +84,29 @@ def hist_from(levels, sym, no, at):
     return max(a, at - HIST_MAX)
 
 
+def day_cat(tree, sym, day):
+    """Shell source of the coin's aggTrades of a day: the zip, else the live-day `.csv` (paper bot); None — no file."""
+    base = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day}")
+    if os.path.exists(base + ".zip"):
+        return f"unzip -p '{base}.zip'"
+    return f"cat '{base}.csv'" if os.path.exists(base + ".csv") else None
+
+
 def agg_count(tree, sym, a, b):
-    """aggTrades of the coin with a ≤ transact_time < b (zips of the forward tree)."""
+    """aggTrades of the coin with a ≤ transact_time < b (zips of the forward tree, the live day's .csv)."""
     n, d = 0, a - a % 86_400_000
     while d < b:
-        p = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day_of(d)}.zip")
-        if os.path.exists(p):
-            z = subprocess.run(f"unzip -p '{p}' | awk -F, -v a={a} -v b={b} '$6>=a && $6<b' | wc -l", shell=True, capture_output=True, text=True)
+        src = day_cat(tree, sym, day_of(d))
+        if src:
+            z = subprocess.run(f"{src} | awk -F, -v a={a} -v b={b} '$6>=a && $6<b' | wc -l", shell=True, capture_output=True, text=True)
             n += int(z.stdout.strip() or 0)
         d += 86_400_000
     return n
 
 
 def last_price(tree, sym, snap):
-    p = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day_of(snap)}.zip")
-    z = subprocess.run(f"unzip -p '{p}' | awk -F, -v b={snap} '$6<b {{px=$2; t=$6}} END {{print px, t}}'", shell=True, capture_output=True, text=True)
+    src = day_cat(tree, sym, day_of(snap))
+    z = subprocess.run(f"{src} | awk -F, -v b={snap} '$6<b {{px=$2; t=$6}} END {{print px, t}}'", shell=True, capture_output=True, text=True)
     px, t = z.stdout.split()
     return float(px), int(t)
 
@@ -118,7 +128,7 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         if ent < lo_ms or ent >= snap:
             continue
         k = (r["sym"], r["sig_ms"])
-        state = "closed" if ex < snap else "open"
+        state = "closed" if ex < snap and r["kind"] != "forced" else "open"      # forced = the position open at the data end (paper bot)
         ods = [{"role": o["role"], "lot": int(o["lot"]), "event": o["event"], "ms": base + int(o["ms"]), "px": int(o["px_e8"]) / E8,
                 "share_pm": int(o["share_pm"])} for o in orders.get(k, [])]
         if state == "open":
@@ -132,6 +142,9 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
               "levels": lv_in(lvs, r["sym"], h0, end)}
         if state == "open":
             it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
+        else:
+            it["usd3"] = round(float(r["net"]) * SCALE, 2)      # $ at the 1 500 $ position, fees and funding included (as tk855_mock_data.py)
+            it["pct"] = round(it["usd3"] / MARGIN_USD * 100, 2)
         items.append(it)
     w = list(csv.DictReader(open(os.path.join(cut, "short-watch.csv"))))
     for x in w:

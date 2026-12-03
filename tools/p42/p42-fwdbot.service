@@ -1,0 +1,19 @@
+# TK-855: paper bot P-42 (no orders, no keys) — tools/p42/tk855_fwdbot.py loop; code in /data/tk855/code, state in /data/tk855/bot,
+# page data /data/pages/ml/data/bot/bot.json («Бот» tab of :8090). Owner-approved limits: nice, 2 cores, 8 GB.
+[Unit]
+Description=P-42 paper bot (TK-855)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /data/tk855/code/tk855_fwdbot.py loop
+WorkingDirectory=/data/tk855
+Nice=10
+CPUQuota=200%
+MemoryMax=8G
+Restart=always
+RestartSec=60
+StandardOutput=append:/data/tk855/bot/bot.log
+StandardError=append:/data/tk855/bot/bot.log
+
+[Install]
+WantedBy=multi-user.target
