@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 19:10 (clock `date`) — TK-847 MERGED; coin traits L-683
+
+TK-847 verifier LAND @ 7b4f27e9b → merge bd689bd71, card closed 1459d2ab7, tag pushed; key `nc24` KEPT for forward (the `fa=n24` route lets table-less signals through). Threads thr_rc3hmtnerc, thr_hu738e8i66 STOPPED. CI of 1459d2ab7 — check `gh run list --branch master --limit 4`.
+OWNER (verbatim): «глянь тут взаимосвязь нескольких или сразу всех: шаг цены, атр/натр/rv, количество сделок, объём суточный» → Chronicle L-683: n24 is the main factor (OLS t +3,4); rv/natr strong alone but its shadow (t −0,3 jointly); coarse step + (t +2,7), $ volume − (t −2,3) at equal count — weak. rv filter adds nothing to n24 ≥ 225k.
+NEXT (unchanged): prereg PS for the category window (L-682) → critic → executor engine run; amendment PS-1145 with the owner's «нелинейно».
+
 ## 03.12 18:35 (clock `date`) — COIN CATEGORIES (after /clear)
 
 OWNER (verbatim): «давай продолжим с поиском окна сделок по монетам»; «также я хочу чтобы ты посмотрел окно сделок по каждой монете, возможно есть несколько категорий монет схожих друг с другом».
