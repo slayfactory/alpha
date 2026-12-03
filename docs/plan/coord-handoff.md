@@ -2,6 +2,12 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 03.12 18:35 (clock `date`) — COIN CATEGORIES (after /clear)
+
+OWNER (verbatim): «давай продолжим с поиском окна сделок по монетам»; «также я хочу чтобы ты посмотрел окно сделок по каждой монете, возможно есть несколько категорий монет схожих друг с другом».
+DONE: Chronicle L-682 (descriptive, same data): coin's normal level b30 = median daily aggTrades 30 days before; quiet < 30k (136 trades) / mid 30–215k (261) / busy > 215k (132). The 225k window works ONLY in mid coins (removed 95 trades −68,45 $, 11 stops; kept sum peaks +130,8 $ at 225k); quiet: best 100–150k (+35,5 … +37,7 vs +15,9, weak); busy: filter does nothing. Relative (ratio to own norm) filter worse everywhere. January = −41 $ of mid-below −65,5 $ (A). Files srv `/data/p42-coinwin/`.
+NEXT: after TK-847 merge — prereg PS (category cut points 30k / 215k fixed; mid {190, 225, 260}k, quiet {0, 100, 150}k, busy off) → critic → executor engine run (needs b30 per sym/day — table `daily.csv`) → forward line. Still TODO: amendment to PS-1145 with the owner's «нелинейно» words.
+
 ## 03.12 18:05 (clock `date`) — STATE AFTER THE OWNER SESSION (read first; everything below is older)
 
 Coordinator context hit 260k — /clear requested. Owner session 03.12 ≈ 13:00–18:00 (lessons: memory `read-cards-not-statuses`, `plain-words-no-task-ids`; the owner was angered by flip-flopping on R2 — give measured numbers only, Chronicle first).
