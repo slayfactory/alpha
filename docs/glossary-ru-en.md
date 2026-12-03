@@ -341,7 +341,7 @@ A term the glossary lacked when the 43 records in use were translated. An existi
 | пометка | mark | |
 | урезан | truncated | |
 | нуль | null | the null distribution, e.g. «нуль перестановок» → permutation null |
-| рождённый уровень | born level | |
+| рождённый уровень | born level | one rendering (not «newborn level»): L-651, PS-1136 |
 | свипы-вспышки | sweep bursts | |
 | кругооборот | round-trip flow | |
 | опорные ряды | anchor series | |
@@ -349,7 +349,7 @@ A term the glossary lacked when the 43 records in use were translated. An existi
 | «по вчера» | «through yesterday» | |
 | «назначено» | «assigned» | |
 | Записи (section of a card) | Notes | |
-| суд | ruling | the coordinator's ruling; «поправка суда» → amendment of the ruling. PS-1138 (immutable, written in English) says «court» |
+| суд (in a body text) | court | the instance that rules: «закажет суд» → the court orders; «поправка суда» → amendment of the court (PS-1121, PS-1122, PS-1138). The existing lines «суд координатора» → coordinator's ruling and the card heading «Суд» → Ruling stay |
 | держится на … | rests on … | a dependence (a check that «the effect does not rest on …»); not «holds» |
 | держится / не держится | holds / does not hold | a result stays true; not «rests on» |
 | R2 | R2 | the frozen candidate; a name, never glossed («the reference») |

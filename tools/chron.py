@@ -2103,9 +2103,7 @@ def entry_kind(title):
         if kw in u:
             return k
     if not HAS_CYR.search(title):
-        for rx, k in ENTRY_KINDS_EN:
-            if rx.search(u):
-                return k
+        return en_key(ENTRY_KINDS_EN, u) or "step"
     return "step"
 
 
@@ -2326,18 +2324,27 @@ SEC_KINDS = (("правило вердикта", "verdict_rule"), ("вердик
 # English forms (TK-838): tried ONLY for a heading without a Cyrillic letter, and on word boundaries — a Russian heading classifies exactly as before
 # (a Russian heading that names «Gate» (the exchange) or a `data/` path must not become «gates» / «data»)
 SEC_KINDS_EN = tuple((re.compile(r"\b(?:%s)\b" % p), k) for p, k in (
-    (r"verdict rules?", "verdict_rule"), (r"verdicts?", "verdict_rule"), (r"gates?", "gates"), (r"trial budgets?", "alpha"), (r"noise", "alpha"),
+    (r"verdict rules?", "verdict_rule"), (r"verdicts?", "verdict_rule"), (r"rulings?", "amendment"), (r"gates?", "gates"), (r"trial budgets?", "alpha"), (r"noise", "alpha"),
     (r"multiplicity", "alpha"), (r"multiple testing", "alpha"), (r"rules?", "rules"), (r"definitions?", "rules"), (r"axes", "rules"), (r"axis", "rules"),
     (r"metrics?", "rules"), (r"universe", "data"), (r"data", "data"), (r"hypothes[ie]s", "hypothesis"), (r"questions?", "hypothesis"),
     (r"deviations?", "amendment"), (r"amendments?", "amendment")))
 HAS_CYR = re.compile("[А-Яа-яЁё]")
+NEG_BEFORE = re.compile(r"(?<![a-z])(?:no|not|without|non|never)\s+(?:(?:a|an|the|any|yet)\s+)*$")   # «no verdict», «not a pre-registration»
+
+
+def en_key(rules, text):
+    """The kind of the first English key that matches `text` and is not negated («no verdict read», «not a pre-registration»); None when none."""
+    for rx, k in rules:
+        if any(not NEG_BEFORE.search(text[:m.start()].lower()) for m in rx.finditer(text)):
+            return k
+    return None
 
 
 def section_kind(heading):
     hl = fold(heading)
     k = next((k for kw, k in SEC_KINDS if kw in hl), None)
     if k is None and not HAS_CYR.search(heading):
-        k = next((k for rx, k in SEC_KINDS_EN if rx.search(hl)), None)
+        k = en_key(SEC_KINDS_EN, hl)
     return k or "other"
 
 

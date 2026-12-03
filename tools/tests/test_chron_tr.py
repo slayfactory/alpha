@@ -242,6 +242,13 @@ class TestTranslations(Base):
         self.assertEqual(chron.entry_kind("Outcomes of the run"), "result")
         self.assertEqual(chron.entry_kind("Outcomes: итог"), "result")                       # the Russian key still works for a Cyrillic title
         self.assertEqual(chron.entry_kind("Этап outcomes"), "step")
+        # a negated key is not the kind (L-676, PS-1144 of the live DB)
+        self.assertEqual(chron.entry_kind("TK-846: pipeline gates — plant PASS, shuffled (b) PASS, shuffled (a') FAIL 5/5; no verdict read"), "step")
+        self.assertEqual(chron.entry_kind("Reading, not a verdict"), "step")
+        self.assertEqual(chron.entry_kind("The verdict: works"), "verdict")
+        h = "TK-846: ruling after the failed (a′) shuffled gate (post hoc, not a pre-registration)"
+        self.assertEqual((chron.section_meta(h, "x")["kind"], chron.section_meta(h, "x")["prereg"]), ("amendment", 0))
+        self.assertEqual(chron.section_meta("No gate here", "x")["kind"], "other")
 
     def test_stale_translation_is_never_shown_unmarked(self):
         import chron_site
