@@ -1,9 +1,9 @@
-# TK-856: hourly at :40 (the daily forward window of tk803_day.sh appears a few hours after 07:00 UTC; the next day removes the previous tree n2).
+# TK-856: every 10 min (live days of the bot refresh; a new archive day — the daily forward window of tk803_day.sh appears a few hours after 07:00 UTC; the next day removes the previous tree n2).
 [Unit]
-Description=TK-856 bot base, hourly
+Description=TK-856 bot base, every 10 min
 
 [Timer]
-OnCalendar=*-*-* *:40:00
+OnCalendar=*-*-* *:03/10:00
 Persistent=true
 
 [Install]

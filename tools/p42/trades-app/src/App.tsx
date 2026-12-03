@@ -35,12 +35,13 @@ const TR_PER: Per[] = [['base', 'База (бот)', ['BASE'], 'data/trades-base
 const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
 const perLabel = (rs: Record<string, any>[], p: Per, ix?: any) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms); const nm = p[0] === 'base' ? p[1] + ' · ' : '', iso = (d: string) => d.slice(5).split('-').reverse().join('.');
-  if (nm && ix && ix.lo && ix.hi) return `${nm}${iso(ix.lo)} – ${iso(ix.hi)} · ${e.length}`;      // TK-856: период базы — дни счёта (01.01 … последние сутки архива), не даты первой и последней сделки
+  if (nm && ix && ix.lo && ix.hi) return `${nm}${iso(ix.lo)} – ${iso(ix.live_hi && ix.live_hi > ix.hi ? ix.live_hi : ix.hi)} · ${e.length}`;      // TK-856: с живыми днями бота — по день снимка бота      // TK-856: период базы — дни счёта (01.01 … последние сутки архива), не даты первой и последней сделки
   return e.length ? `${nm}${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${nm || p[1] + ' · '}0`; };
 // TK-856: МПП / МПУ (столбцы mfe / mae описи, $ движка → $ позиции) — лучший и худший P&L позиции между входом и выходом
 const MPP_TIP = 'МПП — максимальная потенциальная прибыль: лучший P&L позиции между входом и выходом сделки (по каждой сделке Binance aggTrades монеты и по каждому исполнению; части — как исполнились; вышедшие части — по цене выхода, открытые — по цене сделки), после комиссий и фандинга сделки. В $ на позицию ' + POS.label + ' и в % от маржи.';
 const MPU_TIP = 'МПУ — максимальный потенциальный убыток: худший P&L позиции между входом и выходом сделки (тот же путь, что у МПП), после комиссий и фандинга сделки. В $ на позицию ' + POS.label + ' и в % от маржи. Всегда МПП ≥ P&L ≥ МПУ.';
 const hasMpp = (idx: any) => idx.cols.includes('mfe');
+const LIVE_TIP = 'день без архива, заменится архивом ~11:00 GMT+4';      // TK-856: сделка живого дня бумажного бота (живые данные коллектора и REST-минутки), до выхода архива Binance
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
@@ -139,7 +140,7 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
   const ix = (k: string) => idx.feats.indexOf(k), mp = hasMpp(idx), ch = x.c_t0 != null || !mp;      // TK-856: у сделки базы без файла минуток (c_t0 = null) строка не открывается
   if (mp) return (
     <TableRow data-i={x.i} className={cn(ch && 'cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => ch && openTrade(x.i)}>
-      <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
+      <TableCell data-f="time" data-lab="Время (GMT+4)" data-live={x.live ? 1 : undefined} title={x.live ? LIVE_TIP : undefined} className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}{x.live ? <span className="ml-1.5 rounded bg-amber-500/15 px-1 text-[11px] text-amber-600 dark:text-amber-400">бот, без архива</span> : null}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
       <TableCell data-f="xp" data-lab="Выход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.exit_px)}</TableCell>

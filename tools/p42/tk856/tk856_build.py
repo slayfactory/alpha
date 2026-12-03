@@ -111,12 +111,18 @@ def main(root, D, page):
     for w, t0, lo, hi in WIN:
         items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades") for x in load(f"{root}/hist/{w}/f190", t0, lo, hi)]
     items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/f190", FWD_T0, FWD_LO, D)]
+    live_hi = None
+    if os.path.exists(f"{root}/live/short-trades.csv"):      # live days after D: the paper bot's closed trades (same binary, line f190, T0 05.11), marked live
+        nxt = (dt.date.fromisoformat(D) + dt.timedelta(days=1)).isoformat()
+        lv = [dict(x, agg="/data/tk855/bot/tree/aggtrades", live=1) for x in load(f"{root}/live", FWD_T0, nxt, "2099-12-31") if x["r"]["kind"] != "forced"]
+        items += lv
+        live_hi = day_of(int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000))      # the bot snapshot day (UTC)
     items.sort(key=lambda x: x["ent"])
     cf = f"{root}/mpp.json"
     cache = json.load(open(cf)) if os.path.exists(cf) else {}
 
     def one(x):
-        k = f'{x["sym"]}|{x["sig"]}|{x["ext"]}'
+        k = f'{x["sym"]}|{x["sig"]}|{x["ext"]}|{x["r"]["net"]}'
         if k not in cache:
             cache[k] = list(path_ext(x["agg"], x["sym"], x["fills"], x["ent"], x["ext"]))
         return k
@@ -135,12 +141,15 @@ def main(root, D, page):
         mfe, mae = round(max(hi - cost, net), 6), round(min(lo - cost, net), 6)      # the path ends at the trade's P&L (|end − gross| ≤ 1e-6, checked: max_gross_dev); 6-digit rounding of net
         if not (mfe >= round(net, 6) >= mae) or abs(last - float(r["gross"])) > 1e-5:
             bad.append(i)
-        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(int(r["entry_px_e8"]) / E8, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], None, None, None, None, mfe, mae])
+        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(int(r["entry_px_e8"]) / E8, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], None, None, None, None, mfe, mae, x.get("live", 0)])
     first, last_d = day_of(items[0]["ent"]), D
     v = int(os.path.getmtime(f"{root}/fwd/w-{D}/f190/short-trades.csv"))
-    index = dict(v=v, feats=[], kinds=KIND_RU, periods={"BASE": "База (бот)"}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D,
+    if os.path.exists(f"{root}/live/short-trades.csv"):
+        v = max(v, int(os.path.getmtime(f"{root}/live/short-trades.csv")))
+    index = dict(v=v, feats=[], kinds=KIND_RU, periods={"BASE": "База (бот)"}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D, live_hi=live_hi,
+                 live_ms=int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000) if live_hi else None,
                  note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803",
-                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae"], trades=trades)
+                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live"], trades=trades)
     pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
     out0 = os.path.join(page, "data", "trades-base")
@@ -154,11 +163,11 @@ def main(root, D, page):
     os.rename(out, out0)
     shutil.rmtree(out0 + ".old", ignore_errors=True)
     s = sum(t[9] for t in trades)
-    summ = dict(D=D, first=first, n=len(trades), sum_engine=round(s, 6), hist=sum(1 for t in trades if day_of(t[3]) < FWD_LO), fwd=sum(1 for t in trades if day_of(t[3]) >= FWD_LO),
+    summ = dict(D=D, first=first, n=len(trades), sum_engine=round(s, 6), hist=sum(1 for t in trades if day_of(t[3]) < FWD_LO), fwd=sum(1 for t in trades if day_of(t[3]) >= FWD_LO and not t[18]), live=sum(t[18] for t in trades), live_hi=live_hi,
                 bad_order=bad, max_gross_dev=gdev)
     json.dump(summ, open(f"{root}/base-{D}.json", "w"), indent=1)
-    print("base %s…%s: trades %d (hist %d, fwd %d), Σ %.2f $ engine (page × POS.scale), МПП≥P&L≥МПУ violations %d, max |path end − gross| %.2e" % (
-        first, last_d, len(trades), summ["hist"], summ["fwd"], s, len(bad), gdev))
+    print("base %s…%s (live to %s): trades %d (hist %d, fwd %d, live %d), Σ %.2f $ engine (page × POS.scale), МПП≥P&L≥МПУ violations %d, max |path end − gross| %.2e" % (
+        first, last_d, live_hi, len(trades), summ["hist"], summ["fwd"], summ["live"], s, len(bad), gdev))
     return 0 if not bad else 3
 
 

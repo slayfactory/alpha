@@ -7,7 +7,8 @@
 # Forward 25.11–D: the TK-803 forward window /data/p42-tk803/w-D (tree n2, T0 05.11) → /data/tk856/fwd/w-D/f190;
 #   gate: short-trades.csv byte-equal to the daily forward line f190 (/data/p42-tk803/w-D/out/w/f190).
 # Then tk856_build.py: rows of owned days, МПП / МПУ per trade, page data /data/pages/ml/data/trades-base (index.json).
-# Auto-extension: own timer tk856-base.timer (hourly, tools/p42/tk856/tk856-base.{service,timer}) — D = the newest forward window of tk803_day.sh
+# Live days after D: the paper bot's closed trades (same engine, line f190) marked live, replaced by the archive run when D advances.
+# Auto-extension: own timer tk856-base.timer (every 10 min, tools/p42/tk856/tk856-base.{service,timer}) — D = the newest forward window of tk803_day.sh
 # (the bb automation «R2 день вперёд») with out/report.md and its tree n2; a day already built (base-D.json) exits at once.
 # One engine at a time: the engine part runs under the shared lock /data/p42-engine.lock (flock, as tk803_day.sh and the paper bot); a foreign `breakout tick` — wait.
 set -uo pipefail
@@ -23,7 +24,15 @@ fail() { say "FAIL $*"; exit 1; }
 LOCK=/data/p42-engine.lock
 idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" > /dev/null; do sleep 5; done; }      # the bot's pass is waited on the lock
 [ -n "$D" ] || { echo "no forward window with report.md and n2"; exit 0; }
-[ -s "$ROOT/base-$D.json" ] && [ -s /data/pages/ml/data/trades-base/index.json ] && grep -q "\"hi\":\"$D\"" /data/pages/ml/data/trades-base/index.json && exit 0      # day already built
+# live days (after D, no archive yet): the bot's closed trades (/data/tk855/bot/run/f190, copied under the engine lock — the bot writes it under the same lock)
+BOTRUN=/data/tk855/bot/run/f190
+live_copy() { flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $ROOT/live.new && cp -p $BOTRUN/short-trades.csv $BOTRUN/short-orders.csv $BOTRUN/meta.json $ROOT/live.new/" && rm -rf "$ROOT/live" && mv "$ROOT/live.new" "$ROOT/live"; }
+if [ -s "$ROOT/base-$D.json" ] && [ -s /data/pages/ml/data/trades-base/index.json ] && grep -q "\"hi\":\"$D\"" /data/pages/ml/data/trades-base/index.json; then      # day already built — refresh the live days only
+  [ "$BOTRUN/short-trades.csv" -nt /data/pages/ml/data/trades-base/index.json ] || exit 0
+  live_copy || { echo "$(date -u +%FT%TZ) live copy failed" >> "$ROOT/live.log"; exit 0; }
+  /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$ROOT/live.log" 2>&1 || fail "build (live refresh)"
+  exit 0
+fi
 exec 9>>"$LOCK"
 flock -w 3600 9 || fail "lock $LOCK busy > 60 min"
 mkdir -p "$ROOT/hist" "$ROOT/fwd"
@@ -52,6 +61,7 @@ if ! cmp -s "$F/f190/short-trades.csv" "$W/out/w/f190/short-trades.csv"; then
   say "fwd $D: $(( $(date +%s) - s )) s, gate byte-equal to $W/out/w/f190"
 fi
 exec 9>&-      # engine part over — release the lock
+live_copy || say "live copy failed (live days not refreshed)"
 /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" /data/pages/ml >> "$LOG" 2>&1 || fail "build"
 for old in "$ROOT"/fwd/w-*; do [ "$old" != "$F" ] && rm -rf "$old"; done
 say "done: $(tail -1 "$LOG" | cut -c1-200)"

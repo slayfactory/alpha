@@ -16,7 +16,7 @@ const val = s => +String(s).split('\n')[0].replace(/\s/g, '').replace('−', '-'
   const tab = (await p.textContent('#tr-per [data-state="active"]')).trim();
   console.log('tab: ' + tab);
   ok(/^База \(бот\) · 01\.01 – \d\d\.\d\d · \d+$/.test(tab) && tab.endsWith('· ' + idx.trades.length), 'default tab = «База (бот) · 01.01 – D · N»');
-  ok(tab.includes(idx.hi.slice(8, 10) + '.' + idx.hi.slice(5, 7)), 'tab ends at the last archive day ' + idx.hi);
+  if (!idx.live_hi) ok(tab.includes(idx.hi.slice(8, 10) + '.' + idx.hi.slice(5, 7)), 'tab ends at the last archive day ' + idx.hi);
   const rows = await p.$$eval('[data-trt] tbody tr', trs => trs.map(tr => { const g = f => tr.querySelector(`[data-f="${f}"]`); return {pnl: +g('pnl').dataset.v, mfe: +g('mfe').dataset.v, mae: +g('mae').dataset.v, pnlT: g('pnl').innerText, mfeT: g('mfe').innerText, maeT: g('mae').innerText, pct: g('pct').innerText, kind: g('kind').innerText}; }));
   ok(rows.length === idx.trades.length, `table rows ${rows.length} = index.json ${idx.trades.length}`);
   const bad = rows.filter(r => !(r.mfe >= r.pnl - 1e-9 && r.pnl >= r.mae - 1e-9) || !(val(r.mfeT) >= val(r.pnlT) && val(r.pnlT) >= val(r.maeT)));
@@ -35,6 +35,9 @@ const val = s => +String(s).split('\n')[0].replace(/\s/g, '').replace('−', '-'
     ok(Math.abs(val(sm[f]) - r2(avg(a, k))) <= 0.011, `summary ${f} ${sm[f].split('\n')[0]} = mean of table ${k} over ${a.length} rows (${avg(a, k).toFixed(2)})`);
   const pc = rows.slice(0, 50).every(r => Math.abs(val(r.pct) - r2(r.pnl / margin * 100)) <= 0.011);
   ok(pc, '% маржи = $ / margin × 100 (first 50 rows)');
+  const nl = idx.trades.filter(t => t[I('live')]).length, lv = await p.$$eval('[data-trt] tbody [data-f="time"][data-live]', tds => tds.map(td => td.title));
+  ok(lv.length === nl && lv.every(t => t === 'день без архива, заменится архивом ~11:00 GMT+4'), `live-day rows marked with the tooltip: ${lv.length} = index ${nl}`);
+  if (idx.live_hi) ok(tab.includes(idx.live_hi.slice(8, 10) + '.' + idx.live_hi.slice(5, 7)), 'tab ends at the bot snapshot day ' + idx.live_hi);
   await p.screenshot({path: process.argv[3], fullPage: false});
   await p.click('[data-trt] thead [data-sort="mfe"]');
   const s1 = await p.$$eval('[data-trt] tbody tr [data-f="mfe"]', tds => tds.map(td => +td.dataset.v));
