@@ -363,6 +363,11 @@ pub struct ExitCfg {
     pub gs_pct: i64,
     /// TK-808 (`gp`): the sizes of the steps — 0 grow 1:2:…:K, 1 equal, 2 doubling 1:2:4:…, 3 decrease K:…:2:1 (TK-812)
     pub gp: u8,
+    /// TK-852 (`e1b`, owner 03.12 «а что если пачку делить надвое, одну на 0.3, другую на 0.25, третью на 0.2?»): the first lot is split into equal parts; the first part enters at the signal (`e`), the
+    /// second part — at market by the tape when the price has come within `e1b` of the level (thousandths of a percent, `e2`-style conditional entry, `lot2_decision`); 0 — off.
+    pub e1b_pm: i64,
+    /// TK-852 (`e1c`): the third part of the first lot — the same rule at `e1c` (`e1b > e1c > e2`); 0 — two parts (`e1b`) or off.
+    pub e1c_pm: i64,
     /// TK-813 (`ps`): the idea-cancel stop of the first lot `pl` — `pl = 1` the line at the entry, `pl = 2, 3` the top of the consolidation chain, plus `ps` more thousandths of a percent
     /// of the level price; «the tightest» together with `s`, `zs`, `cw`, `sl` (the stop `s` is the cap). The second lot — the previous stop. 0 — off.
     pub ps_pm: i64,
@@ -930,6 +935,8 @@ impl Params {
                 gk: 0,
                 gs_pct: 25,
                 gp: 0,
+                e1b_pm: 0,
+                e1c_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
                 e2t: 0,
@@ -1174,6 +1181,8 @@ impl Params {
             "gk" => self.exit.gk = u8v()?,
             "gs" => self.exit.gs_pct = f.round() as i64,
             "gp" => self.exit.gp = u8v()?,
+            "e1b" => self.exit.e1b_pm = pm(f),
+            "e1c" => self.exit.e1c_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
             "jt" => self.sig.jt = u()?,
@@ -1727,6 +1736,30 @@ impl Params {
             }
             if s.pz > 1 {
                 bail!("pz ∈ {{0, 1}}");
+            }
+        }
+        // TK-852 (`e1b`, `e1c`): the first lot in equal parts at the zone edge `e`, `e1b`, `e1c` (each — a conditional market entry like `e2`)
+        if e.e1b_pm < 0 || e.e1c_pm < 0 {
+            bail!("e1b, e1c ≥ 0");
+        }
+        if e.e1b_pm == 0 && e.e1c_pm > 0 {
+            bail!("e1c — третья часть первой пачки: требует e1b > 0");
+        }
+        if e.e1b_pm > 0 {
+            if other || e.gk != 0 || s.pl != 0 || e.e2x_bp > 0 {
+                bail!("e1b несовместим с jw, mk, ek, xb, e1t, pw, gk, pl, e2x");
+            }
+            if s.ev != 0 {
+                bail!("e1b требует ev = 0 (постоянная зона входа)");
+            }
+            if !e.tape_entry() || e.e2_pm <= 0 || e.e2t != 0 {
+                bail!("e1b требует ew > 0 и e2 > 0 (первая пачка — часть до второго входа)");
+            }
+            if e.e1b_pm >= s.e_pm || e.e1b_pm <= e.e2_pm {
+                bail!("e > e1b > e2 (части первой пачки — между краем зоны и вторым входом)");
+            }
+            if e.e1c_pm > 0 && (e.e1c_pm >= e.e1b_pm || e.e1c_pm <= e.e2_pm) {
+                bail!("e1b > e1c > e2 (третья часть — ближе второй, дальше второго входа)");
             }
         }
         if e.gk == 0 {

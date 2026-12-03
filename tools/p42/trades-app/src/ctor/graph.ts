@@ -34,6 +34,7 @@ export const KINDS: Record<string, Kind> = {
   slant: {col: 'act', t: 'Наклонная линия', in: ['levels', 'entry'], keys: K('slant'), off: p => z(p.jw)},
   first_lot: {col: 'act', t: 'Вход · первая пачка', in: ['levels', 'entry'], keys: K('first_lot'), off: p => z(p.pl)},
   lot_ladder: {col: 'act', t: 'Вход · лесенка первой пачки', in: ['entry', 'stop'], keys: K('lot_ladder'), off: p => z(p.gk)},
+  lot_thirds: {col: 'act', t: 'Вход · первая пачка частями', in: ['levels', 'entry'], keys: K('lot_thirds'), off: p => z(p.e1b)},
   stop: {col: 'act', t: 'Стоп', in: ['entry', 'natr'], keys: K('stop')},
   ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: K('ladder')},
   breakeven: {col: 'act', t: 'Безубыток', in: ['entry'], keys: K('breakeven'), off: p => z(p.be)},

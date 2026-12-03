@@ -594,6 +594,14 @@ pub const KINDS: &[Kind] = &[
             ("gp", Int, Some("0")),
         ],
     ),
+    k(
+        "ent.thirds",
+        "Вход · первая пачка частями",
+        "Входы",
+        &[s("signal", P::Signal), s("tape", P::Tape)],
+        &[("lot", P::Lot)],
+        &[("e1b", Milli, Some("0")), ("e1c", Milli, Some("0"))],
+    ),
     need(k(
         "pos.hub",
         "Позиция",
