@@ -71,6 +71,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
         natr_min_pm,
         t1h_u,
         t24_u,
+        nc24,
         track_pm,
         e_pm,
         color,
@@ -240,6 +241,12 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     } else {
         String::new()
     };
+    // TK-847: `nc24` (aggTrades in 24 h) — only when ≠ 0 (the text of earlier configurations does not change)
+    let ncs = if *nc24 != 0 {
+        format!(",nc24={nc24}")
+    } else {
+        String::new()
+    };
     // TK-768: `fx` (maximum minutes from the pivot) — only when ≠ 0
     let fxs = if *fx_min != 0 {
         format!(",fx_min={fx_min}")
@@ -282,7 +289,7 @@ pub fn cfg_key_text(cfg: &SigCfg) -> String {
     let ulsls = ulsl.map_or_else(String::new, |u| format!(",ulsl={u}"));
     format!(
         "lv[tf_min={tf_min},k={k},d_pm={d_pm},n={n},tau_pm={tau_pm},l_days={l_days},pk={pk}{lxw}{line}{lmz}{lrs}{ulsls}],natr_p={natr_p},natr_min_pm={natr_min_pm},t1h_u={t1h_u},t24_u={t24_u},\
-         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{sws}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{wks}{ugs}{uvxs}"
+         track_pm={track_pm},e_pm={e_pm},color={color},f_pm={f_pm},r_min={r_min},ban={ban},ap={ap},pb={pb},fr_h_min={fr_h_min},fr_k={fr_k},fr_share={fr_share},fr_b_pm={fr_b_pm}{fg}{sws}{nfs}{evs}{vxs}{hrs}{fws}{ftc}{fxs}{nqs}{fqs}{ras}{wks}{ugs}{uvxs}{ncs}"
     )
 }
 

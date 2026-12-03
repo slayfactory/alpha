@@ -345,7 +345,11 @@ pub const KINDS: &[Kind] = &[
         "Сенсоры",
         &[s("turn", P::Money)],
         OK,
-        &[("t1h", Musd, Some("0")), ("t24", Musd, Some("0"))],
+        &[
+            ("t1h", Musd, Some("0")),
+            ("t24", Musd, Some("0")),
+            ("nc24", Int, Some("0")),
+        ],
     ),
     k(
         "sens.squeeze",

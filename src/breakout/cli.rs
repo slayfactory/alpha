@@ -570,6 +570,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.sig.fresh_on() {
         bail!("fh/fm (свежий уровень) считает только `breakout tick`: {line}");
     }
+    if p.sig.nc24 != 0 {
+        bail!("nc24 (TK-847, aggTrades за 24 ч) считает только `breakout tick`: {line}");
+    }
     if p.exit.take_grid_opts() {
         bail!("tpg/tpk/ns считает только `breakout tick`: {line}");
     }

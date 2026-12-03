@@ -6690,3 +6690,5 @@ mod tk827_tests;
 mod tk832_tests;
 // TK-834: exit trigger by the opposite side `xc` and the exit price at the order's arrival `xp`
 mod tk834_tests;
+// TK-847: coin activity filter `nc24` (aggTrades in the 24 h before the candidate minute)
+mod tk847_tests;

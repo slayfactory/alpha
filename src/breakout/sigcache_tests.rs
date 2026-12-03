@@ -32,6 +32,7 @@ fn cfg_key_text_changes_with_every_field() {
         ("natr_min_pm", Box::new(|c| c.natr_min_pm += 1)),
         ("t1h_u", Box::new(|c| c.t1h_u += 1)),
         ("t24_u", Box::new(|c| c.t24_u += 1)),
+        ("nc24", Box::new(|c| c.nc24 += 1)),
         ("track_pm", Box::new(|c| c.track_pm += 1)),
         ("e_pm", Box::new(|c| c.e_pm += 1)),
         ("color", Box::new(|c| c.color = !c.color)),

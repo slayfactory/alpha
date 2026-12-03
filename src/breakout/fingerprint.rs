@@ -166,6 +166,7 @@ impl Display for FpSig<'_> {
             natr_min_pm,
             t1h_u,
             t24_u,
+            nc24,
             track_pm,
             e_pm,
             color,
@@ -257,6 +258,10 @@ impl Display for FpSig<'_> {
         // at `fg = 0` — the fingerprint of the versions before TK-669; then — each key only when enabled
         if *fg_m != 0 {
             d.field("fg_m", fg_m);
+        }
+        // TK-847: coin activity (aggTrades in 24 h) — only when enabled
+        if *nc24 != 0 {
+            d.field("nc24", nc24);
         }
         // TK-832: re-breakout after a zakol (a stab through the level) — only when enabled
         if *sw != 0 {

@@ -190,6 +190,20 @@ pub fn minute_range(ticks: &[Tick], t: usize) -> (usize, usize) {
     )
 }
 
+/// TK-847 (`nc24`): aggTrades of the coin in the 1 440 closed minutes before the candidate minute `t` — `[(t − 1 440)·60 000, t·60 000)` ms of the grid, the same window as `t24` (`pq[t] − pq[t − 1440]`).
+/// `cur` — trades of the day of `t`, `prev` — of the previous day (`None` — no file: only the current day is counted, the flag is `true`). Trades are sorted by time within a day.
+pub fn nc24_count(prev: Option<&[Tick]>, cur: &[Tick], t: usize) -> (u64, bool) {
+    let cut = ((t % 1440) as i64 * MIN_MS) as u32;
+    let n_cur = cur.partition_point(|x| x.off() < cut);
+    match prev {
+        Some(p) => (
+            (p.len() - p.partition_point(|x| x.off() < cut) + n_cur) as u64,
+            false,
+        ),
+        None => (n_cur as u64, true),
+    }
+}
+
 /// TK-681: entry zone (share of price ×1e8) of the candidate of minute `t` — `SigCfg::zone_e8` from the closed minute bar `t−1`.
 pub fn zone_at(sym: &Sym, cfg: &SigCfg, t: usize) -> Option<i64> {
     let v = if cfg.ev == 0 || t == 0 {
@@ -277,8 +291,19 @@ pub fn signals_for_coin(
             }
             continue;
         };
+        // TK-847 (`nc24`): the previous day's trades, read only when a job of the coin has the filter on (once per day)
+        let mut prev: Option<Option<Arc<Vec<Tick>>>> = None;
         for (j, c) in list {
             let (cfg, side) = &jobs[j];
+            // TK-847 (`nc24`, PS-1145): the coin's activity in the 24 h before the candidate minute — a candidate below the threshold gives no signal (level state does not depend on it, as with `t24`)
+            if cfg.nc24 > 0 {
+                let p = prev
+                    .get_or_insert_with(|| day.checked_sub(1).and_then(|d| src.day(&sym.name, d)));
+                let pv = p.as_ref().map(|a| a.as_slice());
+                if nc24_count(pv, &ticks, c.t as usize).0 < cfg.nc24 {
+                    continue;
+                }
+            }
             let (from, to) = minute_range(&ticks, c.t as usize);
             // TK-681 (`ev`): the zone — the same one that gave the candidate (volatility of the closed minute bar `t−1`)
             let dmax = zone_at(sym, cfg, c.t as usize).unwrap_or(0);
