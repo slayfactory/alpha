@@ -2,6 +2,8 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~01:10 — TK-853 RUNNING: `thr_wuihu3mmmp` «исп · TK-853 · lot2-share · v1» (worktree, brief `brief-tk853-exec.md`, 60 min). OWNER: «попробуй поиграть еще с маржой. не 50% во вторую а 40 60 70 80» → key `w2` = 40/60/70/80 vs base 50, prereg Holm 4, report lev 3 + per-month table (owner liked the monthly table base vs thirds: $, % margin, win rate, deltas). NEXT: verifier → merge → owner.
+
 ## 04.12 ~00:55 — TK-852 MERGED (LAND, Sofia 571 passed; thirds +703 vs +687 $ lev 3, not seen; no maker form exists for lower short adds). All three verified, tags pushed, threads stopped; owner told. Lot 1 stays one part at 0,30. No children running. Open offers to the owner: category-window prereg (L-682); «quiet last hour» filter prereg (L-685); watchdog fix (restarts stopped children).
 
 ## 04.12 ~00:40 — TK-850, TK-851 MERGED (LAND, claims scoped in cards: «none proved better», flat top 0,20–0,30, owner money lev 3), tags pushed, threads stopped. TK-852 verifier `thr_e9w6amdy69` running; chron check errors only L-693 until TK-852 merges. NEXT: TK-852 report → merge → owner summary of all three in $ lev 3.
