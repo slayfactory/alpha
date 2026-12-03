@@ -101,8 +101,8 @@ pub(super) fn relax(vs: &mut [(String, Params)]) -> Result<(Live, Option<i64>)> 
     if s.kc != 0 || s.ov_m != 0 {
         bail!("P42_SW: без kc, ov (слабый пробой на переключатели не разложен)");
     }
-    if s.jw_pct != 0 || s.pl != 0 || p.exit.gk != 0 {
-        bail!("P42_SW: без jw, pl, gk (линия, место и лесенка первой пачки на переключатели не разложены)");
+    if s.jw_pct != 0 || s.pl != 0 || p.exit.gk != 0 || p.exit.e1b_pm != 0 {
+        bail!("P42_SW: без jw, pl, gk, e1b (линия, место, лесенка и части первой пачки на переключатели не разложены)");
     }
     let live = Live {
         fw: s.fw_min,

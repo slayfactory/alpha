@@ -291,6 +291,13 @@ pub const BLOCKS: &[Block] = &[
         inp: &["entry", "stop"],
         keys: &[("gk", Int), ("gs", Int), ("gp", Int)],
     },
+    // TK-852: the first lot in equal parts at `e`, `e1b`, `e1c`
+    Block {
+        kind: "lot_thirds",
+        layer: Layer::Act,
+        inp: &["levels", "entry"],
+        keys: &[("e1b", Milli), ("e1c", Milli)],
+    },
     Block {
         kind: "stop",
         layer: Layer::Act,
@@ -531,6 +538,8 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "gk" => int(x.gk.into()),
         "gs" => int(x.gs_pct),
         "gp" => int(x.gp.into()),
+        "e1b" => milli(x.e1b_pm),
+        "e1c" => milli(x.e1c_pm),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),

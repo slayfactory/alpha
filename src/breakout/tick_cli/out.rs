@@ -570,7 +570,7 @@ pub(super) fn write_detail(
                 .iter()
                 .map(|g| {
                     let mut r = serde_json::json!({
-                        "j": g.j, "limit_px_e8": side.s() * g.limit, "u": g.u, "stop_px_e8": side.s() * g.stop,
+                        "j": g.j, "limit_px_e8": side.s() * g.limit, "u": g.u, "stop_px_e8": g.stop.map(|s| side.s() * s),
                         "end_ms": g.end.ms, "filled": g.end.filled, "why": g.end.why,
                     });
                     if let Some(o) = &g.out {

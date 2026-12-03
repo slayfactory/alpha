@@ -24,12 +24,15 @@ use crate::breakout::{funnel, volstop, Side};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 /// TK-808 (`gk`): step `j` (2…K) of the first lot's ladder — limit (frame), size (micro-USD), stop (frame, = the stop of step 1), order outcome and lot.
+/// TK-852 (`e1b`, `e1c`): the same container holds part `j` (2, 3) of the first lot split into parts — `taker`: a conditional market entry at the tape (like lot 2), `limit` — the
+/// entry price (frame) of the part, or the condition price when it did not fill, `stop` — `None`: the stop from the part's own entry (as lot 2 with `s2` off).
 #[derive(Debug, Clone)]
 pub struct LadStep {
     pub j: u8,
     pub limit: i64,
     pub u: i64,
-    pub stop: i64,
+    pub stop: Option<i64>,
+    pub taker: bool,
     pub end: crate::breakout::flot::StepEnd,
     pub out: Option<TickOut>,
 }
@@ -41,30 +44,25 @@ fn ladder_orders(v: &mut Vec<OrdEv>, side: Side, live: i64, lad: &[LadStep]) {
     for g in lad {
         let oid = OID_G + g.j;
         let lot = g.j + 1;
+        let ty = if g.taker { TY_MARKET } else { TY_LIMIT };
         let mut p = OrdEv::new(
             live,
             EV_PLACE,
             oid,
-            TY_LIMIT,
+            ty,
             s * g.limit,
             g.u,
-            "ladder step",
+            if g.taker {
+                "first-lot part"
+            } else {
+                "ladder step"
+            },
         );
         p.lot = lot;
         v.push(p);
         let mut e = match &g.out {
-            Some(o) => OrdEv::new(
-                o.entry_ms, EV_FILL, oid, TY_LIMIT, o.entry_px, g.u, g.end.why,
-            ),
-            None => OrdEv::new(
-                g.end.ms,
-                EV_CANCEL,
-                oid,
-                TY_LIMIT,
-                s * g.limit,
-                g.u,
-                g.end.why,
-            ),
+            Some(o) => OrdEv::new(o.entry_ms, EV_FILL, oid, ty, o.entry_px, g.u, g.end.why),
+            None => OrdEv::new(g.end.ms, EV_CANCEL, oid, ty, s * g.limit, g.u, g.end.why),
         };
         e.lot = lot;
         v.push(e);
@@ -562,6 +560,9 @@ pub fn run_tick(
         // TK-808 (`gk`): the first lot's ladder — step 1 enters with the share `w₁/Σw` of the first lot's money, steps 2…K — by limit orders (`flot`)
         let g_sizes = if ex.gk > 0 {
             crate::breakout::flot::sizes(lot_n, ex.gk, ex.gp)
+        } else if ex.e1b_pm > 0 {
+            // TK-852 (`e1b`, `e1c`): the first lot in 2 or 3 equal parts (the remainder to the last part)
+            crate::breakout::flot::sizes(lot_n, if ex.e1c_pm > 0 { 3 } else { 2 }, 1)
         } else {
             Vec::new()
         };
@@ -755,8 +756,54 @@ pub fn run_tick(
                                     j: (k + 2) as u8,
                                     limit: lims[k],
                                     u: g_sizes[k + 1],
-                                    stop: stop1,
+                                    stop: Some(stop1),
+                                    taker: false,
                                     end,
+                                    out,
+                                });
+                            }
+                        }
+                        // TK-852 (`e1b`, `e1c`): parts 2, 3 of the first lot — conditional market entries at the distances `e1b`, `e1c` from the level (the rule of lot 2: `lot2_decision`,
+                        // cancelled when part 1 closed first or the price reached the level before the distance), the stop — as lot 2 (`stop2`)
+                        if ex.e1b_pm > 0 {
+                            for (k, d_pm) in [ex.e1b_pm, ex.e1c_pm]
+                                .into_iter()
+                                .filter(|&d| d > 0)
+                                .enumerate()
+                            {
+                                let dist = lot2_dist(sg.lp, d_pm);
+                                let (l, m, why) = lot2_decision(
+                                    src,
+                                    sym,
+                                    side,
+                                    sg,
+                                    ex,
+                                    (ms, p0),
+                                    t1.exit_ms,
+                                    dist,
+                                );
+                                let u = g_sizes[k + 1];
+                                let (limit, out) = match l {
+                                    Lot2Dec::Fill { ms: m3, p0: q3, .. } => (
+                                        q3,
+                                        Some(sim_fill_mem(
+                                            src, &sym.name, m3, q3, side, units, ex, lc2, u,
+                                            entry_slip, stop2,
+                                        )),
+                                    ),
+                                    _ => (sg.lp - dist, None),
+                                };
+                                lad.push(LadStep {
+                                    j: (k + 2) as u8,
+                                    limit,
+                                    u,
+                                    stop: stop2,
+                                    taker: true,
+                                    end: crate::breakout::flot::StepEnd {
+                                        ms: m,
+                                        filled: out.is_some(),
+                                        why,
+                                    },
                                     out,
                                 });
                             }
@@ -784,8 +831,8 @@ pub fn run_tick(
                                             let f = g
                                                 .out
                                                 .as_ref()
-                                                .map(|o| (o.entry_ms, g.limit, g.u, Some(g.stop)));
-                                            (f, 0)
+                                                .map(|o| (o.entry_ms, g.limit, g.u, g.stop));
+                                            (f, if g.taker { entry_slip } else { 0 })
                                         }
                                     };
                                     let Some((m, q, n, sp)) = fl else {
@@ -944,7 +991,7 @@ pub fn run_tick(
         // TK-808 (`gk`): ladder steps — the money of the first lot (maker at entry)
         for g in &lad {
             if let Some(o) = &g.out {
-                let sg2 = settle_tick(sym, side, o, g.u, false);
+                let sg2 = settle_tick(sym, side, o, g.u, g.taker);
                 st.gross += sg2.gross;
                 st.fees += sg2.fees;
                 st.funding += sg2.funding;
