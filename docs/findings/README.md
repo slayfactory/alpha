@@ -25,6 +25,7 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [depth-200-ab-2026-09-15.md](depth-200-ab-2026-09-15.md) — Order book depth: `.50` versus `.200` — live A/B (2026-09-15) · 2026-09-15
 - [design-audit-2026-09-22.md](design-audit-2026-09-22.md) — Audit of the design of the «bounce» strategy and the Jev check (TypeSafe) — 2026-09-22 · 2026-09-22
 - [family-titrate-2026-09-25.txt](family-titrate-2026-09-25.txt) — text · 2026-09-25
+- [first-lot-e-grid-tk851-2026-12-03.md](first-lot-e-grid-tk851-2026-12-03.md) — П-42: first-lot zone `e` 0,40 … 0,10 on the base R2 + nc24 190k — curve, mechanism, «0,30 stands» (TK-851, PS-1148) · 2026-12-03
 - [g022-integrate-2026-11-12.md](g022-integrate-2026-11-12.md) — G-022: merge of Binance + Bybit on the shared core — report 12.11 (stopped at the owner's word) · 2026-11-12
 - [g022-prep-3-tools](g022-prep-3-tools/) — directory, 10 files · 2026-11-12
 - [gate-ws-prep-2026-11-15.md](gate-ws-prep-2026-11-15.md) — G-022: preparation of Gate USDT-M futures (without a production launch) — limits, pool, channels → format, probe (15.11.2026) · 2026-11-15
