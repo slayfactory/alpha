@@ -8,9 +8,11 @@ N2=/data/p42-tk803/w-2026-12-02/n2; G=${G:-/data/tk855/g1}; K=/data/tk855/keep/w
 S=$(cat /data/p42-tk803/w-2026-12-02/universe/symbols-crypto.txt)
 BASE=$(( $(date -u -d 2026-11-05 +%s) * 1000 )); D0=$(( $(date -u -d 2026-12-02 +%s) * 1000 ))
 mkdir -p "$G"
+exec 9>>/data/p42-engine.lock      # the shared engine lock (one engine at a time): wait for the paper bot's pass instead of refusing
+flock -w 1800 9 || { echo "engine lock busy > 30 min" | tee -a "$G/result.txt"; exit 1; }
 for x in ${CUTS:-$(for h in ${HOURS:-$(seq 1 24)}; do printf "%02d:00 " "$h"; done)}; do
   hh=${x%%:*}; mm=${x#*:}; h=$((10#$hh)); O=$G/c$hh$mm
-  pgrep -f "breakout tick" >/dev/null && { echo "another engine runs" | tee -a "$G/result.txt"; exit 1; }
+  pgrep -af "breakout tick" | grep -v pgrep >/dev/null && { echo "another engine runs" | tee -a "$G/result.txt"; exit 1; }
   rm -rf "$O"; mkdir -p "$O"
   t0=$(date +%s)
   bash $C0/tk855_cut.sh $N2 2026-12-02 "$hh:$mm:00" "$O" trades > "$O/cut.log" 2>&1 || { echo "$hh cut FAIL" | tee -a "$G/result.txt"; continue; }
