@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""TK-856: page data of «Сделки» · «База (бот)» — the frozen base of the paper bot over 01.01.2026 … D (srv only; called by run.sh).
+
+  python3 tk856_build.py <root /data/tk856> <D ISO> <page /data/pages/ml>
+    → <page>/data/trades-base/index.json (the «Сделки» inventory format + columns mfe / mae), <root>/base-D.json (summary + check).
+
+Rows: the 10 TK-847 windows (hist/<w>/f190), each on its owned entry days (lib824 L.WIN, UTC entry day), then the forward window
+(fwd/w-D/f190, T0 05.11) on 25.11 … D. МПП / МПУ (mfe / mae, engine $ at the 500 $ nominal; the page × scale) — the best / the worst P&L of
+the position on every aggTrade entry … exit of the coin: lots already exited at their fill prices + open lots marked at the trade price
+(1 − p / lot entry), lot sizes as filled (`size_u`), exit fills are points of the path; MINUS the trade's fees and funding (constant over the
+path), so the last point = the trade's P&L after fees and МПП ≥ P&L ≥ МПУ. Cache <root>/mpp.json (key: sym|absolute signal ms).
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import json
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fill_px as FP  # noqa: E402
+
+E8 = 1e8
+WIN = [("m01", "2025-12-12", "2026-01-01", "2026-01-31"), ("m02", "2026-01-12", "2026-02-01", "2026-02-28"), ("m03", "2026-02-09", "2026-03-01", "2026-03-31"),
+       ("m04", "2026-03-12", "2026-04-01", "2026-04-30"), ("m05", "2026-04-11", "2026-05-01", "2026-05-31"), ("m06", "2026-05-12", "2026-06-01", "2026-06-30"),
+       ("wa", "2026-06-17", "2026-07-01", "2026-08-25"), ("wb", "2026-07-25", "2026-08-26", "2026-09-24"), ("wc", "2026-09-01", "2026-09-25", "2026-11-13"),
+       ("n1", "2026-10-25", "2026-11-14", "2026-11-24")]       # = lib824 L.WIN (T0, first and last owned entry day) — TK-847 eval.py
+FWD_T0, FWD_LO = "2026-11-05", "2026-11-25"
+KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени", "forced": "открыта на конец суток"}
+
+
+def ms(day):
+    return int(dt.datetime.fromisoformat(day).replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
+def day_of(t):
+    return dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).date().isoformat()
+
+
+def day_src(agg, sym, day):
+    base = os.path.join(agg, sym, f"{sym}-aggTrades-{day}")
+    if os.path.exists(base + ".zip"):
+        return f"unzip -p '{base}.zip'"
+    return f"cat '{base}.csv'" if os.path.exists(base + ".csv") else None
+
+
+def path_ext(agg, sym, ods, a, b):
+    """(max, min, last) of the position's gross P&L (engine $) on every aggTrade a ≤ t ≤ b and every fill; 0 before the entry."""
+    fills = sorted((o for o in ods if o["event"] == "fill"), key=lambda o: (int(o["ms"]), 0 if FP.is_entry(o["role"]) else 1))
+    ent, rem, st = {}, {}, {"real": 0.0, "hi": 0.0, "lo": 0.0, "i": 0, "v": 0.0}
+
+    def mark(p):
+        v = st["real"] + sum(q * (1 - p / ent[k]) for k, q in rem.items() if q > 0)
+        st["v"] = v
+        st["hi"], st["lo"] = max(st["hi"], v), min(st["lo"], v)
+
+    def apply(upto, p):
+        while st["i"] < len(fills) and fills[st["i"]]["ms"] <= upto:
+            f = fills[st["i"]]
+            st["i"] += 1
+            lot, px, sz = int(f["lot"]), int(f["px_e8"]) / E8, int(f["size_u"]) / 1e6
+            if FP.is_entry(f["role"]):
+                ent[lot], rem[lot] = px, rem.get(lot, 0.0) + sz
+            else:
+                q = min(sz, rem[lot])
+                st["real"] += q * (1 - px / ent[lot])
+                rem[lot] -= q
+            mark(px if p is None else p)
+    d, last = a - a % 86_400_000, None
+    while d <= b:
+        src = day_src(agg, sym, day_of(d))
+        d += 86_400_000
+        if not src:
+            continue
+        z = subprocess.run(f"{src} | awk -F, -v a={a} -v b={b} '$6>=a && $6<=b {{print $6, $2}}'", shell=True, capture_output=True, text=True)
+        for ln in z.stdout.splitlines():
+            t, p = ln.split()
+            t, last = int(t), float(p)
+            apply(t, last)
+            if ent:
+                mark(last)
+    apply(b + 10_000, None)      # the exit fills (a few ms after their trigger trade) — at their own prices
+    mark_final = st["real"]
+    st["hi"], st["lo"] = max(st["hi"], mark_final), min(st["lo"], mark_final)
+    return st["hi"], st["lo"], mark_final
+
+
+def load(run, t0, lo, hi):
+    base = ms(t0)
+    orders = {}
+    for r in csv.DictReader(open(os.path.join(run, "short-orders.csv"))):
+        orders.setdefault((r["sym"], r["sig_ms"]), []).append(r)
+    out = []
+    for r in csv.DictReader(open(os.path.join(run, "short-trades.csv"))):
+        ent = base + int(r["entry_ms"])
+        if not (lo <= day_of(ent) <= hi):
+            continue
+        ods = orders[(r["sym"], r["sig_ms"])]
+        lvl = next((int(o["px_e8"]) / E8 for o in ods if o["role"] == "main_pierce"), None)
+        fills = [dict(o, ms=base + int(o["ms"])) for o in ods if o["event"] == "fill"]
+        out.append(dict(r=r, sym=r["sym"], sig=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), lvl=lvl, fills=fills))
+    return out
+
+
+def main(root, D, page):
+    items = []
+    for w, t0, lo, hi in WIN:
+        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades") for x in load(f"{root}/hist/{w}/f190", t0, lo, hi)]
+    items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/f190", FWD_T0, FWD_LO, D)]
+    items.sort(key=lambda x: x["ent"])
+    cf = f"{root}/mpp.json"
+    cache = json.load(open(cf)) if os.path.exists(cf) else {}
+
+    def one(x):
+        k = f'{x["sym"]}|{x["sig"]}|{x["ext"]}'
+        if k not in cache:
+            cache[k] = list(path_ext(x["agg"], x["sym"], x["fills"], x["ent"], x["ext"]))
+        return k
+    with ThreadPoolExecutor(6) as ex:
+        keys = list(ex.map(one, items))
+    json.dump(cache, open(cf + ".tmp", "w"))
+    os.replace(cf + ".tmp", cf)
+    trades, bad, gdev = [], [], 0.0
+    for i, (x, k) in enumerate(zip(items, keys), 1):
+        r = x["r"]
+        hi, lo, last = cache[k]
+        cost = float(r["fees"]) + float(r["funding"])
+        net = float(r["net"])
+        gdev = max(gdev, abs(last - float(r["gross"])))
+        xp, g, _ = FP.exit_px([dict(o) for o in x["fills"]])
+        mfe, mae = round(max(hi - cost, net), 6), round(min(lo - cost, net), 6)      # the path ends at the trade's P&L (|end − gross| ≤ 1e-6, checked: max_gross_dev); 6-digit rounding of net
+        if not (mfe >= round(net, 6) >= mae) or abs(last - float(r["gross"])) > 1e-5:
+            bad.append(i)
+        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(int(r["entry_px_e8"]) / E8, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], None, None, None, None, mfe, mae])
+    first, last_d = day_of(items[0]["ent"]), D
+    v = int(os.path.getmtime(f"{root}/fwd/w-{D}/f190/short-trades.csv"))
+    index = dict(v=v, feats=[], kinds=KIND_RU, periods={"BASE": "База (бот)"}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D,
+                 note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803",
+                 cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae"], trades=trades)
+    pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
+    index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
+    out0 = os.path.join(page, "data", "trades-base")
+    out = out0 + ".new"
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    shutil.rmtree(out0 + ".old", ignore_errors=True)
+    if os.path.isdir(out0):
+        os.rename(out0, out0 + ".old")
+    os.rename(out, out0)
+    shutil.rmtree(out0 + ".old", ignore_errors=True)
+    s = sum(t[9] for t in trades)
+    summ = dict(D=D, first=first, n=len(trades), sum_engine=round(s, 6), hist=sum(1 for t in trades if day_of(t[3]) < FWD_LO), fwd=sum(1 for t in trades if day_of(t[3]) >= FWD_LO),
+                bad_order=bad, max_gross_dev=gdev)
+    json.dump(summ, open(f"{root}/base-{D}.json", "w"), indent=1)
+    print("base %s…%s: trades %d (hist %d, fwd %d), Σ %.2f $ engine (page × POS.scale), МПП≥P&L≥МПУ violations %d, max |path end − gross| %.2e" % (
+        first, last_d, len(trades), summ["hist"], summ["fwd"], s, len(bad), gdev))
+    return 0 if not bad else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(*sys.argv[1:]))

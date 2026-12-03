@@ -1,0 +1,10 @@
+# TK-856: hourly at :40 (the daily forward window of tk803_day.sh appears a few hours after 07:00 UTC; the next day removes the previous tree n2).
+[Unit]
+Description=TK-856 bot base, hourly
+
+[Timer]
+OnCalendar=*-*-* *:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
