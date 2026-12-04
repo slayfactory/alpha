@@ -363,3 +363,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - TK-856 READY FOR VERDICT @ 19c7d3ec0 (chart МПП/МПУ tiles = columns). NEXT after /clear: open tab myself, verifier, merge, tag, stop thr_c2cnehvq4y.
 - OWNER ~04:45 «стратегия хуйня. стопы надо чинить» → TK-858 structure stops (audit far/MAE stops + AKE 31.07, brainstorm ≥10 structure stops incl. 5m candle high, prereg, run) — brief `brief-tk858-exec.md`.
   TK-858 executor thread: thr_vjgj67kixe (worktree, Opus). TK-856 still awaits my click-check + verifier.
+- OWNER: max stop per lot 3 % («максимально допустимый стоп на одну пачку - 3 процента») → sent to TK-858.
