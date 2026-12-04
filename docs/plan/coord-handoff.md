@@ -388,3 +388,12 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - TK-860 merged (PASS + text fix 8a1b11d4c): first death 2 % 32 / 2,5 % 27 / 3 % 24 / 4 % 17. Threads stopped. Waiting for owner: stop choice.
 - OWNER: «2.5 раскатывай на плече 5 и в сделки запихивай сделки этого прогона» → В-255 (8658c99f7); TK-861 executor (brief-tk861-exec.md): engine run s=2.5, «Сделки» new default tab lev 5, bot back on with s=2.5 / lev 5, click test. Then verifier, merge.
 - TK-861 merged (PASS thr_dimc2ckcjd): «Сделки» default = База 2,5 % · плечо 5 (434, +795 $); bot on s=2.5 lev 5. Follow-ups: bot memory peak 8G = cap; TK-856 D2/D1. No children running.
+
+## 05.12 ~01:00 — HANDOFF at 260k (coordinator /clear) — READ THIS BLOCK FIRST
+
+Base now = В-254 + `s=2.5`, page lev 5 (В-255, TK-861 merged). «Сделки» default tab «База 2,5 % · плечо 5» (436 trades, +763 $, Dec −44,6 $: stops BILL 03.12, USELESS 04.12 22:02). Bot `p42-fwdbot` on, s=2.5, lev 5 (memory peak = 8G cap — watch). TK-858 / 859 / 860 / 861 merged; `.autopilot/` deleted (a64fb77f8); global skill `~/.claude/skills/autopilot` NOT deleted — owner asked? (asked «удалить и его?», no answer yet).
+Running (spawned with --parent-self, Sonnet xhigh per models.md):
+1. TK-862 `thr_2fb234nu5h` — «Сделки» charts: owner «тиковый график и минутный не отличаются … графики какие то дурблируются»; brief brief-tk862-exec.md. Then: Opus verifier, merge, tag, stop.
+2. TK-863 `thr_3hxab3y8gj` — level quality (owner: first pivot far from the others; visible on 4h / 1d; «один пивот по факту 4h»; «внутри другой фигуры»; examples USELESS 05.12 00:03 / 04.12 22:02, ENA 04.12 18:47, AGT 04.12 09:34, BULLA 04.12 06:49); brief brief-tk863-exec.md: phase 1 dissection + phase 2 ≥ 6 hypotheses, then STOP → critic (Opus) → prereg → engine run.
+Open owner questions: (a) start-of-session hook + compact coord-handoff + `/коорд` command — owner did not answer yet; (b) models: rule = executor Sonnet / verifier Opus (models.md); I ran Opus/Sonnet on 04.12 — now following models.md; (c) global autopilot skill delete.
+Lesson: always `--parent-self` (memory spawn-parent-self); never `git commit -am`.
