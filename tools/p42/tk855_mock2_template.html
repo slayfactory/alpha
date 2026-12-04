@@ -108,12 +108,12 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
   <span class="kv" title="Время последней сделки биржи, которую бот уже учёл">Данные до<b id="dataTo"></b></span>
   <span class="kv" title="Сколько прошло с момента, до которого бот посчитал сделки биржи. Бот пересчитывает раз в 5 мин, счёт идёт ~1–3 мин — обычно 2–8 мин; больше 10 мин — данные устарели">Возраст данных<b id="dataAge"></b></span>
   <span class="kv" title="Контракты USDT-M Binance, за которыми следит бот">Монет<b id="coins"></b></span>
-  <span class="kv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки»">Стратегия<b>шорт · база 190 тыс.</b></span>
+  <span class="kv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки», стоп 2,5 % на пачку (В-255)">Стратегия<b>шорт · база 190 тыс. · стоп 2,5 %</b></span>
   <span class="kv">Старт<b>25.11</b></span>
  </div>
  <div class="ctl">
   <label title="Маржа на сделку; весь результат реинвестируется">Позиция, $ <input id="inM" type="number" min="10" step="50" value="500" inputmode="decimal"></label>
-  <label>Плечо <select id="inL"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></label>
+  <label>Плечо <select id="inL"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></label>
   <span class="eff">в сделке <b id="effPos"></b></span>
   <span class="eff tt" title="Пересчёт линейный: $ — пропорционально позиции и плечу, % маржи — пропорционально плечу. Проскальзывание растёт с размером — в пересчёте не учтено">как считается</span>
  </div>
@@ -184,7 +184,7 @@ const KIND = {rt: 'возврат к уровню', stop: 'стоп', take: 'т�
 const kindText = x => { const tk = x.orders.filter(o => o.role.startsWith('take') && o.event === 'fill').length; const k = KIND[x.kind] || x.kind; return tk && x.kind !== 'take' ? `${tk} ${tk === 1 ? 'тейк' : tk < 5 ? 'тейка' : 'тейков'}, остаток — ${x.kind === 'rt' ? 'возврат' : k}` : k; };
 const fill = (x, role) => x.orders.find(o => o.role === role && o.event === 'fill');
 
-let M = 500, L = 3;
+let M = 500, L = 5;      // TK-861 (В-255): плечо 5 по умолчанию
 const kUsd = () => M / 500 * L / 3, kPct = () => L / 3;
 
 // ---------- chart: lightweight-charts (the engine of «Сделки»): pan / zoom by wheel and drag, crosshair with price and time ----------

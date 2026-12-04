@@ -1,15 +1,15 @@
 // ── «Сделки» (TK-741, В-192; TK-742): вкладка — приложение React + shadcn/ui (tools/p42/trades-app), собранное в trades-app/trades.js и trades.css рядом со страницей.
 // Здесь только мост: подгрузка файлов при первом входе на вкладку и общее состояние TR (период, кластер, открытая сделка) с хешем #trades/<период: d30|q3 (TK-805); main|JAN|N1|all — прежние, ведут к d30>/<кластер, 0 — все>[/<№ сделки>].
 // Вставляется в tk593_template.html сборкой (tk593_page.py, метка __TRADESJS__). Данные — data/trades/ (tk741_pagedata.py): index.json и <№>.json (минутки сделки).
-const TR = {per: 'base', cl: 0, open: null, run: ''};      // TK-776 M2: run — пробный прогон «Конструктора» (#trades/<метка>/…: сделки из data/runs/<метка>/trades/); '' — «Сделки» (data/trades/)
+const TR = {per: 'b25', cl: 0, open: null, run: ''};      // TK-776 M2: run — пробный прогон «Конструктора» (#trades/<метка>/…: сделки из data/runs/<метка>/trades/); '' — «Сделки» (data/trades/)
 const TR_SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
-const TR_PER_IDS = ['base', 'd30', 'q3', 'main', 'JAN', 'N1', 'all'], TR_APP_V = /*__TRADESV__*/'';
+const TR_PER_IDS = ['b25', 'base', 'd30', 'q3', 'main', 'JAN', 'N1', 'all'], TR_APP_V = /*__TRADESV__*/'';
 let trMounted = false, trBoot = null;
-const trBase = () => (TR.run ? 'data/runs/' + TR.run + '/trades' : TR.per === 'q3' ? 'data/trades-q3' : TR.per === 'base' ? 'data/trades-base' : 'data/trades');      // TK-856: база бота (по умолчанию)      // TK-805: период q3 (01.07–30.09) — свой каталог
+const trBase = () => (TR.run ? 'data/runs/' + TR.run + '/trades' : TR.per === 'q3' ? 'data/trades-q3' : TR.per === 'base' ? 'data/trades-base' : TR.per === 'b25' ? 'data/trades-b25' : 'data/trades');      // TK-856: база бота 4 %; TK-861: база 2,5 % · плечо 5 (по умолчанию)      // TK-805: период q3 (01.07–30.09) — свой каталог
 function trHash() { return '/' + (TR.run || TR.per) + '/' + TR.cl + (TR.open != null ? '/' + TR.open : ''); }
 function trParse(b, c, d) {
   TR.run = b && !TR_PER_IDS.includes(b) && /^[A-Za-z0-9_-]{1,40}$/.test(b) ? b : '';
-  TR.per = TR_PER_IDS.includes(b) ? b : 'base';
+  TR.per = TR_PER_IDS.includes(b) ? b : 'b25';
   TR.cl = /^\d+$/.test(c || '') ? +c : 0;
   TR.open = /^\d+$/.test(d || '') ? +d : null;
 }

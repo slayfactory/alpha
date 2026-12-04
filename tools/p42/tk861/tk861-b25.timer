@@ -1,0 +1,10 @@
+# TK-861: every 10 min, 5 min after tk856-base.timer (both wait on the shared engine lock): a new archive day of tk803_day.sh, else the paper bot's live days.
+[Unit]
+Description=TK-861 base stop 2.5 % lev 5, every 10 min
+
+[Timer]
+OnCalendar=*-*-* *:08/10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

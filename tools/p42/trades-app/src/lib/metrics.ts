@@ -8,7 +8,7 @@ import type {Minutes} from './bars';
 import {POS} from './position';
 
 // В-238: ставка сделки = позиция 1 500 $ (размеры исполнений `fsz` — уже на позицию: orders.ts × POS.scale); комиссии из безубытка — от неё же
-export const STAKE = POS.pos;
+export const stake = () => POS.pos;      // TK-861: функция — плечо прогона (setLev) меняет позицию
 export type TradeMetrics = {gross: number; fees: number; risk: number | null; rr: number | null; rrPlan: number | null; mpp: number; mpu: number};
 type Ev = {t: number; lot: number; px: number; size: number; inn: boolean};
 
