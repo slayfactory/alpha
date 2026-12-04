@@ -372,3 +372,6 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
   TK-858 executor thread: thr_vjgj67kixe (worktree, Opus). TK-856 still awaits my click-check + verifier.
 - OWNER: max stop per lot 3 % («максимально допустимый стоп на одну пачку - 3 процента») → sent to TK-858.
 - TK-856 DEFECT (from TK-858): МПП/МПУ understated on 183/429 (zero-filled window zips) → fix sent to thr_c2cnehvq4y (read tick store). Verifier must check МПУ vs tape.
+- OWNER ~04:25 on stop ideas: «все что ты предложил хуета … надо продумать а не проверять хуйню»; «даже на уровне интуиции это залупа». TK-858 engine cw batch STOPPED; phase 3 = dissection on tape (18 base stops vs 42 survivors 1,5–3,7 % against vs other losers: adverse-move shape, acceptance base above L, taker-buy flow, retest of L, market move) → mechanism-based hypotheses, NO P&L run until owner reads it.
+- TK-856 READY @ 4343e73f6 (МПП/МПУ from tick store, 51 trades moved > 2 %); verifier «пров · TK-856 · trades-base-mpp · v1» spawned (brief-tk856-rev.md). After PASS: merge, tag, stop thr_c2cnehvq4y (context full).
+- OWNER ~04:27: «бота который стартанул на сайте в "Боты" можно отключать пока мы ищем» → `p42-fwdbot` stopped + disabled on srv. «Бот» tab will show stale data — expected. Restart = `systemctl enable --now p42-fwdbot` only by owner's word.
