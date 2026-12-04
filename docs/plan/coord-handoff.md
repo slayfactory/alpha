@@ -382,3 +382,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - TK-858 merged (PASS thr_3f9vs9icxg), tag archive/…, threads stopped. Waiting for owner: cap 3 % vs 4 %.
 - OWNER ~14:00: «вопрос не во сколько сошлось по деньгам. а как безопаснее торговать в случае плеча. поднимай по одному плечо и где раньше ликвидация та стратегия и проиграла» → TK-859 executor thr_ap38fhbsip (brief-tk859-exec.md): 3 % vs 4 %, L = 1, 2, …, cross (primary, compounding, tape-marked, Binance mm) + isolated; winner = later liquidation.
 - TK-859 DONE @ 3373f39fc (L-701): no variant liquidates at L ≤ 14; CROSS 4 % L36 / 3 % L35 (same APT trade, before stops); ISOLATED 3 % L20 / 4 % L17; flat 2 % best (40/20). Verifier spawned (brief-tk859-rev.md). After PASS: merge, tag, stop thr_ap38fhbsip.
+- TK-859 merged (PASS thr_j24a7wtemr), tag, threads stopped. No children running. Waiting for owner: which stop (3 % isolated safer L20 vs 17; cross equal).
