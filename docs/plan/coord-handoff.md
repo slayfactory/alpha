@@ -397,3 +397,4 @@ Running (spawned with --parent-self, Sonnet xhigh per models.md):
 2. TK-863 `thr_3hxab3y8gj` — level quality (owner: first pivot far from the others; visible on 4h / 1d; «один пивот по факту 4h»; «внутри другой фигуры»; examples USELESS 05.12 00:03 / 04.12 22:02, ENA 04.12 18:47, AGT 04.12 09:34, BULLA 04.12 06:49); brief brief-tk863-exec.md: phase 1 dissection + phase 2 ≥ 6 hypotheses, then STOP → critic (Opus) → prereg → engine run.
 Open owner questions: (a) start-of-session hook + compact coord-handoff + `/коорд` command — owner did not answer yet; (b) models: rule = executor Sonnet / verifier Opus (models.md); I ran Opus/Sonnet on 04.12 — now following models.md; (c) global autopilot skill delete.
 Lesson: always `--parent-self` (memory spawn-parent-self); never `git commit -am`.
+- OWNER: «и добавить надо 30м график» → sent to TK-862 thr_2fb234nu5h (30m timeframe on «Сделки» chart).
