@@ -2,6 +2,13 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
+
+Live now: bot http://5.231.25.224:8090/#bot (`p42-fwdbot`, TK-855 MERGED + follow-ups d909a3fcd). Running threads:
+1. TK-858 `thr_vjgj67kixe` — structure stops (owner: «стратегия хуйня. стопы надо чинить»; cap **3 % per lot**, owner verbatim «максимально допустимый стоп на одну пачку - 3 процента»; ideas: above 5m entry-candle high, above higher high of 2 5m candles, + ≥10 brainstorm; audit of far stops / big-МПУ stops & takes incl. AKEUSDT 31.07 14:27 −12,3 % margin = only both-lots stop). Interim model table top-6 will come by `bb thread tell` → relay to owner at once. Brief `brief-tk858-exec.md`.
+2. TK-856 «Сделки» `thr_c2cnehvq4y` @ 19c7d3ec0+ — fixing МПП/МПУ (zero-filled window zips → read tick store). Then: I click-check the tab myself, verifier (check МПУ vs tape, totals = table, layout identical to pre-branch for old runs), merge AFTER nothing else pending, tag, stop thread. Owner was furious about layout changes — only base run + МПП/МПУ + %/hold/lot2 + totals + colours allowed.
+Owner told: engine numbers correct; only МПП/МПУ page columns wrong until fix. Owner mood: build, don't ask, no mockups, answers short in $ lev 3.
+
 ## 04.12 ~04:00 — HANDOFF at 260k (coordinator /clear)
 
 - TK-857 stop grid MERGED (LAND, tag pushed, L-697 correction of L-696): 4 % flat zone, nothing beats it; owner told preliminary — after /clear tell the final in 3 lines (lev 3: 3,5 % +711 noise, 4,5 % −68 arithmetic, 17 stops real losers; 4 % = coordinator cap below owner's 5 % ban В-171; next idea dynamic stop).
@@ -363,3 +370,10 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - TK-856 READY FOR VERDICT @ 19c7d3ec0 (chart МПП/МПУ tiles = columns). NEXT after /clear: open tab myself, verifier, merge, tag, stop thr_c2cnehvq4y.
 - OWNER ~04:45 «стратегия хуйня. стопы надо чинить» → TK-858 structure stops (audit far/MAE stops + AKE 31.07, brainstorm ≥10 structure stops incl. 5m candle high, prereg, run) — brief `brief-tk858-exec.md`.
   TK-858 executor thread: thr_vjgj67kixe (worktree, Opus). TK-856 still awaits my click-check + verifier.
+- OWNER: max stop per lot 3 % («максимально допустимый стоп на одну пачку - 3 процента») → sent to TK-858.
+- TK-856 DEFECT (from TK-858): МПП/МПУ understated on 183/429 (zero-filled window zips) → fix sent to thr_c2cnehvq4y (read tick store). Verifier must check МПУ vs tape.
+- OWNER ~04:25 on stop ideas: «все что ты предложил хуета … надо продумать а не проверять хуйню»; «даже на уровне интуиции это залупа». TK-858 engine cw batch STOPPED; phase 3 = dissection on tape (18 base stops vs 42 survivors 1,5–3,7 % against vs other losers: adverse-move shape, acceptance base above L, taker-buy flow, retest of L, market move) → mechanism-based hypotheses, NO P&L run until owner reads it.
+- TK-856 READY @ 4343e73f6 (МПП/МПУ from tick store, 51 trades moved > 2 %); verifier «пров · TK-856 · trades-base-mpp · v1» spawned (brief-tk856-rev.md). After PASS: merge, tag, stop thr_c2cnehvq4y (context full).
+- OWNER ~04:27: «бота который стартанул на сайте в "Боты" можно отключать пока мы ищем» → `p42-fwdbot` stopped + disabled on srv. «Бот» tab will show stale data — expected. Restart = `systemctl enable --now p42-fwdbot` only by owner's word.
+- OWNER ~04:30 going to sleep: «гипотез желательно побольше нагенерить». TK-858 told: dissection + ≥ 25 mechanism-based hypotheses (what on the tape says the breakout is accepted), then stop. NIGHT PLAN: critic (Opus, fresh, sees dissection + hypotheses, kills intuition-level junk, ranks) → prereg (`chron.py psec add --prereg`) → model run of the survivors → engine run of the best → morning report to owner: dissection in plain words + the hypotheses + results, $ lev 3.
+- TK-858 dissection READY @ 631409ace (finding structure-stops-tk858-2026-12-04.md): 18 base stops never touched L, 17 lot-1 only; at +1,5 % against nothing separates stops vs survivors (26 features); only lead = time (still ≥ 2,5 % against at D+20: 5/12 vs 1/23); 29 hypotheses. Critic thr_4ufvfkqs3x (brief-tk858-crit.md) → shortlist 6–10 + ≥ 10 new → prereg → model run via thr_vjgj67kixe → engine. The «page understates МПУ» note = old v3 defect, fixed in TK-856 v4.

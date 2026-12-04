@@ -1,0 +1,10 @@
+# TK-856: «Сделки» · «База (бот)» — adds each new archive day (tools/p42/tk856/run.sh; exits at once when the day is already built).
+[Unit]
+Description=P-42 Trades tab: bot base 01.01 … last archive day (TK-856)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /data/tk856/code/run.sh
+Nice=15
+CPUQuota=600%
+MemoryMax=40G

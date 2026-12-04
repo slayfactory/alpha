@@ -28,17 +28,22 @@ const TR_F: [string, string, (v: number) => string][] = [
 // TK-767: набор — прогон review_loop.sh (два месяца, слово владельца 29.11); подпись — даты первой и последней сделки · число
 // TK-805: второй период — 01.07–30.09 (R2 живого движка), свой каталог data/trades-q3 (рядом review.json — «Разбор» по каждой сделке)
 // пятый элемент — какие файлы есть рядом с index.json (sw.json — переключатели TK-775, review.json — «Разбор»): отсутствующие не запрашиваются (404 в консоли)
+// TK-856: первая вкладка (по умолчанию) — база бумажного бота (f190, В-254) 01.01 … последний день (tools/p42/tk856); у сделок описи есть МПП / МПУ (столбцы mfe / mae)
 type Per = [string, string, string[], string, {sw: boolean; rv: boolean}];
-const TR_PER: Per[] = [['d30', '25.09–24.11', ['D30'], 'data/trades', {sw: true, rv: false}], ['q3', '01.07–30.09', ['Q3'], 'data/trades-q3', {sw: false, rv: true}]];
+const TR_PER: Per[] = [['base', 'База (бот)', ['BASE'], 'data/trades-base', {sw: false, rv: false}], ['d30', '25.09–24.11', ['D30'], 'data/trades', {sw: true, rv: false}], ['q3', '01.07–30.09', ['Q3'], 'data/trades-q3', {sw: false, rv: true}]];
 const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
-const perLabel = (rs: Record<string, any>[], p: Per) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms); return e.length ? `${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${p[1]} · 0`; };
+const perLabel = (rs: Record<string, any>[], p: Per) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms), nm = p[0] === 'base' ? p[1] + ' · ' : ''; return e.length ? `${nm}${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${p[1]} · 0`; };
+// TK-856: МПП / МПУ — лучший и худший P&L позиции между входом и выходом (после комиссий сделки), $ на позицию
+const MP_TIP: Record<string, string> = {pct: 'P&L сделки в % от маржи', hold: 'Время от входа до выхода', lot2: 'Исполнилась ли вторая часть входа', mfe: 'МПП — максимальная потенциальная прибыль: лучший P&L позиции между входом и выходом сделки (по каждой сделке ленты Binance и каждому исполнению, части — как исполнились), после комиссий и фандинга сделки, $ на позицию. МПП ≥ P&L ≥ МПУ.',
+  mae: 'МПУ — максимальный потенциальный убыток: худший P&L позиции между входом и выходом сделки (тот же путь, что у МПП), после комиссий и фандинга сделки, $ на позицию. МПП ≥ P&L ≥ МПУ.'};
+const hasMp = (idx: any) => idx.cols.includes('mfe');
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
 const SUB = 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';
 type Row = Record<string, any>;
 // В-238: строка сделки из описи (index.json / sw.json, $ движка на номинал 500 $) — P&L сразу в $ на позицию 1 500 $ (× POS.scale); дальше страница считает только в них
-const rowOf = (cols: string[], a: any[]): Row => { const R: Row = {}; cols.forEach((c, k) => { R[c] = a[k]; }); R.pnl = usd(R.pnl); return R; };
+const rowOf = (cols: string[], a: any[]): Row => { const R: Row = {}; cols.forEach((c, k) => { R[c] = a[k]; }); R.pnl = usd(R.pnl); if (R.mfe != null) { R.mfe = usd(R.mfe); R.mae = usd(R.mae); } return R; };
 const cellLab = 'mob:before:mb-px mob:before:block mob:before:text-[11.5px] mob:before:font-normal mob:before:text-muted-foreground mob:before:content-[attr(data-lab)]';
 const mobRow = 'mob:grid mob:grid-cols-2 mob:gap-x-3 mob:gap-y-1 mob:py-2.5';
 const mobCell = 'mob:whitespace-normal mob:p-0 mob:text-left';
@@ -48,7 +53,48 @@ function agg(rs: Row[]) {
   return {n: v.length, wins: w.length, sum: s(v), mean: v.length ? s(v) / v.length : null, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, stops: st.length, lps: st.length ? s(st) / st.length : null};
 }
 
+// TK-856: «База (бот)» — итоги как плитки вкладки «Бот» (те же формулы): P&L $ и % маржи, Шарп по дням, винрейт, средние плюс / минус отдельно, R:R, просадка, стопы
+const posCls = (v: number | null) => v == null ? '' : v > 0 ? 'text-green-600 dark:text-green-400' : v < 0 ? 'text-red-600 dark:text-red-400' : '';
+const DAY = 864e5;
+function baseStats(idx: any, rs: Row[]) {
+  const s = (a: number[]) => a.reduce((x, y) => x + y, 0), isLoss = (x: Row) => x.pnl < 0 || x.kind === 'stop';
+  const W = rs.filter(x => !isLoss(x) && x.pnl > 0), L = rs.filter(isLoss), st = rs.filter(x => x.kind === 'stop');
+  const sum = s(rs.map(x => x.pnl)), aw = W.length ? s(W.map(x => x.pnl)) / W.length : null, al = L.length ? s(L.map(x => x.pnl)) / L.length : null;
+  const lo = Date.parse((idx.lo || '2026-01-01') + 'T00:00:00Z'), d0 = Math.floor(lo / DAY), d1 = Math.max(d0, ...rs.map(x => Math.floor(x.exit_ms / DAY))), nd = d1 - d0 + 1, S = new Array(nd).fill(0);
+  rs.forEach(x => { const d = Math.floor(x.exit_ms / DAY) - d0; if (d >= 0 && d < nd) S[d] += x.pnl; });
+  const mean = s(S) / nd, sd = nd > 1 ? Math.sqrt(s(S.map(q => (q - mean) ** 2)) / (nd - 1)) : 0;
+  let eq = POS.margin, peak = eq, dd = 0, ddp = 0;
+  for (const x of rs.slice().sort((a, b) => a.exit_ms - b.exit_ms)) { eq += x.pnl; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); ddp = Math.max(ddp, (peak - eq) / peak * 100); }
+  return {n: rs.length, sum, w: W.length, l: L.length, aw, al, rr: aw != null && al ? aw / Math.abs(al) : null, sh: sd > 0 ? mean / sd * Math.sqrt(365) : null, nd, dd, ddp, ns: st.length, s$: s(st.map(x => x.pnl))};
+}
+const BASE_SUM: [string, string][] = [['Сделок', ''], ['P&L, $', 'Сумма P&L сделок после комиссий, $ на позицию ' + POS.label],
+  ['% маржи', 'P&L в % от маржи ' + POS.margin + ' $'], ['Шарп', 'Как на вкладках «Эквити» и «Бот»: суммы P&L по дням UTC выхода (все календарные дни периода, пустые — 0), среднее / ст. откл. × √365'],
+  ['Винрейт', 'Сделок в плюс (P&L > 0, не стоп) из всех'], ['Ср. плюс, $', 'Средний P&L прибыльных сделок'], ['Ср. минус, $', 'Средний P&L убыточных сделок (P&L < 0 или стоп)'],
+  ['R:R', 'Средний плюс / |средний минус|'], ['Макс. просадка', 'Наибольшее падение счёта от пика: маржа ' + POS.margin + ' $ + накопленный P&L по времени выхода, позиция постоянная; % — от пика счёта'],
+  ['Стопов', 'Число сделок, закрытых стопом, и их сумма, $']];
+function BaseSummary({idx, rows}: {idx: any; rows: Row[]}) {
+  const a = baseStats(idx, rows), td = 'text-right tabular-nums';
+  return (
+    <Table data-trs="1" data-base="1">
+      <TableHeader className="mob:hidden"><TableRow className="hover:bg-transparent">{BASE_SUM.map(([t, tip]) => <TableHead key={t} title={tip || undefined} className="whitespace-normal text-right">{t}</TableHead>)}</TableRow></TableHeader>
+      <TableBody><TableRow className={mobRow}>
+        <TableCell data-f="n" data-lab="Сделок" className={cn(td, cellLab, mobCell)}>{ints(a.n)}</TableCell>
+        <TableCell data-f="sum" data-lab="P&L, $" className={cn(td, posCls(a.sum), cellLab, mobCell)}>{money(a.sum, 2)}</TableCell>
+        <TableCell data-f="sump" data-lab="% маржи" className={cn(td, posCls(a.sum), cellLab, mobCell)}>{money(a.sum / POS.margin * 100, 1)} %</TableCell>
+        <TableCell data-f="sh" data-lab="Шарп" title={`по дням UTC, ${a.nd} дн.`} className={cn(td, posCls(a.sh), cellLab, mobCell)}>{a.sh == null ? '—' : num(a.sh, 2)}</TableCell>
+        <TableCell data-f="win" data-lab="Винрейт" className={cn(td, cellLab, mobCell)}>{a.n ? `${num(a.w / a.n * 100, 0)} % · ${a.w} из ${a.n}` : '—'}</TableCell>
+        <TableCell data-f="aw" data-lab="Ср. плюс, $" className={cn(td, posCls(a.aw), cellLab, mobCell)}>{a.aw == null ? '—' : `${money(a.aw, 2)} · ${a.w}`}</TableCell>
+        <TableCell data-f="al" data-lab="Ср. минус, $" className={cn(td, posCls(a.al), cellLab, mobCell)}>{a.al == null ? '—' : `${money(a.al, 2)} · ${a.l}`}</TableCell>
+        <TableCell data-f="rr" data-lab="R:R" className={cn(td, cellLab, mobCell)}>{a.rr == null ? '—' : num(a.rr, 2)}</TableCell>
+        <TableCell data-f="dd" data-lab="Макс. просадка" className={cn(td, a.dd > 0 && posCls(-1), cellLab, mobCell)}>{a.dd > 0 ? `${money(-a.dd, 2)} $ · ${num(a.ddp, 1)} %` : '0'}</TableCell>
+        <TableCell data-f="stops" data-lab="Стопов" className={cn(td, a.ns > 0 && posCls(-1), cellLab, mobCell)}>{a.ns ? `${a.ns} · ${money(a.s$, 2)} $` : '0'}</TableCell>
+      </TableRow></TableBody>
+    </Table>
+  );
+}
+
 function Summary({idx, rows, cl}: {idx: any; rows: Row[]; cl: number}) {
+  if (hasMp(idx)) return <BaseSummary idx={idx} rows={rows} />;
   const all = agg(rows);
   const line = (cid: number, name: string, sub: string, a: ReturnType<typeof agg>) => (
     <TableRow key={cid} data-cl={cid} className={cn('cursor-pointer', cl === cid && 'sel bg-hi', mobRow)} onClick={() => update({cl: cl === cid ? 0 : cid, open: null})}>
@@ -86,6 +132,9 @@ function sortVal(idx: any, x: Row, k: string, rv?: Rv) {
   if (k === 'xk') return rv ? rv.xk : x.kind;
   if (k === 'cls') return rv ? rv.cls || '' : '';
   if (k === 'pct') return x.pnl;
+  if (k === 'mfe' || k === 'mae') return x[k];      // TK-856
+  if (k === 'hold') return x.exit_ms - x.entry_ms;
+  if (k === 'lot2') return x.lots;
   return k === 'time' ? x.entry_ms : k === 'sym' ? x.sym : k === 'pnl' ? x.pnl : k === 'cl' ? x.cluster : k === 'kind' ? x.kind : k === 'ep' ? x.entry_px : k === 'xp' ? x.exit_px : TR_F.some(f => f[0] === k) ? x.f[idx.feats.indexOf(k)] : x.entry_ms;
 }
 
@@ -114,11 +163,31 @@ const RvRow = memo(function RvRow({x, rv, cls, sel, v}: {x: Row; rv: Rv; cls: Re
     </TableRow>
   );
 });
+const holdOf = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? '< 1 мин' : m < 60 ? `${m} мин` : m < 1440 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${Math.floor(m / 1440)} д ${Math.floor(m % 1440 / 60)} ч`; };
+const BaseRow = memo(function BaseRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {      // TK-856: строка «Базы (бот)» — без кластера и признаков; цвет плюс / минус
+  const td = (f: string, lab: string, v: number, t: string) => <TableCell data-f={f} data-lab={lab} data-v={v} className={cn('text-right tabular-nums', posCls(v), cellLab, mobCell)}>{t}</TableCell>;
+  return (
+    <TableRow data-i={x.i} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
+      <TableCell data-f="time" data-lab="Время (GMT+4)" title={x.live ? 'день без архива, заменится архивом ~11:00 GMT+4' : undefined} className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
+      <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
+      <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
+      <TableCell data-f="xp" data-lab="Выход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.exit_px)}</TableCell>
+      <TableCell data-f="kind" data-lab="Как вышли" className={cn(x.kind === 'stop' && posCls(-1), cellLab, mobCell)}>{idx.kinds[x.kind] || x.kind}</TableCell>
+      {td('pnl', '$', x.pnl, money(x.pnl, 2))}
+      {td('pct', '% маржи', x.pnl, money(x.pnl / POS.margin * 100, 2))}
+      {td('mfe', 'МПП', x.mfe, money(x.mfe, 2))}
+      {td('mae', 'МПУ', x.mae, money(x.mae, 2))}
+      <TableCell data-f="hold" data-lab="Удержание" className={cn('text-right tabular-nums', cellLab, mobCell)}>{holdOf(x.exit_ms - x.entry_ms)}</TableCell>
+      <TableCell data-f="lot2" data-lab="2-я часть" className={cn('text-right', cellLab, mobCell)}>{x.lots > 1 ? 'да' : 'нет'}</TableCell>
+    </TableRow>
+  );
+});
 const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {
   const ix = (k: string) => idx.feats.indexOf(k);
+  if (hasMp(idx)) return <BaseRow idx={idx} x={x} sel={sel} />;
   return (
     <TableRow data-i={x.i} data-cl={x.cluster} className={cn(x.i < NEW_I ? 'cursor-pointer' : 'opacity-80', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => x.i < NEW_I && hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => x.i < NEW_I && prefetch(x.i, idx.v)}>
-      <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
+      <TableCell data-f="time" data-lab="Время (GMT+4)" title={x.live ? 'день без архива, заменится архивом ~11:00 GMT+4' : undefined} className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
       <TableCell data-f="xp" data-lab="Выход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.exit_px)}</TableCell>
@@ -133,6 +202,7 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
 // порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
 function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; rv: ReviewSet | null}) {
   const cols: [string, string][] = rv ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['xk', 'Выход'], ['pnl', '$'], ['pct', '% маржи'], ['cls', 'Класс'], ['rv', 'Разбор']]
+    : hasMp(idx) ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['pct', '% маржи'], ['mfe', 'МПП'], ['mae', 'МПУ'], ['hold', 'Удержание'], ['lot2', '2-я часть']]
     : [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
   const left = (k: string) => k === 'time' || k === 'sym' || k === 'kind' || k === 'xk' || k === 'cls' || k === 'rv';
   return (
@@ -140,7 +210,7 @@ function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted:
       <TableHeader>
         <TableRow className="hover:bg-transparent mob:flex mob:flex-wrap mob:gap-x-3.5 mob:gap-y-1 mob:pb-2">
           {cols.map(([k, t]) => (
-            <TableHead key={k} data-sort={k} onClick={() => k !== 'rv' && onSort(k)} className={cn('cursor-pointer select-none whitespace-normal', left(k) ? '' : 'text-right', 'mob:h-auto mob:p-0')}>{t + (sk === k ? (sd === 'a' ? ' ↑' : ' ↓') : '')}</TableHead>
+            <TableHead key={k} data-sort={k} title={MP_TIP[k]} onClick={() => k !== 'rv' && onSort(k)} className={cn('cursor-pointer select-none whitespace-normal', left(k) ? '' : 'text-right', 'mob:h-auto mob:p-0')}>{t + (sk === k ? (sd === 'a' ? ' ↑' : ' ↓') : '')}</TableHead>
           ))}
         </TableRow>
       </TableHeader>
@@ -154,7 +224,7 @@ function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted:
 // минутки сделки: один файл на сделку, подгрузка по клику; запомненные не качаются повторно
 // TK-758: в памяти — обещание (наведение, клик и соседи не качают один файл дважды) и готовые минутки (открытие из памяти — без кадра «загрузка минуток…»)
 // TK-776 M2: каталог сделок — data/trades («Сделки») или data/runs/<метка>/trades (прогон «Конструктора», #trades/<метка>); ключ памяти — каталог + №
-export const tradesBase = (run?: string, per?: string) => (run ? `data/runs/${run}/trades` : perOf(per || 'd30')[3]);
+export const tradesBase = (run?: string, per?: string) => (run ? `data/runs/${run}/trades` : perOf(per || TR_PER[0][0])[3]);
 const minutesCache = new Map<string, Promise<Minutes>>(), minutesDone = new Map<string, Minutes>();
 const mk = (i: number) => tradesBase(shared.state.run, shared.state.per) + '/' + i;
 let TF = '1m';                                           // выбранный таймфрейм переживает смену сделки
@@ -304,7 +374,7 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
         {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * STAKE} /> : null}
-        <Metrics pnl={x.pnl} mt={mt} />
+        <Metrics pnl={x.pnl} mt={mt} mfe={x.mfe} mae={x.mae} />
         {mins ? <Review dg={mins.dg} /> : null}
       </CardContent>
     </Card>
@@ -394,7 +464,7 @@ export function App() {
   useStore();
   const S = shared.state, dark = useDark();
   const [idx, setIdx] = useState<any>(null), [err, setErr] = useState(''), [sk, setSk] = useState('time'), [sd, setSd] = useState('d');
-  if (!TR_PER.some(p => p[0] === S.per)) S.per = 'd30';      // TK-767: старые хеши #trades/main/… — к набору d30
+  if (!TR_PER.some(p => p[0] === S.per)) S.per = TR_PER[0][0];      // TK-767: старые хеши #trades/main/… — к набору d30
   const tbase = tradesBase(S.run, S.per);
   useEffect(() => {
     const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdxBase === tbase ? w.P42TradesIdx : undefined;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением

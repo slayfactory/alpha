@@ -8,7 +8,10 @@ const MP_TIP = 'Кривая сделки = закрытые части + пла
 const pct = (v: number) => num(v / POS.margin * 100, 2, true) + ' %';
 const OF = ` $ — на ${POS.label}; % — от маржи ${POS.margin} $.`;
 
-export function Metrics({pnl, mt}: {pnl: number; mt: TradeMetrics | null}) {
+// TK-856: у сделок с МПП / МПУ в описи (база бота: лента Binance и исполнения, после комиссий) плитки показывают их — те же числа, что столбцы таблицы
+const MP_TIP2 = 'Лучший / худший P&L позиции между входом и выходом: по каждой сделке ленты Binance и каждому исполнению, части — как исполнились, после комиссий и фандинга сделки (как столбцы МПП / МПУ таблицы).';
+export function Metrics({pnl, mt, mfe, mae}: {pnl: number; mt: TradeMetrics | null; mfe?: number; mae?: number}) {
+  const own = mfe != null && mae != null, mpp = own ? mfe : mt?.mpp, mpu = own ? mae : mt?.mpu;
   const tile = (k: string, label: string, val: string, sub: string, tip: string) => (
     <Tooltip key={k}>
       <TooltipTrigger asChild>
@@ -22,8 +25,8 @@ export function Metrics({pnl, mt}: {pnl: number; mt: TradeMetrics | null}) {
       {tile('rrp', 'R:R план', mt?.rrPlan == null ? '—' : num(mt.rrPlan, 2), '', 'Плановое: средняя дистанция тейков лестницы от входа (веса — доли заявок) к дистанции начального стопа (веса — размеры частей).')}
       {tile('rr', 'R:R факт', mt?.rr == null ? '—' : num(mt.rr, 2), '', 'Фактическое: P&L сделки (после комиссий) к убытку на стопе.')}
       {tile('sl', 'Убыток на стопе', mt?.risk == null ? '—' : money(-mt.risk, 2) + ' $', mt?.risk == null ? '' : pct(-mt.risk), 'Что стоила бы сделка, если бы обе части вышли по начальным стопам: убыток частей на стопах плюс комиссии;' + OF)}
-      {tile('mpp', 'МПП', mt ? money(mt.mpp, 2) + ' $' : '—', mt ? pct(mt.mpp) : '', MP_TIP + ' МПП — наибольшее значение кривой (максимальная плавающая прибыль).' + OF)}
-      {tile('mpu', 'МПУ', mt ? money(mt.mpu, 2) + ' $' : '—', mt ? pct(mt.mpu) : '', MP_TIP + ' МПУ — наименьшее значение кривой (максимальный плавающий убыток).' + OF)}
+      {tile('mpp', 'МПП', mpp != null ? money(mpp, 2) + ' $' : '—', mpp != null ? pct(mpp) : '', (own ? MP_TIP2 : MP_TIP) + ' МПП — наибольшее значение кривой (максимальная плавающая прибыль).' + OF)}
+      {tile('mpu', 'МПУ', mpu != null ? money(mpu, 2) + ' $' : '—', mpu != null ? pct(mpu) : '', (own ? MP_TIP2 : MP_TIP) + ' МПУ — наименьшее значение кривой (максимальный плавающий убыток).' + OF)}
     </div>
   );
 }
