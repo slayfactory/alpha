@@ -399,3 +399,4 @@ Open owner questions: (a) start-of-session hook + compact coord-handoff + `/ко
 Lesson: always `--parent-self` (memory spawn-parent-self); never `git commit -am`.
 - OWNER: «и добавить надо 30м график» → sent to TK-862 thr_2fb234nu5h (30m timeframe on «Сделки» chart).
 - TK-863 phase 1+2 DONE @ 72018e831 (card kb/task/TK-863.md): stops show no link to level geometry (2 of 35 far-first); levels whose pivots sit in one 4h candle: mean +3,94 $ vs +0,98 (found on these data); USELESS ×2 first pivot 4,1–4,4 d away; ENA/AGT/BULLA pivots in one 4h candle (2 won); 9 hypotheses, ~150 cells looked at. NEXT (after /clear): critic (Opus, fresh, --parent-self) on the 9 hypotheses → prereg → engine run; tell owner the dissection in plain words.
+- OWNER: «у нас пивоты получасовые? попробуй часовые ебануть» → told TK-863 thr_3hxab3y8gj: engine run tf=60 vs tf=30 at s=2.5 lev 5.
