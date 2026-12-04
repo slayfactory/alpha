@@ -2,6 +2,13 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
+## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
+
+Live now: bot http://5.231.25.224:8090/#bot (`p42-fwdbot`, TK-855 MERGED + follow-ups d909a3fcd). Running threads:
+1. TK-858 `thr_vjgj67kixe` — structure stops (owner: «стратегия хуйня. стопы надо чинить»; cap **3 % per lot**, owner verbatim «максимально допустимый стоп на одну пачку - 3 процента»; ideas: above 5m entry-candle high, above higher high of 2 5m candles, + ≥10 brainstorm; audit of far stops / big-МПУ stops & takes incl. AKEUSDT 31.07 14:27 −12,3 % margin = only both-lots stop). Interim model table top-6 will come by `bb thread tell` → relay to owner at once. Brief `brief-tk858-exec.md`.
+2. TK-856 «Сделки» `thr_c2cnehvq4y` @ 19c7d3ec0+ — fixing МПП/МПУ (zero-filled window zips → read tick store). Then: I click-check the tab myself, verifier (check МПУ vs tape, totals = table, layout identical to pre-branch for old runs), merge AFTER nothing else pending, tag, stop thread. Owner was furious about layout changes — only base run + МПП/МПУ + %/hold/lot2 + totals + colours allowed.
+Owner told: engine numbers correct; only МПП/МПУ page columns wrong until fix. Owner mood: build, don't ask, no mockups, answers short in $ lev 3.
+
 ## 04.12 ~04:00 — HANDOFF at 260k (coordinator /clear)
 
 - TK-857 stop grid MERGED (LAND, tag pushed, L-697 correction of L-696): 4 % flat zone, nothing beats it; owner told preliminary — after /clear tell the final in 3 lines (lev 3: 3,5 % +711 noise, 4,5 % −68 arithmetic, 17 stops real losers; 4 % = coordinator cap below owner's 5 % ban В-171; next idea dynamic stop).
