@@ -387,3 +387,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - TK-860 DONE @ 11a16ce99 (L-703): sequential reinvest isolated — first death L: 2 % 32, 2,5 % 27, 3 % 22, 4 % 17; L 10 all alive (final 3 309 / 3 853 / 4 879 / 6 947 $). Verifier thr_mzq6hge77m (v1 thr_3ekg6apwqv stopped — wrong brief). After PASS: merge, tag, stop thr_rxm8i6yxpd.
 - TK-860 merged (PASS + text fix 8a1b11d4c): first death 2 % 32 / 2,5 % 27 / 3 % 24 / 4 % 17. Threads stopped. Waiting for owner: stop choice.
 - OWNER: «2.5 раскатывай на плече 5 и в сделки запихивай сделки этого прогона» → В-255 (8658c99f7); TK-861 executor (brief-tk861-exec.md): engine run s=2.5, «Сделки» new default tab lev 5, bot back on with s=2.5 / lev 5, click test. Then verifier, merge.
+- TK-861 merged (PASS thr_dimc2ckcjd): «Сделки» default = База 2,5 % · плечо 5 (434, +795 $); bot on s=2.5 lev 5. Follow-ups: bot memory peak 8G = cap; TK-856 D2/D1. No children running.
