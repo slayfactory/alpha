@@ -23,6 +23,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fill_px as FP  # noqa: E402
+import tape as TP  # noqa: E402      # TK-816 tick-store reader (tools/p42/tk816/tape.py)
+import zipfile  # noqa: E402
 import numpy as np  # noqa: E402
 sys.path.insert(1, "/data/p42-review/code")      # the «Сделки» packers of the page (tk745_orders, tk727_lib; tk741_pagedata.pack_bars copied as PB below)
 import tk745_orders as O  # noqa: E402
@@ -52,10 +54,32 @@ def day_src(agg, sym, day):
     return f"cat '{base}.csv'" if os.path.exists(base + ".csv") else None
 
 
+def tree_day(agg, sym, day):
+    """aggTrades of a day from a window tree: zip (empty / zero-filled → None) or the live .csv; (t ms, px e8)."""
+    base = os.path.join(agg, sym, f"{sym}-aggTrades-{day}")
+    try:
+        if os.path.exists(base + ".zip") and os.path.getsize(base + ".zip") > 0:
+            with zipfile.ZipFile(base + ".zip") as zf:
+                raw = zf.read(zf.namelist()[0])
+        elif os.path.exists(base + ".csv"):
+            raw = open(base + ".csv", "rb").read()
+        else:
+            return None
+    except (zipfile.BadZipFile, OSError, IndexError):
+        return None
+    t, p = [], []
+    for ln in raw.decode().splitlines():
+        v = ln.split(",")
+        if len(v) > 5 and v[5].isdigit():
+            t.append(int(v[5]))
+            p.append(round(float(v[1]) * E8))
+    return (np.array(t, np.int64), np.array(p, np.int64)) if t else None
+
+
 def path_ext(agg, sym, ods, a, b):
     """(max, min, last) of the position's gross P&L (engine $) on every aggTrade a ≤ t ≤ b and every fill; 0 before the entry."""
     fills = sorted((o for o in ods if o["event"] == "fill"), key=lambda o: (int(o["ms"]), 0 if FP.is_entry(o["role"]) else 1))
-    ent, rem, st = {}, {}, {"real": 0.0, "hi": 0.0, "lo": 0.0, "i": 0, "v": 0.0}
+    ent, rem, st = {}, {}, {"real": 0.0, "hi": 0.0, "lo": 0.0, "i": 0, "v": 0.0, "miss": 0, "n": 0}
 
     def mark(p):
         v = st["real"] + sum(q * (1 - p / ent[k]) for k, q in rem.items() if q > 0)
@@ -74,23 +98,27 @@ def path_ext(agg, sym, ods, a, b):
                 st["real"] += q * (1 - px / ent[lot])
                 rem[lot] -= q
             mark(px if p is None else p)
-    d, last = a - a % 86_400_000, None
-    while d <= b:
-        src = day_src(agg, sym, day_of(d))
-        d += 86_400_000
-        if not src:
+    last, npr = None, 0
+    for d in range(a // 86_400_000, b // 86_400_000 + 1):      # tick store first (TK-816 tape.py); else the tree's zip / live .csv (forward and bot days); zero-filled zips = no data
+        v = TP.read_day(sym, d)
+        if v is None or not len(v[0]):
+            v = tree_day(agg, sym, day_of(d * 86_400_000))
+        if v is None:
+            st["miss"] += 1
             continue
-        z = subprocess.run(f"{src} | awk -F, -v a={a} -v b={b} '$6>=a && $6<=b {{print $6, $2}}'", shell=True, capture_output=True, text=True)
-        for ln in z.stdout.splitlines():
-            t, p = ln.split()
-            t, last = int(t), float(p)
-            apply(t, last)
+        t, px = v[0], v[1]
+        m = (t >= a) & (t <= b)
+        for tt, pp in zip(t[m].tolist(), (px[m] / E8).tolist()):
+            last = pp
+            npr += 1
+            apply(tt, last)
             if ent:
                 mark(last)
+    st["n"] = npr
     apply(b + 10_000, None)      # the exit fills (a few ms after their trigger trade) — at their own prices
     mark_final = st["real"]
     st["hi"], st["lo"] = max(st["hi"], mark_final), min(st["lo"], mark_final)
-    return st["hi"], st["lo"], mark_final
+    return st["hi"], st["lo"], mark_final, st["n"], st["miss"]
 
 
 def load(run, t0, lo, hi):
@@ -214,7 +242,7 @@ def main(root, D, page):
         items += lv
         live_hi = day_of(int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000))      # the bot snapshot day (UTC)
     items.sort(key=lambda x: x["ent"])
-    cf = f"{root}/mpp.json"
+    cf = f"{root}/mpp2.json"      # v2: tick store (v1 read zero-filled window zips — TK-858)
     cache = json.load(open(cf)) if os.path.exists(cf) else {}
 
     def one(x):
@@ -233,10 +261,12 @@ def main(root, D, page):
     out = out0 + ".new"
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    trades, bad, gdev = [], [], 0.0
+    trades, bad, gdev, empty = [], [], 0.0, []
     for i, (x, k) in enumerate(zip(items, keys), 1):
         r = x["r"]
-        hi, lo, last = cache[k]
+        hi, lo, last, npr, miss = cache[k]
+        if npr == 0 or miss:
+            empty.append((i, x["sym"], npr, miss))
         cost = float(r["fees"]) + float(r["funding"])
         net = float(r["net"])
         gdev = max(gdev, abs(last - float(r["gross"])))
@@ -275,12 +305,13 @@ def main(root, D, page):
     os.rename(out, out0)
     shutil.rmtree(out0 + ".old", ignore_errors=True)
     s = sum(t[9] for t in trades)
-    summ = dict(D=D, first=first, n=len(trades), sum_engine=round(s, 6), hist=sum(1 for t in trades if day_of(t[3]) < FWD_LO), fwd=sum(1 for t in trades if day_of(t[3]) >= FWD_LO and not t[18]), live=sum(t[18] for t in trades), live_hi=live_hi,
+    summ = dict(empty_paths=empty, D=D, first=first, n=len(trades), sum_engine=round(s, 6), hist=sum(1 for t in trades if day_of(t[3]) < FWD_LO), fwd=sum(1 for t in trades if day_of(t[3]) >= FWD_LO and not t[18]), live=sum(t[18] for t in trades), live_hi=live_hi,
                 bad_order=bad, max_gross_dev=gdev)
     json.dump(summ, open(f"{root}/base-{D}.json", "w"), indent=1)
     print("base %s…%s (live to %s): trades %d (hist %d, fwd %d, live %d), Σ %.2f $ engine (page × POS.scale), МПП≥P&L≥МПУ violations %d, max |path end − gross| %.2e" % (
         first, last_d, live_hi, len(trades), summ["hist"], summ["fwd"], summ["live"], s, len(bad), gdev))
-    return 0 if not bad else 3
+    print("trade paths without tape prints or with a missing day: %d %s" % (len(empty), empty[:10]))
+    return 0 if not bad and not empty else 3
 
 
 if __name__ == "__main__":
