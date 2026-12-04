@@ -8,7 +8,7 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 
 - [activity-entry-tk849-2026-12-03.md](activity-entry-tk849-2026-12-03.md) — П-42: activity trigger for lot 1 against the 0,3 % touch — phase 1 tables, 709 level approaches (TK-849, L-688) · 2026-12-03
 - [leverage-liquidation-tk859-2026-12-04.md](leverage-liquidation-tk859-2026-12-04.md) — П-42: leverage raised 1…50, first liquidation (cross / isolated) of 44 stop variants incl. base 4 % / flat 3 % / flat 2,5 % / flat 2 % (TK-859) · 2026-12-04
-- [liquidation-point-tk860-2026-12-04.md](liquidation-point-tk860-2026-12-04.md) — П-42: sequential account (500 $, reinvest, isolated), leverage 1…50 — first death L of 44 stop variants: flat 2 % 32, flat 2,5 % 27, flat 3 % 22, base 4 % 17 (TK-860) · 2026-12-04
+- [liquidation-point-tk860-2026-12-04.md](liquidation-point-tk860-2026-12-04.md) — П-42: sequential account (500 $, reinvest, isolated), leverage 1…50 — first death L of 44 stop variants: flat 2 % 32, flat 2,5 % 27, flat 3 % 24, base 4 % 17 (TK-860) · 2026-12-04
 - [arb-holding-stay-protocol-2026-11-17.md](arb-holding-stay-protocol-2026-11-17.md) — arb-holding: «diverged and stayed» versus «diverge and converge» — measurement protocol (G-023, TK-534 v4 → v5), 17.11.2026 · 2026-11-17
 - [archive-compression-2026-09-15.md](archive-compression-2026-09-15.md) — Archiving of closed days: how much compression really gives (2026-09-15) · 2026-09-15
 - [audit-2026-09-18.md](audit-2026-09-18.md) — Audit 2026-09-18: correctness of A8/B5 and seven axes from the owner's list · 2026-09-18
