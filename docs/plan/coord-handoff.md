@@ -362,3 +362,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - OWNER ~04:30: remove all feature columns right of МПП/МПУ in «Сделки», add - TK-856 READY @ b6ee938a4 (old runs restored, base table %/МПП/МПУ/hold/lot 2, colours, totals +656,47 $ / +131,3 %, Sharpe 3,36, 254/431, dd 66,48 $, 18 stops); told to unify chart MFE/MAE tiles with columns. NEXT after /clear: open the tab myself, verifier (brief like brief-tk855-rev2.md), merge, tag, stop thr_c2cnehvq4y.
 - TK-856 READY FOR VERDICT @ 19c7d3ec0 (chart МПП/МПУ tiles = columns). NEXT after /clear: open tab myself, verifier, merge, tag, stop thr_c2cnehvq4y.
 - OWNER ~04:45 «стратегия хуйня. стопы надо чинить» → TK-858 structure stops (audit far/MAE stops + AKE 31.07, brainstorm ≥10 structure stops incl. 5m candle high, prereg, run) — brief `brief-tk858-exec.md`.
+  TK-858 executor thread: thr_vjgj67kixe (worktree, Opus). TK-856 still awaits my click-check + verifier.
