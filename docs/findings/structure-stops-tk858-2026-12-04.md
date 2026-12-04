@@ -298,6 +298,34 @@ Support = counts from §3 (a = 18 stops, b = 42 survivors, c = 136 other losers)
 | **Liquidity / book** |||||
 | H29 | Thin book above = squeeze, thick asks absorbing = short works | no book data in the tick store (aggTrades only) — not measurable now | — | flagged |
 
+## 5. Critic shortlist S1–S8 under the 3 % cap — MODEL, prereg PS-1154 (verdict L-700)
+
+MODEL (lib858 what-if on the tick store, `tools/p42/tk858/s_model.py`, srv `/data/p42-tk858/s/s_model.md`, `s_summary.json`, `s_trades.csv`), 429 trades, lev 3. Baseline flat 3 % per lot: A +472,68 · B +85,42 · **A+B +558,11 $** (= model.py, reconciled exactly) · F −27,88 $. Paired block bootstrap by days (10 000, seed 858), Holm over 10 cells, CI at the Holm α. **No cell passes the PS-1154 rule → no engine batch** (the rule sends only a model pass to the engine).
+
+| cell | rule | Δ A $ | Δ B $ | Δ A+B $ | paired CI at Holm α $ | p | worst trade % | worst 3 stops % | winners cut n / $ | Δ on a (18 stops) $ | drawdown $ | events | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S1a | re-entry at e1 × 1,01 ≤ 60 min after a lot-1 stop | −75,44 | +7,48 | −67,96 | [−232,71; +68,54] | 0,228 | −13,8 | −32,2 | 0 / 0 | −136,63 | 82,34 | 14 re-entries | no |
+| S1b | re-entry at e1 | +9,20 | +0,06 | +9,26 | [−5,81; +32,42] | 0,146 | −9,7 | −18,9 | 0 / 0 | 0,00 | 82,51 | 7 re-entries | no |
+| S2 | S1a, only stops ≤ 15 min after entry | −23,02 | +7,48 | −15,54 | [−111,28; +53,26] | 0,690 | −9,2 | −23,0 | 0 / 0 | −45,69 | 88,58 | 6 re-entries | no |
+| S3a | lot-1 stop 3 % → 2 % after 20 min | −58,38 | −21,03 | −79,40 | [−244,04; +72,40] | 0,173 | −9,2 | −17,2 | 6 / −120,28 | +78,00 | 67,57 | 35 stops | no |
+| S3b | 3 % → 2 % after 30 min | −28,32 | 0,00 | −28,32 | [−141,16; +66,79] | 0,506 | −9,2 | −18,4 | 4 / −76,38 | +47,39 | 81,15 | 30 stops | no |
+| S4 | 10-min base ≥ e1 × 1,01 (band 0,4 %), break of its high → close | −5,75 | 0,00 | −5,75 | [−59,00; +43,38] | 0,858 | −9,2 | −18,4 | 1 / −13,82 | +19,78 | 88,58 | 27 stops | no |
+| S5 | 15 min after max against, retrace < 40 %, ≥ e1 × 1,015 → close | 0,00 | 0,00 | 0,00 | [0; 0] | 1,000 | −9,2 | −18,4 | 0 / 0 | 0,00 | 88,58 | 0 exits | no |
+| S6 | skip top tercile of breakout strength (cut on A) | −130,21 | −46,76 | −176,96 | [−494,23; +163,24] | 0,142 | −9,2 | −18,4 | 82 / −481,21 | +115,20 | 76,57 | skipped 134: Σ +176,96, 82 winners, 8 base stops | no |
+| S7 | skip coin ≥ +15 % from the UTC-day open | −62,18 | 0,00 | −62,18 | [−155,91; −4,50] | 0,001 | −9,2 | −18,4 | 13 / −66,94 | 0,00 | 90,77 | skipped 15: Σ +62,18, 13 winners, 0 base stops | no (worse) |
+| S8 | OI +2 % since entry and ≥ e1 × 1,015 → close lot 1 | +5,87 | 0,00 | +5,87 | [0,00; +23,48] | 0,731 | −9,2 | −18,4 | 0 / 0 | 0,00 | 82,71 | 1 exit | no |
+
+Flat 3 % reference: worst trade −9,2 %, worst 3 stops −18,4 %, 25 stops, drawdown 88,58 $ (model). Δ F 25.11–02.12: all cells within ±7,5 $.
+
+**Why (mechanism, checked by hand — `s_diag.py`, `s_diag2.py`):**
+- **S1 (re-entry):** S1a re-entered 6 of the 18 real stops (ARIA, RIF, EDGE, ON, TUT, AKE), each stopped again: −23 $ more each (AKE −68,82 $ vs −45,98). The 8 return / trail trades gain +5…+13 $ each. The double stops eat the pool. S1b (re-entry at e1) fires on 7 trades only, −2,3…+5,8 $ each: the price that comes back to e1 then exits near e1.
+- **S3 (time decay):** saves +47…+78 $ on the real stops, but cuts 4–6 winners for −76…−120 $. Same trade-off as the cw stops of §2.
+- **S5 never fires while the position is open.** 60 trades reach ≥ 1,5 % against, 30 have a 15-min window without a new max, only 2 pass the retrace and price test: GWEI (+90 min) and ARX (+30 min), both after the flat-3 % stop had closed the position.
+- **S8:** the OI metric moves little inside a trade. Only 167 of 429 trades have a 5-min OI record while open; the median max OI change is 0,0 %; 2 trades reach +2 %, 1 while lot 1 is open (+5,87 $). Data complete: 827 files, 237 669 rows, 0 empty.
+- **S6 / S7 (filters):** they remove winners, not stops. S6 skipped 134 trades: 82 winners vs 8 base stops, Σ +176,96 $. S7 skipped 15 trades: 13 winners vs 0 base stops, Σ +62,18 $, CI below zero. Breakouts of coins already up strongly are the good shorts here.
+
+**Reading (PS-1154):** null across the board. Under the 3 % cap, stop / exit design is worth < 50 $ (best S1b +9,26 $, S8 +5,87 $, both inside noise). The cap itself costs 116 $ (engine) vs base 4 %. The lever is entry selection, not the stop. Found on these data; trial counter TK-858 = 31 + 5 + 42 + 10 = 88.
+
 ## Weak points
 
 - n = 18 losers; 26 features × 2 groups — single AUCs of 0,6 are noise; the time-in-trade lead (H1 / H2 / H4) is found on these data and the counts are tiny (5 vs 1).
