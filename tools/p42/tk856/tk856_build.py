@@ -9,6 +9,8 @@ Rows: the 10 TK-847 windows (hist/<w>/f190), each on its owned entry days (lib82
 the position on every aggTrade entry … exit of the coin: lots already exited at their fill prices + open lots marked at the trade price
 (1 − p / lot entry), lot sizes as filled (`size_u`), exit fills are points of the path; MINUS the trade's fees and funding (constant over the
 path), so the last point = the trade's P&L after fees and МПП ≥ P&L ≥ МПУ. Cache <root>/mpp.json (key: sym|absolute signal ms).
+TK-861 (В-255): env from run.sh — TK_LINE (engine line, f190), TK_SUB (page dir, trades-base), TK_PER / TK_PNAME (period id / name, BASE / «База (бот)»),
+TK_LEV (page leverage of this run, index `lev`; empty = the page's), TK_STOP (key `s`; empty = the graph's 4 %).
 """
 from __future__ import annotations
 
@@ -36,6 +38,8 @@ WIN = [("m01", "2025-12-12", "2026-01-01", "2026-01-31"), ("m02", "2026-01-12", 
        ("wa", "2026-06-17", "2026-07-01", "2026-08-25"), ("wb", "2026-07-25", "2026-08-26", "2026-09-24"), ("wc", "2026-09-01", "2026-09-25", "2026-11-13"),
        ("n1", "2026-10-25", "2026-11-14", "2026-11-24")]       # = lib824 L.WIN (T0, first and last owned entry day) — TK-847 eval.py
 FWD_T0, FWD_LO = "2026-11-05", "2026-11-25"
+LINE, SUB, PER, PNAME = (os.environ.get(k) or d for k, d in (("TK_LINE", "f190"), ("TK_SUB", "trades-base"), ("TK_PER", "BASE"), ("TK_PNAME", "База (бот)")))
+LEV, STOP = os.environ.get("TK_LEV", ""), os.environ.get("TK_STOP", "")
 KIND_RU = {"stop": "стоп", "trail": "трейл", "rt": "возврат за уровень", "tx": "по времени", "forced": "открыта на конец суток"}
 
 
@@ -233,8 +237,8 @@ def chart(x, own, now_ms):
 def main(root, D, page):
     items = []
     for w, t0, lo, hi in WIN:
-        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades", kdir=f"/data/p42-tk621/{w}/klines") for x in load(f"{root}/hist/{w}/f190", t0, lo, hi)]
-    items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/f190", FWD_T0, FWD_LO, D)]
+        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades", kdir=f"/data/p42-tk621/{w}/klines") for x in load(f"{root}/hist/{w}/{LINE}", t0, lo, hi)]
+    items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/{LINE}", FWD_T0, FWD_LO, D)]
     live_hi = None
     if os.path.exists(f"{root}/live/short-trades.csv"):      # live days after D: the paper bot's closed trades (same binary, line f190, T0 05.11), marked live
         nxt = (dt.date.fromisoformat(D) + dt.timedelta(days=1)).isoformat()
@@ -257,7 +261,7 @@ def main(root, D, page):
     cdir = f"{root}/charts"
     os.makedirs(cdir, exist_ok=True)
     now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
-    out0 = os.path.join(page, "data", "trades-base")
+    out0 = os.path.join(page, "data", SUB)
     out = out0 + ".new"
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
@@ -286,18 +290,20 @@ def main(root, D, page):
         fees = float(r["fees"])
         be = FP.breakeven([dict(o) for o in x["fills"]], fees)
         ep = int(r["entry_px_e8"]) / E8
-        trades.append([i, "BASE", x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
+        trades.append([i, PER, x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), x["lvl"], r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
                        round(ep * (1.0 - fees / 500.0), 8), round(be, 8), mfe, mae, x.get("live", 0), nlots])
     first, last_d = day_of(items[0]["ent"]), D
-    v = int(os.path.getmtime(f"{root}/fwd/w-{D}/f190/short-trades.csv"))
+    v = int(os.path.getmtime(f"{root}/fwd/w-{D}/{LINE}/short-trades.csv"))
     if os.path.exists(f"{root}/live/short-trades.csv"):
         v = max(v, int(os.path.getmtime(f"{root}/live/short-trades.csv")))
-    index = dict(v=v, feats=[], kinds=KIND_RU, periods={"BASE": "База (бот)"}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D, live_hi=live_hi,
+    index = dict(v=v, feats=[], kinds=KIND_RU, periods={PER: PNAME}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D, live_hi=live_hi,
                  live_ms=int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000) if live_hi else None,
-                 note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803",
+                 note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс%s), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803" % (f", стоп {STOP.replace('.', ',')} %" if STOP else ""),
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots"], trades=trades)
     pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
+    if LEV:
+        index["lev"] = int(LEV)      # TK-861: the page's money of this run at this leverage (trades-app setLev); the other runs keep the page's
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     shutil.rmtree(out0 + ".old", ignore_errors=True)
     if os.path.isdir(out0):

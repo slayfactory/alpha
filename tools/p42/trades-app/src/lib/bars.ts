@@ -12,7 +12,7 @@ export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (num
 export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
 
 /** Целые столбцы → минутные свечи (null — минута без сделок). Цена = шаги × tick / 1e8, оборот = центы / 100. */
-export function decode(j: Raw): Minutes {
+export function decode(j: Raw, scale?: number): Minutes {
   const gap = new Set(j.g), step = j.tick / 1e8, bars: (Bar | null)[] = new Array(j.n);
   let prev = 0;
   for (let k = 0; k < j.n; k++) {
@@ -21,7 +21,7 @@ export function decode(j: Raw): Minutes {
     prev = c;
     bars[k] = {time: j.t0 / 1000 + k * 60 + GMT4, open: o * step, high: hi * step, low: lo * step, close: c * step, q: j.q[k] / 100};
   }
-  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0)};
+  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0)};
 }
 
 /** Сбор минут в свечи таймфрейма tf (сек): бакеты по часам GMT+4 (сдвиг кратен 4 ч, поэтому границы 5м…4ч те же, что по UTC). Пустые бакеты — null. */

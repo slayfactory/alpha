@@ -1,0 +1,12 @@
+# TK-861 (В-255): «Сделки» · «База 2,5 % · плечо 5» — the base with the stop s=2.5 per lot (tools/p42/tk856/run.sh with env; exits at once when the day is built).
+[Unit]
+Description=P-42 Trades tab: base stop 2.5 % lev 5, 01.01 … last archive day (TK-861)
+
+[Service]
+Type=oneshot
+Environment=ROOT=/data/tk861/b25 STOP=2.5 LINE=b25 PAGE_SUB=trades-b25 PER=B25 LEV=5
+Environment="PNAME=База 2,5 %% · плечо 5"
+ExecStart=/bin/bash /data/tk856/code/run.sh
+Nice=15
+CPUQuota=600%
+MemoryMax=40G

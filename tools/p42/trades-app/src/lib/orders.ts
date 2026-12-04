@@ -22,12 +22,12 @@ export type Lv = {k: LvKind; px: number; a: number | null; b: number | null; x?:
 
 export const grpOf = (role: string): Grp => role === 'e1' || role === 'e2' || role === 'stop' || role === 'rt' ? role : role.startsWith('take') ? 'take' : 'other';
 
-export function decodeOrders(raw: any[] | undefined, t0: number): Ord[] {
+export function decodeOrders(raw: any[] | undefined, t0: number, scale = POS.scale): Ord[] {      // TK-861: scale — прогона, с которого качали файл
   return (raw || []).map(r => {
     const [role, lot, type, pm, kind, end, endPx, note, trig, path, fpm, fsz] = r as [string, number, string, number, 'f' | 'c' | 'o', number, number, string, number, number[], number, number | undefined];
     const segs: Seg[] = [], n = path.length / 3;
     for (let i = 0; i < n; i++) segs.push({t0: t0 + path[3 * i], t1: i + 1 < n ? t0 + path[3 * i + 3] : kind === 'o' ? NaN : t0 + end, px: path[3 * i + 1] / 1e8, why: path[3 * i + 2]});
-    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, fsz: (fsz ? fsz / 1e6 : (fpm || 0) * 0.5) * POS.scale, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
+    return {role, grp: grpOf(role), lot, type, pm, fpm: fpm || 0, fsz: (fsz ? fsz / 1e6 : (fpm || 0) * 0.5) * scale, kind, end: kind === 'o' ? NaN : t0 + end, endPx: endPx / 1e8, note, trig: trig ? t0 + trig : 0, segs};
   });
 }
 
