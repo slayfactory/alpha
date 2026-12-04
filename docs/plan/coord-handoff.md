@@ -364,3 +364,4 @@ NOT TOLD to the owner: the outcomes of the verdicts TK-834 / TK-835, the forward
 - OWNER ~04:45 «стратегия хуйня. стопы надо чинить» → TK-858 structure stops (audit far/MAE stops + AKE 31.07, brainstorm ≥10 structure stops incl. 5m candle high, prereg, run) — brief `brief-tk858-exec.md`.
   TK-858 executor thread: thr_vjgj67kixe (worktree, Opus). TK-856 still awaits my click-check + verifier.
 - OWNER: max stop per lot 3 % («максимально допустимый стоп на одну пачку - 3 процента») → sent to TK-858.
+- TK-856 DEFECT (from TK-858): МПП/МПУ understated on 183/429 (zero-filled window zips) → fix sent to thr_c2cnehvq4y (read tick store). Verifier must check МПУ vs tape.
