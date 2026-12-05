@@ -470,6 +470,67 @@ fn funding_strictly_between_entry_and_exit_and_daily_mtm_sums() {
     assert!((sh.funding - 0.05).abs() < 1e-9);
 }
 
+/// TK-865 follow-up: every leg closed before the payment (taker legs too, not only maker ones) reduces the notional that pays funding
+/// and the notional that is marked at the day boundary.
+#[test]
+fn funding_and_daily_unrealized_count_the_taker_leg_closed_before_them() {
+    let day_end = (START_DAY as i64 + 1) * DAY_MS;
+    let s = Sym::from_cols(
+        "T",
+        flat(START_DAY * 1440 + 4000, 100.0),
+        vec![Fund {
+            min: (day_end / MIN_MS) as u32,
+            rate_e8: 10_000,
+            mark: px(100.0),
+        }],
+    );
+    let half = NOTIONAL_U / 2;
+    let tr = TickOut {
+        entry_ms: day_end - 3 * 3_600_000,
+        entry_px: px(100.0),
+        legs: vec![
+            TLeg {
+                ms: day_end - 2 * 3_600_000,
+                px: px(102.0),
+                u: half,
+                maker: false, // taker leg closed before the payment and before the day boundary
+            },
+            TLeg {
+                ms: day_end + 3_600_000,
+                px: px(104.0),
+                u: half,
+                maker: false,
+            },
+        ],
+        exit_ms: day_end + 3_600_000,
+        kind: ExitKind::Forced,
+        takes: 0,
+        marks: vec![(START_DAY, px(101.0))],
+        floor: [false; 2],
+        ord: Vec::new(),
+        tl: None,
+    };
+    let st = settle_tick(&s, Side::Long, &tr, NOTIONAL_U, true);
+    assert!(
+        (st.funding - (-0.025)).abs() < 1e-9,
+        "funding is paid on the remaining 250 only (0.05 on the full 500): {}",
+        st.funding
+    );
+    // day 0: realized = −entry fee + leg 1 (+5.00 − taker fee on 255); unrealized = remaining 250 × (101 − 100) / 100 = +2.5 (5.0 if the full 500 were marked)
+    let day0 = -fee_taker(500.0) + 5.0 - fee_taker(250.0 * 1.02) + 2.5;
+    assert!(
+        (st.daily[0].1 - day0).abs() < 1e-9,
+        "day 0: {} against {day0}",
+        st.daily[0].1
+    );
+    let total =
+        5.0 + 10.0 - fee_taker(500.0) - fee_taker(250.0 * 1.02) - fee_taker(250.0 * 1.04) - 0.025;
+    assert!(
+        (st.daily[0].1 + st.daily[1].1 - total).abs() < 1e-9,
+        "the days sum to the trade total"
+    );
+}
+
 struct MemSrc(HashMap<(String, usize), Arc<Vec<Tick>>>);
 
 impl TradeSrc for MemSrc {

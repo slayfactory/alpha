@@ -21,7 +21,8 @@ import sys
 
 E8 = 1e8
 NC24 = 190_000
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # srv: flat code copy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # repo: tools/p42/tk855/ → position.py in tools/p42
 from position import MARGIN_USD, SCALE  # noqa: E402
 U = 1e6  # size_u → engine $ (notional of the fill at its lot's entry price)
 HIST, PAD_AFTER = 3 * 86_400_000, 6 * 3600_000
