@@ -444,3 +444,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-874 run DONE @ 2cf79d30f (PS-1166/L-717): all 4 cells pass; C1 hot hour+quiet+fu A1 +140,7 / A2 +73,6, Sharpe 3,18, dd 86,9; C3 +112,6/+118,9; C4 N1+fu +204,3/+55,2; gain rests on 6 stops; freed slots 0. Verifier spawned. Then → owner decision (base change needs owner word).
 - 05.12 TK-870 MERGED (verifier PASS thr_9y2itj2t8m), tag. fu on master.
 - 05.12 TK-874 MERGED + verifier verdict (thr_gi5s8exk3a): passes rule, NOT robust (C1 w/o 6 stops A1 +9 / A2 −22,7; CI A2 [−28,7; +192,5]); L-718 amends L-717; base unchanged; hot-hour skip = forward-observation candidate (owner: shadow label on bot? asked). Active: TK-875 only.
+- 05.12 TK-875 DONE @ 70a1ff96b: H10 wall opposite signs A1 +97,7 / A2 −54,9 (bookDepth bands only, no L2 levels), H11 not-taken pool 15 signals ≤ +26 $ — both «no». Verifier spawned. Plan H1–H13 all answered after this.
