@@ -42,12 +42,7 @@ pub fn settle_tick(
         if !(fms > tr.entry_ms && fms < tr.exit_ms) {
             continue;
         }
-        let closed: i64 = tr
-            .legs
-            .iter()
-            .filter(|l| l.maker && l.ms < fms)
-            .map(|l| l.u)
-            .sum();
+        let closed: i64 = tr.legs.iter().filter(|l| l.ms < fms).map(|l| l.u).sum();
         let rem = (notional - closed) as f64 / 1e6;
         let pay = -s * (f.rate_e8 as f64 / 1e8) * rem * (f.mark as f64 / e);
         funding += pay;
@@ -64,12 +59,7 @@ pub fn settle_tick(
         let unreal = if tr.exit_ms < b {
             0.0
         } else {
-            let closed: i64 = tr
-                .legs
-                .iter()
-                .filter(|l| l.maker && l.ms < b)
-                .map(|l| l.u)
-                .sum();
+            let closed: i64 = tr.legs.iter().filter(|l| l.ms < b).map(|l| l.u).sum();
             let rem = (notional - closed) as f64 / 1e6;
             let mk = tr
                 .marks

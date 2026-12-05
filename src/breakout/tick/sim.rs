@@ -1,5 +1,6 @@
 //! Phase 2: running a position over the trade tape (`Cursor`, `sim_stream`, `sim_fill`, `sim_tail`, `simulate_tick`).
 
+use super::entry::first_take;
 use super::plan::{level_ctx, lvl_dist, pre_touch, LevelCtx, TLeg, TickOut, Units};
 use super::pos::Pos;
 use super::sigs::TSig;
@@ -155,6 +156,155 @@ pub fn sim_fill(
 /// (condition C1 of the critic). The move of lot 2 — the same call with `m2` / `q0` / `lot2_n` / `stop2`.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::breakout) fn sim_fill_mem(
+    src: &dyn TradeSrc,
+    coin: &str,
+    entry_ms: i64,
+    p0: i64,
+    side: Side,
+    natr_e8: Units,
+    ex: &ExitCfg,
+    lc: LevelCtx,
+    notional: i64,
+    entry_slip_bps: i64,
+    stop_px: Option<i64>,
+) -> TickOut {
+    if ex.fp_pct == 0 {
+        return sim_fill_mem1(
+            src,
+            coin,
+            entry_ms,
+            p0,
+            side,
+            natr_e8,
+            ex,
+            lc,
+            notional,
+            entry_slip_bps,
+            stop_px,
+        );
+    }
+    // TK-865 (`fp`): the lot is two lots of one entry — the main part (the ladder with the earlier absolute take sizes) and the far part (its own exit); one `TickOut` of the whole lot
+    let (main_ex, far_ex) = far_split(ex);
+    let n_far = notional * ex.fp_pct / 100;
+    let m = sim_fill_mem1(
+        src,
+        coin,
+        entry_ms,
+        p0,
+        side,
+        natr_e8,
+        &main_ex,
+        lc,
+        notional - n_far,
+        entry_slip_bps,
+        stop_px,
+    );
+    // the return threshold of the far part (as of the lot) is the level after the first take of the lot; with its own depth (`fzf > 0`) — always its own depth
+    let lc_far = if ex.fzf_pm == 0 {
+        LevelCtx {
+            tk_ext: match (lc.tk_ext, first_take(Some(&m))) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            },
+            ..lc
+        }
+    } else {
+        LevelCtx { tk_ext: None, ..lc }
+    };
+    let f = sim_fill_mem1(
+        src,
+        coin,
+        entry_ms,
+        p0,
+        side,
+        natr_e8,
+        &far_ex,
+        lc_far,
+        n_far,
+        entry_slip_bps,
+        stop_px,
+    );
+    merge_far(m, f)
+}
+
+/// TK-865 (`fp`): the exit configs of the main and the far part of a lot. Main — the lot's config with the far keys off and `q` scaled so that the absolute take sizes stay equal
+/// (`q·100/(100 − fp)`, validated to be whole and ≤ 100). Far — one take at `fz` NATR (two equal steps at one price; no take — the price is unreachable), the trail / return / time of the far keys
+/// (0 — as the lot, `fza = −1` — no trail, `fzf = −1` — no return exit).
+fn far_split(ex: &ExitCfg) -> (ExitCfg, ExitCfg) {
+    let mut main = ex.clone();
+    main.fp_pct = 0;
+    main.fz_m = 0;
+    main.fza_m = 0;
+    main.fzr_m = 0;
+    main.fzf_pm = 0;
+    main.fzt_min = 0;
+    main.q_pct = ex.q_pct * 100 / (100 - ex.fp_pct);
+    let mut far = main.clone();
+    let z = if ex.fz_m > 0 { ex.fz_m } else { 1_000_000_000 };
+    far.n_tp = 2;
+    far.t_low_m = z;
+    far.t_high_m = z;
+    far.q_pct = 100;
+    far.tp_gamma_m = 1000;
+    far.tp_kappa_m = 0;
+    if ex.fza_m < 0 {
+        far.tr = false;
+    } else if ex.fza_m > 0 {
+        far.a_m = ex.fza_m;
+    }
+    if ex.fzr_m > 0 {
+        far.r_m = ex.fzr_m;
+    }
+    if ex.fzf_pm < 0 {
+        far.rt_f_pm = 0;
+    } else if ex.fzf_pm > 0 {
+        far.rt_f_pm = ex.fzf_pm;
+    }
+    far.fzt_min = ex.fzt_min;
+    (main, far)
+}
+
+/// TK-865 (`fp`): the two parts of a lot (one entry) as one lot — the take legs of both in time order, then the exit legs; the exit — the later one; the kind — «stop» if any part was stopped,
+/// else the kind of the later exit (as for lots of a position); the days' marks — the longer series (the same coin tape).
+fn merge_far(m: TickOut, f: TickOut) -> TickOut {
+    let (mt, mx) = m.legs.split_at(m.takes as usize);
+    let (ft, fx) = f.legs.split_at(f.takes as usize);
+    let mut legs: Vec<TLeg> = mt.iter().chain(ft).cloned().collect();
+    legs.sort_by_key(|l| l.ms);
+    let mut exits: Vec<TLeg> = mx.iter().chain(fx).cloned().collect();
+    exits.sort_by_key(|l| l.ms);
+    legs.extend(exits);
+    let kind = if m.kind == ExitKind::HardStop || f.kind == ExitKind::HardStop {
+        ExitKind::HardStop
+    } else if f.exit_ms > m.exit_ms {
+        f.kind
+    } else {
+        m.kind
+    };
+    let marks = if f.marks.len() > m.marks.len() {
+        f.marks
+    } else {
+        m.marks
+    };
+    let mut ord = m.ord;
+    ord.extend(f.ord);
+    TickOut {
+        entry_ms: m.entry_ms,
+        entry_px: m.entry_px,
+        legs,
+        exit_ms: m.exit_ms.max(f.exit_ms),
+        kind,
+        takes: m.takes + f.takes,
+        marks,
+        tl: m.tl.or(f.tl),
+        floor: [m.floor[0] || f.floor[0], m.floor[1] || f.floor[1]],
+        ord,
+    }
+}
+
+/// The lot's move over the tape with the memory (one part of a lot): see `sim_fill_mem`.
+#[allow(clippy::too_many_arguments)]
+fn sim_fill_mem1(
     src: &dyn TradeSrc,
     coin: &str,
     entry_ms: i64,

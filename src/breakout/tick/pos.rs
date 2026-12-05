@@ -86,6 +86,8 @@ pub(super) struct Pos {
     pub(super) xc: i64,
     /// TK-834: the current trade is of the opposite side (the bid for a short); set by `sim_tail` before each `on_trade`; `true` — «any trade» (before TK-834).
     pub(super) opp: bool,
+    /// TK-865 (`fzt`): the far part leaves by time — `вход + T` (ms); `i64::MAX` — off.
+    pub(super) tz_due: i64,
 }
 
 impl Pos {
@@ -288,6 +290,11 @@ impl Pos {
             lv_n: lc.map_or(0, |l| l.lv_n),
             xc: ex.xc,
             opp: true,
+            tz_due: if ex.fzt_min > 0 {
+                entry_ms + ex.fzt_min * 60_000
+            } else {
+                i64::MAX
+            },
         };
         // TK-787 (`rp`): a trade beyond the level within the signal → fill latency — the touch has already happened; then `rt`, `tt`, `tu`, `nx` as after a touch
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -713,6 +720,10 @@ impl Pos {
                     self.lv_a = self.lv_a.max(a);
                 }
             }
+        }
+        // TK-865 (`fzt`): the far part's exit by time — a market exit (kind `tx`) on the first trade not earlier than `вход + T`
+        if ms >= self.tz_due {
+            return Some(ExitKind::TimeExit);
         }
         if self.rules {
             return self.level_exit(ms, p);
