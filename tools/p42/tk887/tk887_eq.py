@@ -20,10 +20,10 @@ rows = []
 for t in idx["trades"]:
     di = (t[c["entry_ms"]] - start) // 86400000
     assert 0 <= di < days, ("trade outside the window", t[0])
-    rows.append((t[c["exit_ms"]], t[c["entry_ms"]], int(di), round(t[c["pnl"]], 6)))
+    rows.append((t[c["exit_ms"]], t[c["entry_ms"]], int(di), round(t[c["pnl"]], 6), int(t[c["kind"]] == "stop")))
 rows.sort()
 out = dict(tag=tag, lo=lo, hi=hi, start_ms=start, days=days, lev=int(idx["lev"]), n=len(rows), sum=round(sum(r[3] for r in rows), 6),
-           t=[r[0] for r in rows], d=[r[2] for r in rows], v=[r[3] for r in rows])
+           t=[r[0] for r in rows], d=[r[2] for r in rows], v=[r[3] for r in rows], s=[r[4] for r in rows])      # TK-892: s = 1 for a stop exit (the stats line of the period selection)
 root = f"{page}/data/equity"
 os.makedirs(f"{root}/runs", exist_ok=True)
 

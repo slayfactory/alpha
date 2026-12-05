@@ -67,6 +67,11 @@ section{scroll-margin-top:130px}
 .vr-pick>b{font-size:13px;font-weight:600;min-width:42px}
 .vr-pick .tabs{flex-wrap:wrap}
 .vr-pick .tabs button{padding:6px 12px}
+.vr-per .tabs button{padding:6px 9px}
+.vr-per label{font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.vr-per input[type=date]{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--dash);border-radius:6px;background:var(--card);color:var(--fg)}
+.vr-sel{font-size:13px;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:2px 14px}
+.vr-sel span b{font-weight:600}
 .vr-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
 .vr-grp{color:var(--mfg);font-size:12px}
 .fan-ctl,.fan-sl,.fan-pin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0}
@@ -345,7 +350,7 @@ async function renderEquity() {
   if (!ST.runs.length) { view.replaceChildren(h('div', {class: 'fan-msg'}, list.length ? 'прогон не загрузился' : 'нет прогонов')); sub.textContent = base; return; }
   const width = Math.max(300, Math.floor(view.clientWidth - (view.clientWidth < 520 ? 22 : 42)));
   view.replaceChildren(runsView(width));
-  const rs = ST.runs.map(t => RUN.data[t]);
+  const rs0 = ST.runs.map(t => selRun(RUN.data[t])), rs = rs0.some(r => !r.empty) ? rs0.filter(r => !r.empty) : ST.runs.map(t => RUN.data[t]);      // TK-892: подпись — период выбора
   sub.textContent = base + ' · ' + fday(Math.min(...rs.map(r => r.start_ms))) + '–' + fday(Math.max(...rs.map(r => r.start_ms + r.days * 86400e3)) - 1) + '.2026';
 }
 // ── блоки «Эквити» (TK-760): data/equity/blocks/index.json + <id>.json (tools/p42/eq_block.py push|rm|ls) — без пересборки страницы; опись читается при каждом открытии вкладки (no-cache, ETag → 304)
@@ -515,17 +520,61 @@ const V_FMT = {sump: v => num(v, 1, true) + ' %', comp: v => num(v, 1, true) + '
 function runStats(r) {
   const S = new Array(r.days).fill(0), s = a => a.reduce((x, y) => x + y, 0), w = r.v.filter(x => x > 0), l = r.v.filter(x => x < 0), n = r.v.length, sum = s(r.v);
   r.d.forEach((d, i) => { S[d] += r.v[i]; });
-  const mean = s(S) / r.days; let ss = 0; S.forEach(x => { ss += (x - mean) * (x - mean); });
-  const sd = r.days > 1 ? Math.sqrt(ss / (r.days - 1)) : 0;
+  const SD = r.dm ? S.filter((x, i) => r.dm[i]) : S, nd = SD.length;      // TK-892: при выборе месяцев метрики — только по выбранным суткам
+  const mean = s(SD) / nd; let ss = 0; SD.forEach(x => { ss += (x - mean) * (x - mean); });
+  const sd = nd > 1 ? Math.sqrt(ss / (nd - 1)) : 0;
   let c = 0, pk = 0, dd = 0, hi = 0, last = -1, gap = 0;
-  S.forEach((x, i) => { c += x; pk = Math.max(pk, c); dd = Math.max(dd, pk - c); if (c > hi + 1e-9) { gap = Math.max(gap, i - last); last = i; hi = c; } });
-  gap = Math.max(gap, r.days - 1 - last);
+  SD.forEach((x, i) => { c += x; pk = Math.max(pk, c); dd = Math.max(dd, pk - c); if (c > hi + 1e-9) { gap = Math.max(gap, i - last); last = i; hi = c; } });
+  gap = Math.max(gap, nd - 1 - last);
   return {n, sum, sump: sum / MARGIN * 100, comp: (runComp(r).acc / MARGIN - 1) * 100, mean: n ? sum / n : null, sharpe: sd > 0 ? mean / sd * Math.sqrt(365) : null, dd, ddp: dd / MARGIN * 100, gap, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, worst: n ? Math.min(...r.v) : null};
+}
+// TK-892 (owner 06.12 «выбрать конкретный месяц или месяцы или период»): выбор месяцев (ST.sel.m) или периода (from–to, перекрывает месяцы) по ДНЮ ВХОДА сделки (как суточный ряд метрик);
+// линия строится заново из сделок выбора: старт 0 $ / маржа 500 $ в первый выбранный день, компаундинг от 500 $; между не соседними месяцами — плоско; метрики — только по выбранным суткам (r.dm).
+const MON = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+const eqSelOn = () => !!(ST.sel.from || ST.sel.to || ST.sel.m.length);
+function selRun(r) {
+  if (!eqSelOn()) return r;
+  const key = [r.key, ST.sel.m.join(','), ST.sel.from, ST.sel.to].join('|');
+  if (r.selc && r.selc.key === key) return r.selc.v;
+  const y = new Date(r.start_ms).getUTCFullYear(), dayOf = (yy, mm, dd) => Math.round((Date.UTC(yy, mm, dd) - r.start_ms) / DAYMS), mask = new Array(r.days).fill(false);
+  const mark = (a, b) => { for (let i = Math.max(0, a); i <= Math.min(r.days - 1, b); i++) mask[i] = true; };
+  if (ST.sel.from || ST.sel.to) {
+    const p = x => { const [yy, mm, dd] = x.split('-').map(Number); return dayOf(yy, mm - 1, dd); };
+    mark(ST.sel.from ? p(ST.sel.from) : 0, ST.sel.to ? p(ST.sel.to) : r.days - 1);
+  } else ST.sel.m.forEach(m => mark(dayOf(y, +m - 1, 1), dayOf(y, +m, 1) - 1));
+  const i0 = mask.indexOf(true), i1 = mask.lastIndexOf(true);
+  let v;
+  if (i0 < 0) v = Object.assign({}, r, {t: [], d: [], v: [], s: [], sum: 0, days: 1, dm: [true], empty: true});
+  else {
+    const ix = r.d.map((d, i) => i).filter(i => mask[r.d[i]]);
+    v = Object.assign({}, r, {t: ix.map(i => r.t[i]), d: ix.map(i => r.d[i] - i0), v: ix.map(i => r.v[i]), s: r.s ? ix.map(i => r.s[i]) : null, start_ms: r.start_ms + i0 * DAYMS, days: i1 - i0 + 1, dm: mask.slice(i0, i1 + 1), empty: false});
+    v.sum = v.v.reduce((a, b) => a + b, 0);
+  }
+  r.selc = {key, v};
+  return v;
+}
+function eqPeriod(lines) {
+  const r0 = lines.length ? lines[0].r0 : null, y = r0 ? new Date(r0.start_ms).getUTCFullYear() : new Date().getUTCFullYear();
+  const go = () => { setHash(); renderEquity(); }, per = !!(ST.sel.from || ST.sel.to);
+  const pill = (txt, on, fn, attrs) => { const b = h('button', Object.assign({role: 'tab', 'aria-selected': String(on)}, attrs), txt); b.onclick = fn; return b; };
+  const all = pill('Весь год', !eqSelOn(), () => { ST.sel = {m: [], from: '', to: ''}; go(); }, {'data-sel': 'all'});
+  const ms = MON.map((n, i) => { const k = pad2(i + 1); return pill(n, !per && ST.sel.m.includes(k), () => { const on = !per && ST.sel.m.includes(k); ST.sel = {m: on ? ST.sel.m.filter(x => x !== k) : ST.sel.m.concat(k).sort(), from: '', to: ''}; go(); }, {'data-sel': 'm' + k}); });
+  const inp = (key, lab) => { const i = h('input', {type: 'date', value: ST.sel[key], min: y + '-01-01', max: y + '-12-31', 'data-sel': key}); i.onchange = () => { ST.sel = {m: [], from: ST.sel.from, to: ST.sel.to}; ST.sel[key] = i.value; go(); }; return h('label', {}, [lab, i]); };
+  return h('div', {class: 'vr-pick vr-per', 'data-pick': 'period'}, [h('b', {}, 'Период'), h('div', {class: 'tabs', role: 'tablist'}, [all, ...ms]), inp('from', 'с'), inp('to', 'по')]);
+}
+function eqSelLine(l, named) {
+  const r = l.r, st = runStats(r), s = a => a.reduce((x, y) => x + y, 0), w = r.v.filter(x => x > 0), lo = r.v.filter(x => x < 0), sg = r.s ? r.v.filter((x, i) => r.s[i]) : null;
+  const m = (txt, v) => h('span', {}, [txt + ' ', h('b', {}, v)]);
+  if (r.empty) return h('div', {class: 'vr-sel', 'data-selstats': l.k}, [h('span', {}, (named ? l.name + ': ' : '') + 'в выбранном периоде сделок нет')]);
+  return h('div', {class: 'vr-sel', 'data-selstats': l.k}, [...(named ? [h('span', {}, [h('b', {}, l.name)])] : []),
+    m('сделок', ints(st.n)), m('Σ', money(st.sum) + ' $ (' + num(st.sump, 1, true) + ' % маржи)'), m('Шарп', st.sharpe == null ? '—' : num(st.sharpe, 2)), m('просадка', num(st.dd, 2) + ' $'), m('перехай', st.gap + ' сут.'),
+    m('прибыльных', w.length + ' · ' + (w.length ? money(s(w) / w.length) : '—') + ' $'), m('убыточных', lo.length + ' · ' + (lo.length ? money(s(lo) / lo.length) : '—') + ' $'),
+    m('стопов', sg ? sg.length + ' · ' + money(s(sg)) + ' $' : '—')]);
 }
 function runLines() {
   return ST.runs.map(t => {
-    const r = RUN.data[t], e = RUN.list.find(x => x.tag === t), {k} = runComp(r); let c = 0, cc = 0;
-    return {k: t, name: (e && e.name) || t, col: V_COLORS[RUN.list.findIndex(x => x.tag === t) % V_COLORS.length], r, t: r.t, y: r.v.map(v => (c += v)), yc: r.v.map((v, i) => (cc += v * k[r.d[i]])), x0: r.start_ms, x1: r.start_ms + r.days * DAYMS};
+    const r0 = RUN.data[t], r = selRun(r0), e = RUN.list.find(x => x.tag === t), {k} = runComp(r); let c = 0, cc = 0;
+    return {k: t, name: (e && e.name) || t, col: V_COLORS[RUN.list.findIndex(x => x.tag === t) % V_COLORS.length], r, r0, t: r.t, y: r.v.map(v => (c += v)), yc: r.v.map((v, i) => (cc += v * k[r.d[i]])), x0: r.start_ms, x1: Math.max(r.start_ms + r.days * DAYMS, r.dm && r.t.length ? r.t[r.t.length - 1] : 0)};
   });
 }
 function runChart(lines, w) {
@@ -572,7 +621,7 @@ function runTable(lines) {
 }
 function runsView(width) {
   const box = h('div', {'data-varview': 'runs'});
-  if (RUN.list.length > 1) {      // выбор прогонов: можно несколько — линии на одном графике; хотя бы один остаётся
+  if (RUN.list.length > 0) {      // TK-892: одна линия — одна кнопка (как во «Сделках»); выбор прогонов: можно несколько — линии на одном графике; хотя бы один остаётся
     const tabs = h('div', {class: 'tabs', role: 'tablist'}, RUN.list.map(x => {
       const b = h('button', {role: 'tab', 'data-var': x.tag, 'aria-selected': String(ST.runs.includes(x.tag)), title: x.tag}, x.name || x.tag);
       b.onclick = () => { const on = ST.runs.includes(x.tag); if (on && ST.runs.length < 2) return; ST.runs = on ? ST.runs.filter(t => t !== x.tag) : RUN.list.map(y => y.tag).filter(t => t === x.tag || ST.runs.includes(t)); setHash(); renderEquity(); };
@@ -581,7 +630,8 @@ function runsView(width) {
     box.append(h('div', {class: 'vr-pick', 'data-pick': 'runs'}, [h('b', {}, 'Прогоны'), tabs]));
   }
   const lines = runLines(), card = h('div', {class: 'card eq-card', 'data-varcard': 'runs'}), b = h('div', {class: 'card-b'});
-  b.append(legend(lines.map(l => [swLine(l.col, lines.length === 1 ? 3 : 2), l.name]).concat([[swLine('var(--dash)', 1.3, '4 3'), 'без реинвеста']])), runChart(lines, width), runTable(lines));
+  box.append(eqPeriod(lines));
+  b.append(h('div', {class: 'vr-selbox'}, lines.map(l => eqSelLine(l, lines.length > 1))), legend(lines.map(l => [swLine(l.col, lines.length === 1 ? 3 : 2), l.name]).concat([[swLine('var(--dash)', 1.3, '4 3'), 'без реинвеста']])), runChart(lines, width), runTable(lines));
   card.append(b); box.append(card);
   return box;
 }
@@ -641,9 +691,11 @@ function renderFeatures() {
 /*__TRADESJS__*/
 // ── вкладки верхнего уровня: хеш #equity[/short|long|both[/<лонг>/<шорт>]] (TK-684: id варианта, токен клетки веера или «-») | #equity/fan/<short|long>/<параметры веера> (+ /f=<избранное через точку>) | #features[/<набор>[/<№>]]; всё прочее — «Эквити»
 const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['bot', 'Бот'], ['botc', 'Бот · база + ночь + перегретая'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг'], ['ctor', 'Конструктор']];      // TK-760: «Конфиг»; TK-776b: «Конструктор»
-const ST = {tab: 'equity', ft: null, fn: null, runs: []};
+const ST = {tab: 'equity', ft: null, fn: null, runs: [], sel: {m: [], from: '', to: ''}};
 function parseHash() {
-  const [a, b, c, d] = location.hash.replace(/^#/, '').split('/');
+  const [hp, hq] = location.hash.replace(/^#/, '').split('?'), [a, b, c, d] = hp.split('/');
+  const q = new URLSearchParams(hq || ''), dt = x => /^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x : '';
+  ST.sel = {m: (q.get('m') || '').split(',').filter(x => /^(0[1-9]|1[0-2])$/.test(x)).filter((x, i, l) => l.indexOf(x) === i).sort(), from: dt(q.get('from')), to: dt(q.get('to'))};      // TK-892: #equity/<прогон>?m=03,04 | ?from=2026-02-27&to=2026-04-02
   ST.tab = TABS.some(t => t[0] === a) ? a : 'equity';
   ST.ft = a === 'features' && FEAT.sets.some(s => s.id === b) ? b : null;
   if (ST.tab === 'trades') trParse(b, c, d);      // TK-741: #trades/<период: main|JAN|N1|all>/<кластер, 0 — все>[/<№ сделки>]
@@ -653,8 +705,9 @@ function parseHash() {
 }
 // TK-754: #funnel/<набор правил> — адрес набора ведёт приложение «Воронка» (history.replaceState); при смене вкладки и маршрутизации остаётся как есть
 function fnHash() { const h = location.hash; return h.startsWith('#funnel/') && h.length > 8 ? h.slice(7) : ''; }
+function eqQuery() { const q = ST.sel.from || ST.sel.to ? [ST.sel.from && 'from=' + ST.sel.from, ST.sel.to && 'to=' + ST.sel.to].filter(Boolean) : ST.sel.m.length ? ['m=' + ST.sel.m.join(',')] : []; return q.length ? (ST.runs.length ? '' : '/') + '?' + q.join('&') : ''; }
 function setHash() {
-  history.replaceState(null, '', '#' + ST.tab + (ST.tab === 'equity' ? (ST.runs.length ? '/' + ST.runs.join('.') : '') : ST.tab === 'features' && ST.ft ? '/' + ST.ft + (ST.fn ? '/' + ST.fn : '') : ST.tab === 'trades' ? trHash() : ST.tab === 'funnel' ? fnHash() : ''));
+  history.replaceState(null, '', '#' + ST.tab + (ST.tab === 'equity' ? (ST.runs.length ? '/' + ST.runs.join('.') : '') + eqQuery() : ST.tab === 'features' && ST.ft ? '/' + ST.ft + (ST.fn ? '/' + ST.fn : '') : ST.tab === 'trades' ? trHash() : ST.tab === 'funnel' ? fnHash() : ''));
 }
 function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
