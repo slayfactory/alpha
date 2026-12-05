@@ -1,0 +1,9 @@
+# TK-895: prune closed Binance collector days that the bot no longer reads (tools/collector/prune_binance.py).
+[Unit]
+Description=TK-895: prune closed Binance collector days (archive day replaced them)
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/bin/python3 /opt/day-upload/prune_binance.py --go

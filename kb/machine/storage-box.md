@@ -13,6 +13,6 @@ supersedes: []
 
 ## Что лежит
 
-- `alpha/collect/<биржа>/<день>/` — сырьё коллекторов G-022 (выгрузка `collector-day-upload.timer`, sha256 каждого файла) — [[srv-offload]].
+- `alpha/collect/<биржа>/` — **empty since 06.12 (TK-895, owner: collector data of all exchanges and of Binance deleted; upload timers disabled)** — [[srv-offload]].
 - `/home/offload-srv-2026-11-18/<каталог>` — холодные каталоги `/data/<имя>`, снятые с [[srv]] 18.11; манифест — [[docs/archive/findings/srv-offload-2026-11-18.md]].
 - Датасеты на srv и боксе удалять по слову владельца ([[В-131]], [[В-132]]); без слова — не удалять (`preferences.md` п. 3).

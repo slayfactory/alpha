@@ -26,4 +26,6 @@ ssh from the owner's PC — always with `-i` and `-o UserKnownHostsFile=…` (Cy
 - `find` / `du` over big directories — only inside `systemd-run`: a dropped ssh session leaves them running.
 - The tick store `/data/p42-tk599/tick-store` is proven — do not re-verify.
 
+Since 06.12 (TK-895): only `collect-binance` runs; Binance closed days are pruned hourly by `collector-prune-binance.timer` (`tools/collector/prune_binance.py`); the data of the other exchanges is deleted, disk 67 %.
+
 Commands and runbooks — [[docs/COMMANDS.md]].
