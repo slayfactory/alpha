@@ -161,12 +161,12 @@ def fmt_row(name, rows, ref, rule=True):
     r1 = {h: st(ref, h) for h in ("A1", "A2")}
     ok = d["A1"] > 0 and d["A2"] > 0 and a["A1"]["dd"] <= 1.2 * r1["A1"]["dd"] + 1e-9 and a["A2"]["dd"] <= 1.2 * r1["A2"]["dd"] + 1e-9
     s = a["ALL"]
-    return (f"| {name} | {s['n']} | {s['tot']:+.1f} | {s['sharpe']:.2f} | {s['dd']:.1f} ({s['dd'] / 5:.1f} %) | {s['gmax']:.0f} | {s['win']}·{s['aw']:+.2f} | {s['nl']}·{s['al']:+.2f} | "
+    return (f"| {name} | {s['n']} | {s['tot']:+.1f} | {s['sharpe']:.2f} | {s['dd']:.1f} ({s['dd'] / 5:.1f} %) | {s['gmax']:.0f} / {s['gmean']:.1f} / {s['gp90']:.0f} | {s['win']}·{s['aw']:+.2f} | {s['nl']}·{s['al']:+.2f} | "
             f"{s['ns']}·{s['ss']:+.1f} | {a['A1']['tot']:+.1f} | {a['A2']['tot']:+.1f} | {a['F']['tot']:+.1f} | {a['DEC']['tot']:+.1f} | {d['A1']:+.1f} | {d['A2']:+.1f} | "
             f"{a['A1']['dd']:.1f} / {a['A2']['dd']:.1f} | {'**yes**' if ok else 'no'} |"), ok, d, a
 
 
-HEAD = ("| cell | n | Σ $ | Sharpe | dd $ (% margin) | re-high max d | wins n·avg | losses n·avg | stops n·Σ | Σ A1 | Σ A2 | Σ F | Σ Dec | ΔΣ A1 | ΔΣ A2 | dd A1 / A2 | rule |\n"
+HEAD = ("| cell | n | Σ $ | Sharpe | dd $ (% margin) | days to new high max / mean / p90 | wins n·avg | losses n·avg | stops n·Σ | Σ A1 | Σ A2 | Σ F | Σ Dec | ΔΣ A1 | ΔΣ A2 | dd A1 / A2 | rule |\n"
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 
 
