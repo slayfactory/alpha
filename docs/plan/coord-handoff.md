@@ -454,3 +454,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-878 DONE @ 5f8a50723 (PS-1167/L-719): H3+fu passes A1 +146,7 / A2 +141,3, Σ +1 087,8, dd 87,5; 76 cut (17 %), 11/35 stops (31 %, P 0,026), excess over random +458. Verifier spawned.
 - 05.12 TK-878 MERGED (PASS thr_df5zpug9va), tag. Owner asked: hot-hour all coins into fwd bot as new base vs shadow label.
 - 05.12 OWNER: «есть смысл еще раз перекопать выводы?» + definitions of nitpicking (substance, curiosity, not devaluing). TK-880 two critics over 169 «описательно» entries (a L-1…L-430, b L-431…L-712); 438 unlabelled entries (preregs/steps) not reviewed.
+- 05.12 TK-879 DONE @ 2f041dd60 (L-720…722): passes e=0,25 (A1 +143,5 / A2 +63,6, Sharpe 3,05) and w2 40 (size); session 00–04 skip fails (A1 −28,7), ra4 fails A2, V2/V11/w2 30 fail; needs code: 4h extra source, n_bounce 1. Verifier spawned.
