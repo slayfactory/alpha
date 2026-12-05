@@ -30,12 +30,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.environ.get("BOT_ROOT", "/data/tk855/bot")
 FWD = "/data/p42-tk803"
-COL = "/data/collect/binance/data"
+COL = os.environ.get("BOT_COL", "/data/collect/binance/data")
 CODE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.environ.get("BOT_BIN", "/data/tk855/bin/alpha-live.417ab984")
-VARIANTS, GRAPH = "/data/tk855/keep/variants.txt", "/data/p42-review/fx300rk-jw33-0221/graph.json"
+VARIANTS, GRAPH = os.environ.get("BOT_VARIANTS", "/data/tk855/keep/variants.txt"), "/data/p42-review/fx300rk-jw33-0221/graph.json"
 T0, LO = "2026-11-05", "2026-11-25"
-OUT = "/data/pages/ml/data/bot/bot.json"
+OUT = os.environ.get("BOT_OUT", "/data/pages/ml/data/bot/bot.json")
+OUT_LINE = os.path.join(os.path.dirname(OUT), "bot-c.json")      # TK-885: the page data of the candidate line (variant `f190c`), written only when the variants file has it
 HB = os.path.join(os.path.dirname(OUT), "status.json")      # heartbeat for the page: {"hb": ms, "last": ok | skipped | failed, "last_ms": ms}
 LOCK = "/data/p42-engine.lock"      # shared with tk803_day.sh / tk855_g1.sh: one engine at a time
 DAY = 86_400_000
@@ -84,8 +85,9 @@ def link_tree(src, syms):
                         os.remove(t[:-4] + ".csv")
 
 
-def follow(day, cut, syms):
-    """Append the collector's aggTrades of `day` with transact_time < cut to the tree's .csv files (incremental)."""
+def follow(day, cut, syms, sink=None):
+    """Append the collector's aggTrades of `day` with transact_time < cut to the tree's .csv files (incremental): the websocket rows of the trade shards and (TK-885,
+    the data fix of TK-883) the REST backfill rows `rt` of `backfill-*.tsv.zst` (the prints the websocket lost; same row format as the archive). `sink(sym)` — a writer instead of the .csv (checks)."""
     st_p = os.path.join(ROOT, "state", f"follow-{day}.json")
     st = json.load(open(st_p)) if os.path.exists(st_p) else {"files": {}, "last": {}}
     if st.get("done"):
@@ -94,6 +96,8 @@ def follow(day, cut, syms):
     outs = {}
 
     def out(s):
+        if sink:
+            return sink(s)
         if s not in outs:
             p = os.path.join(ROOT, "tree", "aggtrades", s, f"{s}-aggTrades-{day}.csv")
             new = not os.path.exists(p)
@@ -132,6 +136,7 @@ def follow(day, cut, syms):
         proc.kill()
         proc.wait()
         fs.update(off=off, ns=ns, a=la, l=ll)
+    n += backfill(day, cut, want, d0, st, out)
     for o in outs.values():
         o.close()
     if time.time() * 1000 >= d0 + DAY + 600_000:      # a past day, 10 min after its end: the collector has closed its shards — never read again
@@ -139,6 +144,44 @@ def follow(day, cut, syms):
     tmp = st_p + ".tmp"
     json.dump(st, open(tmp, "w"))
     os.replace(tmp, st_p)
+    return n
+
+
+def rt_line(f):
+    """CSV row of a backfill row `rt<TAB>recv_ms<TAB>SYM<TAB>agg_id<TAB>T<TAB>price<TAB>qty<TAB>first<TAB>last<TAB>maker 0/1...` — the engine's day-file format (`AGG_HDR`)."""
+    return f"{f[3]},{f[5]},{f[6]},{f[7]},{f[8]},{f[4]},{'true' if f[9] == '1' else 'false'}\n"
+
+
+def backfill(day, cut, want, d0, st, out):
+    """TK-885 (TK-883: the collector loses 0,4–4,8 % of the prints of a day, REST backfill closes ~62 % of them, `follow()` did not read it): append the `rt` rows of the day's
+    backfill files with `d0 <= T < min(cut, d0 + 1 day)`; a row with T >= cut waits (state `bf.<file>.pend`) and goes in a later cycle, as a websocket row would. A lost id
+    is by definition not in the websocket stream (0 duplicates on 30.11–04.12, TK-883), so no id bookkeeping; the engine sorts a day file that is not in time order."""
+    n, bf = 0, st.setdefault("bf", {})
+    for shard in sorted(glob.glob(os.path.join(COL, day, "backfill-*.tsv.zst"))):
+        fs = bf.setdefault(os.path.basename(shard), {"off": 0, "pend": []})
+        rows, fs["pend"] = fs["pend"], []
+        proc = subprocess.Popen(["zstd", "-dcq", shard], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        skip, off = fs["off"], fs["off"]
+        while skip > 0:
+            skip -= len(proc.stdout.read(min(skip, 1 << 24)) or b"x" * skip)
+        for raw in proc.stdout:
+            if not raw.endswith(b"\n"):      # the unfinished tail of a growing file — next cycle
+                break
+            off += len(raw)
+            if raw[:3] == b"rt" + b"\t":
+                rows.append(raw.decode().rstrip("\n").split("\t"))
+        proc.kill()
+        proc.wait()
+        fs["off"] = off
+        for f in rows:
+            T = int(f[4])
+            if f[2] not in want or T < d0 or T >= d0 + DAY:
+                continue
+            if T >= cut:
+                fs["pend"].append(f)
+                continue
+            out(f[2]).write(rt_line(f))
+            n += 1
     return n
 
 
@@ -265,7 +308,7 @@ def engine(cut, syms):
     run = f"{ROOT}/run.new"
     subprocess.run(["rm", "-rf", run], check=True)
     r = subprocess.run([BIN, "breakout", "tick", "--cache", f"{ROOT}/cache", "--trades", f"{ROOT}/tree/aggtrades", "--variants", VARIANTS,
-                        "--out", run, "--symbols", ",".join(syms), "--threads", "2", "--cap-gb", "6", "--graph", GRAPH, "--keep-orders"],
+                        "--out", run, "--symbols", ",".join(syms), "--threads", "2", "--cap-gb", "6", "--graph", GRAPH, "--keep-orders", "--ftab", "@hot"],
                        env=env, stdout=open(f"{ROOT}/run.log", "w"), stderr=subprocess.STDOUT)
     if r.returncode:
         log("engine failed — see run.log")
@@ -282,6 +325,11 @@ def engine(cut, syms):
         subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190", f"{ROOT}/run/f190", ROOT, T0, LO, snap, "8"], stdout=f, check=True,
                        env=dict(os.environ, BOT_COINS=str(len(syms))))
     os.replace(OUT + ".tmp", OUT)
+    if os.path.isdir(f"{ROOT}/run/f190c"):      # TK-885: the candidate line — the same page data, the net and the fills of the S1 trades × zm (ftab-live.csv)
+        with open(OUT_LINE + ".tmp", "w") as f:
+            subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190c", f"{ROOT}/run/f190c", ROOT, T0, LO, snap, "8"], stdout=f, check=True,
+                           env=dict(os.environ, BOT_COINS=str(len(syms)), BOT_ZM=f"{ROOT}/run/ftab-live.csv"))
+        os.replace(OUT_LINE + ".tmp", OUT_LINE)
     log(f"page data {snap} ({time.time() - t:.0f} s)")
     return True
 
