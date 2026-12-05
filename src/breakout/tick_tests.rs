@@ -405,6 +405,7 @@ fn out_manual(entry_ms: i64, exit_ms: i64, exit_px: f64, marks: Vec<(usize, i64)
         floor: [false; 2],
         ord: Vec::new(),
         tl: None,
+        rtm: 0,
     }
 }
 
@@ -509,6 +510,7 @@ fn funding_and_daily_unrealized_count_the_taker_leg_closed_before_them() {
         floor: [false; 2],
         ord: Vec::new(),
         tl: None,
+        rtm: 0,
     };
     let st = settle_tick(&s, Side::Long, &tr, NOTIONAL_U, true);
     assert!(
@@ -1830,6 +1832,7 @@ fn run_lc(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        rm_tk: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -3534,7 +3537,15 @@ fn mk_key_parses_validates_and_keeps_the_params_debug_string_at_mk0() {
         exit_text(&p0.exit)
     );
     assert!(d.starts_with(&head), "{d}");
-    assert!(d.ends_with(&format!(" }}, filt: {:?} }}", p0.filt)), "{d}");
+    // the filter prints as before TK-870 (`fu` only when on)
+    let f = &p0.filt;
+    assert!(
+        d.ends_with(&format!(
+            " }}, filt: FilterCfg {{ name: {:?}, hi: {:?}, v: {:?} }} }}",
+            f.name, f.hi, f.v
+        )),
+        "{d}"
+    );
     let (_, p1) = parse_variant("x ew=5 mk=1").expect("разбор");
     assert!(fingerprint(&p1).ends_with(", mk: 1 }"));
     assert!(super::cli::reject_tick_only(&p1, "x").is_err());
@@ -4133,6 +4144,7 @@ fn run_rng(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        rm_tk: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -6757,3 +6769,5 @@ mod tk852_tests;
 // TK-855: watched levels of the paper bot (`P42_WATCH`)
 mod tk855_tests;
 mod tk865_tests;
+// TK-870: `fu` (a dropped candidate uses up its level) and `rm`/`rx` (maker return exit)
+mod tk870_tests;

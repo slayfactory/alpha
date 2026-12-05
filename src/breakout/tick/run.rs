@@ -99,6 +99,10 @@ pub struct TickResult {
     pub rej_log: Vec<(u16, u32, u32, u8)>,
     /// TK-832 (`sw`): the fate of the signals of the re-breakout's born levels — portfolio rejections 0…4 as in `rej`, 5 — no outcome (entry rejected), 6 — trade.
     pub sw_rej: [u64; 7],
+    /// TK-870 (`fu`): dropped candidates (by the feature filter) that passed the portfolio checks — the level used up (they would have been traded), the level left alive (no outcome: no entry).
+    pub fu: [u64; 2],
+    /// TK-870 (`rm`): lots whose maker return order was filled / given up (market exit) / replaced by another exit while it stood / still standing at the end of data / marketable on arrival (market exit).
+    pub rtm: [u64; 5],
 }
 
 impl TickResult {
@@ -118,6 +122,8 @@ impl TickResult {
             prio: [0; 6],
             rej_log: Vec::new(),
             sw_rej: [0; 7],
+            fu: [0; 2],
+            rtm: [0; 5],
         }
     }
 }
@@ -425,6 +431,20 @@ pub fn run_tick(
     src: &dyn TradeSrc,
     o: RunOpts,
 ) -> TickResult {
+    run_tick_skip(syms, sigs, side, (ex, pc), src, (o, None))
+}
+
+/// TK-870 (`fu`): `run_tick` with a set of dropped candidates `(sym, sig_ms)` that stay in the stream: a dropped candidate neither takes a place nor enters nor starts a pause, but one that passes the
+/// portfolio checks and would have had an entry (the same checks as the trade: the units and the tape entry) uses up its level exactly as a traded one (`consumed`); the later candidates of that level are
+/// rejected «level spent». `skip = None` — `run_tick`.
+pub fn run_tick_skip(
+    syms: &[Sym],
+    sigs: &[TSig],
+    side: Side,
+    (ex, pc): (&ExitCfg, &PortCfg),
+    src: &dyn TradeSrc,
+    (o, skip): (RunOpts, Option<&HashSet<(u16, i64)>>),
+) -> TickResult {
     let RunOpts { mk, ek, xb } = o;
     let ns = syms.len();
     let mut res = TickResult {
@@ -441,6 +461,8 @@ pub fn run_tick(
         prio: [0; 6],
         rej_log: Vec::new(),
         sw_rej: [0; 7],
+        fu: [0; 2],
+        rtm: [0; 5],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -507,7 +529,11 @@ pub fn run_tick(
         // TK-832 (`swc`, PS-1135): a born level has its own trade-count key (the top bit of the level number), a trade on the level that took the zakol (a stab through the level) does not occupy it
         let key =
             (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
+        let dropped = skip.is_some_and(|s| s.contains(&(sg.sym, sg.ms)));
         if let Some(k) = book.reject(si, key, t, pc) {
+            if dropped {
+                continue;
+            }
             res.rej[k] += 1;
             if sg.sw.case != 0 {
                 res.sw_rej[k] += 1;
@@ -515,6 +541,17 @@ pub fn run_tick(
             if funnel::on() {
                 res.rej_log.push((sg.sym, sg.level, sg.t, k as u8));
             }
+            continue;
+        }
+        if dropped {
+            // TK-870 (`fu`): the dropped candidate would have been traded (units, entry) — its level is used up as by a trade; nothing else of the trade (place, coin, pauses, money)
+            let sym = &syms[si];
+            let would = exit_units(sym, ex, sg.t as usize).ok(ex, false)
+                && !matches!(entry_decision(src, sym, side, sg, ex), EntryDec::Reject(_));
+            if would {
+                book.consumed.insert(key);
+            }
+            res.fu[usize::from(!would)] += 1;
             continue;
         }
         if pc.pw_ms > 0 && !late {
@@ -537,6 +574,16 @@ pub fn run_tick(
         let mut dec = EntryDec::Next;
         let mut tr2: Option<TickOut> = None;
         let lc = level_ctx(sym, side, sg, ex);
+        // TK-870 (`rm`): the distance «through the price» of the maker return exit — `rm` ticks of the coin (the tick of the trades before the signal); no tick — the market exit
+        let lc = if ex.rm > 0 {
+            LevelCtx {
+                rm_tk: tick_at(src, &sym.name, sg.sym, sg.ms, &mut tick_cache)
+                    .map_or(0, |tk| tk * i64::from(ex.rm)),
+                ..lc
+            }
+        } else {
+            lc
+        };
         // TK-832 (`swb`, PS-1136): the stop price of the born level (frame) — `swb = 1`: `min(H, N) − шаг` (phase 1, `SwTag::stop`), `swb = 2`: the R2 stop `s` from `E`; for all lots of the position
         let sw_stop = match sg.sw.brk {
             1 => Some(sg.sw.stop),
@@ -1036,6 +1083,13 @@ pub fn run_tick(
         };
         if sg.sw.case != 0 {
             res.sw_rej[6] += 1;
+        }
+        let lots = std::iter::once(&tr)
+            .chain(tr2.iter())
+            .chain(tr3.iter())
+            .chain(lad.iter().filter_map(|g| g.out.as_ref()));
+        for o in lots.filter(|o| o.rtm > 0) {
+            res.rtm[usize::from(o.rtm) - 1] += 1;
         }
         res.trades.push(TickTrade {
             sym: sg.sym,

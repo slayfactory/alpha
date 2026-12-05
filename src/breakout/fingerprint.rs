@@ -454,6 +454,8 @@ impl Display for FpExit<'_> {
             fzr_m,
             fzf_pm,
             fzt_min,
+            rm,
+            rx_pm,
             lvs_pm,
             s2,
             e1t,
@@ -584,6 +586,11 @@ impl Display for FpExit<'_> {
             d.field("fzr_m", fzr_m);
             d.field("fzf_pm", fzf_pm);
             d.field("fzt_min", fzt_min);
+        }
+        // TK-870: the maker return exit — only when on
+        if *rm != 0 {
+            d.field("rm", rm);
+            d.field("rx_pm", rx_pm);
         }
         if *lvs_pm != 0 {
             d.field("lvs_pm", lvs_pm);
@@ -731,12 +738,16 @@ struct FpFilt<'a>(&'a FilterCfg);
 impl Display for FpFilt<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         // the earlier derived `Debug`: a string in quotes, `Option` as `Some(…)` / `None`
-        let FilterCfg { name, hi, v } = self.0;
-        W::new(f, "FilterCfg")
-            .field("name", &Dbg(name))
+        let FilterCfg { name, hi, v, fu } = self.0;
+        let mut d = W::new(f, "FilterCfg");
+        d.field("name", &Dbg(name))
             .field("hi", &Dbg(hi))
-            .field("v", &Dbg(v))
-            .finish()
+            .field("v", &Dbg(v));
+        // TK-870: only when on (the fingerprints of the earlier runs do not change)
+        if *fu {
+            d.field("fu", fu);
+        }
+        d.finish()
     }
 }
 

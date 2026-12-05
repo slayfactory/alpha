@@ -399,6 +399,14 @@ pub struct ExitCfg {
     pub fzf_pm: i64,
     /// TK-865 (`fzt`): the far part leaves by time — T minutes after the entry (a market exit, kind `tx`); 0 — off.
     pub fzt_min: i64,
+    /// TK-870 (`rm`, H1): the return exit `rt` as a maker order — when the return rule triggers, a reduce-only limit at the return threshold (the level after a take, the level + `rf` before it, rounded to the
+    /// tick towards the safe side) is placed instead of the market exit; it is filled by a trade strictly through it by `rm` ticks (price-time queue is not modelled), at the limit price, maker fee, no slippage;
+    /// when the price is already strictly through it by the arrival of the order (the last trade before `lat_exit_ms` has passed) the order is marketable — the market exit as without `rm` (as the limit trail `tl = 2`).
+    /// 0 — off (the market exit, byte for byte).
+    pub rm: u8,
+    /// TK-870 (`rx`): the give-up distance of the maker return exit, thousandths of a percent of the level price beyond the threshold: the price trades that far against the position without a fill — the order is
+    /// cancelled and the position leaves at the market (as without `rm`). Requires `rm > 0`.
+    pub rx_pm: i64,
     /// TK-677 (`s2`): 1 — a common stop of the position: the hard stop of lot 2 stands at the stop price of lot 1; 0 — each lot has its own stop from its own entry price.
     pub s2: bool,
     /// TK-688 (`e1t`): the whole stake by one limit order N ticks before the level (limit `L − N·tick`, В-178 «исключительно до уровня, никогда не после»);
@@ -525,6 +533,9 @@ pub struct FilterCfg {
     /// `fo`: `Some(false)` — `lo` (drop the values below `fv`), `Some(true)` — `hi` (above `fv`).
     pub hi: Option<bool>,
     pub v: Option<f64>,
+    /// TK-870 (`fu`, H4): a dropped candidate that would have been traded (passes the portfolio checks and has an entry) uses up its level exactly as a traded one does (the level
+    /// stays dead for the later candidates of the same level); `false` (default) — a dropped candidate leaves the level alive (the earlier behaviour).
+    pub fu: bool,
 }
 
 impl FilterCfg {
@@ -974,6 +985,8 @@ impl Params {
                 fzr_m: 0,
                 fzf_pm: 0,
                 fzt_min: 0,
+                rm: 0,
+                rx_pm: 0,
                 s2: false,
                 e1t: 0,
                 tn_pct: 0,
@@ -1308,6 +1321,8 @@ impl Params {
             "fzr" => self.exit.fzr_m = f.round() as i64,
             "fzf" => self.exit.fzf_pm = f.round() as i64,
             "fzt" => self.exit.fzt_min = f.round() as i64,
+            "rm" => self.exit.rm = u8v()?,
+            "rx" => self.exit.rx_pm = pm(f),
             "s2" => self.exit.s2 = b()?,
             "e1t" => self.exit.e1t = f.round() as i64,
             "tn" => self.exit.tn_pct = f.round() as i64,
@@ -1339,6 +1354,7 @@ impl Params {
             "hr" => self.sig.hr_min = (f * 60.0).round() as i64,
             "hw" => self.sig.hw_min = (f * 60.0).round() as i64,
             "fv" => self.filt.v = Some(f),
+            "fu" => self.filt.fu = b()?,
             "c" => self.port.cool_min = u()?,
             "m" => self.port.m_stops = u()?,
             "mm" => self.port.mm_min = u()?,
@@ -1877,6 +1893,21 @@ impl Params {
                 bail!("fp несовместим с mk, tn, tj, tpp, trp, tl (дальняя часть — отдельный лот со своим тейком по NATR и трейлом в NATR)");
             }
         }
+        // TK-870 (`rm`, `rx`): the maker return exit
+        if e.rm > 5 || e.rx_pm < 0 {
+            bail!("rm ∈ [0, 5] тиков сквозь цену; rx ≥ 0");
+        }
+        if e.rm == 0 && e.rx_pm != 0 {
+            bail!("rx требует rm > 0");
+        }
+        if e.rm > 0 {
+            if e.rx_pm == 0 || e.rt_f_pm == 0 {
+                bail!("rm требует rx > 0 и rf > 0 (возврат за уровень)");
+            }
+            if e.tl != 0 || e.xp != 0 || e.fp_pct != 0 || self.mk != 0 {
+                bail!("rm несовместим с tl, xp, fp, mk");
+            }
+        }
         if e.e2x_bp > 0 {
             if e.e2_pm <= 0 || e.e2t != 0 {
                 bail!("e2x заменяет лимитку e2: требует e2 > 0 и e2t = 0");
@@ -2154,6 +2185,24 @@ impl Params {
             }
         } else if fl.hi.is_some() || fl.v.is_some() {
             bail!("fo/fv без fa");
+        }
+        // TK-870 (`fu`): the dropped candidate uses up the level of the portfolio; it needs the plain tape entry and the level consumed by a trade
+        if fl.fu {
+            if !fl.on() {
+                bail!("fu требует fa");
+            }
+            if self.mk != 0
+                || self.ek != 0
+                || self.xb != 0
+                || e.e1t != 0
+                || self.port.pw_ms != 0
+                || !e.tape_entry()
+            {
+                bail!("fu несовместим с mk, ek, xb, e1t, pw и требует ew > 0");
+            }
+            if self.port.reentry != 0 || self.port.zn != 0 {
+                bail!("fu требует reentry = 0 и zn = 0 (уровень гасит сделка)");
+            }
         }
         Ok(())
     }

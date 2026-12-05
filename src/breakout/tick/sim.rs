@@ -299,6 +299,7 @@ fn merge_far(m: TickOut, f: TickOut) -> TickOut {
         tl: m.tl.or(f.tl),
         floor: [m.floor[0] || f.floor[0], m.floor[1] || f.floor[1]],
         ord,
+        rtm: m.rtm.max(f.rtm),
     }
 }
 
@@ -396,6 +397,10 @@ fn sim_tail(
     let mut lim: Option<(i64, i64, i64)> = None;
     let mut tl_info: Option<(i64, i64)> = None;
     let mut maker_exit = false;
+    // TK-870 (`rm`): the standing maker return order — (price in the frame, live from, filled by a trade not below, given up by a trade not above, the last trade before it is live);
+    // `rtm_res` — its fate (`TickOut::rtm`)
+    let mut rtm: Option<(i64, i64, i64, i64, i64)> = None;
+    let mut rtm_res = 0u8;
     // TK-800 (`xs`): a market exit is filled only by a trade of the exit side — for a short a buyer-aggressor (`bm = false`, ask), for a long a seller (`bm = true`);
     // a triggered exit waits for such a trade no earlier than the arrival of the order (`pending`). `xs = 0` — any trade (before TK-800).
     let x_bm = s > 0;
@@ -434,6 +439,76 @@ fn sim_tail(
             } else {
                 last_x = (ms, p);
             }
+        }
+        if let Some((px_o, live, fill_at, give, arrival)) = rtm {
+            if ms < live {
+                // an order in flight (exit latency): trades only fill takes
+                pos.fill_takes(ms, p);
+                rtm = Some((px_o, live, fill_at, give, p));
+                continue;
+            }
+            if !pos.lim && arrival > px_o {
+                // by the arrival of the order the price is already strictly through it: the order is marketable — the market exit as without `rm` (taker, slippage), as the limit trail `tl = 2`
+                rtm = None;
+                rtm_res = 5;
+                if pos.ord_on {
+                    pos.ord_rt_cancel(ms, "marketable");
+                }
+                if fills_x {
+                    exit = Some((ms, p, ExitKind::Return));
+                    break;
+                }
+                pending = Some((ms, ExitKind::Return));
+                continue;
+            }
+            if !pos.lim {
+                // on arrival the order takes the position's reduce-only capacity: the remaining takes are cancelled (as the limit trail `tl`)
+                if pos.ord_on {
+                    pos.ord_cancel_takes(ms);
+                }
+                pos.lim = true;
+            }
+            // filled by a trade strictly through the price (by `rm` ticks): at the order's price, maker
+            if p >= fill_at {
+                exit = Some((ms, px_o, ExitKind::Return));
+                maker_exit = true;
+                rtm_res = 1;
+                break;
+            }
+            // the price went `rx` beyond the threshold without a fill: the order is cancelled, the exit is the market one (as without `rm`)
+            let kind = if p <= give {
+                rtm_res = 2;
+                Some(ExitKind::Return)
+            } else {
+                match pos.on_trade(ms, p) {
+                    // the return rule keeps firing while the order stands
+                    Some(ExitKind::Return) | None => None,
+                    Some(k) => {
+                        rtm_res = 3;
+                        Some(k)
+                    }
+                }
+            };
+            if let Some(kind) = kind {
+                rtm = None;
+                if pos.ord_on {
+                    pos.ord_rt_cancel(
+                        ms,
+                        if rtm_res == 2 {
+                            "given up"
+                        } else {
+                            "other exit"
+                        },
+                    );
+                }
+                if ex.lat_exit_ms > 0 || !fills_x {
+                    pending = Some((ms + ex.lat_exit_ms, kind));
+                    continue;
+                }
+                exit = Some((ms, p, kind));
+                break;
+            }
+            continue;
         }
         if let Some((lpx, live, arrival)) = lim {
             if ms < live {
@@ -511,6 +586,22 @@ fn sim_tail(
                 }
                 continue;
             }
+            // TK-870 (`rm`): the return rule triggered — a reduce-only limit at the return threshold instead of the market exit; no order if the price is already `rx` beyond it
+            if ex.rm > 0 && kind == ExitKind::Return && pos.rm_tk > 0 {
+                let tick = pos.rm_tk / i64::from(ex.rm);
+                let thr = pos.rt_thr();
+                let give = thr - lvl_dist(pos.lp, ex.rx_pm);
+                if tick > 0 && p > give {
+                    // the limit price — the threshold rounded to the tick grid towards the safe side (a frame sell: up)
+                    let px_o = -(-thr).div_euclid(tick) * tick;
+                    rtm = Some((px_o, ms + ex.lat_exit_ms, px_o + pos.rm_tk, give, p));
+                    rtm_res = 4;
+                    if pos.ord_on {
+                        pos.ord_rt_place(ms, ms + ex.lat_exit_ms, px_o);
+                    }
+                    continue;
+                }
+            }
             // TK-669: «all taken» — the limit orders are already filled, there is no exit (and no latency of it)
             if (ex.lat_exit_ms > 0 || !fills_x || ex.xp > 0) && kind != ExitKind::Takes {
                 pending = Some((ms + ex.lat_exit_ms, kind));
@@ -559,6 +650,7 @@ fn sim_tail(
         tl: tl_info,
         floor: pos.floor,
         ord,
+        rtm: rtm_res,
     }
 }
 

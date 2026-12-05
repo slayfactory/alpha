@@ -82,6 +82,8 @@ pub(super) struct Pos {
     /// TK-827 (`lvs`): levels beyond the entry level (frame, ascending), `lv_n` — how many (`LevelCtx::lv`).
     pub(super) lv: [i64; 8],
     pub(super) lv_n: u8,
+    /// TK-870 (`rm`): the distance «through the price» of the maker return exit (`LevelCtx::rm_tk`), price ×1e8; 0 — off.
+    pub(super) rm_tk: i64,
     /// TK-834 (`xc`): mask of the exit kinds that trigger only on a trade of the side opposite to the exit order (1 `rt`, 2 trail and anchors, 4 stop); 0 — off.
     pub(super) xc: i64,
     /// TK-834: the current trade is of the opposite side (the bid for a short); set by `sim_tail` before each `on_trade`; `true` — «any trade» (before TK-834).
@@ -288,6 +290,7 @@ impl Pos {
             lv_a: i64::MIN,
             lv: lc.map_or([0; 8], |l| l.lv),
             lv_n: lc.map_or(0, |l| l.lv_n),
+            rm_tk: lc.map_or(0, |l| l.rm_tk),
             xc: ex.xc,
             opp: true,
             tz_due: if ex.fzt_min > 0 {
@@ -458,6 +461,33 @@ impl Pos {
         }
     }
 
+    /// TK-870 (`rm`): the return threshold in the frame — the level minus the effective return depth; the return rule triggers on a trade at or below it.
+    pub(super) fn rt_thr(&self) -> i64 {
+        self.lp - self.rt_dist()
+    }
+
+    /// TK-870 (`rm`): the maker return order is placed at `ms` (frame limit `px`, in the book from `live`) — the order log.
+    pub(super) fn ord_rt_place(&mut self, ms: i64, live: i64, px: i64) {
+        let mut e = OrdEv::new(
+            ms,
+            EV_PLACE,
+            OID_RT,
+            TY_LIMIT,
+            self.s * px,
+            self.rem,
+            "rt maker",
+        );
+        e.aux = live;
+        self.ord.push(e);
+    }
+
+    /// TK-870 (`rm`): the maker return order is cancelled at `ms` (the price went too far / another exit) — the order log.
+    pub(super) fn ord_rt_cancel(&mut self, ms: i64, why: &'static str) {
+        self.ord.push(OrdEv::new(
+            ms, EV_CANCEL, OID_RT, TY_LIMIT, 0, self.rem, why,
+        ));
+    }
+
     /// TK-772 (`rk`): the effective return depth — after the first take 0 (the threshold is the level), otherwise `rt_d`.
     pub(super) fn rt_dist(&self) -> i64 {
         if self.rt_k && (self.next_tp > 0 || self.pos_tk) {
@@ -511,6 +541,7 @@ impl Pos {
             ExitKind::HardStop => (OID_STOP, TY_STOP, "stop"),
             ExitKind::BreakEven => (OID_STOP, TY_STOP, "be"),
             ExitKind::Trail => (OID_STOP, TY_STOP, "trail"),
+            ExitKind::Return if limit => (OID_RT, TY_LIMIT, "rt maker"),
             ExitKind::Return => (OID_RT, TY_COND, "rt"),
             ExitKind::TimeExit => (OID_TX, TY_COND, "tx"),
             ExitKind::NoTouch => (OID_NX, TY_COND, "nx"),

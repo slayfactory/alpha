@@ -600,6 +600,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.exit.tl != 0 {
         bail!("tl (v22, трейл лимиткой) считает только `breakout tick`: {line}");
     }
+    if p.exit.rm != 0 || p.exit.rx_pm != 0 {
+        bail!("rm/rx (TK-870, выход возврата лимиткой) считает только `breakout tick`: {line}");
+    }
     if !p.port.busy {
         bail!("busy=0 (§13.21) считает только `breakout tick`: {line}");
     }
