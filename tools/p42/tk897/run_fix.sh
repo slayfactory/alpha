@@ -8,7 +8,7 @@ declare -A TR=([m06]=/data/p42-tk686/wj/aggtrades [wa]=$T/wa/aggtrades [wb]=$T/w
 declare -A CA=([m06]=/data/p42-tk686/wj/cache [wa]=$T/wa/cache [wb]=$T/wb/cache [wc]=$T/wc/cache [n1]=$T/n1/cache)
 declare -A SY=([m06]=/data/p42-tk700/universe/m06.txt [wa]=$T/wa/symbols-crypto.txt [wb]=$T/wb/symbols-crypto.txt [wc]=/data/p42-tk790/syms-wc.txt [n1]=/data/p42-tk790/syms-n1.txt)
 for w in ${WINS:-m06 wa wb wc n1}; do
-  python3 $R/fix.py $w ${TR[$w]} $R/fix-$w/aggtrades || { echo "stub fail $w"; continue; }
+  python3 $R/fix_tree.py $w ${TR[$w]} $R/fix-$w/aggtrades || { echo "stub fail $w"; continue; }
   exec 9>>/data/p42-engine.lock; flock -w 3600 9
   while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" -e flock > /dev/null; do sleep 5; done
   rm -rf $R/out-fix-$w; s=$(date +%s)
