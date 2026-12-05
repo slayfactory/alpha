@@ -533,3 +533,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 4. TK-898 `thr_sjm2hbt2nw`: 2025 data plan (owner: 2025 = confirmation half) — planning only.
 5. Owner asks pending: «банк рычагов» (В-258 card, registry of levers), the matrix table + yearly equity per base (none/night/overheated/both × levers) — after data fix (and 2025 data).
 6. Bot: #botc = base + night + overheated, no levers. Levers into bot = owner word (not given).
+- 06.12 03:14 TK-893 executor stopped; TK-895 verifier spawned thr_xt5ah3t95s (Opus high, read-only).
