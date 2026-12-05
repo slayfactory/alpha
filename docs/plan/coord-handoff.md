@@ -470,3 +470,4 @@ Running: TK-883 `thr_tf2xkgvw6w` — live 60-min counter vs archive (prep for bo
 NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, switch fwd bot to overheated skip (+ S1 if owner), keep old base tab.
 - 05.12 TK-882 MERGED (PASS thr_5wx8hs24ea): repeat coin causal, NOT a proxy of 3-day rise (overlap 29/130); K5 A1 dd = 2 ×1,5 stops SOON, GWEI. Next: TK-883 live counter result.
 - 05.12 OWNER on night («Ты дебил блять? Это слабо по твоему?»): I devalued night again. Night 00–04: 37 tr, 22 losing (59 % vs 44 %), stops 6 (2× rate, both halves), Σ −58; skip → +821 $, Sharpe 2,70. Recommend to owner: include night skip as candidate (5). Bot switch decision still owner's.
+- 05.12 20:15 /clear done; idle children stopped. TK-884 spawned thr_2sbbar3qci: one candidate line K5 + night skip + S1 ×1,5 (+R info) from merged trade files, for the owner's bot decision. TK-883 still running.
