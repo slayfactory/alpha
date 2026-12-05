@@ -1,7 +1,7 @@
 """TK-872 step 1: tape burst features right BEFORE each base entry (436 trades of B25 = base В-254 + s 2.5, engine rows /data/tk861/b25). No P&L is read here.
 
-Entry print = the print at ms `entry_ms` with the entry price on the seller-aggressor side (engine `old_entry`); if none matches, the first seller-aggressor
-print at or after `entry_ms` (counted in `entry_match`). Causal: only prints with index strictly BEFORE the entry print are counted.
+Entry moment = the engine's lot-1 `entry_ms` (= signal ms + 4 ms latency; the page `entry_px` is a fill VWAP, not a print, so the print cannot be matched).
+Causal: only prints with time strictly BEFORE `entry_ms` are counted (the 4 ms between the signal print and the entry are inside the window).
 For W in 3/5/10 s and zone Z in 0.6 (and 0.3 for reference): n of prints in the W seconds before the entry print, price <= level * (1 + Z %),
 side = seller aggressor (bm true; PRIMARY, the owner's «taker-sell burst») and all sides (secondary, TK-849 definition).
 Baseline rate = prints per second in [entry - 24 h, entry - 60 s) of the same side (the whole tape of the coin, no zone).
@@ -9,6 +9,7 @@ pace = n / (W * rate); a cell fires at pace >= K.
 Usage: burst_feat.py <index.json> <out.csv>   (venv /data/tk592/venv/bin/python; tape reader /data/tk856/code/tape.py, tick store proven, no zip check)
 """
 import json
+import os
 import sys
 
 import numpy as np
@@ -18,13 +19,15 @@ sys.path.insert(0, "/data/tk856/code")
 import tape as T  # noqa: E402
 
 T.ZIP_DIRS.append("/data/p42-tk803/w-2026-12-03/n2/tree/aggtrades")  # forward days 25.11 - 03.12 (the tick store ends 22.11, n1 / wc zips 23-24.11)
+T.ZIP_DIRS.extend(f"/data/p42-tk621/{w}/aggtrades" for w in ("m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb"))  # days missing in the store
 DAY = 86_400_000
+EXTRA_MS = int(os.environ.get("EXTRA_MS", "0"))  # 196 = the 200 ms regime next to the 4 ms one (п. 45): entry moment = entry_ms + EXTRA_MS
 WS = (3, 5, 10)
 ZS = (0.6, 0.3)
 
 
 def feat(tp, sym, ems, epx, lvl):
-    ts, ps, _, bm = tp.span(ems - DAY - 2000, ems + 2000)
+    ts, ps, _, bm = tp.span(ems - DAY - 2000, ems + 2000 + EXTRA_MS)
     out = dict(tape=0)
     if len(ts) == 0:
         return out
@@ -32,24 +35,15 @@ def feat(tp, sym, ems, epx, lvl):
     out["n_last_min"] = int(near)
     if near == 0:
         return out
-    px = int(round(epx * 1e8))
     lv = int(round(lvl * 1e8))
-    i0, i1 = np.searchsorted(ts, ems, "left"), np.searchsorted(ts, ems, "right")
-    cand = [i for i in range(i0, i1) if bm[i] and ps[i] == px]
-    if cand:
-        k, match = cand[0], 1
-    else:
-        c2 = [i for i in range(i0, len(ts)) if bm[i]]
-        if not c2:
-            return out
-        k, match = c2[0], 0
-    t_e = int(ts[k])
+    t_e = ems + EXTRA_MS
+    k = int(np.searchsorted(ts, t_e, "left"))
     base_lo = np.searchsorted(ts, ems - DAY, "left")
     base_hi = np.searchsorted(ts, ems - 60_000, "left")
     span_s = (ems - 60_000 - max(ems - DAY, int(ts[0]))) / 1000.0
     n_all = base_hi - base_lo
     n_sell = int(bm[base_lo:base_hi].sum())
-    out.update(tape=1, entry_match=match, entry_t=t_e, entry_dist_bp=(ps[k] / lv - 1) * 1e4, cov_h=span_s / 3600.0,
+    out.update(tape=1, entry_dist_bp=(ps[min(k, len(ps) - 1)] / lv - 1) * 1e4, cov_h=span_s / 3600.0,
                rate_all=n_all / span_s if span_s > 0 else np.nan, rate_sell=n_sell / span_s if span_s > 0 else np.nan)
     for W in WS:
         lo = np.searchsorted(ts, t_e - W * 1000, "left")
@@ -74,5 +68,4 @@ if __name__ == "__main__":
             rows.append(f)
     df = pd.DataFrame(rows).sort_values("i")
     df.to_csv(sys.argv[2], index=False)
-    print("trades", len(df), "tape", int(df.tape.sum()), "entry_match", int(df.entry_match.sum()) if "entry_match" in df else 0,
-          "no_tape_i", list(df[df.tape == 0].i)[:20])
+    print("trades", len(df), "tape", int(df.tape.sum()), "no_tape_i", list(df[df.tape == 0].i)[:30])

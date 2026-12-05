@@ -90,7 +90,7 @@ def main():
     P = out.append
     nt = tr[tr.tape == 1].copy()
     P(f"# TK-872 burst static — {len(tr)} trades, tape for {len(nt)}; no tape: {list(tr[tr.tape != 1].i)}")
-    P(f"entry print matched exactly: {int(nt.entry_match.sum())} of {len(nt)}; median 24 h coverage {nt.cov_h.median():.1f} h; base Σ (tape set) {nt.usd.sum():+.2f} $, all {tr.usd.sum():+.2f} $\n")
+    P(f"median 24 h coverage {nt.cov_h.median():.1f} h; base Σ (tape set) {nt.usd.sum():+.2f} $, all {tr.usd.sum():+.2f} $\n")
     P("Groups: A1 = entries 01.01–30.06, A2 = 01.07–24.11, F = 25.11–05.12 (forward, report only).\n")
     base = {g: nt[nt.grp == g] for g in ("A1", "A2", "F")}
     base["ALL"] = nt
@@ -140,6 +140,27 @@ def main():
             P(f"AUC pace(winner > non-winner) {auc(win.pace.fillna(0), los.pace.fillna(0)):.3f}; pace(non-stop > stop) {auc(nt[nt.kind != 'stop'].pace.fillna(0), nt[nt.kind == 'stop'].pace.fillna(0)):.3f}")
             sk_all = nt[(nt.grp != 'F') & ~nt.fired]
             P(f"skipped A1+A2 by exit: " + ", ".join(f"{k} {int((sk_all.kind == k).sum())}·{sk_all[sk_all.kind == k].usd.sum():+.1f}" for k in ("stop", "rt", "trail")) + "\n")
+
+    # appendix (descriptive, NOT a cell, +looks counted): gradient of the continuous centre pace and the buyer-aggressor side
+    P("\n# Appendix — descriptive, not cells\n")
+    nt["p0"] = pace(nt, "sell", 5)
+    ab = nt[nt.grp != "F"].copy()
+    ab["q"] = pd.qcut(ab.p0.rank(method="first"), 5, labels=False)
+    P("## Quintiles of the centre pace (sell, W 5 s, Z 0.6 %), A1+A2\n")
+    P("| quintile | pace range | n | Σ $ | $ per trade | stops n·Σ |\n|---|---|---|---|---|---|")
+    for q in range(5):
+        g = ab[ab.q == q]
+        st = g[g.kind == "stop"]
+        P(f"| {q + 1} | {g.p0.min():.1f}–{g.p0.max():.1f} | {len(g)} | {g.usd.sum():+.1f} | {g.usd.mean():+.2f} | {len(st)}·{st.usd.sum():+.1f} |")
+    rate_buy = nt.rate_all - nt.rate_sell
+    nb = nt["na_W5_Z0.6"] - nt["ns_W5_Z0.6"]
+    nt["pb"] = nb / (5 * rate_buy)
+    ns_, ot_ = nt[nt.kind == "stop"], nt[nt.kind != "stop"]
+    P("")
+    P(f"Buyer-aggressor pace (W 5 s, Z 0.6 %): AUC(non-stop > stop) {auc(ot_.pb.fillna(0), ns_.pb.fillna(0)):.3f}; AUC(winner > non-winner) {auc(nt[nt.usd > 0].pb.fillna(0), nt[nt.usd <= 0].pb.fillna(0)):.3f}; "
+      f"fired at K 3: stops {int((ns_.pb >= 3).sum())} of {len(ns_)}, others {int((ot_.pb >= 3).sum())} of {len(ot_)}")
+    mo = pd.to_datetime(nt.entry_ms, unit="ms").dt.strftime("%m")
+    P(f"Sell c0 fire rate A1 {nt[nt.grp == 'A1'].p0.ge(3).mean() * 100:.0f} %, A2 {nt[nt.grp == 'A2'].p0.ge(3).mean() * 100:.0f} %, F {nt[nt.grp == 'F'].p0.ge(3).mean() * 100:.0f} %")
     open(sys.argv[3], "w").write("\n".join(out))
     print("\n".join(out)[:200])
 
