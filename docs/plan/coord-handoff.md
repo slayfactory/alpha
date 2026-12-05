@@ -471,3 +471,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-882 MERGED (PASS thr_5wx8hs24ea): repeat coin causal, NOT a proxy of 3-day rise (overlap 29/130); K5 A1 dd = 2 ×1,5 stops SOON, GWEI. Next: TK-883 live counter result.
 - 05.12 OWNER on night («Ты дебил блять? Это слабо по твоему?»): I devalued night again. Night 00–04: 37 tr, 22 losing (59 % vs 44 %), stops 6 (2× rate, both halves), Σ −58; skip → +821 $, Sharpe 2,70. Recommend to owner: include night skip as candidate (5). Bot switch decision still owner's.
 - 05.12 20:15 /clear done; idle children stopped. TK-884 spawned thr_2sbbar3qci: one candidate line K5 + night skip + S1 ×1,5 (+R info) from merged trade files, for the owner's bot decision. TK-883 still running.
+- 05.12 TK-884 DONE @ 942a740d9 (PS-1172, L-733…735): K5+N+S1 Σ +1 363,4, Sharpe 4,28, dd 92,7 (18,5 %), 327 tr; S1 earner, N +16 (A2 −, ESPORTS). Verifier spawned. Owner decision: bot switch to this line.
