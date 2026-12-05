@@ -400,7 +400,8 @@ pub struct ExitCfg {
     /// TK-865 (`fzt`): the far part leaves by time — T minutes after the entry (a market exit, kind `tx`); 0 — off.
     pub fzt_min: i64,
     /// TK-870 (`rm`, H1): the return exit `rt` as a maker order — when the return rule triggers, a reduce-only limit at the return threshold (the level after a take, the level + `rf` before it, rounded to the
-    /// tick towards the safe side) is placed instead of the market exit; it is filled by a trade strictly through it by `rm` ticks (price-time queue is not modelled), at the limit price, maker fee, no slippage.
+    /// tick towards the safe side) is placed instead of the market exit; it is filled by a trade strictly through it by `rm` ticks (price-time queue is not modelled), at the limit price, maker fee, no slippage;
+    /// when the price is already strictly through it by the arrival of the order (the last trade before `lat_exit_ms` has passed) the order is marketable — the market exit as without `rm` (as the limit trail `tl = 2`).
     /// 0 — off (the market exit, byte for byte).
     pub rm: u8,
     /// TK-870 (`rx`): the give-up distance of the maker return exit, thousandths of a percent of the level price beyond the threshold: the price trades that far against the position without a fill — the order is

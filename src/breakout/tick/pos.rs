@@ -483,8 +483,9 @@ impl Pos {
 
     /// TK-870 (`rm`): the maker return order is cancelled at `ms` (the price went too far / another exit) — the order log.
     pub(super) fn ord_rt_cancel(&mut self, ms: i64, why: &'static str) {
-        self.ord
-            .push(OrdEv::new(ms, EV_CANCEL, OID_RT, TY_LIMIT, 0, self.rem, why));
+        self.ord.push(OrdEv::new(
+            ms, EV_CANCEL, OID_RT, TY_LIMIT, 0, self.rem, why,
+        ));
     }
 
     /// TK-772 (`rk`): the effective return depth — after the first take 0 (the threshold is the level), otherwise `rt_d`.

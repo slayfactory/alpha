@@ -11,8 +11,8 @@ use crate::breakout::fingerprint::fingerprint;
 use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat};
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
-    run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig, TickCtr,
-    TickResult, TradeSrc,
+    run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig,
+    TickCtr, TickResult, TradeSrc,
 };
 use crate::breakout::{data, funnel, par_map, par_map_wide, Side};
 use anyhow::{bail, Context, Result};
@@ -756,7 +756,8 @@ fn variant_row(
         meta["fu_[level_used_up,no_entry]"] = serde_json::json!(r.fu);
     }
     if p.exit.rm > 0 {
-        meta["rtm_[filled,given_up,other_exit,standing_at_end]"] = serde_json::json!(r.rtm);
+        meta["rtm_[filled,given_up,other_exit,standing_at_end,marketable]"] =
+            serde_json::json!(r.rtm);
     }
     if let Some(st) = fstat {
         meta["filter_[cands,dropped,no_key,no_value]"] =

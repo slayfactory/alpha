@@ -36,7 +36,7 @@ pub struct TickOut {
     pub floor: [bool; 2],
     /// TK-743 (`--keep-orders`): журнал заявок лота — поставлена / сдвинута / исполнена / снята; без ключа пуст (память не выделяется).
     pub ord: Vec<OrdEv>,
-    /// TK-870 (`rm`): the fate of the maker return order — 0 none, 1 filled (maker), 2 given up (the price went `rx` beyond the threshold: the market exit), 3 another exit (stop, ...) while it stood, 4 still standing at the end of data.
+    /// TK-870 (`rm`): the fate of the maker return order — 0 none, 1 filled (maker), 2 given up (the price went `rx` beyond the threshold: the market exit), 3 another exit (stop, ...) while it stood, 4 still standing at the end of data, 5 marketable on arrival (the price was already through it: the market exit as without `rm`).
     pub rtm: u8,
 }
 

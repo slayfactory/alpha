@@ -101,8 +101,8 @@ pub struct TickResult {
     pub sw_rej: [u64; 7],
     /// TK-870 (`fu`): dropped candidates (by the feature filter) that passed the portfolio checks — the level used up (they would have been traded), the level left alive (no outcome: no entry).
     pub fu: [u64; 2],
-    /// TK-870 (`rm`): lots whose maker return order was filled / given up (market exit) / replaced by another exit while it stood / still standing at the end of data.
-    pub rtm: [u64; 4],
+    /// TK-870 (`rm`): lots whose maker return order was filled / given up (market exit) / replaced by another exit while it stood / still standing at the end of data / marketable on arrival (market exit).
+    pub rtm: [u64; 5],
 }
 
 impl TickResult {
@@ -123,7 +123,7 @@ impl TickResult {
             rej_log: Vec::new(),
             sw_rej: [0; 7],
             fu: [0; 2],
-            rtm: [0; 4],
+            rtm: [0; 5],
         }
     }
 }
@@ -461,8 +461,8 @@ pub fn run_tick_skip(
         prio: [0; 6],
         rej_log: Vec::new(),
         sw_rej: [0; 7],
-            fu: [0; 2],
-            rtm: [0; 4],
+        fu: [0; 2],
+        rtm: [0; 5],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
