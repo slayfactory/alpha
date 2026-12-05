@@ -138,6 +138,9 @@ def main():
             los = nt[nt.usd <= 0]
             P("fire rate by exit: " + "; ".join(fr) + f"; winners {len(win)}: {win.fired.mean() * 100:.0f} %, non-winners {len(los)}: {los.fired.mean() * 100:.0f} %")
             P(f"AUC pace(winner > non-winner) {auc(win.pace.fillna(0), los.pace.fillna(0)):.3f}; pace(non-stop > stop) {auc(nt[nt.kind != 'stop'].pace.fillna(0), nt[nt.kind == 'stop'].pace.fillna(0)):.3f}")
+            P("stop share per group (fired / not fired / all): " + "; ".join(
+                f"{g} {(x[x.fired].kind == 'stop').mean() * 100:.1f} % / {(x[~x.fired].kind == 'stop').mean() * 100:.1f} % / {(x.kind == 'stop').mean() * 100:.1f} %"
+                for g, x in (("A1", nt[nt.grp == "A1"]), ("A2", nt[nt.grp == "A2"]))))
             sk_all = nt[(nt.grp != 'F') & ~nt.fired]
             P(f"skipped A1+A2 by exit: " + ", ".join(f"{k} {int((sk_all.kind == k).sum())}·{sk_all[sk_all.kind == k].usd.sum():+.1f}" for k in ("stop", "rt", "trail")) + "\n")
 
