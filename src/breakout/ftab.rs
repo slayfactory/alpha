@@ -15,6 +15,25 @@ pub const LIVE_HOT: &str = "@hot";
 /// TK-878 (H3, threshold fixed by TK-874): skip a candidate if the prints of the last 60 min >= `HOT_N` x (prints of the last 24 h / 24).
 pub const HOT_N: f64 = 1.25;
 const HOUR_MS: u32 = 3_600_000;
+/// TK-886 (В-256): the night skip frozen into the P-42 base — a signal whose hour GMT+4 (UTC + 4 h) is 00..03 is skipped (04:00 is not). Column `s0004` of the live table.
+pub const NIGHT_HOURS: i64 = 4;
+const GMT4_MS: i64 = 4 * 3_600_000;
+
+/// TK-886: the column `s0004` — 1 for a signal in 00:00–03:59 GMT+4 (skip), else 0; defined for every candidate (never NaN). `ms` is the engine's signal millisecond counted from a UTC-midnight T0 (the key of the
+/// candidate tables), so the UTC time of day is `ms mod 1 day`. Same rule as `tools/p42/tk879/ftab_x.py` (`((sig + 4 h) // 1 h) % 24 < 4`).
+pub fn night_s0004(ms: i64) -> f64 {
+    let local = (ms.rem_euclid(DAY_MS) + GMT4_MS) % DAY_MS;
+    f64::from(u8::from(local / i64::from(HOUR_MS) < NIGHT_HOURS))
+}
+
+/// TK-886: the column `h3n` — the skip of `h3` OR the night skip: 1 when the signal is at night, else `h3` (NaN stays NaN: the candidate passes). The line K5 + N in one filter (a variant has one `fa`).
+pub fn hot_or_night(h3: f64, s0004: f64) -> f64 {
+    if s0004 >= 0.5 {
+        1.0
+    } else {
+        h3
+    }
+}
 
 /// TK-883: prints of a coin strictly before the millisecond `off` of the day `cur` (`prev` — the previous day, `None` — no file: only the current day is counted), as the TK-874 tape feature
 /// (`tools/p42/tk874/ftab_h.py::feats`: prints with `t < sig`, windows `[sig − 60 min, sig)` and `[sig − 24 h, sig)`): `(n60, nc24)`. Both days are sorted by time.
@@ -126,10 +145,15 @@ impl FeatTab {
     }
 
     /// TK-883 (`--ftab @hot`): the table of the live columns `h3`, `n60`, `nc24` over the signals of phase 1 (every key `(sym, ms)` once) — from the engine's own trade source, the same days the signals were found on.
-    /// A coin-day without a file gives NaN (the candidate passes, `no_value`). Phase 1 is done, not the hot path.
+    /// A coin-day without a file gives NaN (the candidate passes, `no_value`). TK-886: + `s0004` (night 00–03 GMT+4) and `h3n` (hot OR night). Phase 1 is done, not the hot path.
     pub fn live_hot(sigs: &[Vec<TSig>], syms: &[Sym], src: &dyn TradeSrc) -> FeatTab {
+        Self::live_cols(sigs, syms, src, true)
+    }
+
+    /// TK-886: `live_hot` with the tape optional — `tape = false` (variants use only `s0004`) reads no trade day: `h3` / `n60` / `nc24` / `h3n` are then NaN / NaN / NaN / night-only.
+    pub fn live_cols(sigs: &[Vec<TSig>], syms: &[Sym], src: &dyn TradeSrc, tape: bool) -> FeatTab {
         let mut keys: HashMap<(u16, i64), u32> = HashMap::new();
-        let mut cols: Vec<(String, Vec<f64>)> = ["h3", "n60", "nc24"]
+        let mut cols: Vec<(String, Vec<f64>)> = ["h3", "n60", "nc24", "s0004", "h3n"]
             .iter()
             .map(|c| ((*c).to_string(), Vec::new()))
             .collect();
@@ -139,18 +163,25 @@ impl FeatTab {
             }
             let (name, day) = (&syms[usize::from(sg.sym)].name, usize::from(sg.day));
             let off = (sg.ms - i64::from(sg.day) * DAY_MS) as u32;
-            let v = src.day(name, day).map(|cur| {
-                let prev = day.checked_sub(1).and_then(|d| src.day(name, d));
-                hot_counts(prev.as_ref().map(|p| p.as_slice()), &cur, off)
-            });
+            let v = if tape {
+                src.day(name, day).map(|cur| {
+                    let prev = day.checked_sub(1).and_then(|d| src.day(name, d));
+                    hot_counts(prev.as_ref().map(|p| p.as_slice()), &cur, off)
+                })
+            } else {
+                None
+            };
             let (h3, n60, nc24) = match v {
                 Some((a, b)) => (hot_h3(a, b), a as f64, b as f64),
                 None => (f64::NAN, f64::NAN, f64::NAN),
             };
+            let night = night_s0004(sg.ms);
             keys.insert((sg.sym, sg.ms), cols[0].1.len() as u32);
             cols[0].1.push(h3);
             cols[1].1.push(n60);
             cols[2].1.push(nc24);
+            cols[3].1.push(night);
+            cols[4].1.push(hot_or_night(h3, night));
         }
         FeatTab { keys, cols }
     }

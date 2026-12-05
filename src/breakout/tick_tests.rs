@@ -2370,7 +2370,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
 
 // ───────────────────────── §13.21: NATR stop (`sn/sg/sb/sr/sd`), take step (`tj`), feature filter (`fa/fo/fv`) ─────────────────────────
 
-use super::ftab::{filter_sigs, hot_counts, hot_h3, skip_set, FeatTab};
+use super::ftab::{filter_sigs, hot_counts, hot_h3, hot_or_night, night_s0004, skip_set, FeatTab};
 
 /// Distance of the NATR stop without the multiplier `g`: `|e|·NATR·k0` (engine formula, price ×1e8).
 fn natr_d(e: i64, natr: i64, k0_m: i64) -> i64 {
@@ -6867,4 +6867,85 @@ fn live_hot_table_drops_the_hot_candidate_and_keeps_the_quiet_and_the_missing_on
     assert_eq!(set.len(), 1);
     assert!(set.contains(&(0, sigs[0][0].ms)));
     assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (5, 2, 0, 1));
+}
+
+// TK-886 (В-256): the night skip frozen into the P-42 base — the column `s0004` of the live table.
+
+#[test]
+fn night_flag_covers_00_to_0359_gmt4_and_not_0400() {
+    const H: i64 = 3_600_000;
+    // UTC 20:00 = 00:00 GMT+4 (night starts), 23:59:59.999 UTC = 03:59:59.999 GMT+4 (night), UTC 00:00 = 04:00 GMT+4 (not night)
+    assert_eq!(night_s0004(20 * H), 1.0);
+    assert_eq!(
+        night_s0004(20 * H - 1),
+        0.0,
+        "19:59:59.999 UTC = 23:59 GMT+4 of the day before"
+    );
+    assert_eq!(night_s0004(24 * H - 1), 1.0);
+    assert_eq!(night_s0004(24 * H), 0.0, "04:00:00.000 GMT+4 is not night");
+    assert_eq!(night_s0004(12 * H), 0.0);
+    // the same on any day of the window (ms counted from a UTC-midnight T0)
+    for d in [0i64, 1, 7, 100] {
+        assert_eq!(night_s0004(d * DAY_MS + 21 * H), 1.0);
+        assert_eq!(night_s0004(d * DAY_MS + 3 * H), 0.0);
+    }
+    // hot OR night: night wins, otherwise `h3` (NaN passes)
+    assert_eq!(hot_or_night(0.0, 1.0), 1.0);
+    assert_eq!(hot_or_night(f64::NAN, 1.0), 1.0);
+    assert_eq!(hot_or_night(1.0, 0.0), 1.0);
+    assert_eq!(hot_or_night(0.0, 0.0), 0.0);
+    assert!(hot_or_night(f64::NAN, 0.0).is_nan());
+}
+
+#[test]
+fn live_night_table_needs_no_tape_and_the_skip_set_drops_only_night_signals() {
+    const H: i64 = 3_600_000;
+    let day = 5usize;
+    // no trade day at all (MemSrc empty): `s0004` is still defined, `h3` is NaN
+    let src = MemSrc(HashMap::new());
+    let syms: Vec<Sym> = ["TEST", "OTHER"]
+        .iter()
+        .map(|n| Sym::from_cols(n, flat(10, 100.0), Vec::new()))
+        .collect();
+    let mk = |s: u16, off: i64| TSig {
+        ms: day as i64 * DAY_MS + off,
+        sym: s,
+        level: 0,
+        dist: 0,
+        t: (day * 1440) as u32 + (off / 60_000) as u32,
+        day: day as u16,
+        idx: 0,
+        lp: px(100.0),
+        far: px(99.9),
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: 0,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw: Default::default(),
+    };
+    // 21:30 UTC = 01:30 GMT+4 (night), 02:00 UTC = 06:00 (day), 20:00 UTC = 00:00 (night), 19:59 UTC = 23:59 (day)
+    let sigs = vec![vec![
+        mk(0, 21 * H + 1_800_000),
+        mk(1, 2 * H),
+        mk(1, 20 * H),
+        mk(0, 20 * H - 60_000),
+    ]];
+    let t = FeatTab::live_cols(&sigs, &syms, &src, false);
+    let (n, hn) = (t.col("s0004").expect("s0004"), t.col("h3n").expect("h3n"));
+    let flags: Vec<f64> = sigs[0]
+        .iter()
+        .map(|s| t.value(n, s.sym, s.ms).expect("key"))
+        .collect();
+    assert_eq!(flags, vec![1.0, 0.0, 1.0, 0.0]);
+    // h3n without a tape: night -> 1, the rest NaN (passes)
+    assert_eq!(t.value(hn, 0, sigs[0][0].ms), Some(1.0));
+    assert!(t.value(hn, 1, sigs[0][1].ms).expect("key").is_nan());
+    // the skip set (`fu`): only the night signals leave the stream
+    let (set, st) = skip_set(&sigs[0], &t, n, true, 0.5);
+    assert_eq!(set.len(), 2);
+    assert!(set.contains(&(0, sigs[0][0].ms)) && set.contains(&(1, sigs[0][2].ms)));
+    assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (4, 2, 0, 0));
 }

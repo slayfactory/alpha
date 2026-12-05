@@ -1,0 +1,30 @@
+2026-12-05T17:15:58Z hist m01: 19 s, c0 = b25 and c5 = TK-878 c5 byte-equal (45 c0 trades, 40 cn)
+2026-12-05T17:16:13Z hist m02: 14 s, c0 = b25 and c5 = TK-878 c5 byte-equal (58 c0 trades, 56 cn)
+2026-12-05T17:16:28Z hist m03: 15 s, c0 = b25 and c5 = TK-878 c5 byte-equal (42 c0 trades, 39 cn)
+2026-12-05T17:16:43Z hist m04: 15 s, c0 = b25 and c5 = TK-878 c5 byte-equal (53 c0 trades, 47 cn)
+2026-12-05T17:17:02Z hist m05: 19 s, c0 = b25 and c5 = TK-878 c5 byte-equal (59 c0 trades, 55 cn)
+2026-12-05T17:17:18Z hist m06: 16 s, c0 = b25 and c5 = TK-878 c5 byte-equal (57 c0 trades, 54 cn)
+2026-12-05T17:17:39Z hist wa: 21 s, c0 = b25 and c5 = TK-878 c5 byte-equal (71 c0 trades, 64 cn)
+2026-12-05T17:18:03Z hist wb: 24 s, c0 = b25 and c5 = TK-878 c5 byte-equal (70 c0 trades, 66 cn)
+2026-12-05T17:18:22Z hist wc: 19 s, c0 = b25 and c5 = TK-878 c5 byte-equal (64 c0 trades, 61 cn)
+2026-12-05T17:18:52Z hist n1: 30 s, c0 = b25 and c5 = TK-878 c5 byte-equal (14 c0 trades, 12 cn)
+2026-12-05T17:19:49Z fwd (bot data, universe /data/p42-tk803/w-2026-12-04/universe/symbols-crypto.txt): 57 s (23 c0 trades)
+2026-12-05T17:19:49Z done
+m01: c0 45 night 5 | cn 40 | c5 34 night 4 | c5n 30
+m02: c0 58 night 2 | cn 56 | c5 45 night 1 | c5n 44
+m03: c0 42 night 3 | cn 39 | c5 35 night 3 | c5n 32
+m04: c0 53 night 6 | cn 47 | c5 45 night 6 | c5n 39
+m05: c0 59 night 4 | cn 55 | c5 50 night 4 | c5n 46
+m06: c0 57 night 3 | cn 54 | c5 48 night 3 | c5n 45
+wa: c0 71 night 7 | cn 64 | c5 56 night 7 | c5n 49
+wb: c0 70 night 4 | cn 66 | c5 58 night 4 | c5n 54
+wc: c0 64 night 3 | cn 61 | c5 57 night 3 | c5n 54
+n1: c0 14 night 2 | cn 12 | c5 12 night 1 | c5n 11
+fwd: c0 21 night 2 | cn 19 | c5 16 night 1 | c5n 15
+c0: n 554 Σ 965.615975 $
+cn_der: n 513 Σ 1046.038025 $
+cn: n 513 Σ 1046.038025 $
+c5: n 456 Σ 1282.804245 $
+c5n_der: n 419 Σ 1328.635305 $
+c5n: n 419 Σ 1328.635305 $
+GATE PASS
