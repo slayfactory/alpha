@@ -477,3 +477,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 OWNER: «Ночные часы фильтруем и замораживыем и осталлные гипотезы перепрогоняем» → В-256 (night 00:00–03:59 GMT+4 frozen into base K0N). TK-886 thr_7bfab5qx6k: night engine key (SHA → forward to TK-885) + re-run all 05.12 hypotheses + audit lists on K0N, one batch. Active: TK-883 ver thr_yv4wdpt7mt, TK-885 thr_d9kqp7zpvj, TK-886.
 - 05.12 TK-883 MERGED (PASS thr_yv4wdpt7mt), tag pushed. /data/tk883/work (~2 GB) — delete only after TK-885 ends (it may reuse TK-883 tools).
 - 05.12 TK-886 night key @ 127348e92 (s0004, h3n; gate PASS 11 windows) → forwarded to TK-885.
+- 05.12 TK-886 hit 262k: cleared same thread + cont-tk886.md; prereg PS-1173 filed, batch pending.
