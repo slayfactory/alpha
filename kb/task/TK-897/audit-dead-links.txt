@@ -1,0 +1,12 @@
+m01 /data/p42-tk695/jan/tree/aggtrades files 27433 dead 0 coins 0 days None {}
+m02 /data/p42-tk695/feb/tree/aggtrades files 25908 dead 0 coins 0 days None {}
+m03 /data/p42-tk695/mar/tree/aggtrades files 27648 dead 0 coins 0 days None {}
+m04 /data/p42-tk695/apr/tree/aggtrades files 26892 dead 0 coins 0 days None {}
+m05 /data/p42-tk695/may/tree/aggtrades files 26906 dead 0 coins 0 days None {}
+m06 /data/p42-tk686/wj/aggtrades files 26411 dead 0 coins 0 days None {}
+wa /data/p42-tk621/wa/aggtrades files 39096 dead 5795 coins 81 days ('2026-06-17', '2026-08-29', 74) {'/data/p42-tk621/dl': 5795}
+wb /data/p42-tk621/wb/aggtrades files 39035 dead 5482 coins 79 days ('2026-07-25', '2026-10-06', 74) {'/data/p42-tk621/dl': 5482}
+wc /data/p42-tk621/wc/aggtrades files 38877 dead 5289 coins 72 days ('2026-09-01', '2026-11-13', 74) {'/data/p42-tk621/dl': 5289}
+n1 /data/p42-tk700/n1/tree/aggtrades files 16182 dead 1420 coins 71 days ('2026-10-25', '2026-11-13', 20) {'/data/p42-tk621/dl': 1420}
+fwd /data/tk855/bot/tree/aggtrades files 15660 dead 0 coins 0 days None {}
+m06_rebuilt /data/p42-tk686/wj/aggtrades files 26411 dead 0 coins 0 days None {}
