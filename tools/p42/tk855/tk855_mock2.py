@@ -94,6 +94,23 @@ def day_cat(tree, sym, day):
     return f"cat '{base}.csv'" if os.path.exists(base + ".csv") else None
 
 
+def tape_fp(tree, sym, a, b):
+    """TK-890: version of the aggTrades tape a ≤ t ≤ b of a trade — per day the source kind and the size of the zip (`z<bytes>`, the archive replaces the collector's
+    `.csv` of the day: `c`; none: `-`). The МПП / МПУ cache entry is valid only for the tape it was computed from."""
+    out, d = [], a - a % 86_400_000
+    while d <= b:
+        base = os.path.join(tree, "tree", "aggtrades", sym, f"{sym}-aggTrades-{day_of(d)}")
+        out.append(f"z{os.path.getsize(base + '.zip')}" if os.path.exists(base + ".zip") else "c" if os.path.exists(base + ".csv") else "-")
+        d += 86_400_000
+    return ",".join(out)
+
+
+def ext_get(ext, ck, fp):
+    """The cached [МПП, МПУ] of a closed trade if its entry was computed from the same tape (`fp`), else None (old entries have no fingerprint)."""
+    e = ext.get(ck)
+    return e[:2] if e and len(e) == 3 and e[2] == fp else None
+
+
 def agg_count(tree, sym, a, b):
     """aggTrades of the coin with a ≤ transact_time < b (zips of the forward tree, the live day's .csv)."""
     n, d = 0, a - a % 86_400_000
@@ -196,12 +213,16 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
               "kind": r["kind"] if state == "closed" else None, "orders": ods, "bars": bars(tree, r["sym"], h0, end),
               "levels": lv_in(lvs, r["sym"], h0, end)}
         ck = f'{r["sym"]}|{r["sig_ms"]}'
-        if state == "closed" and ck in ext:
-            it["mpp3"], it["mpu3"] = ext[ck]
+        fp = tape_fp(tree, r["sym"], ent, ex if state == "closed" else snap)
+        hit = ext_get(ext, ck, fp) if state == "closed" else None      # TK-890: an entry without / with another tape fingerprint is recomputed
+        if hit:
+            it["mpp3"], it["mpu3"] = hit
         else:
-            it["mpp3"], it["mpu3"] = ext[ck] = path_ext(tree, r["sym"], ods, ent, ex if state == "closed" else snap)
+            it["mpp3"], it["mpu3"] = path_ext(tree, r["sym"], ods, ent, ex if state == "closed" else snap)
             if state == "open":
-                del ext[ck]
+                ext.pop(ck, None)
+            else:
+                ext[ck] = [it["mpp3"], it["mpu3"], fp]
         if state == "open":
             it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
         else:
