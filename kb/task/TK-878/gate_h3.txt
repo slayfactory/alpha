@@ -1,0 +1,8 @@
+traded 436, matched to a table row 436, unmatched 0
+l685_n: rows src=tick 422, column defined 422, max rel diff 4.800e-10
+l685_qv: rows src=tick 422, column defined 422, max rel diff 4.687e-10
+h3: table set among traded 76 (src=tick 72), executor static set (src=tick) 72, only table [], only executor []
+src=rest rows (forward trades, 1-minute klines): 14 [('MMTUSDT', 10.249, 0.419, 0), ('BLESSUSDT', 6.804, 0.339, 0), ('MMTUSDT', 0.509, 0.635, 0), ('BLURUSDT', 1.844, 1.658, 1), ('TAGUSDT', 0.182, 0.188, 0), ('OUSDT', 0.377, 0.381, 0), ('BLESSUSDT', 1.598, 1.552, 1), ('BILLUSDT', 2.452, 2.162, 1), ('MEMEUSDT', 0.242, 0.244, 0), ('BULLAUSDT', 0.869, 0.971, 0), ('AGTUSDT', 0.446, 0.414, 0), ('ENAUSDT', 1.497, 1.459, 1), ('USELESSUSDT', 1.019, 1.056, 0), ('USELESSUSDT', 1.017, 1.043, 0)]
+candidates in tables: 1323 h3 = 1: 228 h3 empty: 0 natr30 empty: 0
+vs TK-874 tables: joined 1877, l685_n defined there 940, max rel diff 0.000e+00; n60 equal True, nc24 equal True
+h1 (TK-874) == h3 AND natr30 <= 3: mismatches 0 of 1877
