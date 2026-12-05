@@ -17,6 +17,9 @@ Definitions (all candles UTC-aligned, Binance convention; the owner's GMT+4 is d
   * swing(TF,k)      = TF candle whose LOW is strictly below the lows of k candles on each side; «confirmed» when the k right-hand
                        candles are closed before the signal.
   * visible(TF,k)    = a member pivot lies in a confirmed swing(TF,k) candle whose low is within 0.2 % (tau) of the pivot price.
+  * n4_<tf>_t<tol>   = TK-863 N4 (critic 05.12, fixed `nsw`): number of CONFIRMED swing lows (k=1) of 4h / 1d candles whose low is within tol (2 / 5 / 10 per mille) of the level
+                       price L, whose candle is closed BEFORE the 30m candle of the first pivot (so no member is counted) and not older than 14 days before the signal. NaN = the search range
+                       has no complete data (history < 14 d + 1 candle, or a hole); 0 = searched, none found. `n4_any_t<tol>` = 1 if any (4h or 1d).
   * below_h          = (L − min low of closed 30m candles of the last h days) / L, %  (L = engine level price): how far BELOW the support
                        the range floor already is — «the level lies inside a bigger range» when large; ~0 = L is the range floor.
   * above_h          = (max high of the same candles − L) / L, %.   pos_h = (L − floor) / (top − floor).
@@ -149,6 +152,39 @@ def swings(hi, k):
     return f
 
 
+N4_TOL = (("t2", 0.002), ("t5", 0.005), ("t10", 0.010))
+
+
+def n4_features(b, L, p1_min, sig_min):
+    """TK-863 N4: a true higher-timeframe level at L that existed before the first pivot (see the module docstring). Causal: only candles closed before the signal minute."""
+    out = {}
+    p1_bar0 = p1_min // 30 * 30
+    anyv = {t: 0 for t, _ in N4_TOL}
+    na = False
+    for tfn, tf in (("4h", 240), ("1d", 1440)):
+        jmax = min(p1_bar0 // tf - 1, sig_min // tf - 2)  # candle fully before P1's 30m bar, its right neighbour closed before the signal
+        jmin = -((-(sig_min - 14 * 1440)) // tf)  # ceil: candle starts not earlier than 14 d before the signal
+        cnt = {t: 0 for t, _ in N4_TOL}
+        bad = jmin - 1 < 0
+        if not bad and jmax >= jmin:
+            _, _, lo, _ = b.candles(tf, jmin - 1, jmax + 2)
+            if len(lo) != jmax - jmin + 3 or not np.all(np.isfinite(lo)):
+                bad = True
+            else:
+                for j in range(1, len(lo) - 1):
+                    if lo[j] < lo[j - 1] and lo[j] < lo[j + 1]:
+                        for t, tol in N4_TOL:
+                            if abs(lo[j] - L) / L <= tol:
+                                cnt[t] += 1
+        for t, _ in N4_TOL:
+            out[f"n4_{tfn}_{t}"] = np.nan if bad else cnt[t]
+            anyv[t] += 0 if bad else cnt[t]
+        na = na or bad
+    for t, _ in N4_TOL:
+        out[f"n4_any_{t}"] = np.nan if na else int(anyv[t] > 0)
+    return out
+
+
 def feat(x, tape, cut=False):
     r = x["r"]
     base, T0 = x["base"], x["base"]
@@ -218,18 +254,12 @@ def feat(x, tape, cut=False):
 
             def vis(t, p, k=k, sw=sw):
                 j = t // tf - jlo
-                return int(0 <= j < len(sw) and (j + k) < len(sw) + 0 and sw[j] and abs(lo[j] - p) / p <= TAU)
+                if not (0 <= j < len(sw)) or j + k >= len(sw):
+                    return np.nan  # undefined: the k right-hand candles are not closed before the signal (critic defect 3: NA, not 0)
+                return int(sw[j] and abs(lo[j] - p) / p <= TAU)
             vv = [vis(t, p) for t, p in zip(ts, ps)]
-            out[f"vis1_{tfn}_k{k}"] = vv[0]  # the first pivot is a confirmed TF swing high
-            out[f"visany_{tfn}_k{k}"] = int(any(vv))
-            # TF swings (confirmed) anywhere near L in the last 14 days (independent of the 30m pivots)
-            jmin = jlast - 14 * 1440 // tf
-            cnt = 0
-            for j in np.where(sw)[0]:
-                jj = j + jlo
-                if jj >= jmin and abs(lo[j] - L) / L <= TAU:
-                    cnt += 1
-            out[f"nsw_{tfn}_k{k}"] = cnt
+            out[f"vis1_{tfn}_k{k}"] = vv[0]  # the first pivot is a confirmed TF swing low (NaN = undefined)
+            out[f"visany_{tfn}_k{k}"] = np.nan if all(np.isnan(v) for v in vv) else int(any(v == 1 for v in vv))
             # one swing: all members within ±k candles of ONE confirmed swing near L
             one = 0
             for j in np.where(sw)[0]:
@@ -238,6 +268,7 @@ def feat(x, tape, cut=False):
                     one = 1
                     break
             out[f"oneswing_{tfn}_k{k}"] = one
+    out.update(n4_features(b, L, t1, sig_min))
     # ranges: is L inside a bigger range?  (closed 30m candles of the last h days)
     j1 = sig_min // 30
     for h in (1, 3, 7, 14):
