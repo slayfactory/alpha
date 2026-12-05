@@ -6912,7 +6912,10 @@ fn rise3_uses_only_closed_minutes_carries_holes_and_the_band_is_inclusive() {
         c.o[k] = 0;
         c.c[k] = 0;
     }
-    assert!(rise3(&sym(c), 5000 * 60_000).is_nan(), "no close at or before e − 4320");
+    assert!(
+        rise3(&sym(c), 5000 * 60_000).is_nan(),
+        "no close at or before e − 4320"
+    );
 }
 
 #[test]
