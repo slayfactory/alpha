@@ -38,10 +38,19 @@ BOTRUN=/data/tk855/bot/run/f190
 bot_ok() { [ "$(sed -n 's/^f190 //p' /data/tk855/keep/variants.txt)" = "$KEYS" ]; }      # the bot runs this run's line
 live_copy() { bot_ok || { echo "$(date -u +%FT%TZ) bot line ≠ $KEYS — live days not refreshed" >> "$ROOT/live.log"; return 0; }
    flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $ROOT/live.new && cp -p $BOTRUN/short-trades.csv $BOTRUN/short-orders.csv $BOTRUN/short-setup.csv $BOTRUN/meta.json $ROOT/live.new/" && rm -rf "$ROOT/live" && mv "$ROOT/live.new" "$ROOT/live"; }
+# TK-862: tick files of the page's 1с / 10с / тики (Binance aggTrades + bid/ask of each trade's window → data/book/<COIN>-<entry_ms>.json, tools/p42/tk753_book.py) for EVERY trade of this
+# run; ready files are skipped, a window that grew (live trade, later exit) or a live-collector file whose day reached the archive is rebuilt. The lock serialises the two timers (base, b25).
+books() {
+  local W=$ROOT/book-windows.json
+  python3 -I "$C/tk753_book.py" plan "$PAGE/data/$PAGE_SUB" ALL "$W" >> "$ROOT/books.log" 2>&1 &&
+    flock -w 3000 "$PAGE/data/.book.lock" env TK753_JOBS=3 python3 -I "$C/tk753_book.py" build "$W" "$PAGE/data/book" >> "$ROOT/books.log" 2>&1 || echo "$(date -u +%FT%TZ) books FAILED, see $ROOT/books.log" | tee -a "$LOG"
+}
 if [ -s "$ROOT/base-$D.json" ] && [ -s "$PIDX" ] && grep -q "\"hi\":\"$D\"" "$PIDX"; then      # day already built — refresh the live days only
-  [ "$BOTRUN/short-trades.csv" -nt "$PIDX" ] && bot_ok || exit 0
-  live_copy || { echo "$(date -u +%FT%TZ) live copy failed" >> "$ROOT/live.log"; exit 0; }
-  flock -w 900 "$ROOT/.build.lock" /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" "$PAGE" >> "$ROOT/live.log" 2>&1 || fail "build (live refresh)"
+  if [ "$BOTRUN/short-trades.csv" -nt "$PIDX" ] && bot_ok; then
+    live_copy || { echo "$(date -u +%FT%TZ) live copy failed" >> "$ROOT/live.log"; books; exit 0; }
+    flock -w 900 "$ROOT/.build.lock" /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" "$PAGE" >> "$ROOT/live.log" 2>&1 || fail "build (live refresh)"
+  fi
+  books
   exit 0
 fi
 exec 9>>"$LOCK"
@@ -76,5 +85,6 @@ fi
 exec 9>&-      # engine part over — release the lock
 live_copy || say "live copy failed (live days not refreshed)"
 flock -w 900 "$ROOT/.build.lock" /data/tk592/venv/bin/python "$C/tk856_build.py" "$ROOT" "$D" "$PAGE" >> "$LOG" 2>&1 || fail "build"
+books      # TK-862: the forward tree of D is still there (the previous window's tree is removed after this run) — ticks of the new days are built from it
 for old in "$ROOT"/fwd/w-*; do [ "$old" != "$F" ] && rm -rf "$old"; done
 say "done: $(tail -1 "$LOG" | cut -c1-200)"

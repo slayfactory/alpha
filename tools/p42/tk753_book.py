@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TK-753: тики Binance USD-M и лучшие bid/ask в окне каждой сделки страницы :8090 «Сделки». Только srv.
 
-  python3 -I tk753_book.py plan  <pages/ml/data/trades> <период, D30> <windows.json>
+  python3 -I tk753_book.py plan  <pages/ml/data/trades> <период, D30 | ALL — все строки индекса> <windows.json>
   python3 -I tk753_book.py build <windows.json> <каталог book> [--force]
 
 Окно сделки: сигнал (создание заявки e1) − 60 мин … последнее исполнение + 15 мин, мс эпохи UTC; на границе суток берутся оба дня.
@@ -13,7 +13,7 @@
        t — мс от `lo` по времени биржи T, b/bs/a/as — bid, объём, ask, объём, на каждое изменение. null — у коллектора за окно записей нет.
 Публичный архив Binance bookTicker кончается 2024-03-30, суррогат из сделок не строится (В-172): нет записей — нет линий bid/ask.
 """
-import bisect, glob, json, os, subprocess, sys
+import bisect, glob, json, os, subprocess, sys, time
 
 PRE_MS, POST_MS = 60 * 60_000, 15 * 60_000
 STORE = os.environ.get('TK753_STORE', '/data/p42-tk599/tick-store')
@@ -36,7 +36,7 @@ def plan(trades_dir, per, out):
     idx = json.load(open(os.path.join(trades_dir, 'index.json'), encoding='utf-8'))
     ci = {c: i for i, c in enumerate(idx['cols'])}
     res = []
-    for r in sorted((r for r in idx['trades'] if r[ci['per']] == per), key=lambda r: r[ci['entry_ms']]):
+    for r in sorted((r for r in idx['trades'] if per == 'ALL' or r[ci['per']] == per), key=lambda r: r[ci['entry_ms']]):
         f = json.load(open(os.path.join(trades_dir, '%d.json' % r[ci['i']]), encoding='utf-8'))
         t0 = f['t0']; sig = None; last = r[ci['exit_ms']]
         for o in f.get('ord') or []:
@@ -115,23 +115,95 @@ def parse_agg_csv(text, d0):
     return [offs[i] for i in order], [pxs[i] for i in order], [qs[i] for i in order], [bms[i] for i in order], bad
 
 
+ZIP_ROOTS = ('/data/p42-tk621/*/aggtrades', '/data/p42-tk803/w-*/n2/tree/aggtrades')      # TK-862: the forward windows' trees hold the days after the TK-621 trees (23.11 …)
+
+
+def find_zip(sym, d):
+    for root in ZIP_ROOTS:
+        g = sorted(glob.glob('%s/%s/%s-aggTrades-%s.zip' % (root, sym, sym, d)))
+        if g: return g[0]
+    return None
+
+
 def read_zip(sym, d):
     """Сутки, которых нет в складе (склад пишется при чтении движком): исходный zip aggTrades Binance → те же столбцы, qty_dec = 8."""
     import zipfile
-    for z in sorted(glob.glob('/data/p42-tk621/*/aggtrades/%s/%s-aggTrades-%s.zip' % (sym, sym, d))):
-        zf = zipfile.ZipFile(z)
-        offs, pxs, qs, bms, bad = parse_agg_csv(zf.open(zf.namelist()[0]).read().decode(), day_start(d))
-        BAD_ROWS.extend((sym, d, b) for b in bad)
-        return offs, pxs, qs, bms, 8, 0
-    return None
+    z = find_zip(sym, d)
+    if z is None: return None
+    zf = zipfile.ZipFile(z)
+    offs, pxs, qs, bms, bad = parse_agg_csv(zf.open(zf.namelist()[0]).read().decode(), day_start(d))
+    BAD_ROWS.extend((sym, d, b) for b in bad)
+    return offs, pxs, qs, bms, 8, 0
+
+
+def archive_has(sym, d):
+    return os.path.exists(os.path.join(STORE, sym, '%s-%s.tk' % (sym, d))) or find_zip(sym, d) is not None
+
+
+# TK-862: days that are neither in the store nor in a zip yet (the last, not yet archived UTC day) — the live collector's trade records (`t`, Binance aggTrade stream) and the
+# REST backfill of its gaps (`rt` of backfill-binance-*.tsv.zst). Time of a trade = receive − lag − ET (as the b-records); the id `a` is the running sum of `da`.
+COLL_T = {}      # (sym, day) → (off_ms[], px×1e8[], qty×1e8[], bm[], 8, 0) for the day, filled by collector_ticks()
+AWK_T = r'''BEGIN{FS="\t"; t=0; n=split(S,a,","); for(i=1;i<=n;i++) w[a[i]]=1}
+NR==1{print "#BASE\t" $2; b0=$2+0}
+NR>1{t+=$2; if (E > 0 && (b0 + t) / 1e6 > E) exit}
+$1=="t" && ($5 in w){s=$5; if (s in last) cur=last[s]+1+$6; else cur=$6; last[s]=cur; printf "%.0f\t%s\t%s\t%s\t%.0f\t%s\t%s\t%s\n", t, $3, $4, s, cur, $7, $8, $11}'''
+AWK_R = r'''BEGIN{FS="\t"; n=split(S,a,","); for(i=1;i<=n;i++) w[a[i]]=1}
+$1=="rt" && ($3 in w){print $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $10}'''
+
+
+def collector_ticks(items):
+    """items: [(sym, day)] без склада и zip → заполняет COLL_T одним проходом шардов trade* суток на день (все монеты дня сразу)."""
+    by_day = {}
+    for s, d in items: by_day.setdefault(d, set()).add(s)
+    for d, syms in sorted(by_day.items()):
+        dd = os.path.join(COLL, d)
+        if not os.path.isdir(dd): continue
+        d0 = day_start(d); E = str(d0 + 86_400_000 + 600_000)
+        rows = {s: {} for s in syms}      # sym → {a: (T, px×1e8, qty×1e8, bm)}
+
+        def one(f):
+            pr = subprocess.Popen('zstd -dc --long=27 "$F" | LC_ALL=C awk -v S="$S" -v E="$E" "$A"', shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  bufsize=1 << 20, env={**os.environ, 'F': f, 'S': ','.join(sorted(syms)), 'E': E, 'A': AWK_T})
+            base, out = None, []
+            for line in pr.stdout:
+                c = line.rstrip('\n').split('\t')
+                if c[0] == '#BASE': base = int(c[1]); continue
+                if base is None or len(c) < 8: continue
+                T = (base + int(c[0])) // 1_000_000 - int(c[1] or 0) - int(c[2] or 0)
+                p, q = dec8(c[5]), dec8(c[6])
+                if p is None or q is None: continue
+                out.append((c[3], int(c[4]), T, p, q, 1 if c[7].strip() == '1' else 0))
+            pr.wait()
+            return out
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(int(os.environ.get('TK753_JOBS', '4'))) as ex:
+            for part in ex.map(one, sorted(glob.glob(os.path.join(dd, 'trade*.tsv.zst')))):
+                for s, a, T, p, q, m in part: rows[s][a] = (T, p, q, m)
+        for f in sorted(glob.glob(os.path.join(dd, 'backfill-*.tsv.zst'))):      # REST backfill of the lost ids: only the ids the WS did not deliver
+            r = subprocess.run('zstd -dc --long=27 "$F" | LC_ALL=C awk -v S="$S" "$A"', shell=True, capture_output=True, text=True,
+                               env={**os.environ, 'F': f, 'S': ','.join(sorted(syms)), 'A': AWK_R})
+            for line in r.stdout.splitlines():
+                c = line.split('\t')
+                if len(c) < 6 or not c[1].isdigit() or not c[2].isdigit(): continue
+                p, q = dec8(c[3]), dec8(c[4])
+                if p is None or q is None: continue
+                rows[c[0]].setdefault(int(c[1]), (int(c[2]), p, q, 1 if c[5].strip() == '1' else 0))
+        for s, m in rows.items():
+            if not m: continue
+            v = sorted(m.items(), key=lambda kv: (kv[1][0], kv[0]))
+            COLL_T[(s, d)] = ([x[1][0] - d0 for x in v], [x[1][1] for x in v], [x[1][2] for x in v], [x[1][3] for x in v], 8, 0)
 
 
 def ticks_window(sym, lo, hi):
     """Сделки [lo, hi] (мс эпохи) по суткам склада; пропавшие сутки — в `miss`."""
     t, p, q, s, miss, flags, qd0 = [], [], [], [], [], 0, None
+    live = set()
     for d in sorted({day_of(lo), day_of(hi)}):
         f = os.path.join(STORE, sym, '%s-%s.tk' % (sym, d))
         got = read_tk(f) if os.path.exists(f) else read_zip(sym, d)
+        if got is None:
+            got = COLL_T.get((sym, d))      # TK-862: not archived yet — the live collector
+            if got is not None: live.add(d)
         if got is None: miss.append(d); continue
         offs, pxs, qs, bms, qd, fl = got; flags |= fl
         if qd0 is not None and qd != qd0:      # different qty_dec across days: bring to the larger
@@ -140,7 +212,7 @@ def ticks_window(sym, lo, hi):
         d0 = day_start(d)
         i0 = bisect.bisect_left(offs, lo - d0); i1 = bisect.bisect_right(offs, hi - d0)
         t += [d0 + x for x in offs[i0:i1]]; p += pxs[i0:i1]; q += qs[i0:i1]; s += bms[i0:i1]
-    return t, p, q, s, qd0 or 0, miss, flags
+    return t, p, q, s, qd0 or 0, miss, flags, live
 
 
 def pack_ticks(t, p, q, s, qd, lo):
@@ -231,12 +303,16 @@ def file_win(path):
 
 
 def need(t, path, force):
-    """Окно сделки к сборке или None. Файл назван по монете и входу; у той же сделки в другом прогоне выход бывает позже (TK-780: окно прежнего
-    прогона кончалось раньше выхода — в конце сделки не было тиков): не покрывает [lo, hi] — пересборка на объединение окон."""
+    """Окно сделки к сборке или None. Файл назван по монете и входу; у той же сделки в другом прогоне выход бывает позже (TK-780: ок
+    прогона кончалось раньше выхода — в конце сделки не было тиков): не покрывает [lo, hi] — пересборка на объединение окон.
+    TK-862: файл из живого коллектора (`live`: сутки ещё не в архиве) пересобирается, когда сутки пришли в склад / zip (точное время биржи)."""
     if force or not os.path.exists(path): return t
     w = file_win(path)
     if w is None: return t
+    head = open(path, 'rb').read(200).decode('utf-8', 'replace')
+    if '"live":1' in head and all(archive_has(t['sym'], d) for d in {day_of(t['lo']), day_of(t['hi'])}): return t
     if w[0] <= t['lo'] and w[1] >= t['hi']: return None
+    if '"live":1' in head and w[0] <= t['lo'] and t['hi'] > time.time() * 1000 - 60_000: return None      # a running window is capped at «now» and rebuilt once, when it is complete
     return dict(t, lo=min(t['lo'], w[0]), hi=max(t['hi'], w[1]))
 
 
@@ -245,20 +321,25 @@ def build(wpath, bdir, force):
     os.makedirs(bdir, exist_ok=True)
     fn = lambda t: os.path.join(bdir, '%s-%d.json' % (t['sym'], t['entry_ms']))
     todo = [x for x in (need(t, fn(t), force) for t in W) if x is not None]
-    bk = book_rows([(t['sym'], t['lo'], t['hi']) for t in todo]) if todo else {}
-    tot = {'trades': len(W), 'built': 0, 'with_book': 0, 'ticks': 0, 'miss_days': 0}
+    now_ms = int(time.time() * 1000)
+    collector_ticks(sorted({(t['sym'], d) for t in todo for d in {day_of(t['lo']), day_of(t['hi'])} if not archive_has(t['sym'], d)}))
+    bk = book_rows([(t['sym'], t['lo'], t['hi']) for t in todo]) if todo and not os.environ.get('TK753_NOBK') else {}      # TK753_NOBK=1 — ticks only (a quick check)
+    tot = {'trades': len(W), 'todo': len(todo), 'built': 0, 'with_book': 0, 'ticks': 0, 'miss_days': 0, 'live': 0, 'empty': 0}
     for t in todo:
         lo = t['lo']
-        tt, p, q, s, qd, miss, flags = ticks_window(t['sym'], lo, t['hi'])
+        tt, p, q, s, qd, miss, flags, live = ticks_window(t['sym'], lo, t['hi'])
         rows = bk.get((t['sym'], lo)) or []
-        doc = {'v': 2, 'sym': t['sym'], 'id': t['id'], 'entry_ms': t['entry_ms'], 'signal_ms': t['signal_ms'], 'exit_ms': t['last_ms'], 'lo': lo, 'hi': t['hi'],
-               'src_tr': 'Binance USD-M aggTrades — склад тиков движка', 'miss_tr': miss, 'flags': flags, 'tr': pack_ticks(tt, p, q, s, qd, lo)}
+        hi = min(t['hi'], now_ms - 60_000) if live and t['hi'] > now_ms - 60_000 else t['hi']      # a window still running: the file covers up to now, rebuilt next time
+        doc = {'v': 2, **({'live': 1} if live else {}), 'sym': t['sym'], 'id': t['id'], 'entry_ms': t['entry_ms'], 'signal_ms': t['signal_ms'], 'exit_ms': t['last_ms'], 'lo': lo, 'hi': hi,
+               'src_tr': 'Binance USD-M aggTrades — ' + ('склад тиков движка / архив zip' + (' + живой коллектор (сутки ещё не в архиве)' if live else '')), 'miss_tr': miss, 'flags': flags, 'tr': pack_ticks(tt, p, q, s, qd, lo)}
         if rows:
             doc['src_bk'] = 'Binance USD-M bookTicker — живой коллектор'
             doc['bk'] = {'t': [r[0] - lo for r in rows], 'b': [r[1] for r in rows], 'bs': [r[2] for r in rows], 'a': [r[3] for r in rows], 'as': [r[4] for r in rows]}
         else: doc['bk'] = None
-        json.dump(doc, open(fn(t), 'w'), separators=(',', ':'), ensure_ascii=False)
-        tot['built'] += 1; tot['with_book'] += bool(rows); tot['ticks'] += len(tt); tot['miss_days'] += len(miss)
+        tmp = fn(t) + '.tmp%d' % os.getpid()      # atomic: the page never reads a half-written file (two timers write here)
+        json.dump(doc, open(tmp, 'w'), separators=(',', ':'), ensure_ascii=False)
+        os.replace(tmp, fn(t))
+        tot['built'] += 1; tot['with_book'] += bool(rows); tot['ticks'] += len(tt); tot['miss_days'] += len(miss); tot['live'] += bool(live); tot['empty'] += (len(tt) == 0)
     tot['bad_rows'] = len(BAD_ROWS)
     for sym, d, line in BAD_ROWS[:5]: print('плохая строка zip %s %s: %s' % (sym, d, line[:120]), flush=True)
     print('build:', json.dumps(tot), flush=True)

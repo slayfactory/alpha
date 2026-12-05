@@ -9,7 +9,7 @@ export type Bar = {time: number; open: number; high: number; low: number; close:
 export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
 // TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
-export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
+export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['30m', '30м', 1800], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
 
 /** Целые столбцы → минутные свечи (null — минута без сделок). Цена = шаги × tick / 1e8, оборот = центы / 100. */
 export function decode(j: Raw, scale?: number): Minutes {

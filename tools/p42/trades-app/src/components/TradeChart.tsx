@@ -13,7 +13,7 @@ export const beOf = (x: {[k: string]: any}): number => x.be ?? x.be_px;
 export const lineColors = (dark: boolean) => dark ? {entry: '#60a5fa', exit: '#fb923c', be: '#c084fc'} : {entry: '#2563eb', exit: '#ea580c', be: '#9333ea'};
 export const BE_TIP = 'Безубыток — цена, при которой P&L сделки равен нулю после комиссий (шорт: цена выхода вошедших частей, при которой их валовой P&L равен комиссиям). Безубыточного стопа в базе нет (bm=1), поэтому это нулевая линия с учётом комиссий.';
 // окно при открытии, по таймфреймам: запас в секундах до входа и после выхода; null — всё загруженное окно
-export const RANGE_PAD: Record<string, number | null> = {'1s': 90, '10s': 600, 'tk': 45, '1m': 3600, '5m': 6 * 3600, '15m': 24 * 3600, '1h': null, '4h': null};      // TK-753: 1с / 10с / тики — секунды вокруг входа…выхода
+export const RANGE_PAD: Record<string, number | null> = {'1s': 90, '10s': 600, 'tk': 45, '1m': 3600, '5m': 6 * 3600, '15m': 24 * 3600, '30m': 48 * 3600, '1h': null, '4h': null};      // TK-753: 1с / 10с / тики — секунды вокруг входа…выхода
 
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function rgba(hex: string, a: number) {

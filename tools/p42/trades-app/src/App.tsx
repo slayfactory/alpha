@@ -338,14 +338,14 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
         {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
         <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
         <div className="relative mob:order-4" data-tfmenu="1">      {/* TK-753: 1с / 10с / тики — одна кнопка-меню (8 кнопок не влезали в шапку); на 390 — во второй строке, чтобы шапка осталась в две */}
-          <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
+          <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-5 px-0.5 text-xs tracking-tighter mob:h-8 mob:min-w-7 mob:px-1 mob:tracking-normal" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
           {menu ? <div role="menu" data-f="tfmenu" className="absolute left-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border bg-popover p-1 shadow-md">
             {TFS.filter(t => isTick(t[0])).map(([k, t]) => <Button key={k} role="menuitem" size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-12 px-2 text-xs mob:h-8" onClick={() => { TF = k; setTf(k); setMenu(false); }}>{t}</Button>)}
           </div> : null}
         </div>
         <div role="group" aria-label="Таймфрейм" className="inline-flex gap-0.5 mob:order-2" data-tfs="1">
           {TFS.filter(t => !isTick(t[0])).map(([k, t]) => (
-            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-6 px-1 text-xs mob:h-8 mob:min-w-7" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
+            <Button key={k} size="sm" variant={tf === k ? 'default' : 'outline'} data-tf={k} aria-pressed={tf === k} className="h-7 min-w-5 px-0.5 text-xs tracking-tighter mob:h-8 mob:min-w-7 mob:px-1 mob:tracking-normal" onClick={() => { TF = k; setTf(k); }}>{t}</Button>
           ))}
         </div>
         <Tooltip>
