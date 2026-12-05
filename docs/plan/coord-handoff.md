@@ -525,3 +525,11 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-895 DONE @ 6545c86d6: srv freed 141,6 G (free 150 G, 63 %), box ~400 GiB (77→38 %); audit: 10,8 G more by deletion, ~44 G by conversion (table in kb/task/TK-895.md) → owner decision; NEXT: verifier TK-895 (read-only), report audit table to owner, merge. Active: TK-897 thr_2m9bb8ykhr, TK-898 thr_sjm2hbt2nw. TK-893 unmerged (waits TK-897).
 - 06.12 TK-897 EARLY: m06 cause = old tree had 1127 dead aggTrades links (81 coins × 17–30.06, sources /data/p42-tk621/dl deleted before 29.11) → those coin-days had no ticks; rebuild = data truth (+3 tr). SAME DEFECT in wa/wb/wc (72–81 coins all days) and n1 (71 coins × 20 d): published c5n/TK-886…896 numbers miss ~13–15 % of coins in those windows. TK-897 measuring real effect via stub trees from tick store. IMPORTANT for owner after /clear: all 2026 numbers since 29.11 may change; re-run needed after fix.
 - 06.12 OWNER «не надо не из нашего хранилища а с бинанса подтянуть» → TK-897 told: re-download missing aggTrades from Binance, rebuild trees, then measure.
+
+## 06.12 ~03:10 — OPEN ITEMS (final, before /clear)
+1. TK-897 `thr_2m9bb8ykhr`: dead aggTrades links in m06/wa/wb/wc/n1 → re-download from Binance (owner: not from our tick store), rebuild trees, gate other windows byte-equal, measure effect. After it: re-run base K5N + all levers (TK-886/893/894/896 cells) + republish page c5n + check bot unaffected (bot uses its own tree).
+2. TK-893 branch b73a7081a unmerged — merge only after TK-897 (m06 gate); then verifier.
+3. TK-895 branch 6545c86d6 unmerged — verifier (read-only), then show owner the audit table (10,8 G delete, ~44 G conversion) from kb/task/TK-895.md.
+4. TK-898 `thr_sjm2hbt2nw`: 2025 data plan (owner: 2025 = confirmation half) — planning only.
+5. Owner asks pending: «банк рычагов» (В-258 card, registry of levers), the matrix table + yearly equity per base (none/night/overheated/both × levers) — after data fix (and 2025 data).
+6. Bot: #botc = base + night + overheated, no levers. Levers into bot = owner word (not given).
