@@ -500,3 +500,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 06.12 TK-891 MERGED (PASS thr_8vguws7c43), tag. Active: TK-892 (hide old runs + equity period selector).
 - 06.12 TK-892 DONE @ d8b553960 (published 0a650522e): only c5n on #trades/#equity, month/period selector. Verifier spawned; MERGE before next publish.
 - 06.12 TK-892 MERGED (PASS thr_7fcptwpxpf), tag. Open owner Q: S1 ×1,5 + w2 30 + repeat coin ×1,5 into bot. No active children. Nit: #ctor overflow at 390 (old).
+- 06.12 Owner «есть еще что тестировать?» → TK-893 spawned: re-run TK-886 passers on K5N (В-257) + stack S1 + w2 30 + R30 with monthly.
