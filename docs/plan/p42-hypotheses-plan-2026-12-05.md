@@ -42,6 +42,6 @@ Already tried and dead (do not repeat): trail variants W3/S1/C14, take-ladder T1
   1. H1 + H4 — one engine executor: key «rt by maker limit at L» and key «skip consumes the setup», tests, `vps-check all`; then prereg + one batch for H1 (H4 is infrastructure: gate = old skip cells reproduce minus the re-entries).
   2. H3 — tape dissection «сразу в плюс»: МПП/МПУ in the first 5 / 10 / 30 / 60 s for winners / losers / stops (436 trades, tick store), then ≤ 4 cells.
   3. H2 — TK-849 phase 2 (5 cells, prereg, one batch).
-- **Wave 2:** H5 + H12 (turnover × NATR dissection, then cells with H4), H6, H7 (Chronicle check first), H9.
+- **Wave 2 (05.12: H7 CLOSED «no» TK-873 — stops never took, bm Δ 0; H2 CLOSED «no» TK-872 — burst does not separate; TK-874 H5/H12/H6/H9 → one effect «hot last hour», critic next):** H5 + H12 (turnover × NATR dissection, then cells with H4), H6, H7 (Chronicle check first), H9.
 - **Wave 3:** H8, H10 (data feasibility first), H11.
 - After each wave: critic on survivors, verifier, merge; the owner gets results in $ (lev 5), Sharpe, dd, stops; nothing replaces the base without the owner's word.
