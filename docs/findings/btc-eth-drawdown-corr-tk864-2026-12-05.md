@@ -1,13 +1,13 @@
 # BTC / ETH drawdowns and correlation vs the base trades (TK-864, 05.12.2026) — descriptive, no rule run
 
 Owner 05.12 (verbatim): «так а что по поводу просадок по биткоину/эфиру и корреляции?». Owner rule: no BTC hedge leg (caps, sizing, skip/pause on our own coins only).
-Base: В-254 keys + `s=2.5` (В-255), lev 5 (2 500 $ position; % = $ / 500 $ margin). Page tab «База 2,5 % · плечо 5»: 436 trades 01.01–04.12 (engine pnl × 5 = +763,12 $; own recomputation on these 436: Sharpe 2,40 on calendar days, max DD −111,7 $ = −15,3 %, longest re-high 67 d, mean 3,8 d).
+Base: В-254 keys + `s=2.5` (В-255), lev 5 (2 500 $ position; % = $ / 500 $ margin). Page tab «База 2,5 % · плечо 5»: 436 trades 01.01–04.12 (engine pnl × 5 = +763,12 $; own recomputation on these 436: Sharpe 2,40 on calendar days, max DD −111,7 $ = −22,3 % of the 500 $ margin (−15,3 % of 500 $ + peak equity, the earlier label), longest re-high 67 d, mean 3,8 d).
 Data: Binance BTCUSDT / ETHUSDT 1m klines (data.binance.vision monthly/daily zips + REST for the unpublished 04–05.12) and the tick store (422 of 436 trades; 14 trades 25.11–04.12 have no BTC/ETH ticks → 1m open→close interpolation). All tables: `docs/findings/btc-eth-drawdown-corr-tk864-2026-12-05/` (CSV + logs). Code: `tools/p42/tk864/`.
 
 ## Answer first
 
 - **Our P&L is not a function of BTC/ETH.** Per day (UTC, 239 trading days): Pearson +0,02 (BTC) / +0,02 (ETH), Spearman +0,01 / +0,01; GMT+4 days −0,01 / −0,03; per month (n = 12): +0,28 / +0,09 (CI covers 0). The day-level check sees |ρ| ≥ 0,15.
-- **Per trade (during the trade, descriptive):** Pearson −0,084 BTC / −0,083 ETH (n = 436), Spearman −0,056 / −0,114; beta −5,1 $ per +1 % BTC move (−1,0 % of margin), day-bootstrap CI [−15,3; −0,5] $. Median trade lasts 53 s, so most trades see a BTC move below the noise.
+- **Per trade (during the trade, descriptive):** Pearson −0,084 BTC / −0,083 ETH (n = 436), Spearman −0,056 / −0,114; beta −5,1 $ per +1 % BTC move (−1,0 % of margin), day-bootstrap CI [−15,3; −0,5] $. Median trade lasts 51 s, so most trades see a BTC move below the noise.
 - **Drawdown and pump days are not the problem.** BTC day ≤ −3 %: 24 d, 53 trades, +63,8 $ (stops 4·−130,9); ≤ −5 %: 8 d, 25 trades, −5,9 $ (stops 3·−97,9). BTC day ≥ +3 %: 12 d, 22 trades, +83,3 $; ≥ +5 %: 7 d, 12 trades, +119,2 $, no stop. Stop share on those days 4/53, 2/22 vs 8,0 % overall.
 - **Stops coincide weakly with a BTC/ETH tick up, not with spikes.** BTC 5-min return at the stop: +0,050 % (other exits −0,080 %, 1-min σ of the baseline 0,144 %); 5 of 35 stops above the 90th percentile (3,5 expected). Same-duration comparison: BTC +0,21 pp, p 0,008 (Holm over 8 variables ≈ 0,06). The four biggest stops (−76, −68, −64, −64 $) had BTC +0,12 / +0,40 / +0,11 / +0,04 % — coin-specific pumps.
 - **No separating mechanism survives.** 4 hypotheses (+2 rejected), all found on these data; the best (skip after ETH −1 % in 60 min, Δ +122 $) rests on four stops and turns negative after the 3 worst skipped trades are removed.
@@ -94,14 +94,14 @@ Reading. (a) Day-return regimes do not separate: Δ mean vs the rest (day-bootst
 
 ## 6. Hypotheses (signal-time only; static Δ$ on the 436 trades; all found on these data) — `e5_hypotheses.csv`
 
-Features use only closed minutes before the entry minute (return = close of minute m−1 / close of minute m−61 − 1). Money lev 5. Base: Σ +763,1, Sharpe 2,40, max DD −111,7 $ (−15,3 %), longest re-high 67 d, mean 3,8 d.
+Features use only closed minutes before the entry minute (return = close of minute m−1 / close of minute m−61 − 1). Money lev 5. Base: Σ +763,1, Sharpe 2,40, max DD −111,7 $ (−22,3 % of the 500 $ margin), longest re-high 67 d, mean 3,8 d.
 
 | id | rule | cut n (days) | cut Σ | Δ$ | winners / losses / stops cut | Jan–Jun / Jul–Dec | months helped/hurt | Σ · Sharpe · DD · longest re-high |
 |---|---|---|---|---|---|---|---|---|
-| H1 | skip if ETH 60-min return ≤ −1 % | 44 (35) | −122,2 | +122,2 | 16·+122,7 / 24·−76,7 / 4·−168,3 | +36,9 / +85,3 | 8 / 3 | 885,3 · 2,97 · −101,7 (−13,8 %) · 51 d |
+| H1 | skip if ETH 60-min return ≤ −1 % | 44 (35) | −122,2 | +122,2 | 16·+122,7 / 24·−76,7 / 4·−168,3 | +36,9 / +85,3 | 8 / 3 | 885,3 · 2,97 · −101,7 (−20,3 %) · 51 d |
 | H2 | skip if BTC or ETH 60-min return ≤ −1 % | 48 (36) | −129,7 | +129,7 | 16·+122,7 / 28·−84,2 / 4·−168,3 | +41,1 / +88,6 | 8 / 3 | 892,8 · 2,98 · −101,7 · 51 d |
 | H3 | half size under the H1 condition | 44 (35) | −122,2 | +61,1 | same as H1 (×0,5) | +18,5 / +42,6 | 8 / 3 | 824,2 · 2,71 · −106,2 · 58 d |
-| H5 | size ×1,5 if ETH 60-min return ≥ +1 % | 15 (12) | +161,6 | +80,8 | 13·+165,4 / 2·−3,8 / 0 | +72,1 / +8,7 | 8 / 0 | 843,9 · 2,59 · −95,1 (−12,5 %) · 36 d |
+| H5 | size ×1,5 if ETH 60-min return ≥ +1 % | 15 (12) | +161,6 | +80,8 | 13·+165,4 / 2·−3,8 / 0 | +72,1 / +8,7 | 8 / 0 | 843,9 · 2,59 · −95,1 (−19,0 %) · 36 d |
 | rejected | skip if ≥ 2 entries in the previous 240 min (cap) | 11 | +26,7 | −26,7 | 7·+39,1 / 4·−12,4 / 0 | −20,5 / −6,2 | 2 / 3 | 736,5 · 2,31 |
 | rejected | skip if BTC 24 h drawdown ≥ 5 % | 35 (18) | −31,9 | +31,9 | 15·+111,1 / 17·−46,3 / 3·−96,8 | +8,0 / +23,9 | 2 / 4 | 795,0 · 2,53 (Δ without the worst skipped −0,7) |
 
@@ -113,8 +113,8 @@ What each rule must not cut: H1/H2 cut 16 winners (+122,7 $, avg +7,67 vs +10,22
 
 ## Weak points
 
-- Median trade lasts 53 s, mean |BTC move| over a trade 0,09 %: a per-trade correlation is dominated by noise by construction; a per-trade ρ of −0,08 is the size the check can see, the BTC effect on a typical trade is not measurable. Longer trades (≥ 30 min, n = 25) show −0,27 (CI [−0,50; 0,00]).
-- 281 cells looked at (151 in part 1, 130 in part 2: `trials.json`, `trials_extra.json`); no Holm over them; day-bootstrap CIs are unadjusted; with 5 % per cell about 14 false hits are expected. Cells with < 20 trades or < 10 days (BTC ≥ +5 %, BTC dd24 ≥ 10 %, ETH pre60 ≥ +1 %) are not evidence.
+- Median trade lasts 51 s, mean |BTC move| over a trade 0,09 %: a per-trade correlation is dominated by noise by construction; a per-trade ρ of −0,08 is the size the check can see, the BTC effect on a typical trade is not measurable. Longer trades (≥ 30 min, n = 25) show −0,27 (CI [−0,50; 0,00]).
+- 281 cells looked at in parts 1–2 (151 + 130; part 3 adds 64: 345 in total; `trials.json`, `trials_extra.json`); no Holm over them; day-bootstrap CIs are unadjusted; with 5 % per cell about 14 false hits are expected. Cells with < 20 trades or < 10 days (BTC ≥ +5 %, BTC dd24 ≥ 10 %, ETH pre60 ≥ +1 %) are not evidence.
 - Regimes by day use UTC days and the entry day; GMT+4 only in the day correlations. Day regimes and the "during the trade" rows use information from after the signal (descriptive); hypotheses H1–H5 use only closed minutes before the entry minute.
 - Thresholds (±1 %, ±3 %, ±5 %) are round numbers from the owner's brief, but the hypothesis thresholds (−1 % for 60 min, ≥ 2 entries per 240 min) were picked after looking at the descriptive tables ("found on these data"); the Jan–Jun / Jul–Dec split is a look at the same data, not an out-of-sample check.
 - 14 trades (25.11–04.12) have 1m-interpolated BTC/ETH paths; 5 trades are live bot trades (04.12).
@@ -124,3 +124,41 @@ What each rule must not cut: H1/H2 cut 16 winners (+122,7 $, avg +7,67 vs +10,22
 ## Reproduce
 
 `tools/p42/tk864/fetch_rest.py` (tail klines), `tk864_btc_eth.py` (features, correlations, regimes, days), `tk864_extra.py` (strata, profiles, concentration, hypotheses); on srv in `/data/tk864/` (klines `kl/`, outputs `out/`), units `tk864-dl`, `tk864-an2`, `tk864-ex2`. The page index is read from `/data/pages/ml/data/trades-b25/index.json`; the engine was not run, no `/data/p42-engine.lock` needed.
+
+## 7. Minute- and second-level correlation (added 05.12; owner: «поминутно считал корреляцию?»)
+
+Earlier sections correlate at the level of a trade, a day and a month. This section pairs the mark-to-market P&L change of the open position with BTC / ETH returns of the same minute (and second). Code `tools/p42/tk864/tk864_minute.py`; tables `minute_second_corr.csv`, `minute_second_meta.json`, `run-part3-minute.log` in the directory of this report.
+
+- **Path.** The 436 trades are rebuilt from the engine run (`/data/tk861/b25`: same items as the page, 436 of 436 matched), fills with sizes per lot, coin tick prices (tick store; window trees for the forward days). Gross P&L path `V(t)` = realised + Σ open size × (1 − price / lot entry), engine $ at the 500 $ position, × 5 = lev 5. Path end vs engine gross: max |Δ| 5e-7 $ (0 bad paths, 0 empty). Fees and funding are not in the path (Σ path = +1 284,1 $ gross vs +763,1 $ net).
+- **Steps.** ΔP&L of a minute = V(end of minute) − V(end of previous minute), so the entry and exit minutes are partial minutes of the trade against a full BTC / ETH minute (kline open→close). Seconds: tick price at the end of the previous second → end of this second. Lag L pairs ΔP&L of step s with the BTC / ETH return of step s + L: L < 0 = the market move came before our step (BTC leads), L > 0 = after (BTC lags).
+- **Samples.** A: calendar minutes with ≥ 1 open position (n = 3 197, positions overlap in 7 minutes). B: trade-minute panel, every minute of every trade, aligned on the entry minute k = 0, 1, 2, … (n = 3 204; B2 = k ≥ 1). C: every calendar minute from the first to the last trade, 0 when flat (n = 486 463). D: per-second for the 263 trades shorter than 120 s that have BTC / ETH ticks (5 tail trades have none; n = 6 271 s; ΔP&L ≠ 0 in 81 % of the seconds, BTC return ≠ 0 in 64 %). CI: bootstrap of clusters (A by day, B / D by trade, 400 resamples); C has no CI (n large; naive p < 0,001 at lag 0).
+
+Pearson · Spearman (CI of Pearson); beta = $ per +1 % BTC / ETH move of the step (lev 5):
+
+| sample | n | BTC lag −5 | −1 | **0** | +1 | +5 | BTC beta at 0 |
+|---|---|---|---|---|---|---|---|
+| A portfolio, open minutes | 3 197 | +0,001 | +0,028 | **−0,151 · −0,156** [−0,23; −0,06] | +0,032 | −0,001 | −10,1 $ |
+| B panel, all trade-minutes | 3 204 | +0,002 | +0,028 | **−0,142 · −0,155** [−0,22; −0,06] | +0,029 | −0,001 | −8,9 $ |
+| B2 panel, k ≥ 1 | 2 768 | −0,010 | +0,034 | **−0,210 · −0,171** [−0,30; −0,12] | +0,056 [+0,02; +0,10] | +0,004 | −13,0 $ |
+| C all calendar minutes (zeros) | 486 463 | −0,000 | +0,003 | **−0,020 · −0,011** | +0,004 | −0,000 | −0,18 $ |
+| D per second, trades < 120 s | 6 271 | +0,014 | −0,001 | **−0,041 · −0,089** [−0,07; −0,02] | −0,002 | −0,003 | −9,7 $ |
+
+ETH, lag 0: A −0,136 · −0,163 [−0,24; −0,06] (beta −6,6 $); B −0,121 · −0,163; B2 −0,227 · −0,185 [−0,32; −0,13] (beta −12,1 $); C −0,019; D −0,048 · −0,085 [−0,08; −0,03]. ETH lags −5 / −1 / +1 / +5 are within ±0,03 (B2 at +1: +0,044 [+0,00; +0,08]); D at ±1 s and ±5 s within ±0,014.
+
+By minute of the trade (panel B, lag 0; k = minutes since the entry minute):
+
+| k | n | BTC Pearson · Spearman [CI] | beta $ per +1 % | ETH Pearson · Spearman |
+|---|---|---|---|---|
+| 0 (entry minute) | 436 | −0,023 · −0,081 [−0,10; +0,02] | −1,5 | −0,011 · −0,062 |
+| 1 | 246 | −0,060 · −0,026 [−0,23; +0,10] | −5,8 | −0,132 · −0,106 |
+| 2–4 | 477 | −0,114 · −0,080 [−0,19; −0,02] | −9,5 | −0,103 · −0,118 |
+| 5–14 | 833 | −0,226 · −0,168 [−0,31; −0,14] | −12,4 | −0,233 · −0,175 |
+| ≥ 15 | 1 212 | −0,353 · −0,255 [−0,51; −0,18] | −16,4 | −0,376 · −0,247 |
+
+Reading.
+- **Yes: inside a trade the correlation is there and it is negative.** While a short is open, ΔP&L moves against a BTC / ETH up-minute: ρ ≈ −0,15 (A) and −0,21 once the partial entry minute is dropped (B2); −0,35 for minutes 15+ into the trade; per-second for the fast trades −0,04 / −0,09 (Spearman). BTC explains about 2 % of the minute variance of our open P&L (ρ² of A), 4 % at k ≥ 1, 12 % at k ≥ 15. Beta ≈ −10 $ per +1 % BTC minute move (−2 % of margin).
+- **It is synchronous, not a lead or a lag.** Lags ±1 and ±5 min and ±1 and ±5 s are within ±0,03 of zero; the nominal exceptions (B2, BTC / ETH at +1 min: +0,056 / +0,044, CI just off 0) are a small positive correlation with the minute after, among 64 cells.
+- **Why the day, month and per-trade numbers (−0,08, +0,02) look weaker.** The minute correlation is the coin–BTC co-movement of the traded alt coin (measured over the trades: coin return on BTC return, beta +0,36 [+0,07; +1,12], section 2) and it grows with the time in the trade; whole-trade and whole-day P&L is dominated by the discrete exit events (stop, trail, return to the level), which are coin events, and by trades lasting 51 s (median) that are mostly inside one BTC minute. The -0,084 per-trade ρ (section 2) and the beta −5,1 $ per +1 % BTC over a whole trade are the same exposure integrated over the trade.
+- No BTC hedge is implied (owner rule); the number says only that BTC up-minutes reduce the open P&L with ρ −0,15…−0,35, but only 2–12 % of the minute variance.
+
+Weak points of this section. (1) The entry minute is partial and the exit minute is partial against a full BTC minute (dilutes k = 0, and pairs P&L of a few seconds with a whole-minute return). (2) Minutes inside one trade are autocorrelated; the bootstrap resamples whole trades (B, D) or days (A), not minutes; C has only the naive p. (3) ΔP&L is gross (no fees / funding) and marks lots at the last print, not at the fill price; the path ends at the engine gross within 5e-7 $. (4) The per-second sample has no trades ≥ 120 s and no tail trades without BTC / ETH ticks (5); in 19 % of the seconds nothing moves in the coin. (5) Contemporaneous correlation of a short with BTC is the alt-coin beta, not evidence of a tradable lead; no lead was found at 1 and 5 min / s, finer lags (< 1 s, 2–4 min) and the sign of the BTC return at large moves were not examined. (6) 64 more cells: 345 in total (151 + 130 + 64).
