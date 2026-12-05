@@ -6695,3 +6695,4 @@ mod tk847_tests;
 mod tk852_tests;
 // TK-855: watched levels of the paper bot (`P42_WATCH`)
 mod tk855_tests;
+mod tk865_tests;

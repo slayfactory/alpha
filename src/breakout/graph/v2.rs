@@ -748,6 +748,12 @@ pub const KINDS: &[Kind] = &[
             ("tsd", Milli, Some("0")),
             ("rns", Int, Some("0")),
             ("lvs", Int, Some("0")),
+            ("fp", Int, Some("0")),
+            ("fz", Int, Some("0")),
+            ("fza", Int, Some("0")),
+            ("fzr", Int, Some("0")),
+            ("fzf", Int, Some("0")),
+            ("fzt", Int, Some("0")),
         ],
     ),
     k(
