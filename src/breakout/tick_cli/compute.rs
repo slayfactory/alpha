@@ -8,7 +8,7 @@ use super::{ext_phase1, Ctx, ExtPhase1, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
 use crate::breakout::data::HALF_DAYS;
 use crate::breakout::fingerprint::fingerprint;
-use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat};
+use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat, LIVE_HOT};
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
     run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig,
@@ -113,7 +113,12 @@ pub(in crate::breakout) fn compute(
         .collect();
     want.sort_unstable();
     want.dedup();
-    let tab: Option<FeatTab> = if want.is_empty() {
+    // TK-883 (`--ftab @hot`): the column `h3` is computed by the engine from its trade source after phase 1 (below), no CSV
+    let live_hot = ftab.is_some_and(|p| p.as_os_str() == LIVE_HOT);
+    if live_hot && want.iter().any(|w| *w != "h3") {
+        bail!("--ftab {LIVE_HOT}: считает только столбец h3, в вариантах fa={want:?}");
+    }
+    let tab: Option<FeatTab> = if want.is_empty() || live_hot {
         None
     } else {
         let Some(path) = ftab else {
@@ -189,6 +194,15 @@ pub(in crate::breakout) fn compute(
             sg.zone = zone_at(&syms[usize::from(sg.sym)], cfg, sg.t as usize).unwrap_or(0);
         }
     }
+    // TK-883 (`--ftab @hot`): the live column over the signals of phase 1; dumped to `ftab-live.csv` (sym, sig_ms, h3, n60, nc24) for the parity check against a precomputed table
+    let tab = if live_hot && !want.is_empty() {
+        let t = FeatTab::live_hot(&sigs, syms, src);
+        write_live_hot(out, syms, &sigs, &t)?;
+        eprintln!("таблица признаков (живой h3): строк {}", t.rows());
+        Some(t)
+    } else {
+        tab
+    };
     print_phase1_diag(&vs, &ctr);
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();
     eprintln!(
@@ -833,5 +847,39 @@ fn write_summary(
         summary.push('\n');
     }
     fs::write(out.join("summary.csv"), summary)?;
+    Ok(())
+}
+
+/// TK-883: `<out>/ftab-live.csv` — the live columns of `--ftab @hot` per signal key, in the order of the first appearance (the same layout as the `h3` part of a TK-878 table).
+fn write_live_hot(out: &Path, syms: &[data::Sym], sigs: &[Vec<TSig>], t: &FeatTab) -> Result<()> {
+    fs::create_dir_all(out)?;
+    let (h, a, b) = (
+        t.col("h3").context("h3")?,
+        t.col("n60").context("n60")?,
+        t.col("nc24").context("nc24")?,
+    );
+    let mut seen = std::collections::HashSet::new();
+    let mut text = String::from("sym,sig_ms,n60,nc24,h3\n");
+    let cell = |c: usize, sg: &TSig| {
+        let x = t.value(c, sg.sym, sg.ms).unwrap_or(f64::NAN);
+        if x.is_nan() {
+            String::new()
+        } else {
+            x.to_string()
+        }
+    };
+    for sg in sigs.iter().flatten() {
+        if seen.insert((sg.sym, sg.ms)) {
+            text.push_str(&format!(
+                "{},{},{},{},{}\n",
+                syms[usize::from(sg.sym)].name,
+                sg.ms,
+                cell(a, sg),
+                cell(b, sg),
+                cell(h, sg)
+            ));
+        }
+    }
+    fs::write(out.join("ftab-live.csv"), text)?;
     Ok(())
 }
