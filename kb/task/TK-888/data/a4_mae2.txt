@@ -1,0 +1,20 @@
+2-lot 177 mae % of its notional: 
+  with mae 177
+  MAE <= -0.50%:  45 trades | non-stop  43 Σ their final P&L   +305.3 (win 20) | stops 2 Σ -140.5
+  MAE <= -1.00%:  15 trades | non-stop  13 Σ their final P&L    +10.1 (win 5) | stops 2 Σ -140.5
+  MAE <= -1.25%:   8 trades | non-stop   6 Σ their final P&L    -14.6 (win 2) | stops 2 Σ -140.5
+  MAE <= -1.50%:   5 trades | non-stop   3 Σ their final P&L     +5.7 (win 1) | stops 2 Σ -140.5
+  MAE <= -1.75%:   3 trades | non-stop   1 Σ their final P&L     +9.0 (win 1) | stops 2 Σ -140.5
+  MAE <= -2.00%:   2 trades | non-stop   0 Σ their final P&L     +0.0 (win 0) | stops 2 Σ -140.5
+  MAE <= -2.25%:   2 trades | non-stop   0 Σ their final P&L     +0.0 (win 0) | stops 2 Σ -140.5
+lot1-only 141 mae % of its notional: 
+  with mae 141
+  MAE <= -0.50%:  53 trades | non-stop  38 Σ their final P&L   +203.0 (win 30) | stops 15 Σ -499.7
+  MAE <= -1.00%:  31 trades | non-stop  16 Σ their final P&L    +93.4 (win 12) | stops 15 Σ -499.7
+  MAE <= -1.25%:  24 trades | non-stop   9 Σ their final P&L    +48.1 (win 6) | stops 15 Σ -499.7
+  MAE <= -1.50%:  18 trades | non-stop   3 Σ their final P&L     +7.6 (win 1) | stops 15 Σ -499.7
+  MAE <= -1.75%:  18 trades | non-stop   3 Σ their final P&L     +7.6 (win 1) | stops 15 Σ -499.7
+  MAE <= -2.00%:  16 trades | non-stop   1 Σ their final P&L     +9.3 (win 1) | stops 15 Σ -499.7
+  MAE <= -2.25%:  16 trades | non-stop   1 Σ their final P&L     +9.3 (win 1) | stops 15 Σ -499.7
+[('SIRENUSDT', '2026-02-27', '-15.243959', -76.2), ('AKEUSDT', '2026-07-31', '-13.108702', -64.3)]
+example 2-lot non-stop worst mae: [(-1.7575458000000002, 'ENJUSDT', '2026-04-12', 9.0, 'trail'), (-1.6653448000000002, 'PROMUSDT', '2026-10-07', -1.6, 'rt'), (-1.6247318, 'TAUSDT', '2026-05-31', -1.7, 'rt'), (-1.4226484, 'ACEUSDT', '2026-08-10', 0.2, 'rt'), (-1.3927058, 'GTCUSDT', '2026-10-13', -16.0, 'rt'), (-1.2595154000000002, 'KITEUSDT', '2026-01-29', -4.5, 'rt'), (-1.1976993999999999, '4USDT', '2026-08-30', -6.2, 'rt'), (-1.1875175999999998, 'GWEIUSDT', '2026-07-25', -2.1, 'rt')]

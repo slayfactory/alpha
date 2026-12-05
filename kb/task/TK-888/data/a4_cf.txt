@@ -1,0 +1,8 @@
+LINE n 327 Σ +1363.4 Sh 4.28 dd 92.7 gap max 35.4 (26.02–03.04) mean 3.2 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-705.0
+SIREN no slip (-62.5-1.6)    n 327 Σ +1375.5 Sh 4.35 dd 80.6 gap max 35.0 (26.02–02.04) mean 3.2 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-692.8
+SIREN 1-lot stop (-32.4)     n 327 Σ +1407.2 Sh 4.52 dd 65.0 gap max 16.5 (26.02–15.03) mean 3.1 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-661.1
+SIREN skipped                n 327 Σ +1439.6 Sh 4.66 dd 65.0 gap max 15.4 (03.04–18.04) mean 3.0 p90 7 | wins 201·+11.87 losses 107·-2.97 stops 19·-628.7
+BEAT x1 (-32.1)              n 327 Σ +1379.4 Sh 4.35 dd 89.4 gap max 35.0 (26.02–02.04) mean 3.2 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-688.9
+BEAT skipped                 n 327 Σ +1411.4 Sh 4.48 dd 89.4 gap max 32.4 (26.02–31.03) mean 3.1 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-656.9
+SIREN no slip + BEAT x1      n 327 Σ +1391.5 Sh 4.43 dd 77.3 gap max 35.0 (26.02–02.04) mean 3.2 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-676.8
+SIREN 1-lot + BEAT x1        n 327 Σ +1423.2 Sh 4.61 dd 65.0 gap max 16.5 (26.02–15.03) mean 3.0 p90 8 | wins 201·+11.87 losses 107·-2.97 stops 19·-645.1

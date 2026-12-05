@@ -1,0 +1,10 @@
+s20 changed trades 26 Σ line -699.3 Σ cell -751.8
+   line kind rt -> cell kind stop : n 7 Σ line 5.7 Σ cell -194.4
+   line kind stop -> cell kind stop : n 19 Σ line -705.0 Σ cell -557.4
+[]
+   trades newly stopped (non-stop in line): [('KITEUSDT', '2026-01-29', 'rt', -4.5, -39.1), ('VELVETUSDT', '2026-07-01', 'rt', -2.0, -25.1), ('GWEIUSDT', '2026-07-25', 'rt', -2.1, -25.9), ('4USDT', '2026-08-30', 'rt', -6.2, -27.3), ('AKEUSDT', '2026-10-21', 'rt', 9.3, -25.4), ('ARIAUSDT', '2026-11-13', 'rt', 13.2, -24.9), ('BULLAUSDT', '2026-12-04', 'rt', -1.9, -26.6)]
+s15 changed trades 40 Σ line -663.1 Σ cell -904.8
+   line kind rt -> cell kind stop : n 18 Σ line -11.9 Σ cell -384.9
+   line kind stop -> cell kind stop : n 19 Σ line -705.0 Σ cell -438.6
+   line kind trail -> cell kind stop : n 3 Σ line 53.8 Σ cell -81.3
+   trades newly stopped (non-stop in line): [('RIVERUSDT', '2026-01-03', 'trail', 24.0, -20.6), ('SPACEUSDT', '2026-01-26', 'rt', -0.7, -20.2), ('KITEUSDT', '2026-01-29', 'rt', -4.5, -31.0), ('COLLECTUSDT', '2026-02-08', 'trail', 20.8, -20.5), ('SAHARAUSDT', '2026-03-03', 'rt', 2.1, -20.1), ('BULLAUSDT', '2026-03-11', 'rt', -1.0, -20.3), ('ENJUSDT', '2026-04-12', 'trail', 9.0, -40.2), ('VVVUSDT', '2026-05-12', 'rt', -4.9, -19.2), ('TAUSDT', '2026-05-31', 'rt', -1.7, -29.2), ('VELVETUSDT', '2026-07-01', 'rt', -2.0, -19.2), ('GWEIUSDT', '2026-07-25', 'rt', -2.1, -19.7), ('AKEUSDT', '2026-08-17', 'rt', -1.7, -20.2), ('4USDT', '2026-08-30', 'rt', -6.2, -19.3), ('PROMUSDT', '2026-08-31', 'rt', -2.2, -29.9), ('PROMUSDT', '2026-10-07', 'rt', -1.6, -19.8), ('BATUSDT', '2026-10-14', 'rt', -1.7, -19.4), ('AKEUSDT', '2026-10-21', 'rt', 9.3, -20.2), ('ARIAUSDT', '2026-11-13', 'rt', 13.2, -18.7), ('MMTUSDT', '2026-11-25', 'rt', -3.2, -18.3), ('MEMEUSDT', '2026-12-03', 'rt', -0.9, -19.8), ('BULLAUSDT', '2026-12-04', 'rt', -1.9, -20.3)]

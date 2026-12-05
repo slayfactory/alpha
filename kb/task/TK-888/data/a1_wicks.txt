@@ -1,0 +1,41 @@
+sym day lots net secs_above_trigger back_below_entry_s in_line
+NILUSDT 2025-12-27 1 -31.8 0.0 None False
+CYBERUSDT 2026-01-01 1 -32.4 0.0 438 True
+LITUSDT 2026-01-13 1 -33.6 0.0 None False
+HUSDT 2026-01-15 1 -32.6 0.0 None False
+GUSDT 2026-01-25 1 -32.8 0.0 1856 False
+PIPPINUSDT 2026-01-30 1 -32.4 0.0 783 True
+SIRENUSDT 2026-02-27 2 -76.2 0.0 729 True
+SPACEUSDT 2026-03-07 1 -30.8 0.0 None False
+BEATUSDT 2026-03-20 1 -32.1 0.0 None True
+ARIAUSDT 2026-04-04 1 -31.4 0.0 None True
+NEIROUSDT 2026-04-14 2 -68.3 0.0 None False
+GWEIUSDT 2026-04-28 1 -33.6 0.0 None True
+AIOTUSDT 2026-05-01 1 -31.2 0.0 None True
+BSBUSDT 2026-05-20 1 -32.8 0.0 2340 True
+RIFUSDT 2026-05-24 1 -35.6 0.0 None False
+ALLOUSDT 2026-06-13 1 -32.9 0.0 None True
+EDGEUSDT 2026-06-13 1 -31.9 0.0 None True
+VELVETUSDT 2026-06-20 1 -29.0 0.0 None True
+UBUSDT 2026-07-06 1 -32.3 0.0 2795 False
+TUSDT 2026-07-14 1 -32.4 0.0 None False
+ONUSDT 2026-07-21 1 -33.2 0.0 None False
+AKEUSDT 2026-07-31 2 -64.3 0.0 3338 True
+TUTUSDT 2026-08-16 1 -33.2 0.0 None True
+ETHFIUSDT 2026-08-24 1 -31.6 0.0 None False
+MAGMAUSDT 2026-09-06 1 -32.9 0.0 1051 False
+BMTUSDT 2026-10-29 1 -33.0 0.0 342 True
+ARXUSDT 2026-06-28 2 -63.7 0.0 2372 False
+EVAAUSDT 2026-07-20 1 -32.3 0.0 998 False
+PUMPUSDT 2026-09-10 1 -32.0 0.2 3058 True
+ZROUSDT 2026-09-23 1 -30.8 0.3 None False
+STGUSDT 2026-06-02 1 -33.5 0.9 None True
+SOONUSDT 2026-04-18 1 -32.6 4.4 1900 True
+REDUSDT 2026-04-08 1 -32.4 5.7 2014 True
+stops with price back below trigger within 0.1s: 28 of 33; in line 14; $ -1050.2
+stops with price back below trigger within 1s: 31 of 33; in line 16; $ -1146.5
+stops with price back below trigger within 10s: 33 of 33; in line 18; $ -1211.4
+stops with price back below trigger within 60s: 33 of 33; in line 18; $ -1211.4
+stops where price returned below entry within 10 min: 2 of 33; in line 2; $ -65.4
+stops where price returned below entry within 30 min: 6 of 33; in line 4; $ -239.1
+stops where price returned below entry within 60 min: 14 of 33; in line 9; $ -562.0
