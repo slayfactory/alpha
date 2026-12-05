@@ -191,10 +191,14 @@ def minutes(sym, a0, a1, own):
         for kd in [own] + KDIRS:
             f = f"{kd}/{sym}/{day}.csv"
             if kd and os.path.exists(f):
+                text = open(f).read()
+                break
+            if kd and os.path.exists(f + ".zst"):      # TK-899: historical kline sets are stored zstd-compressed (`<day>.csv.zst`, byte-equal csv inside)
+                text = subprocess.run(["zstd", "-dcq", f + ".zst"], check=True, stdout=subprocess.PIPE).stdout.decode()
                 break
         else:
             continue
-        for ln in open(f).read().splitlines()[1:]:
+        for ln in text.splitlines()[1:]:
             v = ln.split(",")
             k = (int(v[0]) - a0) // 60000
             if 0 <= k < n:

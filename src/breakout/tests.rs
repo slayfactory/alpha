@@ -639,3 +639,44 @@ fn par_map_wide_serves_lowest_day_first() {
     // first goes the one who got the permit free; the rest — in ascending day order
     assert!(got[1..].windows(2).all(|w| w[0] < w[1]), "{got:?}");
 }
+
+/// TK-899: `convert` reads a zstd-compressed daily file `<day>.csv.zst` exactly as the plain `<day>.csv` (the same `.b42` bytes);
+/// with both present the plain file wins.
+#[test]
+fn convert_reads_zstd_day_files_byte_equal() {
+    use super::data::{convert, day_string};
+    let day = day_string(START_DAY);
+    let t0 = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+        .expect("day")
+        .and_hms_opt(0, 0, 0)
+        .expect("hms")
+        .and_utc()
+        .timestamp_millis();
+    let mut csv = String::from("open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore\n");
+    for m in 0..5i64 {
+        let ot = t0 + m * 60_000;
+        csv += &format!(
+            "{ot},1.{m}0,1.{m}5,0.9{m},1.{m}1,10,{},12.34567,3,4,5,0\n",
+            ot + 59_999
+        );
+    }
+    let fund = "calc_time,funding_interval_hours,last_funding_rate\n";
+    let run = |zst: bool| -> Vec<u8> {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let dir = tmp.path().join("src").join("AAAUSDT");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        if zst {
+            let c = zstd::encode_all(csv.as_bytes(), 19).expect("zstd");
+            std::fs::write(dir.join(format!("{day}.csv.zst")), c).expect("write");
+        } else {
+            std::fs::write(dir.join(format!("{day}.csv")), &csv).expect("write");
+        }
+        std::fs::write(dir.join("funding.csv"), fund).expect("write");
+        let out = tmp.path().join("out");
+        let st = convert(&tmp.path().join("src"), &out, 1).expect("convert");
+        assert_eq!(st.len(), 1);
+        assert_eq!(st[0].rows, 5);
+        std::fs::read(out.join("AAAUSDT.b42")).expect("b42")
+    };
+    assert_eq!(run(false), run(true));
+}
