@@ -438,3 +438,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-862 DONE @ d6de16124 (published 083fdde85; header 1 row at 1280, slack +4 px; click 166/166). Verifier spawned.
 - 05.12 TK-874 critic DONE (report-tk874-crit.md): KEEP H1 (hot last hour AND quiet, plateau 0,75–2,0 both halves), H2 alt, KILL H3; mechanism exhaustion (stops 15 % vs 6 %). Cells C0 / C1 H1+fu +251 / C2 H1 no-fu +179 / C3 H2+fu +270 → sent to TK-874 executor thr_a8xtnzs5z7 (merge TK-870 branch for fu, prereg, one batch). TK-870 compiled+tested @ 6b4369cdd, running its cells.
 - 05.12 TK-862 MERGED (verifier PASS thr_nyvvxi9cnf), tag pushed. Active: TK-870 batch, TK-874 run (queued on engine lock).
+- 05.12 WAVE 3 spawned: TK-875 H10 densities feasibility + H11 repeat setups (brief-tk875-exec.md); H8 answered by TK-874 range ratios (fails A2).
