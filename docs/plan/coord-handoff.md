@@ -539,3 +539,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-895 MERGED (PASS thr_xt5ah3t95s, card fixed), tag; TK-899 spawned thr_mef9d66fvg (repack A now, B after TK-897). Active: TK-897, TK-898, TK-899.
 - 06.12 TK-898 MERGED (plan: 293 GB dl, ~3,8 h, 90 GB resident; peak breaches guard at 137 free). Download task spawns after TK-899 phase A (space) — lever (a): no resident .b42 (TK-899 B2 merged cache replaces them); engine gate after TK-897.
 - 06.12 OWNER «сначала доделываем всю оптимизацию» → 2025 download only after TK-899 (A+B) merged; TK-899 told not to pause after A.
+- 06.12 TK-897 DONE @ 1aa3d0541 (L-756): K5N 327→334 tr, +1 111,1 → +1 014,5 (−96,6; m06 +3, wa +4 losers). Verifier thr_pfidgr6nh8. NEXT after merge: TK-899 phase B; then re-point run_batch roots to fixed trees, re-run K5N + all lever cells (TK-886/893/894/896) on the new cache, republish page c5n; TK-893 merge after re-run.
