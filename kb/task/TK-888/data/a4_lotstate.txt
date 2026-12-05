@@ -1,0 +1,14 @@
+state | n | stops | stop rate | Σ line $ | mean $ | stops $ | mean non-stop | trail n
+lot1 only               141  15  10.6%    +146.7   +1.04   -499.7   +5.13 19
+both at once (<2 s)      55   1   1.8%    +355.4   +6.46    -64.3   +7.77 12
+lot2 later (>=2 s)      122   1   0.8%    +906.2   +7.43    -76.2   +8.12 31
+fwd/na                    9   2  22.2%     -45.0   -5.00    -64.7   +2.83 0
+A1
+  lot1 only              n 93 stops 12 Σ +17.0 stops$ -401.4
+  both at once (<2 s)    n 28 stops 0 Σ +172.2 stops$ +0.0
+  lot2 later (>=2 s)     n 71 stops 1 Σ +613.7 stops$ -76.2
+A2
+  lot1 only              n 48 stops 3 Σ +129.7 stops$ -98.2
+  both at once (<2 s)    n 27 stops 1 Σ +183.2 stops$ -64.3
+  lot2 later (>=2 s)     n 51 stops 0 Σ +292.5 stops$ +0.0
+[('SIRENUSDT', '2026-02-27', 'lot2 later (>=2 s)', 77.0, -76.2), ('AKEUSDT', '2026-07-31', 'both at once (<2 s)', 0.0, -64.3)]

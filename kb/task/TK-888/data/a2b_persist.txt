@@ -1,0 +1,30 @@
+n 327
+trail      vs pnl: rho +0.634 p 0.000 | A1 +0.689 A2 +0.547 | n 327
+m5         vs pnl: rho +0.006 p 0.918 | A1 -0.006 A2 +0.005 | n 322
+mns5       vs pnl: rho -0.014 p 0.796 | A1 -0.039 A2 +0.015 | n 322
+tr5        vs pnl: rho +0.070 p 0.209 | A1 +0.075 A2 +0.072 | n 322
+m10        vs pnl: rho +0.007 p 0.897 | A1 +0.005 A2 -0.008 | n 317
+mns10      vs pnl: rho +0.019 p 0.730 | A1 +0.031 A2 -0.002 | n 317
+tr10       vs pnl: rho +0.124 p 0.027 | A1 +0.157 A2 +0.076 | n 317
+m20        vs pnl: rho -0.017 p 0.766 | A1 -0.065 A2 +0.036 | n 307
+mns20      vs pnl: rho +0.009 p 0.869 | A1 -0.044 A2 +0.056 | n 307
+tr20       vs pnl: rho +0.050 p 0.386 | A1 +0.055 A2 +0.052 | n 307
+btc_ret    vs pnl: rho +0.129 p 0.021 | A1 +0.172 A2 +0.064 | n 320
+btc_rng    vs pnl: rho +0.043 p 0.438 | A1 -0.001 A2 +0.104 | n 320
+btc_r3     vs pnl: rho +0.089 p 0.113 | A1 +0.035 A2 +0.184 | n 320
+btc_r7     vs pnl: rho +0.064 p 0.251 | A1 +0.015 A2 +0.151 | n 320
+btc_rng3   vs pnl: rho +0.009 p 0.870 | A1 -0.045 A2 +0.099 | n 320
+btc_rng7   vs pnl: rho +0.008 p 0.886 | A1 -0.023 A2 +0.063 | n 320
+        n  mean     sum  stops    win
+q                                    
+low   106  3.68  390.28      5  59.43
+mid   105  5.80  609.10      5  61.90
+high  106  1.96  207.23      8  62.26
+        n  mean     sum  stops    win
+q                                    
+low   102  2.62  267.30      5  61.76
+mid   102  3.39  345.69      9  58.82
+high  103  5.62  578.86      4  64.08
+weekly non-stop P&L lag1 autocorr -0.041 n weeks 49
+weekly all P&L lag1 autocorr -0.126
+14d block non-stop P&L lag1 autocorr 0.224 [107, 106, 177, 27, 39, 4, 119, 106, 119, 177, 129, 34, 138, 41, 122, 103, 85, 126, 127, 32, -14, 22, 87, 34, 23]

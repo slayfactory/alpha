@@ -1,0 +1,10 @@
+two-lot trades screened 175
+X% | non-stop trades that breach X% (after lot 2 fill, before exit) n, Σ their actual P&L | stops (all breach) | est. P&L of a stop-both-lots-at-X policy on breached trades (-X%*2500*fac - fees) | net change vs actual
+1.00 | non-stop   6 Σ actual    -10.0 | stops 2 Σ  -140.5 | est new   -239.7 | change    -89.2
+1.25 | non-stop   5 Σ actual    -10.0 | stops 2 Σ  -140.5 | est new   -258.4 | change   -107.8
+1.50 | non-stop   3 Σ actual     +5.7 | stops 2 Σ  -140.5 | est new   -223.9 | change    -89.0
+1.75 | non-stop   1 Σ actual     +9.0 | stops 2 Σ  -140.5 | est new   -140.9 | change     -9.3
+2.00 | non-stop   0 Σ actual     +0.0 | stops 2 Σ  -140.5 | est new   -106.4 | change    +34.1
+2.25 | non-stop   0 Σ actual     +0.0 | stops 2 Σ  -140.5 | est new   -118.9 | change    +21.6
+non-stop breaching 1.5%: [('ENJUSDT', '2026-04-12', 'trail', 9.0), ('TAUSDT', '2026-05-31', 'rt', -1.7), ('PROMUSDT', '2026-10-07', 'rt', -1.6)]
+non-stop breaching 1.0%: [('COLLECTUSDT', '2026-03-18', 'rt', 0.0), ('ENJUSDT', '2026-04-12', 'trail', 9.0), ('TAUSDT', '2026-05-31', 'rt', -1.7), ('ACEUSDT', '2026-08-10', 'rt', 0.2), ('PROMUSDT', '2026-10-07', 'rt', -1.6), ('GTCUSDT', '2026-10-13', 'rt', -16.0)]

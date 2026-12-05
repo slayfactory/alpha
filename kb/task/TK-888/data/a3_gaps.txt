@@ -1,0 +1,27 @@
+line n 327 Σ +1363.4 | stops 19·-705.0 | non-stop 308·+6.72/tr | win 61% avg win +11.87 avg loss(non-stop) -2.97  trades/day 0.9674556213017751
+highs 104 max gap 35.445301944444445
+
+GAP 26.02 18:06 -> 03.04 04:47  35.4 d  trades/day 0.87
+   n 31 Σ +3.5 | stops 2·-124.3 | non-stop 29·+4.41/tr | win 55% avg win +9.12 avg loss(non-stop) -2.27
+   stops: SIREN 27.02 -76, BEAT 20.03 -48
+
+GAP 03.04 04:47 -> 18.04 14:10  15.4 d  trades/day 0.97
+   n 15 Σ +70.4 | stops 2·-63.7 | non-stop 13·+10.32/tr | win 67% avg win +14.68 avg loss(non-stop) -4.20
+   stops: ARIA 04.04 -31, RED 08.04 -32
+
+GAP 12.06 19:28 -> 27.06 07:34  14.5 d  trades/day 1.24
+   n 18 Σ +3.8 | stops 3·-93.8 | non-stop 15·+6.51/tr | win 56% avg win +10.72 avg loss(non-stop) -1.92
+   stops: ALLO 13.06 -33, EDGE 13.06 -32, VELVET 20.06 -29
+
+GAP 08.07 08:32 -> 20.07 12:42  12.2 d  trades/day 0.25
+   n 3 Σ +4.6 | stops 0·+0.0 | non-stop 3·+1.55/tr | win 33% avg win +10.09 avg loss(non-stop) -2.73
+   stops: 
+
+GAP 08.10 11:09 -> 23.10 13:08  15.1 d  trades/day 1.26
+   n 19 Σ +2.6 | stops 0·+0.0 | non-stop 19·+0.13/tr | win 47% avg win +5.48 avg loss(non-stop) -4.67
+   stops: 
+
+IN big gaps total 92.6 d: n 86 Σ +84.9 | stops 7·-281.9 | non-stop 79·+4.64/tr | win 55% avg win +9.97 avg loss(non-stop) -3.18  trades/day 0.93
+REST n 241 Σ +1278.5 | stops 12·-423.1 | non-stop 229·+7.43/tr | win 64% avg win +12.45 avg loss(non-stop) -2.88  trades/day 0.98
+
+all gaps (days): 5 2 2 3 2 1 4 6 3 7 1 1 0 0 1 1 1 3 0 9 4 0 35 15 0 6 0 2 7 2 4 1 1 3 0 0 0 1 1 1 0 6 1 6 11 15 1 0 3 3 0 1 0 1 0 2 12 1 1 3 1 1 2 1 0 12 2 1 7 2 0 4 0 0 2 4 1 2 0 2 0 8 1 5 0 1 1 1 0 1 4 6 3 15 2 1 11 4 2 4 3 1 2 2 10
