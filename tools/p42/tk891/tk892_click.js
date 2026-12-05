@@ -10,7 +10,7 @@ let checks = 0; const fails = [], errs = [];
 const ok = (c, m) => { checks++; if (!c) { fails.push(m); console.error('FAIL ' + m); } else console.log('ok ' + m); };
 const val = s => +String(s).replace(/\s/g, '').replace('−', '-').replace(',', '.').replace(/[^0-9.+-]/g, '');
 const DAY = 864e5;
-function recount(trades, I, pred) {      // independent: trades whose ENTRY day passes pred(dayMs); $ = engine × 5
+function recount(trades, I, pred, idx = globalThis.IDX) {      // independent: trades whose ENTRY day passes pred(dayMs); $ = engine × 5
   const sel = trades.filter(t => pred(Math.floor(t[I('entry_ms')] / DAY) * DAY));
   const v = sel.map(t => t[I('pnl')] * 5), n = v.length, sum = v.reduce((a, b) => a + b, 0);
   const days = new Map(); sel.forEach((t, i) => { const d = Math.floor(t[I('entry_ms')] / DAY); days.set(d, (days.get(d) || 0) + v[i]); });
@@ -31,7 +31,7 @@ function recount(trades, I, pred) {      // independent: trades whose ENTRY day 
   p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   p.on('requestfailed', r => errs.push('requestfailed: ' + r.url()));
   p.on('response', r => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url()); });
-  const idx = await (await ctx.request.get(base + 'data/trades-c5n/index.json')).json();
+  const idx = globalThis.IDX = await (await ctx.request.get(base + "data/trades-c5n/index.json")).json();
   const I = k => idx.cols.indexOf(k), T = idx.trades, ms = (y, m, d) => Date.UTC(y, m - 1, d);
   const rj = await (await ctx.request.get(base + 'data/equity/runs.json')).json();
   ok(rj.length === 1 && rj[0].tag === 'c5n', `runs.json = only c5n (${rj.map(x => x.tag)})`);
