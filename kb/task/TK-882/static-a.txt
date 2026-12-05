@@ -1,0 +1,69 @@
+rows 436, Σ +763.1, stops 35 Σ -1277.1, mean stop -36.49
+
+## touch by class (touch_min among touched; min)
+
+          n  touched  untouched     usd   p50  p75    p90    p95    p99     mx  dur_p50  dur_p90
+cls                                                                                             
+loss  155.0    142.0       13.0  -433.2  0.39  5.0  17.64  39.04  65.39  89.05     0.62    18.55
+stop   35.0      0.0       35.0 -1277.1   NaN  NaN    NaN    NaN    NaN    NaN    14.03    51.35
+win   246.0    243.0        3.0  2473.4  0.24  1.8   7.09  13.81  40.05  54.91     0.61     8.78
+
+## duration of untouched trades by class (min): p10 / p50 / p90
+
+      count  mean   std  min  10%   50%   90%    max
+cls                                                 
+loss   13.0   3.8   7.7  0.0  0.0   0.1   9.5   27.2
+stop   35.0  25.7  36.2  0.1  3.3  14.0  51.4  205.8
+win     3.0  17.0  20.7  0.3  2.4  10.5  34.3   40.2
+
+## the untouched non-stops
+
+        sym        day kind   usd   dur half
+  SPACEUSDT 2026-01-26   rt -1.34  0.00   A1
+  我踏马来了USDT 2026-08-28   rt -3.18  0.00   A2
+   SOLVUSDT 2026-09-08   rt -7.84  0.00   A2
+    GTCUSDT 2026-10-29   rt -4.71  0.00   A2
+  PARTIUSDT 2026-10-30   rt -5.74  0.00   A2
+    MMTUSDT 2026-11-25   rt -3.23  9.92    F
+    MMTUSDT 2026-11-27   rt  7.70 10.46    F
+   BLURUSDT 2026-11-27   rt -3.90  0.07    F
+    TAGUSDT 2026-11-30   rt -3.41  7.84    F
+      OUSDT 2026-12-01   rt -2.61  0.00    F
+  BLESSUSDT 2026-12-02   rt -2.69  2.80    F
+   MEMEUSDT 2026-12-03   rt -0.92 27.22    F
+  BULLAUSDT 2026-12-04   rt -1.89  2.09    F
+    AGTUSDT 2026-12-04   rt 25.86  0.34    F
+    ENAUSDT 2026-12-04   rt  2.55 40.24    F
+USELESSUSDT 2026-12-04   rt -0.54  0.06    F
+n 16, Σ -5.9, by kind: {'rt': 16}
+
+## timer sets U_T (open at T, level not touched by T)
+
+ T  cls   n  never_touched  touched_later  final_usd  mark_ret_mean  est_usd_at_T   delta
+ 2 stop  32             32              0    -1180.8         -0.820        -359.0   821.8
+ 2  win  61              2             59      654.4         -0.416        -358.5 -1013.0
+ 2 loss  50              5             45     -124.2         -0.491        -322.7  -198.5
+ 2  ALL 143             39            104     -650.6         -0.532       -1040.2  -389.7
+ 5 stop  30             30              0    -1114.2         -1.072        -438.4   675.8
+ 5  win  34              2             32      321.3         -0.567        -264.9  -586.2
+ 5 loss  39              3             36     -100.9         -0.557        -292.7  -191.8
+ 5  ALL 103             35             68     -893.7         -0.711        -996.0  -102.3
+10 stop  23             23              0     -882.2         -1.196        -366.5   515.7
+10  win  18              2             16      124.8         -0.720        -168.2  -293.0
+10 loss  24              1             23      -56.6         -0.625        -209.8  -153.2
+10  ALL  65             26             39     -814.1         -0.850        -744.6    69.5
+20 stop  14             14              0     -483.5         -1.130        -198.0   285.5
+20  win   9              1              8       69.9         -0.777         -90.7  -160.7
+20 loss  14              1             13      -36.4         -0.703        -133.4   -97.0
+20  ALL  37             16             21     -450.0         -0.876        -422.2    27.9
+
+## stops: open at T and not yet touched: how many of the 35 stops are still alive at T
+
+{2: 32, 5: 30, 10: 23, 20: 14} stop duration min p10/p50/p90: [3.3, 14.0, 51.4]
+
+## halves: stops / winners untouched-at-T per half
+
+2 {('A1', 'loss'): {'count': 30, 'sum': -78.7}, ('A1', 'stop'): {'count': 19, 'sum': -728.1}, ('A1', 'win'): {'count': 36, 'sum': 455.1}, ('A2', 'loss'): {'count': 15, 'sum': -33.3}, ('A2', 'stop'): {'count': 11, 'sum': -388.0}, ('A2', 'win'): {'count': 23, 'sum': 189.1}, ('F', 'loss'): {'count': 5, 'sum': -12.1}, ('F', 'stop'): {'count': 2, 'sum': -64.7}, ('F', 'win'): {'count': 2, 'sum': 10.3}}
+5 {('A1', 'loss'): {'count': 24, 'sum': -67.1}, ('A1', 'stop'): {'count': 18, 'sum': -694.6}, ('A1', 'win'): {'count': 19, 'sum': 209.5}, ('A2', 'loss'): {'count': 12, 'sum': -26.2}, ('A2', 'stop'): {'count': 10, 'sum': -354.8}, ('A2', 'win'): {'count': 13, 'sum': 101.6}, ('F', 'loss'): {'count': 3, 'sum': -7.6}, ('F', 'stop'): {'count': 2, 'sum': -64.7}, ('F', 'win'): {'count': 2, 'sum': 10.3}}
+10 {('A1', 'loss'): {'count': 14, 'sum': -36.6}, ('A1', 'stop'): {'count': 15, 'sum': -594.1}, ('A1', 'win'): {'count': 12, 'sum': 102.1}, ('A2', 'loss'): {'count': 9, 'sum': -19.1}, ('A2', 'stop'): {'count': 6, 'sum': -223.4}, ('A2', 'win'): {'count': 4, 'sum': 12.4}, ('F', 'loss'): {'count': 1, 'sum': -0.9}, ('F', 'stop'): {'count': 2, 'sum': -64.7}, ('F', 'win'): {'count': 2, 'sum': 10.3}}
+20 {('A1', 'loss'): {'count': 8, 'sum': -25.1}, ('A1', 'stop'): {'count': 8, 'sum': -291.8}, ('A1', 'win'): {'count': 6, 'sum': 55.5}, ('A2', 'loss'): {'count': 5, 'sum': -10.4}, ('A2', 'stop'): {'count': 4, 'sum': -127.0}, ('A2', 'win'): {'count': 2, 'sum': 11.9}, ('F', 'loss'): {'count': 1, 'sum': -0.9}, ('F', 'stop'): {'count': 2, 'sum': -64.7}, ('F', 'win'): {'count': 1, 'sum': 2.6}}
