@@ -495,3 +495,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-890 MERGED (PASS), tag; tmp890 files removed. Open owner Q: S1 ×1,5 + w2 30 into bot. No active children.
 - 06.12 OWNER «обновлыне сделки и эквити курв? по ночному приколу + перегретости» → TK-891 (c5n period default on #trades/#equity + daily extension timer, parity with #botc).
 - 06.12 TK-891 DONE @ 7446f2151 (published cd7f1f28c): c5n default on #trades/#equity 329 tr +1 107,90; timer tk891-c5n; verifier spawned; MERGE before next publish.
+- 06.12 OWNER «лишнее убери из эквити» / «из сделок» (screens) → TK-892: only c5n in #trades and #equity (hide, restorable), on top of TK-891 branch.
