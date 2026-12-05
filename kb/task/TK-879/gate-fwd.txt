@@ -1,0 +1,7 @@
+traded 436, matched 436, unmatched 0
+ret15: tick rows compared 422, max |ret15x - ret15| 4.962e-09
+ra4: table set 53 of traded, static set 51, only table [425, 429], only static []
+    i 426 BLURUSDT src rest ret15 nan / x -4.117236567 hr4 0 period F
+    i 430 BILLUSDT src rest ret15 nan / x -5.323329761 hr4 9 period F
+s0004: table set 37 of traded, static set 37, only table [], only static []
+candidates in tables: 1049 ra4 = 1: 103 s0004 = 1: 65 ra4 empty: 0
