@@ -121,6 +121,33 @@ pub fn passes(value: Option<f64>, hi: bool, fv: f64) -> bool {
     }
 }
 
+/// TK-870 (`fu`): the same decision as `filter_sigs`, but the dropped candidates are not removed from the stream — their keys `(sym, sig_ms)` go to the set, `run_tick` takes them out of the
+/// portfolio itself and uses up their level when the candidate would have been traded. The counters are those of `filter_sigs`.
+pub fn skip_set(
+    sigs: &[TSig],
+    tab: &FeatTab,
+    c: usize,
+    hi: bool,
+    fv: f64,
+) -> (std::collections::HashSet<(u16, i64)>, FilterStat) {
+    let mut st = FilterStat::default();
+    let mut skip = std::collections::HashSet::new();
+    for sg in sigs {
+        st.cands += 1;
+        let v = tab.value(c, sg.sym, sg.ms);
+        match v {
+            None => st.no_key += 1,
+            Some(x) if x.is_nan() => st.no_value += 1,
+            _ => {}
+        }
+        if !passes(v, hi, fv) {
+            st.dropped += 1;
+            skip.insert((sg.sym, sg.ms));
+        }
+    }
+    (skip, st)
+}
+
 /// Список сигналов без отброшенных кандидатов (порядок сохраняется) и счётчики. `c` — столбец признака, `hi` — `fo=hi`, `fv` — порог.
 pub fn filter_sigs(
     sigs: &[TSig],

@@ -1830,6 +1830,7 @@ fn run_lc(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        rm_tk: 0,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4133,6 +4134,7 @@ fn run_rng(
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        rm_tk: 0,
     };
     sim_fill(
         &mut stream(ticks),

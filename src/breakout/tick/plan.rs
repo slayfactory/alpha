@@ -36,6 +36,8 @@ pub struct TickOut {
     pub floor: [bool; 2],
     /// TK-743 (`--keep-orders`): журнал заявок лота — поставлена / сдвинута / исполнена / снята; без ключа пуст (память не выделяется).
     pub ord: Vec<OrdEv>,
+    /// TK-870 (`rm`): the fate of the maker return order — 0 none, 1 filled (maker), 2 given up (the price went `rx` beyond the threshold: the market exit), 3 another exit (stop, ...) while it stood, 4 still standing at the end of data.
+    pub rtm: u8,
 }
 
 /// Множитель ступени `i` лестницы тейков в тысячных NATR (§13.12): `t_low + (t_high − t_low)·(i/(n−1))^γ`; γ = 1 — прежняя
@@ -236,6 +238,8 @@ pub struct LevelCtx {
     /// TK-827 (`lvs`): уровни за уровнем входа по ходу сделки (длинная рама, по возрастанию — ближайший первый; `TSig::lv`), до 8, `lv_n` — сколько; без `lvs` — нули (ключ памяти ходов прежний).
     pub lv: [i64; 8],
     pub lv_n: u8,
+    /// TK-870 (`rm`): the distance «through the price» of the maker return exit, price units ×1e8 = `rm` · the tick of the coin; set by `run_tick` only when `rm > 0`; 0 — off or no tick (the market exit).
+    pub rm_tk: i64,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -329,5 +333,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         },
         lv: if ex.lvs_pm > 0 { sg.lv } else { [0; 8] },
         lv_n: if ex.lvs_pm > 0 { sg.lv_n } else { 0 },
+        rm_tk: 0,
     }
 }

@@ -8,10 +8,10 @@ use super::{ext_phase1, Ctx, ExtPhase1, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
 use crate::breakout::data::HALF_DAYS;
 use crate::breakout::fingerprint::fingerprint;
-use crate::breakout::ftab::{filter_sigs, FeatTab, FilterStat};
+use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat};
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
-    run_tick, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig, TickCtr,
+    run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig, TickCtr,
     TickResult, TradeSrc,
 };
 use crate::breakout::{data, funnel, par_map, par_map_wide, Side};
@@ -263,14 +263,23 @@ pub(in crate::breakout) fn compute(
             // §13.21: feature filter — a candidate is dropped before the portfolio; the dumps below stay over the full stream of candidates
             let mut fstat = None;
             let filtered;
+            let mut skip = None;
             let port_sigs: &[TSig] = match (&tab, p.filt.on()) {
                 (Some(t), true) => {
                     let c = t.col(&p.filt.name).context("нет столбца признака")?;
-                    let (v, st) =
-                        filter_sigs(base, t, c, p.filt.hi == Some(true), p.filt.v.unwrap_or(0.0));
-                    fstat = Some(st);
-                    filtered = v;
-                    &filtered
+                    let (hi, fv) = (p.filt.hi == Some(true), p.filt.v.unwrap_or(0.0));
+                    if p.filt.fu {
+                        // TK-870 (`fu`): the dropped candidates stay in the stream, `run_tick` uses up their level
+                        let (set, st) = skip_set(base, t, c, hi, fv);
+                        fstat = Some(st);
+                        skip = Some(set);
+                        base
+                    } else {
+                        let (v, st) = filter_sigs(base, t, c, hi, fv);
+                        fstat = Some(st);
+                        filtered = v;
+                        &filtered
+                    }
                 }
                 _ => base,
             };
@@ -279,7 +288,14 @@ pub(in crate::breakout) fn compute(
             let r = if env.sigsx_only {
                 TickResult::empty()
             } else {
-                run_tick(syms, port_sigs, side, &p.exit, &p.port, src, RunOpts::of(p))
+                run_tick_skip(
+                    syms,
+                    port_sigs,
+                    side,
+                    (&p.exit, &p.port),
+                    src,
+                    (RunOpts::of(p), skip.as_ref()),
+                )
             };
             run_ns.fetch_add(
                 t_run.elapsed().as_nanos() as u64,
@@ -735,6 +751,12 @@ fn variant_row(
     });
     if p.sig.ap != 0 {
         meta["ap_wrong_signals"] = c.ap_wrong.into();
+    }
+    if p.filt.fu {
+        meta["fu_[level_used_up,no_entry]"] = serde_json::json!(r.fu);
+    }
+    if p.exit.rm > 0 {
+        meta["rtm_[filled,given_up,other_exit,standing_at_end]"] = serde_json::json!(r.rtm);
     }
     if let Some(st) = fstat {
         meta["filter_[cands,dropped,no_key,no_value]"] =
