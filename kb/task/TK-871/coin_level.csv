@@ -1,0 +1,3 @@
+event,coins,coins_with_ge2_E,coins_with_ge3_E,pairs_same_coin,null_mean,p_ge,p_le
+loss,213,40,15,92,83.1062,0.19456108778244352,0.8320335932813437
+stop,213,0,0,0,2.7782,1.0,0.05558888222355529
