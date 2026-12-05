@@ -488,3 +488,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 OWNER on longest re-high: «26 ну норм но все равно плоховато» → TK-888 spawned (dissect 35-d gap 26.02–02.04 on line: SIREN −76 both lots, March weak; fixes engine-first, prereg).
 - 05.12 TK-888 DONE @ 93ed11501 (PS-1174, L-743): 35-d gap = SIREN 2-lot sweep stop −76,2 (by rules, −12,1 slip) + March trail drought; bootstrap median longest gap 43 d for Sharpe 4,28; no cell shortens; w2 30 +177 both halves dd same. Verifier spawned.
 - 05.12 TK-888 MERGED (PASS thr_2p485gyba5), tag. w2 30 on line: +1 540,3 (A1 +897,5 / A2 +706,7, dd 94,6), gap 35,4 — candidate (owner). Bot switch to line: owner «да» pending. No active children.
+- 05.12 OWNER «Ну получается внедряем» → В-257 overheated skip into base (K5N). TK-889 thr_35t86fa74j: switch fwd bot (order binary→code→restart→variant; memory cap 8G check; second tab on :8090). S1 / w2 30 not approved.
