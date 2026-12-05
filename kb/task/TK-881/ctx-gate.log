@@ -1,0 +1,12 @@
+ftab_ctx: 114 candidates, undefined m3/rg3 5, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m01.csv
+ftab_ctx: 159 candidates, undefined m3/rg3 3, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m02.csv
+ftab_ctx: 100 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m03.csv
+ftab_ctx: 103 candidates, undefined m3/rg3 1, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m04.csv
+ftab_ctx: 133 candidates, undefined m3/rg3 2, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m05.csv
+ftab_ctx: 131 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_m06.csv
+ftab_ctx: 146 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_wa.csv
+ftab_ctx: 173 candidates, undefined m3/rg3 1, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_wb.csv
+ftab_ctx: 170 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_wc.csv
+ftab_ctx: 35 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_n1.csv
+ftab_ctx: 59 candidates, undefined m3/rg3 0, look-ahead gate mismatches 0 -> /data/tk881/ctx/ctx_fwd.csv
+done
