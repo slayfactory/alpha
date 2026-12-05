@@ -443,3 +443,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-870 DONE @ 321a550c1 (L-716 H1 «не работает»: fees saved 40,8 $ < 72 given-up −50,9 $). Verifier thr_9y2itj2t8m. Added C4 = TK-867 N1 + fu to TK-874 batch (prereg).
 - 05.12 TK-874 run DONE @ 2cf79d30f (PS-1166/L-717): all 4 cells pass; C1 hot hour+quiet+fu A1 +140,7 / A2 +73,6, Sharpe 3,18, dd 86,9; C3 +112,6/+118,9; C4 N1+fu +204,3/+55,2; gain rests on 6 stops; freed slots 0. Verifier spawned. Then → owner decision (base change needs owner word).
 - 05.12 TK-870 MERGED (verifier PASS thr_9y2itj2t8m), tag. fu on master.
+- 05.12 TK-874 MERGED + verifier verdict (thr_gi5s8exk3a): passes rule, NOT robust (C1 w/o 6 stops A1 +9 / A2 −22,7; CI A2 [−28,7; +192,5]); L-718 amends L-717; base unchanged; hot-hour skip = forward-observation candidate (owner: shadow label on bot? asked). Active: TK-875 only.
