@@ -1,0 +1,120 @@
+ok W390: default tab = c5n
+ok tabs: c5n | k0n | b25 | base | d30 | q3
+ok c5n: tab label «База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–05.12 · 329»
+ok c5n: index lev 5
+ok c5n: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok c5n: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok c5n: totals headers
+ok c5n: rows 329 = index.json 329
+ok c5n: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok c5n: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok c5n: totals n 329, Σ +1107,90 = data 1107.90 = table 1107.85
+ok c5n: % margin +221,6 % = Σ / 500
+ok c5n: win rate 61 % · 201 из 329
+ok c5n: stops 19 · −688,94 $ = 19, -688.94 $
+ok c5n: Sharpe 3,92 = 3.924
+ok c5n: max drawdown −87,51 $ · 10,9 % = 87.51 $
+ok c5n: colours (bad rows 0)
+ok W390: no horizontal page overflow (0)
+c5n: 329 trades, Σ +1107,90, dd −87,51 $ · 10,9 %, 3,92
+ok c5n: chart files 329 of 329 consistent 
+ok c5n: tick files 329 of 329 exist 
+ok c5n: row 327 chart opens, tiles P&L / МПП / МПУ −31,73 $ / −0,11 $ / −32,25 $ = row −31,73 / −0,11 / −32,25
+ok c5n: fills sum -31.7314 = P&L −31,73 at lev 5
+ok c5n stop: row 327 chart opens, tiles P&L / МПП / МПУ −31,73 $ / −0,11 $ / −32,25 $ = row −31,73 / −0,11 / −32,25
+ok c5n stop: fills sum -31.7314 = P&L −31,73 at lev 5
+ok c5n: columns do not move when a row opens
+ok c5n: live-day trade 328 opens its chart
+ok c5n: live-day trade 329 opens its chart
+ok k0n (TK-887 snapshot): tab label «База + ночь · 2,5 % · плечо 5 · 01.01–05.12 · 401»
+ok k0n (TK-887 snapshot): index lev 5
+ok k0n (TK-887 snapshot): subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok k0n (TK-887 snapshot): columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok k0n (TK-887 snapshot): totals headers
+ok k0n (TK-887 snapshot): rows 401 = index.json 401
+ok k0n (TK-887 snapshot): every row $ = engine × 5, % = $ / 500 (bad 0)
+ok k0n (TK-887 snapshot): МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok k0n (TK-887 snapshot): totals n 401, Σ +817,82 = data 817.82 = table 817.79
+ok k0n (TK-887 snapshot): % margin +163,6 % = Σ / 500
+ok k0n (TK-887 snapshot): win rate 58 % · 231 из 401
+ok k0n (TK-887 snapshot): stops 29 · −1079,34 $ = 29, -1079.34 $
+ok k0n (TK-887 snapshot): Sharpe 2,69 = 2.687
+ok k0n (TK-887 snapshot): max drawdown −117,53 $ · 15,4 % = 117.53 $
+ok k0n (TK-887 snapshot): colours (bad rows 0)
+ok k0n unchanged: 401 trades, Σ +817,82
+ok k0n: row 399 chart opens, tiles P&L / МПП / МПУ −31,73 $ / −0,11 $ / −32,25 $ = row −31,73 / −0,11 / −32,25
+ok k0n: fills sum -31.7314 = P&L −31,73 at lev 5
+ok b25: tab label «База 2,5 % · плечо 5 · 01.01–05.12 · 438»
+ok b25: index lev 5
+ok b25: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok b25: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok b25: totals headers
+ok b25: rows 438 = index.json 438
+ok b25: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok b25: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok b25: totals n 438, Σ +759,91 = data 759.91 = table 759.89
+ok b25: % margin +152,0 % = Σ / 500
+ok b25: win rate 56 % · 246 из 438
+ok b25: stops 35 · −1277,08 $ = 35, -1277.08 $
+ok b25: Sharpe 2,36 = 2.360
+ok b25: max drawdown −112,32 $ · 15,3 % = 112.32 $
+ok b25: colours (bad rows 0)
+ok layout c5n = b25: columns c5n 111,47,31,72,70,8,58,28,27,72,58 | b25 111,47,31,72,70,8,58,28,27,72,58; totals c5n 0,0,0,0,0,0,0,0,0,0 | b25 0,0,0,0,0,0,0,0,0,0; table 316 | 316
+ok b25: row 436 chart opens, tiles P&L / МПП / МПУ −0,54 $ / +3,20 $ / −1,24 $ = row −0,54 / +3,20 / −1,24
+ok b25: fills sum -0.5439 = P&L −0,54 at lev 5
+ok base 4 %: tab label «База (бот) · 01.01–05.12 · 436»
+ok base 4 %: index lev (page) 3
+ok base 4 %: subtitle «шорт, база без выхода по времени · после комиссий · позиция 1 500 $ (маржа 500 $ × плечо 3) · время GMT+4 · кластеры найдены на этих данных»
+ok base 4 %: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok base 4 %: totals headers
+ok base 4 %: rows 436 = index.json 436
+ok base 4 %: every row $ = engine × 3, % = $ / 500 (bad 0)
+ok base 4 %: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok base 4 %: totals n 436, Σ +671,92 = data 671.92 = table 671.94
+ok base 4 %: % margin +134,4 % = Σ / 500
+ok base 4 %: win rate 59 % · 256 из 436
+ok base 4 %: stops 18 · −582,18 $ = 18, -582.18 $
+ok base 4 %: Sharpe 3,43 = 3.428
+ok base 4 %: max drawdown −66,48 $ · 9,4 % = 66.48 $
+ok base 4 %: colours (bad rows 0)
+ok base 4 %: row 434 chart opens, tiles P&L / МПП / МПУ +1,53 $ / +4,84 $ / −15,02 $ = row +1,53 / +4,84 / −15,02
+ok base 4 %: fills sum 1.5302 = P&L +1,53 at lev 3
+ok old run 25.09–24.11: pre-branch columns
+ok old run 25.09–24.11: row opens, fills = P&L at lev 3
+ok old run 01.07–30.09: row opens its chart
+ok back to c5n: Σ +1107,90 again
+ok equity: runs.json name «База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–05.12» ends on the last day 05.12
+ok equity: run hi 2026-12-05 covers the trade file (hi 2026-12-04, live 2026-12-05)
+ok equity: opens on c5n (first of runs.json, selected)
+ok equity: one line c5n on open
+ok equity: n 329 = trade file 329
+ok equity: Σ $ 1107.90 = trade file 1107.90
+ok equity: Σ % of margin 221.58 = 221.58
+ok equity: compounding 669.63 % = recount 669.63 %
+ok equity: dashed line ends at Σ 1107.90 $, solid (compounded) at 3348.14 $ (page 1107.90 / 3348.14)
+ok equity: right % axis present
+ok equity: subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 01.01–05.12.2026»
+ok W390: equity: no horizontal page overflow
+ok equity: pickers = runs.json (c5n k0n r2-L050 d60 fx300 fx300rk zs1zn1 fx300rk-jw33 r2-tk800)
+ok equity: c5n + r2-L050 on one chart (c5n, r2-L050)
+ok equity: two leverages → subtitle says position follows the line leverage
+ok equity: c5n alone: n 329 = 329, Σ 1107.90 = 1107.90 (lev 5)
+ok equity: c5n alone: subtitle position at lev 5
+ok equity: k0n alone: n 401 = 401, Σ 817.82 = 817.82 (lev 5)
+ok equity: k0n alone: subtitle position at lev 5
+ok equity: r2-L050 alone: n 89 = 89, Σ 203.14 = 203.14 (lev 3)
+ok equity: r2-L050 alone: subtitle position at lev 3
+ok equity: d60 alone: n 73 = 73, Σ 42.23 = 42.23 (lev 3)
+ok equity: d60 alone: subtitle position at lev 3
+ok equity: fx300 alone: n 18 = 18, Σ 61.72 = 61.72 (lev 3)
+ok equity: fx300 alone: subtitle position at lev 3
+ok equity: fx300rk alone: n 18 = 18, Σ 51.27 = 51.27 (lev 3)
+ok equity: fx300rk alone: subtitle position at lev 3
+ok equity: zs1zn1 alone: n 18 = 18, Σ -4.34 = -4.34 (lev 3)
+ok equity: zs1zn1 alone: subtitle position at lev 3
+ok equity: fx300rk-jw33 alone: n 19 = 19, Σ 31.28 = 31.28 (lev 3)
+ok equity: fx300rk-jw33 alone: subtitle position at lev 3
+ok equity: r2-tk800 alone: n 74 = 74, Σ 91.91 = 91.91 (lev 3)
+ok equity: r2-tk800 alone: subtitle position at lev 3
+ok no JS errors / failed requests / HTTP ≥ 400 
+W390: checks 118, fails 0
