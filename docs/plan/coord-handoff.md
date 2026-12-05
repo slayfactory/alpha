@@ -538,3 +538,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 OWNER «да мне нужна вся эта оптимизация» → brief-tk899-exec.md (repack phase A now, phase B after TK-897; deletions approved). Spawn when the TK-895 verifier frees a slot.
 - 06.12 TK-895 MERGED (PASS thr_xt5ah3t95s, card fixed), tag; TK-899 spawned thr_mef9d66fvg (repack A now, B after TK-897). Active: TK-897, TK-898, TK-899.
 - 06.12 TK-898 MERGED (plan: 293 GB dl, ~3,8 h, 90 GB resident; peak breaches guard at 137 free). Download task spawns after TK-899 phase A (space) — lever (a): no resident .b42 (TK-899 B2 merged cache replaces them); engine gate after TK-897.
+- 06.12 OWNER «сначала доделываем всю оптимизацию» → 2025 download only after TK-899 (A+B) merged; TK-899 told not to pause after A.
