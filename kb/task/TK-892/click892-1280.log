@@ -1,0 +1,90 @@
+ok runs.json = only c5n (c5n)
+ok «Сделки» tabs: ["База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–05.12 · 329"]
+ok «Сделки» rows = index 329
+ok «Сделки» stale hash #trades/b25 → still one tab
+ok «Эквити» picker: ["База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–05.12"]
+ok period pills: Весь год,Янв,Фев,Мар,Апр,Май,Июн,Июл,Авг,Сен,Окт,Ноя,Дек
+ok index n 329
+ok whole year (default): n 329 = 329
+ok whole year (default): Σ 1107.90 = 1107.90
+ok whole year (default): compounding 669.63 % = 669.63 %
+ok whole year (default): line ends 1107.90,3348.14
+ok whole year (default): stats line «сделок 329 Σ +1107,90 $ (+221,6 % маржи) Шарп 3,92 просадка 82,15 $ перехай 35 сут. прибыльных 201 · +10,38 $ убыточных 128 · −7,65 $ стопов 19 · −688,94 $»
+ok whole year (default): stops Σ = -688.94
+ok whole year (default): dd 82.15 gap 35 Sharpe 3.92 in the line
+ok whole year (default): no horizontal overflow
+ok March: n 24 = 24
+ok March: Σ 51.36 = 51.36
+ok March: compounding 10.18 % = 10.18 %
+ok March: line ends 51.36,50.90
+ok March: stats line «сделок 24 Σ +51,36 $ (+10,3 % маржи) Шарп 3,25 просадка 31,76 $ перехай 13 сут. прибыльных 13 · +7,68 $ убыточных 11 · −4,41 $ стопов 1 · −32,05 $»
+ok March: stops Σ = -32.05
+ok March: dd 31.76 gap 13 Sharpe 3.25 in the line
+ok March: no horizontal overflow
+ok hash #equity/c5n?m=03
+ok March pill selected
+ok March + April: n 56 = 56
+ok March + April: Σ 138.96 = 138.96
+ok March + April: compounding 28.58 % = 28.58 %
+ok March + April: line ends 138.96,142.92
+ok March + April: stats line «сделок 56 Σ +138,96 $ (+27,8 % маржи) Шарп 2,91 просадка 39,49 $ перехай 15 сут. прибыльных 34 · +9,16 $ убыточных 22 · −7,83 $ стопов 4 · −129,42 $»
+ok March + April: stops Σ = -129.42
+ok March + April: dd 39.49 gap 15 Sharpe 2.91 in the line
+ok March + April: no horizontal overflow
+ok hash #equity/c5n?m=03,04
+ok March + April + June (gap May): n 95 = 95
+ok March + April + June (gap May): Σ 210.46 = 210.46
+ok March + April + June (gap May): compounding 45.73 % = 45.73 %
+ok March + April + June (gap May): line ends 210.46,228.67
+ok March + April + June (gap May): stats line «сделок 95 Σ +210,46 $ (+42,1 % маржи) Шарп 2,83 просадка 65,02 $ перехай 17 сут. прибыльных 57 · +9,49 $ убыточных 38 · −8,69 $ стопов 8 · −256,70 $»
+ok March + April + June (gap May): stops Σ = -256.70
+ok March + April + June (gap May): dd 65.02 gap 17 Sharpe 2.83 in the line
+ok March + April + June (gap May): no horizontal overflow
+ok all months off = whole year: n 329 = 329
+ok all months off = whole year: Σ 1107.90 = 1107.90
+ok all months off = whole year: compounding 669.63 % = 669.63 %
+ok all months off = whole year: line ends 1107.90,3348.14
+ok all months off = whole year: stats line «сделок 329 Σ +1107,90 $ (+221,6 % маржи) Шарп 3,92 просадка 82,15 $ перехай 35 сут. прибыльных 201 · +10,38 $ убыточных 128 · −7,65 $ стопов 19 · −688,94 $»
+ok all months off = whole year: stops Σ = -688.94
+ok all months off = whole year: dd 82.15 gap 35 Sharpe 3.92 in the line
+ok all months off = whole year: no horizontal overflow
+ok hash clean #equity/c5n
+ok period 27.02–02.04: n 30 = 30
+ok period 27.02–02.04: Σ 11.44 = 11.44
+ok period 27.02–02.04: compounding 0.01 % = 0.01 %
+ok period 27.02–02.04: line ends 11.44,0.05
+ok period 27.02–02.04: stats line «сделок 30 Σ +11,44 $ (+2,3 % маржи) Шарп 0,35 просадка 82,15 $ перехай 35 сут. прибыльных 16 · +9,07 $ убыточных 14 · −9,55 $ стопов 2 · −108,27 $»
+ok period 27.02–02.04: stops Σ = -108.27
+ok period 27.02–02.04: dd 82.15 gap 35 Sharpe 0.35 in the line
+ok period 27.02–02.04: no horizontal overflow
+ok hash #equity/c5n?from=2026-02-27&to=2026-04-02
+ok subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 27.02–02.04.2026»
+ok months cleared while a period is set
+ok link ?from&to reopens: n 30 = 30
+ok link ?from&to reopens: Σ 11.44 = 11.44
+ok link ?from&to reopens: compounding 0.01 % = 0.01 %
+ok link ?from&to reopens: line ends 11.44,0.05
+ok link ?from&to reopens: stats line «сделок 30 Σ +11,44 $ (+2,3 % маржи) Шарп 0,35 просадка 82,15 $ перехай 35 сут. прибыльных 16 · +9,07 $ убыточных 14 · −9,55 $ стопов 2 · −108,27 $»
+ok link ?from&to reopens: stops Σ = -108.27
+ok link ?from&to reopens: dd 82.15 gap 35 Sharpe 0.35 in the line
+ok link ?from&to reopens: no horizontal overflow
+ok link ?m=03,04 reopens: n 56 = 56
+ok link ?m=03,04 reopens: Σ 138.96 = 138.96
+ok link ?m=03,04 reopens: compounding 28.58 % = 28.58 %
+ok link ?m=03,04 reopens: line ends 138.96,142.92
+ok link ?m=03,04 reopens: stats line «сделок 56 Σ +138,96 $ (+27,8 % маржи) Шарп 2,91 просадка 39,49 $ перехай 15 сут. прибыльных 34 · +9,16 $ убыточных 22 · −7,83 $ стопов 4 · −129,42 $»
+ok link ?m=03,04 reopens: stops Σ = -129.42
+ok link ?m=03,04 reopens: dd 39.49 gap 15 Sharpe 2.91 in the line
+ok link ?m=03,04 reopens: no horizontal overflow
+ok «Весь год» = current numbers: n 329 = 329
+ok «Весь год» = current numbers: Σ 1107.90 = 1107.90
+ok «Весь год» = current numbers: compounding 669.63 % = 669.63 %
+ok «Весь год» = current numbers: line ends 1107.90,3348.14
+ok «Весь год» = current numbers: stats line «сделок 329 Σ +1107,90 $ (+221,6 % маржи) Шарп 3,92 просадка 82,15 $ перехай 35 сут. прибыльных 201 · +10,38 $ убыточных 128 · −7,65 $ стопов 19 · −688,94 $»
+ok «Весь год» = current numbers: stops Σ = -688.94
+ok «Весь год» = current numbers: dd 82.15 gap 35 Sharpe 3.92 in the line
+ok «Весь год» = current numbers: no horizontal overflow
+ok whole year Σ 1107.90 n 329 (329 / +1 107,90 at the brief)
+Dec stats: сделок 7 Σ −14,50 $ (−2,9 % маржи) Шарп −18,42 просадка 14,50 $ перехай 5 сут. прибыльных 1 · +25,86 $ убыточных 6 · −6,73 $ стопов 1 · −31,73 $
+ok no JS errors / failed requests ()
+88 / 88 ok, 0 fail
