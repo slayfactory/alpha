@@ -502,3 +502,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 06.12 TK-892 MERGED (PASS thr_7fcptwpxpf), tag. Open owner Q: S1 ×1,5 + w2 30 + repeat coin ×1,5 into bot. No active children. Nit: #ctor overflow at 390 (old).
 - 06.12 Owner «есть еще что тестировать?» → TK-893 spawned: re-run TK-886 passers on K5N (В-257) + stack S1 + w2 30 + R30 with monthly.
 - 06.12 OWNER «сюда же бери в эту итерацию плавающий стоп» → added to TK-893 (add-tk893.md: NATR stop sl, trailing before take 1, lot-2 stop; cap 3 %/lot).
+- 06.12 OWNER «и наверно пришло время перезамерить открытый интерес» → TK-894 spawned (OI full-year data fill + measure on K5N, prereg).
