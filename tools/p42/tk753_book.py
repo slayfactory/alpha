@@ -312,6 +312,7 @@ def need(t, path, force):
     head = open(path, 'rb').read(200).decode('utf-8', 'replace')
     if '"live":1' in head and all(archive_has(t['sym'], d) for d in {day_of(t['lo']), day_of(t['hi'])}): return t
     if w[0] <= t['lo'] and w[1] >= t['hi']: return None
+    if '"live":1' in head and w[0] <= t['lo'] and t['hi'] > time.time() * 1000 - 60_000: return None      # a running window is capped at «now» and rebuilt once, when it is complete
     return dict(t, lo=min(t['lo'], w[0]), hi=max(t['hi'], w[1]))
 
 
