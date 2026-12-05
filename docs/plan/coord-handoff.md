@@ -461,3 +461,10 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-881 DONE @ a34d82949 (PS-1170, L-723…727): S1 3-day rise ×1,5 passes on base (+188,8/+76,2) and on hot-hour K5 (+171,6/+89,6), stop −47 $; S2 fails on K5 (dd); S3 passes K5 but = random sizing. Derived from TK-878 files, no engine run. Verifier spawned.
 - 05.12 TK-881 MERGED (PASS thr_dytge7athj). Candidates for owner: (1) hot hour all coins TK-878, (2) + 3-day rise ×1,5 TK-881 S1, (3) e 0,25 TK-879.
 - 05.12 19:35 TK-882 (no-touch timer + repeat coins sizing) and TK-883 (hot-hour live counter vs archive, prep for bot switch, no bot change) spawned. Owner decision pending: hot hour + 3-day rise ×1,5 into fwd bot.
+
+## 05.12 ~20:00 — HANDOFF at 260k (coordinator /clear) — READ THIS BLOCK FIRST
+Base unchanged (В-254 + В-255, 436 tr, +763 $). Plan H1–H13 done; devaluation audits TK-876/877a/877b/880a/880b done (reports in thread storage). Owner rules added 05.12 (memory): no-stop-devaluation, good-facts-not-guilty, nitpick = substance + curiosity (audit-nitpick-everything clarification). Owner wants SHORT answers.
+CANDIDATES for the fwd bot (owner decision pending, asked several times): (1) overheated-coin skip TK-878 (n60 ≥ 1,25 × nc24/24, all coins, fu): +1 087,8 $, stops 24/35, merged; (2) 3-day rise 13,5–33,8 % ×1,5 TK-881 S1: on K5 +171,6/+89,6, merged; (3) e 0,25 TK-879 (A2 = July only); (4) repeat coin ×1,5 TK-882 (passes on K0, fails dd on K5) — verifier `thr_5wx8hs24ea` running (check overlap with 3-day rise) → merge.
+Night 00–04 GMT+4: NOT removed (owner asked «4 часа ночных убираем нет?» → answered: no; skip = +58 $/yr, A1 +101 / A2 −48 (ESPORTS +82,5), on top of overheated ≈ +23 $). Clock-hour skip ≠ «hot hour» (owner confused; call it «перегретая монета»).
+Running: TK-883 `thr_tf2xkgvw6w` — live 60-min counter vs archive (prep for bot switch, no bot change). Timer `tu` dead (TK-882).
+NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, switch fwd bot to overheated skip (+ S1 if owner), keep old base tab.
