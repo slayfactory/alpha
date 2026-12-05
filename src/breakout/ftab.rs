@@ -5,9 +5,38 @@
 //! вариантах (`fa`); остальные пропускаются без разбора. Фильтр работает над списком сигналов фазы 1, ДО портфеля: порядок сигналов не
 //! меняется, отброшенный кандидат не занимает слот, не расходует уровень и не запускает паузы.
 
-use super::tick::TSig;
+use super::data::Sym;
+use super::tick::{TSig, Tick, TradeSrc, DAY_MS};
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
+
+/// TK-883: the special value of `--ftab` — the column `h3` (hot last hour, TK-874 / TK-878) is computed by the engine itself from its trade source for every signal of phase 1 instead of being read from a CSV.
+pub const LIVE_HOT: &str = "@hot";
+/// TK-878 (H3, threshold fixed by TK-874): skip a candidate if the prints of the last 60 min >= `HOT_N` x (prints of the last 24 h / 24).
+pub const HOT_N: f64 = 1.25;
+const HOUR_MS: u32 = 3_600_000;
+
+/// TK-883: prints of a coin strictly before the millisecond `off` of the day `cur` (`prev` — the previous day, `None` — no file: only the current day is counted), as the TK-874 tape feature
+/// (`tools/p42/tk874/ftab_h.py::feats`: prints with `t < sig`, windows `[sig − 60 min, sig)` and `[sig − 24 h, sig)`): `(n60, nc24)`. Both days are sorted by time.
+pub fn hot_counts(prev: Option<&[Tick]>, cur: &[Tick], off: u32) -> (u64, u64) {
+    let day = DAY_MS as u32;
+    let e = cur.partition_point(|x| x.off() < off);
+    let tail = |from: u32| prev.map_or(0, |p| p.len() - p.partition_point(|x| x.off() < from));
+    let n60 = if off >= HOUR_MS {
+        e - cur.partition_point(|x| x.off() < off - HOUR_MS)
+    } else {
+        e + tail(day - (HOUR_MS - off))
+    };
+    (n60 as u64, (e + tail(off)) as u64)
+}
+
+/// TK-883: the value of the column `h3`: 1 — hot (skip), 0 — not; NaN (the candidate passes) — no print in the 24 h before the signal. The same float operations as `ftab_h.py` (`n60 / (n24 / 24)`).
+pub fn hot_h3(n60: u64, nc24: u64) -> f64 {
+    if nc24 == 0 {
+        return f64::NAN;
+    }
+    f64::from(u8::from(n60 as f64 / (nc24 as f64 / 24.0) >= HOT_N))
+}
 
 /// Значения выбранных признаков по ключам кандидатов: хеш строится один раз, поиск на сигнал — один запрос без аллокаций.
 pub struct FeatTab {
@@ -94,6 +123,36 @@ impl FeatTab {
             keys.insert((si, ms), row);
         }
         Ok(FeatTab { keys, cols })
+    }
+
+    /// TK-883 (`--ftab @hot`): the table of the live columns `h3`, `n60`, `nc24` over the signals of phase 1 (every key `(sym, ms)` once) — from the engine's own trade source, the same days the signals were found on.
+    /// A coin-day without a file gives NaN (the candidate passes, `no_value`). Phase 1 is done, not the hot path.
+    pub fn live_hot(sigs: &[Vec<TSig>], syms: &[Sym], src: &dyn TradeSrc) -> FeatTab {
+        let mut keys: HashMap<(u16, i64), u32> = HashMap::new();
+        let mut cols: Vec<(String, Vec<f64>)> = ["h3", "n60", "nc24"]
+            .iter()
+            .map(|c| ((*c).to_string(), Vec::new()))
+            .collect();
+        for sg in sigs.iter().flatten() {
+            if keys.contains_key(&(sg.sym, sg.ms)) {
+                continue;
+            }
+            let (name, day) = (&syms[usize::from(sg.sym)].name, usize::from(sg.day));
+            let off = (sg.ms - i64::from(sg.day) * DAY_MS) as u32;
+            let v = src.day(name, day).map(|cur| {
+                let prev = day.checked_sub(1).and_then(|d| src.day(name, d));
+                hot_counts(prev.as_ref().map(|p| p.as_slice()), &cur, off)
+            });
+            let (h3, n60, nc24) = match v {
+                Some((a, b)) => (hot_h3(a, b), a as f64, b as f64),
+                None => (f64::NAN, f64::NAN, f64::NAN),
+            };
+            keys.insert((sg.sym, sg.ms), cols[0].1.len() as u32);
+            cols[0].1.push(h3);
+            cols[1].1.push(n60);
+            cols[2].1.push(nc24);
+        }
+        FeatTab { keys, cols }
     }
 
     /// Номер столбца-признака.

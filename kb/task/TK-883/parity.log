@@ -1,0 +1,16 @@
+2026-12-05T16:27:31Z n1 tab: 24 s, 12 trades
+2026-12-05T16:27:50Z n1 hot: 19 s, 12 trades
+2026-12-05T16:27:50Z n1 GATE-A new binary + table == TK-878 c5: byte-equal
+2026-12-05T16:27:50Z n1 GATE-B live h3 == table h3: short-trades byte-equal
+live rows 35, table rows 35, only in live 0, only in table 0, differing cells 0
+2026-12-05T16:28:04Z wc tab: 14 s, 57 trades
+2026-12-05T16:28:13Z wc hot: 9 s, 57 trades
+2026-12-05T16:28:13Z wc GATE-A new binary + table == TK-878 c5: byte-equal
+2026-12-05T16:28:13Z wc GATE-B live h3 == table h3: short-trades byte-equal
+live rows 170, table rows 170, only in live 0, only in table 0, differing cells 0
+2026-12-05T16:30:21Z fwd dump+ftab+h3: 128 s
+2026-12-05T16:30:49Z fwd tab: 28 s, 18 trades
+2026-12-05T16:31:16Z fwd hot: 27 s, 18 trades
+2026-12-05T16:31:16Z fwd GATE-B live h3 == table h3: short-trades byte-equal
+live rows 59, table rows 59, only in live 0, only in table 0, differing cells 0
+2026-12-05T16:31:16Z done
