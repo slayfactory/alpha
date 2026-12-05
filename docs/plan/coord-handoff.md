@@ -504,3 +504,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 06.12 OWNER «сюда же бери в эту итерацию плавающий стоп» → added to TK-893 (add-tk893.md: NATR stop sl, trailing before take 1, lot-2 stop; cap 3 %/lot).
 - 06.12 OWNER «и наверно пришло время перезамерить открытый интерес» → TK-894 spawned (OI full-year data fill + measure on K5N, prereg).
 - 06.12 ~01:58 OWNER «останови коллектор для всего кроме бинанса» → stopped collect-bingx, collect-gate, collect-okx, soak-bybit (transient units); restart cmds srv /data/collect/stopped-20261206.txt. Binance collector + upload timers running. srv disk 8,2 GB free.
+- 06.12 OWNER «данные всех бирж кроме бинанса можно удалять» + «записанный коллектором бинанс тоже можно удалять» → TK-895 (delete collector data srv+box, keep bot live-day window; other non-collector data listed only).
