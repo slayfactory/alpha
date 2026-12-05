@@ -8,7 +8,7 @@ import datetime
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from position import SCALE  # noqa: E402
 
 TZ = datetime.timezone(datetime.timedelta(hours=4))
