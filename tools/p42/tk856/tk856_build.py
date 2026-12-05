@@ -298,7 +298,7 @@ def main(root, D, page):
         v = max(v, int(os.path.getmtime(f"{root}/live/short-trades.csv")))
     index = dict(v=v, feats=[], kinds=KIND_RU, periods={PER: PNAME}, k=0, silhouette=None, clusters=[], lo="2026-01-01", hi=D, live_hi=live_hi,
                  live_ms=int(os.path.getmtime(f"{root}/live/short-trades.csv") * 1000) if live_hi else None,
-                 note="база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс%s), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803" % (f", стоп {STOP.replace('.', ',')} %" if STOP else ""),
+                 note=os.environ.get("TK_NOTE") or "база бота (f190: ключи R2 L-567 + nc24=190000, граф 0221, 4 мс%s), Binance; 01.01–24.11 — окна TK-847, 25.11 — окно вперёд TK-803" % (f", стоп {STOP.replace('.', ',')} %" if STOP else ""),      # TK-887: TK_NOTE — своя подпись прогона
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots"], trades=trades)
     pp = json.load(open(os.path.join(page, "data", "trades", "index.json")))      # position numbers of the page (В-238) — as the other periods
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})

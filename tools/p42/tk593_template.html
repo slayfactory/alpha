@@ -340,7 +340,7 @@ async function renderEquity() {
   }));
   if (seq !== RUN.seq) return;
   RUN.list = list; ST.runs = pick.filter(t => RUN.data[t]);
-  const sub = document.getElementById('eq-sub'), base = 'после комиссий, без фандинга · ' + POS.label + ' · компаундинг 100 % от ' + POS.margin + ' $ (пунктир — без реинвеста)';
+  const sub = document.getElementById('eq-sub'), levs = [...new Set(ST.runs.map(t => RUN.data[t].lev || POS.lev))], base = 'после комиссий, без фандинга · ' + (levs.length > 1 ? 'позиция — по плечу линии (в названии)' : posLabel(levs[0] || POS.lev)) + ' · компаундинг 100 % от ' + POS.margin + ' $ (пунктир — без реинвеста)';
   if (!ST.runs.length) { view.replaceChildren(h('div', {class: 'fan-msg'}, list.length ? 'прогон не загрузился' : 'нет прогонов')); sub.textContent = base; return; }
   const width = Math.max(300, Math.floor(view.clientWidth - (view.clientWidth < 520 ? 22 : 42)));
   view.replaceChildren(runsView(width));
@@ -499,7 +499,9 @@ async function renderConfig() {
 // Метрики — как tk684_metrics.py: суточный ряд Σ $ по дню ВХОДА за все сутки окна (r.days), Шарп годовой, просадка от пика накопленного, % — от маржи, перехай — сутки между новыми максимумами (с хвостом), R:R — средний выигрыш ÷ |средний проигрыш|.
 // В-238: $ — на позицию 1 500 $ ($ движка × POS.scale при загрузке, runScale), % — от маржи 500 $; компаундинг 100 % (п. 39): счёт_0 = маржа, счёт_{d+1} = счёт_d × (1 + P&L суток / маржа), сделка суток d — × счёт_d / маржа.
 const MARGIN = POS.margin, DAYMS = 86400e3;
-function runScale(r) { r.v = r.v.map(x => x * POS.scale); r.sum *= POS.scale; return r; }
+// TK-887: прогон со своим плечом (поле lev в runs/<tag>.json, «База + ночь · 2,5 % · плечо 5») — $ позиции = $ движка × маржа × lev / номинал; прогоны без lev — как были (POS.scale)
+function runScale(r) { const k = r.lev ? r.lev / POS.lev : 1; r.v = r.v.map(x => x * POS.scale * k); r.sum *= POS.scale * k; return r; }
+const posLabel = lev => lev === POS.lev ? POS.label : `позиция ${String(Math.round(POS.margin * lev)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} $ (маржа ${POS.margin} $ × плечо ${lev})`;
 function runComp(r) {      // множитель сделки по суткам входа и итог компаундинга
   const S = new Array(r.days).fill(0), k = []; let acc = MARGIN;
   r.d.forEach((d, i) => { S[d] += r.v[i]; });
