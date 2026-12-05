@@ -568,7 +568,7 @@ function eqSelLine(l, named) {
   if (r.empty) return h('div', {class: 'vr-sel', 'data-selstats': l.k}, [h('span', {}, (named ? l.name + ': ' : '') + 'в выбранном периоде сделок нет')]);
   return h('div', {class: 'vr-sel', 'data-selstats': l.k}, [...(named ? [h('span', {}, [h('b', {}, l.name)])] : []),
     m('сделок', ints(st.n)), m('Σ', money(st.sum) + ' $ (' + num(st.sump, 1, true) + ' % маржи)'), m('Шарп', st.sharpe == null ? '—' : num(st.sharpe, 2)), m('просадка', num(st.dd, 2) + ' $'), m('перехай', st.gap + ' сут.'),
-    m('прибыльных', w.length + ' · ' + (w.length ? '+' + money(s(w) / w.length) : '—') + ' $'), m('убыточных', lo.length + ' · ' + (lo.length ? money(s(lo) / lo.length) : '—') + ' $'),
+    m('прибыльных', w.length + ' · ' + (w.length ? money(s(w) / w.length) : '—') + ' $'), m('убыточных', lo.length + ' · ' + (lo.length ? money(s(lo) / lo.length) : '—') + ' $'),
     m('стопов', sg ? sg.length + ' · ' + money(s(sg)) + ' $' : '—')]);
 }
 function runLines() {
