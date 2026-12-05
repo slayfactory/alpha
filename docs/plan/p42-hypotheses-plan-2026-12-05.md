@@ -38,7 +38,7 @@ Already tried and dead (do not repeat): trail variants W3/S1/C14, take-ladder T1
 
 ## Waves (≤ 3 children at once; executor Sonnet xhigh, verifier/critic Opus medium; causes first, prereg before any run, A1 = 01.01–30.06 / A2 = 01.07–24.11 both-halves rule as in PS-1160)
 
-- **Wave 1 (launched 05.12 06:37; H3 + H13 CLOSED «no» — TK-871 merged: no-progress exit −550 $ best, losses on a coin random p 0,48):** (H13 serial-dependence check is cheap — fold it into executor 2 together with H3, both are dissections on the 436 trades)
+- **Wave 1 (H1 CLOSED «no» TK-870: maker exit −31…−4 $; H4 fu MERGED; launched 05.12 06:37; H3 + H13 CLOSED «no» — TK-871 merged: no-progress exit −550 $ best, losses on a coin random p 0,48):** (H13 serial-dependence check is cheap — fold it into executor 2 together with H3, both are dissections on the 436 trades)
   1. H1 + H4 — one engine executor: key «rt by maker limit at L» and key «skip consumes the setup», tests, `vps-check all`; then prereg + one batch for H1 (H4 is infrastructure: gate = old skip cells reproduce minus the re-entries).
   2. H3 — tape dissection «сразу в плюс»: МПП/МПУ in the first 5 / 10 / 30 / 60 s for winners / losers / stops (436 trades, tick store), then ≤ 4 cells.
   3. H2 — TK-849 phase 2 (5 cells, prereg, one batch).
