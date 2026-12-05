@@ -1,0 +1,73 @@
+items matched to the 436 trades: 436 of 436
+paths 100 of 436
+paths 200 of 436
+paths 300 of 436
+paths 400 of 436
+paths done; path end vs gross: max |dev| 5.00e-07, bad 0, empty/missing-day paths 0 []
+per-second sample: 263 trades < 120 s with BTC/ETH ticks, 5 without
+trade-minute observations: 3204 trades 436 sum dv 1284.14 (page Σ gross×5 differs from net by fees)
+                                                                             sample asset  lag       n  pearson  spearman    beta   p_p   p_lo   p_hi   s_lo   s_hi
+0                                      A portfolio: minutes with >= 1 open position   BTC   -5    3197    0.001    -0.010   0.116 0.933 -0.024  0.033 -0.047  0.032
+1   B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   BTC   -5    3204    0.002    -0.011   0.130 0.922 -0.032  0.033 -0.054  0.028
+2                                        B2 panel without the entry minute (k >= 1)   BTC   -5    2768   -0.010    -0.018  -0.661 0.583 -0.053  0.027 -0.061  0.025
+3                  C portfolio: all calendar minutes first→last trade (0 when flat)   BTC   -5  486463   -0.000    -0.001  -0.002 0.887    NaN    NaN    NaN    NaN
+4                                      A portfolio: minutes with >= 1 open position   BTC   -1    3197    0.028    -0.001   2.075 0.120 -0.028  0.071 -0.027  0.026
+5   B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   BTC   -1    3204    0.028    -0.002   2.031 0.119 -0.030  0.074 -0.032  0.029
+6                                        B2 panel without the entry minute (k >= 1)   BTC   -1    2768    0.034    -0.007   2.144 0.070 -0.035  0.098 -0.039  0.025
+7                  C portfolio: all calendar minutes first→last trade (0 when flat)   BTC   -1  486463    0.003     0.000   0.024 0.054    NaN    NaN    NaN    NaN
+8                                      A portfolio: minutes with >= 1 open position   BTC    0    3197   -0.151    -0.156 -10.144 0.000 -0.229 -0.061 -0.227 -0.085
+9   B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   BTC    0    3204   -0.142    -0.155  -8.917 0.000 -0.222 -0.063 -0.230 -0.086
+10                                       B2 panel without the entry minute (k >= 1)   BTC    0    2768   -0.210    -0.171 -12.981 0.000 -0.297 -0.120 -0.255 -0.102
+11                 C portfolio: all calendar minutes first→last trade (0 when flat)   BTC    0  486463   -0.020    -0.011  -0.176 0.000    NaN    NaN    NaN    NaN
+12                                     A portfolio: minutes with >= 1 open position   BTC    1    3197    0.032     0.015   2.152 0.068 -0.002  0.075 -0.015  0.048
+13  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   BTC    1    3204    0.029     0.015   1.787 0.095 -0.006  0.071 -0.016  0.049
+14                                       B2 panel without the entry minute (k >= 1)   BTC    1    2768    0.056     0.026   3.505 0.003  0.016  0.098 -0.008  0.062
+15                 C portfolio: all calendar minutes first→last trade (0 when flat)   BTC    1  486463    0.004     0.002   0.034 0.006    NaN    NaN    NaN    NaN
+16                                     A portfolio: minutes with >= 1 open position   BTC    5    3197   -0.001     0.012  -0.093 0.944 -0.046  0.045 -0.023  0.044
+17  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   BTC    5    3204   -0.001     0.011  -0.072 0.955 -0.055  0.048 -0.019  0.042
+18                                       B2 panel without the entry minute (k >= 1)   BTC    5    2768    0.004    -0.000   0.255 0.829 -0.059  0.063 -0.038  0.042
+19                 C portfolio: all calendar minutes first→last trade (0 when flat)   BTC    5  486463   -0.000     0.001  -0.003 0.784    NaN    NaN    NaN    NaN
+20                                                   B-k panel k = 0 (entry minute)   BTC    0     436   -0.023    -0.081  -1.457 0.637 -0.102  0.019 -0.170  0.012
+21                                                                  B-k panel k = 1   BTC    0     246   -0.060    -0.026  -5.830 0.351 -0.225  0.104 -0.146  0.095
+22                                                               B-k panel k = 2..4   BTC    0     477   -0.114    -0.080  -9.504 0.012 -0.192 -0.024 -0.158  0.008
+23                                                              B-k panel k = 5..14   BTC    0     833   -0.226    -0.168 -12.374 0.000 -0.313 -0.143 -0.250 -0.098
+24                                                                B-k panel k >= 15   BTC    0    1212   -0.353    -0.255 -16.356 0.000 -0.514 -0.176 -0.403 -0.123
+25                                     A portfolio: minutes with >= 1 open position   ETH   -5    3197   -0.011    -0.006  -0.719 0.544 -0.041  0.022 -0.043  0.031
+26  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   ETH   -5    3204   -0.011    -0.007  -0.711 0.544 -0.044  0.020 -0.049  0.031
+27                                       B2 panel without the entry minute (k >= 1)   ETH   -5    2768   -0.021    -0.009  -1.138 0.277 -0.055  0.022 -0.059  0.035
+28                 C portfolio: all calendar minutes first→last trade (0 when flat)   ETH   -5  486463   -0.001    -0.000  -0.009 0.350    NaN    NaN    NaN    NaN
+29                                     A portfolio: minutes with >= 1 open position   ETH   -1    3197    0.024     0.026   1.504 0.181 -0.031  0.064 -0.002  0.052
+30  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   ETH   -1    3204    0.024     0.024   1.505 0.177 -0.019  0.070 -0.004  0.054
+31                                       B2 panel without the entry minute (k >= 1)   ETH   -1    2768    0.029     0.029   1.552 0.124 -0.022  0.075  0.000  0.059
+32                 C portfolio: all calendar minutes first→last trade (0 when flat)   ETH   -1  486463    0.002     0.002   0.015 0.127    NaN    NaN    NaN    NaN
+33                                     A portfolio: minutes with >= 1 open position   ETH    0    3197   -0.136    -0.163  -6.605 0.000 -0.237 -0.059 -0.241 -0.097
+34  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   ETH    0    3204   -0.121    -0.163  -5.176 0.000 -0.204 -0.054 -0.230 -0.096
+35                                       B2 panel without the entry minute (k >= 1)   ETH    0    2768   -0.227    -0.185 -12.139 0.000 -0.324 -0.126 -0.277 -0.108
+36                 C portfolio: all calendar minutes first→last trade (0 when flat)   ETH    0  486463   -0.019    -0.011  -0.130 0.000    NaN    NaN    NaN    NaN
+37                                     A portfolio: minutes with >= 1 open position   ETH    1    3197    0.017     0.016   0.783 0.326 -0.007  0.061 -0.010  0.046
+38  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   ETH    1    3204    0.014     0.016   0.538 0.418 -0.007  0.046 -0.012  0.047
+39                                       B2 panel without the entry minute (k >= 1)   ETH    1    2768    0.044     0.021   2.339 0.021  0.004  0.083 -0.012  0.056
+40                 C portfolio: all calendar minutes first→last trade (0 when flat)   ETH    1  486463    0.002     0.001   0.016 0.089    NaN    NaN    NaN    NaN
+41                                     A portfolio: minutes with >= 1 open position   ETH    5    3197   -0.014    -0.002  -0.831 0.434 -0.043  0.013 -0.036  0.032
+42  B trade-minute panel (all minutes of the 436 trades, k = minute − entry minute)   ETH    5    3204   -0.013    -0.003  -0.781 0.450 -0.053  0.020 -0.037  0.035
+43                                       B2 panel without the entry minute (k >= 1)   ETH    5    2768   -0.004    -0.005  -0.213 0.824 -0.046  0.032 -0.038  0.041
+44                 C portfolio: all calendar minutes first→last trade (0 when flat)   ETH    5  486463   -0.002    -0.000  -0.012 0.229    NaN    NaN    NaN    NaN
+45                                                   B-k panel k = 0 (entry minute)   ETH    0     436   -0.011    -0.062  -0.367 0.823 -0.062  0.022 -0.149  0.035
+46                                                                  B-k panel k = 1   ETH    0     246   -0.132    -0.106 -11.859 0.038 -0.228 -0.045 -0.231  0.031
+47                                                               B-k panel k = 2..4   ETH    0     477   -0.103    -0.118  -7.255 0.025 -0.191 -0.011 -0.206 -0.029
+48                                                              B-k panel k = 5..14   ETH    0     833   -0.233    -0.175 -11.125 0.000 -0.333 -0.127 -0.248 -0.087
+49                                                                B-k panel k >= 15   ETH    0    1212   -0.376    -0.247 -14.794 0.000 -0.541 -0.207 -0.404 -0.102
+50                                          D per-second, trades shorter than 120 s   BTC   -5    6271    0.014    -0.011   3.220 0.282 -0.003  0.032 -0.035  0.013
+51                                          D per-second, trades shorter than 120 s   BTC   -1    6271   -0.001    -0.003  -0.333 0.912 -0.022  0.016 -0.026  0.022
+52                                          D per-second, trades shorter than 120 s   BTC    0    6271   -0.041    -0.089  -9.698 0.001 -0.069 -0.015 -0.143 -0.041
+53                                          D per-second, trades shorter than 120 s   BTC    1    6271   -0.002    -0.024  -0.386 0.894 -0.013  0.011 -0.047 -0.005
+54                                          D per-second, trades shorter than 120 s   BTC    5    6271   -0.003     0.006  -0.597 0.817 -0.016  0.013 -0.023  0.033
+55                     D info: share of seconds with ΔP&L ≠ 0 / with BTC return ≠ 0   BTC    0    6271    0.807     0.642     NaN   NaN    NaN    NaN    NaN    NaN
+56                                        D2 per-second, only seconds with ΔP&L ≠ 0   BTC    0    5059   -0.043    -0.090 -10.325 0.002 -0.072 -0.016 -0.146 -0.045
+57                                          D per-second, trades shorter than 120 s   ETH   -5    6271    0.006    -0.005   0.800 0.658 -0.010  0.018 -0.035  0.022
+58                                          D per-second, trades shorter than 120 s   ETH   -1    6271   -0.002    -0.021  -0.288 0.880 -0.021  0.016 -0.042  0.001
+59                                          D per-second, trades shorter than 120 s   ETH    0    6271   -0.048    -0.085  -7.558 0.000 -0.076 -0.025 -0.144 -0.036
+60                                          D per-second, trades shorter than 120 s   ETH    1    6271    0.003    -0.025   0.499 0.797 -0.011  0.023 -0.047 -0.002
+61                                          D per-second, trades shorter than 120 s   ETH    5    6271    0.010     0.019   1.533 0.412  0.000  0.022 -0.005  0.041
+62                     D info: share of seconds with ΔP&L ≠ 0 / with ETH return ≠ 0   ETH    0    6271    0.807     0.678     NaN   NaN    NaN    NaN    NaN    NaN
+63                                        D2 per-second, only seconds with ΔP&L ≠ 0   ETH    0    5059   -0.049    -0.085  -7.966 0.000 -0.079 -0.023 -0.140 -0.032

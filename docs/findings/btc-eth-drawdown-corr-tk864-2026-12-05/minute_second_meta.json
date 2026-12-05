@@ -1,0 +1,12 @@
+{
+ "trials": 64,
+ "trade_minute_obs": 3204,
+ "portfolio_open_minutes": 3197,
+ "all_minutes": 486463,
+ "sec_obs": 6271,
+ "sec_trades": 263,
+ "sec_trades_no_btc_ticks": 5,
+ "path_gross_max_dev": 4.996239333365793e-07,
+ "bad_paths": [],
+ "empty_paths": []
+}
