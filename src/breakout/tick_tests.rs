@@ -2370,7 +2370,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
 
 // ───────────────────────── §13.21: NATR stop (`sn/sg/sb/sr/sd`), take step (`tj`), feature filter (`fa/fo/fv`) ─────────────────────────
 
-use super::ftab::{filter_sigs, FeatTab};
+use super::ftab::{filter_sigs, hot_counts, hot_h3, skip_set, FeatTab};
 
 /// Distance of the NATR stop without the multiplier `g`: `|e|·NATR·k0` (engine formula, price ×1e8).
 fn natr_d(e: i64, natr: i64, k0_m: i64) -> i64 {
@@ -6771,3 +6771,100 @@ mod tk855_tests;
 mod tk865_tests;
 // TK-870: `fu` (a dropped candidate uses up its level) and `rm`/`rx` (maker return exit)
 mod tk870_tests;
+
+// TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
+
+fn hk(offs: &[u32]) -> Vec<Tick> {
+    offs.iter()
+        .map(|&o| Tick::new(px(100.0), o, false))
+        .collect()
+}
+
+#[test]
+fn hot_counts_windows_are_strictly_before_the_signal_and_cross_midnight() {
+    const H: u32 = 3_600_000;
+    const D: u32 = 86_400_000;
+    // signal at 00:30: the 60 min window starts at 23:30 of the previous day (the print exactly there counts), the 24 h window — from 00:30 of the previous day
+    let prev = hk(&[D - 2 * H, D - H + 1_800_000, D - 1]);
+    let cur = hk(&[10, 1_000_000, 1_800_000, 1_800_000, 1_800_001]);
+    assert_eq!(hot_counts(Some(&prev), &cur, 1_800_000), (4, 5));
+    // the prints AT the signal millisecond are not counted; no previous day file: the current day only
+    assert_eq!(hot_counts(None, &cur, 1_800_000), (2, 2));
+    // late in the day the previous day enters the 24 h window only, from the same time of its day
+    let off = 5 * H;
+    let cur = hk(&[H, 4 * H + 1, 5 * H - 1, 5 * H]);
+    let prev = hk(&[off - 1, off, off + 7]);
+    assert_eq!(hot_counts(Some(&prev), &cur, off), (2, 5));
+}
+
+#[test]
+fn hot_h3_threshold_is_inclusive_and_no_prints_is_undefined() {
+    assert_eq!(hot_h3(5, 96), 1.0, "5 / (96 / 24) = 1.25 exactly: hot");
+    assert_eq!(hot_h3(4, 96), 0.0);
+    assert_eq!(hot_h3(0, 1000), 0.0);
+    assert!(
+        hot_h3(0, 0).is_nan(),
+        "no print in the 24 h: undefined, the candidate passes"
+    );
+}
+
+#[test]
+fn live_hot_table_drops_the_hot_candidate_and_keeps_the_quiet_and_the_missing_one() {
+    const S: i64 = 43_200_000; // signal at 12:00
+    let day = 5usize;
+    // the previous day: a print every 90 s (960); the current day before 12:00 — TEST: 100 prints before 11:00 + 240 in the last hour, OTHER: a print every 90 s (480)
+    let prev: Vec<u32> = (0..960).map(|i| i * 90_000).collect();
+    let mut hot: Vec<u32> = (0..100).map(|i| i * 396_000).collect();
+    hot.extend((0..240).map(|i| 39_600_000 + i * 15_000 + 1));
+    let quiet: Vec<u32> = (0..480).map(|i| i * 90_000).collect();
+    let mut m = HashMap::new();
+    for (name, today) in [("TEST", &hot), ("OTHER", &quiet)] {
+        m.insert((name.to_string(), day - 1), Arc::new(hk(&prev)));
+        m.insert((name.to_string(), day), Arc::new(hk(today)));
+    }
+    let src = MemSrc(m);
+    let syms: Vec<Sym> = ["TEST", "OTHER", "GONE"]
+        .iter()
+        .map(|n| Sym::from_cols(n, flat(10, 100.0), Vec::new()))
+        .collect();
+    let mk = |s: u16, off: i64| TSig {
+        ms: day as i64 * DAY_MS + off,
+        sym: s,
+        level: 0,
+        dist: 0,
+        t: (day * 1440) as u32 + (off / 60_000) as u32,
+        day: day as u16,
+        idx: 0,
+        lp: px(100.0),
+        far: px(99.9),
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: 0,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw: Default::default(),
+    };
+    let sigs = vec![vec![mk(0, S), mk(1, S), mk(0, S), mk(1, S + 1), mk(2, S)]];
+    let t = FeatTab::live_hot(&sigs, &syms, &src);
+    assert_eq!(t.rows(), 4, "a key (coin, ms) once");
+    let (h, a, b) = (
+        t.col("h3").expect("h3"),
+        t.col("n60").expect("n60"),
+        t.col("nc24").expect("nc24"),
+    );
+    let val = |c: usize, i: usize| t.value(c, sigs[0][i].sym, sigs[0][i].ms).expect("key");
+    // TEST: 240 prints in the last hour (the 100 earlier ones are before 11:00), 340 today + 480 of the previous day from 12:00 -> 240 / (820 / 24) = 7.0 -> hot
+    assert_eq!((val(a, 0), val(b, 0), val(h, 0)), (240.0, 820.0, 1.0));
+    // OTHER: the print at exactly 11:00 counts (40), 480 + 480 -> 40 / (960 / 24) = 1.0 -> quiet; one ms later the print at 11:00 leaves the hour (39) and the previous day's print at 12:00 leaves the 24 h window (959)
+    assert_eq!((val(a, 1), val(b, 1), val(h, 1)), (40.0, 960.0, 0.0));
+    assert_eq!((val(a, 3), val(b, 3), val(h, 3)), (39.0, 959.0, 0.0));
+    // a coin-day without a file: no value, passes
+    assert!(val(h, 4).is_nan());
+    // the same decision through the skip set (`fu`): only the hot candidate is dropped (twice in the stream)
+    let (set, st) = skip_set(&sigs[0], &t, h, true, 0.5);
+    assert_eq!(set.len(), 1);
+    assert!(set.contains(&(0, sigs[0][0].ms)));
+    assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (5, 2, 0, 1));
+}
