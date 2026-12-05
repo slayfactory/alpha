@@ -15,8 +15,8 @@ function recount(trades, I, pred) {      // independent: trades whose ENTRY day 
   const v = sel.map(t => t[I('pnl')] * 5), n = v.length, sum = v.reduce((a, b) => a + b, 0);
   const days = new Map(); sel.forEach((t, i) => { const d = Math.floor(t[I('entry_ms')] / DAY); days.set(d, (days.get(d) || 0) + v[i]); });
   const ds = [...days.keys()].sort((a, b) => a - b); let acc = 500; ds.forEach(d => { acc *= 1 + days.get(d) / 500; });
-  const dayList = []; if (sel.length) { const lo = Math.floor(Math.min(...sel.map(t => t[I('entry_ms')])) / DAY), hi = Math.floor(Math.max(...sel.map(t => t[I('entry_ms')])) / DAY); for (let d = lo; d <= hi; d++) if (pred(d * DAY)) dayList.push(d); }
-  // the window of the selection = first … last SELECTED day (also days without trades), metrics over the selected days only
+  const dayList = []; if (sel.length) { const w0 = Date.parse(idx.lo) / DAY, w1 = Date.parse(idx.live_hi && idx.live_hi > idx.hi ? idx.live_hi : idx.hi) / DAY; for (let d = w0; d <= w1; d++) if (pred(d * DAY)) dayList.push(d); }
+  // metrics over the SELECTED calendar days of the run window (days without trades count as 0, like the whole-year line)
   let c = 0, pk = 0, dd = 0, hiC = 0, last = -1, gap = 0; const SD = dayList.map(d => days.get(d) || 0);
   SD.forEach((x, i) => { c += x; pk = Math.max(pk, c); dd = Math.max(dd, pk - c); if (c > hiC + 1e-9) { gap = Math.max(gap, i - last); last = i; hiC = c; } }); gap = Math.max(gap, SD.length - 1 - last);
   const mean = SD.reduce((a, b) => a + b, 0) / SD.length, sd = Math.sqrt(SD.reduce((a, x) => a + (x - mean) * (x - mean), 0) / (SD.length - 1)), sharpe = sd > 0 ? mean / sd * Math.sqrt(365) : null;
