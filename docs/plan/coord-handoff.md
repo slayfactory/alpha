@@ -485,3 +485,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-885 DONE @ 865ed83f9: f190c one variant (327 tr +1 363,36 = TK-884), backfill flips 2 065 → 269, replay f190 byte-equal, switch steps in card; ×1,5 via page zm. Verifier spawned. Switch = owner word.
 - 05.12 TK-886 MERGED (PASS thr_8gkf76zrpf), tag. Active: TK-885 verifier thr_8emdjeg92c.
 - 05.12 TK-885 MERGED (PASS thr_8emdjeg92c), tag. Switch steps order: 1 binary → 2 bot code (backfill) → restart → 3 variants f190c; rollback: remove f190c first. Bot NOT switched — owner word pending. No active children.
+- 05.12 OWNER on longest re-high: «26 ну норм но все равно плоховато» → TK-888 spawned (dissect 35-d gap 26.02–02.04 on line: SIREN −76 both lots, March weak; fixes engine-first, prereg).
