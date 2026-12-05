@@ -1,0 +1,294 @@
+
+# K0: 436 trades, Σ +763.1; warm-up trades 7; coins 213
+
+## first_0101
+
+                n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2       F    nA1   nA2
+first_0101                                                                                           
+False       223.0  674.12  3.02   17.0   -546.96  121.0    11.83  330.65  446.30 -102.83  114.0  98.0
+True        213.0   89.00  0.42   18.0   -730.12  125.0     8.33  105.66  -38.99   22.33  143.0  67.0
+
+## first_inf
+
+               n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2       F    nA1   nA2
+first_inf                                                                                           
+False      226.0  687.46  3.04   17.0   -546.96  124.0    11.66  336.00  454.29 -102.83  116.0  99.0
+True       210.0   75.66  0.36   18.0   -730.12  122.0     8.43  100.31  -46.99   22.33  141.0  66.0
+
+## first_30
+
+              n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2      F    nA1    nA2
+first_30                                                                                           
+False     130.0  749.55  5.77    6.0   -191.81   76.0    14.02  347.17  403.03  -0.65   85.0   40.0
+True      306.0   13.57  0.04   29.0  -1085.27  170.0     8.28   89.14    4.28 -79.85  172.0  125.0
+
+## first_inf: composition (share of first vs repeat) and $/trade by stratum
+
+-- age_c
+                  count           sum          mean      
+first_inf         False True    False  True   False True 
+age_c                                                    
+grid-start(>=14d)   216   185  572.02  14.94   2.65  0.08
+new<30d               9    23  119.06  57.44  13.23  2.50
+old>=30d              1     2   -3.62   3.28  -3.62  1.64
+
+-- nc_t
+          count           sum          mean      
+first_inf False True    False   True  False True 
+nc_t                                             
+nc low       62    84   56.53  -18.84  0.91 -0.22
+nc mid       80    64  290.28   -5.92  3.63 -0.09
+nc high      84    62  340.66  100.42  4.06  1.62
+
+-- na_t
+          count           sum          mean      
+first_inf False True    False   True  False True 
+na_t                                             
+natr low     69    76  126.65 -203.22  1.84 -2.67
+natr mid     78    67  162.36  207.84  2.08  3.10
+natr high    79    67  398.45   71.04  5.04  1.06
+
+-- h3c
+          count           sum          mean      
+first_inf False True    False   True  False True 
+h3c                                              
+hot hour     40    36 -109.11 -215.56 -2.73 -5.99
+normal      186   174  796.57  291.22  4.28  1.67
+
+-- gapb
+          count     sum  mean
+first_inf False   False False
+gapb                         
+<1d          21   46.67  2.22
+1-7d         42  232.24  5.53
+7-30d        67  470.64  7.02
+>30d         96  -62.09 -0.65
+
+-- prior
+            count            sum         mean      
+first_inf   False  True    False  True  False True 
+prior                                              
+none          NaN  210.0     NaN  75.66   NaN  0.36
+prior loss   96.0    NaN  325.57    NaN  3.39   NaN
+prior win   130.0    NaN  361.90    NaN  2.78   NaN
+
+
+## first_30: composition (share of first vs repeat) and $/trade by stratum
+
+-- age_c
+                  count           sum          mean      
+first_30          False True    False  True   False True 
+age_c                                                    
+grid-start(>=14d)   120   281  634.11 -47.15   5.28 -0.17
+new<30d               9    23  119.06  57.44  13.23  2.50
+old>=30d              1     2   -3.62   3.28  -3.62  1.64
+
+-- nc_t
+         count           sum         mean      
+first_30 False True    False  True  False True 
+nc_t                                           
+nc low      34   112  109.10 -71.41  3.21 -0.64
+nc mid      46    98  250.62  33.73  5.45  0.34
+nc high     50    96  389.83  51.25  7.80  0.53
+
+-- na_t
+          count           sum          mean      
+first_30  False True    False   True  False True 
+na_t                                             
+natr low     41   104  160.26 -236.83  3.91 -2.28
+natr mid     47    98  172.60  197.60  3.67  2.02
+natr high    42   104  416.70   52.80  9.92  0.51
+
+-- h3c
+         count           sum          mean      
+first_30 False True    False   True  False True 
+h3c                                             
+hot hour    21    55   51.88 -376.55  2.47 -6.85
+normal     109   251  697.67  390.12  6.40  1.55
+
+-- gapb
+         count           sum         mean      
+first_30 False True    False  True  False True 
+gapb                                           
+<1d       21.0   NaN   46.67    NaN  2.22   NaN
+1-7d      42.0   NaN  232.24    NaN  5.53   NaN
+7-30d     67.0   NaN  470.64    NaN  7.02   NaN
+>30d       NaN  96.0     NaN -62.09   NaN -0.65
+
+-- prior
+           count            sum         mean      
+first_30   False  True    False  True  False True 
+prior                                             
+none         NaN  210.0     NaN  75.66   NaN  0.36
+prior loss  58.0   38.0  373.01 -47.44  6.43 -1.25
+prior win   72.0   58.0  376.54 -14.65  5.23 -0.25
+
+## repeat coins (first_inf=False): n coins 115 top5: {'ESPORTSUSDT': {'count': 4, 'sum': 84.7}, 'HEMIUSDT': {'count': 1, 'sum': 62.0}, 'GUNUSDT': {'count': 1, 'sum': 53.3}, 'SWARMSUSDT': {'count': 1, 'sum': 53.3}, '4USDT': {'count': 4, 'sum': 47.9}} Σ without top coin 602.8 Σ without top 5 386.2
+          count          sum      
+first_inf False True   False True 
+mon                               
+2026-01      10    28   66.1 -22.3
+2026-02      17    28   78.4  28.0
+2026-03      16    17    0.8  13.2
+2026-04      20    24   12.5  32.7
+2026-05      24    25  147.7  40.6
+2026-06      29    19   30.4   8.2
+2026-07      19    16  126.0 -82.8
+2026-08      28    14  140.1 -45.5
+2026-09      20    14   77.1  49.6
+2026-10      18    15    2.2  23.0
+2026-11      19     7   73.0   8.7
+2026-12       6     3  -67.0  22.3
+          count     sum  mean
+nth                          
+(0, 1]      213   89.00  0.42
+(1, 2]      113  562.05  4.97
+(2, 4]       84   37.37  0.44
+(4, 8]       24   70.35  2.93
+(8, 100]      2    4.35  2.17
+
+# K5: 360 trades, Σ +1087.8; warm-up trades 7; coins 194
+
+## first_0101
+
+                n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2      F    nA1   nA2
+first_0101                                                                                          
+False       166.0  598.47  3.61   10.0   -321.54   90.0    11.93  200.14  432.72 -34.39   85.0  75.0
+True        194.0  489.32  2.52   14.0   -531.49  124.0     9.64  382.88  115.85  -9.40  127.0  63.0
+
+## first_inf
+
+               n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2      F    nA1   nA2
+first_inf                                                                                          
+False      169.0  613.72  3.63   10.0   -321.54   93.0    11.71  207.40  440.71 -34.39   87.0  76.0
+True       191.0  474.07  2.48   14.0   -531.49  121.0     9.76  375.62  107.85  -9.40  125.0  62.0
+
+## first_30
+
+              n     usd   per  stops  stop_usd  win_n  win_avg      A1      A2      F    nA1    nA2
+first_30                                                                                           
+False      99.0  500.62  5.06    6.0   -191.81   55.0    14.28  215.29  283.29   2.04   66.0   29.0
+True      261.0  587.17  2.25   18.0   -661.22  159.0     9.34  367.73  265.27 -45.83  146.0  109.0
+
+## first_inf: composition (share of first vs repeat) and $/trade by stratum
+
+-- age_c
+                   count            sum           mean      
+first_inf          False  True    False   True   False True 
+age_c                                                       
+grid-start(>=14d)  161.0  168.0  492.34  349.38   3.06  2.08
+new<30d              8.0   22.0  121.38  121.18  15.17  5.51
+old>=30d             NaN    1.0     NaN    3.50    NaN  3.50
+
+-- nc_t
+          count           sum          mean      
+first_inf False True    False   True  False True 
+nc_t                                             
+nc low       45    75  111.60  218.82  2.48  2.92
+nc mid       57    63  227.01  131.80  3.98  2.09
+nc high      67    53  275.12  123.45  4.11  2.33
+
+-- na_t
+          count           sum          mean      
+first_inf False True    False   True  False True 
+na_t                                             
+natr low     54    66  101.79   15.14  1.89  0.23
+natr mid     57    63  159.50  307.61  2.80  4.88
+natr high    58    62  352.43  151.31  6.08  2.44
+
+-- h3c
+          count           sum          mean      
+first_inf False True    False   True  False True 
+h3c                                              
+normal      169   191  613.72  474.07  3.63  2.48
+
+-- gapb
+          count     sum  mean
+first_inf False   False False
+gapb                         
+<1d          18   55.14  3.06
+1-7d         30  122.66  4.09
+7-30d        51  322.82  6.33
+>30d         70  113.11  1.62
+
+-- prior
+            count            sum          mean      
+first_inf   False  True    False   True  False True 
+prior                                               
+none          NaN  191.0     NaN  474.07   NaN  2.48
+prior loss   66.0    NaN  250.68     NaN  3.80   NaN
+prior win   103.0    NaN  363.05     NaN  3.52   NaN
+
+
+## first_30: composition (share of first vs repeat) and $/trade by stratum
+
+-- age_c
+                  count            sum           mean      
+first_30          False  True    False   True   False True 
+age_c                                                      
+grid-start(>=14d)  91.0  238.0  379.23  462.49   4.17  1.94
+new<30d             8.0   22.0  121.38  121.18  15.17  5.51
+old>=30d            NaN    1.0     NaN    3.50    NaN  3.50
+
+-- nc_t
+         count           sum          mean      
+first_30 False True    False   True  False True 
+nc_t                                            
+nc low      27    93   73.06  257.35  2.71  2.77
+nc mid      33    87  210.83  147.98  6.39  1.70
+nc high     39    81  216.73  181.84  5.56  2.24
+
+-- na_t
+          count           sum          mean      
+first_30  False True    False   True  False True 
+na_t                                             
+natr low     36    84  109.85    7.08  3.05  0.08
+natr mid     34    86  141.46  325.66  4.16  3.79
+natr high    29    91  249.31  254.43  8.60  2.80
+
+-- h3c
+         count           sum          mean      
+first_30 False True    False   True  False True 
+h3c                                             
+normal      99   261  500.62  587.17  5.06  2.25
+
+-- gapb
+         count           sum          mean      
+first_30 False True    False   True  False True 
+gapb                                            
+<1d       18.0   NaN   55.14     NaN  3.06   NaN
+1-7d      30.0   NaN  122.66     NaN  4.09   NaN
+7-30d     51.0   NaN  322.82     NaN  6.33   NaN
+>30d       NaN  70.0     NaN  113.11   NaN  1.62
+
+-- prior
+           count            sum          mean      
+first_30   False  True    False   True  False True 
+prior                                              
+none         NaN  191.0     NaN  474.07   NaN  2.48
+prior loss  40.0   26.0  252.30   -1.63  6.31 -0.06
+prior win   59.0   44.0  248.31  114.74  4.21  2.61
+
+## repeat coins (first_inf=False): n coins 92 top5: {'ESPORTSUSDT': {'count': 2, 'sum': 82.9}, 'HEMIUSDT': {'count': 1, 'sum': 62.0}, 'SWARMSUSDT': {'count': 1, 'sum': 53.3}, 'AIGENSYNUSDT': {'count': 1, 'sum': 43.4}, 'GWEIUSDT': {'count': 4, 'sum': 42.3}} Σ without top coin 530.9 Σ without top 5 329.9
+          count          sum       
+first_inf False True   False  True 
+mon                                
+2026-01       7    20   10.1  100.2
+2026-02      13    22   84.0   28.6
+2026-03      14    13   28.4   24.9
+2026-04      16    21  -40.8   94.3
+2026-05      17    27  127.9   58.3
+2026-06      20    22   -2.2   69.3
+2026-07      14    13  191.5  -52.1
+2026-08      19    14   93.3   36.0
+2026-09      16    14   71.7   97.8
+2026-10      16    14  -22.3   17.5
+2026-11      15     7   74.6    8.7
+2026-12       2     4   -2.4   -9.4
+          count     sum  mean
+nth                          
+(0, 1]      194  489.32  2.52
+(1, 2]       90  484.86  5.39
+(2, 4]       60   47.44  0.79
+(4, 8]       16   66.17  4.14
+(8, 100]      0    0.00   NaN
