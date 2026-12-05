@@ -342,10 +342,210 @@ Random entries on the same coins at shifted times lose; real signal entries win 
 - With the base return rule the far part is closed by it in 70–90 % of lots; trail / time / stall / break-even never act (Δ −750 … +141). The gain appears only with the return rule off: trail a2 / rr3–4 +674 … +806, time 60 min +417 … +570, stall 20 min +451 … +666, hold (far take or stop or 24 h) +366 … +960 $; wide trail, break-even, time 240 min ≈ 0 or negative. X barely matters for the trail family (X reached 0,4–9 %): the gain is «no return exit + own trail», not the far take itself.
 - Stop-only without X (24 h) is −439 $: the far take pays for holding a stop-only part.
 
+## Engine batch (prereg PS-1161, 05.12.2026)
+
+Binary `/data/tk865/bin/alpha-tk865` (branch `bb/tk-865-far-trail-target-v1-thr_7ebt55p7ms`, from 8c735104f), scripts `tools/p42/tk865/{run.sh,variants.txt,eval.py,attack.py}`, outputs on srv `/data/tk865/batch/` (20 cells = 10 + 10 `p=1` twins; 10 windows + forward 03.12; ~5 min), reports `/data/tk865/eval.md`, `/data/tk865/attack.md`. Gate passed: cell `b25` byte-equal to `/data/tk861/b25` in 11 / 11 windows.
+
+**Result: none of the three families passes the prereg rule.** All at lev 5 on the 431 archive trades (base Σ +768,9 $ = page +762,88 $ minus the 5 live trades):
+- The far part (half of the lot) held without the return rule gains +632 / +509 / +357 $ (median over X; families T / M / H; Σ 1 401 / 1 277 / 1 126 $ against the base 769 $) — but every cell loses in the second half (A2 Δ: −134…−162 / −283…−408 / −592…−714 $) and wins only in A1 (+709…+862 / +710…+970 / +1 019…+1 407 $); rule (a) fails for all 9 cells.
+- Risk is 3,5–8,7 × the base: max drawdown 398 / 583 / 847 $ (median over X) against 112 $ (80 / 117 / 169 % of the 500 $ margin against 22 %), longest re-high 93 / 159 / 162 d against 66 d; Sharpe 2,39 / 1,70 / 1,22 against 2,40; rule (c) fails in both halves for all 9 cells, rule (b) in A2 for all 9 and in A1 for 3.
+- Mechanism: the far take is reached in few trades (T 19 / 4 / 2 of 431; M 60 / 25 / 13; H 139 / 98 / 73 trades at +56 / +80 / +103 $ each) — the owner's «super profit» exists but is rare. The rest of the far parts leave by the trail / time or by the shared +2,5 % hard stop: stops rise from 34 (−1 245 $) to 125 / 171 / 285 (−3 377 / −4 343 / −7 065 $), average stop −27 / −25 / −25 $ against −36,6 $. The base return rule (324 trades, +243 $) is what prevented those stops: trades that ended on the return rule in the base and on a stop in the cell cost −1 275 $ (t10) … −2 775 $ (h10).
+- Engine and tape agree in A1 (t10 +709,4 vs +709,2; m10 +710,3 vs +710,4); A2 differs by ~100 $ (t10 −134 vs −35: the tape A2 runs to 05.12, the engine A2 to 24.11, engine forward +56). The sign flip is a property of the tape, not an engine artifact.
+- Concentration: A1 without January is +343…+832 $ (January alone +354…+575), without its 10 best days −290…−750 $; A2 without its 10 worst days is +183…+332 $ — the A2 loss sits in many mid-size stop days (−45…−115 $ each), not one day.
+- Portfolio effect: rejected signals equal to the base (zone 157, beyond 49, stale 2); H cells skip 1 / 4 / 5 trades (coin busy for 24 h; −2,6 / −38 / −16 $ of base net), T and M none.
+- Forward window (observation, 9 trades 25.11–03.12): base −74,7 $; T +56 $ vs base; M −23…−38 $; H −106…−134 $.
+
+### Engine batch tables (`tools/p42/tk865/eval.py`)
+
+#### Gate
+
+Cell b25: byte-equal to /data/tk861/b25 in 11 / 11 windows (run.sh). Base archive trades 431 (hist 422 + forward 9), Σ engine×5 = +768.87 $; page Σ +762.88 $ = this + the 5 live trades (-5.99 $ live).
+
+#### Cells vs base (lev 5; 431 archive trades = hist 422 + forward 9; period 01.01–03.12)
+
+| cell | n | Σ $ | % margin | Sharpe | max dd $ | dd % | re-high longest / mean / tail d | stops n · Σ · avg | wins n · avg | losses n · avg | Σ w/o best | best | p=1 Σ $ | p=1 dd $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b25 | 431 | +768.9 | +153.8 | 2.40 | 111.7 | 22.3 | 66 / 10.5 / 9 | 34 · -1245.3 · -36.6 | 244 · +10.02 | 153 · -2.82 | +686.3 | +82.5 | +754.9 | 111.7 |
+| t10 | 431 | +1401.0 | +280.2 | 2.43 | 397.9 | 79.6 | 95 / 19.6 / 45 | 125 · -3376.6 · -27.0 | 243 · +20.58 | 63 · -3.53 | +1219.1 | +181.9 | +1279.6 | 329.5 |
+| t15 | 431 | +1401.2 | +280.2 | 2.37 | 397.9 | 79.6 | 93 / 19.3 / 41 | 125 · -3376.6 · -27.0 | 243 · +20.58 | 63 · -3.53 | +1128.4 | +272.9 | +1302.6 | 329.5 |
+| t20 | 431 | +1526.2 | +305.2 | 2.39 | 397.9 | 79.6 | 45 / 11.9 / 41 | 125 · -3376.6 · -27.0 | 243 · +21.09 | 63 · -3.53 | +1162.4 | +363.8 | +1399.8 | 329.5 |
+| m10 | 431 | +1157.7 | +231.5 | 1.71 | 466.3 | 93.3 | 120 / 37.6 / 10 | 171 · -4343.4 · -25.4 | 187 · +32.55 | 73 · -8.01 | +975.8 | +181.9 | +891.5 | 497.5 |
+| m15 | 431 | +1277.3 | +255.5 | 1.70 | 609.6 | 121.9 | 159 / 44.6 / 159 | 174 · -4441.5 · -25.5 | 184 · +34.26 | 73 · -8.01 | +1004.5 | +272.9 | +1016.4 | 639.1 |
+| m20 | 431 | +1342.0 | +268.4 | 1.68 | 582.7 | 116.5 | 159 / 44.4 / 159 | 174 · -4441.5 · -25.5 | 184 · +34.61 | 73 · -8.01 | +978.2 | +363.8 | +979.4 | 638.5 |
+| h10 | 430 | +1061.6 | +212.3 | 1.22 | 555.7 | 111.1 | 115 / 29.5 / 43 | 285 · -7065.0 · -24.8 | 144 · +56.47 | 1 · -5.02 | +879.7 | +181.9 | +394.5 | 655.4 |
+| h15 | 427 | +1125.5 | +225.1 | 1.12 | 847.0 | 169.4 | 162 / 45.7 / 162 | 312 · -7656.8 · -24.5 | 113 · +77.80 | 2 · -4.35 | +852.7 | +272.9 | +595.6 | 766.8 |
+| h20 | 426 | +1441.9 | +288.4 | 1.28 | 968.8 | 193.8 | 182 / 55.5 / 182 | 324 · -7863.4 · -24.3 | 100 · +93.14 | 2 · -4.35 | +1078.1 | +363.8 | +771.3 | 786.4 |
+
+#### Halves (A1 = m01–m06 01.01–30.06, A2 = wa wb wc n1 01.07–24.11): Σ, paired-by-day ΔΣ vs base, days better / worse, t, longest re-high, max dd
+
+| cell | A1 Σ | A1 Δ | A1 d+/d− | A1 t | A1 re-high | A1 dd | A2 Σ | A2 Δ | A2 d+/d− | A2 t | A2 re-high | A2 dd |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b25 | +436.3 | +0.0 | 0/0 | +0.00 | 66 | 111.7 | +407.3 | +0.0 | 0/0 | +0.00 | 15 | 68.1 |
+| t10 | +1145.7 | +709.4 | 57/70 | +1.68 | 95 | 397.9 | +273.6 | -133.7 | 43/51 | -0.58 | 36 | 123.6 |
+| t15 | +1174.3 | +737.9 | 58/69 | +1.63 | 93 | 397.9 | +245.3 | -162.0 | 43/51 | -0.73 | 33 | 123.2 |
+| t20 | +1298.2 | +861.9 | 58/69 | +1.67 | 45 | 397.9 | +246.3 | -161.0 | 43/51 | -0.72 | 33 | 123.2 |
+| m10 | +1146.6 | +710.3 | 61/66 | +1.42 | 100 | 447.3 | +124.1 | -283.2 | 40/55 | -0.79 | 105 | 389.6 |
+| m15 | +1377.0 | +940.6 | 56/71 | +1.59 | 49 | 436.0 | -0.9 | -408.2 | 37/59 | -1.05 | 113 | 532.9 |
+| m20 | +1406.1 | +969.7 | 55/72 | +1.53 | 47 | 443.0 | +33.7 | -373.6 | 36/60 | -0.87 | 113 | 506.0 |
+| h10 | +1455.2 | +1018.9 | 61/72 | +1.52 | 50 | 393.7 | -184.7 | -592.0 | 36/60 | -1.19 | 107 | 479.6 |
+| h15 | +1626.6 | +1190.3 | 64/74 | +1.49 | 47 | 377.2 | -306.4 | -713.7 | 33/66 | -1.19 | 143 | 794.8 |
+| h20 | +1843.6 | +1407.3 | 57/83 | +1.50 | 46 | 469.7 | -221.3 | -628.6 | 32/70 | -0.97 | 142 | 864.9 |
+
+#### Outcome rule (prereg PS-1161)
+
+| family | X | (a) ΔΣ A1 > 0 | (a) ΔΣ A2 > 0 | (b) re-high ≤ base+3 d (A1 / A2) | (c) dd ≤ 1.25×base (A1 / A2) | (d) Σ w/o best > base | all |
+|---|---|---|---|---|---|---|---|
+| T | t10 | True (+709.4) | False (-133.7) | False / False (95, 36 vs 66, 15) | False / False (398, 124 vs 112, 68) | True (+1219.1 vs +686.3) | False |
+| T | t15 | True (+737.9) | False (-162.0) | False / False (93, 33 vs 66, 15) | False / False (398, 123 vs 112, 68) | True (+1128.4 vs +686.3) | False |
+| T | t20 | True (+861.9) | False (-161.0) | True / False (45, 33 vs 66, 15) | False / False (398, 123 vs 112, 68) | True (+1162.4 vs +686.3) | False |
+| M | m10 | True (+710.3) | False (-283.2) | False / False (100, 105 vs 66, 15) | False / False (447, 390 vs 112, 68) | True (+975.8 vs +686.3) | False |
+| M | m15 | True (+940.6) | False (-408.2) | True / False (49, 113 vs 66, 15) | False / False (436, 533 vs 112, 68) | True (+1004.5 vs +686.3) | False |
+| M | m20 | True (+969.7) | False (-373.6) | True / False (47, 113 vs 66, 15) | False / False (443, 506 vs 112, 68) | True (+978.2 vs +686.3) | False |
+| H | h10 | True (+1018.9) | False (-592.0) | True / False (50, 107 vs 66, 15) | False / False (394, 480 vs 112, 68) | True (+879.7 vs +686.3) | False |
+| H | h15 | True (+1190.3) | False (-713.7) | True / False (47, 143 vs 66, 15) | False / False (377, 795 vs 112, 68) | True (+852.7 vs +686.3) | False |
+| H | h20 | True (+1407.3) | False (-628.6) | True / False (46, 142 vs 66, 15) | False / False (470, 865 vs 112, 68) | True (+1078.1 vs +686.3) | False |
+
+Family verdict: T no; M no; H no
+
+Headline (median over X of the family): Δ Σ vs base (archive), Sharpe, max dd $, longest re-high
+
+| family | median ΔΣ | median Sharpe | median dd $ | median longest re-high | base ΔΣ 0 / Sharpe / dd / re-high |
+|---|---|---|---|---|---|
+| T | +632.4 | 2.39 | 397.9 | 93 | 0 / 2.40 / 111.7 / 66 |
+| M | +508.5 | 1.70 | 582.7 | 159 | 0 / 2.40 / 111.7 / 66 |
+| H | +356.7 | 1.22 | 847.0 | 162 | 0 / 2.40 / 111.7 / 66 |
+
+#### Trade-level exit kinds, portfolio effect (rejected signals: engine entryrej) and forward observation
+
+| cell | kinds (stop / rt / trail / tx / other) | rejected signals by reason (hist, vs base) | forward 9 trades Σ | forward Σ vs base |
+|---|---|---|---|---|
+| b25 | 34 / 324 / 73 / 0 / 0 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -74.7 | +0.0 |
+| t10 | 125 / 0 / 287 / 0 / 19 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -18.3 | +56.4 |
+| t15 | 125 / 0 / 302 / 0 / 4 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -18.3 | +56.4 |
+| t20 | 125 / 0 / 304 / 0 / 2 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -18.3 | +56.4 |
+| m10 | 171 / 3 / 0 / 197 / 60 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -113.0 | -38.2 |
+| m15 | 174 / 3 / 0 / 229 / 25 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -98.7 | -24.0 |
+| m20 | 174 / 3 / 0 / 241 / 13 | beyond 49 (+0), stale 2 (+0), zone 157 (+0) | -97.7 | -23.0 |
+| h10 | 285 / 0 / 0 / 5 / 140 | beyond 49 (+0), stale 2 (+0), zone 156 (-1) | -209.0 | -134.2 |
+| h15 | 312 / 0 / 0 / 16 / 99 | beyond 49 (+0), stale 2 (+0), zone 156 (-1) | -194.7 | -120.0 |
+| h20 | 324 / 0 / 0 / 28 / 74 | beyond 49 (+0), stale 2 (+0), zone 156 (-1) | -180.5 | -105.7 |
+
+#### Per month (entry month, Σ $ lev 5) vs base; months better / worse
+
+| month | base | t10 | t15 | t20 | m10 | m15 | m20 | h10 | h15 | h20 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-01 | +43.8 | +397.6 (+354) | +406.5 (+363) | +434.3 (+390) | +410.9 (+367) | +519.3 (+476) | +577.6 (+534) | +517.6 (+474) | +461.8 (+418) | +619.0 (+575) |
+| 2026-02 | +106.4 | +39.4 (-67) | +27.7 (-79) | +33.0 (-73) | +134.2 (+28) | +185.2 (+79) | +251.5 (+145) | +298.2 (+192) | +361.6 (+255) | +293.1 (+187) |
+| 2026-03 | +14.1 | +99.9 (+86) | +189.7 (+176) | +280.7 (+267) | +33.4 (+19) | +168.1 (+154) | +228.9 (+215) | +127.0 (+113) | +245.7 (+232) | +322.2 (+308) |
+| 2026-04 | +45.2 | -148.1 (-193) | -148.1 (-193) | -148.1 (-193) | -257.4 (-303) | -262.5 (-308) | -270.5 (-316) | -185.6 (-231) | -205.6 (-251) | -259.9 (-305) |
+| 2026-05 | +188.2 | +432.2 (+244) | +414.9 (+227) | +414.9 (+227) | +491.0 (+303) | +518.4 (+330) | +516.8 (+329) | +388.8 (+201) | +500.1 (+312) | +707.8 (+520) |
+| 2026-06 | +38.6 | +324.8 (+286) | +283.5 (+245) | +283.5 (+245) | +334.6 (+296) | +248.5 (+210) | +101.8 (+63) | +309.2 (+271) | +263.0 (+224) | +161.4 (+123) |
+| 2026-07 | +43.2 | +26.8 (-16) | -3.2 (-46) | -3.2 (-46) | -245.3 (-289) | -357.7 (-401) | -357.7 (-401) | -284.6 (-328) | -355.2 (-398) | -356.8 (-400) |
+| 2026-08 | +94.6 | +86.2 (-8) | +73.1 (-21) | +73.1 (-21) | -144.3 (-239) | -175.2 (-270) | -148.4 (-243) | -186.8 (-281) | -412.0 (-507) | -326.1 (-421) |
+| 2026-09 | +126.7 | +147.2 (+21) | +147.2 (+21) | +147.2 (+21) | +190.7 (+64) | +133.2 (+7) | +57.6 (-69) | +150.8 (+24) | +99.1 (-28) | -52.2 (-179) |
+| 2026-10 | +25.2 | -53.3 (-78) | -37.6 (-63) | -36.6 (-62) | +172.7 (+147) | +250.1 (+225) | +307.9 (+283) | +274.5 (+249) | +490.4 (+465) | +578.6 (+553) |
+| 2026-11 | +81.7 | +68.8 (-13) | +67.9 (-14) | +67.9 (-14) | +73.8 (-8) | +86.5 (+5) | +112.9 (+31) | -245.3 (-327) | -221.1 (-303) | -142.9 (-225) |
+| 2026-12 | -38.9 | -20.4 (+18) | -20.4 (+18) | -20.4 (+18) | -36.5 (+2) | -36.5 (+2) | -36.5 (+2) | -102.3 (-63) | -102.3 (-63) | -102.3 (-63) |
+| better / worse | | 6 / 6 | 6 / 6 | 6 / 6 | 8 / 4 | 9 / 3 | 8 / 4 | 7 / 5 | 6 / 6 | 6 / 6 |
+
+Trial counter: 216 static rule sets (Phase 1 + grid 1 + grid 2) + 9 engine cells = 225; all «найдено на этих данных».
+
+### Attack tables (`tools/p42/tk865/attack.py`)
+
+#### Engine vs static (tape) Δ$ by half, far part 50 % of the lot, lev 5
+
+| cell | static A1 | static A2 | engine A1 (matched + portfolio) | engine A2 | engine fwd (9 trades) |
+|---|---|---|---|---|---|
+| t10 | +709.2 | -34.8 | +709.4 | -133.7 | +56.4 |
+| t15 | +737.6 | -56.8 | +737.9 | -162.0 | +56.4 |
+| t20 | +861.6 | -55.8 | +861.9 | -161.0 | +56.4 |
+| m10 | +710.4 | -293.7 | +710.3 | -283.2 | -38.2 |
+| m15 | +940.5 | -435.2 | +940.6 | -408.2 | -24.0 |
+| m20 | +969.5 | -399.6 | +969.7 | -373.6 | -23.0 |
+| h10 | +938.6 | -572.6 | +1018.9 | -592.0 | -134.2 |
+| h15 | +1232.7 | -685.7 | +1190.3 | -713.7 | -120.0 |
+| h20 | +1499.6 | -539.4 | +1407.3 | -628.6 | -105.7 |
+
+#### Portfolio effect: base trades the cell did not take, trades only the cell took (Σ $ lev 5)
+
+| cell | base-only n · base Σ | cell-only n · cell Σ | matched n · Σ Δ |
+|---|---|---|---|
+| t10 | 0 · +0.0 | 0 · +0.0 | 431 · +632.1 |
+| t15 | 0 · +0.0 | 0 · +0.0 | 431 · +632.4 |
+| t20 | 0 · +0.0 | 0 · +0.0 | 431 · +757.3 |
+| m10 | 0 · +0.0 | 0 · +0.0 | 431 · +388.8 |
+| m15 | 0 · +0.0 | 0 · +0.0 | 431 · +508.5 |
+| m20 | 0 · +0.0 | 0 · +0.0 | 431 · +573.2 |
+| h10 | 1 · -2.6 | 0 · +0.0 | 430 · +290.1 |
+| h15 | 4 · -38.4 | 0 · +0.0 | 427 · +318.2 |
+| h20 | 5 · -15.9 | 0 · +0.0 | 426 · +657.0 |
+
+#### Δ$ of matched trades by base trade class and half
+
+| cell | half | base stop (n · Δ) | base win (n · Δ) | base loss (n · Δ) | base-win → cell stop (n · Δ) | base-rt → cell stop (n · Δ) |
+|---|---|---|---|---|---|---|
+| t10 | A1 | 21 · +0.0 | 147 · +555.2 | 89 · +154.2 | 19 · -423.3 | 33 · -763.8 |
+| t10 | A2 | 11 · +0.0 | 96 · +39.5 | 58 · -173.2 | 15 · -345.5 | 22 · -511.1 |
+| t15 | A1 | 21 · +0.0 | 147 · +564.2 | 89 · +173.7 | 19 · -423.3 | 33 · -763.8 |
+| t15 | A2 | 11 · +0.0 | 96 · +11.2 | 58 · -173.2 | 15 · -345.5 | 22 · -511.1 |
+| t20 | A1 | 21 · +0.0 | 147 · +655.2 | 89 · +206.7 | 19 · -423.3 | 33 · -763.8 |
+| t20 | A2 | 11 · +0.0 | 96 · +12.2 | 58 · -173.2 | 15 · -345.5 | 22 · -511.1 |
+| m10 | A1 | 21 · +16.2 | 147 · +865.9 | 89 · -171.8 | 41 · -1120.0 | 36 · -850.4 |
+| m10 | A2 | 11 · +0.0 | 96 · +40.7 | 58 · -324.0 | 30 · -778.2 | 27 · -701.2 |
+| m15 | A1 | 21 · +16.2 | 147 · +1005.4 | 89 · -80.9 | 42 · -1136.8 | 36 · -850.4 |
+| m15 | A2 | 11 · +0.0 | 96 · -71.8 | 58 · -336.4 | 32 · -866.4 | 27 · -701.2 |
+| m20 | A1 | 21 · +16.2 | 147 · +1032.7 | 89 · -79.1 | 42 · -1136.8 | 36 · -850.4 |
+| m20 | A2 | 11 · +0.0 | 96 · -9.8 | 58 · -363.8 | 32 · -866.4 | 27 · -701.2 |
+| h10 | A1 | 21 · +0.0 | 147 · +1278.7 | 89 · -259.8 | 75 · -2012.8 | 64 · -1575.9 |
+| h10 | A2 | 11 · +0.0 | 96 · -133.5 | 57 · -461.1 | 61 · -1752.9 | 45 · -1199.6 |
+| h15 | A1 | 20 · +0.0 | 147 · +1266.8 | 87 · -112.3 | 91 · -2542.4 | 66 · -1557.7 |
+| h15 | A2 | 11 · +0.0 | 96 · -193.3 | 57 · -523.0 | 68 · -2025.1 | 48 · -1301.4 |
+| h20 | A1 | 20 · +0.0 | 146 · +1349.0 | 87 · +45.0 | 99 · -2687.6 | 67 · -1626.8 |
+| h20 | A2 | 11 · +0.0 | 96 · -103.1 | 57 · -528.1 | 71 · -2071.0 | 48 · -1374.3 |
+
+#### Concentration of ΔΣ (paired by day): share of the ten best days, ΔΣ without the best ten days, ΔΣ without January
+
+| cell | ΔΣ A1 | top-10 days | ΔΣ A1 w/o top 10 | ΔΣ A1 w/o Jan | ΔΣ A2 | worst-10 days A2 | ΔΣ A2 w/o worst 10 |
+|---|---|---|---|---|---|---|---|
+| t10 | +709.4 | +1011.6 | -302.2 | +355.5 | -133.7 | -383.4 | +249.7 |
+| t15 | +737.9 | +1047.9 | -310.0 | +375.2 | -162.0 | -383.4 | +221.4 |
+| t20 | +861.9 | +1151.8 | -289.9 | +471.4 | -161.0 | -383.4 | +222.4 |
+| m10 | +710.3 | +1103.6 | -393.4 | +343.2 | -283.2 | -614.7 | +331.4 |
+| m15 | +940.6 | +1356.1 | -415.5 | +465.1 | -408.2 | -614.7 | +206.5 |
+| m20 | +969.7 | +1436.8 | -467.1 | +436.0 | -373.6 | -614.7 | +241.1 |
+| h10 | +1018.9 | +1445.7 | -426.7 | +545.1 | -592.0 | -818.5 | +226.5 |
+| h15 | +1190.3 | +1738.9 | -548.6 | +772.3 | -713.7 | -897.1 | +183.5 |
+| h20 | +1407.3 | +2155.7 | -748.4 | +832.1 | -628.6 | -960.9 | +332.3 |
+
+#### Worst / best days of ΔΣ (cell − base, by exit day, whole period): date · ΔΣ · cell stops that day (coins)
+
+- t10 worst 6: 2026-03-03 -81 (3: ENSO,VVV,SAHARA); 2026-07-02 -63 (2: AIGENSYN,LAB); 2026-02-13 -53 (2: ZAMA,BTR); 2026-02-19 -53 (2: AWE,INJ); 2026-11-24 -46 (1: EVAA); 2026-06-02 -44 (2: STG,NEAR)
+- t10 best 6: 2026-03-28 +181 (0: ); 2026-05-30 +119 (0: ); 2026-01-25 +115 (1: G); 2026-06-09 +109 (0: ); 2026-06-06 +97 (0: ); 2026-02-05 +92 (0: )
+- m10 worst 6: 2026-04-18 -108 (4: 4,LAB,ORDI,SOON); 2026-07-19 -94 (1: ESPORTS); 2026-03-03 -81 (3: ENSO,VVV,SAHARA); 2026-08-30 -77 (3: BTW,龙虾,4); 2026-02-13 -68 (2: BTR,BTR); 2026-07-20 -65 (2: US,B)
+- m10 best 6: 2026-03-28 +181 (0: ); 2026-01-25 +143 (1: G); 2026-10-07 +125 (0: ); 2026-06-09 +109 (0: ); 2026-05-30 +107 (0: ); 2026-05-15 +105 (0: )
+- h10 worst 6: 2026-03-04 -115 (3: SAHARA,PIPPIN,PIPPIN); 2026-11-24 -104 (3: BTW,ZEC,EVAA); 2026-08-07 -103 (4: CYS,CAP,COOKIE,RIVER); 2026-07-19 -94 (1: ESPORTS); 2026-10-08 -91 (3: BR,USELESS,ALGO); 2026-06-18 -89 (3: LIT,MEGA,BSB)
+- h10 best 6: 2026-01-25 +262 (1: G); 2026-06-04 +218 (0: ); 2026-03-28 +181 (0: ); 2026-02-05 +158 (0: ); 2026-11-02 +135 (0: ); 2026-10-14 +134 (1: BAT)
+
+#### Trade-level exit kind of the last leg (the far part ends last in the far cells): n · Σ $ · hold min (median / p90), entry → last exit
+
+| cell | stop | rt | trail | tx | other kinds (name n · Σ) |
+|---|---|---|---|---|---|
+| b25 | 34 · -1245 · 14 / 53 | 324 · +243 · 0 / 11 | 73 · +1772 · 3 / 16 | 0 |  |
+| t10 | 125 · -3377 · 22 / 94 | 0 | 287 · +3690 · 9 / 53 | 0 | takes 19 · +1087 |
+| t15 | 125 · -3377 · 22 / 94 | 0 | 302 · +4338 · 9 / 59 | 0 | takes 4 · +440 |
+| t20 | 125 · -3377 · 22 / 94 | 0 | 304 · +4430 · 9 / 60 | 0 | takes 2 · +472 |
+| m10 | 171 · -4343 · 21 / 57 | 3 · -14 · 76 / 87 | 0 | 197 · +1921 · 60 / 67 | takes 60 · +3594 |
+| m15 | 174 · -4442 · 22 / 58 | 3 · -14 · 76 / 87 | 0 | 229 · +3345 · 60 / 67 | takes 25 · +2389 |
+| m20 | 174 · -4442 · 22 / 58 | 3 · -14 · 76 / 87 | 0 | 241 · +3935 · 60 / 67 | takes 13 · +1863 |
+| h10 | 285 · -7065 · 47 / 271 | 0 | 0 | 5 · +250 · 1440 / 1441 | forced 1 · +46, takes 139 · +7831 |
+| h15 | 312 · -7657 · 59 / 359 | 0 | 0 | 16 · +928 · 1440 / 1443 | forced 1 · +46, takes 98 · +7809 |
+| h20 | 324 · -7863 · 61 / 495 | 0 | 0 | 28 · +1709 · 1440 / 1442 | forced 1 · +46, takes 73 · +7550 |
+
 ## Weak points
 
-- Static numbers ignore the portfolio: a far part held for hours keeps the coin busy and one of 3 slots; rejected signals are visible only in the engine batch.
-- 2026 is a down-year for these coins; the placebo (entry shifted ±12 / ±24 h) loses on the same coins, so drift alone is not the edge, but a stop-only hold still carries market risk the base does not have.
-- Stop fills slip (SIREN −2,98 % against 2,5 %); the simulator uses the engine rule and was gated on lots without takes only.
-- Everything selected on the same data, no split: trial counter 216 rule sets (Phase 1: 11, grid 1: 91, grid 2: 114).
-- Money is lev 5 on the 680 lots as the engine split them; the 5 live bot trades are not simulated.
+- Everything is selected on the same 01.01–05.12 data (225 rule sets and cells); the A1 / A2 split is the first look outside the selection and the far part fails it: the 2026 edge of holding is not stable across halves (the placebo says the signal timing carries the average, not that it holds in every half).
+- Not checked (so «no» is not «never»): a stop of the far part tighter than the shared 2,5 % (the cost is the 125–324 stops), the far part armed only after the first take of the main part or a favourable move of ≥ N NATR (hold only trades already in profit), coin-level filters (momentum fade, round numbers — listed in the card, not run), X above 20 NATR, far-part shares other than 50 %, a forward window longer than 9 trades, other leverage.
+- The engine does not write the exit kind of each leg to the trade file; the trade-level last-leg kind and hold are used (the `--keep-orders` rerun `/data/tk865/batchk` has the legs, not parsed).
+- Stop fills slip (SIREN −2,98 % against 2,5 %): same rule as the base, not re-measured.
+- The 5 live bot trades are not re-simulated; comparisons are on the 431 archive trades.
+- Trial counter 225 (216 static rule sets + 9 engine cells); the 9 cells are not independent (T / M / H each differ by X only).
