@@ -35,6 +35,8 @@ type Per = [string, string, string[], string, {sw: boolean; rv: boolean}];
 // TK-887 (В-256): первая вкладка (по умолчанию) — база + ночной фильтр (сигналы 00:00–03:59 GMT+4 пропущены), стоп 2,5 %, плечо 5, 01.01 … 05.12 (data/trades-k0n); остальные вкладки — как были
 // TK-861 (В-255): первая вкладка (по умолчанию) — база со стопом 2,5 % на пачку, деньги на плечо 5 (index.json `lev`); «База (бот)» 4 % — второй, как была
 const TR_PER: Per[] = [['c5n', 'База + ночь + перегретая · 2,5 % · плечо 5', ['C5N'], 'data/trades-c5n', {sw: false, rv: false}], ['k0n', 'База + ночь · 2,5 % · плечо 5', ['K0N'], 'data/trades-k0n', {sw: false, rv: false}], ['b25', 'База 2,5 % · плечо 5', ['B25'], 'data/trades-b25', {sw: false, rv: false}], ['base', 'База (бот)', ['BASE'], 'data/trades-base', {sw: false, rv: false}], ['d30', '25.09–24.11', ['D30'], 'data/trades', {sw: true, rv: false}], ['q3', '01.07–30.09', ['Q3'], 'data/trades-q3', {sw: false, rv: true}]];
+const TR_SHOW = ['c5n'];      // TK-892: «Сделки» show only these periods (owner 06.12 «лишнее убери из сделок»); to restore the others: TR_SHOW = TR_PER.map(p => p[0]) (data stay on the page)
+const TR_VIS = TR_PER.filter(p => TR_SHOW.includes(p[0]));
 const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
 const perLabel = (rs: Record<string, any>[], p: Per) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms), nm = p[0] === 'base' || p[0] === 'b25' || p[0] === 'k0n' || p[0] === 'c5n' ? p[1] + ' · ' : ''; return e.length ? `${nm}${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${p[1]} · 0`; };
@@ -468,7 +470,7 @@ export function App() {
   useStore();
   const S = shared.state, dark = useDark();
   const [idx, setIdx] = useState<any>(null), [err, setErr] = useState(''), [sk, setSk] = useState('time'), [sd, setSd] = useState('d');
-  if (!TR_PER.some(p => p[0] === S.per)) S.per = TR_PER[0][0];      // TK-767: старые хеши #trades/main/… — к набору d30
+  if (!TR_VIS.some(p => p[0] === S.per)) S.per = TR_VIS[0][0];      // TK-767: старые хеши #trades/main/… — к набору d30
   const tbase = tradesBase(S.run, S.per);
   useEffect(() => {
     const w = window as any, pre: Promise<any> | undefined = w.P42TradesIdxBase === tbase ? w.P42TradesIdx : undefined;      // TK-758: опись уже качается мостом страницы (tk741_trades.js) вместе с приложением
@@ -486,7 +488,7 @@ export function App() {
     if (S.run) return;
     let live = true;
     if (idx && base.some(x => perOf(S.per)[2].includes(x.per))) setLabs(l => ({...l, [S.per]: perLabel(base, perOf(S.per))}));      // подпись своего периода помнится: после смены вкладки не ждёт загрузки
-    for (const [k, , , dir] of TR_PER) if (k !== S.per && !labs[k]) fetch(dir + '/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (live && j) setLabs(l => ({...l, [k]: perLabel(j.trades.map((a: any[]) => rowOf(j.cols, a)), perOf(k))})); }).catch(() => {});
+    for (const [k, , , dir] of TR_VIS) if (k !== S.per && !labs[k]) fetch(dir + '/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (live && j) setLabs(l => ({...l, [k]: perLabel(j.trades.map((a: any[]) => rowOf(j.cols, a)), perOf(k))})); }).catch(() => {});
     return () => { live = false; };
   }, [tbase, base]);
   const [rv, setRv] = useState<ReviewSet | null>(null), [flt, setFlt] = useState<Flt>(FLT0);
@@ -545,7 +547,7 @@ export function App() {
       </div>
       {S.run ? null : <Tabs value={S.per} onValueChange={k => update({per: k, open: null, cl: 0})} className="my-3">
         <TabsList id="tr-per" aria-label="Период" className="max-w-full">
-          {TR_PER.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]} className="whitespace-normal text-left">{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
+          {TR_VIS.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]} className="whitespace-normal text-left">{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
         </TabsList>
       </Tabs>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
