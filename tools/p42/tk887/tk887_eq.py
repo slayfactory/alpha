@@ -9,7 +9,7 @@ import os
 import sys
 
 page, tag, name = sys.argv[1:4]
-sub = {"k0n": "trades-k0n"}[tag]
+sub = "trades-" + tag      # TK-891: any run tag with a «Сделки» directory (k0n, c5n)
 idx = json.load(open(f"{page}/data/{sub}/index.json", encoding="utf-8"))
 c = {k: i for i, k in enumerate(idx["cols"])}
 lo, hi = idx["lo"], max(dt.datetime.fromtimestamp(t[c["exit_ms"]] / 1000, dt.timezone.utc).date().isoformat() for t in idx["trades"])
@@ -37,6 +37,7 @@ p = f"{root}/runs/{tag}.json"
 put(p, json.dumps(out, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 lp = f"{root}/runs.json"
 lst = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else []
+name = name.replace("{hi}", ".".join(reversed(hi[5:].split("-"))))      # TK-891: {hi} = the last day dd.mm (the daily timer extends the line)
 ent = dict(tag=tag, name=name, v=int(os.path.getmtime(p) * 1000))
 ix = [i for i, e in enumerate(lst) if e["tag"] == tag]
 if ix:

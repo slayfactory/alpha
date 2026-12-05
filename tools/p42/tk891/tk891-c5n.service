@@ -1,0 +1,14 @@
+# TK-891 (В-257): «Сделки» · «База + ночь + перегретая · 2,5 % · плечо 5» + the «Эквити» line c5n — adds each new archive day (tools/p42/tk891/c5n.sh → tk856/run.sh with env; exits at once when the day is built).
+[Unit]
+Description=P-42 Trades tab: base + night + overheated (c5n = f190c), 01.01 … last archive day (TK-891)
+
+[Service]
+Type=oneshot
+Environment=ROOT=/data/tk891/c5n STOP=2.5 LINE=c5n PAGE_SUB=trades-c5n PER=C5N LEV=5 FTAB=1 BOTLINE=f190c BIN=/data/tk855/bin/alpha-live.tk885 CODE=/data/tk891/code
+Environment="KEYX=fa=h3n fo=hi fv=0.5 fu=1"
+Environment="PNAME=База + ночь + перегретая · 2,5 %% · плечо 5"
+Environment="TK_NOTE=база + ночь + перегретая монета (В-254 + В-255 + пропуск сигналов 00:00–03:59 GMT+4, В-256 + пропуск перегретой, В-257), стоп 2,5 %%, плечо 5; Binance; 01.01–24.11 — окна TK-847 (прогон TK-886 c5n), 25.11 и далее — окно вперёд TK-803, дни после него — данные бота (линия f190c)"
+ExecStart=/bin/bash /data/tk891/code/c5n.sh
+Nice=15
+CPUQuota=600%
+MemoryMax=40G
