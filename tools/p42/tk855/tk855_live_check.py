@@ -18,7 +18,8 @@ import sys
 import zipfile
 from decimal import Decimal
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "collector"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "collector"))   # srv: flat copy next to tools/collector
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "collector"))   # repo: tools/p42/tk855/ → tools/collector
 from wscore import codec  # noqa: E402
 
 EDGE_MS = 5_000          # rows within 5 s of midnight may sit in the neighbouring day's file (rx day ≠ T day) — not counted as missing
