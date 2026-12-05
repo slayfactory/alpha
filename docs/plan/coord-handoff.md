@@ -492,3 +492,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-889 DONE: bot switched 19:05/19:09 UTC, f190c = base+night+overheated (no zm), cycle 3:45, peak 6,98/8 G; page #botc published @ d6925f0c7 from branch b58d8b55c (MERGE before next publish; bot.html hand-deployed). Verifier spawned.
 - 05.12 TK-889 MERGED (PASS thr_yw5x9mua2b), tag. Nit open (old): srv state/mpp-mpu.json caches BLESS 25.11 МПУ −31,55 vs −19,73 recomputed (tk855_mock2.py:199). Owner question open: S1 ×1,5 + w2 30 into bot. No active children.
 - 05.12 TK-890 spawned: stale МПУ cache in bot (BLESS 25.11).
+- 05.12 TK-890 MERGED (PASS), tag; tmp890 files removed. Open owner Q: S1 ×1,5 + w2 30 into bot. No active children.
