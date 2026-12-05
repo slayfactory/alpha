@@ -440,3 +440,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-862 MERGED (verifier PASS thr_nyvvxi9cnf), tag pushed. Active: TK-870 batch, TK-874 run (queued on engine lock).
 - 05.12 WAVE 3 spawned: TK-875 H10 densities feasibility + H11 repeat setups (brief-tk875-exec.md); H8 answered by TK-874 range ratios (fails A2).
 - 05.12 TK-870 run DONE @ 50de3bb43: H4 fu gate PASS (re-entries 12→0; TK-867 C1 + fu ΔΣ A1 +204,3 / A2 +55,2 — the quiet-coin 4h-drift skip now positive in both halves, gate cell not prereg); H1 maker exit FAILS (m1 −31,3/−4,1, m2 −34,5/−8,5). Cleared again, finishing card/Chronicle. NEXT: verifier TK-870 → merge (fu needed by TK-874); consider prereg run of TK-867 N1 with fu (owner direction).
+- 05.12 TK-870 DONE @ 321a550c1 (L-716 H1 «не работает»: fees saved 40,8 $ < 72 given-up −50,9 $). Verifier thr_9y2itj2t8m. Added C4 = TK-867 N1 + fu to TK-874 batch (prereg).
