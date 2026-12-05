@@ -386,6 +386,19 @@ pub struct ExitCfg {
     pub rns_pm: i64,
     /// TK-827 (`lvs`): the same for levels — `nxt` and the live levels of the same frame beyond the entry level (up to the 8 nearest, `LevelCtx::lv`); the exit kind `lv`. 0 — off.
     pub lvs_pm: i64,
+    /// TK-865 (`fp`, owner 05.12 «нижнюю часть трейла сильно ниже подвинуть»): the far part of every lot — `fp` % of the lot's money is a separate lot with its own exit (`fz`, `fza`, `fzr`, `fzf`, `fzt`); the rest
+    /// (`100 − fp` %) keeps the ladder with the absolute take sizes unchanged (`q·100/(100 − fp)`, requires `(q·100) % (100 − fp) == 0` and `≤ 100`). 0 — off (the earlier exit, byte for byte).
+    pub fp_pct: i64,
+    /// TK-865 (`fz`): the far take of the far part — NATR ×1000 below the entry (a limit order, filled by a trade strictly through); 0 — none (the far part leaves by its rules or the stop).
+    pub fz_m: i64,
+    /// TK-865 (`fza`): the trail of the far part — the arming distance `a`, NATR ×1000: 0 — as the lot (`a`), −1 — no trail.
+    pub fza_m: i64,
+    /// TK-865 (`fzr`): the pullback `rr` of the far part's trail, NATR ×1000: 0 — as the lot (`rr`).
+    pub fzr_m: i64,
+    /// TK-865 (`fzf`): the return depth of the far part, thousandths of a percent above the level: 0 — as the lot (`rf`), −1 — no return exit.
+    pub fzf_pm: i64,
+    /// TK-865 (`fzt`): the far part leaves by time — T minutes after the entry (a market exit, kind `tx`); 0 — off.
+    pub fzt_min: i64,
     /// TK-677 (`s2`): 1 — a common stop of the position: the hard stop of lot 2 stands at the stop price of lot 1; 0 — each lot has its own stop from its own entry price.
     pub s2: bool,
     /// TK-688 (`e1t`): the whole stake by one limit order N ticks before the level (limit `L − N·tick`, В-178 «исключительно до уровня, никогда не после»);
@@ -723,9 +736,20 @@ impl ExitCfg {
         self.rnt_pm != 0 || self.rns_pm != 0 || self.lvs_pm != 0
     }
 
+    /// TK-865: the far part of the lot (`fp`, `fz`, `fza`, `fzr`, `fzf`, `fzt`) is on (`breakout tick` only).
+    pub fn far_opts(&self) -> bool {
+        self.fp_pct != 0
+            || self.fz_m != 0
+            || self.fza_m != 0
+            || self.fzr_m != 0
+            || self.fzf_pm != 0
+            || self.fzt_min != 0
+    }
+
     /// Any option §13.19 is on (`breakout tick` only).
     pub fn lvl_exit_opts(&self) -> bool {
-        self.level_opts()
+        self.far_opts()
+            || self.level_opts()
             || self.be_mode != 0
             || self.split()
             || self.pos_tools_opts()
@@ -944,6 +968,12 @@ impl Params {
                 rnt_pm: 0,
                 rns_pm: 0,
                 lvs_pm: 0,
+                fp_pct: 0,
+                fz_m: 0,
+                fza_m: 0,
+                fzr_m: 0,
+                fzf_pm: 0,
+                fzt_min: 0,
                 s2: false,
                 e1t: 0,
                 tn_pct: 0,
@@ -1272,6 +1302,12 @@ impl Params {
             "rnt" => self.exit.rnt_pm = f.round() as i64,
             "rns" => self.exit.rns_pm = f.round() as i64,
             "lvs" => self.exit.lvs_pm = f.round() as i64,
+            "fp" => self.exit.fp_pct = f.round() as i64,
+            "fz" => self.exit.fz_m = f.round() as i64,
+            "fza" => self.exit.fza_m = f.round() as i64,
+            "fzr" => self.exit.fzr_m = f.round() as i64,
+            "fzf" => self.exit.fzf_pm = f.round() as i64,
+            "fzt" => self.exit.fzt_min = f.round() as i64,
             "s2" => self.exit.s2 = b()?,
             "e1t" => self.exit.e1t = f.round() as i64,
             "tn" => self.exit.tn_pct = f.round() as i64,
@@ -1815,6 +1851,31 @@ impl Params {
             || !(0..=1000).contains(&e.lvs_pm)
         {
             bail!("rnt, rns, lvs ∈ [0, 1000] тысячных процента (0 — выкл.; 100 = 0,10 %)");
+        }
+        if !(0..=95).contains(&e.fp_pct) {
+            bail!("fp ∈ [0, 95] % лота (0 — выкл.)");
+        }
+        if e.fp_pct == 0 && e.far_opts() {
+            bail!("fz, fza, fzr, fzf, fzt требуют fp > 0 (дальняя часть лота)");
+        }
+        if e.fp_pct > 0 {
+            if (e.q_pct * 100) % (100 - e.fp_pct) != 0 || e.q_pct * 100 / (100 - e.fp_pct) > 100 {
+                bail!("fp: q·100/(100 − fp) должно быть целым и ≤ 100 (тейки основной части сохраняют абсолютные размеры)");
+            }
+            if !(0..=1_000_000).contains(&e.fz_m)
+                || !(-1..=1_000_000).contains(&e.fza_m)
+                || !(0..=1_000_000).contains(&e.fzr_m)
+                || !(-1..=100_000).contains(&e.fzf_pm)
+                || !(0..=100_000).contains(&e.fzt_min)
+            {
+                bail!("fz, fzr ∈ [0, 1 000 000] тысячных NATR; fza ∈ [−1, 1 000 000] (−1 — без трейла); fzf ∈ [−1, 100 000] тыс. % (−1 — без возврата); fzt ∈ [0, 100 000] мин");
+            }
+            if e.fza_m > 0 && e.fzr_m == 0 && e.r_m <= 0 {
+                bail!("fza > 0 требует fzr > 0 или rr > 0");
+            }
+            if self.mk > 0 || e.tn_pct != 0 || e.tj_m != 0 || e.tpp || e.trp || e.tl != 0 {
+                bail!("fp несовместим с mk, tn, tj, tpp, trp, tl (дальняя часть — отдельный лот со своим тейком по NATR и трейлом в NATR)");
+            }
         }
         if e.e2x_bp > 0 {
             if e.e2_pm <= 0 || e.e2t != 0 {

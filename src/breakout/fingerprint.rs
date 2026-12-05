@@ -448,6 +448,12 @@ impl Display for FpExit<'_> {
             e2x_bp,
             rnt_pm,
             rns_pm,
+            fp_pct,
+            fz_m,
+            fza_m,
+            fzr_m,
+            fzf_pm,
+            fzt_min,
             lvs_pm,
             s2,
             e1t,
@@ -569,6 +575,15 @@ impl Display for FpExit<'_> {
         }
         if *rns_pm != 0 {
             d.field("rns_pm", rns_pm);
+        }
+        // TK-865: the far part of the lot — only when on (the fingerprints of the earlier runs do not change)
+        if *fp_pct != 0 {
+            d.field("fp_pct", fp_pct);
+            d.field("fz_m", fz_m);
+            d.field("fza_m", fza_m);
+            d.field("fzr_m", fzr_m);
+            d.field("fzf_pm", fzf_pm);
+            d.field("fzt_min", fzt_min);
         }
         if *lvs_pm != 0 {
             d.field("lvs_pm", lvs_pm);
