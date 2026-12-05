@@ -468,3 +468,4 @@ CANDIDATES for the fwd bot (owner decision pending, asked several times): (1) ov
 Night 00–04 GMT+4: NOT removed (owner asked «4 часа ночных убираем нет?» → answered: no; skip = +58 $/yr, A1 +101 / A2 −48 (ESPORTS +82,5), on top of overheated ≈ +23 $). Clock-hour skip ≠ «hot hour» (owner confused; call it «перегретая монета»).
 Running: TK-883 `thr_tf2xkgvw6w` — live 60-min counter vs archive (prep for bot switch, no bot change). Timer `tu` dead (TK-882).
 NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, switch fwd bot to overheated skip (+ S1 if owner), keep old base tab.
+- 05.12 TK-882 MERGED (PASS thr_5wx8hs24ea): repeat coin causal, NOT a proxy of 3-day rise (overlap 29/130); K5 A1 dd = 2 ×1,5 stops SOON, GWEI. Next: TK-883 live counter result.
