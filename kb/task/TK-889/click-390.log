@@ -1,0 +1,41 @@
+ok top tabs: Эквити | Сделки | Бот | Бот · база + ночь + перегретая | Воронка | Признаки | Конфиг | Конструктор
+ok old tabs unchanged (same labels, same order)
+ok tab buttons all one height 27 px (no wrapping)
+tab strip at 390: scrollWidth 656 / clientWidth 324 (scrolls sideways as before)
+ok old tab frame src «bot.html»
+ok old tab caption «шорт · база 190 тыс. · стоп 2,5 %»
+ok hash #botc
+ok new tab selected
+ok new tab frame src «bot.html?line=c»
+{"snap":1796497800000,"closed":11,"open":0,"watch":8,"strat":"шорт · база 190 тыс. + ночь + перегретая · стоп 2,5 %","title":"П-42 · Бот · база + ночь + перегретая","coins":522,"zm":0,"st":"Работает · без ордеров","red":false,"age":"7 мин","stratTitle":"Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки», стоп 2,5 % на пачку (В-255); без сигналов 00:00–03:59 GMT+4 (В-256) и без перегретых монет — сделок за последние 60 мин не меньше 1,25 от среднего часа за сутки (В-257). Размер как у базы"}
+ok new line data fresh: snapshot 2026-12-05T19:10:00.000Z
+ok new tab caption «шорт · база 190 тыс. + ночь + перегретая · стоп 2,5 %»
+ok status «Работает · без ордеров», age 7 мин, coins 522
+ok no size factor in the page data (zm items: 0) — ×1
+ok closed trades 11, open 0, watched 8
+ok same section headings: Открытые позиции | Под наблюдением | Сигналы сегодня | Счёт с 25.11 | Закрытые сделки
+ok same table headers (watch / closed / open)
+ok same tiles: P&L | Винрейт | Риск:ревард | Шарп (год) | Счёт | Просадка | МПП / МПУ в среднем | До итога проверки
+ok same status row: Данные до | Возраст данных | Монет | Стратегия | Старт
+ok same x / width of status, controls, tiles, tables: [[11,320],[11,320],[10,322],[15,383],[15,471],[15,312]]
+ok same tile boxes
+ok no inner scroll: frame 2640 px = page 2639.75 px, overflow 0, scrolling blocks []
+ok no version line on the tab
+ok no horizontal page overflow at 390
+{"sum":-27.88,"sp":-5.59,"n":11,"w":2,"l":9,"aw":10.07,"al":-5.335555555555555,"tPnl":-27.88,"tPnlP":-5.6,"tWr":"2 из 11 в плюс","tRr":1.89,"tRrS":"плюс 2 · ср +10,07 $минус 9 · ср −5,34 $ · стопов 2","mf":true,"shv":"−7,17"}
+ok 500 $ × 3: tile P&L -27.88 $ / -5.6 % = table sum -27.88 $ / -5.6 % (11 rows)
+ok win rate 2 из 11 в плюс; R:R 1.89 (wins 2, losses 9)
+ok МПП / МПУ cells filled; Sharpe −7,17
+{"sum":-92.93,"sp":-9.31,"n":11,"w":2,"l":9,"aw":33.565,"al":-17.784444444444446,"tPnl":-92.93,"tPnlP":-9.3,"tWr":"2 из 11 в плюс","tRr":1.89,"tRrS":"плюс 2 · ср +33,57 $минус 9 · ср −17,79 $ · стопов 2","mf":true,"shv":"−7,17"}
+ok 1000 $ × 5: tile P&L -92.93 $ / -9.3 % = table sum -92.93 $ / -9.3 % (11 rows)
+ok win rate 2 из 11 в плюс; R:R 1.89 (wins 2, losses 9)
+ok МПП / МПУ cells filled; Sharpe −7,17
+ok a closed row opens a chart
+ok a watched row opens a chart
+ok old tab after switching back: caption «шорт · база 190 тыс. · стоп 2,5 %», closed 16
+ok tab equity opens
+ok tab trades opens
+ok tab funnel opens
+ok direct link #botc opens the new line
+ok no JS errors / failed requests: 
+390: 36 checks, 0 failed

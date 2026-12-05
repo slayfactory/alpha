@@ -5,6 +5,8 @@ Description=P-42 paper bot (TK-855)
 After=network-online.target
 
 [Service]
+# TK-889 (В-257): the binary of TK-885 (md5 ec463117…); on srv it is the drop-in /etc/systemd/system/p42-fwdbot.service.d/tk889.conf
+Environment=BOT_BIN=/data/tk855/bin/alpha-live.tk885
 ExecStart=/usr/bin/python3 /data/tk855/code/tk855_fwdbot.py loop
 WorkingDirectory=/data/tk855
 Nice=10
