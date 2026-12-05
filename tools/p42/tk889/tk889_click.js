@@ -75,6 +75,8 @@ async function shape(fr) {      // layout fingerprint of a bot frame (no data in
   ok(s.zm === 0, `no size factor in the page data (zm items: ${s.zm}) — ×1`);
   ok(s.closed > 0, `closed trades ${s.closed}, open ${s.open}, watched ${s.watch}`);
   const shape1 = await shape(f1);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.screenshot({path: `${out}/new-top-${W}.png`});
   ok(JSON.stringify(shape0.h) === JSON.stringify(shape1.h), `same section headings: ${shape1.h.join(' | ')}`);
   ok(JSON.stringify(shape0.th) === JSON.stringify(shape1.th), 'same table headers (watch / closed / open)');
   ok(JSON.stringify(shape0.tiles) === JSON.stringify(shape1.tiles), `same tiles: ${shape1.tiles.join(' | ')}`);
