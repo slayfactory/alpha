@@ -459,3 +459,4 @@ Video transcript (inspiration): `C:/visual projects/speechless/output/youtube/01
 - 05.12 TK-879 MERGED (PASS thr_h96hi24rpn): e 0,25 = trade-set filter (drops setups that turn before 0,25 %), A2 gain = July (Aug–Nov −46).
 - 05.12 TK-880b DONE (report-tk880b-crit.md): 85 descriptive L-434…L-711, 12 unused; top size-ups on top of H3: m3 band ×1,5 (+255 exp), rg3 ×1,5 (+140), TK-866 H4 ×1,5; all 35 stops never touched the level. TK-881 spawned: prereg + one batch, each size-up on base and on H3+fu.
 - 05.12 TK-881 DONE @ a34d82949 (PS-1170, L-723…727): S1 3-day rise ×1,5 passes on base (+188,8/+76,2) and on hot-hour K5 (+171,6/+89,6), stop −47 $; S2 fails on K5 (dd); S3 passes K5 but = random sizing. Derived from TK-878 files, no engine run. Verifier spawned.
+- 05.12 TK-881 MERGED (PASS thr_dytge7athj). Candidates for owner: (1) hot hour all coins TK-878, (2) + 3-day rise ×1,5 TK-881 S1, (3) e 0,25 TK-879.
