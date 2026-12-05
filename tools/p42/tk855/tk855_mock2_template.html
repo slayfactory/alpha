@@ -108,7 +108,7 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
   <span class="kv" title="Время последней сделки биржи, которую бот уже учёл">Данные до<b id="dataTo"></b></span>
   <span class="kv" title="Сколько прошло с момента, до которого бот посчитал сделки биржи. Бот пересчитывает раз в 5 мин, счёт идёт ~1–3 мин — обычно 2–8 мин; больше 10 мин — данные устарели">Возраст данных<b id="dataAge"></b></span>
   <span class="kv" title="Контракты USDT-M Binance, за которыми следит бот">Монет<b id="coins"></b></span>
-  <span class="kv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки», стоп 2,5 % на пачку (В-255)">Стратегия<b>шорт · база 190 тыс. · стоп 2,5 %</b></span>
+  <span class="kv" id="stratKv" title="Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки», стоп 2,5 % на пачку (В-255)">Стратегия<b id="stratB">шорт · база 190 тыс. · стоп 2,5 %</b></span>
   <span class="kv">Старт<b>25.11</b></span>
  </div>
  <div class="ctl">
@@ -171,6 +171,13 @@ tr.det>td{padding:6px 10px 12px;background:var(--bg);text-align:left;white-space
 <script>/*LWC*/</script>
 <script>
 let D = /*DATA*/null;      // null — the live page: data/bot/bot.json of the paper bot (p42-fwdbot), reloaded every minute
+// TK-889 (В-257): `bot.html?line=c` — the second line of the bot (variant f190c: base + night skip 00:00–03:59 GMT+4 + overheated-coin skip), data/bot/bot-c.json; the same page, only the data file and the strategy caption differ
+const LINE_C = new URLSearchParams(location.search).get('line') === 'c', BOT_JSON = LINE_C ? 'data/bot/bot-c.json' : 'data/bot/bot.json';
+if (LINE_C) {
+  document.title = 'П-42 · Бот · база + ночь + перегретая';
+  document.getElementById('stratKv').title = 'Шорт пробоя уровня, база с фильтром «не меньше 190 тыс. сделок монеты за сутки», стоп 2,5 % на пачку (В-255); без сигналов 00:00–03:59 GMT+4 (В-256) и без перегретых монет — сделок за последние 60 мин не меньше 1,25 от среднего часа за сутки (В-257). Размер как у базы';
+  document.getElementById('stratB').textContent = 'шорт · база 190 тыс. + ночь + перегретая · стоп 2,5 %';
+}
 const H4 = 4 * 3600e3, FEE = 3.5e-4 * 0.9, ZONE = 0.003;
 const COL = {lvl: '#a1a1aa', zone: '#3b82f6', e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', exit: '#fb923c', cand: '#a1a1aa', candDn: '#52525b', vol: '#3f3f46'};
 const pad2 = n => String(n).padStart(2, '0');
@@ -438,7 +445,7 @@ function boot() { renderStatic(); render(); renderStatus(); }
 if (D) boot();
 else {
   document.body.classList.add('live');
-  const load = first => fetch('data/bot/bot.json', {cache: 'no-cache'}).then(r => r.json()).then(d => {
+  const load = first => fetch(BOT_JSON, {cache: 'no-cache'}).then(r => r.json()).then(d => {
     if (!first && (d.snapshot === D.snapshot || document.querySelector('tr.det'))) return;      // an open chart is not torn down by a refresh
     D = d; boot();
   }).catch(e => { if (first) document.querySelector('.wrap').insertAdjacentHTML('afterbegin', `<div class="card">Бот ещё не выложил данные: ${e}</div>`); });

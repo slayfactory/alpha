@@ -249,6 +249,7 @@ body.botw .page-version{display:none}
   <div class="pane" id="pane-config" hidden><div class="prog" id="config"></div></div>
   <div class="pane" id="pane-ctor" hidden><div class="prog" id="ctor"></div></div>
   <div class="pane" id="pane-bot" hidden><iframe id="botfr" title="Бот" style="width:100%;height:1600px;border:0;display:block" scrolling="no"></iframe></div>      <!-- TK-855: бумажный бот -->
+  <div class="pane" id="pane-botc" hidden><iframe id="botcfr" title="Бот · база + ночь + перегретая" style="width:100%;height:1600px;border:0;display:block" scrolling="no"></iframe></div>      <!-- TK-889: вторая линия бота (В-257) -->
 </div>
 <div id="tip"></div>
 <script id="features-data" type="application/json">/*__FEATURES__*/</script>
@@ -639,7 +640,7 @@ function renderFeatures() {
 
 /*__TRADESJS__*/
 // ── вкладки верхнего уровня: хеш #equity[/short|long|both[/<лонг>/<шорт>]] (TK-684: id варианта, токен клетки веера или «-») | #equity/fan/<short|long>/<параметры веера> (+ /f=<избранное через точку>) | #features[/<набор>[/<№>]]; всё прочее — «Эквити»
-const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['bot', 'Бот'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг'], ['ctor', 'Конструктор']];      // TK-760: «Конфиг»; TK-776b: «Конструктор»
+const TABS = [['equity', 'Эквити'], ['trades', 'Сделки'], ['bot', 'Бот'], ['botc', 'Бот · база + ночь + перегретая'], ['funnel', 'Воронка'], ['features', 'Признаки'], ['config', 'Конфиг'], ['ctor', 'Конструктор']];      // TK-760: «Конфиг»; TK-776b: «Конструктор»
 const ST = {tab: 'equity', ft: null, fn: null, runs: []};
 function parseHash() {
   const [a, b, c, d] = location.hash.replace(/^#/, '').split('/');
@@ -659,7 +660,7 @@ function route() {
   TABS.forEach(([k]) => { document.getElementById('pane-' + k).hidden = k !== ST.tab; });
   document.querySelector('.wrap').classList.toggle('wide', ST.tab === 'equity' || ST.tab === 'trades' || ST.tab === 'ctor');      // «Эквити» — на всю ширину окна (боковые поля те же)
   document.body.classList.toggle('ctorw', ST.tab === 'ctor');      // TK-776 M1
-  document.body.classList.toggle('botw', ST.tab === 'bot');      // TK-855: на вкладке «Бот» нет строки версии
+  document.body.classList.toggle('botw', ST.tab === 'bot' || ST.tab === 'botc');      // TK-855: на вкладке «Бот» нет строки версии
   document.querySelectorAll('#toptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === ST.tab));
   if (ST.tab === 'equity') { renderEquity(); loadEqBlocks(); }      // TK-760: блоки — заново при каждом открытии вкладки
   if (ST.tab === 'trades') renderTrades();
@@ -667,6 +668,7 @@ function route() {
   if (ST.tab === 'funnel') renderFunnel();      // TK-749
   if (ST.tab === 'ctor') renderCtor();      // TK-776b
   if (ST.tab === 'bot') { const f = document.getElementById('botfr'); if (!f.src) f.src = 'bot.html'; }      // TK-855: бумажный бот p42-fwdbot
+  if (ST.tab === 'botc') { const f = document.getElementById('botcfr'); if (!f.src) f.src = 'bot.html?line=c'; }      // TK-889: вторая линия бота (В-257)
   if (ST.tab === 'features') { renderFeatures(); if (ST.ft) setTimeout(ftGo, 0); }
   setHash();
 }

@@ -36,7 +36,7 @@ BIN = os.environ.get("BOT_BIN", "/data/tk855/bin/alpha-live.417ab984")
 VARIANTS, GRAPH = os.environ.get("BOT_VARIANTS", "/data/tk855/keep/variants.txt"), "/data/p42-review/fx300rk-jw33-0221/graph.json"
 T0, LO = "2026-11-05", "2026-11-25"
 OUT = os.environ.get("BOT_OUT", "/data/pages/ml/data/bot/bot.json")
-OUT_LINE = os.path.join(os.path.dirname(OUT), "bot-c.json")      # TK-885: the page data of the candidate line (variant `f190c`), written only when the variants file has it
+OUT_LINE = os.path.join(os.path.dirname(OUT), "bot-c.json")      # TK-885 / TK-889: the page data of the line base + night + overheated (variant `f190c`), written only when the variants file has it
 HB = os.path.join(os.path.dirname(OUT), "status.json")      # heartbeat for the page: {"hb": ms, "last": ok | skipped | failed, "last_ms": ms}
 LOCK = "/data/p42-engine.lock"      # shared with tk803_day.sh / tk855_g1.sh: one engine at a time
 DAY = 86_400_000
@@ -147,6 +147,13 @@ def follow(day, cut, syms, sink=None):
     return n
 
 
+def rt_row(raw):
+    """TK-889 (verifier nit, TK-885): the fields of a backfill row `rt<TAB>…`, or None when the row is malformed (fewer than 10 fields, a non-numeric agg id / T) — skipped, so a bad
+    row cannot raise in the middle of `follow()` after the websocket rows were written and before the state is saved (the next cycle would append them again)."""
+    f = raw.decode(errors="replace").rstrip("\n").split("\t")
+    return f if len(f) >= 10 and f[3].isdigit() and f[4].isdigit() else None
+
+
 def rt_line(f):
     """CSV row of a backfill row `rt<TAB>recv_ms<TAB>SYM<TAB>agg_id<TAB>T<TAB>price<TAB>qty<TAB>first<TAB>last<TAB>maker 0/1...` — the engine's day-file format (`AGG_HDR`)."""
     return f"{f[3]},{f[5]},{f[6]},{f[7]},{f[8]},{f[4]},{'true' if f[9] == '1' else 'false'}\n"
@@ -169,7 +176,9 @@ def backfill(day, cut, want, d0, st, out):
                 break
             off += len(raw)
             if raw[:3] == b"rt" + b"\t":
-                rows.append(raw.decode().rstrip("\n").split("\t"))
+                f = rt_row(raw)
+                if f:
+                    rows.append(f)
         proc.kill()
         proc.wait()
         fs["off"] = off
@@ -325,10 +334,10 @@ def engine(cut, syms):
         subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190", f"{ROOT}/run/f190", ROOT, T0, LO, snap, "8"], stdout=f, check=True,
                        env=dict(os.environ, BOT_COINS=str(len(syms))))
     os.replace(OUT + ".tmp", OUT)
-    if os.path.isdir(f"{ROOT}/run/f190c"):      # TK-885: the candidate line — the same page data, the net and the fills of the S1 trades × zm (ftab-live.csv)
+    if os.path.isdir(f"{ROOT}/run/f190c"):      # TK-889 (В-257): the line base + night + overheated (`fa=h3n fo=hi fv=0.5 fu=1`), size ×1 — no `zm` (S1 ×1,5 is not approved); its own МПП / МПУ cache
         with open(OUT_LINE + ".tmp", "w") as f:
             subprocess.run([sys.executable, f"{CODE}/tk855_mock2.py", f"{ROOT}/run/f190c", f"{ROOT}/run/f190c", ROOT, T0, LO, snap, "8"], stdout=f, check=True,
-                           env=dict(os.environ, BOT_COINS=str(len(syms)), BOT_ZM=f"{ROOT}/run/ftab-live.csv"))
+                           env=dict(os.environ, BOT_COINS=str(len(syms)), BOT_EXT="mpp-mpu-c.json"))
         os.replace(OUT_LINE + ".tmp", OUT_LINE)
     log(f"page data {snap} ({time.time() - t:.0f} s)")
     return True

@@ -173,7 +173,7 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         if r["role"] == "main_pierce":
             lvl[(r["sym"], r["sig_ms"])] = (int(r["px_e8"]) / E8, int(r["level"]))
     items = []
-    ext_p = os.path.join(tree, "state", "mpp-mpu-c.json" if zm_path else "mpp-mpu.json")      # МПП / МПУ of closed trades — computed once
+    ext_p = os.path.join(tree, "state", os.environ.get("BOT_EXT") or ("mpp-mpu-c.json" if zm_path else "mpp-mpu.json"))      # МПП / МПУ of closed trades — computed once (TK-889: BOT_EXT — the line's own file)
     ext = json.load(open(ext_p)) if os.path.exists(ext_p) else {}
     for r in csv.DictReader(open(os.path.join(full, "short-trades.csv"))):
         sig, ent, ex = (base + int(r[k]) for k in ("sig_ms", "entry_ms", "exit_ms"))
