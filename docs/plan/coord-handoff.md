@@ -487,3 +487,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-885 MERGED (PASS thr_8emdjeg92c), tag. Switch steps order: 1 binary → 2 bot code (backfill) → restart → 3 variants f190c; rollback: remove f190c first. Bot NOT switched — owner word pending. No active children.
 - 05.12 OWNER on longest re-high: «26 ну норм но все равно плоховато» → TK-888 spawned (dissect 35-d gap 26.02–02.04 on line: SIREN −76 both lots, March weak; fixes engine-first, prereg).
 - 05.12 TK-888 DONE @ 93ed11501 (PS-1174, L-743): 35-d gap = SIREN 2-lot sweep stop −76,2 (by rules, −12,1 slip) + March trail drought; bootstrap median longest gap 43 d for Sharpe 4,28; no cell shortens; w2 30 +177 both halves dd same. Verifier spawned.
+- 05.12 TK-888 MERGED (PASS thr_2p485gyba5), tag. w2 30 on line: +1 540,3 (A1 +897,5 / A2 +706,7, dd 94,6), gap 35,4 — candidate (owner). Bot switch to line: owner «да» pending. No active children.
