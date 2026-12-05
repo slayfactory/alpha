@@ -1833,6 +1833,7 @@ fn run_lc(
         lv: [0; 8],
         lv_n: 0,
         rm_tk: 0,
+        l2s_ms: None,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4147,6 +4148,7 @@ fn run_rng(
         lv: [0; 8],
         lv_n: 0,
         rm_tk: 0,
+        l2s_ms: None,
     };
     sim_fill(
         &mut stream(ticks),
@@ -6768,6 +6770,7 @@ mod tk834_tests;
 // TK-847: coin activity filter `nc24` (aggTrades in the 24 h before the candidate minute)
 mod tk847_tests;
 mod tk852_tests;
+mod tk893_tests;
 // TK-855: watched levels of the paper bot (`P42_WATCH`)
 mod tk855_tests;
 mod tk865_tests;

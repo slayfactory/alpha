@@ -240,6 +240,8 @@ pub struct LevelCtx {
     pub lv_n: u8,
     /// TK-870 (`rm`): the distance «through the price» of the maker return exit, price units ×1e8 = `rm` · the tick of the coin; set by `run_tick` only when `rm > 0`; 0 — off or no tick (the market exit).
     pub rm_tk: i64,
+    /// TK-893 (`l2s`): the moment lot 2 filled (ms) — from it both lots of the position stand at `l2s` % from their own entry; set by `run_tick` only when `l2s > 0` and lot 2 filled; `None` — off.
+    pub l2s_ms: Option<i64>,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -334,5 +336,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         lv: if ex.lvs_pm > 0 { sg.lv } else { [0; 8] },
         lv_n: if ex.lvs_pm > 0 { sg.lv_n } else { 0 },
         rm_tk: 0,
+        l2s_ms: None,
     }
 }

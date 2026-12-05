@@ -304,6 +304,7 @@ fn d1_out(rd_ext: Option<i64>, rk: bool) -> TickOut {
         pre: None,
         tk_ext: rd_ext.map(|x| base + x),
         ext24: 0,
+        l2s_ms: None,
         ps: 0,
         lv: [0; 8],
         lv_n: 0,

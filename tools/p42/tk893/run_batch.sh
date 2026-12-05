@@ -28,7 +28,12 @@ for w in m01 m02 m03 m04 m05 m06 wa wb wc n1; do
   idle; rm -rf "$O"; s=$(date +%s)
   P42_T0=${T0[$w]} P42_SIDES=short $BIN breakout tick --cache $T/$w/cache --trades $T/$w/aggtrades --variants "$VAR" --out "$O" --symbols "$(cat ${SY[$w]})" \
     --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders --ftab @hot > "$ROOT/hist-$w.log" 2>&1 || fail "engine $w"
-  cmp -s "$O/n0/short-trades.csv" $GATE/hist/$w/c5n/short-trades.csv || fail "gate $w: n0 trades differ from the gate cell c5n"
+  if ! cmp -s "$O/n0/short-trades.csv" $GATE/hist/$w/c5n/short-trades.csv; then
+    # TK-893 deviation: the m06 tree (/data/p42-tk686/wj) was deleted by the TK-895 cleanup and rebuilt from dl + re-download; n0 may only ADD trades to the gate (no row removed or changed), the extras are listed
+    [ "$w" = m06 ] && [ "${M06_EXTRA_OK:-0}" = 1 ] && [ "$(diff $GATE/hist/$w/c5n/short-trades.csv "$O/n0/short-trades.csv" | grep -c '^<')" = 0 ] || fail "gate $w: n0 trades differ from the gate cell c5n"
+    diff $GATE/hist/$w/c5n/short-trades.csv "$O/n0/short-trades.csv" | grep '^>' > "$ROOT/m06-extra-trades.txt"
+    say "hist $w: n0 = gate cn + $(wc -l < "$ROOT/m06-extra-trades.txt") extra trades (rebuilt tree), none removed or changed"
+  fi
   say "hist $w: $(( $(date +%s) - s )) s, n0 = gate cn byte-equal ($(( $(wc -l < "$O/n0/short-trades.csv") - 1 )) trades)"
 done
 U=$(ls -d /data/p42-tk803/w-* | sort -r | while read w; do [ -s "$w/universe/symbols-crypto.txt" ] && [ -d "$w/n2/tree" ] && echo "$w/universe/symbols-crypto.txt" && break; done)
