@@ -104,6 +104,7 @@ def flags(rows):
     age = {int(r["i"]): r for r in csv.DictReader(open(f"{INP}/age.csv"))}
     burst = {(r["sym"], int(r["entry_ms"])): r for r in csv.DictReader(open(f"{INP}/burst_feat.csv"))}
     wall = {(r["sym"], int(r["ent_ms"])): r for r in csv.DictReader(open(f"{INP}/tk875_trade_table.csv"))}
+    t866 = {(r["sym"], int(r["entry_ms"])): r for r in csv.DictReader(open(f"{INP}/tk866_trades_table.csv"))}
     for r in rows:
         k = r["key"]
         f, c = ft.get(k, {}), ctx.get(k, {})
@@ -123,11 +124,20 @@ def flags(rows):
         b = burst.get((r["sym"], r["ent"]), {})
         r["has_burst"] = bool(b) and b.get("tape", "") not in ("", "0", "False")
         for n, v in b.items():
-            if n.startswith("ns_W"):
+            if n.startswith("ns_W") or n == "rate_sell":
                 r[n] = num(v)
+        r["r2_24h"] = num(t866.get((r["sym"], r["ent"]), {}).get("r2_24h"))
         w_ = wall.get((r["sym"], r["ent"]), {})
         r["wall"] = int(w_.get("wall", "0") == "1") if w_ else 0
     return rows
+
+
+def burst_fired(r, W, K, Z="0.6"):
+    """TK-872 pace = seller-aggressor prints in the last W s inside the Z % zone / (W x the coin's sell rate per s); fired = pace >= K (NaN = not fired)."""
+    n, d = r.get(f"ns_W{W}_Z{Z}", float("nan")), W * r.get("rate_sell", float("nan"))
+    if n != n or d != d:
+        return False
+    return (n / d if d else (float("inf") if n else float("nan"))) >= K
 
 
 def mk(rows, skip=None, size=None):
@@ -209,7 +219,7 @@ def main():
     der = mk(k0n_m, skip=lambda r: r["h3"] == 1)
     P("Flag counts on K0 (436 rows) vs the original cards: h3 = 1 (76), q1 = 1 (74), ra4 = 1 (53), wall (42), act_h > 2 (69), burst W5K3 fired (105 of 431), n_mem ≥ 3 (10): "
       f"{sum(r['h3'] == 1 for r in k0_m)}, {sum(r['q1'] == 1 for r in k0_m)}, {sum(r['ra4'] == 1 for r in k0_m)}, {sum(r['wall'] == 1 for r in k0_m)}, {sum(r['act_h'] > 2.0 for r in k0_m)}, "
-      f"{sum(r['has_burst'] and r.get('ns_W5_Z0.6', 0) >= 3 for r in k0_m)} of {sum(r['has_burst'] for r in k0_m)}, {sum(r['n_mem'] >= 3 for r in k0_m)}; rows with static features {sum(r['has_feat'] for r in k0_m)}.")
+      f"{sum(r['has_burst'] and burst_fired(r, 5, 3) for r in k0_m)} of {sum(r['has_burst'] for r in k0_m)}, {sum(r['n_mem'] >= 3 for r in k0_m)}; rows with static features {sum(r['has_feat'] for r in k0_m)}.")
     P(f"Derived K0N − h3 = {len(der)} trades Σ {tot(der):+.6f} vs engine c5n {len(c5n)} Σ {tot(c5n):+.6f} (diff {tot(der) - tot(c5n):+.6f}).\n")
     # ---- filter / size cells derived on K0N
     cells = []  # (name, kind, rows)
@@ -218,6 +228,8 @@ def main():
     cells.append(("H2$ hot-$ (l685_qv ≥ 1,0) & NATR30 ≤ 3", "filter", mk(k0n_m, skip=lambda r: r["l685_qv"] >= 1.0 and r["natr30"] <= 3)))
     cells.append(("C4 = N1 + fu (q1)", "filter", mk(k0n_m, skip=lambda r: r["q1"] == 1)))
     cells.append(("ra4 + fu (ret15 ≤ −4 %)", "filter", mk(k0n_m, skip=lambda r: r["ra4"] == 1)))
+    cells.append(("TK-866 H3 passive coin (NATR30 ≤ 3 & R²24h ≥ 0,0115)", "filter", mk(k0n_m, skip=lambda r: r["natr30"] <= 3 and r["r2_24h"] >= 0.0115)))
+    cells.append(("TK-869 H2 thin quiet (NATR30 ≤ 3 & nc24 ≤ 300 000)", "filter", mk(k0n_m, skip=lambda r: r["natr30"] <= 3 and r["nc24"] <= 300000)))
     cells.append(("H10 wall (R_W ≥ 2)", "filter", mk(k0n_m, skip=lambda r: r["wall"] == 1)))
     cells.append(("level active > 2 h (act_h)", "filter", mk(k0n_m, skip=lambda r: r["act_h"] > 2.0)))
     cells.append(("H9 n_mem ≥ 3", "filter", mk(k0n_m, skip=lambda r: r["n_mem"] >= 3)))
@@ -227,11 +239,12 @@ def main():
     for hi in (50e6, 100e6, 200e6):
         cells.append((f"H5 NATR30 ≤ 3 & qv24 < {hi / 1e6:.0f} M$", "filter", mk(k0n_m, skip=lambda r, hi=hi: r["natr30"] <= 3 and r["qv24"] < hi)))
     for W, Kk in ((5, 3), (3, 3), (10, 3), (5, 2), (5, 5)):
-        cells.append((f"H2 burst W{W}K{Kk} Z0,6 (skip not fired)", "filter", mk(k0n_m, skip=lambda r, W=W, Kk=Kk: r["has_burst"] and not r.get(f"ns_W{W}_Z0.6", 0) >= Kk)))
+        cells.append((f"H2 burst W{W}K{Kk} Z0,6 (skip not fired)", "filter", mk(k0n_m, skip=lambda r, W=W, Kk=Kk: r["has_burst"] and not burst_fired(r, W, Kk))))
     # H6 cut value from the 436 K0 features
     feats = [r for r in csv.DictReader(open(f"{INP}/features.csv"))]
     cut6 = q([num(r["rng_ratio"]) for r in feats], 80)
-    cells[8] = (f"H6 rng_ratio ≥ {cut6:.2f} (top 20 % of K0)", "filter", mk(k0n_m, skip=lambda r: r["rng_ratio"] >= cut6))
+    i6 = [i for i, c in enumerate(cells) if c[0].startswith("H6 ")][0]
+    cells[i6] = (f"H6 rng_ratio ≥ {cut6:.2f} (top 20 % of K0)", "filter", mk(k0n_m, skip=lambda r: r["rng_ratio"] >= cut6))
     for met in ("qv24", "qv60", "mps24"):
         vals = [num(r[met]) for r in feats]
         for x in (10, 20, 30, 40, 50):
