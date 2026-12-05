@@ -283,6 +283,7 @@ fn rt_lc() -> LevelCtx {
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
+        rm_tk: 0,
     }
 }
 

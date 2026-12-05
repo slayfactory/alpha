@@ -513,7 +513,12 @@ pub const KINDS: &[Kind] = &[
         "Сенсоры",
         &[],
         OK,
-        &[("fa", Str, None), ("fo", LoHi, None), ("fv", OptNum, None)],
+        &[
+            ("fa", Str, None),
+            ("fo", LoHi, None),
+            ("fv", OptNum, None),
+            ("fu", Flag, Some("0")),
+        ],
     ),
     need(k(
         "sens.and",
@@ -754,6 +759,8 @@ pub const KINDS: &[Kind] = &[
             ("fzr", Int, Some("0")),
             ("fzf", Int, Some("0")),
             ("fzt", Int, Some("0")),
+            ("rm", Int, Some("0")),
+            ("rx", Milli, Some("0")),
         ],
     ),
     k(
