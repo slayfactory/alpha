@@ -506,3 +506,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 06.12 ~01:58 OWNER «останови коллектор для всего кроме бинанса» → stopped collect-bingx, collect-gate, collect-okx, soak-bybit (transient units); restart cmds srv /data/collect/stopped-20261206.txt. Binance collector + upload timers running. srv disk 8,2 GB free.
 - 06.12 OWNER «данные всех бирж кроме бинанса можно удалять» + «записанный коллектором бинанс тоже можно удалять» → TK-895 (delete collector data srv+box, keep bot live-day window; other non-collector data listed only).
 - 06.12 OWNER «лишнее удаляй с сервера тоже что не нужно в целом» → added to TK-895 (add-tk895.md: keep list, delete closed-task outputs, ask on big ambiguous).
+- 06.12 TK-893 at 262k → cleared + cont-tk893.md; batch done: stack K5N+S1+w2 30+R30 +1 724,9 Sharpe 4,27 dd 91,2 gap 35; no floating stop passes.
