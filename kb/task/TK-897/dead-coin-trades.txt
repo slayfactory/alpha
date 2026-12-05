@@ -1,0 +1,10 @@
+m06 dead coins 81
+wa coins with dead 81 fully dead 81 partial 0 overlap with m06 set 81 sample partial []
+  gate c5n trades 49 on coins with dead links 0
+wb coins with dead 79 fully dead 79 partial 0 overlap with m06 set 79 sample partial []
+  gate c5n trades 54 on coins with dead links 0
+wc coins with dead 72 fully dead 72 partial 0 overlap with m06 set 72 sample partial []
+  gate c5n trades 54 on coins with dead links 0
+n1 coins with dead 71 fully dead 0 partial 71 overlap with m06 set 71 sample partial [('USTCUSDT', 20, 31), ('ACHUSDT', 20, 31), ('SONICUSDT', 20, 31)]
+  gate c5n trades 11 on coins with dead links 0
+m06 gate trades 45 on m06 dead coins 2

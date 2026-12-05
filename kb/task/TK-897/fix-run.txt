@@ -1,0 +1,20 @@
+wa dead 5795 fixed 5795 no downloaded file 0 size == store header 5795 differs 0 []
+wa rc=0 11 s trades stub 53 gate 49
+wa DIFF gate
+фаза 1 готова за 10.5 с; файлов 238, строк 195143433, не по порядку 0, вне суток 0, плохих строк 0, ошибок 0
+tick-store: hit 229 miss 9 written 0 skipped 9 bad 0 write_err 0, объём 49.34 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
+wb dead 5482 fixed 5482 no downloaded file 0 size == store header 5482 differs 0 []
+wb rc=0 8 s trades stub 54 gate 54
+wb BYTE-EQUAL gate
+фаза 1 готова за 7.2 с; файлов 232, строк 170864548, не по порядку 0, вне суток 0, плохих строк 0, ошибок 0
+tick-store: hit 228 miss 4 written 0 skipped 4 bad 0 write_err 0, объём 49.34 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
+wc dead 5289 fixed 5289 no downloaded file 0 size == store header 5289 differs 0 []
+wc rc=0 8 s trades stub 54 gate 54
+wc BYTE-EQUAL gate
+фаза 1 готова за 6.3 с; файлов 194, строк 142318900, не по порядку 0, вне суток 0, плохих строк 0, ошибок 0
+tick-store: hit 194 miss 0 written 0 skipped 0 bad 0 write_err 0, объём 49.34 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
+n1 dead 1420 fixed 1420 no downloaded file 0 size == store header 1420 differs 0 []
+n1 rc=0 16 s trades stub 11 gate 11
+n1 BYTE-EQUAL gate
+фаза 1 готова за 15.0 с; файлов 58, строк 38890297, не по порядку 0, вне суток 0, плохих строк 0, ошибок 0
+tick-store: hit 49 miss 9 written 0 skipped 9 bad 0 write_err 0, объём 49.34 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
