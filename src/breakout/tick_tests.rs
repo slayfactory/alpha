@@ -2370,7 +2370,9 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
 
 // ───────────────────────── §13.21: NATR stop (`sn/sg/sb/sr/sd`), take step (`tj`), feature filter (`fa/fo/fv`) ─────────────────────────
 
-use super::ftab::{filter_sigs, hot_counts, hot_h3, hot_or_night, night_s0004, skip_set, FeatTab};
+use super::ftab::{
+    filter_sigs, hot_counts, hot_h3, hot_or_night, night_s0004, rise3, rise3_s1, skip_set, FeatTab,
+};
 
 /// Distance of the NATR stop without the multiplier `g`: `|e|·NATR·k0` (engine formula, price ×1e8).
 fn natr_d(e: i64, natr: i64, k0_m: i64) -> i64 {
@@ -6867,6 +6869,96 @@ fn live_hot_table_drops_the_hot_candidate_and_keeps_the_quiet_and_the_missing_on
     assert_eq!(set.len(), 1);
     assert!(set.contains(&(0, sigs[0][0].ms)));
     assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (5, 2, 0, 1));
+}
+
+// TK-885: the S1 columns of the live table (3-day rise band, size ×1,5) — TK-881 `ftab_ctx.py` definition, causal.
+
+#[test]
+fn rise3_uses_only_closed_minutes_carries_holes_and_the_band_is_inclusive() {
+    let mut c = flat(6000, 100.0);
+    // minute 679 = e − 4320 for a signal in minute 5000 (e = 4999); the close at 4999 is 120 → +20 % (in the band)
+    c.c[679] = px(100.0);
+    c.c[4999] = px(120.0);
+    // the signal minute itself and the next one must not be read for the signal in minute 5000
+    c.c[5000] = px(134.0);
+    let s = sym(c);
+    let m = |minute: i64| rise3(&s, minute * 60_000 + 30_000);
+    assert_eq!(m(5000), 100.0 * (1.2 - 1.0));
+    assert_eq!(rise3_s1(m(5000)), 1.0);
+    // one minute later e = 5000 (134) and j = 680 (100): 34 % — above the band
+    assert_eq!(m(5001), 100.0 * (1.34 - 1.0));
+    assert_eq!(rise3_s1(m(5001)), 0.0);
+    // not 3 days of history yet: undefined (no size-up)
+    assert!(m(4000).is_nan());
+    assert!(rise3_s1(m(4000)).is_nan());
+    // the band edges are inclusive, outside is 0, undefined stays undefined
+    assert_eq!(rise3_s1(13.5), 1.0);
+    assert_eq!(rise3_s1(33.8), 1.0);
+    assert_eq!(rise3_s1(13.499), 0.0);
+    assert_eq!(rise3_s1(33.801), 0.0);
+    assert_eq!(rise3_s1(-5.0), 0.0);
+    // a hole (no trade, `o == 0`) at the last closed minute carries the last close, as `ffill` of the python table
+    let mut c = flat(6000, 100.0);
+    c.c[3999] = px(115.0);
+    for k in 4000..5100 {
+        c.o[k] = 0;
+        c.h[k] = 0;
+        c.l[k] = 0;
+        c.c[k] = 0;
+    }
+    let h = sym(c);
+    assert_eq!(rise3(&h, 5000 * 60_000), 100.0 * (1.15 - 1.0));
+    // no bar at all before: undefined
+    let mut c = flat(6000, 100.0);
+    for k in 0..700 {
+        c.o[k] = 0;
+        c.c[k] = 0;
+    }
+    assert!(
+        rise3(&sym(c), 5000 * 60_000).is_nan(),
+        "no close at or before e − 4320"
+    );
+}
+
+#[test]
+fn live_table_carries_m3_and_s1_next_to_h3() {
+    let mut c = flat(6000, 100.0);
+    c.c[679] = px(100.0);
+    c.c[4999] = px(120.0);
+    let syms = vec![sym(c)];
+    let day = 3usize; // minute 5000 = day 3 (4320 …) 680 min in
+    let ms = 5000 * 60_000;
+    let sg = TSig {
+        ms,
+        sym: 0,
+        level: 0,
+        dist: 0,
+        t: 5000,
+        day: day as u16,
+        idx: 0,
+        lp: px(100.0),
+        far: px(99.9),
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: 0,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw: Default::default(),
+    };
+    let t = FeatTab::live_hot(&[vec![sg]], &syms, &MemSrc(HashMap::new()));
+    let (h, m, s1) = (
+        t.col("h3").expect("h3"),
+        t.col("m3").expect("m3"),
+        t.col("s1").expect("s1"),
+    );
+    assert!(
+        t.value(h, 0, ms).expect("key").is_nan(),
+        "no tape file: no h3"
+    );
+    assert_eq!(t.value(m, 0, ms), Some(100.0 * (1.2 - 1.0)));
+    assert_eq!(t.value(s1, 0, ms), Some(1.0));
 }
 
 // TK-886 (В-256): the night skip frozen into the P-42 base — the column `s0004` of the live table.

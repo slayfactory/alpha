@@ -8,7 +8,7 @@ use super::{ext_phase1, Ctx, ExtPhase1, SIGMEM_MAX_JOBS, WARM_VARIANTS};
 use crate::breakout::cli::mean;
 use crate::breakout::data::HALF_DAYS;
 use crate::breakout::fingerprint::fingerprint;
-use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat, LIVE_HOT};
+use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat, LIVE_HOT, S1_SIZE};
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
     run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig,
@@ -115,9 +115,15 @@ pub(in crate::breakout) fn compute(
     want.dedup();
     // TK-883 (`--ftab @hot`): the column `h3` is computed by the engine from its trade source after phase 1 (below), no CSV
     let live_hot = ftab.is_some_and(|p| p.as_os_str() == LIVE_HOT);
-    // TK-886 (В-256): the live table also has `s0004` (night skip 00–03 GMT+4) and `h3n` (hot OR night); `s0004` alone reads no trade day
-    if live_hot && want.iter().any(|w| !["h3", "s0004", "h3n"].contains(w)) {
-        bail!("--ftab {LIVE_HOT}: считает только столбцы h3, s0004, h3n, в вариантах fa={want:?}");
+    // TK-886 (В-256): the live table also has `s0004` (night skip 00–03 GMT+4) and `h3n` (hot OR night); `s0004` alone reads no trade day. TK-885: + `s1` (size-up flag, own 1-minute bars)
+    if live_hot
+        && want
+            .iter()
+            .any(|w| !["h3", "s0004", "h3n", "s1"].contains(w))
+    {
+        bail!(
+            "--ftab {LIVE_HOT}: считает только столбцы h3, s0004, h3n, s1, в вариантах fa={want:?}"
+        );
     }
     let tab: Option<FeatTab> = if want.is_empty() || live_hot {
         None
@@ -197,7 +203,7 @@ pub(in crate::breakout) fn compute(
     }
     // TK-883 (`--ftab @hot`): the live column over the signals of phase 1; dumped to `ftab-live.csv` (sym, sig_ms, h3, n60, nc24) for the parity check against a precomputed table
     let tab = if live_hot && !want.is_empty() {
-        let tape = want.iter().any(|w| *w != "s0004");
+        let tape = want.iter().any(|w| *w != "s0004" && *w != "s1");
         let t = FeatTab::live_cols(&sigs, syms, src, tape);
         write_live_hot(out, syms, &sigs, &t)?;
         eprintln!("таблица признаков (живой h3): строк {}", t.rows());
@@ -852,13 +858,16 @@ fn write_summary(
     Ok(())
 }
 
+/// TK-885: + `m3`, `s1` (3-day rise, size-up flag) and `zm` — the size factor of the key (`S1_SIZE` if `s1 = 1`, else 1) for the bot's sizing of the line.
 /// TK-883: `<out>/ftab-live.csv` — the live columns of `--ftab @hot` per signal key, in the order of the first appearance (the same layout as the `h3` part of a TK-878 table).
 fn write_live_hot(out: &Path, syms: &[data::Sym], sigs: &[Vec<TSig>], t: &FeatTab) -> Result<()> {
     fs::create_dir_all(out)?;
-    let (h, a, b) = (
+    let (h, a, b, m, s1) = (
         t.col("h3").context("h3")?,
         t.col("n60").context("n60")?,
         t.col("nc24").context("nc24")?,
+        t.col("m3").context("m3")?,
+        t.col("s1").context("s1")?,
     );
     // TK-886: the night flag and the hot-or-night column, appended after the TK-883 columns
     let (nt, hn) = (
@@ -866,7 +875,7 @@ fn write_live_hot(out: &Path, syms: &[data::Sym], sigs: &[Vec<TSig>], t: &FeatTa
         t.col("h3n").context("h3n")?,
     );
     let mut seen = std::collections::HashSet::new();
-    let mut text = String::from("sym,sig_ms,n60,nc24,h3,s0004,h3n\n");
+    let mut text = String::from("sym,sig_ms,n60,nc24,h3,s0004,h3n,m3,s1,zm\n");
     let cell = |c: usize, sg: &TSig| {
         let x = t.value(c, sg.sym, sg.ms).unwrap_or(f64::NAN);
         if x.is_nan() {
@@ -877,15 +886,23 @@ fn write_live_hot(out: &Path, syms: &[data::Sym], sigs: &[Vec<TSig>], t: &FeatTa
     };
     for sg in sigs.iter().flatten() {
         if seen.insert((sg.sym, sg.ms)) {
+            let zm = if t.value(s1, sg.sym, sg.ms) == Some(1.0) {
+                S1_SIZE
+            } else {
+                1.0
+            };
             text.push_str(&format!(
-                "{},{},{},{},{},{},{}\n",
+                "{},{},{},{},{},{},{},{},{},{}\n",
                 syms[usize::from(sg.sym)].name,
                 sg.ms,
                 cell(a, sg),
                 cell(b, sg),
                 cell(h, sg),
                 cell(nt, sg),
-                cell(hn, sg)
+                cell(hn, sg),
+                cell(m, sg),
+                cell(s1, sg),
+                zm
             ));
         }
     }

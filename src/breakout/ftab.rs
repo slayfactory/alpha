@@ -49,6 +49,42 @@ pub fn hot_counts(prev: Option<&[Tick]>, cur: &[Tick], off: u32) -> (u64, u64) {
     (n60 as u64, (e + tail(off)) as u64)
 }
 
+/// TK-885 (size-up S1, TK-881 `ftab_ctx.py`, band of TK-807 L-589, fixed): the 3-day rise `m3` of the coin in % between the closes of the last minute closed before the signal minute and 4320 minutes earlier.
+pub const S1_LO: f64 = 13.5;
+pub const S1_HI: f64 = 33.8;
+/// TK-885: the size factor of a flagged trade (TK-884 line, TK-881 `×1,5`); the engine has no size key — the bot multiplies the net of S1 trades by it (`ftab-live.csv`, column `zm`).
+pub const S1_SIZE: f64 = 1.5;
+const W3: usize = 4320;
+
+/// Close ×1e-8 of the last minute with data (`o != 0`) at or before the minute `i` (`ffill` of `ftab_ctx.py`); `None` — no bar at or before `i`.
+fn close_ffill(s: &Sym, i: usize) -> Option<f64> {
+    (0..=i.min(s.o.len().saturating_sub(1)))
+        .rev()
+        .find(|&k| s.o[k] != 0)
+        .map(|k| s.c[k] as f64 / 1e8)
+}
+
+/// TK-885: `m3 = 100 · (c[e] / c[e − 4320] − 1)`, `e` = the last minute closed before the signal minute `sig_ms / 60000` (causal: no bar from the signal minute on is read), % — NaN when `e < 4320` or a close is missing.
+pub fn rise3(s: &Sym, sig_ms: i64) -> f64 {
+    let e = sig_ms / 60_000 - 1;
+    if e < W3 as i64 || e as usize >= s.o.len() {
+        return f64::NAN;
+    }
+    let e = e as usize;
+    match (close_ffill(s, e), close_ffill(s, e - W3)) {
+        (Some(c1), Some(c0)) => 100.0 * (c1 / c0 - 1.0),
+        _ => f64::NAN,
+    }
+}
+
+/// TK-885: the column `s1`: 1 — size ×`S1_SIZE`, 0 — not; NaN (no size-up) — `m3` undefined.
+pub fn rise3_s1(m3: f64) -> f64 {
+    if m3.is_nan() {
+        return f64::NAN;
+    }
+    f64::from(u8::from((S1_LO..=S1_HI).contains(&m3)))
+}
+
 /// TK-883: the value of the column `h3`: 1 — hot (skip), 0 — not; NaN (the candidate passes) — no print in the 24 h before the signal. The same float operations as `ftab_h.py` (`n60 / (n24 / 24)`).
 pub fn hot_h3(n60: u64, nc24: u64) -> f64 {
     if nc24 == 0 {
@@ -145,7 +181,7 @@ impl FeatTab {
     }
 
     /// TK-883 (`--ftab @hot`): the table of the live columns `h3`, `n60`, `nc24` over the signals of phase 1 (every key `(sym, ms)` once) — from the engine's own trade source, the same days the signals were found on.
-    /// A coin-day without a file gives NaN (the candidate passes, `no_value`). TK-886: + `s0004` (night 00–03 GMT+4) and `h3n` (hot OR night). Phase 1 is done, not the hot path.
+    /// A coin-day without a file gives NaN (the candidate passes, `no_value`). TK-886: + `s0004` (night 00–03 GMT+4) and `h3n` (hot OR night); TK-885: + `m3`, `s1` (3-day rise from the coin's own 1-minute bars, independent of the tape). Phase 1 is done, not the hot path.
     pub fn live_hot(sigs: &[Vec<TSig>], syms: &[Sym], src: &dyn TradeSrc) -> FeatTab {
         Self::live_cols(sigs, syms, src, true)
     }
@@ -153,7 +189,7 @@ impl FeatTab {
     /// TK-886: `live_hot` with the tape optional — `tape = false` (variants use only `s0004`) reads no trade day: `h3` / `n60` / `nc24` / `h3n` are then NaN / NaN / NaN / night-only.
     pub fn live_cols(sigs: &[Vec<TSig>], syms: &[Sym], src: &dyn TradeSrc, tape: bool) -> FeatTab {
         let mut keys: HashMap<(u16, i64), u32> = HashMap::new();
-        let mut cols: Vec<(String, Vec<f64>)> = ["h3", "n60", "nc24", "s0004", "h3n"]
+        let mut cols: Vec<(String, Vec<f64>)> = ["h3", "n60", "nc24", "s0004", "h3n", "m3", "s1"]
             .iter()
             .map(|c| ((*c).to_string(), Vec::new()))
             .collect();
@@ -182,6 +218,10 @@ impl FeatTab {
             cols[2].1.push(nc24);
             cols[3].1.push(night);
             cols[4].1.push(hot_or_night(h3, night));
+            // TK-885: the S1 columns come from the coin's own 1-minute bars (causal), independent of the tape
+            let m3 = rise3(&syms[usize::from(sg.sym)], sg.ms);
+            cols[5].1.push(m3);
+            cols[6].1.push(rise3_s1(m3));
         }
         FeatTab { keys, cols }
     }

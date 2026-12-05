@@ -152,8 +152,17 @@ def path_ext(tree, sym, ods, a, b):
     return round(hi * SCALE, 2), round(lo * SCALE, 2)
 
 
+def read_zm(path):
+    """TK-885: size factor per candidate from the engine's `ftab-live.csv` (`--ftab @hot`, column `zm` = 1,5 for the 3-day-rise set S1, else 1): (sym, sig_ms) → factor. No file — {}."""
+    if not path:
+        return {}
+    return {(r["sym"], r["sig_ms"]): float(r["zm"]) for r in csv.DictReader(open(path))}
+
+
 def main(full, cut, tree, t0, lo, snap_s, top="14"):
     base, lo_ms, snap = utc_ms(t0), utc_ms(lo), utc_ms(snap_s)
+    zm_path = os.environ.get("BOT_ZM", "")      # the candidate line (f190c): net and fills of the flagged trades × zm; the closed-trade МПП / МПУ cache is then its own file
+    zms = read_zm(zm_path)
     lv_full = read_levels(os.path.join(full, "short-levels.csv"), base, snap)
     lv_cut = read_levels(os.path.join(cut, "short-levels.csv"), base, snap)
     orders = {}
@@ -164,16 +173,19 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         if r["role"] == "main_pierce":
             lvl[(r["sym"], r["sig_ms"])] = (int(r["px_e8"]) / E8, int(r["level"]))
     items = []
-    ext_p = os.path.join(tree, "state", "mpp-mpu.json")      # МПП / МПУ of closed trades — computed once
+    ext_p = os.path.join(tree, "state", "mpp-mpu-c.json" if zm_path else "mpp-mpu.json")      # МПП / МПУ of closed trades — computed once
     ext = json.load(open(ext_p)) if os.path.exists(ext_p) else {}
     for r in csv.DictReader(open(os.path.join(full, "short-trades.csv"))):
         sig, ent, ex = (base + int(r[k]) for k in ("sig_ms", "entry_ms", "exit_ms"))
         if ent < lo_ms or ent >= snap:
             continue
         k = (r["sym"], r["sig_ms"])
+        zm = zms.get(k, 1.0)
+        if zm_path and k not in zms:
+            raise SystemExit(f"ftab-live.csv has no row for the trade {k}")
         state = "closed" if ex < snap and r["kind"] != "forced" else "open"      # forced = the position open at the data end (paper bot)
         ods = [{"role": o["role"], "lot": int(o["lot"]), "event": o["event"], "ms": base + int(o["ms"]), "px": int(o["px_e8"]) / E8,
-                "share_pm": int(o["share_pm"]), "size": int(o["size_u"]) / U} for o in orders.get(k, [])]
+                "share_pm": int(o["share_pm"]), "size": int(o["size_u"]) / U * zm} for o in orders.get(k, [])]
         if state == "open":
             ods = [o for o in ods if o["ms"] < snap]
         end = min(ex + PAD_AFTER, snap) if state == "closed" else snap
@@ -193,8 +205,10 @@ def main(full, cut, tree, t0, lo, snap_s, top="14"):
         if state == "open":
             it["price"], it["price_ms"] = last_price(tree, r["sym"], snap)
         else:
-            it["usd3"] = round(float(r["net"]) * SCALE, 2)      # $ at the 1 500 $ position, fees and funding included (as tk855_mock_data.py)
+            it["usd3"] = round(float(r["net"]) * zm * SCALE, 2)      # $ at the 1 500 $ position, fees and funding included (as tk855_mock_data.py)
             it["pct"] = round(it["usd3"] / MARGIN_USD * 100, 2)
+        if zm_path:
+            it["zm"] = zm
         items.append(it)
     if os.path.isdir(os.path.dirname(ext_p)):
         json.dump(ext, open(ext_p, "w"))
