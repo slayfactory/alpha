@@ -479,3 +479,4 @@ NEXT: TK-882 verifier → merge; TK-883 result → if clean and owner says yes, 
 - 05.12 TK-886 night key @ 127348e92 (s0004, h3n; gate PASS 11 windows) → forwarded to TK-885.
 - 05.12 TK-886 hit 262k: cleared same thread + cont-tk886.md; prereg PS-1173 filed, batch pending.
 - 05.12 OWNER: «на сайт сгрузи сделки со стратегии замороженной с ночным фильтром за весь год» + «И в эквити тоже» → TK-887 thr_csiv9ykj7j (new default «Сделки» period K0N from /data/tk886/gate cn + equity line, publish, Sofia click-test). TK-885 hit 260k → cleared same thread + cont-tk885.md (backfill fix done, S1 columns done; merge night key, gate, replay, f190c open).
+- 05.12 TK-887 DONE @ a44f23153 (published 91579dd28): #trades default «База + ночь» 401 tr +817,82 $, dd −117,53, Sharpe 2,69; #equity default K0N +319,8 % compounding. Verifier spawned. MERGE before any other publish (else tab drops).
