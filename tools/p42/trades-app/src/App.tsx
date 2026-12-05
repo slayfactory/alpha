@@ -30,6 +30,7 @@ const TR_F: [string, string, (v: number) => string][] = [
 // пятый элемент — какие файлы есть рядом с index.json (sw.json — переключатели TK-775, review.json — «Разбор»): отсутствующие не запрашиваются (404 в консоли)
 // TK-856: первая вкладка (по умолчанию) — база бумажного бота (f190, В-254) 01.01 … последний день (tools/p42/tk856); у сделок описи есть МПП / МПУ (столбцы mfe / mae)
 type Per = [string, string, string[], string, {sw: boolean; rv: boolean}];
+// TK-891: подпись первой вкладки длиннее экрана 390 px — вкладка переносит текст (whitespace-normal, max-w-full), на широких экранах подписи в одну строку, как были
 // TK-891 (В-257): первая вкладка (по умолчанию) — база + ночь + пропуск перегретой монеты (f190c: В-254 + В-255 + В-256 + В-257), стоп 2,5 %, плечо 5, 01.01 … последний день, дни добавляет таймер tk891-c5n (data/trades-c5n); «База + ночь» (снимок TK-887) и остальные вкладки — как были
 // TK-887 (В-256): первая вкладка (по умолчанию) — база + ночной фильтр (сигналы 00:00–03:59 GMT+4 пропущены), стоп 2,5 %, плечо 5, 01.01 … 05.12 (data/trades-k0n); остальные вкладки — как были
 // TK-861 (В-255): первая вкладка (по умолчанию) — база со стопом 2,5 % на пачку, деньги на плечо 5 (index.json `lev`); «База (бот)» 4 % — второй, как была
@@ -543,8 +544,8 @@ export function App() {
         <span id="tr-sub" className="text-xs text-muted-foreground">{sub()}</span>
       </div>
       {S.run ? null : <Tabs value={S.per} onValueChange={k => update({per: k, open: null, cl: 0})} className="my-3">
-        <TabsList id="tr-per" aria-label="Период">
-          {TR_PER.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]}>{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
+        <TabsList id="tr-per" aria-label="Период" className="max-w-full">
+          {TR_PER.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]} className="whitespace-normal text-left">{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
         </TabsList>
       </Tabs>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
