@@ -1,0 +1,10 @@
+# TK-891: every 10 min (:05), after tk856-base (:03) and tk861-b25 (:08 → before it); all three wait on the shared engine lock. A new archive day of tk803_day.sh appears a few hours after 07:00 UTC.
+[Unit]
+Description=TK-891 base + night + overheated, every 10 min
+
+[Timer]
+OnCalendar=*-*-* *:05/10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

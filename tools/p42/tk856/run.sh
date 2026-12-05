@@ -16,6 +16,9 @@
 # Gates against TK-847 / the daily f190 line only for the TK-856 keys (STOP empty or 4); another stop has no reference run. Live days: only when the paper
 # bot's line (/data/tk855/keep/variants.txt) has exactly this run's keys — else the live snapshot is not refreshed (the bot follows another line).
 #   systemd-run --unit=tk861-b25 --collect -p MemoryMax=40G -p CPUQuota=600% -p Nice=15 env ROOT=/data/tk861/b25 STOP=2.5 LINE=b25 PAGE_SUB=trades-b25 PER=B25 PNAME='База 2,5 % · плечо 5' LEV=5 bash /data/tk856/code/run.sh [D]
+# TK-891 (В-257): the line base + night + overheated (c5n = f190c of the paper bot) — env KEYX (extra variant keys, appended to KEYS), FTAB (non-empty: `--ftab @hot`), BOTLINE (the bot's line name:
+# its run dir /data/tk855/bot/run/<BOTLINE> feeds the live days, the line in variants.txt must equal KEYS), BIN (the bot's binary alpha-live.tk885). Defaults = the runs above, unchanged.
+#   see tools/p42/tk891/c5n.sh (seeds the history from the TK-886 gate, runs this, builds the equity line, checks the bot parity) and tk891-c5n.{service,timer}.
 set -uo pipefail
 ROOT=${ROOT:-/data/tk856}; C=${CODE:-/data/tk856/code}
 LINE=${LINE:-f190}; PAGE_SUB=${PAGE_SUB:-trades-base}; STOP=${STOP:-}
@@ -24,7 +27,8 @@ PAGE=${PAGE:-/data/pages/ml}; PIDX=$PAGE/data/$PAGE_SUB/index.json
 BIN=${BIN:-/data/tk855/bin/alpha-live.417ab984}      # the bot's binary (tk855_fwdbot.py BOT_BIN)
 GRAPH=/data/p42-review/fx300rk-jw33-0221/graph.json
 TICKS=/data/p42-tk599/tick-store
-KEYS="tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000${STOP:+ s=$STOP}"
+KEYS="tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000${STOP:+ s=$STOP}${KEYX:+ $KEYX}"
+BOTLINE=${BOTLINE:-f190}; FT=(); [ -z "${FTAB:-}" ] || FT=(--ftab @hot)
 GATE=0; [ -z "$STOP" ] || [ "$STOP" = 4 ] && GATE=1
 D=${1:-$(ls -d /data/p42-tk803/w-* | sed 's/.*w-//' | sort | while read d; do [ -s /data/p42-tk803/w-$d/out/report.md ] && [ -d /data/p42-tk803/w-$d/n2 ] && echo $d; done | tail -1)}
 LOG=$ROOT/run.log
@@ -34,8 +38,8 @@ LOCK=/data/p42-engine.lock
 idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" > /dev/null; do sleep 5; done; }      # the bot's pass is waited on the lock
 [ -n "$D" ] || { echo "no forward window with report.md and n2"; exit 0; }
 # live days (after D, no archive yet): the bot's closed trades (/data/tk855/bot/run/f190, copied under the engine lock — the bot writes it under the same lock)
-BOTRUN=/data/tk855/bot/run/f190
-bot_ok() { [ "$(sed -n 's/^f190 //p' /data/tk855/keep/variants.txt)" = "$KEYS" ]; }      # the bot runs this run's line
+BOTRUN=/data/tk855/bot/run/$BOTLINE
+bot_ok() { [ "$(sed -n "s/^$BOTLINE //p" /data/tk855/keep/variants.txt)" = "$KEYS" ]; }      # the bot runs this run's line
 live_copy() { bot_ok || { echo "$(date -u +%FT%TZ) bot line ≠ $KEYS — live days not refreshed" >> "$ROOT/live.log"; return 0; }
    flock -w 600 "$LOCK" bash -c "rm -rf $ROOT/live.new && mkdir -p $ROOT/live.new && cp -p $BOTRUN/short-trades.csv $BOTRUN/short-orders.csv $BOTRUN/short-setup.csv $BOTRUN/meta.json $ROOT/live.new/" && rm -rf "$ROOT/live" && mv "$ROOT/live.new" "$ROOT/live"; }
 # TK-862: tick files of the page's 1с / 10с / тики (Binance aggTrades + bid/ask of each trade's window → data/book/<COIN>-<entry_ms>.json, tools/p42/tk753_book.py) for EVERY trade of this
@@ -65,7 +69,7 @@ for w in m01 m02 m03 m04 m05 m06 wa wb wc n1; do
   if [ ! -s "$O/$LINE/short-orders.csv" ] || { [ $GATE = 1 ] && ! cmp -s "$O/$LINE/short-trades.csv" /data/p42-tk847/batch/$w/x4_t190_p3/short-trades.csv; } || [ "$(cat "$O/keys" 2>/dev/null)" != "$KEYS" ]; then
     idle; rm -rf "$O"; s=$(date +%s)
     P42_T0=${T0[$w]} P42_SIDES=short $BIN breakout tick --cache $T/$w/cache --trades $T/$w/aggtrades --variants "$ROOT/variants.txt" --out "$O" --symbols "$(cat ${SY[$w]})" \
-      --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders > "$ROOT/hist-$w.log" 2>&1 || fail "engine $w"
+      --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders ${FT[@]+"${FT[@]}"} > "$ROOT/hist-$w.log" 2>&1 || fail "engine $w"
     [ $GATE = 0 ] || cmp -s "$O/$LINE/short-trades.csv" /data/p42-tk847/batch/$w/x4_t190_p3/short-trades.csv || fail "gate $w: trades differ from TK-847 x4_t190_p3"
     echo "$KEYS" > "$O/keys"
     say "hist $w: $(( $(date +%s) - s )) s, $([ $GATE = 1 ] && echo 'gate byte-equal' || echo "s=$STOP, no reference") ($(( $(wc -l < "$O/$LINE/short-trades.csv") - 1 )) trades)"
@@ -77,7 +81,7 @@ F=$ROOT/fwd/w-$D
 if [ ! -s "$F/$LINE/short-orders.csv" ] || { [ $GATE = 1 ] && ! cmp -s "$F/$LINE/short-trades.csv" "$W/out/w/f190/short-trades.csv"; } || [ "$(cat "$F/keys" 2>/dev/null)" != "$KEYS" ]; then
   idle; rm -rf "$F"; s=$(date +%s)
   P42_T0=2026-11-05 P42_SIDES=short $BIN breakout tick --cache $W/n2/cache --trades $W/n2/tree/aggtrades --variants "$ROOT/variants.txt" --out "$F" --symbols "$(cat $W/universe/symbols-crypto.txt)" \
-    --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders > "$ROOT/fwd-$D.log" 2>&1 || fail "engine forward"
+    --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders ${FT[@]+"${FT[@]}"} > "$ROOT/fwd-$D.log" 2>&1 || fail "engine forward"
   [ $GATE = 0 ] || cmp -s "$F/$LINE/short-trades.csv" "$W/out/w/f190/short-trades.csv" || fail "gate forward $D: trades differ from the daily f190 line"
   echo "$KEYS" > "$F/keys"
   say "fwd $D: $(( $(date +%s) - s )) s, $([ $GATE = 1 ] && echo "gate byte-equal to $W/out/w/f190" || echo "s=$STOP, no reference")"
