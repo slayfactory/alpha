@@ -16,6 +16,7 @@
     clippy::cast_sign_loss
 )]
 
+pub mod bars42;
 pub mod cli;
 pub mod data;
 pub mod feat;
@@ -47,6 +48,8 @@ pub mod universe;
 pub mod volstop;
 pub mod weak;
 
+#[cfg(test)]
+mod bars42_tests;
 #[cfg(test)]
 mod cols_tests;
 #[cfg(test)]

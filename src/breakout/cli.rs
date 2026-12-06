@@ -33,6 +33,13 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 7)]
         threads: usize,
     },
+    /// TK-899: every `.b42` of a cache (a full file or a reference into the merged `.m42` store) → a full `.b42` in `out` (gate / rollback; set `P42_T0`).
+    B42Expand {
+        #[arg(long)]
+        cache: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Варианты из файла (`<id> ключ=значение …` на строку) → сделки, суточный P&L, счётчики.
     Run {
         #[arg(long)]
@@ -300,6 +307,11 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 stats.len(),
                 t0.elapsed().as_secs_f64()
             );
+            Ok(())
+        }
+        BreakoutCommand::B42Expand { cache, out } => {
+            let n = super::bars42::expand(&cache, &out)?;
+            println!("b42-expand: {n} files → {}", out.display());
             Ok(())
         }
         BreakoutCommand::Run {

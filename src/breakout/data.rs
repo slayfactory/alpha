@@ -891,53 +891,11 @@ impl Sym {
     }
 }
 
+/// A `.b42` of the grid (`N_MIN` minutes): a full file or a TK-899 reference into the merged `.m42` store (`bars42`).
 fn read_cache(path: &Path) -> Result<(Cols, Vec<Fund>)> {
-    let buf = fs::read(path).with_context(|| path.display().to_string())?;
-    if buf.len() < 8 || buf[..4] != MAGIC {
-        bail!("{}: не .b42", path.display());
-    }
-    let n = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
+    let (n, cols, fund) = super::bars42::read_b42(path)?;
     if n != N_MIN {
         bail!("{}: n = {n}, ожидалось {N_MIN}", path.display());
-    }
-    let mut pos = 8;
-    let mut rd = |count: usize| -> Vec<i64> {
-        let v: Vec<i64> = buf[pos..pos + count * 8]
-            .chunks_exact(8)
-            .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
-            .collect();
-        pos += count * 8;
-        v
-    };
-    let cols = Cols {
-        o: rd(n),
-        h: rd(n),
-        l: rd(n),
-        c: rd(n),
-        qv: rd(n),
-    };
-    let nf = u32::from_le_bytes([buf[pos], buf[pos + 1], buf[pos + 2], buf[pos + 3]]) as usize;
-    pos += 4;
-    let mut fund = Vec::with_capacity(nf);
-    for _ in 0..nf {
-        let r = |o: usize| {
-            i64::from_le_bytes([
-                buf[pos + o],
-                buf[pos + o + 1],
-                buf[pos + o + 2],
-                buf[pos + o + 3],
-                buf[pos + o + 4],
-                buf[pos + o + 5],
-                buf[pos + o + 6],
-                buf[pos + o + 7],
-            ])
-        };
-        fund.push(Fund {
-            min: r(0) as u32,
-            rate_e8: r(8),
-            mark: r(16),
-        });
-        pos += 24;
     }
     Ok((cols, fund))
 }
