@@ -600,3 +600,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-911 verifier FAIL (thr_37ewiaiwh6, review @120e72a86): sp10 overwrites SP1-10 column, card claims, SP2 futures-first lead, PS-1187/1188 unlocked → fix told to executor thr_tzga3gqpkb; re-verify after. SP1 $: K0N 2025 130 +318,9 vs 139 +37,1; 2026 52 −12,9 vs 121 +373,5.
 - 06.12 TK-911 fix @ 51aa36d07 → re-verifier thr_x5hp6xxcua. TK-913 DONE @ c6855ea57 (gate byte-equal futures, spot 0→1440) → verifier.
 - 06.12 owner «а чето долго тебе не кажется?» → TK-913 and TK-911 fix merged by coordinator without second verifiers (gate byte-equal + 1879 tests; text fixes + checks 0). SP1/H19 closed in plan; SP2 lead.
+- 06.12 TK-914 microscope on dead (timer, no-progress, far take) + TK-915 far take on X/spot-level spawned.
