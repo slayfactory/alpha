@@ -3,7 +3,7 @@
 The lever code is tools/p42/tk903/matrix.py itself (imported; only the year-specific parts are replaced here: windows, halves, the act_h source, the frozen score factor c).
 
   python3 matrix25.py union <run root> <out.csv>                         union of the base + w2 30 trades → input of tk894_fetch.py / tk894_oi.py
-  python3 matrix25.py table <run root> <oi.csv> <out dir> <matrix-new.md of TK-903> <png dir>
+  python3 matrix25.py table <run root> <oi.csv> <prem feat.csv> <out dir> <matrix-new.md of TK-903> <matrix-h14.md of TK-905> <png dir>
      → <out dir>/matrix-2025.md (the TK-903 table on 2025 + monthly Σ + 2025 vs 2026 with the PS-1178 verdict per row), equity-2025.csv, png tk904-<base>.png
 
 act_h = (signal minute − from_ms of the first `level` row of short-setup.csv) / 1 h (= the TK-880a age table: 42 of 42 m03 trades equal).
@@ -34,6 +34,20 @@ H1_END = "2025-06-30"
 M.WINS = [w for w, *_ in WIN]
 M.CN.update({"K0": 0.8836, "K0N": 0.8922, "K5": 0.8875, "K5N": 0.8986})  # frozen: TK-903 matrix-new (2026 A1), PS-1178
 BASE_CELLS = ["c0", "cn", "c5", "c5n"]
+P5 = "P5 premium ×1,5 p60 < −25,78 / ×0,5 −5,86…−0,22"
+P5_FAC = {"K0": 1.0000, "K0N": 1.0042, "K5": 0.9977, "K5N": 1.0000}  # frozen: TK-905 matrix-h14 budget factors (2026 A1), PS-1180
+T0 = {w: t0 for w, t0, *_ in WIN}
+
+
+def p5(rows, prem, b, cnt):
+    """PS-1179 / PS-1180: ×1,5 when p60 < −25,78, ×0,5 when −5,86 ≤ p60 < −0,22, × the frozen budget factor; undefined p60 → ×1."""
+    out = []
+    for r in rows:
+        v = prem.get((r["sym"], r["sig"] + ms(T0[r["w"]])), float("nan"))
+        sz = 1.5 if v < -25.78 else 0.5 if -5.86 <= v < -0.22 else 1.0
+        cnt["up" if sz == 1.5 else "dn" if sz == 0.5 else "nan" if v != v else "one"] += 1
+        out.append(dict(r, pnl=r["pnl"] * sz * P5_FAC[b], fac=sz * P5_FAC[b]))
+    return out
 
 
 def ms(day):
@@ -102,16 +116,22 @@ def stat(rows):
 M.load, M.stat = load, stat
 
 
-def ref2026(path):
-    """(base label, lever) -> dict(n, tot, sharpe, dd, d) from the TK-903 matrix-new.md."""
+def rows_md(path):
+    """(base label, lever) -> dict(n, tot, sharpe, dd, d) from a TK-903 / TK-905 matrix table (P5 rows keyed as P5)."""
     out = {}
+    num = lambda s: float(s.split()[0].replace("+", ""))  # noqa: E731
     for ln in open(path, encoding="utf-8"):
         c = [x.strip() for x in ln.strip().strip("|").split("|")]
         if len(c) < 14 or not re.match(r"K\d", c[0]):
             continue
-        b = c[0].split()[0]
-        num = lambda s: float(s.split()[0].replace("+", ""))  # noqa: E731
-        out[(b, c[1])] = dict(n=int(c[2]), tot=num(c[3]), sharpe=float(c[4]), dd=num(c[5]), d=None if c[12].startswith("–") else num(c[12]))
+        lev = P5 if c[1].startswith("P5") else c[1]
+        out[(c[0].split()[0], lev)] = dict(n=int(c[2]), tot=num(c[3]), sharpe=float(c[4]), dd=num(c[5]), d=None if c[12].startswith("–") else num(c[12]))
+    return out
+
+
+def ref2026(path, p5path):
+    out = {k: v for k, v in rows_md(path).items() if k[1] != P5}
+    out.update({k: v for k, v in rows_md(p5path).items() if k[1] == P5})
     return out
 
 
@@ -189,13 +209,18 @@ def pngs(Mx, outdir):
     return files
 
 
-def table(root, oip, outdir, refp, pngdir):
+def table(root, oip, premp, outdir, refp, refp5, pngdir):
     os.makedirs(outdir, exist_ok=True)
     ft, ctx, act = tables(root)
     oi = {(r["sym"], int(r["entry_ms"])): r for r in csv.DictReader(open(oip))}
     miss = {k: set() for k in ("ctx", "ftab", "oi", "act_h", "w30 entries ≠ base")}
     Mx, P1 = M.levers(root, ft, ctx, act, oi, miss)
-    R = ref2026(refp)
+    prem = {(r["sym"], int(r["sig_ms"])): (float(r["p60"]) if r["p60"] not in ("", "nan") else float("nan")) for r in csv.DictReader(open(premp))}
+    p5cnt = {}
+    for b in Mx:
+        p5cnt[b] = {"up": 0, "dn": 0, "one": 0, "nan": 0}
+        Mx[b].append((P5, p5(Mx[b][0][1], prem, b, p5cnt[b])))
+    R = ref2026(refp, refp5)
     o = [f"## 2025 (TK-904, prereg PS-1178): {root}\n", M.HEAD.replace("A1 Σ $ | A2 Σ $", "H1 Σ $ | H2 Σ $")]
     for b, _, desc in M.BASES:
         ref = Mx[b][0][1]
@@ -232,6 +257,8 @@ def table(root, oip, outdir, refp, pngdir):
         ps = f"{p['n']} · {p['tot']:+.1f} · {p['sharpe']:.2f} · {p['dd']:.1f} · {p['gap']:.0f}" if p else "–"
         o.append(f"| {b} | {' '.join(str(v) for v in cnt.values())} | {ps} | {sum(r['fund'] for r in rows):+.2f} |")
     o.append("\nFlags undefined (lever sign does not fire): " + ", ".join(f"{k} {len(v)}" for k, v in miss.items()) + " trade keys (over all bases).")
+    o.append("P5 sizes 2025 (×1,5 / ×0,5 / ×1 defined / p60 undefined): " + ", ".join(f"{b} {c['up']} / {c['dn']} / {c['one']} / {c['nan']}" for b, c in p5cnt.items())
+             + "; budget factor frozen (2026 A1): " + ", ".join(f"{b} {v:.4f}" for b, v in P5_FAC.items()) + ".")
     o.append("Score neutral factor c frozen from 2026 A1 (TK-903): " + ", ".join(f"{b} {v:.4f}" for b, v in M.CN.items()) + ".\n")
     open(f"{outdir}/matrix-2025.md", "w").write("\n".join(o) + "\n")
     print("\n".join(o))
@@ -253,6 +280,6 @@ if __name__ == "__main__":
     if ARGV[1] == "union":
         union(ARGV[2], ARGV[3])
     elif ARGV[1] == "table":
-        table(*ARGV[2:7])
+        table(*ARGV[2:9])
     else:
         sys.exit(__doc__)

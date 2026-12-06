@@ -15,6 +15,7 @@ import os
 import struct
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 FROM_MS = 1733961600000          # 2024-12-12 00:00 UTC (warm-up start of the January window)
@@ -57,7 +58,7 @@ def fetch(univ, out):
             continue
         rows, cur = {}, FROM_MS
         while cur < END_MS:
-            r = get(f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={s}&startTime={cur}&endTime={END_MS - 1}&limit=1000")
+            r = get(f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={urllib.parse.quote(s)}&startTime={cur}&endTime={END_MS - 1}&limit=1000")
             time.sleep(PAUSE)
             for x in r:
                 t = int(x["fundingTime"])

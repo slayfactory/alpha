@@ -82,5 +82,24 @@ run)
   exec 9>&-
   say "run done"
   ;;
-*) echo "usage: $0 gatec | build | run"; exit 2 ;;
+post)  # lever inputs on the 2025 trades: OI (TK-894 tools) + premium p60 (TK-905 tools); the fetched zips are deleted after the feature files (В-258)
+  R=$ROOT/run
+  $PY -I "$HERE/matrix25.py" union $R $R/union.csv >> "$LOG" || fail "union"
+  OI=/data/tk894/oi
+  find $OI -name '*.zip' | sort > $R/oi-before.txt
+  python3 -I "$P42/tk894/tk894_fetch.py" run $R/union.csv $OI >> "$LOG" 2>&1 || fail "oi fetch"
+  cp $OI/missing.txt $R/oi-missing.txt
+  $PY -I "$P42/tk894/tk894_oi.py" $R/union.csv $R/oi.csv >> "$LOG" 2>&1 || fail "oi features"
+  find $OI -name '*.zip' | sort | comm -13 $R/oi-before.txt - > $R/oi-new.txt
+  xargs -a $R/oi-new.txt rm -f; say "oi: $(( $(wc -l < $R/oi.csv) - 1 )) rows, fetched and deleted $(wc -l < $R/oi-new.txt) zips, missing $(wc -l < $R/oi-missing.txt)"
+  P=$ROOT/prem; mkdir -p $P
+  $PY -I "$P42/tk905/prem.py" need $P/tasks-all $R/union.csv >> "$LOG" || fail "prem need"
+  grep ' premium ' $P/tasks-all > $P/tasks
+  bash "$P42/tk905/fetch.sh" $P/tasks $P >> "$LOG" 2>&1 || fail "prem fetch"
+  cp $P/log/miss.tsv $R/prem-miss.tsv
+  $PY -I "$P42/tk905/prem.py" feat $R/prem.csv $P $R/union.csv >> "$LOG" 2>&1 || fail "prem feat"
+  say "prem: $(( $(wc -l < $R/prem.csv) - 1 )) rows, $(find $P -name '*.zip' | wc -l) zips (deleted), miss $(wc -l < $R/prem-miss.tsv)"
+  rm -rf $P
+  ;;
+*) echo "usage: $0 gatec | build | run | post"; exit 2 ;;
 esac
