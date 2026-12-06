@@ -1,9 +1,13 @@
 # TK-895: prune closed Binance collector days that the bot no longer reads (tools/collector/prune_binance.py).
+# TK-927: first keep the best bid / ask ±1 min around every paper-bot signal / exit / level touch (tools/collector/keep_book.py → /data/book-keep);
+# a failed keep does not stop the prune, but prune holds a day without <keep>/<day>.done for up to 7 days.
 [Unit]
-Description=TK-895: prune closed Binance collector days (archive day replaced them)
+Description=TK-895: prune closed Binance collector days (archive day replaced them); TK-927 keeps the book around bot events first
 
 [Service]
 Type=oneshot
 Nice=19
 IOSchedulingClass=idle
+CPUQuota=300%
+ExecStartPre=-/usr/bin/python3 /opt/day-upload/keep_book.py --jobs 3
 ExecStart=/usr/bin/python3 /opt/day-upload/prune_binance.py --go
