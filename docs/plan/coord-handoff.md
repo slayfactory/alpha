@@ -567,3 +567,10 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-905 MERGED (PASS; fragility: −13,3 without 2 halved stops, any 1 trade → ≥ +26,7; chron correction).
 - 06.12 TK-904 DONE @ 011ccdf90: 2025 0/52 confirmed; bases Σ>0 (K0N +744,5 Sharpe 1,77; K5N +346,9 0,98); night holds, overheated flips −339, S1/R30 keep sign; w2 30/O3/score/P5 negative. Verifier thr_c9b2s44bz5 (attack overheated mis-fire). NEXT: causes (overheated cuts 64 winners; Oct–Nov 2025 losses).
 - 06.12 TK-904 MERGED (PASS; nit lev-5 label vs В-238 lev 3 — consistent ×5 both years, left). Owner: months not years (memory). TK-906 spawned thr_nuiarzv3ke: causes — overheated cuts winners 2025, losing months, winrate drop.
+
+## 06.12 ~16:40 — HANDOFF at 262k (coordinator /clear) — READ THIS BLOCK FIRST
+Done today (all merged + tagged): TK-895 cleanup, TK-897 dead links refetched (K5N 334 / +1 014,5), TK-898 plan, TK-899 repack (m42 merged store 2026+2025, ≈ 91 GB freed), TK-900 box Binance raw deleted (box 100 GiB), TK-901 2025 ticks (/data/tk901), TK-902 /box rclone mount + 157 cold dirs moved (srv free ≈ 165 G), TK-903 lever matrix on fixed data, TK-905 premium lever P5 (passes 2026 all bases, A1 two-trade fragile), TK-904 2025 confirmation (0/52 by PS-1178; K0N 2025 +744,5 Sharpe 1,77, K5N +346,9 0,98; night holds, overheated flips −339; S1/R30 keep sign; w2 30/O3/score/P5 negative 2025).
+Decisions: В-258 (no Binance re-downloadable copies; srv stays; /box for cold), В-259 bank of levers. Memory: no yearly benchmark — months (winrate, Sharpe, %) are the benchmark; year = intermediate reference only.
+Owner saw: monthly tables 2025 vs 2026 for K0N and K5N (srv /data/coord-month/month.py): K5N 2025 6/12 plus months, K0N 2025 9/12.
+RUNNING: TK-906 `thr_nuiarzv3ke` — causes: why overheated cuts winners in 2025, losing months Jan/Aug/Nov 2025, winrate drop (dissection only). On report: verifier → merge → tell owner in months; then decide base (K0N vs K5N) with owner (base change = owner word).
+Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numbers unchanged). Levers into bot — owner word only.
