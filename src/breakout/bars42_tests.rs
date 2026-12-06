@@ -15,22 +15,22 @@ fn day(seed: i64) -> [i64; 5 * D] {
         x = x
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
-        if (x >> 33) % 17 == 0 {
+        if (x >> 33).rem_euclid(17) == 0 {
             continue; // a hole
         }
-        let step = ((x >> 40) % 2001) as i64 - 1000;
+        let step = (x >> 40).rem_euclid(2001) - 1000;
         let o = px;
         let c = (px + step).max(1);
-        let h = o.max(c) + ((x >> 20) % 500) as i64;
-        let l = (o.min(c) - ((x >> 10) % 500) as i64).max(1);
+        let h = o.max(c) + (x >> 20).rem_euclid(500);
+        let l = (o.min(c) - (x >> 10).rem_euclid(500)).max(1);
         v[i] = o;
         v[D + i] = h;
         v[2 * D + i] = l;
         v[3 * D + i] = c;
-        v[4 * D + i] = if (x >> 50) % 9 == 0 {
+        v[4 * D + i] = if (x >> 50).rem_euclid(9) == 0 {
             0
         } else {
-            ((x >> 3) % 9_000_000_000_000) as i64
+            (x >> 3).rem_euclid(9_000_000_000_000)
         };
         px = c;
     }
@@ -48,18 +48,18 @@ fn day_chunk_round_trip_exact() {
     }
 }
 
-/// A window grid with data on days 3..9 (day 9 beyond the window's data end), funding before and after the window's last row:
+/// A window grid with data on days 1..8 (store days 8..12 beyond the window's data end), funding before and after the window's last row:
 /// the reference into a store holding days 0..12 reads back byte-equal to the full file of the window.
 #[test]
 fn reference_reads_as_full_b42() {
     let t0 = t0_ms();
     let t0_day = (t0 / 86_400_000) as i32;
-    let end_day = 8usize; // the window's data: grid days 3..=7
+    let end_day = 8usize; // the window's data: grid days 1..=7 (the store's days inside the window)
     let mut cols = Cols::new();
     let mut days = Vec::new();
     for gd in 0..12usize {
         let d = day(gd as i64 + 7);
-        if (3..end_day).contains(&gd) {
+        if (1..end_day).contains(&gd) {
             for k in 0..D {
                 let i = gd * D + k;
                 cols.o[i] = d[k];
