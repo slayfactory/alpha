@@ -566,3 +566,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-905 DONE @ 5fd2749d9 (PS-1179, L-759): P5 premium lever passes (+1 172,0, Sharpe 3,88, dd 82,4); skips lose. Verifier thr_ytjm3xju7f.
 - 06.12 TK-905 MERGED (PASS; fragility: −13,3 without 2 halved stops, any 1 trade → ≥ +26,7; chron correction).
 - 06.12 TK-904 DONE @ 011ccdf90: 2025 0/52 confirmed; bases Σ>0 (K0N +744,5 Sharpe 1,77; K5N +346,9 0,98); night holds, overheated flips −339, S1/R30 keep sign; w2 30/O3/score/P5 negative. Verifier thr_c9b2s44bz5 (attack overheated mis-fire). NEXT: causes (overheated cuts 64 winners; Oct–Nov 2025 losses).
+- 06.12 TK-904 MERGED (PASS; nit lev-5 label vs В-238 lev 3 — consistent ×5 both years, left). Owner: months not years (memory). TK-906 spawned thr_nuiarzv3ke: causes — overheated cuts winners 2025, losing months, winrate drop.
