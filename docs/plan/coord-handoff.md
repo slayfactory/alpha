@@ -595,3 +595,6 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-912 DONE @ 22a10d44e (PS-1189, L-766 «не ясно»): skip spot-heavy passes K0N/K5N (+70/+6,8 K5N); ×1,5 perp +26/+181; 2026 perp not running further. Verifier spawned (µs klines check first).
 - 06.12 TK-911 DONE @ 73f7df428: no spot bucket passes; SP1 flips by year (K0N spot level 2025 +2,45 vs +0,27 $/tr, 2026 −0,25 vs +3,09); spot level → МПП ≥ 10 NATR higher 4/4. Executor stopped (context limit); verifier spawned.
 - 06.12 TK-907 MERGED (PASS thr_3nkxicgqvy). Defect open: src/breakout/data.rs:151-155 parse_day skips µs spot klines (0 bars) → TK-913 fix.
+- 06.12 watchdog restarted finished TK-911 executor (270k) → stopped again. TK-913 spawned thr_27bcjskg5y (parse_day µs klines fix).
+- 06.12 TK-912 MERGED (PASS numbers thr_vdmqrk6jye; card text fixed): H19 weak — skip S rests on 1–3 stops, P 2026 w/o top 10 ≈ 0, mechanism contradicted 2026.
+- 06.12 TK-911 verifier FAIL (thr_37ewiaiwh6, review @120e72a86): sp10 overwrites SP1-10 column, card claims, SP2 futures-first lead, PS-1187/1188 unlocked → fix told to executor thr_tzga3gqpkb; re-verify after. SP1 $: K0N 2025 130 +318,9 vs 139 +37,1; 2026 52 −12,9 vs 121 +373,5.
