@@ -1,4 +1,7 @@
 #!/bin/bash
+# RETIRED 06.12 (TK-903 verifier): this runner reads the pre-TK-897 trees (dead aggTrades links in m06 / wa / wb / wc / n1) and pre-TK-899 caches.
+# Use tools/p42/tk903/run.sh (roots from tools/p42/tk903/windows.sh). Kept only as the record of how TK-886 / TK-893 numbers were made.
+echo "retired runner: use tools/p42/tk903/run.sh (windows.sh roots, TK-903)" >&2; exit 2
 # TK-886 step 1 gate (В-256): the live night key `fa=s0004` (+ `fa=h3n` = hot OR night) of `breakout tick --ftab @hot`, no candidate tables at all.
 # Cells (cells-gate.txt): c0 base (K0) / cn night skip + fu (K0N) / c5 H3 + fu (live `@hot` column, = TK-878 C5) / c5n hot-or-night + fu (K5 on K0N).
 # ONE engine process per window with all cells, under /data/p42-engine.lock; windows as TK-878 (10 hist windows + the bot's forward window).
