@@ -588,3 +588,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 OWNER «ладно хуй с ним с ликвидациями» → H15 parked. TK-907 spot: 19/104 batches at 13:20 UTC (store 8,1 G, srv free 151 G). TK-911 spawned (SP7 + SP1 now, SP2–4 after ticks).
 - 06.12 TK-908 MERGED (PASS thr_xq3uvhq5uq), tag. H16 closed; H18 (break of prev-day low: stops halved) added to plan.
 - 06.12 TK-911 stage 1 @ 5ef4c7fa9 (PS-1184…1187): SP7 does not differ ($/trade same; spot coins stop less, futures-only win bigger). Thread idle — WAKE it (bb thread tell thr_tzga3gqpkb) when TK-907 reports done; SP1 + SP3–SP18 then.
+- 06.12 TK-911 SP12 early look @ 4f8b631ef (01–07.2025, PS-1188): 24 h perp-heavy third K0N +216,6 / spot-heavy −30,6; 7 d / 15 min no gradient. Idle until TK-907 done → wake thr_tzga3gqpkb.
