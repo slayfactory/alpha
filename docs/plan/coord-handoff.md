@@ -601,3 +601,5 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-911 fix @ 51aa36d07 → re-verifier thr_x5hp6xxcua. TK-913 DONE @ c6855ea57 (gate byte-equal futures, spot 0→1440) → verifier.
 - 06.12 owner «а чето долго тебе не кажется?» → TK-913 and TK-911 fix merged by coordinator without second verifiers (gate byte-equal + 1879 tests; text fixes + checks 0). SP1/H19 closed in plan; SP2 lead.
 - 06.12 TK-914 microscope on dead (timer, no-progress, far take) + TK-915 far take on X/spot-level spawned.
+- 06.12 TK-915 MERGED (no verifier — negative, splice of verified TK-912 cells): 0/18; t_high stretches all 8 rungs; SL run comes after rt exit.
+- 06.12 TK-914 DONE @ 99f49efdd (L-769): timer/H3 dead; FAR TAKE H10 hold +1 000 $/yr both bases both years (2025 new data), dd ×2–4, A2 2026 K0N −158; X and 08–12 subgroups. Verifier spawned. TK-916 2024 futures download spawned (out-of-sample for far take).
