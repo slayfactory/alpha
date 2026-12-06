@@ -140,28 +140,18 @@ impl Minutes {
         self.o.len()
     }
 
-    /// `B42\x01`, `n_min` (u32), затем 5 столбцов `i64`; другая длина — ошибка (как `ValueError` Python).
+    /// `.b42` (`B42` full or the TK-899 reference `B42` into the merged store, `bars42`); another length — an error (as `ValueError` Python).
     pub fn load(path: &Path, n_min: usize) -> Result<Minutes> {
-        let buf = std::fs::read(path).with_context(|| path.display().to_string())?;
-        if buf.len() < 8 || buf[..4] != *b"B42\x01" {
-            bail!("{}: не .b42", path.display());
-        }
-        let n = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
-        if n != n_min || buf.len() < 8 + 5 * n * 8 {
+        let (n, c, _) = crate::breakout::bars42::read_b42(path)?;
+        if n != n_min {
             bail!("{}: .b42 длины {n}, нужна {n_min}", path.display());
         }
-        let col = |k: usize| -> Vec<i64> {
-            buf[8 + k * n * 8..8 + (k + 1) * n * 8]
-                .chunks_exact(8)
-                .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
-                .collect()
-        };
         Ok(Minutes {
-            o: col(0),
-            h: col(1),
-            l: col(2),
-            c: col(3),
-            qv: col(4),
+            o: c.o,
+            h: c.h,
+            l: c.l,
+            c: c.c,
+            qv: c.qv,
         })
     }
 }

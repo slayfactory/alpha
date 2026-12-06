@@ -1156,7 +1156,7 @@ class Store:
                 " src_commit, src_ptr, extra, h, author, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (eid, r.get("side"), r.get("cell"), r.get("uni"), r.get("win"), r.get("trades"), r.get("usd"), r.get("mean_usd"),
                  r.get("sharpe"), r.get("verdict"), r.get("same_data"), 1 if r.get("from_text") else 0, r["src"], r.get("src_commit"),
-                 r.get("src_ptr"), json.dumps(r["extra"], ensure_ascii=False) if r.get("extra") else None, h, author, now()))
+                 r.get("src_ptr"), json.dumps(r["extra"], ensure_ascii=False, separators=(",", ":")) if r.get("extra") else None, h, author, now()))      # TK-899: compact JSON
             n += cur.rowcount
         return n
 
@@ -1304,7 +1304,7 @@ class Store:
                     "INSERT OR IGNORE INTO metric(entry, side, cell, uni, win, trades, usd, mean_usd, sharpe, from_text, src, src_ptr, extra, h, author, created, ckey, bin)"
                     " VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?)",
                     (eid, r["side"], r.get("cell"), r["uni"], r["win"], r.get("trades"), r.get("usd"), r.get("mean_usd"), r.get("sharpe"),
-                     r["src"], r.get("src_ptr"), json.dumps(ex, ensure_ascii=False, sort_keys=True) if ex else None, h, author, now_, r["ckey"], r["bin"]))
+                     r["src"], r.get("src_ptr"), json.dumps(ex, ensure_ascii=False, sort_keys=True, separators=(",", ":")) if ex else None, h, author, now_, r["ckey"], r["bin"]))      # TK-899: compact JSON
                 if cur.rowcount:
                     new += 1
                 else:

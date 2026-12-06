@@ -33,6 +33,33 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 7)]
         threads: usize,
     },
+    /// TK-899: every `.b42` of a cache (a full file or a reference into the merged `.m42` store) → a full `.b42` in `out` (gate / rollback; set `P42_T0`).
+    B42Expand {
+        #[arg(long)]
+        cache: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-899: daily klines zips `<src>/<SYM>/<SYM>-1m-<day>.zip` of the grid (`P42_T0` + 80 days) → the merged store `<store>/<SYM>.m42` (a day already there must be equal).
+    BarsAdd {
+        #[arg(long)]
+        src: PathBuf,
+        #[arg(long)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
+    /// TK-899: a window cache of references into the merged store for the grid `P42_T0` + 80 days, bars up to `--end` (exclusive day).
+    BarsRef {
+        #[arg(long)]
+        store: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        end: String,
+        #[arg(long)]
+        symbols: Option<String>,
+    },
     /// Варианты из файла (`<id> ключ=значение …` на строку) → сделки, суточный P&L, счётчики.
     Run {
         #[arg(long)]
@@ -300,6 +327,42 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 stats.len(),
                 t0.elapsed().as_secs_f64()
             );
+            Ok(())
+        }
+        BreakoutCommand::BarsAdd {
+            src,
+            store,
+            threads,
+        } => {
+            let st = super::bars42::add_klines(&src, &store, threads)?;
+            let f: usize = st.iter().map(|s| s.files).sum();
+            let a: usize = st.iter().map(|s| s.added).sum();
+            let s2: usize = st.iter().map(|s| s.same).sum();
+            println!(
+                "bars-add: coins {}, zips {f}, days added {a}, already equal {s2}",
+                st.len()
+            );
+            Ok(())
+        }
+        BreakoutCommand::BarsRef {
+            store,
+            out,
+            end,
+            symbols,
+        } => {
+            let only: Option<Vec<String>> = symbols.map(|s| {
+                s.split(',')
+                    .map(|x| x.trim().to_string())
+                    .filter(|x| !x.is_empty())
+                    .collect()
+            });
+            let n = super::bars42::write_refs(&store, &out, &end, only.as_deref())?;
+            println!("bars-ref: {n} references → {}", out.display());
+            Ok(())
+        }
+        BreakoutCommand::B42Expand { cache, out } => {
+            let n = super::bars42::expand(&cache, &out)?;
+            println!("b42-expand: {n} files → {}", out.display());
             Ok(())
         }
         BreakoutCommand::Run {

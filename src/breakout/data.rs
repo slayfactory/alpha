@@ -237,13 +237,28 @@ fn write_cache(path: &Path, cols: &Cols, fund: &[Fund]) -> Result<()> {
     fs::write(path, out).with_context(|| format!("запись {}", path.display()))
 }
 
+/// TK-899 (В-258): a daily klines file `<day>.csv`; `None` — no such file. A link whose target is gone (the historical kline sets were deleted,
+/// the window caches are their kept form) is an error, not an absent day: a convert over such a tree must not write a `.b42` without those days.
+fn read_day_file(p: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(p) {
+        Ok(buf) => Ok(Some(buf)),
+        Err(e) if fs::symlink_metadata(p).is_ok() => Err(e).with_context(|| {
+            format!(
+                "{}: the link's file is gone (В-258: re-download the day)",
+                p.display()
+            )
+        }),
+        Err(_) => Ok(None),
+    }
+}
+
 fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
     let dir = src.join(name);
     let mut cols = Cols::new();
     let mut rows = 0;
     for d in 0..DAYS_TOTAL {
         let p = dir.join(format!("{}.csv", day_string(d)));
-        if let Ok(buf) = fs::read(&p) {
+        if let Some(buf) = read_day_file(&p)? {
             rows += parse_day(&buf, &mut cols).with_context(|| p.display().to_string())?;
         }
     }
@@ -290,7 +305,9 @@ pub fn convert(src: &Path, out: &Path, threads: usize) -> Result<Vec<ConvertStat
     names.sort();
     // a coin is included if it has at least one daily file in the traded window (15.09–13.11): listings after 01.10 too
     names.retain(|n| {
-        (START_DAY..DAYS_TOTAL).any(|d| src.join(n).join(format!("{}.csv", day_string(d))).exists())
+        (START_DAY..DAYS_TOTAL).any(|d| {
+            fs::symlink_metadata(src.join(n).join(format!("{}.csv", day_string(d)))).is_ok()
+        })
     });
     let res = par_map(&names, threads, |n| convert_one(src, out, n));
     res.into_iter().collect()
@@ -874,53 +891,11 @@ impl Sym {
     }
 }
 
+/// A `.b42` of the grid (`N_MIN` minutes): a full file or a TK-899 reference into the merged `.m42` store (`bars42`).
 fn read_cache(path: &Path) -> Result<(Cols, Vec<Fund>)> {
-    let buf = fs::read(path).with_context(|| path.display().to_string())?;
-    if buf.len() < 8 || buf[..4] != MAGIC {
-        bail!("{}: не .b42", path.display());
-    }
-    let n = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
+    let (n, cols, fund) = super::bars42::read_b42(path)?;
     if n != N_MIN {
         bail!("{}: n = {n}, ожидалось {N_MIN}", path.display());
-    }
-    let mut pos = 8;
-    let mut rd = |count: usize| -> Vec<i64> {
-        let v: Vec<i64> = buf[pos..pos + count * 8]
-            .chunks_exact(8)
-            .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
-            .collect();
-        pos += count * 8;
-        v
-    };
-    let cols = Cols {
-        o: rd(n),
-        h: rd(n),
-        l: rd(n),
-        c: rd(n),
-        qv: rd(n),
-    };
-    let nf = u32::from_le_bytes([buf[pos], buf[pos + 1], buf[pos + 2], buf[pos + 3]]) as usize;
-    pos += 4;
-    let mut fund = Vec::with_capacity(nf);
-    for _ in 0..nf {
-        let r = |o: usize| {
-            i64::from_le_bytes([
-                buf[pos + o],
-                buf[pos + o + 1],
-                buf[pos + o + 2],
-                buf[pos + o + 3],
-                buf[pos + o + 4],
-                buf[pos + o + 5],
-                buf[pos + o + 6],
-                buf[pos + o + 7],
-            ])
-        };
-        fund.push(Fund {
-            min: r(0) as u32,
-            rate_e8: r(8),
-            mark: r(16),
-        });
-        pos += 24;
     }
     Ok((cols, fund))
 }

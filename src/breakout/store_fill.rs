@@ -207,6 +207,15 @@ fn inflate_zip(z: &[u8], dec: &mut Decompressor) -> Result<Option<Vec<u8>>, Stri
     Ok(Some(out))
 }
 
+/// The single csv of a Binance daily zip (in-process inflate, `unzip -p` for an unusual archive) — TK-899 `bars-add` reads klines zips with it.
+pub(crate) fn unzip_one(zip: &Path, dec: &mut Decompressor) -> Result<Vec<u8>, String> {
+    let z = fs::read(zip).map_err(|e| format!("чтение zip: {e}"))?;
+    match inflate_zip(&z, dec)? {
+        Some(c) => Ok(c),
+        None => unzip_p(zip),
+    }
+}
+
 fn unzip_p(zip: &Path) -> Result<Vec<u8>, String> {
     let out = Command::new("unzip")
         .arg("-p")

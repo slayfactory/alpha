@@ -19,13 +19,13 @@ import datetime as dt
 import json
 import os
 import shutil
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fill_px as FP  # noqa: E402
 import tape as TP  # noqa: E402      # TK-816 tick-store reader (tools/p42/tk816/tape.py)
+import bars42 as BARS  # noqa: E402      # TK-899 B2 merged minute store reader (tools/p42/bars42.py)
 import zipfile  # noqa: E402
 import numpy as np  # noqa: E402
 sys.path.insert(1, "/data/p42-review/code")      # the «Сделки» packers of the page (tk745_orders, tk727_lib; tk741_pagedata.pack_bars copied as PB below)
@@ -175,26 +175,67 @@ def PB(b, m0, m1):      # = tk741_pagedata.pack_bars (copy: that module imports 
     return dict(v=1, n=int(len(c)), tick=tick, o=do.tolist(), h=dh.tolist(), l=dl.tolist(), c=dc.tolist(), q=q.tolist(), g=np.nonzero(~pres)[0].tolist()), int(sl.start)
 
 
-KDIRS = [f"/data/p42-tk621/{w[0]}/klines" for w in WIN] + ["/data/klines/binance", "/data/tk855/bot/tree/klines"]
+KDIRS = ["/data/klines/binance", "/data/tk855/bot/tree/klines"]      # forward kline csv (days ≥ FWD_T0): the forward store, the bot tree
+B42_MAGIC, B42_REF, B42_N = b"B42\x01", b"B42\x02", 115_200      # = breakout::data MAGIC / bars42 MAGIC_REF / N_MIN (80 days from the window's T0)
+WCACHE = {w: (ms(t0), f"/data/p42-tk621/{w}/cache") for w, t0, _, _ in WIN}      # TK-899 (В-258): the windows' minute caches are the kept form of historical klines
 PRE_D, PRE_MAX_D, POST_D = 3, 14, 1      # chart minutes: from min(entry − 3 d, oldest setup point − 1 d), not earlier than entry − 14 d, to exit + 1 d
+_B42: dict = {}
+
+
+def b42(w, sym):
+    """Columns o, h, l, c (×1e8), qv (×1e5) of the coin's `.b42` in window w as a read-only map (5 × B42_N); None — no file."""
+    k = (w, sym)
+    if k not in _B42:
+        f = f"{WCACHE[w][1]}/{sym}.b42"
+        m = None
+        if os.path.exists(f):
+            with open(f, "rb") as fh:
+                hd = fh.read(8)
+            assert hd[:4] in (B42_MAGIC, B42_REF) and int.from_bytes(hd[4:8], "little") == B42_N, f"{f}: not a .b42 of {B42_N} minutes"
+            m = np.memmap(f, dtype="<i8", mode="r", offset=8, shape=(5, B42_N)) if hd[:4] == B42_MAGIC else BARS.load(f)      # TK-899 B2: reference into the merged store
+        _B42[k] = m
+    return _B42[k]
 
 
 def minutes(sym, a0, a1, own):
-    """1m bars of the coin on [a0, a1) (ms, minute grid) from the daily kline files: the trade's window first, then the other windows, the forward store, the bot."""
+    """1m bars of the coin on [a0, a1) (ms, minute grid). Per UTC day: the trade's window cache first, then the other windows' caches (a day with
+    no minute bar there = absent), then for days ≥ FWD_T0 the daily kline csv of the forward store / the bot. q — quote turnover ×1e8 (cache: ×1e5 · 1000)."""
     n = (a1 - a0) // 60000
     o, h, l, c, q = (np.zeros(n, np.int64) for _ in range(5))
     pres = np.zeros(n, bool)
     d = a0 - a0 % 86_400_000
     while d < a1:
         day = day_of(d)
-        d += 86_400_000
-        for kd in [own] + KDIRS:
+        d0, d = d, d + 86_400_000
+        lo, hi = max(d0, a0), min(d, a1)      # the day's part inside [a0, a1)
+        k0, k1 = (lo - a0) // 60000, (hi - a0) // 60000
+        hit = False
+        for w in ([own] if own else []) + [w for w in WCACHE if w != own]:
+            t0 = WCACHE[w][0]
+            j0, j1 = (lo - t0) // 60000, (hi - t0) // 60000
+            if j0 < 0 or j1 > B42_N:
+                continue
+            m = b42(w, sym)
+            if m is None:
+                continue
+            dj0, dj1 = (d0 - t0) // 60000, (d0 - t0) // 60000 + 1440
+            if dj1 > B42_N or not m[0, dj0:dj1].any():
+                continue
+            blk = np.asarray(m[:, j0:j1])
+            o[k0:k1], h[k0:k1], l[k0:k1], c[k0:k1] = blk[0], blk[1], blk[2], blk[3]
+            q[k0:k1], pres[k0:k1] = blk[4] * 1000, blk[0] != 0
+            hit = True
+            break
+        if hit or day < FWD_T0:
+            continue
+        for kd in KDIRS:
             f = f"{kd}/{sym}/{day}.csv"
-            if kd and os.path.exists(f):
+            if os.path.exists(f):
+                text = open(f).read()
                 break
         else:
             continue
-        for ln in open(f).read().splitlines()[1:]:
+        for ln in text.splitlines()[1:]:
             v = ln.split(",")
             k = (int(v[0]) - a0) // 60000
             if 0 <= k < n:
@@ -203,7 +244,7 @@ def minutes(sym, a0, a1, own):
     return o, h, l, c, q, pres
 
 
-def chart(x, own, now_ms):
+def chart(x, own, now_ms):      # own — the trade's window (WIN name), "" for forward / live
     """The trade's chart file in the «Сделки» format (tk741_pagedata.build_trades): packed minutes, NATR30, signal minute, orders and setup lines."""
     so = O.pack_setup(x["srows"], 0) if x["srows"] else []
     old = None
@@ -237,7 +278,7 @@ def chart(x, own, now_ms):
 def main(root, D, page):
     items = []
     for w, t0, lo, hi in WIN:
-        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades", kdir=f"/data/p42-tk621/{w}/klines") for x in load(f"{root}/hist/{w}/{LINE}", t0, lo, hi)]
+        items += [dict(x, agg=f"/data/p42-tk621/{w}/aggtrades", win=w) for x in load(f"{root}/hist/{w}/{LINE}", t0, lo, hi)]
     items += [dict(x, agg=f"/data/p42-tk803/w-{D}/n2/tree/aggtrades") for x in load(f"{root}/fwd/w-{D}/{LINE}", FWD_T0, FWD_LO, D)]
     live_hi = None
     if os.path.exists(f"{root}/live/short-trades.csv"):      # live days after D: the paper bot's closed trades (same binary, line f190, T0 05.11), marked live
@@ -283,7 +324,7 @@ def main(root, D, page):
         if os.path.exists(cf_):
             pk = json.load(open(cf_))
         else:
-            pk = chart(x, x.get("kdir", ""), now_ms)
+            pk = chart(x, x.get("win", ""), now_ms)
             if x["ext"] + POST_D * 86_400_000 < now_ms - 3 * 3_600_000 and not x.get("live"):
                 json.dump(pk, open(cf_, "w"), separators=(",", ":"))
         json.dump(pk, open(f"{out}/{i}.json", "w"), separators=(",", ":"))

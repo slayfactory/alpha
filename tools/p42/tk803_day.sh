@@ -32,6 +32,9 @@ exec 9>>"$LOCK"
 flock -w 1800 9 || fail "замок $LOCK занят дольше 30 мин"
 other && fail "идёт чужой счёт (breakout tick) — один движок за раз"
 python3 "$HERE/tk803_fwd.py" run "$BIN" "$W" "$T0" || fail "run"
+# TK-899: the new day's aggTrades zips → the tick store + stubs of the same size and mtime (as every older day); still under the engine lock
+PACK=$HERE/fwd_pack.py; [ -e "$PACK" ] || PACK=$HERE/tk899/fwd_pack.py
+python3 "$PACK" --go >> "$ROOT/pack.log" 2>&1 || say "pack failed (zips stay real, see $ROOT/pack.log)"
 exec 9>&-
 python3 "$HERE/tk803_fwd.py" report "$W" "$LO" "$D" "$ROOT/tk803.sqlite" > /dev/null || fail "report"
 cp "$W/out/report.md" "$ROOT/report-latest.md"
