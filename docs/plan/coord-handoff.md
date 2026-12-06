@@ -609,3 +609,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 OWNER new check protocol → В-261 + preferences п. 47 + alpha-research: rule alone (K0 + current base, no levers) → + each lever → all combinations; microscope reporting.
 - 06.12 TK-917 MERGED (no verifier: negative, derived): 0/19 stop-list / dynamic size rules; serial: after a stop the next coin trade is never a stop (0/65, +411,6). H20 added; TK-919 spawned.
 - 06.12 OWNER framing audit of every claim → preferences п. 48 + alpha-research; TK-920 brief ready (spawn when a slot frees: TK-916, TK-918, TK-919 running).
+- 06.12 TK-919 MERGED (no verifier: closed at stage 0, negative): H20 = framing. TK-920 framing audit spawned.
