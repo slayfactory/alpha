@@ -1,0 +1,12 @@
+[Unit]
+Description=P-42 TK-926 shadow of the overheated-coin skip (В-262): K0N vs K5N on the paper bot's closed forward days -> /data/tk926/shadow/tk926.sqlite
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /data/tk926/code/shadow.py run
+Nice=10
+CPUQuota=400%
+MemoryMax=8G
+StandardOutput=append:/data/tk926/shadow/shadow.log
+StandardError=append:/data/tk926/shadow/shadow.log
