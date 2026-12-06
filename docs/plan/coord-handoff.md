@@ -589,3 +589,9 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-908 MERGED (PASS thr_xq3uvhq5uq), tag. H16 closed; H18 (break of prev-day low: stops halved) added to plan.
 - 06.12 TK-911 stage 1 @ 5ef4c7fa9 (PS-1184…1187): SP7 does not differ ($/trade same; spot coins stop less, futures-only win bigger). Thread idle — WAKE it (bb thread tell thr_tzga3gqpkb) when TK-907 reports done; SP1 + SP3–SP18 then.
 - 06.12 TK-911 SP12 early look @ 4f8b631ef (01–07.2025, PS-1188): 24 h perp-heavy third K0N +216,6 / spot-heavy −30,6; 7 d / 15 min no gradient. Idle until TK-907 done → wake thr_tzga3gqpkb.
+- 06.12 OWNER «запиши в дополнение гипотезы - поизучать ее в отделе от остальных, чистую» → H19 leverage coin (perp/spot 24 h) in plan; own clean task after TK-907; TK-911 does only the both-year descriptive SP12 table.
+- 06.12 OWNER on H19: alone + with each lever + all lever combinations; mechanism verbatim in plan row. Spawn H19 executor when TK-907 done.
+- 06.12 TK-907 DONE @ 5e6074ddf (433 coins, store 32,6 G, parser µs fix); verifier spawned. TK-912 H19 leverage coin spawned (alone / + each lever / combos; microscope). TK-911 told to run full pass.
+- 06.12 TK-912 DONE @ 22a10d44e (PS-1189, L-766 «не ясно»): skip spot-heavy passes K0N/K5N (+70/+6,8 K5N); ×1,5 perp +26/+181; 2026 perp not running further. Verifier spawned (µs klines check first).
+- 06.12 TK-911 DONE @ 73f7df428: no spot bucket passes; SP1 flips by year (K0N spot level 2025 +2,45 vs +0,27 $/tr, 2026 −0,25 vs +3,09); spot level → МПП ≥ 10 NATR higher 4/4. Executor stopped (context limit); verifier spawned.
+- 06.12 TK-907 MERGED (PASS thr_3nkxicgqvy). Defect open: src/breakout/data.rs:151-155 parse_day skips µs spot klines (0 bars) → TK-913 fix.

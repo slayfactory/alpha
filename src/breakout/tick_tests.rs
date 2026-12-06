@@ -56,6 +56,48 @@ fn csv_parse_header_fields_and_out_of_day() {
 }
 
 #[test]
+fn csv_parse_spot_ms_and_us_days() {
+    // TK-907: Binance spot aggTrades — no header, 8 columns, `True`/`False`; time in ms before 2025-01-01, in µs from it.
+    let day = START_DAY;
+    let base = super::data::T0_MS + day as i64 * DAY_MS;
+    let ms = format!(
+        "54129046,0.04956000,9000.00000000,74706745,74706746,{},False,True\n\
+         54129047,0.04957000,3098.60000000,74706747,74706747,{},True,True\n",
+        base + 7_047,
+        base + 7_048,
+    );
+    let us = format!(
+        "54137794,0.04956000,9000.00000000,74720617,74720617,{},False,True\n\
+         54137795,0.04957000,3098.60000000,74720618,74720618,{},True,True\n\
+         54137796,0.04957000,1.00000000,74720619,74720619,{},True,True\n",
+        (base + 7_047) * 1000 + 999, // µs inside ms 7047 → floor
+        (base + 7_048) * 1000,
+        (base + DAY_MS) * 1000, // next day in µs — discarded
+    );
+    let mut sm = LoadStat::default();
+    let vm = parse_trades(Cursor::new(ms.as_bytes()), day, &mut sm).expect("разбор");
+    let mut su = LoadStat::default();
+    let vu = parse_trades(Cursor::new(us.as_bytes()), day, &mut su).expect("разбор");
+    assert_eq!((sm.rows, sm.bad_rows, sm.out_of_day), (2, 0, 0));
+    assert_eq!((su.rows, su.bad_rows, su.out_of_day), (2, 0, 1));
+    let key = |v: &[Tick]| {
+        v.iter()
+            .map(|t| (t.off(), { t.px }, t.bm()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        key(&vm),
+        vec![(7_047, 4_956_000, false), (7_048, 4_957_000, true)]
+    );
+    assert_eq!(key(&vu), key(&vm), "µs day = the same trades as the ms day");
+    // futures rows (13-digit ms, lowercase) are unchanged
+    let fut = format!("1,1.0,1,1,1,{},true\n", base + 1);
+    let mut sf = LoadStat::default();
+    let vf = parse_trades(Cursor::new(fut.as_bytes()), day, &mut sf).expect("разбор");
+    assert_eq!(key(&vf), vec![(1, 100_000_000, true)]);
+}
+
+#[test]
 fn csv_parse_java_exponent_prices() {
     // Binance writes prices < 0.001 as `9.16E-4`: such rows used to be discarded as «bad»
     assert_eq!(parse_px(b"9.16E-4"), Some(91_600));
