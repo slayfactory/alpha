@@ -1,0 +1,49 @@
+2026-12-06T21:12:08Z y01 a: 5 s
+/data/tk925/ftab/ftab_y01.csv: 132 candidates
+2026-12-06T21:12:11Z y01 b: 3 s
+2026-12-06T21:12:12Z gate y01: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:16Z y02 a: 4 s
+/data/tk925/ftab/ftab_y02.csv: 186 candidates
+2026-12-06T21:12:20Z y02 b: 4 s
+2026-12-06T21:12:20Z gate y02: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:24Z y03 a: 4 s
+/data/tk925/ftab/ftab_y03.csv: 173 candidates
+2026-12-06T21:12:28Z y03 b: 4 s
+2026-12-06T21:12:28Z gate y03: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:33Z y04 a: 5 s
+/data/tk925/ftab/ftab_y04.csv: 93 candidates
+2026-12-06T21:12:36Z y04 b: 3 s
+2026-12-06T21:12:37Z gate y04: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:42Z y05 a: 5 s
+/data/tk925/ftab/ftab_y05.csv: 153 candidates
+2026-12-06T21:12:46Z y05 b: 4 s
+2026-12-06T21:12:46Z gate y05: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:50Z y06 a: 3 s
+/data/tk925/ftab/ftab_y06.csv: 49 candidates
+2026-12-06T21:12:54Z y06 b: 4 s
+2026-12-06T21:12:54Z gate y06: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:12:59Z y07 a: 5 s
+/data/tk925/ftab/ftab_y07.csv: 130 candidates
+2026-12-06T21:13:04Z y07 b: 5 s
+2026-12-06T21:13:04Z gate y07: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:13:09Z y08 a: 5 s
+/data/tk925/ftab/ftab_y08.csv: 97 candidates
+2026-12-06T21:13:14Z y08 b: 4 s
+2026-12-06T21:13:14Z gate y08: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:13:20Z y09 a: 6 s
+/data/tk925/ftab/ftab_y09.csv: 130 candidates
+2026-12-06T21:13:25Z y09 b: 5 s
+2026-12-06T21:13:25Z gate y09: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:13:31Z y10 a: 6 s
+/data/tk925/ftab/ftab_y10.csv: 281 candidates
+2026-12-06T21:13:37Z y10 b: 5 s
+2026-12-06T21:13:37Z gate y10: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:13:46Z y11 a: 9 s
+/data/tk925/ftab/ftab_y11.csv: 221 candidates
+2026-12-06T21:13:52Z y11 b: 6 s
+2026-12-06T21:13:53Z gate y11: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:13:59Z y12 a: 6 s
+/data/tk925/ftab/ftab_y12.csv: 134 candidates
+2026-12-06T21:14:05Z y12 b: 6 s
+2026-12-06T21:14:05Z gate y12: cn / c5n / cn_t / c5n_t byte-equal to TK-904; cnq1 / c5nq1 filter [cands, dropped, no_key, no_value] None None 
+2026-12-06T21:14:05Z done

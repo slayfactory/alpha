@@ -51,7 +51,7 @@ def metrics(tr):
             hi, last = v, i
     gaps.append(len(eq) - 1 - last)
     ps = [p for _, p, _ in tr]
-    w = [p for _, p, c in tr if p > 0]
+    w = [p for _, p, c in tr if p > 0 and c != "stop"]  # TK-925: exclusive classes (TK-914 verifier defect 1: stop-class trades with $ > 0 were counted as wins too)
     lo = [p for _, p, c in tr if p <= 0 and c != "stop"]
     st = [p for _, p, c in tr if c == "stop"]
     mon = defaultdict(float)
