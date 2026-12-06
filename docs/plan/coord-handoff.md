@@ -586,3 +586,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-910 MERGED (no verifier: data-coverage fact only), tag. No free liquidation source; owner Q: Tardis paid / record forceOrder forward / aggTrades proxy.
 - 06.12 TK-908 DONE @ 9ac037809 (PS-1181/1183, L-765): H16 not relevant (group 8/5 trades, МПП/МПУ no diff); side lead 51–57 % reach 5 NATR in 4 h. Verifier spawned (checks definition width).
 - 06.12 OWNER «ладно хуй с ним с ликвидациями» → H15 parked. TK-907 spot: 19/104 batches at 13:20 UTC (store 8,1 G, srv free 151 G). TK-911 spawned (SP7 + SP1 now, SP2–4 after ticks).
+- 06.12 TK-908 MERGED (PASS thr_xq3uvhq5uq), tag. H16 closed; H18 (break of prev-day low: stops halved) added to plan.
