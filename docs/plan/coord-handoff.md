@@ -547,3 +547,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 OWNER «начинай» (box Binance raw delete) → TK-900 spawned thr_2vfu6fkjxj (box only); A6 removed from TK-899. Box before: 382 G used / 1 T.
 - 06.12 TK-899 at 260k → cleared + cont-tk899.md. Done A1 −4,73 G, A3 −15,46 G (fwd zips → store+stubs, bot on --tick-store, engine 67→25 s); srv free 151,8 G.
 - 06.12 04:20 OWNER «а чеб щас не запустить загрузку 2025 года?» → TK-901 spawned thr_pxxgvv647j (no box copy, no per-month .b42, klines zips kept for merged cache, guard 30/40 GiB, separate store).
+- 06.12 OWNER «30 лимит меняй на 10 и в случае такого прикола будешь просто делать оптимизацию места» → TK-901 guard 10/15 GiB; on fire: coordinator frees space (TK-899 deletes, cold dirs → box).
