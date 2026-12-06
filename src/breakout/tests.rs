@@ -107,6 +107,28 @@ fn pivot_level_no_lookahead() {
     assert!(build_levels(&sym(c), &p.sig.lv, Side::Long).is_empty());
 }
 
+/// TK-908: the levels dump writes exactly the levels of `build_levels` (one row per price version, born / end / price as built).
+#[test]
+fn levels_dump_rows_equal_build_levels() {
+    let p = lv_params();
+    let s = sym(level_world());
+    let lv = build_levels(&s, &p.sig.lv, Side::Long);
+    let mut out = String::new();
+    super::cli::levels_csv("TEST", &lv, &mut out);
+    let rows: Vec<&str> = out.lines().collect();
+    assert_eq!(rows.len(), lv.iter().map(|l| l.segs.len()).sum::<usize>());
+    assert_eq!(
+        rows[0],
+        format!(
+            "TEST,0,{},{},{},{}",
+            lv[0].born,
+            lv[0].end,
+            lv[0].segs[0].0,
+            px(100.025)
+        )
+    );
+}
+
 #[test]
 fn tracked_levels_log_members_without_changing_levels() {
     let p = lv_params();

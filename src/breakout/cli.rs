@@ -216,6 +216,23 @@ pub enum BreakoutCommand {
         #[arg(long)]
         limit: Option<usize>,
     },
+    /// TK-908: all levels of the window built by `levels::build_levels` (keys `--set k=v`, e.g. `tf=240`) → CSV, one row per price version:
+    /// `sym,lv,born,end,from,px_e8` (minutes of the window grid; alive at minute t: born ≤ t < end, price = the last version with from ≤ t).
+    LevelsDump {
+        #[arg(long)]
+        cache: PathBuf,
+        /// Comma-separated coins (default — every `.b42` of the cache).
+        #[arg(long)]
+        symbols: Option<String>,
+        #[arg(long)]
+        side: String,
+        #[arg(long = "set")]
+        set: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// Одна сделка базы по монете со всеми шагами и арифметикой P&L.
     Hand {
         #[arg(long)]
@@ -512,6 +529,14 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             nth,
             set,
         } => hand(&cache, &sym, &side, nth, &set),
+        BreakoutCommand::LevelsDump {
+            cache,
+            symbols,
+            side,
+            set,
+            out,
+            threads,
+        } => levels_dump(&cache, symbols.as_deref(), &side, &set, &out, threads),
     }
 }
 
@@ -811,6 +836,54 @@ fn run(
         "готово: {total} вариантов, {:.1} с",
         t0.elapsed().as_secs_f64()
     );
+    Ok(())
+}
+
+/// TK-908: CSV rows of the levels of one coin (`LevelsDump`): one row per price version.
+pub(super) fn levels_csv(name: &str, levels: &[Level], out: &mut String) {
+    for (i, lv) in levels.iter().enumerate() {
+        for &(from, px) in &lv.segs {
+            let _ = writeln!(out, "{name},{i},{},{},{from},{px}", lv.born, lv.end);
+        }
+    }
+}
+
+fn levels_dump(
+    cache: &Path,
+    symbols: Option<&str>,
+    side: &str,
+    set: &[String],
+    out: &Path,
+    threads: usize,
+) -> Result<()> {
+    let side = match side {
+        "long" => Side::Long,
+        "short" => Side::Short,
+        _ => bail!("side: long|short"),
+    };
+    let mut p = Params::base();
+    for kv in set {
+        let Some((k, v)) = kv.split_once('=') else {
+            bail!("ожидалось ключ=значение: {kv}");
+        };
+        p.set(k, v)?;
+    }
+    p.validate()?;
+    let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
+    let files = data::cache_files(cache, only.as_deref())?;
+    let parts = par_map(&files, threads.max(1), |f| -> Result<String> {
+        let syms = data::load_files(std::slice::from_ref(f), 1)?;
+        let mut s = String::new();
+        if let Some(sym) = syms.first() {
+            levels_csv(&sym.name, &build_levels(sym, &p.sig.lv, side), &mut s);
+        }
+        Ok(s)
+    });
+    let mut all = String::from("sym,lv,born,end,from,px_e8\n");
+    for part in parts {
+        all.push_str(&part?);
+    }
+    fs::write(out, all).with_context(|| format!("{}", out.display()))?;
     Ok(())
 }
 
