@@ -31,3 +31,18 @@ p42_check_trees() {  # <w>…: every aggTrades zip link of the window resolves (
   done
   return $rc
 }
+
+# 2025 = the confirmation half (TK-904; owner 06.12 «я хочу второй половиной взять весь прошлый год»): 12 monthly windows, T0 = month start − 20 d, owned entry days = the month.
+# Built by tools/p42/tk904/win25.py (universe = crypto with aggTrades on ≥ 1 day of the month, TK-898 rule, no c539), trees of links into the TK-901 stubs
+# (2025-12-12 on: the TK-695 jan stubs), one tick-store view /data/tk904/w/ticks (links into /data/tk901/tick-store and /data/p42-tk599/tick-store),
+# caches = `bars-ref` references into /data/bars/m42 (funding of 2025 ingested by tools/p42/tk904/fund25.py). Separate set: never mixed into P42_WINS.
+P42_W25=/data/tk904/w
+P42_WINS25="y01 y02 y03 y04 y05 y06 y07 y08 y09 y10 y11 y12"
+P42_TICKS25=$P42_W25/ticks
+declare -A P42_WLO=([y01]=2025-01-01 [y02]=2025-02-01 [y03]=2025-03-01 [y04]=2025-04-01 [y05]=2025-05-01 [y06]=2025-06-01 [y07]=2025-07-01 [y08]=2025-08-01
+  [y09]=2025-09-01 [y10]=2025-10-01 [y11]=2025-11-01 [y12]=2025-12-01)
+declare -A P42_WHI=([y01]=2025-01-31 [y02]=2025-02-28 [y03]=2025-03-31 [y04]=2025-04-30 [y05]=2025-05-31 [y06]=2025-06-30 [y07]=2025-07-31 [y08]=2025-08-31
+  [y09]=2025-09-30 [y10]=2025-10-31 [y11]=2025-11-30 [y12]=2025-12-31)
+P42_WT0+=([y01]=2024-12-12 [y02]=2025-01-12 [y03]=2025-02-09 [y04]=2025-03-12 [y05]=2025-04-11 [y06]=2025-05-12 [y07]=2025-06-11 [y08]=2025-07-12
+  [y09]=2025-08-12 [y10]=2025-09-11 [y11]=2025-10-12 [y12]=2025-11-11)
+for _w in $P42_WINS25; do P42_CACHE[$_w]=$P42_W25/$_w/cache; P42_TRADES[$_w]=$P42_W25/$_w/aggtrades; P42_SYMS[$_w]=$P42_W25/$_w/symbols.txt; done; unset _w
