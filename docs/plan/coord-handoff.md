@@ -582,3 +582,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-906 MERGED (PASS thr_kbx4i53vt9; card fixes 27,4/24,7 %, STBL ×2), tag. Weak point: H17 gap mostly H2 2025, heat 1,5/2,0 narrows it. H17 spawned next.
 - 06.12 TK-909 DONE @ 9b2b1ec4d (PS-1182, L-763): H17 fails all 3 thresholds on 2026 (−117…−133 vs K5N, plus months 9=9); K5N stays. Verifier spawned.
 - 06.12 TK-909 MERGED (PASS thr_xp9b3x57w2), tag. H17 closed «no»; base K5N stays.
+- 06.12 TK-910 spawned (H15 liquidations: data feasibility → dissection).
