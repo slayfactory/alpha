@@ -30,7 +30,7 @@ eng() {  # <window> <variants> <out>
   local w=$1 syms
   syms=${P42_SYMS[$w]:-$(p42_fwd_syms)}
   idle; rm -rf "$3"; local s=$(date +%s)
-  P42_T0=${P42_T0[$w]} P42_SIDES=short $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$2" --out "$3" --symbols "$(cat $syms)" \
+  P42_T0=${P42_WT0[$w]} P42_SIDES=short $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$2" --out "$3" --symbols "$(cat $syms)" \
     --threads 6 --cap-gb 20 --tick-store $P42_TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $P42_GRAPH --keep-orders --ftab @hot > "$3.log" 2>&1 || fail "engine $w"
   say "$w: $(( $(date +%s) - s )) s, $(( $(wc -l < "$3/c5n/short-trades.csv") - 1 )) c5n trades"
 }
@@ -43,11 +43,11 @@ for w in m06 wa; do
   if [ ! -s "$ROOT/ctx_$w.csv" ]; then
     head -1 "$HERE/cells-a.txt" > "$ROOT/dump-variants.txt"
     idle; rm -rf "$ROOT/dump/$w"
-    P42_T0=${P42_T0[$w]} P42_SIDES=short P42_SIGSX=0:79 P42_SIGSX_ONLY=1 $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$ROOT/dump-variants.txt" \
+    P42_T0=${P42_WT0[$w]} P42_SIDES=short P42_SIGSX=0:79 P42_SIGSX_ONLY=1 $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$ROOT/dump-variants.txt" \
       --out "$ROOT/dump/$w" --symbols "$(cat ${P42_SYMS[$w]})" --threads 6 --cap-gb 20 --tick-store $P42_TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $P42_GRAPH \
       > "$ROOT/dump-$w.log" 2>&1 || fail "dump $w"
-    $PY -I "$P42/tk863/ftab.py" "$ROOT/dump/$w/c0/short-sigsx.csv" ${P42_CACHE[$w]} "$ROOT/ftab0_$w.csv" 2>> "$ROOT/ftab.log" || fail "ftab $w"
-    $PY -I "$P42/tk878/ftab_h3.py" "$ROOT/ftab0_$w.csv" ${P42_T0[$w]} "$ROOT/ftab_$w.csv" 2>> "$ROOT/ftab.log" || fail "ftab_h3 $w"
+    $PY -I "$P42/tk867/ftab.py" "$ROOT/dump/$w/c0/short-sigsx.csv" ${P42_CACHE[$w]} "$ROOT/ftab0_$w.csv" 2>> "$ROOT/ftab.log" || fail "ftab $w"
+    $PY -I "$P42/tk878/ftab_h3.py" "$ROOT/ftab0_$w.csv" ${P42_WT0[$w]} "$ROOT/ftab_$w.csv" 2>> "$ROOT/ftab.log" || fail "ftab_h3 $w"
     $PY -I "$P42/tk881/ftab_ctx.py" "$ROOT/ftab_$w.csv" ${P42_CACHE[$w]} "$ROOT/ctx_$w.csv" --gate 2>> "$ROOT/ftab.log" || fail "ctx $w"
     say "tables $w: $(( $(wc -l < "$ROOT/ftab_$w.csv") - 1 )) candidates"
   fi
