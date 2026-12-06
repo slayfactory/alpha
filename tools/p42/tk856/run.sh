@@ -61,14 +61,14 @@ exec 9>>"$LOCK"
 flock -w 3600 9 || fail "lock $LOCK busy > 60 min"
 mkdir -p "$ROOT/hist" "$ROOT/fwd"
 echo "$LINE $KEYS" > "$ROOT/variants.txt"
-T=/data/p42-tk621
-declare -A T0=([m01]=2025-12-12 [m02]=2026-01-12 [m03]=2026-02-09 [m04]=2026-03-12 [m05]=2026-04-11 [m06]=2026-05-12 [wa]=2026-06-17 [wb]=2026-07-25 [wc]=2026-09-01 [n1]=2026-10-25)
-declare -A SY=([m01]=/data/p42-tk700/universe/m01.txt [m02]=/data/p42-tk700/universe/m02.txt [m03]=/data/p42-tk700/universe/m03.txt [m04]=/data/p42-tk700/universe/m04.txt [m05]=/data/p42-tk700/universe/m05.txt [m06]=/data/p42-tk700/universe/m06.txt [wa]=$T/wa/symbols-crypto.txt [wb]=$T/wb/symbols-crypto.txt [wc]=/data/p42-tk790/syms-wc.txt [n1]=/data/p42-tk790/syms-n1.txt)
+# window roots (TK-903): the fixed aggTrades trees of TK-897 + the TK-899 caches; windows.sh next to this script (flat code dir) or in tools/p42/tk903/
+WS=$C/windows.sh; [ -s "$WS" ] || WS=$(dirname "$0")/../tk903/windows.sh
+. "$WS" || fail "no windows.sh"
 for w in m01 m02 m03 m04 m05 m06 wa wb wc n1; do
   O=$ROOT/hist/$w
   if [ ! -s "$O/$LINE/short-orders.csv" ] || { [ $GATE = 1 ] && ! cmp -s "$O/$LINE/short-trades.csv" /data/p42-tk847/batch/$w/x4_t190_p3/short-trades.csv; } || [ "$(cat "$O/keys" 2>/dev/null)" != "$KEYS" ]; then
     idle; rm -rf "$O"; s=$(date +%s)
-    P42_T0=${T0[$w]} P42_SIDES=short $BIN breakout tick --cache $T/$w/cache --trades $T/$w/aggtrades --variants "$ROOT/variants.txt" --out "$O" --symbols "$(cat ${SY[$w]})" \
+    P42_T0=${P42_WT0[$w]} P42_SIDES=short $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$ROOT/variants.txt" --out "$O" --symbols "$(cat ${P42_SYMS[$w]})" \
       --threads 6 --cap-gb 20 --tick-store $TICKS --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $GRAPH --keep-orders ${FT[@]+"${FT[@]}"} > "$ROOT/hist-$w.log" 2>&1 || fail "engine $w"
     [ $GATE = 0 ] || cmp -s "$O/$LINE/short-trades.csv" /data/p42-tk847/batch/$w/x4_t190_p3/short-trades.csv || fail "gate $w: trades differ from TK-847 x4_t190_p3"
     echo "$KEYS" > "$O/keys"

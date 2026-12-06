@@ -90,6 +90,9 @@ pub(super) struct Pos {
     pub(super) opp: bool,
     /// TK-865 (`fzt`): the far part leaves by time — `вход + T` (ms); `i64::MAX` — off.
     pub(super) tz_due: i64,
+    /// TK-893 (`l2s`): from the moment `l2s_ms` (lot 2 filled; `i64::MAX` — off) the lot's stop is no looser than `l2s_px` (frame: `e − l2s` % of the lot's own entry price; `i64::MIN` — off).
+    pub(super) l2s_ms: i64,
+    pub(super) l2s_px: i64,
 }
 
 impl Pos {
@@ -298,6 +301,12 @@ impl Pos {
             } else {
                 i64::MAX
             },
+            l2s_ms: lc.and_then(|l| l.l2s_ms).unwrap_or(i64::MAX),
+            l2s_px: if ex.l2s_pm > 0 {
+                e - frac(ea, ex.l2s_pm, 100_000)
+            } else {
+                i64::MIN
+            },
         };
         // TK-787 (`rp`): a trade beyond the level within the signal → fill latency — the touch has already happened; then `rt`, `tt`, `tu`, `nx` as after a touch
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -320,6 +329,8 @@ impl Pos {
 
     /// TK-743: the lot's standing stop (frame) at a trade at `ms` — the «tightest» of the hard stop, breakeven, trail and NATR stop (the same formula as in `on_trade`).
     pub(super) fn eff_stop(&self, ms: i64) -> i64 {
+        // TK-893 (`l2s`): the tighter stop of both lots after lot 2 filled
+        let l2s_lvl = self.l2s_at(ms);
         let trail_lvl = if self.armed && !self.lim {
             self.trail
         } else {
@@ -330,10 +341,20 @@ impl Pos {
             .as_ref()
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
         self.stop_base
+            .max(l2s_lvl)
             .max(trail_lvl)
             .max(natr_lvl)
             .max(self.rn_a)
             .max(self.lv_a)
+    }
+
+    /// TK-893 (`l2s`): the stop level (frame) of the lot-2-only rule at a trade at `ms`; `i64::MIN` — not in force.
+    fn l2s_at(&self, ms: i64) -> i64 {
+        if ms >= self.l2s_ms {
+            self.l2s_px
+        } else {
+            i64::MIN
+        }
     }
 
     /// TK-743: the lot's orders at entry — the take ladder (limit orders), the stop and the conditional exits before the touch (`nx`, `tu`).
@@ -400,6 +421,8 @@ impl Pos {
                 "lv"
             } else if self.armed && !self.lim && self.trail >= sp {
                 "trail"
+            } else if self.l2s_at(ms) == sp && sp > self.stop_base {
+                "l2s"
             } else if self.be_on {
                 "be"
             } else {
@@ -679,18 +702,20 @@ impl Pos {
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
         // TK-834 (`xc`): on a trade of the exit side a stop of the marked kind does not trigger — its level is not counted (the other stops — as before)
         let skip = |bit: i64| self.xc & bit != 0 && !self.opp;
-        let (stop_base, natr_lvl) = if skip(4) {
-            (i64::MIN, i64::MIN)
+        let (stop_base, natr_lvl, l2s_lvl) = if skip(4) {
+            (i64::MIN, i64::MIN, i64::MIN)
         } else {
-            (self.stop_base, natr_lvl)
+            (self.stop_base, natr_lvl, self.l2s_at(ms))
         };
+        // TK-893 (`l2s`): a hard stop like `stop_base` (the kind — `stop`, never `be`); without the key `l2s_lvl = i64::MIN` and `sb == stop_base`
+        let sb = stop_base.max(l2s_lvl);
         let trail_lvl = if skip(2) { i64::MIN } else { trail_lvl };
         let (rn_a, lv_a) = if skip(2) {
             (i64::MIN, i64::MIN)
         } else {
             (self.rn_a, self.lv_a)
         };
-        let sp0 = stop_base.max(trail_lvl).max(natr_lvl);
+        let sp0 = sb.max(trail_lvl).max(natr_lvl);
         let sp = sp0.max(rn_a).max(lv_a);
         if p <= sp {
             // TK-827: the anchor strictly tighter than the other stops — the exit `rn` / `lv` (on a tie — the earlier exit kind)
@@ -701,11 +726,11 @@ impl Pos {
                     ExitKind::LevelAnchor
                 });
             }
-            return Some(if trail_lvl > stop_base.max(natr_lvl) {
+            return Some(if trail_lvl > sb.max(natr_lvl) {
                 ExitKind::Trail
-            } else if natr_lvl > stop_base {
+            } else if natr_lvl > sb {
                 ExitKind::HardStop
-            } else if self.be_on {
+            } else if self.be_on && l2s_lvl <= stop_base {
                 ExitKind::BreakEven
             } else {
                 ExitKind::HardStop

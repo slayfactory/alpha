@@ -80,7 +80,15 @@ class Bars:
     _c = {}
 
     def __init__(self, path):
-        a = np.memmap(path, dtype="<i8", mode="r", offset=8, shape=(5, NMIN))
+        with open(path, "rb") as f:
+            magic = f.read(4)
+        if magic == b"B42\x02":  # TK-899 window reference into the merged store /data/bars/m42 (TK-903: the old memmap read a reference as garbage)
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+            import bars42  # noqa: E402
+            a = bars42.load(path)
+            assert a.shape == (5, NMIN), (path, a.shape)
+        else:
+            a = np.memmap(path, dtype="<i8", mode="r", offset=8, shape=(5, NMIN))
         self.o = np.asarray(a[0])
         ok = self.o != 0
         self.ok = ok

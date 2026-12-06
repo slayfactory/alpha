@@ -721,6 +721,8 @@ pub fn run_tick_skip(
                         // TK-800 (`rd`, D1): lot fills (entry, price, size, stop) — for recomputation with the take of another lot
                         let mut fills: [Option<LotFill>; 3] =
                             [Some((ms, p0, lot_n, sw_stop)), None, None];
+                        // TK-893 (`l2s`): the moment lot 2 filled — from it both lots stand at the tighter stop
+                        let mut l2s_m: Option<i64> = None;
                         match l2 {
                             Lot2Dec::Fill {
                                 ms: m2,
@@ -729,9 +731,41 @@ pub fn run_tick_skip(
                             } => {
                                 res.lot2[usize::from(!immediate)] += 1;
                                 fills[1] = Some((m2, q0, lot2_n, stop2));
+                                if ex.l2s_pm > 0 {
+                                    // lot 1 is simulated again with the stop from `m2` (its moves before `m2` and the decision on lot 2 are unchanged)
+                                    l2s_m = Some(m2);
+                                    t1 = sim_fill_mem(
+                                        src,
+                                        &sym.name,
+                                        ms,
+                                        p0,
+                                        side,
+                                        units,
+                                        ex,
+                                        LevelCtx {
+                                            l2s_ms: l2s_m,
+                                            ..lc
+                                        },
+                                        lot_n,
+                                        entry_slip,
+                                        sw_stop,
+                                    );
+                                }
                                 tr2 = Some(sim_fill_mem(
-                                    src, &sym.name, m2, q0, side, units, ex, lc2, lot2_n,
-                                    entry_slip, stop2,
+                                    src,
+                                    &sym.name,
+                                    m2,
+                                    q0,
+                                    side,
+                                    units,
+                                    ex,
+                                    LevelCtx {
+                                        l2s_ms: l2s_m,
+                                        ..lc2
+                                    },
+                                    lot2_n,
+                                    entry_slip,
+                                    stop2,
                                 ));
                             }
                             Lot2Dec::Cancel => res.lot2[2] += 1,
@@ -893,6 +927,7 @@ pub fn run_tick_skip(
                                     changed = true;
                                     let lci = LevelCtx {
                                         tk_ext: x,
+                                        l2s_ms: l2s_m,
                                         ..if i == 0 { lc } else { lc2 }
                                     };
                                     let o = sim_fill_mem(

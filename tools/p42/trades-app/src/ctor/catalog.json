@@ -1236,6 +1236,19 @@
       "unit": "%"
     },
     {
+      "allowed": "0 выкл. | < s; e2>0 или e2t>0; не с s2, e2x, gk, e1b, pl, jw, mk, ek, xb, e1t",
+      "block": "lot2_stop",
+      "def": 0.0,
+      "field": "exit.l2s_pm",
+      "key": "l2s",
+      "note": "стоп обеих пачек от своего входа после заполнения второго лота (тоньше s)",
+      "off": 0.0,
+      "section": "Вход",
+      "tip": "Стоп после второго лота, % (обе пачки)",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
       "allowed": "0 выкл. | ≤ 10 %; pl>0",
       "block": "first_lot",
       "def": 0.0,
@@ -5170,6 +5183,29 @@
       "need": false,
       "outs": [],
       "title": "Стоп от уровня"
+    },
+    "stop.lot2": {
+      "group": "Стопы",
+      "ins": [
+        {
+          "many": false,
+          "name": "pos",
+          "req": true,
+          "ty": "pos"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0.0,
+          "key": "l2s",
+          "off": 0.0,
+          "ty": "milli"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [],
+      "title": "Стоп обеих пачек после второго лота"
     },
     "stop.short": {
       "group": "Стопы",

@@ -495,6 +495,7 @@ impl Display for FpExit<'_> {
             gp,
             e1b_pm,
             e1c_pm,
+            l2s_pm,
             ps_pm,
             jq_pct,
         } = x;
@@ -643,6 +644,10 @@ impl Display for FpExit<'_> {
         // TK-852: the first lot in equal parts (`e1b`, `e1c`) — only when enabled
         if *e1b_pm != 0 {
             d.field("e1b_pm", e1b_pm).field("e1c_pm", e1c_pm);
+        }
+        // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
+        if *l2s_pm != 0 {
+            d.field("l2s_pm", l2s_pm);
         }
         // TK-813: the first lot's stop on idea cancellation, the second lot's share on line signals — only when enabled
         if *ps_pm != 0 {
