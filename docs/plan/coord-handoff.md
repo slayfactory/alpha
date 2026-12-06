@@ -553,3 +553,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 /data/p42-premium deleted by TK-899 A5 before my keep-order (re-downloadable, В-258); premium test (H14) fetches 01.01–04.12 + 2025 itself via /data/p42-premium-dl.sh.
 - 06.12 ~13:20 all 3 children failed: provider 403 (subscription access disabled); srv units kept running: TK-901 ALLDONE 53/53 batches (04:19 UTC), TK-900 rm END box 10 % (02:20 UTC). Resumed all three by tell (accepted).
 - 06.12 TK-901 MERGED (2025 store /data/tk901/tick-store 62,6 GB, klines zips 7,7 GiB; coordinator recount per month = listing except BLZ/BOND/DAR 32 warm-up-only days of delisted coins + XAU TradFi — outside 2025 universe). TK-900 MERGED (box 381 → 100 GiB). Both threads stopped. Active: TK-899 only.
+- 06.12 TK-902 spawned thr_kuvcxqh5dj: rclone mount /box (VFS cache ≤ 60 GB), measure, list cold dirs only (move after TK-899).
