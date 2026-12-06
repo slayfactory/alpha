@@ -167,8 +167,8 @@ def stat(rows):
                 dd1=d1, dd2=d2)
 
 
-HEAD = ("| base | lever | trades | Σ $ (% of 500 $) | Sharpe | dd $ (%) | longest gap d (dates) | wins n · Σ $ · avg | non-stop losses n · Σ $ · avg | stops n · Σ $ · avg | A1 Σ $ | A2 Σ $ | ΔΣ vs base none (A1 / A2) |\n"
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+HEAD = ("| base | lever | trades | Σ $ (% of 500 $) | Sharpe | dd $ (%) | longest gap d (dates) | wins n · Σ $ · avg | non-stop losses n · Σ $ · avg | stops n · Σ $ · avg | A1 Σ $ | A2 Σ $ | ΔΣ vs base none (A1 / A2) | dd A1 / A2 $ | rule |\n"
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 
 
 def line(b, nm, rows, ref):
