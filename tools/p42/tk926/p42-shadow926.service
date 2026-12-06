@@ -4,6 +4,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+TimeoutStartSec=3h
 ExecStart=/usr/bin/python3 /data/tk926/code/shadow.py run
 Nice=10
 CPUQuota=400%
