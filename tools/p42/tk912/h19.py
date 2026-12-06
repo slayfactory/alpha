@@ -420,6 +420,28 @@ def main():
                 okb = okb and d > 0 and s["dd"] <= 1.2 * s0["dd"] + 1e-9
             ok.append("yes" if okb else "no")
         o.append(f"| {c} | " + " | ".join(parts) + f" | {' / '.join(ok)} |")
+    # compact months (card): base full + Σ of the H19 cells + the P / S groups
+    cm = []
+    for b in BASES:
+        for y in SPAN:
+            a, e = SPAN[y]
+            cm += [f"### {b} · {y}", "", "| month | base trades · winrate % · Σ $ · % of 500 $ · Sharpe · stops | a1 skip S Σ $ | a2 ×1,5 P Σ $ | a5 Σ $ | group P n · Σ $ | group S n · Σ $ |",
+                   "|---|---|---|---|---|---|---|"]
+            for m in range(1, 13):
+                lo = f"{y}-{m:02d}-01"
+                if lo > e:
+                    break
+                hi = min((dt.date(int(y) + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).isoformat(), e)
+                sel = lambda rs: [r for r in rs if lo <= r["day"] <= hi]  # noqa: E731
+                bs = sel(A[(b, y, "base")])
+                s = stat(bs, y, lo, hi)
+                gp = [r for r in bs if r["g"] == "P"]
+                gs = [r for r in bs if r["g"] == "S"]
+                cm.append(f"| {lo[:7]} | {s['n']} · {s['wr']:.0f} · {f1(s['tot'])} · {f1(s['tot'] / 5)} · {fsh(s['sh'])} · {s['ns']} | "
+                          + " | ".join(f1(sum(r["pnl"] for r in sel(A[(b, y, c)]))) for c in ("a1 skip S", "a2 ×1,5 P", "a5 skip S + ×1,5 P"))
+                          + f" | {len(gp)} · {f1(sum(r['pnl'] for r in gp))} | {len(gs)} · {f1(sum(r['pnl'] for r in gs))} |")
+            cm.append("")
+    open(f"{outd}/months-compact.md", "w").write("\n".join(cm) + "\n")
     # months
     for b in BASES:
         for y in SPAN:
