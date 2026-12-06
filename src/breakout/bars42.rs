@@ -337,6 +337,8 @@ pub struct AddStat {
     pub files: usize,
     pub added: usize,
     pub same: usize,
+    /// TK-913: lines skipped by `parse_day` (bad + out of the grid).
+    pub skipped: usize,
 }
 
 /// TK-899 / TK-901: daily klines zips `<src>/<SYM>/<SYM>-1m-<day>.zip` of the grid days (`P42_T0` + 80 days) → day chunks of `<store>/<SYM>.m42`
@@ -371,7 +373,9 @@ fn add_one(src: &Path, store: &Path, name: &str) -> Result<AddStat> {
         }
         let csv = super::store_fill::unzip_one(&z, &mut dec)
             .map_err(|e| anyhow::anyhow!("{}: {e}", z.display()))?;
-        parse_day(&csv, &mut cols).with_context(|| z.display().to_string())?;
+        let ds = parse_day(&csv, &mut cols).with_context(|| z.display().to_string())?;
+        ds.warn(&z.display().to_string());
+        st.skipped += ds.skipped();
         st.files += 1;
     }
     if st.files == 0 {

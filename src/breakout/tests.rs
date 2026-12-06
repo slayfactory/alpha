@@ -708,3 +708,74 @@ fn convert_fails_on_dangling_day_link() {
     assert!(bad.is_err(), "a dangling day link must stop convert");
     assert!(!b42);
 }
+
+/// TK-913: `parse_day` reads futures ms and spot µs `open_time` (by value) into the same minute; the header is skipped and counted,
+/// a garbage line and an out-of-grid row are counted (not dropped silently), a malformed digit-led row is an error.
+#[test]
+fn parse_day_ms_us_header_garbage() {
+    use super::data::{parse_day, t0_ms, to_ms, Cols, DayStat, US_FROM};
+    let t0 = t0_ms();
+    let ms = t0 + 3 * 60_000;
+    let us = (t0 + 5 * 60_000) * 1000;
+    assert_eq!(to_ms(ms), ms);
+    assert_eq!(to_ms(us), t0 + 5 * 60_000);
+    assert_eq!(to_ms(US_FROM - 1), US_FROM - 1);
+    assert_eq!(to_ms(us + 999), t0 + 5 * 60_000);
+    let futures = format!(
+        "{ms},1.10,1.20,1.00,1.15,10,{},12.34567,3,4,5,0",
+        ms + 59_999
+    );
+    let spot = format!(
+        "{us},2.10,2.20,2.00,2.15,20,{},23.45678,7,8,9,0",
+        us + 59_999_999
+    );
+    let header = "open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore";
+    let garbage = "<html>oops</html>";
+    let late = format!("{},1,1,1,1,1,0,1,0,0,0,0", (t0 + 200 * 86_400_000) * 1000);
+    let buf = format!("{header}\r\n{futures}\r\n{garbage}\n{spot}\n{late}\n\n");
+    let mut cols = Cols::new();
+    let st = parse_day(buf.as_bytes(), &mut cols).expect("parse");
+    assert_eq!(
+        st,
+        DayStat {
+            rows: 2,
+            header: 1,
+            bad: 1,
+            out_of_grid: 1,
+            first_skipped: Some(garbage.to_string()),
+        }
+    );
+    assert_eq!(st.skipped(), 2);
+    assert_eq!(
+        (cols.o[3], cols.h[3], cols.l[3], cols.c[3], cols.qv[3]),
+        (
+            110_000_000,
+            120_000_000,
+            100_000_000,
+            115_000_000,
+            1_234_567
+        )
+    );
+    assert_eq!(
+        (cols.o[5], cols.h[5], cols.l[5], cols.c[5], cols.qv[5]),
+        (
+            210_000_000,
+            220_000_000,
+            200_000_000,
+            215_000_000,
+            2_345_678
+        )
+    );
+    let filled = cols.o.iter().filter(|&&x| x != 0).count();
+    assert_eq!(filled, 2);
+    // a µs row lands in the same minute as the ms row of the same instant
+    let mut a = Cols::new();
+    let mut b = Cols::new();
+    let one = |t: i64| format!("{t},1.5,1.6,1.4,1.55,1,0,9.5,1,0,0,0\n");
+    parse_day(one(ms).as_bytes(), &mut a).expect("ms");
+    parse_day(one(ms * 1000).as_bytes(), &mut b).expect("us");
+    assert_eq!((a.o, a.h, a.l, a.c, a.qv), (b.o, b.h, b.l, b.c, b.qv));
+    // a digit-led row that does not parse — an error, not a skip
+    assert!(parse_day(b"123,1,2\n", &mut Cols::new()).is_err());
+    assert!(parse_day(format!("{ms},x,1,1,1,1,0,1\n").as_bytes(), &mut Cols::new()).is_err());
+}
