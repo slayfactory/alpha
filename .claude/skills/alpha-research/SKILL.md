@@ -79,6 +79,8 @@ Read the step's reference on entering the step: 1 — `references/01-framing.md`
 
 **Gate 0 before submitting a pass > 15 min (В-213):** an extract from the Chronicle — «what exists / what we newly compute / the cost» (`python tools/registry/guard.py plan --steps <steps file>`); the Judge checks it before submission. What lies ready must not be recomputed; a new binary equals the old one by the «байт в байт» (byte-for-byte) gate — record `guard.py equiv`, and the old one's ready results count.
 
+**Three-stage check of a rule (В-261, preferences п. 47).** (1) the rule alone on K0 and on the current base, no levers — the verdict; (2) + each bank lever (В-259) one by one; (3) × all lever combinations, trial count, best-of-many flagged. Each stage: prereg section first, months per year, trade lists, what Σ rests on — the microscope, not averages.
+
 ## Statistics in this project
 
 - **Months separately** (August, September, October…); the common column is only additional.

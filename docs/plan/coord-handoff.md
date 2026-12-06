@@ -606,3 +606,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 OWNER coin stop-list / cooldown / size-down «пока что то не случится» → TK-917 spawned (2025+2026, real losses, skip/×0,5, release rules).
 - 06.12 OWNER «ну условно стоп лист. скорее динамическое ценообразование» → TK-917 main frame = dynamic per-coin size multiplier (ladder down after real loss, up after win, recovery by time/event).
 - 06.12 TK-914 MERGED (PASS thr_4br2e7cw3h): H10 recount exact; CI covers 0 in 3/4; market-neutral keeps 71–93 %; p=1 Δ +1 012/+613/+1 539/+436; open nits stats.py:54 wins double-count, run.sh:46 fwd gate. Next: far-take dd remedy + 2024 OOS (TK-916).
+- 06.12 OWNER new check protocol → В-261 + preferences п. 47 + alpha-research: rule alone (K0 + current base, no levers) → + each lever → all combinations; microscope reporting.
