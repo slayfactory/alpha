@@ -238,8 +238,11 @@ fn far_split(ex: &ExitCfg) -> (ExitCfg, ExitCfg) {
     main.fzr_m = 0;
     main.fzf_pm = 0;
     main.fzt_min = 0;
-    main.q_pct = ex.q_pct * 100 / (100 - ex.fp_pct);
+    main.fzs_pm = 0;
+    // TK-918: `q / (100 − fp)` of the main part = `q` % of the lot (exact for any `fp ≤ 100 − q`; for TK-865's whole `q·100/(100 − fp)` the same integer lots)
+    main.q_den = 100 - ex.fp_pct;
     let mut far = main.clone();
+    far.q_den = 100;
     let z = if ex.fz_m > 0 { ex.fz_m } else { 1_000_000_000 };
     far.n_tp = 2;
     far.t_low_m = z;
@@ -261,6 +264,10 @@ fn far_split(ex: &ExitCfg) -> (ExitCfg, ExitCfg) {
         far.rt_f_pm = ex.fzf_pm;
     }
     far.fzt_min = ex.fzt_min;
+    // TK-918 (`fzs`): the far part's own hard stop (the lot's other stops still tighten it)
+    if ex.fzs_pm > 0 {
+        far.s_pm = ex.fzs_pm;
+    }
     (main, far)
 }
 

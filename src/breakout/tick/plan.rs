@@ -60,9 +60,9 @@ pub fn tp_lots(ex: &ExitCfg) -> Vec<i64> {
 pub fn tp_lots_n(ex: &ExitCfg, notional: i64) -> Vec<i64> {
     let n = ex.n_tp as i64;
     if ex.tp_kappa_m == 0 {
-        return vec![notional * ex.q_pct / (100 * n); ex.n_tp];
+        return vec![notional * ex.q_pct / (ex.q_den * n); ex.n_tp];
     }
-    let total = notional * ex.q_pct / 100;
+    let total = notional * ex.q_pct / ex.q_den;
     let w: Vec<i128> = (0..n)
         .map(|i| i128::from(1000 * (n - 1) + ex.tp_kappa_m * i))
         .collect();
@@ -118,7 +118,7 @@ pub fn next_take_plan(
     let n = ladder.len() as i64;
     let w = |i: usize| i128::from(1000 * (n - 1) + ex.tp_kappa_m * i as i64);
     let sw: i128 = kept.iter().map(|&i| w(i)).sum();
-    let budget = rest * ex.q_pct / 100;
+    let budget = rest * ex.q_pct / ex.q_den;
     let mut lots = vec![first];
     lots.extend(
         kept.iter()

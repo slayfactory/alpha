@@ -205,7 +205,6 @@ fn keys_default_off_validate_and_fingerprint_only_when_on() {
     let d = exit_text(&p.exit);
     assert!(d.contains("fp_pct: 50") && d.contains("fz_m: 10000") && d.contains("fzf_pm: -1"));
     for bad in [
-        "x ew=5 q=50 fp=30", // q·100/(100 − fp) is not whole
         "x ew=5 q=50 fp=96", // beyond the range
         "x ew=5 fz=10000",   // far keys need fp
         "x ew=5 q=60 fp=50", // q > 100 − fp
@@ -219,4 +218,89 @@ fn keys_default_off_validate_and_fingerprint_only_when_on() {
         crate::breakout::cli::reject_tick_only(&q, "x q=50 fp=50").is_err(),
         "the minute engine rejects it"
     );
+}
+
+// TK-918: `fp` not dividing `q·100` (the main part's take share `q / (100 − fp)` is exact) and `fzs` (the far part's own hard stop)
+
+#[test]
+fn far_share_30_keeps_the_absolute_take_sizes_and_equals_the_lot_exit() {
+    // both main takes (99,5; 99,0), then the stop 102,5 by the trade 102,6 — the base lot: 2 × 25 % takes, 50 % stop
+    let ticks = [(2_000, 98.9), (3_000, 102.6)];
+    let base = run(&ticks, &ex_far());
+    let mut ex = ex_far();
+    ex.fp_pct = 30;
+    let out = run(&ticks, &ex);
+    let takes: Vec<_> = out.legs.iter().filter(|l| l.maker).map(|l| l.u).collect();
+    assert_eq!(
+        takes,
+        vec![N / 4, N / 4],
+        "the take sizes of the lot, not of the 70 % main part"
+    );
+    let exits: Vec<_> = out.legs.iter().filter(|l| !l.maker).map(|l| l.u).collect();
+    assert_eq!(exits.iter().sum::<i64>(), N / 2);
+    assert!(
+        exits.contains(&(N * 3 / 10)),
+        "the far part is 30 % of the lot"
+    );
+    assert_eq!(
+        (out.takes, out.kind, out.exit_ms),
+        (base.takes, base.kind, base.exit_ms)
+    );
+    assert_eq!(
+        money(&out),
+        money(&base),
+        "inherited rules — the same money"
+    );
+}
+
+#[test]
+fn far_stop_closes_only_the_far_part_at_its_own_price() {
+    let mut ex = ex_far();
+    ex.fp_pct = 50;
+    ex.fza_m = -1;
+    ex.fzf_pm = -1;
+    ex.fzs_pm = 1500; // 1,5 %: 101,5
+                      // take 1 at 99,5; 101,6 stops the far part; take 2 at 99,0; 102,6 would be the lot stop
+    let ticks = [(2_000, 99.4), (3_000, 101.6), (4_000, 98.9), (5_000, 102.6)];
+    let out = run(&ticks, &ex);
+    assert_eq!(out.kind, ExitKind::HardStop);
+    assert_eq!(out.takes, 2, "both main takes");
+    assert_eq!(
+        out.exit_ms,
+        D as i64 * DAY_MS + 4_000,
+        "the main part ends at take 2"
+    );
+    let exits: Vec<_> = out.legs.iter().filter(|l| !l.maker).collect();
+    assert_eq!(exits.len(), 1);
+    assert_eq!(
+        (exits[0].px, exits[0].u, exits[0].ms),
+        (px(101.6), N / 2, D as i64 * DAY_MS + 3_000)
+    );
+    assert_eq!(size(&out), N);
+    // without `fzs` the far part rides to the lot stop
+    ex.fzs_pm = 0;
+    let lot = run(&ticks, &ex);
+    let exits: Vec<_> = lot.legs.iter().filter(|l| !l.maker).collect();
+    assert_eq!((exits[0].px, exits[0].u), (px(102.6), N / 2));
+}
+
+#[test]
+fn fzs_parses_validates_and_fingerprints_only_when_on() {
+    let (_, p) =
+        parse_variant("x ew=5 q=50 fp=30 fz=10000 fza=-1 fzf=-1 fzt=360 fzs=1.5").expect("parse");
+    assert_eq!(
+        (p.exit.fp_pct, p.exit.fzs_pm, p.exit.q_den),
+        (30, 1500, 100)
+    );
+    let d = exit_text(&p.exit);
+    assert!(d.contains("fzs_pm: 1500") && !d.contains("q_den"));
+    let (_, h) = parse_variant("x ew=5 q=50 fp=50 fz=10000 fza=-1 fzf=-1 fzt=1440").expect("parse");
+    let dh = exit_text(&h.exit);
+    assert!(
+        !dh.contains("fzs_pm") && !dh.contains("q_den"),
+        "TK-914 H10 fingerprint unchanged"
+    );
+    for bad in ["x ew=5 fzs=1.5", "x ew=5 q=50 fp=50 fzs=101"] {
+        assert!(parse_variant(bad).is_err(), "{bad}");
+    }
 }
