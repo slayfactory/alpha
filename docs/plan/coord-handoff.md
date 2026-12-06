@@ -550,3 +550,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 OWNER «30 лимит меняй на 10 и в случае такого прикола будешь просто делать оптимизацию места» → TK-901 guard 10/15 GiB; on fire: coordinator frees space (TK-899 deletes, cold dirs → box).
 - 06.12 OWNER: premium (mark/index) as a feature never tested on the current base (TK-666 = h775 old base 01.07–13.11; TK-709 standalone «не работает»). Queued after the K5N re-run: premium/funding at entry as lever + skip on K5N 01.01–04.12 (+2025). TK-899 told to keep /data/p42-premium.
 - 06.12 OWNER «нк короче верни из отработанных а открытый интерес в рычаги добавь если еще не там» → H14 premium/funding added to p42-hypotheses-plan; В-259 «банк рычагов» created (OI O3 in it; numbers pre-fix, re-run pending).
+- 06.12 /data/p42-premium deleted by TK-899 A5 before my keep-order (re-downloadable, В-258); premium test (H14) fetches 01.01–04.12 + 2025 itself via /data/p42-premium-dl.sh.
