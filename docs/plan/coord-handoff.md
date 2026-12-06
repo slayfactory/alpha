@@ -562,3 +562,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-904 spawned thr_47x6smiprk: 2025 confirmation (funding/OI fetch, 12 windows, gate C, prereg frozen cells, one batch).
 - 06.12 TK-903 MERGED (verifier PASS numbers; fixes by coordinator: tk886/tk893 runners retired, matrix header, В-259 five). Tagged.
 - 06.12 TK-902 v2 MERGED: 157 cold dirs → /box/srv-cold, srv free 165,4 G; 89 708 pre-existing dangling klines links (link-only dirs, engine reads caches; known since TK-899 verifier) — left.
+- 06.12 TK-905 spawned thr_ahc7t6u42q: H14 premium/funding at entry on K5N fixed — dissection, prereg ≤ 6 cells, matrix rows, В-259.
