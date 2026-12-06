@@ -558,3 +558,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 watchdog restarted finished TK-899 executor (264k) → stopped again (task READY, verifier running).
 - 06.12 TK-899 MERGED (verifier PASS except sprawl → base 224→226 for core bars42.py/bars_merge.py), tag. srv free 135 GB. NEXT: K5N + levers re-run on fixed data (m42, alpha-tk899b+), then matrix (В-259), H14 premium, 2025 run (fetch 2025 funding first).
 - 06.12 TK-903 spawned thr_mpsimtuw9s: re-run m06+wa only on fixed trees + m42, lever matrix 4 bases × levers + yearly equity, update В-259, republish c5n; includes TK-893 branch.
+- 06.12 TK-903 DONE @ 07086addb (В-259 + L-757); verifier thr_ybqha783ij. Matrix shown to owner (OI both K5N +1 544,1 Sharpe 4,58 dd 114,7 gap 15). NEXT: H14 premium + 2025 run (fetch 2025 funding) when a slot frees.
