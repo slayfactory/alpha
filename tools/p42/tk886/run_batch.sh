@@ -1,4 +1,7 @@
 #!/bin/bash
+# RETIRED 06.12 (TK-903 verifier): this runner reads the pre-TK-897 trees (dead aggTrades links in m06 / wa / wb / wc / n1) and pre-TK-899 caches.
+# Use tools/p42/tk903/run.sh (roots from tools/p42/tk903/windows.sh). Kept only as the record of how TK-886 / TK-893 numbers were made.
+echo "retired runner: use tools/p42/tk903/run.sh (windows.sh roots, TK-903)" >&2; exit 2
 # TK-886 step 3 batch (PS-1173, В-256): the ENGINE cells of the prereg (cells-batch.txt, 20 cells, each = K0N keys `fa=s0004 fo=hi fv=0.5 fu=1` + its own key) on `breakout tick --ftab @hot`.
 # Cell n0 = K0N again; it must equal the gate cell cn (/data/tk886/gate) byte for byte, else the run is void.
 # ONE engine process per window with all cells, under /data/p42-engine.lock; windows as TK-878 (10 hist windows + the bot's forward window).
