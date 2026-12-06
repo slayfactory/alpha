@@ -612,3 +612,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-919 MERGED (no verifier: closed at stage 0, negative): H20 = framing. TK-920 framing audit spawned.
 - 06.12 TK-918 DONE @ c5e054a09 (PS-1193, L-774): 0/24 stage 1; 2026 dd 1,8–4,3× (06.11–06.12 far stops); best K5N f30s20t24 2025 +524 / 2026 +275; 36 cells frozen for 2024 (key fzs). Verifier spawned.
 - 06.12 OWNER «2024 мы пока делать не будем пока не разберемся с текущими задачами и проблемами» → TK-916 paused (unit stopped, data kept).
+- 06.12 TK-916 PAUSED @ 724f936fa (10/53 batches, 12.12.2023–19.02.2024, 33,6 GB kept; resume = rerun unit per card); merged card.
