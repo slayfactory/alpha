@@ -34,6 +34,7 @@ START, END = "2026-01-01", "2026-12-04"
 WINS = [w for w, *_ in T.WIN] + ["fwd"]
 BASES = [("K0", "c0", "none"), ("K0N", "cn", "night"), ("K5", "c5", "overheated"), ("K5N", "c5n", "night + overheated")]
 SEL = ("S1", "R30", "OIup", "OIdn", "quiet", "old")
+CN = {}  # frozen score-neutral factors (TK-904: the 2026 A1 values on 2025); empty = computed from this run's A1
 SIGN = {"S1": 1, "R30": 1, "OIup": 1, "OIdn": -1, "quiet": -1, "old": -1}
 
 
@@ -118,7 +119,7 @@ def levers(root, ft, ctx, act, oi, miss):
             for r in w30:
                 for n in ("s1", "rep", "score", "size", "oiup", "oidn"):
                     r[n] = fb[r["key"]][n] if r["key"] in fb else {"s1": False, "rep": False, "score": 0, "size": 1.0, "oiup": False, "oidn": False}[n]
-        c_n = 1.0 / np.mean([r["size"] for r in base if r["h2"] == "A1"])
+        c_n = CN[b] if b in CN else 1.0 / np.mean([r["size"] for r in base if r["h2"] == "A1"])
         L = [("none", base),
              ("S1 ×1,5", sized(base, lambda r: 1.5 if r["s1"] else 1.0)),
              ("w2 30", w30),
