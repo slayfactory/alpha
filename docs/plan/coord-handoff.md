@@ -590,3 +590,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-911 stage 1 @ 5ef4c7fa9 (PS-1184…1187): SP7 does not differ ($/trade same; spot coins stop less, futures-only win bigger). Thread idle — WAKE it (bb thread tell thr_tzga3gqpkb) when TK-907 reports done; SP1 + SP3–SP18 then.
 - 06.12 TK-911 SP12 early look @ 4f8b631ef (01–07.2025, PS-1188): 24 h perp-heavy third K0N +216,6 / spot-heavy −30,6; 7 d / 15 min no gradient. Idle until TK-907 done → wake thr_tzga3gqpkb.
 - 06.12 OWNER «запиши в дополнение гипотезы - поизучать ее в отделе от остальных, чистую» → H19 leverage coin (perp/spot 24 h) in plan; own clean task after TK-907; TK-911 does only the both-year descriptive SP12 table.
+- 06.12 OWNER on H19: alone + with each lever + all lever combinations; mechanism verbatim in plan row. Spawn H19 executor when TK-907 done.
