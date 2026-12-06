@@ -761,6 +761,7 @@ pub fn run_tick_skip(
                                     ex,
                                     LevelCtx {
                                         l2s_ms: l2s_m,
+                                        lot2: true,
                                         ..lc2
                                     },
                                     lot2_n,
@@ -928,6 +929,7 @@ pub fn run_tick_skip(
                                     let lci = LevelCtx {
                                         tk_ext: x,
                                         l2s_ms: l2s_m,
+                                        lot2: i == 1,
                                         ..if i == 0 { lc } else { lc2 }
                                     };
                                     let o = sim_fill_mem(

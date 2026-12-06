@@ -13,6 +13,7 @@
 //! `plan`, `stops`, `pos`, `sim` — phase 2, the position; `entry`, `maker` — entry decisions; `settle`, `run` — settlement and the portfolio.
 //! External code calls everything through `tick::…` (re-exported below).
 
+pub(in crate::breakout) mod alt;
 mod cands;
 mod ctr;
 mod entry;

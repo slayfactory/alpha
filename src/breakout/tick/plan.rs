@@ -242,6 +242,8 @@ pub struct LevelCtx {
     pub rm_tk: i64,
     /// TK-893 (`l2s`): the moment lot 2 filled (ms) — from it both lots of the position stand at `l2s` % from their own entry; set by `run_tick` only when `l2s > 0` and lot 2 filled; `None` — off.
     pub l2s_ms: Option<i64>,
+    /// TK-929 (`fpl`): this move is the position's lot 2 (the second entry); set by `run_tick` only at the lot-2 calls.
+    pub lot2: bool,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -337,5 +339,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         lv_n: if ex.lvs_pm > 0 { sg.lv_n } else { 0 },
         rm_tk: 0,
         l2s_ms: None,
+        lot2: false,
     }
 }

@@ -404,6 +404,15 @@ pub struct ExitCfg {
     pub fzt_min: i64,
     /// TK-918 (`fzs`): the hard stop of the far part, thousandths of a percent of its entry price (as `s`; the other stops of the lot still tighten it); 0 — as the lot (`s`).
     pub fzs_pm: i64,
+    /// TK-929 (`fpl`): which lots get the far split — 0 every lot; 2 — only lot 2 (lot 1, line and ladder lots run as the base lot).
+    pub fpl: i64,
+    /// TK-929 (`fzb`): once the far part's best price is `fzb` NATR ×1000 (take unit) beyond its entry, its hard stop moves to `fzbl` NATR ×1000 beyond the entry (0 — the entry); 0 — off.
+    pub fzb_m: i64,
+    pub fzbl_m: i64,
+    /// TK-929 (`fzy`): the far part exits at the market when the alt index (`P42_ALT`) bounces `fzy` thousandths of a percent from its low since the entry; 0 — off.
+    pub fzy_pm: i64,
+    /// TK-929 (`fzm`): the far split only when the alt market's median 24 h return before the entry (`P42_ALT`) ≤ `fzm` thousandths of a percent (< 0); else the base lot; 0 — off.
+    pub fzm_pm: i64,
     /// TK-918: the denominator of `q_pct` (internal, not a key): the take ladder takes `q_pct / q_den` of the lot. 100 — as before; the main part of a far split (`fp`) gets
     /// `q_den = 100 − fp`, so the absolute take sizes stay equal for any `fp ≤ 100 − q` (TK-865 required `q·100/(100 − fp)` to be whole).
     pub q_den: i64,
@@ -764,6 +773,11 @@ impl ExitCfg {
             || self.fzf_pm != 0
             || self.fzt_min != 0
             || self.fzs_pm != 0
+            || self.fpl != 0
+            || self.fzb_m != 0
+            || self.fzbl_m != 0
+            || self.fzy_pm != 0
+            || self.fzm_pm != 0
     }
 
     /// Any option §13.19 is on (`breakout tick` only).
@@ -996,6 +1010,11 @@ impl Params {
                 fzf_pm: 0,
                 fzt_min: 0,
                 fzs_pm: 0,
+                fpl: 0,
+                fzb_m: 0,
+                fzbl_m: 0,
+                fzy_pm: 0,
+                fzm_pm: 0,
                 q_den: 100,
                 rm: 0,
                 rx_pm: 0,
@@ -1335,6 +1354,11 @@ impl Params {
             "fzf" => self.exit.fzf_pm = f.round() as i64,
             "fzt" => self.exit.fzt_min = f.round() as i64,
             "fzs" => self.exit.fzs_pm = pm(f),
+            "fpl" => self.exit.fpl = f.round() as i64,
+            "fzb" => self.exit.fzb_m = f.round() as i64,
+            "fzbl" => self.exit.fzbl_m = f.round() as i64,
+            "fzy" => self.exit.fzy_pm = pm(f),
+            "fzm" => self.exit.fzm_pm = pm(f),
             "rm" => self.exit.rm = u8v()?,
             "rx" => self.exit.rx_pm = pm(f),
             "s2" => self.exit.s2 = b()?,
@@ -1905,7 +1929,7 @@ impl Params {
             bail!("fp ∈ [0, 95] % лота (0 — выкл.)");
         }
         if e.fp_pct == 0 && e.far_opts() {
-            bail!("fz, fza, fzr, fzf, fzt, fzs требуют fp > 0 (дальняя часть лота)");
+            bail!("fz, fza, fzr, fzf, fzt, fzs, fpl, fzb, fzbl, fzy, fzm требуют fp > 0 (дальняя часть лота)");
         }
         if e.fp_pct > 0 {
             if e.q_pct > 100 - e.fp_pct {
@@ -1921,6 +1945,16 @@ impl Params {
                 || !(0..=100_000).contains(&e.fzt_min)
             {
                 bail!("fz, fzr ∈ [0, 1 000 000] тысячных NATR; fza ∈ [−1, 1 000 000] (−1 — без трейла); fzf ∈ [−1, 100 000] тыс. % (−1 — без возврата); fzt ∈ [0, 100 000] мин");
+            }
+            // TK-929
+            if !matches!(e.fpl, 0 | 2)
+                || !(0..=1_000_000).contains(&e.fzb_m)
+                || !(0..=1_000_000).contains(&e.fzbl_m)
+                || (e.fzbl_m > 0 && e.fzbl_m >= e.fzb_m)
+                || !(0..=100_000).contains(&e.fzy_pm)
+                || !(-100_000..=0).contains(&e.fzm_pm)
+            {
+                bail!("fpl ∈ {{0, 2}}; fzb, fzbl ∈ [0, 1 000 000] тысячных NATR, fzbl < fzb; fzy ∈ [0, 100] %; fzm ∈ [−100, 0] %");
             }
             if e.fza_m > 0 && e.fzr_m == 0 && e.r_m <= 0 {
                 bail!("fza > 0 требует fzr > 0 или rr > 0");

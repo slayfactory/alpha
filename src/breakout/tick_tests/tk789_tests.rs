@@ -24,6 +24,7 @@ fn short_lc(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, low24: f64) -> TickOut {
         lv: [0; 8],
         lv_n: 0,
         rm_tk: 0,
+        lot2: false,
     };
     sim_fill(
         &mut stream(ticks),

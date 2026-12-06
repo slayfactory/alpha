@@ -93,6 +93,9 @@ pub(super) struct Pos {
     /// TK-893 (`l2s`): from the moment `l2s_ms` (lot 2 filled; `i64::MAX` — off) the lot's stop is no looser than `l2s_px` (frame: `e − l2s` % of the lot's own entry price; `i64::MIN` — off).
     pub(super) l2s_ms: i64,
     pub(super) l2s_px: i64,
+    /// TK-929 (`fzb`, `fzbl`): once `maxp − e ≥ bx_dist` the hard stop moves to `bx_to` (frame; only tightens); `i64::MAX` — off or already moved.
+    pub(super) bx_dist: i64,
+    pub(super) bx_to: i64,
 }
 
 impl Pos {
@@ -296,11 +299,26 @@ impl Pos {
             rm_tk: lc.map_or(0, |l| l.rm_tk),
             xc: ex.xc,
             opp: true,
-            tz_due: if ex.fzt_min > 0 {
-                entry_ms + ex.fzt_min * 60_000
+            tz_due: {
+                let t = if ex.fzt_min > 0 {
+                    entry_ms + ex.fzt_min * 60_000
+                } else {
+                    i64::MAX
+                };
+                // TK-929 (`fzy`): the far part's exit on an alt bounce — the earlier of it and `fzt` (looked at up to `fzt`, else 24 h)
+                if ex.fzy_pm > 0 {
+                    let until = t.min(entry_ms + 1440 * 60_000);
+                    t.min(super::alt::bounce_due(entry_ms, ex.fzy_pm, until))
+                } else {
+                    t
+                }
+            },
+            bx_dist: if ex.fzb_m > 0 {
+                nat(U_TP, ex.fzb_m)
             } else {
                 i64::MAX
             },
+            bx_to: e + nat(U_TP, ex.fzbl_m),
             l2s_ms: lc.and_then(|l| l.l2s_ms).unwrap_or(i64::MAX),
             l2s_px: if ex.l2s_pm > 0 {
                 e - frac(ea, ex.l2s_pm, 100_000)
@@ -749,6 +767,12 @@ impl Pos {
             return Some(ExitKind::Takes);
         }
         self.maxp = self.maxp.max(p);
+        // TK-929 (`fzb`): the far part moved `fzb` NATR in favour — its hard stop to the entry + `fzbl` NATR (from the next trade, as the lot's breakeven)
+        if self.maxp - self.e >= self.bx_dist {
+            self.stop_base = self.stop_base.max(self.bx_to);
+            self.be_on = true;
+            self.bx_dist = i64::MAX;
+        }
         let arm = if self.trp {
             self.next_tp > 0
         } else {

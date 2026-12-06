@@ -1875,6 +1875,7 @@ fn run_lc(
         lv: [0; 8],
         lv_n: 0,
         rm_tk: 0,
+        lot2: false,
         l2s_ms: None,
     };
     sim_fill(
@@ -4190,6 +4191,7 @@ fn run_rng(
         lv: [0; 8],
         lv_n: 0,
         rm_tk: 0,
+        lot2: false,
         l2s_ms: None,
     };
     sim_fill(
@@ -6816,6 +6818,8 @@ mod tk893_tests;
 // TK-855: watched levels of the paper bot (`P42_WATCH`)
 mod tk855_tests;
 mod tk865_tests;
+// TK-929: far-part remedies — lot 2 only (`fpl`), breakeven after X NATR (`fzb`), alt-bounce exit (`fzy`), pre-entry alt fall (`fzm`)
+mod tk929_tests;
 // TK-870: `fu` (a dropped candidate uses up its level) and `rm`/`rx` (maker return exit)
 mod tk870_tests;
 

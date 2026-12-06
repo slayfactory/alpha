@@ -183,6 +183,25 @@ pub(in crate::breakout) fn sim_fill_mem(
             stop_px,
         );
     }
+    // TK-929 (`fpl`, `fzm`): this lot gets no far split (not lot 2 under `fpl = 2`; the alt market did not fall over the 24 h before the entry under `fzm`) — the base lot
+    if (ex.fpl == 2 && !lc.lot2)
+        || (ex.fzm_pm < 0
+            && !matches!(super::alt::alt24_before(entry_ms), Some(v) if v <= ex.fzm_pm))
+    {
+        return sim_fill_mem1(
+            src,
+            coin,
+            entry_ms,
+            p0,
+            side,
+            natr_e8,
+            &no_far(ex),
+            lc,
+            notional,
+            entry_slip_bps,
+            stop_px,
+        );
+    }
     // TK-865 (`fp`): the lot is two lots of one entry — the main part (the ladder with the earlier absolute take sizes) and the far part (its own exit); one `TickOut` of the whole lot
     let (main_ex, far_ex) = far_split(ex);
     let n_far = notional * ex.fp_pct / 100;
@@ -227,6 +246,25 @@ pub(in crate::breakout) fn sim_fill_mem(
     merge_far(m, f)
 }
 
+/// TK-929: the lot's config without the far part — the base lot (all far keys off), byte-equal to the config parsed without them.
+fn no_far(ex: &ExitCfg) -> ExitCfg {
+    let mut b = ex.clone();
+    b.fp_pct = 0;
+    b.fz_m = 0;
+    b.fza_m = 0;
+    b.fzr_m = 0;
+    b.fzf_pm = 0;
+    b.fzt_min = 0;
+    b.fzs_pm = 0;
+    b.fpl = 0;
+    b.fzb_m = 0;
+    b.fzbl_m = 0;
+    b.fzy_pm = 0;
+    b.fzm_pm = 0;
+    b.q_den = 100;
+    b
+}
+
 /// TK-865 (`fp`): the exit configs of the main and the far part of a lot. Main — the lot's config with the far keys off and `q` scaled so that the absolute take sizes stay equal
 /// (`q·100/(100 − fp)`, validated to be whole and ≤ 100). Far — one take at `fz` NATR (two equal steps at one price; no take — the price is unreachable), the trail / return / time of the far keys
 /// (0 — as the lot, `fza = −1` — no trail, `fzf = −1` — no return exit).
@@ -239,6 +277,11 @@ fn far_split(ex: &ExitCfg) -> (ExitCfg, ExitCfg) {
     main.fzf_pm = 0;
     main.fzt_min = 0;
     main.fzs_pm = 0;
+    main.fpl = 0;
+    main.fzb_m = 0;
+    main.fzbl_m = 0;
+    main.fzy_pm = 0;
+    main.fzm_pm = 0;
     // TK-918: `q / (100 − fp)` of the main part = `q` % of the lot (exact for any `fp ≤ 100 − q`; for TK-865's whole `q·100/(100 − fp)` the same integer lots)
     main.q_den = 100 - ex.fp_pct;
     let mut far = main.clone();
@@ -264,6 +307,10 @@ fn far_split(ex: &ExitCfg) -> (ExitCfg, ExitCfg) {
         far.rt_f_pm = ex.fzf_pm;
     }
     far.fzt_min = ex.fzt_min;
+    // TK-929 (`fzb`, `fzbl`, `fzy`): the far part's breakeven after X NATR and its exit on an alt bounce
+    far.fzb_m = ex.fzb_m;
+    far.fzbl_m = ex.fzbl_m;
+    far.fzy_pm = ex.fzy_pm;
     // TK-918 (`fzs`): the far part's own hard stop (the lot's other stops still tighten it)
     if ex.fzs_pm > 0 {
         far.s_pm = ex.fzs_pm;
