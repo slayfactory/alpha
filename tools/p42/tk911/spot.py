@@ -329,7 +329,7 @@ def boot_mean(g, r, seed=911, n=2000):
 
 CUTS = {}
 TER = ["sp12_7d", "sp12_24h", "sp12_15m", "sp16", "sp18a", "sp18b", "sp3", "sp4", "sp8", "sp9", "sp11", "sp13"]   # terciles (PS-1185 / PS-1186)
-FLAG = ["sp14b", "sp14a", "sp17_30", "sp17_90", "sp10"]
+FLAG = ["sp14b", "sp14a", "sp17_30", "sp17_90", "sp10p"]  # sp10p = SP10 large print (tick); sp10 = SP1 X = 10 bp
 CAT = {"sp2": ["spot first", "together", "futures first", "neither"], "sp15": ["follows", "lags", "futures flat"]}
 NUM = TER + FLAG + ["sp2_lag", "sp3_60", "sp9_1", "sp15_r10", "sp15_r30", "sp15_r60"]
 

@@ -24,7 +24,7 @@ import tk701_tape as TT  # noqa: E402
 FUT25, FUT26, SPOT = "/data/tk901/tick-store", "/data/p42-tk599/tick-store", "/data/spot/tick-store"
 DAY = 86_400_000
 MIN = 60_000
-TF = ["sp2", "sp2_lag", "sp8", "sp3", "sp3_60", "sp4", "sp9", "sp9_1", "sp10", "sp11", "sp15", "sp15_r10", "sp15_r30", "sp15_r60", "sp13", "tick_nodata"]
+TF = ["sp2", "sp2_lag", "sp8", "sp3", "sp3_60", "sp4", "sp9", "sp9_1", "sp10p", "sp11", "sp15", "sp15_r10", "sp15_r30", "sp15_r60", "sp13", "tick_nodata"]
 
 
 def read_tk(path, d):
@@ -146,7 +146,7 @@ def one(job):
         if i1 > i0:
             p99 = float(np.percentile(sV[i0:i1], 99))
             k0, k1, _ = vol(sT, sV, ts - 15 * MIN, ts)
-            x["sp10"] = int(bool(np.any(sV[k0:k1][~sB[k0:k1]] >= p99)))
+            x["sp10p"] = int(bool(np.any(sV[k0:k1][~sB[k0:k1]] >= p99)))
         # SP4 basis at entry
         f_e, s_e = last_px(fT, fP, te), last_px(sT, sP, te)
         x["sp4"] = (f_e / s_e - 1) * 1e4
