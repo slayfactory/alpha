@@ -614,3 +614,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 OWNER «2024 мы пока делать не будем пока не разберемся с текущими задачами и проблемами» → TK-916 paused (unit stopped, data kept).
 - 06.12 TK-916 PAUSED @ 724f936fa (10/53 batches, 12.12.2023–19.02.2024, 33,6 GB kept; resume = rerun unit per card); merged card.
 - 06.12 TK-918 MERGED (code/gate/numbers PASS thr_e55wy4q6sy; card cause fixed by coordinator: far hits collapsed Nov–Dec, not a stop cluster). 2024 runner note: use binary 15b2d7f0 + add 2024 windows.
+- 06.12 OWNER «24 год пока удали нахуй не надо» → /data/tk916 deleted (srv free 118 G); TK-916 dropped.
