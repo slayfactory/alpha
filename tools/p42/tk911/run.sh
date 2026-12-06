@@ -1,5 +1,5 @@
 #!/bin/bash
-# TK-911 (SP7 + SP1, prereg PS-1184; klines SP12 / 14 / 16 / 17 / 18, PS-1185): spot `.m42` store from the TK-907 klines (read-only) → gate GS → per window bars-ref + levels-dump (spot, cell keys) → join → klines features → report.
+# TK-911 (SP7 + SP1, prereg PS-1184; klines SP12 / 14 / 16 / 17 / 18, PS-1185; ticks PS-1186 / 1187): spot `.m42` store from the TK-907 klines (read-only) → gate GS → per window bars-ref + levels-dump (spot, cell keys) → join → klines features → tick features → report.
 #   BIN=/data/tk908/alpha-tk908-plain.54892559 DONE=<YYYY-MM or empty> systemd-run --unit=tk911 --collect -p MemoryMax=40G -p CPUQuota=400% -p Nice=15 bash /data/tk911/repo/tools/p42/tk911/run.sh
 # One engine process at a time (/data/p42-engine.lock); /data/spot is only read.
 set -uo pipefail
@@ -37,5 +37,6 @@ done
 flock -u 9
 $PY -I "$HERE/spot.py" join "$ROOT/trades.csv" "$ROOT/lv" "$ROOT/joined.csv" >> "$LOG" 2>&1 || fail join
 $PY -I "$HERE/spot.py" feat "$ROOT/joined.csv" "$ROOT/lv" "$ROOT/feat.csv" >> "$LOG" 2>&1 || fail feat
-$PY -I "$HERE/spot.py" report "$ROOT/feat.csv" "$ROOT/tables.md" $DONE >> "$LOG" 2>&1 || fail report
+$PY -I "$HERE/tick.py" feat "$ROOT/feat.csv" "$ROOT/lv" "$ROOT/tickf.csv" 4 >> "$LOG" 2>&1 || fail tick
+$PY -I "$HERE/spot.py" report "$ROOT/tickf.csv" "$ROOT/tables.md" $DONE >> "$LOG" 2>&1 || fail report
 say "READY"

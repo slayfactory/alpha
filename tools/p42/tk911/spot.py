@@ -297,7 +297,7 @@ def summ(xs, year):
     s = sum(x["pnl"] for x in xs)
     sh, dd = N.sharpe_dd(xs, *SPAN[year])
     return (f"| {n} | {N.pct(sum(x['pnl'] > 0 for x in xs), n)} | {N.fm(s)} ({N.pct(s, 500)}) | {sh:.2f}".replace(".", ",")
-            + f" | {N.fm(dd).lstrip("+")} ({N.pct(dd, 500)}) | {gap(xs, year)} | {N.fm(s / n, 2)} |")
+            + f" | {N.fm(dd).lstrip('+')} ({N.pct(dd, 500)}) | {gap(xs, year)} | {N.fm(s / n, 2)} |")
 
 
 def boot_mean(g, r, seed=911, n=2000):
@@ -326,19 +326,32 @@ def boot_mean(g, r, seed=911, n=2000):
 
 
 CUTS = {}
+TER = ["sp12", "sp16", "sp18a", "sp18b", "sp3", "sp4", "sp8", "sp9", "sp11", "sp13"]   # terciles (PS-1185 / PS-1186)
+FLAG = ["sp14b", "sp14a", "sp17_30", "sp17_90", "sp10"]
+CAT = {"sp2": ["spot first", "together", "futures first", "neither"], "sp15": ["follows", "lags", "futures flat"]}
+NUM = TER + FLAG + ["sp2_lag", "sp3_60", "sp9_1", "sp15_r10", "sp15_r30", "sp15_r60"]
+
+
+def defined(v):
+    return v == v and v != ""
 
 
 def groups_of(rows, split):
     uni = lambda r: r["listed"] == 1 and r["sp_nodata"] == 0  # noqa: E731
-    if split.startswith(("sp12", "sp16", "sp18")):
-        fn, tt = split.split("-")
+    fn = split.split("-")[0].split("=")[0]
+    if fn in TER:
+        tt = split.split("-")[1]
         lo, hi = CUTS[fn]
         inb = {"T1": lambda v: v < lo, "T2": lambda v: lo <= v < hi, "T3": lambda v: v >= hi}[tt]
-        ok = lambda r: uni(r) and r[fn] == r[fn]  # noqa: E731
+        ok = lambda r: uni(r) and defined(r[fn])  # noqa: E731
         return [(f"{split} in", lambda r: ok(r) and inb(r[fn])), (f"{split} rest", lambda r: ok(r) and not inb(r[fn]))]
-    if split.startswith(("sp14", "sp17")):
-        base = uni if split.startswith("sp14") else (lambda r: r["listed"] == 1)
-        return [(f"{split} = 1", lambda r: base(r) and r[split] == 1), (f"{split} = 0", lambda r: base(r) and r[split] == 0)]
+    if fn in FLAG:
+        base = (lambda r: r["listed"] == 1) if fn.startswith("sp17") else uni
+        return [(f"{split} = 1", lambda r: base(r) and r[fn] == 1), (f"{split} = 0", lambda r: base(r) and r[fn] == 0)]
+    if fn in CAT:
+        val = split.split("=", 1)[1]
+        ok = lambda r: uni(r) and r.get(fn, "") != ""  # noqa: E731
+        return [(f"{split}", lambda r: ok(r) and r[fn] == val), (f"{fn} other", lambda r: ok(r) and r[fn] != val)]
     if split == "SP7":
         return [("S spot pair listed", lambda x: x["listed"] == 1), ("F futures-only", lambda x: x["listed"] == 0)]
     x = int(split.split("-")[1])
@@ -389,18 +402,21 @@ def cmd_report(inp, out, done=None):
         r["sp_nodata"] = int(r["sp_nodata"]) if r.get("sp_nodata", "") != "" else -1
         for x in XS:
             r[f"sp{x}"] = int(r[f"sp{x}"]) if r.get(f"sp{x}", "") != "" else -1
-        for fn in FEATS:
+        for fn in NUM:
             v = r.get(fn, "")
             r[fn] = float(v) if v != "" else float("nan")
     if done:
         rows = [r for r in rows if r["day"][:7] <= done]
     splits = ["SP7"] + [f"SP1-{x}" for x in XS]
-    if "sp12" in rows[0] and any(r["sp12"] == r["sp12"] for r in rows):
-        for fn in ("sp12", "sp16", "sp18a", "sp18b"):
-            v = np.array([r[fn] for r in rows if r["cell"] == "cn" and r["listed"] == 1 and r["sp_nodata"] == 0 and r[fn] == r[fn]])
+    for fn in TER:
+        v = np.array([r[fn] for r in rows if r["cell"] == "cn" and r["listed"] == 1 and r["sp_nodata"] == 0 and defined(r[fn])])
+        if len(v):
             CUTS[fn] = tuple(np.percentile(v, [100 / 3, 200 / 3]))
             splits += [f"{fn}-T{i}" for i in (1, 2, 3)]
-        splits += ["sp14b", "sp14a", "sp17_30", "sp17_90"]
+    splits += [fn for fn in FLAG if any(defined(r[fn]) for r in rows)]
+    for fn, vals in CAT.items():
+        if any(r.get(fn, "") != "" for r in rows):
+            splits += [f"{fn}={v}" for v in vals]
     o = []
     p = o.append
     p("# TK-911 tables (SP7, SP1; prereg PS-1184) — найдено на этих данных\n")
@@ -408,7 +424,7 @@ def cmd_report(inp, out, done=None):
       "МПП / МПУ as TK-908 (PS-1181): MFE_4h in NATR, MAE_tr in %, stops saved to take 1 by a 3 % stop."
       + (f" **Partial: entry months ≤ {done} only.**" if done else "") + "\n")
     p("Tercile cuts (pooled K0N universe): " + "; ".join(f"{k} {a:.4g} / {b:.4g}" for k, (a, b) in CUTS.items()) + "\n")
-    p("| split | rule PS-1184 / PS-1185 |\n|---|---|")
+    p("| split | rule PS-1184 / 1185 / 1186 |\n|---|---|")
     for split in splits:
         p(f"| {split} | {verdict(rows, split)[1]} |")
     p("")
