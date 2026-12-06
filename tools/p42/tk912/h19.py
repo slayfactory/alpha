@@ -373,6 +373,41 @@ def main():
                 o.append(f"{nm}: {len(ch)} P trades changed — better {len(up)} · {f1(sum(r['pnl'] - r['base_pnl'] for r in up))} $, worse {len(dn)} · {f1(sum(r['pnl'] - r['base_pnl'] for r in dn))} $; "
                          "best: " + "; ".join(f"{ddmm(r['ent'])} {r['sym']} {f1(r['base_pnl'])} → {f1(r['pnl'])} ({r['base_kind']} → {r['kind']})" for r in ch[::-1][:3])
                          + "; worst: " + "; ".join(f"{ddmm(r['ent'])} {r['sym']} {f1(r['base_pnl'])} → {f1(r['pnl'])} ({r['base_kind']} → {r['kind']})" for r in ch[:3]) + ".")
+    # placebo (п. 9: a size boost of a profitable group gains by construction): random groups of the same size, 10 000 draws
+    o.append("
+### (a) placebo: the same number of trades drawn at random (10 000 draws, seed 912) — P(random ΔΣ ≥ actual)
+")
+    o.append("| base · year | ×1,5 on P: actual ΔΣ · P | skip S: actual ΔΣ · P | per-trade Σ $ / n: P · M · S · X |
+|---|---|---|---|")
+    rng = np.random.default_rng(912)
+    for b in BASES:
+        for y in SPAN:
+            base = rows[(y, b, "none")]
+            pn = np.array([r["pnl"] for r in base])
+            isP = np.array([r["g"] == "P" for r in base])
+            isS = np.array([r["g"] == "S" for r in base])
+            aP, aS = 0.5 * pn[isP].sum(), -pn[isS].sum()
+            rp = np.array([0.5 * pn[rng.choice(len(pn), isP.sum(), replace=False)].sum() for _ in range(10000)])
+            rs_ = np.array([-pn[rng.choice(len(pn), isS.sum(), replace=False)].sum() for _ in range(10000)])
+            per = " · ".join(f"{g} {f1(sum(r['pnl'] for r in base if r['g'] == g))} / {sum(r['g'] == g for r in base)}" for g in "PMSX")
+            o.append(f"| {b} · {y} | {f1(aP)} · {(rp >= aP).mean():.3f} | {f1(aS)} · {(rs_ >= aS).mean():.3f} | {per} |")
+    # run length (owner's mechanism): trades reaching ≥ 10 NATR within 4 h (count of the group), stops per group
+    o.append("
+### Owner's mechanism «больше стоп значит шанс на импульс»: trades of the group whose 4-h МПП reaches ≥ 5 / ≥ 10 NATR (counts), stops
+")
+    o.append("| base · year | P | M | S | X |
+|---|---|---|---|---|")
+    for b in BASES:
+        for y in SPAN:
+            base = rows[(y, b, "none")]
+            cells = []
+            for g in "PMSX":
+                gs = [r for r in base if r["g"] == g and r.get("mfe4") == r.get("mfe4")]
+                n5 = sum(r["mfe4"] / r["natr"] >= 5 for r in gs)
+                n10 = sum(r["mfe4"] / r["natr"] >= 10 for r in gs)
+                st = sum(r["kind"] == "stop" for r in gs)
+                cells.append(f"{len(gs)} tr: ≥ 5 NATR {n5} ({n5 / max(len(gs), 1) * 100:.0f} %), ≥ 10 NATR {n10} ({n10 / max(len(gs), 1) * 100:.0f} %), stops {st} ({st / max(len(gs), 1) * 100:.0f} %)")
+            o.append(f"| {b} · {y} | " + " | ".join(cells) + " |")
     # verdict (a)
     o.append("\n### (a) rule PS-1189: ΔΣ > 0 in 2025 AND 2026, dd of each year ≤ 1,2 × base\n")
     o.append("| cell | K0N 2025 ΔΣ · dd/base | K0N 2026 | K5N 2025 | K5N 2026 | holds K0N / K5N |\n|---|---|---|---|---|---|")

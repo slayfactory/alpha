@@ -51,7 +51,7 @@ def main():
         sp, mult = mp.get(sym, ("-", 1))
         sday = N.day_of(sabs)
         listed = int(sp != "-" and sday in days[sp])
-        row = dict(year=year, w=w, sym=sym, sig=sig, sig_abs=sabs, spot=sp, listed=listed, nodata="", spot_usd="", fut_usd="", sp12_24h="")
+        row = dict(year=year, w=w, sym=sym, sig=sig, sig_abs=sabs, spot=sp, listed=listed, nodata="", spot_usd="", fut_usd="", sp12_24h="", px_dev="")
         res.append(row)
         if not listed:
             continue
@@ -84,13 +84,18 @@ def main():
         for i in range(D - 1, -1, -1):
             ti = t - D + i
             if sw[3, i] > 0 and 0 <= ti < F.shape[1] and F[3, ti] > 0:
-                chk["2024-12" if sday < "2025-01-01" else sday[:4]].append(abs(sw[3, i] * mult / F[3, ti] - 1))
+                dv = sw[3, i] * mult / F[3, ti] - 1
+                row["px_dev"] = dv
+                chk["2024-12" if sday < "2025-01-01" else sday[:4]].append(abs(dv))
                 break
     with open(out, "w", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=list(res[0]))
         wr.writeheader()
         wr.writerows(res)
     print("keys", len(res), "listed", sum(r["listed"] for r in res), "nodata", sum(r["nodata"] == 1 for r in res), "defined", sum(r["sp12_24h"] != "" for r in res))
+    for r in res:
+        if r["px_dev"] != "" and abs(r["px_dev"]) > 0.02:
+            print(f"px_dev > 2 %: {r['w']} {r['sym']} spot {r['spot']} {r['px_dev'] * 100:+.2f} % R {r['sp12_24h']}")
     for k in sorted(chk):
         v = np.array(chk[k])
         print(f"µs check {k}: n {len(v)}, |spot/fut − 1| p50 {np.median(v) * 1e4:.1f} bp, p99 {np.percentile(v, 99) * 1e4:.1f} bp, > 2 % {int((v > 0.02).sum())}")
