@@ -204,7 +204,11 @@ pub fn dec_parts(b: &[u8]) -> Option<(u64, u8)> {
     u8::try_from(dec).ok().map(|d| (mant, d))
 }
 
+/// A trade time at or above this is in microseconds (10^14 µs = 1973-03-03; 10^14 ms = year 5138): Binance spot from 2025-01-01.
+const US_FROM: i64 = 100_000_000_000_000;
+
 /// CSV суток (`agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker`) → сделки.
+/// Spot aggTrades (TK-907): no header, the same first 7 columns + `is_best_match`, `True`/`False`, time in µs from 2025-01-01.
 pub fn parse_trades(rd: impl BufRead, day: usize, st: &mut LoadStat) -> Result<Vec<Tick>> {
     parse_rows(rd, day, st, None)
 }
@@ -264,6 +268,8 @@ fn parse_rows(
             }
             continue;
         };
+        // TK-907: Binance spot files from 2025-01-01 carry microseconds (16 digits); futures and older spot — milliseconds (13).
+        let ts = if ts >= US_FROM { ts / 1000 } else { ts };
         let off = ts - base;
         if !(0..DAY_MS).contains(&off) {
             st.out_of_day += 1;
@@ -274,7 +280,8 @@ fn parse_rows(
             unsorted = true;
         }
         prev = off;
-        v.push(Tick::new(px, off, b.first() == Some(&b't')));
+        // futures write `true` / `false`, spot `True` / `False` (TK-907)
+        v.push(Tick::new(px, off, matches!(b.first(), Some(b't' | b'T'))));
         if let Some(c) = col.as_deref_mut() {
             c.push(p, px, q);
         }
