@@ -4,7 +4,7 @@ type: machine
 status: running
 title: "srv 5.231.25.224 — runs, downloads, G-022 collectors, builds, pages"
 date: 2026-11-20
-links: [srv-pages, srv-no-pkill, docs/COMMANDS.md, sofia, storage-box, srv-offload, G-022, page-8088-health, page-8090-ml, page-8091-kb]
+links: [TK-902, srv-pages, srv-no-pkill, docs/COMMANDS.md, sofia, storage-box, srv-offload, G-022, page-8088-health, page-8090-ml, page-8091-kb]
 supersedes: []
 ---
 
@@ -27,5 +27,9 @@ ssh from the owner's PC — always with `-i` and `-o UserKnownHostsFile=…` (Cy
 - The tick store `/data/p42-tk599/tick-store` is proven — do not re-verify.
 
 Since 06.12 (TK-895): only `collect-binance` runs; Binance closed days are pruned hourly by `collector-prune-binance.timer` (`tools/collector/prune_binance.py`); the data of the other exchanges is deleted, disk 67 %.
+
+## /box — the Storage Box as a disk (since 06.12, [[TK-902]])
+
+`box-mount.service` (enabled, `Restart=on-failure`) mounts the whole [[storage-box]] at `/box` via rclone v1.76 (`/usr/local/bin/rclone`, config `/etc/rclone/box.conf`), VFS cache `/data/box-cache` ≤ 60 G, keeps ≥ 40 G free. Use `/box` for cold data only; never for tick stores, window caches, engine inputs, bot trees, SQLite DBs. Bulk moves — `rclone move` straight to `box:`; units using `/box` — `Requires=`/`After=box-mount.service`. Speeds, limits and the full runbook — [[storage-box]] «/box on srv». Stop / start only this unit (`systemctl restart box-mount`); `/data/box-cache` is part of the disk budget (up to 60 G).
 
 Commands and runbooks — [[docs/COMMANDS.md]].
