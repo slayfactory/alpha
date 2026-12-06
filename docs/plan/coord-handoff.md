@@ -610,3 +610,5 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-917 MERGED (no verifier: negative, derived): 0/19 stop-list / dynamic size rules; serial: after a stop the next coin trade is never a stop (0/65, +411,6). H20 added; TK-919 spawned.
 - 06.12 OWNER framing audit of every claim → preferences п. 48 + alpha-research; TK-920 brief ready (spawn when a slot frees: TK-916, TK-918, TK-919 running).
 - 06.12 TK-919 MERGED (no verifier: closed at stage 0, negative): H20 = framing. TK-920 framing audit spawned.
+- 06.12 TK-918 DONE @ c5e054a09 (PS-1193, L-774): 0/24 stage 1; 2026 dd 1,8–4,3× (06.11–06.12 far stops); best K5N f30s20t24 2025 +524 / 2026 +275; 36 cells frozen for 2024 (key fzs). Verifier spawned.
+- 06.12 OWNER «2024 мы пока делать не будем пока не разберемся с текущими задачами и проблемами» → TK-916 paused (unit stopped, data kept).
