@@ -81,6 +81,8 @@ Read the step's reference on entering the step: 1 — `references/01-framing.md`
 
 **Three-stage check of a rule (В-261, preferences п. 47).** (1) the rule alone on K0 and on the current base, no levers — the verdict; (2) + each bank lever (В-259) one by one; (3) × all lever combinations, trial count, best-of-many flagged. Each stage: prereg section first, months per year, trade lists, what Σ rests on — the microscope, not averages.
 
+**Framing check of every claim (preferences п. 48).** n + expected count from the base rate; both cost lines (big stops and small minuses, n·$) beside wins; was the split / threshold / metric chosen after the outcomes; how many splits looked at; what it rests on. Otherwise the label is «фрейминг».
+
 ## Statistics in this project
 
 - **Months separately** (August, September, October…); the common column is only additional.
