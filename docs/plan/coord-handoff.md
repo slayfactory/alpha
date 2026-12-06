@@ -548,3 +548,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-899 at 260k → cleared + cont-tk899.md. Done A1 −4,73 G, A3 −15,46 G (fwd zips → store+stubs, bot on --tick-store, engine 67→25 s); srv free 151,8 G.
 - 06.12 04:20 OWNER «а чеб щас не запустить загрузку 2025 года?» → TK-901 spawned thr_pxxgvv647j (no box copy, no per-month .b42, klines zips kept for merged cache, guard 30/40 GiB, separate store).
 - 06.12 OWNER «30 лимит меняй на 10 и в случае такого прикола будешь просто делать оптимизацию места» → TK-901 guard 10/15 GiB; on fire: coordinator frees space (TK-899 deletes, cold dirs → box).
+- 06.12 OWNER: premium (mark/index) as a feature never tested on the current base (TK-666 = h775 old base 01.07–13.11; TK-709 standalone «не работает»). Queued after the K5N re-run: premium/funding at entry as lever + skip on K5N 01.01–04.12 (+2025). TK-899 told to keep /data/p42-premium.
