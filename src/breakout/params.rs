@@ -402,6 +402,11 @@ pub struct ExitCfg {
     pub fzf_pm: i64,
     /// TK-865 (`fzt`): the far part leaves by time — T minutes after the entry (a market exit, kind `tx`); 0 — off.
     pub fzt_min: i64,
+    /// TK-918 (`fzs`): the hard stop of the far part, thousandths of a percent of its entry price (as `s`; the other stops of the lot still tighten it); 0 — as the lot (`s`).
+    pub fzs_pm: i64,
+    /// TK-918: the denominator of `q_pct` (internal, not a key): the take ladder takes `q_pct / q_den` of the lot. 100 — as before; the main part of a far split (`fp`) gets
+    /// `q_den = 100 − fp`, so the absolute take sizes stay equal for any `fp ≤ 100 − q` (TK-865 required `q·100/(100 − fp)` to be whole).
+    pub q_den: i64,
     /// TK-870 (`rm`, H1): the return exit `rt` as a maker order — when the return rule triggers, a reduce-only limit at the return threshold (the level after a take, the level + `rf` before it, rounded to the
     /// tick towards the safe side) is placed instead of the market exit; it is filled by a trade strictly through it by `rm` ticks (price-time queue is not modelled), at the limit price, maker fee, no slippage;
     /// when the price is already strictly through it by the arrival of the order (the last trade before `lat_exit_ms` has passed) the order is marketable — the market exit as without `rm` (as the limit trail `tl = 2`).
@@ -758,6 +763,7 @@ impl ExitCfg {
             || self.fzr_m != 0
             || self.fzf_pm != 0
             || self.fzt_min != 0
+            || self.fzs_pm != 0
     }
 
     /// Any option §13.19 is on (`breakout tick` only).
@@ -989,6 +995,8 @@ impl Params {
                 fzr_m: 0,
                 fzf_pm: 0,
                 fzt_min: 0,
+                fzs_pm: 0,
+                q_den: 100,
                 rm: 0,
                 rx_pm: 0,
                 s2: false,
@@ -1326,6 +1334,7 @@ impl Params {
             "fzr" => self.exit.fzr_m = f.round() as i64,
             "fzf" => self.exit.fzf_pm = f.round() as i64,
             "fzt" => self.exit.fzt_min = f.round() as i64,
+            "fzs" => self.exit.fzs_pm = pm(f),
             "rm" => self.exit.rm = u8v()?,
             "rx" => self.exit.rx_pm = pm(f),
             "s2" => self.exit.s2 = b()?,
@@ -1896,11 +1905,14 @@ impl Params {
             bail!("fp ∈ [0, 95] % лота (0 — выкл.)");
         }
         if e.fp_pct == 0 && e.far_opts() {
-            bail!("fz, fza, fzr, fzf, fzt требуют fp > 0 (дальняя часть лота)");
+            bail!("fz, fza, fzr, fzf, fzt, fzs требуют fp > 0 (дальняя часть лота)");
         }
         if e.fp_pct > 0 {
-            if (e.q_pct * 100) % (100 - e.fp_pct) != 0 || e.q_pct * 100 / (100 - e.fp_pct) > 100 {
-                bail!("fp: q·100/(100 − fp) должно быть целым и ≤ 100 (тейки основной части сохраняют абсолютные размеры)");
+            if e.q_pct > 100 - e.fp_pct {
+                bail!("fp: q ≤ 100 − fp (тейки основной части сохраняют абсолютные размеры)");
+            }
+            if !(0..=100_000).contains(&e.fzs_pm) {
+                bail!("fzs ∈ [0, 100] % (0 — стоп лота)");
             }
             if !(0..=1_000_000).contains(&e.fz_m)
                 || !(-1..=1_000_000).contains(&e.fza_m)

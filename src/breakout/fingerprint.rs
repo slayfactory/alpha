@@ -454,6 +454,8 @@ impl Display for FpExit<'_> {
             fzr_m,
             fzf_pm,
             fzt_min,
+            fzs_pm,
+            q_den,
             rm,
             rx_pm,
             lvs_pm,
@@ -587,6 +589,14 @@ impl Display for FpExit<'_> {
             d.field("fzr_m", fzr_m);
             d.field("fzf_pm", fzf_pm);
             d.field("fzt_min", fzt_min);
+            // TK-918: only when on (the fingerprints of the TK-865 / TK-914 far runs do not change)
+            if *fzs_pm != 0 {
+                d.field("fzs_pm", fzs_pm);
+            }
+        }
+        // TK-918: internal, set only by the far split (never on a parsed config)
+        if *q_den != 100 {
+            d.field("q_den", q_den);
         }
         // TK-870: the maker return exit — only when on
         if *rm != 0 {
