@@ -1,0 +1,47 @@
+# Storage Box mounted on srv as /box (В-258, TK-902). rclone sftp mount, VFS cache on srv NVMe.
+# Install (srv, root):
+#   install -m 755 rclone-v1.76.0-linux-amd64/rclone /usr/local/bin/rclone    # upstream build, not Debian 1.60
+#   install -m 600 tools/box/box.conf.example /etc/rclone/box.conf
+#   mkdir -p /box /data/box-cache && chattr +i /box   # unmounted /box refuses writes (no silent NVMe fill)
+#   cp tools/box/box-mount.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now box-mount
+# A unit that reads/writes /box: Requires=box-mount.service + After=box-mount.service.
+# Never on /box: tick stores, window caches, bot trees, SQLite DBs (kb/machine/storage-box.md).
+[Unit]
+Description=alpha: Storage Box -> /box (rclone sftp mount, VFS cache /data/box-cache <= 60G) (TK-902)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+ExecStartPre=-/usr/bin/fusermount3 -uz /box
+ExecStart=/usr/local/bin/rclone mount box: /box \
+  --config /etc/rclone/box.conf \
+  --vfs-cache-mode full \
+  --cache-dir /data/box-cache \
+  --vfs-cache-max-size 60G \
+  --vfs-cache-min-free-space 40G \
+  --vfs-cache-max-age 168h \
+  --vfs-cache-poll-interval 1m \
+  --vfs-read-chunk-size 16M \
+  --vfs-read-chunk-streams 0 \
+  --buffer-size 64M \
+  --vfs-read-ahead 256M \
+  --vfs-write-back 10s \
+  --transfers 8 \
+  --dir-cache-time 1h \
+  --attr-timeout 10s \
+  --sftp-chunk-size 255k \
+  --sftp-connections 8 \
+  --contimeout 15s --timeout 60s \
+  --low-level-retries 20 --retries 5 \
+  --rc --rc-addr 127.0.0.1:5573 --rc-no-auth \
+  --log-file /var/log/box-mount.log --log-level NOTICE
+ExecStop=/usr/bin/fusermount3 -u /box
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=120
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# /etc/rclone/box.conf on srv (chmod 600). rclone remote "box" = Storage Box home (/home).
+# Same host/key as the "box" alias in /root/.ssh/config. TK-902.
+[box]
+type = sftp
+host = u677479.your-storagebox.de
+user = u677479
+port = 23
+key_file = /root/.ssh/id_box
+known_hosts_file = /root/.ssh/known_hosts
+shell_type = unix
+md5sum_command = md5sum
+sha1sum_command = sha1sum
