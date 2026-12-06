@@ -605,3 +605,4 @@ Open nits: lev-5 label vs В-238 lev 3 in TK-903/904 tools (×5 consistent, numb
 - 06.12 TK-914 DONE @ 99f49efdd (L-769): timer/H3 dead; FAR TAKE H10 hold +1 000 $/yr both bases both years (2025 new data), dd ×2–4, A2 2026 K0N −158; X and 08–12 subgroups. Verifier spawned. TK-916 2024 futures download spawned (out-of-sample for far take).
 - 06.12 OWNER coin stop-list / cooldown / size-down «пока что то не случится» → TK-917 spawned (2025+2026, real losses, skip/×0,5, release rules).
 - 06.12 OWNER «ну условно стоп лист. скорее динамическое ценообразование» → TK-917 main frame = dynamic per-coin size multiplier (ladder down after real loss, up after win, recovery by time/event).
+- 06.12 TK-914 MERGED (PASS thr_4br2e7cw3h): H10 recount exact; CI covers 0 in 3/4; market-neutral keeps 71–93 %; p=1 Δ +1 012/+613/+1 539/+436; open nits stats.py:54 wins double-count, run.sh:46 fwd gate. Next: far-take dd remedy + 2024 OOS (TK-916).
