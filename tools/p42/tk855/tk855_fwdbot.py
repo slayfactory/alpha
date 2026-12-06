@@ -33,6 +33,9 @@ FWD = "/data/p42-tk803"
 COL = os.environ.get("BOT_COL", "/data/collect/binance/data")
 CODE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.environ.get("BOT_BIN", "/data/tk855/bin/alpha-live.417ab984")
+# TK-899: archive days come from the engine's tick store (the forward zips are packed into it and replaced by stubs of the same size and mtime,
+# tools/p42/tk899/fwd_pack.py); read-only here (cap 3 GB < the store), the live day's collector .csv has no store file and is parsed as before
+TICKS = ["--tick-store", os.environ.get("BOT_TICKS", "/data/p42-tk599/tick-store"), "--tick-store-cap-gb", "3", "--tick-store-min-free-gb", "5"]
 VARIANTS, GRAPH = os.environ.get("BOT_VARIANTS", "/data/tk855/keep/variants.txt"), "/data/p42-review/fx300rk-jw33-0221/graph.json"
 T0, LO = "2026-11-05", "2026-11-25"
 OUT = os.environ.get("BOT_OUT", "/data/pages/ml/data/bot/bot.json")
@@ -317,7 +320,7 @@ def engine(cut, syms):
     run = f"{ROOT}/run.new"
     subprocess.run(["rm", "-rf", run], check=True)
     r = subprocess.run([BIN, "breakout", "tick", "--cache", f"{ROOT}/cache", "--trades", f"{ROOT}/tree/aggtrades", "--variants", VARIANTS,
-                        "--out", run, "--symbols", ",".join(syms), "--threads", "2", "--cap-gb", "6", "--graph", GRAPH, "--keep-orders", "--ftab", "@hot"],
+                        "--out", run, "--symbols", ",".join(syms), "--threads", "2", "--cap-gb", "6", "--graph", GRAPH, "--keep-orders", "--ftab", "@hot"] + TICKS,
                        env=env, stdout=open(f"{ROOT}/run.log", "w"), stderr=subprocess.STDOUT)
     if r.returncode:
         log("engine failed — see run.log")
