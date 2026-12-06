@@ -1,0 +1,10 @@
+[Unit]
+Description=P-42 TK-926 shadow pass daily at 02:40 UTC (after the bot finishes the previous UTC day at 00:10)
+
+[Timer]
+OnCalendar=*-*-* 02:40:00 UTC
+Persistent=true
+Unit=p42-shadow926.service
+
+[Install]
+WantedBy=timers.target
