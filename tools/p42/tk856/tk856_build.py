@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fill_px as FP  # noqa: E402
 import tape as TP  # noqa: E402      # TK-816 tick-store reader (tools/p42/tk816/tape.py)
+import bars42 as BARS  # noqa: E402      # TK-899 B2 merged minute store reader (tools/p42/bars42.py)
 import zipfile  # noqa: E402
 import numpy as np  # noqa: E402
 sys.path.insert(1, "/data/p42-review/code")      # the «Сделки» packers of the page (tk745_orders, tk727_lib; tk741_pagedata.pack_bars copied as PB below)
@@ -175,7 +176,7 @@ def PB(b, m0, m1):      # = tk741_pagedata.pack_bars (copy: that module imports 
 
 
 KDIRS = ["/data/klines/binance", "/data/tk855/bot/tree/klines"]      # forward kline csv (days ≥ FWD_T0): the forward store, the bot tree
-B42_MAGIC, B42_N = b"B42", 115_200      # = breakout::data MAGIC / N_MIN (80 days from the window's T0)
+B42_MAGIC, B42_REF, B42_N = b"B42\x01", b"B42\x02", 115_200      # = breakout::data MAGIC / bars42 MAGIC_REF / N_MIN (80 days from the window's T0)
 WCACHE = {w: (ms(t0), f"/data/p42-tk621/{w}/cache") for w, t0, _, _ in WIN}      # TK-899 (В-258): the windows' minute caches are the kept form of historical klines
 PRE_D, PRE_MAX_D, POST_D = 3, 14, 1      # chart minutes: from min(entry − 3 d, oldest setup point − 1 d), not earlier than entry − 14 d, to exit + 1 d
 _B42: dict = {}
@@ -190,8 +191,8 @@ def b42(w, sym):
         if os.path.exists(f):
             with open(f, "rb") as fh:
                 hd = fh.read(8)
-            assert hd[:4] == B42_MAGIC and int.from_bytes(hd[4:8], "little") == B42_N, f"{f}: not a .b42 of {B42_N} minutes"
-            m = np.memmap(f, dtype="<i8", mode="r", offset=8, shape=(5, B42_N))
+            assert hd[:4] in (B42_MAGIC, B42_REF) and int.from_bytes(hd[4:8], "little") == B42_N, f"{f}: not a .b42 of {B42_N} minutes"
+            m = np.memmap(f, dtype="<i8", mode="r", offset=8, shape=(5, B42_N)) if hd[:4] == B42_MAGIC else BARS.load(f)      # TK-899 B2: reference into the merged store
         _B42[k] = m
     return _B42[k]
 

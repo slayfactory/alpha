@@ -290,3 +290,180 @@ pub fn full_bytes(n: usize, cols: &Cols, fund: &[Fund]) -> Vec<u8> {
     }
     out
 }
+
+/// Existing `.m42` → (days `(abs_day, chunk)`, funding rows); a missing file — empty.
+/// Day chunks `(abs_day, chunk)` and funding rows `(abs_min, rate_e8, mark)` of a store file.
+type StoreParts = (Vec<(i32, Vec<u8>)>, Vec<(i64, i64, i64)>);
+
+fn read_store(p: &Path) -> Result<StoreParts> {
+    let Ok(st) = fs::read(p) else {
+        return Ok((Vec::new(), Vec::new()));
+    };
+    ensure!(
+        st.get(..4) == Some(&MAGIC_STORE[..]),
+        "{}: не .m42",
+        p.display()
+    );
+    let nd = u32_at(&st, 4)? as usize;
+    let nf = u32_at(&st, 8)? as usize;
+    let mut days = Vec::with_capacity(nd);
+    for k in 0..nd {
+        let e = 12 + k * 12;
+        let (d, off, len) = (
+            u32_at(&st, e)? as i32,
+            u32_at(&st, e + 4)? as usize,
+            u32_at(&st, e + 8)? as usize,
+        );
+        days.push((
+            d,
+            st.get(off..off + len)
+                .context("chunk out of file")?
+                .to_vec(),
+        ));
+    }
+    let fp = 12 + nd * 12;
+    let mut fund = Vec::with_capacity(nf);
+    for k in 0..nf {
+        let q = fp + k * 24;
+        fund.push((i64_at(&st, q)?, i64_at(&st, q + 8)?, i64_at(&st, q + 16)?));
+    }
+    Ok((days, fund))
+}
+
+/// What `add_klines` did for one coin.
+#[derive(Debug, Default, Clone)]
+pub struct AddStat {
+    pub name: String,
+    pub files: usize,
+    pub added: usize,
+    pub same: usize,
+}
+
+/// TK-899 / TK-901: daily klines zips `<src>/<SYM>/<SYM>-1m-<day>.zip` of the grid days (`P42_T0` + 80 days) → day chunks of `<store>/<SYM>.m42`
+/// (parsed exactly as `convert` parses `<day>.csv`: `data::parse_day`). A day already in the store must decode to the same minute bars (else: stop);
+/// funding rows of the store are kept. One process = one grid; a year = several runs with consecutive `P42_T0`.
+pub fn add_klines(src: &Path, store: &Path, threads: usize) -> Result<Vec<AddStat>> {
+    fs::create_dir_all(store)?;
+    let mut names: Vec<String> = fs::read_dir(src)?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().to_str().map(str::to_string))
+        .collect();
+    names.sort();
+    let res = super::par_map(&names, threads, |n| add_one(src, store, n));
+    res.into_iter().collect()
+}
+
+fn add_one(src: &Path, store: &Path, name: &str) -> Result<AddStat> {
+    use super::data::{day_string, parse_day, DAYS_TOTAL, N_MIN};
+    let mut cols = Cols::new();
+    let mut st = AddStat {
+        name: name.to_string(),
+        ..Default::default()
+    };
+    let mut dec = libdeflater::Decompressor::new();
+    for d in 0..DAYS_TOTAL {
+        let z = src
+            .join(name)
+            .join(format!("{name}-1m-{}.zip", day_string(d)));
+        if !z.exists() {
+            continue;
+        }
+        let csv = super::store_fill::unzip_one(&z, &mut dec)
+            .map_err(|e| anyhow::anyhow!("{}: {e}", z.display()))?;
+        parse_day(&csv, &mut cols).with_context(|| z.display().to_string())?;
+        st.files += 1;
+    }
+    if st.files == 0 {
+        return Ok(st);
+    }
+    let p = store.join(format!("{name}.m42"));
+    let (old, fund) = read_store(&p)?;
+    let mut days: std::collections::BTreeMap<i32, Vec<u8>> = old.into_iter().collect();
+    let t0_day = (t0_ms() / DAY_MS) as i32;
+    let mut blk = [0i64; 5 * DAY_MIN];
+    let mut have = [0i64; 5 * DAY_MIN];
+    for gd in 0..N_MIN / DAY_MIN {
+        let r = gd * DAY_MIN..(gd + 1) * DAY_MIN;
+        if cols.o[r.clone()].iter().all(|&x| x == 0) {
+            continue;
+        }
+        for (k, col) in [&cols.o, &cols.h, &cols.l, &cols.c, &cols.qv]
+            .iter()
+            .enumerate()
+        {
+            blk[k * DAY_MIN..(k + 1) * DAY_MIN].copy_from_slice(&col[r.clone()]);
+        }
+        let d = t0_day + gd as i32;
+        if let Some(z) = days.get(&d) {
+            decode_day(z, &mut have)?;
+            ensure!(
+                have == blk,
+                "{name} day {}: the store differs from the klines",
+                day_string(gd)
+            );
+            st.same += 1;
+        } else {
+            days.insert(d, encode_day(&blk, 19)?);
+            st.added += 1;
+        }
+    }
+    if st.added > 0 {
+        let v: Vec<(i32, Vec<u8>)> = days.into_iter().collect();
+        let tmp = store.join(format!(".{name}.m42.tmp"));
+        fs::write(&tmp, store_bytes(&v, &fund))?;
+        fs::rename(&tmp, &p)?;
+    }
+    Ok(st)
+}
+
+/// `bars-ref`: a window cache of references for the grid `P42_T0` + 80 days: every `.m42` of `store` with a day inside [T0, end) (or the `only` coins)
+/// → `<out>/<SYM>.b42`; bars cut at `end_day` (exclusive), funding — all store rows of the grid.
+pub fn write_refs(
+    store: &Path,
+    out: &Path,
+    end_day: &str,
+    only: Option<&[String]>,
+) -> Result<usize> {
+    use super::data::N_MIN;
+    let end = chrono::NaiveDate::parse_from_str(end_day, "%Y-%m-%d")
+        .context("end day")?
+        .and_hms_opt(0, 0, 0)
+        .context("end")?
+        .and_utc()
+        .timestamp_millis();
+    let t0 = t0_ms();
+    ensure!(end > t0, "end ≤ T0");
+    fs::create_dir_all(out)?;
+    let mut n = 0;
+    let mut files: Vec<PathBuf> = fs::read_dir(store)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("m42"))
+        .collect();
+    files.sort();
+    for p in files {
+        let Some(name) = p.file_stem().and_then(|x| x.to_str()) else {
+            continue;
+        };
+        if only.is_some_and(|o| !o.iter().any(|x| x == name)) {
+            continue;
+        }
+        let (days, _) = read_store(&p)?;
+        let (a, b) = (
+            (t0 / DAY_MS) as i32,
+            (end.min(t0 + N_MIN as i64 * MIN_MS) / DAY_MS) as i32,
+        );
+        if !days.iter().any(|(d, _)| (a..b).contains(d)) {
+            continue;
+        }
+        let h = RefHead {
+            t0_ms: t0,
+            end_ms: end,
+            fund_last_min: t0 / MIN_MS + N_MIN as i64 - 1,
+            store: fs::canonicalize(&p)?,
+        };
+        fs::write(out.join(format!("{name}.b42")), ref_bytes(N_MIN, &h))?;
+        n += 1;
+    }
+    Ok(n)
+}

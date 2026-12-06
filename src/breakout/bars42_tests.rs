@@ -123,3 +123,34 @@ fn reference_with_other_t0_fails() {
     std::fs::write(&r, ref_bytes(N_MIN, &h)).expect("ref");
     assert!(read_b42(&r).is_err());
 }
+
+/// `bars-ref`: a reference for every store coin with a day inside [T0, end); bars cut at `end`, funding of the whole grid kept.
+#[test]
+fn write_refs_cuts_at_end() {
+    use super::bars42::write_refs;
+    let t0 = t0_ms();
+    let t0_day = (t0 / 86_400_000) as i32;
+    let tmp = tempfile::tempdir().expect("tmp");
+    let st = tmp.path().join("store");
+    std::fs::create_dir_all(&st).expect("mkdir");
+    let days: Vec<(i32, Vec<u8>)> = (0..4)
+        .map(|k| (t0_day + k, encode_day(&day(i64::from(k)), 3).expect("enc")))
+        .collect();
+    let fund = vec![(t0 / MIN_MS + 10, 7, 8)];
+    std::fs::write(st.join("AAA.m42"), store_bytes(&days, &fund)).expect("w");
+    std::fs::write(
+        st.join("BBB.m42"),
+        store_bytes(&[(t0_day - 5, encode_day(&day(5), 3).expect("enc"))], &[]),
+    )
+    .expect("w");
+    let out = tmp.path().join("ref");
+    let end = super::data::day_string(2);
+    assert_eq!(write_refs(&st, &out, &end, None).expect("refs"), 1);
+    let (n, c, f) = read_b42(&out.join("AAA.b42")).expect("read");
+    assert_eq!(n, N_MIN);
+    let d0 = day(0);
+    assert_eq!(c.o[..D], d0[..D]);
+    assert!(c.o[2 * D..].iter().all(|&x| x == 0));
+    assert_eq!(f.len(), 1);
+    assert_eq!((f[0].min, f[0].rate_e8, f[0].mark), (10, 7, 8));
+}
