@@ -126,13 +126,72 @@ impl Cols {
     }
 }
 
-/// Rows of a daily file → columns. Returns the number of parsed rows.
-pub fn parse_day(buf: &[u8], cols: &mut Cols) -> Result<usize> {
+/// TK-907 / TK-913: Binance spot files from 2025-01-01 carry microseconds (16 digits); futures and older spot — milliseconds (13).
+/// The unit is switched by value (no date guessing): a time ≥ 10^14 is µs (10^14 ms is year 5138, 10^14 µs is 1973).
+pub const US_FROM: i64 = 100_000_000_000_000;
+
+/// Epoch time in ms or µs (by value, `US_FROM`) → ms; µs are floored.
+pub fn to_ms(t: i64) -> i64 {
+    if t >= US_FROM {
+        t.div_euclid(1000)
+    } else {
+        t
+    }
+}
+
+/// What `parse_day` did with the lines of one daily file. No row is dropped silently: every non-empty line is a row, the header,
+/// a bad line (not digit-led and not the header) or out of the grid; callers print `bad` / `out_of_grid` with the file path.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct DayStat {
+    pub rows: usize,
+    pub header: usize,
+    pub bad: usize,
+    pub out_of_grid: usize,
+    /// The first skipped line (bad or out of the grid), for the warning.
+    pub first_skipped: Option<String>,
+}
+
+impl DayStat {
+    pub fn skipped(&self) -> usize {
+        self.bad + self.out_of_grid
+    }
+
+    /// One warning line on stderr when the file had skipped lines.
+    pub fn warn(&self, file: &str) {
+        if self.skipped() > 0 {
+            eprintln!(
+                "warning: {file}: skipped lines: bad {}, out of grid {}; first: {}",
+                self.bad,
+                self.out_of_grid,
+                self.first_skipped.as_deref().unwrap_or("")
+            );
+        }
+    }
+
+    fn skip(&mut self, line: &[u8]) {
+        if self.first_skipped.is_none() {
+            self.first_skipped = Some(String::from_utf8_lossy(line).into_owned());
+        }
+    }
+}
+
+/// Rows of a daily klines file → columns. `open_time` in ms (futures, spot before 2025) or µs (spot from 2025-01-01) — by value (`to_ms`).
+/// A digit-led line that does not parse is an error; the `open_time` header is skipped; any other line is counted in `DayStat`.
+pub fn parse_day(buf: &[u8], cols: &mut Cols) -> Result<DayStat> {
     let t0 = t0_ms();
-    let mut rows = 0;
+    let mut st = DayStat::default();
     for line in buf.split(|&c| c == b'\n') {
         let line = line.strip_suffix(b"\r").unwrap_or(line);
-        if line.is_empty() || !line[0].is_ascii_digit() {
+        if line.is_empty() {
+            continue;
+        }
+        if !line[0].is_ascii_digit() {
+            if line.starts_with(b"open_time,") {
+                st.header += 1;
+            } else {
+                st.bad += 1;
+                st.skip(line);
+            }
             continue;
         }
         let mut f = line.split(|&c| c == b',');
@@ -148,9 +207,11 @@ pub fn parse_day(buf: &[u8], cols: &mut Cols) -> Result<usize> {
         ) else {
             bail!("строка не 8 полей: {}", String::from_utf8_lossy(line));
         };
-        let ot = parse_dec(ot, 0).context("open_time")?;
+        let ot = to_ms(parse_dec(ot, 0).context("open_time")?);
         let idx = (ot - t0) / MIN_MS;
         if ot < t0 || idx as usize >= N_MIN {
+            st.out_of_grid += 1;
+            st.skip(line);
             continue;
         }
         let i = idx as usize;
@@ -159,9 +220,9 @@ pub fn parse_day(buf: &[u8], cols: &mut Cols) -> Result<usize> {
         cols.l[i] = parse_dec(l, 8).context("low")?;
         cols.c[i] = parse_dec(c, 8).context("close")?;
         cols.qv[i] = parse_dec(qv, 5).context("quote_volume")?;
-        rows += 1;
+        st.rows += 1;
     }
-    Ok(rows)
+    Ok(st)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -217,6 +278,8 @@ pub struct ConvertStat {
     pub holes_b: usize,
     pub holes_warm: usize,
     pub funding_rows: usize,
+    /// TK-913: lines skipped by `parse_day` (bad + out of the grid), summed over days.
+    pub skipped: usize,
 }
 
 fn write_cache(path: &Path, cols: &Cols, fund: &[Fund]) -> Result<()> {
@@ -256,10 +319,14 @@ fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
     let dir = src.join(name);
     let mut cols = Cols::new();
     let mut rows = 0;
+    let mut skipped = 0;
     for d in 0..DAYS_TOTAL {
         let p = dir.join(format!("{}.csv", day_string(d)));
         if let Some(buf) = read_day_file(&p)? {
-            rows += parse_day(&buf, &mut cols).with_context(|| p.display().to_string())?;
+            let ds = parse_day(&buf, &mut cols).with_context(|| p.display().to_string())?;
+            ds.warn(&p.display().to_string());
+            rows += ds.rows;
+            skipped += ds.skipped();
         }
     }
     let fund = match fs::read(dir.join("funding.csv")) {
@@ -274,6 +341,7 @@ fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
         name: name.to_string(),
         rows,
         funding_rows: fund.len(),
+        skipped,
         ..Default::default()
     };
     if let (Some(a), Some(b)) = (first, last) {

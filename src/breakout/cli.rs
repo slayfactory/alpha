@@ -339,8 +339,9 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             });
             let nf: usize = stats.iter().map(|s| s.funding_rows).sum();
             let nofund = stats.iter().filter(|s| s.funding_rows == 0).count();
+            let skip: usize = stats.iter().map(|s| s.skipped).sum();
             println!(
-                "convert: символов {}, строк {rows}, дыр внутри листинга: прогрев {hw}, A {ha}, B {hb}; фандинг строк {nf}, без фандинга монет {nofund}; {:.1} с",
+                "convert: символов {}, строк {rows}, пропущено строк {skip}, дыр внутри листинга: прогрев {hw}, A {ha}, B {hb}; фандинг строк {nf}, без фандинга монет {nofund}; {:.1} с",
                 stats.len(),
                 t0.elapsed().as_secs_f64()
             );
@@ -355,8 +356,9 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             let f: usize = st.iter().map(|s| s.files).sum();
             let a: usize = st.iter().map(|s| s.added).sum();
             let s2: usize = st.iter().map(|s| s.same).sum();
+            let sk: usize = st.iter().map(|s| s.skipped).sum();
             println!(
-                "bars-add: coins {}, zips {f}, days added {a}, already equal {s2}",
+                "bars-add: coins {}, zips {f}, days added {a}, already equal {s2}, skipped lines {sk}",
                 st.len()
             );
             Ok(())
