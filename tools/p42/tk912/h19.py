@@ -374,11 +374,8 @@ def main():
                          "best: " + "; ".join(f"{ddmm(r['ent'])} {r['sym']} {f1(r['base_pnl'])} → {f1(r['pnl'])} ({r['base_kind']} → {r['kind']})" for r in ch[::-1][:3])
                          + "; worst: " + "; ".join(f"{ddmm(r['ent'])} {r['sym']} {f1(r['base_pnl'])} → {f1(r['pnl'])} ({r['base_kind']} → {r['kind']})" for r in ch[:3]) + ".")
     # placebo (п. 9: a size boost of a profitable group gains by construction): random groups of the same size, 10 000 draws
-    o.append("
-### (a) placebo: the same number of trades drawn at random (10 000 draws, seed 912) — P(random ΔΣ ≥ actual)
-")
-    o.append("| base · year | ×1,5 on P: actual ΔΣ · P | skip S: actual ΔΣ · P | per-trade Σ $ / n: P · M · S · X |
-|---|---|---|---|")
+    o.append("\n### (a) placebo: the same number of trades drawn at random (10 000 draws, seed 912) — P(random ΔΣ ≥ actual)\n")
+    o.append("| base · year | ×1,5 on P: actual ΔΣ · P | skip S: actual ΔΣ · P | Σ $ / n: P · M · S · X |\n|---|---|---|---|")
     rng = np.random.default_rng(912)
     for b in BASES:
         for y in SPAN:
@@ -392,11 +389,8 @@ def main():
             per = " · ".join(f"{g} {f1(sum(r['pnl'] for r in base if r['g'] == g))} / {sum(r['g'] == g for r in base)}" for g in "PMSX")
             o.append(f"| {b} · {y} | {f1(aP)} · {(rp >= aP).mean():.3f} | {f1(aS)} · {(rs_ >= aS).mean():.3f} | {per} |")
     # run length (owner's mechanism): trades reaching ≥ 10 NATR within 4 h (count of the group), stops per group
-    o.append("
-### Owner's mechanism «больше стоп значит шанс на импульс»: trades of the group whose 4-h МПП reaches ≥ 5 / ≥ 10 NATR (counts), stops
-")
-    o.append("| base · year | P | M | S | X |
-|---|---|---|---|---|")
+    o.append("\n### Owner's mechanism «больше стоп значит шанс на импульс»: trades of the group whose 4-h МПП reaches ≥ 5 / ≥ 10 NATR (counts), stops\n")
+    o.append("| base · year | P | M | S | X |\n|---|---|---|---|---|")
     for b in BASES:
         for y in SPAN:
             base = rows[(y, b, "none")]
