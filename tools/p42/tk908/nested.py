@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """TK-908 (H16): trades of K0N / K5N with a big higher-timeframe setup below («нижний крутой большой сетап») — dissection only, definition PS-1181.
 
-  python3 nested.py syms <dir>                 per window: the traded coins of cn + c5n → <dir>/<w>.syms (comma list, for `breakout levels-dump`)
+  python3 nested.py syms <dir>                 per window: the traded coins of cn + c5n → <dir>/<w>.syms (comma list) + <dir>/<w>.t0 (P42_T0, YYYY-MM-DD) for `breakout levels-dump`
   python3 nested.py join <lvdir> <out.csv>     one row per trade (cn, c5n; 2025 + 2026): flags from the level dumps, excursions from the window minute cache
   python3 nested.py report <in.csv> <out.md>   month tables, wins / non-stop losses / stops, МПП / МПУ by flag, the relevance rule of PS-1181
 
-Level dumps (`run.sh dump`): <lvdir>/<w>/<name>.csv, names g30s (cell keys, gate G1), b4s / b4l (tf 240, short / long side), b4ds / b4dl (tf 240, d 2,0).
+Level dumps (`run.sh`): <lvdir>/<w>/<name>.csv, names g30s / g30l (cell keys; g30s = gate G1 + the cascade flag), b4s / b4l (tf 240, short / long side), b4ds / b4dl (tf 240, d 2,0),
+w4s / w4l (tf 240, tau 1,0, l_days 14), w2s / w2l (tf 120, tau 0,5, l_days 14) — PS-1181 + amendment PS-1183.
 Money = engine net × 5 (500 $ margin, lev 5, p = 3), simple P&L; months by entry day (UTC), owned entry days as TK-906 causes.py.
 """
 import bisect
@@ -32,7 +33,7 @@ W26 = [("m01", "2025-12-12", "2026-01-01", "2026-01-31"), ("m02", "2026-01-12", 
 C26 = {"m01": "/data/p42-tk621/m01/cache", "m02": "/data/p42-tk621/m02/cache", "m03": "/data/p42-tk621/m03/cache", "m04": "/data/p42-tk621/m04/cache",
        "m05": "/data/p42-tk621/m05/cache", "m06": "/data/p42-tk686/wj/cache", "wa": "/data/p42-tk621/wa/cache", "wb": "/data/p42-tk621/wb/cache",
        "wc": "/data/p42-tk621/wc/cache", "n1": "/data/p42-tk621/n1/cache", "fwd": "/data/tk908/fwd-cache"}
-DUMPS = ["b4s", "b4l", "b4ds", "b4dl"]
+DUMPS = ["b4s", "b4l", "b4ds", "b4dl", "w4s", "w4l", "w2s", "w2l", "g30s", "g30l"]  # PS-1183 adds w4 / w2 / the own 30-min detector (cascade, descriptive)
 XS = [2, 4, 8]
 NEAR = 0.002  # 0,2 %: SAME band and the minimum gap of INTO / AWAY
 H = 240       # minutes of the fixed horizon
@@ -68,6 +69,7 @@ def trades_of(d, cell, base, lo, hi, w):
 def cmd_syms(out):
     os.makedirs(out, exist_ok=True)
     for _, w, t0, lo, hi, d, _ in windows():
+        open(f"{out}/{w}.t0", "w").write(t0)
         s = set()
         for cell in CELLS:
             s |= {r["sym"] for r, _ in trades_of(d, cell, ms(t0), lo, hi, w)}
@@ -144,12 +146,12 @@ def cmd_join(lvdir, out):
         if side_long:
             cols += [f"{dmp}_away{x}" for x in XS]
         else:
-            cols += [f"{dmp}_into{x}" for x in XS] + [f"{dmp}_same"]
+            cols += [f"{dmp}_into{x}" for x in XS] + ([f"{dmp}_same"] if dmp != "g30s" else [])
     cols += ["mfe_tr", "mae_tr", "mfe4", "mae_save", "saved", "post"]
     rows, miss = [], collections.Counter()
     for year, w, t0, lo, hi_d, d, cache in windows():
         base = ms(t0)
-        dumps = {n: load_dump(f"{lvdir}/{w}/{n}.csv") for n in ["g30s"] + DUMPS}
+        dumps = {n: load_dump(f"{lvdir}/{w}/{n}.csv") for n in DUMPS}
         memo = {}
         for cell in CELLS:
             lvl = {(r["sym"], r["sig_ms"]): int(r["px_e8"]) for r in csv.DictReader(open(f"{d}/{cell}/short-setup.csv")) if r["role"] == "level"}
@@ -175,7 +177,8 @@ def cmd_join(lvdir, out):
                     else:
                         for xx in XS:
                             x[f"{dmp}_into{xx}"] = int(any(L * (1 - xx / 100) <= p < L * (1 - NEAR) for p in ps))
-                        x[f"{dmp}_same"] = int(any(abs(p / L - 1) <= NEAR for p in ps))
+                        if dmp != "g30s":  # the own 30-min detector always contains the trade's level
+                            x[f"{dmp}_same"] = int(any(abs(p / L - 1) <= NEAR for p in ps))
                 hb, lb = bars(cache, r["sym"], memo)
                 mfe_tr, mae_tr, mfe4, mae_save, saved, post = excursions(hb, lb, int(r["entry_min"]), int(r["exit_min"]), epx, natr)
                 x.update(mfe_tr=mfe_tr, mae_tr=mae_tr, mfe4=mfe4, mae_save=mae_save, saved=int(saved), post=post)
@@ -269,7 +272,7 @@ def exc(xs):
     return [str(n), f"{m4.mean():.2f}".replace(".", ","), pct((m4 >= 5).sum(), n), pct((m4 >= 7).sum(), n), pct((m4 >= 10).sum(), n),
             f"{np.mean([max(v - 5, 0) for v in m4]):.2f}".replace(".", ","),
             f"{100 * np.mean([x['mae_tr'] for x in xs]):.2f} %".replace(".", ","),
-            pct(len(st), n), f"{sum(x['saved'] for x in st)} of {len(st)} ({pct(sum(x['saved'] for x in st), len(st))}); <3 %: {sum(x['mae_save'] < WIDE for x in st)}",
+            pct(len(st), n), f"{int(sum(x['saved'] for x in st))} of {len(st)} ({pct(sum(x['saved'] for x in st), len(st))}); <3 %: {sum(x['mae_save'] < WIDE for x in st)}",
             f"{rt_c} of {len(rt)} ({pct(rt_c, len(rt))})"]
 
 
@@ -299,8 +302,9 @@ def boot(g, r, seed=7, n=2000):
     return np.percentile(out, 5), np.percentile(out, 95)
 
 
-FLAGS = [f"b4s_into{x}" for x in XS] + ["b4s_same"] + [f"b4l_away{x}" for x in XS] + [f"b4ds_into{x}" for x in XS] + ["b4ds_same"] + [f"b4dl_away{x}" for x in XS]
-PRIMARY = "b4s_into4"
+FLAGS = [f + s for d in ("b4", "b4d", "w4", "w2") for f, s in [(f"{d}s_into{x}", "") for x in XS] + [(f"{d}s_same", "")] + [(f"{d}l_away{x}", "") for x in XS]]
+FLAGS += [f"g30s_into{x}" for x in XS] + [f"g30l_away{x}" for x in XS]
+PRIMARY = "w4s_into4"  # PS-1183 (was b4s_into4 in PS-1181: blind, 0–2 trades)
 
 
 def cmd_report(inp, out):
