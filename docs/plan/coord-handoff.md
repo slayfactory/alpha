@@ -555,3 +555,4 @@ NEXT after /clear: (1) record owner word: boosts/debuffs = «рычаги» (siz
 - 06.12 TK-901 MERGED (2025 store /data/tk901/tick-store 62,6 GB, klines zips 7,7 GiB; coordinator recount per month = listing except BLZ/BOND/DAR 32 warm-up-only days of delisted coins + XAU TradFi — outside 2025 universe). TK-900 MERGED (box 381 → 100 GiB). Both threads stopped. Active: TK-899 only.
 - 06.12 TK-902 spawned thr_kuvcxqh5dj: rclone mount /box (VFS cache ≤ 60 GB), measure, list cold dirs only (move after TK-899).
 - 06.12 TK-899 READY @ b780ed421: m42 merged store 4,0 GB (2026+2025), 10 windows byte-equal, freed ≈ 91 GB total; srv free 134 GB. Verifier thr_ek72ckq2e9. NOTE: 2025 funding not fetched — needed before the 2025 engine run.
+- 06.12 watchdog restarted finished TK-899 executor (264k) → stopped again (task READY, verifier running).
