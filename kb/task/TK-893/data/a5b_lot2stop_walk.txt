@@ -1,0 +1,17 @@
+two-lot trades 175
+model check, base rule (both lots at X = 2.5 % of the lower entry through the walk model) vs the actual stop P&L:
+  SIRENUSDT 2026-02-27 actual -76.2 model -77.8 trigger 1772152125241 fill 0.332103 at 1772152125245 (lim 0.330437, entries 0.322578 0.322378)
+  AKEUSDT 2026-07-31 actual -64.3 model -65.5 trigger 1785494469182 fill 0.003902 at 1785494469186 (lim 0.003899, entries 0.003810 0.003804)
+X % | half | touched non-stop n Σ actual | touched stops n Σ actual | model new P&L | change (ΔΣ $), exact-price estimate in brackets
+1.50 | A1  | non-stop  2 Σ    +7.9 | stops  1 Σ   -76.2 | new   -130.5 | change   -62.2 [  -48.2]
+1.50 | A2  | non-stop  1 Σ    -1.6 | stops  1 Σ   -64.3 | new    -79.5 | change   -13.6 [  -10.6]
+1.50 | ALL | non-stop  3 Σ    +6.3 | stops  2 Σ  -140.5 | new   -210.1 | change   -75.8 [  -58.8]
+1.75 | A1  | non-stop  1 Σ    +9.0 | stops  1 Σ   -76.2 | new    -88.7 | change   -21.5 [  -23.0]
+1.75 | A2  | non-stop  0 Σ    +0.0 | stops  1 Σ   -64.3 | new    -46.2 | change   +18.1 [  +19.3]
+1.75 | ALL | non-stop  1 Σ    +9.0 | stops  2 Σ  -140.5 | new   -134.9 | change    -3.4 [   -3.8]
+2.00 | A1  | non-stop  0 Σ    +0.0 | stops  1 Σ   -76.2 | new    -51.5 | change   +24.8 [  +23.8]
+2.00 | A2  | non-stop  0 Σ    +0.0 | stops  1 Σ   -64.3 | new    -51.0 | change   +13.4 [  +13.0]
+2.00 | ALL | non-stop  0 Σ    +0.0 | stops  2 Σ  -140.5 | new   -102.4 | change   +38.1 [  +36.8]
+2.25 | A1  | non-stop  0 Σ    +0.0 | stops  1 Σ   -76.2 | new    -67.7 | change    +8.5 [  +17.6]
+2.25 | A2  | non-stop  0 Σ    +0.0 | stops  1 Σ   -64.3 | new    -56.6 | change    +7.7 [   +6.8]
+2.25 | ALL | non-stop  0 Σ    +0.0 | stops  2 Σ  -140.5 | new   -124.3 | change   +16.2 [  +24.4]

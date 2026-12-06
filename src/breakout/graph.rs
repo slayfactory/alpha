@@ -298,6 +298,13 @@ pub const BLOCKS: &[Block] = &[
         inp: &["levels", "entry"],
         keys: &[("e1b", Milli), ("e1c", Milli)],
     },
+    // TK-893: the lot-2-only tighter stop of both lots
+    Block {
+        kind: "lot2_stop",
+        layer: Layer::Act,
+        inp: &["entry", "stop"],
+        keys: &[("l2s", Milli)],
+    },
     Block {
         kind: "stop",
         layer: Layer::Act,
@@ -548,6 +555,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "gp" => int(x.gp.into()),
         "e1b" => milli(x.e1b_pm),
         "e1c" => milli(x.e1c_pm),
+        "l2s" => milli(x.l2s_pm),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),

@@ -368,6 +368,9 @@ pub struct ExitCfg {
     pub e1b_pm: i64,
     /// TK-852 (`e1c`): the third part of the first lot — the same rule at `e1c` (`e1b > e1c > e2`); 0 — two parts (`e1b`) or off.
     pub e1c_pm: i64,
+    /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
+    /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
+    pub l2s_pm: i64,
     /// TK-813 (`ps`): the idea-cancel stop of the first lot `pl` — `pl = 1` the line at the entry, `pl = 2, 3` the top of the consolidation chain, plus `ps` more thousandths of a percent
     /// of the level price; «the tightest» together with `s`, `zs`, `cw`, `sl` (the stop `s` is the cap). The second lot — the previous stop. 0 — off.
     pub ps_pm: i64,
@@ -972,6 +975,7 @@ impl Params {
                 gp: 0,
                 e1b_pm: 0,
                 e1c_pm: 0,
+                l2s_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
                 e2t: 0,
@@ -1226,6 +1230,7 @@ impl Params {
             "gp" => self.exit.gp = u8v()?,
             "e1b" => self.exit.e1b_pm = pm(f),
             "e1c" => self.exit.e1c_pm = pm(f),
+            "l2s" => self.exit.l2s_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
             "jt" => self.sig.jt = u()?,
@@ -1812,6 +1817,25 @@ impl Params {
             }
             if e.e1c_pm > 0 && (e.e1c_pm >= e.e1b_pm || e.e1c_pm <= e.e2_pm) {
                 bail!("e1b > e1c > e2 (третья часть — ближе второй, дальше второго входа)");
+            }
+        }
+        // TK-893 (`l2s`): the lot-2-only tighter stop of the position's two lots — a plain `e2` second entry, the stop of each lot from its own entry price
+        if e.l2s_pm < 0 {
+            bail!("l2s ≥ 0");
+        }
+        if e.l2s_pm > 0 {
+            if !e.split()
+                || e.e2x_bp > 0
+                || e.s2
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || s.pl != 0
+                || other
+            {
+                bail!("l2s требует e2 > 0 или e2t > 0; несовместим с s2, e2x, gk, e1b, pl, jw, mk, ek, xb, e1t, pw");
+            }
+            if e.l2s_pm >= e.s_pm {
+                bail!("l2s < s (тоньше стопа первой пачки, иначе ключ ничего не меняет)");
             }
         }
         if e.gk == 0 {
