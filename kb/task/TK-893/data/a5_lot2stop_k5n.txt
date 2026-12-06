@@ -1,0 +1,20 @@
+two-lot trades screened 175 of 177
+X % | half | touched non-stop n, Σ actual | touched stops n, Σ actual | est. new P&L of the touched | change vs actual (ΔΣ $)
+1.50 | A1  | non-stop   2 Σ     +7.9 | stops  1 Σ   -76.2 | new   -116.6 | change    -48.2
+1.50 | A2  | non-stop   1 Σ     -1.6 | stops  1 Σ   -64.3 | new    -76.5 | change    -10.6
+1.50 | F   | non-stop   0 Σ     +0.0 | stops  0 Σ    +0.0 | new     +0.0 | change     +0.0
+1.50 | ALL | non-stop   3 Σ     +6.3 | stops  2 Σ  -140.5 | new   -193.1 | change    -58.8
+1.75 | A1  | non-stop   1 Σ     +9.0 | stops  1 Σ   -76.2 | new    -90.3 | change    -23.0
+1.75 | A2  | non-stop   0 Σ     +0.0 | stops  1 Σ   -64.3 | new    -45.0 | change    +19.3
+1.75 | F   | non-stop   0 Σ     +0.0 | stops  0 Σ    +0.0 | new     +0.0 | change     +0.0
+1.75 | ALL | non-stop   1 Σ     +9.0 | stops  2 Σ  -140.5 | new   -135.3 | change     -3.8
+2.00 | A1  | non-stop   0 Σ     +0.0 | stops  1 Σ   -76.2 | new    -52.4 | change    +23.8
+2.00 | A2  | non-stop   0 Σ     +0.0 | stops  1 Σ   -64.3 | new    -51.3 | change    +13.0
+2.00 | F   | non-stop   0 Σ     +0.0 | stops  0 Σ    +0.0 | new     +0.0 | change     +0.0
+2.00 | ALL | non-stop   0 Σ     +0.0 | stops  2 Σ  -140.5 | new   -103.7 | change    +36.8
+2.25 | A1  | non-stop   0 Σ     +0.0 | stops  1 Σ   -76.2 | new    -58.7 | change    +17.6
+2.25 | A2  | non-stop   0 Σ     +0.0 | stops  1 Σ   -64.3 | new    -57.5 | change     +6.8
+2.25 | F   | non-stop   0 Σ     +0.0 | stops  0 Σ    +0.0 | new     +0.0 | change     +0.0
+2.25 | ALL | non-stop   0 Σ     +0.0 | stops  2 Σ  -140.5 | new   -116.2 | change    +24.4
+non-stop trades touched at 2.0 %: []
+stops touched at 2.0 %: [('SIRENUSDT', '2026-02-27', -76.2), ('AKEUSDT', '2026-07-31', -64.3)]

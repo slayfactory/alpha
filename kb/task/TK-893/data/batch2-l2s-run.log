@@ -1,0 +1,18 @@
+> GUAUSDT,12,57284,57284,57298,81891810,stop,0,-15.101855,0.162257,0.000000,-15.264112,25,3437072462,3437072466,3437916072
+> GUAUSDT,13,58215,58215,58216,72242775,rt,0,0.280545,0.314912,0.000000,-0.034367,26,3492932454,3492932458,3493018969
+> IDUSDT,26,64931,64931,64932,3768624,rt,0,-0.962750,0.315303,0.000000,-1.278053,31,3895907192,3895907196,3895920658
+2026-12-05T22:29:32Z hist m01: 11 s, n0 = gate cn byte-equal (30 trades)
+2026-12-05T22:29:36Z hist m02: 4 s, n0 = gate cn byte-equal (44 trades)
+2026-12-05T22:29:41Z hist m03: 5 s, n0 = gate cn byte-equal (32 trades)
+2026-12-05T22:29:46Z hist m04: 4 s, n0 = gate cn byte-equal (39 trades)
+2026-12-05T22:29:51Z hist m05: 5 s, n0 = gate cn byte-equal (46 trades)
+2026-12-05T22:29:51Z FAIL engine m06
+2026-12-05T22:44:27Z FAIL gate m06: n0 trades differ from the gate cell c5n
+2026-12-05T22:46:05Z hist m06: n0 = gate cn + 3 extra trades (rebuilt tree), none removed or changed
+2026-12-05T22:46:05Z hist m06: 6 s, n0 = gate cn byte-equal (48 trades)
+2026-12-05T22:46:12Z hist wa: 7 s, n0 = gate cn byte-equal (49 trades)
+2026-12-05T22:46:19Z hist wb: 7 s, n0 = gate cn byte-equal (54 trades)
+2026-12-05T22:46:25Z hist wc: 5 s, n0 = gate cn byte-equal (54 trades)
+2026-12-05T22:46:39Z hist n1: 14 s, n0 = gate cn byte-equal (11 trades)
+2026-12-05T22:47:03Z fwd (bot data, universe /data/p42-tk803/w-2026-12-04/universe/symbols-crypto.txt): 24 s, n0 = gate cn byte-equal (17 trades)
+2026-12-05T22:47:03Z done
