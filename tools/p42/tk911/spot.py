@@ -211,7 +211,7 @@ def cmd_join(trades, lvdir, out):
 
 # ---------------------------------------------------------------- klines features (PS-1185)
 
-FEATS = ["sp12", "sp16", "sp18a", "sp18b", "sp14b", "sp14a", "sp17_30", "sp17_90"]
+FEATS = ["sp12_7d", "sp12_24h", "sp12_15m", "sp16", "sp18a", "sp18b", "sp14b", "sp14a", "sp17_30", "sp17_90"]
 
 
 def cmd_feat(joined, lvdir, out):
@@ -241,9 +241,11 @@ def cmd_feat(joined, lvdir, out):
             fm_[k] = B.load_full(f"{fcache[w]}/{r['sym']}.b42")[1]
         S, F = sm_[k], fm_[k]
         a = max(t - 1440, 0)
-        sq, fq = S[4, a:t].sum() / 1e5, F[4, a:t].sum() / 1e5
-        r["sp16"] = sq
-        r["sp12"] = fq / sq if sq > 0 else ""
+        r["sp16"] = S[4, a:t].sum() / 1e5
+        for nm, h in (("sp12_7d", 10080), ("sp12_24h", 1440), ("sp12_15m", 15)):  # PS-1188: spot $ / futures $, closed minutes [t − h, t)
+            a = max(t - h, 0)
+            fq = F[4, a:t].sum()
+            r[nm] = S[4, a:t].sum() / fq if fq > 0 else ""
         sc = S[3, :t]
         live = np.nonzero(sc)[0]
         c1 = sc[live[-1]] if len(live) else 0
@@ -326,7 +328,7 @@ def boot_mean(g, r, seed=911, n=2000):
 
 
 CUTS = {}
-TER = ["sp12", "sp16", "sp18a", "sp18b", "sp3", "sp4", "sp8", "sp9", "sp11", "sp13"]   # terciles (PS-1185 / PS-1186)
+TER = ["sp12_7d", "sp12_24h", "sp12_15m", "sp16", "sp18a", "sp18b", "sp3", "sp4", "sp8", "sp9", "sp11", "sp13"]   # terciles (PS-1185 / PS-1186)
 FLAG = ["sp14b", "sp14a", "sp17_30", "sp17_90", "sp10"]
 CAT = {"sp2": ["spot first", "together", "futures first", "neither"], "sp15": ["follows", "lags", "futures flat"]}
 NUM = TER + FLAG + ["sp2_lag", "sp3_60", "sp9_1", "sp15_r10", "sp15_r30", "sp15_r60"]
@@ -408,8 +410,10 @@ def cmd_report(inp, out, done=None):
     if done:
         rows = [r for r in rows if r["day"][:7] <= done]
     splits = ["SP7"] + [f"SP1-{x}" for x in XS]
+    first = [f"{fn}-T{i}" for fn in ("sp12_7d", "sp12_24h", "sp12_15m") for i in (1, 2, 3)]
     for fn in TER:
-        v = np.array([r[fn] for r in rows if r["cell"] == "cn" and r["listed"] == 1 and r["sp_nodata"] == 0 and defined(r[fn])])
+        h1 = (lambda r: r["day"] <= "2025-06-30") if fn.startswith("sp12") else (lambda r: True)  # PS-1188: SP12 cuts frozen on K0N 01.01–30.06.2025
+        v = np.array([r[fn] for r in rows if r["cell"] == "cn" and r["listed"] == 1 and r["sp_nodata"] == 0 and defined(r[fn]) and h1(r)])
         if len(v):
             CUTS[fn] = tuple(np.percentile(v, [100 / 3, 200 / 3]))
             splits += [f"{fn}-T{i}" for i in (1, 2, 3)]
@@ -417,6 +421,8 @@ def cmd_report(inp, out, done=None):
     for fn, vals in CAT.items():
         if any(r.get(fn, "") != "" for r in rows):
             splits += [f"{fn}={v}" for v in vals]
+    splits = [x for x in splits if x in first] + [x for x in splits if x not in first]  # owner's ratio first (PS-1188)
+    print("cuts", {k: tuple(round(float(c), 6) for c in v) for k, v in CUTS.items()})
     o = []
     p = o.append
     p("# TK-911 tables (SP7, SP1; prereg PS-1184) — найдено на этих данных\n")
