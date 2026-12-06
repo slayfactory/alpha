@@ -237,25 +237,19 @@ fn write_cache(path: &Path, cols: &Cols, fund: &[Fund]) -> Result<()> {
     fs::write(path, out).with_context(|| format!("запись {}", path.display()))
 }
 
-/// TK-899: a daily klines file `<day>.csv`, else its zstd copy `<day>.csv.zst` (historical sets are stored compressed; the csv inside is byte-equal).
-/// `None` — neither exists.
+/// TK-899 (В-258): a daily klines file `<day>.csv`; `None` — no such file. A link whose target is gone (the historical kline sets were deleted,
+/// the window caches are their kept form) is an error, not an absent day: a convert over such a tree must not write a `.b42` without those days.
 fn read_day_file(p: &Path) -> Result<Option<Vec<u8>>> {
-    if let Ok(buf) = fs::read(p) {
-        return Ok(Some(buf));
-    }
-    let z = zst_path(p);
-    match fs::read(&z) {
-        Ok(c) => zstd::decode_all(c.as_slice())
-            .map(Some)
-            .with_context(|| format!("zstd {}", z.display())),
+    match fs::read(p) {
+        Ok(buf) => Ok(Some(buf)),
+        Err(e) if fs::symlink_metadata(p).is_ok() => Err(e).with_context(|| {
+            format!(
+                "{}: the link's file is gone (В-258: re-download the day)",
+                p.display()
+            )
+        }),
         Err(_) => Ok(None),
     }
-}
-
-fn zst_path(p: &Path) -> PathBuf {
-    let mut s = p.as_os_str().to_owned();
-    s.push(".zst");
-    PathBuf::from(s)
 }
 
 fn convert_one(src: &Path, out: &Path, name: &str) -> Result<ConvertStat> {
@@ -312,8 +306,7 @@ pub fn convert(src: &Path, out: &Path, threads: usize) -> Result<Vec<ConvertStat
     // a coin is included if it has at least one daily file in the traded window (15.09–13.11): listings after 01.10 too
     names.retain(|n| {
         (START_DAY..DAYS_TOTAL).any(|d| {
-            let p = src.join(n).join(format!("{}.csv", day_string(d)));
-            p.exists() || zst_path(&p).exists()
+            fs::symlink_metadata(src.join(n).join(format!("{}.csv", day_string(d)))).is_ok()
         })
     });
     let res = par_map(&names, threads, |n| convert_one(src, out, n));

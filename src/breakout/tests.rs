@@ -640,10 +640,10 @@ fn par_map_wide_serves_lowest_day_first() {
     assert!(got[1..].windows(2).all(|w| w[0] < w[1]), "{got:?}");
 }
 
-/// TK-899: `convert` reads a zstd-compressed daily file `<day>.csv.zst` exactly as the plain `<day>.csv` (the same `.b42` bytes);
-/// with both present the plain file wins.
+/// TK-899 (В-258): a daily klines link whose file is gone stops `convert` with an error (no `.b42` without that day); a plain file converts.
+#[cfg(unix)]
 #[test]
-fn convert_reads_zstd_day_files_byte_equal() {
+fn convert_fails_on_dangling_day_link() {
     use super::data::{convert, day_string};
     let day = day_string(START_DAY);
     let t0 = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
@@ -652,31 +652,37 @@ fn convert_reads_zstd_day_files_byte_equal() {
         .expect("hms")
         .and_utc()
         .timestamp_millis();
-    let mut csv = String::from("open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore\n");
+    let mut csv = String::from("open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore
+");
     for m in 0..5i64 {
         let ot = t0 + m * 60_000;
         csv += &format!(
-            "{ot},1.{m}0,1.{m}5,0.9{m},1.{m}1,10,{},12.34567,3,4,5,0\n",
+            "{ot},1.{m}0,1.{m}5,0.9{m},1.{m}1,10,{},12.34567,3,4,5,0
+",
             ot + 59_999
         );
     }
-    let fund = "calc_time,funding_interval_hours,last_funding_rate\n";
-    let run = |zst: bool| -> Vec<u8> {
+    let run = |dangling: bool| {
         let tmp = tempfile::tempdir().expect("tmp");
         let dir = tmp.path().join("src").join("AAAUSDT");
         std::fs::create_dir_all(&dir).expect("mkdir");
-        if zst {
-            let c = zstd::encode_all(csv.as_bytes(), 19).expect("zstd");
-            std::fs::write(dir.join(format!("{day}.csv.zst")), c).expect("write");
-        } else {
-            std::fs::write(dir.join(format!("{day}.csv")), &csv).expect("write");
+        let real = tmp.path().join("real.csv");
+        std::fs::write(&real, &csv).expect("write");
+        std::os::unix::fs::symlink(&real, dir.join(format!("{day}.csv"))).expect("link");
+        if dangling {
+            std::fs::remove_file(&real).expect("rm");
         }
-        std::fs::write(dir.join("funding.csv"), fund).expect("write");
         let out = tmp.path().join("out");
-        let st = convert(&tmp.path().join("src"), &out, 1).expect("convert");
-        assert_eq!(st.len(), 1);
-        assert_eq!(st[0].rows, 5);
-        std::fs::read(out.join("AAAUSDT.b42")).expect("b42")
+        let r = convert(&tmp.path().join("src"), &out, 1);
+        (
+            r.map(|st| st.iter().map(|s| s.rows).sum::<usize>()),
+            out.join("AAAUSDT.b42").exists(),
+        )
     };
-    assert_eq!(run(false), run(true));
+    let (ok, b42) = run(false);
+    assert_eq!(ok.expect("convert"), 5);
+    assert!(b42);
+    let (bad, b42) = run(true);
+    assert!(bad.is_err(), "a dangling day link must stop convert");
+    assert!(!b42);
 }
