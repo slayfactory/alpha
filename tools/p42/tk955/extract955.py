@@ -305,8 +305,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
             bk.last_u = None
         if h in outset:
             cur = h
-            if d is not None:
-                bk.keyframe(h)
+            if d is not None:  # CHFT hour files may start a few ms before the hour (sample: −11 … −117 ms): the keyframe goes there
+                bk.keyframe(min(h, int(d["t"][0])) if len(d["t"]) else h)
         if d is None:
             while k < len(stops) and stops[k][0] < h + H:
                 k += 1  # no book: no normal sample

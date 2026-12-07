@@ -110,7 +110,10 @@ def full(out, raw, sym, *hours):
         rbk = RefBook(ds)
         rbk.run(h)
         times = sorted(set(ds[-1]["t"].tolist())) + [h + H]
-        n = collections.Counter()
+        if os.environ.get("TK955_EDGE"):  # debug: only the first and last N times of the hour
+            k_ = int(os.environ["TK955_EDGE"])
+            times = times[:k_] + times[-k_:]
+        n, bad = collections.Counter(), []
         for T in times:
             bk = rbk.run(T)
             vb, va = R.trim(*cons.apply(T))
@@ -126,7 +129,9 @@ def full(out, raw, sym, *hours):
             n["bid_sum_diff"] += int(sum(vb.values()) != sum(rb.values()) or sum(p * q for p, q in vb.items()) != sum(p * q for p, q in rb.items()))
             n["ask_sum_diff"] += int(sum(va.values()) != sum(ra.values()) or sum(p * q for p, q in va.items()) != sum(p * q for p, q in ra.items()))
             n["level_set_diff"] += int(vb != rb or va != ra)
-        print(sym, hn, dict(n), "rows", len(c["bt"]))
+            if (vb != rb or va != ra) and len(bad) < 10:
+                bad.append((T - h, max(vb) if vb else None, bb, min(va) if va else None, ba, len(vb), len(rb), len(va), len(ra)))
+        print(sym, hn, dict(n), "rows", len(c["bt"]), "first mismatches (T − hour ms, new bb, ref bb, new ba, ref ba, n levels):", bad)
         tot += n
     print("TOTAL", dict(tot))
 

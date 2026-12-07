@@ -23,7 +23,7 @@ T0 = 1_760_000_400_000 // H * H
 TICK = 0.001
 
 
-def book_hours(n_hours, gap_at=None, snap_at=None, seed=1, drift=0.0):
+def book_hours(n_hours, gap_at=None, snap_at=None, seed=1, drift=0.0, early=0):
     """synthetic orderbook hours (l2.load format, floats): a message per 500 ms, 1–3 rows, levels 0.94 … 1.08 around a drifting
     mid; a chain break and a checkpoint snapshot at the given ms."""
     rng = np.random.default_rng(seed)
@@ -31,7 +31,7 @@ def book_hours(n_hours, gap_at=None, snap_at=None, seed=1, drift=0.0):
     for k in range(n_hours):
         h = T0 + k * H
         T, S, U, PU, B, P, Q = [], [], [], [], [], [], []
-        for t in range(h, h + H, 500):
+        for t in range(h - (early if k else 0), h + H - early, 500):  # early: the file starts that many ms before its hour (CHFT)
             c = round(1.005 + drift * np.sin((t - T0) / 1_800_000), 3)
             if snap_at is not None and t == snap_at:
                 for i, px in enumerate(np.round(np.arange(0.95, 1.07, TICK), 3)):
@@ -184,6 +184,24 @@ def test_files_reader_equal_l2_with_missing_hour(run_segment):
     assert tr["t"].min() >= m["w0"] and tr["t"].max() <= m["w1"] and abs(tr["p"].mean() - 1.0055) < 0.01
     z = w.old_format(anchor)
     assert len(z["u_t"]) and z["u_t"].min() >= anchor - 60_000 and z["u_t"].max() <= anchor + 60_000
+
+
+def test_hour_files_starting_before_the_hour(run_segment):
+    ob = book_hours(4, drift=0.02, early=3_000)
+    anchor = T0 + H + 50 * 60_000
+    root, metas = run_segment(ob, trade_hours(4), [mk_setup("trade", anchor, anchor + H)])
+    w = window.Window(root, metas[0])
+    edges = [T0 + 2 * H + d for d in range(-3_100, 600, 50)]  # the window ends in hour T0 + 2H
+    seg0 = w.hours[0]["seg0"]
+    ds = []
+    for h in sorted(ob):
+        d = {k: v[ob[h]["t"] >= seg0] for k, v in ob[h].items()}
+        if len(d["t"]):
+            ds.append(d)
+    ref = V.RefBook(ds)
+    for (T, vb, va) in w.book_at(edges, raw=True):
+        r = l2_view(ref.run(T))
+        assert r is not None and (max(vb), min(va), vb, va) == r, (T - T0, max(vb), r[0], min(va), r[1], len(vb), len(r[2]))
 
 
 def test_touch_centre_and_overlapping_setups_share_hours(run_segment):
