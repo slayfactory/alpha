@@ -1,0 +1,213 @@
+"""TK-955: the trimmed (±1,5 % of the mid) integer replay holds exactly the full tk930/l2 book's view after every message (snapshots,
+chain breaks, missing hours), through the packed coin-hour files and the reader; pack round trip; the window rule; touch centre."""
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "tk955"))
+sys.path.insert(0, os.path.join(HERE, "..", "tk930"))
+import extract955 as X  # noqa: E402
+import l2  # noqa: E402
+import pack955  # noqa: E402
+import replay955 as R  # noqa: E402
+import setups  # noqa: E402
+import validate955 as V  # noqa: E402
+import window  # noqa: E402
+
+H = 3_600_000
+T0 = 1_760_000_400_000 // H * H
+TICK = 0.001
+
+
+def book_hours(n_hours, gap_at=None, snap_at=None, seed=1, drift=0.0):
+    """synthetic orderbook hours (l2.load format, floats): a message per 500 ms, 1–3 rows, levels 0.94 … 1.08 around a drifting
+    mid; a chain break and a checkpoint snapshot at the given ms."""
+    rng = np.random.default_rng(seed)
+    out, u = {}, 1_000
+    for k in range(n_hours):
+        h = T0 + k * H
+        T, S, U, PU, B, P, Q = [], [], [], [], [], [], []
+        for t in range(h, h + H, 500):
+            c = round(1.005 + drift * np.sin((t - T0) / 1_800_000), 3)
+            if snap_at is not None and t == snap_at:
+                for i, px in enumerate(np.round(np.arange(0.95, 1.07, TICK), 3)):
+                    T.append(t), S.append(True), U.append(u + 5), PU.append(np.nan), B.append(px <= c), P.append(float(px)), Q.append(float(10 + i % 7))
+                u += 5
+                continue
+            pu = u
+            u += 1 + int(rng.integers(0, 3))
+            if gap_at is not None and t == gap_at:
+                pu -= 7
+            for _ in range(int(rng.integers(1, 4))):
+                bid = bool(rng.integers(0, 2))
+                off = int(rng.integers(0, 70))
+                px = round(c - off * TICK, 3) if bid else round(c + 0.001 + off * TICK, 3)
+                q = 0.0 if rng.random() < 0.25 else float(rng.integers(1, 500)) + 0.125
+                T.append(t), S.append(False), U.append(u), PU.append(pu), B.append(bid), P.append(px), Q.append(q)
+        out[h] = dict(t=np.array(T, np.int64), snap=np.array(S, bool), u=np.array(U, float), pu=np.array(PU, float), bid=np.array(B, bool),
+                      px=np.array(P, float), qty=np.array(Q, float))
+    return out
+
+
+def to_int(d):
+    x = {k: d[k] for k in ("t", "snap", "u", "pu", "bid")}
+    x["p"] = np.rint(d["px"] * R.PX).astype(np.int64)
+    x["q"] = np.rint(d["qty"] * R.QX).astype(np.int64)
+    return x
+
+
+def trade_hours(n_hours, seed=2):
+    rng = np.random.default_rng(seed)
+    out, i = {}, 0
+    for k in range(n_hours):
+        h = T0 + k * H
+        t = np.arange(h + 137, h + H, 1_700, dtype=np.int64)
+        p = np.rint(np.round(1.0055 + rng.normal(0, 0.002, len(t)), 3) * R.PX).astype(np.int64)
+        out[h] = dict(t=t, id=np.arange(i, i + len(t), dtype=np.int64), p=p, q=rng.integers(1, 50, len(t)).astype(np.int64) * R.QX,
+                      bm=rng.integers(0, 2, len(t)).astype(bool))
+        i += len(t)
+    return out
+
+
+def l2_view(bk):
+    b = {int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.b.items()}
+    a = {int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.a.items()}
+    return V.view_int(b, a, 1000 - R.VIEW_PM, 1000 + R.VIEW_PM)
+
+
+@pytest.mark.parametrize("drift", [0.0, 0.03])
+def test_view_equals_full_l2_after_every_message(drift):
+    ob = book_hours(2, gap_at=T0 + 20 * 60_000, snap_at=T0 + H + 10 * 60_000, drift=drift)
+    ib, ref = R.IntBook(), l2.Book()
+    rows = []
+    for h in sorted(ob):
+        d, di = ob[h], to_int(ob[h])
+        ib.add_g(di["p"])
+        st = R.messages(di)
+        for j in range(len(st) - 1):
+            i0, i1 = st[j], st[j + 1]
+            ib.message(int(di["t"][i0]), bool(di["snap"][i0]), float(di["u"][i0]), float(di["pu"][i0]), di["bid"][i0:i1].tolist(),
+                       di["p"][i0:i1].tolist(), di["q"][i0:i1].tolist())
+        rows += ib.out
+        ib.out = []
+    cons = R.ViewReplay(*(np.array(c) for c in zip(*rows)))
+    n = 0
+    for h in sorted(ob):
+        for T in sorted(set(ob[h]["t"].tolist())) + [h + H]:
+            ref.run(ob[h], until=T)
+            vb, va = cons.apply(T)
+            r = l2_view(ref)
+            if r is None:  # one side still empty (the replay start): no mid, nothing to compare
+                continue
+            assert (max(vb), min(va), vb, va) == r, T
+            n += 1
+    assert n > 10_000 and ib.gaps == ref.gaps == [T0 + 20 * 60_000] and ib.snaps == ref.snaps
+    if drift:  # the view really moves: levels enter and leave
+        assert sum(1 for r in rows if r[3] == 0) > 1_000
+
+
+class Stub:
+    def __init__(self, ob, tr, missing=()):
+        self.sym, self.ob, self.tr, self.missing = "XUSDT", ob, tr, set(missing)
+        self.bytes = self.nfiles = 0
+        self.n404 = []
+
+    def get(self, h, kind):
+        if kind == "orderbook":
+            return None if h in self.missing or h not in self.ob else f"ob:{h}"
+        if kind == "trades":
+            return f"tr:{h}" if h in self.tr else None
+        return None
+
+    def drop(self, h, kind):
+        pass
+
+
+@pytest.fixture
+def run_segment(tmp_path, monkeypatch):
+    def go(ob, tr, setups_, missing=()):
+        monkeypatch.setattr(R, "load_book", lambda p: to_int(ob[int(p.split(":")[1])]))
+        monkeypatch.setattr(X, "load_trades", lambda p: (tr[int(p.split(":")[1])], np.zeros(0, np.int64), np.zeros(0, np.int64)))
+        monkeypatch.setattr(X, "OUT", str(tmp_path))
+        monkeypatch.setattr(X, "RAW", str(tmp_path))
+        F = Stub(ob, tr, missing)
+        out = []
+        with ThreadPoolExecutor(2) as ex:
+            for s0, s1, g in X.segments(setups_):
+                out += X.do_segment(F, s0, s1, g, ex)[0]
+        return str(tmp_path), out
+    return go
+
+
+def mk_setup(ev, anchor, w1=None):
+    w0, w1_ = setups.window(anchor, w1)
+    return dict(ev=ev, src="engine", w="t", sym="XUSDT", anchor=anchor, L=1.0, out="win", kind="rt", pnl="1", exit="", w0=w0, w1=w1_,
+                day="2025-10-09")
+
+
+def test_files_reader_equal_l2_with_missing_hour(run_segment):
+    ob = book_hours(5, snap_at=T0 + 2 * H + 20 * 60_000, drift=0.02)
+    anchor = T0 + H + 50 * 60_000
+    root, metas = run_segment(ob, trade_hours(5), [mk_setup("trade", anchor, anchor + 2 * H)], missing={T0 + 3 * H})
+    m = metas[0]
+    assert m["status"] == "partial" and m["cov"]["ob_missing"] == [X.hname(T0 + 3 * H)] and len(m["files"]) == 3
+    w = window.Window(root, m)
+    times = list(range(m["w0"], m["w1"], 7_001))
+    seg0 = anchor - X.PRE_REPLAY
+    ref = l2.Book()
+    hh = None
+    for (T, vb, va) in w.book_at(times, raw=True):
+        for h in range(seg0 // H * H, T + 1, H):
+            if hh is not None and h < hh:
+                continue
+            if h == T0 + 3 * H:
+                ref = l2.Book()
+                hh = h + H
+                continue
+            d = ob[h]
+            if h == seg0 // H * H:
+                d = {k: v[d["t"] >= seg0] for k, v in d.items()}
+            ref.run(d, until=T)
+            hh = h
+        r = l2_view(ref)
+        if r is None:
+            assert not vb and not va
+        else:
+            assert (max(vb), min(va), vb, va) == r, T
+    tr = w.trades
+    assert tr["t"].min() >= m["w0"] and tr["t"].max() <= m["w1"] and abs(tr["p"].mean() - 1.0055) < 0.01
+    z = w.old_format(anchor)
+    assert len(z["u_t"]) and z["u_t"].min() >= anchor - 60_000 and z["u_t"].max() <= anchor + 60_000
+
+
+def test_touch_centre_and_overlapping_setups_share_hours(run_segment):
+    ob, tr = book_hours(5), trade_hours(5)
+    a1 = T0 + 2 * H + 30 * 60_000
+    a2 = a1 + 20 * 60_000
+    root, metas = run_segment(ob, tr, [mk_setup("touch", a1), mk_setup("trade", a2)])
+    m1 = [m for m in metas if m["ev"] == "touch"][0]
+    x = tr[T0 + 2 * H]
+    sel = (x["t"] >= a1) & (x["t"] < a1 + 60_000)
+    assert m1["t"] == int(x["t"][sel][np.argmin(x["p"][sel])])
+    assert set(metas[0]["files"]) & set(metas[1]["files"])  # one segment, shared coin-hour files
+    assert all(m["status"] == "ok" for m in metas)
+    assert m1["n_norm"] > 1_000 and set(window.Window(root, m1).norm) == {"norm1", "norm5", "normsum"}
+
+
+def test_pack_round_trip():
+    cols = dict(a=np.array([5, 7, 7, 1_000_000_000_000]), b=np.array([True, False, True]), c=np.array([-3, 2, 40_000]), e=np.zeros(0, np.int64))
+    b = pack955.pack(cols, delta=("a", "c"), meta={"x": 1}, level=3)
+    meta, out = pack955.unpack(b)
+    assert meta == {"x": 1}
+    for k, v in cols.items():
+        assert np.array_equal(out[k], v), k
+
+
+def test_window_rule():
+    assert setups.window(1_000_000, None) == (1_000_000 - 180_000, 1_000_000 + 3_600_000)
+    assert setups.window(1_000_000, 1_000_000 + 5_000) == (820_000, 4_600_000)
+    assert setups.window(1_000_000, 1_000_000 + 7_200_000) == (820_000, 8_200_000)
