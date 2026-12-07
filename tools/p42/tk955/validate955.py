@@ -107,12 +107,12 @@ def full(out, raw, sym, *hours):
                 m = d["t"] >= seg0
                 d = {k: v[m] for k, v in d.items()}
             ds.append(d)
-        ref = RefBook(ds)
-        ref.run(h)
+        rbk = RefBook(ds)
+        rbk.run(h)
         times = sorted(set(ds[-1]["t"].tolist())) + [h + H]
         n = collections.Counter()
         for T in times:
-            bk = ref.run(T)
+            bk = rbk.run(T)
             vb, va = R.trim(*cons.apply(T))
             ref = view_int({int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.b.items()},
                            {int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.a.items()}, kb, ka)

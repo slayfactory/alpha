@@ -11,7 +11,7 @@ import sys
 COV = ["gaps_in_window", "gaps_before_w0", "checkpoints_in_window", "unverified_s", "window_s", "verified_from_rel_w0", "exact", "trades_zero_dropped",
        "trades_dup_ids_dropped", "trade_id_holes", "trade_id_max_hole", "out_of_band", "tk952_month"]
 COLS = ["sym", "ev", "src", "w", "out", "kind", "pnl", "day", "anchor", "t", "w0", "w1", "L", "L_src", "status", "file", "bytes", "rows", "trades", "liqs",
-        "ob_missing", "tr_missing", "liq_absent_hours", "tk952_flagged_hours", "unverified_spans"] + COV
+        "ob_missing", "tr_missing", "liq_absent_hours", "tk952_flagged_hours", "unverified_spans", "crossed_msgs_hours"] + COV
 
 
 def main(out):
@@ -23,6 +23,7 @@ def main(out):
     for m in last.values():
         c = m.get("cov", {})
         r = {k: m.get(k, "") for k in COLS[:20]}
+        r["crossed_msgs_hours"] = m.get("crossed_msgs_hours", "")
         r.update({k: c.get(k, "") for k in COV})
         r["ob_missing"] = " ".join(c.get("ob_missing", []))
         r["tr_missing"] = " ".join(c.get("tr_missing", []))
