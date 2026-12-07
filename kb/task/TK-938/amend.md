@@ -1,0 +1,5 @@
+TK-938 amendment to PS-1208 — written AFTER the first table (labelled post-hoc everywhere); reason = method, not outcome: the prereg top 10 per direction are 1–2 filters repeated (a third literal that is true on almost every matched trade, e.g. «not S1 & S2» + «& not S8» / «& S12» / «& not S17» cut the same trades), so the 20 «candidates» are ~3 distinct filters. Added, prereg results unchanged and shown first:
+(a) DISTINCT top 10 per direction: walk the selection-year ranking (same eligibility), keep a combo only if its matched-trade set in the selection year has Jaccard < 0,7 with every combo already kept; same P1–P3 confirmation; the shuffle null (200, seed 9381) redone with the same dedupe.
+(b) The best «both years» combo (max of min(V_2025, V_2026) with V > 0, enrichment ≥ 1,5, stops ≥ 2 in each year) vs the same max under 200 within-year shuffles (seed 9383) — how often chance gives a combo that good across 15 226.
+(c) Each model also at k = 5 % / 20 % against random — already printed; the prereg model rule stays k = 10 %.
+Trial counter unchanged (15 226 combos + 5 models × 2 directions × 3 k).
