@@ -8,81 +8,81 @@ bookDepth cross-check (my Σ within 1 % ÷ archive ±1 %, every 30-s snapshot in
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 326 | 84 (exp 88.5) · +984 $ | 196 (exp 179.9) · +2071 $ | 25 (exp 17.4) · +324 $ | 21 (exp 40.2) · +163 $ | 4 |
-| small minus | 194 | 60 (exp 52.7) · -176 $ | 109 (exp 107.0) · -272 $ | 14 (exp 10.4) · -48 $ | 11 (exp 23.9) · -51 $ | 1 |
-| stop | 50 | 14 (exp 13.6) · -604 $ | 27 (exp 27.6) · -956 $ | 5 (exp 2.7) · -207 $ | 4 (exp 6.2) · -128 $ | 0 |
-| held touch | 1150 | 309 (exp 312.2) | 617 (exp 634.5) | 48 (exp 61.5) | 176 (exp 141.7) | 9 |
-| all | 1720 | 467 | 949 | 92 | 212 | 14 |
+| win | 327 | 90 (exp 99.1) · +1002 $ | 210 (exp 189.4) · +2241 $ | 24 (exp 18.8) · +235 $ | 3 (exp 19.7) · +70 $ | 3 |
+| small minus | 194 | 64 (exp 58.8) · -188 $ | 111 (exp 112.4) · -279 $ | 15 (exp 11.1) · -50 $ | 4 (exp 11.7) · -30 $ | 1 |
+| stop | 50 | 15 (exp 15.1) · -637 $ | 28 (exp 29.0) · -990 $ | 5 (exp 2.9) · -207 $ | 2 (exp 3.0) · -61 $ | 0 |
+| held touch | 1152 | 353 (exp 349.0) | 649 (exp 667.3) | 55 (exp 66.2) | 95 (exp 69.5) | 7 |
+| all | 1723 | 522 | 998 | 99 | 104 | 11 |
 
 **Bids at L ± 2 ticks when the price reaches L (τ), vs the coin's normal at that distance — trades only (expected among win / small minus / stop)**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 326 | 84 (exp 90.4) · +984 $ | 196 (exp 189.9) · +2071 $ | 25 (exp 25.2) · +324 $ | 21 (exp 20.6) · +163 $ | 4 |
-| small minus | 194 | 60 (exp 53.8) · -176 $ | 109 (exp 113.0) · -272 $ | 14 (exp 15.0) · -48 $ | 11 (exp 12.3) · -51 $ | 1 |
-| stop | 50 | 14 (exp 13.9) · -604 $ | 27 (exp 29.1) · -956 $ | 5 (exp 3.9) · -207 $ | 4 (exp 3.2) · -128 $ | 0 |
+| win | 327 | 90 (exp 96.8) · +1002 $ | 210 (exp 199.9) · +2241 $ | 24 (exp 25.2) · +235 $ | 3 (exp 5.2) · +70 $ | 3 |
+| small minus | 194 | 64 (exp 57.4) · -188 $ | 111 (exp 118.6) · -279 $ | 15 (exp 14.9) · -50 $ | 4 (exp 3.1) · -30 $ | 1 |
+| stop | 50 | 15 (exp 14.8) · -637 $ | 28 (exp 30.6) · -990 $ | 5 (exp 3.9) · -207 $ | 2 (exp 0.8) · -61 $ | 0 |
 | held touch | 0 | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 |
-| all | 570 | 158 | 332 | 44 | 36 | 5 |
+| all | 571 | 169 | 349 | 44 | 9 | 4 |
 
 **Bids at L ± 2 ticks when the price reaches L (τ), vs the coin's normal at that distance — 2025**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 133 | 37 (exp 35.7) · +538 $ | 77 (exp 75.6) · +774 $ | 11 (exp 7.8) · +163 $ | 8 (exp 13.9) · +46 $ | 3 |
-| small minus | 85 | 26 (exp 22.8) · -84 $ | 48 (exp 48.3) · -130 $ | 5 (exp 5.0) · -14 $ | 6 (exp 8.9) · -21 $ | 0 |
-| stop | 31 | 10 (exp 8.3) · -398 $ | 16 (exp 17.6) · -602 $ | 3 (exp 1.8) · -98 $ | 2 (exp 3.2) · -63 $ | 0 |
-| held touch | 499 | 128 (exp 134.1) | 284 (exp 283.5) | 25 (exp 29.4) | 62 (exp 52.0) | 5 |
-| all | 748 | 201 | 425 | 44 | 78 | 8 |
+| win | 134 | 39 (exp 42.3) · +538 $ | 83 (exp 77.8) · +888 $ | 11 (exp 8.9) · +98 $ | 1 (exp 5.0) · +1 $ | 2 |
+| small minus | 85 | 30 (exp 26.8) · -97 $ | 50 (exp 49.3) · -139 $ | 5 (exp 5.7) · -14 $ | 0 (exp 3.2) | 0 |
+| stop | 31 | 11 (exp 9.8) · -430 $ | 15 (exp 18.0) · -572 $ | 3 (exp 2.1) · -98 $ | 2 (exp 1.2) · -61 $ | 0 |
+| held touch | 501 | 157 (exp 158.1) | 288 (exp 290.9) | 31 (exp 33.4) | 25 (exp 18.7) | 3 |
+| all | 751 | 237 | 436 | 50 | 28 | 5 |
 
 **Bids at L ± 2 ticks when the price reaches L (τ), vs the coin's normal at that distance — 2026**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 193 | 47 (exp 52.8) · +446 $ | 119 (exp 104.0) · +1297 $ | 14 (exp 9.5) · +162 $ | 13 (exp 26.6) · +117 $ | 1 |
-| small minus | 109 | 34 (exp 29.8) · -92 $ | 61 (exp 58.8) · -142 $ | 9 (exp 5.4) · -34 $ | 5 (exp 15.0) · -31 $ | 1 |
-| stop | 19 | 4 (exp 5.2) · -206 $ | 11 (exp 10.2) · -354 $ | 2 (exp 0.9) · -109 $ | 2 (exp 2.6) · -64 $ | 0 |
-| held touch | 651 | 181 (exp 178.2) | 333 (exp 351.0) | 23 (exp 32.1) | 114 (exp 89.7) | 4 |
-| all | 972 | 266 | 524 | 48 | 134 | 6 |
+| win | 193 | 51 (exp 56.6) · +464 $ | 127 (exp 111.6) · +1352 $ | 13 (exp 9.7) · +137 $ | 2 (exp 15.1) · +69 $ | 1 |
+| small minus | 109 | 34 (exp 32.0) · -92 $ | 61 (exp 63.0) · -141 $ | 10 (exp 5.5) · -36 $ | 4 (exp 8.5) · -30 $ | 1 |
+| stop | 19 | 4 (exp 5.6) · -206 $ | 13 (exp 11.0) · -418 $ | 2 (exp 1.0) · -109 $ | 0 (exp 1.5) | 0 |
+| held touch | 651 | 196 (exp 190.9) | 361 (exp 376.4) | 24 (exp 32.8) | 70 (exp 50.9) | 4 |
+| all | 972 | 285 | 562 | 49 | 76 | 6 |
 
 **Bids at L ± 2 ticks one minute before the event**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 312 | 42 (exp 53.4) · +514 $ | 105 (exp 106.3) · +1275 $ | 17 (exp 14.5) · +177 $ | 148 (exp 137.7) · +1360 $ | 18 |
-| small minus | 185 | 57 (exp 31.7) · -153 $ | 49 (exp 63.0) · -114 $ | 11 (exp 8.6) · -21 $ | 68 (exp 81.7) · -240 $ | 10 |
-| stop | 48 | 13 (exp 8.2) · -455 $ | 14 (exp 16.4) · -590 $ | 6 (exp 2.2) · -262 $ | 15 (exp 21.2) · -479 $ | 2 |
-| held touch | 1113 | 172 (exp 190.6) | 397 (exp 379.3) | 43 (exp 51.7) | 501 (exp 491.4) | 46 |
-| all | 1658 | 284 | 565 | 77 | 732 | 76 |
+| win | 312 | 42 (exp 56.7) · +514 $ | 105 (exp 107.2) · +1275 $ | 17 (exp 14.9) · +177 $ | 148 (exp 133.2) · +1360 $ | 18 |
+| small minus | 185 | 57 (exp 33.6) · -153 $ | 49 (exp 63.6) · -114 $ | 11 (exp 8.8) · -21 $ | 68 (exp 79.0) · -240 $ | 10 |
+| stop | 48 | 13 (exp 8.7) · -455 $ | 14 (exp 16.5) · -590 $ | 6 (exp 2.3) · -262 $ | 15 (exp 20.5) · -479 $ | 2 |
+| held touch | 1029 | 174 (exp 187.0) | 373 (exp 353.7) | 41 (exp 49.0) | 441 (exp 439.3) | 130 |
+| all | 1574 | 286 | 541 | 75 | 672 | 160 |
 
 **Bids at L ± 2 ticks one minute before the event — 2025**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 126 | 18 (exp 22.3) · +283 $ | 48 (exp 44.7) · +617 $ | 7 (exp 7.2) · +81 $ | 53 (exp 51.8) · +444 $ | 10 |
-| small minus | 80 | 26 (exp 14.2) · -73 $ | 19 (exp 28.4) · -43 $ | 5 (exp 4.5) · -11 $ | 30 (exp 32.9) · -113 $ | 5 |
-| stop | 30 | 10 (exp 5.3) · -324 $ | 11 (exp 10.6) · -494 $ | 2 (exp 1.7) · -92 $ | 7 (exp 12.3) · -220 $ | 1 |
-| held touch | 486 | 74 (exp 86.2) | 178 (exp 172.3) | 27 (exp 27.6) | 207 (exp 199.9) | 18 |
-| all | 722 | 128 | 256 | 41 | 297 | 34 |
+| win | 126 | 18 (exp 23.9) · +283 $ | 48 (exp 45.3) · +617 $ | 7 (exp 7.3) · +81 $ | 53 (exp 49.6) · +444 $ | 10 |
+| small minus | 80 | 26 (exp 15.1) · -73 $ | 19 (exp 28.8) · -43 $ | 5 (exp 4.6) · -11 $ | 30 (exp 31.5) · -113 $ | 5 |
+| stop | 30 | 10 (exp 5.7) · -324 $ | 11 (exp 10.8) · -494 $ | 2 (exp 1.7) · -92 $ | 7 (exp 11.8) · -220 $ | 1 |
+| held touch | 440 | 74 (exp 83.3) | 165 (exp 158.2) | 25 (exp 25.4) | 176 (exp 173.1) | 64 |
+| all | 676 | 128 | 243 | 39 | 266 | 80 |
 
 **Bids at L ± 2 ticks one minute before the event — 2026**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 186 | 24 (exp 31.0) · +231 $ | 57 (exp 61.4) · +657 $ | 10 (exp 7.2) · +96 $ | 95 (exp 86.4) · +916 $ | 8 |
-| small minus | 105 | 31 (exp 17.5) · -81 $ | 30 (exp 34.7) · -70 $ | 6 (exp 4.0) · -10 $ | 38 (exp 48.8) · -126 $ | 5 |
-| stop | 18 | 3 (exp 3.0) · -131 $ | 3 (exp 5.9) · -97 $ | 4 (exp 0.7) · -170 $ | 8 (exp 8.4) · -259 $ | 1 |
-| held touch | 627 | 98 (exp 104.5) | 219 (exp 207.0) | 16 (exp 24.1) | 294 (exp 291.4) | 28 |
-| all | 936 | 156 | 309 | 36 | 435 | 42 |
+| win | 186 | 24 (exp 32.7) · +231 $ | 57 (exp 61.7) · +657 $ | 10 (exp 7.5) · +96 $ | 95 (exp 84.1) · +916 $ | 8 |
+| small minus | 105 | 31 (exp 18.5) · -81 $ | 30 (exp 34.8) · -70 $ | 6 (exp 4.2) · -10 $ | 38 (exp 47.5) · -126 $ | 5 |
+| stop | 18 | 3 (exp 3.2) · -131 $ | 3 (exp 6.0) · -97 $ | 4 (exp 0.7) · -170 $ | 8 (exp 8.1) · -259 $ | 1 |
+| held touch | 589 | 100 (exp 103.6) | 208 (exp 195.5) | 16 (exp 23.6) | 265 (exp 266.3) | 66 |
+| all | 898 | 158 | 298 | 36 | 406 | 80 |
 
 **Bids at L ± 2 ticks at the event time t (trade = signal)**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 324 | 89 (exp 90.0) · +1092 $ | 208 (exp 182.5) · +2202 $ | 22 (exp 20.2) · +154 $ | 5 (exp 31.3) · +92 $ | 6 |
-| small minus | 194 | 64 (exp 53.9) · -200 $ | 110 (exp 109.3) · -271 $ | 14 (exp 12.1) · -39 $ | 6 (exp 18.8) · -36 $ | 1 |
-| stop | 50 | 12 (exp 13.9) · -468 $ | 31 (exp 28.2) · -1160 $ | 4 (exp 3.1) · -174 $ | 3 (exp 4.8) · -93 $ | 0 |
-| held touch | 1149 | 312 (exp 319.2) | 618 (exp 647.1) | 67 (exp 71.6) | 152 (exp 111.1) | 10 |
-| all | 1717 | 477 | 967 | 107 | 166 | 17 |
+| win | 324 | 89 (exp 97.3) · +1092 $ | 208 (exp 186.8) · +2202 $ | 22 (exp 20.3) · +154 $ | 5 (exp 19.6) · +92 $ | 6 |
+| small minus | 194 | 64 (exp 58.3) · -200 $ | 110 (exp 111.8) · -271 $ | 14 (exp 12.2) · -39 $ | 6 (exp 11.7) · -36 $ | 1 |
+| stop | 50 | 12 (exp 15.0) · -468 $ | 31 (exp 28.8) · -1160 $ | 4 (exp 3.1) · -174 $ | 3 (exp 3.0) · -93 $ | 0 |
+| held touch | 1153 | 352 (exp 346.4) | 643 (exp 664.6) | 68 (exp 72.4) | 90 (exp 69.7) | 6 |
+| all | 1721 | 517 | 992 | 108 | 104 | 13 |
 
 **Bids at L ± 2 ticks at the event time t (trade = signal) — trades only (expected among win / small minus / stop)**
 
@@ -98,248 +98,248 @@ bookDepth cross-check (my Σ within 1 % ÷ archive ±1 %, every 30-s snapshot in
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 132 | 39 (exp 37.0) · +571 $ | 81 (exp 74.0) · +854 $ | 11 (exp 9.7) · +94 $ | 1 (exp 11.3) · +1 $ | 4 |
-| small minus | 85 | 31 (exp 23.8) · -111 $ | 45 (exp 47.6) · -112 $ | 7 (exp 6.3) · -19 $ | 2 (exp 7.3) · -6 $ | 0 |
-| stop | 31 | 8 (exp 8.7) · -261 $ | 17 (exp 17.4) · -710 $ | 3 (exp 2.3) · -97 $ | 3 (exp 2.7) · -93 $ | 0 |
-| held touch | 498 | 131 (exp 139.5) | 275 (exp 279.0) | 34 (exp 36.7) | 58 (exp 42.7) | 6 |
-| all | 746 | 209 | 418 | 55 | 64 | 10 |
+| win | 132 | 39 (exp 41.4) · +571 $ | 81 (exp 75.0) · +854 $ | 11 (exp 10.2) · +94 $ | 1 (exp 5.5) · +1 $ | 4 |
+| small minus | 85 | 31 (exp 26.6) · -111 $ | 45 (exp 48.3) · -112 $ | 7 (exp 6.6) · -19 $ | 2 (exp 3.5) · -6 $ | 0 |
+| stop | 31 | 8 (exp 9.7) · -261 $ | 17 (exp 17.6) · -710 $ | 3 (exp 2.4) · -97 $ | 3 (exp 1.3) · -93 $ | 0 |
+| held touch | 502 | 157 (exp 157.3) | 283 (exp 285.1) | 37 (exp 38.8) | 25 (exp 20.7) | 2 |
+| all | 750 | 235 | 426 | 58 | 31 | 6 |
 
 **Bids at L ± 2 ticks at the event time t (trade = signal) — 2026**
 
 | outcome | n with data | wall | normal | thin | L > 1 % away | no data |
 |---|---|---|---|---|---|---|
-| win | 192 | 50 (exp 53.0) · +521 $ | 127 (exp 108.6) · +1348 $ | 11 (exp 10.3) · +60 $ | 4 (exp 20.2) · +91 $ | 2 |
-| small minus | 109 | 33 (exp 30.1) · -89 $ | 65 (exp 61.6) · -159 $ | 7 (exp 5.8) · -20 $ | 4 (exp 11.5) · -30 $ | 1 |
-| stop | 19 | 4 (exp 5.2) · -206 $ | 14 (exp 10.7) · -450 $ | 1 (exp 1.0) · -76 $ | 0 (exp 2.0) | 0 |
-| held touch | 651 | 181 (exp 179.7) | 343 (exp 368.1) | 33 (exp 34.9) | 94 (exp 68.4) | 4 |
-| all | 971 | 268 | 549 | 52 | 102 | 7 |
+| win | 192 | 50 (exp 55.8) · +521 $ | 127 (exp 111.9) · +1348 $ | 11 (exp 9.9) · +60 $ | 4 (exp 14.4) · +91 $ | 2 |
+| small minus | 109 | 33 (exp 31.7) · -89 $ | 65 (exp 63.5) · -159 $ | 7 (exp 5.6) · -20 $ | 4 (exp 8.2) · -30 $ | 1 |
+| stop | 19 | 4 (exp 5.5) · -206 $ | 14 (exp 11.1) · -450 $ | 1 (exp 1.0) · -76 $ | 0 (exp 1.4) | 0 |
+| held touch | 651 | 195 (exp 189.1) | 360 (exp 379.5) | 31 (exp 33.5) | 65 (exp 48.9) | 4 |
+| all | 971 | 282 | 566 | 50 | 73 | 7 |
 
 **Wall at L in the minute before the price arrives: its fate**
 
 | outcome | n with data | no wall | stayed | eaten | pulled | no data |
 |---|---|---|---|---|---|---|
-| win | 310 | 67 (exp 79.2) · +971 $ | 167 (exp 156.9) · +1738 $ | 0 (exp 0.0) | 76 (exp 73.9) · +708 $ | 20 |
-| small minus | 186 | 33 (exp 47.5) · -80 $ | 108 (exp 94.2) · -303 $ | 0 (exp 0.0) | 45 (exp 44.3) · -121 $ | 9 |
-| stop | 47 | 15 (exp 12.0) · -574 $ | 25 (exp 23.8) · -957 $ | 0 (exp 0.0) | 7 (exp 11.2) · -267 $ | 3 |
-| held touch | 992 | 277 (exp 253.3) | 477 (exp 502.1) | 0 (exp 0.0) | 238 (exp 236.5) | 167 |
-| all | 1535 | 392 | 777 | 0 | 366 | 199 |
+| win | 326 | 63 (exp 77.9) · +877 $ | 179 (exp 169.3) · +1856 $ | 0 (exp 0.0) | 84 (exp 78.9) · +771 $ | 4 |
+| small minus | 191 | 32 (exp 45.6) · -76 $ | 109 (exp 99.2) · -317 $ | 0 (exp 0.0) | 50 (exp 46.2) · -130 $ | 4 |
+| stop | 48 | 14 (exp 11.5) · -545 $ | 27 (exp 24.9) · -1022 $ | 0 (exp 0.0) | 7 (exp 11.6) · -267 $ | 2 |
+| held touch | 1068 | 281 (exp 255.1) | 533 (exp 554.6) | 0 (exp 0.0) | 254 (exp 258.3) | 91 |
+| all | 1633 | 390 | 848 | 0 | 395 | 101 |
 
 **Wall at L in the minute before the price arrives: its fate — trades only (expected among win / small minus / stop)**
 
 | outcome | n with data | no wall | stayed | eaten | pulled | no data |
 |---|---|---|---|---|---|---|
-| win | 310 | 67 (exp 65.7) · +971 $ | 167 (exp 171.3) · +1738 $ | 0 (exp 0.0) | 76 (exp 73.1) · +708 $ | 20 |
-| small minus | 186 | 33 (exp 39.4) · -80 $ | 108 (exp 102.8) · -303 $ | 0 (exp 0.0) | 45 (exp 43.8) · -121 $ | 9 |
-| stop | 47 | 15 (exp 10.0) · -574 $ | 25 (exp 26.0) · -957 $ | 0 (exp 0.0) | 7 (exp 11.1) · -267 $ | 3 |
+| win | 326 | 63 (exp 62.9) · +877 $ | 179 (exp 181.8) · +1856 $ | 0 (exp 0.0) | 84 (exp 81.4) · +771 $ | 4 |
+| small minus | 191 | 32 (exp 36.8) · -76 $ | 109 (exp 106.5) · -317 $ | 0 (exp 0.0) | 50 (exp 47.7) · -130 $ | 4 |
+| stop | 48 | 14 (exp 9.3) · -545 $ | 27 (exp 26.8) · -1022 $ | 0 (exp 0.0) | 7 (exp 12.0) · -267 $ | 2 |
 | held touch | 0 | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 |
-| all | 543 | 115 | 300 | 0 | 128 | 32 |
+| all | 565 | 109 | 315 | 0 | 141 | 10 |
 
 **Wall at L in the minute before the price arrives: its fate — 2025**
 
 | outcome | n with data | no wall | stayed | eaten | pulled | no data |
 |---|---|---|---|---|---|---|
-| win | 127 | 22 (exp 33.2) · +366 $ | 75 (exp 61.4) · +816 $ | 0 (exp 0.0) | 30 (exp 32.4) · +302 $ | 9 |
-| small minus | 80 | 16 (exp 20.9) · -43 $ | 45 (exp 38.6) · -138 $ | 0 (exp 0.0) | 19 (exp 20.4) · -48 $ | 5 |
-| stop | 29 | 11 (exp 7.6) · -443 $ | 14 (exp 14.0) · -525 $ | 0 (exp 0.0) | 4 (exp 7.4) · -129 $ | 2 |
-| held touch | 445 | 129 (exp 116.3) | 195 (exp 215.0) | 0 (exp 0.0) | 121 (exp 113.7) | 59 |
-| all | 681 | 178 | 329 | 0 | 174 | 75 |
+| win | 134 | 20 (exp 31.8) · +299 $ | 81 (exp 68.7) · +912 $ | 0 (exp 0.0) | 33 (exp 33.5) · +318 $ | 2 |
+| small minus | 85 | 15 (exp 20.2) · -39 $ | 49 (exp 43.6) · -155 $ | 0 (exp 0.0) | 21 (exp 21.2) · -55 $ | 0 |
+| stop | 29 | 10 (exp 6.9) · -414 $ | 15 (exp 14.9) · -557 $ | 0 (exp 0.0) | 4 (exp 7.2) · -129 $ | 2 |
+| held touch | 480 | 128 (exp 114.1) | 228 (exp 245.9) | 0 (exp 0.0) | 124 (exp 120.0) | 24 |
+| all | 728 | 173 | 373 | 0 | 182 | 28 |
 
 **Wall at L in the minute before the price arrives: its fate — 2026**
 
 | outcome | n with data | no wall | stayed | eaten | pulled | no data |
 |---|---|---|---|---|---|---|
-| win | 183 | 45 (exp 45.9) · +605 $ | 92 (exp 96.0) · +922 $ | 0 (exp 0.0) | 46 (exp 41.1) · +406 $ | 11 |
-| small minus | 106 | 17 (exp 26.6) · -37 $ | 63 (exp 55.6) · -164 $ | 0 (exp 0.0) | 26 (exp 23.8) · -73 $ | 4 |
-| stop | 18 | 4 (exp 4.5) · -131 $ | 11 (exp 9.4) · -432 $ | 0 (exp 0.0) | 3 (exp 4.0) · -138 $ | 1 |
-| held touch | 547 | 148 (exp 137.1) | 282 (exp 287.0) | 0 (exp 0.0) | 117 (exp 123.0) | 108 |
-| all | 854 | 214 | 448 | 0 | 192 | 124 |
+| win | 192 | 43 (exp 46.0) · +578 $ | 98 (exp 100.8) · +944 $ | 0 (exp 0.0) | 51 (exp 45.2) · +453 $ | 2 |
+| small minus | 106 | 17 (exp 25.4) · -37 $ | 60 (exp 55.6) · -162 $ | 0 (exp 0.0) | 29 (exp 24.9) · -76 $ | 4 |
+| stop | 19 | 4 (exp 4.6) · -131 $ | 12 (exp 10.0) · -464 $ | 0 (exp 0.0) | 3 (exp 4.5) · -138 $ | 0 |
+| held touch | 588 | 153 (exp 141.0) | 305 (exp 308.6) | 0 (exp 0.0) | 130 (exp 138.4) | 67 |
+| all | 905 | 217 | 475 | 0 | 213 | 73 |
 
 **Wall at L when the price arrives: within 10 s**
 
 | outcome | n with data | no wall | held | eaten | pulled | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 330 | 181 (exp 215.2) · +1871 $ | 10 (exp 37.7) · +142 $ | 41 (exp 28.7) · +509 $ | 3 (exp 10.7) · +6 $ | 95 (exp 37.7) · +1029 $ | 0 |
-| small minus | 195 | 91 (exp 127.2) · -276 $ | 16 (exp 22.3) · -52 $ | 23 (exp 17.0) · -80 $ | 1 (exp 6.3) · -2 $ | 64 (exp 22.3) · -140 $ | 0 |
-| stop | 50 | 9 (exp 32.6) · -320 $ | 3 (exp 5.7) · -132 $ | 0 (exp 4.4) | 0 (exp 1.6) | 38 (exp 5.7) · -1443 $ | 0 |
-| held touch | 1159 | 850 (exp 756.0) | 169 (exp 132.3) | 87 (exp 100.9) | 52 (exp 37.4) | 1 (exp 132.3) | 0 |
-| all | 1734 | 1131 | 198 | 151 | 56 | 198 | 0 |
+| win | 330 | 163 (exp 200.2) · +1687 $ | 1 (exp 38.3) · +0 $ | 51 (exp 34.8) · +610 $ | 3 (exp 11.8) · +8 $ | 112 (exp 44.9) · +1253 $ | 0 |
+| small minus | 195 | 81 (exp 118.3) · -255 $ | 8 (exp 22.6) · -30 $ | 27 (exp 20.6) · -93 $ | 1 (exp 7.0) · -2 $ | 78 (exp 26.5) · -169 $ | 0 |
+| stop | 50 | 3 (exp 30.3) · -97 $ | 2 (exp 5.8) · -100 $ | 1 (exp 5.3) · -32 $ | 0 (exp 1.8) | 44 (exp 6.8) · -1665 $ | 0 |
+| held touch | 1159 | 805 (exp 703.2) | 190 (exp 134.3) | 104 (exp 122.3) | 58 (exp 41.4) | 2 (exp 157.7) | 0 |
+| all | 1734 | 1052 | 201 | 183 | 62 | 236 | 0 |
 
 **Wall at L when the price arrives: within 10 s — trades only (expected among win / small minus / stop)**
 
 | outcome | n with data | no wall | held | eaten | pulled | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 330 | 181 (exp 161.3) · +1871 $ | 10 (exp 16.6) · +142 $ | 41 (exp 36.7) · +509 $ | 3 (exp 2.3) · +6 $ | 95 (exp 113.1) · +1029 $ | 0 |
-| small minus | 195 | 91 (exp 95.3) · -276 $ | 16 (exp 9.8) · -52 $ | 23 (exp 21.7) · -80 $ | 1 (exp 1.4) · -2 $ | 64 (exp 66.8) · -140 $ | 0 |
-| stop | 50 | 9 (exp 24.4) · -320 $ | 3 (exp 2.5) · -132 $ | 0 (exp 5.6) | 0 (exp 0.3) | 38 (exp 17.1) · -1443 $ | 0 |
+| win | 330 | 163 (exp 141.8) · +1687 $ | 1 (exp 6.3) · +0 $ | 51 (exp 45.3) · +610 $ | 3 (exp 2.3) · +8 $ | 112 (exp 134.3) · +1253 $ | 0 |
+| small minus | 195 | 81 (exp 83.8) · -255 $ | 8 (exp 3.7) · -30 $ | 27 (exp 26.8) · -93 $ | 1 (exp 1.4) · -2 $ | 78 (exp 79.4) · -169 $ | 0 |
+| stop | 50 | 3 (exp 21.5) · -97 $ | 2 (exp 1.0) · -100 $ | 1 (exp 6.9) · -32 $ | 0 (exp 0.3) | 44 (exp 20.3) · -1665 $ | 0 |
 | held touch | 0 | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 (exp 0.0) | 0 |
-| all | 575 | 281 | 29 | 64 | 4 | 197 | 0 |
+| all | 575 | 247 | 11 | 79 | 4 | 234 | 0 |
 
 **Wall at L when the price arrives: within 10 s — 2025**
 
 | outcome | n with data | no wall | held | eaten | pulled | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 136 | 71 (exp 89.0) · +745 $ | 7 (exp 14.8) · +134 $ | 13 (exp 11.7) · +245 $ | 1 (exp 4.0) · +3 $ | 44 (exp 16.6) · +407 $ | 0 |
-| small minus | 85 | 42 (exp 55.7) · -127 $ | 7 (exp 9.2) · -31 $ | 10 (exp 7.3) · -38 $ | 1 (exp 2.5) · -2 $ | 25 (exp 10.3) · -51 $ | 0 |
-| stop | 31 | 6 (exp 20.3) · -223 $ | 2 (exp 3.4) · -68 $ | 0 (exp 2.7) | 0 (exp 0.9) | 23 (exp 3.8) · -871 $ | 0 |
-| held touch | 504 | 376 (exp 330.0) | 66 (exp 54.7) | 42 (exp 43.3) | 20 (exp 14.7) | 0 (exp 61.3) | 0 |
-| all | 756 | 495 | 82 | 65 | 22 | 92 | 0 |
+| win | 136 | 62 (exp 80.1) · +633 $ | 0 (exp 16.2) | 20 (exp 15.1) · +331 $ | 0 (exp 4.0) | 54 (exp 20.7) · +570 $ | 0 |
+| small minus | 85 | 35 (exp 50.0) · -109 $ | 5 (exp 10.1) · -22 $ | 11 (exp 9.4) · -45 $ | 1 (exp 2.5) · -2 $ | 33 (exp 12.9) · -72 $ | 0 |
+| stop | 31 | 2 (exp 18.2) · -64 $ | 1 (exp 3.7) · -35 $ | 1 (exp 3.4) · -32 $ | 0 (exp 0.9) | 27 (exp 4.7) · -1030 $ | 0 |
+| held touch | 504 | 346 (exp 296.7) | 84 (exp 60.0) | 52 (exp 56.0) | 21 (exp 14.7) | 1 (exp 76.7) | 0 |
+| all | 756 | 445 | 90 | 84 | 22 | 115 | 0 |
 
 **Wall at L when the price arrives: within 10 s — 2026**
 
 | outcome | n with data | no wall | held | eaten | pulled | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 194 | 110 (exp 126.2) · +1126 $ | 3 (exp 23.0) · +8 $ | 28 (exp 17.1) · +264 $ | 2 (exp 6.7) · +4 $ | 51 (exp 21.0) · +622 $ | 0 |
-| small minus | 110 | 49 (exp 71.5) · -149 $ | 9 (exp 13.0) · -21 $ | 13 (exp 9.7) · -41 $ | 0 (exp 3.8) | 39 (exp 11.9) · -89 $ | 0 |
-| stop | 19 | 3 (exp 12.4) · -97 $ | 1 (exp 2.3) · -64 $ | 0 (exp 1.7) | 0 (exp 0.7) | 15 (exp 2.1) · -572 $ | 0 |
-| held touch | 655 | 474 (exp 426.0) | 103 (exp 77.7) | 45 (exp 57.6) | 32 (exp 22.8) | 1 (exp 71.0) | 0 |
-| all | 978 | 636 | 116 | 86 | 34 | 106 | 0 |
+| win | 194 | 101 (exp 120.4) · +1054 $ | 1 (exp 22.0) · +0 $ | 31 (exp 19.6) · +279 $ | 3 (exp 7.9) · +8 $ | 58 (exp 24.0) · +683 $ | 0 |
+| small minus | 110 | 46 (exp 68.3) · -146 $ | 3 (exp 12.5) · -8 $ | 16 (exp 11.1) · -48 $ | 0 (exp 4.5) | 45 (exp 13.6) · -98 $ | 0 |
+| stop | 19 | 1 (exp 11.8) · -33 $ | 1 (exp 2.2) · -64 $ | 0 (exp 1.9) | 0 (exp 0.8) | 17 (exp 2.4) · -636 $ | 0 |
+| held touch | 655 | 459 (exp 406.5) | 106 (exp 74.3) | 52 (exp 66.3) | 37 (exp 26.8) | 1 (exp 81.0) | 0 |
+| all | 978 | 607 | 111 | 99 | 40 | 121 | 0 |
 
 **L-zone refill after the price arrives**
 
 | outcome | n with data | not depleted | refilled | not refilled | empty zone | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 330 | 43 (exp 120.7) · +417 $ | 109 (exp 141.0) · +928 $ | 82 (exp 29.9) · +1181 $ | 1 (exp 0.8) · +3 $ | 95 (exp 37.7) · +1029 $ | 0 |
-| small minus | 195 | 31 (exp 71.3) · -82 $ | 79 (exp 83.3) · -257 $ | 20 (exp 17.7) · -63 $ | 1 (exp 0.4) · -7 $ | 64 (exp 22.3) · -140 $ | 0 |
-| stop | 50 | 9 (exp 18.3) · -356 $ | 2 (exp 21.4) · -65 $ | 1 (exp 4.5) · -31 $ | 0 (exp 0.1) | 38 (exp 5.7) · -1443 $ | 0 |
-| held touch | 1159 | 551 (exp 423.8) | 551 (exp 495.3) | 54 (exp 104.9) | 2 (exp 2.7) | 1 (exp 132.3) | 0 |
-| all | 1734 | 634 | 741 | 157 | 4 | 198 | 0 |
+| win | 330 | 11 (exp 104.3) · +62 $ | 109 (exp 146.9) · +877 $ | 97 (exp 33.3) · +1364 $ | 1 (exp 0.6) · +3 $ | 112 (exp 44.9) · +1253 $ | 0 |
+| small minus | 195 | 12 (exp 61.6) · -38 $ | 84 (exp 86.8) · -271 $ | 20 (exp 19.7) · -64 $ | 1 (exp 0.3) · -7 $ | 78 (exp 26.5) · -169 $ | 0 |
+| stop | 50 | 3 (exp 15.8) · -133 $ | 1 (exp 22.3) · -33 $ | 2 (exp 5.0) · -63 $ | 0 (exp 0.1) | 44 (exp 6.8) · -1665 $ | 0 |
+| held touch | 1159 | 522 (exp 366.3) | 578 (exp 516.0) | 56 (exp 117.0) | 1 (exp 2.0) | 2 (exp 157.7) | 0 |
+| all | 1734 | 548 | 772 | 175 | 3 | 236 | 0 |
 
 **L-zone refill after the price arrives — 2025**
 
 | outcome | n with data | not depleted | refilled | not refilled | empty zone | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 136 | 17 (exp 46.2) · +218 $ | 48 (exp 62.4) · +494 $ | 27 (exp 10.4) · +415 $ | 0 (exp 0.4) | 44 (exp 16.6) · +407 $ | 0 |
-| small minus | 85 | 13 (exp 28.9) · -44 $ | 37 (exp 39.0) · -125 $ | 10 (exp 6.5) · -29 $ | 0 (exp 0.2) | 25 (exp 10.3) · -51 $ | 0 |
-| stop | 31 | 6 (exp 10.5) · -227 $ | 1 (exp 14.2) · -32 $ | 1 (exp 2.4) · -31 $ | 0 (exp 0.1) | 23 (exp 3.8) · -871 $ | 0 |
-| held touch | 504 | 221 (exp 171.3) | 261 (exp 231.3) | 20 (exp 38.7) | 2 (exp 1.3) | 0 (exp 61.3) | 0 |
-| all | 756 | 257 | 347 | 58 | 2 | 92 | 0 |
+| win | 136 | 2 (exp 38.5) · +9 $ | 47 (exp 64.4) · +462 $ | 33 (exp 12.2) · +492 $ | 0 (exp 0.2) | 54 (exp 20.7) · +570 $ | 0 |
+| small minus | 85 | 3 (exp 24.1) · -15 $ | 38 (exp 40.3) · -132 $ | 11 (exp 7.6) · -30 $ | 0 (exp 0.1) | 33 (exp 12.9) · -72 $ | 0 |
+| stop | 31 | 2 (exp 8.8) · -68 $ | 0 (exp 14.7) | 2 (exp 2.8) · -63 $ | 0 (exp 0.0) | 27 (exp 4.7) · -1030 $ | 0 |
+| held touch | 504 | 207 (exp 142.7) | 273 (exp 238.7) | 22 (exp 45.3) | 1 (exp 0.7) | 1 (exp 76.7) | 0 |
+| all | 756 | 214 | 358 | 68 | 1 | 115 | 0 |
 
 **L-zone refill after the price arrives — 2026**
 
 | outcome | n with data | not depleted | refilled | not refilled | empty zone | no arrival | no data |
 |---|---|---|---|---|---|---|---|
-| win | 194 | 26 (exp 74.8) · +199 $ | 61 (exp 78.2) · +434 $ | 55 (exp 19.6) · +766 $ | 1 (exp 0.4) · +3 $ | 51 (exp 21.0) · +622 $ | 0 |
-| small minus | 110 | 18 (exp 42.4) · -38 $ | 42 (exp 44.3) · -132 $ | 10 (exp 11.1) · -34 $ | 1 (exp 0.2) · -7 $ | 39 (exp 11.9) · -89 $ | 0 |
-| stop | 19 | 3 (exp 7.3) · -128 $ | 1 (exp 7.7) · -33 $ | 0 (exp 1.9) | 0 (exp 0.0) | 15 (exp 2.1) · -572 $ | 0 |
-| held touch | 655 | 330 (exp 252.5) | 290 (exp 263.9) | 34 (exp 66.3) | 0 (exp 1.3) | 1 (exp 71.0) | 0 |
-| all | 978 | 377 | 394 | 99 | 2 | 106 | 0 |
+| win | 194 | 9 (exp 66.3) · +53 $ | 62 (exp 82.1) · +415 $ | 64 (exp 21.2) · +872 $ | 1 (exp 0.4) · +3 $ | 58 (exp 24.0) · +683 $ | 0 |
+| small minus | 110 | 9 (exp 37.6) · -23 $ | 46 (exp 46.6) · -138 $ | 9 (exp 12.0) · -34 $ | 1 (exp 0.2) · -7 $ | 45 (exp 13.6) · -98 $ | 0 |
+| stop | 19 | 1 (exp 6.5) · -64 $ | 1 (exp 8.0) · -33 $ | 0 (exp 2.1) | 0 (exp 0.0) | 17 (exp 2.4) · -636 $ | 0 |
+| held touch | 655 | 315 (exp 223.7) | 305 (exp 277.3) | 34 (exp 71.7) | 0 (exp 1.3) | 1 (exp 81.0) | 0 |
+| all | 978 | 334 | 414 | 107 | 2 | 121 | 0 |
 
 **Asks within 1 % above the mid at τ vs normal**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 327 | 3 (exp 6.3) · +17 $ | 317 (exp 311.2) · +3508 $ | 7 (exp 9.6) · +28 $ | 3 |
-| small minus | 192 | 9 (exp 3.7) · -25 $ | 180 (exp 182.7) · -502 $ | 3 (exp 5.6) · -7 $ | 3 |
-| stop | 48 | 0 (exp 0.9) | 47 (exp 45.7) · -1799 $ | 1 (exp 1.4) · -32 $ | 2 |
-| held touch | 1106 | 20 (exp 21.2) | 1048 (exp 1052.5) | 38 (exp 32.4) | 53 |
-| all | 1673 | 32 | 1592 | 49 | 61 |
+| win | 329 | 3 (exp 6.3) · +7 $ | 320 (exp 311.3) · +3528 $ | 6 (exp 11.3) · +20 $ | 1 |
+| small minus | 195 | 8 (exp 3.8) · -24 $ | 184 (exp 184.5) · -516 $ | 3 (exp 6.7) · -10 $ | 0 |
+| stop | 49 | 0 (exp 0.9) | 47 (exp 46.4) · -1799 $ | 2 (exp 1.7) · -64 $ | 1 |
+| held touch | 1141 | 22 (exp 22.0) | 1071 (exp 1079.8) | 48 (exp 39.3) | 18 |
+| all | 1714 | 33 | 1622 | 59 | 20 |
 
 **Asks within 1 % above the mid at τ vs normal — 2025**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 135 | 2 (exp 3.3) · +15 $ | 128 (exp 128.0) · +1497 $ | 5 (exp 3.7) · +18 $ | 1 |
-| small minus | 83 | 6 (exp 2.1) · -18 $ | 76 (exp 78.7) · -213 $ | 1 (exp 2.3) · -4 $ | 2 |
-| stop | 29 | 0 (exp 0.7) | 29 (exp 27.5) · -1098 $ | 0 (exp 0.8) | 2 |
-| held touch | 481 | 10 (exp 11.9) | 457 (exp 455.9) | 14 (exp 13.2) | 23 |
-| all | 728 | 18 | 690 | 20 | 28 |
+| win | 135 | 2 (exp 3.2) · +5 $ | 130 (exp 127.2) · +1516 $ | 3 (exp 4.5) · +9 $ | 1 |
+| small minus | 85 | 5 (exp 2.0) · -16 $ | 79 (exp 80.1) · -226 $ | 1 (exp 2.8) · -6 $ | 0 |
+| stop | 30 | 0 (exp 0.7) | 29 (exp 28.3) · -1098 $ | 1 (exp 1.0) · -32 $ | 1 |
+| held touch | 499 | 11 (exp 12.0) | 468 (exp 470.4) | 20 (exp 16.7) | 5 |
+| all | 749 | 18 | 706 | 25 | 7 |
 
 **Asks within 1 % above the mid at τ vs normal — 2026**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 192 | 1 (exp 2.8) · +2 $ | 189 (exp 183.3) · +2010 $ | 2 (exp 5.9) · +10 $ | 2 |
-| small minus | 109 | 3 (exp 1.6) · -7 $ | 104 (exp 104.0) · -289 $ | 2 (exp 3.3) · -3 $ | 1 |
-| stop | 19 | 0 (exp 0.3) | 18 (exp 18.1) · -701 $ | 1 (exp 0.6) · -32 $ | 0 |
-| held touch | 625 | 10 (exp 9.3) | 591 (exp 596.6) | 24 (exp 19.2) | 30 |
-| all | 945 | 14 | 902 | 29 | 33 |
+| win | 194 | 1 (exp 3.0) · +2 $ | 190 (exp 184.1) · +2012 $ | 3 (exp 6.8) · +11 $ | 0 |
+| small minus | 110 | 3 (exp 1.7) · -7 $ | 105 (exp 104.4) · -290 $ | 2 (exp 3.9) · -3 $ | 0 |
+| stop | 19 | 0 (exp 0.3) | 18 (exp 18.0) · -701 $ | 1 (exp 0.7) · -32 $ | 0 |
+| held touch | 642 | 11 (exp 10.0) | 603 (exp 609.4) | 28 (exp 22.6) | 13 |
+| all | 965 | 15 | 916 | 34 | 13 |
 
 **Any 5-level ask window within 1 % >= 3 × its normal at τ**
 
 | outcome | n with data | ask wall | none | no data |
 |---|---|---|---|---|
-| win | 327 | 174 (exp 183.1) · +1622 $ | 153 (exp 143.9) · +1930 $ | 3 |
-| small minus | 192 | 121 (exp 107.5) · -331 $ | 71 (exp 84.5) · -203 $ | 3 |
-| stop | 48 | 27 (exp 26.9) · -1088 $ | 21 (exp 21.1) · -743 $ | 2 |
-| held touch | 1106 | 615 (exp 619.4) | 491 (exp 486.6) | 53 |
-| all | 1673 | 937 | 736 | 61 |
+| win | 329 | 177 (exp 184.5) · +1573 $ | 152 (exp 144.5) · +1981 $ | 1 |
+| small minus | 195 | 121 (exp 109.3) · -329 $ | 74 (exp 85.7) · -220 $ | 0 |
+| stop | 49 | 27 (exp 27.5) · -1085 $ | 22 (exp 21.5) · -778 $ | 1 |
+| held touch | 1141 | 636 (exp 639.7) | 505 (exp 501.3) | 18 |
+| all | 1714 | 961 | 753 | 20 |
 
 **Any 5-level ask window within 1 % >= 3 × its normal at τ — 2025**
 
 | outcome | n with data | ask wall | none | no data |
 |---|---|---|---|---|
-| win | 135 | 83 (exp 81.0) · +843 $ | 52 (exp 54.0) · +687 $ | 1 |
-| small minus | 83 | 52 (exp 49.8) · -152 $ | 31 (exp 33.2) · -83 $ | 2 |
-| stop | 29 | 17 (exp 17.4) · -643 $ | 12 (exp 11.6) · -455 $ | 2 |
-| held touch | 481 | 285 (exp 288.7) | 196 (exp 192.3) | 23 |
-| all | 728 | 437 | 291 | 28 |
+| win | 135 | 85 (exp 80.7) · +813 $ | 50 (exp 54.3) · +717 $ | 1 |
+| small minus | 85 | 51 (exp 50.8) · -150 $ | 34 (exp 34.2) · -99 $ | 0 |
+| stop | 30 | 18 (exp 17.9) · -672 $ | 12 (exp 12.1) · -458 $ | 1 |
+| held touch | 499 | 294 (exp 298.5) | 205 (exp 200.5) | 5 |
+| all | 749 | 448 | 301 | 7 |
 
 **Any 5-level ask window within 1 % >= 3 × its normal at τ — 2026**
 
 | outcome | n with data | ask wall | none | no data |
 |---|---|---|---|---|
-| win | 192 | 91 (exp 101.6) · +779 $ | 101 (exp 90.4) · +1244 $ | 2 |
-| small minus | 109 | 69 (exp 57.7) · -179 $ | 40 (exp 51.3) · -120 $ | 1 |
-| stop | 19 | 10 (exp 10.1) · -445 $ | 9 (exp 8.9) · -289 $ | 0 |
-| held touch | 625 | 330 (exp 330.7) | 295 (exp 294.3) | 30 |
-| all | 945 | 500 | 445 | 33 |
+| win | 194 | 92 (exp 103.1) · +760 $ | 102 (exp 90.9) · +1264 $ | 0 |
+| small minus | 110 | 70 (exp 58.5) · -179 $ | 40 (exp 51.5) · -121 $ | 0 |
+| stop | 19 | 9 (exp 10.1) · -413 $ | 10 (exp 8.9) · -320 $ | 0 |
+| held touch | 642 | 342 (exp 341.3) | 300 (exp 300.7) | 13 |
+| all | 965 | 513 | 452 | 13 |
 
 **Bids within 1 % below the mid at t vs normal (TK-927 band analogue)**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 329 | 24 (exp 26.0) · +261 $ | 302 (exp 296.2) · +3287 $ | 3 (exp 6.8) · +7 $ | 1 |
-| small minus | 195 | 24 (exp 15.4) · -60 $ | 170 (exp 175.6) · -482 $ | 1 (exp 4.0) · -6 $ | 0 |
-| stop | 49 | 5 (exp 3.9) · -225 $ | 44 (exp 44.1) · -1638 $ | 0 (exp 1.0) | 1 |
-| held touch | 1124 | 81 (exp 88.8) | 1012 (exp 1012.1) | 31 (exp 23.2) | 35 |
-| all | 1697 | 134 | 1528 | 35 | 37 |
+| win | 329 | 24 (exp 27.0) · +261 $ | 302 (exp 295.0) · +3287 $ | 3 (exp 6.9) · +7 $ | 1 |
+| small minus | 195 | 24 (exp 16.0) · -60 $ | 170 (exp 174.9) · -482 $ | 1 (exp 4.1) · -6 $ | 0 |
+| stop | 49 | 5 (exp 4.0) · -225 $ | 44 (exp 43.9) · -1638 $ | 0 (exp 1.0) | 1 |
+| held touch | 1142 | 88 (exp 93.9) | 1022 (exp 1024.1) | 32 (exp 24.0) | 17 |
+| all | 1715 | 141 | 1538 | 36 | 19 |
 
 **Bids within 1 % below the mid at t vs normal (TK-927 band analogue) — 2025**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 135 | 10 (exp 11.7) · +107 $ | 123 (exp 120.6) · +1418 $ | 2 (exp 2.7) · +6 $ | 1 |
-| small minus | 85 | 9 (exp 7.4) · -22 $ | 75 (exp 75.9) · -221 $ | 1 (exp 1.7) · -6 $ | 0 |
-| stop | 30 | 2 (exp 2.6) · -94 $ | 28 (exp 26.8) · -1036 $ | 0 (exp 0.6) | 1 |
-| held touch | 489 | 43 (exp 42.3) | 434 (exp 436.7) | 12 (exp 9.9) | 15 |
-| all | 739 | 64 | 660 | 15 | 17 |
+| win | 135 | 10 (exp 12.8) · +107 $ | 123 (exp 119.1) · +1418 $ | 2 (exp 3.1) · +6 $ | 1 |
+| small minus | 85 | 9 (exp 8.1) · -22 $ | 75 (exp 75.0) · -221 $ | 1 (exp 1.9) · -6 $ | 0 |
+| stop | 30 | 2 (exp 2.8) · -94 $ | 28 (exp 26.5) · -1036 $ | 0 (exp 0.7) | 1 |
+| held touch | 499 | 50 (exp 47.3) | 435 (exp 440.4) | 14 (exp 11.3) | 5 |
+| all | 749 | 71 | 661 | 17 | 7 |
 
 **Bids within 1 % below the mid at t vs normal (TK-927 band analogue) — 2026**
 
 | outcome | n with data | wall | normal | thin | no data |
 |---|---|---|---|---|---|
-| win | 194 | 14 (exp 14.2) · +154 $ | 179 (exp 175.8) · +1869 $ | 1 (exp 4.1) · +1 $ | 0 |
-| small minus | 110 | 15 (exp 8.0) · -39 $ | 95 (exp 99.7) · -262 $ | 0 (exp 2.3) | 0 |
+| win | 194 | 14 (exp 14.1) · +154 $ | 179 (exp 176.1) · +1869 $ | 1 (exp 3.8) · +1 $ | 0 |
+| small minus | 110 | 15 (exp 8.0) · -39 $ | 95 (exp 99.9) · -262 $ | 0 (exp 2.2) | 0 |
 | stop | 19 | 3 (exp 1.4) · -131 $ | 16 (exp 17.2) · -603 $ | 0 (exp 0.4) | 0 |
-| held touch | 635 | 38 (exp 46.4) | 578 (exp 575.3) | 19 (exp 13.3) | 20 |
-| all | 958 | 70 | 868 | 20 | 20 |
+| held touch | 643 | 38 (exp 46.6) | 587 (exp 583.8) | 18 (exp 12.6) | 12 |
+| all | 966 | 70 | 877 | 19 | 12 |
 
 **Price reaches L ± 2 ticks inside [t − 60 s, t + 60 s]**
 
 | outcome | n with data | yes | no | no data |
 |---|---|---|---|---|
-| win | 330 | 235 (exp 292.3) · +2529 $ | 95 (exp 37.7) · +1029 $ | 0 |
-| small minus | 195 | 131 (exp 172.7) · -410 $ | 64 (exp 22.3) · -140 $ | 0 |
-| stop | 50 | 12 (exp 44.3) · -452 $ | 38 (exp 5.7) · -1443 $ | 0 |
-| held touch | 1159 | 1158 (exp 1026.7) | 1 (exp 132.3) | 0 |
-| all | 1734 | 1536 | 198 | 0 |
+| win | 330 | 218 (exp 285.1) · +2305 $ | 112 (exp 44.9) · +1253 $ | 0 |
+| small minus | 195 | 117 (exp 168.5) · -380 $ | 78 (exp 26.5) · -169 $ | 0 |
+| stop | 50 | 6 (exp 43.2) · -229 $ | 44 (exp 6.8) · -1665 $ | 0 |
+| held touch | 1159 | 1157 (exp 1001.3) | 2 (exp 157.7) | 0 |
+| all | 1734 | 1498 | 236 | 0 |
 
 **Price reaches L ± 2 ticks inside [t − 60 s, t + 60 s] — 2025**
 
 | outcome | n with data | yes | no | no data |
 |---|---|---|---|---|
-| win | 136 | 92 (exp 119.4) · +1127 $ | 44 (exp 16.6) · +407 $ | 0 |
-| small minus | 85 | 60 (exp 74.7) · -198 $ | 25 (exp 10.3) · -51 $ | 0 |
-| stop | 31 | 8 (exp 27.2) · -290 $ | 23 (exp 3.8) · -871 $ | 0 |
-| held touch | 504 | 504 (exp 442.7) | 0 (exp 61.3) | 0 |
-| all | 756 | 664 | 92 | 0 |
+| win | 136 | 82 (exp 115.3) · +963 $ | 54 (exp 20.7) · +570 $ | 0 |
+| small minus | 85 | 52 (exp 72.1) · -177 $ | 33 (exp 12.9) · -72 $ | 0 |
+| stop | 31 | 4 (exp 26.3) · -132 $ | 27 (exp 4.7) · -1030 $ | 0 |
+| held touch | 504 | 503 (exp 427.3) | 1 (exp 76.7) | 0 |
+| all | 756 | 641 | 115 | 0 |
 
 **Price reaches L ± 2 ticks inside [t − 60 s, t + 60 s] — 2026**
 
 | outcome | n with data | yes | no | no data |
 |---|---|---|---|---|
-| win | 194 | 143 (exp 173.0) · +1402 $ | 51 (exp 21.0) · +622 $ | 0 |
-| small minus | 110 | 71 (exp 98.1) · -211 $ | 39 (exp 11.9) · -89 $ | 0 |
-| stop | 19 | 4 (exp 16.9) · -161 $ | 15 (exp 2.1) · -572 $ | 0 |
-| held touch | 655 | 654 (exp 584.0) | 1 (exp 71.0) | 0 |
-| all | 978 | 872 | 106 | 0 |
+| win | 194 | 136 (exp 170.0) · +1342 $ | 58 (exp 24.0) · +683 $ | 0 |
+| small minus | 110 | 65 (exp 96.4) · -203 $ | 45 (exp 13.6) · -98 $ | 0 |
+| stop | 19 | 2 (exp 16.6) · -97 $ | 17 (exp 2.4) · -636 $ | 0 |
+| held touch | 655 | 654 (exp 574.0) | 1 (exp 81.0) | 0 |
+| all | 978 | 857 | 121 | 0 |

@@ -5,7 +5,8 @@
 
 Events: TK-927 events (`/data/tk927/out/events.csv`) with day >= 2025-06-28 (CryptoHFTData history start).
 Per event (coin-ordered, one process per coin):
-  t        trade = the signal ms; touch = the ms of the lowest trade inside the pivot minute (CHFT trades; ties -> the first).
+  t        trade = the signal ms; touch = the ms of the lowest trade inside the pivot minute (CHFT trades without the provider's
+           zero-price / zero-size rows — TK-937; ties -> the first).
   replay   orderbook hours covering [t − 90 min, t + 60 s]; a checkpoint snapshot resets the book (exact), otherwise the book is
            «warm» (validate.py: 15 min of diffs reproduce the provider's checkpoints within 1 % exactly, 29 / 29 coin-hours × 5 W).
            verified-from = (replay start, the end of a missing hour, or the last chain gap) + 30 min; a checkpoint after the last
@@ -31,6 +32,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chft  # noqa: E402
 import l2  # noqa: E402
+from report import good_trades  # noqa: E402
 
 H = 3_600_000
 PRE_REPLAY = 90 * 60_000
@@ -93,9 +95,11 @@ class Files:
                 self.loaded[("tr", h)] = None
             else:
                 t = chft.read(p, ["trade_time", "price", "quantity", "is_buyer_maker"])
-                self.loaded[("tr", h)] = dict(t=t.column("trade_time").to_numpy(), px=t.column("price").to_numpy(zero_copy_only=False).astype("float64"),
-                                              qty=t.column("quantity").to_numpy(zero_copy_only=False).astype("float64"),
-                                              bm=t.column("is_buyer_maker").to_numpy(zero_copy_only=False))
+                x = dict(t=t.column("trade_time").to_numpy(), px=t.column("price").to_numpy(zero_copy_only=False).astype("float64"),
+                         qty=t.column("quantity").to_numpy(zero_copy_only=False).astype("float64"),
+                         bm=t.column("is_buyer_maker").to_numpy(zero_copy_only=False))
+                m = good_trades(x["px"], x["qty"])  # the provider's zero-price / zero-size rows are not prints (TK-937)
+                self.loaded[("tr", h)] = {k: v[m] for k, v in x.items()}
             self._trim()
         return self.loaded[("tr", h)]
 

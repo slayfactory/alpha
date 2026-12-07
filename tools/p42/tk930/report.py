@@ -55,6 +55,29 @@ class Replay:
         return (max(self.b) if self.b else None), (min(self.a) if self.a else None)
 
 
+def good_trades(px, qty):
+    """mask of real prints: CryptoHFTData carries zero-price / zero-size trade rows (12 876 in 462 of 1 734 TK-930 windows,
+    TK-935 / TK-937); taken as prints they became «arrivals at L» and the «lowest trade» of 215 held touches."""
+    return (np.asarray(px) > 0) & (np.asarray(qty) > 0)
+
+
+def clean_trades(z):
+    m = good_trades(z["tr_px"], z["tr_qty"])
+    for k in ("tr_t", "tr_px", "tr_qty", "tr_bm"):
+        z[k] = z[k][m]
+    return z
+
+
+def centre(meta, z):
+    """the event moment from clean trades: trade = the signal; touch = the first lowest trade in the pivot minute [t_in, t_in + 60 s)
+    (extract.py's rule; the pivot minute lies inside the kept window [t − 60 s, t + 60 s])."""
+    if meta["ev"] != "touch":
+        return int(meta["t"])
+    trt = z["tr_t"]
+    i = np.where((trt >= meta["t_in"]) & (trt < meta["t_in"] + 60_000))[0]
+    return int(trt[i[int(np.argmin(z["tr_px"][i]))]]) if len(i) else int(meta["t"])
+
+
 def zone(book, L, tick):
     return sum(p * q for p, q in book.b.items() if L - 2 * tick - EPS <= p <= L + 2 * tick + EPS)
 
@@ -98,11 +121,15 @@ def sums_1pct(rp, tick, D, norm5):
 
 
 def features(meta, z, bd=None, frames_for_pic=False):
+    """meta["t"] = the event moment; meta["t_win"] (if set) = the centre of the kept window — frames outside [t_win − 60 s,
+    t_win + 60 s] do not exist (the window's book starts at t_win − 60 s) and are skipped, marked by win_cut_s."""
     t, L, tick, D = meta["t"], float(meta["L"]), meta["tick"], meta["D"]
+    tw = meta.get("t_win", t)
+    W0, W1 = tw - WIN, tw + WIN
     norm5 = z["norm5"] if "norm5" in z else None
     nsum = z["normsum"] if "normsum" in z else None
     f = dict(sym=meta["sym"], ev=meta["ev"], src=meta["src"], t=t, L=L, out=meta["out"], pnl=meta["pnl"], day=meta["day"], tick=tick,
-             exact=meta.get("exact"), n_norm=meta.get("n_norm"))
+             exact=meta.get("exact"), n_norm=meta.get("n_norm"), t_win=tw, win_cut_s=round((t - tw) / 1000, 2))
     ok_norm = norm5 is not None and meta.get("n_norm", 0) >= 300 and D
     trt, trp, trq, trbm = z["tr_t"], z["tr_px"], z["tr_qty"], z["tr_bm"]
     trd = trp * trq
@@ -115,8 +142,10 @@ def features(meta, z, bd=None, frames_for_pic=False):
         f["arrival"] = "no"
     f["A_rel_s"] = round((A - t) / 1000, 2)
     rp = Replay(z)
-    times = list(range(t - WIN, t + WIN + 1, FR))
-    special = {A: "A", t: "t", t - WIN: "t60"}
+    times = [T for T in range(t - WIN, t + WIN + 1, FR) if W0 <= T <= W1]
+    special = {A: "A", t: "t"}
+    if t - WIN >= W0:
+        special[t - WIN] = "t60"
     if bd:
         for k in bd:
             special.setdefault(k, "bd")
@@ -147,6 +176,8 @@ def features(meta, z, bd=None, frames_for_pic=False):
         return None if bb is None else int(round((bb - L) / tick))
 
     def r_at(T):
+        if T not in at:
+            return None  # outside the kept window
         x = at[T]
         return ratio5(norm5, 0, dist(x["bb"]), D, x["z"]) if ok_norm else None
 
@@ -223,8 +254,14 @@ RUN = None
 BD = {}
 
 
+def load(meta):
+    """the kept window with clean trades + meta at the clean event moment (t_win = the file's centre)."""
+    z = clean_trades(dict(np.load(f"{RUN}/w/{meta['sym']}-{meta['t']}.npz")))
+    return z, dict(meta, t=centre(meta, z), t_win=int(meta["t"]))
+
+
 def one(meta, pic=False):
-    z = dict(np.load(f"{RUN}/w/{meta['sym']}-{meta['t']}.npz"))
+    z, meta = load(meta)
     key = (meta["sym"], int(meta["t_in"]))
     bd = BD.get(key)
     bdm = None
@@ -233,7 +270,7 @@ def one(meta, pic=False):
         bdm = {}
         for s in snaps:
             T = int(round(t927 + s[0] * 1000))
-            if meta["t"] - WIN <= T <= meta["t"] + WIN and s[2] is not None and s[4] is not None:
+            if meta["t_win"] - WIN <= T <= meta["t_win"] + WIN and s[2] is not None and s[4] is not None:
                 bdm[T] = ((s[3] or 0) + s[4], (s[1] or 0) + s[2])
     f, extra = features(meta, z, bdm, pic)
     return f, extra
@@ -243,7 +280,7 @@ def one_safe(meta):
     try:
         return one(meta)[0]
     except Exception as ex:  # noqa: BLE001 — counted in the report, never silent
-        return dict(sym=meta["sym"], t=meta["t"], out=meta["out"], error=f"{type(ex).__name__}: {ex}")
+        return dict(sym=meta["sym"], t=meta["t"], t_win=meta["t"], out=meta["out"], error=f"{type(ex).__name__}: {ex}")
 
 
 def gmt4(t):
@@ -355,6 +392,7 @@ def main(rundir, outdir, bdpath=None, jobs=3):
         rows = list(csv.DictReader(open(f"{outdir}/events-book.csv")))
         for r in rows:
             r["t"] = int(r["t"])
+            r["t_win"] = int(r.get("t_win") or r["t"])
         return pictures(rows, ok, rundir, outdir)
     with Pool(jobs) as p:
         rows = p.map(one_safe, ok, chunksize=4)
@@ -399,14 +437,16 @@ def main(rundir, outdir, bdpath=None, jobs=3):
     pictures(rows, ok, rundir, outdir)
 
 
-def pictures(rows, ok, rundir, outdir):
-    """fixed rule, seed 930 (prereg)."""
+def pictures(rows, ok, rundir, outdir, only=None):
+    """fixed rule, seed 930 (prereg). only = {(sym, window t)} to re-draw a subset (env PICS_KEYS="SYM:t,SYM:t")."""
+    if only is None and os.environ.get("PICS_KEYS"):
+        only = {(k.split(":")[0], int(k.split(":")[1])) for k in os.environ["PICS_KEYS"].split(",")}
     rnd = random.Random(930)
     by = collections.defaultdict(list)
     for r in rows:
         by[r["out"] if r["src"] != "bot" or r["ev"] != "trade" else "bot"].append(r)
     for k in by:
-        by[k].sort(key=lambda r: (r["sym"], r["t"]))
+        by[k].sort(key=lambda r: (r["sym"], r["t_win"]))  # the window key: the picks do not move with the event moment
     pick = []
     wins = sorted(by["win"], key=lambda r: -float(r["pnl"]))
     pick += [("win", r) for r in wins[:2]] + [("win", r) for r in rnd.sample(wins[2:], max(0, min(2, len(wins) - 2)))]
@@ -420,20 +460,24 @@ def pictures(rows, ok, rundir, outdir):
     def g4(t):
         return (dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc) + dt.timedelta(hours=4)).strftime("%Y%m%d-%H%M")
 
-    idx = {(r["sym"], g4(r["t"])): r for r in rows}
+    idx = {(r["sym"], g4(r["t_win"])): r for r in rows}
     for o in old:
         r = idx.get((o[0].strip(), o[1].strip()))
         if r is not None and not any(r is x for _, x in pick):
             pick.append(("tk927", r))
     mm = {(m["sym"], m["t"]): m for m in ok}
+    drawn = 0
     for i, (lab, r) in enumerate(pick, 1):
-        m = mm[(r["sym"], r["t"])]
+        m = mm[(r["sym"], r["t_win"])]
+        if only is not None and (m["sym"], m["t"]) not in only:
+            continue
         f, extra = one(m, pic=True)
-        z = np.load(f"{rundir}/w/{m['sym']}-{m['t']}.npz")
+        z, mc = load(m)
         extra.update(tr_t=z["tr_t"], tr_px=z["tr_px"], tr_usd=z["tr_px"] * z["tr_qty"], tr_bm=z["tr_bm"])
-        d = (dt.datetime.fromtimestamp(m["t"] / 1000, dt.timezone.utc) + dt.timedelta(hours=4)).strftime("%Y%m%d-%H%M%S")
-        picture(m, f, extra, f"{outdir}/{i:02d}-{lab}-{m['out']}-{m['sym']}-{d}.png")
-    print(f"{len(pick)} pictures")
+        d = (dt.datetime.fromtimestamp(m["t"] / 1000, dt.timezone.utc) + dt.timedelta(hours=4)).strftime("%Y%m%d-%H%M%S")  # file name = the window
+        picture(mc, f, extra, f"{outdir}/{i:02d}-{lab}-{m['out']}-{m['sym']}-{d}.png")
+        drawn += 1
+    print(f"{drawn} of {len(pick)} pictures drawn")
 
 
 if __name__ == "__main__":
