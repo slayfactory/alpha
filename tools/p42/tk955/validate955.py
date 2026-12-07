@@ -99,7 +99,12 @@ def full(out, raw, sym, *hours):
     for hn in hours:
         meta, c = pack955.read(f"{out}/h/{sym}/{hn}.tk955")
         h, seg0, g = meta["h"], meta["seg0"], meta["g"]
-        cons = R.ViewReplay(c["bt"], c["bk"].astype(np.int64), c["bp"] * g, c["bq"])
+        cols = [(c["bt"], c["bk"].astype(np.int64), c["bp"] * g, c["bq"])]
+        pf = f"{out}/h/{sym}/{window_name(h - H)}.tk955"
+        if os.path.exists(pf):  # as the reader: the previous hour's file first (CHFT files overlap by a few ms at the hour edge)
+            pm, pc_ = pack955.read(pf)
+            cols.insert(0, (pc_["bt"], pc_["bk"].astype(np.int64), pc_["bp"] * pm["g"], pc_["bq"]))
+        cons = R.ViewReplay(*(np.concatenate([x[i] for x in cols]) for i in range(4)))
         ds = []
         for hh in range(seg0 // H * H, h + H, H):  # warm-up hours (from the same replay start) and the hour itself
             d = l2.load(f"{raw}/{sym}/{window_name(hh)}-orderbook.pq")
@@ -108,8 +113,7 @@ def full(out, raw, sym, *hours):
                 d = {k: v[m] for k, v in d.items()}
             ds.append(d)
         rbk = RefBook(ds)
-        rbk.run(h)
-        times = sorted(set(ds[-1]["t"].tolist())) + [h + H]
+        times = sorted(set(ds[-1]["t"].tolist())) + [h + H]  # the file's first events lie a few ms before h
         if os.environ.get("TK955_EDGE"):  # debug: only the first and last N times of the hour
             k_ = int(os.environ["TK955_EDGE"])
             times = times[:k_] + times[-k_:]
