@@ -17,7 +17,7 @@ import zstandard
 
 MAGIC = b"TK955"
 MAGIC1 = b"TK955"
-LEVEL = 19
+LEVEL = 16  # zstd 16: +1,6 % bytes vs 19 at a third of the compress time (sample 08.12: 3,20 vs 3,15 MB, 4,4 vs 13,1 s per coin-hour)
 # the TK-955 coin-hour columns (sample 07.12: −20 % vs plain delta + zstd 19; sizes are 60 % of the bytes)
 ENC = dict(bt="d", bp="D:bk s", bq="g s", tt="d", tid="d", tp="d", tq="g s", lt="d")
 
