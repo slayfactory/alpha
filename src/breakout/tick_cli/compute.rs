@@ -37,6 +37,11 @@ pub(in crate::breakout) fn compute(
     let mut vs = read_variants(variants, base)?;
     // TK-776 V1: unit sources (`ug`, `ue`) of the run — no more than `MAX_COLS` new columns per coin (otherwise the series will not be built and the coin silently drops out)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
+    // TK-936 (`lq`): the signal cache on disk does not keep the deepest pivot — a ladder run on it would silently put every stop-entry at the level
+    crate::breakout::tick::ladder::sig_cache_guard(
+        ctx.has_sig_cache,
+        vs.iter().map(|(_, p)| &p.exit),
+    )?;
     // TK-749: level funnel — one variant, one side, no signal cache (counters are computed in phase 1); without `P42_FUNNEL` nothing changes
     if let Some(v) = &env.funnel {
         if vs.len() != 1 || env.sides.len() != 1 || ctx.has_sig_cache {
@@ -787,6 +792,10 @@ fn variant_row(
     }
     if p.exit.split() {
         meta["lot2_[now,later,cancelled,rejected]"] = serde_json::json!(r.lot2);
+    }
+    if p.exit.lq > 0 {
+        meta["lq_no_part_filled"] = r.lq_none.into();
+        meta["lq_deep_unknown"] = r.lq_deep0.into();
     }
     if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
         meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);

@@ -18,6 +18,7 @@ mod cands;
 mod ctr;
 mod entry;
 mod fresh;
+pub(in crate::breakout) mod ladder;
 mod maker;
 mod plan;
 mod pos;
@@ -35,6 +36,7 @@ pub use cands::*;
 pub use ctr::*;
 pub use entry::*;
 pub use fresh::*;
+pub use ladder::{LqRow, Part, PartDec, PartKind};
 pub use maker::*;
 pub use plan::*;
 pub use round::{

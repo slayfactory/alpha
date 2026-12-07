@@ -607,6 +607,21 @@ pub const KINDS: &[Kind] = &[
         &[("lot", P::Lot)],
         &[("e1b", Milli, Some("0")), ("e1c", Milli, Some("0"))],
     ),
+    k(
+        "ent.qladder",
+        "Вход · лесенка по уровням",
+        "Входы",
+        &[s("signal", P::Signal), s("tape", P::Tape)],
+        &[("lot", P::Lot)],
+        &[
+            ("lq", Int, Some("0")),
+            ("lqt", Milli, Some("0")),
+            ("lqx", Int, Some("0")),
+            ("lqw", Int, Some("0")),
+            ("lqe", Milli, Some("0")),
+            ("lqf", Int, Some("0")),
+        ],
+    ),
     need(k(
         "pos.hub",
         "Позиция",

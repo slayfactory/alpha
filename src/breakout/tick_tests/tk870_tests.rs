@@ -28,6 +28,7 @@ fn sig(t: usize, off_ms: i64, level: u32, idx: u32) -> TSig {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     }
 }
 

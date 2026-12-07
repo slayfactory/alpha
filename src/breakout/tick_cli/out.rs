@@ -88,6 +88,44 @@ pub(in crate::breakout) fn write_outputs(
         }
         fs::write(dir.join(format!("{}-lots.csv", side.name())), l)?;
     }
+    // TK-936 (`lq`): части лесенки входа — строка на часть (исполненная или нет), сделки в порядке trades.csv; деньги части — `net`
+    if r.trades.iter().any(|x| !x.lq.is_empty()) {
+        let mut l = String::from(
+            "sym,level,sig_ms,j,part,d_pm,trig_px_e8,u,filled,immediate,end_ms,entry_ms,entry_px_e8,exit_ms,exit_kind,takes,net\n",
+        );
+        for x in &r.trades {
+            for q in &x.lq {
+                let (filled, immediate) = match q.dec {
+                    crate::breakout::tick::PartDec::Fill { immediate, .. } => {
+                        (1, u8::from(immediate))
+                    }
+                    _ => (0, 0),
+                };
+                let _ = writeln!(
+                    l,
+                    "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.6}",
+                    syms[x.sym as usize].name,
+                    x.level,
+                    x.sig_ms,
+                    q.part.j,
+                    q.part.kind.name(),
+                    q.part.d_pm,
+                    side.s() * q.part.trig,
+                    q.part.u,
+                    filled,
+                    immediate,
+                    q.dec.end_ms(),
+                    q.entry_ms,
+                    q.entry_px,
+                    q.exit_ms,
+                    q.exit.map_or("", |k| k.name()),
+                    q.takes,
+                    q.net
+                );
+            }
+        }
+        fs::write(dir.join(format!("{}-ladder.csv", side.name())), l)?;
+    }
     let mut d = String::from("day,pnl\n");
     for (i, v) in r.daily.iter().enumerate() {
         let _ = writeln!(d, "{i},{v:.6}");

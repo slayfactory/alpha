@@ -666,6 +666,7 @@ fn reentry_modes_consume_level_per_protocol() {
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // signal
@@ -768,6 +769,7 @@ fn zn_allows_one_reentry_after_stop_and_zs_tightens_the_stop() {
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false));
@@ -1593,6 +1595,7 @@ fn esig(k: usize, lp: f64) -> TSig {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     }
 }
 
@@ -1829,6 +1832,7 @@ fn tape_entry_rejection_does_not_consume_level_and_is_listed() {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let syms = [s];
     let r = run_tick(
@@ -2237,6 +2241,7 @@ impl E2World {
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         };
         run_tick(
             &self.syms,
@@ -2375,6 +2380,7 @@ fn lot2_decision_does_not_enter_after_lot1_exit_time() {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let d0 = (w.t1 / 1440) as i64 * DAY_MS;
     // lot 1 entered at 10 004 and closed at 30 004: T2 = 30 004 — not earlier than the exit → no second lot
@@ -2898,6 +2904,7 @@ fn fsig(ms: i64) -> TSig {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     }
 }
 
@@ -2996,6 +3003,7 @@ fn filtered_run(
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let mut sigs = vec![sg];
     if let Some((hi, fv)) = keep {
@@ -3082,6 +3090,7 @@ fn multi_run(
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         })
         .collect();
     run_tick(
@@ -3640,6 +3649,7 @@ impl E2World {
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         };
         run_tick(
             &self.syms,
@@ -4528,6 +4538,7 @@ impl E2World {
                 lv: [0; 8],
                 lv_n: 0,
                 sw: Default::default(),
+                deep: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4700,6 +4711,7 @@ fn ek_short_confirms_on_a_fall_of_k_bp_in_the_mirror_frame() {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let (d, end) = super::tick::ek_decision(&src, &w.syms[0], Side::Short, &sg, &ex, 10);
     assert_eq!(
@@ -4817,6 +4829,7 @@ impl E2World {
                 lv: [0; 8],
                 lv_n: 0,
                 sw: Default::default(),
+                deep: 0,
             })
             .collect();
         super::tick::run_tick(
@@ -4998,6 +5011,7 @@ fn xb_short_fires_on_a_fall_to_the_threshold_below_the_floor_in_the_mirror_frame
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let natr = exit_natr(&w.syms[0], &ex, w.t1);
     let (d, end) = xb_decision(&src, &w.syms[0], Side::Short, &sg, &ex, natr, 400);
@@ -6485,6 +6499,7 @@ fn prio_run(
             lv: [0; 8],
             lv_n: 0,
             sw: Default::default(),
+            deep: 0,
         });
     }
     super::tick::sort_tsigs(&mut v);
@@ -6814,7 +6829,9 @@ mod tk834_tests;
 // TK-847: coin activity filter `nc24` (aggTrades in the 24 h before the candidate minute)
 mod tk847_tests;
 mod tk852_tests;
+// TK-936: the entry ladder `lq`
 mod tk893_tests;
+mod tk936_tests;
 // TK-855: watched levels of the paper bot (`P42_WATCH`)
 mod tk855_tests;
 mod tk865_tests;
@@ -6896,6 +6913,7 @@ fn live_hot_table_drops_the_hot_candidate_and_keeps_the_quiet_and_the_missing_on
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let sigs = vec![vec![mk(0, S), mk(1, S), mk(0, S), mk(1, S + 1), mk(2, S)]];
     let t = FeatTab::live_hot(&sigs, &syms, &src);
@@ -6995,6 +7013,7 @@ fn live_table_carries_m3_and_s1_next_to_h3() {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     let t = FeatTab::live_hot(&[vec![sg]], &syms, &MemSrc(HashMap::new()));
     let (h, m, s1) = (
@@ -7066,6 +7085,7 @@ fn live_night_table_needs_no_tape_and_the_skip_set_drops_only_night_signals() {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     };
     // 21:30 UTC = 01:30 GMT+4 (night), 02:00 UTC = 06:00 (day), 20:00 UTC = 00:00 (night), 19:59 UTC = 23:59 (day)
     let sigs = vec![vec![

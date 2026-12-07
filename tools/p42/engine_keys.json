@@ -1236,6 +1236,84 @@
       "unit": "%"
     },
     {
+      "allowed": "0 выкл. | 2…8; ew>0, ev=0; не с e2, e2t, e2x, gk, e1b, s2, l2s, pl, jw, mk, ek, xb, e1t, pw",
+      "block": "entry_ladder",
+      "def": 0,
+      "field": "exit.lq",
+      "key": "lq",
+      "note": "лесенка входа: число ступеней (ступени 1…lq−1 — по касанию от lqt над уровнем до уровня, последняя — отложка за самым глубоким пивотом)",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Лесенка входа: ступеней",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "0 … e; lq>0",
+      "block": "entry_ladder",
+      "def": 0.0,
+      "field": "exit.lqt_pm",
+      "key": "lqt",
+      "note": "лесенка входа: расстояние первой ступени над уровнем (ступени касания — поровну до уровня)",
+      "off": 0.0,
+      "section": "Вход",
+      "tip": "Лесенка: первая ступень над уровнем, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "1…500; lq>0",
+      "block": "entry_ladder",
+      "def": 0,
+      "field": "exit.lqx_bp",
+      "key": "lqx",
+      "note": "лесенка входа: отложка за самым глубоким пивотом сетапа, bps цены уровня",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Лесенка: отложка за нижним пивотом, bps",
+      "ty": "int",
+      "unit": "bps"
+    },
+    {
+      "allowed": "0 | 1 | 2 (1, 2 — при lq ≤ 5); lq>0",
+      "block": "entry_ladder",
+      "def": 0,
+      "field": "exit.lqw",
+      "key": "lqw",
+      "note": "лесенка входа: веса ступеней — 0 поровну, 1 больше у ближней, 2 больше у отложки",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Лесенка: веса ступеней",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "0 выкл. | 0 < lqe ≤ e; lqf>0; lq>0",
+      "block": "entry_ladder",
+      "def": 0.0,
+      "field": "exit.lqe_pm",
+      "key": "lqe",
+      "note": "лесенка входа: часть заранее — вход по касанию за lqe до уровня",
+      "off": 0.0,
+      "section": "Вход",
+      "tip": "Лесенка: вход заранее, % до уровня",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "0 выкл. | 1…90; lqe>0",
+      "block": "entry_ladder",
+      "def": 0,
+      "field": "exit.lqf_pct",
+      "key": "lqf",
+      "note": "лесенка входа: доля части заранее, % ставки (остаток — лесенке)",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Лесенка: доля входа заранее, %",
+      "ty": "int",
+      "unit": "%"
+    },
+    {
       "allowed": "0 выкл. | < s; e2>0 или e2t>0; не с s2, e2x, gk, e1b, pl, jw, mk, ek, xb, e1t",
       "block": "lot2_stop",
       "def": 0.0,
@@ -3153,6 +3231,70 @@
         }
       ],
       "title": "Вход в наклонную"
+    },
+    "ent.qladder": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "lq",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "lqt",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "lqx",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "lqw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.0,
+          "key": "lqe",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "lqf",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход · лесенка по уровням"
     },
     "ent.second": {
       "group": "Входы",
