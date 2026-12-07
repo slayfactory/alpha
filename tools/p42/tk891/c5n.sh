@@ -21,6 +21,11 @@ IDX=$PAGE/data/$SUB/index.json
 if [ -s "$IDX" ] && { [ ! -e "$PAGE/data/equity/runs/$TAG.json" ] || [ "$IDX" -nt "$PAGE/data/equity/runs/$TAG.json" ]; }; then
   python3 -I "$C/tk887_eq.py" "$PAGE" "$TAG" "База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–{hi}" >> "$LOG" 2>&1 || say "FAIL equity run"
 fi
+# TK-942: the line 2025 + 2026 (c5n-2025-26.json = the fixed 2025 line c5n-2025.json + c5n.json) follows the 2026 line
+EQ=$PAGE/data/equity/runs
+if [ -s "$EQ/c5n-2025.json" ] && [ -s "$EQ/$TAG.json" ] && { [ ! -e "$EQ/c5n-2025-26.json" ] || [ "$EQ/$TAG.json" -nt "$EQ/c5n-2025-26.json" ]; }; then
+  python3 -I "$C/eq25.py" "$PAGE" join >> "$LOG" 2>&1 || say "FAIL equity 2025-26"
+fi
 D=$(ls -d "$ROOT"/fwd/w-* 2>/dev/null | sed 's/.*w-//' | sort | tail -1)
 if [ -n "$D" ] && [ -s "/data/tk855/bot/run/f190c/short-trades.csv" ] && { [ ! -e "$ROOT/parity-$D.log" ] || [ "/data/tk855/bot/run/f190c/short-trades.csv" -nt "$ROOT/parity-$D.log" ]; }; then
   python3 -I "$C/parity.py" "$ROOT/fwd/w-$D/$TAG" /data/tk855/bot/run/f190c 2026-11-05 "$D" > "$ROOT/parity-$D.log" 2>&1
