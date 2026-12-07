@@ -82,6 +82,8 @@ def main(root, join, mdir, outdir):
     for r in csv.DictReader(open(f"{root}/x/xe.csv")):
         rows.setdefault(int(r["cell"]), set()).add((r["sym"], int(r["sig_ms"])))
     cells = {int(k): v for k, v in json.load(open(f"{root}/x/cells.json"))["cells"].items()}
+    for f in FAM:  # a cell without a model (e.g. 311…313: no stop among touched setups) has no rows and no variant
+        FAM[f] = [c for c in FAM[f] if c in cells]
     T = pickle.load(open(f"{mdir}/trade-scores.pkl", "rb"))["res"]
     SF = pickle.load(open(f"{mdir}/stop-fires.pkl", "rb"))
     EF = pickle.load(open(f"{mdir}/eat-fires.pkl", "rb"))

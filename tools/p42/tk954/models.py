@@ -151,8 +151,13 @@ def eat_part(outdir, jobs):
     S = G["S"]
     months = sorted({s["mo"] for s in S})
     args = [(fs, "a", lab, m) for fs in ("tk950", "park", "parkonly") for lab in ("w2", "pt2") for m in months]
-    with Pool(jobs) as p:
-        R = p.map(eat_month, args, chunksize=1)
+    raw = f"{outdir}/eat-raw.pkl"  # the monthly models' outputs: a crash after them does not recompute (В-213)
+    if os.path.exists(raw):
+        R = pickle.load(open(raw, "rb"))
+    else:
+        with Pool(jobs) as p:
+            R = p.map(eat_month, args, chunksize=1)
+        pickle.dump(R, open(raw, "wb"))
     res, fires_all, imp = [], {}, {}
     info, tau, ev, dec = G["info"], G["tau"], G["ev"], G["dec"]
     for (fs, var, lab, m), r in zip(args, R):
@@ -177,7 +182,8 @@ def eat_part(outdir, jobs):
         im["auc"].append((m, r["auc"], len(r["rows"])))
         for fam, cols in H["fams"][fs].items():
             im["gain"][fam] = im["gain"].get(fam, 0.0) + float(r["gain"][cols].sum())
-            im["perm"][fam] = im["perm"].get(fam, 0.0) + float(r["perm"][fam]) * len(r["rows"])
+            if np.isfinite(r["perm"][fam]):  # a month without a positive test frame has no AUC
+                im["perm"][fam] = im["perm"].get(fam, 0.0) + float(r["perm"][fam]) * len(r["rows"])
     # precision of the fires vs a random decision frame (TK-950 predcheck), per year
     lines = []
     for (fs, lab), d in sorted(fires_all.items()):
@@ -207,11 +213,11 @@ def eat_part(outdir, jobs):
     with open(f"{outdir}/eat-importance.md", "w") as fo:
         for (fs, lab), im in sorted(imp.items()):
             tg = sum(im["gain"].values())
-            npr = sum(n for _, _, n in im["auc"])
+            npr = sum(n for _, a, n in im["auc"] if np.isfinite(a))
             fo.write(f"\n### {fs} · {lab} — {im['n']} monthly models\n\n| family | gain share | permutation Δ AUC (frames-weighted) |\n|---|---|---|\n")
             for fam in sorted(im["gain"], key=lambda f: -im["gain"][f]):
-                fo.write(f"| {fam} | {100 * im['gain'][fam] / tg:.1f} % | {im['perm'][fam] / npr:+.4f} |\n")
-    pickle.dump({k: dict(months=d["months"], **{q: {si: int(tau[r]) for si, r in d[q].items()} for q in QS}) for k, d in fires_all.items()},
+                fo.write(f"| {fam} | {100 * im['gain'][fam] / tg:.1f} % | {im['perm'].get(fam, np.nan) / npr:+.4f} |\n")
+    pickle.dump({k: {"months": d["months"], **{q: {si: int(tau[r]) for si, r in d[q].items()} for q in QS}} for k, d in fires_all.items()},
                 open(f"{outdir}/eat-fires.pkl", "wb"))
     return fires_all
 
@@ -369,11 +375,15 @@ def main(prefix, join, park, outdir, jobs=6):
     H["pfam"] = {f: np.array(c) for f, c in pf.items()}
     H["fams"] = dict(tk950={"tk950": np.arange(n0)}, park={"tk950": np.arange(n0), **{f: np.array(c) + n0 for f, c in pf.items()}},
                      parkonly={f: np.array(c) for f, c in pf.items()})
-    eat_part(outdir, jobs)
-    print("eat done", flush=True)
-    trade_part(P, outdir)
-    print("trade done", flush=True)
-    stop_part(P, outdir, jobs)
+    parts = os.environ.get("TK954_PARTS", "eat,trade,stop").split(",")
+    if "eat" in parts:
+        eat_part(outdir, jobs)
+        print("eat done", flush=True)
+    if "trade" in parts:
+        trade_part(P, outdir)
+        print("trade done", flush=True)
+    if "stop" in parts:
+        stop_part(P, outdir, jobs)
     print("stop done", flush=True)
 
 
