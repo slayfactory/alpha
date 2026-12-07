@@ -351,7 +351,8 @@ async function renderEquity() {
   const width = Math.max(300, Math.floor(view.clientWidth - (view.clientWidth < 520 ? 22 : 42)));
   view.replaceChildren(runsView(width));
   const rs0 = ST.runs.map(t => selRun(RUN.data[t])), rs = rs0.some(r => !r.empty) ? rs0.filter(r => !r.empty) : ST.runs.map(t => RUN.data[t]);      // TK-892: подпись — период выбора
-  sub.textContent = base + ' · ' + fday(Math.min(...rs.map(r => r.start_ms))) + '–' + fday(Math.max(...rs.map(r => r.start_ms + r.days * 86400e3)) - 1) + '.2026';
+  const a0 = Math.min(...rs.map(r => r.start_ms)), a1 = Math.max(...rs.map(r => r.start_ms + r.days * 86400e3)) - 1, yr = ms => new Date(ms).getUTCFullYear();      // TK-942: год — из данных (линии 2025 и 2025–2026)
+  sub.textContent = base + ' · ' + fday(a0) + (yr(a0) !== yr(a1) ? '.' + yr(a0) : '') + '–' + fday(a1) + '.' + yr(a1);
 }
 // ── блоки «Эквити» (TK-760): data/equity/blocks/index.json + <id>.json (tools/p42/eq_block.py push|rm|ls) — без пересборки страницы; опись читается при каждом открытии вкладки (no-cache, ETag → 304)
 const EQB = {open: {}, seq: 0};
@@ -541,7 +542,7 @@ function selRun(r) {
   if (ST.sel.from || ST.sel.to) {
     const p = x => { const [yy, mm, dd] = x.split('-').map(Number); return dayOf(yy, mm - 1, dd); };
     mark(ST.sel.from ? p(ST.sel.from) : 0, ST.sel.to ? p(ST.sel.to) : r.days - 1);
-  } else ST.sel.m.forEach(m => mark(dayOf(y, +m - 1, 1), dayOf(y, +m, 1) - 1));
+  } else for (let yy = y; yy <= new Date(r.start_ms + (r.days - 1) * DAYMS).getUTCFullYear(); yy++) ST.sel.m.forEach(m => mark(dayOf(yy, +m - 1, 1), dayOf(yy, +m, 1) - 1));      // TK-942: линия на несколько лет — месяц в каждом году
   const i0 = mask.indexOf(true), i1 = mask.lastIndexOf(true);
   let v;
   if (i0 < 0) v = Object.assign({}, r, {t: [], d: [], v: [], s: [], sum: 0, days: 1, dm: [true], empty: true});
@@ -554,12 +555,13 @@ function selRun(r) {
   return v;
 }
 function eqPeriod(lines) {
-  const r0 = lines.length ? lines[0].r0 : null, y = r0 ? new Date(r0.start_ms).getUTCFullYear() : new Date().getUTCFullYear();
+  const r0 = lines.length ? lines[0].r0 : null, y = r0 ? Math.min(...lines.map(l => new Date(l.r0.start_ms).getUTCFullYear())) : new Date().getUTCFullYear();
+  const y1 = r0 ? Math.max(...lines.map(l => new Date(l.r0.start_ms + (l.r0.days - 1) * DAYMS).getUTCFullYear())) : y;      // TK-942: даты «с / по» — по годам выбранных линий
   const go = () => { setHash(); renderEquity(); }, per = !!(ST.sel.from || ST.sel.to);
   const pill = (txt, on, fn, attrs) => { const b = h('button', Object.assign({role: 'tab', 'aria-selected': String(on)}, attrs), txt); b.onclick = fn; return b; };
   const all = pill('Весь год', !eqSelOn(), () => { ST.sel = {m: [], from: '', to: ''}; go(); }, {'data-sel': 'all'});
   const ms = MON.map((n, i) => { const k = pad2(i + 1); return pill(n, !per && ST.sel.m.includes(k), () => { const on = !per && ST.sel.m.includes(k); ST.sel = {m: on ? ST.sel.m.filter(x => x !== k) : ST.sel.m.concat(k).sort(), from: '', to: ''}; go(); }, {'data-sel': 'm' + k}); });
-  const inp = (key, lab) => { const i = h('input', {type: 'date', value: ST.sel[key], min: y + '-01-01', max: y + '-12-31', 'data-sel': key}); i.onchange = () => { ST.sel = {m: [], from: ST.sel.from, to: ST.sel.to}; ST.sel[key] = i.value; go(); }; return h('label', {}, [lab, i]); };
+  const inp = (key, lab) => { const i = h('input', {type: 'date', value: ST.sel[key], min: y + '-01-01', max: y1 + '-12-31', 'data-sel': key}); i.onchange = () => { ST.sel = {m: [], from: ST.sel.from, to: ST.sel.to}; ST.sel[key] = i.value; go(); }; return h('label', {}, [lab, i]); };
   return h('div', {class: 'vr-pick vr-per', 'data-pick': 'period'}, [h('b', {}, 'Период'), h('div', {class: 'tabs', role: 'tablist'}, [all, ...ms]), inp('from', 'с'), inp('to', 'по')]);
 }
 function eqSelLine(l, named) {
@@ -580,8 +582,9 @@ function runLines() {
 function runChart(lines, w) {
   const hh = w < 520 ? 360 : 432, x0 = Math.min(...lines.map(l => l.x0)), x1 = Math.max(...lines.map(l => l.x1)), days = Math.round((x1 - x0) / DAYMS);
   let [ylo, yhi] = rng(lines.flatMap(l => l.y.concat(l.yc)).concat([0]), .08); if (yhi - ylo < 1) { ylo = -5; yhi = 5; }      // TK-744: все линии без сделок — ось ±5 $
-  const stepD = days > 200 ? (w < 560 ? 56 : 28) : days > 70 ? (w < 560 ? 28 : 14) : (w < 560 ? 14 : 7), xt = []; for (let t = x0; t <= x1; t += stepD * DAYMS) xt.push(t);
-  const p = plot({id: 'var', w, h: hh, xd: [x0, x1], yd: [ylo, yhi], xt, xf: fday, yf: v => num(v, 0), ylab: 'накопленная прибыль, $', m: {l: 50, r: 46, t: 22, b: 30}});
+  const stepD = days > 500 ? (w < 560 ? 112 : 56) : days > 200 ? (w < 560 ? 56 : 28) : days > 70 ? (w < 560 ? 28 : 14) : (w < 560 ? 14 : 7), xt = []; for (let t = x0; t <= x1; t += stepD * DAYMS) xt.push(t);
+  const yy = new Date(x0).getUTCFullYear() !== new Date(x1 - 1).getUTCFullYear(), xf = yy ? ms => fday(ms) + '.' + String(new Date(ms).getUTCFullYear()).slice(2) : fday;      // TK-942: ось через границу года — с годом
+  const p = plot({id: 'var', w, h: hh, xd: [x0, x1], yd: [ylo, yhi], xt, xf, yf: v => num(v, 0), ylab: 'накопленная прибыль, $', m: {l: 50, r: 46, t: 22, b: 30}});
   const {X, Y} = p;
   p.svg.append(el('text', {x: w, y: 9, 'text-anchor': 'end'}, '% маржи ' + POS.margin + ' $'));      // правая ось — % от стартовой маржи (п. 39)
   ticks(ylo / MARGIN * 100, yhi / MARGIN * 100, 5).forEach(q => p.svg.append(el('text', {x: w - p.m.r + 6, y: Y(q * MARGIN / 100) + 3.5, 'text-anchor': 'start', 'data-pct': q}, num(q, 0, true) + ' %')));
@@ -600,7 +603,7 @@ function runChart(lines, w) {
     vl.setAttribute('x1', xx); vl.setAttribute('x2', xx); vl.setAttribute('visibility', 'visible');
     const live = l => tx >= l.x0 && tx <= l.x1;      // вне окна прогона значения нет
     dots.forEach((d, k) => { d.setAttribute('cx', xx); d.setAttribute('cy', Y(at(lines[k], tx))); d.setAttribute('visibility', live(lines[k]) ? 'visible' : 'hidden'); });
-    tip.innerHTML = `<div class="t">${fdt(tx)} UTC</div>` + lines.map(l => `<div class="r"><span><span style="display:inline-block;width:12px;border-top:${main ? 4 : 3}px solid ${l.col};vertical-align:middle;margin-right:6px"></span>${l.name}</span><span>${live(l) ? money(at(l, tx)) + ' $ · ' + num(at(l, tx) / MARGIN * 100, 1, true) + ' % (без реинвеста ' + money(at(l, tx, l.y)) + ' $)' : '—'}</span></div>`).join('');
+    tip.innerHTML = `<div class="t">${fdt(tx)} UTC${yy ? ' · ' + new Date(tx).getUTCFullYear() : ''}</div>` + lines.map(l => `<div class="r"><span><span style="display:inline-block;width:12px;border-top:${main ? 4 : 3}px solid ${l.col};vertical-align:middle;margin-right:6px"></span>${l.name}</span><span>${live(l) ? money(at(l, tx)) + ' $ · ' + num(at(l, tx) / MARGIN * 100, 1, true) + ' % (без реинвеста ' + money(at(l, tx, l.y)) + ' $)' : '—'}</span></div>`).join('');
     tip.style.display = 'block'; moveTip(ev);
   };
   r.addEventListener('mouseenter', show); r.addEventListener('mousemove', show);

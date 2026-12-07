@@ -1,0 +1,111 @@
+ok runs.json order c5n,c5n-2025,c5n-2025-26
+ok 2026 json = index (337 / 1014.07)
+ok 2025-26 = 2025 + 2026 (n, Σ)
+ok «Сделки»: 1 tab, 337 rows
+ok picker ["База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–07.12","База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–31.12.2025","База + ночь + перегретая · 2,5 % · плечо 5 · 01.01.2025–07.12.2026"]
+ok default selection c5n
+ok 2026 default: n 337 = 337
+ok 2026 default: Σ 1014.07 = 1014.07
+ok 2026 default: compounding 527.65 % = 527.65 %
+ok 2026 default: line ends 1014.07,2638.23
+ok 2026 default: stats «сделок 337 Σ +1014,07 $ (+202,8 % маржи) Шарп 3,43 просадка 120,61 $ перехай 39 сут. прибыльных 202 · +10,35 $ убыточных 135 · −7,97 $ стопов 20 · −765,26 $»
+ok 2026 default: stops Σ -765.26
+ok 2026 default: dd 120.61 gap 39 Sharpe 3.43
+ok 2026 default: no horizontal overflow
+ok 2026 subtitle «) · 01.01–07.12.2026», axis dd.mm
+ok 2026 + 2025 selected (c5n,c5n-2025)
+ok 2025 beside 2026: n 450 = 450
+ok 2025 beside 2026: Σ 346.88 = 346.88
+ok 2025 beside 2026: compounding 55.25 % = 55.25 %
+ok 2025 beside 2026: line ends 346.88,276.27
+ok 2025 beside 2026: stats «База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–31.12.2025 сделок 450 Σ +346,88 $ (+69,4 % маржи) Шарп 0,98 просадка 223,38 $ перехай 100 сут. прибыльных 239 · +10,37 $ убыточных 211 · −10,10 $ стопов 44 · −1643,20 $»
+ok 2025 beside 2026: stops Σ -1643.20
+ok 2025 beside 2026: dd 223.38 gap 100 Sharpe 0.98
+ok 2025 beside 2026: no horizontal overflow
+ok 2026 beside 2025: n 337 = 337
+ok 2026 beside 2025: Σ 1014.07 = 1014.07
+ok 2026 beside 2025: compounding 527.65 % = 527.65 %
+ok 2026 beside 2025: line ends 1014.07,2638.23
+ok 2026 beside 2025: stats «База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–07.12 сделок 337 Σ +1014,07 $ (+202,8 % маржи) Шарп 3,43 просадка 120,61 $ перехай 39 сут. прибыльных 202 · +10,35 $ убыточных 135 · −7,97 $ стопов 20 · −765,26 $»
+ok 2026 beside 2025: stops Σ -765.26
+ok 2026 beside 2025: dd 120.61 gap 39 Sharpe 3.43
+ok 2026 beside 2025: no horizontal overflow
+ok both: subtitle « · 01.01.2025–07.12.2026», axis 01.01.25,23.04.25,13.08.25…
+ok 2025 alone (c5n-2025)
+ok 2025 whole year: n 450 = 450
+ok 2025 whole year: Σ 346.88 = 346.88
+ok 2025 whole year: compounding 55.25 % = 55.25 %
+ok 2025 whole year: line ends 346.88,276.27
+ok 2025 whole year: stats «сделок 450 Σ +346,88 $ (+69,4 % маржи) Шарп 0,98 просадка 223,38 $ перехай 100 сут. прибыльных 239 · +10,37 $ убыточных 211 · −10,10 $ стопов 44 · −1643,20 $»
+ok 2025 whole year: stops Σ -1643.20
+ok 2025 whole year: dd 223.38 gap 100 Sharpe 0.98
+ok 2025 whole year: no horizontal overflow
+ok 2025 subtitle «· 01.01–31.12.2025», hash #equity/c5n-2025
+ok 2025 = TK-928 K5N base 450 / +346,88 (450 / 346.88)
+ok 2025 November: n 61 = 61
+ok 2025 November: Σ -52.68 = -52.68
+ok 2025 November: compounding -14.60 % = -14.60 %
+ok 2025 November: line ends -52.68,-73.01
+ok 2025 November: stats «сделок 61 Σ −52,68 $ (−10,5 % маржи) Шарп −1,12 просадка 223,38 $ перехай 13 сут. прибыльных 31 · +12,59 $ убыточных 30 · −14,77 $ стопов 10 · −381,11 $»
+ok 2025 November: stops Σ -381.11
+ok 2025 November: dd 223.38 gap 13 Sharpe -1.12
+ok 2025 November: no horizontal overflow
+ok date inputs 2025
+ok 2025-26 alone (c5n-2025-26)
+ok 2025-26 whole: n 787 = 787
+ok 2025-26 whole: Σ 1360.96 = 1360.96
+ok 2025-26 whole: compounding 874.45 % = 874.45 %
+ok 2025-26 whole: line ends 1360.96,4372.23
+ok 2025-26 whole: stats «сделок 787 Σ +1360,96 $ (+272,2 % маржи) Шарп 2,09 просадка 223,38 $ перехай 100 сут. прибыльных 441 · +10,36 $ убыточных 346 · −9,27 $ стопов 64 · −2408,46 $»
+ok 2025-26 whole: stops Σ -2408.46
+ok 2025-26 whole: dd 223.38 gap 100 Sharpe 2.09
+ok 2025-26 whole: no horizontal overflow
+ok 2025-26 subtitle, axis with years
+ok 2025-26 March (both years): n 57 = 57
+ok 2025-26 March (both years): Σ 192.14 = 192.14
+ok 2025-26 March (both years): compounding 44.31 % = 44.31 %
+ok 2025-26 March (both years): line ends 192.14,221.53
+ok 2025-26 March (both years): stats «сделок 57 Σ +192,14 $ (+38,4 % маржи) Шарп 5,02 просадка 31,76 $ перехай 13 сут. прибыльных 30 · +10,71 $ убыточных 27 · −4,79 $ стопов 2 · −64,82 $»
+ok 2025-26 March (both years): stops Σ -64.82
+ok 2025-26 March (both years): dd 31.76 gap 13 Sharpe 5.02
+ok 2025-26 March (both years): no horizontal overflow
+ok hash #equity/c5n-2025-26?m=03
+ok date inputs 2025–2026
+ok 2025-26 period 15.11.2025–15.01.2026: n 83 = 83
+ok 2025-26 period 15.11.2025–15.01.2026: Σ 125.45 = 125.45
+ok 2025-26 period 15.11.2025–15.01.2026: compounding 19.71 % = 19.71 %
+ok 2025-26 period 15.11.2025–15.01.2026: line ends 125.45,98.53
+ok 2025-26 period 15.11.2025–15.01.2026: stats «сделок 83 Σ +125,45 $ (+25,1 % маржи) Шарп 1,61 просадка 223,38 $ перехай 59 сут. прибыльных 47 · +12,06 $ убыточных 36 · −12,27 $ стопов 11 · −385,59 $»
+ok 2025-26 period 15.11.2025–15.01.2026: stops Σ -385.59
+ok 2025-26 period 15.11.2025–15.01.2026: dd 223.38 gap 59 Sharpe 1.61
+ok 2025-26 period 15.11.2025–15.01.2026: no horizontal overflow
+ok subtitle « 15.11.2025–15.01.2026»
+ok link 2025-26 period: n 83 = 83
+ok link 2025-26 period: Σ 125.45 = 125.45
+ok link 2025-26 period: compounding 19.71 % = 19.71 %
+ok link 2025-26 period: line ends 125.45,98.53
+ok link 2025-26 period: stats «сделок 83 Σ +125,45 $ (+25,1 % маржи) Шарп 1,61 просадка 223,38 $ перехай 59 сут. прибыльных 47 · +12,06 $ убыточных 36 · −12,27 $ стопов 11 · −385,59 $»
+ok link 2025-26 period: stops Σ -385.59
+ok link 2025-26 period: dd 223.38 gap 59 Sharpe 1.61
+ok link 2025-26 period: no horizontal overflow
+ok link 2025: n 450 = 450
+ok link 2025: Σ 346.88 = 346.88
+ok link 2025: compounding 55.25 % = 55.25 %
+ok link 2025: line ends 346.88,276.27
+ok link 2025: stats «сделок 450 Σ +346,88 $ (+69,4 % маржи) Шарп 0,98 просадка 223,38 $ перехай 100 сут. прибыльных 239 · +10,37 $ убыточных 211 · −10,10 $ стопов 44 · −1643,20 $»
+ok link 2025: stops Σ -1643.20
+ok link 2025: dd 223.38 gap 100 Sharpe 0.98
+ok link 2025: no horizontal overflow
+ok link 2026 ?m=03,04: n 56 = 56
+ok link 2026 ?m=03,04: Σ 138.96 = 138.96
+ok link 2026 ?m=03,04: compounding 28.58 % = 28.58 %
+ok link 2026 ?m=03,04: line ends 138.96,142.92
+ok link 2026 ?m=03,04: stats «сделок 56 Σ +138,96 $ (+27,8 % маржи) Шарп 2,91 просадка 39,49 $ перехай 15 сут. прибыльных 34 · +9,16 $ убыточных 22 · −7,83 $ стопов 4 · −129,42 $»
+ok link 2026 ?m=03,04: stops Σ -129.42
+ok link 2026 ?m=03,04: dd 39.49 gap 15 Sharpe 2.91
+ok link 2026 ?m=03,04: no horizontal overflow
+ok no JS errors / failed requests ()
+STATS 2025: n 450 Σ 346.88 comp 55.3 % dd 223.38 new highs 28 longest 100 stops 44 -1643.20 small 167 wins 239 Sharpe 0.98
+STATS 2026: n 337 Σ 1014.07 comp 527.6 % dd 120.61 new highs 69 longest 39 stops 20 -765.26 small 115 wins 202 Sharpe 3.43
+STATS 2025-26: n 787 Σ 1360.96 comp 874.4 % dd 223.38 new highs 93 longest 100 stops 64 -2408.46 small 282 wins 441 Sharpe 2.09
+107 / 107 ok, 0 fail
