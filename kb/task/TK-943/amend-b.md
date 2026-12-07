@@ -1,0 +1,8 @@
+## TK-943 amendment B — mechanism fixes of the meta-label filter after the prereg B table (written after that table, before any fix is counted)
+
+**Why the prereg B failed (cause, п. 43).** 0 of 12 looks pass. The purged CV inside the training year chose the smallest tree counts (50–100): CV AUC 0,42–0,59, test AUC 0,43–0,56 — the model found no stable pre-entry pattern. 371 features for 251 / 320 rows with 31 / 19 stops (B1) is far too many dimensions for the positives of one year (TK-938 saw the same: L1 weights flip between years); the skipped sets are dominated by wins (B1 2025 → 2026 k 10: 19 wins +341 $ cut vs 1 stop). The closest miss: B1 2026 → 2025 k 10 skips 19 trades with 3 stops (−170 $), V +124 $ (93rd pct, p95 +135 $).
+
+**Fixes (labelled post-hoc, same LightGBM settings, same k, same pass rule per test year):**
+- **F1 compact features:** only the 26 TK-938 numbers (incl. TK-940 W, D, B, SB, C) + context (entry distance ÷ N, N, hour sin / cos, coin heat) + D ÷ N — 32 features; train one year → test the other. 2 labels × 3 k × 2 directions = 12 looks.
+- **F2 pooled purged CV:** both years in ONE purged walk-forward CV (17 month folds, 1-day embargo on each side): every trade is predicted by a model that never saw its month ± 1 day (López's purged CV, more stops per model: ≈ 47 of 50 instead of 19 / 31). Threshold = the (1 − k) quantile of all out-of-fold predictions; pass per year as the prereg (V > 0 and ≥ 95th pct of 2 000 random skips of that year); «both years» = the year rule in 2025 AND 2026. Feature sets: full (371) and compact (F1). 2 labels × 3 k × 2 sets = 12 looks.
+- Trial counter: 18 prereg + 24 = 42 looks.

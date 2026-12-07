@@ -1,0 +1,26 @@
+| # | set | label | k % | 2025 skipped (test) | 2026 skipped (test) | pass 2025 / 2026 |
+|---|---|---|---|---|---|---|
+| 1 | F2 pooled purged CV, 371 features | B2 loss | 10 | 32: stops 3 (-100) · small 17 (-51) · wins 12 (+85) → V +67 $ (pct 77) | 26: stops 3 (-98) · small 14 (-48) · wins 9 (+91) → V +55 $ (pct 97) | no / yes |
+| 2 | F2 pooled purged CV, 371 features | B2 loss | 5 | 14: stops 2 (-68) · small 8 (-18) · wins 4 (+39) → V +47 $ (pct 78) | 15: stops 3 (-98) · small 7 (-21) · wins 5 (+81) → V +38 $ (pct 92) | no / no |
+| 3 | F2 pooled purged CV, 371 features | B2 loss | 20 | 62: stops 7 (-335) · small 26 (-76) · wins 29 (+309) → V +102 $ (pct 82) | 53: stops 4 (-131) · small 28 (-72) · wins 21 (+222) → V -20 $ (pct 92) | no / no |
+| 4 | F1 compact (32 features, cross-year) | B1 stop | 5 | 21: stops 3 (-171) · small 6 (-19) · wins 12 (+155) → V +35 $ (pct 70) | 16: stops 2 (-64) · small 3 (-4) · wins 11 (+98) → V -30 $ (pct 63) | no / no |
+| 5 | prereg (371 features, train one year → test other) | B2 loss | 5 | 20: stops 2 (-64) · small 8 (-21) · wins 10 (+73) → V +12 $ (pct 59) | 13: stops 1 (-32) · small 5 (-15) · wins 7 (+90) → V -43 $ (pct 48) | no / no |
+| 6 | F1 compact (32 features, cross-year) | B1 stop | 10 | 37: stops 4 (-201) · small 11 (-29) · wins 22 (+274) → V -44 $ (pct 41) | 37: stops 4 (-130) · small 12 (-21) · wins 21 (+148) → V +4 $ (pct 90) | no / no |
+| 7 | F2 pooled purged CV, compact | B1 stop | 5 | 10: stops 1 (-33) · small 3 (-17) · wins 6 (+27) → V +23 $ (pct 69) | 19: stops 2 (-65) · small 7 (-18) · wins 10 (+138) → V -55 $ (pct 53) | no / no |
+| 8 | prereg (371 features, train one year → test other) | B1 stop | 5 | 6: stops 0 (+0) · small 3 (-2) · wins 3 (+13) → V -11 $ (pct 44) | 10: stops 0 (+0) · small 2 (-7) · wins 8 (+98) → V -91 $ (pct 10) | no / no |
+| 9 | F2 pooled purged CV, compact | B1 stop | 10 | 30: stops 2 (-64) · small 11 (-51) · wins 17 (+197) → V -81 $ (pct 24) | 28: stops 3 (-97) · small 10 (-23) · wins 15 (+219) → V -99 $ (pct 45) | no / no |
+| 10 | F2 pooled purged CV, 371 features | B1 stop | 5 | 11: stops 1 (-29) · small 5 (-13) · wins 5 (+29) → V +13 $ (pct 62) | 18: stops 0 (+0) · small 9 (-30) · wins 9 (+131) → V -101 $ (pct 24) | no / no |
+| 11 | F2 pooled purged CV, compact | B2 loss | 5 | 17: stops 0 (+0) · small 7 (-24) · wins 10 (+117) → V -93 $ (pct 12) | 12: stops 1 (-33) · small 5 (-13) · wins 6 (+156) → V -110 $ (pct 8) | no / no |
+| 12 | F2 pooled purged CV, compact | B1 stop | 20 | 62: stops 8 (-357) · small 16 (-62) · wins 38 (+427) → V -9 $ (pct 56) | 53: stops 5 (-162) · small 22 (-54) · wins 26 (+333) → V -118 $ (pct 68) | no / no |
+| 13 | F1 compact (32 features, cross-year) | B2 loss | 20 | 65: stops 6 (-193) · small 26 (-69) · wins 33 (+396) → V -133 $ (pct 23) | 65: stops 6 (-191) · small 20 (-58) · wins 39 (+377) → V -128 $ (pct 75) | no / no |
+| 14 | F2 pooled purged CV, compact | B2 loss | 10 | 25: stops 0 (+0) · small 12 (-33) · wins 13 (+176) → V -143 $ (pct 8) | 33: stops 4 (-129) · small 13 (-31) · wins 16 (+261) → V -100 $ (pct 52) | no / no |
+| 15 | F1 compact (32 features, cross-year) | B2 loss | 5 | 21: stops 0 (+0) · small 7 (-23) · wins 14 (+168) → V -145 $ (pct 6) | 11: stops 1 (-32) · small 4 (-14) · wins 6 (+27) → V +20 $ (pct 85) | no / no |
+| 16 | F1 compact (32 features, cross-year) | B2 loss | 10 | 44: stops 3 (-96) · small 16 (-40) · wins 25 (+313) → V -177 $ (pct 8) | 30: stops 1 (-32) · small 10 (-28) · wins 19 (+116) → V -55 $ (pct 68) | no / no |
+| 17 | prereg (371 features, train one year → test other) | B2 loss | 10 | 43: stops 4 (-132) · small 14 (-35) · wins 25 (+353) → V -186 $ (pct 8) | 26: stops 3 (-97) · small 9 (-27) · wins 14 (+152) → V -29 $ (pct 75) | no / no |
+| 18 | F2 pooled purged CV, compact | B2 loss | 20 | 57: stops 6 (-194) · small 22 (-66) · wins 29 (+303) → V -43 $ (pct 47) | 58: stops 4 (-129) · small 23 (-59) · wins 31 (+375) → V -187 $ (pct 47) | no / no |
+| 19 | prereg (371 features, train one year → test other) | B2 loss | 20 | 79: stops 10 (-324) · small 21 (-61) · wins 48 (+589) → V -204 $ (pct 14) | 54: stops 4 (-130) · small 21 (-49) · wins 29 (+337) → V -157 $ (pct 54) | no / no |
+| 20 | F2 pooled purged CV, 371 features | B1 stop | 10 | 22: stops 1 (-29) · small 7 (-15) · wins 14 (+192) → V -148 $ (pct 6) | 36: stops 1 (-33) · small 15 (-48) · wins 20 (+313) → V -233 $ (pct 9) | no / no |
+| 21 | prereg (371 features, train one year → test other) | B1 stop | 10 | 19: stops 3 (-170) · small 9 (-15) · wins 7 (+61) → V +124 $ (pct 93) | 30: stops 1 (-33) · small 10 (-23) · wins 19 (+341) → V -285 $ (pct 1) | no / no |
+| 22 | F1 compact (32 features, cross-year) | B1 stop | 20 | 84: stops 11 (-461) · small 26 (-59) · wins 47 (+530) → V -10 $ (pct 60) | 72: stops 5 (-163) · small 22 (-50) · wins 45 (+512) → V -299 $ (pct 26) | no / no |
+| 23 | F2 pooled purged CV, 371 features | B1 stop | 20 | 44: stops 5 (-231) · small 14 (-39) · wins 25 (+399) → V -129 $ (pct 18) | 71: stops 5 (-164) · small 26 (-83) · wins 40 (+574) → V -326 $ (pct 19) | no / no |
+| 24 | prereg (371 features, train one year → test other) | B1 stop | 20 | 51: stops 7 (-296) · small 16 (-26) · wins 28 (+233) → V +89 $ (pct 81) | 59: stops 2 (-65) · small 22 (-48) · wins 35 (+515) → V -402 $ (pct 2) | no / no |
