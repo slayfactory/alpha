@@ -9,6 +9,11 @@ checkpoint snapshot, a missing hour, a keyframe). No «leave» rows: a level tha
 copy; a level is emitted when it changes inside the view or enters the view with a value the copy does not hold. Invariant: every
 copy level inside the current view equals the book, every stale level lies outside it (bids below lo, asks above hi), so the copy's
 best bid / ask are the book's and `trim()` of the copy by its own mid is exactly the view (validate955.py checks it against tk930/l2).
+
+A chain break (gap) restarts the book (clear + reset row), as a new replay start: CHFT hour files carry no snapshots, the book is
+«warm», and a deletion lost in a gap leaves a phantom level for ever (sample STBL 25.09: a bid 2,4 % above the ask for hours after the
+17:34 break, the mid and the view wrong). The TK-930 coverage rule already marks 30 min after a break unverified. `crossed` counts the
+messages after which best bid >= best ask (a quality flag; 0 expected).
 """
 import numpy as np
 import pyarrow as pa
@@ -50,7 +55,9 @@ def messages(d):
 
 
 class IntBook:
-    def __init__(self, view_pm=VIEW_PM):
+    def __init__(self, view_pm=VIEW_PM, restart_on_gap=True):
+        self.restart_on_gap = restart_on_gap
+        self.crossed = 0
         self.b, self.a = {}, {}
         self.bb = self.ba = None
         self.g = 0  # gcd of every price seen (the price step in 1e-8 units)
@@ -105,6 +112,8 @@ class IntBook:
             if u != self.cur_u or self.in_snap:
                 if self.last_u is not None and pu == pu and pu != self.last_u and not (self.after_snap and pu < self.last_u <= u):
                     self.gaps.append(t)
+                    if self.restart_on_gap:
+                        self.clear(t)
                 self.after_snap = False
             self.in_snap, self.cur_u = False, u
         self.last_u = u
@@ -129,6 +138,8 @@ class IntBook:
                     a[p] = q
                     if self.ba is None or p < self.ba:
                         self.ba = p
+        if self.bb is not None and self.ba is not None and self.bb >= self.ba:
+            self.crossed += 1
         self.view(t, cb, ca, full)
 
     def bounds(self):

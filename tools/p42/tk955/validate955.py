@@ -4,7 +4,8 @@
   python3 validate955.py full <tk955 out> <rawdir> <sym> <YYYY-MM-DD-HH> [...]   — against tk930/l2 on the kept raw hours
   python3 validate955.py old  <tk955 out> <out csv> [old run dir:kind ...]         — against the TK-930 / TK-943 ±60 s windows
 
-full: tk930/l2.Book (floats, independent code) replays the raw orderbook hours from the file's replay start (meta seg0); at EVERY
+full: tk930/l2.Book (floats, independent code; a fresh Book at every chain break — RefBook) replays the raw orderbook hours from the
+      file's replay start (meta seg0); at EVERY
       distinct event time T of the hour the stored view (rows with t < T) is compared with l2's book after rows with t < T:
       best bid, best ask, Σ size and Σ $ of bids >= (1 − 1,5 %)·mid and of asks <= (1 + 1,5 %)·mid, and the level sets themselves.
 old:  per old window, every 1 s in [t − 60 s, t + 60 s]: the old file's book (its ±3 % of L) vs the new view, both cut to ±1,5 % of
@@ -40,6 +41,58 @@ def view_int(b, a, kb, ka):
     return bb, ba, {p: q for p, q in b.items() if p >= lo}, {p: q for p, q in a.items() if p <= hi}
 
 
+def gap_pieces(ds):
+    """l2.load dicts in file order -> [(restart, piece)]: cut before every chain-break message (the IntBook / tk930 l2 chain rule)."""
+    out, last_u, cur_u, in_snap, after_snap = [], None, None, False, False
+    for d in ds:
+        u, pu, sn = d["u"], d["pu"], d["snap"]
+        if not len(u):
+            continue
+        ch = np.ones(len(u), bool)
+        ch[1:] = (u[1:] != u[:-1]) | (sn[1:] != sn[:-1])
+        cuts = []
+        for i in np.flatnonzero(ch).tolist():
+            if sn[i]:
+                if not in_snap or u[i] != cur_u:
+                    after_snap = True
+                in_snap, cur_u = True, u[i]
+            else:
+                if u[i] != cur_u or in_snap:
+                    if last_u is not None and pu[i] == pu[i] and pu[i] != last_u and not (after_snap and pu[i] < last_u <= u[i]):
+                        cuts.append(i)
+                    after_snap = False
+                in_snap, cur_u = False, u[i]
+            last_u = u[i]
+        b = [0] + cuts + [len(u)]
+        for j in range(len(b) - 1):
+            if b[j + 1] > b[j]:
+                out.append((j > 0, {k: v[b[j]: b[j + 1]] for k, v in d.items() if not k.startswith("_")}))
+    return out
+
+
+class RefBook:
+    """tk930/l2.Book over gap pieces, restarted (a fresh Book) at every chain break; run(T) applies every row with t < T."""
+
+    def __init__(self, ds):
+        self.p, self.j, self.bk, self.gaps = gap_pieces(ds), 0, l2.Book(), []
+
+    def run(self, T):
+        while self.j < len(self.p):
+            restart, d = self.p[self.j]
+            if d["t"][0] >= T:
+                break
+            if restart and not d.get("_started"):
+                self.bk = l2.Book()
+                self.gaps.append(int(d["t"][0]))
+            d["_started"] = True
+            self.bk.run(d, until=T)
+            if d["t"][-1] < T:
+                self.j += 1
+            else:
+                break
+        return self.bk
+
+
 def full(out, raw, sym, *hours):
     kb, ka = 1000 - R.VIEW_PM, 1000 + R.VIEW_PM
     tot = collections.Counter()
@@ -47,21 +100,19 @@ def full(out, raw, sym, *hours):
         meta, c = pack955.read(f"{out}/h/{sym}/{hn}.tk955")
         h, seg0, g = meta["h"], meta["seg0"], meta["g"]
         cons = R.ViewReplay(c["bt"], c["bk"].astype(np.int64), c["bp"] * g, c["bq"])
-        bk = l2.Book()
-        for hh in range(seg0 // H * H, h, H):  # warm-up hours (from the same replay start)
+        ds = []
+        for hh in range(seg0 // H * H, h + H, H):  # warm-up hours (from the same replay start) and the hour itself
             d = l2.load(f"{raw}/{sym}/{window_name(hh)}-orderbook.pq")
             if hh == seg0 // H * H:
                 m = d["t"] >= seg0
                 d = {k: v[m] for k, v in d.items()}
-            bk.run(d)
-        d = l2.load(f"{raw}/{sym}/{hn}-orderbook.pq")
-        if h == seg0 // H * H:
-            m = d["t"] >= seg0
-            d = {k: v[m] for k, v in d.items()}
-        times = sorted(set(d["t"].tolist())) + [h + H]
+            ds.append(d)
+        ref = RefBook(ds)
+        ref.run(h)
+        times = sorted(set(ds[-1]["t"].tolist())) + [h + H]
         n = collections.Counter()
         for T in times:
-            bk.run(d, until=T)
+            bk = ref.run(T)
             vb, va = R.trim(*cons.apply(T))
             ref = view_int({int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.b.items()},
                            {int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.a.items()}, kb, ka)

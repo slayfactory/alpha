@@ -82,7 +82,7 @@ def l2_view(bk):
 @pytest.mark.parametrize("drift", [0.0, 0.03])
 def test_view_equals_full_l2_after_every_message(drift):
     ob = book_hours(2, gap_at=T0 + 20 * 60_000, snap_at=T0 + H + 10 * 60_000, drift=drift)
-    ib, ref = R.IntBook(), l2.Book()
+    ib = R.IntBook()
     rows = []
     for h in sorted(ob):
         d, di = ob[h], to_int(ob[h])
@@ -95,17 +95,18 @@ def test_view_equals_full_l2_after_every_message(drift):
         rows += ib.out
         ib.out = []
     cons = R.ViewReplay(*(np.array(c) for c in zip(*rows)))
+    ref = V.RefBook([ob[h] for h in sorted(ob)])
     n = 0
     for h in sorted(ob):
         for T in sorted(set(ob[h]["t"].tolist())) + [h + H]:
-            ref.run(ob[h], until=T)
             vb, va = R.trim(*cons.apply(T))
-            r = l2_view(ref)
-            if r is None:  # one side still empty (the replay start): no mid, nothing to compare
+            r = l2_view(ref.run(T))
+            if r is None:  # one side still empty (the replay start, the restart after the break): no mid, nothing to compare
                 continue
             assert (max(vb), min(va), vb, va) == r, T
             n += 1
-    assert n > 10_000 and ib.gaps == ref.gaps == [T0 + 20 * 60_000] and ib.snaps == ref.snaps
+    assert n > 10_000 and ib.gaps == ref.gaps == [T0 + 20 * 60_000] and ib.snaps == ref.bk.snaps
+    assert any(r[1] == 2 and r[0] == T0 + 20 * 60_000 for r in rows)  # the break restarts the book (a reset row)
     if drift:  # the view really moves: levels enter (no leave rows: stale levels stay in the copy, trim() drops them)
         stale = sum(1 for p in cons.b if p < min(vb)) + sum(1 for p in cons.a if p > max(va))
         assert stale > 0

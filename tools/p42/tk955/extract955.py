@@ -256,6 +256,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
     files = {}
     cur = None
 
+    crossed0 = [0]
+
     def finalize(h):
         rows = bk.out
         bt = np.array([r[0] for r in rows], np.int64)
@@ -271,12 +273,13 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         if lq is not None:
             cols.update({"l" + k_: v for k_, v in lq.items()})
         meta = dict(sym=sym, hour=hname(h), h=h, seg0=seg0, g=g, px=R.PX, qx=R.QX, view_pm=R.VIEW_PM, ob_missing=paths[(h, "orderbook")] is None,
-                    tr_missing=tr is None, liq_absent=lq is None, gaps=[x for x in bk.gaps if h <= x < h + H], snaps=[x for x in bk.snaps if h <= x < h + H],
+                    tr_missing=tr is None, liq_absent=lq is None, gaps=[x for x in bk.gaps if h <= x < h + H], snaps=[x for x in bk.snaps if h <= x < h + H], crossed_msgs=bk.crossed - crossed0[0],
                     zero_dropped=int(len(ZT.get(h, []))), dup_dropped=int(len(DT.get(h, []))))
         os.makedirs(f"{OUT}/h/{sym}", exist_ok=True)
         p = f"{OUT}/h/{sym}/{hname(h)}.tk955"
         files[h] = dict(name=f"{sym}/{hname(h)}.tk955", bytes=pack955.write(p, cols, meta=meta, level=LEVEL, enc=pack955.ENC),
-                        rows=len(bt), trades=0 if tr is None else len(tr["t"]))
+                        rows=len(bt), trades=0 if tr is None else len(tr["t"]), crossed=bk.crossed - crossed0[0])
+        crossed0[0] = bk.crossed
 
     def stop(x, i):
         s = ss[i]
@@ -336,6 +339,7 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         m["t_in"] = s["anchor"]
         m["files"] = [files[h]["name"] for h in hs if h in files]
         m["bytes"] = sum(files[h]["bytes"] for h in hs if h in files)
+        m["crossed_msgs_hours"] = sum(files[h]["crossed"] for h in hs if h in files)
         cov = s["cov"]
         ob_miss = [hname(h) for h, _ in holes if h in hs]
         tr_miss = [hname(h) for h in hs if h not in TR]
