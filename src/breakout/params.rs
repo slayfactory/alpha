@@ -383,6 +383,26 @@ pub struct ExitCfg {
     pub lqe_pm: i64,
     /// TK-936 (`lqf`): the share of the early part, % of the stake (1…90); the ladder takes the rest by `lqw`.
     pub lqf_pct: i64,
+    /// TK-951 (`xe`, owner 07.12 «тут попробуй еще по частичному снятию, динамике снятия или ускорению снятия»): the external entry time — cell `xe` of the file `P42_XE`
+    /// (`cell,sym,sig_ms,t_ms`, epoch ms). A setup with a row enters the whole stake at market at `t_ms + lat` (fill — the worse of the last entry-side print and the last print
+    /// within 1 s, `tick::xe::fill`) with its own exits from its own fill; the base first lot at the signal is only the anchor (the setup lives until its exit): an order arriving before
+    /// the anchor's entry or at / after its exit — no trade. No row — no trade. 0 — off.
+    pub xe: u16,
+    /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
+    /// (the earlier exits stand). No row — the trade as before. 0 — off.
+    pub xx: u16,
+    /// TK-953 (`x2`, coordinator's add-on idea after TK-951: keep the base entry, put the second part at the fire): lot 2 at an external time — cell `x2` of the file `P42_XE`.
+    /// The order arrives at `t_ms + lat` while lot 1 is open (not before its entry, before its exit), fill by `x2q`, lot 2's own exits from its own fill (as the base lot 2).
+    /// Mode `x2m`. 0 — off.
+    pub x2: u16,
+    /// TK-953 (`x2m`): 0 — lot 2 only at the row (no row → no lot 2; the `e2` limit is not placed); 1 — the row replaces the `e2` limit, no row → the limit as before (look-ahead:
+    /// whether a row comes is known later); 2 — the first of the `e2` limit and the row (causal); 3 — add-on: lots 1, 2 as before + an extra lot of `x2f` % of lot 1 at the row.
+    pub x2m: u8,
+    /// TK-953 (`x2f`): the add-on lot size, % of lot 1 (1…200); only `x2m = 3`.
+    pub x2f: i64,
+    /// TK-953 (`x2q`): the fill of the external order — 0: the first entry-side print at or after the arrival within 1 s, else the last entry-side print within 1 s before
+    /// (fixes the stale last-print fill of TK-951); 1 — the TK-951 `xe` rule (the worse of the last entry-side print and the last print within 1 s before the arrival).
+    pub x2q: u8,
     /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
     /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
     pub l2s_pm: i64,
@@ -1016,6 +1036,12 @@ impl Params {
                 lqw: 0,
                 lqe_pm: 0,
                 lqf_pct: 0,
+                xe: 0,
+                xx: 0,
+                x2: 0,
+                x2m: 0,
+                x2f: 0,
+                x2q: 0,
                 l2s_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
@@ -1284,6 +1310,12 @@ impl Params {
             "lqw" => self.exit.lqw = u8v()?,
             "lqe" => self.exit.lqe_pm = pm(f),
             "lqf" => self.exit.lqf_pct = f.round() as i64,
+            "xe" => self.exit.xe = u16::try_from(u()?).context("xe ≤ 65535")?,
+            "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
+            "x2" => self.exit.x2 = u16::try_from(u()?).context("x2 ≤ 65535")?,
+            "x2m" => self.exit.x2m = u8v()?,
+            "x2f" => self.exit.x2f = f.round() as i64,
+            "x2q" => self.exit.x2q = u8v()?,
             "l2s" => self.exit.l2s_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
@@ -1919,6 +1951,54 @@ impl Params {
             {
                 bail!("lqe и lqf — вместе: 0 < lqe ≤ e, lqf 1…90 %");
             }
+        }
+        // TK-951 (`xe`): the external entry time — one lot (the whole stake), the base first lot is only the anchor
+        if e.xe > 0 {
+            if other
+                || e.split()
+                || e.lq > 0
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || e.e2x_bp != 0
+                || e.s2
+                || s.pl != 0
+                || e.l2s_pm != 0
+                || e.rt_d1
+                || e.xx > 0
+            {
+                bail!("xe несовместим с e2, e2t, e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xx");
+            }
+            if !e.tape_entry() || s.ev != 0 {
+                bail!("xe требует ew > 0 и ev = 0");
+            }
+        }
+        // TK-953 (`x2`): lot 2 / an add-on lot at an external time — on top of the plain `e2` second entry
+        if e.x2 > 0 {
+            if other
+                || !e.split()
+                || e.lq > 0
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || e.e2x_bp != 0
+                || e.s2
+                || s.pl != 0
+                || e.l2s_pm != 0
+                || e.rt_d1
+                || e.xe > 0
+            {
+                bail!("x2 требует e2 > 0 или e2t > 0; несовместим с e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xe");
+            }
+            if !e.tape_entry() || s.ev != 0 {
+                bail!("x2 требует ew > 0 и ev = 0");
+            }
+            if e.x2m > 3 || e.x2q > 1 {
+                bail!("x2m ∈ 0…3, x2q ∈ 0…1");
+            }
+            if (e.x2m == 3) != (e.x2f > 0) || e.x2f > 200 {
+                bail!("x2f 1…200 — только и обязательно при x2m = 3");
+            }
+        } else if e.x2m != 0 || e.x2f != 0 || e.x2q != 0 {
+            bail!("x2m, x2f, x2q требуют x2 > 0");
         }
         // TK-893 (`l2s`): the lot-2-only tighter stop of the position's two lots — a plain `e2` second entry, the stop of each lot from its own entry price
         if e.l2s_pm < 0 {

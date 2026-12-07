@@ -312,6 +312,20 @@ pub const BLOCKS: &[Block] = &[
             ("lqf", Int),
         ],
     },
+    // TK-951: the external entry / exit times (file `P42_XE`)
+    Block {
+        kind: "ext_times",
+        layer: Layer::Act,
+        inp: &["levels", "entry"],
+        keys: &[("xe", Int), ("xx", Int)],
+    },
+    // TK-953: lot 2 / an add-on lot at an external time (file `P42_XE`)
+    Block {
+        kind: "ext_lot2",
+        layer: Layer::Act,
+        inp: &["levels", "entry"],
+        keys: &[("x2", Int), ("x2m", Int), ("x2f", Int), ("x2q", Int)],
+    },
     // TK-893: the lot-2-only tighter stop of both lots
     Block {
         kind: "lot2_stop",
@@ -582,6 +596,12 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "lqw" => int(x.lqw.into()),
         "lqe" => milli(x.lqe_pm),
         "lqf" => int(x.lqf_pct),
+        "xe" => int(x.xe.into()),
+        "xx" => int(x.xx.into()),
+        "x2" => int(x.x2.into()),
+        "x2m" => int(x.x2m.into()),
+        "x2f" => int(x.x2f),
+        "x2q" => int(x.x2q.into()),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),

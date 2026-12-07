@@ -45,7 +45,21 @@ def landed(env):
     if not br or not path:
         return False
     r = subprocess.run(["git", "-C", path, "tag", "-l", "archive/" + br], capture_output=True, text=True, encoding="utf-8")
-    return r.returncode == 0 and bool(r.stdout.strip())
+    if r.returncode == 0 and r.stdout.strip():
+        return True
+    # 07.12: TK-953 finished (card status done, waiting for its critic) was restarted before the merge
+    r = subprocess.run(["git", "-C", path, "diff", "--name-only", "master...HEAD", "--", "kb/task/"],
+                       capture_output=True, text=True, encoding="utf-8")
+    for f in r.stdout.split() if r.returncode == 0 else []:
+        if f.count("/") == 2 and f.endswith(".md"):
+            try:
+                with open(os.path.join(path, f), encoding="utf-8") as fh:
+                    head = fh.read(600)
+            except OSError:
+                continue
+            if "\nstatus: done" in head:
+                return True
+    return False
 
 
 def main():

@@ -107,6 +107,13 @@ pub struct TickResult {
     pub lq_none: u64,
     /// TK-936 (`lq`): ladder setups planned without the deepest pivot (`TSig::deep` = 0: external entries, a sweep case) — the stop-entry falls back to the level; `lq_deep_unknown` in meta.json.
     pub lq_deep0: u64,
+    /// TK-951 (`xe`): signals that passed the portfolio — no row of the cell / the order would arrive before the base entry / at or after the anchor's exit / no print to fill / entered.
+    pub xe: [u64; 5],
+    /// TK-951 (`xx`): traded setups with / without a row of the exit cell.
+    pub xx: [u64; 2],
+    /// TK-953 (`x2`): lot-2 decisions of traded setups — no row / the order would arrive before lot 1's entry / at or after lot 1's exit / no print / the external fill was taken /
+    /// a line signal (no add-on lot).
+    pub x2: [u64; 6],
 }
 
 impl TickResult {
@@ -130,6 +137,9 @@ impl TickResult {
             rtm: [0; 5],
             lq_none: 0,
             lq_deep0: 0,
+            xe: [0; 5],
+            xx: [0; 2],
+            x2: [0; 6],
         }
     }
 }
@@ -471,6 +481,9 @@ pub fn run_tick_skip(
         rtm: [0; 5],
         lq_none: 0,
         lq_deep0: 0,
+        xe: [0; 5],
+        xx: [0; 2],
+        x2: [0; 6],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -592,6 +605,15 @@ pub fn run_tick_skip(
         } else {
             lc
         };
+        // TK-951 (`xx`): the external exit moment of the setup — for every lot of the position
+        let lc = if ex.xx > 0 {
+            LevelCtx {
+                xd_ms: super::xe::at(ex.xx, &sym.name, sg.ms),
+                ..lc
+            }
+        } else {
+            lc
+        };
         // TK-832 (`swb`, PS-1136): the stop price of the born level (frame) — `swb = 1`: `min(H, N) − шаг` (phase 1, `SwTag::stop`), `swb = 2`: the R2 stop `s` from `E`; for all lots of the position
         let sw_stop = match sg.sw.brk {
             1 => Some(sg.sw.stop),
@@ -622,6 +644,13 @@ pub fn run_tick_skip(
             Vec::new()
         };
         let lot_n = g_sizes.first().copied().unwrap_or(lot_n);
+        // TK-953 (`x2m = 3`): the add-on lot at the external time — `x2f` % of lot 1 (the slot of lot 3; a line signal keeps its e1 lot and gets no add-on)
+        let addon = ex.x2 > 0 && ex.x2m == 3;
+        let lot3_n = if addon && !line {
+            lot_n * ex.x2f / 100
+        } else {
+            lot3_n
+        };
         let mut lad: Vec<LadStep> = Vec::new();
         let mut tr3: Option<TickOut> = None;
         let mut l3_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
@@ -662,6 +691,41 @@ pub fn run_tick_skip(
             };
             match dec {
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
+                EntryDec::Fill { ms, p0 } if ex.xe > 0 => {
+                    // TK-951 (`xe`): the external entry time — the base first lot at the signal is only the anchor (the setup lives until its exit); the whole stake enters
+                    // at market at the row's moment + `lat` with its own exits from its own fill. No row — no trade (the bot watched, no order, no slot).
+                    plan_px = side.s() * p0;
+                    match super::xe::at(ex.xe, &sym.name, sg.ms) {
+                        None => {
+                            res.xe[0] += 1;
+                            None
+                        }
+                        Some(t) => {
+                            let t2 = t + ex.lat_ms;
+                            let anchor = sim_fill_mem(
+                                src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip,
+                                sw_stop,
+                            );
+                            if t2 < ms {
+                                res.xe[1] += 1;
+                                None
+                            } else if t2 >= anchor.exit_ms {
+                                res.xe[2] += 1;
+                                None
+                            } else if let Some(q) = super::xe::fill(src, &sym.name, side, t2) {
+                                res.xe[4] += 1;
+                                lq_lot = Some(NOTIONAL_U);
+                                Some(sim_fill_mem(
+                                    src, &sym.name, t2, q, side, units, ex, lc, NOTIONAL_U,
+                                    entry_slip, sw_stop,
+                                ))
+                            } else {
+                                res.xe[3] += 1;
+                                None
+                            }
+                        }
+                    }
+                }
                 EntryDec::Fill { ms, p0 } if ex.lq > 0 => {
                     // TK-936 (`lq`): the entry ladder — the base first lot at the signal is only the anchor (its exit cancels the orders); the parts enter by their own rules
                     plan_px = side.s() * p0;
@@ -828,6 +892,69 @@ pub fn run_tick_skip(
                                 l
                             }
                         };
+                        // TK-953 (`x2`): the external moment of lot 2 / the add-on lot — the order arrives at the row's `t + lat` while lot 1 is open, its fill by `x2q`
+                        let mut x_add: Option<(i64, i64)> = None;
+                        let l2 = if ex.x2 > 0 {
+                            let row = super::xe::at(ex.x2, &sym.name, sg.ms);
+                            let xf = match row.map(|t| t + ex.lat_ms) {
+                                None => {
+                                    res.x2[0] += 1;
+                                    None
+                                }
+                                Some(t2) if t2 < ms => {
+                                    res.x2[1] += 1;
+                                    None
+                                }
+                                Some(t2) if t2 >= t1.exit_ms => {
+                                    res.x2[2] += 1;
+                                    None
+                                }
+                                Some(t2) => {
+                                    let q = if ex.x2q == 0 {
+                                        super::xe::fill_next(src, &sym.name, side, t2)
+                                    } else {
+                                        super::xe::fill(src, &sym.name, side, t2)
+                                    };
+                                    if q.is_none() {
+                                        res.x2[3] += 1;
+                                    }
+                                    q.map(|q| (t2, q))
+                                }
+                            };
+                            let ext = |(m, q): (i64, i64)| Lot2Dec::Fill {
+                                ms: m,
+                                p0: q,
+                                immediate: false,
+                            };
+                            let l2x = match ex.x2m {
+                                // only at the row: no row / no fill — no lot 2 (the e2 limit is not placed)
+                                0 => xf.map_or(Lot2Dec::Cancel, ext),
+                                // the row replaces the limit; no row — the limit as before (look-ahead: «no row» is known later)
+                                1 if row.is_some() => xf.map_or(Lot2Dec::Cancel, ext),
+                                1 => l2,
+                                // the first of the limit and the row
+                                2 => match (l2, xf) {
+                                    (Lot2Dec::Fill { ms: m2, .. }, Some((m, _))) if m2 <= m => l2,
+                                    (_, Some(f)) => ext(f),
+                                    (l, None) => l,
+                                },
+                                // add-on: lots 1, 2 as before, the extra lot at the row
+                                _ => {
+                                    x_add = xf;
+                                    l2
+                                }
+                            };
+                            if l2x != l2 {
+                                l2_ord = None;
+                            }
+                            if (matches!(l2x, Lot2Dec::Fill { .. }) && l2x != l2) || x_add.is_some()
+                            {
+                                res.x2[4] += 1;
+                            }
+                            l2x
+                        } else {
+                            l2
+                        };
                         // TK-677 (`s2`): the common stop of the position — lot 2 inherits the hard-stop price of lot 1
                         let stop2 = sw_stop.or_else(|| {
                             ex.s2
@@ -886,6 +1013,18 @@ pub fn run_tick_skip(
                             }
                             Lot2Dec::Cancel => res.lot2[2] += 1,
                             Lot2Dec::Reject => res.lot2[3] += 1,
+                        }
+                        // TK-953 (`x2m = 3`): the add-on lot — its own exits from its own fill (the stop as lot 2), the money of lot 3
+                        if let Some((m3, q3)) = x_add {
+                            if line {
+                                res.x2[5] += 1;
+                            } else {
+                                fills[2] = Some((m3, q3, lot3_n, stop2));
+                                tr3 = Some(sim_fill_mem(
+                                    src, &sym.name, m3, q3, side, units, ex, lc2, lot3_n,
+                                    entry_slip, stop2,
+                                ));
+                            }
                         }
                         if line {
                             // TK-773b: e1 — a conditional entry at the zone edge (`e` of the signal), cancelled like e2
@@ -1121,6 +1260,9 @@ pub fn run_tick_skip(
             }
             continue;
         };
+        if ex.xx > 0 {
+            res.xx[usize::from(lc.xd_ms.is_none())] += 1;
+        }
         res.floor[0] += u64::from(tr.floor[0]);
         res.floor[1] += u64::from(tr.floor[1]);
         if pc.reentry == 0 {
@@ -1199,8 +1341,13 @@ pub fn run_tick_skip(
             }
         }
         let net1 = split.then_some(st.gross - st.fees + st.funding);
+        // TK-953 (`x2`): the money of lot 2 and of lot 3 (the add-on) separately
+        let mut x2net = (ex.x2 > 0).then_some([0.0f64; 2]);
         if let Some(t2) = &tr2 {
             let s2 = settle_tick(sym, side, t2, lot2_n, !maker);
+            if let Some(v) = x2net.as_mut() {
+                v[0] = s2.gross - s2.fees + s2.funding;
+            }
             st.gross += s2.gross;
             st.fees += s2.fees;
             st.funding += s2.funding;
@@ -1208,6 +1355,9 @@ pub fn run_tick_skip(
         }
         if let Some(t3) = &tr3 {
             let s3 = settle_tick(sym, side, t3, lot3_n, !maker);
+            if let Some(v) = x2net.as_mut() {
+                v[1] = s3.gross - s3.fees + s3.funding;
+            }
             st.gross += s3.gross;
             st.fees += s3.fees;
             st.funding += s3.funding;
@@ -1286,6 +1436,7 @@ pub fn run_tick_skip(
             att,
             lad,
             lq: lq_rows,
+            x2net,
         });
     }
     res

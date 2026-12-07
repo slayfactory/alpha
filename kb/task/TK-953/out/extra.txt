@@ -1,0 +1,29 @@
+== a100: fixed delay after the base entry, EVERY setup (causal, no fire selection) ==
+2025: fixed-delay a100 over all setups: min -208 median +33 max +194 (40 delays) · fire w2 +346 (beats 40 of 40) · fire pt2 +154 (beats 36 of 40) · base +122
+2026: fixed-delay a100 over all setups: min +963 median +1349 max +1715 (40 delays) · fire w2 +1487 (beats 29 of 40) · fire pt2 +1331 (beats 18 of 40) · base +991
+  null-eat d 352.3 s: 2025 +194 · 2026 +1194
+  null-eat d 0.0 s: 2025 +186 · 2026 +1715
+  null-model d 0.1 s: 2025 +177 · 2026 +1696
+  null-eat d 0.1 s: 2025 +155 · 2026 +1714
+== m0: fixed delay after the base entry, EVERY setup (causal, no fire selection) ==
+2025: fixed-delay m0 over all setups: min -410 median -169 max -8 (40 delays) · fire w2 +144 (beats 40 of 40) · fire pt2 -48 (beats 36 of 40) · base +122
+2026: fixed-delay m0 over all setups: min +605 median +991 max +1356 (40 delays) · fire w2 +1128 (beats 29 of 40) · fire pt2 +972 (beats 18 of 40) · base +991
+  null-eat d 352.3 s: 2025 -8 · 2026 +835
+  null-eat d 0.0 s: 2025 -16 · 2026 +1356
+  null-model d 0.1 s: 2025 -25 · 2026 +1337
+  null-eat d 0.1 s: 2025 -46 · 2026 +1356
+== m2: fixed delay after the base entry, EVERY setup (causal, no fire selection) ==
+2025: fixed-delay m2 over all setups: min -273 median -91 max +147 (40 delays) · fire w2 +126 (beats 38 of 40) · fire pt2 +18 (beats 32 of 40) · base +122
+2026: fixed-delay m2 over all setups: min +970 median +1219 max +1378 (40 delays) · fire w2 +1172 (beats 13 of 40) · fire pt2 +1088 (beats 7 of 40) · base +991
+  null-eat d 352.3 s: 2025 +147 · 2026 +1147
+  null-model d 417.1 s: 2025 +128 · 2026 +1118
+  null-eat d 529.2 s: 2025 +124 · 2026 +993
+  null-eat d 0.1 s: 2025 -46 · 2026 +1378
+  null-eat d 1.0 s: 2025 -143 · 2026 +1373
+  null-model d 0.2 s: 2025 -70 · 2026 +1369
+== lat 200 ms (the whole trade at 200 ms: base too) ==
+c5n lat 200: 2025 +29 · 2026 -62
+m0c3 lat 200: 2025 +55 · 2026 -54
+a100c3 lat 200: 2025 +52 · 2026 -60
+m0c4 lat 200: 2025 +55 · 2026 -75
+a100c4 lat 200: 2025 +51 · 2026 -81

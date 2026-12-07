@@ -306,12 +306,14 @@ impl Pos {
                     i64::MAX
                 };
                 // TK-929 (`fzy`): the far part's exit on an alt bounce — the earlier of it and `fzt` (looked at up to `fzt`, else 24 h)
-                if ex.fzy_pm > 0 {
+                let t = if ex.fzy_pm > 0 {
                     let until = t.min(entry_ms + 1440 * 60_000);
                     t.min(super::alt::bounce_due(entry_ms, ex.fzy_pm, until))
                 } else {
                     t
-                }
+                };
+                // TK-951 (`xx`): the external exit moment — the earlier of it and the above
+                t.min(lc.and_then(|l| l.xd_ms).unwrap_or(i64::MAX))
             },
             bx_dist: if ex.fzb_m > 0 {
                 nat(U_TP, ex.fzb_m)

@@ -311,6 +311,7 @@ fn d1_out(rd_ext: Option<i64>, rk: bool) -> TickOut {
         lv_n: 0,
         rm_tk: 0,
         lot2: false,
+        xd_ms: None,
     };
     sim_fill_mem(
         &src,
