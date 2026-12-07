@@ -662,3 +662,4 @@ OWNER open question (answer after /clear, own words): «а почему нет �
 Today closed (all merged, threads stopped): TK-921…TK-934. Watchdog fixed (skips landed children). Memory added: chft-data-source.
 - 07.12 TK-936 executor cleared at 260k + told to resume from card (engine keys lq* done @ 176c10e23, batch not run).
 - 07.12 TK-936 DONE @ 28458c117 (PS-1207, L-797 «не работает»): 48 ladder cells fail; best K0 e10f50 +159 [−567; +893]; no-early skips all base stops (K0 62/62 −2 248) but kept trades lose −2 420; rung 0,10 earns most per $ 3/4 base-years. NOT MERGED: engine keys lq* → spawn verifier (as TK-929) then merge, tag, stop thr_2tryjdjhhj.
+- 07.12 OWNER on TK-936: «а ты только улучшения смотрел или сокращения убытка тоже?» → after /clear: read kb/task/TK-936/data/micro.md for loss-side per cell (stops n·$, small minuses, dd, worst month) — which ladder cell cuts losses/dd at what cost in wins; answer the owner with that table.
