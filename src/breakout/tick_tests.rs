@@ -6839,6 +6839,8 @@ mod tk865_tests;
 mod tk929_tests;
 // TK-870: `fu` (a dropped candidate uses up its level) and `rm`/`rx` (maker return exit)
 mod tk870_tests;
+// TK-951: external entry / exit times (`xe`, `xx`, file `P42_XE`)
+mod tk951_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 

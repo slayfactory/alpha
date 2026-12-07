@@ -37,6 +37,7 @@ fn lc0() -> LevelCtx {
         lv_n: 0,
         rm_tk: 0,
         lot2: false,
+        xd_ms: None,
     }
 }
 

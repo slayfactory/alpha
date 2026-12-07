@@ -31,6 +31,7 @@ mod src;
 mod stops;
 mod sweep;
 mod ticksize;
+pub(in crate::breakout) mod xe;
 
 pub use cands::*;
 pub use ctr::*;

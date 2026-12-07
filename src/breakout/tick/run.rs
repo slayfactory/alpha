@@ -107,6 +107,10 @@ pub struct TickResult {
     pub lq_none: u64,
     /// TK-936 (`lq`): ladder setups planned without the deepest pivot (`TSig::deep` = 0: external entries, a sweep case) — the stop-entry falls back to the level; `lq_deep_unknown` in meta.json.
     pub lq_deep0: u64,
+    /// TK-951 (`xe`): signals that passed the portfolio — no row of the cell / the row before the base entry / the row at or after the anchor's exit / no print to fill / entered.
+    pub xe: [u64; 5],
+    /// TK-951 (`xx`): traded setups with / without a row of the exit cell.
+    pub xx: [u64; 2],
 }
 
 impl TickResult {
@@ -130,6 +134,8 @@ impl TickResult {
             rtm: [0; 5],
             lq_none: 0,
             lq_deep0: 0,
+            xe: [0; 5],
+            xx: [0; 2],
         }
     }
 }
@@ -471,6 +477,8 @@ pub fn run_tick_skip(
         rtm: [0; 5],
         lq_none: 0,
         lq_deep0: 0,
+        xe: [0; 5],
+        xx: [0; 2],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -592,6 +600,15 @@ pub fn run_tick_skip(
         } else {
             lc
         };
+        // TK-951 (`xx`): the external exit moment of the setup — for every lot of the position
+        let lc = if ex.xx > 0 {
+            LevelCtx {
+                xd_ms: super::xe::at(ex.xx, &sym.name, sg.ms),
+                ..lc
+            }
+        } else {
+            lc
+        };
         // TK-832 (`swb`, PS-1136): the stop price of the born level (frame) — `swb = 1`: `min(H, N) − шаг` (phase 1, `SwTag::stop`), `swb = 2`: the R2 stop `s` from `E`; for all lots of the position
         let sw_stop = match sg.sw.brk {
             1 => Some(sg.sw.stop),
@@ -662,6 +679,41 @@ pub fn run_tick_skip(
             };
             match dec {
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
+                EntryDec::Fill { ms, p0 } if ex.xe > 0 => {
+                    // TK-951 (`xe`): the external entry time — the base first lot at the signal is only the anchor (the setup lives until its exit); the whole stake enters
+                    // at market at the row's moment + `lat` with its own exits from its own fill. No row — no trade (the bot watched, no order, no slot).
+                    plan_px = side.s() * p0;
+                    match super::xe::at(ex.xe, &sym.name, sg.ms) {
+                        None => {
+                            res.xe[0] += 1;
+                            None
+                        }
+                        Some(t) => {
+                            let t2 = t + ex.lat_ms;
+                            let anchor = sim_fill_mem(
+                                src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip,
+                                sw_stop,
+                            );
+                            if t < ms {
+                                res.xe[1] += 1;
+                                None
+                            } else if t2 >= anchor.exit_ms {
+                                res.xe[2] += 1;
+                                None
+                            } else if let Some(q) = super::xe::fill(src, &sym.name, side, t2) {
+                                res.xe[4] += 1;
+                                lq_lot = Some(NOTIONAL_U);
+                                Some(sim_fill_mem(
+                                    src, &sym.name, t2, q, side, units, ex, lc, NOTIONAL_U,
+                                    entry_slip, sw_stop,
+                                ))
+                            } else {
+                                res.xe[3] += 1;
+                                None
+                            }
+                        }
+                    }
+                }
                 EntryDec::Fill { ms, p0 } if ex.lq > 0 => {
                     // TK-936 (`lq`): the entry ladder — the base first lot at the signal is only the anchor (its exit cancels the orders); the parts enter by their own rules
                     plan_px = side.s() * p0;
@@ -1121,6 +1173,9 @@ pub fn run_tick_skip(
             }
             continue;
         };
+        if ex.xx > 0 {
+            res.xx[usize::from(lc.xd_ms.is_none())] += 1;
+        }
         res.floor[0] += u64::from(tr.floor[0]);
         res.floor[1] += u64::from(tr.floor[1]);
         if pc.reentry == 0 {
