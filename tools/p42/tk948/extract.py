@@ -31,7 +31,7 @@ _DZ = zstandard.ZstdDecompressor()
 
 
 def read_tk(path):
-    """→ (abs-day-relative off ms int64, px e8 int64) or None."""
+    """→ (off ms from the file day int64, px e8 int64, bm bool = buyer is the maker, i.e. a seller-aggressor) or None."""
     try:
         b = open(path, "rb").read()
     except OSError:
@@ -54,7 +54,7 @@ def read_tk(path):
     d = (z >> np.uint64(1)).astype(np.int64) ^ -((z & np.uint64(1)).astype(np.int64))
     px = first + np.cumsum(d) * int(g)  # the first delta is 0 by construction (prev = first)
     off = np.cumsum((w >> np.uint64(1)).astype(np.int64))
-    return off, px
+    return off, px, (w & np.uint64(1)).astype(bool)
 
 
 class Ticks:
@@ -63,7 +63,11 @@ class Ticks:
 
     def span(self, sym, a, b):
         """ticks of sym with a ≤ t ≤ b (absolute ms) → (t, px)."""
-        ts, ps = [], []
+        return self.span3(sym, a, b)[:2]
+
+    def span3(self, sym, a, b):
+        """ticks of sym with a ≤ t ≤ b (absolute ms) → (t, px, bm)."""
+        ts, ps, bs = [], [], []
         d0 = a // DAY
         for d in range(d0, b // DAY + 1):
             k = (sym, d)
@@ -72,17 +76,18 @@ class Ticks:
                     self.c.pop(next(iter(self.c)))
                 day = dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).date().isoformat()
                 r = read_tk(f"{self.root}/{sym}/{sym}-{day}.tk")
-                self.c[k] = None if r is None else (r[0] + d * DAY, r[1])
+                self.c[k] = None if r is None else (r[0] + d * DAY, r[1], r[2])
             r = self.c[k]
             if r is None:
                 continue
-            t, p = r
+            t, p, bm = r
             i, j = np.searchsorted(t, a, "left"), np.searchsorted(t, b, "right")
             ts.append(t[i:j])
             ps.append(p[i:j])
+            bs.append(bm[i:j])
         if not ts:
-            return np.zeros(0, np.int64), np.zeros(0, np.int64)
-        return np.concatenate(ts), np.concatenate(ps)
+            return np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0, bool)
+        return np.concatenate(ts), np.concatenate(ps), np.concatenate(bs)
 
 
 def orders(d):
