@@ -1,0 +1,13 @@
+[Unit]
+Description=P-42 TK-962 forward shadow K5N + e 0,25 beside the paper bot -> /data/tk962/shadow/tk962.sqlite
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3h
+ExecStart=/usr/bin/python3 /data/tk962/code/p42/tk962/shadow962.py run
+Nice=10
+CPUQuota=100%
+MemoryMax=8G
+StandardOutput=append:/data/tk962/shadow/shadow.log
+StandardError=append:/data/tk962/shadow/shadow.log
