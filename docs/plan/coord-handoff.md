@@ -669,3 +669,4 @@ Today closed (all merged, threads stopped): TK-921…TK-934. Watchdog fixed (ski
 - 07.12 OWNER «а комбо этих видов?» → TK-938 book-shape combos (pairs/triples + model train-one-year/test-other as skip filter) spawned.
 - 07.12 OWNER «ты ищешь что? ищешь чтобы ниче не работало или все таки ищем что то чтобы работало?)» → TK-938 steered to search mode: top-10 working combos by $ saved, confirmation = other year + random skip; Holm info only. Frame every research brief as FIND what works.
 - 07.12 TK-936 verifier PASS (thr_ug9vin8hkg, stopped): numbers to the cent, gate 46/46, no look-ahead; fixes sent to executor thr_2tryjdjhhj (card Weak points; silent deep=0 fallback sigcache.rs:393) → then merge, tag, stop.
+- 07.12 TK-937 MERGED (no verifier, recount): TK-930 conclusions unchanged (L-802 corrects L-793); zero-price filter at download+load with tests; 215 held-touch moments were wrong (TK-935 touch rows not recounted — TK-938 told). Thread stopped.
