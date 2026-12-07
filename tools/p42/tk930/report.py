@@ -266,8 +266,10 @@ def picture(meta, f, extra, path):
     nb = int(math.ceil((hi_p - lo_p) / bin_px)) + 1
     tpb = max(1.0, bin_px / tick)
     n1 = extra["norm1"]
-    lev_b = float(np.median(n1[0][n1[0] > 0])) if n1 is not None and (n1[0] > 0).any() else 1.0
-    lev_a = float(np.median(n1[1][n1[1] > 0])) if n1 is not None and (n1[1] > 0).any() else 1.0
+    # the coin's normal $ per tick within 1 % (mean over distances, empty ticks included) — so a bin of k ticks compares with k × it
+    ns, nt = extra["nsum"], max(1, len(n1[0]) if n1 is not None else 1)  # median Σ$ within 1 % ÷ ticks in 1 % = normal $ per tick
+    lev_b = float(ns[0]) / nt if ns is not None and ns[0] > 0 else 1.0
+    lev_a = float(ns[1]) / nt if ns is not None and ns[1] > 0 else 1.0
     Mb = np.full((nb, len(pic)), np.nan)
     Ma = np.full((nb, len(pic)), np.nan)
     for j, (T, b, a) in enumerate(pic):
@@ -349,6 +351,11 @@ def main(rundir, outdir, bdpath=None, jobs=3):
             if r.get("snaps"):
                 BD[(r["sym"], int(r["t_in"]))] = (int(r["t_ref"]), r["snaps"])
     ok = [m for m in metas if m["status"] == "ok" and os.path.exists(f"{rundir}/w/{m['sym']}-{m['t']}.npz")]
+    if os.environ.get("PICS_ONLY"):  # re-draw the pictures from an existing events-book.csv
+        rows = list(csv.DictReader(open(f"{outdir}/events-book.csv")))
+        for r in rows:
+            r["t"] = int(r["t"])
+        return pictures(rows, ok, rundir, outdir)
     with Pool(jobs) as p:
         rows = p.map(one_safe, ok, chunksize=4)
     errs = [r for r in rows if "error" in r]
@@ -389,7 +396,11 @@ def main(rundir, outdir, bdpath=None, jobs=3):
             md.append(table([r for r in rows if r["day"].startswith(y)], key, cols, f"{title} — {y}"))
     open(f"{outdir}/counts.md", "w").write("\n".join(md))
     print("\n".join(md[:8]))
-    # pictures: fixed rule, seed 930
+    pictures(rows, ok, rundir, outdir)
+
+
+def pictures(rows, ok, rundir, outdir):
+    """fixed rule, seed 930 (prereg)."""
     rnd = random.Random(930)
     by = collections.defaultdict(list)
     for r in rows:

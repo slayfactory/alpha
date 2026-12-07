@@ -8,6 +8,7 @@ import io
 import os
 import subprocess
 import tempfile
+import urllib.parse
 
 import pyarrow.parquet as pq
 import zstandard
@@ -29,7 +30,7 @@ def _hdr():
 def fetch(s, d, h, k, path):
     """-> (status, bytes). status 'ok' / '404' / 'err NNN'. Writes path atomically on ok."""
     tmp = path + ".tmp"
-    r = subprocess.run(["curl", "-sL", "--retry", "3", "-H", "@" + _hdr(), "-o", tmp, "-w", "%{http_code}", URL.format(d=d, h=h, s=s, k=k)],
+    r = subprocess.run(["curl", "-sL", "--retry", "3", "-H", "@" + _hdr(), "-o", tmp, "-w", "%{http_code}", URL.format(d=d, h=h, s=urllib.parse.quote(s), k=k)],
                        capture_output=True, text=True, timeout=600)
     code = r.stdout.strip()
     if code == "200":
