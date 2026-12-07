@@ -168,6 +168,8 @@ def trades_cmp(C, O, R, V, t0, t1, outage, wins=None):
             return res
         ref = np.arange(u.min(), u.max() + 1)
         rT = np.interp(ref, cid, C["T"][cm & ~zero][np.unique(cid_all, return_index=True)[1]]) if len(cid) else np.zeros(len(ref))
+        m = inw(rT)  # sampled hours: ids between fetched hours (interpolated time outside the windows) are not compared
+        ref, rT = ref[m], rT[m]
         rp = rq = None
         res["referee"] = "union id range"
     res["ref_ids"] = int(len(ref))
@@ -387,8 +389,9 @@ def one(job):
 
 
 def outage_windows(series_path, t0, t1):
-    """our collector's own outage minutes -> [(ms0, ms1)] merged: minutes with lost / paused data in series-minutes.jsonl (late rows
-    included) AND minutes with no series row at all (the process was not running) up to the last minute the series has."""
+    """our collector's own outage minutes -> [(ms0, ms1)] merged: minutes with lost / paused data in series-minutes.jsonl AND minutes
+    with no series row at all (the process was not running) up to the last minute the series has. Late-detected losses (`late`,
+    `*_late`) are not excluded: the 06.12 runs did not exclude them; such mismatches are attributed to our side by the comparison."""
     bad, seen = set(), set()
     for ln in open(series_path):
         try:
@@ -399,7 +402,7 @@ def outage_windows(series_path, t0, t1):
             continue
         if "lost_ms" in r:
             seen.add(r["t"])
-        if any(r.get(k, 0) for k in ("lost_ms", "gaps", "pause_ms", "lost_ids", "lost_ms_late", "gaps_late", "pause_ms_late", "lost_ids_late")):
+        if any(r.get(k, 0) for k in ("lost_ms", "gaps", "pause_ms", "lost_ids")):
             bad.add(r["t"])
     if seen:
         lo = t0 // 1000 - (t0 // 1000) % 60

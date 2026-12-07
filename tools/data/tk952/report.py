@@ -99,8 +99,8 @@ def part1(rows, md):
         md.append(f"| {day[5:]} | {h:02d} | {x['coins']} | {f(x['cmp'])} | {f(x['diff'])} ({pc(x['diff'], x['cmp'], 1)}) | {f(x['diff'] - x['unk'])} | {f(x['unk'])} | {f(x['missed'])} |")
     md.append("")
     md.append("### (b) Trades by trade id (referee: Binance Vision `trades` for 06.12; 07.12 — Vision not published yet, referee = the contiguous id range of CHFT ∪ ours)\n")
-    md.append("| coin | day | referee ids | CHFT missing | of it in our outage | ours missing (stream) | of it in our outage | ours missing after REST backfill | CHFT repeated ids | CHFT zero rows | CHFT price / size ≠ Vision | ours price / size ≠ Vision | CHFT extra | ours extra |")
-    md.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    md.append("| coin | day | referee ids | CHFT missing | of it only as a zero-price row | of it in our outage | ours missing (stream) | of it in our outage | ours missing after REST backfill | CHFT repeated ids | CHFT zero rows | CHFT price / size ≠ Vision | ours price / size ≠ Vision | CHFT extra | ours extra |")
+    md.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     S = collections.Counter()
     for r in sorted(rows, key=lambda r: (r["day"], r["sym"])):
         t = r.get("trades")
@@ -112,15 +112,15 @@ def part1(rows, md):
         day = r["day"]
         for k, v in (("ref" + day, t["ref_ids"]), ("cm" + day, cm), ("om" + day, om), ("omo" + day, c["ours_missing_in_outage"]),
                      ("cmo" + day, c["chft_missing_in_our_outage"]), ("ob" + day, c["ours_missing_with_backfill"]), ("dup" + day, t["chft_dup_ids_all_rows"]),
-                     ("zero" + day, t["chft_zero_rows"])):
+                     ("zero" + day, t["chft_zero_rows"]), ("zo" + day, c.get("chft_zero_only", 0))):
             S[k] += v
-        md.append(f"| {r['sym']} | {day[5:]} | {f(t['ref_ids'])} | {f(cm)} ({pc(cm, t['ref_ids'], 3)}) | {f(c['chft_missing_in_our_outage'])} | "
+        md.append(f"| {r['sym']} | {day[5:]} | {f(t['ref_ids'])} | {f(cm)} ({pc(cm, t['ref_ids'], 3)}) | {f(c.get('chft_zero_only'))} | {f(c['chft_missing_in_our_outage'])} | "
                   f"{f(om)} ({pc(om, t['ref_ids'], 3)}) | {f(c['ours_missing_in_outage'])} | {f(c['ours_missing_with_backfill'])} | {f(t['chft_dup_ids_all_rows'])} | "
                   f"{f(t['chft_zero_rows'])} {json.dumps(t['chft_zero_by_type']) if t['chft_zero_rows'] else ''} | "
                   f"{f(t.get('chft_px_mismatch'))} / {f(t.get('chft_qty_mismatch'))} | {f(t.get('ours_px_mismatch_ids'))} / {f(t.get('ours_qty_mismatch_aggs'))} | "
                   f"{f(t['chft_extra_ids'])} | {f(t['ours_extra_ids'])} |")
     for day in sorted({r["day"] for r in rows}):
-        md.append(f"| **all** | {day[5:]} | {f(S['ref' + day])} | {f(S['cm' + day])} ({pc(S['cm' + day], S['ref' + day], 3)}) | {f(S['cmo' + day])} | "
+        md.append(f"| **all** | {day[5:]} | {f(S['ref' + day])} | {f(S['cm' + day])} ({pc(S['cm' + day], S['ref' + day], 3)}) | {f(S['zo' + day])} | {f(S['cmo' + day])} | "
                   f"{f(S['om' + day])} ({pc(S['om' + day], S['ref' + day], 3)}) | {f(S['omo' + day])} | {f(S['ob' + day])} | {f(S['dup' + day])} | {f(S['zero' + day])} | | | | |")
     md.append("")
     md.append("### (c) Timestamps, ms (p1 / p50 / p99; receive minus exchange event time E; CHFT − ours = the same trade id / update id)\n")
@@ -218,6 +218,8 @@ def main(d, outp):
     r1 = load(os.path.join(d, "out1.jsonl"))
     h = {(r["sym"], r["day"]): r for r in load(os.path.join(d, "out1h.jsonl"))}  # re-run of BTC / ETH / ZEC (trades masked to fetched hours)
     r1 = [h.get((r["sym"], r["day"]), r) for r in r1]
+    b = {(r["sym"], r["day"]): r for r in load(os.path.join(d, "out1b.jsonl"))}  # 07.12 re-run with our 09:48–12:02 UTC outage excluded
+    r1 = [b.get((r["sym"], r["day"]), r) for r in r1]
     r2 = load(os.path.join(d, "out2.jsonl"))
     if r1:
         part1(r1, md)

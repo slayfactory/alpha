@@ -104,6 +104,16 @@ def test_outage_windows_include_minutes_without_series_rows(tmp_path):
     import json as js
     import overlap
     p = tmp_path / "s.jsonl"
-    rows = [{"t": 0, "lost_ms": 0}, {"t": 60, "lost_ms": 5}, {"t": 240, "lost_ms": 0}, {"start": 1}, {"t": 120, "lost_ms_late": 3}]
+    rows = [{"t": 0, "lost_ms": 0}, {"t": 60, "lost_ms": 5}, {"t": 240, "lost_ms": 0}, {"start": 1}, {"t": 120, "lost_ms": 0}, {"t": 120, "lost_ms_late": 3}]
     p.write_text(chr(10).join(js.dumps(r) for r in rows))
-    assert overlap.outage_windows(str(p), 0, 10**9) == [(60_000, 240_000)]  # 60 lossy, 120 late loss, 180 absent
+    assert overlap.outage_windows(str(p), 0, 10**9) == [(60_000, 120_000), (180_000, 240_000)]  # 60 lossy, 120 late loss kept, 180 absent
+
+
+def test_union_referee_masks_unfetched_hours():
+    import overlap
+    z = np.zeros(0, np.int64)
+    C = dict(rt=np.array([1, 2]) * 10**6, E=np.array([1, 30]), id=np.array([1, 3]), p=np.array([1.0, 1.0]), q=np.array([1.0, 1.0]),
+             T=np.array([1, 30]), ot=np.array([0, 0], np.int8))
+    O = dict(t_T=z, t_f=z, t_l=z, t_a=z, t_p=np.zeros(0), t_q=np.zeros(0), t_rx=z, t_E=z)
+    r = overlap.trades_cmp(C, O, {}, None, 0, 40, [], [(0, 10), (20, 40)])  # no Vision: id 2 (time ~15) lies in an unfetched hour
+    assert r["ref_ids"] == 2 and r["cells"]["neither"] == 0 and r["cells"]["chft_only"] == 2
