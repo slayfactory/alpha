@@ -725,9 +725,14 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t,
     cc = r("c").astype(np.int64)
     o = np.argsort(HE, kind="stable")
     HEs, HTs, HZs = HE[o], HT[o], HZ[o]
-    for e_id in np.unique(ep):
+    fo = np.argsort(ep, kind="stable")  # frames grouped by episode, original order inside
+    eu, est = np.unique(ep[fo], return_index=True)
+    een = np.append(est[1:], len(fo))
+    ko = np.argsort(tr_k, kind="stable")  # trades by tick
+    ks = tr_k[ko]
+    for e_id, a0, a1 in zip(eu.tolist(), est.tolist(), een.tolist()):
         e_ask, e_arr = bool(EPa[e_id, E_ASK]), EPa[e_id, E_ARR]
-        rows = np.flatnonzero(ep == e_id)
+        rows = fo[a0:a1]
         tt = tau[rows]
         h0, h1 = np.searchsorted(HEs, e_id, "left"), np.searchsorted(HEs, e_id, "right")
         ht, hz = HTs[h0:h1], HZs[h0:h1]
@@ -747,10 +752,10 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t,
             k0_ = np.searchsorted(ht, tt - dt_, "right")
             return cum[k1] - cum[k0_]
         ci = cc[rows[0]]
-        m = np.abs(tr_k - ci) <= 2
-        m &= (~tr_sell) if e_ask else tr_sell
-        tt_ = tr_t[m]
-        cu = np.concatenate([[0.0], np.cumsum(tr_usd[m])])
+        ti = np.sort(ko[np.searchsorted(ks, ci - 2, "left"): np.searchsorted(ks, ci + 2, "right")])  # trades at ci ± 2, time order
+        ti = ti[(~tr_sell[ti]) if e_ask else tr_sell[ti]]
+        tt_ = tr_t[ti]
+        cu = np.concatenate([[0.0], np.cumsum(tr_usd[ti])])
 
         def fl(dt_):
             return cu[np.searchsorted(tt_, tt, "left")] - cu[np.searchsorted(tt_, tt - dt_, "left")]
