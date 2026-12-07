@@ -260,6 +260,17 @@ pub fn decide(
     out
 }
 
+/// TK-936: the signal cache on disk (`--sig-cache`) drops `TSig::deep` — a ladder variant is refused there (the resident engine keeps the signals in memory with `deep`).
+pub fn sig_cache_guard<'a>(
+    has_sig_cache: bool,
+    mut exits: impl Iterator<Item = &'a ExitCfg>,
+) -> anyhow::Result<()> {
+    if has_sig_cache && exits.any(|e| e.lq > 0) {
+        anyhow::bail!("lq (TK-936): кэш сигналов не хранит самый глубокий пивот — лесенку считать без --sig-cache");
+    }
+    Ok(())
+}
+
 /// TK-936: a ladder part in the trade output (`short-ladder.csv`): the plan, the order outcome and, when filled, the lot (entry, exit, takes, net money of the part).
 #[derive(Debug, Clone)]
 pub struct LqRow {

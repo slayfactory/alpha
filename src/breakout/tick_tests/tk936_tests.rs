@@ -15,7 +15,11 @@ fn lq_world(lq: u8, lqt: i64) -> E2World {
 }
 
 /// `E2World::run` with the deepest pivot `deep` (real price; 0 — unknown).
-fn run_deep(w: &E2World, ticks: &[(i64, f64, bool)], deep: f64) -> crate::breakout::tick::TickResult {
+fn run_deep(
+    w: &E2World,
+    ticks: &[(i64, f64, bool)],
+    deep: f64,
+) -> crate::breakout::tick::TickResult {
     let tk: Vec<Tick> = ticks
         .iter()
         .map(|&(off, price, bm)| Tick::new(px(price), (w.base + off) as u32, bm))
@@ -127,6 +131,7 @@ fn every_rung_enters_by_its_own_rule() {
         100.1,
     );
     assert_eq!(r.trades.len(), 1);
+    assert_eq!(r.lq_deep0, 0, "deep known → not counted");
     let t = &r.trades[0];
     assert_eq!((t.entry_px, t.entry_ms), (px(99.7), w.abs(10_000) + 4));
     assert_eq!(t.lq.len(), 3);
@@ -185,6 +190,10 @@ fn no_part_filled_gives_no_trade_and_holds_the_slot() {
     );
     assert!(r.trades.is_empty());
     assert_eq!(r.lq_none, 1);
+    assert_eq!(
+        r.lq_deep0, 1,
+        "deep unknown → counted (meta lq_deep_unknown)"
+    );
 }
 
 #[test]
@@ -286,4 +295,17 @@ fn keys_are_strict() {
         "lqe needs lqf"
     );
     assert!(p("ew=5 e=0.30 lqx=15").is_err(), "lqx needs lq");
+}
+
+#[test]
+fn ladder_is_refused_on_the_signal_cache() {
+    use crate::breakout::tick::ladder::sig_cache_guard;
+    let on = lq_world(3, 300).ex;
+    let off = crate::breakout::params::ExitCfg {
+        lq: 0,
+        ..on.clone()
+    };
+    assert!(sig_cache_guard(true, [&off, &on].into_iter()).is_err());
+    assert!(sig_cache_guard(false, [&on].into_iter()).is_ok());
+    assert!(sig_cache_guard(true, [&off].into_iter()).is_ok());
 }

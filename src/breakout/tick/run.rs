@@ -105,6 +105,8 @@ pub struct TickResult {
     pub rtm: [u64; 5],
     /// TK-936 (`lq`): signals whose ladder filled no part (the orders held the slot until cancelled, no trade).
     pub lq_none: u64,
+    /// TK-936 (`lq`): ladder setups planned without the deepest pivot (`TSig::deep` = 0: external entries, a sweep case) — the stop-entry falls back to the level; `lq_deep_unknown` in meta.json.
+    pub lq_deep0: u64,
 }
 
 impl TickResult {
@@ -127,6 +129,7 @@ impl TickResult {
             fu: [0; 2],
             rtm: [0; 5],
             lq_none: 0,
+            lq_deep0: 0,
         }
     }
 }
@@ -467,6 +470,7 @@ pub fn run_tick_skip(
         fu: [0; 2],
         rtm: [0; 5],
         lq_none: 0,
+        lq_deep0: 0,
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -665,6 +669,9 @@ pub fn run_tick_skip(
                         src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, sw_stop,
                     );
                     let (parts, np) = super::ladder::plan(sg, ex, NOTIONAL_U);
+                    if sg.deep == 0 {
+                        res.lq_deep0 += 1;
+                    }
                     let decs = super::ladder::decide(
                         src,
                         sym,
