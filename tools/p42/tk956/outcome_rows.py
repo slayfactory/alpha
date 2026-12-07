@@ -86,8 +86,9 @@ def stores_of(w):
 
 
 def cell_dirs(w):
-    return {"c0z": f"/data/tk957/run/{w}/c0z",
-            "c5n": f"/data/tk904/run/hist/{w}/c5n" if YEAR[w] == "2025" else f"/data/tk903/gate/hist/{w}/c5n"}
+    """(cell, side, dir): c0z short (TK-957), c0z long (the TK-956 mirror batch, if run), c5n short."""
+    return [("c0z", "short", f"/data/tk957/run/{w}/c0z"), ("c0z", "long", f"/data/tk956/long/run/{w}/c0z"),
+            ("c5n", "short", f"/data/tk904/run/hist/{w}/c5n" if YEAR[w] == "2025" else f"/data/tk903/gate/hist/{w}/c5n")]
 
 
 def table_dir(w):
@@ -175,19 +176,19 @@ def tape_feats(tape, sig):
 def load_trades(w, t0, lo, hi):
     base = K.ms(t0)
     out = []
-    for cell, d in cell_dirs(w).items():
-        p = f"{d}/short-trades.csv"
+    for cell, side, d in cell_dirs(w):
+        p = f"{d}/{side}-trades.csv"
         if not os.path.exists(p):
             print(f"MISSING {p}", flush=True)
             continue
-        lvl = {(r["sym"], int(r["sig_ms"])): int(r["px_e8"]) for r in csv.DictReader(open(f"{d}/short-setup.csv")) if r["role"] == "level"}
+        lvl = {(r["sym"], int(r["sig_ms"])): int(r["px_e8"]) for r in csv.DictReader(open(f"{d}/{side}-setup.csv")) if r["role"] == "level"}
         for r in csv.DictReader(open(p)):
             ent = base + int(r["entry_ms"])
             day = K.day_of(ent)
             if not (lo <= day <= hi):
                 continue
             pnl = float(r["net"]) * 5
-            out.append(dict(year=YEAR[w], w=w, cell=cell, side="short", sym=r["sym"], sig_ms=int(r["sig_ms"]), sig_abs=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), day=day,
+            out.append(dict(year=YEAR[w], w=w, cell=cell, side=side, sym=r["sym"], sig_ms=int(r["sig_ms"]), sig_abs=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), day=day,
                             kind=r["kind"], pnl=pnl, label="stop" if r["kind"] == "stop" else ("minus" if pnl <= 0 else "win"), lvl=lvl.get((r["sym"], int(r["sig_ms"])))))
     return out
 
