@@ -759,3 +759,4 @@ NEXT: (1) tell owner TK-961 in key metrics (not done yet if this block is read b
 - 08.12 OWNER «на стимдеке плохое скачивание но он может держать треды лучше тк он свобожен в целом почти» → Deck = host for our child THREADS (≤ 3 alpha), not downloads. Downloads: srv (light) + Sofia. After /clear: move new children to --machine Jasuraoka (check repo env there).
 - 08.12 OWNER «скачивай на сервер там приводи в нормальный вид и отправляй либо в сторедж …» → TK-955/TK-956 told: compressed output → Storage Box /box, srv keeps working set only, srv free ≥ 80 GB.
 - 08.12 OWNER «7 ядер занимай» → srv quotas: tk955-x 400 %, tk956-ext 200 %, tk956-walls 100 % (= 7 cores); when tk955-x ends give its 4 cores to tk956-ext (→ 600 %).
+- 08.12 OWNER «возьми что то что не долго делать» → TK-963 critic of TK-948 small losses spawned (key metrics, 90 min, light srv).
