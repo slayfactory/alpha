@@ -12,7 +12,7 @@ The bot `p42-fwdbot` and its files under /data/tk855/ are only READ. Per trade (
    raw hours are deleted after the trade, the compact window is kept in ROOT/w/;
 2. measures = TK-935 `shapes.measure` (micro.facts_full + pressure.pressure, R = the signal), serialised as the TK-935 measures.csv (csv str());
 3. flags = TK-935 `shapes.flags` with the FROZEN TK-938 quartile cuts (Q below, never recomputed); combo = S2 and not S7 and S9, no data = no match.
-A trade is pulled once its last needed hour (signal + 61 s) is DELAY_H hours old (CHFT publishes an hour ≈ 40 min after it ends); a missing hour
+A trade is pulled once its last needed hour (signal + 61 s) is DELAY_H hours old (CHFT publishes an hour ≈ 10 min after it ends, measured 07.12); a missing hour
 (404 / notrades / download error) is retried at later passes for RETRY_DAYS, then kept as «no data». Outcome / $ are refreshed at every pass (the
 bot recomputes its window). Money = engine net × 5 (500 $ margin, lev 5, simple P&L).
 """
@@ -28,7 +28,7 @@ import time
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for _d in ("tk930", "tk935"):
+for _d in ("tk930", "tk935", "tk938"):
     sys.path.insert(0, os.path.join(HERE, "..", _d))
 
 ROOT = os.environ.get("TK939_ROOT", "/data/tk939/fwd")
@@ -40,7 +40,7 @@ RULE_FROM = "2026-12-07"                # prereg PS-1212: counted forward trades
 MIN_HITS = 8                            # prereg: verdict at >= 8 combo hits
 STOP_X = 2                              # prereg: stop share of hits >= 2 × non-hits
 USD = 5.0
-DELAY_H = 1.5                           # hours after the last needed hour ends (measured CHFT lag ≈ 40 min; margin)
+DELAY_H = 1.5                           # hours after the last needed hour ends (measured CHFT lag ≈ 10 min, 07.12; margin)
 RETRY_DAYS = 3
 # FROZEN — shapes.quartiles over /data/tk935/out/measures.csv (md5 4405af11…, 1 627 events), the cuts TK-938 used
 Q = dict(blink_b=0.035693822210801675, blink_a=0.04395599727524156, quiet=36.201)
@@ -105,16 +105,42 @@ def combo_flags(r):
     return dict(S2=s2, S7=s7, S9=s9, combo=int(s2 == 1 and s7 == 0 and s9 == 1))
 
 
-def numbers(r):
-    """the numbers behind the three flags (descriptive columns of the table)."""
-    import shapes
-    from shapes import B30, B60, B10, pre, sm
+_FZ = None
 
-    rows30 = pre(r, "rows", B30)
-    bl = sm(r, [f"{b}_blink_n_{z}" for b in B30 for z in ("bnear", "bL", "bunder")])
-    return dict(wb_r=shapes.x(r, "Wb_r_t"), wb_bps=shapes.x(r, "Wb_bps_t"), sell10=pre(r, "taker_sell", B10),
-                sell_base=pre(r, "taker_sell", B60 + ["b-3", "b-2"]) / 5, buy10=pre(r, "taker_buy", B10),
-                blink_share=(bl / rows30) if rows30 > 0 else None)
+
+def frozen940():
+    """TK-940 frozen values (amendment PS-1213): p60 blink cut, score cut, the 575 reference values of the four score measures."""
+    global _FZ
+    if _FZ is None:
+        import numpy as np
+
+        z = json.load(open(os.path.join(HERE, "tk940_frozen.json")))
+        _FZ = dict(p60=z["p60"], cut=z["score_cut"], ref={k: np.array(v) for k, v in z["ref"].items()})
+    return _FZ
+
+
+def rank940(name, v):
+    """share of TK-940's historical values <= v; missing -> 0 (= TK-940 prank on the 575, 0 mismatches)."""
+    import numpy as np
+
+    if v is None:
+        return 0.0
+    a = frozen940()["ref"][name]
+    return float(np.searchsorted(a, v, side="right")) / len(a)
+
+
+def variants(r):
+    """TK-940 A and C (PS-1213) + the raw numbers: W wall multiple, D wall distance bps, B blink share, SB sell-burst ratio, PC bids
+    cancel / add; nums = all 26 TK-938 numbers (JSON) for later variants."""
+    import combos
+
+    n = combos.numbers(r, Q)
+    W, D, B, SB, PC = (n.get(k) for k in ("Wb_r_t", "Wb_bps_t", "blink_bids", "sell_burst", "bid_cancel_add"))
+    fz = frozen940()
+    A = int(W is not None and W >= 5 and D is not None and D <= 5 and B is not None and B >= fz["p60"] and SB is not None and SB < 5)
+    wn = None if W is None or D is None else W / (1 + D / 15)
+    score = min(rank940("wall_near", wn), rank940("blink", B), rank940("quiet", None if SB is None else -SB), rank940("pulled", PC))
+    return dict(A=A, C=int(score >= fz["cut"]), score=score, W=W, D=D, B=B, SB=SB, PC=PC, nums=json.dumps(n, sort_keys=True))
 
 
 def load_window(path):
@@ -188,12 +214,12 @@ SCHEMA = """
 create table if not exists trade(
   sym text, sig_ms integer, day text, entry_ms integer, exit_ms integer, kind text, out text, net real, usd real, L real, E real,
   in_tk938 integer, in_rule integer, present integer, status text, why text, tries integer default 0,
-  S2 integer, S7 integer, S9 integer, combo integer,
-  wb_r real, wb_bps real, sell10 real, sell_base real, buy10 real, blink_share real, tick real, n_norm integer, exact integer,
+  S2 integer, S7 integer, S9 integer, combo integer, A integer, C integer, score real,
+  W real, D real, B real, SB real, PC real, nums text, tick real, n_norm integer, exact integer,
   chft_hours text, first_seen text, last_seen text, flagged_at text, primary key(sym, sig_ms));
 create table if not exists run(
   run_at text primary key, bot_n integer, new_flagged integer, pending integer, nodata integer,
-  fwd_n integer, fwd_hits integer, hit_stops integer, hit_usd real, nonhit_stops integer, state text, secs real, note text);
+  fwd_n integer, hits_combo integer, hits_A integer, hits_C integer, state_combo text, state_A text, state_C text, secs real, note text);
 """
 
 
@@ -237,9 +263,13 @@ def rule_state(hits, hit_usd, hit_stops, non_n, non_stops):
     return "не ясно"
 
 
-def summary(c, forward=True):
+FILTERS = ("combo", "A", "C")
+
+
+def summary(c, forward=True, col="combo"):
+    assert col in FILTERS
     w = "in_rule = 1 and in_tk938 = 0" if forward else "in_rule = 0 and in_tk938 = 0"
-    rows = c.execute(f"select out, usd, combo from trade where present = 1 and status = 'ok' and {w}").fetchall()
+    rows = c.execute(f"select out, usd, {col} from trade where present = 1 and status = 'ok' and {w}").fetchall()
     hits = [r for r in rows if r[2] == 1]
     non = [r for r in rows if r[2] != 1]
     lines = {o: (sum(1 for r in hits if r[0] == o), sum(r[1] for r in hits if r[0] == o)) for o in ("stop", "loss", "win")}
@@ -248,9 +278,9 @@ def summary(c, forward=True):
                 non_stops=sum(1 for r in non if r[0] == "stop"), state=rule_state(len(hits), hu, lines["stop"][0], len(non), sum(1 for r in non if r[0] == "stop")))
 
 
-def fmt_summary(s):
+def fmt_summary(s, name="combo"):
     ln = s["lines"]
-    return (f"{s['n']} trades, combo hits {s['hits']} (stops {ln['stop'][0]} · {ln['stop'][1]:+.1f} $, small {ln['loss'][0]} · {ln['loss'][1]:+.1f} $, "
+    return (f"{s['n']} trades, {name} hits {s['hits']} (stops {ln['stop'][0]} · {ln['stop'][1]:+.1f} $, small {ln['loss'][0]} · {ln['loss'][1]:+.1f} $, "
             f"wins {ln['win'][0]} · {ln['win'][1]:+.1f} $; skip value {-s['hit_usd']:+.1f} $); non-hit stops {s['non_stops']} of {s['non_n']}")
 
 
@@ -285,15 +315,15 @@ def pull(c, k, r, now_ms, now):
         np.savez_compressed(p, **rec)
         geom_set(meta, r["E"], r.get("stop"), r.get("take"))
         row = measure_row(meta, load_window(p))
-        fl = combo_flags(row)
-        nb = numbers(row)
-        c.execute("update trade set status = 'ok', why = null, S2 = ?, S7 = ?, S9 = ?, combo = ?, wb_r = ?, wb_bps = ?, sell10 = ?, sell_base = ?, "
-                  "buy10 = ?, blink_share = ?, tick = ?, n_norm = ?, exact = ?, chft_hours = ?, flagged_at = ?, tries = tries + 1 "
-                  "where sym = ? and sig_ms = ?",
-                  [fl["S2"], fl["S7"], fl["S9"], fl["combo"], nb["wb_r"], nb["wb_bps"], nb["sell10"], nb["sell_base"], nb["buy10"], nb["blink_share"],
-                   meta.get("tick"), meta.get("n_norm"), int(bool(meta.get("exact"))), ",".join(meta.get("hours", [])), now, sym, sig])
+        fl = dict(combo_flags(row), **variants(row))
+        cols = ("S2", "S7", "S9", "combo", "A", "C", "score", "W", "D", "B", "SB", "PC", "nums")
+        c.execute("update trade set status = 'ok', why = null, " + ", ".join(f"{k} = ?" for k in cols)
+                  + ", tick = ?, n_norm = ?, exact = ?, chft_hours = ?, flagged_at = ?, tries = tries + 1 where sym = ? and sig_ms = ?",
+                  [fl[k] for k in cols] + [meta.get("tick"), meta.get("n_norm"), int(bool(meta.get("exact"))), ",".join(meta.get("hours", [])), now, sym, sig])
         with open(f"{ROOT}/meta.jsonl", "a") as fo:
             fo.write(json.dumps(meta, default=str) + "\n")
+        with open(f"{ROOT}/measures.jsonl", "a") as fo:  # the full TK-935 measures row (any later variant can be re-scored from it)
+            fo.write(json.dumps(row) + "\n")
     else:
         tries = c.execute("select tries from trade where sym = ? and sig_ms = ?", k).fetchone()[0] + 1
         retry = st in ("nohour", "notrades", "download") and now_ms - sig < RETRY_DAYS * 86_400_000
@@ -335,12 +365,13 @@ def run(now_ms=None):
         new_ok += st == "ok"
     pend = c.execute("select count(*) from trade where status = 'pending' and present = 1").fetchone()[0]
     nod = c.execute("select count(*) from trade where status not in ('ok', 'pending') and present = 1").fetchone()[0]
-    s = summary(c)
-    c.execute("insert into run values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-              [now, len(trades), new_ok, pend, nod, s["n"], s["hits"], s["hit_stops"], s["hit_usd"], s["non_stops"], s["state"],
-               round(time.time() - t_start, 1), f"gone {gone}"])
+    S = {f: summary(c, col=f) for f in FILTERS}
+    c.execute("insert into run values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              [now, len(trades), new_ok, pend, nod, S["combo"]["n"], S["combo"]["hits"], S["A"]["hits"], S["C"]["hits"],
+               S["combo"]["state"], S["A"]["state"], S["C"]["state"], round(time.time() - t_start, 1), f"gone {gone}"])
     c.commit()
-    log(f"pass: bot {len(trades)} closed trades, new flagged {new_ok}, pending {pend}, no data {nod}; forward: {fmt_summary(s)}; state {s['state']}")
+    log(f"pass: bot {len(trades)} closed trades, new flagged {new_ok}, pending {pend}, no data {nod}; forward: "
+        + " | ".join(f"{fmt_summary(S[f], f)} → {S[f]['state']}" for f in FILTERS))
 
 
 def same_as_tk938(c):
@@ -349,11 +380,64 @@ def same_as_tk938(c):
         return 0, 0
     ref = ref_flags(TK938_FLAGS)
     n = eq = 0
-    for s_, t, *v in c.execute("select sym, sig_ms, S2, S7, S9, combo from trade where in_tk938 = 1 and status = 'ok'"):
+    for s_, t, *v in c.execute("select sym, sig_ms, S2, S7, S9, combo, A, C from trade where in_tk938 = 1 and status = 'ok'"):
         if (s_, t) in ref:
             n += 1
-            eq += all(ref[(s_, t)][f] == x for f, x in zip(("S2", "S7", "S9", "combo"), v))
+            eq += all(ref[(s_, t)][f] == x for f, x in zip(("S2", "S7", "S9", "combo", "A", "C"), v))
     return eq, n
+
+
+DAYMS = 86_400_000
+NAMES = {"combo": "TK-938 flag", "A": "TK-940 A", "C": "TK-940 C"}
+
+
+def highs(tr, start):
+    """times of new P&L highs of the cumulative simple P&L (trades in signal order; the start = the zero line)."""
+    eq, hi, out = 0.0, 0.0, []
+    for t, usd in tr:
+        eq += usd
+        if eq > hi + 1e-9:
+            hi = eq
+            out.append(t)
+    return out
+
+
+def longest(hs, a, b):
+    """the longest stretch (days) inside [a, b] without a new high (the stretch before a starts at a)."""
+    pts = [a] + [h for h in hs if a < h <= b] + [b]
+    return max((y - x for x, y in zip(pts, pts[1:])), default=0) / DAYMS
+
+
+def report_rows(c, where, now_ms):
+    """per month + total: base vs each filter (= base minus its hits): stops / small / wins n · $, Σ, new highs n, longest days w/o high."""
+    rows = c.execute(f"select sig_ms, out, usd, combo, A, C from trade where present = 1 and status = 'ok' and {where} order by sig_ms").fetchall()
+    if not rows:
+        return ["(no trades)"]
+    t0 = rows[0][0]  # the line starts at the first trade
+    lines_ = ["| month | line | stops n · $ | small n · $ | wins n · $ | Σ $ | skipped n | new highs n | longest days w/o high |", "|---|---|---|---|---|---|---|---|---|"]
+    variants_ = [("base", None)] + [(NAMES[f], i) for i, f in enumerate(FILTERS, 3)]
+    curves = {}
+    for name, i in variants_:
+        tr = [(r[0], r[2]) for r in rows if i is None or r[i] != 1]
+        curves[name] = (tr, highs(tr, t0))
+    months = sorted({day_of(r[0])[:7] for r in rows})
+
+    def bounds(m):
+        a = day_ms(m + "-01")
+        y, mo = int(m[:4]), int(m[5:])
+        b = day_ms(f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}-01")
+        return max(a, t0), min(b, now_ms)
+
+    for m in months + ["total"]:
+        a, b = (t0, now_ms) if m == "total" else bounds(m)
+        for name, i in variants_:
+            sel = [r for r in rows if a <= r[0] < b and (i is None or r[i] != 1)]
+            skipped = sum(1 for r in rows if a <= r[0] < b and i is not None and r[i] == 1)
+            cell = lambda o: f"{sum(r[1] == o for r in sel)} · {sum(r[2] for r in sel if r[1] == o):+.1f}"  # noqa: E731
+            hs = curves[name][1]
+            lines_.append(f"| {m} | {name} | {cell('stop')} | {cell('loss')} | {cell('win')} | {sum(r[2] for r in sel):+.1f} | "
+                          f"{'—' if i is None else skipped} | {sum(1 for h in hs if a <= h < b)} | {longest(hs, a, b):.1f} |")
+    return lines_
 
 
 def status():
@@ -362,18 +446,29 @@ def status():
     if not r:
         print("no pass yet")
         return
-    s, b = summary(c), summary(c, forward=False)
-    print(f"last pass {r[0]} · bot {r[1]} closed · pending {r[2]} · no data {r[3]} · FORWARD (signal ≥ {RULE_FROM}): {fmt_summary(s)} · state: {s['state']} "
-          f"· backfill (before {RULE_FROM}, not in TK-938, labelled): {fmt_summary(b)} · bot trades inside TK-938 re-extracted: flags equal %d of %d" % same_as_tk938(c))
+    print(f"last pass {r[0]} · bot {r[1]} closed · pending {r[2]} · no data {r[3]} · bot trades inside TK-938 re-extracted: flags equal %d of %d"
+          % same_as_tk938(c))
+    for f in FILTERS:
+        s, b = summary(c, col=f), summary(c, forward=False, col=f)
+        print(f"  {f}: FORWARD (signal ≥ {RULE_FROM}) {fmt_summary(s, f)} · state: {s['state']} · backfill (before {RULE_FROM}, not in TK-938): {fmt_summary(b, f)}")
+    now_ms = int(time.time() * 1000)
+    print(f"\nFORWARD trades (signal ≥ {RULE_FROM}, not in TK-938) — base vs each filter (= base without its hits), months by signal UTC; "
+          "$ = 500 $ margin, lev 5, simple; new highs / longest days on the cumulative line from the first trade to now:")
+    print("\n".join(report_rows(c, "in_rule = 1 and in_tk938 = 0", now_ms)))
+    print(f"\nAll bot trades in the DB (labelled: before {RULE_FROM} they are inside TK-938's / TK-940's search sample — in-sample, not a check):")
+    print("\n".join(report_rows(c, "1 = 1", now_ms)))
 
 
 def table():
     c = db()
-    print("coin | signal GMT+4 | outcome | $ | S2 | S7 | S9 | combo | set | status")
-    for r in c.execute("select sym, sig_ms, out, usd, S2, S7, S9, combo, in_rule, in_tk938, status, present from trade order by sig_ms"):
-        st = "forward" if r[8] and not r[9] else "in TK-938" if r[9] else "backfill"
+    print("coin | signal GMT+4 | outcome | $ | S2 | S7 | S9 | combo | A | C | wall × | wall bps | blink | sell burst | set | status")
+    q = "select sym, sig_ms, out, usd, S2, S7, S9, combo, A, C, W, D, B, SB, in_rule, in_tk938, status, present from trade order by sig_ms"
+    for r in c.execute(q):
+        st = "forward" if r[14] and not r[15] else "in TK-938" if r[15] else "backfill"
         f = lambda v: "—" if v is None else str(v)  # noqa: E731
-        print(f"{r[0]} | {gmt4(r[1])} | {r[2]} | {r[3]:+.2f} | {f(r[4])} | {f(r[5])} | {f(r[6])} | {f(r[7])} | {st} | {r[10]}{'' if r[11] else ' (gone)'}")
+        g = lambda v, d: "—" if v is None else f"{v:.{d}f}"  # noqa: E731
+        print(f"{r[0]} | {gmt4(r[1])} | {r[2]} | {r[3]:+.2f} | " + " | ".join(f(v) for v in r[4:10])
+              + f" | {g(r[10], 1)} | {g(r[11], 1)} | {g(r[12], 4)} | {g(r[13], 2)} | {st} | {r[16]}{'' if r[17] else ' (gone)'}")
 
 
 # ───────────── verify against TK-938 on the TK-930 kept windows ─────────────
@@ -383,19 +478,24 @@ def verify_one(arg):
     try:
         geom_set(meta)  # no E: nominal geometry (S2 / S7 / S9 do not use the entry / stop / take)
         z = load_window(f"{rundir}/w/{meta['sym']}-{meta['t']}.npz")
-        return (meta["sym"], int(meta["t"])), combo_flags(measure_row(meta, z))
+        row = measure_row(meta, z)
+        return (meta["sym"], int(meta["t"])), dict(combo_flags(row), **variants(row))
     except Exception as ex:  # noqa: BLE001
         return (meta["sym"], int(meta["t"])), dict(error=f"{type(ex).__name__}: {ex}")
 
 
 def ref_flags(path):
-    """(sym, t) -> TK-935 / TK-938 flags of the trades (shapes-flags.csv)."""
+    """(sym, t) -> TK-935 / TK-938 flags of the trades (shapes-flags.csv) + TK-940 A / C (tk940_frozen.json)."""
+    z = json.load(open(os.path.join(HERE, "tk940_frozen.json")))
+    v940 = {(k[0], int(k[1])): (a, c_) for k, a, c_ in zip(z["keys"], z["A"], z["C"])}
     out = {}
     for r in csv.DictReader(open(path, encoding="utf-8")):
         if r["ev"] != "trade":
             continue
         v = [None if r[n] == "" else int(r[n]) for n in (S2N, S7N, S9N)]
-        out[(r["sym"], int(r["t"]))] = dict(S2=v[0], S7=v[1], S9=v[2], combo=int(v[0] == 1 and v[1] == 0 and v[2] == 1), out=r["out"])
+        k = (r["sym"], int(r["t"]))
+        a940, c940 = v940.get(k, (None, None))
+        out[k] = dict(S2=v[0], S7=v[1], S9=v[2], combo=int(v[0] == 1 and v[1] == 0 and v[2] == 1), A=a940, C=c940, out=r["out"])
     return out
 
 
@@ -407,7 +507,7 @@ def verify(rundir, flags_csv, jobs=4):
     todo = [(rundir, m) for m in metas if m.get("status") == "ok" and (m["sym"], int(m["t"])) in ref]
     with Pool(jobs) as p:
         got = dict(p.map(verify_one, todo, chunksize=4))
-    bad = [(k, ref[k], v) for k, v in got.items() if any(v.get(f) != ref[k][f] for f in ("S2", "S7", "S9", "combo"))]
+    bad = [(k, ref[k], v) for k, v in got.items() if any(v.get(f) != ref[k][f] for f in ("S2", "S7", "S9", "combo", "A", "C"))]
     hits = sum(1 for k in got if ref[k]["combo"])
     print(f"verify: {len(got)} trades of {len(ref)}, combo hits {hits}, mismatches {len(bad)}")
     for b in bad[:20]:

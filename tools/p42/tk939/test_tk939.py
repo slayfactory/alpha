@@ -4,7 +4,6 @@
 """
 import json
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -18,7 +17,7 @@ FLAGS = "/data/tk935/out/shapes-flags.csv"
 
 @unittest.skipUnless(os.path.exists(f"{RUN}/meta.jsonl") and os.path.exists(FLAGS), "needs srv TK-930 windows")
 class FlagsVsTK938(unittest.TestCase):
-    """all 32 TK-938 combo hits + 16 other trades (8 with a sell burst, 8 with a bid wall but no combo): S2 / S7 / S9 / combo must be equal."""
+    """all 32 TK-938 combo hits + 8 sell bursts + 8 bid walls w/o combo + 8 TK-940 A hits (not combo) + 12 C hits: S2 / S7 / S9 / combo / A / C must be equal."""
 
     def test_exact(self):
         ref = fwd.ref_flags(FLAGS)
@@ -27,13 +26,15 @@ class FlagsVsTK938(unittest.TestCase):
         hits = [k for k in keys if ref[k]["combo"]]
         burst = [k for k in keys if ref[k]["S7"] == 1][::11][:8]
         wall = [k for k in keys if ref[k]["S2"] == 1 and not ref[k]["combo"]][::11][:8]
-        pick = hits + burst + wall
+        a940 = [k for k in keys if ref[k]["A"] and k not in hits][::2][:10]
+        c940 = [k for k in keys if ref[k]["C"] and k not in hits + a940][::4][:12]
+        pick = hits + burst + wall + a940 + c940
         self.assertEqual(len(hits), 32)
-        self.assertGreaterEqual(len(pick), 48)
+        self.assertGreaterEqual(len(pick), 64)
         bad = []
         for k in pick:
             got = fwd.verify_one((RUN, metas[k]))[1]
-            if any(got.get(f) != ref[k][f] for f in ("S2", "S7", "S9", "combo")):
+            if any(got.get(f) != ref[k][f] for f in ("S2", "S7", "S9", "combo", "A", "C")):
                 bad.append((k, ref[k], got))
         self.assertEqual(bad, [])
 
@@ -60,6 +61,10 @@ class Combo(unittest.TestCase):
 
     def test_cut_frozen(self):
         self.assertEqual(fwd.Q["blink_b"], 0.035693822210801675)
+        fz = fwd.frozen940()
+        self.assertEqual((fz["p60"], fz["cut"]), (0.01911192813958497, 0.4487804878048781))
+        self.assertEqual(fwd.rank940("blink", None), 0.0)
+        self.assertEqual(fwd.rank940("blink", 1e9), 1.0)
 
 
 HDR_T = "sym,level,sig_min,entry_min,exit_min,entry_px_e8,kind,takes,gross,fees,funding,net,entry_day,sig_ms,entry_ms,exit_ms\n"
@@ -99,9 +104,33 @@ class BotAndDB(unittest.TestCase):
         self.assertEqual(c.execute("select out, usd from trade where sym = 'AUSDT'").fetchone(), ("win", 2.5))
         self.assertEqual(c.execute("select present from trade where sym = 'BUSDT'").fetchone(), (0,))
         # summary counts only ok forward trades
-        c.execute("update trade set status = 'ok', S2 = 1, S7 = 0, S9 = 1, combo = 1 where sym = 'AUSDT'")
+        c.execute("update trade set status = 'ok', S2 = 1, S7 = 0, S9 = 1, combo = 1, A = 0, C = 1 where sym = 'AUSDT'")
         s = fwd.summary(c)
         self.assertEqual((s["n"], s["hits"], s["hit_usd"]), (1, 1, 2.5))
+        self.assertEqual((fwd.summary(c, col="A")["hits"], fwd.summary(c, col="C")["hits"]), (0, 1))
+
+
+class Report(unittest.TestCase):
+    def test_highs_longest(self):
+        D = fwd.DAYMS
+        tr = [(1 * D, 5.0), (3 * D, -10.0), (6 * D, 4.0), (10 * D, 7.0)]   # eq 5, -5, -1, 6 → highs at day 1 and day 10
+        hs = fwd.highs(tr, 0)
+        self.assertEqual(hs, [1 * D, 10 * D])
+        self.assertEqual(fwd.longest(hs, 0, 12 * D), 9.0)                 # day 1 → day 10
+        self.assertEqual(fwd.longest(hs, 2 * D, 8 * D), 6.0)              # no high inside: the whole window
+
+    def test_rows(self):
+        d = tempfile.mkdtemp()
+        c = fwd.db(f"{d}/r.sqlite")
+        t = fwd.day_ms("2026-12-08")
+        for i, (o, usd, combo) in enumerate((("win", 10.0, 0), ("stop", -30.0, 1), ("loss", -2.0, 0), ("win", 25.0, 0))):
+            c.execute("insert into trade(sym, sig_ms, out, usd, combo, A, C, status, present, in_rule, in_tk938) values (?, ?, ?, ?, ?, 0, 0, 'ok', 1, 1, 0)",
+                      [f"S{i}", t + i * fwd.DAYMS, o, usd, combo])
+        rows = fwd.report_rows(c, "in_rule = 1", t + 10 * fwd.DAYMS)
+        base = [r for r in rows if r.startswith("| total | base")][0]
+        flag = [r for r in rows if r.startswith("| total | TK-938 flag")][0]
+        self.assertIn("| 1 · -30.0 | 1 · -2.0 | 2 · +35.0 | +3.0 | — | 1 |", base)     # highs: +10 only (eq 10, -20, -22, 3)
+        self.assertIn("| 0 · +0.0 | 1 · -2.0 | 2 · +35.0 | +33.0 | 1 | 2 |", flag)    # highs: +10, +33
 
 
 if __name__ == "__main__":
