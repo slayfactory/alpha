@@ -317,7 +317,7 @@ pub const BLOCKS: &[Block] = &[
         kind: "ext_times",
         layer: Layer::Act,
         inp: &["levels", "entry"],
-        keys: &[("xe", Int), ("xx", Int)],
+        keys: &[("xe", Int), ("xx", Int), ("xk", Int), ("x2c", Int)],
     },
     // TK-953: lot 2 / an add-on lot at an external time (file `P42_XE`)
     Block {
@@ -598,6 +598,8 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "lqf" => int(x.lqf_pct),
         "xe" => int(x.xe.into()),
         "xx" => int(x.xx.into()),
+        "xk" => int(x.xk.into()),
+        "x2c" => int(x.x2c.into()),
         "x2" => int(x.x2.into()),
         "x2m" => int(x.x2m.into()),
         "x2f" => int(x.x2f),
