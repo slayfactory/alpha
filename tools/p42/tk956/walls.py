@@ -2,7 +2,7 @@
 """TK-956 pass 2: every big wall on both sides of the book (within ±1,5 % of mid), its eat label (the TK-950 rule) and frames on the
 approach with causal features.
 
-  python3 walls.py <store dir> <out dir> [workers=6] [--only SYM] [--limit N]
+  python3 walls.py <store dir> <out dir> [workers=6] [--only SYM] [--limit N] [--follow <pass-1 unit>]
 
 Per coin-day (store from extract.py), the replay runs on dense integer-tick arrays over the day's band, on a 250-ms grid τ (rows with
 t < τ applied):
@@ -14,10 +14,12 @@ t < τ applied):
             10 s ≥ 0,5·(P − ZL): x = 0,10 → t_eat10, x = 0,01 → t_eat01. Cancel = ZL ≤ 0,1·P without that flow; through = the near best
             beyond c by > 3 ticks; out = |c − mid| > 1,5 %. An episode ends at cancel / through / out, or at t_eat01 / 60 s after t_eat10.
             Episodes are checked every 1 s, and every 250 ms while the near best is within 60 bps of c.
-  approach  the near best within 30 bps of c (from 3 ticks beyond it): frames every 250 ms while within 10 bps, every 2 s at 10–30 bps.
+  approach  the near best within 30 bps of c (from 3 ticks beyond it): frames every 250 ms while within 5 bps or 3 ticks, every 2 s otherwise.
+  engine    the replay / detection / episode loop is one numba kernel (`kernel`); the features are vectorised after it.
   clean     a step is skipped when the book is unverified (extract meta unv), crossed / empty, |mid − R| > 30 bps (the band guarantee), or a
             trade-id hole touches [τ − 30 s, τ + 3 s]; an episode with its eat / cancel moment in such a span is marked dirty.
-Out: <out>/<sym>/<day>.npz (X float32 frames × FEATS, M = [episode id, τ, dist ticks]), <out>/episodes.jsonl, <out>/days.jsonl.
+Out: <out>/<sym>/<day>.npz (X float32 frames × FEATS, M = [episode id, τ, dist ticks]), <out>/episodes.jsonl (dk_end = distance at the
+end), <out>/days.jsonl.
 """
 import json
 import os
@@ -26,6 +28,7 @@ import time
 from multiprocessing import Pool
 
 import numpy as np
+from numba import njit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -40,7 +43,8 @@ NORM_EVERY = 5 * 60_000
 SAMPLE_EVERY = 2000
 BAND = 0.015
 ZONE_BPS = 30.0
-FINE_BPS = 10.0
+FINE_BPS = 5.0
+FINE_TICKS = 3
 WATCH_BPS = 60.0
 EAT_FILL = 0.5
 POST = 60_000
@@ -70,27 +74,475 @@ EPS = 1e-9
 RAW = ["g", "ep", "ask", "distk", "dist_bps", "zl", "P", "nrm", "nl", "nl_opp", "ns", "spread_bps", "mid", "beyond", "w30", "opp10", "o10",
        "near10", "opp10s", "w10", "near50", "opp50", "w50", "between", "nearq", "oppq", "oppwall", "nwalls", "age_s", "P_open_norm", "c"]
 RI = {f: i for i, f in enumerate(RAW)}
+NRAW = len(RAW)
 
 
-class Ep:
-    __slots__ = ("id", "ask", "c", "t0", "P", "P_open", "norm_open", "t_eat10", "t_eat01", "why", "arr", "ht", "hz", "first_zone", "nfr", "dirty",
-                 "t_end")
-
-    def __init__(self, i, ask, c, t0, z, norm):
-        self.id, self.ask, self.c, self.t0 = i, ask, c, t0
-        self.P = self.P_open = z
-        self.norm_open = norm
-        self.t_eat10 = self.t_eat01 = None
-        self.why = None
-        self.arr = None
-        self.ht, self.hz = [], []
-        self.first_zone = None
-        self.nfr = 0
-        self.dirty = False
-        self.t_end = None
+# episode table columns (float64; -1 = none)
+E_ASK, E_C, E_T0, E_P, E_POPEN, E_NORM, E_T10, E_T01, E_WHY, E_TEND, E_ARR, E_FZ, E_NFR, E_DIRTY, E_DKEND = range(15)
+NE = 15
+WHY = {0: None, 1: "cancel", 2: "through", 3: "out", 4: "eaten", 5: "open_end"}
+NST = 6  # stats: steps, skipped_bad, skipped_far, skipped_book, sec_checked, open_overflow
 
 
-def process(path, out_dir, forced=None):
+@njit(cache=True)
+def _grow2(a, n):
+    if n < a.shape[0]:
+        return a
+    b = np.empty((a.shape[0] * 2, a.shape[1]), a.dtype)
+    b[: a.shape[0]] = a
+    return b
+
+
+@njit(cache=True)
+def _grow1(a, n):
+    if n < a.shape[0]:
+        return a
+    b = np.empty(a.shape[0] * 2, a.dtype)
+    b[: a.shape[0]] = a
+    return b
+
+
+@njit(cache=True)
+def _find_bb(Q, start):
+    k = min(start, Q.shape[0] - 1)
+    while k >= 0:
+        if Q[k] != 0.0:
+            return k
+        k -= 1
+    return -1
+
+
+@njit(cache=True)
+def _find_ba(Q, start):
+    k = max(start, 0)
+    while k < Q.shape[0]:
+        if Q[k] != 0.0:
+            return k
+        k += 1
+    return -1
+
+
+@njit(cache=True)
+def _profile(Q, px, best, D, ask, vbuf, out):
+    """out[d] = $ of the 5 levels centred d ticks from the best (d = 0 … D)."""
+    vbuf[:] = 0.0
+    if ask:
+        hi = min(best + D + 3, Q.shape[0])
+        for x in range(hi - best):
+            vbuf[2 + x] = Q[best + x] * px[best + x]
+    else:
+        lo = max(best - D - 2, 0)
+        for x in range(best - lo + 1):
+            vbuf[2 + x] = Q[best - x] * px[best - x]
+    for d in range(D + 1):
+        out[d] = vbuf[d] + vbuf[d + 1] + vbuf[d + 2] + vbuf[d + 3] + vbuf[d + 4]
+
+
+@njit(cache=True)
+def _flow(tr_t, tr_k, tr_usd, tr_sell, ask, ci, a, b):
+    """$ of taker trades into the wall (buys for an ask wall, sells for a bid wall) at ci ± 2 ticks, times in [a, b)."""
+    i0 = np.searchsorted(tr_t, a)
+    i1 = np.searchsorted(tr_t, b)
+    s = 0.0
+    for q in range(i0, i1):
+        if abs(tr_k[q] - ci) <= 2 and tr_sell[q] != ask:
+            s += tr_usd[q]
+    return s
+
+
+@njit(cache=True)
+def _sum_px(Q, px, a, b):
+    a = max(a, 0)
+    b = min(b, Q.shape[0])
+    s = 0.0
+    for k in range(a, b):
+        s += Q[k] * px[k]
+    return s
+
+
+@njit(cache=True)
+def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmin, bad_g, tr_t, tr_k, tr_usd, tr_sell, detect,
+           f_ask, f_c, f_t, Kp, fine_bps, fine_ticks):
+    ng = taus.shape[0]
+    nk = px.shape[0]
+    QB = np.zeros(nk)
+    QA = np.zeros(nk)
+    mid_h = np.full(ng, np.nan)
+    rows_h = np.zeros(ng, np.int64)
+    stats = np.zeros(NST, np.int64)
+    n = bt.shape[0]
+    na = at.shape[0]
+    i = 0
+    j = 0
+    best_b = -1
+    best_a = -1
+    D = -1
+    RING = NORM_WIN // SAMPLE_EVERY + 40
+    samp = np.zeros((2, 1, 1), np.float32)
+    samp_t = np.full((2, RING), -1, np.int64)
+    samp_n = np.zeros(2, np.int64)
+    M5 = np.zeros((2, 1))
+    has = np.zeros(2, np.bool_)
+    nl_side = np.full(2, np.nan)
+    ns_side = np.full(2, np.nan)
+    norm_t = -1
+    vbuf = np.zeros(8)
+    wbuf = np.zeros((2, 1))
+    tmpc = np.zeros(1)
+    OC = 1
+    oid = np.zeros((2, OC), np.int64)
+    oc = np.zeros((2, OC), np.int64)
+    no = np.zeros(2, np.int64)
+    nw_c = np.zeros((2, 1), np.int64)
+    nw_n = np.zeros(2, np.int64)
+    oppwall = np.zeros(2)
+    tw_dk = np.zeros(1, np.int64)
+    tw_db = np.zeros(1)
+    tw_w = np.zeros(1, np.bool_)
+    keep = np.zeros(1, np.bool_)
+    EP = np.full((1024, NE), -1.0)
+    nep = 0
+    FR = np.zeros((4096, NRAW))
+    nfr = 0
+    HE = np.zeros(8192, np.int64)
+    HT = np.zeros(8192, np.int64)
+    HZ = np.zeros(8192)
+    nh = 0
+    nf = f_t.shape[0]
+    fi = 0
+    for g in range(ng):
+        tau = taus[g]
+        while True:
+            if j < na and at[j] < tau and (i >= n or at[j] <= bt[i]):
+                lo = alo[j]
+                hi = ahi[j]
+                if lo > 0:
+                    QB[:lo] = 0.0
+                    QA[:lo] = 0.0
+                QB[hi + 1:] = 0.0
+                QA[hi + 1:] = 0.0
+                if best_b >= 0 and not (lo <= best_b <= hi):
+                    best_b = _find_bb(QB, hi)
+                if best_a >= 0 and not (lo <= best_a <= hi):
+                    best_a = _find_ba(QA, lo)
+                j += 1
+                continue
+            if i >= n or bt[i] >= tau:
+                break
+            if rs[i]:
+                QB[:] = 0.0
+                QA[:] = 0.0
+                best_b = -1
+                best_a = -1
+            k = bk[i]
+            q = bq[i]
+            if bbid[i]:
+                QB[k] = q
+                if q > 0:
+                    if best_b < 0 or k > best_b:
+                        best_b = k
+                elif k == best_b:
+                    best_b = _find_bb(QB, k)
+            else:
+                QA[k] = q
+                if q > 0:
+                    if best_a < 0 or k < best_a:
+                        best_a = k
+                elif k == best_a:
+                    best_a = _find_ba(QA, k)
+            i += 1
+        rows_h[g] = i
+        stats[0] += 1
+        if best_b < 0 or best_a < 0 or best_b >= best_a:
+            stats[3] += 1
+            continue
+        bbp = px[best_b]
+        bap = px[best_a]
+        mid = (bbp + bap) / 2
+        mid_h[g] = mid
+        if j > 0:
+            Rk = (alo[j - 1] + ahi[j - 1]) / 2
+            if abs(Rk - (best_b + best_a) / 2) > 0.003 * (Rk + kmin + k0):
+                stats[2] += 1
+                continue
+        if bad_g[g]:
+            stats[1] += 1
+            continue
+        if D < 0:
+            D = max(int(np.ceil(BAND * mid / tick)), 6)
+            vbuf = np.zeros(D + 7)
+            wbuf = np.zeros((2, D + 1))
+            tmpc = np.zeros(RING)
+            samp = np.zeros((2, RING, D + 1), np.float32)
+            M5 = np.zeros((2, D + 1))
+            OC = 4 * D + 256
+            oid = np.zeros((2, OC), np.int64)
+            oc = np.zeros((2, OC), np.int64)
+            nw_c = np.zeros((2, D + 1), np.int64)
+            tw_dk = np.zeros(OC, np.int64)
+            tw_db = np.zeros(OC)
+            tw_w = np.zeros(OC, np.bool_)
+            keep = np.zeros(OC, np.bool_)
+        sec = tau % 1000 == 0
+        if tau % SAMPLE_EVERY == 0:
+            for s in range(2):
+                r = samp_n[s] % RING
+                _profile(QA if s == 1 else QB, px, best_a if s == 1 else best_b, D, s == 1, vbuf, wbuf[s])
+                for d in range(D + 1):
+                    samp[s, r, d] = wbuf[s, d]
+                samp_t[s, r] = tau
+                samp_n[s] += 1
+        if norm_t < 0 or tau - norm_t >= NORM_EVERY:
+            for s in range(2):
+                cnt = 0
+                for r in range(RING):
+                    if samp_t[s, r] >= tau - NORM_WIN and samp_t[s, r] <= tau - NORM_GAP:
+                        cnt += 1
+                if cnt >= 300:
+                    for d in range(D + 1):
+                        c_ = 0
+                        for r in range(RING):
+                            if samp_t[s, r] >= tau - NORM_WIN and samp_t[s, r] <= tau - NORM_GAP:
+                                tmpc[c_] = samp[s, r, d]
+                                c_ += 1
+                        M5[s, d] = np.median(tmpc[:c_])
+                    m20 = min(20, D + 1)
+                    nl_side[s] = M5[s, :m20].mean() / 5 + EPS
+                    ns_side[s] = M5[s, ::5].sum() + EPS
+                    has[s] = True
+                else:
+                    has[s] = False
+            norm_t = tau
+        if not (has[0] and has[1]):
+            continue
+        if sec:
+            stats[4] += 1
+            w50s = int(np.ceil(50e-4 * mid / tick))
+            lim = min(D + 1, w50s + 1)
+            for s in range(2):
+                ask = s == 1
+                w5 = wbuf[s]
+                _profile(QA if ask else QB, px, best_a if ask else best_b, D, ask, vbuf, w5)
+                m2 = M5[s, min(2, D)] / 4 + EPS
+                omax = -np.inf
+                nw_n[s] = 0
+                for d in range(D + 1):
+                    thr = Kp * max(M5[s, d], m2)
+                    if d < lim:
+                        rr = Kp * w5[d] / thr
+                        if rr > omax:
+                            omax = rr
+                    if w5[d] >= thr:
+                        mx = w5[d]
+                        for d2 in range(max(d - 2, 0), min(d + 3, D + 1)):
+                            if w5[d2] > mx:
+                                mx = w5[d2]
+                        if w5[d] >= mx:
+                            cabs = best_a + d if ask else best_b - d
+                            nw_c[s, nw_n[s]] = cabs
+                            nw_n[s] += 1
+                            if detect:
+                                near_open = False
+                                for q in range(no[s]):
+                                    if abs(oc[s, q] - cabs) <= 2:
+                                        near_open = True
+                                        break
+                                if near_open:
+                                    continue
+                                if no[s] >= OC:
+                                    stats[5] += 1
+                                    continue
+                                EP = _grow2(EP, nep)
+                                EP[nep] = -1.0
+                                EP[nep, E_ASK] = s
+                                EP[nep, E_C] = cabs
+                                EP[nep, E_T0] = tau
+                                EP[nep, E_P] = w5[d]
+                                EP[nep, E_POPEN] = w5[d]
+                                EP[nep, E_NORM] = thr / Kp
+                                EP[nep, E_WHY] = 0
+                                EP[nep, E_NFR] = 0
+                                EP[nep, E_DIRTY] = 0
+                                EP[nep, E_DKEND] = np.nan
+                                oid[s, no[s]] = nep
+                                oc[s, no[s]] = cabs
+                                no[s] += 1
+                                nep += 1
+                oppwall[s] = omax
+        while not detect and fi < nf and f_t[fi] <= tau:
+            s = 1 if f_ask[fi] else 0
+            ci = f_c[fi] - k0 - kmin
+            fi += 1
+            if not (0 <= ci < nk) or no[s] >= OC:
+                continue
+            Qs = QA if s == 1 else QB
+            z = _sum_px(Qs, px, ci - 2, ci + 3)
+            d = (ci - best_a) if s == 1 else (best_b - ci)
+            nm = max(M5[s, min(max(d, 0), D)], M5[s, min(2, D)] / 4 + EPS)
+            EP = _grow2(EP, nep)
+            EP[nep] = -1.0
+            EP[nep, E_ASK] = s
+            EP[nep, E_C] = ci
+            EP[nep, E_T0] = tau
+            EP[nep, E_P] = z
+            EP[nep, E_POPEN] = z
+            EP[nep, E_NORM] = nm
+            EP[nep, E_WHY] = 0
+            EP[nep, E_NFR] = 0
+            EP[nep, E_DIRTY] = 0
+            EP[nep, E_DKEND] = np.nan
+            oid[s, no[s]] = nep
+            oc[s, no[s]] = ci
+            no[s] += 1
+            nep += 1
+        for s in range(2):
+            if no[s] == 0:
+                continue
+            ask = s == 1
+            Qs = QA if ask else QB
+            near = best_a if ask else best_b
+            anyw = False
+            for q in range(no[s]):
+                c = oc[s, q]
+                dk = (c - near) if ask else (near - c)
+                tw_dk[q] = dk
+                tw_db[q] = dk * tick / px[c] * 1e4
+                tw_w[q] = dk >= -3 and tw_db[q] <= WATCH_BPS
+                anyw |= tw_w[q]
+            if not sec and not anyw:
+                continue
+            ndrop = 0
+            for q in range(no[s]):
+                keep[q] = True
+                if not sec and not tw_w[q]:
+                    continue
+                e = oid[s, q]
+                cc = oc[s, q]
+                z = 0.0
+                for o in range(-2, 3):
+                    kk = min(max(cc + o, 0), nk - 1)
+                    z += Qs[kk] * px[kk]
+                if z > EP[e, E_P]:
+                    EP[e, E_P] = z
+                P = EP[e, E_P]
+                dk = tw_dk[q]
+                db = tw_db[q]
+                if tw_w[q]:
+                    HE = _grow1(HE, nh)
+                    HT = _grow1(HT, nh)
+                    HZ = _grow1(HZ, nh)
+                    HE[nh] = e
+                    HT[nh] = tau
+                    HZ[nh] = z
+                    nh += 1
+                if EP[e, E_ARR] < 0 and dk <= 2:
+                    EP[e, E_ARR] = tau
+                end = 0
+                if EP[e, E_T10] < 0 and z <= 0.10 * P:
+                    f10 = _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau)
+                    g0 = np.searchsorted(taus, tau - 10_000)
+                    if bad_g[g0: g + 1].any():
+                        EP[e, E_DIRTY] = 1
+                    if f10 >= EAT_FILL * (P - z):
+                        EP[e, E_T10] = tau
+                    else:
+                        end = 1
+                if EP[e, E_T10] >= 0 and EP[e, E_T01] < 0 and z <= 0.01 * P:
+                    if _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau) >= EAT_FILL * (P - z):
+                        EP[e, E_T01] = tau
+                if end == 0:
+                    if dk < -3:
+                        end = 2
+                    elif abs(px[cc] / mid - 1) > BAND:
+                        end = 3
+                    elif EP[e, E_T10] >= 0 and (tau - EP[e, E_T10] >= POST or EP[e, E_T01] >= 0):
+                        end = 4
+                if end != 0:
+                    EP[e, E_WHY] = end
+                    EP[e, E_TEND] = tau
+                    EP[e, E_DKEND] = dk
+                    keep[q] = False
+                    ndrop += 1
+                    continue
+                if EP[e, E_DIRTY] > 0 or tau < t_frames or not (-3 <= dk and db <= ZONE_BPS):
+                    continue
+                if db > fine_bps and dk > fine_ticks and tau % 2000 != 0:
+                    continue
+                if EP[e, E_FZ] < 0:
+                    EP[e, E_FZ] = tau
+                dd = min(max(dk, 0), D)
+                nrm = max(M5[s, dd], M5[s, min(2, D)] / 4 + EPS)
+                w30 = max(int(np.rint(30e-4 * px[cc] / tick)), 4)
+                o10 = max(int(np.rint(10e-4 * mid / tick)), 1)
+                w50 = max(int(np.rint(50e-4 * mid / tick)), 1)
+                if ask:
+                    beyond = _sum_px(QA, px, cc + 3, cc + 3 + w30)
+                    opp10 = _sum_px(QB, px, best_b - o10, best_b + 1)
+                    btw = _sum_px(QA, px, best_a, max(cc - 2, best_a))
+                else:
+                    beyond = _sum_px(QB, px, cc - 2 - w30, max(cc - 2, 0))
+                    opp10 = _sum_px(QA, px, best_a, best_a + o10 + 1)
+                    btw = _sum_px(QB, px, cc + 3, best_b + 1)
+                sb10 = _sum_px(QB, px, best_b - o10, best_b + 1)
+                sa10 = _sum_px(QA, px, best_a, best_a + o10 + 1)
+                sb50 = _sum_px(QB, px, best_b - w50, best_b + 1)
+                sa50 = _sum_px(QA, px, best_a, best_a + w50 + 1)
+                qb_ = QB[best_b] * bbp
+                qa_ = QA[best_a] * bap
+                nwc = 0
+                for q2 in range(nw_n[s]):
+                    if abs(nw_c[s, q2] - near) <= w50:
+                        nwc += 1
+                FR = _grow2(FR, nfr)
+                row = FR[nfr]
+                row[0] = g
+                row[1] = e
+                row[2] = s
+                row[3] = dk
+                row[4] = db
+                row[5] = z
+                row[6] = P
+                row[7] = nrm
+                row[8] = nl_side[s]
+                row[9] = nl_side[1 - s]
+                row[10] = (ns_side[0] + ns_side[1]) / 2
+                row[11] = 1e4 * (bap - bbp) / mid
+                row[12] = mid
+                row[13] = beyond
+                row[14] = w30
+                row[15] = opp10
+                row[16] = o10
+                row[17] = sa10 if ask else sb10
+                row[18] = sb10 if ask else sa10
+                row[19] = o10
+                row[20] = sa50 if ask else sb50
+                row[21] = sb50 if ask else sa50
+                row[22] = w50
+                row[23] = btw
+                row[24] = qa_ if ask else qb_
+                row[25] = qb_ if ask else qa_
+                row[26] = oppwall[1 - s]
+                row[27] = nwc - 1
+                row[28] = (tau - EP[e, E_T0]) / 1000
+                row[29] = EP[e, E_POPEN] / EP[e, E_NORM]
+                row[30] = cc
+                nfr += 1
+                EP[e, E_NFR] += 1
+            if ndrop:
+                m = 0
+                for q in range(no[s]):
+                    if keep[q]:
+                        oid[s, m] = oid[s, q]
+                        oc[s, m] = oc[s, q]
+                        m += 1
+                no[s] = m
+    for s in range(2):
+        for q in range(no[s]):
+            EP[oid[s, q], E_WHY] = 5
+    return mid_h, rows_h, stats, EP[:nep], FR[:nfr], HE[:nh], HT[:nh], HZ[:nh]
+
+
+def process(path, out_dir, forced=None, fine_bps=FINE_BPS, fine_ticks=FINE_TICKS):
     """forced: [(ask, c_abs_tick, t_open)] — episodes opened at fixed ticks (step 2: our L); wall detection off then."""
     meta, c = pack.read(path)
     sym, day = meta["sym"], meta["day"]
@@ -103,12 +555,9 @@ def process(path, out_dir, forced=None):
     rs[c["rs_i"][c["rs_i"] <= len(bt)]] = True
     kmin = int(min(alo.min(), bk.min() if len(bk) else 0)) - 8
     kmax = int(max(ahi.max(), bk.max() if len(bk) else 0)) + 8
-    nk = kmax - kmin + 1
     px = (np.arange(kmin, kmax + 1) + k0) * tick
-    QB = np.zeros(nk, np.float64)
-    QA = np.zeros(nk, np.float64)
-    tr_t = c.get("tr_t", np.zeros(0, np.int64))
-    tr_k = c.get("tr_k", np.zeros(0, np.int64)) - kmin
+    tr_t = c.get("tr_t", np.zeros(0, np.int64)).astype(np.int64)
+    tr_k = c.get("tr_k", np.zeros(0, np.int64)).astype(np.int64) - kmin
     tr_usd = c.get("tr_q", np.zeros(0, np.int64)) * sc * ((tr_k + kmin + k0) * tick)
     tr_sell = c.get("tr_bm", np.zeros(0, bool)).astype(bool)
     cs_s = np.concatenate([[0.0], np.cumsum(np.where(tr_sell, tr_usd, 0.0))])
@@ -118,7 +567,6 @@ def process(path, out_dir, forced=None):
     else:  # a step-2 window: frames from the window start
         t_lo, t_frames, t_hi = int(meta["w0"]) - int(meta.get("pre", 0)), int(meta["w0"]), int(meta["w1"])
     taus = np.arange(t_lo, t_hi, STEP, dtype=np.int64)
-    ng = len(taus)
     tri = np.searchsorted(tr_t, taus, "left")  # trades before τ
     CS = cs_s[tri]
     CB = cs_b[tri]
@@ -126,331 +574,34 @@ def process(path, out_dir, forced=None):
     holes = [(a - 30_000, b + 3_000) for a, b, _ in meta.get("tr_holes", [])]
     if meta.get("tr_holes_n", 0) > len(meta.get("tr_holes", [])):
         holes.append((t_lo, t_hi))
-    bad_g = np.zeros(ng, bool)
+    bad_g = np.zeros(len(taus), bool)
     for a, b in unv + holes:
         bad_g[np.searchsorted(taus, a, "left"): np.searchsorted(taus, b, "right")] = True
-
-    def is_bad(t0, t1):
-        g0, g1 = np.searchsorted(taus, t0, "left"), np.searchsorted(taus, t1, "right")
-        return bool(bad_g[g0:g1].any())
-
-    # 1-min NATR (mean true range of the last 60 complete minutes, bps), per grid step
-    natr_g = np.full(ng, np.nan)
-    if len(tr_t):
-        m = tr_t // 60_000
-        p_ = (tr_k + kmin + k0) * tick
-        um, st = np.unique(m, return_index=True)
-        en = np.append(st[1:], len(m))
-        hi_ = np.maximum.reduceat(p_, st)
-        lo_ = np.minimum.reduceat(p_, st)
-        cl = p_[en - 1]
-        prev = np.concatenate([[cl[0]], cl[:-1]])
-        trr = (np.maximum(hi_, prev) - np.minimum(lo_, prev)) / cl * 1e4
-        m0 = int(t_lo // 60_000) - 61
-        nm = int(t_hi // 60_000) - m0 + 2
-        s_ = np.zeros(nm)
-        n_ = np.zeros(nm)
-        ok = (um >= m0) & (um < m0 + nm)
-        s_[um[ok] - m0] = trr[ok]
-        n_[um[ok] - m0] = 1
-        cs1, cn1 = np.concatenate([[0], np.cumsum(s_)]), np.concatenate([[0], np.cumsum(n_)])
-        mm = taus // 60_000 - m0
-        cnt = cn1[mm] - cn1[np.maximum(mm - 60, 0)]
-        natr_g = np.where(cnt >= 10, (cs1[mm] - cs1[np.maximum(mm - 60, 0)]) / np.maximum(cnt, 1), np.nan)
-
-    def flow_at(ask, ci, a, b):
-        i0, i1 = np.searchsorted(tr_t, a, "left"), np.searchsorted(tr_t, b, "left")
-        if i1 <= i0:
-            return 0.0
-        sel = (np.abs(tr_k[i0:i1] - ci) <= 2) & ((~tr_sell[i0:i1]) if ask else tr_sell[i0:i1])
-        return float(tr_usd[i0:i1][sel].sum())
-
-    n = len(bt)
-    bt_l, bk_l, bq_l, bb_l = bt.tolist(), (bk - kmin).tolist(), (bq * sc).tolist(), bb_.tolist()
-    at_l, alo_l, ahi_l = at.tolist(), (alo - kmin).tolist(), (ahi - kmin).tolist()
-    na = len(at_l)
-    i = j = 0
-    best_b = best_a = None
-
-    def find_bb(start):
-        start = min(start, nk - 1)
-        lo = max(start - 2048, 0)
-        nz = np.flatnonzero(QB[lo: start + 1])
-        if len(nz):
-            return lo + int(nz[-1])
-        nz = np.flatnonzero(QB[: start + 1])
-        return int(nz[-1]) if len(nz) else None
-
-    def find_ba(start):
-        start = max(start, 0)
-        hi = min(start + 2048, nk - 1)
-        nz = np.flatnonzero(QA[start: hi + 1])
-        if len(nz):
-            return start + int(nz[0])
-        nz = np.flatnonzero(QA[start:])
-        return start + int(nz[0]) if len(nz) else None
-
-    mid_h = np.full(ng, np.nan)
-    rows_h = np.zeros(ng, np.int64)
-    D = None
-    samp = {False: None, True: None}  # ring buffers of W5 profiles
-    samp_t = {False: None, True: None}
-    samp_n = {False: 0, True: 0}
-    RING = NORM_WIN // SAMPLE_EVERY + 40
-    normal = {False: None, True: None}
-    nl_side = {False: np.nan, True: np.nan}
-    ns_side = {False: np.nan, True: np.nan}
-    norm_t = None
-    E = {False: [], True: []}  # open episodes per side
-    EC = {False: np.zeros(0, np.int64), True: np.zeros(0, np.int64)}
-    all_eps = []
-    raw = []
-    epid = 0
+    natr_g = natr(tr_t, tr_k, kmin, k0, tick, t_lo, t_hi, taus)
     detect = forced is None
     forced = sorted(forced or [], key=lambda x: x[2])
-    fi = 0
-    oppwall = {False: 0.0, True: 0.0}
-    nwalls = {False: np.zeros(0, np.int64), True: np.zeros(0, np.int64)}
-    vbuf = None
-    stats = dict(steps=0, skipped_bad=0, skipped_far=0, skipped_book=0, sec_checked=0)
-
-    def profile(ask):
-        vbuf[:] = 0.0
-        if ask:
-            seg = QA[best_a: best_a + D + 3] * px[best_a: best_a + D + 3]
-        else:
-            lo_ = max(best_b - D - 2, 0)
-            seg = (QB[lo_: best_b + 1] * px[lo_: best_b + 1])[::-1]
-        vbuf[2: 2 + len(seg)] = seg
-        cs = np.cumsum(vbuf)
-        return cs[4: 5 + D] - np.concatenate([[0.0], cs[: D]])
-
-    for g in range(ng):
-        tau = int(taus[g])
-        while True:
-            nt = bt_l[i] if i < n else None
-            ta = at_l[j] if j < na else None
-            if ta is not None and ta < tau and (nt is None or ta <= nt):
-                lo, hi = alo_l[j], ahi_l[j]
-                if lo > 0:
-                    QB[:lo] = 0.0
-                    QA[:lo] = 0.0
-                QB[hi + 1:] = 0.0
-                QA[hi + 1:] = 0.0
-                if best_b is not None and not (lo <= best_b <= hi):
-                    best_b = find_bb(hi)
-                if best_a is not None and not (lo <= best_a <= hi):
-                    best_a = find_ba(lo)
-                j += 1
-                continue
-            if nt is None or nt >= tau:
-                break
-            if rs[i]:
-                QB[:] = 0.0
-                QA[:] = 0.0
-                best_b = best_a = None
-            k, q = bk_l[i], bq_l[i]
-            if bb_l[i]:
-                QB[k] = q
-                if q > 0:
-                    if best_b is None or k > best_b:
-                        best_b = k
-                elif k == best_b:
-                    best_b = find_bb(k)
-            else:
-                QA[k] = q
-                if q > 0:
-                    if best_a is None or k < best_a:
-                        best_a = k
-                elif k == best_a:
-                    best_a = find_ba(k)
-            i += 1
-        rows_h[g] = i
-        stats["steps"] += 1
-        if best_b is None or best_a is None or best_b >= best_a:
-            stats["skipped_book"] += 1
-            continue
-        bbp, bap = px[best_b], px[best_a]
-        mid = (bbp + bap) / 2
-        mid_h[g] = mid
-        if j > 0:
-            Rk = (alo_l[j - 1] + ahi_l[j - 1]) / 2
-            if abs(Rk - (best_b + best_a) / 2) > 0.003 * (Rk + kmin + k0):
-                stats["skipped_far"] += 1
-                continue
-        if bad_g[g]:
-            stats["skipped_bad"] += 1
-            continue
-        if D is None:
-            D = max(int(np.ceil(BAND * mid / tick)), 6)
-            vbuf = np.zeros(D + 7)
-            for s in (False, True):
-                samp[s] = np.zeros((RING, D + 1), np.float32)
-                samp_t[s] = np.full(RING, -1, np.int64)
-        sec = tau % 1000 == 0
-        if tau % SAMPLE_EVERY == 0:
-            for ask in (False, True):
-                r = samp_n[ask] % RING
-                samp[ask][r] = profile(ask)
-                samp_t[ask][r] = tau
-                samp_n[ask] += 1
-        if norm_t is None or tau - norm_t >= NORM_EVERY:
-            for ask in (False, True):
-                sel = (samp_t[ask] >= tau - NORM_WIN) & (samp_t[ask] <= tau - NORM_GAP)
-                if sel.sum() >= 300:
-                    M5 = np.median(samp[ask][sel], axis=0)
-                    normal[ask] = M5
-                    nl_side[ask] = float(np.mean(M5[: min(20, len(M5))])) / 5 + EPS
-                    ns_side[ask] = float(M5[::5].sum()) + EPS
-                else:
-                    normal[ask] = None
-            norm_t = tau
-        if normal[False] is None or normal[True] is None:
-            continue
-        if sec:
-            stats["sec_checked"] += 1
-            for ask in (False, True):
-                M5 = normal[ask]
-                w5 = profile(ask)
-                thr = K * np.maximum(M5, M5[min(2, D)] / 4 + EPS)
-                ratio = K * w5 / thr
-                w50 = int(np.ceil(50e-4 * mid / tick))
-                oppwall[ask] = float(ratio[: min(D + 1, w50 + 1)].max())
-                big = np.flatnonzero(w5 >= thr)
-                if len(big):
-                    lm = np.array([w5[d] >= w5[max(d - 2, 0): d + 3].max() for d in big.tolist()], bool)
-                    cand = big[lm]
-                else:
-                    cand = big
-                cabs_all = (best_a + cand) if ask else (best_b - cand)
-                nwalls[ask] = cabs_all
-                if detect and len(cand):
-                    for d, cabs in zip(cand.tolist(), cabs_all.tolist()):
-                        if len(EC[ask]) and np.abs(EC[ask] - cabs).min() <= 2:
-                            continue
-                        e = Ep(epid, ask, cabs, tau, float(w5[d]), float(thr[d] / K))
-                        epid += 1
-                        E[ask].append(e)
-                        EC[ask] = np.append(EC[ask], cabs)
-                        all_eps.append(e)
-        while not detect and fi < len(forced) and forced[fi][2] <= tau:
-            ask, cabs_abs, _t = forced[fi]
-            ci = int(cabs_abs - k0 - kmin)
-            fi += 1
-            if not (0 <= ci < nk):
-                continue
-            Qs = QA if ask else QB
-            z = float((Qs[ci - 2: ci + 3] * px[ci - 2: ci + 3]).sum())
-            d = (ci - best_a) if ask else (best_b - ci)
-            M5 = normal[ask]
-            nm = float(max(M5[min(max(d, 0), D)], M5[min(2, D)] / 4 + EPS))
-            e = Ep(epid, ask, ci, tau, z, nm)
-            epid += 1
-            E[ask].append(e)
-            EC[ask] = np.append(EC[ask], ci)
-            all_eps.append(e)
-        for ask in (False, True):
-            if not E[ask]:
-                continue
-            Qs = QA if ask else QB
-            cs_ = EC[ask]
-            near = best_a if ask else best_b
-            distk = (cs_ - near) if ask else (near - cs_)
-            dbps = distk * tick / px[cs_] * 1e4
-            watch = (distk >= -3) & (dbps <= WATCH_BPS)
-            if not sec and not watch.any():
-                continue
-            idx = np.flatnonzero(watch) if not sec else np.arange(len(cs_))
-            ii = np.clip(cs_[idx][:, None] + OFF5, 0, nk - 1)
-            zl = (Qs[ii] * px[ii]).sum(axis=1)
-            drop = []
-            for jj, e_i in enumerate(idx.tolist()):
-                e = E[ask][e_i]
-                z = float(zl[jj])
-                if z > e.P:
-                    e.P = z
-                dk = int(distk[e_i])
-                db = float(dbps[e_i])
-                if watch[e_i]:
-                    e.ht.append(tau)
-                    e.hz.append(z)
-                if e.arr is None and dk <= 2:
-                    e.arr = tau
-                end = None
-                if e.t_eat10 is None and z <= 0.10 * e.P:
-                    f10 = flow_at(ask, e.c, tau - 10_000, tau)
-                    e.dirty |= is_bad(tau - 10_000, tau)
-                    if f10 >= EAT_FILL * (e.P - z):
-                        e.t_eat10 = tau
-                    else:
-                        end = "cancel"
-                if e.t_eat10 is not None and e.t_eat01 is None and z <= 0.01 * e.P:
-                    if flow_at(ask, e.c, tau - 10_000, tau) >= EAT_FILL * (e.P - z):
-                        e.t_eat01 = tau
-                if end is None:
-                    if dk < -3:
-                        end = "through"
-                    elif abs(px[e.c] / mid - 1) > BAND:
-                        end = "out"
-                    elif e.t_eat10 is not None and (tau - e.t_eat10 >= POST or e.t_eat01 is not None):
-                        end = "eaten"
-                if end is not None:
-                    e.why, e.t_end = end, tau
-                    drop.append(e_i)
-                    continue
-                if e.dirty or tau < t_frames or not (-3 <= dk and db <= ZONE_BPS):
-                    continue
-                if db > FINE_BPS and tau % 2000 != 0:
-                    continue
-                if e.first_zone is None:
-                    e.first_zone = tau
-                M5 = normal[ask]
-                dd = min(max(dk, 0), D)
-                nrm = float(max(M5[dd], M5[min(2, D)] / 4 + EPS))
-                cc = e.c
-                w30 = max(int(round(30e-4 * px[cc] / tick)), 4)
-                o10 = max(int(round(10e-4 * mid / tick)), 1)
-                w50 = max(int(round(50e-4 * mid / tick)), 1)
-                if ask:
-                    beyond = float((QA[cc + 3: cc + 3 + w30] * px[cc + 3: cc + 3 + w30]).sum())
-                    opp10 = float((QB[max(best_b - o10, 0): best_b + 1] * px[max(best_b - o10, 0): best_b + 1]).sum())
-                    btw = float((QA[best_a: max(cc - 2, best_a)] * px[best_a: max(cc - 2, best_a)]).sum())
-                else:
-                    a0 = max(cc - 2 - w30, 0)
-                    beyond = float((QB[a0: max(cc - 2, 0)] * px[a0: max(cc - 2, 0)]).sum())
-                    opp10 = float((QA[best_a: best_a + o10 + 1] * px[best_a: best_a + o10 + 1]).sum())
-                    btw = float((QB[cc + 3: best_b + 1] * px[cc + 3: best_b + 1]).sum())
-                sums = []
-                for w in (o10, w50):
-                    sb = float((QB[max(best_b - w, 0): best_b + 1] * px[max(best_b - w, 0): best_b + 1]).sum())
-                    sa = float((QA[best_a: best_a + w + 1] * px[best_a: best_a + w + 1]).sum())
-                    sums.append((sa, sb) if ask else (sb, sa))
-                qb_, qa_ = QB[best_b] * bbp, QA[best_a] * bap
-                nq, oq = (qa_, qb_) if ask else (qb_, qa_)
-                nw = int((np.abs(nwalls[ask] - near) <= w50).sum()) - 1
-                raw.append((g, e.id, int(ask), dk, db, z, e.P, nrm, nl_side[ask], nl_side[not ask], (ns_side[False] + ns_side[True]) / 2,
-                            1e4 * (bap - bbp) / mid, mid, beyond, w30, opp10, o10, sums[0][0], sums[0][1], o10, sums[1][0], sums[1][1], w50,
-                            btw, nq, oq, oppwall[not ask], nw, (tau - e.t0) / 1000, e.P_open / e.norm_open, cc))
-                e.nfr += 1
-            if drop:
-                keep = np.ones(len(E[ask]), bool)
-                keep[drop] = False
-                E[ask] = [x for x, kk in zip(E[ask], keep) if kk]
-                EC[ask] = EC[ask][keep]
-    for ask in (False, True):
-        for e in E[ask]:
-            e.why = "open_end"
-    epi = {e.id: e for e in all_eps}
+    f_ask = np.array([bool(x[0]) for x in forced], np.bool_)
+    f_c = np.array([int(x[1]) for x in forced], np.int64)
+    f_t = np.array([int(x[2]) for x in forced], np.int64)
+    mid_h, rows_h, st, EPa, FR, HE, HT, HZ = kernel(
+        taus, t_frames, bt.astype(np.int64), (bk - kmin).astype(np.int64), bq * sc, bb_.astype(np.bool_), rs, at.astype(np.int64),
+        (alo - kmin).astype(np.int64), (ahi - kmin).astype(np.int64), px, tick, k0, kmin, bad_g, tr_t, tr_k, tr_usd, tr_sell, detect,
+        f_ask, f_c, f_t, K, float(fine_bps), int(fine_ticks))
+    stats = dict(zip(("steps", "skipped_bad", "skipped_far", "skipped_book", "sec_checked", "open_overflow"), map(int, st)))
+    opt = lambda v: None if v < 0 else int(v)  # noqa: E731
     rec = []
-    for e in all_eps:
-        if e.first_zone is None and detect:
+    for e in range(len(EPa)):
+        r = EPa[e]
+        if r[E_FZ] < 0 and detect:
             continue
-        rec.append(dict(sym=sym, day=day, id=e.id, ask=e.ask, c=int(e.c + kmin + k0), px=float(px[e.c]), t0=e.t0, P=e.P, P_open=e.P_open,
-                        norm_open=e.norm_open, t_eat10=e.t_eat10, t_eat01=e.t_eat01, why=e.why, t_end=e.t_end, arr=e.arr,
-                        first_zone=e.first_zone, nfr=e.nfr, dirty=e.dirty))
-    summ = dict(sym=sym, day=day, episodes=len(all_eps), approached=len(rec), frames=len(raw), **stats)
-    if raw:
-        X, Mx = features(np.array(raw, np.float64), taus, mid_h, rows_h, CS, CB, tri, natr_g, epi, tr_t, tr_k, tr_usd, tr_sell, cs_s, cs_b)
+        ce = int(r[E_C])
+        rec.append(dict(sym=sym, day=day, id=e, ask=bool(r[E_ASK]), c=ce + kmin + k0, px=float(px[ce]), t0=int(r[E_T0]), P=float(r[E_P]),
+                        P_open=float(r[E_POPEN]), norm_open=float(r[E_NORM]), t_eat10=opt(r[E_T10]), t_eat01=opt(r[E_T01]),
+                        why=WHY[int(r[E_WHY])], t_end=opt(r[E_TEND]), arr=opt(r[E_ARR]), first_zone=opt(r[E_FZ]), nfr=int(r[E_NFR]),
+                        dirty=bool(r[E_DIRTY]), dk_end=None if np.isnan(r[E_DKEND]) else int(r[E_DKEND])))
+    summ = dict(sym=sym, day=day, episodes=len(EPa), approached=len(rec), frames=len(FR), **stats)
+    if len(FR):
+        X, Mx = features(FR, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t, tr_k, tr_usd, tr_sell)
         if out_dir:
             os.makedirs(f"{out_dir}/{sym}", exist_ok=True)
             np.savez_compressed(f"{out_dir}/{sym}/{day}.npz", X=X, M=Mx)
@@ -458,7 +609,34 @@ def process(path, out_dir, forced=None):
     return summ, rec
 
 
-def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, epi, tr_t, tr_k, tr_usd, tr_sell, cs_s, cs_b):
+def natr(tr_t, tr_k, kmin, k0, tick, t_lo, t_hi, taus):
+    """1-min NATR (mean true range of the last 60 complete minutes, bps), per grid step; nan with < 10 traded minutes."""
+    natr_g = np.full(len(taus), np.nan)
+    if not len(tr_t):
+        return natr_g
+    m = tr_t // 60_000
+    p_ = (tr_k + kmin + k0) * tick
+    um, st = np.unique(m, return_index=True)
+    en = np.append(st[1:], len(m))
+    hi_ = np.maximum.reduceat(p_, st)
+    lo_ = np.minimum.reduceat(p_, st)
+    cl = p_[en - 1]
+    prev = np.concatenate([[cl[0]], cl[:-1]])
+    trr = (np.maximum(hi_, prev) - np.minimum(lo_, prev)) / cl * 1e4
+    m0 = int(t_lo // 60_000) - 61
+    nm = int(t_hi // 60_000) - m0 + 2
+    s_ = np.zeros(nm)
+    n_ = np.zeros(nm)
+    ok = (um >= m0) & (um < m0 + nm)
+    s_[um[ok] - m0] = trr[ok]
+    n_[um[ok] - m0] = 1
+    cs1, cn1 = np.concatenate([[0], np.cumsum(s_)]), np.concatenate([[0], np.cumsum(n_)])
+    mm = taus // 60_000 - m0
+    cnt = cn1[mm] - cn1[np.maximum(mm - 60, 0)]
+    return np.where(cnt >= 10, (cs1[mm] - cs1[np.maximum(mm - 60, 0)]) / np.maximum(cnt, 1), np.nan)
+
+
+def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t, tr_k, tr_usd, tr_sell):
     """raw per-frame state -> FEATS (vectorised)."""
     nf = len(R)
     X = np.full((nf, len(FEATS)), np.nan, np.float32)
@@ -545,12 +723,14 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, epi, tr_t, tr_k, tr_us
     # per episode: the wall's own path (ZL history, trades into the wall)
     ep = r("ep").astype(np.int64)
     cc = r("c").astype(np.int64)
+    o = np.argsort(HE, kind="stable")
+    HEs, HTs, HZs = HE[o], HT[o], HZ[o]
     for e_id in np.unique(ep):
-        e = epi[int(e_id)]
+        e_ask, e_arr = bool(EPa[e_id, E_ASK]), EPa[e_id, E_ARR]
         rows = np.flatnonzero(ep == e_id)
         tt = tau[rows]
-        ht = np.array(e.ht, np.int64)
-        hz = np.array(e.hz, np.float64)
+        h0, h1 = np.searchsorted(HEs, e_id, "left"), np.searchsorted(HEs, e_id, "right")
+        ht, hz = HTs[h0:h1], HZs[h0:h1]
         Pe = P[rows]
 
         def zb(dt_):
@@ -568,7 +748,7 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, epi, tr_t, tr_k, tr_us
             return cum[k1] - cum[k0_]
         ci = cc[rows[0]]
         m = np.abs(tr_k - ci) <= 2
-        m &= (~tr_sell) if e.ask else tr_sell
+        m &= (~tr_sell) if e_ask else tr_sell
         tt_ = tr_t[m]
         cu = np.concatenate([[0.0], np.cumsum(tr_usd[m])])
 
@@ -578,7 +758,7 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, epi, tr_t, tr_k, tr_us
         X[rows, FI["towL1_P"]] = f1 / Pe
         X[rows, FI["towL3_P"]] = f3 / Pe
         X[rows, FI["cancL3_P"]] = np.maximum(zb(3000) - zl[rows] - f3, 0) / Pe
-        arr = e.arr if e.arr is not None else 1 << 62
+        arr = int(e_arr) if e_arr >= 0 else 1 << 62
         X[rows, FI["arrived"]] = (tt >= arr).astype(np.float32)
         X[rows, FI["since_arr"]] = np.where(tt >= arr, (tt - arr) / 1000, 0.0)
         d10, d30 = win(cneg, 10_000), win(cneg, 30_000)
@@ -606,34 +786,45 @@ def one(args):
         return dict(path=path, err=repr(e), tb=traceback.format_exc()[-1500:]), []
 
 
-def main(store, out, workers=6, only=None, limit=None):
+def main(store, out, workers=6, only=None, limit=None, follow=None):
+    """follow: a systemd unit (pass 1); while it is active, new store days are picked up every 60 s."""
+    import subprocess
     os.makedirs(out, exist_ok=True)
     done = set()
     if os.path.exists(f"{out}/days.jsonl"):
         done = {(d["sym"], d["day"]) for d in map(json.loads, open(f"{out}/days.jsonl")) if "err" not in d}
-    jobs = []
-    for m in map(json.loads, open(f"{store}/meta.jsonl")):
-        if m.get("status") != "ok" or (m["sym"], m["day"]) in done or (only and m["sym"] not in only):
-            continue
-        jobs.append((f"{store}/{m['sym']}/{m['day']}.t956", out))
-    if limit:
-        jobs = jobs[:limit]
     t0 = time.time()
+    tot = 0
     with Pool(workers) as p, open(f"{out}/days.jsonl", "a") as fd, open(f"{out}/episodes.jsonl", "a") as fe:
-        for k, (s, rec) in enumerate(p.imap_unordered(one, jobs)):
-            fd.write(json.dumps(s, default=str) + "\n")
-            for r in rec:
-                fe.write(json.dumps(r, default=str) + "\n")
-            fd.flush()
-            fe.flush()
-            if (k + 1) % 50 == 0:
-                print(f"{k + 1}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
-    print(f"done {len(jobs)} in {time.time() - t0:.0f}s", flush=True)
+        while True:
+            live = bool(follow) and subprocess.run(["systemctl", "is-active", "--quiet", follow]).returncode == 0
+            jobs = []
+            for m in map(json.loads, open(f"{store}/meta.jsonl")):
+                if m.get("status") != "ok" or (m["sym"], m["day"]) in done or (only and m["sym"] not in only):
+                    continue
+                jobs.append((f"{store}/{m['sym']}/{m['day']}.t956", out))
+                done.add((m["sym"], m["day"]))
+            if limit:
+                jobs = jobs[: max(limit - tot, 0)]
+            for s, rec in p.imap_unordered(one, jobs):
+                fd.write(json.dumps(s, default=str) + "\n")
+                for r in rec:
+                    fe.write(json.dumps(r, default=str) + "\n")
+                fd.flush()
+                fe.flush()
+                tot += 1
+                if tot % 50 == 0:
+                    print(f"{tot} {time.time() - t0:.0f}s", flush=True)
+            if not live or (limit and tot >= limit):
+                break
+            if not jobs:
+                time.sleep(60)
+    print(f"done {tot} in {time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
-    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit"))]
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit", "--follow"))]
     main(pos[0], pos[1], int(pos[2]) if len(pos) > 2 else 6, set(opt("--only").split(",")) if opt("--only") else None,
-         int(opt("--limit")) if opt("--limit") else None)
+         int(opt("--limit")) if opt("--limit") else None, opt("--follow"))
