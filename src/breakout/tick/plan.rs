@@ -244,6 +244,9 @@ pub struct LevelCtx {
     pub l2s_ms: Option<i64>,
     /// TK-929 (`fpl`): this move is the position's lot 2 (the second entry); set by `run_tick` only at the lot-2 calls.
     pub lot2: bool,
+    /// TK-951 (`xx`): the external exit moment (engine ms) — every lot exits at market (kind `tx`) on the first trade not earlier than it; set by `run_tick` only under `xx`
+    /// with a row for the setup; `None` — off.
+    pub xd_ms: Option<i64>,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -340,5 +343,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         rm_tk: 0,
         l2s_ms: None,
         lot2: false,
+        xd_ms: None,
     }
 }

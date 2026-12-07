@@ -1,0 +1,38 @@
+== (1) model looks vs the base trade of the SAME setups (setups where the look traded) ==
+model a w2 W q2 2025: look n 153 · st 5 (-321) · sm 80 (-430) · w 68 (+1102) · Σ +351 · hi 20 · gap 43 d · dd 132
+    base c5n same setups n 153 · st 5 (-191) · sm 60 (-170) · w 88 (+1039) · Σ +677 · hi 57 · gap 16 d · dd 76
+    one stake at base moment (x1) same setups n 153 · st 5 (-318) · sm 46 (-96) · w 102 (+1340) · Σ +926 · hi 70 · gap 35 d · dd 110
+model a w2 W q2 2026: look n 166 · st 1 (-76) · sm 88 (-498) · w 77 (+1430) · Σ +856 · hi 40 · gap 79 d · dd 147
+    base c5n same setups n 166 · st 1 (-76) · sm 68 (-177) · w 97 (+1372) · Σ +1119 · hi 68 · gap 58 d · dd 87
+    one stake at base moment (x1) same setups n 166 · st 1 (-75) · sm 46 (-84) · w 119 (+1735) · Σ +1575 · hi 105 · gap 42 d · dd 78
+model a pt2 W q2 2025: look n 137 · st 10 (-641) · sm 58 (-275) · w 69 (+919) · Σ +3 · hi 2 · gap 116 d · dd 294
+    base c5n same setups n 137 · st 10 (-382) · sm 57 (-171) · w 70 (+839) · Σ +286 · hi 14 · gap 56 d · dd 132
+    one stake at base moment (x1) same setups n 137 · st 10 (-634) · sm 43 (-107) · w 84 (+1070) · Σ +329 · hi 25 · gap 60 d · dd 255
+model a pt2 W q2 2026: look n 131 · st 3 (-206) · sm 58 (-292) · w 70 (+1090) · Σ +593 · hi 28 · gap 76 d · dd 92
+    base c5n same setups n 131 · st 3 (-141) · sm 54 (-131) · w 74 (+989) · Σ +717 · hi 47 · gap 64 d · dd 80
+    one stake at base moment (x1) same setups n 131 · st 3 (-205) · sm 39 (-62) · w 89 (+1237) · Σ +970 · hi 73 · gap 53 d · dd 77
+== (2) fixed delay after the base entry, ALL setups (cells 101…140; no trade if the base trade already exited) ==
+base c5n 2025: n 251 · st 31 (-1161) · sm 85 (-249) · w 135 (+1531) · Σ +121 · hi 12 · gap 103 d · dd 228
+x1 one stake at base moment 2025: n 251 · st 30 (-2063) · sm 63 (-169) · w 158 (+2058) · Σ -175 · hi 8 · gap 159 d · dd 501
+base c5n 2026: n 320 · st 19 (-733) · sm 108 (-297) · w 193 (+2021) · Σ +991 · hi 88 · gap 39 d · dd 121
+x1 one stake at base moment 2026: n 320 · st 19 (-1324) · sm 73 (-179) · w 228 (+2782) · Σ +1279 · hi 116 · gap 40 d · dd 249
+-- rank on 2025 -> 2026
+  null-eat q82.5 d 352.3 s: 2025 n 41 · st 5 (-320) · sm 6 (-57) · w 30 (+715) · Σ +339 · hi 19 · gap 49 d · dd 136 | 2026 n 41 · st 6 (-444) · sm 2 (-44) · w 33 (+682) · Σ +193 · hi 12 · gap 236 d · dd 242 (rank there 35)
+  null-eat q87.5 d 529.2 s: 2025 n 35 · st 7 (-447) · sm 5 (-47) · w 23 (+533) · Σ +40 · hi 8 · gap 110 d · dd 259 | 2026 n 20 · st 4 (-246) · sm 0 (+0) · w 16 (+257) · Σ +11 · hi 7 · gap 264 d · dd 125 (rank there 38)
+  null-eat q92.5 d 1055.2 s: 2025 n 19 · st 3 (-192) · sm 2 (-8) · w 14 (+185) · Σ -15 · hi 1 · gap 91 d · dd 93 | 2026 n 8 · st 1 (-64) · sm 0 (+0) · w 7 (+100) · Σ +35 · hi 5 · gap 145 d · dd 64 (rank there 36)
+  null-eat q2.5 d 0.0 s: 2025 n 241 · st 29 (-2013) · sm 57 (-174) · w 155 (+2100) · Σ -87 · hi 7 · gap 116 d · dd 350 | 2026 n 274 · st 19 (-1339) · sm 57 (-189) · w 198 (+2610) · Σ +1082 · hi 90 · gap 44 d · dd 305 (rank there 4)
+  null-model q62.5 d 23.7 s: 2025 n 114 · st 15 (-960) · sm 24 (-300) · w 75 (+1161) · Σ -99 · hi 16 · gap 48 d · dd 370 | 2026 n 117 · st 11 (-780) · sm 18 (-219) · w 88 (+1416) · Σ +417 · hi 25 · gap 109 d · dd 227 (rank there 28)
+-- rank on 2026 -> 2025
+  null-model q12.5 d 0.2 s: 2026 n 264 · st 18 (-1248) · sm 50 (-212) · w 196 (+2603) · Σ +1142 · hi 107 · gap 42 d · dd 226 | 2025 n 239 · st 29 (-2009) · sm 58 (-244) · w 152 (+2021) · Σ -233 · hi 4 · gap 159 d · dd 434 (rank there 14)
+  null-eat q12.5 d 0.3 s: 2026 n 264 · st 18 (-1248) · sm 53 (-244) · w 193 (+2582) · Σ +1089 · hi 104 · gap 44 d · dd 226 | 2025 n 239 · st 29 (-2005) · sm 57 (-242) · w 153 (+2016) · Σ -231 · hi 6 · gap 159 d · dd 438 (rank there 13)
+  null-eat q17.5 d 1.0 s: 2026 n 223 · st 14 (-983) · sm 41 (-193) · w 168 (+2263) · Σ +1088 · hi 78 · gap 60 d · dd 243 | 2025 n 216 · st 29 (-2011) · sm 53 (-302) · w 134 (+1893) · Σ -421 · hi 4 · gap 159 d · dd 569 (rank there 29)
+  null-eat q2.5 d 0.0 s: 2026 n 274 · st 19 (-1339) · sm 57 (-189) · w 198 (+2610) · Σ +1082 · hi 90 · gap 44 d · dd 305 | 2025 n 241 · st 29 (-2013) · sm 57 (-174) · w 155 (+2100) · Σ -87 · hi 7 · gap 116 d · dd 350 (rank there 4)
+  null-model q17.5 d 0.5 s: 2026 n 261 · st 18 (-1258) · sm 54 (-240) · w 189 (+2575) · Σ +1076 · hi 99 · gap 42 d · dd 220 | 2025 n 236 · st 29 (-2015) · sm 54 (-250) · w 153 (+2001) · Σ -264 · hi 6 · gap 159 d · dd 442 (rank there 19)
+all delay cells Σ 2025 / 2026: 0.1 s -141/+1062 | 0.2 s -214/+1056 | 0.2 s -233/+1142 | 0.5 s -264/+1076 | 0.8 s -283/+998 | 1.4 s -287/+884 | 2.2 s -191/+616 | 3.8 s -239/+532 | 5.1 s -411/+749 | 7.5 s -345/+624 | 11.0 s -422/+490 | 16.6 s -655/+812 | 23.7 s -99/+417 | 39.9 s -592/+484 | 63.3 s -489/+291 | 104.1 s -376/+467 | 201.1 s -569/+209 | 417.1 s -189/+249 | 715.3 s -264/-53 | 1971.9 s -375/-104 | 0.0 s -87/+1082 | 0.1 s -235/+1021 | 0.3 s -231/+1089 | 1.0 s -421/+1088 | 1.7 s -216/+987 | 3.9 s -255/+523 | 6.7 s -487/+280 | 9.0 s -432/+663 | 15.4 s -503/+572 | 23.4 s -401/+515 | 33.4 s -533/+430 | 53.1 s -478/+626 | 76.3 s -184/+314 | 110.8 s -138/+436 | 168.9 s -429/+436 | 234.9 s -255/+292 | 352.3 s +339/+193 | 529.2 s +40/+11 | 1055.2 s -15/+35 | 1851.9 s -266/+28
+== (3) gate diffs x1 vs k5n1 (population) ==
+  AGTUSDT 2026-12-04: k5n1 0.02763724 rt +27.09 $ | x1 0.02762724 rt 26.48 $ | same entry/exit ms True
+  BELUSDT 2026-06-23: k5n1 0.1630737 rt +7.04 $ | x1 0.1630537 rt 6.77 $ | same entry/exit ms True
+  BLESSUSDT 2026-06-24: k5n1 0.00827218 rt -0.26 $ | x1 0.00826418 rt -2.68 $ | same entry/exit ms True
+  GTCUSDT 2026-10-13: k5n1 0.2629737 rt -15.96 $ | x1 0.26479352 rt 1.33 $ | same entry/exit ms True
+  STEEMUSDT 2026-05-06: k5n1 0.060054 rt +2.92 $ | x1 0.060044 rt 2.51 $ | same entry/exit ms True
+  TRADOORUSDT 2025-11-29: k5n1 2.6087391 stop -62.78 $ | x1 2.7617238 rt 53.2 $ | same entry/exit ms True

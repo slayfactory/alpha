@@ -797,6 +797,13 @@ fn variant_row(
         meta["lq_no_part_filled"] = r.lq_none.into();
         meta["lq_deep_unknown"] = r.lq_deep0.into();
     }
+    if p.exit.xe > 0 {
+        meta["xe_[no_row,before_entry,after_anchor_exit,no_print,entered]"] =
+            serde_json::json!(r.xe);
+    }
+    if p.exit.xx > 0 {
+        meta["xx_[row,no_row]"] = serde_json::json!(r.xx);
+    }
     if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
         meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
     }

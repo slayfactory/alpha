@@ -383,6 +383,14 @@ pub struct ExitCfg {
     pub lqe_pm: i64,
     /// TK-936 (`lqf`): the share of the early part, % of the stake (1…90); the ladder takes the rest by `lqw`.
     pub lqf_pct: i64,
+    /// TK-951 (`xe`, owner 07.12 «тут попробуй еще по частичному снятию, динамике снятия или ускорению снятия»): the external entry time — cell `xe` of the file `P42_XE`
+    /// (`cell,sym,sig_ms,t_ms`, epoch ms). A setup with a row enters the whole stake at market at `t_ms + lat` (fill — the worse of the last entry-side print and the last print
+    /// within 1 s, `tick::xe::fill`) with its own exits from its own fill; the base first lot at the signal is only the anchor (the setup lives until its exit): an order arriving before
+    /// the anchor's entry or at / after its exit — no trade. No row — no trade. 0 — off.
+    pub xe: u16,
+    /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
+    /// (the earlier exits stand). No row — the trade as before. 0 — off.
+    pub xx: u16,
     /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
     /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
     pub l2s_pm: i64,
@@ -1016,6 +1024,8 @@ impl Params {
                 lqw: 0,
                 lqe_pm: 0,
                 lqf_pct: 0,
+                xe: 0,
+                xx: 0,
                 l2s_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
@@ -1284,6 +1294,8 @@ impl Params {
             "lqw" => self.exit.lqw = u8v()?,
             "lqe" => self.exit.lqe_pm = pm(f),
             "lqf" => self.exit.lqf_pct = f.round() as i64,
+            "xe" => self.exit.xe = u16::try_from(u()?).context("xe ≤ 65535")?,
+            "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
             "l2s" => self.exit.l2s_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
@@ -1918,6 +1930,26 @@ impl Params {
                 || !(0..=90).contains(&e.lqf_pct)
             {
                 bail!("lqe и lqf — вместе: 0 < lqe ≤ e, lqf 1…90 %");
+            }
+        }
+        // TK-951 (`xe`): the external entry time — one lot (the whole stake), the base first lot is only the anchor
+        if e.xe > 0 {
+            if other
+                || e.split()
+                || e.lq > 0
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || e.e2x_bp != 0
+                || e.s2
+                || s.pl != 0
+                || e.l2s_pm != 0
+                || e.rt_d1
+                || e.xx > 0
+            {
+                bail!("xe несовместим с e2, e2t, e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xx");
+            }
+            if !e.tape_entry() || s.ev != 0 {
+                bail!("xe требует ew > 0 и ev = 0");
             }
         }
         // TK-893 (`l2s`): the lot-2-only tighter stop of the position's two lots — a plain `e2` second entry, the stop of each lot from its own entry price

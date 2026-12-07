@@ -508,6 +508,8 @@ impl Display for FpExit<'_> {
             lqw,
             lqe_pm,
             lqf_pct,
+            xe,
+            xx,
             l2s_pm,
             ps_pm,
             jq_pct,
@@ -688,6 +690,13 @@ impl Display for FpExit<'_> {
                 .field("lqw", lqw)
                 .field("lqe_pm", lqe_pm)
                 .field("lqf_pct", lqf_pct);
+        }
+        // TK-951: the external entry / exit times (`xe`, `xx`) — only when enabled
+        if *xe != 0 {
+            d.field("xe", xe);
+        }
+        if *xx != 0 {
+            d.field("xx", xx);
         }
         // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
         if *l2s_pm != 0 {
