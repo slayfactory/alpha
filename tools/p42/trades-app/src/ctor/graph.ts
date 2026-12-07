@@ -36,7 +36,7 @@ export const KINDS: Record<string, Kind> = {
   lot_ladder: {col: 'act', t: 'Вход · лесенка первой пачки', in: ['entry', 'stop'], keys: K('lot_ladder'), off: p => z(p.gk)},
   lot_thirds: {col: 'act', t: 'Вход · первая пачка частями', in: ['levels', 'entry'], keys: K('lot_thirds'), off: p => z(p.e1b)},
   entry_ladder: {col: 'act', t: 'Вход · лесенка по уровням', in: ['levels', 'entry'], keys: K('entry_ladder'), off: p => z(p.lq)},
-  ext_times: {col: 'act', t: 'Вход / выход · внешнее время', in: ['levels', 'entry'], keys: K('ext_times'), off: p => z(p.xe) && z(p.xx)},
+  ext_times: {col: 'act', t: 'Вход / выход · внешнее время', in: ['levels', 'entry'], keys: K('ext_times'), off: p => z(p.xe) && z(p.xx) && z(p.xk) && z(p.x2c) && z(p.x2f)},
   lot2_stop: {col: 'act', t: 'Стоп · обе пачки после второго лота', in: ['entry', 'stop'], keys: K('lot2_stop'), off: p => z(p.l2s)},
   stop: {col: 'act', t: 'Стоп', in: ['entry', 'natr'], keys: K('stop')},
   ladder: {col: 'act', t: 'Лестница тейков', in: ['entry', 'natr'], keys: K('ladder')},

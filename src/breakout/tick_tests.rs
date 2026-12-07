@@ -6843,6 +6843,8 @@ mod tk929_tests;
 mod tk870_tests;
 // TK-951: external entry / exit times (`xe`, `xx`, file `P42_XE`)
 mod tk951_tests;
+// TK-954: skip / cut lot 2 / lot 2 at an external moment (`xk`, `x2c`, `x2f`, file `P42_XE`)
+mod tk954_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 

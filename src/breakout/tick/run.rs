@@ -111,6 +111,12 @@ pub struct TickResult {
     pub xe: [u64; 5],
     /// TK-951 (`xx`): traded setups with / without a row of the exit cell.
     pub xx: [u64; 2],
+    /// TK-954 (`xk`): signals skipped by a row / traded without a row.
+    pub xk: [u64; 2],
+    /// TK-954 (`x2c`): lot-2 orders cancelled by a row / a row too late (lot 2 filled first, or no lot 2) / no row.
+    pub x2c: [u64; 3],
+    /// TK-954 (`x2f`): lot 2 — no row / the moment outside lot 1's life / no print / entered.
+    pub x2f: [u64; 4],
 }
 
 impl TickResult {
@@ -136,6 +142,9 @@ impl TickResult {
             lq_deep0: 0,
             xe: [0; 5],
             xx: [0; 2],
+            xk: [0; 2],
+            x2c: [0; 3],
+            x2f: [0; 4],
         }
     }
 }
@@ -479,6 +488,9 @@ pub fn run_tick_skip(
         lq_deep0: 0,
         xe: [0; 5],
         xx: [0; 2],
+        xk: [0; 2],
+        x2c: [0; 3],
+        x2f: [0; 4],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -679,6 +691,13 @@ pub fn run_tick_skip(
             };
             match dec {
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
+                // TK-954 (`xk`): a row of the skip cell — the bot does not trade the setup (no order, no slot)
+                EntryDec::Fill { .. }
+                    if ex.xk > 0 && super::xe::at(ex.xk, &sym.name, sg.ms).is_some() =>
+                {
+                    res.xk[0] += 1;
+                    None
+                }
                 EntryDec::Fill { ms, p0 } if ex.xe > 0 => {
                     // TK-951 (`xe`): the external entry time — the base first lot at the signal is only the anchor (the setup lives until its exit); the whole stake enters
                     // at market at the row's moment + `lat` with its own exits from its own fill. No row — no trade (the bot watched, no order, no slot).
@@ -819,6 +838,9 @@ pub fn run_tick_skip(
                 }
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
+                    if ex.xk > 0 {
+                        res.xk[1] += 1;
+                    }
                     let mut t1 = sim_fill_mem(
                         src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, sw_stop,
                     );
@@ -879,6 +901,55 @@ pub fn run_tick_skip(
                                 l2_ord = Some((sg.lp - d2, l, m, why));
                                 l
                             }
+                        };
+                        // TK-954 (`x2c`): a row cancels the lot-2 order when the cancel arrives not later than the fill
+                        let l2 = if ex.x2c > 0 {
+                            match (l2, super::xe::at(ex.x2c, &sym.name, sg.ms)) {
+                                (Lot2Dec::Fill { ms: m2, .. }, Some(t)) if t + ex.lat_ms <= m2 => {
+                                    res.x2c[0] += 1;
+                                    Lot2Dec::Cancel
+                                }
+                                (l, Some(_)) => {
+                                    res.x2c[1] += 1;
+                                    l
+                                }
+                                (l, None) => {
+                                    res.x2c[2] += 1;
+                                    l
+                                }
+                            }
+                        } else {
+                            l2
+                        };
+                        // TK-954 (`x2f`): lot 2 at market at the row's moment + `lat` while lot 1 is open, instead of its order
+                        let l2 = if ex.x2f > 0 {
+                            match super::xe::at(ex.x2f, &sym.name, sg.ms) {
+                                None => {
+                                    res.x2f[0] += 1;
+                                    Lot2Dec::Reject
+                                }
+                                Some(t) => {
+                                    let t2 = t + ex.lat_ms;
+                                    if t2 < ms || t2 >= t1.exit_ms {
+                                        res.x2f[1] += 1;
+                                        Lot2Dec::Reject
+                                    } else if let Some(q) =
+                                        super::xe::fill(src, &sym.name, side, t2)
+                                    {
+                                        res.x2f[3] += 1;
+                                        Lot2Dec::Fill {
+                                            ms: t2,
+                                            p0: q,
+                                            immediate: false,
+                                        }
+                                    } else {
+                                        res.x2f[2] += 1;
+                                        Lot2Dec::Reject
+                                    }
+                                }
+                            }
+                        } else {
+                            l2
                         };
                         // TK-677 (`s2`): the common stop of the position — lot 2 inherits the hard-stop price of lot 1
                         let stop2 = sw_stop.or_else(|| {

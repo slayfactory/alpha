@@ -317,7 +317,13 @@ pub const BLOCKS: &[Block] = &[
         kind: "ext_times",
         layer: Layer::Act,
         inp: &["levels", "entry"],
-        keys: &[("xe", Int), ("xx", Int)],
+        keys: &[
+            ("xe", Int),
+            ("xx", Int),
+            ("xk", Int),
+            ("x2c", Int),
+            ("x2f", Int),
+        ],
     },
     // TK-893: the lot-2-only tighter stop of both lots
     Block {
@@ -591,6 +597,9 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "lqf" => int(x.lqf_pct),
         "xe" => int(x.xe.into()),
         "xx" => int(x.xx.into()),
+        "xk" => int(x.xk.into()),
+        "x2c" => int(x.x2c.into()),
+        "x2f" => int(x.x2f.into()),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),

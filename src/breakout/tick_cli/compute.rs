@@ -804,6 +804,15 @@ fn variant_row(
     if p.exit.xx > 0 {
         meta["xx_[row,no_row]"] = serde_json::json!(r.xx);
     }
+    if p.exit.xk > 0 {
+        meta["xk_[skipped,traded]"] = serde_json::json!(r.xk);
+    }
+    if p.exit.x2c > 0 {
+        meta["x2c_[cancelled,late,no_row]"] = serde_json::json!(r.x2c);
+    }
+    if p.exit.x2f > 0 {
+        meta["x2f_[no_row,outside_lot1,no_print,entered]"] = serde_json::json!(r.x2f);
+    }
     if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
         meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
     }

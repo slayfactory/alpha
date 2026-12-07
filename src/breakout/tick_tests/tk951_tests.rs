@@ -10,17 +10,23 @@ fn sig_ms(w: &E2World) -> i64 {
     w.abs(10_000)
 }
 
-/// One table for every test of the process (the table is global): cells 1…6 entries, 7 exit, all for the signal of `e2_world`.
-fn table(w: &E2World) {
+/// One table for every test of the process (the table is global): cells 1…6 entries, 7 exit, all for the signal of `e2_world`;
+/// TK-954 cells 21…25 (`xk`, `x2c`, `x2f`, `tk954_tests`).
+pub(super) fn table(w: &E2World) {
     let t0 = t0_ms();
     let s = t0 + sig_ms(w);
     let rows = [
-        (1, w.abs(30_000)),     // a later entry at 99.95
-        (3, w.abs(70_000)),     // after the anchor's stop at 60 s
-        (4, w.abs(10_000) - 5), // before the base entry
-        (5, w.abs(45_000)),     // the last print 15 s old
+        (1, w.abs(30_000)),      // a later entry at 99.95
+        (3, w.abs(70_000)),      // after the anchor's stop at 60 s
+        (4, w.abs(10_000) - 5),  // before the base entry
+        (5, w.abs(45_000)),      // the last print 15 s old
         (6, w.abs(10_000)), // the base entry (abs 10 004) minus lat — the order arrives at the base entry
         (7, w.abs(35_000)), // exit cell
+        (21, w.abs(10_000)), // TK-954 skip
+        (22, w.abs(15_000)), // TK-954 cut lot 2 before its fill (20 s)
+        (23, w.abs(25_000)), // TK-954 cut lot 2 after its fill
+        (24, w.abs(30_000)), // TK-954 lot 2 at 30 s
+        (25, w.abs(10_000) - 5), // TK-954 lot 2 before lot 1's entry
     ];
     let mut text = String::from("cell,sym,sig_ms,t_ms\n");
     for (c, t) in rows {

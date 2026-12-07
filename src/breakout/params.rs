@@ -391,6 +391,15 @@ pub struct ExitCfg {
     /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
     /// (the earlier exits stand). No row — the trade as before. 0 — off.
     pub xx: u16,
+    /// TK-954 (`xk`, owner 07.12 «добавь в лайт на проверку весь парк существующих роботов оказывающих давление»): skip — a setup with a row of cell `xk` of the file
+    /// `P42_XE` is not traded (no order, no slot; the row's `t_ms` is the decision moment, ≤ the base entry, written by the exporter). No row — the trade as before. 0 — off.
+    pub xk: u16,
+    /// TK-954 (`x2c`): cut lot 2 — a row of cell `x2c` cancels the second-lot order when the cancel arrives (`t_ms + lat`) not later than the moment lot 2 would fill;
+    /// a later row or no row — lot 2 as before. 0 — off.
+    pub x2c: u16,
+    /// TK-954 (`x2f`): lot 2 at an external moment — instead of its order, lot 2 enters at market at `t_ms + lat` (fill as `xe`) while lot 1 is open; no row, a moment
+    /// before lot 1's entry or at / after its exit, no print — no lot 2. 0 — off.
+    pub x2f: u16,
     /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
     /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
     pub l2s_pm: i64,
@@ -1026,6 +1035,9 @@ impl Params {
                 lqf_pct: 0,
                 xe: 0,
                 xx: 0,
+                xk: 0,
+                x2c: 0,
+                x2f: 0,
                 l2s_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
@@ -1296,6 +1308,9 @@ impl Params {
             "lqf" => self.exit.lqf_pct = f.round() as i64,
             "xe" => self.exit.xe = u16::try_from(u()?).context("xe ≤ 65535")?,
             "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
+            "xk" => self.exit.xk = u16::try_from(u()?).context("xk ≤ 65535")?,
+            "x2c" => self.exit.x2c = u16::try_from(u()?).context("x2c ≤ 65535")?,
+            "x2f" => self.exit.x2f = u16::try_from(u()?).context("x2f ≤ 65535")?,
             "l2s" => self.exit.l2s_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
@@ -1951,6 +1966,20 @@ impl Params {
             if !e.tape_entry() || s.ev != 0 {
                 bail!("xe требует ew > 0 и ev = 0");
             }
+        }
+        // TK-954 (`xk`, `x2c`, `x2f`): skip / cut lot 2 / lot 2 at an external moment — on the plain two-lot entry
+        if e.xk > 0 && (e.xe > 0 || e.lq > 0) {
+            bail!("xk несовместим с xe, lq");
+        }
+        if (e.x2c > 0 || e.x2f > 0)
+            && (!e.split()
+                || e.e2x_bp != 0
+                || self.mk > 0
+                || e.lq > 0
+                || e.xe > 0
+                || (e.x2c > 0 && e.x2f > 0))
+        {
+            bail!("x2c / x2f требуют e2 или e2t; не с e2x, mk, lq, xe и не вместе");
         }
         // TK-893 (`l2s`): the lot-2-only tighter stop of the position's two lots — a plain `e2` second entry, the stop of each lot from its own entry price
         if e.l2s_pm < 0 {
