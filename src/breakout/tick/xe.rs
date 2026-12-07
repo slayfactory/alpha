@@ -5,6 +5,7 @@
 //! the engine times are relative to the grid start `P42_T0` (`data::t0_ms`). One lookup per signal (not per trade of the tape).
 
 use super::entry::tape_last_side;
+use super::sim::Cursor;
 use super::src::TradeSrc;
 use super::DAY_MS;
 use crate::breakout::data::t0_ms;
@@ -107,4 +108,26 @@ pub fn fill(src: &dyn TradeSrc, sym: &str, side: Side, t: i64) -> Option<i64> {
         }
     }
     Some(p)
+}
+
+/// TK-953 (`x2q = 0`): the fill of a market order arriving at `t` (engine ms), frame price — the first entry-side print (a short sells at the bid: the first seller-aggressor print)
+/// at or after the arrival within `XE_W_MS`; none — the last entry-side print within `XE_W_MS` before; `None` — neither. Fixes the stale last-print fill of `fill` in fast moves
+/// (TK-951: TRADOOR 29.11.2025 2.7617 last-before vs 2.6087 first-after).
+pub fn fill_next(src: &dyn TradeSrc, sym: &str, side: Side, t: i64) -> Option<i64> {
+    let day = (t.max(0) / DAY_MS) as usize;
+    let base = day as i64 * DAY_MS;
+    let ticks = src.day(sym, day)?;
+    let short = side == Side::Short;
+    let idx = ticks.partition_point(|x| base + i64::from(x.off()) < t);
+    let mut cur = Cursor::new(src, sym, day, idx);
+    while let Some((ms, px, bm)) = cur.next_tick() {
+        if ms - t > XE_W_MS {
+            break;
+        }
+        if bm == short {
+            return Some(side.s() * px);
+        }
+    }
+    let (pe, _) = tape_last_side(src, sym, day, &ticks, t, short, XE_W_MS)?;
+    Some(side.s() * pe)
 }

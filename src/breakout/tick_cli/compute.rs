@@ -804,6 +804,10 @@ fn variant_row(
     if p.exit.xx > 0 {
         meta["xx_[row,no_row]"] = serde_json::json!(r.xx);
     }
+    if p.exit.x2 > 0 {
+        meta["x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]"] =
+            serde_json::json!(r.x2);
+    }
     if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
         meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
     }

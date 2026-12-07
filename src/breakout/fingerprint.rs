@@ -510,6 +510,10 @@ impl Display for FpExit<'_> {
             lqf_pct,
             xe,
             xx,
+            x2,
+            x2m,
+            x2f,
+            x2q,
             l2s_pm,
             ps_pm,
             jq_pct,
@@ -697,6 +701,13 @@ impl Display for FpExit<'_> {
         }
         if *xx != 0 {
             d.field("xx", xx);
+        }
+        // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`) — only when enabled
+        if *x2 != 0 {
+            d.field("x2", x2)
+                .field("x2m", x2m)
+                .field("x2f", x2f)
+                .field("x2q", x2q);
         }
         // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
         if *l2s_pm != 0 {

@@ -11,7 +11,7 @@ fn sig_ms(w: &E2World) -> i64 {
 }
 
 /// One table for every test of the process (the table is global): cells 1…6 entries, 7 exit, all for the signal of `e2_world`.
-fn table(w: &E2World) {
+pub(super) fn table(w: &E2World) {
     let t0 = t0_ms();
     let s = t0 + sig_ms(w);
     let rows = [
