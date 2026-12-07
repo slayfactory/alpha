@@ -583,7 +583,7 @@ function runChart(lines, w) {
   const hh = w < 520 ? 360 : 432, x0 = Math.min(...lines.map(l => l.x0)), x1 = Math.max(...lines.map(l => l.x1)), days = Math.round((x1 - x0) / DAYMS);
   let [ylo, yhi] = rng(lines.flatMap(l => l.y.concat(l.yc)).concat([0]), .08); if (yhi - ylo < 1) { ylo = -5; yhi = 5; }      // TK-744: все линии без сделок — ось ±5 $
   const stepD = days > 200 ? (w < 560 ? 56 : 28) : days > 70 ? (w < 560 ? 28 : 14) : (w < 560 ? 14 : 7), xt = []; for (let t = x0; t <= x1; t += stepD * DAYMS) xt.push(t);
-  const yy = new Date(x0).getUTCFullYear() !== new Date(x1).getUTCFullYear(), xf = yy ? ms => fday(ms) + '.' + String(new Date(ms).getUTCFullYear()).slice(2) : fday;      // TK-942: ось через границу года — с годом
+  const yy = new Date(x0).getUTCFullYear() !== new Date(x1 - 1).getUTCFullYear(), xf = yy ? ms => fday(ms) + '.' + String(new Date(ms).getUTCFullYear()).slice(2) : fday;      // TK-942: ось через границу года — с годом
   const p = plot({id: 'var', w, h: hh, xd: [x0, x1], yd: [ylo, yhi], xt, xf, yf: v => num(v, 0), ylab: 'накопленная прибыль, $', m: {l: 50, r: 46, t: 22, b: 30}});
   const {X, Y} = p;
   p.svg.append(el('text', {x: w, y: 9, 'text-anchor': 'end'}, '% маржи ' + POS.margin + ' $'));      // правая ось — % от стартовой маржи (п. 39)
