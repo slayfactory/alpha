@@ -747,3 +747,4 @@ NEXT: (1) tell owner TK-961 in key metrics (not done yet if this block is read b
 - 08.12 TK-956 ETA 35 h at 250 % → ruling: prereg amended to first ≈3 000 coin-days (random subsample) + tk956-ext 400 % after tk955-v4 ends (total ≤ 6,5 cores).
 - 08.12 TK-955 full run started (unit tk955-x, 250 %, ETA ≈ 13 h; 6 cores ≈ 5–6 h); checks clean (full replay 0 mismatches). Owner asked «почему ты режешь?» — told: load 14–16 / 8 cores, CPU ≤ 93 % rule, bot + collector headroom; offered full sample + more cores if speed matters more — AWAITING answer.
 - 08.12 TK-956 cleared (2nd time) → resume from card Handoff 2e4dffe57; srv chain unit tk956-pipe ETA ≈ 15 h.
+- 08.12 TK-962 e 0,25 (+night) forward shadow spawned (Sonnet). Running: TK-955, TK-956 (both unattended ~13–15 h), TK-962.
