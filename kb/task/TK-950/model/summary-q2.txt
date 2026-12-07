@@ -1,0 +1,50 @@
+A passed looks 0 of 72 year-passes 0
+  a pt2 W 2025: n140 +377 st10(-370) sm70(-320) w60 hi17 gap40 null95 +1116 pct0 base+122 st28 touch+385 200ms+388 | 2026: n138 +589 st3(-144) sm78(-378) w57 hi29 gap80 null95 +1506 pct0 base+991 st19 touch+416 200ms+613
+  a pt2 F 2026: n106 +384 st3(-143) sm59(-256) w44 hi19 gap82 null95 +1211 pct0 base+991 st19 touch+416 200ms+387
+  a w1 W 2025: n151 +536 st3(-143) sm92(-541) w56 hi26 gap25 null95 +1187 pct1 base+122 st28 touch+385 200ms+357 | 2026: n184 +716 st1(-77) sm113(-764) w70 hi31 gap87 null95 +1901 pct0 base+991 st19 touch+416 200ms+624
+  a w1 F 2026: n193 +844 st4(-176) sm104(-664) w85 hi40 gap92 null95 +1980 pct0 base+991 st19 touch+416 200ms+770
+  a w2 W 2025: n156 +445 st5(-188) sm92(-490) w59 hi25 gap40 null95 +1197 pct0 base+122 st28 touch+385 200ms+236 | 2026: n180 +769 st1(-77) sm110(-674) w69 hi35 gap91 null95 +1869 pct0 base+991 st19 touch+416 200ms+686
+  a w2 F 2026: n182 +802 st4(-176) sm105(-563) w73 hi34 gap87 null95 +1896 pct0 base+991 st19 touch+416 200ms+674
+  a w5 W 2025: n124 +334 st5(-236) sm72(-335) w47 hi16 gap43 null95 +1026 pct1 base+122 st28 touch+385 200ms+284 | 2026: n155 +603 st3(-143) sm91(-537) w61 hi27 gap94 null95 +1668 pct0 base+991 st19 touch+416 200ms+534
+  a w5 F 2026: n148 +745 st2(-110) sm87(-465) w59 hi31 gap83 null95 +1607 pct0 base+991 st19 touch+416 200ms+600
+  b pt2 W 2025: n128 +563 st8(-357) sm54(-220) w66 hi31 gap33 null95 +1042 pct8 base+163 st24 touch+414 200ms+492 | 2026: n140 +744 st3(-143) sm77(-424) w60 hi32 gap80 null95 +1523 pct0 base+991 st19 touch+416 200ms+735
+  b pt2 F 2026: n130 +668 st2(-110) sm69(-368) w59 hi29 gap82 null95 +1443 pct0 base+991 st19 touch+416 200ms+586
+  b w1 W 2025: n138 +467 st5(-231) sm74(-422) w59 hi26 gap26 null95 +1092 pct1 base+163 st24 touch+414 200ms+362 | 2026: n189 +697 st3(-143) sm111(-721) w75 hi31 gap93 null95 +1942 pct0 base+991 st19 touch+416 200ms+586
+  b w1 F 2026: n201 +947 st3(-142) sm110(-717) w88 hi39 gap79 null95 +2020 pct0 base+991 st19 touch+416 200ms+854
+  b w2 W 2025: n140 +482 st5(-215) sm78(-408) w57 hi25 gap40 null95 +1117 pct0 base+163 st24 touch+414 200ms+347 | 2026: n190 +618 st4(-177) sm114(-730) w72 hi32 gap91 null95 +1937 pct0 base+991 st19 touch+416 200ms+500
+  b w2 F 2026: n194 +888 st3(-143) sm108(-638) w83 hi37 gap87 null95 +1968 pct0 base+991 st19 touch+416 200ms+764
+  b w5 W 2025: n118 +319 st5(-218) sm65(-348) w48 hi19 gap30 null95 +995 pct0 base+163 st24 touch+414 200ms+311 | 2026: n164 +617 st2(-111) sm101(-604) w61 hi31 gap81 null95 +1727 pct0 base+991 st19 touch+416 200ms+525
+  b w5 F 2026: n156 +636 st3(-143) sm92(-548) w61 hi28 gap93 null95 +1653 pct0 base+991 st19 touch+416 200ms+486
+  c pt2 W 2025: n8 -53 st3(-102) sm1(-4) w4 hi0 gap106 null95 +99 pct8 base+122 st28 touch+385 200ms-54 | 2026: n16 +189 st1(-34) sm3(-11) w12 hi12 gap94 null95 +247 pct78 base+1002 st18 touch+408 200ms+185
+  c pt2 F 2026: n17 +227 st1(-34) sm4(-8) w12 hi11 gap94 null95 +244 pct91 base+991 st19 touch+416 200ms+226
+  c w1 W 2025: n11 -58 st3(-102) sm3(-9) w5 hi0 gap106 null95 +117 pct8 base+122 st28 touch+385 200ms-58 | 2026: n16 +205 st0(+0) sm7(-38) w9 hi7 gap94 null95 +241 pct86 base+1002 st18 touch+408 200ms+200
+  c w1 F 2026: n15 +195 st0(+0) sm6(-31) w9 hi7 gap77 null95 +230 pct84 base+991 st19 touch+416 200ms+192
+  c w2 W 2025: n10 -130 st4(-135) sm4(-31) w2 hi0 gap106 null95 +111 pct0 base+122 st28 touch+385 200ms-124 | 2026: n20 +131 st1(-34) sm8(-49) w11 hi9 gap216 null95 +266 pct28 base+1002 st18 touch+408 200ms+128
+  c w2 F 2026: n16 +222 st0(+0) sm5(-30) w11 hi11 gap139 null95 +242 pct90 base+991 st19 touch+416 200ms+221
+  c w5 W 2025: n12 -69 st4(-128) sm4(-17) w4 hi0 gap78 null95 +117 pct4 base+122 st28 touch+385 200ms-94 | 2026: n14 +171 st0(+0) sm5(-29) w9 hi9 gap205 null95 +221 pct79 base+1002 st18 touch+408 200ms+165
+  c w5 F 2026: n9 +141 st0(+0) sm2(-8) w7 hi7 gap215 null95 +178 pct86 base+991 st19 touch+416 200ms+94
+B passed looks 0 of 72 year-passes 0
+  a pt2 W 2025: n140 +26 st10(-370) sm71(-377) w59 hi3 gap110 null95 +688 pct0 base+122 st28 touch+385 200ms+37 | 2026: n138 +250 st3(-144) sm81(-415) w54 hi17 gap93 null95 +1055 pct0 base+991 st19 touch+416 200ms+274
+  a pt2 F 2026: n106 +104 st3(-143) sm64(-280) w39 hi5 gap232 null95 +862 pct0 base+991 st19 touch+416 200ms+107
+  a w1 W 2025: n151 +231 st3(-143) sm90(-572) w58 hi17 gap57 null95 +738 pct3 base+122 st28 touch+385 200ms+52 | 2026: n184 +346 st1(-77) sm117(-818) w66 hi19 gap93 null95 +1319 pct0 base+991 st19 touch+416 200ms+254
+  a w1 F 2026: n193 +368 st4(-176) sm107(-717) w82 hi22 gap135 null95 +1358 pct0 base+991 st19 touch+416 200ms+295
+  a w2 W 2025: n156 +204 st5(-188) sm93(-528) w58 hi16 gap49 null95 +744 pct2 base+122 st28 touch+385 200ms-4 | 2026: n180 +409 st1(-77) sm112(-722) w67 hi24 gap93 null95 +1298 pct0 base+991 st19 touch+416 200ms+325
+  a w2 F 2026: n182 +384 st4(-176) sm104(-609) w74 hi26 gap98 null95 +1306 pct0 base+991 st19 touch+416 200ms+256
+  a w5 W 2025: n124 +129 st5(-236) sm67(-372) w52 hi8 gap57 null95 +648 pct4 base+122 st28 touch+385 200ms+79 | 2026: n155 +314 st3(-143) sm96(-579) w56 hi17 gap96 null95 +1150 pct0 base+991 st19 touch+416 200ms+245
+  a w5 F 2026: n148 +407 st2(-110) sm90(-505) w56 hi19 gap94 null95 +1128 pct0 base+991 st19 touch+416 200ms+262
+  b pt2 W 2025: n128 +205 st8(-357) sm57(-267) w63 hi18 gap48 null95 +661 pct6 base+163 st24 touch+414 200ms+134 | 2026: n140 +371 st3(-143) sm84(-456) w53 hi18 gap90 null95 +1066 pct0 base+991 st19 touch+416 200ms+362
+  b pt2 F 2026: n130 +285 st2(-110) sm75(-399) w53 hi15 gap135 null95 +1006 pct0 base+991 st19 touch+416 200ms+203
+  b w1 W 2025: n138 +131 st5(-231) sm73(-467) w60 hi9 gap63 null95 +686 pct0 base+163 st24 touch+414 200ms+25 | 2026: n189 +329 st3(-143) sm111(-776) w75 hi18 gap101 null95 +1350 pct0 base+991 st19 touch+416 200ms+217
+  b w1 F 2026: n201 +459 st3(-142) sm114(-763) w84 hi22 gap93 null95 +1388 pct0 base+991 st19 touch+416 200ms+366
+  b w2 W 2025: n140 +199 st5(-215) sm76(-444) w59 hi15 gap43 null95 +690 pct2 base+163 st24 touch+414 200ms+64 | 2026: n190 +241 st4(-177) sm115(-773) w71 hi20 gap101 null95 +1349 pct0 base+991 st19 touch+416 200ms+123
+  b w2 F 2026: n194 +409 st3(-143) sm112(-690) w79 hi28 gap93 null95 +1368 pct0 base+991 st19 touch+416 200ms+286
+  b w5 W 2025: n118 +120 st5(-218) sm62(-383) w51 hi9 gap57 null95 +638 pct3 base+163 st24 touch+414 200ms+111 | 2026: n164 +335 st2(-111) sm105(-650) w57 hi18 gap96 null95 +1201 pct0 base+991 st19 touch+416 200ms+243
+  b w5 F 2026: n156 +335 st3(-143) sm93(-579) w60 hi16 gap101 null95 +1156 pct0 base+991 st19 touch+416 200ms+185
+  c pt2 W 2025: n8 -67 st3(-102) sm1(-7) w4 hi0 gap106 null95 +75 pct5 base+122 st28 touch+385 200ms-68 | 2026: n16 +132 st1(-34) sm6(-17) w9 hi9 gap94 null95 +195 pct73 base+1002 st18 touch+408 200ms+128
+  c pt2 F 2026: n17 +167 st1(-34) sm5(-15) w11 hi11 gap63 null95 +199 pct86 base+991 st19 touch+416 200ms+166
+  c w1 W 2025: n11 -71 st3(-102) sm3(-9) w5 hi0 gap106 null95 +81 pct6 base+122 st28 touch+385 200ms-71 | 2026: n16 +148 st0(+0) sm9(-47) w7 hi6 gap94 null95 +190 pct82 base+1002 st18 touch+408 200ms+143
+  c w1 F 2026: n15 +135 st0(+0) sm7(-40) w8 hi6 gap94 null95 +190 pct77 base+991 st19 touch+416 200ms+131
+  c w2 W 2025: n10 -130 st4(-135) sm4(-28) w2 hi0 gap106 null95 +73 pct0 base+122 st28 touch+385 200ms-124 | 2026: n20 +71 st1(-34) sm11(-59) w8 hi5 gap216 null95 +212 pct19 base+1002 st18 touch+408 200ms+67
+  c w2 F 2026: n16 +161 st0(+0) sm7(-39) w9 hi8 gap139 null95 +192 pct88 base+991 st19 touch+416 200ms+160
+  c w5 W 2025: n12 -75 st4(-128) sm3(-14) w5 hi0 gap78 null95 +80 pct5 base+122 st28 touch+385 200ms-101 | 2026: n14 +124 st0(+0) sm7(-29) w7 hi7 gap205 null95 +181 pct74 base+1002 st18 touch+408 200ms+119
+  c w5 F 2026: n9 +129 st0(+0) sm3(-9) w6 hi6 gap215 null95 +142 pct92 base+991 st19 touch+416 200ms+81

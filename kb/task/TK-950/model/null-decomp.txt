@@ -1,0 +1,4 @@
+A 2025 base-nonstop/no-touch: n 2 random-frame +4 vs base -1 | base-nonstop/touched: n 211 random-frame +2235 vs base +1280 | base-stop/no-touch: n 30 random-frame -843 vs base -1130
+A 2026 base-nonstop/no-touch: n 8 random-frame +94 vs base +15 | base-nonstop/touched: n 246 random-frame +2789 vs base +1593 | base-stop/no-touch: n 19 random-frame -497 vs base -733
+B 2025 base-nonstop/no-touch: n 2 random-frame +4 vs base -1 | base-nonstop/touched: n 211 random-frame +1591 vs base +1280 | base-stop/no-touch: n 30 random-frame -843 vs base -1130
+B 2026 base-nonstop/no-touch: n 8 random-frame +94 vs base +15 | base-nonstop/touched: n 246 random-frame +1988 vs base +1593 | base-stop/no-touch: n 19 random-frame -497 vs base -733
