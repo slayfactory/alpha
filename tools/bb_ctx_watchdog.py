@@ -39,6 +39,15 @@ def bb(*args):
     return r.returncode, r.stdout
 
 
+def landed(env):
+    """The child's branch is already landed: tag archive/<branch> exists (landing playbook)."""
+    br, path = env.get("branchName"), env.get("path")
+    if not br or not path:
+        return False
+    r = subprocess.run(["git", "-C", path, "tag", "-l", "archive/" + br], capture_output=True, text=True, encoding="utf-8")
+    return r.returncode == 0 and bool(r.stdout.strip())
+
+
 def main():
     force, skip = set(), set()
     if os.path.exists(WATCH_FILE):
@@ -74,6 +83,8 @@ def main():
             code, sh = bb("thread", "show", t["id"], "--json")
             env = json.loads(sh).get("environment") if code == 0 else None
             if not env or (env.get("lifecycle") or {}).get("phase") != "active":
+                continue
+            if landed(env):  # 07.12: finished children (merged, tagged) were restarted 4 times
                 continue
         code, ctx = bb("thread", "context", t["id"], "--json")
         if code != 0:
