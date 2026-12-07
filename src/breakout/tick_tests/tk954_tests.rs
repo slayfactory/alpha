@@ -1,4 +1,4 @@
-//! TK-954 (`xk`, `x2c`, `x2f`): skip a setup, cut lot 2, lot 2 at an external moment — rows of the file `P42_XE` (the table of `tk951_tests`).
+//! TK-954 (`xk`, `x2c`): skip a setup, cut lot 2 — rows of the file `P42_XE` (the table of `tk951_tests`).
 
 use super::tk951_tests::table;
 use super::*;
@@ -85,37 +85,15 @@ fn cut_lot2_only_before_its_fill() {
 }
 
 #[test]
-fn lot2_at_the_row_moment_or_none() {
-    let mut w = world();
-    w.ex.x2f = 24;
-    let r = w.run(&ticks());
-    assert_eq!(r.x2f, [0, 0, 0, 1]);
-    let l2 = r.trades[0].lot2.as_ref().expect("lot 2");
-    assert_eq!((l2.entry_ms, l2.entry_px), (w.abs(30_000) + 4, px(99.95)));
-    w.ex.x2f = 25;
-    let r = w.run(&ticks());
-    assert_eq!(r.x2f, [0, 1, 0, 0]);
-    assert!(r.trades[0].lot2.is_none());
-    w.ex.x2f = 30;
-    let r = w.run(&ticks());
-    assert_eq!(r.x2f, [1, 0, 0, 0]);
-    assert!(r.trades[0].lot2.is_none());
-}
-
-#[test]
 fn keys_are_strict_and_off_is_silent() {
     let p = |l: &str| parse_variant(&format!("x {l}")).map(|(_, p)| p);
     assert!(p("ew=5 e=0.30 e2=0.05 xk=3").is_ok());
     assert!(p("ew=5 e=0.30 e2=0 xe=2 xk=3").is_err(), "xk not with xe");
     assert!(p("ew=5 e=0.30 e2=0.05 x2c=3").is_ok());
-    assert!(p("ew=5 e=0.30 e2=0.05 x2f=3").is_ok());
     assert!(p("ew=5 e=0.30 e2=0 x2c=3").is_err(), "needs lot 2");
-    assert!(
-        p("ew=5 e=0.30 e2=0.05 x2c=3 x2f=4").is_err(),
-        "not together"
-    );
+    assert!(p("ew=5 e=0.30 e2=0.05 x2c=3 x2=4").is_err(), "not with x2");
     let xt = crate::breakout::fingerprint::exit_text;
     let b = xt(&Params::base().exit);
-    assert!(!b.contains("xk") && !b.contains("x2c") && !b.contains("x2f"));
-    assert!(xt(&p("ew=5 e=0.30 e2=0.05 x2f=3").expect("ok").exit).contains("x2f: 3"));
+    assert!(!b.contains("xk") && !b.contains("x2c"));
+    assert!(xt(&p("ew=5 e=0.30 e2=0.05 x2c=3").expect("ok").exit).contains("x2c: 3"));
 }

@@ -88,6 +88,42 @@ pub(in crate::breakout) fn write_outputs(
         }
         fs::write(dir.join(format!("{}-lots.csv", side.name())), l)?;
     }
+    // TK-953 (`x2`): lot 2 and the add-on lot (lot 3) of every trade — rows in the order of trades.csv; the file only with `x2`
+    if r.trades.iter().any(|x| x.x2net.is_some()) {
+        let mut l = String::from(
+            "sym,level,sig_ms,net1,lot2,entry2_ms,entry2_px_e8,kind2,net2,lot3,entry3_ms,entry3_px_e8,kind3,net3
+",
+        );
+        for x in &r.trades {
+            let [n2, n3] = x.x2net.unwrap_or([0.0; 2]);
+            let lot = |t: Option<&crate::breakout::tick::TickOut>| {
+                t.map_or((0, 0, 0, ""), |t| {
+                    (1, t.entry_ms, t.entry_px, t.kind.name())
+                })
+            };
+            let (f2, m2, p2, k2) = lot(x.lot2.as_ref());
+            let (f3, m3, p3, k3) = lot(x.lot3.as_ref());
+            let _ = writeln!(
+                l,
+                "{},{},{},{:.6},{},{},{},{},{:.6},{},{},{},{},{:.6}",
+                syms[x.sym as usize].name,
+                x.level,
+                x.sig_ms,
+                x.net1.unwrap_or(x.net),
+                f2,
+                m2,
+                p2,
+                k2,
+                n2,
+                f3,
+                m3,
+                p3,
+                k3,
+                n3
+            );
+        }
+        fs::write(dir.join(format!("{}-x2.csv", side.name())), l)?;
+    }
     // TK-936 (`lq`): части лесенки входа — строка на часть (исполненная или нет), сделки в порядке trades.csv; деньги части — `net`
     if r.trades.iter().any(|x| !x.lq.is_empty()) {
         let mut l = String::from(

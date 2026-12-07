@@ -124,6 +124,8 @@ pub struct TickTrade {
     /// TK-773b (`jw`): сделка по сигналу линии — порог срабатывания (настоящая цена ×1e8; 0 — сигнал зоны); лот 1 — лот линии, `lot2` — e2, `lot3` — e1 (условный на краю зоны).
     pub line_px: i64,
     pub lot3: Option<TickOut>,
+    /// TK-953 (`x2`): the money (net, as `net`) of lot 2 and of lot 3 (the add-on lot); `None` — `x2` off.
+    pub x2net: Option<[f64; 2]>,
     /// TK-773 (`zn`): номер попытки по уровню (1, 2); без `zn` всегда 1.
     pub att: u8,
     /// TK-808 (`gk`): ступени 2…K лесенки первой пачки (ступень 1 — лот 1); без `gk` пуст.

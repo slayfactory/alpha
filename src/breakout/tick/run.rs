@@ -115,8 +115,9 @@ pub struct TickResult {
     pub xk: [u64; 2],
     /// TK-954 (`x2c`): lot-2 orders cancelled by a row / a row too late (lot 2 filled first, or no lot 2) / no row.
     pub x2c: [u64; 3],
-    /// TK-954 (`x2f`): lot 2 — no row / the moment outside lot 1's life / no print / entered.
-    pub x2f: [u64; 4],
+    /// TK-953 (`x2`): lot-2 decisions of traded setups — no row / the order would arrive before lot 1's entry / at or after lot 1's exit / no print / the external fill was taken /
+    /// a line signal (no add-on lot).
+    pub x2: [u64; 6],
 }
 
 impl TickResult {
@@ -144,7 +145,7 @@ impl TickResult {
             xx: [0; 2],
             xk: [0; 2],
             x2c: [0; 3],
-            x2f: [0; 4],
+            x2: [0; 6],
         }
     }
 }
@@ -490,7 +491,7 @@ pub fn run_tick_skip(
         xx: [0; 2],
         xk: [0; 2],
         x2c: [0; 3],
-        x2f: [0; 4],
+        x2: [0; 6],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -651,6 +652,13 @@ pub fn run_tick_skip(
             Vec::new()
         };
         let lot_n = g_sizes.first().copied().unwrap_or(lot_n);
+        // TK-953 (`x2m = 3`): the add-on lot at the external time — `x2f` % of lot 1 (the slot of lot 3; a line signal keeps its e1 lot and gets no add-on)
+        let addon = ex.x2 > 0 && ex.x2m == 3;
+        let lot3_n = if addon && !line {
+            lot_n * ex.x2f / 100
+        } else {
+            lot3_n
+        };
         let mut lad: Vec<LadStep> = Vec::new();
         let mut tr3: Option<TickOut> = None;
         let mut l3_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
@@ -921,33 +929,66 @@ pub fn run_tick_skip(
                         } else {
                             l2
                         };
-                        // TK-954 (`x2f`): lot 2 at market at the row's moment + `lat` while lot 1 is open, instead of its order
-                        let l2 = if ex.x2f > 0 {
-                            match super::xe::at(ex.x2f, &sym.name, sg.ms) {
+                        // TK-953 (`x2`): the external moment of lot 2 / the add-on lot — the order arrives at the row's `t + lat` while lot 1 is open, its fill by `x2q`
+                        let mut x_add: Option<(i64, i64)> = None;
+                        let l2 = if ex.x2 > 0 {
+                            let row = super::xe::at(ex.x2, &sym.name, sg.ms);
+                            let xf = match row.map(|t| t + ex.lat_ms) {
                                 None => {
-                                    res.x2f[0] += 1;
-                                    Lot2Dec::Reject
+                                    res.x2[0] += 1;
+                                    None
                                 }
-                                Some(t) => {
-                                    let t2 = t + ex.lat_ms;
-                                    if t2 < ms || t2 >= t1.exit_ms {
-                                        res.x2f[1] += 1;
-                                        Lot2Dec::Reject
-                                    } else if let Some(q) =
-                                        super::xe::fill(src, &sym.name, side, t2)
-                                    {
-                                        res.x2f[3] += 1;
-                                        Lot2Dec::Fill {
-                                            ms: t2,
-                                            p0: q,
-                                            immediate: false,
-                                        }
+                                Some(t2) if t2 < ms => {
+                                    res.x2[1] += 1;
+                                    None
+                                }
+                                Some(t2) if t2 >= t1.exit_ms => {
+                                    res.x2[2] += 1;
+                                    None
+                                }
+                                Some(t2) => {
+                                    let q = if ex.x2q == 0 {
+                                        super::xe::fill_next(src, &sym.name, side, t2)
                                     } else {
-                                        res.x2f[2] += 1;
-                                        Lot2Dec::Reject
+                                        super::xe::fill(src, &sym.name, side, t2)
+                                    };
+                                    if q.is_none() {
+                                        res.x2[3] += 1;
                                     }
+                                    q.map(|q| (t2, q))
                                 }
+                            };
+                            let ext = |(m, q): (i64, i64)| Lot2Dec::Fill {
+                                ms: m,
+                                p0: q,
+                                immediate: false,
+                            };
+                            let l2x = match ex.x2m {
+                                // only at the row: no row / no fill — no lot 2 (the e2 limit is not placed)
+                                0 => xf.map_or(Lot2Dec::Cancel, ext),
+                                // the row replaces the limit; no row — the limit as before (look-ahead: «no row» is known later)
+                                1 if row.is_some() => xf.map_or(Lot2Dec::Cancel, ext),
+                                1 => l2,
+                                // the first of the limit and the row
+                                2 => match (l2, xf) {
+                                    (Lot2Dec::Fill { ms: m2, .. }, Some((m, _))) if m2 <= m => l2,
+                                    (_, Some(f)) => ext(f),
+                                    (l, None) => l,
+                                },
+                                // add-on: lots 1, 2 as before, the extra lot at the row
+                                _ => {
+                                    x_add = xf;
+                                    l2
+                                }
+                            };
+                            if l2x != l2 {
+                                l2_ord = None;
                             }
+                            if (matches!(l2x, Lot2Dec::Fill { .. }) && l2x != l2) || x_add.is_some()
+                            {
+                                res.x2[4] += 1;
+                            }
+                            l2x
                         } else {
                             l2
                         };
@@ -1009,6 +1050,18 @@ pub fn run_tick_skip(
                             }
                             Lot2Dec::Cancel => res.lot2[2] += 1,
                             Lot2Dec::Reject => res.lot2[3] += 1,
+                        }
+                        // TK-953 (`x2m = 3`): the add-on lot — its own exits from its own fill (the stop as lot 2), the money of lot 3
+                        if let Some((m3, q3)) = x_add {
+                            if line {
+                                res.x2[5] += 1;
+                            } else {
+                                fills[2] = Some((m3, q3, lot3_n, stop2));
+                                tr3 = Some(sim_fill_mem(
+                                    src, &sym.name, m3, q3, side, units, ex, lc2, lot3_n,
+                                    entry_slip, stop2,
+                                ));
+                            }
                         }
                         if line {
                             // TK-773b: e1 — a conditional entry at the zone edge (`e` of the signal), cancelled like e2
@@ -1325,8 +1378,13 @@ pub fn run_tick_skip(
             }
         }
         let net1 = split.then_some(st.gross - st.fees + st.funding);
+        // TK-953 (`x2`): the money of lot 2 and of lot 3 (the add-on) separately
+        let mut x2net = (ex.x2 > 0).then_some([0.0f64; 2]);
         if let Some(t2) = &tr2 {
             let s2 = settle_tick(sym, side, t2, lot2_n, !maker);
+            if let Some(v) = x2net.as_mut() {
+                v[0] = s2.gross - s2.fees + s2.funding;
+            }
             st.gross += s2.gross;
             st.fees += s2.fees;
             st.funding += s2.funding;
@@ -1334,6 +1392,9 @@ pub fn run_tick_skip(
         }
         if let Some(t3) = &tr3 {
             let s3 = settle_tick(sym, side, t3, lot3_n, !maker);
+            if let Some(v) = x2net.as_mut() {
+                v[1] = s3.gross - s3.fees + s3.funding;
+            }
             st.gross += s3.gross;
             st.fees += s3.fees;
             st.funding += s3.funding;
@@ -1412,6 +1473,7 @@ pub fn run_tick_skip(
             att,
             lad,
             lq: lq_rows,
+            x2net,
         });
     }
     res

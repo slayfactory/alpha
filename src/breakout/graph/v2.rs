@@ -633,7 +633,19 @@ pub const KINDS: &[Kind] = &[
             ("xx", Int, Some("0")),
             ("xk", Int, Some("0")),
             ("x2c", Int, Some("0")),
+        ],
+    ),
+    k(
+        "ent.ext2",
+        "Лот 2 / добавочный лот · внешнее время",
+        "Входы",
+        &[s("signal", P::Signal), s("tape", P::Tape)],
+        &[("lot", P::Lot)],
+        &[
+            ("x2", Int, Some("0")),
+            ("x2m", Int, Some("0")),
             ("x2f", Int, Some("0")),
+            ("x2q", Int, Some("0")),
         ],
     ),
     need(k(

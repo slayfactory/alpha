@@ -512,7 +512,10 @@ impl Display for FpExit<'_> {
             xx,
             xk,
             x2c,
+            x2,
+            x2m,
             x2f,
+            x2q,
             l2s_pm,
             ps_pm,
             jq_pct,
@@ -701,15 +704,19 @@ impl Display for FpExit<'_> {
         if *xx != 0 {
             d.field("xx", xx);
         }
-        // TK-954: skip / cut lot 2 / lot 2 at an external moment — only when enabled
+        // TK-954: skip a setup / cancel lot 2 at an external moment — only when enabled
         if *xk != 0 {
             d.field("xk", xk);
         }
         if *x2c != 0 {
             d.field("x2c", x2c);
         }
-        if *x2f != 0 {
-            d.field("x2f", x2f);
+        // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`) — only when enabled
+        if *x2 != 0 {
+            d.field("x2", x2)
+                .field("x2m", x2m)
+                .field("x2f", x2f)
+                .field("x2q", x2q);
         }
         // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
         if *l2s_pm != 0 {
