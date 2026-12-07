@@ -457,7 +457,7 @@ def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmi
                         end = 3
                     elif EP[e, E_T10] >= 0 and (tau - EP[e, E_T10] >= POST or EP[e, E_T01] >= 0):
                         end = 4
-                if end != 0:
+                if end != 0 and detect:  # a forced episode (step 2) is never ended: frames over the whole setup
                     EP[e, E_WHY] = end
                     EP[e, E_TEND] = tau
                     EP[e, E_DKEND] = dk

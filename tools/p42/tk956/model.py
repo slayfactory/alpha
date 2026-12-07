@@ -4,6 +4,7 @@ section of P-42 (TK-956 step 1).
 
   python3 model.py pool <walls dir> <out dir> [workers=6]     the training / test pool: every positive frame + 1 of NEG negatives
   python3 model.py fit <out dir> [threads=6]                  family selection (train-only) + monthly walk-forward + metrics
+  python3 model.py lomo <out dir> [threads=6]                 step 2 secondary: leave-one-month-out w2 models + θ
 
 Pool: per frame the labels
   w2   t_eat10 in (τ, τ + 2 s]  (the main label)          frames with τ ≥ t_eat10 are not in the w2 / pt2 population
@@ -225,6 +226,7 @@ def fit(out, threads=6):
             thr_r = wquant(rule_score(X[last & (y >= 0)], kb), wt[last & (y >= 0)], 1 - Q_TOP)
             r = dict(month=mo, label=ln, n=int(tem.sum()), pos=int((y[tem] == 1).sum()), base_rate=float(
                 wt[tem & (y == 1)].sum() / wt[tem].sum()), auc=wauc(s, y[tem], wt[tem]), auc_rule=wauc(sr, y[tem], wt[tem]), rule_k=kb)
+            r["th"], r["th_rule"] = th, thr_r
             r["prec_th"], r["rec_th"], r["n_th"] = prec_at(s, y[tem], wt[tem], th)
             r["prec_th_rule"], r["rec_th_rule"], r["n_th_rule"] = prec_at(sr, y[tem], wt[tem], thr_r)
             q = wquant(s, wt[tem], 1 - Q_TOP)
@@ -252,9 +254,31 @@ def fit(out, threads=6):
     json.dump(res, open(f"{out}/fit.json", "w"), indent=1, default=float)
 
 
+def lomo(out, threads=6):
+    """step 2 secondary: leave-one-month-out w2 models (train = pool days outside [month − 1 d, month end + 1 d]); not time-causal."""
+    z = np.load(f"{out}/pool.npz")
+    X, lab, wt, day = z["X"], z["lab"], z["wt"], z["day"]
+    keep = json.load(open(f"{out}/fit.json"))["selection"]["keep"]
+    cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in keep]
+    y = lab[:, 0]
+    res = {}
+    for mo in [f"2025-{m:02d}" for m in (8, 9, 10, 11, 12)] + [f"2026-{m:02d}" for m in range(1, 12)]:
+        a = dnum(mo + "-01")
+        b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
+        trm = ((day < a - EMBARGO_D) | (day >= b + EMBARGO_D)) & (y >= 0)
+        mm = train(X[trm], y[trm], wt[trm], cols, threads)
+        th = wquant(mm.predict(X[trm][:, cols]), wt[trm], 1 - Q_TOP)
+        mm.save_model(f"{out}/model-lomo-w2-{mo}.txt")
+        res[mo] = dict(th=th, n=int(trm.sum()))
+        print(mo, res[mo], flush=True)
+    json.dump(res, open(f"{out}/lomo.json", "w"), indent=1)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "pool":
         pool(a[1], a[2], int(a[3]) if len(a) > 3 else 6)
     elif a[0] == "fit":
         fit(a[1], int(a[2]) if len(a) > 2 else 6)
+    elif a[0] == "lomo":
+        lomo(a[1], int(a[2]) if len(a) > 2 else 6)
