@@ -608,7 +608,7 @@ pub const KINDS: &[Kind] = &[
         &[("e1b", Milli, Some("0")), ("e1c", Milli, Some("0"))],
     ),
     k(
-        "ent.ladder",
+        "ent.qladder",
         "Вход · лесенка по уровням",
         "Входы",
         &[s("signal", P::Signal), s("tape", P::Tape)],
