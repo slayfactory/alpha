@@ -1,0 +1,8 @@
+## TK-943 amendment A2 — cause of the A failure and two mechanism fixes (written after the amendment-A count, before these counts)
+
+**Cause (п. 43).** After the price fix (PS-1220) the model picks a random-like subset of touches: Δ = 0 view +331 $ (2026) / +332 $ (2025) on 188 / 182 picks vs the full touch line +488 / +389 $ (random-subset percentile 42 / 46); tape-priced the model enters 0,2–0,5 s after the engine touch fill at a lower print and loses ≈ 10 bps a trade (Σ −44 / +24 $). The model is an «arrival» detector: the top gains are `sellL3_P` (sells at L in 3 s ÷ the wall peak) and `since_arr`; the median wait after arrival is 0,0 s. Why: 124 of 489 touch windows have an eat by the prereg rule, half of them within 0,5 s of arrival (the sweep that brings the price to L eats the wall), so the positive frames are mostly the arrival frame itself. And a code fault: the loop stopped at «best bid < L − 3 ticks» BEFORE checking the eat, so a sweep that eats the wall and goes through L inside one 250 ms frame was never labelled — the clearest breaks were missing from the positives.
+
+**Fixes (labelled post-hoc; same LightGBM, purged CV, q ∈ {1, 2, 5}, pass rule and tape pricing of PS-1220; Δ = 0 view shown):**
+- **A2a** — the code fix only (eat checked before the «went through» stop), prereg definition otherwise.
+- **A2b** — A2a + the trader's «standing density»: the peak P ≥ 2 × the normal (TK-930 wall) AND the eat at least 1 s after the arrival (the wall stood at L, then its last remains were eaten).
+- Looks: 2 × 3 q × 2 directions = 12; trial counter so far 18 + 24 (B fixes) + 6 (A recount) + 12 = 60.
