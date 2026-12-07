@@ -760,3 +760,4 @@ NEXT: (1) tell owner TK-961 in key metrics (not done yet if this block is read b
 - 08.12 OWNER «скачивай на сервер там приводи в нормальный вид и отправляй либо в сторедж …» → TK-955/TK-956 told: compressed output → Storage Box /box, srv keeps working set only, srv free ≥ 80 GB.
 - 08.12 OWNER «7 ядер занимай» → srv quotas: tk955-x 400 %, tk956-ext 200 %, tk956-walls 100 % (= 7 cores); when tk955-x ends give its 4 cores to tk956-ext (→ 600 %).
 - 08.12 OWNER «возьми что то что не долго делать» → TK-963 critic of TK-948 small losses spawned (key metrics, 90 min, light srv).
+- 08.12 OWNER «это хуйня "подышать" отклоняем как гипотезу хуйню» → delayed return exit (rs 10 s, xc 1 «breathing») REJECTED by the owner; TK-963 told to drop it. Record as a В-card after /clear.
