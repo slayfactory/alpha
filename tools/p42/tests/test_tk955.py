@@ -208,6 +208,20 @@ def test_pack_round_trip():
         assert np.array_equal(out[k], v), k
 
 
+def test_pack_encodings_round_trip():
+    rng = np.random.default_rng(5)
+    n = 5_000
+    k = rng.integers(0, 3, n)
+    cols = dict(bt=np.sort(rng.integers(10 ** 12, 10 ** 12 + 3_600_000, n)), bk=k, bp=np.where(k == 2, 0, 5_000 + rng.integers(-300, 300, n)),
+                bq=rng.integers(0, 70_000, n) * 1_000, tq=np.zeros(0, np.int64), tbm=rng.integers(0, 2, n).astype(bool))
+    b = pack955.pack(cols, meta={"g": 7}, level=3, enc=pack955.ENC)
+    meta, out = pack955.unpack(b)
+    assert meta == {"g": 7} and b[:6] == pack955.MAGIC
+    for c, v in cols.items():
+        assert np.array_equal(out[c], v), c
+    assert len(b) < len(pack955.pack(cols, delta=("bt", "bp"), level=3))
+
+
 def test_window_rule():
     assert setups.window(1_000_000, None) == (1_000_000 - 180_000, 1_000_000 + 3_600_000)
     assert setups.window(1_000_000, 1_000_000 + 5_000) == (820_000, 4_600_000)

@@ -33,14 +33,14 @@ def main(out, raw, n=40):
             continue
         cnt += 1
         rawb += rb
-        unc = pack955.pack(c, DELTA, meta, level=1)
+        unc = pack955.pack(c, (), meta, level=1, enc=pack955.ENC)
         import zstandard
 
         plain = len(zstandard.ZstdDecompressor().decompress(unc[10 + int.from_bytes(unc[6:10], "little"):]))
         agg.setdefault("trimmed ints, no compression", 0)
         agg["trimmed ints, no compression"] += plain
         for lv in (3, 9, 15, 19, 22):
-            b = pack955.pack(c, DELTA, meta, level=lv)
+            b = pack955.pack(c, (), meta, level=lv, enc=pack955.ENC)
             t0 = time.perf_counter()
             for _ in range(3):
                 pack955.unpack(b)

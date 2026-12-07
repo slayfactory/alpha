@@ -275,7 +275,7 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
                     zero_dropped=int(len(ZT.get(h, []))), dup_dropped=int(len(DT.get(h, []))))
         os.makedirs(f"{OUT}/h/{sym}", exist_ok=True)
         p = f"{OUT}/h/{sym}/{hname(h)}.tk955"
-        files[h] = dict(name=f"{sym}/{hname(h)}.tk955", bytes=pack955.write(p, cols, delta=("bt", "bp", "tt", "tid", "tp", "lt"), meta=meta, level=LEVEL),
+        files[h] = dict(name=f"{sym}/{hname(h)}.tk955", bytes=pack955.write(p, cols, meta=meta, level=LEVEL, enc=pack955.ENC),
                         rows=len(bt), trades=0 if tr is None else len(tr["t"]))
 
     def stop(x, i):

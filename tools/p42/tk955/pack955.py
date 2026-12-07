@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""TK-955: one coin-hour file = columnar ints, delta-encoded where it helps, each column in the narrowest int type, the whole blob zstd.
+"""TK-955: one coin-hour file = columnar ints, each column transformed, narrowed to the smallest int type, the whole blob zstd.
 
-Layout: b"TK955\\x01" · u32 header length · header JSON {meta, cols: [[name, dtype, n, delta], …]} · zstd(column bytes, concatenated).
+Per-column ops (a string of tokens, applied in this order; decoded in reverse):
+  d      delta to the previous row (first value as is);
+  D:<c>  delta to the previous row with the same value of column <c> (decoded earlier: <c> must come first in cols);
+  g      divide by the gcd of the column (stored in the header);
+  s      byte shuffle: the bytes of the narrowed ints stored plane by plane (low bytes of all rows, then the next byte, …).
+Layout: b"TK955" · u32 header length · header JSON {meta, cols: [[name, dtype, n, ops, gcd], …]} · zstd(column bytes, concatenated).
+Version 1 files (header cols [name, dtype, n, delta 0/1]) still read.
 """
 import json
 import struct
@@ -9,8 +15,11 @@ import struct
 import numpy as np
 import zstandard
 
-MAGIC = b"TK955\x01"
+MAGIC = b"TK955"
+MAGIC1 = b"TK955"
 LEVEL = 19
+# the TK-955 coin-hour columns (sample 07.12: −20 % vs plain delta + zstd 19; sizes are 60 % of the bytes)
+ENC = dict(bt="d", bp="D:bk s", bq="g s", tt="d", tid="d", tp="d", tq="g s", lt="d")
 
 
 def narrow(a):
@@ -26,41 +35,92 @@ def narrow(a):
     raise OverflowError
 
 
-def pack(cols, delta=(), meta=None, level=LEVEL):
-    """cols: name -> 1-d int / bool array; delta: names stored as differences (first value as is)."""
+def _gdelta(a, by):
+    x = np.empty_like(a)
+    for v in np.unique(by):
+        m = by == v
+        x[m] = np.diff(a[m], prepend=np.int64(0))
+    return x
+
+
+def _gcumsum(x, by):
+    a = np.empty_like(x)
+    for v in np.unique(by):
+        m = by == v
+        a[m] = np.cumsum(x[m])
+    return a
+
+
+def pack(cols, delta=(), meta=None, level=LEVEL, enc=None):
+    """cols: name -> 1-d int / bool array; enc: name -> ops string (see the module doc); delta: names with ops «d» (old form)."""
+    enc = dict(enc or {})
+    for name in delta:
+        enc.setdefault(name, "d")
     hdr, parts = [], []
     for name, a in cols.items():
         a = np.asarray(a)
-        isb = a.dtype == bool
-        d = name in delta and not isb
-        x = np.diff(a.astype(np.int64), prepend=np.int64(0)) if d else a
+        if a.dtype == bool:
+            hdr.append([name, "bool", int(len(a)), "", 1])
+            parts.append(a.astype(np.uint8).tobytes())
+            continue
+        ops = enc.get(name, "").split()
+        x = a.astype(np.int64)
+        for op in ops:
+            if op == "d":
+                x = np.diff(x, prepend=np.int64(0))
+            elif op.startswith("D:"):
+                x = _gdelta(x, np.asarray(cols[op[2:]]).astype(np.int64))
+        g = 1
+        if "g" in ops and len(x):
+            g = int(np.gcd.reduce(np.abs(x))) or 1
+            x = x // g
         x = narrow(x)
-        hdr.append([name, "bool" if isb else x.dtype.str, int(len(a)), int(d)])
-        parts.append(x.tobytes())
+        b = x.tobytes()
+        if "s" in ops and x.itemsize > 1:
+            b = np.frombuffer(b, np.uint8).reshape(-1, x.itemsize).T.tobytes()
+        hdr.append([name, x.dtype.str, int(len(a)), " ".join(ops), g])
+        parts.append(b)
     h = json.dumps(dict(meta=meta or {}, cols=hdr)).encode()
     return MAGIC + struct.pack("<I", len(h)) + h + zstandard.ZstdCompressor(level=level).compress(b"".join(parts))
 
 
 def unpack(buf):
-    assert buf[:6] == MAGIC, "not a TK-955 file"
+    v1 = buf[:6] == MAGIC1
+    assert v1 or buf[:6] == MAGIC, "not a TK-955 file"
     n = struct.unpack("<I", buf[6:10])[0]
     h = json.loads(buf[10: 10 + n])
     raw = zstandard.ZstdDecompressor().decompress(buf[10 + n:])
     out, off = {}, 0
-    for name, dt, ln, d in h["cols"]:
-        if dt == "bool":
-            x = np.frombuffer(raw, np.uint8, ln, off).astype(bool)
-            off += ln
+    for c in h["cols"]:
+        if v1:
+            name, dt, ln, d = c
+            ops, g = ["d"] if d else [], 1
         else:
-            x = np.frombuffer(raw, np.dtype(dt), ln, off)
-            off += ln * x.itemsize
-            x = np.cumsum(x, dtype=np.int64) if d else x.astype(np.int64)
+            name, dt, ln, ops, g = c
+            ops = ops.split()
+        if dt == "bool":
+            out[name] = np.frombuffer(raw, np.uint8, ln, off).astype(bool)
+            off += ln
+            continue
+        it = np.dtype(dt).itemsize
+        b = raw[off: off + ln * it]
+        off += ln * it
+        if "s" in ops and it > 1:
+            b = np.frombuffer(b, np.uint8).reshape(it, ln).T.tobytes()
+        x = np.frombuffer(b, np.dtype(dt), ln).astype(np.int64)
+        if g != 1:
+            x = x * g
+        for op in reversed(ops):
+            if op == "d":
+                x = np.cumsum(x, dtype=np.int64)
+            elif op.startswith("D:"):
+                x = _gcumsum(x, out[op[2:]])
         out[name] = x
     return h["meta"], out
 
 
-def write(path, cols, delta=(), meta=None, level=LEVEL):
-    b = pack(cols, delta, meta, level)
+def write(path, cols, delta=(), meta=None, level=LEVEL, enc=None):
+    b = pack(cols, delta, meta, level, enc)
     with open(path + ".tmp", "wb") as f:
         f.write(b)
     import os
