@@ -2,7 +2,7 @@
 """TK-956 step 1: the eat model on ALL approached big walls (pass 2 frames, walls.py) vs the simple rule; the method — the prereg
 section of P-42 (TK-956 step 1).
 
-  python3 model.py pool <walls dir> <out dir> [workers=6]     the training / test pool: every positive frame + 1 of NEG negatives
+  python3 model.py pool <walls dir> <out dir> [workers=6] [jobs.csv]   the training / test pool: every positive frame + 1 of NEG negatives
   python3 model.py fit <out dir> [threads=6]                  family selection (train-only) + monthly walk-forward + metrics
   python3 model.py lomo <out dir> [threads=6]                 step 2 secondary: leave-one-month-out w2 models + θ
 
@@ -83,31 +83,35 @@ def one_day(a):
             int(dirty.sum()), n)
 
 
-def pool(walls, out, workers=6):
+def pool(walls, out, workers=6, jobs=None):
+    """jobs: a csv (sym, day) — only these coin-days (PS-1242: the first 3 000 jobs)."""
     os.makedirs(out, exist_ok=True)
+    allow = {tuple(x.strip().split(",")) for x in list(open(jobs))[1:]} if jobs else None
     eps = {}
     for r in map(json.loads, open(f"{walls}/episodes.jsonl")):
         eps.setdefault((r["sym"], r["day"]), {})[r["id"]] = (r["t_eat10"], r["t_eat01"], r["dirty"])
     syms = sorted({k[0] for k in eps} | {os.path.basename(os.path.dirname(p)) for p in glob.glob(f"{walls}/*/*.npz")})
     si = {s: i for i, s in enumerate(syms)}
-    jobs = []
+    todo = []
     for p in sorted(glob.glob(f"{walls}/*/*.npz")):
         sym, day = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]
-        jobs.append((p, eps.get((sym, day), {}), si[sym]))
+        if allow is not None and (sym, day) not in allow:
+            continue
+        todo.append((p, eps.get((sym, day), {}), si[sym]))
     parts = []
     nd = nall = 0
     t0 = time.time()
     with Pool(workers) as pp:
-        for k, r in enumerate(pp.imap_unordered(one_day, jobs, chunksize=4)):
+        for k, r in enumerate(pp.imap_unordered(one_day, todo, chunksize=4)):
             parts.append(r[:7])
             nd += r[7]
             nall += r[8]
             if (k + 1) % 500 == 0:
-                print(f"pool {k + 1}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
+                print(f"pool {k + 1}/{len(todo)} {time.time() - t0:.0f}s", flush=True)
     cat = [np.concatenate([p[i] for p in parts]) for i in range(7)]
     np.savez(f"{out}/pool.npz", X=cat[0], lab=cat[1], wt=cat[2], day=cat[3], sym=cat[4], tau=cat[5], ep=cat[6], syms=np.array(syms))
-    json.dump(dict(files=len(jobs), frames=nall, dirty_frames=nd, pooled=len(cat[0])), open(f"{out}/pool.json", "w"))
-    print("pool", len(jobs), "files", nall, "frames", nd, "dirty", len(cat[0]), "pooled", flush=True)
+    json.dump(dict(files=len(todo), frames=nall, dirty_frames=nd, pooled=len(cat[0])), open(f"{out}/pool.json", "w"))
+    print("pool", len(todo), "files", nall, "frames", nd, "dirty", len(cat[0]), "pooled", flush=True)
 
 
 def wauc(s, y, w):
@@ -277,7 +281,7 @@ def lomo(out, threads=6):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "pool":
-        pool(a[1], a[2], int(a[3]) if len(a) > 3 else 6)
+        pool(a[1], a[2], int(a[3]) if len(a) > 3 else 6, a[4] if len(a) > 4 else None)
     elif a[0] == "fit":
         fit(a[1], int(a[2]) if len(a) > 2 else 6)
     elif a[0] == "lomo":
