@@ -72,9 +72,9 @@ Done before (all on older engines, none beat the base): TK-592/594/598/600/644/6
 
 ## Owner decisions pending
 
-1. Depth@500ms recorder on our collector (≈ 22 GB/day) — CHFT L2 is used instead; yes / no.
-2. /data/spot 43 GB — keep (look with books) or delete.
-3. Levers into the bot (S1, stop ≤ 90 d ×1,5) — after critic / forward.
+1. ~~Depth@500ms recorder~~ — owner 07.12: NO («хватает крипто хфт дата»).
+2. /data/spot 43 GB — owner «сам мне скажи» → coordinator: move to Storage Box (queue).
+3. Levers into the bot — only after critic + forward (owner «естественно»).
 4. Base K5N vs K0N switch rule (В-262) — default keep K5N.
 5. Old offers: stacked levels with a wider band; old process items (autopilot skill, start-of-session hook).
 
