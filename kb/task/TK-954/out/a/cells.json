@@ -1,0 +1,588 @@
+{
+ "cells": {
+  "301": {
+   "name": "skip \u00b7 trade model at entry \u00b7 stop \u00b7 top 5 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "302": {
+   "name": "skip \u00b7 trade model at entry \u00b7 stop \u00b7 top 10 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "303": {
+   "name": "skip \u00b7 trade model at entry \u00b7 stop \u00b7 top 20 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "304": {
+   "name": "skip \u00b7 trade model at entry \u00b7 loss \u00b7 top 5 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "305": {
+   "name": "skip \u00b7 trade model at entry \u00b7 loss \u00b7 top 10 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "306": {
+   "name": "skip \u00b7 trade model at entry \u00b7 loss \u00b7 top 20 %",
+   "fam": "skip",
+   "key": "xk"
+  },
+  "314": {
+   "name": "cut lot 2 \u00b7 trade model at the touch \u00b7 loss \u00b7 top 5 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "315": {
+   "name": "cut lot 2 \u00b7 trade model at the touch \u00b7 loss \u00b7 top 10 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "316": {
+   "name": "cut lot 2 \u00b7 trade model at the touch \u00b7 loss \u00b7 top 20 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "317": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 stop \u00b7 top 5 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "318": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 stop \u00b7 top 10 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "319": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 stop \u00b7 top 20 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "320": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 loss \u00b7 top 5 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "321": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 loss \u00b7 top 10 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "322": {
+   "name": "cut lot 2 \u00b7 trade model at entry \u00b7 loss \u00b7 top 20 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "331": {
+   "name": "exit \u00b7 stop-coming model \u00b7 q 2 %",
+   "fam": "exit",
+   "key": "xx"
+  },
+  "332": {
+   "name": "exit \u00b7 stop-coming model \u00b7 q 5 %",
+   "fam": "exit",
+   "key": "xx"
+  },
+  "333": {
+   "name": "exit \u00b7 stop-coming model \u00b7 q 10 %",
+   "fam": "exit",
+   "key": "xx"
+  },
+  "334": {
+   "name": "cut lot 2 \u00b7 stop-coming model \u00b7 q 2 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "335": {
+   "name": "cut lot 2 \u00b7 stop-coming model \u00b7 q 5 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "336": {
+   "name": "cut lot 2 \u00b7 stop-coming model \u00b7 q 10 %",
+   "fam": "cut",
+   "key": "x2c"
+  },
+  "341": {
+   "name": "entry (whole stake) \u00b7 eat model park \u00b7 a w2 \u00b7 q 2 %",
+   "fam": "eat-entry",
+   "key": "xe"
+  },
+  "342": {
+   "name": "entry (whole stake) \u00b7 eat model park \u00b7 a pt2 \u00b7 q 2 %",
+   "fam": "eat-entry",
+   "key": "xe"
+  },
+  "343": {
+   "name": "lot 2 at fire \u00b7 eat model park \u00b7 a w2 \u00b7 q 2 %",
+   "fam": "eat-lot2",
+   "key": "x2f"
+  },
+  "344": {
+   "name": "lot 2 at fire \u00b7 eat model park \u00b7 a pt2 \u00b7 q 2 %",
+   "fam": "eat-lot2",
+   "key": "x2f"
+  },
+  "345": {
+   "name": "lot 2 at fire \u00b7 eat model tk950 \u00b7 a w2 \u00b7 q 2 %",
+   "fam": "eat-lot2",
+   "key": "x2f"
+  },
+  "346": {
+   "name": "lot 2 at fire \u00b7 eat model tk950 \u00b7 a pt2 \u00b7 q 2 %",
+   "fam": "eat-lot2",
+   "key": "x2f"
+  },
+  "350": {
+   "name": "cut lot 2 \u00b7 every setup",
+   "fam": "cut-all",
+   "key": "x2c"
+  },
+  "401": {
+   "name": "null lot 2 at b_entry + 0.0 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "402": {
+   "name": "null lot 2 at b_entry + 0.1 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "403": {
+   "name": "null lot 2 at b_entry + 0.2 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "404": {
+   "name": "null lot 2 at b_entry + 0.2 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "405": {
+   "name": "null lot 2 at b_entry + 0.2 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "406": {
+   "name": "null lot 2 at b_entry + 0.2 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "407": {
+   "name": "null lot 2 at b_entry + 0.5 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "408": {
+   "name": "null lot 2 at b_entry + 0.7 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "409": {
+   "name": "null lot 2 at b_entry + 1.1 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "410": {
+   "name": "null lot 2 at b_entry + 1.5 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "411": {
+   "name": "null lot 2 at b_entry + 2.4 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "412": {
+   "name": "null lot 2 at b_entry + 4.0 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "413": {
+   "name": "null lot 2 at b_entry + 5.8 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "414": {
+   "name": "null lot 2 at b_entry + 8.3 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "415": {
+   "name": "null lot 2 at b_entry + 10.3 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "416": {
+   "name": "null lot 2 at b_entry + 14.2 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "417": {
+   "name": "null lot 2 at b_entry + 20.1 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "418": {
+   "name": "null lot 2 at b_entry + 26.5 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "419": {
+   "name": "null lot 2 at b_entry + 37.0 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "420": {
+   "name": "null lot 2 at b_entry + 52.0 s",
+   "fam": "null-eat-lot2",
+   "key": "x2f"
+  },
+  "421": {
+   "name": "null entry at b_entry + 0.0 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "422": {
+   "name": "null entry at b_entry + 0.1 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "423": {
+   "name": "null entry at b_entry + 0.2 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "424": {
+   "name": "null entry at b_entry + 0.2 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "425": {
+   "name": "null entry at b_entry + 0.2 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "426": {
+   "name": "null entry at b_entry + 0.2 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "427": {
+   "name": "null entry at b_entry + 0.5 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "428": {
+   "name": "null entry at b_entry + 0.7 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "429": {
+   "name": "null entry at b_entry + 1.1 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "430": {
+   "name": "null entry at b_entry + 1.5 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "431": {
+   "name": "null entry at b_entry + 2.4 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "432": {
+   "name": "null entry at b_entry + 4.0 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "433": {
+   "name": "null entry at b_entry + 5.8 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "434": {
+   "name": "null entry at b_entry + 8.3 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "435": {
+   "name": "null entry at b_entry + 10.3 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "436": {
+   "name": "null entry at b_entry + 14.2 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "437": {
+   "name": "null entry at b_entry + 20.1 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "438": {
+   "name": "null entry at b_entry + 26.5 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "439": {
+   "name": "null entry at b_entry + 37.0 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "440": {
+   "name": "null entry at b_entry + 52.0 s",
+   "fam": "null-eat-entry",
+   "key": "xe"
+  },
+  "441": {
+   "name": "null exit at b_entry + 0.0 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "442": {
+   "name": "null exit at b_entry + 0.2 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "443": {
+   "name": "null exit at b_entry + 0.2 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "444": {
+   "name": "null exit at b_entry + 0.2 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "445": {
+   "name": "null exit at b_entry + 0.7 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "446": {
+   "name": "null exit at b_entry + 1.0 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "447": {
+   "name": "null exit at b_entry + 2.9 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "448": {
+   "name": "null exit at b_entry + 4.9 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "449": {
+   "name": "null exit at b_entry + 6.0 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "450": {
+   "name": "null exit at b_entry + 8.3 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "451": {
+   "name": "null exit at b_entry + 10.1 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "452": {
+   "name": "null exit at b_entry + 12.3 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "453": {
+   "name": "null exit at b_entry + 15.3 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "454": {
+   "name": "null exit at b_entry + 26.4 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "455": {
+   "name": "null exit at b_entry + 30.2 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "456": {
+   "name": "null exit at b_entry + 31.7 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "457": {
+   "name": "null exit at b_entry + 37.7 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "458": {
+   "name": "null exit at b_entry + 39.7 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "459": {
+   "name": "null exit at b_entry + 46.7 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "460": {
+   "name": "null exit at b_entry + 54.0 s",
+   "fam": "null-exit",
+   "key": "xx"
+  },
+  "461": {
+   "name": "null cut lot 2 at b_entry + 0.0 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "462": {
+   "name": "null cut lot 2 at b_entry + 0.2 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "463": {
+   "name": "null cut lot 2 at b_entry + 0.2 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "464": {
+   "name": "null cut lot 2 at b_entry + 0.2 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "465": {
+   "name": "null cut lot 2 at b_entry + 0.7 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "466": {
+   "name": "null cut lot 2 at b_entry + 1.0 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "467": {
+   "name": "null cut lot 2 at b_entry + 2.9 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "468": {
+   "name": "null cut lot 2 at b_entry + 4.9 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "469": {
+   "name": "null cut lot 2 at b_entry + 6.0 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "470": {
+   "name": "null cut lot 2 at b_entry + 8.3 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "471": {
+   "name": "null cut lot 2 at b_entry + 10.1 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "472": {
+   "name": "null cut lot 2 at b_entry + 12.3 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "473": {
+   "name": "null cut lot 2 at b_entry + 15.3 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "474": {
+   "name": "null cut lot 2 at b_entry + 26.4 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "475": {
+   "name": "null cut lot 2 at b_entry + 30.2 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "476": {
+   "name": "null cut lot 2 at b_entry + 31.7 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "477": {
+   "name": "null cut lot 2 at b_entry + 37.7 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "478": {
+   "name": "null cut lot 2 at b_entry + 39.7 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "479": {
+   "name": "null cut lot 2 at b_entry + 46.7 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  },
+  "480": {
+   "name": "null cut lot 2 at b_entry + 54.0 s",
+   "fam": "null-cut",
+   "key": "x2c"
+  }
+ },
+ "null_wait_ms": [
+  22,
+  103,
+  178,
+  223,
+  246,
+  250,
+  496,
+  746,
+  1117,
+  1518,
+  2446,
+  4015,
+  5802,
+  8300,
+  10349,
+  14223,
+  20103,
+  26486,
+  36984,
+  51950
+ ],
+ "null_exit_ms": [
+  41,
+  246,
+  246,
+  246,
+  746,
+  996,
+  2884,
+  4871,
+  5983,
+  8302,
+  10084,
+  12346,
+  15292,
+  26358,
+  30246,
+  31746,
+  37658,
+  39684,
+  46659,
+  53996
+ ]
+}

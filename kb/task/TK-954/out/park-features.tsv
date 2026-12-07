@@ -1,0 +1,130 @@
+name	family	source	definition
+wb5_r	walls	TK-930/935/940	biggest single bid level within 5 bps under the best bid ÷ the coin's normal level at its tick distance
+wa5_r	walls	TK-930/935	biggest single ask level within 5 bps over the best ask ÷ normal at its distance
+wb15_r	walls	TK-930/935/940	biggest single bid level within 15 bps under the best bid ÷ the coin's normal level at its tick distance
+wa15_r	walls	TK-930/935	biggest single ask level within 15 bps over the best ask ÷ normal at its distance
+wb50_r	walls	TK-930/935/940	biggest single bid level within 50 bps under the best bid ÷ the coin's normal level at its tick distance
+wa50_r	walls	TK-930/935	biggest single ask level within 50 bps over the best ask ÷ normal at its distance
+wb_r	walls	TK-935 S2 (Wb)	biggest bid level between L + 3 ticks and the best bid ÷ normal at its distance
+wb_bps	walls	TK-935 S2 (Wb)	its distance under the best bid, bps
+bmax_r	walls	TK-935 (Bmax)	biggest bid level within 1 % under the best bid ÷ normal
+bmax_bps	walls	TK-935 (Bmax)	its distance, bps
+amax_r	walls	TK-935 S5 (Amax)	biggest ask level within 1 % over the best ask ÷ normal
+amax_bps	walls	TK-935 S5 (Amax)	its distance, bps
+zb_m	depth	TK-935 S1	bids between L + 3 ticks and the best bid ÷ the coin's mean $ per tick × ticks
+zu_m	depth	TK-935 S4	bids from L − 3 ticks down to L − 60 bps ÷ mean normal
+za_m	depth	TK-935 S3	asks within 50 bps over the best ask ÷ mean normal
+db10_m	depth	TK-935	bids within 10 bps under the best bid ÷ mean normal
+da10_m	depth	TK-935	asks within 10 bps over the best ask ÷ mean normal
+imb10	queue	TK-935 S16/S17	(bids − asks) ÷ (bids + asks), $ within 10 bps of the best
+db50_m	depth	TK-935	bids within 50 bps under the best bid ÷ mean normal
+da50_m	depth	TK-935	asks within 50 bps over the best ask ÷ mean normal
+imb50	queue	TK-935 S16/S17	(bids − asks) ÷ (bids + asks), $ within 50 bps of the best
+bbq	queue	TK-935 S16/S17	best-bid queue $ ÷ nl
+baq	queue	TK-935 S16/S17	best-ask queue $ ÷ nl
+imb1	queue	TK-935 S16/S17	best-queue imbalance (bid − ask) ÷ (bid + ask)
+imb1_10	queue	TK-935 S16/S17	best-queue imbalance, mean of the 1-s samples over the last 10 s
+za_g30	depth	TK-935 S3	asks within 50 bps now ÷ 30 s ago (asks stacking onto the price)
+zu_g30	depth	TK-935 S6	bids under L now ÷ 30 s ago (bids under L pulled)
+zb_g10	depth	TK-935 S1	bids between the price and L now ÷ 10 s ago
+bb_d10	tape	TK-935	best bid change over 10 s, bps
+add_bnear_10	flow	TK-935 pressure	add $ in zone bnear over the last 10 s ÷ nl
+add_bnear_30	flow	TK-935 pressure	add $ in zone bnear over the last 30 s ÷ nl
+cancel_bnear_10	flow	TK-935 pressure	cancel $ in zone bnear over the last 10 s ÷ nl
+cancel_bnear_30	flow	TK-935 pressure	cancel $ in zone bnear over the last 30 s ÷ nl
+fill_bnear_10	flow	TK-935 pressure	fill $ in zone bnear over the last 10 s ÷ nl
+fill_bnear_30	flow	TK-935 pressure	fill $ in zone bnear over the last 30 s ÷ nl
+refill_bnear_10	iceberg	TK-935 pressure	refill $ in zone bnear over the last 10 s ÷ nl
+refill_bnear_30	iceberg	TK-935 pressure	refill $ in zone bnear over the last 30 s ÷ nl
+blink_bnear_10	blink	TK-935 pressure	blink $ in zone bnear over the last 10 s ÷ nl
+blink_bnear_30	blink	TK-935 pressure	blink $ in zone bnear over the last 30 s ÷ nl
+add_bL_10	flow	TK-935 pressure	add $ in zone bL over the last 10 s ÷ nl
+add_bL_30	flow	TK-935 pressure	add $ in zone bL over the last 30 s ÷ nl
+cancel_bL_10	flow	TK-935 pressure	cancel $ in zone bL over the last 10 s ÷ nl
+cancel_bL_30	flow	TK-935 pressure	cancel $ in zone bL over the last 30 s ÷ nl
+fill_bL_10	flow	TK-935 pressure	fill $ in zone bL over the last 10 s ÷ nl
+fill_bL_30	flow	TK-935 pressure	fill $ in zone bL over the last 30 s ÷ nl
+refill_bL_10	iceberg	TK-935 pressure	refill $ in zone bL over the last 10 s ÷ nl
+refill_bL_30	iceberg	TK-935 pressure	refill $ in zone bL over the last 30 s ÷ nl
+blink_bL_10	blink	TK-935 pressure	blink $ in zone bL over the last 10 s ÷ nl
+blink_bL_30	blink	TK-935 pressure	blink $ in zone bL over the last 30 s ÷ nl
+add_bunder_10	flow	TK-935 pressure	add $ in zone bunder over the last 10 s ÷ nl
+add_bunder_30	flow	TK-935 pressure	add $ in zone bunder over the last 30 s ÷ nl
+cancel_bunder_10	flow	TK-935 pressure	cancel $ in zone bunder over the last 10 s ÷ nl
+cancel_bunder_30	flow	TK-935 pressure	cancel $ in zone bunder over the last 30 s ÷ nl
+fill_bunder_10	flow	TK-935 pressure	fill $ in zone bunder over the last 10 s ÷ nl
+fill_bunder_30	flow	TK-935 pressure	fill $ in zone bunder over the last 30 s ÷ nl
+refill_bunder_10	iceberg	TK-935 pressure	refill $ in zone bunder over the last 10 s ÷ nl
+refill_bunder_30	iceberg	TK-935 pressure	refill $ in zone bunder over the last 30 s ÷ nl
+blink_bunder_10	blink	TK-935 pressure	blink $ in zone bunder over the last 10 s ÷ nl
+blink_bunder_30	blink	TK-935 pressure	blink $ in zone bunder over the last 30 s ÷ nl
+add_anear_10	flow	TK-935 pressure	add $ in zone anear over the last 10 s ÷ nl
+add_anear_30	flow	TK-935 pressure	add $ in zone anear over the last 30 s ÷ nl
+cancel_anear_10	flow	TK-935 pressure	cancel $ in zone anear over the last 10 s ÷ nl
+cancel_anear_30	flow	TK-935 pressure	cancel $ in zone anear over the last 30 s ÷ nl
+fill_anear_10	flow	TK-935 pressure	fill $ in zone anear over the last 10 s ÷ nl
+fill_anear_30	flow	TK-935 pressure	fill $ in zone anear over the last 30 s ÷ nl
+refill_anear_10	iceberg	TK-935 pressure	refill $ in zone anear over the last 10 s ÷ nl
+refill_anear_30	iceberg	TK-935 pressure	refill $ in zone anear over the last 30 s ÷ nl
+blink_anear_10	blink	TK-935 pressure	blink $ in zone anear over the last 10 s ÷ nl
+blink_anear_30	blink	TK-935 pressure	blink $ in zone anear over the last 30 s ÷ nl
+add_aabove_10	flow	TK-935 pressure	add $ in zone aabove over the last 10 s ÷ nl
+add_aabove_30	flow	TK-935 pressure	add $ in zone aabove over the last 30 s ÷ nl
+cancel_aabove_10	flow	TK-935 pressure	cancel $ in zone aabove over the last 10 s ÷ nl
+cancel_aabove_30	flow	TK-935 pressure	cancel $ in zone aabove over the last 30 s ÷ nl
+fill_aabove_10	flow	TK-935 pressure	fill $ in zone aabove over the last 10 s ÷ nl
+fill_aabove_30	flow	TK-935 pressure	fill $ in zone aabove over the last 30 s ÷ nl
+refill_aabove_10	iceberg	TK-935 pressure	refill $ in zone aabove over the last 10 s ÷ nl
+refill_aabove_30	iceberg	TK-935 pressure	refill $ in zone aabove over the last 30 s ÷ nl
+blink_aabove_10	blink	TK-935 pressure	blink $ in zone aabove over the last 10 s ÷ nl
+blink_aabove_30	blink	TK-935 pressure	blink $ in zone aabove over the last 30 s ÷ nl
+blink_bids	blink	TK-935 S9 / TK-938	blink cycles on bids (near, L, under) ÷ book rows, last 30 s
+blink_asks	blink	TK-935 S10	blink cycles on asks ÷ book rows, last 30 s
+blink_bids10	blink	TK-935 S9	the same over 10 s
+blink_asks10	blink	TK-935 S10	the same over 10 s
+refill_bids	iceberg	TK-935 S11	refill ÷ fill on bids near + at L, last 30 s
+refill_asks	iceberg	TK-935 S12	refill ÷ fill on asks near, last 30 s
+ladder_b30	layering	TK-935 S14	bid ladders (≥ 3 levels within 10 ticks, each add ≥ 2 nl within 5 s) completed in the last 30 s
+ladder_a30	layering	TK-935 S13	ask ladders completed in the last 30 s
+ladder_b10	layering	TK-935 S14	bid ladders, last 10 s
+ladder_a10	layering	TK-935 S13	ask ladders, last 10 s
+rate_ratio	stuffing	TK-935 S15	book rows per s over the last 10 s ÷ over [−60, −10) s
+rate1_ratio	stuffing	TK-935 S15	book rows per s over the last 1 s ÷ over [−60, −10) s
+bid_cancel_add	spoof	TK-935 S19	bids near + at L: cancelled ÷ added $, last 30 s
+ask_cancel_add	spoof	TK-935 S19 (asks)	asks near: cancelled ÷ added $, last 30 s
+pull_b10	spoof	TK-930 spoof pulls	bid levels ≥ 5 × normal cancelled without a fill within 1 % of the best, $ ÷ nl, last 10 s
+pulln_b10	spoof	TK-930 spoof pulls	count of such pulls, last 10 s
+pull_b30	spoof	TK-930 spoof pulls	bid levels ≥ 5 × normal cancelled without a fill within 1 % of the best, $ ÷ nl, last 30 s
+pulln_b30	spoof	TK-930 spoof pulls	count of such pulls, last 30 s
+pull_a10	spoof	TK-930 spoof pulls	ask levels ≥ 5 × normal cancelled without a fill within 1 % of the best, $ ÷ nl, last 10 s
+pulln_a10	spoof	TK-930 spoof pulls	count of such pulls, last 10 s
+pull_a30	spoof	TK-930 spoof pulls	ask levels ≥ 5 × normal cancelled without a fill within 1 % of the best, $ ÷ nl, last 30 s
+pulln_a30	spoof	TK-930 spoof pulls	count of such pulls, last 30 s
+sell1	tape	TK-935 S7/S18	taker sells $ ÷ nl, last 1 s
+buy1	tape	TK-935 S7/S18	taker buys $ ÷ nl, last 1 s
+sell10	tape	TK-935 S7/S18	taker sells $ ÷ nl, last 10 s
+buy10	tape	TK-935 S7/S18	taker buys $ ÷ nl, last 10 s
+sell60	tape	TK-935 S7/S18	taker sells $ ÷ nl, last 60 s
+buy60	tape	TK-935 S7/S18	taker buys $ ÷ nl, last 60 s
+sell_burst	tape	TK-935 S7 / TK-938	taker sells last 10 s ÷ (sells over [−60, −10) s ÷ 5)
+buy_burst	tape	TK-935 S7 (buys)	taker buys last 10 s ÷ (buys over [−60, −10) s ÷ 5)
+s7	tape	TK-935 S7	flag: sells 10 s ≥ 3 × base and ≥ 2 × buys 10 s
+maxs1	tape	TK-935 (burst)	largest 1-s taker-sell $ in the last 10 s ÷ nl
+maxb1	tape	TK-935 (burst)	largest 1-s taker-buy $ in the last 10 s ÷ nl
+ntr_ratio	tape	TK-950	trades in the last 10 s ÷ (trades over [−60, −10) s ÷ 5)
+absorb10	absorb	TK-935 S8	share of the last 10 s taker sells in seconds whose best bid did not move down
+sell_vs_buy10	tape	TK-935 S7	sells ÷ (sells + buys), last 10 s
+comboA	combo	TK-940 variant A	flag: wall ≥ 5 × within 5 bps under the best bid (between L and the price) + blink_bids ≥ 0,0191 + sell_burst < 5
+combo938	combo	TK-938 S2 & ¬S7 & S9	flag: wall ≥ 5 × within 15 bps + blink_bids ≥ 0,0357 + no S7
+comboA_s	combo	TK-940 score	min(wb_r ÷ 5, blink_bids ÷ 0,0191) if the wall is within 5 bps, else 0
+park_wall_blink	combo	TK-938 S2 + S9 core	wb15_r × blink_bids
+liqL10	liq	TK-931	the coin's long (forced sells) liquidations $ ÷ nl, last 10 s
+liqL60	liq	TK-931	the coin's long (forced sells) liquidations $ ÷ nl, last 60 s
+liqL900	liq	TK-931	the coin's long (forced sells) liquidations $ ÷ nl, last 900 s
+mliqL60	liq	TK-931 (market)	all coins' long (forced sells) liquidations, log10(1 + $), last 60 s
+mliqL900	liq	TK-931 (market)	all coins' long (forced sells) liquidations, log10(1 + $), last 900 s
+liqS10	liq	TK-931	the coin's short (forced buys) liquidations $ ÷ nl, last 10 s
+liqS60	liq	TK-931	the coin's short (forced buys) liquidations $ ÷ nl, last 60 s
+liqS900	liq	TK-931	the coin's short (forced buys) liquidations $ ÷ nl, last 900 s
+mliqS60	liq	TK-931 (market)	all coins' short (forced buys) liquidations, log10(1 + $), last 60 s
+mliqS900	liq	TK-931 (market)	all coins' short (forced buys) liquidations, log10(1 + $), last 900 s

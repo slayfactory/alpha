@@ -150,7 +150,7 @@ def eat_month(arg):
 def eat_part(outdir, jobs):
     S = G["S"]
     months = sorted({s["mo"] for s in S})
-    args = [(fs, "a", lab, m) for fs in ("tk950", "park", "parkonly") for lab in ("w2", "pt2") for m in months]
+    args = [(fs, "a", lab, m) for fs in os.environ.get("TK954_FSETS", "tk950,park,parkonly").split(",") for lab in ("w2", "pt2") for m in months]
     raw = f"{outdir}/eat-raw.pkl"  # the monthly models' outputs: a crash after them does not recompute (В-213)
     if os.path.exists(raw):
         R = pickle.load(open(raw, "rb"))
@@ -375,6 +375,11 @@ def main(prefix, join, park, outdir, jobs=6):
     H["pfam"] = {f: np.array(c) for f, c in pf.items()}
     H["fams"] = dict(tk950={"tk950": np.arange(n0)}, park={"tk950": np.arange(n0), **{f: np.array(c) + n0 for f, c in pf.items()}},
                      parkonly={f: np.array(c) for f, c in pf.items()})
+    # beside (descriptive, after the prereg looks): the park without the liquidation family (gain 33–42 %, permutation Δ AUC ≤ 0 in the eat models)
+    keep = np.array([i for i, f in enumerate(pfeats) if fam[f] != "liq"])
+    H["X"]["parknoliq"] = np.hstack([base, PX[:, keep]])
+    rem = {f: np.searchsorted(keep, c) + n0 for f, c in pf.items() if f != "liq"}
+    H["fams"]["parknoliq"] = {"tk950": np.arange(n0), **rem}
     parts = os.environ.get("TK954_PARTS", "eat,trade,stop").split(",")
     if "eat" in parts:
         eat_part(outdir, jobs)
