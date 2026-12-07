@@ -297,11 +297,13 @@ def stop_part(P, outdir, jobs):
     X = Xp[R]
     fires = {q: {} for q in (2, 5, 10)}
     gain = np.zeros(X.shape[1])
+    have = []
     for m in months:
         tr = mo < m
         te = mo == m
         if y[tr].sum() < 200 or not te.any():
             continue
+        have.append(m)
         idx = np.where(tr)[0]
         sub = idx[(y[idx]) | (idx % 4 == 0)]
         o = sub[np.argsort(tp[R[sub]])]
@@ -325,12 +327,15 @@ def stop_part(P, outdir, jobs):
     with open(f"{outdir}/stop-model.md", "w") as fo:
         fo.write(f"Frames after the base entry: {len(R)}, setups {len(set(SI.tolist()))}, stop frames {y.sum()}.\n\n")
         for q, f in fires.items():
+            if q == "months":
+                continue
             for yr in ("2025", "2026"):
                 ss = [si for si in f if S[si]["yr"] == yr]
                 cnt = {o: sum(S[si]["b_out"] == o for si in ss) for o in ("stop", "loss", "win")}
                 tot = {o: sum(1 for s in S if s["yr"] == yr and s["b_out"] == o) for o in ("stop", "loss", "win")}
                 fo.write(f"- q {q} % {yr}: fires in {len(ss)} setups — stops {cnt['stop']} of {tot['stop']}, small {cnt['loss']} of {tot['loss']}, wins {cnt['win']} of {tot['win']}\n")
         fo.write("\nGain by family: " + " · ".join(f"{f} {100 * gain[c].sum() / tg:.0f} %" for f, c in sorted(fams.items(), key=lambda kv: -gain[kv[1]].sum())) + "\n")
+    fires["months"] = have
     pickle.dump(fires, open(f"{outdir}/stop-fires.pkl", "wb"))
     return fires
 
