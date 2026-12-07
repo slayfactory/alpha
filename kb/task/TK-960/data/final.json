@@ -1,0 +1,30 @@
+{
+ "2025": {
+  "levers": [
+   "entry e: e25",
+   "R6 on: R6on",
+   "young after small (b): b<365",
+   "night: cn"
+  ],
+  "cell": "x_e25_cn",
+  "posts": [
+   [
+    "ron",
+    6
+   ],
+   [
+    "b",
+    365
+   ]
+  ]
+ },
+ "2026": {
+  "levers": [
+   "overheated: c5",
+   "stop s: s30",
+   "lot 2 e2: ex15"
+  ],
+  "cell": "x_s30_ex15_c5",
+  "posts": []
+ }
+}
