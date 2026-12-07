@@ -1314,6 +1314,32 @@
       "unit": "%"
     },
     {
+      "allowed": "0 выкл. | 1…65535; ew>0, ev=0; не с e2, e2t, e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xx",
+      "block": "ext_times",
+      "def": 0,
+      "field": "exit.xe",
+      "key": "xe",
+      "note": "внешнее время входа: ячейка файла P42_XE (cell,sym,sig_ms,t_ms) — вся ставка по рынку в t_ms + lat, свои выходы от своего входа; нет строки — нет сделки",
+      "off": 0,
+      "section": "Вход",
+      "tip": "Внешний вход: ячейка",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "0 выкл. | 1…65535; не с xe",
+      "block": "ext_times",
+      "def": 0,
+      "field": "exit.xx",
+      "key": "xx",
+      "note": "внешнее время выхода: ячейка файла P42_XE — все лоты выходят по рынку на первой сделке не раньше t_ms; нет строки — как прежде",
+      "off": 0,
+      "section": "Выход",
+      "tip": "Внешний выход: ячейка",
+      "ty": "int",
+      "unit": ""
+    },
+    {
       "allowed": "0 выкл. | < s; e2>0 или e2t>0; не с s2, e2x, gk, e1b, pl, jw, mk, ek, xb, e1t",
       "block": "lot2_stop",
       "def": 0.0,
@@ -3070,6 +3096,46 @@
     }
   ],
   "kinds": {
+    "ent.ext": {
+      "group": "Входы",
+      "ins": [
+        {
+          "many": false,
+          "name": "signal",
+          "req": true,
+          "ty": "signal"
+        },
+        {
+          "many": false,
+          "name": "tape",
+          "req": true,
+          "ty": "tape"
+        }
+      ],
+      "keys": [
+        {
+          "def": 0,
+          "key": "xe",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0,
+          "key": "xx",
+          "off": 0,
+          "ty": "int"
+        }
+      ],
+      "multi": false,
+      "need": false,
+      "outs": [
+        {
+          "name": "lot",
+          "ty": "lot"
+        }
+      ],
+      "title": "Вход / выход · внешнее время"
+    },
     "ent.first": {
       "group": "Входы",
       "ins": [
