@@ -9,6 +9,8 @@ the TK-950 rule `day < month start − 1 day`), fixed TK-950 parameters (`model3
            touch part's entry); labels stop / loss (stop or small minus); out-of-sample p per setup (expanding months).
 (s) stop-coming: per frame after the base entry until the base exit (trade + touch windows), label = the base trade ends in a stop; walk-forward;
            first frame with p ≥ θ_q → the exit / lot-2 cut moment.
+Causal set (amendment to PS-1230): eat test / fire frames and all stop-coming frames are limited to τ ≤ signal + 59,5 s (`CAUSAL`); eat training keeps
+all past frames (past months, no future information). The trade model at the touch acts only where lot 2 fills (= the touch), so it stays.
 
   python3 models.py <f3 prefix> <join.csv> <park prefix> <outdir> [jobs]
 """
@@ -31,6 +33,10 @@ TREES = M3.TREES
 QS = (1, 2, 5)
 DAY = M3.DAY
 H = {}
+# The causal frame set (coordinator 07.12 after the TK-953 critic): frames exist for EVERY setup only up to signal + 59,5 s (the base-trade window
+# signal ± 60 s); later frames exist only in setups whose price later reached L (the touch window), and no base stop is a touch setup — a model
+# firing after signal + 59,5 s avoids stops by construction. Test / fire frames (eat, stop-coming) and stop-model training frames: τ ≤ signal + 59,5 s.
+CAUSAL = 59_500
 
 
 def auc(y, p):
@@ -108,7 +114,7 @@ def eat_month(arg):
         return None
     train_mask = G["wday"] < lim
     sel = np.array([si for si, s in enumerate(S) if s["mo"] == m])
-    test_rows = np.where(np.isin(dec, sel) & use & G["hasP"])[0]
+    test_rows = np.where(np.isin(dec, sel) & use & G["hasP"] & G["causal"])[0]  # causal set only (coordinator 07.12, TK-953 critic)
     if not len(test_rows):
         return None
     tr = train_mask & use & (y >= 0) & ~G["drop"]
@@ -182,7 +188,7 @@ def eat_part(outdir, jobs):
                 rows = [r for si, r in d[q].items() if S[si]["yr"] == yr]
                 Ld = [(info[int(ev[r])].get("t_eat10") - int(tau[r])) / 1000 if info[int(ev[r])].get("t_eat10") is not None else None for r in rows]
                 hit = np.mean([v is not None and lo < v <= hi for v in Ld]) if Ld else np.nan
-                pool = np.where((dec >= 0) & np.array([S[x]["yr"] == yr and S[x]["mo"] in mset if x >= 0 else False for x in dec]))[0]
+                pool = np.where((dec >= 0) & G["causal"] & np.array([S[x]["yr"] == yr and S[x]["mo"] in mset if x >= 0 else False for x in dec]))[0]
                 Lp = np.array([(info[int(ev[r])].get("t_eat10") or -10**15) - int(tau[r]) for r in pool]) / 1000
                 base = float(np.mean((Lp > lo) & (Lp <= hi))) if len(Lp) else np.nan
                 pr = [(rw, pp) for rw, pp in d["preds"]]
@@ -283,7 +289,7 @@ def stop_part(P, outdir, jobs):
                 continue
             a, b = start[w], start[w + 1]
             t = tp[a:b]
-            ok = (t > s["b_entry"]) & (t + 4 < int(r["b_exit"]))
+            ok = (t > s["b_entry"]) & (t + 4 < int(r["b_exit"])) & (t <= int(r["t"]) + CAUSAL)  # causal set: frames every setup has
             R.append(np.arange(a, b)[ok])
             SI.append(np.full(ok.sum(), si))
     R, SI = np.concatenate(R), np.concatenate(SI)
@@ -344,6 +350,10 @@ def main(prefix, join, park, outdir, jobs=6):
     os.makedirs(outdir, exist_ok=True)
     H["join"] = join
     M3.load(prefix, join)
+    sig = np.array([int(r["t"]) for r in csv.DictReader(open(join))], np.int64)
+    G["causal"] = np.zeros(len(G["tau"]), bool)
+    d = G["dec"] >= 0
+    G["causal"][d] = G["tau"][d] <= sig[G["dec"][d]] + CAUSAL
     P = join_park(park)
     Xp, _, _, _, pfeats, fam = P
     k = park_rows_fast(P)
