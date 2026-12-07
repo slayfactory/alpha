@@ -385,7 +385,8 @@ pub struct ExitCfg {
     pub lqf_pct: i64,
     /// TK-951 (`xe`, owner 07.12 «тут попробуй еще по частичному снятию, динамике снятия или ускорению снятия»): the external entry time — cell `xe` of the file `P42_XE`
     /// (`cell,sym,sig_ms,t_ms`, epoch ms). A setup with a row enters the whole stake at market at `t_ms + lat` (fill — the worse of the last entry-side print and the last print
-    /// within 1 s, `tick::xe::fill`) with its own exits from its own fill; the base first lot at the signal is only the anchor (the setup lives until its exit). No row — no trade. 0 — off.
+    /// within 1 s, `tick::xe::fill`) with its own exits from its own fill; the base first lot at the signal is only the anchor (the setup lives until its exit): an order arriving before
+    /// the anchor's entry or at / after its exit — no trade. No row — no trade. 0 — off.
     pub xe: u16,
     /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
     /// (the earlier exits stand). No row — the trade as before. 0 — off.

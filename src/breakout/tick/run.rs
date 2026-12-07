@@ -107,7 +107,7 @@ pub struct TickResult {
     pub lq_none: u64,
     /// TK-936 (`lq`): ladder setups planned without the deepest pivot (`TSig::deep` = 0: external entries, a sweep case) — the stop-entry falls back to the level; `lq_deep_unknown` in meta.json.
     pub lq_deep0: u64,
-    /// TK-951 (`xe`): signals that passed the portfolio — no row of the cell / the row before the base entry / the row at or after the anchor's exit / no print to fill / entered.
+    /// TK-951 (`xe`): signals that passed the portfolio — no row of the cell / the order would arrive before the base entry / at or after the anchor's exit / no print to fill / entered.
     pub xe: [u64; 5],
     /// TK-951 (`xx`): traded setups with / without a row of the exit cell.
     pub xx: [u64; 2],
@@ -694,7 +694,7 @@ pub fn run_tick_skip(
                                 src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip,
                                 sw_stop,
                             );
-                            if t < ms {
+                            if t2 < ms {
                                 res.xe[1] += 1;
                                 None
                             } else if t2 >= anchor.exit_ms {

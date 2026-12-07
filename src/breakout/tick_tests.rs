@@ -1880,6 +1880,7 @@ fn run_lc(
         lv_n: 0,
         rm_tk: 0,
         lot2: false,
+        xd_ms: None,
         l2s_ms: None,
     };
     sim_fill(
@@ -4202,6 +4203,7 @@ fn run_rng(
         lv_n: 0,
         rm_tk: 0,
         lot2: false,
+        xd_ms: None,
         l2s_ms: None,
     };
     sim_fill(

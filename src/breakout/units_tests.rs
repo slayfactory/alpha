@@ -174,6 +174,7 @@ fn pos_uses_unit_of_its_mechanic() {
         lv_n: 0,
         rm_tk: 0,
         lot2: false,
+        xd_ms: None,
         l2s_ms: None,
     };
     let one = SCALE / 100; // 1 % цены

@@ -17,7 +17,7 @@ fn table(w: &E2World) {
     let rows = [
         (1, w.abs(30_000)),     // a later entry at 99.95
         (3, w.abs(70_000)),     // after the anchor's stop at 60 s
-        (4, w.abs(5_000)),      // before the base entry
+        (4, w.abs(10_000) - 5),      // before the base entry
         (5, w.abs(45_000)),     // the last print 15 s old
         (6, w.abs(10_000) - 4), // at the base entry (minus lat — the order arrives at the base entry)
         (7, w.abs(35_000)),     // exit cell
