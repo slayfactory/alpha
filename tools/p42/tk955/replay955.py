@@ -3,10 +3,12 @@
 
 Prices are ints in 1e-8 units (PX), sizes ints in 1e-3 units (QX) — exact for Binance USDT-M (checked per file: round trip of every
 row). The full book is replayed (snapshots, diffs, chain rule exactly as tk930/l2.Book); after every message the «view» — bids at
-p >= (1 − VIEW)·mid and asks at p <= (1 + VIEW)·mid, mid = (best bid + best ask) / 2 of the full book — is compared with what was
-already emitted, and only the differences are emitted as rows (t, k, p, q): k 0 = ask level, 1 = bid level (q = 0 — gone from the
-view), 2 = reset (clear the view: a checkpoint snapshot, a missing hour, a keyframe). A consumer that applies the rows in order holds
-exactly the full book's view after every message (validate955.py checks it against tk930/l2 on raw hours).
+p >= (1 − VIEW)·mid and asks at p <= (1 + VIEW)·mid, mid = (best bid + best ask) / 2 of the full book — is kept exact in the
+consumer's copy with as few rows as possible (t, k, p, q): k 0 = ask level, 1 = bid level (q = 0 — deleted), 2 = reset (clear: a
+checkpoint snapshot, a missing hour, a keyframe). No «leave» rows: a level that drops out of the view stays (stale) in the consumer's
+copy; a level is emitted when it changes inside the view or enters the view with a value the copy does not hold. Invariant: every
+copy level inside the current view equals the book, every stale level lies outside it (bids below lo, asks above hi), so the copy's
+best bid / ask are the book's and `trim()` of the copy by its own mid is exactly the view (validate955.py checks it against tk930/l2).
 """
 import numpy as np
 import pyarrow as pa
@@ -150,17 +152,17 @@ class IntBook:
             return
         b, a, vb, va, out = self.b, self.a, self.vb, self.va, self.out
         if full or self.lo is None:
-            cb = list(b) + list(vb)
-            ca = list(a) + list(va)
+            cb, ca = list(b), list(a)
         else:
-            if lo != self.lo:
-                cb = cb + self._range(min(lo, self.lo), max(lo, self.lo), b, vb)
-            if hi != self.hi:
-                ca = ca + self._range(min(hi, self.hi) + 1, max(hi, self.hi) + 1, a, va)
+            if lo < self.lo:  # bids enter the view
+                cb = cb + self._range(lo, self.lo, b, vb)
+            if hi > self.hi:  # asks enter the view
+                ca = ca + self._range(self.hi + 1, hi + 1, a, va)
         self.lo, self.hi = lo, hi
         for p in cb:
-            nq = b.get(p) if p >= lo else None
-            oq = vb.get(p)
+            if p < lo:
+                continue
+            nq, oq = b.get(p), vb.get(p)
             if nq != oq:
                 out.append((t, 1, p, nq or 0))
                 if nq is None:
@@ -168,8 +170,9 @@ class IntBook:
                 else:
                     vb[p] = nq
         for p in ca:
-            nq = a.get(p) if p <= hi else None
-            oq = va.get(p)
+            if p > hi:
+                continue
+            nq, oq = a.get(p), va.get(p)
             if nq != oq:
                 out.append((t, 0, p, nq or 0))
                 if nq is None:
@@ -183,8 +186,18 @@ class IntBook:
         self.view(t, [], [], full=True)
 
 
+def trim(b, a, view_pm=VIEW_PM):
+    """a consumer copy (int dicts) -> (bids, asks) of the ±view of its own mid; ({}, {}) when a side is empty."""
+    if not b or not a:
+        return {}, {}
+    s = max(b) + min(a)
+    lo, hi = -((-(1000 - view_pm) * s) // 2000), ((1000 + view_pm) * s) // 2000
+    return {p: q for p, q in b.items() if p >= lo}, {p: q for p, q in a.items() if p <= hi}
+
+
 class ViewReplay:
-    """the consumer: apply emitted rows (t, k, p, q) in order; state after every row with t < until."""
+    """the consumer: apply emitted rows (t, k, p, q) in order; the copy (with stale levels) after every row with t < until —
+    pass it through trim() for the view."""
 
     def __init__(self, t, k, p, q):
         self.rows = list(zip(t.tolist(), k.tolist(), p.tolist(), q.tolist()))

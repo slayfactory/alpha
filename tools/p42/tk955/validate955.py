@@ -62,7 +62,7 @@ def full(out, raw, sym, *hours):
         n = collections.Counter()
         for T in times:
             bk.run(d, until=T)
-            vb, va = cons.apply(T)
+            vb, va = R.trim(*cons.apply(T))
             ref = view_int({int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.b.items()},
                            {int(round(p * R.PX)): int(round(q * R.QX)) for p, q in bk.a.items()}, kb, ka)
             n["times"] += 1

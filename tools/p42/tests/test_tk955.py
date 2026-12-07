@@ -99,15 +99,16 @@ def test_view_equals_full_l2_after_every_message(drift):
     for h in sorted(ob):
         for T in sorted(set(ob[h]["t"].tolist())) + [h + H]:
             ref.run(ob[h], until=T)
-            vb, va = cons.apply(T)
+            vb, va = R.trim(*cons.apply(T))
             r = l2_view(ref)
             if r is None:  # one side still empty (the replay start): no mid, nothing to compare
                 continue
             assert (max(vb), min(va), vb, va) == r, T
             n += 1
     assert n > 10_000 and ib.gaps == ref.gaps == [T0 + 20 * 60_000] and ib.snaps == ref.snaps
-    if drift:  # the view really moves: levels enter and leave
-        assert sum(1 for r in rows if r[3] == 0) > 1_000
+    if drift:  # the view really moves: levels enter (no leave rows: stale levels stay in the copy, trim() drops them)
+        stale = sum(1 for p in cons.b if p < min(vb)) + sum(1 for p in cons.a if p > max(va))
+        assert stale > 0
 
 
 class Stub:

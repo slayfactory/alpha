@@ -17,6 +17,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack955  # noqa: E402
+import replay955  # noqa: E402
 
 WIN = 60_000
 
@@ -44,6 +45,7 @@ class Window:
         self.w0, self.w1 = int(meta["w0"]), int(meta["w1"])
         (self.bt, self.bk, self.bp, self.bq), tr, lq, self.hours = load_hours(root, meta["files"])
         self.px, self.qx = (self.hours[0]["px"], self.hours[0]["qx"]) if self.hours else (10 ** 8, 10 ** 3)
+        self.view_pm = self.hours[0].get("view_pm", replay955.VIEW_PM) if self.hours else replay955.VIEW_PM
         self.trades = self._cut(tr)
         self.liqs = self._cut(lq)
         nf = f"{root}/n/{meta['sym']}-{meta['anchor']}.npz"
@@ -62,55 +64,67 @@ class Window:
                 out[k] = out[k] / self.qx
         return out
 
+    def _rows(self):
+        return zip(self.bt.tolist(), self.bk.tolist(), self.bp.tolist(), self.bq.tolist())
+
+    @staticmethod
+    def _apply(b, a, k, p, q):
+        if k == 2:
+            b.clear()
+            a.clear()
+        else:
+            side = b if k == 1 else a
+            if q == 0:
+                side.pop(p, None)
+            else:
+                side[p] = q
+
     def book_at(self, times, raw=False):
-        """the view after every row with t < T (file order, the tk930/l2 rule); floats (raw=True: int units); copies."""
+        """the ±view after every row with t < T (file order, the tk930/l2 rule; the copy trimmed by its own mid); floats (raw=True:
+        int units); copies."""
         b, a, out = {}, {}, []
-        rows = zip(self.bt.tolist(), self.bk.tolist(), self.bp.tolist(), self.bq.tolist())
+        rows = self._rows()
         nxt = next(rows, None)
         for T in times:
             while nxt is not None and nxt[0] < T:
-                _, k, p, q = nxt
-                if k == 2:
-                    b.clear()
-                    a.clear()
-                else:
-                    side = b if k == 1 else a
-                    if q == 0:
-                        side.pop(p, None)
-                    else:
-                        side[p] = q
+                self._apply(b, a, *nxt[1:])
                 nxt = next(rows, None)
+            vb, va = replay955.trim(b, a, self.view_pm)
             if raw:
-                out.append((T, dict(b), dict(a)))
+                out.append((T, vb, va))
             else:
-                out.append((T, {p / self.px: q / self.qx for p, q in b.items()}, {p / self.px: q / self.qx for p, q in a.items()}))
+                out.append((T, {p / self.px: q / self.qx for p, q in vb.items()}, {p / self.px: q / self.qx for p, q in va.items()}))
         return out
 
     def old_format(self, t, win=WIN):
-        """TK-930 window format around t: the book at t − win (the ±1,5 % view), every view change with t − win <= t_row <= t + win as
-        u_* rows (a reset becomes deletions of the levels held then; u_snap False, u_u 0), trades in [t − win, t + win], the normals."""
-        _, b, a = self.book_at([t - win], raw=True)[0]
+        """TK-930 window format around t: the book at t − win (the ±1,5 % view), then for every row time t − win <= t_row <= t + win
+        the changes of the trimmed view (levels entering, changing, leaving; q = 0 — gone) as u_* rows (u_snap False, u_u 0), trades in
+        [t − win, t + win], the normals."""
+        b, a = {}, {}
+        rows = list(self._rows())
+        i, n = 0, len(rows)
+        while i < n and rows[i][0] < t - win:
+            self._apply(b, a, *rows[i][1:])
+            i += 1
+        pb, pa = replay955.trim(b, a, self.view_pm)
         z = {}
-        for k, side in (("b", b), ("a", a)):
+        for k, side in (("b", pb), ("a", pa)):
             ps = sorted(side)
             z[f"init_{k}_px"] = np.array(ps, dtype=np.float64) / self.px
             z[f"init_{k}_q"] = np.array([side[p] for p in ps], dtype=np.float64) / self.qx
-        held = {1: set(b), 0: set(a)}
         T, BID, PX, Q = [], [], [], []
-        for t_, k, p, q in zip(self.bt.tolist(), self.bk.tolist(), self.bp.tolist(), self.bq.tolist()):
-            if not (t - win <= t_ <= t + win):
-                continue
-            if k == 2:
-                for s in (1, 0):
-                    for x in sorted(held[s]):
-                        T.append(t_), BID.append(s == 1), PX.append(x), Q.append(0)
-                    held[s] = set()
-                continue
-            T.append(t_), BID.append(k == 1), PX.append(p), Q.append(q)
-            if q:
-                held[k].add(p)
-            else:
-                held[k].discard(p)
+        while i < n and rows[i][0] <= t + win:
+            t_ = rows[i][0]
+            while i < n and rows[i][0] == t_:
+                self._apply(b, a, *rows[i][1:])
+                i += 1
+            cb, ca = replay955.trim(b, a, self.view_pm)
+            for bid, new, old in ((True, cb, pb), (False, ca, pa)):
+                for p in sorted(old.keys() | new.keys()):
+                    q = new.get(p, 0)
+                    if q != old.get(p, 0):
+                        T.append(t_), BID.append(bid), PX.append(p), Q.append(q)
+            pb, pa = cb, ca
         z.update(u_t=np.array(T, np.int64), u_snap=np.zeros(len(T), bool), u_u=np.zeros(len(T)), u_bid=np.array(BID, bool),
                  u_px=np.array(PX, np.float64) / self.px, u_qty=np.array(Q, np.float64) / self.qx)
         tr = self.trades
