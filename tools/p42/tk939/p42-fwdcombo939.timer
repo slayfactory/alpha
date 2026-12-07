@@ -1,0 +1,10 @@
+[Unit]
+Description=P-42 TK-939 forward combo pass daily at 02:10 UTC (CHFT publishes an hour ≈ 10 min after it ends; the previous UTC day is complete by then)
+
+[Timer]
+OnCalendar=*-*-* 02:10:00 UTC
+Persistent=true
+Unit=p42-fwdcombo939.service
+
+[Install]
+WantedBy=timers.target

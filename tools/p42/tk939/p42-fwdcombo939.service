@@ -1,0 +1,15 @@
+[Unit]
+Description=P-42 TK-939 forward check of the TK-938 / TK-940 book combos on the paper bot's trades (CHFT L2 window per trade) -> /data/tk939/fwd/tk939.sqlite
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3h
+EnvironmentFile=/root/.chft.env
+WorkingDirectory=/data/tk939/code/p42/tk939
+ExecStart=/data/tk939/venv/bin/python -W ignore /data/tk939/code/p42/tk939/fwd.py run
+Nice=10
+CPUQuota=200%
+MemoryMax=24G
+StandardOutput=append:/data/tk939/fwd/fwd.log
+StandardError=append:/data/tk939/fwd/fwd.log
