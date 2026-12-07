@@ -1,0 +1,2 @@
+base,cell,period,sym,entry_utc,dec_utc,dec_s_after_ent,wsum,line,kind,takes,usd,dE,rule_E,dB,rule_B,s_before_stop,exit_bp,stop_bp,B_amb,dE_tk,exit_bp_tk,tk_lag_ms
+K5N,W300Xp90,2025H2,PUMPUSDT,2025-08-06 12:16:12,2025-08-06 14:10:56,6883.849,33029.494,win,trail,7,9.547,-36.257,-26.711,-32.947,-23.4,1113.909,207.319,-48.621,0.0,-37.002,212.249,3.0
