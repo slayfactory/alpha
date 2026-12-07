@@ -1,0 +1,22 @@
+A passes 2026: 0 rev 2025: 0
+  1 12 speed rp2.0-p70 | n75 +333 st0(+0) sm43(-445) same+505 pct26 | n70 -83 st0(+0) sm51(-540) same+178 pct0
+  2 16 accel k2.0-X0 | n122 +330 st0(+0) sm73(-726) same+553 pct2 | n126 -111 st0(+0) sm92(-830) same+225 pct0
+  3 17 accel k2.0-X30 | n122 +330 st0(+0) sm73(-726) same+553 pct2 | n126 -111 st0(+0) sm92(-830) same+225 pct0
+  4 14 accel k2.0-X70 | n118 +326 st0(+0) sm70(-706) same+585 pct3 | n116 -98 st0(+0) sm85(-790) same+293 pct0
+  5 7 accel k1.5-X0 | n123 +321 st0(+0) sm74(-735) same+541 pct2 | n127 -70 st0(+0) sm92(-838) same+246 pct0
+  6 8 accel k1.5-X30 | n123 +321 st0(+0) sm74(-735) same+541 pct1 | n127 -70 st0(+0) sm92(-838) same+246 pct0
+  36 1 speed rp1.0-p80 | n50 +102 st0(+0) sm31(-341) same+256 pct9 | n43 +68 st0(+0) sm30(-325) same+231 pct1
+  35 2 speed rp1.0-p95 | n13 +108 st0(+0) sm7(-70) same+166 pct67 | n10 +17 st0(+0) sm7(-80) same+68 pct15
+  32 3 speed rp1.0-p90 | n25 +152 st0(+0) sm13(-115) same+262 pct54 | n23 -17 st0(+0) sm16(-168) same+114 pct1
+  28 4 speed rp1.0-p70 | n75 +161 st0(+0) sm49(-499) same+367 pct5 | n73 -31 st0(+0) sm53(-527) same+239 pct0
+B passes 2026: 0 rev 2025: 0
+  1 8 speed rp2.0-p70 | n75 +291 st0(+0) sm44(-461) same+505 pct66 | n70 -84 st0(+0) sm51(-542) same+178 pct0
+  2 14 accel k2.0-X70 | n118 +282 st0(+0) sm72(-724) same+585 pct31 | n116 -102 st0(+0) sm85(-794) same+293 pct0
+  3 48 partial X99 | n144 +278 st0(+0) sm87(-896) same+732 pct17 | n151 -424 st0(+0) sm114(-1195) same+187 pct0
+  4 6 accel k1.5-X70 | n119 +274 st0(+0) sm73(-733) same+572 pct27 | n117 -61 st0(+0) sm85(-802) same+314 pct0
+  5 34 accel k5.0-X70 | n115 +270 st0(+0) sm70(-700) same+564 pct30 | n108 -210 st0(+0) sm80(-766) same+125 pct0
+  6 17 accel k2.0-X50 | n121 +262 st0(+0) sm75(-749) same+549 pct24 | n124 -129 st0(+0) sm92(-828) same+230 pct0
+  35 1 speed rp1.0-p80 | n50 +68 st0(+0) sm32(-357) same+256 pct26 | n43 +65 st0(+0) sm30(-329) same+231 pct4
+  34 2 speed rp1.0-p95 | n13 +75 st0(+0) sm8(-86) same+166 pct68 | n10 +17 st0(+0) sm7(-80) same+68 pct23
+  29 3 speed rp1.0-p90 | n25 +119 st0(+0) sm14(-131) same+262 pct66 | n23 -14 st0(+0) sm16(-164) same+114 pct3
+  26 4 speed rp1.0-p70 | n75 +127 st0(+0) sm50(-515) same+367 pct25 | n73 -35 st0(+0) sm53(-530) same+239 pct0
