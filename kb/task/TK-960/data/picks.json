@@ -1,0 +1,22 @@
+{
+ "2025": {
+  "stop s": "s15",
+  "entry e": "e25",
+  "night": "cn",
+  "young after small (b)": "b<365",
+  "pause after small": "psm7",
+  "G3b young": "G3b",
+  "R1 on": "R1on",
+  "R2 on": "R2on",
+  "R3 on": "R3on",
+  "R6 on": "R6on"
+ },
+ "2026": {
+  "nc24": "nc380",
+  "stop s": "s30",
+  "lot 2 e2": "ex15",
+  "l2s 2": "c0l",
+  "overheated": "c5",
+  "young after small (b)": "b<40"
+ }
+}
