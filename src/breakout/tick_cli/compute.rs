@@ -804,6 +804,12 @@ fn variant_row(
     if p.exit.xx > 0 {
         meta["xx_[row,no_row]"] = serde_json::json!(r.xx);
     }
+    if p.exit.xk > 0 {
+        meta["xk_[skipped,traded]"] = serde_json::json!(r.xk);
+    }
+    if p.exit.x2c > 0 {
+        meta["x2c_[cancelled,late,no_row]"] = serde_json::json!(r.x2c);
+    }
     if p.exit.x2 > 0 {
         meta["x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]"] =
             serde_json::json!(r.x2);

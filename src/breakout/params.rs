@@ -391,6 +391,12 @@ pub struct ExitCfg {
     /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
     /// (the earlier exits stand). No row — the trade as before. 0 — off.
     pub xx: u16,
+    /// TK-954 (`xk`, owner 07.12 «добавь в лайт на проверку весь парк существующих роботов оказывающих давление»): skip — a setup with a row of cell `xk` of the file
+    /// `P42_XE` is not traded (no order, no slot; the row's `t_ms` is the decision moment, ≤ the base entry, written by the exporter). No row — the trade as before. 0 — off.
+    pub xk: u16,
+    /// TK-954 (`x2c`): cut lot 2 — a row of cell `x2c` cancels the second-lot order when the cancel arrives (`t_ms + lat`) not later than the moment lot 2 would fill;
+    /// a later row or no row — lot 2 as before. 0 — off.
+    pub x2c: u16,
     /// TK-953 (`x2`, coordinator's add-on idea after TK-951: keep the base entry, put the second part at the fire): lot 2 at an external time — cell `x2` of the file `P42_XE`.
     /// The order arrives at `t_ms + lat` while lot 1 is open (not before its entry, before its exit), fill by `x2q`, lot 2's own exits from its own fill (as the base lot 2).
     /// Mode `x2m`. 0 — off.
@@ -1038,6 +1044,8 @@ impl Params {
                 lqf_pct: 0,
                 xe: 0,
                 xx: 0,
+                xk: 0,
+                x2c: 0,
                 x2: 0,
                 x2m: 0,
                 x2f: 0,
@@ -1312,6 +1320,8 @@ impl Params {
             "lqf" => self.exit.lqf_pct = f.round() as i64,
             "xe" => self.exit.xe = u16::try_from(u()?).context("xe ≤ 65535")?,
             "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
+            "xk" => self.exit.xk = u16::try_from(u()?).context("xk ≤ 65535")?,
+            "x2c" => self.exit.x2c = u16::try_from(u()?).context("x2c ≤ 65535")?,
             "x2" => self.exit.x2 = u16::try_from(u()?).context("x2 ≤ 65535")?,
             "x2m" => self.exit.x2m = u8v()?,
             "x2f" => self.exit.x2f = f.round() as i64,
@@ -1971,6 +1981,15 @@ impl Params {
             if !e.tape_entry() || s.ev != 0 {
                 bail!("xe требует ew > 0 и ev = 0");
             }
+        }
+        // TK-954 (`xk`, `x2c`): skip a setup / cancel lot 2 at an external moment — on the plain two-lot entry
+        if e.xk > 0 && (e.xe > 0 || e.lq > 0) {
+            bail!("xk несовместим с xe, lq");
+        }
+        if e.x2c > 0
+            && (!e.split() || e.e2x_bp != 0 || self.mk > 0 || e.lq > 0 || e.xe > 0 || e.x2 > 0)
+        {
+            bail!("x2c требует e2 или e2t; не с e2x, mk, lq, xe, x2");
         }
         // TK-953 (`x2`): lot 2 / an add-on lot at an external time — on top of the plain `e2` second entry
         if e.x2 > 0 {

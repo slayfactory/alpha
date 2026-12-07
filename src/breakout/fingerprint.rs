@@ -510,6 +510,8 @@ impl Display for FpExit<'_> {
             lqf_pct,
             xe,
             xx,
+            xk,
+            x2c,
             x2,
             x2m,
             x2f,
@@ -701,6 +703,13 @@ impl Display for FpExit<'_> {
         }
         if *xx != 0 {
             d.field("xx", xx);
+        }
+        // TK-954: skip a setup / cancel lot 2 at an external moment — only when enabled
+        if *xk != 0 {
+            d.field("xk", xk);
+        }
+        if *x2c != 0 {
+            d.field("x2c", x2c);
         }
         // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`) — only when enabled
         if *x2 != 0 {

@@ -628,7 +628,12 @@ pub const KINDS: &[Kind] = &[
         "Входы",
         &[s("signal", P::Signal), s("tape", P::Tape)],
         &[("lot", P::Lot)],
-        &[("xe", Int, Some("0")), ("xx", Int, Some("0"))],
+        &[
+            ("xe", Int, Some("0")),
+            ("xx", Int, Some("0")),
+            ("xk", Int, Some("0")),
+            ("x2c", Int, Some("0")),
+        ],
     ),
     k(
         "ent.ext2",

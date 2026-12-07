@@ -1,0 +1,3 @@
+### TK-957 amendment 5 — post-hoc band skip (written after the age-bucket table was read; labelled «найдено на этих данных»)
+
+Seen before this section: the A1 bucket table — 2025 coins aged 20–30 d: K0 10 stops in 34 trades (3,4 expected, random-bucket P 0,00), K5N 9 in 29 (2,8); 10–20 d 8 / 6 stops (6,6 / 5,3 exp.); 0–10 d fewer stops than expected; 2026 20–30 d: 5 / 3 trades. Post-hoc rows (no pick, both years shown, 2026 check counts as blind if < 10 trades fire): skip at entry if A1 ∈ [20, 30) d; A1 ∈ [10, 30) d; A1 ∈ [20, 30) d ∪ (b) A1 < 40 d. Owner key metrics per year and month on K0, K5N, K0N. Trial count: 11 buckets looked at → 3 rows.

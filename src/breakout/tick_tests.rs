@@ -6843,6 +6843,8 @@ mod tk929_tests;
 mod tk870_tests;
 // TK-951: external entry / exit times (`xe`, `xx`, file `P42_XE`)
 mod tk951_tests;
+// TK-954: skip / cut lot 2 at an external moment (`xk`, `x2c`, file `P42_XE`)
+mod tk954_tests;
 // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`)
 mod tk953_tests;
 
