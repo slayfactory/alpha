@@ -10,10 +10,10 @@ SPAWN = re.compile(r"\bthread\s+(?:spawn|create)\b.*?--prompt-file\s+(\"[^\"]+\"
 CHECK = ("В-264 check before reporting this result to the owner: (1) cell: true+ / false+ / true− / false−; "
          "«работает» → attack false+ (2026-only? by construction? best of how many? few trades? old engine?); "
          "«не работает» → attack false− (untested variants, opposite direction, Σ $ only, one-line story, old data). "
-         "(2) stops n·$ and small losses n·$ as SEPARATE lines, per year AND month; new highs, longest gap; no year Σ/dd as the key. "
+         "(2) stops n·$ and small losses n·$ as SEPARATE lines, per year AND month; KEY metrics (owner 08.12): перехай = max days to a new high, win rate, Sharpe, max stops in a row, max minuses in a row, minuses n, stops n, R:R; no year Σ/dd as the key. "
          "(3) search mode: best working variant first. (4) owner idea → critic before «closed». (5) ≤ 4 lines + compact table, no task ids.")
 BRIEF = ("Research brief lacks «В-264»: add one line — «Rules В-263 + В-264: search mode; stops n·$ and small losses n·$ separate per "
-         "year AND month, new highs, longest gap; self-check every verdict as true+/false+/true−/false− (attack false+ and false−); "
+         "year AND month, key metrics (owner 08.12): перехай = max days to a new high, win rate, Sharpe, max stops in a row, max minuses in a row, minuses n, stops n, R:R; self-check every verdict as true+/false+/true−/false− (attack false+ and false−); "
          "no one-line «doesn't work» stories». Then spawn again.")
 
 
