@@ -78,6 +78,11 @@ Done before (all on older engines, none beat the base): TK-592/594/598/600/644/6
 4. Base K5N vs K0N switch rule (В-262) — default keep K5N.
 5. Old offers: stacked levels with a wider band; old process items (autopilot skill, start-of-session hook).
 
+
+## Deferred task — re-check ALL P-42 verdicts (owner 07.12: «возьми всю эту табличку и отложенной задачей поставь - перебрать вообще все и актуализировать»)
+
+Chronicle P-42 (approx., 07.12): работает 21 = confirmed 1 (L-779) · false positive 13 (L-717, 720, 723, 729, 733, 737, 738, 742, 745, 746, 747, 752, 759) · unchecked 7 (L-753, 719, 565, 566, 581, 466, 268); не работает 56 = false negative 4 (L-771, 773, 710, 761) · not contradicted 52 (29 on old engine, never re-checked); не ясно ≈ 58 (1 → работает night skip, 2 → не работает, ≈ 55 open, ≈ 18 old engine). Task: every verdict re-run or re-read on the current engine, both years, В-263 metrics (stops n·$, small losses n·$ separate, per month), new status per verdict in the Chronicle. Start after the current queue.
+
 ## Queue (when a slot frees; max 3 children)
 
 2.1 small-loss dissection → 1.5 approach model → 3.4 + 3.5 (one task) → 2.4 lot 2 depth → 1.6 stop hazard → nits batch.
