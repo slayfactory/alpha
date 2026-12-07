@@ -1,0 +1,12 @@
+2025 wall 0-5x eaten stop 0 (+0) · small 38 (-332) · win 30 (+606) Σ +274 n 68
+2025 wall 0-5x held  stop 0 (+0) · small 12 (-105) · win 2 (+54) Σ -52 n 14
+2025 wall 5-50x eaten stop 0 (+0) · small 53 (-465) · win 28 (+564) Σ +99 n 81
+2025 wall 5-50x held  stop 0 (+0) · small 20 (-139) · win 2 (+41) Σ -98 n 22
+2025 wall 50-1000000000.0x eaten stop 0 (+0) · small 6 (-42) · win 13 (+291) Σ +249 n 19
+2025 wall 50-1000000000.0x held  stop 0 (+0) · small 3 (-16) · win 0 (+0) Σ -16 n 3
+2026 wall 0-5x eaten stop 0 (+0) · small 48 (-387) · win 35 (+715) Σ +328 n 83
+2026 wall 0-5x held  stop 0 (+0) · small 19 (-171) · win 7 (+197) Σ +26 n 26
+2026 wall 5-50x eaten stop 1 (-34) · small 65 (-511) · win 38 (+651) Σ +106 n 104
+2026 wall 5-50x held  stop 0 (+0) · small 23 (-164) · win 4 (+126) Σ -38 n 27
+2026 wall 50-1000000000.0x eaten stop 0 (+0) · small 13 (-146) · win 7 (+129) Σ -17 n 20
+2026 wall 50-1000000000.0x held  stop 0 (+0) · small 6 (-38) · win 0 (+0) Σ -38 n 6
