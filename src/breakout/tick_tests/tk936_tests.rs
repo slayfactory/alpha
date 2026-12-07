@@ -15,7 +15,7 @@ fn lq_world(lq: u8, lqt: i64) -> E2World {
 }
 
 /// `E2World::run` with the deepest pivot `deep` (real price; 0 — unknown).
-fn run_deep(w: &E2World, ticks: &[(i64, f64, bool)], deep: f64) -> super::tick::TickResult {
+fn run_deep(w: &E2World, ticks: &[(i64, f64, bool)], deep: f64) -> crate::breakout::tick::TickResult {
     let tk: Vec<Tick> = ticks
         .iter()
         .map(|&(off, price, bm)| Tick::new(px(price), (w.base + off) as u32, bm))
