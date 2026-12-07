@@ -1,0 +1,5 @@
+TK-933 (PS-1204) verdict, stage 1 of В-261. Spot tick закол (pierce L_s − 0,1 NATR, return ≥ L_s within 30 s) as a cancel predictor, K0N / K5N, 2025 / 2026.
+Skip (PRE, causal before the entry ms): D2 6 / 6 / 7 / 8 trades (K5N 25 / 26, K0N 25 / 26), mostly wins; skip Δ −24,9 / −55,5 / −27,2 / −25,3 $; D1 0 / 2 / 1 / 3. Rule: слепа (n < 10) and FAIL. Half are the same-ms burst as the signal.
+Exit (X60, XT): XT D2 Δ −88,8 / −68,7 / −180,1 / −8,6 $ (saves stops + small minuses, cuts wins more). FAIL on D1 and D2.
+Descriptive: XT-flagged trades almost never end in a big stop (5 of 53 D2 stops; 48 of 53 stops never pierced the spot level after the entry).
+Books (142 events): wall hit 31 (wins 21 %, minuses 24 %, stops 0 / 3) — no separation. Card kb/task/TK-933.md.
