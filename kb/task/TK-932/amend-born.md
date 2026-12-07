@@ -1,0 +1,5 @@
+## TK-932 amendment to PS-1202 — a закол counts only after the level exists (made after the first count table; reason = method artifact)
+
+The first count (W 240) gave 60 D1 trade-rows with a spot «закол» 137–236 min before the signal; 56 of 60 start BEFORE the matched spot level (or the futures level) was born — they are the bounce that forms the level (the detector builds a floor from bounces; futures low was also below L in 43 of them), not a pierce-and-return of an existing level. Change: an episode counts only if its first pierce minute > max(born of the spot level (D1), born of the futures level of the trade in the TK-908 g30s dump); D2 — > the futures born. Both versions are kept in the tables (columns A and «A after born»); the verdict rules are read on both.
+Also clarified (implementation, no change of meaning): an episode starts at the first pierce minute after a spot close ≥ L_s (or at the window start); wall hit = ANY bid level that qualifies as a wall (not only the largest one) in [wick low − 5 bp, L_s].
+Seen before this amendment: the outcomes of the W 240 A rows (table v1). Trial counter +8 (A after born × 2 bases × 2 years × D1 / D2 W 60).
