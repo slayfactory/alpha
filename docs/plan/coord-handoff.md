@@ -728,3 +728,4 @@ Queue after: critics В-263/264 for coin-age grid (TK-947) and small losses (TK-
 - 07.12 OWNER «да можно учиться на всем плюс снять рычаги которые режут сделки» → brief-tk956-exec.md WRITTEN (eat model on ALL walls both sides, sample 50 coins × 30 d CHFT streamed; vs simple-rule baseline; apply on TK-955 windows; trade-outcome model on K0 without cutting levers). SPAWN when a slot frees (limit 3 children: TK-952, TK-954, TK-955 running); TK-956 needs TK-955 output for step 2 only.
 - 07.12 OWNER «весь стакан то тебе нахуя. + ты можешь попробовать переупаковат и обрезать файлы» + «и сжать» → TK-955 steered: store only ±1 % of mid, int ticks, delta, columnar, zstd; validate trimmed vs full replay; brief-tk956 updated (more coins × days on small files).
 - 07.12 OWNER «возьми даже 2" с обеихз стороны» → book depth stored ±2 % (TK-955 steered, brief-tk956 updated).
+- 07.12 OWNER «хотя полтора давай 2 много» → depth ±1,5 % (final; TK-955 steered, brief-tk956 updated).
