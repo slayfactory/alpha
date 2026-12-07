@@ -141,6 +141,7 @@ fn sig(i: u64) -> TSig {
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     }
 }
 

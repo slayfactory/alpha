@@ -354,6 +354,7 @@ fn swc_run(own: bool) -> TickResult {
                     ..SwTag::default()
                 }
             },
+            deep: 0,
         });
         ticks.push(tk(t, 0, 99.6, false));
         ticks.push(tk(t, 10_000, 99.8, false)); // сигнал
@@ -597,6 +598,7 @@ fn swb_run(sw: SwTag) -> TickResult {
         lv: [0; 8],
         lv_n: 0,
         sw,
+        deep: 0,
     };
     let mut m = HashMap::new();
     m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));

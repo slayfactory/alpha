@@ -502,6 +502,12 @@ impl Display for FpExit<'_> {
             gp,
             e1b_pm,
             e1c_pm,
+            lq,
+            lqt_pm,
+            lqx_bp,
+            lqw,
+            lqe_pm,
+            lqf_pct,
             l2s_pm,
             ps_pm,
             jq_pct,
@@ -673,6 +679,15 @@ impl Display for FpExit<'_> {
         // TK-852: the first lot in equal parts (`e1b`, `e1c`) — only when enabled
         if *e1b_pm != 0 {
             d.field("e1b_pm", e1b_pm).field("e1c_pm", e1c_pm);
+        }
+        // TK-936: the entry ladder (`lq`) — only when enabled
+        if *lq != 0 {
+            d.field("lq", lq)
+                .field("lqt_pm", lqt_pm)
+                .field("lqx_bp", lqx_bp)
+                .field("lqw", lqw)
+                .field("lqe_pm", lqe_pm)
+                .field("lqf_pct", lqf_pct);
         }
         // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
         if *l2s_pm != 0 {

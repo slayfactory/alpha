@@ -368,6 +368,21 @@ pub struct ExitCfg {
     pub e1b_pm: i64,
     /// TK-852 (`e1c`): the third part of the first lot — the same rule at `e1c` (`e1b > e1c > e2`); 0 — two parts (`e1b`) or off.
     pub e1c_pm: i64,
+    /// TK-936 (`lq`, owner 07.12 «вход по каждому уровню … делим позу натрое и в каждом стоит лимитка кроме нижнего, в нём отложка»): the entry ladder — the position is split into
+    /// `lq` rungs (2…8): rungs 1…lq−1 are touch entries spaced evenly from `lqt` above the level down to the level (the `e2` rule: market by the tape when the price comes within the
+    /// rung distance; at distance 0 — on the touch of the level), rung `lq` is a stop-entry `lqx` bps beyond the deepest pivot of the setup. The orders live while the base first lot
+    /// (entry at the signal) would be open. 0 — off.
+    pub lq: u8,
+    /// TK-936 (`lqt`): the distance of rung 1 above the level, thousandths of a percent of the level price (0 — every touch rung at the level); `lqt ≤ e`.
+    pub lqt_pm: i64,
+    /// TK-936 (`lqx`): the stop-entry rung — bps of the level price beyond the deepest pivot of the setup (1…500).
+    pub lqx_bp: i64,
+    /// TK-936 (`lqw`): the rung weights — 0 equal; 1 heavier at the nearest rung (3 rungs 50/30/20, 5 rungs 30/25/20/15/10); 2 heavier at the stop-entry (the reverse).
+    pub lqw: u8,
+    /// TK-936 (`lqe`): an extra early part — a touch entry `lqe` thousandths of a percent before the level (0 — none); `lqe ≤ e`.
+    pub lqe_pm: i64,
+    /// TK-936 (`lqf`): the share of the early part, % of the stake (1…90); the ladder takes the rest by `lqw`.
+    pub lqf_pct: i64,
     /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
     /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
     pub l2s_pm: i64,
@@ -995,6 +1010,12 @@ impl Params {
                 gp: 0,
                 e1b_pm: 0,
                 e1c_pm: 0,
+                lq: 0,
+                lqt_pm: 0,
+                lqx_bp: 0,
+                lqw: 0,
+                lqe_pm: 0,
+                lqf_pct: 0,
                 l2s_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
@@ -1257,6 +1278,12 @@ impl Params {
             "gp" => self.exit.gp = u8v()?,
             "e1b" => self.exit.e1b_pm = pm(f),
             "e1c" => self.exit.e1c_pm = pm(f),
+            "lq" => self.exit.lq = u8v()?,
+            "lqt" => self.exit.lqt_pm = pm(f),
+            "lqx" => self.exit.lqx_bp = f.round() as i64,
+            "lqw" => self.exit.lqw = u8v()?,
+            "lqe" => self.exit.lqe_pm = pm(f),
+            "lqf" => self.exit.lqf_pct = f.round() as i64,
             "l2s" => self.exit.l2s_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
@@ -1850,6 +1877,47 @@ impl Params {
             }
             if e.e1c_pm > 0 && (e.e1c_pm >= e.e1b_pm || e.e1c_pm <= e.e2_pm) {
                 bail!("e1b > e1c > e2 (третья часть — ближе второй, дальше второго входа)");
+            }
+        }
+        // TK-936 (`lq`): the entry ladder — rungs by touch over the zone + a stop-entry beyond the deepest pivot (+ an optional early part)
+        if e.lq == 0 {
+            if e.lqt_pm != 0 || e.lqx_bp != 0 || e.lqw != 0 || e.lqe_pm != 0 || e.lqf_pct != 0 {
+                bail!("lqt, lqx, lqw, lqe, lqf — ключи лесенки входа: требуют lq > 0");
+            }
+        } else {
+            if !(2..=8).contains(&e.lq) {
+                bail!("lq ∈ 2…8 (ступени лесенки входа, последняя — отложка)");
+            }
+            if other
+                || e.split()
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || e.e2x_bp != 0
+                || e.s2
+                || s.pl != 0
+                || e.l2s_pm != 0
+                || e.rt_d1
+            {
+                bail!("lq несовместим с e2, e2t, e2x, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw");
+            }
+            if !e.tape_entry() || s.ev != 0 {
+                bail!("lq требует ew > 0 и ev = 0");
+            }
+            if e.lqt_pm < 0 || e.lqt_pm > s.e_pm {
+                bail!("0 ≤ lqt ≤ e (ступени касания — внутри зоны входа)");
+            }
+            if !(1..=500).contains(&e.lqx_bp) {
+                bail!("lqx ∈ 1…500 bps (отложка за самым глубоким пивотом)");
+            }
+            if e.lqw > 2 || (e.lqw != 0 && !matches!(e.lq, 2..=5)) {
+                bail!("lqw ∈ {{0, 1, 2}}; веса 1, 2 — только при lq ≤ 5");
+            }
+            if (e.lqe_pm > 0) != (e.lqf_pct > 0)
+                || e.lqe_pm < 0
+                || e.lqe_pm > s.e_pm
+                || !(0..=90).contains(&e.lqf_pct)
+            {
+                bail!("lqe и lqf — вместе: 0 < lqe ≤ e, lqf 1…90 %");
             }
         }
         // TK-893 (`l2s`): the lot-2-only tighter stop of the position's two lots — a plain `e2` second entry, the stop of each lot from its own entry price

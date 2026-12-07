@@ -394,6 +394,14 @@ impl Level {
             .map_or(self.born as usize, |&e| e as usize)
     }
 
+    /// TK-936 (`lq`): the deepest pivot of the price version of minute `t` in the long frame — the maximum of the member prices (short — minus the lowest low), the pivot
+    /// farthest along the breakout. Without a member log — `None`.
+    pub fn deep_at(&self, t: usize, s: i64) -> Option<i64> {
+        let k = self.segs.partition_point(|&(from, _)| from as usize <= t);
+        let m = self.mem.get(k.saturating_sub(1))?;
+        m.iter().map(|x| s * x.1).max()
+    }
+
     /// The far edge of the zone of the price version `seg` in the long frame: the minimum of the pivot prices (long — the lowest, short — minus the highest).
     /// Without a member log — `None`.
     pub fn far_edge(&self, seg: usize, s: i64) -> Option<i64> {

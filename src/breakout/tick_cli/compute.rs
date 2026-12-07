@@ -788,6 +788,9 @@ fn variant_row(
     if p.exit.split() {
         meta["lot2_[now,later,cancelled,rejected]"] = serde_json::json!(r.lot2);
     }
+    if p.exit.lq > 0 {
+        meta["lq_no_part_filled"] = r.lq_none.into();
+    }
     if p.exit.nx_m > 0 || p.exit.sl_m > 0 || p.exit.cs_w > 0 {
         meta["lvl_stop_[floored,clamped]"] = serde_json::json!(r.floor);
     }

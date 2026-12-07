@@ -128,4 +128,6 @@ pub struct TickTrade {
     pub att: u8,
     /// TK-808 (`gk`): ступени 2…K лесенки первой пачки (ступень 1 — лот 1); без `gk` пуст.
     pub lad: Vec<LadStep>,
+    /// TK-936 (`lq`): the parts of the entry ladder (filled or not, with the money of each filled part); without `lq` empty.
+    pub lq: Vec<super::ladder::LqRow>,
 }

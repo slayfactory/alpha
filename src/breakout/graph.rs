@@ -298,6 +298,20 @@ pub const BLOCKS: &[Block] = &[
         inp: &["levels", "entry"],
         keys: &[("e1b", Milli), ("e1c", Milli)],
     },
+    // TK-936: the entry ladder — touch rungs over the zone + a stop-entry beyond the deepest pivot (+ an early part)
+    Block {
+        kind: "entry_ladder",
+        layer: Layer::Act,
+        inp: &["levels", "entry"],
+        keys: &[
+            ("lq", Int),
+            ("lqt", Milli),
+            ("lqx", Int),
+            ("lqw", Int),
+            ("lqe", Milli),
+            ("lqf", Int),
+        ],
+    },
     // TK-893: the lot-2-only tighter stop of both lots
     Block {
         kind: "lot2_stop",
@@ -562,6 +576,12 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "e1b" => milli(x.e1b_pm),
         "e1c" => milli(x.e1c_pm),
         "l2s" => milli(x.l2s_pm),
+        "lq" => int(x.lq.into()),
+        "lqt" => milli(x.lqt_pm),
+        "lqx" => int(x.lqx_bp),
+        "lqw" => int(x.lqw.into()),
+        "lqe" => milli(x.lqe_pm),
+        "lqf" => int(x.lqf_pct),
         "n_tp" => uint(x.n_tp),
         "t_low" => milli(x.t_low_m),
         "t_high" => milli(x.t_high_m),

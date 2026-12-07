@@ -103,6 +103,8 @@ pub struct TickResult {
     pub fu: [u64; 2],
     /// TK-870 (`rm`): lots whose maker return order was filled / given up (market exit) / replaced by another exit while it stood / still standing at the end of data / marketable on arrival (market exit).
     pub rtm: [u64; 5],
+    /// TK-936 (`lq`): signals whose ladder filled no part (the orders held the slot until cancelled, no trade).
+    pub lq_none: u64,
 }
 
 impl TickResult {
@@ -124,6 +126,7 @@ impl TickResult {
             sw_rej: [0; 7],
             fu: [0; 2],
             rtm: [0; 5],
+            lq_none: 0,
         }
     }
 }
@@ -463,6 +466,7 @@ pub fn run_tick_skip(
         sw_rej: [0; 7],
         fu: [0; 2],
         rtm: [0; 5],
+        lq_none: 0,
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -622,6 +626,10 @@ pub fn run_tick_skip(
         // TK-743: the decision on the second entry for the order log — (condition price, verdict, event moment, cause)
         let mut l2_ord: Option<(i64, Lot2Dec, i64, &'static str)> = None;
         let mut plan_px = 0i64;
+        // TK-936 (`lq`): the ladder parts, the size of the first filled part (lot 1 of the trade) and the moment the last unfilled order released the slot
+        let mut lq_rows: Vec<super::ladder::LqRow> = Vec::new();
+        let mut lq_lot: Option<i64> = None;
+        let mut lq_hold = 0i64;
         let tr = if units.ok(ex, xb > 0) {
             dec = if ex.e1t != 0 {
                 let mut tick_of = |t: i64| tick_at(src, &sym.name, sg.sym, t, &mut tick_cache);
@@ -650,6 +658,106 @@ pub fn run_tick_skip(
             };
             match dec {
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
+                EntryDec::Fill { ms, p0 } if ex.lq > 0 => {
+                    // TK-936 (`lq`): the entry ladder — the base first lot at the signal is only the anchor (its exit cancels the orders); the parts enter by their own rules
+                    plan_px = side.s() * p0;
+                    let anchor = sim_fill_mem(
+                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip, sw_stop,
+                    );
+                    let (parts, np) = super::ladder::plan(sg, ex, NOTIONAL_U);
+                    let decs = super::ladder::decide(
+                        src,
+                        sym,
+                        side,
+                        sg,
+                        ex,
+                        (ms, p0),
+                        anchor.exit_ms,
+                        &parts[..np],
+                    );
+                    let mut first: Option<(usize, TickOut)> = None;
+                    for (k, (pt, d)) in parts[..np].iter().zip(decs).enumerate() {
+                        let Some(d) = d else {
+                            continue;
+                        };
+                        let out = match d {
+                            super::ladder::PartDec::Fill { ms: m, p0: q, .. } => {
+                                Some(sim_fill_mem(
+                                    src, &sym.name, m, q, side, units, ex, lc2, pt.u, entry_slip,
+                                    sw_stop,
+                                ))
+                            }
+                            _ => {
+                                lq_hold = lq_hold.max(d.end_ms());
+                                None
+                            }
+                        };
+                        let net = out.as_ref().map_or(0.0, |o| {
+                            let st = settle_tick(sym, side, o, pt.u, !maker);
+                            st.gross - st.fees + st.funding
+                        });
+                        lq_rows.push(super::ladder::LqRow {
+                            part: *pt,
+                            dec: d,
+                            entry_ms: out.as_ref().map_or(0, |o| o.entry_ms),
+                            entry_px: out.as_ref().map_or(0, |o| o.entry_px),
+                            exit_ms: out.as_ref().map_or(0, |o| o.exit_ms),
+                            exit: out.as_ref().map(|o| o.kind),
+                            takes: out.as_ref().map_or(0, |o| o.takes),
+                            net,
+                        });
+                        let Some(o) = out else {
+                            continue;
+                        };
+                        let earlier = !matches!(&first, Some((_, f)) if o.entry_ms >= f.entry_ms);
+                        let (k2, o2) = if earlier {
+                            match first.replace((k, o)) {
+                                Some(x) => x,
+                                None => continue,
+                            }
+                        } else {
+                            (k, o)
+                        };
+                        let p2 = parts[k2];
+                        lad.push(LadStep {
+                            j: p2.j,
+                            limit: o2.entry_px,
+                            u: p2.u,
+                            stop: sw_stop,
+                            taker: true,
+                            end: crate::breakout::flot::StepEnd {
+                                ms: o2.entry_ms,
+                                filled: true,
+                                why: "TK-936 ladder part",
+                            },
+                            out: Some(o2),
+                        });
+                    }
+                    lad.sort_by_key(|g| g.j);
+                    match first {
+                        Some((k, o)) => {
+                            lq_lot = Some(parts[k].u);
+                            Some(o)
+                        }
+                        None => {
+                            // no part filled: the orders held the coin and the slot until cancelled; the level is used up as by the base entry
+                            if pc.reentry == 0 {
+                                book.consumed.insert(key);
+                            }
+                            book.busy[si] = true;
+                            book.open.push(Open {
+                                exit_ms: lq_hold.max(anchor.exit_ms),
+                                sym: si,
+                                key,
+                                kind: ExitKind::Forced,
+                                hold: true,
+                            });
+                            book.open.sort_by_key(|o| o.exit_ms);
+                            res.lq_none += 1;
+                            None
+                        }
+                    }
+                }
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
                     let mut t1 = sim_fill_mem(
@@ -1064,13 +1172,14 @@ pub fn run_tick_skip(
                     )
                 });
         book.open.push(Open {
-            exit_ms: exit_all,
+            exit_ms: exit_all.max(lq_hold),
             sym: si,
             key,
             kind: kind_all,
             hold: false,
         });
         book.open.sort_by_key(|o| o.exit_ms);
+        let lot_n = lq_lot.unwrap_or(lot_n);
         let mut st = settle_tick(sym, side, &tr, lot_n, !maker);
         // TK-808 (`gk`): ladder steps — the money of the first lot (maker at entry)
         for g in &lad {
@@ -1169,6 +1278,7 @@ pub fn run_tick_skip(
             lot3: tr3,
             att,
             lad,
+            lq: lq_rows,
         });
     }
     res

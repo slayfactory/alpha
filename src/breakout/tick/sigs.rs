@@ -47,6 +47,9 @@ pub struct TSig {
     pub lv_n: u8,
     /// TK-832 (`sw`): re-breakout tag after a zakol (a stab through the level) (`Cand::sw`); `case = 0` — an ordinary level. Not written to the signal cache (`sw ≠ 0` — the job is not cached).
     pub sw: SwTag,
+    /// TK-936 (`lq`): the deepest pivot of the level version at the signal minute (long frame, `Level::deep_at`, not nearer than `lp`); 0 — unknown (signal cache, external entries,
+    /// source levels and lines) — the ladder takes `lp`. Not written to the signal cache.
+    pub deep: i64,
 }
 
 /// TK-825 (`--ext-entries`): an external entry (a file row) → a signal instead of phase 1. `sig_ms` — ms from the start of the grid (clock of `TSig::ms`), `lp_e8` — level price ×1e8 (the real one),
@@ -94,6 +97,7 @@ pub fn ext_sig(
         lv: [0; 8],
         lv_n: 0,
         sw: Default::default(),
+        deep: 0,
     })
 }
 
@@ -394,6 +398,14 @@ pub fn signals_for_coin(
                     lv,
                     lv_n,
                     sw: swt,
+                    deep: if c.sw.case == 0 {
+                        lev_j
+                            .get(c.level as usize)
+                            .and_then(|l| l.deep_at(c.t as usize, side.s()))
+                            .map_or(0, |d| d.max(c.lp))
+                    } else {
+                        0
+                    },
                 });
                 ctrs[j].signals[half_of_day(day)] += 1;
                 if c.sw.case != 0 {
