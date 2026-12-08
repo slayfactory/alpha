@@ -3,9 +3,11 @@
 
 Read-only on the run: the per-seed table comes from the TK-965 interim script itself (`tk965_interim.arm`, imported from --rpt, never
 edited), at the common clock of all arms (min of the last live_stats row of every rl_/pl_ seed), exactly as the :8091 interim text.
-Adds what the text has not: a history row per call (kept in --state) and the equity lines over pump time — RL seed mean and PLACEBO seed
-mean of `stream_marked` (live_stats.csv, step function per update round) and HOLD (1 unit $1,500 long from the first trade at W start,
-fees in; the same formula as the interim) on a 15-min grid + the clock point. Prices of the grid are cached in --state (the stream is
+View by PS-1265 (TK-965 amendment 13: the unit of result is one seed): seeds ranked best first by the stream's marked $ at the common
+clock (session means exist only at the end of the run), every RL seed against the BEST PLACEBO seed («лучше лучшего плацебо»), the seed
+mean only as a grey line; per arm the equity line of `stream_marked` (live_stats.csv, step per update round) on a 15-min grid + the clock
+point, hourly-curve Sharpe and перехай (tk965_rl_report.curve_metrics), 6-h blocks of the pump ($ = change of marked equity, deaths);
+HOLD (1 unit $1,500 long from the first trade at W start, fees in; the interim formula) on the same grid and blocks; a history row per call. Prices of the grid are cached in --state (the stream is
 history, a point never changes).
 
     tk967_pump.py --run /data/tk965/<run> --stream /data/tk965/stream --seeds 966,967,968,969 --w0 2026-11-28T22:00 \
@@ -146,30 +148,43 @@ def grid_prices(stream, w0, clock, cache):
     return out
 
 
-def equity(run, seeds, w0, clock, grid, p0, p1):
-    from tk965_rl_report import read_cols  # noqa: E402 (from --rpt)
-    lines = {}
-    for pre in ("rl", "pl"):
-        cols = [read_cols(os.path.join(run, f"{pre}_{s}", "live_stats.csv")) for s in seeds]
-        lines[pre] = cols
-    ts = [w0] + [p for p, _ in grid if p < clock] + [clock]
-    res = {"t": [], "rl": [], "pl": [], "hold": []}
+def hold_at(t, w0, clock, px, p0, p1):
+    if t == w0:
+        return 0.0
+    p = p1 if t == clock else px.get(t, float("nan"))
+    return UNIT_USD * (p / p0 - 1.0) - 2 * UNIT_USD * FEE if p == p and p0 == p0 else None
+
+
+def at(c, ts, col):
+    """Step value of a live_stats column at the times ts (0 before the first round)."""
+    j = np.searchsorted(c["t_ns"], np.asarray(ts, dtype=np.int64), side="right") - 1
+    return np.where(j >= 0, c[col][np.clip(j, 0, None)], 0.0)
+
+
+def per_seed(run, names, w0, clock, grid, p0, p1):
+    """PS-1265 view (unit of result = one seed): equity line of every arm, hourly curve metrics, 6-h blocks ($ and deaths per block)."""
+    from tk965_rl_report import curve_metrics, read_cols  # noqa: E402 (from --rpt)
+    LS = {n: read_cols(os.path.join(run, n, "live_stats.csv")) for n in names}
     px = {p: v for p, v in grid}
-    for t in ts:
-        res["t"].append(int(t // 10**6))
-        for pre in ("rl", "pl"):
-            vals = []
-            for c in lines[pre]:
-                j = int(np.searchsorted(c["t_ns"], t, side="right")) - 1
-                vals.append(float(c["stream_marked"][j]) if j >= 0 else 0.0)
-            res[pre].append(round(float(np.mean(vals)), 2))
-        if t == w0:
-            h = 0.0
-        else:
-            p = p1 if t == clock else px.get(t, float("nan"))
-            h = UNIT_USD * (p / p0 - 1.0) - 2 * UNIT_USD * FEE if p == p and p0 == p0 else None
-        res["hold"].append(None if h is None else round(h, 2))
-    return res
+    ts = [w0] + [p for p, _ in grid if p < clock] + [clock]
+    eq = {"t": [int(t // 10**6) for t in ts], "hold": [hold_at(t, w0, clock, px, p0, p1) for t in ts],
+          "arms": {n: [round(float(v), 2) for v in at(LS[n], ts, "stream_marked")] for n in names}}
+    H = 3600 * 10**9
+    hts = list(range(w0, clock, H)) + [clock]
+    curve = {}
+    for n in names:
+        cm = curve_metrics(at(LS[n], hts, "stream_marked")) if len(hts) > 1 else {}
+        curve[n] = {"sharpe": cm.get("sharpe"), "perehai_h": cm.get("perehai"), "maxdd": cm.get("maxdd"), "hours": cm.get("hours")}
+    B = 6 * H
+    edges = list(range(w0, clock, B)) + [clock]
+    blocks = {"t0": [int(t // 10**6) for t in edges[:-1]], "t1": [int(t // 10**6) for t in edges[1:]],
+              "full": [e1 - e0 == B for e0, e1 in zip(edges[:-1], edges[1:])], "arms": {}}
+    hv = [hold_at(t, w0, clock, px, p0, p1) for t in edges]
+    blocks["hold"] = [None if a is None or b is None else round(b - a, 2) for a, b in zip(hv[:-1], hv[1:])]
+    for n in names:
+        m, d = at(LS[n], edges, "stream_marked"), at(LS[n], edges, "stream_deaths")
+        blocks["arms"][n] = {"usd": [round(float(x), 2) for x in np.diff(m)], "deaths": [int(x) for x in np.diff(d)]}
+    return eq, curve, blocks
 
 
 def write_out(out, data):
@@ -223,7 +238,14 @@ def main():
     cache = load_json(cache_path, {})
     grid = grid_prices(a.stream, w0, clock, cache)
     save_json(cache_path, cache)
-    eq = equity(a.run, seeds, w0, clock, grid, p0, p1)
+    names = [f"{pre}_{s}" for pre in ("rl", "pl") for s in seeds]
+    eq, curve, blocks = per_seed(a.run, names, w0, clock, grid, p0, p1)
+    # PS-1265: seeds ranked best first; the interim ranking key = marked $ of the stream at the common clock (session means exist only at
+    # the end of the run); the bar = the BEST PLACEBO seed by the same key
+    rank = {pre: sorted(seeds, key=lambda s: -R[(pre, s)]["marked"]) for pre in ("rl", "pl")}
+    best_pl = rank["pl"][0]
+    bpl = R[("pl", best_pl)]["marked"]
+    beat = {s: bool(R[("rl", s)]["marked"] > bpl) for s in seeds}
 
     prog = progress(logs)
     now = time.time()
@@ -232,7 +254,9 @@ def main():
     row = {"t": int(now * 1000), "done": prog[0] if prog else None, "total": prog[1] if prog else None,
            "pct": round(100.0 * prog[0] / prog[1], 1) if prog else None, "clock": int(clock // 10**6),
            "rl": round(means["rl"]["usd"], 2), "pl": round(means["pl"]["usd"], 2), "hold": round(hold, 2),
-           "drl": round(means["rl"]["deaths"], 2), "dpl": round(means["pl"]["deaths"], 2)}
+           "drl": round(means["rl"]["deaths"], 2), "dpl": round(means["pl"]["deaths"], 2),
+           "brl_seed": rank["rl"][0], "brl": round(R[("rl", rank["rl"][0])]["marked"], 2), "bpl_seed": best_pl, "bpl": round(bpl, 2),
+           "nbeat": sum(beat.values()), "nseeds": len(seeds), "rlm": round(means["rl"]["marked"], 2)}
     last = hist[-1] if hist else None
     if not last or (last["clock"], last["done"]) != (row["clock"], row["done"]):  # a finished / stalled run adds no copies
         hist.append(row)
@@ -243,11 +267,14 @@ def main():
         "updated": int(now * 1000), "w0": int(w0 // 10**6), "clock": int(clock // 10**6), "seeds": seeds,
         "progress": row if prog else None,
         "hold": {"usd": hold, "p0": p0 / 1e8, "p1": p1 / 1e8, "unit_usd": UNIT_USD},
-        "arms": [dict(plain(R[(pre, s)]), name=f"{pre}_{s}", pre=pre, seed=s) for pre in ("rl", "pl") for s in seeds],
-        "means": means, "kinds": KINDS, "history": hist[::-1], "equity": eq,
+        "arms": [dict(plain(R[(pre, s)]), name=f"{pre}_{s}", pre=pre, seed=s, rank=rank[pre].index(s) + 1, curve=curve[f"{pre}_{s}"],
+                      beat=beat.get(s) if pre == "rl" else None) for pre in ("rl", "pl") for s in seeds],
+        "rank": rank, "best_pl": best_pl, "nbeat": sum(beat.values()),
+        "means": means, "kinds": KINDS, "history": hist[::-1], "equity": eq, "blocks": blocks,
     }
     write_out(a.out, data)
-    print(f"ok clock {iso(clock)} rl {means['rl']['usd']:+.0f} pl {means['pl']['usd']:+.0f} hold {hold:+.0f} eq {len(eq['t'])} pts")
+    print(f"ok clock {iso(clock)} best rl_{rank['rl'][0]} {R[('rl', rank['rl'][0])]['marked']:+.0f} best pl_{best_pl} {bpl:+.0f} "
+          f"beat {sum(beat.values())}/{len(seeds)} hold {hold:+.0f} eq {len(eq['t'])} pts, {len(blocks['t0'])} blocks")
 
 
 if __name__ == "__main__":
