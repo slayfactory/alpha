@@ -137,6 +137,21 @@ Q − V_tgt(s_n) + n·ρ̂ + f_level stays within 0.03 … 0.18 of the realised 
 `systemd-run --unit tk965-rl1 -p CPUWeight=1000 -p CPUQuota=700% -p MemoryMax=50G /data/tk965/rl1/run.sh` (the script runs 5 real + 5 PLACEBO with
 `--threads 10`, then the rules incl. greedy-median with the R_60m files, then RND 200 keyed seeds into `/data/tk965/rl1`; `BIN` defaults to alpha-rl4).
 
+## Live outputs and v2 preparation (09.12; no change to learning or decisions)
+
+Every update round the RL arms now APPEND and flush to `<out>/<arm>/` (formats as the final files, which are rewritten whole at the end with
+the same bytes): `stream_fills.csv` (the immortal stream's new fills), `stream_hourly.csv`, `rounds.csv`, `calib.csv` (rows of the rounds that
+are final — a round is final when the next one starts), `live_stats.csv` (a running snapshot per round: decision index, clock, live sessions,
+classes, rollouts, stream deaths / fills / realised / marked equity) and a fresh `usage.csv` (write + rename). A session finishes at W end
+only, so there are no partial session summaries; `tools/pump/tk965_rl_report.py <out> --partial` reads these files (clock covered, stream so
+far, calibration so far; no session means, no verdict).
+New columns at the END of `stream_fills.csv`: `lev` (leverage of the position after the fill) and `liq_dist_bps` (distance of the fill price
+to the liquidation price of the position after the fill, bps; 0 when flat or for the liquidation fill); the report script reads them. The out
+dir also gets `adverse.json`: the p99 over the start seconds of W of the largest 1-minute adverse mark move (long: fall, short: rise) in
+bps, pooled and per direction (`--p99-adverse-bps` of the report).
+`/data/tk965/rl2v2/run.sh` = the v1 run script with `BIN` alpha-rl5, `--mpreds*` from `/data/tk965/mfit/v2/`, out `/data/tk965/rl2v2`
+(it exits 2 when a v2 file is missing); not launched.
+
 ## OPEN
 
 - The amendment-11a calibration gate: (1) and (2) fail, (3) and (4) pass (above): numbers to the critic; the full run is not launched.
