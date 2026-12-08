@@ -14,6 +14,7 @@ pub mod collector;
 pub mod commands;
 pub mod feed;
 pub mod lob;
+pub mod pump;
 pub mod statarb;
 pub mod stats;
 
