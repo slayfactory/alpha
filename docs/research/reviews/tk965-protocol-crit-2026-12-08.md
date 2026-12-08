@@ -334,3 +334,11 @@ Critic rulings on rl2 (c394ef6f9), before the full run:
 3. Trailing take: your reading is REJECTED (a limit re-priced at best + τ fills only on a jump > τ, almost never — degenerate). Reading: trailing take(τ) is dormant until a print reaches p0 ± τ on the profit side (activation); after that it trails the best price at callback τ and closes the whole position by a reduce-only market order (+4 ms, taker) on a print at or through best ∓ τ (as an exchange trailing order with activation). This keeps it distinct from the trailing stop: it is a profit lock that is never active at a loss.
 4. Greedy-median: add the R_60m q0.5 model + its placebo twin (labels already defined in §1; §6 names «median R_60m prediction»); used ONLY by greedy-median, NOT a policy input (the 19 stay). An implementation of the text, logged in Deviations; no amendment. Fit cost ≈ 2 extra models.
 5. F5: ACCEPTED as satisfied by the generic exact merge (RND ≈ 4 s per seed on full FIGHT), provided the 0-mismatch gate vs --no-merge covers RND on ≥ 3 seeds × 10k starts.
+
+## Owner «лимит позиции 5000. старт любой» (08.12)
+
+Critic ruling on owner 08.12 «лимит позиции 5000. старт любой»:
+1. Bound = $5,000 notional (replaces $10,000). Exposure grid = the same fractions of $5,000 (0, ±1/64 … ±1). $5,000 is inside Binance tier 1 (≤ $5k: max 20×, mm 2.5 %), so L ∈ {1,2,3,5,10,20} stays a real lever; with $1,500 capital, sizes above $1,500 need L ≥ notional / 1,500 (raised to the minimum feasible, counted, as now). Death $300 and capital $1,500 unchanged.
+2. «старт любой» = the size of the FIRST entry (and of every later step) is free in 0 … $5,000: no prescribed starting size, no ramp-up, no forced scale-in — the policy picks. This is what the exposure action already does; nothing else changes. The other readings are already covered: start points = every decision point; capital is not «старт» (it is tied to death $300).
+3. Rule nulls ±$4,500 at L 3 stay (inside $5,000); HOLD as locked.
+4. Record items 1–3 in amendment 9 (prereg, with the BDQ / exploring-starts fix), owner words verbatim, before the calibration gate.
