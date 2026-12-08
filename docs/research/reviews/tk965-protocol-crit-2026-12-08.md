@@ -449,3 +449,13 @@ Critic: prereg clarification (amendment 13, lock BEFORE any rl6 output is read; 
 ## «Сколько надо прогонов?» (owner 09.12) — critic answer (reasoned, not measured)
 
 Runs are not the bottleneck (millions already); independent market outcomes are. FIGHT = ≈ 13 legs ≥ 20 %, ≈ 67 legs ≥ 10 %. To detect a modest edge per swing (effect 0.2–0.3 sd) at 95 % / power 80 %: n ≈ (1.64 + 0.84)² / d² ≈ 70–150 swings → 1–3 pumps for 10 % swings, 5–12 pumps for the big ones. Seeds: 5 measure learner luck, they add no market data. One clean transfer pump (POWER) has ≈ 13 big legs — a real modest edge passes it only sometimes; confirmation needs ≥ 5 held-out pumps. Next plan after rl6: ≈ 20 recent long volatile Binance pumps chosen by a fixed rule (as FIGHT) from the CryptoHFTData range (from 28.06.2025), chained forward in time — the policy and market models carried pump to pump (learning continues = the roguelike meta-progress), each pump scored BEFORE it is learned on → 20 out-of-sample pump results; «works» iff ≥ 15 of 20 positive (binomial p ≈ 0.02) and the pooled RL − PLACEBO bound > 0. Compute ≈ 1 h per pump on srv → ≈ 20 h (estimate), less after engine speed-ups.
+
+## Amendment 14 draft review (09.12)
+
+Critic on amendment 14 draft: PASS with 2 changes — lock after them.
+(1) Carried online + target nets, fresh Adam / replay / RVI refs, acts from POWER's first point, PLACEBO carried symmetrically: PASS (a starting frame, not the FIGHT memory). Add an assert: POWER W start > FIGHT W end (03.12 08:00 UTC), else not a clean transfer.
+(2) Market models continue with FIGHT rows in every POWER refit: PASS (more swings per fit, causal: all FIGHT closes < POWER start, asserted). State it as pooled learning across pumps (the direction of the multi-pump chain), not just a frame.
+(3) PASS. Bracket table: the current snapshot + source + date; say that the tiers at POWER's time are not known.
+(4) Fresh-start control: KEEP (report only). It is the only measure of what the carry adds — the owner's «опыт через смерть» between pumps. Report POWER carried − fresh per seed, paired by start point, next to the verdict, not in it.
+(5) EVAA: DROP from this amendment and skip the rebuild. Its W (28.11 01:00 → 01.12 20:00) is entirely BEFORE FIGHT W end and starts before FIGHT W start, so no causal FIGHT state exists at any EVAA clock time: a carried FIGHT net would be trained on EVAA's future. Report «EVAA not run as a transfer: no causal FIGHT state»; EVAA may join the multi-pump chain later as its own pump in time order.
+(6) PASS.
