@@ -209,8 +209,8 @@ def book_check_factory():
             e = i
             while e < n and kind[e] == k0 and u[e] == u0:
                 e += 1
-            # trades strictly before this message's exchange time see the current book
-            while j < ntr and tr_ex[j] < ex[i]:
+            # trades at or before this message's exchange time see the book before it (a diff stamped T already contains the trades at T; amendment 6)
+            while j < ntr and tr_ex[j] <= ex[i]:
                 if init == 1 and tr_first[j] and bb >= 0 and ba < n_lv:
                     chk += 1
                     sp = ba - bb

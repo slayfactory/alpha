@@ -97,6 +97,27 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
         p.top_check,
         t.elapsed().as_secs_f64()
     );
+    let mut by_type = [0u64; 12];
+    for &ty in &p.dec.etype {
+        by_type[ty as usize] += 1;
+    }
+    eprintln!(
+        "events raw {:?}, decisions by type {:?}",
+        p.dec.event_counts, by_type
+    );
+    for (name, r) in ["all", "E3 window", "<= $5k"].iter().zip(p.fill_bias) {
+        let n = r[0].max(1.0);
+        let m = r[1] / n;
+        let sd = (r[2] / n - m * m).max(0.0).sqrt();
+        eprintln!(
+            "fill bias {name}: n {:.0}, mean {:+.3} bps, sd {:.3}, se {:.4}",
+            r[0],
+            m,
+            sd,
+            sd / n.sqrt()
+        );
+    }
+    eprintln!("fill bias skipped {}", p.fill_bias_skip);
     Ok((p, w0, w1))
 }
 
@@ -249,6 +270,7 @@ fn rl_arm(
                 threads,
                 thirds: tb,
                 round_every: rl::ROUND_EVERY,
+                round_gap_ns: rl::ROUND_GAP_NS,
             };
             let ao = rl::run_arm(ctx, starts, &cfg);
             let name = if placebo {

@@ -65,7 +65,10 @@ impl Hour {
     /// Stable sort of all rows by exchange time (file order kept within one T, so one book message stays contiguous).
     pub fn sort_by_ex(&mut self) {
         let mut idx: Vec<usize> = (0..self.len()).collect();
-        idx.sort_by_key(|&i| self.ex[i]);
+        // equal T: trades / liquidations / mark / OI before book messages — a diff stamped T already contains the
+        // trades at T, so a trade at T must see the book before every diff with T ≥ its T (amendment 6)
+        let rank = |k: i64| i64::from(k == K_SNAP || k == K_DIFF);
+        idx.sort_by_key(|&i| (self.ex[i], rank(self.kind[i])));
         for c in self.cols_mut() {
             let v: Vec<i64> = idx.iter().map(|&i| c[i]).collect();
             *c = v;

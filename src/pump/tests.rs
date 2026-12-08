@@ -380,6 +380,7 @@ fn rl_policy_ignores_everything_at_or_after_t() {
             threads: 2,
             thirds: [i64::MAX; 2],
             round_every: 10,
+            round_gap_ns: 0,
         };
         let ao = run_arm(&ctx, &starts, &cfg);
         (
@@ -403,4 +404,23 @@ fn rl_policy_ignores_everything_at_or_after_t() {
         "too few RL entries before the cut"
     );
     assert_eq!(ea, eb);
+}
+
+#[test]
+fn trade_at_t_sees_the_book_before_the_diff_at_t() {
+    // amendment 6: a diff stamped T already contains the trades at T; the trade must see the book before it
+    let mut h = Hour::default();
+    let q = 100 * 100_000_000;
+    push(&mut h, NS_S, K_SNAP, 1, 999 * STEP, q, 10, -1);
+    push(&mut h, NS_S, K_SNAP, -1, 1001 * STEP, q, 10, -1);
+    push(&mut h, NS_S, K_SNAP, -1, 1002 * STEP, q, 10, -1);
+    // file order: the diff that removes 1001 first, then the buy that consumed it, both at T = 2 s
+    push(&mut h, 2 * NS_S, K_DIFF, -1, 1001 * STEP, 0, 11, 10);
+    push(&mut h, 2 * NS_S, K_TRADE, 1, 1001 * STEP, q, 0, 0);
+    push(&mut h, 3 * NS_S, K_TRADE, 1, 1002 * STEP, q / 2, 0, 0);
+    let p = pass_of(h);
+    assert_eq!(p.top_check, [2, 0, 0]);
+    // the first order closed on the book before the 3 s trade: real VWAP = walk VWAP
+    assert_eq!(p.fill_bias[0][0], 1.0);
+    assert!(p.fill_bias[0][1].abs() < 1e-9, "{:?}", p.fill_bias);
 }

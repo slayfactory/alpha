@@ -397,6 +397,14 @@ pub struct Pass {
     wall_thr: f64,
     /// Trade-vs-book-top check on T ordering (first fill of each taker order): equal, better than the top, deeper.
     pub top_check: [u64; 3],
+    /// Amendment 6 fill-bias measure: each real taker order (same ms, same side) — its VWAP vs the book-walk VWAP of
+    /// the same notional on the book before its T; signed bps, > 0 = real fills worse. Rows: all orders, orders
+    /// ≤ 10 s after an E3-qualifying liquidation, notional ≤ $5k; columns: n, Σ bps, Σ bps².
+    pub fill_bias: [[f64; 3]; 3],
+    /// Orders the book could not walk (notional beyond the dense range or book not ready).
+    pub fill_bias_skip: u64,
+    fb_cur: (i64, i64, f64, f64, i64),
+    last_e3_t: i64,
     ladder: Vec<[f32; 2]>,
     ladder_na: u16,
 }
@@ -432,6 +440,10 @@ impl Pass {
             late: 0,
             wall_thr: 20_000.0,
             top_check: [0; 3],
+            fill_bias: [[0.0; 3]; 3],
+            fill_bias_skip: 0,
+            fb_cur: (-1, 0, 0.0, 0.0, 0),
+            last_e3_t: i64::MIN / 2,
             ladder: Vec::new(),
             ladder_na: 0,
         }
@@ -503,7 +515,7 @@ impl Pass {
             if ok {
                 let d = self.book.depth(0.01);
                 d1 = (d.bid_usd + d.ask_usd) as f32;
-                // E5: imbalance shift within 5 s (100 grid points)
+                // E7: imbalance shift within 5 s (100 grid points); amendment 6: 0.30 → 0.60
                 let imb = d.imbalance();
                 if self.imb_ring.len() == 100 {
                     self.imb_ring.pop_front();
@@ -513,7 +525,7 @@ impl Pass {
                     .iter()
                     .fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
                 if !self.imb_ring.is_empty()
-                    && ((imb - mn).abs() >= 0.30 || (imb - mx).abs() >= 0.30)
+                    && ((imb - mn).abs() >= 0.60 || (imb - mx).abs() >= 0.60)
                 {
                     self.event(g, E_IMB);
                 }
@@ -644,7 +656,37 @@ impl Pass {
         }
     }
 
+    /// Close the current real taker order of the fill-bias measure on the book before its T (amendment 6).
+    fn fill_bias_flush(&mut self) {
+        let (ms, side, pq, q, t) = self.fb_cur;
+        self.fb_cur = (-1, 0, 0.0, 0.0, 0);
+        if ms < 0 || q <= 0.0 {
+            return;
+        }
+        let usd = pq * 1e-16;
+        let walk = if self.book.ready() {
+            self.book.walk(side > 0, usd)
+        } else {
+            None
+        };
+        match walk {
+            Some(w) if w > 0.0 => {
+                let bps = side as f64 * (pq / q - w) / w * 1e4;
+                let rows = [true, t - self.last_e3_t <= 10 * NS_S, usd <= 5_000.0];
+                for (r, on) in self.fill_bias.iter_mut().zip(rows) {
+                    if on {
+                        r[0] += 1.0;
+                        r[1] += bps;
+                        r[2] += bps * bps;
+                    }
+                }
+            }
+            _ => self.fill_bias_skip += 1,
+        }
+    }
+
     fn book_msg(&mut self, h: &evc::Hour, i: usize, e: usize) {
+        self.fill_bias_flush();
         let snap = h.kind[i] == K_SNAP;
         let t = h.ts[i];
         let was_ready = self.book.ready();
@@ -719,6 +761,14 @@ impl Pass {
         // E2: the previous taker order completed when this trade has another (ms, side)
         let side = if buy { 1 } else { -1 };
         let ex_ms = ex / 1_000_000;
+        if self.fb_cur.0 >= 0 && (self.fb_cur.0 != ex_ms || self.fb_cur.1 != side) {
+            self.fill_bias_flush();
+        }
+        if self.fb_cur.0 < 0 {
+            self.fb_cur = (ex_ms, side, 0.0, 0.0, t);
+        }
+        self.fb_cur.2 += px as f64 * qty as f64;
+        self.fb_cur.3 += qty as f64;
         if self.cur_order.0 >= 0 && (self.cur_order.0 != ex_ms || self.cur_order.1 != side) {
             let usd = self.cur_order.2;
             self.hist6h.expire(t - 6 * 3600 * NS_S);
@@ -806,10 +856,10 @@ impl Pass {
             self.zz_ext_t = t;
             self.event(t, E_SWING);
         }
-        // E1 burst
+        // E1 burst (amendment 6: one ×2 rescale, $2,000 / 3× → $4,000 / 6×)
         let (v5, _, _) = self.mk.usd_between(t - 5 * NS_S, t + 1);
         let (v30m, _, _) = self.mk.usd_between(t - 30 * NS_MIN, t - 5 * NS_S);
-        if v5 >= 2_000.0 && v5 >= 3.0 * v30m / 359.0 {
+        if v5 >= 4_000.0 && v5 >= 6.0 * v30m / 359.0 {
             self.event(t, E_BURST);
         }
     }
@@ -824,6 +874,7 @@ impl Pass {
             .take_while(|x| x.0 >= t - 10 * NS_S)
             .count();
         if n10 >= 3 || usd >= 10_000.0 {
+            self.last_e3_t = t;
             self.event(t, E_LIQ);
         }
     }

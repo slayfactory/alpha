@@ -2,8 +2,8 @@
 //! the frame and RL together (the current B frame's template, LightGBM predictions and the frame id in the observation).
 //! LOCKSTEP: every run of an arm is an environment on ONE replay clock; one shared Double-DQN learner per arm and seed.
 //! The transition of decision point d (all runs) closes when the clock reaches the next decision point t_{d+1}; an update
-//! round at decision point D uses only transitions closed before t_D (assert) and fires every 200 newly closed unique
-//! decision points; the batch samples a decision point uniformly, then a run uniformly among those alive there.
+//! round at decision point D uses only transitions closed before t_D (assert) and fires when ≥ 200 newly closed unique
+//! decision points AND ≥ 30 min of clock since the last round (amendment 6); the batch samples a decision point uniformly, then a run uniformly among those alive there.
 #![allow(clippy::needless_range_loop)]
 
 use super::label::{simulate, Outcome, LAT_NS, R_FLOOR, UNIT_USD};
@@ -26,6 +26,8 @@ const N_FRAME_IN: usize = 129;
 pub const LR: f32 = 1e-3;
 pub const BATCH: usize = 256;
 pub const ROUND_EVERY: usize = 200;
+/// Amendment 6: ≥ 30 min of clock between update rounds.
+pub const ROUND_GAP_NS: i64 = 30 * 60 * 1_000_000_000;
 pub const STEPS_PER_ROUND: usize = 50;
 pub const HALF_LIFE_NS: f64 = 60.0 * NS_MIN as f64;
 pub const EPS0: f64 = 0.2;
@@ -283,6 +285,8 @@ pub struct ArmCfg<'a> {
     pub thirds: [i64; 2],
     /// Update round cadence in closed unique decision points (PS-1254: 200; tests use fewer).
     pub round_every: usize,
+    /// Minimum clock between update rounds (amendment 6: 30 min; tests use 0).
+    pub round_gap_ns: i64,
 }
 
 impl Env {
@@ -620,6 +624,7 @@ pub fn run_arm(ctx: &Ctx, starts: &[(usize, i64)], cfg: &ArmCfg) -> ArmOut {
     alive.resize(d_first, 0);
     let mut closed_unique = 0usize;
     let mut next_round = cfg.round_every;
+    let mut last_round_t = i64::MIN / 2;
     let mut rounds = 0usize;
     let mut x = Vec::new();
     let mut d = d_first;
@@ -631,7 +636,7 @@ pub fn run_arm(ctx: &Ctx, starts: &[(usize, i64)], cfg: &ArmCfg) -> ArmOut {
         if n_closed > closed_unique {
             closed_unique = n_closed;
         }
-        if closed_unique >= next_round {
+        if closed_unique >= next_round && t - last_round_t >= cfg.round_gap_ns {
             train(
                 ctx,
                 &mut net,
@@ -648,7 +653,8 @@ pub fn run_arm(ctx: &Ctx, starts: &[(usize, i64)], cfg: &ArmCfg) -> ArmOut {
                 &mut rng,
             );
             rounds += 1;
-            next_round += cfg.round_every;
+            last_round_t = t;
+            next_round = closed_unique + cfg.round_every;
         }
         let k_alive = starts.partition_point(|&(_, t0)| t0 <= t);
         let feat = &ctx.dec.feat[d * NF..(d + 1) * NF];

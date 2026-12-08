@@ -1,6 +1,6 @@
 """TK-965: online LightGBM per (template, side) on the Rust tables (PS-1251 §5; amendments 4–5).
-Label = net $ / R $ clipped to ±3 R. Model k: first fit when 200 labels have closed (last fill), then a refit every 200 newly
-closed labels. A fit at T_r uses only rows with last_ns < T_r (assert) and predicts decisions with T_r < t ≤ T_{r+1}.
+Label = net $ / R $ clipped to ±3 R. Model k: first fit when 200 labels have closed (last fill), then a refit when ≥ 200 newly
+closed labels AND ≥ 30 min of clock since the last fit (amendment 6). A fit at T_r uses only rows with last_ns < T_r (assert) and predicts decisions with T_r < t ≤ T_{r+1}.
 PLACEBO: the same fits with the labels permuted inside each fit set. Bins: taken from the first fit set (causal) and reused.
 Usage (srv): python tk965_fit.py <build dir> [--models 0,1,...] [--procs 7]
 Writes <dir>/preds.bin, <dir>/preds_placebo.bin (PRD1, f32 [models × n], NaN = no fit < t) and <dir>/fits.csv."""
@@ -13,6 +13,7 @@ from multiprocessing import Pool
 import numpy as np
 
 K0 = 200
+GAP_NS = 30 * 60 * 10**9  # amendment 6: ≥ 30 min of clock between fits
 PARAMS = dict(objective="regression", n_estimators=150, learning_rate=0.05, num_leaves=15, min_child_samples=40, subsample=0.8,
               subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, random_state=965, n_jobs=1, verbose=-1)
 
@@ -68,17 +69,23 @@ def fit_model(k):
     fits = []
     ref = None
     rng = np.random.default_rng(965_000 + k)
+    # amendment 6 cadence: a refit when ≥ K0 new closed labels AND ≥ GAP_NS of clock since the last fit (whichever is later)
+    def next_fit(m_prev, T_prev):
+        if m_prev + K0 > len(order):
+            return None
+        T = int(close_t[m_prev + K0 - 1]) + 1
+        if T_prev is not None:
+            T = max(T, T_prev + GAP_NS)
+        return T, int(np.searchsorted(close_t, T, "left"))
     r_i = 0
-    while True:
-        m_closed = K0 * (r_i + 1)
-        if m_closed > len(order):
-            break
-        T = int(close_t[m_closed - 1]) + 1
+    cur = next_fit(0, None)
+    while cur is not None:
+        T, m_closed = cur
         rows = order[:m_closed]
-        rows = rows[last[rows] < T]
         assert (last[rows] < T).all() and (t[rows] < T).all()
+        nxt = next_fit(m_closed, T)
         # this fit predicts decisions with T < t ≤ next fit time
-        T_next = int(close_t[K0 * (r_i + 2) - 1]) + 1 if K0 * (r_i + 2) <= len(order) else np.iinfo(np.int64).max
+        T_next = nxt[0] if nxt is not None else np.iinfo(np.int64).max
         a, b = np.searchsorted(t, T, "right"), np.searchsorted(t, T_next, "right")
         if b > a:
             Xr = X[rows]
@@ -95,6 +102,7 @@ def fit_model(k):
             plac[a:b] = bsp.predict(X[a:b])
         fits.append((k, r_i, T, len(rows), int(a), int(b)))
         r_i += 1
+        cur = nxt
     return k, pred, plac, fits
 
 
