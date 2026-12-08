@@ -14,7 +14,7 @@ import numpy as np
 
 K0 = 200
 GAP_NS = 30 * 60 * 10**9  # amendment 6: ≥ 30 min of clock between fits
-M_WARM = 10  # warm mode: trees added per refit (critic-approved continue-boosting scheme)
+M_WARM = int(os.environ.get("TK965_M", "10"))  # warm mode: trees added per refit (critic-approved continue-boosting scheme)
 
 
 PARAMS = dict(objective="regression", n_estimators=150, learning_rate=0.05, num_leaves=15, min_child_samples=40, subsample=0.8,
