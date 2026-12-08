@@ -314,3 +314,11 @@ F4 value propagation: 1-step TD with γ = 1 over lives of thousands of decision 
 F5 RND 200 keyed seeds (rule 3: fix the engine, never cut). RND / LONG / SHORT / MOM / MR / greedy-median are state-free target rules: after the first decision all sessions of a seed share the trading path, so compute one stream per seed + an exact per-session death chain (death = stream drawdown from the life's peak, rejoin by the actual fills after the death). Cost ∝ deaths, not sessions × length. Gate: 0 mismatches vs the plain engine on 10k starts.
 F6 RL dense-eval cost: my earlier «10–15 min» was too low. 90.8k starts × ≈ 45k remaining decisions × 5 seeds ≈ 2·10¹⁰ policy steps ≈ 45–60 min on 7 cores at ~1 µs/step (reasoned). Measure on a FIGHT-length slice; if > 1 h → engine fix (batched f32 SIMD over all live sessions per decision point), no cut of starts or seeds.
 F7 trial count: no hyper-parameter (net, lr, ε, K, rollout length, grids) changes after any outcome of this design; any change = a new amendment and a counted trial.
+
+## PS-1258 §1–§2 implementation rulings (08.12)
+
+Critic on PS-1258 §1–§2 implementation: all three ACCEPTED.
+1. Bins per fit on its own rows < T_r (LightGBM default): ACCEPT as a logged deviation. Reason = the constant features 29 / 31 / 35 in the first 200 rows (first-set edges would forbid splits on liquidations and funding forever); leak-free, same for the placebo twins. The smoke pinball (10/19 vs 7/19) is NOT the reason and must not be cited as one. Include the per-fit Dataset build time in the FIGHT fit projection.
+2. S_k = first passage of ±k·σ5 from p0 sets the direction, then that side's extreme until a k·σ5 reversal; label p0 → extreme; close = reversal print; no first passage or no reversal by W end = censored: ACCEPT (it is the zigzag leg from t; the symmetric reading is degenerate). State in the card that |S_k| ≥ k·σ5 by construction.
+3. U_nd / D_nd = 0 with no print before the next decision (46 / 90,781), flagged; after W end = censored: ACCEPT.
+Log 1–3 in Deviations of kb/task/TK-965.md (no new prereg section needed: these are readings of §1–§2, not changes).
