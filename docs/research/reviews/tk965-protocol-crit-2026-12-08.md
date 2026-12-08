@@ -406,3 +406,11 @@ Numbers (label «interim, not a verdict», clock covered = W start → current c
 ## Guard inactive during stage 1 (09.12)
 
 Critic: accepted — no restart for the guard. The guard is applied post hoc, BEFORE any $ of v1 is read: run it on each seed's calib.csv first. A seed that breaches (|bias|/sd > 1 or f_level outside ± 1 sd for 3 rounds in a row) is VOID — reported with its calib table, excluded from the verdict, its $ still listed as void. Verdict over the remaining seeds (condition 1 «each seed > 0» over those); ≥ 2 void seeds → v1 = unclear (engine), no verdict. This rule is fixed now, before any output lands. For v2: write calib.csv per round during the run (flush each round) so the guard works live.
+
+## Seed 965 void, rerun on rl5 (09.12)
+
+Critic: accepted — seed 965 VOID by the calib rule (10 rounds in a row), rerun of the other 9 arms + rules + RND on alpha-rl5. Conditions:
+1. Live guard in rl5 = FLAG only (log the breach), never stop a unit or another arm; the post-hoc rule decides void. One arm per thread keeps the rerun deterministic — state it in the card with the smoke identity check.
+2. Symmetric pairing: the guard applies to the PLACEBO seeds too, and a seed void in either arm (RL or PLACEBO) is dropped from BOTH for the RL − PLACEBO comparison and condition (1). Seed 965 PLACEBO is therefore listed but out of the verdict. Remaining: 4 seeds per arm.
+3. RND marginals: from the usage of the non-void RL seeds only.
+4. Report the void seed's full calib table and its $ marked VOID, after the verdict numbers.
