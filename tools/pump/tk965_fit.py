@@ -23,8 +23,8 @@ PARAMS = dict(objective="regression", n_estimators=150, learning_rate=0.05, num_
 
 
 def read_dec(d):
-    b = open(os.path.join(d, "decisions.bin"), "rb").read()
-    assert b[:4] == b"DEC1"
+    b = np.memmap(os.path.join(d, "decisions.bin"), mode="r")  # file-backed: workers share the page cache
+    assert bytes(b[:4]) == b"DEC1"
     n, nf = np.frombuffer(b[4:20], "<u8")
     n, nf = int(n), int(nf)
     o = 20
@@ -36,8 +36,8 @@ def read_dec(d):
 
 
 def read_lab(d):
-    b = open(os.path.join(d, "labels.bin"), "rb").read()
-    assert b[:4] == b"LAB1"
+    b = np.memmap(os.path.join(d, "labels.bin"), mode="r")
+    assert bytes(b[:4]) == b"LAB1"
     n, nm = (int(x) for x in np.frombuffer(b[4:20], "<u8"))
     o = 20
     out = []
@@ -53,8 +53,9 @@ def read_lab(d):
 G = {}
 
 
-def init(d, mode="scratch"):
+def init(d, mode="scratch", placebo=True):
     G["mode"] = mode
+    G["placebo"] = placebo
     G["t"], G["et"], G["sg"], G["X"] = read_dec(d)
     G["n"], G["lab"] = read_lab(d)
 
@@ -167,18 +168,21 @@ def fit_model(k):
             bst = lgb.train(p0, ds, num_boost_round=PARAMS["n_estimators"])
             pred[a:b] = bst.predict(X[a:b], num_threads=1)
             s_real = time.time() - t1
-            t1 = time.time()
-            ds.set_label(rng.permutation(y[rows]))
-            bsp = lgb.train(p0, ds, num_boost_round=PARAMS["n_estimators"])
-            plac[a:b] = bsp.predict(X[a:b], num_threads=1)
-            s_plac = time.time() - t1
+            if not G["placebo"]:
+                pass
+            else:
+                t1 = time.time()
+                ds.set_label(rng.permutation(y[rows]))
+                bsp = lgb.train(p0, ds, num_boost_round=PARAMS["n_estimators"])
+                plac[a:b] = bsp.predict(X[a:b], num_threads=1)
+                s_plac = time.time() - t1
         fits.append((k, r_i, T, len(rows), int(a), int(b), round(s_real, 4), round(s_plac, 4)))
         prev_m = m_closed
         r_i += 1
         cur = nxt
     if fits:  # completeness: every decision after the first fit time has a prediction from a fit < t
         a0 = fits[0][4]
-        assert np.isfinite(pred[a0:]).all() and np.isfinite(plac[a0:]).all(), f"model {k}: incomplete predictions"
+        assert np.isfinite(pred[a0:]).all() and (not G["placebo"] or np.isfinite(plac[a0:]).all()), f"model {k}: incomplete predictions"
         print(f"model {k}: predictions complete, {n - a0} decisions x 2 arms", flush=True)
     return k, pred, plac, fits
 
@@ -199,25 +203,27 @@ def main():
     ap.add_argument("--procs", type=int, default=7)
     ap.add_argument("--scratch", action="store_true", help="old scheme: every refit trains 150 trees from scratch")
     ap.add_argument("--legacy", action="store_true", help="scratch with per-call Dataset construction (the pre-speedup code)")
+    ap.add_argument("--no-placebo", action="store_true", help="real fit only; preds_placebo.bin is not written")
     ap.add_argument("--out", default="", help="output dir (default: the build dir)")
     a = ap.parse_args()
     mode = "legacy" if a.legacy else ("scratch" if a.scratch else "warm")
     out = a.out or a.dir
     os.makedirs(out, exist_ok=True)
-    init(a.dir, mode)
+    init(a.dir, mode, not a.no_placebo)
     n, nm = G["n"], len(G["lab"])
     models = [int(x) for x in a.models.split(",")] if a.models else list(range(nm))
     P = np.full((nm, n), np.nan, np.float32)
     Q = np.full((nm, n), np.nan, np.float32)
     t0 = time.time()
     rows = []
-    with Pool(a.procs, initializer=init, initargs=(a.dir, mode)) as pool:
+    with Pool(a.procs, initializer=init, initargs=(a.dir, mode, not a.no_placebo)) as pool:
         for i, (k, p, q, fits) in enumerate(pool.imap_unordered(fit_model, models)):
             P[k], Q[k] = p, q
             rows += fits
             print(f"model {k} fits {len(fits)} done {i + 1}/{len(models)} {time.time() - t0:.0f}s", flush=True)
     write_prd(os.path.join(out, "preds.bin"), P)
-    write_prd(os.path.join(out, "preds_placebo.bin"), Q)
+    if not a.no_placebo:
+        write_prd(os.path.join(out, "preds_placebo.bin"), Q)
     with open(os.path.join(out, "fits.csv"), "w") as f:
         f.write("model,fit,T_ns,rows,pred_from,pred_to\n")
         for r in rows:
