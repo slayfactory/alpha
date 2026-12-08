@@ -3,7 +3,7 @@ Amendment 10 to PS-1258 §2 / §7 — market layer v2 (second RL arm), critic or
 Reason (known before writing, no RL outcome): the v1 market models lose to their placebo twins out-of-sample on 15 of 19 (next-interval pinball 1.03–1.84) with pipeline checks 1–7 passing (`kb/task/TK-965/mlabels-sanity.md`); their top-gain features are slow levels that drift across the pump. The rule below is by feature TYPE, not by measured shift (no outcome used to pick features).
 
 1. **Features v2 (inputs of the market models only; all causal, every value from data < t):**
-   - Levels of slow quantities → trailing-24 h z-score z = (x − mean₂₄ₕ) / sd₂₄ₕ over that feature's values at the decision points in [t − 24 h, t) (strictly before d); NaN until 2 h of history; sd = 0 → NaN. Applies to: funding rate (f35), mark − index premium (f37). There is no OI level feature (OI enters only as changes f33 / f34 — unchanged).
+   - Levels of slow quantities → trailing-24 h z-score z = (x − mean₂₄ₕ) / sd₂₄ₕ on a time grid (critic fix: decision points cluster in bursts): the feature's last value (last decision point at or before the mark, strictly before d) at each whole minute in [t − 24 h, t); NaN until 2 h of history; sd < 1e-12 → NaN. Applies to: funding rate (f35), mark − index premium (f37). There is no OI level feature (OI enters only as changes f33 / f34 — unchanged).
    - Distance to the rolling-24 h high / low (f38 / f39, bps) → in σ5 units: f / (σ5 × 10⁴), σ5 = f45 at d.
    - Age of the 24 h high / low (f40 / f41, minutes) → capped at 1,440.
    - Unchanged: time to next funding (f36, cyclic), depth-vs-30-min ratios, returns, flows, taker shares, trade / volume rates, imbalances, spread, walls, liquidations, OI changes, zigzag leg, σ5, trigger type, heartbeat count.
