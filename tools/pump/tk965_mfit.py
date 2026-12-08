@@ -94,10 +94,29 @@ def lgb_params(q):
     return p
 
 
-def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=True, on_fit=None, fresh=False):
+def check_placebo(y, yp, rows=None, rows_real=None):
+    """PLACEBO = a permutation of the fit set's OWN labels over the SAME rows (features untouched): same length, same sorted
+    label multiset, not the identity, same row ids as the real twin's fit set."""
+    assert yp.shape == y.shape, "placebo labels: different length than the fit set"
+    assert np.array_equal(np.sort(yp), np.sort(y)), "placebo labels are not a permutation of the fit set labels"
+    assert len(y) < 20 or not np.array_equal(yp, y), "placebo labels equal the real labels (identity permutation)"
+    if rows is not None:
+        assert np.array_equal(rows, rows_real), "placebo fit rows differ from the real twin's fit rows"
+
+
+def placebo_labels(y, k, i, rows=None, rows_real=None):
+    """The permuted labels of fit i of model k (rng keyed (965, model, fit)), asserted by check_placebo."""
+    yp = np.random.default_rng([965, k, i]).permutation(y)
+    check_placebo(y, yp, rows, rows_real)
+    return yp
+
+
+def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=True, on_fit=None, fresh=False,
+               only=None, keep=False):
     """One model, one twin. t i64[n] decision times, X f32[n, nf], y_all f32[n] label (NaN censored), close_all i64[n].
     -> pred f32[n] (NaN before the first fit), list of fit dicts. `fresh` = construct every Dataset from scratch with the
-    first fit set as the bin reference (slow reference path of the identity check)."""
+    first fit set as the bin reference (slow reference path of the identity check). `only` = train just that fit index
+    (pipeline checks); `keep` = put the booster, the fit rows and their true labels into the fit dict."""
     import lightgbm as lgb
     n = len(t)
     order, close_t = closed_order(close_all, y_all)
@@ -112,6 +131,8 @@ def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=T
         assert (close_all[rows] < T).all() and (t[rows] < T).all(), "a label that is not closed before T_r is in the fit set"
         T_next = sched[i + 1][0] if i + 1 < len(sched) else I64MAX
         a, b = int(np.searchsorted(t, T, "right")), int(np.searchsorted(t, T_next, "right"))
+        if only is not None and i != only:
+            continue
         if ref is None and not rebin:
             ref = lgb.Dataset(X[rows], free_raw_data=False, params=dsp).construct()  # bins = the first fit set
             if not fresh:
@@ -122,7 +143,7 @@ def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=T
             t1 = time.time()
             y = y_all[rows]
             if placebo:
-                y = np.random.default_rng([965, k, i]).permutation(y)
+                y = placebo_labels(y, k, i, rows, order[:m])
             if rebin:
                 ds = lgb.Dataset(X[rows], label=y, params=dsp)
             elif fresh:
@@ -134,6 +155,8 @@ def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=T
             pred[a:b] = bst.predict(np.ascontiguousarray(X[a:b]), num_threads=1)
             rec["s"] = round(time.time() - t1, 4)
             rec["trained"] = True
+            if keep:
+                rec.update(bst=bst, rows_idx=rows, y_true=y_all[rows])
         fits.append(rec)
         if on_fit:
             on_fit(rec)
