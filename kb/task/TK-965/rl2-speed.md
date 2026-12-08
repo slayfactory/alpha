@@ -3,7 +3,7 @@
 Code: `src/pump/policy.rs` (constants: every grid, count, rate, bracket, the bound and the capital in one place) and
 `src/pump/policy/{env,gemm,net,sweep,rules,run}.rs`; tests `src/pump/policy/tests.rs` (24, green on srv; a separate file, not
 `src/pump/tests.rs`, so the helper branches do not both append to one file). CLI: `alpha pump rl2 …` (arms `rl`, `placebo`, `rules`,
-`rnd`) and `alpha pump rl2-bench` (kernel and gradient-step speed on random data). Binary on srv: `/data/tk965/alpha-rl3` (amendment 11).
+`rnd`) and `alpha pump rl2-bench` (kernel and gradient-step speed on random data). Binary on srv: `/data/tk965/alpha-rl4` (amendment 11a).
 
 ```
 alpha pump rl2 --stream /data/tk965/stream --w0 2026-11-28T22:00 --w1 2026-12-03T08:00 --step-e8 100 --levels 1370500 \
@@ -110,8 +110,35 @@ alternating, growing f (−1.1, +19, −80, +40, …). RVI is shift-invariant on
 critic (not applied): f as a per-step RATE with the level anchored separately, e.g. y = Σ r − n·ρ̂ + Q(s_n) − f_level with ρ̂ = Σ g / Σ n over the
 reference transitions (shift c → 0 for any n), or 1-step targets.
 
+## Amendment 11a (PS-1263, rate + level, death = reset): implemented, calibration gate: (3) and (4) pass, (1) and (2) fail (09.12)
+
+Implemented as written. Live transition: y = Σ_{k<n} r_k − n·ρ̂ + mean_d Q_d^target(s_n, argmax Q_d^online) − f_level. ρ̂ = Σ realised n-step returns /
+Σ n and f_level = mean over the same states of the target net's greedy BDQ value, both over the 4,096 reference transitions (closed before the
+round, keyed sample, resampled at every round start; `rounds.csv` columns rho_hat, f_level). A death is a reset: the transition closes with the
+fresh life (flat, no orders, drawdown budget untouched) and the market inputs of the death point as s', y = Σ r (loss included) − steps·ρ̂ + V_tgt(s_fresh)
+− f_level; no terminal transitions remain. Gate probes: predicted Σ r = Q(s, a) − V_tgt(s_n) + n·ρ̂ + f_level (V_tgt of the fresh state at a death).
+Test `average_reward_target_is_shift_invariant_and_a_death_resets`: the formula, and shifting all Q by c (3, −17.5, 400) leaves y unchanged for n = 1,
+7, 32 and for death rows. 27 tests green on srv, clippy / fmt clean.
+
+Gate on the first 25,000 FIGHT points (seed 965, real predictions, 52 rounds, last half n = 27,092 probes; no $ printed or read):
+
+| gate | measured | limit | |
+|---|---|---|---|
+| (1) \|bias\| / sd(realised n-step return) | 0.136 / 0.450 = **0.302** | ≤ 0.25 | FAIL |
+| (2) range of the per-round mean Q / sd | 2.914 / 0.450 = **6.48** (mean Q −0.99 … +1.93) | ≤ 1 | FAIL |
+| (3) ρ̂ vs the realised mean reward per decision point | −0.002183 vs −0.002326, se 0.000087, z = 1.64 (4 of 26 rounds individually within 2 se) | ≤ 2 se | PASS |
+| (4) f_level over the last half | max 0.229, mean 0.137, within ± 0.450 (1 sd) | ≤ 1 sd | PASS |
+
+The divergence is gone (mean Q of PS-1259 reached 9.0, of PS-1262 ±68,000): over the last half the mean Q of the taken action stays in −1.0 … +1.9, the per-round
+bias in −0.10 … +0.49 (mean +0.129), f_level in 0.055 … 0.229, ρ̂ ≈ −0.0022 every round. What fails: the mean Q of the taken action on the evaluation states runs
+at −0.2 … −1.0 in rounds 28–46 and at +0.9 … +1.9 in rounds 48–51 (slope +0.065 per round over the last half) while the n-step-consistent prediction
+Q − V_tgt(s_n) + n·ρ̂ + f_level stays within 0.03 … 0.18 of the realised mean; the evaluation states (mostly flat) sit at another level than the reference states
+(transitions of the exploring-start rollouts, f_level ≈ +0.1). The full run was NOT launched (a gate failed). Ready for the critic's word:
+`systemd-run --unit tk965-rl1 -p CPUWeight=1000 -p CPUQuota=700% -p MemoryMax=50G /data/tk965/rl1/run.sh` (the script runs 5 real + 5 PLACEBO with
+`--threads 10`, then the rules incl. greedy-median with the R_60m files, then RND 200 keyed seeds into `/data/tk965/rl1`; `BIN` defaults to alpha-rl4).
+
 ## OPEN
 
-- The amendment-11 calibration gate failed (above): numbers and the arithmetic to the critic; the full run is not launched.
+- The amendment-11a calibration gate: (1) and (2) fail, (3) and (4) pass (above): numbers to the critic; the full run is not launched.
 - Placeholders: none left (`L_MAX` is the first bracket's 20×). The starting capital is a constant (`CAPITAL_USD`) if the critic changes it.
 - EVAA / POWER transfer mode.
