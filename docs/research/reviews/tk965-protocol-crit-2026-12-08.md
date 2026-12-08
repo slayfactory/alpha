@@ -259,3 +259,24 @@ The 162 long-hold templates are on HOLD (coordinator). Proposal:
 4. Frame (carried to the next pump) = (k, θ_in, θ_out, size by confidence) — a small grid, e.g. 3 × 3 × 3 × 2 = 54, ALL evaluated as candidates (no draw), chosen forward by the S1 shadow score at each life start as now; nulls, PLACEBO (PS-1257), RND keyed, dense sessions from every decision point (≈ 90.8k × 54 ≈ 4.9 M + nulls; checklist rule 1 holds).
 5. The running 142 fit: not needed. Its predictions are forward and leak-safe, so they could later be stacked as features (one more arm), not in the first version; stopping it frees all 7 cores (rule 4) — coordinator's call.
 6. Cost: fit 6 models vs 284 (≈ 6 × 173 refits × ~2 s ≈ 35 core-min ≈ 5 min on 7 cores, estimate); labels = one O(n) pass per k; sessions: the position path of a frame depends only on time until a death, so the memo collapses sessions to near one stream per frame. Engine work: a swing-label kind + a prediction-following policy in fast.rs. Needs a prereg amendment replacing the template menu (amend2 §4–5) before any outcome.
+
+## Full action spectrum (owner «мне нужнен вообще весь спект … всё что у нас есть короче и до чего можем дотянуться», 08.12) — proposal, no launch
+
+Principle: every lever = a change of the target position or of a resting order, decided at every decision point. Two layers. (1) Shared MARKET models — labels are market outcomes only (independent of any run), computed once, fitted once per refit for all runs, leak-safe by label close time (< T_r, assert). (2) DECISION layer per frame — for each candidate action the expected value from the market predictions minus costs (fees, slippage, funding carry to the next settlement); pick the best; frame = risk parameters. RL on own state = the later arm (В-265 rule 5).
+
+| lever | decided by | market label (shared, forward) |
+|---|---|---|
+| enter / flip / flat, direction | EV of the forward swing vs θ_in / θ_out (hysteresis) | forward swing to an x reversal, x = k·σ5, k {1, 2, 4} (3 models) |
+| add / reduce, multiple entries and exits | target size = f(EV, confidence), 0–3 units; partial = step down | same + first-touch below |
+| trailing stop / trailing take, stop distance | distance with the best EV at each decision, re-set every decision | first touch ±a before ∓b, a, b ∈ {0.5, 1, 2, 4, 8}σ (5 classifiers per side) + adverse excursion before the swing extreme (3) |
+| limit vs market, where to rest | EV of rest at δ {0, 0.5, 1}σ until the next decision vs market now | fill before the next decision (trade-through at 4 ms) + move after fill (6) |
+| leverage | units × isolated margin: max leverage whose liquidation distance > predicted adverse p90; frame cap | adverse-excursion models |
+| funding | feature + carry cost in EV; hold-through-settlement choice | none (rate known before settlement) |
+| book, liquidations, OI, trades | features | — |
+| own P&L / distance to death | v1: death only; v2: RL arm on own state | — |
+
+Learning forward: same cadence (≥ 200 new closed labels AND ≥ 30 min), all closed rows < T_r, weight 1, PLACEBO twins (PS-1257 logic: frame schedule from real scores). Frame carried to the next pump = the decision parameters (θ_in, θ_out, k-mix, size map, leverage cap, rest δ preference) + the shadow scores as the starting choice; the market models relearn from zero on the new pump (memorised levels are not carried).
+Computed once: pass, features, all labels (first-touch index), ≈ 25 market models + 25 placebo, predictions per decision; then per frame an ACTION TABLE over (decision, position level −3…+3). If decisions depend only on (market, position level) and not on life equity, a session = following the table + fills + death → paths merge once flat, memo collapses sessions to ≈ one stream per frame.
+Cost (estimate from measured 2 s/refit/model): fits 50 × 173 × 2 s / 7 cores ≈ 25 min (vs 3.6 h for 284); tables 54 frames × 90.8k × 7 levels ≈ 34 M entries, seconds; sessions ≈ 4.9 M + nulls, minutes after the memo (measure on FIGHT, not smoke).
+The running 142 fit: their forward predictions are leak-safe → usable as stacked features (one block) if they finish; v1 does not wait for them. The 142-template menu itself is replaced.
+Checklist В-265: 1 ✓ (≈ 4.9 M sessions, every decision point); 2 ✓ (no split, whole pump); 3 ✓ (25 models vs 284, tables); 4 ✓; 5 ✓ (EV rule = LightGBM + frame; own-state levers → RL arm later — the owner's «own position P&L» is partly deferred, state it); 6 ✓ (4 ms, exact book; limit fills by trade-through, no extra handicap); 7 ✓; 8 ✓; 9 sanity + smoke on the new labels first; 10 ✓ (no long op before the fits are ≈ 25 min).
