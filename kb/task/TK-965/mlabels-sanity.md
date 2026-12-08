@@ -187,6 +187,124 @@ The q10 models are too high (coverage 0.18–0.33 against 0.1, the placebo 0.10�
 conditional models of the 5 min / 60 min extremes and swings carry no out-of-sample skill over the marginal quantile of the closed history on this pump
 by pinball loss, at the fixed hyper-parameters; the short-range (next-decision) range models do.
 
+## Pipeline checks (critic 08.12; FIGHT files in `/data/tk965/mfit/`, script `tools/pump/tk965_mcheck.py`, ≤ 3 low-priority processes on srv)
+
+Summary (all PASS, no fit was re-run: the pipeline is correct, so «real worse than placebo on 15 of 19» is a property of the models):
+
+| # | check | result |
+|---|---|---|
+| 1 | in-sample on the last fit set (D_60m q10, U_60m q50, R_60m q50) | PASS: real pinball / placebo 0.71 / 0.38 / 0.39 on the training rows; the placebo equals the marginal quantile (0.2115 vs 0.2116, 1.2048 vs 1.2065, 1.2701 vs 1.2685); in-sample coverage real 0.094 / 0.505 / 0.500 |
+| 2 | planted signal: U_5m replaced by 2 x feature 5 + noise (corr 0.895), same fit / predict / file / score pipeline, q 0.5, 172 fits | PASS: next-interval pinball real 0.0612 vs placebo 0.1103 = **0.554**; an oracle that knows the true conditional median (2 x feature 5) gets 0.0546 = 0.495; corr(prediction, 2 x f5) 0.945 |
+| 3 | alignment, 20 random decisions of D_60m q10 | PASS: the file value equals a refit booster on feature row d (20 / 20, bit-equal); the whole interval [a, b) of every serving fit equals the booster on rows a..b-1 (20 / 20); T_r < t_d <= T_next; max label close in the fit set < T_r in all 20 (0–52 s before T_r) |
+| 4 | placebo coverage of the q10 / q90 models | placebo is calibrated (q10 0.10–0.125, q90 0.87–0.915) while real is not (q10 0.18–0.33, 60-min q90 0.77–0.79): NOT a shared cause (sigma5 drift / censoring would hit the placebo too). The top-gain features of the real models are slow, time-like levels (24 h high / low distance and age f38–f41, funding rate f35, time to funding f36, OI change f34) with KS(fit set, next interval) 0.5–0.8, i.e. the fit set and the next interval barely overlap in them |
+| 5 | sigma5 units | PASS: for 20 decisions the sigma implied by the raw trades (parquet, exchange clock) and the stored U, D equals sigma5(d) to 6 decimals (1.000000 in all 20; 5 min and 60 min labels); sigma5 at the last decision before T_r differs by 0.63–2.30 x and sigma5 at the close by 0.54–2.55 x, so the label would not match if it used them. Rust test `mlabel_compute_divides_by_the_sigma5_of_the_decision` (two decisions at one instant with sigma5 1/64 and 1/32 give labels in ratio exactly 2; a third decision uses its own sigma5) |
+| 6 | swing rows closed by T_r; swings scored separately | PASS (reported): share of the decisions before T_r that are closed by T_r, median over refits: S_1 0.997, S_2 0.985 (first fit 0.76), S_4 0.899 (first fit 0.60), last fit >= 0.98; U_60m 0.976. Median abs(label) of the fit set equals that of all rows before T_r that ever close (1.61 / 3.23 / 6.76), so no fast-reversal bias at the median. Scored on their own, real / placebo pinball: S_1 1.073, S_2 1.058, S_4 1.025 on all rows; on the rows closed by the end of their own interval (what the next refit sees) 1.04 / 1.18 / 1.30 |
+| 7 | placebo = permutation of the labels inside the fit set only, same rows and schedule | PASS: code assert `check_placebo` in every placebo fit (same length, same sorted label multiset, not the identity, same row ids as the real twin); `test_tk965_mfit.py` (9 tests, srv) shows it fires on 5 deliberately wrong permutations (a label from outside the fit set, a label of shifted rows, wrong length, identity, a duplicate) and on other rows; post-hoc on the FIGHT files: 0 differences in (fit, T, rows, pred_from, pred_to, trained) between real and placebo over 3,336 fits of the 20 models. The assert does not change any output (the FIGHT fits are not re-run) |
+
+Reading of the real-vs-placebo result with these checks: the models fit their training rows far better than the marginal (check 1), recover a planted
+signal out of sample (check 2), serve the right rows (3, 5) and have a clean placebo (7), so the loss against the placebo is not a pipeline fault. It is
+consistent with the dominant features being time-like levels that move out of the range seen in the fit set (gain and KS above, inferred, not tested by an
+ablation), so the trees extrapolate the regime of the past into the next interval.
+
+Details (`python tk965_mcheck.py /data/tk965/mfit`, placebo tables of check 4 in the table of the section above):
+
+#### 1. In-sample on the last fit set (own training rows, true labels)
+
+| model | last fit | rows | pinball real | pinball placebo | marginal quantile | real / placebo | coverage real | coverage placebo | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| D_60m_q10 | #169 (T 1796283584800000002) | 90253 | 0.1494 | 0.2115 | 0.2116 | 0.706 | 0.094 | 0.103 | PASS |
+| U_60m_q50 | #169 (T 1796283584800000002) | 90253 | 0.4520 | 1.2048 | 1.2065 | 0.375 | 0.505 | 0.501 | PASS |
+| R_60m_q50 | #169 (T 1796283584800000002) | 90253 | 0.4897 | 1.2701 | 1.2685 | 0.386 | 0.500 | 0.499 | PASS |
+
+#### 3. Alignment: 20 random decisions of D_60m_q10
+
+| d | t_d | fit | T_r | T_r < t_d <= T_next | rows in fit set | max label close in fit set | T_r − max close (s) | file pred | refit pred | equal | interval [a, b) served by this fit = booster | label y_d | y_d close − t_d (min) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 736 | 1795942533280000001 | 2 | 1795941017109000002 | yes | 600 | 1795941017109000001 | 0 | 1.0602 | 1.0602 | yes | yes | 3.3563 | 60.0 |
+| 5286 | 1795974639495000001 | 11 | 1795973668147000002 | yes | 2703 | 1795973660876000001 | 7 | 0.1830 | 0.1830 | yes | yes | 0.6741 | 60.0 |
+| 11039 | 1795998187800000001 | 24 | 1795997216979000002 | yes | 9581 | 1795997201070000001 | 16 | 1.7785 | 1.7785 | yes | yes | 1.4269 | 60.0 |
+| 12157 | 1796002555366000001 | 26 | 1796000816979000002 | yes | 10493 | 1796000816450000001 | 1 | 2.2120 | 2.2120 | yes | yes | 5.3708 | 60.0 |
+| 20643 | 1796034971663000001 | 44 | 1796033216979000002 | yes | 19841 | 1796033214110000001 | 3 | 1.6549 | 1.6549 | yes | yes | 0.2067 | 60.0 |
+| 26061 | 1796045927261000001 | 50 | 1796044647860000002 | yes | 22228 | 1796044647760000001 | 0 | 1.4653 | 1.4653 | yes | yes | 1.7644 | 60.0 |
+| 27428 | 1796047944000000001 | 51 | 1796046447860000002 | yes | 23754 | 1796046444959000001 | 3 | 0.8580 | 0.8580 | yes | yes | 3.7684 | 60.0 |
+| 42617 | 1796101868280000001 | 78 | 1796100294939000002 | yes | 42051 | 1796100243213000001 | 52 | 0.3941 | 0.3941 | yes | yes | 3.3786 | 60.0 |
+| 45498 | 1796116383650000001 | 85 | 1796113795290000002 | yes | 43769 | 1796113769695000001 | 26 | 1.0118 | 1.0118 | yes | yes | 2.6910 | 60.0 |
+| 52598 | 1796138578600000001 | 98 | 1796138161700000002 | yes | 50510 | 1796138137400000001 | 24 | 0.8524 | 0.8524 | yes | yes | 3.3307 | 60.0 |
+| 56833 | 1796147075350000001 | 102 | 1796145361700000002 | yes | 54387 | 1796145361100000001 | 1 | 0.6601 | 0.6601 | yes | yes | 2.1551 | 60.0 |
+| 62181 | 1796154855550000001 | 107 | 1796154361700000002 | yes | 58904 | 1796154361207000001 | 0 | 1.0103 | 1.0103 | yes | yes | 0.0185 | 60.0 |
+| 70464 | 1796164402200000001 | 112 | 1796163361700000002 | yes | 66600 | 1796163361086000001 | 1 | 1.3712 | 1.3712 | yes | yes | 4.0654 | 60.0 |
+| 72409 | 1796166277700000001 | 113 | 1796165161700000002 | yes | 68045 | 1796165160533000001 | 1 | 0.4287 | 0.4287 | yes | yes | 2.6721 | 60.0 |
+| 74595 | 1796175052864000001 | 118 | 1796174161700000002 | yes | 73819 | 1796174159727000001 | 2 | 0.8479 | 0.8479 | yes | yes | 2.2701 | 60.0 |
+| 75712 | 1796177046950000001 | 119 | 1796175961700000002 | yes | 74116 | 1796175961237000001 | 0 | 0.8109 | 0.8109 | yes | yes | 3.8877 | 60.0 |
+| 79327 | 1796189506077000001 | 126 | 1796188710466000002 | yes | 78561 | 1796188710466000001 | 0 | 1.0343 | 1.0343 | yes | yes | 2.7325 | 60.0 |
+| 81462 | 1796204514318000001 | 134 | 1796203532828000002 | yes | 80676 | 1796203527212000001 | 6 | 1.2623 | 1.2623 | yes | yes | 0.6375 | 60.0 |
+| 82865 | 1796215147019000001 | 140 | 1796215036222000002 | yes | 82263 | 1796215033398000001 | 3 | 0.2278 | 0.2278 | yes | yes | 5.5854 | 60.0 |
+| 85775 | 1796237468417000001 | 150 | 1796235961181000002 | yes | 85350 | 1796235961181000001 | 0 | 0.8307 | 0.8307 | yes | yes | 0.5785 | 60.0 |
+
+Prediction equals the refit booster on row d: 20/20; the whole interval [a, b) equals the booster on rows a..b-1: 20/20; max label close < T_r in all 20 fit sets (asserted).
+
+#### 5. sigma5 units: the label at d is divided by sigma5 of d
+
+| d | t_d | sigma5 at d | sigma5 at the last decision <= T_r | sigma5 at the last decision <= close | implied sigma (5 m) / sigma5(d) | / sigma5(T_r) | / sigma5(close) | implied sigma (60 m) / sigma5(d) | p0 implied / last trade before t | col |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 736 | 1795942533280000001 | 0.00890 | 0.00388 | 0.01546 | 1.000000 | 2.297 | 0.576 | 1.000000 | 0.99826 | ex_ns |
+| 5286 | 1795974639495000001 | 0.08588 | 0.11319 | 0.03367 | 1.000000 | 0.759 | 2.551 | 1.000000 | 0.99755 | ex_ns |
+| 11039 | 1795998187800000001 | 0.08183 | 0.06161 | 0.04239 | 1.000000 | 1.328 | 1.931 | 1.000000 | 0.99875 | ex_ns |
+| 12157 | 1796002555366000001 | 0.03821 | 0.06062 | 0.05381 | 1.000000 | 0.630 | 0.710 | 1.000000 | 0.99632 | ex_ns |
+| 20643 | 1796034971663000001 | 0.01974 | 0.02623 | 0.01734 | 1.000000 | 0.753 | 1.139 | 1.000000 | 0.99853 | ex_ns |
+| 26061 | 1796045927261000001 | 0.03314 | 0.03348 | 0.04330 | 1.000000 | 0.990 | 0.765 | 1.000000 | 1.00020 | ex_ns |
+| 27428 | 1796047944000000001 | 0.02735 | 0.03230 | 0.05055 | 1.000000 | 0.847 | 0.541 | 1.000000 | 0.99956 | ex_ns |
+| 42617 | 1796101868280000001 | 0.02681 | 0.03056 | 0.02135 | 1.000000 | 0.877 | 1.256 | 1.000000 | 0.99931 | ex_ns |
+| 45498 | 1796116383650000001 | 0.01871 | 0.02469 | 0.01939 | 1.000000 | 0.758 | 0.965 | 1.000000 | 0.99996 | ex_ns |
+| 52598 | 1796138578600000001 | 0.03540 | 0.02620 | 0.03301 | 1.000000 | 1.351 | 1.072 | 1.000000 | 1.00042 | ex_ns |
+| 56833 | 1796147075350000001 | 0.01951 | 0.02022 | 0.02144 | 1.000000 | 0.964 | 0.910 | 1.000000 | 1.00003 | ex_ns |
+| 62181 | 1796154855550000001 | 0.03235 | 0.03121 | 0.02562 | 1.000000 | 1.036 | 1.263 | 1.000000 | 0.99983 | ex_ns |
+| 70464 | 1796164402200000001 | 0.04243 | 0.01854 | 0.03569 | 1.000000 | 2.289 | 1.189 | 1.000000 | 0.99971 | ex_ns |
+| 72409 | 1796166277700000001 | 0.04333 | 0.03779 | 0.04207 | 1.000000 | 1.147 | 1.030 | 1.000000 | 0.99992 | ex_ns |
+| 74595 | 1796175052864000001 | 0.03191 | 0.02686 | 0.02333 | 1.000000 | 1.188 | 1.368 | 1.000000 | 0.99948 | ex_ns |
+| 75712 | 1796177046950000001 | 0.02294 | 0.03208 | 0.02171 | 1.000000 | 0.715 | 1.056 | 1.000000 | 0.99998 | ex_ns |
+| 79327 | 1796189506077000001 | 0.02374 | 0.02398 | 0.01702 | 1.000000 | 0.990 | 1.395 | 1.000000 | 1.00051 | ex_ns |
+| 81462 | 1796204514318000001 | 0.01946 | 0.02313 | 0.01654 | 1.000000 | 0.841 | 1.176 | 1.000000 | 0.99902 | ex_ns |
+| 82865 | 1796215147019000001 | 0.02241 | 0.02358 | 0.02708 | 1.000000 | 0.950 | 0.827 | 1.000000 | 1.00089 | ex_ns |
+| 85775 | 1796237468417000001 | 0.01654 | 0.01649 | 0.03086 | 1.000000 | 1.004 | 0.536 | 1.000000 | 1.00121 | ex_ns |
+
+Implied sigma / sigma5(d): median 1.000000, range 1.000000–1.000000; / sigma5(T_r): median 0.977, range 0.63–2.30; / sigma5(close): median 1.064, range 0.54–2.55. (implied sigma = (max − min) / (p0 (U + D)) solved from the raw trades of the window and the stored U, D with p0 from U = max / p0 − 1.)
+
+#### 4. Placebo coverage of the q10 / q90 models; gains and feature shift of the real ones
+
+| model | q | coverage real | coverage placebo | top-5 features by gain (share of total gain) | KS fit set vs next interval of those features (median over fits / last third) | KS of the label (median / last third) |
+|---|---|---|---|---|---|---|
+| U_5m_q10 | 0.1 | 0.176 | 0.113 | f34 (8 %), f36 (8 %), f39 (6 %), f41 (5 %), f35 (5 %) | f34 0.57 / 0.59, f36 0.56 / 0.59, f39 0.82 / 0.64, f41 0.74 / 0.64, f35 0.68 / 0.65 | 0.16 / 0.19 |
+| U_5m_q90 | 0.9 | 0.852 | 0.915 | f36 (11 %), f35 (8 %), f40 (8 %), f39 (8 %), f41 (8 %) | f36 0.56 / 0.59, f35 0.68 / 0.65, f40 0.77 / 0.68, f39 0.82 / 0.64, f41 0.74 / 0.64 | 0.16 / 0.19 |
+| D_5m_q10 | 0.1 | 0.195 | 0.103 | f36 (8 %), f39 (7 %), f35 (6 %), f40 (6 %), f15 (6 %) | f36 0.56 / 0.59, f39 0.82 / 0.64, f35 0.68 / 0.65, f40 0.77 / 0.68, f15 0.47 / 0.37 | 0.16 / 0.19 |
+| D_5m_q90 | 0.9 | 0.848 | 0.889 | f36 (12 %), f35 (9 %), f34 (7 %), f5 (7 %), f41 (7 %) | f36 0.56 / 0.59, f35 0.68 / 0.65, f34 0.57 / 0.59, f5 0.53 / 0.55, f41 0.74 / 0.64 | 0.16 / 0.19 |
+| U_60m_q10 | 0.1 | 0.253 | 0.125 | f38 (13 %), f39 (12 %), f40 (12 %), f35 (10 %), f34 (7 %) | f38 0.62 / 0.55, f39 0.81 / 0.65, f40 0.78 / 0.70, f35 0.69 / 0.64, f34 0.65 / 0.56 | 0.43 / 0.50 |
+| U_60m_q90 | 0.9 | 0.786 | 0.895 | f35 (20 %), f41 (13 %), f39 (12 %), f8 (10 %), f40 (10 %) | f35 0.69 / 0.64, f41 0.75 / 0.64, f39 0.81 / 0.65, f8 0.66 / 0.66, f40 0.78 / 0.70 | 0.43 / 0.50 |
+| D_60m_q10 | 0.1 | 0.333 | 0.099 | f40 (13 %), f35 (12 %), f39 (10 %), f38 (10 %), f36 (9 %) | f40 0.78 / 0.70, f35 0.69 / 0.64, f39 0.81 / 0.65, f38 0.62 / 0.55, f36 0.69 / 0.69 | 0.35 / 0.36 |
+| D_60m_q90 | 0.9 | 0.770 | 0.873 | f35 (18 %), f8 (12 %), f40 (11 %), f39 (11 %), f36 (9 %) | f35 0.69 / 0.64, f8 0.66 / 0.66, f40 0.78 / 0.70, f39 0.81 / 0.65, f36 0.69 / 0.69 | 0.35 / 0.36 |
+| U_nd_q90 | 0.9 | 0.908 | 0.914 | (not a 5 m / 60 m model) | | |
+| D_nd_q90 | 0.9 | 0.907 | 0.910 | (not a 5 m / 60 m model) | | |
+
+#### 6. Swing rows: closed by T_r, and the swings scored separately
+
+| model | refits | share of decisions with t < T_r that are closed by T_r: median / first fit / last fit | share of the rows < T_r that EVER close | median abs(label) of the fit set / of all rows < T_r that ever close | 60-min model U_60m for comparison (closed share median) |
+|---|---|---|---|---|---|
+| S_1_q50 | 171 | 0.997 / 0.986 / 1.000 | 0.997 (first 0.986, last 1.000) | 1.61 / 1.61 | 0.976 |
+| S_2_q50 | 150 | 0.985 / 0.756 / 0.998 | 0.985 (first 0.756, last 1.000) | 3.23 / 3.23 | 0.976 |
+| S_4_q50 | 105 | 0.899 / 0.595 / 0.983 | 0.899 (first 0.595, last 1.000) | 6.76 / 6.76 | 0.972 |
+
+Swing models scored on their own (pinball real / placebo; rows = decisions the model predicted whose label ever closed, and the subset that closed by the end of its own prediction interval = what the next refit would see):
+
+| model | n all | coverage | placebo coverage | pinball real / placebo | n closed by T_next | coverage | placebo coverage | pinball real / placebo |
+|---|---|---|---|---|---|---|---|---|
+| S_1_q50 | 90522 | 0.467 | 0.510 | 1.073 | 64893 | 0.483 | 0.527 | 1.040 |
+| S_2_q50 | 90309 | 0.502 | 0.545 | 1.058 | 25165 | 0.490 | 0.521 | 1.178 |
+| S_4_q50 | 88554 | 0.456 | 0.536 | 1.025 | 4060 | 0.511 | 0.653 | 1.302 |
+
+#### 7. Placebo twin = same rows, same schedule, labels permuted inside the fit set (post-hoc on the FIGHT files)
+
+Real vs placebo fit records (fit, T, rows, pred_from, pred_to, trained) of the 20 models: 0 differences over 3336 fits.
+
 ## R_60m q0.5 (amendment 9 §6, PS-1259: greedy-median only, not a policy input)
 
 `tk965_mfit.py /data/tk965/mfit --extra R_60m:0.5 --tag r60 --procs 2` (unit `tk965-mfit-r60`, own bins, same schedule and parameters; the real

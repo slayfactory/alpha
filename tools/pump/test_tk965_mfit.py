@@ -89,5 +89,48 @@ class Fit(unittest.TestCase):
         self.assertTrue(np.array_equal(p[m], p2[m], equal_nan=True))
 
 
+class Placebo(unittest.TestCase):
+    def test_permutation_of_own_labels_passes(self):
+        y = np.random.default_rng(0).normal(size=500).astype(np.float32)
+        rows = np.arange(500)
+        yp = M.placebo_labels(y, 3, 7, rows, rows.copy())
+        self.assertTrue(np.array_equal(np.sort(yp), np.sort(y)))
+        self.assertFalse(np.array_equal(yp, y))
+
+    def test_wrong_placebos_fire_the_assert(self):
+        y = np.random.default_rng(1).normal(size=500).astype(np.float32)
+        rows = np.arange(500)
+        yp = np.random.default_rng(2).permutation(y)
+        M.check_placebo(y, yp, rows, rows)  # the right one passes
+        wrong = {
+            "one label from outside the fit set": np.concatenate([yp[:-1], np.float32([9.0])]),
+            "a label of the next rows (shifted fit set)": np.random.default_rng(2).permutation(np.concatenate([y[1:], np.float32([0.5])])),
+            "different length": yp[:-1],
+            "identity": y.copy(),
+            "duplicate instead of a permutation": np.concatenate([yp[:-1], yp[:1]]),
+        }
+        for name, bad in wrong.items():
+            with self.assertRaises(AssertionError, msg=name):
+                M.check_placebo(y, bad, None, None)
+        with self.assertRaises(AssertionError, msg="other rows"):
+            M.check_placebo(y, yp, rows, rows + 1)
+
+    def test_fit_arrays_placebo_goes_through_the_check(self):
+        rng = np.random.default_rng(6)
+        n = 900
+        t = np.cumsum(rng.integers(1, 120 * NS, n)).astype(np.int64)
+        X = rng.normal(size=(n, 5)).astype(np.float32)
+        y = X[:, 0] + rng.normal(size=n).astype(np.float32)
+        close = t + 50 * NS
+        calls = []
+        orig = M.check_placebo
+        M.check_placebo = lambda *a, **k: (calls.append(1), orig(*a, **k))[1]
+        try:
+            M.fit_arrays(t, X, y.astype(np.float32), close, 0.5, 2, True, k0=100)
+        finally:
+            M.check_placebo = orig
+        self.assertGreater(len(calls), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

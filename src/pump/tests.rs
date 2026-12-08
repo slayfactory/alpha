@@ -1111,3 +1111,35 @@ fn mlabel_file_layout() {
     let v = 24 + 8 * N_ML * 3 + 4 * 7;
     assert!(f32::from_le_bytes(b[v..v + 4].try_into().expect("4")).is_nan());
 }
+
+#[test]
+fn mlabel_compute_divides_by_the_sigma5_of_the_decision() {
+    // two decisions at the same instant with sigma5 1/64 and 1/32: every label of the second is exactly half of the first;
+    // a third decision 1 s later has its own sigma5 (not the sigma5 of the first / of any fit time)
+    let mut tr = vec![
+        (at(1.0), 1010),
+        (at(2.0), 1040),
+        (at(3.0), 990),
+        (at(100.0), 1020),
+        (at(4000.0), 1000),
+    ];
+    tr.sort();
+    let m = ml_market(&tr, true);
+    let dec = super::pass::Decisions {
+        t: vec![at(0.5), at(0.5), at(1.5)],
+        sigma5: vec![0.015625, 0.03125, 0.0078125],
+        ..Default::default()
+    };
+    let o = mlabel::compute(&m, &dec, at(5000.0), 1);
+    for k in [0usize, 1, 2, 3, 6, 7, 8, 9] {
+        let (a, b) = (o.val[k][0], o.val[k][1]);
+        if a.is_finite() && b.is_finite() {
+            assert_eq!(a, 2.0 * b, "label {k}: sigma5 of the decision");
+        }
+    }
+    // U_5m of decision 0: max 1040 over (t, t + 5 min], p0 = 1000, sigma 1/64
+    assert!((o.val[0][0] - 0.04 * 64.0).abs() < 1e-5, "{}", o.val[0][0]);
+    assert!((o.val[0][1] - 0.04 * 32.0).abs() < 1e-5);
+    // decision 2: the same maximum, sigma5 1/128 (above the 20 bps floor)
+    assert!((o.val[0][2] - 0.04 * 128.0).abs() < 1e-4, "{}", o.val[0][2]);
+}
