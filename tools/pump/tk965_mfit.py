@@ -10,10 +10,11 @@ Schedule PER MODEL (as the amendment-6 cadence of tk965_fit.py): the first fit w
 weight 1 (asserted), from scratch (150 trees). The decisions with T_r < t <= T_{r+1} are predicted by that fit (asserted);
 before the first fit: NaN. Quantile crossings are not repaired.
 PLACEBO twins: the same schedule and rows, the labels permuted inside each fit set (rng keyed (965, model, fit)).
-Bins: taken from the first fit set (the first 200 closed rows, as in tk965_fit.py: causal) and reused through a reference
-Dataset; every refit takes a binned subset of the full closed-row Dataset instead of constructing one (`--selftest` and
-test_tk965_mfit.py check the predictions are identical to a fresh Dataset(X[rows], reference=first)). `--rebin` instead bins
-each fit set on its own rows (no reference).
+Bins: every fit set is binned on its own rows (exact scratch fit, causal). The convention of tk965_fit.py (bin edges of the
+first fit set, 200 rows, reused through a reference Dataset) is `--first-bins`: it makes every feature that is constant in the first
+200 closed rows (FIGHT: liquidation sums and the funding rate, features 28 / 29 / 31 / 35) trivial for the whole run, so it is not the
+default. With `--first-bins` every refit takes a binned subset of the full closed-row Dataset instead of constructing one
+(`--selftest` / test_tk965_mfit.py: identical predictions to a fresh Dataset(X[rows], reference=first)).
 Usage (srv): /data/tk965/venv/bin/python tk965_mfit.py <dir> [--procs 7] [--out DIR] [--resume] [--no-placebo]
 Writes <out>/mpreds.bin, mpreds_placebo.bin (little-endian f32, n_dec x 19 row-major, NaN = no fit < t), mpreds.json
 (sidecar: names, fit counts, fit times), mfits.csv (one row per scheduled fit), parts/ (per-job results for --resume)."""
@@ -93,7 +94,7 @@ def lgb_params(q):
     return p
 
 
-def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=False, on_fit=None, fresh=False):
+def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=True, on_fit=None, fresh=False):
     """One model, one twin. t i64[n] decision times, X f32[n, nf], y_all f32[n] label (NaN censored), close_all i64[n].
     -> pred f32[n] (NaN before the first fit), list of fit dicts. `fresh` = construct every Dataset from scratch with the
     first fit set as the bin reference (slow reference path of the identity check)."""
@@ -220,14 +221,14 @@ def main():
     ap.add_argument("--models", default="", help="comma list of model indices 0..18 (default all)")
     ap.add_argument("--no-placebo", action="store_true")
     ap.add_argument("--resume", action="store_true", help="reuse parts/ of finished jobs")
-    ap.add_argument("--rebin", action="store_true", help="bin every fit set on its own rows (default: first fit set)")
+    ap.add_argument("--first-bins", action="store_true", help="bin edges of the first fit set for every fit (tk965_fit.py convention; default: each fit set on its own rows)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
     out = a.out or a.dir
     os.makedirs(os.path.join(out, "parts"), exist_ok=True)
-    init(a.dir, a.rebin, 0.0)
+    init(a.dir, not a.first_bins, 0.0)
     n, t = G["n"], G["t"]
     models = [int(x) for x in a.models.split(",")] if a.models else list(range(NM))
     pl = plan(t, G["close"], G["val"])
@@ -252,7 +253,7 @@ def main():
     t0 = time.time()
     print(f"{len(todo)} jobs, total fit work {total:.3g} rows, {a.procs} procs", flush=True)
     done, nxt = Value("d", done_work), Value("d", 0.05)
-    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, a.rebin, total, done, nxt)) as pool:
+    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, not a.first_bins, total, done, nxt)) as pool:
         for k, p, pred, fits in pool.imap_unordered(run_job, todo):
             P[p][:, k] = pred
             fits_all[(k, p)] = fits
@@ -261,7 +262,7 @@ def main():
     side = dict(n_dec=int(n), n_models=NM, layout="little-endian f32, n_dec x 19 row-major, NaN = no fit before t",
                 names=[NAMES[k] for k in range(NM)], labels=[s[0] for s in SPEC], q=[s[1] for s in SPEC],
                 params=dict(PARAMS, objective="quantile", n_trees=N_TREES), k0=K0, gap_ns=GAP_NS,
-                bins="each fit set" if a.rebin else "first fit set", wall_s=round(wall, 1), models={})
+                bins="first fit set" if a.first_bins else "each fit set", wall_s=round(wall, 1), models={})
     with open(os.path.join(out, "mfits.csv"), "w") as f:
         f.write("model,name,twin,fit,T_ns,rows,pred_from,pred_to,secs,trained\n")
         for (k, p), fits in sorted(fits_all.items()):
@@ -298,22 +299,25 @@ def selftest():
     close = t + rng.integers(1, 600, n) * 1_000_000_000
     close[-300:] = I64MAX
     y[-300:] = np.nan
-    p1, f1 = fit_arrays(t, X, y, close, 0.9, 3, False, k0=100)
-    p2, f2 = fit_arrays(t, X, y, close, 0.9, 3, False, k0=100, fresh=True)
+    p1, f1 = fit_arrays(t, X, y, close, 0.9, 3, False, k0=100, rebin=False)
+    p2, f2 = fit_arrays(t, X, y, close, 0.9, 3, False, k0=100, rebin=False, fresh=True)
     assert np.array_equal(p1, p2, equal_nan=True), "subset path differs from a fresh Dataset with the same reference"
     assert sum(r["trained"] for r in f1) > 5
-    pp, _ = fit_arrays(t, X, y, close, 0.9, 3, True, k0=100)
+    pp, _ = fit_arrays(t, X, y, close, 0.9, 3, True, k0=100, rebin=False)
     assert not np.array_equal(p1, pp, equal_nan=True)
+    pr, fr = fit_arrays(t, X, y, close, 0.9, 3, False, k0=100)  # default: every fit set binned on its own rows
+    assert [r["T"] for r in fr] == [r["T"] for r in f1] and not np.array_equal(p1, pr, equal_nan=True)
     cut = t[n // 2]
     X2, y2, c2 = X.copy(), y.copy(), close.copy()
     after = t > cut
     X2[after] = rng.normal(size=(after.sum(), nf)).astype(np.float32)
     later = (close > cut) & (close != I64MAX)
     y2[later] = rng.normal(size=later.sum()).astype(np.float32) * 50
-    q1, _ = fit_arrays(t, X, y, close, 0.5, 4, False, k0=100)
-    q2, _ = fit_arrays(t, X2, y2, c2, 0.5, 4, False, k0=100)
     m = t <= cut
-    assert np.isfinite(q1[m]).any() and np.array_equal(q1[m], q2[m], equal_nan=True), "predictions up to the cut changed with data after it"
+    for rb in (True, False):
+        q1, _ = fit_arrays(t, X, y, close, 0.5, 4, False, k0=100, rebin=rb)
+        q2, _ = fit_arrays(t, X2, y2, c2, 0.5, 4, False, k0=100, rebin=rb)
+        assert np.isfinite(q1[m]).any() and np.array_equal(q1[m], q2[m], equal_nan=True), f"predictions up to the cut changed with data after it (rebin {rb})"
     print("selftest ok:", sum(r["trained"] for r in f1), "fits identical to the fresh-Dataset path; causal check passed", flush=True)
 
 
