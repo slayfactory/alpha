@@ -122,3 +122,36 @@ class Runs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Data(unittest.TestCase):
+    def test_e8_exact(self):
+        import pyarrow as pa
+        import tk965_data as D
+        r = D.e8(pa.chunked_array([["0.0133440", "1418", None], ["27758667.62306988", "-0.00012"]]))
+        self.assertEqual(list(r), [1334400, 141800000000, 0, 2775866762306988, -12000])
+
+    def test_book_replay(self):
+        import tk965_data as D
+        run = D.book_check_factory()
+        # snapshot u=10: bid 5 (q 1), ask 7 (q 1); update u=11 pu=10: ask 6 (q 2); update u=13 pu=12 (break): bid 6 → crossed with ask 6
+        kind = np.array([0, 0, 1, 1], np.int8)
+        side = np.array([1, -1, -1, 1], np.int8)
+        px = np.array([5, 7, 6, 6], np.int64)
+        qty = np.array([1, 1, 2, 3], np.int64)
+        u = np.array([10, 10, 11, 13], np.int64)
+        pu = np.array([-1, -1, 10, 12], np.int64)
+        ex = np.array([100, 100, 200, 300], np.int64)
+        # trades: buy at 7 at t=150 (top equal), buy at 5 at t=250 (impossible: below ask 6), sell at 4 at 250 (deeper than bid 5)
+        tex = np.array([150, 250, 250], np.int64)
+        tsd = np.array([1, 1, -1], np.int8)
+        tpx = np.array([7, 5, 4], np.int64)
+        first = np.ones(3, bool)
+        bid, ask = np.zeros(20, np.int64), np.zeros(20, np.int64)
+        st = np.array([-1, 20, 0], np.int64)
+        ih, sh = np.zeros(7, np.int64), np.zeros(12, np.int64)
+        msgs, snaps, breaks, crossed, chk, eq, imp, bet, last_u = run(kind, side, px, qty, u, pu, ex, tex, tsd, tpx, first, 0, 20, bid, ask, -1, st, ih, sh)
+        self.assertEqual((msgs, snaps, breaks, crossed), (2, 1, 1, 1))
+        self.assertEqual((chk, eq, imp, bet), (3, 1, 1, 1))
+        self.assertEqual(ih[1], 1)
+        self.assertEqual(last_u, 13)
