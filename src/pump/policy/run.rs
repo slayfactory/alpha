@@ -3,12 +3,13 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use super::env::{Env, KIND_NAMES};
+use super::env::Env;
 use super::gemm::gemm_nn;
 use super::net::{self, Adam, HeadTab, Net, Work};
 use super::rules::{keyed_unif, Marginals, Rule};
 use super::sweep::{
-    calib_line, calibration_gate, kind_header, run_arm, ArmCfg, ArmOut, CALIB_HEADER, TM_NAMES,
+    calib_line, calibration_gate, fill_line, hourly_line, kind_header, round_line, run_arm,
+    usage_csv, ArmCfg, ArmOut, CALIB_HEADER, FILLS_HEADER, HOURLY_HEADER, ROUNDS_HEADER, TM_NAMES,
 };
 use super::sweep::{cpu, train_step, Batch, StepBufs};
 use super::{BATCH, DIMS, HID, N_DIM, N_IN, N_MKT, N_OUT_PAD, N_PRED};
@@ -147,63 +148,22 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         s.push('\n');
     }
     std::fs::write(dir.join("sessions.csv"), s)?;
-    let mut s = String::from("t_ns,d,kind,usd,px_e8,pnl,fee,pos_usd,life,lev,liq_dist_bps\n");
+    let mut s = String::from(FILLS_HEADER);
     for f in &o.stream {
-        let _ = writeln!(
-            s,
-            "{},{},{},{:.2},{:.1},{:.4},{:.4},{:.2},{},{},{:.1}",
-            f.t,
-            f.d,
-            KIND_NAMES[f.kind as usize],
-            f.usd,
-            f.px,
-            f.pnl,
-            f.fee,
-            f.pos_usd,
-            f.life,
-            f.lev,
-            f.liq_dist_bps
-        );
+        s.push_str(&fill_line(f));
     }
     std::fs::write(dir.join("stream_fills.csv"), s)?;
-    let mut s = String::from("hour,realised,marked\n");
-    for (h, r, m) in &o.hourly {
-        let _ = writeln!(s, "{h},{r:.4},{m:.4}");
+    let mut s = String::from(HOURLY_HEADER);
+    for h in &o.hourly {
+        s.push_str(&hourly_line(h));
     }
     std::fs::write(dir.join("stream_hourly.csv"), s)?;
-    let mut s = String::from(
-        "round,d,t_ns,new_points,generated,steps,rho_hat,f_level,loss,mean_q,mean_y,mean_abs_td,ms\n",
-    );
+    let mut s = String::from(ROUNDS_HEADER);
     for r in &o.rounds {
-        let _ = writeln!(
-            s,
-            "{},{},{},{},{},{},{:.6},{:.5},{:.5},{:.5},{:.5},{:.5},{:.0}",
-            r.round,
-            r.d,
-            r.t,
-            r.new_points,
-            r.generated,
-            r.steps,
-            r.rho_hat,
-            r.f_level,
-            r.loss,
-            r.mean_q,
-            r.mean_y,
-            r.mean_abs_td,
-            r.ms
-        );
+        s.push_str(&round_line(r));
     }
     std::fs::write(dir.join("rounds.csv"), s)?;
-    let mut s = String::from("hour,dim,option,count\n");
-    for (h, u) in o.usage.iter().enumerate() {
-        for dim in 0..N_DIM {
-            for (k, c) in u[dim].iter().enumerate() {
-                if *c > 0 {
-                    let _ = writeln!(s, "{h},{dim},{k},{c}");
-                }
-            }
-        }
-    }
+    let s = usage_csv(&o.usage);
     std::fs::write(dir.join("usage.csv"), s)?;
     let mut s = String::from(CALIB_HEADER);
     for c in &o.calib {

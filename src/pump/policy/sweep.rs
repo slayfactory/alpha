@@ -188,6 +188,72 @@ pub struct CalRow {
     pub sums: [f64; 6],
 }
 
+pub const FILLS_HEADER: &str = "t_ns,d,kind,usd,px_e8,pnl,fee,pos_usd,life,lev,liq_dist_bps\n";
+
+/// One `stream_fills.csv` line.
+pub fn fill_line(f: &Fill) -> String {
+    format!(
+        "{},{},{},{:.2},{:.1},{:.4},{:.4},{:.2},{},{},{:.1}\n",
+        f.t,
+        f.d,
+        super::env::KIND_NAMES[f.kind as usize],
+        f.usd,
+        f.px,
+        f.pnl,
+        f.fee,
+        f.pos_usd,
+        f.life,
+        f.lev,
+        f.liq_dist_bps
+    )
+}
+
+pub const HOURLY_HEADER: &str = "hour,realised,marked\n";
+
+pub fn hourly_line(h: &(usize, f64, f64)) -> String {
+    format!("{},{:.4},{:.4}\n", h.0, h.1, h.2)
+}
+
+pub const ROUNDS_HEADER: &str =
+    "round,d,t_ns,new_points,generated,steps,rho_hat,f_level,loss,mean_q,mean_y,mean_abs_td,ms\n";
+
+pub fn round_line(r: &RoundStat) -> String {
+    format!(
+        "{},{},{},{},{},{},{:.6},{:.5},{:.5},{:.5},{:.5},{:.5},{:.0}\n",
+        r.round,
+        r.d,
+        r.t,
+        r.new_points,
+        r.generated,
+        r.steps,
+        r.rho_hat,
+        r.f_level,
+        r.loss,
+        r.mean_q,
+        r.mean_y,
+        r.mean_abs_td,
+        r.ms
+    )
+}
+
+/// `usage.csv`: the greedy option counts of the evaluation sessions per hour and dimension.
+pub fn usage_csv(usage: &[[Vec<u64>; N_DIM]]) -> String {
+    let mut s = String::from("hour,dim,option,count\n");
+    for (h, u) in usage.iter().enumerate() {
+        for dim in 0..N_DIM {
+            for (k, c) in u[dim].iter().enumerate() {
+                if *c > 0 {
+                    s.push_str(&format!("{h},{dim},{k},{c}\n"));
+                }
+            }
+        }
+    }
+    s
+}
+
+/// `live_stats.csv`: one running snapshot per update round (a partial run has no session summaries: a session finishes at W end).
+pub const LIVE_HEADER: &str = "round,d,t_ns,live_sessions,classes,rollouts,stream_deaths,stream_fills,stream_realised,stream_marked\n";
+
 pub const CALIB_HEADER: &str =
     "round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,rho_hat,f_level,rho,se_rho\n";
 
@@ -518,6 +584,10 @@ pub struct Arm<'a> {
     pub(crate) cal: Vec<CalRec>,
     /// Rounds whose calibration row is already in the live `calib.csv`.
     pub(crate) cal_flushed: usize,
+    /// Items of the immortal stream's fills / hourly rows / rounds already appended to the live files.
+    pub(crate) fills_flushed: usize,
+    pub(crate) hourly_flushed: usize,
+    pub(crate) rounds_flushed: usize,
     /// (ρ̂, f_level) of every round (the pair its training used).
     pub(crate) ref_hist: Vec<(f32, f32)>,
     pub(crate) qmean_u: Vec<f32>,
@@ -574,7 +644,15 @@ impl<'a> Arm<'a> {
         let mf = build_mf(dec, preds, e);
         if let Some(dir) = &cfg.live_dir {
             let _ = std::fs::create_dir_all(dir);
-            let _ = std::fs::write(dir.join("calib.csv"), CALIB_HEADER);
+            for (f, h) in [
+                ("calib.csv", CALIB_HEADER),
+                ("stream_fills.csv", FILLS_HEADER),
+                ("stream_hourly.csv", HOURLY_HEADER),
+                ("rounds.csv", ROUNDS_HEADER),
+                ("live_stats.csv", LIVE_HEADER),
+            ] {
+                let _ = std::fs::write(dir.join(f), h);
+            }
         }
         for d in 1..n {
             assert!(
@@ -600,6 +678,9 @@ impl<'a> Arm<'a> {
             m_strm: vec![0.0; n],
             cal: Vec::new(),
             cal_flushed: 0,
+            fills_flushed: 0,
+            hourly_flushed: 0,
+            rounds_flushed: 0,
             ref_hist: Vec::new(),
             qmean_u: Vec::new(),
             qmean: Vec::new(),
@@ -1119,6 +1200,70 @@ impl<'a> Arm<'a> {
     // ─────────────── update rounds ───────────────
 
     /// The calibration row of round r (the probes that started and ended under policy version r); None without probes.
+    /// After every update round (amendment 9 follow-up, owner «а почему результаты только в конце?»): append and flush the immortal
+    /// stream's fills, hourly rows, the round's row, the calibration rows of the finished rounds, a running snapshot and a fresh
+    /// `usage.csv`; same formats as the final outputs.
+    pub(crate) fn flush_live(&mut self, d: usize) {
+        let Some(dir) = self.cfg.live_dir.clone() else {
+            return;
+        };
+        let append = |name: &str, text: &str| {
+            if text.is_empty() {
+                return;
+            }
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join(name))
+            {
+                let _ = f.write_all(text.as_bytes());
+                let _ = f.flush();
+            }
+        };
+        let fills: String = self.slog.v[self.fills_flushed..]
+            .iter()
+            .map(fill_line)
+            .collect();
+        append("stream_fills.csv", &fills);
+        self.fills_flushed = self.slog.v.len();
+        let hourly: String = self.hourly[self.hourly_flushed..]
+            .iter()
+            .map(hourly_line)
+            .collect();
+        append("stream_hourly.csv", &hourly);
+        self.hourly_flushed = self.hourly.len();
+        let rounds: String = self.rounds[self.rounds_flushed..]
+            .iter()
+            .map(round_line)
+            .collect();
+        append("rounds.csv", &rounds);
+        self.rounds_flushed = self.rounds.len();
+        let last_marked = if d > 0 { self.m_strm[d - 1] } else { 0.0 };
+        append(
+            "live_stats.csv",
+            &format!(
+                "{},{},{},{},{},{},{},{},{:.4},{:.4}\n",
+                self.rounds.len(),
+                d,
+                self.e.pts[d].t,
+                d,
+                self.cls.len(),
+                self.rolls.len(),
+                self.strm.seg.deaths,
+                self.strm.seg.fills,
+                self.strm.seg.d_eq,
+                last_marked
+            ),
+        );
+        // the usage snapshot replaces the file (write + rename: a reader never sees half of it)
+        let tmp = dir.join("usage.csv.tmp");
+        if std::fs::write(&tmp, usage_csv(&self.usage)).is_ok() {
+            let _ = std::fs::rename(&tmp, dir.join("usage.csv"));
+        }
+        // rounds up to the one before the newest are final for the calibration (its probes are still running)
+        self.flush_cal_rows(self.rounds.len().saturating_sub(1));
+    }
+
     pub(crate) fn cal_row(&self, r: usize) -> Option<CalRow> {
         let recs: Vec<&CalRec> = self.cal.iter().filter(|c| c.round as usize == r).collect();
         if recs.is_empty() {
@@ -1164,13 +1309,12 @@ impl<'a> Arm<'a> {
         })
     }
 
-    /// Append the calibration rows of the finished rounds to the live `calib.csv` (a round is final when the next one starts:
+    /// Append the calibration rows of the rounds up to `upto` to the live `calib.csv` (a round is final when the next one starts:
     /// the probes still in flight then belong to an older policy and are dropped).
-    pub(crate) fn flush_cal_rows(&mut self) {
+    pub(crate) fn flush_cal_rows(&mut self, upto: usize) {
         let Some(dir) = self.cfg.live_dir.clone() else {
             return;
         };
-        let upto = self.rounds.len();
         while self.cal_flushed < upto {
             self.cal_flushed += 1;
             if let Some(row) = self.cal_row(self.cal_flushed) {
@@ -1200,7 +1344,6 @@ impl<'a> Arm<'a> {
             .iter()
             .map(|&x| x as u64)
             .sum();
-        self.flush_cal_rows();
         let t0 = cpu();
         let st = self.train_round(d, new_pts, gen);
         self.tm.s[6] += cpu() - t0;
@@ -1223,6 +1366,7 @@ impl<'a> Arm<'a> {
                 }
             }
             self.rounds.push(st);
+            self.flush_live(d);
         }
     }
 

@@ -1382,7 +1382,7 @@ fn calibration_rows_are_flushed_to_the_live_file() {
     for d in 0..e.n() {
         arm.step(d);
     }
-    arm.flush_cal_rows();
+    arm.flush_cal_rows(arm.rounds.len());
     let txt = std::fs::read_to_string(dir.join("calib.csv")).expect("live calib.csv");
     let mut lines = txt.lines();
     assert_eq!(
