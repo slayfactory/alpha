@@ -151,3 +151,15 @@ Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm
 3. Memory: do not store 4·10⁹ transitions. Per decision point, keep the shared market features once + a reservoir of K = 64 transitions (own state, action, reward, next-point id), filled by reservoir sampling across runs (= uniform over runs at that point) ≈ 90k × 64 × ~40 B ≈ 0.25 GB per seed.
 4. Compute: batched policy forward per decision point over all live envs (alive × 47 → 64 → 64 → 5, f32 SIMD). No scale-down fallback: measure on a 10k-start sample; if the full projection is too slow, the fix is engine speed — send the measured numbers (µs per env-step, projected hours) to the coordinator and me.
 5. Leak guard unchanged: a transition enters the reservoir only once its reward is realised < T; noise-after-t test on the policy.
+
+## Checklist vs owner words (from now on the first item of every review)
+
+- 1 millions of runs: CONFLICT. I kept the RND / PLACEBO nulls at 1,214 start points («a few thousand»). Fixed: the nulls run from every decision point too (RND 200 seeds × ≈ 90.8k ≈ 18 M runs ≈ 30 min on one core at the 100 µs target, a few minutes on 7 cores). B, A and the 128 candidates were already dense.
+- 2 never forget: OK. Old rows are subsampled 1-in-4 with weight 4, not dropped; the 20k cap was rejected.
+- 3 speed = fix the engine: OK. Run-speed gate ≤ 100 µs; no scale-down fallback (the RL fallback was withdrawn).
+- 4 all cores: OK. B runs with --threads / --procs 7.
+- 5 one direction: OK. RL paused; no RL reviews.
+- 6 no handicaps: OK. 4 ms, exact book, no +1 bps, no worse-of; measured fill bias 0.58 bps not applied. The event spacing (1 s per type, 250 ms global) limits decision count, not fills; kept.
+- 7 HOLD target, not a gate: OK.
+- 8 questions to the critic: OK.
+- 9 data checked before heavy compute: OK. Fill-bias and event counts in the build pass, 10k-run speed sample before the full launch. Add: the executor's sanity table + smoke before the fit.
