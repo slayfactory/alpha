@@ -288,10 +288,11 @@ def build(a):
     os.makedirs(a.out, exist_ok=True)
     rows = []
     run = None
-    # level grid: one level per price tick (tick = gcd of all book prices of the first hour, ×1e8), prices [0, 0.5)
+    # level grid: one level per price tick (tick = gcd of all book prices of the first hour, ×1e8)
     F0 = hour_frames(a.raw, *hname(t0))
     step = int(np.gcd.reduce(np.unique(F0["book"]["px"])))
-    lo, n_lv = 0, int(50_000_000 // step)
+    lo, n_lv = 0, int(100 * int(F0["book"]["px"][F0["book"]["qty"] > 0].max()) // step)  # levels up to 100 × the first hour's top price
+    n_lv = min(n_lv, 20_000_000)
     print("tick e8", step, "levels", n_lv, flush=True)
     bid = np.zeros(n_lv, np.int64)
     ask = np.zeros(n_lv, np.int64)

@@ -17,6 +17,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--days", type=int, default=21)
+    ap.add_argument("--after", default=None, help="ISO UTC: only windows whose low is at or after this time (TK-965 clean transfer pump)")
     a = ap.parse_args()
     info = get("/fapi/v1/exchangeInfo")
     syms = [s["symbol"] for s in info["symbols"] if s["contractType"] == "PERPETUAL" and s["quoteAsset"] == "USDT" and s["status"] == "TRADING"]
@@ -37,7 +38,11 @@ def main():
         qv = np.array([float(x[7]) for x in kl])
         best = (0.0, 0, 0)
         n = len(kl)
-        for i in range(n):
+        i0 = 0
+        if a.after:
+            import datetime as dt
+            i0 = int(np.searchsorted(t, int(dt.datetime.fromisoformat(a.after).replace(tzinfo=dt.timezone.utc).timestamp() * 1000)))
+        for i in range(i0, n):
             j0, j1 = i + 6, min(n, i + 97)
             if j0 >= n:
                 break
