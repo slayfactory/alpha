@@ -396,8 +396,29 @@ pub fn gemm_tn(
     );
     #[cfg(target_arch = "x86_64")]
     if fast() {
-        // SAFETY: as in `gemm_nn`.
-        unsafe { tn_avx(rows, mi, n, a, lda, b, ldb, c, ldc, acc) };
+        // row chunks keep the A / B blocks in the L2 cache while every output tile uses them; each element is still the one
+        // sequential fused sum over the rows, so the chunking does not change a bit
+        const CH: usize = 256;
+        let mut r0 = 0;
+        while r0 < rows {
+            let m = (rows - r0).min(CH);
+            // SAFETY: as in `gemm_nn`.
+            unsafe {
+                tn_avx(
+                    m,
+                    mi,
+                    n,
+                    &a[r0 * lda..],
+                    lda,
+                    &b[r0 * ldb..],
+                    ldb,
+                    c,
+                    ldc,
+                    acc || r0 > 0,
+                )
+            };
+            r0 += m;
+        }
         return;
     }
     for i in 0..mi {
