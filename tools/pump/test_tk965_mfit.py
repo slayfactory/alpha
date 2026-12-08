@@ -296,5 +296,61 @@ class FeaturesV2(unittest.TestCase):
         self.assertFalse(np.array_equal(M.transform_v2(t, X), X, equal_nan=True))
 
 
+
+def write_pump(d, t, X, close, val):
+    n, nf = X.shape
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "decisions.bin"), "wb") as f:
+        f.write(b"DEC1" + struct.pack("<QQ", n, nf))
+        f.write(t.astype("<i8").tobytes())
+        f.write(np.zeros(n, "u1").tobytes())
+        f.write(X[:, 45].astype("<f4").tobytes())
+        f.write(X.astype("<f4").tobytes())
+    write_mlb(os.path.join(d, "mlabels.bin"), close, val, np.zeros(n, "u1"))
+
+
+class Prior(unittest.TestCase):
+    """Amendment 14 transfer: the prior pump's rows go before the own rows, the fits continue."""
+
+    def test_skip_before_equals_the_full_run_on_own_rows(self):
+        rng = np.random.default_rng(21)
+        n_p, n_o = 900, 700
+        tp = np.cumsum(rng.integers(1, 20 * NS, n_p)).astype(np.int64)
+        to = tp[-1] + 30 * H_NS + np.cumsum(rng.integers(1, 20 * NS, n_o)).astype(np.int64)
+        t = np.concatenate([tp, to])
+        X = rng.normal(size=(n_p + n_o, 6)).astype(np.float32)
+        y = (X[:, 0] + rng.normal(size=n_p + n_o)).astype(np.float32)
+        close = t + 60 * NS
+        full, f_full = M.fit_arrays(t, X, y, close, 0.5, 0, False, k0=100)
+        sk, f_sk = M.fit_arrays(t, X, y, close, 0.5, 0, False, k0=100, skip_before=n_p)
+        self.assertTrue(np.array_equal(full[n_p:], sk[n_p:], equal_nan=True))
+        self.assertTrue(np.isfinite(sk[n_p:]).all(), "the prior pump's last fit predicts the own start")
+        self.assertFalse(np.isfinite(sk[:n_p]).any())
+        self.assertLess(sum(f["trained"] for f in f_sk), sum(f["trained"] for f in f_full))
+
+    def test_cli_prior_on_synthetic_files(self):
+        tp, Xp = synth_dec(8, n=900, hours=5)
+        to, Xo = synth_dec(9, n=700, hours=4)
+        to = to - to[0] + tp[-1] + 30 * H_NS
+        rng = np.random.default_rng(3)
+        d = tempfile.mkdtemp()
+        mk = lambda t, X: (np.stack([t + (5 * 60 + 25 * k) * NS for k in range(11)]).astype(np.int64),  # noqa: E731
+                           (X[:, 0][None, :] + rng.normal(size=(11, len(t)))).astype(np.float32))
+        write_pump(os.path.join(d, "fight"), tp, Xp, *mk(tp, Xp))
+        write_pump(os.path.join(d, "power"), to, Xo, *mk(to, Xo))
+        out = os.path.join(d, "out")
+        M.main([os.path.join(d, "power"), "--prior", os.path.join(d, "fight"), "--models", "1", "--tag", "x",
+                "--procs", "1", "--out", out])
+        P = np.fromfile(os.path.join(out, "mpreds_x.bin"), "<f4")
+        self.assertEqual(len(P), len(to))
+        self.assertTrue(np.isfinite(P).all(), "every own decision is predicted from the start")
+        import json
+        self.assertEqual(json.load(open(os.path.join(out, "mpreds_x.json")))["prior"]["n_prior"], len(tp))
+        # a prior that overlaps the own pump in time is refused
+        write_pump(os.path.join(d, "late"), to, Xo, *mk(to, Xo))
+        with self.assertRaises(AssertionError):
+            M.main([os.path.join(d, "power"), "--prior", os.path.join(d, "late"), "--models", "1", "--tag", "y",
+                    "--procs", "1", "--out", out])
+
 if __name__ == "__main__":
     unittest.main()

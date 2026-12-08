@@ -17,6 +17,10 @@ default. With `--first-bins` every refit takes a binned subset of the full close
 (`--selftest` / test_tk965_mfit.py: identical predictions to a fresh Dataset(X[rows], reference=first)).
 `--features v2` (amendment 10 / PS-1261): the market models see transform_v2 of the 47 features: f35 funding rate and f37 premium ->
 trailing-24 h z-score on a one-minute grid (grid_z), f38 / f39 -> f / (f45 * 1e4), f40 / f41 -> min(f, 1440), all else unchanged.
+`--prior DIR` (transfer, amendment 14): the decisions and labels of an earlier pump (DIR = its mfit dir) are put BEFORE this
+pump's rows (all prior times and closes < the first own decision time, asserted); the schedule runs over both, so the fits
+continue from the prior pump's last fit set and every later fit uses prior + own rows closed < T_r. Only fits that predict an
+own decision are trained; outputs cover the own decisions only. `--features v2` transforms each pump on its own clock.
 `--with-r60`: the 19 models and R_60m q0.5 in one run (mpreds.bin = 19 columns, mpreds_r60.bin = 1 column, twins likewise).
 Usage (srv): /data/tk965/venv/bin/python tk965_mfit.py <dir> [--procs 7] [--out DIR] [--resume] [--no-placebo] [--features v2] [--with-r60]
 Writes <out>/mpreds.bin, mpreds_placebo.bin (little-endian f32, n_dec x 19 row-major, NaN = no fit < t), mpreds.json
@@ -115,7 +119,7 @@ def placebo_labels(y, k, i, rows=None, rows_real=None):
 
 
 def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=True, on_fit=None, fresh=False,
-               only=None, keep=False):
+               only=None, keep=False, skip_before=0):
     """One model, one twin. t i64[n] decision times, X f32[n, nf], y_all f32[n] label (NaN censored), close_all i64[n].
     -> pred f32[n] (NaN before the first fit), list of fit dicts. `fresh` = construct every Dataset from scratch with the
     first fit set as the bin reference (slow reference path of the identity check). `only` = train just that fit index
@@ -134,6 +138,7 @@ def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=T
         assert (close_all[rows] < T).all() and (t[rows] < T).all(), "a label that is not closed before T_r is in the fit set"
         T_next = sched[i + 1][0] if i + 1 < len(sched) else I64MAX
         a, b = int(np.searchsorted(t, T, "right")), int(np.searchsorted(t, T_next, "right"))
+        a = max(a, skip_before)  # transfer: the prior pump's decisions are not predicted
         if only is not None and i != only:
             continue
         if ref is None and not rebin:
@@ -222,20 +227,35 @@ def transform_v2(t, X):
     return X2
 
 
-def init(d, rebin, total_work, spec=None, features="v1"):
-    G["spec"] = spec or SPEC
-    G["t"], G["et"], G["sg"], G["X"] = F.read_dec(d)
+def load_pump(d, features):
+    t, _et, _sg, X = F.read_dec(d)
     if features == "v2":
-        G["X"] = transform_v2(G["t"], G["X"])
-    G["n"], G["close"], G["val"], G["flags"] = read_mlab(d)
-    assert G["n"] == len(G["t"]), "decisions.bin and mlabels.bin disagree on n"
+        X = transform_v2(t, X)
+    n, close, val, _flags = read_mlab(d)
+    assert n == len(t), "decisions.bin and mlabels.bin disagree on n"
+    return t, X, close, val
+
+
+def init(d, rebin, total_work, spec=None, features="v1", prior=None):
+    G["spec"] = spec or SPEC
+    t, X, close, val = load_pump(d, features)
+    G["n_prior"] = 0
+    if prior:
+        tp, Xp, cp, vp = load_pump(prior, features)
+        fin = cp != I64MAX
+        assert tp.max() < t.min() and (cp[fin] < t.min()).all(), "prior pump: a decision or a label close after the own start"
+        assert Xp.shape[1] == X.shape[1] and cp.shape[0] == close.shape[0], "prior pump: different feature / label layout"
+        t, X = np.concatenate([tp, t]), np.concatenate([Xp, X])
+        close, val = np.concatenate([cp, close], axis=1), np.concatenate([vp, val], axis=1)
+        G["n_prior"] = len(tp)
+    G["t"], G["X"], G["close"], G["val"], G["n"] = t, X, close, val, len(t)
     G["rebin"] = rebin
     G["t0"] = time.time()
     G["total"] = total_work
 
 
-def init_pool(d, rebin, total_work, spec, features, done, nxt):
-    init(d, rebin, total_work, spec, features)
+def init_pool(d, rebin, total_work, spec, features, done, nxt, prior=None):
+    init(d, rebin, total_work, spec, features, prior)
     PROG["done"], PROG["next"] = done, nxt
 
 
@@ -258,26 +278,31 @@ def run_job(job):
                         print(f"progress {100 * frac:.0f} % of fit work, elapsed {el:.0f} s, ETA {el / frac - el:.0f} s", flush=True)
 
     t1 = time.time()
-    pred, fits = fit_arrays(G["t"], G["X"], G["val"][li], G["close"][li], q, k, placebo, rebin=G["rebin"], on_fit=on_fit)
+    pred, fits = fit_arrays(G["t"], G["X"], G["val"][li], G["close"][li], q, k, placebo, rebin=G["rebin"], on_fit=on_fit,
+                            skip_before=G["n_prior"])
+    pred = pred[G["n_prior"]:]
     print(f"model {name} {'placebo' if placebo else 'real'}: {sum(f['trained'] for f in fits)} fits of {len(fits)} scheduled, "
           f"{time.time() - t1:.0f} s", flush=True)
     return k, placebo, pred, fits
 
 
-def plan(t, close, val, spec=None, k0=K0, gap=GAP_NS):
-    """Per model: schedule + the fit work (rows of the fits that predict at least one decision)."""
+def plan(t, close, val, spec=None, k0=K0, gap=GAP_NS, skip=0):
+    """Per model: schedule + the fit work (rows of the fits that predict at least one decision; with a prior pump, at least
+    one own decision); T_first = the first fit that predicts one."""
     out = []
     for lb, q in spec or SPEC:
         li = ML_NAMES.index(lb)
         order, close_t = closed_order(close[li], val[li])
         sched = schedule(close_t, k0, gap)
-        work = 0.0
+        work, T_first = 0.0, None
         for i, (T, m) in enumerate(sched):
             T_next = sched[i + 1][0] if i + 1 < len(sched) else I64MAX
-            if np.searchsorted(t, T_next, "right") > np.searchsorted(t, T, "right"):
+            if np.searchsorted(t, T_next, "right") > max(np.searchsorted(t, T, "right"), skip):
                 work += m
-        out.append(dict(n_closed=int(len(order)), n_sched=len(sched), work=work,
-                        T_first=sched[0][0] if sched else None))
+                T_first = T if T_first is None else T_first
+        if not skip:
+            T_first = sched[0][0] if sched else None
+        out.append(dict(n_closed=int(len(order)), n_sched=len(sched), work=work, T_first=T_first))
     return out
 
 
@@ -311,6 +336,7 @@ def main(argv=None):
     ap.add_argument("--no-placebo", action="store_true")
     ap.add_argument("--resume", action="store_true", help="reuse parts/ of finished jobs")
     ap.add_argument("--first-bins", action="store_true", help="bin edges of the first fit set for every fit (tk965_fit.py convention; default: each fit set on its own rows)")
+    ap.add_argument("--prior", default="", help="transfer (amendment 14): mfit dir of an earlier pump; its rows go before this pump's")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -326,8 +352,10 @@ def main(argv=None):
     sfx = f"_{a.tag}" if a.tag else ""
     out = a.out or a.dir
     os.makedirs(os.path.join(out, f"parts{sfx}"), exist_ok=True)
-    init(a.dir, not a.first_bins, 0.0, spec, a.features)
-    n, t = G["n"], G["t"]
+    init(a.dir, not a.first_bins, 0.0, spec, a.features, a.prior or None)
+    n_p = G["n_prior"]
+    t_all = G["t"]
+    n, t = G["n"] - n_p, G["t"][n_p:]
     if a.with_r60:
         models = list(range(NM + 1))
     elif extra:
@@ -341,7 +369,9 @@ def main(argv=None):
         groups = [(sfx, models)]
     else:
         groups = [(sfx, models)]
-    pl = plan(t, G["close"], G["val"], spec)
+    pl = plan(t_all, G["close"], G["val"], spec, skip=n_p)
+    if n_p:
+        print(f"prior pump {a.prior}: {n_p} decisions before the own {n}", flush=True)
     for k in models:
         print(f"{names[k]:>10}: closed {pl[k]['n_closed']}, scheduled fits {pl[k]['n_sched']}, fit work {pl[k]['work']:.3g} rows", flush=True)
     twins = [False] if a.no_placebo else [False, True]
@@ -363,7 +393,7 @@ def main(argv=None):
     t0 = time.time()
     print(f"{len(todo)} jobs, total fit work {total:.3g} rows, {a.procs} procs, features {a.features}", flush=True)
     done, nxt = Value("d", done_work), Value("d", 0.05)
-    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, not a.first_bins, total, spec, a.features, done, nxt)) as pool:
+    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, not a.first_bins, total, spec, a.features, done, nxt, a.prior or None)) as pool:
         for k, p, pred, fits in pool.imap_unordered(run_job, todo):
             PRED[(k, p)] = pred
             fits_all[(k, p)] = fits
@@ -375,7 +405,8 @@ def main(argv=None):
         side = dict(n_dec=int(n), n_models=ncol, layout=f"little-endian f32, n_dec x {ncol} row-major, NaN = no fit before t",
                     names=[names[k] for k in ks], labels=[spec[k][0] for k in ks], q=[spec[k][1] for k in ks],
                     params=dict(PARAMS, objective="quantile", n_trees=N_TREES), k0=K0, gap_ns=GAP_NS, features=a.features,
-                    bins="first fit set" if a.first_bins else "each fit set", wall_s=round(wall, 1), models={})
+                    bins="first fit set" if a.first_bins else "each fit set", wall_s=round(wall, 1), models={},
+                    prior=dict(dir=a.prior, n_prior=int(n_p), note="pred_from / pred_to in mfits.csv index prior + own rows") if n_p else None)
         with open(os.path.join(out, f"mfits{gs}.csv"), "w") as f:
             f.write("model,name,twin,fit,T_ns,rows,pred_from,pred_to,secs,trained\n")
             for (k, p), fits in sorted(fits_all.items()):
