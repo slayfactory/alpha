@@ -14,6 +14,7 @@ use super::runs::{candidates, frame, frame_a, past_pctl, Rng};
 const STEP: i64 = 1_000_000; // tick 0.01 in e8
 const NLV: usize = 4000;
 
+#[allow(clippy::too_many_arguments)]
 fn push(h: &mut Hour, ts: i64, kind: i64, side: i64, px: i64, qty: i64, u: i64, pu: i64) {
     h.ts.push(ts);
     h.ex.push(ts);
@@ -350,4 +351,56 @@ fn decisions_ignore_everything_at_or_after_t() {
     }
     // and the streams do differ after the cut
     assert!(pa.mk.tr_px.len() == pb.mk.tr_px.len() && pa.mk.tr_px != pb.mk.tr_px);
+}
+
+#[test]
+fn rl_policy_ignores_everything_at_or_after_t() {
+    use super::rl::{run_arm, ArmCfg};
+    use super::runs::Ctx;
+    let n = 40_000;
+    let t_cut = market(5, 2, i64::MAX, 0).ts[0] + 3000 * NS_S;
+    let pa = pass_of(market(5, n, i64::MAX, 0));
+    let pb = pass_of(market(5, n, t_cut, 99));
+    let go = |p: &Pass| {
+        let w1 = p.mk.tr_ts[p.mk.tr_ts.len() - 1];
+        let mut ctx = Ctx::new(&p.mk, &p.dec, w1);
+        ctx.fill_template(frame_a().tmpl, 2);
+        let t0 = p.dec.t[20];
+        let starts: Vec<(usize, i64)> = (0..6)
+            .map(|k| {
+                let ts = t0 + k * 5 * NS_MIN;
+                (p.dec.t.partition_point(|&x| x < ts), ts)
+            })
+            .collect();
+        let cfg = ArmCfg {
+            c: None,
+            seed: 965,
+            placebo: false,
+            death: 300.0,
+            threads: 2,
+            thirds: [i64::MAX; 2],
+            round_every: 10,
+        };
+        let ao = run_arm(&ctx, &starts, &cfg);
+        (
+            ao.rounds,
+            ao.entries
+                .iter()
+                .map(|v| {
+                    v.iter()
+                        .filter(|(d, _)| p.dec.t[*d as usize] < t_cut)
+                        .copied()
+                        .collect::<Vec<_>>()
+                })
+                .collect::<Vec<_>>(),
+        )
+    };
+    let (ra, ea) = go(&pa);
+    let (_, eb) = go(&pb);
+    assert!(ra > 3, "rounds {ra}");
+    assert!(
+        ea.iter().map(|v| v.len()).sum::<usize>() > 5,
+        "too few RL entries before the cut"
+    );
+    assert_eq!(ea, eb);
 }

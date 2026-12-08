@@ -393,6 +393,8 @@ pub struct Pass {
     clock: i64,
     /// Events whose exchange time was below the processed clock (clamped).
     pub late: u64,
+    /// E4 wall threshold, recomputed once per second (median of the per-second medians over 10 min).
+    wall_thr: f64,
     /// Trade-vs-book-top check on T ordering (first fill of each taker order): equal, better than the top, deeper.
     pub top_check: [u64; 3],
     ladder: Vec<[f32; 2]>,
@@ -428,6 +430,7 @@ impl Pass {
             next_grid: -1,
             clock: i64::MIN,
             late: 0,
+            wall_thr: 20_000.0,
             top_check: [0; 3],
             ladder: Vec::new(),
             ladder_na: 0,
@@ -522,6 +525,7 @@ impl Pass {
                         self.med_ring.pop_front();
                     }
                     self.med_ring.push_back(m);
+                    self.wall_thr = self.wall_threshold();
                 }
             } else {
                 self.imb_ring.clear();
@@ -646,7 +650,7 @@ impl Pass {
         let was_ready = self.book.ready();
         self.book.begin(snap, h.u[i], h.pu[i]);
         let mid = if was_ready { self.book.mid_e8() } else { 0.0 };
-        let thr = self.wall_threshold();
+        let thr = self.wall_thr;
         let mut wall: Option<u8> = None;
         for r in i..e {
             let bid = h.side[r] > 0;

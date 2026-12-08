@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! Template outcomes from decision points (TK-965, PS-1251 §3–§5). This is the fill engine: the only code that reads market
 //! data after the decision time (F1). Every query time q it uses is ≥ the decision time, and the outcome becomes usable for
 //! learning only after its last fill (`last_ns`), which the training side asserts.

@@ -54,7 +54,7 @@ pub fn frame_a() -> Frame {
 pub struct Rng(pub u64);
 
 impl Rng {
-    pub fn next(&mut self) -> u64 {
+    pub fn next_u64(&mut self) -> u64 {
         // splitmix64
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -63,7 +63,7 @@ impl Rng {
         z ^ (z >> 31)
     }
     pub fn unif(&mut self) -> f64 {
-        (self.next() >> 11) as f64 / (1u64 << 53) as f64
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
     pub fn below(&mut self, n: usize) -> usize {
         (self.unif() * n as f64) as usize % n.max(1)
@@ -706,7 +706,7 @@ pub fn frame_signal(preds: &Preds, d: usize, f: &Frame) -> Option<(i64, f64)> {
         return None;
     }
     let pc = pc as f64;
-    if f.theta > 0.0 && !(pc >= f.theta) {
+    if f.theta > 0.0 && (pc.is_nan() || pc < f.theta) {
         return None;
     }
     let size = if f.conf_size {
@@ -754,6 +754,8 @@ impl Policy for ModelPolicy<'_> {
 /// that hour, side long with the reference long share; frame schedule = the reference chooser.
 pub struct RndPolicy<'s> {
     pub chooser: Chooser<'s>,
+    /// RL-matched: one position, no pause, fixed size (the RL env's rules).
+    pub plain: bool,
     pub chosen: Vec<bool>,
     pub long_share: f64,
     pub rng: Rng,
@@ -798,6 +800,7 @@ impl<'s> RndPolicy<'s> {
         };
         RndPolicy {
             chooser,
+            plain: false,
             chosen,
             long_share,
             rng,
@@ -807,7 +810,13 @@ impl<'s> RndPolicy<'s> {
 
 impl Policy for RndPolicy<'_> {
     fn life_frame(&mut self, t: i64) -> Frame {
-        self.chooser.pick(t)
+        let mut f = self.chooser.pick(t);
+        if self.plain {
+            f.pos = Pos::One;
+            f.pause = false;
+            f.conf_size = false;
+        }
+        f
     }
     fn decide(&mut self, _ctx: &Ctx, d: usize, f: &Frame, _st: &State) -> Option<(i64, f64)> {
         if !self.chosen[d] {
@@ -1018,4 +1027,44 @@ pub fn hold(ctx: &Ctx, d0: usize, t_start: i64, death_usd: f64, thirds_bounds: [
         next_hour += 1;
     }
     res
+}
+
+/// Matched baseline of an RL arm: enters at the RL run's own entry decisions with a side rule (LONG / SHORT / MOM / MR),
+/// the RL arm's template schedule, one position, no pause.
+pub struct FixedPolicy<'s> {
+    pub chooser: Chooser<'s>,
+    pub chosen: Vec<bool>,
+    pub side_mode: SideMode,
+}
+
+impl Policy for FixedPolicy<'_> {
+    fn life_frame(&mut self, t: i64) -> Frame {
+        let mut f = self.chooser.pick(t);
+        f.pos = Pos::One;
+        f.pause = false;
+        f.conf_size = false;
+        f
+    }
+    fn decide(&mut self, ctx: &Ctx, d: usize, _f: &Frame, _st: &State) -> Option<(i64, f64)> {
+        if !self.chosen[d] {
+            return None;
+        }
+        let side = match self.side_mode {
+            SideMode::Long | SideMode::Model => 1,
+            SideMode::Short => -1,
+            SideMode::Mom | SideMode::Mr => {
+                let r = ctx.ret5(d);
+                if !r.is_finite() || r == 0.0 {
+                    return None;
+                }
+                let s = if r > 0.0 { 1 } else { -1 };
+                if self.side_mode == SideMode::Mom {
+                    s
+                } else {
+                    -s
+                }
+            }
+        };
+        Some((side, 1.0))
+    }
 }

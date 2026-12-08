@@ -6,9 +6,10 @@
 use super::io;
 use super::label::templates;
 use super::pass::{Cfg, Pass, NF, NS_MIN};
+use super::rl;
 use super::runs::{
-    self, candidates, frame, frame_a, hold, Chooser, Ctx, ModelPolicy, Preds, RndPolicy, RunRes,
-    Scores, SideMode, TradeRec,
+    self, candidates, frame, frame_a, hold, Chooser, Ctx, FixedPolicy, ModelPolicy, Preds,
+    RndPolicy, RunRes, Scores, SideMode, TradeRec,
 };
 use anyhow::{Context, Result};
 use clap::Subcommand;
@@ -43,6 +44,12 @@ pub enum PumpCommand {
         rnd_seeds: usize,
         #[arg(long, default_value_t = 300.0)]
         death: f64,
+        /// Arms to compute: B (with A, LONG, SHORT, MOM, MR, PLACEBO, RND, HOLD), RLA, RLC (comma list).
+        #[arg(long, default_value = "B")]
+        arms: String,
+        /// RL seeds (PS-1253: 965–969).
+        #[arg(long, default_value = "965,966,967,968,969")]
+        rl_seeds: String,
     },
 }
 
@@ -78,12 +85,16 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
     });
     p.run_dir(&s.stream)?;
     eprintln!(
-        "pass: {} trades, {} book msgs, {} decisions, breaks {}, crossed {}, {:.1} s",
+        "pass: {} trades, {} book msgs, {} ladders ({} entries), {} decisions, breaks {}, crossed {}, late {}, top equal/better/deeper {:?}, {:.1} s",
         p.mk.tr_ts.len(),
         p.mk.b_ts.len(),
+        p.mk.lad_na.len(),
+        p.mk.lad.len(),
         p.dec.t.len(),
         p.book.breaks,
         p.book.crossed,
+        p.late,
+        p.top_check,
         t.elapsed().as_secs_f64()
     );
     Ok((p, w0, w1))
@@ -100,7 +111,18 @@ pub fn dispatch(cmd: PumpCommand) -> Result<()> {
             threads,
             rnd_seeds,
             death,
-        } => runs_cmd(&s, &out, &preds, &placebo, threads, rnd_seeds, death),
+            arms,
+            rl_seeds,
+        } => {
+            let arms: Vec<String> = arms.split(',').map(|x| x.trim().to_string()).collect();
+            let seeds: Vec<u64> = rl_seeds
+                .split(',')
+                .filter_map(|x| x.trim().parse().ok())
+                .collect();
+            runs_cmd(
+                &s, &out, &preds, &placebo, threads, rnd_seeds, death, &arms, &seeds,
+            )
+        }
     }
 }
 
@@ -116,12 +138,27 @@ fn build(s: &StreamArgs, out: &Path, threads: usize) -> Result<()> {
     let t = Instant::now();
     let mut ctx = Ctx::new(&p.mk, &p.dec, w1);
     let nt = ctx.tmpls.len();
+    // only the templates of the 128 candidate frames + A (PS-1251 §5); the other models stay empty (NaN)
+    let need = needed_templates();
+    std::fs::write(
+        out.join("models.txt"),
+        need.iter()
+            .flat_map(|k| [2 * k, 2 * k + 1])
+            .map(|m| m.to_string())
+            .collect::<Vec<_>>()
+            .join(","),
+    )?;
     let mut outs = Vec::with_capacity(2 * nt);
     for k in 0..nt {
-        ctx.fill_template(k, threads);
-        let [l, sh] = std::mem::take(&mut ctx.outs[k]);
-        outs.push(l);
-        outs.push(sh);
+        if need.contains(&k) {
+            ctx.fill_template(k, threads);
+            let [l, sh] = std::mem::take(&mut ctx.outs[k]);
+            outs.push(l);
+            outs.push(sh);
+        } else {
+            outs.push(vec![None; ctx.n()]);
+            outs.push(vec![None; ctx.n()]);
+        }
     }
     io::write_labels(&out.join("labels.bin"), &outs)?;
     eprintln!(
@@ -130,6 +167,174 @@ fn build(s: &StreamArgs, out: &Path, threads: usize) -> Result<()> {
         ctx.n(),
         t.elapsed().as_secs_f64()
     );
+    Ok(())
+}
+
+/// Templates of the 128 candidate frames + frame A, sorted.
+fn needed_templates() -> Vec<usize> {
+    let mut need: Vec<usize> = candidates().into_iter().map(|id| frame(id).tmpl).collect();
+    need.push(frame_a().tmpl);
+    need.sort_unstable();
+    need.dedup();
+    need
+}
+
+const RUN_HDR: &str = "variant,seed,start_ns,pnl,lives,first_death_ns,trades,entries_long,expo_h,max_dd,third1,third2,third3
+";
+
+fn run_row(rows: &mut String, v: &str, seed: u64, r: &RunRes) {
+    let _ = writeln!(
+        rows,
+        "{},{},{},{:.4},{},{},{},{},{:.4},{:.4},{:.4},{:.4},{:.4}",
+        v,
+        seed,
+        r.start_ns,
+        r.pnl,
+        r.lives,
+        r.first_death_ns,
+        r.trades,
+        r.entries_long,
+        r.expo_h,
+        r.max_dd,
+        r.thirds[0],
+        r.thirds[1],
+        r.thirds[2]
+    );
+}
+
+fn eq_csv(path: &Path, res: &[RunRes]) -> Result<()> {
+    let mut eq = String::new();
+    for r in res {
+        let _ = writeln!(
+            eq,
+            "{},{}",
+            r.start_ns,
+            r.eq_hourly
+                .iter()
+                .map(|x| format!("{x:.2}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        );
+    }
+    std::fs::write(path, eq)?;
+    Ok(())
+}
+
+/// One RL arm (RLA / RLC): per seed the learner, its PLACEBO (rewards permuted), and the baselines matched to the RL runs
+/// (LONG / SHORT / MOM / MR at the RL entries, RND hour- and side-matched); rows → `rl_<ARM>.csv`.
+#[allow(clippy::too_many_arguments)]
+fn rl_arm(
+    ctx: &Ctx,
+    arm: &str,
+    starts: &[(usize, i64)],
+    preds: &Preds,
+    sc: &Scores,
+    death: f64,
+    threads: usize,
+    rnd_seeds: usize,
+    seeds: &[u64],
+    tb: [i64; 2],
+    out: &Path,
+) -> Result<()> {
+    let c = arm == "RLC";
+    let mut rows = String::from(RUN_HDR);
+    for &seed in seeds {
+        for placebo in [false, true] {
+            let t = Instant::now();
+            let cfg = rl::ArmCfg {
+                c: if c { Some((preds, sc)) } else { None },
+                seed,
+                placebo,
+                death,
+                threads,
+                thirds: tb,
+                round_every: rl::ROUND_EVERY,
+            };
+            let ao = rl::run_arm(ctx, starts, &cfg);
+            let name = if placebo {
+                format!("{arm}-PLACEBO")
+            } else {
+                arm.to_string()
+            };
+            for r in &ao.runs {
+                run_row(&mut rows, &name, seed, r);
+            }
+            eq_csv(&out.join(format!("eq_{name}_{seed}.csv")), &ao.runs)?;
+            trades_csv(&out.join(format!("trades_{name}_{seed}.csv")), &ao.stream)?;
+            eprintln!(
+                "{name} seed {seed}: {} runs, {} rounds, {:.1} s",
+                ao.runs.len(),
+                ao.rounds,
+                t.elapsed().as_secs_f64()
+            );
+            if placebo {
+                continue;
+            }
+            let chooser = || {
+                if c {
+                    Chooser::Score(sc)
+                } else {
+                    Chooser::Fixed(frame_a())
+                }
+            };
+            for (bn, mode) in [
+                ("LONG", SideMode::Long),
+                ("SHORT", SideMode::Short),
+                ("MOM", SideMode::Mom),
+                ("MR", SideMode::Mr),
+            ] {
+                let idx: Vec<usize> = (0..starts.len()).collect();
+                let res = crate::breakout::par_map(&idx, threads, |&k| {
+                    let mut chosen = vec![false; ctx.n()];
+                    for &(d, _) in &ao.entries[k] {
+                        chosen[d as usize] = true;
+                    }
+                    let mut pol = FixedPolicy {
+                        chooser: chooser(),
+                        chosen,
+                        side_mode: mode,
+                    };
+                    runs::run(
+                        ctx,
+                        &mut pol,
+                        starts[k].0,
+                        starts[k].1,
+                        Some(death),
+                        tb,
+                        None,
+                    )
+                });
+                for r in &res {
+                    run_row(&mut rows, &format!("{arm}-{bn}"), seed, r);
+                }
+            }
+            let jobs: Vec<(usize, usize)> = (0..rnd_seeds)
+                .flat_map(|sd| (0..starts.len()).map(move |k| (sd, k)))
+                .collect();
+            let res = crate::breakout::par_map(&jobs, threads, |&(sd, k)| {
+                let (d, t0) = starts[k];
+                let mut pol = RndPolicy::new(
+                    ctx,
+                    d,
+                    t0,
+                    &ao.runs[k],
+                    chooser(),
+                    seed * 1_000_000 + sd as u64 * 100_003 + k as u64,
+                );
+                pol.plain = true;
+                (sd, runs::run(ctx, &mut pol, d, t0, Some(death), tb, None))
+            });
+            for (sd, r) in &res {
+                run_row(
+                    &mut rows,
+                    &format!("{arm}-RND"),
+                    seed * 1000 + *sd as u64,
+                    r,
+                );
+            }
+        }
+        std::fs::write(out.join(format!("rl_{arm}.csv")), &rows)?;
+    }
     Ok(())
 }
 
@@ -166,6 +371,8 @@ fn runs_cmd(
     threads: usize,
     rnd_seeds: usize,
     death: f64,
+    arms: &[String],
+    rl_seeds: &[u64],
 ) -> Result<()> {
     std::fs::create_dir_all(out)?;
     let (p, w0, w1) = pass(s)?;
@@ -175,10 +382,7 @@ fn runs_cmd(
     let mut ctx = Ctx::new(&p.mk, &p.dec, w1);
     let cands: Vec<_> = candidates().into_iter().map(frame).collect();
     let t = Instant::now();
-    let mut need: Vec<usize> = cands.iter().map(|f| f.tmpl).collect();
-    need.push(frame_a().tmpl);
-    need.sort_unstable();
-    need.dedup();
+    let need = needed_templates();
     for &k in &need {
         ctx.fill_template(k, threads);
     }
@@ -251,6 +455,14 @@ fn runs_cmd(
             r.thirds[2]
         );
     };
+    for arm in arms.iter().filter(|a| a.starts_with("RL")) {
+        rl_arm(
+            ctx, arm, &starts, &preds, &sc, death, threads, rnd_seeds, rl_seeds, tb, out,
+        )?;
+    }
+    if !arms.iter().any(|a| a == "B") {
+        return Ok(());
+    }
     let mut b_runs: Vec<RunRes> = Vec::new();
     for (name, mode, scored, pl) in variants {
         let t = Instant::now();
