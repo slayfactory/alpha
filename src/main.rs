@@ -33,6 +33,11 @@ enum TopCommand {
         #[command(subcommand)]
         cmd: alpha::breakout::cli::BreakoutCommand,
     },
+    /// TK-965 «pump snowflake»: decision points + labels (build), roguelike runs (runs).
+    Pump {
+        #[command(subcommand)]
+        cmd: alpha::pump::cli::PumpCommand,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -43,5 +48,6 @@ fn main() -> anyhow::Result<()> {
         TopCommand::Collect { cmd } => alpha::collector::cli::dispatch(cmd),
         TopCommand::Statarb { cmd } => alpha::statarb::cli::dispatch(cmd),
         TopCommand::Breakout { cmd } => alpha::breakout::cli::dispatch(cmd),
+        TopCommand::Pump { cmd } => alpha::pump::cli::dispatch(cmd),
     }
 }
