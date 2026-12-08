@@ -16,6 +16,7 @@
 - tk965-rla stopped.
 
 ## Next
+0. TOP PRIORITY (coordinator 08.12 ~10:00, owner «ты даун?»): a ≥ ×10 faster LightGBM fit scheme for FIGHT with the same learning content (whole-pump history, same cadence) — critic picks the scheme; measure on the 4 h smoke slice (/data/tk965/smoke/b, fit there took 140 s on 7 procs as a baseline), project FIGHT wall time; if projection + build time ends before the running tk965-fit (≈ 14:20 UTC), stop it and run the fast one, else let it finish. Report measured numbers to the coordinator. Ideas measured so far: row-wise −18 % (applied), leaf refit no gain; untested: one Dataset per model built once in close order + `subset()` per refit (no re-binning, construction 0.18 s of ~3.7 s), LightGBM `num_threads` > 1 per fit with fewer procs, histogram pool, fewer bins only with the critic.
 1. Fit ETA line to the coordinator; Deviations: subsample withdrawn.
 2. Merge agents 1 and 2 (tests `test pump` on Sofia, binrel srv), make nulls dense, sanity + smoke on /data/tk965/smoke before the full run.
 3. When fits end: B dense on all 7 cores (CPUWeight 1000) → report (`tk965_report.py` + dense section: run counts, distributions, experience curve) → critic (В-264 cells, checklist) → coordinator. EVAA / POWER: sanity + smoke first.
