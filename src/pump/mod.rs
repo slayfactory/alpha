@@ -3,6 +3,7 @@
 //! fill engine, and roguelike runs (`runs`). LightGBM training is in Python (`tools/pump/tk965_fit.py`).
 
 pub mod book;
+pub mod cache;
 pub mod cli;
 pub mod evc;
 pub mod io;
