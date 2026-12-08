@@ -193,3 +193,10 @@ FIT, stage 1 (continue boosting vs scratch LightGBM), on the smoke slice or the 
 FIT, stage 2 (own all-models engine vs LightGBM with identical trees config): same 3 models, Spearman ≥ 0.99 median (≥ 0.97 min), MSE ratio ≤ 1.01; plus the predictions file is complete (every decision × model has a value from a fit < t — assert count).
 RUNS (fast session engine vs the current runs code): on the same decisions + predictions, the 1,214 five-minute starts for B and A: trade lists identical (entry / exit time, price, kind, $ to 1e-6) and per-run $ identical; then µs per session on 100k dense starts. PASS = 0 mismatches.
 Speed numbers in the same message: per stage before → after, measured, and the projected FIGHT wall time for fit + 11.8 M sessions.
+
+## Fit stage-1 gate (fbf6c1a9d) — FAIL
+
+1. Now (exact, no gate needed beyond the completeness assert): in-process LightGBM scratch fits with Dataset reference reuse — your measured 2.0 s/refit (vs ~5 s in the stopped fit). Projection: 284 models × 173 refits × 2.0 s / 7 cores ≈ 3.9 h — report it.
+2. Exact model-count cut: models whose label vectors are IDENTICAL on every decision point (e.g. k_tp only matters for the bracket) are fitted once. Count the distinct label vectors among the 142 (+ placebo) and report.
+3. Stage 2 = the own all-models engine (scratch semantics: fresh 150 trees per refit, bins shared, one row pass for all models' histograms, 7 cores). Gate as fixed: Spearman ≥ 0.99 median vs LightGBM, MSE ratio ≤ 1.01. Report µs per tree per model and the FIGHT projection.
+No long run before the 12:00 UTC numbers (owner).
