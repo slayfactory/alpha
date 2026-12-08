@@ -765,6 +765,71 @@ fn shared_market_forward_equals_the_full_forward_bit_for_bit() {
 }
 
 #[test]
+fn gather_form_of_the_heads_equals_the_full_heads() {
+    let mut rng = Rng(21);
+    let net = Net::new(&mut rng);
+    let m = 64;
+    let x = rand_vec(&mut rng, m * N_IN);
+    let acts: Vec<[u8; N_DIM]> = (0..m)
+        .map(|i| std::array::from_fn(|d| ((i * 5 + d * 7 + 1) % DIMS[d]) as u8))
+        .collect();
+    let dq: Vec<f32> = (0..m).map(|i| (i as f32 - 30.0) * 0.01).collect();
+    // full path
+    let mut w = Work::default();
+    net::forward(&net.p, &x, m, &mut w);
+    let q_full: Vec<f32> = (0..m)
+        .map(|i| net::q_sel(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]))
+        .collect();
+    let mut g_full = vec![0f32; N_PARAM];
+    net::backward(
+        &net.p,
+        &x,
+        m,
+        &w,
+        &dq,
+        &acts,
+        &mut g_full,
+        &mut net::Bw::default(),
+    );
+    // gather path
+    let tab = net::HeadTab::new(&net.p);
+    let mut w2 = Work::default();
+    net::trunk(&net.p, &x, m, &mut w2);
+    let (mut u, mut c, mut q) = (Vec::new(), Vec::new(), vec![0f32; m]);
+    tab.gather(&acts, m, &mut u, &mut c);
+    net::q_gather(&w2, &u, &c, m, &mut q);
+    for i in 0..m {
+        assert!(
+            (q[i] - q_full[i]).abs() < 1e-4,
+            "q {i}: {} vs {}",
+            q[i],
+            q_full[i]
+        );
+    }
+    let mut g = vec![0f32; N_PARAM];
+    net::backward_gather(
+        &net.p,
+        &x,
+        m,
+        &w2,
+        &u,
+        &dq,
+        &acts,
+        &mut g,
+        &mut net::Bw::default(),
+    );
+    let scale = g_full.iter().fold(0f32, |a, b| a.max(b.abs()));
+    for k in 0..N_PARAM {
+        assert!(
+            (g[k] - g_full[k]).abs() < 1e-3 * (1.0 + scale),
+            "param {k}: {} vs {}",
+            g[k],
+            g_full[k]
+        );
+    }
+}
+
+#[test]
 fn greedy_and_q_follow_the_branching_dueling_formula() {
     let mut o = vec![0f32; N_OUT_PAD];
     o[net::COL_V] = 2.0;

@@ -889,9 +889,25 @@ impl Sess {
                 mj = mj.max(m.mk_ts.partition_point(|&x| x < t_sec));
             }
             let t_end = t_sec + NS_S;
+            let mut th = [up, dn, mup, mdn];
             loop {
                 if !self.armed() {
                     break;
+                }
+                // items that cannot touch any level are no-ops: skip them without looking at the state
+                while ti < ti1 && m.tr_ts[ti] < t_end {
+                    let px = m.tr_px[ti] as f64;
+                    if px >= th[0] || px <= th[1] {
+                        break;
+                    }
+                    ti += 1;
+                }
+                while mj < mj1 && m.mk_ts[mj] < t_end {
+                    let mk = m.mk_px[mj] as f64;
+                    if mk >= th[2] || mk <= th[3] {
+                        break;
+                    }
+                    mj += 1;
                 }
                 let t_tr = if ti < ti1 { m.tr_ts[ti] } else { i64::MAX };
                 let t_mk = if mj < mj1 { m.mk_ts[mj] } else { i64::MAX };
@@ -905,6 +921,7 @@ impl Sess {
                     self.on_trade(e, w, ti, &mut fi, log);
                     ti += 1;
                 }
+                th = self.thresholds();
             }
             if ti >= ti1 && mj >= mj1 {
                 break;

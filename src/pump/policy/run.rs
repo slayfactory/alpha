@@ -4,11 +4,15 @@
 #![allow(clippy::needless_range_loop)]
 
 use super::env::{Env, KIND_NAMES};
+use super::gemm::gemm_nn;
+use super::net::{self, Adam, HeadTab, Net, Work};
 use super::rules::{keyed_unif, Marginals, Rule};
+use super::sweep::{cpu, train_step, Batch, StepBufs};
 use super::sweep::{kind_header, run_arm, ArmCfg, ArmOut, TM_NAMES};
-use super::{DIMS, N_DIM, N_PRED};
+use super::{BATCH, DIMS, HID, N_DIM, N_IN, N_MKT, N_OUT_PAD, N_PRED};
 use crate::pump::cli::{pass, StreamArgs};
 use crate::pump::pass::{Decisions, NF};
+use crate::pump::runs::Rng;
 use anyhow::{bail, Context, Result};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -383,5 +387,96 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
         run_jobs(jobs2)?;
     }
     eprintln!("rl2: done in {:.0} s", t_all.elapsed().as_secs_f64());
+    Ok(())
+}
+
+#[derive(Debug, clap::Args)]
+pub struct BenchArgs {
+    #[arg(long, default_value_t = 20)]
+    pub steps: usize,
+}
+
+/// Kernel and gradient-step speed on random data (no stream): CPU seconds of this thread.
+pub fn bench_cmd(a: BenchArgs) -> Result<()> {
+    let mut r = Rng(1);
+    let mut rv = |n: usize| -> Vec<f32> { (0..n).map(|_| (r.unif() * 2.0 - 1.0) as f32).collect() };
+    let (h, w) = (rv(BATCH * HID), rv(HID * HID));
+    let mut c = vec![0f32; BATCH * HID];
+    let reps = 30;
+    let t = cpu();
+    for _ in 0..reps {
+        gemm_nn(BATCH, HID, HID, &h, HID, &w, HID, &mut c, HID, false);
+    }
+    let dt = cpu() - t;
+    println!(
+        "gemm_nn {}x{}x{}: {:.2} ms, {:.1} GMAC/s",
+        BATCH,
+        HID,
+        HID,
+        dt / reps as f64 * 1e3,
+        (reps * BATCH * HID * HID) as f64 / dt / 1e9
+    );
+    let mut rng = Rng(5);
+    let mut net = Net::new(&mut rng);
+    let target = net.clone();
+    let tab = HeadTab::new(&target.p);
+    let mut adam = Adam::new();
+    let mut bufs = StepBufs::default();
+    let x = rv(BATCH * N_IN);
+    let x2 = rv(BATCH * N_IN);
+    let acts: Vec<[u8; N_DIM]> = (0..BATCH)
+        .map(|i| std::array::from_fn(|d| ((i * 31 + d * 17) % DIMS[d]) as u8))
+        .collect();
+    let gret: Vec<f32> = (0..BATCH).map(|i| (i % 7) as f32 * 0.01).collect();
+    let term = vec![false; BATCH];
+    let b = Batch {
+        x: &x,
+        x2: &x2,
+        acts: &acts,
+        gret: &gret,
+        term: &term,
+    };
+    let mut tm = [0f64; 6];
+    for _ in 0..2 {
+        train_step(&mut net, &target, &tab, &mut adam, &b, &mut bufs, &mut tm);
+    }
+    tm = [0.0; 6];
+    let t = cpu();
+    for _ in 0..a.steps {
+        train_step(&mut net, &target, &tab, &mut adam, &b, &mut bufs, &mut tm);
+    }
+    let dt = cpu() - t;
+    let mac = (BATCH * (N_IN * HID + HID * HID + HID * 93)) as f64 * 1.0; // one full forward of the batch
+    println!(
+        "gradient step (batch {}): {:.1} ms; stages ms: fwd online x2 {:.1}, target trunk {:.1}, online trunk {:.1}, td {:.1}, backward {:.1}, adam {:.1}",
+        BATCH,
+        dt / a.steps as f64 * 1e3,
+        tm[0] / a.steps as f64 * 1e3,
+        tm[1] / a.steps as f64 * 1e3,
+        tm[2] / a.steps as f64 * 1e3,
+        tm[3] / a.steps as f64 * 1e3,
+        tm[4] / a.steps as f64 * 1e3,
+        tm[5] / a.steps as f64 * 1e3
+    );
+    println!(
+        "  = {:.0} M MAC of full forward per step-equivalent",
+        mac / 1e6
+    );
+    // row forward (evaluation / rollouts): 192-row chunks with a shared market part
+    let mkt = rv(N_MKT);
+    let mut wk = Work::default();
+    let rows = 192;
+    let t = cpu();
+    let n_rep = 2000;
+    for _ in 0..n_rep {
+        net::forward_shared(&net.p, &mkt, &x[..rows * N_IN], rows, &mut wk);
+        let _ = net::greedy(&wk.o[..N_OUT_PAD]);
+    }
+    let dt = cpu() - t;
+    println!(
+        "forward_shared: {:.2} us per row (chunks of {})",
+        dt / (n_rep * rows) as f64 * 1e6,
+        rows
+    );
     Ok(())
 }

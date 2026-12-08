@@ -13,7 +13,7 @@
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
 
 use super::env::{Env, Fill, NoLog, Seg, Sess, VecLog, KEY_LEN, NK};
-use super::net::{self, Adam, Bw, Net, Work, N_PARAM};
+use super::net::{self, Adam, Bw, HeadTab, Net, Work, N_PARAM};
 use super::rules::{keyed_unif, rule_action, Marginals, Rule};
 use super::{
     decode, Act, BATCH, DIMS, EPS_EXPLORE, FLAT_ACT, K_ROLL, LR, MIN_STEPS, N_DIM, N_IN, N_MKT,
@@ -25,7 +25,7 @@ use std::io::Write;
 use std::time::Instant;
 
 /// CPU seconds of the calling thread (robust against a loaded host).
-fn cpu() -> f64 {
+pub(crate) fn cpu() -> f64 {
     let mut ts = libc::timespec {
         tv_sec: 0,
         tv_nsec: 0,
@@ -140,6 +140,101 @@ pub(crate) struct Roll {
     serial: u64,
 }
 
+/// Buffers of one gradient step.
+#[derive(Default)]
+pub(crate) struct StepBufs {
+    w_on: Work,
+    w_tg: Work,
+    w_x: Work,
+    u: Vec<f32>,
+    c: Vec<f32>,
+    qv: Vec<f32>,
+    qt: Vec<f32>,
+    a_star: Vec<[u8; N_DIM]>,
+    y: Vec<f32>,
+    dq: Vec<f32>,
+    g: Vec<f32>,
+    bw: Bw,
+}
+
+/// One batch of BATCH transitions: the states, the closing states, the actions, the n-step sums, the terminal flags.
+pub(crate) struct Batch<'a> {
+    pub x: &'a [f32],
+    pub x2: &'a [f32],
+    pub acts: &'a [[u8; N_DIM]],
+    pub gret: &'a [f32],
+    pub term: &'a [bool],
+}
+
+/// One Double-DQN gradient step (Huber, Adam). The online net picks the arg-max action of the closing state (full heads), the
+/// target net values it (trunk + gather), the chosen actions of the batch are valued and differentiated in the gather form.
+/// `tm` accumulates CPU seconds: [online forward on x2, target trunk + gather, online trunk + gather, td, backward, adam].
+/// Returns (Σ huber, Σ q, Σ y, Σ |td|) of the batch.
+pub(crate) fn train_step(
+    net: &mut Net,
+    target: &Net,
+    tab_tg: &HeadTab,
+    adam: &mut Adam,
+    b: &Batch,
+    s: &mut StepBufs,
+    tm: &mut [f64; 6],
+) -> [f64; 4] {
+    let n = BATCH;
+    let c0 = cpu();
+    net::forward(&net.p, b.x2, n, &mut s.w_on);
+    s.a_star.clear();
+    for i in 0..n {
+        s.a_star
+            .push(net::greedy(&s.w_on.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD]));
+    }
+    let c1 = cpu();
+    net::trunk(&target.p, b.x2, n, &mut s.w_tg);
+    tab_tg.gather(&s.a_star, n, &mut s.u, &mut s.c);
+    s.qt.resize(n, 0.0);
+    net::q_gather(&s.w_tg, &s.u, &s.c, n, &mut s.qt);
+    s.y.resize(n, 0.0);
+    for i in 0..n {
+        s.y[i] = b.gret[i] + if b.term[i] { 0.0 } else { s.qt[i] };
+    }
+    let c2 = cpu();
+    let tab = HeadTab::new(&net.p);
+    net::trunk(&net.p, b.x, n, &mut s.w_x);
+    tab.gather(b.acts, n, &mut s.u, &mut s.c);
+    s.qv.resize(n, 0.0);
+    net::q_gather(&s.w_x, &s.u, &s.c, n, &mut s.qv);
+    let c3 = cpu();
+    s.dq.resize(n, 0.0);
+    let (mut loss, mut sq, mut sy, mut satd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for i in 0..n {
+        let td = s.qv[i] - s.y[i];
+        loss += if td.abs() <= 1.0 {
+            0.5 * (td * td) as f64
+        } else {
+            (td.abs() - 0.5) as f64
+        };
+        sq += s.qv[i] as f64;
+        sy += s.y[i] as f64;
+        satd += td.abs() as f64;
+        s.dq[i] = td.clamp(-1.0, 1.0) / n as f32;
+    }
+    s.g.clear();
+    s.g.resize(N_PARAM, 0.0);
+    let c4 = cpu();
+    net::backward_gather(
+        &net.p, b.x, n, &s.w_x, &s.u, &s.dq, b.acts, &mut s.g, &mut s.bw,
+    );
+    let c5 = cpu();
+    adam.step(&mut net.p, &s.g, LR);
+    let c6 = cpu();
+    for (k, (a, z)) in [(c0, c1), (c1, c2), (c2, c3), (c3, c4), (c4, c5), (c5, c6)]
+        .iter()
+        .enumerate()
+    {
+        tm[k] += z - a;
+    }
+    [loss, sq, sy, satd]
+}
+
 pub struct ArmCfg {
     pub name: String,
     pub seed: u64,
@@ -181,6 +276,8 @@ pub struct Timing {
     pub uniq_rows: u64,
     /// CPU seconds of the whole arm (its thread).
     pub cpu_s: f64,
+    /// CPU seconds of the gradient-step stages (see `train_step`).
+    pub step_s: [f64; 6],
 }
 
 pub const TM_NAMES: [&str; 7] = [
@@ -813,17 +910,15 @@ impl<'a> Arm<'a> {
             ^ TAG_TRAIN);
         let mut x = vec![0f32; BATCH * N_IN];
         let mut x2 = vec![0f32; BATCH * N_IN];
-        let mut g = vec![0f32; N_PARAM];
         let mut acts = vec![[0u8; N_DIM]; BATCH];
         let mut gret = vec![0f32; BATCH];
         let mut term = vec![false; BATCH];
-        let mut y = vec![0f32; BATCH];
-        let mut dq = vec![0f32; BATCH];
-        let (mut w_on, mut w_tg, mut w_x) = (Work::default(), Work::default(), Work::default());
-        let mut bw = Bw::default();
+        let mut bufs = StepBufs::default();
+        let tab_tg = HeadTab::new(&self.target.p);
         let t0 = cpu();
         let (mut loss, mut sq, mut sy, mut satd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
         let mut done_steps = 0;
+        let mut tm = [0f64; 6];
         for _ in 0..steps {
             let mut cnt = 0;
             let mut tries = 0usize;
@@ -860,34 +955,32 @@ impl<'a> Arm<'a> {
             if cnt < BATCH {
                 break;
             }
-            // targets: Double DQN on the closing state
-            net::forward(&self.net.p, &x2, BATCH, &mut w_on);
-            net::forward(&self.target.p, &x2, BATCH, &mut w_tg);
-            for i in 0..BATCH {
-                let a_star = net::greedy(&w_on.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD]);
-                let qt = net::q_sel(&w_tg.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &a_star);
-                y[i] = gret[i] + if term[i] { 0.0 } else { qt };
-            }
-            net::forward(&self.net.p, &x, BATCH, &mut w_x);
-            for i in 0..BATCH {
-                let q = net::q_sel(&w_x.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]);
-                let td = q - y[i];
-                loss += if td.abs() <= 1.0 {
-                    0.5 * (td * td) as f64
-                } else {
-                    (td.abs() - 0.5) as f64
-                };
-                sq += q as f64;
-                sy += y[i] as f64;
-                satd += td.abs() as f64;
-                dq[i] = td.clamp(-1.0, 1.0) / BATCH as f32;
-            }
-            g.iter_mut().for_each(|v| *v = 0.0);
-            net::backward(&self.net.p, &x, BATCH, &w_x, &dq, &acts, &mut g, &mut bw);
-            self.adam.step(&mut self.net.p, &g, LR);
+            let b = Batch {
+                x: &x,
+                x2: &x2,
+                acts: &acts,
+                gret: &gret,
+                term: &term,
+            };
+            let st = train_step(
+                &mut self.net,
+                &self.target,
+                &tab_tg,
+                &mut self.adam,
+                &b,
+                &mut bufs,
+                &mut tm,
+            );
+            loss += st[0];
+            sq += st[1];
+            sy += st[2];
+            satd += st[3];
             done_steps += 1;
         }
         self.tm.grad_steps += done_steps as u64;
+        for k in 0..6 {
+            self.tm.step_s[k] += tm[k];
+        }
         break_round(self, d, new_pts, gen, done_steps, loss, sq, sy, satd, t0)
     }
 

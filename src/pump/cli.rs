@@ -64,6 +64,8 @@ pub enum PumpCommand {
     },
     /// Amendment 8 (PS-1258): the learned policy over every lever, dense evaluation, nulls.
     Rl2(super::policy::run::Rl2Args),
+    /// Kernel and gradient-step speed of the policy network on random data.
+    Rl2Bench(super::policy::run::BenchArgs),
 }
 
 #[derive(Debug, clap::Args)]
@@ -183,6 +185,7 @@ pub fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
 pub fn dispatch(cmd: PumpCommand) -> Result<()> {
     match cmd {
         PumpCommand::Rl2(a) => super::policy::run::rl2_cmd(a),
+        PumpCommand::Rl2Bench(a) => super::policy::run::bench_cmd(a),
         PumpCommand::Build { s, out, threads } => build(&s, &out, threads),
         PumpCommand::Mlabels { s, out, threads } => mlabels_cmd(&s, &out, threads),
         PumpCommand::Runs {
