@@ -28,6 +28,27 @@ pub enum PumpCommand {
         #[arg(long, default_value_t = 7)]
         threads: usize,
     },
+    /// Online fits of every model (own histogram GBM, `gbm.rs`): `preds.bin`, `preds_placebo.bin`, `fits.csv` in `--out`.
+    Fit {
+        /// Build directory (decisions.bin, labels.bin).
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// Comma list of models (default: all of labels.bin).
+        #[arg(long)]
+        models: Option<String>,
+        #[arg(long, default_value_t = 7)]
+        threads: usize,
+        #[arg(long, default_value_t = 150)]
+        trees: usize,
+        /// Stop each model after this many fits (gate / smoke).
+        #[arg(long)]
+        max_fits: Option<usize>,
+        /// No PLACEBO twin.
+        #[arg(long)]
+        no_placebo: bool,
+    },
     /// Roguelike runs: B, A, LONG, SHORT, MOM, MR, RND, PLACEBO, HOLD.
     Runs {
         #[command(flatten)]
@@ -127,6 +148,30 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
 pub fn dispatch(cmd: PumpCommand) -> Result<()> {
     match cmd {
         PumpCommand::Build { s, out, threads } => build(&s, &out, threads),
+        PumpCommand::Fit {
+            dir,
+            out,
+            models,
+            threads,
+            trees,
+            max_fits,
+            no_placebo,
+        } => {
+            let models = models.map(|m| {
+                m.split(',')
+                    .filter_map(|x| x.trim().parse().ok())
+                    .collect::<Vec<usize>>()
+            });
+            super::fit::fit_cmd(&super::fit::FitArgs {
+                dir: &dir,
+                out: &out,
+                models,
+                threads,
+                trees,
+                max_fits: max_fits.unwrap_or(usize::MAX),
+                placebo: !no_placebo,
+            })
+        }
         PumpCommand::Runs {
             s,
             out,
