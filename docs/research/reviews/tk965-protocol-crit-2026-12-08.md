@@ -414,3 +414,16 @@ Critic: accepted — seed 965 VOID by the calib rule (10 rounds in a row), rerun
 2. Symmetric pairing: the guard applies to the PLACEBO seeds too, and a seed void in either arm (RL or PLACEBO) is dropped from BOTH for the RL − PLACEBO comparison and condition (1). Seed 965 PLACEBO is therefore listed but out of the verdict. Remaining: 4 seeds per arm.
 3. RND marginals: from the usage of the non-void RL seeds only.
 4. Report the void seed's full calib table and its $ marked VOID, after the verdict numbers.
+
+## Death = liquidation ruling (09.12)
+
+Critic ruling on death = liquidation (owner 09.12 «погоди но -300 это необъективно. давай смерть по ликвидации …»):
+(2) rl1b: STOP NOW, do not read any of its outputs (archive unread). The owner replaced the death rule; an obsolete arm read now = an extra trial and noise. Cores go to the new rule (rule 4). Same for v2: it runs under the new death only.
+(1) Amendment 12 (prereg, written before any output under the new rule; replaces the $300 / $100 death of PS-1251 §6 / PS-1258):
+- Margin mode = ISOLATED (as the design already works: the policy picks L and may add / remove isolated margin). Reason: with one symbol, cross makes leverage empty (the liquidation price depends on the wallet, not on L); in isolated, L sets the margin at risk and the liquidation distance — the owner's «плечи» lever — and the loss at a death is the margin the policy itself posted.
+- Wallet: $1,500 at each life start; isolated margin of the position = notional / L ≤ the available wallet; add / remove margin at decision points as locked.
+- DEATH = Binance liquidation of the position: isolated margin balance (posted margin + unrealised P&L at MARK) ≤ maintenance margin = notional × MMR − maintenance amount of the tier of the position's notional (FIGHTUSDT bracket table, source + date in the card). Checked on every mark update (as the engine's liquidation check now). Also death (bust): wallet + posted margin < the margin of the exchange minimum order at max L.
+- Loss at liquidation = the exact Binance rule for USDⓈ-M isolated (executor: quote the doc — whether the whole isolated margin is lost incl. the clearance fee, or the remainder after the clearance fee returns; the clearance-fee rate for FIGHTUSDT). Default if the doc gives «position closed at the bankruptcy price»: loss = the whole posted margin. No fill simulation for the liquidation itself (the exchange takes over); our resting orders on that position are cancelled.
+- After a death: a new life, wallet $1,500, flat (RVI reset as PS-1263: the death's $ loss in r, bootstrap from the fresh-life state). The $300 and $100 drawdown deaths are removed; the session drawdown is still reported.
+- Unchanged: everything else (actions, $5,000 bound, tiers, fills, RVI learner, seeds, nulls, verdict). Rule nulls ±$4,500 at L 3 (margin $1,500) die by the same liquidation rule.
+- Before the full run: calibration gate rerun on the 25k slice under the new death (PS-1262/1263 criteria, no $), because death losses become large and rare (up to the posted margin).
