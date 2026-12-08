@@ -222,3 +222,9 @@ Critic answer (already sent once): (i) valid, (ii) not. PLACEBO follows B's fram
 ## PLACEBO amendment (PS-1257, prereg, 08.12)
 
 Critic wrote Amendment 7 (amends PS-1251 §7, before any B / PLACEBO outcome). Found in code: PLACEBO chose frames from its own placebo shadow scores (`sc_pl`, `src/pump/cli.rs` dense nulls and reference variants) — against PS-1250 §5. Fix: frame at every life start = F*(t) on REAL scores; only the frame's model is swapped for its permuted twin. Placebo fit set S = image of real F*(t) over W ∪ {A}, not the union of B's lives: deaths fire between decision points (`fast.rs` `chooser.pick(te)`), so a PLACEBO life can start at a time no B life started at; S covers every possible pick, and it is known from shadow streams alone (before any B session). Asserts: PLACEBO picks ∈ S; B's union U ⊆ S; placebo file complete for S. Report |S|, |U|, models fitted, time saved.
+
+## Speed levers 2 / 3 / 4 (owner «с критиком все», 08.12)
+
+- 2 own Rust GBM: GO for the gate only (smoke slice, 3 models, Spearman ≥ 0.99 median / ≥ 0.97 min, MSE ratio ≤ 1.01, count assert). The running FIGHT fit is not stopped; FIGHT real and placebo both stay on LightGBM (B − PLACEBO = same engine). PASS → engine for EVAA / POWER (real + placebo), prereg amendment first.
+- 3 life memo: GO, exact. Key = (variant preds, exact life start ns incl. deaths between decisions, frame, pause); session outputs (Σ $, lives, first death, max_dd from global peak, eq_hourly) composed from stored life paths; RND memo only with per-(seed, decision) draws. Gate 0 mismatches: 1,214 starts B and A + 10k random dense starts for every variant.
+- 4 B runs before the last models: NO-GO for sessions on a partial model set (F* is argmax over all 128 candidates); GO for overlap of model-independent work (pass, labels, tables, shadow streams of final models, A dense) on idle cores, fit keeps CPU priority, srv RSS < 40G.
