@@ -160,19 +160,20 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
     }
     std::fs::write(dir.join("stream_hourly.csv"), s)?;
     let mut s = String::from(
-        "round,d,t_ns,new_points,generated,steps,f,loss,mean_q,mean_y,mean_abs_td,ms\n",
+        "round,d,t_ns,new_points,generated,steps,rho_hat,f_level,loss,mean_q,mean_y,mean_abs_td,ms\n",
     );
     for r in &o.rounds {
         let _ = writeln!(
             s,
-            "{},{},{},{},{},{},{:.5},{:.5},{:.5},{:.5},{:.5},{:.0}",
+            "{},{},{},{},{},{},{:.6},{:.5},{:.5},{:.5},{:.5},{:.5},{:.0}",
             r.round,
             r.d,
             r.t,
             r.new_points,
             r.generated,
             r.steps,
-            r.f,
+            r.rho_hat,
+            r.f_level,
             r.loss,
             r.mean_q,
             r.mean_y,
@@ -192,12 +193,24 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         }
     }
     std::fs::write(dir.join("usage.csv"), s)?;
-    let mut s = String::from("round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,f,rho,se_rho\n");
+    let mut s = String::from(
+        "round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,rho_hat,f_level,rho,se_rho\n",
+    );
     for c in &o.calib {
         let _ = writeln!(
             s,
-            "{},{},{:.5},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.6}",
-            c.round, c.n, c.mean_q, c.mean_adj, c.mean_g, c.bias, c.sd_g, c.f, c.rho, c.se_rho
+            "{},{},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.5},{:.6},{:.6}",
+            c.round,
+            c.n,
+            c.mean_q,
+            c.mean_adj,
+            c.mean_g,
+            c.bias,
+            c.sd_g,
+            c.rho_hat,
+            c.f_level,
+            c.rho,
+            c.se_rho
         );
     }
     std::fs::write(dir.join("calib.csv"), s)?;
@@ -413,9 +426,10 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     if !out.calib.is_empty() {
                         let g = calibration_gate(&out.calib);
                         eprintln!(
-                            "arm {name}: calibration gate: rounds {}, last half n {}; (1) bias {:.4} sd {:.4} |bias|/sd {:.3} {}; (2) range of mean Q {:.4} / sd {:.3} {}; (3) f {:.5} rho {:.5} se {:.5} z {:.2} (rounds within 2 se: {}/{}) {}; ALL {}",
+                            "arm {name}: calibration gate: rounds {}, last half n {}; (1) bias {:.4} sd {:.4} |bias|/sd {:.3} {}; (2) range of mean Q {:.4} / sd {:.3} {}; (3) rho_hat {:.6} rho {:.6} se {:.6} z {:.2} (rounds within 2 se: {}/{}) {}; (4) f_level max {:.4} mean {:.4} {}; ALL {}",
                             g.rounds, g.last_half_n, g.bias, g.sd, g.ratio, g.pass1, g.q_range, g.range_ratio, g.pass2,
-                            g.f_mean, g.rho, g.se, g.z, g.rounds_within_2se, g.rounds - g.rounds / 2, g.pass3, g.pass
+                            g.rho_hat, g.rho, g.se, g.z, g.rounds_within_2se, g.rounds - g.rounds / 2, g.pass3,
+                            g.f_level_max, g.f_level_mean, g.pass4, g.pass
                         );
                     }
                 });
@@ -490,7 +504,6 @@ pub fn bench_cmd(a: BenchArgs) -> Result<()> {
         .map(|i| std::array::from_fn(|d| ((i * 31 + d * 17) % DIMS[d]) as u8))
         .collect();
     let gret: Vec<f32> = (0..BATCH).map(|i| (i % 7) as f32 * 0.01).collect();
-    let term = vec![false; BATCH];
     let nstep = vec![32f32; BATCH];
     let b = Batch {
         x: &x,
@@ -498,8 +511,8 @@ pub fn bench_cmd(a: BenchArgs) -> Result<()> {
         acts: &acts,
         gret: &gret,
         nstep: &nstep,
-        term: &term,
-        f: 0.05,
+        rho: 0.0004,
+        f_level: 0.05,
     };
     let mut tm = [0f64; 6];
     for _ in 0..2 {

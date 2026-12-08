@@ -1174,89 +1174,142 @@ fn leverage_follows_the_exchange_brackets() {
     assert_eq!(BOUND_USD, 5_000.0);
 }
 
-#[test]
-fn rvi_target_subtracts_n_times_f_and_death_is_terminal() {
+/// The targets of a batch from `train_step` (read back from its buffers).
+fn targets(
+    net: &Net,
+    target: &Net,
+    x: &[f32],
+    x2: &[f32],
+    acts: &[[u8; N_DIM]],
+    gret: &[f32],
+    nstep: &[f32],
+    rho: f32,
+    f_level: f32,
+) -> Vec<f32> {
     use super::sweep::{train_step, Batch, StepBufs};
-    let mut rng = Rng(31);
-    let mut net = Net::new(&mut rng);
-    let target = net.clone();
+    let mut net = net.clone();
     let tab = net::HeadTab::new(&target.p);
     let mut adam = net::Adam::new();
-    let x = rand_vec(&mut rng, BATCH * N_IN);
-    let x2 = rand_vec(&mut rng, BATCH * N_IN);
-    let acts: Vec<[u8; N_DIM]> = (0..BATCH)
-        .map(|i| std::array::from_fn(|d| ((i * 3 + d) % DIMS[d]) as u8))
-        .collect();
-    let gret: Vec<f32> = (0..BATCH).map(|i| 0.05 * (i % 5) as f32).collect();
-    let nstep: Vec<f32> = (0..BATCH).map(|i| (1 + i % 9) as f32).collect();
-    let term: Vec<bool> = (0..BATCH).map(|i| i % 3 == 0).collect();
-    let f = 0.07f32;
     let b = Batch {
-        x: &x,
-        x2: &x2,
-        acts: &acts,
-        gret: &gret,
-        nstep: &nstep,
-        term: &term,
-        f,
+        x,
+        x2,
+        acts,
+        gret,
+        nstep,
+        rho,
+        f_level,
     };
     let mut bufs = StepBufs::default();
     let mut tm = [0f64; 6];
-    // the online net is the target net before the step: the closing-state value is the mean over the dimensions of the greedy
-    // Q_d
+    train_step(&mut net, target, &tab, &mut adam, &b, &mut bufs, &mut tm);
+    bufs.y.clone()
+}
+
+/// The mean greedy BDQ value of the target net on the rows `x`.
+fn mean_greedy_value(target: &Net, x: &[f32], m: usize) -> f32 {
+    let mut w = Work::default();
+    net::forward(&target.p, x, m, &mut w);
+    let mut s = 0f64;
+    for i in 0..m {
+        let o = &w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
+        s += net::q_mean_row(o, &net::greedy(o)) as f64;
+    }
+    (s / m as f64) as f32
+}
+
+#[test]
+fn average_reward_target_is_shift_invariant_and_a_death_resets() {
+    let mut rng = Rng(31);
+    let net = Net::new(&mut rng);
+    let target = net.clone();
+    let x = rand_vec(&mut rng, BATCH * N_IN);
+    let mut x2 = rand_vec(&mut rng, BATCH * N_IN);
+    // rows 3 mod 4 are deaths: their closing state is the fresh life (own state all zero), market inputs as at the death
+    for i in 0..BATCH {
+        if i % 4 == 3 {
+            x2[i * N_IN + N_MKT..(i + 1) * N_IN].fill(0.0);
+        }
+    }
+    let acts: Vec<[u8; N_DIM]> = (0..BATCH)
+        .map(|i| std::array::from_fn(|d| ((i * 3 + d) % DIMS[d]) as u8))
+        .collect();
+    let gret: Vec<f32> = (0..BATCH).map(|i| 0.05 * (i % 5) as f32 - 0.1).collect();
+    // n = 1, 7, 32 and (every fourth row) a death after 5 steps
+    let nstep: Vec<f32> = (0..BATCH)
+        .map(|i| match i % 4 {
+            0 => 1.0,
+            1 => 7.0,
+            2 => 32.0,
+            _ => 5.0,
+        })
+        .collect();
+    let rho = 0.0123f32;
+    let f_level = mean_greedy_value(&target, &x2, BATCH);
+    let y0 = targets(&net, &target, &x, &x2, &acts, &gret, &nstep, rho, f_level);
+    // the formula: y = Σ r − n·ρ̂ + mean_d Q_d^target(s', a*) − f_level, a* = the online net's arg-max
     let mut w = Work::default();
     net::forward(&target.p, &x2, BATCH, &mut w);
-    train_step(&mut net, &target, &tab, &mut adam, &b, &mut bufs, &mut tm);
     for i in 0..BATCH {
         let o = &w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
-        let boot = if term[i] {
-            0.0
-        } else {
-            net::q_mean_row(o, &net::greedy(o))
-        };
-        let want = gret[i] - nstep[i] * f + boot;
+        let want = gret[i] - nstep[i] * rho + net::q_mean_row(o, &net::greedy(o)) - f_level;
+        assert!((y0[i] - want).abs() < 1e-4, "row {i}: {} vs {want}", y0[i]);
+    }
+    // shifting all Q by c (the value column's bias) leaves every target unchanged: the level reference moves with it
+    for c in [3.0f32, -17.5, 400.0] {
+        let (mut net_c, mut target_c) = (net.clone(), target.clone());
+        net_c.p[net::OFF_BO + net::COL_V] += c;
+        target_c.p[net::OFF_BO + net::COL_V] += c;
+        let f_c = mean_greedy_value(&target_c, &x2, BATCH);
         assert!(
-            (bufs.y[i] - want).abs() < 1e-4,
-            "row {i}: y {} vs {want}",
-            bufs.y[i]
+            (f_c - (f_level + c)).abs() < 1e-3 * (1.0 + c.abs()),
+            "f moves with the shift"
         );
+        let y = targets(&net_c, &target_c, &x, &x2, &acts, &gret, &nstep, rho, f_c);
+        for i in 0..BATCH {
+            assert!(
+                (y[i] - y0[i]).abs() < 2e-3 * (1.0 + c.abs()),
+                "shift {c}, row {i} (n {}): {} vs {}",
+                nstep[i],
+                y[i],
+                y0[i]
+            );
+        }
     }
 }
 
 #[test]
-fn reference_f_is_the_mean_greedy_value_of_the_target_net() {
+fn reference_pair_is_the_rate_of_the_returns_and_the_mean_greedy_value() {
     let (m, dec) = market_for_sweep();
     let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
     let preds = synth(e.n(), 9);
     let mut arm = Arm::new(&e, &dec, &preds, &[], cfg("ref", true));
     let d = 150;
-    // one closed transition at point 5 only: every reference state is that state
+    // one closed transition at point 5 only (return 0.3 over 6 steps): every reference state is that state
     arm.p_off[5] = 0;
     arm.p_n[5] = 1;
     let mut sl = super::sweep::Slot::test_complete(d as u32 - 1);
+    sl.g = 0.3;
+    sl.n = 6;
     for (k, v) in sl.own.iter_mut().enumerate() {
         *v = 0.1 * k as f32 - 0.3;
     }
     arm.slots.push(sl);
-    let mut rng = Rng(1);
-    let f = arm.reference_f(d, &mut rng).expect("reference value");
+    let (rho, f_level) = arm.reference(d, &mut Rng(1)).expect("reference pair");
+    assert!((rho - 0.05).abs() < 1e-6, "ρ̂ = Σ returns / Σ steps: {rho}");
     let mut x = vec![0f32; N_IN];
     x[..N_MKT].copy_from_slice(&arm.mf[5 * N_MKT..6 * N_MKT]);
     x[N_MKT..].copy_from_slice(&sl.own);
-    let mut w = Work::default();
-    net::forward(&arm.target.p, &x, 1, &mut w);
-    let o = &w.o[..N_OUT_PAD];
-    let want = net::q_mean_row(o, &net::greedy(o));
-    assert!((f - want).abs() < 1e-4, "{f} vs {want}");
-    // nothing closed before the round: no reference value
+    let want = mean_greedy_value(&arm.target, &x, 1);
+    assert!((f_level - want).abs() < 1e-4, "{f_level} vs {want}");
+    // nothing closed before the round: no reference
     arm.slots[0].closed_d = d as u32;
-    assert!(arm.reference_f(d, &mut Rng(1)).is_none());
+    assert!(arm.reference(d, &mut Rng(1)).is_none());
 }
 
 #[test]
 fn calibration_gate_separates_a_calibrated_learner_from_a_drifting_one() {
     use super::sweep::{calibration_gate, CalRow};
-    let row = |round: usize, q: f64, adj: f64, g: f64, f: f64, rho: f64| {
+    let row = |round: usize, q: f64, adj: f64, g: f64, rho_hat: f64, f_level: f64| {
         let n = 1000.0;
         // returns spread with sd 0.5 around g; steps 32 each
         CalRow {
@@ -1267,8 +1320,9 @@ fn calibration_gate_separates_a_calibrated_learner_from_a_drifting_one() {
             mean_g: g,
             bias: adj - g,
             sd_g: 0.5,
-            f,
-            rho,
+            rho_hat,
+            f_level,
+            rho: 0.0,
             se_rho: 0.002,
             sums: [
                 n,
@@ -1281,20 +1335,27 @@ fn calibration_gate_separates_a_calibrated_learner_from_a_drifting_one() {
         }
     };
     let ok: Vec<CalRow> = (1..=20)
-        .map(|r| row(r, 0.02 * (r % 3) as f64, 0.01, 0.0, 0.0001, 0.0001))
+        .map(|r| row(r, 0.02 * (r % 3) as f64, 0.01, 0.0, 0.0001, 0.05))
         .collect();
     let g = calibration_gate(&ok);
-    assert!(g.pass1 && g.pass2 && g.pass3 && g.pass, "{g:?}");
+    assert!(g.pass1 && g.pass2 && g.pass3 && g.pass4 && g.pass, "{g:?}");
     let drift: Vec<CalRow> = (1..=20)
-        .map(|r| row(r, 0.5 * r as f64, 0.01, 0.0, 0.0003, 0.0003))
+        .map(|r| row(r, 0.5 * r as f64, 0.01, 0.0, 0.0001, 0.05))
         .collect();
     assert!(!calibration_gate(&drift).pass2);
     let biased: Vec<CalRow> = (1..=20)
-        .map(|r| row(r, 0.0, 0.5, 0.0, 0.0003, 0.0003))
+        .map(|r| row(r, 0.0, 0.5, 0.0, 0.0001, 0.05))
         .collect();
     assert!(!calibration_gate(&biased).pass1);
     let off: Vec<CalRow> = (1..=20)
-        .map(|r| row(r, 0.0, 0.0, 0.0, 0.05, 0.0003))
+        .map(|r| row(r, 0.0, 0.0, 0.0, 0.05, 0.05))
         .collect();
     assert!(!calibration_gate(&off).pass3);
+    let level: Vec<CalRow> = (1..=20)
+        .map(|r| row(r, 0.0, 0.0, 0.0, 0.0001, 3.0))
+        .collect();
+    assert!(
+        !calibration_gate(&level).pass4,
+        "a level of 3 sd is not pinned"
+    );
 }
