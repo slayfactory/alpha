@@ -2,7 +2,48 @@
 //!
 //! Not `book::Book`: that one follows Bybit's chain rule (`u = prev + 1`, restart at `u = 1`) and a 256-level sorted vector;
 //! Binance futures diffs chain by `pu = previous u`, the hourly snapshot carries ≈ 1,000 levels and a pump moves the price ×10,
-//! so levels live in a dense array indexed by tick (O(1) set, best price kept incrementally).
+//! so levels live in a dense array indexed by tick (O(1) set, best price kept incrementally). Two occupancy bitmaps (one bit
+//! per tick, set when the quantity is non-zero) let every scan skip the empty ticks 64 at a time; the scans visit the occupied
+//! ticks in the same order as the plain loops did, so every sum is bit-identical.
+
+/// Smallest set bit at or after `from` (< `n`).
+#[inline]
+fn next_set(occ: &[u64], from: usize, n: usize) -> Option<usize> {
+    if from >= n {
+        return None;
+    }
+    let mut w = from >> 6;
+    let mut bits = occ[w] & (!0u64 << (from & 63));
+    loop {
+        if bits != 0 {
+            let i = (w << 6) + bits.trailing_zeros() as usize;
+            return (i < n).then_some(i);
+        }
+        w += 1;
+        if w >= occ.len() {
+            return None;
+        }
+        bits = occ[w];
+    }
+}
+
+/// Largest set bit at or before `from` (< n).
+#[inline]
+fn prev_set(occ: &[u64], from: usize) -> Option<usize> {
+    let mut w = from >> 6;
+    let sh = from & 63;
+    let mut bits = occ[w] & (!0u64 >> (63 - sh));
+    loop {
+        if bits != 0 {
+            return Some((w << 6) + 63 - bits.leading_zeros() as usize);
+        }
+        if w == 0 {
+            return None;
+        }
+        w -= 1;
+        bits = occ[w];
+    }
+}
 
 /// Book state. Prices are ticks (`price_e8 / step_e8`), quantities `qty_e8`.
 #[derive(Debug, Clone)]
@@ -10,6 +51,8 @@ pub struct DenseBook {
     pub step_e8: i64,
     bid: Vec<i64>,
     ask: Vec<i64>,
+    bid_occ: Vec<u64>,
+    ask_occ: Vec<u64>,
     bb: i64,
     ba: i64,
     last_u: i64,
@@ -20,6 +63,8 @@ pub struct DenseBook {
     pub snaps: u64,
     pub crossed: u64,
     in_snap: bool,
+    /// Bumped by every message start and every row: equal versions = equal book (for memoised derived values).
+    pub version: u64,
 }
 
 impl DenseBook {
@@ -29,6 +74,8 @@ impl DenseBook {
             step_e8,
             bid: vec![0; n_levels],
             ask: vec![0; n_levels],
+            bid_occ: vec![0; n_levels / 64 + 1],
+            ask_occ: vec![0; n_levels / 64 + 1],
             bb: -1,
             ba: n_levels as i64,
             last_u: -1,
@@ -38,6 +85,7 @@ impl DenseBook {
             snaps: 0,
             crossed: 0,
             in_snap: false,
+            version: 0,
         }
     }
 
@@ -47,11 +95,14 @@ impl DenseBook {
 
     /// Start of a message (all rows with one `u`). A snapshot resets the book unless it repeats the state already held.
     pub fn begin(&mut self, is_snap: bool, u: i64, pu: i64) {
+        self.version += 1;
         self.in_snap = is_snap;
         if is_snap {
             if !(self.synced && self.last_u == u) {
                 self.bid.iter_mut().for_each(|q| *q = 0);
                 self.ask.iter_mut().for_each(|q| *q = 0);
+                self.bid_occ.iter_mut().for_each(|q| *q = 0);
+                self.ask_occ.iter_mut().for_each(|q| *q = 0);
                 self.snaps += 1;
             }
             self.synced = true;
@@ -69,30 +120,42 @@ impl DenseBook {
         if !self.synced || l < 0 || l >= self.n() {
             return 0;
         }
+        self.version += 1;
         let i = l as usize;
+        let (w, m) = (i >> 6, 1u64 << (i & 63));
         if bid_side {
             let old = self.bid[i];
             self.bid[i] = qty_e8;
+            if qty_e8 != 0 {
+                self.bid_occ[w] |= m;
+            } else {
+                self.bid_occ[w] &= !m;
+            }
             if !self.in_snap {
                 if qty_e8 > 0 && l > self.bb {
                     self.bb = l;
                 } else if qty_e8 == 0 && l == self.bb {
-                    while self.bb >= 0 && self.bid[self.bb as usize] == 0 {
-                        self.bb -= 1;
-                    }
+                    self.bb = match i.checked_sub(1) {
+                        Some(j) => prev_set(&self.bid_occ, j).map_or(-1, |x| x as i64),
+                        None => -1,
+                    };
                 }
             }
             old
         } else {
             let old = self.ask[i];
             self.ask[i] = qty_e8;
+            if qty_e8 != 0 {
+                self.ask_occ[w] |= m;
+            } else {
+                self.ask_occ[w] &= !m;
+            }
             if !self.in_snap {
                 if qty_e8 > 0 && l < self.ba {
                     self.ba = l;
                 } else if qty_e8 == 0 && l == self.ba {
-                    while self.ba < self.n() && self.ask[self.ba as usize] == 0 {
-                        self.ba += 1;
-                    }
+                    let n = self.n() as usize;
+                    self.ba = next_set(&self.ask_occ, i + 1, n).map_or(n as i64, |x| x as i64);
                 }
             }
             old
@@ -102,13 +165,9 @@ impl DenseBook {
     /// End of a message: after a snapshot the best levels are found from scratch; a crossed book is counted.
     pub fn end(&mut self) {
         if self.in_snap {
-            self.bb = (0..self.n())
-                .rev()
-                .find(|&l| self.bid[l as usize] > 0)
-                .unwrap_or(-1);
-            self.ba = (0..self.n())
-                .find(|&l| self.ask[l as usize] > 0)
-                .unwrap_or(self.n());
+            let n = self.n() as usize;
+            self.bb = prev_set(&self.bid_occ, n - 1).map_or(-1, |x| x as i64);
+            self.ba = next_set(&self.ask_occ, 0, n).map_or(n as i64, |x| x as i64);
             self.in_snap = false;
         }
         if self.bb >= 0 && self.ba < self.n() && self.bb >= self.ba {
@@ -144,13 +203,31 @@ impl DenseBook {
         }
     }
 
+    /// Occupied ticks of one side in tick order from `start` outward (ask side up, bid side down) with offset < `max_off`.
+    fn occupied(&self, ask_side: bool, start: i64, max_off: i64) -> Occupied<'_> {
+        Occupied {
+            occ: if ask_side {
+                &self.ask_occ
+            } else {
+                &self.bid_occ
+            },
+            up: ask_side,
+            start,
+            next: start,
+            n: self.n(),
+            max_off,
+        }
+    }
+
     /// VWAP (price e8) of a market order of `usd` notional: a buy walks the asks up, a sell the bids down. None if the book is too thin.
     pub fn walk(&self, buy: bool, usd: f64) -> Option<f64> {
         let mut left = usd;
         let (mut cost_px_q, mut q_sum) = (0.0f64, 0.0f64);
-        let mut l = if buy { self.ba } else { self.bb };
-        let mut steps = 0;
-        while left > 1e-9 && l >= 0 && l < self.n() && steps < 200_000 {
+        let start = if buy { self.ba } else { self.bb };
+        for l in self.occupied(buy, start, 200_000) {
+            if left <= 1e-9 {
+                break;
+            }
             let q = if buy {
                 self.ask[l as usize]
             } else {
@@ -165,8 +242,6 @@ impl DenseBook {
                 q_sum += q_take;
                 left -= take;
             }
-            l += if buy { 1 } else { -1 };
-            steps += 1;
         }
         if left > 1e-9 || q_sum <= 0.0 {
             return None;
@@ -179,9 +254,11 @@ impl DenseBook {
     pub fn ladder(&self, ask_side: bool, usd: f64, out: &mut Vec<[f32; 2]>) -> usize {
         let mut cum = 0.0f64;
         let mut k = 0;
-        let mut l = if ask_side { self.ba } else { self.bb };
-        let mut steps = 0;
-        while cum < usd && l >= 0 && l < self.n() && steps < 1_000_000 {
+        let start = if ask_side { self.ba } else { self.bb };
+        for l in self.occupied(ask_side, start, 1_000_000) {
+            if cum >= usd {
+                break;
+            }
             let q = if ask_side {
                 self.ask[l as usize]
             } else {
@@ -193,8 +270,6 @@ impl DenseBook {
                 out.push([px as f32, cum as f32]);
                 k += 1;
             }
-            l += if ask_side { 1 } else { -1 };
-            steps += 1;
         }
         k
     }
@@ -205,8 +280,11 @@ impl DenseBook {
         let lo = ((mid * (1.0 - frac)) / self.step_e8 as f64).ceil() as i64;
         let hi = ((mid * (1.0 + frac)) / self.step_e8 as f64).floor() as i64;
         let mut d = Depth::default();
-        let mut l = self.bb;
-        while l >= lo.max(0) {
+        let lo = lo.max(0);
+        for l in self.occupied(false, self.bb, i64::MAX) {
+            if l < lo {
+                break;
+            }
             let q = self.bid[l as usize];
             if q > 0 {
                 let usd = (l * self.step_e8) as f64 * 1e-8 * q as f64 * 1e-8;
@@ -216,10 +294,12 @@ impl DenseBook {
                     d.bid_wall_e8 = l * self.step_e8;
                 }
             }
-            l -= 1;
         }
-        let mut l = self.ba;
-        while l <= hi.min(self.n() - 1) {
+        let hi = hi.min(self.n() - 1);
+        for l in self.occupied(true, self.ba, i64::MAX) {
+            if l > hi {
+                break;
+            }
             let q = self.ask[l as usize];
             if q > 0 {
                 let usd = (l * self.step_e8) as f64 * 1e-8 * q as f64 * 1e-8;
@@ -229,9 +309,63 @@ impl DenseBook {
                     d.ask_wall_e8 = l * self.step_e8;
                 }
             }
-            l += 1;
         }
         d
+    }
+
+    /// Median of the non-zero level notionals ($) of both sides with tick in [lo, hi]; 0 when none.
+    pub fn level_median(&self, lo: i64, hi: i64, scratch: &mut Vec<f64>) -> f64 {
+        scratch.clear();
+        let lo = lo.max(0);
+        let hi = hi.min(self.n() - 1);
+        if lo > hi {
+            return 0.0;
+        }
+        for (occ, qs) in [(&self.bid_occ, &self.bid), (&self.ask_occ, &self.ask)] {
+            let mut l = lo as usize;
+            while let Some(i) = next_set(occ, l, hi as usize + 1) {
+                let q = qs[i];
+                if q > 0 {
+                    scratch.push((i as i64 * self.step_e8) as f64 * 1e-8 * q as f64 * 1e-8);
+                }
+                l = i + 1;
+            }
+        }
+        if scratch.is_empty() {
+            return 0.0;
+        }
+        let k = scratch.len() / 2;
+        *scratch.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1
+    }
+}
+
+/// Iterator over the occupied ticks of one side, outward from `start`, with |tick - start| < `max_off`.
+struct Occupied<'a> {
+    occ: &'a [u64],
+    up: bool,
+    start: i64,
+    next: i64,
+    n: i64,
+    max_off: i64,
+}
+
+impl Iterator for Occupied<'_> {
+    type Item = i64;
+    #[inline]
+    fn next(&mut self) -> Option<i64> {
+        if self.next < 0 || self.next >= self.n {
+            return None;
+        }
+        let l = if self.up {
+            next_set(self.occ, self.next as usize, self.n as usize)? as i64
+        } else {
+            prev_set(self.occ, self.next as usize)? as i64
+        };
+        if (l - self.start).abs() >= self.max_off {
+            return None;
+        }
+        self.next = if self.up { l + 1 } else { l - 1 };
+        Some(l)
     }
 }
 
