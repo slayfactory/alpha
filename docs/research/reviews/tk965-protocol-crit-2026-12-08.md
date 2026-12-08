@@ -1,0 +1,62 @@
+# TK-965 protocol critic — PS-1247 + PS-1250 (amend1) + final design (coordinator 08.12) — 2026-12-08
+
+Critic «крит · TK-965 · pump-snowflake · v1». Reviewed: `kb/task/TK-965/protocol.md` (PS-1247), `kb/task/TK-965/amend1.md` (PS-1250), the coordinator's final design (`thread-storage/thr_ty6ae9r46y/tk965-final-design.md`: event-driven decisions + 60 s heartbeat, action menu, shared models, Rust engine), code `tools/pump/{scan,pick,dl.sh,tk965_prep.py}` at `89a94692e`. Amendment 2 text was not yet on the branch at review time: the fixes below are the conditions it must contain.
+
+**Verdict: PASS with fixes.** The core is forward-honest: rolling forward selection (no build / test split) cannot use future outcomes if F1–F6 hold, and the label rule «usable only if exit fill < t» is right. But three items rig the verdict (P1 placebo, P2 drift, P3 death scale) and two are leak holes in the new design (F1 first-touch index, F3 frame scoring on dead runs). Fix all P/F items in amendment 2 before any model run.
+
+## Measured facts used (Binance 1m klines + srv raw, 08.12)
+
+| what | number |
+|---|---|
+| W price 28.11 22:00 → 03.12 08:00 | 0.002962 → 0.027254; max 1h high 0.029888 at 02.12 08:00 |
+| PS-1247 build half / test half | +401 % (σ1m 160 bps) / +84 % (σ1m 106 bps) |
+| amend1 «dump» phase 02.12 14:00 → W end | 0.022398 → 0.027254 = **+21.7 %** (a rebound, not a dump); W end is −8.8 % from the max |
+| rolling-60 σ1m, bps, p5 / 25 / 50 / 75 / 95 | 11 / 75 / 103 / 146 / 259 |
+| SL distance at k_sl 1, H 15 (median σ) | ≈ 400 bps ≈ **$60 per stop** on $1,500; at σ p95 ≈ 1,000 bps ≈ $150 |
+| funding | 4 h interval, 0.5 … 31 bps per interval in W |
+| metrics.csv `create_time` | 5-min grid with gaps (00:10 missing on 30.11) |
+| bookDepth `timestamp` | second resolution, ±1…5 % cumulative depth/notional; −5 % notional ≈ $224k (30.11 00:00) |
+
+## 1. Leaks
+
+- **OK (keep):** PS-1247 §5 assert «label usable at t only if exit fill < t»; `tk965_prep.py:131-175` features from bars < t with `src_max_ms < t_ms` assert (`:371`); metrics row only if `create_time ≤ t − 5 min` (covers both start-of-period and end-of-period semantics of `create_time`); bookDepth snapshot `ts < t`; funding `fundingTime < t`; σ for barriers = rv60 of bars < t. Amend1 §4 «shadow trades with exit fill < τ_k» is strictly forward.
+- **F1 — first-touch index (final design §5) is a future-data structure.** It is legitimate only inside the fill engine. Rule to write: (a) only the order simulator queries it, with a query time q, and the answer is ≥ q (assert); (b) the answer changes run state only when the replay clock reaches that time — no decision, feature, event, frame score or label-availability check may read it; (c) unit test: a decision at t gives the same output when every tick ≥ t is replaced by noise.
+- **F2 — labels of multi-leg templates.** «Exit fill < t» must mean the LAST fill of the template (partial take 1 filled but runner trailing → label not usable). Split entries (2–3 on pullbacks): the unfilled-leg cancel rule (time / price) fixed in the amendment; template outcome = all legs. Assert in code, unit test with a template whose last leg closes after t.
+- **F3 — frame «re-chosen on every death from runs that ended < t» is survivorship-biased.** Only dead runs have ended before W end, so frames that kill runs are over-represented and safe frames are under-scored. Score frames on closed trades < t of each candidate's shadow stream (PS-1250 §4 rule), or on all runs truncated at t using closed trades only. The frame re-choice TIME may stay «at each death» (roguelike), the SCORE may not use only ended runs.
+- **F4 — event thresholds and «swing end».** Every event threshold = a number or a causal rolling quantile (< t) written in the amendment; no quantiles of the full W, no tuning on labels or P&L (counting events for a sanity check without outcomes is allowed, stated in §Deviations). «Swing end» = zigzag reversal confirmed at the tick that confirms it (fixed %), never the extreme's time. «Near stop / take» = a fixed distance from the live order, causal.
+- **F5 — hindsight anchors in features.** `t_since_w0`, `dist_lo`, `dist_hi`, `t_since_hi` (`tk965_prep.py:157-169`) are anchored at W start = the ex-post pump low found by the scan; «new running high / low» events inherit it. Replace by rolling 24 h windows (causal, transferable to another pump — the owner's frame idea requires it).
+- **F6 — shared models.** Fit at refit time T_r on rows whose label exit fill < T_r (assert); K and min batch fixed now; PLACEBO permutes labels only inside the set available at T_r. Book data: use exchange event time; Binance liquidation stream pushes at most one liquidation per symbol per 1 s (snapshot) — say so, clusters are undercounted.
+
+## 2. Selection bias of the menu
+
+- Forward re-selection is ONE procedure: B's prequential P&L is not inflated by the number of candidates (each pick uses only outcomes < t). Trial count for the verdict = evaluated procedures (B, A, C, MOM, MR, RND, PLACEBO + those added below) — correct in PS-1250 §9; state N candidates (menu × frame grid) as a number in the amendment.
+- **S1 — the score.** Σ $ of closed trades (PS-1250 §4) on a +820 % window picks the largest long exposure (3 positions, size by confidence, add-on-confirmation) = drift, not skill. Score = $ per exposure-hour (or per R), minimum 20 closed trades, tie rule as in PS-1250. Fixed now.
+- **S2 — candidate count vs noise.** With ~1,944 × 144 candidates and few closed trades early, the argmax is noise; restrict the menu × grid to ≤ 64–128 candidates drawn with a fixed seed (as PS-1247), and report the B rank among all candidates' forward streams (report only) = frame value.
+- **S3 — skill vs this pump's drift** (the main false+): add **LONG-ALWAYS** and **SHORT-ALWAYS** (same menu and frame schedule as B, only the side fixed) and make RND **side- and hour-matched** (B's long share and trades per hour). Verdict condition (3) becomes: B mean session $ > RND p95 AND > LONG-ALWAYS AND > MOM AND > MR. Report B's long and short sides separately.
+- **S4 — transfer.** One pump cannot test «the frame carries to other pumps». Pre-register now EVAAUSDT (67 h, ×17.2) as the transfer arm: the last FIGHT frame carried as the start frame, then the same forward procedure; run right after FIGHT on any outcome (not only «unclear»). A FIGHT «works» is labelled «one pump, design chosen seeing its chart» until EVAA.
+
+## 3. Fill realism
+
+- Taker on both sides, first opposite-aggressor trade ≥ +200 ms, + 2 bps, gaps at the real worse price, fee 3.15 bps / side (п. 12) — conservative, OK. Costs ≈ 10 bps + spread vs barriers ≈ 400 bps: costs do not decide this test.
+- **R1 — funding not charged.** Charge / credit funding for every position open at a fundingTime (measured up to 31 bps per 4 h).
+- **R2 — size vs margin.** «Up to 3 positions» = $4,500 notional on $500 margin = ×9: liquidation ≈ −10 % adverse, and W has 71 legs ≥ 10 %. Either model liquidation explicitly (isolated margin per position, maintenance margin) or each position carries its own $500 margin and death is per account; fix in the amendment.
+- **R3 — fills from L2 now.** With full L2 available, entries / exits walk the book at fill time for the full notional ($1,500, ×3 when stacked) instead of the first aggTrade price (one aggTrade may be < $1,500). Resting take = limit: fill only when a trade prints strictly through the level, maker fee 1.26 bps — or keep taker; one choice, fixed now. Trailing / stop = stop-market on last price.
+
+## 4. Verdict rule — rigged items
+
+- **P1 — PLACEBO condition (4) is rigged against B.** Labels permuted in time keep their mean → the placebo model learns the drift and trades it; on a +820 % window its gross per-trade mean will not cover 0, so «works» becomes impossible whatever B does. Replace with: B − PLACEBO paired mean session $ by start point, 90 % block bootstrap (4-h blocks) lower bound > 0. PLACEBO ≈ LONG-ALWAYS is the expected leak-free result (report). Also «per-trade CI» is a t-statistic over trades (forbidden, `alpha-research`): blocks only.
+- **P2 — «phases» are mislabelled** (dump = +21.7 %). Phase condition (6) is fine as «2 of 3 time thirds»; rename to rise / top / rebound or use 3 equal time thirds, fixed now.
+- **P3 — death scale.** Death −$100 from peak ≈ 1.7 median stops, < 1 stop at σ p95 (and < 1 stop for any stacked position). Runs die at the first or second stop → «time alive» and «share positive» measure the first trade, not a session. Death = fixed in stops: −5 × the run's SL $ at entry (or −$300 = 60 % margin), fixed now; report the $100 variant as a secondary line.
+- **P4 — runs.** Runs to W end have unequal length: report $ per hour alive next to session $; runs with 0 trades counted separately from non-positive runs.
+- Conditions (1), (2), (5) — achievable and not rigged.
+
+## 5. Default false− risks
+
+- **N1 — θ in bps** (PS-1247: 0 / 10 / 25 bps) vs labels ±400–1,000 bps: the model never abstains. Entry threshold in R units or as a rolling quantile of the model's own past predictions (all / top 50 % / top 20 %).
+- N2 — the 20 bps barrier floor binds only at σ1m < ~10 bps (p5): harmless.
+- N3 — L2 regression on net $ with ±1,000 bps tails: use clipped (±3 R) or rank targets as a fixed choice; 150 trees / 15 leaves / min_child 40 on overlapping labels is acceptable while refits are on hundreds+ rows; first refit only after K ≥ 200 closed labels.
+- N4 — the decision-event rate: an L2 «depth imbalance shift» can fire many times per second; give each event type a min spacing (e.g. ≥ 1 s) fixed now, otherwise labels are near-duplicates and models see one effective sample per burst.
+
+## Fix list for amendment 2 (all before any model run)
+
+F1 first-touch index only in the fill engine + noise-after-t test · F2 multi-leg label = last fill < t + cancel rule · F3 frame score on closed shadow trades < t, not on dead runs · F4 event thresholds numeric/causal, swing end = confirmation tick · F5 rolling-24 h anchors instead of W start · F6 refit assert + placebo inside T_r set · S1 score per exposure-hour, ≥ 20 trades · S2 ≤ 128 candidates by seed + B rank report · S3 LONG-ALWAYS / SHORT-ALWAYS + side/hour-matched RND in condition (3) · S4 EVAA transfer arm pre-registered, run on any outcome · R1 funding · R2 margin / liquidation for stacked positions · R3 L2 book-walk fills + one take rule · P1 placebo → paired B − PLACEBO, block CI · P2 phase names · P3 death in stops · P4 $/h alive, zero-trade runs · N1 θ in R / quantile · N3 target clip, first refit K ≥ 200 · N4 event min spacing.
