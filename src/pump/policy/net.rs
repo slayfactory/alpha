@@ -2,7 +2,7 @@
 //! dimension + a state value V; Q(s, a) = V(s) + Σ_dims (A_dim(s, a_dim) − mean_k A_dim(s, k)). Batched forward / backward on
 //! the GEMM kernels, Adam. The output row is [advantages of dim 0 | dim 1 | … | V | padding to a multiple of 16].
 
-#![allow(clippy::needless_range_loop)]
+#![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
 
 use super::gemm::{gemm_nn, gemm_tn};
 use super::{DIMS, HID, N_ADV, N_DIM, N_IN, N_MKT, N_OUT_PAD, N_OWN};

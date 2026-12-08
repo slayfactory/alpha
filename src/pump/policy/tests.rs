@@ -2,6 +2,8 @@
 //! queue limits, trailing stop / take, liquidation on mark, death and restart, funding, fills beyond the ladder), the stretch
 //! monoid, noise-after-t, merged == unmerged, the transition-closing guard.
 
+#![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
+
 use super::env::*;
 use super::gemm::{gemm_nn, gemm_tn};
 use super::net::{self, Net, Work, N_PARAM};
@@ -416,7 +418,7 @@ fn death_closes_and_a_new_life_starts_flat() {
     let entry = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
     // the drawdown crossed on a mark: loss at the close is ≥ $300 − fee noise
     let loss: f64 = log.v.iter().map(|f| f.pnl as f64).sum();
-    assert!(loss <= -295.0 && loss >= -330.0, "life loss {loss}");
+    assert!((-330.0..=-295.0).contains(&loss), "life loss {loss}");
     assert!(d.t > entry.t);
     assert!(s.seg.first_death == d.t);
 }
@@ -492,6 +494,103 @@ fn market_beyond_the_ladder_consumes_prints_once() {
         .map(|i| m.tr_usd[i])
         .sum();
     assert!(used <= avail + 1e-6);
+}
+
+#[test]
+fn an_exit_that_arrives_after_the_decision_time_stays_in_flight_during_the_observation() {
+    let mut b = B::new();
+    b.grid(40, 100.0, |_| 0);
+    // a print 2 ms before the decision at T0 + 30 s breaks the fixed stop; the market order would arrive 2 ms after it
+    let tt = T0 + 30 * NS_S - 2_000_000;
+    b.trades.push((tt, px_of(-300), false, 100.0));
+    b.ladders.push((tt, px_of(-300)));
+    let dec_ts = [T0 + 2 * NS_S, T0 + 30 * NS_S];
+    let (m, dec) = b.build(&dec_ts, 0.01);
+    let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
+    let mut s = Sess::flat();
+    let mut log = VecLog::default();
+    let stop = Ord2::New(0.1, false);
+    drive(
+        &mut s,
+        &e,
+        &[Some(act(IDX_1_64, Exec::Market, 1, stop, Ord2::None))],
+        &mut log,
+    );
+    assert!(s.qty > 0.0 && s.stop.on);
+    s.scan(&e, &e.win_a(1), &mut log);
+    assert!(
+        s.qty > 0.0,
+        "still open at the observation: the exit has not arrived"
+    );
+    assert_eq!(s.pend_t, tt + LAT_NS);
+    let eq_before = s.seg.d_eq;
+    s.checkpoint(&e, 1, &mut log);
+    assert_eq!(
+        s.seg.d_eq, eq_before,
+        "the in-flight exit does not touch the state the policy sees"
+    );
+    s.run_pending(&e, &mut log);
+    assert_eq!(s.qty, 0.0);
+    let f = log.v.iter().find(|f| f.kind == K_STOP).expect("stop fill");
+    assert_eq!(f.t, tt + LAT_NS);
+}
+
+#[test]
+fn keep_leaves_the_resting_orders_and_their_trailing_best_alone() {
+    let mut b = B::new();
+    b.grid(30, 100.0, |s| 20 * s);
+    let dec_ts = [T0 + 2 * NS_S, T0 + 12 * NS_S, T0 + 25 * NS_S];
+    let (m, dec) = b.build(&dec_ts, 0.01);
+    let e = Env::new(&m, &dec, T0 + 29 * NS_S, TICK);
+    let mut s = Sess::flat();
+    let mut log = VecLog::default();
+    let a0 = act(IDX_1_64, Exec::Market, 1, Ord2::New(1.0, true), Ord2::None);
+    drive(&mut s, &e, &[Some(a0)], &mut log);
+    let stop0 = s.stop;
+    s.scan(&e, &e.win_a(1), &mut log);
+    assert!(
+        s.stop.best > stop0.best && s.stop.px > stop0.px,
+        "the trailing stop followed the price"
+    );
+    let moved = s.stop;
+    s.checkpoint(&e, 1, &mut log);
+    s.scan(&e, &e.win_b(1), &mut log);
+    // keep everything: same exposure (no order), keep the stop, keep the (absent) take
+    let keep = act(IDX_1_64, Exec::Keep, 1, Ord2::Keep, Ord2::Keep);
+    s.act(&e, 1, &keep, &mut log);
+    assert_eq!(s.stop.px, moved.px);
+    assert_eq!(s.stop.best, moved.best);
+    // a new stop replaces it (and starts from p0 again)
+    s.act(
+        &e,
+        1,
+        &act(IDX_1_64, Exec::Keep, 1, Ord2::New(1.0, true), Ord2::None),
+        &mut log,
+    );
+    assert_eq!(s.stop.best, e.pts[1].p0);
+}
+
+#[test]
+fn keyed_rnd_draws_from_the_hour_marginal() {
+    use rules::{rule_action, Marginals, Rule};
+    // hour 0: every dimension always uses option 2 except exposure, which always uses the last option
+    let mut usage: Vec<[Vec<u64>; N_DIM]> = vec![std::array::from_fn(|d| vec![0u64; DIMS[d]])];
+    for d in 0..N_DIM {
+        let k = if d == 0 { DIMS[0] - 1 } else { 2 };
+        usage[0][d][k] = 10;
+    }
+    let marg = Marginals::from_usage(&usage);
+    for d in 0..200 {
+        let a = rule_action(Rule::Rnd(7), d, 0.0, &[0.0; N_PRED], 0.01, 0, Some(&marg));
+        assert_eq!(a.target_usd, EXPO_GRID[20] * BOUND_USD);
+        assert_eq!(a.exec, Exec::Limit(DELTA_GRID[1]));
+        assert_eq!(a.lev, LEV_GRID[2]);
+    }
+    // keyed: the same (seed, point) gives the same draw, another seed another one
+    let u1 = rules::keyed_unif(1, 5, 3);
+    assert_eq!(u1, rules::keyed_unif(1, 5, 3));
+    assert_ne!(u1, rules::keyed_unif(2, 5, 3));
+    assert_ne!(u1, rules::keyed_unif(1, 6, 3));
 }
 
 #[test]
@@ -891,9 +990,6 @@ fn flat_before_the_first_round_and_rules_run() {
         out.stream.iter().all(|f| f.t >= t_round),
         "a fill before the first round"
     );
-    assert!(out.starts[..out.rounds[0].d]
-        .iter()
-        .all(|s| s.fills == 0 || s.d_eq != 0.0 || true));
     // a rule arm: LONG with merging equals LONG without
     let mut r1 = cfg("long", true);
     r1.rule = Some(rules::Rule::Long);

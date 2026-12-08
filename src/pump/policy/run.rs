@@ -1,6 +1,8 @@
 //! `alpha pump rl2`: arms (RL seeds on real / placebo predictions, rules, keyed RND) over every decision point, run in parallel
 //! (one thread per arm), their outputs under `--out/<arm>/`.
 
+#![allow(clippy::needless_range_loop)]
+
 use super::env::{Env, KIND_NAMES};
 use super::rules::{keyed_unif, Marginals, Rule};
 use super::sweep::{kind_header, run_arm, ArmCfg, ArmOut, TM_NAMES};

@@ -1,6 +1,8 @@
 //! State-free null and baseline policies (amendment 8 §6): the action at a decision point depends on the point only, never on
 //! the session's own state. They run on the same engine and the same dense starts as the learned policy.
 
+#![allow(clippy::needless_range_loop)]
+
 use super::{
     Act, Exec, Ord2, DIMS, EXPO_GRID, FLAT_ACT, HOLD_USD, N_DIM, N_PRED, RULE_CAP_USD, RULE_LEV,
 };
