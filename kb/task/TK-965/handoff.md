@@ -12,7 +12,7 @@
 - In-process subagents (lost on /clear — their worktree branches remain; find them with `git worktree list` / `git branch -a | grep worktree`):
   1. fast runs engine (≤ 100 µs/run, dense starts) — NOTE: nulls (RND 200 seeds / PLACEBO / LONG / SHORT / MOM / MR / HOLD) must ALSO run from every decision point (critic, checklist item 1) — its brief said 1,214; fix after merge.
   2. pass cache + pass ≤ 1 µs/event (byte-identical outputs on the smoke slice).
-  3. RL dense — told to STOP (owner pause); do not merge RL WIP.
+  3. RL dense — STOPPED (owner pause): branch worktree-agent-aed051acec5d2d576, WIP 0b207e24d (only a golden-fingerprint test in tests.rs); do not merge.
 - tk965-rla stopped.
 
 ## Next
