@@ -435,3 +435,296 @@ fn replay_subsample_matches_the_python_fit_subsample() {
     let kept: Vec<usize> = (0..40).filter(|&d| super::rl::keep_old(d)).collect();
     assert_eq!(kept, vec![0, 4, 6, 7, 12, 13, 27, 34, 38]);
 }
+
+// ---- pass cache and pipelined pass (TK-965 speed-up) ----
+
+fn bits32(v: &[f32]) -> Vec<u32> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
+fn bits64(v: &[f64]) -> Vec<u64> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
+/// Every field of the market, the decisions and the counters equal (floats bit for bit).
+fn assert_pass_eq(a: &Pass, b: &Pass) {
+    let (m, n) = (&a.mk, &b.mk);
+    assert_eq!(m.tr_ts, n.tr_ts);
+    assert_eq!(m.tr_px, n.tr_px);
+    assert_eq!(m.tr_buy, n.tr_buy);
+    assert_eq!(bits64(&m.tr_usd), bits64(&n.tr_usd));
+    assert_eq!(bits64(&m.cum_usd), bits64(&n.cum_usd));
+    assert_eq!(bits64(&m.cum_buy), bits64(&n.cum_buy));
+    assert_eq!(m.b_ts, n.b_ts);
+    assert_eq!(m.b_lad, n.b_lad);
+    assert_eq!(m.lad_start, n.lad_start);
+    assert_eq!(m.lad_na, n.lad_na);
+    assert_eq!(m.lad, n.lad);
+    assert_eq!(m.mk_ts, n.mk_ts);
+    assert_eq!(m.mk_px, n.mk_px);
+    assert_eq!(m.msec_hi, n.msec_hi);
+    assert_eq!(m.msec_lo, n.msec_lo);
+    assert_eq!(m.mst_hi, n.mst_hi);
+    assert_eq!(m.mst_lo, n.mst_lo);
+    assert_eq!(m.g0, n.g0);
+    assert_eq!(bits32(&m.g_depth1), bits32(&n.g_depth1));
+    assert_eq!(bits64(&m.g_depth_cum), bits64(&n.g_depth_cum));
+    assert_eq!(m.funding.len(), n.funding.len());
+    for (x, y) in m.funding.iter().zip(&n.funding) {
+        assert_eq!((x.0, x.1.to_bits()), (y.0, y.1.to_bits()));
+    }
+    assert_eq!(m.sec0, n.sec0);
+    assert_eq!(m.sec_first, n.sec_first);
+    assert_eq!(m.sec_hi, n.sec_hi);
+    assert_eq!(m.sec_lo, n.sec_lo);
+    assert_eq!(m.st_hi, n.st_hi);
+    assert_eq!(m.st_lo, n.st_lo);
+    assert_eq!(a.dec.t, b.dec.t);
+    assert_eq!(a.dec.etype, b.dec.etype);
+    assert_eq!(bits32(&a.dec.feat), bits32(&b.dec.feat));
+    assert_eq!(bits32(&a.dec.sigma5), bits32(&b.dec.sigma5));
+    assert_eq!(a.dec.event_counts, b.dec.event_counts);
+    assert_eq!(a.late, b.late);
+    assert_eq!(a.top_check, b.top_check);
+    for k in 0..3 {
+        assert_eq!(bits64(&a.fill_bias[k]), bits64(&b.fill_bias[k]));
+    }
+    assert_eq!(a.fill_bias_skip, b.fill_bias_skip);
+    assert_eq!(a.bad_trades, b.bad_trades);
+    assert_eq!(
+        (a.book.breaks, a.book.crossed, a.book.snaps),
+        (b.book.breaks, b.book.crossed, b.book.snaps)
+    );
+}
+
+fn tmp_dir(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("tk965-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("tmp dir");
+    d
+}
+
+fn write_evc(path: &std::path::Path, h: &Hour) {
+    let mut raw = b"EVC1".to_vec();
+    raw.extend_from_slice(&(h.len() as u64).to_le_bytes());
+    for c in [
+        &h.ts, &h.ex, &h.kind, &h.side, &h.px, &h.qty, &h.u, &h.pu, &h.aux, &h.aux2,
+    ] {
+        for x in c {
+            raw.extend_from_slice(&x.to_le_bytes());
+        }
+    }
+    std::fs::write(path, zstd::encode_all(&raw[..], 1).expect("zstd")).expect("write");
+}
+
+fn rows(h: &Hour, r: std::ops::Range<usize>) -> Hour {
+    let mut o = Hour::default();
+    o.ts.extend_from_slice(&h.ts[r.clone()]);
+    o.ex.extend_from_slice(&h.ex[r.clone()]);
+    o.kind.extend_from_slice(&h.kind[r.clone()]);
+    o.side.extend_from_slice(&h.side[r.clone()]);
+    o.px.extend_from_slice(&h.px[r.clone()]);
+    o.qty.extend_from_slice(&h.qty[r.clone()]);
+    o.u.extend_from_slice(&h.u[r.clone()]);
+    o.pu.extend_from_slice(&h.pu[r.clone()]);
+    o.aux.extend_from_slice(&h.aux[r.clone()]);
+    o.aux2.extend_from_slice(&h.aux2[r]);
+    o
+}
+
+fn cfg_for(t0: i64) -> Cfg {
+    Cfg {
+        w0_ns: t0 + 10 * NS_MIN,
+        w1_ns: t0 + 10_000 * NS_MIN,
+        step_e8: STEP,
+        n_levels: NLV,
+    }
+}
+
+#[test]
+fn pass_cache_roundtrip_is_bit_identical() {
+    let p = pass_of(market(11, 40_000, i64::MAX, 0));
+    assert!(p.dec.t.len() > 50 && !p.mk.lad_na.is_empty());
+    let dir = tmp_dir("cache");
+    let path = dir.join("pass.bin");
+    super::cache::save(&path, "key-a", &p).expect("save");
+    let t0 = p.mk.tr_ts[0];
+    // a different key (or a missing file) means recompute
+    assert!(super::cache::load(&path, "key-b", cfg_for(t0))
+        .expect("load")
+        .is_none());
+    assert!(
+        super::cache::load(&dir.join("none.bin"), "key-a", cfg_for(t0))
+            .expect("load")
+            .is_none()
+    );
+    let q = super::cache::load(&path, "key-a", cfg_for(t0))
+        .expect("load")
+        .expect("hit");
+    assert_pass_eq(&p, &q);
+    // labels from the loaded pass equal the labels of the computed one
+    let tps = templates();
+    for d in (0..p.dec.t.len()).step_by(7) {
+        for k in (0..tps.len()).step_by(11) {
+            for s in [1, -1] {
+                let sg = p.dec.sigma5[d] as f64;
+                let a = simulate(&p.mk, p.dec.t[d], s, sg, &tps[k], UNIT_USD);
+                let b = simulate(&q.mk, q.dec.t[d], s, sg, &tps[k], UNIT_USD);
+                assert_eq!(
+                    format!("{a:?}"),
+                    format!("{b:?}"),
+                    "decision {d} template {k}"
+                );
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn pipelined_run_dir_matches_the_serial_pass() {
+    // three files; the tail of the first two arrives in the next file (later receive time, earlier exchange time than
+    // the rows held back), so the held-back rows are merged with the next file
+    let h = market(12, 40_000, i64::MAX, 0);
+    let n = h.len();
+    let (c1, c2) = (n / 2, n * 4 / 5);
+    let blk = 3_000;
+    let dir = tmp_dir("pipe");
+    let parts = [
+        rows(&h, 0..c1 - blk),
+        {
+            let mut x = rows(&h, c1 - blk..c1);
+            x.append(&rows(&h, c1..c2 - blk));
+            x
+        },
+        {
+            let mut x = rows(&h, c2 - blk..c2);
+            x.append(&rows(&h, c2..n));
+            x
+        },
+    ];
+    for (k, x) in parts.iter().enumerate() {
+        write_evc(&dir.join(format!("2023-11-14-{:02}.evc.zst", 22 + k)), x);
+    }
+    let t0 = h.ts[0];
+    let mut a = Pass::new(cfg_for(t0));
+    a.run_dir_serial(&dir).expect("serial");
+    for w in ["1", "3"] {
+        std::env::set_var("PUMP_PASS_WORKERS", w);
+        let mut b = Pass::new(cfg_for(t0));
+        b.run_dir(&dir).expect("pipelined");
+        assert_pass_eq(&a, &b);
+    }
+    assert!(a.dec.t.len() > 50);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dense_book_scans_match_plain_loops() {
+    let mut r = Rng(77);
+    let mut b = DenseBook::new(STEP, NLV);
+    b.begin(true, 1, -1);
+    for _ in 0..300 {
+        let l = 900 + r.below(200) as i64;
+        let q = (1 + r.below(900) as i64) * 1_000_000;
+        // bids below 1000, asks from 1000 up
+        b.set(l < 1000, l * STEP, q);
+    }
+    b.end();
+    let mut u = 1;
+    for step in 0..3000 {
+        u += 1;
+        b.begin(false, u, u - 1);
+        for _ in 0..1 + r.below(4) {
+            let bid = r.below(2) == 1;
+            let l = if bid {
+                900 + r.below(100) as i64
+            } else {
+                1000 + r.below(100) as i64
+            };
+            let q = if r.below(3) == 0 {
+                0
+            } else {
+                (1 + r.below(900) as i64) * 1_000_000
+            };
+            b.set(bid, l * STEP, q);
+        }
+        b.end();
+        if !b.ready() {
+            continue;
+        }
+        let (bb, ba) = (b.best_bid_e8() / STEP, b.best_ask_e8() / STEP);
+        // best prices against a plain scan
+        let nb = (0..NLV as i64)
+            .rev()
+            .find(|&l| b.qty_at(true, l * STEP) > 0);
+        let na = (0..NLV as i64).find(|&l| b.qty_at(false, l * STEP) > 0);
+        assert_eq!((Some(bb), Some(ba)), (nb, na), "step {step}");
+        // depth within ±1 % against the plain loops
+        let mid = b.mid_e8();
+        let (lo, hi) = (
+            ((mid * 0.99) / STEP as f64).ceil() as i64,
+            ((mid * 1.01) / STEP as f64).floor() as i64,
+        );
+        let (mut bu, mut au) = (0.0f64, 0.0f64);
+        let mut l = bb;
+        while l >= lo.max(0) {
+            let q = b.qty_at(true, l * STEP);
+            if q > 0 {
+                bu += (l * STEP) as f64 * 1e-8 * q as f64 * 1e-8;
+            }
+            l -= 1;
+        }
+        let mut l = ba;
+        while l <= hi.min(NLV as i64 - 1) {
+            let q = b.qty_at(false, l * STEP);
+            if q > 0 {
+                au += (l * STEP) as f64 * 1e-8 * q as f64 * 1e-8;
+            }
+            l += 1;
+        }
+        let d = b.depth(0.01);
+        assert_eq!(
+            (d.bid_usd.to_bits(), d.ask_usd.to_bits()),
+            (bu.to_bits(), au.to_bits())
+        );
+        // median level notional against a sort
+        let mut v = Vec::new();
+        for l in lo.max(0)..=hi.min(NLV as i64 - 1) {
+            for bid in [true, false] {
+                let q = b.qty_at(bid, l * STEP);
+                if q > 0 {
+                    v.push((l * STEP) as f64 * 1e-8 * q as f64 * 1e-8);
+                }
+            }
+        }
+        v.sort_by(|x, y| x.total_cmp(y));
+        let want = if v.is_empty() { 0.0 } else { v[v.len() / 2] };
+        let mut sc = Vec::new();
+        assert_eq!(b.level_median(lo, hi, &mut sc).to_bits(), want.to_bits());
+    }
+}
+
+#[test]
+fn radix_sort_matches_the_comparison_sort() {
+    let mut r = Rng(5);
+    let mut h = market(21, 3_000, i64::MAX, 0);
+    // exchange times jittered by up to ±50 ms, ties on purpose (coarse jitter), mixed kinds
+    for i in 0..h.len() {
+        let j = (r.below(11) as i64 - 5) * 10_000_000;
+        h.ex[i] += j;
+        h.aux[i] = i as i64; // row id: the sorted order must keep file order within equal keys
+    }
+    let mut a = h.clone();
+    a.sort_by_ex();
+    let mut b = h.clone();
+    b.sort_by_ex_radix(&mut Default::default());
+    assert_eq!(a.ex, b.ex);
+    assert_eq!(a.aux, b.aux);
+    assert_eq!(a.kind, b.kind);
+    assert_eq!(a.px, b.px);
+    // an already sorted hour is left alone
+    let mut c = a.clone();
+    c.sort_by_ex_radix(&mut Default::default());
+    assert_eq!(a.aux, c.aux);
+}

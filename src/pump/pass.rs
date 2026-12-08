@@ -8,6 +8,8 @@ use super::evc::{self, K_DIFF, K_LIQ, K_MARK, K_OI, K_SNAP, K_TRADE};
 use anyhow::Result;
 use std::collections::VecDeque;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Condvar, Mutex};
 
 pub const NS_S: i64 = 1_000_000_000;
 pub const NS_MIN: i64 = 60 * NS_S;
@@ -244,8 +246,42 @@ impl Market {
                 self.msec_lo[s] = self.msec_lo[s].min(self.mk_px[i]);
             }
         }
-        (self.st_hi, self.st_lo) = sparse(&self.sec_hi, &self.sec_lo);
-        (self.mst_hi, self.mst_lo) = sparse(&self.msec_hi, &self.msec_lo);
+        let ((sh, sl), (mh, ml)) = std::thread::scope(|sc| {
+            let a = sc.spawn(|| sparse(&self.sec_hi, &self.sec_lo));
+            let b = sparse(&self.msec_hi, &self.msec_lo);
+            (a.join().expect("sparse thread"), b)
+        });
+        (self.st_hi, self.st_lo) = (sh, sl);
+        (self.mst_hi, self.mst_lo) = (mh, ml);
+    }
+
+    /// Cumulative sums from the per-trade notional and the per-grid depth (the same sequential additions as in the pass).
+    pub fn rebuild_cums(&mut self) {
+        self.cum_usd.clear();
+        self.cum_buy.clear();
+        if !self.tr_usd.is_empty() {
+            self.cum_usd.reserve(self.tr_usd.len() + 1);
+            self.cum_buy.reserve(self.tr_usd.len() + 1);
+            let (mut c, mut cb) = (0.0f64, 0.0f64);
+            self.cum_usd.push(0.0);
+            self.cum_buy.push(0.0);
+            for (&u, &b) in self.tr_usd.iter().zip(&self.tr_buy) {
+                c += u;
+                cb += if b { u } else { 0.0 };
+                self.cum_usd.push(c);
+                self.cum_buy.push(cb);
+            }
+        }
+        self.g_depth_cum.clear();
+        if !self.g_depth1.is_empty() {
+            self.g_depth_cum.reserve(self.g_depth1.len() + 1);
+            let mut c = 0.0f64;
+            self.g_depth_cum.push(0.0);
+            for &d in &self.g_depth1 {
+                c += d as f64;
+                self.g_depth_cum.push(c);
+            }
+        }
     }
 }
 
@@ -365,6 +401,75 @@ impl RollHist {
     }
 }
 
+fn thread_cpu_ns() -> u64 {
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: plain libc call writing into a local timespec.
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+    ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64
+}
+
+/// Adds the CPU time of the thread that owns it to a counter when dropped.
+struct CpuGuard<'a>(&'a AtomicU64);
+
+impl Drop for CpuGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_add(thread_cpu_ns(), Ordering::Relaxed);
+    }
+}
+
+/// Min / max of the last 99 imbalance values since the last clear (the old 100-slot ring with its oldest slot dropped before
+/// the check), by monotonic deques: the same exact values, O(1) per grid point.
+#[derive(Default)]
+struct ImbWin {
+    count: u64,
+    mins: VecDeque<(u64, f64)>,
+    maxs: VecDeque<(u64, f64)>,
+}
+
+impl ImbWin {
+    fn clear(&mut self) {
+        self.count = 0;
+        self.mins.clear();
+        self.maxs.clear();
+    }
+
+    /// (min, max) of the window before the new value; None when the window is empty.
+    fn extremes(&mut self) -> Option<(f64, f64)> {
+        let c = self.count;
+        while let Some(&(s, _)) = self.mins.front() {
+            if s + 99 < c {
+                self.mins.pop_front();
+            } else {
+                break;
+            }
+        }
+        while let Some(&(s, _)) = self.maxs.front() {
+            if s + 99 < c {
+                self.maxs.pop_front();
+            } else {
+                break;
+            }
+        }
+        Some((self.mins.front()?.1, self.maxs.front()?.1))
+    }
+
+    fn push(&mut self, v: f64) {
+        let c = self.count;
+        while self.mins.back().is_some_and(|&(_, b)| b >= v) {
+            self.mins.pop_back();
+        }
+        while self.maxs.back().is_some_and(|&(_, b)| b <= v) {
+            self.maxs.pop_back();
+        }
+        self.mins.push_back((c, v));
+        self.maxs.push_back((c, v));
+        self.count += 1;
+    }
+}
+
 pub struct Pass {
     cfg: Cfg,
     pub book: DenseBook,
@@ -384,8 +489,19 @@ pub struct Pass {
     zz_ext_t: i64,
     zz_pivot: i64,
     zz_pivot_t: i64,
-    imb_ring: VecDeque<f64>,
+    imb_win: ImbWin,
     med_ring: VecDeque<f64>,
+    /// The same 600 values sorted (total order): the wall threshold's median without a sort per second.
+    med_sorted: Vec<f64>,
+    /// Memo of the ±1 % depth / imbalance for the book version `memo_ver` (the book often does not change between grid points).
+    memo_ver: u64,
+    memo_d1: f32,
+    memo_imb: f64,
+    /// Forward pointers into the trade arrays: first trade with ts ≥ t − 5 s and ≥ t − 30 min (t never decreases).
+    p5: usize,
+    p30: usize,
+    scratch: Vec<f64>,
+    lad_scratch: Vec<[f32; 2]>,
     last_type_t: [i64; N_ETYPES],
     last_dec_t: i64,
     last_event_t: i64,
@@ -405,6 +521,8 @@ pub struct Pass {
     pub fill_bias_skip: u64,
     /// Trade rows with price ≤ 0 or quantity ≤ 0 (dropped).
     pub bad_trades: u64,
+    /// CPU seconds of the last `run_dir`: this thread (the pass), the merge / clamp thread, all decode + sort workers.
+    pub stage_cpu: [f64; 3],
     fb_cur: (i64, i64, f64, f64, i64),
     last_e3_t: i64,
     ladder: Vec<[f32; 2]>,
@@ -432,8 +550,16 @@ impl Pass {
             zz_ext_t: 0,
             zz_pivot: 0,
             zz_pivot_t: 0,
-            imb_ring: VecDeque::new(),
+            imb_win: ImbWin::default(),
             med_ring: VecDeque::new(),
+            med_sorted: Vec::new(),
+            memo_ver: u64::MAX,
+            memo_d1: 0.0,
+            memo_imb: 0.0,
+            p5: 0,
+            p30: 0,
+            scratch: Vec::new(),
+            lad_scratch: Vec::new(),
             last_type_t: [i64::MIN / 2; N_ETYPES],
             last_dec_t: i64::MIN / 2,
             last_event_t: i64::MIN / 2,
@@ -445,6 +571,7 @@ impl Pass {
             fill_bias: [[0.0; 3]; 3],
             fill_bias_skip: 0,
             bad_trades: 0,
+            stage_cpu: [0.0; 3],
             fb_cur: (-1, 0, 0.0, 0.0, 0),
             last_e3_t: i64::MIN / 2,
             ladder: Vec::new(),
@@ -455,7 +582,176 @@ impl Pass {
     /// The whole stream in EXCHANGE-time order (amendment 5: one clock T for book, trades, liquidations, OI, mark).
     /// Files are by receive hour; an event of a later file can carry an earlier T, so events are held until T is
     /// ≥ 10 s older than the next file's hour start; a later event with T below the processed clock is clamped (counted).
+    ///
+    /// Three stages (TK-965 speed-up): worker threads read, decode and sort the files; one thread merges the sorted files
+    /// (the held-back tail with the next file, stable: the tail first on equal keys — the order a stable sort of the
+    /// concatenation gives), cuts the processable prefix and clamps; this thread runs the pass.
     pub fn run_dir(&mut self, dir: &Path) -> Result<()> {
+        let files = evc::list_hours(dir)?;
+        let nw = std::env::var("PUMP_PASS_WORKERS")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or_else(|| {
+                std::thread::available_parallelism()
+                    .map_or(4, |n| n.get().saturating_sub(2).clamp(2, 6))
+            })
+            .clamp(1, files.len().max(1));
+        let window = nw + 1;
+        struct Shared {
+            next: usize,
+            consumed: usize,
+            abort: bool,
+            slots: Vec<Option<Result<evc::SortedHour>>>,
+            /// Hours whose rows the merge thread has copied: their buffers are reused by the workers.
+            free: Vec<evc::Hour>,
+        }
+        let shared = Mutex::new(Shared {
+            next: 0,
+            consumed: 0,
+            abort: false,
+            slots: (0..files.len()).map(|_| None).collect(),
+            free: Vec::new(),
+        });
+        let cv = Condvar::new();
+        let (tx, rx) = mpsc::sync_channel::<Result<evc::Hour>>(2);
+        let (pool_tx, pool_rx) = mpsc::channel::<evc::Hour>();
+        let clock0 = self.clock;
+        let (cpu_w, cpu_m) = (AtomicU64::new(0), AtomicU64::new(0));
+        let t_main = thread_cpu_ns();
+        let res = std::thread::scope(|sc| {
+            for _ in 0..nw {
+                sc.spawn(|| {
+                    let _g = CpuGuard(&cpu_w);
+                    let mut sc = evc::SortScratch::default();
+                    loop {
+                        let (k, buf) = {
+                            let mut g = shared.lock().expect("lock");
+                            loop {
+                                if g.abort || g.next >= files.len() {
+                                    return;
+                                }
+                                if g.next < g.consumed + window {
+                                    break;
+                                }
+                                g = cv.wait(g).expect("wait");
+                            }
+                            g.next += 1;
+                            (g.next - 1, g.free.pop().unwrap_or_default())
+                        };
+                        let r = evc::read_sorted(&files[k], buf, &mut sc);
+                        shared.lock().expect("lock").slots[k] = Some(r);
+                        cv.notify_all();
+                    }
+                });
+            }
+            let (files_r, shared_r, cv_r, cpu_mr) = (&files, &shared, &cv, &cpu_m);
+            let merger = sc.spawn(move || -> (i64, u64) {
+                let _g = CpuGuard(cpu_mr);
+                let (mut clock, mut late) = (clock0, 0u64);
+                let mut pend = evc::Hour::default();
+                let emit = |mut now: evc::Hour, clock: &mut i64, late: &mut u64| -> bool {
+                    for i in 0..now.len() {
+                        if now.ex[i] < *clock {
+                            *late += 1;
+                            now.ex[i] = *clock;
+                        }
+                        *clock = now.ex[i];
+                    }
+                    now.ts.clear();
+                    now.ts.extend_from_slice(&now.ex);
+                    tx.send(Ok(now)).is_ok()
+                };
+                for k in 0..files_r.len() {
+                    let sh = {
+                        let mut g = shared_r.lock().expect("lock");
+                        loop {
+                            if g.abort {
+                                return (clock, late);
+                            }
+                            if let Some(r) = g.slots[k].take() {
+                                g.consumed = k + 1;
+                                cv_r.notify_all();
+                                break r;
+                            }
+                            g = cv_r.wait(g).expect("wait");
+                        }
+                    };
+                    let sh = match sh {
+                        Ok(s) => s,
+                        Err(e) => {
+                            let _ = tx.send(Err(e));
+                            return (clock, late);
+                        }
+                    };
+                    let cutoff = if k + 1 < files_r.len() {
+                        match sh.first_ts {
+                            // the next file starts one hour after this file's first receive hour
+                            Some(t0) => {
+                                t0 / (3600 * NS_S) * (3600 * NS_S) + 3600 * NS_S - 10 * NS_S
+                            }
+                            None => i64::MIN,
+                        }
+                    } else {
+                        i64::MAX
+                    };
+                    let (ac, bc) = (pend.cut_ex(cutoff), sh.h.cut_ex(cutoff));
+                    let mut now = pool_rx.try_recv().unwrap_or_default();
+                    now.clear();
+                    now.merge_into(&pend, 0..ac, &sh.h, 0..bc);
+                    let mut rest = evc::Hour::default();
+                    rest.merge_into(&pend, ac..pend.len(), &sh.h, bc..sh.h.len());
+                    pend = rest;
+                    shared_r.lock().expect("lock").free.push(sh.h);
+                    cv_r.notify_all();
+                    if !emit(now, &mut clock, &mut late) {
+                        return (clock, late);
+                    }
+                }
+                // the held tail after the last file (empty: the last cutoff is unbounded)
+                let mut now = evc::Hour::default();
+                now.merge_into(&pend, 0..pend.len(), &evc::Hour::default(), 0..0);
+                emit(now, &mut clock, &mut late);
+                (clock, late)
+            });
+            let mut err = None;
+            for r in rx.iter() {
+                match r {
+                    Ok(h) => {
+                        self.hour(&h);
+                        let _ = pool_tx.send(h);
+                    }
+                    Err(e) => {
+                        err = Some(e);
+                        break;
+                    }
+                }
+            }
+            if err.is_some() {
+                shared.lock().expect("lock").abort = true;
+                cv.notify_all();
+            }
+            drop(rx);
+            let (clock, late) = merger.join().expect("merger thread");
+            (err, clock, late)
+        });
+        let (err, clock, late) = res;
+        self.stage_cpu = [
+            (thread_cpu_ns() - t_main) as f64 * 1e-9,
+            cpu_m.load(Ordering::Relaxed) as f64 * 1e-9,
+            cpu_w.load(Ordering::Relaxed) as f64 * 1e-9,
+        ];
+        if let Some(e) = err {
+            return Err(e);
+        }
+        self.clock = clock;
+        self.late += late;
+        self.mk.build_sec_index();
+        Ok(())
+    }
+
+    /// The single-threaded reference of `run_dir` (the original algorithm: append, cut, sort, clamp, run); kept for the
+    /// identity test of the pipelined version.
+    pub fn run_dir_serial(&mut self, dir: &Path) -> Result<()> {
         let files = evc::list_hours(dir)?;
         let mut pend = evc::Hour::default();
         for (k, p) in files.iter().enumerate() {
@@ -463,7 +759,6 @@ impl Pass {
             pend.append(&h);
             let cutoff = if k + 1 < files.len() {
                 match h.ts.first() {
-                    // the next file starts one hour after this file's first receive hour
                     Some(&t0) => t0 / (3600 * NS_S) * (3600 * NS_S) + 3600 * NS_S - 10 * NS_S,
                     None => i64::MIN,
                 }
@@ -516,34 +811,39 @@ impl Pass {
             let ok = self.book.ready();
             let mut d1 = 0f32;
             if ok {
-                let d = self.book.depth(0.01);
-                d1 = (d.bid_usd + d.ask_usd) as f32;
+                if self.memo_ver != self.book.version {
+                    let d = self.book.depth(0.01);
+                    self.memo_d1 = (d.bid_usd + d.ask_usd) as f32;
+                    self.memo_imb = d.imbalance();
+                    self.memo_ver = self.book.version;
+                }
+                d1 = self.memo_d1;
                 // E7: imbalance shift within 5 s (100 grid points); amendment 6: 0.30 → 0.60
-                let imb = d.imbalance();
-                if self.imb_ring.len() == 100 {
-                    self.imb_ring.pop_front();
+                let imb = self.memo_imb;
+                if let Some((mn, mx)) = self.imb_win.extremes() {
+                    if (imb - mn).abs() >= 0.60 || (imb - mx).abs() >= 0.60 {
+                        self.event(g, E_IMB);
+                    }
                 }
-                let (mn, mx) = self
-                    .imb_ring
-                    .iter()
-                    .fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
-                if !self.imb_ring.is_empty()
-                    && ((imb - mn).abs() >= 0.60 || (imb - mx).abs() >= 0.60)
-                {
-                    self.event(g, E_IMB);
-                }
-                self.imb_ring.push_back(imb);
+                self.imb_win.push(imb);
                 // per-second median level notional within ±1 % (for the wall threshold)
                 if g % NS_S == 0 {
                     let m = self.level_median_1pct();
                     if self.med_ring.len() == 600 {
-                        self.med_ring.pop_front();
+                        if let Some(old) = self.med_ring.pop_front() {
+                            let i = self
+                                .med_sorted
+                                .partition_point(|x| x.total_cmp(&old).is_lt());
+                            self.med_sorted.remove(i);
+                        }
                     }
                     self.med_ring.push_back(m);
+                    let i = self.med_sorted.partition_point(|x| x.total_cmp(&m).is_lt());
+                    self.med_sorted.insert(i, m);
                     self.wall_thr = self.wall_threshold();
                 }
             } else {
-                self.imb_ring.clear();
+                self.imb_win.clear();
             }
             self.mk.g_depth1.push(d1);
             let c = *self.mk.g_depth_cum.last().unwrap_or(&0.0);
@@ -555,35 +855,19 @@ impl Pass {
         }
     }
 
-    fn level_median_1pct(&self) -> f64 {
+    fn level_median_1pct(&mut self) -> f64 {
         let mid = self.book.mid_e8();
         let st = self.book.step_e8;
-        let mut v: Vec<f64> = Vec::new();
         let lo = ((mid * 0.99) / st as f64).ceil() as i64;
         let hi = ((mid * 1.01) / st as f64).floor() as i64;
-        for l in lo.max(0)..=hi {
-            let px = l * st;
-            for bid in [true, false] {
-                let q = self.book.qty_at(bid, px);
-                if q > 0 {
-                    v.push(px as f64 * 1e-8 * q as f64 * 1e-8);
-                }
-            }
-        }
-        if v.is_empty() {
-            return 0.0;
-        }
-        v.sort_by(|a, b| a.total_cmp(b));
-        v[v.len() / 2]
+        self.book.level_median(lo, hi, &mut self.scratch)
     }
 
     fn wall_threshold(&self) -> f64 {
-        let mut v: Vec<f64> = self.med_ring.iter().copied().collect();
-        let med = if v.is_empty() {
+        let med = if self.med_sorted.is_empty() {
             0.0
         } else {
-            v.sort_by(|a, b| a.total_cmp(b));
-            v[v.len() / 2]
+            self.med_sorted[self.med_sorted.len() / 2]
         };
         (5.0 * med).max(20_000.0)
     }
@@ -734,7 +1018,8 @@ impl Pass {
             self.mk.b_lad.push(NO_LADDER);
             return;
         }
-        let mut lad: Vec<[f32; 2]> = Vec::with_capacity(16);
+        let mut lad = std::mem::take(&mut self.lad_scratch);
+        lad.clear();
         let na = self.book.ladder(true, LADDER_USD, &mut lad);
         self.book.ladder(false, LADDER_USD, &mut lad);
         let same = !self.mk.lad_na.is_empty() && na as u16 == self.ladder_na && lad == self.ladder;
@@ -745,9 +1030,10 @@ impl Pass {
             self.mk.lad.extend_from_slice(&lad);
             self.mk.lad_start.push(self.mk.lad.len() as u32);
             self.mk.lad_na.push(na as u16);
-            self.ladder = lad;
+            std::mem::swap(&mut self.ladder, &mut lad);
             self.ladder_na = na as u16;
         }
+        self.lad_scratch = lad;
         self.mk.b_lad.push(self.mk.lad_na.len() as u32 - 1);
     }
 
@@ -862,8 +1148,17 @@ impl Pass {
             self.event(t, E_SWING);
         }
         // E1 burst (amendment 6: one ×2 rescale, $2,000 / 3× → $4,000 / 6×)
-        let (v5, _, _) = self.mk.usd_between(t - 5 * NS_S, t + 1);
-        let (v30m, _, _) = self.mk.usd_between(t - 30 * NS_MIN, t - 5 * NS_S);
+        // (the same sums as `usd_between(t - 5 s, t + 1)` and `usd_between(t - 30 min, t - 5 s)`: t never decreases, so the
+        // window starts only move forward, and every stored trade has ts ≤ t)
+        let n = self.mk.tr_ts.len();
+        while self.p5 < n && self.mk.tr_ts[self.p5] < t - 5 * NS_S {
+            self.p5 += 1;
+        }
+        while self.p30 < n && self.mk.tr_ts[self.p30] < t - 30 * NS_MIN {
+            self.p30 += 1;
+        }
+        let v5 = self.mk.cum_usd[n] - self.mk.cum_usd[self.p5];
+        let v30m = self.mk.cum_usd[self.p5] - self.mk.cum_usd[self.p30];
         if v5 >= 4_000.0 && v5 >= 6.0 * v30m / 359.0 {
             self.event(t, E_BURST);
         }
@@ -938,7 +1233,8 @@ impl Pass {
         }
         f[6] = self.rv(t, 5 * NS_S, 12) as f32;
         f[7] = self.rv(t, 30 * NS_S, 10) as f32;
-        f[8] = self.rv(t, NS_MIN, 60) as f32;
+        let rv60 = self.rv(t, NS_MIN, 60);
+        f[8] = rv60 as f32;
         for (k, w) in [5 * NS_S, 30 * NS_S, NS_MIN, 5 * NS_MIN].iter().enumerate() {
             let (v, b, _) = self.mk.usd_between(t - w, t);
             f[9 + k] = if v > 0.0 { (b / v) as f32 } else { f32::NAN };
@@ -1029,7 +1325,7 @@ impl Pass {
             f[43] = ((t - self.zz_pivot_t) as f64 / NS_MIN as f64) as f32;
         }
         f[44] = ty as f32;
-        f[45] = (self.rv(t, NS_MIN, 60) * 5f64.sqrt()) as f32;
+        f[45] = (rv60 * 5f64.sqrt()) as f32;
         f[46] = (c1 as f64 / 60.0) as f32;
         f
     }

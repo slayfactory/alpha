@@ -3,6 +3,7 @@
 //! runs: the same pass + labels of the frames' templates + `preds.bin` / `preds_placebo.bin` (Python) → `runs.csv`,
 //! `trades_<variant>.csv` (immortal stream from the first start point), `eq_<variant>.csv`, `cand_scores.csv`.
 
+use super::cache;
 use super::io;
 use super::label::templates;
 use super::pass::{Cfg, Pass, NF, NS_MIN};
@@ -77,13 +78,56 @@ fn ns(s: &str) -> Result<i64> {
 fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
     let (w0, w1) = (ns(&s.w0)?, ns(&s.w1)?);
     let t = Instant::now();
-    let mut p = Pass::new(Cfg {
+    let mk_cfg = || Cfg {
         w0_ns: w0,
         w1_ns: w1,
         step_e8: s.step_e8,
         n_levels: s.levels,
-    });
-    p.run_dir(&s.stream)?;
+    };
+    // Pass cache (TK-965): `<stream>/pass-<key hash>.bin`, or PUMP_PASS_CACHE=<file>; PUMP_NO_PASS_CACHE=1 turns it off.
+    let use_cache = std::env::var_os("PUMP_NO_PASS_CACHE").is_none();
+    let key = cache::cache_key(&s.stream, &mk_cfg())?;
+    let cpath = std::env::var_os("PUMP_PASS_CACHE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| cache::cache_path(&s.stream, &key));
+    let loaded = if use_cache {
+        cache::load(&cpath, &key, mk_cfg())?
+    } else {
+        None
+    };
+    let p = match loaded {
+        Some(p) => {
+            eprintln!(
+                "pass cache {}: loaded in {:.1} s",
+                cpath.display(),
+                t.elapsed().as_secs_f64()
+            );
+            p
+        }
+        None => {
+            let mut p = Pass::new(mk_cfg());
+            p.run_dir(&s.stream)?;
+            eprintln!(
+                "pass computed in {:.1} s (CPU s: pass thread {:.1}, merge thread {:.1}, decode+sort workers {:.1})",
+                t.elapsed().as_secs_f64(),
+                p.stage_cpu[0],
+                p.stage_cpu[1],
+                p.stage_cpu[2]
+            );
+            if use_cache {
+                let ts = Instant::now();
+                match cache::save(&cpath, &key, &p) {
+                    Ok(()) => eprintln!(
+                        "pass cache {}: saved in {:.1} s",
+                        cpath.display(),
+                        ts.elapsed().as_secs_f64()
+                    ),
+                    Err(e) => eprintln!("pass cache not saved: {e:#}"),
+                }
+            }
+            p
+        }
+    };
     eprintln!(
         "pass: {} trades, {} book msgs, {} ladders ({} entries), {} decisions, breaks {}, crossed {}, late {}, top equal/better/deeper {:?}, {:.1} s",
         p.mk.tr_ts.len(),
