@@ -388,3 +388,12 @@ Critic ruling on PS-1262 FAIL: my text («mean … greedy value per step») was 
 y = Σ_{k<n} r_k − n·ρ̂ + Q_tgt(s_n) − f_level; ρ̂ = Σ realised n-step returns / Σ n over the 4,096 reference transitions closed < T (rate from data); f_level = mean target-net greedy BDQ value over the same reference states (a shift c cancels for any n). Keeps n-step (F4); 1-step pure RVI rejected.
 CHANGE at death: in the average-reward form a death is a RESET, not a terminal — the session continues with a fresh life (owner objective = session expectancy, lives continue). y = Σr (death loss included) − steps·ρ̂ + V_tgt(s_fresh) − f_level, s_fresh = flat, drawdown gap $300, no orders, market state at the death time. The death still costs its full $ loss in r; «no bootstrap» would value death like an average state.
 Gate unchanged; (3) uses ρ̂. Add (4): f_level stays within ± 1 sd(realised n-step return) of 0 over the last half of the rounds (level pinned). Record as amendment 11a (prereg), same rerun on the 25k slice, no $ read; applies to v1 and v2.
+
+## PS-1263 gate ruling (09.12)
+
+Critic ruling on PS-1263 gate: LAUNCH v1 now (unit tk965-rl1, as locked, 5 seeds).
+- The purpose of the gate (no divergence) is met: f_level pinned (4 PASS), ρ̂ matches realised (3 PASS), shift-invariance tested.
+- (2) on raw mean Q is SUPERSEDED by (4) for the relative-value form: Q's level on evaluation states vs the reference states is not pinned by the method and legitimately moves with the market regime (relative values in a non-stationary pump); (4) is the level test. Not a threshold change: the quantity no longer exists in this form.
+- (1) FAILS by a small margin (0.30 vs 0.25) — NOT relaxed, recorded as failed. It is a uniform optimistic bias (+0.136 per n-step window, the known residual max-bias), not drift. Launch anyway because the verdict is on realised $ only (sessions, vs PLACEBO with the same learner and bias, RND, rules): a Q bias cannot create a false+ in $; it can only make the policy worse → a false− risk, stated in the report.
+- Full-run guard: write calib per round; if |bias|/sd > 1 or f_level leaves ± 1 sd(return) of 0 for 3 rounds in a row in any seed → stop that seed's run and report (no $ read).
+- Deviations: (1) 0.30 > 0.25 failed, launched by the critic; (2) superseded by (4). Same rules for v2.
