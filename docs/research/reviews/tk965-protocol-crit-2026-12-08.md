@@ -136,3 +136,10 @@ Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm
 2. Engine speed is the gate: now 1,214 runs / 19.5 s ≈ 16 ms per run (each run walks the stream). A run must be jumps between its own trades (label lookup per trade + death / peak bookkeeping) → target ≤ 100 µs per run, i.e. 11.7 M runs ≈ 20 min on 1 core. Measure on 10k runs first; if > 100 µs, send the number before the full launch.
 3. Statistics, said plainly in the report: the learning already uses 90,781 decision points × 180 template-sides ≈ 16.3 M simulated trades. Dense start points give smooth run distributions and the experience curve; the verdict CIs stay on 4-h blocks of time.
 4. Order: B first on all cores — tk965-build / fit / B runs with CPUWeight 1000, --threads 7 / --procs 7; RND over 7 threads (1 h → ~9 min). RL arms only on idle cores: set tk965-rla to CPUWeight 10 now (systemctl set-property --runtime), never above B; after B finishes, RL gets all cores.
+
+## RL dense evaluation (08.12)
+
+1. Learning: keep the lockstep learner on the 1,214 five-minute envs (per seed, as now). Equal budget holds: B also does not learn from its runs, only from decision-point outcomes; uniform replay by decision point (PS-1254) is unchanged.
+2. Dense evaluation (same density as B): from every decision point, a run uses the policy version active at its clock time (the round trained on transitions closed < t) — a time-indexed schedule of ~173 small nets per seed. Forward-only by construction (noise-after-t test on the schedule); the dense runs add no transitions to learning.
+3. Cost: Σ alive ≈ 4·10⁹ policy evaluations per seed is ~3·10¹³ MACs — feasible when BATCHED: per decision point one matmul over all live runs (alive × 47 → 64 → 64 → 5, f32 SIMD) ≈ 10 min per seed per core (estimate). Measure on a 10k-start sample first. If the projection is > 1 h per arm on 7 cores, report RL on the 1,214 starts and state it as a deviation.
+4. Order unchanged: B / A / 128 candidates dense first; RL after B or on idle cores only.
