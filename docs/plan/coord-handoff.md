@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 08.12 — the CURRENT handoff is the block «08.12 ~04:30 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 08.12 — the CURRENT handoff is the block «08.12 ~05:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -778,3 +778,17 @@ NEXT (at once after /clear): spawn TK-964 «2025 vs 2026 differences» — brief
 Closed today (merged, tagged, threads stopped): TK-950…TK-954, TK-957, TK-960, TK-961, TK-962 (timer disabled), TK-963.
 - 08.12 04:12: TK-964 spawned on the PC as thr_qn4xpyxqqq (the Deck has no alpha checkout and no srv ssh key; moving threads there needs a clone + key, owner to decide).
 - 08.12: TK-965 «pump snowflake» spawned (owner: online LightGBM replayed strictly forward inside each pump, goal session expectancy > 0; brief brief-tk965-exec.md); protocol → critic before run.
+- 08.12: TK-964 merged 380c44ebf (critic PASS; gap = stop rate; no both-year rule; half-size young levels 7/12 < 9 not a candidate); TK-963 was NOT on master (its archive tag points to master e6163c57e) — merged now fc6de3c9d. TK-965 pump-snowflake ON HOLD: owner still designing («мы же не договорили»); design so far in В-265 (whole-pump learning, event-driven, death = lesson); executor thr_sny8teifjd + critic thr_54iehchbse wait.
+- 08.12: TK-965 design CLOSED by owner («бери все 7 ядер и ебашь», «дай этому приоритет») — PRIORITY 0; final design sent (thread storage tk965-final-design.md): event decisions + 60 s heartbeat, action menu, shared models, Rust one-pass + first-touch index, millions of runs. srv: tk955/tk956 units CPUWeight 20 (runtime), p42-fwdbot + collect-binance CPUWeight 1000 (runtime) — revert after TK-965 compute.
+
+## 08.12 ~05:40 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST, ignore older «READ FIRST» blocks
+OWNER FOCUS: the pump study «snowflake» (В-265 — owner idea, words verbatim, PLAN table steps 1–7). PRIORITY 0 («бери все 7 ядер и ебашь», «дай этому приоритет»).
+RUNNING:
+- TK-965 executor thr_sny8teifjd, branch bb/tk-965-pump-snowflake-v1-thr_sny8teifjd: protocol PS-1247 + PS-1250 + PS-1251 (final, critic PASS @ 7e3c37bf7, 19 fixes; critic thread stopped). Now: data (FIGHTUSDT full L2 book / trades / liquidations / OI / funding from CHFT + binance.vision, EVAAUSDT = «concurrent transfer», + one pump starting after 03.12 08:00 UTC for the clean transfer) and the Rust engine (one pass, shared models, first-touch index, millions of runs). HOLD (always-long) = TARGET, not a gate («к чему надо стремиться изо всех сил»): report share of hold captured. ETA first result ≈ 6–7 h from 05:30 (оценка). Owner thought, NOT a task: «веер» of run equity curves first → last.
+- TK-955 thr_dwcn6m2qgx (CHFT windows → box), TK-956 thr_3i49ytxphb (LightGBM all walls, 454/1 269 days at 03:30, wakes itself). srv: their units CPUWeight 20 (runtime), p42-fwdbot + collect-binance CPUWeight 1000 (runtime) → revert after TK-965 compute (runtime props vanish on unit restart anyway).
+CLOSED TODAY: TK-964 (2025 vs 2026: gap = stop rate 11–12 % vs 6–8 %, no both-year rule; half size on young levels 7/12 < 9 not a candidate; critic PASS) merged 380c44ebf; TK-963 was never on master (its archive tag points to master e6163c57e) — merged fc6de3c9d. Threads stopped.
+RULES LEARNED TODAY: during a design talk do NOT relay each owner remark / launch (memory design-talk-no-relay, «мы же не договорили»); launch when the owner closes it. My overestimates («часы», 1,5 s/run) angered the owner — give real compute numbers (ns/event × events). Corrected claim: stop model in-year AUC was in-sample; month CV is blind, not «no signal».
+NEXT: wait for TK-965 report → critic on the result (step 7) → owner. Deck (Jasuraoka): no alpha checkout / srv key — owner not answered whether to set it up; threads run on the PC.
+- 08.12 ~05:50: TK-966 srv disk cleanup spawned thr_hygpe2yr2x (owner: «мусор убери лишний с срв диска … можешь на время в сторедж загнать»): move to box alpha/srv-park-2026-12-08/, delete only regenerable garbage, never touch running units / tick store / collectors.
+- 08.12 ~06:00: owner decision В-266 — DELETE all srv data before 28.06.2025 (no books): tick store, spot, raw, caches; sent to TK-966 thr_hygpe2yr2x (manifest + engine smoke after). P-42 history now starts 28.06.2025.
+- 08.12 ~07:40 GMT+4: srv units FROZEN (systemctl freeze) for TK-965 fit priority 0: tk955-old, tk956-ext/ext2/long/walls/pipe/watch (marker /data/tk965/FROZEN-OTHERS). THAW (`systemctl thaw <unit>`) when TK-965 reports its compute done; then tell thr_3i49ytxphb + thr_dwcn6m2qgx. tk966-fut waits on tk956 then deletes 31.9 GB pre-28.06 futures (TK-966 merged 1c0aa8b3e). Owner rules today: «все вопросы - критику», «все что ты пиздишь - через критика» (memory claims-through-critic); latency 4 ms, no extra handicaps (В-265).
