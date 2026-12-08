@@ -405,6 +405,15 @@ fn runs_cmd(
     std::fs::create_dir_all(out)?;
     let (p, w0, w1) = pass(s)?;
     let n = p.dec.t.len();
+    // the pass does not need the predictions: a run may start before the fits end and wait here for both files
+    for f in [preds_p, placebo_p] {
+        if !f.exists() {
+            eprintln!("waiting for {}", f.display());
+        }
+        while !f.exists() {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
+    }
     let preds = Preds::new(io::read_preds(preds_p, n)?);
     let placebo = Preds::new(io::read_preds(placebo_p, n)?);
     let mut ctx = Ctx::new(&p.mk, &p.dec, w1);
