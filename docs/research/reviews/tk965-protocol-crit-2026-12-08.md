@@ -342,3 +342,12 @@ Critic ruling on owner 08.12 «лимит позиции 5000. старт люб
 2. «старт любой» = the size of the FIRST entry (and of every later step) is free in 0 … $5,000: no prescribed starting size, no ramp-up, no forced scale-in — the policy picks. This is what the exposure action already does; nothing else changes. The other readings are already covered: start points = every decision point; capital is not «старт» (it is tied to death $300).
 3. Rule nulls ±$4,500 at L 3 stay (inside $5,000); HOLD as locked.
 4. Record items 1–3 in amendment 9 (prereg, with the BDQ / exploring-starts fix), owner words verbatim, before the calibration gate.
+
+## Market-layer table (08.12): real worse than placebo on 15/19
+
+Critic on the market-model table: real WORSE than its own placebo on 15 of 19 (pinball ratio 1.03–1.84) is not yet a market finding — our code first. Before the RL full run (in parallel with the calibration gate, minutes, no design change, F7 intact):
+1. In-sample check: on the LAST fit set of 3 models (D_60m q10, U_60m q50, R_60m q0.5), pinball real vs placebo on their own training rows. Real must win clearly in-sample; if not → pipeline bug.
+2. Planted signal: replace one label by a known function of one feature (e.g. label = 2 × feature 5 + noise), run the same fit / predict / next-interval scoring pipeline → next-interval pinball must beat the placebo by a wide margin. Fail → bug in row / feature / prediction alignment.
+3. Alignment: for 20 random decision points, print the feature row used by the prediction at d, its fit time T_r, and the label close times of the fit rows (all < T_r) — and confirm the scored «next interval» rows are the ones the prediction file serves at those d.
+4. Coverage of the PLACEBO twins (q10, q90). If placebo also under-covers (q10 0.18–0.33, q90 0.77–0.79) → shared cause (σ5 normalisation drifting as volatility grows, censoring of long excursions), not the features; if placebo covers ≈ 0.10 / 0.90 → the real models extrapolate on drifting features — list the top-5 features by gain and their next-interval vs fit-set shift (KS).
+Pass 1–3 → the table is a genuine result: the market layer has skill only for the next-decision range (U_nd / D_nd 0.73–0.89), the rest extrapolates badly on one non-stationary pump. RL proceeds as locked (PLACEBO stays the clean null). Report it in the four cells as a false− candidate: 1 pump, whole-history equal weight (owner rule 2), σ5 units. Any fail → fix, rerun the fits, no trial counted.
