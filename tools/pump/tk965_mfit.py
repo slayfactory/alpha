@@ -140,7 +140,8 @@ def fit_arrays(t, X, y_all, close_all, q, k, placebo, k0=K0, gap=GAP_NS, rebin=T
     return pred, fits
 
 
-def init(d, rebin, total_work):
+def init(d, rebin, total_work, spec=None):
+    G["spec"] = spec or SPEC
     G["t"], G["et"], G["sg"], G["X"] = F.read_dec(d)
     G["n"], G["close"], G["val"], G["flags"] = read_mlab(d)
     assert G["n"] == len(G["t"]), "decisions.bin and mlabels.bin disagree on n"
@@ -149,14 +150,15 @@ def init(d, rebin, total_work):
     G["total"] = total_work
 
 
-def init_pool(d, rebin, total_work, done, nxt):
-    init(d, rebin, total_work)
+def init_pool(d, rebin, total_work, spec, done, nxt):
+    init(d, rebin, total_work, spec)
     PROG["done"], PROG["next"] = done, nxt
 
 
 def run_job(job):
     k, placebo = job
-    lb, q = SPEC[k]
+    lb, q = G["spec"][k]
+    name = f"{lb}_q{int(round(q * 100)):02d}"
     li = ML_NAMES.index(lb)
 
     def on_fit(rec):
@@ -173,15 +175,15 @@ def run_job(job):
 
     t1 = time.time()
     pred, fits = fit_arrays(G["t"], G["X"], G["val"][li], G["close"][li], q, k, placebo, rebin=G["rebin"], on_fit=on_fit)
-    print(f"model {NAMES[k]} {'placebo' if placebo else 'real'}: {sum(f['trained'] for f in fits)} fits of {len(fits)} scheduled, "
+    print(f"model {name} {'placebo' if placebo else 'real'}: {sum(f['trained'] for f in fits)} fits of {len(fits)} scheduled, "
           f"{time.time() - t1:.0f} s", flush=True)
     return k, placebo, pred, fits
 
 
-def plan(t, close, val, k0=K0, gap=GAP_NS):
+def plan(t, close, val, spec=None, k0=K0, gap=GAP_NS):
     """Per model: schedule + the fit work (rows of the fits that predict at least one decision)."""
     out = []
-    for lb, q in SPEC:
+    for lb, q in spec or SPEC:
         li = ML_NAMES.index(lb)
         order, close_t = closed_order(close[li], val[li])
         sched = schedule(close_t, k0, gap)
@@ -197,7 +199,6 @@ def plan(t, close, val, k0=K0, gap=GAP_NS):
 
 def write_mpreds(path, P):
     n, nm = P.shape
-    assert nm == NM
     with open(path + ".tmp", "wb") as f:
         f.write(np.ascontiguousarray(P, "<f4").tobytes())
     os.replace(path + ".tmp", path)
@@ -218,7 +219,9 @@ def main():
     ap.add_argument("dir", nargs="?")
     ap.add_argument("--procs", type=int, default=7)
     ap.add_argument("--out", default="")
-    ap.add_argument("--models", default="", help="comma list of model indices 0..18 (default all)")
+    ap.add_argument("--models", default="", help="comma list of model indices 0..18 (default all); needs --tag")
+    ap.add_argument("--extra", default="", help="extra models label:q[,label:q] fitted alone with the same scheme (indices 19..); needs --tag")
+    ap.add_argument("--tag", default="", help="output suffix: mpreds_<tag>.bin, mpreds_<tag>_placebo.bin, mpreds_<tag>.json, mfits_<tag>.csv, parts_<tag>/")
     ap.add_argument("--no-placebo", action="store_true")
     ap.add_argument("--resume", action="store_true", help="reuse parts/ of finished jobs")
     ap.add_argument("--first-bins", action="store_true", help="bin edges of the first fit set for every fit (tk965_fit.py convention; default: each fit set on its own rows)")
@@ -226,64 +229,74 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    extra = [(x.split(":")[0], float(x.split(":")[1])) for x in a.extra.split(",")] if a.extra else []
+    assert all(lb in ML_NAMES for lb, _ in extra), "unknown label in --extra"
+    assert a.tag or not (a.models or extra), "--models / --extra need --tag (mpreds.bin of the 19 is never overwritten)"
+    spec = SPEC + extra
+    names = [f"{lb}_q{int(round(q * 100)):02d}" for lb, q in spec]
+    sfx = f"_{a.tag}" if a.tag else ""
     out = a.out or a.dir
-    os.makedirs(os.path.join(out, "parts"), exist_ok=True)
-    init(a.dir, not a.first_bins, 0.0)
+    os.makedirs(os.path.join(out, f"parts{sfx}"), exist_ok=True)
+    init(a.dir, not a.first_bins, 0.0, spec)
     n, t = G["n"], G["t"]
-    models = [int(x) for x in a.models.split(",")] if a.models else list(range(NM))
-    pl = plan(t, G["close"], G["val"])
+    if extra:
+        models = list(range(NM, NM + len(extra)))
+    else:
+        models = [int(x) for x in a.models.split(",")] if a.models else list(range(NM))
+    ncol = len(extra) if extra else NM
+    col = {k: (k - NM if extra else k) for k in models}
+    pl = plan(t, G["close"], G["val"], spec)
     for k in models:
-        print(f"{NAMES[k]:>10}: closed {pl[k]['n_closed']}, scheduled fits {pl[k]['n_sched']}, fit work {pl[k]['work']:.3g} rows", flush=True)
+        print(f"{names[k]:>10}: closed {pl[k]['n_closed']}, scheduled fits {pl[k]['n_sched']}, fit work {pl[k]['work']:.3g} rows", flush=True)
     twins = [False] if a.no_placebo else [False, True]
     jobs = sorted(((k, p) for k in models for p in twins), key=lambda j: -pl[j[0]]["work"])  # longest first
     total = sum(pl[k]["work"] for k, _ in jobs)
-    part = lambda k, p: os.path.join(out, "parts", f"m{k:02d}_{'plac' if p else 'real'}.npz")  # noqa: E731
-    P = {False: np.full((n, NM), np.nan, np.float32), True: np.full((n, NM), np.nan, np.float32)}
+    part = lambda k, p: os.path.join(out, f"parts{sfx}", f"m{k:02d}_{'plac' if p else 'real'}.npz")  # noqa: E731
+    P = {False: np.full((n, ncol), np.nan, np.float32), True: np.full((n, ncol), np.nan, np.float32)}
     fits_all = {}
     todo = []
     for k, p in jobs:
         if a.resume and os.path.exists(part(k, p)):
             z = np.load(part(k, p), allow_pickle=False)
-            P[p][:, k] = z["pred"]
+            P[p][:, col[k]] = z["pred"]
             fits_all[(k, p)] = json.loads(str(z["fits"]))
-            print(f"resumed {NAMES[k]} {'placebo' if p else 'real'}", flush=True)
+            print(f"resumed {names[k]} {'placebo' if p else 'real'}", flush=True)
         else:
             todo.append((k, p))
     done_work = sum(pl[k]["work"] for k, p in jobs if (k, p) not in todo)
     t0 = time.time()
     print(f"{len(todo)} jobs, total fit work {total:.3g} rows, {a.procs} procs", flush=True)
     done, nxt = Value("d", done_work), Value("d", 0.05)
-    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, not a.first_bins, total, done, nxt)) as pool:
+    with Pool(a.procs, initializer=init_pool, initargs=(a.dir, not a.first_bins, total, spec, done, nxt)) as pool:
         for k, p, pred, fits in pool.imap_unordered(run_job, todo):
-            P[p][:, k] = pred
+            P[p][:, col[k]] = pred
             fits_all[(k, p)] = fits
             np.savez(part(k, p), pred=pred, fits=json.dumps(fits))
     wall = time.time() - t0
-    side = dict(n_dec=int(n), n_models=NM, layout="little-endian f32, n_dec x 19 row-major, NaN = no fit before t",
-                names=[NAMES[k] for k in range(NM)], labels=[s[0] for s in SPEC], q=[s[1] for s in SPEC],
+    side = dict(n_dec=int(n), n_models=ncol, layout=f"little-endian f32, n_dec x {ncol} row-major, NaN = no fit before t",
+                names=[names[k] for k in models], labels=[spec[k][0] for k in models], q=[spec[k][1] for k in models],
                 params=dict(PARAMS, objective="quantile", n_trees=N_TREES), k0=K0, gap_ns=GAP_NS,
                 bins="first fit set" if a.first_bins else "each fit set", wall_s=round(wall, 1), models={})
-    with open(os.path.join(out, "mfits.csv"), "w") as f:
+    with open(os.path.join(out, f"mfits{sfx}.csv"), "w") as f:
         f.write("model,name,twin,fit,T_ns,rows,pred_from,pred_to,secs,trained\n")
         for (k, p), fits in sorted(fits_all.items()):
             for r in fits:
-                f.write(f"{k},{NAMES[k]},{'placebo' if p else 'real'},{r['fit']},{r['T']},{r['rows']},{r['a']},{r['b']},{r['s']},{int(r['trained'])}\n")
+                f.write(f"{k},{names[k]},{'placebo' if p else 'real'},{r['fit']},{r['T']},{r['rows']},{r['a']},{r['b']},{r['s']},{int(r['trained'])}\n")
     for k in models:
         d = dict(n_closed=pl[k]["n_closed"], n_sched=pl[k]["n_sched"], T_first_ns=pl[k]["T_first"])
         for p in twins:
             fits = fits_all[(k, p)]
             tr = [r for r in fits if r["trained"]]
-            check_complete(f"{NAMES[k]} {'placebo' if p else 'real'}", P[p][:, k], t, pl[k]["T_first"])
+            check_complete(f"{names[k]} {'placebo' if p else 'real'}", P[p][:, col[k]], t, pl[k]["T_first"])
             d["placebo" if p else "real"] = dict(n_trained=len(tr), fit_s_total=round(sum(r["s"] for r in tr), 1),
                                                  fit_s_mean=round(float(np.mean([r["s"] for r in tr])), 3) if tr else None)
-        side["models"][NAMES[k]] = d
-    full_run = len(models) == NM
-    write_mpreds(os.path.join(out, "mpreds.bin"), P[False])
+        side["models"][names[k]] = d
+    write_mpreds(os.path.join(out, f"mpreds{sfx}.bin"), P[False])
     if not a.no_placebo:
-        write_mpreds(os.path.join(out, "mpreds_placebo.bin"), P[True])
-    with open(os.path.join(out, "mpreds.json"), "w") as f:
+        write_mpreds(os.path.join(out, f"mpreds{sfx}_placebo.bin"), P[True])
+    with open(os.path.join(out, f"mpreds{sfx}.json"), "w") as f:
         json.dump(side, f, indent=1)
-    print(f"done in {wall:.0f} s; {'all 19 models' if full_run else 'models ' + a.models}", flush=True)
+    print(f"done in {wall:.0f} s; models {', '.join(names[k] for k in models)}", flush=True)
 
 
 def selftest():

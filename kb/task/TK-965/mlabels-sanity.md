@@ -142,4 +142,61 @@ Labels (sigma5 units)
 Fit unit `tk965-mfit` (CPUQuota 700 %, CPUWeight 1000, MemoryMax 40G; own bins): 38 jobs, about 6,300 scheduled fits (170–172 per model for
 the 5 m / 60 m / nd / S_1 models, 150 for S_2, 105 for S_4), total fit work 2.98e8 rows; progress lines in `/data/tk965/mfit/mfit.log`
 (5 % steps, ETA by the share of fitted rows); outputs in `/data/tk965/mfit/` (`mpreds.bin`, `mpreds_placebo.bin`, `mpreds.json`, `mfits.csv`).
-Measured: 5 % of the fit work after 261 s, **10 % after 455 s, ETA 4,085 s** (about 76 min in total, finish about 17:45 UTC; srv load 25–34, the 7 workers get 79 % of a core each); the first fit run with first-set bins had reached 10 % after 280 s (ETA 2,515 s) on a calmer box and before the 4 smoke jobs, and was discarded.
+Result: the 19 models + 19 placebo twins finished in **3,511 s** wall (17:26 UTC; 5 % of the work after 261 s, 10 % after 455 s with ETA 4,085 s, so the
+ETA was 29 % high (4,540 s predicted, 3,511 s actual)), `exit 0`, finite / count asserts passed. Seconds per fit 2.9–4.8 s (up to 90k rows, one thread each, loaded box). The first
+fit run with first-set bins had reached 10 % after 280 s and was discarded. Model table (`tk965_msanity.py /data/tk965/mfit`; coverage = share of
+the realised labels <= the prediction over all decisions the model predicted, target = q; halves = first / second half of those decisions):
+
+| model | fits | s / fit (real) | s / fit (placebo) | predicted n | coverage | cov 1st half | cov 2nd half | placebo coverage | pinball real / placebo |
+|---|---|---|---|---|---|---|---|---|---|
+| U_5m_q10 (q 0.1) | 172 | 4.585 | 4.187 | 90558 | 0.176 | 0.200 | 0.152 | 0.113 | 1.126 |
+| U_5m_q50 (q 0.5) | 172 | 4.774 | 4.487 | 90558 | 0.571 | 0.591 | 0.551 | 0.516 | 1.120 |
+| U_5m_q90 (q 0.9) | 172 | 4.645 | 4.235 | 90558 | 0.852 | 0.839 | 0.865 | 0.915 | 1.077 |
+| D_5m_q10 (q 0.1) | 172 | 4.55 | 3.481 | 90558 | 0.195 | 0.250 | 0.141 | 0.103 | 1.240 |
+| D_5m_q50 (q 0.5) | 172 | 4.009 | 3.461 | 90558 | 0.580 | 0.619 | 0.542 | 0.483 | 1.080 |
+| D_5m_q90 (q 0.9) | 172 | 3.742 | 3.332 | 90558 | 0.848 | 0.837 | 0.860 | 0.889 | 1.043 |
+| U_60m_q10 (q 0.1) | 170 | 3.723 | 3.162 | 90159 | 0.253 | 0.298 | 0.208 | 0.125 | 1.414 |
+| U_60m_q50 (q 0.5) | 170 | 3.995 | 3.349 | 90159 | 0.620 | 0.613 | 0.627 | 0.540 | 1.307 |
+| U_60m_q90 (q 0.9) | 170 | 3.604 | 3.108 | 90159 | 0.786 | 0.807 | 0.765 | 0.895 | 1.205 |
+| D_60m_q10 (q 0.1) | 170 | 3.645 | 2.994 | 90159 | 0.333 | 0.445 | 0.220 | 0.099 | 1.840 |
+| D_60m_q50 (q 0.5) | 170 | 3.765 | 3.144 | 90159 | 0.587 | 0.591 | 0.582 | 0.440 | 1.155 |
+| D_60m_q90 (q 0.9) | 170 | 3.725 | 3.057 | 90159 | 0.770 | 0.728 | 0.812 | 0.873 | 1.238 |
+| U_nd_q50 (q 0.5) | 172 | 4.349 | 3.463 | 90579 | 0.528 | 0.539 | 0.517 | 0.530 | 0.887 |
+| U_nd_q90 (q 0.9) | 172 | 4.065 | 3.19 | 90579 | 0.908 | 0.906 | 0.909 | 0.914 | 0.746 |
+| D_nd_q50 (q 0.5) | 172 | 4.265 | 3.333 | 90579 | 0.523 | 0.527 | 0.519 | 0.522 | 0.893 |
+| D_nd_q90 (q 0.9) | 172 | 4.05 | 3.246 | 90579 | 0.907 | 0.902 | 0.911 | 0.910 | 0.732 |
+| S_1_q50 (q 0.5) | 171 | 3.872 | 3.476 | 90522 | 0.467 | 0.455 | 0.480 | 0.510 | 1.073 |
+| S_2_q50 (q 0.5) | 150 | 3.769 | 3.061 | 90309 | 0.502 | 0.472 | 0.532 | 0.545 | 1.058 |
+| S_4_q50 (q 0.5) | 105 | 3.5 | 2.88 | 88554 | 0.456 | 0.547 | 0.365 | 0.536 | 1.025 |
+
+Quantile crossings U_5m (q10 > q50 or q50 > q90): 1.8 % of 90576 decisions.
+
+Quantile crossings D_5m (q10 > q50 or q50 > q90): 1.6 % of 90576 decisions.
+
+Quantile crossings U_60m (q10 > q50 or q50 > q90): 4.8 % of 90521 decisions.
+
+Quantile crossings D_60m (q10 > q50 or q50 > q90): 8.6 % of 90521 decisions.
+
+Quantile crossings U_nd (q50 > q90): 0.0 % of 90580 decisions.
+
+Quantile crossings D_nd (q50 > q90): 0.0 % of 90580 decisions.
+
+Reading (numbers, not a verdict): on FIGHT the real model has a LOWER pinball loss than its placebo twin only for U_nd, D_nd (ratios 0.73–0.89, 4 of 19);
+for the other 15 the real pinball is above the placebo's (1.03–1.84, the worst: D_60m_q10 1.84, U_60m_q10 1.41, D_5m_q10 1.24, D_60m_q90 1.24).
+The q10 models are too high (coverage 0.18–0.33 against 0.1, the placebo 0.10–0.13) and the q90 60-min models too low (0.77–0.79 against 0.9). So the
+conditional models of the 5 min / 60 min extremes and swings carry no out-of-sample skill over the marginal quantile of the closed history on this pump
+by pinball loss, at the fixed hyper-parameters; the short-range (next-decision) range models do.
+
+## R_60m q0.5 (amendment 9 §6, PS-1259: greedy-median only, not a policy input)
+
+`tk965_mfit.py /data/tk965/mfit --extra R_60m:0.5 --tag r60 --procs 2` (unit `tk965-mfit-r60`, own bins, same schedule and parameters; the real
+twin is bit-identical to the same model inside a 19-run, checked on smoke with U_60m_q50): 170 fits of 170, real 638 s, placebo 536 s wall
+(2 processes in parallel, 3.7 s / 3.1 s per fit), 18:27 UTC. Files `/data/tk965/mfit/mpreds_r60.bin`, `mpreds_r60_placebo.bin` (raw f32
+[90,781][1], NaN before the first fit), `mpreds_r60.json`, `mfits_r60.csv`; `mpreds.bin` / `mpreds_placebo.bin` unchanged (md5 checked).
+Table from `tk965_msanity.py /data/tk965/mfit r60`:
+
+| model | fits | s / fit (real) | s / fit (placebo) | predicted n | coverage | cov 1st half | cov 2nd half | placebo coverage | pinball real / placebo |
+|---|---|---|---|---|---|---|---|---|---|
+| R_60m_q50 (q 0.5) | 170 | 3.747 | 3.141 | 90159 | 0.524 | 0.520 | 0.529 | 0.558 | 1.190 |
+
+Coverage on the next interval 0.524 (halves 0.520 / 0.529; placebo 0.558), pinball real / placebo 1.19: calibrated at the median, but no pinball gain over the placebo.
