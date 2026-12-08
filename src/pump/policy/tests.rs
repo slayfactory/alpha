@@ -100,6 +100,7 @@ fn act(expo: usize, exec: Exec, lev: u32, stop: Ord2, take: Ord2) -> Act {
         lev,
         stop,
         take,
+        keep_size: false,
     }
 }
 

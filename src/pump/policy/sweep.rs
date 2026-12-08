@@ -579,24 +579,24 @@ impl<'a> Arm<'a> {
         let t6 = cpu();
         // usage of the greedy evaluation sessions per hour
         let hour = ((p.t - self.t_first) / 3_600_000_000_000) as usize;
-        // actions of the classes and the stream
+        // actions of the classes and the stream (a rule gives one action for all of them)
         let mut acts: Vec<Act> = Vec::with_capacity(nc + 1);
-        for r in 0..=nc {
-            let a = if rl {
-                decode(&acts_idx[r])
-            } else {
-                let pr = &self.preds[d * N_PRED..(d + 1) * N_PRED];
-                rule_action(
-                    self.cfg.rule.expect("rule"),
-                    d,
-                    self.dec.feat[d * NF + 3],
-                    pr,
-                    p.sig,
-                    hour,
-                    self.cfg.marg.as_deref(),
-                )
-            };
-            acts.push(a);
+        if rl {
+            for a in acts_idx.iter().take(nc + 1) {
+                acts.push(decode(a));
+            }
+        } else {
+            let pr = &self.preds[d * N_PRED..(d + 1) * N_PRED];
+            let a = rule_action(
+                self.cfg.rule.expect("rule"),
+                d,
+                self.dec.feat[d * NF + 3],
+                pr,
+                p.sig,
+                hour,
+                self.cfg.marg.as_deref(),
+            );
+            acts.resize(nc + 1, a);
         }
         if rl {
             for r in 0..nc {

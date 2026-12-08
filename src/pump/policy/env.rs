@@ -99,6 +99,13 @@ pub fn ladder_at(m: &Market, q: i64) -> u32 {
     }
 }
 
+/// Max high / min low over the seconds [a, b) from a sparse table (two overlapping blocks; a < b ≤ table length).
+fn range_hl(hi: &[Vec<i64>], lo: &[Vec<i64>], a: usize, b: usize) -> (i64, i64) {
+    let k = (usize::BITS - 1 - (b - a).leading_zeros()) as usize;
+    let w = 1usize << k;
+    (hi[k][a].max(hi[k][b - w]), lo[k][a].min(lo[k][b - w]))
+}
+
 fn lad_sides(m: &Market, k: u32) -> (&[[f32; 2]], &[[f32; 2]]) {
     let (a, b) = (
         m.lad_start[k as usize] as usize,
@@ -860,6 +867,16 @@ impl Sess {
                 break;
             }
             let [up, dn, mup, mdn] = self.thresholds();
+            // O(1) screen: can anything in the whole window touch a level at all?
+            let (hi, lo) = range_hl(&m.st_hi, &m.st_lo, sa, sb);
+            let (mhi, mlo) = range_hl(&m.mst_hi, &m.mst_lo, sa, sb);
+            if !((hi as f64) >= up
+                || (lo as f64) <= dn
+                || (mhi as f64) >= mup
+                || (mlo as f64) <= mdn)
+            {
+                break;
+            }
             let s2 = m
                 .first_touch(sa, sb, up, dn)
                 .min(m.first_touch_mark(sa, sb, mup, mdn));
@@ -1108,7 +1125,11 @@ impl Sess {
         }
         let cur_usd = self.qty * p.p0;
         let delta = a.target_usd - cur_usd;
-        let want = if matches!(a.exec, Exec::Keep) || delta.abs() < MIN_ORDER_USD {
+        let held = a.keep_size
+            && self.qty != 0.0
+            && a.target_usd != 0.0
+            && (self.qty > 0.0) == (a.target_usd > 0.0);
+        let want = if matches!(a.exec, Exec::Keep) || delta.abs() < MIN_ORDER_USD || held {
             0.0
         } else {
             delta / p.p0

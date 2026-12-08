@@ -105,6 +105,8 @@ pub struct Act {
     pub lev: u32,
     pub stop: Ord2,
     pub take: Ord2,
+    /// Rules: an open position of the target's sign is held as it is (no re-sizing to the target notional every point).
+    pub keep_size: bool,
 }
 
 fn ord2(i: u8) -> Ord2 {
@@ -129,6 +131,7 @@ pub fn decode(a: &[u8; N_DIM]) -> Act {
         lev: LEV_GRID[a[2] as usize],
         stop: ord2(a[3]),
         take: ord2(a[4]),
+        keep_size: false,
     }
 }
 

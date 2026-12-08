@@ -102,6 +102,7 @@ pub fn rule_action(
         lev: RULE_LEV,
         stop: Ord2::None,
         take: Ord2::None,
+        keep_size: true,
     };
     match rule {
         Rule::Hold => mk(HOLD_USD),
