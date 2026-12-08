@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 08.12 — the CURRENT handoff is the block «08.12 ~04:30 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 08.12 — the CURRENT handoff is the block «08.12 ~05:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
