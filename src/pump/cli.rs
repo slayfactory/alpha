@@ -117,7 +117,10 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
             sd / n.sqrt()
         );
     }
-    eprintln!("fill bias skipped {}", p.fill_bias_skip);
+    eprintln!(
+        "fill bias skipped {}, dropped trade rows (price or qty ≤ 0) {}",
+        p.fill_bias_skip, p.bad_trades
+    );
     Ok((p, w0, w1))
 }
 

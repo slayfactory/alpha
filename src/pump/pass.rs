@@ -403,6 +403,8 @@ pub struct Pass {
     pub fill_bias: [[f64; 3]; 3],
     /// Orders the book could not walk (notional beyond the dense range or book not ready).
     pub fill_bias_skip: u64,
+    /// Trade rows with price ≤ 0 or quantity ≤ 0 (dropped).
+    pub bad_trades: u64,
     fb_cur: (i64, i64, f64, f64, i64),
     last_e3_t: i64,
     ladder: Vec<[f32; 2]>,
@@ -442,6 +444,7 @@ impl Pass {
             top_check: [0; 3],
             fill_bias: [[0.0; 3]; 3],
             fill_bias_skip: 0,
+            bad_trades: 0,
             fb_cur: (-1, 0, 0.0, 0.0, 0),
             last_e3_t: i64::MIN / 2,
             ladder: Vec::new(),
@@ -642,6 +645,8 @@ impl Pass {
                 continue;
             }
             match k {
+                // the source has trade rows with price 0 and quantity 0 (a trade id, no fill): dropped and counted
+                K_TRADE if h.px[i] <= 0 || h.qty[i] <= 0 => self.bad_trades += 1,
                 K_TRADE => self.trade(t, h.ex[i], h.px[i], h.qty[i], h.side[i] > 0),
                 K_LIQ => self.liq(t, h.side[i], h.aux[i], h.aux2[i]),
                 K_OI => self.oi.push((t, h.aux[i] as f64 * 1e-8)),

@@ -418,7 +418,11 @@ fn trade_at_t_sees_the_book_before_the_diff_at_t() {
     push(&mut h, 2 * NS_S, K_DIFF, -1, 1001 * STEP, 0, 11, 10);
     push(&mut h, 2 * NS_S, K_TRADE, 1, 1001 * STEP, q, 0, 0);
     push(&mut h, 3 * NS_S, K_TRADE, 1, 1002 * STEP, q / 2, 0, 0);
+    // a source row with price 0 and quantity 0 is dropped (it would be a print far through every level)
+    push(&mut h, 4 * NS_S, K_TRADE, -1, 0, 0, 0, 0);
     let p = pass_of(h);
+    assert_eq!(p.bad_trades, 1);
+    assert_eq!(p.mk.tr_px.len(), 2);
     assert_eq!(p.top_check, [2, 0, 0]);
     // the first order closed on the book before the 3 s trade: real VWAP = walk VWAP
     assert_eq!(p.fill_bias[0][0], 1.0);
