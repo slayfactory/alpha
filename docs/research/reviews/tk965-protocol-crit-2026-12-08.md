@@ -64,3 +64,9 @@ F1 first-touch index only in the fill engine + noise-after-t test · F2 multi-le
 ## Re-check of amendment 2 (PS-1251, `e84c4691f`) — PASS
 
 All 19 fixes are present and correct (F1–F6, S1–S4, R1–R3, P1–P4, N1, N3, N4); HOLD as a target, not a gate, is fine. One note, not blocking: the EVAA window (28.11 01:00 → 01.12 20:00) starts before FIGHT has any closed shadow trades, and FIGHT is still running throughout EVAA. So EVAA starts with frame A and only picks up FIGHT scores as they accrue at the same clock time. The arm mostly tests EVAA's own forward learning, not a frame carried from a finished pump. Report it under that label.
+
+## Re-check of amendment 4 (PS-1253, `b199ee3c7`, three arms B / RL-A / RL-C) — PASS with 1 fix (RL arms only; B proceeds)
+
+- All 8 critic decisions present. Deltas: (a) names B / RL-A / RL-C — OK; (b) reward in R (risk-normalised, same unit as B's labels) — OK, the verdict stays in $; (c) «sit out» until the first update round — OK: sit-out transitions close at the next decision point, so round 1 comes fast, then ε 0.2 supplies entry data; no deadlock; (d) transition usable only after the close / next decision < T — OK (stricter than mark-to-market, conservative).
+- **Fix (before the RL run):** «an update round every 200 newly closed transitions» counts transitions summed over up to ~1,200 parallel lockstep runs, which see the same market. That makes a round almost every decision point, ×1,000 the learning budget of LightGBM (200 labels = 200 decision-point outcomes) and weights the replay by the number of live runs. Count rounds in **200 newly closed unique decision points**, and sample the replay uniformly over decision points (then over runs inside one). That gives equal budget across arms, as the coordinator asked.
+- Simulator holes: closed (taker only, worse-of fills vs the stale 50 ms grid, ≥ 1 s between own orders, no shaping, deaths do not reset losses).
