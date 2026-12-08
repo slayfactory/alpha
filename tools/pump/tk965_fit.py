@@ -14,7 +14,7 @@ import numpy as np
 
 K0 = 200
 GAP_NS = 30 * 60 * 10**9  # amendment 6: ≥ 30 min of clock between fits
-RECENT = 20_000  # deviation 08.12: rows older than the last RECENT closed labels are subsampled 1-in-4, weight 4
+RECENT = 10**12  # critic 08.12 09:03: subsample WITHDRAWN — every refit uses all closed rows < T, weight 1
 
 
 def splitmix64(x):

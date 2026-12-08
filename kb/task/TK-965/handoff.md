@@ -1,4 +1,6 @@
-# TK-965 executor handoff (08.12 ~09:20 UTC)
+# TK-965 executor handoff (08.12 ~09:45 UTC, context limit)
+
+**Read first: `kb/decision/В-265.md` BINDING CHECKLIST (git merge master). Owner: ONE direction — LightGBM + frame only until its FIGHT result is reported; RL PAUSED (no RL work until the coordinator says).**
 
 ## Done
 - Protocol: PS-1247 … PS-1255, **PS-1256** (amendment 6) + Deviations in `kb/task/TK-965.md` (fill bias ≤ $5k; fits / RL replay subsample; 40 RND per RL seed + RND null as mean over seeds; zero-price trades dropped).
@@ -6,13 +8,15 @@
 - First B run void (zero prints) → `/data/tk965/fight-void`.
 
 ## Running
-- srv `tk965-fit` (CPUWeight 1000): LightGBM on the rebuilt `/data/tk965/fight` (90,781 decisions), started 08:55 UTC, ≈ 2.5 h → fight/preds.bin, preds_placebo.bin. RL-A stopped (design changed).
-- Three in-process subagents (worktree isolation, branches off this one) — results to merge into this branch:
-  1. fast roguelike runs: jumps between own events, ≤ 100 µs/run, dense starts (every decision point) for B, A, 128 candidates (≈ 11.7 M runs); nulls (RND / PLACEBO / LONG / SHORT / MOM / MR / HOLD) at the 1,214 five-minute starts; `runs_dense.bin` + `runs.csv`.
-  2. pass cache (`pass.bin` written by build, loaded by runs) + pass ≤ 1 µs/event, byte-identical outputs on the smoke slice.
-  3. RL (critic, final): lockstep envs at EVERY decision point = learning + evaluation; rounds ≥ 200 new unique closed decision points AND ≥ 30 min, 50 steps; per-point reservoir K = 64; batched forward; measure 10k-start sample, report µs/env-step + projection to coordinator and critic (no scale-down).
+- srv `tk965-fit` restarted ~09:45 UTC with FULL history (critic 09:03 withdrew the subsample; `RECENT = 10**12` in tk965_fit.py = no subsample, weight 1; bins from the first fit set, causal). ETA ≈ 4 h (estimate) — coordinator wants one line with the ETA measured after 10 models (`tail fight/fit.log`). Log the withdrawal in the card Deviations (not yet done). The coordinator mentions c5c9fc4b7 (bin-edge reuse = reference to the previous fit's Dataset) — check that commit on master / this branch and apply if it is the critic's spec.
+- In-process subagents (lost on /clear — their worktree branches remain; find them with `git worktree list` / `git branch -a | grep worktree`):
+  1. fast runs engine (≤ 100 µs/run, dense starts) — NOTE: nulls (RND 200 seeds / PLACEBO / LONG / SHORT / MOM / MR / HOLD) must ALSO run from every decision point (critic, checklist item 1) — its brief said 1,214; fix after merge.
+  2. pass cache + pass ≤ 1 µs/event (byte-identical outputs on the smoke slice).
+  3. RL dense — told to STOP (owner pause); do not merge RL WIP.
+- tk965-rla stopped.
 
 ## Next
-1. Merge the agents' branches, tests on Sofia (`test pump`), binrel srv.
-2. When fits end: B (dense) on all cores (`--threads 7`, CPUWeight 1000) → report (`tk965_report.py` needs a dense section: run count, distributions, experience curve) → critic. Then RL-A / RL-C (dense) → report. Then EVAA / POWER (sanity + smoke first).
-3. Coordinator wants per-stage speed before → after (≤ 5 lines): pass 830–1,060 s (≈ 15 µs/event) repeated 4×; fits 8,884 s (row-wise −18 % exact, subsample ×1.9 deviation; leaf refit measured no gain); RND 242,800 runs 3,614 s on 4 threads; runs 16 ms/run.
+1. Fit ETA line to the coordinator; Deviations: subsample withdrawn.
+2. Merge agents 1 and 2 (tests `test pump` on Sofia, binrel srv), make nulls dense, sanity + smoke on /data/tk965/smoke before the full run.
+3. When fits end: B dense on all 7 cores (CPUWeight 1000) → report (`tk965_report.py` + dense section: run counts, distributions, experience curve) → critic (В-264 cells, checklist) → coordinator. EVAA / POWER: sanity + smoke first.
+4. Speed before → after per stage for the coordinator (≤ 5 lines): pass ≈ 15 µs/event × 4 repeats; fits 8,884 s subsampled (full history ≈ 4 h); RND 242,800 runs 3,614 s on 4 threads; runs 16 ms/run.
