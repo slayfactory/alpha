@@ -397,3 +397,8 @@ Critic ruling on PS-1263 gate: LAUNCH v1 now (unit tk965-rl1, as locked, 5 seeds
 - (1) FAILS by a small margin (0.30 vs 0.25) — NOT relaxed, recorded as failed. It is a uniform optimistic bias (+0.136 per n-step window, the known residual max-bias), not drift. Launch anyway because the verdict is on realised $ only (sessions, vs PLACEBO with the same learner and bias, RND, rules): a Q bias cannot create a false+ in $; it can only make the policy worse → a false− risk, stated in the report.
 - Full-run guard: write calib per round; if |bias|/sd > 1 or f_level leaves ± 1 sd(return) of 0 for 3 rounds in a row in any seed → stop that seed's run and report (no $ read).
 - Deviations: (1) 0.30 > 0.25 failed, launched by the critic; (2) superseded by (4). Same rules for v2.
+
+## Interim peek ruling (09.12)
+
+Critic ruling on an interim peek at RL v1 (owner «А щас уже чета посмотреть можно? Предварительно»): ALLOWED. Everything is locked (PS-1258 … PS-1263, v2 = PS-1261), the run goes to the end whatever it shows, and nothing may be stopped, changed or re-launched because of it (only the calibration guard stops a seed). Under those conditions a read does not bias the result.
+Numbers (label «interim, not a verdict», clock covered = W start → current clock, mostly the rise): per seed and the mean over 5 seeds, RL and PLACEBO side by side — the immortal stream's $ to the current clock; trades n; win rate; deaths n; stops n·$ and small minuses n·$ on separate lines; max minuses in a row; fills by kind (market / limit / stop / take / liquidation) n·$; plus HOLD over the same clock window. NO session means (sessions are not finished) and no RL − PLACEBO test.
