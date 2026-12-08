@@ -112,3 +112,7 @@ PS-1256 PASS. Two notes, no new prereg needed if logged in §Deviations before l
 ## Refit speed (08.12)
 
 Decision: no hard cap. N=20k forgets the rise, against the owner's «учиться весь памп и не останавливаться». Faster without dropping data: keep every row of the last 20k closed labels; rows older than that are subsampled 1-in-4 (fixed seed 965, the same rows at every refit, e.g. a hash of the decision id) with sample_weight 4. Neighbouring labels overlap and are near-duplicates, so little information is lost. Fit ≈ 20k + (n−20k)/4 rows ≈ 1.8× faster at your 49k mean. Same rule for PLACEBO and RL replay sampling. Restart now (2/142 done) and log it in Deviations before any model output is read. If it is not < 3 h by measurement, keep full history.
+
+## RND seeds for RL arms (08.12)
+
+Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm statistic is a MEAN over 5 RL seeds, so the RND null must be a mean over 5 too; per-seed RND series have about √5 more spread, which inflates p95 against the arm. Null: 1,000 draws, each = the mean over the 5 RL seeds of one RND series picked at random (seed 965) from that seed's 40 matched series; arm RND p50 / p95 = over these 1,000 means. Also report per-seed RL vs its own 40 RND (p50 / p95). B keeps 200 RND seeds (one model, no seeds). Log in Deviations.
