@@ -436,3 +436,12 @@ Confirmed with 3 precisions: (1) in Trackmania the task IS the fixed track, so r
 
 Critic ruling on the PS-1264 25k gate: LAUNCH tk965-rl6 as prepared (same reading as 08.12). (1) FAILS and stays recorded as failed (0.501 > 0.25, worse than 0.302 under the $300 death); (2) superseded by (4); (3), (4) PASS — no divergence. The verdict is on realised $ vs PLACEBO (same learner, same bias), RND and rules, so the bias cannot make a false+; it is a false− risk, stated in the report.
 Likely source (to report, not a gate): liquidation is now rare and large, so 32-step rollouts rarely see it and Q is optimistic exactly for high-leverage / large-exposure actions. Report from calib.csv + usage: bias by leverage bucket and by |exposure| bucket (last half of rounds), and the share of greedy actions at L ≥ 10. Post-hoc guard unchanged (|bias|/sd > 1 or |f_level| > sd, 3 rounds in a row → seed void, symmetric with PLACEBO).
+
+## Per-seed verdict clarification (09.12)
+
+Critic: prereg clarification (amendment 13, lock BEFORE any rl6 output is read; applies to v1 and v2) — owner «какой смысл смотреть среднее по сидам? чтобы точно убить обучение?»:
+1. Unit of result = one seed (one learned policy). Report per seed, best first by mean session $: mean session $, share positive, deaths, trades, WR, stops n·$ and small minuses n·$ (separate lines), max minuses in a row, перехай, stream Sharpe. The mean over seeds and «seeds with mean > 0: m of N» = one line, NOT a gate. PS-1258 §7 (1) «each of the 5 seeds > 0» is replaced by this.
+2. FIGHT per-seed bar («passes on FIGHT»): §7 conditions (1)–(3), (5)–(7) for that seed; (4) = seed − BEST PLACEBO seed (max over the same number of non-void PLACEBO seeds, by mean session $), paired by start point, 4-h blocks, 95 % lower bound > 0 — the max-of-N null makes picking the best seed fair.
+3. Carried as the frame to POWER / EVAA: every seed that passes on FIGHT; if none passes, the best seed is still carried, labelled «carried without FIGHT pass» (search mode).
+4. «Works» is claimed only on POWER (clean): a carried seed works iff it passes §7 (1)–(7) on POWER with POWER's own nulls (PLACEBO twins, RND, rules), bounds at 95 % with Holm over k = the number of carried seeds. EVAA reported, flagged «concurrent with FIGHT». FIGHT alone = «passes on FIGHT, best of N seeds», never «works».
+5. Void-seed rule unchanged (symmetric with PLACEBO). The transfer mode (run given weights + market models, learning continues from them) must exist before POWER.
