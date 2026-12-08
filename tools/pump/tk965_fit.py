@@ -141,7 +141,7 @@ def fit_model(k):
             if b > a:
                 plac[a:b] = ens_pred(ens, X[a:b])
             s_plac = time.time() - t1
-        elif b > a:
+        elif b > a and G["mode"] == "legacy":
             Xr = X[rows]
             if ref is None:
                 ref = lgb.Dataset(Xr, free_raw_data=False, params={"verbose": -1}).construct()
@@ -153,6 +153,23 @@ def fit_model(k):
             t1 = time.time()
             dsp = lgb.Dataset(Xr, label=rng.permutation(y[rows]), reference=ref, params={"verbose": -1})
             bsp = lgb.train(p0, dsp, num_boost_round=PARAMS["n_estimators"])
+            plac[a:b] = bsp.predict(X[a:b], num_threads=1)
+            s_plac = time.time() - t1
+        elif b > a:
+            # exact scratch fit, same trees: bin ALL closed rows once (bins = first fit set), every refit takes the prefix as a
+            # binned subset (no per-call binning / construction); real and placebo share the subset, only the label changes
+            t1 = time.time()
+            if ref is None:
+                ref = lgb.Dataset(X[rows], free_raw_data=False, params={"verbose": -1}).construct()
+                full = lgb.Dataset(X[order], reference=ref, free_raw_data=False, params={"verbose": -1}).construct()
+            ds = full.subset(np.arange(m_closed), params={"verbose": -1}).construct()
+            ds.set_label(y[rows])
+            bst = lgb.train(p0, ds, num_boost_round=PARAMS["n_estimators"])
+            pred[a:b] = bst.predict(X[a:b], num_threads=1)
+            s_real = time.time() - t1
+            t1 = time.time()
+            ds.set_label(rng.permutation(y[rows]))
+            bsp = lgb.train(p0, ds, num_boost_round=PARAMS["n_estimators"])
             plac[a:b] = bsp.predict(X[a:b], num_threads=1)
             s_plac = time.time() - t1
         fits.append((k, r_i, T, len(rows), int(a), int(b), round(s_real, 4), round(s_plac, 4)))
@@ -181,9 +198,10 @@ def main():
     ap.add_argument("--models", default="")
     ap.add_argument("--procs", type=int, default=7)
     ap.add_argument("--scratch", action="store_true", help="old scheme: every refit trains 150 trees from scratch")
+    ap.add_argument("--legacy", action="store_true", help="scratch with per-call Dataset construction (the pre-speedup code)")
     ap.add_argument("--out", default="", help="output dir (default: the build dir)")
     a = ap.parse_args()
-    mode = "scratch" if a.scratch else "warm"
+    mode = "legacy" if a.legacy else ("scratch" if a.scratch else "warm")
     out = a.out or a.dir
     os.makedirs(out, exist_ok=True)
     init(a.dir, mode)
