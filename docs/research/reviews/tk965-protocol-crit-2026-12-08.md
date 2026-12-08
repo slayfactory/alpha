@@ -116,3 +116,16 @@ Decision: no hard cap. N=20k forgets the rise, against the owner's «учить�
 ## RND seeds for RL arms (08.12)
 
 Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm statistic is a MEAN over 5 RL seeds, so the RND null must be a mean over 5 too; per-seed RND series have about √5 more spread, which inflates p95 against the arm. Null: 1,000 draws, each = the mean over the 5 RL seeds of one RND series picked at random (seed 965) from that seed's 40 matched series; arm RND p50 / p95 = over these 1,000 means. Also report per-seed RL vs its own 40 RND (p50 / p95). B keeps 200 RND seeds (one model, no seeds). Log in Deviations.
+## Claim audit (08.12, owner «А то что ты в чат сегодня напиздел пока меня не было. Это кто то проверял?») — sources: srv /data/tk965, /root/tk966, sar, git
+
+1. CONFIRMED with correction: engine + both RL arms built, 8 tests green (commit e277e9689; not re-run, п. 38). 189,318 = the first pass BEFORE the ×2 rescale; 93,774 after the rescale (E7 decisions 129k → 35k); the current build has 90,781 after 15,249 zero-price trade rows were dropped (they made fake swing events: E10 decisions 4,336 → 976).
+2. CONFIRMED: E1 19/s and E7 5.4/s raw; one ×2 per the pre-written rule; after it E7 1.3/s, E1 7.5/s (kept, the rule allows one rescale).
+3. CONFIRMED: measured fit 8,884 s = 2.5 h (173 fits per model, 142 models, void run); «~6 h without refit» is my estimate, not measured.
+4. HALF WRONG: «22 % — likely our check error» — after the same-T fix it is still 21.7 % (2.48M of 11.43M) → a property of batched book diffs, not our error. Bias +0.585 bps on orders ≤ $5k (n 11.4M) — confirmed; < 1 bps → no correction, per the rule.
+5. CONFIRMED in part: load 20–28 on 8 cores at 00:30–03:30 UTC (sar); «mostly others» not measured; pump priority = weight 100 vs others 20 — true.
+6. WRONG now: the others are thawed (cgroup.freeze 0, tk956 running); now the pump uses ~3 cores (build 2 + RL-A 1), CPU idle 64 % at 08:00 UTC. Full 7 cores only 04:00–06:00 UTC (idle 0.5 %). «7 h» has no source. Collector binance active; the bot was not checked.
+7. CONFIRMED in code (tk965_fit.py:17, RECENT 20,000, 1-in-4 old rows, weight 4); not yet run.
+8. CONFIRMED as a decision; not yet run in code.
+9. WRONG: «станет ~152 GB» — free now 97.0 GB; after the 31.4 GB futures delete ≈ 128 GB (152 ignores +26 GB of new pump data). 31.9 GB ≈ 31.4 + 0.5 — confirmed. «Freed 28.5 GB» — not traceable: the delete plans show 15.0 GB.
+10. NOT CONFIRMED: store 7.8 GB ≈ 8 GB true; 2,015 setups / 3,842 coin-hours / 0 mismatches — no log on srv (arch.log, cmp2.txt empty).
+11. CONFIRMED: void from zero prices, ≈ 4.5 h lost (03:17–07:49 UTC). ETA 15:00 GMT+4 only without the random-trader baseline (1 h on one thread); full B ≈ 16:00 (estimate).
