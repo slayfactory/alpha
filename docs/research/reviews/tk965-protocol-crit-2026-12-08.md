@@ -60,3 +60,7 @@ Critic «крит · TK-965 · pump-snowflake · v1». Reviewed: `kb/task/TK-965
 ## Fix list for amendment 2 (all before any model run)
 
 F1 first-touch index only in the fill engine + noise-after-t test · F2 multi-leg label = last fill < t + cancel rule · F3 frame score on closed shadow trades < t, not on dead runs · F4 event thresholds numeric/causal, swing end = confirmation tick · F5 rolling-24 h anchors instead of W start · F6 refit assert + placebo inside T_r set · S1 score per exposure-hour, ≥ 20 trades · S2 ≤ 128 candidates by seed + B rank report · S3 LONG-ALWAYS / SHORT-ALWAYS + side/hour-matched RND in condition (3) · S4 EVAA transfer arm pre-registered, run on any outcome · R1 funding · R2 margin / liquidation for stacked positions · R3 L2 book-walk fills + one take rule · P1 placebo → paired B − PLACEBO, block CI · P2 phase names · P3 death in stops · P4 $/h alive, zero-trade runs · N1 θ in R / quantile · N3 target clip, first refit K ≥ 200 · N4 event min spacing.
+
+## Re-check of amendment 2 (PS-1251, `e84c4691f`) — PASS
+
+All 19 fixes are present and correct (F1–F6, S1–S4, R1–R3, P1–P4, N1, N3, N4); HOLD as a target, not a gate, is fine. One note, not blocking: the EVAA window (28.11 01:00 → 01.12 20:00) starts before FIGHT has any closed shadow trades, and FIGHT is still running throughout EVAA. So EVAA starts with frame A and only picks up FIGHT scores as they accrue at the same clock time. The arm mostly tests EVAA's own forward learning, not a frame carried from a finished pump. Report it under that label.
