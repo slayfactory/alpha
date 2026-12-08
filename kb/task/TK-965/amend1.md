@@ -1,0 +1,20 @@
+Amendment 1 to PS-1247 — written 08.12.2026 BEFORE any model run (only data prep has run: features + labels, no model, no trade sim).
+
+Owner (08.12, verbatim): «идея не такая. идея учиться весь памп и не останавливаться. если учиться первую половину а вторую стоять то у нас получается недобор опыта разве нет?»
+
+Replaces §4 (split), §6 rows B / C / MOM / MR / RND / PLACEBO and the meta-progress paragraph, §7 «test segment», §8, §9. Everything else in PS-1247 (pump, window W, replay mechanics §5, features, LightGBM settings, costs, death rule, the 64-candidate grid and its seed) is unchanged.
+
+1. **No build / test split.** Learning never stops; everything is evaluated prequentially over the whole window W (28.11 22:00 → 03.12 08:00 UTC): every decision at minute t uses only data and labels whose exit fill is < t.
+2. **Online models:** each of the 64 frame candidates (and A = defaults) runs its own walk-forward LightGBM over the whole W (retrain cadence, train window, warm-up as in its cell; labels with exit < retrain time — assert).
+3. **Shadow streams:** each candidate trades a paper stream over W (one position at a time, no death) from its warm-up on. These shadow trades are the candidates' track record.
+4. **Frame re-chosen forward every 2 h:** selection times τ_k = W start + 5 h + 2 h·k. At τ_k, F*_k = the candidate with the largest Σ $ of shadow trades whose exit fill < τ_k (assert); tie → fewer stops, then lower index. Between τ_k and τ_{k+1}, B trades F*_k's actions with F*_k's barriers; an open trade finishes under the frame that opened it. Before τ_0, B = A.
+5. **Variants on the same forward scheme (whole W):**
+   - **B** — frame re-chosen every 2 h + online models (above).
+   - **A** — pure snowflake: defaults, online, no frame.
+   - **C** — learning stopped: at a run's start s, the frame active at s (A before τ_0) and its model fit once on labels with exit < s; no retrain, no frame switch for that run (= the owner's «недобор опыта» control).
+   - **MOM / MR** — sign / minus sign of the last 15-min return; **RND** — coin-flip side, trade probability per flat minute = B's rate, 200 seeds. All three use B's barrier schedule (the barriers of F* active at that minute), so only the direction choice differs from B.
+   - **PLACEBO** — B's frame schedule with every model trained on labels permuted in time (seed 965); placebo series computed for each frame B actually used.
+6. **Runs (roguelike):** start points every 30 min from W start + 2 h to W end − 2 h (≈ 200 runs); each run follows the variant's forward action series from s until death (session drawdown $100 from its peak) or W end.
+7. **Report (whole W and by phase, phases by entry time, fixed now from the price path — for reporting only):** rise = W start → 02.12 02:00 UTC; top = 02.12 02:00 → 14:00; dump = 02.12 14:00 → W end. Per variant: runs (n, deaths, mean time alive + deciles, mean session $, share positive), immortal stream key metrics (§7 of PS-1247), trade-by-trade list in the DB. **Experience curve:** B's stream by 12-h buckets of entry time since W start (trades, WR, Σ $, stops n·$, small minuses n·$) and the mean session $ of runs by 12-h buckets of start time; the frame chosen at each τ_k is listed.
+8. **Verdict (whole-W forward result, B):** **works** iff all: (1) mean session $ > 0 AND share of positive runs > 50 %; (2) immortal stream from W start + 2 h: 90 % bootstrap by 1-h blocks, lower bound > 0; (3) mean session $ > RND p95 and > MOM and > MR; (4) PLACEBO gross per-trade mean (net + 10.3 bps fees and slippage), 90 % CI covers 0; (5) stream without its top-3 trades > 0; (6) stream Σ $ > 0 in at least 2 of the 3 phases. **Does not work** iff mean session $ ≤ 0 or ≤ RND p50. Otherwise **unclear**. B − A and B − C: paired mean session $ difference by start point, 90 % CI by 4-h blocks — reported, not a verdict condition.
+9. **Trial count:** the 64 candidates are inside one forward selection procedure (no look at outcomes after t); evaluated variants: B, A, C, MOM, MR, RND, PLACEBO = 7. Nothing is re-chosen after the result is seen.
