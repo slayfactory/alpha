@@ -63,6 +63,31 @@ pub struct Rl2Args {
     /// Keep every round's weights on disk.
     #[arg(long)]
     pub save_weights: bool,
+    /// Transfer (amendment 14): the out dir of a finished run on another pump; each rl_<seed> / pl_<seed> arm starts from
+    /// that run's `<arm>/final_net.bin` (online and target net) and keeps learning. Rules and RND arms are unaffected.
+    #[arg(long)]
+    pub init_net: Option<PathBuf>,
+}
+
+/// The final weights of a finished arm (`final_net.bin`, f32 LE, N_PARAM values).
+pub fn load_net(path: &Path) -> Result<Vec<f32>> {
+    let b = std::fs::read(path).with_context(|| path.display().to_string())?;
+    if b.len() != net::N_PARAM * 4 {
+        bail!(
+            "{}: {} bytes, expected {}",
+            path.display(),
+            b.len(),
+            net::N_PARAM * 4
+        );
+    }
+    let w: Vec<f32> = b
+        .chunks_exact(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect();
+    if w.iter().any(|v| !v.is_finite()) {
+        bail!("{}: non-finite weights", path.display());
+    }
+    Ok(w)
 }
 
 fn read_col(path: &Path, n: usize) -> Result<Vec<f32>> {
@@ -348,8 +373,31 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     };
     // stage 1: rl, placebo, rules; stage 2: rnd
     let mut jobs: Vec<(String, ArmCfg, bool)> = Vec::new(); // (name, cfg, placebo preds)
+                                                            // transfer (amendment 14): the final nets of the source run, loaded up front (a missing arm is an error)
+    let mut inits: std::collections::HashMap<String, Arc<Vec<f32>>> =
+        std::collections::HashMap::new();
+    if let Some(src) = &a.init_net {
+        for (arm, pre) in [("rl", "rl"), ("placebo", "pl")] {
+            if want.iter().any(|x| x == arm) {
+                for &sd in &seeds {
+                    let name = format!("{pre}_{sd}");
+                    let w = load_net(&src.join(&name).join("final_net.bin"))?;
+                    eprintln!(
+                        "rl2: {name} starts from {}",
+                        src.join(&name).join("final_net.bin").display()
+                    );
+                    inits.insert(name, Arc::new(w));
+                }
+            }
+        }
+    }
     let mut mk =
         |name: String, seed: u64, rule: Option<Rule>, marg: Option<Arc<Marginals>>, pl: bool| {
+            let init = if rule.is_none() && marg.is_none() {
+                inits.get(&name).cloned()
+            } else {
+                None
+            };
             let sw = if rule.is_none() { wdir(&name) } else { None };
             let live = if rule.is_none() {
                 Some(a.out.join(&name))
@@ -367,6 +415,7 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     save_weights: sw,
                     live_dir: live,
                     force_net: false,
+                    init_net: init,
                 },
                 pl,
             ));
@@ -468,6 +517,7 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     save_weights: None,
                     live_dir: None,
                     force_net: false,
+                    init_net: None,
                 },
                 false,
             ));

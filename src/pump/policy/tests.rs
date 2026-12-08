@@ -991,6 +991,7 @@ fn cfg(name: &str, merge: bool) -> ArmCfg {
         save_weights: None,
         live_dir: None,
         force_net: true,
+        init_net: None,
     }
 }
 
@@ -1148,6 +1149,55 @@ fn every_closed_transition_closes_within_the_rollout_length() {
     }
     assert!(complete > 0);
     let _ = build_mf;
+}
+
+#[test]
+fn transfer_starts_from_the_given_net_and_acts_from_the_first_point() {
+    let (m, dec) = market_for_sweep();
+    let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
+    let preds = synth(e.n(), 9);
+    // a transfer of the seed's own fresh init = the force-net arm (same net, the network acts from the first point)
+    let fresh = Net::new(&mut Rng(965)).p;
+    let mut c = cfg("tr", true);
+    c.force_net = false;
+    c.init_net = Some(std::sync::Arc::new(fresh));
+    let a = run_arm(&e, &dec, &preds, &[], c, 0);
+    let b = run_arm(&e, &dec, &preds, &[], cfg("fn", true), 0);
+    assert_eq!(a.stream.len(), b.stream.len());
+    assert!(a
+        .stream
+        .iter()
+        .zip(&b.stream)
+        .all(|(x, y)| x.t == y.t && x.px == y.px && x.usd == y.usd));
+    assert_eq!(
+        a.final_net, b.final_net,
+        "same learning from the same start"
+    );
+    // a transfer of a trained net: both nets start from it, the run differs from the fresh one, learning continues
+    let w = b.final_net.clone().expect("final net");
+    let tcfg = || {
+        let mut c = cfg("tr2", true);
+        c.force_net = false;
+        c.init_net = Some(std::sync::Arc::new(w.clone()));
+        c
+    };
+    let arm = Arm::new(&e, &dec, &preds, &[], tcfg());
+    assert_eq!(arm.net.p, w);
+    assert_eq!(arm.target.p, w);
+    drop(arm);
+    let t = run_arm(&e, &dec, &preds, &[], tcfg(), 0);
+    assert!(!t.rounds.is_empty(), "learning continues");
+    assert_ne!(t.final_net.as_ref(), Some(&w));
+    // final_net.bin round trip; a wrong size is an error
+    let dir = std::env::temp_dir().join(format!("tk965-tr-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("final_net.bin");
+    let bytes: Vec<u8> = w.iter().flat_map(|v| v.to_le_bytes()).collect();
+    std::fs::write(&f, &bytes).unwrap();
+    assert_eq!(super::run::load_net(&f).unwrap(), w);
+    std::fs::write(&f, &bytes[..bytes.len() - 4]).unwrap();
+    assert!(super::run::load_net(&f).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

@@ -493,6 +493,9 @@ pub struct ArmCfg {
     pub live_dir: Option<std::path::PathBuf>,
     /// Tests: act with the (untrained) network from the first point instead of the flat action.
     pub force_net: bool,
+    /// Transfer (amendment 14): the online and target nets start from these weights (a FIGHT arm's final net) and the arm
+    /// acts with the network from the first point; replay, Adam and the RVI references start empty, learning continues.
+    pub init_net: Option<std::sync::Arc<Vec<f32>>>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -639,7 +642,12 @@ impl<'a> Arm<'a> {
     ) -> Self {
         let n = e.n();
         let mut rng = Rng(cfg.seed);
-        let net = Net::new(&mut rng);
+        // the fresh init is drawn in any case, so the rest of the arm's random stream is the same with and without a transfer
+        let mut net = Net::new(&mut rng);
+        if let Some(w) = &cfg.init_net {
+            assert_eq!(w.len(), net.p.len(), "transfer: net size differs");
+            net.p.copy_from_slice(w);
+        }
         let n_hours = ((e.pts[n - 1].t - e.pts[0].t) / 3_600_000_000_000) as usize + 2;
         let mf = build_mf(dec, preds, e);
         if let Some(dir) = &cfg.live_dir {
@@ -869,7 +877,8 @@ impl<'a> Arm<'a> {
         // observation rows: classes, stream, rollouts
         let (nc, nr) = (self.cls.len(), self.rolls.len());
         let rows = nc + 1 + nr;
-        let net_on = rl && (self.cfg.force_net || !self.rounds.is_empty());
+        let net_on =
+            rl && (self.cfg.force_net || self.cfg.init_net.is_some() || !self.rounds.is_empty());
         let mut acts_idx: Vec<[u8; N_DIM]> = Vec::new();
         if rl {
             self.xb.resize(rows * N_IN, 0.0);
