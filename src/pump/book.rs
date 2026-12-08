@@ -102,8 +102,13 @@ impl DenseBook {
     /// End of a message: after a snapshot the best levels are found from scratch; a crossed book is counted.
     pub fn end(&mut self) {
         if self.in_snap {
-            self.bb = (0..self.n()).rev().find(|&l| self.bid[l as usize] > 0).unwrap_or(-1);
-            self.ba = (0..self.n()).find(|&l| self.ask[l as usize] > 0).unwrap_or(self.n());
+            self.bb = (0..self.n())
+                .rev()
+                .find(|&l| self.bid[l as usize] > 0)
+                .unwrap_or(-1);
+            self.ba = (0..self.n())
+                .find(|&l| self.ask[l as usize] > 0)
+                .unwrap_or(self.n());
             self.in_snap = false;
         }
         if self.bb >= 0 && self.ba < self.n() && self.bb >= self.ba {
@@ -146,7 +151,11 @@ impl DenseBook {
         let mut l = if buy { self.ba } else { self.bb };
         let mut steps = 0;
         while left > 1e-9 && l >= 0 && l < self.n() && steps < 200_000 {
-            let q = if buy { self.ask[l as usize] } else { self.bid[l as usize] };
+            let q = if buy {
+                self.ask[l as usize]
+            } else {
+                self.bid[l as usize]
+            };
             if q > 0 {
                 let px = (l * self.step_e8) as f64;
                 let lvl_usd = px * 1e-8 * q as f64 * 1e-8;
@@ -163,6 +172,31 @@ impl DenseBook {
             return None;
         }
         Some(cost_px_q / q_sum)
+    }
+
+    /// Append the side's levels from the best outward as (price e8, cumulative $) until the cumulative $ ≥ `usd`
+    /// (or the book ends). Returns the number of entries appended.
+    pub fn ladder(&self, ask_side: bool, usd: f64, out: &mut Vec<[f32; 2]>) -> usize {
+        let mut cum = 0.0f64;
+        let mut k = 0;
+        let mut l = if ask_side { self.ba } else { self.bb };
+        let mut steps = 0;
+        while cum < usd && l >= 0 && l < self.n() && steps < 1_000_000 {
+            let q = if ask_side {
+                self.ask[l as usize]
+            } else {
+                self.bid[l as usize]
+            };
+            if q > 0 {
+                let px = l * self.step_e8;
+                cum += px as f64 * 1e-8 * q as f64 * 1e-8;
+                out.push([px as f32, cum as f32]);
+                k += 1;
+            }
+            l += if ask_side { 1 } else { -1 };
+            steps += 1;
+        }
+        k
     }
 
     /// Bid and ask notional ($) within ±`frac` of mid; the largest single level ($) and its price e8 on each side within ±`frac`.

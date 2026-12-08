@@ -33,6 +33,56 @@ impl Hour {
     pub fn is_empty(&self) -> bool {
         self.ts.is_empty()
     }
+
+    fn cols_mut(&mut self) -> [&mut Vec<i64>; 10] {
+        [
+            &mut self.ts,
+            &mut self.ex,
+            &mut self.kind,
+            &mut self.side,
+            &mut self.px,
+            &mut self.qty,
+            &mut self.u,
+            &mut self.pu,
+            &mut self.aux,
+            &mut self.aux2,
+        ]
+    }
+
+    fn cols(&self) -> [&Vec<i64>; 10] {
+        [
+            &self.ts, &self.ex, &self.kind, &self.side, &self.px, &self.qty, &self.u, &self.pu,
+            &self.aux, &self.aux2,
+        ]
+    }
+
+    pub fn append(&mut self, o: &Hour) {
+        for (a, b) in self.cols_mut().into_iter().zip(o.cols()) {
+            a.extend_from_slice(b);
+        }
+    }
+
+    /// Stable sort of all rows by exchange time (file order kept within one T, so one book message stays contiguous).
+    pub fn sort_by_ex(&mut self) {
+        let mut idx: Vec<usize> = (0..self.len()).collect();
+        idx.sort_by_key(|&i| self.ex[i]);
+        for c in self.cols_mut() {
+            let v: Vec<i64> = idx.iter().map(|&i| c[i]).collect();
+            *c = v;
+        }
+    }
+
+    /// (rows with ex < cutoff, the rest), both in the original order.
+    pub fn split_by_ex(self, cutoff: i64) -> (Hour, Hour) {
+        let (mut a, mut b) = (Hour::default(), Hour::default());
+        for i in 0..self.len() {
+            let dst = if self.ex[i] < cutoff { &mut a } else { &mut b };
+            for (d, s) in dst.cols_mut().into_iter().zip(self.cols()) {
+                d.push(s[i]);
+            }
+        }
+        (a, b)
+    }
 }
 
 pub fn decode(raw: &[u8]) -> Result<Hour> {

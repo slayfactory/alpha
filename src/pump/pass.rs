@@ -12,8 +12,9 @@ use std::path::Path;
 pub const NS_S: i64 = 1_000_000_000;
 pub const NS_MIN: i64 = 60 * NS_S;
 pub const GRID_NS: i64 = 50_000_000;
-/// Book-walk notionals ($) stored on the grid: a split leg, half a unit, one unit, three units.
-pub const WALK_USD: [f64; 4] = [500.0, 750.0, 1500.0, 4500.0];
+/// The book ladder stored after every book message covers at least this notional per side (amendment 5).
+pub const LADDER_USD: f64 = 4500.0;
+pub const NO_LADDER: u32 = u32::MAX;
 pub const NF: usize = 47;
 
 pub const E_BURST: u8 = 1;
@@ -46,11 +47,23 @@ pub struct Market {
     pub tr_usd: Vec<f64>,
     pub cum_usd: Vec<f64>,
     pub cum_buy: Vec<f64>,
+    /// Exact book state after every book message (amendment 5): exchange time and the ladder id (NO_LADDER = book not
+    /// verified). Ladder k = entries lad[lad_start[k]..lad_start[k+1]]: first lad_na[k] ask levels from the best up, then
+    /// bid levels from the best down; entry = (price e8, cumulative $ of the side up to and including the level).
+    pub b_ts: Vec<i64>,
+    pub b_lad: Vec<u32>,
+    pub lad_start: Vec<u32>,
+    pub lad_na: Vec<u16>,
+    pub lad: Vec<[f32; 2]>,
+    /// Mark price (exchange time, e8) and per-second mark high / low + sparse tables (liquidation on mark).
+    pub mk_ts: Vec<i64>,
+    pub mk_px: Vec<i64>,
+    pub msec_hi: Vec<i64>,
+    pub msec_lo: Vec<i64>,
+    pub mst_hi: Vec<Vec<i64>>,
+    pub mst_lo: Vec<Vec<i64>>,
+    /// 50 ms grid (features only): depth within ±1 % of mid.
     pub g0: i64,
-    /// Per 50 ms grid point: best bid / ask e8 and book-walk VWAP e8 for WALK_USD, buy then sell; 0 = no verified book.
-    pub g_bid: Vec<i64>,
-    pub g_ask: Vec<i64>,
-    pub g_walk: Vec<[f32; 8]>,
     pub g_depth1: Vec<f32>,
     /// Funding settlements: (time ns, rate).
     pub funding: Vec<(i64, f64)>,
@@ -59,6 +72,11 @@ pub struct Market {
     pub sec_first: Vec<u32>,
     pub sec_hi: Vec<i64>,
     pub sec_lo: Vec<i64>,
+    /// Sparse tables over seconds: st_hi[k][s] = max of sec_hi over [s, s + 2^k), st_lo likewise min (the first-touch index, F1).
+    pub st_hi: Vec<Vec<i64>>,
+    pub st_lo: Vec<Vec<i64>>,
+    /// Prefix sums of g_depth1 (for the 30-min depth mean feature).
+    pub g_depth_cum: Vec<f64>,
 }
 
 impl Market {
@@ -79,24 +97,55 @@ impl Market {
 
     fn usd_between(&self, a: i64, b: i64) -> (f64, f64, usize) {
         let (i, j) = (self.tr_from(a), self.tr_from(b));
-        (self.cum_usd[j] - self.cum_usd[i], self.cum_buy[j] - self.cum_buy[i], j - i)
+        (
+            self.cum_usd[j] - self.cum_usd[i],
+            self.cum_buy[j] - self.cum_buy[i],
+            j - i,
+        )
     }
 
-    /// Book-walk fill price (e8, f64) of a market order arriving at time q: the grid point at or before q (state of events
-    /// before that point). `k` = WALK_USD index. None when the book there is not verified.
-    pub fn walk_at(&self, q: i64, buy: bool, k: usize) -> Option<f64> {
-        if q < self.g0 {
+    /// Book-walk VWAP (e8) of a market order of `usd` arriving at q on the exact book state after the last book message
+    /// with exchange time ≤ q. None when that book is not verified or thinner than `usd`.
+    pub fn walk_at(&self, q: i64, buy: bool, usd: f64) -> Option<f64> {
+        let j = self.b_ts.partition_point(|&x| x <= q);
+        if j == 0 {
             return None;
         }
-        let g = ((q - self.g0) / GRID_NS) as usize;
-        if g >= self.g_walk.len() {
+        let k = self.b_lad[j - 1];
+        if k == NO_LADDER {
             return None;
         }
-        let v = self.g_walk[g][if buy { k } else { 4 + k }];
-        if v > 0.0 {
-            Some(v as f64)
+        let (a, b) = (
+            self.lad_start[k as usize] as usize,
+            self.lad_start[k as usize + 1] as usize,
+        );
+        let na = self.lad_na[k as usize] as usize;
+        let side = if buy {
+            &self.lad[a..a + na]
         } else {
-            None
+            &self.lad[a + na..b]
+        };
+        let (mut left, mut prev, mut qsum) = (usd, 0.0f64, 0.0f64);
+        for e in side {
+            let lvl = e[1] as f64 - prev;
+            prev = e[1] as f64;
+            let take = lvl.min(left);
+            qsum += take / e[0] as f64;
+            left -= take;
+            if left <= 1e-9 {
+                return Some(usd / qsum);
+            }
+        }
+        None
+    }
+
+    /// Last mark price (e8) at or before t, 0 if none.
+    pub fn mark_before(&self, t: i64) -> i64 {
+        let i = self.mk_ts.partition_point(|&x| x <= t);
+        if i == 0 {
+            0
+        } else {
+            self.mk_px[i - 1]
         }
     }
 
@@ -112,12 +161,48 @@ impl Market {
         None
     }
 
-    /// Fill (time, price e8) of a market order of WALK_USD[k] arriving at q.
-    pub fn fill(&self, q: i64, buy: bool, k: usize) -> Option<(i64, f64)> {
-        match self.walk_at(q, buy, k) {
-            Some(p) => Some((q, p)),
+    /// Fill (time, price e8) of a market order of `usd` arriving at q (amendment 5): the book-walk VWAP on the exact book
+    /// state at q; on an unverified (or too thin) book the first opposite-aggressor trade with exchange time ≥ q.
+    pub fn fill(&self, q: i64, buy: bool, usd: f64) -> Option<(i64, f64)> {
+        match self.walk_at(q, buy, usd) {
+            Some(w) => Some((q, w)),
             None => self.first_aggr(q, buy),
         }
+    }
+
+    /// First second in [a, b) whose MARK high ≥ up or low ≤ dn; b when none.
+    pub fn first_touch_mark(&self, a: usize, b: usize, up: f64, dn: f64) -> usize {
+        let b = b.min(self.msec_hi.len());
+        let mut i = a;
+        let touch =
+            |k: usize, i: usize| self.mst_hi[k][i] as f64 >= up || self.mst_lo[k][i] as f64 <= dn;
+        for k in (0..self.mst_hi.len()).rev() {
+            let w = 1usize << k;
+            if i + w <= b && !touch(k, i) {
+                i += w;
+            }
+        }
+        i.min(b)
+    }
+
+    /// Second index of time t (clamped to the index range).
+    pub fn sec_of(&self, t: i64) -> usize {
+        (((t - self.sec0).max(0)) / NS_S) as usize
+    }
+
+    /// First second s in [a, b) whose trade high ≥ up or trade low ≤ dn; b when none. O(log n) by the sparse tables.
+    pub fn first_touch(&self, a: usize, b: usize, up: f64, dn: f64) -> usize {
+        let b = b.min(self.sec_hi.len());
+        let mut i = a;
+        let touch =
+            |k: usize, i: usize| self.st_hi[k][i] as f64 >= up || self.st_lo[k][i] as f64 <= dn;
+        for k in (0..self.st_hi.len()).rev() {
+            let w = 1usize << k;
+            if i + w <= b && !touch(k, i) {
+                i += w;
+            }
+        }
+        i.min(b)
     }
 
     pub fn build_sec_index(&mut self) {
@@ -146,7 +231,40 @@ impl Market {
                 nxt = self.sec_first[s];
             }
         }
+        self.msec_hi = vec![i64::MIN; ns];
+        self.msec_lo = vec![i64::MAX; ns];
+        for i in 0..self.mk_ts.len() {
+            let t = self.mk_ts[i] - self.sec0;
+            if t < 0 {
+                continue;
+            }
+            let s = (t / NS_S) as usize;
+            if s < ns {
+                self.msec_hi[s] = self.msec_hi[s].max(self.mk_px[i]);
+                self.msec_lo[s] = self.msec_lo[s].min(self.mk_px[i]);
+            }
+        }
+        (self.st_hi, self.st_lo) = sparse(&self.sec_hi, &self.sec_lo);
+        (self.mst_hi, self.mst_lo) = sparse(&self.msec_hi, &self.msec_lo);
     }
+}
+
+/// Sparse tables: level k = max (min) over [i, i + 2^k).
+fn sparse(hi: &[i64], lo: &[i64]) -> (Vec<Vec<i64>>, Vec<Vec<i64>>) {
+    let ns = hi.len();
+    let (mut sh, mut sl) = (vec![hi.to_vec()], vec![lo.to_vec()]);
+    let mut k = 1;
+    while (1usize << k) <= ns {
+        let h = 1usize << (k - 1);
+        let len = ns + 1 - (1usize << k);
+        let (ph, pl) = (&sh[k - 1], &sl[k - 1]);
+        let nh: Vec<i64> = (0..len).map(|i| ph[i].max(ph[i + h])).collect();
+        let nl: Vec<i64> = (0..len).map(|i| pl[i].min(pl[i + h])).collect();
+        sh.push(nh);
+        sl.push(nl);
+        k += 1;
+    }
+    (sh, sl)
 }
 
 /// Decision points: time (ns), trigger type, features (row-major NF).
@@ -167,7 +285,10 @@ struct RollExt {
 
 impl RollExt {
     fn new(max: bool) -> Self {
-        Self { q: VecDeque::new(), max }
+        Self {
+            q: VecDeque::new(),
+            max,
+        }
     }
     fn push(&mut self, t: i64, v: i64) {
         while let Some(&(_, b)) = self.q.back() {
@@ -205,7 +326,11 @@ impl RollHist {
         ((usd.max(1.0).log10() * 100.0) as usize).min(999)
     }
     fn new() -> Self {
-        Self { bins: vec![0; 1000], n: 0, items: VecDeque::new() }
+        Self {
+            bins: vec![0; 1000],
+            n: 0,
+            items: VecDeque::new(),
+        }
     }
     fn push(&mut self, t: i64, usd: f64) {
         let b = Self::bin(usd);
@@ -265,6 +390,13 @@ pub struct Pass {
     last_dec_t: i64,
     last_event_t: i64,
     next_grid: i64,
+    clock: i64,
+    /// Events whose exchange time was below the processed clock (clamped).
+    pub late: u64,
+    /// Trade-vs-book-top check on T ordering (first fill of each taker order): equal, better than the top, deeper.
+    pub top_check: [u64; 3],
+    ladder: Vec<[f32; 2]>,
+    ladder_na: u16,
 }
 
 impl Pass {
@@ -294,16 +426,66 @@ impl Pass {
             last_dec_t: i64::MIN / 2,
             last_event_t: i64::MIN / 2,
             next_grid: -1,
+            clock: i64::MIN,
+            late: 0,
+            top_check: [0; 3],
+            ladder: Vec::new(),
+            ladder_na: 0,
         }
     }
 
+    /// The whole stream in EXCHANGE-time order (amendment 5: one clock T for book, trades, liquidations, OI, mark).
+    /// Files are by receive hour; an event of a later file can carry an earlier T, so events are held until T is
+    /// ≥ 10 s older than the next file's hour start; a later event with T below the processed clock is clamped (counted).
     pub fn run_dir(&mut self, dir: &Path) -> Result<()> {
-        for p in evc::list_hours(dir)? {
-            let h = evc::read_hour(&p)?;
-            self.hour(&h);
+        let files = evc::list_hours(dir)?;
+        let mut pend = evc::Hour::default();
+        for (k, p) in files.iter().enumerate() {
+            let h = evc::read_hour(p)?;
+            pend.append(&h);
+            let cutoff = if k + 1 < files.len() {
+                match h.ts.first() {
+                    // the next file starts one hour after this file's first receive hour
+                    Some(&t0) => t0 / (3600 * NS_S) * (3600 * NS_S) + 3600 * NS_S - 10 * NS_S,
+                    None => i64::MIN,
+                }
+            } else {
+                i64::MAX
+            };
+            let (now, rest) = pend.split_by_ex(cutoff);
+            let now = self.clamp_ex(now);
+            self.hour(&now);
+            pend = rest;
         }
+        let now = self.clamp_ex(pend);
+        self.hour(&now);
         self.mk.build_sec_index();
         Ok(())
+    }
+
+    /// In-memory hours (tests): the same T ordering, then the indexes.
+    pub fn run_hours(&mut self, hs: Vec<evc::Hour>) {
+        let mut all = evc::Hour::default();
+        for h in &hs {
+            all.append(h);
+        }
+        let now = self.clamp_ex(all);
+        self.hour(&now);
+        self.mk.build_sec_index();
+    }
+
+    /// Sort by T (stable) and clamp T below the processed clock; the engine clock is `ts` = T.
+    fn clamp_ex(&mut self, mut h: evc::Hour) -> evc::Hour {
+        h.sort_by_ex();
+        for i in 0..h.len() {
+            if h.ex[i] < self.clock {
+                self.late += 1;
+                h.ex[i] = self.clock;
+            }
+            self.clock = h.ex[i];
+        }
+        h.ts = h.ex.clone();
+        h
     }
 
     fn grid_upto(&mut self, t: i64) {
@@ -314,15 +496,8 @@ impl Pass {
         while self.next_grid <= t {
             let g = self.next_grid;
             let ok = self.book.ready();
-            self.mk.g_bid.push(if ok { self.book.best_bid_e8() } else { 0 });
-            self.mk.g_ask.push(if ok { self.book.best_ask_e8() } else { 0 });
-            let mut w = [0f32; 8];
             let mut d1 = 0f32;
             if ok {
-                for (k, &usd) in WALK_USD.iter().enumerate() {
-                    w[k] = self.book.walk(true, usd).unwrap_or(0.0) as f32;
-                    w[4 + k] = self.book.walk(false, usd).unwrap_or(0.0) as f32;
-                }
                 let d = self.book.depth(0.01);
                 d1 = (d.bid_usd + d.ask_usd) as f32;
                 // E5: imbalance shift within 5 s (100 grid points)
@@ -330,8 +505,13 @@ impl Pass {
                 if self.imb_ring.len() == 100 {
                     self.imb_ring.pop_front();
                 }
-                let (mn, mx) = self.imb_ring.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
-                if !self.imb_ring.is_empty() && ((imb - mn).abs() >= 0.30 || (imb - mx).abs() >= 0.30) {
+                let (mn, mx) = self
+                    .imb_ring
+                    .iter()
+                    .fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+                if !self.imb_ring.is_empty()
+                    && ((imb - mn).abs() >= 0.30 || (imb - mx).abs() >= 0.30)
+                {
                     self.event(g, E_IMB);
                 }
                 self.imb_ring.push_back(imb);
@@ -346,8 +526,12 @@ impl Pass {
             } else {
                 self.imb_ring.clear();
             }
-            self.mk.g_walk.push(w);
             self.mk.g_depth1.push(d1);
+            let c = *self.mk.g_depth_cum.last().unwrap_or(&0.0);
+            if self.mk.g_depth_cum.is_empty() {
+                self.mk.g_depth_cum.push(0.0);
+            }
+            self.mk.g_depth_cum.push(c + d1 as f64);
             self.next_grid += GRID_NS;
         }
     }
@@ -397,7 +581,11 @@ impl Pass {
     }
 
     fn decide(&mut self, t: i64, ty: u8) {
-        if t < self.cfg.w0_ns || t >= self.cfg.w1_ns || !self.book.ready() || t - self.last_dec_t < 250_000_000 {
+        if t < self.cfg.w0_ns
+            || t >= self.cfg.w1_ns
+            || !self.book.ready()
+            || t - self.last_dec_t < 250_000_000
+        {
             return;
         }
         let td = t + 1; // inputs ≤ t < td
@@ -441,7 +629,11 @@ impl Pass {
                 K_TRADE => self.trade(t, h.ex[i], h.px[i], h.qty[i], h.side[i] > 0),
                 K_LIQ => self.liq(t, h.side[i], h.aux[i], h.aux2[i]),
                 K_OI => self.oi.push((t, h.aux[i] as f64 * 1e-8)),
-                K_MARK => self.mark_row(h.px[i], h.aux[i], h.aux2[i], h.u[i]),
+                K_MARK => {
+                    self.mk.mk_ts.push(t);
+                    self.mk.mk_px.push(h.px[i]);
+                    self.mark_row(h.px[i], h.aux[i], h.aux2[i], h.u[i])
+                }
                 _ => {}
             }
             i += 1;
@@ -478,9 +670,34 @@ impl Pass {
             }
         }
         self.book.end();
+        self.store_ladder(t);
         if let Some(w) = wall {
             self.event(t, w);
         }
+    }
+
+    /// The ladder after a book message (deduplicated against the previous stored ladder).
+    fn store_ladder(&mut self, t: i64) {
+        self.mk.b_ts.push(t);
+        if !self.book.ready() {
+            self.mk.b_lad.push(NO_LADDER);
+            return;
+        }
+        let mut lad: Vec<[f32; 2]> = Vec::with_capacity(16);
+        let na = self.book.ladder(true, LADDER_USD, &mut lad);
+        self.book.ladder(false, LADDER_USD, &mut lad);
+        let same = !self.mk.lad_na.is_empty() && na as u16 == self.ladder_na && lad == self.ladder;
+        if !same {
+            if self.mk.lad_start.is_empty() {
+                self.mk.lad_start.push(0);
+            }
+            self.mk.lad.extend_from_slice(&lad);
+            self.mk.lad_start.push(self.mk.lad.len() as u32);
+            self.mk.lad_na.push(na as u16);
+            self.ladder = lad;
+            self.ladder_na = na as u16;
+        }
+        self.mk.b_lad.push(self.mk.lad_na.len() as u32 - 1);
     }
 
     fn traded_at_recent(&self, px: i64, t: i64) -> bool {
@@ -512,6 +729,21 @@ impl Pass {
         let usd = px as f64 * 1e-8 * qty as f64 * 1e-8;
         if self.cur_order.0 < 0 {
             self.cur_order = (ex_ms, side, 0.0, t);
+            if self.book.ready() {
+                let top = if buy {
+                    self.book.best_ask_e8()
+                } else {
+                    self.book.best_bid_e8()
+                };
+                let better = if buy { px < top } else { px > top };
+                self.top_check[if px == top {
+                    0
+                } else if better {
+                    1
+                } else {
+                    2
+                }] += 1;
+            }
         }
         self.cur_order.2 += usd;
         self.cur_order.3 = t;
@@ -560,7 +792,9 @@ impl Pass {
         } else if (self.zz_dir > 0 && px > self.zz_ext) || (self.zz_dir < 0 && px < self.zz_ext) {
             self.zz_ext = px;
             self.zz_ext_t = t;
-        } else if (self.zz_dir > 0 && px as f64 <= self.zz_ext as f64 * 0.97) || (self.zz_dir < 0 && px as f64 >= self.zz_ext as f64 * 1.03) {
+        } else if (self.zz_dir > 0 && px as f64 <= self.zz_ext as f64 * 0.97)
+            || (self.zz_dir < 0 && px as f64 >= self.zz_ext as f64 * 1.03)
+        {
             self.zz_pivot = self.zz_ext;
             self.zz_pivot_t = self.zz_ext_t;
             self.zz_dir = -self.zz_dir;
@@ -579,7 +813,12 @@ impl Pass {
     fn liq(&mut self, t: i64, side: i64, avg_e8: i64, filled_e8: i64) {
         let usd = avg_e8 as f64 * 1e-8 * filled_e8 as f64 * 1e-8;
         self.liqs.push((t, side, usd));
-        let n10 = self.liqs.iter().rev().take_while(|x| x.0 >= t - 10 * NS_S).count();
+        let n10 = self
+            .liqs
+            .iter()
+            .rev()
+            .take_while(|x| x.0 >= t - 10 * NS_S)
+            .count();
         if n10 >= 3 || usd >= 10_000.0 {
             self.event(t, E_LIQ);
         }
@@ -624,7 +863,17 @@ impl Pass {
     pub fn features(&self, t: i64, ty: u8) -> [f32; NF] {
         let mut f = [f32::NAN; NF];
         let now = self.mk.px_before(t) as f64;
-        for (k, back) in [5 * NS_S, 30 * NS_S, NS_MIN, 5 * NS_MIN, 15 * NS_MIN, 60 * NS_MIN].iter().enumerate() {
+        for (k, back) in [
+            5 * NS_S,
+            30 * NS_S,
+            NS_MIN,
+            5 * NS_MIN,
+            15 * NS_MIN,
+            60 * NS_MIN,
+        ]
+        .iter()
+        .enumerate()
+        {
             f[k] = self.ret(t, *back, now);
         }
         f[6] = self.rv(t, 5 * NS_S, 12) as f32;
@@ -636,8 +885,16 @@ impl Pass {
         }
         let (v1, _, c1) = self.mk.usd_between(t - NS_MIN, t);
         let (v30, _, c30) = self.mk.usd_between(t - 30 * NS_MIN, t);
-        f[13] = if v30 > 0.0 { (v1 / (v30 / 30.0)) as f32 } else { f32::NAN };
-        f[14] = if c30 > 0 { (c1 as f64 / (c30 as f64 / 30.0)) as f32 } else { f32::NAN };
+        f[13] = if v30 > 0.0 {
+            (v1 / (v30 / 30.0)) as f32
+        } else {
+            f32::NAN
+        };
+        f[14] = if c30 > 0 {
+            (c1 as f64 / (c30 as f64 / 30.0)) as f32
+        } else {
+            f32::NAN
+        };
         let i5 = self.orders.partition_point(|x| x.0 < t - 5 * NS_MIN);
         f[15] = self.orders[i5..].iter().filter(|x| x.1 >= 5_000.0).count() as f32;
         if self.book.ready() {
@@ -650,8 +907,16 @@ impl Pass {
             let d1 = self.book.depth(0.01);
             let g_hi = self.mk.g_depth1.len();
             let g_lo = g_hi.saturating_sub(36_000);
-            let m: f64 = self.mk.g_depth1[g_lo..g_hi].iter().map(|&x| x as f64).sum::<f64>() / (g_hi - g_lo).max(1) as f64;
-            f[23] = if m > 0.0 { ((d1.bid_usd + d1.ask_usd) / m) as f32 } else { f32::NAN };
+            let m: f64 = if g_hi > 0 {
+                (self.mk.g_depth_cum[g_hi] - self.mk.g_depth_cum[g_lo]) / (g_hi - g_lo) as f64
+            } else {
+                0.0
+            };
+            f[23] = if m > 0.0 {
+                ((d1.bid_usd + d1.ask_usd) / m) as f32
+            } else {
+                f32::NAN
+            };
             let d2 = self.book.depth(0.02);
             let mid = self.book.mid_e8();
             f[24] = (d2.bid_wall_usd.max(1.0)).log10() as f32;
@@ -659,8 +924,21 @@ impl Pass {
             f[26] = (d2.ask_wall_usd.max(1.0)).log10() as f32;
             f[27] = ((d2.ask_wall_e8 as f64 - mid) / mid * 1e4) as f32;
         }
-        let liq_sum = |w: i64, side: i64| -> f64 { self.liqs.iter().rev().take_while(|x| x.0 >= t - w).filter(|x| x.1 == side).map(|x| x.2).sum() };
-        f[28] = self.liqs.iter().rev().take_while(|x| x.0 >= t - 10 * NS_S).count() as f32;
+        let liq_sum = |w: i64, side: i64| -> f64 {
+            self.liqs
+                .iter()
+                .rev()
+                .take_while(|x| x.0 >= t - w)
+                .filter(|x| x.1 == side)
+                .map(|x| x.2)
+                .sum()
+        };
+        f[28] = self
+            .liqs
+            .iter()
+            .rev()
+            .take_while(|x| x.0 >= t - 10 * NS_S)
+            .count() as f32;
         f[29] = liq_sum(NS_MIN, 1) as f32;
         f[30] = liq_sum(NS_MIN, -1) as f32;
         f[31] = liq_sum(5 * NS_MIN, 1) as f32;

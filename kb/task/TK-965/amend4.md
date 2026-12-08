@@ -38,3 +38,6 @@ Names (to avoid PS-1251's A / C): **B** = LightGBM + frame (PS-1251 §5–§6 un
 
 ## 8. Order of runs
 B on FIGHT → RL-A and RL-C on FIGHT → EVAA → POWER (each arm).
+
+## 9. Critic fix (PS-1253 PASS @ e63ffeff8, written before any RL run)
+An RL update round fires every 200 newly closed UNIQUE decision points (not transitions summed over the parallel runs); the replay batch is sampled uniformly by decision point (then a transition of that decision point uniformly among the runs that have one).
