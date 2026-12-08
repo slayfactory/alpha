@@ -345,6 +345,20 @@ class EndToEnd(unittest.TestCase):
             self.assertIn(f"Σ ${np.mean(vals):,.2f} of trades", txt)
             self.assertRegex(txt, r"\| \d+ \| 96[5-9] \| [\d.]+ \d\d:\d\d:\d\d \| (long|short) \| [\d,]+ \| (3|10|20) \|")
 
+    def test_short_window_bootstrap_is_not_a_verdict_input(self):
+        with tempfile.TemporaryDirectory() as d1:
+            rng = np.random.default_rng(8)
+            t = make_times(rng, 900)
+            t = t[t < W0 + 6 * H]  # 6 h of start points: 2 four-hour blocks, 6 hourly blocks
+            for sd in (965, 966):
+                write_arm(d1, f"rl_{sd}", t, rng, 5.0, 10.0, usage_edge=0.0, stream=(20, 5.0, 5.0))
+                write_arm(d1, f"pl_{sd}", t, rng, 0.0, 10.0, usage_edge=0.0, stream=(20, 0.0, 5.0))
+            txt = run_report(d1)
+            vr = {m.group(1): m.group(2) for m in re.finditer(r"\| \((\d)\) [^|]*\| (TRUE|FALSE|n/a|HAND AUDIT) \|", txt)}
+            self.assertEqual(vr["2"], "n/a")
+            self.assertEqual(vr["4"], "n/a")
+            self.assertIn("the bootstrap is undefined below 8", txt)
+
     def test_missing_arms_do_not_crash(self):
         with tempfile.TemporaryDirectory() as d1:
             rng = np.random.default_rng(3)

@@ -36,6 +36,7 @@ SEEDS = [965, 966, 967, 968, 969]
 RULES = ["hold", "long", "short", "mom", "mr", "gm", "gm_pl"]
 STATE_FREE = ["hold", "long", "short", "mom", "mr"]
 THIRDS = ["rise", "top", "rebound"]
+MIN_BLOCKS = 8  # engineering guard (assigned, not measured): fewer blocks than this make a block bootstrap meaningless; FIGHT W has 106 / 27
 PROTO_W0, PROTO_W1 = "2026-11-28T22:00", "2026-12-03T08:00"
 PROTO_THIRDS = ("2026-11-30T13:20", "2026-12-02T00:40")
 
@@ -508,7 +509,7 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
     else:
         hu = hold.sess.usd
         hpos = hu > 0
-        L += [f"HOLD = one $1,500 unit long from the start point, same death rule. Mean session ${fm(hu.mean())}, positive "
+        L += [f"HOLD = one $1,500 unit long from the start point, same death rule. Mean session {fm(hu.mean())} $, positive "
               f"{fp(100 * (hu > 0).mean())}, start points with HOLD $ > 0: {int(hpos.sum())} of {n}. «Captured» = Σ model $ / Σ HOLD $ over the "
               "start points of the group; per-run share = model $ / HOLD $ over start points with HOLD $ > 0 (deciles p10/30/50/70/90); "
               "beats-HOLD = share of start points with model $ > HOLD $; n/a = Σ HOLD $ ≤ 0 in the group (the ratio is undefined).", ""]
@@ -537,11 +538,13 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
                     "per-run share", "n (HOLD>0)"], rows)
         # HOLD by third
         rows = []
+        cols = [("HOLD", hu), ("RL", U_rl)] + ([("PLACEBO", U_pl)] if U_pl is not None else []) +                [(nm.upper().replace("_PL", " placebo"), rules[nm].sess.usd) for nm in ("long", "short", "mom", "mr", "gm") if nm in rules]
         for i in range(3):
             m = third_t == i
-            rows.append([X.third_label(i), int(m.sum()), fm(hu[m].mean()) if m.any() else "n/a",
-                         fp(100 * (hu[m] > 0).mean()) if m.any() else "n/a"])
-        L += ["HOLD by time third (start point in the third):", ""] + table(["third", "n", "mean session $", "positive"], rows)
+            rows.append([X.third_label(i), int(m.sum()), fp(100 * (hu[m] > 0).mean()) if m.any() else "n/a",
+                         *[fm(U[m].mean()) if m.any() else "n/a" for _, U in cols]])
+        L += ["Mean session $ by time third of the START point (HOLD positive = share of HOLD sessions > 0):", ""]
+        L += table(["third", "n", "HOLD positive", *[f"{nm} mean $" for nm, _ in cols]], rows)
         # stream vs HOLD
         rows = []
         hs = SI.get("hold")
@@ -744,10 +747,14 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
     c2 = None
     if em is not None:
         hp = np.diff(em)
-        bm = boot_means(hp, np.arange(len(hp)), X.nb, 9652)
-        lo2, lo2_1s = lower_bounds(bm, 0.90)
-        c2 = bool(lo2 > 0)
-        d2 = f"mean hourly $ {fm(hp.mean(), 3)}, Σ {fm(hp.sum())}; 90 % central lower bound {fm(lo2, 3)} (one-sided 10 % pct {fm(lo2_1s, 3)}), {len(hp)} 1-h blocks"
+        if len(hp) < MIN_BLOCKS:
+            d2 = f"mean hourly $ {fm(hp.mean(), 3)}, Σ {fm(hp.sum())}; only {len(hp)} 1-h blocks: the bootstrap is undefined below {MIN_BLOCKS} (not a verdict input)"
+        else:
+            bm = boot_means(hp, np.arange(len(hp)), X.nb, 9652)
+            lo2, lo2_1s = lower_bounds(bm, 0.90)
+            c2 = bool(lo2 > 0)
+            d2 = (f"mean hourly $ {fm(hp.mean(), 3)}, Σ {fm(hp.sum())}; 90 % central lower bound {fm(lo2, 3)} "
+                  f"(one-sided 10 % pct {fm(lo2_1s, 3)}), {len(hp)} 1-h blocks")
     else:
         d2 = "stream files missing"
     # (3)
@@ -770,14 +777,18 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
     if U_pl is not None:
         diff = U_rl - U_pl
         grp = (t - X.w0) // (4 * H)
-        bm = boot_means(diff, grp, X.nb, 9654)
-        lo4, lo4_1s = lower_bounds(bm, 0.95)
-        c4 = bool(lo4 > 0)
-        d4 = f"paired mean {fm(diff.mean(), 3)}; 95 % central lower bound {fm(lo4, 3)} (one-sided 5 % pct {fm(lo4_1s, 3)}); {len(np.unique(grp))} 4-h blocks"
+        nblk = len(np.unique(grp))
+        if nblk < MIN_BLOCKS:
+            d4 = f"paired mean {fm(diff.mean(), 3)}; only {nblk} 4-h blocks: the bootstrap is undefined below {MIN_BLOCKS} (not a verdict input)"
+        else:
+            bm = boot_means(diff, grp, X.nb, 9654)
+            lo4, lo4_1s = lower_bounds(bm, 0.95)
+            c4 = bool(lo4 > 0)
+            d4 = f"paired mean {fm(diff.mean(), 3)}; 95 % central lower bound {fm(lo4, 3)} (one-sided 5 % pct {fm(lo4_1s, 3)}); {nblk} 4-h blocks"
         for s in seeds:
             if s in S.pl:
                 dd = S.rl[s].sess.usd - S.pl[s].sess.usd
-                lo_s, _ = lower_bounds(boot_means(dd, grp, X.nb, 9654 + s), 0.95)
+                lo_s = lower_bounds(boot_means(dd, grp, X.nb, 9654 + s), 0.95)[0] if nblk >= MIN_BLOCKS else NAN
                 seed_pair[s] = (float(dd.mean()), lo_s)
     # (5)
     top3 = {}
@@ -1076,7 +1087,17 @@ def main(argv=None) -> int:
         results.append((S.label, V))
         body += lines
     rows = [[lab, *(tf(V.get(k)) for k in ("c1", "c2", "c3", "c4", "c5", "c6")), "HAND", V.get("outcome", "")] for lab, V in results]
-    L += ["## Summary", ""] + table(["set", "(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "mechanical outcome"], rows) + body
+    limits = ["## Limits of this report (for the critic)", "",
+              "- Sessions from neighbouring start points share almost the whole path: the effective number of independent sessions is far below n; "
+              "the 4-h block bootstrap of (4) and the 1-h blocks of (2) only partly account for it.",
+              "- The immortal stream is ONE path per seed (5 seeds): (2), (5), (6) and every trade-level number rest on it; the sessions "
+              "(1), (3), (4) average over start points of the same path.",
+              "- Condition (7) is not decided here: the numbers and the top-50 trades are for the hand audit against ticks. Leverage per fill and the "
+              "1-min adverse mark move are not in the outputs (see the audit section).",
+              "- Funding is booked per session, not per fill, so trade P&L excludes it; hourly P&L (2), (6) includes it.",
+              "- Hours without a decision point carry the last marked equity; the thirds of the FIGHT W are the protocol's rise / top / rebound times (unequal).",
+              "- Bootstrap bounds are percentile bounds of block resamples (no bias correction); «90 %» / «95 %» read as the central interval.", ""]
+    L += ["## Summary", ""] + table(["set", "(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "mechanical outcome"], rows) + body + limits
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
