@@ -52,6 +52,8 @@ pub enum PumpCommand {
         #[arg(long, default_value = "965,966,967,968,969")]
         rl_seeds: String,
     },
+    /// Amendment 8 (PS-1258): the learned policy over every lever, dense evaluation, nulls.
+    Rl2(super::policy::run::Rl2Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -75,7 +77,7 @@ fn ns(s: &str) -> Result<i64> {
     Ok(t.and_utc().timestamp() * 1_000_000_000)
 }
 
-fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
+pub fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
     let (w0, w1) = (ns(&s.w0)?, ns(&s.w1)?);
     let t = Instant::now();
     let mk_cfg = || Cfg {
@@ -170,6 +172,7 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
 
 pub fn dispatch(cmd: PumpCommand) -> Result<()> {
     match cmd {
+        PumpCommand::Rl2(a) => super::policy::run::rl2_cmd(a),
         PumpCommand::Build { s, out, threads } => build(&s, &out, threads),
         PumpCommand::Runs {
             s,
