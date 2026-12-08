@@ -163,3 +163,9 @@ Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm
 - 7 HOLD target, not a gate: OK.
 - 8 questions to the critic: OK.
 - 9 data checked before heavy compute: OK. Fill-bias and event counts in the build pass, 10k-run speed sample before the full launch. Add: the executor's sanity table + smoke before the fit.
+
+## Re-decisions after the coordinator checklist check (09:03 UTC)
+
+(a) Fit subsample WITHDRAWN (rule 3: speed from the engine, never by cutting data). Every refit uses ALL closed rows < T_r, weight 1; remove RECENT / 1-in-4 from tk965_fit.py and log it in Deviations. Engine levers that leave the data intact: keep 7 processes × n_jobs 1 (measured best); build each refit's Dataset with reference = the previous fit's Dataset (bin edges from rows < T_prev < T_r, leak-safe, no re-binning); start fits per model as soon as its labels exist. Measured full-history cost ≈ 2.2 s / fit → ≈ 4 h on 7 cores; report the measured time.
+(b) The ×2 event rescale STAYS: it is needed for correctness, it is not a cut. At 0.30, E7 fired 2.30 M times in 425k s = 5.4 / s, i.e. in every second of the pump; after the 1 s spacing it became a 3.3-s clock that made 68 % of all decisions (129k). That is a timer, not «a significant event» (the owner's «ивент дривен»). Neighbouring E7 points 3.3 s apart with holds of 5–60 min share > 98 % of their label path, so 129k near-duplicates carry no more information than the ≈ 1,400 independent 5-min windows of 118 h. The rule was pre-registered and applied before any outcome. Rule 1 holds: 90.8k start points × (B, A, 128 candidates) ≈ 11.8 M runs.
+(c) Dense nulls: your handoff @ 584917893 still says RND / PLACEBO at 1,214 starts. Update the plan: nulls from every decision point (RND 200 seeds ≈ 18 M runs), per my checklist message.
