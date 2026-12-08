@@ -454,11 +454,14 @@ fn liquidation_on_the_mark_price_loses_the_margin() {
         .find(|&j| m.mk_ts[j] > e.pts[0].q && (m.mk_px[j] as f64) <= liq_px)
         .expect("mark crossing");
     assert_eq!(liq.t, m.mk_ts[first]);
-    assert!(s.seg.deaths == 0, "a $4 loss is no death");
+    // amendment 12: the liquidation is the death; the new life has a fresh wallet
+    assert_eq!(s.seg.deaths, 1, "the liquidation is the death");
+    assert_eq!(s.seg.first_death, liq.t);
+    assert_eq!(s.wal, CAPITAL_USD);
 }
 
 #[test]
-fn death_closes_and_a_new_life_starts_flat() {
+fn a_drawdown_is_no_death_only_the_liquidation_is() {
     let mut b = B::new();
     b.grid(120, 100.0, |s| -100 * s);
     let dec_ts = [T0 + 2 * NS_S, T0 + 115 * NS_S];
@@ -466,33 +469,82 @@ fn death_closes_and_a_new_life_starts_flat() {
     let e = Env::new(&m, &dec, T0 + 119 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    // $5,000 long (lev raised to the feasible 4): −6 % costs $300 → death long before the liquidation
+    // $5,000 long (lev raised to the feasible 4): the old $300 drawdown death no longer fires (amendment 12)
     drive(
         &mut s,
         &e,
         &[Some(act(20, Exec::Market, 1, Ord2::None, Ord2::None)), None],
         &mut log,
     );
-    assert_eq!(s.seg.deaths, 1, "one death");
-    assert_eq!(s.seg.liqs, 0);
-    assert_eq!(s.qty, 0.0);
-    assert_eq!(s.gap, 0.0, "the new life starts at its peak");
+    assert!(log.v.iter().all(|f| f.kind != K_DEATH), "no drawdown death");
+    assert_eq!(s.seg.deaths, s.seg.liqs, "every death is a liquidation");
     assert!(
         s.seg.lev_raised >= 1,
         "the leverage grid value 1 was raised to the feasible minimum"
     );
-    let d = log
-        .v
-        .iter()
-        .find(|f| f.kind == K_DEATH)
-        .expect("death close");
     let entry = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
-    // the drawdown crossed on a mark: loss at the close is ≥ $300 − fee noise
-    let loss: f64 = log.v.iter().map(|f| f.pnl as f64).sum();
-    assert!((-330.0..=-295.0).contains(&loss), "life loss {loss}");
-    assert_eq!(s.seg.lev_capped, 0);
-    assert!(d.t > entry.t);
-    assert!(s.seg.first_death == d.t);
+    assert_eq!(entry.lev, 4);
+    if s.seg.liqs == 0 {
+        let u = s.open_pnl(e.pts[1].last_px);
+        let real: f64 = log.v.iter().map(|f| f.pnl as f64).sum();
+        assert!(
+            real + u < -300.0,
+            "the drawdown passed $300 alive: {}",
+            real + u
+        );
+        assert!(s.qty > 0.0);
+        assert!(
+            (s.wal - (CAPITAL_USD + real)).abs() < 1e-6,
+            "wallet = $1,500 + realised"
+        );
+    }
+}
+
+#[test]
+fn the_wallet_caps_the_isolated_margin() {
+    let mut b = B::new();
+    b.grid(40, 100.0, |_| 0);
+    let dec_ts = [T0 + 2 * NS_S, T0 + 30 * NS_S];
+    let (m, dec) = b.build(&dec_ts, 0.01);
+    let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
+    let mut s = Sess::flat();
+    s.wal = 100.0;
+    let mut log = VecLog::default();
+    // $5,000 asked at 20×: margin $250 > the $100 wallet → the size is cut to $100 × 20 = $2,000
+    drive(
+        &mut s,
+        &e,
+        &[
+            Some(act(20, Exec::Market, 20, Ord2::None, Ord2::None)),
+            None,
+        ],
+        &mut log,
+    );
+    let entry = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
+    assert!(
+        (entry.usd as f64 - 2_000.0).abs() < 5.0,
+        "entry ${}",
+        entry.usd
+    );
+    assert_eq!(entry.lev, 20);
+    assert!(s.seg.lev_capped >= 1);
+    assert_eq!(s.seg.deaths, 0);
+}
+
+#[test]
+fn a_bust_wallet_is_a_death() {
+    let mut b = B::new();
+    b.grid(40, 100.0, |_| 0);
+    let dec_ts = [T0 + 2 * NS_S, T0 + 30 * NS_S];
+    let (m, dec) = b.build(&dec_ts, 0.01);
+    let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
+    let mut s = Sess::flat();
+    s.wal = 0.2; // below $5 / 20× = $0.25
+    let mut log = VecLog::default();
+    drive(&mut s, &e, &[None, None], &mut log);
+    assert_eq!(s.seg.deaths, 1);
+    assert_eq!(s.seg.liqs, 0);
+    assert_eq!(s.wal, CAPITAL_USD);
 }
 
 #[test]
@@ -1178,9 +1230,10 @@ fn leverage_follows_the_exchange_brackets() {
     assert_eq!(tier(5_100.0), (10, 0.05, 125.0));
     assert_eq!(tier(20_000.0), (5, 0.10, 625.0));
     // margin ≤ capital and leverage ≤ the bracket: $5,000 needs 4..=20, $7,500 needs 5..=10, $20,000 is infeasible (cap wins)
-    assert_eq!(lev_bounds(5_000.0), (4, 20));
-    assert_eq!(lev_bounds(7_500.0), (5, 10));
-    assert_eq!(lev_bounds(20_000.0), (5, 5));
+    assert_eq!(lev_bounds(5_000.0, CAPITAL_USD), (4, 20));
+    assert_eq!(lev_bounds(5_000.0, 500.0), (10, 20));
+    assert_eq!(lev_bounds(7_500.0, CAPITAL_USD), (5, 10));
+    assert_eq!(lev_bounds(20_000.0, CAPITAL_USD), (5, 5));
     assert_eq!(BOUND_USD, 5_000.0);
 }
 

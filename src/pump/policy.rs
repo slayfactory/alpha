@@ -3,7 +3,7 @@
 //! sessions with identical state), nulls on the same engine.
 //!
 //! * `env`   — the exact session engine: position, leverage / isolated margin / liquidation on mark, resting limit / stop /
-//!   take (fixed or trailing), book-walk market fills, queue-aware maker fills, funding, death at a $300 drawdown.
+//!   take (fixed or trailing), book-walk market fills, queue-aware maker fills, funding, death = Binance isolated liquidation on the mark (amendment 12; a fresh $1,500 wallet per life).
 //! * `gemm`, `net` — f32 AVX2 kernels and the network.
 //! * `sweep` — the lockstep sweep over decision points: evaluation classes, merging, rollouts, replay, update rounds.
 //! * `rules` — state-free null policies (HOLD, LONG, SHORT, MOM, MR, greedy-median, keyed RND).
@@ -48,8 +48,8 @@ pub fn tier(notional: f64) -> (u32, f64, f64) {
     (t.1, t.2, t.3)
 }
 
-/// Death: drawdown from the life's peak (marked equity) in $.
-pub const DEATH_USD: f64 = 300.0;
+/// Scale of the drawdown observation: the life's drawdown from its peak / $300 (amendment 12: no drawdown death).
+pub const DD_SCALE_USD: f64 = 300.0;
 /// Minimum order notional (exchange): a smaller change of exposure is no order.
 pub const MIN_ORDER_USD: f64 = 5.0;
 /// Position size of the HOLD rule (PS-1251 §8a) and the cap of the other rules.

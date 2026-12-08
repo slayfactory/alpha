@@ -14,7 +14,7 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
-use super::{tier, Act, Exec, Ord2, CAPITAL_USD, DEATH_USD, MIN_ORDER_USD, N_OWN};
+use super::{tier, Act, Exec, Ord2, CAPITAL_USD, DD_SCALE_USD, L_MAX, MIN_ORDER_USD, N_OWN};
 use crate::pump::label::{FEE, FEE_MAKER, LAT_NS, R_FLOOR};
 use crate::pump::pass::{Decisions, Market, NO_LADDER, NS_S};
 
@@ -100,10 +100,11 @@ pub fn ladder_at(m: &Market, q: i64) -> u32 {
     }
 }
 
-/// Allowed leverage of a position of this notional: ≥ the minimum that keeps notional / L ≤ capital, ≤ the bracket's maximum.
-pub fn lev_bounds(notional: f64) -> (u32, u32) {
+/// Allowed leverage of a position of this notional: ≥ the minimum that keeps the isolated margin notional / L ≤ the life's
+/// wallet `wal`, ≤ the bracket's maximum.
+pub fn lev_bounds(notional: f64, wal: f64) -> (u32, u32) {
     let hi = tier(notional).0;
-    let lo = ((notional / CAPITAL_USD) - 1e-9).ceil().max(1.0) as u32;
+    let lo = ((notional / wal.max(1e-9)) - 1e-9).ceil().max(1.0) as u32;
     (lo.min(hi), hi)
 }
 
@@ -419,6 +420,9 @@ pub struct Sess {
     pub open_t: i64,
     /// Life peak of the marked equity minus the realised equity (≥ the open P&L at the peak): drawdown = gap − open P&L.
     pub gap: f64,
+    /// Wallet of the life ($, amendment 12): $1,500 at the life start + the life's realised $ (fees, funding, liquidation
+    /// included); the isolated margin of the position (notional / L) comes from it.
+    pub wal: f64,
     pub lim: Lim,
     pub stop: Trig,
     pub take: Tk,
@@ -441,6 +445,7 @@ impl Sess {
             lev: 1,
             open_t: 0,
             gap: 0.0,
+            wal: CAPITAL_USD,
             lim: Lim::default(),
             stop: Trig::default(),
             take: Tk::default(),
@@ -486,6 +491,7 @@ impl Sess {
         k[2] = lev as u64 | (self.pend_k as u64) << 32;
         k[3] = self.open_t as u64;
         k[4] = b(self.gap);
+        k[26] = b(self.wal);
         let l = &self.lim;
         if l.on {
             k[5] = 1 | (l.buy as u64) << 1 | (l.strict as u64) << 2;
@@ -549,6 +555,7 @@ impl Sess {
     fn book(&mut self, v: f64, kind: u8) {
         self.seg.d_eq += v;
         self.gap -= v;
+        self.wal += v;
         self.seg.kind_pnl[kind as usize] += v;
         self.seg.kind_n[kind as usize] += 1;
     }
@@ -563,6 +570,7 @@ impl Sess {
         self.lev = 1;
         self.open_t = 0;
         self.gap = 0.0;
+        self.wal = CAPITAL_USD;
         self.lim = Lim::default();
         self.stop = Trig::default();
         self.take = Tk::default();
@@ -571,7 +579,7 @@ impl Sess {
     }
 
     /// Apply a fill of `dq` coins at `px` (fee rate `fee_rate`) at time `ts`: realised P&L, VWAP, counters, margin
-    /// feasibility, life peak. Returns true when the drawdown rule fires.
+    /// feasibility, life peak. Returns true when the wallet is bust (amendment 12).
     fn apply_fill<L: Log>(
         &mut self,
         dq: f64,
@@ -621,7 +629,7 @@ impl Sess {
             self.take = Tk::default();
         }
         if q1 != 0.0 {
-            let (lo, hi) = lev_bounds(q1.abs() * self.vwap);
+            let (lo, hi) = lev_bounds(q1.abs() * self.vwap, self.wal);
             if self.lev < lo {
                 self.lev = lo;
                 self.seg.lev_raised += 1;
@@ -652,7 +660,14 @@ impl Sess {
                 },
             });
         }
-        self.gap - u >= DEATH_USD
+        self.bust()
+    }
+
+    /// Bust (amendment 12): the wallet (posted margin included) is below the margin of the exchange minimum order at the
+    /// largest leverage — no position can be opened; the life ends.
+    #[inline]
+    fn bust(&self) -> bool {
+        self.wal < MIN_ORDER_USD / L_MAX as f64
     }
 
     // ─────────────── market orders ───────────────
@@ -760,7 +775,7 @@ impl Sess {
         }
     }
 
-    /// Death: close at market, a new life starts flat at once.
+    /// Death (bust): close at market, a new life starts flat at once.
     fn die<L: Log>(&mut self, e: &Env, arrival: i64, log: &mut L) {
         self.close_all(e, arrival, K_DEATH, log);
         self.new_life(arrival);
@@ -879,11 +894,10 @@ impl Sess {
                 }
             }
             let liq = self.liq_px();
-            let thr_death = self.vwap + (self.gap - DEATH_USD) / self.qty;
             if dir > 0 {
-                mdn = mdn.max(liq).max(thr_death);
+                mdn = mdn.max(liq);
             } else {
-                mup = mup.min(liq).min(thr_death);
+                mup = mup.min(liq);
             }
         }
         [up, dn, mup, mdn]
@@ -1014,15 +1028,8 @@ impl Sess {
             self.stop = Trig::default();
             self.take = Tk::default();
             self.seg.observe(self.seg.d_eq);
-            if self.gap >= DEATH_USD {
-                self.new_life(ts);
-            }
-            return;
-        }
-        let u = self.qty * (mk - self.vwap);
-        if self.gap - u >= DEATH_USD {
-            self.pay_funding(e, fi, w.fi1, ts);
-            self.exit(e, w, ts + LAT_NS, PEND_DEATH, log);
+            // amendment 12: the liquidation is the death; a new life with a fresh wallet
+            self.new_life(ts);
         }
     }
 
@@ -1135,7 +1142,7 @@ impl Sess {
         k.best * (1.0 - k.dir as f64 * k.dist)
     }
 
-    /// The drawdown rule fired at a fill at time ts: flat → new life at once, else the close is scheduled.
+    /// The wallet went bust at a fill at time ts: flat → new life at once, else the close is scheduled.
     fn after_death_check<L: Log>(&mut self, e: &Env, w: &Win, ts: i64, log: &mut L) {
         if self.qty == 0.0 {
             self.new_life(ts);
@@ -1146,13 +1153,13 @@ impl Sess {
 
     // ─────────────── decision point ───────────────
 
-    /// Checkpoint at t_d: the life's peak at the last trade, the drawdown rule (the close arrives at q).
+    /// Checkpoint at t_d: the life's peak at the last trade (drawdown observation), the bust rule (the close arrives at q).
     pub fn checkpoint<L: Log>(&mut self, e: &Env, d: usize, log: &mut L) {
         let p = &e.pts[d];
         let u = self.open_pnl(p.last_px);
         self.gap = self.gap.max(u);
         self.seg.observe(self.seg.d_eq + u);
-        if self.gap - u >= DEATH_USD && self.pend_k != PEND_DEATH {
+        if self.bust() && self.pend_k != PEND_DEATH {
             self.die(e, p.q, log);
             self.seg.observe(self.seg.d_eq);
         }
@@ -1173,7 +1180,7 @@ impl Sess {
             out[5] = (1.0 + (p.t - self.open_t).max(0) as f64 / 60e9).ln() as f32 / 5.0;
         }
         let u = self.open_pnl(p.last_px);
-        out[4] = c((self.gap - u) / DEATH_USD, 0.0, 1.0);
+        out[4] = c((self.gap - u) / DD_SCALE_USD, 0.0, 1.0);
         if self.stop.on {
             out[6] = c(
                 (p.p0 - self.stop.px) * self.stop.dir as f64 / p.p0 / p.sig / 8.0,
@@ -1203,18 +1210,25 @@ impl Sess {
             self.lim = Lim::default();
         }
         let cur_usd = self.qty * p.p0;
-        let delta = a.target_usd - cur_usd;
-        let held = a.keep_size
-            && self.qty != 0.0
-            && a.target_usd != 0.0
-            && (self.qty > 0.0) == (a.target_usd > 0.0);
+        // amendment 12: the isolated margin at the bracket's maximum leverage must fit the life's wallet (binds only when
+        // the wallet is below $250: 20× of $5,000)
+        let cap = self.wal.max(0.0) * tier(a.target_usd.abs()).0 as f64;
+        let target = if a.target_usd.abs() > cap {
+            self.seg.lev_capped += 1;
+            a.target_usd.signum() * cap
+        } else {
+            a.target_usd
+        };
+        let delta = target - cur_usd;
+        let held =
+            a.keep_size && self.qty != 0.0 && target != 0.0 && (self.qty > 0.0) == (target > 0.0);
         let want = if matches!(a.exec, Exec::Keep) || delta.abs() < MIN_ORDER_USD || held {
             0.0
         } else {
             delta / p.p0
         };
-        // leverage: the grid value, raised to the minimum that keeps notional / L ≤ capital and capped by the bracket's maximum
-        let (lo, hi) = lev_bounds(cur_usd.abs().max(a.target_usd.abs()));
+        // leverage: the grid value, raised to the minimum that keeps notional / L ≤ the wallet and capped by the bracket's maximum
+        let (lo, hi) = lev_bounds(cur_usd.abs().max(target.abs()), self.wal);
         let lev = a.lev.clamp(lo, hi);
         if lev > a.lev {
             self.seg.lev_raised += 1;
