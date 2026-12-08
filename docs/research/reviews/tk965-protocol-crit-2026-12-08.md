@@ -129,3 +129,10 @@ Accept 40 RND seeds per RL seed (200 per arm), with one fix to the null. The arm
 9. WRONG: «станет ~152 GB» — free now 97.0 GB; after the 31.4 GB futures delete ≈ 128 GB (152 ignores +26 GB of new pump data). 31.9 GB ≈ 31.4 + 0.5 — confirmed. «Freed 28.5 GB» — not traceable: the delete plans show 15.0 GB.
 10. NOT CONFIRMED: store 7.8 GB ≈ 8 GB true; 2,015 setups / 3,842 coin-hours / 0 mismatches — no log on srv (arch.log, cmp2.txt empty).
 11. CONFIRMED: void from zero prices, ≈ 4.5 h lost (03:17–07:49 UTC). ETA 15:00 GMT+4 only without the random-trader baseline (1 h on one thread); full B ≈ 16:00 (estimate).
+
+## Run count and compute order (08.12)
+
+1. Start points: every decision point (≈ 90,781 on FIGHT), not every 5 min (1,214). Runs: B, A and each of the 128 frame candidates from every start point → ≈ 11.7 M roguelike runs on FIGHT (the owner's «несколько милионов прогонов»); RL arms: every decision point × 5 seeds. RND / PLACEBO nulls stay at the 1,214 start points (a null does not need density). Report the run counts.
+2. Engine speed is the gate: now 1,214 runs / 19.5 s ≈ 16 ms per run (each run walks the stream). A run must be jumps between its own trades (label lookup per trade + death / peak bookkeeping) → target ≤ 100 µs per run, i.e. 11.7 M runs ≈ 20 min on 1 core. Measure on 10k runs first; if > 100 µs, send the number before the full launch.
+3. Statistics, said plainly in the report: the learning already uses 90,781 decision points × 180 template-sides ≈ 16.3 M simulated trades. Dense start points give smooth run distributions and the experience curve; the verdict CIs stay on 4-h blocks of time.
+4. Order: B first on all cores — tk965-build / fit / B runs with CPUWeight 1000, --threads 7 / --procs 7; RND over 7 threads (1 h → ~9 min). RL arms only on idle cores: set tk965-rla to CPUWeight 10 now (systemctl set-property --runtime), never above B; after B finishes, RL gets all cores.
