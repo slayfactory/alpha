@@ -92,3 +92,7 @@ All 19 fixes are present and correct (F1–F6, S1–S4, R1–R3, P1–P4, N1, N3
 9. RL «≥ 1 s between a run's own orders»: applies only to voluntary RL actions (enter / add / exit now); never to stops, takes, liquidation, death closes.
 10. Event spacing (1 s per type, 250 ms global) — keep: it limits near-duplicate training rows, not a cost; state that reason.
 11. Correct, keep: fee 3.15 bps taker (п. 12), funding sign and window (label.rs:148-152), R floor 20 bps, second-level skip logic, timeout close.
+
+## Re-check of amendment 5 (PS-1255) and engine `e020e1ad4` — PASS
+
+All 11 audit points are in the text and in `src/pump/label.rs`: LAT 4 ms, no SLIP, maker 1.26 bps limits filled strictly through (`sf*(p-trig)<0`, `sf*(p-take)>0`), stop-market on touch + 4 ms taker, liquidation on the mark price, exchange-time clock, unit notional per size. Nit (no action): limit levels are not rounded to the tick (effect < 1 tick).
