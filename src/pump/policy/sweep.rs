@@ -400,7 +400,6 @@ pub struct ArmOut {
 pub struct Arm<'a> {
     pub(crate) e: &'a Env<'a>,
     pub(crate) dec: &'a Decisions,
-    pub(crate) preds: &'a [f32],
     pub(crate) r60: &'a [f32],
     pub(crate) mf: Vec<f32>,
     pub(crate) cfg: ArmCfg,
@@ -478,7 +477,6 @@ impl<'a> Arm<'a> {
         Arm {
             e,
             dec,
-            preds,
             r60,
             mf,
             n,
