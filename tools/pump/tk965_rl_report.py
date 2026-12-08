@@ -9,6 +9,10 @@ The v2 set (amendment 10, second RL arm) falls back to <out_dir> for the state-f
 The verdict rule is applied mechanically; condition (7) needs the hand audit (top-50 trades are listed), the critic reads
 the result before any word «works» / «does not work».
 
+A run still going (`alpha pump rl2` appends and flushes the immortal stream's fills, the hourly rows, rounds.csv, calib.csv, usage.csv and a
+running snapshot live_stats.csv at every update round) is read with `--partial`: clock covered, per RL arm the stream so far, the running
+snapshot and the calibration; no session means and none of the verdict conditions (a session finishes at W end).
+
 Conventions (stated in the report as well):
  * trade = flat -> flat (or a flip) of the immortal stream, P&L = Σ fill P&L (fees included); funding is booked per session, not per
    fill, so it is a separate line; a flipping fill goes to the trade it closes;
@@ -1054,6 +1058,88 @@ def usage_section(S: ArmSet, X: Ctx, t_first: int) -> list[str]:
     return L
 
 
+# ───────────────────────────── partial (a run still going) ─────────────────────────────
+
+def partial_arm(path: str, w0: int, w1: int) -> tuple[list[str], dict]:
+    """One RL arm of a run in progress from its live files; (report lines, summary)."""
+    info: dict = {"rounds": 0, "clock": None}
+    L: list[str] = []
+    ls = os.path.join(path, "live_stats.csv")
+    if os.path.exists(ls):
+        c = read_cols(ls)
+        if len(c.get("round", [])):
+            i = len(c["round"]) - 1
+            info.update(rounds=int(c["round"][i]), d=int(c["d"][i]), clock=int(c["t_ns"][i]), classes=int(c["classes"][i]),
+                        deaths=int(c["stream_deaths"][i]), fills=int(c["stream_fills"][i]),
+                        realised=float(c["stream_realised"][i]), marked=float(c["stream_marked"][i]))
+    fp_ = os.path.join(path, "stream_fills.csv")
+    trades: list[dict] = []
+    if os.path.exists(fp_):
+        F = read_fills(fp_)
+        if len(F["t"]):
+            trades, _ = build_trades(F)
+            # the last trade may still be open: it is listed as open by build_trades and left out of the closed statistics
+            closed = [t for t in trades if t["kinds"][-1] != "open"]
+            info["trades"] = len(closed)
+            info["trade_pnl"] = float(sum(t["pnl"] for t in closed))
+            info["wr"] = 100.0 * sum(t["pnl"] > 0 for t in closed) / len(closed) if closed else NAN
+            info["fill_rows"] = len(F["t"])
+            if info["clock"] is None:
+                info["clock"] = int(F["t"].max())
+    cp = os.path.join(path, "calib.csv")
+    cal = read_cols(cp) if os.path.exists(cp) else {}
+    if len(cal.get("round", [])):
+        n = cal["n"]
+        half = slice(len(n) // 2, None)
+        nn = n[half]
+        w = nn / nn.sum()
+        mg = float((cal["mean_return"][half] * w).sum())
+        var = float(((cal["sd_return"][half] ** 2 + (cal["mean_return"][half] - mg) ** 2) * w).sum())
+        sd = math.sqrt(var)
+        bias = float((cal["bias"][half] * w).sum())
+        qr = float(cal["mean_q"][half].max() - cal["mean_q"][half].min())
+        info.update(cal_rounds=len(n), cal_bias=bias, cal_sd=sd, cal_ratio=abs(bias) / sd if sd > 0 else NAN,
+                    cal_qrange=qr, cal_qratio=qr / sd if sd > 0 else NAN,
+                    rho_hat=float(cal["rho_hat"][-1]), f_level=float(cal["f_level"][-1]))
+    return L, info
+
+
+def partial_report(out_dir: str, w0: int, w1: int) -> list[str]:
+    arms = []
+    for pre in ("rl", "pl"):
+        for sd in SEEDS:
+            p = os.path.join(out_dir, f"{pre}_{sd}")
+            if os.path.isdir(p):
+                arms.append((f"{pre}_{sd}", p))
+    L = ["## PARTIAL report: the run is still going", "",
+         f"W {fmt_t(w0)} → {fmt_t(w1)} UTC. Read from the live files each update round appends (stream fills, hourly rows, rounds, calibration, "
+         "running snapshot). **No session means and none of the verdict conditions: a session finishes at W end; the numbers below are the "
+         "immortal stream so far and the calibration, not a result.**", ""]
+    rows, cal_rows, clocks = [], [], []
+    for name, p in arms:
+        _, I = partial_arm(p, w0, w1)
+        clk = I.get("clock")
+        clocks.append(clk if clk else 0)
+        cov = 100.0 * (clk - w0) / (w1 - w0) if clk else NAN
+        rows.append([name, I.get("rounds", 0), fmt_t(clk) if clk else "n/a", fp(cov), I.get("classes", "n/a"),
+                     nusd(I.get("trades", 0), I.get("trade_pnl", 0.0)) if "trades" in I else "n/a",
+                     fp(I.get("wr", NAN)), I.get("deaths", "n/a"),
+                     fm(I.get("marked", NAN)) if "marked" in I else "n/a"])
+        if "cal_ratio" in I:
+            cal_rows.append([name, I["cal_rounds"], fn(I["cal_bias"], 3), fn(I["cal_sd"], 3), fn(I["cal_ratio"], 3), fn(I["cal_qrange"], 2),
+                             fn(I["cal_qratio"], 2), fn(I["rho_hat"], 5), fn(I["f_level"], 3)])
+    if not arms:
+        return L + ["No `rl_<seed>` / `pl_<seed>` directory with live files under " + out_dir + "."]
+    L += ["### Immortal stream so far (closed flat → flat trades; fees included, funding not)", ""]
+    L += table(["arm", "rounds", "clock covered to (UTC)", "of W", "classes", "trades · Σ $", "win rate", "stream deaths", "marked equity $"], rows)
+    clk = min(c for c in clocks if c) if any(clocks) else None
+    if clk:
+        L += [f"Clock covered by every arm: up to {fmt_t(clk)} UTC ({fp(100.0 * (clk - w0) / (w1 - w0))} of W).", ""]
+    L += ["### Calibration so far (probes of the last half of the finished rounds; the gate of PS-1263 needs the complete run)", ""]
+    L += table(["arm", "rounds", "bias", "sd of n-step return", "|bias| / sd", "range of mean Q", "range / sd", "ρ̂ (last)", "f_level (last)"], cal_rows)
+    return L
+
+
 # ───────────────────────────── main ─────────────────────────────
 
 def main(argv=None) -> int:
@@ -1069,7 +1155,16 @@ def main(argv=None) -> int:
     ap.add_argument("--pct-base", type=float, default=500.0, help="margin for the % columns (owner п. 42: $500)")
     ap.add_argument("--p99-adverse-bps", type=float, default=None)
     ap.add_argument("--no-trades-csv", action="store_true")
+    ap.add_argument("--partial", action="store_true", help="a run still going: read the live files, no session means, no verdict")
     a = ap.parse_args(argv)
+    if a.partial:
+        out = a.out or os.path.join(a.out_dir, "report_partial.md")
+        L = ["# TK-965 RL report — PARTIAL", ""] + partial_report(a.out_dir, iso_ns(a.w0), iso_ns(a.w1))
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("\n".join(L) + "\n")
+        print(f"partial report: {out} ({len(L)} lines)")
+        return 0
     thirds = tuple(iso_ns(x) for x in a.thirds.split(",")) if a.thirds else None
     X = Ctx(a.w0, a.w1, thirds, a.nb, a.px_scale, a.pct_base, a.p99_adverse_bps)
     out = a.out or os.path.join(a.out_dir, "report.md")

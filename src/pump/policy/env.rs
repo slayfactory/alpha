@@ -253,6 +253,9 @@ pub struct Fill {
     /// Position notional after the fill at its price ($, signed).
     pub pos_usd: f32,
     pub life: u16,
+    /// Leverage of the position after the fill and its distance to the liquidation price on the mark, in bps of the fill price (0 when flat).
+    pub lev: u16,
+    pub liq_dist_bps: f32,
 }
 
 pub trait Log {
@@ -641,6 +644,12 @@ impl Sess {
                 fee: fee as f32,
                 pos_usd: (q1 * px) as f32,
                 life: self.seg.deaths as u16,
+                lev: self.lev as u16,
+                liq_dist_bps: if q1 != 0.0 {
+                    ((self.liq_px() - px).abs() / px * 1e4) as f32
+                } else {
+                    0.0
+                },
             });
         }
         self.gap - u >= DEATH_USD
@@ -995,6 +1004,8 @@ impl Sess {
                     fee: 0.0,
                     pos_usd: 0.0,
                     life: self.seg.deaths as u16,
+                    lev: self.lev as u16,
+                    liq_dist_bps: 0.0,
                 });
             }
             self.qty = 0.0;
