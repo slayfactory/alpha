@@ -70,8 +70,8 @@ def main():
     P = np.fromfile(pf, "<f4").reshape(n, M.NM)
     Q = np.fromfile(os.path.join(d, "mpreds_placebo.bin"), "<f4").reshape(n, M.NM) if os.path.exists(os.path.join(d, "mpreds_placebo.bin")) else None
     print("\n### Market models (quantile LightGBM; coverage = share of realised labels <= prediction, target = q)\n")
-    print("| model | fits | s / fit (real) | s / fit (placebo) | predicted n | coverage | cov 1st half | cov 2nd half | placebo coverage | pinball real / placebo | cross-model quantile crossings |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| model | fits | s / fit (real) | s / fit (placebo) | predicted n | coverage | cov 1st half | cov 2nd half | placebo coverage | pinball real / placebo |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for k, (lb, q) in enumerate(M.SPEC):
         li = M.ML_NAMES.index(lb)
         y = val[li].astype(np.float64)
@@ -87,7 +87,7 @@ def main():
         nf = mod.get("real", {}).get("n_trained", "")
         sf = mod.get("real", {}).get("fit_s_mean", "")
         sp = mod.get("placebo", {}).get("fit_s_mean", "")
-        print(f"| {M.NAMES[k]} (q {q}) | {nf} | {sf} | {sp} | {int(m.sum())} | {cov(m, P):.3f} | {cov(m1, P):.3f} | {cov(m2, P):.3f} | {cp:.3f} | {pr:.3f} | |")
+        print(f"| {M.NAMES[k]} (q {q}) | {nf} | {sf} | {sp} | {int(m.sum())} | {cov(m, P):.3f} | {cov(m1, P):.3f} | {cov(m2, P):.3f} | {cp:.3f} | {pr:.3f} |")
     # quantile crossings inside the three-quantile groups (reported, not repaired)
     for lb in ("U_5m", "D_5m", "U_60m", "D_60m"):
         ks = [M.NAMES.index(f"{lb}_q{q}") for q in (10, 50, 90)]
