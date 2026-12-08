@@ -7,9 +7,9 @@
 - Report script `tools/pump/tk965_report.py` (copied to /data/tk965; tested on synthetic data on srv): `venv/bin/python tk965_report.py fight-b --rl fight-rla fight-rlc --w0 2026-11-28T22:00 --w1 2026-12-03T08:00`.
 
 ## Running on srv (coordinator froze tk955-old, tk956-*; tell the coordinator when compute ends — it thaws them)
-- `tk965-fit`: `venv/bin/python tk965_fit.py /data/tk965/fight --models $(cat fight/models.txt) --procs 7` → fight/preds.bin, preds_placebo.bin, fits.csv; ≈ 2.5 h from 04:00 UTC (7 models / 442 s).
-- `tk965-rla`: RL-A with dummy preds (only to fix the start points = the first fit time, d_fit 200), `--threads 1`, out /data/tk965/fight-rla (rl_RLA.csv, trades_RLA_<seed>.csv).
+- 08:20 zero-price trade rows found → first B run void (`/data/tk965/fight-void`). Binary `/data/tk965/alpha5` (drops them; runs wait for preds files).
+- `tk965-build` → /data/tk965/fight (rebuild); then `/tmp/tk965_dummy.py` (writes fight-rla/dummy.bin for RL-A start points), then `tk965-fit` (same command as before), then B (`--arms B --threads 4`, out fight-b) and RL-C (`--arms RLC`, out fight-rlc) started ~30 min before the fits end (they wait for preds).
+- `tk965-rla`: RL-A on alpha5, waits for fight-rla/dummy.bin after its pass.
 
 ## Next
-1. When fits end: `alpha2 pump runs --stream /data/tk965/stream --out /data/tk965/fight-b --w0 2026-11-28T22:00 --w1 2026-12-03T08:00 --step-e8 100 --levels 1370500 --threads 6 --preds fight/preds.bin --placebo fight/preds_placebo.bin --arms B,RLC` (unit tk965-runs, MemoryMax 24G, CPUQuota 700 %); RL-C rows go to fight-b/rl_RLC.csv.
-2. Report → `kb/task/TK-965/report-fight.md`; critic before any «works / does not work»; then EVAA / POWER transfer arms (PS-1252).
+1. Report: `venv/bin/python tk965_report.py fight-b --rl fight-rla fight-rlc --w0 2026-11-28T22:00 --w1 2026-12-03T08:00` → `kb/task/TK-965/report-fight.md`; critic before any «works / does not work»; then EVAA / POWER transfer arms (PS-1252).
