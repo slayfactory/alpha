@@ -318,3 +318,21 @@ Table from `tk965_msanity.py /data/tk965/mfit r60`:
 | R_60m_q50 (q 0.5) | 170 | 3.747 | 3.141 | 90159 | 0.524 | 0.520 | 0.529 | 0.558 | 1.190 |
 
 Coverage on the next interval 0.524 (halves 0.520 / 0.529; placebo 0.558), pinball real / placebo 1.19: calibrated at the median, but no pinball gain over the placebo.
+
+## Market layer v2 (amendment 10 / PS-1261, locked)
+
+Code: `tools/pump/tk965_mfit.py --features v2 --with-r60` (transform_v2: f35 funding rate and f37 premium -> trailing-24 h z-score on a
+one-minute grid [the last finite value at a decision point at or before each whole minute in [t − 24 h, t), population sd, NaN until 2 h after the first
+finite value and when sd < 1e-12]; f38 / f39 -> f / (f45 · 1e4) with the unfloored sigma5 of the decision, NaN when sigma5 is NaN or <= 0; f40 / f41 ->
+min(f, 1440); everything else unchanged), gate script `tools/pump/tk965_mgate.py <pred dir> --data <dir> --base <v1 dir>`, tests in `test_tk965_mfit.py`
+(`FeaturesV2`: grid z-score equals a direct loop of the definition, bursts weigh one mark per minute, causality: rows after d and the statistics at d,
+2 h warm-up to the nanosecond, constant and sd < 1e-12 -> NaN, sigma5 division / cap / untouched columns, end-to-end CLI on synthetic files; srv, 16 tests
+in the file pass). On FIGHT the transform takes 0.9 s; NaN share of f35 0.7 %, f37 0.2 %.
+
+Fit: unit `tk965-mfit2` (CPUWeight 100; restarted by `tools/pump/tk965_mfit2_restart.sh` with `--resume --procs 6` when tk965-rl1 ended), output
+`/data/tk965/mfit/v2/` (`mpreds.bin`, `mpreds_placebo.bin`, `mpreds_r60.bin`, `mpreds_r60_placebo.bin`, sidecars, `mfits*.csv`), log `mfit.log`. The gate
+table is written to `/data/tk965/mfit/v2/gate.md` by the watcher unit `tk965-mgate` when the fit ends. State at 22:12 UTC 09.12: 16 of 40 jobs saved, 50 % of
+the fit work done; the unit is frozen by the coordinator until no RL unit runs (autothaw4).
+
+Gate v1 on the same script, for comparison: median real / placebo 1.080, below 1 in 4 of 19, coverage within 0.05 of q in 8 of 19, FAIL. The v2 gate table is
+appended here when the fit ends.
