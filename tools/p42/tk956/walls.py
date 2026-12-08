@@ -2,7 +2,7 @@
 """TK-956 pass 2: every big wall on both sides of the book (within ±1,5 % of mid), its eat label (the TK-950 rule) and frames on the
 approach with causal features.
 
-  python3 walls.py <store dir> <out dir> [workers=6] [--only SYM] [--limit N] [--follow <pass-1 unit>]
+  python3 walls.py <store dir> <out dir> [workers=6] [--only SYM] [--limit N] [--follow <pass-1 unit>] [--mem-gb G]
 
 Per coin-day (store from extract.py), the replay runs on dense integer-tick arrays over the day's band, on a 250-ms grid τ (rows with
 t < τ applied):
@@ -791,8 +791,16 @@ def one(args):
         return dict(path=path, err=repr(e), tb=traceback.format_exc()[-1500:]), []
 
 
-def main(store, out, workers=6, only=None, limit=None, follow=None):
-    """follow: a systemd unit (pass 1); while it is active, new store days are picked up every 60 s."""
+def _mem_cap(gb):
+    """per-worker address-space cap: a heavy coin-day raises MemoryError (an «err» line, retried by a later run) instead of an OOM kill of the unit."""
+    if gb:
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (int(gb * 2**30), int(gb * 2**30)))
+
+
+def main(store, out, workers=6, only=None, limit=None, follow=None, mem_gb=None):
+    """follow: a systemd unit (pass 1); while it is active, new store days are picked up every 60 s.
+    mem_gb: address-space cap per worker (GiB); days that hit it are written as err and picked up again by the next run."""
     import subprocess
     os.makedirs(out, exist_ok=True)
     done = set()
@@ -800,7 +808,7 @@ def main(store, out, workers=6, only=None, limit=None, follow=None):
         done = {(d["sym"], d["day"]) for d in map(json.loads, open(f"{out}/days.jsonl")) if "err" not in d}
     t0 = time.time()
     tot = 0
-    with Pool(workers) as p, open(f"{out}/days.jsonl", "a") as fd, open(f"{out}/episodes.jsonl", "a") as fe:
+    with Pool(workers, initializer=_mem_cap, initargs=(mem_gb,), maxtasksperchild=20) as p, open(f"{out}/days.jsonl", "a") as fd, open(f"{out}/episodes.jsonl", "a") as fe:
         while True:
             live = bool(follow) and subprocess.run(["systemctl", "is-active", "--quiet", follow]).returncode == 0
             jobs = []
@@ -830,6 +838,7 @@ def main(store, out, workers=6, only=None, limit=None, follow=None):
 if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
-    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit", "--follow"))]
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit", "--follow", "--mem-gb"))]
     main(pos[0], pos[1], int(pos[2]) if len(pos) > 2 else 6, set(opt("--only").split(",")) if opt("--only") else None,
-         int(opt("--limit")) if opt("--limit") else None, opt("--follow"))
+         int(opt("--limit")) if opt("--limit") else None, opt("--follow"),
+         float(opt("--mem-gb")) if opt("--mem-gb") else None)

@@ -27,8 +27,10 @@ while true; do
 import json, os
 R = "/data/tk956"
 for d in map(json.loads, open(f"{R}/walls/days.jsonl")):
+    if "err" in d:
+        continue
     p = f"{d['sym']}/{d['day']}.t956"
-    if "err" not in d and os.path.exists(f"{R}/store/{p}"):
+    if os.path.exists(f"{R}/store/{p}"):
         print(p)
 PY
     move $R/store alpha/tk956/store $R/arch.store.lst
