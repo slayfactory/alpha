@@ -7,7 +7,9 @@ use super::env::{Env, KIND_NAMES};
 use super::gemm::gemm_nn;
 use super::net::{self, Adam, HeadTab, Net, Work};
 use super::rules::{keyed_unif, Marginals, Rule};
-use super::sweep::{calibration_gate, kind_header, run_arm, ArmCfg, ArmOut, TM_NAMES};
+use super::sweep::{
+    calib_line, calibration_gate, kind_header, run_arm, ArmCfg, ArmOut, CALIB_HEADER, TM_NAMES,
+};
 use super::sweep::{cpu, train_step, Batch, StepBufs};
 use super::{BATCH, DIMS, HID, N_DIM, N_IN, N_MKT, N_OUT_PAD, N_PRED};
 use crate::pump::cli::{pass, StreamArgs};
@@ -145,12 +147,22 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         s.push('\n');
     }
     std::fs::write(dir.join("sessions.csv"), s)?;
-    let mut s = String::from("t_ns,d,kind,usd,px_e8,pnl,fee,pos_usd,life\n");
+    let mut s = String::from("t_ns,d,kind,usd,px_e8,pnl,fee,pos_usd,life,lev,liq_dist_bps\n");
     for f in &o.stream {
         let _ = writeln!(
             s,
-            "{},{},{},{:.2},{:.1},{:.4},{:.4},{:.2},{}",
-            f.t, f.d, KIND_NAMES[f.kind as usize], f.usd, f.px, f.pnl, f.fee, f.pos_usd, f.life
+            "{},{},{},{:.2},{:.1},{:.4},{:.4},{:.2},{},{},{:.1}",
+            f.t,
+            f.d,
+            KIND_NAMES[f.kind as usize],
+            f.usd,
+            f.px,
+            f.pnl,
+            f.fee,
+            f.pos_usd,
+            f.life,
+            f.lev,
+            f.liq_dist_bps
         );
     }
     std::fs::write(dir.join("stream_fills.csv"), s)?;
@@ -193,25 +205,9 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         }
     }
     std::fs::write(dir.join("usage.csv"), s)?;
-    let mut s = String::from(
-        "round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,rho_hat,f_level,rho,se_rho\n",
-    );
+    let mut s = String::from(CALIB_HEADER);
     for c in &o.calib {
-        let _ = writeln!(
-            s,
-            "{},{},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.5},{:.6},{:.6}",
-            c.round,
-            c.n,
-            c.mean_q,
-            c.mean_adj,
-            c.mean_g,
-            c.bias,
-            c.sd_g,
-            c.rho_hat,
-            c.f_level,
-            c.rho,
-            c.se_rho
-        );
+        s.push_str(&calib_line(c));
     }
     std::fs::write(dir.join("calib.csv"), s)?;
     if let Some(w) = &o.final_net {
@@ -278,6 +274,48 @@ fn load_marginals(out: &Path, seeds: &[u64], n_hours: usize) -> Result<Marginals
     Ok(Marginals::from_usage(&usage))
 }
 
+/// 99th percentile of the 1-minute adverse mark move over the window, in bps of the mark at the start of each second: for a long the
+/// largest fall within the next 60 s, for a short the largest rise (the exploit audit's "2 × p99 adverse move" reference). Returns
+/// (pooled over both directions, long, short, number of start seconds).
+pub fn adverse_p99_bps(m: &crate::pump::pass::Market, t0: i64, t1: i64) -> (f64, f64, f64, usize) {
+    let ns = m.msec_hi.len();
+    if ns < 61 {
+        return (0.0, 0.0, 0.0, 0);
+    }
+    let (s0, s1) = (m.sec_of(t0), m.sec_of(t1).min(ns).saturating_sub(60));
+    let (mut lo_v, mut sh_v) = (Vec::new(), Vec::new());
+    for s in s0..s1 {
+        let p0 = m.mark_before(m.sec0 + s as i64 * 1_000_000_000) as f64;
+        if p0 <= 0.0 {
+            continue;
+        }
+        let (mut mn, mut mx) = (i64::MAX, i64::MIN);
+        for k in s..s + 60 {
+            if m.msec_hi[k] != i64::MIN {
+                mx = mx.max(m.msec_hi[k]);
+                mn = mn.min(m.msec_lo[k]);
+            }
+        }
+        if mx == i64::MIN {
+            continue;
+        }
+        lo_v.push(((p0 - mn as f64).max(0.0) / p0 * 1e4).max(0.0));
+        sh_v.push(((mx as f64 - p0).max(0.0) / p0 * 1e4).max(0.0));
+    }
+    let q99 = |v: &mut Vec<f64>| -> f64 {
+        if v.is_empty() {
+            return 0.0;
+        }
+        v.sort_by(|a, b| a.total_cmp(b));
+        v[((v.len() - 1) as f64 * 0.99).round() as usize]
+    };
+    let n = lo_v.len();
+    let (l, sh) = (q99(&mut lo_v.clone()), q99(&mut sh_v.clone()));
+    let mut both = lo_v;
+    both.extend(sh_v);
+    (q99(&mut both), l, sh, n)
+}
+
 pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     let t_all = Instant::now();
     std::fs::create_dir_all(&a.out)?;
@@ -289,6 +327,13 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     };
     let e = Env::new(&p.mk, &p.dec, w1_eff, a.s.step_e8 as f64);
     let n = e.n();
+    {
+        let (p99, pl, ps, nw) = adverse_p99_bps(&p.mk, e.pts[0].t, w1_eff);
+        let js = format!(
+            "{{\n  \"p99_adverse_bps\": {p99:.3},\n  \"p99_adverse_long_bps\": {pl:.3},\n  \"p99_adverse_short_bps\": {ps:.3},\n  \"windows\": {nw},\n  \"definition\": \"p99 over the start seconds of W of the largest 1-minute adverse mark move (long: fall, short: rise) in bps of the mark at the start; pooled = both directions\"\n}}\n"
+        );
+        std::fs::write(a.out.join("adverse.json"), js)?;
+    }
     eprintln!(
         "rl2: {} decision points (of {}), tick {} e8, W end {}",
         n, n_all, a.s.step_e8, w1_eff
@@ -346,6 +391,11 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     let mut mk =
         |name: String, seed: u64, rule: Option<Rule>, marg: Option<Arc<Marginals>>, pl: bool| {
             let sw = if rule.is_none() { wdir(&name) } else { None };
+            let live = if rule.is_none() {
+                Some(a.out.join(&name))
+            } else {
+                None
+            };
             jobs.push((
                 name.clone(),
                 ArmCfg {
@@ -355,6 +405,7 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     merge,
                     marg,
                     save_weights: sw,
+                    live_dir: live,
                     force_net: false,
                 },
                 pl,
@@ -455,6 +506,7 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     merge,
                     marg: Some(marg.clone()),
                     save_weights: None,
+                    live_dir: None,
                     force_net: false,
                 },
                 false,

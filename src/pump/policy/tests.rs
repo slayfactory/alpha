@@ -432,6 +432,15 @@ fn liquidation_on_the_mark_price_loses_the_margin() {
         .iter()
         .find(|f| f.kind == K_LIQ)
         .expect("liquidation fill");
+    // the fills carry the leverage and the distance to the liquidation price (first bracket: 1 − (1 − 1/20) / (1 − 0.025) = 2.564 %)
+    let entry_fill = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
+    assert_eq!(entry_fill.lev, 20);
+    assert!(
+        (entry_fill.liq_dist_bps - 256.41).abs() < 0.5,
+        "liquidation distance {} bps",
+        entry_fill.liq_dist_bps
+    );
+    assert_eq!((liq.lev, liq.liq_dist_bps), (20, 0.0));
     let margin = POS / 20.0;
     assert!(
         (liq.pnl as f64 + margin).abs() < 0.2,
@@ -928,6 +937,7 @@ fn cfg(name: &str, merge: bool) -> ArmCfg {
         merge,
         marg: None,
         save_weights: None,
+        live_dir: None,
         force_net: true,
     }
 }
@@ -1358,4 +1368,36 @@ fn calibration_gate_separates_a_calibrated_learner_from_a_drifting_one() {
         !calibration_gate(&level).pass4,
         "a level of 3 sd is not pinned"
     );
+}
+
+#[test]
+fn calibration_rows_are_flushed_to_the_live_file() {
+    let (m, dec) = market_for_sweep();
+    let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
+    let preds = synth(e.n(), 9);
+    let dir = std::env::temp_dir().join(format!("rl2_live_{}", std::process::id()));
+    let mut c = cfg("live", true);
+    c.live_dir = Some(dir.clone());
+    let mut arm = Arm::new(&e, &dec, &preds, &[], c);
+    for d in 0..e.n() {
+        arm.step(d);
+    }
+    arm.flush_cal_rows();
+    let txt = std::fs::read_to_string(dir.join("calib.csv")).expect("live calib.csv");
+    let mut lines = txt.lines();
+    assert_eq!(
+        lines.next().expect("header"),
+        super::sweep::CALIB_HEADER.trim_end()
+    );
+    let rows: Vec<&str> = lines.collect();
+    assert!(!arm.rounds.is_empty());
+    let want: Vec<String> = (1..=arm.rounds.len())
+        .filter_map(|r| arm.cal_row(r))
+        .map(|c| super::sweep::calib_line(&c))
+        .collect();
+    assert_eq!(rows.len(), want.len());
+    for (a, b) in rows.iter().zip(&want) {
+        assert_eq!(*a, b.trim_end());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

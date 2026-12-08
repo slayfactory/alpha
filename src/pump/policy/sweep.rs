@@ -188,6 +188,27 @@ pub struct CalRow {
     pub sums: [f64; 6],
 }
 
+pub const CALIB_HEADER: &str =
+    "round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,rho_hat,f_level,rho,se_rho\n";
+
+/// One `calib.csv` line.
+pub fn calib_line(c: &CalRow) -> String {
+    format!(
+        "{},{},{:.5},{:.5},{:.5},{:.5},{:.5},{:.6},{:.5},{:.6},{:.6}\n",
+        c.round,
+        c.n,
+        c.mean_q,
+        c.mean_adj,
+        c.mean_g,
+        c.bias,
+        c.sd_g,
+        c.rho_hat,
+        c.f_level,
+        c.rho,
+        c.se_rho
+    )
+}
+
 /// The calibration gate of amendment 11 over the last half of the rounds: (1) |bias| ≤ 0.25 × sd of the realised n-step return;
 /// (2) range of the per-round mean Q ≤ 1 × that sd; (3) ρ̂ within 2 standard errors of the realised mean reward per decision point
 /// (pooled over the last half; the per-round share within 2 s.e. is reported next to it); (4) f_level within ± 1 sd of 0.
@@ -402,6 +423,8 @@ pub struct ArmCfg {
     pub marg: Option<std::sync::Arc<Marginals>>,
     /// Keep per-round weights on disk (the policy version per clock time).
     pub save_weights: Option<std::path::PathBuf>,
+    /// Directory of this arm's outputs: `calib.csv` gets one row per finished round during the run (flushed each round).
+    pub live_dir: Option<std::path::PathBuf>,
     /// Tests: act with the (untrained) network from the first point instead of the flat action.
     pub force_net: bool,
 }
@@ -493,6 +516,8 @@ pub struct Arm<'a> {
     pub(crate) hourly: Vec<(usize, f64, f64)>,
     pub(crate) m_strm: Vec<f64>,
     pub(crate) cal: Vec<CalRec>,
+    /// Rounds whose calibration row is already in the live `calib.csv`.
+    pub(crate) cal_flushed: usize,
     /// (ρ̂, f_level) of every round (the pair its training used).
     pub(crate) ref_hist: Vec<(f32, f32)>,
     pub(crate) qmean_u: Vec<f32>,
@@ -547,6 +572,10 @@ impl<'a> Arm<'a> {
         let net = Net::new(&mut rng);
         let n_hours = ((e.pts[n - 1].t - e.pts[0].t) / 3_600_000_000_000) as usize + 2;
         let mf = build_mf(dec, preds, e);
+        if let Some(dir) = &cfg.live_dir {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(dir.join("calib.csv"), CALIB_HEADER);
+        }
         for d in 1..n {
             assert!(
                 e.pts[d].t > e.pts[d - 1].t,
@@ -570,6 +599,7 @@ impl<'a> Arm<'a> {
             hourly: Vec::new(),
             m_strm: vec![0.0; n],
             cal: Vec::new(),
+            cal_flushed: 0,
             ref_hist: Vec::new(),
             qmean_u: Vec::new(),
             qmean: Vec::new(),
@@ -1088,6 +1118,74 @@ impl<'a> Arm<'a> {
 
     // ─────────────── update rounds ───────────────
 
+    /// The calibration row of round r (the probes that started and ended under policy version r); None without probes.
+    pub(crate) fn cal_row(&self, r: usize) -> Option<CalRow> {
+        let recs: Vec<&CalRec> = self.cal.iter().filter(|c| c.round as usize == r).collect();
+        if recs.is_empty() {
+            return None;
+        }
+        let (rho_hat, f_level) = self.ref_hist.get(r - 1).copied().unwrap_or((0.0, 0.0));
+        let (rho_hat, f_level) = (f64::from(rho_hat), f64::from(f_level));
+        let nn = recs.len() as f64;
+        let (mut sq, mut sadj, mut sg, mut sg2) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        let (mut sn, mut sgn, mut sn2) = (0.0f64, 0.0f64, 0.0f64);
+        for c in &recs {
+            let (q, g, n) = (c.q_pred as f64, c.g as f64, c.n as f64);
+            sq += q;
+            // y = Σ r − n·ρ̂ + V(s_n) − f_level ≈ Q(s, a): the n-step consistent prediction of Σ r
+            sadj += q - c.v_end as f64 + n * rho_hat + f_level;
+            sg += g;
+            sg2 += g * g;
+            sn += n;
+            sgn += g * n;
+            sn2 += n * n;
+        }
+        let (mg, madj) = (sg / nn, sadj / nn);
+        let rho = sg / sn.max(1.0);
+        let e2 = (sg2 - 2.0 * rho * sgn + rho * rho * sn2).max(0.0);
+        let se_rho = if nn > 1.0 {
+            (e2 * nn / (nn - 1.0)).sqrt() / sn.max(1.0)
+        } else {
+            f64::INFINITY
+        };
+        Some(CalRow {
+            round: r,
+            n: recs.len(),
+            mean_q: sq / nn,
+            mean_adj: madj,
+            mean_g: mg,
+            bias: madj - mg,
+            sd_g: (sg2 / nn - mg * mg).max(0.0).sqrt(),
+            rho_hat,
+            f_level,
+            rho,
+            se_rho,
+            sums: [nn, sn, sg, sg2, sgn, sn2],
+        })
+    }
+
+    /// Append the calibration rows of the finished rounds to the live `calib.csv` (a round is final when the next one starts:
+    /// the probes still in flight then belong to an older policy and are dropped).
+    pub(crate) fn flush_cal_rows(&mut self) {
+        let Some(dir) = self.cfg.live_dir.clone() else {
+            return;
+        };
+        let upto = self.rounds.len();
+        while self.cal_flushed < upto {
+            self.cal_flushed += 1;
+            if let Some(row) = self.cal_row(self.cal_flushed) {
+                if let Ok(mut f) = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(dir.join("calib.csv"))
+                {
+                    let _ = f.write_all(calib_line(&row).as_bytes());
+                    let _ = f.flush();
+                }
+            }
+        }
+    }
+
     fn maybe_round(&mut self, d: usize) {
         let closed = d.saturating_sub(1);
         let new_pts = closed - self.last_closed;
@@ -1102,6 +1200,7 @@ impl<'a> Arm<'a> {
             .iter()
             .map(|&x| x as u64)
             .sum();
+        self.flush_cal_rows();
         let t0 = cpu();
         let st = self.train_round(d, new_pts, gen);
         self.tm.s[6] += cpu() - t0;
@@ -1289,55 +1388,9 @@ impl<'a> Arm<'a> {
             .map(|d| total[self.start_node[d] as usize])
             .collect();
         // calibration (amendment 11): per round (the policy version the probes ran under)
-        let n_rounds = self.rounds.len();
-        let mut by_round: Vec<Vec<CalRec>> = vec![Vec::new(); n_rounds + 1];
-        for c in &self.cal {
-            by_round[(c.round as usize).min(n_rounds)].push(*c);
-        }
-        let mut calib = Vec::new();
-        for (r, recs) in by_round.iter().enumerate().skip(1) {
-            if recs.is_empty() {
-                continue;
-            }
-            let (rho_hat, f_level) = self.ref_hist.get(r - 1).copied().unwrap_or((0.0, 0.0));
-            let (rho_hat, f_level) = (f64::from(rho_hat), f64::from(f_level));
-            let nn = recs.len() as f64;
-            let (mut sq, mut sadj, mut sg, mut sg2) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
-            let (mut sn, mut sgn, mut sn2) = (0.0f64, 0.0f64, 0.0f64);
-            for c in recs {
-                let (q, g, n) = (c.q_pred as f64, c.g as f64, c.n as f64);
-                sq += q;
-                // y = Σ r − n·ρ̂ + V(s_n) − f_level ≈ Q(s, a): the n-step consistent prediction of Σ r
-                sadj += q - c.v_end as f64 + n * rho_hat + f_level;
-                sg += g;
-                sg2 += g * g;
-                sn += n;
-                sgn += g * n;
-                sn2 += n * n;
-            }
-            let (mg, madj) = (sg / nn, sadj / nn);
-            let rho = sg / sn.max(1.0);
-            let e2 = (sg2 - 2.0 * rho * sgn + rho * rho * sn2).max(0.0);
-            let se_rho = if nn > 1.0 {
-                (e2 * nn / (nn - 1.0)).sqrt() / sn.max(1.0)
-            } else {
-                f64::INFINITY
-            };
-            calib.push(CalRow {
-                round: r,
-                n: recs.len(),
-                mean_q: sq / nn,
-                mean_adj: madj,
-                mean_g: mg,
-                bias: madj - mg,
-                sd_g: (sg2 / nn - mg * mg).max(0.0).sqrt(),
-                rho_hat,
-                f_level,
-                rho,
-                se_rho,
-                sums: [nn, sn, sg, sg2, sgn, sn2],
-            });
-        }
+        let calib: Vec<CalRow> = (1..=self.rounds.len())
+            .filter_map(|r| self.cal_row(r))
+            .collect();
         let stream_seg = starts[0];
         ArmOut {
             name: self.cfg.name.clone(),
