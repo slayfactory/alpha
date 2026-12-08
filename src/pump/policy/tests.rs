@@ -1382,7 +1382,21 @@ fn calibration_rows_are_flushed_to_the_live_file() {
     for d in 0..e.n() {
         arm.step(d);
     }
+    arm.flush_live(e.n() - 1);
     arm.flush_cal_rows(arm.rounds.len());
+    // the stream's fills and the rounds are in the live files, one line each, in the final format
+    let fills = std::fs::read_to_string(dir.join("stream_fills.csv")).expect("live fills");
+    assert_eq!(fills.lines().count(), 1 + arm.slog.v.len());
+    assert!(fills.starts_with(super::sweep::FILLS_HEADER.trim_end()));
+    let rounds_txt = std::fs::read_to_string(dir.join("rounds.csv")).expect("live rounds");
+    assert_eq!(rounds_txt.lines().count(), 1 + arm.rounds.len());
+    let stats = std::fs::read_to_string(dir.join("live_stats.csv")).expect("live stats");
+    assert_eq!(
+        stats.lines().count(),
+        1 + arm.rounds.len() + 1,
+        "one snapshot per round and the one just asked for"
+    );
+    assert!(dir.join("usage.csv").exists());
     let txt = std::fs::read_to_string(dir.join("calib.csv")).expect("live calib.csv");
     let mut lines = txt.lines();
     assert_eq!(
