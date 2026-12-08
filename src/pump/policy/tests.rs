@@ -255,6 +255,25 @@ fn fixed_take_is_a_maker_limit_strictly_through() {
 }
 
 #[test]
+fn trailing_take_follows_the_best_price_and_needs_a_jump_through_it() {
+    let mut b = B::new();
+    // +20 ticks a second to s = 19, then one print jumping 320 ticks (0.32 %) above the best
+    b.grid(40, 600.0, |s| if s < 20 { 20 * s } else { 700 });
+    let dec_ts = [T0 + 2 * NS_S, T0 + 38 * NS_S];
+    let (m, dec) = b.build(&dec_ts, 0.01);
+    let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
+    let mut s = Sess::flat();
+    let mut log = VecLog::default();
+    // trailing take 0.1 σ5 = 0.1 % above the best trade price since set
+    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, Ord2::New(0.1, true))), None], &mut log);
+    let f = log.v.iter().find(|f| f.kind == K_TAKE).expect("take fill on the jump");
+    assert_eq!(f.t, T0 + 20 * NS_S + NS_S / 2, "filled on the jump print only");
+    let best_before = px_of(380) as f64;
+    assert_eq!(f.px, (best_before * 1.001 / TICK).ceil() * TICK);
+    assert!(s.qty == 0.0 && !s.take.on);
+}
+
+#[test]
 fn liquidation_on_the_mark_price_loses_the_margin() {
     let mut b = B::new();
     b.grid(90, 100.0, |s| -100 * s);

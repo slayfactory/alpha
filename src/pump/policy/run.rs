@@ -141,7 +141,7 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
     }
     let tm = &o.timing;
     let mut s = String::new();
-    let _ = writeln!(s, "points {}", tm.points);
+    let _ = writeln!(s, "points {} cpu_s {:.1}", tm.points, tm.cpu_s);
     let _ = writeln!(
         s,
         "class_steps {} unmerged_steps {} merge_ratio {:.2} mean_classes {:.1}",
@@ -151,6 +151,7 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         tm.cls_steps as f64 / tm.points.max(1) as f64
     );
     let _ = writeln!(s, "rollout_steps {} grad_steps {}", tm.roll_steps, tm.grad_steps);
+    let _ = writeln!(s, "obs_rows {} distinct_rows {}", tm.rows, tm.uniq_rows);
     for (k, name) in TM_NAMES.iter().enumerate() {
         let _ = writeln!(s, "phase_{name}_s {:.2}", tm.s[k]);
     }

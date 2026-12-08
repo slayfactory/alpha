@@ -24,6 +24,17 @@ use crate::pump::runs::Rng;
 use std::io::Write;
 use std::time::Instant;
 
+/// CPU seconds of the calling thread (robust against a loaded host).
+fn cpu() -> f64 {
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: plain libc call writing into a local timespec.
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+    ts.tv_sec as f64 + ts.tv_nsec as f64 * 1e-9
+}
+
 const NONE: u32 = u32::MAX;
 const TAG_START: u64 = 0x5354;
 const TAG_EPS: u64 = 0x4550;
@@ -143,6 +154,11 @@ pub struct Timing {
     pub roll_steps: u64,
     pub grad_steps: u64,
     pub points: u64,
+    /// Observation rows of the points and the distinct ones among them (each goes through the network once).
+    pub rows: u64,
+    pub uniq_rows: u64,
+    /// CPU seconds of the whole arm (its thread).
+    pub cpu_s: f64,
 }
 
 pub const TM_NAMES: [&str; 7] = ["scan_a", "checkpoint_merge", "rollouts", "obs", "forward", "act", "train"];
@@ -208,6 +224,10 @@ pub struct Arm<'a> {
     pub(crate) work: Work,
     pub(crate) xb: Vec<f32>,
     pub(crate) greedy: Vec<[u8; N_DIM]>,
+    pub(crate) dd_tab: Vec<u32>,
+    pub(crate) dd_map: Vec<u32>,
+    pub(crate) xu: Vec<f32>,
+    pub(crate) greedy_u: Vec<[u8; N_DIM]>,
     pub(crate) tm: Timing,
     pub(crate) table: Vec<u32>,
     pub(crate) hashes: Vec<u64>,
@@ -268,6 +288,10 @@ impl<'a> Arm<'a> {
             work: Work::default(),
             xb: Vec::new(),
             greedy: Vec::new(),
+            dd_tab: Vec::new(),
+            dd_map: Vec::new(),
+            xu: Vec::new(),
+            greedy_u: Vec::new(),
             tm: Timing::default(),
             table: Vec::new(),
             hashes: Vec::new(),
@@ -373,7 +397,7 @@ impl<'a> Arm<'a> {
         if rl {
             self.maybe_round(d);
         }
-        let t1 = Instant::now();
+        let t1 = cpu();
         // phase A: everything open advances to t_d
         if d > 0 {
             let wa = e.win_a(d);
@@ -410,18 +434,18 @@ impl<'a> Arm<'a> {
         }
         self.m_strm[d] = self.strm.marked(p.last_px);
         self.death_strm[d] = self.strm.seg.deaths;
-        let t2 = Instant::now();
-        self.tm.s[0] += (t2 - t1).as_secs_f64();
+        let t2 = cpu();
+        self.tm.s[0] += t2 - t1;
         self.merge(d);
         self.tm.cls_steps += self.cls.len() as u64;
         self.tm.unmerged_steps += d as u64 + 1;
-        let t3 = Instant::now();
-        self.tm.s[1] += (t3 - t2).as_secs_f64();
+        let t3 = cpu();
+        self.tm.s[1] += t3 - t2;
         if rl {
             self.rollout_book(d);
         }
-        let t4 = Instant::now();
-        self.tm.s[2] += (t4 - t3).as_secs_f64();
+        let t4 = cpu();
+        self.tm.s[2] += t4 - t3;
         // observation rows: classes, stream, rollouts
         let (nc, nr) = (self.cls.len(), self.rolls.len());
         let rows = nc + 1 + nr;
@@ -442,32 +466,71 @@ impl<'a> Arm<'a> {
                 // the market part is shared by every row (`forward_shared`); only the own part is stored
                 s.own_feat(e, d, &mut self.xb[r * N_IN + N_MKT..(r + 1) * N_IN]);
             }
-            let t5 = Instant::now();
-            self.tm.s[3] += (t5 - t4).as_secs_f64();
+            let t5 = cpu();
+            self.tm.s[3] += t5 - t4;
             self.greedy.clear();
             if net_on {
+                // identical own-state rows give identical outputs (the market part is shared by all rows): every distinct
+                // row goes through the network once
                 const CH: usize = 192;
+                let cap = (2 * rows).next_power_of_two().max(16);
+                self.dd_tab.clear();
+                self.dd_tab.resize(cap, NONE);
+                self.dd_map.clear();
+                self.xu.clear();
+                let mut nu = 0usize;
+                for r in 0..rows {
+                    let row = &self.xb[r * N_IN..(r + 1) * N_IN];
+                    let mut h = 0u64;
+                    for &x in &row[N_MKT..] {
+                        h = (h.rotate_left(5) ^ x.to_bits() as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+                    }
+                    let mut sl = (h ^ (h >> 29)) as usize & (cap - 1);
+                    let u = loop {
+                        let c = self.dd_tab[sl];
+                        if c == NONE {
+                            self.dd_tab[sl] = nu as u32;
+                            self.xu.extend_from_slice(row);
+                            nu += 1;
+                            break nu - 1;
+                        }
+                        let cu = c as usize;
+                        if self.xu[cu * N_IN + N_MKT..(cu + 1) * N_IN] == row[N_MKT..] {
+                            break cu;
+                        }
+                        sl = (sl + 1) & (cap - 1);
+                    };
+                    self.dd_map.push(u as u32);
+                }
+                self.greedy_u.clear();
+                let su = self.dd_map[nc] as usize;
                 let mut r0 = 0;
-                while r0 < rows {
-                    let m = (rows - r0).min(CH);
-                    net::forward_shared(&self.net.p, mfp, &self.xb[r0 * N_IN..(r0 + m) * N_IN], m, &mut self.work);
+                while r0 < nu {
+                    let m = (nu - r0).min(CH);
+                    net::forward_shared(&self.net.p, mfp, &self.xu[r0 * N_IN..(r0 + m) * N_IN], m, &mut self.work);
                     for i in 0..m {
                         let o = &self.work.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
-                        self.greedy.push(net::greedy(o));
-                        if r0 + i == nc {
+                        self.greedy_u.push(net::greedy(o));
+                        if r0 + i == su {
                             v_stream = net::q_max(o);
                         }
                     }
                     r0 += m;
                 }
+                for r in 0..rows {
+                    let g = self.greedy_u[self.dd_map[r] as usize];
+                    self.greedy.push(g);
+                }
+                self.tm.rows += rows as u64;
+                self.tm.uniq_rows += nu as u64;
             } else {
                 self.greedy.resize(rows, FLAT_ACT);
             }
             self.v_strm[d] = v_stream;
             acts_idx = self.greedy.clone();
-            self.tm.s[4] += t5.elapsed().as_secs_f64();
+            self.tm.s[4] += cpu() - t5;
         }
-        let t6 = Instant::now();
+        let t6 = cpu();
         // usage of the greedy evaluation sessions per hour
         let hour = ((p.t - self.t_first) / 3_600_000_000_000) as usize;
         // actions of the classes and the stream
@@ -510,7 +573,7 @@ impl<'a> Arm<'a> {
         if rl {
             self.roll_act(d, nc, &acts_idx);
         }
-        self.tm.s[5] += t6.elapsed().as_secs_f64();
+        self.tm.s[5] += cpu() - t6;
         self.tm.points += 1;
         // stream hourly equity
         let hh = hour;
@@ -666,9 +729,9 @@ impl<'a> Arm<'a> {
             return;
         }
         let gen: u64 = self.p_gen[self.last_closed..closed].iter().map(|&x| x as u64).sum();
-        let t0 = Instant::now();
+        let t0 = cpu();
         let st = self.train_round(d, new_pts, gen);
-        self.tm.s[6] += t0.elapsed().as_secs_f64();
+        self.tm.s[6] += cpu() - t0;
         if let Some(st) = st {
             self.last_round_t = t;
             self.last_closed = closed;
@@ -708,7 +771,7 @@ impl<'a> Arm<'a> {
         let mut dq = vec![0f32; BATCH];
         let (mut w_on, mut w_tg, mut w_x) = (Work::default(), Work::default(), Work::default());
         let mut bw = Bw::default();
-        let t0 = Instant::now();
+        let t0 = cpu();
         let (mut loss, mut sq, mut sy, mut satd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
         let mut done_steps = 0;
         for _ in 0..steps {
@@ -854,7 +917,7 @@ fn break_round(
     sq: f64,
     sy: f64,
     satd: f64,
-    t0: Instant,
+    t0: f64,
 ) -> Option<RoundStat> {
     if steps == 0 {
         return None;
@@ -872,7 +935,7 @@ fn break_round(
         mean_q: sq / rows,
         mean_y: sy / rows,
         mean_abs_td: satd / rows,
-        ms: t0.elapsed().as_secs_f64() * 1e3,
+        ms: (cpu() - t0) * 1e3,
     })
 }
 
@@ -885,6 +948,7 @@ pub fn run_arm<'a>(
     log_every: usize,
 ) -> ArmOut {
     let t0 = Instant::now();
+    let c0 = cpu();
     let name = cfg.name.clone();
     let mut arm = Arm::new(e, dec, preds, cfg);
     let n = arm.n;
@@ -903,6 +967,7 @@ pub fn run_arm<'a>(
             );
         }
     }
+    arm.tm.cpu_s = cpu() - c0;
     arm.finish()
 }
 
