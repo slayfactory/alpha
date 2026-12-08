@@ -22,8 +22,30 @@ def pinball(y, p, q):
     return float(np.mean(np.maximum(q * d, (q - 1) * d)))
 
 
+def extra_table(d, tag):
+    """Model rows (same columns as the main table) of an extra fit: <dir>/mpreds_<tag>.bin, _placebo.bin, .json (tk965_mfit.py --extra --tag)."""
+    t, et, sg, X = F.read_dec(d)
+    n, close, val, flags = M.read_mlab(d)
+    side = json.load(open(os.path.join(d, f"mpreds_{tag}.json")))
+    nc = side["n_models"]
+    P = np.fromfile(os.path.join(d, f"mpreds_{tag}.bin"), "<f4").reshape(n, nc)
+    Q = np.fromfile(os.path.join(d, f"mpreds_{tag}_placebo.bin"), "<f4").reshape(n, nc)
+    print("| model | fits | s / fit (real) | s / fit (placebo) | predicted n | coverage | cov 1st half | cov 2nd half | placebo coverage | pinball real / placebo |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for j, (nm, lb, q) in enumerate(zip(side["names"], side["labels"], side["q"])):
+        y = val[M.ML_NAMES.index(lb)].astype(np.float64)
+        idx = np.where(np.isfinite(P[:, j]) & np.isfinite(y))[0]
+        h = len(idx) // 2
+        cov = lambda ii, PP: float((y[ii] <= PP[ii, j]).mean())  # noqa: E731
+        mod = side["models"][nm]
+        print(f"| {nm} (q {q}) | {mod['real']['n_trained']} | {mod['real']['fit_s_mean']} | {mod['placebo']['fit_s_mean']} | {len(idx)} | {cov(idx, P):.3f} | "
+              f"{cov(idx[:h], P):.3f} | {cov(idx[h:], P):.3f} | {cov(idx, Q):.3f} | {pinball(y[idx], P[idx, j], q) / pinball(y[idx], Q[idx, j], q):.3f} |")
+
+
 def main():
     d = sys.argv[1]
+    if len(sys.argv) > 2:
+        return extra_table(d, sys.argv[2])
     t, et, sg, X = F.read_dec(d)
     n, close, val, flags = M.read_mlab(d)
     assert n == len(t)
