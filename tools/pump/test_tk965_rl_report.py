@@ -95,10 +95,12 @@ def write_arm(root, name, t, rng, edge, sd, usage_edge=None, stream=(60, 3.0, 20
     for r in rows:
         kp[0, KINDS.index(r[2])] += r[5]
     usd[0] = kp[0].sum()
+    trips = fills // 2
+    trips[0] = sum(1 for r in rows if r[7] == 0.0)  # the engine counts every close
     with open(os.path.join(d, "sessions.csv"), "w") as f:
         f.write(SESS_HDR + "\n")
         for i in range(n):
-            f.write(f"{i},{t[i]},{usd[i]:.6f},{deaths[i]},{fills[i]},{fills[i] // 2},{int(deaths[i] > 1)},{fd[i]},"
+            f.write(f"{i},{t[i]},{usd[i]:.6f},{deaths[i]},{fills[i]},{trips[i]},{int(deaths[i] > 1)},{fd[i]},"
                     f"{abs(rng.normal(60, 20)):.4f},{-abs(rng.normal(40, 15)):.4f},{usd_mkt[i]:.2f},{usd_mkt[i] * rng.random() * 0.002:.2f},"
                     f"{int(rng.integers(0, 3))},{int(rng.integers(0, 2))}," + ",".join(f"{x:.4f}" for x in kp[i]) + "\n")
     rows.sort(key=lambda r: r[0])
@@ -265,7 +267,7 @@ class Trades(unittest.TestCase):
 
 class EndToEnd(unittest.TestCase):
     def test_good_and_null(self):
-        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2, tempfile.TemporaryDirectory() as d3:
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
             make_outputs(d1, "good")
             make_outputs(d2, "null", seed=12)
             txt = run_report(d1)
@@ -285,6 +287,7 @@ class EndToEnd(unittest.TestCase):
             a = S.rl[965]
             tr, _ = a.trades
             self.assertAlmostEqual(a.sess.usd[0], sum(q["pnl"] for q in tr) + a.sess.kpnl["funding"][0], 3)
+            self.assertEqual(len(tr), int(a.sess.trips[0]))
             self.assertTrue(re.search(r"\| 50 \|", txt) and not re.search(r"\| 51 \|", txt))
             self.assertIn("NOT IN OUTPUTS", txt)
             self.assertTrue(os.path.isfile(os.path.join(d1, "report_trades", "trades_RL_rl_965.csv")))
@@ -318,6 +321,29 @@ class EndToEnd(unittest.TestCase):
             self.assertIn("## Summary", txt)
             self.assertIn("taken from", txt)
             self.assertEqual(txt.count("### 4. Verdict"), 2)
+
+    def test_liquidation_distance_columns_when_present(self):
+        with tempfile.TemporaryDirectory() as d1:
+            make_outputs(d1, "good", n_points=600, rnd_k=4)
+            rng = np.random.default_rng(5)
+            for sd in R.SEEDS:  # a later binary may write `lev` and `liq_dist_bps` per fill
+                p = os.path.join(d1, f"rl_{sd}", "stream_fills.csv")
+                lines = open(p).read().strip().split("\n")
+                out = [lines[0] + ",lev,liq_dist_bps"]
+                for ln in lines[1:]:
+                    out.append(ln + f",{int(rng.choice([3, 10, 20]))},{rng.uniform(100, 3000):.1f}")
+                open(p, "w").write("\n".join(out) + "\n")
+            txt = run_report(d1, ["--p99-adverse-bps", "400"])
+            self.assertIn("P&L share of trades whose liquidation distance at entry < 2 × p99", txt)
+            self.assertNotIn("NOT IN OUTPUTS", txt)
+            # independent: Σ pnl of trades whose first fill's liq distance < 800 bps, mean over seeds
+            vals = []
+            for sd in R.SEEDS:
+                F = R.read_fills(os.path.join(d1, f"rl_{sd}", "stream_fills.csv"))
+                tr, _ = R.build_trades(F)
+                vals.append(sum(q["pnl"] for q in tr if q["liq"] < 800))
+            self.assertIn(f"Σ ${np.mean(vals):,.2f} of trades", txt)
+            self.assertRegex(txt, r"\| \d+ \| 96[5-9] \| [\d.]+ \d\d:\d\d:\d\d \| (long|short) \| [\d,]+ \| (3|10|20) \|")
 
     def test_missing_arms_do_not_crash(self):
         with tempfile.TemporaryDirectory() as d1:

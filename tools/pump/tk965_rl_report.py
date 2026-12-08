@@ -461,7 +461,6 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
     U_pl = np.mean([a.sess.usd for a in pl_arms], axis=0) if pl_arms else None
     rules = S.rules
     hold = rules.get("hold")
-    hours_left = (X.w1 - t) / H
     t_first = int(t[0])
 
     L += [f"## {S.label}", "", f"Directory `{S.root}`. RL seeds {seeds}; placebo seeds {sorted(S.pl)}; rules {sorted(rules)}; "
@@ -483,7 +482,7 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
         return {"arm": a, "F": F, "tr": tr, "ft": ft, "e": e, "m": m, "t0": tt, "third": X.third_of(tt), "buck": X.bucket12(tt),
                 "side": np.array([q["side"] for q in tr], dtype=np.int64), "total": float(S0.usd[0]), "funding": funding,
                 "chain": float(S0.usd[0]) - (sum(x["pnl"] for x in tr) + funding), "cm": curve_metrics(e),
-                "expo_h": exposure_hours(F), "maxdd": float(S0.maxdd[0]), "deaths": int(S0.deaths[0])}
+                "expo_h": exposure_hours(F), "maxdd": float(S0.maxdd[0]), "deaths": int(S0.deaths[0]), "trips": int(S0.trips[0])}
 
     SI: dict[str, dict | None] = {}
     for sd in seeds:
@@ -599,24 +598,26 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
           "Trade = flat → flat (a flip closes one trade and opens the next). wins = trades with P&L > 0; stops = losing trades closed by a "
           "stop-market; forced = losing trades closed by liquidation or death; small minuses = the other losing trades (market / limit / take / "
           "W-end exit); max stops / minuses in a row = longest run of consecutive stops / of losing trades; R:R = avg win / |avg loss| "
-          "(all losing trades, counts given); «chain» = stream $ − Σ trade $ − funding (must be ~0). Funding is booked per session, not per fill.", ""]
+          "(all losing trades, counts given); «engine trips» = the engine's own count of closed trades (must equal the trades built from the fills); "
+          "«chain» = stream $ − Σ trade $ − funding (must be ~0). Funding is booked per session, not per fill.", ""]
 
     def trade_row(label, si):
         m = si["m"]
-        return [label, m["n"], fp(m["wr"]), nusd(m["win_n"], m["win_s"]), nusd(m["stop_n"], m["stop_s"]),
+        return [label, f"{m['n']} ({si['trips']})", fp(m["wr"]), nusd(m["win_n"], m["win_s"]), nusd(m["stop_n"], m["stop_s"]),
                 nusd(m["forced_n"], m["forced_s"]), nusd(m["small_n"], m["small_s"]), m["max_stops"], m["max_minus"],
                 f"{fm(m['avg_win'])} ({m['win_n']}) / {fm(m['avg_loss'])} ({m['lose_n']}) = {fn(m['rr'], 2)}", fm(m["pnl"]),
                 fm(si["funding"]), fm(si["chain"], 3)]
 
-    thdr = ["stream", "trades", "WR", "wins n·$", "stops n·$", "forced n·$", "small minuses n·$", "max stops in a row", "max minuses in a row",
+    thdr = ["stream", "trades (engine trips)", "WR", "wins n·$", "stops n·$", "forced n·$", "small minuses n·$", "max stops in a row", "max minuses in a row",
             "avg win (n) / avg loss (n) = R:R", "Σ trades $", "funding $", "chain"]
 
     def mean_trade_row(label, sis):
         ms = [x["m"] for x in sis]
         g = lambda k: nmean([m[k] for m in ms])
-        return [label, fn(g("n"), 1), fp(g("wr")), nusd(g("win_n"), g("win_s")), nusd(g("stop_n"), g("stop_s")),
-                nusd(g("forced_n"), g("forced_s")), nusd(g("small_n"), g("small_s")), fn(g("max_stops"), 1), fn(g("max_minus"), 1),
-                f"{fm(g('avg_win'))} / {fm(g('avg_loss'))} = {fn(g('rr'), 2)}", fm(g("pnl")), fm(nmean([x["funding"] for x in sis])), ""]
+        return [label, f"{fn(g('n'), 1)} ({fn(nmean([x['trips'] for x in sis]), 1)})", fp(g("wr")), nusd(g("win_n"), g("win_s")),
+                nusd(g("stop_n"), g("stop_s")), nusd(g("forced_n"), g("forced_s")), nusd(g("small_n"), g("small_s")), fn(g("max_stops"), 1),
+                fn(g("max_minus"), 1), f"{fm(g('avg_win'))} / {fm(g('avg_loss'))} = {fn(g('rr'), 2)}", fm(g("pnl")),
+                fm(nmean([x["funding"] for x in sis])), ""]
 
     chead = ["stream", "Sharpe (hourly)", "Σ stream $", "max DD $", "перехай h (max to a new high)", "hours"]
     for grp, sis in (("RL", rl_si), ("PLACEBO", pl_si)):
@@ -797,7 +798,6 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
         third_sums = np.mean(ts, axis=0)
     c6 = bool((third_sums > 0).sum() >= 2) if third_sums is not None else None
     # (7)
-    c7 = None  # hand audit
 
     c_all = [c1, c2, c3, c4, c5, c6]
     rows = [
@@ -890,6 +890,9 @@ def analyse(S: ArmSet, X: Ctx, trades_dir: str | None) -> tuple[list[str], dict]
                 den.append(sum(q["pnl"] for q in tr))
             L += [f"P&L share of trades whose liquidation distance at entry < 2 × p99 1-min adverse mark move ({fn(2 * X.p99, 1)} bps): "
                   f"Σ ${fn(nmean(num), 2)} of trades Σ ${fn(nmean(den), 2)}.", ""]
+        elif has_liq:
+            L += ["P&L share of positions with liquidation distance < 2 × p99 1-min adverse mark move: the liquidation distance is in the outputs, "
+                  "the p99 of the 1-min adverse mark move is not: pass `--p99-adverse-bps`.", ""]
         else:
             L += ["P&L share of positions with liquidation distance < 2 × p99 1-min adverse mark move: **NOT IN OUTPUTS** — stream_fills.csv has no "
                   "leverage / liquidation-distance column (`lev`, `liq_dist_bps` are read if a later binary writes them) and the p99 needs the mark stream "
