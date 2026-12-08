@@ -232,3 +232,7 @@ Critic wrote Amendment 7 (amends PS-1251 §7, before any B / PLACEBO outcome). F
 ## RND keyed draws (08.12, executor question after memo 8058108ee)
 
 Allowed as a prereg amendment by the executor: RND draws = splitmix64(seed, decision, tag), separate «enter?» / «side» tags, hour matching unchanged, 200 seeds. Reason: B's dense sessions share one policy's actions and are correlated; per-session RND streams make sessions independent, the per-seed mean too tight and RND p95 too easy to beat (false+ risk). Gates: keyed memo vs keyed no-memo 0 mismatches on 10k; the 1,214-start reference uses the same keyed draws (else realized rate / long share per hour vs target). Memo smoke (0 mismatches) accepted; the 10k gate on srv still due before any dense report.
+
+## Dense projection after the memo (08.12)
+
+The 5–10 min projection for ≈ 14 M sessions comes from smoke µs: not valid for FIGHT. `run_dense` (fast.rs) simulates each session's first life in full; only lives after a death share memo nodes. Cost ≈ Σ first-life work (90.8k distinct per variant) + distinct after-death nodes. On the 4 h smoke slice first lives are cut by the slice end; on FIGHT (118 h) they can be up to ×18 longer. FIGHT number = measured on 10k random FIGHT starts per variant once real preds exist; worst case (rare deaths) ≈ 2.1 h. `run_dense` has no eq_hourly: compose it or state its absence in the report.
