@@ -365,3 +365,11 @@ Critic ORDER (market layer v2 + RL timing), owner wants the run soon:
 4. Trial count = 2 RL arms (v1, v2), both reported in full whatever the outcome. With 2 arms, «works» needs condition (4) (RL − PLACEBO, 4-h blocks) at a 95 % lower bound instead of 90 % — for both arms; write this in the v2 amendment.
 
 Correction (08.12): my v2 order put the fit on Sofia — wrong, Sofia was revoked by the owner («софию неберем не надо там прод лежит»). v2 fits on srv only, below RL v1 priority or after it. Checklist item 11 «srv only, Sofia off» added to В-265.
+
+## Amendment 10 draft review (08.12)
+
+Critic on amendment 10 draft: PASS with 1 fix — lock after it.
+(a) z-score sampling FIX: decision points cluster in bursts, so an event-sampled mean / sd overweights burst minutes. Use a time grid: the feature's last value at each whole minute in [t − 24 h, t) (strictly before d); NaN until 2 h; sd = 0 (or < 1e-12) → NaN. f35 / f37 only — accepted (no OI level).
+(b) f38 / f39 in σ5 units, f40 / f41 capped 1,440: PASS.
+(c) coverage read over all quantiles (0.10 / 0.50 / 0.90 ± 0.05), ≥ 15 of 19: PASS.
+(d) srv only, Sofia off: PASS.
