@@ -225,7 +225,12 @@ def main():
         out += ["B stream by 12-h entry bucket: " + ", ".join(f"{k * 12}-{k * 12 + 12} h: {int(r['count'])} · {r['sum']:+.0f}" for k, r in e.iterrows()), ""]
     for arm, (df, d) in rl_rows.items():
         seeds = sorted(int(x) for x in df[df.variant == arm].seed.unique())
-        rnd_a = df[df.variant == f"{arm}-RND"].groupby("seed")["pnl"].mean().to_numpy()
+        # RND null for a mean over RL seeds (deviation 08.12): 1,000 draws, each = the mean over the RL seeds of one RND
+        # series picked at random (seed 965) from that seed's matched series (RND seed column = RL seed × 1000 + k)
+        rs = df[df.variant == f"{arm}-RND"].groupby("seed")["pnl"].mean()
+        own = {s: rs[(rs.index // 1000) == s].to_numpy() for s in seeds}
+        g = np.random.default_rng(965)
+        rnd_a = np.array([np.mean([g.choice(own[s]) for s in seeds]) for _ in range(1000)])
         base_a = {k: df[df.variant == f"{arm}-{k}"]["pnl"].mean() for k in ("LONG", "MOM", "MR")}
         trs = [pd.read_csv(os.path.join(d, f"trades_{arm}_{s}.csv")) for s in seeds]
         tr = pd.concat(trs) if trs else pd.DataFrame()
@@ -236,7 +241,9 @@ def main():
         out += [txt, ""]
         streams[f"{arm} (mean of seeds)"] = st
         per = {f"seed {s}": {"mean run $": df[(df.variant == arm) & (df.seed == s)]["pnl"].mean(),
-                             "placebo mean $": df[(df.variant == f'{arm}-PLACEBO') & (df.seed == s)]["pnl"].mean()} for s in seeds}
+                             "placebo mean $": df[(df.variant == f'{arm}-PLACEBO') & (df.seed == s)]["pnl"].mean(),
+                             "own RND p50": np.percentile(own[s], 50), "own RND p95": np.percentile(own[s], 95),
+                             "own RND n": len(own[s])} for s in seeds}
         out += [table(per), ""]
     if streams:
         out += ["## Immortal stream (from the first start point; wins / stops / small minuses / liqs = n · $)", "", pd.DataFrame(streams).to_markdown(floatfmt=".2f"), ""]

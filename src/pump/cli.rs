@@ -200,6 +200,9 @@ fn needed_templates() -> Vec<usize> {
     need
 }
 
+/// Deviation 08.12 (critic): 40 matched RND series per RL seed (200 per arm); B keeps `--rnd-seeds` (200).
+const RL_RND_SEEDS: usize = 40;
+
 const RUN_HDR: &str = "variant,seed,start_ns,pnl,lives,first_death_ns,trades,entries_long,expo_h,max_dd,third1,third2,third3
 ";
 
@@ -479,7 +482,17 @@ fn runs_cmd(
     };
     for arm in arms.iter().filter(|a| a.starts_with("RL")) {
         rl_arm(
-            ctx, arm, &starts, &preds, &sc, death, threads, rnd_seeds, rl_seeds, tb, out,
+            ctx,
+            arm,
+            &starts,
+            &preds,
+            &sc,
+            death,
+            threads,
+            RL_RND_SEEDS.min(rnd_seeds),
+            rl_seeds,
+            tb,
+            out,
         )?;
     }
     if !arms.iter().any(|a| a == "B") {
