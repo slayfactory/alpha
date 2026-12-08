@@ -20,3 +20,12 @@
 - Book-walk fills use the 50 ms grid state at or before the order arrival (≤ 50 ms stale).
 - E8 own-position events are run-local rule triggers (add-on), not model decisions.
 - Wall threshold median = median of per-second medians over 10 min.
+
+## New order (08.12, after the handoff) — do first after /clear
+Owner (verbatim): «продолжай. памп рл, лайт + рамка, лайт + рамка + рл» · «все вопросы - критику».
+Three arms on the same FIGHT stream, menu, costs, death rule, run budget, baselines; HOLD = target for all:
+A. RL alone (online through the whole pump; observation = the LightGBM features).
+B. LightGBM + frame (current design; run first if ready — do not block on A / C).
+C. LightGBM + frame + RL (LightGBM predictions as RL inputs; actions enter / hold / exit / sit out / lot 2; the frame carries both to the next pump).
+Report each: share of HOLD captured, key metrics, experience curve (first → last run), transfer to EVAAUSDT.
+Write the arms as an amendment (chron psec --prereg) before the run. ALL design questions → critic thr_54iehchbse (bb thread tell); ask the critic to check RL against simulator holes (fills without queue / slippage).
