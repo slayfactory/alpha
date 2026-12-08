@@ -14,6 +14,7 @@ old:  per old window, every 1 s in [t − 60 s, t + 60 s]: the old file's book (
 """
 import collections
 import csv
+import zlib
 import json
 import os
 import sys
@@ -29,6 +30,7 @@ import replay955 as R  # noqa: E402
 import window  # noqa: E402
 
 H = 3_600_000
+SHARD = tuple(map(int, os.environ["TK955_SHARD"].split("/"))) if os.environ.get("TK955_SHARD") else None  # "i/n": coins with crc32 % n == i
 
 
 def view_int(b, a, kb, ka):
@@ -191,6 +193,8 @@ def old(out, outp, *olds):
             if o.get("status") not in ("ok", "gap") or "t" not in o:
                 continue
             key = (o["sym"], int(o["t_sig"] if kind == "tk943" else o["t_in"]))
+            if SHARD and zlib.crc32(o["sym"].encode()) % SHARD[1] != SHARD[0]:
+                continue
             m = M.get(key)
             if m is None:
                 continue
