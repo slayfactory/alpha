@@ -1199,7 +1199,6 @@ impl<'a> Arm<'a> {
 
     // ─────────────── update rounds ───────────────
 
-    /// The calibration row of round r (the probes that started and ended under policy version r); None without probes.
     /// After every update round (amendment 9 follow-up, owner «а почему результаты только в конце?»): append and flush the immortal
     /// stream's fills, hourly rows, the round's row, the calibration rows of the finished rounds, a running snapshot and a fresh
     /// `usage.csv`; same formats as the final outputs.
@@ -1264,6 +1263,7 @@ impl<'a> Arm<'a> {
         self.flush_cal_rows(self.rounds.len().saturating_sub(1));
     }
 
+    /// The calibration row of round r (the probes that started and ended under policy version r); None without probes.
     pub(crate) fn cal_row(&self, r: usize) -> Option<CalRow> {
         let recs: Vec<&CalRec> = self.cal.iter().filter(|c| c.round as usize == r).collect();
         if recs.is_empty() {

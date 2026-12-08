@@ -22,6 +22,8 @@ I64MAX = 9223372036854775807
 KIND_HDR = ",".join(f"pnl_{k}" for k in KINDS)
 SESS_HDR = ("d,t_ns,usd,deaths,fills,trips,liqs,first_death_ns,maxdd,min_x,usd_mkt,usd_out,lev_raised,lev_capped," + KIND_HDR)
 FILL_HDR = "t_ns,d,kind,usd,px_e8,pnl,fee,pos_usd,life"
+LIVE_HDR = "round,d,t_ns,live_sessions,classes,rollouts,stream_deaths,stream_fills,stream_realised,stream_marked"
+CAL_HDR = "round,n,mean_q,mean_q_adj,mean_return,bias,sd_return,rho_hat,f_level,rho,se_rho"
 
 
 def make_times(rng, n):
@@ -377,3 +379,36 @@ if __name__ == "__main__":
         print("generated", sys.argv[2])
     else:
         unittest.main()
+
+
+class PartialReport(unittest.TestCase):
+    def test_a_run_in_progress_is_read_from_its_live_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            arm = os.path.join(td, "rl_965")
+            os.makedirs(arm)
+            t = [W0 + 3 * H, W0 + 4 * H, W0 + 5 * H, W0 + 6 * H]
+            with open(os.path.join(arm, "stream_fills.csv"), "w") as f:
+                f.write(FILL_HDR + ",lev,liq_dist_bps\n")
+                f.write(f"{t[0]},10,market,1000.00,5000000.0,-0.3150,0.3150,1000.00,0,3,3000.0\n")
+                f.write(f"{t[1]},20,take,-1000.00,5100000.0,19.7000,0.1260,0.00,0,3,0.0\n")
+                f.write(f"{t[2]},30,market,-1000.00,5100000.0,-0.3150,0.3150,-1000.00,0,3,3000.0\n")
+            with open(os.path.join(arm, "live_stats.csv"), "w") as f:
+                f.write(LIVE_HDR + "\n")
+                f.write(f"1,100,{t[1]},100,5,2000,0,2,19.3850,20.1000\n")
+                f.write(f"2,200,{t[3]},200,7,2000,1,3,19.0700,18.5000\n")
+            with open(os.path.join(arm, "calib.csv"), "w") as f:
+                f.write(CAL_HDR + "\n")
+                for r in range(1, 5):
+                    f.write(f"{r},400,0.10,0.05,0.01,0.04,0.30,-0.0020,0.10,-0.0021,0.0003\n")
+            out = os.path.join(td, "p.md")
+            rc = R.main([td, "--partial", "--out", out])
+            self.assertEqual(rc, 0)
+            txt = open(out, encoding="utf-8").read()
+            self.assertIn("PARTIAL", txt)
+            self.assertIn("rl_965", txt)
+            self.assertIn("No session means", txt.replace("**No session means", "No session means"))
+            # clock covered: the last snapshot, 6 h into W
+            self.assertIn(R.fmt_t(t[3]), txt)
+            # one closed trade (the second one is still open), a win
+            self.assertRegex(txt, r"1 · \+19\.\d+")
+            self.assertIn("|bias| / sd", txt)
