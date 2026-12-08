@@ -211,15 +211,25 @@ pub fn trunk(p: &[f32], x: &[f32], m: usize, w: &mut Work) {
     relu(&mut w.h2[..m * HID]);
 }
 
-/// The output layer re-expressed for a chosen action: Q(s, a) = h2 · u(a) + c(a) with
-/// u(a) = w_V + Σ_dims (w_{dim, a_dim} − mean_k w_{dim, k}), c(a) likewise for the biases. `t` holds w_{dim,k} − mean_k w_{dim,k}
-/// per advantage column (N_ADV × HID, one column per row of `t`). Q of a chosen action then costs 128 products instead of the
-/// whole 93-column head.
+/// The output layer re-expressed for chosen actions. BDQ: Q_d(s, a_d) = V + A_d(s, a_d) − mean_k A_d(s, k) = h2 · (w_V + t_{d,a_d})
+/// + (b_V + tb_{d,a_d}), where `t` holds w_{d,k} − mean_k w_{d,k} per advantage column (N_ADV × HID, one column per row of
+/// `t`) and `tb` the same for the biases. The value of a chosen action then costs 128 products per dimension instead of the whole
+/// 93-column head.
 pub struct HeadTab {
     pub t: Vec<f32>,
     pub tb: Vec<f32>,
     pub col_v: Vec<f32>,
     pub b_v: f32,
+}
+
+fn dot128(a: &[f32], b: &[f32]) -> f32 {
+    let mut acc = [0f32; 8];
+    for k in 0..HID / 8 {
+        for j in 0..8 {
+            acc[j] += a[k * 8 + j] * b[k * 8 + j];
+        }
+    }
+    acc.iter().sum::<f32>()
 }
 
 impl HeadTab {
@@ -257,14 +267,15 @@ impl HeadTab {
         }
     }
 
-    /// u(a) rows (m × HID) and c(a) of the actions.
-    pub fn gather(&self, acts: &[[u8; N_DIM]], m: usize, u: &mut Vec<f32>, c: &mut Vec<f32>) {
+    /// For the target: u = w_V + mean_d t_{d,a_d} and c, so that mean_d Q_d(s, a_d) = h2 · u + c.
+    pub fn gather_mean(&self, acts: &[[u8; N_DIM]], m: usize, u: &mut Vec<f32>, c: &mut Vec<f32>) {
         u.resize(m * HID, 0.0);
         c.resize(m, 0.0);
+        let inv = 1.0 / N_DIM as f32;
         for r in 0..m {
             let ur = &mut u[r * HID..(r + 1) * HID];
-            ur.copy_from_slice(&self.col_v);
-            let mut cr = self.b_v;
+            ur.fill(0.0);
+            let mut cr = 0f32;
             for d in 0..N_DIM {
                 let k = HEAD_OFF[d] + acts[r][d] as usize;
                 let tr = &self.t[k * HID..(k + 1) * HID];
@@ -273,88 +284,114 @@ impl HeadTab {
                 }
                 cr += self.tb[k];
             }
-            c[r] = cr;
+            for i in 0..HID {
+                ur[i] = self.col_v[i] + ur[i] * inv;
+            }
+            c[r] = self.b_v + cr * inv;
         }
     }
-}
 
-/// Q(s_r, a_r) = h2_r · u_r + c_r after `trunk` and `HeadTab::gather`.
-pub fn q_gather(w: &Work, u: &[f32], c: &[f32], m: usize, q: &mut [f32]) {
-    for r in 0..m {
-        let (h, ur) = (&w.h2[r * HID..(r + 1) * HID], &u[r * HID..(r + 1) * HID]);
-        let mut acc = [0f32; 8];
-        for k in 0..HID / 8 {
-            for j in 0..8 {
-                acc[j] += h[k * 8 + j] * ur[k * 8 + j];
+    /// Q_d(s_r, a_r,d) of every row and dimension after `trunk` (h2 of `w`).
+    pub fn q_dims(&self, w: &Work, acts: &[[u8; N_DIM]], m: usize, out: &mut Vec<[f32; N_DIM]>) {
+        out.resize(m, [0.0; N_DIM]);
+        for r in 0..m {
+            let h = &w.h2[r * HID..(r + 1) * HID];
+            let base = dot128(h, &self.col_v) + self.b_v;
+            for d in 0..N_DIM {
+                let k = HEAD_OFF[d] + acts[r][d] as usize;
+                out[r][d] = base + dot128(h, &self.t[k * HID..(k + 1) * HID]) + self.tb[k];
             }
         }
-        q[r] = acc.iter().sum::<f32>() + c[r];
     }
 }
 
-/// Gradient of Σ_rows dq[r] · Q(s_r, a_r) through the gather form: the heads need no GEMM (a scatter of dq · h2 into the
-/// chosen columns, the mean term shared by the dimension, V takes the sum).
+/// mean_d Q_d = h2 · u + c after `trunk` and `HeadTab::gather_mean` (the target of the Double DQN).
+pub fn q_gather(w: &Work, u: &[f32], c: &[f32], m: usize, q: &mut [f32]) {
+    for r in 0..m {
+        q[r] = dot128(&w.h2[r * HID..(r + 1) * HID], &u[r * HID..(r + 1) * HID]) + c[r];
+    }
+}
+
+/// Gradient of Σ_rows Σ_dims dq[r][d] · Q_d(s_r, a_r,d) through the gather form: the heads need no GEMM (a scatter of dq · h2
+/// into the chosen columns, the mean term shared by each dimension, V takes the sum over the dimensions).
 pub fn backward_gather(
     p: &[f32],
     x: &[f32],
     m: usize,
     w: &Work,
-    u: &[f32],
-    dq: &[f32],
+    tab: &HeadTab,
+    dq: &[[f32; N_DIM]],
     acts: &[[u8; N_DIM]],
     g: &mut [f32],
     s: &mut Bw,
 ) {
     s.d_h2.resize(m * HID, 0.0);
     s.d_h1.resize(m * HID, 0.0);
+    // d_h2 = Σ_d dq_d · (w_V + t_{d,a_d}), masked by the ReLU
     for r in 0..m {
-        let (h, ur, d) = (
-            &w.h2[r * HID..(r + 1) * HID],
-            &u[r * HID..(r + 1) * HID],
-            &mut s.d_h2[r * HID..(r + 1) * HID],
-        );
+        let h = &w.h2[r * HID..(r + 1) * HID];
+        let d2 = &mut s.d_h2[r * HID..(r + 1) * HID];
+        let sum_dq: f32 = dq[r].iter().sum();
         for i in 0..HID {
-            d[i] = if h[i] > 0.0 { dq[r] * ur[i] } else { 0.0 };
+            d2[i] = sum_dq * tab.col_v[i];
+        }
+        for d in 0..N_DIM {
+            let k = HEAD_OFF[d] + acts[r][d] as usize;
+            let tr = &tab.t[k * HID..(k + 1) * HID];
+            let q = dq[r][d];
+            for i in 0..HID {
+                d2[i] += q * tr[i];
+            }
+        }
+        for i in 0..HID {
+            if h[i] <= 0.0 {
+                d2[i] = 0.0;
+            }
         }
     }
     // output layer: gt[column][HID] (transposed gradient), gb[column]
     s.gt.clear();
     s.gt.resize(N_OUT_PAD * HID, 0.0);
-    let mut sv = [0f32; HID];
+    let mut sv = [[0f32; HID]; N_DIM];
+    let mut sdq = [0f32; N_DIM];
     let mut gb = [0f32; N_OUT_PAD];
-    let mut sdq = 0f32;
     for r in 0..m {
         let h = &w.h2[r * HID..(r + 1) * HID];
-        let q = dq[r];
-        for i in 0..HID {
-            sv[i] += q * h[i];
-        }
-        sdq += q;
         for d in 0..N_DIM {
+            let q = dq[r][d];
             let k = HEAD_OFF[d] + acts[r][d] as usize;
             let row = &mut s.gt[k * HID..(k + 1) * HID];
+            let svd = &mut sv[d];
             for i in 0..HID {
                 row[i] += q * h[i];
+                svd[i] += q * h[i];
             }
             gb[k] += q;
+            sdq[d] += q;
         }
     }
+    let mut sv_tot = [0f32; HID];
+    let mut sdq_tot = 0f32;
     for d in 0..N_DIM {
         let inv = 1.0 / DIMS[d] as f32;
         for k in 0..DIMS[d] {
             let col = HEAD_OFF[d] + k;
             let row = &mut s.gt[col * HID..(col + 1) * HID];
             for i in 0..HID {
-                row[i] -= sv[i] * inv;
+                row[i] -= sv[d][i] * inv;
             }
-            gb[col] -= sdq * inv;
+            gb[col] -= sdq[d] * inv;
         }
+        for i in 0..HID {
+            sv_tot[i] += sv[d][i];
+        }
+        sdq_tot += sdq[d];
     }
     let row = &mut s.gt[COL_V * HID..(COL_V + 1) * HID];
     for i in 0..HID {
-        row[i] += sv[i];
+        row[i] += sv_tot[i];
     }
-    gb[COL_V] += sdq;
+    gb[COL_V] += sdq_tot;
     for j in 0..N_OUT_PAD {
         for i in 0..HID {
             g[OFF_WO + i * N_OUT_PAD + j] += s.gt[j * HID + i];
@@ -413,7 +450,8 @@ fn backward_trunk(p: &[f32], x: &[f32], m: usize, w: &Work, s: &mut Bw, g: &mut 
     colsum(&s.d_h1, m, HID, &mut g[OFF_B1..OFF_B1 + HID]);
 }
 
-/// Greedy action of one output row: the arg-max of every dimension (first on ties).
+/// Greedy action of one output row: the arg-max of every dimension (first on ties). BDQ: Q_d = V + A_d − mean A_d, so the
+/// per-dimension arg-max of Q_d is the arg-max of A_d.
 pub fn greedy(o: &[f32]) -> [u8; N_DIM] {
     let mut a = [0u8; N_DIM];
     for d in 0..N_DIM {
@@ -429,145 +467,29 @@ pub fn greedy(o: &[f32]) -> [u8; N_DIM] {
     a
 }
 
-/// Q(s, a) of one output row.
-pub fn q_sel(o: &[f32], a: &[u8; N_DIM]) -> f32 {
-    let mut q = o[COL_V];
+/// Q_d(s, a_d) of one output row for every dimension.
+pub fn q_dims_row(o: &[f32], a: &[u8; N_DIM]) -> [f32; N_DIM] {
+    let mut q = [0f32; N_DIM];
     for d in 0..N_DIM {
         let s = &o[HEAD_OFF[d]..HEAD_OFF[d] + DIMS[d]];
         let mean = s.iter().sum::<f32>() / s.len() as f32;
-        q += s[a[d] as usize] - mean;
+        q[d] = o[COL_V] + s[a[d] as usize] - mean;
     }
     q
 }
 
-/// max_a Q(s, a) of one output row (V + Σ (max − mean) per dimension).
-pub fn q_max(o: &[f32]) -> f32 {
-    let a = greedy(o);
-    q_sel(o, &a)
+/// The value the policy attaches to an action: the mean over the dimensions of Q_d.
+pub fn q_mean_row(o: &[f32], a: &[u8; N_DIM]) -> f32 {
+    q_dims_row(o, a).iter().sum::<f32>() / N_DIM as f32
 }
 
 /// Gradient scratch buffers.
 #[derive(Default)]
 pub struct Bw {
-    d_o: Vec<f32>,
     d_h2: Vec<f32>,
     d_h1: Vec<f32>,
-    wot: Vec<f32>,
     w2t: Vec<f32>,
     gt: Vec<f32>,
-}
-
-/// Accumulate into `g` (N_PARAM, zeroed by the caller) the gradient of Σ_rows dq[r] · Q(s_r, a_r) with respect to the
-/// parameters, `w` holding the forward of `x` (`forward` just ran on the same rows).
-pub fn backward(
-    p: &[f32],
-    x: &[f32],
-    m: usize,
-    w: &Work,
-    dq: &[f32],
-    acts: &[[u8; N_DIM]],
-    g: &mut [f32],
-    s: &mut Bw,
-) {
-    s.d_o.resize(m * N_OUT_PAD, 0.0);
-    s.d_h2.resize(m * HID, 0.0);
-    s.d_h1.resize(m * HID, 0.0);
-    for i in 0..m {
-        let row = &mut s.d_o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
-        row.fill(0.0);
-        row[COL_V] = dq[i];
-        for d in 0..N_DIM {
-            let inv = 1.0 / DIMS[d] as f32;
-            for k in 0..DIMS[d] {
-                row[HEAD_OFF[d] + k] = dq[i] * ((k == acts[i][d] as usize) as u8 as f32 - inv);
-            }
-        }
-    }
-    // output layer
-    gemm_tn(
-        m,
-        HID,
-        N_OUT_PAD,
-        &w.h2,
-        HID,
-        &s.d_o,
-        N_OUT_PAD,
-        &mut g[OFF_WO..],
-        N_OUT_PAD,
-        true,
-    );
-    colsum(&s.d_o, m, N_OUT_PAD, &mut g[OFF_BO..OFF_BO + N_OUT_PAD]);
-    // d_h2 = d_o · WOᵀ
-    s.wot.resize(N_OUT_PAD * HID, 0.0);
-    transpose(
-        &p[OFF_WO..OFF_WO + HID * N_OUT_PAD],
-        HID,
-        N_OUT_PAD,
-        &mut s.wot,
-    );
-    gemm_nn(
-        m,
-        HID,
-        N_OUT_PAD,
-        &s.d_o,
-        N_OUT_PAD,
-        &s.wot,
-        HID,
-        &mut s.d_h2,
-        HID,
-        false,
-    );
-    for (d, &h) in s.d_h2[..m * HID].iter_mut().zip(&w.h2[..m * HID]) {
-        if h <= 0.0 {
-            *d = 0.0;
-        }
-    }
-    gemm_tn(
-        m,
-        HID,
-        HID,
-        &w.h1,
-        HID,
-        &s.d_h2,
-        HID,
-        &mut g[OFF_W2..],
-        HID,
-        true,
-    );
-    colsum(&s.d_h2, m, HID, &mut g[OFF_B2..OFF_B2 + HID]);
-    // d_h1 = d_h2 · W2ᵀ
-    s.w2t.resize(HID * HID, 0.0);
-    transpose(&p[OFF_W2..OFF_W2 + HID * HID], HID, HID, &mut s.w2t);
-    gemm_nn(
-        m,
-        HID,
-        HID,
-        &s.d_h2,
-        HID,
-        &s.w2t,
-        HID,
-        &mut s.d_h1,
-        HID,
-        false,
-    );
-    for (d, &h) in s.d_h1[..m * HID].iter_mut().zip(&w.h1[..m * HID]) {
-        if h <= 0.0 {
-            *d = 0.0;
-        }
-    }
-    gemm_tn(
-        m,
-        N_IN,
-        HID,
-        x,
-        N_IN,
-        &s.d_h1,
-        HID,
-        &mut g[OFF_W1..],
-        HID,
-        true,
-    );
-    colsum(&s.d_h1, m, HID, &mut g[OFF_B1..OFF_B1 + HID]);
 }
 
 fn colsum(a: &[f32], m: usize, n: usize, out: &mut [f32]) {

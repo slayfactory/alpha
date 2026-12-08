@@ -120,7 +120,9 @@ fn drive(s: &mut Sess, e: &Env, acts: &[Option<Act>], log: &mut VecLog) {
     }
 }
 
-const IDX_1_64: usize = 11; // +1/64 of the bound = $468.75
+const IDX_1_64: usize = 11; // +1/64 of the bound
+/// Its notional.
+const POS: f64 = BOUND_USD / 64.0;
 
 #[test]
 fn limit_fills_only_strictly_through_and_behind_the_queue() {
@@ -295,7 +297,7 @@ fn fixed_take_is_a_maker_limit_strictly_through() {
             if px > tpx {
                 strict = true;
             }
-            if strict && cum >= s.take.queue.max(0.0) + 468.0 {
+            if strict && cum >= s.take.queue.max(0.0) + POS {
                 want = Some(m.tr_ts[i]);
                 break;
             }
@@ -306,16 +308,20 @@ fn fixed_take_is_a_maker_limit_strictly_through() {
 }
 
 #[test]
-fn trailing_take_follows_the_best_price_and_needs_a_jump_through_it() {
+fn trailing_take_activates_in_profit_then_trails_and_exits_at_market() {
     let mut b = B::new();
-    // +20 ticks a second to s = 19, then one print jumping 320 ticks (0.32 %) above the best
-    b.grid(40, 600.0, |s| if s < 20 { 20 * s } else { 700 });
-    let dec_ts = [T0 + 2 * NS_S, T0 + 38 * NS_S];
+    // +20 ticks a second to s = 19 (the best), then −20 ticks a second
+    b.grid(
+        60,
+        600.0,
+        |s| if s < 20 { 20 * s } else { 380 - 20 * (s - 19) },
+    );
+    let dec_ts = [T0 + 2 * NS_S, T0 + 58 * NS_S];
     let (m, dec) = b.build(&dec_ts, 0.01);
-    let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
+    let e = Env::new(&m, &dec, T0 + 59 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    // trailing take 0.1 σ5 = 0.1 % above the best trade price since set
+    // trailing take: activation 0.1 σ5 = 0.1 % above p0 in profit, callback 0.1 % from the best price since
     drive(
         &mut s,
         &e,
@@ -331,19 +337,74 @@ fn trailing_take_follows_the_best_price_and_needs_a_jump_through_it() {
         ],
         &mut log,
     );
-    let f = log
-        .v
-        .iter()
-        .find(|f| f.kind == K_TAKE)
-        .expect("take fill on the jump");
-    assert_eq!(
+    assert!(s.take.on || s.qty == 0.0);
+    let entry = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
+    // replica: activation print, then callback
+    let dist = 0.1 * 0.01;
+    let act_px = (e.pts[0].p0 * (1.0 + dist) / TICK).ceil() * TICK;
+    let (mut active, mut best, mut hit) = (false, 0.0f64, None);
+    for i in 0..m.tr_ts.len() {
+        if m.tr_ts[i] <= e.pts[0].q {
+            continue;
+        }
+        let px = m.tr_px[i] as f64;
+        if !active {
+            if px >= act_px && px > entry.px {
+                active = true;
+                best = px;
+            }
+        } else {
+            if px <= best * (1.0 - dist) {
+                hit = Some((m.tr_ts[i], px));
+                break;
+            }
+            if px > best {
+                best = px;
+            }
+        }
+    }
+    let (tt, tpx) = hit.expect("the replica exits");
+    let f = log.v.iter().find(|f| f.kind == K_TAKE).expect("take exit");
+    assert!(
+        f.t >= tt + LAT_NS && f.t <= tt + LAT_NS + 1,
+        "exit {} trigger {}",
         f.t,
-        T0 + 20 * NS_S + NS_S / 2,
-        "filled on the jump print only"
+        tt
     );
-    let best_before = px_of(380) as f64;
-    assert_eq!(f.px, (best_before * 1.001 / TICK).ceil() * TICK);
+    // a market order: sold at the best bid of that moment, taker fee
+    assert!((f.px - (tpx - 100.0)).abs() < 2.0, "{} {}", f.px, tpx);
+    assert!(
+        (f.fee as f64 - FEE * POS).abs() < 0.01,
+        "taker fee {}",
+        f.fee
+    );
     assert!(s.qty == 0.0 && !s.take.on);
+    // never active at a loss: a take whose activation level the price never reaches stays dormant
+    let mut b2 = B::new();
+    b2.grid(60, 600.0, |s| -10 * s);
+    let (m2, dec2) = b2.build(&dec_ts, 0.01);
+    let e2 = Env::new(&m2, &dec2, T0 + 59 * NS_S, TICK);
+    let (mut s2, mut log2) = (Sess::flat(), VecLog::default());
+    drive(
+        &mut s2,
+        &e2,
+        &[
+            Some(act(
+                IDX_1_64,
+                Exec::Market,
+                1,
+                Ord2::None,
+                Ord2::New(0.1, true),
+            )),
+            None,
+        ],
+        &mut log2,
+    );
+    assert!(
+        s2.qty > 0.0 && s2.take.on && !s2.take.act,
+        "dormant at a loss"
+    );
+    assert!(log2.v.iter().all(|f| f.kind != K_TAKE));
 }
 
 #[test]
@@ -371,36 +432,36 @@ fn liquidation_on_the_mark_price_loses_the_margin() {
         .iter()
         .find(|f| f.kind == K_LIQ)
         .expect("liquidation fill");
-    let margin = 468.75 / 20.0;
+    let margin = POS / 20.0;
     assert!(
         (liq.pnl as f64 + margin).abs() < 0.2,
         "liquidation loses the margin: {}",
         liq.pnl
     );
-    // first mark at or below the liquidation price (adverse 1/20 − mm of the entry VWAP)
-    let adv = 1.0 / 20.0 - MM_RATE;
+    // first mark at or below the liquidation price (first bracket: mm 2.5 %, cum 0: vwap · (1 − 1/L) / (1 − mm))
     let vwap = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry").px;
+    let liq_px = vwap * (1.0 - 1.0 / 20.0) / (1.0 - 0.025);
     let first = (0..m.mk_ts.len())
-        .find(|&j| m.mk_ts[j] > e.pts[0].q && (m.mk_px[j] as f64) <= vwap * (1.0 - adv))
+        .find(|&j| m.mk_ts[j] > e.pts[0].q && (m.mk_px[j] as f64) <= liq_px)
         .expect("mark crossing");
     assert_eq!(liq.t, m.mk_ts[first]);
-    assert!(s.seg.deaths == 0, "a $23 loss is no death");
+    assert!(s.seg.deaths == 0, "a $4 loss is no death");
 }
 
 #[test]
 fn death_closes_and_a_new_life_starts_flat() {
     let mut b = B::new();
-    b.grid(120, 100.0, |s| -50 * s);
+    b.grid(120, 100.0, |s| -100 * s);
     let dec_ts = [T0 + 2 * NS_S, T0 + 115 * NS_S];
     let (m, dec) = b.build(&dec_ts, 0.01);
     let e = Env::new(&m, &dec, T0 + 119 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    // $15,000 long (lev raised to 10): −2 % costs $300 → death before the 9.5 % liquidation
+    // $5,000 long (lev raised to the feasible 4): −6 % costs $300 → death long before the liquidation
     drive(
         &mut s,
         &e,
-        &[Some(act(18, Exec::Market, 1, Ord2::None, Ord2::None)), None],
+        &[Some(act(20, Exec::Market, 1, Ord2::None, Ord2::None)), None],
         &mut log,
     );
     assert_eq!(s.seg.deaths, 1, "one death");
@@ -420,6 +481,7 @@ fn death_closes_and_a_new_life_starts_flat() {
     // the drawdown crossed on a mark: loss at the close is ≥ $300 − fee noise
     let loss: f64 = log.v.iter().map(|f| f.pnl as f64).sum();
     assert!((-330.0..=-295.0).contains(&loss), "life loss {loss}");
+    assert_eq!(s.seg.lev_capped, 0);
     assert!(d.t > entry.t);
     assert!(s.seg.first_death == d.t);
 }
@@ -445,7 +507,7 @@ fn funding_is_paid_on_the_position_at_the_settlement() {
     );
     let pay = s.seg.kind_pnl[K_FUND as usize];
     assert!(
-        (pay + 468.75 * 1e-4).abs() < 1e-3,
+        (pay + POS * 1e-4).abs() < 1e-4,
         "a long pays a positive rate: {pay}"
     );
 }
@@ -460,19 +522,19 @@ fn market_beyond_the_ladder_consumes_prints_once() {
     let e = Env::new(&m, &dec, T0 + 55 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    // $3,750 buy: $2,000 from the ladder, $1,750 from the following buy-aggressor prints ($300 each)
+    // $2,500 buy: $2,000 from the ladder, $500 from the following buy-aggressor prints ($300 each)
     drive(
         &mut s,
         &e,
         &[
-            Some(act(14, Exec::Market, 3, Ord2::None, Ord2::None)),
+            Some(act(18, Exec::Market, 3, Ord2::None, Ord2::None)),
             None,
             None,
         ],
         &mut log,
     );
     assert!(
-        (s.seg.usd_out - 1750.0).abs() < 1.0,
+        (s.seg.usd_out - 500.0).abs() < 1.0,
         "outside the ladder: {}",
         s.seg.usd_out
     );
@@ -483,11 +545,11 @@ fn market_beyond_the_ladder_consumes_prints_once() {
     s2.act(
         &e,
         1,
-        &act(16, Exec::Market, 5, Ord2::None, Ord2::None),
+        &act(20, Exec::Market, 5, Ord2::None, Ord2::None),
         &mut log2,
     );
-    assert!(s2.cb.0 >= c1.0, "cursor moves forward");
-    assert!(s2.seg.usd_out > s.seg.usd_out);
+    assert!(s2.cb.0 > c1.0, "cursor moves forward");
+    assert!((s2.seg.usd_out - 1000.0).abs() < 1.0, "{}", s2.seg.usd_out);
     // total consumed per print never exceeds the print's $ (no print used twice): replay the consumption
     let used = s2.seg.usd_out;
     let avail: f64 = (0..m.tr_ts.len())
@@ -582,7 +644,7 @@ fn keyed_rnd_draws_from_the_hour_marginal() {
     }
     let marg = Marginals::from_usage(&usage);
     for d in 0..200 {
-        let a = rule_action(Rule::Rnd(7), d, 0.0, &[0.0; N_PRED], 0.01, 0, Some(&marg));
+        let a = rule_action(Rule::Rnd(7), d, 0.0, 0.0, 0.01, 0, Some(&marg));
         assert_eq!(a.target_usd, EXPO_GRID[20] * BOUND_USD);
         assert_eq!(a.exec, Exec::Limit(DELTA_GRID[1]));
         assert_eq!(a.lev, LEV_GRID[2]);
@@ -693,6 +755,20 @@ fn gemm_matches_naive_and_rows_do_not_depend_on_the_batch() {
     }
 }
 
+/// Σ_rows Σ_dims w[r][d] · Q_d(s_r, a_r,d) by the full heads.
+fn weighted_q(p: &[f32], x: &[f32], m: usize, acts: &[[u8; N_DIM]], w: &[[f32; N_DIM]]) -> f64 {
+    let mut wk = Work::default();
+    net::forward(p, x, m, &mut wk);
+    let mut tot = 0f64;
+    for i in 0..m {
+        let q = net::q_dims_row(&wk.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]);
+        for d in 0..N_DIM {
+            tot += w[i][d] as f64 * q[d] as f64;
+        }
+    }
+    tot
+}
+
 #[test]
 fn network_gradient_matches_finite_differences() {
     let mut rng = Rng(11);
@@ -702,31 +778,26 @@ fn network_gradient_matches_finite_differences() {
     let acts: Vec<[u8; N_DIM]> = (0..m)
         .map(|i| std::array::from_fn(|d| ((i * 7 + d * 3) % DIMS[d]) as u8))
         .collect();
-    let dq: Vec<f32> = (0..m).map(|i| 0.5 + 0.1 * i as f32).collect();
-    let loss = |p: &[f32]| -> f64 {
-        let mut w = Work::default();
-        net::forward(p, &x, m, &mut w);
-        (0..m)
-            .map(|i| {
-                dq[i] as f64 * net::q_sel(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]) as f64
-            })
-            .sum()
-    };
-    let mut w = Work::default();
-    net::forward(&net.p, &x, m, &mut w);
+    let w: Vec<[f32; N_DIM]> = (0..m)
+        .map(|i| std::array::from_fn(|d| 0.3 + 0.1 * i as f32 - 0.07 * d as f32))
+        .collect();
+    let tab = net::HeadTab::new(&net.p);
+    let mut wk = Work::default();
+    net::trunk(&net.p, &x, m, &mut wk);
     let mut g = vec![0f32; N_PARAM];
-    net::backward(
+    net::backward_gather(
         &net.p,
         &x,
         m,
+        &wk,
+        &tab,
         &w,
-        &dq,
         &acts,
         &mut g,
         &mut net::Bw::default(),
     );
     let mut checked = 0;
-    for _ in 0..40 {
+    for _ in 0..60 {
         let k = rng.below(N_PARAM);
         if g[k] == 0.0 {
             continue;
@@ -734,9 +805,9 @@ fn network_gradient_matches_finite_differences() {
         let eps = 1e-2f32;
         let (p0, mut pp) = (net.p[k], net.p.clone());
         pp[k] = p0 + eps;
-        let up = loss(&pp);
+        let up = weighted_q(&pp, &x, m, &acts, &w);
         pp[k] = p0 - eps;
-        let dn = loss(&pp);
+        let dn = weighted_q(&pp, &x, m, &acts, &w);
         let num = (up - dn) / (2.0 * eps as f64);
         assert!(
             (num - g[k] as f64).abs() < 2e-2 * (1.0 + num.abs()),
@@ -773,59 +844,32 @@ fn gather_form_of_the_heads_equals_the_full_heads() {
     let acts: Vec<[u8; N_DIM]> = (0..m)
         .map(|i| std::array::from_fn(|d| ((i * 5 + d * 7 + 1) % DIMS[d]) as u8))
         .collect();
-    let dq: Vec<f32> = (0..m).map(|i| (i as f32 - 30.0) * 0.01).collect();
-    // full path
     let mut w = Work::default();
     net::forward(&net.p, &x, m, &mut w);
-    let q_full: Vec<f32> = (0..m)
-        .map(|i| net::q_sel(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]))
-        .collect();
-    let mut g_full = vec![0f32; N_PARAM];
-    net::backward(
-        &net.p,
-        &x,
-        m,
-        &w,
-        &dq,
-        &acts,
-        &mut g_full,
-        &mut net::Bw::default(),
-    );
-    // gather path
     let tab = net::HeadTab::new(&net.p);
     let mut w2 = Work::default();
     net::trunk(&net.p, &x, m, &mut w2);
+    // per-dimension Q_d
+    let mut qd = Vec::new();
+    tab.q_dims(&w2, &acts, m, &mut qd);
+    for i in 0..m {
+        let full = net::q_dims_row(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]);
+        for d in 0..N_DIM {
+            assert!(
+                (qd[i][d] - full[d]).abs() < 1e-4,
+                "q {i}/{d}: {} vs {}",
+                qd[i][d],
+                full[d]
+            );
+        }
+    }
+    // the target's mean over the dimensions
     let (mut u, mut c, mut q) = (Vec::new(), Vec::new(), vec![0f32; m]);
-    tab.gather(&acts, m, &mut u, &mut c);
+    tab.gather_mean(&acts, m, &mut u, &mut c);
     net::q_gather(&w2, &u, &c, m, &mut q);
     for i in 0..m {
-        assert!(
-            (q[i] - q_full[i]).abs() < 1e-4,
-            "q {i}: {} vs {}",
-            q[i],
-            q_full[i]
-        );
-    }
-    let mut g = vec![0f32; N_PARAM];
-    net::backward_gather(
-        &net.p,
-        &x,
-        m,
-        &w2,
-        &u,
-        &dq,
-        &acts,
-        &mut g,
-        &mut net::Bw::default(),
-    );
-    let scale = g_full.iter().fold(0f32, |a, b| a.max(b.abs()));
-    for k in 0..N_PARAM {
-        assert!(
-            (g[k] - g_full[k]).abs() < 1e-3 * (1.0 + scale),
-            "param {k}: {} vs {}",
-            g[k],
-            g_full[k]
-        );
+        let want = net::q_mean_row(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]);
+        assert!((q[i] - want).abs() < 1e-4, "mean q {i}: {} vs {want}", q[i]);
     }
 }
 
@@ -837,8 +881,11 @@ fn greedy_and_q_follow_the_branching_dueling_formula() {
     let a = net::greedy(&o);
     assert_eq!(a[1], 3);
     assert_eq!(a[0], 0, "first on ties");
-    // q = V + Σ (A_a − mean A) = 2 + (1 − 1/13)
-    assert!((net::q_sel(&o, &a) - (2.0 + 1.0 - 1.0 / 13.0)).abs() < 1e-6);
+    // BDQ: Q_d = V + A_d[a] − mean A_d per dimension; the exec dimension: 2 + 1 − 1/13, the others: 2
+    let q = net::q_dims_row(&o, &a);
+    assert!((q[1] - (3.0 - 1.0 / 13.0)).abs() < 1e-6);
+    assert!((q[0] - 2.0).abs() < 1e-6);
+    assert!((net::q_mean_row(&o, &a) - (2.0 * 5.0 + 1.0 - 1.0 / 13.0) / 5.0).abs() < 1e-6);
 }
 
 // ───────────────────────────── sweep ─────────────────────────────
@@ -903,7 +950,7 @@ fn observation_and_action_ignore_everything_at_or_after_t() {
         let b = random_market(400, 9, t_cut, seed2);
         let (m, dec) = b.build(&dts, 0.01);
         let e = Env::new(&m, &dec, T0 + 399 * NS_S, TICK);
-        let mut arm = Arm::new(&e, &dec, &preds, cfg("noise", true));
+        let mut arm = Arm::new(&e, &dec, &preds, &[], cfg("noise", true));
         for d in 0..d_check {
             arm.step(d);
         }
@@ -934,8 +981,8 @@ fn merged_and_unmerged_evaluation_are_identical() {
     let (m, dec) = market_for_sweep();
     let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
     let preds = synth(e.n(), 9);
-    let a = run_arm(&e, &dec, &preds, cfg("merged", true), 0);
-    let c = run_arm(&e, &dec, &preds, cfg("plain", false), 0);
+    let a = run_arm(&e, &dec, &preds, &[], cfg("merged", true), 0);
+    let c = run_arm(&e, &dec, &preds, &[], cfg("plain", false), 0);
     assert_eq!(a.starts.len(), c.starts.len());
     let mut any_trade = false;
     for d in 0..a.starts.len() {
@@ -980,7 +1027,7 @@ fn transitions_closed_at_or_after_the_round_time_are_never_drawn() {
     let (m, dec) = market_for_sweep();
     let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
     let preds = synth(e.n(), 9);
-    let mut arm = Arm::new(&e, &dec, &preds, cfg("guard", true));
+    let mut arm = Arm::new(&e, &dec, &preds, &[], cfg("guard", true));
     let d = 150;
     // a hand-made replay: every point has one complete slot, closing at the round point itself (not usable) …
     for p in 0..d {
@@ -1012,7 +1059,7 @@ fn every_closed_transition_closes_within_the_rollout_length() {
     let (m, dec) = market_for_sweep();
     let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
     let preds = synth(e.n(), 9);
-    let mut arm = Arm::new(&e, &dec, &preds, cfg("slots", true));
+    let mut arm = Arm::new(&e, &dec, &preds, &[], cfg("slots", true));
     let n = 120;
     for d in 0..n {
         arm.step(d);
@@ -1048,7 +1095,7 @@ fn flat_before_the_first_round_and_rules_run() {
     let preds = synth(e.n(), 9);
     let mut c = cfg("flat", true);
     c.force_net = false;
-    let out = run_arm(&e, &dec, &preds, c, 0);
+    let out = run_arm(&e, &dec, &preds, &[], c, 0);
     // the policy is flat until the first round: nothing was traded before it
     assert!(!out.rounds.is_empty(), "rounds fire at ≥ 200 closed points");
     let t_round = out.rounds[0].t;
@@ -1062,8 +1109,8 @@ fn flat_before_the_first_round_and_rules_run() {
     let mut r2 = cfg("long2", false);
     r2.rule = Some(rules::Rule::Long);
     let (a, b) = (
-        run_arm(&e, &dec, &preds, r1, 0),
-        run_arm(&e, &dec, &preds, r2, 0),
+        run_arm(&e, &dec, &preds, &[], r1, 0),
+        run_arm(&e, &dec, &preds, &[], r2, 0),
     );
     for d in 0..a.starts.len() {
         assert!(
@@ -1073,4 +1120,56 @@ fn flat_before_the_first_round_and_rules_run() {
     }
     assert!(a.starts.iter().any(|s| s.fills > 0));
     let _ = (FEE, LAT_NS);
+}
+
+#[test]
+fn rnd_merged_and_unmerged_evaluation_are_identical_on_three_seeds() {
+    use rules::{Marginals, Rule};
+    let (m, dec) = market_for_sweep();
+    let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
+    let preds = synth(e.n(), 9);
+    let mut r = Rng(3);
+    let usage: Vec<[Vec<u64>; N_DIM]> = (0..3)
+        .map(|_| std::array::from_fn(|d| (0..DIMS[d]).map(|_| 1 + r.below(20) as u64).collect()))
+        .collect();
+    let marg = std::sync::Arc::new(Marginals::from_usage(&usage));
+    for seed in [11u64, 12, 13] {
+        let mk = |merge: bool| {
+            let mut c = cfg("rnd", merge);
+            c.rule = Some(Rule::Rnd(seed));
+            c.marg = Some(marg.clone());
+            c.force_net = false;
+            c
+        };
+        let a = run_arm(&e, &dec, &preds, &[], mk(true), 0);
+        let b = run_arm(&e, &dec, &preds, &[], mk(false), 0);
+        for d in 0..a.starts.len() {
+            let (x, y) = (&a.starts[d], &b.starts[d]);
+            assert!((x.d_eq - y.d_eq).abs() < 1e-7, "seed {seed} start {d}");
+            assert_eq!(
+                (x.deaths, x.fills, x.trips, x.liqs, x.first_death),
+                (y.deaths, y.fills, y.trips, y.liqs, y.first_death),
+                "seed {seed} start {d}"
+            );
+        }
+        assert!(a.timing.cls_steps < a.timing.unmerged_steps);
+    }
+}
+
+#[test]
+fn leverage_follows_the_exchange_brackets() {
+    use super::tier;
+    assert_eq!(tier(4_999.0).0, 20);
+    assert_eq!(
+        tier(5_020.0).0,
+        20,
+        "slippage tolerance at the bracket limit"
+    );
+    assert_eq!(tier(5_100.0), (10, 0.05, 125.0));
+    assert_eq!(tier(20_000.0), (5, 0.10, 625.0));
+    // margin ≤ capital and leverage ≤ the bracket: $5,000 needs 4..=20, $7,500 needs 5..=10, $20,000 is infeasible (cap wins)
+    assert_eq!(lev_bounds(5_000.0), (4, 20));
+    assert_eq!(lev_bounds(7_500.0), (5, 10));
+    assert_eq!(lev_bounds(20_000.0), (5, 5));
+    assert_eq!(BOUND_USD, 5_000.0);
 }

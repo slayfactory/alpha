@@ -7,8 +7,8 @@ use super::env::{Env, KIND_NAMES};
 use super::gemm::gemm_nn;
 use super::net::{self, Adam, HeadTab, Net, Work};
 use super::rules::{keyed_unif, Marginals, Rule};
+use super::sweep::{calibration_gate, kind_header, run_arm, ArmCfg, ArmOut, TM_NAMES};
 use super::sweep::{cpu, train_step, Batch, StepBufs};
-use super::sweep::{kind_header, run_arm, ArmCfg, ArmOut, TM_NAMES};
 use super::{BATCH, DIMS, HID, N_DIM, N_IN, N_MKT, N_OUT_PAD, N_PRED};
 use crate::pump::cli::{pass, StreamArgs};
 use crate::pump::pass::{Decisions, NF};
@@ -31,6 +31,11 @@ pub struct Rl2Args {
     pub mpreds: Option<PathBuf>,
     #[arg(long)]
     pub mpreds_placebo: Option<PathBuf>,
+    /// R_60m q0.5 predictions (f32 LE, n_dec × 1): used only by greedy-median, never a policy input.
+    #[arg(long)]
+    pub mpreds_r60: Option<PathBuf>,
+    #[arg(long)]
+    pub mpreds_r60_placebo: Option<PathBuf>,
     /// SYNTHETIC predictions (a function of the 5-minute return and keyed noise): for timing and tests only.
     #[arg(long)]
     pub synthetic: bool,
@@ -55,6 +60,22 @@ pub struct Rl2Args {
     /// Keep every round's weights on disk.
     #[arg(long)]
     pub save_weights: bool,
+}
+
+fn read_col(path: &Path, n: usize) -> Result<Vec<f32>> {
+    let b = std::fs::read(path).with_context(|| path.display().to_string())?;
+    if b.len() != n * 4 {
+        bail!(
+            "{}: {} bytes, expected {} (n {} × 4)",
+            path.display(),
+            b.len(),
+            n * 4,
+            n
+        );
+    }
+    Ok(b.chunks_exact(4)
+        .map(|c| f32::from_le_bytes(c.try_into().expect("4")))
+        .collect())
 }
 
 fn read_preds(path: &Path, n: usize) -> Result<Vec<f32>> {
@@ -96,13 +117,13 @@ pub fn synthetic_preds(dec: &Decisions, n: usize, key: u64) -> Vec<f32> {
 fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     let mut s = format!(
-        "d,t_ns,usd,deaths,fills,trips,liqs,first_death_ns,maxdd,min_x,usd_mkt,usd_out,lev_raised,{}\n",
+        "d,t_ns,usd,deaths,fills,trips,liqs,first_death_ns,maxdd,min_x,usd_mkt,usd_out,lev_raised,lev_capped,{}\n",
         kind_header()
     );
     for (d, g) in o.starts.iter().enumerate() {
         let _ = write!(
             s,
-            "{},{},{:.6},{},{},{},{},{},{:.4},{:.4},{:.2},{:.2},{}",
+            "{},{},{:.6},{},{},{},{},{},{:.4},{:.4},{:.2},{:.2},{},{}",
             d,
             t[d],
             g.d_eq,
@@ -115,7 +136,8 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
             g.mn,
             g.usd_mkt,
             g.usd_out,
-            g.lev_raised
+            g.lev_raised,
+            g.lev_capped
         );
         for k in g.kind_pnl {
             let _ = write!(s, ",{k:.4}");
@@ -168,9 +190,13 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         }
     }
     std::fs::write(dir.join("usage.csv"), s)?;
-    let mut s = String::from("round,mean_pred_v,mean_realised_32,n\n");
-    for (r, p, q, n) in &o.calib {
-        let _ = writeln!(s, "{r},{p:.5},{q:.5},{n}");
+    let mut s = String::from("round,n,mean_q,mean_return,bias,sd_return\n");
+    for c in &o.calib {
+        let _ = writeln!(
+            s,
+            "{},{},{:.5},{:.5},{:.5},{:.5}",
+            c.round, c.n, c.mean_q, c.mean_g, c.bias, c.sd_g
+        );
     }
     std::fs::write(dir.join("calib.csv"), s)?;
     if let Some(w) = &o.final_net {
@@ -202,8 +228,10 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
     }
     let _ = writeln!(
         s,
-        "stream_total_usd {:.4} (merged chain {:.4}) deaths {} fills {}",
-        o.stream_own.d_eq, o.stream_seg.d_eq, o.stream_own.deaths, o.stream_own.fills
+        "stream: deaths {} fills {} (chain check {})",
+        o.stream_own.deaths,
+        o.stream_own.fills,
+        (o.stream_own.d_eq - o.stream_seg.d_eq).abs() < 1e-6
     );
     std::fs::write(dir.join("timing.txt"), s)?;
     Ok(())
@@ -264,6 +292,23 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
         };
         (read_preds(f, n_all)?[..n * N_PRED].to_vec(), pl)
     };
+    // R_60m predictions for greedy-median (never a policy input)
+    let (r60, r60_pl) = if a.synthetic {
+        let f = |v: &[f32]| -> Vec<f32> {
+            (0..n)
+                .map(|d| v[d * N_PRED + 7] - v[d * N_PRED + 10])
+                .collect()
+        };
+        (f(&preds), f(&preds_pl))
+    } else {
+        let one = |x: &Option<PathBuf>| -> Result<Vec<f32>> {
+            match x {
+                Some(f) => Ok(read_col(f, n_all)?[..n].to_vec()),
+                None => Ok(Vec::new()),
+            }
+        };
+        (one(&a.mpreds_r60)?, one(&a.mpreds_r60_placebo)?)
+    };
     let seeds: Vec<u64> = a
         .seeds
         .split(',')
@@ -322,7 +367,14 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
             ("mr", Rule::Mr),
             ("gm", Rule::GreedyMedian),
         ] {
+            if r == Rule::GreedyMedian && r60.is_empty() {
+                eprintln!("rl2: greedy-median needs --mpreds-r60; the arm is skipped");
+                continue;
+            }
             mk(nm.to_string(), 0, Some(r), None, false);
+        }
+        if !r60_pl.is_empty() {
+            mk("gm_pl".to_string(), 0, Some(Rule::GreedyMedian), None, true);
         }
     }
     let run_jobs = |jobs: Vec<(String, ArmCfg, bool)>| -> Result<()> {
@@ -342,20 +394,27 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
                     let (name, cfg, pl) = jobs[i].lock().expect("lock").take().expect("job");
                     let t0 = Instant::now();
                     let pr: &[f32] = if pl { &preds_pl } else { &preds };
-                    let out = run_arm(&e, &p.dec, pr, cfg, a.log_every);
+                    let r6: &[f32] = if pl { &r60_pl } else { &r60 };
+                    let out = run_arm(&e, &p.dec, pr, r6, cfg, a.log_every);
                     if let Err(x) = write_outputs(&a.out.join(&name), &out, &p.dec.t) {
                         *err.lock().expect("lock") = Some(x);
                     }
                     let tm = &out.timing;
                     eprintln!(
-                        "arm {name}: {:.0} s; classes/point {:.1}, merge ×{:.1}, rounds {}, stream ${:.2}, mean start ${:.2}",
+                        "arm {name}: {:.0} s; classes/point {:.1}, merge ×{:.1}, rounds {}, deaths of the stream {}",
                         t0.elapsed().as_secs_f64(),
                         tm.cls_steps as f64 / tm.points.max(1) as f64,
                         tm.unmerged_steps as f64 / tm.cls_steps.max(1) as f64,
                         out.rounds.len(),
-                        out.stream_own.d_eq,
-                        out.starts.iter().map(|g| g.d_eq).sum::<f64>() / out.starts.len() as f64
+                        out.stream_own.deaths
                     );
+                    if !out.calib.is_empty() {
+                        let g = calibration_gate(&out.calib);
+                        eprintln!(
+                            "arm {name}: calibration gate: rounds {}, last half n {}, bias {:.4}, sd {:.4}, |bias|/sd {:.3}, mean Q strictly rising {}, spearman {:.2}, PASS {}",
+                            g.rounds, g.last_half_n, g.bias, g.sd, g.ratio, g.strictly_rising, g.spearman, g.pass
+                        );
+                    }
                 });
             }
         });
