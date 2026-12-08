@@ -435,3 +435,229 @@ fn replay_subsample_matches_the_python_fit_subsample() {
     let kept: Vec<usize> = (0..40).filter(|&d| super::rl::keep_old(d)).collect();
     assert_eq!(kept, vec![0, 4, 6, 7, 12, 13, 27, 34, 38]);
 }
+
+// ---- own GBM (gbm.rs / fit.rs) ----
+
+mod gbm_tests {
+    use super::super::fit::{permuted, run_model, schedule, Dec, Lab, GAP_NS, K0};
+    use super::super::gbm::{Binner, Fitter, Matrix, Params, STRIDE};
+    use super::Rng;
+
+    fn synth(m: usize, seed: u64) -> (Vec<Vec<f32>>, Vec<f32>) {
+        let mut r = Rng(seed);
+        let mut cols = vec![Vec::new(); 5];
+        let mut y = Vec::new();
+        for _ in 0..m {
+            let f0 = r.unif() as f32;
+            let nan1 = r.unif() < 0.2;
+            let f1 = if nan1 { f32::NAN } else { r.unif() as f32 };
+            let f2 = (r.below(6)) as f32;
+            let f3 = (r.unif() * 100.0 - 50.0) as f32;
+            let f4 = r.unif() as f32;
+            let sig = 2.0 * f32::from(f0 > 0.6) + f32::from(nan1) + 0.5 * f32::from(f2 >= 3.0);
+            y.push(sig + 0.5 * (r.unif() as f32 - 0.5));
+            for (c, v) in cols.iter_mut().zip([f0, f1, f2, f3, f4]) {
+                c.push(v);
+            }
+        }
+        (cols, y)
+    }
+
+    fn matrix(bn: &Binner, cols: &[Vec<f32>], m: usize) -> Matrix {
+        let nf = cols.len();
+        let mut rb = vec![0u8; m * STRIDE];
+        let mut x = vec![0f32; nf];
+        for q in 0..m {
+            for f in 0..nf {
+                x[f] = cols[f][q];
+            }
+            bn.bin_row(&x, &mut rb[q * STRIDE..q * STRIDE + nf]);
+        }
+        Matrix::from_rows(rb, m, nf)
+    }
+
+    #[test]
+    fn binning_zero_nan_and_order() {
+        let mut v: Vec<f32> = (0..200).map(|i| (i as f32 - 100.0) / 10.0).collect();
+        v.extend([f32::NAN; 10]);
+        let m = super::super::gbm::find_bins(&v);
+        assert!(m.used);
+        let nb = m.nan_bin.expect("nan bin");
+        assert_eq!(m.bin(f32::NAN), nb);
+        let mut last = 0;
+        for i in 0..200 {
+            let b = m.bin((i as f32 - 100.0) / 10.0);
+            assert!(b >= last && b < nb);
+            last = b;
+        }
+        // zero has its own bin
+        let z = m.bin(0.0);
+        assert_ne!(m.bin(-0.1), z);
+        assert_ne!(m.bin(0.1), z);
+        // no NaN in the sample: NaN is binned as zero
+        let m2 = super::super::gbm::find_bins(&v[..200]);
+        assert_eq!(m2.bin(f32::NAN), m2.bin(0.0));
+        // a constant feature is trivial
+        assert!(!super::super::gbm::find_bins(&[1.0; 200]).used);
+    }
+
+    #[test]
+    fn root_split_matches_brute_force() {
+        let m = 600;
+        let (cols, y) = synth(m, 7);
+        let bn = Binner::from_columns(&cols);
+        let mx = matrix(&bn, &cols, m);
+        let p = Params {
+            trees: 1,
+            leaves: 2,
+            bag: 1.0,
+            col: 1.0,
+            lr: 1.0,
+            ..Params::default()
+        };
+        let mut ft = Fitter::default();
+        let model = ft.fit(&bn, &mx, &y, &p);
+        assert_eq!(model.trees.len(), 1);
+        let nd = model.trees[0].nodes[0];
+        let init = y.iter().map(|&v| v as f64).sum::<f64>() / m as f64;
+        let g: Vec<f64> = y.iter().map(|&v| (init - v as f64) as f32 as f64).collect();
+        let tot: f64 = g.iter().sum();
+        let gain_of = |f: usize, thr: u8, dl: bool| -> Option<f64> {
+            let nanb = bn.maps[f].nan_bin;
+            let (mut lg, mut lc) = (0.0, 0.0);
+            for q in 0..m {
+                let b = mx.rows[q * STRIDE + f];
+                let left = if Some(b) == nanb { dl } else { b <= thr };
+                if left {
+                    lg += g[q];
+                    lc += 1.0;
+                }
+            }
+            let rc = m as f64 - lc;
+            if lc < 40.0 || rc < 40.0 {
+                return None;
+            }
+            let rg = tot - lg;
+            Some(lg * lg / (lc + 1.0) + rg * rg / (rc + 1.0) - tot * tot / (m as f64 + 1.0))
+        };
+        let mut best = f64::NEG_INFINITY;
+        for &f in &bn.valid {
+            for thr in 0..bn.maps[f].nbin as u8 {
+                for dl in [true, false] {
+                    if let Some(gn) = gain_of(f, thr, dl) {
+                        best = best.max(gn);
+                    }
+                }
+            }
+        }
+        let got = gain_of(nd.feat as usize, nd.thr, nd.dl).expect("legal split");
+        assert!((got - best).abs() < 1e-6 * best.abs(), "gain {got} vs brute {best}");
+        assert_eq!(nd.feat, 0, "the strong signal is feature 0");
+    }
+
+    #[test]
+    fn boosting_learns_the_signal() {
+        let m = 3000;
+        let (cols, y) = synth(m, 11);
+        let bn = Binner::from_columns(&cols);
+        let mx = matrix(&bn, &cols, m);
+        let p = Params {
+            trees: 60,
+            ..Params::default()
+        };
+        let mut ft = Fitter::default();
+        let model = ft.fit(&bn, &mx, &y, &p);
+        let mean = y.iter().map(|&v| v as f64).sum::<f64>() / m as f64;
+        let var: f64 = y.iter().map(|&v| (v as f64 - mean).powi(2)).sum::<f64>() / m as f64;
+        let mse: f64 = (0..m)
+            .map(|q| (model.predict(&mx.rows[q * STRIDE..q * STRIDE + STRIDE]) - y[q] as f64).powi(2))
+            .sum::<f64>()
+            / m as f64;
+        assert!(mse < 0.2 * var, "mse {mse} var {var}");
+    }
+
+    #[test]
+    fn schedule_cadence() {
+        let close: Vec<i64> = (0..2000).map(|i| i as i64 * 1_000_000_000).collect();
+        let dec: Vec<i64> = (0..2000).map(|i| i as i64 * 1_000_000_000 - 500_000_000).collect();
+        let s = schedule(&close, &dec);
+        assert_eq!(s[0].t, close[K0 - 1] + 1);
+        assert_eq!(s[0].m, K0);
+        for w in s.windows(2) {
+            assert!(w[1].t - w[0].t >= GAP_NS);
+            assert!(w[1].m >= w[0].m + K0);
+            assert_eq!(w[0].b, w[1].a);
+        }
+        assert_eq!(s.last().expect("fits").b, dec.len());
+    }
+
+    #[test]
+    fn permuted_is_a_permutation() {
+        let y: Vec<f32> = (0..100).map(|i| i as f32).collect();
+        let mut p = permuted(&y, 3, 2);
+        assert_ne!(p, y);
+        p.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(p, y);
+        assert_eq!(permuted(&y, 3, 2), permuted(&y, 3, 2));
+    }
+
+    /// Rows closed at or after T_r never enter the fit of T_r: changing their labels (and the features of decisions after
+    /// T_r) leaves every earlier prediction bit-identical.
+    #[test]
+    fn fit_has_no_leak() {
+        let n = 4000;
+        let nf = 6;
+        let mut r = Rng(5);
+        let t: Vec<i64> = (0..n).map(|i| i as i64 * 2_000_000_000).collect();
+        let last: Vec<i64> = t
+            .iter()
+            .map(|&x| x + (30.0 + 600.0 * r.unif()) as i64 * 1_000_000_000)
+            .collect();
+        let mk = |x: Vec<f32>, net: Vec<f32>| {
+            (
+                Dec { n, nf, t: t.clone(), x },
+                Lab {
+                    net,
+                    r: vec![1.0; n],
+                    last: last.clone(),
+                },
+            )
+        };
+        let mut x = vec![0f32; n * nf];
+        let mut net = vec![0f32; n];
+        for i in 0..n {
+            for f in 0..nf {
+                x[i * nf + f] = r.unif() as f32;
+            }
+            net[i] = x[i * nf] * 2.0 + (r.unif() as f32 - 0.5);
+        }
+        let p = Params {
+            trees: 12,
+            ..Params::default()
+        };
+        let (d0, l0) = mk(x.clone(), net.clone());
+        let o0 = run_model(0, &d0, &l0, &p, 8, &mut Fitter::default(), true);
+        let t3 = o0.fits[3].0.t;
+        let a3 = o0.fits[3].0.a;
+        let (mut x2, mut net2) = (x.clone(), net.clone());
+        for i in 0..n {
+            if last[i] >= t3 {
+                net2[i] = -net2[i] + 5.0;
+            }
+            if t[i] > t3 {
+                for f in 0..nf {
+                    x2[i * nf + f] = 1.0 - x2[i * nf + f];
+                }
+            }
+        }
+        let (d1, l1) = mk(x2, net2);
+        let o1 = run_model(0, &d1, &l1, &p, 8, &mut Fitter::default(), true);
+        assert!(a3 > 0);
+        for i in 0..a3 {
+            assert_eq!(o0.pred[i].to_bits(), o1.pred[i].to_bits(), "pred {i}");
+            assert_eq!(o0.plac[i].to_bits(), o1.plac[i].to_bits(), "placebo {i}");
+        }
+        // and the later ones do change
+        assert!((a3..n).any(|i| o0.pred[i].is_finite() && o0.pred[i] != o1.pred[i]));
+    }
+}
