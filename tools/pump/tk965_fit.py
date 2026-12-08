@@ -14,6 +14,20 @@ import numpy as np
 
 K0 = 200
 GAP_NS = 30 * 60 * 10**9  # amendment 6: ≥ 30 min of clock between fits
+RECENT = 20_000  # deviation 08.12: rows older than the last RECENT closed labels are subsampled 1-in-4, weight 4
+
+
+def splitmix64(x):
+    x = (x + np.uint64(0x9E3779B97F4A7C15)) & np.uint64(0xFFFFFFFFFFFFFFFF)
+    x = ((x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)) & np.uint64(0xFFFFFFFFFFFFFFFF)
+    x = ((x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)) & np.uint64(0xFFFFFFFFFFFFFFFF)
+    return x ^ (x >> np.uint64(31))
+
+
+def keep_mask(n):
+    """Fixed 1-in-4 subsample of decision ids (seed 965); the Rust RL replay uses the same function."""
+    with np.errstate(over="ignore"):
+        return splitmix64(np.arange(n, dtype=np.uint64) ^ np.uint64(965)) % np.uint64(4) == 0
 PARAMS = dict(objective="regression", n_estimators=150, learning_rate=0.05, num_leaves=15, min_child_samples=40, subsample=0.8,
               subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, random_state=965, n_jobs=1, verbose=-1,
               force_row_wise=True)  # deterministic histogram layout; measured 18 % faster, identical predictions
@@ -53,6 +67,8 @@ G = {}
 def init(d):
     G["t"], G["et"], G["sg"], G["X"] = read_dec(d)
     G["n"], G["lab"] = read_lab(d)
+    global KEEP
+    KEEP = keep_mask(len(G["t"]))
 
 
 def fit_model(k):
@@ -82,7 +98,12 @@ def fit_model(k):
     cur = next_fit(0, None)
     while cur is not None:
         T, m_closed = cur
-        rows = order[:m_closed]
+        # deviation 08.12 (critic): every row of the last RECENT closed labels; older rows 1-in-4 by a fixed hash of the
+        # decision id (the same rows at every refit) with weight 4
+        old, rows = order[: max(0, m_closed - RECENT)], order[max(0, m_closed - RECENT) : m_closed]
+        old = old[KEEP[old]]
+        w = np.r_[np.full(len(old), 4.0, np.float32), np.ones(len(rows), np.float32)]
+        rows = np.r_[old, rows]
         assert (last[rows] < T).all() and (t[rows] < T).all()
         nxt = next_fit(m_closed, T)
         # this fit predicts decisions with T < t ≤ next fit time
@@ -92,9 +113,9 @@ def fit_model(k):
             Xr = X[rows]
             if ref is None:
                 ref = lgb.Dataset(Xr, free_raw_data=False, params={"verbose": -1}).construct()
-            ds = lgb.Dataset(Xr, label=y[rows], reference=ref, params={"verbose": -1})
+            ds = lgb.Dataset(Xr, label=y[rows], weight=w, reference=ref, params={"verbose": -1})
             yp = rng.permutation(y[rows])
-            dsp = lgb.Dataset(Xr, label=yp, reference=ref, params={"verbose": -1})
+            dsp = lgb.Dataset(Xr, label=yp, weight=w, reference=ref, params={"verbose": -1})
             p = {k2: v for k2, v in PARAMS.items() if k2 != "n_estimators"}
             p.update(bagging_seed=965, feature_fraction_seed=965, seed=965)
             bst = lgb.train(p, ds, num_boost_round=PARAMS["n_estimators"])

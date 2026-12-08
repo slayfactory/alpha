@@ -424,3 +424,10 @@ fn trade_at_t_sees_the_book_before_the_diff_at_t() {
     assert_eq!(p.fill_bias[0][0], 1.0);
     assert!(p.fill_bias[0][1].abs() < 1e-9, "{:?}", p.fill_bias);
 }
+
+#[test]
+fn replay_subsample_matches_the_python_fit_subsample() {
+    // keep_mask(40) in tools/pump/tk965_fit.py
+    let kept: Vec<usize> = (0..40).filter(|&d| super::rl::keep_old(d)).collect();
+    assert_eq!(kept, vec![0, 4, 6, 7, 12, 13, 27, 34, 38]);
+}

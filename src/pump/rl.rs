@@ -26,6 +26,16 @@ const N_FRAME_IN: usize = 129;
 pub const LR: f32 = 1e-3;
 pub const BATCH: usize = 256;
 pub const ROUND_EVERY: usize = 200;
+/// Deviation 08.12: replay keeps every closed decision point of the last 20k; older ones 1-in-4 with weight 4.
+pub const REPLAY_RECENT: usize = 20_000;
+
+/// The fixed 1-in-4 subsample of decision ids (seed 965), identical to `keep_mask` in `tools/pump/tk965_fit.py`.
+pub fn keep_old(d: usize) -> bool {
+    let mut x = (d as u64 ^ 965).wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (x ^ (x >> 31)).is_multiple_of(4)
+}
 /// Amendment 6: ≥ 30 min of clock between update rounds.
 pub const ROUND_GAP_NS: i64 = 30 * 60 * 1_000_000_000;
 pub const STEPS_PER_ROUND: usize = 50;
@@ -792,13 +802,25 @@ fn train(
     if usable_to <= d_first + 1 {
         return;
     }
-    let span = usable_to - d_first;
+    // deviation 08.12 (critic): every closed decision point of the last REPLAY_RECENT; older ones 1-in-4 by a fixed hash of
+    // the decision id (the same as the LightGBM fit subsample) drawn with weight 4
+    let recent0 = usable_to.saturating_sub(REPLAY_RECENT).max(d_first);
+    let old: Vec<usize> = (d_first..recent0).filter(|&d| keep_old(d)).collect();
+    let total = 4 * old.len() + (usable_to - recent0);
+    let draw = |rng: &mut Rng| -> usize {
+        let u = rng.below(total);
+        if u < 4 * old.len() {
+            old[u / 4]
+        } else {
+            recent0 + (u - 4 * old.len())
+        }
+    };
     let mut g = vec![0f32; net.p.len()];
     let (mut x, mut x2) = (Vec::new(), Vec::new());
     for _ in 0..STEPS_PER_ROUND {
         g.iter_mut().for_each(|v| *v = 0.0);
         for _ in 0..BATCH {
-            let d = d_first + rng.below(span);
+            let d = draw(rng);
             assert!(
                 d < usable_to && ctx.dec.t[d + 1] <= ctx.dec.t[usable_to],
                 "transition not closed before the update"
@@ -811,7 +833,7 @@ fn train(
             let e = store[off[d] + j];
             let rew = if placebo {
                 // rewards permuted in time inside the replay set: the reward of a uniformly drawn closed transition
-                let d2 = d_first + rng.below(span);
+                let d2 = draw(rng);
                 let k2 = alive[d2] as usize;
                 if k2 == 0 {
                     0.0
