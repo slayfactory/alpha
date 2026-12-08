@@ -47,7 +47,7 @@ fn fnv(h: &mut u64, b: &[u8]) {
     }
 }
 
-/// Cache key: format version, stream dir, W, step, levels and a hash of the file list (names + sizes).
+/// Cache key: format version, ladder depth (a cache of another LADDER_USD must never load), stream dir, W, step, levels and a hash of the file list (names + sizes).
 pub fn cache_key(stream: &Path, cfg: &Cfg) -> Result<String> {
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     let files = evc::list_hours(stream)?;
@@ -63,7 +63,8 @@ pub fn cache_key(stream: &Path, cfg: &Cfg) -> Result<String> {
     }
     let dir = std::fs::canonicalize(stream).unwrap_or_else(|_| stream.to_path_buf());
     Ok(format!(
-        "psc1|{}|{}|{}|{}|{}|{}|{:016x}",
+        "psc2|ladder{}|{}|{}|{}|{}|{}|{}|{:016x}",
+        super::pass::LADDER_USD,
         dir.display(),
         cfg.w0_ns,
         cfg.w1_ns,

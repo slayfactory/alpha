@@ -8,7 +8,8 @@ use super::label::{
     simulate, templates, Entry, Exit, Template, FEE, FEE_MAKER, KIND_STOP, KIND_TAKE, LAT_NS,
     UNIT_USD,
 };
-use super::pass::{Cfg, Pass, NF, NS_MIN, NS_S};
+use super::mlabel::{self, labels_at, usable, Row, NO_CLOSE, N_ML};
+use super::pass::{Cfg, Market, Pass, NF, NS_MIN, NS_S};
 use super::runs::{candidates, frame, frame_a, past_pctl, Rng};
 
 const STEP: i64 = 1_000_000; // tick 0.01 in e8
@@ -727,4 +728,386 @@ fn radix_sort_matches_the_comparison_sort() {
     let mut c = a.clone();
     c.sort_by_ex_radix(&mut Default::default());
     assert_eq!(a.aux, c.aux);
+}
+
+// ---- market labels (amendment 8 §1) ----
+
+const ML_T0: i64 = 1_700_000_000 * NS_S;
+const ML_SG: f32 = 0.015625; // σ5 = 1/64 (exact in f32): 1 σ = 15.625 ticks at p0 = 1000 ticks
+
+/// A market with only trades (ts, price in ticks) and a one-level book (ask 1001, bid 999 ticks → mid 1000) or none.
+fn ml_market(trades: &[(i64, i64)], book: bool) -> Market {
+    let mut m = Market::default();
+    for &(ts, px) in trades {
+        m.tr_ts.push(ts);
+        m.tr_px.push(px * STEP);
+    }
+    if book {
+        m.b_ts = vec![0];
+        m.b_lad = vec![0];
+        m.lad_start = vec![0, 2];
+        m.lad_na = vec![1];
+        m.lad = vec![[(1001 * STEP) as f32, 1.0], [(999 * STEP) as f32, 1.0]];
+    }
+    m.build_sec_index();
+    m
+}
+
+/// Seconds (f64) after ML_T0 → ns.
+fn at(sec: f64) -> i64 {
+    ML_T0 + (sec * 1e9) as i64
+}
+
+fn sigma_units(px: f64, p0: f64) -> f32 {
+    ((px / p0 - 1.0) / ML_SG as f64) as f32
+}
+
+#[test]
+fn mlabel_swing_on_a_hand_made_path() {
+    // up: counter-excursion within 1 σ, break up, run to 1040, pull back
+    let path = [
+        (1.0, 995),
+        (2.0, 1005),
+        (3.0, 1017), // ≥ 1000 + 15.625: the up side starts
+        (4.0, 1030),
+        (5.0, 1040), // extreme
+        (6.0, 1030),
+        (7.0, 1022), // ≤ 1040 − 15.625 = 1024.375: S_1 reverses here
+        (8.0, 1015),
+        (9.0, 1005), // ≤ 1040 − 31.25 = 1008.75: S_2 reverses here
+        (10.0, 990),
+        (11.0, 1065), // ≥ 1000 + 62.5: S_4 starts and never reverses
+    ];
+    let tr: Vec<(i64, i64)> = path.iter().map(|&(s, p)| (at(s), p)).collect();
+    let m = ml_market(&tr, true);
+    let (row, _) = labels_at(&m, at(0.5), None, ML_SG, at(100.0));
+    assert!(
+        (row[8].0 - sigma_units(1040.0, 1000.0)).abs() < 1e-5,
+        "{:?}",
+        row[8]
+    );
+    assert_eq!(row[8].1, at(7.0));
+    assert!(
+        (row[9].0 - sigma_units(1040.0, 1000.0)).abs() < 1e-5,
+        "{:?}",
+        row[9]
+    );
+    assert_eq!(row[9].1, at(9.0));
+    assert!(row[10].0.is_nan() && row[10].1 == NO_CLOSE, "{:?}", row[10]);
+    // down: mirror
+    let path = [
+        (1.0, 1005),
+        (2.0, 995),
+        (3.0, 982), // ≤ 1000 − 15.625
+        (4.0, 970),
+        (5.0, 960), // extreme
+        (6.0, 970), // < 960 + 15.625 = 975.625: no reversal yet
+        (7.0, 976), // ≥ 975.625
+    ];
+    let tr: Vec<(i64, i64)> = path.iter().map(|&(s, p)| (at(s), p)).collect();
+    let m = ml_market(&tr, true);
+    let (row, _) = labels_at(&m, at(0.5), None, ML_SG, at(100.0));
+    assert!(
+        (row[8].0 - sigma_units(960.0, 1000.0)).abs() < 1e-5,
+        "{:?}",
+        row[8]
+    );
+    assert!(row[8].0 < 0.0);
+    assert_eq!(row[8].1, at(7.0));
+    // a clean break with no pull-back by the horizon is censored, not a zero swing
+    let tr: Vec<(i64, i64)> = (1..=20).map(|k| (at(k as f64), 1000 + 3 * k)).collect();
+    let m = ml_market(&tr, true);
+    let (row, _) = labels_at(&m, at(0.5), None, ML_SG, at(100.0));
+    assert!(row[8].0.is_nan() && row[8].1 == NO_CLOSE);
+}
+
+#[test]
+fn mlabel_windows_are_exact_at_the_edge_seconds() {
+    let t = at(0.5);
+    let te = t + 5 * NS_MIN;
+    let mut tr = vec![
+        (t, 1300),       // at t: not in (t, ..]
+        (at(0.9), 1050), // the maximum, in the partial first second
+        (at(40.0), 1010),
+        (at(100.0), 990),
+        (te - 300_000_000, 950), // the minimum, in the partial last second (300.2 s)
+        (te, 955),               // at te: inside; the last trade of the window
+        (te + 1, 2000),          // after the close: not in the label
+        (te + NS_S, 100),
+    ];
+    tr.sort();
+    let m = ml_market(&tr, true);
+    let tn = at(3.0);
+    let (row, fl) = labels_at(&m, t, Some(tn), ML_SG, te + 10 * NS_S);
+    assert_eq!(fl, 0);
+    let f = |px: f64| sigma_units(px, 1000.0);
+    assert_eq!(row[0], (f(1050.0), te));
+    assert_eq!(row[1], (-f(950.0), te)); // D = 1 − min / p0 = −(min / p0 − 1)
+    assert_eq!(row[6], (f(955.0), te));
+    // the 60-min labels close after the horizon: censored
+    for k in [2, 3, 7] {
+        assert!(row[k].0.is_nan() && row[k].1 == NO_CLOSE, "{k}");
+    }
+    // (t, t_{d+1}]: only the 1050 print
+    assert_eq!(row[4], (f(1050.0), tn));
+    assert_eq!(row[5], (-f(1050.0), tn));
+    // no trade before the next decision: 0 and flagged
+    let (row, fl) = labels_at(&m, at(41.0), Some(at(50.0)), ML_SG, te + 10 * NS_S);
+    assert_eq!(fl & mlabel::F_ND_EMPTY, mlabel::F_ND_EMPTY);
+    assert_eq!((row[4].0, row[5].0), (0.0, 0.0));
+    // the last decision has no next one: censored
+    let (row, _) = labels_at(&m, t, None, ML_SG, te + 10 * NS_S);
+    assert!(row[4].0.is_nan() && row[4].1 == NO_CLOSE);
+}
+
+/// Trade-by-trade reference of `labels_at` (no sparse tables, no skipping).
+fn naive_labels(m: &Market, t: i64, tn: Option<i64>, sigma5: f32, hz: i64, p0: f64) -> Row {
+    let sg = (sigma5 as f64).max(super::label::R_FLOOR);
+    let mut out: Row = [(f32::NAN, NO_CLOSE); N_ML];
+    let win = |a: i64, b: i64| {
+        let (mut hi, mut lo, mut any) = (i64::MIN, i64::MAX, false);
+        for (&ts, &px) in m.tr_ts.iter().zip(&m.tr_px) {
+            if ts > a && ts <= b {
+                hi = hi.max(px);
+                lo = lo.min(px);
+                any = true;
+            }
+        }
+        if any {
+            (
+                ((hi as f64 / p0 - 1.0) / sg) as f32,
+                ((1.0 - lo as f64 / p0) / sg) as f32,
+            )
+        } else {
+            (0.0, 0.0)
+        }
+    };
+    for (u, d, r, h) in [(0, 1, 6, 5 * NS_MIN), (2, 3, 7, 60 * NS_MIN)] {
+        if t + h <= hz {
+            let (uu, dd) = win(t, t + h);
+            out[u] = (uu, t + h);
+            out[d] = (dd, t + h);
+            if let Some(i) = m.tr_ts.iter().rposition(|&x| x <= t + h) {
+                out[r] = (((m.tr_px[i] as f64 / p0 - 1.0) / sg) as f32, t + h);
+            }
+        }
+    }
+    if let Some(tn) = tn.filter(|&x| x <= hz) {
+        let (uu, dd) = win(t, tn);
+        out[4] = (uu, tn);
+        out[5] = (dd, tn);
+    }
+    for (idx, k) in [(8usize, 1.0f64), (9, 2.0), (10, 4.0)] {
+        let dist = k * sg * p0;
+        let (mut dir, mut ext) = (0i8, p0);
+        for (&ts, &px) in m.tr_ts.iter().zip(&m.tr_px) {
+            if ts <= t || ts > hz {
+                continue;
+            }
+            let p = px as f64;
+            let done = match dir {
+                0 => {
+                    if p >= p0 + dist {
+                        dir = 1;
+                        ext = p;
+                    } else if p <= p0 - dist {
+                        dir = -1;
+                        ext = p;
+                    }
+                    false
+                }
+                1 => {
+                    if p > ext {
+                        ext = p;
+                        false
+                    } else {
+                        p <= ext - dist
+                    }
+                }
+                _ => {
+                    if p < ext {
+                        ext = p;
+                        false
+                    } else {
+                        p >= ext + dist
+                    }
+                }
+            };
+            if done {
+                out[idx] = (((ext / p0 - 1.0) / sg) as f32, ts);
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Random trades: dense bursts, gaps of tens of seconds, a random walk in ticks.
+fn ml_random_trades(seed: u64, n: usize) -> Vec<(i64, i64)> {
+    let mut r = Rng(seed);
+    let (mut ts, mut px) = (ML_T0, 1000i64);
+    let mut v = Vec::with_capacity(n);
+    for _ in 0..n {
+        let g = match r.below(10) {
+            0 => r.below(90_000_000_000),
+            1..=3 => r.below(2_500_000_000),
+            _ => r.below(40_000_000),
+        };
+        ts += g as i64 + 1;
+        px += r.below(9) as i64 - 4;
+        v.push((ts, px));
+    }
+    v
+}
+
+#[test]
+fn mlabel_matches_the_trade_by_trade_reference() {
+    let mut compared = 0;
+    for seed in 0..6u64 {
+        let tr = ml_random_trades(100 + seed, 6_000);
+        let last = tr.last().expect("trades").0;
+        let book = seed % 2 == 0; // odd seeds: unverified book → p0 = last trade before t
+        let m = ml_market(&tr, book);
+        let mut r = Rng(7 + seed);
+        for _ in 0..60 {
+            let t = ML_T0 + (r.unif() * (last - ML_T0) as f64) as i64;
+            let tn = (r.below(4) != 0).then(|| t + r.below(70_000_000_000) as i64 + 1);
+            let sg = [0.0f32, 0.001, 0.004, 0.015625, 0.03][r.below(5)];
+            let hz = if r.below(3) == 0 {
+                t + 20 * NS_MIN
+            } else {
+                last
+            };
+            let hz = hz.min(last);
+            let (row, fl) = labels_at(&m, t, tn, sg, hz);
+            let p0 = if book {
+                1000.0 * STEP as f64
+            } else {
+                m.px_before(t) as f64
+            };
+            if p0 <= 0.0 {
+                assert_eq!(fl & mlabel::F_NO_PRICE, mlabel::F_NO_PRICE);
+                continue;
+            }
+            let want = naive_labels(&m, t, tn, sg, hz, p0);
+            for k in 0..N_ML {
+                assert_eq!(row[k].1, want[k].1, "seed {seed} label {k} close at t {t}");
+                assert!(
+                    row[k].0 == want[k].0 || (row[k].0.is_nan() && want[k].0.is_nan()),
+                    "seed {seed} label {k}: {} vs {}",
+                    row[k].0,
+                    want[k].0
+                );
+                compared += (row[k].1 != NO_CLOSE) as usize;
+            }
+        }
+    }
+    assert!(compared > 1_500, "{compared}");
+}
+
+#[test]
+fn mlabel_range_extremes_match_a_scan() {
+    let tr = ml_random_trades(3, 5_000);
+    let m = ml_market(&tr, false);
+    let mut r = Rng(11);
+    for _ in 0..400 {
+        let i = r.below(tr.len());
+        let j = i + r.below(tr.len() - i + 1);
+        let (hi, lo) = mlabel::range_hi_lo(&m, i, j);
+        let (mut h, mut l) = (i64::MIN, i64::MAX);
+        for k in i..j {
+            h = h.max(m.tr_px[k]);
+            l = l.min(m.tr_px[k]);
+        }
+        assert_eq!((hi, lo), (h, l), "range {i}..{j}");
+    }
+}
+
+#[test]
+fn mlabel_close_after_the_horizon_is_censored_and_unusable() {
+    let tr = ml_random_trades(5, 3_000);
+    let m = ml_market(&tr, true);
+    let t = at(100.0);
+    // horizon 4 min after t: the 5-min labels close after it
+    let (row, _) = labels_at(&m, t, None, ML_SG, t + 4 * NS_MIN);
+    for k in [0, 1, 6] {
+        assert!(row[k].0.is_nan() && row[k].1 == NO_CLOSE, "{k}");
+        assert!(!usable(row[k].1, i64::MAX));
+    }
+    // with a long horizon the label is there, and usable only strictly after its close
+    let (row, _) = labels_at(&m, t, None, ML_SG, t + 400 * NS_MIN);
+    assert_eq!(row[0].1, t + 5 * NS_MIN);
+    assert!(row[0].0.is_finite());
+    assert!(!usable(row[0].1, t + 5 * NS_MIN));
+    assert!(usable(row[0].1, t + 5 * NS_MIN + 1));
+    // a swing closes at its reversal print, after t
+    for k in [8, 9, 10] {
+        assert!(row[k].1 > t);
+    }
+}
+
+#[test]
+fn mlabel_noise_after_the_close_does_not_change_the_label() {
+    let tr = ml_random_trades(9, 5_000);
+    let last = tr.last().expect("trades").0;
+    let m = ml_market(&tr, true);
+    let mut r = Rng(13);
+    let mut checked = 0;
+    for _ in 0..40 {
+        let t = ML_T0 + (r.unif() * (last - ML_T0) as f64 * 0.8) as i64;
+        let tn = Some(t + 30 * NS_S);
+        let (row, _) = labels_at(&m, t, tn, ML_SG, last);
+        for k in 0..N_ML {
+            let c = row[k].1;
+            if c == NO_CLOSE {
+                continue;
+            }
+            // every trade strictly after the close replaced by noise
+            let noisy: Vec<(i64, i64)> = tr
+                .iter()
+                .map(|&(ts, px)| {
+                    if ts > c {
+                        (ts, 400 + (ts / 997) % 1200)
+                    } else {
+                        (ts, px)
+                    }
+                })
+                .collect();
+            let m2 = ml_market(&noisy, true);
+            let (row2, _) = labels_at(&m2, t, tn, ML_SG, last);
+            assert_eq!(row2[k].1, c, "label {k}");
+            assert_eq!(row2[k].0.to_bits(), row[k].0.to_bits(), "label {k} t {t}");
+            checked += 1;
+        }
+    }
+    assert!(checked > 150, "{checked}");
+}
+
+#[test]
+fn mlabel_file_layout() {
+    let o = mlabel::MLabels {
+        n: 3,
+        val: (0..N_ML).map(|k| vec![k as f32, f32::NAN, 2.0]).collect(),
+        close: (0..N_ML).map(|k| vec![k as i64, i64::MAX, 5]).collect(),
+        flags: vec![0, 1, 2],
+    };
+    let dir = tmp_dir("mlb");
+    let p = dir.join("mlabels.bin");
+    super::io::write_mlabels(&p, &o).expect("write");
+    let b = std::fs::read(&p).expect("read");
+    assert_eq!(&b[..4], b"MLB1");
+    assert_eq!(u64::from_le_bytes(b[8..16].try_into().expect("8")), 3);
+    assert_eq!(
+        u64::from_le_bytes(b[16..24].try_into().expect("8")),
+        N_ML as u64
+    );
+    assert_eq!(b.len(), 24 + 8 * N_ML * 3 + 4 * N_ML * 3 + 3);
+    // label 2, decision 1: close i64::MAX at 24 + 8·(2·3 + 1); value NaN at 24 + 8·N_ML·3 + 4·(2·3 + 1)
+    let c = 24 + 8 * 7;
+    assert_eq!(
+        i64::from_le_bytes(b[c..c + 8].try_into().expect("8")),
+        i64::MAX
+    );
+    let v = 24 + 8 * N_ML * 3 + 4 * 7;
+    assert!(f32::from_le_bytes(b[v..v + 4].try_into().expect("4")).is_nan());
 }
