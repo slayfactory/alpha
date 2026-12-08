@@ -373,3 +373,11 @@ Critic on amendment 10 draft: PASS with 1 fix — lock after it.
 (b) f38 / f39 in σ5 units, f40 / f41 capped 1,440: PASS.
 (c) coverage read over all quantiles (0.10 / 0.50 / 0.90 ± 0.05), ≥ 15 of 19: PASS.
 (d) srv only, Sofia off: PASS.
+
+## Calibration gate FAIL ruling (08.12)
+
+Critic ruling on the PS-1259 calibration FAIL (no $ read; F7 intact):
+Diagnosis: with γ = 1 and deaths rare inside 32 steps, Q is defined only up to an additive constant (Q + c satisfies the same Bellman equation; only the rare death terminal pins it). Any optimism left after Double-DQN / BDQ is carried into that free constant at each round → Q drifts upward (+0.47 / round), realised return stays ≈ 0. Syncing the target less often (a, d) only slows the drift; clipping to the realised range (e) is a data patch; γ < 1 (c) contracts only with a short half-life, which is a preset horizon and changes the owner's objective; Monte-Carlo to life / W end (b) is not learnable forward (the return is realised only at death / W end).
+FIX = average-reward (relative value) learning — RVI Q-learning, n-step: y = Σ_{k<n} r_k − n·f + Q_tgt(s_n) (death: terminal, its loss in r, no bootstrap), with f = the mean over a reference set of states (4,096 states sampled from transitions closed < T at the round start; resampled each round) of the target net's greedy BDQ value per step — f converges to the average reward per decision point and removes the free constant. Same objective: maximising the average $ per decision point = maximising the session expectancy over the long horizon; no horizon preset, no discount. Everything else as locked (BDQ per-dimension targets, exploring starts, n ≤ 32, rounds, seeds).
+New gate (same 25k slice, calibration only, no $): (1) n-step consistency — predicted Q(s, a) − V_tgt(s_n) + n·f vs realised Σ r over the same n steps: |bias| ≤ 0.25 × sd over the last half of the rounds; (2) no drift — the range of mean Q over the last half of the rounds ≤ 1 × sd(realised n-step return); (3) f vs the realised mean reward per decision point of the greedy steps in the round: within 2 × its standard error. Pass → RL v1 full run. Fail → numbers to me, no further change by $.
+Record as amendment 11 (prereg) before the rerun, not a counted trial (selected by the pre-registered calibration sanity, no RL outcome read); same fix applies to RL v2 (PS-1261).
