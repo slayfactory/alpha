@@ -212,8 +212,8 @@ pub fn trunk(p: &[f32], x: &[f32], m: usize, w: &mut Work) {
 }
 
 /// The output layer re-expressed for chosen actions (BDQ). Q_d(s, a_d) = V + A_d(s, a_d) − mean_k A_d(s, k) equals
-/// h2 · (w_V + t_{d,a_d}) plus the bias term b_V + tb_{d,a_d}, where  holds w_{d,k} − mean_k w_{d,k} per advantage column
-/// (N_ADV × HID, one column per row of ) and  the same for the biases. The value of a chosen action then costs 128
+/// h2 · (w_V + t_{d,a_d}) plus the bias term b_V + tb_{d,a_d}, where t holds w_{d,k} − mean_k w_{d,k} per advantage column
+/// (N_ADV × HID, one column per row of t) and tb the same for the biases. The value of a chosen action then costs 128
 /// products per dimension instead of the whole 93-column head.
 pub struct HeadTab {
     pub t: Vec<f32>,
