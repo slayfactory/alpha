@@ -22,14 +22,32 @@ mod tests;
 
 // ───────────────────────────── protocol constants (PS-1258) ─────────────────────────────
 
-/// Account capital: 3 × the $500 margin of the protocol (isolated margin = notional / L must stay ≤ capital).
+/// Account capital (a constant: the critic may change the starting capital; isolated margin = notional / L must stay ≤ it).
 pub const CAPITAL_USD: f64 = 1500.0;
-/// OPEN (executor fills in): the exchange maximum leverage of FIGHTUSDT's first notional tier (Binance leverageBracket).
-pub const L_MAX: u32 = 20;
-/// OPEN (executor fills in): maintenance margin rate of that tier (liquidation on mark at an adverse move of 1/L − mm).
-pub const MM_RATE: f64 = 0.005;
-/// Exposure bound: capital × L_max (critic F1).
-pub const BOUND_USD: f64 = CAPITAL_USD * L_MAX as f64;
+/// Position limit (owner 08.12): the notional of exposure 1.0 and the largest position the policy can ask for.
+pub const BOUND_USD: f64 = 5000.0;
+/// Exchange brackets of FIGHTUSDT (Binance, 08.12): (notional up to $, max leverage, maintenance rate, cumulative amount $).
+pub const TIERS: [(f64, u32, f64, f64); 3] = [
+    (5_000.0, 20, 0.025, 0.0),
+    (10_000.0, 10, 0.05, 125.0),
+    (50_000.0, 5, 0.10, 625.0),
+];
+/// A position placed at a bracket's limit may exceed it by the slippage of its fill: tolerance of the bracket lookup.
+pub const TIER_TOL: f64 = 1.005;
+/// The largest leverage of the first bracket (normalisation of the leverage observation).
+pub const L_MAX: u32 = TIERS[0].1;
+
+/// (max leverage, maintenance rate, cumulative amount) of the bracket of a position notional.
+pub fn tier(notional: f64) -> (u32, f64, f64) {
+    for &(hi, l, mm, cum) in &TIERS {
+        if notional <= hi * TIER_TOL {
+            return (l, mm, cum);
+        }
+    }
+    let t = TIERS[TIERS.len() - 1];
+    (t.1, t.2, t.3)
+}
+
 /// Death: drawdown from the life's peak (marked equity) in $.
 pub const DEATH_USD: f64 = 300.0;
 /// Minimum order notional (exchange): a smaller change of exposure is no order.
@@ -39,7 +57,7 @@ pub const HOLD_USD: f64 = 1500.0;
 pub const RULE_CAP_USD: f64 = 4500.0;
 pub const RULE_LEV: u32 = 3;
 
-/// Leverage grid (each ≤ L_MAX).
+/// Leverage grid (each ≤ the first bracket's maximum).
 pub const LEV_GRID: [u32; 6] = [1, 2, 3, 5, 10, 20];
 pub const N_LEV: usize = LEV_GRID.len();
 const _: () = assert!(LEV_GRID[N_LEV - 1] <= L_MAX);

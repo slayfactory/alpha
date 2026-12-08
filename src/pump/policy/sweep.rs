@@ -4,9 +4,10 @@
 //! * evaluation: one greedy session from every decision point to W end. Sessions with the identical full state (`Sess::key`)
 //!   at a decision point are one class (exact: their futures are identical); the stretch bookkeeping (`Seg::then`) gives
 //!   every start its own result afterwards;
-//! * training: at every decision point K rollouts start from sessions sampled uniformly (keyed RNG) over the started sessions,
-//!   ε-greedy per action dimension, 32 steps or death; n-step targets cut at the first exploratory action (Watkins),
-//!   bootstrapped from the target net; a reservoir of 64 transitions per decision point;
+//! * training (amendment 9): at every decision point K rollouts start from sessions sampled uniformly (keyed RNG) over the
+//!   started sessions; ε = 0.2 per action dimension on the FIRST action only (exploring starts), then greedy to 32 steps or
+//!   death; full n-step returns to the end of the rollout, bootstrapped from the target net (BDQ: mean over the dimensions
+//!   of the per-dimension Double-DQN values); a reservoir of 64 transitions per decision point;
 //! * update rounds on the replay clock: ≥ 200 newly closed decision points AND ≥ 30 min of clock; transitions are usable
 //!   only when realised strictly before the round's decision time (asserted).
 
@@ -37,6 +38,8 @@ pub(crate) fn cpu() -> f64 {
 
 const NONE: u32 = u32::MAX;
 const TAG_START: u64 = 0x5354;
+/// Calibration probes per decision point (greedy sessions from evaluation states, after the first round).
+const N_PROBE: usize = 2;
 const TAG_EPS: u64 = 0x4550;
 const TAG_SEL: u64 = 0x5345;
 const TAG_TRAIN: u64 = 0x5452;
@@ -138,6 +141,84 @@ pub(crate) struct Roll {
     deaths: u32,
     pend: u32,
     serial: u64,
+    /// Calibration probe: a greedy session from an evaluation state (no exploration, no replay); its taken action's value is
+    /// compared with its realised return at the end.
+    probe: bool,
+    q_pred: f32,
+    m0: f64,
+    round: u32,
+}
+
+/// One round of the calibration: predicted value of the taken action vs the realised n-step return of the probes.
+#[derive(Debug, Clone, Default)]
+pub struct CalRow {
+    pub round: usize,
+    pub n: usize,
+    pub mean_q: f64,
+    pub mean_g: f64,
+    pub bias: f64,
+    pub sd_g: f64,
+}
+
+/// The calibration gate of amendment 9: |bias| ≤ 0.25 × sd(return) over the last half of the rounds (pooled) AND the mean Q does
+/// not rise monotonically across the rounds.
+#[derive(Debug, Clone, Default)]
+pub struct Gate {
+    pub rounds: usize,
+    pub last_half_n: usize,
+    pub bias: f64,
+    pub sd: f64,
+    pub ratio: f64,
+    pub strictly_rising: bool,
+    pub spearman: f64,
+    pub pass: bool,
+}
+
+pub fn calibration_gate(rows: &[CalRow]) -> Gate {
+    let mut g = Gate {
+        rounds: rows.len(),
+        ..Default::default()
+    };
+    if rows.len() < 2 {
+        return g;
+    }
+    let half = &rows[rows.len() / 2..];
+    let n: usize = half.iter().map(|r| r.n).sum();
+    let nf = n.max(1) as f64;
+    let mq: f64 = half.iter().map(|r| r.mean_q * r.n as f64).sum::<f64>() / nf;
+    let mg: f64 = half.iter().map(|r| r.mean_g * r.n as f64).sum::<f64>() / nf;
+    // pooled variance of the realised return: within-round variances plus the spread of the round means
+    let var: f64 = half
+        .iter()
+        .map(|r| (r.sd_g * r.sd_g + (r.mean_g - mg) * (r.mean_g - mg)) * r.n as f64)
+        .sum::<f64>()
+        / nf;
+    g.last_half_n = n;
+    g.bias = mq - mg;
+    g.sd = var.sqrt();
+    g.ratio = if g.sd > 0.0 {
+        g.bias.abs() / g.sd
+    } else {
+        f64::INFINITY
+    };
+    g.strictly_rising = rows.windows(2).all(|w| w[1].mean_q > w[0].mean_q);
+    // Spearman rank correlation of the mean Q with the round index
+    let m = rows.len();
+    let mut idx: Vec<usize> = (0..m).collect();
+    idx.sort_by(|&a, &b| rows[a].mean_q.total_cmp(&rows[b].mean_q));
+    let mut rank = vec![0f64; m];
+    for (k, &i) in idx.iter().enumerate() {
+        rank[i] = k as f64;
+    }
+    let mean = (m as f64 - 1.0) / 2.0;
+    let (mut sxy, mut sxx) = (0.0, 0.0);
+    for (i, r) in rank.iter().enumerate() {
+        sxy += (i as f64 - mean) * (r - mean);
+        sxx += (i as f64 - mean) * (i as f64 - mean);
+    }
+    g.spearman = sxy / sxx.max(1e-12);
+    g.pass = g.ratio <= 0.25 && !g.strictly_rising;
+    g
 }
 
 /// Buffers of one gradient step.
@@ -148,11 +229,11 @@ pub(crate) struct StepBufs {
     w_x: Work,
     u: Vec<f32>,
     c: Vec<f32>,
-    qv: Vec<f32>,
+    qd: Vec<[f32; N_DIM]>,
     qt: Vec<f32>,
     a_star: Vec<[u8; N_DIM]>,
     y: Vec<f32>,
-    dq: Vec<f32>,
+    dq: Vec<[f32; N_DIM]>,
     g: Vec<f32>,
     bw: Bw,
 }
@@ -166,10 +247,11 @@ pub(crate) struct Batch<'a> {
     pub term: &'a [bool],
 }
 
-/// One Double-DQN gradient step (Huber, Adam). The online net picks the arg-max action of the closing state (full heads), the
-/// target net values it (trunk + gather), the chosen actions of the batch are valued and differentiated in the gather form.
+/// One BDQ Double-DQN gradient step (amendment 9): per dimension d the online net picks a*_d = argmax Q_d(s', ·) at the closing
+/// state, the target net values it; y = n-step return + mean_d Q_d^target(s', a*_d); Huber per dimension on Q_d(s, a_d) vs y,
+/// averaged over the dimensions; Adam. The heads of the chosen actions are valued and differentiated in the gather form.
 /// `tm` accumulates CPU seconds: [online forward on x2, target trunk + gather, online trunk + gather, td, backward, adam].
-/// Returns (Σ huber, Σ q, Σ y, Σ |td|) of the batch.
+/// Returns (Σ huber, Σ mean_d Q_d, Σ y, Σ mean_d |td|) of the batch.
 pub(crate) fn train_step(
     net: &mut Net,
     target: &Net,
@@ -189,7 +271,7 @@ pub(crate) fn train_step(
     }
     let c1 = cpu();
     net::trunk(&target.p, b.x2, n, &mut s.w_tg);
-    tab_tg.gather(&s.a_star, n, &mut s.u, &mut s.c);
+    tab_tg.gather_mean(&s.a_star, n, &mut s.u, &mut s.c);
     s.qt.resize(n, 0.0);
     net::q_gather(&s.w_tg, &s.u, &s.c, n, &mut s.qt);
     s.y.resize(n, 0.0);
@@ -199,29 +281,33 @@ pub(crate) fn train_step(
     let c2 = cpu();
     let tab = HeadTab::new(&net.p);
     net::trunk(&net.p, b.x, n, &mut s.w_x);
-    tab.gather(b.acts, n, &mut s.u, &mut s.c);
-    s.qv.resize(n, 0.0);
-    net::q_gather(&s.w_x, &s.u, &s.c, n, &mut s.qv);
+    tab.q_dims(&s.w_x, b.acts, n, &mut s.qd);
     let c3 = cpu();
-    s.dq.resize(n, 0.0);
+    s.dq.resize(n, [0.0; N_DIM]);
     let (mut loss, mut sq, mut sy, mut satd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let dn = N_DIM as f32;
     for i in 0..n {
-        let td = s.qv[i] - s.y[i];
-        loss += if td.abs() <= 1.0 {
-            0.5 * (td * td) as f64
-        } else {
-            (td.abs() - 0.5) as f64
-        };
-        sq += s.qv[i] as f64;
+        let mut mq = 0f32;
+        for d in 0..N_DIM {
+            let td = s.qd[i][d] - s.y[i];
+            let hub = if td.abs() <= 1.0 {
+                0.5 * (td * td) as f64
+            } else {
+                (td.abs() - 0.5) as f64
+            };
+            loss += hub / dn as f64;
+            satd += td.abs() as f64 / dn as f64;
+            mq += s.qd[i][d] / dn;
+            s.dq[i][d] = td.clamp(-1.0, 1.0) / (dn * n as f32);
+        }
+        sq += mq as f64;
         sy += s.y[i] as f64;
-        satd += td.abs() as f64;
-        s.dq[i] = td.clamp(-1.0, 1.0) / n as f32;
     }
     s.g.clear();
     s.g.resize(N_PARAM, 0.0);
     let c4 = cpu();
     net::backward_gather(
-        &net.p, b.x, n, &s.w_x, &s.u, &s.dq, b.acts, &mut s.g, &mut s.bw,
+        &net.p, b.x, n, &s.w_x, &tab, &s.dq, b.acts, &mut s.g, &mut s.bw,
     );
     let c5 = cpu();
     adam.step(&mut net.p, &s.g, LR);
@@ -300,8 +386,8 @@ pub struct ArmOut {
     pub rounds: Vec<RoundStat>,
     /// usage[hour][dim][option] of the greedy evaluation sessions (members counted).
     pub usage: Vec<[Vec<u64>; N_DIM]>,
-    /// Calibration: per round (mean predicted max Q, mean realised 32-step return, n) on the stream states.
-    pub calib: Vec<(usize, f64, f64, usize)>,
+    /// Calibration per round (probes: greedy sessions from evaluation states).
+    pub calib: Vec<CalRow>,
     pub timing: Timing,
     pub final_net: Option<Vec<f32>>,
     /// The stream result from the merged chain (must equal the stream session's own result).
@@ -314,7 +400,7 @@ pub struct ArmOut {
 pub struct Arm<'a> {
     pub(crate) e: &'a Env<'a>,
     pub(crate) dec: &'a Decisions,
-    pub(crate) preds: &'a [f32],
+    pub(crate) r60: &'a [f32],
     pub(crate) mf: Vec<f32>,
     pub(crate) cfg: ArmCfg,
     pub(crate) n: usize,
@@ -329,8 +415,9 @@ pub struct Arm<'a> {
     pub(crate) slog: VecLog,
     pub(crate) hourly: Vec<(usize, f64, f64)>,
     pub(crate) m_strm: Vec<f64>,
-    pub(crate) v_strm: Vec<f32>,
-    pub(crate) death_strm: Vec<u32>,
+    pub(crate) cal: Vec<(u32, f32, f32)>,
+    pub(crate) qmean_u: Vec<f32>,
+    pub(crate) qmean: Vec<f32>,
     pub(crate) usage: Vec<[Vec<u64>; N_DIM]>,
     // policy
     pub(crate) net: Net,
@@ -369,7 +456,13 @@ fn key_hash(k: &[u64; KEY_LEN]) -> u64 {
 }
 
 impl<'a> Arm<'a> {
-    pub fn new(e: &'a Env<'a>, dec: &'a Decisions, preds: &'a [f32], cfg: ArmCfg) -> Self {
+    pub fn new(
+        e: &'a Env<'a>,
+        dec: &'a Decisions,
+        preds: &'a [f32],
+        r60: &'a [f32],
+        cfg: ArmCfg,
+    ) -> Self {
         let n = e.n();
         let mut rng = Rng(cfg.seed);
         let net = Net::new(&mut rng);
@@ -384,7 +477,7 @@ impl<'a> Arm<'a> {
         Arm {
             e,
             dec,
-            preds,
+            r60,
             mf,
             n,
             t_first: e.pts[0].t,
@@ -397,8 +490,9 @@ impl<'a> Arm<'a> {
             slog: VecLog::default(),
             hourly: Vec::new(),
             m_strm: vec![0.0; n],
-            v_strm: vec![f32::NAN; n],
-            death_strm: vec![0; n],
+            cal: Vec::new(),
+            qmean_u: Vec::new(),
+            qmean: Vec::new(),
             usage: (0..n_hours)
                 .map(|_| std::array::from_fn(|d| vec![0u64; DIMS[d]]))
                 .collect(),
@@ -569,7 +663,6 @@ impl<'a> Arm<'a> {
             r.s.checkpoint(e, d, &mut NoLog);
         }
         self.m_strm[d] = self.strm.marked(p.last_px);
-        self.death_strm[d] = self.strm.seg.deaths;
         let t2 = cpu();
         self.tm.s[0] += t2 - t1;
         self.merge(d);
@@ -587,7 +680,6 @@ impl<'a> Arm<'a> {
         let rows = nc + 1 + nr;
         let net_on = rl && (self.cfg.force_net || !self.rounds.is_empty());
         let mut acts_idx: Vec<[u8; N_DIM]> = Vec::new();
-        let mut v_stream = f32::NAN;
         if rl {
             self.xb.resize(rows * N_IN, 0.0);
             let mfp = &self.mf[d * N_MKT..(d + 1) * N_MKT];
@@ -640,7 +732,7 @@ impl<'a> Arm<'a> {
                     self.dd_map.push(u as u32);
                 }
                 self.greedy_u.clear();
-                let su = self.dd_map[nc] as usize;
+                self.qmean_u.clear();
                 let mut r0 = 0;
                 while r0 < nu {
                     let m = (nu - r0).min(CH);
@@ -653,23 +745,25 @@ impl<'a> Arm<'a> {
                     );
                     for i in 0..m {
                         let o = &self.work.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
-                        self.greedy_u.push(net::greedy(o));
-                        if r0 + i == su {
-                            v_stream = net::q_max(o);
-                        }
+                        let a = net::greedy(o);
+                        self.greedy_u.push(a);
+                        self.qmean_u.push(net::q_mean_row(o, &a));
                     }
                     r0 += m;
                 }
+                self.qmean.clear();
                 for r in 0..rows {
-                    let g = self.greedy_u[self.dd_map[r] as usize];
-                    self.greedy.push(g);
+                    let u = self.dd_map[r] as usize;
+                    self.greedy.push(self.greedy_u[u]);
+                    self.qmean.push(self.qmean_u[u]);
                 }
                 self.tm.rows += rows as u64;
                 self.tm.uniq_rows += nu as u64;
             } else {
                 self.greedy.resize(rows, FLAT_ACT);
+                self.qmean.clear();
+                self.qmean.resize(rows, 0.0);
             }
-            self.v_strm[d] = v_stream;
             acts_idx = self.greedy.clone();
             self.tm.s[4] += cpu() - t5;
         }
@@ -683,12 +777,16 @@ impl<'a> Arm<'a> {
                 acts.push(decode(a));
             }
         } else {
-            let pr = &self.preds[d * N_PRED..(d + 1) * N_PRED];
+            let r60 = if self.r60.is_empty() {
+                f32::NAN
+            } else {
+                self.r60[d]
+            };
             let a = rule_action(
                 self.cfg.rule.expect("rule"),
                 d,
                 self.dec.feat[d * NF + 3],
-                pr,
+                r60,
                 p.sig,
                 hour,
                 self.cfg.marg.as_deref(),
@@ -745,7 +843,7 @@ impl<'a> Arm<'a> {
         n
     }
 
-    /// Rewards of the rollouts, their closing (death, length), the spawn of this point's K rollouts.
+    /// Rewards of the rollouts, their closing (death, length), the spawn of this point's K rollouts and calibration probes.
     fn rollout_book(&mut self, d: usize) {
         let e = self.e;
         let p = e.pts[d];
@@ -762,21 +860,32 @@ impl<'a> Arm<'a> {
                 h = self.slots[h as usize].next;
             }
             let died = r.s.seg.deaths > r.deaths;
-            if died {
+            let ended = r.steps as usize >= ROLL_LEN;
+            if r.probe {
+                if died || ended {
+                    let realised = ((m_now - r.m0) / 100.0) as f32;
+                    self.cal.push((r.round, r.q_pred, realised));
+                    self.rolls.swap_remove(i);
+                    continue;
+                }
+            } else if died {
                 self.n_done += Self::finalize(&mut self.slots, r.pend, d as u32, None);
                 self.rolls.swap_remove(i);
-            } else if r.steps as usize >= ROLL_LEN {
+                continue;
+            } else if ended {
                 r.s.own_feat(e, d, &mut own);
                 self.n_done += Self::finalize(&mut self.slots, r.pend, d as u32, Some(&own));
                 self.rolls.swap_remove(i);
-            } else {
-                r.m_prev = m_now;
-                i += 1;
+                continue;
             }
+            r.m_prev = m_now;
+            i += 1;
         }
-        // spawn K rollouts from uniformly drawn started sessions (the draw is over the starts, so merged and unmerged
-        // evaluation give the same rollouts)
-        for k in 0..K_ROLL {
+        // spawn K rollouts (+ probes after the first round) from uniformly drawn started sessions (the draw is over the
+        // starts, so merged and unmerged evaluation give the same rollouts)
+        let n_probe = if self.rounds.is_empty() { 0 } else { N_PROBE };
+        for k in 0..K_ROLL + n_probe {
+            let probe = k >= K_ROLL;
             let u = keyed_unif(self.cfg.seed, d as u64, TAG_START ^ (k as u64) << 16);
             let st = ((u * (d + 1) as f64) as usize).min(d) as u32;
             let root = self.find(st);
@@ -793,23 +902,33 @@ impl<'a> Arm<'a> {
                 deaths: 0,
                 pend: NONE,
                 serial: self.serial,
+                probe,
+                q_pred: 0.0,
+                m0,
+                round: self.rounds.len() as u32,
             });
         }
     }
 
-    /// ε-greedy actions of the rollouts at d, the reservoir selection, the slots, phase B and the action.
+    /// Exploring starts: ε per dimension on the FIRST action of a rollout only, greedy afterwards (the policy of this clock
+    /// time); the reservoir selection among the transitions of the point, the slots, phase B and the action. Probes act greedily
+    /// and are not stored.
     fn roll_act(&mut self, d: usize, nc: usize, greedy: &[[u8; N_DIM]]) {
         let e = self.e;
         let nr = self.rolls.len();
-        self.p_gen[d] = nr as u32;
         self.p_off[d] = self.slots.len() as u32;
-        // keyed partial Fisher–Yates: RESERVOIR of the nr transitions of this point
-        let mut idx: Vec<u32> = (0..nr as u32).collect();
-        let take = RESERVOIR.min(nr);
+        // keyed partial Fisher–Yates: RESERVOIR of the transitions (not the probes) of this point
+        let train: Vec<u32> = (0..nr as u32)
+            .filter(|&i| !self.rolls[i as usize].probe)
+            .collect();
+        let nt = train.len();
+        self.p_gen[d] = nt as u32;
+        let mut idx = train;
+        let take = RESERVOIR.min(nt);
         let mut sel = vec![false; nr];
         for j in 0..take {
             let u = keyed_unif(self.cfg.seed, d as u64, TAG_SEL ^ (j as u64) << 16);
-            let pick = j + ((u * (nr - j) as f64) as usize).min(nr - j - 1);
+            let pick = j + ((u * (nt - j) as f64) as usize).min(nt - j - 1);
             idx.swap(j, pick);
             sel[idx[j] as usize] = true;
         }
@@ -818,23 +937,23 @@ impl<'a> Arm<'a> {
             let row = nc + 1 + i;
             let mut a = greedy[row];
             let ser = self.rolls[i].serial;
-            let mut explore = false;
-            for dim in 0..N_DIM {
-                let key = self.cfg.seed ^ ser.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-                if keyed_unif(key, d as u64, TAG_EPS ^ (dim as u64) << 16) < EPS_EXPLORE {
-                    let u = keyed_unif(key, d as u64, TAG_EPS ^ ((dim as u64) << 16) ^ 0xFFFF);
-                    a[dim] = ((u * DIMS[dim] as f64) as usize).min(DIMS[dim] - 1) as u8;
-                    explore = true;
+            if self.rolls[i].probe {
+                if self.rolls[i].steps == 0 {
+                    self.rolls[i].q_pred = self.qmean[row];
+                }
+            } else if self.rolls[i].steps == 0 {
+                for dim in 0..N_DIM {
+                    let key = self.cfg.seed ^ ser.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                    if keyed_unif(key, d as u64, TAG_EPS ^ (dim as u64) << 16) < EPS_EXPLORE {
+                        let u = keyed_unif(key, d as u64, TAG_EPS ^ ((dim as u64) << 16) ^ 0xFFFF);
+                        a[dim] = ((u * DIMS[dim] as f64) as usize).min(DIMS[dim] - 1) as u8;
+                    }
                 }
             }
             let own: [f32; N_OWN] = self.xb[row * N_IN + N_MKT..(row + 1) * N_IN]
                 .try_into()
                 .expect("own features");
             let r = &mut self.rolls[i];
-            if explore && r.pend != NONE {
-                self.n_done += Self::finalize(&mut self.slots, r.pend, d as u32, Some(&own));
-                r.pend = NONE;
-            }
             if sel[i] {
                 let id = self.slots.len() as u32;
                 self.slots.push(Slot {
@@ -1011,33 +1130,30 @@ impl<'a> Arm<'a> {
         let starts: Vec<Seg> = (0..self.n)
             .map(|d| total[self.start_node[d] as usize])
             .collect();
-        // calibration of the value head on the stream states: realised 32-step return per round
+        // calibration: per round (the policy version the probe was started under) the mean predicted value of the taken action
+        // and the mean / sd of the realised n-step return of the probes
+        let n_rounds = self.rounds.len();
+        let mut acc: Vec<(usize, f64, f64, f64, f64)> = vec![(0, 0.0, 0.0, 0.0, 0.0); n_rounds + 1];
+        for &(r, q, g) in &self.cal {
+            let a = &mut acc[(r as usize).min(n_rounds)];
+            a.0 += 1;
+            a.1 += q as f64;
+            a.2 += g as f64;
+            a.3 += (g as f64) * (g as f64);
+        }
         let mut calib = Vec::new();
-        if !self.rounds.is_empty() {
-            let mut bounds: Vec<usize> = self.rounds.iter().map(|r| r.d).collect();
-            bounds.push(self.n);
-            for r in 0..self.rounds.len() {
-                let (mut sp, mut sr, mut cnt) = (0.0f64, 0.0f64, 0usize);
-                for d in bounds[r]..bounds[r + 1] {
-                    let d2 = d + ROLL_LEN;
-                    if d2 >= self.n || !self.v_strm[d].is_finite() {
-                        continue;
-                    }
-                    // the realised return stops at the first death inside the horizon (terminal)
-                    let mut end = d2;
-                    for k in d + 1..=d2 {
-                        if self.death_strm[k] > self.death_strm[d] {
-                            end = k;
-                            break;
-                        }
-                    }
-                    sp += self.v_strm[d] as f64;
-                    sr += (self.m_strm[end] - self.m_strm[d]) / 100.0;
-                    cnt += 1;
-                }
-                if cnt > 0 {
-                    calib.push((r, sp / cnt as f64, sr / cnt as f64, cnt));
-                }
+        for (r, a) in acc.iter().enumerate().skip(1) {
+            if a.0 > 0 {
+                let n = a.0 as f64;
+                let (mq, mg) = (a.1 / n, a.2 / n);
+                calib.push(CalRow {
+                    round: r,
+                    n: a.0,
+                    mean_q: mq,
+                    mean_g: mg,
+                    bias: mq - mg,
+                    sd_g: (a.3 / n - mg * mg).max(0.0).sqrt(),
+                });
             }
         }
         let stream_seg = starts[0];
@@ -1099,13 +1215,14 @@ pub fn run_arm<'a>(
     e: &'a Env<'a>,
     dec: &'a Decisions,
     preds: &'a [f32],
+    r60: &'a [f32],
     cfg: ArmCfg,
     log_every: usize,
 ) -> ArmOut {
     let t0 = Instant::now();
     let c0 = cpu();
     let name = cfg.name.clone();
-    let mut arm = Arm::new(e, dec, preds, cfg);
+    let mut arm = Arm::new(e, dec, preds, r60, cfg);
     let n = arm.n;
     for d in 0..n {
         arm.step(d);

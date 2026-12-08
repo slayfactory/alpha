@@ -3,9 +3,7 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use super::{
-    Act, Exec, Ord2, DIMS, EXPO_GRID, FLAT_ACT, HOLD_USD, N_DIM, N_PRED, RULE_CAP_USD, RULE_LEV,
-};
+use super::{Act, Exec, Ord2, DIMS, EXPO_GRID, FLAT_ACT, HOLD_USD, N_DIM, RULE_CAP_USD, RULE_LEV};
 use crate::pump::label::FEE;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,13 +21,6 @@ pub enum Rule {
     /// Keyed random draws from the learned policy's per-hour marginals.
     Rnd(u64),
 }
-
-/// Columns of the market predictions (`mpreds.bin`, kb/task/TK-965/mlabels-sanity.md): U_5m, D_5m, U_60m, D_60m (each q 0.1 /
-/// 0.5 / 0.9), U_nd q50, U_nd q90, D_nd q50, D_nd q90, S_1, S_2, S_4. Only greedy-median reads them: the median 60-minute move
-/// = U_60m q50 − D_60m q50 (the market models have no R_h model).
-pub const COL_U60_Q50: usize = 7;
-pub const COL_D60_Q50: usize = 10;
-const _: () = assert!(COL_D60_Q50 < N_PRED);
 
 fn splitmix(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -85,13 +76,13 @@ impl Marginals {
     }
 }
 
-/// The action of `rule` at decision point d. `ret5` = the 5-minute return feature, `pred` = the 19 market predictions of the
-/// point, `sig` = σ5 (price fraction), `hour` = hour index of the point.
+/// The action of `rule` at decision point d. `ret5` = the 5-minute return feature, `r60` = the R_60m q0.5 prediction (σ5 units;
+/// amendment 9: its own model, used only by greedy-median), `sig` = σ5 (price fraction), `hour` = hour index of the point.
 pub fn rule_action(
     rule: Rule,
     d: usize,
     ret5: f32,
-    pred: &[f32],
+    r60: f32,
     sig: f64,
     hour: usize,
     marg: Option<&Marginals>,
@@ -117,11 +108,10 @@ pub fn rule_action(
             mk(if rule == Rule::Mom { s } else { -s } * RULE_CAP_USD)
         }
         Rule::GreedyMedian => {
-            let (u, dn) = (pred[COL_U60_Q50], pred[COL_D60_Q50]);
-            if !u.is_finite() || !dn.is_finite() {
+            if !r60.is_finite() {
                 return mk(0.0);
             }
-            let mv = (u - dn) as f64;
+            let mv = r60 as f64;
             let cost = 2.0 * FEE / sig;
             if mv.abs() > cost {
                 mk(mv.signum() * RULE_CAP_USD)

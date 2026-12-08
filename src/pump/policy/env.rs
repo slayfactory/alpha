@@ -14,7 +14,7 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
-use super::{Act, Exec, Ord2, CAPITAL_USD, DEATH_USD, MIN_ORDER_USD, MM_RATE, N_OWN};
+use super::{tier, Act, Exec, Ord2, CAPITAL_USD, DEATH_USD, MIN_ORDER_USD, N_OWN};
 use crate::pump::label::{FEE, FEE_MAKER, LAT_NS, R_FLOOR};
 use crate::pump::pass::{Decisions, Market, NO_LADDER, NS_S};
 
@@ -41,6 +41,7 @@ pub const KIND_NAMES: [&str; NK] = [
 const NO_PEND: i64 = i64::MIN;
 const PEND_STOP: u8 = 1;
 const PEND_DEATH: u8 = 2;
+const PEND_TAKE: u8 = 3;
 
 // ───────────────────────────── per-point precomputation ─────────────────────────────
 
@@ -97,6 +98,13 @@ pub fn ladder_at(m: &Market, q: i64) -> u32 {
     } else {
         m.b_lad[j - 1]
     }
+}
+
+/// Allowed leverage of a position of this notional: ≥ the minimum that keeps notional / L ≤ capital, ≤ the bracket's maximum.
+pub fn lev_bounds(notional: f64) -> (u32, u32) {
+    let hi = tier(notional).0;
+    let lo = ((notional / CAPITAL_USD) - 1e-9).ceil().max(1.0) as u32;
+    (lo.min(hi), hi)
 }
 
 /// Max high / min low over the seconds [a, b) from a sparse table (two overlapping blocks; a < b ≤ table length).
@@ -290,6 +298,7 @@ pub struct Seg {
     pub deaths: u32,
     pub liqs: u32,
     pub lev_raised: u32,
+    pub lev_capped: u32,
     pub first_death: i64,
     /// $ of market orders and of the part of them filled outside the ladder (prints).
     pub usd_mkt: f64,
@@ -310,6 +319,7 @@ impl Default for Seg {
             deaths: 0,
             liqs: 0,
             lev_raised: 0,
+            lev_capped: 0,
             first_death: i64::MAX,
             usd_mkt: 0.0,
             usd_out: 0.0,
@@ -339,6 +349,7 @@ impl Seg {
         r.deaths += q.deaths;
         r.liqs += q.liqs;
         r.lev_raised += q.lev_raised;
+        r.lev_capped += q.lev_capped;
         if self.first_death == i64::MAX {
             r.first_death = q.first_death;
         }
@@ -392,6 +403,8 @@ pub struct Tk {
     pub queue: f64,
     pub cum: f64,
     pub strict: bool,
+    /// Trailing take: activated (a print reached `px` in profit); `best` then trails the best price.
+    pub act: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -433,6 +446,18 @@ impl Sess {
             cb: (0, -1.0),
             cs: (0, -1.0),
             seg: Seg::default(),
+        }
+    }
+
+    /// Liquidation price on the mark (isolated margin, the bracket's maintenance rate and cumulative amount).
+    fn liq_px(&self) -> f64 {
+        let n0 = self.qty.abs() * self.vwap;
+        let (_, mm, cum) = tier(n0);
+        let l = self.lev as f64;
+        if self.qty > 0.0 {
+            self.vwap * (1.0 - 1.0 / l - cum / n0) / (1.0 - mm)
+        } else {
+            self.vwap * (1.0 + 1.0 / l + cum / n0) / (1.0 + mm)
         }
     }
 
@@ -479,7 +504,8 @@ impl Sess {
             k[15] = 1
                 | (t.trail as u64) << 1
                 | ((t.dir as i64 + 1) as u64) << 2
-                | (t.strict as u64) << 4;
+                | (t.strict as u64) << 4
+                | (t.act as u64) << 5;
             k[16] = b(t.px);
             k[17] = b(t.dist);
             k[18] = b(t.best);
@@ -592,12 +618,13 @@ impl Sess {
             self.take = Tk::default();
         }
         if q1 != 0.0 {
-            let need = ((q1.abs() * self.vwap / CAPITAL_USD) - 1e-9)
-                .ceil()
-                .max(1.0) as u32;
-            if self.lev < need {
-                self.lev = need;
+            let (lo, hi) = lev_bounds(q1.abs() * self.vwap);
+            if self.lev < lo {
+                self.lev = lo;
                 self.seg.lev_raised += 1;
+            } else if self.lev > hi {
+                self.lev = hi;
+                self.seg.lev_capped += 1;
             }
         }
         let u = self.open_pnl(px);
@@ -743,10 +770,11 @@ impl Sess {
 
     fn run_exit<L: Log>(&mut self, e: &Env, arrival: i64, kind: u8, log: &mut L) {
         match kind {
-            PEND_STOP => {
+            PEND_STOP | PEND_TAKE => {
                 let lad = ladder_at(e.m, arrival);
                 let dq = -self.qty;
-                let dead = self.market(e, arrival, lad, dq, K_STOP, log);
+                let fk = if kind == PEND_TAKE { K_TAKE } else { K_STOP };
+                let dead = self.market(e, arrival, lad, dq, fk, log);
                 if dead {
                     self.die(e, arrival, log);
                 }
@@ -817,25 +845,36 @@ impl Sess {
                 }
             }
             if self.take.on && self.take.dir == dir {
-                if dir > 0 {
-                    up = up.min(self.take.px);
-                } else {
-                    dn = dn.max(self.take.px);
-                }
-                if self.take.trail {
+                let k = &self.take;
+                if !k.trail {
+                    // fixed: a resting limit on the profit side
                     if dir > 0 {
-                        up = up.min(self.take.best + 0.5);
+                        up = up.min(k.px);
                     } else {
-                        dn = dn.max(self.take.best - 0.5);
+                        dn = dn.max(k.px);
                     }
+                } else if !k.act {
+                    // trailing, dormant: the activation level
+                    if dir > 0 {
+                        up = up.min(k.px);
+                    } else {
+                        dn = dn.max(k.px);
+                    }
+                } else if dir > 0 {
+                    // trailing, active: a new best, or the callback level
+                    up = up.min(k.best + 0.5);
+                    dn = dn.max(Self::trail_level(k));
+                } else {
+                    dn = dn.max(k.best - 0.5);
+                    up = up.min(Self::trail_level(k));
                 }
             }
-            let adv = 1.0 / self.lev as f64 - MM_RATE;
+            let liq = self.liq_px();
             let thr_death = self.vwap + (self.gap - DEATH_USD) / self.qty;
             if dir > 0 {
-                mdn = mdn.max(self.vwap * (1.0 - adv)).max(thr_death);
+                mdn = mdn.max(liq).max(thr_death);
             } else {
-                mup = mup.min(self.vwap * (1.0 + adv)).min(thr_death);
+                mup = mup.min(liq).min(thr_death);
             }
         }
         [up, dn, mup, mdn]
@@ -935,12 +974,8 @@ impl Sess {
             return;
         }
         let (ts, mk) = (e.m.mk_ts[j], e.m.mk_px[j] as f64);
-        let adv = 1.0 / self.lev as f64 - MM_RATE;
-        let liq = if self.qty > 0.0 {
-            mk <= self.vwap * (1.0 - adv)
-        } else {
-            mk >= self.vwap * (1.0 + adv)
-        };
+        let lq = self.liq_px();
+        let liq = if self.qty > 0.0 { mk <= lq } else { mk >= lq };
         if liq {
             self.pay_funding(e, fi, w.fi1, ts);
             let margin = self.qty.abs() * self.vwap / self.lev as f64;
@@ -1008,8 +1043,34 @@ impl Sess {
             return;
         }
         let dir: i8 = if self.qty > 0.0 { 1 } else { -1 };
-        // 2. the take (a resting limit on the profit side: sell above for a long)
-        if self.take.on && self.take.dir == dir {
+        // 2a. the trailing take: dormant until a print reaches the activation level in profit, then it trails the best price
+        // and closes the whole position by a reduce-only market order on a print at or through best ∓ callback
+        if self.take.on && self.take.trail && self.take.dir == dir {
+            let (act, lvl) = (self.take.act, Self::trail_level(&self.take));
+            if !act {
+                let reached = if dir > 0 {
+                    px >= self.take.px && px > self.vwap
+                } else {
+                    px <= self.take.px && px < self.vwap
+                };
+                if reached {
+                    self.take.act = true;
+                    self.take.best = px;
+                }
+            } else {
+                let hit = if dir > 0 { px <= lvl } else { px >= lvl };
+                if hit {
+                    self.pay_funding(e, fi, w.fi1, ts);
+                    self.exit(e, w, ts + LAT_NS, PEND_TAKE, log);
+                    return;
+                }
+                if (dir > 0 && px > self.take.best) || (dir < 0 && px < self.take.best) {
+                    self.take.best = px;
+                }
+            }
+        }
+        // 2. the fixed take (a resting limit on the profit side: sell above for a long)
+        if self.take.on && !self.take.trail && self.take.dir == dir {
             let sell = dir > 0;
             let k = &mut self.take;
             let through = if sell { px >= k.px } else { px <= k.px };
@@ -1056,21 +1117,11 @@ impl Sess {
                 }
             }
         }
-        if self.take.on && self.take.trail && self.take.dir == dir {
-            let k = &mut self.take;
-            if (dir > 0 && px > k.best) || (dir < 0 && px < k.best) {
-                k.best = px;
-                // the re-priced order joins the back of an empty queue (the book at an arbitrary time is not stored)
-                k.px = if dir > 0 {
-                    e.ceil(px * (1.0 + k.dist))
-                } else {
-                    e.floor(px * (1.0 - k.dist))
-                };
-                k.queue = 0.0;
-                k.cum = 0.0;
-                k.strict = false;
-            }
-        }
+    }
+
+    /// Callback level of an active trailing take: best price ∓ the callback, .
+    fn trail_level(k: &Tk) -> f64 {
+        k.best * (1.0 - k.dir as f64 * k.dist)
     }
 
     /// The drawdown rule fired at a fill at time ts: flat → new life at once, else the close is scheduled.
@@ -1151,12 +1202,13 @@ impl Sess {
         } else {
             delta / p.p0
         };
-        // leverage: the grid value, raised to the minimum that keeps notional / L ≤ capital
-        let need_usd = cur_usd.abs().max(a.target_usd.abs());
-        let need = ((need_usd / CAPITAL_USD) - 1e-9).ceil().max(1.0) as u32;
-        let lev = a.lev.max(need);
+        // leverage: the grid value, raised to the minimum that keeps notional / L ≤ capital and capped by the bracket's maximum
+        let (lo, hi) = lev_bounds(cur_usd.abs().max(a.target_usd.abs()));
+        let lev = a.lev.clamp(lo, hi);
         if lev > a.lev {
             self.seg.lev_raised += 1;
+        } else if lev < a.lev {
+            self.seg.lev_capped += 1;
         }
         self.lev = lev;
         match a.exec {
@@ -1247,10 +1299,16 @@ impl Sess {
                         px: tpx,
                         dist,
                         best: p.p0,
-                        // the take of a long is a sell: it queues on the ask side (and the other way round)
-                        queue: queue_at(m, p.lad_q, dir < 0, tpx, e.tick),
+                        // a fixed take of a long is a sell limit: it queues on the ask side (and the other way round); a
+                        // trailing take is a market exit after its activation at `px`: no queue
+                        queue: if trail {
+                            0.0
+                        } else {
+                            queue_at(m, p.lad_q, dir < 0, tpx, e.tick)
+                        },
                         cum: 0.0,
                         strict: false,
+                        act: false,
                     };
                 }
             }
