@@ -108,3 +108,7 @@ Addendum to item 3 (our code first): tk965_data.py:212 lets a trade with T == th
 ## Re-check of amendment 6 (PS-1256, `ada2d7f17`) — PASS
 
 PS-1256 PASS. Two notes, no new prereg needed if logged in §Deviations before labels: (a) §4 rule — apply the mean of orders ≤ $5k (our orders are ≤ $4,500), not the all-orders mean, which large sweeps dominate; (b) §3 — «the 22 % was the check artifact» stays «likely» until the re-run number is reported.
+
+## Refit speed (08.12)
+
+Decision: no hard cap. N=20k forgets the rise, against the owner's «учиться весь памп и не останавливаться». Faster without dropping data: keep every row of the last 20k closed labels; rows older than that are subsampled 1-in-4 (fixed seed 965, the same rows at every refit, e.g. a hash of the decision id) with sample_weight 4. Neighbouring labels overlap and are near-duplicates, so little information is lost. Fit ≈ 20k + (n−20k)/4 rows ≈ 1.8× faster at your 49k mean. Same rule for PLACEBO and RL replay sampling. Restart now (2/142 done) and log it in Deviations before any model output is read. If it is not < 3 h by measurement, keep full history.
