@@ -3,7 +3,7 @@
 Code: `src/pump/policy.rs` (constants: every grid, count, rate, bracket, the bound and the capital in one place) and
 `src/pump/policy/{env,gemm,net,sweep,rules,run}.rs`; tests `src/pump/policy/tests.rs` (24, green on srv; a separate file, not
 `src/pump/tests.rs`, so the helper branches do not both append to one file). CLI: `alpha pump rl2 …` (arms `rl`, `placebo`, `rules`,
-`rnd`) and `alpha pump rl2-bench` (kernel and gradient-step speed on random data). Binary on srv: `/data/tk965/alpha-rl2f`.
+`rnd`) and `alpha pump rl2-bench` (kernel and gradient-step speed on random data). Binary on srv: `/data/tk965/alpha-rl3` (amendment 11).
 
 ```
 alpha pump rl2 --stream /data/tk965/stream --w0 2026-11-28T22:00 --w1 2026-12-03T08:00 --step-e8 100 --levels 1370500 \
@@ -87,8 +87,31 @@ while the realised return stays ≈ 0. No tuning was done (F7); no P&L of the sl
 The amendment-9 rollouts live longer (greedy continuation instead of cut-at-exploration), so the steps per arm are the upper case of the earlier
 projection (≈ 45 k) and the projection moved from ≈ 61 to ≈ 80 min. The only lever left that does not touch the design is the host load.
 
+## Amendment 11 (PS-1262, RVI average-reward targets): implemented, calibration gate FAILED (08.12)
+
+Implemented as written: y = Σ_{k<n} r_k − n·f + mean_d Q_d^target(s_n, argmax Q_d^online) for a live transition, y = Σ r_k − n·f for a death
+(no bootstrap; n = the steps taken, the death loss is in r). `f` = **mean over 4,096 reference states of the target net's greedy BDQ value**,
+f = mean_s mean_d max_a Q_d^target(s, a) = mean_s [V + mean_d (max_k A_d − mean_k A_d)], no division (the coordinator's fallback reading of
+"value per step": the standard RVI reference value, a LEVEL of Q); the states are the observations of 4,096 transitions drawn (keyed RNG,
+same sampler as the batches) from those closed strictly before the round's decision time, resampled at every round start, f fixed within the
+round and stored (`rounds.csv`, column f). Gate probes: Q(s, a) − V_tgt(s_n) + n·f vs the realised Σ r over the same n steps (probes that ran
+across a round boundary are dropped; V_tgt(s_n) = 0 at death), per round and pooled over the last half. 27 tests green, clippy / fmt clean.
+
+Gate on the first 25,000 FIGHT points (seed 965, real predictions, 52 rounds, last half n = 27,116 probes): **(1) FAIL** |bias| / sd = 3,826
+(bias 3,283, sd of the realised return 0.858); **(2) FAIL** range of the per-round mean Q 68,223 vs sd 0.858 (ratio 79,510); **(3) FAIL** f = 108.8
+(step-weighted mean over the last half) vs the realised mean reward per decision point −0.0020, se 0.00017, z = 636,722 (0 of 26 rounds within 2 s.e.).
+No full run was launched. Per round (f, mean Q of the taken action, realised mean return of the probes):
+round 1: f +0.06, Q −1.9, return 0.00 · round 2: f −1.1, Q +20.8 · round 3: f +19.2, Q −97.2, return −0.12 · round 4: f −79.7, Q +59.0 ·
+round 5: f +39.8, Q −58.5 · round 6: f −46.8, Q +26.2 · round 8: f −32.3, Q +317 · round 13: f −370, Q +7,558 · round 16: f +4,551, Q +1,572 ·
+round 35: f +21,830, Q +815 · round 40: f −5,742, Q +1,250 · round 52: f +5,335, Q −44,600 (realised return within ±0.1 in every round).
+Cause (arithmetic, not tuning): with f a LEVEL of Q and the n-step target y = Σ r − n·f + Q(s_n), a uniform shift c of Q moves y by c − n·c =
+−(n − 1)·c, so the level iterates c → −(n − 1)·c: for the 32-step transitions of exploring starts the gain is ≈ −31 per round — the observed sign-
+alternating, growing f (−1.1, +19, −80, +40, …). RVI is shift-invariant only for 1-step targets (y = r − f(Q) + Q(s'), shift c → 0). Candidates for the
+critic (not applied): f as a per-step RATE with the level anchored separately, e.g. y = Σ r − n·ρ̂ + Q(s_n) − f_level with ρ̂ = Σ g / Σ n over the
+reference transitions (shift c → 0 for any n), or 1-step targets.
+
 ## OPEN
 
-- The calibration gate failed (above): numbers to the critic.
+- The amendment-11 calibration gate failed (above): numbers and the arithmetic to the critic; the full run is not launched.
 - Placeholders: none left (`L_MAX` is the first bracket's 20×). The starting capital is a constant (`CAPITAL_USD`) if the critic changes it.
 - EVAA / POWER transfer mode.
