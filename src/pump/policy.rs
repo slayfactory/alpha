@@ -93,6 +93,8 @@ pub const K_ROLL: usize = 64;
 pub const ROLL_LEN: usize = 32;
 pub const RESERVOIR: usize = 64;
 pub const BATCH: usize = 4096;
+/// Reference states of the RVI value f (amendment 11): sampled from the transitions closed before the round, per round.
+pub const REF_STATES: usize = 4096;
 pub const MIN_STEPS: usize = 100;
 pub const ROUND_POINTS: usize = 200;
 pub const ROUND_GAP_NS: i64 = 30 * 60 * 1_000_000_000;

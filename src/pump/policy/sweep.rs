@@ -18,7 +18,7 @@ use super::net::{self, Adam, Bw, HeadTab, Net, Work, N_PARAM};
 use super::rules::{keyed_unif, rule_action, Marginals, Rule};
 use super::{
     decode, Act, BATCH, DIMS, EPS_EXPLORE, FLAT_ACT, K_ROLL, LR, MIN_STEPS, N_DIM, N_IN, N_MKT,
-    N_OUT_PAD, N_OWN, N_PRED, RESERVOIR, ROLL_LEN, ROUND_GAP_NS, ROUND_POINTS,
+    N_OUT_PAD, N_OWN, N_PRED, REF_STATES, RESERVOIR, ROLL_LEN, ROUND_GAP_NS, ROUND_POINTS,
 };
 use crate::pump::pass::{Decisions, NF};
 use crate::pump::runs::Rng;
@@ -43,6 +43,7 @@ const N_PROBE: usize = 2;
 const TAG_EPS: u64 = 0x4550;
 const TAG_SEL: u64 = 0x5345;
 const TAG_TRAIN: u64 = 0x5452;
+const TAG_REF: u64 = 0x5246;
 
 // ───────────────────────────── inputs ─────────────────────────────
 
@@ -111,6 +112,8 @@ pub(crate) struct Slot {
     pub(crate) act: [u8; N_DIM],
     /// Σ rewards ($/100) from this step to the cut.
     pub(crate) g: f32,
+    /// Number of rewards in `g` (the steps of the n-step return).
+    pub(crate) n: u16,
     /// Decision point at which the target closed (bootstrap state / death) and the bootstrap own state.
     pub(crate) closed_d: u32,
     pub(crate) boot_own: [f32; N_OWN],
@@ -126,6 +129,7 @@ impl Slot {
             own: [0.0; N_OWN],
             act: FLAT_ACT,
             g: 0.1,
+            n: 1,
             closed_d: d,
             boot_own: [0.0; N_OWN],
             state: 1,
@@ -149,19 +153,43 @@ pub(crate) struct Roll {
     round: u32,
 }
 
-/// One round of the calibration: predicted value of the taken action vs the realised n-step return of the probes.
+/// One finished calibration probe: the value it was given at its start, the target net's greedy value at its end state (0 at
+/// death), the steps it took, its realised sum of rewards ($/100).
+#[derive(Debug, Clone, Copy)]
+pub struct CalRec {
+    pub round: u32,
+    pub q_pred: f32,
+    pub v_end: f32,
+    pub n: u32,
+    pub g: f32,
+}
+
+/// One round of the calibration (amendment 11): the probes (greedy sessions from evaluation states) that started and ended under
+/// the same policy version.
 #[derive(Debug, Clone, Default)]
 pub struct CalRow {
     pub round: usize,
+    /// Probes.
     pub n: usize,
+    /// Mean predicted Q of the taken action.
     pub mean_q: f64,
+    /// Mean of Q − V_tgt(s_n) + n·f (the n-step consistent prediction) and of the realised Σ r.
+    pub mean_adj: f64,
     pub mean_g: f64,
+    /// mean_adj − mean_g and the sd of the realised Σ r.
     pub bias: f64,
     pub sd_g: f64,
+    /// The reference value of the round, the realised mean reward per decision point of the probes' steps and its standard error.
+    pub f: f64,
+    pub rho: f64,
+    pub se_rho: f64,
+    /// Sums for the pooled ratio estimator: [N, Σn, Σg, Σg², Σg·n, Σn²].
+    pub sums: [f64; 6],
 }
 
-/// The calibration gate of amendment 9: |bias| ≤ 0.25 × sd(return) over the last half of the rounds (pooled) AND the mean Q does
-/// not rise monotonically across the rounds.
+/// The calibration gate of amendment 11 over the last half of the rounds: (1) |bias| ≤ 0.25 × sd of the realised n-step return;
+/// (2) range of the per-round mean Q ≤ 1 × that sd; (3) f within 2 standard errors of the realised mean reward per decision point
+/// (pooled over the last half; the per-round share within 2 s.e. is reported next to it).
 #[derive(Debug, Clone, Default)]
 pub struct Gate {
     pub rounds: usize,
@@ -169,8 +197,16 @@ pub struct Gate {
     pub bias: f64,
     pub sd: f64,
     pub ratio: f64,
-    pub strictly_rising: bool,
-    pub spearman: f64,
+    pub q_range: f64,
+    pub range_ratio: f64,
+    pub f_mean: f64,
+    pub rho: f64,
+    pub se: f64,
+    pub z: f64,
+    pub rounds_within_2se: usize,
+    pub pass1: bool,
+    pub pass2: bool,
+    pub pass3: bool,
     pub pass: bool,
 }
 
@@ -185,39 +221,61 @@ pub fn calibration_gate(rows: &[CalRow]) -> Gate {
     let half = &rows[rows.len() / 2..];
     let n: usize = half.iter().map(|r| r.n).sum();
     let nf = n.max(1) as f64;
-    let mq: f64 = half.iter().map(|r| r.mean_q * r.n as f64).sum::<f64>() / nf;
-    let mg: f64 = half.iter().map(|r| r.mean_g * r.n as f64).sum::<f64>() / nf;
+    let wmean =
+        |f: &dyn Fn(&CalRow) -> f64| half.iter().map(|r| f(r) * r.n as f64).sum::<f64>() / nf;
+    let mg = wmean(&|r| r.mean_g);
     // pooled variance of the realised return: within-round variances plus the spread of the round means
-    let var: f64 = half
+    let var = half
         .iter()
         .map(|r| (r.sd_g * r.sd_g + (r.mean_g - mg) * (r.mean_g - mg)) * r.n as f64)
         .sum::<f64>()
         / nf;
     g.last_half_n = n;
-    g.bias = mq - mg;
+    g.bias = wmean(&|r| r.bias);
     g.sd = var.sqrt();
     g.ratio = if g.sd > 0.0 {
         g.bias.abs() / g.sd
     } else {
         f64::INFINITY
     };
-    g.strictly_rising = rows.windows(2).all(|w| w[1].mean_q > w[0].mean_q);
-    // Spearman rank correlation of the mean Q with the round index
-    let m = rows.len();
-    let mut idx: Vec<usize> = (0..m).collect();
-    idx.sort_by(|&a, &b| rows[a].mean_q.total_cmp(&rows[b].mean_q));
-    let mut rank = vec![0f64; m];
-    for (k, &i) in idx.iter().enumerate() {
-        rank[i] = k as f64;
+    let (qmin, qmax) = half
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), r| {
+            (a.min(r.mean_q), b.max(r.mean_q))
+        });
+    g.q_range = qmax - qmin;
+    g.range_ratio = if g.sd > 0.0 {
+        g.q_range / g.sd
+    } else {
+        f64::INFINITY
+    };
+    // (3) the pooled ratio estimator of the mean reward per decision point against the step-weighted mean f
+    let mut t = [0f64; 6];
+    for r in half {
+        for k in 0..6 {
+            t[k] += r.sums[k];
+        }
     }
-    let mean = (m as f64 - 1.0) / 2.0;
-    let (mut sxy, mut sxx) = (0.0, 0.0);
-    for (i, r) in rank.iter().enumerate() {
-        sxy += (i as f64 - mean) * (r - mean);
-        sxx += (i as f64 - mean) * (i as f64 - mean);
-    }
-    g.spearman = sxy / sxx.max(1e-12);
-    g.pass = g.ratio <= 0.25 && !g.strictly_rising;
+    let (cnt, sn, sg, sg2, sgn, sn2) = (t[0], t[1], t[2], t[3], t[4], t[5]);
+    g.rho = if sn > 0.0 { sg / sn } else { 0.0 };
+    // Σ (g_i − ρ n_i)² = Σg² − 2ρ Σgn + ρ² Σn²
+    let e2 = (sg2 - 2.0 * g.rho * sgn + g.rho * g.rho * sn2).max(0.0);
+    g.se = if cnt > 1.0 && sn > 0.0 {
+        (e2 * cnt / (cnt - 1.0)).sqrt() / sn
+    } else {
+        f64::INFINITY
+    };
+    let wsteps: f64 = half.iter().map(|r| r.sums[1]).sum();
+    g.f_mean = half.iter().map(|r| r.f * r.sums[1]).sum::<f64>() / wsteps.max(1.0);
+    g.z = (g.f_mean - g.rho) / g.se;
+    g.rounds_within_2se = half
+        .iter()
+        .filter(|r| r.se_rho.is_finite() && (r.f - r.rho).abs() <= 2.0 * r.se_rho)
+        .count();
+    g.pass1 = g.ratio <= 0.25;
+    g.pass2 = g.range_ratio <= 1.0;
+    g.pass3 = g.z.abs() <= 2.0;
+    g.pass = g.pass1 && g.pass2 && g.pass3;
     g
 }
 
@@ -232,7 +290,7 @@ pub(crate) struct StepBufs {
     qd: Vec<[f32; N_DIM]>,
     qt: Vec<f32>,
     a_star: Vec<[u8; N_DIM]>,
-    y: Vec<f32>,
+    pub(crate) y: Vec<f32>,
     dq: Vec<[f32; N_DIM]>,
     g: Vec<f32>,
     bw: Bw,
@@ -244,11 +302,16 @@ pub(crate) struct Batch<'a> {
     pub x2: &'a [f32],
     pub acts: &'a [[u8; N_DIM]],
     pub gret: &'a [f32],
+    /// Steps of every n-step return (the number of rewards in `gret`).
+    pub nstep: &'a [f32],
     pub term: &'a [bool],
+    /// RVI reference value of the round: y = Σ r − n·f + (not terminal) mean_d Q_d^target(s_n).
+    pub f: f32,
 }
 
-/// One BDQ Double-DQN gradient step (amendment 9): per dimension d the online net picks a*_d = argmax Q_d(s', ·) at the closing
-/// state, the target net values it; y = n-step return + mean_d Q_d^target(s', a*_d); Huber per dimension on Q_d(s, a_d) vs y,
+/// One BDQ Double-DQN gradient step (amendments 9, 11): per dimension d the online net picks a*_d = argmax Q_d(s', ·) at the closing
+/// state, the target net values it; RVI target y = Σ_{k<n} r_k − n·f + mean_d Q_d^target(s', a*_d) (death: no bootstrap, − n·f for
+/// the steps taken); Huber per dimension on Q_d(s, a_d) vs y,
 /// averaged over the dimensions; Adam. The heads of the chosen actions are valued and differentiated in the gather form.
 /// `tm` accumulates CPU seconds: [online forward on x2, target trunk + gather, online trunk + gather, td, backward, adam].
 /// Returns (Σ huber, Σ mean_d Q_d, Σ y, Σ mean_d |td|) of the batch.
@@ -276,7 +339,7 @@ pub(crate) fn train_step(
     net::q_gather(&s.w_tg, &s.u, &s.c, n, &mut s.qt);
     s.y.resize(n, 0.0);
     for i in 0..n {
-        s.y[i] = b.gret[i] + if b.term[i] { 0.0 } else { s.qt[i] };
+        s.y[i] = b.gret[i] - b.nstep[i] * b.f + if b.term[i] { 0.0 } else { s.qt[i] };
     }
     let c2 = cpu();
     let tab = HeadTab::new(&net.p);
@@ -341,6 +404,8 @@ pub struct RoundStat {
     pub new_points: usize,
     pub generated: u64,
     pub steps: usize,
+    /// Reference value f of the round (RVI): mean greedy value of the target net on the reference states.
+    pub f: f64,
     pub loss: f64,
     pub mean_q: f64,
     pub mean_y: f64,
@@ -415,7 +480,9 @@ pub struct Arm<'a> {
     pub(crate) slog: VecLog,
     pub(crate) hourly: Vec<(usize, f64, f64)>,
     pub(crate) m_strm: Vec<f64>,
-    pub(crate) cal: Vec<(u32, f32, f32)>,
+    pub(crate) cal: Vec<CalRec>,
+    /// The reference value f of every round (the one its training used).
+    pub(crate) f_hist: Vec<f32>,
     pub(crate) qmean_u: Vec<f32>,
     pub(crate) qmean: Vec<f32>,
     pub(crate) usage: Vec<[Vec<u64>; N_DIM]>,
@@ -491,6 +558,7 @@ impl<'a> Arm<'a> {
             hourly: Vec::new(),
             m_strm: vec![0.0; n],
             cal: Vec::new(),
+            f_hist: Vec::new(),
             qmean_u: Vec::new(),
             qmean: Vec::new(),
             usage: (0..n_hours)
@@ -857,14 +925,39 @@ impl<'a> Arm<'a> {
             let mut h = r.pend;
             while h != NONE {
                 self.slots[h as usize].g += rew;
+                self.slots[h as usize].n += 1;
                 h = self.slots[h as usize].next;
             }
             let died = r.s.seg.deaths > r.deaths;
             let ended = r.steps as usize >= ROLL_LEN;
             if r.probe {
                 if died || ended {
-                    let realised = ((m_now - r.m0) / 100.0) as f32;
-                    self.cal.push((r.round, r.q_pred, realised));
+                    // the probe counts when no round ran meanwhile (the online net is then the target net it started under)
+                    if r.round as usize == self.rounds.len() {
+                        let realised = ((m_now - r.m0) / 100.0) as f32;
+                        let v_end = if died {
+                            0.0
+                        } else {
+                            let mut row = [0f32; N_IN];
+                            r.s.own_feat(e, d, &mut row[N_MKT..]);
+                            net::forward_shared(
+                                &self.net.p,
+                                &self.mf[d * N_MKT..(d + 1) * N_MKT],
+                                &row,
+                                1,
+                                &mut self.work,
+                            );
+                            let o = &self.work.o[..N_OUT_PAD];
+                            net::q_mean_row(o, &net::greedy(o))
+                        };
+                        self.cal.push(CalRec {
+                            round: r.round,
+                            q_pred: r.q_pred,
+                            v_end,
+                            n: r.steps,
+                            g: realised,
+                        });
+                    }
                     self.rolls.swap_remove(i);
                     continue;
                 }
@@ -960,6 +1053,7 @@ impl<'a> Arm<'a> {
                     own,
                     act: a,
                     g: 0.0,
+                    n: 0,
                     closed_d: NONE,
                     boot_own: [0.0; N_OWN],
                     state: 0,
@@ -1018,6 +1112,43 @@ impl<'a> Arm<'a> {
         }
     }
 
+    /// RVI reference value of a round (amendment 11): the mean, over REF_STATES states sampled (keyed RNG) from the transitions
+    /// closed strictly before this round, of the target net's greedy BDQ value (V + mean over the dimensions of
+    /// max_a A_d − mean A_d), i.e. f = mean_s mean_d max_a Q_d^target(s, a). A state is the observation of a closed transition
+    /// (the market inputs of its decision point and its own state). None when too few closed transitions exist.
+    pub(crate) fn reference_f(&self, d: usize, rng: &mut Rng) -> Option<f32> {
+        let limit = d.saturating_sub(1);
+        let mut x = vec![0f32; REF_STATES * N_IN];
+        let (mut cnt, mut tries) = (0usize, 0usize);
+        while cnt < REF_STATES {
+            tries += 1;
+            if tries > 200 * REF_STATES {
+                return None;
+            }
+            let pt = rng.below(limit.max(1));
+            let np = self.p_n[pt] as usize;
+            if np == 0 {
+                continue;
+            }
+            let sl = &self.slots[self.p_off[pt] as usize + rng.below(np)];
+            if sl.state == 0 || sl.closed_d as usize >= d {
+                continue;
+            }
+            x[cnt * N_IN..cnt * N_IN + N_MKT]
+                .copy_from_slice(&self.mf[pt * N_MKT..(pt + 1) * N_MKT]);
+            x[cnt * N_IN + N_MKT..(cnt + 1) * N_IN].copy_from_slice(&sl.own);
+            cnt += 1;
+        }
+        let mut w = Work::default();
+        net::forward(&self.target.p, &x, REF_STATES, &mut w);
+        let mut sum = 0f64;
+        for i in 0..REF_STATES {
+            let o = &w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
+            sum += net::q_mean_row(o, &net::greedy(o)) as f64;
+        }
+        Some((sum / REF_STATES as f64) as f32)
+    }
+
     /// One round: `max(MIN_STEPS, ⌈generated / BATCH⌉)` Double-DQN steps on batches drawn uniformly over the closed
     /// decision points, then uniformly inside the reservoir (only transitions realised strictly before t_d).
     pub(crate) fn train_round(&mut self, d: usize, new_pts: usize, gen: u64) -> Option<RoundStat> {
@@ -1031,8 +1162,12 @@ impl<'a> Arm<'a> {
         let mut x2 = vec![0f32; BATCH * N_IN];
         let mut acts = vec![[0u8; N_DIM]; BATCH];
         let mut gret = vec![0f32; BATCH];
+        let mut nstep = vec![0f32; BATCH];
         let mut term = vec![false; BATCH];
         let mut bufs = StepBufs::default();
+        let mut rng_ref =
+            Rng(self.cfg.seed ^ (self.rounds.len() as u64 + 1).wrapping_mul(0xC2B2_AE35) ^ TAG_REF);
+        let f = self.reference_f(d, &mut rng_ref)?;
         let tab_tg = HeadTab::new(&self.target.p);
         let t0 = cpu();
         let (mut loss, mut sq, mut sy, mut satd) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
@@ -1068,6 +1203,7 @@ impl<'a> Arm<'a> {
                 x2[cnt * N_IN + N_MKT..(cnt + 1) * N_IN].copy_from_slice(&sl.boot_own);
                 acts[cnt] = sl.act;
                 gret[cnt] = sl.g;
+                nstep[cnt] = sl.n as f32;
                 term[cnt] = sl.state == 2;
                 cnt += 1;
             }
@@ -1079,7 +1215,9 @@ impl<'a> Arm<'a> {
                 x2: &x2,
                 acts: &acts,
                 gret: &gret,
+                nstep: &nstep,
                 term: &term,
+                f,
             };
             let st = train_step(
                 &mut self.net,
@@ -1097,6 +1235,9 @@ impl<'a> Arm<'a> {
             done_steps += 1;
         }
         self.tm.grad_steps += done_steps as u64;
+        if done_steps > 0 {
+            self.f_hist.push(f);
+        }
         for k in 0..6 {
             self.tm.step_s[k] += tm[k];
         }
@@ -1130,31 +1271,52 @@ impl<'a> Arm<'a> {
         let starts: Vec<Seg> = (0..self.n)
             .map(|d| total[self.start_node[d] as usize])
             .collect();
-        // calibration: per round (the policy version the probe was started under) the mean predicted value of the taken action
-        // and the mean / sd of the realised n-step return of the probes
+        // calibration (amendment 11): per round (the policy version the probes ran under)
         let n_rounds = self.rounds.len();
-        let mut acc: Vec<(usize, f64, f64, f64, f64)> = vec![(0, 0.0, 0.0, 0.0, 0.0); n_rounds + 1];
-        for &(r, q, g) in &self.cal {
-            let a = &mut acc[(r as usize).min(n_rounds)];
-            a.0 += 1;
-            a.1 += q as f64;
-            a.2 += g as f64;
-            a.3 += (g as f64) * (g as f64);
+        let mut by_round: Vec<Vec<CalRec>> = vec![Vec::new(); n_rounds + 1];
+        for c in &self.cal {
+            by_round[(c.round as usize).min(n_rounds)].push(*c);
         }
         let mut calib = Vec::new();
-        for (r, a) in acc.iter().enumerate().skip(1) {
-            if a.0 > 0 {
-                let n = a.0 as f64;
-                let (mq, mg) = (a.1 / n, a.2 / n);
-                calib.push(CalRow {
-                    round: r,
-                    n: a.0,
-                    mean_q: mq,
-                    mean_g: mg,
-                    bias: mq - mg,
-                    sd_g: (a.3 / n - mg * mg).max(0.0).sqrt(),
-                });
+        for (r, recs) in by_round.iter().enumerate().skip(1) {
+            if recs.is_empty() {
+                continue;
             }
+            let f = f64::from(self.f_hist.get(r - 1).copied().unwrap_or(0.0));
+            let nn = recs.len() as f64;
+            let (mut sq, mut sadj, mut sg, mut sg2) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            let (mut sn, mut sgn, mut sn2) = (0.0f64, 0.0f64, 0.0f64);
+            for c in recs {
+                let (q, g, n) = (c.q_pred as f64, c.g as f64, c.n as f64);
+                sq += q;
+                sadj += q - c.v_end as f64 + n * f;
+                sg += g;
+                sg2 += g * g;
+                sn += n;
+                sgn += g * n;
+                sn2 += n * n;
+            }
+            let (mg, madj) = (sg / nn, sadj / nn);
+            let rho = sg / sn.max(1.0);
+            let e2 = (sg2 - 2.0 * rho * sgn + rho * rho * sn2).max(0.0);
+            let se_rho = if nn > 1.0 {
+                (e2 * nn / (nn - 1.0)).sqrt() / sn.max(1.0)
+            } else {
+                f64::INFINITY
+            };
+            calib.push(CalRow {
+                round: r,
+                n: recs.len(),
+                mean_q: sq / nn,
+                mean_adj: madj,
+                mean_g: mg,
+                bias: madj - mg,
+                sd_g: (sg2 / nn - mg * mg).max(0.0).sqrt(),
+                f,
+                rho,
+                se_rho,
+                sums: [nn, sn, sg, sg2, sgn, sn2],
+            });
         }
         let stream_seg = starts[0];
         ArmOut {
@@ -1202,6 +1364,7 @@ fn break_round(
         new_points: new_pts,
         generated: gen,
         steps,
+        f: f64::from(a.f_hist.last().copied().unwrap_or(0.0)),
         loss: loss / rows,
         mean_q: sq / rows,
         mean_y: sy / rows,

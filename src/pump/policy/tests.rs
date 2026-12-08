@@ -1173,3 +1173,128 @@ fn leverage_follows_the_exchange_brackets() {
     assert_eq!(lev_bounds(20_000.0), (5, 5));
     assert_eq!(BOUND_USD, 5_000.0);
 }
+
+#[test]
+fn rvi_target_subtracts_n_times_f_and_death_is_terminal() {
+    use super::sweep::{train_step, Batch, StepBufs};
+    let mut rng = Rng(31);
+    let mut net = Net::new(&mut rng);
+    let target = net.clone();
+    let tab = net::HeadTab::new(&target.p);
+    let mut adam = net::Adam::new();
+    let x = rand_vec(&mut rng, BATCH * N_IN);
+    let x2 = rand_vec(&mut rng, BATCH * N_IN);
+    let acts: Vec<[u8; N_DIM]> = (0..BATCH)
+        .map(|i| std::array::from_fn(|d| ((i * 3 + d) % DIMS[d]) as u8))
+        .collect();
+    let gret: Vec<f32> = (0..BATCH).map(|i| 0.05 * (i % 5) as f32).collect();
+    let nstep: Vec<f32> = (0..BATCH).map(|i| (1 + i % 9) as f32).collect();
+    let term: Vec<bool> = (0..BATCH).map(|i| i % 3 == 0).collect();
+    let f = 0.07f32;
+    let b = Batch {
+        x: &x,
+        x2: &x2,
+        acts: &acts,
+        gret: &gret,
+        nstep: &nstep,
+        term: &term,
+        f,
+    };
+    let mut bufs = StepBufs::default();
+    let mut tm = [0f64; 6];
+    // the online net is the target net before the step: the closing-state value is the mean over the dimensions of the greedy
+    // Q_d
+    let mut w = Work::default();
+    net::forward(&target.p, &x2, BATCH, &mut w);
+    train_step(&mut net, &target, &tab, &mut adam, &b, &mut bufs, &mut tm);
+    for i in 0..BATCH {
+        let o = &w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
+        let boot = if term[i] {
+            0.0
+        } else {
+            net::q_mean_row(o, &net::greedy(o))
+        };
+        let want = gret[i] - nstep[i] * f + boot;
+        assert!(
+            (bufs.y[i] - want).abs() < 1e-4,
+            "row {i}: y {} vs {want}",
+            bufs.y[i]
+        );
+    }
+}
+
+#[test]
+fn reference_f_is_the_mean_greedy_value_of_the_target_net() {
+    let (m, dec) = market_for_sweep();
+    let e = Env::new(&m, &dec, T0 + 1299 * NS_S, TICK);
+    let preds = synth(e.n(), 9);
+    let mut arm = Arm::new(&e, &dec, &preds, &[], cfg("ref", true));
+    let d = 150;
+    // one closed transition at point 5 only: every reference state is that state
+    arm.p_off[5] = 0;
+    arm.p_n[5] = 1;
+    let mut sl = super::sweep::Slot::test_complete(d as u32 - 1);
+    for (k, v) in sl.own.iter_mut().enumerate() {
+        *v = 0.1 * k as f32 - 0.3;
+    }
+    arm.slots.push(sl);
+    let mut rng = Rng(1);
+    let f = arm.reference_f(d, &mut rng).expect("reference value");
+    let mut x = vec![0f32; N_IN];
+    x[..N_MKT].copy_from_slice(&arm.mf[5 * N_MKT..6 * N_MKT]);
+    x[N_MKT..].copy_from_slice(&sl.own);
+    let mut w = Work::default();
+    net::forward(&arm.target.p, &x, 1, &mut w);
+    let o = &w.o[..N_OUT_PAD];
+    let want = net::q_mean_row(o, &net::greedy(o));
+    assert!((f - want).abs() < 1e-4, "{f} vs {want}");
+    // nothing closed before the round: no reference value
+    arm.slots[0].closed_d = d as u32;
+    assert!(arm.reference_f(d, &mut Rng(1)).is_none());
+}
+
+#[test]
+fn calibration_gate_separates_a_calibrated_learner_from_a_drifting_one() {
+    use super::sweep::{calibration_gate, CalRow};
+    let row = |round: usize, q: f64, adj: f64, g: f64, f: f64, rho: f64| {
+        let n = 1000.0;
+        // returns spread with sd 0.5 around g; steps 32 each
+        CalRow {
+            round,
+            n: 1000,
+            mean_q: q,
+            mean_adj: adj,
+            mean_g: g,
+            bias: adj - g,
+            sd_g: 0.5,
+            f,
+            rho,
+            se_rho: 0.002,
+            sums: [
+                n,
+                32.0 * n,
+                g * n,
+                (0.25 + g * g) * n,
+                g * 32.0 * n,
+                1024.0 * n,
+            ],
+        }
+    };
+    let ok: Vec<CalRow> = (1..=20)
+        .map(|r| row(r, 0.02 * (r % 3) as f64, 0.01, 0.0, 0.0001, 0.0001))
+        .collect();
+    let g = calibration_gate(&ok);
+    assert!(g.pass1 && g.pass2 && g.pass3 && g.pass, "{g:?}");
+    let drift: Vec<CalRow> = (1..=20)
+        .map(|r| row(r, 0.5 * r as f64, 0.01, 0.0, 0.0003, 0.0003))
+        .collect();
+    assert!(!calibration_gate(&drift).pass2);
+    let biased: Vec<CalRow> = (1..=20)
+        .map(|r| row(r, 0.0, 0.5, 0.0, 0.0003, 0.0003))
+        .collect();
+    assert!(!calibration_gate(&biased).pass1);
+    let off: Vec<CalRow> = (1..=20)
+        .map(|r| row(r, 0.0, 0.0, 0.0, 0.05, 0.0003))
+        .collect();
+    assert!(!calibration_gate(&off).pass3);
+}
