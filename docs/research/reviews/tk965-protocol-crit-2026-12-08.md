@@ -236,3 +236,16 @@ Allowed as a prereg amendment by the executor: RND draws = splitmix64(seed, deci
 ## Dense projection after the memo (08.12)
 
 The 5–10 min projection for ≈ 14 M sessions comes from smoke µs: not valid for FIGHT. `run_dense` (fast.rs) simulates each session's first life in full; only lives after a death share memo nodes. Cost ≈ Σ first-life work (90.8k distinct per variant) + distinct after-death nodes. On the 4 h smoke slice first lives are cut by the slice end; on FIGHT (118 h) they can be up to ×18 longer. FIGHT number = measured on 10k random FIGHT starts per variant once real preds exist; worst case (rare deaths) ≈ 2.1 h. `run_dense` has no eq_hourly: compose it or state its absence in the report.
+
+## Are the 142 templates relevant to the pump? (owner «ты уверен что эти 142 варианта релевантны?», 08.12)
+
+Measured (`tools/pump/tk965_swings.py`, FIGHT mark 1-min closes, W = 106 h): HOLD +822 % (peak +880 %, end −5.9 % from peak). 1 R (k_sl 1) = σ5: median 2.26 %, p90 4.61 %.
+
+| zigzag | legs | duration median / p90 (min) | size median / p90 | in-leg retrace median / p90 | retrace > 2 R | legs ≤ 60 min |
+|---|---|---|---|---|---|---|
+| 3 % | 400 | 8 / 33 | 6.1 / 14.2 % | 0.9 / 2.4 % | 5 / 400 | 387 |
+| 5 % | 191 | 19 / 66 | 10.5 / 22.0 % | 2.3 / 4.4 % | 11 / 191 | 163 |
+| 10 % | 67 | 36 / 221 | 16.9 / 31.8 % | 4.7 / 8.8 % | 19 / 67 | 40 |
+| 20 % | 13 | 238 / 727 | 37.9 / 130.6 % | 15.7 / 16.9 % | 12 / 13 | 2 |
+
+Verdict: the 142 are relevant for the 3–10 % swings (legs of 8–36 min; a ≤ 60-min hold covers the whole leg in the median), NOT for the pump's big swings: the 13 legs ≥ 20 % last 4–12 h and retrace 16–17 % inside the leg, so H ≤ 60 min exits them and a 1–2 R stop (2–9 %) is hit in 12 / 13; the label clip ±3 R also caps a 38 % leg at 3 R. Missing: long holds without a fixed take. Add (prereg amendment, before any B outcome): exits trailing / partial / timeout-only × entries full / split-2 / split-3 × k_sl {2, 4, 8} × H {4 h, 12 h, W end} = 81 templates × 2 sides = 162 extra models; label clip ±10 R for them. Extra models only — the running 142 are untouched (independent per-template fits on the same features); labels for the new templates from the pass; candidates: 128 more frames drawn with seed 966 from the new templates' frame space, added to B's pool (one procedure, 256 candidates). Known limits stated in advance: a 12 h label closes 12 h later (first fit and eligibility late, ≈ 9 independent outcomes per 12 h template on W); an 8 R stop (median ≈ 18 %, $270 on a $1,500 unit) is close to the $300 death.
