@@ -525,11 +525,11 @@ mod gbm_tests {
         let gain_of = |f: usize, thr: u8, dl: bool| -> Option<f64> {
             let nanb = bn.maps[f].nan_bin;
             let (mut lg, mut lc) = (0.0, 0.0);
-            for q in 0..m {
+            for (q, &gq) in g.iter().enumerate() {
                 let b = mx.rows[q * STRIDE + f];
                 let left = if Some(b) == nanb { dl } else { b <= thr };
                 if left {
-                    lg += g[q];
+                    lg += gq;
                     lc += 1.0;
                 }
             }
@@ -551,7 +551,10 @@ mod gbm_tests {
             }
         }
         let got = gain_of(nd.feat as usize, nd.thr, nd.dl).expect("legal split");
-        assert!((got - best).abs() < 1e-6 * best.abs(), "gain {got} vs brute {best}");
+        assert!(
+            (got - best).abs() < 1e-6 * best.abs(),
+            "gain {got} vs brute {best}"
+        );
         assert_eq!(nd.feat, 0, "the strong signal is feature 0");
     }
 
@@ -570,7 +573,9 @@ mod gbm_tests {
         let mean = y.iter().map(|&v| v as f64).sum::<f64>() / m as f64;
         let var: f64 = y.iter().map(|&v| (v as f64 - mean).powi(2)).sum::<f64>() / m as f64;
         let mse: f64 = (0..m)
-            .map(|q| (model.predict(&mx.rows[q * STRIDE..q * STRIDE + STRIDE]) - y[q] as f64).powi(2))
+            .map(|q| {
+                (model.predict(&mx.rows[q * STRIDE..q * STRIDE + STRIDE]) - y[q] as f64).powi(2)
+            })
             .sum::<f64>()
             / m as f64;
         assert!(mse < 0.2 * var, "mse {mse} var {var}");
@@ -579,7 +584,9 @@ mod gbm_tests {
     #[test]
     fn schedule_cadence() {
         let close: Vec<i64> = (0..2000).map(|i| i as i64 * 1_000_000_000).collect();
-        let dec: Vec<i64> = (0..2000).map(|i| i as i64 * 1_000_000_000 - 500_000_000).collect();
+        let dec: Vec<i64> = (0..2000)
+            .map(|i| i as i64 * 1_000_000_000 - 500_000_000)
+            .collect();
         let s = schedule(&close, &dec);
         assert_eq!(s[0].t, close[K0 - 1] + 1);
         assert_eq!(s[0].m, K0);
@@ -615,7 +622,12 @@ mod gbm_tests {
             .collect();
         let mk = |x: Vec<f32>, net: Vec<f32>| {
             (
-                Dec { n, nf, t: t.clone(), x },
+                Dec {
+                    n,
+                    nf,
+                    t: t.clone(),
+                    x,
+                },
                 Lab {
                     net,
                     r: vec![1.0; n],

@@ -9,6 +9,17 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Instant;
 
+/// CPU seconds of the calling thread (wall time on a loaded host says nothing about the cost of a fit).
+fn cpu_s() -> f64 {
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: plain libc call writing into a local timespec.
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+    ts.tv_sec as f64 + ts.tv_nsec as f64 * 1e-9
+}
+
 pub const K0: usize = 200;
 pub const GAP_NS: i64 = 30 * 60 * 1_000_000_000;
 
@@ -125,7 +136,12 @@ pub fn splitmix64(x: u64) -> u64 {
 /// PLACEBO labels: the fit set's labels permuted by a stable argsort of hashed positions (model k, refit r).
 pub fn permuted(y: &[f32], k: usize, r: usize) -> Vec<f32> {
     let mut keys: Vec<(u64, usize)> = (0..y.len())
-        .map(|p| (splitmix64(((k as u64) << 48) ^ ((r as u64) << 32) ^ (p as u64) ^ 0x965), p))
+        .map(|p| {
+            (
+                splitmix64(((k as u64) << 48) ^ ((r as u64) << 32) ^ (p as u64) ^ 0x965),
+                p,
+            )
+        })
         .collect();
     keys.sort();
     keys.iter().map(|&(_, p)| y[p]).collect()
@@ -176,7 +192,11 @@ pub fn run_model(
             continue;
         }
         let rows = &order[..fr.m];
-        assert!(rows.iter().all(|&i| lab.last[i] < fr.t && dec.t[i] < fr.t), "leak at T {}", fr.t);
+        assert!(
+            rows.iter().all(|&i| lab.last[i] < fr.t && dec.t[i] < fr.t),
+            "leak at T {}",
+            fr.t
+        );
         let (bn, mx) = prep.get_or_insert_with(|| {
             let cols: Vec<Vec<f32>> = (0..nf)
                 .map(|f| rows.iter().map(|&i| dec.x[i * nf + f]).collect())
@@ -185,22 +205,41 @@ pub fn run_model(
             let m = order.len();
             let mut rb = vec![0u8; m * STRIDE];
             for (q, &i) in order.iter().enumerate() {
-                bn.bin_row(&dec.x[i * nf..i * nf + nf], &mut rb[q * STRIDE..q * STRIDE + nf]);
+                bn.bin_row(
+                    &dec.x[i * nf..i * nf + nf],
+                    &mut rb[q * STRIDE..q * STRIDE + nf],
+                );
             }
             let mx = Matrix::from_rows(rb, m, nf);
             (bn, mx)
         });
         out.first_a.get_or_insert(fr.a);
         let y = &y_ord[..fr.m];
-        let t0 = Instant::now();
+        let t0 = cpu_s();
         let model = fitter.fit(bn, mx, y, p);
-        let s_real = t0.elapsed().as_secs_f64();
+        let s_real = cpu_s() - t0;
+        if done == 0 && std::env::var_os("PUMP_GBM_DUMP").is_some() {
+            eprintln!("model {k} init {:.8} valid {:?}", model.init, bn.valid);
+            for (ti, t) in model.trees.iter().take(3).enumerate() {
+                for (ni, nd) in t.nodes.iter().enumerate() {
+                    eprintln!(
+                        "tree {ti} node {ni} feat {} thr {:e} dl {} l {} r {}",
+                        nd.feat,
+                        bn.maps[nd.feat as usize].upper[nd.thr as usize],
+                        nd.dl,
+                        nd.l,
+                        nd.r
+                    );
+                }
+                eprintln!("tree {ti} leaves {:?}", t.val);
+            }
+        }
         let mut s_plac = 0.0;
         let mplac = if placebo {
-            let t1 = Instant::now();
+            let t1 = cpu_s();
             let yp = permuted(y, k, fr.r);
             let mp = fitter.fit(bn, mx, &yp, p);
-            s_plac = t1.elapsed().as_secs_f64();
+            s_plac = cpu_s() - t1;
             Some(mp)
         } else {
             None
@@ -257,12 +296,21 @@ pub fn fit_cmd(a: &FitArgs) -> Result<()> {
     if let Some(&bad) = models.iter().find(|&&k| k >= nm) {
         bail!("model {bad} >= {nm}");
     }
-    eprintln!("read {} decisions, {} models of {nm}, {:.1}s", n, models.len(), t0.elapsed().as_secs_f64());
+    eprintln!(
+        "read {} decisions, {} models of {nm}, {:.1}s",
+        n,
+        models.len(),
+        t0.elapsed().as_secs_f64()
+    );
     std::fs::create_dir_all(a.out)?;
-    let p = Params {
+    let mut p = Params {
         trees: a.trees,
         ..Params::default()
     };
+    if std::env::var_os("PUMP_GBM_NORAND").is_some() {
+        p.bag = 1.0;
+        p.col = 1.0;
+    }
     let res: Mutex<Vec<(usize, ModelOut, u64)>> = Mutex::new(Vec::new());
     let done = std::sync::atomic::AtomicUsize::new(0);
     crate::breakout::par_map(&models, a.threads, |&k| {

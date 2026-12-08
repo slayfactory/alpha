@@ -132,7 +132,13 @@ fn eq_ordered(a: f64, b: f64) -> bool {
     b <= a.next_up()
 }
 
-fn greedy_bins(dv: &[f64], cnt: &[usize], max_bin: usize, total: usize, min_in_bin: usize) -> Vec<f64> {
+fn greedy_bins(
+    dv: &[f64],
+    cnt: &[usize],
+    max_bin: usize,
+    total: usize,
+    min_in_bin: usize,
+) -> Vec<f64> {
     let nd = dv.len();
     let mut ub: Vec<f64> = Vec::new();
     if nd <= max_bin {
@@ -176,7 +182,10 @@ fn greedy_bins(dv: &[f64], cnt: &[usize], max_bin: usize, total: usize, min_in_b
             rest_sample -= cnt[i] as i64;
         }
         cur += cnt[i];
-        if big[i] || cur as f64 >= mean || (big[i + 1] && cur as f64 >= (mean * 0.5f32 as f64).max(1.0)) {
+        if big[i]
+            || cur as f64 >= mean
+            || (big[i + 1] && cur as f64 >= (mean * 0.5f32 as f64).max(1.0))
+        {
             upper[bc] = dv[i];
             bc += 1;
             lower[bc] = dv[i + 1];
@@ -201,7 +210,13 @@ fn greedy_bins(dv: &[f64], cnt: &[usize], max_bin: usize, total: usize, min_in_b
     ub
 }
 
-fn zero_bins(dv: &[f64], cnt: &[usize], max_bin: usize, total: usize, min_in_bin: usize) -> Vec<f64> {
+fn zero_bins(
+    dv: &[f64],
+    cnt: &[usize],
+    max_bin: usize,
+    total: usize,
+    min_in_bin: usize,
+) -> Vec<f64> {
     let nd = dv.len();
     let (mut left_data, mut zero, mut right_data) = (0usize, 0usize, 0usize);
     for i in 0..nd {
@@ -218,7 +233,13 @@ fn zero_bins(dv: &[f64], cnt: &[usize], max_bin: usize, total: usize, min_in_bin
     if left_cnt > 0 && max_bin > 1 {
         let lmb = (left_data as f64 / (total - zero) as f64 * (max_bin - 1) as f64) as usize;
         let lmb = lmb.max(1);
-        ub = greedy_bins(&dv[..left_cnt], &cnt[..left_cnt], lmb, left_data, min_in_bin);
+        ub = greedy_bins(
+            &dv[..left_cnt],
+            &cnt[..left_cnt],
+            lmb,
+            left_data,
+            min_in_bin,
+        );
         if let Some(l) = ub.last_mut() {
             *l = -ZT;
         }
@@ -395,7 +416,11 @@ impl Tree {
         loop {
             let nd = &self.nodes[n];
             let b = row[nd.feat as usize];
-            let left = if b as u16 == nd.nanb { nd.dl } else { b <= nd.thr };
+            let left = if b as u16 == nd.nanb {
+                nd.dl
+            } else {
+                b <= nd.thr
+            };
             let c = if left { nd.l } else { nd.r };
             if c < 0 {
                 return (!c) as usize;
@@ -509,9 +534,9 @@ pub fn best_split(
         // forward scan (NaN right)
         if m.nan_bin.is_some() && m.nbin > 2 {
             let (mut lg, mut lc) = (0.0f64, 0.0f64);
-            for t in 0..m.nbin - 1 {
-                lg += h[t][0];
-                lc += h[t][1];
+            for (t, hc) in h.iter().enumerate().take(m.nbin - 1) {
+                lg += hc[0];
+                lc += hc[1];
                 if lc < min_c || lc < p.min_hess {
                     continue;
                 }
@@ -559,20 +584,33 @@ pub struct Fitter {
     pub trees_built: u64,
 }
 
-fn build_hist(h: &mut [[f64; 2]], idx: &[u32], grad: &[f32], rows: &[u8], used: &[usize], uoff: &[usize], ub: &[usize]) {
+fn build_hist(
+    h: &mut [[f64; 2]],
+    idx: &[u32],
+    grad: &[f32],
+    rows: &[u8],
+    used: &[usize],
+    uoff: &[usize],
+    ub: &[usize],
+) {
     for (&f, &o) in used.iter().zip(uoff) {
         let _ = f;
         for c in &mut h[o..o + ub[f]] {
             *c = [0.0, 0.0];
         }
     }
+    assert!(used.iter().all(|&f| f < STRIDE));
     for &p in idx {
         let g = grad[p as usize] as f64;
         let row = &rows[p as usize * STRIDE..p as usize * STRIDE + STRIDE];
         for (&f, &o) in used.iter().zip(uoff) {
-            let c = &mut h[o + row[f] as usize];
-            c[0] += g;
-            c[1] += 1.0;
+            // SAFETY: f < STRIDE (asserted above); a bin of feature f is < nbin(f) and o = off[f], so o + bin < total = h.len().
+            unsafe {
+                let b = *row.get_unchecked(f) as usize;
+                let c = h.get_unchecked_mut(o + b);
+                c[0] += g;
+                c[1] += 1.0;
+            }
         }
     }
 }
@@ -583,8 +621,17 @@ impl Fitter {
         let m = y.len();
         assert!(m <= mx.m);
         let nbag_blocks = m.div_ceil(1024);
-        let mut bag_rng: Vec<Lcg> = (0..nbag_blocks).map(|i| Lcg::new(p.seed.wrapping_add(i as u32))).collect();
+        let mut bag_rng: Vec<Lcg> = (0..nbag_blocks)
+            .map(|i| Lcg::new(p.seed.wrapping_add(i as u32)))
+            .collect();
         let mut col_rng = Lcg::new(p.seed);
+        // LightGBM draws one column sample before the first tree (measured: tree t uses draw t + 1)
+        if p.col < 1.0 {
+            col_rng.sample(
+                bn.valid.len(),
+                ((bn.valid.len() as f64 * p.col + 0.5) as usize).max(2.min(bn.valid.len())),
+            );
+        }
         let init = y.iter().map(|&v| v as f64).sum::<f64>() / m as f64;
         self.grad.clear();
         self.grad.resize(m, 0.0);
@@ -603,7 +650,10 @@ impl Fitter {
             let r = (nvalid as f64 * p.col + 0.5) as usize;
             r.max(2.min(nvalid))
         };
-        let mut model = Model { init, trees: Vec::with_capacity(p.trees) };
+        let mut model = Model {
+            init,
+            trees: Vec::with_capacity(p.trees),
+        };
         let bagf = p.bag;
         for _it in 0..p.trees {
             // bagging
@@ -622,16 +672,27 @@ impl Fitter {
                 self.inbag.fill(true);
             }
             // gradients
-            for q in 0..m {
-                self.grad[q] = (self.score[q] - y[q] as f64) as f32;
+            for ((g, &sc), &yq) in self.grad.iter_mut().zip(&self.score).zip(y) {
+                *g = (sc - yq as f64) as f32;
             }
             // columns of this tree
             let used: Vec<usize> = if p.col < 1.0 {
-                col_rng.sample(nvalid, k).into_iter().map(|i| bn.valid[i]).collect()
+                col_rng
+                    .sample(nvalid, k)
+                    .into_iter()
+                    .map(|i| bn.valid[i])
+                    .collect()
             } else {
                 bn.valid.clone()
             };
             let uoff: Vec<usize> = used.iter().map(|&f| bn.off[f]).collect();
+            if _it < 3 && std::env::var_os("PUMP_GBM_DUMP").is_some() {
+                eprintln!(
+                    "it {_it} m {m} bag {} k {k} used {:?}",
+                    self.bag.len(),
+                    used
+                );
+            }
             let tree = self.grow(bn, mx, p, &used, &uoff, &ub);
             self.trees_built += 1;
             let Some(tree) = tree else { break };
@@ -640,12 +701,28 @@ impl Fitter {
         model
     }
 
-    fn grow(&mut self, bn: &Binner, mx: &Matrix, p: &Params, used: &[usize], uoff: &[usize], ub: &[usize]) -> Option<Tree> {
+    fn grow(
+        &mut self,
+        bn: &Binner,
+        mx: &Matrix,
+        p: &Params,
+        used: &[usize],
+        uoff: &[usize],
+        ub: &[usize],
+    ) -> Option<Tree> {
         let m = self.grad.len();
         let nb = self.bag.len();
         let sum_g: f64 = self.bag.iter().map(|&q| self.grad[q as usize] as f64).sum();
         let mut free: Vec<usize> = (1..p.leaves + 1).rev().collect();
-        build_hist(&mut self.hists[0], &self.bag, &self.grad, &mx.rows, used, uoff, ub);
+        build_hist(
+            &mut self.hists[0],
+            &self.bag,
+            &self.grad,
+            &mx.rows,
+            used,
+            uoff,
+            ub,
+        );
         let mut root = Leaf {
             b: 0,
             c: nb,
@@ -716,20 +793,40 @@ impl Fitter {
             // histograms: build the smaller child, subtract for the larger
             let small_left = lc <= rc;
             let fresh = free.pop().expect("slot");
-            let (sb, sc) = if small_left { (lf.b, lc) } else { (lf.b + lc, rc) };
+            let (sb, sc) = if small_left {
+                (lf.b, lc)
+            } else {
+                (lf.b + lc, rc)
+            };
             {
                 let (a, b) = (lf.slot.min(fresh), lf.slot.max(fresh));
                 let (lo, hi) = self.hists.split_at_mut(b);
-                let (hp, hs) = if lf.slot < fresh { (&mut lo[a], &mut hi[0]) } else { (&mut hi[0], &mut lo[a]) };
+                let (hp, hs) = if lf.slot < fresh {
+                    (&mut lo[a], &mut hi[0])
+                } else {
+                    (&mut hi[0], &mut lo[a])
+                };
                 // hp = parent slot, hs = fresh slot
-                build_hist(hs, &self.bag[sb..sb + sc], &self.grad, &mx.rows, used, uoff, ub);
+                build_hist(
+                    hs,
+                    &self.bag[sb..sb + sc],
+                    &self.grad,
+                    &mx.rows,
+                    used,
+                    uoff,
+                    ub,
+                );
                 for (c, s) in hp.iter_mut().zip(hs.iter()) {
                     c[0] -= s[0];
                     c[1] -= s[1];
                 }
             }
             // the parent slot now holds the larger child
-            let (lslot, rslot) = if small_left { (fresh, lf.slot) } else { (lf.slot, fresh) };
+            let (lslot, rslot) = if small_left {
+                (fresh, lf.slot)
+            } else {
+                (lf.slot, fresh)
+            };
             let left = Leaf {
                 b: lf.b,
                 c: lc,
@@ -760,7 +857,10 @@ impl Fitter {
         if leaves.len() < 2 {
             return None;
         }
-        let val: Vec<f64> = leaves.iter().map(|l| -l.g / (l.c as f64 + p.l2) * p.lr).collect();
+        let val: Vec<f64> = leaves
+            .iter()
+            .map(|l| -l.g / (l.c as f64 + p.l2) * p.lr)
+            .collect();
         // scores: in-bag rows by the partition, the others by traversal
         for (i, l) in leaves.iter().enumerate() {
             for &q in &self.bag[l.b..l.b + l.c] {
