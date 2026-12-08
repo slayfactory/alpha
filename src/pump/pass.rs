@@ -14,8 +14,9 @@ use std::sync::{mpsc, Condvar, Mutex};
 pub const NS_S: i64 = 1_000_000_000;
 pub const NS_MIN: i64 = 60 * NS_S;
 pub const GRID_NS: i64 = 50_000_000;
-/// The book ladder stored after every book message covers at least this notional per side (amendment 5).
-pub const LADDER_USD: f64 = 4500.0;
+/// The book ladder stored after every book message covers at least this notional per side (amendment 5; raised from $4,500
+/// to $9,000 by amendment 8 §5, so that a full flip walks the real book).
+pub const LADDER_USD: f64 = 9000.0;
 pub const NO_LADDER: u32 = u32::MAX;
 pub const NF: usize = 47;
 

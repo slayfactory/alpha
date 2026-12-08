@@ -2,9 +2,14 @@
 //! decisions.bin: b"DEC1", u64 n, u64 nf, t i64[n], etype u8[n], sigma5 f32[n], feat f32[n·nf] (row-major).
 //! labels.bin: b"LAB1", u64 n, u64 n_models (= 90 templates × 2 sides, model = 2·template + side, side 0 = long), then per
 //! model: net_usd f32[n], r_usd f32[n], last_ns i64[n], kind u8[n] (no outcome: net NaN, last i64::MAX).
+//! mlabels.bin (amendment 8 market labels, `pump mlabels`): b"MLB1", u32 0, u64 n, u64 n_labels (= 11, order `mlabel::ML_NAMES`),
+//! then close i64[n_labels][n] (ns; i64::MAX = censored), val f32[n_labels][n] (σ5 units; NaN = censored), flags u8[n]
+//! (bit 0: p0 = last trade, bit 1: no trade before the next decision, bit 2: no price). Header 24 bytes, so every block is
+//! aligned to its element size.
 //! preds.bin (written by Python): b"PRD1", u64 n, u64 n_models, pred f32[n_models·n] (NaN = no fit < t).
 
 use super::label::Outcome;
+use super::mlabel::{MLabels, N_ML};
 use super::pass::Decisions;
 use anyhow::{bail, Result};
 use std::io::Write;
@@ -76,6 +81,22 @@ pub fn write_labels(path: &Path, outs: &[Vec<Option<Outcome>>]) -> Result<()> {
         put(&mut w, &last)?;
         put(&mut w, &kind)?;
     }
+    Ok(())
+}
+
+pub fn write_mlabels(path: &Path, o: &MLabels) -> Result<()> {
+    let mut w = std::io::BufWriter::new(std::fs::File::create(path)?);
+    w.write_all(b"MLB1")?;
+    w.write_all(&0u32.to_le_bytes())?;
+    w.write_all(&(o.n as u64).to_le_bytes())?;
+    w.write_all(&(N_ML as u64).to_le_bytes())?;
+    for c in &o.close {
+        put(&mut w, c)?;
+    }
+    for v in &o.val {
+        put(&mut w, v)?;
+    }
+    put(&mut w, &o.flags)?;
     Ok(())
 }
 

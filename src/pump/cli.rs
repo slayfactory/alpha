@@ -6,6 +6,7 @@
 use super::cache;
 use super::io;
 use super::label::templates;
+use super::mlabel;
 use super::pass::{Cfg, Pass, NF, NS_MIN};
 use super::rl;
 use super::runs::{
@@ -22,6 +23,15 @@ use std::time::Instant;
 pub enum PumpCommand {
     /// Decision points, features and labels of every template.
     Build {
+        #[command(flatten)]
+        s: StreamArgs,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 7)]
+        threads: usize,
+    },
+    /// Market labels of amendment 8 (§1): decisions.bin + mlabels.bin.
+    Mlabels {
         #[command(flatten)]
         s: StreamArgs,
         #[arg(long)]
@@ -171,6 +181,7 @@ fn pass(s: &StreamArgs) -> Result<(Pass, i64, i64)> {
 pub fn dispatch(cmd: PumpCommand) -> Result<()> {
     match cmd {
         PumpCommand::Build { s, out, threads } => build(&s, &out, threads),
+        PumpCommand::Mlabels { s, out, threads } => mlabels_cmd(&s, &out, threads),
         PumpCommand::Runs {
             s,
             out,
@@ -235,6 +246,34 @@ fn build(s: &StreamArgs, out: &Path, threads: usize) -> Result<()> {
         ctx.n(),
         t.elapsed().as_secs_f64()
     );
+    Ok(())
+}
+
+/// `pump mlabels`: the pass, decisions.bin and the 11 market labels of every decision (amendment 8 §1).
+fn mlabels_cmd(s: &StreamArgs, out: &Path, threads: usize) -> Result<()> {
+    std::fs::create_dir_all(out)?;
+    let (p, _w0, w1) = pass(s)?;
+    io::write_decisions(&out.join("decisions.bin"), &p.dec, NF)?;
+    let t = Instant::now();
+    let o = mlabel::compute(&p.mk, &p.dec, w1, threads);
+    io::write_mlabels(&out.join("mlabels.bin"), &o)?;
+    let cnt = |m: u8| o.flags.iter().filter(|&&f| f & m != 0).count();
+    eprintln!(
+        "mlabels: {} decisions × {} labels, {:.1} s; p0 from last trade {}, no trade before next decision {}, no price {}",
+        o.n,
+        mlabel::N_ML,
+        t.elapsed().as_secs_f64(),
+        cnt(mlabel::F_MID_TRADE),
+        cnt(mlabel::F_ND_EMPTY),
+        cnt(mlabel::F_NO_PRICE)
+    );
+    for (k, name) in mlabel::ML_NAMES.iter().enumerate() {
+        let cens = o.close[k]
+            .iter()
+            .filter(|&&c| c == mlabel::NO_CLOSE)
+            .count();
+        eprintln!("  {name}: censored {cens} of {}", o.n);
+    }
     Ok(())
 }
 
