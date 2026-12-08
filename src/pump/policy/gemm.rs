@@ -15,7 +15,8 @@ fn fast() -> bool {
     *F.get_or_init(|| {
         #[cfg(target_arch = "x86_64")]
         {
-            std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma")
+            std::arch::is_x86_feature_detected!("avx2")
+                && std::arch::is_x86_feature_detected!("fma")
         }
         #[cfg(not(target_arch = "x86_64"))]
         {
@@ -187,7 +188,11 @@ pub fn gemm_nn(
         }
         return;
     }
-    assert!(a.len() >= (m - 1) * lda + k && b.len() >= (k - 1) * ldb + n && c.len() >= (m - 1) * ldc + n);
+    assert!(
+        a.len() >= (m - 1) * lda + k
+            && b.len() >= (k - 1) * ldb + n
+            && c.len() >= (m - 1) * ldc + n
+    );
     #[cfg(target_arch = "x86_64")]
     if fast() {
         // SAFETY: the CPU has AVX2 + FMA (checked) and the slices cover every access (asserted above).
@@ -228,7 +233,9 @@ pub fn gemm_tn(
         return;
     }
     assert!(
-        a.len() >= (rows - 1) * lda + mi && b.len() >= (rows - 1) * ldb + n && c.len() >= (mi - 1) * ldc + n
+        a.len() >= (rows - 1) * lda + mi
+            && b.len() >= (rows - 1) * ldb + n
+            && c.len() >= (mi - 1) * ldc + n
     );
     #[cfg(target_arch = "x86_64")]
     if fast() {

@@ -14,9 +14,7 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
-use super::{
-    Act, Exec, Ord2, CAPITAL_USD, DEATH_USD, MIN_ORDER_USD, MM_RATE, N_OWN,
-};
+use super::{Act, Exec, Ord2, CAPITAL_USD, DEATH_USD, MIN_ORDER_USD, MM_RATE, N_OWN};
 use crate::pump::label::{FEE, FEE_MAKER, LAT_NS, R_FLOOR};
 use crate::pump::pass::{Decisions, Market, NO_LADDER, NS_S};
 
@@ -30,7 +28,14 @@ pub const K_DEATH: u8 = 5;
 pub const K_END: u8 = 6;
 pub const K_FUND: u8 = 7;
 pub const KIND_NAMES: [&str; NK] = [
-    "market", "limit", "stop", "take", "liquidation", "death", "end", "funding",
+    "market",
+    "limit",
+    "stop",
+    "take",
+    "liquidation",
+    "death",
+    "end",
+    "funding",
 ];
 
 const NO_PEND: i64 = i64::MIN;
@@ -95,7 +100,10 @@ pub fn ladder_at(m: &Market, q: i64) -> u32 {
 }
 
 fn lad_sides(m: &Market, k: u32) -> (&[[f32; 2]], &[[f32; 2]]) {
-    let (a, b) = (m.lad_start[k as usize] as usize, m.lad_start[k as usize + 1] as usize);
+    let (a, b) = (
+        m.lad_start[k as usize] as usize,
+        m.lad_start[k as usize + 1] as usize,
+    );
     let na = m.lad_na[k as usize] as usize;
     (&m.lad[a..a + na], &m.lad[a + na..b])
 }
@@ -124,7 +132,11 @@ impl<'a> Env<'a> {
                 t,
                 q,
                 p0,
-                sig: if s5.is_finite() { s5.max(R_FLOOR) } else { R_FLOOR },
+                sig: if s5.is_finite() {
+                    s5.max(R_FLOOR)
+                } else {
+                    R_FLOOR
+                },
                 last_px: last,
                 lad_q: ladder_at(m, q),
                 ia: m.tr_from(t) as u32,
@@ -431,7 +443,11 @@ impl Sess {
         k[0] = b(self.qty);
         k[1] = b(self.vwap);
         // leverage is a property of a position or of a pending order; flat and idle sessions are alike
-        let lev = if self.qty == 0.0 && !self.lim.on { 1 } else { self.lev };
+        let lev = if self.qty == 0.0 && !self.lim.on {
+            1
+        } else {
+            self.lev
+        };
         k[2] = lev as u64 | (self.pend_k as u64) << 32;
         k[3] = self.open_t as u64;
         k[4] = b(self.gap);
@@ -453,7 +469,10 @@ impl Sess {
         }
         let t = &self.take;
         if t.on {
-            k[15] = 1 | (t.trail as u64) << 1 | ((t.dir as i64 + 1) as u64) << 2 | (t.strict as u64) << 4;
+            k[15] = 1
+                | (t.trail as u64) << 1
+                | ((t.dir as i64 + 1) as u64) << 2
+                | (t.strict as u64) << 4;
             k[16] = b(t.px);
             k[17] = b(t.dist);
             k[18] = b(t.best);
@@ -566,7 +585,9 @@ impl Sess {
             self.take = Tk::default();
         }
         if q1 != 0.0 {
-            let need = ((q1.abs() * self.vwap / CAPITAL_USD) - 1e-9).ceil().max(1.0) as u32;
+            let need = ((q1.abs() * self.vwap / CAPITAL_USD) - 1e-9)
+                .ceil()
+                .max(1.0) as u32;
             if self.lev < need {
                 self.lev = need;
                 self.seg.lev_raised += 1;
@@ -596,7 +617,14 @@ impl Sess {
     /// A market order of `qty` coins (buy or sell) arriving at `arrival`: the exact book walk on the ladder `lad`, the
     /// remainder (thinner book, unverified book) from the subsequent same-side prints by their volume at their prices, no
     /// print used by two orders of this session. Returns (filled qty, VWAP, last fill time, $ filled outside the ladder).
-    fn market_walk(&mut self, e: &Env, arrival: i64, lad: u32, buy: bool, qty: f64) -> (f64, f64, i64, f64) {
+    fn market_walk(
+        &mut self,
+        e: &Env,
+        arrival: i64,
+        lad: u32,
+        buy: bool,
+        qty: f64,
+    ) -> (f64, f64, i64, f64) {
         let m = e.m;
         let mut left = qty;
         let mut cost = 0.0;
@@ -662,7 +690,15 @@ impl Sess {
     }
 
     /// Market order for the signed `dq` coins at `arrival` (taker fee), accounted as one fill. Returns the death flag.
-    fn market<L: Log>(&mut self, e: &Env, arrival: i64, lad: u32, dq: f64, kind: u8, log: &mut L) -> bool {
+    fn market<L: Log>(
+        &mut self,
+        e: &Env,
+        arrival: i64,
+        lad: u32,
+        dq: f64,
+        kind: u8,
+        log: &mut L,
+    ) -> bool {
         if dq == 0.0 {
             return false;
         }
@@ -744,7 +780,12 @@ impl Sess {
 
     /// Thresholds (trade prices, mark prices) whose touch can change the session.
     fn thresholds(&self) -> [f64; 4] {
-        let (mut up, mut dn, mut mup, mut mdn) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+        let (mut up, mut dn, mut mup, mut mdn) = (
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        );
         if self.lim.on {
             if self.lim.buy {
                 dn = dn.max(self.lim.px);
@@ -819,7 +860,9 @@ impl Sess {
                 break;
             }
             let [up, dn, mup, mdn] = self.thresholds();
-            let s2 = m.first_touch(sa, sb, up, dn).min(m.first_touch_mark(sa, sb, mup, mdn));
+            let s2 = m
+                .first_touch(sa, sb, up, dn)
+                .min(m.first_touch_mark(sa, sb, mup, mdn));
             if s2 >= sb {
                 break;
             }
@@ -957,7 +1000,11 @@ impl Sess {
         }
         // 3. the stop (trade at or through → market at + 4 ms)
         if self.stop.on && self.stop.dir == dir {
-            let hit = if dir > 0 { px <= self.stop.px } else { px >= self.stop.px };
+            let hit = if dir > 0 {
+                px <= self.stop.px
+            } else {
+                px >= self.stop.px
+            };
             if hit {
                 self.pay_funding(e, fi, w.fi1, ts);
                 self.exit(e, w, ts + LAT_NS, PEND_STOP, log);
@@ -1032,11 +1079,19 @@ impl Sess {
         let u = self.open_pnl(p.last_px);
         out[4] = c((self.gap - u) / DEATH_USD, 0.0, 1.0);
         if self.stop.on {
-            out[6] = c((p.p0 - self.stop.px) * self.stop.dir as f64 / p.p0 / p.sig / 8.0, -2.0, 2.0);
+            out[6] = c(
+                (p.p0 - self.stop.px) * self.stop.dir as f64 / p.p0 / p.sig / 8.0,
+                -2.0,
+                2.0,
+            );
             out[7] = self.stop.trail as u8 as f32;
         }
         if self.take.on {
-            out[8] = c((self.take.px - p.p0) * self.take.dir as f64 / p.p0 / p.sig / 8.0, -2.0, 2.0);
+            out[8] = c(
+                (self.take.px - p.p0) * self.take.dir as f64 / p.p0 / p.sig / 8.0,
+                -2.0,
+                2.0,
+            );
             out[9] = self.take.trail as u8 as f32;
         }
         if self.lim.on {

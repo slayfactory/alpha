@@ -16,8 +16,8 @@ use super::env::{Env, Fill, NoLog, Seg, Sess, VecLog, KEY_LEN, NK};
 use super::net::{self, Adam, Bw, Net, Work, N_PARAM};
 use super::rules::{keyed_unif, rule_action, Marginals, Rule};
 use super::{
-    decode, Act, BATCH, DIMS, EPS_EXPLORE, FLAT_ACT, K_ROLL, LR, MIN_STEPS, N_DIM, N_IN, N_MKT, N_OWN,
-    N_OUT_PAD, N_PRED, RESERVOIR, ROLL_LEN, ROUND_GAP_NS, ROUND_POINTS,
+    decode, Act, BATCH, DIMS, EPS_EXPLORE, FLAT_ACT, K_ROLL, LR, MIN_STEPS, N_DIM, N_IN, N_MKT,
+    N_OUT_PAD, N_OWN, N_PRED, RESERVOIR, ROLL_LEN, ROUND_GAP_NS, ROUND_POINTS,
 };
 use crate::pump::pass::{Decisions, NF};
 use crate::pump::runs::Rng;
@@ -46,19 +46,41 @@ const TAG_TRAIN: u64 = 0x5452;
 /// Market inputs of the policy per decision point: 19 predictions (signed log), σ5, spread, funding rate, time to funding.
 pub fn build_mf(dec: &Decisions, preds: &[f32], e: &Env) -> Vec<f32> {
     let n = e.n();
-    assert!(preds.len() >= n * N_PRED, "predictions: {} < {} × {}", preds.len(), n, N_PRED);
+    assert!(
+        preds.len() >= n * N_PRED,
+        "predictions: {} < {} × {}",
+        preds.len(),
+        n,
+        N_PRED
+    );
     let mut mf = vec![0f32; n * N_MKT];
     for d in 0..n {
         let r = &mut mf[d * N_MKT..(d + 1) * N_MKT];
         for k in 0..N_PRED {
             let v = preds[d * N_PRED + k];
-            r[k] = if v.is_finite() { v.signum() * v.abs().ln_1p() } else { 0.0 };
+            r[k] = if v.is_finite() {
+                v.signum() * v.abs().ln_1p()
+            } else {
+                0.0
+            };
         }
         let f = &dec.feat[d * NF..(d + 1) * NF];
         r[N_PRED] = ((e.pts[d].sig * 1e4) / 50.0).ln() as f32;
-        r[N_PRED + 1] = if f[22].is_finite() { f[22].max(0.0).ln_1p() / 2.0 } else { 0.0 };
-        r[N_PRED + 2] = if f[35].is_finite() { (f[35] * 2000.0).clamp(-3.0, 3.0) } else { 0.0 };
-        r[N_PRED + 3] = if f[36].is_finite() { (f[36] / 480.0).clamp(0.0, 1.0) } else { 0.0 };
+        r[N_PRED + 1] = if f[22].is_finite() {
+            f[22].max(0.0).ln_1p() / 2.0
+        } else {
+            0.0
+        };
+        r[N_PRED + 2] = if f[35].is_finite() {
+            (f[35] * 2000.0).clamp(-3.0, 3.0)
+        } else {
+            0.0
+        };
+        r[N_PRED + 3] = if f[36].is_finite() {
+            (f[36] / 480.0).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
     }
     mf
 }
@@ -161,7 +183,15 @@ pub struct Timing {
     pub cpu_s: f64,
 }
 
-pub const TM_NAMES: [&str; 7] = ["scan_a", "checkpoint_merge", "rollouts", "obs", "forward", "act", "train"];
+pub const TM_NAMES: [&str; 7] = [
+    "scan_a",
+    "checkpoint_merge",
+    "rollouts",
+    "obs",
+    "forward",
+    "act",
+    "train",
+];
 
 pub struct ArmOut {
     pub name: String,
@@ -249,7 +279,10 @@ impl<'a> Arm<'a> {
         let n_hours = ((e.pts[n - 1].t - e.pts[0].t) / 3_600_000_000_000) as usize + 2;
         let mf = build_mf(dec, preds, e);
         for d in 1..n {
-            assert!(e.pts[d].t > e.pts[d - 1].t, "decision times must increase strictly");
+            assert!(
+                e.pts[d].t > e.pts[d - 1].t,
+                "decision times must increase strictly"
+            );
         }
         Arm {
             e,
@@ -350,7 +383,10 @@ impl<'a> Arm<'a> {
                             next: NONE,
                         });
                         let cj = &mut self.cls[j];
-                        self.nodes[cj.node as usize] = Node { seg: cj.s.seg, next: c };
+                        self.nodes[cj.node as usize] = Node {
+                            seg: cj.s.seg,
+                            next: c,
+                        };
                         cj.node = c;
                         cj.s.seg = Seg::default();
                         let u = cj.s.open_pnl(last_px);
@@ -362,7 +398,10 @@ impl<'a> Arm<'a> {
                         (ci.node, ci.s.seg, ci.members, ci.root)
                     };
                     let jn = self.cls[j].node;
-                    self.nodes[ci_node as usize] = Node { seg: ci_seg, next: jn };
+                    self.nodes[ci_node as usize] = Node {
+                        seg: ci_seg,
+                        next: jn,
+                    };
                     self.cls[j].members += ci_members;
                     let rj = self.cls[j].root;
                     self.parent[ci_root as usize] = rj;
@@ -483,7 +522,8 @@ impl<'a> Arm<'a> {
                     let row = &self.xb[r * N_IN..(r + 1) * N_IN];
                     let mut h = 0u64;
                     for &x in &row[N_MKT..] {
-                        h = (h.rotate_left(5) ^ x.to_bits() as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+                        h = (h.rotate_left(5) ^ x.to_bits() as u64)
+                            .wrapping_mul(0x517c_c1b7_2722_0a95);
                     }
                     let mut sl = (h ^ (h >> 29)) as usize & (cap - 1);
                     let u = loop {
@@ -507,7 +547,13 @@ impl<'a> Arm<'a> {
                 let mut r0 = 0;
                 while r0 < nu {
                     let m = (nu - r0).min(CH);
-                    net::forward_shared(&self.net.p, mfp, &self.xu[r0 * N_IN..(r0 + m) * N_IN], m, &mut self.work);
+                    net::forward_shared(
+                        &self.net.p,
+                        mfp,
+                        &self.xu[r0 * N_IN..(r0 + m) * N_IN],
+                        m,
+                        &mut self.work,
+                    );
                     for i in 0..m {
                         let o = &self.work.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD];
                         self.greedy_u.push(net::greedy(o));
@@ -578,8 +624,7 @@ impl<'a> Arm<'a> {
         // stream hourly equity
         let hh = hour;
         if self.hourly.last().map(|x| x.0 != hh).unwrap_or(true) {
-            self.hourly
-                .push((hh, self.strm.seg.d_eq, self.m_strm[d]));
+            self.hourly.push((hh, self.strm.seg.d_eq, self.m_strm[d]));
         }
     }
 
@@ -728,7 +773,10 @@ impl<'a> Arm<'a> {
         {
             return;
         }
-        let gen: u64 = self.p_gen[self.last_closed..closed].iter().map(|&x| x as u64).sum();
+        let gen: u64 = self.p_gen[self.last_closed..closed]
+            .iter()
+            .map(|&x| x as u64)
+            .sum();
         let t0 = cpu();
         let st = self.train_round(d, new_pts, gen);
         self.tm.s[6] += cpu() - t0;
@@ -760,7 +808,9 @@ impl<'a> Arm<'a> {
         let e = self.e;
         let steps = MIN_STEPS.max(gen.div_ceil(BATCH as u64) as usize);
         let limit = d.saturating_sub(1); // points 0..limit are closed strictly before t_d
-        let mut rng = Rng(self.cfg.seed ^ (self.rounds.len() as u64 + 1).wrapping_mul(0x9E37_79B9) ^ TAG_TRAIN);
+        let mut rng = Rng(self.cfg.seed
+            ^ (self.rounds.len() as u64 + 1).wrapping_mul(0x9E37_79B9)
+            ^ TAG_TRAIN);
         let mut x = vec![0f32; BATCH * N_IN];
         let mut x2 = vec![0f32; BATCH * N_IN];
         let mut g = vec![0f32; N_PARAM];
@@ -795,10 +845,12 @@ impl<'a> Arm<'a> {
                     e.pts[sl.closed_d as usize].t < e.pts[d].t,
                     "a transition closed at or after the round time was drawn"
                 );
-                x[cnt * N_IN..cnt * N_IN + N_MKT].copy_from_slice(&self.mf[pt * N_MKT..(pt + 1) * N_MKT]);
+                x[cnt * N_IN..cnt * N_IN + N_MKT]
+                    .copy_from_slice(&self.mf[pt * N_MKT..(pt + 1) * N_MKT]);
                 x[cnt * N_IN + N_MKT..(cnt + 1) * N_IN].copy_from_slice(&sl.own);
                 let cd = sl.closed_d as usize;
-                x2[cnt * N_IN..cnt * N_IN + N_MKT].copy_from_slice(&self.mf[cd * N_MKT..(cd + 1) * N_MKT]);
+                x2[cnt * N_IN..cnt * N_IN + N_MKT]
+                    .copy_from_slice(&self.mf[cd * N_MKT..(cd + 1) * N_MKT]);
                 x2[cnt * N_IN + N_MKT..(cnt + 1) * N_IN].copy_from_slice(&sl.boot_own);
                 acts[cnt] = sl.act;
                 gret[cnt] = sl.g;
@@ -820,7 +872,11 @@ impl<'a> Arm<'a> {
             for i in 0..BATCH {
                 let q = net::q_sel(&w_x.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]);
                 let td = q - y[i];
-                loss += if td.abs() <= 1.0 { 0.5 * (td * td) as f64 } else { (td.abs() - 0.5) as f64 };
+                loss += if td.abs() <= 1.0 {
+                    0.5 * (td * td) as f64
+                } else {
+                    (td.abs() - 0.5) as f64
+                };
                 sq += q as f64;
                 sy += y[i] as f64;
                 satd += td.abs() as f64;
@@ -859,7 +915,9 @@ impl<'a> Arm<'a> {
                 nd.seg.then(&total[nd.next as usize])
             };
         }
-        let starts: Vec<Seg> = (0..self.n).map(|d| total[self.start_node[d] as usize]).collect();
+        let starts: Vec<Seg> = (0..self.n)
+            .map(|d| total[self.start_node[d] as usize])
+            .collect();
         // calibration of the value head on the stream states: realised 32-step return per round
         let mut calib = Vec::new();
         if !self.rounds.is_empty() {
@@ -899,7 +957,11 @@ impl<'a> Arm<'a> {
             usage: std::mem::take(&mut self.usage),
             calib,
             timing: self.tm.clone(),
-            final_net: if self.is_rl() { Some(self.net.p.clone()) } else { None },
+            final_net: if self.is_rl() {
+                Some(self.net.p.clone())
+            } else {
+                None
+            },
             stream_seg,
             stream_own,
         }
@@ -973,7 +1035,11 @@ pub fn run_arm<'a>(
 
 /// Exposure-kind labels for the CSV header.
 pub fn kind_header() -> String {
-    super::env::KIND_NAMES.iter().map(|k| format!("pnl_{k}")).collect::<Vec<_>>().join(",")
+    super::env::KIND_NAMES
+        .iter()
+        .map(|k| format!("pnl_{k}"))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 pub const _NK: usize = NK;

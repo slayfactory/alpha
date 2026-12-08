@@ -54,9 +54,18 @@ pub struct Rl2Args {
 fn read_preds(path: &Path, n: usize) -> Result<Vec<f32>> {
     let b = std::fs::read(path).with_context(|| path.display().to_string())?;
     if b.len() != n * N_PRED * 4 {
-        bail!("{}: {} bytes, expected {} (n {} × {} × 4)", path.display(), b.len(), n * N_PRED * 4, n, N_PRED);
+        bail!(
+            "{}: {} bytes, expected {} (n {} × {} × 4)",
+            path.display(),
+            b.len(),
+            n * N_PRED * 4,
+            n,
+            N_PRED
+        );
     }
-    Ok(b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().expect("4"))).collect())
+    Ok(b.chunks_exact(4)
+        .map(|c| f32::from_le_bytes(c.try_into().expect("4")))
+        .collect())
 }
 
 /// SYNTHETIC predictions: noise plus a share of the 5-minute return in σ5 units; NaN before the first 300 decisions.
@@ -65,7 +74,11 @@ pub fn synthetic_preds(dec: &Decisions, n: usize, key: u64) -> Vec<f32> {
     for d in 300.min(n)..n {
         let ret5 = dec.feat[d * NF + 3];
         let s = (dec.sigma5[d] as f64).max(0.002);
-        let z = if ret5.is_finite() { ret5 as f64 / s } else { 0.0 };
+        let z = if ret5.is_finite() {
+            ret5 as f64 / s
+        } else {
+            0.0
+        };
         for k in 0..N_PRED {
             let noise = (keyed_unif(key, d as u64, k as u64) - 0.5) * 2.0;
             v[d * N_PRED + k] = (0.4 * z * if k % 3 == 0 { -1.0 } else { 1.0 } + noise) as f32;
@@ -84,7 +97,18 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         let _ = write!(
             s,
             "{},{},{:.6},{},{},{},{},{},{:.4},{:.4},{:.2},{:.2},{}",
-            d, t[d], g.d_eq, g.deaths, g.fills, g.trips, g.liqs, g.first_death, g.maxdd, g.mn, g.usd_mkt, g.usd_out,
+            d,
+            t[d],
+            g.d_eq,
+            g.deaths,
+            g.fills,
+            g.trips,
+            g.liqs,
+            g.first_death,
+            g.maxdd,
+            g.mn,
+            g.usd_mkt,
+            g.usd_out,
             g.lev_raised
         );
         for k in g.kind_pnl {
@@ -107,12 +131,23 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         let _ = writeln!(s, "{h},{r:.4},{m:.4}");
     }
     std::fs::write(dir.join("stream_hourly.csv"), s)?;
-    let mut s = String::from("round,d,t_ns,new_points,generated,steps,loss,mean_q,mean_y,mean_abs_td,ms\n");
+    let mut s =
+        String::from("round,d,t_ns,new_points,generated,steps,loss,mean_q,mean_y,mean_abs_td,ms\n");
     for r in &o.rounds {
         let _ = writeln!(
             s,
             "{},{},{},{},{},{},{:.5},{:.5},{:.5},{:.5},{:.0}",
-            r.round, r.d, r.t, r.new_points, r.generated, r.steps, r.loss, r.mean_q, r.mean_y, r.mean_abs_td, r.ms
+            r.round,
+            r.d,
+            r.t,
+            r.new_points,
+            r.generated,
+            r.steps,
+            r.loss,
+            r.mean_q,
+            r.mean_y,
+            r.mean_abs_td,
+            r.ms
         );
     }
     std::fs::write(dir.join("rounds.csv"), s)?;
@@ -150,7 +185,11 @@ fn write_outputs(dir: &Path, o: &ArmOut, t: &[i64]) -> Result<()> {
         tm.unmerged_steps as f64 / tm.cls_steps.max(1) as f64,
         tm.cls_steps as f64 / tm.points.max(1) as f64
     );
-    let _ = writeln!(s, "rollout_steps {} grad_steps {}", tm.roll_steps, tm.grad_steps);
+    let _ = writeln!(
+        s,
+        "rollout_steps {} grad_steps {}",
+        tm.roll_steps, tm.grad_steps
+    );
     let _ = writeln!(s, "obs_rows {} distinct_rows {}", tm.rows, tm.uniq_rows);
     for (k, name) in TM_NAMES.iter().enumerate() {
         let _ = writeln!(s, "phase_{name}_s {:.2}", tm.s[k]);
@@ -171,7 +210,9 @@ fn load_marginals(out: &Path, seeds: &[u64], n_hours: usize) -> Result<Marginals
     let mut found = 0;
     for sd in seeds {
         let p = out.join(format!("rl_{sd}")).join("usage.csv");
-        let Ok(txt) = std::fs::read_to_string(&p) else { continue };
+        let Ok(txt) = std::fs::read_to_string(&p) else {
+            continue;
+        };
         found += 1;
         for l in txt.lines().skip(1) {
             let f: Vec<&str> = l.split(',').collect();
@@ -199,10 +240,16 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     };
     let e = Env::new(&p.mk, &p.dec, w1_eff, a.s.step_e8 as f64);
     let n = e.n();
-    eprintln!("rl2: {} decision points (of {}), tick {} e8, W end {}", n, n_all, a.s.step_e8, w1_eff);
+    eprintln!(
+        "rl2: {} decision points (of {}), tick {} e8, W end {}",
+        n, n_all, a.s.step_e8, w1_eff
+    );
     let (preds, preds_pl) = if a.synthetic {
         eprintln!("rl2: SYNTHETIC predictions (timing and tests only)");
-        (synthetic_preds(&p.dec, n, 11), synthetic_preds(&p.dec, n, 22))
+        (
+            synthetic_preds(&p.dec, n, 11),
+            synthetic_preds(&p.dec, n, 22),
+        )
     } else {
         let f = a.mpreds.as_ref().context("--mpreds (or --synthetic)")?;
         let pl = match &a.mpreds_placebo {
@@ -211,7 +258,11 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
         };
         (read_preds(f, n_all)?[..n * N_PRED].to_vec(), pl)
     };
-    let seeds: Vec<u64> = a.seeds.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let seeds: Vec<u64> = a
+        .seeds
+        .split(',')
+        .filter_map(|x| x.trim().parse().ok())
+        .collect();
     let want: Vec<String> = a.arms.split(',').map(|x| x.trim().to_string()).collect();
     let n_hours = ((e.pts[n - 1].t - e.pts[0].t) / 3_600_000_000_000) as usize + 2;
     let merge = !a.no_merge;
@@ -226,22 +277,23 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     };
     // stage 1: rl, placebo, rules; stage 2: rnd
     let mut jobs: Vec<(String, ArmCfg, bool)> = Vec::new(); // (name, cfg, placebo preds)
-    let mut mk = |name: String, seed: u64, rule: Option<Rule>, marg: Option<Arc<Marginals>>, pl: bool| {
-        let sw = if rule.is_none() { wdir(&name) } else { None };
-        jobs.push((
-            name.clone(),
-            ArmCfg {
-                name,
-                seed,
-                rule,
-                merge,
-                marg,
-                save_weights: sw,
-                force_net: false,
-            },
-            pl,
-        ));
-    };
+    let mut mk =
+        |name: String, seed: u64, rule: Option<Rule>, marg: Option<Arc<Marginals>>, pl: bool| {
+            let sw = if rule.is_none() { wdir(&name) } else { None };
+            jobs.push((
+                name.clone(),
+                ArmCfg {
+                    name,
+                    seed,
+                    rule,
+                    merge,
+                    marg,
+                    save_weights: sw,
+                    force_net: false,
+                },
+                pl,
+            ));
+        };
     if want.iter().any(|x| x == "rl") {
         for &sd in &seeds {
             mk(format!("rl_{sd}"), sd, None, None, false);
@@ -269,8 +321,10 @@ pub fn rl2_cmd(a: Rl2Args) -> Result<()> {
     }
     let run_jobs = |jobs: Vec<(String, ArmCfg, bool)>| -> Result<()> {
         let next = AtomicUsize::new(0);
-        let jobs: Vec<std::sync::Mutex<Option<(String, ArmCfg, bool)>>> =
-            jobs.into_iter().map(|j| std::sync::Mutex::new(Some(j))).collect();
+        let jobs: Vec<std::sync::Mutex<Option<(String, ArmCfg, bool)>>> = jobs
+            .into_iter()
+            .map(|j| std::sync::Mutex::new(Some(j)))
+            .collect();
         let err: std::sync::Mutex<Option<anyhow::Error>> = std::sync::Mutex::new(None);
         std::thread::scope(|sc| {
             for _ in 0..a.threads.max(1).min(jobs.len().max(1)) {

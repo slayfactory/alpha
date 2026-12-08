@@ -47,7 +47,11 @@ impl Net {
         fill(OFF_W2, HID * HID, (6.0 / HID as f64).sqrt());
         // heads start small: the initial Q is near zero (the policy is flat before the first round anyway)
         for r in 0..HID {
-            fill(OFF_WO + r * N_OUT_PAD, N_ADV + 1, 0.1 * (6.0 / HID as f64).sqrt());
+            fill(
+                OFF_WO + r * N_OUT_PAD,
+                N_ADV + 1,
+                0.1 * (6.0 / HID as f64).sqrt(),
+            );
         }
         Net { p }
     }
@@ -83,7 +87,18 @@ pub fn forward(p: &[f32], x: &[f32], m: usize, w: &mut Work) {
     for i in 0..m {
         w.h1[i * HID..(i + 1) * HID].copy_from_slice(&p[OFF_B1..OFF_B1 + HID]);
     }
-    gemm_nn(m, HID, N_IN, x, N_IN, &p[OFF_W1..], HID, &mut w.h1, HID, true);
+    gemm_nn(
+        m,
+        HID,
+        N_IN,
+        x,
+        N_IN,
+        &p[OFF_W1..],
+        HID,
+        &mut w.h1,
+        HID,
+        true,
+    );
     forward_tail(p, m, w);
 }
 
@@ -94,11 +109,33 @@ pub fn forward_shared(p: &[f32], mkt: &[f32], x: &[f32], m: usize, w: &mut Work)
     w.ensure(m);
     let mut base = [0f32; HID];
     base.copy_from_slice(&p[OFF_B1..OFF_B1 + HID]);
-    gemm_nn(1, HID, N_MKT, mkt, N_MKT, &p[OFF_W1..], HID, &mut base, HID, true);
+    gemm_nn(
+        1,
+        HID,
+        N_MKT,
+        mkt,
+        N_MKT,
+        &p[OFF_W1..],
+        HID,
+        &mut base,
+        HID,
+        true,
+    );
     for i in 0..m {
         w.h1[i * HID..(i + 1) * HID].copy_from_slice(&base);
     }
-    gemm_nn(m, HID, N_OWN, &x[N_MKT..], N_IN, &p[OFF_W1 + N_MKT * HID..], HID, &mut w.h1, HID, true);
+    gemm_nn(
+        m,
+        HID,
+        N_OWN,
+        &x[N_MKT..],
+        N_IN,
+        &p[OFF_W1 + N_MKT * HID..],
+        HID,
+        &mut w.h1,
+        HID,
+        true,
+    );
     forward_tail(p, m, w);
 }
 
@@ -107,12 +144,34 @@ fn forward_tail(p: &[f32], m: usize, w: &mut Work) {
     for i in 0..m {
         w.h2[i * HID..(i + 1) * HID].copy_from_slice(&p[OFF_B2..OFF_B2 + HID]);
     }
-    gemm_nn(m, HID, HID, &w.h1, HID, &p[OFF_W2..], HID, &mut w.h2, HID, true);
+    gemm_nn(
+        m,
+        HID,
+        HID,
+        &w.h1,
+        HID,
+        &p[OFF_W2..],
+        HID,
+        &mut w.h2,
+        HID,
+        true,
+    );
     relu(&mut w.h2[..m * HID]);
     for i in 0..m {
         w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD].copy_from_slice(&p[OFF_BO..OFF_BO + N_OUT_PAD]);
     }
-    gemm_nn(m, N_OUT_PAD, HID, &w.h2, HID, &p[OFF_WO..], N_OUT_PAD, &mut w.o, N_OUT_PAD, true);
+    gemm_nn(
+        m,
+        N_OUT_PAD,
+        HID,
+        &w.h2,
+        HID,
+        &p[OFF_WO..],
+        N_OUT_PAD,
+        &mut w.o,
+        N_OUT_PAD,
+        true,
+    );
 }
 
 /// Greedy action of one output row: the arg-max of every dimension (first on ties).
@@ -185,29 +244,89 @@ pub fn backward(
         }
     }
     // output layer
-    gemm_tn(m, HID, N_OUT_PAD, &w.h2, HID, &s.d_o, N_OUT_PAD, &mut g[OFF_WO..], N_OUT_PAD, true);
+    gemm_tn(
+        m,
+        HID,
+        N_OUT_PAD,
+        &w.h2,
+        HID,
+        &s.d_o,
+        N_OUT_PAD,
+        &mut g[OFF_WO..],
+        N_OUT_PAD,
+        true,
+    );
     colsum(&s.d_o, m, N_OUT_PAD, &mut g[OFF_BO..OFF_BO + N_OUT_PAD]);
     // d_h2 = d_o · WOᵀ
     s.wot.resize(N_OUT_PAD * HID, 0.0);
-    transpose(&p[OFF_WO..OFF_WO + HID * N_OUT_PAD], HID, N_OUT_PAD, &mut s.wot);
-    gemm_nn(m, HID, N_OUT_PAD, &s.d_o, N_OUT_PAD, &s.wot, HID, &mut s.d_h2, HID, false);
+    transpose(
+        &p[OFF_WO..OFF_WO + HID * N_OUT_PAD],
+        HID,
+        N_OUT_PAD,
+        &mut s.wot,
+    );
+    gemm_nn(
+        m,
+        HID,
+        N_OUT_PAD,
+        &s.d_o,
+        N_OUT_PAD,
+        &s.wot,
+        HID,
+        &mut s.d_h2,
+        HID,
+        false,
+    );
     for (d, &h) in s.d_h2[..m * HID].iter_mut().zip(&w.h2[..m * HID]) {
         if h <= 0.0 {
             *d = 0.0;
         }
     }
-    gemm_tn(m, HID, HID, &w.h1, HID, &s.d_h2, HID, &mut g[OFF_W2..], HID, true);
+    gemm_tn(
+        m,
+        HID,
+        HID,
+        &w.h1,
+        HID,
+        &s.d_h2,
+        HID,
+        &mut g[OFF_W2..],
+        HID,
+        true,
+    );
     colsum(&s.d_h2, m, HID, &mut g[OFF_B2..OFF_B2 + HID]);
     // d_h1 = d_h2 · W2ᵀ
     s.w2t.resize(HID * HID, 0.0);
     transpose(&p[OFF_W2..OFF_W2 + HID * HID], HID, HID, &mut s.w2t);
-    gemm_nn(m, HID, HID, &s.d_h2, HID, &s.w2t, HID, &mut s.d_h1, HID, false);
+    gemm_nn(
+        m,
+        HID,
+        HID,
+        &s.d_h2,
+        HID,
+        &s.w2t,
+        HID,
+        &mut s.d_h1,
+        HID,
+        false,
+    );
     for (d, &h) in s.d_h1[..m * HID].iter_mut().zip(&w.h1[..m * HID]) {
         if h <= 0.0 {
             *d = 0.0;
         }
     }
-    gemm_tn(m, N_IN, HID, x, N_IN, &s.d_h1, HID, &mut g[OFF_W1..], HID, true);
+    gemm_tn(
+        m,
+        N_IN,
+        HID,
+        x,
+        N_IN,
+        &s.d_h1,
+        HID,
+        &mut g[OFF_W1..],
+        HID,
+        true,
+    );
     colsum(&s.d_h1, m, HID, &mut g[OFF_B1..OFF_B1 + HID]);
 }
 

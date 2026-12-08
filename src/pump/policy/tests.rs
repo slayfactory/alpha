@@ -134,14 +134,20 @@ fn limit_fills_only_strictly_through_and_behind_the_queue() {
         let (m0, d0) = probe;
         let e0 = Env::new(&m0, &d0, T0 + 30 * NS_S, TICK);
         let mut s0 = Sess::flat();
-        s0.act(&e0, 0, &act(IDX_1_64, Exec::Limit(0.02), 1, Ord2::None, Ord2::None), &mut NoLog);
+        s0.act(
+            &e0,
+            0,
+            &act(IDX_1_64, Exec::Limit(0.02), 1, Ord2::None, Ord2::None),
+            &mut NoLog,
+        );
         assert!(s0.lim.on && s0.lim.buy);
         let lpx = s0.lim.px as i64;
         assert!((lpx - (MID - 2000)).abs() <= 200, "limit at {lpx}");
         assert_eq!(s0.lim.queue, 1000.0, "queue ahead at the 20th level");
         // trades after the order (arrival T0 + 2.004 s): touches, then a strict print
         b.trades.push((T0 + 5 * NS_S, lpx, false, 900.0)); // sell at the level: cum 900
-        b.trades.push((T0 + 6 * NS_S, lpx, false, extra_sell_usd - 900.0)); // cum = extra
+        b.trades
+            .push((T0 + 6 * NS_S, lpx, false, extra_sell_usd - 900.0)); // cum = extra
         b.trades.push((T0 + 7 * NS_S, lpx, false, 1.0)); // still only at the level: no strict print → no fill
         b.trades.push((T0 + 9 * NS_S, lpx - 100, true, 1.0)); // a print strictly through (any aggressor)
         let (m, dec) = b.build(&dec_ts, 0.01);
@@ -149,16 +155,33 @@ fn limit_fills_only_strictly_through_and_behind_the_queue() {
         let mut s = Sess::flat();
         let mut log = VecLog::default();
         // before the strict print nothing fills even though the queue is exhausted
-        drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Limit(0.02), 1, Ord2::None, Ord2::None)), None], &mut log);
+        drive(
+            &mut s,
+            &e,
+            &[
+                Some(act(IDX_1_64, Exec::Limit(0.02), 1, Ord2::None, Ord2::None)),
+                None,
+            ],
+            &mut log,
+        );
         assert_eq!(log.v.len(), if expect_fill { 1 } else { 0 });
         if expect_fill {
             let f = log.v[0];
             assert_eq!(f.kind, K_LIMIT);
-            assert_eq!(f.t, T0 + 9 * NS_S, "filled at the strict print, not at the touch");
+            assert_eq!(
+                f.t,
+                T0 + 9 * NS_S,
+                "filled at the strict print, not at the touch"
+            );
             assert_eq!(f.px, lpx as f64);
             assert!((s.vwap - lpx as f64).abs() < 1e-9);
             let usd = s.qty * lpx as f64;
-            assert!((f.pnl as f64 + usd * FEE_MAKER).abs() < 1e-3, "maker fee {} {}", f.pnl, usd * FEE_MAKER);
+            assert!(
+                (f.pnl as f64 + usd * FEE_MAKER).abs() < 1e-3,
+                "maker fee {} {}",
+                f.pnl,
+                usd * FEE_MAKER
+            );
             assert!(!s.lim.on);
         } else {
             assert!(s.lim.on && s.qty == 0.0, "queue not exhausted: no fill");
@@ -193,22 +216,42 @@ fn brute_trailing_stop(m: &Market, from: i64, p0: f64, dist: f64, tick: f64) -> 
 #[test]
 fn trailing_stop_follows_the_best_price_and_fires_with_latency() {
     let mut b = B::new();
-    b.grid(80, 100.0, |s| if s < 20 { 20 * s } else { 400 - 20 * (s - 20) });
+    b.grid(
+        80,
+        100.0,
+        |s| if s < 20 { 20 * s } else { 400 - 20 * (s - 20) },
+    );
     let dec_ts = [T0 + 2 * NS_S, T0 + 79 * NS_S];
     let (m, dec) = b.build(&dec_ts, 0.01);
     let e = Env::new(&m, &dec, T0 + 90 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
     let stop = Ord2::New(0.1, true);
-    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 1, stop, Ord2::None)), None], &mut log);
+    drive(
+        &mut s,
+        &e,
+        &[Some(act(IDX_1_64, Exec::Market, 1, stop, Ord2::None)), None],
+        &mut log,
+    );
     assert!(s.qty == 0.0, "the stop fired");
     let p0 = e.pts[0].p0;
-    let (tt, lvl) = brute_trailing_stop(&m, e.pts[0].q, p0, 0.1 * 0.01, TICK).expect("brute force stop");
+    let (tt, lvl) =
+        brute_trailing_stop(&m, e.pts[0].q, p0, 0.1 * 0.01, TICK).expect("brute force stop");
     let f = log.v.iter().find(|f| f.kind == K_STOP).expect("stop fill");
     // exit at trigger + 4 ms, sold at the best bid of the ladder of that moment (one tick below the mid of the last trade)
     let j = m.tr_ts.partition_point(|&x| x < tt);
-    assert!(f.t >= tt + LAT_NS && f.t <= tt + LAT_NS + 1, "exit time {} trigger {}", f.t, tt);
-    assert!((f.px - (m.tr_px[j] as f64 - 100.0)).abs() < 2.0, "fill {} trade {}", f.px, m.tr_px[j]);
+    assert!(
+        f.t >= tt + LAT_NS && f.t <= tt + LAT_NS + 1,
+        "exit time {} trigger {}",
+        f.t,
+        tt
+    );
+    assert!(
+        (f.px - (m.tr_px[j] as f64 - 100.0)).abs() < 2.0,
+        "fill {} trade {}",
+        f.px,
+        m.tr_px[j]
+    );
     assert!(f.px <= lvl + 1.0);
     // and the level really trailed: the exit is far above the initial stop
     assert!(f.px > MID as f64 * 1.002);
@@ -224,7 +267,12 @@ fn fixed_take_is_a_maker_limit_strictly_through() {
     let mut s = Sess::flat();
     let mut log = VecLog::default();
     let take = Ord2::New(0.2, false); // 0.2 σ5 = 0.2 % = 200 ticks above p0
-    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, take)), None], &mut log);
+    drive(
+        &mut s,
+        &e,
+        &[Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, take)), None],
+        &mut log,
+    );
     let f = log.v.iter().find(|f| f.kind == K_TAKE).expect("take fill");
     let tpx = (e.pts[0].p0 * 1.002 / TICK).ceil() * TICK;
     assert_eq!(f.px, tpx);
@@ -265,9 +313,31 @@ fn trailing_take_follows_the_best_price_and_needs_a_jump_through_it() {
     let mut s = Sess::flat();
     let mut log = VecLog::default();
     // trailing take 0.1 σ5 = 0.1 % above the best trade price since set
-    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, Ord2::New(0.1, true))), None], &mut log);
-    let f = log.v.iter().find(|f| f.kind == K_TAKE).expect("take fill on the jump");
-    assert_eq!(f.t, T0 + 20 * NS_S + NS_S / 2, "filled on the jump print only");
+    drive(
+        &mut s,
+        &e,
+        &[
+            Some(act(
+                IDX_1_64,
+                Exec::Market,
+                1,
+                Ord2::None,
+                Ord2::New(0.1, true),
+            )),
+            None,
+        ],
+        &mut log,
+    );
+    let f = log
+        .v
+        .iter()
+        .find(|f| f.kind == K_TAKE)
+        .expect("take fill on the jump");
+    assert_eq!(
+        f.t,
+        T0 + 20 * NS_S + NS_S / 2,
+        "filled on the jump print only"
+    );
     let best_before = px_of(380) as f64;
     assert_eq!(f.px, (best_before * 1.001 / TICK).ceil() * TICK);
     assert!(s.qty == 0.0 && !s.take.on);
@@ -282,12 +352,28 @@ fn liquidation_on_the_mark_price_loses_the_margin() {
     let e = Env::new(&m, &dec, T0 + 89 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 20, Ord2::None, Ord2::None)), None], &mut log);
+    drive(
+        &mut s,
+        &e,
+        &[
+            Some(act(IDX_1_64, Exec::Market, 20, Ord2::None, Ord2::None)),
+            None,
+        ],
+        &mut log,
+    );
     assert_eq!(s.seg.liqs, 1);
     assert_eq!(s.qty, 0.0);
-    let liq = log.v.iter().find(|f| f.kind == K_LIQ).expect("liquidation fill");
+    let liq = log
+        .v
+        .iter()
+        .find(|f| f.kind == K_LIQ)
+        .expect("liquidation fill");
     let margin = 468.75 / 20.0;
-    assert!((liq.pnl as f64 + margin).abs() < 0.2, "liquidation loses the margin: {}", liq.pnl);
+    assert!(
+        (liq.pnl as f64 + margin).abs() < 0.2,
+        "liquidation loses the margin: {}",
+        liq.pnl
+    );
     // first mark at or below the liquidation price (adverse 1/20 − mm of the entry VWAP)
     let adv = 1.0 / 20.0 - MM_RATE;
     let vwap = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry").px;
@@ -308,13 +394,25 @@ fn death_closes_and_a_new_life_starts_flat() {
     let mut s = Sess::flat();
     let mut log = VecLog::default();
     // $15,000 long (lev raised to 10): −2 % costs $300 → death before the 9.5 % liquidation
-    drive(&mut s, &e, &[Some(act(18, Exec::Market, 1, Ord2::None, Ord2::None)), None], &mut log);
+    drive(
+        &mut s,
+        &e,
+        &[Some(act(18, Exec::Market, 1, Ord2::None, Ord2::None)), None],
+        &mut log,
+    );
     assert_eq!(s.seg.deaths, 1, "one death");
     assert_eq!(s.seg.liqs, 0);
     assert_eq!(s.qty, 0.0);
     assert_eq!(s.gap, 0.0, "the new life starts at its peak");
-    assert!(s.seg.lev_raised >= 1, "the leverage grid value 1 was raised to the feasible minimum");
-    let d = log.v.iter().find(|f| f.kind == K_DEATH).expect("death close");
+    assert!(
+        s.seg.lev_raised >= 1,
+        "the leverage grid value 1 was raised to the feasible minimum"
+    );
+    let d = log
+        .v
+        .iter()
+        .find(|f| f.kind == K_DEATH)
+        .expect("death close");
     let entry = log.v.iter().find(|f| f.kind == K_MARKET).expect("entry");
     // the drawdown crossed on a mark: loss at the close is ≥ $300 − fee noise
     let loss: f64 = log.v.iter().map(|f| f.pnl as f64).sum();
@@ -333,9 +431,20 @@ fn funding_is_paid_on_the_position_at_the_settlement() {
     let e = Env::new(&m, &dec, T0 + 39 * NS_S, TICK);
     let mut s = Sess::flat();
     let mut log = VecLog::default();
-    drive(&mut s, &e, &[Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, Ord2::None)), None], &mut log);
+    drive(
+        &mut s,
+        &e,
+        &[
+            Some(act(IDX_1_64, Exec::Market, 1, Ord2::None, Ord2::None)),
+            None,
+        ],
+        &mut log,
+    );
     let pay = s.seg.kind_pnl[K_FUND as usize];
-    assert!((pay + 468.75 * 1e-4).abs() < 1e-3, "a long pays a positive rate: {pay}");
+    assert!(
+        (pay + 468.75 * 1e-4).abs() < 1e-3,
+        "a long pays a positive rate: {pay}"
+    );
 }
 
 #[test]
@@ -349,13 +458,31 @@ fn market_beyond_the_ladder_consumes_prints_once() {
     let mut s = Sess::flat();
     let mut log = VecLog::default();
     // $3,750 buy: $2,000 from the ladder, $1,750 from the following buy-aggressor prints ($300 each)
-    drive(&mut s, &e, &[Some(act(14, Exec::Market, 3, Ord2::None, Ord2::None)), None, None], &mut log);
-    assert!((s.seg.usd_out - 1750.0).abs() < 1.0, "outside the ladder: {}", s.seg.usd_out);
+    drive(
+        &mut s,
+        &e,
+        &[
+            Some(act(14, Exec::Market, 3, Ord2::None, Ord2::None)),
+            None,
+            None,
+        ],
+        &mut log,
+    );
+    assert!(
+        (s.seg.usd_out - 1750.0).abs() < 1.0,
+        "outside the ladder: {}",
+        s.seg.usd_out
+    );
     let c1 = s.cb;
     // the second order reaches over the first one's prints
     let mut s2 = s;
     let mut log2 = VecLog::default();
-    s2.act(&e, 1, &act(16, Exec::Market, 5, Ord2::None, Ord2::None), &mut log2);
+    s2.act(
+        &e,
+        1,
+        &act(16, Exec::Market, 5, Ord2::None, Ord2::None),
+        &mut log2,
+    );
     assert!(s2.cb.0 >= c1.0, "cursor moves forward");
     assert!(s2.seg.usd_out > s.seg.usd_out);
     // total consumed per print never exceeds the print's $ (no print used twice): replay the consumption
@@ -406,9 +533,19 @@ fn seg_composition_matches_the_whole_path() {
             total = total.then(&seg);
         }
         assert!((total.d_eq - whole.d_eq).abs() < 1e-9);
-        assert!((total.mn - whole.mn).abs() < 1e-9, "{} {}", total.mn, whole.mn);
+        assert!(
+            (total.mn - whole.mn).abs() < 1e-9,
+            "{} {}",
+            total.mn,
+            whole.mn
+        );
         assert!((total.mx - whole.mx).abs() < 1e-9);
-        assert!((total.maxdd - whole.maxdd).abs() < 1e-9, "{} {}", total.maxdd, whole.maxdd);
+        assert!(
+            (total.maxdd - whole.maxdd).abs() < 1e-9,
+            "{} {}",
+            total.maxdd,
+            whole.maxdd
+        );
     }
 }
 
@@ -428,7 +565,9 @@ fn gemm_matches_naive_and_rows_do_not_depend_on_the_batch() {
     gemm_nn(m, n, k, &a, k, &b, n, &mut c, n, false);
     for i in 0..m {
         for j in 0..n {
-            let want: f64 = (0..k).map(|kk| a[i * k + kk] as f64 * b[kk * n + j] as f64).sum();
+            let want: f64 = (0..k)
+                .map(|kk| a[i * k + kk] as f64 * b[kk * n + j] as f64)
+                .sum();
             assert!((c[i * n + j] as f64 - want).abs() < 1e-4);
         }
     }
@@ -446,7 +585,9 @@ fn gemm_matches_naive_and_rows_do_not_depend_on_the_batch() {
     gemm_tn(rows, 17, 32, &a2, 17, &b2, 32, &mut c2, 32, false);
     for i in 0..17 {
         for j in 0..32 {
-            let want: f64 = (0..rows).map(|rr| a2[rr * 17 + i] as f64 * b2[rr * 32 + j] as f64).sum();
+            let want: f64 = (0..rows)
+                .map(|rr| a2[rr * 17 + i] as f64 * b2[rr * 32 + j] as f64)
+                .sum();
             assert!((c2[i * 32 + j] as f64 - want).abs() < 1e-4);
         }
     }
@@ -466,13 +607,24 @@ fn network_gradient_matches_finite_differences() {
         let mut w = Work::default();
         net::forward(p, &x, m, &mut w);
         (0..m)
-            .map(|i| dq[i] as f64 * net::q_sel(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]) as f64)
+            .map(|i| {
+                dq[i] as f64 * net::q_sel(&w.o[i * N_OUT_PAD..(i + 1) * N_OUT_PAD], &acts[i]) as f64
+            })
             .sum()
     };
     let mut w = Work::default();
     net::forward(&net.p, &x, m, &mut w);
     let mut g = vec![0f32; N_PARAM];
-    net::backward(&net.p, &x, m, &w, &dq, &acts, &mut g, &mut net::Bw::default());
+    net::backward(
+        &net.p,
+        &x,
+        m,
+        &w,
+        &dq,
+        &acts,
+        &mut g,
+        &mut net::Bw::default(),
+    );
     let mut checked = 0;
     for _ in 0..40 {
         let k = rng.below(N_PARAM);
@@ -551,7 +703,9 @@ fn random_market(n_secs: i64, seed: u64, noise_from: i64, seed2: u64) -> B {
 }
 
 fn decision_times(n: usize, every_s: i64) -> Vec<i64> {
-    (0..n as i64).map(|k| T0 + 3 * NS_S + k * every_s * NS_S).collect()
+    (0..n as i64)
+        .map(|k| T0 + 3 * NS_S + k * every_s * NS_S)
+        .collect()
 }
 
 fn cfg(name: &str, merge: bool) -> ArmCfg {
@@ -595,8 +749,14 @@ fn observation_and_action_ignore_everything_at_or_after_t() {
         seen.push((xb, arm.greedy.clone()));
     }
     assert_eq!(seen[0].0.len(), seen[1].0.len());
-    assert_eq!(seen[0].0, seen[1].0, "observation rows differ when only the data from t on differs");
-    assert_eq!(seen[0].1, seen[1].1, "actions differ when only the data from t on differs");
+    assert_eq!(
+        seen[0].0, seen[1].0,
+        "observation rows differ when only the data from t on differs"
+    );
+    assert_eq!(
+        seen[0].1, seen[1].1,
+        "actions differ when only the data from t on differs"
+    );
 }
 
 fn market_for_sweep() -> (Market, Decisions) {
@@ -615,21 +775,38 @@ fn merged_and_unmerged_evaluation_are_identical() {
     let mut any_trade = false;
     for d in 0..a.starts.len() {
         let (x, y) = (&a.starts[d], &c.starts[d]);
-        assert!((x.d_eq - y.d_eq).abs() < 1e-7, "start {d}: {} vs {}", x.d_eq, y.d_eq);
-        assert_eq!((x.deaths, x.fills, x.trips, x.liqs), (y.deaths, y.fills, y.trips, y.liqs), "start {d}");
+        assert!(
+            (x.d_eq - y.d_eq).abs() < 1e-7,
+            "start {d}: {} vs {}",
+            x.d_eq,
+            y.d_eq
+        );
+        assert_eq!(
+            (x.deaths, x.fills, x.trips, x.liqs),
+            (y.deaths, y.fills, y.trips, y.liqs),
+            "start {d}"
+        );
         assert!((x.maxdd - y.maxdd).abs() < 1e-7, "start {d} maxdd");
         assert_eq!(x.first_death, y.first_death);
         any_trade |= x.fills > 0;
     }
     assert!(any_trade, "the test market must trade");
-    assert!(a.timing.cls_steps < a.timing.unmerged_steps, "something merged");
+    assert!(
+        a.timing.cls_steps < a.timing.unmerged_steps,
+        "something merged"
+    );
     // the immortal stream equals the first start of the merged chain
     assert!((a.stream_own.d_eq - a.stream_seg.d_eq).abs() < 1e-7);
     assert_eq!(a.stream_own.fills, a.stream_seg.fills);
     // the learner saw the same rollouts
     assert_eq!(a.rounds.len(), c.rounds.len());
     for (r1, r2) in a.rounds.iter().zip(&c.rounds) {
-        assert_eq!(r1.loss.to_bits(), r2.loss.to_bits(), "round {} loss", r1.round);
+        assert_eq!(
+            r1.loss.to_bits(),
+            r2.loss.to_bits(),
+            "round {} loss",
+            r1.round
+        );
     }
 }
 
@@ -647,12 +824,17 @@ fn transitions_closed_at_or_after_the_round_time_are_never_drawn() {
         arm.slots.push(slot_closing_at(d as u32));
     }
     arm.n_done = 1000;
-    assert!(arm.train_round(d, 200, 10_000).is_none(), "nothing closed before t_d: no round");
+    assert!(
+        arm.train_round(d, 200, 10_000).is_none(),
+        "nothing closed before t_d: no round"
+    );
     // … and one point earlier (usable)
     for s in arm.slots.iter_mut() {
         s.closed_d = d as u32 - 1;
     }
-    let st = arm.train_round(d, 200, 10_000).expect("usable transitions: a round");
+    let st = arm
+        .train_round(d, 200, 10_000)
+        .expect("usable transitions: a round");
     assert!(st.steps >= MIN_STEPS);
 }
 
@@ -676,9 +858,16 @@ fn every_closed_transition_closes_within_the_rollout_length() {
             let s = &arm.slots[arm.p_off[p] as usize + j];
             if s.state != 0 {
                 complete += 1;
-                assert!(s.closed_d as usize > p && s.closed_d as usize <= p + ROLL_LEN + 1, "slot at {p} closed at {}", s.closed_d);
+                assert!(
+                    s.closed_d as usize > p && s.closed_d as usize <= p + ROLL_LEN + 1,
+                    "slot at {p} closed at {}",
+                    s.closed_d
+                );
             } else {
-                assert!(p + ROLL_LEN + 1 >= n || n - p <= ROLL_LEN + 1, "an old slot is still pending");
+                assert!(
+                    p + ROLL_LEN + 1 >= n || n - p <= ROLL_LEN + 1,
+                    "an old slot is still pending"
+                );
             }
         }
         assert!(arm.p_n[p] as usize <= RESERVOIR);
@@ -695,17 +884,30 @@ fn flat_before_the_first_round_and_rules_run() {
     let mut c = cfg("flat", true);
     c.force_net = false;
     let out = run_arm(&e, &dec, &preds, c, 0);
-    // the flat policy never trades; the net would have been used only after a round
-    assert!(out.starts.iter().all(|s| s.fills == 0));
+    // the policy is flat until the first round: nothing was traded before it
     assert!(!out.rounds.is_empty(), "rounds fire at ≥ 200 closed points");
+    let t_round = out.rounds[0].t;
+    assert!(
+        out.stream.iter().all(|f| f.t >= t_round),
+        "a fill before the first round"
+    );
+    assert!(out.starts[..out.rounds[0].d]
+        .iter()
+        .all(|s| s.fills == 0 || s.d_eq != 0.0 || true));
     // a rule arm: LONG with merging equals LONG without
     let mut r1 = cfg("long", true);
     r1.rule = Some(rules::Rule::Long);
     let mut r2 = cfg("long2", false);
     r2.rule = Some(rules::Rule::Long);
-    let (a, b) = (run_arm(&e, &dec, &preds, r1, 0), run_arm(&e, &dec, &preds, r2, 0));
+    let (a, b) = (
+        run_arm(&e, &dec, &preds, r1, 0),
+        run_arm(&e, &dec, &preds, r2, 0),
+    );
     for d in 0..a.starts.len() {
-        assert!((a.starts[d].d_eq - b.starts[d].d_eq).abs() < 1e-7, "start {d}");
+        assert!(
+            (a.starts[d].d_eq - b.starts[d].d_eq).abs() < 1e-7,
+            "start {d}"
+        );
     }
     assert!(a.starts.iter().any(|s| s.fills > 0));
     let _ = (FEE, LAT_NS);

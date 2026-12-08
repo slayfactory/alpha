@@ -22,9 +22,9 @@ pub enum Rule {
     Rnd(u64),
 }
 
-/// Columns of the market predictions used by the rules. ASSUMPTION (the order of `mpreds.bin` is fixed by the market-model
-/// helper): [U5 q10, q50, q90, D5 q10, q50, q90, U60 q10, q50, q90, D60 q10, q50, q90, U_nd q50, q90, D_nd q50, q90, S1,
-/// S2, S4]. Only greedy-median reads them: median 60-minute move = U60 q50 − D60 q50 (the market models have no R_h model).
+/// Columns of the market predictions (`mpreds.bin`, kb/task/TK-965/mlabels-sanity.md): U_5m, D_5m, U_60m, D_60m (each q 0.1 /
+/// 0.5 / 0.9), U_nd q50, U_nd q90, D_nd q50, D_nd q90, S_1, S_2, S_4. Only greedy-median reads them: the median 60-minute move
+/// = U_60m q50 − D_60m q50 (the market models have no R_h model).
 pub const COL_U60_Q50: usize = 7;
 pub const COL_D60_Q50: usize = 10;
 const _: () = assert!(COL_D60_Q50 < N_PRED);
@@ -38,7 +38,12 @@ fn splitmix(mut z: u64) -> u64 {
 
 /// Keyed draw in [0, 1): splitmix64 over (seed, decision point, tag).
 pub fn keyed_unif(seed: u64, d: u64, tag: u64) -> f64 {
-    let z = splitmix(splitmix(seed ^ 0xA076_1D64_78BD_642F).wrapping_add(d).wrapping_mul(0xE703_7ED1_A0B4_28DB) ^ tag);
+    let z = splitmix(
+        splitmix(seed ^ 0xA076_1D64_78BD_642F)
+            .wrapping_add(d)
+            .wrapping_mul(0xE703_7ED1_A0B4_28DB)
+            ^ tag,
+    );
     (z >> 11) as f64 / (1u64 << 53) as f64
 }
 
@@ -59,7 +64,9 @@ impl Marginals {
                     let mut acc = 0.0f32;
                     out[d] = if tot == 0 {
                         // nothing was recorded (before the first round): the flat action
-                        (0..DIMS[d]).map(|k| if k >= FLAT_ACT[d] as usize { 1.0 } else { 0.0 }).collect()
+                        (0..DIMS[d])
+                            .map(|k| if k >= FLAT_ACT[d] as usize { 1.0 } else { 0.0 })
+                            .collect()
                     } else {
                         h[d].iter()
                             .map(|&c| {
@@ -78,7 +85,15 @@ impl Marginals {
 
 /// The action of `rule` at decision point d. `ret5` = the 5-minute return feature, `pred` = the 19 market predictions of the
 /// point, `sig` = σ5 (price fraction), `hour` = hour index of the point.
-pub fn rule_action(rule: Rule, d: usize, ret5: f32, pred: &[f32], sig: f64, hour: usize, marg: Option<&Marginals>) -> Act {
+pub fn rule_action(
+    rule: Rule,
+    d: usize,
+    ret5: f32,
+    pred: &[f32],
+    sig: f64,
+    hour: usize,
+    marg: Option<&Marginals>,
+) -> Act {
     let mk = |target: f64| Act {
         target_usd: target,
         exec: Exec::Market,
