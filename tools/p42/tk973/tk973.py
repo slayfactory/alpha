@@ -732,6 +732,83 @@ def cmd_follow(alt, btc_npz, out):
     print(alt, "follow", len(rows), "of", len(keep), flush=True)
 
 
+MM_CELLS = [(50, 60, 60), (30, 50, 60)]
+MM_WAIT = [1, 5]                      # minutes an exit limit rests before the taker fallback
+
+
+def mm_exit(t, q, ag, j0, jt, t_e, qe, e, tick, T, S, H, wait_ms):
+    """Maker entry already filled at qe (q space). Exits all as limits (owner 10.12 «вход и выход лимитками»): take = limit +T;
+    stop: on the first print ≤ −S a limit at the stop price, filled if a later print trades ≥ 1 tick THROUGH it within `wait`;
+    time: at entry + H a limit at that print's price, same fill rule; unfilled → taker at the first exit-side aggressor print after
+    the wait. → (gross bps, exit ms, exit kind 1 take / 2 stop / 3 time, maker exit 1 / taker 0)."""
+    n = len(t)
+    qlr = np.ceil((qe + e * T / 1e4) / tick) * tick
+    qs = qe - e * S / 1e4
+    th = t_e + H * 60_000
+    kH = int(np.searchsorted(t, th))
+    up = np.nonzero(q[jt:] >= qlr + tick)[0]
+    kt = jt + int(up[0]) if len(up) else n
+    dn = np.nonzero(q[j0:] <= qs)[0]
+    ks = j0 + int(dn[0]) if len(dn) else n
+    if kt < kH and kt < ks and kt < n:
+        return (qlr - qe) / e * 1e4, t[kt], 1, 1
+    if ks < kH and ks < n:
+        k0, lim, kind = ks, np.ceil(qs / tick) * tick, 2
+    else:
+        k0 = min(kH, n - 1)
+        lim, kind = q[k0], 3
+    t0 = t[k0]
+    kw = int(np.searchsorted(t, t0 + wait_ms))
+    f = np.nonzero(q[k0 + 1:kw] >= lim + tick)[0]
+    if len(f):
+        return (lim - qe) / e * 1e4, t[k0 + 1 + int(f[0])], kind, 1
+    k = min(kw, n - 1)
+    while k < n - 1 and ag[k] != -1:
+        k += 1
+    return (q[k] - qe) / e * 1e4, t[k], kind, 0
+
+
+def cmd_mm(sym, ev_npz, out):
+    """v3 delta (owner 10.12): RT0 maker entry + all-limit exits for MM_CELLS × MM_WAIT on the events of ev_npz → <out>/<SYM>-mm.npz."""
+    z = np.load(ev_npz)
+    fund = load_bars(sym)[7]
+    tk = Ticks(sym)
+    defs = list(z["defs"])
+    rows, res = [], []
+    for i in np.nonzero(z["has_tick"])[0]:
+        t_b, dr, thr = int(z["ev_t_b"][i]), int(z["ev_dir"][i]), int(z["ev_thr"][i])
+        v = tk.span(t_b, t_b + RT_WAIT_MS + HMAX_MS + 10 * 60_000)
+        out_i = np.full((len(MM_CELLS), len(MM_WAIT), 4), np.nan)
+        filled = 0
+        if v is not None and len(v[0]):
+            t, p, ag0, tick = v
+            i_b = 0
+            lim = thr
+            lim = (int(np.floor(lim / tick)) * tick) if dr == 1 else (int(np.ceil(lim / tick)) * tick)
+            j = np.searchsorted(t, t[i_b] + 5, "right")
+            jw = np.searchsorted(t, t[i_b] + RT_WAIT_MS, "right")
+            thru = (p[j:jw] <= lim - tick) if dr == 1 else (p[j:jw] >= lim + tick)
+            k = np.nonzero(thru)[0]
+            if len(k):
+                filled = 1
+                i_f = j + int(k[0])
+                t_e = int(t[i_f])
+                jt = int(np.searchsorted(t, t_e + 5, "right"))
+                q = p * dr
+                ag = (ag0 * dr).astype(np.int8)
+                for ci, (T, S, H) in enumerate(MM_CELLS):
+                    for wi, w in enumerate(MM_WAIT):
+                        g, ex, kind, mk = mm_exit(t, q, ag, i_f + 1, jt, t_e, float(lim * dr), float(lim), tick, T, S, H, w * 60_000)
+                        g -= funding_cost(fund, dr, t_e, np.array([float(ex)]))[0]
+                        out_i[ci, wi] = (g, kind, mk, (ex - t_e) / 1000)
+        rows.append((int(z["ev_def"][i]), dr, t_b, filled))
+        res.append(out_i)
+    r = np.array(rows, np.int64).reshape(-1, 4)
+    np.savez_compressed(f"{out}/{sym}-mm.npz", defs=np.array(defs), mm_cells=np.array(MM_CELLS), mm_wait=np.array(MM_WAIT),
+                        ev_def=r[:, 0], ev_dir=r[:, 1], ev_t_b=r[:, 2], filled=r[:, 3], res=np.array(res).reshape(-1, len(MM_CELLS), len(MM_WAIT), 4))
+    print(sym, "mm", len(rows), "entry filled", int(r[:, 3].sum()) if len(r) else 0, flush=True)
+
+
 def cmd_rankpit(out):
     """month M (2025-01 … 2026-12) → rank of every USDT coin by quote volume over the 90 days before the 1st of M (m42 + no look-ahead)."""
     import glob
@@ -761,6 +838,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "rankpit":
         cmd_rankpit(sys.argv[2])
+    elif cmd == "mm":
+        cmd_mm(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "follow":
         cmd_follow(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "events":

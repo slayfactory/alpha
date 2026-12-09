@@ -189,3 +189,14 @@ def test_ticks25_fallback_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(K, "TICKS", str(tmp_path / "none"))
     v = K.Ticks("BTCUSDT").span(int(t[0]), int(t[0]) + 60_000)
     assert v is not None and list(v[0]) == list(t) and list(v[1]) == list(p) and list(v[2]) == [1, -1, 1] and v[3] == 10**7
+
+
+def test_mm_exit_stop_limit_fills_through_else_taker():
+    t, p, ag = path([(-61, -1), (-60, 1), (-60 + 0.01, 1)])      # stop at −60: limit at −60, a later print 1 tick above fills it
+    g, ex, kind, mk = K.mm_exit(t, p.astype(np.float64), ag, 1, 1, 0, float(E), float(E), TICK, 50, 60, 60, 60_000)
+    assert kind == 2 and mk == 1 and g == pytest.approx(-60) and ex == 3_000
+    t, p, ag = path([(-61, -1), (-60, 1), (-70, -1)])              # never back through within 1 min → taker at an exit-side print
+    g, ex, kind, mk = K.mm_exit(t, p.astype(np.float64), ag, 1, 1, 0, float(E), float(E), TICK, 50, 60, 60, 60_000)
+    assert kind == 2 and mk == 0 and g == pytest.approx(-70)
+    t, p, ag = path([(20, 1), (50.01, 1)])                          # take fills through +50
+    assert K.mm_exit(t, p.astype(np.float64), ag, 1, 1, 0, float(E), float(E), TICK, 50, 60, 60, 60_000)[2:] == (1, 1)
