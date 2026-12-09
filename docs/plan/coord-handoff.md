@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 08.12 — the CURRENT handoff is the block «08.12 ~05:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~04:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -831,5 +831,12 @@ AUTOMATIONS: R2 forward-day report auto_w56llfbgyzy PAUSED (owner «нахуй �
 OWNER RULES LEARNED 08–09.12 (memory has them): every claim / reason to the owner goes through the critic first («все что ты пиздишь - через критика»); all design questions → critic, never the owner; check the plan numbers vs the owner's verbatim words before any heavy run; measured cost at FULL scale (never a smoke slice) before quoting time; sanity table + smoke before heavy compute; when a rule changes mid-run, kill every unit that implements the old rule; one direction at a time; maximum speed; don't ask the owner about the obvious next step; never ask the owner for /clear («работаем без клира сам решу когда»); Sofia = builds / checks only (owner allowed it once for a run, then it did not fit); critic stays on every step (owner rejected the article's «drop the per-step critic»); delegation stays (cheap model executes, senior checks).
 DEFERRED (owner said yes, after current work): clean stale rules in AGENTS.md / preferences / memory (goal + reason + done-criterion, no caps) — from the «unhobbling agent harnesses» article.
 NEXT: relay TK-968 / TK-969 / TK-955 results (through the critic); merge each after its check; resume TK-956.
+
+CRITIC FIXES (09.12 ~04:25 UTC, srv checked at 00:25 UTC):
+- TK-968: prereg PS-1267 filed (branch bb/tk-968-pressure-park-full-windows-v1-thr_hygf2255ba, kb/task/TK-968/prereg.md); critic reviewing — no full run / engine batch before critic PASS.
+- srv extra units not listed above: tk955-start-test RUNNING (TK-955 replay-start check), tk956-arch / ext2 / long / pipe running (tk956-ext finished); timers p42-fwdcombo939 (02:10 UTC) + p42-shadow926 (02:40 UTC) + collector-prune-binance active. FAILED leftovers: tk965-fasttest2 (pump → TK-969 removes, `systemctl reset-failed`), tk946-fundv (old, not pump).
+- Stale cards: В-265 still «running», TK-967 still «running» (page timer stopped) → TK-969 marks them «удалено 09.12»; TK-967 branch bb/tk-967-pump-stats-page-v1-thr_vg9gwtjsq9 is NOT to be merged (pump removed). No kb cards for TK-955 / TK-968 / TK-969 on master yet — they come with each branch merge.
+- Idle finished children (stop if not already: memory stop-finished-children): TK-965 exec thr_sny8teifjd, TK-967 thr_vg9gwtjsq9, TK-966 thr_hygpe2yr2x.
+- Critic thread title still «крит · TK-965 · pump-snowflake · v1» — same thread serves TK-968 / TK-969.
 STEAM DECK (bb machine «Jasuraoka», owner 08.12): host for ≤ 3 ALPHA child threads («не до трёх потоков одновременно а до трёх наших»), NOT for downloads («плохое скачивание»); lifts the AGENTS ban В-102/104 for threads. BLOCKER since 08.12 04:12: the Deck has no alpha checkout and no srv ssh key → all threads still run on the PC. To enable: clone alpha on the Deck + install the srv key (owner's go needed for the key), then spawn with `bb thread spawn … --machine Jasuraoka --new-environment worktree`. Memory: steam-deck-heavy-threads.
 - 09.12: PC thread limit 4 → 8 (owner «до 8 напиши тредов может теперь»).
