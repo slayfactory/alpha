@@ -4,15 +4,35 @@ Prereg: `kb/task/TK-975.md` «Prereg V1 / V3 / V2» (Chronicle L-867) and «Prer
 
 **Fees (owner 10.12: «у нас по дефолту можно считать что комиссия вип 3 байбита. ну такая же на бинансе эквивалент»).** Headline = **Bybit VIP 3 derivatives: taker 0,0350 %, maker 0,0140 % (3,5 / 1,4 bps)**, from the official table https://www.bybit.com/en/help-center/article/Trading-Fee-Structure («Perpetual & Expiry Contracts Trading», last updated 2026-12-07; VIP 0 0,0550 / 0,0200 %, VIP 5 0,0320 / 0,0100 %); the same rates are applied to Binance. Side rows: VIP 0 (5,5 / 2,0), VIP 5 (3,2 / 1,0), F3 (1,7 / 0, the old best row). Entry = taker; take exit = maker; stop / time exit = taker. Picks are made on VIP 3 net (an amendment to the prereg, which picked on the old F0 5 / 2; the F0 read is in commit 8b7024298 and L-869 — same candidate cells on the A → B side). Net per trade in bps; $ at 500 $ per trade. «small losses» = losing trades closed by the time stop (no hard stop hit).
 
-## Answer first (VIP 3)
+## Answer first (VIP 3; critic FIX applied)
 
-- **V2b — best working variant (candidate, not a verdict)**: slow approach (60-s move ≤ 38 bps) to a **14-day / 30-day extreme**, taker entry 10 bps before it, take **+100…+200 bps beyond** the level, stop 150 bps or none, τ 900–1 800 s. Cross-era reads (pick on one half, read once on the other) > 0 in both directions with neighbours the same sign on **4 lines**: X720 top-50 +9,8 / +4,7 bps, X720 ranks 51–100 +10,7 / +7,0, X336 ranks 51–100 +16,8 / +10,3, X720 any speed top-50 +20,0 / +1,4. Random slow lines: 0 of 144 cell × era means > 0 (gross −1,5…−4,7).
+**Critic FIX applied (Fable, 10.12 — review `docs/research/reviews/tk975-v2b-fable-2026-12-10.md` on `bb/tk-975-v2b-fable-v1-thr_axh7ednzmt` @ 53e25fd21 (scripts `tools/p42/tk975/critic_v2b/`, srv `/data/tk-975/critic2/`); the executor's cells reproduce exactly, no look-ahead).** Status: **true +, candidate — found on these data** (one year, tick era); not out-of-sample: V2 had read both halves of the 30-day line before the V2b grid, so pick on one half / read on the other is a stability check only.
+
+Headline line = **30-day extreme, top-100 pooled, ONE fixed cell**: slow approach (60-s move ≤ 38 bps), taker entry 10 bps before the level, take +200 bps beyond, stop 150 bps, hold 30 min; Bybit VIP 3 (3,5 / 1,4 bps), VIP 0 as a side row.
+
+| line (VIP 3) | n | / month | net bps | day-boot 95 % | halves A / B | win | R:R | wins n · $ | stops n · $ | small losses n · $ | max days to a new high | max minuses / stops in a row | Sharpe | months + | VIP 0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **30-day, top-100, ≤ 38 bps** | 603 | 51 | **+13,6** | [+4,3; +22,5] | +14,5 / +12,7 | 47 % | 1,62 | 281 · +1 390 | 41 · −325 | 281 · −656 | 89 | 13 / 3 | 2,9 | 10 / 13 | +10,7 [+1,4; +19,6] |
+| 14-day, ranks 51–100 (old best cell — removed from the headline) | 591 | 50 | +14,1 | [+4,1; +24,3] | +12,0 / +16,5 | 45 % | 1,77 | 263 · +1 417 | 45 · −350 | 283 · −651 | 138 | 12 / 3 | 2,7 | 9 / 13 | +11,2 |
+| 14-day, top-50, same rule | 632 | 54 | +0,5 | week [−7,5; +8,4] | +8,4 / **−8,9** | 42 % | 1,38 | 268 · +1 159 | 51 · −403 | 313 · −741 | 188 | 15 / 2 | 0,1 | 5 / 13 | −2,4 |
+
+- **14-day line is not a finding**: fails on top-50 (+0,5 whole, −8,9 on the second half, 5 / 13 months); 14-day touches that are not 30-day ones +4,9 [−3,0; +12,5]. The step is between 14 and 30 days (30-day-only touches +16,3 [+5,3; +27,1]).
+- **Real vs random**: real − random = **+24 bps gross**; random draws of the same n from the random lines are > 0 in 0,06 % of 5 000 (the old «0 of 144 random cells» was by construction: random n 3–7 k, mean −10…−13).
+- **Size and fragility rows**: entry 250 ms instead of 5 ms = −3,3…−4,0 bps (+13,6 → +9,8); selection-free mean of the 12 V2b-box cells +7,3 / +6,2 by half (VIP 0 +4,5 / +3,5) — the honest size ≈ +6…+7 bps, picked cells are the top of the plateau; without the best 5 % of trades (30) **+3,5**, without the 3 best coins +10,8, without the best month +11,1. Not «немного, но с высоким шансом»: win 47 %, R:R 1,6, carried by ≈ 30 runs a year.
+- **November 2026** = 73 trades, all shorts at 30-day lows, −23,4 bps / trade (−86 $), 46 small losses; small losses = time exits, median −42 bps, q5 −110, worst −164.
+- Speed buckets (gross, 30-day top-100): ≤ 38 bps +18…+28, **38–80 +22,4 (n 631)**, > 80 −12,6 (n 841, entry slip +18 bps mean) — only the fast approach loses (post-hoc).
+- Own line beside P-42: overlap with the P-42 base 0 of 603 trades (same coin and day), daily P&L correlation +0,02.
+- Not checked: 2025, coins beyond rank 100, Bybit prints and its Innovation Zone fee for ranks 51–100 coins, funding (34 of 603 trades cross an 8-h stamp), order-book capacity.
+
+## Executor's read before the critic (kept for the record)
+
+- V2b (superseded headline): slow approach (60-s move ≤ 38 bps) to a **14-day / 30-day extreme**, taker entry 10 bps before it, take **+100…+200 bps beyond** the level, stop 150 bps or none, τ 900–1 800 s. Pick on one half / read on the other (stability check, not held-out — V2 had read the 30-day line) > 0 in both directions with neighbours the same sign on **4 lines**: X720 top-50 +9,8 / +4,7 bps, X720 ranks 51–100 +10,7 / +7,0, X336 ranks 51–100 +16,8 / +10,3, X720 any speed top-50 +20,0 / +1,4. («0 of 144 random cells» is by construction — see above.)
 - **Why it might be false +**: 2 grids on the same 30-day events (V2 30 + V2b 36 cells × lines), 24–45 trades a month, win 45–52 %, R:R 1,35–1,77, 3–4 losing months of 12–13 (worst months −17…−29 bps / trade at n ≥ 12), «small» time-stop losses are not small (τ 1 800 s, worst trade −160…−370 bps), X720 top-50 carried by longs (+22,4 vs shorts +5,8; X336 both sides +14–15), tick era only (12 months, no 2025). Not concentrated: 73–149 coins, ≤ 3 % of trades on one day, without the 5 busiest days +9,2…+12,6.
 - **V2 (prereg grid o ≤ +50)**: gross rises with level age — random −1,5…−4,7 < 24-h ≈ 0…+1 < 7-day ≈ 0…+5 < 30-day +6…+12 bps — and with the take offset up to the grid edge. At VIP 3 only X720 top-50 passes (+2,6 / +4,5, neighbours same sign); X24 / X168 net < 0 at every cell read (X168 top-50 4 of 30 cells > 0 on era A, 0 on B).
 - **V1 (a) tag on P-42 base trades** ($ at the P-42 engine's own fee model, not re-priced): 748 trades; tagged by an aged 24-h low (T24) 34 (4,5 %), by a 7-day low (T168) 0. T24 tagged $ 5,38 / trade vs 2,16, win 62 vs 53 %, stops 0 vs 46 · −1 802 $, small losses 13 · −39 $ vs 287 · −940 $, R:R 3,6 vs 1,4; both years higher → formally «filter candidate», but Δ interval [−0,45; +7,28] $ includes 0 and n 34 (≈ 1,4 a month). **V1 (b)** on detector touches: the tag does not help the approach trade (Z10 VIP 3 net T24 −8,9, untagged −9,4, T168 −13,3).
 - **V3**: 0 of 748 trades have the 2,5 % hard stop within ± 10 bps of an aged 24-h / 7-day high — not applicable to P-42 exits.
 
-## V2b candidates — key metrics (whole period of the A → B pick cell; VIP 3)
+## V2b executor cells — key metrics (whole period of the A → B pick cell; VIP 3; the 14-day line fails on top-50, see above)
 
 | line · cell | n | / month | win | R:R | **net VIP 3** | VIP 0 | stops n · $ | small losses n · $ | max days to high | losses / stops in a row | Sharpe (daily) | months + | day-boot 95 % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
