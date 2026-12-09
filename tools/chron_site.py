@@ -49,6 +49,7 @@ table.h td.c{min-width:260px;max-width:460px}table.h td.w{white-space:normal;min
 table.fm td{vertical-align:top}table.fm tr.y0 td{border-top:2px solid var(--line)}table.fm td.c{min-width:220px;max-width:340px}
 table.fm td.w{white-space:normal;min-width:140px;max-width:260px;overflow-wrap:anywhere}.cl-ИП,.cl-ИО{color:var(--ok);font-weight:600}.cl-ЛП,.cl-ЛО{color:var(--bad);font-weight:600}
 .concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 24px}.concl h3{margin:10px 0 2px;font-size:15px}.concl ul{margin:0;padding-left:18px;font-size:13px}
+header.top nav{flex-wrap:wrap;gap:4px 16px}
 @media(max-width:640px){.secb .lr{grid-template-columns:72px 1fr}.secb .lr .t{grid-column:1/-1}.secb h2{overflow-wrap:anywhere}}
 article.body{overflow-wrap:anywhere}
 @media(max-width:640px){.erow{grid-template-columns:1fr auto}.erow .t{grid-column:1/-1}.fields th{width:110px}}
