@@ -975,3 +975,4 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 10.12 00:15 — TK-975 Fable (1180f0eee): «no money» true− in the tested box; pull true+ but 20–25 % smaller (speed-matched +12,7 / +7,9 / +2,7 pp); best causal gross −0,4…−1,0 bps (6–9 bps short of fees). Exec told to test Fable 3 variants. Fable stopped.
 
 10.12 00:20 — QUEUED (owner): walls money labels (continuation after eat / bounce if not eaten) — start when 2 of the running tasks (TK-973, TK-975, TK-976, TK-956 step 2) finish; bank row above.
+10.12 00:25 — owner: H-367 walls labels → when the queue reaches it, attach Fable 5.2 high from the start (design review before outcomes + result review).
