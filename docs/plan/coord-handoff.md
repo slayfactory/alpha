@@ -929,3 +929,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:55 — owner: 5–10 %/month = «ориентир к чему стремиться», not a benchmark.
 
 09.12 ~23:05 — OWNER DIRECTION: «вытягиванием прибыли и сокращением издержек» — lift weak months to ≥ 0,6 %/month unleveraged (3 % at lev 5) every month. TK-972 exec spawned (PC): diagnosis of weak vs good months (K0N/K5N + e 0,25) + bank levers on the cause; stops before any run → critic. Brief brief-tk972.txt.
+
+09.12 ~23:10 — owner CORRECTION «ало гараж. вытягивать месяцы до 3% без плечей»: bar = ≥ 3 %/month UNLEVERAGED; TK-972 told.
