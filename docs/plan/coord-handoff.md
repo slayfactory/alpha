@@ -937,3 +937,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~23:25 — TK-968 CLOSED: merged 547d16087, CI green, units off, exec stopped. Live now: TK-956 exec/critic (Deck, step 2), TK-972 exec (PC, weak months → 3 % unleveraged).
 
 09.12 ~22:00 — TK-972 step 1–2 (41bcd9581): weak months = smaller wins (9,4 vs 12,6 $) + 1 extra stop/month; only far take Y2 lifts 11/22 weak months +1,58 pp but stops ×8, перехай 39→90; ×1,5 levers ≤ +0,34 pp. Critic spawned (PC). Owner asked for a digitized map of all features: axes × 4-lever trade-offs — design proposed, awaiting owner answer on «две оси».
+
+09.12 ~22:30 — TK-972 critic (65d7345f4) FIX: weak months = normal noise around +1,0…1,2 %/mo (trade shuffle splits months the same, p 0,27–0,91); win $ = 80–97 % of the month swing; far take overstated → 7/22 months, +0,83…1,02 pp. Owner thought experiment proposed («вынужденный кусок пробоя»: all raw breaks, take T / stop S grid, every month positive) — awaiting owner «так понял?».
