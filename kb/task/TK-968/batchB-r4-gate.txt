@@ -1,0 +1,9 @@
+no
+не проверено движком: парк не предсказывает съедание лучше простого правила
+Not checked on the engine: the eat-model entry (cells 61…66), the SR entry (71…79), the causal eat entry (261…290) and the stall exit (81…89). Earlier engine tests of the entry at the eat: TK-950 0 of 96, TK-951, TK-953 0 of 48.
+T 2025: park 18.2 % [0.0; 45.5] · 11 мало vs SR (k 1, s 0.5) 9.1 % [0.0; 27.3] · 11 мало at N = 11; setups at ≥ θ 11, tied at θ 1 · park > SR
+T 2026: park 7.2 % [2.4; 13.3] · 83 vs SR (k 1, s 0.25) 26.5 % [16.9; 36.1] · 83 at N = 83; setups at ≥ θ 83, tied at θ 1 · park ≤ SR
+N 2025: park 9.1 % [0.0; 27.3] · 11 мало vs SR (k 1, s 0.5) 9.1 % [0.0; 27.3] · 11 мало at N = 11; setups at ≥ θ 11, tied at θ 1 · park ≤ SR
+N 2026: park 13.3 % [6.0; 20.5] · 83 vs SR (k 1, s 0.25) 26.5 % [16.9; 36.1] · 83 at N = 83; setups at ≥ θ 83, tied at θ 1 · park ≤ SR
+A 2025: park 0.0 % [0.0; 0.0] · 11 мало vs SR (k 1, s 0.5) 9.1 % [0.0; 27.3] · 11 мало at N = 11; setups at ≥ θ 11, tied at θ 1 · park ≤ SR
+A 2026: park 18.1 % [10.8; 26.5] · 83 vs SR (k 1, s 0.25) 26.5 % [16.9; 36.1] · 83 at N = 83; setups at ≥ θ 83, tied at θ 1 · park ≤ SR
