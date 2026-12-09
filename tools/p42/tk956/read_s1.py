@@ -133,7 +133,7 @@ def metr(s, sr, y, w, th, thr):
                 prec_th_rule=float(tpr / (tpr + fpr)) if tpr + fpr else np.nan)
 
 
-def year_line(D, R, sel, months, rng, w=None):
+def year_line(D, R, sel, months, rng, w=None, rng950=None):
     """pooled over the months of the selection: AUCs, ΔAUC CI (day-block bootstrap), months model better, pooled precision at θ."""
     w = D["w"] if w is None else w
     per = {}
@@ -155,7 +155,11 @@ def year_line(D, R, sel, months, rng, w=None):
     out = dict(months=len(per), n=int(m.sum()), auc=wauc(s, y, ww), auc_rule=wauc(sr, y, ww),
                auc_950=wauc(s9, y, ww) if not np.isnan(s9).any() else None, dauc_ci=boot_dauc(s, sr, y, ww, d, rng),
                months_model_better=sum(1 for p in per.values() if p["auc"] > p["auc_rule"]),
+               touch_rule_months=[mo for mo in per if R[(mo, "w2")]["th_rule"] == 0],
+               months_model_better_ex_touch=sum(1 for mo, p in per.items() if p["auc"] > p["auc_rule"] and R[(mo, "w2")]["th_rule"] != 0),
                prec_th=tp / (tp + fp) if tp + fp else np.nan, prec_th_rule=tpr / (tpr + fpr) if tpr + fpr else np.nan)
+    # critic review 16 (1): PS-1278 § 7 headline — day-block CI of AUC(model) − AUC(tk950), own rng (the rule CI above keeps rng 956)
+    out["dauc950_ci"] = boot_dauc(s, s9, y, ww, d, rng950) if rng950 is not None and not np.isnan(s9).any() else None
     return out, per
 
 
@@ -178,7 +182,8 @@ def read(mdir, eps, meta, outp, s950dir=None):
     out = dict(check=chk, lines={})
     # full set — must reproduce fit.json years (rng 956, year order)
     rng = np.random.default_rng(956)
-    full = {y: year_line(D, R, allr, ym[y], rng) for y in YEARS}
+    r9 = np.random.default_rng(1278)
+    full = {y: year_line(D, R, allr, ym[y], rng, rng950=r9) for y in YEARS}
     for y in YEARS:
         fy = fit["years"].get(y)
         if fy and (abs(fy["auc"] - full[y][0]["auc"]) > 1e-12 or fy["dauc_ci"] != full[y][0]["dauc_ci"]):
@@ -186,14 +191,14 @@ def read(mdir, eps, meta, outp, s950dir=None):
     # clean subset (rng 1284), 2026 hour re-weighted to the clean-2025 mix
     cl = D["clean"]
     rng = np.random.default_rng(1284)
-    clean = {y: year_line(D, R, cl, ym[y], rng) for y in YEARS}
+    clean = {y: year_line(D, R, cl, ym[y], rng, rng950=r9) for y in YEARS}
     hist = {y: np.bincount(D["hour"][cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])], weights=D["w"][cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])],
                            minlength=24) for y in YEARS}
     pm = {y: h / h.sum() for y, h in hist.items()}
     hw = np.array([pm["2025"][h] / pm["2026"][h] if pm["2026"][h] > 0 else 0.0 for h in range(24)])
-    clean_hw = year_line(D, R, cl, ym["2026"], rng, w=D["w"] * hw[D["hour"]])
+    clean_hw = year_line(D, R, cl, ym["2026"], rng, w=D["w"] * hw[D["hour"]], rng950=r9)
     jn = [(mi, mo) for mi, mo in months if mo in JUNNOV]
-    junnov = year_line(D, R, allr, jn, rng)
+    junnov = year_line(D, R, allr, jn, rng, rng950=r9)
     vf, cf = verdict(full)
     vc, cc = verdict(clean)
     final = vf if vf != "работает" else ("работает" if vc == "работает" else "не ясно: данные")
@@ -202,6 +207,7 @@ def read(mdir, eps, meta, outp, s950dir=None):
     out["months"] = dict(full={**full["2025"][1], **full["2026"][1]}, clean={**clean["2025"][1], **clean["2026"][1]})
     out["verdict"] = dict(full=vf, full_checks=cf, clean=vc, clean_checks=cc, final=final)
     out["hour"] = dict(clean_hist={y: [float(x) for x in h] for y, h in hist.items()}, weights_2026=[float(x) for x in hw])
+    out["w2_rows"] = [R[(mo, "w2")] for _, mo in months]
     out["secondary"] = {ln: [R[(mo, ln)] for _, mo in months if (mo, ln) in R] for ln in LABELS[1:]}
     json.dump(out, open(outp, "w"), indent=1, default=float)
     md(out, R, months)
@@ -214,18 +220,31 @@ def f3(x):
 def md(out, R, months):
     print("## Step 1 read (w2): model (6 families) vs rule vs tk950-family\n")
     v = out["verdict"]
-    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']})\n")
-    print("| set | year | months | n frames | AUC model | AUC tk950 | AUC rule | ΔAUC CI | months model > rule | prec@θ model | prec@θ rule |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
     L = out["lines"]
-    for nm, ys in (("full", L["full"]), ("clean", L["clean"]), ("clean, 2026 hour-w", {"2026": L["clean_2026_hourw"]}),
-                   ("Jun–Nov 2026", {"2026": L["junnov_2026"]})):
+    sets = (("full", L["full"]), ("clean", L["clean"]), ("clean, 2026 hour-w", {"2026": L["clean_2026_hourw"]}),
+            ("Jun–Nov 2026", {"2026": L["junnov_2026"]}))
+    ci = lambda c: "—" if c is None else "[" + ", ".join(f"{x:+.4f}" for x in c) + "]"  # noqa: E731
+    print("### Headline (PS-1278 § 7): all families vs the tk950 family — ΔAUC = AUC(model) − AUC(tk950), day-block 95 % CI\n")
+    print("| set | year | months | AUC model | AUC tk950 | ΔAUC | CI |")
+    print("|---|---|---|---|---|---|---|")
+    for nm, ys in sets:
         for y, r in ys.items():
             if r is None:
                 continue
-            ci = "[" + ", ".join(f"{x:+.3f}" for x in r["dauc_ci"]) + "]"
-            print(f"| {nm} | {y} | {r['months']} | {r['n']:,} | {f3(r['auc'])} | {f3(r['auc_950'])} | {f3(r['auc_rule'])} | {ci} | "
-                  f"{r['months_model_better']} / {r['months']} | {f3(r['prec_th'])} | {f3(r['prec_th_rule'])} |")
+            d9 = r["auc"] - r["auc_950"] if r["auc_950"] is not None else None
+            print(f"| {nm} | {y} | {r['months']} | {f3(r['auc'])} | {f3(r['auc_950'])} | {'—' if d9 is None else f'{d9:+.4f}'} | {ci(r['dauc950_ci'])} |")
+    print("\n### PS-1240 verdict: vs the simple rule (beaten by construction — the rule has no partial-eat term)\n")
+    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']})\n")
+    print("| set | year | months | n frames | AUC model | AUC rule | ΔAUC vs rule CI | months model > rule (excl. touch-rule months) | prec@θ model | prec@θ rule |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for nm, ys in sets:
+        for y, r in ys.items():
+            if r is None:
+                continue
+            tr = r["touch_rule_months"]
+            print(f"| {nm} | {y} | {r['months']} | {r['n']:,} | {f3(r['auc'])} | {f3(r['auc_rule'])} | {ci(r['dauc_ci'])} | "
+                  f"{r['months_model_better']} / {r['months']} ({r['months_model_better_ex_touch']} / {r['months'] - len(tr)}; touch rule θ = 0: {', '.join(tr) or 'none'}) | "
+                  f"{f3(r['prec_th'])} | {f3(r['prec_th_rule'])} |")
     print("\n| month | src | clean share | AUC model | tk950 | rule | Δ model − tk950 | clean AUC model | clean tk950 | clean rule | prec@θ m / r | clean prec@θ m / r |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     ck = {c["month"]: c for c in out["check"]}
@@ -235,9 +254,16 @@ def md(out, R, months):
             continue
         a9 = r.get("auc_950")
         c = c or {}
-        print(f"| {mo} | {ck[mo]['source']} | {ck[mo]['clean_share']:.0%} | {f3(f['auc'])} | {f3(a9)} | {f3(f['auc_rule'])} | "
+        print(f"| {mo}{' (touch rule θ = 0)' if r['th_rule'] == 0 else ''} | {ck[mo]['source']} | {ck[mo]['clean_share']:.0%} | {f3(f['auc'])} | {f3(a9)} | {f3(f['auc_rule'])} | "
               f"{(f['auc'] - a9) if a9 is not None else float('nan'):+.3f} | {f3(c.get('auc'))} | {f3(c.get('auc_950'))} | {f3(c.get('auc_rule'))} | "
               f"{f3(f['prec_th'])} / {f3(f['prec_th_rule'])} | {f3(c.get('prec_th'))} / {f3(c.get('prec_th_rule'))} |")
+    print("\nPS-1240 w2 per-month metrics (fit.json rows, full set):\n")
+    print("| month | n | n pos | base rate | prec@θ m / r | rec@θ m / r | prec@top2 % m / r | rec@top2 % m / r |")
+    print("|---|---|---|---|---|---|---|---|")
+    for r in out["w2_rows"]:
+        print(f"| {r['month']}{' (touch rule θ = 0)' if r['th_rule'] == 0 else ''} | {r['n']:,} | {r['pos']:,} | {r['base_rate']:.4f} | "
+              f"{f3(r['prec_th'])} / {f3(r['prec_th_rule'])} | {f3(r['rec_th'])} / {f3(r['rec_th_rule'])} | "
+              f"{f3(r['prec_top'])} / {f3(r['prec_top_rule'])} | {f3(r['rec_top'])} / {f3(r['rec_top_rule'])} |")
     print("\nSecondary labels (full set only; scores not kept):\n")
     print("| label | month | AUC model | AUC rule | prec@θ m / r | rec@θ m / r | base rate |")
     print("|---|---|---|---|---|---|---|")
