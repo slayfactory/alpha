@@ -124,3 +124,59 @@ Earlier findings I did not repeat and did not re-check: prereg 5 (W+ definition)
 10. D12: card line «Кандидат»: «affected Δ > 0 in BOTH years; > p95 in one, > p50 in the other».
 11. Test: one end-to-end losing action through `year_read` (skip of winners vs a negative null → «не работает»), and a possible null in the patched case (p50 −60, p95 −46).
 12. D9: include the EVAA 16.11.2025 setup (i 71) in the delta if the patched window gives it a normal; D1 cause: one number — θ of the inner model vs the same quantile of the full model's scores on the hold-out year.
+
+## Third pass — attack on the current state (09.12, executor tree @ 8a8171f6f, srv 13:57 UTC)
+
+Owner 09.12 (verbatim): «дай пройтись критику фейблу по задачам и разъебать». Read: card, amendments 6–11b, `snapwarm.md`, `d9chain.sh`, `p3chain.sh`, `run.sh`, `cells.py` (causal eat cells), `cells3.py`, `q3b.py` 132–262, `q3c.py` 99–270, `q1.py` models / main, `lib968.fit` / `threads`, `eqgate.py`, `annot.py`, `snapwarm.py` (stats, Q1c part), `src/breakout/params.rs:386-420`; srv read-only (`/tmp/fable_ino.py`, `/tmp/fable_be.py`, `/tmp/fable_be2.py` on the pre-D9 fires). srv state: q1 of the chain running, no `eng2` / `eng3` / `b267b` yet, warm replay still extracting — every FIX below is before a read.
+
+**Not done (context limit):** the diff against the live critic's later files (`tk968-amend7-critic`, `-amend10-critic`, `-amend11-critic`, `-lgb-threads-critic`, `fable-all-adjudication`) — not opened; `q3c.py` read / R1 part, `snapwarm.py` tables A–G, `q2b.py` not read line by line. Speed rows marked (agent) come from one read-only helper audit; I checked only the ones cited with my own line numbers.
+
+### Verdict-moving
+
+**T1. Whole stake at the eat fire is a 60–97 % skip, not an entry timing (false− by construction).** `params.rs:389`: «No row — no trade». The causal cells fire at a SETUP rate of 5 / 10 / 20 %, band ≤ 2 r of base trades (`cells.py:144-172`), so 60–97 % of the K1 trades vanish. Then «Δ > 0 in both years» cannot hold where the base earns (2026 K1 Sharpe 2,94) and holds for free where it loses (2025 K1 −0,34). The eat itself happens in 214 / 358 setups (25 % / 32 %, `out/q2.md:3`) — above the whole rate grid. The pick chance (`q3b.py:193-212`) covers the fired rows only, so the skipped trades' money drives the pick: densest cell on an earning year, sparsest on a losing one (D11 again). FIX: (a) read the family split — fired setups: cell − base; unfired: −base, as stops / small / wins n · $; (b) verdict on the combined line «cell trade on fired setups + K1 base trade on the rest» (post-hoc, knock-ons stated), the null built the same way; (c) add rates 30 / 50 % (at and above the eat base rate), trials stated; (d) pick chance = Σ over fired rows of the mean grid trade $ at the delay. Lot 2 on `x2m=2` is not affected (no row → the limit).
+
+**T2. Stop to breakeven at the stop-coming fire: not testable at the first fire, and the «on return» form loses post-hoc (true−, saves the batch).** Pre-D9 fires, both years, 12 cells: the position is in profit at the first fire in 0 trades in 20 of 24 cell-years, at most 4 of 64 (`/tmp/fable_be.py`). The fire comes at a median +31…63 bps against the entry in W, +76…136 bps in W ∪ W+ (stop = 250 bps). Under `xbm=1` every cell has 0–4 effective rows → «мало сделок» in all 12; the grid 401–490 and both null passes of this family buy nothing. Exit at the entry when the price RETURNS after the fire (60–75 % of fired trades return): the stops do not return — 0 of the fired stops in 2026 in every cell, 1–3 in 2025, against 4–15 fired stops that never return — while 2–33 wins per cell-year would be cut; post-hoc Δ < 0 in 21 of 24 cell-years (`/tmp/fable_be2.py`; no slot knock-ons, lot-1 price). FIX: do not run the stop-be grid and nulls; report the mechanism with these counts (the critic's reporting rule of PS-1293); the open variant is a TIGHTER stop after a W fire (190–220 bps still to the stop at the fire) — post-hoc from the frames first (max adverse after the fire vs a stop at entry + 100 / 150 bps), engine only if that table is positive.
+
+**T3. Add-on: the 12 cells are 2 row sets, and half of them are «мало сделок» before any null.** Rows per year (smoke `cells.log`, all trades): entry + 60 s 34 / 31, entry + 180 s 16–19; the no-fire condition removes 0–6 rows, so 341–352 ≈ 361 / 362 and «best of 12» is best of 2. With the print-within-1 s share the 180 s cells sit below 20 effective per year. The null is «add-on on random trades», so a pass means «in profit at + 60 s», a price rule — say so in the verdict line. FIX: `q3c.py rows1` skips a null job when the picked cell has < 20 affected setups in either year (`affected.verdict` returns «мало сделок» before the null is read); trials = 2.
+
+**T4. The skip / boost scores now come from a model that has the warm-up age as a feature.** `q1.py:196` stacks `wu_min` into every Q1c fit and `q1.py:233` hands those scores to the cells. That is not the PS-1267 park model, and a live bot (snapshot-anchored book) has no such feature. A «работает» could be the window format or signal clustering; a «не работает» is diluted. FIX: decision scores from the fit WITHOUT `wu_min`; the fit with it beside (AUC both, gain %). Fits take ≈ 1 s each now.
+
+**T5. Warm-vs-snapshot replay: what the read rule cannot say.**
+- θ check tests the direction without a blow-up: trained on 2025 → scored on 2026 fired 5,7 / 9,6 / 15,9 % at nominal 5 / 10 / 20; the blow-up was 2026 → 2025 (14 / 21,5 / 36 %). At q 2 % of ≈ 115 trades the expected count is 2 — the «> 2 × q» rule is blind. FIX: refit on 2026 with the 366 windows swapped to their warm replay, score 2025, compare the fired share with the stored-2026 fit.
+- `snapwarm.py:526-527`: the warm side gets its own `wu_min` (90 min), the stored side a longer one → the score difference mixes the book with the control feature. FIX: hold `wu_min` equal, or use the no-wu model (T4).
+- `cmp_stats` (`snapwarm.py:44`) has ratio and share |Δ| > 20 %, no per-feature rank correlation: a pure scale shift (hurts only the cross-format model) and a rank loss (hurts any read on warm data) look the same. FIX: Spearman per feature and moment; rule: ρ < 0,8 → the family is «не ясно: данные» inside 2025 too; ρ ≥ 0,8 with ratio outside 0,8…1,25 → only cross-format reads fall.
+- Rule 5(c) «AUC agree» is vacuous where the stored AUC ≈ 0,5: two noise values agree. Rule 5(a) counts missed walls only; walls that exist only in the warm book (thinner normal → larger P_norm) are printed, not judged. Rule 5(b) names «format-dependent» with no consequence for a verdict. FIX: add the phantom share to 5(a); 5(b) → a set holding such a family is re-read without it.
+- The replay warms for exactly 90 min; 40 % of the 2025 windows warm longer → the miss share is an upper bound for 2025. The live book is snapshot-anchored: a format-dependent feature means the 2025-trained models are not deployable whatever Q1 says.
+
+### Chain and gates
+
+**T6.** (a) `d9chain.sh:27-28`: `cp -l` then `cp -f` wrote the D9 files THROUGH the hard links — 116 of 116 D9 setups share one inode in `full/f` and `full2/f`, mtime = the merge. «full/ untouched» is false: the pre-D9 per-setup features are gone, `full/frames.npz` (old) no longer matches `full/f`. No read uses `full/` now; any later «before vs after D9» from `f/` would show 0 change. FIX: `cp --remove-destination`; card note. (b) `d9chain.sh:55-57`: `LAST` of n26 is taken from n25's `cells.txt` (`p3chain.sh` does it per directory). (c) `run.sh:34-39`: a window is skipped when `$LAST/short-trades.csv` exists; nothing ties an output to the `xe.csv` that made it → write md5(`xe.csv`, `cells.txt`) into the window and compare on skip and at the read. (d) `full2/.critic-ok` was set at 11:00 UTC, before q1 … n26 ran and before the 13:36 restart → the read starts by itself with no look at `rows.log` (P-3 does it right: the critic sets the file after the rows). FIX: remove it now, set after `rows.log` + gates. (e) `lib968` frames cache: no key on `f/` or `info.jsonl`, `np.savez` not atomic; `evaa` is marked done without a status check.
+
+**T7.** Causal eat cells, part «all» (`cells.py:149-166`): θ comes from the per-setup max over ALL setups, but non-trades have frames to signal + 3 min and trades to the exit → trades fire above r. Check `share` vs `share_all` per cell; pool of part «all» = earlier base trades, or drop the part.
+
+**T8.** Equal-count adverse comparator (`adv_eq.py`, `cells3.py:100-117`): at k = 8…54 the threshold is 76…233 bps — the stop distance; it fires at the stop, lead ≈ 0. «Adverse ≥ park» at equal count is then by construction. FIX: print the adverse bps at the park fire and add a comparator matched on it (θ = the park fires' median bps).
+
+### Speed (no number changes unless stated)
+
+| where | waste | fix |
+|---|---|---|
+| `q1.py:176`, chain order (agent) | 14 of 18 sets are family table rows; cells need T / N / A only; they hold the engine batch for hours | main sets first → fires; family tables beside the engine |
+| `q2b.py` vs `q2.py` (agent) | q2b refits every q2 model (72 trains) | save scores / θ in q2, or one process |
+| `lib968.Boot.ci` (agent) | per-draw loops over all frames, ≈ 450 frame-level bootstraps | setup-pair matrix once, batched draws — bit-equal |
+| `q1.py:63-79` `single()` (agent, benchmarked) | ≈ 1,59 M `auc` calls, minutes | rank once + label matrix, ×18–30, bit-equal |
+| `q1.py:221` | pooled CV trains the inner 75 % model and drops θ | `inner=False` |
+| `d9chain.sh:58`, `:48-49` | Q1d rows waits behind the nulls; q1 and q2 run in sequence | start after annot; two processes (build `frames.npz` once first) |
+| T2 / T3 | stop-be grid 90 variants + 2 null passes; nulls of «мало сделок» jobs | skip |
+| `lib968.py:11-12`, `threads` | frame-level 6 → 4 threads never timed or compared; no `deterministic` / `force_row_wise`; no `OMP_WAIT_POLICY=PASSIVE` in the units | one frame-level fit at 1 / 2 / 4 threads under load: time, max \|Δp\|, first-fire set; pin the two flags (changes numbers once) |
+
+Thread change 6 → 1 below 200k rows: `eqgate.py` proves one cell (sig · stop · N); fine for trade-level fits, says nothing about frame level.
+
+### FIX list (13–24)
+
+13. T1 entry read: split, combined line, rates 30 / 50 %, pick chance on fired trades.
+14. T2: drop the stop-be grid and nulls; mechanism line with the counts; tighter-stop post-hoc table.
+15. T3: null-job gate at < 20 affected; trials = 2; verdict wording «in profit at + 60 s».
+16. T4: decision scores without `wu_min`.
+17. T5: θ check in the blow-up direction; equal `wu_min`; Spearman per feature; phantom walls and 5(b) consequence in the rule — before `report.md` is read.
+18. T6a card note + `cp --remove-destination`; 19. T6b per-dir `LAST`; 20. T6c md5 mark; 21. T6d remove `full2/.critic-ok` until `rows.log`.
+22. T7 share check of part «all»; 23. T8 comparator matched on bps at the fire; 24. speed table.
