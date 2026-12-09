@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 09.12 — the CURRENT handoff is the block «09.12 ~14:30 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~18:45 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -863,3 +863,24 @@ NEXT: relay results only after the live critic; for every verdict report best wo
 - Fable all-lines review done (thr_dnjmmghyqh stopped): docs/research/reviews/fable-all-2026-12-09.md @ 01eadf807 (branch bb/fable-v1-thr_dnjmmghyqh). Changes: TK-968 «at the signal true−» → blind (snapshot-anchored books 3/883 in 2025, 366/1 132 in 2026); В-267 passes a ×2 stop filter 4–9 % (fix rule/module); FIX sent to executors + live critics.
 - OWNER WANTS the 3 Fable proposals run (I promised after my clear): P-1 un-skip the model's safest lever-rejected candidates (30–40 min); P-2 snapshot-vs-warm replay on the 366 anchored 2026 windows (1–2 h); P-3 stop-coming fire → stop to entry / half exit / add-on (30–40 min). Route: P-1 → TK-956 exec, P-2 + P-3 → TK-968 exec (or a Deck executor), each via amendment + live critic, В-267 rule.
 - Owner asked to be told when each critic finishes; report results in Russian, plain words, compact table.
+
+## 09.12 ~18:45 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes 14:30 + 16:30)
+
+OWNER FOCUS: breakouts P-42 — book pressure around the setup («за 3 минуты до сетапа сам сетап и после 3 минуты»). Pump removed. Data before 28.06.2025 deleted (В-266).
+
+THREADS (PC = me + ≤ 3 children, host limit 4; Deck «Jasuraoka» ≤ 3 alpha):
+| thread | machine | role | state |
+|---|---|---|---|
+| thr_hygf2255ba | PC | exec TK-968 pressure park | tk968-chain refit running; P-2 warm-vs-snapshot replay (366 windows) ETA ≈ 16:40 UTC; P-3 stop-coming → BE / half exit / add-on: amendment 11 + fixes PS-1292 at critic; smoke: BE has «мало сделок» (all 16/16 and 4/4 already past entry); eat entry + lot 2 causal at setup rate 5/10/20 % (amend 8 PS-1283) in chain |
+| thr_54iehchbse | PC | live critic TK-968 (Opus) | handoff file docs/research/reviews/tk968-live-critic-handoff-2026-12-09.md; amend 10 PASS (extractor 2,6 M cells equal); reads P-2 first |
+| thr_yvrexf6fh3 | Deck | exec TK-956 walls model | resumes from kb/task/TK-956.md «Handoff 5»; step-1 fit (forward + backward) ETA ≈ 18 UTC; ext2 auto-resumes after fits (coord-ext2-resume armed), full coin-days (windowed ≠ full); step 2 = skip on K5N by the step-1 score at the signal, all candidates scored, reader synthetic-tested; step-1 reader PASS with 3 report fixes |
+| thr_r8jykevxrf | Deck | live critic TK-956 (Opus) | Review 16 @ c28fd11ea in docs/research/reviews/two-axis-speed-2026-12-09.md |
+STOPPED (done): TK-955 (merged 2133ee10d, CI green), TK-969, CI serde, all Fable critics (thr_hvffkm7szg, thr_7h4v5denu7, thr_dnjmmghyqh — one-time; the watchdog / messages may revive thr_dnjmmghyqh → stop it again).
+
+CLOSED VERDICTS TODAY (critic-checked): TK-968 Q3 old verdicts void/re-read (lot 2 look-ahead, frame-level q); C5 L-849/L-850: model does NOT replace levers (stops 94 → 25 at −64 % trades, Σ 92 % of levers; levers in-sample); P(minus) skip = «кандидат» vs K0z only, no forward days; P-1 un-skip L-851/852 «не работает» (2026 q10 +98 vs p95 +93 on 19 affected = мало сделок; Sharpe 3,93 vs 3,77, stops 20 vs 18). 2025 book gaps: 47 % of 2025 wall episodes after an unrepaired gap (2026 4 %), such a gap loses ≈ 19 % episodes + 5 % false → 2025-vs-2026 only on the gap-clean subset with 2026 re-weighted to the clean-2025 hour mix.
+
+RULES / DECISIONS TODAY: В-267 (actions vs base on affected setups; Δ > 0 AND > null p95 both years; кандидат Δ > 0 both years; pick by Δ − null p50; module tools/p42/affected.py on master). Fable 5.2 high = ONE-TIME fresh re-review only; live critics stay Opus (memory critic-model-fable). Owner gets: plain Russian, compact table, best working variant first, results only after the live critic.
+
+SRV: keep CPU ≤ 93 % and RAM headroom for p42-fwdbot (RAM hit 58/62 once → I stopped ext2). Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450 %, fitm 24G. Watchers: coord-ext2-resume.
+
+NEXT (in order): relay P-2 replay verdict → TK-968 chain read (eat entry / lot 2 causal, P-3) → TK-956 step-1 read → step 2; merge TK-968 / TK-956 branches after PASS (CI check after merge, stop threads); deferred: collector 2 h 19 min gap refill from CHFT, rule cleanup.
