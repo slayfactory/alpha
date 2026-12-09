@@ -77,7 +77,7 @@ def nets(a, en, fee):
 
 
 def main(evdir, out_json, out_md):
-    files = sorted(glob.glob(f"{evdir}/*.npz"))
+    files = sorted(f for f in glob.glob(f"{evdir}/*.npz") if not f.endswith("-agg.npz"))
     # pass 1: m60 terciles of the real events per (def, univ, Z)
     m60 = {}
     for f in files:
@@ -89,9 +89,26 @@ def main(evdir, out_json, out_md):
                     s = (a["di"] == di) & (univ == ui) & (zi == k) & (day >= 0) & (day < ND)
                     m60.setdefault((di, ui, k), []).append(a["m60"][s])
     terc = {k: np.quantile(np.concatenate(v), [1 / 3, 2 / 3]) if sum(map(len, v)) >= 3 else np.array([0.0, 0.0]) for k, v in m60.items()}
-    # pass 2: placebo group sums per def (its own terciles): key (di, ui, zi, d, month, terc, sess) → per entry Σnet F0 (100), n (100)
-    G = {}
-    Gc = {}
+    # pass 2: placebo group sums (vectorised); fine key (entry, def terciles, univ, Z, dir, month, m60 tercile, session), coarse key without
+    # the last two; per cell Σ net F0, n, takes
+    NM = len(MONTHS)
+    nfine = 3 * 3 * 2 * 4 * 2 * NM * 3 * 4
+    ncoarse = 3 * 3 * 2 * 4 * 2 * NM
+    SF, CF, TF = (np.zeros((nfine, NC)) for _ in range(3))
+    SC, CC, TC = (np.zeros((ncoarse, NC)) for _ in range(3))
+
+    def gkeys(a, sel, ei, di, day, sess, univ, zi):
+        tc = np.zeros(sel.sum(), np.int64)
+        u, z, m6 = univ[sel], zi[sel], a["m60"][sel]
+        for ui in range(2):
+            for k in range(4):
+                mm = (u == ui) & (z == k)
+                if mm.any():
+                    tc[mm] = np.searchsorted(terc[(di, ui, k)], m6[mm])
+        dd = (a["d"][sel] + 1) // 2
+        coarse = ((((ei * 3 + di) * 2 + u) * 4 + z) * 2 + dd) * NM + DAY_MONTH[day[sel]]
+        fine = (coarse * 3 + tc) * 4 + sess[sel]
+        return fine, coarse
     for f in files:
         a = load(f)
         day, sess, univ, zi = basics(a)
@@ -99,22 +116,22 @@ def main(evdir, out_json, out_md):
         if not pl.any():
             continue
         for ei, en in enumerate(ENT):
-            net, _ = nets(a, en, "F0")
+            net, kd = nets(a, en, "F0")
+            sel = pl & a[f"{en}_has"]
+            if not sel.any():
+                continue
+            v = net[sel]
+            ok = ~np.isnan(v)
+            tk_ = (kd[sel] == 1) & ok
             for di in range(3):
-                for i in np.nonzero(pl & a[f"{en}_has"])[0]:
-                    tc = int(np.searchsorted(terc[(di, univ[i], zi[i])], a["m60"][i]))
-                    for key, store in (((di, univ[i], zi[i], a["d"][i], DAY_MONTH[day[i]], tc, sess[i]), G),
-                                       ((di, univ[i], zi[i], a["d"][i], DAY_MONTH[day[i]]), Gc)):
-                        s = store.setdefault((ei,) + tuple(int(x) for x in key), [np.zeros(NC), np.zeros(NC)])
-                        v = net[i]
-                        ok = ~np.isnan(v)
-                        s[0][ok] += v[ok]
-                        s[1][ok] += 1
-    plmean = {k: np.where(v[1] > 0, v[0] / np.maximum(v[1], 1), np.nan) for k, v in G.items()}
-    plmean_c = {k: np.where(v[1] > 0, v[0] / np.maximum(v[1], 1), np.nan) for k, v in Gc.items()}
+                fine, coarse = gkeys(a, sel, ei, di, day, sess, univ, zi)
+                for S_, C_, T_, g_ in ((SF, CF, TF, fine), (SC, CC, TC, coarse)):
+                    np.add.at(S_, g_, np.nan_to_num(v))
+                    np.add.at(C_, g_, ok.astype(float))
+                    np.add.at(T_, g_, tk_.astype(float))
     # pass 3: real per-day aggregates
     shp = (NCOMBO, ND, NC)
-    A = {k: np.zeros(shp) for k in ["n", "win", "take", "stop_n", "stop_s", "small_n", "small_s", "gross", "dpl", "npl", "s250"]
+    A = {k: np.zeros(shp) for k in ["n", "win", "take", "stop_n", "stop_s", "small_n", "small_s", "gross", "dpl", "npl", "s250", "pltk"]
          + [f"net_{f}" for f in FK]}
     fallback = [0, 0]
     cap = {}
@@ -138,19 +155,23 @@ def main(evdir, out_json, out_md):
             fin = mk if en == "M" else tk
             n250 = np.where(kind == 1, g250 - fin - mk, g250 - fin - tk)
             pm = np.full((len(idx), NC), np.nan)
-            for r, i in enumerate(idx):
-                di = int(a["di"][i])
-                tc = int(np.searchsorted(terc[(di, univ[i], zi[i])], a["m60"][i]))
-                key = (ei, di, int(univ[i]), int(zi[i]), int(a["d"][i]), int(DAY_MONTH[day[i]]), tc, int(sess[i]))
-                v = plmean.get(key)
-                if v is None or np.isnan(v).all():
-                    v = plmean_c.get(key[:6])
-                    fallback[1] += 1
-                else:
-                    fallback[0] += 1
-                if v is not None:
-                    pm[r] = v
-            cidx = np.array([combo(int(a["di"][i]), int(univ[i]), int(zi[i]), ei) for i in idx])
+            pt = np.full((len(idx), NC), np.nan)
+            for di in range(3):
+                sub = a["di"][idx] == di
+                if not sub.any():
+                    continue
+                sel = np.zeros(len(a["di"]), bool)
+                sel[idx[sub]] = True
+                fine, coarse = gkeys(a, sel, ei, di, day, sess, univ, zi)
+                cf, cc = CF[fine], CC[coarse]
+                usef = cf > 0
+                fallback[0] += int(usef.any(1).sum())
+                fallback[1] += int((~usef.any(1)).sum())
+                m_ = np.where(usef, SF[fine] / np.maximum(cf, 1), np.where(cc > 0, SC[coarse] / np.maximum(cc, 1), np.nan))
+                t_ = np.where(usef, TF[fine] / np.maximum(cf, 1), np.where(cc > 0, TC[coarse] / np.maximum(cc, 1), np.nan))
+                pm[sub] = m_
+                pt[sub] = t_
+            cidx = combo(a["di"][idx], univ[idx], zi[idx], ei)
             dd = day[idx]
             valid = kind >= 1
             n0 = NET["F0"]
@@ -171,15 +192,19 @@ def main(evdir, out_json, out_md):
             okp = ~np.isnan(pm) & valid
             np.add.at(A["dpl"], (cidx, dd), np.where(okp, n0 - np.nan_to_num(pm), 0.0))
             np.add.at(A["npl"], (cidx, dd), okp.astype(float))
+            np.add.at(A["pltk"], (cidx, dd), np.where(okp, np.nan_to_num(pt), 0.0))
             if en == "E5":
-                for r, i in enumerate(idx):
-                    c = combo(int(a["di"][i]), int(univ[i]), int(zi[i]), 0)
+                c0 = combo(a["di"][idx], univ[idx], zi[idx], 0)
+                capv = a["E5_cap"][idx]
+                for c in np.unique(c0):
+                    mc = c0 == c
                     for oi in range(len(T.OS)):
-                        if a["E5_cap"][i, oi] > 0:
-                            cap.setdefault((c, oi), []).append(float(a["E5_cap"][i, oi]))
-                    ecap.setdefault(c, []).append(float(a["ecap"][i]))
-                    key = (c, sym, int(DAY_MONTH[day[i]]))
-                    trades_coin_month[key] = trades_coin_month.get(key, 0) + 1
+                        x = capv[mc, oi]
+                        cap.setdefault((int(c), oi), []).extend(x[x > 0].tolist())
+                    ecap.setdefault(int(c), []).extend(a["ecap"][idx][mc].tolist())
+                    for mi, k in zip(*np.unique(DAY_MONTH[dd[mc]], return_counts=True)):
+                        key = (int(c), sym, int(mi))
+                        trades_coin_month[key] = trades_coin_month.get(key, 0) + int(k)
     np.savez_compressed(out_json.replace(".json", "-agg.npz"), **A)
     res = summarize(A, cap, ecap, trades_coin_month, fallback)
     trade_metrics(files, res["monthly"], terc)
@@ -202,6 +227,7 @@ def cell_stats(A, c, j, days):
     npl = A["npl"][c, days, j].sum()
     o["dpl"] = A["dpl"][c, days, j].sum() / npl if npl else np.nan
     o["pl"] = o["net_F0"] - o["dpl"] if npl else np.nan
+    o["pl_take"] = A["pltk"][c, days, j].sum() / npl if npl else np.nan
     o["stop_n"] = int(A["stop_n"][c, days, j].sum())
     o["stop_usd"] = A["stop_s"][c, days, j].sum() / 1e4 * USD
     o["small_n"] = int(A["small_n"][c, days, j].sum())
@@ -300,6 +326,17 @@ def summarize(A, cap, ecap, tcm, fallback):
                                        mon_sd=float(vals.std(ddof=1)) if len(vals) > 1 else 0, max_days_to_high=int(longest),
                                        ci_dpl_all=boot(A, c, j, np.arange(ND)), exit_cap_usd_p10_25_50=caps,
                                        entry_cap_usd_p25_50=np.percentile(ecap.get(c - ei, [0]), [25, 50]).tolist()))
+    # reach table: take rate at o 0, no stop, τ 60 / 300 (E5, U50) — real vs matched placebo
+    out["reach"] = []
+    for di, dn in enumerate(DEFS):
+        for zi, z in enumerate(ZS):
+            for tau in (60, 300):
+                j = T.CELLS.index((0, 0, tau))
+                for era, days in (("A", allA), ("B", allB)):
+                    st = cell_stats(A, combo(di, 0, zi, 0), j, days)
+                    if st:
+                        out["reach"].append(dict(defn=dn, z=z, tau=tau, era=era, n=st["n"], take=st["take"], pl_take=st["pl_take"],
+                                                 gross=st["gross"], net_F0=st["net_F0"], dpl=st["dpl"]))
     # scaling by count
     sc = {}
     for (c, sym, mi), k in tcm.items():
