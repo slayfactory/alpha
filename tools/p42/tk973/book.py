@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""TK-973 capacity: slippage of a taker entry of size Q walking the CHFT L2 book state just before the break print.
+"""TK-973 capacity: slippage of a taker entry of size Q walking the CHFT L2 book state just before the break print,
+after the sweep (+5 / +250 ms) and at the stop of the cell T 30 / S 50 / H 60 (exit side).
 
   python3 book.py <npz dir> <raw dir> <out.csv> <SYM:def:k,...>     k events per (coin, definition) sampled with seed 973 (tick era: exact break ms)
 Per event: best price on the taker side, slippage in bps of the VWAP vs best for Q = 0,1 / 0,25 / 0,5 / 1 / 1,5 / 3 M$, depth $ within 5 / 10 / 30 bps,
@@ -40,9 +41,11 @@ class Replay:
         self.gaps = self.book.gaps
 
     def at(self, t):
-        for p, st in zip(self.paths, self.status):
-            if st == "ok":
-                self.book.run(l2.load(p), until=t)
+        """book state at ms t (exclusive); calls must come with non-decreasing t (l2.Book.run resumes where it stopped)."""
+        if not hasattr(self, "data"):
+            self.data = [l2.load(p) for p, st in zip(self.paths, self.status) if st == "ok"]
+        for d in self.data:
+            self.book.run(d, until=t)
         return self.book
 
     def cleanup(self):
@@ -69,48 +72,71 @@ def walk(levels, q_usd):
     return (cost / qty if qty else float("nan")), got
 
 
+def side_levels(bk, dr):
+    """taker side of direction dr (+1 buys asks, −1 sells bids), stale crossed levels dropped → [(px, qty)] best first, spread bps."""
+    if not bk.a or not bk.b:
+        return None, float("nan"), 0
+    bb, ba = max(bk.b), min(bk.a)
+    if dr == 1:
+        side = sorted((p, q) for p, q in bk.a.items() if p > bb)
+        crossed = sum(1 for p in bk.a if p <= bb)
+    else:
+        side = sorted(((p, q) for p, q in bk.b.items() if p < ba), reverse=True)
+        crossed = sum(1 for p in bk.b if p >= ba)
+    if not side:
+        return None, float("nan"), crossed
+    sp = (ba / bb - 1) * 1e4           # raw book spread (negative = stale crossed levels present)
+    return side, sp, crossed
+
+
+STAMPS = [("pre", -1), ("p5", 5), ("p250", 250)]   # book just before the break print, after the sweep (+5 / +250 ms) — critic F5
+CELL = (30, 50, 60)
+
+
 def main(npz_dir, raw, out, spec):
     rng = np.random.default_rng(973)
     os.makedirs(raw, exist_ok=True)
     fo = open(out, "w", newline="")
     w = csv.writer(fo)
-    w.writerow(["sym", "def", "dir", "t_ms", "entry", "best", "best_vs_entry_bps", "crossed", "gaps"] + [f"slip_{q}" for q in QS]
-               + [f"fill_{q}" for q in QS] + [f"depth_{b}bps" for b in BANDS])
+    w.writerow(["sym", "def", "dir", "stamp", "t_ms", "e5", "best", "best_vs_e5_bps", "spread_bps", "crossed", "gaps"]
+               + [f"slip_{q}" for q in QS] + [f"fill_{q}" for q in QS] + [f"depth_{b}bps" for b in BANDS])
     for item in spec.split(","):
         sym, dn, k = item.split(":")
         z = np.load(f"{npz_dir}/{sym}.npz")
         di = list(z["defs"]).index(dn)
-        ev = z["ev"]
-        idx = np.nonzero((ev[:, 0] == di) & (ev[:, 2] == 1))[0]
+        tick_rows = np.nonzero(z["has_tick"])[0]
+        ci = [tuple(c) for c in z["cells"]].index(CELL)
+        idx = np.nonzero((z["ev_def"] == di) & (z["ev_era"] == 1))[0]
         k = int(k)
         pick = np.sort(rng.choice(idx, size=min(k, len(idx)), replace=False)) if k < len(idx) else idx
         for i in pick:
-            _, dr, _, te, e, _, _ = ev[i]
-            te = int(te)
-            rp = Replay("binance_futures", sym, raw, te)
-            bk = rp.at(te)
-            if not bk.a or not bk.b:
-                w.writerow([sym, dn, int(dr), te, e / 1e8, "", "", len(bk.snaps), len(bk.gaps)] + [""] * (2 * len(QS) + len(BANDS)))
-                rp.cleanup()
-                continue
-            px0 = e / 1e8      # levels on the wrong side of the break print are stale (a lost removal) → dropped and counted
-            side = sorted((p, q) for p, q in bk.a.items() if p >= px0) if dr == 1 else sorted(((p, q) for p, q in bk.b.items() if p <= px0), reverse=True)
-            crossed = (sum(1 for p in bk.a if p < px0) if dr == 1 else sum(1 for p in bk.b if p > px0))
-            if not side:
-                rp.cleanup()
-                continue
-            best = side[0][0]
-            slips, fills = [], []
-            for q in QS:
-                vw, got = walk(side, q)
-                slips.append(round((vw / best - 1) * 1e4 * dr, 3))
-                fills.append(round(got))
-            depth = []
-            for bps in BANDS:
-                lim = best * (1 + dr * bps / 1e4)
-                depth.append(round(sum(p * q for p, q in side if (p <= lim if dr == 1 else p >= lim))))
-            w.writerow([sym, dn, int(dr), te, e / 1e8, best, round((best / (e / 1e8) - 1) * 1e4 * dr, 2), crossed,
-                        sum(1 for g in bk.gaps if g < te)] + slips + fills + depth)
+            dr, t_b, e5 = int(z["ev_dir"][i]), int(z["ev_t_b"][i]), float(z["ev_e5"][i]) / 1e8
+            r = int(np.searchsorted(tick_rows, i))
+            stamps = [(nm, t_b + dt_, dr) for nm, dt_ in STAMPS]
+            if r < len(tick_rows) and tick_rows[r] == i and z["main_kind"][r, ci] == 2:      # the stop of the cell T 30 / S 50 / H 60:
+                stamps.append(("stop", t_b + int(z["main_off"][r, ci]) * 1000, -dr))       # exit side, second resolution
+            rp = Replay("binance_futures", sym, raw, t_b)
+            for nm, t, side_dr in stamps:
+                if t // H > t_b // H:        # the stop may fall in a later hour: not replayed (counted as empty)
+                    w.writerow([sym, dn, dr, nm, t, e5] + [""] * (5 + 2 * len(QS) + len(BANDS)))
+                    continue
+                bk = rp.at(t)
+                side, sp, crossed = side_levels(bk, side_dr)
+                if side is None:
+                    w.writerow([sym, dn, dr, nm, t, e5, "", "", "", crossed, len(bk.gaps)] + [""] * (2 * len(QS) + len(BANDS)))
+                    continue
+                best = side[0][0]
+                slips, fills = [], []
+                for q in QS:
+                    vw, got = walk(side, q)
+                    slips.append(round((vw / best - 1) * 1e4 * side_dr, 3))
+                    fills.append(round(got))
+                depth = []
+                for bps in BANDS:
+                    lim = best * (1 + side_dr * bps / 1e4)
+                    depth.append(round(sum(p * q for p, q in side if (p <= lim if side_dr == 1 else p >= lim))))
+                w.writerow([sym, dn, dr, nm, t, e5, best, round((best / e5 - 1) * 1e4 * dr, 2), round(sp, 3), crossed,
+                            sum(1 for g in bk.gaps if g < t)] + slips + fills + depth)
             fo.flush()
             rp.cleanup()
     fo.close()

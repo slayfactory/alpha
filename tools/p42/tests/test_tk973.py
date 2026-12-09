@@ -1,5 +1,6 @@
-"""TK-973: cell outcomes of one break — the take fills only THROUGH T, the stop at its trigger print, the time stop at the last print
-before entry + H; shorts mirror; the bar rule counts a stop in the break minute only from the close; the N-hour break keeps its cooldown."""
+"""TK-973 v2 kernels: take only THROUGH the tick-rounded limit (after the limit exists), stop / time filled at the first exit-side
+aggressor print, E5 entry = worse of (worst print within 5 ms, first own-side aggressor print), maker retest / fade entries, bm decode,
+bar rule, N-hour cooldown, funding sign."""
 import os
 import sys
 
@@ -12,80 +13,166 @@ pytest.importorskip("numba")
 import tk973 as K  # noqa: E402
 
 E = 100_000 * 10**8
+TICK = 10**7                  # 0,1 $
+BP = E // 10_000              # 1 bps of E in e8 = 10**9 = 100 ticks
 
 
-def path(points, step_ms=1_000, n_tail=4_000):
-    """entry print at t = 0 then the given prices (relative bps), then a flat tail long enough for the 60-min time stop."""
-    t = [0] + [step_ms * (i + 1) for i in range(len(points))]
-    p = [E] + [int(E * (1 + b / 1e4)) for b in points]
+def path(pts, step_ms=1_000, tail_ms=80 * 60_000):
+    """pts: [(bps vs E, aggressor side +1 buyer / −1 seller)] after a break print at t = 0 (buyer); flat tail of alternating sides."""
+    t = [0] + [step_ms * (i + 1) for i in range(len(pts))]
+    p = [E] + [E + int(round(b * BP)) for b, _ in pts]
+    ag = [1] + [a for _, a in pts]
     last = p[-1]
-    for k in range(n_tail):
+    k = 0
+    while t[-1] < tail_ms:
         t.append(t[-1] + 1_000)
         p.append(last)
-    return np.array(t, np.int64), np.array(p, np.int64)
+        ag.append(1 if k % 2 else -1)
+        k += 1
+    return np.array(t, np.int64), np.array(p, np.int64), np.array(ag, np.int8)
 
 
-def cell(res, T, S, H):
-    return res[K.CELLS.index((T, S, H))]
+def cell(out, T, S, H):
+    return out[K.CELLS.index((T, S, H))]
 
 
-def test_take_needs_trade_through():
-    t, p = path([30, 29, 30.0001])
-    e, te, res, hz = K.outcomes(t, p, 0, 1)
-    # exactly +30 is not through; the third print is
-    assert cell(res, 30, 100, 60)[0] == K.EXIT_TAKE
-    assert cell(res, 30, 100, 60)[2] == 3_000
-    assert cell(res, 30, 100, 60)[1] == pytest.approx(30 - 7)
+def run(t, p, ag, d=1, lat=0, w250=False):
+    return K.tick_variant(t, p, ag, TICK, 0, d, lat, w250, (K.CT, K.CS, K.CH))
 
 
-def test_take_at_exactly_T_does_not_fill():
-    t, p = path([30, 30, 30])
-    _, _, res, _ = K.outcomes(t, p, 0, 1)
-    assert cell(res, 30, 100, 60)[0] == K.EXIT_TIME
-    assert cell(res, 30, 100, 60)[1] == pytest.approx(30 - 10, abs=0.01)
+def test_take_needs_one_tick_through_the_limit():
+    t, p, ag = path([(30, 1), (30, 1)])                        # exactly at the limit: no fill
+    out = run(t, p, ag)[0]
+    assert cell(out, 30, 100, 60)[0] == K.EXIT_TIME
+    t, p, ag = path([(30, 1), (30 + 0.01, 1)])                 # 1 tick through (0,01 bps = 1 tick here)
+    out = run(t, p, ag)[0]
+    k, net, ex = cell(out, 30, 100, 60)
+    assert k == K.EXIT_TAKE and ex == 2_000 and net == pytest.approx(30 - 7)
 
 
-def test_stop_fills_at_trigger_print_and_short_mirrors():
-    t, p = path([-10, -55, 40])
-    _, _, res, _ = K.outcomes(t, p, 0, 1)
-    k, net, ex = cell(res, 30, 50, 60)
-    assert k == K.EXIT_STOP and ex == 2_000 and net == pytest.approx(-55 - 10, abs=0.01)
-    _, _, rs, _ = K.outcomes(t, p, 0, -1)          # short: −55 bps price = +55 for the short → take 30 at the second print
-    assert cell(rs, 30, 50, 60)[0] == K.EXIT_TAKE and cell(rs, 30, 50, 60)[2] == 2_000
+def test_stop_fills_at_first_exit_side_aggressor_print():
+    t, p, ag = path([(-10, -1), (-55, 1), (-60, -1), (40, 1)])
+    k, net, ex = cell(run(t, p, ag)[0], 30, 50, 60)
+    assert k == K.EXIT_STOP and ex == 2_000                   # triggered by the −55 print
+    assert net == pytest.approx(-60 - 10)                     # filled at the first seller-aggressor print after it
 
 
-def test_time_stop_15_vs_60():
-    t, p = path([5] * 10)
-    _, _, res, _ = K.outcomes(t, p, 0, 1)
-    k15, net15, ex15 = cell(res, 50, 100, 15)
-    assert k15 == K.EXIT_TIME and ex15 == 15 * 60_000 and net15 == pytest.approx(5 - 10, abs=0.01)
+def test_short_mirrors():
+    t, p, ag = path([(-20, -1), (-31, -1)])
+    ag = -ag                                                   # sides mirror too (not needed for a take)
+    k, net, ex = cell(run(t, p, ag, d=-1)[0], 30, 50, 60)
+    assert k == K.EXIT_TAKE and ex == 2_000 and net == pytest.approx(30 - 7)
+
+
+def test_time_stop_at_H_exit_side_print():
+    t, p, ag = path([(5, 1)] * 10)
+    k, net, ex = cell(run(t, p, ag)[0], 50, 100, 15)
+    assert k == K.EXIT_TIME and ex == 15 * 60_000 and net == pytest.approx(5 - 10)
+
+
+def test_e5_entry_is_worse_of_sweep_and_own_aggressor():
+    t = np.array([0, 2, 4, 6, 9, 20] + list(range(1_000, 80 * 60_000, 1_000)), np.int64)
+    p = np.array([E, E + 2 * BP, E + BP, E + BP, E + BP, E + 3 * BP] + [E + 3 * BP] * (len(t) - 6), np.int64)
+    ag = np.array([1, 1, 1, -1, 1, 1] + [-1] * (len(t) - 6), np.int8)
+    out, t_e, e, j0 = run(t, p, ag, lat=5)
+    assert e == E + 2 * BP and t_e == 9 and j0 == 5           # worst within 5 ms (+2) beats the first buyer print at ≥ 5 ms (+1)
+
+
+def test_take_not_from_prints_within_5ms_of_entry():
+    t = np.array([0, 5, 8, 20] + list(range(1_000, 80 * 60_000, 1_000)), np.int64)
+    p = np.array([E, E, E + 40 * BP, E] + [E] * (len(t) - 4), np.int64)
+    ag = np.array([1, 1, 1, 1] + [-1] * (len(t) - 4), np.int8)
+    out = run(t, p, ag, lat=5)[0]                              # entry at t = 5; +40 at t = 8 (< t_e + 5 ms) cannot be our take
+    assert cell(out, 30, 100, 60)[0] == K.EXIT_TIME
+
+
+def test_retest_maker_entry_at_level():
+    thr = E - 2 * BP
+    t, p, ag = path([(5, 1), (-2, -1), (-2 - 0.01, -1), (25, 1), (25.01, 1)])
+    r = K.retest_variant(t, p, ag, TICK, 0, 1, thr, 0)
+    out, t_e = r
+    assert t_e == 3_000                                        # first print 1 tick below the level
+    k, net, ex = cell(out, 20, 100, 60)                        # entry at thr = −2 bps → +20 needs ≥ +18 bps (+25 print)
+    assert k == K.EXIT_TAKE and net == pytest.approx(20 - 4, abs=0.02)
+    assert K.retest_variant(*path([(5, 1), (30, 1)]), TICK, 0, 1, thr, 0) is None   # never comes back → no trade
+
+
+def test_fade_fills_through_level_plus_tick():
+    thr = E - TICK
+    t, p, ag = path([(0.01, 1), (-35, -1)])                   # lim = E; fill needs ≥ E + 1 tick (0,01 bps)
+    out, t_e = K.fade_variant(t, p, ag, TICK, 0, 1, thr)
+    assert t_e == 1_000
+    k, net, ex = cell(out, 30, 100, 60)                        # short from E, price −35 → take 30, maker both sides
+    assert k == K.EXIT_TAKE and net == pytest.approx(30 - 4, abs=0.02)
+
+
+def _enc(px0, g, rows):
+    """tick store v2 body: px0, gcd, then per print zigzag varint Δpx/g and varint (Δt << 1 | bm)."""
+    def var(z):
+        b = bytearray()
+        while True:
+            c = z & 0x7F
+            z >>= 7
+            if z:
+                b.append(c | 0x80)
+            else:
+                b.append(c)
+                return b
+    out = bytearray(int(px0).to_bytes(8, "little") + int(g).to_bytes(8, "little"))
+    prev, pt = px0, 0
+    for tm, px, bm in rows:
+        dd = (px - prev) // g
+        out += var((dd << 1) ^ (dd >> 63) if dd >= 0 else ((-dd) << 1) - 1)
+        out += var(((tm - pt) << 1) | bm)
+        prev, pt = px, tm
+    return np.frombuffer(bytes(out), np.uint8)
+
+
+def test_decode_bm_bit_is_seller_aggressor():
+    raw = _enc(1000, 10, [(0, 1010, 0), (3, 990, 1), (3, 1000, 0)])
+    t, p, sd, g, ok = K._decode(raw, 3, 5_000)
+    assert ok and g == 10
+    assert list(t) == [5_000, 5_003, 5_003] and list(p) == [1010, 990, 1000] and list(sd) == [1, -1, 1]
 
 
 def test_bar_rule_break_minute_low_ignored_close_counts():
     n = 70
     o = np.full(n, E, np.int64)
     h, l, c = o.copy(), o.copy(), o.copy()
-    l[0] = int(E * (1 - 80 / 1e4))         # the low of the break minute (before the pierce) does not stop
     ok = np.ones(n, bool)
-    res = K.bar_outcomes(0, 1, E, o, h, l, c, ok, 0, 0)
-    assert cell(res, 30, 50, 60)[0] == K.EXIT_TIME
-    c[0] = int(E * (1 - 60 / 1e4))         # the close at / beyond the stop does
-    res = K.bar_outcomes(0, 1, E, o, h, l, c, ok, 0, 0)
-    assert cell(res, 30, 50, 60)[0] == K.EXIT_STOP
+    l[0] = int(E * (1 - 80 / 1e4))
+    assert cell(K.bar_path(0, 1, E, o, h, l, c, ok), 30, 50, 60)[0] == K.EXIT_TIME
+    c[0] = int(E * (1 - 60 / 1e4))
+    assert cell(K.bar_path(0, 1, E, o, h, l, c, ok), 30, 50, 60)[0] == K.EXIT_STOP
     c[0] = E
-    h[3], l[3] = int(E * (1 + 40 / 1e4)), int(E * (1 - 60 / 1e4))   # both inside a later minute → stop
-    res = K.bar_outcomes(0, 1, E, o, h, l, c, ok, 0, 0)
-    assert cell(res, 30, 50, 60)[0] == K.EXIT_STOP
+    h[3], l[3] = int(E * (1 + 40 / 1e4)), int(E * (1 - 60 / 1e4))
+    assert cell(K.bar_path(0, 1, E, o, h, l, c, ok), 30, 50, 60)[0] == K.EXIT_STOP
 
 
 def test_hn_cooldown():
     n = 60 * 10
     h = np.full(n, 100, np.int64)
-    h[300] = 101
-    h[301] = 102                             # a new high the next minute: inside the 1-h cooldown
-    h[400] = 103                             # after the cooldown
+    h[300], h[301], h[400] = 101, 102, 103
     l = np.full(n, 90, np.int64)
-    ok = np.ones(n, bool)
-    ev = [e for e in K.hn_events(0, h, l, ok, 1) if e[1] == 1]
-    assert [e[0] for e in ev] == [300, 400]
-    assert ev[0][2] == 100
+    ev = [e for e in K.hn_events(h, l, np.ones(n, bool), 60, 60, 0) if e[1] == 1]
+    assert [e[0] for e in ev] == [300, 400] and ev[0][2] == 100
+
+
+def test_funding_longs_pay_positive_rate():
+    fund = (np.array([1_000, 2_000], np.int64), np.array([1e-4, -2e-4]))
+    assert K.funding_cost(fund, 1, 500, np.array([1_500.0]))[0] == pytest.approx(1.0)
+    assert K.funding_cost(fund, -1, 500, np.array([2_500.0]))[0] == pytest.approx(-(1e-4 - 2e-4) * 1e4)
+
+
+def test_report_fee_repricing_and_break_even():
+    import report as R
+    net = np.array([[23.0], [-60.0], [-10.0]])                 # VIP 0 taker entry: take 30 − 7, stop −50 − 10, time 0 − 10
+    kind = np.array([[1], [2], [3]], np.int8)
+    te = np.array([1.77e12, 1.771e12, 1.772e12])
+    s = R.line_stats(net, kind, te, "tick", False)
+    assert s["gross_bps"][0] == pytest.approx(30 - 50 + 0)
+    assert s["vip9_bps"][0] == pytest.approx(-20 - (3 * 1.7 + 2 * 1.7 + 0))      # legs: 1 + 2 + 2 taker (5), 1 maker
+    assert s["be_taker_m0"][0] == pytest.approx(-20 / 5)
+    assert s["stops"][0] == 1 and s["small"][0] == 1 and s["small_bps"][0] == -10
+    m = R.line_stats(np.array([[26.0]]), np.array([[1]], np.int8), te[:1], "tick", True)  # maker entry + maker take: 4 bps
+    assert m["gross_bps"][0] == pytest.approx(30) and m["reb10_bps"][0] == pytest.approx(32)

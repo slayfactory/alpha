@@ -446,6 +446,33 @@ def fade_variant(t, p, ag0, tick, i_b, d, thr):
     return out, t_e
 
 
+RT_OFF = [0, 10]          # maker retest entry: bps back inside the broken level (0 = at the level)
+RT_WAIT_MS = 15 * 60_000
+
+
+def retest_variant(t, p, ag0, tick, i_b, d, thr, off):
+    """Maker entry WITH the break (coordinator 09.12): after the break print + 5 ms a limit on side d rests at the broken level moved
+    `off` bps back inside (tick-rounded inside); filled on the first print ≥ 1 tick through it within 15 min, else no trade.
+    Take = maker, stop / time = taker → fees 2·maker / maker + taker."""
+    lim = thr * (1 - d * off / 1e4)
+    lim = (int(np.floor(lim / tick)) * tick) if d == 1 else (int(np.ceil(lim / tick)) * tick)
+    j = np.searchsorted(t, t[i_b] + 5, "right")
+    jw = np.searchsorted(t, t[i_b] + RT_WAIT_MS, "right")
+    thru = (p[j:jw] <= lim - tick) if d == 1 else (p[j:jw] >= lim + tick)
+    k = np.nonzero(thru)[0]
+    if len(k) == 0:
+        return None
+    i_f = j + int(k[0])
+    t_e = t[i_f]
+    if t[-1] < t_e + HMAX_MS - 60_000:
+        return None
+    out = np.zeros((len(CT), 3))
+    jt = np.searchsorted(t, t_e + 5, "right")
+    cells_kernel(t, p * d, (ag0 * d).astype(np.int8), i_f + 1, jt, t_e, float(lim * d), float(lim), tick, CT, CS, CH,
+                 2 * FEE_MAKER, FEE_MAKER + FEE_TAKER, False, out)
+    return out, t_e
+
+
 def mfe_mae(t, p, j0, t_e, e, d):
     hz = np.full((len(HZ_MS), 2), np.nan)
     r = (p[j0:] / e - 1.0) * 1e4 * d
@@ -497,6 +524,8 @@ def cmd_events(sym, lvdir, out):
     raw["L30"] = [(m, dr, px, -born) for m, dr, px, born in l30_events(lvdir, sym, m0, h, l, ok)]
     cols = {k: [] for k in ("def", "dir", "era", "t_b", "e5", "thr", "tick", "age", "touch", "hour", "wday", "vol", "terc", "fund10", "round")}
     R_bar, R_main, R_fade, R_sub, HZ = [], [], [], [], []
+    R_rt = []
+    NONE = (np.full(len(CT), -32768, np.int16), np.zeros(len(CT), np.int8), np.zeros(len(CT), np.int16))
     lost = {}
     busy_minutes = {1: set(), -1: set()}
 
@@ -526,7 +555,7 @@ def cmd_events(sym, lvdir, out):
             t_b = tmin
             e5 = eb
             if tmin >= t_tick0:
-                v = tk.span(tmin, tmin + 60_000 + HMAX_MS + 5_000)
+                v = tk.span(tmin, tmin + 60_000 + RT_WAIT_MS + HMAX_MS + 5_000)
                 if v is None:
                     lose(dname + "_tick")
                     continue
@@ -550,6 +579,7 @@ def cmd_events(sym, lvdir, out):
                         sub_te[vi] = s_[1]
                 fv = fade_variant(t, p, ag0, tick, i_b, dr, thr)
                 fade = fv
+                rts = [retest_variant(t, p, ag0, tick, i_b, dr, thr, off) for off in RT_OFF]
                 t_b = int(t[i_b])
                 era = 1
             # pack
@@ -558,8 +588,8 @@ def cmd_events(sym, lvdir, out):
             R_bar.append(pb)
             if main is not None:
                 R_main.append(pack(main, t_e, fund, dr))
-                R_fade.append(pack(fade[0], fade[1], fund, -dr) if fade is not None else
-                              (np.full(len(CT), -32768, np.int16), np.zeros(len(CT), np.int8), np.zeros(len(CT), np.int16)))
+                R_fade.append(pack(fade[0], fade[1], fund, -dr) if fade is not None else NONE)
+                R_rt.append([pack(r[0], r[1], fund, dr) if r is not None else NONE for r in rts])
                 sp = []
                 for vi in range(4):
                     if np.isnan(sub[vi, 0, 0]):
@@ -600,6 +630,7 @@ def cmd_events(sym, lvdir, out):
     mins = mins[ok[mins]]
     hours = ((m0 + mins) // 60) % 24
     tcs = np.where(np.isfinite(vol[mins]), np.searchsorted(terc, np.nan_to_num(vol[mins], nan=0.0)), -1)
+    picks = []
     for dr in (1, -1):
         free = np.array([x not in busy_minutes[dr] for x in mins])
         for hr in range(24):
@@ -607,18 +638,20 @@ def cmd_events(sym, lvdir, out):
                 cand = mins[free & (hours == hr) & (tcs == tc)]
                 if len(cand) == 0:
                     continue
-                for m in np.sort(rng.choice(cand, size=min(POOL_PER_BUCKET, len(cand)), replace=False)):
-                    tmin = (m0 + m) * 60_000
-                    v = tk.span(tmin, tmin + 60_000 + HMAX_MS + 5_000)
-                    if v is None or len(v[0]) == 0:
-                        continue
-                    t, p, ag0, tick = v
-                    a = tick_variant(t, p, ag0, tick, 0, dr, 5, False, (CT, CS, CH))
-                    if a is None:
-                        continue
-                    P_main.append(pack(a[0], a[1], fund, dr))
-                    for k_, v_ in (("dir", dr), ("hour", hr), ("terc", tc), ("t_b", int(t[0]))):
-                        pool[k_].append(v_)
+                for m in rng.choice(cand, size=min(POOL_PER_BUCKET, len(cand)), replace=False):
+                    picks.append((int(m), dr, hr, tc))
+    for m, dr, hr, tc in sorted(picks):          # time order: each tick day is decoded once
+        tmin = (m0 + m) * 60_000
+        v = tk.span(tmin, tmin + 60_000 + HMAX_MS + 5_000)
+        if v is None or len(v[0]) == 0:
+            continue
+        t, p, ag0, tick = v
+        a = tick_variant(t, p, ag0, tick, 0, dr, 5, False, (CT, CS, CH))
+        if a is None:
+            continue
+        P_main.append(pack(a[0], a[1], fund, dr))
+        for k_, v_ in (("dir", dr), ("hour", hr), ("terc", tc), ("t_b", int(t[0]))):
+            pool[k_].append(v_)
     n = len(cols["def"])
     has = np.array([r is not None for r in R_main])
     stack = lambda L, i: np.stack([x[i] for x in L]) if L else np.zeros((0, len(CT)))  # noqa: E731
@@ -630,7 +663,9 @@ def cmd_events(sym, lvdir, out):
         **{f"ev_{k}": np.array(v, dtype=np.float64) for k, v in cols.items()}, has_tick=has,
         bar_net=stack(R_bar, 0), bar_kind=stack(R_bar, 1), bar_off=stack(R_bar, 2),
         main_net=stack(RM, 0), main_kind=stack(RM, 1), main_off=stack(RM, 2),
-        fade_net=stack(RF, 0), fade_kind=stack(RF, 1), fade_off=stack(RF, 2),
+        fade_net=stack(RF, 0), fade_kind=stack(RF, 1), fade_off=stack(RF, 2), rt_off=np.array(RT_OFF),
+        rt_net=np.array([[r[i][0] for i in range(len(RT_OFF))] for r in R_rt]).reshape(-1, len(RT_OFF), len(CT)),
+        rt_kind=np.array([[r[i][1] for i in range(len(RT_OFF))] for r in R_rt]).reshape(-1, len(RT_OFF), len(CT)),
         sub_net=np.array([[s[i][0] for i in range(4)] for s in RS]).reshape(-1, 4, len(SUB)),
         sub_kind=np.array([[s[i][1] for i in range(4)] for s in RS]).reshape(-1, 4, len(SUB)),
         hz=np.array(HZ).reshape(-1, len(HZ_MS), 2),
