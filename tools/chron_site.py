@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
-from chron import (HERE, NO_SEC, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
+from chron import (HERE, HYP_STATUSES, NO_SEC, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
                    node_kind)
 
 
@@ -44,6 +44,8 @@ table.m td.n{text-align:right;font-variant-numeric:tabular-nums}table.m th a{col
 .secb .lr{display:grid;grid-template-columns:72px 90px 90px 1fr;gap:2px 12px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .secb .lr .d{color:var(--mut);font-size:13px}.secb .lr .t{min-width:0;overflow-wrap:anywhere}
 .sbd{background:var(--soft)}
+table.h td.c{min-width:260px;max-width:460px}table.h td.w{white-space:normal;min-width:120px;max-width:260px;overflow-wrap:anywhere}
+.h-работает,.h-кандидат{color:var(--ok)}.h-не.работает,.h-dropped{color:var(--bad)}
 @media(max-width:640px){.secb .lr{grid-template-columns:72px 1fr}.secb .lr .t{grid-column:1/-1}.secb h2{overflow-wrap:anywhere}}
 article.body{overflow-wrap:anywhere}
 @media(max-width:640px){.erow{grid-template-columns:1fr auto}.erow .t{grid-column:1/-1}.fields th{width:110px}}
@@ -67,7 +69,7 @@ class Site:
         css = (self.kb.CSS if self.kb else "") + EXTRA_CSS
         nav = "".join('<a href="%s"%s>%s</a>' % (h, ' class="cur"' if k == cur else "", l) for k, h, l in (
             ("cards", "/index.html", "Карточки"), ("graph", "/graph.html", "Граф"), ("chron", "/chron/", "Летопись"), ("nums", "/chron/m/", "Числа"),
-            ("proto", "/chron/p/", "Протоколы")))
+            ("proto", "/chron/p/", "Протоколы"), ("hyp", "/chron/h/", "Гипотезы")))
         return ('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<link rel="icon" href="data:,"><title>%s</title><style>%s</style></head><body><header class="top"><b>alpha</b><nav>%s</nav></header>'
                 '<main>%s</main></body></html>' % (html.escape(title), css, nav, body))
@@ -386,6 +388,48 @@ class Site:
             html.escape(p["title"]), html.escape(p["id"]), len(r["sections"]), quote(p["short"]), toc, "".join(parts))
         return self.page(p["short"] + " — " + p["title"][:80], body, "proto")
 
+    def hyp_page(self, qs):
+        """The hypothesis bank (TK-970): a read-only list, filters status / class / era / found by + text."""
+        st = self.store()
+        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "status", "class", "era", "found_by")}
+        rows = st.hyp_list(f)
+        fc = st.hyp_facets()
+
+        def sel(name, vals, first):
+            return '<select name="%s" id="h-%s"><option value="">%s</option>%s</select>' % (name, name, first, "".join(
+                '<option%s>%s</option>' % (" selected" if f[name] == v else "", html.escape(v)) for v in vals))
+        ctl = ('<form class="ctl" method="get" action="/chron/h/"><input id="h-q" name="q" type="search" placeholder="поиск: текст, Г-NN, Fable:A1" value="%s">'
+               '%s%s%s%s<button>показать</button></form>') % (
+            html.escape(f["q"]), sel("status", list(HYP_STATUSES), "любой статус"), sel("class", fc["class"], "любой класс"),
+            sel("era", fc["era"], "любая эпоха"), sel("found_by", fc["found_by"], "кто нашёл: все"))
+        counts = " · ".join('<a href="/chron/h/?status=%s">%s</a> <b>%d</b>' % (quote(s), html.escape(s), fc["counts"][s]) for s in HYP_STATUSES if s in fc["counts"])
+
+        def refs(v):
+            out = []
+            for x in (v or "").split():
+                out.append('<a href="%s">%s</a>' % (self.href(x), html.escape(x)))
+            return " ".join(out) or "—"
+        body = []
+        for r in rows:
+            sub = []
+            if r.get("aliases"):
+                sub.append("старые номера: " + html.escape(r["aliases"]))
+            if r.get("notes"):
+                sub.append(html.escape(r["notes"]))
+            body.append('<tr id="%s"><td><a href="#%s">%s</a></td><td><span class="vd h-%s">%s</span></td><td class="c">%s%s</td><td>%s</td><td class="w">%s</td>'
+                        '<td class="w">%s</td><td class="w">%s<div class="ft">%s</div></td><td class="w">%s</td><td class="w">%s</td><td class="w">%s</td></tr>' % (
+                r["id"], r["id"], r["id"], html.escape(r["status"].replace(" ", ".")), html.escape(r["status"]), html.escape(r["title"]),
+                "".join('<div class="ft">%s</div>' % x for x in sub),
+                html.escape(r.get("class") or "—"), html.escape(r.get("era") or "—"), html.escape(r.get("found_by") or "—"),
+                html.escape(r.get("source") or "—"), html.escape(r.get("src_date") or ""), refs(r.get("verdict")),
+                html.escape(r.get("next_step") or "—"), html.escape(r.get("fable_reval") or "—")))
+        head = "".join("<th>%s</th>" % h for h in ("id", "статус", "гипотеза", "класс", "эпоха", "кто нашёл", "источник", "вердикт", "дальше", "проверка Fable"))
+        tbl = ('<div class="tw"><table class="m h"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (head, "".join(body))) if rows else "<p>Ничего не найдено.</p>"
+        note = ('<p class="meta">Банк гипотез — одна строка на идею, старые номера (Г-NN, G16-…, g017:H-…, plan1205:H…, lever:…, Fable:A1…) в строке. '
+                'Только чтение; правка — <code>python tools/chron.py hyp set H-NNN --status … --next …</code>, пакетом — <code>hyp set --from file.tsv</code>.</p>')
+        page = '<h1>Гипотезы</h1>%s<p class="meta">всего %d: %s</p>%s<p id="cnt">%d строк</p>%s' % (ctl, fc["total"], counts, note, len(rows), tbl)
+        return self.page("Гипотезы", page, "hyp")
+
     def node(self, n):
         st = self.store()
         r = st.get(n)
@@ -437,6 +481,8 @@ def make_handler(site):
                     return self.send_html(site.section(int(m.group(1)), "orig" in parse_qs(u.query)))
                 if p in ("/chron/p", "/chron/p/"):
                     return self.send_html(site.protocols())
+                if p in ("/chron/h", "/chron/h/"):
+                    return self.send_html(site.hyp_page(parse_qs(u.query)))
                 if p in ("/chron/m", "/chron/m/"):
                     return self.send_html(site.metrics_page(parse_qs(u.query)))
                 m = re.match(r"^/chron/p/(.+?)/?$", p)

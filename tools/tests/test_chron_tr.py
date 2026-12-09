@@ -35,7 +35,8 @@ class TestTranslations(Base):
     def test_migration_v12_to_v13_and_append_only(self):
         db = os.path.join(self.tmp.name, "old.sqlite")
         conn = chron.connect(db)
-        for sql in ("DROP VIEW tr_cur", "DROP TABLE fts_tr", "DROP TABLE tr", "PRAGMA user_version=12"):
+        for sql in ("DROP TABLE hyp_log", "DROP TABLE hyp_alias", "DROP TABLE hyp",   # v14 (TK-970) is re-applied after v13
+                    "DROP VIEW tr_cur", "DROP TABLE fts_tr", "DROP TABLE tr", "PRAGMA user_version=12"):
             conn.execute(sql)
         conn.close()
         conn = chron.connect(db)
