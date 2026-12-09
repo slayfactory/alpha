@@ -397,6 +397,15 @@ pub struct ExitCfg {
     /// TK-954 (`x2c`): cut lot 2 — a row of cell `x2c` cancels the second-lot order when the cancel arrives (`t_ms + lat`) not later than the moment lot 2 would fill;
     /// a later row or no row — lot 2 as before. 0 — off.
     pub x2c: u16,
+    /// TK-968 (`xbe`, Fable 3.2 (a): the stop-coming fire used for the stop itself; the name `xs` is taken by TK-800 `x_side`): a row of cell `xbe` of the file `P42_XE` moves the stop of
+    /// every lot that is OPEN at the row's arrival (`t_ms + lat`; a lot filled at or after it is not open, a lot already exited is gone) to its own entry price (break-even, kind `be`),
+    /// from the first trade not earlier than the arrival; the stop only tightens. A position already beyond its entry price exits at that first trade (a stop-market
+    /// placed through the price triggers at once). No row — the trade as before. 0 — off.
+    pub xbe: u16,
+    /// TK-968 (`xbm`, critic on PS-1291 FIX 1): mode of `xbe`. 0 — every row is armed (a lot already at or beyond its entry price exits at the first print: the exit `xx` at the fire);
+    /// 1 — the first trade at or after the arrival decides per lot: a lot whose print is at or beyond its own entry price (frame `p ≤ e`) DROPS the row (its base stop stays, no exit),
+    /// otherwise the row is armed. Only with `xbe > 0`.
+    pub xbm: u8,
     /// TK-953 (`x2`, coordinator's add-on idea after TK-951: keep the base entry, put the second part at the fire): lot 2 at an external time — cell `x2` of the file `P42_XE`.
     /// The order arrives at `t_ms + lat` while lot 1 is open (not before its entry, before its exit), fill by `x2q`, lot 2's own exits from its own fill (as the base lot 2).
     /// Mode `x2m`. 0 — off.
@@ -1046,6 +1055,8 @@ impl Params {
                 xx: 0,
                 xk: 0,
                 x2c: 0,
+                xbe: 0,
+                xbm: 0,
                 x2: 0,
                 x2m: 0,
                 x2f: 0,
@@ -1322,6 +1333,8 @@ impl Params {
             "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
             "xk" => self.exit.xk = u16::try_from(u()?).context("xk ≤ 65535")?,
             "x2c" => self.exit.x2c = u16::try_from(u()?).context("x2c ≤ 65535")?,
+            "xbe" => self.exit.xbe = u16::try_from(u()?).context("xbe ≤ 65535")?,
+            "xbm" => self.exit.xbm = u8v()?,
             "x2" => self.exit.x2 = u16::try_from(u()?).context("x2 ≤ 65535")?,
             "x2m" => self.exit.x2m = u8v()?,
             "x2f" => self.exit.x2f = f.round() as i64,
@@ -1975,12 +1988,17 @@ impl Params {
                 || e.l2s_pm != 0
                 || e.rt_d1
                 || e.xx > 0
+                || e.xbe > 0
             {
-                bail!("xe несовместим с e2, e2t, e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xx");
+                bail!("xe несовместим с e2, e2t, e2x, lq, gk, e1b, s2, l2s, rd, pl, jw, mk, ek, xb, e1t, pw, xx, xbe");
             }
             if !e.tape_entry() || s.ev != 0 {
                 bail!("xe требует ew > 0 и ev = 0");
             }
+        }
+        // TK-968 (`xbm`): the mode of `xbe`
+        if e.xbm > 1 || (e.xbm > 0 && e.xbe == 0) {
+            bail!("xbm ∈ 0…1 и только вместе с xbe > 0");
         }
         // TK-954 (`xk`, `x2c`): skip a setup / cancel lot 2 at an external moment — on the plain two-lot entry
         if e.xk > 0 && (e.xe > 0 || e.lq > 0) {

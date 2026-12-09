@@ -810,6 +810,9 @@ fn variant_row(
     if p.exit.x2c > 0 {
         meta["x2c_[cancelled,late,no_row]"] = serde_json::json!(r.x2c);
     }
+    if p.exit.xbe > 0 {
+        meta["xbe_[lots_armed,lots_beyond_entry,setups_no_row]"] = serde_json::json!(r.xbe);
+    }
     if p.exit.x2 > 0 {
         meta["x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]"] =
             serde_json::json!(r.x2);

@@ -25,6 +25,7 @@ pub(super) fn table(w: &E2World) {
         (21, w.abs(10_000)), // TK-954 skip
         (22, w.abs(15_000)), // TK-954 cut lot 2 before its fill (20 s)
         (23, w.abs(25_000)), // TK-954 cut lot 2 after its fill
+        (41, w.abs(15_000)), // TK-968 `xbe`: between lot 1 (10 s) and lot 2 (20 s)
     ];
     let mut text = String::from("cell,sym,sig_ms,t_ms\n");
     for (c, t) in rows {

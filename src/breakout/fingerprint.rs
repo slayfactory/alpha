@@ -512,6 +512,8 @@ impl Display for FpExit<'_> {
             xx,
             xk,
             x2c,
+            xbe,
+            xbm,
             x2,
             x2m,
             x2f,
@@ -710,6 +712,13 @@ impl Display for FpExit<'_> {
         }
         if *x2c != 0 {
             d.field("x2c", x2c);
+        }
+        // TK-968: the stop to the entry price at an external moment (`xbe`) — only when enabled
+        if *xbe != 0 {
+            d.field("xbe", xbe);
+        }
+        if *xbm != 0 {
+            d.field("xbm", xbm);
         }
         // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`) — only when enabled
         if *x2 != 0 {

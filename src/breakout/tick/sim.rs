@@ -354,6 +354,7 @@ fn merge_far(m: TickOut, f: TickOut) -> TickOut {
         floor: [m.floor[0] || f.floor[0], m.floor[1] || f.floor[1]],
         ord,
         rtm: m.rtm.max(f.rtm),
+        xbe: m.xbe.max(f.xbe),
     }
 }
 
@@ -705,6 +706,7 @@ fn sim_tail(
         floor: pos.floor,
         ord,
         rtm: rtm_res,
+        xbe: pos.xbe_st,
     }
 }
 

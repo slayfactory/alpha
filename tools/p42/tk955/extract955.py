@@ -3,7 +3,7 @@
 diff, trimmed at every message), clean trades, liquidations — packed per coin-hour (ints, delta, zstd).
 
   python3 extract955.py <setups.csv> <rawdir> <outdir> [jobs=6] [--keep-raw] [--only SYM,SYM] [--limit N] [--flags tk952/out2.jsonl]
-                        [--level 19]
+                        [--level 19] [--nosnap]
 
 Per setup (setups.py): the window [w0, w1] = [anchor − 3 min, max(trade exit, anchor + 60 min)] — one rule for every setup, its
 ends do not depend on whether the price later reaches L. Its data = the coin-hour files covering [w0, w1].
@@ -15,6 +15,11 @@ Per setup also: t (TK-930's centre: signal; touch = the lowest clean trade of th
 signal), the tick (the dominant price grid of the segment's raw book: >= 99,9 % of rows, not the gcd), the TK-930 normal (every 2 s in [max(verified-from, t − 60 min), t − 60 s], from the view: levels within 1 % of the mid),
 and the coverage record (meta["cov"]).
 Raw hour files are deleted after their segment (unless --keep-raw); the raw dir is held under RAW_CAP_GB.
+--nosnap (TK-968 Fable 968-A, the «warm» variant): the provider's snapshot rows are dropped, as a 2025 hour file has none — the book is
+built from the diffs alone, empty at anchor − 90 min, a chain break restarts it, nothing repairs it (cov.exact is then False); every
+setup is its own segment (no merge: the warm-up at the signal is 90 min) and its hour files are named <hour>~<anchor>.tk955 (two setups
+of a coin may share an hour); cov.snaps_ignored_rel_w0 = the dropped snapshot messages, cov.gaps_segment_rel_w0 = every chain break of the
+segment (the usual cov.gaps_rel_ms holds the breaks inside [w0, w1] only), ms relative to w0.
 Out: <outdir>/h/<sym>/<YYYY-MM-DD-HH>.tk955 (pack955), <outdir>/n/<sym>-<anchor>.npz (normals), <outdir>/meta.jsonl, bytes.log.
 """
 import csv
@@ -43,6 +48,7 @@ STEP_NORM = 2_000
 RAW_CAP_GB = 40.0
 RAW = OUT = None
 KEEP = False
+NOSNAP = False
 LEVEL = pack955.LEVEL
 FLAGS = {}
 
@@ -211,11 +217,22 @@ def profile_view(bk, D, g=None):
     return out
 
 
-def segments(ss):
+def drop_snapshots(d):
+    """the warm variant (TK-968 968-A): the provider's snapshot rows removed (a 2025 hour file has none) -> (d, times of the dropped
+    snapshot messages)."""
+    st = R.messages(d)[:-1]
+    ts = d["t"][st][d["snap"][st]].tolist()
+    if not ts:
+        return d, []
+    m = ~d["snap"]
+    return {k: v[m] for k, v in d.items()}, ts
+
+
+def segments(ss, merge=True):
     segs = []
     for s in sorted(ss, key=lambda s: s["anchor"] - PRE_REPLAY):
         a, e = s["anchor"] - PRE_REPLAY, hstart(s["w1"]) + H
-        if segs and a <= segs[-1][1]:
+        if merge and segs and a <= segs[-1][1]:
             segs[-1][1] = max(segs[-1][1], e)
             segs[-1][2].append(s)
         else:
@@ -280,6 +297,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         s["samples"], s["D"] = [], None
     stops = sorted((x, i) for i, s in enumerate(ss) for x in range(s["t"] - NORM, s["t"] - WIN, STEP_NORM))
     k = 0
+    sfx = f"~{ss[0]['anchor']}" if NOSNAP else ""  # --nosnap: one setup per segment, its own hour files
+    ign = []  # --nosnap: times of the dropped snapshot messages
     tick = seg_tick([paths[(h, "orderbook")] for h in obh])  # the dominant grid, not the gcd (TK-968 defect: 117 setups)
     bk = R.IntBook()
     holes, outset = [], set(outh)
@@ -306,8 +325,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
                     tr_missing=tr is None, liq_absent=lq is None, gaps=[x for x in bk.gaps if h <= x < h + H], snaps=[x for x in bk.snaps if h <= x < h + H], crossed_msgs=bk.crossed - crossed0[0],
                     zero_dropped=int(len(ZT.get(h, []))), dup_dropped=int(len(DT.get(h, []))))
         os.makedirs(f"{OUT}/h/{sym}", exist_ok=True)
-        p = f"{OUT}/h/{sym}/{hname(h)}.tk955"
-        files[h] = dict(name=f"{sym}/{hname(h)}.tk955", bytes=pack955.write(p, cols, meta=meta, level=LEVEL, enc=pack955.ENC),
+        p = f"{OUT}/h/{sym}/{hname(h)}{sfx}.tk955"
+        files[h] = dict(name=f"{sym}/{hname(h)}{sfx}.tk955", bytes=pack955.write(p, cols, meta=meta, level=LEVEL, enc=pack955.ENC),
                         rows=len(bt), trades=0 if tr is None else len(tr["t"]), crossed=bk.crossed - crossed0[0])
         crossed0[0] = bk.crossed
 
@@ -329,6 +348,9 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
             cur = None
         bk.out = []
         d = None if paths[(h, "orderbook")] is None else R.load_book(paths[(h, "orderbook")])
+        if d is not None and NOSNAP:
+            d, ts = drop_snapshots(d)
+            ign += ts
         if d is None:
             holes.append((h, h + H))
             bk.clear(h)
@@ -391,6 +413,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
                    window_s=round((w1 - w0) / 1000, 1), replay_start_rel_w0=int(seg0 - w0), exact=exact, trades_zero_dropped=zt, trades_dup_ids_dropped=dt_,
                    trade_id_holes=int(holes_id.sum()), trade_id_max_hole=int(holes_id.max()) if len(holes_id) else 0, px_excursion=exc,
                    out_of_view_trades=None)
+        if NOSNAP:
+            cov.update(nosnap=True, snaps_ignored_rel_w0=[int(x - w0) for x in ign], gaps_segment_rel_w0=[int(x - w0) for x in bk.gaps])
         if FLAGS:
             fl = []
             for h in hs:
@@ -432,7 +456,7 @@ def one_coin(arg):
         for k in ("anchor", "w0", "w1"):
             s[k] = int(s[k])
     with ThreadPoolExecutor(6) as ex:
-        for seg0, seg1, group in segments(ss):
+        for seg0, seg1, group in segments(ss, merge=not NOSNAP):
             try:
                 metas, files = do_segment(F, seg0, seg1, group, ex)
                 nfiles += len(files)
@@ -445,9 +469,9 @@ def one_coin(arg):
     return out
 
 
-def main(setups, raw, outdir, jobs=6, keep=False, only=None, limit=None, flags=None, level=None):
-    global RAW, OUT, KEEP, LEVEL
-    RAW, OUT, KEEP = raw, outdir, keep
+def main(setups, raw, outdir, jobs=6, keep=False, only=None, limit=None, flags=None, level=None, nosnap=False):
+    global RAW, OUT, KEEP, LEVEL, NOSNAP
+    RAW, OUT, KEEP, NOSNAP = raw, outdir, keep, nosnap
     if level:
         LEVEL = level
     if flags:
@@ -482,4 +506,4 @@ if __name__ == "__main__":
     opt = lambda k: args[args.index(k) + 1] if k in args else None  # noqa: E731
     pos = [x for i, x in enumerate(args) if not x.startswith("--") and (i == 0 or args[i - 1] not in ("--only", "--limit", "--flags", "--level"))]
     main(pos[0], pos[1], pos[2], int(pos[3]) if len(pos) > 3 else 6, "--keep-raw" in args, set(opt("--only").split(",")) if opt("--only") else None,
-         int(opt("--limit")) if opt("--limit") else None, opt("--flags"), int(opt("--level")) if opt("--level") else None)
+         int(opt("--limit")) if opt("--limit") else None, opt("--flags"), int(opt("--level")) if opt("--level") else None, "--nosnap" in args)

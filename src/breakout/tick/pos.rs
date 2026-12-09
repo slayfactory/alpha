@@ -93,6 +93,11 @@ pub(super) struct Pos {
     /// TK-893 (`l2s`): from the moment `l2s_ms` (lot 2 filled; `i64::MAX` — off) the lot's stop is no looser than `l2s_px` (frame: `e − l2s` % of the lot's own entry price; `i64::MIN` — off).
     pub(super) l2s_ms: i64,
     pub(super) l2s_px: i64,
+    /// TK-968 (`xbe`): from the moment `xbe_ms` (the row's arrival; `i64::MAX` — off, or the lot was not open at it) the lot's stop is no looser than its own entry price `e`.
+    pub(super) xbe_ms: i64,
+    /// TK-968 (`xbm`): `true` — a lot at or beyond its entry price at the first print after the arrival drops the row; `xbe_st` — the decision: 0 none yet, 1 armed, 2 beyond the entry price.
+    pub(super) xbm: bool,
+    pub(super) xbe_st: u8,
     /// TK-929 (`fzb`, `fzbl`): once `maxp − e ≥ bx_dist` the hard stop moves to `bx_to` (frame; only tightens); `i64::MAX` — off or already moved.
     pub(super) bx_dist: i64,
     pub(super) bx_to: i64,
@@ -327,6 +332,13 @@ impl Pos {
             } else {
                 i64::MIN
             },
+            // TK-968 (`xbe`): only a lot already open at the row's arrival (its fill strictly earlier) gets the stop at its entry price
+            xbe_ms: lc
+                .and_then(|l| l.xbe_ms)
+                .filter(|&m| entry_ms < m)
+                .unwrap_or(i64::MAX),
+            xbm: ex.xbm > 0,
+            xbe_st: 0,
         };
         // TK-787 (`rp`): a trade beyond the level within the signal → fill latency — the touch has already happened; then `rt`, `tt`, `tu`, `nx` as after a touch
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -362,10 +374,20 @@ impl Pos {
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
         self.stop_base
             .max(l2s_lvl)
+            .max(self.xbe_at(ms))
             .max(trail_lvl)
             .max(natr_lvl)
             .max(self.rn_a)
             .max(self.lv_a)
+    }
+
+    /// TK-968 (`xbe`): the stop level (frame) of the stop-to-entry rule at a trade at `ms` — the lot's own entry price from `xbe_ms`; `i64::MIN` — not in force.
+    fn xbe_at(&self, ms: i64) -> i64 {
+        if ms >= self.xbe_ms {
+            self.e
+        } else {
+            i64::MIN
+        }
     }
 
     /// TK-893 (`l2s`): the stop level (frame) of the lot-2-only rule at a trade at `ms`; `i64::MIN` — not in force.
@@ -443,6 +465,8 @@ impl Pos {
                 "trail"
             } else if self.l2s_at(ms) == sp && sp > self.stop_base {
                 "l2s"
+            } else if self.xbe_at(ms) == sp && sp > self.stop_base {
+                "xbe"
             } else if self.be_on {
                 "be"
             } else {
@@ -710,6 +734,18 @@ impl Pos {
     }
 
     pub(super) fn on_trade_inner(&mut self, ms: i64, p: i64) -> Option<ExitKind> {
+        // TK-968 (`xbe`, `xbm`): the first trade at or after the row's arrival decides — at or beyond the entry price (frame `p ≤ e`): beyond (under `xbm` the row is dropped: the base stop stays),
+        // otherwise armed; `xbe_ms = i64::MAX` (off, or the lot was not open at the arrival) never decides
+        if self.xbe_st == 0 && ms >= self.xbe_ms {
+            if p <= self.e {
+                self.xbe_st = 2;
+                if self.xbm {
+                    self.xbe_ms = i64::MAX;
+                }
+            } else {
+                self.xbe_st = 1;
+            }
+        }
         let trail_lvl = if self.armed && !self.lim {
             self.trail
         } else {
@@ -722,10 +758,10 @@ impl Pos {
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
         // TK-834 (`xc`): on a trade of the exit side a stop of the marked kind does not trigger — its level is not counted (the other stops — as before)
         let skip = |bit: i64| self.xc & bit != 0 && !self.opp;
-        let (stop_base, natr_lvl, l2s_lvl) = if skip(4) {
-            (i64::MIN, i64::MIN, i64::MIN)
+        let (stop_base, natr_lvl, l2s_lvl, xbe_lvl) = if skip(4) {
+            (i64::MIN, i64::MIN, i64::MIN, i64::MIN)
         } else {
-            (self.stop_base, natr_lvl, self.l2s_at(ms))
+            (self.stop_base, natr_lvl, self.l2s_at(ms), self.xbe_at(ms))
         };
         // TK-893 (`l2s`): a hard stop like `stop_base` (the kind — `stop`, never `be`); without the key `l2s_lvl = i64::MIN` and `sb == stop_base`
         let sb = stop_base.max(l2s_lvl);
@@ -735,7 +771,8 @@ impl Pos {
         } else {
             (self.rn_a, self.lv_a)
         };
-        let sp0 = sb.max(trail_lvl).max(natr_lvl);
+        // TK-968 (`xbe`): the stop at the entry price from the row's arrival; the kind is `be` when it is the strictly tightest hard stop; without the key `xbe_lvl = i64::MIN` — nothing changes
+        let sp0 = sb.max(xbe_lvl).max(trail_lvl).max(natr_lvl);
         let sp = sp0.max(rn_a).max(lv_a);
         if p <= sp {
             // TK-827: the anchor strictly tighter than the other stops — the exit `rn` / `lv` (on a tie — the earlier exit kind)
@@ -746,11 +783,11 @@ impl Pos {
                     ExitKind::LevelAnchor
                 });
             }
-            return Some(if trail_lvl > sb.max(natr_lvl) {
+            return Some(if trail_lvl > sb.max(natr_lvl).max(xbe_lvl) {
                 ExitKind::Trail
-            } else if natr_lvl > sb {
+            } else if natr_lvl > sb.max(xbe_lvl) {
                 ExitKind::HardStop
-            } else if self.be_on && l2s_lvl <= stop_base {
+            } else if xbe_lvl > sb || (self.be_on && l2s_lvl <= stop_base) {
                 ExitKind::BreakEven
             } else {
                 ExitKind::HardStop

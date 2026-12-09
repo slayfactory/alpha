@@ -38,6 +38,9 @@ pub struct TickOut {
     pub ord: Vec<OrdEv>,
     /// TK-870 (`rm`): the fate of the maker return order — 0 none, 1 filled (maker), 2 given up (the price went `rx` beyond the threshold: the market exit), 3 another exit (stop, ...) while it stood, 4 still standing at the end of data, 5 marketable on arrival (the price was already through it: the market exit as without `rm`).
     pub rtm: u8,
+    /// TK-968 (`xbe`): the fate of the row for this lot — 0 no row / the lot was not open at its arrival / out before any print after it; 1 armed (the first print after the arrival was
+    /// in profit: the stop stands at the entry price); 2 the first print was at or beyond the entry price (dropped under `xbm = 1`, the exit at that print under `xbm = 0`).
+    pub xbe: u8,
 }
 
 /// Множитель ступени `i` лестницы тейков в тысячных NATR (§13.12): `t_low + (t_high − t_low)·(i/(n−1))^γ`; γ = 1 — прежняя
@@ -247,6 +250,9 @@ pub struct LevelCtx {
     /// TK-951 (`xx`): the external exit moment (engine ms) — every lot exits at market (kind `tx`) on the first trade not earlier than it; set by `run_tick` only under `xx`
     /// with a row for the setup; `None` — off.
     pub xd_ms: Option<i64>,
+    /// TK-968 (`xbe`): the moment (engine ms, row + `lat`) from which the stop of every lot OPEN at that moment (entry before it) is no looser than its own entry price; set by `run_tick`
+    /// only under `xbe` with a row for the setup; `None` — off.
+    pub xbe_ms: Option<i64>,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -344,5 +350,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         l2s_ms: None,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
     }
 }

@@ -200,6 +200,7 @@ fn run(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, vol_e8: i64) -> TickOut {
         rm_tk: 0,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
         l2s_ms: None,
     };
     let mut it = ticks.into_iter();
