@@ -809,6 +809,61 @@ def cmd_mm(sym, ev_npz, out):
     print(sym, "mm", len(rows), "entry filled", int(r[:, 3].sum()) if len(r) else 0, flush=True)
 
 
+SL_DELAYS = [5, 50, 250]
+SL_CELL = (50, 60, 60)
+
+
+def sl_entry(t, p, ag0, tick, d, thr, delay, cell=SL_CELL):
+    """v4 (PS-1322): exchange-side stop-limit resting before the break — trigger = the break print t[0], limit = the broken level
+    tick-rounded inside, in the book at t[0] + delay; filled on the first print ≥ 1 tick THROUGH it after that, within 15 min.
+    Exit cell T / S / H: take = limit (maker), stop / time = market (first exit-side aggressor print). → (gross bps before fees,
+    kind 1 take / 2 stop / 3 time, entry ms, exit ms) or None (not filled / path too short)."""
+    lim = (int(np.floor(thr / tick)) * tick) if d == 1 else (int(np.ceil(thr / tick)) * tick)
+    j = np.searchsorted(t, t[0] + delay, "right")
+    jw = np.searchsorted(t, t[0] + RT_WAIT_MS, "right")
+    thru = (p[j:jw] <= lim - tick) if d == 1 else (p[j:jw] >= lim + tick)
+    k = np.nonzero(thru)[0]
+    if len(k) == 0:
+        return None
+    i_f = j + int(k[0])
+    t_e = int(t[i_f])
+    if t[-1] < t_e + cell[2] * 60_000 - 60_000:
+        return None
+    out = np.zeros((1, 3))
+    jt = np.searchsorted(t, t_e + 5, "right")
+    cells_kernel(t, p * d, (ag0 * d).astype(np.int8), i_f + 1, jt, t_e, float(lim * d), float(lim), tick,
+                 np.array([float(cell[0])]), np.array([float(cell[1])]), np.array([int(cell[2])], np.int64), 0.0, 0.0, False, out)
+    return float(out[0, 1]), int(out[0, 0]), t_e, int(out[0, 2])
+
+
+def cmd_sl(sym, ev_npz, out):
+    """v4 (PS-1322): stop-limit entry with delay rows SL_DELAYS on the H72p12 events of ev_npz → <out>/<SYM>-sl.npz;
+    res[event, delay] = (gross bps after funding, kind, entry ms, exit ms), NaN = not filled."""
+    z = np.load(ev_npz)
+    fund = load_bars(sym)[7]
+    tk = Ticks(sym)
+    di = list(z["defs"]).index("H72p12")
+    rows, res = [], []
+    for i in np.nonzero(z["has_tick"] & (z["ev_def"] == di))[0]:
+        t_b, dr, thr = int(z["ev_t_b"][i]), int(z["ev_dir"][i]), int(z["ev_thr"][i])
+        v = tk.span(t_b, t_b + RT_WAIT_MS + HMAX_MS + 10 * 60_000)
+        r_i = np.full((len(SL_DELAYS), 4), np.nan)
+        if v is not None and len(v[0]):
+            t, p, ag0, tick = v
+            for k, dl in enumerate(SL_DELAYS):
+                r = sl_entry(t, p, ag0, tick, dr, thr, dl)
+                if r is not None:
+                    g, kind, t_e, ex = r
+                    g -= funding_cost(fund, dr, t_e, np.array([float(ex)]))[0]
+                    r_i[k] = (g, kind, t_e, ex)
+        rows.append((dr, t_b))
+        res.append(r_i)
+    r = np.array(rows, np.int64).reshape(-1, 2)
+    np.savez_compressed(f"{out}/{sym}-sl.npz", delays=np.array(SL_DELAYS), cell=np.array(SL_CELL), ev_dir=r[:, 0], ev_t_b=r[:, 1],
+                        res=np.array(res).reshape(-1, len(SL_DELAYS), 4))
+    print(sym, "sl", len(rows), "filled", [int(np.isfinite(np.array(res)[:, k, 0]).sum()) for k in range(len(SL_DELAYS))] if res else 0, flush=True)
+
+
 def cmd_rankpit(out):
     """month M (2025-01 … 2026-12) → rank of every USDT coin by quote volume over the 90 days before the 1st of M (m42 + no look-ahead)."""
     import glob
@@ -840,6 +895,8 @@ if __name__ == "__main__":
         cmd_rankpit(sys.argv[2])
     elif cmd == "mm":
         cmd_mm(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif cmd == "sl":
+        cmd_sl(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "follow":
         cmd_follow(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "events":

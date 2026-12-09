@@ -200,3 +200,16 @@ def test_mm_exit_stop_limit_fills_through_else_taker():
     assert kind == 2 and mk == 0 and g == pytest.approx(-70)
     t, p, ag = path([(20, 1), (50.01, 1)])                          # take fills through +50
     assert K.mm_exit(t, p.astype(np.float64), ag, 1, 1, 0, float(E), float(E), TICK, 50, 60, 60, 60_000)[2:] == (1, 1)
+
+
+def test_sl_entry_delay_and_market_stop():
+    thr = E - 2 * BP
+    t, p, ag = path([(-2 - 0.01, -1), (25, 1), (52, 1)], step_ms=20)       # 1 tick through the level at 20 ms, take +50 from −2
+    g, kind, t_e, ex = K.sl_entry(t, p, ag, TICK, 1, thr, 5)
+    assert t_e == 20 and kind == K.EXIT_TAKE and g == pytest.approx(50, abs=0.02)
+    assert K.sl_entry(t, p, ag, TICK, 1, thr, 50) is None                  # the only through-print came before the limit was in the book
+    r = K.retest_variant(t, p, ag, TICK, 0, 1, thr, 0)                      # 5 ms row = RT0 at the MAIN cell (fees 2 × maker 2)
+    assert cell(r[0], 50, 60, 60)[1] == pytest.approx(g - 4, abs=0.02)
+    t, p, ag = path([(-2 - 0.01, -1), (-63, 1), (-64, -1)], step_ms=100)   # stop: market at the first exit-side print after −62
+    g, kind, _, _ = K.sl_entry(t, p, ag, TICK, 1, thr, 50)
+    assert kind == K.EXIT_STOP and g == pytest.approx(-62, abs=0.05)
