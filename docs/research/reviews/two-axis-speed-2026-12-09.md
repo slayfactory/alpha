@@ -241,3 +241,18 @@ Check these in the executor's next amendment / result before any PASS:
 6. **Step-1 read:** the tk950-only reference first; beating the rule is by construction (no partial-eat term; th_rule = 0 in 2025-09 / 10). Step-2 fires per month, before / after the eat, wall at L vs none.
 
 Critic note: review 7's nlev fix is superseded by item 2 (the direct cand(c0z) − cand(c5n) count misses chain kills, and xk keeps the level alive).
+
+## Review 8 — TK-956 amendments 7 / 7b (PS-1278, PS-1280) + null_c5.py v2, read_c5.py, run_cand.sh (branch @ 20099ab27), 09.12.2026
+
+**Verdict: PASS with 3 reading conditions.** The n5 batch may be read by PS-1278 / PS-1280. Agrees with the Fable second pass (PASS on the same code).
+
+Carried items (Fable first pass): 1 ✔ (chain-pattern permutation per (first-candidate month, chain length), 400 draws, through the engine; n check |n − p50| > 10 % → void). 2 ✔ closed as «L = direct rejections» — the chain-kill term is 15 keys (Fable measured that the levers reject whole chains, so my carried note was wrong in size). 3 ✔ (entry-day month everywhere). 4 ✔ (§5: two questions, in-sample levers, cold start). 5 ✔ (§6). 6 ✔ (§7). PS-1280 ✔: the excess = Δ − null p50 per line; «заменяет рычаги» needs both Δ and excess ≥ the levers; «работает» / «кандидат» need Δ > 0 in both years (affected.py ≥ c30349968).
+
+Code checked: the candidate keys are absolute (`t0 + sig_ms`), the same as the xk0all keys; one owned window per key (assert); x0all c0z == n5 c0z (assert in read_c5); the identity check and the keys outside the candidate set per line; the guards vs K5N use n5 c5n (same trees).
+
+Reading conditions:
+1. **Levers line = c5n (fu = 1), but its null = xk(L) on c0z**, a different mechanism. The validation bounds the mismatch at ≤ 5 % (Fable expects 0,9 % / 3,4 %). Also print the `lev` cell (c0z + xk(L)) by the same rule, as the like-for-like line vs nlev. If the c5n and `lev` verdicts differ, the levers verdict is «не ясно». The model-vs-levers comparison uses c5n (the real K5N), as filed.
+2. **2025 cold start (PS-1278 §5).** The 2025 row always shows its numbers and the train counts (72 / 152 / 337 / 596). The «не ясно, мало обучения» label applies to a 2025 fail only; a 2025 pass gets no extra weight. `affected.verdict` prints «не работает» — relabel it in the card / chronicle only, not in code.
+3. **Fable second-pass FIX 1 (2025 book without snapshots, 63 % of 2025 coin-days have a chain gap)** applies to the step-1 / step-2 reads, not to C5 (no book data). Before the step-1 / step-2 verdict: the gap replay on ≈ 10 gap-bearing 2026 coin-days with snapshots ignored (the K ≥ 3 wall episodes that differ). Until then, any 2025-vs-2026 difference in step 1 / step 2 is «не ясно: данные», stated in the verdict.
+
+Critic thread state (handoff): review 8 = PASS (PS-1278 / PS-1280) with 3 conditions; next = the C5 re-read output (read_c5.py on n5), then the step-1 read and step 2.
