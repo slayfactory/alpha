@@ -228,3 +228,16 @@ Critic thread state (handoff): review 6 = FIX on PS-1274; the next pass is the e
 Speed: the n5 batch is 1 201 cells × 15 windows; one window is timed first (PS-1276 §5). ✔
 
 Critic thread state (handoff): review 7 = PASS (PS-1276) with the nlev count fix before the n5 launch; next = the C5 re-read result, then TK-956 steps 1 and 2.
+
+## Open items carried from the Fable re-review (`docs/research/reviews/tk956-fable-rereview-2026-12-09.md`, branch bb/tk-956-fable-v1-thr_7h4v5denu7), 09.12.2026
+
+Check these in the executor's next amendment / result before any PASS:
+
+1. **The n5 C5 null is void as built.** Model flags cover whole level chains, while uniform draws break the chains and refill from unflagged re-touches. Before any read: n trades of the action line vs the null p5 / p50 / p95 per year. Rebuild the null as a permutation of the model's per-chain flag patterns among chains of equal length within a month (chain = window + sym + level).
+2. **Levers set L** = the direct rejections + every later candidate of a chain after its first fa-rejected candidate. Validation: c0z + xk(L) reproduces the K5N traded keys. The nlev null = a chain-pattern permutation of L.
+3. **null_c5.py:** one month definition (signal month vs entry-day month).
+4. **L-848 wording:** «не заменяет рычаги» true−; the 2026 P(minus) skip itself = a candidate (stops 94 → 20, offline pct 100). The levers are in-sample, the model is walk-forward; 2025 is a cold start.
+5. **Not-tested list:** ×1,5 on low P(minus); the opposite direction inside K5N; a model trained on K5N-like rows.
+6. **Step-1 read:** the tk950-only reference first; beating the rule is by construction (no partial-eat term; th_rule = 0 in 2025-09 / 10). Step-2 fires per month, before / after the eat, wall at L vs none.
+
+Critic note: review 7's nlev fix is superseded by item 2 (the direct cand(c0z) − cand(c5n) count misses chain kills, and xk keeps the level alive).
