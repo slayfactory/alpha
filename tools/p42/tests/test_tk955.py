@@ -140,7 +140,7 @@ def run_segment(tmp_path, monkeypatch):
         F = Stub(ob, tr, missing)
         out = []
         with ThreadPoolExecutor(2) as ex:
-            for s0, s1, g in X.segments(setups_):
+            for s0, s1, g in X.segments(setups_, merge=not X.NOSNAP):
                 out += X.do_segment(F, s0, s1, g, ex)[0]
         return str(tmp_path), out
     return go
@@ -217,6 +217,52 @@ def test_touch_centre_and_overlapping_setups_share_hours(run_segment):
     assert set(metas[0]["files"]) & set(metas[1]["files"])  # one segment, shared coin-hour files
     assert all(m["status"] == "ok" for m in metas)
     assert m1["n_norm"] > 1_000 and set(window.Window(root, m1).norm) == {"norm1", "norm5", "normsum"}
+
+
+def test_nosnap_warm_variant(run_segment, monkeypatch):
+    """TK-968 968-A: --nosnap drops the provider's snapshot rows (a 2025 hour file has none), every setup is its own segment (warm-up 90 min
+    at the anchor, own hour files), and the book equals the reference replay of the same hours with the snapshot rows removed."""
+    ob = book_hours(6, snap_at=T0 + 2 * H + 20 * 60_000, drift=0.02)
+    a1 = T0 + 2 * H + 30 * 60_000  # the snapshot 10 min before the anchor: stored = exact, warm = a break at the first diff after it
+    a2 = a1 + 20 * 60_000
+    sets = [mk_setup("trade", a1), mk_setup("trade", a2)]
+    root0, m0 = run_segment(ob, trade_hours(6), sets)  # stored (merged): one segment, shared files, the snapshot on
+    assert all(m["cov"]["exact"] for m in m0) and set(m0[0]["files"]) & set(m0[1]["files"])
+    monkeypatch.setattr(X, "NOSNAP", True)
+    root, metas = run_segment(ob, trade_hours(6), sets)
+    by = {m["anchor"]: m for m in metas}
+    assert len(by) == 2 and not set(by[a1]["files"]) & set(by[a2]["files"]) and all("~" in f for m in metas for f in m["files"])
+    for a, m in by.items():
+        cv = m["cov"]
+        assert cv["nosnap"] and cv["exact"] is False and cv["checkpoints_in_window"] == 0 and cv["replay_start_rel_w0"] == -(X.PRE_REPLAY - 180_000)
+        assert cv["snaps_ignored_rel_w0"] == [T0 + 2 * H + 20 * 60_000 - m["w0"]]
+        assert len(cv["gaps_segment_rel_w0"]) == 1 and abs(cv["gaps_segment_rel_w0"][0] - cv["snaps_ignored_rel_w0"][0]) <= 1_000
+    w = window.Window(root, by[a1])
+    seg0 = a1 - X.PRE_REPLAY
+    ds = []
+    for h in sorted(ob):
+        d = {k: v[(ob[h]["t"] >= seg0) & ~ob[h]["snap"]] for k, v in ob[h].items()}
+        if len(d["t"]):
+            ds.append(d)
+    ref = V.RefBook(ds)
+    for (T, vb, va) in w.book_at(list(range(by[a1]["w0"], by[a1]["w1"], 9_001)), raw=True):
+        r = l2_view(ref.run(T))
+        if r is None:
+            assert not vb and not va
+        else:
+            assert (max(vb), min(va), vb, va) == r, T
+    assert ref.gaps  # the snapshot's chain did not continue the diffs: the warm replay restarts there, nothing repairs it
+    assert not any(c["checkpoints_in_window"] for c in (m["cov"] for m in metas)) and by[a1]["status"] == "partial"  # the break leaves an unverified span
+
+
+def test_drop_snapshots_counts_messages():
+    ob = book_hours(1, snap_at=T0 + 600_000)
+    d = to_int(ob[T0])
+    n_rows = len(d["t"])
+    out, ts = X.drop_snapshots(d)
+    assert ts == [T0 + 600_000] and not out["snap"].any() and len(out["t"]) < n_rows and len(out["t"]) == int((~d["snap"]).sum())
+    again, none = X.drop_snapshots(out)
+    assert none == [] and len(again["t"]) == len(out["t"])
 
 
 def test_pack_round_trip():

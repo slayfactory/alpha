@@ -1,0 +1,3 @@
+### TK-968 968-A — warm vs snapshot-anchored replay, raw tables (amendment 10, PS-1289)
+
+RUNNING since 09.12.2026 11:37 UTC (15:37 GMT+4): srv unit `tk968-snapwarm` (`tools/p42/tk968/snapwarm.sh`; log `/data/tk968/snapwarm/run.log`; steps prep → extract `--nosnap` → feat → annot → compare, marks `/data/tk968/snapwarm/.done-*`). Output `/data/tk968/snapwarm/report.md` + `features-cmp.tsv`; the tables are copied here when the unit prints SNAPWARM-DONE. No reading before the critic (decision rule: [[kb/task/TK-968/amend10.md]] item 5). Pipeline smoke on 8 windows: `/data/tk968/snapwarm-smoke` (extract 262 s, feat 130 s, compare 40 s; numbers of 8 setups are not a result).
