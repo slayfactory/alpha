@@ -31,7 +31,8 @@ D = 1440
 DAY_MS = 86_400_000
 LOAD0 = dt.date(2024, 12, 12)           # m42 start: warm-up of the long windows
 BAR0 = dt.date(2025, 1, 1)              # events from here
-TICK0, TICK1 = dt.date(2025, 12, 12), dt.date(2026, 12, 7)   # tick era, inclusive
+TICK0, TICK1 = dt.date.fromisoformat(os.environ.get("TK973_TICK0", "2025-12-12")), dt.date(2026, 12, 7)   # tick era, inclusive
+TICKS25 = os.environ.get("TK973_TICKS25", "/data/tk973/ticks25")       # v3: 2025 days from the downloaded aggTrades (dl25.py)
 END = TICK1
 FX_T0 = dt.date(2026, 11, 5)
 TS = [5, 10, 20, 30, 40, 50]
@@ -42,7 +43,9 @@ SUB = [(t, s, h) for h in (15, 60) for t in (10, 30) for s in (50, 100)]      # 
 FEE_TAKER, FEE_MAKER = 5.0, 2.0
 HZ_MS = [1_000, 5_000, 15_000, 30_000, 60_000, 300_000, 900_000, 1_800_000, 3_600_000]
 NS = [1, 2, 4, 12, 24, 72, 168, 720]
-DEFS = [f"H{n}" for n in NS] + ["HALL", "L30"]
+DEFS = [f"H{n}" for n in NS] + ["HALL", "L30", "H72p12"]
+if os.environ.get("TK973_DEFS"):          # v3: only these definitions
+    DEFS = os.environ["TK973_DEFS"].split(",")
 VARS = ["E0", "E5", "E5s", "E50", "E250", "FADE"]
 F_PX_INEXACT = 1
 EXIT_TAKE, EXIT_STOP, EXIT_TIME = 1, 2, 3
@@ -173,6 +176,10 @@ class Ticks:
                 return None
             return t, p, sd, int(g)
         except FileNotFoundError:
+            p25 = f"{TICKS25}/{self.sym}/{self.sym}-{date}.npz"
+            if os.path.exists(p25):
+                import dl25
+                return dl25.load25(p25)
             return None
 
     def span(self, t0, t1):
@@ -525,10 +532,16 @@ def cmd_events(sym, lvdir, out):
     mon_of = lambda mm: str(np.datetime64(int(m0 + mm) * 60, "s").astype("datetime64[M]"))  # noqa: E731
     raw = {}
     for n_h in NS:
-        raw[f"H{n_h}"] = [(m, dr, thr, n_h * 60) for m, dr, thr in hn_events(h, l, ok, 60 * n_h, 60 * n_h, e0)]
-    raw["HALL"] = [(m, dr, thr, None) for m, dr, thr in hn_events(h, l, ok, None, D, e0)]
-    raw["L30"] = [(m, dr, px, -born) for m, dr, px, born in l30_events(lvdir, sym, m0, h, l, ok)]
-    cols = {k: [] for k in ("def", "dir", "era", "t_b", "e5", "thr", "tick", "age", "touch", "hour", "wday", "vol", "terc", "fund10", "round")}
+        if f"H{n_h}" in DEFS:
+            raw[f"H{n_h}"] = [(m, dr, thr, n_h * 60) for m, dr, thr in hn_events(h, l, ok, 60 * n_h, 60 * n_h, e0)]
+    if "H72p12" in DEFS:       # v3: 72-hour break with a 12-hour pause per direction
+        raw["H72p12"] = [(m, dr, thr, 72 * 60) for m, dr, thr in hn_events(h, l, ok, 72 * 60, 12 * 60, e0)]
+    if "HALL" in DEFS:
+        raw["HALL"] = [(m, dr, thr, None) for m, dr, thr in hn_events(h, l, ok, None, D, e0)]
+    if "L30" in DEFS:
+        raw["L30"] = [(m, dr, px, -born) for m, dr, px, born in l30_events(lvdir, sym, m0, h, l, ok)]
+    hi72, lo72 = roll_extreme(h, l, ok, 72 * 60)
+    cols = {k: [] for k in ("def", "dir", "era", "t_b", "e5", "thr", "tick", "age", "touch", "hour", "wday", "vol", "terc", "fund10", "round", "in72")}
     R_bar, R_main, R_fade, R_sub, HZ = [], [], [], [], []
     R_rt = []
     NONE = (np.full(len(CT), -32768, np.int16), np.zeros(len(CT), np.int8), np.zeros(len(CT), np.int16))
@@ -629,7 +642,8 @@ def cmd_events(sym, lvdir, out):
             vt = vol[m]
             for k_, v_ in (("def", di), ("dir", dr), ("era", era), ("t_b", t_b), ("e5", e5), ("thr", thr), ("tick", tick), ("age", age),
                            ("touch", touch), ("hour", when.hour), ("wday", when.weekday()), ("vol", vt),
-                           ("terc", -1 if not np.isfinite(vt) else int(np.searchsorted(terc, vt))), ("fund10", int(near)), ("round", int(rnd))):
+                           ("terc", -1 if not np.isfinite(vt) else int(np.searchsorted(terc, vt))), ("fund10", int(near)), ("round", int(rnd)),
+                           ("in72", int(bool(h[m] > hi72[m]) if dr == 1 else bool(l[m] < lo72[m])))):
                 cols[k_].append(v_)
     # placebo pool (tick era): minutes not within ± 5 min of any break of that direction, matched later by (dir, hour, vol tercile)
     rng = np.random.default_rng(973)
@@ -686,6 +700,38 @@ def cmd_events(sym, lvdir, out):
     print(sym, "events", n, "tick", int(has.sum()), "pool", len(P_main), "lost", lost, "bad tick days", tk.bad, flush=True)
 
 
+def cmd_follow(alt, btc_npz, out):
+    """v3 line d: the alt entered at the BTC break moment (same direction), E0 = first alt print at / after the BTC break print,
+    E5 = worse of (worst alt print within 5 ms, first own-side aggressor alt print after 5 ms) → <out>/<ALT>-follow.npz."""
+    z = np.load(btc_npz)
+    fund = load_bars(alt)[7]
+    tk = Ticks(alt)
+    defs = list(z["defs"])
+    keep = [i for i in range(len(z["ev_def"])) if defs[int(z["ev_def"][i])] in ("H72p12", "H72") and z["ev_era"][i] == 1]
+    rows, nets, kinds = [], [], []
+    for i in keep:
+        t_b, dr = int(z["ev_t_b"][i]), int(z["ev_dir"][i])
+        v = tk.span(t_b, t_b + 60_000 + HMAX_MS + 5_000)
+        if v is None or len(v[0]) == 0:
+            continue
+        t, p, ag0, tick = v
+        res = []
+        for lat in (0, 5):
+            a = tick_variant(t, p, ag0, tick, 0, dr, lat, False, (CT, CS, CH))
+            res.append(None if a is None else pack(a[0], a[1], fund, dr))
+        if res[1] is None:
+            continue
+        if res[0] is None:
+            res[0] = res[1]
+        rows.append((int(z["ev_def"][i]), dr, t_b))
+        nets.append([r[0] for r in res])
+        kinds.append([r[1] for r in res])
+    r = np.array(rows, np.int64).reshape(-1, 3)
+    np.savez_compressed(f"{out}/{alt}-follow.npz", defs=np.array(defs), cells=np.array(CELLS), ev_def=r[:, 0], ev_dir=r[:, 1],
+                        ev_t_b=r[:, 2], net=np.array(nets).reshape(-1, 2, len(CT)), kind=np.array(kinds).reshape(-1, 2, len(CT)))
+    print(alt, "follow", len(rows), "of", len(keep), flush=True)
+
+
 def cmd_rankpit(out):
     """month M (2025-01 … 2026-12) → rank of every USDT coin by quote volume over the 90 days before the 1st of M (m42 + no look-ahead)."""
     import glob
@@ -715,5 +761,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "rankpit":
         cmd_rankpit(sys.argv[2])
+    elif cmd == "follow":
+        cmd_follow(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "events":
         cmd_events(sys.argv[2], sys.argv[3], sys.argv[4])

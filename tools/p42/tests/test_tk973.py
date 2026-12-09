@@ -176,3 +176,16 @@ def test_report_fee_repricing_and_break_even():
     assert s["stops"][0] == 1 and s["small"][0] == 1 and s["small_bps"][0] == -10
     m = R.line_stats(np.array([[26.0]]), np.array([[1]], np.int8), te[:1], "tick", True)  # maker entry + maker take: 4 bps
     assert m["gross_bps"][0] == pytest.approx(30) and m["reb10_bps"][0] == pytest.approx(32)
+
+
+def test_ticks25_fallback_roundtrip(tmp_path, monkeypatch):
+    t = np.array([1_735_689_600_000, 1_735_689_600_003, 1_735_689_600_010], np.int64)
+    p = np.array([9_400_000_000_000, 9_400_010_000_000, 9_399_990_000_000], np.int64)
+    d = tmp_path / "BTCUSDT"
+    d.mkdir()
+    np.savez_compressed(d / "BTCUSDT-2025-01-01.npz", t0=np.array([t[0], p[0]]), dt=np.diff(t).astype(np.int32),
+                        dp=(np.diff(p) // 10**7).astype(np.int32), sd=np.array([1, -1, 1], np.int8), tick=np.array(10**7))
+    monkeypatch.setattr(K, "TICKS25", str(tmp_path))
+    monkeypatch.setattr(K, "TICKS", str(tmp_path / "none"))
+    v = K.Ticks("BTCUSDT").span(int(t[0]), int(t[0]) + 60_000)
+    assert v is not None and list(v[0]) == list(t) and list(v[1]) == list(p) and list(v[2]) == [1, -1, 1] and v[3] == 10**7
