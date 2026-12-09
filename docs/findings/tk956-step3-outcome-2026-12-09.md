@@ -659,3 +659,35 @@ Reading condition 2: K0z m01–m06 = the TK-947 rebuilt universe, K5N = the old 
 | K0z skip minus qlev 2026-11 | 38 | +127 | 7 | 53 | 6.10 | 1 | 6 | 18 | 1 · -29 | 17 · -45 | 20 · +201 | 2.45 |
 | all: skip stop qlev 2026-11 | 27 | +149 | 6 | 59 | 5.34 | 1 | 7 | 11 | 1 · -32 | 10 · -40 | 16 · +221 | 2.12 |
 | all: skip minus qlev 2026-11 | 28 | +134 | 6 | 54 | 8.39 | 0 | 6 | 13 | 0 · +0 | 13 · -29 | 15 · +163 | 4.83 |
+
+## P-1 «un-skip» (Fable proposal, amendment 10 PS-1287; critic review 12 PASS before the read) — 09.12.2026
+
+Action: let the lever-rejected K0z candidates with the lowest step-3 P(minus) trade on top of the levers: c0z + xk(L − R_q), q 10 / 20 / 30 % (θ = quantile over earlier months' candidates); base = `lev` (c0z + xk(L) = the c5n keys exactly, 0 unmatched both years); null = rescue patterns permuted among L-subchains of (month, length), 400 engine cells per q (batch `/data/tk956/p1`, gate c0z == TK-957 PASS, n check within 1 % on every line, identity ok, 0 keys outside the candidates). Direction found on these data (Fable's offline look) → post-hoc. Script `tools/p42/tk956/read_p1.py`, out `/data/tk956/p1/p1read.json|md`.
+
+| line | year | affected n | Δ $ | Δ − null p50 | null p50 / p95 | CI 95 % | stops Δ n · $ | small Δ n · $ | wins Δ n · $ | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| un-skip q10 | 2025 | 38 | −179 | −16 | −163 / −29 | −400 … +9 | +5 · −190 | +22 · −77 | +9 · +88 | |
+| un-skip q10 | 2026 | 19 | +98 | +99 | −1 / +93 | −46 … +280 | +2 · −64 | +8 · −12 | +9 · +174 | мало сделок |
+| un-skip q20 | 2025 | 70 | −259 | −11 | −248 / −62 | −596 … +42 | +8 · −320 | +42 · −128 | +18 · +190 | |
+| un-skip q20 | 2026 | 65 | +76 | +144 | −68 / +84 | −149 … +279 | +5 · −156 | +30 · −84 | +30 · +316 | не работает |
+| un-skip q30 | 2025 | 88 | −143 | +124 | −267 / −84 | −544 … +201 | +8 · −320 | +48 · −144 | +30 · +321 | |
+| un-skip q30 | 2026 | 129 | +109 | +184 | −75 / +145 | −179 … +386 | +11 · −348 | +52 · −131 | +66 · +588 | не работает |
+
+Full line vs K5N (key metrics):
+
+| line | year | n | перехай d | win rate % | Sharpe | max stops row | max minuses row | stops n · $ | small n · $ | R:R |
+|---|---|---|---|---|---|---|---|---|---|---|
+| K5N | 2025 | 215 | 43 | 55,3 | 1,28 | 2 | 8 | 24 · −864 | 72 · −217 | 0,94 |
+| un-skip q10 | 2025 | 251 | 49 | 51,0 | 0,03 | 2 | 8 | 29 · −1 054 | 94 · −294 | 0,96 |
+| un-skip q20 | 2025 | 283 | 49 | 48,4 | −0,48 | 2 | 9 | 32 · −1 184 | 114 · −345 | 1,01 |
+| un-skip q30 | 2025 | 301 | 46 | 49,5 | 0,24 | 2 | 10 | 32 · −1 184 | 120 · −361 | 1,05 |
+| K5N | 2026 | 329 | 39 | 61,4 | 3,77 | 2 | 6 | 18 · −701 | 109 · −295 | 1,31 |
+| un-skip q10 | 2026 | 348 | 35 | 60,6 | 3,93 | 2 | 6 | 20 · −765 | 117 · −307 | 1,37 |
+| un-skip q20 | 2026 | 394 | 35 | 58,9 | 3,87 | 2 | 6 | 23 · −856 | 139 · −379 | 1,36 |
+| un-skip q30 | 2026 | 458 | 37 | 58,5 | 3,76 | 2 | 6 | 29 · −1 048 | 161 · −427 | 1,28 |
+
+Affected Δ per month, q30: 2025 Oct −176, Nov −41, Dec +74; 2026 Jan +8, Feb +87, Mar −23, Apr +20, May −38, Jun +11, Jul +87, Aug +16, Sep −44, Oct −38, Nov +21 $ (q10 / q20 in `p1read.json`).
+
+Pick by excess: q30 on either year; checked on the other: 2026 Δ +109 < p95 +145; 2025 Δ −143 < 0. Chance of «кандидат» or better under the null: q10 0,005, q20 0,000, q30 0,005; «family of 3» 0,010 treats the nested R10 ⊂ R20 ⊂ R30 as independent → overstated.
+
+**Verdict: un-skip of the lowest-P(minus) lever-rejected candidates — не работает (true− on these data, with a false− risk).** 2025 loses at every q (the model's cold start: 72–596 train rows). 2026 adds +76 … +109 $ on the affected setups, above the null p50 but below its p95. That is +27 … +129 trades at the K5N stop and small-minus rate (q30: +11 stops, +52 small minuses, +66 wins). q10 2026 has 19 affected setups («мало сделок»). Fable's offline 2026 groups (+734 / +1 348 $ on 258 / 479 rows) are not support: they counted non-deduplicated rows with another θ, without the engine. False− risks, not tested: P(stop) or another model, un-skip inside one lever, ×0,5 size on the rescued trades, θ over L only.

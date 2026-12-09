@@ -7,7 +7,8 @@ Lines (skip by `xk` at the signal, every owned K5N candidate of cand5 scored by 
 θ(m) = the quantile of the scorer's scores over all scored candidates with entry month < m; a month acts only with ≥ 30 such scores.
 Unscored candidates (no store / no frame / no model) are never flagged.
 Null per line: chain-pattern permutation as n5 — chain = window + sym + level of the cand5 run (cands.csv), candidates in signal order;
-stratum = (entry month of the chain's first candidate, chain length); per draw the line's per-chain flag patterns are permuted among the
+stratum = (entry month of the chain's first candidate, chain length[, the chain's scored mask when > 5 % of the candidates are unscored —
+critic review 13]); per draw the line's per-chain flag patterns are permuted among the
 stratum's chains; 400 draws, rng 1288; cells n<line>_<d>, xk = 71000 + 1000·i + d (i = line index 0 … 7).
 Base / gate cell c5n first (run_x.sh: byte-equal to /data/tk951).
 
@@ -58,9 +59,14 @@ def main(cands, scores, out, draws=400):
     chains = collections.defaultdict(list)
     for k in sorted(C, key=lambda k: (k[1], k[0])):
         chains[(C[k]["w"], k[0], C[k]["level"])].append(k)
+    # critic review 13 (1): «no frame» is not random — with > 5 % unscored read-month candidates the stratum key adds the chain's scored mask
+    # (the null then never flags an unscored position)
+    scored = {k for k in C if k in S and not math.isnan(fnum(S[k]["s_wf"]))}
+    unscored_share = 1 - len(scored) / len(C)
+    by_mask = unscored_share > 0.05
     strat = collections.defaultdict(list)
     for c, ks in sorted(chains.items()):
-        strat[(mo[ks[0]], len(ks))].append(c)
+        strat[(mo[ks[0]], len(ks)) + ((tuple(k in scored for k in ks),) if by_mask else ())].append(c)
     rng = np.random.default_rng(RNG)
     os.makedirs(out, exist_ok=True)
     cells = [("c5n", C5N)]
@@ -99,7 +105,16 @@ def main(cands, scores, out, draws=400):
     def per_month(ks):
         return dict(sorted(collections.Counter(mo[k] for k in ks).items()))
     st = collections.Counter(S[k]["status"] if k in S else "missing" for k in C)
-    info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), chains=len(chains), strata=len(strat), theta=theta,
+    stm = collections.defaultdict(collections.Counter)
+    for k in C:
+        stm[mo[k]][S[k]["status"] if k in S else "missing"] += 1
+    null_unscored = 0  # null flags on unscored positions, summed over all draws (0 when the mask is in the stratum key)
+    for r in rows:
+        if r[0] >= 71000 and (r[1], r[2]) not in scored:
+            null_unscored += 1
+    info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), status_month={m: dict(v) for m, v in sorted(stm.items())},
+                unscored_share=unscored_share, strata_by_scored_mask=by_mask, null_flags_on_unscored=null_unscored,
+                chains=len(chains), strata=len(strat), theta=theta,
                 flags={nm: per_month(f) for nm, f in flags.items()}, flags_n={nm: len(f) for nm, f in flags.items()})
     json.dump(info, open(f"{out}/counts.json", "w"), indent=1)
     print({k: v for k, v in info.items() if k != "theta"})
