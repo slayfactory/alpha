@@ -971,3 +971,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 23:55 — TK-975 approach leg: pull real (64–65 % vs 47–49 %) but all 7 200 cells lose (R:R 0,15–0,2, gross < 0). Fable critic spawned (PC) with DEVELOP mandate (exit structure, pull as filter).
 
 10.12 00:05 — TK-956 step 1 closed «работает» L-865 (no money); step 2a batch done (side, unread); 2b main look running tk956-s2bb (PS-1312). Exec cleared + resumed from Handoff 11.
+
+10.12 00:15 — TK-975 Fable (1180f0eee): «no money» true− in the tested box; pull true+ but 20–25 % smaller (speed-matched +12,7 / +7,9 / +2,7 pp); best causal gross −0,4…−1,0 bps (6–9 bps short of fees). Exec told to test Fable 3 variants. Fable stopped.
