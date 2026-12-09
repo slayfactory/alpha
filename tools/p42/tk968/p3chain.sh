@@ -10,7 +10,7 @@ F2=/data/tk968/full2
 E3=/data/tk968/eng3
 NB=/data/tk968/b267c
 export TK968_BIN=/data/tk968/bin/alpha-m968s
-export TK968_MD5=${TK968_MD5:-58e5e644}
+export TK968_MD5=${TK968_MD5:-2995031a}
 export TK968_LOCKWAIT=${TK968_LOCKWAIT:-21600}  # the engine lock may be held by the main chain's batches: wait up to 6 h
 LOG=/data/tk968/p3chain.log
 say() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
