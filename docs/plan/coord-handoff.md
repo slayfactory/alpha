@@ -933,3 +933,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~23:10 — owner CORRECTION «ало гараж. вытягивать месяцы до 3% без плечей»: bar = ≥ 3 %/month UNLEVERAGED; TK-972 told.
 
 09.12 ~23:20 — TK-970 merged af0f31807 (bank 360 rows, Fable column filled) + stopped. Fable 2026-only levers wrongly set «не работает» → TK-972 exec told to reset to «не ясно» and rank them.
+
+09.12 ~23:25 — TK-968 CLOSED: merged 547d16087, CI green, units off, exec stopped. Live now: TK-956 exec/critic (Deck, step 2), TK-972 exec (PC, weak months → 3 % unleveraged).
