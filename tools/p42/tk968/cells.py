@@ -10,6 +10,7 @@ Row cells (one row set may serve two actions — the variant picks the action by
   71…79   SR(k, s) first fire after the signal (k 1 / 2 / 3 × s 0,1 / 0,25 / 0,5) → `xe` and `x2`                                     t = τ
   81…89   stall: SR(k, 0,1) has not fired in (entry, entry + T] → at entry + T; k 1 / 2 / 3 × T 30 / 60 / 180 s → `xx` and `x2c`        t = entry + T
   91…96   adverse: first good frame after the entry with mid ≥ entry price × (1 + d bps); range W / W ∪ W+ × d 10 / 20 / 30 → `xx`, `x2c`  t = τ
+  261…290 causal eat cells (amendments 7 / 12): set T / N / A × part W / all × setup rate 5 / 10 / 20 % (261…278), 30 / 50 % (279…290) → `xe` and `x2`  t = τ
   101…189 grid (null machinery of PS-1271 item 9): signal + 5, 10, … 180 s, then 210, 240, … 1 800 s, every trade → `xx`, `x2c`, `xe`, `x2`
 Variants: c5n, k5n1, v<key><cell> (key xk / xx / x2c / xe / x2), entry-model cells also at lat 0 / 200 ms (beside).
 
@@ -33,6 +34,7 @@ K1 = C5N.replace("e2=0.05", "e2=0")
 LAT = 4
 POST = 180_000
 R_CAUSAL = (5, 10, 20)  # amendment 7 critic FIX 2: setup-level rates, %
+R_CAUSAL2 = (30, 50)  # amendment 12 T1(f): rates at and above the eat base rate (cells 279…290)
 WARM_SETUPS = 20
 W25 = ("y08", "y09", "y10", "y11", "y12")
 W26 = ("m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb", "wc", "n1", "fwd")
@@ -41,6 +43,22 @@ T0 = {"y08": "2025-07-12", "y09": "2025-08-12", "y10": "2025-09-11", "y11": "202
       "wb": "2026-07-25", "wc": "2026-09-01", "n1": "2026-10-25", "fwd": "2026-11-05"}
 GRID = list(range(5_000, 180_001, 5_000)) + list(range(210_000, 1_800_001, 30_000))  # 36 + 53 = 89 delays
 SETS2, SETS3 = ("N", "A"), ("T", "N", "A")
+
+
+def causal_cells():
+    """the causal eat cells (cell, set, part, setup rate %): 261…278 = set T / N / A × part W / all × r 5 / 10 / 20 (amendment 7), then 279…290 = the same
+    × r 30 / 50 (amendment 12 T1(f)); the first 18 keep their numbers and their order."""
+    out = [(261 + si * 6 + pi * 3 + ri, st, part, r) for si, st in enumerate(SETS3) for pi, part in enumerate(("W", "all"))
+           for ri, r in enumerate(R_CAUSAL)]
+    out += [(279 + si * 4 + pi * 2 + ri, st, part, r) for si, st in enumerate(SETS3) for pi, part in enumerate(("W", "all"))
+            for ri, r in enumerate(R_CAUSAL2)]
+    return out
+
+
+def share_note(v):
+    """amendment 12 T7 (Fable third pass): trades have frames up to the exit, non-trades up to signal + 3 min, θ comes from the per-setup max over all
+    setups → base trades fire above r; stated beside the cell when the base-trade share > 1,5 × the share of all setups (print only)."""
+    return " · share > 1,5 × share_all" if v["share"] > 1.5 * v["share_all"] else ""
 
 
 def ms(d):
@@ -138,41 +156,39 @@ def main(d, qd, outd):
     aft = t_ >= tsig[g_]
     ent_t = {j: v["entry"] for j, v in ent.items()}
     causal = {}
-    for si, st in enumerate(SETS3):
-        p = zs[f"{st}|causal"].astype(float)
-        for pi, part in enumerate(("W", "all")):
-            for ri, rr_ in enumerate(R_CAUSAL):
-                c = 261 + si * 6 + pi * 3 + ri
-                nm = f"eat model causal first fire · set {st} · {'owner window' if part == 'W' else 'all'} · setup rate {rr_} %"
-                names.setdefault(c, dict(name=nm, fam="eat-causal"))
-                for yy in ("2025", "2026"):
-                    idx = np.flatnonzero((yy_ == yy) & aft & np.isfinite(p) & (inw if part == "W" else True))
-                    idx = idx[np.argsort(t_[idx], kind="stable")]
-                    gmax = {}
-                    first, ths = {}, []
-                    for dd in np.unique(day[idx]):
-                        today = idx[day[idx] == dd]
-                        if len(gmax) >= WARM_SETUPS:
-                            th = float(np.percentile(np.fromiter(gmax.values(), float), 100 - rr_))
-                            ths.append(th)
-                            for i in today[p[today] >= th]:
-                                j = int(g_[i])
-                                if j not in first:
-                                    first[j] = int(t_[i])
-                        for j, v in zip(g_[today].tolist(), p[today].tolist()):
-                            if v > gmax.get(j, -np.inf):
-                                gmax[j] = v
-                    for j, tau in first.items():
-                        add(c, j, tau, nm, "eat-causal")
-                    n_set = int(len(np.unique(g_[idx])))
-                    bt = [j for j in T if S[j]["yr"] == yy and (sym[j], sig[j]) in B]
-                    bt_f = [j for j in bt if j in first]
-                    sh = len(bt_f) / max(1, len(bt))
-                    causal[f"{c}|{yy}"] = dict(r=rr_, fires=len(first), setups=n_set, share_all=len(first) / max(1, n_set),
-                                               base_trades=len(bt), base_fired=len(bt_f), share=sh, read=bool(rr_ / 200 <= sh <= rr_ / 50),
-                                               pre_signal=sum(1 for j, tau in first.items() if tau < sig[j]),
-                                               before_entry=sum(1 for j in bt_f if first[j] + LAT < ent_t[j]),
-                                               theta_p10_p50_p90=[float(np.percentile(ths, q)) for q in (10, 50, 90)] if ths else [])
+    pc = {st: zs[f"{st}|causal"].astype(float) for st in SETS3}
+    for c, st, part, rr_ in causal_cells():  # 261…278 (amendment 7), 279…290 = rates 30 / 50 % (amendment 12 T1(f))
+        p = pc[st]
+        nm = f"eat model causal first fire · set {st} · {'owner window' if part == 'W' else 'all'} · setup rate {rr_} %"
+        names.setdefault(c, dict(name=nm, fam="eat-causal"))
+        for yy in ("2025", "2026"):
+            idx = np.flatnonzero((yy_ == yy) & aft & np.isfinite(p) & (inw if part == "W" else True))
+            idx = idx[np.argsort(t_[idx], kind="stable")]
+            gmax = {}
+            first, ths = {}, []
+            for dd in np.unique(day[idx]):
+                today = idx[day[idx] == dd]
+                if len(gmax) >= WARM_SETUPS:
+                    th = float(np.percentile(np.fromiter(gmax.values(), float), 100 - rr_))
+                    ths.append(th)
+                    for i in today[p[today] >= th]:
+                        j = int(g_[i])
+                        if j not in first:
+                            first[j] = int(t_[i])
+                for j, v in zip(g_[today].tolist(), p[today].tolist()):
+                    if v > gmax.get(j, -np.inf):
+                        gmax[j] = v
+            for j, tau in first.items():
+                add(c, j, tau, nm, "eat-causal")
+            n_set = int(len(np.unique(g_[idx])))
+            bt = [j for j in T if S[j]["yr"] == yy and (sym[j], sig[j]) in B]
+            bt_f = [j for j in bt if j in first]
+            sh = len(bt_f) / max(1, len(bt))
+            causal[f"{c}|{yy}"] = dict(r=rr_, fires=len(first), setups=n_set, share_all=len(first) / max(1, n_set),
+                                       base_trades=len(bt), base_fired=len(bt_f), share=sh, read=bool(rr_ / 200 <= sh <= rr_ / 50),
+                                       pre_signal=sum(1 for j, tau in first.items() if tau < sig[j]),
+                                       before_entry=sum(1 for j in bt_f if first[j] + LAT < ent_t[j]),
+                                       theta_p10_p50_p90=[float(np.percentile(ths, q)) for q in (10, 50, 90)] if ths else [])
     # per-frame price / SR state for stall and adverse (q2.py formulas)
     Lp = np.array([float(r["L"]) for r in S])
     tick = np.array([float(r["tick"]) for r in S])
@@ -246,10 +262,10 @@ def main(d, qd, outd):
                    missing_base=[(sym[j], sig[j]) for j in miss], trades=len(T), tinfo=tinfo,
                    q1p=f"{qd}/q1-fires.pkl", causal=causal), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
     print(f"trades {len(T)} (no base trade {len(miss)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)}")
-    for k, v in causal.items():  # 968-C check lines
+    for k, v in causal.items():  # 968-C check lines; amendment 12 T7: base-trade share beside share_all (print only)
         print(f"causal {k}: r {v['r']} % · base fired {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · "
-              f"setups fired {v['fires']} / {v['setups']} · rows t < signal {v['pre_signal']} · t + {LAT} ms < base entry {v['before_entry']} · "
-              f"{'read' if v['read'] else 'NOT read'}")
+              f"setups fired {v['fires']} / {v['setups']} = {100 * v['share_all']:.1f} % · rows t < signal {v['pre_signal']} · t + {LAT} ms < base entry "
+              f"{v['before_entry']} · {'read' if v['read'] else 'NOT read'}{share_note(v)}")
         assert v["pre_signal"] == 0, k
     for c in sorted(cnt):
         if c < 100:
