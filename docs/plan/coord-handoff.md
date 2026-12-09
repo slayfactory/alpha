@@ -949,3 +949,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:20 — owner: «две оси» = ИП/ЛП/ИО/ЛО (memory two-axes-four-cells). TK-974 exec spawned (PC): DB map of all tested features × 4 cells × 4 lines + payments + conclusions.
 
 09.12 ~22:25 — owner: Fable may be attached wherever needed (standing permission). Plan: Fable high as critic for TK-973 (0,3 % BTC) and TK-974 (map) results; TK-956 step 2 keeps its live critic + Fable one-time on the verdict.
+
+09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
