@@ -745,11 +745,13 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t,
         Pe = P[rows]
 
         def zb(dt_):
+            if not len(hz):  # amendment 16: an episode with no watch-history row (only frame_window frames, wall > 60 bps / dk < −3 the whole time) → ΔZL = 0
+                return zl[rows]
             k_ = np.searchsorted(ht, tt - dt_, "right") - 1
             return np.where(k_ >= 0, hz[np.maximum(k_, 0)], hz[0])
         X[rows, FI["dZL1_P"]] = (zl[rows] - zb(1000)) / Pe
         X[rows, FI["dZL3_P"]] = (zl[rows] - zb(3000)) / Pe
-        dz = np.diff(hz, prepend=hz[0])
+        dz = np.diff(hz, prepend=hz[0]) if len(hz) else hz  # empty history → the ZL up / down windows below are 0
         cpos = np.concatenate([[0.0], np.cumsum(np.maximum(dz, 0))])
         cneg = np.concatenate([[0.0], np.cumsum(np.maximum(-dz, 0))])
 

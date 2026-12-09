@@ -130,7 +130,13 @@ def one_sig(r):
     if p is None:
         out["status"] = "no store"
         return out, None
-    x, t, dirty = sig_frame(p, sig, L, CFG.get("fw", False))
+    try:
+        x, t, dirty = sig_frame(p, sig, L, CFG.get("fw", False))
+    except Exception as e:  # noqa: BLE001  amendment 16: one failing candidate is counted («error»), it does not stop the pool
+        import traceback
+        out["status"] = "error"
+        print("ERROR", sym, sig, repr(e), traceback.format_exc()[-800:], flush=True)
+        return out, None
     if CFG.get("fw"):
         out["dirty"] = "" if dirty is None else int(dirty)
     if x is None:
