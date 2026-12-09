@@ -978,3 +978,30 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 10.12 00:25 — owner: H-367 walls labels → when the queue reaches it, attach Fable 5.2 high from the start (design review before outcomes + result review).
 
 10.12 00:35 — TK-973 v2 done (fcaabdc1d): best BTC 72-h break T40/S80/H60 +11 bps gross, ~9 tr/mo, VIP0 +6,3 % / VIP9 +13,9 % (unit TBD), not 45°. Fable critic spawned (PC).
+
+10.12 00:45 — TK-975 V2b candidate (8b7024298): slow approach to 14/30-d high/low, take +100…200 bps past; held-out half positive at top fee tier both directions; best n 590, +11,4 bps CI +1,2…+22,1, R:R 1,72. Fable critic spawned (Deck).
+
+10.12 00:55 — TK-973 Fable (7950606c4): BTC gross edge real (72-h +11,4 bps, 120 trades, luck ≈ 1,3 % over 168×10), but «VIP0 +6,3 %» not shown (2025 loses at VIP0; VIP9 unreachable, turnover = VIP1). Develop leads: 12-h pause 2× trades, maker entry +5,2 %/yr, L30 +5,3 bps both years → exec told v3. Fable stopped.
+
+10.12 01:00 — OWNER: default fee = Bybit VIP 3 (same on Binance) — memory default-fee-bybit-vip3; told TK-973, TK-975, TK-976, Fable V2b. Make a В-card when context allows.
+
+10.12 01:15 — TK-975 Fable V2b (53e25fd21): robust line = 30-d extreme, top-100, T+200/S150/30 min, VIP3: n 603, +13,6 bps [+4,3; +22,5], halves +14,5/+12,7, overlap with P-42 = 0 (independent). Next (exec told): 2025 out-of-sample on minute bars, ranks 101–250, speed cap 80. Fable stopped.
+
+## 10.12 ~01:20 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes all above)
+
+OWNER GOAL (memory owner-goal-smooth-monthly): «вытягивать месяцы до 3% без плечей» every month; 5–10 %/month unleveraged = orientation, not a benchmark. Base now ≈ +1,1–1,2 %/month unleveraged (TK-971 L-860: 0 of 23 months ≥ 5 %, 2 of 23 ≥ 3 %). Weak months = normal noise around the mean (TK-972 critic) → need a higher mean / more independent trades.
+OWNER RULES TODAY (all in memory): «две оси» = ИП/ЛП/ИО/ЛО (two-axes-four-cells); 4 coupled lines stops / minuses / size on good / more wins — show all + net (four-levers-tradeoff); «не рубишь гипотезу а развиваешь»; trades per month not a gate, more is better; no size → scale by count (coins / breaks); default fee = Bybit VIP 3 (taker 0,035 % / maker 0,014 %), also on Binance (default-fee-bybit-vip3); Fable 5.2 high may be attached wherever useful (critic-model-fable); «лайт» = LightGBM.
+OWNER IS LOST («пока нихуя не понимаю») → next answers: big picture first, plain words, one compact table.
+
+LIVE THREADS:
+| thread | where | task | state / next |
+|---|---|---|---|
+| thr_24wi47jf63 | Deck | TK-975 approach leg / 30-day extreme (H-363) | Fable robust line: 30-d extreme, top-100, T+200/S150/30 min, VIP3: n 603, +13,6 bps [+4,3; +22,5], halves +14,5/+12,7, overlap with P-42 = 0. NEXT: prereg + 2025 out-of-sample on minute bars, ranks 101–250, speed cap 80 → Fable critic |
+| thr_g2ea8kpg8g | PC | TK-973 «0,3 % on big breaks» (H-362) | Fable: BTC 72-h gross +11,4 bps real (luck ≈ 1,3 %), VIP0 «+6,3 %/yr» not shown; v3 = 12-h pause, maker entry, L30, ETH + majors, fees VIP3 |
+| thr_v7hj5gzrjq | Deck | TK-976 funding stamp capture (H-364) | downloading 01–08.2026 funding on srv, then measure → Fable critic |
+| thr_yvrexf6fh3 | Deck | TK-956 walls step 2 | step 1 «работает» L-865 (eat-in-2 s AUC 0,95–0,97, 15/15 months, no money); 2b main look running (tk956-s2bb, all 1 095 candidates scored at the signal); 2a side unread; read → critic thr_r8jykevxrf + Fable |
+| thr_r8jykevxrf | Deck | TK-956 live critic | waits for the step-2 read |
+QUEUE (owner): H-365 liquidation snap-back; H-367 walls money labels (continuation after eat / bounce if not eaten) — start when 2 running tasks finish, Fable attached FROM THE START (design before outcomes).
+CLOSED TODAY: TK-968 pressure park (all «не работает», merged 547d16087); TK-970 hypothesis bank http://5.231.25.224:8091/chron/h/ (≈ 367 rows); TK-971 ×1,5 after a coin stop «мало сделок» (+0,1 pp/mo); TK-972 weak months (noise); TK-974 feature map http://5.231.25.224:8091/chron/f/ (ИП 3: nc24, night skip, e 0,25 stops-only; ЛП 13 incl. overheated skip in base).
+OFF (owner): collector, paper bot, timers shadow926 / fwdcombo939, bot autostart. Watchdog revives finished threads (thr_7h4v5denu7, thr_hvffkm7szg, thr_zfck3ed62m, thr_e8de8298qb, thr_cak9zrukrs …) → stop again.
+PENDING ADMIN: В-cards for the owner goal and default fee (VIP3); 50 broken chron links from other branches (pre-existing).
