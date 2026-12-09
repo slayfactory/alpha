@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 09.12 — the CURRENT handoff is the block «09.12 ~18:45 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~16:45 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -864,7 +864,7 @@ NEXT: relay results only after the live critic; for every verdict report best wo
 - OWNER WANTS the 3 Fable proposals run (I promised after my clear): P-1 un-skip the model's safest lever-rejected candidates (30–40 min); P-2 snapshot-vs-warm replay on the 366 anchored 2026 windows (1–2 h); P-3 stop-coming fire → stop to entry / half exit / add-on (30–40 min). Route: P-1 → TK-956 exec, P-2 + P-3 → TK-968 exec (or a Deck executor), each via amendment + live critic, В-267 rule.
 - Owner asked to be told when each critic finishes; report results in Russian, plain words, compact table.
 
-## 09.12 ~18:45 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes 14:30 + 16:30)
+## 09.12 ~16:45 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes 14:30 + 16:30)
 
 OWNER FOCUS: breakouts P-42 — book pressure around the setup («за 3 минуты до сетапа сам сетап и после 3 минуты»). Pump removed. Data before 28.06.2025 deleted (В-266).
 
