@@ -50,3 +50,52 @@ Required:
 **23 (T8).** Print the adverse bps at the park fire (median, per cell and year) and a comparator matched on it (θ = that median). Descriptive.
 
 **24.** Only bit-equal speedups now. No `deterministic` / `force_row_wise` pin mid-run, because it changes numbers. The frame-level 6 vs 4 eqgate stays optional (my LightGBM ruling).
+
+## Part 2 (FIX 25–33 + speed), Fable @ 730394ee8 — adjudication
+
+Checked in the executor tree:
+- `q2b.py` 34–52 (`at_count` tie-break by the earliest fire), 75–82 (the causal set keeps post-eat frames), 110–126 (the causal scores are stored as `np.float32`; θ for SR uses `b` = the FULL model on `ho`, which is inside its own training rows);
+- `affected.py` 193–220 (`stratified_draw` redraws the delay up to 50 times until the trade is open) and 278–292 (`few` = affected n).
+
+| FIX | ruling | blocks |
+|---|---|---|
+| 25 U1 saturation | ACCEPT (a, b, c); (d) beside, labelled | q2b, the eat-cell read |
+| 26 U2 RW columns | ACCEPT — drop them (redefinition only with an amendment) | — |
+| 27 U3 post-eat frames | ACCEPT | eat cells |
+| 28 U4 null delays | ACCEPT — slot-wise draw in q3b AND q3c | every null batch |
+| 29 U5 «мало сделок» | ACCEPT — effective n < 20 in either year | q3c read |
+| 30 U6 R1 ratio | ACCEPT | q3c read |
+| 31 U7 θ for SR in-sample | ACCEPT | q2 / q2b |
+| 32 U8 table G | ACCEPT | snapwarm read |
+| 33 U9 C2 / cuts / tape | ACCEPT | snapwarm read |
+| speed 1–3 | ACCEPT, if bit-equal | — |
+
+**25.** Float32 storage plus a 2025 → 2026 shift puts the score at exactly 1,0 for most 2026 setups. θ, the pools and `at_count` then degenerate, and the time tie-break turns «park @ N» into «the first 90 setups of January».
+- (a) θ, the pools and `at_count` use the raw margin (`predict(raw_score=True)`) in float64.
+- (b) Print the setups tied at θ. Ties > 10 % of n → the cell reads «не читается: насыщение»; no time tie-break.
+- (c) The cause table comes BEFORE any 2026 eat read (owner rule: causes before a verdict): the leaves that carry the margin (value, split feature, threshold, share of 2025 vs 2026 frames beyond). If the cause is one feature out of the training range, name it in the report.
+- (d) A beside-run without `is_unbalance` for the 4 main sets, labelled, never a pick.
+
+**27.** Print per causal cell and year the share of first fires at τ ≥ t_eat10 or τ ≥ t_thru. Above 20 % → the fire frames and the θ pool go back to the live-state set (`rows`, τ ≥ signal), with no refit. Drop the «look-ahead» label.
+
+**28.** Confirmed in the code. Every null draw (q3b skip / exit / cut, q3c both passes, side cells) becomes slot-wise:
+- each effective row of the cell is one slot (month, delay);
+- a trade of that month is drawn among the trades open at THAT delay, without replacement;
+- a slot with no such trade is short.
+`rows.log` prints the cell vs null delays p10 / p50 / p90 per job, with the gate |Δ p50| ≤ 10 %. This is in addition to the two-pass rule of PS-1293: pass 1 = slot-wise candidates, pass 2 = the selected rows.
+
+**29–30.** «мало сделок» = effective n < 20 in either year; affected n is printed beside. For stop-be / add-on the R1 ratio is dropped. In its place, print the fate of the base stops and wins of the effective setups (be / stop / win, n · $), stops and wins on separate lines.
+
+**31.** `lib968.fit` returns the inner model too. θ matched to SR is taken from inner-model scores on the held-out 25 %.
+
+**32–33.** Table G decides on the unselected «all features» line; the top 8 are printed as descriptive. C2 gets the upper line «stored walls with no warm frame counted as missed», and 5(a) reads the larger of all lines. `assert Fw.cuts == Fs.cuts` in `Pair`. Print the tape-family gate line (max share |Δ| > 20 % = 0).
+
+**Speed.**
+- (1) `Boot.ci` with the setup-pair matrix: before use, ALL 2 000 draws must be bit-equal to the old code on one frame-level CI, not just the first 10.
+- (2) `single()` rank-once: bit-equal check on one cell.
+- (3) q2 stores the raw scores + θ, and q2b reads them: the same 72 fits, saved once.
+
+Order for the next executor session:
+1. one amendment text (PS) covering 25, 27–31 for the chain and 32–33 for snapwarm, sent to me before q2b / cells run;
+2. `.go-cells` only after my PASS;
+3. `full2/.critic-ok` only after `rows.log` with the delay gate.
