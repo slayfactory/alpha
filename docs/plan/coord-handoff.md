@@ -953,3 +953,13 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
 
 09.12 ~22:45 — TK-974 map live http://5.231.25.224:8091/chron/f/ (121 rows, 39 with trades; ИП 4 · ИО 10 · ЛО 3 · not checked 104). Fable critic spawned (PC) — suspect ×1,5-after-stop ИП vs TK-971 «мало сделок».
+
+09.12 ~23:00 — TK-974 Fable critic (ae90ad263): ИП 4→2 (+ e 0,25 stops-only), ×1,5 after stop = мало сделок; ЛО 3→0; ≥ 12 hidden ЛП incl. overheated skip; F1–F10 sent to exec thr_cak9zrukrs; then merge. Fable critic stopped.
+
+09.12 ~23:10 — Fable inefficiency scout DONE + stopped (cee60c62d): TK-973 design 16 fixes accepted; 15 candidates (counts only), top 3: approach leg to the level, funding stamp capture ≥ 50 bps, liquidation snap-back; bank H-363…H-366.
+
+09.12 23:05 — owner «да похуй в очередь поставь»: QUEUE after TK-973 → (1) I-01 approach leg (data on disk, scale by count), (2) I-02 funding stamp capture (download 8 months of stamps on srv first), (3) I-04 liquidation snap-back. Same executor pattern as TK-973 + Fable critic. Fable doc docs/research/inefficiencies-2026-12-09.md @ cee60c62d (branch bb/h-362-fable-v1-thr_kkvtiqzqnv).
+
+09.12 23:10 — owner «либо на стимдеке»: launched now on Deck: TK-975 approach leg (H-363), TK-976 funding stamp (H-364, download on srv). Queue: H-365 liquidation snap-back after these. Fable critic before owner.
+
+09.12 23:20 — TK-974 map v3 PASS (1508cfc68): ИП 3 (nc24, night skip, e 0,25 stops only), ЛП 13, ИО 22, ЛО 0, untested 83; merging.
