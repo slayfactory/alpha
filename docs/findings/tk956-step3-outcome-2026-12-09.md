@@ -2,6 +2,38 @@
 
 Prereg PS-1240 + PS-1269 + PS-1270 (critic PASS, review 3 @ 682462cc8) + **amendment 4 PS-1272 / PS-1273** (critic review 4 FIX @ 43118cf4c: C5 rerun with every K0z candidate scored, K5N-calibrated θ, boost null, wording). Money 500 $ margin, lev 5, 4 ms, engine = TK-954 binary md5 8a9ce172, gates passed (x3: K5N c5n byte-equal to `/data/tk951` on 15 windows; x0 and x0all: K0z c0z byte-equal to TK-957 on 15 windows; long mirror both-sides gate PASS on 15 windows). Windows from 28.06.2025 (В-266): 2025 = Sep–Dec (y09–y12 owned; Aug = training only), 2026 = Jan–Nov. Rows: c0z 3 642 (2025 1 468 / 2026 2 174, both sides), c5n 567, K0z candidates 4 742 (2025 1 766 / 2026 2 976). Model: LightGBM 7 leaves, 200 trees, TK-906 signal-time features, walk-forward by month. srv: `/data/tk956/outcome/res4/` (report.json, report3.md; `res/` = the PS-1270 run), `/data/tk956/x3`, `/data/tk956/x0`, `/data/tk956/x0all`, `/data/tk956/cand`.
 
+## C5 re-read by В-267 (post-hoc; PS-1274 / PS-1276 / PS-1278 / PS-1280; critic review 8 PASS, Fable pass 2 PASS) — 09.12.2026
+
+Affected setups only (`tools/p42/affected.py`), base = c0z, same-count null = 400 engine cells per line that permute the action's per-level-chain skip pattern among chains of equal length within the month (batch `/data/tk956/n5`, 1 203 cells, gate c0z == TK-957 PASS; `null_c5.py` v2), read `read_c5.py` → `/data/tk956/n5/c5read.json` / `.md`. The lines were read before (L-848, P(minus) offline pct 100 in 2026) → **post-hoc**; both labels reported, no label choice. Checks before the read: n of every line within 10 % of its null p50 (P(minus) 281 vs 277 / 403 vs 403; P(stop) 196 vs 210 / 375 vs 385; levers 215 vs 214 / 329 vs 329); the levers as a skip set L (`lev` = c0z + xk(L)) reproduce the c5n traded keys exactly (215 / 215, 329 / 329, 0 unmatched); Σ affected Δ = full-line Δ (identity ok on every line); affected keys outside the candidate set 0.
+
+| line | year | affected n | Δ $ | Δ − null p50 $ | null p50 / p95 | CI 95 % | stops removed − added n · Δ $ | small n · Δ $ | wins n · Δ $ | months ≥ 3 aff. (share Δ ≥ 0) | перехай line / c0z d | stops in a row | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **skip P(minus) at q_lev** | 2025 | 404 | +787 | +264 | +523 / +870 | −108 … +1 764 | −42 · +1 512 | −154 · +554 | −158 · −1 280 | 4 (0,75) | 108 / 117 | 2 / 3 | |
+| | 2026 | 793 | +764 | +843 | −78 / +296 | −117 … +1 764 | −69 · +2 553 | −312 · +976 | −322 · −2 764 | 11 (0,82) | 66 / 287 | 2 / 2 | **кандидат** |
+| skip P(stop) at q_lev | 2025 | 503 | +712 | +21 | +690 / +1 007 | −263 … +1 738 | −50 · +1 856 | −182 · +589 | −207 · −1 734 | 4 (0,75) | 109 / 117 | 2 / 3 | |
+| | 2026 | 797 | −262 | −220 | −43 / +319 | −1 133 … +569 | −59 · +2 146 | −293 · +897 | −379 · −3 306 | 11 (0,45) | 287 / 287 | 2 / 2 | **не работает** |
+| levers (K5N c5n vs c0z; = lev) | 2025 | 428 | +1 214 | +639 | +575 / +878 | +275 … +2 263 | −50 · +1 827 | −196 · +665 | −174 · −1 279 | 4 (0,75) | 43 / 117 | 2 / 3 | |
+| | 2026 | 781 | +881 | +953 | −72 / +272 | −122 … +1 942 | −76 · +2 767 | −348 · +1 079 | −353 · −2 964 | 11 (0,73) | 39 / 287 | 2 / 2 | **работает** (lev the same) |
+
+Full lines (key metrics; 2025 = Sep–Dec, model cold start: q_lev train rows 72 / 152 / 337 / 596 for Sep / Oct / Nov / Dec):
+
+| line | year | n | Sharpe | перехай d | max stops in a row | max minuses in a row | Σ $ |
+|---|---|---|---|---|---|---|---|
+| K0z c0z | 2025 / 2026 | 635 / 1 106 | −4,08 / 0,40 | 117 / 287 | 3 / 2 | 9 / 9 | −1 031 / +205 |
+| K0z + skip P(minus) | 2025 / 2026 | 281 / 403 | −1,87 / 3,14 | 108 / 66 | 2 / 2 | 6 / 6 | −244 / +969 |
+| K0z + skip P(stop) | 2025 / 2026 | 196 / 375 | −2,35 / −0,18 | 109 / 287 | 2 / 2 | 10 / 7 | −320 / −58 |
+| K5N (c5n, same batch) | 2025 / 2026 | 215 / 329 | 1,28 / 3,77 | 43 / 39 | 2 / 2 | 8 / 6 | +183 / +1 086 |
+
+P(minus) affected Δ per month: 2025 Sep +276, Oct +448, Nov +145, Dec −82; 2026 Jan −1, Feb +67, Mar +172, Apr +26, May +28, Jun +147, Jul +194, Aug +94, Sep +80, Oct −45, Nov +4 $.
+
+Verdicts (4 cells):
+- **«Модель заменяет рычаги»: нет — true−.** P(minus) Δ below the levers in both years (+787 vs +1 214; +764 vs +881) and on the excess (+264 vs +639; +843 vs +953); перехай 108 / 66 d vs K5N 43 / 39 (guard ≤ × 1,25 fails both years). Caveat: the levers were fitted on these same data (in-sample), the model is walk-forward — the comparison favours the levers (size not measured).
+- **Skip P(minus) on K0z: кандидат** (2026 Δ > p95 with 11 months, 82 % of them ≥ 0, without the best month +570; 2025 > p50 but < p95; CI includes 0 in both years). The gain is stop and small-minus removal (2026: −74 stops removed, +2 553 $ on stops, +976 $ on small) paid by lost wins (−2 764 $). Not «работает»: 2025 below p95 (cold start: 72–596 train rows), day-block CI lower bound < 0 in both years. False+ checks: post-hoc (lines read before), one-year strength (2026), the gap to the levers stays.
+- **Skip P(stop) on K0z: не работает — true−** (2026 Δ −262, below p50; 2025 at p50).
+- **Levers (K5N vs K0z): работает** (both years > p95, 2025 CI > 0) — reference only; fitted in-sample.
+
+Not tested (Fable D4 / D5): ×1,5 boost on low P(minus) (only P(stop) was run); the opposite direction inside K5N (×1,5 on high P(minus): flagged K5N trades earn more in 4 of 4 cells, skip pct 5–22); a model trained on K5N-like rows (levers as features or K5N rows only).
+
 ## Verdicts (filed rules)
 
 | cell | 2025 (Sep–Dec) | 2026 (Jan–Nov) | verdict |
