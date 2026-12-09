@@ -16,8 +16,11 @@ inside an unverified span is missing); beside it the same frames ignoring the ba
 (blink / quiet percentiles of the full pass), so a flip is the book's, not the cuts'. Per feature: n with both finite, median warm ÷ stored
 (stored > 0), share of setups with |Δ| > 20 % of |stored| (stored = 0: any change), n with one side missing. Wall at L: P (peak since signal −
 3 min) = P_norm × normL, ZL (the wall now) = ZL_norm × normL. Q1 on the 2026 exact engine trades: single-feature AUC (sig moment) of the Q1a top
-features and of all features, stop vs rest and loss (stop + small) vs win, stored vs warm with a paired bootstrap; Q1c models trained on the
-stored 2025 trades (as q1.py: value + pre max, set T / N / A / A-liq, wu_min control), scored on the stored and on the warm 2026 exact rows.
+features and of all features, stop vs rest and loss (stop + small) vs win, stored vs warm with a paired bootstrap; Q1c models WITHOUT wu_min
+(amendment 10b): the θ check in the blow-up direction (fit on 2026 with the exact windows stored vs swapped to warm, scored on 2025) beside the
+2025 → 2026 check and the paired AUC on the exact trades, sets T / N / A / A-liq and the same without the format-dependent families (rule 5(b)).
+Per feature a Spearman ρ warm vs stored (scale shift vs rank loss); wall misses and phantom walls (rule 5(a)); rule 5(c) only where the stored CI
+excludes 0,5.
 """
 import collections
 import csv
@@ -51,7 +54,64 @@ def cmp_stats(xs, xw, tol=TOL):
     pos = a > 0
     ratio = float(np.median(b[pos] / a[pos])) if pos.sum() >= 5 else np.nan
     d = np.where(a != 0, np.abs(b - a) > tol * np.abs(a), b != 0)
-    return dict(n=int(ok.sum()), ratio=ratio, d20=float(d.mean()) if len(d) else np.nan, only_s=int((fs & ~fw).sum()), only_w=int((fw & ~fs).sum()))
+    # amendment 10b (Fable T5): Spearman warm vs stored per feature — a pure scale shift (ratio far from 1, ρ high) vs a rank loss (ρ low)
+    return dict(n=int(ok.sum()), ratio=ratio, d20=float(d.mean()) if len(d) else np.nan, only_s=int((fs & ~fw).sum()), only_w=int((fw & ~fs).sum()),
+                rho=rank_corr(a, b) if len(a) >= 10 else np.nan)
+
+
+RHO_MIN = 0.8
+RATIO_BAND = (0.8, 1.25)
+SHARE_FMT = 0.5
+FLAG_FMT = 0.2
+
+
+def family_class(rhos, ratios, shares):
+    """amendment 10b rule 5(b) (Fable T5 + PS-1289 5(b)): the class of a feature family at the signal from its features' ρ (Spearman warm vs
+    stored), median ratios warm ÷ stored and shares of |Δ| > 20 %: «rank lost» (median ρ < 0,8: «не ясно: данные» in both years), «scale shift»
+    (median ρ ≥ 0,8 and the median of the median ratios outside 0,8…1,25: only the cross-format reads fall), «share > 50 %» (median share |Δ| >
+    20 % above 50 %), else «stable». The first three are format-dependent."""
+    r, q, s = (np.asarray(v, float) for v in (rhos, ratios, shares))
+    rho = float(np.nanmedian(r)) if np.isfinite(r).any() else np.nan
+    rat = float(np.nanmedian(q)) if np.isfinite(q).any() else np.nan
+    sh = float(np.nanmedian(s)) if np.isfinite(s).any() else np.nan
+    if np.isfinite(rho) and rho < RHO_MIN:
+        c = "rank lost"
+    elif np.isfinite(rat) and not (RATIO_BAND[0] <= rat <= RATIO_BAND[1]) and (not np.isfinite(rho) or rho >= RHO_MIN):
+        c = "scale shift"
+    elif np.isfinite(sh) and sh > SHARE_FMT:
+        c = "share > 50 %"
+    else:
+        c = "stable"
+    return c, rho, rat, sh
+
+
+def wall_shares(Xs, Xw, ix, th, frac):
+    """amendment 10b rule 5(a): stored walls (stored P_norm ≥ θ) the warm book misses (warm < frac × stored) on P_norm and on P in $, and the
+    phantom walls (warm P_norm ≥ θ) the stored book does not confirm (stored < frac × warm), the same two measures — the same function with the
+    roles swapped; shares = counts ÷ the walls of that side; larger = the largest of the four shares."""
+    pn, pd = ix["P_norm"], ix["P"]
+    kw = dict(gs=Xs[:, pn], gw=Xw[:, pn])
+    kp = dict(gs=Xw[:, pn], gw=Xs[:, pn])
+    m_n, m_d = wall_miss(Xs[:, pn], Xw[:, pn], th, frac, **kw), wall_miss(Xs[:, pd], Xw[:, pd], th, frac, **kw)
+    p_n, p_d = wall_miss(Xw[:, pn], Xs[:, pn], th, frac, **kp), wall_miss(Xw[:, pd], Xs[:, pd], th, frac, **kp)
+    sh = lambda d: d["miss"] / d["n"] if d["n"] else np.nan  # noqa: E731
+    shares = [sh(m_n), sh(m_d), sh(p_n), sh(p_d)]
+    return dict(n_s=m_n["n"], n_w=p_n["n"], miss_n=m_n["miss"], miss_d=m_d["miss"], ph_n=p_n["miss"], ph_d=p_d["miss"], shares=shares,
+                larger=float(np.nanmax(shares)) if np.isfinite(shares).any() else np.nan)
+
+
+def agree_5c(a_s, ci_s, a_w, ci_d):
+    """amendment 10b rule 5(c): applies only where the stored AUC CI excludes 0,5 (else two noise values «agree»): agree iff |warm − stored| <
+    0,05 and the paired CI of the difference contains 0 -> «agree» / «differ» / «n/a (stored CI has 0,5)»."""
+    if not np.isfinite(a_s) or not (ci_s[0] > 0.5 or ci_s[1] < 0.5):
+        return "n/a (stored CI has 0,5)"
+    return "agree" if abs(a_w - a_s) < 0.05 and ci_d[0] <= 0 <= ci_d[1] else "differ"
+
+
+def blows_up(shares, qs=(5, 10, 20), k=1.5):
+    """amendment 10b θ check: the fit blows up if its fired share is ≥ k × the nominal q at ≥ 2 of the 3 q; -> (yes / no, [share ÷ q …])."""
+    r = [s / (q / 100) if np.isfinite(s) else np.nan for s, q in zip(shares, qs)]
+    return ("yes" if sum(1 for x in r if np.isfinite(x) and x >= k) >= 2 else "no"), r
 
 
 def flip_stats(fs, fw):
@@ -295,7 +355,7 @@ def tables(P, W):
     # --- B. wall at L
     for nm, (Xs, Xw, gs, gw, idx) in G.items():
         W.append(f"\n## B. Wall at L — {nm} (stored vs warm; {len(idx)} setups)\n")
-        W.append("| feature | n both | median warm ÷ stored | share \\|Δ\\| > 20 % | only stored | only warm |\n|---|---|---|---|---|---|")
+        W.append("| feature | n both | median warm ÷ stored | share \\|Δ\\| > 20 % | Spearman ρ warm vs stored | only stored | only warm |\n|---|---|---|---|---|---|---|")
         for f in KEY_FEATS:
             if f == "normL":
                 a, b = P.normL_s[idx], P.normL_w[idx]
@@ -305,7 +365,7 @@ def tables(P, W):
             else:
                 a, b = Xs[:, P.ix[f]], Xw[:, P.ix[f]]
             r = cmp_stats(a, b)
-            W.append(f"| {f} | {r['n']} | {L.f3(r['ratio'])} | {pct(r['d20'])} | {r['only_s']} | {r['only_w']} |")
+            W.append(f"| {f} | {r['n']} | {L.f3(r['ratio'])} | {pct(r['d20'])} | {L.f3(r['rho'])} | {r['only_s']} | {r['only_w']} |")
     # --- C. wall misses
     W.append("\n## C. Stored walls the warm book misses (wall = P_norm / ZL_norm ≥ θ in the stored frame; measure in normal units or in $ "
              "(P = P_norm × normL, ZL = ZL_norm × normL); missed = warm < fraction × stored; same frame, both finite)\n")
@@ -320,21 +380,21 @@ def tables(P, W):
                 b = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[1], **kw)
                 W.append(f"| {nm} | {meas + (' ($)' if meas in ('P', 'ZL') else '')} | {th} ({gate}) | {a['n']} | {a['miss']} ({pct(a['miss'] / a['n'] if a['n'] else np.nan)}) | "
                          f"{b['miss']} ({pct(b['miss'] / b['n'] if b['n'] else np.nan)}) | {a['zero']} | {a['below']} | {a['extra']} of {a['n_non']} |")
-    W.append("\n### C2. Amendment 10a decision table — stored walls (P_norm ≥ θ), miss share on P_norm and on P in $; the rule reads the LARGER of the two\n")
-    W.append("| moment | θ | stored walls | P_norm: warm < 0,5 × stored | P ($): warm < 0,5 × stored | larger share (0,5) | P_norm: < 0,8 | P ($): < 0,8 | larger share (0,8) |"
-             "\n|---|---|---|---|---|---|---|---|---|")
+    W.append("\n### C2. Amendment 10a + 10b decision table — rule 5(a) reads the LARGEST of four shares: stored walls (P_norm ≥ θ) the warm book misses "
+             "(warm < f × stored) on P_norm and on P in $, and phantom walls (warm P_norm ≥ θ) the stored book does not confirm (stored < f × warm) on the same two measures\n")
+    W.append("| moment | θ | stored walls | missed: P_norm | missed: P ($) | warm walls | phantom: P_norm | phantom: P ($) | largest of the four, f = 0,5 | largest, f = 0,8 |"
+             "\n|---|---|---|---|---|---|---|---|---|---|")
     for nm in (m[0] for m in MOMENTS[:2]):
         Xs, Xw = G[nm][0], G[nm][1]
         for th in WALL_TH:
-            cells, big = [], []
-            for fr in MISS_FRAC:
-                kw = dict(gs=Xs[:, P.ix["P_norm"]], gw=Xw[:, P.ix["P_norm"]])
-                a = wall_miss(Xs[:, P.ix["P_norm"]], Xw[:, P.ix["P_norm"]], th, fr, **kw)
-                b = wall_miss(Xs[:, P.ix["P"]], Xw[:, P.ix["P"]], th, fr, **kw)
-                sa = a["miss"] / a["n"] if a["n"] else np.nan
-                sb = b["miss"] / b["n"] if b["n"] else np.nan
-                cells.append((a["n"], f"{a['miss']} ({pct(sa)})", f"{b['miss']} ({pct(sb)})", pct(np.nanmax([sa, sb])) if a["n"] else "—"))
-            W.append(f"| {nm} | {th} | {cells[0][0]} | {cells[0][1]} | {cells[0][2]} | {cells[0][3]} | {cells[1][1]} | {cells[1][2]} | {cells[1][3]} |")
+            a, b = wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[0]), wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[1])
+            cnt = lambda c, n: f"{c} ({pct(c / n if n else np.nan)})"  # noqa: E731
+            W.append(f"| {nm} | {th} | {a['n_s']} | {cnt(a['miss_n'], a['n_s'])} | {cnt(a['miss_d'], a['n_s'])} | {a['n_w']} | {cnt(a['ph_n'], a['n_w'])} | "
+                     f"{cnt(a['ph_d'], a['n_w'])} | {pct(a['larger'])} | {pct(b['larger'])} |")
+    prim = wall_shares(G["signal − 3 min"][0], G["signal − 3 min"][1], P.ix, 3, MISS_FRAC[0])
+    W.append(f"\nRule 5(a) cell (signal − 3 min, θ = 3, f = 0,5): stored walls {prim['n_s']}, warm walls {prim['n_w']}, the four shares "
+             + " · ".join(pct(x) for x in prim["shares"]) + f" (missed P_norm · missed P $ · phantom P_norm · phantom P $), largest {pct(prim['larger'])}. "
+             "The replay warms for exactly 90 min and about 40 % of the 2025 windows warmed longer, so these shares are an upper bound for 2025.")
     W.append("\nnormL (the normal at L: the median over the setup's samples of the 5-tick window sum at distance 2 from the best bid) warm ÷ stored per setup "
              "(both finite, stored > 0); it is one number per setup, the same at every moment:\n")
     W.append("| setups | n | median | p10 | p90 |\n|---|---|---|---|---|")
@@ -355,41 +415,53 @@ def tables(P, W):
         W.append(f"| {nm} | {int(ok.sum())} | " + " | ".join(L.f3(x) for x in q) + " |")
     # --- D. depth family
     dep = [f for f in Fs.names[:-NSH] if Fs.fam[f] == "depth"]
-    W.append(f"\n## D. Depth family ({len(dep)} features): median warm ÷ stored · share |Δ| > 20 % · n both\n")
+    W.append(f"\n## D. Depth family ({len(dep)} features): median warm ÷ stored · share |Δ| > 20 % · Spearman ρ · n both\n")
     W.append("| feature | " + " | ".join(m[0] for m in MOMENTS) + " |\n|---|" + "---|" * len(MOMENTS))
     for f in dep:
         cells = []
         for nm, _ in MOMENTS:
             Xs, Xw = G[nm][0], G[nm][1]
             r = cmp_stats(Xs[:, P.ix[f]], Xw[:, P.ix[f]])
-            cells.append(f"{L.f3(r['ratio'])} · {pct(r['d20'])} · {r['n']}")
+            cells.append(f"{L.f3(r['ratio'])} · {pct(r['d20'])} · {L.f3(r['rho'])} · {r['n']}")
         W.append(f"| {f} | " + " | ".join(cells) + " |")
-    # --- E. every family, every feature (tsv) + summary
-    W.append("\n## E. All park / TK-950 features by family: features n · median over features of the share |Δ| > 20 % · max · features with share > 50 % "
-             "(per feature: `features-cmp.tsv`)\n")
-    W.append("| family | features | " + " | ".join(m[0] for m in MOMENTS) + " |\n|---|---|" + "---|" * len(MOMENTS))
+    # --- E. every family, every feature (tsv) + summary; the classes of rule 5(b) (amendment 10b)
+    W.append("\n## E. All park / TK-950 features by family (amendment 10b): per moment — median over the family's features of the share |Δ| > 20 % · features with share > 50 % · "
+             "median Spearman ρ · features with ρ < 0,8 · median of the features' median ratios warm ÷ stored; last column = the class at the signal "
+             "(rank lost: median ρ < 0,8; scale shift: ρ ≥ 0,8 and median ratio outside 0,8…1,25; share > 50 %: median share above 50 %; else stable). "
+             "Per feature: `features-cmp.tsv`\n")
+    W.append("| family | features | " + " | ".join(m[0] for m in MOMENTS) + " | class at the signal |\n|---|---|" + "---|" * len(MOMENTS) + "---|")
     rows = []
-    fam = collections.defaultdict(list)
+    fam = collections.defaultdict(lambda: collections.defaultdict(list))
     for f in Fs.names[:-NSH]:
         rec = [f, Fs.fam[f]]
         for nm, _ in MOMENTS:
             Xs, Xw = G[nm][0], G[nm][1]
             r = cmp_stats(Xs[:, P.ix[f]], Xw[:, P.ix[f]])
-            rec += [r["n"], r["ratio"], r["d20"], r["only_s"], r["only_w"]]
-            fam[(Fs.fam[f], nm)].append(r["d20"])
+            rec += [r["n"], r["ratio"], r["d20"], r["rho"], r["only_s"], r["only_w"]]
+            for k, v in (("d20", r["d20"]), ("rho", r["rho"]), ("ratio", r["ratio"])):
+                fam[(Fs.fam[f], nm)][k].append(v)
         rows.append(rec)
+    P.fam_class = {}
     for fa in sorted({k[0] for k in fam}):
         cells = []
         for nm, _ in MOMENTS:
-            v = np.array(fam[(fa, nm)], float)
-            cells.append(f"{pct(np.nanmedian(v))} · {pct(np.nanmax(v))} · {int((v > 0.5).sum())}" if np.isfinite(v).any() else "—")
-        W.append(f"| {fa} | {len(fam[(fa, MOMENTS[0][0])])} | " + " | ".join(cells) + " |")
-    P.tsv = ["name\tfamily\t" + "\t".join(f"{nm}: {c}" for nm, _ in MOMENTS for c in ("n", "ratio", "d20", "only_stored", "only_warm"))]
+            d = {k: np.array(v, float) for k, v in fam[(fa, nm)].items()}
+            if not np.isfinite(d["d20"]).any():
+                cells.append("—")
+                continue
+            med = lambda v: float(np.nanmedian(v)) if np.isfinite(v).any() else np.nan  # noqa: E731
+            cells.append(f"{pct(med(d['d20']))} · {int((d['d20'] > SHARE_FMT).sum())} · {L.f3(med(d['rho']))} · {int((d['rho'] < RHO_MIN).sum())} · {L.f3(med(d['ratio']))}")
+        d = {k: fam[(fa, "signal")][k] for k in ("rho", "ratio", "d20")}
+        cls = family_class(d["rho"], d["ratio"], d["d20"])[0]
+        P.fam_class[fa] = cls
+        W.append(f"| {fa} | {len(fam[(fa, MOMENTS[0][0])]['d20'])} | " + " | ".join(cells) + f" | {cls} |")
+    P.tsv = ["name\tfamily\t" + "\t".join(f"{nm}: {c}" for nm, _ in MOMENTS for c in ("n", "ratio", "d20", "rho", "only_stored", "only_warm"))]
     P.tsv += ["\t".join(f"{x:.4g}" if isinstance(x, float) else str(x) for x in r) for r in rows]
     # --- F. flags
     W.append("\n## F. The 24 shape flags (warm features use the stored cuts): setups where the flag flips · on stored / on warm · 0→1 / 1→0\n")
     W.append("| flag | " + " | ".join(m[0] for m in MOMENTS) + " |\n|---|" + "---|" * len(MOMENTS))
     tot = {nm: [0, 0] for nm, _ in MOMENTS}
+    flag_cols = []
     for s_, nm_f in enumerate(L.SHAPES):
         c = P.nF - NSH + s_
         cells = []
@@ -399,8 +471,15 @@ def tables(P, W):
             tot[nm][0] += r["flips"]
             tot[nm][1] += r["n"]
             cells.append(f"{r['flips']} of {r['n']} ({pct(r['flips'] / r['n'] if r['n'] else np.nan)}) · {r['on_s']} / {r['on_w']} · {r['up']} / {r['down']}")
+            if nm == "signal" and r["n"] and r["flips"] / r["n"] >= FLAG_FMT:
+                flag_cols.append(c)
         W.append(f"| {nm_f} {L.SHAPE_NAMES[nm_f]} | " + " | ".join(cells) + " |")
     W.append("| all 24 flags | " + " | ".join(f"{tot[nm][0]} of {tot[nm][1]} ({pct(tot[nm][0] / tot[nm][1] if tot[nm][1] else np.nan)})" for nm, _ in MOMENTS) + " |")
+    # rule 5(b) (amendment 10b): the format-dependent families and flags; the Q1c sets are re-read without their columns (section H)
+    fmt_fam = sorted(fa for fa, c in P.fam_class.items() if c != "stable")
+    P.drop_cols = [i for i, n in enumerate(Fs.names) if (i < P.nF - NSH and Fs.fam[n] in fmt_fam) or i in flag_cols]
+    W.append(f"\nRule 5(b), format-dependent at the signal: families {', '.join(f'{fa} ({P.fam_class[fa]})' for fa in fmt_fam) or 'none'}; flags with ≥ 20 % flips: "
+             f"{', '.join(L.SHAPES[c - (P.nF - NSH)] for c in flag_cols) or 'none'}; columns removed in the «without» sets of section H: {len(P.drop_cols)} of {P.nF}.")
     return G
 
 
@@ -464,12 +543,13 @@ def q1_single(P, W, Ms_all, T_all, E):
     labs = {"stop vs rest": out == "stop", "loss vs win": out != "win"}
     for lab, y in labs.items():
         W.append(f"\n### {lab} (positives {int(y.sum())} of {len(y)})\n")
-        W.append("| feature | family | in Q1a top | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | n both |\n|---|---|---|---|---|---|---|")
+        W.append("| feature | family | in Q1a top | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rule 5(c) | n both |\n|---|---|---|---|---|---|---|---|")
         for c in feats:
             ok = np.isfinite(Xs[:, c]) & np.isfinite(Xw[:, c])
             a_s, a_w, ci_s, ci_w, ci_d = paired_auc(y[ok], Xs[ok, c], Xw[ok, c])
             tag = "/".join(k.split(" ")[0] for k, v in top.items() if c in v)
-            W.append(f"| {Fs.names[c]} | {Fs.fam[Fs.names[c]]} | {tag} | {aci(a_s, ci_s)} | {aci(a_w, ci_w)} | {L.f3(a_w - a_s)} [{L.f3(ci_d[0])}; {L.f3(ci_d[1])}] | {int(ok.sum())} |")
+            W.append(f"| {Fs.names[c]} | {Fs.fam[Fs.names[c]]} | {tag} | {aci(a_s, ci_s)} | {aci(a_w, ci_w)} | {L.f3(a_w - a_s)} [{L.f3(ci_d[0])}; {L.f3(ci_d[1])}] | "
+                     f"{agree_5c(a_s, ci_s, a_w, ci_d)} | {int(ok.sum())} |")
         # all features, no selection
         A_s, A_w = [], []
         for c in range(Xs.shape[1]):
@@ -487,9 +567,25 @@ def q1_single(P, W, Ms_all, T_all, E):
     return Mw
 
 
+def fired(p, th, qs=(5, 10, 20)):
+    """fired share of the finite scores at the thresholds th[q] -> ([count …], [share …], n)."""
+    p = np.asarray(p, float)
+    p = p[np.isfinite(p)]
+    c = [int((p >= th[q]).sum()) for q in qs]
+    return c, [x / len(p) if len(p) else np.nan for x in c], len(p)
+
+
+def theta_cell(c, s, n, qs=(5, 10, 20)):
+    return " · ".join(f"{x} ({pct(sh)}, ×{L.f2(sh / (q / 100))})" if np.isfinite(sh) else "—" for x, sh, q in zip(c, s, qs)) + f" of {n}"
+
+
 def q1c(P, W, Ms_all, T_all, E, Mw):
-    """Q1c: models trained on the stored 2025 trades (value at the signal + max over the 3 min before, wu_min control) scored on the stored and
-    the warm 2026 exact rows."""
+    """Q1c (amendment 10b, Fable third pass T5): the decision models are fitted WITHOUT wu_min (T4: the live book has no such feature, and the
+    warm side's own wu_min was a confound); value at the signal + max over the 3 min before. Three reads per (label, set):
+      θ check 2026 → 2025 (the direction that blew up: stored 2026 fit vs the 2026 fit with the exact windows' trades swapped to their warm
+      features, both scored on 2025; fired share at q 5 / 10 / 20 %), the same 2025 → 2026 beside, and the paired AUC of the 2025-trained model
+      on the exact 2026 trades, stored vs warm (rule 5(c) applies only where the stored AUC CI excludes 0,5).
+    Sets: T / N / A / A-liq and, rule 5(b), the same without the format-dependent families and flags."""
     import q1
     Fs, Fw = P.Fs, P.Fw
     out_all = np.array([Fs.S[j]["out"] for j in T_all])
@@ -500,40 +596,66 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
     Xw_e = q1.xmom(Fw, Tw, Mw, "sig")
     have = np.isfinite(Xa).any(1)
     have_w = np.isfinite(Xw_e).any(1)
-    wu_a = Fs.wu[T_all].reshape(-1, 1).astype(np.float32)
-    wu_w = Fw.wu[Tw].reshape(-1, 1).astype(np.float32)
+    Xsw = Xa.copy()  # the same trades with the exact windows' rows swapped to the warm replay
+    Xsw[E] = Xw_e
+    have_sw = have.copy()
+    have_sw[E] = have_w
     nF = Fs.X.shape[1]
     out = out_all[E]
-    W.append("\n## H. Q1c at the signal — models trained on the stored 2025 trades, scored on the 2026 exact trades with stored vs warm features\n")
-    W.append(f"Training: stored 2025 engine trades with features ({int((have & (yr_all == '2025')).sum())}: stops {int(((out_all == 'stop') & have & (yr_all == '2025')).sum())}, "
-             f"loss {int(((out_all != 'win') & have & (yr_all == '2025')).sum())}); PS-1267 parameters, min leaf max(15, 1 % of the rows), value at the signal + max over "
-             "[signal − 3 min, signal) + wu_min; θ_q = the (1 − q) quantile of the model's score on a time-ordered inner 25 % hold-out of the training year. "
-             f"Scored: the {len(out)} exact 2026 engine trades; common = rows with features in both. AUC with paired bootstrap ({DRAWS} draws).\n")
-    W.append("| label | set | n stored / warm / common (pos) | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rank corr of scores | wu gain % | "
-             "fired at q 2 / 5 / 10 %: stored | warm |\n|---|---|---|---|---|---|---|---|---|---|")
+    n25, n26 = int((have & (yr_all == "2025")).sum()), int((have & (yr_all == "2026")).sum())
+    W.append("\n## H. Q1c at the signal — decision models WITHOUT wu_min (amendment 10b; Fable T5, T4)\n")
+    W.append(f"Trades with features: 2025 {n25} (stops {int(((out_all == 'stop') & have & (yr_all == '2025')).sum())}, loss {int(((out_all != 'win') & have & (yr_all == '2025')).sum())}), "
+             f"2026 {n26} (stops {int(((out_all == 'stop') & have & (yr_all == '2026')).sum())}, loss {int(((out_all != 'win') & have & (yr_all == '2026')).sum())}); "
+             f"the swap replaces the features of {int(have[E].sum())} stored / {int(have_w.sum())} warm of the {len(E)} exact 2026 engine trades. PS-1267 parameters, min leaf "
+             "max(15, 1 % of the rows); θ_q = the (1 − q) quantile of the model's score on a time-ordered inner 25 % hold-out of its training rows; "
+             f"AUC CI = setup bootstrap ({DRAWS} draws). «× q» = fired share ÷ nominal q (1,0 = the nominal rate). q = 2 % is not printed: ≈ 2 expected fires, a blind check.\n")
+    sets = [(s, Fs.cols(s)) for s in ("T", "N", "A", "A-liq")]
+    drop = set(getattr(P, "drop_cols", []))
+    sets += [(f"{s} without format-dependent", [i for i in c if i not in drop]) for s, c in list(sets) if drop & set(c) and set(c) - drop]
+    H1 = ["| label | set | columns | model | train n (pos) | scored 2025: n · AUC [CI] | fired at q 5 / 10 / 20 % (count, share, × q) | blow-up (≥ 1,5 × q at ≥ 2 of 3 q) |\n|---|---|---|---|---|---|---|---|"]
+    H2 = ["| label | set | model | scored 2026: n · AUC [CI] | fired at q 5 / 10 / 20 % (count, share, × q) | blow-up |\n|---|---|---|---|---|---|"]
+    H3 = ["| label | set | n stored / warm / common (pos) | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rule 5(c) | rank corr of scores |\n|---|---|---|---|---|---|---|---|"]
     for lab in ("stop", "loss"):
         y_all = (out_all == "stop") if lab == "stop" else (out_all != "win")
-        for st in ("T", "N", "A", "A-liq"):
-            c = Fs.cols(st)
+        for st, c in sets:
             cc = c + [nF + i for i in c]
-            tr = have & (yr_all == "2025")
-            if y_all[tr].sum() < 5:
+            Xs_, Xw_ = Xa[:, cc], Xsw[:, cc]
+            tr26, tr25 = have & (yr_all == "2026"), have & (yr_all == "2025")
+            tr26w = have_sw & (yr_all == "2026")
+            sc25, sc26, sc26w = have & (yr_all == "2025"), have & (yr_all == "2026"), have_sw & (yr_all == "2026")
+            # 2026 -> 2025: the stored 2026 fit and the swapped 2026 fit, both scored on the (unchanged) 2025 rows
+            for mname, trm, X_ in (("2026 stored", tr26, Xs_), ("2026 exact swapped to warm", tr26w, Xw_)):
+                if y_all[trm].sum() < 5:
+                    continue
+                b, th = L.fit(X_[trm], y_all[trm], t_all[trm], qs=(5, 10, 20))
+                p = b.predict(Xs_[sc25])
+                lo, hi = L.Boot(y_all[sc25], p, np.arange(len(p)), draws=DRAWS).ci()
+                cnt, sh, n = fired(p, th)
+                bu, _ = blows_up(sh)
+                H1.append(f"| {lab} | {st} | {len(cc)} | {mname} | {int(trm.sum())} ({int(y_all[trm].sum())}) | {n} · {aci(L.auc(y_all[sc25], p), (lo, hi))} | {theta_cell(cnt, sh, n)} | {bu} |")
+            # 2025 -> 2026: one 2025 fit, scored on the 2026 rows stored and with the exact windows swapped
+            if y_all[tr25].sum() < 5:
                 continue
-            Xtr = np.hstack([Xa[:, cc], wu_a])
-            b, th = L.fit(Xtr[tr], y_all[tr], t_all[tr], qs=(2, 5, 10))
-            gi = b.feature_importance("gain")
-            Xe_s = np.hstack([Xa[E][:, cc], wu_a[E]])
-            Xe_w = np.hstack([Xw_e[:, cc], wu_w])
-            ps = np.where(have[E], b.predict(Xe_s), np.nan)
-            pw = np.where(have_w, b.predict(Xe_w), np.nan)
+            b, th = L.fit(Xs_[tr25], y_all[tr25], t_all[tr25], qs=(5, 10, 20))
+            for mname, scm, X_ in (("2025 fit on 2026 stored", sc26, Xs_), ("2025 fit on 2026 exact swapped to warm", sc26w, Xw_)):
+                p = b.predict(X_[scm])
+                lo, hi = L.Boot(y_all[scm], p, np.arange(len(p)), draws=DRAWS).ci()
+                cnt, sh, n = fired(p, th)
+                H2.append(f"| {lab} | {st} | {mname} | {n} · {aci(L.auc(y_all[scm], p), (lo, hi))} | {theta_cell(cnt, sh, n)} | {blows_up(sh)[0]} |")
+            # the exact 2026 trades only, paired: the 2025 fit scores stored and warm features of the same trades
+            ps = np.where(have[E], b.predict(Xs_[E]), np.nan)
+            pw = np.where(have_w, b.predict(Xw_e[:, cc]), np.nan)
             ye = out != "win" if lab == "loss" else out == "stop"
             both = np.isfinite(ps) & np.isfinite(pw)
             a_s, a_w, ci_s, ci_w, ci_d = paired_auc(ye[both], ps[both], pw[both])
-            rc = rank_corr(ps[both], pw[both])
-            fire = lambda p: " / ".join(f"{int((p[np.isfinite(p)] >= th[q]).sum())}" for q in (2, 5, 10)) + f" of {int(np.isfinite(p).sum())}"  # noqa: E731
-            W.append(f"| {lab} | {st} | {int(np.isfinite(ps).sum())} / {int(np.isfinite(pw).sum())} / {int(both.sum())} ({int(ye[both].sum())}) | {aci(a_s, ci_s)} | "
-                     f"{aci(a_w, ci_w)} | {L.f3(a_w - a_s)} [{L.f3(ci_d[0])}; {L.f3(ci_d[1])}] | {L.f3(rc)} | {100 * gi[-1] / max(gi.sum(), 1e-12):.1f} | "
-                     f"{fire(ps)} | {fire(pw)} |")
+            H3.append(f"| {lab} | {st} | {int(np.isfinite(ps).sum())} / {int(np.isfinite(pw).sum())} / {int(both.sum())} ({int(ye[both].sum())}) | {aci(a_s, ci_s)} | "
+                      f"{aci(a_w, ci_w)} | {L.f3(a_w - a_s)} [{L.f3(ci_d[0])}; {L.f3(ci_d[1])}] | {agree_5c(a_s, ci_s, a_w, ci_d)} | {L.f3(rank_corr(ps[both], pw[both]))} |")
+    W.append("\n### H1. θ check in the blow-up direction — fits on 2026, scored on 2025 (stored 2026 fit vs the fit with the exact windows swapped to the warm replay)\n")
+    W += H1
+    W.append("\n### H2. The 2025 → 2026 check beside it — one 2025 fit, scored on the 2026 rows stored and with the exact windows swapped\n")
+    W += H2
+    W.append("\n### H3. The 2025 fit on the exact 2026 trades only — stored vs warm features of the same trades (paired)\n")
+    W += H3
 
 
 def control(sdir, cdir, smeta, cmeta, outp, rtol=1e-4, atol=1e-6):
