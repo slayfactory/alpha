@@ -1,0 +1,113 @@
+# Critic — two axes (4 cells × speed) on TK-968 / TK-955 / TK-956 and the coordinator's plan — 09.12.2026
+
+Critic thread `thr_r8jykevxrf` (read-only on srv). Owner 09.12 (verbatim): «так. все критиком пройти» · «выяснить что можно ускорить если процесс долговатый на пальцах даже» · «критик по двум осям если ты помнишь че это такое». Axis 1 = claim × truth → the 4 cells of В-264 + the 7 complaints of В-263 / В-264. Axis 2 = wall-clock and CPU. The TK-968 prereg FIX items (critic `thr_54iehchbse`, amendment PS-1268) are not repeated here; only what is still missing after them.
+
+Sources: branches `bb/tk-968-pressure-park-full-windows-v1-thr_hygf2255ba` @ ffa831bb2, `bb/tk-955-chft-full-windows-v1-thr_dwcn6m2qgx` @ b5d4693ab, `bb/tk-956-lgbm-all-walls-v1-thr_3i49ytxphb` @ d8c342c47; srv counters 09.12 00:49–00:53 UTC (`systemctl show -p CPUUsageNSec -p ActiveEnterTimestamp`, logs). Every time / hour figure below that is not a counter is marked «estimate».
+
+## Summary (the 1–2 checks per line that matter most)
+
+| line | most important missing 4-cell checks |
+|---|---|
+| A TK-968 | (1) false+: no best-of-N null for the action families except skip — rank-then-check on random-fire cells of the same counts; (2) false−: no boost direction (×1,5 on the low-risk quantile, lot 2 ×1,5 at the eat fire) and no small-minus label for the lot-2 cut |
+| B TK-955 | (1) false+: full replay checked on 5 coin-hours of 2 coins only — add ≈ 20 random coin-hours by year; (2) year-dependent book completeness (exact 369 of 2 015; `snaps 0` even on 2026 hours) can fake a cross-year «не работает» in A |
+| C TK-956 | (1) false−: the owner's «снять рычаги» is never tested as a replacement — missing cell K0z + model skip vs K5N; (2) false+: step 1 «both years» = 2025 Nov–Dec only (2 months) |
+| D plan | «restore CPU priorities» must fire when `tk968-feat` ends (step 1, not 5); `tk966-fut` deletes the 2025 days that TK-956 `run_x.sh` (y03–y06) and TK-968 y07 warm-up still need |
+
+Top 3 speedups (estimate): (1) TK-956 caps 50 % → 300 % / 200 % at the end of `tk968-feat` — ≈ 15–25 h; (2) run TK-956 step 3 now, decoupled from `tk956-ext2` — the step-3 verdict ≈ 19 h earlier, ≈ 0 CPU; (3) sample-first fit + drop the secondary lomo in TK-956 step 1 — ≈ 5–20 h.
+
+## Axis 1 — 4 cells
+
+### A. TK-968 (pressure park on the ±3 min windows, 2 015 setups)
+
+Verdicts it can produce: Q1 «separates» / «nothing separates» (single features, 24 shapes, models); Q2 «park beats the simple rule» / «does not»; Q3 per action family (skip, cut lot 2, exit, entry whole stake, lot 2 at the fire) «работает» / «работает, в шуме» / «не ясно» / «не работает»; «cost cutter». Data: 2025 270 trades (31 stops · 92 small · 147 wins), 2026 337 (20 · 115 · 202).
+
+False+ attacks not covered yet:
+
+- **A1 best-of-N per family.** 5 families × 2 ranking directions, top of ≈ 12 cells each; a random null exists only for skip (FIX 6). Chance of a random cell passing one direction ≈ P(Sharpe > base) × P(> SR) × P(перехай ≤ base) ≈ 0,5 × 0,5 × 0,6 ≈ 0,15, both directions ≈ 0,02–0,05, ≥ 1 of 5 families ≈ 10–20 % (estimate). Missing: per family, the same rank-on-one-year → check-on-the-other on random-fire cells with the realised fire counts per year (200 draws; post-multiplication for size, `xx` / `x2c` rows for exits); report P(pass by chance) next to the verdict.
+- **A2 few stops.** FIX 7 counts fired trades (< 5 → «мало сделок»), not fired stops. Skip q 5 % on 2026 ≈ 17 trades, ≈ 1 stop expected at random (20 of 337). Missing: fired stops n and fired small minuses n per test year next to every cell; < 5 stops → no stop-cut claim («мало стопов»).
+- **A3 by construction in Q1d (stop-coming per frame).** Late frames carry a price already near the stop, and W+ (219 trades, ≈ 50 h ≈ 720 k frames) is dominated by long trades. FIX 4 gives the adverse-move rule only in money. Missing: the adverse-move score (mid − entry, bps) as a baseline AUC inside Q1d, and per-trade frame weights (1 / n_frames) for every per-frame AUC.
+- **A4 2026-only / regime.** TK-955 starts 28.06.2025 → «2025» = Jul–Dec only = the TK-960 flat (stop rate 11,9 % vs 8,0 %). A pattern that holds in 2026 and fails in 2025 is the expected TK-964 regime split, and «both years» = flat + 2026. Missing: «2025 = H2 only» in every table; a same-calendar line Jul–Nov 2025 vs Jul–Nov 2026.
+- **A5 dropped frames are not random.** Unverified spans (4,4 % of window time), 45 setups without normals, 165 partial windows: if chain breaks come with crashes, stop frames are dropped more. Missing: stop / small / win counts of the dropped setups and of setups with ≥ 1 bad frame inside W.
+
+False− attacks not covered yet:
+
+- **A6 opposite direction.** Every money cell is a debuff (skip / cut / exit) or an entry move. Missing: ×1,5 on the bottom q of P(stop) at the signal and lot 2 ×1,5 at the eat fire — post-multiplication, 0 engine time. TK-963 already lists «opposite directions of e2 / w2 / lot-2 size» as untested.
+- **A7 the second cost line.** The cut-lot-2 cells fire on stop-coming only; lot 2 carries 76–83 % of the small-minus $ (TK-948). Missing: a small-minus-coming label (small vs win, frames after the entry) for `x2c`; without it «cut lot 2 не работает» is a false− on small minuses.
+- **A8 power.** «Separates» = |AUC − 0,5| ≥ 0,10 in both years. With 20 stops vs 317 in 2026 the AUC SE ≈ 0,07 (Hanley–McNeil at AUC 0,60) → a true AUC 0,60 is called «separates» in both years ≈ 25–30 % of the time (estimate). Missing: the minimum detectable AUC per contrast and year next to every «nothing separates»; below power → «не ясно» (as TK-957 did), never «не работает».
+- **A9 the low-eat side.** `x2` moves lot 2 to the eat fire; the mirror — cancel the lot-2 limit when the eat score stays low through the approach (wall holds → bounce → stop) — is not a cell. One cell family (3 sets × q 2 / 5 %).
+
+### B. TK-955 (continuous CHFT windows — data, claim «correct»)
+
+Claims: «replay checked 0 mismatches», «old pieces equal except 22». Only the true+ / false+ cells apply (no «не работает» claim).
+
+- **B1 sample of the full replay.** 0 mismatches = 5 coin-hours of 2 coins (STBL, EVAA, `sample5`); the 2 318-window check compares with old code that had its own bugs (9 old crossed books). Missing: full replay vs tk930/l2 on ≈ 20 random coin-hours, 10 per year, partial windows included (≈ 20 CPU-min, estimate).
+- **B2 completeness by year.** `exact` = 369 of 2 015 setups; the `start_test955` log shows `snaps 0` on 2026 hours (ARIA 07.04.2026, BSB 18.05.2026), while TK-956's card says 2026 CHFT hours start with a snapshot. If book completeness differs by year, every depth / wall feature shifts by year and A's cross-year models fail for a data reason (false− in A). Missing: per year the share of exact setups and the median count of levels within ±1,5 % at the signal; settle the snapshot question once for both stores.
+- **B3 the 6 open mismatches** (`start_test955`, 09.12 00:49 UTC): HEMI ×2, MORPHO, BSB = the chain-break rule (new clears the book at a break, old TK-930 kept the levels: missing 8 / 24 / 14 / 5 with break = clear, 0 with keep; the new window matches its own rule) → explained, new is the intended rule. ARIA (245 extra levels, same with both starts, no break) open; HOME not run yet. 2 of 2 015 setups → a Weak-points line + a sensitivity line in A without them; not a merge blocker.
+
+### C. TK-956 (eat model on all big walls; outcome model on K0z)
+
+Verdicts it can produce: step 1 «работает» / «не работает (the model does not beat touch + hits)»; step 2 «работает» / «не работает» per use (xe / x2) × scorer; step 3 «работает» / «не работает» per q × use × label (best of 8).
+
+- **C1 false+ step 1 = 2026-only.** Test months 2025-11 … 2026-12 → 2025 = Nov–Dec (2 months) vs 13 months 2026; «ΔAUC > 0 in both years» is a 2-month check on 2025. Missing: months per year in the verdict line; 2025 < 4 months → «2025: мало месяцев», the verdict is 2026-only.
+- **C2 false− step 2, transfer.** The step-1 model learns on K = 3 wall episodes; at our L it scores a forced episode (never ended, L not necessarily a wall). Missing: share of setups with a K ≥ 3 wall at L at the signal; and the step-1 model scored on TK-968's eat frames at L (labels w2 on the TK-950 rule exist there) → AUC at our L vs TK-968 T / N / A and SR — a direct transfer check that does not wait for the setstore.
+- **C3 Σ framing in the filed rule.** Step 2 «работает» = Σ beats base in both years + перехай + stops line; step 3 the same + null. Owner 08.12: Σ / dd are not the key. Missing (beside, the rule is filed): Sharpe, small minuses n · $, and the TK-968 «cost cutter» clause (stops $ and small $ both cut in both years with Σ ≥ base − 5 %).
+- **C4 one engine.** `run_x.sh` = `/data/tk954/bin/alpha` md5 8a9ce172, gate c5n vs tk951 or tk904 (y03–y06); TK-968 = `alpha-m` ccb1b6a0, gate tk951 only. C step 2 and A Q3 both test `xe` / `x2` at an eat fire; on two binaries the two answers cannot be compared. Use `alpha-m` for both or state it in both verdicts.
+- **C5 false− step 3 = the owner's question not asked.** Owner: «да можно учиться на всем плюс снять рычаги которые режут сделки». The prereg trains on K0z (levers off) but applies the skip only on K5N (levers on). If the model and the levers cut the same trades, «не работает on K5N» = redundant, not useless. Missing cell: K0z + model skip (q 10 / 20 %) vs K5N — does the model replace the levers? One `xk` batch on the 22 c0z windows (≈ 4 min engine).
+- **C6 false− step 3, direction and labels.** Only skip / ×0,5. Missing: ×1,5 on the bottom q of P(stop) (post-multiplication) and a small-only label (small vs win) beside P(stop) and P(stop + small).
+- **C7 few stops.** Skip top 10 % of K5N 2025 ≈ 25–30 trades ≈ 3 stops at random; the null p95 decides on 2–5 stops. Missing: fired stops n per year; < 5 → «мало стопов».
+
+### 7-complaints checklist (В-263 / В-264) per line
+
+| complaint | A TK-968 | C TK-956 |
+|---|---|---|
+| 1 search «what works» first | covered (best working first) | covered |
+| 2 Σ $ / story framing | covered (Sharpe + перехай) | gap C3 |
+| 3 stops and small minuses merged | gap A7 (label «loss» = stop + small; lot-2 cut on stops only) | gap C6 |
+| 4 key metrics by month | covered in tables; months not in the rule | gap C3 |
+| 5 fit to 2026 | gap A4 (2025 = H2 flat) | gap C1 |
+| 6 owner idea half-counted / no critic | covered (W ±3 min, whole park, critic planned) | gap C5 («снять рычаги» not tested as a replacement) |
+| 7 too much text | enforce in the result brief (≤ 4 lines + compact table) | same |
+
+B is data: only complaint 5 applies through B2.
+
+### D. The coordinator's plan vs the owner's focus
+
+Plan: A → B merge → C → refill the 2 h 19 min collector gap from CHFT → restore srv CPU priorities → rule cleanup. Owner 09.12: «давай идею пампа полностью сворачивать и возвращаться кпробоям где я просил за 3 минуты до сетапа сам сетап и после 3 минуты».
+
+- A first — matches the owner exactly (W = signal ± 3 min, W+ beside).
+- B merge does not block A (A reads `/data/tk955/win` on srv already): run the verifier in parallel, do not serialise.
+- C is breakouts but not the ±3 min design; its step 2 asks A's Q2 / Q3 entry-timing question a second time (other data store, other features, other binary — C4). Order inside C: step 3 now (cheap, owner ask «снять рычаги»), step 1 fits after `tk968-feat`, step 2 after A's Q2 verdict — if the park does not beat SR at L, step 2's value is the C2 transfer check only.
+- «Restore srv CPU priorities» is a trigger at the end of `tk968-feat` (≈ 03:35 UTC), not step 5 — it is speedup 1.
+- The collector-gap refill costs minutes of CPU at Nice 19; nothing is gained by queueing it after C (1–2 days). Run it now.
+- Missing in the plan: the `tk966-fut` hazard (S4 below) and the result-critic slots for A and C.
+
+## Axis 2 — speed
+
+### Budget now (srv: 8 cores, 62 GB, CPU pressure «some» avg300 72 %)
+
+| unit / step | measured (counters 09.12 00:49–00:53 UTC) | wall left (estimate) |
+|---|---|---|
+| `tk968-feat` (A) | 3 615 CPU-s in 14 min (5 cores cap, workers at ≈ 74 % each); 194 / 2 015 setups at 00:53; ≈ 22 CPU-s per setup (smoke said 13,5) → ≈ 12 CPU-h total | ≈ 3,0 h → ends ≈ 03:35 UTC (07:35 GMT+4); the card's «≈ 1 h» is ×3 low |
+| A after feat | q1 / q2 (LightGBM, 6 threads; q2 untested), cells.py + run.sh + money.py not written; engine batch ≈ 17 windows × 5–16 s | ≈ 1–2 h compute + ≈ 3–4 h executor (fresh context after the 04:40 handoff) + 1 result critic round ≈ 3–4 h → verdict ≈ 09.12 evening GMT+4 |
+| `tk955-start-test` + side `fix2.py` | 1 276 CPU-s in 28 min (0,76 core) + ≈ 1 core | diagnosis of 2 setups |
+| `tk956-ext2` (C step 2 data) | 18 982 CPU-s = 5,3 CPU-h for 160–165 / 558 coin-days; cap 50 %; executor: 177 s per coin-day | ≈ 19 h → ≈ 20:10 UTC 09.12 |
+| `tk956-pipe` (C step 1) | 4 492 CPU-s; old pool spent 4,7 h on 2 % (fixed 00:49); pool ≈ 02:10 UTC; fit + lomo on ≈ 30 M rows at 50 % not measured | fit + lomo: tens of hours at 50 % (estimate, unmeasured) |
+| `tk956-long` (C step 3 data) | 0 / 22 windows, waits for ext2; TK-957 c0z 6–16 s per window | ≈ 4–8 min of engine, ≈ 19 h of waiting |
+| `p42-fwdbot` / `collect-binance` | 0,51 core avg over 37,8 h (quota 200 %, weight 1000) / 0,39 core (weight 1000) | keep priority (weights already 1000) |
+| critic rounds | TK-968 prereg 1 round (7 FIX); TK-965 reached amendment 14 | ≈ 3–4 h per round per line (estimate) |
+| executor context clears | TK-968 1 (09.12 04:40), TK-955 1, TK-956 1 (v1 → v2) | ≈ 0,5–1 h re-read each |
+
+No offload: Sofia = builds / checks only, Deck = thread host (no runs, no downloads); srv is the only compute.
+
+### Speedups ranked by hours saved (all «estimate»)
+
+1. **S1 — TK-956 caps at the end of `tk968-feat` (≈ 15–25 h).** ext2 50 % → 300 %: 19 h → ≈ 3–4 h (≈ 115 CPU-s per coin-day, CPU-bound: 46 s per job at 250 % earlier); pipe 50 % → 200 %: fit + lomo ×4. Keep 2 cores for A's q1 / q2 and the bot / collector (weights 1000 already).
+2. **S2 — TK-956 step 3 now, decoupled from ext2 (step-3 verdict ≈ 19 h earlier, ≈ 0 CPU).** Step 3 needs only `tk956-long` (≈ 4–8 min engine, the engine lock is idle) → `outcome_rows` → `outcome.py` (small LightGBM). The chain waits for ext2 only by its order in `pipeline.sh`. After the critic's code gate (v2 card item 4), not before. Add the C5 cell in the same batch.
+3. **S3 — TK-956 step 1 sample-first fit (≈ 5–20 h).** Measure one fit month first; train on 1 / 4 of the pooled negatives (weight × 4; min_data_in_leaf 2 000 on ≈ 30 M rows saturates far earlier) and drop lomo (secondary, «not time-causal») → −60–80 % of fit + lomo. An amendment before any model read (allowed: no result read yet).
+4. **S4 — keep the 2025 days until the batches that need them have run (avoids ≈ 3–6 h void batch + re-plan; protects 4–5 months of data).** `tk966-fut` deletes days < 28.06.2025 as soon as tk956-long / ext / ext2 end (≈ 20:10 UTC); TK-956 `run_x.sh` runs y03–y06 (gate `/data/tk904/run/hist`), and y07's warm-up starts 11.06.2025 (`P42_WT0`) — TK-968's y07 too (its card: «re-run the gate first»). Make `del-fut.sh` also wait for the TK-956 `run_x` / TK-968 engine batches, or run those first.
+5. **S5 — result briefs carry the missing checks above (≈ 6–8 h).** One result critic round instead of two on A and C: ≈ 3–4 h each.
+6. **S6 — merge TK-955 with ARIA / HOME open (≈ 2–3 h executor + ≈ 0,3 h on feat).** 4 of 6 are explained (B3); stopping the diagnosis frees ≈ 0,8–1,7 cores while `tk968-feat` runs (feat at 4,45 of its 5-core cap).
+7. **S7 — numba the park only if A's features are recomputed (≈ 2,5 h per re-run).** 12 CPU-h → ≈ 1 CPU-h (TK-956 walls got × 30–40). Do not touch the running pass.
+8. **S8 — collector gap now (0 h on the critical path; frees a queue slot).** Minutes of CPU at Nice 19.
+
+Wall to verdicts at current caps vs after S1–S5 (estimate): A ≈ 12–16 h → ≈ 9–11 h; C step 3 ≈ 30 h+ → ≈ 6–8 h; C steps 1–2 ≈ 2–3 days → ≈ 1 day.
