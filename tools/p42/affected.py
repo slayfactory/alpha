@@ -14,7 +14,8 @@ Decision (per year): affected Δ vs the null p50 / p95 (400 same-count draws str
 short draw or fewer than 400 draws → «нулевая неполная», never «работает» / «кандидат»), day-block (7 d)
 bootstrap 95 % CI of the affected Δ, months with ≥ 3 affected setups (share with Δ ≥ 0; fewer than 2 such months → the month check fails),
 drop-best-month / drop-best-coin, full-line guards
-(перехай ≤ base × 1,25; max stops in a row ≤ base + 1). Verdict (`verdict`): «работает» / «кандидат» / «мало сделок» / «нулевая неполная» / «не работает».
+(перехай ≤ base × 1,25; max stops in a row ≤ base + 1). Verdict (`verdict`): «работает» / «кандидат» / «мало сделок» / «нулевая неполная» / «не работает»; «работает» and «кандидат» also need the affected
+Δ > 0 in BOTH years (Fable re-review 09.12 D2: the null is negative when the base earns, so «> null» alone can pass a loss).
 Side lines (no decision): full-line Sharpe, Σ $, money at equal risk (max dd $ = base; daily SD = base) with 100 % reinvest.
 """
 import collections
@@ -281,7 +282,7 @@ def year_pass(r):
     return dict(p95=r["delta"] > r["p95"], p50=r["delta"] > r["p50"], ci=r["ci"][0] > 0,
                 months=r["n_months"] >= MONTHS_MIN_N and r["month_share"] >= 0.5, drop=r["drop_month"] > 0 and r["drop_coin"] > 0,
                 guards=r["guard_gap"] and r["guard_ss"], few=r["n"] < MIN_AFFECTED,
-                null_ok=r["null_short"] == 0 and r["null_n"] >= NULL_DRAWS)
+                null_ok=r["null_short"] == 0 and r["null_n"] >= NULL_DRAWS, pos=r["delta"] > 0)
 
 
 def verdict(r25, r26):
@@ -291,6 +292,8 @@ def verdict(r25, r26):
         return "мало сделок"
     if not (a["null_ok"] and b["null_ok"]):
         return "нулевая неполная"
+    if not (a["pos"] and b["pos"]):
+        return "не работает"  # Fable re-review D2: the null of a skip / exit is negative when the base earns — beating it while losing money is no pass
     if a["p95"] and b["p95"] and (a["ci"] or b["ci"]) and all(x["months"] and x["drop"] and x["guards"] for x in (a, b)):
         return "работает"
     if (a["p95"] and b["p50"]) or (b["p95"] and a["p50"]):
