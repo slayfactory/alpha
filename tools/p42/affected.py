@@ -8,7 +8,7 @@ Affected = every setup whose engine outcome differs between the action run and t
   slots; affected Δ = Σ (action − base) over them = the full-line Δ $ (by construction; `check_identity`).
 A setup is placed in a year / month by its base trade's entry day, else the action trade's (the same rule for the null).
 
-Decision (per year): affected Δ vs the null p50 / p95 (400 same-count month-stratified draws, through the engine where slots change), day-block (7 d)
+Decision (per year): affected Δ vs the null p50 / p95 (400 same-count draws stratified by month — and by base state traded / no-fill for entry actions, through the engine where slots change), day-block (7 d)
 bootstrap 95 % CI of the affected Δ, months with ≥ 3 affected setups (share with Δ ≥ 0), drop-best-month / drop-best-coin, full-line guards
 (перехай ≤ base × 1,25; max stops in a row ≤ base + 1). Verdict (`verdict`): «работает» / «кандидат» / «мало сделок» / «не работает».
 Side lines (no decision): full-line Sharpe, Σ $, money at equal risk (max dd $ = base; daily SD = base) with 100 % reinvest.
@@ -139,12 +139,23 @@ def boot_ci(d, rng, block=7, draws=2000):
     return float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))
 
 
-def stratified_draw(rng, pool_by_month, count_by_month, eligible=None, tries=50):
-    """same count per month: draws without replacement from pool_by_month[mo]; eligible(item) -> payload or None (e.g. a random delay that keeps
-    the trade open); returns ({item: payload}, short) — short = months where the eligible pool was smaller than the count."""
+def strata(setups, base, by_state=False):
+    """the null's strata: setups = {key: signal day 'YYYY-MM-DD'} (every setup the action may touch, incl. no-fills / held touches);
+    stratum = month, or (month, 'traded' | 'nofill') with by_state — the base state of the setup (entry actions, Deck critic 09.12)."""
+    out = collections.defaultdict(list)
+    for k, d in setups.items():
+        mo = base[k]["mo"] if k in base else d[:7]
+        out[(mo, "traded" if k in base else "nofill") if by_state else mo].append(k)
+    return dict(out)
+
+
+def stratified_draw(rng, pool_by_stratum, count_by_stratum, eligible=None, tries=50):
+    """same count per stratum (month, or month × base state — `strata`): draws without replacement from pool_by_stratum[s]; eligible(item) ->
+    payload or None (e.g. a random delay that keeps the trade open); returns ({item: payload}, short) — short = strata where the eligible pool was
+    smaller than the count."""
     out, short = {}, []
-    for mo, n in count_by_month.items():
-        pool = list(pool_by_month.get(mo, []))
+    for mo, n in count_by_stratum.items():
+        pool = list(pool_by_stratum.get(mo, []))
         got = 0
         order = rng.permutation(len(pool)) if pool else []
         for i in order:

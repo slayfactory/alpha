@@ -62,6 +62,15 @@ def main():
     got, short = A.stratified_draw(rng, pool, {"2025-01": 3, "2025-02": 12}, eligible=lambda it: it if it % 2 == 0 else None)
     assert sum(1 for x in got if x < 10) == 3 and all(x % 2 == 0 for x in got), got
     assert short == [("2025-02", 12, 5)], short
+    # strata by month × base state: a no-fill setup (no base trade) goes to its own stratum; counts kept per stratum
+    setups = {k: r["day"] for k, r in base.items() if r["mo"] in ("2025-01", "2025-02")}
+    nf = [(f"NF{i}", A.ms("2025-01-15") + i) for i in range(4)]
+    setups.update({k: "2025-01-15" for k in nf})
+    st = A.strata(setups, base, by_state=True)
+    assert len(st[("2025-01", "traded")]) == 10 and len(st[("2025-01", "nofill")]) == 4 and len(st[("2025-02", "traded")]) == 10, st.keys()
+    assert set(A.strata(setups, base)) == {"2025-01", "2025-02"}
+    got, short = A.stratified_draw(rng, st, {("2025-01", "nofill"): 2, ("2025-01", "traded"): 3})
+    assert sum(1 for k in got if k in nf) == 2 and sum(1 for k in got if k in base) == 3 and not short
     # bootstrap CI covers the point sum on a constant series and is ordered
     lo, hi = A.boot_ci(np.ones(70), rng)
     assert lo == hi == 70.0
