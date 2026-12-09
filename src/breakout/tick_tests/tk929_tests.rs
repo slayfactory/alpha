@@ -74,6 +74,7 @@ fn lc(lot2: bool) -> LevelCtx {
         rm_tk: 0,
         lot2,
         xd_ms: None,
+        xbe_ms: None,
     }
 }
 

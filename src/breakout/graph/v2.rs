@@ -633,6 +633,7 @@ pub const KINDS: &[Kind] = &[
             ("xx", Int, Some("0")),
             ("xk", Int, Some("0")),
             ("x2c", Int, Some("0")),
+            ("xbe", Int, Some("0")),
         ],
     ),
     k(

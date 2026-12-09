@@ -122,6 +122,7 @@ fn short_ps(ticks: Vec<(i64, f64, bool)>, ps: i64) -> TickOut {
         rm_tk: 0,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
     };
     sim_fill(
         &mut stream(ticks),

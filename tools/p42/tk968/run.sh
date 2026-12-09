@@ -14,10 +14,10 @@ say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
 fail() { say "FAIL $*"; exit 1; }
 idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" > /dev/null; do sleep 5; done; }
 [ -x "$BIN" ] || fail "no binary $BIN"
-[ "$(md5sum < "$BIN" | cut -c1-8)" = ccb1b6a0 ] || fail "binary md5 is not ccb1b6a0"
+[ "$(md5sum < "$BIN" | cut -c1-8)" = "${TK968_MD5:-ccb1b6a0}" ] || fail "binary md5 is not ${TK968_MD5:-ccb1b6a0}"
 [ -s "$P42_XE" ] || fail "no $P42_XE"
 exec 9>>/data/p42-engine.lock
-flock -w 3600 9 || fail "lock busy > 60 min"
+flock -w "${TK968_LOCKWAIT:-3600}" 9 || fail "lock busy > ${TK968_LOCKWAIT:-3600} s"
 eng() {  # <window> <ticks> <symbols file> <out>
   local w=$1; idle; rm -rf "$4"; local s=$(date +%s)
   P42_T0=${P42_WT0[$w]} P42_SIDES=short $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$CELLS" --out "$4" --symbols "$(cat "$3")" \
@@ -27,13 +27,15 @@ eng() {  # <window> <ticks> <symbols file> <out>
 gate() { cmp -s "$1/c5n/short-trades.csv" "$2/c5n/short-trades.csv" || fail "gate $1 c5n differs from $2"; }
 LAST=${TK968_LAST:-vx2189}
 SET=${TK968_SET:-all}  # 25 | 26 | all: the windows to run
+W25=${TK968_W25:-"y08 y09 y10 y11 y12"}  # P-3 smoke: TK968_W25 / TK968_W26 / TK968_FWD=0 narrow the windows (the gate is per window as before)
+W26=${TK968_W26:-$P42_WINS}
 mkdir -p $ROOT/y25 $ROOT/y26
-[ "$SET" = 26 ] || for w in y08 y09 y10 y11 y12; do
+[ "$SET" = 26 ] || for w in $W25; do
   O=$ROOT/y25/$w; [ -s "$O/$LAST/short-trades.csv" ] || eng $w $P42_TICKS25 ${P42_SYMS[$w]} "$O"; gate "$O" /data/tk951/y25/$w
 done
-[ "$SET" = 25 ] || for w in $P42_WINS; do
+[ "$SET" = 25 ] || for w in $W26; do
   O=$ROOT/y26/$w; [ -s "$O/$LAST/short-trades.csv" ] || eng $w $P42_TICKS ${P42_SYMS[$w]} "$O"; gate "$O" /data/tk951/y26/$w
 done
-[ "$SET" = 25 ] || { O=$ROOT/y26/fwd; [ -s "$O/$LAST/short-trades.csv" ] || eng fwd $P42_TICKS "$(p42_fwd_syms)" "$O"; gate "$O" /data/tk951/y26/fwd; }
+[ "$SET" = 25 ] || [ "${TK968_FWD:-1}" = 0 ] || { O=$ROOT/y26/fwd; [ -s "$O/$LAST/short-trades.csv" ] || eng fwd $P42_TICKS "$(p42_fwd_syms)" "$O"; gate "$O" /data/tk951/y26/fwd; }
 exec 9>&-
 say "done; gates passed"

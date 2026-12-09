@@ -1881,6 +1881,7 @@ fn run_lc(
         rm_tk: 0,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
         l2s_ms: None,
     };
     sim_fill(
@@ -4204,6 +4205,7 @@ fn run_rng(
         rm_tk: 0,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
         l2s_ms: None,
     };
     sim_fill(
@@ -6847,6 +6849,8 @@ mod tk951_tests;
 mod tk954_tests;
 // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`)
 mod tk953_tests;
+// TK-968: the stop to the entry price at an external moment (`xbe`)
+mod tk968_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 
