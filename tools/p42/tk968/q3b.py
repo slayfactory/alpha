@@ -327,6 +327,9 @@ def picks(eng):
     G = {}
     nt = nontraded(base)  # amendment 12 T1: the entry family's fired setups include rows on non-traded setups
     for f in FAM:
+        if not fam_model[f]:  # R2 (critic b9675a5f1): a family with no cells in this engine root lives in the other batch (A = eng2, B = eng2b)
+            print(f"{f}: no cells in {eng} — the other batch's root, not picked here")
+            continue
         for ya, yb in (("2025", "2026"), ("2026", "2025")):
             fb = fam_base(f, base, k1)
             sc = {v: excess(f, v, fb, D[v], rows, V, ya, cj, eng, G, nt) for v in fam_model[f]}
@@ -693,6 +696,9 @@ def read(eng, outr):
                 f"{nc(s['removed']['win'])} / {nc(s['added']['win'])} | {sum(1 for m in r['months'].values() if m[0] >= 3 and m[1] >= 0)} of {r['n_months']} | "
                 f"{f0(r['drop_month'])} / {f0(r['drop_coin'])} | {r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
     for f in FAM:
+        if (f, "2025") not in R:  # R2: the family is in the other batch's engine root
+            W.append(f"| {f} | — | not in this engine root (R2 batches: A = eng2, B = eng2b) | | | | | | | | | |")
+            continue
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
         if skip_fam[f] and v != "мало сделок":
