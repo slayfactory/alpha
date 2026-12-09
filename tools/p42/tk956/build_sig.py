@@ -9,7 +9,7 @@ Unscored candidates (no store / no frame / no model) are never flagged.
 Null per line: chain-pattern permutation as n5 — chain = window + sym + level of the cand5 run (cands.csv), candidates in signal order;
 stratum = (entry month of the chain's first candidate, chain length[, the chain's scored mask when > 5 % of the candidates are unscored —
 critic review 13]); per draw the line's per-chain flag patterns are permuted among the
-stratum's chains; 400 draws, rng 1288; cells n<line>_<d>, xk = 71000 + 1000·i + d (i = line index 0 … 7).
+stratum's chains; 400 draws, rng 1288; cells n<line>_<d>, xk = 11000 + 1000·i + d (i = line index 0 … 7; was 71000 + …, above the engine xk limit 65535 — fixed 09.12).
 Base / gate cell c5n first (run_x.sh: byte-equal to /data/tk951).
 Amendment (Fable 3rd pass T2 / critic review 17): with <model dir> the wf θ(m) is the quantile of MODEL m's scores on the earlier months'
 candidate frames (<sigscores dir>/sigX.npz) — one score scale per month, not pooled scores of other monthly models; the rule θ is unchanged.
@@ -17,7 +17,7 @@ Rule lines xk731 … 742 (and their nulls) are dropped when the tie share of s_r
 Amendment 12 (Fable 3rd pass part 2 U3 / U6): null strata with < 4 chains merge to (quarter, length[, mask]), then (year, length[, mask]);
 counts.json: share of FLAGGED candidates in one-chain strata per line × year (> 15 % → «null pulled to the action»). Flat θ on the pooled
 share per year (Σ flagged / Σ scored); a wf line degenerate by it gets a fallback rank line xk8xx (the same q by rank of s_wf inside the
-month among the scored candidates, «ranking only, θ not causal») with its own null (same strata, xk = 71000 + 1000·i + d, i = 8 … 11).
+month among the scored candidates, «ranking only, θ not causal») with its own null (same strata, xk = 11000 + 1000·i + d, i = 8 … 11).
 
   python3 build_sig.py <sig/cands.csv> <sigscores.csv> <out dir> [draws=400] [model dir]   → <out>/cells.txt, xe.csv, counts.json, flags.csv
 """
@@ -36,6 +36,7 @@ from build_x import C5N  # noqa: E402
 
 MIN_PRIOR = 30
 RNG = 1288
+NULL_XK = 11000  # null cells xk = NULL_XK + 1000·i + d ≤ 22 999 (engine key xk: 1 … 65535; 71000 failed run_x y08 on 09.12)
 LINES = (("xk711", "s_wf", "low", 0.20), ("xk712", "s_wf", "low", 0.30), ("xk721", "s_wf", "high", 0.20), ("xk722", "s_wf", "high", 0.30),
          ("xk731", "s_rule", "low", 0.20), ("xk732", "s_rule", "low", 0.30), ("xk741", "s_rule", "high", 0.20), ("xk742", "s_rule", "high", 0.30))
 
@@ -167,7 +168,7 @@ def main(cands, scores, out, draws=400, mdir=None):
     for i, nm in null_lines:
         pat = {c: tuple(k in flags[nm] for k in ks) for c, ks in chains.items()}
         for d in range(draws):
-            xk = 71000 + 1000 * i + d
+            xk = NULL_XK + 1000 * i + d
             cells.append((f"n{nm[2:]}_{d:03d}", f"{C5N} xk={xk}"))
             sel = []
             for s in sorted(strat):
@@ -207,7 +208,7 @@ def main(cands, scores, out, draws=400, mdir=None):
         stm[mo[k]][S[k]["status"] if k in S else "missing"] += 1
     null_unscored = 0  # null flags on unscored positions, summed over all draws (0 when the mask is in the stratum key)
     for r in rows:
-        if r[0] >= 71000 and (r[1], r[2]) not in scored:
+        if r[0] >= NULL_XK and (r[1], r[2]) not in scored:
             null_unscored += 1
     info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), status_month={m: dict(v) for m, v in sorted(stm.items())},
                 unscored_share=unscored_share, strata_by_scored_mask=by_mask, null_flags_on_unscored=null_unscored,
