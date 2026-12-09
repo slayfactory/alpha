@@ -341,3 +341,24 @@ Checked: 8 lines (wf / rule × low / high × q 20 / 30); θ(m) over the scorer's
 2. **Read time — ties / flat θ (PS-1288 §6).** `v <= θ` / `v >= θ` with tied scores can flag far more than q. This is near-certain for the rule: at ≈ 28 bps from L almost no candidate is within k ≤ 3 ticks, so `rule_score` is the floor for nearly all, and both rule tails flag ≈ everything. Per line × month, report the realised flagged share vs q. If a line's realised share is off by > 10 pp in a year, that line is «θ в плоской зоне — вырождена», no verdict (a false− risk, not a result). The rule lines are beside anyway, but say it in the verdict. The same check covers wf.
 
 Critic thread state (handoff): review 13 = PASS on build_sig.py with 2 conditions; next = the step-2 reader (gap-clean, flat-θ, frame age) before any read; the P-1 result pending.
+
+## Review 14 — TK-956 P-1 un-skip result (findings § «P-1 un-skip» @ b9de4ccf1; `/data/tk956/p1/p1read.md`; chron L-851), 09.12.2026
+
+**Verdict: PASS on «не работает» (true−); 1 correction entry for L-851 (wording, no number changes).**
+
+Checked in p1read.md: lev == c5n (0 / 0 unmatched both years); n check within 1 % (e.g. u30 2026 458 vs null p50 458); identity ok; 0 outside; 2025 Δ −179 / −259 / −143 < 0 → «не работает» by `affected.verdict` (Δ > 0 needed in both years).
+
+Attack on false−:
+- **2025 is the cold start** (θ over 1–3 earlier months; PS-1278 §5, review 8 condition 2), so a 2025 fail is «не ясно, мало обучения», not a negative. The verdict must not rest on 2025.
+- **2026 alone still fails.** q10 +98 > p95 +93, but only 19 affected = «мало сделок». q20 +76 < p95 +84 and q30 +109 < p95 +145 (both > p50, so not even a one-year pass). Month share 0,60 / 0,70; drop best coin q20 −8. So «не работает» holds on 2026 alone → **true−**.
+- What it does show: the excess is > 0 in 4 of 6 cells (2026 +99 / +144 / +184; 2025 q30 +124). The model ranks the rejected candidates better than a random rescue, but the rescued trades bring stops (2026 q30: +11 stops · −348 $, +52 small · −131 $ vs +66 wins · +588 $), so the money stays inside the null. This is consistent with C5: the model learns the levers' direction, not more than the levers.
+- Key metrics 2026 (full line vs K5N): q10 Sharpe 3,93 vs 3,77, перехай 35 vs 39 d, stops 20 · −765 vs 18 · −701 — a small, within-null shift on 19 setups. Not a candidate.
+
+Correction entry for L-851 (a new chron entry):
+- (a) The 2025 row is «не ясно, мало обучения (cold start)».
+- (b) The verdict stands on 2026 alone: no line > p95 with ≥ 20 affected.
+- (c) Excess > 0 in 4 of 6 cells: better-than-random ranking, no money above chance.
+- (d) Not tested: θ over L only (more rescues of the low tail), ×0,5 size on the rescued trades, P(stop) un-skip.
+- Process: L-851 was filed before the critic's read review. That is a deviation — next time file after the PASS.
+
+Critic thread state (handoff): review 14 = P-1 «не работает» PASS + the L-851 correction; next = the step-2 reader (gap-clean, flat-θ share, frame age) before any step-2 read.
