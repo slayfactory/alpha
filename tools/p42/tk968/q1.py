@@ -193,7 +193,7 @@ def models(F, T, M, W):
                 for yy in ("2025", "2026"):
                     m = have & (yr == yy) & np.isfinite(p)
                     a = L.auc(y[m], p[m])
-                    lo, hi = L.Boot(y[m], p[m], np.arange(m.sum())).ci() if st in MAIN_SETS else (np.nan, np.nan)
+                    lo, hi = L.Boot(y[m], p[m], np.arange(m.sum())).ci()  # every set (PS amendment 2 item 6)
                     cell.append(f"{L.f3(a)} [{L.f3(lo)}; {L.f3(hi)}]")
                 pooled = ""
                 if st in ("N", "A") and mom == "sig":
@@ -303,6 +303,11 @@ def main(d, outd):
          " · ".join(f"{y} " + " / ".join(f"{k} {v}" for k, v in sorted(collections.Counter(F.S[j]['out'] for j in T if F.S[j]['yr'] == y).items()))
                     for y in ("2025", "2026")) + "\n"]
     M = moments(F, T)
+    if os.environ.get("TK968_Q1C_ONLY"):  # re-run of Q1c alone (CIs for every set) -> q1c.md
+        models(F, T, M, W)
+        open(f"{outd}/q1c.md", "w").write("\n".join(W) + "\n")
+        print("q1c done", flush=True)
+        return
     single(F, T, M, W)
     shapes_table(F, W)
     res, scores = models(F, T, M, W)
