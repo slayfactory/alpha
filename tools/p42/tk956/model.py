@@ -3,8 +3,8 @@
 section of P-42 (TK-956 step 1).
 
   python3 model.py pool <walls dir> <out dir> [workers=6] [jobs.csv]   the training / test pool: every positive frame + 1 of NEG negatives
-  python3 model.py fit <out dir> [threads=6]                  family selection (train-only) + monthly walk-forward + metrics
-  python3 model.py lomo <out dir> [threads=6]                 step 2 secondary: leave-one-month-out w2 models + θ
+  python3 model.py fit <out dir> [threads=6]                  monthly walk-forward + metrics (all 6 families; amendment 09.12)
+  python3 model.py lomo <out dir>                             no-op (lomo dropped by the amendment of 09.12; writes lomo.json = {})
 
 Pool: per frame the labels
   w2   t_eat10 in (τ, τ + 2 s]  (the main label)          frames with τ ≥ t_eat10 are not in the w2 / pt2 population
@@ -32,10 +32,9 @@ FAMS = list(dict.fromkeys(FAMILY[f] for f in FEATS))
 PARAMS = dict(objective="binary", num_leaves=15, max_depth=4, min_data_in_leaf=2000, learning_rate=0.05, feature_fraction=0.8,
               bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, seed=1, verbose=-1)
 NTREES = 300
-SEL_TRAIN = ("2025-08-01", "2025-10-01")  # family selection: train [08, 09], validate 10 (all before the first test month)
-SEL_VAL = ("2025-10-01", "2025-11-01")
-SEL_MIN = 0.002
-TEST_MONTHS = [f"2025-{m:02d}" for m in (11, 12)] + [f"2026-{m:02d}" for m in range(1, 13)]
+# amendment 09.12 (critic C1): the sample starts 2025-08-01 → test months 2025-09 … 2026-12 (2025 = Sep–Dec, 4 months); the family
+# selection split (train Aug–Sep, validate Oct) would overlap these test months → dropped, all 6 families kept; lomo dropped (S3).
+TEST_MONTHS = [f"2025-{m:02d}" for m in (9, 10, 11, 12)] + [f"2026-{m:02d}" for m in range(1, 13)]
 EMBARGO_D = 1
 Q_TOP = 0.02
 RULE_K = (1, 2, 3)
@@ -189,25 +188,8 @@ def fit(out, threads=6):
     X, lab, wt, day = z["X"], z["lab"], z["wt"], z["day"]
     res = dict(params=PARAMS, ntrees=NTREES, neg=NEG)
     rng = np.random.default_rng(956)
-    # 1) family selection on the train-only split (label w2)
-    yl = lab[:, 0]
-    tr = (day >= dnum(SEL_TRAIN[0])) & (day < dnum(SEL_TRAIN[1])) & (yl >= 0)
-    va = (day >= dnum(SEL_VAL[0])) & (day < dnum(SEL_VAL[1])) & (yl >= 0)
-    allc = list(range(len(FEATS)))
-    m = train(X[tr], yl[tr], wt[tr], allc, threads)
-    Xv = X[va][:, allc]
-    base = wauc(m.predict(Xv), yl[va], wt[va])
-    sel = {"auc_all": base, "n_train_pos": int((yl[tr] == 1).sum()), "n_val_pos": int((yl[va] == 1).sum()), "drop": {}}
-    for f in FAMS:
-        idx = [i for i, c in enumerate(FEATS) if FAMILY[c] == f]
-        Xp = Xv.copy()
-        perm = rng.permutation(len(Xp))
-        Xp[:, idx] = Xp[perm][:, idx]
-        sel["drop"][f] = base - wauc(m.predict(Xp), yl[va], wt[va])
-    keep = [f for f in FAMS if f == "tk950" or sel["drop"][f] >= SEL_MIN]
-    sel["keep"] = keep
-    res["selection"] = sel
-    print("selection", json.dumps(sel), flush=True)
+    res["selection"] = dict(keep=FAMS, note="amendment 09.12: no selection, all families")
+    keep = FAMS
     cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in keep]
     cols950 = [i for i, c in enumerate(FEATS) if FAMILY[c] == "tk950"]
     # 2) walk-forward by month
@@ -265,23 +247,9 @@ def fit(out, threads=6):
 
 
 def lomo(out, threads=6):
-    """step 2 secondary: leave-one-month-out w2 models (train = pool days outside [month − 1 d, month end + 1 d]); not time-causal."""
-    z = np.load(f"{out}/pool.npz")
-    X, lab, wt, day = z["X"], z["lab"], z["wt"], z["day"]
-    keep = json.load(open(f"{out}/fit.json"))["selection"]["keep"]
-    cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in keep]
-    y = lab[:, 0]
-    res = {}
-    for mo in [f"2025-{m:02d}" for m in (8, 9, 10, 11, 12)] + [f"2026-{m:02d}" for m in range(1, 12)]:
-        a = dnum(mo + "-01")
-        b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
-        trm = ((day < a - EMBARGO_D) | (day >= b + EMBARGO_D)) & (y >= 0)
-        mm = train(X[trm], y[trm], wt[trm], cols, threads)
-        th = wquant(mm.predict(X[trm][:, cols]), wt[trm], 1 - Q_TOP)
-        mm.save_model(f"{out}/model-lomo-w2-{mo}.txt")
-        res[mo] = dict(th=th, n=int(trm.sum()))
-        print(mo, res[mo], flush=True)
-    json.dump(res, open(f"{out}/lomo.json", "w"), indent=1)
+    """dropped by the amendment of 09.12 (critic S3: secondary, not time-causal); kept as a no-op so a running chain passes."""
+    json.dump({}, open(f"{out}/lomo.json", "w"))
+    print("lomo dropped (amendment 09.12)", flush=True)
 
 
 if __name__ == "__main__":

@@ -34,3 +34,8 @@ Filed before any model reading and before any engine batch of TK-956 (08.12.2026
 ## Reporting
 
 Search mode: the best working variant first. Each verdict as a 4-cell line (true+ / false+ / true− / false−) with its checks: 2026-only? by construction? best of how many? few trades? Months per year; trade lists for the money lines (microscope, not averages); stops n·$ and small minuses n·$ separately.
+
+## Amendments
+
+- PS-1242 (08.12): step 1 sample = jobs 1 … 3 000 of `jobs.csv`.
+- **PS-1269 (09.12, before any model read / engine batch):** В-266 — all windows from 28.06.2025 (2025 = y08 … y12; y03 … y07 out); new cell C5 «K0z + model skip vs K5N» (does the model replace the levers; 8 more looks, step 3 best-of-16); step 1 test months 2025-09 … 2026-12 (2025 = Sep–Dec), family selection dropped; lomo dropped (step 2 looks 8 → 4); step 3 decoupled from tk956-ext2 (`s3.sh`); negative subsampling rejected.

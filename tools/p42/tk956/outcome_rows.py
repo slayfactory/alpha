@@ -6,7 +6,7 @@
 Builds a table only: no model, no P&L comparison.
 
 Trades (as tools/p42/tk906/causes.py join()): ent = T0 ms of the window + entry_ms, owned entry days lo..hi (UTC), pnl = engine net × 5 (500 $ margin, lev 5), simple P&L.
-  c0z  /data/tk957/run/<w>/c0z      windows m01..m06 wa wb wc n1 (2026) and y01..y12 (2025); short only
+  c0z  /data/tk957/run/<w>/c0z      windows m01..m06 wa wb wc n1 (2026) and y08..y12 (2025; В-266); short only
   c5n  2026 /data/tk903/gate/hist/<w>/c5n, 2025 /data/tk904/run/hist/<w>/c5n      (the K5N base of the prereg; NOTE: for m01 m03 m04 m05 TK-947 / TK-957 rebuilt the universe,
        their own c5n differs from this one — see the log line «c5n of the rebuilt windows»)
 label: stop if kind == stop; minus if not stop and pnl <= 0; win if pnl > 0.
@@ -45,7 +45,7 @@ import ftab_ctx as F881  # noqa: E402  (TK-881: m3)
 import tape as TP  # noqa: E402  (TK-864: tick store reader)
 
 DAY, HOUR = 86_400_000, 3_600_000
-WINS = [(w, t0, lo, hi) for w, t0, lo, hi in K.W25 + K.W26 if w != "fwd"]
+WINS = [(w, t0, lo, hi) for w, t0, lo, hi in K.W25 + K.W26 if w != "fwd" and t0 >= "2025-06-28"]  # В-266 (amendment 09.12): y01–y07 out
 YEAR = {w: "2025" for w, *_ in K.W25}
 YEAR.update({w: "2026" for w, *_ in K.W26})
 REBUILT = ["m01", "m02", "m03", "m04", "m05", "m06"]  # TK-947: new universe, /data/tk947/w/<w>/{cache,aggtrades}, ticks /data/tk947/w/ticks
@@ -377,5 +377,9 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--only", default="", help="comma-separated windows (test run)")
     ap.add_argument("--no-check", action="store_true")
+    ap.add_argument("--no-long", action="store_true", help="allow building without the finished long mirror run")
     a = ap.parse_args()
+    # amendment 09.12: the step-3 rows need the long mirror; refuse while /data/tk956/long has not finished (guards the old tk956-pipe tail)
+    if not a.no_long and not (os.path.exists("/data/tk956/long/run.log") and "run done" in open("/data/tk956/long/run.log").read()):
+        sys.exit("long mirror not finished (/data/tk956/long/run.log has no «run done»)")
     main(a.out, a.only.split(",") if a.only else None, check=not a.no_check)
