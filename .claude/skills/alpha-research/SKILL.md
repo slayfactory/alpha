@@ -27,7 +27,7 @@ the scripts in `scripts/`. The ManifoldBT engine advertising, the request for a 
 | journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md; `JOURNAL.md` is a stub) |
 | report with a verdict | `docs/findings/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` |
 | registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / the site http://5.231.25.224:8091/chron/ (`EXPERIMENTS.md` is a stub) |
-| idea bank | `docs/plan/HYPOTHESES.md` (an idea ≠ a protocol) |
+| idea bank | the hypothesis bank in the Chronicle DB (TK-970): `python tools/chron.py hyp list / add / set`, http://5.231.25.224:8091/chron/h/ (an idea ≠ a protocol; `docs/plan/HYPOTHESES.md` is a stub) |
 
 ## The data contract — the main rule
 

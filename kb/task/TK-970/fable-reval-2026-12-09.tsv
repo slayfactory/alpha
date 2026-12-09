@@ -1,0 +1,74 @@
+id	fable_reval	status	verdict	next_step
+H-230	Fable 09.12 (TK-968 part 2, 3a3bdab04) A1: true− (both years, both cost lines, 90 delays; measured) → true−; next: none			
+H-231	Fable 09.12 (TK-968 part 2, 3a3bdab04) A1: true− (both years, both cost lines, 90 delays; measured) → true−; next: none			
+H-209	Fable 09.12 (TK-968 part 2, 3a3bdab04) A2 tighter stop 2,0 / 1,5 %, 100 / 150 bps after a fire: true− (every hit is a stop) → true−; next: none			
+H-228	Fable 09.12 (TK-968 part 2, 3a3bdab04) A3: blind — the key acts after take 1, 0 of 39 stop lots took first; breakeven after +X bps before take 1 never tested → не проверено; next: one static path table of the 576 trades, both years			
+H-223	Fable 09.12 (TK-968 part 2, 3a3bdab04) A4: true− on 2026 only, old data; 2025 is the stop year, never read there → не ясно: старые данные; next: one engine batch (3 best structure stops + NATR stop) on the current base, Aug–Dec 2025 + 2026, read by В-267			
+H-224	Fable 09.12 (TK-968 part 2, 3a3bdab04) A4: true− on 2026 only, old data; 2025 is the stop year, never read there → не ясно: старые данные; next: one engine batch (3 best structure stops + NATR stop) on the current base, Aug–Dec 2025 + 2026, read by В-267			
+H-225	Fable 09.12 (TK-968 part 2, 3a3bdab04) A4: true− on 2026 only, old data; 2025 is the stop year, never read there → не ясно: старые данные; next: one engine batch (3 best structure stops + NATR stop) on the current base, Aug–Dec 2025 + 2026, read by В-267			
+H-226	Fable 09.12 (TK-968 part 2, 3a3bdab04) A4: true− on 2026 only, old data; 2025 is the stop year, never read there → не ясно: старые данные; next: one engine batch (3 best structure stops + NATR stop) on the current base, Aug–Dec 2025 + 2026, read by В-267			
+H-307	Fable 09.12 (TK-968 part 2, 3a3bdab04) A5 pause / stop list after a stop: true− (3 bases, 2 years; next trade a stop 0 of 64, 1 of 37) → true−; next: none			
+H-260	Fable 09.12 (TK-968 part 2, 3a3bdab04) A6: «мало данных» — 2025 cuts 10 of 62 stops with 8 % of trades, 2026 almost no young coins (power 0–0,25) → не ясно: 2026 слепо; next: none now (needs young coins)			
+H-258	Fable 09.12 (TK-968 part 2, 3a3bdab04) A7 short list by past Σ: true−; other lists untested → true− / не проверено; next: В-267 re-read of the 3 best TK-944 lists | B15 coin character, steady volatility → ×1,5: open → не ясно; next: lever re-read for the ×1,5 one			
+H-244	Fable 09.12 (TK-968 part 2, 3a3bdab04) A8 quiet-coin skip: fails 2025 (−341 $) → true−; next: none			
+H-248	Fable 09.12 (TK-968 part 2, 3a3bdab04) A8 quiet-coin skip: fails 2025 (−341 $) → true−; next: none			
+H-243	Fable 09.12 (TK-968 part 2, 3a3bdab04) A9 burst before entry / $ turnover: true− (tape family of TK-968, both years); next: none			
+H-245	Fable 09.12 (TK-968 part 2, 3a3bdab04) A9 burst before entry / $ turnover: true− (tape family of TK-968, both years); next: none			
+H-246	Fable 09.12 (TK-968 part 2, 3a3bdab04) A9 compression: blind (2026 tertiles only) → не проверено; inside the 14 path features; next: none			
+H-247	Fable 09.12 (TK-968 part 2, 3a3bdab04) A10 cascade compactness: blind — gaps of several % never formed (engine clusters within 0,2 %) → не проверено; next: one static table on TK-863 features, both years			
+H-289	Fable 09.12 (TK-968 part 2, 3a3bdab04) A11 wall / spoof / blinking / iceberg one shape at a time: true− (real L2, all 50 stops looked at); next: none			
+H-309	Fable 09.12 (TK-968 part 2, 3a3bdab04) A12 liquidations filter / exit: true− (36 of 36 fail; exit = price-only exit); next: none			
+H-310	Fable 09.12 (TK-968 part 2, 3a3bdab04) A12 liquidations filter / exit: true− (36 of 36 fail; exit = price-only exit); next: none			
+H-303	Fable 09.12 (TK-968 part 2, 3a3bdab04) A13 premium / funding skips P1–P4: true− on 2026, 2025 not read → не ясно: один год; next: fold into the lever re-read			
+H-311	Fable 09.12 (TK-968 part 2, 3a3bdab04) A14 nested big setup: «мало сделок» (8 / 5) → мало сделок; next: none			
+H-213	Fable 09.12 (TK-968 part 2, 3a3bdab04) A15 overheated skip only in a calm market: fails 2026 → true−; next: none			
+H-312	Fable 09.12 (TK-968 part 2, 3a3bdab04) A16 leverage coin, skip spot-heavy: open — passes its rule in both years on both bases (+7…+70 $), closed on the stop count alone → не ясно; next: В-267 re-read (small minuses and wins lines)			
+H-313	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-314	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-317	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-323	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-325	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-326	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-327	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot rows: flips / framing; next: none before a mechanism is chosen			
+H-315	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-316	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-318	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-319	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-320	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-321	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-322	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-324	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17: tick-based spot row never run, no outcome claim (spot ticks before 28.06.2025 deleted) → не проверено; next: none before a mechanism is chosen			
+H-328	Fable 09.12 (TK-968 part 2, 3a3bdab04) A17 spot закол: true−; next: none			
+H-216	Fable 09.12 (TK-968 part 2, 3a3bdab04) A18 entry ladder / eat-timed entry / add-on and lot 2 at the fire: true− (0 of 48 / 0 of 96 / 0 of 48, causal nulls, both years); next: none			
+H-291	Fable 09.12 (TK-968 part 2, 3a3bdab04) A18 entry ladder / eat-timed entry / add-on and lot 2 at the fire: true− (0 of 48 / 0 of 96 / 0 of 48, causal nulls, both years); next: none			
+H-292	Fable 09.12 (TK-968 part 2, 3a3bdab04) A18 entry ladder / eat-timed entry / add-on and lot 2 at the fire: true− (0 of 48 / 0 of 96 / 0 of 48, causal nulls, both years); next: none			
+H-240	Fable 09.12 (TK-968 part 2, 3a3bdab04) A19 small-loss cutters: true− on what was tested; cancel lot 2 by time measured: small-minus $ falls 80–85 % but wins fall more → true−; next: none			
+H-232	Fable 09.12 (TK-968 part 2, 3a3bdab04) A20 far take 10 NATR: open — ≈ +1 000 $ / yr both bases and years, but new stops 301 and dd × 2–4 in 2026, never read on the owner counts → не ясно; next: В-267 re-read + counts table (stops n, minuses in a row, перехай) from TK-914 rows			
+H-266	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period: «old data» is not a true− → не ясно: старые данные; stop-side → next: into the A4 engine batch			
+H-251	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period: «old data» is not a true− → не ясно: старые данные; stop-side → next: into the A4 engine batch			
+H-271	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period: «old data» is not a true− → не ясно: старые данные; stop-side → next: into the A4 engine batch			
+H-234	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period → не ясно: старые данные; next: none (not stop-side)			
+H-221	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period → не ясно: старые данные; next: none (not stop-side)			
+H-236	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period → не ясно: старые данные; next: none (not stop-side)			
+H-286	Fable 09.12 (TK-968 part 2, 3a3bdab04) A21 old universe h775 / old engine, one period → не ясно: старые данные; next: none (not stop-side)			
+H-210	Fable 09.12 (TK-968 part 2, 3a3bdab04) B1 night skip: true+ (unseen 2025: 8 of 62 stops for 8,5 % of trades; both 2026 halves); next: none			
+H-208	Fable 09.12 (TK-968 part 2, 3a3bdab04) B2 nc24 floor: true+ on money (+758 $ [+31; +1 442]), not on stops — removes thin wins; next: none			
+H-212	Fable 09.12 (TK-968 part 2, 3a3bdab04) B3 overheated-coin skip (in the base and the bot): FALSE+ (2026 only) — found on 2026 after ≈ 376 cells; 2025 no stop enrichment, −397,6 $; pooled −107,5 $; next: owner decision — base with or without it	не работает		owner decision: base with or without the overheated skip (Fable: false+, 2026 only)
+H-214	Fable 09.12 (TK-968 part 2, 3a3bdab04) B4 entry zone e 0,25: true+ for the stop cut (plateau 0,22–0,28, both years), $ = November → $ не ясно; next: none while forward is off			
+H-295	Fable 09.12 (TK-968 part 2, 3a3bdab04) B5 + lever re-read: FALSE+ (2026 only) — 2025 excess over random ×1,5 P 0,19–0,44, Aug–Dec 2025 Δ −35 / −45 $ (P 0,85–0,87); 2026 P 0,01; next: none	не работает		
+H-306	Fable 09.12 (TK-968 part 2, 3a3bdab04) B6 + lever re-read: the ONLY surviving lever — above random ×1,5 in both years on both bases (2025 P 0,025 / 0,051, 2026 P 0,121 / 0,013), neighbours 60 / 120 d same sign, fewer stops than expected in every cell; weak cell K5N 2026 (19 trades, rests on 2); by В-267 «кандидат»; next: TK-971 (month-stratified null, − 2 best trades, current base c5n post-D9, bootstrap CI)	in work	TK-917 L-771 TK-919 L-773 TK-945 TK-946 L-811 TK-968 TK-971	TK-971: month-stratified null, − 2 best trades, neighbours, current base c5n post-D9, bootstrap CI
+H-296	Fable 09.12 (TK-968 part 2, 3a3bdab04) B7 + lever re-read R30: FALSE+ (2026 only) — enriches 2025 stops (19 vs 14,1 expected), 2025 P 0,45; next: none	не работает		
+H-298	Fable 09.12 (TK-968 part 2, 3a3bdab04) B7 S1 ∪ R30: true− (R30 enriches 2025 stops); next: none	не работает		
+H-299	Fable 09.12 (TK-968 part 2, 3a3bdab04) B8 + lever re-read OI: FALSE+ (2026 only) — 2025 no enrichment, ΔΣ −480 / −300; OI rising ×1,5 2025 Δ −102 $ (P 0,98), 2026 P 0,024; next: none	не работает		
+H-300	Fable 09.12 (TK-968 part 2, 3a3bdab04) B8 + lever re-read OI: FALSE+ (2026 only) — 2025 no enrichment, ΔΣ −480 / −300; OI rising ×1,5 2025 Δ −102 $ (P 0,98), 2026 P 0,024; next: none	не работает		
+H-302	Fable 09.12 (TK-968 part 2, 3a3bdab04) B9 + lever re-read P5: FALSE+ on $ (×1,5 part 2025 Δ −23 $, P 0,80; Aug–Dec −35 $), open on costs — cuts stop $ and small-minus $ in both years, loses 2025 wins; next: none	не работает		
+H-220	Fable 09.12 (TK-968 part 2, 3a3bdab04) B10 lot 2 share 30 / 40 %, lot-2 stop 2 %, size score: FALSE+ (flips in 2025); next: none			
+H-219	Fable 09.12 (TK-968 part 2, 3a3bdab04) B10 lot 2 share 30 / 40 %, lot-2 stop 2 %, size score: FALSE+ (flips in 2025); next: none			
+H-227	Fable 09.12 (TK-968 part 2, 3a3bdab04) B10 lot 2 share 30 / 40 %, lot-2 stop 2 %, size score: FALSE+ (flips in 2025); next: none			
+H-301	Fable 09.12 (TK-968 part 2, 3a3bdab04) B10 lot 2 share 30 / 40 %, lot-2 stop 2 %, size score: FALSE+ (flips in 2025); next: none			
+H-283	Fable 09.12 (TK-968 part 2, 3a3bdab04) B11 prev-day-low break ×1,5 / skip on ETH −1 % in 60 min: FALSE+ (3 + 1 and 4 stops); next: none			
+H-250	Fable 09.12 (TK-968 part 2, 3a3bdab04) B11 prev-day-low break ×1,5 / skip on ETH −1 % in 60 min: FALSE+ (3 + 1 and 4 stops); next: none			
+H-290	Fable 09.12 (TK-968 part 2, 3a3bdab04) B12 book skip filter: open, false+ risk — best of 15 226 combos, built on the ±60 s book before the D9 tick fix, never recomputed → не ясно; next: recompute the frozen flag on full2, read by В-267			
+H-287	Fable 09.12 (TK-968 part 2, 3a3bdab04) B13 LightGBM meta-label skip: FALSE+ (honest walk-forward −20 $); next: none			
+H-293	Fable 09.12 (TK-968 part 2, 3a3bdab04) B14 boost ×1,5 on low P(stop) of the park model: FALSE+ (measured, Part 1 b); next: none			
+H-257	Fable 09.12 (TK-968 part 2, 3a3bdab04) B15 coin character, skip fine-tick coins: open — 84 measures × 2 actions, none beats chance across the search → не ясно; next: none			

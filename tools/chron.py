@@ -39,7 +39,7 @@ def verdict_norm(v):
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 # why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -343,6 +343,35 @@ CREATE TRIGGER tr_noupdate BEFORE UPDATE ON tr BEGIN SELECT RAISE(ABORT, 'chron:
 CREATE TRIGGER tr_nodelete BEFORE DELETE ON tr BEGIN SELECT RAISE(ABORT, 'chron: translations are only added'); END;
 CREATE VIEW tr_cur AS SELECT * FROM tr t WHERE t.id = (SELECT max(id) FROM tr WHERE node = t.node AND lang = t.lang);
 CREATE VIRTUAL TABLE fts_tr USING fts5(node UNINDEXED, title, body, tokenize='trigram');
+"""
+# v14 (TK-970, owner 09.12 «сделай адекватный новый банк»): the hypothesis bank — one row per idea (H-NNN), all old ids of the idea in hyp_alias
+# (Г-NN, G16-…, g017:H-…, plan1205:H…, lever:…, Fable:A1 …). A row is live (status, next step, Fable re-validation change), every change of a field
+# is a hyp_log row (only appended); a row is never deleted — dropped / superseded instead.
+HYP_STATUSES = ("new", "postponed", "in work", "работает", "кандидат", "не ясно", "не работает", "dropped", "superseded")
+HYP_STATUS_EN = {"works": "работает", "candidate": "кандидат", "unclear": "не ясно", "does not work": "не работает", "in-work": "in work", "в работе": "in work"}
+HYP_FIELDS = ("title", "class", "era", "source", "src_date", "found_by", "status", "verdict", "next_step", "notes", "fable_reval")
+MIGRATE[14] = """
+CREATE TABLE hyp(
+  id TEXT PRIMARY KEY CHECK (id GLOB 'H-[0-9][0-9][0-9]*'),
+  title TEXT NOT NULL,                     -- one line, plain trading words
+  class TEXT, era TEXT,                    -- era: pre-P-42 Bybit densities | pre-P-42 G-016 DEX→CEX | pre-P-42 G-017 pumps | P-42
+  source TEXT, src_date TEXT, found_by TEXT,
+  status TEXT NOT NULL CHECK (status IN ('new','postponed','in work','работает','кандидат','не ясно','не работает','dropped','superseded')),
+  verdict TEXT,                            -- the ids the status rests on: TK-NNN, L-N, PS-N (space separated)
+  next_step TEXT, notes TEXT,
+  fable_reval TEXT,                        -- Fable re-validation of 09.12 (filled by the coordinator)
+  author TEXT, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX hyp_status ON hyp(status);
+CREATE TABLE hyp_alias(alias TEXT PRIMARY KEY, hyp TEXT NOT NULL REFERENCES hyp(id)) WITHOUT ROWID;
+CREATE INDEX hyp_alias_hyp ON hyp_alias(hyp);
+CREATE TABLE hyp_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hyp TEXT NOT NULL, field TEXT NOT NULL,  -- field: a column of hyp, «alias» or «created»
+  old TEXT, new TEXT, author TEXT, created TEXT NOT NULL);
+CREATE INDEX hyp_log_hyp ON hyp_log(hyp, id);
+CREATE TRIGGER hyp_nodelete BEFORE DELETE ON hyp BEGIN SELECT RAISE(ABORT, 'chron: a hypothesis is never deleted — status dropped / superseded'); END;
+CREATE TRIGGER hyp_log_noupdate BEFORE UPDATE ON hyp_log BEGIN SELECT RAISE(ABORT, 'chron: the hypothesis log is only appended'); END;
+CREATE TRIGGER hyp_log_nodelete BEFORE DELETE ON hyp_log BEGIN SELECT RAISE(ABORT, 'chron: the hypothesis log is only appended'); END;
 """
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
@@ -1808,7 +1837,7 @@ class Store:
                 "protocols": q("SELECT count(*) FROM protocol"), "sections": q("SELECT count(*) FROM psec"),
                 "sections_prereg": q("SELECT count(*) FROM psec_cur WHERE prereg=1"), "flag_fixes": q("SELECT count(*) FROM psec_flag"), "num_fixes": q("SELECT count(*) FROM psec_num"),
                 "metrics": q("SELECT count(*) FROM metric_cur WHERE ckey IS NULL"), "cells": q("SELECT count(*) FROM metric_cur WHERE ckey IS NOT NULL"), "entries_with_metrics": q("SELECT count(DISTINCT entry) FROM metric_cur"), "links": q("SELECT count(*) FROM link"),
-                "kb_nodes": q("SELECT count(*) FROM kb_node"), "docs": q("SELECT count(DISTINCT path) FROM doc"),
+                "kb_nodes": q("SELECT count(*) FROM kb_node"), "docs": q("SELECT count(DISTINCT path) FROM doc"), "hypotheses": q("SELECT count(*) FROM hyp"),
                 "db_bytes": q("SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()")}
 
     def fields_report(self):
@@ -1939,7 +1968,7 @@ class Store:
         for t in ("entry_immutable", "entry_nodelete", "psec_locked", "psec_nodelete", "link_nodelete", "link_noupdate",
                   "psec_flag_noupdate", "psec_flag_nodelete", "metric_noupdate", "metric_nodelete", "psec_num_noupdate", "psec_num_nodelete",
                   "metric_gap_noupdate", "metric_gap_nodelete", "metric_fix_noupdate", "metric_fix_nodelete",
-                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
+                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", "hyp_nodelete", "hyp_log_noupdate", "hyp_log_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
             if t not in trig:
                 issues.append("нет триггера %s" % t)
         for src, dst, rel in self.c.execute("SELECT src, dst, rel FROM link").fetchall():
@@ -1974,11 +2003,209 @@ class Store:
             issues.append("клеток без стороны / вселенной / окна / бинарника: %d" % n_c)
         for r in self.c.execute("SELECT id FROM entry WHERE corrects IS NOT NULL AND corrects NOT IN (SELECT id FROM entry)"):
             issues.append("L-%d исправляет несуществующую запись" % r[0])
+        issues += self.hyp_issues()   # TK-970: the hypothesis bank
         for r in self.c.execute("SELECT path, max(ver) AS ver, sha256 FROM doc GROUP BY path"):
             got = sha(self.reconstruct(r["path"], r["ver"]))
             if got != self.c.execute("SELECT sha256 FROM doc WHERE ver=?", (r["ver"],)).fetchone()[0]:
                 issues.append("снимок %s не восстанавливается байт в байт" % r["path"])
         return issues
+
+
+    # ── the hypothesis bank (TK-970, schema v14)
+    def hyp_resolve(self, ref):
+        """H-NNN or an old id (alias: Г-01, G16-A001, g017:H-001, Fable:A1 …) → H-NNN; unknown → ChronError."""
+        ref = unicodedata.normalize("NFC", (ref or "").strip())
+        if re.match(r"^H-\d+$", ref) and self.c.execute("SELECT 1 FROM hyp WHERE id=?", (ref,)).fetchone():
+            return ref
+        r = self.c.execute("SELECT hyp FROM hyp_alias WHERE alias=?", (ref,)).fetchone()
+        if r:
+            return r[0]
+        raise ChronError("hyp: no hypothesis %s (neither H-NNN nor an alias)" % ref)
+
+    @staticmethod
+    def hyp_norm(f):
+        """Field values → stored form: status (English synonyms of the Russian ones accepted), refs of verdict space separated; unknown field → error."""
+        out = {}
+        for k, v in f.items():
+            if k not in HYP_FIELDS:
+                raise ChronError("hyp: unknown field %s (fields: %s)" % (k, ", ".join(HYP_FIELDS)))
+            v = None if v is None else unicodedata.normalize("NFC", str(v)).strip()
+            if k == "status":
+                v = HYP_STATUS_EN.get(v, v)
+                if v not in HYP_STATUSES:
+                    raise ChronError("hyp: status «%s» — only %s" % (v, " · ".join(HYP_STATUSES)))
+            if k == "title" and not v:
+                raise ChronError("hyp: an empty title")
+            if k == "title" and "\n" in v:
+                raise ChronError("hyp: the title is one line")
+            if k == "verdict" and v:
+                v = " ".join(canon_ref(x) for x in re.split(r"[\s,;]+", v) if x)
+            out[k] = v if v != "" else None
+        return out
+
+    def _hyp_refs_ok(self, verdict):
+        bad = [x for x in (verdict or "").split() if node_kind(x) in ("entry", "psec") and not self.exists(x)]
+        if bad:
+            raise ChronError("hyp: verdict refers to missing %s" % ", ".join(bad))
+
+    def _hyp_log(self, hid, field, old, new, author, ts):
+        self.c.execute("INSERT INTO hyp_log(hyp, field, old, new, author, created) VALUES (?,?,?,?,?,?)", (hid, field, old, new, author, ts))
+
+    def _hyp_aliases(self, hid, aliases, author, ts):
+        for a in aliases or []:
+            a = unicodedata.normalize("NFC", a.strip())
+            if not a:
+                continue
+            if re.match(r"^H-\d+$", a):
+                raise ChronError("hyp: alias %s looks like a bank id; prefix old H ids (g017:H-001, plan1205:H1)" % a)
+            cur = self.c.execute("SELECT hyp FROM hyp_alias WHERE alias=?", (a,)).fetchone()
+            if cur and cur[0] == hid:
+                continue
+            if cur:
+                raise ChronError("hyp: alias %s already belongs to %s (move it: hyp set %s --move-alias %s)" % (a, cur[0], hid, a))
+            self.c.execute("INSERT INTO hyp_alias VALUES (?,?)", (a, hid))
+            self._hyp_log(hid, "alias", None, a, author, ts)
+
+    def _hyp_next(self):
+        r = self.c.execute("SELECT max(CAST(substr(id, 3) AS INTEGER)) FROM hyp").fetchone()[0]
+        return "H-%03d" % ((r or 0) + 1)
+
+    def hyp_add(self, f, aliases=None, author=None):
+        """New hypothesis → H-NNN. f: fields of HYP_FIELDS (title is required, status — default new). One transaction; a broken alias / ref writes nothing."""
+        res = self.hyp_import([dict(f, aliases=aliases or [])], author)
+        if not res["new"]:
+            raise ChronError("hyp add: an alias is already in the bank — %s (change it: hyp set %s …)" % (res["ids"][0], res["ids"][0]))
+        return res["ids"][0]
+
+    def hyp_import(self, rows, author=None, dry_run=False):
+        """Rows {fields…, aliases: [...]} → the bank, one transaction. A row whose alias is already in the bank is not written again (same).
+        → {new, same, ids}: ids — the H-NNN of each row in order (the existing one for «same»)."""
+        ts = now()
+        new, same, ids = 0, 0, []
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            for r in rows:
+                r = dict(r)
+                aliases = [unicodedata.normalize("NFC", a.strip()) for a in (r.pop("aliases", None) or []) if a and a.strip()]
+                had = {x[0] for a in aliases for x in self.c.execute("SELECT hyp FROM hyp_alias WHERE alias=?", (a,))}
+                if len(had) > 1:
+                    raise ChronError("hyp: aliases %s belong to different rows %s" % (", ".join(aliases), ", ".join(sorted(had))))
+                if had:
+                    ids.append(had.pop())
+                    same += 1
+                    continue
+                f = self.hyp_norm({k: v for k, v in r.items() if v is not None})
+                f.setdefault("status", "new")
+                if not f.get("title"):
+                    raise ChronError("hyp: a row without a title (%s)" % ", ".join(aliases))
+                self._hyp_refs_ok(f.get("verdict"))
+                hid = self._hyp_next()
+                cols = list(f)
+                self.c.execute("INSERT INTO hyp(id, %s, author, created, updated) VALUES (?, %s, ?, ?, ?)" % (", ".join(cols), ", ".join("?" * len(cols))),
+                               [hid] + [f[k] for k in cols] + [author, ts, ts])
+                self._hyp_log(hid, "created", None, f["title"], author, ts)
+                self._hyp_aliases(hid, aliases, author, ts)
+                ids.append(hid)
+                new += 1
+            self.c.execute("ROLLBACK" if dry_run else "COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return {"new": new, "same": same, "ids": ids}
+
+    def hyp_set(self, ref, f=None, add_aliases=None, move_aliases=None, author=None):
+        """Change fields of one row (ref: H-NNN or an alias); every changed field is a hyp_log row. → {id, changed: [field…]}."""
+        return self.hyp_set_many([{"ref": ref, "fields": f or {}, "add_aliases": add_aliases or [], "move_aliases": move_aliases or []}], author)[0]
+
+    def hyp_set_many(self, items, author=None, dry_run=False):
+        """[{ref, fields, add_aliases, move_aliases}] in one transaction (a broken row writes nothing) — e.g. the Fable re-validation column from a TSV."""
+        ts = now()
+        out = []
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            for it in items:
+                hid = self.hyp_resolve(it["ref"])
+                f = self.hyp_norm(it.get("fields") or {})
+                self._hyp_refs_ok(f.get("verdict"))
+                cur = dict(self.c.execute("SELECT * FROM hyp WHERE id=?", (hid,)).fetchone())
+                changed = [k for k, v in f.items() if cur.get(k) != v]
+                if "title" in changed and not f["title"]:
+                    raise ChronError("hyp: an empty title")
+                for k in changed:
+                    self.c.execute("UPDATE hyp SET %s=?, updated=? WHERE id=?" % k, (f[k], ts, hid))
+                    self._hyp_log(hid, k, cur.get(k), f[k], author, ts)
+                for a in it.get("move_aliases") or []:
+                    a = unicodedata.normalize("NFC", a.strip())
+                    old = self.c.execute("SELECT hyp FROM hyp_alias WHERE alias=?", (a,)).fetchone()
+                    if not old:
+                        raise ChronError("hyp: no alias %s to move" % a)
+                    if old[0] != hid:
+                        self.c.execute("UPDATE hyp_alias SET hyp=? WHERE alias=?", (hid, a))
+                        self._hyp_log(old[0], "alias", a, None, author, ts)
+                        self._hyp_log(hid, "alias", None, a, author, ts)
+                        changed.append("alias " + a)
+                n0 = self.c.execute("SELECT count(*) FROM hyp_alias WHERE hyp=?", (hid,)).fetchone()[0]
+                self._hyp_aliases(hid, it.get("add_aliases"), author, ts)
+                if self.c.execute("SELECT count(*) FROM hyp_alias WHERE hyp=?", (hid,)).fetchone()[0] != n0:
+                    changed.append("alias")
+                if changed:
+                    self.c.execute("UPDATE hyp SET updated=? WHERE id=?", (ts, hid))
+                out.append({"id": hid, "changed": changed})
+            self.c.execute("ROLLBACK" if dry_run else "COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return out
+
+    def _hyp_rows(self, where="", args=()):
+        rows = [dict(r) for r in self.c.execute("SELECT h.*, (SELECT group_concat(alias, ' · ') FROM (SELECT alias FROM hyp_alias a WHERE a.hyp = h.id ORDER BY (SELECT max(l.id) FROM hyp_log l WHERE l.hyp = a.hyp AND l.field = 'alias' AND l.new = a.alias), alias)) AS aliases"
+                                                " FROM hyp h %s ORDER BY CAST(substr(h.id, 3) AS INTEGER)" % where, args)]
+        return rows
+
+    def hyp_list(self, f=None):
+        """Rows by filters: status, class, era, found_by (exact; «—» = empty), q (substring of title / notes / next step / aliases, case-insensitive)."""
+        f = f or {}
+        where, args = [], []
+        for k in ("status", "class", "era", "found_by"):
+            v = f.get(k)
+            if v:
+                if k == "status":
+                    v = HYP_STATUS_EN.get(v, v)
+                if v == "—":
+                    where.append("coalesce(h.%s, '') = ''" % k)
+                else:
+                    where.append("h.%s = ?" % k)
+                    args.append(v)
+        rows = self._hyp_rows("WHERE " + " AND ".join(where) if where else "", args)
+        q = fold(f.get("q") or "")
+        if q:
+            rows = [r for r in rows if q in fold(" ".join(str(r.get(k) or "") for k in ("id", "title", "notes", "next_step", "aliases", "verdict", "fable_reval", "source")))]
+        return rows
+
+    def hyp_get(self, ref):
+        hid = self.hyp_resolve(ref)
+        r = self._hyp_rows("WHERE h.id = ?", (hid,))[0]
+        r["log"] = [dict(x) for x in self.c.execute("SELECT field, old, new, author, created FROM hyp_log WHERE hyp=? ORDER BY id", (hid,))]
+        return r
+
+    def hyp_facets(self):
+        q = lambda col: [x[0] for x in self.c.execute("SELECT %s FROM hyp WHERE coalesce(%s, '') <> '' GROUP BY %s ORDER BY count(*) DESC, %s" % (col, col, col, col))]
+        counts = {r[0]: r[1] for r in self.c.execute("SELECT status, count(*) FROM hyp GROUP BY status")}
+        return {"status": [s for s in HYP_STATUSES], "class": q("class"), "era": q("era"), "found_by": q("found_by"), "counts": counts,
+                "total": sum(counts.values())}
+
+    def hyp_issues(self):
+        """check: verdict refs to entries / sections exist, aliases point to rows, statuses known, triggers present."""
+        out = []
+        for r in self.c.execute("SELECT id, verdict FROM hyp WHERE coalesce(verdict, '') <> ''").fetchall():
+            for x in r["verdict"].split():
+                if node_kind(x) in ("entry", "psec") and not self.exists(x):
+                    out.append("hypothesis %s: verdict refers to missing %s" % (r["id"], x))
+        for r in self.c.execute("SELECT alias, hyp FROM hyp_alias WHERE hyp NOT IN (SELECT id FROM hyp)"):
+            out.append("hypothesis alias %s → missing %s" % (r[0], r[1]))
+        for r in self.c.execute("SELECT id, status FROM hyp WHERE status NOT IN (%s)" % ",".join("?" * len(HYP_STATUSES)), HYP_STATUSES):
+            out.append("hypothesis %s: unknown status %s" % (r[0], r[1]))
+        return out
 
 
 Chron = Store  # name for srv scripts: chron.Chron(chron.connect(chron.SRV_DB)).cells_put(...)
@@ -2637,7 +2864,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes"}
+          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve"}
 
 
 def rpc_main():
@@ -2645,7 +2872,7 @@ def rpc_main():
     os.environ.setdefault("CHRON_DB", SRV_DB)
     try:
         if req["op"] not in RO_OPS | {"add_entry", "add_psec", "edit_psec", "lock_psec", "flag_psec", "num_psec", "add_metrics", "add_gaps", "add_metric_fixes", "cells_put", "sync_kb", "import_docs",
-                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set", "tr_put"}:
+                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set", "tr_put", "hyp_add", "hyp_import", "hyp_set", "hyp_set_many"}:
             raise ChronError("операция %s недоступна" % req["op"])
         res = {"ok": call(req["op"], *req["args"], **req["kw"])}
     except (ChronError, sqlite3.Error) as e:
@@ -3265,7 +3492,7 @@ def cmd_fields(a):
     return 0
 
 
-BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr")
+BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr", "hyp", "hyp_alias", "hyp_log")
 
 
 def slim_copy(db, dst):
@@ -3524,6 +3751,107 @@ def cmd_tr(a):
 
 # ───────────────────────── site: tools/chron_site.py ─────────────────────────
 
+# ───────────────────────── the hypothesis bank (TK-970) ─────────────────────────
+
+HYP_OPT = (("title", "--title"), ("class", "--class"), ("era", "--era"), ("source", "--source"), ("src_date", "--date"), ("found_by", "--found-by"),
+           ("status", "--status"), ("verdict", "--verdict"), ("next_step", "--next"), ("notes", "--notes"), ("fable_reval", "--fable-reval"))
+
+
+def hyp_fields_of(a):
+    return {k: getattr(a, k) for k, _ in HYP_OPT if getattr(a, k, None) is not None}
+
+
+def hyp_line(r):
+    return "%-6s %-11s %-24s %s%s" % (r["id"], r["status"], (r.get("found_by") or "—")[:24], r["title"],
+                                      ("  [%s]" % r["aliases"]) if r.get("aliases") else "")
+
+
+def hyp_read_tsv(path):
+    """TSV with a header: the first column — H-NNN or an alias (ref / id / alias), the others — field names (fable_reval, status, next_step, notes …)
+    or «aliases» (added, «;»-separated). An empty cell — no change."""
+    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines:
+        raise ChronError("hyp set --from: an empty file")
+    head = [h.strip() for h in lines[0].split("\t")]
+    for h in head[1:]:
+        if h not in HYP_FIELDS and h != "aliases":
+            raise ChronError("hyp set --from: unknown column %s (fields: %s, aliases)" % (h, ", ".join(HYP_FIELDS)))
+    items = []
+    for i, l in enumerate(lines[1:], 2):
+        cells = l.split("\t")
+        if len(cells) > len(head):
+            raise ChronError("hyp set --from: line %d has more cells than the header" % i)
+        cells += [""] * (len(head) - len(cells))
+        f = {h: c.strip() for h, c in zip(head[1:], cells[1:]) if c.strip() and h != "aliases"}
+        al = [x.strip() for h, c in zip(head[1:], cells[1:]) if h == "aliases" for x in c.split(";") if x.strip()]
+        items.append({"ref": cells[0].strip(), "fields": f, "add_aliases": al})
+    return items
+
+
+def cmd_hyp(a):
+    c = a.hyp_cmd
+    if c == "add":
+        f = hyp_fields_of(a)
+        if not f.get("title"):
+            raise ChronError("hyp add: --title is required")
+        print(call("hyp_add", f, a.alias or [], author=author()))
+        return 0
+    if c == "import":
+        rows = json.loads(Path(a.file).read_text(encoding="utf-8"))
+        if not isinstance(rows, list):
+            raise ChronError("hyp import: a JSON array of rows is expected")
+        res = call("hyp_import", rows, author=author(), dry_run=bool(a.dry_run))
+        print("hyp import%s: new %d, already in the bank %d" % (" (dry run)" if a.dry_run else "", res["new"], res["same"]))
+        return 0
+    if c == "list":
+        rows = call("hyp_list", {"status": a.status, "class": a.cls, "era": a.era, "found_by": a.found_by, "q": a.q})
+        if a.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=1))
+            return 0
+        for r in rows[:a.n] if a.n else rows:
+            print(hyp_line(r))
+        cnt = {}
+        for r in rows:
+            cnt[r["status"]] = cnt.get(r["status"], 0) + 1
+        print("— %d rows: %s" % (len(rows), " · ".join("%s %d" % (s, cnt[s]) for s in HYP_STATUSES if s in cnt)))
+        return 0
+    if c == "show":
+        r = call("hyp_get", a.id)
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+            return 0
+        print("%s · %s" % (r["id"], r["title"]))
+        for k, label in (("status", "status"), ("class", "class"), ("era", "era"), ("found_by", "found by"), ("source", "source"), ("src_date", "date"),
+                         ("verdict", "verdict"), ("next_step", "next step"), ("fable_reval", "Fable re-validation"), ("notes", "notes"), ("aliases", "aliases")):
+            print("  %-20s %s" % (label, r.get(k) or "—"))
+        print("  history:")
+        for x in r["log"]:
+            print("    %s %s %s: %s → %s" % (x["created"][:16], x["author"] or "—", x["field"], x["old"] if x["old"] is not None else "—", x["new"] if x["new"] is not None else "—"))
+        return 0
+    if c == "set":
+        if a.src:
+            if a.id or hyp_fields_of(a) or a.alias or a.move_alias:
+                raise ChronError("hyp set --from: no id and no field flags together with the file")
+            items = hyp_read_tsv(a.src)
+        else:
+            if not a.id:
+                raise ChronError("hyp set: give H-NNN (or an alias) or --from file.tsv")
+            items = [{"ref": a.id, "fields": hyp_fields_of(a), "add_aliases": a.alias or [], "move_aliases": a.move_alias or []}]
+        res = call("hyp_set_many", items, author=author(), dry_run=bool(a.dry_run))
+        n = sum(1 for r in res if r["changed"])
+        for r in res:
+            if r["changed"]:
+                print("%s: %s" % (r["id"], ", ".join(r["changed"])))
+        print("hyp set%s: rows %d, changed %d" % (" (dry run)" if a.dry_run else "", len(res), n))
+        return 0
+    if c == "stats":
+        fc = call("hyp_facets")
+        print("hypotheses %d: %s" % (fc["total"], " · ".join("%s %d" % (s, fc["counts"][s]) for s in HYP_STATUSES if s in fc["counts"])))
+        return 0
+    raise ChronError("hyp: unknown command %s" % c)
+
+
 def cmd_serve(a):
     sys.modules.setdefault("chron", sys.modules[__name__])  # chron_site imports chron: do not load the file a second time when it is run as a script
     import chron_site
@@ -3724,6 +4052,46 @@ def main(argv=None):
     x.add_argument("dir")
     x.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_tr)
+    s = sp.add_parser("hyp", help="the hypothesis bank (TK-970): add | import | list | show | set | stats")
+    ps = s.add_subparsers(dest="hyp_cmd", required=True)
+
+    def hyp_opts(x, title_required=False):
+        x.add_argument("--title", required=title_required, help="one line, plain trading words")
+        x.add_argument("--class", dest="class")
+        x.add_argument("--era", help="pre-P-42 Bybit densities | pre-P-42 G-016 DEX→CEX | pre-P-42 G-017 pumps | P-42")
+        x.add_argument("--source", help="where the idea is recorded (repo path)")
+        x.add_argument("--date", dest="src_date", help="YYYY-MM-DD the idea was recorded")
+        x.add_argument("--found-by", dest="found_by", help="«owner», «coordinator», «Fable 09.12», TK-NNN …")
+        x.add_argument("--status", help=" · ".join(HYP_STATUSES) + " (also works / candidate / unclear / does not work)")
+        x.add_argument("--verdict", help="TK-NNN, L-N, PS-N the status rests on (space / comma separated)")
+        x.add_argument("--next", dest="next_step", help="the next step")
+        x.add_argument("--notes")
+        x.add_argument("--fable-reval", dest="fable_reval", help="the Fable re-validation of 09.12")
+        x.add_argument("--alias", action="append", help="an old id of the idea (repeatable): Г-01, G16-A001, g017:H-001, plan1205:H1, lever:S1, Fable:A1")
+    x = ps.add_parser("add", help="a new hypothesis → H-NNN")
+    hyp_opts(x, title_required=True)
+    x = ps.add_parser("import", help="a JSON array of rows {fields…, aliases: [...]}; a row whose alias is in the bank is skipped")
+    x.add_argument("file")
+    x.add_argument("--dry-run", action="store_true")
+    x = ps.add_parser("list", help="rows by filters")
+    x.add_argument("q", nargs="?", default="", help="substring of the title / notes / next step / aliases")
+    x.add_argument("--status")
+    x.add_argument("--class", dest="cls")
+    x.add_argument("--era")
+    x.add_argument("--found-by", dest="found_by")
+    x.add_argument("-n", type=int, default=0, help="print at most N rows (0 — all)")
+    x.add_argument("--json", action="store_true")
+    x = ps.add_parser("show", help="one row + aliases + history (H-NNN or an alias)")
+    x.add_argument("id")
+    x.add_argument("--json", action="store_true")
+    x = ps.add_parser("set", help="change fields of a row (every change is logged); batch: --from file.tsv (header: id, then field names / aliases)")
+    x.add_argument("id", nargs="?", help="H-NNN or an alias")
+    hyp_opts(x)
+    x.add_argument("--move-alias", dest="move_alias", action="append", help="move an alias from another row to this one (dedupe)")
+    x.add_argument("--from", dest="src", help="TSV: first column H-NNN / alias, other columns — fields (fable_reval, status, next_step …) or aliases; «-» — stdin")
+    x.add_argument("--dry-run", action="store_true")
+    ps.add_parser("stats", help="rows by status")
+    s.set_defaults(fn=cmd_hyp)
     s = sp.add_parser("serve", help="сайт: статика kb + /chron/ (srv, порт 8091)")
     s.add_argument("--port", type=int, default=8091)
     s.add_argument("--host", default="0.0.0.0")

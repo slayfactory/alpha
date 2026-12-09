@@ -20,4 +20,4 @@ The rule → the result → the decision (what we do next). If the rule now seem
 say so plainly, do not move the threshold.
 
 ## Meaning (interpretation)
-Marked as interpretation. What it means for the bot, which ideas — in `HYPOTHESES.md`.
+Marked as interpretation. What it means for the bot, which ideas — in the hypothesis bank (`python tools/chron.py hyp add / set`).
