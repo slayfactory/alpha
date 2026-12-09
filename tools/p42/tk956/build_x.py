@@ -8,7 +8,7 @@ Step 2 (fires at our L, t_ms = the fire frame; the engine adds the 4-ms latency)
   x2-s  cell 41i: lot 2 at the fire, mode 3 (add-on), size 100 % of lot 1, fill rule 1 (= xe)
 Step 3: skip (xk) of the flagged K5N setups, cells 511 / 512 (stop, q 10 / 20 %), 521 / 522 (minus, q 10 / 20 %).
 
-  python3 build_x.py k0 <outcome/res/xk0.csv> <out dir>   (amendment 09.12, critic C5) → cells c0z + xk611 / 612 / 621 / 622 on c0z
+  python3 build_x.py k0 <outcome/res/xk0.csv> <out dir>   (amendment 09.12, critic C5) → cells c0z + xk611 / 612 / 613 / 621 / 622 / 623 on c0z
 """
 import csv
 import json
@@ -19,7 +19,7 @@ C5N = ("tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t2
 SC = {"wf": 1, "rule": 3}  # lomo (2) dropped by the amendment of 09.12
 XK = {"11": 511, "12": 512, "21": 521, "22": 522}
 C0Z = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0 t24=0 fw=30 fx=240 nc24=0 s=2.5"  # = /data/tk957/cells.txt c0z
-XK0 = {"11": 611, "12": 612, "21": 621, "22": 622}
+XK0 = {"11": 611, "12": 612, "13": 613, "21": 621, "22": 622, "23": 623}  # 13 / 23 = q_lev (amendment 3)
 
 
 def write(out, cells, rows):

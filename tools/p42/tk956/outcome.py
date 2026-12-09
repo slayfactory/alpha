@@ -10,7 +10,11 @@ number of c5n trades per month, 1 000 draws. Out: <out>/scores.csv (every c5n tr
 skip rows, P42_XE format, one cell per label × q), <out>/report.json (key metrics per line × year / month, null percentiles).
 Amendment 09.12 (critic C5, «снять рычаги»): the same monthly models also score the c0z SHORT trades of the test month (K0z = the
 levers removed); lines k0z-base, k0z-skip / k0z-half per label × q (+ the same random null) vs the K5N base; <out>/xk0.csv = their
-engine skip rows (cells 11 / 12 / 21 / 22, mapped to 611 … 622 by build_x.py k0).
+engine skip rows (cells 11 / 12 / 13 / 21 / 22 / 23, mapped to 611 … 623 by build_x.py k0).
+Amendment 3 (critic FIX, PS-1269 review 2): q_lev = 1 − n(K5N) / n(K0z short) over the train months (counts only) — the K0z skip at the
+levers' own cut rate (cells 13 / 23; C5 is read at q_lev, q 10 / 20 % beside); null percentiles for Σ AND the cost lines (stops n, small
+n, stops $, small $); fired stops / small / wins per year per line («мало стопов» < 5); a 2025 Oct–Dec column; the levers' reference
+(K5N vs a same-count random K0z skip); beside, no decision: ×1,5 on the bottom q of P(stop) and the label «small» (small vs win).
 """
 import csv
 import json
@@ -23,10 +27,12 @@ FEATS = ["n60", "nc24", "l685_n", "qv60", "qv24", "natr30", "coin240", "m3", "ag
 PARAMS = dict(objective="binary", num_leaves=7, max_depth=3, min_data_in_leaf=50, learning_rate=0.05, seed=1, verbose=-1, num_threads=2)
 NTREES = 200
 QS = (0.10, 0.20)
-LABELS = ("stop", "minus")
+LABELS = ("stop", "minus")  # decision labels (engine xk cells)
+LABELS_ALL = LABELS + ("small",)  # «small» = small minus vs win (non-stop rows), beside, offline only
 DAY = 86_400_000
 NULL = 1000
-XK_CELL = {("stop", 0.10): 11, ("stop", 0.20): 12, ("minus", 0.10): 21, ("minus", 0.20): 22}
+XK_CELL = {("stop", 0.10): 11, ("stop", 0.20): 12, ("stop", "lev"): 13, ("minus", 0.10): 21, ("minus", 0.20): 22, ("minus", "lev"): 23}
+YEARS = {"2025": ("2025-09-01", "2026-01-01"), "2025oct": ("2025-10-01", "2026-01-01"), "2026": ("2026-01-01", "2026-12-01")}
 T0 = "2025-09"  # first test month (amendment 09.12)
 
 
@@ -90,15 +96,16 @@ def metrics(tr, lo, hi):
     L = pn[[c != "win" for c in lab]] if n else pn
     return dict(n=n, sum=float(pn.sum()), gap=round(gap, 1), wr=100 * len(W) / n if n else 0.0, sh=round(sh, 2), stops_row=ss, minus_row=sm,
                 minus_n=len(L), stops_n=len(S), stops_usd=float(S.sum()), small_n=len(M), small_usd=float(M.sum()), wins_n=len(W),
-                wins_usd=float(W.sum()), rr=float(W.mean() / abs(L.mean())) if len(W) and len(L) and L.mean() != 0 else np.nan)
+                wins_usd=float(W.sum()), stops_p100=100 * len(S) / n if n else 0.0, small_p100=100 * len(M) / n if n else 0.0, rr=float(W.mean() / abs(L.mean())) if len(W) and len(L) and L.mean() != 0 else np.nan)
 
 
 def table(tr):
     out = {}
-    for yr in ("2025", "2026"):
-        lo, hi = int(np.datetime64(f"{T0}-01" if yr == "2025" else f"{yr}-01-01", "ms").astype(np.int64)), int(
-            np.datetime64(f"{int(yr) + 1}-01-01" if yr == "2025" else "2026-12-01", "ms").astype(np.int64))
+    for yr, (l, h) in YEARS.items():
+        lo, hi = int(np.datetime64(l, "ms").astype(np.int64)), int(np.datetime64(h, "ms").astype(np.int64))
         out[yr] = metrics([x for x in tr if lo <= x[0] < hi], lo, hi)
+        if yr == "2025oct":
+            continue
         for mo in months(str(np.datetime64(lo, "ms").astype("datetime64[M]")), str(np.datetime64(hi - 1, "ms").astype("datetime64[M]"))):
             a = int(np.datetime64(mo, "M").astype("datetime64[ms]").astype(np.int64))
             b = int((np.datetime64(mo, "M") + 1).astype("datetime64[ms]").astype(np.int64))
@@ -106,36 +113,126 @@ def table(tr):
     return out
 
 
-def uses(rep, pre, te_rows, mte, score, theta, flags, rng):
-    """skip / ×0,5 lines of one test set (c5n, or c0z short with pre = «k0z-»), the random null, the engine skip rows."""
+def qname(q):
+    return "qlev" if q == "lev" else f"q{int(q * 100)}"
+
+
+def ymasks(rows):
+    ent = np.array([r["ent"] for r in rows], np.int64)
+    return {yr: (ent >= int(np.datetime64(l, "ms").astype(np.int64))) & (ent < int(np.datetime64(h, "ms").astype(np.int64))) for yr, (l, h) in YEARS.items()}
+
+
+def stats(pnl, lab, keep, mult, ym):
+    """Σ and the cost lines of one line (keep = traded rows, mult = size) per year; costs as positive magnitudes (lower = better)."""
+    out = {}
+    for yr, m in ym.items():
+        k = keep & m
+        p = pnl * mult
+        n = int(k.sum())
+        st, sm = k & (lab == "stop"), k & (lab == "minus")
+        out[yr] = dict(sum=float(p[k].sum()), stops_n=int(st.sum()), small_n=int(sm.sum()), stops_cost=float(-p[st].sum()), small_cost=float(-p[sm].sum()),
+                       stops_p100=100 * st.sum() / n if n else 0.0, small_p100=100 * sm.sum() / n if n else 0.0)
+    return out
+
+
+def null_cmp(model, draws):
+    """percentiles of the model line in the null: Σ — % of draws below the model; every cost — % of draws above the model (model better)."""
+    out = {}
+    for yr, mv in model.items():
+        o = {}
+        for key, v in mv.items():
+            arr = np.array([d[yr][key] for d in draws])
+            o[key] = dict(model=v, null_mean=float(arr.mean()), pct_better=float(np.mean(arr < v) * 100 if key == "sum" else np.mean(arr > v) * 100))
+        out[yr] = o
+    return out
+
+
+def draw_counts(mrows, counts, rng):
+    rf = np.zeros(len(mrows), bool)
+    for mo, c in counts.items():
+        idx = np.flatnonzero(mrows == mo)
+        c = min(int(c), len(idx))
+        if c > 0:
+            rf[rng.choice(idx, c, replace=False)] = True
+    return rf
+
+
+def uses(rep, pre, rows, mrows, score, theta, flags, rng, qkeys, theta_low):
+    """skip / ×0,5 lines of one test set (c5n, or c0z short with pre = «k0z-»), fired counts, the random null on Σ and the cost lines,
+    the engine skip rows (decision labels only), and beside: ×1,5 on the bottom q of P(stop)."""
+    pnl = np.array([r["pnl"] for r in rows])
+    lab = np.array([r["label"] for r in rows])
+    ym = ymasks(rows)
     xk = []
-    for lb in LABELS:
-        for q in QS:
-            fl = np.array([np.isfinite(score[lb][i]) and score[lb][i] >= theta[(te_rows[i]["month"], lb, q)] for i in range(len(te_rows))])
+    for lb in LABELS_ALL:
+        for q in qkeys:
+            fl = np.array([np.isfinite(score[lb][i]) and (rows[i]["month"], lb, q) in theta and score[lb][i] >= theta[(rows[i]["month"], lb, q)]
+                           for i in range(len(rows))], bool)
             flags[(lb, q)] = fl
+            counts = {mo: int(fl[mrows == mo].sum()) for mo in set(mrows)}
             for use, k in (("skip", 0.0), ("half", 0.5)):
-                line = [(r["ent"], r["pnl"] * (k if fl[i] else 1.0), r["label"]) for i, r in enumerate(te_rows) if not (fl[i] and k == 0.0)]
-                name = f"{pre}{use}-{lb}-q{int(q * 100)}"
-                rep["lines"][name] = table(line)
-                # null: the same count per month, random trades
-                nul = {"2025": [], "2026": []}
+                name = f"{pre}{use}-{lb}-{qname(q)}"
+                mult = np.where(fl, k, 1.0)
+                keep = mult > 0
+                rep["lines"][name] = table([(r["ent"], r["pnl"] * mult[i], r["label"]) for i, r in enumerate(rows) if keep[i]])
+                rep["fired"][name] = {yr: dict(n=int((fl & m).sum()), stops=int((fl & m & (lab == "stop")).sum()), small=int((fl & m & (lab == "minus")).sum()),
+                                               wins=int((fl & m & (lab == "win")).sum()), few_stops=bool((fl & m & (lab == "stop")).sum() < 5)) for yr, m in ym.items()}
+                draws = []
                 for _ in range(NULL):
-                    rf = np.zeros(len(te_rows), bool)
-                    for mo in set(mte):
-                        idx = np.flatnonzero(mte == mo)
-                        c = int(fl[idx].sum())
-                        if c:
-                            rf[rng.choice(idx, c, replace=False)] = True
-                    for yr in nul:
-                        nul[yr].append(sum(r["pnl"] * (k if rf[i] else 1.0) for i, r in enumerate(te_rows)
-                                           if r["day"][:4] == yr and r["month"] >= T0 and not (rf[i] and k == 0.0)))
-                rep["null"][name] = {yr: dict(model=rep["lines"][name][yr]["sum"], pct=float(np.mean(np.array(v) < rep["lines"][name][yr]["sum"]) * 100),
-                                              null_mean=float(np.mean(v))) for yr, v in nul.items()}
-            for i, r in enumerate(te_rows):
-                if fl[i]:
-                    xk.append((XK_CELL[(lb, q)], r["sym"], r["sig_abs"], r["sig_abs"]))
+                    rf = draw_counts(mrows, counts, rng)
+                    mu = np.where(rf, k, 1.0)
+                    draws.append(stats(pnl, lab, mu > 0, mu, ym))
+                rep["null"][name] = null_cmp(stats(pnl, lab, keep, mult, ym), draws)
+            if lb in LABELS and (lb, q) in XK_CELL:
+                for i, r in enumerate(rows):
+                    if fl[i]:
+                        xk.append((XK_CELL[(lb, q)], r["sym"], r["sig_abs"], r["sig_abs"]))
+    # beside, no decision: ×1,5 on the bottom q of P(stop) (θ_low = the q quantile of the last train month's scores)
+    for q in (0.10, 0.20):
+        fl = np.array([np.isfinite(score["stop"][i]) and (rows[i]["month"], q) in theta_low and score["stop"][i] <= theta_low[(rows[i]["month"], q)]
+                       for i in range(len(rows))], bool)
+        name = f"{pre}boost-stop-{qname(q)}"
+        mult = np.where(fl, 1.5, 1.0)
+        rep["lines"][name] = table([(r["ent"], r["pnl"] * mult[i], r["label"]) for i, r in enumerate(rows)])
+        rep["fired"][name] = {yr: dict(n=int((fl & m).sum()), stops=int((fl & m & (lab == "stop")).sum()), small=int((fl & m & (lab == "minus")).sum()),
+                                       wins=int((fl & m & (lab == "win")).sum())) for yr, m in ym.items()}
     return xk
 
+
+def lever_ref(rep, te_rows, k0_rows, mte, mk0, rng):
+    """the levers themselves: K5N vs a random skip of the same count per month on K0z short (count = n K0z − n K5N of the month)."""
+    pnl = np.array([r["pnl"] for r in k0_rows])
+    lab = np.array([r["label"] for r in k0_rows])
+    ym = ymasks(k0_rows)
+    counts = {mo: max(0, int((mk0 == mo).sum()) - int((mte == mo).sum())) for mo in set(mk0)}
+    draws = []
+    for _ in range(NULL):
+        rf = draw_counts(mk0, counts, rng)
+        draws.append(stats(pnl, lab, ~rf, np.ones(len(pnl)), ym))
+    tp = np.array([r["pnl"] for r in te_rows])
+    tl = np.array([r["label"] for r in te_rows])
+    rep["levers_vs_random"] = null_cmp(stats(tp, tl, np.ones(len(tp), bool), np.ones(len(tp)), ymasks(te_rows)), draws)
+
+
+def c5_verdict(rep):
+    """PS amendment 3 (C5): per year, K0z + model skip at q_lev vs K5N — Sharpe ≥, перехай ≤, stops / 100 trades ≤, small / 100 ≤, and Σ ≥
+    p95 of the same-count random K0z skip; both years «работает», one «не ясно», none «не работает». Mechanical; read only after PASS."""
+    out = {}
+    for lb in LABELS:
+        name = f"k0z-skip-{lb}-qlev"
+        if name not in rep["lines"]:
+            continue
+        per = {}
+        for yr in ("2025", "2026"):
+            m, b = rep["lines"][name][yr], rep["base"][yr]
+            ok = dict(sharpe=m["sh"] >= b["sh"], gap=m["gap"] <= b["gap"], stops_p100=m["stops_p100"] <= b["stops_p100"],
+                      small_p100=m["small_p100"] <= b["small_p100"], null95=rep["null"][name][yr]["sum"]["pct_better"] >= 95,
+                      few_stops=rep["fired"][name][yr]["few_stops"])
+            ok["pass"] = all(v for k, v in ok.items() if k != "few_stops")
+            per[yr] = ok
+        n = sum(per[yr]["pass"] for yr in per)
+        out[name] = dict(years=per, verdict="работает" if n == 2 else ("не ясно" if n == 1 else "не работает"))
+    return out
 
 def main(paths, out):
     import lightgbm as lgb
@@ -148,9 +245,11 @@ def main(paths, out):
     dtr = np.array([r["ent"] // DAY for r in tr_rows])
     mte = np.array([r["month"] for r in te_rows])
     mk0 = np.array([r["month"] for r in k0_rows])
-    score = {lb: np.full(len(te_rows), np.nan) for lb in LABELS}
-    score0 = {lb: np.full(len(k0_rows), np.nan) for lb in LABELS}
-    theta = {}
+    score = {lb: np.full(len(te_rows), np.nan) for lb in LABELS_ALL}
+    score0 = {lb: np.full(len(k0_rows), np.nan) for lb in LABELS_ALL}
+    theta, theta_low, qlev = {}, {}, {}
+    dte = np.array([r["ent"] // DAY for r in te_rows])
+    dk0 = np.array([r["ent"] // DAY for r in k0_rows])
     for mo in months(T0, "2026-11"):
         a = int(np.datetime64(mo, "D").astype(np.int64))
         prev = int((np.datetime64(mo, "M") - 1).astype("datetime64[D]").astype(np.int64))
@@ -160,9 +259,16 @@ def main(paths, out):
         tk0 = mk0 == mo
         if not tem.any() and not tk0.any():
             continue
-        for lb in LABELS:
-            y = np.array([(r["label"] == "stop") if lb == "stop" else (r["label"] != "win") for r in tr_rows], float)
-            m = lgb.train(PARAMS, lgb.Dataset(Xtr[trm], y[trm]), NTREES)
+        n5, n0 = int((dte < a - 1).sum()), int((dk0 < a - 1).sum())  # counts only (causal): the levers' cut rate on the train months
+        qlev[mo] = dict(n_k5n=n5, n_k0z=n0, q=1 - n5 / n0 if n0 else float("nan"))
+        for lb in LABELS_ALL:
+            if lb == "small":  # small minus vs win, on the non-stop rows
+                y = np.array([r["label"] == "minus" for r in tr_rows], float)
+                sub = trm & np.array([r["label"] != "stop" for r in tr_rows])
+            else:
+                y = np.array([(r["label"] == "stop") if lb == "stop" else (r["label"] != "win") for r in tr_rows], float)
+                sub = trm
+            m = lgb.train(PARAMS, lgb.Dataset(Xtr[sub], y[sub]), NTREES)
             if tem.any():
                 score[lb][tem] = m.predict(Xte[tem])
             if tk0.any():
@@ -170,19 +276,24 @@ def main(paths, out):
             sl = m.predict(Xtr[last]) if last.any() else m.predict(Xtr[trm])
             for q in QS:
                 theta[(mo, lb, q)] = float(np.quantile(sl, 1 - q))
+                if lb == "stop":
+                    theta_low[(mo, q)] = float(np.quantile(sl, q))
+            if np.isfinite(qlev[mo]["q"]) and 0 < qlev[mo]["q"] < 1:
+                theta[(mo, lb, "lev")] = float(np.quantile(sl, 1 - qlev[mo]["q"]))
     base = [(r["ent"], r["pnl"], r["label"]) for r in te_rows]
-    rep = dict(base=table(base), lines={}, null={}, feats=FEATS, params=PARAMS, ntrees=NTREES)
+    rep = dict(base=table(base), lines={}, null={}, fired={}, feats=FEATS, params=PARAMS, ntrees=NTREES, qlev=qlev)
     rep["lines"]["k0z-base"] = table([(r["ent"], r["pnl"], r["label"]) for r in k0_rows])
     rng = np.random.default_rng(956)
     flags, flags0 = {}, {}
-    xk = uses(rep, "", te_rows, mte, score, theta, flags, rng)
-    xk0 = uses(rep, "k0z-", k0_rows, mk0, score0, theta, flags0, rng)
+    xk = uses(rep, "", te_rows, mte, score, theta, flags, rng, QS, theta_low)
+    xk0 = uses(rep, "k0z-", k0_rows, mk0, score0, theta, flags0, rng, QS + ("lev",), theta_low)
+    lever_ref(rep, te_rows, k0_rows, mte, mk0, rng)
     with open(f"{out}/scores.csv", "w", newline="") as fo:
         w = csv.writer(fo)
-        w.writerow(["sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS] + [f"f_{lb}_q{int(q * 100)}" for lb in LABELS for q in QS])
+        w.writerow(["sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS_ALL] + [f"f_{lb}_{qname(q)}" for lb, q in flags])
         for i, r in enumerate(te_rows):
-            w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score[lb][i]:.5f}" for lb in LABELS]
-                       + [int(flags[(lb, q)][i]) for lb in LABELS for q in QS])
+            w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score[lb][i]:.5f}" for lb in LABELS_ALL]
+                       + [int(v[i]) for v in flags.values()])
     for fn, rr in (("xk.csv", xk), ("xk0.csv", xk0)):
         with open(f"{out}/{fn}", "w", newline="") as fo:
             fo.write("cell,sym,sig_ms,t_ms\n")
@@ -190,11 +301,12 @@ def main(paths, out):
                 fo.write(f"{c},{s},{sg},{t}\n")
     with open(f"{out}/scores0.csv", "w", newline="") as fo:
         w = csv.writer(fo)
-        w.writerow(["sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS] + [f"f_{lb}_q{int(q * 100)}" for lb in LABELS for q in QS])
+        w.writerow(["sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS_ALL] + [f"f_{lb}_{qname(q)}" for lb, q in flags0])
         for i, r in enumerate(k0_rows):
-            w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score0[lb][i]:.5f}" for lb in LABELS]
-                       + [int(flags0[(lb, q)][i]) for lb in LABELS for q in QS])
+            w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score0[lb][i]:.5f}" for lb in LABELS_ALL]
+                       + [int(v[i]) for v in flags0.values()])
     rep["theta"] = {f"{k[0]}|{k[1]}|{k[2]}": v for k, v in theta.items()}
+    rep["c5"] = c5_verdict(rep)
     json.dump(rep, open(f"{out}/report.json", "w"), indent=1, default=float)
     print("done", len(tr_rows), "train rows", len(te_rows), "c5n rows", len(k0_rows), "c0z short rows", len(xk), "xk rows", len(xk0), "xk0 rows")
 
