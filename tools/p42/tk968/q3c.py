@@ -74,7 +74,7 @@ def meta_sum(root, var, key, years):
         p = f"{wdir(root, w, var)}/meta.json"
         if not os.path.exists(p):
             continue
-        v = json.load(open(p)).get(key)
+        v = json.load(open(p)).get("short", {}).get(key)  # the engine counters sit under the side name (`short`)
         if v is not None:
             tot = list(v) if tot is None else [a + b for a, b in zip(tot, v)]
     return tot
