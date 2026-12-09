@@ -1,0 +1,14 @@
+### TK-968 amendment 3 — Q3 re-read by В-267 (affected setups), written 09.12.2026 before the re-read and before any null engine run
+
+Owner decision В-267 (09.12): an action is compared with the base on the affected setups only, vs a same-count month-stratified random null. The Q3 verdicts of PS-1267 (Sharpe rule, [[kb/task/TK-968/q3.md]]) are re-read by it from the existing engine runs (`/data/tk968/eng`, gates passed); the Sharpe verdicts stay as side lines. Shared code: `tools/p42/affected.py` (synthetic test `tools/p42/test_affected.py`).
+
+1. **Affected** = every setup (coin + signal time) whose engine outcome differs between the cell run and base c5n (presence, entry, exit, $), incl. knock-on trades; placed in a year / month by the base trade's entry day, else the cell trade's. Affected Δ = Σ (cell − base) over them (= full-line Δ $, checked per cell).
+2. **Families and pick:** skip (12 model cells), exit (12), cut lot 2 (24), whole stake at the eat fire (6, on K1; the base is c5n, so every base trade is affected), lot 2 at the eat fire (6), boost ×1,5 (12, post-hoc). Per family the model cell with the largest affected Δ on year A is tested on year B; both directions (2025 → 2026, 2026 → 2025). The simple-rule cells are side lines (affected Δ, no null).
+3. **Null** (test year only, 400 draws, month-stratified: per month the count of the picked cell's acting setups in that month):
+   - skip: random same-count skips among the feature-pass base trades, through the engine (`xk`);
+   - exit / cut lot 2 / lot 2 at the fire / whole stake: random base trades of the month with a delay drawn from the picked cell's own row delays (t − signal), eligible only if base entry ≤ signal + delay + 4 ms < base exit (the engine's own condition), through the engine (`xx` / `x2c` / `x2 x2m=1` / `xe` on K1);
+   - boost: ×1,5 on random same-count base trades, post-hoc (no slot change).
+   Acting setups of the picked cell = its rows on base trades of the test year that meet the same eligibility (skip: every row on a base trade).
+4. **Per year and month:** affected n, affected Δ, removed / added stops n · $, small minuses n · $, wins n · $, null p50 / p95, day-block (7 d) bootstrap 95 % CI; months with ≥ 3 affected setups; drop-best-month and drop-best-coin; full-line guards (перехай ≤ base × 1,25, max stops in a row ≤ base + 1). Verdict by В-267: «работает» / «кандидат» / «мало сделок» (< 20 affected in a year) / «не работает». Side lines: full-line Sharpe, Σ $, money at equal risk (max dd $ = base; daily SD = base; 100 % reinvest, daily).
+5. **Eat-entry families:** read as specified (training-year θ); if Q2b shows park precision > SR in both years, the equal-count θ cells (critic Q3 FIX 2) are added beside and read by the same rule.
+6. **Not recomputed:** the family P(pass by chance) under В-267 (would need engine nulls for every model cell); the Sharpe-rule chance levels of Q3 stay as a side line.
