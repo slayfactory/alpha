@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""TK-956 step 2 (amendments 9 / 9b PS-1286 / PS-1288): the ONE engine batch on K5N for the score at the signal — cells + P42_XE.
+
+Lines (skip by `xk` at the signal, every owned K5N candidate of cand5 scored by `apply.py sig`):
+  xk711 / 712  wf   low tail  q 20 / 30 %   (s ≤ θ_q(m))           xk731 / 732  rule low tail  (beside, not a look)
+  xk721 / 722  wf   high tail q 20 / 30 %   (s ≥ θ_{1−q}(m))       xk741 / 742  rule high tail (beside)
+θ(m) = the quantile of the scorer's scores over all scored candidates with entry month < m; a month acts only with ≥ 30 such scores.
+Unscored candidates (no store / no frame / no model) are never flagged.
+Null per line: chain-pattern permutation as n5 — chain = window + sym + level of the cand5 run (cands.csv), candidates in signal order;
+stratum = (entry month of the chain's first candidate, chain length); per draw the line's per-chain flag patterns are permuted among the
+stratum's chains; 400 draws, rng 1288; cells n<line>_<d>, xk = 71000 + 1000·i + d (i = line index 0 … 7).
+Base / gate cell c5n first (run_x.sh: byte-equal to /data/tk951).
+
+  python3 build_sig.py <sig/cands.csv> <sigscores.csv> <out dir> [draws=400]   → <out>/cells.txt, xe.csv, counts.json, flags.csv
+"""
+import collections
+import csv
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from build_x import C5N  # noqa: E402
+
+MIN_PRIOR = 30
+RNG = 1288
+LINES = (("xk711", "s_wf", "low", 0.20), ("xk712", "s_wf", "low", 0.30), ("xk721", "s_wf", "high", 0.20), ("xk722", "s_wf", "high", 0.30),
+         ("xk731", "s_rule", "low", 0.20), ("xk732", "s_rule", "low", 0.30), ("xk741", "s_rule", "high", 0.20), ("xk742", "s_rule", "high", 0.30))
+
+
+def fnum(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return math.nan
+    return v
+
+
+def main(cands, scores, out, draws=400):
+    C = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(cands))}
+    S = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(scores))}
+    assert set(S) <= set(C), "scores outside the candidate set"
+    mo = {k: r["month"] for k, r in C.items()}
+    months = sorted(set(mo.values()))
+    flags, theta = {}, {}
+    for nm, col, tail, q in LINES:
+        sc = {k: fnum(S[k][col]) if k in S else math.nan for k in C}
+        th = {}
+        for m in months:
+            prior = np.array([v for k, v in sc.items() if mo[k] < m and not math.isnan(v)])
+            th[m] = None if len(prior) < MIN_PRIOR else float(np.quantile(prior, q if tail == "low" else 1 - q))
+        theta[nm] = th
+        flags[nm] = {k for k, v in sc.items() if th[mo[k]] is not None and not math.isnan(v) and (v <= th[mo[k]] if tail == "low" else v >= th[mo[k]])}
+    chains = collections.defaultdict(list)
+    for k in sorted(C, key=lambda k: (k[1], k[0])):
+        chains[(C[k]["w"], k[0], C[k]["level"])].append(k)
+    strat = collections.defaultdict(list)
+    for c, ks in sorted(chains.items()):
+        strat[(mo[ks[0]], len(ks))].append(c)
+    rng = np.random.default_rng(RNG)
+    os.makedirs(out, exist_ok=True)
+    cells = [("c5n", C5N)]
+    rows = []
+
+    def add(xk, ks):
+        rows.extend((xk, k[0], k[1], k[1]) for k in sorted(ks, key=lambda k: (k[1], k[0])))
+    for nm, _, _, _ in LINES:
+        cells.append((nm, f"{C5N} xk={nm[2:]}"))
+        add(int(nm[2:]), flags[nm])
+    for i, (nm, _, _, _) in enumerate(LINES):
+        pat = {c: tuple(k in flags[nm] for k in ks) for c, ks in chains.items()}
+        for d in range(draws):
+            xk = 71000 + 1000 * i + d
+            cells.append((f"n{nm[2:]}_{d:03d}", f"{C5N} xk={xk}"))
+            sel = []
+            for s in sorted(strat):
+                cs = strat[s]
+                ps = [pat[c] for c in cs]
+                for c, j in zip(cs, rng.permutation(len(cs))):
+                    sel += [k for k, f in zip(chains[c], ps[j]) if f]
+            add(xk, sel)
+    with open(f"{out}/cells.txt", "w") as f:
+        for n, c in cells:
+            f.write(f"{n} {c}\n")
+    with open(f"{out}/xe.csv", "w") as f:
+        f.write("cell,sym,sig_ms,t_ms\n")
+        for r in rows:
+            f.write("%d,%s,%d,%d\n" % r)
+    with open(f"{out}/flags.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["sym", "sig_abs", "month"] + [nm for nm, _, _, _ in LINES])
+        for k in sorted(C, key=lambda k: (k[1], k[0])):
+            w.writerow([k[0], k[1], mo[k]] + [int(k in flags[nm]) for nm, _, _, _ in LINES])
+
+    def per_month(ks):
+        return dict(sorted(collections.Counter(mo[k] for k in ks).items()))
+    st = collections.Counter(S[k]["status"] if k in S else "missing" for k in C)
+    info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), chains=len(chains), strata=len(strat), theta=theta,
+                flags={nm: per_month(f) for nm, f in flags.items()}, flags_n={nm: len(f) for nm, f in flags.items()})
+    json.dump(info, open(f"{out}/counts.json", "w"), indent=1)
+    print({k: v for k, v in info.items() if k != "theta"})
+    print("cells", len(cells), "xe rows", len(rows))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:4], *(int(a) for a in sys.argv[4:5]))
