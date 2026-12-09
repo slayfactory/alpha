@@ -136,3 +136,17 @@ FIX items (to the executor `thr_yvrexf6fh3`):
 4. **Opposite direction and the second cost line, beside (no decision).** ×1,5 on the bottom q (10 / 20 %) of P(stop) for c5n and k0z (post-multiplication, offline, no engine); label «small» (small vs win) next to stop / minus. Required by В-264 before any «не работает».
 
 Still open from review 1 (step 2, not this gate): C2 transfer check on TK-968's eat frames; C4 one binary across A and C (x0 / x3 use md5 8a9ce172, gated byte-equal to TK-957 / TK-951 — comparable within C).
+
+## Review 3 — TK-956 amendment PS-1270 (branch @ 87ed1efd5), 09.12.2026
+
+**Verdict: PASS** (FIX 1–4 of review 2 applied as written). `tk956-s3` may start; `fit.json` / `report.json` may be read by the PS-1240 / PS-1242 / PS-1269 / PS-1270 rules.
+
+- FIX 1: `c5_verdict()`: `k0z-skip-{stop,minus}-qlev` vs K5N per year. It requires Sharpe ≥, перехай ≤, stops / 100 ≤, small / 100 ≤ and Σ ≥ p95 of a same-count random K0z skip. Both years → «работает», one → «не ясно»; `levers_vs_random` is beside. ✔
+- FIX 2: q_lev = 1 − n K5N / n K0z short, from the entries before the month (counts only, causal); xk cells 613 / 623 (engine `xk` is a u16, any id). ✔
+- FIX 3: `null_cmp()` on Σ, stops n / $, small n / $; `fired` gives n / stops / small / wins per year with `few_stops` < 5; the year key `2025oct` exists. ✔
+- FIX 4: `boost-stop-q10/20` (×1,5 on the bottom q, θ_low from the last train month) and label «small» (small vs win, non-stop rows) — beside, no xk rows. ✔
+
+Conditions for the reading (no code change needed):
+
+1. θ at q_lev is a quantile of the last train month's c0z scores on **both sides**, applied to the short K0z rows. The realised skip share can therefore differ from q_lev. State the realised share per year next to q_lev (`fired.n` / k0z n). If it is off by more than 10 percentage points, C5 is «не ясно» (not like-for-like).
+2. The 2026 universes differ: K0z m01–m06 = the TK-947 rebuilt trees, while K5N (`tk903/gate/hist`) = the old universe (≈ +4–5 trades 2026 per TK-947). Put one line about this in the C5 verdict.
