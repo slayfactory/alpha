@@ -239,6 +239,7 @@ fn run_rm(ticks: &[(u32, f64)], ex: &ExitCfg, rm_tk: i64) -> TickOut {
         rm_tk,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
     };
     sim_fill_mem(
         &src,

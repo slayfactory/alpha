@@ -247,6 +247,9 @@ pub struct LevelCtx {
     /// TK-951 (`xx`): the external exit moment (engine ms) — every lot exits at market (kind `tx`) on the first trade not earlier than it; set by `run_tick` only under `xx`
     /// with a row for the setup; `None` — off.
     pub xd_ms: Option<i64>,
+    /// TK-968 (`xbe`): the moment (engine ms, row + `lat`) from which the stop of every lot OPEN at that moment (entry before it) is no looser than its own entry price; set by `run_tick`
+    /// only under `xbe` with a row for the setup; `None` — off.
+    pub xbe_ms: Option<i64>,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -344,5 +347,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         l2s_ms: None,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
     }
 }

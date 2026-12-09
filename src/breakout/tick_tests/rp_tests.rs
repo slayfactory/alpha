@@ -213,6 +213,7 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
         rm_tk: 0,
         lot2: false,
         xd_ms: None,
+        xbe_ms: None,
     };
     let go = |rp: bool, entry: u32| {
         sim_fill_mem(
