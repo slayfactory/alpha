@@ -115,7 +115,7 @@ def full_stats(R, idx, j):
     st, sm = kd == 2, (kd == 3) & (nt < 0)
     o.update(stop_n=int(st.sum()), stop_usd=float(nt[st].sum() / 1e4 * USD), small_n=int(sm.sum()), small_usd=float(nt[sm].sum() / 1e4 * USD),
              small_q=[float(x) for x in np.percentile(nt[sm], [50, 5, 1])] if sm.any() else None, worst=float(nt.min()))
-    ex = R["te"][idx] + R["off"][idx, j].astype(np.int64) * 1000
+    ex = R["te"][idx] + R["off"][idx, j].astype(np.int64)  # off = ms (kernel), not s
     order = np.argsort(ex)
     best = cur = bs = cs = 0
     for v, k in zip(nt[order], kd[order]):
