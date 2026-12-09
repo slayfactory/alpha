@@ -75,6 +75,10 @@ def main(d, outd):
     fy = yr_s[s]
     sL3 = np.nan_to_num(F.X[:, ix["sellL3_P"]].astype(float))
     rows = np.flatnonzero(sel)
+    # amendment 7 critic FIX 1: the causal frame set (no future times): not bad, P_norm ≥ 1, best bid ≥ L − 3 ticks; frames after the eat / through kept
+    crow = np.flatnonzero((~F.bad) & (P_norm >= 1) & (dist >= -3 - 1e-6))
+    fyc, gvc, tvc, wvc = fy[crow], s[crow], tau[crow], inW[crow]
+    cscores = {}
     yv, gv, tv, wv, fyv = y[rows], s[rows], tau[rows], inW[rows], fy[rows]
     zl = F.X[rows, ix["ZL_P"]].astype(float)
     sr = {(k, s_): (dist[rows] <= k + 1e-6) & (sL3[rows] >= s_) for k in KS for s_ in SS}
@@ -102,6 +106,11 @@ def main(d, outd):
             os.environ.pop("TK968_CHILD_ROWS", None)
             te = fyv == te_y
             p[te] = b.predict(F.X[rows[te]][:, c])
+            if rule == "pos" and st in MAIN_SETS:
+                pc = cscores.setdefault(st, np.full(len(crow), np.nan, np.float32))
+                tc = np.flatnonzero(fyc == te_y)
+                for a0 in range(0, len(tc), 500_000):
+                    pc[tc[a0:a0 + 500_000]] = b.predict(F.X[crow[tc[a0:a0 + 500_000]]][:, c])
             thq[(st, rule, te_y)] = th[2]
             o = tr[np.argsort(tv[tr], kind="stable")]
             ho = o[int(len(o) * 0.75):]
@@ -119,7 +128,8 @@ def main(d, outd):
             thm[(st, rule, te_y)] = float(gs[min(max(1, n_sr), len(gs)) - 1]) if len(gs) else 1.0
         scores[(st, rule)] = p.astype(np.float32)
         print(st, rule, flush=True)
-    np.savez_compressed(f"{outd}/q2-scores.npz", rows=rows, **{f"{st}|{rule}": v for (st, rule), v in scores.items()})
+    np.savez_compressed(f"{outd}/q2-scores.npz", rows=rows, rows_causal=crow, **{f"{st}|{rule}": v for (st, rule), v in scores.items()},
+                        **{f"{st}|causal": v for st, v in cscores.items()})
 
     W = ["# TK-968 Q2 re-read — equal fire counts, causes of the θ shift, remaining-wall rule, PS-1267 min leaf (critic FIX 1–3, 5, 6)\n",
          "SR picked on the training year (as q2.md): " + " · ".join(f"train {k}: k {v[0][0]}, s {v[0][1]}" for k, v in pick.items() if v) + ". "
@@ -207,7 +217,9 @@ def main(d, outd):
     # on the training year, its own score), RW; descriptive (the count thresholds are set on the test year, not causal)
     for part in ("W", "W+"):
         pm = wv if part == "W" else ~wv
-        W.append(f"\n## Amendment 5 item 5 — {part}: precision at fixed counts 30 / 60 / 100 (test year; descriptive)\n")
+        W.append(f"\n## Amendment 5 item 5 — {part}: precision at fixed counts 30 / 60 / 100 (test year; descriptive). Rows without «causal set» use the "
+                 f"Q2 eat frames (selected with τ < eat and τ < through — future times, look-ahead); «causal set» rows use every frame with P_norm ≥ 1 and "
+                 f"best bid ≥ L − 3 ticks\n")
         W.append("| score | year | @ 30 | @ 60 | @ 100 |\n|---|---|---|---|---|")
         for yy in ("2025", "2026"):
             tr_y = "2026" if yy == "2025" else "2025"
@@ -219,6 +231,17 @@ def main(d, outd):
             cand.append(("RW −(wall ÷ P)", -zl))
             for nm, sc_ in cand:
                 W.append(f"| {nm} | {yy} | " + " | ".join(prec_cell(at_count(sc_, m, gv, tv, n), teat) for n in (30, 60, 100)) + " |")
+            # the same on the causal frame set (amendment 7 critic FIX 1): frames after the eat / through included (a fire there is a miss)
+            mc = (wvc if part == "W" else ~wvc) & (fyc == yy)
+            zc = F.X[crow, ix["ZL_P"]].astype(float)
+            srs = {k_: np.where(dist[crow] <= k_ + 1e-6, np.nan_to_num(F.X[crow, ix["sellL3_P"]].astype(float)), 0.0) for k_ in KS}
+            cc = [(f"park {st} · causal set", cscores[st].astype(float)) for st in MAIN_SETS if st in cscores]
+            if pick[tr_y]:
+                k_ = pick[tr_y][0][0]
+                cc.append((f"SR score k {k_} · causal set", np.where(srs[k_] > 0, srs[k_], np.nan)))
+            cc.append(("RW · causal set", -zc))
+            for nm, sc_ in cc:
+                W.append(f"| {nm} | {yy} | " + " | ".join(prec_cell(at_count(sc_, mc, gvc, tvc, n), teat) for n in (30, 60, 100)) + " |")
     open(f"{outd}/q2b.md", "w").write("\n".join(W) + "\n")
     print("q2b done", flush=True)
 

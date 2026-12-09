@@ -72,6 +72,8 @@ def setup(eng):
     for v, d in V.items():
         if d["fam"] in ("grid", "eat-model-lat", "eat-model"):  # amendment 7: the carried-θ eat cells are out (rate never realised)
             continue
+        if d["fam"] == "eat-causal" and not all(cj["causal"][f"{d['cell']}|{y}"]["read"] for y in YY):
+            continue  # amendment 7 critic FIX 2: realised setup share outside [r / 2, 2 r] in a year → not read
         f = {"xk": "skip", "xx": "exit", "x2c": "cut", "xe": "entry", "x2": "lot2"}[d["key"]]
         (fam_sr if d["fam"] in ("eat-SR", "stall", "adverse") else fam_model)[f].append(v)
     return cj, V, rows, feat, fam_model, fam_sr
@@ -374,8 +376,9 @@ def read(eng, outr):
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
     if NOT_CHECKED:
         W.append("Not in this read — «не проверено»: " + "; ".join(NOT_CHECKED.values()) + ".\n")
-    W.append("Causal eat cells (amendment 7; fires · setups · θ p10 / p50 / p90): " + " · ".join(
-        f"{k} {v['fires']} · {v['setups']} · {', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
+    W.append("Causal eat cells (amendment 7; cell|year: rate r · fires / setups = share · read · θ p10 / p50 / p90): " + " · ".join(
+        f"{k} r {v['r']} % · {v['fires']} / {v['setups']} = {100 * v['share']:.1f} % · {'read' if v['read'] else 'NOT read'} · "
+        f"{', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
     W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
              "unexplained · share |\n|---|---|---|---|---|---|---|")
