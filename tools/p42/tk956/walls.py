@@ -162,7 +162,7 @@ def _sum_px(Q, px, a, b):
 
 @njit(cache=True)
 def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmin, bad_g, tr_t, tr_k, tr_usd, tr_sell, detect,
-           f_ask, f_c, f_t, Kp, fine_bps, fine_ticks):
+           f_ask, f_c, f_t, Kp, fine_bps, fine_ticks, fw0, fw1):
     ng = taus.shape[0]
     nk = px.shape[0]
     QB = np.zeros(nk)
@@ -212,6 +212,7 @@ def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmi
     fi = 0
     for g in range(ng):
         tau = taus[g]
+        fw = fw0 <= tau <= fw1  # step 2b: forced-frame window (−1, −1 = off)
         while True:
             if j < na and at[j] < tau and (i >= n or at[j] <= bt[i]):
                 lo = alo[j]
@@ -409,12 +410,13 @@ def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmi
                 tw_db[q] = dk * tick / px[c] * 1e4
                 tw_w[q] = dk >= -3 and tw_db[q] <= WATCH_BPS
                 anyw |= tw_w[q]
-            if not sec and not anyw:
+            if not sec and not anyw and not fw:
                 continue
             ndrop = 0
             for q in range(no[s]):
                 keep[q] = True
-                if not sec and not tw_w[q]:
+                upd = sec or tw_w[q]
+                if not upd and not fw:
                     continue
                 e = oid[s, q]
                 cc = oc[s, q]
@@ -422,51 +424,52 @@ def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmi
                 for o in range(-2, 3):
                     kk = min(max(cc + o, 0), nk - 1)
                     z += Qs[kk] * px[kk]
-                if z > EP[e, E_P]:
+                if upd and z > EP[e, E_P]:
                     EP[e, E_P] = z
                 P = EP[e, E_P]
                 dk = tw_dk[q]
                 db = tw_db[q]
-                if tw_w[q]:
-                    HE = _grow1(HE, nh)
-                    HT = _grow1(HT, nh)
-                    HZ = _grow1(HZ, nh)
-                    HE[nh] = e
-                    HT[nh] = tau
-                    HZ[nh] = z
-                    nh += 1
-                if EP[e, E_ARR] < 0 and dk <= 2:
-                    EP[e, E_ARR] = tau
-                end = 0
-                if EP[e, E_T10] < 0 and z <= 0.10 * P:
-                    f10 = _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau)
-                    g0 = np.searchsorted(taus, tau - 10_000)
-                    if bad_g[g0: g + 1].any():
-                        EP[e, E_DIRTY] = 1
-                    if f10 >= EAT_FILL * (P - z):
-                        EP[e, E_T10] = tau
-                    else:
-                        end = 1
-                if EP[e, E_T10] >= 0 and EP[e, E_T01] < 0 and z <= 0.01 * P:
-                    if _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau) >= EAT_FILL * (P - z):
-                        EP[e, E_T01] = tau
-                if end == 0:
-                    if dk < -3:
-                        end = 2
-                    elif abs(px[cc] / mid - 1) > BAND:
-                        end = 3
-                    elif EP[e, E_T10] >= 0 and (tau - EP[e, E_T10] >= POST or EP[e, E_T01] >= 0):
-                        end = 4
-                if end != 0 and detect:  # a forced episode (step 2) is never ended: frames over the whole setup
-                    EP[e, E_WHY] = end
-                    EP[e, E_TEND] = tau
-                    EP[e, E_DKEND] = dk
-                    keep[q] = False
-                    ndrop += 1
+                if upd:  # step 2b (amendment 15): a frame-window-only step does not update the episode state
+                    if tw_w[q]:
+                        HE = _grow1(HE, nh)
+                        HT = _grow1(HT, nh)
+                        HZ = _grow1(HZ, nh)
+                        HE[nh] = e
+                        HT[nh] = tau
+                        HZ[nh] = z
+                        nh += 1
+                    if EP[e, E_ARR] < 0 and dk <= 2:
+                        EP[e, E_ARR] = tau
+                    end = 0
+                    if EP[e, E_T10] < 0 and z <= 0.10 * P:
+                        f10 = _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau)
+                        g0 = np.searchsorted(taus, tau - 10_000)
+                        if bad_g[g0: g + 1].any():
+                            EP[e, E_DIRTY] = 1
+                        if f10 >= EAT_FILL * (P - z):
+                            EP[e, E_T10] = tau
+                        else:
+                            end = 1
+                    if EP[e, E_T10] >= 0 and EP[e, E_T01] < 0 and z <= 0.01 * P:
+                        if _flow(tr_t, tr_k, tr_usd, tr_sell, ask, cc, tau - 10_000, tau) >= EAT_FILL * (P - z):
+                            EP[e, E_T01] = tau
+                    if end == 0:
+                        if dk < -3:
+                            end = 2
+                        elif abs(px[cc] / mid - 1) > BAND:
+                            end = 3
+                        elif EP[e, E_T10] >= 0 and (tau - EP[e, E_T10] >= POST or EP[e, E_T01] >= 0):
+                            end = 4
+                    if end != 0 and detect:  # a forced episode (step 2) is never ended: frames over the whole setup
+                        EP[e, E_WHY] = end
+                        EP[e, E_TEND] = tau
+                        EP[e, E_DKEND] = dk
+                        keep[q] = False
+                        ndrop += 1
+                        continue
+                if not fw and (EP[e, E_DIRTY] > 0 or tau < t_frames or not (-3 <= dk and db <= ZONE_BPS)):
                     continue
-                if EP[e, E_DIRTY] > 0 or tau < t_frames or not (-3 <= dk and db <= ZONE_BPS):
-                    continue
-                if db > fine_bps and dk > fine_ticks and tau % 2000 != 0:
+                if not fw and db > fine_bps and dk > fine_ticks and tau % 2000 != 0:
                     continue
                 if EP[e, E_FZ] < 0:
                     EP[e, E_FZ] = tau
@@ -542,8 +545,11 @@ def kernel(taus, t_frames, bt, bk, bq, bbid, rs, at, alo, ahi, px, tick, k0, kmi
     return mid_h, rows_h, stats, EP[:nep], FR[:nfr], HE[:nh], HT[:nh], HZ[:nh]
 
 
-def process(path, out_dir, forced=None, fine_bps=FINE_BPS, fine_ticks=FINE_TICKS):
-    """forced: [(ask, c_abs_tick, t_open)] — episodes opened at fixed ticks (step 2: our L); wall detection off then."""
+def process(path, out_dir, forced=None, fine_bps=FINE_BPS, fine_ticks=FINE_TICKS, frame_window=None):
+    """forced: [(ask, c_abs_tick, t_open)] — episodes opened at fixed ticks (step 2: our L); wall detection off then.
+    frame_window (step 2b, amendment 15): (t0, t1) — inside it every processed step emits a frame of every open episode, with no zone /
+    dirty / cadence gate (the episode state is updated as without it); None = off (step 1 / step 2a unchanged)."""
+    fw = frame_window or (-1, -1)
     meta, c = pack.read(path)
     sym, day = meta["sym"], meta["day"]
     tick, qd, k0 = float(meta["tick"]), int(meta["qd"]), int(meta["k0"])
@@ -586,7 +592,7 @@ def process(path, out_dir, forced=None, fine_bps=FINE_BPS, fine_ticks=FINE_TICKS
     mid_h, rows_h, st, EPa, FR, HE, HT, HZ = kernel(
         taus, t_frames, bt.astype(np.int64), (bk - kmin).astype(np.int64), bq * sc, bb_.astype(np.bool_), rs, at.astype(np.int64),
         (alo - kmin).astype(np.int64), (ahi - kmin).astype(np.int64), px, tick, k0, kmin, bad_g, tr_t, tr_k, tr_usd, tr_sell, detect,
-        f_ask, f_c, f_t, K, float(fine_bps), int(fine_ticks))
+        f_ask, f_c, f_t, K, float(fine_bps), int(fine_ticks), int(fw[0]), int(fw[1]))
     stats = dict(zip(("steps", "skipped_bad", "skipped_far", "skipped_book", "sec_checked", "open_overflow"), map(int, st)))
     opt = lambda v: None if v < 0 else int(v)  # noqa: E731
     rec = []
@@ -739,11 +745,13 @@ def features(R, taus, mid_h, rows_h, CS, CB, tri, natr_g, EPa, HE, HT, HZ, tr_t,
         Pe = P[rows]
 
         def zb(dt_):
+            if not len(hz):  # amendment 16: an episode with no watch-history row (only frame_window frames, wall > 60 bps / dk < −3 the whole time) → ΔZL = 0
+                return zl[rows]
             k_ = np.searchsorted(ht, tt - dt_, "right") - 1
             return np.where(k_ >= 0, hz[np.maximum(k_, 0)], hz[0])
         X[rows, FI["dZL1_P"]] = (zl[rows] - zb(1000)) / Pe
         X[rows, FI["dZL3_P"]] = (zl[rows] - zb(3000)) / Pe
-        dz = np.diff(hz, prepend=hz[0])
+        dz = np.diff(hz, prepend=hz[0]) if len(hz) else hz  # empty history → the ZL up / down windows below are 0
         cpos = np.concatenate([[0.0], np.cumsum(np.maximum(dz, 0))])
         cneg = np.concatenate([[0.0], np.cumsum(np.maximum(-dz, 0))])
 
