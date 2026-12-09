@@ -7,7 +7,7 @@ C=${TK968_P3_CODE:-/data/tk968/code/p3/tk968}
 PY=/data/tk943/venv/bin/python
 S=/data/tk968/p3smoke
 LOG=$S/smoke.log
-export TK968_BIN=/data/tk968/bin/alpha-m968s TK968_MD5=${TK968_MD5:-2995031a} TK968_W25=y12 TK968_W26=n1 TK968_FWD=0 TK968_SMOKE_W=y12,n1 TK968_SMOKE_NULL=20
+export TK968_BIN=/data/tk968/bin/alpha-m968b TK968_MD5=${TK968_MD5:-25d02b90} TK968_W25=y12 TK968_W26=n1 TK968_FWD=0 TK968_SMOKE_W=y12,n1 TK968_SMOKE_NULL=20
 export PYTHONPATH=/data/tk968/code/tk955 TK968_INFO=/data/tk968/full/info.jsonl
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
 fail() { say "FAIL $*"; exit 1; }

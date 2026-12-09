@@ -38,6 +38,9 @@ pub struct TickOut {
     pub ord: Vec<OrdEv>,
     /// TK-870 (`rm`): the fate of the maker return order — 0 none, 1 filled (maker), 2 given up (the price went `rx` beyond the threshold: the market exit), 3 another exit (stop, ...) while it stood, 4 still standing at the end of data, 5 marketable on arrival (the price was already through it: the market exit as without `rm`).
     pub rtm: u8,
+    /// TK-968 (`xbe`): the fate of the row for this lot — 0 no row / the lot was not open at its arrival / out before any print after it; 1 armed (the first print after the arrival was
+    /// in profit: the stop stands at the entry price); 2 the first print was at or beyond the entry price (dropped under `xbm = 1`, the exit at that print under `xbm = 0`).
+    pub xbe: u8,
 }
 
 /// Множитель ступени `i` лестницы тейков в тысячных NATR (§13.12): `t_low + (t_high − t_low)·(i/(n−1))^γ`; γ = 1 — прежняя

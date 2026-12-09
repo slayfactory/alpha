@@ -448,6 +448,7 @@ fn out_manual(entry_ms: i64, exit_ms: i64, exit_px: f64, marks: Vec<(usize, i64)
         ord: Vec::new(),
         tl: None,
         rtm: 0,
+        xbe: 0,
     }
 }
 
@@ -553,6 +554,7 @@ fn funding_and_daily_unrealized_count_the_taker_leg_closed_before_them() {
         ord: Vec::new(),
         tl: None,
         rtm: 0,
+        xbe: 0,
     };
     let st = settle_tick(&s, Side::Long, &tr, NOTIONAL_U, true);
     assert!(

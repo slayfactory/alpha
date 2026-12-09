@@ -132,4 +132,6 @@ pub struct TickTrade {
     pub lad: Vec<LadStep>,
     /// TK-936 (`lq`): the parts of the entry ladder (filled or not, with the money of each filled part); without `lq` empty.
     pub lq: Vec<super::ladder::LqRow>,
+    /// TK-968 (`xbe`): the fate of the row per lot (lot 1, lot 2, add-on lot) as `TickOut::xbe`; `None` — `xbe` off.
+    pub xbe: Option<[u8; 3]>,
 }
