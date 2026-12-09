@@ -24,14 +24,28 @@ for yr in ("2025", "2026"):
                 break
         pick.append((s, ok))
 print("SAMPLE", sum(len(x) for _, x in pick), "coin-hours,", len(pick), "coins:", [(s, [h for h, _, _ in ok]) for s, ok in pick], flush=True)
+DONE = set(sys.argv[1:])  # coins already checked in an earlier run (resume)
 for s, ok in pick:
+    if s in DONE:
+        continue
     os.makedirs(f"{RAW}/{s}", exist_ok=True)
     need = sorted({hh for _, h, seg0 in ok for hh in range(seg0 // H * H, h + H, H)})
+    miss = set()
     for hh in need:
         import datetime as dt
         x = dt.datetime.fromtimestamp(hh / 1000, dt.timezone.utc)
         st, _ = chft.fetch(s, x.date().isoformat(), x.hour, "orderbook", f"{RAW}/{s}/{x.date().isoformat()}-{x.hour:02d}-orderbook.pq")
-        assert st == "ok", (s, hh, st)
+        if st == "404":
+            miss.add(hh)
+        else:
+            assert st == "ok", (s, hh, st)
+    skip = [h for h, hh_, seg0 in ok if any(seg0 // H * H <= m <= hh_ for m in miss)]
+    if skip:
+        print("SKIP", s, skip, "(a CHFT book hour of its replay is missing: 404)", flush=True)
+    ok = [x for x in ok if x[0] not in skip]
+    if not ok:
+        shutil.rmtree(f"{RAW}/{s}", ignore_errors=True)
+        continue
     r = subprocess.run([sys.executable, "-W", "ignore", "/data/tk955/code/tk955/validate955.py", "full", OUT, RAW, s] + [h for h, _, _ in ok], capture_output=True, text=True)
     print(r.stdout.strip(), r.stderr.strip()[-500:], flush=True)
     shutil.rmtree(f"{RAW}/{s}", ignore_errors=True)

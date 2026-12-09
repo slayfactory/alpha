@@ -12,7 +12,7 @@ one integer replay per segment (replay955.IntBook: the full book, chain rule and
 after every message; an output hour starts with a keyframe (reset + the whole view). A missing orderbook hour = a reset (empty book)
 + its file flagged. Trades: zero-price / zero-size rows dropped (TK-937), repeated trade ids dropped (TK-952); liquidations as given.
 Per setup also: t (TK-930's centre: signal; touch = the lowest clean trade of the pivot minute), L (no-fill: the last trade at the
-signal), the TK-930 normal (every 2 s in [max(verified-from, t − 60 min), t − 60 s], from the view: levels within 1 % of the mid),
+signal), the tick (the dominant price grid of the segment's raw book: >= 99,9 % of rows, not the gcd), the TK-930 normal (every 2 s in [max(verified-from, t − 60 min), t − 60 s], from the view: levels within 1 % of the mid),
 and the coverage record (meta["cov"]).
 Raw hour files are deleted after their segment (unless --keep-raw); the raw dir is held under RAW_CAP_GB.
 Out: <outdir>/h/<sym>/<YYYY-MM-DD-HH>.tk955 (pack955), <outdir>/n/<sym>-<anchor>.npz (normals), <outdir>/meta.jsonl, bytes.log.
@@ -164,11 +164,40 @@ def unverified(w0, w1, seg0, holes, gaps, snaps):
     return out
 
 
-def profile_view(bk, D):
-    """bid / ask $ per tick distance 0..D from the best price, levels within 1 % of the mid (the TK-930 normal), from the view."""
+TICK_KS = (1000, 500, 250, 200, 100, 50, 25, 20, 10, 5, 4, 2)
+TICK_SHARE = 0.999
+
+
+def dom_tick(prices):
+    """int price arrays (1e-8) -> the book's tick: the largest k·gcd with >= 99,9 % of the rows on its grid (TK-968: the gcd alone is
+    10× / 5× / 2× too fine when a few off-grid rows exist); None if there are no rows."""
+    p = np.concatenate([np.asarray(x, np.int64) for x in prices]) if prices else np.zeros(0, np.int64)
+    p = p[p > 0]
+    if not len(p):
+        return None
+    g = int(np.gcd.reduce(p))
+    for k in TICK_KS:
+        if np.count_nonzero(p % (k * g) == 0) >= TICK_SHARE * len(p):
+            return k * g
+    return g
+
+
+def book_prices(path):
+    """the price column of a raw orderbook hour (int 1e-8)."""
+    return R.to_int(chft.read(path, ["price"]).column("price"), R.PX)
+
+
+def seg_tick(paths):
+    """the dominant tick of a segment's raw orderbook hours."""
+    return dom_tick([book_prices(p) for p in paths if p is not None])
+
+
+def profile_view(bk, D, g=None):
+    """bid / ask $ per tick distance 0..D from the best price, levels within 1 % of the mid (the TK-930 normal), from the view;
+    g = the tick in 1e-8 (default: the gcd of every price seen)."""
     if bk.bb is None or bk.ba is None or bk.bb >= bk.ba or not bk.vb or not bk.va:
         return None
-    g = bk.g
+    g = g or bk.g
     mid = (bk.bb + bk.ba) / 2
     out = np.zeros((2, D + 2))
     bp = np.fromiter(bk.vb.keys(), np.int64, len(bk.vb))
@@ -251,6 +280,7 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         s["samples"], s["D"] = [], None
     stops = sorted((x, i) for i, s in enumerate(ss) for x in range(s["t"] - NORM, s["t"] - WIN, STEP_NORM))
     k = 0
+    tick = seg_tick([paths[(h, "orderbook")] for h in obh])  # the dominant grid, not the gcd (TK-968 defect: 117 setups)
     bk = R.IntBook()
     holes, outset = [], set(outh)
     files = {}
@@ -288,8 +318,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         if s["D"] is None:
             if bk.bb is None or bk.ba is None:
                 return
-            s["D"] = int(np.ceil(0.01 * (bk.bb + bk.ba) / 2 / bk.g)) + 2
-        pr = profile_view(bk, s["D"])
+            s["D"] = int(np.ceil(0.01 * (bk.bb + bk.ba) / 2 / (tick or bk.g))) + 2
+        pr = profile_view(bk, s["D"], tick)
         if pr is not None:
             s["samples"].append(pr)
 
@@ -373,7 +403,8 @@ def _segment(F, seg0, seg1, ss, outh, obh, paths):
         mon = s["day"][:7]
         cov["tk952_month"] = "book chain broken (Jun–Jul 2025)" if mon <= "2025-07" else "trades lost 4,15 % of ids (03.2026)" if mon == "2026-03" else ""
         m["cov"] = cov
-        m["tick"] = (bk.g / R.PX) if bk.g else None
+        m["tick"] = (tick / R.PX) if tick else (bk.g / R.PX) if bk.g else None
+        m["g_gcd"] = (bk.g / R.PX) if bk.g else None
         m["D"] = s["D"]
         m["n_norm"] = len(s["samples"])
         if not m["files"]:

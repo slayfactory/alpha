@@ -133,6 +133,7 @@ class Stub:
 def run_segment(tmp_path, monkeypatch):
     def go(ob, tr, setups_, missing=()):
         monkeypatch.setattr(R, "load_book", lambda p: to_int(ob[int(p.split(":")[1])]))
+        monkeypatch.setattr(X, "book_prices", lambda p: to_int(ob[int(p.split(":")[1])])["p"])
         monkeypatch.setattr(X, "load_trades", lambda p: (tr[int(p.split(":")[1])], np.zeros(0, np.int64), np.zeros(0, np.int64)))
         monkeypatch.setattr(X, "OUT", str(tmp_path))
         monkeypatch.setattr(X, "RAW", str(tmp_path))
@@ -245,3 +246,12 @@ def test_window_rule():
     assert setups.window(1_000_000, None) == (1_000_000 - 180_000, 1_000_000 + 3_600_000)
     assert setups.window(1_000_000, 1_000_000 + 5_000) == (820_000, 4_600_000)
     assert setups.window(1_000_000, 1_000_000 + 7_200_000) == (820_000, 8_200_000)
+
+
+def test_dom_tick_ignores_rare_off_grid_rows():
+    on = np.arange(1000, 3000) * 10_000  # a 1e-4 book (1e-8 units)
+    assert X.dom_tick([on]) == 10_000
+    assert X.dom_tick([on, [123_450_000]]) == 10_000  # 1 off-grid row of 2 001: the gcd would say 1e-5 (TK-968)
+    mixed = np.concatenate([on, np.arange(1000, 1100) * 10_000 + 5_000])  # 5 % of rows on the 5e-5 grid: the tick is 5e-5
+    assert X.dom_tick([mixed]) == 5_000
+    assert X.dom_tick([]) is None
