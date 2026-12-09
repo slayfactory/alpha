@@ -25,7 +25,7 @@ if ! step evaa; then
 fi
 if ! step merge; then
   rm -rf $F2/f && mkdir -p $F2/f && cp -l $F1/f/*.npz $F2/f/ || fail "link f"
-  cp -f $D9/f/*.npz $F2/f/ || fail "copy d9 f"
+  cp --remove-destination $D9/f/*.npz $F2/f/ || fail "copy d9 f"  # Fable FIX 18: cp -f wrote through the hard link into full/f (09.12 run)
   cp $F1/features.tsv $F2/
   $PY - <<'EOF' || exit 1
 import json
@@ -52,9 +52,9 @@ step cells || { $PY cells.py $F2 $F2/q /data/tk968/eng2/x > $F2/cells.log 2>&1 |
 step eng || { TK968_ROOT=/data/tk968/eng2 bash $C/run.sh || fail eng2; mark eng; }
 step adv || { $PY adv_eq.py $F2 $F2/q $F2/q/adv_eq.md > $F2/adv.log 2>&1 || fail adv; mark adv; }
 step rows || { TK968_INFO=$F2/info.jsonl $PY q3b.py rows /data/tk968/eng2 /data/tk968/b267b > $F2/rows.log 2>&1 || fail rows; mark rows; }
-LAST=$(tail -1 /data/tk968/b267b/n25/x/cells.txt | cut -d' ' -f1)
-step n25 || { TK968_ROOT=/data/tk968/b267b/n25 TK968_SET=25 TK968_LAST=$LAST bash $C/run.sh || fail n25; mark n25; }
-step n26 || { TK968_ROOT=/data/tk968/b267b/n26 TK968_SET=26 TK968_LAST=$LAST bash $C/run.sh || fail n26; mark n26; }
+last() { tail -1 /data/tk968/b267b/$1/x/cells.txt | cut -d' ' -f1; }  # Fable FIX 19: each null batch its own last variant
+step n25 || { TK968_ROOT=/data/tk968/b267b/n25 TK968_SET=25 TK968_LAST=$(last n25) bash $C/run.sh || fail n25; mark n25; }
+step n26 || { TK968_ROOT=/data/tk968/b267b/n26 TK968_SET=26 TK968_LAST=$(last n26) bash $C/run.sh || fail n26; mark n26; }
 step q1d || { TK968_Q1D_ONLY=rows TK968_CHILD_ROWS=1 $PY q1.py $F2 $F2/q > $F2/q1d-rows.log 2>&1 || fail q1d; mark q1d; }
 say "waiting for the critic's check of amendment 7 + Fable 968-B/C (touch $F2/.critic-ok)"
 while [ ! -e $F2/.critic-ok ]; do sleep 60; done
