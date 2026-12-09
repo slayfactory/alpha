@@ -953,3 +953,30 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
 
 09.12 ~22:45 — TK-974 map live http://5.231.25.224:8091/chron/f/ (121 rows, 39 with trades; ИП 4 · ИО 10 · ЛО 3 · not checked 104). Fable critic spawned (PC) — suspect ×1,5-after-stop ИП vs TK-971 «мало сделок».
+
+09.12 ~23:00 — TK-974 Fable critic (ae90ad263): ИП 4→2 (+ e 0,25 stops-only), ×1,5 after stop = мало сделок; ЛО 3→0; ≥ 12 hidden ЛП incl. overheated skip; F1–F10 sent to exec thr_cak9zrukrs; then merge. Fable critic stopped.
+
+09.12 ~23:10 — Fable inefficiency scout DONE + stopped (cee60c62d): TK-973 design 16 fixes accepted; 15 candidates (counts only), top 3: approach leg to the level, funding stamp capture ≥ 50 bps, liquidation snap-back; bank H-363…H-366.
+
+09.12 23:05 — owner «да похуй в очередь поставь»: QUEUE after TK-973 → (1) I-01 approach leg (data on disk, scale by count), (2) I-02 funding stamp capture (download 8 months of stamps on srv first), (3) I-04 liquidation snap-back. Same executor pattern as TK-973 + Fable critic. Fable doc docs/research/inefficiencies-2026-12-09.md @ cee60c62d (branch bb/h-362-fable-v1-thr_kkvtiqzqnv).
+
+09.12 23:10 — owner «либо на стимдеке»: launched now on Deck: TK-975 approach leg (H-363), TK-976 funding stamp (H-364, download on srv). Queue: H-365 liquidation snap-back after these. Fable critic before owner.
+
+09.12 23:20 — TK-974 map v3 PASS (1508cfc68): ИП 3 (nc24, night skip, e 0,25 stops only), ЛП 13, ИО 22, ЛО 0, untested 83; merging.
+
+09.12 23:30 — TK-974 merged 5573a8c1b, CI green, exec stopped. Live: TK-973 (PC), TK-975 + TK-976 (Deck), TK-956 step 1 read / step 2.
+
+09.12 23:45 — TK-956 critic Review 23 (e151cad7b): step 1 PASS (ИП, model ranks eat-in-2 s both years 15/15 months, +0,05…0,08 AUC over best single feature, beats tk950 15/15; no money). Step 2 gap: only 289 of 1 095 candidates scored (72 % first frame after entry) → amendment 15 (score every candidate on a frame forced at the signal) before reading; current batch = subset look only.
+
+09.12 23:55 — TK-975 approach leg: pull real (64–65 % vs 47–49 %) but all 7 200 cells lose (R:R 0,15–0,2, gross < 0). Fable critic spawned (PC) with DEVELOP mandate (exit structure, pull as filter).
+
+10.12 00:05 — TK-956 step 1 closed «работает» L-865 (no money); step 2a batch done (side, unread); 2b main look running tk956-s2bb (PS-1312). Exec cleared + resumed from Handoff 11.
+
+10.12 00:15 — TK-975 Fable (1180f0eee): «no money» true− in the tested box; pull true+ but 20–25 % smaller (speed-matched +12,7 / +7,9 / +2,7 pp); best causal gross −0,4…−1,0 bps (6–9 bps short of fees). Exec told to test Fable 3 variants. Fable stopped.
+
+10.12 00:20 — QUEUED (owner): walls money labels (continuation after eat / bounce if not eaten) — start when 2 of the running tasks (TK-973, TK-975, TK-976, TK-956 step 2) finish; bank row above.
+10.12 00:25 — owner: H-367 walls labels → when the queue reaches it, attach Fable 5.2 high from the start (design review before outcomes + result review).
+
+10.12 00:35 — TK-973 v2 done (fcaabdc1d): best BTC 72-h break T40/S80/H60 +11 bps gross, ~9 tr/mo, VIP0 +6,3 % / VIP9 +13,9 % (unit TBD), not 45°. Fable critic spawned (PC).
+
+10.12 00:45 — TK-975 V2b candidate (8b7024298): slow approach to 14/30-d high/low, take +100…200 bps past; held-out half positive at top fee tier both directions; best n 590, +11,4 bps CI +1,2…+22,1, R:R 1,72. Fable critic spawned (Deck).
