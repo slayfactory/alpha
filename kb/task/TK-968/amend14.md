@@ -1,4 +1,4 @@
-### TK-968 amendment 14 — R6: the 3 minutes before the signal as a path (the owner's question «за 3 минуты до сетапа»), written 09.12.2026 BEFORE the run
+### TK-968 amendment 14 (PS-1302) — R6: the 3 minutes before the signal as a path (the owner's question «за 3 минуты до сетапа»), written 09.12.2026 BEFORE the run
 
 Owner (09.12, verbatim): «давай идею пампа полностью сворачивать и возвращаться кпробоям где я просил за 3 минуты до сетапа сам сетап и после 3 минуты». Ruling: live critic, `docs/research/reviews/tk968-revalidate-a-adjudication-2026-12-09.md` § R6 @ b9675a5f1 — accepted as the owner's own question, one amendment after the P-2 read. The P-2 read is done (critic `tk968-snapwarm-full2-critic-2026-12-09.md` @ 3c0608d29): no format effect on the park features at the signal, so the «at the signal» reads stand; this amendment adds the path BEFORE the signal. Nothing is run: code `tools/p42/tk968/q1path.py` (a mode of `q1.py`), tests `test_q1path.py`, dry timing `dry_q1path.py`; no engine cell is defined here.
 
