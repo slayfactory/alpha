@@ -19,3 +19,16 @@ Order (filed as amendment 5 before any further null read):
    - percentile cuts over both years.
 6. **D9:** recompute the 118 k > 1 setups from the patched TK-955 windows (delta, ≈ 10 min) before any re-read.
 7. **D3:** the skip read shows removed and added stops separately, noting that the added trades are unscored.
+
+## Second pass (880f355d3), FIX 9–12
+
+All are ACCEPTED.
+- **FIX 9:** use the first option, pick by the **excess over the same-count chance expectation on year A**. That keeps one pick per family and direction, so the trial count does not change. The chance expectation is:
+  - skip: −count × mean base trade $;
+  - boost: +0,5 × count × mean base trade $;
+  - exit / cut / entry: the per-acting-trade mean Δ of the year-A random draws × count.
+  File it in amendment 5 before the null rows are rebuilt; TK-956 picks follow it.
+- **FIX 10:** the В-267 card line 42 must read «affected Δ > 0 in BOTH years, > p95 in one and > p50 in the other». That is for the coordinator.
+- **FIX 11:** add the year_read-built losing-action test.
+- **FIX 12:** scope 116 (+ EVAA i 71 if the patched window gives a normal); the θ inner vs full-model number goes into the card.
+- Fable's corrections are noted: boost 2026 is no longer «leverage», but it is not a candidate either (1 of 12 cells, +0,02 Sharpe).
