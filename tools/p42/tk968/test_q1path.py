@@ -299,12 +299,55 @@ def test_mode(fe_path, work):
                   pre.split("The rule before the signal")[1][-420:].replace(chr(10), " "))
 
 
+class FakeF:
+    """one setup, frames every second from signal − 10 s to signal + 200 s; the mid rises with the best bid (bbL_N); a bad frame can be placed."""
+    ix = {"bbL_N": 0, "spread_bps": 1}
+
+    def __init__(self, t, bad_at=()):
+        self.tau = np.arange(t - 10_000, t + 200_001, 1000, dtype=np.int64)
+        self.X = np.zeros((len(self.tau), 2))
+        self.X[:, 0] = 0.1 + 0.001 * ((self.tau - t) / 1000.0)
+        self.bad = np.isin(self.tau, [t + b for b in bad_at])
+        self.S = [{"t": t, "N": 50.0}]
+
+    def at(self, j, t):
+        k = int(np.searchsorted(self.tau, t, "right")) - 1
+        while k >= 0 and self.bad[k]:
+            k -= 1
+        return k
+
+
+def test_price_mode(work):
+    import q1
+    t = 5_000_000
+    mid = lambda b: 1 + b * 50.0 / 1e4  # noqa: E731
+    f = FakeF(t)
+    a60, a180 = P.price_score(f, [0], 60_000)[0], P.price_score(f, [0], 180_000)[0]
+    check("price baseline hand count: 1e4 · (mid(signal + dt) / mid(signal) − 1), mid = 1 + bbL_N · N / 1e4 (+ 60 s and + 3 min)",
+          abs(a60 - 1e4 * (mid(0.16) / mid(0.1) - 1)) < 1e-9 and abs(a180 - 1e4 * (mid(0.28) / mid(0.1) - 1)) < 1e-9 and a60 > 0, f"{a60:.4f} / {a180:.4f} bps")
+    fb = FakeF(t, bad_at=(60_000,))
+    check("the last GOOD frame at or before signal + dt (a bad frame at + 60 s -> the frame at + 59 s)", abs(P.price_score(fb, [0], 60_000)[0] - 1e4 * (mid(0.159) / mid(0.1) - 1)) < 1e-9)
+    d = f"{work}/planted"  # built and patched by test_mode (the stops and the wins stay open, 3 small minuses per year close at + 60 s)
+    os.environ["TK968_Q1_PASS"] = "price"
+    q1.main(d, f"{d}/qprice")
+    os.environ.pop("TK968_Q1_PASS")
+    md = open(f"{d}/qprice/q1-price.md", encoding="utf-8").read()
+    rows = [l for l in md.split(chr(10)) if l.startswith("| stop |") or l.startswith("| loss |")]
+    check("price mode: only q1-price.md is written (no pickle, sidecar, q1.md)", sorted(os.listdir(f"{d}/qprice")) == ["q1-price.md"], str(sorted(os.listdir(f"{d}/qprice"))))
+    check("price mode: both moments, 2 labels × 2 test years each = 8 rows, the three sets and the paired Δ columns", "## + 60 s" in md and "## + 3 min" in md and len(rows) == 8 and
+          all(r.count("|") == 10 for r in rows) and "Δ set T − price [CI]" in md, f"{len(rows)} rows")
+    pr = [float(r.split("|")[3].split("[")[0].strip().replace(",", ".").replace("−", "-")) for r in rows]
+    check("planted: the price baseline separates stops and losses (AUC > 0,9 in every row)", min(pr) > 0.9, str(pr))
+
+
 def main(fe_path, work):
     for t in (test_window_stats, test_pooled_ref, test_fit_and_rule, test_power_and_format, test_decide, test_search_and_monthly):
         print(f"--- {t.__name__}", flush=True)
         t()
     print("--- test_mode", flush=True)
     test_mode(fe_path, work)
+    print("--- test_price_mode", flush=True)
+    test_price_mode(work)
     print("ALL PASS" if OK else "SOME FAIL")
     return OK
 

@@ -59,4 +59,11 @@ PASS shuffled: 14c prints — format split, month-blocked read, search table, th
 PASS shuffled: 14b survivors table with the reach column, the base rates (stop / loss / rem) and the rem label
 PASS shuffled: stop label with 10 positives is «проверка слепа» in both sections
 PASS shuffled: 25 of 40 trades cannot see an AUC below 0,60 -> «проверка слепа» for both labels (the power rule), never «не отделяет» — s» reads «проверка слепа»  - стопы: проверка слепа (10 / 10 positives per test year, < 15): neither a
+--- test_price_mode
+PASS price baseline hand count: 1e4 · (mid(signal + dt) / mid(signal) − 1), mid = 1 + bbL_N · N / 1e4 (+ 60 s and + 3 min) — 2.9985 / 8.9955 bps
+PASS the last GOOD frame at or before signal + dt (a bad frame at + 60 s -> the frame at + 59 s)
+q1 price done
+PASS price mode: only q1-price.md is written (no pickle, sidecar, q1.md) — ['q1-price.md']
+PASS price mode: both moments, 2 labels × 2 test years each = 8 rows, the three sets and the paired Δ columns — 8 rows
+PASS planted: the price baseline separates stops and losses (AUC > 0,9 in every row) — [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ALL PASS

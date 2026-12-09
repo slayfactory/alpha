@@ -423,14 +423,14 @@ def survivors_table(F, T, W, out, yr, t, alive):
     W.append("\nReach (14b § 1): the + 3 min moment holds the share of the stop $ and of the small-minus $ shown in the last column; the small-minus line can only be cut earlier.")
 
 
-def price_score(F, T):
-    """the price baseline of 14b: the trade's own adverse move at the last good frame at or before signal + 3 min vs the signal-frame mid, bps (mid ÷ L as
-    q1.stop_coming: a short loses when the mid rises); NaN where a frame is missing."""
+def price_score(F, T, dt=WIN):
+    """the price baseline of 14b: the trade's own adverse move at the last good frame at or before signal + dt (3 min; the price print also + 60 s) vs the signal-frame
+    mid, bps (mid ÷ L as q1.stop_coming: a short loses when the mid rises); NaN where a frame is missing."""
     ix = F.ix
     sc = np.full(len(T), np.nan)
     for a, j in enumerate(T):
         t = F.S[j]["t"]
-        k0, k3 = F.at(j, t), F.at(j, t + WIN)
+        k0, k3 = F.at(j, t), F.at(j, t + dt)
         if k0 < 0 or k3 < 0:
             continue
         mid = lambda k: (1 + float(F.X[k, ix["bbL_N"]]) * float(F.S[j]["N"]) / 1e4) * (1 + float(F.X[k, ix["spread_bps"]]) / 2e4)  # noqa: E731
@@ -562,3 +562,46 @@ def run(F, T, M, outd, draws=2000):
     open(f"{outd}/q1-path.md", "w", encoding="utf-8").write("\n".join(W) + "\n")
     print("q1 path done", flush=True)
     return rg, rgb
+
+
+PRICE_MOMENTS = (("e60", 60_000, "+ 60 s"), ("e180", 180_000, "+ 3 min"))
+PRICE_SETS = ("T", "N", "A")
+
+
+def run_price(F, T, M, outd, draws=2000):
+    """TK968_Q1_PASS=price (critic of the Q1 D9 read): the trade-level price baseline beside the Q1c e60 / e180 models, nothing else refitted. Per moment (+ 60 s, + 3 min), label
+    (stop, loss = not a win) and test year: the AUC of the trade's own adverse move (bps at the last good frame at or before signal + dt vs the signal-frame mid; the definition of
+    the 14b price row; single variable, no model) with the setup-bootstrap CI, beside the cross-year models of the sets T / N / A on the plain feature values at that moment
+    (the Q1c e60 fits; e180 the same fit at + 3 min), and the paired CI of AUC(model) − AUC(price). Output <out dir>/q1-price.md."""
+    out = np.array([F.S[j]["out"] for j in T])
+    yr = np.array([F.S[j]["yr"] for j in T])
+    t = np.array([F.S[j]["t"] for j in T], np.int64)
+    W = ["# TK-968 Q1 price baseline — the trade's own price at + 60 s and + 3 min against the Q1c e60 / e180 models (critic of the Q1 D9 read)\n",
+         "Score = the adverse move in bps at the last good frame at or before signal + dt against the signal-frame mid (mid ÷ L as Q1d; a short loses when the mid rises, so a trade's own "
+         "P&L is the negative) — the price row of amendment 14b. Single variable, no model. The models are Q1c's: cross-year LightGBM (PS-1267, no wu_min, one thread) on the plain "
+         "feature values at that moment, the open trades only; the trades are those with a model row (value finite) AND a price. AUC of the test year with the setup-level bootstrap CI "
+         "(2 000 draws) · trades (positives); Δ = the paired CI of AUC(model) − AUC(price) on the same trades.\n"]
+    for mom, dt, nm in PRICE_MOMENTS:
+        adv = price_score(F, T, dt)
+        X = M[mom]
+        have = np.isfinite(X).any(1)  # the Q1c rows of this moment: trades still open at it
+        ok = have & np.isfinite(adv)
+        W.append(f"\n## {nm} (the open trades: {int((have & (yr == '2025')).sum())} in 2025 / {int((have & (yr == '2026')).sum())} in 2026; with a price {int((ok & (yr == '2025')).sum())} / "
+                 f"{int((ok & (yr == '2026')).sum())})\n")
+        W.append("| label | test year | price baseline | " + " | ".join(f"set {st} model" for st in PRICE_SETS) + " | " + " | ".join(f"Δ set {st} − price [CI]" for st in PRICE_SETS) + " |\n|" +
+                 "---|" * (3 + 2 * len(PRICE_SETS)))
+        for lab, y in (("stop", out == "stop"), ("loss", out != "win")):
+            ps = {}
+            for st in PRICE_SETS:
+                ps[st], _ = cross_fit_gain(X[:, F.cols(st)], y, t, yr, have)  # trained on the Q1c rows exactly as Q1c; read below on the rows that also have a price
+            for yy in ("2025", "2026"):
+                cells = [read_cell(y, adv, yr, ok, yy, draws)] + [read_cell(y, ps[st], yr, ok, yy, draws) for st in PRICE_SETS]
+                dd = []
+                for st in PRICE_SETS:
+                    m = ok & (yr == yy) & np.isfinite(ps[st])
+                    d = L.paired_diff_ci(y[m], adv[m], ps[st][m], np.arange(int(m.sum())), draws=draws)
+                    dd.append(f"{L.f3(d[0])} [{L.f3(d[1])}; {L.f3(d[2])}]")
+                W.append(f"| {lab} | {yy} | " + " | ".join(cell_txt(c) for c in cells) + " | " + " | ".join(dd) + " |")
+    W.append("\nReading rule: none (a print). The question it answers: how much of the e60 / e180 separation of Q1c is the price the trade has already made.")
+    open(f"{outd}/q1-price.md", "w", encoding="utf-8").write("\n".join(W) + "\n")
+    print("q1 price done", flush=True)

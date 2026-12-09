@@ -20,6 +20,8 @@ Two passes (re-validation R1, live critic ruling): env TK968_Q1_PASS
   unset  both in one process (fires first, then desc).
   path   amendment 14 (R6, q1path.py): the 3 minutes before the signal as a path (mean · slope · share above the own median per feature), sets N / A, trade
          level, cross-year and warm → warm, beside the current features -> q1-path.md. Touches no pickle and no sidecar.
+  price  the trade-level price baseline (the trade's own adverse move at + 60 s and + 3 min, the 14b definition) beside the Q1c e60 / e180 models per label and test
+         year with setup-bootstrap CIs and the paired model − price CI -> q1-price.md (q1path.run_price); nothing else is refitted, no pickle / sidecar is touched.
 TK968_Q1D_ONLY=<tag> (Q1d alone -> q1d-<tag>.md) and TK968_Q1C_ONLY are unchanged.
 """
 import collections
@@ -588,8 +590,12 @@ def main(d, outd):
         print("q1d done", flush=True)
         return
     mode = os.environ.get("TK968_Q1_PASS", "both")
-    assert mode in ("fires", "desc", "both", "path"), f"TK968_Q1_PASS={mode!r}: fires | desc | both | path"
+    assert mode in ("fires", "desc", "both", "path", "price"), f"TK968_Q1_PASS={mode!r}: fires | desc | both | path | price"
     M = moments(F, T)
+    if mode == "price":  # the critic of the Q1 D9 read: the trade-level price baseline at + 60 s / + 3 min beside the Q1c e60 / e180 models -> q1-price.md; nothing else is refitted
+        import q1path
+        q1path.run_price(F, T, M, outd)
+        return
     if mode == "path":  # amendment 14 (R6): the 3 minutes before the signal as a path -> q1-path.md; no pickle / sidecar is read or written
         import q1path
         q1path.run(F, T, M, outd)
