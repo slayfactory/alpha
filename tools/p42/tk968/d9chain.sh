@@ -45,14 +45,16 @@ fi
 mkdir -p $F2/q
 # Fable 968-B (critic fable-all-adjudication): window format (exact) + warm-up age at the signal into info.jsonl
 step annot || { $PY annot.py /data/tk955/win/meta.jsonl $F2/info.jsonl > $F2/annot.log 2>&1 || fail annot; mark annot; }
-step q1 || { $PY q1.py $F2 $F2/q > $F2/q1.log 2>&1 || fail q1; mark q1; }
-step q2 || { $PY q2.py $F2 $F2/q > $F2/q2.log 2>&1 || fail q2; mark q2; }
-step q2b || { $PY q2b.py $F2 $F2/q > $F2/q2b.log 2>&1 || fail q2b; mark q2b; }
-# Fable third pass (critic af9fb8eef): hold before the cells until the amendment-12 text has the critic's PASS (touch $F2/.go-cells)
-step cells || { say "waiting for the critic's PASS on amendment 12 (touch $F2/.go-cells)"; while [ ! -e $F2/.go-cells ]; do sleep 60; done; }
-step cells || { $PY cells.py $F2 $F2/q /data/tk968/eng2/x > $F2/cells.log 2>&1 || fail cells; mark cells; }
+# Re-validation critic R1 (revalidate-a, = Fable FIX 24 row 1): q1 in two passes — the FIRES pass (Q1c signal fits N / A, Q1d fits T / N / A, no CIs) writes
+# q1-fires.pkl and gates the engine; the DESCRIPTIVE pass (all sets, CIs, single, shapes, wu-diff CI) runs as its own unit beside and asserts equal N / A fires.
+step q1 || { TK968_Q1_PASS=fires $PY q1.py $F2 $F2/q > $F2/q1.log 2>&1 || fail q1; mark q1; }
+systemctl is-active -q tk968-q1desc || [ -e $F2/.done-q1desc ] || systemd-run --unit=tk968-q1desc --collect -p MemoryMax=20G -p CPUQuota=200% -p Nice=12   /bin/bash -c "cd $C && PYTHONPATH=$PYTHONPATH TK968_Q1_PASS=desc $PY q1.py $F2 $F2/q > $F2/q1desc.log 2>&1 && touch $F2/.done-q1desc" >> "$LOG" 2>&1
+# R2: cells batch A (q1-only: skip, exit / cut, adverse) → eng2 now; the eat / SR / stall batch B (q2 / q2b) runs in d9chainB.sh. Amendment 12 PASS @ 592b654ff.
+step cells || { TK968_CELLS=A $PY cells.py $F2 $F2/q /data/tk968/eng2/x > $F2/cells.log 2>&1 || fail cells; mark cells; }
 step eng || { TK968_ROOT=/data/tk968/eng2 bash $C/run.sh || fail eng2; mark eng; }
 step adv || { $PY adv_eq.py $F2 $F2/q $F2/q/adv_eq.md > $F2/adv.log 2>&1 || fail adv; mark adv; }
+# R2: the hold moves to before the null rows — part-2 U4 (slot-wise draw, delay gate) needs the critic's PASS on amendment 13 (touch $F2/.go-rows)
+step rows || { say "waiting for the critic's PASS on amendment 13 (touch $F2/.go-rows)"; while [ ! -e $F2/.go-rows ]; do sleep 60; done; }
 step rows || { TK968_INFO=$F2/info.jsonl $PY q3b.py rows /data/tk968/eng2 /data/tk968/b267b > $F2/rows.log 2>&1 || fail rows; mark rows; }
 last() { tail -1 /data/tk968/b267b/$1/x/cells.txt | cut -d' ' -f1; }  # Fable FIX 19: each null batch its own last variant
 step n25 || { TK968_ROOT=/data/tk968/b267b/n25 TK968_SET=25 TK968_LAST=$(last n25) bash $C/run.sh || fail n25; mark n25; }

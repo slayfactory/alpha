@@ -30,8 +30,8 @@ export PYTHONPATH=/data/tk968/code/tk955
 cd "$C" || fail "no $C"
 [ -x "$TK968_BIN" ] || fail "no binary $TK968_BIN"
 mkdir -p $E3 $NB
-say "start; waiting for $F2/.done-q1 and $F2/.done-eng"
-while [ ! -e $F2/.done-q1 ] || [ ! -e $F2/.done-eng ]; do sleep 60; done
+say "start; waiting for $F2/.done-q1 (R2: the engine lock serialises with eng2)"
+while [ ! -e $F2/.done-q1 ]; do sleep 60; done
 step cells || { $PY $C/cells3.py $F2 $F2/q $E3/x $E3G/x > $E3/cells.log 2>&1 || fail cells; mark cells; }
 # the post-hoc table of the tighter stop after a W fire (frames only, labelled «post-hoc, не движок»)
 step tight || { $PY $C/tight_stop.py $F2 $F2/q $E3/tight.md > $E3/tight.log 2>&1 || fail tight; mark tight; }
