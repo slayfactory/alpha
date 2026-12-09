@@ -4,6 +4,8 @@ section of P-42 (TK-956 step 1).
 
   python3 model.py pool <walls dir> <out dir> [workers=6] [jobs.csv]   the training / test pool: every positive frame + 1 of NEG negatives
   python3 model.py fit <out dir> [threads=6]                  monthly walk-forward + metrics (all 6 families; amendment 09.12)
+  python3 model.py fitm <out dir> [threads=2]                 speed: the same months from the end backwards (months/<mo>.json, .npz)
+  python3 model.py merge <out dir> <pipe.log>                 fit.json from the forward log rows + months/ (forward scores re-predicted, checked)
   python3 model.py lomo <out dir>                             no-op (lomo dropped by the amendment of 09.12; writes lomo.json = {})
 
 Pool: per frame the labels
@@ -183,66 +185,151 @@ def dnum(s):
     return int(np.datetime64(s, "D").astype(np.int64))
 
 
-def fit(out, threads=6):
+def month_fit(out, X, lab, wt, day, cols, cols950, mo, threads):
+    """one test month of the walk-forward (all labels): rows (one per label) and the w2 scores kept for the per-year bootstrap, or None."""
+    a = dnum(mo + "-01")
+    b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
+    te_d = (day >= a) & (day < b)
+    tr_d = day < a - EMBARGO_D
+    if not te_d.any():
+        return [], None
+    last = (day >= dnum((np.datetime64(mo, "M") - 1).astype("datetime64[D]").astype(str)) - EMBARGO_D) & tr_d
+    rows, keep = [], None
+    for li, ln in enumerate(LABELS):
+        y = lab[:, li]
+        trm, tem = tr_d & (y >= 0), te_d & (y >= 0)
+        if (y[trm] == 1).sum() < 50 or (y[tem] == 1).sum() < 1:
+            continue
+        mm = train(X[trm], y[trm], wt[trm], cols, threads)
+        s = mm.predict(X[tem][:, cols])
+        th = wquant(mm.predict(X[last & (y >= 0)][:, cols]), wt[last & (y >= 0)], 1 - Q_TOP)
+        # simple rule: k picked on train by AUC
+        ks = {k: wauc(rule_score(X[trm], k), y[trm], wt[trm]) for k in RULE_K}
+        kb = max(ks, key=ks.get)
+        sr = rule_score(X[tem], kb)
+        thr_r = wquant(rule_score(X[last & (y >= 0)], kb), wt[last & (y >= 0)], 1 - Q_TOP)
+        r = dict(month=mo, label=ln, n=int(tem.sum()), pos=int((y[tem] == 1).sum()), base_rate=float(
+            wt[tem & (y == 1)].sum() / wt[tem].sum()), auc=wauc(s, y[tem], wt[tem]), auc_rule=wauc(sr, y[tem], wt[tem]), rule_k=kb)
+        r["th"], r["th_rule"] = th, thr_r
+        r["prec_th"], r["rec_th"], r["n_th"] = prec_at(s, y[tem], wt[tem], th)
+        r["prec_th_rule"], r["rec_th_rule"], r["n_th_rule"] = prec_at(sr, y[tem], wt[tem], thr_r)
+        q = wquant(s, wt[tem], 1 - Q_TOP)
+        qr = wquant(sr, wt[tem], 1 - Q_TOP)
+        r["prec_top"], r["rec_top"], _ = prec_at(s, y[tem], wt[tem], q)
+        r["prec_top_rule"], r["rec_top_rule"], _ = prec_at(sr, y[tem], wt[tem], qr)
+        if ln == "w2":
+            m9 = train(X[trm], y[trm], wt[trm], cols950, threads)
+            r["auc_950"] = wauc(m9.predict(X[tem][:, cols950]), y[tem], wt[tem])
+            keep = (s, sr, y[tem], wt[tem], day[tem])
+            mm.save_model(f"{out}/model-w2-{mo}.txt")
+        rows.append(r)
+        print(json.dumps(r), flush=True)
+    return rows, keep
+
+
+def load_pool(out):
     z = np.load(f"{out}/pool.npz")
     X, lab, wt, day = z["X"], z["lab"], z["wt"], z["day"]
-    res = dict(params=PARAMS, ntrees=NTREES, neg=NEG)
-    rng = np.random.default_rng(956)
-    res["selection"] = dict(keep=FAMS, note="amendment 09.12: no selection, all families")
-    keep = FAMS
-    cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in keep]
+    cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in FAMS]
     cols950 = [i for i, c in enumerate(FEATS) if FAMILY[c] == "tk950"]
-    # 2) walk-forward by month
-    rows = []
-    keep_scores = {}
-    for mo in TEST_MONTHS:
-        a = dnum(mo + "-01")
-        b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
-        te_d = (day >= a) & (day < b)
-        tr_d = day < a - EMBARGO_D
-        if not te_d.any():
-            continue
-        last = (day >= dnum((np.datetime64(mo, "M") - 1).astype("datetime64[D]").astype(str)) - EMBARGO_D) & tr_d
-        for li, ln in enumerate(LABELS):
-            y = lab[:, li]
-            trm, tem = tr_d & (y >= 0), te_d & (y >= 0)
-            if (y[trm] == 1).sum() < 50 or (y[tem] == 1).sum() < 1:
-                continue
-            mm = train(X[trm], y[trm], wt[trm], cols, threads)
-            s = mm.predict(X[tem][:, cols])
-            th = wquant(mm.predict(X[last & (y >= 0)][:, cols]), wt[last & (y >= 0)], 1 - Q_TOP)
-            # simple rule: k picked on train by AUC
-            ks = {k: wauc(rule_score(X[trm], k), y[trm], wt[trm]) for k in RULE_K}
-            kb = max(ks, key=ks.get)
-            sr = rule_score(X[tem], kb)
-            thr_r = wquant(rule_score(X[last & (y >= 0)], kb), wt[last & (y >= 0)], 1 - Q_TOP)
-            r = dict(month=mo, label=ln, n=int(tem.sum()), pos=int((y[tem] == 1).sum()), base_rate=float(
-                wt[tem & (y == 1)].sum() / wt[tem].sum()), auc=wauc(s, y[tem], wt[tem]), auc_rule=wauc(sr, y[tem], wt[tem]), rule_k=kb)
-            r["th"], r["th_rule"] = th, thr_r
-            r["prec_th"], r["rec_th"], r["n_th"] = prec_at(s, y[tem], wt[tem], th)
-            r["prec_th_rule"], r["rec_th_rule"], r["n_th_rule"] = prec_at(sr, y[tem], wt[tem], thr_r)
-            q = wquant(s, wt[tem], 1 - Q_TOP)
-            qr = wquant(sr, wt[tem], 1 - Q_TOP)
-            r["prec_top"], r["rec_top"], _ = prec_at(s, y[tem], wt[tem], q)
-            r["prec_top_rule"], r["rec_top_rule"], _ = prec_at(sr, y[tem], wt[tem], qr)
-            if ln == "w2":
-                m9 = train(X[trm], y[trm], wt[trm], cols950, threads)
-                r["auc_950"] = wauc(m9.predict(X[tem][:, cols950]), y[tem], wt[tem])
-                keep_scores[mo] = (s, sr, y[tem], wt[tem], day[tem])
-                mm.save_model(f"{out}/model-w2-{mo}.txt")
-            rows.append(r)
-            print(json.dumps(r), flush=True)
-    res["months"] = rows
-    # 3) per year: pooled ΔAUC with the day-block bootstrap (w2)
-    res["years"] = {}
+    return X, lab, wt, day, cols, cols950
+
+
+def years(rows, keep_scores, rng):
+    """per year: pooled ΔAUC with the day-block bootstrap (w2); rng consumed in year order."""
+    out = {}
     for yr in ("2025", "2026"):
         ks = [k for k in keep_scores if k.startswith(yr)]
         if not ks:
             continue
         s, sr, y, w, d = (np.concatenate([keep_scores[k][i] for k in ks]) for i in range(5))
-        res["years"][yr] = dict(months=len(ks), auc=wauc(s, y, w), auc_rule=wauc(sr, y, w), dauc_ci=boot_dauc(s, sr, y, w, d, rng),
-                                months_model_better=sum(1 for r in rows if r["label"] == "w2" and r["month"] in ks and r["auc"] > r["auc_rule"]))
-        print(yr, json.dumps(res["years"][yr]), flush=True)
+        out[yr] = dict(months=len(ks), auc=wauc(s, y, w), auc_rule=wauc(sr, y, w), dauc_ci=boot_dauc(s, sr, y, w, d, rng),
+                       months_model_better=sum(1 for r in rows if r["label"] == "w2" and r["month"] in ks and r["auc"] > r["auc_rule"]))
+        print(yr, json.dumps(out[yr]), flush=True)
+    return out
+
+
+def fit(out, threads=6):
+    X, lab, wt, day, cols, cols950 = load_pool(out)
+    res = dict(params=PARAMS, ntrees=NTREES, neg=NEG)
+    rng = np.random.default_rng(956)
+    res["selection"] = dict(keep=FAMS, note="amendment 09.12: no selection, all families")
+    rows, keep_scores = [], {}
+    for mo in TEST_MONTHS:
+        r, k = month_fit(out, X, lab, wt, day, cols, cols950, mo, threads)
+        rows += r
+        if k is not None:
+            keep_scores[mo] = k
+    res["months"] = rows
+    res["years"] = years(rows, keep_scores, rng)
+    json.dump(res, open(f"{out}/fit.json", "w"), indent=1, default=float)
+
+
+def fitm(out, threads=2):
+    """speed (coordinator 09.12, no protocol change): fit the test months from the END backwards, same code / params / seeds / threads as the
+    running forward `fit`; per month -> <out>/months/<mo>.json (rows) + <out>/months/<mo>.npz (the w2 scores for the bootstrap). Stops before
+    a month the forward process has reached (its model file exists, or it is the month after the forward's latest model file)."""
+    X, lab, wt, day, cols, cols950 = load_pool(out)
+    os.makedirs(f"{out}/months", exist_ok=True)
+    for mo in reversed(TEST_MONTHS):
+        if os.path.exists(f"{out}/months/{mo}.json"):
+            continue
+        fwd = [m for m in TEST_MONTHS if os.path.exists(f"{out}/model-w2-{m}.txt") and not os.path.exists(f"{out}/months/{m}.json")]
+        nxt = TEST_MONTHS[TEST_MONTHS.index(max(fwd)) + 1] if fwd and max(fwd) != TEST_MONTHS[-1] else None
+        if mo in fwd or (nxt is not None and mo <= nxt):
+            print(f"stop at {mo}: forward latest {max(fwd) if fwd else None}", flush=True)
+            return
+        t = time.time()
+        r, k = month_fit(out, X, lab, wt, day, cols, cols950, mo, threads)
+        if k is not None:
+            np.savez(f"{out}/months/{mo}.npz", s=k[0], sr=k[1], y=k[2], w=k[3], d=k[4])
+        json.dump(r, open(f"{out}/months/{mo}.json", "w"), default=float)
+        print(f"month {mo} done in {time.time() - t:.0f} s", flush=True)
+
+
+def merge(out, log):
+    """fit.json from the forward rows (JSON lines of <log>) + the backward months (<out>/months); the forward w2 scores are recomputed from the
+    saved model files (predict) and the logged rule k, checked against the logged AUCs; the bootstrap as in fit (rng 956, year order)."""
+    import lightgbm as lgb
+    X, lab, wt, day, cols, cols950 = load_pool(out)
+    logged = {}
+    for ln in open(log):
+        if ln.startswith('{"month"'):
+            r = json.loads(ln)
+            logged[(r["month"], r["label"])] = r  # a later line of the same month / label (a rerun) replaces the earlier
+    rows, keep_scores, src = [], {}, {}
+    for mo in TEST_MONTHS:
+        if os.path.exists(f"{out}/months/{mo}.json"):
+            rr = json.load(open(f"{out}/months/{mo}.json"))
+            if os.path.exists(f"{out}/months/{mo}.npz"):
+                z = np.load(f"{out}/months/{mo}.npz")
+                keep_scores[mo] = (z["s"], z["sr"], z["y"], z["w"], z["d"])
+            src[mo] = "backward"
+        else:
+            rr = [logged[(mo, ln)] for ln in LABELS if (mo, ln) in logged]
+            if not rr:
+                continue
+            w2 = next((r for r in rr if r["label"] == "w2"), None)
+            if w2 is not None:
+                a = dnum(mo + "-01")
+                b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
+                y = lab[:, 0]
+                tem = (day >= a) & (day < b) & (y >= 0)
+                s = lgb.Booster(model_file=f"{out}/model-w2-{mo}.txt").predict(X[tem][:, cols])
+                sr = rule_score(X[tem], w2["rule_k"])
+                for nm, v in (("auc", wauc(s, y[tem], wt[tem])), ("auc_rule", wauc(sr, y[tem], wt[tem]))):
+                    if abs(v - w2[nm]) > 1e-12:
+                        sys.exit(f"merge: {mo} {nm} recomputed {v!r} != logged {w2[nm]!r}")
+                keep_scores[mo] = (s, sr, y[tem], wt[tem], day[tem])
+            src[mo] = "forward"
+        rows += rr
+    missing = [m for m in TEST_MONTHS if m not in src and ((day >= dnum(m + "-01")) & (day < dnum((np.datetime64(m, "M") + 1).astype("datetime64[D]").astype(str)))).any()]
+    if missing:
+        sys.exit(f"merge: months with test data but no result: {missing}")
+    res = dict(params=PARAMS, ntrees=NTREES, neg=NEG, selection=dict(keep=FAMS, note="amendment 09.12: no selection, all families"))
+    res["months"] = rows
+    res["years"] = years(rows, keep_scores, np.random.default_rng(956))
+    res["merge"] = dict(source=src, note="forward fit + backward fitm (coordinator 09.12, speed only; same code / params / seeds / threads)")
     json.dump(res, open(f"{out}/fit.json", "w"), indent=1, default=float)
 
 
@@ -258,5 +345,9 @@ if __name__ == "__main__":
         pool(a[1], a[2], int(a[3]) if len(a) > 3 else 6, a[4] if len(a) > 4 else None)
     elif a[0] == "fit":
         fit(a[1], int(a[2]) if len(a) > 2 else 6)
+    elif a[0] == "fitm":
+        fitm(a[1], int(a[2]) if len(a) > 2 else 2)
+    elif a[0] == "merge":
+        merge(a[1], a[2])
     elif a[0] == "lomo":
         lomo(a[1], int(a[2]) if len(a) > 2 else 6)
