@@ -213,3 +213,18 @@ Critic thread state (handoff): reviews 1–5 done in this file; no open critic i
 The nulls are ≈ 2 actions × 400 × 15 windows ≈ 12 000 engine cells for step 2, and the same for C5. At the measured 6–16 s per c0z window cell, that is ≈ 20–55 core-hours per part. Before launch, time one window with all 400 null cells in one batch (one data load per window, if `run_x.sh` / affected.py supports multi-cell batches), and put the measured ETA in the card. Run the C5 nulls now (x0all exists), and the step-2 nulls only after the fires exist.
 
 Critic thread state (handoff): review 6 = FIX on PS-1274; the next pass is the executor's amendment 6 (or the corrected PS-1274 text), then TK-956 steps 1 and 2.
+
+## Review 7 — TK-956 amendment 6 PS-1276 + `tools/p42/tk956/null_c5.py` (branch @ b1d71efb8), 09.12.2026
+
+**Verdict: PASS for the decision lines; 1 FIX on the levers beside null, to apply before the n5 launch (no re-review needed).**
+
+- Item 1 ✔: the step-2 null is stratified by month × base state (traded / no-fill), with the delay drawn per year × state and the setup uniformly among eligible ones, without replacement; shortfall logged; split reported.
+- Item 2 ✔: «заменяет рычаги» guards vs K5N (перехай ≤ ×1,25, stops in a row ≤ +1, both years); the В-267 guards vs c0z stay for the action.
+- Item 3 ✔ in text: nlev_000 … 399 go through the engine in the n5 batch. Item 4 ✔: post-hoc marked, both labels, identity Σ affected Δ = full-line Δ and keys outside the set, with a read stop on a mismatch.
+- Code: the n623 / n613 counts = the model's flagged candidates per month (the same unit as the action, candidate keys `sig_abs` = xk0all `sig_ms`, as in x0all); months ≥ 2025-09; rng 1274, sorted months; the skip at the signal as xk0all. ✔
+
+**FIX (levers beside null, intensity).** `nlev` count = c0z traded keys absent from c5n (Σ 1 461), but the draw is from all K0z candidates (≈ 4 700, about half never traded by c0z). The levers skip *candidates*. A random skip of 1 461 candidates removes only ≈ half as many c0z trades as the levers do. The null is then about half as intense, so the levers look better than random by construction (false+ on the beside line, and «levers vs random» feeds the model-vs-levers reading). Fix: count per month = the lever-skipped candidates = cand(c0z, signal mode) minus cand(c5n, the same signal-mode run `p=1000 busy=0 c=0 mm=0 ww=0`, minutes of engine). If that run is not done, state the nlev line as a lower-intensity bound and give its realised removed-trade count next to 1 461. Put the per-month counts in `counts.json` and the card.
+
+Speed: the n5 batch is 1 201 cells × 15 windows; one window is timed first (PS-1276 §5). ✔
+
+Critic thread state (handoff): review 7 = PASS (PS-1276) with the nlev count fix before the n5 launch; next = the C5 re-read result, then TK-956 steps 1 and 2.
