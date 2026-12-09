@@ -919,3 +919,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~21:45 — TK-971 prereg PS-1306 (post-hoc ×1,5; K5N 2026 n 19 < 20) → critic spawned on Deck. Owner goal confirmed «цель 7-10 в месяц хотя бы да» (unleveraged); NEXT owner-facing: monthly % table unleveraged, base vs base + e 0,25, both years.
 
 09.12 ~22:10 — TK-971 done: ×1,5 after a coin stop adds $ in 18/18 cells, 90 d K5N +116/+68, K0N +121/+111 $, but ≈ +0,1 pp/month unleveraged (irrelevant vs the 7–10 % goal); 2026 n 14–19 → «мало сделок», told exec to re-word L-858 and merge. Bank TK-970 live http://5.231.25.224:8091/chron/h/ (360 rows), exec filling Fable column + merge.
+
+09.12 ~22:20 — TK-968 3-min path read (critic 2a074bc4e): before the signal nothing (small AUC 0,45–0,50; stop flips by year; «проверка слепа» by rule); after entry stops 0,68 vs price 0,72 → no stage 2. Lead only: P&L after +3 min — wall-at-L features 0,61–0,66 vs price 0,60 both years (needs new dates). Remaining in TK-968: batch B (entry / lot 2). TK-971 exec building the monthly unleveraged % table (owner goal ≥ 5 %).
