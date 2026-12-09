@@ -959,3 +959,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~23:10 — Fable inefficiency scout DONE + stopped (cee60c62d): TK-973 design 16 fixes accepted; 15 candidates (counts only), top 3: approach leg to the level, funding stamp capture ≥ 50 bps, liquidation snap-back; bank H-363…H-366.
 
 09.12 23:05 — owner «да похуй в очередь поставь»: QUEUE after TK-973 → (1) I-01 approach leg (data on disk, scale by count), (2) I-02 funding stamp capture (download 8 months of stamps on srv first), (3) I-04 liquidation snap-back. Same executor pattern as TK-973 + Fable critic. Fable doc docs/research/inefficiencies-2026-12-09.md @ cee60c62d (branch bb/h-362-fable-v1-thr_kkvtiqzqnv).
+
+09.12 23:10 — owner «либо на стимдеке»: launched now on Deck: TK-975 approach leg (H-363), TK-976 funding stamp (H-364, download on srv). Queue: H-365 liquidation snap-back after these. Fable critic before owner.
