@@ -1,0 +1,26 @@
+entry: no cells in /data/tk968/eng2 — the other batch's root, not picked here
+lot2: no cells in /data/tk968/eng2 — the other batch's root, not picked here
+2025 rows 61600 variants 1202 last n12399
+2026 rows 49599 variants 1202 last n12399
+Picks and the pick's affected Δ in the READ year, both directions (critic R5; class Δ = action − base):
+  skip · pick 2025 → read 2026: `vxk6` · read-year affected n 118 Δ -252 · stops +33 · small +51 · wins -336 · R5 ok · pick-year excess +295 · fired 0 · non-traded fired 0
+  skip · pick 2026 → read 2025: `vxk12` · read-year affected n 117 Δ -61 · stops +128 · small +37 · wins -226 · R5 ok · pick-year excess +104 · fired 0 · non-traded fired 0
+  exit · pick 2025 → read 2026: `vxx27` · read-year affected n 19 Δ -63 · stops +302 · small -296 · wins -69 · R5 Δ ≤ 0, stops and small not both cut · pick-year excess +11 · fired 0 · non-traded fired 0
+  exit · pick 2026 → read 2025: `vxx31` · read-year affected n 37 Δ -293 · stops +348 · small -478 · wins -164 · R5 Δ ≤ 0, stops and small not both cut · pick-year excess +18 · fired 0 · non-traded fired 0
+  cut · pick 2025 → read 2026: `vx2c42` · read-year affected n 8 Δ -41 · stops +0 · small +3 · wins -44 · R5 Δ ≤ 0, stops and small not both cut · pick-year excess +18 · fired 0 · non-traded fired 0
+  cut · pick 2026 → read 2025: `vx2c31` · read-year affected n 12 Δ -30 · stops +0 · small +12 · wins -42 · R5 Δ ≤ 0, stops and small not both cut · pick-year excess +16 · fired 0 · non-traded fired 0
+  boost · pick 2025 → read 2026: `boost5` · read-year affected n 28 Δ +84 · stops -17 · small -11 · wins +112 · R5 ok · pick-year excess +96 · fired 0 · non-traded fired 0
+  boost · pick 2026 → read 2025: `boost5` · read-year affected n 22 Δ +102 · stops -16 · small -20 · wins +138 · R5 ok · pick-year excess +42 · fired 0 · non-traded fired 0
+skip|2026 vxk12 acting 80 short 0 short draws 0 strata {'2025-09': 13, '2025-10': 25, '2025-11': 22, '2025-12': 14, '2025-08': 6}
+  skip|2026: delays s p10/p50/p90 cell -0.0/-0.0/-0.0 · null -0.0/-0.0/-0.0 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+exit|2026 vxx31 acting 37 short 0 short draws 0 strata {'2025-09': 5, '2025-10': 13, '2025-11': 6, '2025-12': 7, '2025-08': 6}
+  exit|2026: delays s p10/p50/p90 cell 2.4/118.8/837.8 · null 2.2/118.8/856.2 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+cut|2026 vx2c31 acting 37 short 0 short draws 0 strata {'2025-09': 5, '2025-10': 13, '2025-11': 6, '2025-12': 7, '2025-08': 6}
+  cut|2026: delays s p10/p50/p90 cell 2.4/118.8/837.8 · null 2.2/118.8/856.2 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+skip|2025 vxk6 acting 87 short 0 short draws 0 strata {'2026-03': 8, '2026-06': 16, '2026-08': 7, '2026-11': 5, '2026-05': 10, '2026-02': 8, '2026-04': 7, '2026-01': 6, '2026-10': 11, '2026-07': 4, '2026-09': 5}
+  skip|2025: delays s p10/p50/p90 cell -0.0/-0.0/-0.0 · null -0.0/-0.0/-0.0 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+exit|2025 vxx27 acting 19 short 1 short draws 1 strata {'2026-03': 1, '2026-11': 2, '2026-01': 6, '2026-06': 3, '2026-12': 2, '2026-08': 2, '2026-05': 2, '2026-10': 1}
+  exit|2025: delays s p10/p50/p90 cell 67.8/291.0/1013.6 · null 63.0/291.0/1314.2 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+cut|2025 vx2c42 acting 18 short 0 short draws 0 strata {'2026-04': 3, '2026-09': 4, '2026-07': 2, '2026-05': 1, '2026-10': 5, '2026-08': 1, '2026-03': 1, '2026-06': 1}
+  cut|2025: delays s p10/p50/p90 cell 0.2/0.2/1.6 · null 0.2/0.2/3.0 · Δ p50 +0.0 s · gate |Δ p50| ≤ 10 % PASS
+delay gate (|Δ p50| ≤ 10 %): all jobs PASS
