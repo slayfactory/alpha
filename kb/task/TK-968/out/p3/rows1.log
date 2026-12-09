@@ -1,0 +1,12 @@
+2025 pass 1 rows 0 variants 1 last c5n
+2026 pass 1 rows 0 variants 1 last c5n
+Picks and the pick's affected Δ in the READ year, both directions (critic R5; class Δ = action − base) · effective setups per read year (FIX 29):
+  addon · pick 2025 → read 2026: `vx2347` · effective 16 · affected n 16 Δ +14 · stops +0 · small -5 · wins +19 · R5 ok
+  addon · pick 2026 → read 2025: `vx2347` · effective 12 · affected n 12 Δ -4 · stops -16 · small -2 · wins +14 · R5 Δ ≤ 0, stops and small not both cut
+addon|2026 vx2347 null job NOT generated: мало сделок: effective n < 20 in a read year · effective per read year {'2026': 16, '2025': 12} · affected n beside {'2026': 16, '2025': 12}
+side361|2025 vx2361 null job NOT generated: нулевая не считалась: Δ ≤ 0 · effective per read year {'2025': 26, '2026': 26} · affected n beside {'2025': 26, '2026': 26}
+side362|2025 vx2362 null job NOT generated: мало сделок: effective n < 20 in a read year · effective per read year {'2025': 12, '2026': 16} · affected n beside {'2025': 12, '2026': 16}
+addon|2025 vx2347 null job NOT generated: мало сделок: effective n < 20 in a read year · effective per read year {'2026': 16, '2025': 12} · affected n beside {'2026': 16, '2025': 12}
+side361|2026 vx2361 null job NOT generated: нулевая не считалась: Δ ≤ 0 · effective per read year {'2025': 26, '2026': 26} · affected n beside {'2025': 26, '2026': 26}
+side362|2026 vx2362 null job NOT generated: мало сделок: effective n < 20 in a read year · effective per read year {'2025': 12, '2026': 16} · affected n beside {'2025': 12, '2026': 16}
+delay gate pass 1 (|Δ p50| ≤ 10 %): all jobs PASS
