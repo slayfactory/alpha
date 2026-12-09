@@ -1,4 +1,4 @@
-### TK-968 amendment 14c — the format gate of 14 / 14a / 14b replaced; the power line, the month-blocked read, the search table; the 14b label «remaining P&L», the stage-2 actions and the reach line, written 09.12.2026 BEFORE the read
+### TK-968 amendment 14c (PS-1305) — the format gate of 14 / 14a / 14b replaced; the power line, the month-blocked read, the search table; the 14b label «remaining P&L», the stage-2 actions and the reach line, written 09.12.2026 BEFORE the read
 
 Amends PS-1302 (14), PS-1303 (14a), PS-1304 (14b). Sources: live critic `docs/research/reviews/tk968-amend14c-critic-2026-12-09.md` (the format gate), `tk968-fable-block-adjudication-2026-12-09.md` (rulings 4a, 4c, 4d, 4e, 5a–5d), Fable one-time critic `fable-block-and-hypotheses-2026-12-09.md` § d (items 4–5). **Who has opened `q1-path.md`: nobody. `q1-path` has not been run on `full2`; the code (`tools/p42/tk968/q1path.py`, tests `test_q1path.py`: 52 checks on synthetic and planted data, srv) has only seen synthetic data.** Everything not named here is as in 14 / 14a / 14b.
 
