@@ -294,3 +294,21 @@ FIX (to the executor, before any `apply` run or `tk956-ext2` resume): an amendme
 **P-1 «un-skip» (Fable proposal): a new direction → the coordinator / owner decides.** It is a 2026-only offline hint found on these data; 2025 is negative at every q (−235 / −144 $). If run, the rescue null must keep the chain structure (the levers reject whole chains): rescue patterns permuted among the L chains of equal length within the month, as in n5, not uniform keys. Also pre-register q 10 / 20 / 30 as 3 looks.
 
 Critic thread state (handoff): review 10 = FIX on step 2 (redefine before apply / ext2); C5 wording adds; the step-1 read is still pending.
+
+## Review 11 — TK-956 amendment 9 PS-1286 (step 2 = the step-1 score at the signal, skip on K5N), 09.12.2026
+
+**Verdict: FIX (1 item + 1 reading condition); speed advisory.**
+
+Accepted: step 2 as filed is void (4-ms window, `xe` refused with e2); option (a) is left to TK-968 (cells 261–278) and stated as not tested here. Option (b) is well posed: a causal setup-level θ (earlier months, ≥ 30 scored), both directions × q 20 / 30 = 4 looks, the rule beside, В-267 + excess + identity, gap-clean reading, frame age / distance / wall at τ reported, the distribution shift stated.
+
+**FIX 1 — unscored refills + the chain null (the C5 lesson, reviews 4 and Fable D2).** `xk` skips a K5N setup but keeps its level alive (reentry = 0), so a later re-touch of the same level trades. PS-1286 scores only the 567 `setups.csv` keys and lets an unscored setup «trade as base». Every refill after a skip therefore trades unscored, and the model's skip partly moves trades onto refills — the x0-vs-x0all bias of C5 again. Measured on srv: the c5n signal-mode candidate run (`/data/tk956/cand5`) has 1 159 keys. All 567 setups are among them, plus 592 more (incl. warm-up duplicates and pre-Sep 2025, to be trimmed to owned windows and read months). These sit on 573 coin-days vs 558 for the setups (+15), so scoring them costs almost no extra extraction. Fix:
+- (a) Score every owned K5N candidate of cand5 at its signal (same `apply.py sig`) and write xk rows for every flagged candidate. θ = the quantile over earlier months' scored candidates, or the traded setups only — one definition, stated.
+- (b) The null = the chain-pattern permutation of the line's per-chain flag pattern among chains of equal length within the month, as n5 (chain = window + sym + level), not uniform setups.
+- (c) An n check before the read: per year the line's n vs the null p5 / p50 / p95; |n − p50| > 10 % → that null is void.
+- (d) Report the count of line trades outside the scored set (expected 0).
+
+**Reading condition.** At the signal the price is ≈ 28 bps from L, where the w2 label is almost never positive. The score is then a wall / flow state ranker, not an eat predictor. Report the score distribution at the signal (p10 / p50 / p90) next to the step-1 test-month distribution at 25–30 bps. If the acting quantiles fall inside the model's flat region (ties / near-constant scores), say so: the skip is then near-random by construction (a false− risk, not a result).
+
+**Speed (advisory).** Only [signal − 30 min, signal] is used. ext2 has 168 of 348 coin-days left at ≈ 166–248 s each, so ≈ 8–12 h. A per-candidate extraction of [signal − 90 min, signal] (60 min of book warm-up + 30 min of episode; the 2025 books are warm-only anyway) is ≈ 6 % of a coin-day. That would cut the remaining extraction to well under an hour, if the extractor can start mid-day (re-anchor rows). This is the coordinator's call. Measure one coin-day both ways before switching.
+
+Critic thread state (handoff): review 11 = FIX on PS-1286 (score every K5N candidate + chain-pattern null + n check); then the code review (`apply.py sig`, `build_x.py`, the null builder) before any apply / batch.
