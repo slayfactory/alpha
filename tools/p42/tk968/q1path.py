@@ -45,11 +45,12 @@ SEARCH_THR, SEARCH_DRAWS = 0.07, 200  # 14c 4d
 MULT, POS_USD = 5.0, 1500.0  # money = the pnl field × 5 (Q1b, tight_stop.py); the P-42 position $1 500
 
 
-def min_visible_auc(n, k):
-    """14c 4a: the smallest AUC whose CI low is above 0,5 at k positives among n: 0,5 + 1,96 · SE0, SE0 = sqrt((n + 1) / (12 k (n − k))) (Hanley–McNeil, null AUC 0,5)."""
+def min_visible_auc(n, k, z=2.80):
+    """14c 4a (critic 14c-prereg PASS): the smallest AUC the rule finds with 80 % power at k positives among n: 0,5 + 2,80 · SE0 (z = 1,96 + 0,84);
+    z = 1,96 = the 50 % line (CI low just above 0,5), printed beside. SE0 = sqrt((n + 1) / (12 k (n − k))) (Hanley–McNeil, null AUC 0,5)."""
     if k < 1 or n - k < 1:
         return np.nan
-    return 0.5 + 1.96 * float(np.sqrt((n + 1) / (12.0 * k * (n - k))))
+    return 0.5 + z * float(np.sqrt((n + 1) / (12.0 * k * (n - k))))
 
 
 def window_frames(X, tau, bad, lo, hi):
@@ -209,8 +210,10 @@ def format_split(y, ps, yr, mask, exT, names):
     for nm, sub in (("exact", exT), ("warm", ~exT)):
         m = mask & (yr == "2026") & sub & np.isfinite(ps["path"])
         ok = m.sum() >= 3 and 0 < int(y[m].sum()) < int(m.sum())
-        out[nm] = dict(n=int(m.sum()), k=int(y[m].sum()), auc=L.auc(y[m], ps["path"][m]) if ok else np.nan,
-                       delta={c: point_diff(y[m], ps["path"][m], ps[c][m]) for c in names})
+        ci = L.Boot(y[m], ps["path"][m], np.arange(int(m.sum())), draws=2000).ci() if ok else (np.nan, np.nan)
+        dci = {c: (L.paired_diff_ci(y[m], ps[c][m], ps["path"][m], np.arange(int(m.sum())))[1:3] if ok else (np.nan, np.nan)) for c in names}
+        out[nm] = dict(n=int(m.sum()), k=int(y[m].sum()), auc=L.auc(y[m], ps["path"][m]) if ok else np.nan, ci=ci,
+                       delta={c: point_diff(y[m], ps["path"][m], ps[c][m]) for c in names}, dci=dci)
     m = mask & (yr == "2026") & np.isfinite(ps["path"])
     ok = m.sum() >= 3 and 0 < int(y[m].sum()) < int(m.sum())
     out["pooled"] = dict(n=int(m.sum()), k=int(y[m].sum()), auc=L.auc(y[m], ps["path"][m]) if ok else np.nan, delta={c: point_diff(y[m], ps["path"][m], ps[c][m]) for c in names})
@@ -227,11 +230,19 @@ def format_flag(fs):
         if s["n"] < FMT_MIN_N or s["k"] < FMT_MIN_POS:
             notes.append(f"{nm}: мало для проверки формата (n {s['n']}, positives {s['k']})")
             continue
-        if np.isfinite(s["auc"]) and np.isfinite(pool["auc"]) and (s["auc"] - 0.5) * (pool["auc"] - 0.5) < 0:
-            reasons.append(f"{nm} 2026: AUC {L.f3(s['auc'])} is on the other side of 0,5 than the pooled {L.f3(pool['auc'])} (n {s['n']}, positives {s['k']})")
+        # critic 14c-prereg PASS: the flag fires only when the subset's CI lies WHOLLY on the other side; a crossing CI is printed and decides nothing
+        lo, hi = s["ci"]
+        if np.isfinite(pool["auc"]) and np.isfinite(lo) and ((pool["auc"] > 0.5 and hi < 0.5) or (pool["auc"] < 0.5 and lo > 0.5)):
+            reasons.append(f"{nm} 2026: AUC {L.f3(s['auc'])} [{L.f3(lo)}; {L.f3(hi)}] lies wholly on the other side of 0,5 than the pooled {L.f3(pool['auc'])} (n {s['n']}, positives {s['k']})")
+        elif np.isfinite(s["auc"]) and np.isfinite(pool["auc"]) and (s["auc"] - 0.5) * (pool["auc"] - 0.5) < 0:
+            notes.append(f"{nm} 2026: AUC {L.f3(s['auc'])} [{L.f3(lo)}; {L.f3(hi)}] on the other side of 0,5, CI crosses 0,5 — printed, decides nothing")
         for c, d in s["delta"].items():
-            if np.isfinite(d) and np.isfinite(pool["delta"][c]) and d * pool["delta"][c] < 0:
-                reasons.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} has the sign opposite to the pooled {L.f3(pool['delta'][c])} (n {s['n']}, positives {s['k']})")
+            dlo, dhi = s["dci"][c]
+            pd = pool["delta"][c]
+            if np.isfinite(pd) and np.isfinite(dlo) and ((pd > 0 and dhi < 0) or (pd < 0 and dlo > 0)):
+                reasons.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} [{L.f3(dlo)}; {L.f3(dhi)}] lies wholly opposite to the pooled {L.f3(pd)} (n {s['n']}, positives {s['k']})")
+            elif np.isfinite(d) and np.isfinite(pd) and d * pd < 0:
+                notes.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} [{L.f3(dlo)}; {L.f3(dhi)}] opposite sign, CI crosses 0 — printed, decides nothing")
     return reasons, notes
 
 
@@ -349,9 +360,10 @@ def power_lines(results, labels):
         cs = results[(SETS[0], lab)]
         pos[lab] = (cs[0][4], cs[1][4])
         amin = [min_visible_auc(c[3], c[4]) for c in cs]
+        a50 = [min_visible_auc(c[3], c[4], z=1.96) for c in cs]
         weak[lab] = bool(any(np.isfinite(a) and a > POWER_REF for a in amin))
         lines.append(f"- {LAB_RU[lab]}: positives {cs[0][4]} of {cs[0][3]} (2025) / {cs[1][4]} of {cs[1][3]} (2026); base rate {100 * cs[0][4] / max(cs[0][3], 1):.1f} % / "
-                     f"{100 * cs[1][4] / max(cs[1][3], 1):.1f} %; the smallest AUC the rule can see {L.f3(amin[0])} / {L.f3(amin[1])} (Hanley–McNeil)" +
+                     f"{100 * cs[1][4] / max(cs[1][3], 1):.1f} %; the smallest AUC the rule finds at 80 % power {L.f3(amin[0])} / {L.f3(amin[1])} (50 %: {L.f3(a50[0])} / {L.f3(a50[1])}; Hanley–McNeil)" +
                      (f" — above {L.f3(POWER_REF)}: a «no pass» reads «проверка слепа»" if weak[lab] else f" — not above {L.f3(POWER_REF)}"))
     return lines, weak, pos
 
