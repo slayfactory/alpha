@@ -111,3 +111,28 @@ No offload: Sofia = builds / checks only, Deck = thread host (no runs, no downlo
 8. **S8 — collector gap now (0 h on the critical path; frees a queue slot).** Minutes of CPU at Nice 19.
 
 Wall to verdicts at current caps vs after S1–S5 (estimate): A ≈ 12–16 h → ≈ 9–11 h; C step 3 ≈ 30 h+ → ≈ 6–8 h; C steps 1–2 ≈ 2–3 days → ≈ 1 day.
+
+## Review 2 — TK-956 amendment PS-1269 (branch @ 41ae6a716), 09.12.2026 ≈ 01:30 UTC
+
+**Verdict: FIX (4 items, all in step 3 / `outcome.py`; none touches step 1).** The step-1 fit may run on the amended `model.py` now; `fit.json` is not read before PASS. `tk956-s3` starts only after the 4 items are in.
+
+Checks asked by the coordinator:
+
+| check | finding |
+|---|---|
+| windows ≥ 28.06.2025 (В-266), nothing reads older data | OK. `run_long.sh` / `run_x.sh` / `run_x0.sh`: y08 … y12 + 2026 (y08 warm-up `P42_WT0` 12.07.2025); `outcome_rows.py` WINS t0 ≥ 2025-06-28; `outcome.py` T0 2025-09; `analyze_x.py` reads only existing dirs; pool sample from 2025-08-01; ext2 setups from 2025-08. `age_d` reads `contracts.csv` / `tk898/list/files.tsv` (listings, not dated files). `tk966-fut` still waits for ext2 — after it, no TK-956 step reads a deleted day. Outside TK-956: TK-968's engine windows still include y07 (warm-up from 11.06.2025) — drop y07 or run before `tk966-fut`. |
+| C5 defined with stops n·$ / small n·$ by year and month | Lines yes (`metrics()`: stops n·$, small n·$, wins n·$, перехай, WR, Sharpe, runs, R:R per year and month; `analyze_x.py` the same for x0). **No verdict rule** for C5, and the comparison is not like-for-like → FIX 1, FIX 2. |
+| 2025 = Sep–Dec enough? | Step 1: yes for AUC (906 test coin-days in 2025; 3 of 4 months for the 75 % rule), mark «2025 = Sep–Dec, flat». Step 3: Sep is trained on the Aug c0z rows only (≈ 90 short + long), and K5N Sep–Dec has ≈ 23 stops → a q 10 % skip holds ≈ 2–3 stops at random → 2025 cannot resolve a stop cut → FIX 3. |
+| dropping family selection and lomo | No best-of-N hole: both drops remove looks (selection was train-only; lomo was secondary). The only new looks are C5's 8 (step 3 best-of-16); q 10 ⊂ q 20 and skip / half share flags, so the effective N is ≈ 4. |
+| vectorised pool labeller, 3 coin-days | Enough. The change is a pure id → value join (sorted ids + `searchsorted`, exact equality check, same int64 casts); 9 output arrays byte-identical on 32 / 1 045 / 5 140 episodes. No ordering or tie logic changed. |
+| 29 of 3 000 jobs missing | No bias: strata 7 / 9 / 8 / 5 vs ≈ 7,3 each expected (776 / 755 / 721 / 748 in 3 000); 27 coins; 22 of 29 are consecutive job ids (2336–2357) = a time outage in a random job order. Months: 2026-01 8 of 170 (4,7 %), others ≤ 2. State it, no action. |
+| fit before the verdict | Allowed: none of the FIX items changes `model.py`; outputs unread until PASS. |
+
+FIX items (to the executor `thr_yvrexf6fh3`):
+
+1. **C5 verdict rule, written before any read.** «K0z + model skip replaces the levers» per year if vs K5N: Sharpe ≥, перехай ≤, stops n per 100 trades ≤ and small minuses n per 100 trades ≤, AND the line ≥ p95 of the same-count random skip on K0z; both years → «работает», one → «не ясно»; the levers themselves (K5N vs a random K0z skip of the same count per month) reported beside as the reference.
+2. **Like-for-like count.** The levers cut ≈ 71 % of K0z in 2025 (K5N 242 vs c0z 823 trades, y08–y12) and ≈ 77 % in 2026 (325 vs 1 390); q 10 / 20 % leaves K0z with ≈ 3× K5N's trades, so stops n / Σ / Sharpe vs K5N compare different exposure. Add q_lev = 1 − n(K5N) / n(K0z) of the training months (counts only, causal) for both labels; read C5 at q_lev; q 10 / 20 % stay beside.
+3. **Few stops / null on the cost lines.** In `uses()` add null percentiles for stops n and small minuses n (same draws, 0 cost) next to Σ; report fired stops n and fired small n per year for every line; fired stops < 5 in a year → «мало стопов», no stop-cut claim for that year (expected for 2025); a 2025 line Oct–Dec beside (Sep trained on 1 month).
+4. **Opposite direction and the second cost line, beside (no decision).** ×1,5 on the bottom q (10 / 20 %) of P(stop) for c5n and k0z (post-multiplication, offline, no engine); label «small» (small vs win) next to stop / minus. Required by В-264 before any «не работает».
+
+Still open from review 1 (step 2, not this gate): C2 transfer check on TK-968's eat frames; C4 one binary across A and C (x0 / x3 use md5 8a9ce172, gated byte-equal to TK-957 / TK-951 — comparable within C).
