@@ -66,6 +66,21 @@ Dropped setups have no feature row → no fire in any Q3 cell → the base trade
 
 The failure is the model rule, not the code (`test_minchild.py`, same planted data): with PS-1267's min_child_samples = max(15, 1 % of the training ROWS) no leaf can hold only positives when positives are < 1 % of the frames (here 200 positives vs 600 min rows per leaf), so the perfect feature is never isolated and the first frame-level false positive of every setup fires first. With max(15, 1 % of the POSITIVE rows): AUC 1,000 and precision 100 % (25 / 25) in both years, sets T and A. FIX 5 (all rows, no negative subsample) makes the positive share 4× smaller, so the old rule would bite harder on the real eat frames (TK-954 trained on all positives + ¼ negatives). Proposed as amendment 2 item 13.
 
-## Per year vs TK-954
+## Per year vs TK-954 (critic step-0 re-check FIX 1, `tk968-step0-critic-2026-12-09.md` @ 0841d500e)
 
-(filled from `cmp_year.py`)
+**Normal scale by year** (`normratio.py`, srv `/data/tk968/fix/normratio.txt`): per setup, the TK-955 normals as the feature pass uses them (rebinned to k·g when k > 1) ÷ the TK-930 normals of the same setup; Σ over both sides and distances 0…9 (norm1, norm5) or both sides (normsum). 1 732 setups in both inputs (2 without a normal file).
+
+| year | group | n | norm1 p10 / med / p90 | norm5 p10 / med / p90 | normsum med |
+|---|---|---|---|---|---|
+| 2025 | k = 1 | 705 | 0,992 / 1,000 / 1,005 | 0,994 / 1,000 / 1,004 | 1,000 |
+| 2026 | k = 1 | 921 | 0,993 / 1,000 / 1,005 | 0,995 / 1,000 / 1,003 | 1,000 |
+| 2025 | k > 1, TK-930 tick = k·g | 19 | 0,994 / 1,001 / 1,026 | 0,558 / 0,720 / 0,921 | 1,000 |
+| 2026 | k > 1, TK-930 tick = k·g | 16 | 0,923 / 0,999 / 6,511 | 0,474 / 0,876 / 3,266 | 1,000 |
+| 2025 | k > 1, TK-930 tick finer | 30 | 6,7 / 27,8 / 79,2 | 5,2 / 33,9 / 65,9 | 1,000 |
+| 2026 | k > 1, TK-930 tick finer | 41 | 3,5 / 20,6 / 78,8 | 2,3 / 23,9 / 41,4 | 1,000 |
+
+On k = 1 the normals are the same data (median 1,000 both years) → the year medians do not differ by > 10 % → **no per-year rescaling sensitivity line**. The 0,68 of the 2025 normals swap (FIX 2 table) came from the k > 1 BEAT setup. On 71 of the 117 k > 1 setups the TK-930 tick was too fine as well (= g, or a gcd 2e-5 / 3e-5 / 5e-5 of a short sample), so TK-954's own per-distance normals there were ×3…×80 too small; the k > 1 norm5 sum-of-medians bias (≈ 0,72 / 0,88 where the ticks agree) is the one stated in amendment 2 item 1. All k > 1 setups carry the sensitivity line without them.
+
+**Delta re-run check (FIX 2):** the new `feat.py` (eff_k / rebin, + `k`, `k_share` in `info.jsonl`) on 24 k = 1 setups already in the running pass (`/data/tk968/smoke20`, 12 per year: 5 trades · 5 touches · 2 no-fills, seed 968): **every array of every `f/<i>.npz` byte-equal (24 / 24; tau, X, XE, X9, bad)**; `info.jsonl` differs only in the new `k` / `k_share` and the timing field `s`. → only the 117 k > 1 setups are recomputed.
+
+
