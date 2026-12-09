@@ -4,7 +4,7 @@ Owner (verbatim): «заново въеби критика только fable 5.
 
 Reviewed: branch `origin/bb/tk-956-lgbm-all-walls-v1-thr_3i49ytxphb` @ b1d71efb8 (code `tools/p42/tk956/*`, card, prereg PS-1240 + PS-1269 / 1270 / 1272 / 1273 / 1274 / 1276, verdict L-848), srv `/data/tk956` read-only at 09:55–10:00 UTC 09.12 (incl. the newer srv-only `null_c5.py` / `run_cand.sh` of «review 7»), engine source `src/breakout/tick/run.rs`, `tick_cli/compute.rs`, `tick/xe.rs` (master).
 
-**Stopped at the context limit (В-161).** Read in full: `outcome.py`, `outcome_rows.py`, `null_c5.py` (branch + srv), `model.py`, `walls.py`, `apply.py`, `build_x.py`, `report3.py`, `analyze_x.py`, `setups.py`, all run scripts. NOT read: `extract.py`, `pack.py`, `book.py`, `sample.py`, `validate.py`. NOT done: the diff against `two-axis-speed-2026-12-09.md` (not opened, as ordered — the «missed / wrong» list is still owed); the fu measurement on the finished c5n candidate run (y09–y12 were still running); the dates of the 29 missing jobs. See «Open».
+**Finished in two passes (В-161: context cleared once).** Pass 1 read `outcome.py`, `outcome_rows.py`, `null_c5.py` v1 (branch + srv), `model.py`, `walls.py`, `apply.py`, `build_x.py`, `report3.py`, `analyze_x.py`, `setups.py`, all run scripts → D1–D7. Pass 2 (09.12 ≈ 10:00–10:10 UTC, section «Second pass» below): the fu measurement on the finished c5n candidate run, the trade counts of the v1 null cells (one window), `null_c5.py` v2 + `read_c5.py` of amendment 7 (branch @ 0322104b6, PS-1278), `extract.py`, `pack.py`, `book.py`, `sample.py`, `validate.py`, `pipeline.sh`, the 29 missing jobs, and the diff against `two-axis-speed-2026-12-09.md` (branch `bb/v1-thr_r8jykevxrf` @ d087c31ec). Pass 2 corrects D2 (guess → measured) and withdraws the chain-kill part of D3 (measured: no object).
 
 ## Defects, ranked by how much they can change a verdict
 
@@ -25,7 +25,7 @@ Reviewed: branch `origin/bb/tk-956-lgbm-all-walls-v1-thr_3i49ytxphb` @ b1d71efb8
 
 ### D2. The C5 engine null (`null_c5.py`, n5 batch) is not «the same action on a random selection» — can flip the 2025 cell to a false+
 `null_c5.py:71-82` (srv copy the same): uniform draw over the month's candidates, stratified by month only.
-- The pool is 54 % latent re-touch candidates (2026: 2 405 unique candidates in the read months, 1 106 base-traded; 2025: 1 376 / 635). The model flags whole level chains (same coin, near-equal features): x0all has only 44 refills in 2026 (403 vs 359 offline). A uniform 70 % skip breaks chains: a skipped base trade is refilled by its unflagged re-touch. «Догадка» from the shares: ≈ 250–300 refills per null cell in 2026, i.e. null lines with ≈ 600 trades vs the model's 403.
+- The pool is 54 % latent re-touch candidates (2026: 2 405 unique candidates in the read months, 1 106 base-traded; 2025: 1 376 / 635). The model flags whole level chains (same coin, near-equal features): x0all has only 44 refills in 2026 (403 vs 359 offline). A uniform 70 % skip breaks chains: a skipped base trade is refilled by its unflagged re-touch. Measured in pass 2 (v1 cells, window y11, trade counts only): P(minus) action 145 trades vs null p5 / p50 / p95 165 / 174 / 182; P(stop) 86 vs 131 / 140 / 148 → the v1 null is void (the pass-1 guess «≈ 600 vs 403» was too high: the gap is +20 % and +63 %).
 - Sign of the bias: latent candidates stand-alone mean +0,76 $ (2026) and −0,63 $ (2025) (`cand.csv`). Extra refills raise the 2026 null and LOWER the 2025 null → 2025 (offline pct 91) can cross p95 by construction.
 - Base-state balance itself is fine (measured): flagged ∩ base-traded 747 vs 771 expected under uniform (2026, P(minus)); 377 vs 389 (2025); P(stop) 762 vs 794, 467 vs 440. So month × base-state strata alone do not fix it; the chain structure does.
 - **FIX:** (a) before any read, report per year the trade count n of the action line vs the null cells (p5 / p50 / p95); if they differ by > 10 %, the null is void; (b) build the null by permuting the model's per-chain flag patterns among chains of equal length within the month (chain = window + sym + `level` of the candidate run's `short-trades.csv`) — same flag count, same within-chain correlation, random chains; (c) `nlev` counts use the signal month (`null_c5.py:66-69`), the pool uses the entry-day month (`:45-49`) — use one.
@@ -33,9 +33,9 @@ Reviewed: branch `origin/bb/tk-956-lgbm-all-walls-v1-thr_3i49ytxphb` @ b1d71efb8
 ### D3. Levers null and `fu=1` (coordinator's extra item)
 Engine facts (`compute.rs:291-312`, `run.rs:572-585`, `params.rs:2440`): with `fu=1` an fa-dropped candidate that would have been traded consumes its level; without `fu` it is removed from the stream and the level stays alive; `xk` (`run.rs:702-707`) skips without consuming the level.
 - Removing `fu=1` in the c5n signal-mode run is mechanically right (at `reentry=2` no level is ever consumed, `fu` has no object). cand(c0z) − cand(c5n) = the candidates the lever filters reject one by one.
-- It under-counts the levers' action: in the real K5N every later filter-passing candidate of an fa-killed level is dead too; those sit in cand(c5n) and are not counted. Size not measured (run unfinished: m01 cand(c5n) 67 vs cand(c0z) 267, K5N owned trades 23).
+- It under-counts the levers' action: in the real K5N every later filter-passing candidate of an fa-killed level is dead too; those sit in cand(c5n) and are not counted. **Measured in pass 2: 17 candidates of 3 781 (0,4 %) — no object; this part of the FIX is withdrawn (see «Second pass» § 1).**
 - The null is a different action either way: nlev skips by `xk` (level alive → refill), the levers kill the level. Same D2 problem, larger (the levers never refill a killed level).
-- **FIX:** build the lever-equivalent skip set L = direct rejections ∪ every later candidate of a chain after its first fa-rejected candidate; validate it first: c0z + xk(L) through the engine must reproduce the K5N traded keys (561 of 567 K5N trades are c0z trades; mismatches listed). nlev null = the D2 chain-pattern permutation of L. Report the levers' removed base trades (old count Σ 1 461) beside.
+- **FIX (pass 2: the «later candidates» term is withdrawn — 17 candidates; L = direct rejections):** build the lever-equivalent skip set L = direct rejections ∪ every later candidate of a chain after its first fa-rejected candidate; validate it first: c0z + xk(L) through the engine must reproduce the K5N traded keys (561 of 567 K5N trades are c0z trades; mismatches listed). nlev null = the D2 chain-pattern permutation of L. Report the levers' removed base trades (old count Σ 1 461) beside.
 
 ### D4. «K5N own cut-off не работает» — true− for this model, with an untested opposite direction
 `outcome.py:303-307`: θ_k5 comes from scores of K5N train-month trades that are training rows (561 / 567 K5N trades ⊂ c0z) — in-sample scores; realised fire share is close to q anyway (2026 q10 29 of 325, q20 69), so not the cause.
@@ -77,10 +77,77 @@ Seven forward months logged (`pipe.log`, 2025-09 … 2026-03): AUC model 0,954�
 | K5N own cut-off «не работает» | true− for this model | opposite direction and a K5N-trained model untested (D4) |
 | ×1,5 boost «не работает» | true− on P(stop) only | P(minus) boost untested (D5) |
 | step 1 (not read) | — | false+ risk by construction (D6) |
-| step 2, C5 re-read by В-267 (not read) | — | null void until D2 / D3 are fixed |
+| step 2, C5 re-read by В-267 (not read) | — | v1 null void (measured); v2 of amendment 7 reviewed — PASS («Second pass» § 3) |
 
-## Open (not done in this review)
-1. Diff against `docs/research/reviews/two-axis-speed-2026-12-09.md` — not opened; the list of what it missed or got wrong is owed.
-2. The fu under-count on the finished c5n candidate run (local copies of the trade files exist only for m01 … y08).
-3. `extract.py`, `pack.py`, `book.py`, `sample.py`, `validate.py` unread; the 29 missing jobs (dates vs heavy days) unchecked.
-4. Refill count of the null cells (D2) is a guess until the n5 timing window is read for n only.
+## Second pass (09.12 ≈ 10:00–10:10 UTC)
+
+Local scripts and tables: `/tmp/tk956fin/` on the thread host (not in the repo); inputs = `cand/run`, `cand5/run`, `x0all`, `x3`, `outcome/cand.csv`, `res4/xk0all.csv`, `store/meta.jsonl`, `walls/days.jsonl` of srv `/data/tk956`.
+
+### 1. The fu = 1 under-count (owed item) — measured, no object
+
+Every K0z candidate of the read months (unique `sym` + signal ms; chain = window + sym + level; D = rejected by the c5n filters, U = passes the filters but sits after a rejected candidate of its chain — the upper bound of what fu = 1 can kill, any filter, not fa only):
+
+| year | candidates | D direct | pass, clean chain | U (after a rejection) | K5N trades among U |
+|---|---|---|---|---|---|
+| 2025 Sep–Dec | 1 376 | 918 | 455 | 3 | 2 |
+| 2026 | 2 405 | 1 766 | 625 | 14 | 0 |
+
+- The levers reject whole chains: of the chains with ≥ 2 candidates only 6 of 322 (2025) and 9 of 537 (2026) are mixed. The fu chain kill has ≤ 17 candidates to act on (0,6 % of the 2 684 direct rejections), and K5N traded 2 of them anyway.
+- Offline, «the first non-rejected candidate of every base-traded chain» reproduces K5N: 217 keys vs 215 K5N trades (215 common) in 2025, 335 vs 326 (325 common) in 2026 → the `lev` validation of PS-1278 should pass (expected mismatch 0,9 % / 3,4 %, limit 5 %).
+- Consequence: L = the direct rejections; the «later candidates after the first fa-rejection» term and the c5f run are harmless but not needed. D3's remaining point stands: the null must permute chain patterns.
+
+### 2. The v1 nlev count (review 7's fix as built) was inflated — void, replaced by v2
+
+`null_c5.py` v1 counted cand(c0z) − cand(c5n) per window, warm-up overlap included: 3 162 vs 2 684 unique candidates (+18 %); the count reached the whole pool in 2026-01 (212 of 212) and exceeded it in 2026-08 (206 of 165) and 2026-09 (163 of 157) — every candidate of 3 months skipped in every draw. `lev removed trades` 1 461 is inflated the same way (unique: 1 205). v1 was never run in full; v2 keeps each candidate in one owned window.
+
+### 3. `null_c5.py` v2 + `read_c5.py` (amendment 7, branch @ 0322104b6) — PASS
+
+- Chain structure, measured: the base trade is the first candidate of its chain in 630 of 638 (2025) and 1 101 of 1 107 (2026) base-traded chains; the model flags whole chains too (mixed chains: P(minus) 41 of 322 / 78 of 537; P(stop) 42 / 70). A chain-pattern permutation within month × chain length is the right «same action on a random selection».
+- Simulated offline (400 draws, trade = the first unflagged candidate of a base-traded chain; the same rule gives 400 vs the engine's 403 for P(minus) 2026):
+
+| line | year | n action | null p5 / p50 / p95 | base-traded chains in strata without variation |
+|---|---|---|---|---|
+| P(minus) | 2025 | 276 | 267 / 271 / 276 | 1 % |
+| P(minus) | 2026 | 400 | 393 / 397 / 400 | 4 % |
+| P(stop) | 2025 | 195 | 201 / 205 / 209 | 1 % |
+| P(stop) | 2026 | 373 | 374 / 378 / 382 | 4 % |
+| levers | 2025 | 217 | 205 / 209 / 213 | 3 % |
+| levers | 2026 | 335 | 328 / 331 / 334 | 7 % |
+
+- The n check (action vs null p50 within 10 %) should pass on every line. 32 of 124 strata hold one chain (long chains), but they carry 1–7 % of the traded chains — the pull of the null towards the action is immaterial.
+- `read_c5.py`: n check and levers validation before the read, c5n taken from the same batch as c0z (closes review 3's «different 2026 universes»), void null → no verdict. No defect found.
+- Edge, no action: flags and L in a window's warm-up are skipped by the action but not by a null cell when the key is not an owned candidate (`flags_outside_owned_candidates` in `counts.json` — expected ≈ 0; read it).
+
+### 4. Data scripts (`extract.py`, `pack.py`, `book.py`, `sample.py`, `validate.py`, `pipeline.sh`)
+
+No look-ahead and no defect that moves a verdict. Found:
+- **2025 book is «warm» and never repaired (state it in the step-1 / step-2 verdict).** 2025 hours carry no snapshots; a chain gap leaves the book wrong until the coin-day ends (levels cancelled inside the gap stay as phantoms, levels added inside it are missing), and after 30 min the frames count as verified (`extract.py:141-147`). 677 of 1 069 coin-days of 2025 (63 %) have ≥ 1 gap; in 2026 485 of 1 909 (25 %), repaired by the next hour's snapshot. `validate.py` cannot see it (the full replay follows the same rule). Size of the effect on walls: not measured. **Check:** replay ≈ 10 gap-bearing 2026 coin-days with the snapshots ignored and count the K ≥ 3 wall episodes that differ from the normal replay; until then a 2025-vs-2026 difference in step 1 / step 2 is «не ясно: данные».
+- `extract.py:144 / :161`: `S.clear_t` is reset before the early return (no reference price) → the cold-start unverified span is lost; needs a warm-up hour without trades and without a snapshot = 2 coin-days of 2025. Immaterial.
+- Trade-id duplicates and holes are searched per hour, not across hours; `tr_dup` = 0 on all 2 978 coin-days. Immaterial.
+- `sample.py`: strata by the whole-period median volume (design, not a feature). Run with `TK956_LO` = 1 M$ (the docstring says 5 M$): sample coins 1,0–132 M$. Transfer to step 2: 543 of 567 setups sit on coins inside that range, 12 on coins with < 90 active days, 87 on the 100 sampled coins → no liquidity gap between the training walls and our levels.
+- `book.py` / `pack.py`: anchor prune, enter rows and resets are applied in the order `extract.py` writes them; delta columns restore exactly. Correct.
+
+### 5. The 29 missing jobs
+
+All 29 have status `download` (curl timeouts, `err_000`, `err_302`); 23 of them are job ids 2335–2360 = one provider outage in a random job order. Months: 2026-01 8, 2025-09 6, others ≤ 2. The 30 heaviest coin-days (raw bytes) are all present; the 8 coin-days that hit `MemoryError` in pass A were finished by pass B. No bias — review 2 of the live critic was right.
+
+### 6. Diff against `two-axis-speed-2026-12-09.md` (TK-956 parts only; TK-968 / TK-955 and the speed axis were not re-reviewed)
+
+Missed:
+1. Review 5 filed C5 P(minus) as true−. The rule it had written itself (review 2 FIX 1: strict dominance over K5N on 4 metrics) compares a walk-forward model with levers fitted on the same data, without saying so; the skip is a 2026 candidate (D1).
+2. Reviews 6–7 passed the uniform month-stratified engine null for C5. Review 6 asked for base-state strata in step 2 but not for chains; the v1 cells trade 20–63 % more than the action (D2, measured).
+3. Review 7's nlev fix was right in idea and wrong as built: the count was never compared with the pool (§ 2: +18 %, three months ≥ 100 %).
+4. Review 5 closed the opposite direction on P(stop) only (D5) and did not see that K5N trades flagged high P(minus) earn more in 4 of 4 cells (D4).
+5. No review checks step 1 for «beats the rule by construction» and the tk950-only reference (D6), nor the fire split of step 2 (D7).
+6. C2 (transfer) names the wall strength only; the 2025 unrepaired book (§ 4) is raised for TK-955 (B2) but not carried to TK-956 step 1.
+
+Wrong or to correct:
+1. Carried note «review 7's nlev fix is superseded by item 2 (the direct count misses chain kills)» — the direct count misses 17 candidates (§ 1); the cause of the void was duplicates + uniform draws. Carried item 2 («levers set L … after its first fa-rejected candidate») can be closed as «L = direct rejections».
+2. Review 6 speed note: «≈ 12 000 engine cells ≈ 20–55 core-hours per part» — measured 92 s per window for 1 201 cells in one batch (≈ 20 min per part).
+
+Right (re-checked): 29 missing jobs unbiased; review 3 condition 2 (universes); review 4 item 1 → review 5 «re-signals on unused levels» (the chain finding in other words); C1, C5, C6, C7 of review 1.
+
+## Open
+
+- The n5 v2 batch and the C5 re-read are the executor's; this one-time review ends here. Expected by the offline simulation: n checks pass, `lev` validation passes.
+- The 2025 «warm book» check of § 4 is the only new item for the executor.
