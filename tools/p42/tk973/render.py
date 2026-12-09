@@ -148,6 +148,17 @@ def main(npz_dir, grid, out_md, neigh, top50):
         t30 = bb[(bb["T"] == 30) & (bb.H == 60) & (bb.dir == "B")]
         out.append(f"\nVIP 9, T 30 / H 60, both directions ({per}): " + "; ".join(
             f"{r['def']} S {int(r.S)}: {int(r.months_pos)} of {int(r.months)} months +, Σ {f(r.total_pct, 1, True)} %" for _, r in t30.iterrows() if r.S in (30, 50, 100)))
+    out.append("\n## BTC gross edge before fees (tick era, both directions): mean bps per trade at zero fees; the VIP 0 round trip costs 7 (take) – 10 (stop / time) bps\n")
+    out.append("| def | T 30 / S 50 / H 60: n · gross mean bps | T 20 / S 60 / H 60 | T 10 / S 80 / H 60 | T 50 / S 100 / H 60 |\n|---|---|---|---|---|")
+    z = R.load(f"{npz_dir}/BTCUSDT.npz")
+    cl = [tuple(c) for c in z["cells_def"]]
+    for di, dn in enumerate(z["defs"]):
+        cells = []
+        for c in ((30, 50, 60), (20, 60, 60), (10, 80, 60), (50, 100, 60)):
+            te, net, kind = R.trades(z, di, 0, "tick", cl.index(c))
+            gross = net + np.where(kind == R.EXIT_TAKE, 7.0, 10.0)
+            cells.append(f"{len(net)} · {f(gross.mean(), 1, True) if len(net) else '–'}")
+        out.append(f"| {dn} | " + " | ".join(cells) + " |")
     out.append("\n## BTC monthly tables — the best VIP 9 cell by months positive (tick era, both directions), the same cell in the bar era, "
                "and the owner's T 30 / S 50 / H 60 on H24\n")
     bt = g9[(g9.sym == "BTCUSDT") & (g9.period == "tick") & (g9.dir == "B")].sort_values(["months_pos", "total_pct"], ascending=False).iloc[0]
