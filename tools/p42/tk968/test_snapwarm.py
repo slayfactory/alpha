@@ -28,6 +28,59 @@ def test_cmp_stats_counts():
     assert abs(z["d20"] - 2 / 6) < 1e-12 and np.isnan(z["ratio"])  # stored = 0: any change counts
 
 
+def test_cmp_stats_spearman_separates_scale_shift_from_rank_loss():
+    rng = np.random.default_rng(7)
+    xs = rng.lognormal(size=200)
+    shifted = S.cmp_stats(xs, 2.0 * xs)  # a pure scale shift: ratio 2, ranks untouched
+    assert abs(shifted["ratio"] - 2.0) < 1e-9 and abs(shifted["rho"] - 1.0) < 1e-12 and shifted["d20"] == 1.0
+    lost = S.cmp_stats(xs, rng.permutation(xs))  # the same values, ranks lost
+    assert abs(lost["ratio"] - 1.0) < 3.0 and abs(lost["rho"]) < 0.2
+    assert np.isnan(S.cmp_stats(xs[:5], xs[:5])["rho"])  # < 10 setups: no ρ
+    ties = S.cmp_stats(np.array([0.0] * 20 + [1.0] * 20), np.array([0.0] * 20 + [3.0] * 20))
+    assert abs(ties["rho"] - 1.0) < 1e-12  # ties by average ranks
+
+
+def test_family_class_rule_5b():
+    assert S.family_class([0.5, 0.6, 0.7], [1.0, 1.1, 0.9], [0.9, 0.9, 0.9])[0] == "rank lost"  # ρ < 0,8 whatever the ratio
+    assert S.family_class([0.95, 0.9, 0.97], [1.6, 1.4, 1.5], [0.9, 0.9, 0.9])[0] == "scale shift"  # ρ ≥ 0,8, ratio 1,5 outside 0,8…1,25
+    assert S.family_class([0.95, 0.9], [1.0, 1.1], [0.6, 0.7])[0] == "share > 50 %"
+    assert S.family_class([0.95, 0.9], [1.0, 1.1], [0.1, 0.2])[0] == "stable"
+    assert S.family_class([0.9], [1.25], [0.1])[0] == "stable" and S.family_class([0.9], [0.79], [0.1])[0] == "scale shift"
+    assert S.family_class([np.nan], [np.nan], [np.nan])[0] == "stable"
+
+
+def test_wall_shares_counts_phantom_walls_with_the_same_rule():
+    ix = {"P_norm": 0, "P": 1}
+    # stored: 4 walls (P_norm ≥ 3); warm: one of them missed (4 → 1), one phantom (stored 1 → warm 5)
+    Xs = np.array([[4.0, 40.0], [4.0, 40.0], [4.0, 40.0], [4.0, 40.0], [1.0, 10.0], [1.0, 10.0]])
+    Xw = np.array([[4.0, 40.0], [4.0, 40.0], [4.0, 40.0], [1.0, 10.0], [5.0, 50.0], [1.0, 10.0]])
+    r = S.wall_shares(Xs, Xw, ix, 3, 0.5)
+    assert (r["n_s"], r["miss_n"], r["miss_d"]) == (4, 1, 1) and (r["n_w"], r["ph_n"], r["ph_d"]) == (4, 1, 1)
+    assert r["shares"] == [0.25, 0.25, 0.25, 0.25] and r["larger"] == 0.25
+    # a normal that fell with the book: P_norm holds, P in $ is missed; a phantom only in P_norm
+    Xs2 = np.array([[4.0, 100.0]] * 4)
+    Xw2 = np.array([[4.0, 30.0], [4.0, 100.0], [4.0, 100.0], [4.0, 100.0]])
+    r2 = S.wall_shares(Xs2, Xw2, ix, 3, 0.5)
+    assert r2["miss_n"] == 0 and r2["miss_d"] == 1 and r2["larger"] == 0.25
+
+
+def test_agree_5c_applies_only_where_the_stored_ci_excludes_half():
+    assert S.agree_5c(0.52, (0.45, 0.60), 0.50, (-0.1, 0.1)).startswith("n/a")  # stored CI has 0,5: two noise values «agree»
+    assert S.agree_5c(0.70, (0.60, 0.80), 0.68, (-0.05, 0.04)) == "agree"
+    assert S.agree_5c(0.70, (0.60, 0.80), 0.60, (-0.15, -0.02)) == "differ"
+    assert S.agree_5c(0.70, (0.60, 0.80), 0.66, (0.01, 0.1)) == "differ"  # |Δ| < 0,05 but the CI excludes 0
+    assert S.agree_5c(0.30, (0.20, 0.40), 0.31, (-0.05, 0.05)) == "agree"  # below 0,5 counts too
+
+
+def test_blows_up_and_fired_shares():
+    assert S.blows_up([0.14, 0.215, 0.36])[0] == "yes" and S.blows_up([0.055, 0.11, 0.17])[0] == "no"
+    assert S.blows_up([0.14, 0.11, 0.17])[0] == "no"  # only one q ≥ 1,5 × q
+    r = S.blows_up([0.075, 0.15, 0.30])[1]
+    assert all(abs(x - 1.5) < 1e-9 for x in r)
+    c, sh, n = S.fired([0.9, 0.5, 0.1, np.nan, 0.6], {5: 0.8, 10: 0.55, 20: 0.4})
+    assert (c, n) == ([1, 2, 3], 4) and sh == [0.25, 0.5, 0.75]
+
+
 def test_flip_stats():
     fs = np.array([1, 1, 0, 0, np.nan, 1.0])
     fw = np.array([1, 0, 1, 0, 1, np.nan])
