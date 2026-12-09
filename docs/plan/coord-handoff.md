@@ -984,3 +984,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 10.12 00:55 — TK-973 Fable (7950606c4): BTC gross edge real (72-h +11,4 bps, 120 trades, luck ≈ 1,3 % over 168×10), but «VIP0 +6,3 %» not shown (2025 loses at VIP0; VIP9 unreachable, turnover = VIP1). Develop leads: 12-h pause 2× trades, maker entry +5,2 %/yr, L30 +5,3 bps both years → exec told v3. Fable stopped.
 
 10.12 01:00 — OWNER: default fee = Bybit VIP 3 (same on Binance) — memory default-fee-bybit-vip3; told TK-973, TK-975, TK-976, Fable V2b. Make a В-card when context allows.
+
+10.12 01:15 — TK-975 Fable V2b (53e25fd21): robust line = 30-d extreme, top-100, T+200/S150/30 min, VIP3: n 603, +13,6 bps [+4,3; +22,5], halves +14,5/+12,7, overlap with P-42 = 0 (independent). Next (exec told): 2025 out-of-sample on minute bars, ranks 101–250, speed cap 80. Fable stopped.
