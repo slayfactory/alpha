@@ -77,7 +77,39 @@ def model_prior_scores(mdir, sigx, mo, months):
     return out, ins
 
 
+def clean_inputs(scores):
+    """amendment 17 (step 2b): a signal frame with no resting size at L (P = 0 → P-normalised features inf / nan; the forced level was never
+    inside the stored book ±1,5 % or empty for the whole 30 min) or any non-finite feature is not a model input → status «no wall at L (P=0)»,
+    scores blanked, its row dropped from sigX.npz (θ priors). Originals kept as sigscores.raw.csv / sigX.raw.npz. No-op on step 2a (checked:
+    289 rows, all finite, P_norm ≥ 1,45). Idempotent."""
+    from walls import FI
+    d = os.path.dirname(os.path.abspath(scores))
+    sx = os.path.join(d, "sigX.npz")
+    z = dict(np.load(sx))
+    X = z["X"]
+    bad = ~np.isfinite(X).all(axis=1) | ~(X[:, FI["P_norm"]] > 0)
+    print("clean_inputs: invalid signal frames (P = 0 or non-finite):", int(bad.sum()), "of", len(X), flush=True)
+    if not bad.any():
+        return
+    badk = {(str(a), int(b)) for a, b in zip(z["sym"][bad], z["sig"][bad])}
+    rows = list(csv.DictReader(open(scores)))
+    fields = list(rows[0])
+    if not os.path.exists(os.path.join(d, "sigscores.raw.csv")):
+        os.replace(scores, os.path.join(d, "sigscores.raw.csv"))
+        os.replace(sx, os.path.join(d, "sigX.raw.npz"))
+    for r in rows:
+        if (r["sym"], int(r["sig_abs"])) in badk:
+            r["status"] = "no wall at L (P=0)"
+            r["s_wf"] = r["s_rule"] = ""
+    with open(scores, "w", newline="") as f:
+        w = csv.DictWriter(f, fields)
+        w.writeheader()
+        w.writerows(rows)
+    np.savez_compressed(sx, **{k: v[~bad] for k, v in z.items()})
+
+
 def main(cands, scores, out, draws=400, mdir=None):
+    clean_inputs(scores)
     C = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(cands))}
     S = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(scores))}
     assert set(S) <= set(C), "scores outside the candidate set"

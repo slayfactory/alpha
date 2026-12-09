@@ -72,10 +72,15 @@ def gate_lines(C, S, meta, step):
     ss = {}
     for r in S.values():
         ss[r["status"]] = ss.get(r["status"], 0) + 1
-    g = dict(step=step, label=STEP.get(step, step), store_meta_status=ms, sig_status=ss, n_cands=len(C))
+    sy = {y: {} for y in R.YEARS}  # amendments 16 / 17: statuses per year («error», «no wall at L (P=0)» beside «no frame» / «no store»)
+    for k, r in S.items():
+        y = C.get(k, r)["month"][:4]
+        if y in sy:
+            sy[y][r["status"]] = sy[y].get(r["status"], 0) + 1
+    g = dict(step=step, label=STEP.get(step, step), store_meta_status=ms, sig_status=ss, sig_status_year=sy, n_cands=len(C))
     print(f"## {g['label']}")
     print("T1 gate: store meta last status per coin-day", ms, f"({len(last)} coin-days; «error» = source missing; card: 569 jobs: 554 ok, 7 nobook, 8 source missing);",
-          "signal status", ss, f"of {len(C)} candidates")
+          "signal status", ss, f"of {len(C)} candidates; per year", sy)
     if step == "2b":
         g["domain"] = {}
         print("| year | signals with a frame | outside step-1 domain (dist_bps > 30 or dist_ticks < −3) n / % | dirty n / % | dirty among outside n |")
