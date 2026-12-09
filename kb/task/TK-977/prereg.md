@@ -1,6 +1,6 @@
 # TK-977 prereg — step 1: money of the two trades at the wall (labels + fact, no new model)
 
-Problem statement (binding): `docs/research/reviews/tk977-fable-2026-12-10.md` @ b16025900 (Fable `thr_tt22sapqgs`). Owner approval, 10.12.2026 GMT+4, relayed by the coordinator (verbatim): «надо после завершения исследования по проеданиям» (the coordinator: the owner approved continuing the walls-money study; the combo waits for it). Hypothesis H-367. Amended by Fable review 1 (FIX, 12 items, @ 71d301dfd). Written before any TK-977 outcome exists; nothing of TK-977 has been computed.
+Problem statement (binding): `docs/research/reviews/tk977-fable-2026-12-10.md` @ b16025900 (Fable `thr_tt22sapqgs`). Owner, 10.12.2026 GMT+4, relayed by the coordinator (verbatim): «надо после завершения исследования по проеданиям» — a sequencing order (the combo waits for this study); the reading «the statement is approved» is the coordinator's (START message 10.12), not the owner's words. Hypothesis H-367. Amended by Fable review 1 (FIX, 12 items, @ 71d301dfd). Written before any TK-977 outcome exists; nothing of TK-977 has been computed.
 
 ## Data
 
@@ -8,6 +8,8 @@ Problem statement (binding): `docs/research/reviews/tk977-fable-2026-12-10.md` @
 - Price path: replay of the pass-1 stores (`/box/alpha/tk956/store/<sym>/<day>.t956`), independent of the episode state. Clocks: book rows carry the exchange event time (`event_time`), prints the trade time (`trade_time`) — both exchange clocks.
 - Scores: `model-w2-<mo>.txt` on ALL frames of the month (not the 1 / 32 pool); θ = `fit.json` `th` of that month (top 2 % of the last train month — causal); rule k = `rule_k`.
 - **Score gate (item 9), before any read:** the scores re-predicted from `model-w2-<mo>.txt` on the pooled rows reproduce the logged AUC of `fit.json` in all 15 months (|Δ| ≤ 1e-9), else stop.
+
+- **G1 replay identity gate (Fable review 2), before the batch:** on every entry frame the distance recomputed from the `book_q` replay at τ (near best to c, ticks) equals the stored `M[:, 2]`; mismatches printed, must be 0 (else stop) — first on a 3-coin-day smoke with the measured seconds per coin-day, then on the whole batch before the read.
 
 ## Population (item 3)
 
@@ -36,6 +38,8 @@ Problem statement (binding): `docs/research/reviews/tk977-fable-2026-12-10.md` @
 - **Entry-side failure** (not enough depth in the stored band, crossed / empty book, |mid − R| > 30 bps at the arrival) = no trade, counted.
 - **Exit-side failure** = the trade STAYS: the unfilled remainder (or all of it if the book is crossed / empty) is priced at the worst stored level of that side or the worst print of [arrival, arrival + 10 s], whichever is worse; flagged; n per row × hold × year printed.
 - **Wall left (item 2):** ZL = $ of the 5 levels c ± 2 on the wall's side at the decision frame τ (rows t < τ, raw book); ZL < 5 × 2 500 $ → no trade (counted). The fill walks whatever stands at the arrival.
+- **G2:** exit-side failures as a share per row × year; above 1 % the row is also printed with the crossed / empty-book exits priced at the worst print of [arrival, arrival + 10 s] only (a stale level of a warm book must not make a 150-bps stop); a different verdict → «не ясно: данные». Exits arriving with |mid − R| > 30 bps are counted. An exit with nothing to price (no level, no print in 10 s) is excluded from the means and counted per row × hold × year.
+- **G3 clocks:** the store keeps only the book `event_time` (not the transaction time), so prints with trade time in (batch transaction time, batch event time] cannot be told apart and are subtracted by the print adjustment; the «worse of two batches» column (item 10) is the guard.
 - 500 $ side row = the same trades re-priced at 500 $ (eligibility and the one-position filter from the 2 500 $ run).
 - 200 ms beside: every latency = 200 ms, the same entries.
 - **Book batches (item 10):** printed — median / p90 gap between the book-row timestamps around the 4-ms arrivals of E / B entries. Beside column: fill = the worse of (walk at the arrival) and (walk on the first book batch at or after the arrival), entry and exit each; the sign of the mean net flips at the picked H → «не ясно: книга между пакетами».

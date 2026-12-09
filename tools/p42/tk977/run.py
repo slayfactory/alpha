@@ -314,7 +314,7 @@ class Q:
         out, p = [], 0
         for x in self.b:
             n = len(x[0])
-            out.append([y[p:p + n] for y in r])  # bb, ba, far, avg, flag, zl
+            out.append([y[p:p + n] for y in r])  # bb, ba, far, avg, flag, zl, alt
             p += n
         return out
 
@@ -411,6 +411,9 @@ def fill_one(a):
     spd10 = (mid0 / mid10 - 1) * 1e4 * sgn
     spd1 = (mid0 / mid1 - 1) * 1e4 * sgn
     zl_dec = r1[b0][5]
+    # G1: the distance at τ from this replay (near best to c, ticks; − = beyond) vs the stored M[:, 2]
+    near = np.where(side == 1, r1[b0][1], r1[b0][0])
+    dk_rep = np.where(near >= 0, np.where(side == 1, cidx - near, near - cidx), -10 ** 9)
     ent_px = np.stack([r1[b][3] for b in bv], 1)  # [n, 3, 2]
     far = r1[bv[0]][2]
     spread = (A["px"][np.maximum(r1[b0][1], 0)] - A["px"][np.maximum(r1[b0][0], 0)]) / mid0 * 1e4
@@ -442,10 +445,15 @@ def fill_one(a):
         nxb[hi] = q2.add(t4, 1, 1, np.stack([np.where(np.isfinite(nqs), nqs, 0.0)] * 2, 1))  # close the short
     r2 = q2.run(A)
     ex_px = np.full((n, 3, nh, 2), np.nan)
+    ex_alt = np.full((n, 3, nh, 2), np.nan)
     ex_fl = np.zeros((n, 3, nh, 2), np.int8)
+    ex_far = np.zeros((n, nh), bool)
     for (v, hi), b in bx.items():
         ex_px[:, v, hi] = r2[b][3]
         ex_fl[:, v, hi] = r2[b][4]
+        ex_alt[:, v, hi] = r2[b][6]
+        if v == 0:
+            ex_far[:, hi] = r2[b][2]
     # book batch gap around the 4-ms arrival (item 10)
     k = np.searchsorted(A["bt"], arr[0], "left")
     gap = np.where((k > 0) & (k < len(A["bt"])), A["bt"][np.minimum(k, len(A["bt"]) - 1)] - A["bt"][np.maximum(k - 1, 0)], -1)
@@ -460,7 +468,7 @@ def fill_one(a):
     res = dict(row=row.astype(np.int8), ep=ep[fi], tau=te, side=side.astype(np.int8), dirn=dirn.astype(np.int8), dk=dk[fi],
                s=s[fi].astype(np.float32), wsize=E["size"][eidx], dirty=E["dirty"][eidx], cov=cov, clean=te < S["cut"], far=far,
                zl_dec=zl_dec, spd10=spd10, spd1=spd1, spread=spread, gap=gap, t10e=t10e, why=why, tend=tend, cell=cell, ent=ent_px,
-               ex=ex_px, exfl=ex_fl, t_exit=t_exit, by_model=by_model)
+               ex=ex_px, exalt=ex_alt, exfl=ex_fl, exfar=ex_far, dk_rep=dk_rep, t_exit=t_exit, by_model=by_model)
     # null nets (4 ms, 2 500 $): long = buy then sell, short = sell then buy; entry failure / far → nan
     eb, es = r1[nbuy][3][:, 0], r1[nsell][3][:, 0]
     okb = ~r1[nbuy][2]
@@ -489,6 +497,21 @@ def fill_safe(a):
         return fill_one(a)
     except MemoryError:
         return a[3], a[4], "err MemoryError"
+
+
+def g1(out):
+    """G1 gate: the replay distance at τ equals the stored M[:, 2] on every entry frame."""
+    n = bad = 0
+    for p in sorted(glob.glob(f"{out}/f/*/*.npz")):
+        z = np.load(p)
+        k = z["dk_rep"] != z["dk"]
+        n += len(k)
+        bad += int(k.sum())
+        if k.any():
+            print("G1 mismatch", p, int(k.sum()), list(zip(z["dk"][k][:5].tolist(), z["dk_rep"][k][:5].tolist())), flush=True)
+    print(f"G1 entries {n} mismatches {bad}", "G1 PASS" if bad == 0 else "G1 FAIL", flush=True)
+    if bad:
+        sys.exit(1)
 
 
 def fill(store, walls, mdir, out, workers=3, mem_gb=None, only=None):
@@ -529,6 +552,8 @@ if __name__ == "__main__":
         theta(*pos)
     elif cmd == "gate":
         gate(*pos)
+    elif cmd == "g1":
+        g1(*pos)
     elif cmd == "fill":
         fill(pos[0], pos[1], pos[2], pos[3], *(float(x) if i else int(x) for i, x in enumerate(pos[4:])), **kw)
     else:

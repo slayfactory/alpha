@@ -15,5 +15,5 @@ echo "$(date -u +%FT%T) score"; [ -f $O/s/summ.npz ] || $PY run.py score $W $MD 
 echo "$(date -u +%FT%T) theta"; $PY run.py theta $MD $O
 echo "$(date -u +%FT%T) fill A"; $PY run.py fill $ST $W $MD $O 3 7
 echo "$(date -u +%FT%T) fill B"; $PY run.py fill $ST $W $MD $O 1 22
-echo "$(date -u +%FT%T) read"; $PY read.py $O > $O/read.log
-echo "$(date -u +%FT%T) step 1 batch done"
+echo "$(date -u +%FT%T) G1"; $PY run.py g1 $O | tail -3 > $O/g1.log; cat $O/g1.log; grep -q "G1 PASS" $O/g1.log
+echo "$(date -u +%FT%T) step 1 fills done (read.py runs separately after the Fable PASS on its synthetic output)"

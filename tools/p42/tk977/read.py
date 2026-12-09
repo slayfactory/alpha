@@ -27,7 +27,7 @@ CELLS = ["eaten", "pulled", "other", "held"]
 YEARS = ("2025", "2026")
 VAR = ("4ms", "200ms", "nb")
 KEYS = ("row", "ep", "tau", "side", "dirn", "dk", "s", "wsize", "dirty", "cov", "clean", "far", "zl_dec", "spd10", "spd1", "spread", "gap",
-        "t10e", "why", "tend", "cell", "ent", "ex", "exfl", "t_exit", "by_model")
+        "t10e", "why", "tend", "cell", "ent", "ex", "exalt", "exfl", "exfar", "dk_rep", "t_exit", "by_model")
 
 
 def net_of(dirn, ent, ex):
@@ -152,7 +152,14 @@ def main(out):
         res["book"][rn] = dict(median_ms=float(np.median(g)) if len(g) else None, p90_ms=float(np.quantile(g, 0.9)) if len(g) else None)
     # nets [n, variant, hold, size]
     NET = net_of(T["dirn"][:, None, None, None], T["ent"][:, :, None, :], T["ex"])
-    NB = np.minimum(NET[:, 0], NET[:, 2])  # the worse of (arrival) and (next batch)
+    NB = np.fmin(NET[:, 0], NET[:, 2])  # the worse of (arrival) and (next batch)
+    NETA = net_of(T["dirn"][:, None, None, None], T["ent"][:, :, None, :], T["exalt"])  # G2: crossed / empty-book exits at the worst print
+    # realised Ea / E fired episodes per month (item 11: within 10 %)
+    res["ea_vs_e"] = {}
+    for mm in sorted(set(mo)):
+        ne = int(((T["row"] == 0) & (mo == mm) & ~T["dirty"]).sum())
+        na_ = int(((T["row"] == 3) & (mo == mm) & ~T["dirty"]).sum())
+        res["ea_vs_e"][mm] = dict(E=ne, Ea=na_, ok=bool(abs(na_ - ne) <= 0.1 * max(ne, 1)))
     rng = np.random.default_rng(977)
     for pop, valid in (("main", base & ~T["dirty"]), ("causal", base)):
         acc = accept(T, valid, (0, 1, 3, 4, 5))
@@ -163,7 +170,7 @@ def main(out):
         lines = {}
         for subset in ("full", "clean"):
             sub = np.ones(len(yr), bool) if subset == "full" else T["clean"]
-            lines[subset] = table(T, NET, NB, acc & sub[:, None], yr, mo, cday, rng)
+            lines[subset] = table(T, NET, NB, NETA, acc & sub[:, None], yr, mo, cday, rng)
         res["rows" if pop == "main" else "causal"] = lines
         if pop == "main":
             res["acc_main"] = acc
@@ -178,6 +185,17 @@ def main(out):
     for rn in ("E", "B"):
         vf, vc = res["verdict"][f"{rn} full"]["verdict"], res["verdict"][f"{rn} clean"]["verdict"]
         res["verdict"][rn] = vf if vf == vc else f"не ясно: данные (full {vf}, clean {vc})"
+        g2 = any((res["rows"]["full"][rn][h][y].get("exit_fail_share") or 0) > 0.01 for h in HN for y in YEARS)
+        if g2:
+            R2 = json.loads(json.dumps(res["rows"]["full"], default=float))
+            for h in HN:
+                for y in YEARS:
+                    if R2[rn][h][y].get("n"):
+                        R2[rn][h][y]["mean"] = R2[rn][h][y]["mean_g2"]
+            vg = verdict(R2, res["null"], res["diffs"]["full"], rn, T, NETA, acc, yr, cday, rng, "full")
+            res["verdict"][f"{rn} G2"] = vg
+            if vg["verdict"] != vf:
+                res["verdict"][rn] = f"не ясно: данные (exit failures: full {vf}, G2 {vg['verdict']})"
         need = any(res["dirty"][f"{rn} {y}"]["share"] > 0.02 for y in YEARS)
         if need:
             vs = verdict(res["causal"]["full"], res["null"], res["diffs"]["full"], rn, T, NET, acc, yr, cday, rng, "full", causal=True)
@@ -192,14 +210,15 @@ def main(out):
     print(open(f"{out}/read.md", encoding="utf-8").read()[:4000])
 
 
-def table(T, NET, NB, acc, yr, mo, cday, rng):
+def table(T, NET, NB, NETA, acc, yr, mo, cday, rng):
     out = {}
     for ri, rn in enumerate(ROWS):
         rr = {}
         for hi, hn in enumerate(HN):
             h = {}
             for y in YEARS:
-                k = (T["row"] == ri) & acc[:, hi] & (yr == y)
+                k0_ = (T["row"] == ri) & acc[:, hi] & (yr == y)
+                k = k0_ & np.isfinite(NET[:, 0, hi, 0])
                 net = NET[k, 0, hi, 0]
                 s = stats(net, T["sym"][k], T["tau"][k])
                 if not s["n"]:
@@ -207,15 +226,20 @@ def table(T, NET, NB, acc, yr, mo, cday, rng):
                     continue
                 s["ci95"] = boot_mean(net, cday[k], rng)
                 s["usd500"] = float((NET[k, 0, hi, 1] * SIZES[1] / 1e4).sum())
-                s["mean_200ms"] = float(NET[k, 1, hi, 0].mean())
-                s["mean_nb"] = float(NB[k, hi, 0].mean())
+                s["mean_200ms"] = float(np.nanmean(NET[k, 1, hi, 0]))
+                s["mean_nb"] = float(np.nanmean(NB[k, hi, 0]))
                 s["exit_fail"] = int((T["exfl"][k, 0, hi, 0] > 0).sum())
+                s["exit_fail_crossed"] = int((T["exfl"][k, 0, hi, 0] == 3).sum())
+                s["exit_fail_share"] = s["exit_fail"] / s["n"]
+                s["exit_nothing_to_price"] = int((k0_ & ~k).sum())
+                s["exit_far"] = int(T["exfar"][k, hi].sum())
+                s["mean_g2"] = float(np.nanmean(NETA[k, 0, hi, 0]))
                 s["by_model_exit"] = int(T["by_model"][k, hi].sum())
                 mos = {}
                 for mm in sorted(set(mo[k])):
                     km = k & (mo == mm)
                     mos[mm] = stats(NET[km, 0, hi, 0])
-                    mos[mm]["mean_200ms"] = float(NET[km, 1, hi, 0].mean())
+                    mos[mm]["mean_200ms"] = float(np.nanmean(NET[km, 1, hi, 0]))
                 s["months"] = mos
                 s["months_pos"] = [sum(v["mean"] > 0 for v in mos.values()), len(mos)]
                 us = net * SIZES[0] / 1e4
@@ -245,7 +269,7 @@ def diffs(T, NET, acc, yr, cday, rng):
     out = {}
     for hi, hn in enumerate(HN):
         for y in YEARS:
-            ky = yr == y
+            ky = (yr == y) & np.isfinite(NET[:, 0, hi, 0])
             for a, b in (("E", "Ea"), ("B", "Ba")):
                 ka = (T["row"] == ROWS.index(a)) & acc[:, hi] & ky
                 kb = (T["row"] == ROWS.index(b)) & acc[:, hi] & ky
@@ -254,6 +278,7 @@ def diffs(T, NET, acc, yr, cday, rng):
                                                      ci95=boot_diff(NET[ka, 0, hi, 0], cday[ka], NET[kb, 0, hi, 0], cday[kb], rng))
             kb_ = (T["row"] == 1) & acc[:, hi] & ky
             ib = np.flatnonzero(kb_)
+            ib = ib[np.isfinite(NET[ib + 1, 0, hi, 0])]
             if len(ib):
                 d = NET[ib, 0, hi, 0] - NET[ib + 1, 0, hi, 0]
                 out[f"B-Bc {hn} {y}"] = dict(diff=float(d.mean()), ci95=boot_mean(d, cday[ib], rng))
@@ -281,7 +306,7 @@ def null_b(T, Nn, acc, NET, yr, mo, rng):
             k = (T["row"] == ri) & acc[:, hi]
             h = {}
             for y in YEARS:
-                idx = np.flatnonzero(k & (yr == y) & np.isfinite(T["spd10"]) & np.isfinite(T["spd1"]))
+                idx = np.flatnonzero(k & (yr == y) & np.isfinite(T["spd10"]) & np.isfinite(T["spd1"]) & np.isfinite(NET[:, 0, hi, 0]))
                 if not len(idx):
                     continue
                 pools, fb, offs, lens, allv, alls10, alls1 = {}, 0, [], [], [], [], []
@@ -342,6 +367,7 @@ def verdict(R, NULL, DIFF, rn, T, NET, acc, yr, cday, rng, subset, causal=False)
         k = (T["row"] == ROWS.index(rn)) & acc[:, hi] & (yr == dst)
         if subset == "clean":
             k &= T["clean"]
+        k &= np.isfinite(NET[:, 0, hi, 0])
         ci = boot_mean(NET[k, 0, hi, 0], cday[k], rng, (Z_CONF / 2, 1 - Z_CONF / 2)) if k.any() else [np.nan, np.nan]
         c["1_ci_confirming"] = ci
         c["1_ci_excl0"] = bool(ci[0] > 0)
@@ -388,7 +414,7 @@ def write_md(res, out):
          "Net bps per trade after 7 bps fees, 2 500 $ position, 4 ms; 200 ms and «worse of two book batches» beside. Main population.", ""]
     for rn in ("E", "B"):
         L.append(f"## Verdict {rn}: **{res['verdict'][rn]}**")
-        for nm in (f"{rn} full", f"{rn} clean", f"{rn} causal"):
+        for nm in (f"{rn} full", f"{rn} clean", f"{rn} causal", f"{rn} G2"):
             if nm in res["verdict"]:
                 V = res["verdict"][nm]
                 L.append(f"- {nm}: {V['verdict']} (picked on 2025 {V.get('pick_on_2025')}, on 2026 {V.get('pick_on_2026')})")
@@ -417,6 +443,8 @@ def write_md(res, out):
     L += ["", "## Drops / dirty / book batches / fire share", ""]
     for k, v in res["drops"].items():
         L.append(f"- {k}: {v}")
+    for k, v in res["ea_vs_e"].items():
+        L.append(f"- Ea vs E fired {k}: {v}")
     for k, v in res["dirty"].items():
         L.append(f"- dirty {k}: {v}")
     L.append(f"- book gap around the 4-ms arrival: {res['book']}")

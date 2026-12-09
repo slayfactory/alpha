@@ -8,7 +8,8 @@ they hit: seller-aggressor prints (tr_bm) the bids, buyer-aggressor prints the a
   mode 0 (entry)  walk `amt` $ (notional) in direction dir (+1 buy: asks up, −1 sell: bids down) on the adjusted book; not enough
                   depth, crossed / empty book → nan (no trade).
   mode 1 (exit)   walk `amt` coins; an unfilled remainder (no depth left in the stored band, or a crossed / empty book) is priced at the
-                  worst stored level of that side or at the worst print of [q, q + 10 s], whichever is worse; flag 1. Nothing to price → nan, flag 2.
+                  worst stored level of that side or at the worst print of [q, q + 10 s], whichever is worse; flag 1 (3 if the book was crossed / empty: all of it priced so; `alt` = the worst print only, G2).
+                  Nothing to price → nan, flag 2.
 Also per query: best bid / ask (raw book, tick index, −1 = none), far = |mid − R| > 30 bps (R = the current anchor centre, the walls rule),
 zl_raw = $ of the 5 levels c ± 2 on side `qside` on the raw book (c = −1 → nan).
 """
@@ -65,7 +66,8 @@ def _walk(Q, px, start, step, amt, mode):
 
 @njit(cache=True)
 def queries(bt, bk, bq, bbid, rs, at, alo, ahi, px, koff, tr_t, tr_k, tr_q, tr_sell, tr_p, qt, qdir, qmode, qamt, qc, qside):
-    """qt must be sorted. qamt[nq, ns]. Returns bb, ba, far, avg[nq, ns], flag[nq, ns], zl_raw[nq]."""
+    """qt must be sorted. qamt[nq, ns]. Returns bb, ba, far, avg[nq, ns], flag[nq, ns] (0 filled, 1 remainder priced, 3 crossed / empty
+    book — all priced, 2 nothing to price), zl_raw[nq], alt[nq, ns] (G2: crossed / empty book → the worst print only)."""
     nk = px.shape[0]
     QB = np.zeros(nk)
     QA = np.zeros(nk)
@@ -75,6 +77,7 @@ def queries(bt, bk, bq, bbid, rs, at, alo, ahi, px, koff, tr_t, tr_k, tr_q, tr_s
     o_ba = np.full(nq, -1, np.int64)
     far = np.zeros(nq, np.bool_)
     avg = np.full((nq, ns), np.nan)
+    alt = np.full((nq, ns), np.nan)
     flag = np.zeros((nq, ns), np.int8)
     zl = np.full(nq, np.nan)
     n = bt.shape[0]
@@ -177,6 +180,7 @@ def queries(bt, bk, bq, bbid, rs, at, alo, ahi, px, koff, tr_t, tr_k, tr_q, tr_s
                 got, qty, rem = 0.0, 0.0, amt
             if rem <= 1e-12 * max(amt, 1.0):
                 avg[qi, z] = got / qty
+                alt[qi, z] = avg[qi, z]
                 continue
             if mode == 0:
                 continue
@@ -207,17 +211,19 @@ def queries(bt, bk, bq, bbid, rs, at, alo, ahi, px, koff, tr_t, tr_k, tr_q, tr_s
                 w = wl
             else:
                 w = max(wl, wp) if d == 1 else min(wl, wp)
+            # G2: with a crossed / empty book the alternative prices the remainder at the worst print only
+            wa = wp if start < 0 else w
+            if wa == wa:
+                alt[qi, z] = (got + rem * wa) / (qty + rem)
             if w != w:
                 flag[qi, z] = 2
                 continue
             # rem in coins (mode 1)
-            got += rem * w
-            qty += rem
-            avg[qi, z] = got / qty
-            flag[qi, z] = 1
+            avg[qi, z] = (got + rem * w) / (qty + rem)
+            flag[qi, z] = 1 if start >= 0 else 3
         for e in range(ne - 1, -1, -1):
             if sa[e]:
                 QA[sk[e]] = sv[e]
             else:
                 QB[sk[e]] = sv[e]
-    return o_bb, o_ba, far, avg, flag, zl
+    return o_bb, o_ba, far, avg, flag, zl, alt
