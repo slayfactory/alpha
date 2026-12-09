@@ -2,7 +2,7 @@
 # TK-956 after the step-1 fit (handoff 6): wait for the forward (tk956-pipe) + backward (tk956-fitm) fits to meet → stop the pipe (NOT
 # restarted: coord-ext2-resume starts ext2 once fitm and pipe are inactive) → model.py merge → fit.json; then in parallel:
 #   step 2 (unit tk956-s2): wait ext2 → apply.py sig → build_sig.py → run_x.sh /data/tk956/xs  (no read)
-#   step 1: read_s1.py refit950 → read_s1.py read                                               (output read by the executor)
+#   step 1: read_s1.py read (no refit950: revalidate-b row 3)                                              (output read by the executor)
 #   systemd-run --unit tk956-afit -p MemoryMax=24G -p CPUQuota=200% -p Nice=15 bash /data/tk956/code/tk956/after_fit.sh
 set -uo pipefail
 R=/data/tk956
@@ -42,8 +42,6 @@ say "waiting for the critic PASS flag $R/s1/GO1 (amendment: frame-level clean)"
 until [ -e $R/s1/GO1 ]; do sleep 60; done
 (cd $C && $P read_s1.py read $R/model $R/s1/eps_t0.npz $R/store/meta.jsonl $R/s1/read.json) > $R/s1/read.md 2>> $LOG || { say "FAIL read_s1"; exit 1; }
 say "step-1 read written: $R/s1/read.md"
-(cd $C && $P read_s1.py refit950 $R/model $R/s1/s950 2) >> $R/s1/refit950.log 2>&1 || { say "FAIL refit950"; exit 1; }
-say "refit950 done"
-mkdir -p $R/s1/r950
-(cd $C && $P read_s1.py read $R/model $R/s1/eps_t0.npz $R/store/meta.jsonl $R/s1/r950/read.json $R/s1/s950) > $R/s1/r950/read.md 2>> $LOG || { say "FAIL read_s1 950"; exit 1; }
-say "step-1 read with tk950 written: $R/s1/r950/read.md"
+# Fable re-validation (revalidate-b row 3, deviation filed with amendment 12 / PS-1299): refit950 is NOT run here — model − tk950 is read as the
+# paired monthly Δ of the logged fit.json AUCs; the per-frame refit (CI / clean tk950 line) only if the critic asks, after «step 2 batch done»
+say "step-1 chain done (no refit950)"

@@ -18,6 +18,7 @@ precision at θ (per-month causal θ) > the rule's in both years. PS-1284: full 
 difference is read only on the clean subset (2026 hour-re-weighted).
 """
 import json
+import math
 import os
 import sys
 
@@ -273,6 +274,15 @@ def read(mdir, eps, meta, outp, s950dir=None):
     out["dist_bins"] = {nm: dist_bins(D, sel, ym) for nm, sel in (("full", allr), ("clean", cl))}
     out["moved"] = {y: float(D["w"][D["clean_ep"] & ~cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])].sum()
                              / D["w"][np.isin(D["mi"], [mi for mi, _ in ym[y]])].sum()) for y in YEARS}
+    # Fable re-validation (revalidate-b row 3): model − tk950 as the paired monthly Δ of the LOGGED fit.json AUCs (no refit; sign count)
+    pr = {}
+    for y in YEARS:
+        dd = [R[(mo, "w2")]["auc"] - R[(mo, "w2")]["auc_950"] for _, mo in ym[y] if R[(mo, "w2")].get("auc_950") is not None]
+        k, n = sum(x > 0 for x in dd), len(dd)
+        sp = min(1.0, 2 * sum(math.comb(n, i) for i in range(max(k, n - k), n + 1)) / 2 ** n) if n else None
+        pr[y] = dict(months=n, model_better=k, median=float(np.median(dd)) if dd else None, min=min(dd) if dd else None,
+                     max=max(dd) if dd else None, sign_p=sp)
+    out["verdict"]["paired_950"] = pr
     if s950dir:  # Fable 3rd pass T7: refit950 vs logged auc_950 (forward ≡ backward reproducibility on real data)
         d9 = [abs(p["auc_950"] - R[(mo, "w2")]["auc_950"]) for mo, p in out["months"]["full"].items() if p.get("auc_950") is not None]
         out["refit950_max_abs_diff"] = max(d9) if d9 else None
@@ -307,6 +317,9 @@ def md(out, R, months):
                 continue
             d9 = r["auc"] - r["auc_950"] if r["auc_950"] is not None else None
             print(f"| {nm} | {y} | {r['months']} | {f3(r['auc'])} | {f3(r['auc_950'])} | {'—' if d9 is None else f'{d9:+.4f}'} | {ci(r['dauc950_ci'])} |")
+    print("\nPaired monthly Δ model − tk950 (logged fit.json AUCs, no refit; two-sided sign test): " + "; ".join(
+        f"{y} {p['model_better']} / {p['months']} months > 0, median {p['median']:+.4f}, range {p['min']:+.4f} … {p['max']:+.4f}, sign p {p['sign_p']:.3g}"
+        for y, p in v["paired_950"].items() if p["months"]))
     if "refit950_max_abs_diff" in out:
         print(f"\nrefit950 vs logged auc_950: max |diff| = {out['refit950_max_abs_diff']}")
     print("\n### PS-1240 verdict: vs the simple rule (beaten by construction — the rule has no partial-eat term)\n")

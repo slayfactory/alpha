@@ -218,6 +218,9 @@ def main(bd, candcsv, scores, meta, outp):
     print(f"family chance over the 4 wf lines (U8): 1 − Π(1 − p) = {1 - float(np.prod([1 - p for p in wfc])):.3f}")
     print("null strata levels:", cj.get("strata_levels"), "one-chain flagged share:", cj.get("one_chain_flagged"), "null pulled:", cj.get("null_pulled"))
     print("chance of «кандидат» or better:", {nm: round(out["lines"][f"full:{nm}"]["chance"], 3) for nm, _, _ in LINES})
+    print("«кандидат» here (Fable re-validation, info c): Δ > null p95 in one year and > p50 in the other without the full «работает» checks; "
+          "the forward is stopped (bot and collector off since 09.12 13:37 UTC) → no forward days accrue, so a «кандидат» stays a history-only "
+          "line with no forward confirmation path today — not a trading conclusion.")
 
 
 if __name__ == "__main__":
