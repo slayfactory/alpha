@@ -7,6 +7,7 @@ the signal (= the entry: entry − signal is milliseconds), after the entry? Tra
 Out: q1.md (tables), q1-fires.pkl (per trade: skip scores at the signal per set × label with θ; stop-coming first fires per set × range × q).
 """
 import collections
+import os
 import pickle
 import sys
 
@@ -232,6 +233,8 @@ def stop_coming(F, T, W):
     fy = yr[A]
     inW = F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
+    if os.environ.get("TK968_Q1D_ONLY"):  # critic Q1/Q2 FIX 5 beside run: main sets only
+        sets = list(MAIN_SETS)
     fires = {}
     tot = {y_: collections.Counter(out[yr == y_]) for y_ in ("2025", "2026")}
     # adverse-move baseline: mid at the frame vs the signal-frame mid (shorts: mid up = adverse)
@@ -302,6 +305,11 @@ def main(d, outd):
          f"); frames {len(F.tau)} (bad {int(F.bad.sum())}); engine trades {len(T)}: " +
          " · ".join(f"{y} " + " / ".join(f"{k} {v}" for k, v in sorted(collections.Counter(F.S[j]['out'] for j in T if F.S[j]['yr'] == y).items()))
                     for y in ("2025", "2026")) + "\n"]
+    if os.environ.get("TK968_Q1D_ONLY"):  # Q1d alone -> q1d-<tag>.md (no moments needed)
+        stop_coming(F, T, W)
+        open(f"{outd}/q1d-{os.environ['TK968_Q1D_ONLY']}.md", "w").write("\n".join(W) + "\n")
+        print("q1d done", flush=True)
+        return
     M = moments(F, T)
     if os.environ.get("TK968_Q1C_ONLY"):  # re-run of Q1c alone (CIs for every set) -> q1c.md
         models(F, T, M, W)

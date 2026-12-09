@@ -208,6 +208,8 @@ def fit(X, y, order, qs=(2, 5, 10), child_of=None):
     """LightGBM on the training rows (PS-1267: min_child_samples = max(15, 1 % of rows)); θ_q from a time-ordered inner 75 / 25 hold-out.
     order = the rows' time (ms). -> (booster, {q: θ})."""
     import lightgbm as lgb
+    if os.environ.get("TK968_CHILD_ROWS"):  # critic Q1/Q2 FIX 5: beside run with the PS-1267 rule (1 % of the training rows) for every model
+        child_of = "rows"
     base = int(y.sum()) if (child_of or MIN_CHILD_OF) == "pos" else len(y)  # "pos": frame-level models (PS amendment 2 item 13)
     prm = dict(PARAMS, min_child_samples=max(15, int(MIN_CHILD_FRAC * base)))
     o = np.argsort(order, kind="stable")
