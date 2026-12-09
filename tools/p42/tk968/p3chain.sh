@@ -1,6 +1,6 @@
 #!/bin/bash
 # TK-968 P-3 (amendment 11, Fable fable-all 3.2): the chain of the stop-be (`xbe`) and add-on (`x2 x2m=3 x2f=50`) cells. Waits for the main chain's q1 (fires) and eng2
-# (the engine lock serialises the rest), then: cells3 → engine batch eng3 (binary alpha-m968b) → q3c rows → null batches (b267c) → waits for the critic → q3c read.
+# (the engine lock serialises the rest), then: cells3 → engine batch eng3 (binary alpha-m968b) → q3c rows1 → null pass 1 → rows2 → null pass 2 (b267c) → waits for the critic → q3c read.
 #   systemd-run --unit=tk968-p3 --collect -p Nice=15 -p CPUQuota=150% bash /data/tk968/code/p3/tk968/p3chain.sh
 # Done steps are skipped on a rerun (marks /data/tk968/eng3/.done-*); log /data/tk968/p3chain.log. `tk968-chain` and the running binary `alpha-m` are not touched.
 set -uo pipefail
@@ -26,7 +26,13 @@ while [ ! -e $F2/.done-q1 ] || [ ! -e $F2/.done-eng ]; do sleep 60; done
 step cells || { $PY $C/cells3.py $F2 $F2/q $E3/x > $E3/cells.log 2>&1 || fail cells; mark cells; }
 LAST=$(tail -1 $E3/x/cells.txt | cut -d' ' -f1)
 step eng || { TK968_ROOT=$E3 TK968_LAST=$LAST bash $C/run.sh || fail eng3; mark eng; }
-step rows || { $PY $C/q3c.py rows $E3 $NB > $E3/rows.log 2>&1 || fail rows; mark rows; }
+# two-pass null (amendment 11b): pass 1 = candidates → the engine → the first N_m effective ones per month are the draw → pass 2 = the draws alone → the engine
+step rows1 || { $PY $C/q3c.py rows1 $E3 $NB > $E3/rows1.log 2>&1 || fail rows1; mark rows1; }
+LASTN=$(tail -1 $NB/p1/n25/x/cells.txt | cut -d' ' -f1)
+step p1n25 || { TK968_ROOT=$NB/p1/n25 TK968_SET=25 TK968_LAST=$LASTN bash $C/run.sh || fail p1n25; mark p1n25; }
+LASTN=$(tail -1 $NB/p1/n26/x/cells.txt | cut -d' ' -f1)
+step p1n26 || { TK968_ROOT=$NB/p1/n26 TK968_SET=26 TK968_LAST=$LASTN bash $C/run.sh || fail p1n26; mark p1n26; }
+step rows2 || { $PY $C/q3c.py rows2 $E3 $NB > $E3/rows2.log 2>&1 || fail rows2; mark rows2; }
 LASTN=$(tail -1 $NB/n25/x/cells.txt | cut -d' ' -f1)
 step n25 || { TK968_ROOT=$NB/n25 TK968_SET=25 TK968_LAST=$LASTN bash $C/run.sh || fail n25; mark n25; }
 LASTN=$(tail -1 $NB/n26/x/cells.txt | cut -d' ' -f1)

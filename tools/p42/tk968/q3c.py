@@ -5,9 +5,13 @@ q3b machinery (pick on year A by affected Δ above the same-count chance, read o
            (cells 301…312 pick cells, 321…332 the adverse-move twins and the 401…490 grid, all under `xbm=1`; `vxba301…312` = the all-fires cells under `xbm=0`: side lines)
   addon    key `x2` with `x2m=3 x2f=50` — an extra lot of 50 % of lot 1 at entry + 60 / 180 s (cells 341…352; 361 / 362 in profit only = a side read with its own null, best of 2)
 Acting rows = EFFECTIVE rows: the engine armed a lot (`short-xbe.csv`) / opened the add-on lot (`short-x2.csv`); the same count basis in the chance (grid per-effective-trade Δ) and in the
-null (every draw is oversampled ×OVERS candidates, the first N effective ones per month are the draw: the same count of effective rows per stratum as the cell).
+null (two passes: the first N_m effective candidates per month are the draw, then the draw alone runs through the engine: the same count of effective rows per stratum as the cell).
 
-  python3 q3c.py rows <eng root> <out root>     picks + the null rows: <out root>/n25/x, <out root>/n26/x (then TK968_ROOT=<out root>/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
+Two-pass null (critic on PS-1292): pass 1 = candidates (per month at least ceil((N_m + 3 sqrt(N_m) + 2) / p_m), p_m = the effective share of eng3's grid at the job's delays, capped at the
+eligible pool) → the engine → the first N_m effective candidates in draw order are the draw; pass 2 = the selected rows only → the engine → Δ and R1 by `affected` (knock-ons included, as the pick).
+
+  python3 q3c.py rows1 <eng root> <out root>    picks + the pass-1 candidate rows: <out root>/p1/n25/x, <out root>/p1/n26/x (then TK968_ROOT=<out root>/p1/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
+  python3 q3c.py rows2 <eng root> <out root>    the pass-2 rows (the draws) from the pass-1 effective flags: <out root>/n25/x, <out root>/n26/x (then run.sh on <out root>/n25 · n26)
   python3 q3c.py read <eng root> <out root>     the read -> <out root>/q3c.md, q3c.json
 Smoke: TK968_SMOKE_W=y12,n1 keeps only those windows (code path check on a narrowed batch; never a result).
 """
@@ -32,7 +36,7 @@ EXTRA = {"stopbe": " xbm=1", "addon": " x2m=3 x2f=50"}
 TWIN = 20  # stop-be: the adverse twin of cell c is c + 20
 SIDE_CELLS = (361, 362)  # add-on in profit only (delay 60 s / 180 s): a side read with its own null (critic FIX 2)
 SIDE_C0 = 12000  # null cells of the side reads: 12000 + 1000 · delay index + draw
-OVERS = 4  # candidates per needed effective row in a null draw
+SIGMAS = 3  # pass 1: candidates per month >= ceil((N_m + SIGMAS sqrt(N_m) + 2) / p_m)
 NO_PRINT_SHARE = 0.30
 LAT, YY, C5N = B.LAT, B.YY, B.C5N
 SMOKE = [w for w in os.environ.get("TK968_SMOKE_W", "").split(",") if w]
@@ -104,14 +108,19 @@ def grid_unit(f, base, y, cj, eng, G):
         return G[(f, y)]
     key = FAM[f]
     c0 = cj["grid0"][key]
-    out = []
+    out, share = [], collections.defaultdict(list)  # share[month][g] = effective ÷ eligible base trades of the month at the grid delay g
+    mos = sorted({r["mo"] for r in base.values() if r["y"] == y})
     for g, dm in enumerate(cj["grid_ms"]):
         v = f"v{key}{c0 + g}"
         x = B.load(eng, v, (y,))
         ef = eff_set(eng, v, f, (y,), base)
-        ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in base.items() if r["y"] == y and ef.get(k) and r["ent"] <= k[1] + dm + LAT < r["ext"]]
+        el = [(k, r) for k, r in base.items() if r["y"] == y and r["ent"] <= k[1] + dm + LAT < r["ext"]]
+        ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in el if ef.get(k)]
         out.append(float(np.mean(ds)) if ds else 0.0)
-    G[(f, y)] = (np.array(cj["grid_ms"]), np.array(out))
+        for m_ in mos:
+            em = [k for k, r in el if r["mo"] == m_]
+            share[m_].append(sum(1 for k in em if ef.get(k)) / len(em) if em else 0.0)
+    G[(f, y)] = (np.array(cj["grid_ms"]), np.array(out), {m_: np.array(v_) for m_, v_ in share.items()})
     return G[(f, y)]
 
 
@@ -119,7 +128,7 @@ def excess(f, v, base, act, rows, V, ya, cj, eng, G):
     """the pick score on year A = affected Δ − the same-count chance expectation: Σ over the effective acting rows of the grid per-effective-trade Δ at the nearest grid delay."""
     raw = A.delta(base, act, A.affected(base, act, ya))
     ac = acting_eff(base, rows[V[v]["cell"]], ya, eff_set(eng, v, f, (ya,), base))
-    gd, gu = grid_unit(f, base, ya, cj, eng, G)
+    gd, gu, _ = grid_unit(f, base, ya, cj, eng, G)
     e = float(sum(gu[np.argmin(np.abs(gd - (t - k[1])))] for k, t in ac.items()))
     return dict(raw=raw, n=len(ac), chance=e, adj=raw - e)
 
@@ -147,8 +156,29 @@ def null_cells(P, base, rows, V, eng):
     return jobs
 
 
-def make_rows(eng, outr):
+def n_candidates(n, p, pool):
+    """pass 1: candidates per month = ceil((N_m + 3 sqrt(N_m) + 2) / p_m) (p_m = the effective share of the grid at the job's delays), at most the eligible pool; nothing needed — nothing drawn."""
+    if n <= 0:
+        return 0
+    return min(pool, int(np.ceil((n + SIGMAS * np.sqrt(n) + 2) / max(p, 1e-6))))
+
+
+def select_draw(cands, eff, need):
+    """pass 2 selection: cands = [(setup, month, t)] in draw order, eff = {setup: effective}, need = {month: N_m}: the first N_m effective candidates of each month are the draw;
+    returns (chosen [(setup, t)], short = some month found fewer than N_m)."""
+    taken, chosen = collections.Counter(), []
+    for k, mo, t in cands:
+        if eff.get(k) and taken[mo] < need.get(mo, 0):
+            taken[mo] += 1
+            chosen.append((k, t))
+    return chosen, any(taken[m_] < n for m_, n in need.items())
+
+
+def rows1(eng, outr):
+    """pass 1: the picks and the CANDIDATE rows of every null job (per draw and month at least ceil((N_m + 3 sqrt(N_m) + 2) / p_m) random setups with the cell's delays, capped at the eligible
+    pool); the engine then tells which candidates are effective (`rows2`)."""
     cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
+    G = {}
     rng = np.random.default_rng(9684)
     meta, cand = {}, {}
     for yb in YY:
@@ -161,11 +191,14 @@ def make_rows(eng, outr):
             act = acting_eff(base, rows[cell], yb, ef)
             cnt = collections.Counter(base[k]["mo"] for k in act)
             dl = np.array([t - k[1] for k, t in act.items()], np.int64)  # the effective rows' delays after the signal
+            gd, _, sh = grid_unit(f, base, yb, cj, eng, G)
+            gi = np.array([int(np.argmin(np.abs(gd - d))) for d in dl], np.int64) if len(dl) else np.array([], np.int64)
+            pm = {m_: float(np.mean(sh[m_][gi])) if m_ in sh and len(gi) else 0.0 for m_ in cnt}  # the effective share of the grid at the job's delays, per month
             pool = collections.defaultdict(list)
             for k, r in base.items():
                 if r["y"] == yb:
                     pool[r["mo"]].append(k)
-            over = {m_: OVERS * n for m_, n in cnt.items()}
+            over = {m_: n_candidates(n, pm[m_], len(pool[m_])) for m_, n in cnt.items()}
 
             def elig(k):
                 t = k[1] + int(dl[rng.integers(len(dl))])
@@ -174,28 +207,64 @@ def make_rows(eng, outr):
             for i in range(A.NULL_DRAWS):
                 got, short = A.stratified_draw(rng, pool, over, eligible=elig)
                 short_pool += bool(short)
-                draws.append([(k, base[k]["mo"]) for k in got])
+                draws.append([(k, base[k]["mo"], t) for k, t in got.items()])
                 for k, t in got.items():
                     out.append((c0 + i, k[0], k[1], t))
                 var.append(f"n{c0 + i} {C5N} {FAM[f]}={c0 + i}{EXTRA[f]}")
             cand[label] = draws
-            meta[label] = dict(var=v, family=f, test=yb, effective=len(act), per_month={str(m_): n for m_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
-                               oversampled=OVERS, short_pool_draws=short_pool,
+            meta[label] = dict(var=v, family=f, test=yb, effective=len(act), per_month={str(m_): n for m_, n in cnt.items()}, p_m={str(m_): pm[m_] for m_ in pm},
+                               candidates_per_month={str(m_): over[m_] for m_ in over}, cells=[c0, c0 + A.NULL_DRAWS - 1], short_pool_draws=short_pool,
                                delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
-        d = f"{outr}/n{yb[2:]}/x"
+        d = f"{outr}/p1/n{yb[2:]}/x"
         os.makedirs(d, exist_ok=True)
         with open(f"{d}/xe.csv", "w") as fo:
             fo.write("cell,sym,sig_ms,t_ms\n")
             for r in out:
                 fo.write("%d,%s,%d,%d\n" % r)
         open(f"{d}/cells.txt", "w").write("\n".join(var) + "\n")
-        print(yb, "rows", len(out), "variants", len(var), "last", var[-1].split()[0])
+        print(yb, "pass 1 rows", len(out), "variants", len(var), "last", var[-1].split()[0])
     pickle.dump(cand, open(f"{outr}/nullcand.pkl", "wb"))
     json.dump(dict(meta=meta, picks={f"{f}|{ya}": p for (f, ya), p in P.items()},
                    scores={f"{f}|{ya}": {v: s for v, s in sc.items()} for (f, ya), sc in ALL.items()}),
               open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False, default=float)
     for k, m in meta.items():
-        print(k, m["var"], "effective", m["effective"], "short pool draws", m["short_pool_draws"], "delays s p10/50/90", m["delays_s"])
+        print(k, m["var"], "effective", m["effective"], "p_m", {a: round(b, 2) for a, b in m["p_m"].items()}, "candidates/month", m["candidates_per_month"],
+              "short pool draws", m["short_pool_draws"], "delays s p10/50/90", m["delays_s"])
+
+
+def rows2(eng, outr):
+    """pass 2: from the pass-1 effective flags the first N_m effective candidates per month in draw order are the draw (a month with fewer is a short draw); the rows of the selected setups only
+    go to <out root>/n25|n26/x — the engine then runs the draws alone, as the pick."""
+    base = B.load(eng, "c5n")
+    pk = json.load(open(f"{outr}/picks.json"))
+    cand = pickle.load(open(f"{outr}/nullcand.pkl", "rb"))
+    sel, rows_out, var_out = {}, {y: [] for y in YY}, {y: [f"c5n {C5N}"] for y in YY}
+    for label, m in pk["meta"].items():
+        yb, f, c0 = m["test"], m["family"], m["cells"][0]
+        p1 = f"{outr}/p1/n{yb[2:]}"
+        need = {m_: n for m_, n in m["per_month"].items()}
+        res = []
+        for i, cs in enumerate(cand[label]):
+            v = f"n{c0 + i}"
+            ef = eff_set(p1, v, f, (yb,), base)
+            chosen, short1 = select_draw(cs, ef, need)
+            res.append(dict(chosen=chosen, short1=short1, eff1=sum(1 for k, _, _ in cs if ef.get(k)), cands=len(cs)))
+            for k, t in chosen:
+                rows_out[yb].append((c0 + i, k[0], k[1], t))
+            var_out[yb].append(f"n{c0 + i} {C5N} {FAM[f]}={c0 + i}{EXTRA[f]}")
+        sel[label] = res
+        print(label, "draws", len(res), "short in pass 1", sum(r["short1"] for r in res), "candidates / draw p50", int(np.median([r["cands"] for r in res])),
+              "effective candidates p50", int(np.median([r["eff1"] for r in res])), "N", sum(need.values()))
+    for yb in YY:
+        d = f"{outr}/n{yb[2:]}/x"
+        os.makedirs(d, exist_ok=True)
+        with open(f"{d}/xe.csv", "w") as fo:
+            fo.write("cell,sym,sig_ms,t_ms\n")
+            for r in rows_out[yb]:
+                fo.write("%d,%s,%d,%d\n" % r)
+        open(f"{d}/cells.txt", "w").write("\n".join(var_out[yb]) + "\n")
+        print(yb, "pass 2 rows", len(rows_out[yb]), "variants", len(var_out[yb]), "last", var_out[yb][-1].split()[0])
+    pickle.dump(sel, open(f"{outr}/nullsel.pkl", "wb"))
 
 
 def per_lot(root, var, years, base):
@@ -248,24 +317,24 @@ def count_gap(f, fb, act, rm, ac, yb, pl, ef):
                 share=len(unexp) / max(1, len(acT)), stop=len(unexp) > B.GAP_MAX * max(1, len(acT)), unexp_keys=sorted(unexp)[:5])
 
 
-def null_read(f, base, nr, cell0, cand, need, yb):
-    """the null draws of a job: per draw the first `need[month]` EFFECTIVE candidates (draw order) are the draw; Δ and net stops over those setups only (the slot knock-ons of the unselected
-    candidates are not counted); returns (deltas, net stops, short draws, mean candidates effective share)."""
-    nd, nds, short_draws, shares = [], [], 0, []
-    for i, cs in enumerate(cand):
+def null_read(f, base, nr, cell0, sel, n_need, yb):
+    """the pass-2 null draws of a job (the selected rows alone through the engine): Δ and the R1 net stops by `affected`, knock-ons included, as the pick. A draw is short when pass 1 found fewer
+    than N_m effective candidates in some month or when pass 2 ends with fewer effective setups than N (a mismatch above N is a slot knock-on, not short). Returns (deltas, net stops, short draws,
+    stats)."""
+    nd, nds, eff2, short_draws, mism = [], [], [], 0, 0
+    for i, r in enumerate(sel):
         v = f"n{cell0 + i}"
         x = B.load(nr, v, (yb,))
-        ef = eff_set(nr, v, f, (yb,), base)
-        taken, sel = collections.Counter(), []
-        for k, mo in cs:
-            if ef.get(k) and taken[mo] < need.get(mo, 0):
-                taken[mo] += 1
-                sel.append(k)
-        short_draws += any(taken[m_] < n for m_, n in need.items())
-        shares.append(sum(1 for k, _ in cs if ef.get(k)) / max(1, len(cs)))
-        nd.append(A.delta(base, x, sel))
-        nds.append(B.net_stops(A.split(base, x, sel)))
-    return nd, nds, short_draws, float(np.mean(shares)) if shares else float("nan")
+        e2 = sum(1 for e in eff_set(nr, v, f, (yb,), base).values() if e)
+        eff2.append(e2)
+        short_draws += bool(r["short1"] or e2 < n_need)
+        mism += e2 != n_need
+        ks_ = A.affected(base, x, yb)
+        nd.append(A.delta(base, x, ks_))
+        nds.append(B.net_stops(A.split(base, x, ks_)))
+    st = dict(n_need=n_need, eff2_min=min(eff2) if eff2 else 0, eff2_p50=float(np.median(eff2)) if eff2 else 0.0, eff2_max=max(eff2) if eff2 else 0, mismatch=mism,
+              short1=sum(1 for r in sel if r["short1"]), short=short_draws)
+    return nd, nds, short_draws, st
 
 
 def addon_stats(eng, var, yb, base):
@@ -293,20 +362,20 @@ def read(eng, outr):
     cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
     B.EXACT = B.exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
-    cand = pickle.load(open(f"{outr}/nullcand.pkl", "rb"))
+    sel = pickle.load(open(f"{outr}/nullsel.pkl", "rb"))
     rng = np.random.default_rng(9685)
     span = {y: (A.ms(B.SPAN[y][0]), A.ms(B.SPAN[y][1])) for y in YY}
     R, ident, S = {}, [], {}
     for (f, ya), p in P.items():
-        R[(f, p["test"])] = dict(read=read_one(f, p["top"], p["test"], f"{f}|{ya}", eng, outr, base, D[p["top"]], rows, V, pk, cand, span, rng, ident), top=p["top"], rank=ya)
+        R[(f, p["test"])] = dict(read=read_one(f, p["top"], p["test"], f"{f}|{ya}", eng, outr, base, D[p["top"]], rows, V, pk, sel, span, rng, ident), top=p["top"], rank=ya)
     for di, c in enumerate(SIDE_CELLS):
         for y in YY:
             v = f"vx2{c}"
-            S[(c, y)] = dict(read=read_one("addon", v, y, f"side{c}|{y}", eng, outr, base, B.load(eng, v), rows, V, pk, cand, span, rng, ident), top=v)
+            S[(c, y)] = dict(read=read_one("addon", v, y, f"side{c}|{y}", eng, outr, base, B.load(eng, v), rows, V, pk, sel, span, rng, ident), top=v)
     W = ["# TK-968 P-3 — stop-coming fire used for the stop (xbe, xbm = 1) and the add-on (x2 x2m=3 x2f=50), В-267 read (amendment 11 + 11a)\n",
          "Pick: per family the model cell with the largest affected Δ above the same-count chance on year A (grid per-effective-trade Δ at the nearest delay), read on year B. Acting rows = "
          "effective rows (a lot armed / the add-on lot opened). Null: 400 draws, month-stratified, the same count of EFFECTIVE rows per month and the same delays after the signal "
-         "(each draw oversampled ×4, the first effective ones are the draw), through the engine. Base: c5n. «removed» = base trades of the affected setups, «added» = the action's trades "
+         "(two passes: the first effective candidates are the draw, the draw alone runs through the engine; Δ by `affected`, knock-ons included). Base: c5n. «removed» = base trades of the affected setups, «added» = the action's trades "
          "there. Money = net × 5.\n",
          "Identity check (affected Δ vs the full-line Δ from the raw csv rows): " + " · ".join(f"`{t}` {y} {B.f0(a)} / {B.f0(fl)}" for t, y, a, fl in ident) + "\n",
          "Null completeness (draws · short draws): " + " · ".join(f"{f} {y} {x['read']['null_n']} · {x['read']['null_short']}" for (f, y), x in R.items()) + "\n"]
@@ -314,6 +383,13 @@ def read(eng, outr):
     W.append("| family · pick year | cell · n · raw Δ · chance · excess |\n|---|---|")
     for (f, ya), sc in ALL.items():
         W.append(f"| {f} · {ya} | " + " · ".join(f"{V[v]['cell']}: {s['n']} · {B.f0(s['raw'])} · {B.f0(s['chance'])} · {B.f0(s['adj'])}" for v, s in sorted(sc.items())) + " |")
+    W.append("\n## Null per job (two passes; pass 2 = the selected rows alone through the engine)\n")
+    W.append("N = the effective rows of the cell (test year). Pass-2 effective = setups with a lot armed / the add-on lot opened in the draw variant; a count above N is a slot knock-on, "
+             "a draw is short only below N, or when pass 1 found fewer than N_m effective candidates in some month.\n")
+    W.append("| job | N | pass-2 effective min / p50 / max | draws with ≠ N | short in pass 1 | short draws (all) |\n|---|---|---|---|---|---|")
+    for lab_, x in [(f"{f}|{y}", x) for (f, y), x in R.items()] + [(f"side {c}|{y}", x) for (c, y), x in S.items()]:
+        st = x["read"]["null_stats"]
+        W.append(f"| {lab_.replace('|', ' ')} · `{x['top']}` | {st['n_need']} | {st['eff2_min']} / {st['eff2_p50']:.0f} / {st['eff2_max']} | {st['mismatch']} | {st['short1']} | {st['short']} |")
     W.append("\n## Engine counters per cell and year (critic FIX 1 / 3; the engine windows incl. warm-up days, rows exist on the featured setups only)\n")
     W.append("stop-be: `xbe_[lots armed, lots at or beyond the entry at the first print (dropped under xbm 1; exit at that print under xbm 0), setups without a row]`; add-on: "
              "`x2_[no_row, before_lot1, after_lot1_exit, no_print, external_taken, line_no_addon]`, no_print share = no_print ÷ (rows that reached the engine's decision), "
@@ -415,19 +491,18 @@ def read(eng, outr):
         print("side", c, SVER[c])
 
 
-def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, cand, span, rng, ident):
+def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, sel, span, rng, ident):
     """one year_read of the cell `v` (a variant of the batch) in year yb with its own null (job `label`); fills the identity list."""
     m = pk["meta"][label]
     nr = f"{outr}/n{yb[2:]}"
     assert dict(B.load(nr, "c5n", (yb,))) == {k: r for k, r in base.items() if r["y"] == yb}, "null batch c5n differs from the base"
-    need = {m_: n for m_, n in m["per_month"].items()}
-    nd, nds, short_draws, share = null_read(f, base, nr, m["cells"][0], cand[label], need, yb)
+    nd, nds, short_draws, nst = null_read(f, base, nr, m["cells"][0], sel[label], sum(m["per_month"].values()), yb)
     rr = A.year_read(base, act, yb, *span[yb], nd, rng, short=short_draws)
     cell = V[v]["cell"]
     rm = {k: t for k, t in rows[cell].items()}
     ef = eff_set(eng, v, f, (yb,), base)
     rr["eff"] = len(acting_eff(base, rm, yb, ef))
-    rr["null_eff_share"] = share
+    rr["null_stats"] = nst
     pl = per_lot(eng, v, (yb,), base)
     rr["gap"] = count_gap(f, base, act, rm, B.acting("exit", base, rm, yb), yb, pl, ef)
     sp_ = rr["split"]
@@ -458,4 +533,4 @@ def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, cand, span, rng
 
 
 if __name__ == "__main__":
-    {"rows": make_rows, "read": read}[sys.argv[1]](*sys.argv[2:4])
+    {"rows1": rows1, "rows2": rows2, "read": read}[sys.argv[1]](*sys.argv[2:4])

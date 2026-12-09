@@ -17,8 +17,14 @@ $PY $C/cells3.py /data/tk968/full /data/tk968/full/q $S/eng/x > $S/eng/cells.log
 say "cells done: $(head -1 $S/eng/cells.log)"
 LAST=$(tail -1 $S/eng/x/cells.txt | cut -d' ' -f1)
 TK968_ROOT=$S/eng TK968_LAST=$LAST bash $C/run.sh || fail eng
-$PY $C/q3c.py rows $S/eng $S/b > $S/b/rows.log 2>&1 || fail rows
-tail -4 $S/b/rows.log | tee -a "$LOG"
+$PY $C/q3c.py rows1 $S/eng $S/b > $S/b/rows1.log 2>&1 || fail rows1
+tail -4 $S/b/rows1.log | tee -a "$LOG"
+LASTN=$(tail -1 $S/b/p1/n25/x/cells.txt | cut -d' ' -f1)
+TK968_ROOT=$S/b/p1/n25 TK968_SET=25 TK968_LAST=$LASTN bash $C/run.sh || fail p1n25
+LASTN=$(tail -1 $S/b/p1/n26/x/cells.txt | cut -d' ' -f1)
+TK968_ROOT=$S/b/p1/n26 TK968_SET=26 TK968_LAST=$LASTN bash $C/run.sh || fail p1n26
+$PY $C/q3c.py rows2 $S/eng $S/b > $S/b/rows2.log 2>&1 || fail rows2
+tail -4 $S/b/rows2.log | tee -a "$LOG"
 LASTN=$(tail -1 $S/b/n25/x/cells.txt | cut -d' ' -f1)
 TK968_ROOT=$S/b/n25 TK968_SET=25 TK968_LAST=$LASTN bash $C/run.sh || fail n25
 LASTN=$(tail -1 $S/b/n26/x/cells.txt | cut -d' ' -f1)
