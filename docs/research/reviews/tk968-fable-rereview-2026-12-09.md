@@ -180,3 +180,78 @@ Thread change 6 → 1 below 200k rows: `eqgate.py` proves one cell (sig · stop 
 17. T5: θ check in the blow-up direction; equal `wu_min`; Spearman per feature; phantom walls and 5(b) consequence in the rule — before `report.md` is read.
 18. T6a card note + `cp --remove-destination`; 19. T6b per-dir `LAST`; 20. T6c md5 mark; 21. T6d remove `full2/.critic-ok` until `rows.log`.
 22. T7 share check of part «all»; 23. T8 comparator matched on bps at the fire; 24. speed table.
+
+## Third pass — part 2 (09.12, executor tree @ df07b2275 … 7862cd593, srv 14:06–14:20 UTC)
+
+Done: `q2b.py` and `q2.py` line by line, `q3c.py` 1–536 (read / R1 / null), `q3b.make_rows`, `snapwarm.py` 1–626 (tables A–I, control), `affected.stratified_draw` / `year_pass`, `f950.py` 50–136; the five live-critic files and the third-pass adjudication (@ af9fb8eef). srv read-only, nice 15, one core: `/tmp/fable_q2b.py`, `/tmp/fable_q2c.py` (pre-D9 `full/q/q2-scores.npz`), `/tmp/fable_dl2.py` (pre-D9 null rows `b267/`), `/tmp/fable_boot.py`. The chain restarted q1 at 14:07 UTC, q2 / q2b have not run on D9 — every FIX below is before a read.
+
+### Verdict-moving
+
+**U1. The eat models saturate in 2026; the equal-count pick is then the calendar.** Model trained on 2025, scored on 2026, owner window: the per-setup max score is exactly 1,0 (float32) in 1 036 of 1 075 setups for set T, 980 for N, 1 040 for A; 7,2 / 4,0 / 8,0 % of the frames are exactly 1,0. In 2025 (model on 2026): 0 setups. `q2b.at_count` (`q2b.py:34-52`) takes the n-th largest per-setup max and breaks ties by «the earliest first fire» — an absolute time (`q2b.py:49-51`). So «park @ N» in 2026 = the 90 calendar-first tied setups: all of January 2026, 0 eats in the first 100, while all saturated setups together hold 1,9 % (20 of 1 036). The printed row «park @ N 2026: 0,0 % · 90» against «SR 24,4 % · 90» for T, N and A (`full/q/q2b.md:13,15,17`) is this artifact; the fixed counts 30 / 60 / 100 (my D8 of the first pass) have the same hole. Cell: Q2 «the park predicts the eat no better than the simple rule» in 2026 is a false− by construction (and would be as arbitrary if positive).
+- Same cause downstream: `cells.py:142-161` — θ_d = the (1 − r) quantile of the per-setup max = 1,0, every tied frame fires → the fired share ≈ 96 % → outside [r / 2; 2 r] → all 18 causal eat cells are «not read» in 2026: the entry / lot 2 at the eat fire family cannot get a 2026 read, whatever T1 does. The q 2 % eat fires (`q2.py:167`, θ = 1,0000) fire on ≈ every 2026 trade at its first saturated frame.
+- Not the window format: saturated 348 of 363 snapshot-anchored and 688 of 712 warm setups. The PS-1267 leaf (`T|rows`) saturates too: 952 / 376 / 660 setups for T / N / A. The warm replay will not explain it.
+- `q2b.py:129` stores float32, `q2.py` compares float64: 1 028 fires in `q2.md` vs 1 036 in `q2b.md` for the same model and θ.
+- FIX 25: (a) score, θ, pools and `at_count` on the RAW margin (`predict(raw_score=True)`), stored float64; (b) print per set · year · part the setups tied at the threshold; ties > 10 % of n → the cell reads «не читается: насыщение», never a time tie-break; (c) print the cause before the 2026 read: the trees / leaves that carry the margin (leaf value, split feature and threshold, share of 2025 vs 2026 frames beyond it); (d) beside run without `is_unbalance` (weight ≈ × 580 at a 0,17 % base rate) for the four main sets, labelled; which of the two is read in 2026 is written as an amendment before the read.
+
+**U2. «RW @ N» is dead by construction.** 0,0 % in every row of both years (`full/q/q2b.md:12-17`). The top n of −(wall ÷ P) are walls at 0 with no registered eat (pulled: `f950.py:92-94` needs sells ≥ the fill share), tied at 0 → the same calendar tie-break. Cell: «park ≥ the remaining-wall rule at equal count» is a false+ for the park by construction. FIX 26: drop the «RW @ N / @ M» columns (`q2b.py:161,163,216`), or define the equal-count RW on frames with the wall > 0 and sells at L in the last 3 s > 0; the native rows RW(r) stay.
+
+**U3. The «causal frame set» rests on a wrong premise (live critic, amendment 7 FIX 1).** `t_eat10` and `t_thru` are first-passage times of conditions observable at τ: wall ≤ 10 % of the running peak with sells in the last 10 s (`f950.py:92-94`), best bid < L − 3 ticks (`f950.py:95-96`). «τ < t_eat10 and τ < t_thru» is a state the bot knows at τ, not future data. The re-check of PS-1283 verified that P is a running max and did not look at these two. The causal set (`q2b.py:79`) adds the frames AFTER the eat / through: the models were trained on pre-eat frames only (`q2b.py:72`, scored out of their training range), the θ_d pool takes its per-setup max there, and a first fire there is an entry after the wall is gone. Cell: entry / lot 2 at the eat fire «не работает» → false− (late fires); «causal set» precision rows are diluted the same way. FIX 27: print per causal cell · year the first fires at τ ≥ t_eat10 or ≥ t_thru; if > 20 % of the fires, the fire frames and the θ pool go back to the live-state set (`rows`: not eaten, not through, τ ≥ signal) — no refit; remove the label «look-ahead» from the eat-frame rows (`q2b.py:222`).
+
+**U4. The null acts earlier in the trade than the cell (exit / cut / stop-be).** `q3b.py:241-246` and `q3c.py:203-205` redraw the DELAY until the drawn trade is open at it (`affected.py:210`, 50 tries): a short trade gets a short delay, long delays are under-drawn. Pre-D9 null rows (`b267/`, 400 draws per job):
+
+| job | cell delays p10 / p50 / p90, s | null rows |
+|---|---|---|
+| exit → 2025 | 5 / 27 / 112 | 0 / 18 / 82 |
+| cut → 2025 | 3 / 168 / 917 | 0 / 4 / 264 |
+| exit → 2026 | 3 / 33 / 160 | 1 / 16 / 113 |
+| cut → 2026 | 0 / 0 / 82 | 0 / 0 / 18 |
+
+«The same delays after the signal» (card, `q3c.py` header) is false; an exit or a cancel 2–40 × earlier is a different action, so null p50 / p95 can sit on either side → false+ or false− of «exit», «cut» and of stop-be (same code). The add-on is not affected (one delay per cell). The live critic's PS-1293 PASS says «Delays are drawn as now»; I read these lines in the third pass and missed it. FIX 28: slot-wise draw — each effective row of the cell gives one slot (its month, its delay); per slot draw a trade of that month open at THAT delay (rejection on the trade, not on the delay); `rows.log` / `rows1.log` print null vs cell delays p10 / p50 / p90 per job, gate |Δ p50| ≤ 10 %.
+
+**U5. «мало сделок» in q3c counts knock-ons.** `affected.py:284`: few = affected n < 20, and affected = every setup whose outcome differs, slot knock-ons and new setups included (`affected.py:88-93`); `q3c.py:434` passes it through; the effective count (`q3c.py:504`) is printed and not used. A cell with 6 armed lots and 15 knock-on setups gets a verdict. Cell: stop-be / add-on «работает» or «не работает» from slot noise. FIX 29: in `q3c.read` the verdict is «мало сделок» when the effective n < 20 in either year (the adjudicated rule of FIX 15, now in the code); affected n stays beside.
+
+### Smaller
+
+**U6.** R1 «stops-cut % ÷ trades-cut %» (`q3c.py:514`, from `q3b.py:390`) divides by removed − added trades. Stop-be and the add-on do not remove trades (≈ 0 or a few knock-ons) → NaN, ± huge, or a sign set by one knock-on. FIX 30: no ratio in q3c; for stop-be print what the base stops and the base wins of the effective setups became (be / stop / win, n · $).
+
+**U7.** θ «matched to SR» is taken from the FULL model's scores on rows it was trained on (`q2.py:131-133`, `q2b.py:113-124`: `ho` is the last 25 % of the training rows, `b` saw them). In-sample scores sit higher → fewer fires than SR by construction; one of the «causes» of FIX 2's θ shift. Descriptive columns only («park @ M»). FIX 31: `lib968.fit` returns the inner model; θ matched from it.
+
+**U8.** snapwarm table G (`snapwarm.py:531`): the top 8 features are picked by |AUC − 0,5| on STORED values of trades that include the compared 2026 trades → the stored AUC carries the selection, «warm − stored» is biased below 0 → a false «format-dependent» under 5(b). FIX 32: the decision reads the unselected line («all features»: correlation of AUCs, mean |ΔAUC|, `snapwarm.py:556-566`); or pick the top on 2025 + the non-exact 2026 trades.
+
+**U9.** snapwarm tables B–F use setups with both frames finite; a stored wall whose warm frame is bad or missing leaves every miss share (the count is in table A and «only stored»). FIX 33: C2 adds «stored walls with no warm frame» and the miss share with them counted as missed; 5(a) reads that upper line. `snapwarm.py:270`: `Frames(wdir, cuts=…)` ignores `cuts` when `wdir/frames.npz` exists (`lib968.py:49-52`) → `assert Fw.cuts == Fs.cuts` in `Pair`.
+
+Checked, fine: frame alignment and top of book in the replay — on the 7 smoke windows the book-independent features (`ntr3`, `sell60`, `buy60`, `sell3_ns`) and `spread_bps`, `bbL_N`, `imb1_10` have ratio 1 and 0 setups beyond 20 % at the signal → the noise floor of tables B–F is 0, the differences are resting levels. Print this line in the report as a gate (tape family: max share must be 0). `control()`, `wall_miss`, `paired_auc`, `select_draw`, the pass-2 short rule, the identity check, the `c5n` assert: no defect found. The stop-coming fires (Q1d) do not saturate: q 5 % fires on 19–21 % of trades in both years.
+
+### Speed rows marked (agent) — own checks
+
+| row | check | result |
+|---|---|---|
+| `lib968.Boot.ci` | timed on the stored eat frames, owner window, one core under load | 0,05 s per draw at 0,79 M frames, 0,04 s at 1,12 M → 1,4–1,6 min per 2 000-draw CI. Calls: `q2.py` 76 CIs + 152 of 500 draws, Q1d (`q1.py:301,316`) 152 + 304 → hours (оценка: up to 8 h if every part had 1 M frames; the W+ and exact / warm parts are smaller). Setup-pair matrix (once, 0,4–0,5 s) + `w·M·w` per draw: 1,3–5 s per CI, the first 10 draws bit-equal to `Boot.ci` on the same seed in both years. Confirmed, larger than stated; it is the main cost of q1 and q2 now |
+| `q1.py:56-79` `single()` | counted + timed | 7 moments × 3 contrasts × 402 × 188 = 1 587 096 `auc` calls ✔; 230 µs each (PC, 300 rows) ≈ 6 min idle. Rank once + label matrix: × 519 on the null loop, bit-equal (200 × 200 AUCs, max \|Δ\| 0). The helper's «× 18–30» was low |
+| `q2b.py` vs `q2.py` | counted | q2: 18 sets × 2 directions × (inner + full) = 72 trains; q2b: 22 × 2 × 2 = 88, of them 72 repeat q2 (`q2b.py:99-108` = `q2.py:119-122`) ✔. With FIX 25 q2 stores the raw scores and θ, q2b fits only the 4 «rows» variants |
+| `q1.py:176`, chain order | re-read after the thread fix | WRONG CAUSE in my table: the Q1c fits are ≈ 1 s now; the 14 family sets cost through the frame-level bootstraps of Q1d (row 1), not through fits. The remedy stands (main sets → fires → engine; family rows beside) |
+| `q1.py:227` | re-read @ 7862cd593 | still trains the inner 75 % model per month and drops θ |
+
+### Diff vs the live critic's files
+
+| file | what it missed | what I got wrong |
+|---|---|---|
+| `tk968-amend7-critic` | FIX 1 premise (U3): the eat / through times are observable states; FIX 2 explains the 71–85 % fire share by «frame quantile ≠ setup rate» — in 2026 it is saturation (U1), and the [r / 2; 2 r] band turns it into a silent «not read» | first and second pass: I accepted the causal set and proposed the fixed counts 30 / 60 / 100 (D8) without looking at ties |
+| `fable-all-adjudication` | 968-A «a plausible cause of the asymmetric θ blow-up» — for the eat models the blow-up is 2025 → 2026 and equal in both window formats (U1) | that sentence is mine (968-A); T5 bullet 1 named only the 2026 → 2025 direction of the trade-level models |
+| `tk968-amend11-critic` (PS-1293 PASS) | delays of the null (U4); the knock-on count in «мало сделок» (U5); R1 ratio undefined for these families (U6) | third pass: read `q3c.py` 99–270, missed U4 |
+| `tk968-amend10-critic` | selection in table G (U8); both-finite survivorship (U9) | T5 asked for Spearman and phantom walls, not for these two |
+| `tk968-lgb-threads-critic` | nothing wrong; the time is in the bootstraps, not in the fits — nobody had timed it | speed table: cause of the `q1.py:176` row, «bit-equal» stated without a check (now checked: holds) |
+| third-pass adjudication | T1 (b) reads the combined line on fired setups — in 2026 there are no readable fired cells until U1 is fixed; T2 gate «≥ 20 effective» is not in the code (U5) | — |
+
+### FIX list (25–33)
+
+25. U1: raw margin float64 for θ / pools / equal counts; tie count and «не читается: насыщение»; cause table; beside run without `is_unbalance` — before q2b and the cells are read.
+26. U2: RW equal-count columns dropped or redefined.
+27. U3: late-fire count per causal cell; > 20 % → live-state frame set, no refit; label fixed.
+28. U4: slot-wise null draw in `q3b.make_rows` and `q3c.rows1`; delay gate in the rows log — before the nulls run.
+29. U5: effective n < 20 → «мало сделок» in `q3c.read`.
+30. U6: no R1 ratio in q3c; fate table of the base stops / wins.
+31. U7: θ matched from the inner model.
+32. U8: table G decision on the unselected line.
+33. U9: upper miss share with missing warm frames; cuts assert; tape gate line.
+Speed (bit-equal, measured): setup-pair matrix in `Boot.ci`; rank-once in `single()`; q2b reuses q2's scores.
