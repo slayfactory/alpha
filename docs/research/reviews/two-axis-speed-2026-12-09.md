@@ -377,3 +377,20 @@ Fixes:
 3. **PS-1284 §2 as a computed field:** a full-set «работает» / «кандидат» that does not hold on the clean subset → «не ясно: данные». Also, the Jun–Nov 2026 block has no 2025, so `affected.verdict` will print «мало сделок»: mark it a 2026-only block (Δ, excess, p95, CI), with no two-year verdict.
 
 Critic thread state (handoff): review 15 = read_sig.py PASS with 3 fixes; next = the step-2 result (after ext2 → apply sig → build_sig → batch), and the step-1 read.
+
+## Review 16 — TK-956 step-1 reader `read_s1.py` + eps_t0.py + sigcond.py (branch @ d34c0985c), 09.12.2026
+
+**Verdict: PASS with 3 reporting fixes (no re-review needed if done as written).** read_sig.py review-15 fixes (81d528ef4) noted.
+
+Checked:
+- The scores reproduce the fit.json AUCs (|Δ| ≤ 1e-12, else exit); the full-set year line must equal fit.json `years` (rng 956, year order).
+- Every pooled frame is mapped to its episode t0 (the eps_t0 key: sym · 32768 + day, then · 2^23 + ep; no overflow, < 8,4 M episodes per coin-day) and to a store-meta coin-day (else exit).
+- Clean = t0 < the first unrepaired gap + 30 min (the PS-1284 / gapexp definition). 2026 clean is re-weighted to the clean-2025 hour-of-day mix via frame weights. The Jun–Nov 2026 block is 2026-only.
+- Final = full «работает» only if clean also «работает», else «не ясно: данные». sigcond.py reports the signal scores vs the 25–30 bps step-1 frames, plus tie counts. The tk950 refit uses the same code / params (diff 0 on synthetic).
+
+Fixes:
+1. **Headline per PS-1278 §7:** the TK-950-family model first, then the all-features model. The reader prints the AUCs per year and the Δ per month, but no interval for model − tk950. Add a day-block bootstrap ΔAUC CI of (model − tk950) per year (full, clean, clean 2026 hour-w) and print it in the verdict line before the PS-1240 rule verdict. Label the PS-1240 verdict «vs the simple rule — beaten by construction (no partial-eat term)».
+2. **th_rule = 0 months** (2025-09 / 10: the rule = a touch rule there): flag them in the month table and in the «months model > rule» count.
+3. **The PS-1240 per-month metrics for w2:** recall at θ, precision / recall at the month's top 2 %, base rate and n positives (all in the fit.json rows). Print them next to prec@θ, as the secondary-label table already does.
+
+Critic thread state (handoff): review 16 = read_s1.py PASS with 3 fixes; next = the step-1 result (fit merge ETA ≈ 18 UTC), then the step-2 result.
