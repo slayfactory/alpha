@@ -947,3 +947,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~23:10 — TK-972 merged 7e24b4f89, CI green, exec stopped. Live: TK-973 exec (PC, BTC 0,3 % breaks, scale by count if size does not fill), TK-956 (Deck, step 2). H-362 in bank.
 
 09.12 ~22:20 — owner: «две оси» = ИП/ЛП/ИО/ЛО (memory two-axes-four-cells). TK-974 exec spawned (PC): DB map of all tested features × 4 cells × 4 lines + payments + conclusions.
+
+09.12 ~22:25 — owner: Fable may be attached wherever needed (standing permission). Plan: Fable high as critic for TK-973 (0,3 % BTC) and TK-974 (map) results; TK-956 step 2 keeps its live critic + Fable one-time on the verdict.
