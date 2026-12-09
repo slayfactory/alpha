@@ -1,0 +1,10 @@
+300000 frames, 525 positives, threads 4
+default a: 18 s, max raw 15.282
+default b: 17 s, max raw 15.282
+det a: 15 s, max raw 15.282
+det b: 15 s, max raw 15.282
+det 1 thread: 9 s, max raw 15.282
+default a vs default b: equal False · max |Δ| 4.796e-14 · differing frames 56.63 %
+det a vs det b: equal True · max |Δ| 0.000e+00 · differing frames 0.00 %
+det a vs det 1 thread: equal False · max |Δ| 1.137e-12 · differing frames 62.61 %
+default a vs det a: equal False · max |Δ| 3.821e-12 · differing frames 98.48 %

@@ -1,0 +1,40 @@
+q1 fires pass done
+q1 done
+PASS Q1a planted stop feature AUC ≈ 1 — wb5_r AUC ('1,000', '1,000')
+PASS Q1a noise / shuffled features AUC ≈ 0,5 — median of 36 noise AUCs 0.482; shuffled-label feature 0.450 / 0.483
+PASS FIX 4 post_max only for trades open at + 3 min — finite on stops 20/20, on others 0
+PASS Q1d planted stop-coming AUC ≈ 1 (set A) — ('1,000', '1,000')
+PASS Q1d planted small-coming AUC ≈ 1 (set A) — ('1,000', '1,000')
+PASS R1: the default pass (fires, then desc) says the descriptive N / A scores and the Q1d scores / θ are the fires pass's own, loaded, not refitted — The N / A trade scores (q1-fires.pkl) and the Q1d scores / θ of sets T, N, A (q1-scores.npz: frame-set hash and array digests verified) of t
+q1 fires pass done
+PASS R1: TK968_Q1_PASS=fires writes q1-fires.pkl + q1-scores.npz only (no q1.md), same fires as the default pass — ['q1-fires.pkl', 'q1-scores.npz']
+q1 desc != fires:
+  fires ('stop', 'W', 'A', 2, '2025'): 11 vs 10 fires, 1 differ
+q1 done
+PASS R1: desc with a pickle whose fires differ from the stored scores -> labelled tables, files untouched — 4 labels
+q1 desc != fires:
+  the Q1d fits of the fires pass could not be loaded (q1-scores.npz: 1 arrays fail their digest (first: p|stop|W|A)); this pass refitted them (a multi-thread fit is not bit-reproducible)
+q1 done
+PASS R1: desc with a sidecar array that fails its digest -> not loaded, refit, labelled — DESCRIPTIVE PASS DIFFERS FROM THE FIRES PASS (q1-fires.pkl decides; 1 differences, first: the Q1d fits of the fires pass could not be loaded (q1-scores.npz: 1 arrays fail their digest (first: p|stop|W
+q1 desc != fires:
+  the Q1d fits of the fires pass could not be loaded (no q1-scores.npz); this pass refitted them (a multi-thread fit is not bit-reproducible)
+q1 done
+PASS R1: desc with no sidecar -> refit, labelled «no q1-scores.npz» — 
+PASS T4: the Q1c table carries the paired wu difference and the «reading» column — 
+q2 done
+PASS Q2 planted eat feature AUC ≈ 1, precision of the θ q 2 % first fires ≈ 1 (set A, W) — AUC [1.0, 1.0], precision / fires [(1.0, 25), (1.0, 25)]
+PASS Q2 SR(1; 0,1) first fires = hand count (trades) — 30 fires, equal True; e.g. setup [25, 26]: hand [38500, 38500] ms after t, code [38500, 38500]
+PASS Q2 adverse-move first fires = hand count (mid up) — (d, hand ms, code ms) [(10, 10250, 10250), (20, 20250, 20250), (30, 30250, 30250)]; fires on non-stops 0
+PASS Q2 θ matching: model firing setups on the hold-out = SR's — {'T→2026': (18, 18), 'T→2025': (18, 18), 'N→2026': (18, 18), 'N→2025': (18, 18), 'A→2026': (18, 18), 'A→2025': (18, 18)}
+T rows
+N rows
+A rows
+A-liq rows
+q2b done
+PASS q2b: the RW equal-count columns are dropped (FIX 26), native RW(r) stays — 
+PASS q2b: the tie table (FIX 25 b) is printed before the equal-count tables; no «look-ahead» label (FIX 27) — 
+PASS q2b: r4-gate.txt first line is yes / no, the per-year lines follow — no | не проверено движком: парк не предсказывает съедание лучше простого правила
+PASS q2: raw margins stored as float64 with θ and the causal-frame scores (speed item 3) — 96 arrays
+q2 done
+PASS Q2 shuffled eat feature AUC ≈ 0,5 (sets without a real signal) — median of 36 set AUCs 0.496 (range 0.458…0.544)
+ALL PASS

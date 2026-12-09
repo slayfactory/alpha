@@ -436,7 +436,9 @@ def margin_cause(b, Xtr, Xte, names, trn_label="2025", te_label="2026", top=6, h
     for lf_, t, lf, v, pth, sh_tr, sh_te, sh_hi in lift[:top]:
         lines.append(f"| {t} | {lf} | {v:+.3f} | " + " & ".join(f"{names[f]} {op} {thr:.4g}" for f, thr, op in pth) +
                      f" | {100 * sh_tr:.2f} % | {100 * sh_te:.2f} % | {100 * sh_hi:.1f} % | {lf_:+.4f} |")
-        feats += [f for f, _, _ in pth if f not in feats]
+        for f, _, _ in pth:
+            if f not in feats:
+                feats.append(f)
     lines += ["", f"| feature on those paths | training range [min; max] | frames outside the range: {trn_label} / {te_label} / top | "
               "top frames below the cut when only this feature is set to its training median |", "|---|---|---|---|"]
     named, carriers = [], []

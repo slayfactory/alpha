@@ -1,0 +1,40 @@
+--- test_at_count
+PASS at_count: plateau of 120 ties crossing n = 30 -> saturated, no fires — {'n': 30, 'n_ge': 125, 'ties': 120, 'cross': True, 'sat': True, 'theta': 1.0}
+PASS at_count: the calendar order does not change the reading (no time tie-break)
+PASS at_count: continuous scores -> exactly the n largest per-setup maxima — {'n': 30, 'n_ge': 30, 'ties': 1, 'cross': False, 'sat': False, 'theta': 1.110291954538829}
+PASS at_count: crossing group of 4 = 10 % of n -> read in full (43 setups), not saturated — {'n': 40, 'n_ge': 43, 'ties': 4, 'cross': True, 'sat': False, 'theta': 0.7848366739231182}
+PASS at_count: crossing group of 5 > 10 % of 40 -> «не читается: насыщение» — {'n': 40, 'n_ge': 44, 'ties': 5, 'cross': True, 'sat': True, 'theta': 0.7848366739231182}
+PASS at_count: first fire per setup at the n-th largest per-setup max
+--- test_margin_cause
+PASS margin_cause: names the single out-of-range feature (f0) as the cause — **Cause: f0 is outside its 2025 range for most of the top frames and setting it to its 2025 median alone moves 100 % of them below the cut**
+PASS margin_cause: test frames inside the training range -> no single feature named — Largest single carrier: f0 (set to its 2025 median alone it moves 100 % of the top frames below the cut; 0 % o
+--- test_boot_bitequal
+PASS Boot pair == ref, every draw bit-equal (few positives (eat-like)) — 300 draws, max |Δ| 0.0
+PASS Boot second CI (same RNG stream) bit-equal (few positives (eat-like)) — (0.5726194266717957, 0.6882148207890834) vs (0.5726194266717957, 0.6882148207890834)
+PASS Boot pair == ref, every draw bit-equal (balanced) — 300 draws, max |Δ| 0.0
+PASS Boot second CI (same RNG stream) bit-equal (balanced) — (0.5760096979302838, 0.6180282717213428) vs (0.5760096979302838, 0.6180282717213428)
+PASS Boot pair == ref, every draw bit-equal (many positives (swap orientation)) — 300 draws, max |Δ| 0.0
+PASS Boot second CI (same RNG stream) bit-equal (many positives (swap orientation)) — (0.6065710745826423, 0.6509117684619056) vs (0.6065710745826423, 0.6509117684619056)
+--- test_null_bitequal
+PASS single(): rank-once null counts bit-equal to the per-call auc loop (60 draws × 40 columns with ties / NaN / constant) — mean 0.05
+PASS rank_auc_matrix == auc element by element (bitwise, NaN positions equal)
+--- test_fit_inner
+PASS fit returns the inner model; θ_q = the raw-margin quantile of the INNER model on the held-out 25 % — θ2 1.982
+PASS the full model's in-sample scores on the hold-out sit higher than the inner model's (the U7 bias the fix removes) — 2.130 > 1.982
+PASS theta=False: no inner fit, the booster predicts bit-identically
+PASS raw=False keeps the probability-space θ of the first version
+--- test_paired_wu
+PASS wu rule: the AUC falls without wu and the CI excludes 0 -> «не ясно: данные» — ['0,226 [0,205; 0,249] · 400', '0,207 [0,184; 0,231] · 400']
+PASS paired CI of identical scores: difference ≈ 0, CI contains 0 — 0.0000 [0.0000; 0.0000]
+PASS wu rule: no change without wu -> not flagged — ['0,000 [0,000; 0,000] · 400', '0,000 [0,000; 0,000] · 400']
+PASS wu rule: AUC rises without wu -> not flagged — ['−0,226 [−0,249; −0,205] · 400', '−0,207 [−0,231; −0,184] · 400']
+--- test_causal_cells
+PASS FIX 27: > 20 % of the first fires after the eat -> the live-state frame set (not eaten, not through) — late share on the causal set 100 %, fires 19
+PASS FIX 27: no late fires -> the causal set is kept, nothing refit — late share 0 %
+PASS FIX 25 (b): θ_d on a plateau -> the tie share of the pool exceeds 10 % (cell «не читается: насыщение») — tie share max 100 %
+PASS FIX 25 (b): continuous raw scores -> no ties at θ_d — tie share max 4.8 %
+--- test_r4_gate
+PASS R4 gate: park precision > SR at equal counts in both years -> «yes» first line — yes | T 2025: park 50.0 % [30.0; 70.0] · 20 мало vs SR (k 1, s 0.1) 25.0 % [10.0; 45.0] · 20 мало at N = 20; setups at ≥ θ 20, tied at θ 1 · park > SR
+PASS R4 gate: a random park -> «no» + the wording + the not-checked list — no | не проверено движком: парк не предсказывает съедание лучше простого правила
+PASS R4 gate: saturated park (a plateau crossing N) never passes — Not checked on the engine: the eat-model entry (cells 61…66), the SR entry (71…79), the ca; T 2025: park не читается: насыщение vs SR (k 1, s 0.1) 25.0 % [10.0; 45.0] · 20 мало at N ; T 2026: park не читается: насыщение vs SR (k 1, s 0.1) 25.0 % [10.0; 45.0] · 20 мало at N 
+ALL PASS
