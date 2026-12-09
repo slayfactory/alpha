@@ -61,12 +61,12 @@ def v1(r):
                 print(f"| {tg} | {s} | {y} | {z['n']} | {f(100 * z['stop_n'] / z['n'], 1)} % | {z['stop_n']} · {f(z['stop_usd'], 0)} | {f(z['per'], 2)} |")
     print("\n### V1 (b) — tag on detector-level touches (tick era, top-50, E5, take o 0, no stop, τ 300; bps per trade)\n")
     b = r["v1b"]
-    print("| Z | tag | n | reach | gross | F0 | F1 | F2 | F3 |\n|---|---|---|---|---|---|---|---|---|")
+    print("| Z | tag | n | reach | gross | **VIP 3** | VIP 0 | F3 |\n|---|---|---|---|---|---|---|---|")
     for k in sorted(b):
         z, tg, mo = k.split("|")
         if mo == "all":
             x = b[k]
-            print(f"| {z} | {tg} | {x['n']} | {f(100 * x['reach'], 0)} % | {f(x['gross'], 2)} | {f(x['F0'], 2)} | {f(x['F1'], 2)} | {f(x['F2'], 2)} | {f(x['F3'], 2)} |")
+            print(f"| {z} | {tg} | {x['n']} | {f(100 * x['reach'], 0)} % | {f(x['gross'], 2)} | **{f(x['gross'] - 3.5 - (x['reach'] * 1.4 + (1 - x['reach']) * 3.5), 2)}** | {f(x['gross'] - 5.5 - (x['reach'] * 2.0 + (1 - x['reach']) * 5.5), 2)} | {f(x['F3'], 2)} |")
     print("\nZ10 by month, gross bps (n): none / T24 / T168\n")
     mos = sorted({k.split("|")[2] for k in b if k.split("|")[2] != "all"})
     print("| month | none | T24 | T168 |\n|---|---|---|---|")
@@ -79,45 +79,46 @@ def v1(r):
 
 
 def st_row(name, s):
+    name = name.replace("|", " · ")
     if not s:
         return f"| {name} | 0 | " + " | ".join(["–"] * 14) + " |"
-    return (f"| {name} | {s['n']} | {f(s['gross'], 2)} | {f(s['net_F0'], 2)} | {f(s['net_F1'], 2)} | {f(s['net_F2'], 2)} | {f(s['net_F3'], 2)} | "
+    return (f"| {name} | {s['n']} | {f(s['gross'], 2)} | **{f(s['net_VIP3'], 2)}** | {f(s['net_VIP0'], 2)} | {f(s['net_VIP5'], 2)} | {f(s['net_F3'], 2)} | "
             f"{f(100 * s['win'], 0)} % | {f(s['rr'], 2)} | {s['stop_n']} · {f(s['stop_usd'], 0)} | {s['small_n']} · {f(s['small_usd'], 0)} | "
             f"{s['max_days_to_high']} | {s['max_losses_row']} / {s['max_stops_row']} | {f(s['sharpe_daily'], 2)} | {s['months_pos']} / {s['months_n']} |")
 
 
 def v2(r):
     print("\n### V2 — slow approach, E5 entry at Z 10, take beyond the level (bps per trade; $ at 500 $ per trade)\n")
-    print("| line · universe · pick→read · cell (o / S / τ) | n | gross | F0 | F1 | F2 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | max losses / stops in a row | Sharpe (daily) | months + |")
+    print("| line · universe · pick→read · cell (o / S / τ) | n | gross | **VIP 3** | VIP 0 | VIP 5 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | max losses / stops in a row | Sharpe (daily) | months + |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for key, o in r["lines"].items():
         for pr, p in o["picks"].items():
             c = p["cell"]
             nb = ", ".join(f(x, 2) for x in p["neighbours_read_net"])
-            print(st_row(f"{key} {pr} o{c['o']} S{c['S'] or '–'} τ{c['tau']} (pick {f(p['pick_net'], 2)}; nb F0 {nb})", p["read"]))
+            print(st_row(f"{key} {pr} o{c['o']} S{c['S'] or '–'} τ{c['tau']} (pick VIP 3 {f(p['pick_net'], 2)}; nb {nb})", p["read"]))
     fk = next(k for k in next(iter(r["lines"].values())) if k.startswith("fixed_"))
-    print(f"\nPositive cells at F0 (of {len(r['cells'])}) per era, and the whole-period stats of the fixed cell {fk}:\n")
+    print(f"\nPositive cells at VIP 3 (of {len(r['cells'])}) per era, and the whole-period stats of the fixed cell {fk}:\n")
     print("| line · universe | n A | + A | n B | + B |\n|---|---|---|---|---|")
     for key, o in r["lines"].items():
-        print(f"| {key} | {o['n_A']} | {o['pos_A']} | {o['n_B']} | {o['pos_B']} |")
-    print(f"\n| {fk} | n | gross | F0 | F1 | F2 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | runs L / S | Sharpe | months + |")
+        print(f"| {key.replace('|', ' · ')} | {o['n_A']} | {o['pos_A']} | {o['n_B']} | {o['pos_B']} |")
+    print(f"\n| {fk} | n | gross | **VIP 3** | VIP 0 | VIP 5 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | runs L / S | Sharpe | months + |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for key, o in r["lines"].items():
         print(st_row(key, o[fk]))
     print("\nGross bps by cell, whole period (o / S / τ):\n")
     keys = list(r["lines"])
     cells = list(r["lines"][keys[0]]["gross_by_cell_all"])
-    print("| cell | " + " | ".join(keys) + " |\n|" + "---|" * (len(keys) + 1))
+    print("| cell | " + " | ".join(k.replace("|", " · ") for k in keys) + " |\n|" + "---|" * (len(keys) + 1))
     for c in cells:
         print(f"| {c} | " + " | ".join(f(r["lines"][k]["gross_by_cell_all"][c], 1) for k in keys) + " |")
 
 
 def v2_month(r, key, pr):
     p = r["lines"][key]["picks"][pr]["whole"]
-    print(f"\n{key} cell of {pr} — whole period by month (bps per trade; $ at 500 $):\n")
-    print("| month | n | win | gross | F0 | F2 | Σ % F0 | stops n · $ | small losses n · $ |\n|---|---|---|---|---|---|---|---|---|")
+    print(f"\n{key.replace('|', ' · ')} cell of {pr} — whole period by month (bps per trade; $ at 500 $):\n")
+    print("| month | n | win | gross | **VIP 3** | VIP 0 | Σ % VIP 3 | stops n · $ | small losses n · $ |\n|---|---|---|---|---|---|---|---|---|")
     for m, x in p["months"].items():
-        print(f"| {m} | {x['n']} | {f(100 * x['win'], 0)} % | {f(x['gross'], 1)} | {f(x['net_F0'], 1)} | {f(x['net_F2'], 1)} | {f(x['pct'], 1)} | "
+        print(f"| {m} | {x['n']} | {f(100 * x['win'], 0)} % | {f(x['gross'], 1)} | **{f(x['net_head'], 1)}** | {f(x['net_VIP0'], 1)} | {f(x['pct'], 1)} | "
               f"{x['stop_n']} · {f(x['stop_usd'], 0)} | {x['small_n']} · {f(x['small_usd'], 0)} |")
 
 

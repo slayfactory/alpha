@@ -32,7 +32,11 @@ LINES = ["X24", "X168", "X720", "R23", "R38"]
 THR = {"X24": 23.0, "X168": 38.0, "X720": 38.0, "R23": 23.0, "R38": 38.0}
 BUSY_MS = 1_830_000
 RAND_CAP = 80
-FEES = {"F0": (5.0, 2.0), "F1": (4.5, 1.8), "F2": (2.88, 1.08), "F3": (1.7, 0.0)}
+# bps (taker, maker). Headline = Bybit VIP 3 derivatives (owner 10.12: the default for Bybit and the Binance equivalent);
+# Bybit fee table https://www.bybit.com/en/help-center/article/Trading-Fee-Structure (last updated 2026-12-07):
+# perpetual & expiry contracts VIP 0 0,0550 / 0,0200 %, VIP 3 0,0350 / 0,0140 %, VIP 5 0,0320 / 0,0100 %. F3 = the old 1,7 / 0 row.
+FEES = {"VIP3": (3.5, 1.4), "VIP0": (5.5, 2.0), "VIP5": (3.2, 1.0), "F3": (1.7, 0.0)}
+HEAD = "VIP3"
 ERA_B = T.aday(dt.date(2026, 7, 1)) * T.DAY_MS
 USD = 500.0
 FIXED = (20, 0, 1800)          # whole-period reference cell (o, S, τ)
@@ -96,7 +100,7 @@ def trades_of(R, line, uni, j, era=None):
     return np.nonzero(s)[0]
 
 
-def net(R, idx, j, fee="F0", col="g"):
+def net(R, idx, j, fee=HEAD, col="g"):
     tk, mk = FEES[fee]
     kd = R["kind"][idx, j]
     g = R[col][idx, j]
@@ -110,7 +114,7 @@ def full_stats(R, idx, j):
     kd = R["kind"][idx, j]
     g = R["g"][idx, j]
     o = dict(n=int(len(idx)), gross=float(g.mean()), **{f"net_{f}": float(net(R, idx, j, f).mean()) for f in FEES},
-             net_s250=float(net(R, idx, j, "F0", "g250").mean()), win=float((nt > 0).mean()), take=float((kd == 1).mean()))
+             net_s250=float(net(R, idx, j, HEAD, "g250").mean()), win=float((nt > 0).mean()), take=float((kd == 1).mean()))
     w, lo = nt[nt > 0], nt[nt <= 0]
     o["rr"] = float(w.mean() / -lo.mean()) if len(w) and len(lo) and lo.mean() < 0 else None
     st, sm = kd == 2, (kd == 3) & (nt < 0)
@@ -139,8 +143,8 @@ def full_stats(R, idx, j):
     for m in sorted(set(mo)):
         k = mo == m
         nk = nt[k]
-        o["months"][m] = dict(n=int(k.sum()), win=float((nk > 0).mean()), gross=float(g[k].mean()), net_F0=float(nk.mean()),
-                              net_F2=float(net(R, idx[k], j, "F2").mean()), pct=float(nk.sum() / 100),
+        o["months"][m] = dict(n=int(k.sum()), win=float((nk > 0).mean()), gross=float(g[k].mean()), net_head=float(nk.mean()),
+                              net_VIP0=float(net(R, idx[k], j, "VIP0").mean()), pct=float(nk.sum() / 100),
                               stop_n=int((kd[k] == 2).sum()), stop_usd=float(nk[kd[k] == 2].sum() / 1e4 * USD),
                               small_n=int(((kd[k] == 3) & (nk < 0)).sum()), small_usd=float(nk[(kd[k] == 3) & (nk < 0)].sum() / 1e4 * USD))
     vals = np.array([v["pct"] for v in o["months"].values()])
@@ -154,7 +158,7 @@ def cmd_report(src, out):
     R = {k: np.concatenate([p[k] for p in parts]) for k in ("li", "d", "t0", "m60", "rank", "te", "kind", "g", "g250", "off")}
     for k in ("g", "g250"):
         R[k] = R[k].astype(np.float64)
-    res = dict(cells=T.CELLS, lines={})
+    res = dict(cells=T.CELLS, fees=FEES, head=HEAD, lines={})
     for li, ln in enumerate(LINES):
         for uni in ("U50", "U100"):
             key = f"{ln}|{uni}"

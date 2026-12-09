@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-975 V2b descriptive checks of the candidate cells: day-bootstrap 95 % of net F0, long / short split, worst days, coin spread.
+"""TK-975 V2b descriptive checks of the candidate cells: day-bootstrap 95 % of net VIP 3, long / short split, worst days, coin spread.
   python3 v2b_ci.py <v2b ev dir>"""
 import glob
 import os
@@ -33,6 +33,6 @@ for line, uni, cell in (("X720", "U50", (100, 150, 1800)), ("X720", "U50", (200,
     syms = R["sym"][idx]
     us, cs = np.unique(syms, return_counts=True)
     print(f"{line}|{uni} o{cell[0]} S{cell[1] or '-'} t{cell[2]}: n {len(idx)} days {len(ud)} coins {len(us)} (max/coin {cs.max()}) "
-          f"net F0 {nt.mean():.2f} CI [{lo:.2f}; {hi:.2f}] | long n {int((dd == 1).sum())} {nt[dd == 1].mean():.2f} "
+          f"net VIP 3 {nt.mean():.2f} CI [{lo:.2f}; {hi:.2f}] | long n {int((dd == 1).sum())} {nt[dd == 1].mean():.2f} "
           f"short n {int((dd == -1).sum())} {nt[dd == -1].mean():.2f} | top-day share of trades {c.max() / len(idx):.2f} "
           f"worst 3 days Σ bps {np.round(top, 0).tolist()} | w/o top-5 days {np.delete(nt, np.isin(day, ud[np.argsort(-c)[:5]])).mean():.2f}")
