@@ -770,9 +770,7 @@ impl Pos {
                 ExitKind::Trail
             } else if natr_lvl > sb.max(xbe_lvl) {
                 ExitKind::HardStop
-            } else if xbe_lvl > sb {
-                ExitKind::BreakEven
-            } else if self.be_on && l2s_lvl <= stop_base {
+            } else if xbe_lvl > sb || (self.be_on && l2s_lvl <= stop_base) {
                 ExitKind::BreakEven
             } else {
                 ExitKind::HardStop
