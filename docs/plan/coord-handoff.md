@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 08.12 — the CURRENT handoff is the block «08.12 ~05:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~04:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -812,3 +812,31 @@ NEXT: wait for TK-965 report → critic on the result (step 7) → owner. Deck (
 - 09.12 02:36: TK-967 pump stats NEW PAGE on :8090 (owner «въеби статку на сайт», «новой страницей») spawned; brief thread storage brief-pump-tab.md.
 - 09.12 03:04: tk965-rl6 (LightGBM + RL, liquidation death, 5+5 seeds) STARTED; stage 1 ~04:15, all ~04:35 GMT+4; autothaw6 thaws others on its end; collect-binance still STOPPED → restart after rl6. Page http://5.231.25.224:8090/pump/ (TK-967, branch bb/tk-967-pump-stats-page-v1-thr_vg9gwtjsq9 @ 00636cfdd — merge after a click-test on rl6 data). Gate (1) failed 0.50 sd, launched by critic f9ba134fd.
 - 09.12 ~04:15: owner CLOSED the pump study («давай идею пампа полностью сворачивать и возвращаться кпробоям …»): rl6/mfit2/mgate/tk967 timer stopped; collect-binance restarted (systemd-run, same flags, MemoryLow 4G, CPUWeight 1000). TK-968 spawned: pressure park + 24 shapes on TK-955 windows −3…+3 min, brief thread storage brief-tk968.md. TK-955 told to finish the old-window check.
+- 09.12 ~04:30: owner «удаляем из проекта памп и все датасеты … возвращай датасеты как были на пробоях. подключай критика» → TK-969 thr_698ud9syw3 spawned (inventory → critic confirms pump-only → delete; table of breakout datasets changed during the pump). tk966-fut (pre-28.06 futures delete, В-266) STOPPED by me until the owner clarifies «как были на пробоях»; relaunch: systemd-run --unit=tk966-fut --collect -p Nice=19 -p IOSchedulingClass=idle /root/tk966/del-fut.sh.
+
+## 09.12 ~04:40 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST, ignore older «READ FIRST» blocks
+
+OWNER FOCUS: back to BREAKOUTS (P-42). Owner 09.12: «давай идею пампа полностью сворачивать и возвращаться кпробоям где я просил за 3 минуты до сетапа сам сетап и после 3 минуты». The pump study (TK-965 / В-265) is CLOSED and being REMOVED from the project.
+
+RUNNING THREADS (limit: ≤ 3 children + me):
+1. TK-968 `thr_hygf2255ba` — pressure park (TK-930/931/935/938/940 detectors + 24 TK-935 book shapes, both sides) on the TK-955 continuous windows, window −3 min … setup … +3 min (+ what the rest to exit adds), all 2 015 setups, 2025 / 2026 separately; eat prediction; money via engine vs a SIMPLE-RULE baseline. Brief: thread storage brief-tk968.md. Protocol → critic BEFORE the run; sanity + smoke + full-scale cost measurement first.
+2. TK-969 `thr_698ud9syw3` — remove the pump: inventory → critic confirms «pump-only» item by item → delete; cards TK-965 / TK-967 / В-265 stay as record marked «удалено 09.12»; also a TABLE of breakout datasets changed / moved / frozen during 08–09.12 vs before (owner: «возвращай датасеты как были на пробоях») — report to me, executor restores nothing itself. Brief: brief-tk969.md.
+3. TK-955 `thr_dwcn6m2qgx` — CHFT continuous windows done (2 015 setups, 8 GB, srv + box); last item: 6 unexplained of 2 318 old-window mismatches (likely replay start). Then merge branch bb/tk-955-chft-full-windows-v1-thr_dwcn6m2qgx, tag, stop thread.
+CRITIC: `thr_54iehchbse` (cleared 09.12, fresh) — serves TK-968 and TK-969.
+STOPPED threads to resume later: TK-956 `thr_3i49ytxphb` (LightGBM all walls; units tk956-* running again; extraction ~2 100 / 3 000 coin-days; tell it to resume + report).
+
+SRV STATE (09.12 04:40): bot p42-fwdbot running; collect-binance RESTARTED by me as transient unit (systemd-run, same flags, MemoryLow 4G, CPUWeight 1000) — a stop deletes the transient unit; restart command in `journalctl -u collect-binance` «Started» line. tk966-fut relaunched (owner: keep deleting pre-28.06 futures, В-266) — waits for tk956-long/ext/ext2 to finish, then deletes 31.9 GB + engine smoke. All tk965-* units stopped; tk967-pump timer stopped. Nothing frozen.
+AUTOMATIONS: R2 forward-day report auto_w56llfbgyzy PAUSED (owner «нахуй он нужен выключай этот отчет»).
+
+OWNER RULES LEARNED 08–09.12 (memory has them): every claim / reason to the owner goes through the critic first («все что ты пиздишь - через критика»); all design questions → critic, never the owner; check the plan numbers vs the owner's verbatim words before any heavy run; measured cost at FULL scale (never a smoke slice) before quoting time; sanity table + smoke before heavy compute; when a rule changes mid-run, kill every unit that implements the old rule; one direction at a time; maximum speed; don't ask the owner about the obvious next step; never ask the owner for /clear («работаем без клира сам решу когда»); Sofia = builds / checks only (owner allowed it once for a run, then it did not fit); critic stays on every step (owner rejected the article's «drop the per-step critic»); delegation stays (cheap model executes, senior checks).
+DEFERRED (owner said yes, after current work): clean stale rules in AGENTS.md / preferences / memory (goal + reason + done-criterion, no caps) — from the «unhobbling agent harnesses» article.
+NEXT: relay TK-968 / TK-969 / TK-955 results (through the critic); merge each after its check; resume TK-956.
+
+CRITIC FIXES (09.12 ~04:25 UTC, srv checked at 00:25 UTC):
+- TK-968: prereg PS-1267 filed (branch bb/tk-968-pressure-park-full-windows-v1-thr_hygf2255ba, kb/task/TK-968/prereg.md); critic reviewing — no full run / engine batch before critic PASS.
+- srv extra units not listed above: tk955-start-test RUNNING (TK-955 replay-start check), tk956-arch / ext2 / long / pipe running (tk956-ext finished); timers p42-fwdcombo939 (02:10 UTC) + p42-shadow926 (02:40 UTC) + collector-prune-binance active. FAILED leftovers: tk965-fasttest2 (pump → TK-969 removes, `systemctl reset-failed`), tk946-fundv (old, not pump).
+- Stale cards: В-265 still «running», TK-967 still «running» (page timer stopped) → TK-969 marks them «удалено 09.12»; TK-967 is ALREADY merged on master (67476330e: tools/p42/tk967_*) — TK-969 P6 removes those files. No kb cards for TK-955 / TK-968 / TK-969 on master yet — they come with each branch merge.
+- Idle finished children (stop if not already: memory stop-finished-children): TK-965 exec thr_sny8teifjd, TK-967 thr_vg9gwtjsq9, TK-966 thr_hygpe2yr2x.
+- Critic thread title still «крит · TK-965 · pump-snowflake · v1» — same thread serves TK-968 / TK-969.
+STEAM DECK (bb machine «Jasuraoka», owner 08.12): host for ≤ 3 ALPHA child threads («не до трёх потоков одновременно а до трёх наших»), NOT for downloads («плохое скачивание»); lifts the AGENTS ban В-102/104 for threads. BLOCKER since 08.12 04:12: the Deck has no alpha checkout and no srv ssh key → all threads still run on the PC. To enable: clone alpha on the Deck + install the srv key (owner's go needed for the key), then spawn with `bb thread spawn … --machine Jasuraoka --new-environment worktree`. Memory: steam-deck-heavy-threads.
+- 09.12: PC thread limit 4 → 8 (owner «до 8 напиши тредов может теперь»).
