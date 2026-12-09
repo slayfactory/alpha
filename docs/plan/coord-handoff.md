@@ -953,3 +953,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
 
 09.12 ~22:45 — TK-974 map live http://5.231.25.224:8091/chron/f/ (121 rows, 39 with trades; ИП 4 · ИО 10 · ЛО 3 · not checked 104). Fable critic spawned (PC) — suspect ×1,5-after-stop ИП vs TK-971 «мало сделок».
+
+09.12 ~23:00 — TK-974 Fable critic (ae90ad263): ИП 4→2 (+ e 0,25 stops-only), ×1,5 after stop = мало сделок; ЛО 3→0; ≥ 12 hidden ЛП incl. overheated skip; F1–F10 sent to exec thr_cak9zrukrs; then merge. Fable critic stopped.
