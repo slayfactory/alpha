@@ -4,7 +4,7 @@ Owner 09.12 (verbatim): «заново въеби критика только fa
 
 Read: prereg PS-1267 + amendments PS-1268 / PS-1271 / PS-1275 (no amendment 4 in the Chronicle at review time), `tools/p42/tk968/{feat,f950,lib968,q1,q2,q2b,cells,money,skipnull,q3b}.py`, `tools/p42/tk954/park.py`, `tools/p42/affected.py`, TK-955 `window.py` / `extract955.py` / `tickfix955.py`, engine key docs `src/breakout/params.rs:386-411`, branch `origin/bb/tk-968-pressure-park-full-windows-v1-thr_hygf2255ba` @ ff4b7162f, srv `/data/tk968/{eng,null,full,b267}` (read-only checks, scripts `/tmp/fable_chk1.py`, `/tmp/fable_chk2.py`).
 
-**Not done (context limit):** the diff against the previous critic reviews (`tk968-*critic*`, `tk969-*`, `affected-trades-rule-critic-*`) — they were not opened; `test_affected.py`, `q1.md` Q1a / Q1b tables and TK-969 were not read. Findings below are independent of the earlier reviews, except what the card and `q2b.py` docstring quote from them.
+**Second pass (after the context clear):** the diff against the earlier critic reviews and `test_affected.py` — section «Second pass» at the end; it corrects D2 and D9 below. Not read: TK-969 (skipped by the coordinator), `q1.md` Q1a / Q1b tables.
 
 ## Verdicts in the 4 cells (В-264)
 
@@ -58,7 +58,7 @@ The money negative is still right for the tested action: at the fire the trade a
 
 **D8. Q2 precision cannot have a both-year verdict as designed.** SR is picked by precision with ≥ 5 fires → the strictest cell; in the 2025 test it has 12 first fires (`out/q2.md`), below the 30 minimum of `q2b.py`. `q2b.at_count` sets the threshold from the whole test year's per-setup maxima (label-blind, not causal). Fix: precision at fixed counts (30 / 60 / 100 setups) for park, SR score and remaining wall, per year; any «работает» from it must be redone with a causal threshold (D1).
 
-**D9. Data: TK-968 features predate the TK-955 tick patch.** `/data/tk955/win/meta.jsonl` was patched after `frames.npz` was built (mtime later). Of 117 k > 1 setups 113 agree with the patched tick; 4 differ: SIREN 16.06.2026 ×3 (TK-968 1e-5 / 2e-5 / 2e-5 vs TK-955 1e-4; one is a win trade) and BANK 15.09.2025 (2e-6 vs 1e-5, a win). The k > 1 normal at L is a sum of medians (×0,72–0,88), 10 truncated normals, 1 error. Re-running `feat.py` today gives different features for these setups (k = 1 path on patched normals) — the pass is not reproducible from current inputs. Promised refit without k > 1 (PS-1271 item 1) was replaced by an evaluation-only read. Weight: 36 trades, 5 of 48 stops; but 2025 base money sits there — base 2025 Σ +145 $ → +43 $, Sharpe 0,86 → 0,29 without the 17 k > 1 trades. Fix (delta only, ≈ 10 min): recompute the 118 setups from the patched windows, drop `rebin`.
+**D9. Data: TK-968 features predate the TK-955 tick patch.** `/data/tk955/win/meta.jsonl` was patched after `frames.npz` was built (mtime later). Of 117 k > 1 setups 113 agree with the patched tick; 4 differ: SIREN 16.06.2026 ×3 (TK-968 1e-5 / 2e-5 / 2e-5 vs TK-955 1e-4; one is a win trade) and BANK 15.09.2025 (2e-6 vs 1e-5, a win). The k > 1 normal at L is a sum of medians (×0,72–0,88), 10 truncated normals, 1 error. Re-running `feat.py` today gives different features for these setups (k = 1 path on patched normals) — the pass is not reproducible from current inputs. Promised refit without k > 1 (PS-1271 item 1) was replaced by an evaluation-only read. Weight: 36 trades, 5 of 48 stops; but 2025 base money sits there — base 2025 Σ +145 $ → +43 $, Sharpe 0,86 → 0,29 without the 17 k > 1 trades. Fix (delta only, ≈ 10 min): recompute the k > 1 setups from the patched windows, drop `rebin`.
 
 **D10. Small look-ahead items (no verdict change expected).** (a) `feat.py:212-216`: N = the coin's median NATR over ALL its setups (both years, future) — 6 of the 28 TK-950 features are scaled by it; (b) TK-955 normals use [t − 60 min, t − 60 s], frames start at t − 3 min → pre-signal frames see ≤ 2 min of later book in the normal; (c) the skip row is sent at signal − 4 ms but scored on the frame τ = signal (data up to the signal); (d) `f950.py:129`: `tau >= arr` counts a print at exactly τ; (e) shape cuts S9 / S10 / S18 are percentiles over both years (`lib968.py:78-92`). (f) Not quantified: the CHFT book is warm — levels untouched since signal − 90 min are missing (`exact` for 369 setups only); walls and the wall at L may be understated.
 
@@ -72,5 +72,55 @@ The money negative is still right for the tested action: at the fire the trade a
 4. D1 / D8: eat entry, lot 2 and Q2 precision — verdict «не проверено» until a causal equal-rate threshold run; Q2 at fixed counts 30 / 60 / 100.
 5. D4: the stop-capture table above into the card; adverse score at equal fired-trade counts; list «tighter stop / half exit at the fire» as not checked.
 6. D6 / D7: into every verdict's not-checked list: walk-forward on pooled history; path aggregates of the 3 min before the signal.
-7. D9: recompute the 118 setups from the patched TK-955 windows, or pin the pre-patch meta path in the card.
+7. D9: recompute the k > 1 setups (117; 116 have feature rows) from the patched TK-955 windows, or pin the pre-patch meta path in the card.
 8. D3: skip read by В-267 shows removed and added stops separately (the split already does); note that added trades are unscored.
+
+## Second pass — diff vs the earlier critic reviews, and the test of the В-267 hole
+
+Read: the live critic's 7 reviews on `origin/bb/tk-965-pump-snowflake-v1-thr_54iehchbse` (`tk968-prereg-critic`, `-sanity-critic`, `-step0-critic`, `-q12-critic`, `-q3-critic`, `-v267-module-critic`, `affected-trades-rule-critic`) and its ruling `tk968-fable-adjudication` @ f6f26d377 (all 8 FIX accepted); `tools/p42/affected.py` + `test_affected.py` on master @ c30349968; amendment 5 (PS-1279) draft; `q3b.py` on the executor's tree @ abfece9f9.
+
+### Corrections to my first pass
+
+- **D2 overstated for «работает».** `drop_month > 0` and `drop_coin > 0` in both years (`year_pass`) already imply affected Δ > 0 in both years, at ff4b7162f too. The hole was «кандидат» only. Reproduced on master @ 7c3ab58bf with `year_read`: a skip of winners, Δ −200 $ in both years, null p50 −261 / p95 −231 → «кандидат»; Δ +289 $ (> p95) in one year and −200 $ (> p50) in the other → «кандидат».
+- **D2 sub-item «0 eligible months»** was already the module critic's FIX 4 (fixed in 7c3ab58bf, after the commit I read).
+- **D9 count:** 117 k > 1 setups (as `sanity.md`), 116 with feature rows + the EVAA 16.11.2025 error; «118» was wrong. The executor's delta `tk968-d9` runs the 116.
+- **D1 boost 2026 «above random p95» is not a candidate:** 1 of 12 cells, margin 0,02 Sharpe; P(some of 12 cells > p95 by chance) ≈ 0,46. It only removes «не работает: leverage»; the verdict stays «не проверено» until the causal-rate read.
+
+### Does `test_affected.py` cover «a losing action passes»?
+
+- @ 7c3ab58bf (what the null batch was built on): **no** — every verdict case had Δ > 0 and a zero-mean or positive null.
+- @ c30349968 (master now): **yes for the rule** — `verdict` returns «не работает» unless Δ > 0 in both years; the test asserts it for the > p95 year, both argument orders, and the «кандидат» path. `test_affected.py` green on merged master; my two end-to-end cases above now give «не работает».
+- Left (small): the test patches the read dict (`delta=-40, p50=-46, p95=-60` — a null with p95 < p50 cannot exist) instead of building a losing action through `year_read`; no case pins that «работает» is blocked by the sign alone.
+
+### Diff table
+
+| my finding | earlier reviews | status |
+|---|---|---|
+| D1 eat θ does not transfer | found: prereg 7, q12 FIX 1–2, q3 FIX 2 | same defect; verdict differed («не работает for the spec» vs «не проверено») — withdrawn by the critic |
+| D1 skip / boost / small-coming rates, boost 2025 on 3–9 trades | missed; q3 passed boost «не работает» true− | new; conflict resolved in the ruling |
+| D1 cause: θ of the inner 75 % model applied to the full model's scores | q12 FIX 2 asked for the cause (guess: normal scale by year; `sanity.md` shows k = 1 ratio 1,000) | new mechanism; not yet tested by a number |
+| D2 losing action → «кандидат» | missed (rule review holes 1–8, module review «verdict logic = В-267») | new; fixed on master |
+| D2 null delays from all rows | rule hole 5 / module (a) «the cell's own rows» = accepted as is | new refinement; in amendment 5 |
+| D3 knock-on trades unscored | prereg 6 and q3 FIX 1 covered null validity and stop enrichment | same verdict (true−); new not-checked line |
+| D4 stop-coming enriches stops ×3–6 | q12 FIX 4 «mechanical, not a finding»; q3 PASS on exit | conflict in reading, same money verdict; equal-count adverse comparison was missing |
+| D5 lot 2 on `x2m=1` | missed in q3 and module reviews (the mode sits in PS-1267) | new; verdict void |
+| D6 walk-forward on pooled history | prereg «cross-year only — accepted as is» + pooled CV guard | conflict; goes to not-checked |
+| D7 3 min before = value / max / min | q12 already states it as not checked; sanity FIX 4 added `pre_min` / `post` | duplicate; only its place (in the verdict) is new |
+| D8 Q2 precision | q12 FIX 1 (equal counts) + FIX 6 (< 30 = «мало») | duplicate, plus: N = SR's count is 12 in 2025, so FIX 1 could never give a 2025 verdict; `at_count` is label-blind but not causal |
+| D9 k > 1 on pre-patch ticks | step0 FIX 2 ordered the delta; q3 accepted the evaluation-only swap | conflict; recompute reinstated |
+| D10 a–f | none | new, no verdict change |
+
+Earlier findings I did not repeat and did not re-check: prereg 5 (W+ definition), sanity FIX 5 (1/4 of negatives in the eat training rows), q12 FIX 3 (eat AUC partly the label read early → RW comparator), step0 FIX 3 (boost size vs depth at L), q3 FIX 3 (c5n = bot f190c; f190 untested). One reading I disagree with: q3 deviation 3 says a too-quiet null «cannot turn a fail into a pass» — a quieter null lowers p95, so it can; the acting-vs-affected gap check of amendment 4 now covers it. `sanity.md` «[d − 1, d + 3]» is a distance window (ticks), not days — no look-ahead.
+
+### New defects
+
+**D11. The pick on the training year is by exposure, not by selection (false− risk; amendment 3 item 2, `q3b.py:137`).** The cell with the largest raw affected Δ on year A is tested on year B. A same-count random action has a non-zero expectation that grows with the count: skip 2026, 32 trades: null p50 −46 $ (≈ −1,4 $ per skipped trade) → a 5 % cell (17–19 trades) starts ≈ 50–70 $ ahead of a 20 % cell (53–67 trades); boost ×1,5 gains ≈ +0,5 × count × mean base trade. So skip / exit / cut picks drift to the cell that acts least, boost picks to the cell that boosts most (the amendment 5 boost pick leans to q = 20 % when the base year earns). The test year stays fair (same-count null), so no false+; but the best-selecting cell may never reach the test. Fix before the null rows are regenerated (the rows depend on the pick): pick by affected Δ minus the same-count chance expectation on year A — skip: + count × mean base trade $ of year A; boost: − 0,5 × count × mean base trade $; exit / cut: the per-acting-trade mean Δ of the Q3 random draws × count — or pick inside each q level and read every q level (3 reads per family and direction, trials stated).
+
+**D12. В-267 card ≠ code for «кандидат».** `kb/decision/В-267.md:42` @ 31d03e017: «affected Δ > 0 and > p95 in one year, and > p50 in the other» — reads as the sign in one year; the code and the ruling need Δ > 0 in BOTH years. Fix the card line (coordinator).
+
+### FIX delta (items 9–12; 1–8 above stand as accepted)
+
+9. D11: pick metric = Δ minus the same-count chance expectation (or per-q picks), as an amendment before `tk968-b267` rows are rebuilt; the same for TK-956 picks.
+10. D12: card line «Кандидат»: «affected Δ > 0 in BOTH years; > p95 in one, > p50 in the other».
+11. Test: one end-to-end losing action through `year_read` (skip of winners vs a negative null → «не работает»), and a possible null in the patched case (p50 −60, p95 −46).
+12. D9: include the EVAA 16.11.2025 setup (i 71) in the delta if the patched window gives it a normal; D1 cause: one number — θ of the inner model vs the same quantile of the full model's scores on the hold-out year.
