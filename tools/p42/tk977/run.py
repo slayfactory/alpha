@@ -477,7 +477,21 @@ def fill_one(a):
     return sym, day, "ok"
 
 
-def fill(store, walls, mdir, out, workers=3, only=None):
+def _cap(gb):
+    import resource
+    if gb:
+        b = int(float(gb) * 2 ** 30)
+        resource.setrlimit(resource.RLIMIT_AS, (b, b))
+
+
+def fill_safe(a):
+    try:
+        return fill_one(a)
+    except MemoryError:
+        return a[3], a[4], "err MemoryError"
+
+
+def fill(store, walls, mdir, out, workers=3, mem_gb=None, only=None):
     R = fitrows(mdir)
     TH = json.load(open(f"{out}/theta.json"))
     todo = []
@@ -488,8 +502,9 @@ def fill(store, walls, mdir, out, workers=3, only=None):
         todo.append((store, walls, out, sym, day, R, TH))
     t0 = time.time()
     log = open(f"{out}/fill.jsonl", "a")
-    with Pool(workers, maxtasksperchild=20) as pp:
-        for k, (sym, day, st) in enumerate(pp.imap_unordered(fill_one, todo, chunksize=1)):
+    todo.sort(key=lambda a: -os.path.getsize(f"{a[1]}/{a[3]}/{a[4]}.npz"))  # heavy days first
+    with Pool(workers, initializer=_cap, initargs=(mem_gb,), maxtasksperchild=20) as pp:
+        for k, (sym, day, st) in enumerate(pp.imap_unordered(fill_safe, todo, chunksize=1)):
             log.write(json.dumps(dict(sym=sym, day=day, status=st)) + "\n")
             log.flush()
             if (k + 1) % 100 == 0:
@@ -515,6 +530,6 @@ if __name__ == "__main__":
     elif cmd == "gate":
         gate(*pos)
     elif cmd == "fill":
-        fill(pos[0], pos[1], pos[2], pos[3], *(int(x) for x in pos[4:]), **kw)
+        fill(pos[0], pos[1], pos[2], pos[3], *(float(x) if i else int(x) for i, x in enumerate(pos[4:])), **kw)
     else:
         sys.exit(__doc__)
