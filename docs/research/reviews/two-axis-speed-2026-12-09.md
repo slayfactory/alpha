@@ -172,3 +172,17 @@ Conditions for the reading (no code change needed):
 2. **K5N + P(minus) / P(small) with a K5N-calibrated θ.** θ = the top q of the K5N training-month scores (causal), q 10 / 20 %. Skip and ×0,5, offline, with the same-count null. Mark it post-hoc, beside, «найдено на этих данных» if it passes. Relabel the filed cell «не ясно (мало сделок, θ from K0z)».
 3. **One-year qualifier.** Every «beats random» line gets its year and the other year's pct (P(minus) 2026 only, P(stop) 2025 only), plus the count of null rows read (≈ 30).
 4. **Boost null.** A same-count random ×1,5 per month (1 000 draws, offline) for boost-stop-q10 / q20 on K5N and K0z. Report the boost lines in key metrics (Sharpe, перехай, stops n · $, small n · $), not «by construction».
+
+## Review 5 — TK-956 amendment 4 rerun (PS-1272 / PS-1273, branch @ 924ac4e3c), 09.12.2026
+
+**Verdict: PASS** — FIX 1–4 of review 4 are applied, and the verdicts are classified correctly. The executor may finalise (chron verdict, card done).
+
+- FIX 1 ✔: x0all scores every K0z candidate (the signal-mode run with reentry=2, 4 742 candidates); 0 of 931 / 791 traded keys lie outside the candidate set. The refills were re-signals on levels a skip left unused, not freed slots; the wording is corrected. C5 P(minus) at q_lev: the trade count kept is 36 % vs a target of 31 % (2026) and 44 % vs 39 % (2025) — within 10 pp. The gap closed is 90 % / 65 % (engine), 95 % / 74 % (offline). It fails the rule in both years → **true−** (2025 fails every criterion; 2026 fails Sharpe 3,12 vs 3,65, перехай 66 vs 39 d, stops / 100 6,2 vs 5,5, small / 100 36,0 vs 33,2).
+- FIX 2 ✔: K5N + P(minus) with θ from K0z is relabelled «не ясно, мало сделок». The K5N-calibrated θ lines (≈ 12 looks) have no pct ≥ 95. The best line, skip P(small) q10 in 2026, has Sharpe 3,87 vs 3,65 and перехай 35 vs 39 d at equal Σ (pct 78), but 2025 is worse (+138 vs +183 $, Sharpe 1,02 vs 1,28) → one year only, **true−**.
+- FIX 3 ✔: one-year qualifiers are stated (P(minus) works in 2026 only, P(stop) in 2025 only; ≈ 90 null cells were read).
+- FIX 4 ✔: boost vs a same-count random ×1,5 is pct 44–83 on K5N, with Sharpe 2026 pct 25–28 → **true−** for the opposite direction. K0z q10 2026 alone is pct 98 (one year, beside).
+- Deviation (the filed nulls iterated a hash-ordered set; now sorted, pcts move ≤ 4 pp): accepted. No decision cell is within 4 pp of 95, so no verdict flips.
+
+Still untested (fine as «не проверено» lines in the card): the model + a subset of the levers, the long side on K5N, book / tape features at the level (the TK-968 park).
+
+Critic thread state (handoff): reviews 1–5 done in this file; no open critic items on TK-956 step 3. TK-956 step 1 (eat model) and step 2 not yet reviewed — next critic pass when the executor reports them.
