@@ -362,3 +362,18 @@ Correction entry for L-851 (a new chron entry):
 - Process: L-851 was filed before the critic's read review. That is a deviation — next time file after the PASS.
 
 Critic thread state (handoff): review 14 = P-1 «не работает» PASS + the L-851 correction; next = the step-2 reader (gap-clean, flat-θ share, frame age) before any step-2 read.
+
+## Review 15 — TK-956 step-2 reader `read_sig.py` (branch @ c797139b1), 09.12.2026
+
+**Verdict: PASS with 3 small fixes before the read (no re-review needed if done as written).** L-852 (the correction to L-851) is accepted.
+
+Checked:
+- The flat-θ check per line × month: the realised flagged share of the scored candidates vs q; > 10 pp in a year → «degenerate», no verdict (review 13). The n check per subset. Identity on the full set. Model vs rule on Δ and excess in both years.
+- The gap-clean set from the store meta: the first unverified span that starts at a gap and lasts ≥ 30 min, i.e. unrepaired, + 30 min (PS-1284). The key metrics vs K5N, the chance per line, the status per month, and the description of the score / frame age / distance / P_norm ≥ 3 share.
+
+Fixes:
+1. **The hour-of-day matched 2026 read is missing.** Read-plan item 2 in the card / review 9 item 5 asks for it: the clean subset keeps ≈ 53 % of 2025 vs ≈ 96 % of 2026, mostly early-day. Add the 2026 clean line re-weighted (or restricted) to the clean-2025 hour-of-day mix, with the same weights on the action and the null deltas. Print the hour-of-day histogram of the clean subsets per year. With no matched read, a 2025-vs-2026 statement = «не ясно: данные».
+2. **The outside-set check must stop the read.** `traded_outside_cand` is only recorded; > 0 must override the verdict («стоп: ключи вне набора») and print in the md.
+3. **PS-1284 §2 as a computed field:** a full-set «работает» / «кандидат» that does not hold on the clean subset → «не ясно: данные». Also, the Jun–Nov 2026 block has no 2025, so `affected.verdict` will print «мало сделок»: mark it a 2026-only block (Δ, excess, p95, CI), with no two-year verdict.
+
+Critic thread state (handoff): review 15 = read_sig.py PASS with 3 fixes; next = the step-2 result (after ext2 → apply sig → build_sig → batch), and the step-1 read.
