@@ -980,3 +980,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 10.12 00:35 — TK-973 v2 done (fcaabdc1d): best BTC 72-h break T40/S80/H60 +11 bps gross, ~9 tr/mo, VIP0 +6,3 % / VIP9 +13,9 % (unit TBD), not 45°. Fable critic spawned (PC).
 
 10.12 00:45 — TK-975 V2b candidate (8b7024298): slow approach to 14/30-d high/low, take +100…200 bps past; held-out half positive at top fee tier both directions; best n 590, +11,4 bps CI +1,2…+22,1, R:R 1,72. Fable critic spawned (Deck).
+
+10.12 00:55 — TK-973 Fable (7950606c4): BTC gross edge real (72-h +11,4 bps, 120 trades, luck ≈ 1,3 % over 168×10), but «VIP0 +6,3 %» not shown (2025 loses at VIP0; VIP9 unreachable, turnover = VIP1). Develop leads: 12-h pause 2× trades, maker entry +5,2 %/yr, L30 +5,3 bps both years → exec told v3. Fable stopped.
