@@ -14,8 +14,8 @@ Row cells (the key of the variant picks the action):
            frame with entry < τ ≤ the moment, age ≤ 2 s                                                                                              t = entry + delay
            341 + delay · 6 + set · 3 + q, delay 60 s = 0 / 180 s = 1
   361, 362 side: the same add-on without the fire condition (in profit only), delay 60 s / 180 s                                                      t = entry + delay
-  401…489  grid (null machinery, as cells.py 101…189): signal + 5, 10, … 180 s, then 210, 240, … 1 800 s, every trade → `xbe`
-  501…589  the same grid → x2 `x2m=3 x2f=50`
+  401…490  grid (null machinery, as cells.py 101…189): signal + 5, 10, … 180 s, then 210, 240, … 1 800 s, every trade → `xbe`
+  501…590  the same grid → x2 `x2m=3 x2f=50`
 Variants: c5n, v<key><cell> (key xbe / x2).
 
   python3 cells3.py <feature dir> <q dir with q1-fires.pkl> <out dir>       (srv; PYTHONPATH = /data/tk968/code/tk955; lib968 / cells next to this file)
@@ -154,7 +154,7 @@ def main(d, qd, outd):
                     tf = fires[("stop", "W", st, q, yr[j])].get(a)
                     if p_ and (tf is None or tf > ent[j]["entry"] + dl):
                         add(c, j, ent[j]["entry"] + dl, nm, "addon")
-    # 401…489 / 501…589 grids
+    # 401…490 / 501…590 grids (90 delays)
     for g, dm in enumerate(GRID):
         for c0, fam, nm in ((GSB0, "grid-xbe", "grid · xbe at signal + "), (GAD0, "grid-addon", "grid · add-on at signal + ")):
             names.setdefault(c0 + g, dict(name=f"{nm}{dm // 1000} s", fam=fam, delay_ms=dm))
