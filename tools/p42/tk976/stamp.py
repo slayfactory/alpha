@@ -7,6 +7,7 @@ Prereg = Chronicle P-TK976 PS-1309 (+ A1 PS-1310). Steps (srv, nice 15):
   python3 stamp.py pred <table.npz> <prem_dir> <out.npz>   PRED signal per stamp: Binance formula on premium 1m closes ≤ T − 2 min (A1: uncapped)
   python3 stamp.py events <table.npz> <pred.npz> <SYM> <out_dir>   tick-era paths of one coin → <out_dir>/<SYM>.npz
   python3 stamp.py bars <table.npz> <out.npz>              bar-era (2025) proxy rows, PREV signal
+  python3 stamp.py fill <table.npz> <pred.npz> <SYM> <out_dir>     handoff 10.12: size-aware tape fills (1,5 / 10 k$), latency 0 / 4 / 250 ms
 Report: report.py.
 
 Prices int e8. Side d = +1 long / −1 short; move bps = d · (exit / entry − 1) · 1e4. Receiver of rate r: d = −sign(r).
@@ -471,6 +472,132 @@ def cmd_lat(tp, predp, sym, outd):
     print(sym, n, int(ok.sum()), flush=True)
 
 
+# ---------------------------------------------------------------- handoff 10.12: size-aware tape fills, 4-ms latency (owner «у нас все задержки 4 мс»)
+
+FILL_STOPS = np.array([50.0, 100.0, 150.0])
+FILL_LAT = np.array([0, 4, 250], np.int64)           # ms after the trigger print; 4 = headline (owner 10.12), 0 = the old row, 250 = side row
+FILL_Q = np.array([0.0, 1_500.0, 10_000.0])          # $ notional; 0 = the first print only (the old size-free model)
+FILL_E = -2_000                                       # entry: taker from T − 2 s
+FILL_H = 60_000                                       # time exit (no trigger) at T + 60 s
+FILL_WAIT = 5_000                                     # unfilled share recorded 5 s after the exit order
+FILL_SPAN = 300_000                                   # prints loaded to T + 5 min; an exit not complete by then is flagged
+NF = 6                                                # fields: move bps, held share, trigger ms − T, unfilled share at + 5 s, exit duration ms, complete
+
+
+@numba.njit(cache=True)
+def _consume(t, p, sd, q, i0, t0, side, usd, tlim, A):
+    """Consume prints with sd == side from the first index ≥ i0 with t ≥ t0 until `usd` notional (usd ≤ 0 → the first print only),
+    only prints with t < tlim. → (vwap e8, index of the last print used (−1 = none), filled $, $ filled at t < A, $ filled by t0 + FILL_WAIT,
+    time of the last print used)."""
+    n = t.shape[0]
+    i = i0
+    while i < n and t[i] < t0:
+        i += 1
+    got = 0.0
+    qty = 0.0
+    pre = 0.0
+    w5 = 0.0
+    last = -1
+    while i < n and t[i] < tlim:
+        if sd[i] == side:
+            x = p[i] / 1e8 * q[i]
+            take = x if usd <= 0 else min(x, usd - got)
+            got += take
+            qty += take / (p[i] / 1e8)
+            if t[i] < A:
+                pre += take
+            if t[i] < t0 + FILL_WAIT:
+                w5 += take
+            last = i
+            if usd <= 0 or got >= usd - 1e-9:
+                break
+        i += 1
+    vw = got / qty * 1e8 if qty > 0 else np.nan
+    return vw, last, got, pre, w5, (t[last] if last >= 0 else -1)
+
+
+@numba.njit(cache=True)
+def _fill(t, p, sd, q, A, d, sizes, stops, lats, out, ent):
+    """Development (handoff 10.12), receiver side d held across the stamp at A. Per size Q:
+    entry = consume own-side-aggressor prints from A + FILL_E until Q $ — must complete before A, else ent[z, 2] = 0 and the size is skipped;
+    stop S (bps) triggers on the first print after the entry's last print with d · (p / vwap − 1) ≤ −S before A + FILL_H;
+    exit = consume opposite-aggressor prints from trigger + L until Q $; no trigger → the same from A + FILL_H.
+    out[z, s, l, :] = move bps vs the entry VWAP, held share (position share open at A), trigger ms − A (−1e9 none), unfilled share at
+    exit start + 5 s, exit duration ms, complete (1 / 0); ent[z, :] = entry VWAP e8, entry duration ms, complete."""
+    for z in range(sizes.shape[0]):
+        Q = sizes[z]
+        pe, ie, ge, _, _, te = _consume(t, p, sd, q, 0, A + FILL_E, d, Q, A, A)
+        ok = ie >= 0 and (Q <= 0 or ge >= Q - 1e-9)
+        ent[z, 0] = pe
+        ent[z, 1] = (te - (A + FILL_E)) if ie >= 0 else -1
+        ent[z, 2] = 1.0 if ok else 0.0
+        if not ok:
+            continue
+        qq = Q if Q > 0 else ge
+        for si in range(stops.shape[0]):
+            j = ie + 1
+            trig = -1
+            while j < t.shape[0] and t[j] < A + FILL_H:
+                if d * (p[j] / pe - 1.0) * 1e4 <= -stops[si]:
+                    trig = j
+                    break
+                j += 1
+            for li in range(lats.shape[0]):
+                if trig >= 0:
+                    t0 = t[trig] + lats[li]
+                    i0 = trig
+                    tr = t[trig] - A
+                else:
+                    t0 = A + FILL_H
+                    i0 = ie + 1
+                    tr = -1e9
+                px, ix, gx, prex, w5, tx = _consume(t, p, sd, q, i0, t0, -d, Q, A + FILL_SPAN, A)
+                if ix < 0:
+                    out[z, si, li, 0] = np.nan
+                    continue
+                cx = Q <= 0 or gx >= Q - 1e-9
+                out[z, si, li, 0] = d * (px / pe - 1.0) * 1e4
+                if Q <= 0:
+                    out[z, si, li, 1] = 1.0 if t[ix] >= A else 0.0
+                    out[z, si, li, 3] = 0.0
+                else:
+                    out[z, si, li, 1] = 1.0 - prex / qq
+                    out[z, si, li, 3] = 1.0 - w5 / qq
+                out[z, si, li, 2] = tr
+                out[z, si, li, 4] = tx - t0
+                out[z, si, li, 5] = 1.0 if cx else 0.0
+
+
+def cmd_fill(tp, predp, sym, outd):
+    """Handoff 10.12 rows for one coin: PRED |rate| ≥ 50 bps stamps, receiver by PRED, entry −2 s, sizes × stops × latencies."""
+    import ticks as TK
+    syms, s, t, r, k, iv, _ = load_table(tp)
+    pred = np.nan_to_num(np.load(predp)["pred"])
+    a0, a1 = aday(TICK0) * D, (aday(TICK1) + 1) * D
+    si = list(syms).index(sym)
+    idx = np.nonzero((s == si) & (t >= a0) & (t < a1) & (np.abs(pred) >= 50e4))[0]
+    tk = TK.Ticks(sym, keep=3, qty=True)
+    n = len(idx)
+    OUT = np.full((n, len(FILL_Q), len(FILL_STOPS), len(FILL_LAT), NF), np.nan, np.float64)
+    ENT = np.full((n, len(FILL_Q), 3), np.nan, np.float64)
+    ok = np.zeros(n, bool)
+    for qi, i in enumerate(idx):
+        T = int(t[i]) * MIN
+        sp = tk.span(T - 2 * MIN, T + FILL_SPAN + MIN)
+        if sp is None or len(sp[0]) == 0:
+            continue
+        tt, pp, ss, g, qq = sp
+        d = 1 if pred[i] < 0 else -1
+        o = np.full((len(FILL_Q), len(FILL_STOPS), len(FILL_LAT), NF), np.nan)
+        e = np.full((len(FILL_Q), 3), np.nan)
+        _fill(tt, pp, ss, qq, np.int64(T), np.int64(d), FILL_Q, FILL_STOPS, FILL_LAT, o, e)
+        OUT[qi], ENT[qi] = o, e
+        ok[qi] = True
+    os.makedirs(outd, exist_ok=True)
+    np.savez_compressed(f"{outd}/{sym}.npz", row=idx, ok=ok, out=OUT, ent=ENT)
+    print(sym, n, int(ok.sum()), "bad days", tk.bad, flush=True)
+
+
 def cmd_coins(tp, predp):
     syms, s, t, r, k, iv, _ = load_table(tp)
     pred = np.nan_to_num(np.load(predp)["pred"])
@@ -489,6 +616,8 @@ if __name__ == "__main__":
         cmd_coins(sys.argv[2], sys.argv[3])
     elif c == "lat":
         cmd_lat(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    elif c == "fill":
+        cmd_fill(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
     if c == "table":
         cmd_table(sys.argv[2], sys.argv[3])
     elif c == "premlist":
