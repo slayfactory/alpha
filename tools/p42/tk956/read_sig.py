@@ -60,6 +60,9 @@ def main(bd, candcsv, scores, meta, outp):
     cj = json.load(open(f"{bd}/counts.json"))
     dropped = set(cj.get("dropped_lines", []))  # build_sig: rule lines dropped when the rule ties at the signal (> 90 %)
     LINES = tuple(ln for ln in globals()["LINES"] if ln[0] not in dropped)
+    lab_of = {nm: (lab, q) for nm, lab, q in globals()["LINES"]}
+    # amendment 12 (U6): fallback rank lines of degenerate wf lines («ranking only, θ not causal»)
+    LINES += tuple((rn, lab_of["xk7" + rn[3:]][0] + " rank (θ not causal)", lab_of["xk7" + rn[3:]][1]) for rn in cj.get("rank_lines", []))
     flags = {nm: set() for nm, _, _ in LINES}
     for r in csv.DictReader(open(f"{bd}/flags.csv")):
         for nm, _, _ in LINES:
@@ -89,17 +92,21 @@ def main(bd, candcsv, scores, meta, outp):
     out["desc"]["status_month"] = cj.get("status_month")
     # (1) flat θ
     degenerate = {}
-    for nm, lab, q in LINES:
-        sh = {}
+    for nm, lab, q in LINES:  # amendment 12 (U6): pooled share per year (Σ flagged / Σ scored in acting months), monthly n printed
+        sh, fl_n, sc_n = {}, {}, {}
         for m in sorted({C[k]["month"] for k in C}):
             ks = [k for k in scored if C[k]["month"] == m]
-            if cj["theta"][nm].get(m) is None or not ks:
+            acts = cj["theta"][nm].get(m) is not None if nm in cj["theta"] else bool(ks)
+            if not acts or not ks:
                 continue
-            sh[m] = sum(k in flags[nm] for k in ks) / len(ks)
-        yr = {y: [v for m, v in sh.items() if m[:4] == y] for y in R.YEARS}
-        degenerate[nm] = {y: bool(v) and abs(float(np.mean(v)) - q) > 0.10 for y, v in yr.items()}
-        out["pre"][f"flat_{nm}"] = dict(share_month=sh, degenerate=degenerate[nm])
-        print("flat-θ", lab, {m: round(v, 2) for m, v in sh.items()}, degenerate[nm])
+            fl_n[m], sc_n[m] = sum(k in flags[nm] for k in ks), len(ks)
+            sh[m] = fl_n[m] / sc_n[m]
+        pooled = {y: (sum(v for m, v in fl_n.items() if m[:4] == y) / sum(v for m, v in sc_n.items() if m[:4] == y))
+                  if any(m[:4] == y for m in sc_n) else None for y in R.YEARS}
+        degenerate[nm] = {y: v is not None and abs(v - q) > 0.10 for y, v in pooled.items()}
+        out["pre"][f"flat_{nm}"] = dict(share_month=sh, flagged_month=fl_n, scored_month=sc_n, pooled=pooled, degenerate=degenerate[nm])
+        print("flat-θ", lab, "pooled", {y: None if v is None else round(v, 3) for y, v in pooled.items()},
+              {m: f"{fl_n[m]}/{sc_n[m]}" for m in sh}, degenerate[nm])
     base_all = R.load(bd, "c5n")
     ndraw = cj["draws"]
     rng = np.random.default_rng(1288)
@@ -153,15 +160,25 @@ def main(bd, candcsv, scores, meta, outp):
                 r["months"] = X.per_month(act)
                 r["chance"] = chance(base, nulls)
             out["lines"][f"{sub_nm}:{nm}"] = r
-    for nm, _, _ in LINES:  # critic review 15 (3): a full-set pass that fails on the gap-clean subset → «не ясно: данные»
+    for nm, _, _ in LINES:  # critic review 15 (3) + amendment 12 (U4): three outcomes of a full-set pass on the gap-clean subset
         f, c = out["lines"][f"full:{nm}"], out["lines"][f"clean:{nm}"]
         if f["verdict"] in ("работает", "кандидат") and c["verdict"] not in ("работает", "кандидат"):
-            f["verdict_data"] = f"не ясно: данные (full «{f['verdict']}», clean «{c['verdict']}»)"
+            weak = [y for y in R.YEARS if c[y]["n"] >= 20 and (c[y]["delta"] <= 0 or c[y]["delta"] < c[y]["p50"])]
+            if weak:
+                f["verdict_data"] = f"не ясно: данные (full «{f['verdict']}», clean «{c['verdict']}»; clean Δ ≤ 0 or < p50 with n ≥ 20 in {weak})"
+            else:
+                f["verdict_data"] = (f"{f['verdict']} (full); clean underpowered (n " + " / ".join(f"{y} {c[y]['n']}" for y in R.YEARS) + ")")
+        pulled = [y for y, v in cj.get("null_pulled", {}).get(nm, {}).items() if v]
+        if pulled:
+            f["null_note"] = f"null pulled to the action ({', '.join(pulled)}: > 15 % of the flagged candidates in one-chain strata)"
     for nm, rl in RULE_OF.items():
         if rl in dropped:
             out["lines"][f"full:{nm}"]["better_than_rule"] = "rule line dropped (ties at the signal)"
             continue
         m, r = out["lines"][f"full:{nm}"], out["lines"][f"full:{rl}"]
+        if r["verdict"] in ("degenerate (flat θ)", "нулевая недействительна (n)"):  # U7
+            m["better_than_rule"] = "rule degenerate"
+            continue
         m["better_than_rule"] = all(m[y]["delta"] > r[y]["delta"] and m[y]["excess"] > r[y]["excess"] for y in R.YEARS)
     json.dump(R.j(out), open(outp, "w"), indent=1, ensure_ascii=False)
     print("desc", json.dumps(R.j({y: out["desc"][y] for y in R.YEARS})))
@@ -190,12 +207,16 @@ def main(bd, candcsv, scores, meta, outp):
         hw = c["2026_hourw"]
         o = f["traded_outside_cand"]
         print(f"| {lab} | {hw['delta']:+.0f} | {hw['p50']:+.0f} / {hw['p95']:+.0f} | {hw['excess']:+.0f} | {hw['kish_n']:.0f}{' (мало сделок)' if hw['few'] else ''} | "
-              f"{f.get('verdict_data', f['verdict'])} | "
+              f"{f.get('verdict_data', f['verdict'])}{'; ' + f['null_note'] if 'null_note' in f else ''} | "
               f"{len(o['2025'])} / {len(o['2026'])}{' ' + str(o['2025'][:5] + o['2026'][:5]) if o['2025'] or o['2026'] else ''} |")
     print("\nmodel better than rule:", {nm: out["lines"][f"full:{nm}"]["better_than_rule"] for nm in RULE_OF})
     print("rule tie share at the signal:", cj.get("rule_tie_share"), "dropped lines:", sorted(dropped) or "none", "θ scale:", cj.get("theta_scale"))
-    print("Wording (Fable 3rd pass T3): the score is the 2-s eat label at ≈ 17–30 bps from L, where the label has little support — a wf fail reads "
-          "«нет информации на ≈ 28 bps», not «стенка не важна»; the hold-or-break label at L is not tested.")
+    pn = {y: out["desc"][y]["P_norm_ge3"] for y in R.YEARS}
+    print("Wording (Fable 3rd pass part 2 U5): a wf fail = the 2-s eat score (walls at 25–30 bps: base rate 0,04–0,24 %, AUC 0,94–0,96 inside the bin) "
+          f"does not sort our setups; forced episodes at L are not K ≥ 3 walls (P_norm ≥ 3 share {pn}); hold-or-break is not tested.")
+    wfc = [out["lines"][f"full:{nm}"]["chance"] for nm in ("xk711", "xk712", "xk721", "xk722")]
+    print(f"family chance over the 4 wf lines (U8): 1 − Π(1 − p) = {1 - float(np.prod([1 - p for p in wfc])):.3f}")
+    print("null strata levels:", cj.get("strata_levels"), "one-chain flagged share:", cj.get("one_chain_flagged"), "null pulled:", cj.get("null_pulled"))
     print("chance of «кандидат» or better:", {nm: round(out["lines"][f"full:{nm}"]["chance"], 3) for nm, _, _ in LINES})
 
 

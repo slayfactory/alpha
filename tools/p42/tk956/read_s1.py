@@ -27,10 +27,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from eps_t0 import key  # noqa: E402
 from model import (EMBARGO_D, LABELS, TEST_MONTHS, boot_dauc, dnum, load_pool, prec_at, rule_score, train, wauc)  # noqa: E402
-from walls import FI  # noqa: E402
+from walls import FEATS, FI  # noqa: E402
 
 WARM = 30 * 60_000
 YEARS = ("2025", "2026")
+SEL_N = 2_000_000  # Fable 3rd pass part 2 U1: best single feature picked per test month on ≤ 2 M random train rows (as rule_k: train only)
+
+
+def best_single(X, y, w, rng=None):
+    """the best of the 59 features × both signs by weighted AUC on a random train subsample (NaN → lowest): (feature index, sign, AUC)."""
+    best = (None, 1, -1.0)
+    for f in range(X.shape[1]):
+        x = X[:, f].astype(np.float64)
+        for sg in (1, -1):
+            v = wauc(np.where(np.isnan(x), -1e18, sg * x), y, w)
+            if v > best[2]:
+                best = (f, sg, v)
+    return best
 JUNNOV = [f"2026-{m:02d}" for m in range(6, 12)]
 
 
@@ -84,6 +97,7 @@ def rows_of(mdir, eps, meta, s950dir):
     R = {(r["month"], r["label"]): r for r in fit["months"]}
     y = lab[:, 0]
     parts, chk = [], []
+    rsel = np.random.default_rng(1296)
     for mi, mo in enumerate(TEST_MONTHS):
         r = R.get((mo, "w2"))
         if r is None:
@@ -99,6 +113,11 @@ def rows_of(mdir, eps, meta, s950dir):
             s = lgb.Booster(model_file=f"{mdir}/model-w2-{mo}.txt").predict(X[idx][:, cols])
             src = "forward"
         sr = rule_score(X[idx], r["rule_k"])
+        # U1: the best single feature (59 × both signs) of this month, picked on its train rows (≤ 2 M random), NaN → lowest
+        trm = np.flatnonzero((day < a - EMBARGO_D) & (y >= 0))
+        sub = trm if len(trm) <= SEL_N else np.sort(rsel.choice(trm, SEL_N, replace=False))
+        bf, bsg, bauc = best_single(X[sub], y[sub], wt[sub], rsel)
+        sbest = np.where(np.isnan(X[idx, bf]), -1e18, bsg * X[idx, bf].astype(np.float64))
         for nm, v in (("auc", wauc(s, y[idx], wt[idx])), ("auc_rule", wauc(sr, y[idx], wt[idx]))):
             if abs(v - r[nm]) > 1e-12:
                 sys.exit(f"read_s1: {mo} {nm} recomputed {v!r} != fit.json {r[nm]!r}")
@@ -123,11 +142,14 @@ def rows_of(mdir, eps, meta, s950dir):
                       X[idx, FI["dist_bps"]].astype(np.float32), s9, np.full(len(idx), mi, np.int8), clean_ep,
                       np.nan_to_num(-X[idx, FI["dist_bps"]].astype(np.float64), nan=-1e18),
                       np.nan_to_num(-X[idx, FI["ZL_P"]].astype(np.float64), nan=-1e18),
-                      (inv.astype(np.int64) + 100_000 * mi) * 24 + hour))
+                      (inv.astype(np.int64) + 100_000 * mi) * 24 + hour, sbest,
+                      np.where(np.isnan(X[idx, FI["dist_N"]]), -1e18, -X[idx, FI["dist_N"]].astype(np.float64)),
+                      np.where(np.isnan(X[idx, FI["tow10_P"]]), -1e18, X[idx, FI["tow10_P"]].astype(np.float64))))
         w_ = wt[idx]
         chk.append(dict(month=mo, source=src, n=len(idx), clean_share=float(w_[clean].sum() / w_.sum()),
-                        clean_share_episode=float(w_[clean_ep].sum() / w_.sum()), moved_share=float(w_[clean_ep & ~clean].sum() / w_.sum())))
-    names = ("s", "sr", "y", "w", "d", "clean", "hour", "dist_bps", "s950", "mi", "clean_ep", "s_negdist", "s_negzlp", "cdh")
+                        clean_share_episode=float(w_[clean_ep].sum() / w_.sum()), moved_share=float(w_[clean_ep & ~clean].sum() / w_.sum()),
+                        best_single=f"{'+' if bsg > 0 else '−'}{FEATS[bf]}", best_single_train_auc=bauc))
+    names = ("s", "sr", "y", "w", "d", "clean", "hour", "dist_bps", "s950", "mi", "clean_ep", "s_negdist", "s_negzlp", "cdh", "s_best", "s_negdistN", "s_tow10")
     D = {nm: np.concatenate([p[i] for p in parts]) for i, nm in enumerate(names)}
     return D, R, fit, chk
 
@@ -142,7 +164,7 @@ def metr(s, sr, y, w, th, thr):
                 prec_th_rule=float(tpr / (tpr + fpr)) if tpr + fpr else np.nan)
 
 
-def year_line(D, R, sel, months, rng, w=None, rng950=None):
+def year_line(D, R, sel, months, rng, w=None, rng950=None, rngb=None):
     """pooled over the months of the selection: AUCs, ΔAUC CI (day-block bootstrap), months model better, pooled precision at θ."""
     w = D["w"] if w is None else w
     per = {}
@@ -169,6 +191,9 @@ def year_line(D, R, sel, months, rng, w=None, rng950=None):
                prec_th=tp / (tp + fp) if tp + fp else np.nan, prec_th_rule=tpr / (tpr + fpr) if tpr + fpr else np.nan)
     # Fable 3rd pass T6: one-feature baselines; T5: Kish effective n, base rate, frames per coin-day-hour (weighted)
     out["auc_negdist"], out["auc_negzlp"] = wauc(D["s_negdist"][m], y, ww), wauc(D["s_negzlp"][m], y, ww)
+    out["auc_negdistN"], out["auc_tow10"], out["auc_best"] = (wauc(D[k][m], y, ww) for k in ("s_negdistN", "s_tow10", "s_best"))
+    # U1: model − the per-month best single feature (picked on train), day-block CI (own rng, after the rule / tk950 CIs)
+    out["dbest_ci"] = boot_dauc(s, D["s_best"][m], y, ww, d, rngb) if rngb is not None else None
     out["kish_n"] = float(ww.sum() ** 2 / (ww ** 2).sum())
     out["base_rate"] = float(ww[y == 1].sum() / ww.sum())
     ratio = ww / D["w"][m]
@@ -219,7 +244,8 @@ def read(mdir, eps, meta, outp, s950dir=None):
     # full set — must reproduce fit.json years (rng 956, year order)
     rng = np.random.default_rng(956)
     r9 = np.random.default_rng(1278)
-    full = {y: year_line(D, R, allr, ym[y], rng, rng950=r9) for y in YEARS}
+    rb = np.random.default_rng(1297)
+    full = {y: year_line(D, R, allr, ym[y], rng, rng950=r9, rngb=rb) for y in YEARS}
     for y in YEARS:
         fy = fit["years"].get(y)
         if fy and (abs(fy["auc"] - full[y][0]["auc"]) > 1e-12 or fy["dauc_ci"] != full[y][0]["dauc_ci"]):
@@ -227,14 +253,14 @@ def read(mdir, eps, meta, outp, s950dir=None):
     # clean subset (rng 1284), 2026 hour re-weighted to the clean-2025 mix
     cl = D["clean"]
     rng = np.random.default_rng(1284)
-    clean = {y: year_line(D, R, cl, ym[y], rng, rng950=r9) for y in YEARS}
+    clean = {y: year_line(D, R, cl, ym[y], rng, rng950=r9, rngb=rb) for y in YEARS}
     hist = {y: np.bincount(D["hour"][cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])], weights=D["w"][cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])],
                            minlength=24) for y in YEARS}
     pm = {y: h / h.sum() for y, h in hist.items()}
     hw = np.array([pm["2025"][h] / pm["2026"][h] if pm["2026"][h] > 0 else 0.0 for h in range(24)])
-    clean_hw = year_line(D, R, cl, ym["2026"], rng, w=D["w"] * hw[D["hour"]], rng950=r9)
+    clean_hw = year_line(D, R, cl, ym["2026"], rng, w=D["w"] * hw[D["hour"]], rng950=r9, rngb=rb)
     jn = [(mi, mo) for mi, mo in months if mo in JUNNOV]
-    junnov = year_line(D, R, allr, jn, rng, rng950=r9)
+    junnov = year_line(D, R, allr, jn, rng, rng950=r9, rngb=rb)
     vf, cf = verdict(full)
     vc, cc = verdict(clean)
     final = vf if vf != "работает" else ("работает" if vc == "работает" else "не ясно: данные")
@@ -250,11 +276,12 @@ def read(mdir, eps, meta, outp, s950dir=None):
     if s950dir:  # Fable 3rd pass T7: refit950 vs logged auc_950 (forward ≡ backward reproducibility on real data)
         d9 = [abs(p["auc_950"] - R[(mo, "w2")]["auc_950"]) for mo, p in out["months"]["full"].items() if p.get("auc_950") is not None]
         out["refit950_max_abs_diff"] = max(d9) if d9 else None
-    best = {}
-    for y in YEARS:
-        b = max((("−dist_bps", full[y][0]["auc_negdist"]), ("−ZL_P", full[y][0]["auc_negzlp"])), key=lambda x: x[1])
-        best[y] = dict(name=b[0], auc=b[1])
-    out["verdict"]["best_trivial_full"] = best
+    out["verdict"]["best_single_full"] = {y: dict(auc=full[y][0]["auc_best"], dbest_ci=full[y][0]["dbest_ci"],
+                                                  picks=sorted({c["best_single"] for c in chk if c["month"].startswith(y)})) for y in YEARS}
+    # U2 (Fable 3rd pass part 2): gap-clean = «no chain gap yet», not a data control — a warm-only book (every 2025 frame, every 2026
+    # coin-day without a snapshot) differs before the first gap too (≈ 20 % of episodes on the snapgap days)
+    out["verdict"]["data_note"] = ("clean = «no chain gap yet», not «book verified»: a 2025-vs-2026 difference stays «не ясно: данные» on the "
+                                   "clean subset too; full + clean passing does not clear the data question")
     out["secondary"] = {ln: [R[(mo, ln)] for _, mo in months if (mo, ln) in R] for ln in LABELS[1:]}
     json.dump(out, open(outp, "w"), indent=1, default=float)
     md(out, R, months)
@@ -283,17 +310,21 @@ def md(out, R, months):
     if "refit950_max_abs_diff" in out:
         print(f"\nrefit950 vs logged auc_950: max |diff| = {out['refit950_max_abs_diff']}")
     print("\n### PS-1240 verdict: vs the simple rule (beaten by construction — the rule has no partial-eat term)\n")
-    bt = v["best_trivial_full"]
-    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']}); best trivial one-feature "
-          f"baseline (full): " + "; ".join(f"{y} {b['name']} AUC {b['auc']:.3f}" for y, b in bt.items()) + "\n")
-    print("| set | year | AUC model | AUC rule | AUC −dist_bps | AUC −ZL_P | base rate | Kish n_eff | coin-day-hours | weighted frames / coin-day-hour |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    bt = v["best_single_full"]
+    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']}); best single feature "
+          f"(picked per month on train, full): " + "; ".join(f"{y} AUC {b['auc']:.3f}, model − it CI {ci(b['dbest_ci'])}, picks {', '.join(b['picks'])}"
+                                                           for y, b in bt.items()) + f". {v['data_note']}.\n")
+    print("| set | year | AUC model | AUC rule | AUC best single (train-picked) | model − best single CI | AUC −dist_N | AUC +tow10_P | AUC −dist_bps | AUC −ZL_P | "
+          "base rate | Kish n_eff | coin-day-hours | weighted frames / coin-day-hour |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nm, ys in sets:
         for y, r in ys.items():
             if r is None:
                 continue
-            print(f"| {nm} | {y} | {f3(r['auc'])} | {f3(r['auc_rule'])} | {f3(r['auc_negdist'])} | {f3(r['auc_negzlp'])} | {r['base_rate']:.4f} | "
+            print(f"| {nm} | {y} | {f3(r['auc'])} | {f3(r['auc_rule'])} | {f3(r['auc_best'])} | {ci(r['dbest_ci'])} | {f3(r['auc_negdistN'])} | "
+                  f"{f3(r['auc_tow10'])} | {f3(r['auc_negdist'])} | {f3(r['auc_negzlp'])} | {r['base_rate']:.4f} | "
                   f"{r['kish_n']:,.0f}{' (мало)' if r['kish_n'] < 30 else ''} | {r['coin_day_hours']:,} | {r['frames_per_cdh']:.1f} |")
+    print("\nBest single feature per month (picked on train): " + ", ".join(f"{c['month']} {c['best_single']} ({c['best_single_train_auc']:.3f})" for c in out["check"]))
     print(f"\nClean is frame-level (τ < first unrepaired gap + 30 min); weight share clean by episode t0 but not by frame (moved): "
           + ", ".join(f"{y} {v_:.1%}" for y, v_ in out["moved"].items()) + "\n")
     print("| set | year | months | n frames | AUC model | AUC rule | ΔAUC vs rule CI | months model > rule (excl. touch-rule months) | prec@θ model | prec@θ rule |")

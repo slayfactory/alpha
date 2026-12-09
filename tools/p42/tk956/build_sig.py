@@ -14,6 +14,10 @@ Base / gate cell c5n first (run_x.sh: byte-equal to /data/tk951).
 Amendment (Fable 3rd pass T2 / critic review 17): with <model dir> the wf θ(m) is the quantile of MODEL m's scores on the earlier months'
 candidate frames (<sigscores dir>/sigX.npz) — one score scale per month, not pooled scores of other monthly models; the rule θ is unchanged.
 Rule lines xk731 … 742 (and their nulls) are dropped when the tie share of s_rule at the signal (the most frequent value / scored) > 90 %.
+Amendment 12 (Fable 3rd pass part 2 U3 / U6): null strata with < 4 chains merge to (quarter, length[, mask]), then (year, length[, mask]);
+counts.json: share of FLAGGED candidates in one-chain strata per line × year (> 15 % → «null pulled to the action»). Flat θ on the pooled
+share per year (Σ flagged / Σ scored); a wf line degenerate by it gets a fallback rank line xk8xx (the same q by rank of s_wf inside the
+month among the scored candidates, «ranking only, θ not causal») with its own null (same strata, xk = 71000 + 1000·i + d, i = 8 … 11).
 
   python3 build_sig.py <sig/cands.csv> <sigscores.csv> <out dir> [draws=400] [model dir]   → <out>/cells.txt, xe.csv, counts.json, flags.csv
 """
@@ -105,9 +109,43 @@ def main(cands, scores, out, draws=400, mdir=None):
     scored = {k for k in C if k in S and not math.isnan(fnum(S[k]["s_wf"]))}
     unscored_share = 1 - len(scored) / len(C)
     by_mask = unscored_share > 0.05
+    def skey(c, ks, lvl):
+        m = mo[ks[0]]
+        t = m if lvl == 0 else (f"{m[:4]}Q{(int(m[5:7]) - 1) // 3 + 1}" if lvl == 1 else m[:4])
+        return (t, len(ks)) + ((tuple(k in scored for k in ks),) if by_mask else ())
+    lvl = {c: 0 for c in chains}  # amendment 12 (U3): strata with < 4 chains merge to quarter, then year
+    for step in (1, 2):
+        cnt = collections.Counter(skey(c, ks, lvl[c]) for c, ks in chains.items())
+        for c, ks in chains.items():
+            if cnt[skey(c, ks, lvl[c])] < 4:
+                lvl[c] = step
     strat = collections.defaultdict(list)
     for c, ks in sorted(chains.items()):
-        strat[(mo[ks[0]], len(ks)) + ((tuple(k in scored for k in ks),) if by_mask else ())].append(c)
+        strat[skey(c, ks, lvl[c])].append(c)
+    # U6: flat θ on the pooled share per year; a degenerate wf line gets the fallback rank line
+    def pooled_share(fl):
+        o = {}
+        for y in ("2025", "2026"):
+            ks = [k for k in scored if mo[k][:4] == y and theta_ok(k)]
+            o[y] = (sum(k in fl for k in ks) / len(ks), len(ks)) if ks else (None, 0)
+        return o
+    flat = {}
+    for nm, col, tail, q in LINES:
+        theta_ok = lambda k, nm=nm: theta[nm].get(mo[k]) is not None  # noqa: E731
+        ps = pooled_share(flags[nm])
+        flat[nm] = dict(pooled=ps, degenerate={y: v[0] is not None and abs(v[0] - q) > 0.10 for y, v in ps.items()})
+    rank_lines = []
+    for nm, col, tail, q in LINES:
+        if col != "s_wf" or not any(flat[nm]["degenerate"].values()):
+            continue
+        rn = "xk8" + nm[3:]
+        fl = set()
+        for m in months:
+            ks = sorted((k for k in scored if mo[k] == m), key=lambda k: (fnum(S[k]["s_wf"]), k[1], k[0]))
+            n = int(round(q * len(ks)))
+            fl |= set(ks[:n] if tail == "low" else ks[len(ks) - n:]) if n else set()
+        flags[rn] = fl
+        rank_lines.append((rn, col, tail, q))
     rng = np.random.default_rng(RNG)
     os.makedirs(out, exist_ok=True)
     cells = [("c5n", C5N)]
@@ -120,9 +158,13 @@ def main(cands, scores, out, draws=400, mdir=None):
             continue
         cells.append((nm, f"{C5N} xk={nm[2:]}"))
         add(int(nm[2:]), flags[nm])
-    for i, (nm, _, _, _) in enumerate(LINES):
-        if nm in dropped:
-            continue
+    for nm, _, _, _ in rank_lines:
+        cells.append((nm, f"{C5N} xk={nm[2:]}"))
+        add(int(nm[2:]), flags[nm])
+    wf_names = [nm for nm, col, _, _ in LINES if col == "s_wf"]
+    null_lines = [(i, nm) for i, (nm, _, _, _) in enumerate(LINES) if nm not in dropped] + \
+        [(8 + wf_names.index("xk7" + rn[3:]), rn) for rn, _, _, _ in rank_lines]  # rank lines: i = 8 … 11
+    for i, nm in null_lines:
         pat = {c: tuple(k in flags[nm] for k in ks) for c, ks in chains.items()}
         for d in range(draws):
             xk = 71000 + 1000 * i + d
@@ -143,9 +185,19 @@ def main(cands, scores, out, draws=400, mdir=None):
             f.write("%d,%s,%d,%d\n" % r)
     with open(f"{out}/flags.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["sym", "sig_abs", "month"] + [nm for nm, _, _, _ in LINES])
+        allc = [nm for nm, _, _, _ in LINES] + [nm for nm, _, _, _ in rank_lines]
+        w.writerow(["sym", "sig_abs", "month"] + allc)
         for k in sorted(C, key=lambda k: (k[1], k[0])):
-            w.writerow([k[0], k[1], mo[k]] + [int(k in flags[nm]) for nm, _, _, _ in LINES])
+            w.writerow([k[0], k[1], mo[k]] + [int(k in flags[nm]) for nm in allc])
+
+    one = {c for s, cs in strat.items() if len(cs) == 1 for c in cs}
+    cand_one = {k for c in one for k in chains[c]}
+    one_chain = {}
+    for nm in [nm for nm, _, _, _ in LINES if nm not in dropped] + [nm for nm, _, _, _ in rank_lines]:
+        one_chain[nm] = {}
+        for y in ("2025", "2026"):
+            fy = [k for k in flags[nm] if mo[k][:4] == y]
+            one_chain[nm][y] = sum(k in cand_one for k in fy) / len(fy) if fy else None
 
     def per_month(ks):
         return dict(sorted(collections.Counter(mo[k] for k in ks).items()))
@@ -161,6 +213,8 @@ def main(cands, scores, out, draws=400, mdir=None):
                 unscored_share=unscored_share, strata_by_scored_mask=by_mask, null_flags_on_unscored=null_unscored,
                 chains=len(chains), strata=len(strat), theta=theta, theta_scale="model m on earlier frames" if mps is not None else "pooled",
                 rule_tie_share=rule_tie, dropped_lines=dropped, theta_prior_insample_share=insample,
+                strata_levels=dict(collections.Counter(lvl.values())), flat=flat, rank_lines=[nm for nm, _, _, _ in rank_lines],
+                one_chain_flagged=one_chain, null_pulled={nm: {y: v is not None and v > 0.15 for y, v in d.items()} for nm, d in one_chain.items()},
                 flags={nm: per_month(f) for nm, f in flags.items()}, flags_n={nm: len(f) for nm, f in flags.items()})
     json.dump(info, open(f"{out}/counts.json", "w"), indent=1)
     print({k: v for k, v in info.items() if k != "theta"})

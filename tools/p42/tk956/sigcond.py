@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-956 step-2 reading condition (PS-1288 item 6, critic review 11): the step-1 score at the setup signal (sigscores.csv s_wf, s_rule)
-p10 / p50 / p90 per year next to the step-1 test-month scores of frames 25–30 bps from the wall (s1rows.npz of read_s1.py, frame weights;
+p10 / p50 / p90 per year next to the step-1 test-month scores of frames 17–30 bps from the wall (Fable U9) (s1rows.npz of read_s1.py, frame weights;
 w2 population; also the clean subset). No outcome.
 
   python3 sigcond.py <s1rows.npz> <sigscores.csv> <out.json>
@@ -24,14 +24,14 @@ def wq(x, w, qs):
 def main(rows, sig, outp):
     R = np.load(rows)
     yr = np.array([TEST_MONTHS[i][:4] for i in range(len(TEST_MONTHS))])[R["mi"]]
-    band = (R["dist_bps"] >= 25) & (R["dist_bps"] <= 30)
+    band = (R["dist_bps"] >= 17) & (R["dist_bps"] <= 30)  # U9: signals p10 17, p50 28 bps
     S = [r for r in csv.DictReader(open(sig)) if r["s_wf"] not in ("", "nan")]
     out = {}
     print("| year | set | n | s_wf p10 / p50 / p90 | s_rule p10 / p50 / p90 |")
     print("|---|---|---|---|---|")
     for y in ("2025", "2026"):
         o = {}
-        for nm, m in (("step-1 frames 25–30 bps", band & (yr == y)), ("… clean", band & (yr == y) & R["clean"])):
+        for nm, m in (("step-1 frames 17–30 bps", band & (yr == y)), ("… clean", band & (yr == y) & R["clean"])):
             o[nm] = dict(n=int(m.sum()), s=wq(R["s"][m], R["w"][m], (0.1, 0.5, 0.9)) if m.any() else None,
                          sr=wq(R["sr"][m], R["w"][m], (0.1, 0.5, 0.9)) if m.any() else None)
         ss = np.array([float(r["s_wf"]) for r in S if r["month"][:4] == y])
