@@ -83,6 +83,21 @@ The failure is the model rule, not the code (`test_minchild.py`, same planted da
 
 On k = 1 the normals are the same data (median 1,000 both years) → the year medians do not differ by > 10 % → **no per-year rescaling sensitivity line**. The 0,68 of the 2025 normals swap (FIX 2 table) came from the k > 1 BEAT setup. On 71 of the 117 k > 1 setups the TK-930 tick was too fine as well (= g, or a gcd 2e-5 / 3e-5 / 5e-5 of a short sample), so TK-954's own per-distance normals there were ×3…×80 too small; the k > 1 norm5 sum-of-medians bias (≈ 0,72 / 0,88 where the ticks agree) is the one stated in amendment 2 item 1. All k > 1 setups carry the sensitivity line without them.
 
+**Park cells vs TK-954 per year** (`cmp_year.py`, srv `/data/tk968/fix/cmp_year.txt`; engine trades also in `park.npz`, τ ∈ [t, t + 59,5 s], within 2 %), after the k > 1 delta:
+
+| year | group | trades | cells within 2 % | families that differ most |
+|---|---|---|---|---|
+| 2025 | k = 1 | 234 | 0,878 of 7,2 M | layering, blink, flow, walls, spoof, stuffing |
+| 2026 | k = 1 | 304 | 0,873 of 9,4 M | blink, flow, layering, walls, spoof, stuffing |
+| 2025 | k > 1 (fixed tick) | 17 | 0,547 of 0,5 M | flow, blink, tape, spoof, iceberg, layering |
+| 2026 | k > 1 (fixed tick) | 19 | 0,494 of 0,6 M | flow, blink, tape, iceberg, depth, spoof |
+
+The k = 1 share is the same in both years (0,878 vs 0,873): the row-stream difference (FIX 2) is not year-dependent, so the cross-year models do not read a year-shifted input. k > 1 differs by construction (TK-954 itself used too-fine ticks on most of them, table above).
+
+**Full pass state** (`/data/tk968/full`, 2 015 setups): 1 969 with features · 45 «no normal» (FIX 3 table) · 1 error: EVAAUSDT 16.11.2025 touch (i 71, k = 10: its normal file holds only 20 fine distances → 2 coarse ones, IndexError) → no feature row, base action like the no-normal setups. Pass time 9 009 s (6 jobs, old code) + k > 1 delta 543 s.
+
+**Truncated normals (found while checking the delta, `dchk.py` / `kchk.py`).** TK-955 sizes the normal's distance range D from the mid of the first normal sample; on 10 k > 1 setups that first mid is broken (D < half of 1 % of L): BLESS 29.10.2025, BULLA 04.12.2026 (the only trade: a small minus), GUA 16.06 / 21.06.2026, MYX 28.06.2026, GWEI 25.07.2026 and others, all touches except the BULLA trade → fewer than 10 coarse distances, the features past D are NaN. Every k = 1 setup has a full D: the 6 with < 10 distances are coins where 1 % of L is 7–9 ticks (ALICE, KDA), so they are not truncated. All of them are inside the k > 1 group, which already carries the sensitivity line; no recompute. A TK-955 source fix (`tk955-fixtick`, dominant tick in `extract955.py`, the 21 k > 1 coins → `/data/tk955/fixtick/win`) is running in another thread; TK-968 does not wait for it.
+
 **Delta re-run check (FIX 2):** the new `feat.py` (eff_k / rebin, + `k`, `k_share` in `info.jsonl`) on 24 k = 1 setups already in the running pass (`/data/tk968/smoke20`, 12 per year: 5 trades · 5 touches · 2 no-fills, seed 968): **every array of every `f/<i>.npz` byte-equal (24 / 24; tau, X, XE, X9, bad)**; `info.jsonl` differs only in the new `k` / `k_share` and the timing field `s`. → only the 117 k > 1 setups are recomputed.
 
 

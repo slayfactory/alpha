@@ -62,6 +62,12 @@ class Frames:
             self.cuts = self._cuts(X, fn)
             self.X = np.hstack([X, self._flags(X, fn, self.cuts)]).astype(np.float32)
             np.savez(cache, X=self.X, tau=self.tau, s=self.s, bad=self.bad, cuts=np.array([self.cuts[k] for k in ("blink_bids", "blink_asks", "quiet")]))
+        if os.environ.get("TK968_NO_K"):  # PS amendment 2 item 1: sensitivity run without the k > 1 setups (cuts / flags as in the full run)
+            keep = np.array([int(r.get("k") or 1) == 1 for r in self.S])
+            new = np.cumsum(keep) - 1
+            m = keep[self.s]
+            self.X, self.tau, self.bad, self.s = self.X[m], self.tau[m], self.bad[m], new[self.s[m]].astype(np.int32)
+            self.S = [r for r, k in zip(self.S, keep) if k]
         self.ix = {n: i for i, n in enumerate(self.names)}
         self.start = np.searchsorted(self.s, np.arange(len(self.S) + 1))
         for r in self.S:
