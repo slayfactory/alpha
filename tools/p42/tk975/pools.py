@@ -341,13 +341,13 @@ def fmt_row(name, s):
             f"{s['sm'][0]} · {s['sm'][1]:+.0f} | {s['sharpe']:.2f} | {s['days_high']} | {s['mpos'][0]} / {s['mpos'][1]} | {s['runs'][0]} / {s['runs'][1]} |")
 
 
-def coin_persistence(R, sel=None, n_min=5, shuffles=10_000):
+def coin_persistence(R, ya, yb, sel=None, n_min=5, shuffles=10_000):
     by = {}
-    for y in ("2025", "2026"):
+    for y in (ya, yb):
         for r in R[y]:
             if sel is None or sel(r):
                 by.setdefault(r[0], {}).setdefault(y, []).append(float(DD.net_of(np.array([r[4]]), np.array([r[5]]), "VIP3")[0]))
-    c = [(np.mean(v["2025"]), np.mean(v["2026"])) for v in by.values() if len(v.get("2025", [])) >= n_min and len(v.get("2026", [])) >= n_min]
+    c = [(np.mean(v[ya]), np.mean(v[yb])) for v in by.values() if len(v.get(ya, [])) >= n_min and len(v.get(yb, [])) >= n_min]
     if len(c) < 5:
         return None
     a = np.array(c)
@@ -358,57 +358,274 @@ def coin_persistence(R, sel=None, n_min=5, shuffles=10_000):
                 p26=float((a[:, 1] > 0).mean()), rho=float(np.corrcoef(np.argsort(np.argsort(a[:, 0])), np.argsort(np.argsort(a[:, 1])))[0, 1]))
 
 
-def cmd_report(dbars, v2b, bars101, ticks101, traitsf, c539, out):
+def merge_traits(a, b):
+    out = {"coin": dict(a["coin"]), "month": {**a["month"], **b["month"]}, "fund": {}}
+    for s, c in b["coin"].items():
+        if s not in out["coin"]:
+            out["coin"][s] = c
+        elif out["coin"][s].get("listed") is None or (c.get("listed") is not None and c["listed"] < out["coin"][s]["listed"]):
+            out["coin"][s] = dict(out["coin"][s], listed=c.get("listed"))
+    for s in set(a["fund"]) | set(b["fund"]):
+        out["fund"][s] = sorted(a["fund"].get(s, []) + b["fund"].get(s, []))
+    return out
+
+
+YEARS = ("2024", "2025", "2026")
+
+
+def cmd_report(dbars, v2b, bars101, ticks101, traitsf, c539, out, bars24=None, traits24=None):
     tr = json.load(open(traitsf))
     R = load_rows(dbars, v2b, bars101, ticks101, c539)
+    R["2024"] = []
+    if bars24:
+        tr = merge_traits(tr, json.load(open(traits24)))
+        for f in sorted(glob.glob(f"{bars24}/*.npy")):
+            sym = os.path.basename(f)[:-4]
+            R["2024"] += [(sym, int(r[0]), int(r[1]), int(r[2]), int(r[3]), float(r[4]), int(r[6])) for r in np.load(f)]
     P = {}
-    for y in ("2025", "2026"):
+    for y in YEARS:
         for r in R[y]:
             for key in pools_of(r, tr):
-                P.setdefault(key, {"2025": [], "2026": []})[y].append(r)
+                P.setdefault(key, {x: [] for x in YEARS})[y].append(r)
     order = [("rank", ("1–30", "31–100", "101–250", "251+")), ("age", ("< 90 d", "90–365 d", "> 365 d", "unknown")),
              ("category", CATS + ("other",)), ("vol30", ("low", "mid", "high")), ("funding sign", ("> 0", "≤ 0")),
              ("funding vs trade", ("trade pays", "trade does not pay")), ("depth proxy", ("deep", "mid", "thin"))]
     head = ("| pool | n | net VIP 3 bps [95 %] | win | R:R | stops n · $ | small losses n · $ | Sharpe | max days to a new high | months + | "
             "max minuses / stops in a row |\n|---|---|---|---|---|---|---|---|---|---|---|")
-    txt = [f"All c539: 2025 n {len(R['2025'])}, 2026 n {len(R['2026'])}; $ at 500 $ per trade.\n"]
-    summ, res = [], {}
-    for y in ("2025", "2026"):
+    txt = [f"All: 2024 n {len(R['2024'])} (archive bars, all symbols), 2025 n {len(R['2025'])} (bars, c539), 2026 n {len(R['2026'])} (ticks, c539); "
+           "$ at 500 $ per trade.\n"]
+    res = {}
+    for y in YEARS:
         txt.append(f"### {y}\n\n{head}\n{fmt_row('all', stats(R[y], 'all'))}")
         for t, vals in order:
             for v in vals:
-                s = stats(P.get((t, v), {}).get(y, []), v)
-                res[(t, v, y)] = s
-                txt.append(fmt_row(f"{t}: {v}", s))
+                s_ = stats(P.get((t, v), {}).get(y, []), v)
+                res[(t, v, y)] = s_
+                txt.append(fmt_row(f"{t}: {v}", s_))
         txt.append("")
-    tried = 0
+    ok_ = lambda s_: s_ is not None and s_["n"] >= 100 and s_["lo"] > 0  # noqa: E731
+    f = lambda s_: "—" if s_ is None else f"{s_['n']} · {s_['net']:+.1f} [{s_['lo']:+.1f}; {s_['hi']:+.1f}]"  # noqa: E731
+    summ, tried = [], 0
     for t, vals in order:
         for v in vals:
             tried += 1
-            a, b = res[(t, v, "2025")], res[(t, v, "2026")]
-            ok = a and b and a["n"] >= 100 and b["n"] >= 100 and a["lo"] > 0 and b["lo"] > 0
-            summ.append((min(a["lo"] if a else -1e9, b["lo"] if b else -1e9), f"{t}: {v}", ok, a, b))
+            ss = [res[(t, v, y)] for y in YEARS]
+            two = ok_(ss[1]) and ok_(ss[2])
+            three = two and ok_(ss[0])
+            summ.append((min(x["lo"] if x else -1e9 for x in ss), f"{t}: {v}", two, three, ss))
     summ.sort(key=lambda x: -x[0])
-    txt.append(f"### Candidate rule (n ≥ 100 and lower edge > 0 in both years): {sum(1 for x in summ if x[2])} of {tried} pools\n")
-    txt.append("| pool | candidate | 2025 n · net [95 %] | 2026 n · net [95 %] |\n|---|---|---|---|")
-    for _, name, ok, a, b in summ:
-        f = lambda s: "—" if s is None else f"{s['n']} · {s['net']:+.1f} [{s['lo']:+.1f}; {s['hi']:+.1f}]"  # noqa: E731
-        txt.append(f"| {name} | {'YES' if ok else 'no'} | {f(a)} | {f(b)} |")
-    txt.append("\n### Per coin (≥ 5 trades in each year): share positive in both years vs shuffle (10 000)\n")
-    txt.append("| set | coins | positive 2025 | positive 2026 | both observed | both by chance | p | rank corr. of coin means |\n|---|---|---|---|---|---|---|---|")
-    for name, sel in (("all", None), ("ranks 1–30", lambda r: r[6] <= 30), ("ranks 31–100", lambda r: 31 <= r[6] <= 100),
-                      ("ranks 101–250", lambda r: 101 <= r[6] <= 250), ("ranks 251+", lambda r: r[6] >= 251)):
-        c = coin_persistence(R, sel)
-        if c is None:
-            txt.append(f"| {name} | < 5 | | | | | | |")
+    txt.append(f"### Candidate rule — prereg (2025 + 2026): {sum(1 for x in summ if x[2])} of {tried} pools; amendment (2024 + 2025 + 2026): "
+               f"{sum(1 for x in summ if x[3])} of {tried}\n")
+    txt.append("| pool | 2025 + 2026 | all three | 2024 n · net [95 %] | 2025 n · net [95 %] | 2026 n · net [95 %] |\n|---|---|---|---|---|---|")
+    for _, name, two, three, ss in summ:
+        txt.append(f"| {name} | {'YES' if two else 'no'} | {'YES' if three else 'no'} | {f(ss[0])} | {f(ss[1])} | {f(ss[2])} |")
+    txt.append("\n### Per coin (≥ 5 trades in each year of the pair): share positive in both years vs shuffle (10 000)\n")
+    txt.append("| pair | set | coins | positive 1st | positive 2nd | both observed | both by chance | p | rank corr. of coin means |\n|---|---|---|---|---|---|---|---|---|")
+    for ya, yb in (("2025", "2026"), ("2024", "2025"), ("2024", "2026")):
+        for name, sel in (("all", None), ("ranks 1–30", lambda r: r[6] <= 30), ("ranks 31–100", lambda r: 31 <= r[6] <= 100),
+                          ("ranks 101–250", lambda r: 101 <= r[6] <= 250), ("ranks 251+", lambda r: r[6] >= 251)):
+            c = coin_persistence(R, ya, yb, sel)
+            if c is None:
+                txt.append(f"| {ya}–{yb} | {name} | < 5 | | | | | | |")
+                continue
+            txt.append(f"| {ya}–{yb} | {name} | {c['coins']} | {100 * c['p25']:.0f} % | {100 * c['p26']:.0f} % | {100 * c['obs']:.0f} % | "
+                       f"{100 * c['chance']:.0f} % | {c['p']:.3f} | {c['rho']:+.2f} |")
+    s_ = "\n".join(txt) + "\n"
+    open(out, "w").write(s_)
+    print(s_)
+
+
+# ---------------------------------------------------------------- 2024 (amendment PS-1323): archive bars
+
+K24 = "/data/tk-975/crit3/k24"
+K24_D0 = dt.date(2023, 10, 1)
+Y24 = (dt.date(2024, 1, 1), dt.date(2024, 12, 11))
+
+
+def load_k24(sym):
+    """-> (m0, o, h, l, c, qv, ok) on a full minute grid from 01.10.2023; None if no file."""
+    f = f"{K24}/{sym}.npz"
+    if not os.path.exists(f):
+        return None
+    a = np.load(f)
+    m0 = T.aday(K24_D0) * T.D
+    n = (T.aday(dt.date(2025, 1, 1)) - T.aday(K24_D0)) * T.D
+    k = a["t"].astype(np.int64) - m0
+    v = (k >= 0) & (k < n)
+    cols = np.zeros((5, n))
+    ok = np.zeros(n, bool)
+    for j, key in enumerate(("o", "h", "l", "c", "qv")):
+        cols[j, k[v]] = a[key][v]
+    ok[k[v]] = True
+    ok &= cols[1] > 0
+    return m0, cols[0], cols[1], cols[2], cols[3], cols[4], ok
+
+
+def k24_syms():
+    return sorted(os.path.basename(f)[:-4] for f in glob.glob(f"{K24}/*.npz"))
+
+
+def cmd_ranks24(out):
+    vol = {}
+    for sym in k24_syms():
+        x = load_k24(sym)
+        m0, qv = x[0], x[5]
+        vol[sym] = qv.reshape(-1, T.D).sum(1)
+    a_base = T.aday(K24_D0)
+    rows = []
+    for mo in range(1, 13):
+        a1 = T.aday(dt.date(2024, mo, 1)) - a_base
+        tot = sorted(((float(v[max(0, a1 - 90):a1].sum()), s) for s, v in vol.items()), reverse=True)
+        for r, (q, s_) in enumerate(tot, 1):
+            if q > 0:
+                rows.append((f"2024-{mo:02d}", r, s_, int(q)))
+    with open(out, "w") as f:
+        f.write("month,rank,sym,quote_volume_90d\n")
+        for r in rows:
+            f.write(",".join(map(str, r)) + "\n")
+
+
+def cmd_bars24(sym, rankcsv, slipjson, out):
+    sl = {int(k): v["mean"] for k, v in json.load(open(slipjson)).items()}
+    ranks = ranks_of(rankcsv, sym)
+    x = load_k24(sym)
+    if x is None or not ranks:
+        print(sym, "no data / ranks")
+        return
+    m0, o, h, l, c, _, ok = x
+    n = len(o)
+    m_lo, m_hi = T.aday(Y24[0]) * T.D - m0, (T.aday(Y24[1]) + 1) * T.D - m0
+    ev = T.x_events(o, h, l, ok, m_lo, m_hi, W, AGE)[Z]
+    rows, busy = [], {}
+    for m, d, px, _ in sorted(ev):
+        if m + HOLD_MIN >= n or m < 2:
             continue
-        txt.append(f"| {name} | {c['coins']} | {100 * c['p25']:.0f} % | {100 * c['p26']:.0f} % | {100 * c['obs']:.0f} % | {100 * c['chance']:.0f} % | {c['p']:.3f} | {c['rho']:+.2f} |")
-    s = "\n".join(txt) + "\n"
-    open(out, "w").write(s)
-    print(s)
+        ms = (m0 + m) * 60_000
+        rk = ranks.get(T.ym_of_ms(ms), 99_999)
+        if not ok[m - 1:m + HOLD_MIN + 1].all() or c[m + HOLD_MIN] <= 0:
+            continue
+        lq = float(d * px)
+        zq = lq - abs(lq) * Z / 1e4
+        sp = (zq - d * o[m - 1]) / abs(zq) * 1e4
+        if sp > CAP or ms < busy.get(d, -1):
+            continue
+        slip = 3.39 if rk <= 100 else sl[bucket_slip(rk)]
+        qe = zq + abs(zq) * slip / 1e4
+        qt = lq + abs(lq) * TAKE / 1e4
+        qs = qe - abs(qe) * STOP / 1e4
+        kind, g, k_exit = 3, None, m + HOLD_MIN
+        for k in range(m + 1, m + HOLD_MIN + 1):
+            fav, adv = (h[k], l[k]) if d == 1 else (-l[k], -h[k])
+            if adv <= qs:
+                kind, g, k_exit = 2, -STOP, k
+                break
+            if fav >= qt:
+                kind, g, k_exit = 1, (qt - qe) / abs(qe) * 1e4, k
+                break
+        if g is None:
+            g = (d * c[m + HOLD_MIN] - qe) / abs(qe) * 1e4
+        busy[d] = ms + BUSY_MS
+        rows.append((d, ms, (m0 + k_exit) * 60_000, kind, g, sp, rk, slip))
+    np.save(f"{out}/{sym}.npy", np.array(rows, np.float64).reshape(-1, 8))
+    print(sym, len(rows), flush=True)
+
+
+def cmd_fund24(out):
+    """data.binance.vision monthly fundingRate 2024 per k24 symbol -> {sym: [[ms, rate_e8], …]}."""
+    import io
+    import urllib.error
+    import urllib.request
+    import zipfile
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(job):
+        sym, mo = job
+        url = f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{sym}/{sym}-fundingRate-2024-{mo:02d}.zip"
+        for _ in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "python-urllib"}), timeout=60) as r:
+                    z = zipfile.ZipFile(io.BytesIO(r.read()))
+                    lines = z.read(z.namelist()[0]).decode().strip().split("\n")
+                    out_ = []
+                    for ln in lines:
+                        p = ln.split(",")
+                        if p[0].isdigit():
+                            out_.append([int(p[0]), int(round(float(p[-1]) * 1e8))])
+                    return sym, out_
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return sym, []
+            except Exception:  # noqa: BLE001
+                pass
+        return sym, []
+
+    jobs = [(s, mo) for s in k24_syms() for mo in range(1, 13)]
+    res = {}
+    with ThreadPoolExecutor(8) as ex:
+        for sym, x in ex.map(one, jobs):
+            res.setdefault(sym, []).extend(x)
+    res = {s: sorted(v) for s, v in res.items() if v}
+    json.dump(res, open(out, "w"))
+    print("symbols with funding", len(res), "of", len(k24_syms()))
+
+
+def cmd_traits24(exinfo, fundjson, out):
+    ex = {s["symbol"]: s for s in json.load(open(exinfo))["symbols"]}
+    fund = json.load(open(fundjson))
+    a_first = T.aday(K24_D0)
+    res = {"coin": {}, "month": {}, "fund": fund}
+    vol, ami = {}, {}
+    for sym in k24_syms():
+        x = load_k24(sym)
+        m0, o, h, l, c, qv, ok = x
+        e = ex.get(sym)
+        tags = (e or {}).get("underlyingSubType") or []
+        first_min = int(np.argmax(ok)) if ok.any() else None
+        first = None if first_min is None else (m0 + first_min) // T.D
+        if e and e.get("onboardDate"):
+            lst = int(e["onboardDate"]) // DAY
+        elif first is not None and first > a_first:
+            lst = first
+        else:
+            lst = None
+        res["coin"][sym] = dict(cat=next((t for t in tags if t in CATS), "other"), listed=lst)
+        nd = len(o) // T.D
+        close, rng = {}, {}
+        for dd in range(nd):
+            sl_ = slice(dd * T.D, (dd + 1) * T.D)
+            okd = ok[sl_]
+            if not okd.any():
+                continue
+            cc = c[sl_][okd]
+            close[a_first + dd] = float(cc[-1])
+            q = qv[sl_][okd]
+            v = q > 0
+            if v.any():
+                rng[a_first + dd] = float(np.median((h[sl_][okd][v] - l[sl_][okd][v]) / cc[v] * 1e4 / (q[v] / 1e3)))
+        for mo in range(1, 13):
+            a = T.aday(dt.date(2024, mo, 1))
+            key = f"2024-{mo:02d}"
+            cs = [close[d] for d in range(a - 31, a) if d in close]
+            if len(cs) >= 26:
+                vol.setdefault(key, {})[sym] = float(np.diff(np.log(cs)).std())
+            am = [rng[d] for d in range(a - 30, a) if d in rng]
+            if len(am) >= 20:
+                ami.setdefault(key, {})[sym] = float(np.median(am))
+    for key in sorted(set(vol) | set(ami)):
+        mm = {}
+        for name, src in (("vol", vol.get(key, {})), ("depth", ami.get(key, {}))):
+            if len(src) < 30:
+                continue
+            q1, q2 = np.quantile(list(src.values()), [1 / 3, 2 / 3])
+            for s_, v in src.items():
+                mm.setdefault(s_, {})[name] = 0 if v <= q1 else 1 if v <= q2 else 2
+        res["month"][key] = mm
+    json.dump(res, open(out, "w"))
+    print("coins", len(res["coin"]), "months", len(res["month"]))
 
 
 if __name__ == "__main__":
     c, a = sys.argv[1], sys.argv[2:]
     {"ranks": lambda: cmd_ranks(*a), "ticks": lambda: cmd_ticks(*a), "slip": lambda: cmd_slip(*a), "bars": lambda: cmd_bars(*a),
-     "traits": lambda: cmd_traits(*a), "report": lambda: cmd_report(*a)}[c]()
+     "traits": lambda: cmd_traits(*a), "report": lambda: cmd_report(*a), "ranks24": lambda: cmd_ranks24(*a),
+     "bars24": lambda: cmd_bars24(*a), "fund24": lambda: cmd_fund24(*a), "traits24": lambda: cmd_traits24(*a)}[c]()
