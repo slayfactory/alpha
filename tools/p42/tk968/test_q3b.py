@@ -459,3 +459,103 @@ def test_blind_null_reads_proverka_slepa_not_ne_rabotaet(tmp_path, monkeypatch):
     assert raw.startswith("проверка слепа") or raw != "не работает"  # a pass («кандидат» / «работает») is never blind; a fail becomes «проверка слепа»
     if js["reads"]["entry|2025"]["pw"]["spread"] > 0.01:
         assert js["reads"]["entry|2025"]["pw"]["blind"] is True
+
+
+# ---------------------------------------------------------------- critic notes on the full2 rows (snapwarm / full2 critic, § 2): entry-only fired print, p90 beside the gate, months by class
+
+
+def test_months_by_class_splits_the_affected_setups_by_month_and_class():
+    fb = trades([mk("A", "2025-03-01", 1, -30.0, stop=True), mk("B", "2025-03-02", 1, -2.0), mk("C", "2025-04-01", 1, 9.0), mk("D", "2025-04-02", 1, -20.0, stop=True), mk("E", "2025-04-03", 1, 4.0)])
+    ka, kb, kc, kd, ke = list(fb)
+    act = trades([(ka, dict(fb[ka], pnl=-5.0, cl="small")),  # March: the base stop became a small loss
+                  (kb, dict(fb[kb], pnl=-2.0, ent=fb[kb]["ent"] + 1)),  # March: a small loss, entry moved (affected, same class)
+                  (kc, dict(fb[kc], pnl=7.0, ext=fb[kc]["ext"] + 1)),  # April: a win cut from 9 to 7
+                  (kd, dict(fb[kd])),  # April: unchanged — not affected
+                  ])  # E: no trade in the action run (removed)
+    ks = A.affected(fb, act, "2025")
+    mc = q3b.months_by_class(fb, act, ks)
+    assert list(mc) == ["2025-03", "2025-04"]
+    assert mc["2025-03"]["removed"]["stop"] == [1, -30.0] and mc["2025-03"]["added"]["small"] == [2, -7.0] and mc["2025-03"]["removed"]["small"] == [1, -2.0]
+    assert mc["2025-04"]["removed"]["win"] == [2, 13.0] and mc["2025-04"]["added"]["win"] == [1, 7.0] and mc["2025-04"]["removed"]["stop"] == [0, 0.0]
+    rows = q3b.month_class_rows("exit · 2026", mc)
+    assert len(rows) == 3 * 2 + 3  # two months × (stops, small-minus, wins) + the three «all months» lines
+    by = {(r.split("|")[2].strip(), r.split("|")[3].strip()): [c.strip() for c in r.split("|")[4:7]] for r in rows}
+    assert by[("2025-03", "stops")] == ["1 · −30", "0 · +0", "+30"] or by[("2025-03", "stops")] == ["1 · -30", "0 · +0", "+30"]
+    assert by[("2025-04", "wins")][2] in ("-6", "−6")
+    # the «all months» lines are the sum of the months and equal A.split of the whole affected set
+    sp = A.split(fb, act, ks)
+    for c, nm in q3b.MONTH_CLASS:
+        n_rem = int(by[("all months", nm)][0].split("·")[0])
+        n_add = int(by[("all months", nm)][1].split("·")[0])
+        assert n_rem == sp["removed"][c][0] and n_add == sp["added"][c][0]
+    assert all(r.count("|") == 7 for r in rows)
+
+
+def test_delay_line_prints_the_p90_beside_the_p50_gate():
+    cell = [10_000] * 6 + [100_000] * 3 + [1_014_000, 2_000_000]
+    null = [10_000] * 6 + [100_000] * 3 + [1_314_000, 2_000_000]
+    g = q3b.delay_gate(cell, null)
+    assert g["ok"] is True and abs(g["p90_gap"] - 0.296) < 0.01  # the p50 is equal, the p90 is 30 % apart (exit | 2025 of the full2 rows)
+    ln = q3b.delay_line("exit|2025", g)
+    assert "PASS" in ln and "p90 cell" in ln and "beside, not the gate" in ln and "+30 %" in ln
+
+
+def line_with(base, keys, shift):
+    """the base line with the trades of `keys` moved by `shift` $ (a null draw's engine output in the tests)."""
+    return trades([(k, dict(r, pnl=r["pnl"] + (shift if k in keys else 0.0))) for k, r in base.items()])
+
+
+def exit_root(monkeypatch):
+    base, rm, x_good = world(shift_loss=+5.0, shift_win=+1.0)
+    rm2 = {k: k[1] + (5_000 if i % 2 else 20_000) for i, k in enumerate(rm)}
+    V, rows, D, P = fake_picks(base, {"exit": rm2}, {"exit": x_good}, ["exit"])
+    monkeypatch.setattr(q3b, "FAM", {"exit": "xx"})
+    monkeypatch.setattr(q3b, "FAM_I", {"exit": 0})
+    monkeypatch.setattr(A, "NULL_DRAWS", 6)
+    monkeypatch.setattr(q3b, "picks", lambda eng: ({}, V, rows, set(base), {"exit": ["vexit1"]}, {}, base, base, D, P))
+    monkeypatch.setattr(q3b, "nontraded", lambda b: {})
+    monkeypatch.setattr(q3b, "exact_of", lambda: {})
+    return base, rm2
+
+
+def test_root_without_the_entry_family_rows_then_read(tmp_path, monkeypatch, capsys):
+    """batch A (eng2) has no entry cells: the rows log prints no non-traded count for the other families, the read has no eat-entry sections, the delay table has the p90 column,
+    the «Months by class» section is there and its «all months» lines equal the verdict table's removed / added."""
+    base, rm2 = exit_root(monkeypatch)
+    out = tmp_path / "o"
+    q3b.make_rows("eng", str(out))
+    log = capsys.readouterr().out
+    assert "non-traded fired" not in log and "all jobs PASS" in log and "p90 cell" in log and "beside, not the gate" in log
+    drawn = {}
+    for yb in ("25", "26"):
+        for ln in (out / f"n{yb}" / "x" / "xe.csv").read_text().splitlines()[1:]:
+            c, sym, sig, t = ln.split(",")
+            drawn.setdefault(f"n{c}", set()).add((sym, int(sig)))
+
+    def fake_load(root, var, years=q3b.YY):
+        if var in ("c5n", "k5n1"):
+            return A.Trades({k: r for k, r in base.items() if r["y"] in years})
+        return A.Trades({k: r for k, r in line_with(base, drawn[var], +1.0).items() if r["y"] in years})
+    monkeypatch.setattr(q3b, "load", fake_load)
+    q3b.read("eng", str(out))
+    md = (out / "q3b.md").read_text(encoding="utf-8")
+    js = json.loads((out / "q3b.json").read_text(encoding="utf-8"))
+    assert "## Eat entry" not in md and "фильтр + вход (whole line" not in md and set(js["verdicts"]) == {"exit"}
+    assert "p90 cell vs null (beside, not the gate)" in md
+    assert "| exit · 2025 → 2026 |" in md
+    sec = md.split("## Months by class")[1].split("## Side lines")[0]
+    for y in ("2025", "2026"):
+        sp = js["reads"][f"exit|{y}"]["split"]
+        for c, nm in q3b.MONTH_CLASS:
+            line = [ln for ln in sec.splitlines() if ln.startswith(f"| exit · {y} | all months | {nm} |")]
+            assert len(line) == 1
+            cols = [x.strip() for x in line[0].split("|")]
+            assert cols[4] == q3b.nc(sp["removed"][c]) and cols[5] == q3b.nc(sp["added"][c])
+    assert sec.count("| stops |") >= 2 and sec.count("| small-minus |") >= 2 and sec.count("| wins |") >= 2
+
+
+def test_entry_pick_line_keeps_the_non_traded_count_for_the_entry_family_only(tmp_path, monkeypatch):
+    base, k1, out, skip = entry_world(monkeypatch, tmp_path, shift=+9.0)
+    q3b.read(str(tmp_path / "eng"), str(out))
+    md = (out / "q3b.md").read_text(encoding="utf-8")
+    assert "| 7 · 2 · 29 % |" in md  # the entry family: fired · non-traded · share
