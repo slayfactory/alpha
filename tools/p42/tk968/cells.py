@@ -133,6 +133,10 @@ def main(d, qd, outd):
     yr_all = np.array([r["yr"] for r in S])
     tsig = np.array([r["t"] for r in S], np.int64)
     yy_, inw, day = yr_all[g_], t_ <= tsig[g_] + POST, t_ // 86_400_000
+    # Fable 968-C (critic BLOCKING, fable-all-adjudication @ 223157b15): fire frames and the θ pool start at the signal (τ ≥ signal); the rate band
+    # is on the share of BASE TRADES fired (not all setups); printed per cell / year: rows t < signal (must be 0), rows t + LAT < base entry
+    aft = t_ >= tsig[g_]
+    ent_t = {j: v["entry"] for j, v in ent.items()}
     causal = {}
     for si, st in enumerate(SETS3):
         p = zs[f"{st}|causal"].astype(float)
@@ -142,7 +146,7 @@ def main(d, qd, outd):
                 nm = f"eat model causal first fire · set {st} · {'owner window' if part == 'W' else 'all'} · setup rate {rr_} %"
                 names.setdefault(c, dict(name=nm, fam="eat-causal"))
                 for yy in ("2025", "2026"):
-                    idx = np.flatnonzero((yy_ == yy) & np.isfinite(p) & (inw if part == "W" else True))
+                    idx = np.flatnonzero((yy_ == yy) & aft & np.isfinite(p) & (inw if part == "W" else True))
                     idx = idx[np.argsort(t_[idx], kind="stable")]
                     gmax = {}
                     first, ths = {}, []
@@ -161,8 +165,13 @@ def main(d, qd, outd):
                     for j, tau in first.items():
                         add(c, j, tau, nm, "eat-causal")
                     n_set = int(len(np.unique(g_[idx])))
-                    sh = len(first) / max(1, n_set)
-                    causal[f"{c}|{yy}"] = dict(r=rr_, fires=len(first), setups=n_set, share=sh, read=bool(rr_ / 200 <= sh <= rr_ / 50),
+                    bt = [j for j in T if S[j]["yr"] == yy and (sym[j], sig[j]) in B]
+                    bt_f = [j for j in bt if j in first]
+                    sh = len(bt_f) / max(1, len(bt))
+                    causal[f"{c}|{yy}"] = dict(r=rr_, fires=len(first), setups=n_set, share_all=len(first) / max(1, n_set),
+                                               base_trades=len(bt), base_fired=len(bt_f), share=sh, read=bool(rr_ / 200 <= sh <= rr_ / 50),
+                                               pre_signal=sum(1 for j, tau in first.items() if tau < sig[j]),
+                                               before_entry=sum(1 for j in bt_f if first[j] + LAT < ent_t[j]),
                                                theta_p10_p50_p90=[float(np.percentile(ths, q)) for q in (10, 50, 90)] if ths else [])
     # per-frame price / SR state for stall and adverse (q2.py formulas)
     Lp = np.array([float(r["L"]) for r in S])
@@ -237,6 +246,11 @@ def main(d, qd, outd):
                    missing_base=[(sym[j], sig[j]) for j in miss], trades=len(T), tinfo=tinfo,
                    q1p=f"{qd}/q1-fires.pkl", causal=causal), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
     print(f"trades {len(T)} (no base trade {len(miss)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)}")
+    for k, v in causal.items():  # 968-C check lines
+        print(f"causal {k}: r {v['r']} % · base fired {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · "
+              f"setups fired {v['fires']} / {v['setups']} · rows t < signal {v['pre_signal']} · t + {LAT} ms < base entry {v['before_entry']} · "
+              f"{'read' if v['read'] else 'NOT read'}")
+        assert v["pre_signal"] == 0, k
     for c in sorted(cnt):
         if c < 100:
             print(f"  {c} {names[c]['name']}: {cnt[c]}")

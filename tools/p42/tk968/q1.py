@@ -54,6 +54,7 @@ def moments(F, T):
 
 
 def single(F, T, M, W):
+    exT = F.exact[T]
     out = [o for o in (F.S[j]["out"] for j in T)]
     out = np.array(out)
     yr = np.array([F.S[j]["yr"] for j in T])
@@ -91,7 +92,8 @@ def single(F, T, M, W):
         a25, a26 = r["A"]["2025"], r["A"]["2026"]
         strength = np.minimum(np.abs(a25 - 0.5), np.abs(a26 - 0.5)) * (np.sign(a25 - 0.5) == np.sign(a26 - 0.5))
         top = [c for c in np.argsort(-np.nan_to_num(strength)) if np.isfinite(strength[c])][:8]
-        W.append(f"\n### {mom} · {cn} — top 8 by the weaker year\n\n| feature | family | AUC 2025 [CI] | AUC 2026 [CI] |\n|---|---|---|---|")
+        W.append(f"\n### {mom} · {cn} — top 8 by the weaker year\n\n| feature | family | AUC 2025 [CI] | AUC 2026 [CI] | 2025 exact / warm | "
+                 f"2026 exact / warm |\n|---|---|---|---|---|---|")
         X = M[mom]
         for c in top:
             cis = []
@@ -100,7 +102,12 @@ def single(F, T, M, W):
                 yy = np.array([dict((n, p) for n, p, _ in CONTR)[cn](o) for o in out[m]])
                 lo, hi = L.Boot(yy, X[m, c], np.arange(m.sum())).ci()
                 cis.append(f"{L.f3(r['A'][y][c])} [{L.f3(lo)}; {L.f3(hi)}]")
-            W.append(f"| {F.names[c]} | {F.fam[F.names[c]]} | {cis[0]} | {cis[1]} |")
+            sp = []
+            for y in ("2025", "2026"):  # Fable 968-B: exact vs warm
+                m = (yr == y) & np.array([dict((n, k) for n, _, k in CONTR)[cn](o) for o in out]) & np.isfinite(X).any(1)
+                yy = np.array([dict((n, p) for n, p, _ in CONTR)[cn](o) for o in out])
+                sp.append(L.xw(yy & m, np.where(m, X[:, c], np.nan), np.arange(len(T)), m, exT))
+            W.append(f"| {F.names[c]} | {F.fam[F.names[c]]} | {cis[0]} | {cis[1]} | {sp[0]} | {sp[1]} |")
     return res
 
 
@@ -170,7 +177,13 @@ def models(F, T, M, W):
     nF = F.X.shape[1]
     res, scores = {}, {}
     W.append("\n## Q1c — trade models, cross-year (train one year → predict the other); AUC with setup-bootstrap 95 % CI; beside: pooled month-blocked CV\n")
-    W.append("| moment | label | set | AUC 2025 [CI] (model on 2026) | AUC 2026 [CI] (model on 2025) | pooled CV AUC [CI] |\n|---|---|---|---|---|---|")
+    W.append("Fable 968-B: every model carries the warm-up age at the signal (minutes since the replay start / last chain break) as a control "
+             "feature; «wu gain %» = its share of the total split gain (mean of the two cross-year fits; high = the model reads the data format). "
+             "AUC split by the window format: exact = snapshot-anchored, warm = replayed from an empty book.\n")
+    W.append("| moment | label | set | AUC 2025 [CI] (model on 2026) | AUC 2026 [CI] (model on 2025) | pooled CV AUC [CI] | wu gain % | "
+             "2025 exact / warm | 2026 exact / warm |\n|---|---|---|---|---|---|---|---|---|")
+    exT = F.exact[T]
+    wuT = F.wu[T].reshape(-1, 1).astype(np.float32)
     for mom in ("sig", "e60"):
         X = xmom(F, T, M, mom)
         have = np.isfinite(X).any(1)
@@ -179,15 +192,18 @@ def models(F, T, M, W):
             for st in sets:
                 c = F.cols(st)
                 cc = c + [nF + i for i in c] if mom == "sig" else c
-                Xs = X[:, cc]
+                Xs = np.hstack([X[:, cc], wuT])
                 p = np.full(len(T), np.nan)
                 th = {}
+                wg = []
                 for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
                     tr = have & (yr == tr_y)
                     te = have & (yr == te_y)
                     if y[tr].sum() < 5:
                         continue
                     b, thq = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
+                    gi = b.feature_importance("gain")
+                    wg.append(100 * gi[-1] / max(gi.sum(), 1e-12))
                     p[te] = b.predict(Xs[te])
                     th[te_y] = thq
                 cell = []
@@ -207,7 +223,8 @@ def models(F, T, M, W):
                     m = have & np.isfinite(pp)
                     lo, hi = L.Boot(y[m], pp[m], np.arange(m.sum())).ci()
                     pooled = f"{L.f3(L.auc(y[m], pp[m]))} [{L.f3(lo)}; {L.f3(hi)}]"
-                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} |")
+                sp = [L.xw(y, p, np.arange(len(T)), have & (yr == yy), exT) for yy in ("2025", "2026")]
+                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {np.mean(wg) if wg else np.nan:.1f} | {sp[0]} | {sp[1]} |")
                 res[(mom, lab, st)] = dict(p=p, th=th)
                 if mom == "sig" and st in ("N", "A"):
                     scores[(lab, st)] = dict(p=p, th=th)
@@ -231,6 +248,7 @@ def stop_coming(F, T, W):
     R, A = np.concatenate(R), np.concatenate(A)
     fo = out[A]
     fy = yr[A]
+    exF = F.exact[np.array(T)[A]]
     inW = F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     if os.environ.get("TK968_Q1D_ONLY"):  # critic Q1/Q2 FIX 5 beside run: main sets only
@@ -249,7 +267,8 @@ def stop_coming(F, T, W):
         W.append(f"\n## Q1d — {lab} coming, per frame after the entry (cross-year; AUC frames, setup-bootstrap CI; first fire per trade at θ_q)\n")
         if lab == "small":
             W.append("Label small minus vs win; trained and AUC-read on the frames of non-stop trades; fires counted on every trade.\n")
-        W.append("| range | set | AUC 2025 [CI] | AUC 2026 [CI] | q 5 %: 2025 stops / small / wins with a fire | 2026 |\n|---|---|---|---|---|---|")
+        W.append("| range | set | AUC 2025 [CI] | AUC 2026 [CI] | q 5 %: 2025 stops / small / wins with a fire | 2026 | 2025 exact / warm | "
+                 "2026 exact / warm |\n|---|---|---|---|---|---|---|---|")
         gaps = []  # PS amendment 2 item 13: training-year (in-sample) vs test-year AUC per set
         for rng_ in ("W", "WW"):
             sel = inW if rng_ == "W" else np.ones(len(R), bool)
@@ -287,7 +306,8 @@ def stop_coming(F, T, W):
                         fires[(lab, rng_, st, q, yy)] = first
                     cnt = collections.Counter(out[a_] for a_ in fires[(lab, rng_, st, 5, yy)])
                     fc.append(f"{cnt['stop']}/{tot[yy]['stop']} · {cnt['loss']}/{tot[yy]['loss']} · {cnt['win']}/{tot[yy]['win']}")
-                W.append(f"| {rng_} | {st} | {cells[0]} | {cells[1]} | {fc[0]} | {fc[1]} |")
+                sp = [L.xw(y, p, A, sel & trn_pop & (fy == yy), exF) for yy in ("2025", "2026")]
+                W.append(f"| {rng_} | {st} | {cells[0]} | {cells[1]} | {fc[0]} | {fc[1]} | {sp[0]} | {sp[1]} |")
         W.append(f"\nQ1d {lab}: training-year vs test-year AUC per set (min leaf = max(15, 1 % of positive rows), PS amendment 2 item 13):\n")
         W.append("| range | set | train → test | AUC train (in-sample) | AUC test | gap |\n|---|---|---|---|---|---|")
         for rng_, st, tr_y, te_y, a_tr, a_te in gaps:

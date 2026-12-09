@@ -36,6 +36,7 @@ WARM = 20  # amendment 5 item 4: the first 20 base trades of a test year are nev
 FAM_I = {f: i for i, f in enumerate(FAM)}
 ENTRY = ("entry", "lot2")  # amendment 4 item 2: strata month × base state
 INFO = os.environ.get("TK968_INFO", "/data/tk968/full/info.jsonl")
+EXACT = {}  # Fable 968-B: filled by read()
 
 
 def load(root, var, years=YY):
@@ -59,6 +60,21 @@ def nontraded(base):
         if st and k not in base:
             out[k] = dict(day=d["day"], state=st)
     return out
+
+
+def exact_of():
+    """Fable 968-B: (sym, t) -> snapshot-anchored window (annot.py field `exact`)."""
+    out = {}
+    for ln in open(INFO):
+        d = json.loads(ln)
+        if d.get("t") is not None and "exact" in d:
+            out[(d.get("sym"), int(d["t"]))] = bool(d["exact"])
+    return out
+
+
+def net_stops(sp):
+    """critic R1: stops removed − stops added over the affected setups."""
+    return sp["removed"]["stop"][0] - sp["added"]["stop"][0]
 
 
 def setup(eng):
@@ -319,6 +335,8 @@ def nc(p):
 
 def read(eng, outr):
     cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P = picks(eng)
+    global EXACT
+    EXACT = exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
     rng = np.random.default_rng(9683)
     span = {y: (A.ms(SPAN[y][0]), A.ms(SPAN[y][1])) for y in YY}
@@ -337,26 +355,41 @@ def read(eng, outr):
                 if r["y"] == yb and k not in wm:
                     pool[r["mo"]].append(k)
             nd, short_draws = [], 0
+            nds = []
             for _ in range(A.NULL_DRAWS):
                 got, sh = A.stratified_draw(rng, pool, dict(cnt))
                 short_draws += bool(sh)
                 nb = boosted(base, set(got))
-                nd.append(A.delta(base, nb, A.affected(base, nb, yb)))
+                ks_ = A.affected(base, nb, yb)
+                nd.append(A.delta(base, nb, ks_))
+                nds.append(net_stops(A.split(base, nb, ks_)))
         else:
             m = pk["meta"][f"{f}|{ya}"]
             short_draws = m["short_draws"]
             nr = f"{outr}/n{yb[2:]}"
             for nm, ref in (("c5n", base), ("k5n1", k1)):
                 assert dict(load(nr, nm, (yb,))) == {k: r for k, r in ref.items() if r["y"] == yb}, f"null batch {nm} differs"
-            nd = []
+            nd, nds = [], []
             for c in range(m["cells"][0], m["cells"][1] + 1):
                 x = load(nr, f"n{c}", (yb,))
-                nd.append(A.delta(fb, x, A.affected(fb, x, yb)))
+                ks_ = A.affected(fb, x, yb)
+                nd.append(A.delta(fb, x, ks_))
+                nds.append(net_stops(A.split(fb, x, ks_)))
         rr = A.year_read(fb, D[top], yb, *span[yb], nd, rng, short=short_draws)
         if f != "boost":
             rm = rows[V[top]["cell"]]
             rr["gap"] = count_gap(f, fb, D[top], rm, acting(f, fb, rm, yb), yb, lots(eng, "c5n", (yb,)) if f == "cut" else {},
                                   lots(eng, top, (yb,)) if f == "lot2" else {})
+        # critic R1 (fable-all-adjudication): stops removed − added vs the same null draws; stops-cut % ÷ trades-cut %
+        sp_ = rr["split"]
+        ns = net_stops(sp_)
+        nb_st = sum(1 for r_ in fb.values() if r_["y"] == yb and r_["cl"] == "stop")
+        nb_tr = sum(1 for r_ in fb.values() if r_["y"] == yb)
+        ntr = sum(v[0] for v in sp_["removed"].values()) - sum(v[0] for v in sp_["added"].values())
+        rr["r1"] = dict(net=ns, p50=float(np.percentile(nds, 50)) if nds else float("nan"), p95=float(np.percentile(nds, 95)) if nds else float("nan"),
+                        ratio=(ns / max(nb_st, 1)) / (ntr / nb_tr) if ntr and nb_tr else float("nan"), base_stops=nb_st)
+        # Fable 968-B: affected Δ split by the window format
+        rr["xw"] = A.by_group(fb, D[top], A.affected(fb, D[top], yb), lambda k, b_, a_: "exact" if EXACT.get(k) else "warm")
         a, fl = A.check_identity(fb, D[top], yb)
         ident.append((top, yb, a, fl))
         rr["side_sr"] = {v: A.delta(fb, load(eng, v), A.affected(fb, load(eng, v), yb)) for v in fam_sr.get(f, [])} if f != "boost" else {}
@@ -376,8 +409,10 @@ def read(eng, outr):
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
     if NOT_CHECKED:
         W.append("Not in this read — «не проверено»: " + "; ".join(NOT_CHECKED.values()) + ".\n")
-    W.append("Causal eat cells (amendment 7; cell|year: rate r · fires / setups = share · read · θ p10 / p50 / p90): " + " · ".join(
-        f"{k} r {v['r']} % · {v['fires']} / {v['setups']} = {100 * v['share']:.1f} % · {'read' if v['read'] else 'NOT read'} · "
+    W.append("Causal eat cells (amendment 7 + Fable 968-C; cell|year: rate r · base trades fired / base trades = share (band [r / 2, 2 r]) · setups "
+             "fired / setups · rows t < signal · rows t + 4 ms < base entry · read · θ p10 / p50 / p90): " + " · ".join(
+        f"{k} r {v['r']} % · {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · {v['fires']} / {v['setups']} · "
+        f"pre-signal {v['pre_signal']} · before entry {v['before_entry']} · {'read' if v['read'] else 'NOT read'} · "
         f"{', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
     W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
@@ -389,6 +424,9 @@ def read(eng, outr):
                      f"{'; '.join(f'{a} {b}' for a, b in g['explained'].items()) or '—'} | {g['unexplained']} · {100 * g['share']:.0f} % |")
     W.append("")
     W.append("## Verdicts\n")
+    W.append("Wording (critic on Fable fable-all, 09.12): until the warm-vs-snapshot replay (968-A) every «at the signal» verdict (skip, boost) reads "
+             "«не ясно: данные»; until the power line (R2) every «не работает» of skip / exit / cut reads «не работает по деньгам; стопы — не проверено». "
+             "Raw В-267 verdict in brackets.\n")
     W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
              "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
     VER = {}
@@ -397,6 +435,11 @@ def read(eng, outr):
         v = A.verdict(r25, r26)
         if any(R[(f, y)]["read"].get("gap", {}).get("stop") for y in YY):
             v = "остановлено: acting ≠ affected > 10 %"
+        raw = v
+        if f in ("skip", "boost"):
+            v = f"не ясно: данные [{raw}]"
+        elif f in ("exit", "cut") and raw == "не работает":
+            v = f"не работает по деньгам; стопы — не проверено [{raw}]"
         VER[f] = v
         for y in YY:
             x = R[(f, y)]
@@ -406,6 +449,13 @@ def read(eng, outr):
                      f"{f0(r['p50'])} / {f0(r['p95'])} | {nc(s['removed']['stop'])} / {nc(s['added']['stop'])} | {nc(s['removed']['small'])} / {nc(s['added']['small'])} | "
                      f"{nc(s['removed']['win'])} / {nc(s['added']['win'])} | {sum(1 for m in r['months'].values() if m[0] >= 3 and m[1] >= 0)} of {r['n_months']} | "
                      f"{f0(r['drop_month'])} / {f0(r['drop_coin'])} | {r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
+    W.append("\n## Stops (critic R1) and window format (Fable 968-B) of the picked cells\n")
+    W.append("| family · test year | stops removed − added n | null p50 / p95 | stops-cut % ÷ trades-cut % | base stops | affected n · Δ $ exact | "
+             "affected n · Δ $ warm |\n|---|---|---|---|---|---|---|")
+    for (f, y), x in R.items():
+        r1, xw = x["read"]["r1"], x["read"]["xw"]
+        W.append(f"| {f} · {y} | {r1['net']} | {r1['p50']:.0f} / {r1['p95']:.0f} | {f2(r1['ratio'])} | {r1['base_stops']} | "
+                 + " | ".join(f"{xw[g][0]} · {f0(xw[g][1])}" if g in xw else "0" for g in ("exact", "warm")) + " |")
     W.append("\n## Months (affected n · Δ $ of the picked cells)\n")
     mos = sorted({m for x in R.values() for m in x["read"]["months"]})
     W.append("| family · test year | " + " | ".join(mos) + " |\n|---|" + "---|" * len(mos))

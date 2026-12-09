@@ -43,6 +43,8 @@ EOF
   mark merge
 fi
 mkdir -p $F2/q
+# Fable 968-B (critic fable-all-adjudication): window format (exact) + warm-up age at the signal into info.jsonl
+step annot || { $PY annot.py /data/tk955/win/meta.jsonl $F2/info.jsonl > $F2/annot.log 2>&1 || fail annot; mark annot; }
 step q1 || { $PY q1.py $F2 $F2/q > $F2/q1.log 2>&1 || fail q1; mark q1; }
 step q2 || { $PY q2.py $F2 $F2/q > $F2/q2.log 2>&1 || fail q2; mark q2; }
 step q2b || { $PY q2b.py $F2 $F2/q > $F2/q2b.log 2>&1 || fail q2b; mark q2b; }
@@ -54,7 +56,7 @@ LAST=$(tail -1 /data/tk968/b267b/n25/x/cells.txt | cut -d' ' -f1)
 step n25 || { TK968_ROOT=/data/tk968/b267b/n25 TK968_SET=25 TK968_LAST=$LAST bash $C/run.sh || fail n25; mark n25; }
 step n26 || { TK968_ROOT=/data/tk968/b267b/n26 TK968_SET=26 TK968_LAST=$LAST bash $C/run.sh || fail n26; mark n26; }
 step q1d || { TK968_Q1D_ONLY=rows TK968_CHILD_ROWS=1 $PY q1.py $F2 $F2/q > $F2/q1d-rows.log 2>&1 || fail q1d; mark q1d; }
-say "waiting for the critic's check of amendment 7 (touch $F2/.critic-ok)"
+say "waiting for the critic's check of amendment 7 + Fable 968-B/C (touch $F2/.critic-ok)"
 while [ ! -e $F2/.critic-ok ]; do sleep 60; done
 step read || { TK968_INFO=$F2/info.jsonl $PY q3b.py read /data/tk968/eng2 /data/tk968/b267b > $F2/read.log 2>&1 || fail read; mark read; }
 say CHAIN-DONE

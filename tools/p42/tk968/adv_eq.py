@@ -56,7 +56,8 @@ def main(d, qd, out):
     W = ["# TK-968 — stop-coming fires vs the adverse-move score at the same fired-trade count (amendment 5 item 7, descriptive)\n",
          "Totals (stops / small / wins): " + " · ".join(f"{y} {tot[y]['stop']} / {tot[y]['loss']} / {tot[y]['win']}" for y in ("2025", "2026")) + "\n",
          "| range | set · q | year | stop-coming: fired · stops · small · wins | lead to the exit of fired stops, median s | adverse at the same count: θ bps · "
-         "fired · stops · small · wins | lead, median s |\n|---|---|---|---|---|---|---|"]
+         "fired · stops · small · wins | lead, median s | 968-B stop-coming fired · stops: exact / warm |\n|---|---|---|---|---|---|---|---|"]
+    exT = F.exact[T]
     for rg in ("W", "WW"):
         for st in ("N", "A", "T"):
             for q in (2, 5, 10):
@@ -83,7 +84,9 @@ def main(d, qd, out):
                             la.append((F.S[T[a]]["exit"] - tau[hit[0]]) / 1000)
                     W.append(f"| {rg} | {st} · {q} % | {y} | {k} · {c['stop']} of {tot[y]['stop']} · {c['loss']} · {c['win']} | "
                              f"{np.median(ls):.0f} | {th:.1f} · {len(sel)} · {ca['stop']} of {tot[y]['stop']} · {ca['loss']} · {ca['win']} | "
-                             f"{np.median(la) if la else float('nan'):.0f} |")
+                             f"{np.median(la) if la else float('nan'):.0f} | " + " / ".join(
+                                 f"{nm} {sum(1 for a in f if exT[a] == e)} · {sum(1 for a in f if exT[a] == e and out_[a] == 'stop')} of "
+                                 f"{int(((yr == y) & (exT == e) & (out_ == 'stop')).sum())}" for nm, e in (("exact", True), ("warm", False))) + " |")
     open(out, "w").write("\n".join(W) + "\n")
     print("\n".join(W))
 

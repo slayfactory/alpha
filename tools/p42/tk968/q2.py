@@ -98,7 +98,10 @@ def main(d, outd):
     W.append("SR picked on the training year (W frames, precision of the first fire): " +
              " · ".join((f"train {k}: k {v[0][0]}, s {v[0][1]} ({100 * v[1]:.1f} %, {v[2]} fires)" if v else f"train {k}: SR n/a (no cell with ≥ 5 fires)")
                         for k, v in pick.items()) + "\n")
-    W.append("| set | part | AUC 2025 [CI] | AUC 2026 [CI] | precision 2025 [CI] · fires · SR | precision 2026 [CI] · fires · SR |\n|---|---|---|---|---|---|")
+    W.append("Fable 968-B: AUC split by the window format (exact = snapshot-anchored, warm = replayed from an empty book; 500 draws).\n")
+    W.append("| set | part | AUC 2025 [CI] | AUC 2026 [CI] | precision 2025 [CI] · fires · SR | precision 2026 [CI] · fires · SR | 2025 exact / warm | "
+             "2026 exact / warm |\n|---|---|---|---|---|---|---|---|")
+    exv = F.exact[gv]
     fires_out = {}
     diag = {}
     gaps = []  # PS amendment 2 item 13: training-year (in-sample) vs test-year AUC per set
@@ -155,7 +158,8 @@ def main(d, outd):
                 pr, n = precision(ff, teat)
                 plo, phi = boot_prec(ff, teat)
                 cells.append(f"{100 * pr:.1f} % [{100 * plo:.1f}; {100 * phi:.1f}] · {n}")
-            W.append(f"| {st} | {part} | {cells[0]} | {cells[2]} | {cells[1]} | {cells[3]} |")
+            sp = [L.xw(yv, p, gv, pm & (fyv == yy), exv) for yy in ("2025", "2026")]
+            W.append(f"| {st} | {part} | {cells[0]} | {cells[2]} | {cells[1]} | {cells[3]} | {sp[0]} | {sp[1]} |")
         # engine fires: trades only, after the signal, q 2 % (θ of the training hold-out) for T / N / A
         if st in ("T", "N", "A"):
             for yy in ("2025", "2026"):

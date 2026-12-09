@@ -68,6 +68,9 @@ class Frames:
             m = keep[self.s]
             self.X, self.tau, self.bad, self.s = self.X[m], self.tau[m], self.bad[m], new[self.s[m]].astype(np.int32)
             self.S = [r for r, k in zip(self.S, keep) if k]
+        # Fable 968-B: TK-955 window format per setup (annot.py): exact = snapshot-anchored, wu = warm-up age at the signal, minutes
+        self.exact = np.array([bool(r.get("exact")) for r in self.S])
+        self.wu = np.array([float(r["wu_min"]) if r.get("wu_min") is not None else np.nan for r in self.S])
         self.ix = {n: i for i, n in enumerate(self.names)}
         self.start = np.searchsorted(self.s, np.arange(len(self.S) + 1))
         for r in self.S:
@@ -220,6 +223,24 @@ def fit(X, y, order, qs=(2, 5, 10), child_of=None):
     th.update({-q: float(np.quantile(ph, q / 100)) for q in qs})  # bottom q (the boost side, PS amendment 2)
     b = lgb.train(prm, lgb.Dataset(X, y.astype(float)), num_boost_round=TREES)
     return b, th
+
+
+def xw(y, p, grp, m, ex, boot=True):
+    """Fable 968-B: the same AUC on the snapshot-anchored (exact) and the warm part of the mask m -> «exact a [CI] · n / warm a [CI] · n»."""
+    y, p, grp = np.asarray(y, bool), np.asarray(p, float), np.asarray(grp)
+    out = []
+    for nm, mm in (("exact", m & ex), ("warm", m & ~ex)):
+        mm = mm & np.isfinite(p)
+        n, k = int(mm.sum()), int(y[mm].sum())
+        if k < 3 or n - k < 3:
+            out.append(f"{nm} — · {n}")
+            continue
+        a = f3(auc(y[mm], p[mm]))
+        if boot:
+            lo, hi = Boot(y[mm], p[mm], grp[mm], draws=500).ci()
+            a += f" [{f3(lo)}; {f3(hi)}]"
+        out.append(f"{nm} {a} · {n}")
+    return " / ".join(out)
 
 
 def f2(x):

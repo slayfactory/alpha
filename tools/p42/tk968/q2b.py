@@ -141,7 +141,8 @@ def main(d, outd):
         W.append("N = SR's first-fire count in the test year (its picked cell); M = the park's count at the training θ (as q2.md). "
                  "«park @ N» = the park's first fires at the N-th largest per-setup max score; «SR @ M» = SR's own score (sells at L ÷ P within k "
                  "ticks) at the M-th largest; RW = −(wall at L ÷ P).\n")
-        W.append("| set | year | AUC | park @ N | SR @ N (its cell) | RW @ N | park @ M (θ) | SR @ M | RW @ M |\n|---|---|---|---|---|---|---|---|---|")
+        W.append("| set | year | AUC | park @ N | SR @ N (its cell) | RW @ N | park @ M (θ) | SR @ M | RW @ M | AUC exact / warm (968-B) |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|")
         for st in sets:
             p = scores[(st, "pos")].astype(float)
             for yy in ("2025", "2026"):
@@ -159,7 +160,7 @@ def main(d, outd):
                 cells = [L.f3(L.auc(yv[m], p[m])), prec_cell(at_count(p, m, gv, tv, N), teat), prec_cell(ff_sr, teat),
                          prec_cell(at_count(-zl, m, gv, tv, N), teat), prec_cell(ff_pm, teat),
                          prec_cell(at_count(np.where(sr_score[key[0]] > 0, sr_score[key[0]], np.nan), m, gv, tv, M), teat),
-                         prec_cell(at_count(-zl, m, gv, tv, M), teat)]
+                         prec_cell(at_count(-zl, m, gv, tv, M), teat), L.xw(yv, p, gv, m, F.exact[gv], boot=False)]
                 W.append(f"| {st} | {yy} | " + " | ".join(cells) + " |")
         W.append(f"\nRemaining-wall rule RW(r) native ({part}): AUC of −ZL_P and precision of the first fire at ZL_P ≤ r\n")
         W.append("| year | AUC −ZL_P | r 0,2 | r 0,3 | r 0,5 | SR (its cell) AUC |\n|---|---|---|---|---|---|")
