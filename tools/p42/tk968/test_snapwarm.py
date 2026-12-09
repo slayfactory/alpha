@@ -81,6 +81,10 @@ def test_blows_up_and_fired_shares():
     assert (c, n) == ([1, 2, 3], 4) and sh == [0.25, 0.5, 0.75]
 
 
+def test_reading_note_5b_is_a_fixed_line():
+    assert "same reading» means the H1–H3 AUC reading only" in S.NOTE_5B and "не ясно: данные" in S.NOTE_5B and "\n" not in S.NOTE_5B
+
+
 def test_flip_stats():
     fs = np.array([1, 1, 0, 0, np.nan, 1.0])
     fw = np.array([1, 0, 1, 0, 1, np.nan])

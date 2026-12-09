@@ -59,6 +59,8 @@ def cmp_stats(xs, xw, tol=TOL):
                 rho=rank_corr(a, b) if len(a) >= 10 else np.nan)
 
 
+NOTE_5B = ("Reading note (critic of PS-1295): in rule 5(b) «same reading» means the H1–H3 AUC reading only. The chain's money verdicts on a set that holds a "
+           "format-dependent family read «не ясно: данные», unless section H shows the same reading without that family.")
 RHO_MIN = 0.8
 RATIO_BAND = (0.8, 1.25)
 SHARE_FMT = 0.5
@@ -426,13 +428,15 @@ def tables(P, W):
         W.append(f"| {f} | " + " | ".join(cells) + " |")
     # --- E. every family, every feature (tsv) + summary; the classes of rule 5(b) (amendment 10b)
     W.append("\n## E. All park / TK-950 features by family (amendment 10b): per moment — median over the family's features of the share |Δ| > 20 % · features with share > 50 % · "
-             "median Spearman ρ · features with ρ < 0,8 · median of the features' median ratios warm ÷ stored; last column = the class at the signal "
+             "median Spearman ρ · features with ρ < 0,8 · median of the features' median ratios warm ÷ stored · the family's minimum ρ and its feature; last column = the class at the signal "
              "(rank lost: median ρ < 0,8; scale shift: ρ ≥ 0,8 and median ratio outside 0,8…1,25; share > 50 %: median share above 50 %; else stable). "
              "Per feature: `features-cmp.tsv`\n")
     W.append("| family | features | " + " | ".join(m[0] for m in MOMENTS) + " | class at the signal |\n|---|---|" + "---|" * len(MOMENTS) + "---|")
     rows = []
     fam = collections.defaultdict(lambda: collections.defaultdict(list))
+    fnames = collections.defaultdict(list)  # the family's features in the order of the lists above (the minimum ρ names its feature)
     for f in Fs.names[:-NSH]:
+        fnames[Fs.fam[f]].append(f)
         rec = [f, Fs.fam[f]]
         for nm, _ in MOMENTS:
             Xs, Xw = G[nm][0], G[nm][1]
@@ -450,7 +454,9 @@ def tables(P, W):
                 cells.append("—")
                 continue
             med = lambda v: float(np.nanmedian(v)) if np.isfinite(v).any() else np.nan  # noqa: E731
-            cells.append(f"{pct(med(d['d20']))} · {int((d['d20'] > SHARE_FMT).sum())} · {L.f3(med(d['rho']))} · {int((d['rho'] < RHO_MIN).sum())} · {L.f3(med(d['ratio']))}")
+            lo = int(np.nanargmin(d["rho"])) if np.isfinite(d["rho"]).any() else None
+            mn = f"min ρ {L.f3(d['rho'][lo])} ({fnames[fa][lo]})" if lo is not None else "min ρ —"
+            cells.append(f"{pct(med(d['d20']))} · {int((d['d20'] > SHARE_FMT).sum())} · {L.f3(med(d['rho']))} · {int((d['rho'] < RHO_MIN).sum())} · {L.f3(med(d['ratio']))} · {mn}")
         d = {k: fam[(fa, "signal")][k] for k in ("rho", "ratio", "d20")}
         cls = family_class(d["rho"], d["ratio"], d["d20"])[0]
         P.fam_class[fa] = cls
@@ -719,7 +725,7 @@ def compare(sdir, wdir, wmeta, outp, models=True):
     L.PARAMS["num_threads"] = 2
     P = Pair(sdir, wdir, wmeta)
     W = ["# TK-968 968-A — warm vs snapshot-anchored replay of the 366 exact 2026 windows (amendment 10) — raw tables, no reading\n",
-         dropped_header(P)]
+         dropped_header(P), NOTE_5B + "\n"]
     tables(P, W)
     context(P, W)
     if models:
