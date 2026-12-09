@@ -30,7 +30,9 @@ YY = ("2025", "2026")
 C5N = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 fa=h3n fo=hi fv=0.5 fu=1"
 K1 = C5N.replace("e2=0.05", "e2=0")
 LAT = 4
-FAM = {"skip": "xk", "exit": "xx", "cut": "x2c", "entry": "xe", "lot2": "x2", "boost": "boost"}
+FAM = {"skip": "xk", "exit": "xx", "cut": "x2c", "boost": "boost"}  # amendment 5 item 4: eat entry / lot 2 = «не проверено» until the causal-rate run
+NOT_CHECKED = {"entry": "whole stake at the eat fire", "lot2": "lot 2 at the eat fire"}
+WARM = 20  # amendment 5 item 4: the first 20 base trades of a test year are never boosted (no score history yet)
 FAM_I = {f: i for i, f in enumerate(FAM)}
 ENTRY = ("entry", "lot2")  # amendment 4 item 2: strata month × base state
 INFO = "/data/tk968/full/info.jsonl"
@@ -75,7 +77,14 @@ def setup(eng):
     return cj, V, rows, feat, fam_model, fam_sr
 
 
+def warm(base, y):
+    """the first WARM base trades of year y in signal order (never boosted; out of the boost null's pool)."""
+    return set(sorted((k for k, r in base.items() if r["y"] == y), key=lambda k: (k[1], k[0]))[:WARM])
+
+
 def boost_cells(eng, base, cj):
+    """amendment 5 item 4: causal outcome-blind rate — base trade i of year y is boosted iff its score (the model fit on the other year) ≤ the
+    q-quantile of the scores of the base trades with an earlier signal in year y; the first WARM trades of the year are never boosted."""
     import pickle
     q1 = pickle.load(open(cj["q1p"], "rb")) if "q1p" in cj else pickle.load(open("/data/tk968/full/q/q1-fires.pkl", "rb"))
     keys = [tuple(k) for k in q1["keys"]]
@@ -83,10 +92,18 @@ def boost_cells(eng, base, cj):
     for li, lab in enumerate(("stop", "loss")):
         for si, st in enumerate(("N", "A")):
             r = q1["skip"][(lab, st)]
+            sc = {keys[a]: float(r["p"][a]) for a in range(len(keys)) if keys[a] in base and np.isfinite(r["p"][a])}
             for qi, q in enumerate((5, 10, 20)):
-                ks = {keys[a] for a in range(len(keys)) if keys[a] in base and base[keys[a]]["y"] in r["th"] and np.isfinite(r["p"][a])
-                      and r["p"][a] <= r["th"][base[keys[a]]["y"]][-q]}
-                out[f"boost{1 + li * 6 + si * 3 + qi}"] = (f"boost ×1,5 · bottom {q} % of P({lab}) at the signal · set {st}", ks)
+                ks = set()
+                for y in YY:
+                    seq = sorted((k for k in base if base[k]["y"] == y), key=lambda k: (k[1], k[0]))
+                    past = []
+                    for i, k in enumerate(seq):
+                        if k in sc:
+                            if i >= WARM and past and sc[k] <= np.percentile(past, q):
+                                ks.add(k)
+                            past.append(sc[k])
+                out[f"boost{1 + li * 6 + si * 3 + qi}"] = (f"boost ×1,5 · score ≤ causal {q} % quantile of the year's past P({lab}) · set {st}", ks)
     return out
 
 
@@ -156,7 +173,7 @@ def make_rows(eng, outr):
             ntf = nt if f in ENTRY else None
             act = acting(f, fb, rm, yb, ntf)
             cnt = collections.Counter(stratum(f, k, fb, nt) for k in act)
-            dl = np.array([t - k[1] for k, t in rm.items()], np.int64)
+            dl = np.array([t - k[1] for k, t in act.items() if k in fb], np.int64)  # amendment 5 item 2: the acting rows of the test year
             pool = collections.defaultdict(list)
             for k, r in fb.items():
                 if r["y"] == yb and (f != "skip" or k in feat):
@@ -182,7 +199,7 @@ def make_rows(eng, outr):
                 for k, t in got.items():
                     out.append((c0 + i, k[0], k[1], t))
                 key = FAM[f]
-                var.append(f"n{c0 + i} {K1 if key == 'xe' else C5N} {key}={c0 + i}{' x2m=1' if key == 'x2' else ''}")
+                var.append(f"n{c0 + i} {K1 if key == 'xe' else C5N} {key}={c0 + i}{' x2m=2' if key == 'x2' else ''}")
             meta[f"{f}|{ya}"] = dict(top=top, test=yb, acting=len(act), per_stratum={str(s_): n for s_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
                                     short=len(shorts), short_draws=short_draws,
                                     delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
@@ -276,8 +293,9 @@ def read(eng, outr):
             act = [k for k in ks0 if base[k]["y"] == yb]
             cnt = collections.Counter(base[k]["mo"] for k in act)
             pool = collections.defaultdict(list)
+            wm = warm(base, yb)
             for k, r in base.items():
-                if r["y"] == yb:
+                if r["y"] == yb and k not in wm:
                     pool[r["mo"]].append(k)
             nd, short_draws = [], 0
             for _ in range(A.NULL_DRAWS):
@@ -317,6 +335,7 @@ def read(eng, outr):
             s_ = x["read"]["side_k1"]
             W.append(f"Side line, K1 (lot 1 only) vs c5n, {y}: Δ {f0(s_['delta'])} $ · stops {f0(s_['by_cls']['stop'])} · small {f0(s_['by_cls']['small'])} · "
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
+    W.append("Not in this read — «не проверено» until the causal-rate engine run (amendment 5 item 4): " + "; ".join(NOT_CHECKED.values()) + ".\n")
     W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
              "unexplained · share |\n|---|---|---|---|---|---|---|")
@@ -327,7 +346,7 @@ def read(eng, outr):
                      f"{'; '.join(f'{a} {b}' for a, b in g['explained'].items()) or '—'} | {g['unexplained']} · {100 * g['share']:.0f} % |")
     W.append("")
     W.append("## Verdicts\n")
-    W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
+    W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
              "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
     VER = {}
     for f in FAM:
@@ -340,7 +359,7 @@ def read(eng, outr):
             x = R[(f, y)]
             r = x["read"]
             s = r["split"]
-            W.append(f"| {f} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}: {x['rank']} → {y} | {r['n']} | {f0(r['delta'])} [{f0(r['ci'][0])}; {f0(r['ci'][1])}] | "
+            W.append(f"| {f} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}: {x['rank']} → {y} | {r['n']} | {f0(r['delta'])} [{f0(r['ci'][0])}; {f0(r['ci'][1])}] · {'yes' if r['delta'] > 0 else 'NO'} | "
                      f"{f0(r['p50'])} / {f0(r['p95'])} | {nc(s['removed']['stop'])} / {nc(s['added']['stop'])} | {nc(s['removed']['small'])} / {nc(s['added']['small'])} | "
                      f"{nc(s['removed']['win'])} / {nc(s['added']['win'])} | {sum(1 for m in r['months'].values() if m[0] >= 3 and m[1] >= 0)} of {r['n_months']} | "
                      f"{f0(r['drop_month'])} / {f0(r['drop_coin'])} | {r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
