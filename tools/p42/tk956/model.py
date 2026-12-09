@@ -186,7 +186,7 @@ def dnum(s):
     return int(np.datetime64(s, "D").astype(np.int64))
 
 
-def month_fit(out, X, lab, wt, day, cols, cols950, mo, threads):
+def month_fit(out, X, lab, wt, day, cols, cols950, mo, threads, labels=LABELS):
     """one test month of the walk-forward (all labels): rows (one per label) and the w2 scores kept for the per-year bootstrap, or None."""
     a = dnum(mo + "-01")
     b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
@@ -197,6 +197,8 @@ def month_fit(out, X, lab, wt, day, cols, cols950, mo, threads):
     last = (day >= dnum((np.datetime64(mo, "M") - 1).astype("datetime64[D]").astype(str)) - EMBARGO_D) & tr_d
     rows, keep = [], None
     for li, ln in enumerate(LABELS):
+        if ln not in labels:  # speed (owner 09.12): w2 only; the same code path for the labels that are fitted
+            continue
         y = lab[:, li]
         trm, tem = tr_d & (y >= 0), te_d & (y >= 0)
         if (y[trm] == 1).sum() < 50 or (y[tem] == 1).sum() < 1:
@@ -288,6 +290,46 @@ def fitm(out, threads=2):
         print(f"month {mo} done in {time.time() - t:.0f} s", flush=True)
 
 
+def fit1(out, mo, threads=2, labels="w2"):
+    """speed (owner 09.12 «кратного ускорения»): one test month, the given labels only, same code / params / seeds / threads as fit / fitm
+    → <out>/months/<mo>.json + .npz (the backward format, read by merge)."""
+    X, lab, wt, day, cols, cols950 = load_pool(out)
+    os.makedirs(f"{out}/months", exist_ok=True)
+    t = time.time()
+    r, k = month_fit(out, X, lab, wt, day, cols, cols950, mo, threads, labels=tuple(labels.split(",")))
+    if k is not None:
+        np.savez(f"{out}/months/{mo}.npz", s=k[0], sr=k[1], y=k[2], w=k[3], d=k[4])
+    json.dump(r, open(f"{out}/months/{mo}.json", "w"), default=float)
+    print(f"month {mo} ({labels}) done in {time.time() - t:.0f} s", flush=True)
+
+
+def rec(out, mo, log):
+    """speed (owner 09.12): a month whose w2 row is logged (<log>) and model-w2-<mo>.txt saved, but whose remaining labels were stopped →
+    <out>/months/<mo>.json (the logged rows of that month) + .npz (w2 scores recomputed from the model file and the logged rule k, AUC and
+    AUC rule checked against the logged values to 1e-12, as merge does for the forward months)."""
+    import lightgbm as lgb
+    X, lab, wt, day, cols, cols950 = load_pool(out)
+    logged = {}
+    for ln in open(log):
+        if ln.startswith('{"month"'):
+            r = json.loads(ln)
+            if r["month"] == mo:
+                logged[r["label"]] = r
+    w2 = logged["w2"]
+    a = dnum(mo + "-01")
+    b = dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str))
+    y = lab[:, 0]
+    tem = (day >= a) & (day < b) & (y >= 0)
+    s = lgb.Booster(model_file=f"{out}/model-w2-{mo}.txt").predict(X[tem][:, cols])
+    sr = rule_score(X[tem], w2["rule_k"])
+    for nm, v in (("auc", wauc(s, y[tem], wt[tem])), ("auc_rule", wauc(sr, y[tem], wt[tem]))):
+        if abs(v - w2[nm]) > 1e-12:
+            sys.exit(f"rec: {mo} {nm} recomputed {v!r} != logged {w2[nm]!r}")
+    np.savez(f"{out}/months/{mo}.npz", s=s, sr=sr, y=y[tem], w=wt[tem], d=day[tem])
+    json.dump([logged[ln] for ln in LABELS if ln in logged], open(f"{out}/months/{mo}.json", "w"), default=float)
+    print(f"rec {mo}: labels {[ln for ln in LABELS if ln in logged]}, AUC == logged", flush=True)
+
+
 def merge(out, log):
     """fit.json from the forward rows (JSON lines of <log>) + the backward months (<out>/months); the forward w2 scores are recomputed from the
     saved model files (predict) and the logged rule k, checked against the logged AUCs; the bootstrap as in fit (rng 956, year order)."""
@@ -330,7 +372,10 @@ def merge(out, log):
     res = dict(params=PARAMS, ntrees=NTREES, neg=NEG, selection=dict(keep=FAMS, note="amendment 09.12: no selection, all families"))
     res["months"] = rows
     res["years"] = years(rows, keep_scores, np.random.default_rng(956))
-    res["merge"] = dict(source=src, note="forward fit + backward fitm (coordinator 09.12, speed only; same code / params / seeds / threads)")
+    got = {(r["month"], r["label"]) for r in rows}
+    nf = {ln: [m for m in src if (m, ln) not in got] for ln in LABELS[1:]}
+    res["merge"] = dict(source=src, note="forward fit + backward fitm (coordinator 09.12, speed only; same code / params / seeds / threads)",
+                        not_fitted={ln: v for ln, v in nf.items() if v}, not_fitted_note="not fitted (speed, owner 09.12): secondary labels, no verdict")
     json.dump(res, open(f"{out}/fit.json", "w"), indent=1, default=float)
 
 
@@ -348,6 +393,10 @@ if __name__ == "__main__":
         fit(a[1], int(a[2]) if len(a) > 2 else 6)
     elif a[0] == "fitm":
         fitm(a[1], int(a[2]) if len(a) > 2 else 2)
+    elif a[0] == "fit1":
+        fit1(a[1], a[2], int(a[3]) if len(a) > 3 else 2, a[4] if len(a) > 4 else "w2")
+    elif a[0] == "rec":
+        rec(a[1], a[2], a[3])
     elif a[0] == "merge":
         merge(a[1], a[2])
     elif a[0] == "lomo":

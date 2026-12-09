@@ -11,7 +11,7 @@ C=$R/code/tk956
 LOG=$R/afit.log
 say() { echo "$(date -u +%FT%TZ) $*" >> $LOG; }
 say "start"
-met() {  # 0 when every test month without a backward result has all 3 forward label rows in pipe.log
+met() {  # 0 when every test month without a months/<mo>.json has its forward w2 row in pipe.log (owner 09.12 speed)
   cd $C && $P - <<'EOF'
 import json, os, sys
 from model import TEST_MONTHS, LABELS
@@ -21,7 +21,7 @@ for ln in open(f"{R}/pipe.log"):
     if ln.startswith('{"month"'):
         r = json.loads(ln); got.add((r["month"], r["label"]))
 need = [m for m in TEST_MONTHS if m != "2026-12" and not os.path.exists(f"{R}/model/months/{m}.json")]
-sys.exit(0 if all((m, l) in got for m in need for l in LABELS) else 1)
+sys.exit(0 if all((m, "w2") in got for m in need) else 1)  # speed (owner 09.12, PS-1300): the w2 row per month; pt2 / w2b not required
 EOF
 }
 until grep -q "step 1 models done\|FAIL" $R/pipe.log || { ! systemctl is-active -q tk956-fitm && met; }; do sleep 60; done

@@ -293,6 +293,7 @@ def read(mdir, eps, meta, outp, s950dir=None):
     out["verdict"]["data_note"] = ("clean = «no chain gap yet», not «book verified»: a 2025-vs-2026 difference stays «не ясно: данные» on the "
                                    "clean subset too; full + clean passing does not clear the data question")
     out["secondary"] = {ln: [R[(mo, ln)] for _, mo in months if (mo, ln) in R] for ln in LABELS[1:]}
+    out["not_fitted"] = fit.get("merge", {}).get("not_fitted", {})  # speed (owner 09.12): secondary label months not fitted
     json.dump(out, open(outp, "w"), indent=1, default=float)
     md(out, R, months)
 
@@ -380,8 +381,11 @@ def md(out, R, months):
               f"{f3(r['prec_th'])} / {f3(r['prec_th_rule'])} | {f3(r['rec_th'])} / {f3(r['rec_th_rule'])} | "
               f"{f3(r['prec_top'])} / {f3(r['prec_top_rule'])} | {f3(r['rec_top'])} / {f3(r['rec_top_rule'])} |")
     print("\nSecondary labels (full set only; scores not kept):\n")
+    if out.get("not_fitted"):
+        print("Not fitted (speed, owner 09.12; secondary labels feed no verdict): " + "; ".join(f"{ln} {', '.join(ms)}" for ln, ms in out["not_fitted"].items()) + "\n")
     print("| label | month | AUC model | AUC rule | prec@θ m / r | rec@θ m / r | base rate |")
     print("|---|---|---|---|---|---|---|")
+    print("Months per secondary label: " + "; ".join(f"{ln} {y} {sum(r['month'].startswith(y) for r in rs)}" for ln, rs in out["secondary"].items() for y in YEARS) + "\n")
     for ln, rs in out["secondary"].items():
         for r in rs:
             print(f"| {ln} | {r['month']} | {f3(r['auc'])} | {f3(r['auc_rule'])} | {f3(r['prec_th'])} / {f3(r['prec_th_rule'])} | "
