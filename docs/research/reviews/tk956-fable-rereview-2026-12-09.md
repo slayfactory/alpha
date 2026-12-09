@@ -177,8 +177,105 @@ Owner (verbatim): «дай пройтись критику фейблу по з�
 - Rule lines of step 2 (xk731–742 + their nulls = 1 604 of 3 209 cells): `rule_score` is −1 beyond 3 ticks, the signal is 17–30 bps away → all candidates tie (read, not measured). FIX: `build_sig.py` drops a line whose tie share > 90 % and records «rule: degenerate at the signal».
 - `after_fit.sh` `met()` needs 3 label rows per forward month; a label skipped by `model.py:202` would make it wait for the whole forward fit. 30 rows = 10 months × 3 so far (measured) — no action.
 
+**Update (part 2 below):** T3 and T4 are withdrawn by measurement, T2's false+ half and T5 at step 1 too; the «Not done» list is closed in «Third pass — part 2».
+
 ### Not done (handoff)
 
 1. `read_sig.py`, `affected.py`, `sigcond.py`, `eps_t0.py`, `gapexp.py`, `snapgap.py`, `unskip.py`, `read_p1.py` — unread.
 2. Measurements planned, not run: w2 base rate and AUC by distance bin (sample of `walls/<sym>/<day>.npz`), one-feature baselines, share of «clean» weight after the gap (pool `tau` + `eps_t0.npz`).
 3. The live critic's reviews 8–16 and the diff; TK-955; the speed axis beyond the lines above.
+
+## Third pass — part 2 (09.12 ≈ 14:00–14:45 UTC)
+
+Reviewed: the unread scripts @ 3b4f36dd2 (`read_sig.py`, `tools/p42/affected.py`, `sigcond.py`, `eps_t0.py`, `gapexp.py`, `snapgap.py`, `unskip.py`, `read_p1.py`), then the executor's amendment 11 PS-1294 code @ c5d4fc52c (T1–T7 applied, live critic review 18 PASS) — the line numbers below are @ c5d4fc52c. Measurements on srv: unit `tk956-fab3` / `tk956-fab4` (Nice 15, CPUQuota 100 %, 1 thread, ≈ 15 min in all), scripts and outputs in `/tmp/tk956fab/` (srv and thread host; not in the repo): `m1.py` (distance bins + one-feature baselines, 5 test months = 8,1 M pooled frames, the month's own walk-forward model), `m3.py` (clean weight after the gap, all test months), `m4.py` (step-2 structure from `sig/cands.csv`, no score), `p1x.py` (P-1 exact null percentiles), `sg2.py` (the `snapgap.py` replay split by the first gap). No step-1 read and no step-2 output existed at the time (fit not merged; `sigscores.csv` absent).
+
+### 1. The three planned measurements — two of my own findings are withdrawn
+
+**(a) w2 base rate and AUC by distance to the wall** (months 2025-10 / 2025-12 / 2026-03 / 2026-06 / 2026-11, range over the 5 months):
+
+| distance, bps | weight share | share of positives | base rate | model AUC inside the bin |
+|---|---|---|---|---|
+| 0–1 | 5–8 % | 21–29 % | 3,4–14,9 % | 0,84–0,93 |
+| 1–5 | 31–39 % | 54–60 % | 1,4–6,8 % | 0,90–0,94 |
+| 5–15 | 19–25 % | 5–11 % | 0,37–1,69 % | 0,93–0,96 |
+| 15–25 | 21–25 % | 1,6–2,5 % | 0,08–0,49 % | 0,93–0,96 |
+| 25–30 | 12–14 % | 0,4–0,7 % | 0,04–0,24 % (531–7 985 positives a month) | 0,935–0,965 |
+
+- **T3 is withdrawn.** At the signal distance the label is rare but present, the model ranks it at AUC 0,93–0,96 inside the bin, and 98–99 % of the scores at 17–30 bps are distinct (no flat zone). A step-2 fail is therefore NOT «by construction», and the wording I asked for («the 2-s eat score carries no information at 28 bps») is false on the walls population.
+- **T2 is confirmed by measurement:** the score scale at 17–30 bps moves by month — p50 0,00005 (2025-10, 2025-12, 2026-03) … 0,00046 (2026-06), × 9; p90 0,0004 … 0,018, × 43. Part of it is the month itself (base rate at 25–30 bps × 6), so the realised flag share can leave q even with the model-scale θ of PS-1294 (finding U6).
+- T2's false+ half («a month pattern passes as a score») was wrong: the null keeps the flag count per month, so a month pattern cannot pass. Only the false− / void half stands.
+
+**(b) One-feature baselines, no training** (same 5 months): −`dist_N` 0,855–0,906 (best in 4 of 5), +`tow10_P` 0,851–0,894 (best in 2026-06), −`dist_bps` 0,81–0,82 (2 months; below the 10th-best feature in the other 3), rule 0,53–0,70, model 0,942–0,966. Model − best single feature = +0,061 … +0,079 in 5 of 5 months. At fixed distance (pair-weighted AUC inside the bins): model 0,90–0,94, −`dist_bps` 0,59–0,63, −`ZL_P` 0,33–0,35 (wrong sign: a larger `ZL_P` is eaten more often).
+- T6's false+ worry is answered: the model beats the best trivial baseline and keeps AUC ≥ 0,90 at fixed distance. The rule sits 0,19–0,35 AUC below a single raw feature — «model > rule» says nothing (as filed).
+- New defect U1 below: the amended reader picks the «best trivial» from the two weakest candidates.
+
+**(c) «Clean» weight that sits after the gap** (w2 population, episode-level clean of the old reader):
+
+| year | clean share of weight | of it: frame after gap + 30 min | share of clean positives there | frames inside the 30-min span |
+|---|---|---|---|---|
+| 2025 | 60,3 % | 0,8 % | 0,02 % | 0 |
+| 2026 | 89,6 % | 0,1 % | 0,001 % | 0 |
+
+- **T4 is withdrawn** (worst month 2026-03: 10,7 % of a clean share of 9,8 %, 0,2 % of its positives). The frame-level clean of PS-1294 is harmless and moves < 1 % of the weight; no verdict cell depends on it.
+- **T5 at step 1: no object.** Hour weights 0,55–1,59; Kish effective coin-days of clean 2026: 212 → 219 after the weights. Note for the read: the pooled AUC rests on ≈ 135 (clean 2025; 160 all 2025) and ≈ 212 (clean 2026) effective coin-days of 760 / 796 / 1 533 — a few heavy coin-days carry the weight; the day-block CI is the right interval.
+- T5 at step 2 stands (measured on the 764 of 1 095 candidates whose coin-day is extracted): weights 0–9,6 (one candidate at 18 h UTC carries × 9,6), Kish n 122 of 241 clean 2026 candidates. PS-1294 prints Kish n — enough.
+- T1 measured: the coin-days still missing are not random — the extracted 2026 clean candidates end in June (Jan 40 / Feb 57 / Mar 5 / Apr 46 / May 73 / Jun 20, Jul–Nov 0): the missing third is the Jun–Nov 2026 block. The gate of PS-1294 covers it.
+
+### 2. New findings (unread scripts + PS-1294 code), verdict-moving first
+
+| # | finding | cell it can flip | where (@ c5d4fc52c) | FIX |
+|---|---|---|---|---|
+| U1 | The «best trivial baseline» in the step-1 verdict line is the better of −`dist_bps` and −`ZL_P` only. Measured: −`dist_bps` 0,81–0,82, −`ZL_P` below 0,5 inside every distance bin; the real best single feature is −`dist_N` 0,855–0,906 (+`tow10_P` 0,85–0,89). The line would print «model − trivial ≈ +0,13» where the measured gap is +0,06 … +0,08 | false+ in size (the verdict itself holds: 5 of 5 months) | `read_s1.py:253-255`, `:171` | add −`dist_N` and +`tow10_P` to the candidate set (or all 59 features, both signs, picked on the train months as `rule_k` is); print model − best single per year with the day-block CI next to model − tk950 |
+| U2 | The gap-clean subset is not a data control. `snapgap.py` drops every snapshot, so its «81 % reproduced» mixes «gap» with «no snapshot at all». Split by the coin-day's first gap (`sg2.py`, same 13 coin-days; 5 carry 99,9 % of the episodes): BEFORE any gap the 2025-like replay reproduces 17 850 of 22 309 episodes (80 %; per coin-day 53 / 62 / 88 / 96 / 96 %), AFTER 56 404 of 68 956 (82 %; 37 / 71 / 55 / 91 / 87 %). A warm-only book differs before the first gap too; the gap adds on 4 of 5 coin-days | false+ («работает on full and clean → data fine»; «2025 = 2026 on clean») | PS-1284, `read_s1.py:240`, `read_sig.py:157-159`, `snapgap.py:32-48`, `gapexp.py:39` | wording now, no compute: clean = «no chain gap yet», not «book verified»; every 2025 frame and every 2026 coin-day without a snapshot is warm-only (≈ 20 % of episodes differ, 5 coin-days) → a 2025-vs-2026 difference stays «не ясно: данные» on the clean subset too, and full + clean passing does not clear the data question. The control that exists (not run): 2026 split by «snapshot seen on the coin-day before the frame / signal» (`rs_t` of `b_f = 1` rows; setstore is on srv → cheap for step 2; the pass-1 store is on the Storage Box) |
+| U3 | Step-2 null strata without variation: of the 1 095 candidates, 10,5 % (2025) and 20,3 % (2026) sit in a (month, chain length) stratum that holds ONE chain — the null equals the action there in every draw; 37,7 % / 36,2 % sit in strata of ≤ 3 chains (measured on `sig/cands.csv`; the scored mask of review 13 splits the strata further). n5 had 1–7 % | false− (the excess is computed on 80–90 % of the action; a long flagged chain never counts) | `build_sig.py:107-110` | before GO2 (no output exists): strata with < 4 chains merge to (quarter, length), then (year, length); `counts.json` gets, per line × year, the share of FLAGGED candidates in one-chain strata; > 15 % → «null pulled to the action» in the verdict line |
+| U4 | A full-set «работает» / «кандидат» becomes «не ясно: данные» whenever the clean verdict is anything else — also «мало сделок», a void null or «degenerate». Clean 2025 has 302 of the 440 extracted candidates (68,6 %), flags exist only in Oct–Dec → q 20 % ≈ 50 flags, about half of them traded keys ≈ 20–30 affected (estimate) vs the 20 minimum | false− (a size failure reported as a data failure) | `read_sig.py:157-159` | three outcomes: clean passes → stands; clean «мало сделок» / void → «full verdict; clean underpowered (n = …)»; clean Δ ≤ 0 or < null p50 with n ≥ 20 → «не ясно: данные» |
+| U5 | The hard-coded T3 wording line prints a statement my measurement refutes («the label has little support … нет информации на ≈ 28 bps») | false− in the text of a fail | `read_sig.py:197-198` | replace: «a wf fail = the 2-s eat score (walls at 25–30 bps: base rate 0,04–0,24 %, AUC 0,94–0,96 inside the bin) does not sort our setups; forced episodes at L are not K ≥ 3 walls (P_norm ≥ 3 share printed); hold-or-break is not tested» |
+| U6 | The flat-θ check is the unweighted mean of the monthly flag shares per year: a 5-candidate month weighs as a 100-candidate one, and opposite months cancel (0,6 and 0,0 pass q 30 %). With the measured × 9 / × 43 monthly drift of the score scale the monthly shares will swing even with the model-scale θ; the line then ends as «degenerate, no verdict» | false− (void by procedure) | `read_sig.py:99-100`, `build_sig.py:97` | void rule on the pooled share per year (Σ flagged / Σ scored), monthly n flagged printed; file before GO2 the fallback for a degenerate line: the same q by rank inside the month (same null, labelled «ranking only, θ not causal») in the cells freed by the dropped rule lines |
+| U7 | «Model better than rule» is computed against rule lines whenever the tie share is ≤ 90 %; at 60–90 % ties the rule lines flag most candidates (Δ ≈ −K5N Σ, excess ≈ 0) and the model «wins» by construction | false+ on that sentence | `read_sig.py:164-165`, `build_sig.py:47, :85` | `better_than_rule` = «rule degenerate» also when the rule line's own verdict is «degenerate (flat θ)» or void |
+| U8 | The 4 wf looks (low / high × q 20 / 30) have a per-line chance only; `read_p1.py:91` prints the family, `read_sig.py:199` does not | false+ (best of 4, both directions) | `read_sig.py:199` | print 1 − Π(1 − p) over the 4 wf lines (an upper bound: the q lines are nested) |
+| U9 | `sigcond.py` compares the signal scores with step-1 frames at 25–30 bps, while the signals sit at 17–30 bps (p10 17, p50 28); the score p50 differs × 1,2–2,6 between the 15–25 and 25–30 bins | none (reading condition) | `sigcond.py:27` | band 17–30 bps, or both bins |
+
+### 3. P-1 «un-skip» (`unskip.py`, `read_p1.py`, L-851 / L-852) — the false− attack failed, the verdict stands
+
+- Code: candidates / chains / L as n5, causal θ, rescue patterns permuted among L-subchains of (month, length), levers validation, n check, identity — no defect found.
+- Exact null percentile of the affected Δ (`p1x.py`, 400 draws): 2026 q 10 / 20 / 30 = 96,3 / 93,3 / 91,3 (n 19 / 65 / 129); 2025 = 43,8 / 46,0 / 86,5 (n 38 / 70 / 88).
+- The 2025 fail is not only the October θ: without October (50 of the 71 q10 rescues of 2025; θ from 168 September scores of a 72-row model) the percentiles are 24,8 / 39,8 / 85,5 (n 13 / 38 / 55, Δ −53 / −88 / +33 $) — null-like at q 10 / 20. «Мало обучения» (337 / 596 train rows in November / December) stays as a caveat. «не работает» = true− for the tested lines; 2026 at pct 91–96 on one year is not a candidate.
+- Size of what the test can see (wording): 2026 null SD 61 / 97 / 140 $ → the smallest Δ that passes p95 is +93 / +84 / +145 $ = 8–13 % of K5N's 2026 Σ. A smaller real effect is invisible here.
+- T2 analogue, measured, no action: the realised rescue share of L is 22 % in 2025-10 at q 10 % (50 of 225) and 0–4 % in the other months; 2026 rescues 1,5 / 5,9 / 12,9 % of L (27 / 105 / 229 of 1 779) because θ is a quantile over all candidates. «θ over L only» is already in the not-tested list (review 14).
+
+### 4. Checked and found correct
+
+- `tools/p42/affected.py`: placement by the base trade's entry day, one row per setup enforced, identity against the raw csv sums, Δ > 0 in both years needed, incomplete null → no verdict. `chance()` is ≈ 0 for a skip on a profitable base because of the Δ > 0 rule — expected, not a significance claim.
+- `eps_t0.py`: key packing has no overflow (day < 32 768, episode id < 2^23, asserted), duplicates asserted; every pooled frame finds its episode (15,9 M episodes).
+- `gapexp.py`: exposure counts episodes, and treats the rest of the coin-day as exposed even when a later snapshot repairs the book → the 2026 share (3,8 %) is an upper bound. Frames inside the 30-min unverified span are absent from the pool (measured 0), so «+ 30 min» in the clean rule is right.
+- `read_sig.py:69`: a candidate whose coin-day is absent from the meta counts as clean, and 12 of 543 clean candidates have their signal inside [gap, gap + 30 min) — these get «no frame» and are never flagged; immaterial behind the T1 gate.
+- PS-1294 code: the completeness gate, the model-scale θ, the rule-tie drop, Kish n and the read-before-refit order are as review 18 describes.
+
+### 5. Diff against the live critic's reviews 8–18 (`two-axis-speed-2026-12-09.md` @ 949ad0feb)
+
+Missed:
+1. Reviews 9 and 15–16 take the gap-clean subset as the data control; the replay never separated «gap» from «no snapshot» (U2).
+2. Review 13 passed the null strata without the no-variation share (U3); review 13 condition 1 (scored mask) makes it larger.
+3. Review 15 fix 3 introduced the «не ясно: данные» field without the «мало сделок» case (U4); no family chance for the 4 looks (U8); mean-of-months flat-θ (U6).
+4. Review 18 passed the «best trivial» pick from −`dist_bps` / −`ZL_P` (U1) and the hard-coded T3 wording (U5) — both come from my third-pass text; the measurement corrects them.
+
+To correct (mine and the live critic's):
+1. Review 17: «T4 … needs an amendment» — no object (0,8 % / 0,1 % of the clean weight). T3 «agreed» and review 11's «the label is almost never positive at ≈ 28 bps … near-random by construction» — measured: rare, but ranked at AUC 0,94–0,96 with distinct scores.
+2. Review 14 (2025 = cold start, so «не ясно, мало обучения») — 2025 without October is null-like at q 10 / 20 as well (§ 3): the 2025 fail is weaker evidence than a clean year, but not only a θ artefact.
+
+Right (re-checked): review 10 (4-ms window), review 12 (un-skip code), review 14 verdict, review 13 condition 1, review 16 fixes, review 18 on T1 / T2 / T7 and the order.
+
+### 6. Order of work (В-213)
+
+- Before GO1 (step-1 read): U1 only (a few lines in `read_s1.py`). U2 is wording in the read.
+- Before GO2 (`build_sig.py`): U3 and U6 change a filed rule (null strata; flat-θ rule and its fallback) → one amendment; U4, U5, U7, U8 are reader-only.
+- No new run is asked for. The snapshot split of U2 is optional and cheap only for step 2 (setstore on srv).
+
+### 7. 4-cell status after part 2
+
+| line | cell | note |
+|---|---|---|
+| step 1 «model beats the rule» (not read yet) | true+ expected, by construction vs the rule | honest size: model − best single feature +0,06 … +0,08 (5 months), model − tk950 +0,004 … +0,009 |
+| step 1, 2025 vs 2026 | «не ясно: данные» | warm-only book differs before any gap (U2) |
+| step 2 (not run) | — | not void by construction (T3 withdrawn); false− risks: U3, U4, U6 |
+| P-1 un-skip «не работает» | true− | 2025 without October null-like at q 10 / 20; 2026 pct 91–96, one year |
