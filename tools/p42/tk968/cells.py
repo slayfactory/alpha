@@ -32,6 +32,8 @@ C5N = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24
 K1 = C5N.replace("e2=0.05", "e2=0")
 LAT = 4
 POST = 180_000
+Q_CAUSAL = 2  # amendment 7: the prereg q (PS-1267 eat fire q 2 %)
+WARM_SETUPS = 20
 W25 = ("y08", "y09", "y10", "y11", "y12")
 W26 = ("m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb", "wc", "n1", "fwd")
 T0 = {"y08": "2025-07-12", "y09": "2025-08-12", "y10": "2025-09-11", "y11": "2025-10-12", "y12": "2025-11-11", "m01": "2025-12-12",
@@ -121,6 +123,41 @@ def main(d, qd, outd):
             for yy in ("2025", "2026"):
                 for j, tau in q2["fires"][(("SR", k, s_), "all", yy)].items():
                     add(c, j, tau, nm, "eat-SR")
+    # 261…266 (amendment 7): causal-rate eat fires — the frame score of the cross-year model (q2b `q2-scores.npz`, sets T / N / A) fires when
+    # ≥ θ_day = the (100 − Q_CAUSAL) % quantile of the same test year's eat-frame scores of EARLIER days (expanding, same part W / all);
+    # a day with < WARM_SETUPS earlier setups in the pool makes no fire; first fire per setup
+    zs = np.load(f"{qd}/q2-scores.npz")
+    rws = zs["rows"]
+    g_, t_ = F.s[rws], F.tau[rws]
+    yr_all = np.array([r["yr"] for r in S])
+    tsig = np.array([r["t"] for r in S], np.int64)
+    yy_, inw, day = yr_all[g_], t_ <= tsig[g_] + POST, t_ // 86_400_000
+    causal = {}
+    for si, st in enumerate(SETS3):
+        p = zs[f"{st}|pos"].astype(float)
+        for pi, part in enumerate(("W", "all")):
+            c = 261 + si * 2 + pi
+            nm = f"eat model causal first fire · set {st} · {'owner window' if part == 'W' else 'all'} · q {Q_CAUSAL} % of the year's past"
+            names.setdefault(c, dict(name=nm, fam="eat-causal"))
+            for yy in ("2025", "2026"):
+                idx = np.flatnonzero((yy_ == yy) & np.isfinite(p) & (inw if part == "W" else True))
+                idx = idx[np.argsort(t_[idx], kind="stable")]
+                first = {}
+                ths = []
+                for dd in np.unique(day[idx]):
+                    past = idx[day[idx] < dd]
+                    if len(np.unique(g_[past])) < WARM_SETUPS:
+                        continue
+                    th = float(np.percentile(p[past], 100 - Q_CAUSAL))
+                    ths.append(th)
+                    for i in idx[(day[idx] == dd) & (p[idx] >= th)]:
+                        j = int(g_[i])
+                        if j not in first:
+                            first[j] = int(t_[i])
+                for j, tau in first.items():
+                    add(c, j, tau, nm, "eat-causal")
+                causal[f"{c}|{yy}"] = dict(fires=len(first), setups=int(len(np.unique(g_[idx]))),
+                                           theta_p10_p50_p90=[float(np.percentile(ths, q)) for q in (10, 50, 90)] if ths else [])
     # per-frame price / SR state for stall and adverse (q2.py formulas)
     Lp = np.array([float(r["L"]) for r in S])
     tick = np.array([float(r["tick"]) for r in S])
@@ -173,6 +210,7 @@ def main(d, qd, outd):
         for r in rows:
             fo.write("%d,%s,%d,%d\n" % r)
     acts = {"skip": ("xk",), "stop-coming": ("xx", "x2c"), "small-coming": ("x2c",), "eat-model": ("xe", "x2"), "eat-SR": ("xe", "x2"),
+            "eat-causal": ("xe", "x2"),
             "stall": ("xx", "x2c"), "adverse": ("xx", "x2c"), "grid": ("xx", "x2c", "xe", "x2")}
     var = [f"c5n {C5N}", f"k5n1 {K1}"]
     vmap = {}
@@ -191,7 +229,7 @@ def main(d, qd, outd):
     cnt = collections.Counter(r[0] for r in rows)
     json.dump(dict(cells={str(k): v for k, v in sorted(names.items())}, variants=vmap, grid_ms=GRID, rows=dict(cnt), nostall=dict(nostall),
                    missing_base=[(sym[j], sig[j]) for j in miss], trades=len(T), tinfo=tinfo,
-                   q1p=f"{qd}/q1-fires.pkl"), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
+                   q1p=f"{qd}/q1-fires.pkl", causal=causal), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
     print(f"trades {len(T)} (no base trade {len(miss)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)}")
     for c in sorted(cnt):
         if c < 100:

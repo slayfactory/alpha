@@ -30,8 +30,8 @@ YY = ("2025", "2026")
 C5N = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 fa=h3n fo=hi fv=0.5 fu=1"
 K1 = C5N.replace("e2=0.05", "e2=0")
 LAT = 4
-FAM = {"skip": "xk", "exit": "xx", "cut": "x2c", "boost": "boost"}  # amendment 5 item 4: eat entry / lot 2 = «не проверено» until the causal-rate run
-NOT_CHECKED = {"entry": "whole stake at the eat fire", "lot2": "lot 2 at the eat fire"}
+FAM = {"skip": "xk", "exit": "xx", "cut": "x2c", "boost": "boost", "entry": "xe", "lot2": "x2"}  # amendment 7: eat entry / lot 2 = the causal cells
+NOT_CHECKED = {}
 WARM = 20  # amendment 5 item 4: the first 20 base trades of a test year are never boosted (no score history yet)
 FAM_I = {f: i for i, f in enumerate(FAM)}
 ENTRY = ("entry", "lot2")  # amendment 4 item 2: strata month × base state
@@ -70,7 +70,7 @@ def setup(eng):
     feat = {(s.split(",")[0], int(s.split(",")[1])) for s in cj["tinfo"]}
     fam_model, fam_sr = collections.defaultdict(list), collections.defaultdict(list)
     for v, d in V.items():
-        if d["fam"] in ("grid", "eat-model-lat"):
+        if d["fam"] in ("grid", "eat-model-lat", "eat-model"):  # amendment 7: the carried-θ eat cells are out (rate never realised)
             continue
         f = {"xk": "skip", "xx": "exit", "x2c": "cut", "xe": "entry", "x2": "lot2"}[d["key"]]
         (fam_sr if d["fam"] in ("eat-SR", "stall", "adverse") else fam_model)[f].append(v)
@@ -372,7 +372,10 @@ def read(eng, outr):
             s_ = x["read"]["side_k1"]
             W.append(f"Side line, K1 (lot 1 only) vs c5n, {y}: Δ {f0(s_['delta'])} $ · stops {f0(s_['by_cls']['stop'])} · small {f0(s_['by_cls']['small'])} · "
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
-    W.append("Not in this read — «не проверено» until the causal-rate engine run (amendment 5 item 4): " + "; ".join(NOT_CHECKED.values()) + ".\n")
+    if NOT_CHECKED:
+        W.append("Not in this read — «не проверено»: " + "; ".join(NOT_CHECKED.values()) + ".\n")
+    W.append("Causal eat cells (amendment 7; fires · setups · θ p10 / p50 / p90): " + " · ".join(
+        f"{k} {v['fires']} · {v['setups']} · {', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
     W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
              "unexplained · share |\n|---|---|---|---|---|---|---|")
