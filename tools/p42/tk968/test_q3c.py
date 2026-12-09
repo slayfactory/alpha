@@ -33,3 +33,25 @@ def test_the_draw_is_the_first_effective_candidates_per_month_in_draw_order():
     assert short
     # nothing needed: nothing chosen, not short
     assert q3c.select_draw(cands, eff, {}) == ([], False)
+
+
+def test_stop_be_gate_needs_20_effective_setups_in_both_years_in_one_cell():
+    # a cell with 25 / 30 passes; 25 / 19 and 0 / 40 do not, and two cells do not add up (each cell is judged on its own)
+    assert q3c.gate_pass({"301": {"2025": 25, "2026": 30}})
+    assert not q3c.gate_pass({"301": {"2025": 25, "2026": 19}})
+    assert not q3c.gate_pass({"301": {"2025": 0, "2026": 40}, "302": {"2025": 40, "2026": 0}})
+    assert q3c.gate_pass({"301": {"2025": 0, "2026": 40}, "302": {"2025": 20, "2026": 20}})
+    assert not q3c.gate_pass({})
+
+
+def test_null_job_is_skipped_below_20_affected_setups_in_either_year():
+    assert q3c.skip_null({"2025": 19, "2026": 80})
+    assert q3c.skip_null({"2025": 80, "2026": 0})
+    assert not q3c.skip_null({"2025": 20, "2026": 20})
+
+
+def test_trials_are_the_distinct_row_sets_of_a_family():
+    rows = {341: {("A", 1): 5, ("B", 2): 6}, 342: {("A", 1): 5, ("B", 2): 6}, 343: {("A", 1): 5}, 344: {("A", 1): 5, ("B", 2): 7}, 301: {("C", 3): 9}}
+    V = {f"v{c}": {"cell": c, "fam": "addon" if c > 340 else "stopbe"} for c in rows}
+    assert q3c.distinct_row_sets(rows, V, "addon") == (4, 3)  # 341 = 342; 343 and 344 differ
+    assert q3c.distinct_row_sets(rows, V, "stopbe") == (1, 1)

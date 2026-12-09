@@ -19,7 +19,8 @@ Row cells (the key of the variant picks the action):
 Variants: c5n, v<key><cell> (key xbe / x2; the stop-be cells, the twins and the grid run under `xbm=1`: a lot at or beyond its entry at the first print after the arrival drops the
 row), and the side variants `vxba301…312` = the same rows 301…312 WITHOUT the mode (all fires armed: the exit `xx` at the fire for lots beyond their entry).
 
-  python3 cells3.py <feature dir> <q dir with q1-fires.pkl> <out dir>       (srv; PYTHONPATH = /data/tk968/code/tk955; lib968 / cells next to this file)
+  python3 cells3.py <feature dir> <q dir with q1-fires.pkl> <out dir> [<grid dir>]   (srv; PYTHONPATH = /data/tk968/code/tk955; lib968 / cells next to this file)
+  with a grid dir the stop-be grid 401…490 goes there (a separate batch, run only if the gate of `q3c.py gate` passes — amendment 11c); without it everything goes to <out dir>
 """
 import collections
 import json
@@ -43,7 +44,7 @@ ACT = {"stopbe": ("xbe", " xbm=1"), "stopbe-adv": ("xbe", " xbm=1"), "grid-xbe":
        "addon": ("x2", " x2m=3 x2f=50"), "addon-profit": ("x2", " x2m=3 x2f=50"), "grid-addon": ("x2", " x2m=3 x2f=50")}
 
 
-def main(d, qd, outd):
+def main(d, qd, outd, gridd=None):
     os.makedirs(outd, exist_ok=True)
     F = L.Frames(d)
     S = F.S
@@ -58,6 +59,9 @@ def main(d, qd, outd):
     yr = {j: S[j]["yr"] for j in T}
     fires = q1["stopfires"]
     rows, names, seen = [], {}, set()
+    Nn = np.array([float(r["N"]) for r in S])
+    Lp = np.array([float(r["L"]) for r in S])
+    absmid = Lp[F.s] * (1 + F.X[:, ix["bbL_N"]].astype(float) * Nn[F.s] / 1e4) * (1 + F.X[:, ix["spread_bps"]].astype(float) / 2e4)  # the price of the frame (as cells.py `mid`)
 
     def add(cell, j, t, name, fam):
         if (cell, j) in seen:
@@ -66,8 +70,9 @@ def main(d, qd, outd):
         rows.append((cell, sym[j], sig[j], int(t)))
         names.setdefault(cell, dict(name=name, fam=fam))
 
-    # 301…312 stop-be at the stop-coming fires; the fired count per cell and year is the count of the adverse twin
-    fired = {}
+    # 301…312 stop-be at the stop-coming fires; the fired count per cell and year is the count of the adverse twin; the adverse move at the fire (frame mid vs the base entry price, bps,
+    # up = against the short) is the mechanism line of the gate (amendment 11c)
+    fired, fire_adv = {}, {}
     for ri, rng in enumerate(("W", "WW")):
         for si, st in enumerate(SETS2):
             for qi, q in enumerate(QS):
@@ -77,10 +82,14 @@ def main(d, qd, outd):
                 for yy in YEARS:
                     f = fires[("stop", rng, st, q, yy)]
                     fired[(c, yy)] = len(f)
+                    av = []
                     for a, tau in f.items():
                         add(c, T[a], tau, nm, "stopbe")
+                        i_ = F.at(T[a], tau)
+                        if T[a] in ent and i_ >= 0 and np.isfinite(absmid[i_]):
+                            av.append(1e4 * (absmid[i_] / ent[T[a]]["px"] - 1))
+                    fire_adv[(c, yy)] = (len(av), float(np.median(av)) if av else float("nan"))
     # 321…332 the adverse-move twin at the same fired count (adv_eq.py)
-    Nn = np.array([float(r["N"]) for r in S])
     mid = (1 + F.X[:, ix["bbL_N"]].astype(float) * Nn[F.s] / 1e4) * (1 + F.X[:, ix["spread_bps"]].astype(float) / 2e4)  # mid ÷ L (as adv_eq.py)
     adv_t, adv_v, mx = {}, {}, {"W": np.full(len(T), -np.inf), "WW": np.full(len(T), -np.inf)}
     for a, j in enumerate(T):
@@ -116,9 +125,6 @@ def main(d, qd, outd):
                         hit = np.flatnonzero(m & (v >= th))
                         add(c, T[a], tau[hit[0]], nm, "stopbe-adv")
     # 341…352 add-on after the entry on trades with no stop-coming fire yet and in profit; 361 / 362 the same without the fire condition
-    Lp = np.array([float(r["L"]) for r in S])
-    bb = Lp[F.s] * (1 + F.X[:, ix["bbL_N"]].astype(float) * Nn[F.s] / 1e4)
-    absmid = bb * (1 + F.X[:, ix["spread_bps"]].astype(float) / 2e4)  # the price of the frame (as cells.py `mid`)
     stats = collections.Counter()
     age = []
 
@@ -161,20 +167,29 @@ def main(d, qd, outd):
             names.setdefault(c0 + g, dict(name=f"{nm}{dm // 1000} s", fam=fam, delay_ms=dm))
             for j in T:
                 add(c0 + g, j, sig[j] + dm, "", fam)
-    with open(f"{outd}/xe.csv", "w") as fo:
-        fo.write("cell,sym,sig_ms,t_ms\n")
-        for r in rows:
-            fo.write("%d,%s,%d,%d\n" % r)
-    var, vmap = [f"c5n {C5N}"], {}
+    # amendment 11c (Fable T2, critic): the stop-be grid 401…490 is a SEPARATE batch (`gridd`, root eng3g) — it runs only when the gate finds a stop-be cell with >= 20 effective rows in both years
+    isg = lambda c: gridd is not None and GSB0 <= c < GSB0 + len(GRID)  # noqa: E731
+    for dd, pick in ((outd, lambda c: not isg(c)), (gridd, isg)):
+        if dd is None:
+            continue
+        os.makedirs(dd, exist_ok=True)
+        with open(f"{dd}/xe.csv", "w") as fo:
+            fo.write("cell,sym,sig_ms,t_ms\n")
+            for r in rows:
+                if pick(r[0]):
+                    fo.write("%d,%s,%d,%d\n" % r)
+    var, gvar, vmap = [f"c5n {C5N}"], [f"c5n {C5N}"], {}
     for c, v in sorted(names.items()):
         key, extra = ACT[v["fam"]]
         nm = f"v{key}{c}"
-        var.append(f"{nm} {C5N} {key}={c}{extra}")
+        (gvar if isg(c) else var).append(f"{nm} {C5N} {key}={c}{extra}")
         vmap[nm] = dict(cell=c, key=key, fam=v["fam"], name=v["name"])
         if v["fam"] == "stopbe":  # the all-fires side variant (xbm off)
             var.append(f"vxba{c} {C5N} xbe={c}")
             vmap[f"vxba{c}"] = dict(cell=c, key="xbe", fam="stopbe-all", name=v["name"] + " · all fires (xbm 0)")
     open(f"{outd}/cells.txt", "w").write("\n".join(var) + "\n")
+    if gridd is not None:
+        open(f"{gridd}/cells.txt", "w").write("\n".join(gvar) + "\n")
     cnt = collections.Counter(r[0] for r in rows)
     jof = {(sym[j], sig[j]): j for j in T}
     pre = collections.Counter()  # fire rows before the base entry (the engine ignores them: the lot is not open yet)
@@ -184,9 +199,12 @@ def main(d, qd, outd):
             pre[c] += 1
     json.dump(dict(cells={str(k): v for k, v in sorted(names.items())}, variants=vmap, grid_ms=GRID, grid0=dict(xbe=GSB0, x2=GAD0), rows=dict(cnt),
                    fired={f"{c}|{y}": n for (c, y), n in fired.items()}, adv_theta={f"{c}|{y}": v for (c, y), v in theta.items()},
-                   trades=len(T), base_trades=len(ent), q1p=f"{qd}/q1-fires.pkl", frame_age_ms=FRAME_AGE_MS),
+                   trades=len(T), base_trades=len(ent), q1p=f"{qd}/q1-fires.pkl", frame_age_ms=FRAME_AGE_MS,
+                   grid_root=dict(xbe=os.path.dirname(os.path.abspath(gridd))) if gridd is not None else {},
+                   fire_adv={f"{c}|{y}": v for (c, y), v in fire_adv.items()}),
               open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
-    print(f"trades {len(T)} (base trades {len(ent)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)} · last {var[-1].split()[0]}")
+    print(f"trades {len(T)} (base trades {len(ent)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)}"
+          + (f" (+ {len(gvar)} in the gated stop-be grid batch)" if gridd is not None else "") + f" · last {var[-1].split()[0]}")
     for di, dl in enumerate(DELAYS):
         print(f"add-on delay {dl // 1000} s: base trades open at entry + delay + {LAT} ms {stats[(di, 'open')]} · with a frame (age ≤ {FRAME_AGE_MS} ms, after the entry) "
               f"{stats[(di, 'frame')]} · mid below the entry {stats[(di, 'profit')]}")
@@ -197,8 +215,10 @@ def main(d, qd, outd):
             by = collections.Counter(yr[jof[(s_, sg_)]] for cc, s_, sg_, _ in rows if cc == c)
             extra = f" · fired {fired[(c, '2025')]} / {fired[(c, '2026')]}" if c < ADV0 else (
                 f" · θ bps (k, got, θ) 2025 {theta[(c, '2025')]} 2026 {theta[(c, '2026')]}" if c < AD0 else "")
-            print(f"  {c} {names[c]['name']}: rows {cnt[c]} (2025 {by['2025']} · 2026 {by['2026']}){extra} · before the base entry {pre[c]}")
+            fa = (f" · adverse bps at the fire p50 2025 {fire_adv[(c, '2025')][1]:.0f} (n {fire_adv[(c, '2025')][0]}) · 2026 {fire_adv[(c, '2026')][1]:.0f} (n {fire_adv[(c, '2026')][0]})"
+                  if (c, "2025") in fire_adv else "")
+            print(f"  {c} {names[c]['name']}: rows {cnt[c]} (2025 {by['2025']} · 2026 {by['2026']}){extra}{fa} · before the base entry {pre[c]}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
