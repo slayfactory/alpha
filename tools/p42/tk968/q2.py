@@ -9,7 +9,6 @@ hold-out). Owner window W (τ ≤ t + 3 min) and the later part W+ (trades, τ >
   python3 q2.py <feat out dir> <out dir>
 Out: q2.md, q2-fires.pkl (per engine trade: first eat fire after the signal per set (q 2 %) and per SR cell, W only / all).
 """
-import collections
 import pickle
 import sys
 
@@ -86,7 +85,6 @@ def main(d, outd):
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     yv, gv, tv = y[rows], s[rows], tau[rows]
     wv, fyv = inW[rows], fy[rows]
-    nset = {yy: int((yr_s == yy).sum()) for yy in ("2025", "2026")}
     # SR pick on the training year (precision of the first fire, W frames)
     pick = {}
     for tr_y in ("2025", "2026"):
@@ -96,58 +94,64 @@ def main(d, outd):
             pr, n = precision(ff, teat)
             if n >= 5 and (best is None or pr > best[1]):
                 best = (key, pr, n)
-        pick[tr_y] = best
+        pick[tr_y] = best  # None: no SR cell with >= 5 first fires on the training year -> «SR n/a», no Q2 verdict for that test year (FIX 7)
     W.append("SR picked on the training year (W frames, precision of the first fire): " +
-             " · ".join(f"train {k}: k {v[0][0]}, s {v[0][1]} ({100 * v[1]:.1f} %, {v[2]} fires)" for k, v in pick.items()) + "\n")
+             " · ".join((f"train {k}: k {v[0][0]}, s {v[0][1]} ({100 * v[1]:.1f} %, {v[2]} fires)" if v else f"train {k}: SR n/a (no cell with ≥ 5 fires)")
+                        for k, v in pick.items()) + "\n")
     W.append("| set | part | AUC 2025 [CI] | AUC 2026 [CI] | precision 2025 [CI] · fires · SR | precision 2026 [CI] · fires · SR |\n|---|---|---|---|---|---|")
     fires_out = {}
-    order = np.argsort(tv, kind="stable")
+    diag = {}
     for st in ["SR"] + sets:
         p = np.full(len(rows), np.nan)
         thq, thm = {}, {}
         if st == "SR":
             for te_y, tr_y in (("2025", "2026"), ("2026", "2025")):
+                if pick[tr_y] is None:
+                    continue
                 k = pick[tr_y][0][0]
                 m = fyv == te_y
                 p[m] = sr_score[k][m]
         else:
             c = F.cols(st)
             for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
-                tr = np.flatnonzero(fyv == tr_y)
-                trn = tr[yv[tr] | (tr % 4 == 0)]
-                b, th = L.fit(F.X[rows[trn]][:, c], yv[trn], tv[trn], qs=(2,))
+                tr = np.flatnonzero(fyv == tr_y)  # ALL training frames (critic FIX 5: the TK-954 1/4 negative subsample is not in the prereg)
+                b, th = L.fit(F.X[rows[tr]][:, c], yv[tr], tv[tr], qs=(2,), child_of="pos")
                 te = fyv == te_y
                 p[te] = b.predict(F.X[rows[te]][:, c])
                 thq[te_y] = th[2]
+                if pick[tr_y] is None:
+                    thm[te_y] = None
+                    continue
                 # θ matched to SR's fire rate on the training year's inner hold-out (the last 25 % of training frames by time)
                 o = tr[np.argsort(tv[tr], kind="stable")]
                 ho = o[int(len(o) * 0.75):]
                 ph = b.predict(F.X[rows[ho]][:, c])
                 key = pick[tr_y][0]
-                sr_rate = len(first_fires(sr[key][ho] & wv[ho], gv[ho], tv[ho])) / max(len(set(gv[ho].tolist())), 1)
+                n_sr = len(first_fires(sr[key][ho] & wv[ho], gv[ho], tv[ho]))
                 hw = wv[ho]
                 gmax = {}
                 for g_, v_ in zip(gv[ho][hw].tolist(), ph[hw].tolist()):
                     if v_ > gmax.get(g_, -1.0):
                         gmax[g_] = v_
                 gs = np.sort(np.array(list(gmax.values())))[::-1]
-                nf = max(1, int(round(sr_rate * max(len(set(gv[ho].tolist())), 1))))
-                best = (float(gs[min(nf, len(gs)) - 1]) if len(gs) else 1.0, 0)
-                thm[te_y] = best[0]
+                nf = max(1, n_sr)
+                thm[te_y] = float(gs[min(nf, len(gs)) - 1]) if len(gs) else 1.0
+                diag[(st, te_y)] = dict(sr_fires_ho=n_sr, model_fires_ho=len(first_fires((ph >= thm[te_y]) & hw, gv[ho], tv[ho])))
         for part in ("W", "W+"):
             pm = wv if part == "W" else ~wv
             cells = []
             for yy in ("2025", "2026"):
                 m = pm & (fyv == yy)
                 a = L.auc(yv[m], p[m])
-                lo, hi = L.Boot(yv[m], p[m], gv[m], draws=2000 if st in ("SR",) + MAIN_SETS else 200).ci()
-                if st == "SR":
-                    ff = first_fires(sr[pick["2026" if yy == "2025" else "2025"][0]] & m, gv, tv)
-                else:
-                    ff = first_fires(m & (p >= thm[yy]), gv, tv)
+                lo, hi = L.Boot(yv[m], p[m], gv[m]).ci()  # 2 000 draws for every set (FIX 6)
+                cells.append(f"{L.f3(a)} [{L.f3(lo)}; {L.f3(hi)}]")
+                pk = pick["2026" if yy == "2025" else "2025"]
+                if pk is None:
+                    cells.append("SR n/a")
+                    continue
+                ff = first_fires(sr[pk[0]] & m, gv, tv) if st == "SR" else first_fires(m & (p >= thm[yy]), gv, tv)
                 pr, n = precision(ff, teat)
                 plo, phi = boot_prec(ff, teat)
-                cells.append(f"{L.f3(a)} [{L.f3(lo)}; {L.f3(hi)}]")
                 cells.append(f"{100 * pr:.1f} % [{100 * plo:.1f}; {100 * phi:.1f}] · {n}")
             W.append(f"| {st} | {part} | {cells[0]} | {cells[2]} | {cells[1]} | {cells[3]} |")
         # engine fires: trades only, after the signal, q 2 % (θ of the training hold-out) for T / N / A
@@ -184,8 +188,10 @@ def main(d, outd):
             if len(hit):
                 adverse[(j, dbps)] = int(tau[hit[0]])
     open(f"{outd}/q2.md", "w").write("\n".join(W) + "\n")
-    pickle.dump(dict(fires=fires_out, stall=stall, adverse=adverse, pick=pick), open(f"{outd}/q2-fires.pkl", "wb"))
+    res = dict(fires=fires_out, stall=stall, adverse=adverse, pick=pick, diag=diag)
+    pickle.dump(res, open(f"{outd}/q2-fires.pkl", "wb"))
     print("q2 done", flush=True)
+    return res
 
 
 if __name__ == "__main__":

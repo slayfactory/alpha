@@ -21,9 +21,11 @@ MAIN_SETS = ("T", "N", "A", "A-liq")
 
 
 def moments(F, T):
-    """per trade the feature rows: sig (value at the signal), pre (max over [t − 3 min, t)), e60, e180 (NaN when closed by then)."""
+    """per trade the feature rows: sig (value at the signal), pre / pre_min (max / min over [t − 3 min, t)), e60, e180 (NaN when closed by
+    then), post_max / post_min (max / min over (t, t + 3 min], trades still open at t + 3 min only — no stop move inside by construction;
+    critic FIX 4, PS amendment 2)."""
     nF = F.X.shape[1]
-    M = {k: np.full((len(T), nF), np.nan, np.float32) for k in ("sig", "pre", "e60", "e180")}
+    M = {k: np.full((len(T), nF), np.nan, np.float32) for k in ("sig", "pre", "pre_min", "e60", "e180", "post_max", "post_min")}
     for a, j in enumerate(T):
         r = F.S[j]
         t = r["t"]
@@ -35,6 +37,13 @@ def moments(F, T):
         if len(pm):
             with np.errstate(all="ignore"):
                 M["pre"][a] = np.nanmax(F.X[pm], 0)
+                M["pre_min"][a] = np.nanmin(F.X[pm], 0)
+        if r["exit"] and r["exit"] > t + POST:
+            po = rr[(F.tau[rr] > t) & (F.tau[rr] <= t + POST) & ~F.bad[rr]]
+            if len(po):
+                with np.errstate(all="ignore"):
+                    M["post_max"][a] = np.nanmax(F.X[po], 0)
+                    M["post_min"][a] = np.nanmin(F.X[po], 0)
         for nm, dt in (("e60", 60_000), ("e180", 180_000)):
             if r["exit"] and r["exit"] > t + dt:
                 k = F.at(j, t + dt)
@@ -70,8 +79,9 @@ def single(F, T, M, W):
                                   null=(float(np.mean(nul)), float(np.percentile(nul, 95))))
     # CIs for the 12 strongest (by min |AUC − 0,5| over years) per moment × contrast
     W.append("\n## Q1a — single features (trades; AUC per year with setup-bootstrap 95 % CI; separating = |AUC − 0,5| ≥ 0,10 both years, same sign)\n")
-    W.append("Moments: sig = value at the signal (= the entry), pre = max over [signal − 3 min, signal), e60 / e180 = value at entry + 60 s / + 3 min "
-             "(trades still open). Null = outcomes shuffled within year, 200 draws.\n")
+    W.append("Moments: sig = value at the signal (= the entry), pre / pre_min = max / min over [signal − 3 min, signal), e60 / e180 = value at entry "
+             "+ 60 s / + 3 min, post_max / post_min = max / min over (signal, signal + 3 min] (e60 / e180 / post: trades still open then). "
+             "Null = outcomes shuffled within year, 200 draws.\n")
     W.append("| moment | contrast | n 2025 (pos) | n 2026 (pos) | separating | null mean · p95 |\n|---|---|---|---|---|---|")
     for (mom, cn), r in res.items():
         W.append(f"| {mom} | {cn} | {r['n']['2025'][0]} ({r['n']['2025'][1]}) | {r['n']['2026'][0]} ({r['n']['2026'][1]}) | {len(r['sep'])} | "
@@ -97,6 +107,16 @@ def shapes_table(F, W):
     cls = lambda r: {"win": "win", "loss": "small", "stop": "stop"}.get(r["out"], r["ev"])  # noqa: E731
     order = ["win", "small", "stop", "touch", "nofill"]
     W.append("\n## Q1b — the 24 TK-935 shapes at the signal and seen in [signal − 3 min, signal) (all setups; n (expected) by class; stops % vs trades %)\n")
+    cu = F.cuts
+    nsh = len(L.SHAPES)
+    ks = [k for k in (F.at(j, r["t"]) for j, r in enumerate(F.S)) if k >= 0]
+    fix = L.Frames._flags(F.X[ks, :-nsh], F.names[:-nsh], None)
+    line = []
+    for nm in ("S9", "S10", "S18"):
+        c_ = L.SHAPES.index(nm)
+        line.append(f"{nm} at the signal {int(np.nansum(F.X[ks, -nsh + c_] >= 0.5))} (TK-935 fixed cuts {int(np.nansum(fix[:, c_] >= 0.5))})")
+    W.append(f"Cuts (TK-935 rule recomputed on these setups, PS amendment 2): blinking bids ≥ {cu['blink_bids']:.4f} (TK-935 0,0357), blinking asks ≥ "
+             f"{cu['blink_asks']:.4f} (0,0440), quiet tape ≤ {cu['quiet']:.1f} (36,2). " + " · ".join(line) + f" of {len(ks)} setups.\n")
     for when in ("at", "seen"):
         for y in ("2025", "2026"):
             J = [j for j, r in enumerate(F.S) if r["yr"] == y]
@@ -194,7 +214,10 @@ def models(F, T, M, W):
 
 
 def stop_coming(F, T, W):
-    """per frame after the entry: label = the trade ends in a stop; frames W = (t, t + 3 min], WW = (t, exit]; cross-year."""
+    """per frame after the entry, cross-year; frames W = (t, t + 3 min], WW = (t, exit]. Labels: stop = the trade ends in a stop (all trades'
+    frames); small = the trade ends in a small minus, trained on the frames of non-stop trades (small vs win; two-axis critic A7: the lot-2
+    cut's second cost line, PS amendment 2), scored on every trade's frames. Training on ALL frames of the training year (critic FIX 5);
+    2 000 bootstrap draws for every set (FIX 6). Adverse move (mid − signal-frame mid, bps) as a baseline score beside."""
     out = np.array([F.S[j]["out"] for j in T])
     yr = np.array([F.S[j]["yr"] for j in T])
     R, A = [], []
@@ -205,46 +228,60 @@ def stop_coming(F, T, W):
         R.append(rr[ok])
         A.append(np.full(ok.sum(), a))
     R, A = np.concatenate(R), np.concatenate(A)
-    y = out[A] == "stop"
+    fo = out[A]
     fy = yr[A]
     inW = F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     fires = {}
-    W.append("\n## Q1d — stop coming, per frame after the entry (cross-year; AUC frames, setup-bootstrap CI; first fire per trade at θ_q)\n")
-    W.append("| range | set | AUC 2025 [CI] | AUC 2026 [CI] | q 5 %: 2025 stops / small / wins with a fire | 2026 |\n|---|---|---|---|---|---|")
     tot = {y_: collections.Counter(out[yr == y_]) for y_ in ("2025", "2026")}
-    for rng_ in ("W", "WW"):
-        sel = inW if rng_ == "W" else np.ones(len(R), bool)
-        for st in sets:
-            c = F.cols(st)
-            p = np.full(len(R), np.nan)
-            th = {}
-            for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
-                tr = sel & (fy == tr_y)
-                te = sel & (fy == te_y)
-                trn = np.flatnonzero(tr)
-                trn = trn[y[trn] | (trn % 4 == 0)]  # all stop frames + every 4th other frame (TK-954)
-                b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]])
-                p[te] = b.predict(F.X[R[te]][:, c])
-                th[te_y] = thq
-            cells, fc = [], []
-            for yy in ("2025", "2026"):
-                m = sel & (fy == yy)
-                a = L.auc(y[m], p[m])
-                lo, hi = L.Boot(y[m], p[m], A[m], draws=2000 if st in MAIN_SETS else 200).ci()
-                cells.append(f"{L.f3(a)} [{L.f3(lo)}; {L.f3(hi)}]")
-                for q in (2, 5, 10):
-                    hit = m & (p >= th[yy][q])
-                    first = {}
-                    for i in np.flatnonzero(hit):
-                        a_ = int(A[i])
-                        if a_ not in first or F.tau[R[i]] < first[a_]:
-                            first[a_] = int(F.tau[R[i]])
-                    fires[(rng_, st, q, yy)] = first
-                f5 = fires[(rng_, st, 5, yy)]
-                cnt = collections.Counter(out[a_] for a_ in f5)
-                fc.append(f"{cnt['stop']}/{tot[yy]['stop']} · {cnt['loss']}/{tot[yy]['loss']} · {cnt['win']}/{tot[yy]['win']}")
-            W.append(f"| {rng_} | {st} | {cells[0]} | {cells[1]} | {fc[0]} | {fc[1]} |")
+    # adverse-move baseline: mid at the frame vs the signal-frame mid (shorts: mid up = adverse)
+    ix = F.ix
+    Nn = np.array([float(r["N"]) for r in F.S])
+    mid = (1 + F.X[:, ix["bbL_N"]].astype(float) * Nn[F.s] / 1e4) * (1 + F.X[:, ix["spread_bps"]].astype(float) / 2e4)  # mid ÷ L (as q2.py)
+    k0 = np.array([F.at(j, F.S[j]["t"]) for j in T])
+    adv = np.where(k0[A] >= 0, 1e4 * (mid[R] / mid[np.maximum(k0[A], 0)] - 1), np.nan)
+    for lab in ("stop", "small"):
+        y = fo == "stop" if lab == "stop" else fo == "loss"
+        trn_pop = np.ones(len(R), bool) if lab == "stop" else fo != "stop"
+        W.append(f"\n## Q1d — {lab} coming, per frame after the entry (cross-year; AUC frames, setup-bootstrap CI; first fire per trade at θ_q)\n")
+        if lab == "small":
+            W.append("Label small minus vs win; trained and AUC-read on the frames of non-stop trades; fires counted on every trade.\n")
+        W.append("| range | set | AUC 2025 [CI] | AUC 2026 [CI] | q 5 %: 2025 stops / small / wins with a fire | 2026 |\n|---|---|---|---|---|---|")
+        for rng_ in ("W", "WW"):
+            sel = inW if rng_ == "W" else np.ones(len(R), bool)
+            for st in ["adverse"] + sets:
+                p = np.full(len(R), np.nan)
+                th = {}
+                if st == "adverse":
+                    p = adv
+                else:
+                    c = F.cols(st)
+                    for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
+                        trn = np.flatnonzero(sel & trn_pop & (fy == tr_y))
+                        te = sel & (fy == te_y)
+                        b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
+                        p[te] = b.predict(F.X[R[te]][:, c])
+                        th[te_y] = thq
+                cells, fc = [], []
+                for yy in ("2025", "2026"):
+                    m = sel & trn_pop & (fy == yy)
+                    a = L.auc(y[m], p[m])
+                    lo, hi = L.Boot(y[m], p[m], A[m]).ci()
+                    cells.append(f"{L.f3(a)} [{L.f3(lo)}; {L.f3(hi)}]")
+                    if st == "adverse":
+                        fc.append("—")
+                        continue
+                    ma = sel & (fy == yy)
+                    for q in (2, 5, 10):
+                        first = {}
+                        for i in np.flatnonzero(ma & (p >= th[yy][q])):
+                            a_ = int(A[i])
+                            if a_ not in first or F.tau[R[i]] < first[a_]:
+                                first[a_] = int(F.tau[R[i]])
+                        fires[(lab, rng_, st, q, yy)] = first
+                    cnt = collections.Counter(out[a_] for a_ in fires[(lab, rng_, st, 5, yy)])
+                    fc.append(f"{cnt['stop']}/{tot[yy]['stop']} · {cnt['loss']}/{tot[yy]['loss']} · {cnt['win']}/{tot[yy]['win']}")
+                W.append(f"| {rng_} | {st} | {cells[0]} | {cells[1]} | {fc[0]} | {fc[1]} |")
     return fires
 
 

@@ -27,6 +27,8 @@ import park  # noqa: E402
 
 PRE, POST, LOOK = 180_000, 180_000, 60_000
 HOUR = 3_600_000
+KS = (100, 50, 25, 20, 10, 5, 4, 3, 2)  # candidate grid multiples (critic FIX 2: the TK-955 tick = gcd of all replayed prices can be too fine)
+K_SHARE, K_MIN_ROWS = 0.999, 500
 ROOT = None
 NATR = {}
 
@@ -109,6 +111,31 @@ def old_range(w, t_lo, t_hi):
     return z
 
 
+def eff_k(bp, g):
+    """the effective book grid as a multiple k of the TK-955 tick g (int price units): the largest k in KS with >= 99,9 % of the book rows'
+    prices on the k·g grid (>= 500 rows; else 1). BEATUSDT 24.12.2025: g = 1e-5 from 24 off-grid rows in 4 M, the book lives on 1e-4."""
+    if len(bp) < K_MIN_ROWS or g <= 0:
+        return 1, 1.0
+    for k in KS:
+        sh = float((bp % (k * g) == 0).mean())
+        if sh >= K_SHARE:
+            return k, sh
+    return 1, 1.0
+
+
+def rebin(z, k):
+    """normals on the k-times coarser grid: norm1 summed over each group of k fine distances (exact while the book lives on the coarse grid:
+    every fine distance off a multiple of k has median 0); norm5 = Σ norm1c over [d − 2, d + 2] clipped at 0 (approximation: the sum of
+    medians, not the median of sums — measured on k = 1 setups, scan.tsv n5_ratio); normsum unchanged. -> (z', D')."""
+    n1 = np.asarray(z["norm1"], np.float64)
+    nc = -(-n1.shape[1] // k)
+    n1c = np.pad(n1, ((0, 0), (0, nc * k - n1.shape[1]))).reshape(2, nc, k).sum(2)
+    cs = np.cumsum(np.pad(n1c, ((0, 0), (2, 3))), axis=1)
+    n5c = cs[:, 5:] - cs[:, :-5]
+    z = dict(z, norm1=n1c.astype(np.float32), norm5=n5c[:, :nc].astype(np.float32))
+    return z, nc - 1
+
+
 def bad_mask(meta, taus):
     cov = meta.get("cov") or {}
     bad = np.zeros(len(taus), bool)
@@ -143,6 +170,12 @@ def one(arg):
         z = old_range(w, t_lo, ext)
         if "norm1" not in z or "normsum" not in z or "norm5" not in z:
             return dict(i=i, err="no normal")
+        g = int(round(float(meta["tick"]) * w.px))
+        sel = (w.bt >= t_lo) & (w.bt <= ext) & (w.bk != 2)
+        k, k_sh = eff_k(w.bp[sel].astype(np.int64), g)
+        if k > 1:
+            z, Dk = rebin(z, k)
+            meta = dict(meta, tick=g * k / w.px, D=Dk)
         key = (meta["ev"], meta["sym"], int(meta["anchor"]))
         _, res, err = park.compute(z, meta, key, t_lo, ext + 500, extra=True)
         if res is None:
@@ -156,6 +189,7 @@ def one(arg):
         bad = bad_mask(meta, tp[keep])
         np.savez(f"{out}/f/{i}.npz", tau=tp[keep], X=Xp[keep], XE=XE[keep], X9=X9[keep], bad=bad)
         rec = {k: meta.get(k) for k in ("ev", "src", "w", "sym", "anchor", "L", "out", "kind", "pnl", "exit", "day", "t", "status", "tick")}
+        rec.update(tick=meta["tick"], k=k, k_share=k_sh)
         rec.update(i=i, f_lo=f_lo, f_hi=f_hi, t_lo=t_lo, n=int(keep.sum()), bad=int(bad.sum()), N=N, s=round(time.time() - t_start, 2), **inf)
         return rec
     except Exception as e:  # noqa: BLE001 — counted, never silent

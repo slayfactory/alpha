@@ -11,6 +11,7 @@ DAY = 86_400_000
 PARAMS = dict(objective="binary", num_leaves=7, max_depth=3, learning_rate=0.03, bagging_fraction=0.8, bagging_freq=1, feature_fraction=0.7,
               lambda_l2=1.0, is_unbalance=True, seed=968, verbose=-1, num_threads=6)
 TREES = 100
+MIN_CHILD_OF, MIN_CHILD_FRAC = "rows", 0.01  # PS-1267: min_child_samples = max(15, 1 % of the training rows)
 SHAPES = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19",
           "S1m", "S2m", "S3m", "S4m", "S5m"]
 SHAPE_NAMES = {"S1": "thick bids between price and L", "S2": "bid wall under the price, above L", "S3": "asks stacking onto the price",
@@ -20,7 +21,12 @@ SHAPE_NAMES = {"S1": "thick bids between price and L", "S2": "bid wall under the
                "S16": "ask-heavy top of book", "S17": "bid-heavy top of book", "S18": "quiet tape", "S19": "bids near the price pulled > added",
                "S1m": "thick bids, mean unit", "S2m": "bid wall, mean unit", "S3m": "asks stacking, mean unit", "S4m": "thin gap under L, mean unit",
                "S5m": "ask wall above, mean unit"}
-BLINK_B, BLINK_A, QUIET = 0.0357, 0.0440, 36.2  # TK-935 outcome-blind pooled cuts (shapes.md)
+BLINK_B, BLINK_A, QUIET = 0.0357, 0.0440, 36.2  # TK-935 outcome-blind pooled cuts (shapes.md): top 25 % / top 25 % / bottom 25 % over all events
+# PS amendment 2 (critic FIX 2): the TK-955 row stream has ≈ 8 % fewer book rows than TK-930's (no raw rows outside the ±1,5 % view, no
+# no-change rows) -> blink shares ×≈ 1,09; the three cuts are recomputed by the TK-935 rule (same percentiles, all setups at the signal frame,
+# outcome-blind) on this data; the fixed TK-935 cuts are reported beside.
+DROP_W = {"y06", "y07"}  # PS amendment 2 item 12 (В-266): engine windows whose warm-up starts before 28.06.2025
+CUT_Q = {"blink_bids": 75, "blink_asks": 75, "quiet": 25}
 
 
 class Frames:
@@ -29,8 +35,9 @@ class Frames:
     def __init__(self, d):
         self.d = d
         info = [json.loads(l) for l in open(f"{d}/info.jsonl")]
-        self.err = [r for r in info if "err" in r]
-        self.S = sorted([r for r in info if "err" not in r], key=lambda r: r["i"])
+        self.err = [r for r in info if "err" in r]  # error records carry no window: y06 / y07 errors included
+        self.dropped = [r for r in info if r.get("w") in DROP_W]
+        self.S = sorted([r for r in info if "err" not in r and r.get("w") not in DROP_W], key=lambda r: r["i"])
         fe = list(csv.DictReader(open(f"{d}/features.tsv"), delimiter="\t"))
         self.names = [r["name"] for r in fe] + SHAPES
         self.fam = {r["name"]: r["family"] for r in fe}
@@ -40,6 +47,7 @@ class Frames:
         if os.path.exists(cache):
             z = np.load(cache)
             self.X, self.tau, self.s, self.bad = z["X"], z["tau"], z["s"], z["bad"]
+            self.cuts = dict(zip(("blink_bids", "blink_asks", "quiet"), z["cuts"].tolist()))
         else:
             Xs, Ts, Ss, Bs = [], [], [], []
             for j, r in enumerate(self.S):
@@ -50,8 +58,10 @@ class Frames:
                 Bs.append(z["bad"])
             X = np.concatenate(Xs)
             self.tau, self.s, self.bad = np.concatenate(Ts), np.concatenate(Ss), np.concatenate(Bs)
-            self.X = np.hstack([X, self._flags(X, [r["name"] for r in fe])]).astype(np.float32)
-            np.savez(cache, X=self.X, tau=self.tau, s=self.s, bad=self.bad)
+            fn = [r["name"] for r in fe]
+            self.cuts = self._cuts(X, fn)
+            self.X = np.hstack([X, self._flags(X, fn, self.cuts)]).astype(np.float32)
+            np.savez(cache, X=self.X, tau=self.tau, s=self.s, bad=self.bad, cuts=np.array([self.cuts[k] for k in ("blink_bids", "blink_asks", "quiet")]))
         self.ix = {n: i for i, n in enumerate(self.names)}
         self.start = np.searchsorted(self.s, np.arange(len(self.S) + 1))
         for r in self.S:
@@ -59,8 +69,26 @@ class Frames:
             r["t"] = int(r["t"])
             r["exit"] = int(r["exit"]) if r.get("exit") else None
 
+    def _cuts(self, X, names):
+        """the TK-935 cut rule on this data: percentile CUT_Q over all setups at the signal frame (last good frame τ <= t), outcome-blind."""
+        start = np.searchsorted(self.s, np.arange(len(self.S) + 1))
+        k = []
+        for j, r in enumerate(self.S):
+            a, b = start[j], start[j + 1]
+            i = a + int(np.searchsorted(self.tau[a:b], int(r["t"]), "right")) - 1
+            while i >= a and self.bad[i]:
+                i -= 1
+            if i >= a:
+                k.append(i)
+        c = {n: X[k, names.index(n)].astype(float) for n in ("blink_bids", "blink_asks", "sell60", "buy60")}
+        return {"blink_bids": float(np.nanpercentile(c["blink_bids"], CUT_Q["blink_bids"])),
+                "blink_asks": float(np.nanpercentile(c["blink_asks"], CUT_Q["blink_asks"])),
+                "quiet": float(np.nanpercentile(c["sell60"] + c["buy60"], CUT_Q["quiet"]))}
+
     @staticmethod
-    def _flags(X, names):
+    def _flags(X, names, cuts=None):
+        """24 shape flags; cuts = {blink_bids, blink_asks, quiet} (None -> the fixed TK-935 cuts)."""
+        cb, ca, cq = (cuts["blink_bids"], cuts["blink_asks"], cuts["quiet"]) if cuts else (BLINK_B, BLINK_A, QUIET)
         c = {n: X[:, i].astype(np.float64) for i, n in enumerate(names)}
         nn = lambda v, d: np.nan_to_num(v, nan=d)  # noqa: E731
         F = np.full((len(X), len(SHAPES)), np.nan)
@@ -74,8 +102,8 @@ class Frames:
         put("S6", c["zu_g30"] <= 0.5, fin(c["zu_g30"]))
         put("S7", c["s7"] >= 0.5, fin(c["s7"]))
         put("S8", (nn(c["absorb10"], 0) >= 0.7) & (c["sell_vs_buy10"] >= 0.5), fin(c["absorb10"]))
-        put("S9", c["blink_bids"] >= BLINK_B, fin(c["blink_bids"]))
-        put("S10", c["blink_asks"] >= BLINK_A, fin(c["blink_asks"]))
+        put("S9", c["blink_bids"] >= cb, fin(c["blink_bids"]))
+        put("S10", c["blink_asks"] >= ca, fin(c["blink_asks"]))
         put("S11", c["refill_bids"] >= 0.5, fin(c["refill_bids"]))
         put("S12", c["refill_asks"] >= 0.5, fin(c["refill_asks"]))
         put("S13", c["ladder_a30"] >= 1, fin(c["ladder_a30"]))
@@ -83,7 +111,7 @@ class Frames:
         put("S15", c["rate_ratio"] >= 3, fin(c["rate_ratio"]))
         put("S16", c["imb1_10"] <= -0.5, fin(c["imb1_10"]))
         put("S17", c["imb1_10"] >= 0.5, fin(c["imb1_10"]))
-        put("S18", c["sell60"] + c["buy60"] <= QUIET, fin(c["sell60"]))
+        put("S18", c["sell60"] + c["buy60"] <= cq, fin(c["sell60"]))
         put("S19", c["bid_cancel_add"] >= 1.2, fin(c["bid_cancel_add"]))
         put("S1m", c["zb_m"] >= 2, fin(c["zb_m"]))
         put("S2m", (nn(c["wbm_r"], 0) >= 5) & (nn(c["wbm_bps"], 1e9) <= 15), fin(c["zb_m"]))
@@ -170,16 +198,18 @@ class Boot:
         return (float(np.percentile(vals, lo)), float(np.percentile(vals, hi))) if vals else (np.nan, np.nan)
 
 
-def fit(X, y, order, qs=(2, 5, 10)):
+def fit(X, y, order, qs=(2, 5, 10), child_of=None):
     """LightGBM on the training rows (PS-1267: min_child_samples = max(15, 1 % of rows)); θ_q from a time-ordered inner 75 / 25 hold-out.
     order = the rows' time (ms). -> (booster, {q: θ})."""
     import lightgbm as lgb
-    prm = dict(PARAMS, min_child_samples=max(15, int(0.01 * len(y))))
+    base = int(y.sum()) if (child_of or MIN_CHILD_OF) == "pos" else len(y)  # "pos": frame-level models (PS amendment 2 item 13)
+    prm = dict(PARAMS, min_child_samples=max(15, int(MIN_CHILD_FRAC * base)))
     o = np.argsort(order, kind="stable")
     cut = int(len(o) * 0.75)
     inner = lgb.train(prm, lgb.Dataset(X[o[:cut]], y[o[:cut]].astype(float)), num_boost_round=TREES)
     ph = inner.predict(X[o[cut:]])
     th = {q: float(np.quantile(ph, 1 - q / 100)) for q in qs}
+    th.update({-q: float(np.quantile(ph, q / 100)) for q in qs})  # bottom q (the boost side, PS amendment 2)
     b = lgb.train(prm, lgb.Dataset(X, y.astype(float)), num_boost_round=TREES)
     return b, th
 
