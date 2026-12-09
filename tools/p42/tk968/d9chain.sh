@@ -48,6 +48,8 @@ step annot || { $PY annot.py /data/tk955/win/meta.jsonl $F2/info.jsonl > $F2/ann
 step q1 || { $PY q1.py $F2 $F2/q > $F2/q1.log 2>&1 || fail q1; mark q1; }
 step q2 || { $PY q2.py $F2 $F2/q > $F2/q2.log 2>&1 || fail q2; mark q2; }
 step q2b || { $PY q2b.py $F2 $F2/q > $F2/q2b.log 2>&1 || fail q2b; mark q2b; }
+# Fable third pass (critic af9fb8eef): hold before the cells until the amendment-12 text has the critic's PASS (touch $F2/.go-cells)
+step cells || { say "waiting for the critic's PASS on amendment 12 (touch $F2/.go-cells)"; while [ ! -e $F2/.go-cells ]; do sleep 60; done; }
 step cells || { $PY cells.py $F2 $F2/q /data/tk968/eng2/x > $F2/cells.log 2>&1 || fail cells; mark cells; }
 step eng || { TK968_ROOT=/data/tk968/eng2 bash $C/run.sh || fail eng2; mark eng; }
 step adv || { $PY adv_eq.py $F2 $F2/q $F2/q/adv_eq.md > $F2/adv.log 2>&1 || fail adv; mark adv; }

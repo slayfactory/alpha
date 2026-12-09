@@ -177,11 +177,13 @@ def models(F, T, M, W):
     nF = F.X.shape[1]
     res, scores = {}, {}
     W.append("\n## Q1c — trade models, cross-year (train one year → predict the other); AUC with setup-bootstrap 95 % CI; beside: pooled month-blocked CV\n")
-    W.append("Fable 968-B: every model carries the warm-up age at the signal (minutes since the replay start / last chain break) as a control "
-             "feature; «wu gain %» = its share of the total split gain (mean of the two cross-year fits; high = the model reads the data format). "
-             "AUC split by the window format: exact = snapshot-anchored, warm = replayed from an empty book.\n")
-    W.append("| moment | label | set | AUC 2025 [CI] (model on 2026) | AUC 2026 [CI] (model on 2025) | pooled CV AUC [CI] | wu gain % | "
-             "2025 exact / warm | 2026 exact / warm |\n|---|---|---|---|---|---|---|---|---|")
+    W.append("Decision models (the scores of the skip / boost cells) are fitted WITHOUT the warm-up age (Fable third pass T4, critic: the live book is "
+             "snapshot-anchored, the age is not deployable). Beside (Fable 968-B control): the same fit WITH the warm-up age at the signal (minutes since "
+             "the replay start / last chain break) — its AUC and «wu gain %» = the age's share of the total split gain (mean of the two cross-year fits; "
+             "high = the model reads the data format). AUC split by the window format of the decision model: exact = snapshot-anchored, warm = "
+             "replayed from an empty book.\n")
+    W.append("| moment | label | set | AUC 2025 [CI] (model on 2026) | AUC 2026 [CI] (model on 2025) | pooled CV AUC [CI] | with wu: AUC 2025 / 2026 · "
+             "wu gain % | 2025 exact / warm | 2026 exact / warm |\n|---|---|---|---|---|---|---|---|---|")
     exT = F.exact[T]
     wuT = F.wu[T].reshape(-1, 1).astype(np.float32)
     for mom in ("sig", "e60"):
@@ -192,8 +194,10 @@ def models(F, T, M, W):
             for st in sets:
                 c = F.cols(st)
                 cc = c + [nF + i for i in c] if mom == "sig" else c
-                Xs = np.hstack([X[:, cc], wuT])
+                Xs = X[:, cc]
+                Xw = np.hstack([Xs, wuT])
                 p = np.full(len(T), np.nan)
+                pw = np.full(len(T), np.nan)
                 th = {}
                 wg = []
                 for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
@@ -202,10 +206,12 @@ def models(F, T, M, W):
                     if y[tr].sum() < 5:
                         continue
                     b, thq = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
-                    gi = b.feature_importance("gain")
-                    wg.append(100 * gi[-1] / max(gi.sum(), 1e-12))
                     p[te] = b.predict(Xs[te])
                     th[te_y] = thq
+                    bw, _ = L.fit(Xw[tr], y[tr], t[tr], qs=(5,))  # beside: the warm-up age as a control (968-B)
+                    gi = bw.feature_importance("gain")
+                    wg.append(100 * gi[-1] / max(gi.sum(), 1e-12))
+                    pw[te] = bw.predict(Xw[te])
                 cell = []
                 for yy in ("2025", "2026"):
                     m = have & (yr == yy) & np.isfinite(p)
@@ -224,7 +230,8 @@ def models(F, T, M, W):
                     lo, hi = L.Boot(y[m], pp[m], np.arange(m.sum())).ci()
                     pooled = f"{L.f3(L.auc(y[m], pp[m]))} [{L.f3(lo)}; {L.f3(hi)}]"
                 sp = [L.xw(y, p, np.arange(len(T)), have & (yr == yy), exT) for yy in ("2025", "2026")]
-                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {np.mean(wg) if wg else np.nan:.1f} | {sp[0]} | {sp[1]} |")
+                aw = " / ".join(L.f3(L.auc(y[m_w], pw[m_w])) for m_w in (have & (yr == yy) & np.isfinite(pw) for yy in ("2025", "2026")))
+                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {aw} · {np.mean(wg) if wg else np.nan:.1f} | {sp[0]} | {sp[1]} |")
                 res[(mom, lab, st)] = dict(p=p, th=th)
                 if mom == "sig" and st in ("N", "A"):
                     scores[(lab, st)] = dict(p=p, th=th)
