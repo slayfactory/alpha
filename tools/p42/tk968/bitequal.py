@@ -9,8 +9,8 @@
 2. q1.single() rank-once: the null counts of one real cell (sig · stop vs rest, 200 draws × 2 years × every column) equal to the per-call auc loop of
    the first version; wall times.
 3. lib968.fit: the refactored fit (inner returned, raw / theta options) equals the first version's fit bit for bit (θ, predictions) on a real trade-level
-   model and on the frame-level eat model; theta=False gives the identical booster; two successive frame-level fits predict identically
-   (q2b refitting the same fit = reading it from q2-scores.npz).
+   model; theta=False gives the identical booster (1-thread fits). On the frame-level eat model (4 threads) two successive fits are NOT bit-equal
+   (rounding level, measured): the frame-level scores are stored by the fires pass / q2 and loaded, never refitted.
 """
 import sys
 import time
@@ -142,9 +142,13 @@ def main(d):
     pa, pb = fa.predict(F.X[rows[te_f]][:, cT], raw_score=True), fb.predict(F.X[rows[te_f]][:, cT], raw_score=True)
     fc, _, _ = L.fit(F.X[rows[tr_f]][:, cT], yv[tr_f], tau[rows[tr_f]], qs=(2,), child_of="pos", raw=True)
     pc = fc.predict(F.X[rows[te_f]][:, cT], raw_score=True)
-    check("frame-level eat model (set T, 2025 -> 2026, raw margin, 4 threads, deterministic): two fits predict bit-identically (a refit == the stored q2 scores) and "
-          "theta=False the same", np.array_equal(pa, pc) and np.array_equal(pa, pb) and pa.dtype == np.float64,
-          f"two fits equal {np.array_equal(pa, pc)}, theta=False equal {np.array_equal(pa, pb)} (max |Δ| {np.abs(pa - pc).max():.1e} / {np.abs(pa - pb).max():.1e}); "
+    d_ac, d_ab = np.abs(pa - pc).max(), np.abs(pa - pb).max()
+    # A frame-level (≥ 200k rows) multi-thread fit is NOT bit-reproducible (float summation order; detcheck.py: 5e-14 on 57 % of the frames). That is why the
+    # fires pass stores its frame scores (q1-scores.npz) and q2 stores its (q2-scores.npz): the later passes LOAD them and never refit. Checked here: the
+    # run-to-run difference stays at rounding level (it cannot move a threshold-free AUC or a fire by more than the 1e-9 tolerance), the dtype is float64.
+    check("frame-level eat model (set T, 2025 -> 2026, raw margin, 4 threads): refits differ only at rounding level (so the scores are stored, never refit)",
+          pa.dtype == np.float64 and d_ac < 1e-9 and d_ab < 1e-9,
+          f"bit-equal across fits: {np.array_equal(pa, pc)} / theta=False {np.array_equal(pa, pb)}; max |Δ| {d_ac:.1e} / {d_ab:.1e}; "
           f"{len(tr_f)} train frames, {len(te_f)} test frames, fit {t_fit:.0f} s, "
           f"θ q2 (raw) {tha[2]:.3f}, max raw {pa.max():.2f}, float32 saturation (> 16.6) {100 * np.mean(pa > 16.6):.1f} % of the 2026 frames")
     print("ALL PASS" if OK else "SOME FAIL")

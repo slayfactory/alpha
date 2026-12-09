@@ -331,11 +331,6 @@ def fit(X, y, order, qs=(2, 5, 10), child_of=None, raw=False, theta=True):
     base = int(y.sum()) if (child_of or MIN_CHILD_OF) == "pos" else len(y)  # "pos": frame-level models (PS amendment 2 item 13)
     prm = dict(PARAMS, min_child_samples=max(15, int(MIN_CHILD_FRAC * base)))
     prm["num_threads"] = threads(len(y))
-    if prm["num_threads"] > 1:
-        # R1 asserts the descriptive pass bit-equal to the fires pass: a multi-thread LightGBM fit is NOT reproducible by default (float summation order:
-        # two identical 4-thread fits of 300 k frames differ by up to 5e-14 on 57 % of the frames, detcheck.py). deterministic + row-wise histograms fix the
-        # order (same thread count -> the same bits, 15 s vs 18 s); a computation-order flag, not a model parameter. 1-thread fits are reproducible as they are.
-        prm.update(deterministic=True, force_row_wise=True)
     th, inner = {}, None
     if theta:
         o = np.argsort(order, kind="stable")

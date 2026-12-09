@@ -8,14 +8,21 @@ Out: q1.md (tables), q1-fires.pkl (per trade: skip scores at the signal per set 
 
 Two passes (re-validation R1, live critic ruling): env TK968_Q1_PASS
   fires  the decision fits only — Q1c signal fits for sets N, A (labels stop / loss, no wu_min), Q1d fits for sets T, N, A (stop / small × W / WW);
-         no CIs, no single(), no shapes, no wu control -> q1-fires.pkl (written atomically). Everything the engine cells (cells.py, adv_eq.py, ...) read.
-  desc   everything else (all sets, CIs, single features, shapes, wu control + the paired AUC difference) -> q1.md; its N / A scores and its
-         fires are asserted BIT-equal to q1-fires.pkl of the fires pass: not equal -> a label on the tables, the fires pass decides, the pickle is
-         never rewritten by this pass.
+         no CIs, no single(), no shapes, no wu control -> q1-scores.npz (the frame-level scores, the in-sample scores and the θ of every Q1d fit, with
+         a frame-set hash and an array digest each) and then q1-fires.pkl (both written atomically, the pickle last). The pickle is what the engine
+         cells (cells.py, adv_eq.py, ...) read.
+  desc   everything else (all sets, CIs, single features, shapes, wu control + the paired AUC difference) -> q1.md. The N / A trade scores come from
+         the pickle and the Q1d scores / θ of sets T, N, A from q1-scores.npz — LOADED, never refitted (a multi-thread LightGBM fit of ≥ 200 k frames is
+         not bit-reproducible: two identical 4-thread fits differ by 5e-14 on 57 % of the frames, detcheck.py); the CIs and tables run on them. The
+         files are verified (frame-set hash of the trade list + frame indices, a digest of every array) and the fires re-derived from the stored
+         scores must equal the pickle's; not equal / hash mismatch / no sidecar (refit) -> a label on the tables, the fires pass decides, the files
+         are never rewritten by this pass.
   unset  both in one process (fires first, then desc).
 TK968_Q1D_ONLY=<tag> (Q1d alone -> q1d-<tag>.md) and TK968_Q1C_ONLY are unchanged.
 """
 import collections
+import hashlib
+import json
 import os
 import pickle
 import sys
@@ -258,8 +265,9 @@ def wu_rule(y, p, pw, yr, have):
     return cells, flag
 
 
-def models(F, T, M, W):
-    """cross-year trade models at the signal (value + pre max) and at e60; labels stop / loss; sets: main + T + each family."""
+def models(F, T, M, W, skip_ref=None):
+    """cross-year trade models at the signal (value + pre max) and at e60; labels stop / loss; sets: main + T + each family.
+    skip_ref = the `skip` scores of the fires pass (q1-fires.pkl): the sig · N / A models are LOADED from it, not refitted (R1)."""
     out, yr, t, mo = trade_labels(F, T)
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     nF = F.X.shape[1]
@@ -287,7 +295,10 @@ def models(F, T, M, W):
                 cc = c + [nF + i for i in c] if mom == "sig" else c
                 Xs = X[:, cc]
                 Xw = np.hstack([Xs, wuT])
-                p, th = cross_fit(Xs, y, t, yr, have)
+                if skip_ref and mom == "sig" and st in SKIP_SETS and (lab, st) in skip_ref:
+                    p, th = skip_ref[(lab, st)]["p"], skip_ref[(lab, st)]["th"]
+                else:
+                    p, th = cross_fit(Xs, y, t, yr, have)
                 pw = np.full(len(T), np.nan)
                 wg = []
                 for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
@@ -343,11 +354,22 @@ def coming_frames(F, T):
                 inW=F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST)
 
 
-def coming_fit(F, D, y, trn_pop, sel, st, gaps=None):
+def coming_fit(F, D, y, trn_pop, sel, st, gaps=None, key=None, rec=None, saved=None):
     """cross-year frame model of the set st (all training frames of the year, min leaf on the positives) -> (p over the frames, {test year: θ}).
-    gaps (a list) gets the in-sample vs test AUC rows of the descriptive pass. One code path for the fires pass and the descriptive pass."""
+    gaps (a list) gets the in-sample vs test AUC rows of the descriptive pass. rec (a dict, the fires pass) keeps the fit: rec[key] = scores of the test
+    frames p, scores of the training frames pin (the in-sample side of the gap table), θ. saved (a dict, the descriptive pass) = the fires pass's rec
+    loaded from q1-scores.npz: a key found there is NOT refitted. One code path for the fires pass and the descriptive pass."""
     R, fy = D["R"], D["fy"]
+    if saved is not None and key in saved:
+        sv = saved[key]
+        if gaps is not None:
+            for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
+                trn = np.flatnonzero(sel & trn_pop & (fy == tr_y))
+                ta = sel & (fy == te_y) & trn_pop
+                gaps.append((st, tr_y, te_y, L.auc(y[trn], sv["pin"][trn]), L.auc(y[ta], sv["p"][ta])))
+        return sv["p"], sv["th"]
     p = np.full(len(R), np.nan)
+    pin = np.full(len(R), np.nan)
     th = {}
     c = F.cols(st)
     for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
@@ -356,10 +378,63 @@ def coming_fit(F, D, y, trn_pop, sel, st, gaps=None):
         b, thq, _ = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
         p[te] = b.predict(F.X[R[te]][:, c])
         th[te_y] = thq
+        if gaps is not None or rec is not None:
+            pin[trn] = b.predict(F.X[R[trn]][:, c])
         if gaps is not None:
             ta = te & trn_pop
-            gaps.append((st, tr_y, te_y, L.auc(y[trn], b.predict(F.X[R[trn]][:, c])), L.auc(y[ta], p[ta])))
+            gaps.append((st, tr_y, te_y, L.auc(y[trn], pin[trn]), L.auc(y[ta], p[ta])))
+    if rec is not None:
+        rec[key] = dict(p=p, pin=pin, th=th)
     return p, th
+
+
+def frame_hash(F, T, D):
+    """identity of the frame set a stored fit belongs to: the trade list (symbol, signal) and the frame indices R / their trade index A."""
+    h = hashlib.sha256()
+    h.update(repr([(F.S[j]["sym"], int(F.S[j]["t"])) for j in T]).encode())
+    h.update(np.ascontiguousarray(D["R"]).tobytes())
+    h.update(np.ascontiguousarray(D["A"]).tobytes())
+    return h.hexdigest()
+
+
+def digest(a):
+    return hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
+
+
+def write_scores(path, rec, fh):
+    """q1-scores.npz: per fit key (lab, range, set) the test-frame scores, the training-frame scores and θ[test year][q 2 / 5 / 10] as float64, plus the frame-set
+    hash and a digest of every array; atomic."""
+    arrs = {}
+    for (lab, rng_, st), v in rec.items():
+        nm = f"{lab}|{rng_}|{st}"
+        arrs[f"p|{nm}"], arrs[f"pin|{nm}"] = v["p"], v["pin"]
+        arrs[f"th|{nm}"] = np.array([[v["th"][yy][q] for q in (2, 5, 10)] for yy in ("2025", "2026")])
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as fo:
+        np.savez_compressed(fo, meta=np.array(fh), digests=np.array(json.dumps({k: digest(a) for k, a in arrs.items()})), **arrs)
+    os.replace(tmp, path)
+
+
+def load_scores(path, fh):
+    """-> (saved {key: dict(p, pin, th)}, note). saved None when the file is absent, belongs to other frames or an array does not match its digest."""
+    if not os.path.exists(path):
+        return None, "no q1-scores.npz"
+    z = np.load(path, allow_pickle=False)
+    if str(z["meta"]) != fh:
+        return None, "q1-scores.npz belongs to another trade list / frame set (hash differs)"
+    dg = json.loads(str(z["digests"]))
+    arrs = {k: z[k] for k in z.files if k not in ("meta", "digests")}
+    bad = [k for k, a in arrs.items() if dg.get(k) != digest(a)] + [k for k in dg if k not in arrs]
+    if bad:
+        return None, f"q1-scores.npz: {len(bad)} arrays fail their digest (first: {bad[0]})"
+    saved = {}
+    for k in arrs:
+        if k.startswith("p|"):
+            lab, rng_, st = k[2:].split("|")
+            t = arrs[f"th|{lab}|{rng_}|{st}"]
+            saved[(lab, rng_, st)] = dict(p=arrs[k], pin=arrs[f"pin|{lab}|{rng_}|{st}"],
+                                          th={yy: {q: float(t[i, j]) for j, q in enumerate((2, 5, 10))} for i, yy in enumerate(("2025", "2026"))})
+    return saved, "ok"
 
 
 def first_fires_q(F, D, ma, p, th_q):
@@ -378,8 +453,9 @@ def coming_labels(D, lab):
     return y, trn_pop
 
 
-def stop_fires(F, T, sets=FIRE_SETS, D=None):
-    """the fires pass, Q1d: {(lab, range, set, q, year): {trade index: first fire τ}} for the sets of the engine cells; no CIs, no tables."""
+def stop_fires(F, T, sets=FIRE_SETS, D=None, rec=None):
+    """the fires pass, Q1d: {(lab, range, set, q, year): {trade index: first fire τ}} for the sets of the engine cells; no CIs, no tables.
+    rec (a dict) collects every fit for q1-scores.npz."""
     D = D or coming_frames(F, T)
     fires = {}
     for lab in ("stop", "small"):
@@ -387,7 +463,7 @@ def stop_fires(F, T, sets=FIRE_SETS, D=None):
         for rng_ in ("W", "WW"):
             sel = D["inW"] if rng_ == "W" else np.ones(len(D["R"]), bool)
             for st in sets:
-                p, th = coming_fit(F, D, y, trn_pop, sel, st)
+                p, th = coming_fit(F, D, y, trn_pop, sel, st, key=(lab, rng_, st), rec=rec)
                 for yy in ("2025", "2026"):
                     ma = sel & (D["fy"] == yy)
                     for q in (2, 5, 10):
@@ -395,13 +471,13 @@ def stop_fires(F, T, sets=FIRE_SETS, D=None):
     return fires
 
 
-def stop_coming(F, T, W, sets=None):
+def stop_coming(F, T, W, sets=None, D=None, saved=None):
     """per frame after the entry, cross-year; frames W = (t, t + 3 min], WW = (t, exit]. Labels: stop = the trade ends in a stop (all trades'
     frames); small = the trade ends in a small minus, trained on the frames of non-stop trades (small vs win; two-axis critic A7: the lot-2
     cut's second cost line, PS amendment 2), scored on every trade's frames. Training on ALL frames of the training year (critic FIX 5);
     2 000 bootstrap draws for every set (FIX 6). Adverse move (mid − signal-frame mid, bps) as a baseline score beside.
-    The descriptive pass: tables + the fires of every set (the sets of the fires pass are asserted equal to q1-fires.pkl by main)."""
-    D = coming_frames(F, T)
+    The descriptive pass: tables + the fires of every set; the fits of the fires pass (saved) are loaded, not refitted (main compares the fires to q1-fires.pkl)."""
+    D = D or coming_frames(F, T)
     out, yr, R, A, fo, fy, exF, inW = (D[k] for k in ("out", "yr", "R", "A", "fo", "fy", "exF", "inW"))
     sets = sets or list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     if os.environ.get("TK968_Q1D_ONLY"):  # critic Q1/Q2 FIX 5 beside run: main sets only
@@ -430,7 +506,7 @@ def stop_coming(F, T, W, sets=None):
                     p = adv
                 else:
                     g_ = []
-                    p, th = coming_fit(F, D, y, trn_pop, sel, st, gaps=g_)
+                    p, th = coming_fit(F, D, y, trn_pop, sel, st, gaps=g_, key=(lab, rng_, st), saved=saved)
                     gaps += [(rng_,) + g for g in g_]
                 cells, fc = [], []
                 for yy in ("2025", "2026"):
@@ -518,29 +594,40 @@ def main(d, outd):
         print("q1c done", flush=True)
         return
     pk = f"{outd}/q1-fires.pkl"
+    D = coming_frames(F, T)
+    fh = frame_hash(F, T, D)
+    sp = f"{outd}/q1-scores.npz"
     if mode in ("fires", "both"):  # the decision fits only: what the engine cells read
         scores = skip_scores(F, T, M)
-        fires = stop_fires(F, T)
+        rec = {}
+        fires = stop_fires(F, T, D=D, rec=rec)
+        write_scores(sp, rec, fh)  # the sidecar first, the pickle last: a pickle on disk = the pass is complete
         write_atomic(fires_payload(F, T, scores, fires), pk)
         print("q1 fires pass done", flush=True)
         if mode == "fires":
             return
+    ref = None
+    if os.path.exists(pk):  # the fires pass decides; the descriptive pass never rewrites q1-fires.pkl / q1-scores.npz
+        ref = pickle.load(open(pk, "rb"))
+        assert ref["T"] == T and ref["keys"] == [(F.S[j]["sym"], F.S[j]["t"]) for j in T], "q1-fires.pkl trade list differs from the frames"
+    saved, note = load_scores(sp, fh) if ref else (None, "no q1-fires.pkl")
     single(F, T, M, W)
     shapes_table(F, W)
-    res, scores_d = models(F, T, M, W)
-    fires_d = stop_coming(F, T, W)
-    if os.path.exists(pk):  # the fires pass decides; the descriptive pass never rewrites q1-fires.pkl
-        ref = pickle.load(open(pk, "rb"))
-        assert ref["T"] == T, "q1-fires.pkl trade list differs from the frames"
+    res, scores_d = models(F, T, M, W, skip_ref=ref["skip"] if ref else None)
+    fires_d = stop_coming(F, T, W, D=D, saved=saved)
+    if ref is None:
+        label_tables(W, "**NO FIRES PASS FILE: the equality with q1-fires.pkl was not checked**")
+        print("q1 desc: no q1-fires.pkl to compare", flush=True)
+    else:
         diff = compare_fires(ref, scores_d, fires_d)
+        if saved is None:
+            diff.insert(0, f"the Q1d fits of the fires pass could not be loaded ({note}); this pass refitted them (a multi-thread fit is not bit-reproducible)")
         if diff:
             label_tables(W, f"**DESCRIPTIVE PASS DIFFERS FROM THE FIRES PASS (q1-fires.pkl decides; {len(diff)} differences, first: {diff[0]})**")
             print("q1 desc != fires:", *diff[:10], sep="\n  ", flush=True)
         else:
-            W.insert(1, f"The N / A scores and the fires (sets {', '.join(FIRE_SETS)}) of this pass are bit-equal to the fires pass (q1-fires.pkl).\n")
-    else:
-        label_tables(W, "**NO FIRES PASS FILE: the equality with q1-fires.pkl was not checked**")
-        print("q1 desc: no q1-fires.pkl to compare", flush=True)
+            W.insert(1, f"The N / A trade scores (q1-fires.pkl) and the Q1d scores / θ of sets {', '.join(FIRE_SETS)} (q1-scores.npz: frame-set hash and array digests verified) "
+                        f"of this pass are the fires pass's own, loaded, not refitted; the fires re-derived from them equal q1-fires.pkl.\n")
     open(f"{outd}/q1.md", "w").write("\n".join(W) + "\n")
     print("q1 done", flush=True)
 
