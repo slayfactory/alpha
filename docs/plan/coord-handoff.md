@@ -951,3 +951,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:25 — owner: Fable may be attached wherever needed (standing permission). Plan: Fable high as critic for TK-973 (0,3 % BTC) and TK-974 (map) results; TK-956 step 2 keeps its live critic + Fable one-time on the verdict.
 
 09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
+
+09.12 ~22:45 — TK-974 map live http://5.231.25.224:8091/chron/f/ (121 rows, 39 with trades; ИП 4 · ИО 10 · ЛО 3 · not checked 104). Fable critic spawned (PC) — suspect ×1,5-after-stop ИП vs TK-971 «мало сделок».
