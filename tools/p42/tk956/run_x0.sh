@@ -3,11 +3,11 @@
 # model skips (xk611 / 612 / 621 / 622 from outcome.py xk0.csv via `build_x.py k0`); short side, as K5N. Windows from 28.06.2025 (В-266):
 # 2026 m01…n1 (m01–m06 = the TK-947 rebuilt trees, as TK-957) + 2025 y08–y12. Binary = the step-2/3 batch binary (TK-954, md5 8a9ce172).
 # Gate: c0z short-trades byte-equal to /data/tk957/run/<w>/c0z (TK-957, binary tk903); else FAIL (batch void).
-#   systemd-run --unit=tk956-x0 --collect -p MemoryMax=24G -p CPUQuota=250% -p Nice=15 bash /data/tk956/code/tk956/run_x0.sh
+#   systemd-run --unit=tk956-x0 --collect -p MemoryMax=24G -p CPUQuota=250% -p Nice=15 bash /data/tk956/code/tk956/run_x0.sh [root]
 set -uo pipefail
 . /data/tk957/code/windows.sh
 BIN=/data/tk954/bin/alpha
-ROOT=/data/tk956/x0
+ROOT=${1:-/data/tk956/x0}  # amendment 4 (PS-1272): /data/tk956/x0all = every K0z candidate scored
 CELLS=$ROOT/cells.txt
 LOG=$ROOT/run.log
 export P42_XE=$ROOT/xe.csv

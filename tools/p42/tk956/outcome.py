@@ -15,6 +15,10 @@ Amendment 3 (critic FIX, PS-1269 review 2): q_lev = 1 − n(K5N) / n(K0z short) 
 levers' own cut rate (cells 13 / 23; C5 is read at q_lev, q 10 / 20 % beside); null percentiles for Σ AND the cost lines (stops n, small
 n, stops $, small $); fired stops / small / wins per year per line («мало стопов» < 5); a 2025 Oct–Dec column; the levers' reference
 (K5N vs a same-count random K0z skip); beside, no decision: ×1,5 on the bottom q of P(stop) and the label «small» (small vs win).
+Amendment 4 (PS-1272, critic review 4): `outcome.py <rows> <out> [<cand.csv>]` — the same monthly models and θ also flag EVERY K0z candidate
+(cell «cand» of outcome_rows.py TK956_CAND, the c0z signal-mode run) → <out>/xk0all.csv (engine batch x0all), <out>/scorescand.csv; beside:
+K5N lines with a K5N-calibrated θ (`k5cal-…`, own generator 958) and a same-count random ×1,5 null for the boost lines (own generator 957;
+Σ, Sharpe, cost lines). The generator of the filed nulls (956) is used in the same order as before → the filed lines are unchanged.
 """
 import csv
 import json
@@ -122,8 +126,9 @@ def ymasks(rows):
     return {yr: (ent >= int(np.datetime64(l, "ms").astype(np.int64))) & (ent < int(np.datetime64(h, "ms").astype(np.int64))) for yr, (l, h) in YEARS.items()}
 
 
-def stats(pnl, lab, keep, mult, ym):
-    """Σ and the cost lines of one line (keep = traded rows, mult = size) per year; costs as positive magnitudes (lower = better)."""
+def stats(pnl, lab, keep, mult, ym, ent=None):
+    """Σ and the cost lines of one line (keep = traded rows, mult = size) per year; costs as positive magnitudes (lower = better);
+    with ent: also the Sharpe of metrics() (daily P&L of the year, ddof 1, √365)."""
     out = {}
     for yr, m in ym.items():
         k = keep & m
@@ -132,6 +137,12 @@ def stats(pnl, lab, keep, mult, ym):
         st, sm = k & (lab == "stop"), k & (lab == "minus")
         out[yr] = dict(sum=float(p[k].sum()), stops_n=int(st.sum()), small_n=int(sm.sum()), stops_cost=float(-p[st].sum()), small_cost=float(-p[sm].sum()),
                        stops_p100=100 * st.sum() / n if n else 0.0, small_p100=100 * sm.sum() / n if n else 0.0)
+        if ent is not None:
+            lo, hi = (int(np.datetime64(x, "ms").astype(np.int64)) for x in YEARS[yr])
+            nd = max(1, round((hi - lo) / DAY))
+            dp = np.bincount(np.clip((ent[k] - lo) // DAY, 0, nd - 1), weights=p[k], minlength=nd)
+            sd = dp.std(ddof=1) if nd > 1 else 0.0
+            out[yr]["sh"] = float(dp.mean() / sd * np.sqrt(365)) if sd > 0 else 0.0
     return out
 
 
@@ -142,14 +153,14 @@ def null_cmp(model, draws):
         o = {}
         for key, v in mv.items():
             arr = np.array([d[yr][key] for d in draws])
-            o[key] = dict(model=v, null_mean=float(arr.mean()), pct_better=float(np.mean(arr < v) * 100 if key == "sum" else np.mean(arr > v) * 100))
+            o[key] = dict(model=v, null_mean=float(arr.mean()), pct_better=float(np.mean(arr < v) * 100 if key in ("sum", "sh") else np.mean(arr > v) * 100))
         out[yr] = o
     return out
 
 
 def draw_counts(mrows, counts, rng):
     rf = np.zeros(len(mrows), bool)
-    for mo, c in counts.items():
+    for mo, c in sorted(counts.items()):  # amendment 4: sorted — the filed runs iterated a set (hash-randomised order → nulls not reproducible)
         idx = np.flatnonzero(mrows == mo)
         c = min(int(c), len(idx))
         if c > 0:
@@ -157,9 +168,10 @@ def draw_counts(mrows, counts, rng):
     return rf
 
 
-def uses(rep, pre, rows, mrows, score, theta, flags, rng, qkeys, theta_low):
+def uses(rep, pre, rows, mrows, score, theta, flags, rng, qkeys, theta_low, rng2=None):
     """skip / ×0,5 lines of one test set (c5n, or c0z short with pre = «k0z-»), fired counts, the random null on Σ and the cost lines,
-    the engine skip rows (decision labels only), and beside: ×1,5 on the bottom q of P(stop)."""
+    the engine skip rows (decision labels only), and beside: ×1,5 on the bottom q of P(stop) (theta_low None = no boost lines) with a
+    same-count random ×1,5 null drawn from rng2 (amendment 4)."""
     pnl = np.array([r["pnl"] for r in rows])
     lab = np.array([r["label"] for r in rows])
     ym = ymasks(rows)
@@ -188,7 +200,8 @@ def uses(rep, pre, rows, mrows, score, theta, flags, rng, qkeys, theta_low):
                     if fl[i]:
                         xk.append((XK_CELL[(lb, q)], r["sym"], r["sig_abs"], r["sig_abs"]))
     # beside, no decision: ×1,5 on the bottom q of P(stop) (θ_low = the q quantile of the last train month's scores)
-    for q in (0.10, 0.20):
+    ent = np.array([r["ent"] for r in rows], np.int64)
+    for q in ((0.10, 0.20) if theta_low is not None else ()):
         fl = np.array([np.isfinite(score["stop"][i]) and (rows[i]["month"], q) in theta_low and score["stop"][i] <= theta_low[(rows[i]["month"], q)]
                        for i in range(len(rows))], bool)
         name = f"{pre}boost-stop-{qname(q)}"
@@ -196,6 +209,13 @@ def uses(rep, pre, rows, mrows, score, theta, flags, rng, qkeys, theta_low):
         rep["lines"][name] = table([(r["ent"], r["pnl"] * mult[i], r["label"]) for i, r in enumerate(rows)])
         rep["fired"][name] = {yr: dict(n=int((fl & m).sum()), stops=int((fl & m & (lab == "stop")).sum()), small=int((fl & m & (lab == "minus")).sum()),
                                        wins=int((fl & m & (lab == "win")).sum())) for yr, m in ym.items()}
+        if rng2 is not None:  # amendment 4: same-count random ×1,5 per month
+            counts = {mo: int(fl[mrows == mo].sum()) for mo in set(mrows)}
+            draws = []
+            for _ in range(NULL):
+                rf = draw_counts(mrows, counts, rng2)
+                draws.append(stats(pnl, lab, np.ones(len(rows), bool), np.where(rf, 1.5, 1.0), ym, ent))
+            rep["null"][name] = null_cmp(stats(pnl, lab, np.ones(len(rows), bool), mult, ym, ent), draws)
     return xk
 
 
@@ -234,10 +254,14 @@ def c5_verdict(rep):
         out[name] = dict(years=per, verdict="работает" if n == 2 else ("не ясно" if n == 1 else "не работает"))
     return out
 
-def main(paths, out):
+def main(paths, out, cand=None):
     import lightgbm as lgb
     os.makedirs(out, exist_ok=True)
     rows = load(paths)
+    c_rows = load(cand) if cand else []  # amendment 4: every K0z candidate (cell «cand»), scored, never trained on
+    Xc = mat(c_rows) if c_rows else np.zeros((0, len(FEATS)))
+    mc = np.array([r["month"] for r in c_rows])
+    scorec = {lb: np.full(len(c_rows), np.nan) for lb in LABELS}
     tr_rows = [r for r in rows if r["cell"] == "c0z"]
     te_rows = [r for r in rows if r["cell"] == "c5n"]
     k0_rows = [r for r in tr_rows if r["side"] == "short"]  # C5: the K0z trading line (short, as K5N)
@@ -247,7 +271,7 @@ def main(paths, out):
     mk0 = np.array([r["month"] for r in k0_rows])
     score = {lb: np.full(len(te_rows), np.nan) for lb in LABELS_ALL}
     score0 = {lb: np.full(len(k0_rows), np.nan) for lb in LABELS_ALL}
-    theta, theta_low, qlev = {}, {}, {}
+    theta, theta_low, qlev, theta_k5 = {}, {}, {}, {}
     dte = np.array([r["ent"] // DAY for r in te_rows])
     dk0 = np.array([r["ent"] // DAY for r in k0_rows])
     for mo in months(T0, "2026-11"):
@@ -257,7 +281,8 @@ def main(paths, out):
         last = trm & (dtr >= prev - 1)
         tem = mte == mo
         tk0 = mk0 == mo
-        if not tem.any() and not tk0.any():
+        tc = mc == mo if len(c_rows) else np.zeros(0, bool)
+        if not tem.any() and not tk0.any() and not tc.any():
             continue
         n5, n0 = int((dte < a - 1).sum()), int((dk0 < a - 1).sum())  # counts only (causal): the levers' cut rate on the train months
         qlev[mo] = dict(n_k5n=n5, n_k0z=n0, q=1 - n5 / n0 if n0 else float("nan"))
@@ -273,6 +298,13 @@ def main(paths, out):
                 score[lb][tem] = m.predict(Xte[tem])
             if tk0.any():
                 score0[lb][tk0] = m.predict(Xk0[tk0])
+            if lb in LABELS and tc.any():
+                scorec[lb][tc] = m.predict(Xc[tc])
+            k5 = dte < a - 1  # amendment 4: the K5N trades of the train months, scored by this month's model (causal)
+            if k5.any():
+                s5 = m.predict(Xte[k5])
+                for q in QS:
+                    theta_k5[(mo, lb, q)] = float(np.quantile(s5, 1 - q))
             sl = m.predict(Xtr[last]) if last.any() else m.predict(Xtr[trm])
             for q in QS:
                 theta[(mo, lb, q)] = float(np.quantile(sl, 1 - q))
@@ -285,16 +317,28 @@ def main(paths, out):
     rep["lines"]["k0z-base"] = table([(r["ent"], r["pnl"], r["label"]) for r in k0_rows])
     rng = np.random.default_rng(956)
     flags, flags0 = {}, {}
-    xk = uses(rep, "", te_rows, mte, score, theta, flags, rng, QS, theta_low)
-    xk0 = uses(rep, "k0z-", k0_rows, mk0, score0, theta, flags0, rng, QS + ("lev",), theta_low)
+    rng2 = np.random.default_rng(957)
+    xk = uses(rep, "", te_rows, mte, score, theta, flags, rng, QS, theta_low, rng2)
+    xk0 = uses(rep, "k0z-", k0_rows, mk0, score0, theta, flags0, rng, QS + ("lev",), theta_low, rng2)
     lever_ref(rep, te_rows, k0_rows, mte, mk0, rng)
+    # amendment 4: boost nulls (above, rng2 = 957) and the K5N-calibrated θ lines (rng 958) — after every draw of the filed generator
+    rep["theta_k5"] = {f"{k[0]}|{k[1]}|{k[2]}": v for k, v in theta_k5.items()}
+    uses(rep, "k5cal-", te_rows, mte, score, theta_k5, {}, np.random.default_rng(958), QS, None)
+    xkc, flagsc = [], {}
+    for lb in LABELS:
+        for q in QS + ("lev",):
+            fl = np.array([np.isfinite(scorec[lb][i]) and (r["month"], lb, q) in theta and scorec[lb][i] >= theta[(r["month"], lb, q)] for i, r in enumerate(c_rows)], bool)
+            flagsc[(lb, q)] = fl
+            xkc += [(XK_CELL[(lb, q)], r["sym"], r["sig_abs"], r["sig_abs"]) for i, r in enumerate(c_rows) if fl[i]]
+    if c_rows:
+        rep["cand"] = {f"{lb}|{qname(q)}": {yr: dict(n=int(m.sum()), flagged=int((fl & m).sum())) for yr, m in ymasks(c_rows).items()} for (lb, q), fl in flagsc.items()}
     with open(f"{out}/scores.csv", "w", newline="") as fo:
         w = csv.writer(fo)
         w.writerow(["sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS_ALL] + [f"f_{lb}_{qname(q)}" for lb, q in flags])
         for i, r in enumerate(te_rows):
             w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score[lb][i]:.5f}" for lb in LABELS_ALL]
                        + [int(v[i]) for v in flags.values()])
-    for fn, rr in (("xk.csv", xk), ("xk0.csv", xk0)):
+    for fn, rr in (("xk.csv", xk), ("xk0.csv", xk0)) + ((("xk0all.csv", sorted(set(xkc))),) if c_rows else ()):
         with open(f"{out}/{fn}", "w", newline="") as fo:
             fo.write("cell,sym,sig_ms,t_ms\n")
             for c, s, sg, t in rr:
@@ -305,11 +349,19 @@ def main(paths, out):
         for i, r in enumerate(k0_rows):
             w.writerow([r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{score0[lb][i]:.5f}" for lb in LABELS_ALL]
                        + [int(v[i]) for v in flags0.values()])
+    if c_rows:
+        with open(f"{out}/scorescand.csv", "w", newline="") as fo:
+            w = csv.writer(fo)
+            w.writerow(["w", "sym", "sig_abs", "ent", "month", "label", "pnl"] + [f"s_{lb}" for lb in LABELS] + [f"f_{lb}_{qname(q)}" for lb, q in flagsc])
+            for i, r in enumerate(c_rows):
+                w.writerow([r["w"], r["sym"], r["sig_abs"], r["ent"], r["month"], r["label"], f"{r['pnl']:.4f}"] + [f"{scorec[lb][i]:.5f}" for lb in LABELS]
+                           + [int(v[i]) for v in flagsc.values()])
     rep["theta"] = {f"{k[0]}|{k[1]}|{k[2]}": v for k, v in theta.items()}
     rep["c5"] = c5_verdict(rep)
     json.dump(rep, open(f"{out}/report.json", "w"), indent=1, default=float)
-    print("done", len(tr_rows), "train rows", len(te_rows), "c5n rows", len(k0_rows), "c0z short rows", len(xk), "xk rows", len(xk0), "xk0 rows")
+    print("done", len(tr_rows), "train rows", len(te_rows), "c5n rows", len(k0_rows), "c0z short rows", len(xk), "xk rows", len(xk0), "xk0 rows",
+          len(c_rows), "cand rows", len(set(xkc)), "xk0all rows")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
