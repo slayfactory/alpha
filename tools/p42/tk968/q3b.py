@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""TK-968 Q3 re-read by В-267 (amendment 3, PS-1275) with tools/p42/affected.py.
+"""TK-968 Q3 re-read by В-267 (amendment 3, PS-1275; amendment 4 — critic В-267 (a): whole stake vs the K1 run, entry strata month × base state,
+short / incomplete null → «нулевая неполная») with tools/p42/affected.py.
 
   python3 q3b.py rows <eng root> <out root>     picks (largest affected Δ on year A per family) + the null rows: <out root>/n25/x, <out root>/n26/x
                                                 (then TK968_ROOT=<out root>/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
@@ -31,11 +32,31 @@ K1 = C5N.replace("e2=0.05", "e2=0")
 LAT = 4
 FAM = {"skip": "xk", "exit": "xx", "cut": "x2c", "entry": "xe", "lot2": "x2", "boost": "boost"}
 FAM_I = {f: i for i, f in enumerate(FAM)}
+ENTRY = ("entry", "lot2")  # amendment 4 item 2: strata month × base state
+INFO = "/data/tk968/full/info.jsonl"
 
 
 def load(root, var, years=YY):
     ws = (W25 if "2025" in years else []) + (W26 if "2026" in years else [])
     return A.load_trades(lambda w: f"{root}/{'y25' if w.startswith('y') else 'y26'}/{w}/{var}", ws, fwd_forced_after="2026-12-03")
+
+
+def fam_base(f, base, k1):
+    """amendment 4 item 1: the whole stake at the fire runs on K1 → its base is the K1 run k5n1; every other family — c5n."""
+    return k1 if f == "entry" else base
+
+
+def nontraded(base):
+    """amendment 4 item 2: setups of the feature pass without a base trade — {key: dict(day, state)}: ev nofill → 'nofill', touch → 'held';
+    ev trade without a base trade (outside the owned windows) is left out (its trade is not read)."""
+    out = {}
+    for ln in open(INFO):
+        d = json.loads(ln)
+        st = {"nofill": "nofill", "touch": "held"}.get(d.get("ev"))
+        k = (d.get("sym"), int(d["t"])) if d.get("t") is not None else None
+        if st and k not in base:
+            out[k] = dict(day=d["day"], state=st)
+    return out
 
 
 def setup(eng):
@@ -70,24 +91,39 @@ def boost_cells(eng, base, cj):
 
 
 def boosted(base, ks):
-    return {k: (dict(r, pnl=1.5 * r["pnl"]) if k in ks else r) for k, r in base.items()}
+    t = A.Trades({k: (dict(r, pnl=1.5 * r["pnl"]) if k in ks else r) for k, r in base.items()}, raw=base.raw)
+    for k in ks:
+        t.raw[base[k]["y"]] += 0.5 * base[k]["pnl"]
+    return t
 
 
-def acting(fam, base, rowmap, y):
-    """the picked cell's acting setups in year y: {key: t} (skip: every row on a base trade; else the engine's eligibility)."""
+def acting(fam, base, rowmap, y, nt=None):
+    """the picked cell's acting setups in year y: {key: t} (skip: every row on a base trade; else the engine's eligibility on base trades);
+    nt (entry families, amendment 4) = non-traded setups: every row on them in year y (signal day) acts — the engine decides."""
     out = {}
     for k, t in rowmap.items():
         b = base.get(k)
-        if b is None or b["y"] != y:
+        if b is None:
+            if nt is not None and k in nt and nt[k]["day"][:4] == y:
+                out[k] = t
+            continue
+        if b["y"] != y:
             continue
         if fam == "skip" or b["ent"] <= t + LAT < b["ext"]:
             out[k] = t
     return out
 
 
+def stratum(f, k, base, nt):
+    """the null stratum of setup k: month, or (month, base state) for the entry families (amendment 4)."""
+    if f not in ENTRY:
+        return base[k]["mo"]
+    return (base[k]["mo"] if k in base else nt[k]["day"][:7], A.base_state(k, base, nt))
+
+
 def picks(eng):
     cj, V, rows, feat, fam_model, fam_sr = setup(eng)
-    base = load(eng, "c5n")
+    base, k1 = load(eng, "c5n"), load(eng, "k5n1")
     D = {v: load(eng, v) for f in fam_model for v in fam_model[f]}
     B = boost_cells(eng, base, cj)
     for v, (nm, ks) in B.items():
@@ -97,13 +133,16 @@ def picks(eng):
     P = {}
     for f in FAM:
         for ya, yb in (("2025", "2026"), ("2026", "2025")):
-            top = max(fam_model[f], key=lambda v: A.delta(base, D[v], A.affected(base, D[v], ya)))
+            fb = fam_base(f, base, k1)
+            top = max(fam_model[f], key=lambda v: A.delta(fb, D[v], A.affected(fb, D[v], ya)))
             P[(f, ya)] = dict(top=top, test=yb)
-    return cj, V, rows, feat, fam_model, fam_sr, base, D, P
+    return cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P
 
 
 def make_rows(eng, outr):
-    cj, V, rows, feat, fam_model, fam_sr, base, D, P = picks(eng)
+    cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P = picks(eng)
+    nt = nontraded(base)
+    assert set(k1) == set(base), "K1 and c5n trade different setups"
     rng = np.random.default_rng(9682)
     meta = {}
     for yb in YY:
@@ -112,30 +151,40 @@ def make_rows(eng, outr):
             if p["test"] != yb or f == "boost":
                 continue
             top = p["top"]
+            fb = fam_base(f, base, k1)
             rm = rows[V[top]["cell"]]
-            act = acting(f, base, rm, yb)
-            cnt = collections.Counter(base[k]["mo"] for k in act)
+            ntf = nt if f in ENTRY else None
+            act = acting(f, fb, rm, yb, ntf)
+            cnt = collections.Counter(stratum(f, k, fb, nt) for k in act)
             dl = np.array([t - k[1] for k, t in rm.items()], np.int64)
             pool = collections.defaultdict(list)
-            for k, r in base.items():
+            for k, r in fb.items():
                 if r["y"] == yb and (f != "skip" or k in feat):
-                    pool[r["mo"]].append(k)
+                    pool[stratum(f, k, fb, nt)].append(k)
+            if ntf:
+                for k, x in nt.items():
+                    if x["day"][:4] == yb:
+                        pool[stratum(f, k, fb, nt)].append(k)
 
             def elig(k):
                 if f == "skip":
                     return k[1] - LAT
                 t = k[1] + int(dl[rng.integers(len(dl))])
-                return t if base[k]["ent"] <= t + LAT < base[k]["ext"] else None
+                if k not in fb:
+                    return t  # a no-fill / held setup: the engine decides (amendment 4 item 2)
+                return t if fb[k]["ent"] <= t + LAT < fb[k]["ext"] else None
             c0 = 10000 + FAM_I[f] * 1000
-            shorts = []
+            shorts, short_draws = [], 0
             for i in range(A.NULL_DRAWS):
                 got, short = A.stratified_draw(rng, pool, dict(cnt), eligible=elig)
                 shorts += short
+                short_draws += bool(short)
                 for k, t in got.items():
                     out.append((c0 + i, k[0], k[1], t))
                 key = FAM[f]
                 var.append(f"n{c0 + i} {K1 if key == 'xe' else C5N} {key}={c0 + i}{' x2m=1' if key == 'x2' else ''}")
-            meta[f"{f}|{ya}"] = dict(top=top, test=yb, acting=len(act), per_month=dict(cnt), cells=[c0, c0 + A.NULL_DRAWS - 1], short=len(shorts),
+            meta[f"{f}|{ya}"] = dict(top=top, test=yb, acting=len(act), per_stratum={str(s_): n for s_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
+                                    short=len(shorts), short_draws=short_draws,
                                     delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
         d = f"{outr}/n{yb[2:]}/x"
         os.makedirs(d, exist_ok=True)
@@ -147,7 +196,8 @@ def make_rows(eng, outr):
         print(yb, "rows", len(out), "variants", len(var), "last", var[-1].split()[0])
     json.dump(dict(meta=meta, picks={f"{f}|{ya}": p for (f, ya), p in P.items()}), open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False)
     for k, m in meta.items():
-        print(k, m["top"], "acting", m["acting"], "short", m["short"], "delays s p10/50/90", m["delays_s"])
+        print(k, m["top"], "acting", m["acting"], "short", m["short"], "short draws", m["short_draws"], "delays s p10/50/90", m["delays_s"],
+              "strata", m["per_stratum"])
 
 
 def f0(x):
@@ -163,13 +213,14 @@ def nc(p):
 
 
 def read(eng, outr):
-    cj, V, rows, feat, fam_model, fam_sr, base, D, P = picks(eng)
+    cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P = picks(eng)
     pk = json.load(open(f"{outr}/picks.json"))
     rng = np.random.default_rng(9683)
     span = {y: (A.ms(SPAN[y][0]), A.ms(SPAN[y][1])) for y in YY}
     R, ident = {}, []
     for (f, ya), p in P.items():
         top, yb = p["top"], p["test"]
+        fb = fam_base(f, base, k1)
         assert pk["picks"][f"{f}|{ya}"]["top"] == top, "picks changed since the null rows were written"
         if f == "boost":
             ks0 = V[top]["boosted"]
@@ -179,29 +230,40 @@ def read(eng, outr):
             for k, r in base.items():
                 if r["y"] == yb:
                     pool[r["mo"]].append(k)
-            nd = []
+            nd, short_draws = [], 0
             for _ in range(A.NULL_DRAWS):
-                got, _s = A.stratified_draw(rng, pool, dict(cnt))
+                got, sh = A.stratified_draw(rng, pool, dict(cnt))
+                short_draws += bool(sh)
                 nb = boosted(base, set(got))
                 nd.append(A.delta(base, nb, A.affected(base, nb, yb)))
         else:
             m = pk["meta"][f"{f}|{ya}"]
+            short_draws = m["short_draws"]
             nr = f"{outr}/n{yb[2:]}"
-            nb0 = load(nr, "c5n", (yb,))
-            assert nb0 == {k: r for k, r in base.items() if r["y"] == yb}, "null batch base differs"
+            for nm, ref in (("c5n", base), ("k5n1", k1)):
+                assert dict(load(nr, nm, (yb,))) == {k: r for k, r in ref.items() if r["y"] == yb}, f"null batch {nm} differs"
             nd = []
             for c in range(m["cells"][0], m["cells"][1] + 1):
                 x = load(nr, f"n{c}", (yb,))
-                nd.append(A.delta(base, x, A.affected(base, x, yb)))
-        rr = A.year_read(base, D[top], yb, *span[yb], nd, rng)
-        a, fl = A.check_identity(base, D[top], yb)
+                nd.append(A.delta(fb, x, A.affected(fb, x, yb)))
+        rr = A.year_read(fb, D[top], yb, *span[yb], nd, rng, short=short_draws)
+        a, fl = A.check_identity(fb, D[top], yb)
         ident.append((top, yb, a, fl))
-        rr["side_sr"] = {v: A.delta(base, load(eng, v), A.affected(base, load(eng, v), yb)) for v in fam_sr.get(f, [])} if f != "boost" else {}
+        rr["side_sr"] = {v: A.delta(fb, load(eng, v), A.affected(fb, load(eng, v), yb)) for v in fam_sr.get(f, [])} if f != "boost" else {}
+        if f == "entry":
+            rr["side_k1"] = A.split(base, k1, A.affected(base, k1, yb))  # amendment 4 item 1: K1 vs c5n, one side line
         R[(f, yb)] = dict(top=top, rank=ya, read=rr)
-    W = ["# TK-968 Q3 re-read by В-267 — affected setups vs a month-stratified same-count null (amendment 3, PS-1275)\n",
-         "Pick: per family the model cell with the largest affected Δ on year A, read on year B. Null: 400 draws, month-stratified, through the engine "
-         "(boost post-hoc). Money = net × 5. «removed» = base trades of the affected setups, «added» = the action's trades there.\n",
-         "Identity check (affected Δ = full-line Δ): " + " · ".join(f"`{t}` {y} {f0(a)} / {f0(fl)}" for t, y, a, fl in ident) + "\n"]
+    W = ["# TK-968 Q3 re-read by В-267 — affected setups vs a month-stratified same-count null (amendment 3 PS-1275 + amendment 4)\n",
+         "Pick: per family the model cell with the largest affected Δ on year A, read on year B. Null: 400 draws, month-stratified (entry families: "
+         "month × base state traded / no-fill / held), through the engine (boost post-hoc). Base: c5n; whole stake at the fire — the K1 run k5n1 "
+         "(amendment 4). Money = net × 5. «removed» = base trades of the affected setups, «added» = the action's trades there.\n",
+         "Identity check (affected Δ vs the full-line Δ from the raw csv rows): " + " · ".join(f"`{t}` {y} {f0(a)} / {f0(fl)}" for t, y, a, fl in ident) + "\n",
+         "Null completeness (draws · short draws): " + " · ".join(f"{f} {y} {x['read']['null_n']} · {x['read']['null_short']}" for (f, y), x in R.items()) + "\n"]
+    for (f, y), x in R.items():
+        if "side_k1" in x["read"]:
+            s_ = x["read"]["side_k1"]
+            W.append(f"Side line, K1 (lot 1 only) vs c5n, {y}: Δ {f0(s_['delta'])} $ · stops {f0(s_['by_cls']['stop'])} · small {f0(s_['by_cls']['small'])} · "
+                     f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
     W.append("## Verdicts\n")
     W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
              "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
