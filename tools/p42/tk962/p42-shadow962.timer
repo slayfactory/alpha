@@ -1,0 +1,10 @@
+[Unit]
+Description=P-42 TK-962 shadow pass daily at 02:50 UTC (after p42-shadow926 at 02:40 and p42-fwdcombo939 at 02:10)
+
+[Timer]
+OnCalendar=*-*-* 02:50:00 UTC
+Persistent=true
+Unit=p42-shadow962.service
+
+[Install]
+WantedBy=timers.target

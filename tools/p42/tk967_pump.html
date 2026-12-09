@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Памп · промежуточно</title>
+<link rel="icon" href="data:,">
+<!-- TK-967: a separate page of the :8090 site (/pump/), the site's style and theme (localStorage p42-theme); data — data.json next to it (tk967_pump.py, every 5 min) -->
+<script>try{document.documentElement.classList.toggle("dark",(localStorage.getItem("p42-theme")||"dark")==="dark")}catch(e){document.documentElement.classList.add("dark")}</script>
+<style>
+:root{--bg:#fafafa;--fg:#09090b;--muted:#f4f4f5;--mfg:#71717a;--border:#e4e4e7;--accent:#2563eb;--z600:#52525b;--z700:#3f3f46;--r:12px;--card:#fff;--grid:#efeff1;--axis:#d4d4d8;--bar2:rgba(250,250,250,.96);--sh1:rgba(0,0,0,.04);--sh2:rgba(0,0,0,.1);
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--c965:#257de0;--c966:#6a4ce2;--c967:#ee7fac;--c968:#f2a600;--c969:#008a17;--warn:#b45309;color-scheme:light}
+html.dark{--bg:#09090b;--fg:#fafafa;--muted:#1f1f23;--mfg:#a1a1aa;--border:#27272a;--accent:#3b82f6;--z600:#d4d4d8;--z700:#e4e4e7;--card:#111113;--grid:#1c1c20;--axis:#3f3f46;--bar2:rgba(9,9,11,.96);--sh1:rgba(0,0,0,.4);--sh2:rgba(0,0,0,.5);
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--c965:#338ced;--c966:#9887ef;--c967:#e24d8b;--c968:#d28e05;--c969:#0aac23;--warn:#f59e0b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.toptabs{position:sticky;top:0;z-index:8;height:54px;background:var(--bar2);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.toptabs-in{max-width:1180px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:16px}
+.brand{font-weight:650;font-size:14px;white-space:nowrap;color:var(--z700)}
+.back{color:var(--mfg);text-decoration:none;font-size:13px;white-space:nowrap}.back:hover{color:var(--fg)}
+#theme-toggle{margin-left:auto;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#theme-toggle svg{width:16px;height:16px}html.dark .i-moon,html:not(.dark) .i-sun{display:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
+h1{font-size:20px;font-weight:650;letter-spacing:-.02em;margin:26px 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2{margin:0;font-size:14px;font-weight:600}
+section{margin-top:22px}
+.badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:600;border:1px solid var(--warn);color:var(--warn);white-space:nowrap}
+.meta{color:var(--mfg);font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.meta b{color:var(--fg);font-weight:600}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 2px var(--sh1);min-width:0}
+.card-h{padding:14px 20px 0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-h span{color:var(--mfg);font-size:12px}
+.card-b{padding:10px 20px 16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{padding:14px 16px}.tile .k{color:var(--mfg);font-size:12px;display:flex;align-items:center;gap:6px}.tile .v{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-top:2px}.tile .s{color:var(--mfg);font-size:12px}
+.sw{display:inline-block;width:14px;height:0;border-top:2px solid;flex:none}.sw.d{border-top-style:dashed}.sw.b{border-top-width:4px}
+.legend-card ul{margin:0;padding-left:18px}.legend-card li{margin:2px 0}.legend-card b{font-weight:600}
+tr.bar td{background:var(--muted)}tr.bar td:first-child{background:var(--muted)}tr.grey td{color:var(--mfg);font-weight:400}
+.yes{color:#16a34a;font-weight:650}.no{color:#dc2626;font-weight:650}html.dark .yes{color:#4ade80}html.dark .no{color:#f87171}
+.dim{color:var(--mfg)}details summary{cursor:pointer;color:var(--mfg);font-size:12.5px;margin-top:8px}
+td.sub{color:var(--mfg);font-size:12px}
+table.seeds,details table{font-size:12.5px}table.seeds td,table.seeds th,details td{padding:7px 5px}table.seeds td:first-child{line-height:1.25}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--mfg);text-align:right;padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap;vertical-align:bottom;line-height:1.3}
+td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+tr:last-child td{border-bottom:0}
+tr.mean td{font-weight:650;border-top:1px solid var(--axis)}
+tr.gap td{border-top:2px solid var(--axis)}
+.neg{color:#dc2626}.pos{color:#16a34a}html.dark .neg{color:#f87171}html.dark .pos{color:#4ade80}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--z600);margin:4px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+svg{display:block;overflow:visible}
+svg text{font:11px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--mfg)}
+#tip{position:fixed;display:none;pointer-events:none;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 16px var(--sh2);padding:8px 10px;font-size:12px;z-index:50;line-height:1.45;min-width:170px}
+#tip .t{font-weight:600;margin-bottom:2px}#tip .r{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.note{color:var(--mfg);font-size:12px;margin-top:8px}
+#err{display:none;margin-top:16px;padding:10px 14px;border:1px solid #dc2626;border-radius:8px;color:#dc2626}
+@media(max-width:640px){.toptabs-in,.wrap{padding-left:12px;padding-right:12px}.card-h{padding:12px 12px 0}.card-b{padding:8px 12px 12px}h1{font-size:18px}.tile .v{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="toptabs"><div class="toptabs-in"><a class="back" href="/">← П-42</a><span class="brand">Памп · RL</span>
+<button id="theme-toggle" type="button" aria-label="Тема: светлая / тёмная" title="Светлая / тёмная тема"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div></div>
+<div class="wrap">
+  <h1>Памп: каждый сид RL против лучшего плацебо <span class="badge" id="badge">промежуточно, не вердикт</span></h1>
+  <div class="meta" id="meta">загрузка…</div>
+  <div id="err"></div>
+  <div id="body"></div>
+</div>
+<div id="tip"></div>
+<script>
+'use strict';
+// PS-1265 (TK-965 amendment 13): the unit of result is one seed; every RL seed against the BEST PLACEBO seed; the seed mean — one grey line
+const $ = (s) => document.querySelector(s);
+const TZ = 4 * 3600e3;      // owner's time GMT+4
+const pad = (n) => String(n).padStart(2, '0');
+function dt(ms, withDate = true) { const d = new Date(ms + TZ); const hm = pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); return withDate ? pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + ' ' + hm : hm; }
+function usd(v, sign = true) { if (v == null || !isFinite(v)) return '—'; const r = Math.round(v), s = Math.abs(r).toLocaleString('ru-RU'); return (r < 0 ? '−' : sign && r > 0 ? '+' : '') + '$' + s; }
+function cls(v) { return v == null || !isFinite(v) || Math.round(v) === 0 ? '' : v < 0 ? 'neg' : 'pos'; }
+function num(v, d = 0) { return v == null || !isFinite(v) ? '—' : v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function nd(p, d = 0) { return p ? num(p[0], d) + ' · <span class="' + cls(p[1]) + '">' + usd(p[1]) + '</span>' : '—'; }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KIND_RU = { market: 'рыночные', limit: 'лимитные', stop: 'стоп', take: 'тейк', liquidation: 'ликвидация', death: 'смерть', funding: 'фандинг' };
+let D = null, OPEN = false;      // OPEN — «остальные сиды плацебо» stays open across the 60-s refresh
+
+const col = (n) => n === 'hold' ? 'var(--s3)' : n.startsWith('pl_') ? 'var(--s2)' : 'var(--c' + n.slice(3) + ', var(--s1))';
+const label = (n) => n === 'hold' ? 'HOLD' : (n.startsWith('pl_') ? 'плацебо ' : 'RL ') + n.slice(3);
+function sw(n, bold) { return '<i class="sw' + (n === 'hold' ? ' d' : '') + (bold ? ' b' : '') + '" style="border-color:' + col(n) + '"></i>'; }
+const arm = (n) => D.arms.find((a) => a.name === n);
+const rlOrder = () => D.rank.rl.map((s) => 'rl_' + s);
+const bestPl = () => 'pl_' + D.best_pl;
+
+function legendCard() {
+  return '<section class="card legend-card"><div class="card-b" style="padding-top:14px"><ul>' +
+    '<li><b>Сид</b> — один обученный агент (своё случайное начало обучения). Результат считается по каждому сиду отдельно, лучший — первым; среднее по сидам — только серая строка внизу, не критерий.</li>' +
+    '<li><b>Плацебо</b> — тот же агент и то же обучение, но прогнозы рынка у него — пустышка (модели, обученные на перемешанных по времени метках). Планка — <b>лучший</b> сид плацебо: RL-сид должен быть лучше него.</li>' +
+    '<li><b>Смерть</b> — ликвидация изолированной позиции (как на Binance). После неё — новая жизнь: 1 500 $ с того же места пампа.</li>' +
+    '<li><b>HOLD</b> — 1 лот 1 500 $ в лонг с начала пампа, комиссии учтены: цель, к которой стремимся.</li>' +
+    '<li><b>Промежуточно, не вердикт.</b> Прогон идёт; сравнение — по $ потока (с открытой позицией) на общих часах всех плеч; это памп FIGHT. Вывод «работает» — только по проверке на POWER (чистый памп).</li>' +
+    '</ul></div></section>';
+}
+
+function render() {
+  const d = D;
+  const od = document.getElementById('others'); if (od) OPEN = od.open;
+  const ago = Math.max(0, Math.round((Date.now() - d.updated) / 60000));
+  const pr = d.progress;
+  $('#meta').innerHTML = [
+    'обновлено <b>' + dt(d.updated) + '</b> GMT+4 (' + ago + ' мин назад)',
+    'прогон <b>' + esc(d.unit || '—') + '</b>: ' + esc(d.unit_state || '—'),
+    pr && pr.pct != null ? 'пройдено <b>' + num(pr.pct, 0) + ' %</b> (' + num(pr.done) + ' / ' + num(pr.total) + ' точек)' : '',
+    d.clock ? 'часы пампа <b>' + dt(d.clock) + '</b> (старт ' + dt(d.w0) + ')' : '',
+  ].filter(Boolean).map((s) => '<span>' + s + '</span>').join('');
+  if (d.waiting) {
+    $('#body').innerHTML = legendCard() + '<section class="card"><div class="card-b">Прогон ещё не дал данных: у ' + d.arms_ready + ' из ' + d.arms_total +
+      ' плеч нет ни одного раунда. Страница обновится сама.</div></section>' + historyCard(d.history);
+    return;
+  }
+  $('#body').innerHTML = legendCard() + seedCard(d) + blocksCard(d) +
+    '<section class="card"><div class="card-h"><h2>Эквити по времени пампа</h2><span>$ потока с открытой позицией, сетка 15 мин, GMT+4; лучший сид RL — толстая линия</span></div><div class="card-b">' +
+      '<div class="legend">' + eqNames().map((n) => '<span>' + sw(n, n === rlOrder()[0]) + label(n) + (n === bestPl() ? ' (лучший)' : '') + '</span>').join('') + '</div>' +
+      '<div id="eq"></div></div></section>' +
+    kindsCard(d) + historyCard(d.history);
+  drawEq();
+}
+
+function eqNames() { return rlOrder().concat([bestPl(), 'hold']); }
+
+function seedCard(d) {
+  const bp = arm(bestPl());
+  const H = ['сид', '$ потока', 'к лучшему<br>плацебо', 'лучше<br>лучшего<br>плацебо', 'сделок', 'WR %', 'смертей', 'стопы<br>n · $', 'мелкие минусы<br>n · $', 'плюсы<br>n · $', 'минусов<br>подряд', 'стопов<br>подряд', 'перехай,<br>ч', 'Sharpe<br>(час)'];
+  const row = (name, a, klass, extra) => '<tr class="' + klass + '"><td>' + name + '</td><td class="' + cls(a.marked) + '"><b>' + usd(a.marked) + '</b></td>' + extra +
+    '<td>' + num(a.n) + '</td><td>' + num(a.wr, 1) + '</td><td>' + num(a.deaths, klass === 'grey' ? 1 : 0) + '</td><td>' + nd(a.stop) + '</td><td>' + nd(a.small) +
+    '</td><td>' + nd(a.win) + '</td><td>' + num(a.max_loss_row, klass === 'grey' ? 1 : 0) + '</td><td>' + num(a.max_stop_row, klass === 'grey' ? 1 : 0) + '</td><td>' + num(a.curve ? a.curve.perehai_h : null) + '</td><td>' + num(a.curve ? a.curve.sharpe : null, 3) + '</td></tr>';
+  let b = rlOrder().map((n, i) => { const a = arm(n), dd = a.marked - bp.marked;
+    return row('<span style="display:inline-flex;align-items:center;gap:6px">' + sw(n, i === 0) + '№' + (i + 1) + ' · RL ' + a.seed + '</span>', a, '',
+      '<td class="' + cls(dd) + '">' + usd(dd) + '</td><td class="' + (a.beat ? 'yes' : 'no') + '">' + (a.beat ? 'да' : 'нет') + '</td>'); }).join('');
+  b += row('<span style="display:inline-flex;align-items:center;gap:6px">' + sw(bestPl()) + '<span>лучшее <br>плацебо ' + bp.seed + '</span></span>', bp, 'bar gap', '<td>планка</td><td></td>');
+  const m = d.means.rl;
+  b += row('среднее RL <br>(не критерий)', Object.assign({}, m, { curve: null }), 'grey gap', '<td class="dim">' + usd(m.marked - bp.marked) + '</td><td></td>');
+  const others = d.rank.pl.slice(1).map((s) => arm('pl_' + s));
+  const ot = '<details id="others"' + (OPEN ? ' open' : '') + '><summary>остальные сиды плацебо (' + others.length + ')</summary><div class="scroll"><table><tbody>' +
+    others.map((a) => row('плацебо ' + a.seed, a, '', '<td></td><td></td>')).join('') + '</tbody></table></div></details>';
+  return '<section class="card"><div class="card-h"><h2>По сидам, лучший первым — на часы пампа ' + dt(d.clock) + '</h2><span>RL-сидов лучше лучшего плацебо: <b style="color:var(--fg)">' +
+    d.nbeat + ' из ' + d.seeds.length + '</b></span></div><div class="card-b"><div class="scroll"><table class="seeds"><thead><tr>' +
+    H.map((h) => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + b + '</tbody></table></div>' + ot +
+    '<div class="note">Сортировка — $ потока на общих часах (средний $ сессии появится только в конце прогона). Стопы и мелкие минусы — отдельно; сделка = от нуля до нуля позиции; перехай — самый долгий срок без нового максимума эквити, часов. HOLD за то же окно: ' +
+    usd(d.hold.usd) + ' (цена ' + d.hold.p0 + ' → ' + d.hold.p1 + ').</div></div></section>';
+}
+
+function blocksCard(d) {
+  const B = d.blocks, names = rlOrder().concat([bestPl()]);
+  const head = '<th>кусок пампа (GMT+4)</th>' + names.map((n) => '<th><span style="display:inline-flex;align-items:center;gap:6px">' + sw(n, n === rlOrder()[0]) + label(n) + '</span><br><span class="dim">$ · смертей</span></th>').join('') + '<th>HOLD $</th>';
+  const rows = B.t0.map((t0, i) => '<tr><td>' + dt(t0) + ' – ' + dt(B.t1[i], false) + (B.full[i] ? '' : ' <span class="dim">(идёт)</span>') + '</td>' +
+    names.map((n) => { const a = B.arms[n]; return '<td><span class="' + cls(a.usd[i]) + '">' + usd(a.usd[i]) + '</span> · ' + a.deaths[i] + '</td>'; }).join('') +
+    '<td class="' + cls(B.hold[i]) + '">' + usd(B.hold[i]) + '</td></tr>').join('');
+  return '<section class="card"><div class="card-h"><h2>Учится ли: по 6-часовым кускам пампа</h2><span>$ = прирост эквити за кусок (с открытой позицией); если обучение работает, поздние куски у RL лучше ранних и лучше плацебо</span></div>' +
+    '<div class="card-b scroll"><table><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+}
+
+function kindsCard(d) {
+  const ks = d.kinds, names = rlOrder().concat(['pl_' + d.best_pl]);
+  const row = (name, k, klass) => '<tr class="' + klass + '"><td>' + name + '</td>' + ks.map((x) => '<td>' + nd(k[x]) + '</td>').join('') + '</tr>';
+  const b = names.map((n) => row(label(n), arm(n).kinds, n.startsWith('pl_') ? 'bar gap' : '')).join('') + row('среднее RL <br>(не критерий)', d.means.rl.kinds, 'grey gap');
+  return '<section class="card"><div class="card-h"><h2>Исполнения по типу</h2><span>n · $ (сумма P&amp;L исполнений)</span></div><div class="card-b scroll"><table><thead><tr><th>сид</th>' +
+    ks.map((x) => '<th>' + (KIND_RU[x] || x) + '</th>').join('') + '</tr></thead><tbody>' + b + '</tbody></table></div></section>';
+}
+
+function historyCard(h) {
+  if (!h || !h.length) return '<section class="card"><div class="card-h"><h2>История</h2><span>строка каждые 5 мин</span></div><div class="card-b dim">пока пусто</div></section>';
+  const r = h.map((x) => '<tr><td>' + dt(x.t) + '</td><td>' + (x.pct == null ? '—' : num(x.pct, 0) + ' %') + '</td><td>' + dt(x.clock) + '</td>' +
+    '<td class="' + cls(x.brl) + '">' + (x.brl == null ? '—' : usd(x.brl) + ' <span class="dim">(' + x.brl_seed + ')</span>') + '</td>' +
+    '<td class="' + cls(x.bpl) + '">' + (x.bpl == null ? '—' : usd(x.bpl) + ' <span class="dim">(' + x.bpl_seed + ')</span>') + '</td>' +
+    '<td>' + (x.nbeat == null ? '—' : x.nbeat + ' из ' + x.nseeds) + '</td><td class="' + cls(x.hold) + '">' + usd(x.hold) + '</td><td class="dim">' + usd(x.rlm != null ? x.rlm : x.rl) + '</td></tr>').join('');
+  return '<section class="card"><div class="card-h"><h2>История</h2><span>новые сверху; $ потока на общих часах; время GMT+4</span></div><div class="card-b scroll"><table><thead><tr>' +
+    ['время', 'пройдено', 'часы пампа', 'лучший RL $ (сид)', 'лучшее плацебо $ (сид)', 'RL лучше лучшего плацебо', 'HOLD $', 'среднее RL $'].map((x) => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + r + '</tbody></table></div></section>';
+}
+
+function ticks(lo, hi, n) {
+  const span = hi - lo || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v); return out;
+}
+
+function series(n) { return n === 'hold' ? D.equity.hold : D.equity.arms[n]; }
+
+function drawEq() {
+  const box = $('#eq'); if (!box) return;
+  const e = D.equity, names = eqNames(), best = rlOrder()[0], W = box.clientWidth, Hh = Math.max(240, Math.min(400, Math.round(W * 0.44)));
+  const ml = 58, mr = 10, mt = 8, mb = 24, iw = W - ml - mr, ih = Hh - mt - mb;
+  const vals = [0]; for (const n of names) for (const v of series(n)) if (v != null) vals.push(v);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const padv = (hi - lo) * 0.06 || 10; lo -= padv; hi += padv;
+  const t0 = e.t[0], t1 = e.t[e.t.length - 1] || t0 + 1;
+  const x = (t) => ml + (t - t0) / ((t1 - t0) || 1) * iw, y = (v) => mt + (hi - v) / (hi - lo) * ih;
+  let s = '<svg width="' + W + '" height="' + Hh + '" role="img" aria-label="Эквити: сиды RL, лучшее плацебо, HOLD">';
+  for (const v of ticks(lo, hi, 5)) s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)') + '"/><text x="' + (ml - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + usd(v, false) + '</text>';
+  const hour = 3600e3, spanH = (t1 - t0) / hour, stepH = [1, 3, 6, 12, 24, 48].find((h) => spanH / h <= Math.max(4, Math.floor(iw / 75))) || 48;
+  for (let t = Math.ceil((t0 + TZ) / (stepH * hour)) * stepH * hour - TZ; t <= t1; t += stepH * hour) {
+    const lab = new Date(t + TZ).getUTCHours() === 0 ? dt(t).slice(0, 5) : dt(t, false);
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="' + (mt + ih) + '" y2="' + (mt + ih + 4) + '" stroke="var(--axis)"/><text x="' + x(t) + '" y="' + (mt + ih + 17) + '" text-anchor="middle">' + lab + '</text>';
+  }
+  for (const n of names.slice().reverse()) {      // the best RL seed is drawn last (on top)
+    let dpath = '', pen = false;
+    series(n).forEach((v, i) => { if (v == null) { pen = false; return; } dpath += (pen ? 'L' : 'M') + x(e.t[i]).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+    s += '<path data-n="' + n + '" d="' + dpath + '" fill="none" stroke="' + col(n) + '" stroke-width="' + (n === best ? 3.5 : 1.5) + '" stroke-linejoin="round"' + (n === 'hold' ? ' stroke-dasharray="6 4"' : '') + '/>';
+  }
+  s += '<line id="eq-x" y1="' + mt + '" y2="' + (mt + ih) + '" stroke="var(--axis)" visibility="hidden"/>';
+  names.forEach((n, k) => { s += '<circle id="eq-d-' + k + '" r="4" fill="' + col(n) + '" stroke="var(--card)" stroke-width="2" visibility="hidden"/>'; });
+  s += '<rect x="' + ml + '" y="' + mt + '" width="' + iw + '" height="' + ih + '" fill="transparent" id="eq-hit"/></svg>';
+  box.innerHTML = s;
+  const tip = $('#tip'), hit = $('#eq-hit');
+  const hide = () => { tip.style.display = 'none'; $('#eq-x').setAttribute('visibility', 'hidden'); names.forEach((n, k) => $('#eq-d-' + k).setAttribute('visibility', 'hidden')); };
+  const move = (ev) => {
+    const r = hit.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const tt = t0 + px / iw * (t1 - t0); let i = 0, bd = Infinity;
+    e.t.forEach((t, j) => { const dd = Math.abs(t - tt); if (dd < bd) { bd = dd; i = j; } });
+    if (px >= iw - 3) i = e.t.length - 1;      // the right edge always shows the latest point (on a phone one pixel is ~10 min of the pump)
+    const X = x(e.t[i]); $('#eq-x').setAttribute('x1', X); $('#eq-x').setAttribute('x2', X); $('#eq-x').setAttribute('visibility', 'visible');
+    let h = '<div class="t">' + dt(e.t[i]) + ' GMT+4</div>';
+    names.forEach((n, k) => {
+      const v = series(n)[i], c = $('#eq-d-' + k);
+      if (v == null) c.setAttribute('visibility', 'hidden'); else { c.setAttribute('cx', X); c.setAttribute('cy', y(v)); c.setAttribute('visibility', 'visible'); }
+      h += '<div class="r"><span>' + sw(n, n === best) + ' ' + label(n) + '</span><b>' + usd(v) + '</b></div>';
+    });
+    tip.innerHTML = h; tip.style.display = 'block';
+    const cx = ev.touches ? ev.touches[0].clientX : ev.clientX, cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(window.innerWidth - tw - 8, cx + 14)) + 'px'; tip.style.top = (cy + 14) + 'px';
+  };
+  hit.addEventListener('mousemove', move); hit.addEventListener('mouseleave', hide);
+  hit.addEventListener('touchstart', move, { passive: true }); hit.addEventListener('touchmove', move, { passive: true });
+}
+
+async function load() {
+  try {
+    const r = await fetch('data.json?ts=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('data.json: HTTP ' + r.status);
+    D = await r.json(); $('#err').style.display = 'none'; render();
+  } catch (ex) { $('#err').textContent = 'Нет данных: ' + ex.message; $('#err').style.display = 'block'; }
+}
+$('#theme-toggle').addEventListener('click', () => {
+  const dark = !document.documentElement.classList.contains('dark');
+  document.documentElement.classList.toggle('dark', dark);
+  try { localStorage.setItem('p42-theme', dark ? 'dark' : 'light'); } catch (e) { /* session only */ }
+});
+let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && !D.waiting && drawEq(), 120); });
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
