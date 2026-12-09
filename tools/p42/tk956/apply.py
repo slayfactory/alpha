@@ -4,6 +4,7 @@ setup's coin-days, scored by the step-1 models; the first causal fire per setup 
 
   python3 apply.py <setups.csv> <setstore> <model dir> <out dir> [workers=4]          (PS-1240 step 2 — VOID by amendment 9 PS-1286, kept for the record)
   python3 apply.py sig <cands.csv> <store> <model dir> <out dir> [workers=4]       (amendments 9 / 9b PS-1286 / PS-1288: the score at the signal)
+  python3 apply.py sig2b <cands.csv> <store> <model dir> <out dir> [workers=4]     (amendment 15, step 2b: a frame forced at the signal, no zone gate)
 
 sig mode: every owned K5N candidate of `sigjobs.py` (sym, sig_abs, L_e8, …): a forced bid episode at L opened at signal − 30 min on the store
 file that holds the signal (a per-candidate window <sym>/<day>.h<h_from>.t956 of `extract.py` windowed jobs, else the coin-day file);
@@ -104,31 +105,39 @@ def store_file(store, sym, sig):
     return p if os.path.exists(p) else None
 
 
-def sig_frame(path, sig, L):
+def sig_frame(path, sig, L, fw=False):
+    """fw (step 2b, amendment 15): frames forced in [signal − 60 s, signal] without the zone / dirty / cadence gates → the last one ≤ signal."""
     meta, _ = pack.read(path, only=["rs_t"])
     c_abs = int(round(L / float(meta["tick"])))
-    s, _r = walls.process(path, None, forced=[(False, c_abs, sig - SIG_OPEN)])
+    s, rec = walls.process(path, None, forced=[(False, c_abs, sig - SIG_OPEN)], frame_window=(sig - SIG_AGE, sig) if fw else None)
+    dirty = bool(rec[0]["dirty"]) if rec else None
     if "_X" not in s:
-        return None, None
+        return None, None, dirty
     t = s["_M"][:, 1]
     i = np.flatnonzero((t >= sig - SIG_AGE) & (t <= sig))
     if not len(i):
-        return None, None
-    return s["_X"][i[-1]], int(t[i[-1]])
+        return None, None, dirty
+    return s["_X"][i[-1]], int(t[i[-1]]), dirty
 
 
 def one_sig(r):
     import lightgbm as lgb
     sym, sig, L, mo = r["sym"], int(r["sig_abs"]), int(r["L_e8"]) / 1e8, r["month"]
     out = dict(sym=sym, sig_abs=sig, month=mo, status="ok", t_frame="", age_ms="", dist_bps="", dist_ticks="", P_norm="", s_wf="", s_rule="")
+    if CFG.get("fw"):
+        out.update(in_zone="", dirty="")
     p = store_file(CFG["store"], sym, sig)
     if p is None:
         out["status"] = "no store"
         return out, None
-    x, t = sig_frame(p, sig, L)
+    x, t, dirty = sig_frame(p, sig, L, CFG.get("fw", False))
+    if CFG.get("fw"):
+        out["dirty"] = "" if dirty is None else int(dirty)
     if x is None:
         out["status"] = "no frame"
         return out, None
+    if CFG.get("fw"):  # step 2b: the step-1 frame domain is −3 ≤ dist_ticks and dist_bps ≤ 30
+        out["in_zone"] = int(x[FI["dist_ticks"]] >= -3 and x[FI["dist_bps"]] <= 30.0)
     out.update(t_frame=t, age_ms=sig - t, dist_bps=float(x[FI["dist_bps"]]), dist_ticks=float(x[FI["dist_ticks"]]), P_norm=float(x[FI["P_norm"]]))
     if mo in CFG["wf"]:
         out["s_wf"] = float(lgb.Booster(model_file=f"{CFG['mdir']}/model-w2-{mo}.txt").predict(x[None, CFG["cols"]])[0])
@@ -138,7 +147,7 @@ def one_sig(r):
     return out, x
 
 
-def main_sig(cands, store, mdir, out, workers=4):
+def main_sig(cands, store, mdir, out, workers=4, fw=False):
     os.makedirs(out, exist_ok=True)
     wf, cols = {}, list(range(len(FEATS)))
     if os.path.exists(f"{mdir}/fit.json"):
@@ -146,7 +155,7 @@ def main_sig(cands, store, mdir, out, workers=4):
         keep = fit["selection"]["keep"]
         cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in keep]
         wf = {r["month"]: r for r in fit["months"] if r["label"] == "w2"}
-    CFG.update(store=store, mdir=mdir, out=out, cols=cols, wf=wf)
+    CFG.update(store=store, mdir=mdir, out=out, cols=cols, wf=wf, fw=fw)
     rows = list(csv.DictReader(open(cands)))
     res, X, K = [], [], []
     with Pool(workers, initializer=CFG.update, initargs=(dict(CFG),)) as p:
@@ -186,7 +195,7 @@ def main(setups, store, mdir, out, workers=4):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[0] == "sig":
-        main_sig(a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 4)
+    if a[0] in ("sig", "sig2b"):  # sig2b = step 2b (amendment 15): the frame forced at the signal
+        main_sig(a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 4, fw=a[0] == "sig2b")
         sys.exit(0)
     main(a[0], a[1], a[2], a[3], int(a[4]) if len(a) > 4 else 4)

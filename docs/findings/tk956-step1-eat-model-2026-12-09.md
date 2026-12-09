@@ -4,7 +4,7 @@ Source: `/data/tk956/s1/read.md` + `read.json` (srv), `read_s1.py read` @ 601dcf
 
 ## Verdict (PS-1240 step 1, w2)
 
-**«работает»** on the full set and on the gap-clean subset: ΔAUC vs the simple rule CI > 0 in both years, model > rule in 15 / 15 months, precision at θ above the rule in both years. The rule has no partial-eat term, so beating it is close to construction — the informative comparisons are the two below.
+**«работает»** on the full set and on the gap-clean subset: ΔAUC vs the simple rule CI > 0 in both years, model > rule in 15 / 15 months, precision at θ above the rule in both years (each at its own θ, at different recall). The rule has no partial-eat term, so beating it is close to construction — the informative comparisons are the two below.
 
 | set | year | AUC model | AUC rule | AUC best single (−dist_N, train-picked) | model − best single, day-block CI | model > tk950 (logged, per month) |
 |---|---|---|---|---|---|---|
@@ -17,6 +17,7 @@ Source: `/data/tk956/s1/read.md` + `read.json` (srv), `read_s1.py read` @ 601dcf
 - Best single feature picked on train: −dist_N in all 15 months (U1); +tow10_P 0,858 / 0,871, −dist_bps 0,834 / 0,792, −ZL_P 0,31–0,33 beside.
 - model vs tk950 family: higher in every month (15 / 15), median Δ +0,006; the per-frame CI and the clean tk950 line are deferred (PS-1299, critic review 21: no size wording).
 - Per distance bin the model AUC stays 0,92–0,97; base rate falls from 2,4 % / 5,1 % (0–5 bps) to 0,04 % / 0,14 % (25–30 bps) in 2025 / 2026.
+- **At 25–30 bps (where step 2 acts) the base rate is 0,04 % / 0,14 % and the AUC 0,968 / 0,956 (2025 / 2026): the model ranks very rare events there.**
 - 2025 vs 2026: base rate 1,1 % vs 2,6 %; AUC similar. Data note (U2): clean = «no chain gap yet», not «book verified»; a 2025-vs-2026 difference stays «не ясно: данные».
 
 ## 4-cell check (В-264)
@@ -25,7 +26,7 @@ Cell: **true+** for «the model ranks which approached wall is eaten within 2 s�
 - 2026-only? No — both years, every month, full and clean.
 - By construction? Against the rule — partly; against the train-picked best single feature +0,05 … +0,08 AUC with a day-block CI clear of 0 — not by construction.
 - Best of how many? 1 main look (w2) of 4 (2 secondary labels, 1 family reference); no selection among families (PS-1269).
-- Few observations? 23,8 M frames, 15 145 / 28 480 coin-day-hours; frames inside an episode are correlated — the CIs are day-block.
+- Few observations? The sample size is ≈ 135 / 212 effective coin-days (2025 / 2026; critic review 23) with day-block CIs — not the 23,8 M frames; the Kish n_eff column of read.md is frame-level (weights only, no within-day correlation).
 - No money: step 1 is a frame-ranking result; whether it helps a trade is steps 2 / 3 (step 3 «не работает», `tk956-step3-outcome-2026-12-09.md`).
 
 ## Not computed / not fitted
