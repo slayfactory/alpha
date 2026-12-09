@@ -53,6 +53,33 @@ def test_wall_miss_measure_in_dollars_gated_on_normal_units():
     assert a["n"] == b["n"] == 3 and a["miss"] == 0 and b["miss"] == 2 and b["below"] == 0 and b["extra"] == 0
 
 
+def test_find_dropped_lists_every_lost_window_by_class_and_symbol():
+    ex = [dict(sym="AUSDT", t=11, anchor=10, ev="trade", out="win"), dict(sym="BUSDT", t=21, anchor=20, ev="touch", out=""),
+          dict(sym="CUSDT", t=31, anchor=30, ev="nofill", out=""), dict(sym="DUSDT", t=41, anchor=40, ev="trade", out="stop"),
+          dict(sym="EUSDT", t=51, anchor=50, ev="touch", out=""), dict(sym="FUSDT", t=61, anchor=60, ev="trade", out="loss")]
+    wm = [dict(sym="AUSDT", anchor=10, t=11, status="ok"), dict(sym="BUSDT", anchor=20, status="error", why="boom"),
+          dict(sym="CUSDT", anchor=30, t=31, status="ok"), dict(sym="DUSDT", anchor=40, t=41, status="ok"),
+          dict(sym="EUSDT", anchor=50, t=51, status="ok")]  # FUSDT has no meta line (the process was killed); i = the line number
+    errs = [dict(i=3, err="park no frames")]  # DUSDT: feat.py error on meta line 3
+    have = {("AUSDT", 11), ("EUSDT", 51)}  # C has a meta line but no features and no error record
+    d = S.find_dropped(ex, wm, errs, have)
+    got = {x["sym"]: (x["cls"], x["why"].split(":")[0]) for x in d}
+    assert got == {"BUSDT": ("touch", "extract error"), "CUSDT": ("nofill", "no features in the warm pass"), "DUSDT": ("stop", "feature error"),
+                   "FUSDT": ("loss", "no warm meta line (the extractor process was killed or never reached it)")}
+    assert S.find_dropped(ex, wm, errs, {(r["sym"], r["t"]) for r in ex}) == []
+
+
+def test_dropped_header_count_and_rows():
+    class P:
+        n_exact, pairs = 366, range(363)
+        dropped = [dict(sym="BTCUSDT", cls="touch", anchor=5, why="x"), dict(sym="ETHUSDT", cls="win", anchor=7, why="y"), dict(sym="AUSDT", cls="touch", anchor=1, why="z")]
+    h = S.dropped_header(P)
+    assert h.startswith("**Dropped windows: 3 of 366 stored exact windows**") and "touch 2, win 1" in h and "the 363 windows present in both passes" in h
+    assert "| touch | AUSDT | 1 | z |" in h and h.index("AUSDT") < h.index("BTCUSDT")
+    P.dropped = []
+    assert S.dropped_header(P).startswith("**Dropped windows: 0 of 366") and "|" not in S.dropped_header(P)
+
+
 def test_control_equal_and_unequal(tmp_path):
     import json
     rng = np.random.default_rng(3)

@@ -23,7 +23,10 @@ step extract || {
   $PY $C/tk955/extract955.py $ROOT/setups.csv $ROOT/raw $ROOT/win 2 --nosnap >> $LOG 2>&1 || fail extract
   N=$(wc -l < $ROOT/win/meta.jsonl); E=$(grep -c '"status": "error"' $ROOT/win/meta.jsonl)
   say "extract: $N meta lines, $E errors"
-  [ "$E" = 0 ] || fail "extract errors $E"
+  # amendment 10 critic note: a window the extractor lost (error record) is dropped from both sides and listed in the report header by
+  # snapwarm.py compare (find_dropped) — no stop here. (The unit started 09.12 11:37 UTC runs the earlier copy of this script, which fails
+  # on an error: after such a stop copy this file to srv and rerun the same systemd-run line, done steps are skipped.)
+  [ "$E" = 0 ] || say "extract: $E windows with an error record -> dropped (listed by compare)"
   mark extract
 }
 step feat || { $PY feat.py $ROOT/win /data/tk943/out/natr.csv /data/tk931/liq $ROOT/feat 2 >> $LOG 2>&1 || fail feat; mark feat; }

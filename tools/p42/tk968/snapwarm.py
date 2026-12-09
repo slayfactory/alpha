@@ -125,6 +125,29 @@ def top_features(X, out, yr, contrast):
     return [int(c) for c in np.argsort(-np.nan_to_num(st)) if np.isfinite(st[c])][:8]
 
 
+def find_dropped(exact, wm, errs, have):
+    """the stored exact windows that have no warm features -> [{sym, cls, anchor, why}]. exact = stored info records (sym, t, anchor, ev, out);
+    wm = the warm meta.jsonl lines in order (feat.py's setup index i = the line number); errs = the warm info records with an error (i, err);
+    have = {(sym, t)} of the warm setups with features. cls = trade outcome (win / loss / stop), touch or nofill."""
+    by = {(m["sym"], int(m["anchor"])): (i, m) for i, m in enumerate(wm)}
+    err = {e["i"]: str(e["err"]) for e in errs if "i" in e}
+    out = []
+    for r in exact:
+        if (r["sym"], int(r["t"])) in have:
+            continue
+        im = by.get((r["sym"], int(r["anchor"])))
+        if im is None:
+            why = "no warm meta line (the extractor process was killed or never reached it)"
+        elif im[1].get("status") == "error":
+            why = "extract error: " + str(im[1].get("why"))[:160]
+        elif im[0] in err:
+            why = "feature error: " + err[im[0]][:160]
+        else:
+            why = "no features in the warm pass"
+        out.append(dict(sym=r["sym"], cls=r["out"] if r["ev"] == "trade" else r["ev"], anchor=int(r["anchor"]), why=why))
+    return out
+
+
 def frame(F, j, t, nobad=False):
     """the last frame with τ <= t of setup j (nobad: whatever the bad flag; else the last good one, as Frames.at); -1 none."""
     if not nobad:
@@ -200,8 +223,12 @@ class Pair:
         nl = lambda rr: np.array([float(r["normL"]) if r.get("normL") not in (None, "") else np.nan for r in rr])  # noqa: E731
         self.normL_s, self.normL_w = nl(self.rs), nl(self.rw)
         self.ix = {n: i for i, n in enumerate(self.names)}
-        meta = {(m["sym"], int(m["t"])): m for m in map(json.loads, open(wmeta))}
+        WM = [json.loads(l) for l in open(wmeta)]
+        meta = {(m["sym"], int(m["t"])): m for m in WM if m.get("t") is not None}  # error records carry no t
         self.wmeta = [meta.get(k) for k in self.keys]
+        # amendment 10 critic note: every exact window the warm pass lost (killed by OOM, extractor / feature error) is listed and
+        # removed from both sides: `pairs` holds only the windows present in both passes
+        self.dropped = find_dropped([r for r in self.Fs.S if r.get("exact") and r["yr"] == "2026"], WM, self.Fw.err, set(jw))
 
     def grab(self, off, nobad=False, sel=None):
         """-> Xs, Xw (n, nF + 2: the features, P, ZL), frame found in stored / warm; rows of sel only (default all)."""
@@ -221,6 +248,21 @@ class Pair:
             X[:, self.nF] = X[:, self.ix["P_norm"]] * nl
             X[:, self.nF + 1] = X[:, self.ix["ZL_norm"]] * nl
         return Xs, Xw, gs, gw, idx
+
+
+def dropped_header(P):
+    """the report header line: the dropped windows (count, by class, list with the reason), removed from both sides of every table."""
+    d = P.dropped
+    n_all = P.n_exact
+    cnt = collections.Counter(x["cls"] for x in d)
+    head = (f"**Dropped windows: {len(d)} of {n_all} stored exact windows** (killed by OOM / extractor or feature error; removed from both sides — "
+            f"every table below holds the {len(P.pairs)} windows present in both passes)" +
+            (": " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) if d else "") + ".")
+    if not d:
+        return head + "\n"
+    rows = ["", "| class | symbol | anchor | reason |", "|---|---|---|---|"]
+    rows += [f"| {x['cls']} | {x['sym']} | {x['anchor']} | {x['why']} |" for x in sorted(d, key=lambda x: (x["cls"], x["sym"], x["anchor"]))]
+    return head + "\n" + "\n".join(rows) + "\n"
 
 
 def tables(P, W):
@@ -554,7 +596,8 @@ def control(sdir, cdir, smeta, cmeta, outp, rtol=1e-4, atol=1e-6):
 def compare(sdir, wdir, wmeta, outp, models=True):
     L.PARAMS["num_threads"] = 2
     P = Pair(sdir, wdir, wmeta)
-    W = ["# TK-968 968-A — warm vs snapshot-anchored replay of the 366 exact 2026 windows (amendment 10) — raw tables, no reading\n"]
+    W = ["# TK-968 968-A — warm vs snapshot-anchored replay of the 366 exact 2026 windows (amendment 10) — raw tables, no reading\n",
+         dropped_header(P)]
     tables(P, W)
     context(P, W)
     if models:
