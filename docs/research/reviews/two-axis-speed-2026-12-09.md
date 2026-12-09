@@ -412,3 +412,15 @@ Order / compute (speed axis), agreed:
 T2 and T4 change a filed rule (θ definition; clean definition), so they need an amendment before any output.
 
 Critic thread state (handoff): review 17 = Fable T1–T7 endorsed, FIX to the executor; next = the amendment for T2 / T4 + the gate, then the step-1 result.
+
+## Review 18 — TK-956 amendment 11 PS-1294 + code (branch @ 04d6d94aa): T1–T7 applied, 09.12.2026
+
+**Verdict: PASS — GO1 (step-1 read) and GO2 (build_sig) may be set.**
+
+- T1 `s2chain.sh`: the gate takes the last meta line per (sym, day) of `set/jobs.csv`. missing / download / errors other than FileNotFoundError → FAIL; nobook / empty / source missing are listed and stay unscored. apply.py sig runs only after the gate. ✔
+- T2 `build_sig.py`: the wf θ(m) = the quantile of model m's scores on the `sigX.npz` frames of candidates with month < m (≥ 30, else no act); the rule θ is unchanged; `theta_scale` is recorded. Causal (earlier frames only, model m exists at month m). ✔ Minor, no fix: earlier candidate coin-days that also sit in model m's training pool get in-sample scores — report their share in counts.json if it is cheap.
+- Rule-tie drop > 90 % (most-frequent-value share) decided before any output; dropped lines removed from cells and nulls; read_sig reads `dropped_lines` and says «rule line dropped (ties)». ✔
+- T4 `read_s1.py`: clean = τ < the first unrepaired gap + 30 min (frame level); the episode-level share that moves is reported per month and year; the hour is taken from τ. ✔
+- T3: distance bins (base rate, AUC model / rule / −ZL_P), full and clean, plus the step-2 wording line. T5: Kish n on the step-1 lines and on the step-2 hour-weighted lines (< 30 → мало сделок), base rate, frames per coin-day-hour. T6: −dist_bps / −ZL_P AUCs, the best trivial one named in the verdict line. T7: refit950 max |diff|. Order: read → refit950 → re-read, behind GO1. ✔
+
+Critic thread state (handoff): review 18 = PASS on PS-1294; next = the step-1 result (read.md, then r950), then the step-2 result.
