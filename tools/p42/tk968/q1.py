@@ -5,6 +5,15 @@ the signal (= the entry: entry − signal is milliseconds), after the entry? Tra
   python3 q1.py <feat out dir> <out dir>
 
 Out: q1.md (tables), q1-fires.pkl (per trade: skip scores at the signal per set × label with θ; stop-coming first fires per set × range × q).
+
+Two passes (re-validation R1, live critic ruling): env TK968_Q1_PASS
+  fires  the decision fits only — Q1c signal fits for sets N, A (labels stop / loss, no wu_min), Q1d fits for sets T, N, A (stop / small × W / WW);
+         no CIs, no single(), no shapes, no wu control -> q1-fires.pkl (written atomically). Everything the engine cells (cells.py, adv_eq.py, ...) read.
+  desc   everything else (all sets, CIs, single features, shapes, wu control + the paired AUC difference) -> q1.md; its N / A scores and its
+         fires are asserted BIT-equal to q1-fires.pkl of the fires pass: not equal -> a label on the tables, the fires pass decides, the pickle is
+         never rewritten by this pass.
+  unset  both in one process (fires first, then desc).
+TK968_Q1D_ONLY=<tag> (Q1d alone -> q1d-<tag>.md) and TK968_Q1C_ONLY are unchanged.
 """
 import collections
 import os
@@ -19,6 +28,8 @@ PRE, POST = 180_000, 180_000
 CONTR = (("stop vs rest", lambda o: o == "stop", lambda o: True), ("small vs win", lambda o: o == "loss", lambda o: o != "stop"),
          ("stop vs small", lambda o: o == "stop", lambda o: o != "win"))
 MAIN_SETS = ("T", "N", "A", "A-liq")
+FIRE_SETS = ("T", "N", "A")  # Q1d fires read by cells.py (N, A), adv_eq.py (T, N, A), cells3.py / tight_stop.py (N, A)
+SKIP_SETS = ("N", "A")  # Q1c signal scores read by cells.py / money.py / q3b.py
 
 
 def moments(F, T):
@@ -167,12 +178,46 @@ def xmom(F, T, M, mom):
     return M[mom]
 
 
+def cross_fit(Xs, y, t, yr, have):
+    """cross-year trade fit WITHOUT the warm-up age (T4: the decision scores): train one year -> predict the other. -> (p, {test year: {q: θ}}).
+    One code path for the fires pass and the descriptive pass (the bit-equal assert compares their outputs)."""
+    p = np.full(len(y), np.nan)
+    th = {}
+    for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
+        tr = have & (yr == tr_y)
+        te = have & (yr == te_y)
+        if y[tr].sum() < 5:
+            continue
+        b, thq = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
+        p[te] = b.predict(Xs[te])
+        th[te_y] = thq
+    return p, th
+
+
+def trade_labels(F, T):
+    return (np.array([F.S[j]["out"] for j in T]), np.array([F.S[j]["yr"] for j in T]), np.array([F.S[j]["t"] for j in T], np.int64),
+            np.array([F.S[j]["mo"] for j in T]))
+
+
+def skip_scores(F, T, M):
+    """the fires pass, Q1c: signal-moment scores of the sets N / A for the labels stop / loss (cells 1–12): {(lab, st): dict(p, th)}."""
+    out, yr, t, _ = trade_labels(F, T)
+    X = xmom(F, T, M, "sig")
+    have = np.isfinite(X).any(1)
+    nF = F.X.shape[1]
+    scores = {}
+    for lab in ("stop", "loss"):
+        y = (out == "stop") if lab == "stop" else (out != "win")
+        for st in SKIP_SETS:
+            c = F.cols(st)
+            p, th = cross_fit(X[:, c + [nF + i for i in c]], y, t, yr, have)
+            scores[(lab, st)] = dict(p=p, th=th)
+    return scores
+
+
 def models(F, T, M, W):
     """cross-year trade models at the signal (value + pre max) and at e60; labels stop / loss; sets: main + T + each family."""
-    out = np.array([F.S[j]["out"] for j in T])
-    yr = np.array([F.S[j]["yr"] for j in T])
-    t = np.array([F.S[j]["t"] for j in T], np.int64)
-    mo = np.array([F.S[j]["mo"] for j in T])
+    out, yr, t, mo = trade_labels(F, T)
     sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     nF = F.X.shape[1]
     res, scores = {}, {}
@@ -196,18 +241,14 @@ def models(F, T, M, W):
                 cc = c + [nF + i for i in c] if mom == "sig" else c
                 Xs = X[:, cc]
                 Xw = np.hstack([Xs, wuT])
-                p = np.full(len(T), np.nan)
+                p, th = cross_fit(Xs, y, t, yr, have)
                 pw = np.full(len(T), np.nan)
-                th = {}
                 wg = []
                 for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
                     tr = have & (yr == tr_y)
                     te = have & (yr == te_y)
                     if y[tr].sum() < 5:
                         continue
-                    b, thq = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
-                    p[te] = b.predict(Xs[te])
-                    th[te_y] = thq
                     bw, _ = L.fit(Xw[tr], y[tr], t[tr], qs=(5,))  # beside: the warm-up age as a control (968-B)
                     gi = bw.feature_importance("gain")
                     wg.append(100 * gi[-1] / max(gi.sum(), 1e-12))
@@ -233,16 +274,13 @@ def models(F, T, M, W):
                 aw = " / ".join(L.f3(L.auc(y[m_w], pw[m_w])) for m_w in (have & (yr == yy) & np.isfinite(pw) for yy in ("2025", "2026")))
                 W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {aw} · {np.mean(wg) if wg else np.nan:.1f} | {sp[0]} | {sp[1]} |")
                 res[(mom, lab, st)] = dict(p=p, th=th)
-                if mom == "sig" and st in ("N", "A"):
+                if mom == "sig" and st in SKIP_SETS:
                     scores[(lab, st)] = dict(p=p, th=th)
     return res, scores
 
 
-def stop_coming(F, T, W):
-    """per frame after the entry, cross-year; frames W = (t, t + 3 min], WW = (t, exit]. Labels: stop = the trade ends in a stop (all trades'
-    frames); small = the trade ends in a small minus, trained on the frames of non-stop trades (small vs win; two-axis critic A7: the lot-2
-    cut's second cost line, PS amendment 2), scored on every trade's frames. Training on ALL frames of the training year (critic FIX 5);
-    2 000 bootstrap draws for every set (FIX 6). Adverse move (mid − signal-frame mid, bps) as a baseline score beside."""
+def coming_frames(F, T):
+    """the frames of the stop-coming models: per trade the good frames after the entry and before the exit (R), their trade index (A)."""
     out = np.array([F.S[j]["out"] for j in T])
     yr = np.array([F.S[j]["yr"] for j in T])
     R, A = [], []
@@ -253,11 +291,71 @@ def stop_coming(F, T, W):
         R.append(rr[ok])
         A.append(np.full(ok.sum(), a))
     R, A = np.concatenate(R), np.concatenate(A)
-    fo = out[A]
-    fy = yr[A]
-    exF = F.exact[np.array(T)[A]]
-    inW = F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST
-    sets = list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
+    return dict(out=out, yr=yr, R=R, A=A, fo=out[A], fy=yr[A], exF=F.exact[np.array(T)[A]],
+                inW=F.tau[R] <= np.array([F.S[T[a]]["t"] for a in A]) + POST)
+
+
+def coming_fit(F, D, y, trn_pop, sel, st, gaps=None):
+    """cross-year frame model of the set st (all training frames of the year, min leaf on the positives) -> (p over the frames, {test year: θ}).
+    gaps (a list) gets the in-sample vs test AUC rows of the descriptive pass. One code path for the fires pass and the descriptive pass."""
+    R, fy = D["R"], D["fy"]
+    p = np.full(len(R), np.nan)
+    th = {}
+    c = F.cols(st)
+    for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
+        trn = np.flatnonzero(sel & trn_pop & (fy == tr_y))
+        te = sel & (fy == te_y)
+        b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
+        p[te] = b.predict(F.X[R[te]][:, c])
+        th[te_y] = thq
+        if gaps is not None:
+            ta = te & trn_pop
+            gaps.append((st, tr_y, te_y, L.auc(y[trn], b.predict(F.X[R[trn]][:, c])), L.auc(y[ta], p[ta])))
+    return p, th
+
+
+def first_fires_q(F, D, ma, p, th_q):
+    """first fire per trade at the score threshold: {trade index: τ}."""
+    first = {}
+    for i in np.flatnonzero(ma & (p >= th_q)):
+        a_ = int(D["A"][i])
+        if a_ not in first or F.tau[D["R"][i]] < first[a_]:
+            first[a_] = int(F.tau[D["R"][i]])
+    return first
+
+
+def coming_labels(D, lab):
+    y = D["fo"] == "stop" if lab == "stop" else D["fo"] == "loss"
+    trn_pop = np.ones(len(D["R"]), bool) if lab == "stop" else D["fo"] != "stop"
+    return y, trn_pop
+
+
+def stop_fires(F, T, sets=FIRE_SETS, D=None):
+    """the fires pass, Q1d: {(lab, range, set, q, year): {trade index: first fire τ}} for the sets of the engine cells; no CIs, no tables."""
+    D = D or coming_frames(F, T)
+    fires = {}
+    for lab in ("stop", "small"):
+        y, trn_pop = coming_labels(D, lab)
+        for rng_ in ("W", "WW"):
+            sel = D["inW"] if rng_ == "W" else np.ones(len(D["R"]), bool)
+            for st in sets:
+                p, th = coming_fit(F, D, y, trn_pop, sel, st)
+                for yy in ("2025", "2026"):
+                    ma = sel & (D["fy"] == yy)
+                    for q in (2, 5, 10):
+                        fires[(lab, rng_, st, q, yy)] = first_fires_q(F, D, ma, p, th[yy][q])
+    return fires
+
+
+def stop_coming(F, T, W, sets=None):
+    """per frame after the entry, cross-year; frames W = (t, t + 3 min], WW = (t, exit]. Labels: stop = the trade ends in a stop (all trades'
+    frames); small = the trade ends in a small minus, trained on the frames of non-stop trades (small vs win; two-axis critic A7: the lot-2
+    cut's second cost line, PS amendment 2), scored on every trade's frames. Training on ALL frames of the training year (critic FIX 5);
+    2 000 bootstrap draws for every set (FIX 6). Adverse move (mid − signal-frame mid, bps) as a baseline score beside.
+    The descriptive pass: tables + the fires of every set (the sets of the fires pass are asserted equal to q1-fires.pkl by main)."""
+    D = coming_frames(F, T)
+    out, yr, R, A, fo, fy, exF, inW = (D[k] for k in ("out", "yr", "R", "A", "fo", "fy", "exF", "inW"))
+    sets = sets or list(MAIN_SETS) + [f"T+{f}" for f in F.families()]
     if os.environ.get("TK968_Q1D_ONLY"):  # critic Q1/Q2 FIX 5 beside run: main sets only
         sets = list(MAIN_SETS)
     fires = {}
@@ -269,8 +367,7 @@ def stop_coming(F, T, W):
     k0 = np.array([F.at(j, F.S[j]["t"]) for j in T])
     adv = np.where(k0[A] >= 0, 1e4 * (mid[R] / mid[np.maximum(k0[A], 0)] - 1), np.nan)
     for lab in ("stop", "small"):
-        y = fo == "stop" if lab == "stop" else fo == "loss"
-        trn_pop = np.ones(len(R), bool) if lab == "stop" else fo != "stop"
+        y, trn_pop = coming_labels(D, lab)
         W.append(f"\n## Q1d — {lab} coming, per frame after the entry (cross-year; AUC frames, setup-bootstrap CI; first fire per trade at θ_q)\n")
         if lab == "small":
             W.append("Label small minus vs win; trained and AUC-read on the frames of non-stop trades; fires counted on every trade.\n")
@@ -280,20 +377,13 @@ def stop_coming(F, T, W):
         for rng_ in ("W", "WW"):
             sel = inW if rng_ == "W" else np.ones(len(R), bool)
             for st in ["adverse"] + sets:
-                p = np.full(len(R), np.nan)
                 th = {}
                 if st == "adverse":
                     p = adv
                 else:
-                    c = F.cols(st)
-                    for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
-                        trn = np.flatnonzero(sel & trn_pop & (fy == tr_y))
-                        te = sel & (fy == te_y)
-                        b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
-                        p[te] = b.predict(F.X[R[te]][:, c])
-                        th[te_y] = thq
-                        ta = te & trn_pop
-                        gaps.append((rng_, st, tr_y, te_y, L.auc(y[trn], b.predict(F.X[R[trn]][:, c])), L.auc(y[ta], p[ta])))
+                    g_ = []
+                    p, th = coming_fit(F, D, y, trn_pop, sel, st, gaps=g_)
+                    gaps += [(rng_,) + g for g in g_]
                 cells, fc = [], []
                 for yy in ("2025", "2026"):
                     m = sel & trn_pop & (fy == yy)
@@ -305,12 +395,7 @@ def stop_coming(F, T, W):
                         continue
                     ma = sel & (fy == yy)
                     for q in (2, 5, 10):
-                        first = {}
-                        for i in np.flatnonzero(ma & (p >= th[yy][q])):
-                            a_ = int(A[i])
-                            if a_ not in first or F.tau[R[i]] < first[a_]:
-                                first[a_] = int(F.tau[R[i]])
-                        fires[(lab, rng_, st, q, yy)] = first
+                        fires[(lab, rng_, st, q, yy)] = first_fires_q(F, D, ma, p, th[yy][q])
                     cnt = collections.Counter(out[a_] for a_ in fires[(lab, rng_, st, 5, yy)])
                     fc.append(f"{cnt['stop']}/{tot[yy]['stop']} · {cnt['loss']}/{tot[yy]['loss']} · {cnt['win']}/{tot[yy]['win']}")
                 sp = [L.xw(y, p, A, sel & trn_pop & (fy == yy), exF) for yy in ("2025", "2026")]
@@ -322,8 +407,47 @@ def stop_coming(F, T, W):
     return fires
 
 
+def fires_payload(F, T, scores, fires):
+    return dict(T=T, keys=[(F.S[j]["sym"], F.S[j]["t"]) for j in T], skip=scores, stopfires=fires)
+
+
+def write_atomic(obj, path):
+    """pickle to path.tmp, then rename: a consumer (cells.py, the chain) never reads a half-written q1-fires.pkl."""
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as fo:
+        pickle.dump(obj, fo)
+    os.replace(tmp, path)
+
+
+def same_array(a, b):
+    return a.shape == b.shape and bool(np.array_equal(a, b, equal_nan=True))
+
+
+def compare_fires(ref, scores, fires):
+    """R1: the descriptive pass vs the fires pass, BIT-equal on the N / A scores (p, θ) and on every fire dict of the fires pass. -> list of differences."""
+    diff = []
+    for k, r in ref["skip"].items():
+        if k not in scores:
+            diff.append(f"skip {k}: missing")
+        elif not same_array(r["p"], scores[k]["p"]) or r["th"] != scores[k]["th"]:
+            diff.append(f"skip {k}: p / θ differ")
+    for k, r in ref["stopfires"].items():
+        if k not in fires:
+            diff.append(f"fires {k}: missing")
+        elif fires[k] != r:
+            diff.append(f"fires {k}: {len(r)} vs {len(fires[k])} fires, {len(set(r.items()) ^ set(fires[k].items()))} differ")
+    return diff
+
+
+def label_tables(W, text):
+    """the label goes on top and on the Q1c / Q1d headings (the tables with the N / A scores and the fires)."""
+    for i, w in enumerate(W):
+        if w.startswith("\n## Q1c") or w.startswith("\n## Q1d"):
+            W[i] = w.rstrip("\n") + " " + text + "\n"
+    W.insert(1, text + "\n")
+
+
 def main(d, outd):
-    import os
     os.makedirs(outd, exist_ok=True)
     F = L.Frames(d)
     T = [j for j, r in enumerate(F.S) if r["ev"] == "trade" and r["src"] == "engine"]
@@ -337,18 +461,39 @@ def main(d, outd):
         open(f"{outd}/q1d-{os.environ['TK968_Q1D_ONLY']}.md", "w").write("\n".join(W) + "\n")
         print("q1d done", flush=True)
         return
+    mode = os.environ.get("TK968_Q1_PASS", "both")
+    assert mode in ("fires", "desc", "both"), f"TK968_Q1_PASS={mode!r}: fires | desc | both"
     M = moments(F, T)
-    if os.environ.get("TK968_Q1C_ONLY"):  # re-run of Q1c alone (CIs for every set) -> q1c.md
+    if os.environ.get("TK968_Q1C_ONLY"):  # re-run of Q1c alone (CIs for every set) -> q1c.md; no fires file touched
         models(F, T, M, W)
         open(f"{outd}/q1c.md", "w").write("\n".join(W) + "\n")
         print("q1c done", flush=True)
         return
+    pk = f"{outd}/q1-fires.pkl"
+    if mode in ("fires", "both"):  # the decision fits only: what the engine cells read
+        scores = skip_scores(F, T, M)
+        fires = stop_fires(F, T)
+        write_atomic(fires_payload(F, T, scores, fires), pk)
+        print("q1 fires pass done", flush=True)
+        if mode == "fires":
+            return
     single(F, T, M, W)
     shapes_table(F, W)
-    res, scores = models(F, T, M, W)
-    fires = stop_coming(F, T, W)
+    res, scores_d = models(F, T, M, W)
+    fires_d = stop_coming(F, T, W)
+    if os.path.exists(pk):  # the fires pass decides; the descriptive pass never rewrites q1-fires.pkl
+        ref = pickle.load(open(pk, "rb"))
+        assert ref["T"] == T, "q1-fires.pkl trade list differs from the frames"
+        diff = compare_fires(ref, scores_d, fires_d)
+        if diff:
+            label_tables(W, f"**DESCRIPTIVE PASS DIFFERS FROM THE FIRES PASS (q1-fires.pkl decides; {len(diff)} differences, first: {diff[0]})**")
+            print("q1 desc != fires:", *diff[:10], sep="\n  ", flush=True)
+        else:
+            W.insert(1, f"The N / A scores and the fires (sets {', '.join(FIRE_SETS)}) of this pass are bit-equal to the fires pass (q1-fires.pkl).\n")
+    else:
+        label_tables(W, "**NO FIRES PASS FILE: the equality with q1-fires.pkl was not checked**")
+        print("q1 desc: no q1-fires.pkl to compare", flush=True)
     open(f"{outd}/q1.md", "w").write("\n".join(W) + "\n")
-    pickle.dump(dict(T=T, keys=[(F.S[j]["sym"], F.S[j]["t"]) for j in T], skip=scores, stopfires=fires), open(f"{outd}/q1-fires.pkl", "wb"))
     print("q1 done", flush=True)
 
 
