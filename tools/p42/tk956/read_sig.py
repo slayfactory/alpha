@@ -12,7 +12,10 @@ Jun–Nov 2026 block (2026-only, no two-year verdict); the 2026 clean read also 
 hour histograms of the clean subsets; a full-set «работает» / «кандидат» failing on the clean subset → «не ясно: данные»; traded keys outside
 the candidate set override the verdict (STOP). Descriptive: score at the signal p10 / p50 / p90 per year, frame age, distance to L, P_norm ≥ 3 share, status per month.
 
-  python3 read_sig.py <batch dir> <sig/cands.csv> <sigscores.csv> <store meta.jsonl> <out.json>   (+ markdown on stdout)
+  python3 read_sig.py <batch dir> <sig/cands.csv> <sigscores.csv> <store meta.jsonl> <out.json> [2a|2b]   (+ markdown on stdout)
+Step label (amendment 15 PS-1312): 2a = side look (frame ≤ 60 s before the signal, zone-gated, not a first approach); 2b = MAIN look (frame
+forced at the signal, no zone / dirty / cadence gate) + the domain lines: share of signal frames outside the step-1 domain (dist_bps > 30 or
+dist_ticks < −3, `in_zone` = 0) and the dirty share per year; the T1 completeness gate counts from the store meta and the sigscores statuses.
 """
 import csv
 import json
@@ -53,7 +56,43 @@ def subset(t, keep):
     return s
 
 
-def main(bd, candcsv, scores, meta, outp):
+STEP = {"2a": "step 2a — SIDE look: subset with a frame ≤ 60 s before the signal (zone-gated), not a first approach",
+        "2b": "step 2b — MAIN look (amendment 15 PS-1312): frame forced at the signal, no zone / dirty / cadence gate in [signal − 60 s, signal]"}
+
+
+def gate_lines(C, S, meta, step):
+    """T1 gate counts + (2b) domain / dirty shares per year; printed before any table."""
+    last = {}  # the store meta is append-only (retries add rows): the last row per coin-day is its status
+    for line in open(meta):
+        m = json.loads(line)
+        last[(m.get("sym"), m.get("day"))] = m.get("status", "ok")
+    ms = {}
+    for st in last.values():
+        ms[st] = ms.get(st, 0) + 1
+    ss = {}
+    for r in S.values():
+        ss[r["status"]] = ss.get(r["status"], 0) + 1
+    g = dict(step=step, label=STEP.get(step, step), store_meta_status=ms, sig_status=ss, n_cands=len(C))
+    print(f"## {g['label']}")
+    print("T1 gate: store meta last status per coin-day", ms, f"({len(last)} coin-days; «error» = source missing; card: 569 jobs: 554 ok, 7 nobook, 8 source missing);",
+          "signal status", ss, f"of {len(C)} candidates")
+    if step == "2b":
+        g["domain"] = {}
+        print("| year | signals with a frame | outside step-1 domain (dist_bps > 30 or dist_ticks < −3) n / % | dirty n / % | dirty among outside n |")
+        print("|---|---|---|---|---|")
+        for y in R.YEARS:
+            rs = [r for k, r in S.items() if r["status"] == "ok" and C.get(k, r)["month"][:4] == y]
+            out_ = [r for r in rs if r.get("in_zone", "") == "0"]
+            dt = [r for r in rs if r.get("dirty", "") == "1"]
+            n = len(rs)
+            g["domain"][y] = dict(n=n, outside=len(out_), dirty=len(dt), dirty_outside=sum(r.get("dirty", "") == "1" for r in out_))
+            pc = lambda a: f"{100 * a / n:.1f}" if n else "—"  # noqa: E731
+            print(f"| {y} | {n} | {len(out_)} / {pc(len(out_))} | {len(dt)} / {pc(len(dt))} | {g['domain'][y]['dirty_outside']} |")
+        print("Outside-domain frames are extrapolation of the step-1 model (trained on 17–30 bps, dist_ticks ≥ −3): their score is not the validated eat score.")
+    return g
+
+
+def main(bd, candcsv, scores, meta, outp, step="2a"):
     C = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(candcsv))}
     S = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(scores))}
     scored = {k for k, r in S.items() if r["s_wf"] not in ("", "nan")}
@@ -71,6 +110,7 @@ def main(bd, candcsv, scores, meta, outp):
     fu = first_unrepaired(meta)
     clean = {k for k in C if fu.get((k[0], A.day_of(k[1]))) is None or k[1] < fu[(k[0], A.day_of(k[1]))] + WARM}
     out = dict(pre={}, desc={}, lines={})
+    out["gate"] = gate_lines(C, S, meta, step)
 
     def hour(k):
         return (k[1] // 3_600_000) % 24
@@ -230,4 +270,4 @@ def main(bd, candcsv, scores, meta, outp):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:7])

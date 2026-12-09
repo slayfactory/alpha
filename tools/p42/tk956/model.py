@@ -152,18 +152,20 @@ def rule_score(X, k):
     return np.where(d <= k, f, -1.0)
 
 
-def boot_dauc(sm, sr, y, w, day, rng):
-    """day-block bootstrap of AUC(model) − AUC(rule): days resampled with replacement."""
+def boot_dauc(sm, sr, y, w, day, rng, threads=None):
+    """day-block bootstrap of AUC(model) − AUC(rule): days resampled with replacement.
+    threads > 1 (env TK956_BOOT_THREADS, coordinator 09.12, critic note e08b32cc4): all BOOT multinomials are drawn first from the same rng
+    in the same order (identical stream), then the per-draw AUC pair runs in a thread pool with the identical per-draw arithmetic → bit-equal
+    to the serial loop (checked: tests in boot_check.py; read_s1 still exits when the full-set year CIs differ from fit.json)."""
     ud, di = np.unique(day, return_inverse=True)
-    out = []
     pre = []
     for s in (sm, sr):
         o = np.argsort(s, kind="stable")
         ss = s[o]
         st = np.concatenate([[0], np.flatnonzero(np.diff(ss)) + 1])
         pre.append((st, np.where(y[o] == 1, w[o], 0.0), np.where(y[o] == 0, w[o], 0.0), di[o]))
-    for _ in range(BOOT):
-        cnt = rng.multinomial(len(ud), np.full(len(ud), 1 / len(ud))).astype(np.float64)
+
+    def one(cnt):
         a = []
         for st, wp, wn, dd in pre:
             c = cnt[dd]
@@ -171,7 +173,16 @@ def boot_dauc(sm, sr, y, w, day, rng):
             gn = np.add.reduceat(wn * c, st)
             below = np.concatenate([[0.0], np.cumsum(gn)[:-1]])
             a.append((gp * (below + 0.5 * gn)).sum() / (gp.sum() * gn.sum()))
-        out.append(a[0] - a[1])
+        return a[0] - a[1]
+    threads = int(os.environ.get("TK956_BOOT_THREADS", "1")) if threads is None else threads
+    pv = np.full(len(ud), 1 / len(ud))
+    if threads <= 1:
+        out = [one(rng.multinomial(len(ud), pv).astype(np.float64)) for _ in range(BOOT)]
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        cnts = [rng.multinomial(len(ud), pv).astype(np.float64) for _ in range(BOOT)]
+        with ThreadPoolExecutor(threads) as ex:
+            out = list(ex.map(one, cnts))
     return np.percentile(out, [2.5, 97.5]).tolist()
 
 
