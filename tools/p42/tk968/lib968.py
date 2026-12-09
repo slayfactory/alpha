@@ -9,7 +9,7 @@ import numpy as np
 
 DAY = 86_400_000
 PARAMS = dict(objective="binary", num_leaves=7, max_depth=3, learning_rate=0.03, bagging_fraction=0.8, bagging_freq=1, feature_fraction=0.7,
-              lambda_l2=1.0, is_unbalance=True, seed=968, verbose=-1, num_threads=6)
+              lambda_l2=1.0, is_unbalance=True, seed=968, verbose=-1, num_threads=4)
 TREES = 100
 MIN_CHILD_OF, MIN_CHILD_FRAC = "rows", 0.01  # PS-1267: min_child_samples = max(15, 1 % of the training rows)
 SHAPES = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19",
@@ -209,6 +209,15 @@ class Boot:
         return (float(np.percentile(vals, lo)), float(np.percentile(vals, hi))) if vals else (np.nan, np.nan)
 
 
+BIG_ROWS = 200_000  # coordinator 09.12 speed fix: trade / setup-level fits (< 200k rows) on one thread (OpenMP spin under load: ~6× slower)
+
+
+def threads(n):
+    """LightGBM threads: env TK968_LGB_THREADS; else 1 below BIG_ROWS rows, PARAMS["num_threads"] (frame-level) above."""
+    e = os.environ.get("TK968_LGB_THREADS")
+    return int(e) if e else (1 if n < BIG_ROWS else int(PARAMS["num_threads"]))
+
+
 def fit(X, y, order, qs=(2, 5, 10), child_of=None):
     """LightGBM on the training rows (PS-1267: min_child_samples = max(15, 1 % of rows)); θ_q from a time-ordered inner 75 / 25 hold-out.
     order = the rows' time (ms). -> (booster, {q: θ})."""
@@ -217,6 +226,7 @@ def fit(X, y, order, qs=(2, 5, 10), child_of=None):
         child_of = "rows"
     base = int(y.sum()) if (child_of or MIN_CHILD_OF) == "pos" else len(y)  # "pos": frame-level models (PS amendment 2 item 13)
     prm = dict(PARAMS, min_child_samples=max(15, int(MIN_CHILD_FRAC * base)))
+    prm["num_threads"] = threads(len(y))
     o = np.argsort(order, kind="stable")
     cut = int(len(o) * 0.75)
     inner = lgb.train(prm, lgb.Dataset(X[o[:cut]], y[o[:cut]].astype(float)), num_boost_round=TREES)
