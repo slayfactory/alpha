@@ -911,3 +911,5 @@ OWNER ASKED LAST: «какие то прям инсайты … больше д�
 NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 2 → owner + bank; TK-970 bank done → stop thread. Speed rules: memory lgbm-threads-small-data.
 
 09.12 ~21:50 — Fable thr_zfck3ed62m DONE + stopped (part 2 @ 3a3bdab04): one old lever survives = stop on the coin ≤ 90 d → ×1,5 (K5N +116 / +68 $, P 0,025 / 0,12); S1, R30, OI, P5, overheated skip = 2026-only; part-2 rows from cards, not re-measured; TK-956 + TK-938 not checked. Relayed to owner. Feed its table into the TK-970 bank column.
+
+09.12 ~22:00 — owner «пока так работаем без клир». Spawned TK-971 exec (PC) on the surviving old lever «stop on coin ≤ 90 d → ×1,5»: prereg only, then a critic before the run (no free critic slot yet: Deck full with TK-956 ×2 + TK-970).
