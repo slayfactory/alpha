@@ -917,3 +917,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~21:30 — OWNER GOAL: «кратный рост не нужен нужен плавный рост … 10% в месяц это заебись … без учета плечей» · «даже я бы сказал 7% уже дохуя». Record as a В-card (next free) when context allows; judge results by unleveraged % per month, month by month.
 
 09.12 ~21:45 — TK-971 prereg PS-1306 (post-hoc ×1,5; K5N 2026 n 19 < 20) → critic spawned on Deck. Owner goal confirmed «цель 7-10 в месяц хотя бы да» (unleveraged); NEXT owner-facing: monthly % table unleveraged, base vs base + e 0,25, both years.
+
+09.12 ~22:10 — TK-971 done: ×1,5 after a coin stop adds $ in 18/18 cells, 90 d K5N +116/+68, K0N +121/+111 $, but ≈ +0,1 pp/month unleveraged (irrelevant vs the 7–10 % goal); 2026 n 14–19 → «мало сделок», told exec to re-word L-858 and merge. Bank TK-970 live http://5.231.25.224:8091/chron/h/ (360 rows), exec filling Fable column + merge.
