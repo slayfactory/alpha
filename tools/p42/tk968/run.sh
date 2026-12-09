@@ -26,13 +26,14 @@ eng() {  # <window> <ticks> <symbols file> <out>
 }
 gate() { cmp -s "$1/c5n/short-trades.csv" "$2/c5n/short-trades.csv" || fail "gate $1 c5n differs from $2"; }
 LAST=${TK968_LAST:-vx2189}
+SET=${TK968_SET:-all}  # 25 | 26 | all: the windows to run
 mkdir -p $ROOT/y25 $ROOT/y26
-for w in y08 y09 y10 y11 y12; do
+[ "$SET" = 26 ] || for w in y08 y09 y10 y11 y12; do
   O=$ROOT/y25/$w; [ -s "$O/$LAST/short-trades.csv" ] || eng $w $P42_TICKS25 ${P42_SYMS[$w]} "$O"; gate "$O" /data/tk951/y25/$w
 done
-for w in $P42_WINS; do
+[ "$SET" = 25 ] || for w in $P42_WINS; do
   O=$ROOT/y26/$w; [ -s "$O/$LAST/short-trades.csv" ] || eng $w $P42_TICKS ${P42_SYMS[$w]} "$O"; gate "$O" /data/tk951/y26/$w
 done
-O=$ROOT/y26/fwd; [ -s "$O/$LAST/short-trades.csv" ] || eng fwd $P42_TICKS "$(p42_fwd_syms)" "$O"; gate "$O" /data/tk951/y26/fwd
+[ "$SET" = 25 ] || { O=$ROOT/y26/fwd; [ -s "$O/$LAST/short-trades.csv" ] || eng fwd $P42_TICKS "$(p42_fwd_syms)" "$O"; gate "$O" /data/tk951/y26/fwd; }
 exec 9>&-
 say "done; gates passed"
