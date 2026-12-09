@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """TK-956 data check (Fable re-review pass 2, FIX 1): how much does a never-repaired chain gap change the K ≥ 3 wall episodes?
 2025 hours carry no provider snapshots, so after a chain gap the book stays wrong (phantom / missing levels) for the rest of the coin-day;
-2026 hours start with a snapshot that repairs it. Here 2026 coin-days with ≥ 1 gap inside the day are replayed twice by walls.process:
+in 2026 a provider snapshot (sporadic: 0–3 per coin-day, not hourly) repairs it — measured on the stores: of the gap-bearing coin-days only
+11 of 485 (pass-1 store, 2026) and 2 of 69 (setstore) have any gap repaired within 30 min; 0 in 2025. Here exactly those 2026 coin-days
+(≥ 1 gap inside the day AND ≥ 1 gap repaired by a snapshot) are replayed twice by walls.process:
   normal   — the store as written (snapshot resets on);
   nosnap   — as 2025 would see it: every snapshot row (b_f = 1) dropped with its reset, missing-hour clears kept, every gap span unverified
              for 30 min only (the 2025 warm rule) instead of «until the next snapshot».
@@ -75,7 +77,9 @@ def main(store, out, n=10, year="2026", seed=956):
             continue
         d0 = walls.ms(m["day"])
         g = [x for x in m["cov"]["gaps"] if d0 <= x < d0 + DAY]
-        if g and os.path.exists(f"{store}/{m['sym']}/{m['day']}.t956"):
+        gs = set(m["cov"]["gaps"])
+        rep = [a for a, b in m["cov"]["unv"] if a in gs and b - a < WARM]  # gaps a snapshot repaired within 30 min
+        if g and rep and os.path.exists(f"{store}/{m['sym']}/{m['day']}.t956"):
             cands.append((m["sym"], m["day"], len(g)))
     random.Random(seed).shuffle(cands)
     res = []
