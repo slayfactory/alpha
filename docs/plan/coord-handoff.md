@@ -973,3 +973,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 10.12 00:05 — TK-956 step 1 closed «работает» L-865 (no money); step 2a batch done (side, unread); 2b main look running tk956-s2bb (PS-1312). Exec cleared + resumed from Handoff 11.
 
 10.12 00:15 — TK-975 Fable (1180f0eee): «no money» true− in the tested box; pull true+ but 20–25 % smaller (speed-matched +12,7 / +7,9 / +2,7 pp); best causal gross −0,4…−1,0 bps (6–9 bps short of fees). Exec told to test Fable 3 variants. Fable stopped.
+
+10.12 00:20 — QUEUED (owner): walls money labels (continuation after eat / bounce if not eaten) — start when 2 of the running tasks (TK-973, TK-975, TK-976, TK-956 step 2) finish; bank row above.
