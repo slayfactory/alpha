@@ -200,6 +200,55 @@ def make_rows(eng, outr):
               "strata", m["per_stratum"])
 
 
+def lots(root, var, years=YY):
+    """{setup: (lot 2 filled 0 / 1, lot 2 entry epoch ms)} from short-lots.csv (owned windows only, same rule as load)."""
+    out = {}
+    for w, t0, lo, hi in (W25 if "2025" in years else []) + (W26 if "2026" in years else []):
+        b = A.ms(t0)
+        for r in csv.DictReader(open(f"{root}/{'y25' if w.startswith('y') else 'y26'}/{w}/{var}/short-lots.csv")):
+            k = (r["sym"], b + int(r["sig_ms"]))
+            if k not in out:
+                out[k] = (int(r["lot2"]), b + int(r["entry2_ms"]) if int(r["lot2"]) else 0)
+    return out
+
+
+GAP_MAX = 0.10
+
+
+def count_gap(f, fb, act, rm, ac, yb, lb, la):
+    """critic check (09.12, after PS-1277): acting rows on base trades vs the affected base-traded setups of the picked cell; every mismatch is
+    explained by an engine rule or counted as unexplained; unexplained / acting > 10 % → that family's read stops.
+    Rules: skip / exit / cut / lot 2 — an affected setup without a row = a knock-on (slots); cut (x2c) — a row with no effect is explained when the
+    base lot 2 never filled or filled before the cancel arrived (t + 4 ms); whole stake (xe) — an affected setup without an eligible row must have
+    no trade in the cell (no row / order outside the anchor's life → no trade); lot 2 at the fire (x2 x2m=1) — an ineligible row must leave the cell
+    without lot 2 (the row replaces the e2 limit)."""
+    acT = {k for k in ac if k in fb}
+    ks = set(A.affected(fb, act, yb))
+    ksT = {k for k in ks if k in fb}
+    unexp, why = [], collections.Counter()
+    for k in acT - ksT:
+        if f == "cut" and (lb[k][0] == 0 or lb[k][1] < rm[k] + LAT):
+            why["cut: lot 2 not filled / filled before the cancel"] += 1
+        else:
+            unexp.append(k)
+    for k in ksT - acT:
+        if k not in rm:
+            if f != "entry":
+                why["knock-on (no row)"] += 1
+            elif k not in act:
+                why["entry: no row → no trade"] += 1
+            else:
+                unexp.append(k)
+        elif f == "entry" and k not in act:
+            why["entry: row outside the anchor → no trade"] += 1
+        elif f == "lot2" and la.get(k, (0, 0))[0] == 0:
+            why["lot 2: row outside lot 1 → no lot 2"] += 1
+        else:
+            unexp.append(k)
+    return dict(acting=len(acT), affected=len(ksT), new=len(ks - ksT), both=len(acT & ksT), explained=dict(why), unexplained=len(unexp),
+                share=len(unexp) / max(1, len(acT)), stop=len(unexp) > GAP_MAX * max(1, len(acT)), unexp_keys=sorted(unexp)[:5])
+
+
 def f0(x):
     return "—" if x is None or not np.isfinite(x) else f"{x:+.0f}".replace("-", "−")
 
@@ -247,6 +296,10 @@ def read(eng, outr):
                 x = load(nr, f"n{c}", (yb,))
                 nd.append(A.delta(fb, x, A.affected(fb, x, yb)))
         rr = A.year_read(fb, D[top], yb, *span[yb], nd, rng, short=short_draws)
+        if f != "boost":
+            rm = rows[V[top]["cell"]]
+            rr["gap"] = count_gap(f, fb, D[top], rm, acting(f, fb, rm, yb), yb, lots(eng, "c5n", (yb,)) if f == "cut" else {},
+                                  lots(eng, top, (yb,)) if f == "lot2" else {})
         a, fl = A.check_identity(fb, D[top], yb)
         ident.append((top, yb, a, fl))
         rr["side_sr"] = {v: A.delta(fb, load(eng, v), A.affected(fb, load(eng, v), yb)) for v in fam_sr.get(f, [])} if f != "boost" else {}
@@ -264,6 +317,15 @@ def read(eng, outr):
             s_ = x["read"]["side_k1"]
             W.append(f"Side line, K1 (lot 1 only) vs c5n, {y}: Δ {f0(s_['delta'])} $ · stops {f0(s_['by_cls']['stop'])} · small {f0(s_['by_cls']['small'])} · "
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
+    W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
+    W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
+             "unexplained · share |\n|---|---|---|---|---|---|---|")
+    for (f, y), x in R.items():
+        g = x["read"].get("gap")
+        if g:
+            W.append(f"| {f} · {y} | {g['acting']} | {g['affected']} | {g['both']} | {g['new']} | "
+                     f"{'; '.join(f'{a} {b}' for a, b in g['explained'].items()) or '—'} | {g['unexplained']} · {100 * g['share']:.0f} % |")
+    W.append("")
     W.append("## Verdicts\n")
     W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
              "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
@@ -271,6 +333,8 @@ def read(eng, outr):
     for f in FAM:
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
+        if any(R[(f, y)]["read"].get("gap", {}).get("stop") for y in YY):
+            v = "остановлено: acting ≠ affected > 10 %"
         VER[f] = v
         for y in YY:
             x = R[(f, y)]
@@ -298,7 +362,7 @@ def read(eng, outr):
     open(f"{outr}/q3b.md", "w").write("\n".join(W) + "\n")
     json.dump(dict(verdicts=VER, reads={f"{f}|{y}": dict(top=x["top"], rank=x["rank"], n=x["read"]["n"], delta=x["read"]["delta"], ci=x["read"]["ci"],
                                                          p50=x["read"]["p50"], p95=x["read"]["p95"], split=x["read"]["split"], months=x["read"]["months"],
-                                                         pass_=A.year_pass(x["read"])) for (f, y), x in R.items()}),
+                                                         pass_=A.year_pass(x["read"]), gap=x["read"].get("gap")) for (f, y), x in R.items()}),
               open(f"{outr}/q3b.json", "w"), indent=1, ensure_ascii=False, default=float)
     print("\n".join(W[:4 + 2 * len(FAM) + 2]))
 
