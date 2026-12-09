@@ -517,6 +517,12 @@ def cmd_events(sym, lvdir, out):
     tick_lo, tick_hi = aday(TICK0) * D - m0, (aday(TICK1) + 1) * D - m0
     vv = vol[tick_lo:tick_hi]
     terc = np.nanquantile(vv, [1 / 3, 2 / 3]) if np.isfinite(vv).any() else np.array([np.inf, np.inf])
+    rp = os.environ.get("TK973_RANK", "/data/tk973/rankpit.csv")
+    pit = None                  # critic F7: only the months in which the coin is inside the point-in-time top-50 (pooled lines use no other)
+    if os.path.exists(rp):
+        import csv
+        pit = {r["month"] for r in csv.DictReader(open(rp)) if r["sym"] == sym and int(r["rank"]) <= 50}
+    mon_of = lambda mm: str(np.datetime64(int(m0 + mm) * 60, "s").astype("datetime64[M]"))  # noqa: E731
     raw = {}
     for n_h in NS:
         raw[f"H{n_h}"] = [(m, dr, thr, n_h * 60) for m, dr, thr in hn_events(h, l, ok, 60 * n_h, 60 * n_h, e0)]
@@ -537,6 +543,9 @@ def cmd_events(sym, lvdir, out):
         di = DEFS.index(dname)
         for m, dr, thr, w in evs:
             tmin = (m0 + m) * 60_000
+            if pit is not None and mon_of(m) not in pit:
+                lose(dname + "_pit")
+                continue
             if tmin < busy[dr]:
                 lose(dname + "_busy")
                 continue
@@ -628,6 +637,9 @@ def cmd_events(sym, lvdir, out):
     P_main = []
     mins = np.arange(tick_lo, min(tick_hi, len(h)) - max(HS) - 2)
     mins = mins[ok[mins]]
+    if pit is not None:
+        mm = (m0 + mins).astype("datetime64[m]").astype("datetime64[M]").astype(str)
+        mins = mins[np.isin(mm, sorted(pit))]
     hours = ((m0 + mins) // 60) % 24
     tcs = np.where(np.isfinite(vol[mins]), np.searchsorted(terc, np.nan_to_num(vol[mins], nan=0.0)), -1)
     picks = []
