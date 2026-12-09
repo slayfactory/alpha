@@ -10,6 +10,8 @@ null (two passes: the first N_m effective candidates per month are the draw, the
 Two-pass null (critic on PS-1292): pass 1 = candidates (per month at least ceil((N_m + 3 sqrt(N_m) + 2) / p_m), p_m = the effective share of eng3's grid at the job's delays, capped at the
 eligible pool) → the engine → the first N_m effective candidates in draw order are the draw; pass 2 = the selected rows only → the engine → Δ and R1 by `affected` (knock-ons included, as the pick).
 
+  python3 q3c.py gate <eng root> <out root>     the stop-be gate (amendment 11c): effective setups per cell and year; the stop-be grid batch and the stop-be nulls run only if some cell has >= 20 in
+                                                BOTH years (writes <out root>/gate.json); a null job whose picked cell has < 20 affected setups in either year is skipped
   python3 q3c.py rows1 <eng root> <out root>    picks + the pass-1 candidate rows: <out root>/p1/n25/x, <out root>/p1/n26/x (then TK968_ROOT=<out root>/p1/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
   python3 q3c.py rows2 <eng root> <out root>    the pass-2 rows (the draws) from the pass-1 effective flags: <out root>/n25/x, <out root>/n26/x (then run.sh on <out root>/n25 · n26)
   python3 q3c.py read <eng root> <out root>     the read -> <out root>/q3c.md, q3c.json
@@ -36,6 +38,7 @@ EXTRA = {"stopbe": " xbm=1", "addon": " x2m=3 x2f=50"}
 TWIN = 20  # stop-be: the adverse twin of cell c is c + 20
 SIDE_CELLS = (361, 362)  # add-on in profit only (delay 60 s / 180 s): a side read with its own null (critic FIX 2)
 SIDE_C0 = 12000  # null cells of the side reads: 12000 + 1000 · delay index + draw
+MIN_EFF = int(os.environ.get("TK968_MIN_EFF", "20"))  # (the env is for the smoke only)  # amendment 11c: the stop-be gate (effective setups per cell, both years) and the null-job gate (affected setups of the picked cell, either year) — as affected.MIN_AFFECTED
 SIGMAS = 3  # pass 1: candidates per month >= ceil((N_m + SIGMAS sqrt(N_m) + 2) / p_m)
 NO_PRINT_SHARE = 0.30
 LAT, YY, C5N = B.LAT, B.YY, B.C5N
@@ -44,6 +47,13 @@ if SMOKE:
     B.W25 = [w for w in B.W25 if w[0] in SMOKE]
     B.W26 = [w for w in B.W26 if w[0] in SMOKE]
     A.NULL_DRAWS = int(os.environ.get("TK968_SMOKE_NULL", "20"))  # smoke only: a short null (the verdict then reads «нулевая неполная»)
+
+
+def fams_run(outr):
+    """the families that run past the gate: the add-on always; stop-be only when `gate.json` says so (no gate file yet — both)."""
+    g = f"{outr}/gate.json"
+    ok = (not os.path.exists(g)) or json.load(open(g))["stopbe"]
+    return [f for f in FAM if f != "stopbe" or ok]
 
 
 def windows(years):
@@ -108,12 +118,13 @@ def grid_unit(f, base, y, cj, eng, G):
         return G[(f, y)]
     key = FAM[f]
     c0 = cj["grid0"][key]
+    root = cj.get("grid_root", {}).get(key, eng)  # the stop-be grid is a separate gated batch (eng3g)
     out, share = [], collections.defaultdict(list)  # share[month][g] = effective ÷ eligible base trades of the month at the grid delay g
     mos = sorted({r["mo"] for r in base.values() if r["y"] == y})
     for g, dm in enumerate(cj["grid_ms"]):
         v = f"v{key}{c0 + g}"
-        x = B.load(eng, v, (y,))
-        ef = eff_set(eng, v, f, (y,), base)
+        x = B.load(root, v, (y,))
+        ef = eff_set(root, v, f, (y,), base)
         el = [(k, r) for k, r in base.items() if r["y"] == y and r["ent"] <= k[1] + dm + LAT < r["ext"]]
         ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in el if ef.get(k)]
         out.append(float(np.mean(ds)) if ds else 0.0)
@@ -133,12 +144,12 @@ def excess(f, v, base, act, rows, V, ya, cj, eng, G):
     return dict(raw=raw, n=len(ac), chance=e, adj=raw - e)
 
 
-def picks(eng):
+def picks(eng, fams=tuple(FAM)):
     cj, V, rows, fam_model = setup(eng)
     base = B.load(eng, "c5n")
-    D = {v: B.load(eng, v) for f in fam_model for v in fam_model[f]}
+    D = {v: B.load(eng, v) for f in fams for v in fam_model[f]}
     P, G, ALL = {}, {}, {}
-    for f in FAM:
+    for f in fams:
         for ya, yb in (("2025", "2026"), ("2026", "2025")):
             sc = {v: excess(f, v, base, D[v], rows, V, ya, cj, eng, G) for v in fam_model[f]}
             top = max(fam_model[f], key=lambda v: sc[v]["adj"])
@@ -154,6 +165,42 @@ def null_cells(P, base, rows, V, eng):
         for y in YY:
             jobs.append((f"side{c}|{y}", "addon", f"vx2{c}", y, SIDE_C0 + 1000 * di))
     return jobs
+
+
+def gate_pass(eff_by_cell):
+    """the stop-be gate: some cell has >= MIN_EFF effective setups in BOTH years (eff_by_cell = {cell: {year: n}})."""
+    return any(all(n[y] >= MIN_EFF for y in YY) for n in eff_by_cell.values())
+
+
+def skip_null(n_aff):
+    """the null-job gate: the picked cell has fewer than MIN_EFF affected setups in either year (n_aff = {year: n}) — «мало сделок» before any null."""
+    return min(n_aff.values()) < MIN_EFF
+
+
+def distinct_row_sets(rows, V, fam):
+    """(cells, distinct row sets) of a family: the cells of the family whose (setup, time) rows are the same set count once (the number of independent trials)."""
+    cells = sorted({d["cell"] for d in V.values() if d["fam"] == fam})
+    return len(cells), len({frozenset(rows[c].items()) for c in cells})
+
+
+def gate(eng, outr):
+    """amendment 11c, Fable T2: run the 12 stop-be model cells, `vxba` and the twins; the stop-be grid (401…490) and both stop-be null passes only if some model cell has >= 20 EFFECTIVE setups
+    (a lot armed) in BOTH years. Writes <out root>/gate.json (also the mechanism line: armed / beyond / no_row, the adverse bps at the fire)."""
+    cj, V, rows, fam_model = setup(eng)
+    base = B.load(eng, "c5n")
+    cells = {}
+    for v in fam_model["stopbe"]:
+        n = {y: sum(1 for e in eff_set(eng, v, "stopbe", (y,), base).values() if e) for y in YY}
+        c = V[v]["cell"]
+        cells[str(c)] = dict(var=v, name=V[v]["name"], eff=n, counters={y: meta_sum(eng, v, "xbe_[lots_armed,lots_beyond_entry,setups_no_row]", (y,)) for y in YY},
+                             all_fires={y: meta_sum(eng, f"vxba{c}", "xbe_[lots_armed,lots_beyond_entry,setups_no_row]", (y,)) for y in YY},
+                             fire_adv={y: cj.get("fire_adv", {}).get(f"{c}|{y}") for y in YY})
+    ok = gate_pass({c: d["eff"] for c, d in cells.items()})
+    json.dump(dict(stopbe=ok, min_eff=MIN_EFF, cells=cells), open(f"{outr}/gate.json", "w"), indent=1, ensure_ascii=False)
+    print(f"stop-be gate: {'PASS — the grid and the nulls run' if ok else 'FAIL — «мало сделок», the grid and the nulls are skipped'} (a cell needs >= {MIN_EFF} effective setups in both years)")
+    for c, d in cells.items():
+        print(f"  {c} effective 2025 / 2026 {d['eff']['2025']} / {d['eff']['2026']} · armed / beyond / no_row {fmt_cnt(d['counters']['2025'])} | {fmt_cnt(d['counters']['2026'])} · "
+              f"adverse bps at the fire p50 {d['fire_adv']['2025'][1] if d['fire_adv']['2025'] else None} | {d['fire_adv']['2026'][1] if d['fire_adv']['2026'] else None}")
 
 
 def n_candidates(n, p, pool):
@@ -177,8 +224,8 @@ def select_draw(cands, eff, need):
 def rows1(eng, outr):
     """pass 1: the picks and the CANDIDATE rows of every null job (per draw and month at least ceil((N_m + 3 sqrt(N_m) + 2) / p_m) random setups with the cell's delays, capped at the eligible
     pool); the engine then tells which candidates are effective (`rows2`)."""
-    cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
-    G = {}
+    cj, V, rows, fam_model, base, D, P, ALL = picks(eng, fams_run(outr))
+    G, ACT_ = {}, dict(D)
     rng = np.random.default_rng(9684)
     meta, cand = {}, {}
     for yb in YY:
@@ -187,6 +234,13 @@ def rows1(eng, outr):
             if y_ != yb:
                 continue
             cell = V[v]["cell"]
+            if v not in ACT_:
+                ACT_[v] = B.load(eng, v)
+            n_aff = {y: len(A.affected(base, ACT_[v], y)) for y in YY}
+            if skip_null(n_aff):  # amendment 11c (Fable T3): the picked cell has < 20 affected setups in either year — «мало сделок» before any null
+                cand[label] = []
+                meta[label] = dict(var=v, family=f, test=yb, skipped=True, n_aff=n_aff, per_month={}, cells=[c0, c0 + A.NULL_DRAWS - 1])
+                continue
             ef = eff_set(eng, v, f, (yb,), base)
             act = acting_eff(base, rows[cell], yb, ef)
             cnt = collections.Counter(base[k]["mo"] for k in act)
@@ -228,6 +282,9 @@ def rows1(eng, outr):
                    scores={f"{f}|{ya}": {v: s for v, s in sc.items()} for (f, ya), sc in ALL.items()}),
               open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False, default=float)
     for k, m in meta.items():
+        if m.get("skipped"):
+            print(k, m["var"], "null SKIPPED: affected setups per year", m["n_aff"], f"< {MIN_EFF} in some year")
+            continue
         print(k, m["var"], "effective", m["effective"], "p_m", {a: round(b, 2) for a, b in m["p_m"].items()}, "candidates/month", m["candidates_per_month"],
               "short pool draws", m["short_pool_draws"], "delays s p10/50/90", m["delays_s"])
 
@@ -241,6 +298,9 @@ def rows2(eng, outr):
     sel, rows_out, var_out = {}, {y: [] for y in YY}, {y: [f"c5n {C5N}"] for y in YY}
     for label, m in pk["meta"].items():
         yb, f, c0 = m["test"], m["family"], m["cells"][0]
+        if m.get("skipped"):
+            sel[label] = None
+            continue
         p1 = f"{outr}/p1/n{yb[2:]}"
         need = {m_: n for m_, n in m["per_month"].items()}
         res = []
@@ -263,7 +323,7 @@ def rows2(eng, outr):
             for r in rows_out[yb]:
                 fo.write("%d,%s,%d,%d\n" % r)
         open(f"{d}/cells.txt", "w").write("\n".join(var_out[yb]) + "\n")
-        print(yb, "pass 2 rows", len(rows_out[yb]), "variants", len(var_out[yb]), "last", var_out[yb][-1].split()[0])
+        print(yb, "pass 2 rows", len(rows_out[yb]), "variants", len(var_out[yb]), "last", var_out[yb][-1].split()[0], "(c5n only — no null job runs this year)" if len(var_out[yb]) == 1 else "")
     pickle.dump(sel, open(f"{outr}/nullsel.pkl", "wb"))
 
 
@@ -359,7 +419,9 @@ def fmt_cnt(v):
 
 
 def read(eng, outr):
-    cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
+    fams = fams_run(outr)
+    cj, V, rows, fam_model, base, D, P, ALL = picks(eng, fams)
+    gt = json.load(open(f"{outr}/gate.json"))
     B.EXACT = B.exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
     sel = pickle.load(open(f"{outr}/nullsel.pkl", "rb"))
@@ -379,6 +441,16 @@ def read(eng, outr):
          "there. Money = net × 5.\n",
          "Identity check (affected Δ vs the full-line Δ from the raw csv rows): " + " · ".join(f"`{t}` {y} {B.f0(a)} / {B.f0(fl)}" for t, y, a, fl in ident) + "\n",
          "Null completeness (draws · short draws): " + " · ".join(f"{f} {y} {x['read']['null_n']} · {x['read']['null_short']}" for (f, y), x in R.items()) + "\n"]
+    W.append("## Stop-be gate and mechanism (amendment 11c, Fable T2)\n")
+    W.append(f"Gate: some stop-be cell with >= {MIN_EFF} effective (armed) setups in BOTH years → {'PASS' if gt['stopbe'] else 'FAIL: «мало сделок»; the stop-be grid and both null passes were not run'}. "
+             "Lots: armed / at or beyond the entry at the first print / setups without a row; adverse bps = the frame price at the fire vs the base entry price (median, n fired).\n")
+    W.append("| cell | effective 2025 / 2026 | lots armed / beyond / no_row 2025 | 2026 | all fires (xbm 0) 2025 | 2026 | adverse bps at the fire p50 (n) 2025 | 2026 |\n|---|---|---|---|---|---|---|---|")
+    for c, d in gt["cells"].items():
+        fa = d["fire_adv"]
+        W.append(f"| {c} `{d['var']}` | {d['eff']['2025']} / {d['eff']['2026']} | {fmt_cnt(d['counters']['2025'])} | {fmt_cnt(d['counters']['2026'])} | {fmt_cnt(d['all_fires']['2025'])} | "
+                 f"{fmt_cnt(d['all_fires']['2026'])} | " + " | ".join(f"{fa[y][1]:.0f} ({fa[y][0]})" if fa.get(y) else "—" for y in YY) + " |")
+    W.append("\nTrials (distinct row sets): " + " · ".join(f"{f}: {n_c} cells, {n_d} distinct row sets" for f, (n_c, n_d) in
+                                                           ((f, distinct_row_sets(rows, V, {"stopbe": "stopbe", "addon": "addon"}[f])) for f in FAM)) + " (the pick is best of the distinct sets).\n")
     W.append("## Pick scores on year A (all model cells; effective acting rows · affected Δ · chance · excess)\n")
     W.append("| family · pick year | cell · n · raw Δ · chance · excess |\n|---|---|")
     for (f, ya), sc in ALL.items():
@@ -389,6 +461,9 @@ def read(eng, outr):
     W.append("| job | N | pass-2 effective min / p50 / max | draws with ≠ N | short in pass 1 | short draws (all) |\n|---|---|---|---|---|---|")
     for lab_, x in [(f"{f}|{y}", x) for (f, y), x in R.items()] + [(f"side {c}|{y}", x) for (c, y), x in S.items()]:
         st = x["read"]["null_stats"]
+        if st.get("skipped"):
+            W.append(f"| {lab_.replace('|', ' ')} · `{x['top']}` | null skipped: affected setups per year {st['n_aff']} < {MIN_EFF} | | | | |")
+            continue
         W.append(f"| {lab_.replace('|', ' ')} · `{x['top']}` | {st['n_need']} | {st['eff2_min']} / {st['eff2_p50']:.0f} / {st['eff2_max']} | {st['mismatch']} | {st['short1']} | {st['short']} |")
     W.append("\n## Engine counters per cell and year (critic FIX 1 / 3; the engine windows incl. warm-up days, rows exist on the featured setups only)\n")
     W.append("stop-be: `xbe_[lots armed, lots at or beyond the entry at the first print (dropped under xbm 1; exit at that print under xbm 0), setups without a row]`; add-on: "
@@ -429,7 +504,10 @@ def read(eng, outr):
                 f"{B.nc(s['removed']['win'])} / {B.nc(s['added']['win'])} | "
                 f"{sum(1 for m_ in r['months'].values() if m_[0] >= 3 and m_[1] >= 0)} of {r['n_months']} | {B.f0(r['drop_month'])} / {B.f0(r['drop_coin'])} | "
                 f"{r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
-    for f in FAM:
+    if "stopbe" not in fams:
+        VER["stopbe"] = "мало сделок (ворота: нет ячейки с ≥ 20 эффективных сетапов в обоих годах; на сработке позиция уже за ценой входа — перенос стопа в безубыток почти не применим)"
+        W.append(f"| stopbe | {VER['stopbe']} | — | | | | | | | | | | |")
+    for f in fams:
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
         if any(R[(f, y)]["read"]["gap"]["stop"] for y in YY):
@@ -437,6 +515,9 @@ def read(eng, outr):
         raw = v
         if f == "stopbe" and raw == "не работает":
             v = f"не работает по деньгам; стопы — не проверено [{raw}]"
+        if f == "addon":  # amendment 11c (Fable T3): a pass of the add-on null is a PRICE rule, not the fire condition
+            ds = sorted({60 if R[(f, y)]["top"] and V[R[(f, y)]["top"]]["cell"] < 347 else 180 for y in YY})
+            v = f"{v} · «в прибыли на + {' / + '.join(str(d_) for d_ in ds)} с» (правило цены; условие «без сработки» отдельно не доказано — сторона 361 / 362)"
         VER[f] = v
         for y in YY:
             W.append(vrow(f, v, R[(f, y)], y))
@@ -495,8 +576,11 @@ def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, sel, span, rng,
     """one year_read of the cell `v` (a variant of the batch) in year yb with its own null (job `label`); fills the identity list."""
     m = pk["meta"][label]
     nr = f"{outr}/n{yb[2:]}"
-    assert dict(B.load(nr, "c5n", (yb,))) == {k: r for k, r in base.items() if r["y"] == yb}, "null batch c5n differs from the base"
-    nd, nds, short_draws, nst = null_read(f, base, nr, m["cells"][0], sel[label], sum(m["per_month"].values()), yb)
+    if m.get("skipped"):  # amendment 11c (Fable T3): the picked cell has < 20 affected setups in some year — no null; `affected.verdict` reads «мало сделок» before the null
+        nd, nds, short_draws, nst = [], [], 0, dict(skipped=True, n_aff=m["n_aff"], n_need=0, eff2_min=0, eff2_p50=0.0, eff2_max=0, mismatch=0, short1=0, short=0)
+    else:
+        assert dict(B.load(nr, "c5n", (yb,))) == {k: r for k, r in base.items() if r["y"] == yb}, "null batch c5n differs from the base"
+        nd, nds, short_draws, nst = null_read(f, base, nr, m["cells"][0], sel[label], sum(m["per_month"].values()), yb)
     rr = A.year_read(base, act, yb, *span[yb], nd, rng, short=short_draws)
     cell = V[v]["cell"]
     rm = {k: t for k, t in rows[cell].items()}
@@ -533,4 +617,4 @@ def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, sel, span, rng,
 
 
 if __name__ == "__main__":
-    {"rows1": rows1, "rows2": rows2, "read": read}[sys.argv[1]](*sys.argv[2:4])
+    {"gate": gate, "rows1": rows1, "rows2": rows2, "read": read}[sys.argv[1]](*sys.argv[2:4])
