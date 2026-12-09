@@ -927,3 +927,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:45 — TK-968 closing: 3-min path «не работает» L-861; batch B gate no (park 7–18 % vs rule 26,5 %); rem-at-L lead → bank «не ясно», no forward now. Exec merging after critic; then stop thr_hygf2255ba + thr_54iehchbse.
 
 09.12 ~22:55 — owner: 5–10 %/month = «ориентир к чему стремиться», not a benchmark.
+
+09.12 ~23:05 — OWNER DIRECTION: «вытягиванием прибыли и сокращением издержек» — lift weak months to ≥ 0,6 %/month unleveraged (3 % at lev 5) every month. TK-972 exec spawned (PC): diagnosis of weak vs good months (K0N/K5N + e 0,25) + bank levers on the cause; stops before any run → critic. Brief brief-tk972.txt.
