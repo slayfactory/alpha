@@ -159,6 +159,10 @@ def main():
     assert A.verdict(r25, r26b) == "не работает"
     r26c = A.year_read(base, act, "2026", A.ms("2026-01-01"), A.ms("2026-06-01"), np.r_[nd, nd, np.full(200, 1e4)], rng)  # 2026: > p50, < p95
     assert A.verdict(r25, r26c) == "кандидат", A.year_pass(r26c)
+    # Fable D2: beating a negative null while losing money is no pass — affected Δ > 0 in both years is required
+    rneg = dict(r26, delta=-40.0, p50=-46.0, p95=-60.0)
+    assert A.year_pass(rneg)["p95"] and not A.year_pass(rneg)["pos"] and A.verdict(r25, rneg) == "не работает"
+    assert A.verdict(rneg, r25) == "не работает" and A.verdict(r25, dict(r26c, delta=-1.0)) == "не работает"
     # FIX 2: a short null or fewer than 400 draws → «нулевая неполная», never «работает» / «кандидат»
     r26s = A.year_read(base, act, "2026", A.ms("2026-01-01"), A.ms("2026-06-01"), nd, rng, short=1)
     assert not A.year_pass(r26s)["null_ok"] and A.verdict(r25, r26s) == "нулевая неполная"
