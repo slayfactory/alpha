@@ -114,6 +114,7 @@ def wall_shares(Xs, Xw, ix, th, frac, frame_w=None):
 
 
 TAPE_FEATS = ("ntr3", "sell60", "buy60", "sell3_ns", "spread_bps", "bbL_N", "imb1_10")  # book-independent (trades) + top of the book
+INFO_SEP, INFO_MIN = 0.05, 10  # table G, informative subset (critic of PS-1301): stored or warm |AUC − 0,5| ≥ INFO_SEP; fewer than INFO_MIN such features = no signal
 G_DAUC = 0.05  # table G: mean |ΔAUC| at or above it = format-dependent (the tolerance of rule 5(c)); the correlation floor is RHO_MIN
 
 
@@ -164,20 +165,29 @@ def all_features_line(y, Xs, Xw, min_n=10, min_cls=3):
     A_s, A_w = np.array(A_s), np.array(A_w)
     n = len(A_s)
     if n < 3:
-        return dict(n=n, corr=np.nan, mean_d=np.nan, max_d=np.nan, big=0, sep_s=0, sep_w=0, both=0)
+        return dict(n=n, corr=np.nan, mean_d=np.nan, max_d=np.nan, big=0, sep_s=0, sep_w=0, both=0, n_inf=0, corr_inf=np.nan, mean_d_inf=np.nan)
     d = np.abs(A_w - A_s)
     sep = lambda v: int((np.abs(v - 0.5) >= 0.1).sum())  # noqa: E731
     both = int(((np.abs(A_s - 0.5) >= 0.1) & (np.abs(A_w - 0.5) >= 0.1) & (np.sign(A_s - 0.5) == np.sign(A_w - 0.5))).sum())
     corr = float(np.corrcoef(A_s, A_w)[0, 1]) if A_s.std() > 0 and A_w.std() > 0 else np.nan
-    return dict(n=n, corr=corr, mean_d=float(d.mean()), max_d=float(d.max()), big=int((d >= G_DAUC).sum()), sep_s=sep(A_s), sep_w=sep(A_w), both=both)
+    # critic of PS-1301 (item 7): the same two numbers over the INFORMATIVE subset (stored or warm |AUC − 0,5| ≥ 0,05), printed beside the decision line
+    inf = (np.abs(A_s - 0.5) >= INFO_SEP) | (np.abs(A_w - 0.5) >= INFO_SEP)
+    n_inf = int(inf.sum())
+    corr_inf = float(np.corrcoef(A_s[inf], A_w[inf])[0, 1]) if n_inf >= 3 and A_s[inf].std() > 0 and A_w[inf].std() > 0 else np.nan
+    return dict(n=n, corr=corr, mean_d=float(d.mean()), max_d=float(d.max()), big=int((d >= G_DAUC).sum()), sep_s=sep(A_s), sep_w=sep(A_w), both=both,
+                n_inf=n_inf, corr_inf=corr_inf, mean_d_inf=float(d[inf].mean()) if n_inf else np.nan)
 
 
 def g_reading(line, stop_label):
     """amendment 13 (Fable U8, FIX 32): rule 5(b) at table G reads the unselected line only. Format-dependent iff the correlation of the AUCs
     stored vs warm is below 0,8 (the ρ floor of rule 5(b)) or the mean |ΔAUC| is ≥ 0,05 (the tolerance of rule 5(c)). A stop label (6 stops)
-    never confirms agreement, it can only show a difference (PS-1289 5(c))."""
+    never confirms agreement, it can only show a difference (PS-1289 5(c)). Critic of PS-1301 (item 7): with no signal the AUCs are 0,5 ± noise,
+    the correlation is low by noise and the mean |ΔAUC| is diluted by the equal tape columns — fewer than 10 informative features (stored or warm
+    |AUC − 0,5| ≥ 0,05) read «не ясно: нет сигнала», never «format-dependent»; with ≥ 10 the informative numbers are printed beside and decide nothing."""
     if line["n"] < 3 or not np.isfinite(line["corr"]) or not np.isfinite(line["mean_d"]):
         return "не ясно: данные (fewer than 3 features, or constant AUCs)"
+    if line.get("n_inf") is not None and line["n_inf"] < INFO_MIN:
+        return f"не ясно: нет сигнала (informative features {line['n_inf']} < {INFO_MIN})"
     if line["corr"] < RHO_MIN or line["mean_d"] >= G_DAUC:
         return "format-dependent"
     return "no difference seen (a stop label never confirms agreement: 6 stops, PS-1289 5(c))" if stop_label else "not format-dependent"
@@ -667,6 +677,9 @@ def q1_single(P, W, Ms_all, T_all, E):
         W.append(f"**Decision line — all {ln['n']} features, unselected:** correlation of AUC stored vs warm {L.f3(ln['corr'])}; mean |ΔAUC| {L.f3(ln['mean_d'])}; "
                  f"max |ΔAUC| {L.f3(ln['max_d'])}; features with |ΔAUC| ≥ {L.f2(G_DAUC)}: {ln['big']} of {ln['n']}; features with |AUC − 0,5| ≥ 0,10: stored {ln['sep_s']} · "
                  f"warm {ln['sep_w']} · both (same sign) {ln['both']}. **Rule 5(b) at table G: {P.g_reading[lab][1]}.**\n")
+        W.append(f"Beside the decision line (critic of PS-1301; decides nothing, except that fewer than {INFO_MIN} informative features read «не ясно: нет сигнала»), "
+                 f"the INFORMATIVE subset — features with |AUC − 0,5| ≥ {L.f2(INFO_SEP)} on the stored or the warm side: {ln['n_inf']} of {ln['n']}; correlation of AUC stored vs warm "
+                 f"{L.f3(ln['corr_inf'])}; mean |ΔAUC| {L.f3(ln['mean_d_inf'])}.\n")
         W.append("Top 8 of the Q1a lists — descriptive, selected on stored values (not read):\n")
         W.append("| feature | family | in Q1a top | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rule 5(c) (descriptive) | n both |\n|---|---|---|---|---|---|---|---|")
         for c in feats:
@@ -738,7 +751,7 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
             for mname, trm, X_ in (("2026 stored", tr26, Xs_), ("2026 exact swapped to warm", tr26w, Xw_)):
                 if y_all[trm].sum() < 5:
                     continue
-                b, th, _ = L.fit(X_[trm], y_all[trm], t_all[trm], qs=(5, 10, 20))
+                b, th = L.fit(X_[trm], y_all[trm], t_all[trm], qs=(5, 10, 20))[:2]  # lib968.fit returns (model, θ) or, since part 2, (model, θ, inner model)
                 p = b.predict(Xs_[sc25])
                 lo, hi = L.Boot(y_all[sc25], p, np.arange(len(p)), draws=DRAWS).ci()
                 cnt, sh, n = fired(p, th)
@@ -747,7 +760,7 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
             # 2025 -> 2026: one 2025 fit, scored on the 2026 rows stored and with the exact windows swapped
             if y_all[tr25].sum() < 5:
                 continue
-            b, th, _ = L.fit(Xs_[tr25], y_all[tr25], t_all[tr25], qs=(5, 10, 20))
+            b, th = L.fit(Xs_[tr25], y_all[tr25], t_all[tr25], qs=(5, 10, 20))[:2]
             for mname, scm, X_ in (("2025 fit on 2026 stored", sc26, Xs_), ("2025 fit on 2026 exact swapped to warm", sc26w, Xw_)):
                 p = b.predict(X_[scm])
                 lo, hi = L.Boot(y_all[scm], p, np.arange(len(p)), draws=DRAWS).ci()

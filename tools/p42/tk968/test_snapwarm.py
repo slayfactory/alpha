@@ -199,7 +199,17 @@ def test_all_features_line_is_unselected_and_hand_counted():
     assert (r["sep_s"], r["sep_w"], r["both"]) == (2, 2, 1)
     # too few usable features -> no correlation from 2 points
     two = S.all_features_line(y, Xs[:, :2], Xw[:, :2])
-    assert two["n"] == 2 and np.isnan(two["corr"]) and np.isnan(two["mean_d"])
+    assert two["n"] == 2 and np.isnan(two["corr"]) and np.isnan(two["mean_d"]) and two["n_inf"] == 0
+    # the informative subset (stored or warm |AUC − 0,5| ≥ 0,05): f0 and f1 only (f2, f3 sit at 0,5); 2 features -> no correlation, mean |ΔAUC| = (0 + 1) / 2
+    assert r["n_inf"] == 2 and np.isnan(r["corr_inf"]) and abs(r["mean_d_inf"] - 0.5) < 1e-12
+    # a feature informative on the WARM side only is in the subset (stored or warm): 5 columns, three of them informative
+    g1 = np.arange(10.0)[::-1]
+    Xs2 = np.column_stack([f0, f0, g1, f3, f3, f2])
+    Xw2 = np.column_stack([f0, f1w, g1, f3, f0, f2])  # column 4: stored AUC 0,5, warm AUC 1
+    r2 = S.all_features_line(y, Xs2, Xw2)
+    assert r2["n"] == 6 and r2["n_inf"] == 4  # columns 0, 1, 2 (stored) and 4 (warm only)
+    a2, b2 = [1.0, 1.0, 1.0, 0.5], [1.0, 0.0, 1.0, 1.0]  # informative columns 0, 1, 2, 4: AUC stored 1, 1, 1, 0,5 · warm 1, 0, 1, 1
+    assert abs(r2["corr_inf"] - np.corrcoef(a2, b2)[0, 1]) < 1e-12 and abs(r2["mean_d_inf"] - (0 + 1 + 0 + 0.5) / 4) < 1e-12
 
 
 def test_table_g_reading_uses_only_the_unselected_line():
@@ -210,6 +220,12 @@ def test_table_g_reading_uses_only_the_unselected_line():
     assert S.g_reading(dict(ok, mean_d=0.05), False) == "format-dependent" and S.g_reading(dict(ok, mean_d=0.0499), True).startswith("no difference")
     assert S.g_reading(dict(ok, mean_d=0.2), True) == "format-dependent"  # a stop label can show a difference
     assert S.g_reading(dict(ok, n=2), False).startswith("не ясно") and S.g_reading(dict(ok, corr=np.nan), False).startswith("не ясно")
+    # critic of PS-1301: fewer than 10 informative features -> «не ясно: нет сигнала» instead of «format-dependent» (and instead of an agreement)
+    ok2 = dict(ok, n_inf=10, corr_inf=0.5, mean_d_inf=0.1)
+    assert S.g_reading(ok2, False) == "not format-dependent" and S.g_reading(dict(ok2, corr=0.3), False) == "format-dependent"  # 10 informative: the line decides
+    assert S.g_reading(dict(ok2, corr=0.3, n_inf=9), False).startswith("не ясно: нет сигнала")
+    assert S.g_reading(dict(ok2, n_inf=9), True).startswith("не ясно: нет сигнала") and S.g_reading(dict(ok2, n_inf=0, corr=0.1), False).startswith("не ясно: нет сигнала")
+    assert S.g_reading(dict(ok2, n=2, n_inf=0), False).startswith("не ясно: данные")  # too few features at all keeps its own reading
 
 
 def test_table_g_selection_bias_does_not_reach_the_decision():
