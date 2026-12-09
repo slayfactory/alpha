@@ -115,8 +115,8 @@ pub struct TickResult {
     pub xk: [u64; 2],
     /// TK-954 (`x2c`): lot-2 orders cancelled by a row / a row too late (lot 2 filled first, or no lot 2) / no row.
     pub x2c: [u64; 3],
-    /// TK-968 (`xbe`): traded setups with / without a row of the stop-to-entry cell.
-    pub xbe: [u64; 2],
+    /// TK-968 (`xbe`): lots whose row was armed / lots whose first print after the arrival was at or beyond the entry price (dropped under `xbm = 1`) / traded setups without a row.
+    pub xbe: [u64; 3],
     /// TK-953 (`x2`): lot-2 decisions of traded setups — no row / the order would arrive before lot 1's entry / at or after lot 1's exit / no print / the external fill was taken /
     /// a line signal (no add-on lot).
     pub x2: [u64; 6],
@@ -147,7 +147,7 @@ impl TickResult {
             xx: [0; 2],
             xk: [0; 2],
             x2c: [0; 3],
-            xbe: [0; 2],
+            xbe: [0; 3],
             x2: [0; 6],
         }
     }
@@ -494,7 +494,7 @@ pub fn run_tick_skip(
         xx: [0; 2],
         xk: [0; 2],
         x2c: [0; 3],
-        xbe: [0; 2],
+        xbe: [0; 3],
         x2: [0; 6],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
@@ -1313,8 +1313,8 @@ pub fn run_tick_skip(
         if ex.xx > 0 {
             res.xx[usize::from(lc.xd_ms.is_none())] += 1;
         }
-        if ex.xbe > 0 {
-            res.xbe[usize::from(lc.xbe_ms.is_none())] += 1;
+        if ex.xbe > 0 && lc.xbe_ms.is_none() {
+            res.xbe[2] += 1;
         }
         res.floor[0] += u64::from(tr.floor[0]);
         res.floor[1] += u64::from(tr.floor[1]);
@@ -1447,6 +1447,21 @@ pub fn run_tick_skip(
         for o in lots.filter(|o| o.rtm > 0) {
             res.rtm[usize::from(o.rtm) - 1] += 1;
         }
+        // TK-968 (`xbe`): the fate of the row per lot (lot 1, lot 2, the add-on lot)
+        let xbe_st = (ex.xbe > 0).then(|| {
+            [
+                tr.xbe,
+                tr2.as_ref().map_or(0, |t| t.xbe),
+                tr3.as_ref().map_or(0, |t| t.xbe),
+            ]
+        });
+        for &s in xbe_st.iter().flatten() {
+            match s {
+                1 => res.xbe[0] += 1,
+                2 => res.xbe[1] += 1,
+                _ => {}
+            }
+        }
         res.trades.push(TickTrade {
             sym: sg.sym,
             level: sg.level,
@@ -1490,6 +1505,7 @@ pub fn run_tick_skip(
             lad,
             lq: lq_rows,
             x2net,
+            xbe: xbe_st,
         });
     }
     res

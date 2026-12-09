@@ -95,6 +95,9 @@ pub(super) struct Pos {
     pub(super) l2s_px: i64,
     /// TK-968 (`xbe`): from the moment `xbe_ms` (the row's arrival; `i64::MAX` — off, or the lot was not open at it) the lot's stop is no looser than its own entry price `e`.
     pub(super) xbe_ms: i64,
+    /// TK-968 (`xbm`): `true` — a lot at or beyond its entry price at the first print after the arrival drops the row; `xbe_st` — the decision: 0 none yet, 1 armed, 2 beyond the entry price.
+    pub(super) xbm: bool,
+    pub(super) xbe_st: u8,
     /// TK-929 (`fzb`, `fzbl`): once `maxp − e ≥ bx_dist` the hard stop moves to `bx_to` (frame; only tightens); `i64::MAX` — off or already moved.
     pub(super) bx_dist: i64,
     pub(super) bx_to: i64,
@@ -334,6 +337,8 @@ impl Pos {
                 .and_then(|l| l.xbe_ms)
                 .filter(|&m| entry_ms < m)
                 .unwrap_or(i64::MAX),
+            xbm: ex.xbm > 0,
+            xbe_st: 0,
         };
         // TK-787 (`rp`): a trade beyond the level within the signal → fill latency — the touch has already happened; then `rt`, `tt`, `tu`, `nx` as after a touch
         if let (true, true, Some((m, broke))) = (ex.rt_p, pos.rules, lc.and_then(|l| l.pre)) {
@@ -729,6 +734,18 @@ impl Pos {
     }
 
     pub(super) fn on_trade_inner(&mut self, ms: i64, p: i64) -> Option<ExitKind> {
+        // TK-968 (`xbe`, `xbm`): the first trade at or after the row's arrival decides — at or beyond the entry price (frame `p ≤ e`): beyond (under `xbm` the row is dropped: the base stop stays),
+        // otherwise armed; `xbe_ms = i64::MAX` (off, or the lot was not open at the arrival) never decides
+        if self.xbe_st == 0 && ms >= self.xbe_ms {
+            if p <= self.e {
+                self.xbe_st = 2;
+                if self.xbm {
+                    self.xbe_ms = i64::MAX;
+                }
+            } else {
+                self.xbe_st = 1;
+            }
+        }
         let trail_lvl = if self.armed && !self.lim {
             self.trail
         } else {

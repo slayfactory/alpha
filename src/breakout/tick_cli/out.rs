@@ -124,6 +124,19 @@ pub(in crate::breakout) fn write_outputs(
         }
         fs::write(dir.join(format!("{}-x2.csv", side.name())), l)?;
     }
+    // TK-968 (`xbe`): the fate of the row per lot (0 none, 1 armed, 2 at or beyond the entry price at the first print) — rows in the order of trades.csv; the file only with `xbe`
+    if r.trades.iter().any(|x| x.xbe.is_some()) {
+        let mut l = String::from("sym,level,sig_ms,lot1,lot2,lot3\n");
+        for x in &r.trades {
+            let [a, b, c] = x.xbe.unwrap_or([0; 3]);
+            let _ = writeln!(
+                l,
+                "{},{},{},{},{},{}",
+                syms[x.sym as usize].name, x.level, x.sig_ms, a, b, c
+            );
+        }
+        fs::write(dir.join(format!("{}-xbe.csv", side.name())), l)?;
+    }
     // TK-936 (`lq`): части лесенки входа — строка на часть (исполненная или нет), сделки в порядке trades.csv; деньги части — `net`
     if r.trades.iter().any(|x| !x.lq.is_empty()) {
         let mut l = String::from(

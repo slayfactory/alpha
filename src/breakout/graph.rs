@@ -323,6 +323,7 @@ pub const BLOCKS: &[Block] = &[
             ("xk", Int),
             ("x2c", Int),
             ("xbe", Int),
+            ("xbm", Int),
         ],
     },
     // TK-953: lot 2 / an add-on lot at an external time (file `P42_XE`)
@@ -607,6 +608,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "xk" => int(x.xk.into()),
         "x2c" => int(x.x2c.into()),
         "xbe" => int(x.xbe.into()),
+        "xbm" => int(x.xbm.into()),
         "x2" => int(x.x2.into()),
         "x2m" => int(x.x2m.into()),
         "x2f" => int(x.x2f),

@@ -16,7 +16,8 @@ Row cells (the key of the variant picks the action):
   361, 362 side: the same add-on without the fire condition (in profit only), delay 60 s / 180 s                                                      t = entry + delay
   401…490  grid (null machinery, as cells.py 101…189): signal + 5, 10, … 180 s, then 210, 240, … 1 800 s, every trade → `xbe`
   501…590  the same grid → x2 `x2m=3 x2f=50`
-Variants: c5n, v<key><cell> (key xbe / x2).
+Variants: c5n, v<key><cell> (key xbe / x2; the stop-be cells, the twins and the grid run under `xbm=1`: a lot at or beyond its entry at the first print after the arrival drops the
+row), and the side variants `vxba301…312` = the same rows 301…312 WITHOUT the mode (all fires armed: the exit `xx` at the fire for lots beyond their entry).
 
   python3 cells3.py <feature dir> <q dir with q1-fires.pkl> <out dir>       (srv; PYTHONPATH = /data/tk968/code/tk955; lib968 / cells next to this file)
 """
@@ -38,7 +39,7 @@ QS = (2, 5, 10)
 DELAYS = (60_000, 180_000)
 FRAME_AGE_MS = 2_000  # the mid of the add-on condition: the last good frame no older than this (frames come every 250 ms; bad runs can be longer)
 YEARS = ("2025", "2026")
-ACT = {"stopbe": ("xbe", ""), "stopbe-adv": ("xbe", ""), "grid-xbe": ("xbe", ""),
+ACT = {"stopbe": ("xbe", " xbm=1"), "stopbe-adv": ("xbe", " xbm=1"), "grid-xbe": ("xbe", " xbm=1"),  # critic on PS-1291 FIX 1: the stop-be cells under the mode xbm=1
        "addon": ("x2", " x2m=3 x2f=50"), "addon-profit": ("x2", " x2m=3 x2f=50"), "grid-addon": ("x2", " x2m=3 x2f=50")}
 
 
@@ -170,6 +171,9 @@ def main(d, qd, outd):
         nm = f"v{key}{c}"
         var.append(f"{nm} {C5N} {key}={c}{extra}")
         vmap[nm] = dict(cell=c, key=key, fam=v["fam"], name=v["name"])
+        if v["fam"] == "stopbe":  # the all-fires side variant (xbm off)
+            var.append(f"vxba{c} {C5N} xbe={c}")
+            vmap[f"vxba{c}"] = dict(cell=c, key="xbe", fam="stopbe-all", name=v["name"] + " · all fires (xbm 0)")
     open(f"{outd}/cells.txt", "w").write("\n".join(var) + "\n")
     cnt = collections.Counter(r[0] for r in rows)
     jof = {(sym[j], sig[j]): j for j in T}

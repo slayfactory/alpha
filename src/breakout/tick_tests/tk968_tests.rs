@@ -2,6 +2,8 @@
 //! (`t_ms + lat`) to its own entry price (break-even, kind `be`), from the first trade not earlier than the arrival.
 //! Lot level (a short through `sim_fill_mem`) and trade level (the two-lot world of `tk951_tests`; its table: cell 1 — 30 s, 3 — 70 s (after the stop at 60 s), 4 — before the
 //! base entry, 8 — no row, 41 — 15 s, between lot 1 (10 s) and lot 2 (20 s)).
+//! Mode `xbm = 1` (critic on PS-1291 FIX 1): the first trade at or after the arrival decides per lot — at or beyond the lot's entry price the row is dropped (the base stop stays),
+//! otherwise armed; `TickOut::xbe` — the fate (0 none, 1 armed, 2 at or beyond the entry price at that print), `TickResult::xbe` — [lots armed, lots beyond, setups without a row].
 
 use super::tk951_tests::table;
 use super::*;
@@ -31,6 +33,11 @@ fn at(off: u32) -> i64 {
 
 /// One short lot: entry 100,0 at `entry` (ms of the day), the tape `ticks` (ms of the day, price), the row's arrival `xbe` (ms of the day; `None` — no row).
 fn lot(entry: u32, ticks: &[(u32, f64)], xbe: Option<u32>) -> TickOut {
+    lot_m(entry, ticks, xbe, false)
+}
+
+/// The same with the mode `xbm` (`true` — a lot at or beyond its entry price at the first print after the arrival drops the row).
+fn lot_m(entry: u32, ticks: &[(u32, f64)], xbe: Option<u32>, xbm: bool) -> TickOut {
     let v: Vec<Tick> = ticks
         .iter()
         .map(|&(off, p)| Tick::new(px(p), off, false))
@@ -65,7 +72,11 @@ fn lot(entry: u32, ticks: &[(u32, f64)], xbe: Option<u32>) -> TickOut {
         -px(100.0),
         Side::Short,
         Units::from(NATR),
-        &ex_short(),
+        &ExitCfg {
+            xbm: u8::from(xbm),
+            xbe: u16::from(xbe.is_some()),
+            ..ex_short()
+        },
         lc,
         N,
         0,
@@ -144,14 +155,83 @@ fn a_lot_that_exited_before_the_arrival_is_unchanged() {
     assert_eq!(exit_of(&lot(1_000, &tape, Some(4_000))), base);
 }
 
+#[test]
+fn xbm_drops_the_row_of_a_lot_at_or_beyond_its_entry_at_the_first_print() {
+    // beyond at the first print after the arrival (101,2 ≥ 100,0): mode 0 exits there, mode 1 drops the row — the lot is the base lot (stop 102,5, hit at 103)
+    let tape = [
+        (2_000, 101.0),
+        (4_500, 101.2),
+        (5_000, 99.0),
+        (6_000, 100.5),
+        (7_000, 103.0),
+    ];
+    let base = lot(1_000, &tape, None);
+    assert_eq!(base.xbe, 0);
+    let m0 = lot_m(1_000, &tape, Some(4_000), false);
+    assert_eq!(
+        (exit_of(&m0), m0.xbe),
+        ((at(4_500), ExitKind::BreakEven, px(101.2)), 2)
+    );
+    let m1 = lot_m(1_000, &tape, Some(4_000), true);
+    assert_eq!((exit_of(&m1), m1.xbe), (exit_of(&base), 2));
+    assert_eq!(exit_of(&m1), (at(7_000), ExitKind::HardStop, px(103.0)));
+    // exactly at the entry price at the first print: at or beyond — dropped (the print itself would have stopped the lot in mode 0)
+    let tape = [
+        (2_000, 99.0),
+        (4_500, 100.0),
+        (6_000, 100.5),
+        (7_000, 103.0),
+    ];
+    let m0 = lot_m(1_000, &tape, Some(4_000), false);
+    assert_eq!(
+        (exit_of(&m0), m0.xbe),
+        ((at(4_500), ExitKind::BreakEven, px(100.0)), 2)
+    );
+    let m1 = lot_m(1_000, &tape, Some(4_000), true);
+    assert_eq!(
+        (exit_of(&m1), m1.xbe),
+        ((at(7_000), ExitKind::HardStop, px(103.0)), 2)
+    );
+}
+
+#[test]
+fn xbm_arms_the_row_of_a_lot_in_profit_at_the_first_print() {
+    let tape = [
+        (2_000, 99.0),
+        (3_000, 98.5),
+        (5_000, 99.6), // the first print after the arrival: in profit
+        (6_000, 100.0),
+        (7_000, 103.0),
+    ];
+    for xbm in [false, true] {
+        let o = lot_m(1_000, &tape, Some(4_000), xbm);
+        assert_eq!(
+            (exit_of(&o), o.xbe),
+            ((at(6_000), ExitKind::BreakEven, px(100.0)), 1),
+            "xbm {xbm}"
+        );
+    }
+    // a lot out before any print after the arrival: no decision
+    let tape = [(2_000, 103.0), (5_000, 100.0)];
+    assert_eq!(lot_m(1_000, &tape, Some(4_000), true).xbe, 0);
+    // a lot filled after the arrival: not open, no decision
+    let tape = [(6_000, 99.0), (7_000, 103.0)];
+    assert_eq!(lot_m(5_000, &tape, Some(4_000), true).xbe, 0);
+}
+
 // ---------------------------------------------------------------- trade level (long, two lots)
 
 /// The two-lot world of `tk951_tests` (level 100, lot 1 at 99,7 at 10 s, the `e2` limit 99,9 fills at 20 s) with the takes far away; `cell` — the `xbe` cell.
 fn world(cell: u16) -> E2World {
+    world_m(cell, 0)
+}
+
+fn world_m(cell: u16, xbm: u8) -> E2World {
     let mut w = e2_world();
     w.ex.t_low_m = 5_000;
     w.ex.t_high_m = 6_000;
     w.ex.xbe = cell;
+    w.ex.xbm = xbm;
     table(&w);
     w
 }
@@ -195,7 +275,8 @@ fn same(a: &crate::breakout::tick::TickResult, b: &crate::breakout::tick::TickRe
 fn each_open_lot_stops_at_its_own_entry_price() {
     let w = world(1); // the row at 30 s: both lots are open at its arrival (30,004 s)
     let r = w.run(&ticks());
-    assert_eq!(r.xbe, [1, 0]);
+    // the first print after the arrival (40 s, 99,85): lot 1 (entered 99,7) is in profit — armed; lot 2 (entered 99,9) is beyond its entry price — exits there
+    assert_eq!(r.xbe, [1, 1, 0]);
     let t = &r.trades[0];
     assert_eq!(t.entry_px, px(99.7));
     // lot 2 (entered 99,9) goes out on the 99,85 print, lot 1 (entered 99,7) stands until the print at its entry price
@@ -212,7 +293,7 @@ fn each_open_lot_stops_at_its_own_entry_price() {
     assert_eq!(t.exit_ms, w.abs(50_000));
     // no row of the cell: the base trade, both lots on the stops at 60 s
     let b = world(8).run(&ticks());
-    assert_eq!(b.xbe, [0, 1]);
+    assert_eq!(b.xbe, [0, 0, 1]);
     assert_eq!(b.trades[0].exit_ms, w.abs(60_000));
     assert_eq!(lot1(&b.trades[0]).1, ExitKind::HardStop);
     assert_eq!(lot2(&b.trades[0]).1, ExitKind::HardStop);
@@ -222,7 +303,11 @@ fn each_open_lot_stops_at_its_own_entry_price() {
 fn a_row_between_the_lots_moves_lot_1_only() {
     let w = world(41); // arrives at 15,004 s: lot 1 (10,004 s) is open, lot 2 (20,004 s) is not yet
     let r = w.run(&ticks());
-    assert_eq!(r.xbe, [1, 0]);
+    assert_eq!(
+        r.xbe,
+        [1, 0, 0],
+        "lot 1 armed, lot 2 not open at the arrival"
+    );
     let t = &r.trades[0];
     assert_eq!(lot1(t), (w.abs(50_000), ExitKind::BreakEven, px(99.7)));
     assert_eq!(
@@ -234,12 +319,30 @@ fn a_row_between_the_lots_moves_lot_1_only() {
 }
 
 #[test]
+fn xbm_drops_lot_2_beyond_its_entry_and_arms_lot_1() {
+    // as the first test of this section but the mode 1: lot 2 (99,9) is beyond its entry at the first print (99,85) — the row is dropped, its base stop stays; lot 1 is armed
+    let w = world_m(1, 1);
+    let r = w.run(&ticks());
+    assert_eq!(r.xbe, [1, 1, 0]);
+    let t = &r.trades[0];
+    assert_eq!(lot1(t), (w.abs(50_000), ExitKind::BreakEven, px(99.7)));
+    assert_eq!(lot2(t), (w.abs(60_000), ExitKind::HardStop, px(85.0)));
+    assert_eq!(t.exit_ms, w.abs(60_000));
+    assert_eq!(t.xbe, Some([1, 2, 0]));
+    // the mode 0: lot 2 exits at the print
+    assert_eq!(
+        lot2(&world_m(1, 0).run(&ticks()).trades[0]),
+        (w.abs(40_000), ExitKind::BreakEven, px(99.85))
+    );
+}
+
+#[test]
 fn a_row_before_the_entry_or_after_the_exit_changes_nothing() {
     let base = world(8).run(&ticks());
     for cell in [4u16, 3] {
         // 4: arrives at 9,999 s, before lot 1's fill (10,004 s); 3: at 70 s, after both stops (60 s)
         let r = world(cell).run(&ticks());
-        assert_eq!(r.xbe, [1, 0], "cell {cell}");
+        assert_eq!(r.xbe, [0, 0, 0], "cell {cell}");
         same(&r, &base);
     }
 }
@@ -250,7 +353,12 @@ fn keys_are_strict_and_off_is_silent() {
     assert!(p("ew=5 e=0.30 e2=0.05 xbe=3").is_ok());
     assert!(p("ew=5 e=0.30 e2=0 xbe=3").is_ok(), "one lot is fine");
     assert!(p("ew=5 e=0.30 e2=0 xe=2 xbe=3").is_err(), "not with xe");
+    assert!(p("ew=5 e=0.30 e2=0.05 xbe=3 xbm=1").is_ok());
+    assert!(p("ew=5 e=0.30 e2=0.05 xbm=1").is_err(), "xbm needs xbe");
+    assert!(p("ew=5 e=0.30 e2=0.05 xbe=3 xbm=2").is_err(), "mode 0…1");
     let xt = crate::breakout::fingerprint::exit_text;
     assert!(!xt(&Params::base().exit).contains("xbe"));
     assert!(xt(&p("ew=5 e=0.30 e2=0.05 xbe=3").expect("ok").exit).contains("xbe: 3"));
+    assert!(!xt(&p("ew=5 e=0.30 e2=0.05 xbe=3").expect("ok").exit).contains("xbm"));
+    assert!(xt(&p("ew=5 e=0.30 e2=0.05 xbe=3 xbm=1").expect("ok").exit).contains("xbm: 1"));
 }

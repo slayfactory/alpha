@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""TK-968 P-3 (amendment 11, Fable fable-all 3.2): the В-267 read of two new families on the batch eng3 (`cells3.py`) with tools/p42/affected.py and the q3b machinery
-(pick on year A by affected Δ above the same-count chance, read on year B; month-stratified null of 400 draws through the engine; R1 stop line; exact / warm split):
-  stop-be  key `xbe`  — the stop of every lot open at the fire moves to its own entry price (cells 301…312 model cells; 321…332 the adverse-move twins = side)
-  addon    key `x2` with `x2m=3 x2f=50` — an extra lot of 50 % of lot 1 at entry + 60 / 180 s (cells 341…352; 361 / 362 in profit only = side)
+"""TK-968 P-3 (amendment 11 + 11a, Fable fable-all 3.2, critic FIX 1–3 on PS-1291): the В-267 read of two families on the batch eng3 (`cells3.py`) with tools/p42/affected.py and the
+q3b machinery (pick on year A by affected Δ above the same-count chance, read on year B; month-stratified null of 400 draws through the engine; R1 stop line; exact / warm split):
+  stop-be  key `xbe` with `xbm=1` — the stop of every lot open at the fire moves to its own entry price, a lot at or beyond its entry at the first print drops the row
+           (cells 301…312 pick cells, 321…332 the adverse-move twins and the 401…490 grid, all under `xbm=1`; `vxba301…312` = the all-fires cells under `xbm=0`: side lines)
+  addon    key `x2` with `x2m=3 x2f=50` — an extra lot of 50 % of lot 1 at entry + 60 / 180 s (cells 341…352; 361 / 362 in profit only = a side read with its own null, best of 2)
+Acting rows = EFFECTIVE rows: the engine armed a lot (`short-xbe.csv`) / opened the add-on lot (`short-x2.csv`); the same count basis in the chance (grid per-effective-trade Δ) and in the
+null (every draw is oversampled ×OVERS candidates, the first N effective ones per month are the draw: the same count of effective rows per stratum as the cell).
 
   python3 q3c.py rows <eng root> <out root>     picks + the null rows: <out root>/n25/x, <out root>/n26/x (then TK968_ROOT=<out root>/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
   python3 q3c.py read <eng root> <out root>     the read -> <out root>/q3c.md, q3c.json
@@ -12,6 +15,7 @@ import collections
 import csv
 import json
 import os
+import pickle
 import sys
 
 import numpy as np
@@ -24,10 +28,12 @@ import q3b as B  # noqa: E402
 
 FAM = {"stopbe": "xbe", "addon": "x2"}
 FAM_I = {f: i for i, f in enumerate(FAM)}
-EXTRA = {"stopbe": "", "addon": " x2m=3 x2f=50"}
+EXTRA = {"stopbe": " xbm=1", "addon": " x2m=3 x2f=50"}
 TWIN = 20  # stop-be: the adverse twin of cell c is c + 20
-PROFIT0 = 361  # add-on: the in-profit-only side cell of delay index d is 361 + d (60 s / 180 s)
-IMMEDIATE_MS = 1000  # stop-be side split: the trade's last exit within this of the row's arrival = the position was already beyond its entry price
+SIDE_CELLS = (361, 362)  # add-on in profit only (delay 60 s / 180 s): a side read with its own null (critic FIX 2)
+SIDE_C0 = 12000  # null cells of the side reads: 12000 + 1000 · delay index + draw
+OVERS = 4  # candidates per needed effective row in a null draw
+NO_PRINT_SHARE = 0.30
 LAT, YY, C5N = B.LAT, B.YY, B.C5N
 SMOKE = [w for w in os.environ.get("TK968_SMOKE_W", "").split(",") if w]
 if SMOKE:
@@ -36,38 +42,83 @@ if SMOKE:
     A.NULL_DRAWS = int(os.environ.get("TK968_SMOKE_NULL", "20"))  # smoke only: a short null (the verdict then reads «нулевая неполная»)
 
 
+def windows(years):
+    return (B.W25 if "2025" in years else []) + (B.W26 if "2026" in years else [])
+
+
+def wdir(root, w, var):
+    return f"{root}/{'y25' if w.startswith('y') else 'y26'}/{w}/{var}"
+
+
+def eff_set(root, var, f, years, base):
+    """{setup: effective}: stop-be — the engine armed at least one lot (`short-xbe.csv` state 1); add-on — the add-on lot was opened (`short-x2.csv` lot3 = 1). The row of a setup is read
+    from its OWNED window (the window of its base trade)."""
+    out = {}
+    for w, t0, lo, hi in windows(years):
+        b = A.ms(t0)
+        fn = f"{wdir(root, w, var)}/short-{'xbe' if f == 'stopbe' else 'x2'}.csv"
+        if not os.path.exists(fn):
+            continue
+        for r in csv.DictReader(open(fn)):
+            k = (r["sym"], b + int(r["sig_ms"]))
+            if k not in base or base[k]["w"] != w:
+                continue
+            out[k] = (r["lot1"] == "1" or r["lot2"] == "1" or r["lot3"] == "1") if f == "stopbe" else r["lot3"] == "1"
+    return out
+
+
+def meta_sum(root, var, key, years):
+    """the engine counter `key` of meta.json summed over the windows of `years` (per engine window: setups of the warm-up days included)."""
+    tot = None
+    for w, _, _, _ in windows(years):
+        p = f"{wdir(root, w, var)}/meta.json"
+        if not os.path.exists(p):
+            continue
+        v = json.load(open(p)).get(key)
+        if v is not None:
+            tot = list(v) if tot is None else [a + b for a, b in zip(tot, v)]
+    return tot
+
+
 def setup(eng):
     cj = json.load(open(f"{eng}/x/cells.json"))
     V = cj["variants"]
     rows = collections.defaultdict(dict)
     for r in csv.DictReader(open(f"{eng}/x/xe.csv")):
         c = int(r["cell"])
-        if c < 400:  # the grids (401…589) are not needed row by row
+        if c < 400:  # the grids (401…590) are not needed row by row
             rows[c][(r["sym"], int(r["sig_ms"]))] = int(r["t_ms"])
     fam_model = {f: sorted(v for v, d in V.items() if d["fam"] == f) for f in FAM}
     return cj, V, rows, fam_model
 
 
+def acting_eff(base, rm, y, eff):
+    """the cell's rows of year y on base trades that are open at t + lat (engine rule of the base trade) and EFFECTIVE (a lot armed / the add-on lot opened)."""
+    return {k: t for k, t in B.acting("exit", base, rm, y).items() if k in base and eff.get(k)}
+
+
 def grid_unit(f, base, y, cj, eng, G):
-    """per grid delay d: the mean per-trade Δ $ over the base trades of year y eligible at d (entry ≤ sig + d + lat < exit) in the grid cell where every
-    trade acted at signal + d (variant `v<key><grid0 + g>`): the chance Δ of one random acting trade at that delay (as q3b.grid_unit, own cell offset)."""
+    """per grid delay d: the mean per-trade Δ $ over the base trades of year y eligible at d (entry ≤ sig + d + lat < exit) AND effective in the grid cell where every trade acted at
+    signal + d (variant `v<key><grid0 + g>`): the chance Δ of one random effective row at that delay (q3b.grid_unit on the effective basis)."""
     if (f, y) in G:
         return G[(f, y)]
     key = FAM[f]
     c0 = cj["grid0"][key]
     out = []
     for g, dm in enumerate(cj["grid_ms"]):
-        x = B.load(eng, f"v{key}{c0 + g}", (y,))
-        ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in base.items() if r["y"] == y and r["ent"] <= k[1] + dm + LAT < r["ext"]]
+        v = f"v{key}{c0 + g}"
+        x = B.load(eng, v, (y,))
+        ef = eff_set(eng, v, f, (y,), base)
+        ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in base.items() if r["y"] == y and ef.get(k) and r["ent"] <= k[1] + dm + LAT < r["ext"]]
         out.append(float(np.mean(ds)) if ds else 0.0)
     G[(f, y)] = (np.array(cj["grid_ms"]), np.array(out))
     return G[(f, y)]
 
 
 def excess(f, v, base, act, rows, V, ya, cj, eng, G):
-    """the pick score on year A = affected Δ − the same-count chance expectation: Σ over the acting rows of the grid per-trade Δ at the nearest grid delay."""
+    """the pick score on year A = affected Δ − the same-count chance expectation: Σ over the effective acting rows of the grid per-effective-trade Δ at the nearest grid delay."""
     raw = A.delta(base, act, A.affected(base, act, ya))
-    ac = {k: t for k, t in B.acting("exit", base, rows[V[v]["cell"]], ya).items() if k in base}
+    ac = acting_eff(base, rows[V[v]["cell"]], ya, eff_set(eng, v, f, (ya,), base))
     gd, gu = grid_unit(f, base, ya, cj, eng, G)
     e = float(sum(gu[np.argmin(np.abs(gd - (t - k[1])))] for k, t in ac.items()))
     return dict(raw=raw, n=len(ac), chance=e, adj=raw - e)
@@ -87,39 +138,50 @@ def picks(eng):
     return cj, V, rows, fam_model, base, D, P, ALL
 
 
+def null_cells(P, base, rows, V, eng):
+    """the null jobs: [(label, family, variant, test year, null cell0)] — the two picks per test year and the two side cells in both years."""
+    jobs = [(f"{f}|{ya}", f, p["top"], p["test"], 10000 + FAM_I[f] * 1000) for (f, ya), p in P.items()]
+    for di, c in enumerate(SIDE_CELLS):
+        for y in YY:
+            jobs.append((f"side{c}|{y}", "addon", f"vx2{c}", y, SIDE_C0 + 1000 * di))
+    return jobs
+
+
 def make_rows(eng, outr):
     cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
     rng = np.random.default_rng(9684)
-    meta = {}
+    meta, cand = {}, {}
     for yb in YY:
         out, var = [], [f"c5n {C5N}"]
-        for (f, ya), p in P.items():
-            if p["test"] != yb:
+        for label, f, v, y_, c0 in null_cells(P, base, rows, V, eng):
+            if y_ != yb:
                 continue
-            top = p["top"]
-            act = B.acting("exit", base, rows[V[top]["cell"]], yb)
+            cell = V[v]["cell"]
+            ef = eff_set(eng, v, f, (yb,), base)
+            act = acting_eff(base, rows[cell], yb, ef)
             cnt = collections.Counter(base[k]["mo"] for k in act)
-            dl = np.array([t - k[1] for k, t in act.items() if k in base], np.int64)  # the acting rows' delays after the signal
+            dl = np.array([t - k[1] for k, t in act.items()], np.int64)  # the effective rows' delays after the signal
             pool = collections.defaultdict(list)
             for k, r in base.items():
                 if r["y"] == yb:
                     pool[r["mo"]].append(k)
+            over = {m_: OVERS * n for m_, n in cnt.items()}
 
             def elig(k):
                 t = k[1] + int(dl[rng.integers(len(dl))])
                 return t if base[k]["ent"] <= t + LAT < base[k]["ext"] else None
-            c0 = 10000 + FAM_I[f] * 1000
-            shorts, short_draws = [], 0
+            draws, short_pool = [], 0
             for i in range(A.NULL_DRAWS):
-                got, short = A.stratified_draw(rng, pool, dict(cnt), eligible=elig)
-                shorts += short
-                short_draws += bool(short)
+                got, short = A.stratified_draw(rng, pool, over, eligible=elig)
+                short_pool += bool(short)
+                draws.append([(k, base[k]["mo"]) for k in got])
                 for k, t in got.items():
                     out.append((c0 + i, k[0], k[1], t))
                 var.append(f"n{c0 + i} {C5N} {FAM[f]}={c0 + i}{EXTRA[f]}")
-            meta[f"{f}|{ya}"] = dict(top=top, test=yb, acting=len(act), per_month={str(s_): n for s_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
-                                    short=len(shorts), short_draws=short_draws,
-                                    delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
+            cand[label] = draws
+            meta[label] = dict(var=v, family=f, test=yb, effective=len(act), per_month={str(m_): n for m_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
+                               oversampled=OVERS, short_pool_draws=short_pool,
+                               delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
         d = f"{outr}/n{yb[2:]}/x"
         os.makedirs(d, exist_ok=True)
         with open(f"{d}/xe.csv", "w") as fo:
@@ -128,21 +190,24 @@ def make_rows(eng, outr):
                 fo.write("%d,%s,%d,%d\n" % r)
         open(f"{d}/cells.txt", "w").write("\n".join(var) + "\n")
         print(yb, "rows", len(out), "variants", len(var), "last", var[-1].split()[0])
+    pickle.dump(cand, open(f"{outr}/nullcand.pkl", "wb"))
     json.dump(dict(meta=meta, picks={f"{f}|{ya}": p for (f, ya), p in P.items()},
                    scores={f"{f}|{ya}": {v: s for v, s in sc.items()} for (f, ya), sc in ALL.items()}),
               open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False, default=float)
     for k, m in meta.items():
-        print(k, m["top"], "acting", m["acting"], "short", m["short"], "short draws", m["short_draws"], "delays s p10/50/90", m["delays_s"])
+        print(k, m["var"], "effective", m["effective"], "short pool draws", m["short_pool_draws"], "delays s p10/50/90", m["delays_s"])
 
 
-def per_lot(root, var, years=YY):
-    """{setup: dict(k1, k2 exit kinds of lot 1 / 2, lot3 = the add-on lot filled)} from short-lots.csv (+ short-x2.csv when present)."""
+def per_lot(root, var, years, base):
+    """{setup: dict(k1, k2 exit kinds of lot 1 / 2, lot3 = the add-on lot filled)} from short-lots.csv (+ short-x2.csv when present), the owned window of the setup."""
     out = {}
-    for w, t0, lo, hi in (B.W25 if "2025" in years else []) + (B.W26 if "2026" in years else []):
+    for w, t0, lo, hi in windows(years):
         b = A.ms(t0)
-        d = f"{root}/{'y25' if w.startswith('y') else 'y26'}/{w}/{var}"
+        d = wdir(root, w, var)
         for r in csv.DictReader(open(f"{d}/short-lots.csv")):
-            out.setdefault((r["sym"], b + int(r["sig_ms"])), dict(k1=r["kind1"], k2=r["kind2"], lot3=0))
+            k = (r["sym"], b + int(r["sig_ms"]))
+            if k in base and base[k]["w"] == w:
+                out[k] = dict(k1=r["kind1"], k2=r["kind2"], lot3=0)
         if os.path.exists(f"{d}/short-x2.csv"):
             for r in csv.DictReader(open(f"{d}/short-x2.csv")):
                 k = (r["sym"], b + int(r["sig_ms"]))
@@ -151,21 +216,21 @@ def per_lot(root, var, years=YY):
     return out
 
 
-def count_gap(f, fb, act, rm, ac, yb, pl):
-    """acting rows on base trades vs the affected base-traded setups of the picked cell (as q3b.count_gap, rules of these two actions):
-    stop-be — an acting row without any change is the normal case (the price never came back to the entry after the arrival); an affected setup with a
-    row must show a break-even exit (`be`) in the variant's lots; an affected setup without a row is a knock-on (slots).
-    add-on — an acting row without an add-on lot is explained (lot 1 already out / no print: engine rules), with an add-on lot but unaffected is not;
-    an affected setup without a row is a knock-on. unexplained / acting > 10 % → this family's read stops."""
+def count_gap(f, fb, act, rm, ac, yb, pl, ef):
+    """all acting rows (open base trades) vs the affected base-traded setups of the cell; `ef` = the effective flags (a lot armed / the add-on lot opened).
+    stop-be — an acting row without a change is normal: dropped at the first print (a lot at or beyond its entry price) or armed and the price never came back to the entry; an affected
+    setup with a row must show a `be` exit in the variant's lots; an affected setup without a row is a knock-on.
+    add-on — an acting row without an add-on lot is explained by the engine rules (lot 1 already out / no print within 1 s), with an add-on lot but unaffected is not; an affected
+    setup without a row is a knock-on. unexplained / acting > 10 % → this family's read stops."""
     acT = {k for k in ac if k in fb}
     ks = set(A.affected(fb, act, yb))
     ksT = {k for k in ks if k in fb}
     unexp, why = [], collections.Counter()
     for k in acT - ksT:
         if f == "stopbe":
-            why["row acts, the price never came back to the entry"] += 1
-        elif pl.get(k, {}).get("lot3", 0) == 0:
-            why["no add-on lot (lot 1 already out / no print)"] += 1
+            why["armed, the price never came back to the entry" if ef.get(k) else "dropped (at or beyond the entry at the first print) / no open lot"] += 1
+        elif not ef.get(k):
+            why["no add-on lot (lot 1 already out / no print within 1 s)"] += 1
         else:
             unexp.append(k)
     for k in ksT - acT:
@@ -173,75 +238,99 @@ def count_gap(f, fb, act, rm, ac, yb, pl):
             why["knock-on (no row)"] += 1
         else:
             unexp.append(k)
-    if f == "stopbe":
-        for k in acT & ksT:
+    for k in acT & ksT:
+        if f == "stopbe":
             if "be" not in (pl.get(k, {}).get("k1"), pl.get(k, {}).get("k2")):
                 unexp.append(k)
-    else:
-        for k in acT & ksT:
-            if pl.get(k, {}).get("lot3", 0) == 0:
-                unexp.append(k)
+        elif not ef.get(k):
+            unexp.append(k)
     return dict(acting=len(acT), affected=len(ksT), new=len(ks - ksT), both=len(acT & ksT), explained=dict(why), unexplained=len(unexp),
                 share=len(unexp) / max(1, len(acT)), stop=len(unexp) > B.GAP_MAX * max(1, len(acT)), unexp_keys=sorted(unexp)[:5])
+
+
+def null_read(f, base, nr, cell0, cand, need, yb):
+    """the null draws of a job: per draw the first `need[month]` EFFECTIVE candidates (draw order) are the draw; Δ and net stops over those setups only (the slot knock-ons of the unselected
+    candidates are not counted); returns (deltas, net stops, short draws, mean candidates effective share)."""
+    nd, nds, short_draws, shares = [], [], 0, []
+    for i, cs in enumerate(cand):
+        v = f"n{cell0 + i}"
+        x = B.load(nr, v, (yb,))
+        ef = eff_set(nr, v, f, (yb,), base)
+        taken, sel = collections.Counter(), []
+        for k, mo in cs:
+            if ef.get(k) and taken[mo] < need.get(mo, 0):
+                taken[mo] += 1
+                sel.append(k)
+        short_draws += any(taken[m_] < n for m_, n in need.items())
+        shares.append(sum(1 for k, _ in cs if ef.get(k)) / max(1, len(cs)))
+        nd.append(A.delta(base, x, sel))
+        nds.append(B.net_stops(A.split(base, x, sel)))
+    return nd, nds, short_draws, float(np.mean(shares)) if shares else float("nan")
+
+
+def addon_stats(eng, var, yb, base):
+    """the add-on lots of the cell in year yb: n opened, n stopped, the stop loss $ (net3 × 5) p50 / p90 — R:R first (the stop is `s` = 2,5 % of the lot's own entry, `s2` off)."""
+    n, stop = 0, []
+    for w, t0, lo, hi in windows((yb,)):
+        b = A.ms(t0)
+        fn = f"{wdir(eng, w, var)}/short-x2.csv"
+        if not os.path.exists(fn):
+            continue
+        for r in csv.DictReader(open(fn)):
+            k = (r["sym"], b + int(r["sig_ms"]))
+            if k in base and base[k]["w"] == w and r["lot3"] == "1":
+                n += 1
+                if r["kind3"] == "stop":
+                    stop.append(-5.0 * float(r["net3"]))
+    return n, len(stop), (float(np.percentile(stop, 50)), float(np.percentile(stop, 90))) if stop else (float("nan"), float("nan"))
+
+
+def fmt_cnt(v):
+    return "—" if v is None else " / ".join(str(x) for x in v)
 
 
 def read(eng, outr):
     cj, V, rows, fam_model, base, D, P, ALL = picks(eng)
     B.EXACT = B.exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
+    cand = pickle.load(open(f"{outr}/nullcand.pkl", "rb"))
     rng = np.random.default_rng(9685)
     span = {y: (A.ms(B.SPAN[y][0]), A.ms(B.SPAN[y][1])) for y in YY}
-    R, ident = {}, []
+    R, ident, S = {}, [], {}
     for (f, ya), p in P.items():
-        top, yb = p["top"], p["test"]
-        assert pk["picks"][f"{f}|{ya}"]["top"] == top, "picks changed since the null rows were written"
-        m = pk["meta"][f"{f}|{ya}"]
-        nr = f"{outr}/n{yb[2:]}"
-        assert dict(B.load(nr, "c5n", (yb,))) == {k: r for k, r in base.items() if r["y"] == yb}, "null batch c5n differs from the base"
-        nd, nds = [], []
-        for c in range(m["cells"][0], m["cells"][1] + 1):
-            x = B.load(nr, f"n{c}", (yb,))
-            ks_ = A.affected(base, x, yb)
-            nd.append(A.delta(base, x, ks_))
-            nds.append(B.net_stops(A.split(base, x, ks_)))
-        rr = A.year_read(base, D[top], yb, *span[yb], nd, rng, short=m["short_draws"])
-        rm = rows[V[top]["cell"]]
-        pl = per_lot(eng, top, (yb,))
-        rr["gap"] = count_gap(f, base, D[top], rm, B.acting("exit", base, rm, yb), yb, pl)
-        sp_ = rr["split"]
-        ns = B.net_stops(sp_)
-        nb_st = sum(1 for r_ in base.values() if r_["y"] == yb and r_["cl"] == "stop")
-        nb_tr = sum(1 for r_ in base.values() if r_["y"] == yb)
-        ntr = sum(v[0] for v in sp_["removed"].values()) - sum(v[0] for v in sp_["added"].values())
-        rr["r1"] = dict(net=ns, p50=float(np.percentile(nds, 50)) if nds else float("nan"), p95=float(np.percentile(nds, 95)) if nds else float("nan"),
-                        ratio=(ns / max(nb_st, 1)) / (ntr / nb_tr) if ntr and nb_tr else float("nan"), base_stops=nb_st)
-        ks = A.affected(base, D[top], yb)
-        rr["xw"] = A.by_group(base, D[top], ks, lambda k, b_, a_: "exact" if B.EXACT.get(k) else "warm")
-        if f == "stopbe":  # the position was already beyond its entry price at the arrival → the market exit at the first print (the `xx` of the fire) vs a later break-even stop
-            rr["imm"] = A.by_group(base, D[top], [k for k in ks if k in rm and k in D[top]],
-                                   lambda k, b_, a_: "immediate" if a_["ext"] - (rm[k] + LAT) <= IMMEDIATE_MS else "later")
-        a, fl = A.check_identity(base, D[top], yb)
-        ident.append((top, yb, a, fl))
-        side = {}
-        c = V[top]["cell"]
-        sv = f"v{FAM[f]}{c + TWIN}" if f == "stopbe" else f"v{FAM[f]}{PROFIT0 + (0 if c < 347 else 1)}"
-        x = B.load(eng, sv, (yb,))
-        ks2 = A.affected(base, x, yb)
-        sp2 = A.split(base, x, ks2)
-        side = dict(var=sv, name=V[sv]["name"], n=len(ks2), delta=A.delta(base, x, ks2), net_stops=B.net_stops(sp2))
-        rr["side"] = side
-        R[(f, yb)] = dict(top=top, rank=ya, read=rr)
-    W = ["# TK-968 P-3 — stop-coming fire used for the stop (xbe) and the add-on (x2 x2m=3 x2f=50), В-267 read (amendment 11)\n",
-         "Pick: per family the model cell with the largest affected Δ above the same-count chance on year A (grid per-trade Δ at the nearest delay), read on year B. "
-         "Null: 400 draws, month-stratified, same count and same delays after the signal, through the engine. Base: c5n. «removed» = base trades of the affected "
-         "setups, «added» = the action's trades there. Money = net × 5.\n",
+        R[(f, p["test"])] = dict(read=read_one(f, p["top"], p["test"], f"{f}|{ya}", eng, outr, base, D[p["top"]], rows, V, pk, cand, span, rng, ident), top=p["top"], rank=ya)
+    for di, c in enumerate(SIDE_CELLS):
+        for y in YY:
+            v = f"vx2{c}"
+            S[(c, y)] = dict(read=read_one("addon", v, y, f"side{c}|{y}", eng, outr, base, B.load(eng, v), rows, V, pk, cand, span, rng, ident), top=v)
+    W = ["# TK-968 P-3 — stop-coming fire used for the stop (xbe, xbm = 1) and the add-on (x2 x2m=3 x2f=50), В-267 read (amendment 11 + 11a)\n",
+         "Pick: per family the model cell with the largest affected Δ above the same-count chance on year A (grid per-effective-trade Δ at the nearest delay), read on year B. Acting rows = "
+         "effective rows (a lot armed / the add-on lot opened). Null: 400 draws, month-stratified, the same count of EFFECTIVE rows per month and the same delays after the signal "
+         "(each draw oversampled ×4, the first effective ones are the draw), through the engine. Base: c5n. «removed» = base trades of the affected setups, «added» = the action's trades "
+         "there. Money = net × 5.\n",
          "Identity check (affected Δ vs the full-line Δ from the raw csv rows): " + " · ".join(f"`{t}` {y} {B.f0(a)} / {B.f0(fl)}" for t, y, a, fl in ident) + "\n",
          "Null completeness (draws · short draws): " + " · ".join(f"{f} {y} {x['read']['null_n']} · {x['read']['null_short']}" for (f, y), x in R.items()) + "\n"]
-    W.append("## Pick scores on year A (all model cells; affected Δ · acting rows · chance Δ · excess)\n")
+    W.append("## Pick scores on year A (all model cells; effective acting rows · affected Δ · chance · excess)\n")
     W.append("| family · pick year | cell · n · raw Δ · chance · excess |\n|---|---|")
     for (f, ya), sc in ALL.items():
         W.append(f"| {f} · {ya} | " + " · ".join(f"{V[v]['cell']}: {s['n']} · {B.f0(s['raw'])} · {B.f0(s['chance'])} · {B.f0(s['adj'])}" for v, s in sorted(sc.items())) + " |")
-    W.append("\n## Acting rows vs affected setups (unexplained > 10 % of acting → the family's read stops)\n")
+    W.append("\n## Engine counters per cell and year (critic FIX 1 / 3; the engine windows incl. warm-up days, rows exist on the featured setups only)\n")
+    W.append("stop-be: `xbe_[lots armed, lots at or beyond the entry at the first print (dropped under xbm 1; exit at that print under xbm 0), setups without a row]`; add-on: "
+             "`x2_[no_row, before_lot1, after_lot1_exit, no_print, external_taken, line_no_addon]`, no_print share = no_print ÷ (rows that reached the engine's decision), "
+             f"flag > {100 * NO_PRINT_SHARE:.0f} %.\n")
+    W.append("| cell · variant | year | counters | no_print share |\n|---|---|---|---|")
+    for v in sorted(V):
+        d = V[v]
+        if d["fam"] in ("stopbe", "stopbe-all"):
+            for y in YY:
+                W.append(f"| {d['cell']} · `{v}` {d['name']} | {y} | {fmt_cnt(meta_sum(eng, v, 'xbe_[lots_armed,lots_beyond_entry,setups_no_row]', (y,)))} | |")
+        elif d["fam"] in ("addon", "addon-profit"):
+            for y in YY:
+                c = meta_sum(eng, v, "x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]", (y,))
+                dec = sum(c[1:]) if c else 0
+                sh = c[3] / dec if c and dec else float("nan")
+                W.append(f"| {d['cell']} · `{v}` {d['name']} | {y} | {fmt_cnt(c)} | {100 * sh:.0f} %{' **> 30 %**' if sh > NO_PRINT_SHARE else ''} |")
+    W.append("\n## Acting rows vs affected setups (all open rows; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
              "unexplained · share |\n|---|---|---|---|---|---|---|")
     for (f, y), x in R.items():
@@ -251,9 +340,19 @@ def read(eng, outr):
     W.append("\n## Verdicts\n")
     W.append("Wording (amendment 9 item 4, unchanged): until the power line (R2) a stop-be «не работает» reads «не работает по деньгам; стопы — не проверено» (the R1 line is "
              "below, not a verdict); the add-on reads as measured. Raw В-267 verdict in brackets.\n")
-    W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
-             "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
+    W.append("| family | verdict | pick → test | effective n | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
+             "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 13)
     VER = {}
+
+    def vrow(label, v, x, y):
+        r = x["read"]
+        s = r["split"]
+        return (f"| {label} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}" + (f": {x['rank']} → {y}" if "rank" in x else f" · {y}") +
+                f" | {r['eff']} | {r['n']} | {B.f0(r['delta'])} [{B.f0(r['ci'][0])}; {B.f0(r['ci'][1])}] · {'yes' if r['delta'] > 0 else 'NO'} | {B.f0(r['p50'])} / {B.f0(r['p95'])} | "
+                f"{B.nc(s['removed']['stop'])} / {B.nc(s['added']['stop'])} | {B.nc(s['removed']['small'])} / {B.nc(s['added']['small'])} | "
+                f"{B.nc(s['removed']['win'])} / {B.nc(s['added']['win'])} | "
+                f"{sum(1 for m_ in r['months'].values() if m_[0] >= 3 and m_[1] >= 0)} of {r['n_months']} | {B.f0(r['drop_month'])} / {B.f0(r['drop_coin'])} | "
+                f"{r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
     for f in FAM:
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
@@ -264,25 +363,31 @@ def read(eng, outr):
             v = f"не работает по деньгам; стопы — не проверено [{raw}]"
         VER[f] = v
         for y in YY:
-            x = R[(f, y)]
-            r = x["read"]
-            s = r["split"]
-            W.append(f"| {f} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}: {x['rank']} → {y} | {r['n']} | {B.f0(r['delta'])} [{B.f0(r['ci'][0])}; {B.f0(r['ci'][1])}] · "
-                     f"{'yes' if r['delta'] > 0 else 'NO'} | {B.f0(r['p50'])} / {B.f0(r['p95'])} | {B.nc(s['removed']['stop'])} / {B.nc(s['added']['stop'])} | "
-                     f"{B.nc(s['removed']['small'])} / {B.nc(s['added']['small'])} | {B.nc(s['removed']['win'])} / {B.nc(s['added']['win'])} | "
-                     f"{sum(1 for m_ in r['months'].values() if m_[0] >= 3 and m_[1] >= 0)} of {r['n_months']} | {B.f0(r['drop_month'])} / {B.f0(r['drop_coin'])} | "
-                     f"{r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
-    W.append("\n## Stops (critic R1), window format (Fable 968-B) and the side cells of the picked cells\n")
+            W.append(vrow(f, v, R[(f, y)], y))
+    W.append("\nSide read (critic FIX 2; **side, best of 2, not a pick**: the add-on in profit only, its own same-count null; neither the verdict above nor the pick count changes):\n")
+    W.append("| side cell | raw verdict | variant · year | effective n | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
+             "wins removed / added n · $ | months Δ ≥ 0 | − best month / − best coin | guards |\n|" + "---|" * 13)
+    SVER = {}
+    for c in SIDE_CELLS:
+        SVER[c] = A.verdict(S[(c, "2025")]["read"], S[(c, "2026")]["read"])
+        for y in YY:
+            W.append(vrow(f"{c}", SVER[c], S[(c, y)], y))
+    W.append("\n## Stops (critic R1), window format (Fable 968-B), the row fate and the side cells of the picked cells\n")
     W.append("| family · test year | stops removed − added n | null p50 / p95 | stops-cut % ÷ trades-cut % | base stops | affected n · Δ $ exact | affected n · Δ $ warm | "
-             "side cell: affected n · Δ $ · stops removed − added | immediate (position beyond its entry at the arrival) / later: n · Δ $ |\n|---|---|---|---|---|---|---|---|---|")
+             "the cell's engine counters | stop-be: the all-fires cell (`xbm` 0) affected n · Δ $ · net stops · counters · the adverse twin n · Δ $ · net stops; add-on: the "
+             "in-profit-only cell n · Δ $ · net stops |\n|---|---|---|---|---|---|---|---|---|")
     for (f, y), x in R.items():
         r = x["read"]
         r1, xw, sd = r["r1"], r["xw"], r["side"]
-        im = r.get("imm")
         W.append(f"| {f} · {y} | {r1['net']} | {r1['p50']:.0f} / {r1['p95']:.0f} | {B.f2(r1['ratio'])} | {r1['base_stops']} | "
-                 + " | ".join(f"{xw[g][0]} · {B.f0(xw[g][1])}" if g in xw else "0" for g in ("exact", "warm"))
-                 + f" | `{sd['var']}` {sd['name']}: {sd['n']} · {B.f0(sd['delta'])} · {sd['net_stops']} | "
-                 + (" / ".join(f"{im[g][0]} · {B.f0(im[g][1])}" if g in im else "0" for g in ("immediate", "later")) if im is not None else "—") + " |")
+                 + " | ".join(f"{xw[g][0]} · {B.f0(xw[g][1])}" if g in xw else "0" for g in ("exact", "warm")) + f" | {r['counters']} | "
+                 + " · ".join(f"`{s_['var']}` {s_['n']} · {B.f0(s_['delta'])} · {s_['net_stops']}" + (f" · {s_['counters']}" if s_.get("counters") else "") for s_ in sd) + " |")
+    W.append("\n## Add-on lots of the picked cells (R:R first): opened · stopped · stop loss $ p50 / p90 (the add-on stop = `s` 2,5 % of its own entry price, 250 bps; `s2` off)\n")
+    W.append("| test year | cell | add-on lots | stopped | stop loss $ p50 / p90 |\n|---|---|---|---|---|")
+    for y in YY:
+        x = R[("addon", y)]
+        n3, ns, (q50, q90) = addon_stats(eng, x["top"], y, base)
+        W.append(f"| {y} | `{x['top']}` | {n3} | {ns} | {B.f0(q50)} / {B.f0(q90)} |")
     W.append("\n## Months (affected n · Δ $ of the picked cells)\n")
     mos = sorted({m_ for x in R.values() for m_ in x["read"]["months"]})
     W.append("| family · test year | " + " | ".join(mos) + " |\n|---|" + "---|" * len(mos))
@@ -298,14 +403,58 @@ def read(eng, outr):
                  f"{B.f2(e['dd']['f'])} · {B.f0(e['dd']['usd'])} · {B.f0(e['dd']['pct'])} % | {B.f2(e['sd']['f'])} · {B.f0(e['sd']['usd'])} · {B.f0(e['sd']['pct'])} % | "
                  f"{B.f0(e['base_pct'])} % |")
     open(f"{outr}/q3c.md", "w").write("\n".join(W) + "\n")
-    json.dump(dict(verdicts=VER, reads={f"{f}|{y}": dict(top=x["top"], rank=x["rank"], n=x["read"]["n"], delta=x["read"]["delta"], ci=x["read"]["ci"],
-                                                         p50=x["read"]["p50"], p95=x["read"]["p95"], split=x["read"]["split"], months=x["read"]["months"],
-                                                         pass_=A.year_pass(x["read"]), gap=x["read"]["gap"], r1=x["read"]["r1"], side=x["read"]["side"])
-                                        for (f, y), x in R.items()}),
+    keep = lambda x: dict(top=x["top"], rank=x.get("rank"), n=x["read"]["n"], eff=x["read"]["eff"], delta=x["read"]["delta"], ci=x["read"]["ci"], p50=x["read"]["p50"],  # noqa: E731
+                          p95=x["read"]["p95"], split=x["read"]["split"], months=x["read"]["months"], pass_=A.year_pass(x["read"]), gap=x["read"]["gap"], r1=x["read"]["r1"])
+    json.dump(dict(verdicts=VER, side_verdicts={str(c): v for c, v in SVER.items()}, reads={f"{f}|{y}": keep(x) for (f, y), x in R.items()},
+                   side_reads={f"{c}|{y}": keep(x) for (c, y), x in S.items()}),
               open(f"{outr}/q3c.json", "w"), indent=1, ensure_ascii=False, default=float)
     print("\n".join(W[:4]))
     for f in FAM:
         print(f, VER[f])
+    for c in SIDE_CELLS:
+        print("side", c, SVER[c])
+
+
+def read_one(f, v, yb, label, eng, outr, base, act, rows, V, pk, cand, span, rng, ident):
+    """one year_read of the cell `v` (a variant of the batch) in year yb with its own null (job `label`); fills the identity list."""
+    m = pk["meta"][label]
+    nr = f"{outr}/n{yb[2:]}"
+    assert dict(B.load(nr, "c5n", (yb,))) == {k: r for k, r in base.items() if r["y"] == yb}, "null batch c5n differs from the base"
+    need = {m_: n for m_, n in m["per_month"].items()}
+    nd, nds, short_draws, share = null_read(f, base, nr, m["cells"][0], cand[label], need, yb)
+    rr = A.year_read(base, act, yb, *span[yb], nd, rng, short=short_draws)
+    cell = V[v]["cell"]
+    rm = {k: t for k, t in rows[cell].items()}
+    ef = eff_set(eng, v, f, (yb,), base)
+    rr["eff"] = len(acting_eff(base, rm, yb, ef))
+    rr["null_eff_share"] = share
+    pl = per_lot(eng, v, (yb,), base)
+    rr["gap"] = count_gap(f, base, act, rm, B.acting("exit", base, rm, yb), yb, pl, ef)
+    sp_ = rr["split"]
+    ns = B.net_stops(sp_)
+    nb_st = sum(1 for r_ in base.values() if r_["y"] == yb and r_["cl"] == "stop")
+    nb_tr = sum(1 for r_ in base.values() if r_["y"] == yb)
+    ntr = sum(x[0] for x in sp_["removed"].values()) - sum(x[0] for x in sp_["added"].values())
+    rr["r1"] = dict(net=ns, p50=float(np.percentile(nds, 50)) if nds else float("nan"), p95=float(np.percentile(nds, 95)) if nds else float("nan"),
+                    ratio=(ns / max(nb_st, 1)) / (ntr / nb_tr) if ntr and nb_tr else float("nan"), base_stops=nb_st)
+    ks = A.affected(base, act, yb)
+    rr["xw"] = A.by_group(base, act, ks, lambda k, b_, a_: "exact" if B.EXACT.get(k) else "warm")
+    a, fl = A.check_identity(base, act, yb)
+    ident.append((v, yb, a, fl))
+    rr["counters"] = fmt_cnt(meta_sum(eng, v, "xbe_[lots_armed,lots_beyond_entry,setups_no_row]" if f == "stopbe" else "x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]", (yb,)))
+    side = []
+    if f == "stopbe":  # the all-fires cell (xbm 0) and the adverse twin, same test year
+        for sv, mk in ((f"vxba{cell}", "xbe_[lots_armed,lots_beyond_entry,setups_no_row]"), (f"vxbe{cell + TWIN}", "xbe_[lots_armed,lots_beyond_entry,setups_no_row]")):
+            x = B.load(eng, sv, (yb,))
+            ks2 = A.affected(base, x, yb)
+            side.append(dict(var=sv, n=len(ks2), delta=A.delta(base, x, ks2), net_stops=B.net_stops(A.split(base, x, ks2)), counters=fmt_cnt(meta_sum(eng, sv, mk, (yb,)))))
+    elif label.startswith("addon"):  # the in-profit-only cell of the same delay
+        sv = f"vx2{361 + (0 if cell < 347 else 1)}"
+        x = B.load(eng, sv, (yb,))
+        ks2 = A.affected(base, x, yb)
+        side.append(dict(var=sv, n=len(ks2), delta=A.delta(base, x, ks2), net_stops=B.net_stops(A.split(base, x, ks2))))
+    rr["side"] = side
+    return rr
 
 
 if __name__ == "__main__":
