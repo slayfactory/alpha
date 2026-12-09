@@ -888,3 +888,30 @@ NEXT (in order): relay P-2 replay verdict → TK-968 chain read (eat entry / lot
 09.12 13:38 UTC — owner «коллектор стопаем если не на стопе. бота тоже можно остановить»: stopped collect-binance.service, p42-fwdbot.service, tk856-base.timer (bot base page refresh). Restart = `systemctl start` the same units (collector unit is transient: alpha-restore.service re-creates it). Speed fix sent to TK-968 exec: lib968 LightGBM num_threads 6 → 1 on trade-level fits (6× faster, identical predictions on synthetic); TK-956: bin once + subset for step 2.
 
 09.12 14:23 UTC — owner «пусть фейбл критик проверит и перевалидирует все задачи поставленные что остались»: two one-time Fable 5.2 high re-validation critics — thr_jj973hekzu (PC; scope A: TK-968 remaining + TK-903/905/816/829 → docs/research/reviews/revalidate-a-2026-12-09.md) and thr_vna5vjtqxs (Deck; scope B: TK-956 remaining, bot-dependent TK-855/939/962/shadow926, TK-966, CHFT gap refill, rule cleanup, G-022/TK-628, translations TK-836..841 → revalidate-b). Briefs in coordinator thread storage brief-reval-a/b.txt. Earlier Fable re-reviewers thr_hvffkm7szg / thr_7h4v5denu7 DONE and stopped (watchdog may revive them → stop again).
+
+09.12 ~14:50 UTC — re-validation B (thr_vna5vjtqxs, revalidate-b-2026-12-09.md @ d34d9f502): keep 4 · fix 2 · drop 2 · pause 2 · close 10; 11 kb task cards carry a wrong status (TK-855, TK-962, TK-926, TK-966, TK-628, G-022 …) — coordinator to fix. Bot stopped by owner → paused (disabled) p42-shadow926.timer, p42-fwdcombo939.timer, p42-fwdbot autostart; restart = `systemctl enable --now` the same. Live critic Review 20: refit950 deferred to idle cores after step 2; step-1 headline = monthly model − tk950 Δ (13/13). Owner-facing fact: model beats the tk950 family only by +0,004 … +0,013 AUC per month.
+
+09.12 ~17:20 UTC — owner «запусти фейбла хай для валидации вот этого блока» + «вообще все гипотезы перевалидировать по двум осям» + «нагенерить новых гипотез для лайта и в целом»: thr_zfck3ed62m (PC, Fable high: part 1 = TK-968 current block P-2 / batch A / R3 / amend 14-14b; part 2 = all hypotheses 4 cells × speed → fable-block-and-hypotheses-2026-12-09.md) and thr_qw37fwigub (Deck, Fable high: 25–35 new hypotheses for LightGBM + coin pools + bold → docs/research/hypotheses-new-2026-12-09.md). Briefs brief-fable-block-hyp.txt / brief-fable-newhyp.txt in coordinator thread storage. «лайт» = LightGBM.
+
+## 09.12 ~21:40 GMT+4 — CLEAN HANDOFF (coordinator at 261k → /clear) — READ THIS BLOCK FIRST
+
+OWNER FOCUS: P-42 breakouts; owner 09.12 «пока старыми займёмся» — work the OLD hypotheses; the 32 new Fable hypotheses are POSTPONED («пока это отложим»).
+THREADS:
+| thread | where | role | state |
+|---|---|---|---|
+| thr_hygf2255ba | PC | exec TK-968 | q1-path read (amend 14 / 14a / 14b / 14c, all 9 Fable FIX merged) → to live critic first; batch B (entry / lot 2) pending .go-cellsB |
+| thr_54iehchbse | PC | live critic TK-968 (Opus) | holds read gates; rulings in docs/research/reviews/tk968-*-2026-12-09.md |
+| thr_zfck3ed62m | PC | Fable high, one-time | part 1 DONE (fable-block-and-hypotheses-2026-12-09.md @ b3cb4e886); PART 2 = all old hypotheses on 2 axes IN WORK → when done: relay to owner «что Fable нашёл в старых», fill the bank column, stop thread |
+| thr_yvrexf6fh3 | Deck | exec TK-956 walls | step-1 read running (read_s1.py since 16:33 UTC); ext2 → step 2 (≈ 18 UTC + batch) |
+| thr_r8jykevxrf | Deck | live critic TK-956 | Review 22; next = step-1 read.md |
+| thr_e8de8298qb | Deck | exec TK-970 hypothesis bank | ONE bank as `hyp` table in chron.sqlite + `chron.py hyp` + list view on chron site; Fable 32 = postponed; column «Fable re-validation» to fill from thr_zfck3ed62m part 2 |
+STOPPED: all other Fable threads (watchdog may revive thr_7h4v5denu7 / thr_hvffkm7szg → stop again). Collector + paper bot + timers shadow926 / fwdcombo939 OFF (owner).
+VERDICTS TODAY (critic-checked): stop-coming actions all closed — skip «не работает», exit «мало сделок» (−293 / −63 $), cut lot 2 «мало сделок», tighter stop / BE «не работает», boost ×1,5 «не работает сверх плеча» (Fable false+, AUC 0,50 / 0,42). P-2: 2025 book format OK. Walls model vs tk950 +0,004…0,013 AUC 13/13 months (no money yet).
+OWNER ASKED LAST: «какие то прям инсайты … больше денег или меньше стопов?» — answered: the only real money/stop insight standing = entry zone e 0,25 (TK-961: stops cut both years both bases, plateau; owner parked its shadow 08.12); today = closed dead ends, no new money.
+NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 2 → owner + bank; TK-970 bank done → stop thread. Speed rules: memory lgbm-threads-small-data.
+
+09.12 ~21:50 — Fable thr_zfck3ed62m DONE + stopped (part 2 @ 3a3bdab04): one old lever survives = stop on the coin ≤ 90 d → ×1,5 (K5N +116 / +68 $, P 0,025 / 0,12); S1, R30, OI, P5, overheated skip = 2026-only; part-2 rows from cards, not re-measured; TK-956 + TK-938 not checked. Relayed to owner. Feed its table into the TK-970 bank column.
+
+09.12 ~22:00 — owner «пока так работаем без клир». Spawned TK-971 exec (PC) on the surviving old lever «stop on coin ≤ 90 d → ×1,5»: prereg only, then a critic before the run (no free critic slot yet: Deck full with TK-956 ×2 + TK-970).
+
+09.12 ~21:30 — OWNER GOAL: «кратный рост не нужен нужен плавный рост … 10% в месяц это заебись … без учета плечей» · «даже я бы сказал 7% уже дохуя». Record as a В-card (next free) when context allows; judge results by unleveraged % per month, month by month.
