@@ -247,6 +247,7 @@ def stop_coming(F, T, W):
         if lab == "small":
             W.append("Label small minus vs win; trained and AUC-read on the frames of non-stop trades; fires counted on every trade.\n")
         W.append("| range | set | AUC 2025 [CI] | AUC 2026 [CI] | q 5 %: 2025 stops / small / wins with a fire | 2026 |\n|---|---|---|---|---|---|")
+        gaps = []  # PS amendment 2 item 13: training-year (in-sample) vs test-year AUC per set
         for rng_ in ("W", "WW"):
             sel = inW if rng_ == "W" else np.ones(len(R), bool)
             for st in ["adverse"] + sets:
@@ -262,6 +263,8 @@ def stop_coming(F, T, W):
                         b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
                         p[te] = b.predict(F.X[R[te]][:, c])
                         th[te_y] = thq
+                        ta = te & trn_pop
+                        gaps.append((rng_, st, tr_y, te_y, L.auc(y[trn], b.predict(F.X[R[trn]][:, c])), L.auc(y[ta], p[ta])))
                 cells, fc = [], []
                 for yy in ("2025", "2026"):
                     m = sel & trn_pop & (fy == yy)
@@ -282,6 +285,10 @@ def stop_coming(F, T, W):
                     cnt = collections.Counter(out[a_] for a_ in fires[(lab, rng_, st, 5, yy)])
                     fc.append(f"{cnt['stop']}/{tot[yy]['stop']} · {cnt['loss']}/{tot[yy]['loss']} · {cnt['win']}/{tot[yy]['win']}")
                 W.append(f"| {rng_} | {st} | {cells[0]} | {cells[1]} | {fc[0]} | {fc[1]} |")
+        W.append(f"\nQ1d {lab}: training-year vs test-year AUC per set (min leaf = max(15, 1 % of positive rows), PS amendment 2 item 13):\n")
+        W.append("| range | set | train → test | AUC train (in-sample) | AUC test | gap |\n|---|---|---|---|---|---|")
+        for rng_, st, tr_y, te_y, a_tr, a_te in gaps:
+            W.append(f"| {rng_} | {st} | {tr_y} → {te_y} | {L.f3(a_tr)} | {L.f3(a_te)} | {L.f3(a_tr - a_te)} |")
     return fires
 
 

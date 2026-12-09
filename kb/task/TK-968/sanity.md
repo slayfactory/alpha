@@ -66,6 +66,8 @@ Dropped setups have no feature row → no fire in any Q3 cell → the base trade
 
 The failure is the model rule, not the code (`test_minchild.py`, same planted data): with PS-1267's min_child_samples = max(15, 1 % of the training ROWS) no leaf can hold only positives when positives are < 1 % of the frames (here 200 positives vs 600 min rows per leaf), so the perfect feature is never isolated and the first frame-level false positive of every setup fires first. With max(15, 1 % of the POSITIVE rows): AUC 1,000 and precision 100 % (25 / 25) in both years, sets T and A. FIX 5 (all rows, no negative subsample) makes the positive share 4× smaller, so the old rule would bite harder on the real eat frames (TK-954 trained on all positives + ¼ negatives). Proposed as amendment 2 item 13.
 
+**Re-run with the final code (item 13 in, `/data/tk968/test.log`, 09.12 02:10 UTC): ALL PASS** — Q2 planted eat feature (set A, W) AUC 1,000 / 1,000, first-fire precision 100 % / 100 %; every other line as above (shuffled Q2: median of 36 set AUCs 0,496, range 0,458…0,544; θ matching 18 = 18 in all 6 cases).
+
 ## Per year vs TK-954 (critic step-0 re-check FIX 1, `tk968-step0-critic-2026-12-09.md` @ 0841d500e)
 
 **Normal scale by year** (`normratio.py`, srv `/data/tk968/fix/normratio.txt`): per setup, the TK-955 normals as the feature pass uses them (rebinned to k·g when k > 1) ÷ the TK-930 normals of the same setup; Σ over both sides and distances 0…9 (norm1, norm5) or both sides (normsum). 1 732 setups in both inputs (2 without a normal file).

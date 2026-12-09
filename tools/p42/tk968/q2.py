@@ -101,6 +101,7 @@ def main(d, outd):
     W.append("| set | part | AUC 2025 [CI] | AUC 2026 [CI] | precision 2025 [CI] · fires · SR | precision 2026 [CI] · fires · SR |\n|---|---|---|---|---|---|")
     fires_out = {}
     diag = {}
+    gaps = []  # PS amendment 2 item 13: training-year (in-sample) vs test-year AUC per set
     for st in ["SR"] + sets:
         p = np.full(len(rows), np.nan)
         thq, thm = {}, {}
@@ -119,6 +120,7 @@ def main(d, outd):
                 te = fyv == te_y
                 p[te] = b.predict(F.X[rows[te]][:, c])
                 thq[te_y] = th[2]
+                gaps.append((st, tr_y, te_y, L.auc(yv[tr], b.predict(F.X[rows[tr]][:, c])), L.auc(yv[te], p[te])))
                 if pick[tr_y] is None:
                     thm[te_y] = None
                     continue
@@ -160,6 +162,10 @@ def main(d, outd):
                 m = (fyv == yy) & (tv > t_s[gv])
                 fires_out[(st, "all", yy)] = first_fires(m & (p >= thq[yy]), gv, tv)
                 fires_out[(st, "W", yy)] = first_fires(m & wv & (p >= thq[yy]), gv, tv)
+    W.append("\nTraining-year vs test-year AUC per set (all eat frames, W ∪ W+; min leaf = max(15, 1 % of positive rows), PS amendment 2 item 13):\n")
+    W.append("| set | train → test | AUC train (in-sample) | AUC test | gap |\n|---|---|---|---|---|")
+    for st, tr_y, te_y, a_tr, a_te in gaps:
+        W.append(f"| {st} | {tr_y} → {te_y} | {L.f3(a_tr)} | {L.f3(a_te)} | {L.f3(a_tr - a_te)} |")
     for key, f in sr.items():
         for yy in ("2025", "2026"):
             m = (fyv == yy) & (tv > t_s[gv])
