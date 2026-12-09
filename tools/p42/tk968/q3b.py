@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """TK-968 Q3 re-read by В-267 (amendment 3, PS-1275; amendment 4 — critic В-267 (a): whole stake vs the K1 run, entry strata month × base state,
 short / incomplete null → «нулевая неполная») with tools/p42/affected.py.
+Amendment 13 (`kb/task/TK-968/amend13-nulls.md`): the null of every family is SLOT-WISE (`affected.slot_draw`: each acting row of the cell = a slot (stratum, delay), a setup open AT THAT DELAY is drawn
+per slot; `rows` prints the cell vs null delays and the gate |Δ p50| ≤ 10 %); critic R5: no null job for skip / boost / entry / lot 2 when the pick has Δ ≤ 0 in a read year (stops and small-minus not both cut),
+the pick table (both directions, non-traded share) and the power line are printed.
 Amendment 12 (PS-1296, Fable third pass T1 / T7): the eat entry (`xe` on K1, the whole stake) is read on the COMBINED line — the cell's trade on the fired
 setups + the K1 base trade on the rest (`entry_line`; the null draws the same way), the whole-line read beside it («фильтр + вход»); the causal cells'
 base-trade share is printed beside share_all.
@@ -78,6 +81,86 @@ def exact_of():
 def net_stops(sp):
     """critic R1: stops removed − stops added over the affected setups."""
     return sp["removed"]["stop"][0] - sp["added"]["stop"][0]
+
+
+# ---- amendment 13 (Fable U4 / FIX 28, critic R5): the slot-wise null, the delay gate, the R5 null plan, the power line ----
+NULL_NOT_RUN = "не работает (нулевая не считалась: Δ ≤ 0)"
+GATE_REL = 0.10  # FIX 28: |Δ p50| of the delays (null vs cell) ≤ 10 % of the cell's p50
+NO_NULL_IF_NEG = ("skip", "boost", "entry", "lot2")  # R5: no null job when the pick's Δ ≤ 0 in the read year (and stops / small-minus not both cut); exit / cut (stop class) keep theirs
+LOSS_CUT = ("skip", "exit", "cut")  # actions whose best case is the removal of a loss: reachable gain = Σ of the losses of the touched trades
+
+
+def delay_pcts(ms_list):
+    """[p10, p50, p90] of the delays, seconds ([] when there are none)."""
+    return [float(np.percentile(ms_list, q)) / 1000 for q in (10, 50, 90)] if len(ms_list) else []
+
+
+def delay_gate(cell_ms, null_ms):
+    """FIX 28 gate of one null job: the cell's slot delays vs the delays of the null rows (all draws pooled). PASS when |Δ p50| ≤ 10 % of the cell's p50 (a cell p50 of 0 needs a
+    null p50 of 0); ok None = the cell has no slots (nothing to compare), False = the null has no rows."""
+    c, n = delay_pcts(cell_ms), delay_pcts(null_ms)
+    if not c:
+        return dict(cell=c, null=n, gap=None, ok=None)
+    if not n:
+        return dict(cell=c, null=n, gap=None, ok=False)
+    gap = n[1] - c[1]
+    return dict(cell=c, null=n, gap=gap, ok=bool(abs(gap) <= GATE_REL * abs(c[1]) + 1e-9))
+
+
+def delay_line(label, g):
+    """one log line of the gate: cell vs null delays p10 / p50 / p90 and PASS / FAIL."""
+    f = lambda p: "/".join(f"{x:.1f}" for x in p) if p else "—"  # noqa: E731
+    st = "n/a (no slots)" if g["ok"] is None else ("PASS" if g["ok"] else "FAIL")
+    gap = "—" if g["gap"] is None else f"{g['gap']:+.1f} s"
+    return f"{label}: delays s p10/p50/p90 cell {f(g['cell'])} · null {f(g['null'])} · Δ p50 {gap} · gate |Δ p50| ≤ 10 % {st}"
+
+
+def r5_negative(delta, by_cls):
+    """critic R5: the pick's affected Δ ≤ 0 in the read year AND the stops $ and the small-minus $ are not BOTH cut (class Δ = action − base > 0 = the loss of that class shrank)."""
+    return bool(delta <= 0 and not (by_cls["stop"] > 0 and by_cls["small"] > 0))
+
+
+def r5_read(fb, act, yb):
+    """the pick's affected Δ in the read year yb, the Δ per class and the R5 flag (act = the action's line: the combined line for the entry family)."""
+    ks = A.affected(fb, act, yb)
+    sp = A.split(fb, act, ks)
+    d = A.delta(fb, act, ks)
+    return dict(delta=d, n=len(ks), by_cls={c: sp["by_cls"][c] for c in A.CLS}, neg=r5_negative(d, sp["by_cls"]))
+
+
+def null_plan(P, base, k1, D, rows, V, nt):
+    """critic R5 (after eng2): per (family, pick year) the pick's affected Δ in the READ year (both directions) and the R5 flag; per family `skip` = the family is in NO_NULL_IF_NEG and
+    some read year is negative → «не работает», no null job (`make_rows` does not generate it), label «нулевая не считалась: Δ ≤ 0». Stop-class families keep their null."""
+    per, skip = {}, {}
+    for (f, ya), p in P.items():
+        fb = fam_base(f, base, k1)
+        top, yb = p["top"], p["test"]
+        act = D[top]
+        if f == "entry":
+            act = entry_line(fb, act, set(acting(f, fb, rows[V[top]["cell"]], yb, nt)), yb)
+        per[(f, ya)] = r5_read(fb, act, yb)
+    for f in {f for f, _ in P}:
+        skip[f] = f in NO_NULL_IF_NEG and any(per[(f, ya)]["neg"] for ya in YY if (f, ya) in per)
+    return per, skip
+
+
+def reachable(f, base, keys, loss_cut=LOSS_CUT):
+    """the family's REACHABLE gain on the setups the picked cell touches (acting rows on base trades in the read year; effective rows in q3c): ($, stops). Loss-cutting actions
+    (skip, exit, cut, stop-be): the best case removes the whole loss of a touched trade, Σ max(0, −$) and every touched base stop; the others (boost, entry, lot 2, add-on): the
+    trade's own size, Σ |$| (the action cannot move more than the trade it acts on), every touched base stop."""
+    ts = [base[k] for k in keys if k in base]
+    usd = sum(max(0.0, -r["pnl"]) for r in ts) if f in loss_cut else sum(abs(r["pnl"]) for r in ts)
+    return float(usd), sum(1 for r in ts if r["cl"] == "stop")
+
+
+def power_line(rr, reach_usd, reach_stops):
+    """critic R5 power line (where a null ran): the null's p95 − p50 in $ and in net stops against the reachable gain; spread > reachable = the check is blind («проверка слепа»),
+    not «не работает». None when no null ran."""
+    if not rr.get("null_n"):
+        return None
+    sp = rr["p95"] - rr["p50"]
+    ss = rr["r1"]["p95"] - rr["r1"]["p50"]
+    return dict(spread=float(sp), reach=reach_usd, blind=bool(sp > reach_usd), spread_stops=float(ss), reach_stops=reach_stops, blind_stops=bool(ss > reach_stops))
 
 
 def setup(eng):
@@ -271,8 +354,9 @@ def excess(f, v, fb, act, rows, V, ya, cj, eng, G, nt=None):
     skip −count × mean base trade $; boost +0,5 × count × mean base trade $; exit / cut / entry / lot 2 Σ over the acting rows of the grid per-trade Δ
     at the nearest grid delay (= the mean Δ of a random eligible trade at the row's delay). Amendment 12 T1: the entry family's affected Δ is the
     COMBINED line (fired setups only; `entry_line`), so the Δ and the chance cover the same fired rows (exposure)."""
+    fired = acting(f, fb, rows[V[v]["cell"]], ya, nt) if f in ENTRY else {}
     if f == "entry":
-        act = entry_line(fb, act, set(acting(f, fb, rows[V[v]["cell"]], ya, nt)), ya)
+        act = entry_line(fb, act, set(fired), ya)
     raw = A.delta(fb, act, A.affected(fb, act, ya))
     mean = float(np.mean([r["pnl"] for r in fb.values() if r["y"] == ya]))
     if f == "boost":
@@ -287,27 +371,38 @@ def excess(f, v, fb, act, rows, V, ya, cj, eng, G, nt=None):
         else:
             gd, gu = grid_unit(FAM[f], fb, ya, cj, eng, G)
             e = float(sum(gu[np.argmin(np.abs(gd - (t - k[1])))] for k, t in ac.items()))
-    return dict(raw=raw, n=n, chance=e, adj=raw - e)
+    # critic note on amendment 12 (T1): the fired rows on non-traded setups have chance 0 — printed beside the pick score (the exposure tilt of the pick), no rule change
+    return dict(raw=raw, n=n, chance=e, adj=raw - e, fired=len(fired), nt_fired=sum(1 for k in fired if k not in fb))
 
 
 def make_rows(eng, outr):
+    """the null rows. Amendment 13 (Fable U4 / FIX 28): the draw is SLOT-WISE — every acting row of the picked cell is one slot (its stratum, its delay after the signal); per slot a
+    setup of the same stratum open AT THAT DELAY is drawn (rejection on the setup, the delay is never redrawn; `A.slot_draw`). Critic R5: a family in NO_NULL_IF_NEG whose pick has
+    Δ ≤ 0 in a read year (stops $ and small-minus $ not both cut) gets no null job («нулевая не считалась: Δ ≤ 0»). The log prints per job the cell vs null delays and the gate."""
     cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P = picks(eng)
     nt = nontraded(base)
     assert set(k1) == set(base), "K1 and c5n trade different setups"
     rng = np.random.default_rng(9682)
-    meta = {}
+    plan, skip_fam = null_plan(P, base, k1, D, rows, V, nt)
+    meta, gates = {}, {}
     for yb in YY:
         out, var = [], [f"c5n {C5N}", f"k5n1 {K1}"]
         for (f, ya), p in P.items():
             if p["test"] != yb or f == "boost":
                 continue
             top = p["top"]
+            if skip_fam[f]:
+                meta[f"{f}|{ya}"] = dict(top=top, test=yb, skipped=True, reason="нулевая не считалась: Δ ≤ 0", r5=plan[(f, ya)])
+                continue
             fb = fam_base(f, base, k1)
             rm = rows[V[top]["cell"]]
             ntf = nt if f in ENTRY else None
             act = acting(f, fb, rm, yb, ntf)
-            cnt = collections.Counter(stratum(f, k, fb, nt) for k in act)
-            dl = np.array([t - k[1] for k, t in act.items() if k in fb], np.int64)  # amendment 5 item 2: the acting rows of the test year
+            slots = collections.defaultdict(list)  # stratum -> the delays (ms after the signal) of the acting rows: one slot each
+            for k, t in act.items():
+                slots[stratum(f, k, fb, nt)].append(int(t - k[1]))
+            cnt = {s_: len(v) for s_, v in slots.items()}
+            cell_dl = [d for v in slots.values() for d in v]
             pool = collections.defaultdict(list)
             for k, r in fb.items():
                 if r["y"] == yb and (f != "skip" or k in feat):
@@ -317,26 +412,26 @@ def make_rows(eng, outr):
                     if x["day"][:4] == yb:
                         pool[stratum(f, k, fb, nt)].append(k)
 
-            def elig(k):
-                if f == "skip":
-                    return k[1] - LAT
-                t = k[1] + int(dl[rng.integers(len(dl))])
-                if k not in fb:
-                    return t  # a no-fill / held setup: the engine decides (amendment 4 item 2)
+            def elig(k, d, f=f, fb=fb):
+                t = k[1] + d
+                if f == "skip" or k not in fb:
+                    return t  # skip: every setup of the stratum; a no-fill / held setup: the engine decides (amendment 4 item 2)
                 return t if fb[k]["ent"] <= t + LAT < fb[k]["ext"] else None
             c0 = 10000 + FAM_I[f] * 1000
-            shorts, short_draws = [], 0
+            shorts, short_draws, null_dl = [], 0, []
             for i in range(A.NULL_DRAWS):
-                got, short = A.stratified_draw(rng, pool, dict(cnt), eligible=elig)
+                got, short = A.slot_draw(rng, pool, slots, elig)
                 shorts += short
                 short_draws += bool(short)
-                for k, t in got.items():
+                for k, (d, t) in got.items():
                     out.append((c0 + i, k[0], k[1], t))
+                    null_dl.append(d)
                 key = FAM[f]
                 var.append(f"n{c0 + i} {K1 if key == 'xe' else C5N} {key}={c0 + i}{' x2m=2' if key == 'x2' else ''}")
+            g = delay_gate(cell_dl, null_dl)
+            gates[f"{f}|{ya}"] = g
             meta[f"{f}|{ya}"] = dict(top=top, test=yb, acting=len(act), per_stratum={str(s_): n for s_, n in cnt.items()}, cells=[c0, c0 + A.NULL_DRAWS - 1],
-                                    short=len(shorts), short_draws=short_draws,
-                                    delays_s=[float(np.percentile(dl, q)) / 1000 for q in (10, 50, 90)] if len(dl) else [])
+                                    short=len(shorts), short_draws=short_draws, delays_s=g["cell"], delays_null_s=g["null"], delay_gate=g["ok"], r5=plan[(f, ya)])
         d = f"{outr}/n{yb[2:]}/x"
         os.makedirs(d, exist_ok=True)
         with open(f"{d}/xe.csv", "w") as fo:
@@ -345,10 +440,25 @@ def make_rows(eng, outr):
                 fo.write("%d,%s,%d,%d\n" % r)
         open(f"{d}/cells.txt", "w").write("\n".join(var) + "\n")
         print(yb, "rows", len(out), "variants", len(var), "last", var[-1].split()[0])
-    json.dump(dict(meta=meta, picks={f"{f}|{ya}": p for (f, ya), p in P.items()}), open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(dict(meta=meta, skip_null=skip_fam, picks={f"{f}|{ya}": p for (f, ya), p in P.items()}), open(f"{outr}/picks.json", "w"), indent=1, ensure_ascii=False, default=float)
+    print("Picks and the pick's affected Δ in the READ year, both directions (critic R5; class Δ = action − base):")
+    for (f, ya), p in P.items():
+        r5 = plan[(f, ya)]
+        sc = p["score"]
+        print(f"  {f} · pick {ya} → read {p['test']}: `{p['top']}` · read-year affected n {r5['n']} Δ {r5['delta']:+.0f} · stops {r5['by_cls']['stop']:+.0f} · small {r5['by_cls']['small']:+.0f} "
+              f"· wins {r5['by_cls']['win']:+.0f} · R5 {'Δ ≤ 0, stops and small not both cut' if r5['neg'] else 'ok'} · pick-year excess {sc['adj']:+.0f} "
+              f"· fired {sc['fired']} · non-traded fired {sc['nt_fired']}" + (f" ({100 * sc['nt_fired'] / sc['fired']:.0f} %)" if sc["fired"] else ""))
+    for f, sk in skip_fam.items():
+        if sk:
+            print(f"  family {f}: no null job — «нулевая не считалась: Δ ≤ 0»")
     for k, m in meta.items():
-        print(k, m["top"], "acting", m["acting"], "short", m["short"], "short draws", m["short_draws"], "delays s p10/50/90", m["delays_s"],
-              "strata", m["per_stratum"])
+        if m.get("skipped"):
+            print(k, m["top"], "null job NOT generated:", m["reason"])
+            continue
+        print(k, m["top"], "acting", m["acting"], "short", m["short"], "short draws", m["short_draws"], "strata", m["per_stratum"])
+        print("  " + delay_line(k, gates[k]))
+    bad = [k for k, g in gates.items() if g["ok"] is False]
+    print("delay gate (|Δ p50| ≤ 10 %):", "all jobs PASS" if not bad else "FAIL: " + ", ".join(bad))
 
 
 def lots(root, var, years=YY):
@@ -418,6 +528,8 @@ def read(eng, outr):
     EXACT = exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
     nt = nontraded(base)
+    plan, skip_fam = null_plan(P, base, k1, D, rows, V, nt)  # critic R5: the same plan as the rows step
+    assert pk.get("skip_null", skip_fam) == skip_fam, "the R5 null plan changed since the null rows were written"
     rng = np.random.default_rng(9683)
     span = {y: (A.ms(SPAN[y][0]), A.ms(SPAN[y][1])) for y in YY}
     R, ident = {}, []
@@ -425,7 +537,10 @@ def read(eng, outr):
         top, yb = p["top"], p["test"]
         fb = fam_base(f, base, k1)
         assert pk["picks"][f"{f}|{ya}"]["top"] == top, "picks changed since the null rows were written"
-        if f == "boost":
+        ndc, ndsc = [], []  # amendment 12 T1(b): the same draws on the combined line (entry family)
+        if skip_fam[f]:  # critic R5: Δ ≤ 0 in a read year — no null job was generated, none is read
+            nd, nds, short_draws = [], [], 0
+        elif f == "boost":
             ks0 = V[top]["boosted"]
             act = [k for k in ks0 if base[k]["y"] == yb]
             cnt = collections.Counter(base[k]["mo"] for k in act)
@@ -450,7 +565,6 @@ def read(eng, outr):
             for nm, ref in (("c5n", base), ("k5n1", k1)):
                 assert dict(load(nr, nm, (yb,))) == {k: r for k, r in ref.items() if r["y"] == yb}, f"null batch {nm} differs"
             nd, nds = [], []
-            ndc, ndsc = [], []  # amendment 12 T1(b): the same draws on the combined line (entry family)
             nrows = null_rows(nr, m["cells"][0], m["cells"][1]) if f == "entry" else {}
             for c in range(m["cells"][0], m["cells"][1] + 1):
                 x = load(nr, f"n{c}", (yb,))
@@ -484,6 +598,11 @@ def read(eng, outr):
         ntr = sum(v[0] for v in sp_["removed"].values()) - sum(v[0] for v in sp_["added"].values())
         rr["r1"] = dict(net=ns, p50=float(np.percentile(nds, 50)) if nds else float("nan"), p95=float(np.percentile(nds, 95)) if nds else float("nan"),
                         ratio=(ns / max(nb_st, 1)) / (ntr / nb_tr) if ntr and nb_tr else float("nan"), base_stops=nb_st)
+        # critic R5: the power line (where a null ran) and the R5 pick numbers
+        touched = [k for k in V[top]["boosted"] if base[k]["y"] == yb] if f == "boost" else [k for k in acting(f, fb, rows[V[top]["cell"]], yb) if k in fb]
+        rr["reach"] = reachable(f, fb, touched)
+        rr["pw"] = power_line(rr, *rr["reach"])
+        rr["r5"] = plan[(f, ya)]
         # Fable 968-B: affected Δ split by the window format
         rr["xw"] = A.by_group(fb, act_top, A.affected(fb, act_top, yb), lambda k, b_, a_: "exact" if EXACT.get(k) else "warm")
         a, fl = A.check_identity(fb, act_top, yb)
@@ -520,7 +639,35 @@ def read(eng, outr):
         f"{k} r {v['r']} % · {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · {v['fires']} / {v['setups']} = {100 * v['share_all']:.1f} %"
         f"{share_flag(v)} · pre-signal {v['pre_signal']} · before entry {v['before_entry']} · {'read' if v['read'] else 'NOT read'} · "
         f"{', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
-    W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
+    W.append("## Picks, the pick's affected Δ in both directions (critic R5) and the non-traded share (critic note on amendment 12)\n")
+    W.append("Per family and pick year: the picked cell, its pick-year score (raw Δ · same-count chance · excess), the fired rows (acting rows; the entry families add the rows on non-traded "
+             "setups, whose chance is 0) with the non-traded share, and the affected Δ of the SAME cell in the read year with the Δ per class (action − base; > 0 = the loss of the class "
+             "shrank). R5: Δ ≤ 0 in the read year and the stops $ and the small-minus $ not both cut → the family is «не работает», no null job («нулевая не считалась: Δ ≤ 0»; "
+             f"families in the rule: {', '.join(NO_NULL_IF_NEG)}; exit / cut keep their null).\n")
+    W.append("| family | pick year → read year | cell | cells | pick-year raw Δ · chance · excess | fired rows · non-traded · share | read-year affected n · Δ $ | stops Δ · small Δ · wins Δ | R5 |\n|" + "---|" * 9)
+    for (f, ya), p in P.items():
+        sc, r5 = p["score"], plan[(f, ya)]
+        sh_ = f"{100 * sc['nt_fired'] / sc['fired']:.0f} %" if f in ENTRY and sc["fired"] else "—"
+        W.append(f"| {f} | {ya} → {p['test']} | `{p['top']}` {V[p['top']]['name']} | {p['n_cells']} | {f0(sc['raw'])} · {f0(sc['chance'])} · {f0(sc['adj'])} | "
+                 f"{sc['fired'] if f in ENTRY else sc['n']} · {sc['nt_fired'] if f in ENTRY else '—'} · {sh_} | {r5['n']} · {f0(r5['delta'])} | "
+                 f"{f0(r5['by_cls']['stop'])} · {f0(r5['by_cls']['small'])} · {f0(r5['by_cls']['win'])} | {'Δ ≤ 0, not both cut' if r5['neg'] else 'ok'}{' → no null' if skip_fam[f] else ''} |")
+    W.append("\n## Null delays (critic ruling FIX 28: slot-wise draw; gate |Δ p50| ≤ 10 % of the cell's p50) and the power line (critic R5)\n")
+    W.append("Delays after the signal, seconds, p10 / p50 / p90: the cell's acting rows vs the pooled rows of the 400 null draws (each slot of the cell draws a setup open at its own delay, so "
+             "the two agree except for slots that found no setup — short draws). Power line: the null's p95 − p50 in $ and in net stops against the reachable gain of the cell "
+             "(loss-cutting families: Σ of the losses of the touched base trades and their base stops; the others: Σ |$| of the touched base trades); spread > reachable → «проверка слепа».\n")
+    W.append("| job | delays cell | delays null | gate | read year | null p95 − p50 $ | reachable $ | null p95 − p50 net stops | reachable stops | power |\n|" + "---|" * 10)
+    for (f, y), x in R.items():
+        ya = x["rank"]
+        m = pk["meta"].get(f"{f}|{ya}", {})
+        fm = lambda v: "/".join(f"{z:.1f}" for z in v) if v else "—"  # noqa: E731
+        gate_ = "—" if f == "boost" or m.get("skipped") else {True: "PASS", False: "FAIL", None: "n/a"}[m.get("delay_gate")]
+        pw = x["read"]["pw"]
+        if pw is None:
+            W.append(f"| {f} · {ya} → {y} | — | — | {gate_} | {y} | — | {f0(x['read']['reach'][0])} | — | {x['read']['reach'][1]} | null not run |")
+        else:
+            W.append(f"| {f} · {ya} → {y} | {fm(m.get('delays_s'))} | {fm(m.get('delays_null_s'))} | {gate_} | {y} | {f0(pw['spread'])} | {f0(pw['reach'])} | {pw['spread_stops']:.0f} | "
+                     f"{pw['reach_stops']} | {'**проверка слепа** ($)' if pw['blind'] else 'ok ($)'}{' · **слепа (стопы)**' if pw['blind_stops'] else ''} |")
+    W.append("\n## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
              "unexplained · share |\n|---|---|---|---|---|---|---|")
     for (f, y), x in R.items():
@@ -548,10 +695,15 @@ def read(eng, outr):
     for f in FAM:
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
+        if skip_fam[f] and v != "мало сделок":
+            v = NULL_NOT_RUN  # critic R5: Δ ≤ 0 in a read year — «не работает» without a null
         if any(R[(f, y)]["read"].get("gap", {}).get("stop") for y in YY):
             v = "остановлено: acting ≠ affected > 10 %"
         raw = v
-        if f in ("skip", "boost"):
+        blind = raw == "не работает" and any(R[(f, y)]["read"]["pw"] and R[(f, y)]["read"]["pw"]["blind"] for y in YY)
+        if blind:  # critic R5 power line: the null's p95 − p50 exceeds the reachable gain — the check could not have seen a gain
+            v = f"проверка слепа (p95 − p50 нуля > достижимого выигрыша) [{raw}]"
+        elif f in ("skip", "boost"):
             v = f"не ясно: данные [{raw}]"
         elif f in ("exit", "cut") and raw == "не работает":
             v = f"не работает по деньгам; стопы — не проверено [{raw}]"
@@ -562,6 +714,8 @@ def read(eng, outr):
             W.append(vrow(f + (" · вход по сработке (combined line)" if f == "entry" else ""), v, y, R[(f, y)], R[(f, y)]["read"]))
     # amendment 12 T1(c): the whole-line read of the entry family, beside the combined line
     vw = A.verdict(R[("entry", "2025")]["read"]["whole"], R[("entry", "2026")]["read"]["whole"])
+    if skip_fam["entry"] and vw != "мало сделок":
+        vw = NULL_NOT_RUN
     if any(R[("entry", y)]["read"].get("gap", {}).get("stop") for y in YY):
         vw = "остановлено: acting ≠ affected > 10 %"
     VER["entry_whole"] = vw
@@ -616,7 +770,7 @@ def read(eng, outr):
     json.dump(dict(verdicts=VER, reads={f"{f}|{y}": dict(top=x["top"], rank=x["rank"], n=x["read"]["n"], delta=x["read"]["delta"], ci=x["read"]["ci"],
                                                          p50=x["read"]["p50"], p95=x["read"]["p95"], split=x["read"]["split"], months=x["read"]["months"],
                                                          pass_=A.year_pass(x["read"]), gap=x["read"].get("gap"),
-                                                         ent=x["read"].get("ent")) for (f, y), x in R.items()},
+                                                         ent=x["read"].get("ent"), pw=x["read"]["pw"], r5=x["read"]["r5"], reach=x["read"]["reach"]) for (f, y), x in R.items()},
                          whole={f"entry|{y}": dict(n=x["read"]["whole"]["n"], delta=x["read"]["whole"]["delta"], ci=x["read"]["whole"]["ci"],
                                                    p50=x["read"]["whole"]["p50"], p95=x["read"]["whole"]["p95"], split=x["read"]["whole"]["split"],
                                                    pass_=A.year_pass(x["read"]["whole"])) for (f, y), x in R.items() if f == "entry"}),

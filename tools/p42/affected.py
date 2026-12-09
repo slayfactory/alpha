@@ -220,6 +220,37 @@ def stratified_draw(rng, pool_by_stratum, count_by_stratum, eligible=None, tries
     return out, short
 
 
+def slot_draw(rng, pool_by_stratum, slots_by_stratum, eligible_at):
+    """SLOT-WISE null draw (TK-968 amendment 13, Fable U4 / critic ruling FIX 28; `stratified_draw` is unchanged and stays for the callers that need it).
+    Every effective row of the cell is one slot = (stratum, delay): slots_by_stratum = {stratum: [delay, ...]} (any hashable stratum key, as in `stratified_draw`;
+    the delay is whatever number the caller measures after the signal, ms). Per slot (slots in a random order, so no delay is favoured) one item is drawn from
+    pool_by_stratum[stratum] that is eligible AT THAT DELAY — `eligible_at(item, delay)` -> payload or None; the rejection is on the ITEM (a fresh random order of the
+    pool per slot, the first unused eligible item), the delay is never redrawn — so the delays of the draw are exactly the delays of the cell's slots, except for the slots
+    that found no item. Without replacement within the draw (an item serves one slot). Returns ({item: (delay, payload)}, short) with short = [(stratum, slots, got)] for
+    the strata where some slot found no eligible unused item (a short draw: pass its count to `year_read(..., short=)` as with `stratified_draw`)."""
+    out, short = {}, []
+    for s, delays in slots_by_stratum.items():
+        pool = pool_by_stratum.get(s, [])
+        used = set()
+        got = 0
+        for di in rng.permutation(len(delays)):
+            d = delays[di]
+            for i in (rng.permutation(len(pool)) if len(pool) else ()):
+                it = pool[i]
+                if it in used:
+                    continue
+                pay = eligible_at(it, d)
+                if pay is None:
+                    continue
+                used.add(it)
+                out[it] = (d, pay)
+                got += 1
+                break
+        if got < len(delays):
+            short.append((s, len(delays), got))
+    return out, short
+
+
 def line(trades, y, lo, hi):
     """full-line owner metrics of year y: перехай (longest days without a new high), max stops / minuses in a row, Sharpe (daily × √365), Σ, dd, daily."""
     tr = sorted((r["ext"], r["pnl"], r["cl"]) for r in trades.values() if r["y"] == y)
