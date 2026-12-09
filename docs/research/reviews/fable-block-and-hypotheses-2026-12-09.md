@@ -141,3 +141,73 @@ Diff with the live critic (`tk968-amend14-critic-2026-12-09.md` + its 3 notes on
 | drop «cancel lot 2» from 14b stage 2 (32 / 45 trades) | one cell family + its null |
 | «warm → warm» as a print, not a gate | 16 of 48 fits; minutes |
 | no new cell family on the stop-coming fire (it is the price) | every later P-3-like batch |
+
+## Part 2 — all P-42 hypotheses on both axes
+
+Method and limit, stated first: the rows come from the hypotheses plan (`docs/plan/p42-hypotheses-plan-2026-12-05.md`), the lever bank (В-259), the framing audit (TK-920 / TK-925), the coin-management review (TK-945 / TK-946) and the verdict lines of the task cards TK-849…TK-968. **Read from the cards, not re-measured**, except the rows marked «measured here» (Part 1 units). `docs/plan/HYPOTHESES.md` is the September bank of the wall strategy on Bybit (Г-01…Г-26, Г-149 / Г-150) — not P-42, not classified here. Not read: the long side (TK-617), TK-956 (running), cards before TK-617.
+
+Three facts that change how every row is read:
+
+1. **Data border (В-266).** History now starts 28.06.2025, so «2025» in every new check = Aug–Dec 2025 (5 months, 28 stops, the flat with the 11,9 % stop rate). A rule must cut ≈ 8 of 28 stops to be seen at all. Verdicts made on the full 2025 (TK-904…TK-964) keep their Jan–Jun evidence on cards only.
+2. **Forward is off.** The collector and the paper bot were stopped on 09.12. Four verdicts end in «forward decides» (e 0,25 shadow, book skip filters, coin character, overheated shadow): none of them can close now.
+3. **One reading rule for all (В-267)** exists in code (`tools/p42/affected.py`, master). Most rows below were read on Σ $ / dd / Sharpe; a re-read on the affected trades with a same-count month-stratified null costs minutes where the trade rows are on disk.
+
+### A. Closed directions («не работает» / «не ясно») — attacked for false−
+
+| # | hypothesis (plain words) | source | claimed | cell | the missing check that could flip it | cheapest re-check (rows on disk?) | revised | one next step |
+|---|---|---|---|---|---|---|---|---|
+| A1 | exit by time / no-touch timer / no-progress exit | TK-871, 882, 914 | не работает | true− | none: both years, both cost lines, 90 delays | on disk, **measured here** (`vxx101…190`) | true− | none |
+| A2 | tighter stop: flat 2,0 / 1,5 %, after a fire 100 / 150 bps | TK-857, 888, 968 | не работает | true− | none: every hit is a stop, stops n rises | on disk | true− | none |
+| A3 | breakeven stop after the move is confirmed | TK-873 | «label only, no effect» | **blind** | the tested key acts after take 1; 0 of 39 stop lots took first. Not tested: breakeven after a favourable move of X bps before take 1 | tick path of the 576 trades (no engine): stops that were ≥ X bps in profit first vs wins that came back to the entry after it | не проверено | one static path table, both years |
+| A4 | structure stops S1–S8, 30 stop protections, floating NATR stop, pre-touch stop for lot 1 | TK-854, 858, 893 | dead | **true− on 2026 only**, old data | 2025 is the stop year (11,9 % vs 6–8 %); a stop remedy was never read there | no 2025 rows | не ясно: старые данные | one engine batch: the 3 best structure stops + NATR stop on the current base, Aug–Dec 2025 + 2026, read by В-267 |
+| A5 | pause / stop list after a **stop** on the coin | TK-871, 917, 945 | не работает | true− | none: 3 bases, 2 years, counts (next trade a stop 0 of 64, 1 of 37) | on disk | true− | none |
+| A6 | pause 7 d after a **small loss** on the coin | TK-945, 946, 957 | не ясно (year flip) | «мало данных» | 2025: 10 of 62 stops cut with 8 % of trades; 2026 has almost no young coins — power 0,0–0,25 | on disk (`/data/tk917/out/rows-*.csv`) | не ясно: 2026 слепо | none now (needs a flow of young coins) |
+| A7 | short list of coins by their past result | TK-945 | не работает | true− for «past Σ»; other lists untested | coin character lists (fine tick, steady volatility) are «forward decides» (TK-944) | on disk | true− / не проверено | В-267 re-read of the 3 best TK-944 lists |
+| A8 | quiet-coin skip (+ consume the setup) | TK-866, 867, 874, 925 | fails 2025 (−341 $) | true− | — | on disk | true− | none |
+| A9 | $ turnover instead of trade count; activity burst before the entry; compression | TK-872, 874 | не работает | true− for burst and turnover (tape family of TK-968, both years); compression = blind | compression range was read on 2026 tertiles only | features on disk (`full2`) | true− / не проверено | none (compression is inside the 14 path features) |
+| A10 | cascade compactness (gap between the lows) | TK-863 | не ясно | blind | the engine clusters within 0,2 %; gaps of several % never formed | static on TK-863 features | не проверено | one static table, both years |
+| A11 | wall at the level, spoof, blinking, iceberg (one shape at a time) | TK-875, 927, 930, 935 | не отделяет | true− | — (real L2, all 50 stops looked at) | on disk | true− | none |
+| A12 | liquidations as a filter and as an exit | TK-931, 934 | не работает | true− | — (36 of 36 fail; the exit equals a price-only exit) | on disk | true− | none |
+| A13 | premium / funding skips (P1–P4) | TK-905 | dead | true− on 2026; 2025 not read for skips | 2025 line of the skips | TK-917 rows carry the P5 flag only | не ясно: один год | fold into the lever re-read (B-rows) |
+| A14 | nested big setup below | TK-908, 925 | blind on the owner's group | «мало сделок» (8 / 5) | — | on disk | мало сделок | none |
+| A15 | overheated skip only in a calm market | TK-909 | fails 2026 | true− | — | on disk | true− | none |
+| A16 | leverage coin: skip spot-heavy | TK-912 | не ясно (1–3 stops) | open | passes its rule in both years on both bases (+7…+70 $) and was closed on the stop count alone | TK-912 trade files | не ясно | В-267 re-read (small minuses and wins lines) |
+| A17 | level present on spot; spot leads; spot закол | TK-911, 932, 933 | flips / framing / не работает | true− for закол; SP3, SP4, SP8–SP11, SP13, SP15 never run | 8 tick-based spot rows have no outcome claim | spot ticks before 28.06.2025 deleted | не проверено (8 rows) | none before a mechanism is chosen |
+| A18 | entry ladder; eat-timed entry; add-on at the fire; lot 2 at the fire | TK-936, 950, 951, 953 | 0 of 48 / 0 of 96 / 0 of 48 | true− | — (causal nulls, both years) | on disk | true− | none |
+| A19 | small-loss cutters (8 rules) | TK-948, 963 | не работает | true− on what was tested | cancel lot 2 by time, **measured here**: at + 5…+ 60 s the small-minus $ falls 80–85 % (2025 39 · −119 → 21 · −18) but wins fall more (57 · +791 → 75 · +483) | on disk (`vx2c101…190`) | true− | none |
+| A20 | far take 10 NATR | TK-914, 918, 924, 925, 929 | не ясно | open | ≈ +1 000 $ a year on both bases and years, but new stops 301 and dd × 2–4 in 2026; never read on the owner counts (stops n, minuses in a row, перехай) | TK-914 rows | не ясно | В-267 re-read + the counts table from TK-914 rows |
+| A21 | ≈ 40 verdicts on the old universe h775 (01.07–13.11.2026), old engine: kill zones, BTC regime, toxic flow, volatility stop, take grid, confirmation entry, trail by limit, CatBoost | TK-643…TK-680, L-677 / 678 | dead | **old data, one period** | by В-264 «old data» is not a true−; the stop-side ones matter because 2025 is a stop-rate problem | none | не ясно: старые данные | pick the stop-side four (volatility stop, kill zones, BTC regime, toxic flow) into the A4 batch |
+
+### B. Candidates and base elements («работает» / «кандидат») — attacked for false+
+
+| # | hypothesis | source | claimed | cell | the missing check | cheapest re-check | revised | one next step |
+|---|---|---|---|---|---|---|---|---|
+| B1 | night skip 00–04 | TK-886, 920, 925 | in the base | true+ | holds on unseen 2025 (8 of 62 stops for 8,5 % of trades) and in both 2026 halves | on disk | true+ | none |
+| B2 | trade-count floor nc24 = 190 000 | TK-921 | in the base | true+ on money (+758 $ [+31; +1 442]), not on stops | removes thin wins, not stops — say so | on disk | true+ ($ only) | none |
+| B3 | **overheated-coin skip (in the base and in the bot)** | TK-878, 920, 921, 923, 926 | in the base | **false+ (2026 only)** | found on 2026 after ≈ 376 cells; 2025: no stop enrichment, −397,6 $; pooled −107,5 $ | on disk | false+ | owner decision: base with or without it (TK-923 kept it on «не ясно») |
+| B4 | entry zone e 0,25 | TK-928, 960, 961, 962 | кандидат (stops) | true+ for the stop cut (plateau 0,22–0,28, both years); $ = November | forward shadow stopped with the bot | on disk | true+ (stops n), $ не ясно | none while forward is off |
+| B5 | 3-day rise → ×1,5 (S1) | TK-881, 922, 945 | кандидат | open | never adds stops, but the 2025 excess over a random ×1,5 is P 0,20–0,47 | `/data/tk917/out/rows-*.csv` | не ясно (leverage in 2025) | lever re-read (below) |
+| B6 | stop on the coin in the last 90 d → ×1,5 (L9) | TK-945, 946 | кандидат | **best-supported lever** | excess over a random ×1,5 > 0 on both bases in both years (P 0,03–0,16); missing: month-stratified null, − 2 best trades, neighbours 60 / 120 d (the three checks that sank `boost5`) | same rows | кандидат | lever re-read (below) |
+| B7 | repeat coin → ×1,5 (R30); S1 ∪ R30 | TK-893, 922, 945 | dropped / не ясно | true− (R30 enriches 2025 stops) | — | on disk | true− | none |
+| B8 | open interest: skip on falling OI, ×1,5 on rising | TK-894, 903, 904, 945 | кандидат | **false+ (2026 only)** | 2025: no enrichment, ΔΣ −480 / −300 | on disk | false+ | none |
+| B9 | premium lever P5 (×1,5 crowded short, ×0,5 neutral) | TK-905, 945 | кандидат | false+ on $, open on costs | cuts stop $ and small-minus $ in both years, loses 2025 wins | on disk | не ясно | lever re-read |
+| B10 | lot 2 share 30 / 40 %, lot-2 stop 2 %, size score | TK-853, 893, 896, 904 | кандидат / label | false+ (flip in 2025) | — | on disk | false+ | none |
+| B11 | break of the previous-day low → ×1,5; skip on ETH −1 % in 60 min | TK-908, 920 | lead | false+ (3 + 1 and 4 stops) | — | — | false+ | none |
+| B12 | **book skip filter: bid wall right under the price + blinking bids + no sell burst** | TK-938, 940, 939 | holds both ways (skip 32 of 575: 8 stops, +188 / +120 $) | open, false+ risk | best of 15 226 combos; built on the ± 60 s book before the tick fix D9 (116 setups re-featured) and before the continuous windows; never recomputed on them | `full2` shape flags + `eng2` base are on disk | не ясно | recompute the frozen flag on `full2`, read by В-267 (no engine if skip = list removal, as TK-957 found) |
+| B13 | LightGBM meta-label skip | TK-943, 949 | +67 / +55 $ | false+ (needs future months; honest walk-forward −20 $) | — | on disk | false+ | none |
+| B14 | boost ×1,5 on low P(stop) of the park model | TK-968 | кандидат | false+ | **measured here** (Part 1 b) | on disk | false+ | none |
+| B15 | coin character: skip fine-tick coins; steady volatility → ×1,5 | TK-944 | forward decides | open | 84 measures × 2 actions; «none beats chance across the search» | on disk | не ясно | lever re-read for the ×1,5 one |
+
+### The lever re-read (one step that serves B5, B6, B9, B15, A13, A16)
+
+All the lever trade rows are on disk with the flags per trade (`/data/tk917/out/rows-{2025,2026}.csv`: K0 / K0N / K5N; flags S1 / R30 / OI / P5). A ×1,5 is a post-multiplication, so the null needs no engine. One script with `tools/p42/affected.py`: per lever and year — affected Δ, the month-stratified same-count null (p50 / p95), stops n · $ and small minuses n · $ on separate lines per month, Δ without the 2 best trades, the two neighbouring thresholds. Оценка: 10–20 min of one core. It replaces the mixed PS-1175 / PS-1196 / В-261 readings with one table and names at most one or two levers that survive.
+
+### Axis 2 (speed) across the project
+
+| what is slow or repeated | fix | gain |
+|---|---|---|
+| verdicts end in «forward decides» while forward is off (4 rows) | either restart the collector + paper bot or relabel the rows «не ясно: вперёд не идёт» | removes 4 open ends |
+| each task reads levers by its own rule (PS-1175, PS-1196, В-261, В-267) | the lever re-read above, once | minutes instead of a task per lever |
+| stop-side ideas were killed on 2026 only (A4, A21) and never met the stop year | one engine batch of ≤ 8 cells on the current base, both periods | one batch instead of re-opening ≈ 40 cards |
+| chance grids of TK-968 (`vxx`, `vx2c`, 180 cells) are read only as nulls | read them as the unconditional rules they are (done here) | 0 engine time for «exit / cancel by time» |
+| power is found after the run («blind», «мало сделок») | a power line in every prereg: stops in the affected set per year, the smallest effect the rule can see | no run for a blind check (H7, H9, H16, 14-stop labels) |
