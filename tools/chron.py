@@ -39,7 +39,7 @@ def verdict_norm(v):
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 16
 # why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -372,6 +372,76 @@ CREATE INDEX hyp_log_hyp ON hyp_log(hyp, id);
 CREATE TRIGGER hyp_nodelete BEFORE DELETE ON hyp BEGIN SELECT RAISE(ABORT, 'chron: a hypothesis is never deleted — status dropped / superseded'); END;
 CREATE TRIGGER hyp_log_noupdate BEFORE UPDATE ON hyp_log BEGIN SELECT RAISE(ABORT, 'chron: the hypothesis log is only appended'); END;
 CREATE TRIGGER hyp_log_nodelete BEFORE DELETE ON hyp_log BEGIN SELECT RAISE(ABORT, 'chron: the hypothesis log is only appended'); END;
+"""
+# v15 (TK-974, owner 09.12 «нужна оцифровка всех признаков по моим двум осям + вот этой комбинаторике с зависимостями и выводами»): the feature map —
+# every tested P-42 bank row (feature / lever / rule with stored trades) × the two axes (claim × truth → cell ИП / ЛП / ИО / ЛО, В-264) × the owner's four lines
+# per year (1 stops, 2 small losses, 3 $ on good trades from size, 4 winning trades; Δ variant − base from STORED trades, В-213). A load is a run (fmap_run);
+# rows and conclusions are only added — a new load is a new run, the site shows the latest.
+FMAP_CLAIMS = ("работает", "кандидат", "не ясно", "не работает")
+FMAP_CELLS = ("ИП", "ЛП", "ИО", "ЛО", "не проверено")
+FMAP_YEAR_COLS = ("months", "n0", "n1", "st_n", "st_usd", "sm_n", "sm_usd", "sz_usd", "w_n", "w_usd", "usd", "pct0", "pct", "lift", "weak", "dpp", "gap0", "gap1", "wr0", "wr1")
+FMAP_COLS15 = ("ord", "hyp", "main", "item", "kind", "claim", "cell", "cell_check", "source", "windows", "paid_gain", "paid_pay", "paid", "sep", "note") + tuple(
+    "y%s_%s" % (y, c) for y in ("25", "26") for c in FMAP_YEAR_COLS)
+# v16 (TK-974 load 2, Fable critic FIX): base, the source verdict, the cell scope (e.g. «stops line only»), line 3 kind (size / exit-entry), the null kind;
+# per year: affected trades, months + / −, Σ without the best month, the random null of the same affected count and the excess over it, price vs random;
+# per item × month: the four lines, base → variant $, WR (fmap_month).
+FMAP_ROW16 = (("base", "TEXT"), ("src_verdict", "TEXT"), ("cell_scope", "TEXT"), ("l3", "TEXT"), ("null_kind", "TEXT"), ("price_kind", "TEXT"))
+FMAP_YEAR16 = (("aff", "INTEGER"), ("mpos", "INTEGER"), ("mneg", "INTEGER"), ("xbest", "REAL"), ("best_mo", "TEXT"), ("null_usd", "REAL"), ("xs_usd", "REAL"),
+               ("price", "REAL"), ("price0", "REAL"))
+FMAP_COLS = FMAP_COLS15 + tuple(c for c, _ in FMAP_ROW16) + tuple("y%s_%s" % (y, c) for y in ("25", "26") for c, _ in FMAP_YEAR16)
+FMAP_MONTH_COLS = ("mo", "aff", "n0", "n1", "b_usd", "v_usd", "st_n", "st_usd", "sm_n", "sm_usd", "sz_usd", "w_n", "w_usd", "usd", "wr0", "wr1")
+FMAP_CONCL_KINDS = ("gain→payment", "pays nothing", "same both years", "reopen", "note")
+MIGRATE[15] = """
+CREATE TABLE fmap_run(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  note TEXT, src TEXT,                     -- what was loaded (task, script, stored rows)
+  author TEXT, created TEXT NOT NULL);
+CREATE TABLE fmap(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run INTEGER NOT NULL REFERENCES fmap_run(id),
+  ord INTEGER NOT NULL,
+  hyp TEXT NOT NULL,                       -- H-NNN of the bank
+  main INTEGER NOT NULL DEFAULT 1 CHECK (main IN (0,1)),   -- 1 = the decisive item of the row, 0 = a further pair (other base / variant)
+  item TEXT,                               -- the pair / booking in plain words (lever on which base); NULL = no stored trades
+  kind TEXT,                               -- engine pair | TK-972 rows (flag booking) | none
+  claim TEXT NOT NULL CHECK (claim IN ('работает','кандидат','не ясно','не работает')),
+  cell TEXT NOT NULL CHECK (cell IN ('ИП','ЛП','ИО','ЛО','не проверено')),
+  cell_check TEXT,                         -- the check that places the cell, or the missing check
+  source TEXT, windows TEXT,               -- stored rows read (paths / cells), windows used
+  paid_gain TEXT, paid_pay TEXT,           -- owner line numbers 1–4 that gain / pay (both years summed)
+  paid TEXT,                               -- «+$ … → −$ …» in words
+  sep TEXT,                                -- separates trades the same way in both years: одинаково | нетто одинаково | по-разному | один год
+  note TEXT,
+""" + ",\n".join("  y%s_%s %s" % (y, c, "INTEGER" if c in ("months", "n0", "n1", "st_n", "sm_n", "w_n", "lift", "weak", "gap0", "gap1") else "REAL")
+                 for y in ("25", "26") for c in FMAP_YEAR_COLS) + """);
+CREATE INDEX fmap_run_ord ON fmap(run, ord);
+CREATE INDEX fmap_hyp ON fmap(hyp);
+CREATE TABLE fmap_concl(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run INTEGER NOT NULL REFERENCES fmap_run(id),
+  kind TEXT NOT NULL CHECK (kind IN ('gain→payment','pays nothing','same both years','reopen','note')),
+  ord INTEGER NOT NULL, text TEXT NOT NULL, refs TEXT);
+CREATE INDEX fmap_concl_run ON fmap_concl(run, kind, ord);
+CREATE TRIGGER fmap_run_noupdate BEFORE UPDATE ON fmap_run BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added — a new load is a new run'); END;
+CREATE TRIGGER fmap_run_nodelete BEFORE DELETE ON fmap_run BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+CREATE TRIGGER fmap_noupdate BEFORE UPDATE ON fmap BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added — a new load is a new run'); END;
+CREATE TRIGGER fmap_nodelete BEFORE DELETE ON fmap BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+CREATE TRIGGER fmap_concl_noupdate BEFORE UPDATE ON fmap_concl BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+CREATE TRIGGER fmap_concl_nodelete BEFORE DELETE ON fmap_concl BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+"""
+MIGRATE[16] = "".join("ALTER TABLE fmap ADD COLUMN %s %s;\n" % x for x in FMAP_ROW16) + "".join(
+    "ALTER TABLE fmap ADD COLUMN y%s_%s %s;\n" % (y, c, t) for y in ("25", "26") for c, t in FMAP_YEAR16) + """
+CREATE TABLE fmap_month(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fmap INTEGER NOT NULL REFERENCES fmap(id),   -- the item (row of fmap)
+  mo TEXT NOT NULL,                            -- YYYY-MM
+  aff INTEGER, n0 INTEGER, n1 INTEGER,         -- affected trades; trades base → variant
+  b_usd REAL, v_usd REAL,                      -- month $ base → variant (÷ 75 = %/month unleveraged)
+  st_n INTEGER, st_usd REAL, sm_n INTEGER, sm_usd REAL, sz_usd REAL, w_n INTEGER, w_usd REAL, usd REAL,   -- the four lines Δ, net Δ
+  wr0 REAL, wr1 REAL);
+CREATE INDEX fmap_month_item ON fmap_month(fmap, mo);
+CREATE TRIGGER fmap_month_noupdate BEFORE UPDATE ON fmap_month BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+CREATE TRIGGER fmap_month_nodelete BEFORE DELETE ON fmap_month BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
 """
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
@@ -1968,7 +2038,7 @@ class Store:
         for t in ("entry_immutable", "entry_nodelete", "psec_locked", "psec_nodelete", "link_nodelete", "link_noupdate",
                   "psec_flag_noupdate", "psec_flag_nodelete", "metric_noupdate", "metric_nodelete", "psec_num_noupdate", "psec_num_nodelete",
                   "metric_gap_noupdate", "metric_gap_nodelete", "metric_fix_noupdate", "metric_fix_nodelete",
-                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", "hyp_nodelete", "hyp_log_noupdate", "hyp_log_nodelete", *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
+                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", "hyp_nodelete", "hyp_log_noupdate", "hyp_log_nodelete", *("%s_%s" % (t, w) for t in ("fmap_run", "fmap", "fmap_concl", "fmap_month") for w in ("noupdate", "nodelete")), *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
             if t not in trig:
                 issues.append("нет триггера %s" % t)
         for src, dst, rel in self.c.execute("SELECT src, dst, rel FROM link").fetchall():
@@ -2004,6 +2074,7 @@ class Store:
         for r in self.c.execute("SELECT id FROM entry WHERE corrects IS NOT NULL AND corrects NOT IN (SELECT id FROM entry)"):
             issues.append("L-%d исправляет несуществующую запись" % r[0])
         issues += self.hyp_issues()   # TK-970: the hypothesis bank
+        issues += self.fmap_issues()  # TK-974: the feature map
         for r in self.c.execute("SELECT path, max(ver) AS ver, sha256 FROM doc GROUP BY path"):
             got = sha(self.reconstruct(r["path"], r["ver"]))
             if got != self.c.execute("SELECT sha256 FROM doc WHERE ver=?", (r["ver"],)).fetchone()[0]:
@@ -2206,6 +2277,89 @@ class Store:
         for r in self.c.execute("SELECT id, status FROM hyp WHERE status NOT IN (%s)" % ",".join("?" * len(HYP_STATUSES)), HYP_STATUSES):
             out.append("hypothesis %s: unknown status %s" % (r[0], r[1]))
         return out
+
+    # ── the feature map (TK-974, schema v15)
+    def fmap_import(self, payload, author=None, dry_run=False):
+        """payload {note, src, rows: [{hyp, item, claim, cell, …, y25_…, y26_…}], concl: [{kind, text, refs}]} → a new run (one transaction). → {run, rows, concl}"""
+        rows, concl = payload.get("rows") or [], payload.get("concl") or []
+        if not rows:
+            raise ChronError("map import: no rows")
+        ts = now()
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            run = self.c.execute("INSERT INTO fmap_run(note, src, author, created) VALUES (?,?,?,?)", (payload.get("note"), payload.get("src"), author, ts)).lastrowid
+            for i, r in enumerate(rows, 1):
+                r = dict(r, ord=r.get("ord") or i)
+                bad = [k for k in r if k not in FMAP_COLS and k != "months"]
+                if bad:
+                    raise ChronError("map import: unknown fields %s" % ", ".join(sorted(bad)))
+                if r.get("claim") not in FMAP_CLAIMS:
+                    raise ChronError("map import: %s claim «%s» — only %s" % (r.get("hyp"), r.get("claim"), " · ".join(FMAP_CLAIMS)))
+                if r.get("cell") not in FMAP_CELLS:
+                    raise ChronError("map import: %s cell «%s» — only %s" % (r.get("hyp"), r.get("cell"), " · ".join(FMAP_CELLS)))
+                r["hyp"] = self.hyp_resolve(r.get("hyp"))
+                months = r.pop("months", None) or []
+                bad = [k for k in r if k not in FMAP_COLS]
+                if bad:
+                    raise ChronError("map import: unknown fields %s" % ", ".join(sorted(bad)))
+                cols = [k for k in FMAP_COLS if k in r]
+                fid = self.c.execute("INSERT INTO fmap(run, %s) VALUES (?, %s)" % (", ".join(cols), ", ".join("?" * len(cols))), [run] + [r[k] for k in cols]).lastrowid
+                for mrow in months:
+                    bad = [k for k in mrow if k not in FMAP_MONTH_COLS]
+                    if bad or not re.match(r"^\d{4}-\d{2}$", str(mrow.get("mo") or "")):
+                        raise ChronError("map import: %s month row: bad fields %s / month «%s»" % (r.get("hyp"), ", ".join(sorted(bad)), mrow.get("mo")))
+                    mc = [k for k in FMAP_MONTH_COLS if k in mrow]
+                    self.c.execute("INSERT INTO fmap_month(fmap, %s) VALUES (?, %s)" % (", ".join(mc), ", ".join("?" * len(mc))), [fid] + [mrow[k] for k in mc])
+            for i, x in enumerate(concl, 1):
+                if x.get("kind") not in FMAP_CONCL_KINDS:
+                    raise ChronError("map import: conclusion kind «%s» — only %s" % (x.get("kind"), " · ".join(FMAP_CONCL_KINDS)))
+                self.c.execute("INSERT INTO fmap_concl(run, kind, ord, text, refs) VALUES (?,?,?,?,?)", (run, x["kind"], x.get("ord") or i, x["text"], x.get("refs")))
+            self.c.execute("ROLLBACK" if dry_run else "COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return {"run": None if dry_run else run, "rows": len(rows), "concl": len(concl)}
+
+    def fmap_runs(self):
+        return [dict(r) for r in self.c.execute("SELECT r.*, (SELECT count(*) FROM fmap WHERE run = r.id) AS n FROM fmap_run r ORDER BY id DESC")]
+
+    def fmap_list(self, f=None):
+        """Rows of a run (default — the latest) by filters: claim, cell, hyp (H-NNN or an alias), main (1 = decisive items only), q (substring of item / hyp title / paid / note)."""
+        f = f or {}
+        run = f.get("run") or (self.c.execute("SELECT max(id) FROM fmap_run").fetchone()[0])
+        if not run:
+            return {"run": None, "rows": [], "concl": []}
+        where, args = ["m.run = ?"], [int(run)]
+        for k in ("claim", "cell"):
+            if f.get(k):
+                where.append("m.%s = ?" % k)
+                args.append(f[k])
+        if f.get("hyp"):
+            where.append("m.hyp = ?")
+            args.append(self.hyp_resolve(f["hyp"]))
+        if f.get("main"):
+            where.append("m.main = 1")
+        rows = [dict(r) for r in self.c.execute("SELECT m.*, h.title AS title, h.status AS status FROM fmap m LEFT JOIN hyp h ON h.id = m.hyp WHERE %s ORDER BY m.ord" % " AND ".join(where), args)]
+        q = fold(f.get("q") or "")
+        if q:
+            rows = [r for r in rows if q in fold(" ".join(str(r.get(k) or "") for k in ("hyp", "title", "item", "paid", "note", "cell_check", "source")))]
+        concl = [dict(r) for r in self.c.execute("SELECT kind, ord, text, refs FROM fmap_concl WHERE run = ? ORDER BY kind, ord", (int(run),))]
+        meta = dict(self.c.execute("SELECT * FROM fmap_run WHERE id = ?", (int(run),)).fetchone())
+        return {"run": int(run), "meta": meta, "rows": rows, "concl": concl}
+
+    def fmap_months(self, ids):
+        """month rows of fmap items → {fmap id: [rows by month]}"""
+        out = {}
+        ids = [int(x) for x in ids]
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            for r in self.c.execute("SELECT * FROM fmap_month WHERE fmap IN (%s) ORDER BY fmap, mo" % ",".join("?" * len(part)), part):
+                out.setdefault(r["fmap"], []).append(dict(r))
+        return out
+
+    def fmap_issues(self):
+        """check: map rows point to bank rows."""
+        return ["feature map run %s: %s is not in the bank" % (r[0], r[1]) for r in self.c.execute("SELECT run, hyp FROM fmap WHERE hyp NOT IN (SELECT id FROM hyp)")]
 
 
 Chron = Store  # name for srv scripts: chron.Chron(chron.connect(chron.SRV_DB)).cells_put(...)
@@ -2864,7 +3018,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve"}
+          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "fmap_months"}
 
 
 def rpc_main():
@@ -2872,7 +3026,7 @@ def rpc_main():
     os.environ.setdefault("CHRON_DB", SRV_DB)
     try:
         if req["op"] not in RO_OPS | {"add_entry", "add_psec", "edit_psec", "lock_psec", "flag_psec", "num_psec", "add_metrics", "add_gaps", "add_metric_fixes", "cells_put", "sync_kb", "import_docs",
-                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set", "tr_put", "hyp_add", "hyp_import", "hyp_set", "hyp_set_many"}:
+                                      "new_protocol", "relink", "optimize", "sections_fill", "sections_set", "tr_put", "hyp_add", "hyp_import", "hyp_set", "hyp_set_many", "fmap_import"}:
             raise ChronError("операция %s недоступна" % req["op"])
         res = {"ok": call(req["op"], *req["args"], **req["kw"])}
     except (ChronError, sqlite3.Error) as e:
@@ -3492,7 +3646,7 @@ def cmd_fields(a):
     return 0
 
 
-BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr", "hyp", "hyp_alias", "hyp_log")
+BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr", "hyp", "hyp_alias", "hyp_log", "fmap_run", "fmap", "fmap_concl", "fmap_month")
 
 
 def slim_copy(db, dst):
@@ -3852,6 +4006,54 @@ def cmd_hyp(a):
     raise ChronError("hyp: unknown command %s" % c)
 
 
+def fmap_line(r):
+    def yr(y):
+        if r.get("y%s_months" % y) is None:
+            return "—"
+        g = lambda k: r.get("y%s_%s" % (y, k)) or 0
+        return "1 %+d·%+.0f 2 %+d·%+.0f 3 %+.0f 4 %+d·%+.0f = %+.2f %%/mo" % (g("st_n"), g("st_usd"), g("sm_n"), g("sm_usd"), g("sz_usd"), g("w_n"), g("w_usd"), g("pct"))
+    return "%-6s %-11s %-12s %s" % (r["hyp"], r["claim"], r["cell"], r.get("item") or "— no stored trades") + "".join(
+        "\n         %s: %s" % kv for kv in (("2025", yr("25")), ("2026", yr("26")), ("paid", "%s · both years: %s" % (r.get("paid") or "—", r.get("sep") or "—"))))
+
+
+def cmd_map(a):
+    c = a.map_cmd
+    if c == "import":
+        payload = json.loads(Path(a.file).read_text(encoding="utf-8"))
+        res = call("fmap_import", payload, author=author(), dry_run=bool(a.dry_run))
+        print("map import%s: run %s, rows %d, conclusions %d" % (" (dry run)" if a.dry_run else "", res["run"], res["rows"], res["concl"]))
+        return 0
+    if c == "runs":
+        for r in call("fmap_runs"):
+            print("run %d  %s  %s  rows %d  %s" % (r["id"], r["created"][:16], r["author"] or "—", r["n"], r["note"] or ""))
+        return 0
+    if c in ("list", "show"):
+        f = {"run": a.run, "claim": getattr(a, "claim", None), "cell": getattr(a, "cell", None), "q": getattr(a, "q", None), "main": getattr(a, "main", False)}
+        if c == "show":
+            f["hyp"] = a.id
+        res = call("fmap_list", f)
+        if a.json:
+            print(json.dumps(res, ensure_ascii=False, indent=1))
+            return 0
+        if not res["run"]:
+            print("map: empty")
+            return 0
+        for r in res["rows"]:
+            print(fmap_line(r))
+            if c == "show":
+                for k, v in (("check", r.get("cell_check")), ("source", r.get("source")), ("note", r.get("note"))):
+                    print("         %s: %s" % (k, v or "—"))
+        cnt = {}
+        for r in res["rows"]:
+            cnt[r["cell"]] = cnt.get(r["cell"], 0) + 1
+        print("— run %d: %d rows; %s" % (res["run"], len(res["rows"]), " · ".join("%s %d" % (k, cnt[k]) for k in FMAP_CELLS if k in cnt)))
+        if c == "list" and a.concl:
+            for x in res["concl"]:
+                print("[%s] %s" % (x["kind"], x["text"]))
+        return 0
+    raise ChronError("map: unknown command %s" % c)
+
+
 def cmd_serve(a):
     sys.modules.setdefault("chron", sys.modules[__name__])  # chron_site imports chron: do not load the file a second time when it is run as a script
     import chron_site
@@ -4092,6 +4294,25 @@ def main(argv=None):
     x.add_argument("--dry-run", action="store_true")
     ps.add_parser("stats", help="rows by status")
     s.set_defaults(fn=cmd_hyp)
+    s = sp.add_parser("map", help="the feature map (TK-974): import | list | show | runs")
+    ps = s.add_subparsers(dest="map_cmd", required=True)
+    x = ps.add_parser("import", help="JSON {note, src, rows: [...], concl: [...]} → a new run (rows are only added)")
+    x.add_argument("file")
+    x.add_argument("--dry-run", action="store_true")
+    x = ps.add_parser("list", help="rows of the latest run (or --run N) by filters")
+    x.add_argument("q", nargs="?", default="", help="substring of the item / title / payment / note")
+    x.add_argument("--claim", help=" · ".join(FMAP_CLAIMS))
+    x.add_argument("--cell", help=" · ".join(FMAP_CELLS))
+    x.add_argument("--main", action="store_true", help="decisive items only")
+    x.add_argument("--concl", action="store_true", help="print the conclusions too")
+    x.add_argument("--run", type=int)
+    x.add_argument("--json", action="store_true")
+    x = ps.add_parser("show", help="all items of one bank row (H-NNN or an alias)")
+    x.add_argument("id")
+    x.add_argument("--run", type=int)
+    x.add_argument("--json", action="store_true")
+    ps.add_parser("runs", help="loads of the map")
+    s.set_defaults(fn=cmd_map)
     s = sp.add_parser("serve", help="сайт: статика kb + /chron/ (srv, порт 8091)")
     s.add_argument("--port", type=int, default=8091)
     s.add_argument("--host", default="0.0.0.0")
