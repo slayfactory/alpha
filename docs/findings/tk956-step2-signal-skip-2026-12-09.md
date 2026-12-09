@@ -4,7 +4,9 @@ Source (srv): **2b main** `/data/tk956/xs2b/read2b.md` + `read.json`, `/data/tk9
 
 ## Verdict (step 2b = main look, PS-1312)
 
-**«не работает»**: the step-1 eat score at the signal does not give a skip that beats the random null in both years. All 4 wf lines are **«degenerate (flat θ)»** in 2025 (θ from earlier months flags 36 / 47 / 9 / 18 % of the scored candidates vs q 20 / 30 / 20 / 30 %); their rank fallbacks (q by rank inside the month, θ not causal) are **«не работает»** on all 4. 2026 alone: skipping the HIGH-score quantile beats the null (rank high q20: Δ +26 $, null p50 / p95 −144 / −9 → excess +171), but 2025 goes the other way (Δ −133 $, excess −148).
+**«не работает»**: the step-1 eat score at the signal does not give a skip that beats the random null in both years. All 4 wf lines are **«degenerate (flat θ)»** in 2025 (θ from earlier months flags 36 / 47 / 9 / 18 % of the scored candidates vs q 20 / 30 / 20 / 30 %); their rank fallbacks (q by rank inside the month, θ not causal) are **«не работает»** on all 4. 2026 alone: the HIGH-score skip is **Δ ≈ 0 $** (+26 rank / +10 wf) against a NEGATIVE null (p50 −144 / −175): the skipped setups are break-even, there is no $ gain over K5N, and the Sharpe rise comes from fewer trades. The excess over the null is consistent in 2026 (+77 … +185 over rank / wf / clean / hour-weighted / Jun–Nov; some lines «null pulled», which biases toward false−) → **a 2026-only lead for option (b) below, not a candidate**. 2025 goes the other way (rank high q20 Δ −133 $, excess −148).
+
+**2025 wf lines are void (cold start):** their degeneracy sits in 2025-10, the first acting month, whose θ comes from the 56 Sep candidates only (low q20 flags 78 / 149, high q20 6 / 149). The 2025 reading is the rank lines.
 
 | line (2b, full set) | year | affected n | Δ $ | null p50 / p95 | CI 95 % | stops removed n · $ | small removed n · $ | wins removed n · $ | verdict |
 |---|---|---|---|---|---|---|---|---|---|
@@ -42,7 +44,7 @@ Key metrics of the full lines (K5N base vs the lines; 2025 = Sep–Dec, 2026 = J
 
 - T1 gate: 569 coin-days = 554 ok + 7 nobook + 8 source missing; candidates 1 095: no store 23, no frame 142 (2025 78 / 2026 64), no wall at L (P = 0) 5 (1 / 4), errors 0, **scored 925** (364 / 561) — vs 289 in 2a.
 - **Outside the step-1 frame domain (dist_bps > 30 or dist_ticks < −3): 270 / 364 = 74 % (2025), 433 / 561 = 77 % (2026).** Signal frame dist_bps p10 / p50 / p90: 21 / 34 / 63 (2025), 23 / 35 / 70 (2026). The step-1 model was trained and validated on 17–30 bps (dist_ticks ≥ −3); three quarters of the 2b scores are extrapolation.
-- Dirty episode at the signal: 150 / 364 = 41 % (2025), 144 / 561 = 26 % (2026); dirty among outside-domain 102 / 109.
+- Dirty episodes among the scored signal frames: 150 / 364 = 41 % (2025), 144 / 561 = 26 % (2026) (flag = the episode's dirty state at its end, so an upper bound for «dirty at the signal»). **Step 1 trained on clean episodes only** (the default path emits no frame once an episode is dirty, `walls.py` line 470) → a dirty frame is out of domain too. Of the dirty frames, 102 (2025) / 109 (2026) are also outside the distance domain; so **outside the step-1 domain by distance or dirt: 270 + 48 = 318 / 364 = 87 % (2025), 433 + 35 = 468 / 561 = 83 % (2026)**; in-domain (≤ 30 bps, dist_ticks ≥ −3, clean): 46 / 93.
 - Score at the signal vs step-1 frames 17–30 bps (sigcond): s_wf p50 0,0002 / 0,0003 vs 0,0000 / 0,0001, p90 0,0023 / 0,0030 vs 0,0005 / 0,0031.
 - Wall at L: P_norm ≥ 3 share 80 % / 73 % — forced episodes at L are mostly, not always, K ≥ 3 walls.
 - PS-1312 sample (critic review 23 ask, nfdiag on the 45 former «no frame» checked before the run): 38 / 45 get a 2b frame (mostly 30–70 bps from L, 1 of 38 ≤ 30 bps), 7 none (whole-day unverified book); categories: first frame after the signal 24 (4 dirty), last frame > 60 s old 12 (5 dirty), no frame at all 9 (3 dirty).
@@ -53,13 +55,13 @@ Key metrics of the full lines (K5N base vs the lines; 2025 = Sep–Dec, 2026 = J
 
 ## 4-cell check (В-264)
 
-Cell: **true−** for «skip by the 2-s eat score at the signal», **with a domain caveat** (false− attack):
+Cell: **true−** for «skip by the 2-s eat score at the signal» (critic review 24 PASS), **with a domain caveat** (false− attack):
 - Opposite direction tested: both tails (low / high), q 20 / 30; the 2026 high-tail gain flips sign in 2025.
-- Untested variant: the score inside its own domain. 74–77 % of the signal frames lie 30–70 bps from L, where the eat model was never trained; the in-domain quarter (222 signals: 94 / 128) was not read separately (not pre-registered). So the result is «the step-1 score, applied at the signal, does not sort our setups», not «wall-eating information does not help the setup».
+- Untested variant: the score inside its own domain. 74–77 % of the signal frames lie 30–70 bps from L, where the eat model was never trained; the in-domain part (139 signals: 46 / 93, distance and clean) was not read separately (not pre-registered). So the result is «the step-1 score, applied at the signal, does not sort our setups», not «wall-eating information does not help the setup».
 - Σ $ only? No: affected Δ vs null per year, stops / small / wins split, key metrics above.
 - Old data? Same K5N batch as the base (c5n), engine TK-954, the whole read window (Sep 2025 … Nov 2026).
 
 ## Not computed / what next (for the coordinator)
 
-- Development options (owner rule «если находишь что то - не рубишь гипотезу а развиваешь» — step 1 is true+, step 2 is the transfer that fails): (a) the in-domain quarter as a pre-registered subset read (small n: 94 / 128 scored signals); (b) a model trained on the signal domain itself — frames 30–70 bps from a wall with a «eaten before price reaches the wall» label (new step-1-like fit on the existing frame store); (c) the score after the entry, when price is ≤ 30 bps (= TK-968 PS-1282 / PS-1283 family, already running there).
-- Read_s1 bootstrap speed-up (TK956_BOOT_THREADS): bit-equal on synthetic (5 rngs, values and rng state); the on-pool old-vs-new check (rng 956 / 1284 / 1278 / 1297) is pending.
+- Development (owner rule «если находишь что то - не рубишь гипотезу а развиваешь» — step 1 is true+, step 2 is the transfer that fails), critic review 24 order: **(b) first** — a signal-domain model: frames 30–70 bps from L, label «L eaten / broken before price reaches it»; new protocol + critic before any fit; the 2026 high-tail lead above is its motivation. (c) the score after the entry, when price is ≤ 30 bps = TK-968 PS-1282 / PS-1283 family (running there). (a) the in-domain subset (46 / 93 signals) — underpowered and post-hoc after the full read: dropped (if ever read, labelled «post-hoc, after the full read»).
+- Read_s1 bootstrap speed-up (TK956_BOOT_THREADS): bit-equal on synthetic (5 rngs, values and rng state); the on-pool old-vs-new check (rng 956 / 1284 / 1278 / 1297; unit `tk956-bootchk`) is running and stays a condition before any read_s1 rerun uses the threaded path.
