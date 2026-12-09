@@ -20,27 +20,43 @@ PASS the mask restricts the read
 PASS shuffled labels: not a pass — 0,561 [0,469; 0,654] · 171 (49) / 0,510 [0,402; 0,615] · 171 (35)
 PASS a CI wholly BELOW 0,5 (a reversed model) is never a pass
 PASS beats: the paired CI lower bound above 0 in both years
+--- test_power_and_format
+PASS 14c 4a: the smallest AUC the rule can see at 25 positives of 255 = 0,5 + 1,96 · sqrt(256 / (12 · 25 · 230)) (hand) — 0.6194
+PASS power: 100 positives of 400 can see below 0,60, 10 of 40 cannot — 0.565 / 0.709
+PASS 14c: a format subset on the same side with the same Δ sign decides nothing
+PASS 14c: exact 2026 (n 60, 20 positives) on the other side of 0,5 than the pooled -> a reason — ['exact 2026: AUC 0,450 is on the other side of 0,5 than the pooled 0,700 (n 60, positives 20)']
+PASS 14c: warm 2026 with the opposite paired Δ sign -> a reason per comparison — ['warm 2026: paired Δ path − val −0,050 has the sign opposite to the pooled 0,050 (n 60, positives 20)', 'warm 2026: paired Δ path − price −0,050 has the sign opposite to the pooled 0,050 (n 60, positives 2
+PASS 14c: a subset below n 30 / 15 positives decides nothing and says «мало для проверки формата» — ['exact: мало для проверки формата (n 20, positives 8)']
+PASS 14c: 14 positives (< 15) is also too small
 --- test_decide
-PASS 14b: stop with < 15 positives reads «проверка слепа» (never a pass, never «не отделяет»); loss passes and beats both comparisons — - стопы: проверка слепа (positives per test year 2025 / 2026: all windows 10 / 8 · warm → warm 10 / 8; < 15): neit
-PASS 14b: passes but the paired CI does not stay above 0 -> «passes, no better than the values at + 3 min» and «… the price at + 3 min»
-PASS 14b: beats the values but not the price -> only the price line fails
-PASS no pass, the stop label blind -> verdict none, only «минусы» could see (the line names minuses, not stops)
-PASS no pass, nothing blind -> both labels named
-PASS passes on all windows only -> «не ясно: данные», no clear cell
+PASS 14c: stop with < 15 positives reads «проверка слепа» (never a pass); loss and rem pass and beat both comparisons in both years — Power (14c 4a):
+PASS 14c: the power lines are in the rule text, per label, with the smallest visible AUC
+PASS 14c: passes but the paired CI is not above 0 in both years -> «passes, no better than …» for both comparisons
+PASS 14c: beats the values, not the price in ONE year -> the price line fails (both years are required)
+PASS 14c: a passing cell whose big 2026 format subset is on the other side -> «не ясно: формат»; not an add
+PASS 14c: a small format subset: no «не ясно: формат», the note «мало для проверки формата»
+PASS no pass with power (100 of 400): «не отделяет» for both labels — - минусы: no pass — **не отделяет**
+PASS 14c: a stop «no pass» below power (20 of 300: smallest visible AUC > 0,60) reads «проверка слепа», not «не отделяет»; only minuses could see — - стопы: no pass — **проверка слепа** (the smallest visible AUC is above 0,600 in a test year)
 PASS both labels blind -> nothing seen
-PASS 14 positives in ONE test year is blind (< 15), 15 is not
+--- test_search_and_monthly
+PASS 14c 4d: the search table finds the planted path feature and names it; the shuffled null finds fewer — | stop | 1 | 0.2 | 1 | 0.199 | f2 · mean (0.747 / 0.745) |
+PASS 14c 4d: with shuffled labels the found count is at the null level (share of shuffles ≥ found is not small) — ['0', '0.2', '1', '1.000']
+PASS 14c 4c: the month-blocked read scores every trade out of fold and finds the planted column — 0,882 [0,836; 0,923] · 300 (97)
+PASS 14c 4c: a feature that is the month's own base rate (a leak if the month were in training) does not reach AUC 1 — 0,588 [0,519; 0,659] · 300 (97)
 --- test_mode
 q1 path done
 PASS planted: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
-PASS planted: both sections, the pooled-share table, the trials lines, both formats, the comparison rows
-PASS planted: 14b survivors table: closed before + 3 min listed by class and year (3 small minuses per year closed, stops / wins open)
+PASS planted: both sections, the pooled-share table, the trials lines, gate + beside formats, the comparison rows
+PASS planted: 14c prints — format split, month-blocked read, search table, the power lines, the training-year-median note (both sections)
+PASS planted: 14b survivors table with the reach column, the base rates (stop / loss / rem) and the rem label
 PASS planted: stop label with 10 positives is «проверка слепа» in both sections
-PASS planted before: the loss label separates and the rule says «проходит, но не лучше признаков у сигнала» (the planted column is also in the Q1c features) —  (written before the run, amendments 14 / 14a)  - стопы: проверка слепа (positives pe
-PASS planted after: the loss label separates, no better than the values and the price at + 3 min, no stage 2 —  (written before the run, amendment 14b)  - стопы: проверка слепа (positives per test year 2025 / 2026: all windows 10 / 10 · warm → warm 10 / 10; < 15): neither a pa
+PASS planted before: the loss label separates (gate = all windows), «проходит, но не лучше признаков у сигнала» (the planted column is in the Q1c features), no format doubt —  (written before the run, amendments 14 / 14a / 14c)  Power (14c 4a): - стопы: pos
+PASS planted after: the loss and rem labels separate, no better than the values and the price at + 3 min, no stage 2 —  (written before the run, amendments 14b / 14c)  Power (14c 4a): - стопы: positives 10 of 37 (2025) / 10 of 37 (2026); base rate 27.0 % / 27.0 %; the smallest AUC the rule ca
 q1 path done
 PASS shuffled: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
-PASS shuffled: both sections, the pooled-share table, the trials lines, both formats, the comparison rows
-PASS shuffled: 14b survivors table: closed before + 3 min listed by class and year (3 small minuses per year closed, stops / wins open)
+PASS shuffled: both sections, the pooled-share table, the trials lines, gate + beside formats, the comparison rows
+PASS shuffled: 14c prints — format split, month-blocked read, search table, the power lines, the training-year-median note (both sections)
+PASS shuffled: 14b survivors table with the reach column, the base rates (stop / loss / rem) and the rem label
 PASS shuffled: stop label with 10 positives is «проверка слепа» in both sections
-PASS shuffled: «путь за 3 минуты не отделяет минусы» before and «… после входа не отделяет минусы» after, the stop label named blind, never «не отделяет стопы» — s nor a negative reading - set N · loss: all windows no ·
+PASS shuffled: 25 of 40 trades cannot see an AUC below 0,60 -> «проверка слепа» for both labels (the power rule), never «не отделяет» — s» reads «проверка слепа»  - стопы: проверка слепа (10 / 10 positives per test year, < 15): neither a
 ALL PASS
