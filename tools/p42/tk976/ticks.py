@@ -1,4 +1,6 @@
-"""TK-976: tick store v2 reader (vendored from tools/p42/tk973/tk973.py @ 0a6f965cf, branch bb/tk-973-0-3-btc-v1, unchanged logic)."""
+"""TK-976: tick store v2 reader (vendored from tools/p42/tk973/tk973.py @ 0a6f965cf, branch bb/tk-973-0-3-btc-v1, unchanged logic).
+Handoff 10.12: optional quantity (block Q after block A, `src/breakout/store.rs` `parse_head` / `decode_qty`): `Ticks(sym, qty=True)`
+→ span() also returns qty (float64, base units = varint · qty_step / 10^qty_dec)."""
 import datetime as dt
 import os
 import struct
@@ -58,11 +60,33 @@ def _decode(raw, n, day_base):
     return t, p, sd, g, i == m
 
 
+@numba.njit(cache=True)
+def _decode_q(raw, n, step):
+    """block Q: one LEB128 varint per trade, value · step (units 10^-qty_dec); ok = every byte consumed."""
+    q = np.empty(n, np.int64)
+    m = raw.shape[0]
+    i = 0
+    for k in range(n):
+        z = np.int64(0)
+        s = 0
+        while True:
+            if i >= m or s > 63:
+                return q, False
+            c = raw[i]
+            i += 1
+            z |= np.int64(c & 0x7F) << np.int64(s)
+            if c < 0x80:
+                break
+            s += 7
+        q[k] = z * step
+    return q, i == m
+
+
 class Ticks:
     """Day cache of (t ms, p e8, tick = GCD of the day's price steps) from the tick store (format v2, src/breakout/store.rs)."""
 
-    def __init__(self, sym, keep=3):
-        self.sym, self.keep, self.c = sym, keep, {}
+    def __init__(self, sym, keep=3, qty=False):
+        self.sym, self.keep, self.c, self.qty = sym, keep, {}, qty
         self.bad = 0
 
     def day(self, a):
@@ -85,32 +109,48 @@ class Ticks:
                     self.bad += 1
                     return None
                 ver, _, _, _, n = struct.unpack_from("<IQqII", head, 4)
-                raw_a, comp_a, flags = struct.unpack_from("<III", head, 64)
+                raw_a, comp_a, flags, qdec = struct.unpack_from("<IIII", head, 64)
+                qstep, raw_q, comp_q = struct.unpack_from("<QII", head, 80)
                 if ver != 2 or flags & F_PX_INEXACT:
                     self.bad += 1
                     return None
                 body = f.read(comp_a)
+                qb = f.read(comp_q) if self.qty else b""
             raw = np.frombuffer(pa.decompress(body, decompressed_size=raw_a, codec="zstd"), dtype=np.uint8)
             t, p, sd, g, ok = _decode(raw, n, a * DAY_MS)
             if not ok or g <= 0:
                 self.bad += 1
                 return None
-            return t, p, sd, int(g)
+            if not self.qty:
+                return t, p, sd, int(g)
+            if comp_q == 0 or len(qb) != comp_q:
+                self.bad += 1
+                return None
+            rq = np.frombuffer(pa.decompress(qb, decompressed_size=raw_q, codec="zstd"), dtype=np.uint8)
+            q, okq = _decode_q(rq, n, np.int64(qstep))
+            if not okq:
+                self.bad += 1
+                return None
+            return t, p, sd, int(g), q.astype(np.float64) / 10.0 ** qdec
         except FileNotFoundError:
             return None
 
     def span(self, t0, t1):
-        """Prints with t0 ≤ t < t1 → (t, p, aggressor side, tick) or None if a needed day is missing."""
+        """Prints with t0 ≤ t < t1 → (t, p, aggressor side, tick[, qty]) or None if a needed day is missing."""
         a0, a1 = t0 // DAY_MS, (t1 - 1) // DAY_MS
-        ts, ps, ss, g = [], [], [], 0
+        ts, ps, ss, qs, g = [], [], [], [], 0
         for a in range(a0, a1 + 1):
             v = self.day(a)
             if v is None:
                 return None
-            t, p, sd, gg = v
+            t, p, sd, gg = v[:4]
             g = max(g, gg)
             i, j = np.searchsorted(t, t0, "left"), np.searchsorted(t, t1, "left")
             ts.append(t[i:j])
             ps.append(p[i:j])
             ss.append(sd[i:j])
+            if self.qty:
+                qs.append(v[4][i:j])
+        if self.qty:
+            return np.concatenate(ts), np.concatenate(ps), np.concatenate(ss), g, np.concatenate(qs)
         return np.concatenate(ts), np.concatenate(ps), np.concatenate(ss), g

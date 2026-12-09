@@ -88,3 +88,66 @@ def test_lat_stop_latency():
     assert abs(o[1, 2] - (970 / 1000 - 1) * 1e4) < 1e-9
     assert abs(o[1, 3] - (980 / 1000 - 1) * 1e4) < 1e-9        # worst print within [A+100, A+350]
     assert x[3] == 200 and abs(o[3, 0] - (980 / 1000 - 1) * 1e4) < 1e-9   # stop 200 bps triggers at 980
+
+
+def test_decode_qty():
+    import ticks as TK
+    vals = [1, 127, 128, 300, 16384, 5]
+    raw = bytearray()
+    for v in vals:
+        while v >= 0x80:
+            raw.append((v & 0x7F) | 0x80)
+            v >>= 7
+        raw.append(v)
+    q, ok = TK._decode_q(np.frombuffer(bytes(raw), np.uint8), len(vals), np.int64(3))
+    assert ok and list(q) == [3 * x for x in [1, 127, 128, 300, 16384, 5]]
+    _, ok = TK._decode_q(np.frombuffer(bytes(raw[:-1]), np.uint8), len(vals), np.int64(3))
+    assert not ok
+
+
+def _fill_run(prints, sizes=(0.0, 1_500.0)):
+    t = np.array([x[0] for x in prints], np.int64)
+    p = np.array([x[1] * 10**8 for x in prints], np.int64)
+    sd = np.array([x[2] for x in prints], np.int8)
+    q = np.array([x[3] for x in prints], float)
+    sz = np.array(sizes)
+    o = np.full((len(sz), len(S.FILL_STOPS), len(S.FILL_LAT), S.NF), np.nan)
+    e = np.full((len(sz), 3), np.nan)
+    S._fill(t, p, sd, q, np.int64(A), np.int64(1), sz, S.FILL_STOPS, S.FILL_LAT, o, e)
+    return o, e
+
+
+def test_fill_sizes_latency():
+    # long receiver; entry 1 500 $: buyer-taker prints from A − 2 s: 1 000 $ at 100, 1 000 $ at 102 (500 $ taken) → VWAP 1500 / (10 + 500/102)
+    pr = [(A - 2_500, 100, 1, 50), (A - 2_000, 100, 1, 10), (A - 1_000, 102, 1, 1_000 / 102), (A - 500, 101, 1, 100),
+          (A + 300, 98, -1, 1),                  # −1,5 % — stop 100 triggers here (stop 50 too, 150 not: −1,6 % vs VWAP 100,67?)
+          (A + 302, 97, -1, 10),                 # 970 $ seller-taker at + 2 ms
+          (A + 305, 96, -1, 10),                 # + 5 ms: 960 $
+          (A + 600, 95, -1, 20),
+          (A + 61_000, 99, -1, 100)]
+    o, e = _fill_run(pr)
+    pe = 1500 / (10 + 500 / 102)
+    assert e[1, 2] == 1 and abs(e[1, 0] / 1e8 - pe) < 1e-9 and e[1, 1] == 1_000
+    assert e[0, 2] == 1 and e[0, 0] == 100e8                     # size 0 = the first print
+    s100 = 1
+    # latency 0: from the trigger print (98, 1 $... 98 $), then 97 ×10, then 96: 98 + 970 + 432 $ of 960
+    got = [(98, 98.0), (97, 970.0), (96, 1_500 - 98 - 970)]
+    vw = 1500 / sum(x / px for px, x in got)
+    assert abs(o[1, s100, 0, 0] - (vw / pe - 1) * 1e4) < 1e-6
+    assert o[1, s100, 0, 1] == 1.0 and o[1, s100, 0, 2] == 300 and o[1, s100, 0, 5] == 1
+    # latency 4 ms: from A + 304 → 96 ×10 (960 $), then 95 (540 $)
+    vw4 = 1500 / (960 / 96 + 540 / 95)
+    assert abs(o[1, s100, 1, 0] - (vw4 / pe - 1) * 1e4) < 1e-6
+    assert o[1, s100, 1, 4] == 600 - 304 and o[1, s100, 1, 3] == 0.0
+    # size 0 latency 4 → first seller-taker ≥ A + 304 = 96
+    assert abs(o[0, s100, 1, 0] - (96 / 100 - 1) * 1e4) < 1e-6
+    # stop 150 vs VWAP ≈ 100,67: 98 is −2,65 % → triggers too; stop 50 likewise at the same print
+    assert o[1, 2, 1, 2] == 300 and o[1, 0, 1, 2] == 300
+
+
+def test_fill_entry_incomplete_and_preT_exit():
+    pr = [(A - 2_000, 100, 1, 5), (A - 1_500, 98.9, -1, 1), (A - 1_400, 98.8, -1, 100), (A + 100, 98, -1, 100), (A + 61_000, 99, -1, 100)]
+    o, e = _fill_run(pr, sizes=(0.0, 1_500.0))
+    assert e[1, 2] == 0 and np.isnan(o[1]).all()                 # only 500 $ of buyer-taker prints before T
+    # size 0: entry 100; stop 100 triggers at 98,9 (A − 1 500) → exit before T → held 0, trigger < 0
+    assert o[0, 1, 0, 2] == -1_500 and o[0, 1, 0, 1] == 0.0
