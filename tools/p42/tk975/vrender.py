@@ -95,14 +95,15 @@ def v2(r):
             c = p["cell"]
             nb = ", ".join(f(x, 2) for x in p["neighbours_read_net"])
             print(st_row(f"{key} {pr} o{c['o']} S{c['S'] or '–'} τ{c['tau']} (pick {f(p['pick_net'], 2)}; nb F0 {nb})", p["read"]))
-    print("\nPositive cells at F0 (of 30) per era, and the whole-period stats of the fixed cell o +20 / no stop / τ 1 800:\n")
+    fk = next(k for k in next(iter(r["lines"].values())) if k.startswith("fixed_"))
+    print(f"\nPositive cells at F0 (of {len(r['cells'])}) per era, and the whole-period stats of the fixed cell {fk}:\n")
     print("| line · universe | n A | + A | n B | + B |\n|---|---|---|---|---|")
     for key, o in r["lines"].items():
         print(f"| {key} | {o['n_A']} | {o['pos_A']} | {o['n_B']} | {o['pos_B']} |")
-    print("\n| fixed o20 / – / 1 800 | n | gross | F0 | F1 | F2 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | runs L / S | Sharpe | months + |")
+    print(f"\n| {fk} | n | gross | F0 | F1 | F2 | F3 | win | R:R | stops n · $ | small losses n · $ | max days to high | runs L / S | Sharpe | months + |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for key, o in r["lines"].items():
-        print(st_row(key, o["fixed_o20_S-_t1800"]))
+        print(st_row(key, o[fk]))
     print("\nGross bps by cell, whole period (o / S / τ):\n")
     keys = list(r["lines"])
     cells = list(r["lines"][keys[0]]["gross_by_cell_all"])

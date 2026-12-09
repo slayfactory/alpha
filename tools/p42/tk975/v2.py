@@ -35,6 +35,7 @@ RAND_CAP = 80
 FEES = {"F0": (5.0, 2.0), "F1": (4.5, 1.8), "F2": (2.88, 1.08), "F3": (1.7, 0.0)}
 ERA_B = T.aday(dt.date(2026, 7, 1)) * T.DAY_MS
 USD = 500.0
+FIXED = (20, 0, 1800)          # whole-period reference cell (o, S, τ)
 
 
 def cmd_events(sym, rankpit, evdir, out):
@@ -180,7 +181,8 @@ def cmd_report(src, out):
                         nb.append(float(net(R, ii, jj).mean()) if len(ii) else None)
                 o["picks"][f"{pe}->{re_}"] = dict(cell=dict(o=oo, S=s_, tau=tau), pick_net=o["grid"][pe][j], read=rd, neighbours_read_net=nb,
                                                   whole=full_stats(R, trades_of(R, li, uni, j), j))
-            o["fixed_o20_S-_t1800"] = full_stats(R, trades_of(R, li, uni, T.CELLS.index((20, 0, 1800))), T.CELLS.index((20, 0, 1800)))
+            jf = T.CELLS.index(FIXED)
+            o[f"fixed_o{FIXED[0]}_S{FIXED[1] or '-'}_t{FIXED[2]}"] = full_stats(R, trades_of(R, li, uni, jf), jf)
             o["gross_by_cell_all"] = {f"o{c[0]} S{c[1] or '-'} t{c[2]}": float(R["g"][trades_of(R, li, uni, j), j].mean()) if len(trades_of(R, li, uni, j)) else None
                                       for j, c in enumerate(T.CELLS)}
             del o["grid"]
