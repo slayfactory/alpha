@@ -85,8 +85,13 @@ def stores_of(w):
     return [OLD_TICKS]
 
 
+CAND = os.environ.get("TK956_CAND")  # amendment 4: every K0z candidate (the c0z p=1000 run of run_cand.sh), short, warm-up days kept
+
+
 def cell_dirs(w):
     """(cell, side, dir): c0z short (TK-957), c0z long (the TK-956 mirror batch, if run), c5n short."""
+    if CAND:
+        return [("cand", "short", f"{CAND}/{w}/c0z")]
     return [("c0z", "short", f"/data/tk957/run/{w}/c0z"), ("c0z", "long", f"/data/tk956/long/run/{w}/c0z"),
             ("c5n", "short", f"/data/tk904/run/hist/{w}/c5n" if YEAR[w] == "2025" else f"/data/tk903/gate/hist/{w}/c5n")]
 
@@ -185,7 +190,7 @@ def load_trades(w, t0, lo, hi):
         for r in csv.DictReader(open(p)):
             ent = base + int(r["entry_ms"])
             day = K.day_of(ent)
-            if not (lo <= day <= hi):
+            if not (lo <= day <= hi) and cell != "cand":
                 continue
             pnl = float(r["net"]) * 5
             out.append(dict(year=YEAR[w], w=w, cell=cell, side=side, sym=r["sym"], sig_ms=int(r["sig_ms"]), sig_abs=base + int(r["sig_ms"]), ent=ent, ext=base + int(r["exit_ms"]), day=day,
