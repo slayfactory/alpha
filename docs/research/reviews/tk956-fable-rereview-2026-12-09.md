@@ -94,6 +94,7 @@ Every K0z candidate of the read months (unique `sym` + signal ms; chain = window
 
 - The levers reject whole chains: of the chains with ≥ 2 candidates only 6 of 322 (2025) and 9 of 537 (2026) are mixed. The fu chain kill has ≤ 17 candidates to act on (0,6 % of the 2 684 direct rejections), and K5N traded 2 of them anyway.
 - Offline, «the first non-rejected candidate of every base-traded chain» reproduces K5N: 217 keys vs 215 K5N trades (215 common) in 2025, 335 vs 326 (325 common) in 2026 → the `lev` validation of PS-1278 should pass (expected mismatch 0,9 % / 3,4 %, limit 5 %).
+- Confirmed by the executor's own v2 build (srv `/data/tk956/n5/counts.json`, 10:11 UTC): candidates 3 776, direct rejections 2 681, fa-rejected 284, `lev_dead_after_fa` 15, model flags outside the owned candidates 3 / 4.
 - Consequence: L = the direct rejections; the «later candidates after the first fa-rejection» term and the c5f run are harmless but not needed. D3's remaining point stands: the null must permute chain patterns.
 
 ### 2. The v1 nlev count (review 7's fix as built) was inflated — void, replaced by v2
