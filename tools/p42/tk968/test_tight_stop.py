@@ -90,3 +90,26 @@ def test_screening_checks_fail_loudly(tmp_path):
         ts.check_pre_d9(str(d), str(qd), F, T, dict(q1, keys=[("A", 1), ("C", 2)]), str(mark))
     # a pickle without keys is checked on the trade list only
     ts.check_pre_d9(str(d), str(qd), F, T, dict(T=[0, 1]), str(mark))
+
+
+def test_delta_is_printed_per_base_class_on_separate_lines():
+    t = ts.new_tally()
+    # a base stop (gross −40 $): the fire frame +120 bps → already beyond X 100; X 150: inside at the fire, a later frame (+160) reaches it
+    ts.add_trade(t, "stop", px_bps(120, 160, 100), PX, -40.0)
+    # a small loss (gross −5 $): inside both stops, never returns to the entry price
+    ts.add_trade(t, "small", px_bps(30, 60, 20), PX, -5.0)
+    # a base win (gross +30 $): fire +50, later +110 → a later hit at X 100 (−100 bps = −15 $), and the price returns to ≤ the entry price
+    ts.add_trade(t, "win", px_bps(50, 110, -10), PX, 30.0)
+    assert t["fired"] == 3
+    assert t["beyond"][100]["stop"] == [1, pytest.approx(-0.012 * 1500 + 40.0)] and t["later"][150]["stop"] == [1, pytest.approx(-0.015 * 1500 + 40.0)]
+    assert t["later"][100]["win"] == [1, pytest.approx(-0.01 * 1500 - 30.0)] and t["later"][100]["small"] == [0, 0.0]
+    assert t["ret"]["win"] == [1, -30.0] and t["ret"]["stop"] == [0, 0.0] and t["ret"]["small"] == [0, 0.0]
+    rows = ts.tally_rows("301 W N q2", "2025", t)
+    assert len(rows) == 2 * 4 + 4  # per X: stops, small, wins and the total; return: the same four lines
+    by = {(r.split("|")[4].strip(), r.split("|")[5].strip()): [c.strip() for c in r.split("|")[6:9]] for r in rows}
+    assert by[("X 100", "stops saved $")] == ["0 · +0", "1 · +22", "1 · +22"]  # beyond at the fire: −18 $ at the fire price − (−40 $) base = +22 $
+    assert by[("X 100", "wins cut $")] == ["1 · -45", "0 · +0", "1 · -45"] and by[("X 100", "small-minus $")] == ["0 · +0", "0 · +0", "0 · +0"]
+    assert by[("X 100", "**total**")] == ["1 · -45", "1 · +22", "2 · -23"]
+    assert by[("X 150", "stops saved $")] == ["1 · +18", "0 · +0", "1 · +18"]  # later hit: −22.5 $ − (−40 $) = +17.5 $
+    assert by[("return", "wins cut $")][2] == "1 · -30" and by[("return", "**total**")][2] == "1 · -30" and by[("return", "stops saved $")][2] == "0 · +0"
+    assert all(r.count("|") == 9 for r in rows)  # the 8 columns of the header

@@ -8,6 +8,7 @@ price, no slot knock-ons, fees not re-priced):
         adverse bps (> X), Δ = −(fire bps) − (the base gross P&L); counted and printed SEPARATELY;
       - a LATER hit: the fire frame is inside the stop and a later frame (frames come every 250 ms; before the exit) reaches entry + X → the exit is at −X bps (labelled «без проскальзывания»: no
         slippage over the 250 ms frame step), Δ = −X bps − (the base gross P&L) (the stop saves the rest of the loss on a base stop, costs the gain on a base win);
+  · the Δ $ is printed per BASE class on SEPARATE lines for every cell · year · rule (X 100, X 150, return): stops saved $ / small-minus $ / wins cut $, each with n, and the total beside;
   · the exit at the entry price when the price RETURNS after the fire (the frame price ≤ the entry price before the exit): n returned per class and the estimated Δ $ = −(base gross P&L) of them.
 It goes to the engine (with its own amendment) only if the table is positive in both years.
 
@@ -17,7 +18,6 @@ It goes to the engine (with its own amendment) only if the table is positive in 
 for the 116 k > 1 setups) and must be OLDER than the mark (`/data/tk968/full2/.done-merge`); the fires of `<q dir>/q1-fires.pkl` must come from the same pass (the trade list of the frames equals
 `q1["T"]`, and the (symbol, signal) keys equal when the pickle carries them); anything else stops with an error. The output header reads «pre-D9, post-hoc, не движок».
 """
-import collections
 import csv
 import os
 import pickle
@@ -82,6 +82,47 @@ def cls(b):
     return "stop" if b["kind"] == "stop" else ("win" if b["net"] > 0 else "small")
 
 
+CLASSES = ("stop", "small", "win")
+CLASS_LINE = {"stop": "stops saved $", "small": "small-minus $", "win": "wins cut $"}  # Δ $ of the hit base stops (positive = the loss is cut) / base non-stop losses / base wins (negative = a gain is cut)
+
+
+def new_tally():
+    """per rule (later hit / already beyond at the fire, per X; return) and base class: [n, Δ $]."""
+    z = lambda: {c: [0, 0.0] for c in CLASSES}  # noqa: E731
+    return dict(later={x: z() for x in XS}, beyond={x: z() for x in XS}, ret=z(), fired=0)
+
+
+def add_trade(t, k, p, px, gross):
+    """one fired base trade of base class k: its frame prices p (fire frame first), entry price px, base gross $ → the tally. A hit goes to 'later' or 'beyond' (hit_class), a return to 'ret'."""
+    t["fired"] += 1
+    for x in XS:
+        kind, loss = hit_class(p, px, x)
+        if kind in ("later", "beyond"):
+            t[kind][x][k][0] += 1
+            t[kind][x][k][1] += delta_usd(loss, gross)
+    if 1e4 * (float(p.min()) / px - 1) <= 0:
+        t["ret"][k][0] += 1
+        t["ret"][k][1] += -gross
+
+
+def tally_rows(cell, yy, t):
+    """the table lines of one cell and year: per rule (X 100, X 150, return) the Δ $ per BASE class on SEPARATE lines (stops saved $ / small-minus $ / wins cut $, each with n) and the total line.
+    Columns: later hit n · Δ $ | already beyond at the fire n · Δ $ | all hits n · Δ $ (return: the all column only)."""
+    out = []
+    fm = lambda v: f"{v[0]} · {v[1]:+.0f}"  # noqa: E731
+    for x in XS:
+        for c in CLASSES + ("all",):
+            if c == "all":
+                lt, bd = [sum(t["later"][x][k][0] for k in CLASSES), sum(t["later"][x][k][1] for k in CLASSES)], [sum(t["beyond"][x][k][0] for k in CLASSES), sum(t["beyond"][x][k][1] for k in CLASSES)]
+            else:
+                lt, bd = t["later"][x][c], t["beyond"][x][c]
+            out.append(f"| {cell} | {yy} | {t['fired']} | X {x} | {'**total**' if c == 'all' else CLASS_LINE[c]} | {fm(lt)} | {fm(bd)} | {fm([lt[0] + bd[0], lt[1] + bd[1]])} |")
+    for c in CLASSES + ("all",):
+        v = [sum(t["ret"][k][0] for k in CLASSES), sum(t["ret"][k][1] for k in CLASSES)] if c == "all" else t["ret"][c]
+        out.append(f"| {cell} | {yy} | {t['fired']} | return | {'**total**' if c == 'all' else CLASS_LINE[c]} | — | — | {fm(v)} |")
+    return out
+
+
 def main(d, qd, outd, pre_d9_mark=None):
     if pre_d9_mark and not os.path.exists(f"{d}/frames.npz"):  # before Frames() could rebuild anything from f/
         raise SystemExit(f"R3: {d}/frames.npz is missing — the frames would be rebuilt from {d}/f, overwritten for the 116 D9 setups; refusing")
@@ -97,25 +138,21 @@ def main(d, qd, outd, pre_d9_mark=None):
     Lp = np.array([float(r["L"]) for r in S])
     price = Lp[F.s] * (1 + F.X[:, ix["bbL_N"]].astype(float) * Nn[F.s] / 1e4) * (1 + F.X[:, ix["spread_bps"]].astype(float) / 2e4)
     lab = "pre-D9, post-hoc, не движок" if pre_d9_mark else "post-hoc, не движок"
-    W = [f"# TK-968 P-3 — the tighter stop after a stop-coming fire (**{lab}**; amendment 11c, Fable T2; fire-price fix of the critic on PS-1297)\n",
+    W = [f"# TK-968 P-3 — the tighter stop after a stop-coming fire (**{lab}**; amendment 11c, Fable T2; fire-price fix of the critic on PS-1297; Δ $ per base class on separate lines)\n",
          "Fired base trades of the 12 stop-be fire cells, lot-1 entry price, no slot knock-ons, fees not re-priced. Frames come every 250 ms. Per X: **later hit** = the fire frame is inside entry + X "
          "bps and a later frame (before the exit) reaches it → exit at −X («без проскальзывания»); **already beyond at the fire** = the fire frame's price is already ≥ entry + X → the exit is at the "
-         "FIRE frame price (loss = the fire's adverse bps), counted separately. Δ $ per $1 500 position, estimated: a hit trade's loss − the base gross P&L (positive when the base loss is cut, "
-         "negative when a base win is cut). Return = the frame price ≤ the entry price after the fire, the exit at the entry (≈ 0 gross) − the base gross P&L.\n",
-         "| cell | year | fired | " + " | ".join(f"X {x}: later hit stop / small / win · Δ $ | X {x}: already beyond at the fire stop / small / win (n) · Δ $" for x in XS)
-         + " | return: stop / small / win · Δ $ |\n|---|---|---|" + "---|" * (2 * len(XS) + 1)]
-    tot, totb, totl, nbey = {}, {}, {}, {}
+         "FIRE frame price (loss = the fire's adverse bps), counted separately. Δ $ per $1 500 position, estimated: a hit trade's loss − the base gross P&L. Each cell · year · rule has one line per BASE "
+         "class: **stops saved $** (the base stops that were hit; positive = the loss is cut), **small-minus $** (base non-stop trades ≤ 0 $), **wins cut $** (base wins that were hit; negative = a gain "
+         "is cut), each with n, and the total beside. Return = the frame price ≤ the entry price after the fire, the exit at the entry (≈ 0 gross) − the base gross P&L, same lines.\n",
+         "| cell | year | fired | rule | base class line | later hit: n · Δ $ | already beyond at the fire: n · Δ $ | all hits: n · Δ $ |\n|---|---|---|---|---|---|---|---|"]
+    tot, totb, totl, nbey, cls_tot = {}, {}, {}, {}, {}
     for ri, rng in enumerate(("W", "WW")):
         for si, st in enumerate(SETS2):
             for qi, q in enumerate(QS):
                 c = 301 + ri * 6 + si * 3 + qi
                 for yy in ("2025", "2026"):
                     f = q1["stopfires"][("stop", rng, st, q, yy)]
-                    later = {x: collections.Counter() for x in XS}
-                    beyond = {x: collections.Counter() for x in XS}
-                    dl = {x: 0.0 for x in XS}
-                    db = {x: 0.0 for x in XS}
-                    ret, dr, n = collections.Counter(), 0.0, 0
+                    t = new_tally()
                     for a, tau in f.items():
                         j = T[a]
                         b = Bm.get((S[j]["sym"], S[j]["t"]))
@@ -127,32 +164,25 @@ def main(d, qd, outd, pre_d9_mark=None):
                         p = p[np.isfinite(p)]
                         if not len(p):
                             continue
-                        n += 1
-                        k = cls(b)
-                        lo = 1e4 * (p.min() / b["px"] - 1)
-                        for x in XS:
-                            kind, loss = hit_class(p, b["px"], x)
-                            if kind == "later":
-                                later[x][k] += 1
-                                dl[x] += delta_usd(loss, b["gross"])
-                            elif kind == "beyond":
-                                beyond[x][k] += 1
-                                db[x] += delta_usd(loss, b["gross"])
-                        if lo <= 0:
-                            ret[k] += 1
-                            dr += -b["gross"]
-                    cells = " | ".join(f"{later[x]['stop']} / {later[x]['small']} / {later[x]['win']} · {dl[x]:+.0f} | "
-                                       f"{beyond[x]['stop']} / {beyond[x]['small']} / {beyond[x]['win']} ({sum(beyond[x].values())}) · {db[x]:+.0f}" for x in XS)
-                    W.append(f"| {c} {rng} {st} q{q} | {yy} | {n} | {cells} | {ret['stop']} / {ret['small']} / {ret['win']} · {dr:+.0f} |")
+                        add_trade(t, cls(b), p, b["px"], b["gross"])
+                    W += tally_rows(f"{c} {rng} {st} q{q}", yy, t)
                     for x in XS:
-                        tot[(x, yy)] = tot.get((x, yy), 0.0) + dl[x] + db[x]
-                        totl[(x, yy)] = totl.get((x, yy), 0.0) + dl[x]
-                        totb[(x, yy)] = totb.get((x, yy), 0.0) + db[x]
-                        nbey[(x, yy)] = nbey.get((x, yy), 0) + sum(beyond[x].values())
+                        dl = sum(t["later"][x][k][1] for k in CLASSES)
+                        db = sum(t["beyond"][x][k][1] for k in CLASSES)
+                        tot[(x, yy)] = tot.get((x, yy), 0.0) + dl + db
+                        totl[(x, yy)] = totl.get((x, yy), 0.0) + dl
+                        totb[(x, yy)] = totb.get((x, yy), 0.0) + db
+                        nbey[(x, yy)] = nbey.get((x, yy), 0) + sum(t["beyond"][x][k][0] for k in CLASSES)
+                        for k in CLASSES:
+                            v = cls_tot.setdefault((x, yy, k), [0, 0.0])
+                            v[0] += t["later"][x][k][0] + t["beyond"][x][k][0]
+                            v[1] += t["later"][x][k][1] + t["beyond"][x][k][1]
     W.append("\nΣ of the estimated Δ $ over the 12 cells (a cell counts once per year; the cells overlap, so this is a sign check, not a money line) — total = later hits + already beyond at the fire: "
              + " · ".join(f"X {x} {yy} {tot[(x, yy)]:+.0f} (later {totl[(x, yy)]:+.0f} · beyond at the fire {totb[(x, yy)]:+.0f}, n {nbey[(x, yy)]})" for x in XS for yy in ("2025", "2026")) + "\n")
+    W.append("Σ per base class over the 12 cells (n · Δ $, later hits + already beyond at the fire): " + " · ".join(
+        f"X {x} {yy}: " + " / ".join(f"{CLASS_LINE[k]} {cls_tot[(x, yy, k)][0]} · {cls_tot[(x, yy, k)][1]:+.0f}" for k in CLASSES) for x in XS for yy in ("2025", "2026")) + "\n")
     open(outd, "w").write("\n".join(W) + "\n")
-    print("\n".join(W[:3] + W[-2:]))
+    print("\n".join(W[:3] + W[-3:]))
 
 
 if __name__ == "__main__":
