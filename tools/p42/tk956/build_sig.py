@@ -11,8 +11,11 @@ stratum = (entry month of the chain's first candidate, chain length[, the chain'
 critic review 13]); per draw the line's per-chain flag patterns are permuted among the
 stratum's chains; 400 draws, rng 1288; cells n<line>_<d>, xk = 71000 + 1000·i + d (i = line index 0 … 7).
 Base / gate cell c5n first (run_x.sh: byte-equal to /data/tk951).
+Amendment (Fable 3rd pass T2 / critic review 17): with <model dir> the wf θ(m) is the quantile of MODEL m's scores on the earlier months'
+candidate frames (<sigscores dir>/sigX.npz) — one score scale per month, not pooled scores of other monthly models; the rule θ is unchanged.
+Rule lines xk731 … 742 (and their nulls) are dropped when the tie share of s_rule at the signal (the most frequent value / scored) > 90 %.
 
-  python3 build_sig.py <sig/cands.csv> <sigscores.csv> <out dir> [draws=400]   → <out>/cells.txt, xe.csv, counts.json, flags.csv
+  python3 build_sig.py <sig/cands.csv> <sigscores.csv> <out dir> [draws=400] [model dir]   → <out>/cells.txt, xe.csv, counts.json, flags.csv
 """
 import collections
 import csv
@@ -41,18 +44,49 @@ def fnum(x):
     return v
 
 
-def main(cands, scores, out, draws=400):
+RULE_TIE_MAX = 0.90
+
+
+def model_prior_scores(mdir, sigx, mo, months):
+    """per month m: model m's scores on the frames of the candidates with entry month < m (None: < MIN_PRIOR frames or no model)."""
+    import lightgbm as lgb
+    from model import FAMILY, FEATS
+    fit = json.load(open(f"{mdir}/fit.json"))
+    cols = [i for i, c in enumerate(FEATS) if FAMILY[c] in fit["selection"]["keep"]]
+    z = np.load(sigx)
+    X = z["X"]
+    km = np.array([mo.get((str(s), int(g)), "") for s, g in zip(z["sym"], z["sig"])])
+    assert (km != "").all(), "sigX rows outside the candidate set"
+    out = {}
+    for m in months:
+        prior = np.flatnonzero(km < m)
+        f = f"{mdir}/model-w2-{m}.txt"
+        out[m] = None if len(prior) < MIN_PRIOR or not os.path.exists(f) else lgb.Booster(model_file=f).predict(X[prior][:, cols])
+    return out
+
+
+def main(cands, scores, out, draws=400, mdir=None):
     C = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(cands))}
     S = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(scores))}
     assert set(S) <= set(C), "scores outside the candidate set"
     mo = {k: r["month"] for k, r in C.items()}
     months = sorted(set(mo.values()))
     flags, theta = {}, {}
+    mps = model_prior_scores(mdir, os.path.join(os.path.dirname(os.path.abspath(scores)), "sigX.npz"), mo, months) if mdir else None
+    sr = [fnum(S[k]["s_rule"]) for k in S if not math.isnan(fnum(S[k]["s_rule"]))]
+    rule_tie = collections.Counter(sr).most_common(1)[0][1] / len(sr) if sr else 1.0
+    dropped = [nm for nm, col, _, _ in LINES if col == "s_rule"] if rule_tie > RULE_TIE_MAX else []
     for nm, col, tail, q in LINES:
         sc = {k: fnum(S[k][col]) if k in S else math.nan for k in C}
         th = {}
         for m in months:
-            prior = np.array([v for k, v in sc.items() if mo[k] < m and not math.isnan(v)])
+            if nm in dropped:
+                th[m] = None
+                continue
+            if col == "s_wf" and mps is not None:  # amendment: model m's own score scale
+                prior = mps[m] if mps[m] is not None else np.zeros(0)
+            else:
+                prior = np.array([v for k, v in sc.items() if mo[k] < m and not math.isnan(v)])
             th[m] = None if len(prior) < MIN_PRIOR else float(np.quantile(prior, q if tail == "low" else 1 - q))
         theta[nm] = th
         flags[nm] = {k for k, v in sc.items() if th[mo[k]] is not None and not math.isnan(v) and (v <= th[mo[k]] if tail == "low" else v >= th[mo[k]])}
@@ -75,9 +109,13 @@ def main(cands, scores, out, draws=400):
     def add(xk, ks):
         rows.extend((xk, k[0], k[1], k[1]) for k in sorted(ks, key=lambda k: (k[1], k[0])))
     for nm, _, _, _ in LINES:
+        if nm in dropped:
+            continue
         cells.append((nm, f"{C5N} xk={nm[2:]}"))
         add(int(nm[2:]), flags[nm])
     for i, (nm, _, _, _) in enumerate(LINES):
+        if nm in dropped:
+            continue
         pat = {c: tuple(k in flags[nm] for k in ks) for c, ks in chains.items()}
         for d in range(draws):
             xk = 71000 + 1000 * i + d
@@ -114,7 +152,8 @@ def main(cands, scores, out, draws=400):
             null_unscored += 1
     info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), status_month={m: dict(v) for m, v in sorted(stm.items())},
                 unscored_share=unscored_share, strata_by_scored_mask=by_mask, null_flags_on_unscored=null_unscored,
-                chains=len(chains), strata=len(strat), theta=theta,
+                chains=len(chains), strata=len(strat), theta=theta, theta_scale="model m on earlier frames" if mps is not None else "pooled",
+                rule_tie_share=rule_tie, dropped_lines=dropped,
                 flags={nm: per_month(f) for nm, f in flags.items()}, flags_n={nm: len(f) for nm, f in flags.items()})
     json.dump(info, open(f"{out}/counts.json", "w"), indent=1)
     print({k: v for k, v in info.items() if k != "theta"})
@@ -122,4 +161,4 @@ def main(cands, scores, out, draws=400):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4], *(int(a) for a in sys.argv[4:5]))
+    main(*sys.argv[1:4], *(int(a) for a in sys.argv[4:5]), *sys.argv[5:6])

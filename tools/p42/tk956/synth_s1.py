@@ -104,7 +104,7 @@ def main(wd):
     y = z["lab"][:, 0]
     idx = np.concatenate([np.flatnonzero((z["day"] >= M.dnum(mo + "-01")) & (z["day"] < M.dnum((np.datetime64(mo, "M") + 1).astype("datetime64[D]").astype(str)))
                                          & (y >= 0)) for mo in M.TEST_MONTHS])  # read_s1 order: month by month, pool order inside
-    t0 = z["day"][idx].astype(np.int64) * 86_400_000 + z["ep"][idx] * 2_400_000
+    t0 = z["tau"][idx]  # frame-level clean (τ = t0 + 1 s in the synthetic pool)
     gapday = (z["day"][idx] < M.dnum("2026-01-01")) & ((z["day"][idx] + z["sym"][idx]) % 2 == 0)
     exp = ~(gapday & (t0 - z["day"][idx].astype(np.int64) * 86_400_000 >= 6 * 3_600_000 + WARM))
     assert len(R["clean"]) == len(idx) and (R["clean"] == exp).all(), "clean mask != direct recomputation"

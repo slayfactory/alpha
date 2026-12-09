@@ -37,7 +37,13 @@ else
 fi
 systemd-run --unit tk956-s2 -p MemoryMax=20G -p CPUQuota=300% -p Nice=15 bash $C/s2chain.sh
 mkdir -p $R/s1
+# order (Fable 3rd pass / critic review 17): the read first without the tk950 refit, the refit after, then the read again with s950
+say "waiting for the critic PASS flag $R/s1/GO1 (amendment: frame-level clean)"
+until [ -e $R/s1/GO1 ]; do sleep 60; done
+(cd $C && $P read_s1.py read $R/model $R/s1/eps_t0.npz $R/store/meta.jsonl $R/s1/read.json) > $R/s1/read.md 2>> $LOG || { say "FAIL read_s1"; exit 1; }
+say "step-1 read written: $R/s1/read.md"
 (cd $C && $P read_s1.py refit950 $R/model $R/s1/s950 2) >> $R/s1/refit950.log 2>&1 || { say "FAIL refit950"; exit 1; }
 say "refit950 done"
-(cd $C && $P read_s1.py read $R/model $R/s1/eps_t0.npz $R/store/meta.jsonl $R/s1/read.json $R/s1/s950) > $R/s1/read.md 2>> $LOG || { say "FAIL read_s1"; exit 1; }
-say "step-1 read written: $R/s1/read.md"
+mkdir -p $R/s1/r950
+(cd $C && $P read_s1.py read $R/model $R/s1/eps_t0.npz $R/store/meta.jsonl $R/s1/r950/read.json $R/s1/s950) > $R/s1/r950/read.md 2>> $LOG || { say "FAIL read_s1 950"; exit 1; }
+say "step-1 read with tk950 written: $R/s1/r950/read.md"

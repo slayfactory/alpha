@@ -58,6 +58,8 @@ def main(bd, candcsv, scores, meta, outp):
     S = {(r["sym"], int(r["sig_abs"])): r for r in csv.DictReader(open(scores))}
     scored = {k for k, r in S.items() if r["s_wf"] not in ("", "nan")}
     cj = json.load(open(f"{bd}/counts.json"))
+    dropped = set(cj.get("dropped_lines", []))  # build_sig: rule lines dropped when the rule ties at the signal (> 90 %)
+    LINES = tuple(ln for ln in globals()["LINES"] if ln[0] not in dropped)
     flags = {nm: set() for nm, _, _ in LINES}
     for r in csv.DictReader(open(f"{bd}/flags.csv")):
         for nm, _, _ in LINES:
@@ -135,7 +137,10 @@ def main(bd, candcsv, scores, meta, outp):
                     for n in nulls:
                         kn = A.affected(base, n, "2026")
                         nw.append(sum(HW.get(hour(k), 0.0) * ((n[k]["pnl"] if k in n else 0.0) - (base[k]["pnl"] if k in base else 0.0)) for k in kn))
-                    r["2026_hourw"] = dict(delta=dw, p50=float(np.percentile(nw, 50)), p95=float(np.percentile(nw, 95)), excess=dw - float(np.percentile(nw, 50)))
+                    hwk = np.array([HW.get(hour(k), 0.0) for k in ks])
+                    kish = float(hwk.sum() ** 2 / (hwk ** 2).sum()) if (hwk > 0).any() else 0.0  # Fable 3rd pass T5: Kish effective n
+                    r["2026_hourw"] = dict(delta=dw, p50=float(np.percentile(nw, 50)), p95=float(np.percentile(nw, 95)), excess=dw - float(np.percentile(nw, 50)),
+                                           kish_n=kish, few=kish < 30)
             r["label"], r["null_void"] = lab, void
             if sub_nm == "full" and any(r["traded_outside_cand"].values()):
                 r["verdict"] = "STOP: traded keys outside the candidate set"
@@ -153,6 +158,9 @@ def main(bd, candcsv, scores, meta, outp):
         if f["verdict"] in ("работает", "кандидат") and c["verdict"] not in ("работает", "кандидат"):
             f["verdict_data"] = f"не ясно: данные (full «{f['verdict']}», clean «{c['verdict']}»)"
     for nm, rl in RULE_OF.items():
+        if rl in dropped:
+            out["lines"][f"full:{nm}"]["better_than_rule"] = "rule line dropped (ties at the signal)"
+            continue
         m, r = out["lines"][f"full:{nm}"], out["lines"][f"full:{rl}"]
         m["better_than_rule"] = all(m[y]["delta"] > r[y]["delta"] and m[y]["excess"] > r[y]["excess"] for y in R.YEARS)
     json.dump(R.j(out), open(outp, "w"), indent=1, ensure_ascii=False)
@@ -175,15 +183,19 @@ def main(bd, candcsv, scores, meta, outp):
         for lab, k in rows:
             print(f"| {lab} | {y} | {k['n']} | {k['gap']:.0f} | {k['wr']:.1f} | {k['sh']:.2f} | {k['ss']} | {k['mm']} | {k['stops'][0]} · {k['stops'][1]:+.0f} | "
                   f"{k['small'][0]} · {k['small'][1]:+.0f} | {k['rr']:.2f} | {k['tot']:+.0f} |")
-    print("\n| line | 2026 clean, hour-weighted to clean 2025: Δ $ | null p50 / p95 | excess | full verdict (data check) | traded outside cand 2025 / 2026 |")
-    print("|---|---|---|---|---|---|")
+    print("\n| line | 2026 clean, hour-weighted to clean 2025: Δ $ | null p50 / p95 | excess | Kish n_eff | full verdict (data check) | traded outside cand 2025 / 2026 |")
+    print("|---|---|---|---|---|---|---|")
     for nm, lab, _ in LINES:
         c, f = out["lines"][f"clean:{nm}"], out["lines"][f"full:{nm}"]
         hw = c["2026_hourw"]
         o = f["traded_outside_cand"]
-        print(f"| {lab} | {hw['delta']:+.0f} | {hw['p50']:+.0f} / {hw['p95']:+.0f} | {hw['excess']:+.0f} | {f.get('verdict_data', f['verdict'])} | "
+        print(f"| {lab} | {hw['delta']:+.0f} | {hw['p50']:+.0f} / {hw['p95']:+.0f} | {hw['excess']:+.0f} | {hw['kish_n']:.0f}{' (мало сделок)' if hw['few'] else ''} | "
+              f"{f.get('verdict_data', f['verdict'])} | "
               f"{len(o['2025'])} / {len(o['2026'])}{' ' + str(o['2025'][:5] + o['2026'][:5]) if o['2025'] or o['2026'] else ''} |")
     print("\nmodel better than rule:", {nm: out["lines"][f"full:{nm}"]["better_than_rule"] for nm in RULE_OF})
+    print("rule tie share at the signal:", cj.get("rule_tie_share"), "dropped lines:", sorted(dropped) or "none", "θ scale:", cj.get("theta_scale"))
+    print("Wording (Fable 3rd pass T3): the score is the 2-s eat label at ≈ 17–30 bps from L, where the label has little support — a wf fail reads "
+          "«нет информации на ≈ 28 bps», not «стенка не важна»; the hold-or-break label at L is not tested.")
     print("chance of «кандидат» or better:", {nm: round(out["lines"][f"full:{nm}"]["chance"], 3) for nm, _, _ in LINES})
 
 

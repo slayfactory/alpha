@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """TK-956 step-1 read (PS-1240 verdict rule, PS-1269 months, PS-1284 gap-clean subset, read plan of critic review 9 item 5): the eat model
 (all 6 families) vs the simple rule vs the TK-950-family model on the main label w2, per test month and per year, on the full set and on the
-gap-clean subset (episode t0 before the coin-day's first unrepaired gap + 30 min, gapexp.py definition), the 2026 clean line also re-weighted
+gap-clean subset (FRAME τ before the coin-day's first unrepaired gap + 30 min — frame-level by the Fable 3rd pass T4 / critic review 17
+amendment; the episode-t0 version of gapexp.py is reported as the weight that moves), the 2026 clean line also re-weighted
 to the clean-2025 hour-of-day mix (frame weights), and the Jun–Nov 2026 block (0 % gap exposure, 2026-only). Secondary labels pt2 / w2b from
 the fit rows (full set only: their scores are not kept).
 
@@ -74,7 +75,7 @@ def rows_of(mdir, eps, meta, s950dir):
     import lightgbm as lgb
     X, lab, wt, day, cols, cols950 = load_pool(mdir)
     z = np.load(f"{mdir}/pool.npz")
-    sym, ep, syms = z["sym"], z["ep"], [str(s) for s in z["syms"]]
+    sym, ep, tau_all, syms = z["sym"], z["ep"], z["tau"], [str(s) for s in z["syms"]]
     E = np.load(eps)
     assert [str(s) for s in E["syms"]] == syms, "eps_t0.npz built on another pool"
     ek, et0 = E["key"], E["t0"]
@@ -112,13 +113,21 @@ def rows_of(mdir, eps, meta, s950dir):
         if miss:
             sys.exit(f"read_s1: {mo}: {len(miss)} coin-days not in the store meta, e.g. {miss[:3]}")
         cut = np.array([np.inf if fu[c] is None else float(fu[c] + WARM) for c in cds])[inv]
-        clean = t0 < cut
+        tau = tau_all[idx]
+        clean_ep = t0 < cut  # episode-level (PS-1284 text, gapexp.py)
+        clean = tau < cut  # frame-level (Fable 3rd pass T4 / critic review 17, amendment): post-gap frames of long-lived walls are not clean
+        hour = ((tau // 3_600_000) % 24).astype(np.int8)
         s9 = np.load(f"{s950dir}/{mo}.npz")["s"] if s950dir and os.path.exists(f"{s950dir}/{mo}.npz") else np.full(len(idx), np.nan)
         assert len(s9) == len(idx)
-        parts.append((s, sr, y[idx].astype(np.int8), wt[idx], day[idx], clean, ((t0 // 3_600_000) % 24).astype(np.int8),
-                      X[idx, FI["dist_bps"]].astype(np.float32), s9, np.full(len(idx), mi, np.int8)))
-        chk.append(dict(month=mo, source=src, n=len(idx), clean_share=float(wt[idx][clean].sum() / wt[idx].sum())))
-    names = ("s", "sr", "y", "w", "d", "clean", "hour", "dist_bps", "s950", "mi")
+        parts.append((s, sr, y[idx].astype(np.int8), wt[idx], day[idx], clean, hour,
+                      X[idx, FI["dist_bps"]].astype(np.float32), s9, np.full(len(idx), mi, np.int8), clean_ep,
+                      np.nan_to_num(-X[idx, FI["dist_bps"]].astype(np.float64), nan=-1e18),
+                      np.nan_to_num(-X[idx, FI["ZL_P"]].astype(np.float64), nan=-1e18),
+                      (inv.astype(np.int64) + 100_000 * mi) * 24 + hour))
+        w_ = wt[idx]
+        chk.append(dict(month=mo, source=src, n=len(idx), clean_share=float(w_[clean].sum() / w_.sum()),
+                        clean_share_episode=float(w_[clean_ep].sum() / w_.sum()), moved_share=float(w_[clean_ep & ~clean].sum() / w_.sum())))
+    names = ("s", "sr", "y", "w", "d", "clean", "hour", "dist_bps", "s950", "mi", "clean_ep", "s_negdist", "s_negzlp", "cdh")
     D = {nm: np.concatenate([p[i] for p in parts]) for i, nm in enumerate(names)}
     return D, R, fit, chk
 
@@ -158,9 +167,36 @@ def year_line(D, R, sel, months, rng, w=None, rng950=None):
                touch_rule_months=[mo for mo in per if R[(mo, "w2")]["th_rule"] == 0],
                months_model_better_ex_touch=sum(1 for mo, p in per.items() if p["auc"] > p["auc_rule"] and R[(mo, "w2")]["th_rule"] != 0),
                prec_th=tp / (tp + fp) if tp + fp else np.nan, prec_th_rule=tpr / (tpr + fpr) if tpr + fpr else np.nan)
+    # Fable 3rd pass T6: one-feature baselines; T5: Kish effective n, base rate, frames per coin-day-hour (weighted)
+    out["auc_negdist"], out["auc_negzlp"] = wauc(D["s_negdist"][m], y, ww), wauc(D["s_negzlp"][m], y, ww)
+    out["kish_n"] = float(ww.sum() ** 2 / (ww ** 2).sum())
+    out["base_rate"] = float(ww[y == 1].sum() / ww.sum())
+    ratio = ww / D["w"][m]
+    _, first = np.unique(D["cdh"][m], return_index=True)
+    out["coin_day_hours"] = int(len(first))
+    out["frames_per_cdh"] = float(ww.sum() / ratio[first].sum())
     # critic review 16 (1): PS-1278 § 7 headline — day-block CI of AUC(model) − AUC(tk950), own rng (the rule CI above keeps rng 956)
     out["dauc950_ci"] = boot_dauc(s, s9, y, ww, d, rng950) if rng950 is not None and not np.isnan(s9).any() else None
     return out, per
+
+
+BINS = (-np.inf, 0, 5, 10, 15, 20, 25, 30.0001, np.inf)
+
+
+def dist_bins(D, sel, ym):
+    """Fable 3rd pass T3: w2 base rate and AUC (model / rule / −ZL_P) per distance bin (bps from the wall) per year."""
+    out = {}
+    for y, ms in ym.items():
+        sy = sel & np.isin(D["mi"], [mi for mi, _ in ms])
+        for a, b in zip(BINS[:-1], BINS[1:]):
+            m = sy & (D["dist_bps"] >= a) & (D["dist_bps"] < b)
+            yy, ww = D["y"][m], D["w"][m]
+            lab = "< 0" if a == -np.inf else (f"{a:g}–{min(b, 30):g}" if b != np.inf else "> 30")
+            ok = (yy == 1).any() and (yy == 0).any()
+            out[f"{y} {lab}"] = dict(n=int(m.sum()), pos=int((yy == 1).sum()), base_rate=float(ww[yy == 1].sum() / ww.sum()) if m.any() else None,
+                                     auc=wauc(D["s"][m], yy, ww) if ok else None, auc_rule=wauc(D["sr"][m], yy, ww) if ok else None,
+                                     auc_negzlp=wauc(D["s_negzlp"][m], yy, ww) if ok else None)
+    return out
 
 
 def verdict(yl):
@@ -208,6 +244,17 @@ def read(mdir, eps, meta, outp, s950dir=None):
     out["verdict"] = dict(full=vf, full_checks=cf, clean=vc, clean_checks=cc, final=final)
     out["hour"] = dict(clean_hist={y: [float(x) for x in h] for y, h in hist.items()}, weights_2026=[float(x) for x in hw])
     out["w2_rows"] = [R[(mo, "w2")] for _, mo in months]
+    out["dist_bins"] = {nm: dist_bins(D, sel, ym) for nm, sel in (("full", allr), ("clean", cl))}
+    out["moved"] = {y: float(D["w"][D["clean_ep"] & ~cl & np.isin(D["mi"], [mi for mi, _ in ym[y]])].sum()
+                             / D["w"][np.isin(D["mi"], [mi for mi, _ in ym[y]])].sum()) for y in YEARS}
+    if s950dir:  # Fable 3rd pass T7: refit950 vs logged auc_950 (forward ≡ backward reproducibility on real data)
+        d9 = [abs(p["auc_950"] - R[(mo, "w2")]["auc_950"]) for mo, p in out["months"]["full"].items() if p.get("auc_950") is not None]
+        out["refit950_max_abs_diff"] = max(d9) if d9 else None
+    best = {}
+    for y in YEARS:
+        b = max((("−dist_bps", full[y][0]["auc_negdist"]), ("−ZL_P", full[y][0]["auc_negzlp"])), key=lambda x: x[1])
+        best[y] = dict(name=b[0], auc=b[1])
+    out["verdict"]["best_trivial_full"] = best
     out["secondary"] = {ln: [R[(mo, ln)] for _, mo in months if (mo, ln) in R] for ln in LABELS[1:]}
     json.dump(out, open(outp, "w"), indent=1, default=float)
     md(out, R, months)
@@ -233,8 +280,22 @@ def md(out, R, months):
                 continue
             d9 = r["auc"] - r["auc_950"] if r["auc_950"] is not None else None
             print(f"| {nm} | {y} | {r['months']} | {f3(r['auc'])} | {f3(r['auc_950'])} | {'—' if d9 is None else f'{d9:+.4f}'} | {ci(r['dauc950_ci'])} |")
+    if "refit950_max_abs_diff" in out:
+        print(f"\nrefit950 vs logged auc_950: max |diff| = {out['refit950_max_abs_diff']}")
     print("\n### PS-1240 verdict: vs the simple rule (beaten by construction — the rule has no partial-eat term)\n")
-    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']})\n")
+    bt = v["best_trivial_full"]
+    print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']}); best trivial one-feature "
+          f"baseline (full): " + "; ".join(f"{y} {b['name']} AUC {b['auc']:.3f}" for y, b in bt.items()) + "\n")
+    print("| set | year | AUC model | AUC rule | AUC −dist_bps | AUC −ZL_P | base rate | Kish n_eff | coin-day-hours | weighted frames / coin-day-hour |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for nm, ys in sets:
+        for y, r in ys.items():
+            if r is None:
+                continue
+            print(f"| {nm} | {y} | {f3(r['auc'])} | {f3(r['auc_rule'])} | {f3(r['auc_negdist'])} | {f3(r['auc_negzlp'])} | {r['base_rate']:.4f} | "
+                  f"{r['kish_n']:,.0f}{' (мало)' if r['kish_n'] < 30 else ''} | {r['coin_day_hours']:,} | {r['frames_per_cdh']:.1f} |")
+    print(f"\nClean is frame-level (τ < first unrepaired gap + 30 min); weight share clean by episode t0 but not by frame (moved): "
+          + ", ".join(f"{y} {v_:.1%}" for y, v_ in out["moved"].items()) + "\n")
     print("| set | year | months | n frames | AUC model | AUC rule | ΔAUC vs rule CI | months model > rule (excl. touch-rule months) | prec@θ model | prec@θ rule |")
     print("|---|---|---|---|---|---|---|---|---|---|")
     for nm, ys in sets:
@@ -257,6 +318,14 @@ def md(out, R, months):
         print(f"| {mo}{' (touch rule θ = 0)' if r['th_rule'] == 0 else ''} | {ck[mo]['source']} | {ck[mo]['clean_share']:.0%} | {f3(f['auc'])} | {f3(a9)} | {f3(f['auc_rule'])} | "
               f"{(f['auc'] - a9) if a9 is not None else float('nan'):+.3f} | {f3(c.get('auc'))} | {f3(c.get('auc_950'))} | {f3(c.get('auc_rule'))} | "
               f"{f3(f['prec_th'])} / {f3(f['prec_th_rule'])} | {f3(c.get('prec_th'))} / {f3(c.get('prec_th_rule'))} |")
+    print("\nw2 by distance to the wall (bps), per year (step 2 acts at ≈ 28 bps):\n")
+    print("| set | year bin | n frames | n pos | base rate | AUC model | AUC rule | AUC −ZL_P |")
+    print("|---|---|---|---|---|---|---|---|")
+    for nm, bins in out["dist_bins"].items():
+        for k, b in bins.items():
+            br = "—" if b["base_rate"] is None else f"{b['base_rate']:.4f}"
+            print(f"| {nm} | {k} | {b['n']:,} | {b['pos']:,} | {br} | "
+                  f"{f3(b['auc'])} | {f3(b['auc_rule'])} | {f3(b['auc_negzlp'])} |")
     print("\nPS-1240 w2 per-month metrics (fit.json rows, full set):\n")
     print("| month | n | n pos | base rate | prec@θ m / r | rec@θ m / r | prec@top2 % m / r | rec@top2 % m / r |")
     print("|---|---|---|---|---|---|---|---|")
