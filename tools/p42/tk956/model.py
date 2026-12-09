@@ -56,16 +56,22 @@ def one_day(a):
     X, M = z["X"], z["M"]
     ep, tau = M[:, 0], M[:, 1]
     n = len(X)
-    t10 = np.full(n, np.iinfo(np.int64).max)
-    t01 = np.full(n, np.iinfo(np.int64).max)
+    big = np.iinfo(np.int64).max
+    t10 = np.full(n, big)
+    t01 = np.full(n, big)
     dirty = np.zeros(n, bool)
-    for e_id, (a10, a01, d) in eps.items():
-        m = ep == e_id
-        if a10 is not None:
-            t10[m] = a10
-        if a01 is not None:
-            t01[m] = a01
-        dirty[m] = d
+    if eps and n:
+        # one lookup per frame (searchsorted) instead of one full-array mask per episode: O(N log E), not O(N * E)
+        ids = np.fromiter(eps.keys(), np.int64, len(eps))
+        v = list(eps.values())
+        a10 = np.array([big if x[0] is None else x[0] for x in v], np.int64)
+        a01 = np.array([big if x[1] is None else x[1] for x in v], np.int64)
+        dd = np.array([bool(x[2]) for x in v], bool)
+        o = np.argsort(ids, kind="stable")
+        ids, a10, a01, dd = ids[o], a10[o], a01[o], dd[o]
+        k = np.minimum(np.searchsorted(ids, ep), len(ids) - 1)
+        hit = ids[k] == ep
+        t10[hit], t01[hit], dirty[hit] = a10[k[hit]], a01[k[hit]], dd[k[hit]]
     live10 = tau < t10
     live01 = tau < t01
     w2 = live10 & (t10 - tau <= 2000)
