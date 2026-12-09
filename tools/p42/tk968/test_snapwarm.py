@@ -44,6 +44,39 @@ def test_wall_miss():
     assert r["below"] == 2 and r["extra"] == 1 and r["n_non"] == 2  # 2 → 6 shows a wall the stored book does not have
 
 
+def test_wall_miss_measure_in_dollars_gated_on_normal_units():
+    # the wall is gated on P_norm (stored >= 3); the measure is P in $: the normal fell with the book, so P_norm holds while the $ wall is missed
+    pn_s, pn_w = np.array([4.0, 4.0, 4.0, 2.0]), np.array([4.0, 4.0, 5.0, 2.0])
+    p_s, p_w = np.array([100.0, 100.0, 100.0, 50.0]), np.array([100.0, 30.0, 40.0, 50.0])
+    a = S.wall_miss(pn_s, pn_w, 3, 0.5)
+    b = S.wall_miss(p_s, p_w, 3, 0.5, gs=pn_s, gw=pn_w)
+    assert a["n"] == b["n"] == 3 and a["miss"] == 0 and b["miss"] == 2 and b["below"] == 0 and b["extra"] == 0
+
+
+def test_control_equal_and_unequal(tmp_path):
+    import json
+    rng = np.random.default_rng(3)
+    for d in ("s", "c"):
+        (tmp_path / d / "f").mkdir(parents=True)
+    X = rng.normal(size=(6, 4)).astype(np.float32)
+    X[2, 1] = np.nan
+    base = dict(tau=np.arange(6) * 250, X=X, XE=X[:, :2], X9=X[:, :3], bad=np.zeros(6, bool))
+    other = dict(base, X=X.copy())
+    other["X"][4, 2] += 1.0  # one cell of 24 + 12 + 18 differs
+    np.savez(tmp_path / "s" / "f" / "0.npz", **base)
+    np.savez(tmp_path / "c" / "f" / "0.npz", **other)
+    rec = lambda i: dict(i=i, sym="AUSDT", t=1000, ev="trade", src="engine", out="win", normL=5.0)  # noqa: E731
+    for d in ("s", "c"):
+        (tmp_path / d / "info.jsonl").write_text(json.dumps(rec(0)) + "\n")
+        (tmp_path / d / "meta.jsonl").write_text(json.dumps(dict(sym="AUSDT", t=1000, tick=1e-4, D=9, n_norm=1000, status="ok", cov=dict(exact=True))) + "\n")
+    S.control(str(tmp_path / "s"), str(tmp_path / "c"), str(tmp_path / "s" / "meta.jsonl"), str(tmp_path / "c" / "meta.jsonl"), str(tmp_path / "r.md"))
+    t = (tmp_path / "r.md").read_text(encoding="utf-8")
+    assert "| 54 |" in t and "cells 54 " in t  # 24 + 12 + 18 cells; one differs (the NaN cell is equal on both sides)
+    assert "within eps 98 % (53)" in t and "bit-equal 98 % (53)" in t and "every cell within eps in 0 setups" in t
+    S.control(str(tmp_path / "s"), str(tmp_path / "s"), str(tmp_path / "s" / "meta.jsonl"), str(tmp_path / "s" / "meta.jsonl"), str(tmp_path / "r2.md"))
+    assert "every cell within eps in 1 setups" in (tmp_path / "r2.md").read_text(encoding="utf-8")
+
+
 def test_paired_auc_and_rank_corr():
     rng = np.random.default_rng(1)
     y = np.array([True] * 30 + [False] * 70)

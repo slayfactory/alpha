@@ -5,7 +5,9 @@ The 366 snapshot-anchored 2026 TK-955 windows (cov.exact) are replayed a second 
 dropped, empty book at anchor − 90 min, a chain break restarts the book, nothing repairs it) and run through the same `feat.py`. This script
 prepares the window list and writes the raw comparison tables (no reading of them).
 
-  python3 snapwarm.py prep <stored win/meta.jsonl> <stored setups.csv> <out dir> [--smoke]    -> <out>/setups.csv
+  python3 snapwarm.py prep <stored win/meta.jsonl> <stored setups.csv> <out dir> [--smoke | --control]    -> <out>/setups.csv
+  python3 snapwarm.py control <stored feat dir (full2)> <control feat dir> <stored win/meta.jsonl> <control win/meta.jsonl> <out report.md>
+    (amendment 10a FIX 1: the new extractor WITHOUT --nosnap on 12 exact windows, features vs full2)
   python3 snapwarm.py compare <stored feat dir (full2)> <warm feat dir> <warm win/meta.jsonl> <out report.md> [--no-models]
 
 compare: per setup (key (sym, t)) the frame at signal − 3 min / at the signal / at the entry (= signal + 4 ms, trades only; the entry − signal
@@ -60,16 +62,19 @@ def flip_stats(fs, fw):
     return dict(n=int(ok.sum()), on_s=int(a.sum()), on_w=int(b.sum()), flips=int((a != b).sum()), up=int((~a & b).sum()), down=int((a & ~b).sum()))
 
 
-def wall_miss(ps, pw, theta, frac):
-    """stored walls (ps >= theta, both finite): n, warm < frac × stored (missed), warm == 0, warm < theta (no longer a wall); and the walls
-    the warm book shows that the stored one does not (pw >= theta > ps): n and of the stored non-walls."""
+def wall_miss(ps, pw, theta, frac, gs=None, gw=None):
+    """stored walls (gate gs >= theta, both finite; the gate defaults to the measure ps itself): n, measure warm < frac × stored (missed),
+    measure warm == 0, gate warm < theta (no longer a wall); and the walls the warm book shows that the stored one does not (gw >= theta >
+    gs): n and of the stored non-walls. Amendment 10a: the measure may be P in $ while the wall is gated on P_norm."""
     ps, pw = np.asarray(ps, float), np.asarray(pw, float)
-    ok = np.isfinite(ps) & np.isfinite(pw)
-    w = ok & (ps >= theta)
+    gs = ps if gs is None else np.asarray(gs, float)
+    gw = pw if gw is None else np.asarray(gw, float)
+    ok = np.isfinite(ps) & np.isfinite(pw) & np.isfinite(gs) & np.isfinite(gw)
+    w = ok & (gs >= theta)
     nw = int(w.sum())
-    nn = ok & (ps < theta)
-    return dict(n=nw, miss=int((w & (pw < frac * ps)).sum()), zero=int((w & (pw <= 0)).sum()), below=int((w & (pw < theta)).sum()),
-                extra=int((nn & (pw >= theta)).sum()), n_non=int(nn.sum()))
+    nn = ok & (gs < theta)
+    return dict(n=nw, miss=int((w & (pw < frac * ps)).sum()), zero=int((w & (pw <= 0)).sum()), below=int((w & (gw < theta)).sum()),
+                extra=int((nn & (gw >= theta)).sum()), n_non=int(nn.sum()))
 
 
 def paired_auc(y, a, b, draws=DRAWS, seed=968):
@@ -130,7 +135,10 @@ def frame(F, j, t, nobad=False):
 
 
 # ---------------------------------------------------------------- prep
-def prep(meta, setups, outd, smoke=False):
+CONTROL_MIX = (("trade", 5), ("touch", 5), ("nofill", 2))  # amendment 10a FIX 1: 12 windows, 5 of them engine trades
+
+
+def prep(meta, setups, outd, smoke=False, control=False):
     M = [json.loads(l) for l in open(meta)]
     keys = {(m["sym"], int(m["anchor"])): m for m in M if (m.get("cov") or {}).get("exact") and m["day"].startswith("2026")}
     rows = list(csv.DictReader(open(setups)))
@@ -138,13 +146,23 @@ def prep(meta, setups, outd, smoke=False):
     if smoke:  # 4 trades + 4 touches of one month, for a pipeline check only
         tr = [r for r in sel if r["ev"] == "trade"][:4]
         sel = tr + [r for r in sel if r["ev"] == "touch"][:4]
+    if control:  # a seeded random draw per class (not picked by looking at the data): 5 engine trades + 5 touches + 2 no-fills
+        import random
+        rng = random.Random(968)
+        pick = []
+        for ev, n in CONTROL_MIX:
+            pool = sorted((r for r in sel if r["ev"] == ev and (ev != "trade" or r["src"] == "engine")), key=lambda r: (r["sym"], int(r["anchor"])))
+            pick += rng.sample(pool, n)
+        sel = pick
     os.makedirs(outd, exist_ok=True)
     with open(f"{outd}/setups.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(sel)
     print(f"exact 2026 windows in meta {len(keys)} · written {len(sel)} of {len(rows)} setups · missing {len(keys) - len(sel)}", flush=True)
-    if len(sel) < len(keys) and not smoke:
+    if control:
+        print("control windows: " + ", ".join(f"{r['sym']} {r['ev']} {r['anchor']}" for r in sel), flush=True)
+    if len(sel) < len(keys) and not smoke and not control:
         raise SystemExit("exact windows without a setups.csv row")
 
 
@@ -247,17 +265,44 @@ def tables(P, W):
             r = cmp_stats(a, b)
             W.append(f"| {f} | {r['n']} | {L.f3(r['ratio'])} | {pct(r['d20'])} | {r['only_s']} | {r['only_w']} |")
     # --- C. wall misses
-    W.append("\n## C. Stored walls the warm book misses (P_norm / ZL_norm ≥ θ in the stored frame; missed = warm < fraction × stored; same frame, both finite)\n")
-    W.append("| moment | measure | θ | stored walls | warm < 0,5 × stored | warm < 0,8 × stored | warm = 0 | warm < θ | warm walls where stored < θ (of non-walls) |"
+    W.append("\n## C. Stored walls the warm book misses (wall = P_norm / ZL_norm ≥ θ in the stored frame; measure in normal units or in $ "
+             "(P = P_norm × normL, ZL = ZL_norm × normL); missed = warm < fraction × stored; same frame, both finite)\n")
+    W.append("| moment | measure | θ (gate) | stored walls | warm < 0,5 × stored | warm < 0,8 × stored | warm = 0 | warm gate < θ | warm walls where stored < θ (of non-walls) |"
              "\n|---|---|---|---|---|---|---|---|---|")
     for nm in (m[0] for m in MOMENTS[:2]):
         Xs, Xw, gs, gw, idx = G[nm]
-        for meas in ("P_norm", "ZL_norm"):
+        for meas, gate in (("P_norm", "P_norm"), ("P", "P_norm"), ("ZL_norm", "ZL_norm"), ("ZL", "ZL_norm")):
             for th in WALL_TH:
-                a = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[0])
-                b = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[1])
-                W.append(f"| {nm} | {meas} | {th} | {a['n']} | {a['miss']} ({pct(a['miss'] / a['n'] if a['n'] else np.nan)}) | "
+                kw = dict(gs=Xs[:, P.ix[gate]], gw=Xw[:, P.ix[gate]])
+                a = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[0], **kw)
+                b = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[1], **kw)
+                W.append(f"| {nm} | {meas + (' ($)' if meas in ('P', 'ZL') else '')} | {th} ({gate}) | {a['n']} | {a['miss']} ({pct(a['miss'] / a['n'] if a['n'] else np.nan)}) | "
                          f"{b['miss']} ({pct(b['miss'] / b['n'] if b['n'] else np.nan)}) | {a['zero']} | {a['below']} | {a['extra']} of {a['n_non']} |")
+    W.append("\n### C2. Amendment 10a decision table — stored walls (P_norm ≥ θ), miss share on P_norm and on P in $; the rule reads the LARGER of the two\n")
+    W.append("| moment | θ | stored walls | P_norm: warm < 0,5 × stored | P ($): warm < 0,5 × stored | larger share (0,5) | P_norm: < 0,8 | P ($): < 0,8 | larger share (0,8) |"
+             "\n|---|---|---|---|---|---|---|---|---|")
+    for nm in (m[0] for m in MOMENTS[:2]):
+        Xs, Xw = G[nm][0], G[nm][1]
+        for th in WALL_TH:
+            cells, big = [], []
+            for fr in MISS_FRAC:
+                kw = dict(gs=Xs[:, P.ix["P_norm"]], gw=Xw[:, P.ix["P_norm"]])
+                a = wall_miss(Xs[:, P.ix["P_norm"]], Xw[:, P.ix["P_norm"]], th, fr, **kw)
+                b = wall_miss(Xs[:, P.ix["P"]], Xw[:, P.ix["P"]], th, fr, **kw)
+                sa = a["miss"] / a["n"] if a["n"] else np.nan
+                sb = b["miss"] / b["n"] if b["n"] else np.nan
+                cells.append((a["n"], f"{a['miss']} ({pct(sa)})", f"{b['miss']} ({pct(sb)})", pct(np.nanmax([sa, sb])) if a["n"] else "—"))
+            W.append(f"| {nm} | {th} | {cells[0][0]} | {cells[0][1]} | {cells[0][2]} | {cells[0][3]} | {cells[1][1]} | {cells[1][2]} | {cells[1][3]} |")
+    W.append("\nnormL (the normal at L: the median over the setup's samples of the 5-tick window sum at distance 2 from the best bid) warm ÷ stored per setup "
+             "(both finite, stored > 0); it is one number per setup, the same at every moment:\n")
+    W.append("| setups | n | median | p10 | p90 |\n|---|---|---|---|---|")
+    Xs, Xw, _, _, idx = G["signal"]
+    a, b = P.normL_s[idx], P.normL_w[idx]
+    wallset = np.isfinite(Xs[:, P.ix["P_norm"]]) & (Xs[:, P.ix["P_norm"]] >= 3)
+    for nm, m_ in (("all compared", np.ones(len(a), bool)), ("stored walls at the signal (P_norm ≥ 3)", wallset)):
+        ok = m_ & np.isfinite(a) & np.isfinite(b) & (a > 0)
+        q = np.percentile(b[ok] / a[ok], [50, 10, 90]) if ok.sum() >= 5 else [np.nan] * 3
+        W.append(f"| {nm} | {int(ok.sum())} | " + " | ".join(L.f3(x) for x in q) + " |")
     W.append("\nWarm ÷ stored, P_norm at the signal, quantiles over the setups with stored P_norm ≥ 1 (both finite):\n")
     W.append("| moment | n | p10 | p25 | p50 | p75 | p90 |\n|---|---|---|---|---|---|---|")
     for nm in (m[0] for m in MOMENTS[:2]):
@@ -449,6 +494,63 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
                      f"{fire(ps)} | {fire(pw)} |")
 
 
+def control(sdir, cdir, smeta, cmeta, outp, rtol=1e-4, atol=1e-6):
+    """amendment 10a FIX 1 (critic of PS-1289): the NEW extractor WITHOUT --nosnap on a few exact windows, then feat.py, against the stored feature
+    pass (full2): frames (τ), every feature cell (X, XE, X9) within eps, the window meta. A difference is the extractor version, not the snapshot."""
+    key = lambda r: (r["sym"], int(r["t"]))  # noqa: E731
+    S = {key(r): r for r in map(json.loads, open(f"{sdir}/info.jsonl")) if "err" not in r}
+    C = {key(r): r for r in map(json.loads, open(f"{cdir}/info.jsonl")) if "err" not in r}
+    SM = {key(m): m for m in map(json.loads, open(smeta))}
+    CM = {key(m): m for m in map(json.loads, open(cmeta))}
+    W = ["# TK-968 968-A — extractor control (amendment 10a FIX 1): new extract955.py WITHOUT --nosnap vs the stored full2 — raw tables, no reading\n",
+         f"Cells compared within rtol {rtol:g} / atol {atol:g} (NaN = NaN counts as equal); «exact» = bit-equal. Control windows {len(C)}, found in full2 {sum(k in S for k in C)}, "
+         f"engine trades {sum(1 for r in C.values() if r['ev'] == 'trade' and r['src'] == 'engine')}.\n",
+         "| setup | class | frames stored / control | τ equal | cells | within eps | bit-equal | NaN in one only | max rel Δ | tick s / c | D s / c | normL s / c | n_norm s / c | status s / c | exact s / c |\n"
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    tot = dict(cells=0, close=0, eq=0, nanm=0, full=0, n=0, tau=0)
+    for k in sorted(C):
+        rc, rs = C[k], S.get(k)
+        cm, sm = CM.get(k) or {}, SM.get(k) or {}
+        cls = rc["ev"] if rc["ev"] != "trade" else rc["out"]
+        if rs is None:
+            W.append(f"| {k[0]} {k[1]} | {cls} | not in full2 | | | | | | | | | | | | |")
+            continue
+        zs, zc = np.load(f"{sdir}/f/{rs['i']}.npz"), np.load(f"{cdir}/f/{rc['i']}.npz")
+        tau_eq = len(zs["tau"]) == len(zc["tau"]) and bool(np.array_equal(zs["tau"], zc["tau"]))
+        cells = close = eq = nanm = 0
+        mx = 0.0
+        if tau_eq:
+            for blk in ("X", "XE", "X9"):
+                a, b = np.asarray(zs[blk], float), np.asarray(zc[blk], float)
+                both_nan = np.isnan(a) & np.isnan(b)
+                cells += a.size
+                close += int((np.isclose(a, b, rtol=rtol, atol=atol, equal_nan=True) | both_nan).sum())
+                eq += int(((a == b) | both_nan).sum())
+                nanm += int((np.isnan(a) ^ np.isnan(b)).sum())
+                m = ~np.isnan(a) & ~np.isnan(b)
+                if m.any():
+                    mx = max(mx, float(np.max(np.abs(a[m] - b[m]) / np.maximum(np.abs(a[m]), 1e-12))))
+        tot["n"] += 1
+        tot["tau"] += int(tau_eq)
+        tot["cells"] += cells
+        tot["close"] += close
+        tot["eq"] += eq
+        tot["nanm"] += nanm
+        tot["full"] += int(tau_eq and cells > 0 and close == cells)
+        g = lambda d, f: d.get(f)  # noqa: E731
+        ex = lambda m: (m.get("cov") or {}).get("exact")  # noqa: E731
+        W.append(f"| {k[0]} {k[1]} | {cls} | {len(zs['tau'])} / {len(zc['tau'])} | {'yes' if tau_eq else 'NO'} | {cells} | "
+                 f"{pct(close / cells) if cells else '—'} | {pct(eq / cells) if cells else '—'} | {nanm} | {mx:.2g} | {g(sm, 'tick')} / {g(cm, 'tick')} | "
+                 f"{g(sm, 'D')} / {g(cm, 'D')} | {rs.get('normL')} / {rc.get('normL')} | {g(sm, 'n_norm')} / {g(cm, 'n_norm')} | "
+                 f"{g(sm, 'status')} / {g(cm, 'status')} | {ex(sm)} / {ex(cm)} |")
+    W.append(f"\nTotal: setups {tot['n']} · τ equal {tot['tau']} · every cell within eps in {tot['full']} setups · cells {tot['cells']} · within eps "
+             f"{pct(tot['close'] / tot['cells']) if tot['cells'] else '—'} ({tot['close']}) · bit-equal {pct(tot['eq'] / tot['cells']) if tot['cells'] else '—'} ({tot['eq']}) · "
+             f"NaN in one side only {tot['nanm']}.")
+    os.makedirs(os.path.dirname(os.path.abspath(outp)), exist_ok=True)
+    open(outp, "w", encoding="utf-8").write("\n".join(W) + "\n")
+    print("control done", flush=True)
+
+
 def compare(sdir, wdir, wmeta, outp, models=True):
     L.PARAMS["num_threads"] = 2
     P = Pair(sdir, wdir, wmeta)
@@ -472,7 +574,9 @@ def compare(sdir, wdir, wmeta, outp, models=True):
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if a[0] == "prep":
-        prep(a[1], a[2], a[3], "--smoke" in sys.argv)
+        prep(a[1], a[2], a[3], "--smoke" in sys.argv, "--control" in sys.argv)
+    elif a[0] == "control":
+        control(a[1], a[2], a[3], a[4], a[5])
     elif a[0] == "compare":
         compare(a[1], a[2], a[3], a[4], "--no-models" not in sys.argv)
     else:
