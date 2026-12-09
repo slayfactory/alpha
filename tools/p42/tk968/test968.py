@@ -127,7 +127,7 @@ def first_aucs(md, row_re):
 def main(fe_path, work):
     ok = True
 
-    def check(name, cond, detail):
+    def check(name, cond, detail=""):
         nonlocal ok
         ok &= bool(cond)
         print(("PASS " if cond else "FAIL ") + name + " — " + detail, flush=True)
@@ -187,7 +187,7 @@ def main(fe_path, work):
     def tamper_pkl(d):
         ref = pickle.load(open(f"{d}/q1-fires.pkl", "rb"))
         k = next(k for k, v in ref["stopfires"].items() if k[2] == "A")
-        ref["stopfires"][k] = dict(ref["stopfires"][k], **{10 ** 6: 123})  # a fire the stored scores do not give
+        ref["stopfires"][k] = {**ref["stopfires"][k], 10 ** 6: 123}  # a fire the stored scores do not give
         pickle.dump(ref, open(f"{d}/q1-fires.pkl", "wb"))
 
     td, ok_ = desc_variant("r1d", tamper_pkl)
@@ -211,9 +211,15 @@ def main(fe_path, work):
     check("T4: the Q1c table carries the paired wu difference and the «reading» column", "wu − no wu 2025 [CI]" in txt and "| reading |" in txt, "")
     r = q2.main(f"{work}/planted", f"{work}/planted/q")
     t2 = open(f"{work}/planted/q/q2.md", encoding="utf-8").read()
-    m_ = re.search(r"\| A \| W \| ([\d,]+) \[[^|]*\| ([\d,]+) \[[^|]*\| ([\d.,]+) % [^|]*\| ([\d.,]+) %", t2)
+    m_ = re.search(r"\| A \| W \| ([\d,]+) \[[^|]*\| ([\d,]+) \[", t2)
     v = [float(x.replace(",", ".")) for x in m_.groups()] if m_ else None
-    check("Q2 planted eat feature AUC ≈ 1, precision ≈ 1 (set A, W)", v and min(v[:2]) > 0.99 and min(v[2:]) > 99, f"{v}")
+    # precision of the first fires at θ q 2 % (the engine eat cells' fires, raw margin, θ from the inner hold-out): the planted data separate perfectly, so the
+    # θ matched to SR from the INNER model sits on a plateau the full model does not reach (FIX 31: no fire, the column prints «nan % · 0»)
+    from q2 import precision as q2_precision
+    teat_ = {j: rr["t_eat10"] for j, rr in enumerate(F.S) if rr.get("t_eat10") is not None}
+    prc = [q2_precision(r["fires"][("A", "W", yy)], teat_) for yy in ("2025", "2026")]
+    check("Q2 planted eat feature AUC ≈ 1, precision of the θ q 2 % first fires ≈ 1 (set A, W)", v and min(v) > 0.99 and all(n_ >= 20 and p_ > 0.99 for p_, n_ in prc),
+          f"AUC {v}, precision / fires {prc}")
     # SR hand count: k = 1, s = 0,1 -> first fire at t + 38,5 s on every eat setup (wins and touches), never on stops / small
     ff = r["fires"][(("SR", 1, 0.1), "all", "2025")] | r["fires"][(("SR", 1, 0.1), "all", "2026")]
     hand = {j: F.S[j]["t"] + SR_DT for j in range(len(F.S)) if F.S[j]["out"] in ("win",)}

@@ -1,0 +1,28 @@
+set T, model on 2025: fit 93 s, 1151659 frames, θ q 2 % (raw, inner model) 15.861
+cause table 29 s
+Raw margin, model on 2025: 2025 frames p50 -4.85 · p99 734.90 · max 1708.90; 2026 frames p50 -4.61 · p99 736.69 · max 1725.06; share above the 2025 max: 0.0 % of the 2026 frames (a float32 sigmoid is exactly 1 above 16.6: 5.4 % of them); top frames = ≥ the p99 of the 2026 margin (736.69), 13634 frames.
+
+| tree | leaf | leaf value | split path | share of 2025 frames in the leaf | 2026 | top 2026 frames | lift |
+|---|---|---|---|---|---|---|---|
+| 5 | 2 | +795.743 | bbL_N ≤ 0.8122 & sell3_ns > 0.02412 & sell3_ns ≤ 0.2181 | 3.98 % | 4.33 % | 99.8 % | +762.3585 |
+| 4 | 3 | +143.384 | dZL3_P ≤ -0.01954 & buy3_ns ≤ 0.07945 & sellL3_P > 0.02971 | 0.32 % | 0.35 % | 12.9 % | +17.9758 |
+| 18 | 5 | +82.303 | dmid30_N ≤ -0.7942 & sell3_ns ≤ 0.2181 & sell1_P > 0.2763 | 0.77 % | 0.98 % | 19.0 % | +15.0107 |
+| 16 | 3 | +32.303 | dmid30_N ≤ -0.7942 & sell3_ns ≤ 0.2181 & sell3_ns > 0.02355 | 3.31 % | 3.90 % | 40.6 % | +12.0470 |
+| 2 | 2 | +381.962 | sell3_P ≤ 0.1927 & sellL3_P > 0.06878 & N ≤ 52.24 | 0.07 % | 0.06 % | 3.1 % | +11.5045 |
+| 3 | 5 | +11.629 | bbL_N > 1e-35 & bbL_N ≤ 0.8122 & sell3_ns > 0.02412 | 4.57 % | 5.12 % | 98.3 % | +10.9011 |
+
+| feature on those paths | training range [min; max] | frames outside the range: 2025 / 2026 / top | top frames below the cut when only this feature is set to its training median |
+|---|---|---|---|
+| bbL_N | [-0.5538; 47.78] | 0.0 % / 0.0 % / 0.0 % | 100.0 % |
+| sell3_ns | [0; 25.54] | 0.0 % / 0.0 % / 0.0 % | 99.6 % |
+| sell3_ns | [0; 25.54] | 0.0 % / 0.0 % / 0.0 % | 99.6 % |
+| dZL3_P | [-16.29; 1] | 0.0 % / 0.0 % / 0.0 % | 9.7 % |
+| buy3_ns | [0; 14.34] | 0.0 % / 0.0 % / 0.0 % | 4.7 % |
+| sellL3_P | [0; 309.4] | 0.0 % / 0.0 % / 0.0 % | 9.4 % |
+| dmid30_N | [-20.58; 43.35] | 0.0 % / 0.0 % / 0.0 % | 3.6 % |
+| sell1_P | [0; 776.5] | 0.0 % / 0.0 % / 0.0 % | 15.0 % |
+| sell3_P | [0; 780.3] | 0.0 % / 0.0 % / 0.0 % | 16.1 % |
+| N | [40.24; 160.2] | 0.0 % / 1.5 % / 3.1 % | 1.4 % |
+
+No single feature is both outside its training range for ≥ 50 % of the top frames and enough, set to its median alone, to move ≥ 50 % of them below the cut.
+Largest single carrier: bbL_N (set to its 2025 median alone it moves 100 % of the top frames below the cut; 0 % of them are outside its 2025 range).

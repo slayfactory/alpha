@@ -1,0 +1,11 @@
+PASS batch label in cells.json — all / A / B
+PASS base variants in both batches
+PASS variants: A ∩ B empty, A ∪ B = all — all 552 · A 240 · B 312
+PASS no variant lost or duplicated inside a batch
+PASS grid rows in both batches, equal to «all» — 90 grid cells
+PASS every non-grid row cell in exactly one batch with the same rows — {'A': 30, 'B': 24}
+PASS A holds only skip / coming / adverse cells — []
+PASS B holds only eat / SR / stall / causal cells — []
+PASS grid action keys per batch — A {'x2c', 'xx'} B {'x2', 'xe'}
+PASS cell ids / names not renumbered
+ALL PASS
