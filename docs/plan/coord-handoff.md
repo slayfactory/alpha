@@ -857,3 +857,9 @@ RUNNING:
 SRV: CPU near 93–96 %, RAM was 58/62 → freed to ~40. Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450, fitm 250 / 24G, n5 400; tk955 30 %. Watchers: coord-ext2-resume.
 STOPPED children: TK-969, TK-965/966/967, CI fix (serde, merged, CI green).
 NEXT: relay results only after the live critic; for every verdict report best working variant first, 4 cells, stops / small minuses separately by year and month. Then merge TK-955 / TK-968 / TK-956 branches after PASS (CI check after merge), collector 2 h 19 min gap refill from CHFT, rule cleanup (deferred).
+
+### Addendum 09.12 ~16:30 GMT+4 (read with the 14:30 block)
+- TK-956 C5 closed: chron L-849 — model does NOT replace levers (true−, false− risk: levers fitted in-sample); P(minus) skip on K0z = «кандидат» vs K0z only, no forward days (below K5N on every key metric). Step 2 likely broken (Fable FIX 956-A: fire window 4 ms, two lots refused) — executor thr_yvrexf6fh3 (cleared, resumes from «Handoff 2») verifies + amendment → critic thr_r8jykevxrf. coord-ext2-resume STOPPED by me; ext2 off at 180/348 until 956-A is settled.
+- Fable all-lines review done (thr_dnjmmghyqh stopped): docs/research/reviews/fable-all-2026-12-09.md @ 01eadf807 (branch bb/fable-v1-thr_dnjmmghyqh). Changes: TK-968 «at the signal true−» → blind (snapshot-anchored books 3/883 in 2025, 366/1 132 in 2026); В-267 passes a ×2 stop filter 4–9 % (fix rule/module); FIX sent to executors + live critics.
+- OWNER WANTS the 3 Fable proposals run (I promised after my clear): P-1 un-skip the model's safest lever-rejected candidates (30–40 min); P-2 snapshot-vs-warm replay on the 366 anchored 2026 windows (1–2 h); P-3 stop-coming fire → stop to entry / half exit / add-on (30–40 min). Route: P-1 → TK-956 exec, P-2 + P-3 → TK-968 exec (or a Deck executor), each via amendment + live critic, В-267 rule.
+- Owner asked to be told when each critic finishes; report results in Russian, plain words, compact table.
