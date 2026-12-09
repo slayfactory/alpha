@@ -32,7 +32,9 @@ CUT_Q = {"blink_bids": 75, "blink_asks": 75, "quiet": 25}
 class Frames:
     """all frames of the feature pass: X (n, F) float32 = park 129 + extra 7 + TK-950 28 + 24 shape flags; tau; s = setup row; bad."""
 
-    def __init__(self, d):
+    def __init__(self, d, cuts=None):
+        """cuts = {blink_bids, blink_asks, quiet} given (TK-968 968-A: the warm replay of the exact windows takes the STORED cuts, so a flag
+        flip is the book's, not the cuts'); None = the TK-935 rule on these setups."""
         self.d = d
         info = [json.loads(l) for l in open(f"{d}/info.jsonl")]
         self.err = [r for r in info if "err" in r]  # error records carry no window: y06 / y07 errors included
@@ -59,7 +61,7 @@ class Frames:
             X = np.concatenate(Xs)
             self.tau, self.s, self.bad = np.concatenate(Ts), np.concatenate(Ss), np.concatenate(Bs)
             fn = [r["name"] for r in fe]
-            self.cuts = self._cuts(X, fn)
+            self.cuts = cuts if cuts is not None else self._cuts(X, fn)
             self.X = np.hstack([X, self._flags(X, fn, self.cuts)]).astype(np.float32)
             np.savez(cache, X=self.X, tau=self.tau, s=self.s, bad=self.bad, cuts=np.array([self.cuts[k] for k in ("blink_bids", "blink_asks", "quiet")]))
         if os.environ.get("TK968_NO_K"):  # PS amendment 2 item 1: sensitivity run without the k > 1 setups (cuts / flags as in the full run)

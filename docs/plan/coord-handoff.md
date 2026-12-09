@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 09.12 — the CURRENT handoff is the block «09.12 ~04:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~14:30 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -840,3 +840,26 @@ CRITIC FIXES (09.12 ~04:25 UTC, srv checked at 00:25 UTC):
 - Critic thread title still «крит · TK-965 · pump-snowflake · v1» — same thread serves TK-968 / TK-969.
 STEAM DECK (bb machine «Jasuraoka», owner 08.12): host for ≤ 3 ALPHA child threads («не до трёх потоков одновременно а до трёх наших»), NOT for downloads («плохое скачивание»); lifts the AGENTS ban В-102/104 for threads. BLOCKER since 08.12 04:12: the Deck has no alpha checkout and no srv ssh key → all threads still run on the PC. To enable: clone alpha on the Deck + install the srv key (owner's go needed for the key), then spawn with `bb thread spawn … --machine Jasuraoka --new-environment worktree`. Memory: steam-deck-heavy-threads.
 - 09.12: PC thread limit 4 → 8 (owner «до 8 напиши тредов может теперь»).
+
+## 09.12 ~14:30 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST, ignore older «READ FIRST» blocks
+
+OWNER FOCUS: breakouts (P-42). Pump removed (TK-969 merged, 42,6 GB deleted, tk952 ours restored; box copy kept). Pre-28.06.2025 data deleted (В-266, tk966-fut done, 31,9 GB, kept files intact).
+
+MACHINES / LIMITS (owner 09.12): PC = me + ≤ 3 children (bb host limit host_8p5ze4cicc = 4). Steam Deck «Jasuraoka» hosts ≤ 3 alpha threads: checkout /home/deck/Projects/alpha = project source src_iayvuzkz32; spawn `--machine Jasuraoka --new-environment worktree`; key ~/.ssh/id_alpha_threads on srv + Sofia (owner yes); old dead Deck timers disabled. Deck disk 169 GB free after owner cleanup. No cargo builds on Deck.
+
+NEW OWNER DECISION В-267 (master 9c49ba70d): actions vs base on AFFECTED setups only (engine diff incl. refills), month (× base state for entry) stratified same-count engine null 400 draws, Δ > 0 AND > p95 both years, CI, months, drop-best, guards; pick by Δ above null p50; Sharpe / Σ $ / equal-risk = side lines. Shared module tools/p42/affected.py on master (b00c6532f) with test.
+CRITICS: live critics stay Opus — thr_54iehchbse (TK-968, PC), thr_r8jykevxrf (TK-956, Deck). Owner: Fable 5.2 high = ONE-TIME fresh re-review only («тут только разово критик на фебл»); both Fable re-reviews done (thr_hvffkm7szg, thr_7h4v5denu7 stopped). Memory: critic-model-fable.
+
+RUNNING:
+1. TK-968 pressure park (exec thr_hygf2255ba, PC): Fable found lot 2 look-ahead, «2 %» thresholds fired on 71–85 %, module hole (fixed). Full rerun chain `tk968-chain` (+ tk968-d9) on srv: features for 116 k>1 setups (47/116), refits, q2b at fixed counts, engine lot 2 causal x2m=2, nulls by В-267, causal-rate entry cells 261–266 (amendment 7 PS-1282, critic reviewing; chain stops before the read until PASS). Verdicts so far (old): exit / cut / boost / skip «не работает» — being re-read by В-267; eat entry + lot 2 «не проверено»; boost 2026 above p95 (2025 «мало сделок»). Base c5n = bot line f190c (18/18 trades equal) — that line counts.
+2. TK-956 walls model (exec thr_yvrexf6fh3, Deck): step 3 C5 re-read by В-267 — n5 null batch running (4/15 windows), amendments 7/7b PASS with 3 reading conditions (lev cell check; 2025 cold start; 2025 book gaps «не ясно: данные» until gap check). Fable claim to verify: 2026 P(minus) skip cuts stops 94 → 20 at 67,5 % trades cut keeping 96 % of levers Σ. Step 1 fit forward + backward (tk956-pipe / tk956-fitm); ext2 STOPPED by me at 180/348 (RAM 58/62) — coord-ext2-resume restarts it after both fits. Gap check: snapgap on 13 repaired coin-days + gapexp.py exposure count.
+3. TK-955 windows (exec thr_dwcn6m2qgx, PC): tick-as-gcd fix + wider full-replay sample (tk955-sample-full*) before merge.
+SRV: CPU near 93–96 %, RAM was 58/62 → freed to ~40. Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450, fitm 250 / 24G, n5 400; tk955 30 %. Watchers: coord-ext2-resume.
+STOPPED children: TK-969, TK-965/966/967, CI fix (serde, merged, CI green).
+NEXT: relay results only after the live critic; for every verdict report best working variant first, 4 cells, stops / small minuses separately by year and month. Then merge TK-955 / TK-968 / TK-956 branches after PASS (CI check after merge), collector 2 h 19 min gap refill from CHFT, rule cleanup (deferred).
+
+### Addendum 09.12 ~16:30 GMT+4 (read with the 14:30 block)
+- TK-956 C5 closed: chron L-849 — model does NOT replace levers (true−, false− risk: levers fitted in-sample); P(minus) skip on K0z = «кандидат» vs K0z only, no forward days (below K5N on every key metric). Step 2 likely broken (Fable FIX 956-A: fire window 4 ms, two lots refused) — executor thr_yvrexf6fh3 (cleared, resumes from «Handoff 2») verifies + amendment → critic thr_r8jykevxrf. coord-ext2-resume STOPPED by me; ext2 off at 180/348 until 956-A is settled.
+- Fable all-lines review done (thr_dnjmmghyqh stopped): docs/research/reviews/fable-all-2026-12-09.md @ 01eadf807 (branch bb/fable-v1-thr_dnjmmghyqh). Changes: TK-968 «at the signal true−» → blind (snapshot-anchored books 3/883 in 2025, 366/1 132 in 2026); В-267 passes a ×2 stop filter 4–9 % (fix rule/module); FIX sent to executors + live critics.
+- OWNER WANTS the 3 Fable proposals run (I promised after my clear): P-1 un-skip the model's safest lever-rejected candidates (30–40 min); P-2 snapshot-vs-warm replay on the 366 anchored 2026 windows (1–2 h); P-3 stop-coming fire → stop to entry / half exit / add-on (30–40 min). Route: P-1 → TK-956 exec, P-2 + P-3 → TK-968 exec (or a Deck executor), each via amendment + live critic, В-267 rule.
+- Owner asked to be told when each critic finishes; report results in Russian, plain words, compact table.
