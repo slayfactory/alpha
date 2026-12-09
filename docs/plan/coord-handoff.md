@@ -935,3 +935,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~23:20 — TK-970 merged af0f31807 (bank 360 rows, Fable column filled) + stopped. Fable 2026-only levers wrongly set «не работает» → TK-972 exec told to reset to «не ясно» and rank them.
 
 09.12 ~23:25 — TK-968 CLOSED: merged 547d16087, CI green, units off, exec stopped. Live now: TK-956 exec/critic (Deck, step 2), TK-972 exec (PC, weak months → 3 % unleveraged).
+
+09.12 ~22:00 — TK-972 step 1–2 (41bcd9581): weak months = smaller wins (9,4 vs 12,6 $) + 1 extra stop/month; only far take Y2 lifts 11/22 weak months +1,58 pp but stops ×8, перехай 39→90; ×1,5 levers ≤ +0,34 pp. Critic spawned (PC). Owner asked for a digitized map of all features: axes × 4-lever trade-offs — design proposed, awaiting owner answer on «две оси».
