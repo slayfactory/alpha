@@ -527,7 +527,7 @@ def control(sdir, cdir, smeta, cmeta, outp, rtol=1e-4, atol=1e-6):
                 close += int((np.isclose(a, b, rtol=rtol, atol=atol, equal_nan=True) | both_nan).sum())
                 eq += int(((a == b) | both_nan).sum())
                 nanm += int((np.isnan(a) ^ np.isnan(b)).sum())
-                m = ~np.isnan(a) & ~np.isnan(b)
+                m = np.isfinite(a) & np.isfinite(b)
                 if m.any():
                     mx = max(mx, float(np.max(np.abs(a[m] - b[m]) / np.maximum(np.abs(a[m]), 1e-12))))
         tot["n"] += 1
