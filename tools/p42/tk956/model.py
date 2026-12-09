@@ -178,7 +178,8 @@ def boot_dauc(sm, sr, y, w, day, rng):
 def train(X, y, w, cols, threads):
     import lightgbm as lgb
     p = dict(PARAMS, num_threads=threads)
-    return lgb.train(p, lgb.Dataset(X[:, cols], y, weight=w, free_raw_data=True), NTREES)
+    Xc = X if list(cols) == list(range(X.shape[1])) else X[:, cols]  # all columns: no copy (same values; saves ≈ 6 GB on the late months)
+    return lgb.train(p, lgb.Dataset(Xc, y, weight=w, free_raw_data=True), NTREES)
 
 
 def dnum(s):
