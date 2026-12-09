@@ -11,3 +11,10 @@ PS-1282: **FIX 2. Do not touch `.critic-ok` yet.** Both items are in the cell ge
    - Fix: a setup-level rate. θ_day = the (1 − r) quantile of the per-setup max score over the EARLIER days' setups (same part, causal frames), outcome-blind, with warm-up ≥ 20 setups. The first frame ≥ θ_day fires.
    - r ∈ {5; 10; 20} % of setups (the prereg 2 % gives ≈ 16 / 22 setups → ≈ 5–7 trades a year = «мало сделок» by design). That makes 18 cells; the pick is by amendment 6 on year A, and the trial count is stated.
    - Print the realised setup fire share per cell and year next to r. A share outside [0,5 r; 2 r] → that cell is not read.
+
+## Re-check: amendment 8 PS-1283 (56fb3133d) — PASS
+
+- FIX 1: fires come from `rows_causal` = ~bad & P_norm ≥ 1 & best bid ≥ L − 3 ticks. I checked `f950.py`: P is the running max of the wall from anchor − 3 min up to τ, and P_norm / ZL_P use only data < τ. No t_eat / t_thru remain.
+- The Q2 fixed-count precision has causal-set rows, and the old rows are labelled look-ahead.
+- FIX 2: the setup-level θ_d is the (1 − r) quantile of the per-setup max over frames before day d, same year and part, with warm-up 20 setups. r = 5 / 10 / 20, so 18 cells. The share band is [r/2, 2r] → not read when outside.
+- The executor may touch `.critic-ok`.
