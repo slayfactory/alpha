@@ -150,3 +150,25 @@ Conditions for the reading (no code change needed):
 
 1. θ at q_lev is a quantile of the last train month's c0z scores on **both sides**, applied to the short K0z rows. The realised skip share can therefore differ from q_lev. State the realised share per year next to q_lev (`fired.n` / k0z n). If it is off by more than 10 percentage points, C5 is «не ясно» (not like-for-like).
 2. The 2026 universes differ: K0z m01–m06 = the TK-947 rebuilt trees, while K5N (`tk903/gate/hist`) = the old universe (≈ +4–5 trades 2026 per TK-947). Put one line about this in the C5 verdict.
+
+## Review 4 — TK-956 step 3 result (`docs/findings/tk956-step3-outcome-2026-12-09.md` @ fd345eeb2), 09.12.2026
+
+**Verdict: FIX (4 items; no new engine run is needed for items 2–4; item 1 needs an x0 rerun or a stated bound).** The filed verdicts mostly stand, but two of them are framed wrongly and one is not a verdict.
+
+### 4 cells per claim
+
+| claim in the note | cell | why |
+|---|---|---|
+| K5N + skip top P(stop) q 10 / 20 % — «не работает» | **true−** | 2026: the fired trades are wins (34 fired = 1 stop · 9 small · 24 wins; Sharpe 3,65 → 3,41 / 3,35, перехай 39 → 55 / 68 d). The 2025 gain (+183 → +239 / +241 $, Sharpe 1,28 → 1,67 / 1,70) is inside the null: pct 74–79, only 2 / 3 fired stops. |
+| K5N + skip P(minus) — «не работает (nothing fires)» | **not a verdict → «не ясно, мало сделок»** | 1–11 fired trades per year. This is by construction: θ = the top q of the K0z scores, and K5N trades are already filtered by the levers, so they sit below it. The promising label was never tested on K5N (item 2). |
+| C5 K0z + skip P(minus) at q_lev — «не работает», «≈ 1/3 of the levers' edge» | **true− by the rule; the «1/3» is false framing** | Engine x0 2026 keeps 733 trades, but the offline line keeps 359 (1 106 − 747 fired). So ≈ 374 trades are freed-slot setups the model never scored — xk rows exist only for the base K0z trades. The engine line is biased against the model by construction. Offline, the model closes **≈ 95 %** of the K0z → K5N Σ gap in 2026 (+205 → +1 018 vs +1 058 $; Sharpe 3,43 vs 3,65; перехай 70 vs 39 d; stops 20 · −752 vs 18 · −701; small 130 · −351 vs 108 · −295; R:R 1,38 vs 1,31). In 2025 it closes ≈ 74 % (−1 031 → −129 vs +183 $; Sharpe −1,02 vs 1,28). The rule still fails: all 2025 criteria fail, and 2026 fails narrowly on Sharpe, перехай, stops / 100 5,57 vs 5,54 and small / 100 36,2 vs 33,2. |
+| C5 K0z + skip P(stop) at q_lev | 2025 «не ясно» (+12,6 pp off target), 2026 **true−** (null pct 35) | — |
+| «the P(minus) model beats a same-count random K0z skip in 2026 (pct 100)» | **false+ risk: one year only** | Labels flip by year. P(minus) on K0z: pct 99 / 100 / 100 in 2026, but 79 / 63 / 91 in 2025. P(stop) on K0z: pct 96 / 98 in 2025 (q 10 / 20), but 28 / 47 in 2026. Neither label carries information in both years (the TK-960 / TK-964 regime split). About 30 null rows were read; the pct-100 rows are the best of them. |
+| ×1,5 on the bottom q of P(stop) (beside) — «adds Σ by construction» | **open: no null** | K5N: +31 / +49 $ in 2025 and +98 / +124 $ in 2026, vs the same exposure spread uniformly: +9 / +18 and +53 / +106 $. Sharpe 2025 1,28 → 1,48 / 1,54; 2026 3,65 → 3,54 / 3,50; перехай 2026 39 → 44 d. The opposite direction (В-264) is neither dismissed nor confirmed without a same-count random ×1,5 null. |
+
+### FIX items (to the executor `thr_yvrexf6fh3`)
+
+1. **Freed-slot refill in x0.** Either re-run x0 with xk rows for every K0z signal the monthly model flags (score all K0z setups at the signal, not only the traded rows), or read C5 on the offline line and state the engine line as the unscored-refill bound. Replace «≈ 1/3 of the levers' edge» with the offline numbers above (2026 ≈ 95 %, 2025 ≈ 74 % of the Σ gap, plus the key metrics). The verdict stays «не работает» by the filed rule.
+2. **K5N + P(minus) / P(small) with a K5N-calibrated θ.** θ = the top q of the K5N training-month scores (causal), q 10 / 20 %. Skip and ×0,5, offline, with the same-count null. Mark it post-hoc, beside, «найдено на этих данных» if it passes. Relabel the filed cell «не ясно (мало сделок, θ from K0z)».
+3. **One-year qualifier.** Every «beats random» line gets its year and the other year's pct (P(minus) 2026 only, P(stop) 2025 only), plus the count of null rows read (≈ 30).
+4. **Boost null.** A same-count random ×1,5 per month (1 000 draws, offline) for boost-stop-q10 / q20 on K5N and K0z. Report the boost lines in key metrics (Sharpe, перехай, stops n · $, small n · $), not «by construction».
