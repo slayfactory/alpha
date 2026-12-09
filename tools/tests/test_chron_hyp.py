@@ -44,7 +44,8 @@ class TestHyp(Base):
     def test_migration_v13_to_v14(self):
         db = os.path.join(self.tmp.name, "old.sqlite")
         conn = chron.connect(db)
-        for sql in ("DROP TABLE hyp_log", "DROP TABLE hyp_alias", "DROP TABLE hyp", "PRAGMA user_version=13"):
+        for sql in ("DROP TABLE fmap_concl", "DROP TABLE fmap", "DROP TABLE fmap_run",   # v15 (TK-974) is re-applied after v14
+                    "DROP TABLE hyp_log", "DROP TABLE hyp_alias", "DROP TABLE hyp", "PRAGMA user_version=13"):
             conn.execute(sql)
         conn.close()
         conn = chron.connect(db)

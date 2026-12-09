@@ -1,0 +1,23 @@
+# TK-974 mapping brief (read-only; you write ONE output file)
+
+Goal: for each P-42 hypothesis-bank row in your range, find the STORED engine trades that decide its verdict, so an aggregator can compute, per year (2025, 2026), the owner's four lines: Δ stops n·$, Δ small losses n·$, Δ $ from extra size on winning trades, Δ winning trades n·$ (variant minus base). No new runs, no engine, no recompute — you only locate files and read cards.
+
+Inputs (local, Windows, use PYTHONUTF8=1 for python):
+- Rows: C:/Users/Георгий/.bb/thread-storage/thr_cak9zrukrs/rows.tsv (id, status, title, verdict refs, aliases, notes, fable_reval). Your range is given in the prompt.
+- Cards: kb/task/TK-NNN.md (+ kb/task/TK-NNN/ dirs) in the repo worktree C:/Users/Георгий/.bb/plugins/environment-git-worktree/host-data/worktrees/thr_cak9zrukrs-1/alpha . Read the verdict TK cards of each row (verdict column). Chronicle entries L-N: `python tools/chron.py show L-NNN` (read-only, from the worktree; slow ssh — use sparingly).
+- Stored trade inventory: C:/Users/Георгий/.bb/thread-storage/thr_cak9zrukrs/invsum.txt (roots and cell names per task); full list on srv /data/tk974/inv.txt (102k paths of short-trades.csv; grep it, never run find/du on srv).
+- srv ssh (bash): `. tools/_ssh.sh; ssh "${SSH_ID[@]}" -o BatchMode=yes root@5.231.25.224 '<cmd>'`. Only ls / cat / head / grep / python3 one-liners reading small files (meta.json params, run-env.json, summary.csv, task scripts under /data/tkNNN/code). No find/du, no pkill, no writes.
+
+Layout facts: an engine cell = dir with short-trades.csv (+ meta.json with full Params). Windows: 2025 = y01…y12 (one per month), 2026 = m01…m06, wa, wb, wc, n1, fwd. A run root contains window dirs either directly (`<root>/<w>/<cell>`) or under hist (`<root>/hist/<w>/<cell>`); fwd may sit at `<root>/fwd/<cell>`. Some tasks split years into two roots (e.g. /data/tk936/y25 and /data/tk936/y26). Cell names are task-local (c0 = K0, c5n = K5N, cn = K0N, …): confirm what a cell is from the card or meta.json params / the task's code (diff of Params between base and variant cell must be exactly the lever).
+
+Already done elsewhere — do NOT map, just emit kind "lev972" with the lever name: per-trade flag levers booked on K5N + e 0,25 and K0N + e 0,25 (TK-972 lev.json): "×1,5 after a stop on the coin ≤ 90 d (L90)" (H-306), "×1,5 coin rose over 3 days (S1)" (H-295), "×1,5 repeat coin ≤ 30 d (R30)" (H-296), "×1,5 S1 or R30" (H-298), "×1,5 open interest rising (OI up)" (H-300), "skip open interest falling (OI down)" (H-299), "premium P5 ×1,5 / ×0,5" (H-302), "skip young coin ≤ 90 d after a small loss ≤ 7 d" (H-260), overheated skip (H-212), e 0,25 (H-214), far take h10 / Y2 (H-232). For these rows you may ALSO add an engine pair if the verdict task stored one.
+
+Output: one JSON-lines file (path in the prompt), one line per row of your range (every row, none skipped), UTF-8, English:
+{"id": "H-NNN",
+ "pairs": [ {"label": "short words: lever on which base", "base": {"roots": ["/data/tkNNN/…"], "cell": "c0"}, "var": {"roots": ["/data/tkNNN/…"], "cell": "c0x"}, "src": "TK-NNN card section / file that names this pair", "params_diff": "what differs in meta.json params (checked: yes/no)"} ],
+ "lev972": ["lever name", …] or [],
+ "none_why": "if no pair: why (no stored trades / pre-2025 engine / not engine-bookable / only aggregates) — else empty",
+ "card_numbers": "if no pair: the decisive numbers the card states (Σ $, trades, stops n·$, small n·$ per year if given), verbatim-short — else empty",
+ "check": {"years": "2025+2026 | 2026 only | 2025 only | other", "fwd": "yes/no (fwd window / forward period read)", "critic": "PASS/FIX/FAIL/none + TK or review file", "best_of": "number of variants tried in the grid that produced it (1 = single prereg)", "trades": "trades n of the variant if stated", "other": "anything that makes the verdict true or false: by construction, 2026-only, old engine, few trades, Holm …"}}
+Rules: at most 3 pairs per row (the decisive one first: the variant the verdict is about, on the most recent base). Prefer pairs on current bases (K0 / K0N / K5N, with or without e 0,25) and with both years. If a row's verdict rests on a pair of an older base (R2, f190 …) that is all there is, give it and say so in check.other. Never invent a path: every root+cell you give must exist in inv.txt for at least one window. When the base and the variant are in different runs, say so in params_diff (cross-run pairs are OK only when params of the base cells are identical).
+Final answer: ≤ 5 lines — rows done, rows with pairs, rows without, the output path, doubts.

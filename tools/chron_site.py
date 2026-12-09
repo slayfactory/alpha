@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
-from chron import (HERE, HYP_STATUSES, NO_SEC, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
+from chron import (FMAP_CELLS, FMAP_CLAIMS, HERE, HYP_STATUSES, NO_SEC, SIDE_RU, VERDICTS, ChronError, Store, canon_ref, connect, fmt_num, local_db, mean_derived,
                    node_kind)
 
 
@@ -46,6 +46,9 @@ table.m td.n{text-align:right;font-variant-numeric:tabular-nums}table.m th a{col
 .sbd{background:var(--soft)}
 table.h td.c{min-width:260px;max-width:460px}table.h td.w{white-space:normal;min-width:120px;max-width:260px;overflow-wrap:anywhere}
 .h-работает,.h-кандидат{color:var(--ok)}.h-не.работает,.h-dropped{color:var(--bad)}
+table.fm td{vertical-align:top}table.fm tr.y0 td{border-top:2px solid var(--line)}table.fm td.c{min-width:220px;max-width:340px}
+table.fm td.w{white-space:normal;min-width:140px;max-width:260px;overflow-wrap:anywhere}.cl-ИП,.cl-ИО{color:var(--ok);font-weight:600}.cl-ЛП,.cl-ЛО{color:var(--bad);font-weight:600}
+.concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 24px}.concl h3{margin:10px 0 2px;font-size:15px}.concl ul{margin:0;padding-left:18px;font-size:13px}
 @media(max-width:640px){.secb .lr{grid-template-columns:72px 1fr}.secb .lr .t{grid-column:1/-1}.secb h2{overflow-wrap:anywhere}}
 article.body{overflow-wrap:anywhere}
 @media(max-width:640px){.erow{grid-template-columns:1fr auto}.erow .t{grid-column:1/-1}.fields th{width:110px}}
@@ -69,7 +72,7 @@ class Site:
         css = (self.kb.CSS if self.kb else "") + EXTRA_CSS
         nav = "".join('<a href="%s"%s>%s</a>' % (h, ' class="cur"' if k == cur else "", l) for k, h, l in (
             ("cards", "/index.html", "Карточки"), ("graph", "/graph.html", "Граф"), ("chron", "/chron/", "Летопись"), ("nums", "/chron/m/", "Числа"),
-            ("proto", "/chron/p/", "Протоколы"), ("hyp", "/chron/h/", "Гипотезы")))
+            ("proto", "/chron/p/", "Протоколы"), ("hyp", "/chron/h/", "Гипотезы"), ("fmap", "/chron/f/", "Карта признаков")))
         return ('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<link rel="icon" href="data:,"><title>%s</title><style>%s</style></head><body><header class="top"><b>alpha</b><nav>%s</nav></header>'
                 '<main>%s</main></body></html>' % (html.escape(title), css, nav, body))
@@ -430,6 +433,82 @@ class Site:
         page = '<h1>Гипотезы</h1>%s<p class="meta">всего %d: %s</p>%s<p id="cnt">%d строк</p>%s' % (ctl, fc["total"], counts, note, len(rows), tbl)
         return self.page("Гипотезы", page, "hyp")
 
+    FMAP_CONCL_RU = (("gain→payment", "Что чем оплачено (частые пары)"), ("pays nothing", "Ходы без оплаты"),
+                     ("same both years", "Делит сделки одинаково в оба года (кандидаты в LightGBM)"), ("reopen", "Ячейки ЛП / ЛО — переоткрыть"), ("note", "Примечания"))
+
+    def fmap_page(self, qs):
+        """The feature map (TK-974): every tested P-42 bank row × claim / cell × the owner's four lines per year (latest load), conclusions on top."""
+        st = self.store()
+        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "claim", "cell", "main", "run")}
+        res = st.fmap_list({"q": f["q"], "claim": f["claim"], "cell": f["cell"], "main": f["main"] == "1", "run": int(f["run"]) if f["run"].isdigit() else None})
+        if not res["run"]:
+            return self.page("Карта признаков", "<h1>Карта признаков</h1><p>Карта ещё не загружена (<code>chron.py map import</code>).</p>", "fmap")
+
+        def sel(name, vals, first):
+            return '<select name="%s" id="f-%s"><option value="">%s</option>%s</select>' % (name, name, first, "".join(
+                '<option%s>%s</option>' % (" selected" if f[name] == v else "", html.escape(v)) for v in vals))
+        ctl = ('<form class="ctl" method="get" action="/chron/f/"><input id="f-q" name="q" type="search" placeholder="поиск: признак, H-NNN, «стопы»" value="%s">'
+               '%s%s<label class="ft"><input type="checkbox" name="main" value="1"%s> только решающая пара</label><button>показать</button></form>') % (
+            html.escape(f["q"]), sel("claim", list(FMAP_CLAIMS), "любая заявка"), sel("cell", list(FMAP_CELLS), "любая клетка"), " checked" if f["main"] == "1" else "")
+        num = lambda v, d=0: "—" if v is None else ("%+.*f" % (d, v)).replace(".", ",").replace("-", "−")
+
+        def cls(v):
+            return "" if v is None or abs(v) < 0.5 else (" pos" if v > 0 else " neg")
+
+        def nd(n, usd):
+            if usd is None:
+                return '<td class="n">—</td>'
+            return '<td class="n%s">%s · %s $</td>' % (cls(usd), num(n), num(usd))
+        cnt = {}
+        seen = set()
+        for r in res["rows"]:
+            if r["hyp"] not in seen:
+                seen.add(r["hyp"])
+                cnt[r["cell"]] = cnt.get(r["cell"], 0) + 1
+        concl = []
+        for k, title in self.FMAP_CONCL_RU:
+            xs = [x for x in res["concl"] if x["kind"] == k]
+            if xs:
+                concl.append("<div><h3>%s</h3><ul>%s</ul></div>" % (html.escape(title), "".join("<li>%s</li>" % html.escape(x["text"]) for x in xs)))
+        body = []
+        for r in res["rows"]:
+            ys = [y for y in ("25", "26") if r.get("y%s_months" % y) is not None]
+            left = ('<td><a href="/chron/h/?q=%s#%s">%s</a>%s</td><td class="c">%s<div class="ft">%s</div></td><td>%s</td><td class="w"><span class="cl-%s">%s</span><div class="ft">%s</div></td>') % (
+                quote(r["hyp"]), r["hyp"], r["hyp"], "" if r["main"] else '<div class="ft">доп.</div>', html.escape(r.get("title") or ""),
+                html.escape(r.get("item") or "нет сохранённых сделок"), html.escape(r["claim"]), html.escape(r["cell"]), html.escape(r["cell"]),
+                html.escape(r.get("cell_check") or ""))
+            tail = '<td class="w">%s</td><td class="w">%s<div class="ft">%s</div></td>' % (html.escape(r.get("paid") or "—"), html.escape(r.get("sep") or "—"), html.escape(r.get("note") or ""))
+            if not ys:
+                body.append('<tr class="y0">%s<td colspan="9" class="w">%s</td>%s</tr>' % (left, html.escape(r.get("note") or "нет сохранённых сделок"), '<td class="w">—</td><td class="w">—</td>'))
+                continue
+            for i, y in enumerate(ys):
+                g = lambda k: r.get("y%s_%s" % (y, k))
+                lift = "%s из %s" % (g("lift"), g("weak")) if g("weak") is not None else "—"
+                cells = ('<td>20%s<div class="ft">%s мес · %s→%s сд.%s</div></td>%s%s<td class="n%s">%s $</td>%s<td class="n%s"><b>%s</b><div class="ft">база %s</div></td><td class="n">%s<div class="ft">%s пп / слабый</div></td>'
+                         '<td class="n">%s → %s</td>') % (
+                    y, g("months"), g("n0") if g("n0") is not None else "—", g("n1") if g("n1") is not None else "—",
+                    (" · WR %s→%s %%" % (round(g("wr0")), round(g("wr1")) if g("wr1") is not None else "—")) if g("wr0") is not None else "",
+                    nd(g("st_n"), g("st_usd")), nd(g("sm_n"), g("sm_usd")), cls(g("sz_usd")), num(g("sz_usd")), nd(g("w_n"), g("w_usd")),
+                    cls(g("pct")), num(g("pct"), 2) + " %", num(g("pct0"), 2), lift, num(g("dpp"), 2), g("gap0") if g("gap0") is not None else "—", g("gap1") if g("gap1") is not None else "—")
+                if i == 0:
+                    rs = ' rowspan="%d"' % len(ys)
+                    body.append('<tr class="y0">%s%s%s</tr>' % (left.replace("<td", "<td" + rs), cells, tail.replace("<td", "<td" + rs)))
+                else:
+                    body.append("<tr>%s</tr>" % cells)
+        head = "".join("<th>%s</th>" % h for h in ("id", "признак · пара", "заявка", "клетка · проверка", "год", "1 стопы n · $", "2 мелкие минусы n · $",
+                                                    "3 объём на хороших $", "4 плюсовые n · $", "нетто %/мес", "слабые мес. → ≥ 3 %", "перехай дн. база → с ним", "чем заплатил", "оба года"))
+        tbl = '<div class="tw"><table class="m fm"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (head, "".join(body)) if res["rows"] else "<p>Ничего не найдено.</p>"
+        m = res["meta"]
+        note = ('<p class="meta">Загрузка %d · %s · %s. Δ = с признаком − без него, из сохранённых сделок (без новых прогонов). $ = net × 5 (маржа 500 $); %%/мес без плеча = Σ $ ÷ 75. '
+                '1 стопы и 2 мелкие минусы — изменение числа и $; 3 — $ на тех же плюсовых сделках (объём / выход); 4 — изменение числа плюсовых и их $. '
+                'Клетка: заявка × правда (ИП / ЛП / ИО / ЛО) и проверка, которая её ставит. Слабые мес. — месяцы базы &lt; 3 %%, поднятые до ≥ 3 %%. '
+                'Источник: %s. Только чтение; новая загрузка — <code>python tools/chron.py map import file.json</code>.</p>') % (
+            m["id"], html.escape(m["created"][:16]), html.escape(m.get("note") or ""), html.escape(m.get("src") or ""))
+        counts = " · ".join('<a href="/chron/f/?cell=%s">%s</a> <b>%d</b>' % (quote(c), html.escape(c), cnt[c]) for c in FMAP_CELLS if c in cnt)
+        page = '<h1>Карта признаков</h1><p class="meta">признаков %d: %s</p><div class="concl">%s</div>%s%s<p id="cnt">%d строк</p>%s' % (
+            len(seen), counts, "".join(concl), ctl, note, len(res["rows"]), tbl)
+        return self.page("Карта признаков", page, "fmap")
+
     def node(self, n):
         st = self.store()
         r = st.get(n)
@@ -481,6 +560,8 @@ def make_handler(site):
                     return self.send_html(site.section(int(m.group(1)), "orig" in parse_qs(u.query)))
                 if p in ("/chron/p", "/chron/p/"):
                     return self.send_html(site.protocols())
+                if p in ("/chron/f", "/chron/f/"):
+                    return self.send_html(site.fmap_page(parse_qs(u.query)))
                 if p in ("/chron/h", "/chron/h/"):
                     return self.send_html(site.hyp_page(parse_qs(u.query)))
                 if p in ("/chron/m", "/chron/m/"):
