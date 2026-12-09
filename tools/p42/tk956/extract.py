@@ -283,12 +283,18 @@ def one_hour(S, ob, tr, tick, qd, h, out, cov):
 
 
 def one_day(job):
-    sym, day = job
+    """job = (sym, day): the coin-day [day − 1 h, day + 24 h); or (sym, day, h_from, h_to): a window of whole hours [h_from, h_to] (TK-956
+    amendment 9b §7: per-candidate windows [signal − 90 min, signal]); the first 30 min are the warm-up, the frames start 60 min after
+    h_from (meta w0 / pre / w1 for walls.process), the store file is <sym>/<day>.h<h_from>.t956."""
+    sym, day = job[:2]
     t0 = time.time()
     d0 = ms(day)
-    hours = list(range(d0 - H, d0 + 24 * H, H))
+    win = len(job) > 2
+    hours = list(range(int(job[2]), int(job[3]) + H, H)) if win else list(range(d0 - H, d0 + 24 * H, H))
     need = [(h, kd) for h in hours for kd in ("orderbook", "trades")]
     meta = dict(sym=sym, day=day, M=M, B=B)
+    if win:
+        meta.update(w0=hours[0] + 2 * WARM, pre=WARM, w1=hours[-1] + H, h_from=hours[0])
     try:
         with ThreadPoolExecutor(6) as ex:
             got = dict(zip(need, ex.map(lambda x: fetch(sym, *x), need)))
@@ -301,7 +307,7 @@ def one_day(job):
     meta["tr_missing"] = [hname(h)[1] for h in hours if paths[(h, "trades")] is None]
     try:
         # tick / qty decimals from the first available hour of the day itself
-        probe = [p for (h, kd), p in paths.items() if kd == "orderbook" and p and h >= d0]
+        probe = [p for (h, kd), p in sorted(paths.items()) if kd == "orderbook" and p and (h >= d0 or win)]
         if not probe:
             meta["status"] = "nobook"
             return meta
@@ -309,7 +315,7 @@ def one_day(job):
         tick = nice_tick(ob0["px"])
         qd = decimals(ob0["qty"])
         meta.update(tick=tick, qd=qd)
-        S = State(d0 - H)
+        S = State(hours[0])
         out = dict(b=[], an=[], rs_i=[], rs_t=[], nrows=0)
         cov = dict(gaps=[], unv=[], raw_rows=0, kept_rows=0, enter_rows=0, off_tick_rows=0)
         TR = []
@@ -370,7 +376,8 @@ def one_day(job):
             cols.update(tr_t=T["t"], tr_k=tk - k0, tr_q=np.rint(T["qty"] * 10 ** qd).astype(np.int64), tr_bm=T["bm"], tr_id=T["id"])
         meta.update(k0=k0, cov=cov, tr_zero=nz, tr_dup=ndup, tr_holes=holes[:500], tr_holes_n=len(holes), tr_holes_ids=int(sum(x[2] for x in holes)))
         os.makedirs(f"{OUT}/{sym}", exist_ok=True)
-        meta["bytes"] = pack.write(f"{OUT}/{sym}/{day}.t956", cols, delta=("b_t", "rs_t", "an_t", "tr_t", "tr_id", "rs_i"), meta=meta)
+        name = f"{day}.h{hours[0]}" if win else day
+        meta["bytes"] = pack.write(f"{OUT}/{sym}/{name}.t956", cols, delta=("b_t", "rs_t", "an_t", "tr_t", "tr_id", "rs_i"), meta=meta)
         meta["status"] = "ok"
     except Exception as e:  # noqa: BLE001
         import traceback
@@ -390,9 +397,15 @@ def main(jobs, raw, outdir, workers=6, keep=False):
     os.makedirs(outdir, exist_ok=True)
     done = set()
     mp = f"{outdir}/meta.jsonl"
+    key = lambda m: (m["sym"], m["day"]) + ((int(m["h_from"]),) if m.get("h_from") is not None else ())  # noqa: E731
     if os.path.exists(mp):
-        done = {(m["sym"], m["day"]) for m in map(json.loads, open(mp)) if m.get("status") in ("ok", "nobook", "empty")}
-    J = [(r["sym"], r["day"]) for r in csv.DictReader(open(jobs)) if (r["sym"], r["day"]) not in done]
+        done = {key(m) for m in map(json.loads, open(mp)) if m.get("status") in ("ok", "nobook", "empty")}
+    rows = list(csv.DictReader(open(jobs)))
+    if rows and "h_from" in rows[0]:  # windowed jobs (sym, day, h_from, h_to)
+        J = [(r["sym"], r["day"], int(r["h_from"]), int(r["h_to"])) for r in rows]
+        J = [j for j in J if j[:3] not in done]
+    else:
+        J = [(r["sym"], r["day"]) for r in rows if (r["sym"], r["day"]) not in done]
     t0 = time.time()
     n = 0
     with Pool(workers) as p, open(mp, "a") as fo:

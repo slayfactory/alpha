@@ -65,23 +65,17 @@ def cands(root, cell, t0):
     return out
 
 
-def main(cand, cand5, cand6, xk0all, winsh, out, draws=400):
-    t0 = wt0(winsh)
-    call, c5, c6 = cands(cand, "c0z", t0), cands(cand5, "c5n", t0), cands(cand6, "c5f", t0)
-    cz = {k: v for k, v in call.items() if v[2][:7] >= FIRST}
+def chains_of(cz):
+    """chain = window + sym + level of the candidate run; its candidates in signal order."""
     chains = collections.defaultdict(list)
     for k in sorted(cz, key=lambda k: (k[1], k[0])):
         w, lv, _ = cz[k]
         chains[(w, k[0], lv)].append(k)
-    strat = collections.defaultdict(list)  # (month of the first candidate, length) -> chain ids
-    for c, ks in sorted(chains.items()):
-        strat[(cz[ks[0]][2][:7], len(ks))].append(c)
-    flags = {"n623": set(), "n613": set()}
-    for r in csv.DictReader(open(xk0all)):
-        nm = {"23": "n623", "13": "n613"}.get(r["cell"])
-        if nm:
-            flags[nm].add((r["sym"], int(r["sig_ms"])))
-    outside = {nm: len([k for k in f if k not in cz and day_of(k[1])[:7] >= FIRST]) for nm, f in flags.items()}
+    return chains
+
+
+def lever_set(cz, c5, c6, chains):
+    """L = direct rejections (cz − c5n) ∪ the later candidates of a chain after its first fa-rejected one (fa-rejected = c5f − c5n)."""
     direct = set(cz) - set(c5)
     fa_rej = (set(c6) - set(c5)) & set(cz)
     lset = set(direct)
@@ -93,6 +87,24 @@ def main(cand, cand5, cand6, xk0all, winsh, out, draws=400):
                 lset.add(k)
                 dead_after += 1
             hit = hit or k in fa_rej
+    return lset, direct, fa_rej, dead_after
+
+
+def main(cand, cand5, cand6, xk0all, winsh, out, draws=400):
+    t0 = wt0(winsh)
+    call, c5, c6 = cands(cand, "c0z", t0), cands(cand5, "c5n", t0), cands(cand6, "c5f", t0)
+    cz = {k: v for k, v in call.items() if v[2][:7] >= FIRST}
+    chains = chains_of(cz)
+    strat = collections.defaultdict(list)  # (month of the first candidate, length) -> chain ids
+    for c, ks in sorted(chains.items()):
+        strat[(cz[ks[0]][2][:7], len(ks))].append(c)
+    flags = {"n623": set(), "n613": set()}
+    for r in csv.DictReader(open(xk0all)):
+        nm = {"23": "n623", "13": "n613"}.get(r["cell"])
+        if nm:
+            flags[nm].add((r["sym"], int(r["sig_ms"])))
+    outside = {nm: len([k for k in f if k not in cz and day_of(k[1])[:7] >= FIRST]) for nm, f in flags.items()}
+    lset, direct, fa_rej, dead_after = lever_set(cz, c5, c6, chains)
     flags["nlev"] = lset
     pat = {nm: {c: tuple(k in f for k in ks) for c, ks in chains.items()} for nm, f in flags.items()}
     rng = np.random.default_rng(1274)
