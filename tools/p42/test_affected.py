@@ -163,6 +163,21 @@ def main():
     rneg = dict(r26, delta=-40.0, p50=-46.0, p95=-60.0)
     assert A.year_pass(rneg)["p95"] and not A.year_pass(rneg)["pos"] and A.verdict(r25, rneg) == "не работает"
     assert A.verdict(rneg, r25) == "не работает" and A.verdict(r25, dict(r26c, delta=-1.0)) == "не работает"
+    # Fable FIX 11: a losing action built end to end — skip 20 winners (+10 $) per year: Δ −200 $ both years vs a null N(−260, 20) → «не работает»
+    # (before c30349968 this was «кандидат»: Δ > p95 one year, > p50 the other)
+    bl, al = {}, {}
+    for y in ("2025", "2026"):
+        for m in range(1, 6):
+            for i in range(8):
+                k, r = mk(f"L{i}", f"{y}-{m:02d}-{i + 1:02d}", 3, 10.0 if i < 4 else -2.0)
+                bl[k] = r
+                if not (i < 4 and len([1 for x in bl.values() if x["y"] == y and x["pnl"] > 0]) <= 20):
+                    al[k] = dict(r)
+    bl, al = raw_of(bl), raw_of(al)
+    nl = rng.normal(-260, 20, 400)
+    rl = {y: A.year_read(bl, al, y, A.ms(f"{y}-01-01"), A.ms(f"{y}-06-01"), nl, rng) for y in ("2025", "2026")}
+    assert all(abs(rl[y]["delta"] + 200) < 1e-9 and rl[y]["n"] == 20 and A.year_pass(rl[y])["p95"] for y in rl), {y: rl[y]["delta"] for y in rl}
+    assert A.verdict(rl["2025"], rl["2026"]) == "не работает"
     # FIX 2: a short null or fewer than 400 draws → «нулевая неполная», never «работает» / «кандидат»
     r26s = A.year_read(base, act, "2026", A.ms("2026-01-01"), A.ms("2026-06-01"), nd, rng, short=1)
     assert not A.year_pass(r26s)["null_ok"] and A.verdict(r25, r26s) == "нулевая неполная"

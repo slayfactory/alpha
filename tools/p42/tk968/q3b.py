@@ -148,12 +148,49 @@ def picks(eng):
         V[v] = dict(name=nm, key="boost", fam="boost", boosted=sorted(ks))
         fam_model["boost"].append(v)
     P = {}
+    G = {}
     for f in FAM:
         for ya, yb in (("2025", "2026"), ("2026", "2025")):
             fb = fam_base(f, base, k1)
-            top = max(fam_model[f], key=lambda v: A.delta(fb, D[v], A.affected(fb, D[v], ya)))
-            P[(f, ya)] = dict(top=top, test=yb)
+            sc = {v: excess(f, v, fb, D[v], rows, V, ya, cj, eng, G) for v in fam_model[f]}
+            top = max(fam_model[f], key=lambda v: sc[v]["adj"])
+            P[(f, ya)] = dict(top=top, test=yb, score=sc[top], raw_top=max(fam_model[f], key=lambda v: sc[v]["raw"]), n_cells=len(sc))
     return cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P
+
+
+def grid_unit(key, base, y, cj, eng, G):
+    """amendment 6 (Fable D11): per grid delay d — the mean per-trade Δ $ over the base trades of year y eligible at d (entry ≤ sig + d + 4 ms < exit)
+    in the grid cell `v<key><101 + g>` (every trade acted at signal + d): the chance Δ of one random acting trade at delay d."""
+    if (key, y) in G:
+        return G[(key, y)]
+    out = []
+    for g, dm in enumerate(cj["grid_ms"]):
+        x = load(eng, f"v{key}{101 + g}", (y,))
+        ds = [(x[k]["pnl"] if k in x else 0.0) - r["pnl"] for k, r in base.items() if r["y"] == y and r["ent"] <= k[1] + dm + LAT < r["ext"]]
+        out.append(float(np.mean(ds)) if ds else 0.0)
+    G[(key, y)] = (np.array(cj["grid_ms"]), np.array(out))
+    return G[(key, y)]
+
+
+def excess(f, v, fb, act, rows, V, ya, cj, eng, G):
+    """amendment 6 (Fable D11, critic option 1): the pick score on year A = affected Δ − the same-count chance expectation:
+    skip −count × mean base trade $; boost +0,5 × count × mean base trade $; exit / cut Σ over the acting rows of the grid per-trade Δ at the
+    nearest grid delay (= the mean Δ of a random eligible trade at the row's delay)."""
+    raw = A.delta(fb, act, A.affected(fb, act, ya))
+    mean = float(np.mean([r["pnl"] for r in fb.values() if r["y"] == ya]))
+    if f == "boost":
+        n = sum(1 for k in V[v]["boosted"] if fb[k]["y"] == ya)
+        e = 0.5 * n * mean
+    else:
+        rm = rows[V[v]["cell"]]
+        ac = {k: t for k, t in acting(f, fb, rm, ya).items() if k in fb}
+        n = len(ac)
+        if f == "skip":
+            e = -n * mean
+        else:
+            gd, gu = grid_unit(FAM[f], fb, ya, cj, eng, G)
+            e = float(sum(gu[np.argmin(np.abs(gd - (t - k[1])))] for k, t in ac.items()))
+    return dict(raw=raw, n=n, chance=e, adj=raw - e)
 
 
 def make_rows(eng, outr):
