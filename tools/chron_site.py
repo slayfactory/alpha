@@ -434,14 +434,20 @@ class Site:
         page = '<h1>Гипотезы</h1>%s<p class="meta">всего %d: %s</p>%s<p id="cnt">%d строк</p>%s' % (ctl, fc["total"], counts, note, len(rows), tbl)
         return self.page("Гипотезы", page, "hyp")
 
-    FMAP_CONCL_RU = (("gain→payment", "Что чем оплачено (частые пары)"), ("pays nothing", "Ходы без оплаты"),
-                     ("same both years", "Делит сделки одинаково в оба года (кандидаты в LightGBM)"), ("reopen", "Ячейки ЛП / ЛО — переоткрыть"), ("note", "Примечания"))
+    FMAP_CONCL_RU = (("gain→payment", "Что чем оплачено и цена против случайного"), ("pays nothing", "Ходы без оплаты"),
+                     ("same both years", "Выше случайного в оба года (тот же размер, то же число сделок)"), ("reopen", "Ложно положительные / ложно отрицательные"),
+                     ("note", "Примечания"))
+    FMAP_LINES = (("1", "1 стопы"), ("2", "2 мелкие минусы"), ("3", "3 $ на тех же плюсовых"), ("4", "4 плюсовые сделки"))
 
     def fmap_page(self, qs):
-        """The feature map (TK-974): every tested P-42 bank row × claim / cell × the owner's four lines per year (latest load), conclusions on top."""
+        """The feature map (TK-974): every tested P-42 bank row × claim / cell × the owner's four lines per year (latest load), conclusions on top;
+        load 2: base, affected trades, months + / −, Σ without the best month, excess over the random null, the 4 × 4 gain → payment table, months per item (?hyp=)."""
         st = self.store()
-        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "claim", "cell", "main", "run")}
-        res = st.fmap_list({"q": f["q"], "claim": f["claim"], "cell": f["cell"], "main": f["main"] == "1", "run": int(f["run"]) if f["run"].isdigit() else None})
+        f = {k: (qs.get(k) or [""])[0].strip() for k in ("q", "claim", "cell", "main", "run", "hyp")}
+        try:
+            res = st.fmap_list({"q": f["q"], "claim": f["claim"], "cell": f["cell"], "main": f["main"] == "1", "hyp": f["hyp"], "run": int(f["run"]) if f["run"].isdigit() else None})
+        except ChronError:   # an unknown H-NNN in ?hyp=
+            res = dict(st.fmap_list({"run": int(f["run"]) if f["run"].isdigit() else None}), rows=[])
         if not res["run"]:
             return self.page("Карта признаков", "<h1>Карта признаков</h1><p>Карта ещё не загружена (<code>chron.py map import</code>).</p>", "fmap")
 
@@ -471,43 +477,89 @@ class Site:
             xs = [x for x in res["concl"] if x["kind"] == k]
             if xs:
                 concl.append("<div><h3>%s</h3><ul>%s</ul></div>" % (html.escape(title), "".join("<li>%s</li>" % html.escape(x["text"]) for x in xs)))
+        # the owner's rule «если 1, то (больше 2 или 3 или 4)»: gain line × payment line over the decisive items with stored trades (critic F8)
+        allr = res["rows"] if not (f["q"] or f["claim"] or f["cell"] or f["hyp"]) else st.fmap_list({"run": res["run"]})["rows"]
+        dec = [r for r in allr if r["main"] and r.get("item") and (r.get("paid_gain") or r.get("paid_pay"))]
+        gp = '<div class="tw"><table class="m gp"><thead><tr><th>выигрыш на линии</th><th>признаков</th>%s<th>не платит</th><th>нетто + в оба года</th></tr></thead><tbody>%s</tbody></table></div>' % (
+            "".join("<th>платит %s</th>" % k for k, _ in self.FMAP_LINES), "".join(
+                "<tr><td>%s</td><td class=\"n\">%d</td>%s<td class=\"n\">%d</td><td>%s</td></tr>" % (
+                    html.escape(t), len(g), "".join('<td class="n">%s</td>' % ("—" if k2 == k else sum(1 for r in g if k2 in r["paid_pay"])) for k2, _ in self.FMAP_LINES),
+                    sum(1 for r in g if not r["paid_pay"]), html.escape(", ".join(r["hyp"] for r in g if (r.get("y25_usd") or 0) > 0 and (r.get("y26_usd") or 0) > 0) or "—"))
+                for k, t in self.FMAP_LINES for g in [[r for r in dec if k in (r.get("paid_gain") or "")]]))
         body = []
         for r in res["rows"]:
             ys = [y for y in ("25", "26") if r.get("y%s_months" % y) is not None]
-            left = ('<td><a href="/chron/h/?q=%s#%s">%s</a>%s</td><td class="c">%s<div class="ft">%s</div></td><td>%s</td><td class="w"><span class="cl-%s">%s</span><div class="ft">%s</div></td>') % (
-                quote(r["hyp"]), r["hyp"], r["hyp"], "" if r["main"] else '<div class="ft">доп.</div>', html.escape(r.get("title") or ""),
-                html.escape(r.get("item") or "нет сохранённых сделок"), html.escape(r["claim"]), html.escape(r["cell"]), html.escape(r["cell"]),
-                html.escape(r.get("cell_check") or ""))
+            scope = ('<div class="ft"><b>%s</b></div>' % html.escape(r["cell_scope"])) if r.get("cell_scope") else ""
+            left = ('<td><a href="/chron/h/?q=%s#%s">%s</a>%s<div class="ft"><a href="/chron/f/?hyp=%s">по месяцам</a></div></td><td class="c">%s<div class="ft">%s%s</div></td><td>%s</td>'
+                    '<td class="w"><span class="cl-%s">%s</span>%s<div class="ft">%s</div></td>') % (
+                quote(r["hyp"]), r["hyp"], r["hyp"], "" if r["main"] else '<div class="ft">доп.</div>', quote(r["hyp"]), html.escape(r.get("title") or ""),
+                html.escape(r.get("item") or "нет сохранённых сделок"), (" · база " + html.escape(r["base"])) if r.get("base") else "", html.escape(r["claim"]),
+                html.escape(r["cell"]), html.escape(r["cell"]), scope, html.escape(r.get("cell_check") or ""))
             tail = '<td class="w">%s</td><td class="w">%s<div class="ft">%s</div></td>' % (html.escape(r.get("paid") or "—"), html.escape(r.get("sep") or "—"), html.escape(r.get("note") or ""))
             if not ys:
-                body.append('<tr class="y0">%s<td colspan="9" class="w">%s</td>%s</tr>' % (left, html.escape(r.get("note") or "нет сохранённых сделок"), '<td class="w">—</td><td class="w">—</td>'))
+                body.append('<tr class="y0">%s<td colspan="11" class="w">%s</td>%s</tr>' % (left, html.escape(r.get("note") or "нет сохранённых сделок"), '<td class="w">—</td><td class="w">—</td>'))
                 continue
             for i, y in enumerate(ys):
                 g = lambda k: r.get("y%s_%s" % (y, k))
                 lift = "%s из %s" % (g("lift"), g("weak")) if g("weak") is not None else "—"
-                cells = ('<td>20%s<div class="ft">%s мес · %s→%s сд.%s</div></td>%s%s<td class="n%s">%s $</td>%s<td class="n%s"><b>%s</b><div class="ft">база %s</div></td><td class="n">%s<div class="ft">%s пп / слабый</div></td>'
-                         '<td class="n">%s → %s</td>') % (
+                pr = ""
+                if g("price") is not None:
+                    pr = '<div class="ft">%s %s%s</div>' % ("отдаёт плюсовых на 1 $ сэкономленного" if r.get("price_kind") == "skip" else "возвращает на стопы и мелкие",
+                                                          ("%.2f" % g("price")).replace(".", ","), (" (случайно %s)" % ("%.2f" % g("price0")).replace(".", ",")) if g("price0") is not None else "")
+                cells = ('<td>20%s<div class="ft">%s мес · %s→%s сд.%s</div></td><td class="n">%s<div class="ft">мес. + / − %s / %s</div></td>%s%s<td class="n%s">%s $<div class="ft">%s</div></td>%s'
+                         '<td class="n%s"><b>%s $</b><div class="ft">без лучшего мес. %s $</div></td><td class="n%s">%s%s</td>'
+                         '<td class="n%s">%s<div class="ft">база %s</div></td><td class="n">%s<div class="ft">%s пп / слабый</div></td><td class="n">%s → %s</td>') % (
                     y, g("months"), g("n0") if g("n0") is not None else "—", g("n1") if g("n1") is not None else "—",
                     (" · WR %s→%s %%" % (round(g("wr0")), round(g("wr1")) if g("wr1") is not None else "—")) if g("wr0") is not None else "",
-                    nd(g("st_n"), g("st_usd")), nd(g("sm_n"), g("sm_usd")), cls(g("sz_usd")), num(g("sz_usd")), nd(g("w_n"), g("w_usd")),
-                    cls(g("pct")), num(g("pct"), 2) + " %", num(g("pct0"), 2), lift, num(g("dpp"), 2), g("gap0") if g("gap0") is not None else "—", g("gap1") if g("gap1") is not None else "—")
+                    g("aff") if g("aff") is not None else "—", g("mpos") if g("mpos") is not None else "—", g("mneg") if g("mneg") is not None else "—",
+                    nd(g("st_n"), g("st_usd")), nd(g("sm_n"), g("sm_usd")), cls(g("sz_usd")), num(g("sz_usd")), html.escape(r.get("l3") or ""), nd(g("w_n"), g("w_usd")),
+                    cls(g("usd")), num(g("usd")), num(g("xbest")), cls(g("xs_usd")), (num(g("xs_usd")) + " $") if g("xs_usd") is not None else "—", pr,
+                    cls(g("pct")), (num(g("pct"), 2) + " %") if g("pct") is not None else "не сравн.", num(g("pct0"), 2), lift, num(g("dpp"), 2),
+                    g("gap0") if g("gap0") is not None else "—", g("gap1") if g("gap1") is not None else "—")
                 if i == 0:
                     rs = ' rowspan="%d"' % len(ys)
                     body.append('<tr class="y0">%s%s%s</tr>' % (left.replace("<td", "<td" + rs), cells, tail.replace("<td", "<td" + rs)))
                 else:
                     body.append("<tr>%s</tr>" % cells)
-        head = "".join("<th>%s</th>" % h for h in ("id", "признак · пара", "заявка", "клетка · проверка", "год", "1 стопы n · $", "2 мелкие минусы n · $",
-                                                    "3 объём на хороших $", "4 плюсовые n · $", "нетто %/мес", "слабые мес. → ≥ 3 %", "перехай дн. база → с ним", "чем заплатил", "оба года"))
+        head = "".join("<th>%s</th>" % h for h in ("id", "признак · пара · база", "заявка", "клетка · проверка", "год", "затронуто сделок", "1 стопы n · $", "2 мелкие минусы n · $",
+                                                    "3 $ на тех же плюсовых (объём / выход)", "4 плюсовые n · $", "Δ $ за год", "сверх случайного", "нетто %/мес",
+                                                    "слабые мес. → ≥ 3 %", "перехай дн. база → с ним", "чем заплатил", "против случайного"))
         tbl = '<div class="tw"><table class="m fm"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (head, "".join(body)) if res["rows"] else "<p>Ничего не найдено.</p>"
+        months = ""
+        if f["hyp"] and res["rows"]:
+            ms = st.fmap_months([r["id"] for r in res["rows"]])
+            mh = "".join("<th>%s</th>" % h for h in ("месяц", "затронуто", "сделок база → с ним", "1 стопы n · $", "2 мелкие n · $", "3 $ на тех же плюсовых", "4 плюсовые n · $",
+                                                      "Δ $", "база → с ним %/мес", "WR база → с ним"))
+            pc = lambda v: "—" if v is None else ("%.2f" % (v / 75)).replace(".", ",").replace("-", "−")
+            wr = lambda v: "—" if v is None else "%d" % round(v)
+            for r in res["rows"]:
+                mr = ms.get(r["id"]) or []
+                if not mr:
+                    continue
+                trs = "".join(('<tr><td>%s</td><td class="n">%s</td><td class="n">%s → %s</td>%s%s<td class="n%s">%s</td>%s<td class="n%s"><b>%s</b></td>'
+                               '<td class="n">%s → %s</td><td class="n">%s → %s</td></tr>') % (
+                    m["mo"], m.get("aff") or 0, m.get("n0") or 0, m.get("n1") or 0, nd(m.get("st_n"), m.get("st_usd")), nd(m.get("sm_n"), m.get("sm_usd")),
+                    cls(m.get("sz_usd")), num(m.get("sz_usd")), nd(m.get("w_n"), m.get("w_usd")), cls(m.get("usd")), num(m.get("usd")),
+                    pc(m.get("b_usd")), pc(m.get("v_usd")), wr(m.get("wr0")), wr(m.get("wr1"))) for m in mr)
+                months += '<h3>%s · %s</h3><div class="tw"><table class="m mo"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
+                    html.escape(r["hyp"]), html.escape(r.get("item") or ""), mh, trs)
+            months = ('<h2 id="months">По месяцам</h2><p class="meta">Δ = с признаком − без него; %%/мес без плеча = $ ÷ 75; <a href="/chron/f/">вся карта</a></p>%s' % months) if months else ""
         m = res["meta"]
         note = ('<p class="meta">Загрузка %d · %s · %s. Δ = с признаком − без него, из сохранённых сделок (без новых прогонов). $ = net × 5 (маржа 500 $); %%/мес без плеча = Σ $ ÷ 75. '
-                '1 стопы и 2 мелкие минусы — изменение числа и $; 3 — $ на тех же плюсовых сделках (объём / выход); 4 — изменение числа плюсовых и их $. '
-                'Клетка: заявка × правда (ИП / ЛП / ИО / ЛО) и проверка, которая её ставит. Слабые мес. — месяцы базы &lt; 3 %%, поднятые до ≥ 3 %%. '
+                '1 стопы и 2 мелкие минусы — изменение числа и $; 3 — $ на тех же плюсовых сделках (объём — размер, выход / вход — другой выход или вход); 4 — изменение числа плюсовых и их $. '
+                'Затронуто — сделки, которых признак коснулся (убрал, добавил, изменил); меньше 20 в году — «мало сделок». Сверх случайного — Δ $ минус то, что дал бы '
+                'тот же размер / пропуск на стольких же случайных сделках. '
+                'Клетка: заявка × правда (ИП / ЛП / ИО / ЛО) — сначала вердикт источника (запись летописи, перечитка Fable), числа — только флаг «расходятся». '
+                'Слабые мес. — месяцы базы &lt; 3 %%, поднятые до ≥ 3 %%. '
                 'Источник: %s. Только чтение; новая загрузка — <code>python tools/chron.py map import file.json</code>.</p>') % (
             m["id"], html.escape(m["created"][:16]), html.escape(m.get("note") or ""), html.escape(m.get("src") or ""))
         counts = " · ".join('<a href="/chron/f/?cell=%s">%s</a> <b>%d</b>' % (quote(c), html.escape(c), cnt[c]) for c in FMAP_CELLS if c in cnt)
-        page = '<h1>Карта признаков</h1><p class="meta">признаков %d: %s</p><div class="concl">%s</div>%s%s<p id="cnt">%d строк</p>%s' % (
-            len(seen), counts, "".join(concl), ctl, note, len(res["rows"]), tbl)
+        if f["hyp"]:   # the month drill-down of one row: the row and its months, no conclusions on top
+            return self.page("Карта признаков · %s" % f["hyp"], '<h1>Карта признаков · %s</h1><p class="meta"><a href="/chron/f/">вся карта</a></p><p id="cnt">%d строк</p>%s%s' % (
+                html.escape(f["hyp"]), len(res["rows"]), tbl, months or "<p>Ничего не найдено.</p>"), "fmap")
+        page = ('<h1>Карта признаков</h1><p class="meta">признаков %d: %s</p><div class="concl">%s</div>'
+                '<h3>Правило «если 1, то больше 2, 3 или 4»: выигрыш на линии × чем оплачен (решающие пары с сделками)</h3>%s%s%s<p id="cnt">%d строк</p>%s%s') % (
+            len(seen), counts, "".join(concl), gp, ctl, note, len(res["rows"]), tbl, months)
         return self.page("Карта признаков", page, "fmap")
 
     def node(self, n):

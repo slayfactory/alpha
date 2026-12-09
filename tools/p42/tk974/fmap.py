@@ -118,12 +118,12 @@ def load_pair(base, var):
     return br, vr, used, miss
 
 
-def match_wins(br, vr):
-    """Σ (var $ − base $) over trades that are wins in both cells: same coin, signal ± 60 s, one-to-one by nearest signal"""
+def align(br, vr):
+    """engine pair → [(base row | None, var row | None)]: same coin, signal ± 60 s, one-to-one by nearest signal; unmatched rows stand alone"""
     by = collections.defaultdict(list)
     for i, r in enumerate(vr):
         by[r["sym"]].append(i)
-    used, d = set(), collections.defaultdict(float)
+    used, out = set(), []
     for r in br:
         best = None
         for i in by.get(r["sym"], ()):
@@ -134,10 +134,11 @@ def match_wins(br, vr):
                 best = (g, i)
         if best:
             used.add(best[1])
-            v = vr[best[1]]
-            if r["cl"] == "win" and v["cl"] == "win":
-                d[r["mo"][:4]] += v["pnl"] - r["pnl"]
-    return d, len(used)
+            out.append((r, vr[best[1]]))
+        else:
+            out.append((r, None))
+    out += [(None, v) for i, v in enumerate(vr) if i not in used]
+    return out
 
 
 def gap_days(rows, y):
@@ -153,22 +154,6 @@ def gap_days(rows, y):
             peak, last = cum, r["ext"]
     gaps.append(ms(y1) + DAY - last)
     return round(max(gaps) / DAY)
-
-
-def year_stats(rows, y):
-    rs = [r for r in rows if r["mo"].startswith(y)]
-    s = dict(n=len(rs), usd=sum(r["pnl"] for r in rs))
-    for c, k in (("stop", "st"), ("small", "sm"), ("win", "w")):
-        x = [r["pnl"] for r in rs if r["cl"] == c]
-        s[k + "_n"], s[k + "_usd"] = len(x), sum(x)
-    return s
-
-
-def month_usd(rows):
-    m = collections.defaultdict(float)
-    for r in rows:
-        m[r["mo"]] += r["pnl"]
-    return m
 
 
 def weak_lift(mb, mv, months, y):
@@ -190,52 +175,132 @@ def months_of(used):
     return sorted(out)
 
 
+AFF_USD = 0.5   # an engine-pair trade is «affected» when it is in one cell only, changes class, or its $ moves by more than this
+CL = {"stop": "st", "small": "sm", "win": "w"}
+
+
+def summarize(trip, mons, null_kind):
+    """aligned trades [(base row | None, var row | None, weight | None)] → per month and per year (TK-974 load 2, critic F6 / F7 / F8 / F9):
+    the four lines (1 stops n · $, 2 small n · $, 3 Σ var − base $ on trades that win in both cells, 4 Δ wins n · $ − line 3), affected trades,
+    WR, base / variant $, months + / − (|Δ| > 1 $), Σ without the best month, перехай, weak-month lifts, and the random null of the same affected count:
+      flag (×k / skip weights) — the same weights on random trades: Σ (w − 1) × mean base $ of the year;
+      skip (engine pair, fewer trades) — a random skip of the same number: (n1 − n0) × mean;  size (engine add-on) — random ×1,5 on the affected: 0,5 × aff × mean.
+    Price vs random: a skip gives up X $ of wins per 1 $ of stops + small saved (random skip = the base profit factor); a size lever pays back
+    Y of its gain on stops + small (random ×1,5 = 1 ÷ profit factor)."""
+    M = {m: collections.Counter() for m in mons}
+    base_rows, var_rows = [], []
+    for b, v, wt in trip:
+        mo = (b or v)["mo"]
+        if mo not in M:
+            continue
+        o = M[mo]
+        for r, i in ((b, 0), (v, 1)):
+            if r is None:
+                continue
+            (var_rows if i else base_rows).append(r)
+            k = CL[r["cl"]]
+            o["%s_n%d" % (k, i)] += 1
+            o["%s_usd%d" % (k, i)] += r["pnl"]
+            o["n%d" % i] += 1
+            o["usd%d" % i] += r["pnl"]
+        if b and v and b["cl"] == "win" and v["cl"] == "win":
+            o["sz"] += v["pnl"] - b["pnl"]
+        if wt is not None:
+            aff = wt != 1.0
+        else:
+            aff = b is None or v is None or b["cl"] != v["cl"] or abs(v["pnl"] - b["pnl"]) > AFF_USD
+        if aff:
+            o["aff"] += 1
+            o["aff_w"] += (wt - 1.0) if wt is not None else 0.0
+
+    def lines(o):
+        d = {k + "_n": o[k + "_n1"] - o[k + "_n0"] for k in ("st", "sm", "w")}
+        d.update({k + "_usd": o[k + "_usd1"] - o[k + "_usd0"] for k in ("st", "sm", "w")})
+        d["sz_usd"] = o["sz"]
+        d["w_usd"] -= o["sz"]
+        d["usd"] = o["usd1"] - o["usd0"]
+        return d
+    month = {}
+    for m in mons:
+        o = M[m]
+        month[m] = dict(lines(o), aff=o["aff"], b_usd=o["usd0"], v_usd=o["usd1"], n0=o["n0"], n1=o["n1"],
+                        wr0=100.0 * o["w_n0"] / o["n0"] if o["n0"] else None, wr1=100.0 * o["w_n1"] / o["n1"] if o["n1"] else None)
+    mb = {m: M[m]["usd0"] for m in mons}
+    mv = {m: M[m]["usd1"] for m in mons}
+    year = {}
+    for y in YEARS:
+        my = [m for m in mons if m.startswith(y)]
+        if not my:
+            year[y] = None
+            continue
+        t = collections.Counter()
+        for m in my:
+            t.update(M[m])
+        L = lines(t)
+        d = [month[m]["usd"] for m in my]
+        best = max(d)
+        mean0 = t["usd0"] / t["n0"] if t["n0"] else 0.0
+        null = {"flag": t["aff_w"] * mean0, "skip": (t["n1"] - t["n0"]) * mean0, "size": 0.5 * t["aff"] * mean0}.get(null_kind)
+        lost0 = -(t["st_usd0"] + t["sm_usd0"])
+        pf = t["w_usd0"] / lost0 if lost0 > 0 else None
+        saved, gain = L["st_usd"] + L["sm_usd"], L["sz_usd"] + L["w_usd"]
+        if saved > 0 and gain < 0:
+            price, price0, pk = -gain / saved, pf, "skip"
+        elif gain > 0 and saved < 0:
+            price, price0, pk = -saved / gain, (1 / pf if pf else None), "size"
+        else:
+            price = price0 = pk = None
+        lift, nweak, dpp = weak_lift(mb, mv, my, y)
+        year[y] = dict(L, months=len(my), n0=t["n0"], n1=t["n1"], pct0=t["usd0"] / len(my) / 75, pct=L["usd"] / len(my) / 75, lift=lift, weak=nweak, dpp=dpp,
+                       wr0=100.0 * t["w_n0"] / t["n0"] if t["n0"] else None, wr1=100.0 * t["w_n1"] / t["n1"] if t["n1"] else None,
+                       gap0=gap_days(base_rows, y), gap1=gap_days(var_rows, y), aff=t["aff"], mpos=sum(1 for x in d if x > 1), mneg=sum(1 for x in d if x < -1),
+                       xbest=sum(d) - best if best > 0 else sum(d), best_mo=my[d.index(best)] if best > 0 else None,
+                       null_usd=null, xs_usd=(L["usd"] - null) if null is not None else None, price=price, price0=price0, price_kind=pk,
+                       base_st=(t["st_n0"], t["st_usd0"]), base_sm=(t["sm_n0"], t["sm_usd0"]), base_w=(t["w_n0"], t["w_usd0"]))
+    return month, year
+
+
+SKIP_WORDS = ("skip", "nc24", "night", "overheated", "N1", "member cap", "pivot", "fx window", "ra4", "young", "filter", "C2", "C6")   # removals of trades
+
+
+def null_kind_of(label):
+    if "add-on" in label:
+        return "size"
+    return "skip" if any(w in label for w in SKIP_WORDS) else None
+
+
 def pair_row(p):
     br, vr, used, miss = load_pair(p["base"], p["var"])
     if not used:
         return None, "no window present in both cells"
-    l3, nmatch = match_wins(br, vr)
-    mons = months_of(used)
-    mb, mv = month_usd(br), month_usd(vr)
-    out = dict(windows=" ".join(used), missing=" ".join(miss), matched=nmatch)
-    for y in YEARS:
-        my = [m for m in mons if m.startswith(y)]
-        if not my:
-            out[y] = None
-            continue
-        b, v = year_stats(br, y), year_stats(vr, y)
-        lift, nweak, dpp = weak_lift(mb, mv, my, y)
-        out[y] = dict(months=len(my), n0=b["n"], n1=v["n"], st_n=v["st_n"] - b["st_n"], st_usd=v["st_usd"] - b["st_usd"], sm_n=v["sm_n"] - b["sm_n"],
-                      sm_usd=v["sm_usd"] - b["sm_usd"], sz_usd=l3.get(y, 0.0), w_n=v["w_n"] - b["w_n"], w_usd=v["w_usd"] - b["w_usd"] - l3.get(y, 0.0),
-                      usd=v["usd"] - b["usd"], pct0=b["usd"] / len(my) / 75, pct=(v["usd"] - b["usd"]) / len(my) / 75, lift=lift, weak=nweak, dpp=dpp,
-                      wr0=100.0 * b["w_n"] / b["n"] if b["n"] else None, wr1=100.0 * v["w_n"] / v["n"] if v["n"] else None,
-                      gap0=gap_days(br, y), gap1=gap_days(vr, y), base_st=(b["st_n"], b["st_usd"]), base_sm=(b["sm_n"], b["sm_usd"]), base_w=(b["w_n"], b["w_usd"]))
-    return out, None
+    trip = [(b, v, None) for b, v in align(br, vr)]
+    nk = null_kind_of(p.get("label") or "")
+    if nk == "skip" and len(vr) >= len(br):
+        nk = None   # not a removal of trades (fu / pivots change the set both ways)
+    month, year = summarize(trip, months_of(used), nk)
+    return dict(windows=" ".join(used), missing=" ".join(miss), months=month, null_kind=nk, **year), None
 
 
-_L972 = {}
+_LEV = {}
 
 
-def lev972_row(line, lever):
-    if not _L972:
-        _L972.update(json.load(open(LEV972)))
-    x = _L972[line][lever]
-    root, cell = LINES972[line]
-    br, _, used, _ = load_pair({"roots": [root], "cell": cell}, {"roots": [root], "cell": cell})
-    base_m = month_usd(br)
-    d = x["d"]
-    out = dict(windows=" ".join(used), missing="", matched=None, booking=x["kind"])
-    for y in YEARS:
-        my = [m for m in sorted(d) if m.startswith(y) and m <= LAST_MONTH]
-        b = year_stats(br, y)
-        s = {k: sum(d[m][k] for m in my) for k in ("usd", "st_n", "st_usd", "sm_n", "sm_usd", "w_n", "w_usd1", "w_sz")}
-        mv = {m: base_m.get(m, 0.0) + d[m]["usd"] for m in my}
-        lift, nweak, dpp = weak_lift(base_m, mv, my, y)
-        out[y] = dict(months=len(my), n0=b["n"], n1=b["n"] + s["st_n"] + s["sm_n"] + s["w_n"], st_n=s["st_n"], st_usd=s["st_usd"], sm_n=s["sm_n"], sm_usd=s["sm_usd"], sz_usd=s["w_sz"], w_n=s["w_n"],
-                      w_usd=s["w_usd1"], usd=s["usd"], pct0=b["usd"] / len(my) / 75, pct=s["usd"] / len(my) / 75, lift=lift, weak=nweak, dpp=dpp,
-                      wr0=100.0 * b["w_n"] / b["n"] if b["n"] else None, wr1=None, gap0=gap_days(br, y),
-                      gap1=x["score"].get("gap_d", {}).get(y), base_st=(b["st_n"], b["st_usd"]), base_sm=(b["sm_n"], b["sm_usd"]), base_w=(b["w_n"], b["w_usd"]))
-    return out
+def lev_rows(line, lever):
+    """a TK-972 flag lever recomputed on the stored line trades with TK-972's own code (lev.py: same flags, same weights; no engine run)"""
+    if not _LEV:
+        sys.path.insert(0, "/data/tk972")
+        import lev as LV   # noqa: E402
+        fl, _ = LV.flags917()
+        lst = LV.ages()
+        for name, (run, cell, bare) in LV.LINES.items():
+            rows = sorted(LV.load(run, cell), key=lambda r: r["ent"])
+            L, _, _ = LV.row_levers(rows, fl, lst)
+            _LEV[name] = (rows, {k: wt for k, (h, wt) in L.items()})
+    rows, W = _LEV[line]
+    wt = W[lever]
+    trip = [(r, (None if k == 0 else dict(r, pnl=k * r["pnl"])), k) for r, k in zip(rows, wt)]
+    mons = sorted({r["mo"] for r in rows if r["mo"] <= LAST_MONTH})
+    month, year = summarize(trip, mons, "flag")
+    return dict(windows="TK-972 line %s" % line, missing="", months=month, null_kind="flag", **year)
 
 
 LINE_RU = {"st": "стопы", "sm": "мелкие минусы", "sz": "объём на хороших", "w": "плюсовые сделки"}
@@ -254,19 +319,16 @@ def paid(r):
 
 
 def sep_same(r):
-    """«the feature separates trades the same way in both years»: both years present, the sign of Δ $ on stops / small / wins (|Δ| < NOISE = 0) is the
-    same in 2025 and 2026 and the net sign is the same"""
+    """critic F8: «same in both years» by sign is met by construction by every ×1,5 and skip → the excess over the random null of the same affected
+    count instead: выше случайного в оба года | не выше случайного | нет нуля (exit / entry lever) | один год"""
     a, b = r.get("2025"), r.get("2026")
     if not a or not b:
         return "один год"
-    sg = lambda v: 0 if abs(v) < NOISE_USD else (1 if v > 0 else -1)
-    va = (sg(a["st_usd"]), sg(a["sm_usd"]), sg(a["sz_usd"] + a["w_usd"]), sg(a["usd"]))
-    vb = (sg(b["st_usd"]), sg(b["sm_usd"]), sg(b["sz_usd"] + b["w_usd"]), sg(b["usd"]))
-    if va == vb and va != (0, 0, 0, 0):
-        return "одинаково"
-    if va[3] and vb[3] and va[3] == vb[3]:
-        return "нетто одинаково"
-    return "по-разному"
+    if a.get("xs_usd") is None or b.get("xs_usd") is None:
+        return "нет нуля"
+    if a["xs_usd"] >= NOISE_USD and b["xs_usd"] >= NOISE_USD:
+        return "выше случайного в оба года"
+    return "не выше случайного"
 
 
 def main():
@@ -300,21 +362,16 @@ def main():
                 errs.append("%s lev972 «%s»: not a TK-972 flag lever" % (m["id"], x))
         for lev in levs:
             for line_ in LINES972:
-                if not _L972:
-                    _L972.update(json.load(open(LEV972)))
-                if lev not in _L972[line_]:
-                    errs.append("%s lev972 %s: not in %s" % (m["id"], lev, line_))
-                    continue
-                r = lev972_row(line_, lev)
-                r.update(kind="TK-972 " + r.pop("booking"), label="%s — on %s" % (lev, line_), source="%s [%s][%s]" % (LEV972, line_, lev), src="TK-972", params_diff="")
+                r = lev_rows(line_, lev)
+                r.update(kind="TK-972 rows", label="%s — on %s" % (lev, line_), source="%s [%s][%s]" % (LEV972, line_, lev), src="TK-972", params_diff="")
                 items.append(r)
         for r in items:
             r["paid"] = paid(r)
             r["sep"] = sep_same(r)
         rows.append(dict(id=m["id"], items=items, none_why=m.get("none_why") or "", card_numbers=m.get("card_numbers") or "", check=m.get("check") or {}))
     json.dump(dict(rows=rows, errors=errs), open(out_js, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    W = ["| row | item | year | months | trades b→v | 1 stops n · $ | 2 small n · $ | 3 size on good $ | 4 wins n · $ | Δ %/month | base %/month | weak → ≥ 3 % | paid | both years |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    W = ["| row | item | year | months | trades b→v | affected | 1 stops n · $ | 2 small n · $ | 3 same wins $ | 4 wins n · $ | Δ $ | months + / − | Δ $ w/o best month | Δ $ over random | Δ %/month | base %/month | weak → ≥ 3 % | paid | vs random |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for row in rows:
         if not row["items"]:
             W.append("| %s | — %s | | | | | | | | | | | | |" % (row["id"], row["none_why"][:80]))
@@ -323,9 +380,10 @@ def main():
                 s = it.get(y)
                 if not s:
                     continue
-                W.append("| %s | %s | %s | %d | %s→%s | %+d · %+.0f | %+d · %+.0f | %+.0f | %+d · %+.0f | %+.2f | %+.2f | %d of %d | %s | %s |" % (
-                    row["id"], it["label"], y, s["months"], s["n0"], s["n1"], s["st_n"], s["st_usd"], s["sm_n"], s["sm_usd"], s["sz_usd"], s["w_n"], s["w_usd"],
-                    s["pct"], s["pct0"], s["lift"], s["weak"], it["paid"]["text"], it["sep"]))
+                W.append("| %s | %s | %s | %d | %s→%s | %d | %+d · %+.0f | %+d · %+.0f | %+.0f | %+d · %+.0f | %+.0f | %d / %d | %+.0f | %s | %+.2f | %+.2f | %d of %d | %s | %s |" % (
+                    row["id"], it["label"], y, s["months"], s["n0"], s["n1"], s["aff"], s["st_n"], s["st_usd"], s["sm_n"], s["sm_usd"], s["sz_usd"], s["w_n"], s["w_usd"],
+                    s["usd"], s["mpos"], s["mneg"], s["xbest"], "—" if s["xs_usd"] is None else "%+.0f" % s["xs_usd"], s["pct"], s["pct0"], s["lift"], s["weak"],
+                    it["paid"]["text"], it["sep"]))
     W += ["", "errors:"] + errs
     open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
     print("rows %d, items %d, errors %d" % (len(rows), sum(len(r["items"]) for r in rows), len(errs)))

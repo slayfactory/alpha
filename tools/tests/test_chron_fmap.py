@@ -1,4 +1,4 @@
-"""TK-974: tests of the feature map in the chronicle DB (tools/chron.py: map import / list / show / runs, schema v15, check, the site page /chron/f/).
+"""TK-974: tests of the feature map in the chronicle DB (tools/chron.py: map import / list / show / runs, schema v15 / v16 (months), check, the site page /chron/f/).
 Run: python tools/tests/test_chron_fmap.py. The DB is in a temporary folder."""
 import io
 import json
@@ -82,10 +82,53 @@ class TestFmap(Base):
             rc, _ = self.cli("map", "import", self.jfile({"rows": [row("H-001", cell="TP")]}))
         self.assertEqual(rc, 2)
 
+    def test_months_import_and_v16_columns(self):
+        p = self.payload()
+        p["rows"][0].update(base="K5N", cell_scope="stops line only", src_verdict="L-843", l3="exit", y25_aff=304, y25_mpos=5, y25_mneg=7, y25_xbest=-16.0,
+                            months=[{"mo": "2025-01", "aff": 20, "b_usd": 100.0, "v_usd": 120.0, "st_n": -1, "st_usd": 30.0, "usd": 20.0, "wr0": 60.0, "wr1": 62.0},
+                                    {"mo": "2025-02", "aff": 18, "usd": -5.0}])
+        res = self.st.fmap_import(p)
+        rows = self.st.fmap_list()["rows"]
+        self.assertEqual((rows[0]["base"], rows[0]["y25_mneg"], rows[0]["cell_scope"]), ("K5N", 7, "stops line only"))
+        ms = self.st.fmap_months([r["id"] for r in rows])
+        self.assertEqual([m["mo"] for m in ms[rows[0]["id"]]], ["2025-01", "2025-02"])
+        self.assertNotIn(rows[1]["id"], ms)
+        self.assertEqual(res["rows"], 3)
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.st.c.execute("DELETE FROM fmap_month")
+        for bad in ([{"mo": "2025-1"}], [{"mo": "2025-01", "x": 1}]):
+            q = self.payload()
+            q["rows"][0]["months"] = bad
+            with self.assertRaises(chron.ChronError):
+                self.st.fmap_import(q)
+        self.assertEqual(self.st.c.execute("SELECT count(*) FROM fmap_run").fetchone()[0], 1)
+        self.assertEqual(self.st.check_db(), [])
+
+    def test_migration_v15_to_v16(self):
+        db = os.path.join(self.tmp.name, "v15.sqlite")
+        conn = chron.connect(db)
+        conn.execute("DROP TABLE fmap_month")
+        conn.close()
+        c2 = sqlite3.connect(db)   # rebuild fmap without the v16 columns, as on a v15 DB
+        c2.executescript("DROP TABLE fmap_concl; DROP TABLE fmap; DROP TABLE fmap_run;")
+        for stmt in chron.split_sql(chron.MIGRATE[15]):
+            c2.execute(stmt)
+        c2.execute("PRAGMA user_version=15")
+        c2.commit()
+        c2.close()
+        conn = chron.connect(db)
+        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], chron.SCHEMA_VERSION)
+        st = chron.Store(conn)
+        st.hyp_import([{"title": "x", "era": "P-42", "status": "кандидат"}])
+        r = row("H-001", base="K5N", y26_aff=14, months=[{"mo": "2026-01", "usd": 1.0}])
+        self.assertEqual(st.fmap_import({"rows": [r]})["rows"], 1)
+        self.assertEqual(st.check_db(), [])
+        conn.close()
+
     def test_migration_v14_to_v15(self):
         db = os.path.join(self.tmp.name, "old.sqlite")
         conn = chron.connect(db)
-        for sql in ("DROP TABLE fmap_concl", "DROP TABLE fmap", "DROP TABLE fmap_run", "PRAGMA user_version=14"):
+        for sql in ("DROP TABLE fmap_month", "DROP TABLE fmap_concl", "DROP TABLE fmap", "DROP TABLE fmap_run", "PRAGMA user_version=14"):
             conn.execute(sql)
         conn.close()
         conn = chron.connect(db)
@@ -109,6 +152,19 @@ class TestFmap(Base):
         self.assertIn("no stored pair", page)
         self.assertEqual(site.fmap_page({"cell": ["ЛО"]}).count('class="y0"'), 0)
         self.assertIn("/chron/f/", site.hyp_page({}))   # nav link
+        self.assertIn("если 1, то больше 2, 3 или 4", page)    # the 4 × 4 gain → payment table
+        self.assertNotIn('id="months"', page)
+        p = self.payload()
+        p["rows"][0].update(cell_scope="только линия 1", y25_aff=304, y25_mpos=5, y25_mneg=7, y25_xbest=-16.0, y25_xs_usd=12.0,
+                            months=[{"mo": "2025-11", "aff": 30, "n0": 40, "n1": 38, "b_usd": 75.0, "v_usd": 387.0, "st_n": -8, "st_usd": 300.0, "usd": 312.0, "wr0": 55.0, "wr1": 60.0}])
+        self.st.fmap_import(p)
+        page = site.fmap_page({"hyp": ["TK-851"]})
+        self.assertIn('id="months"', page)
+        self.assertIn("2025-11", page)
+        self.assertIn("1,00 → 5,16", page)          # %/month base → variant
+        self.assertIn("только линия 1", page)
+        self.assertIn("без лучшего мес. −16 $", page)
+        self.assertIn("Ничего не найдено", site.fmap_page({"hyp": ["H-999"]}))
 
 
 if __name__ == "__main__":

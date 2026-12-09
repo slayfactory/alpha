@@ -39,7 +39,7 @@ def verdict_norm(v):
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 # why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -380,8 +380,16 @@ CREATE TRIGGER hyp_log_nodelete BEFORE DELETE ON hyp_log BEGIN SELECT RAISE(ABOR
 FMAP_CLAIMS = ("работает", "кандидат", "не ясно", "не работает")
 FMAP_CELLS = ("ИП", "ЛП", "ИО", "ЛО", "не проверено")
 FMAP_YEAR_COLS = ("months", "n0", "n1", "st_n", "st_usd", "sm_n", "sm_usd", "sz_usd", "w_n", "w_usd", "usd", "pct0", "pct", "lift", "weak", "dpp", "gap0", "gap1", "wr0", "wr1")
-FMAP_COLS = ("ord", "hyp", "main", "item", "kind", "claim", "cell", "cell_check", "source", "windows", "paid_gain", "paid_pay", "paid", "sep", "note") + tuple(
+FMAP_COLS15 = ("ord", "hyp", "main", "item", "kind", "claim", "cell", "cell_check", "source", "windows", "paid_gain", "paid_pay", "paid", "sep", "note") + tuple(
     "y%s_%s" % (y, c) for y in ("25", "26") for c in FMAP_YEAR_COLS)
+# v16 (TK-974 load 2, Fable critic FIX): base, the source verdict, the cell scope (e.g. «stops line only»), line 3 kind (size / exit-entry), the null kind;
+# per year: affected trades, months + / −, Σ without the best month, the random null of the same affected count and the excess over it, price vs random;
+# per item × month: the four lines, base → variant $, WR (fmap_month).
+FMAP_ROW16 = (("base", "TEXT"), ("src_verdict", "TEXT"), ("cell_scope", "TEXT"), ("l3", "TEXT"), ("null_kind", "TEXT"), ("price_kind", "TEXT"))
+FMAP_YEAR16 = (("aff", "INTEGER"), ("mpos", "INTEGER"), ("mneg", "INTEGER"), ("xbest", "REAL"), ("best_mo", "TEXT"), ("null_usd", "REAL"), ("xs_usd", "REAL"),
+               ("price", "REAL"), ("price0", "REAL"))
+FMAP_COLS = FMAP_COLS15 + tuple(c for c, _ in FMAP_ROW16) + tuple("y%s_%s" % (y, c) for y in ("25", "26") for c, _ in FMAP_YEAR16)
+FMAP_MONTH_COLS = ("mo", "aff", "n0", "n1", "b_usd", "v_usd", "st_n", "st_usd", "sm_n", "sm_usd", "sz_usd", "w_n", "w_usd", "usd", "wr0", "wr1")
 FMAP_CONCL_KINDS = ("gain→payment", "pays nothing", "same both years", "reopen", "note")
 MIGRATE[15] = """
 CREATE TABLE fmap_run(
@@ -420,6 +428,20 @@ CREATE TRIGGER fmap_noupdate BEFORE UPDATE ON fmap BEGIN SELECT RAISE(ABORT, 'ch
 CREATE TRIGGER fmap_nodelete BEFORE DELETE ON fmap BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
 CREATE TRIGGER fmap_concl_noupdate BEFORE UPDATE ON fmap_concl BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
 CREATE TRIGGER fmap_concl_nodelete BEFORE DELETE ON fmap_concl BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+"""
+MIGRATE[16] = "".join("ALTER TABLE fmap ADD COLUMN %s %s;\n" % x for x in FMAP_ROW16) + "".join(
+    "ALTER TABLE fmap ADD COLUMN y%s_%s %s;\n" % (y, c, t) for y in ("25", "26") for c, t in FMAP_YEAR16) + """
+CREATE TABLE fmap_month(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fmap INTEGER NOT NULL REFERENCES fmap(id),   -- the item (row of fmap)
+  mo TEXT NOT NULL,                            -- YYYY-MM
+  aff INTEGER, n0 INTEGER, n1 INTEGER,         -- affected trades; trades base → variant
+  b_usd REAL, v_usd REAL,                      -- month $ base → variant (÷ 75 = %/month unleveraged)
+  st_n INTEGER, st_usd REAL, sm_n INTEGER, sm_usd REAL, sz_usd REAL, w_n INTEGER, w_usd REAL, usd REAL,   -- the four lines Δ, net Δ
+  wr0 REAL, wr1 REAL);
+CREATE INDEX fmap_month_item ON fmap_month(fmap, mo);
+CREATE TRIGGER fmap_month_noupdate BEFORE UPDATE ON fmap_month BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
+CREATE TRIGGER fmap_month_nodelete BEFORE DELETE ON fmap_month BEGIN SELECT RAISE(ABORT, 'chron: the feature map is only added'); END;
 """
 FTS_SQL = "CREATE VIRTUAL TABLE fts USING fts5(node UNINDEXED, title, body, tokenize='trigram')"
 
@@ -2016,7 +2038,7 @@ class Store:
         for t in ("entry_immutable", "entry_nodelete", "psec_locked", "psec_nodelete", "link_nodelete", "link_noupdate",
                   "psec_flag_noupdate", "psec_flag_nodelete", "metric_noupdate", "metric_nodelete", "psec_num_noupdate", "psec_num_nodelete",
                   "metric_gap_noupdate", "metric_gap_nodelete", "metric_fix_noupdate", "metric_fix_nodelete",
-                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", "hyp_nodelete", "hyp_log_noupdate", "hyp_log_nodelete", *("%s_%s" % (t, w) for t in ("fmap_run", "fmap", "fmap_concl") for w in ("noupdate", "nodelete")), *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
+                  "file_move_noupdate", "file_move_nodelete", "tr_noupdate", "tr_nodelete", "hyp_nodelete", "hyp_log_noupdate", "hyp_log_nodelete", *("%s_%s" % (t, w) for t in ("fmap_run", "fmap", "fmap_concl", "fmap_month") for w in ("noupdate", "nodelete")), *("%s_%s" % (t, w) for t in INFL_TABLES + INFLV_TABLES for w in ("noupdate", "nodelete"))):
             if t not in trig:
                 issues.append("нет триггера %s" % t)
         for src, dst, rel in self.c.execute("SELECT src, dst, rel FROM link").fetchall():
@@ -2268,7 +2290,7 @@ class Store:
             run = self.c.execute("INSERT INTO fmap_run(note, src, author, created) VALUES (?,?,?,?)", (payload.get("note"), payload.get("src"), author, ts)).lastrowid
             for i, r in enumerate(rows, 1):
                 r = dict(r, ord=r.get("ord") or i)
-                bad = [k for k in r if k not in FMAP_COLS]
+                bad = [k for k in r if k not in FMAP_COLS and k != "months"]
                 if bad:
                     raise ChronError("map import: unknown fields %s" % ", ".join(sorted(bad)))
                 if r.get("claim") not in FMAP_CLAIMS:
@@ -2276,8 +2298,18 @@ class Store:
                 if r.get("cell") not in FMAP_CELLS:
                     raise ChronError("map import: %s cell «%s» — only %s" % (r.get("hyp"), r.get("cell"), " · ".join(FMAP_CELLS)))
                 r["hyp"] = self.hyp_resolve(r.get("hyp"))
+                months = r.pop("months", None) or []
+                bad = [k for k in r if k not in FMAP_COLS]
+                if bad:
+                    raise ChronError("map import: unknown fields %s" % ", ".join(sorted(bad)))
                 cols = [k for k in FMAP_COLS if k in r]
-                self.c.execute("INSERT INTO fmap(run, %s) VALUES (?, %s)" % (", ".join(cols), ", ".join("?" * len(cols))), [run] + [r[k] for k in cols])
+                fid = self.c.execute("INSERT INTO fmap(run, %s) VALUES (?, %s)" % (", ".join(cols), ", ".join("?" * len(cols))), [run] + [r[k] for k in cols]).lastrowid
+                for mrow in months:
+                    bad = [k for k in mrow if k not in FMAP_MONTH_COLS]
+                    if bad or not re.match(r"^\d{4}-\d{2}$", str(mrow.get("mo") or "")):
+                        raise ChronError("map import: %s month row: bad fields %s / month «%s»" % (r.get("hyp"), ", ".join(sorted(bad)), mrow.get("mo")))
+                    mc = [k for k in FMAP_MONTH_COLS if k in mrow]
+                    self.c.execute("INSERT INTO fmap_month(fmap, %s) VALUES (?, %s)" % (", ".join(mc), ", ".join("?" * len(mc))), [fid] + [mrow[k] for k in mc])
             for i, x in enumerate(concl, 1):
                 if x.get("kind") not in FMAP_CONCL_KINDS:
                     raise ChronError("map import: conclusion kind «%s» — only %s" % (x.get("kind"), " · ".join(FMAP_CONCL_KINDS)))
@@ -2314,6 +2346,16 @@ class Store:
         concl = [dict(r) for r in self.c.execute("SELECT kind, ord, text, refs FROM fmap_concl WHERE run = ? ORDER BY kind, ord", (int(run),))]
         meta = dict(self.c.execute("SELECT * FROM fmap_run WHERE id = ?", (int(run),)).fetchone())
         return {"run": int(run), "meta": meta, "rows": rows, "concl": concl}
+
+    def fmap_months(self, ids):
+        """month rows of fmap items → {fmap id: [rows by month]}"""
+        out = {}
+        ids = [int(x) for x in ids]
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            for r in self.c.execute("SELECT * FROM fmap_month WHERE fmap IN (%s) ORDER BY fmap, mo" % ",".join("?" * len(part)), part):
+                out.setdefault(r["fmap"], []).append(dict(r))
+        return out
 
     def fmap_issues(self):
         """check: map rows point to bank rows."""
@@ -2976,7 +3018,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs"}
+          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "fmap_months"}
 
 
 def rpc_main():
@@ -3604,7 +3646,7 @@ def cmd_fields(a):
     return 0
 
 
-BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr", "hyp", "hyp_alias", "hyp_log", "fmap_run", "fmap", "fmap_concl")
+BACKUP_JSONL = ("protocol", "entry", "psec", "psec_flag", "psec_num", "metric", "metric_gap", "metric_fix", "link", "doc", "chunk", "kb_node", "tr", "hyp", "hyp_alias", "hyp_log", "fmap_run", "fmap", "fmap_concl", "fmap_month")
 
 
 def slim_copy(db, dst):

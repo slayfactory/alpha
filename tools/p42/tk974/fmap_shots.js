@@ -1,7 +1,7 @@
 // TK-974: click-test of the feature map /chron/f/ on VPS Sofia (node18, playwright-core 1.48.2), NOT on the owner PC. Pattern — tools/chron_shots.js.
 // Run: PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node fmap_shots.js http://5.231.25.224:8091 <out dir> [width]
-// Checks: HTTP 200, no console errors / external requests, the four conclusion blocks, the cell filter (ЛО), «only the decisive pair», text search,
-// the nav link, no horizontal page overflow (the table scrolls inside its wrapper); writes screenshots and report.json; exit 1 on a failure.
+// Checks: HTTP 200, no console errors / external requests, the four conclusion blocks, the cell filter (ЛП), «only the decisive pair», text search,
+// the nav link, the 4 × 4 table, the month drill-down (?hyp=), no horizontal page overflow (the table scrolls inside its wrapper); writes screenshots and report.json; exit 1 on a failure.
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, widthArg] = process.argv.slice(2);
@@ -27,13 +27,14 @@ const origin = new URL(url).origin;
   check('conclusion blocks', heads.length >= 4, heads);
   const all = await cnt();
   check('rows counted = rows shown', all === await rows() && all > 100, all);
-  check('owner four lines in the header', await page.evaluate(() => ['1 стопы', '2 мелкие минусы', '3 объём на хороших', '4 плюсовые'].every(x => document.querySelector('table.fm thead').textContent.includes(x))));
+  check('owner four lines in the header', await page.evaluate(() => ['1 стопы', '2 мелкие минусы', '3 $ на тех же плюсовых', '4 плюсовые', 'затронуто', 'сверх случайного'].every(x => document.querySelector('table.fm thead').textContent.includes(x))));
+  check('4 × 4 gain → payment table', await page.evaluate(() => document.querySelectorAll('table.gp tbody tr').length) === 4);
   check('page does not overflow', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
   await shot('fmap');
-  await page.selectOption('#f-cell', 'ЛО');
+  await page.selectOption('#f-cell', 'ЛП');
   await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('form.ctl button')]);
   const lo = await page.evaluate(() => [...document.querySelectorAll('table.fm tbody tr.y0 td:nth-child(4) span')].map(s => s.textContent));
-  check('filter cell = ЛО', lo.length > 0 && lo.every(x => x === 'ЛО'), lo);
+  check('filter cell = ЛП', lo.length > 0 && lo.every(x => x === 'ЛП'), lo);
   await shot('fmap-lo');
   await go('/chron/f/?main=1');
   const main = await cnt();
@@ -42,6 +43,12 @@ const origin = new URL(url).origin;
   check('search runs (HTTP 200, count shown)', !isNaN(await cnt()));
   await go('/chron/f/?q=H-214');
   check('search by id', (await cnt()) >= 1 && (await page.textContent('table.fm')).includes('H-214'));
+  await go('/chron/f/?hyp=H-214');
+  const mo = await page.evaluate(() => [...document.querySelectorAll('#months ~ .tw table.mo')].map(t => t.querySelectorAll('tbody tr').length));
+  check('months drill-down (H-214: every item has ≥ 20 months)', mo.length >= 2 && mo.every(n => n >= 20), mo);
+  check('cell scope shown (H-214 stops line only)', (await page.textContent('table.fm')).includes('только линия 1'));
+  check('drill-down page does not overflow', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
+  await shot('fmap-months');
   check('nav link on the hypothesis page', (await go('/chron/h/')) === 200 && await page.evaluate(() => !!document.querySelector('header nav a[href="/chron/f/"]')));
   check('no console errors', errs.length === 0, errs);
   check('no external requests', external.length === 0, external);
