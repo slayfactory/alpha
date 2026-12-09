@@ -13,10 +13,10 @@ Models: LightGBM with the PS-1267 parameters (lib968.fit, one thread), train one
 (= not a win, as Q1c; 14b adds «remaining P&L after + 3 min < 0»), AUC of the test year with the setup-level bootstrap CI (2 000 draws).
 14c (the rule): the GATE is the pooled set («all windows») in both test years — a pass = the AUC CI low above 0,5 in both years; «adds / beats» = the paired CI
 path − comparison above 0 in both years. The window FORMAT is a print beside: in the 2026 test year the exact and the warm trades are listed separately (n,
-positives, AUC, the paired Δ); a format subset with n ≥ 30 and ≥ 15 positives whose AUC lies on the other side of 0,5 than the pooled one, or whose paired Δ has the
-opposite sign, turns the pass into «не ясно: формат»; a smaller subset decides nothing. The «warm → warm» fits (train AND test on warm trades) are printed beside and
-decide nothing. A label with < 15 positives in a test year is «проверка слепа» and never a pass; the power line states the smallest AUC the rule can see
-(Hanley–McNeil, 0,5 + 1,96 · SE0) and a «no pass» of a label whose smallest visible AUC exceeds 0,60 in a test year reads «проверка слепа», not «не отделяет».
+positives, AUC, the paired Δ); a format subset with n ≥ 30 and ≥ 15 positives whose AUC CI lies WHOLLY on the other side of 0,5 than the pooled one, or whose paired Δ CI lies wholly
+opposite (14c-1), turns the pass into «не ясно: формат»; a crossing CI and a smaller subset decide nothing. The «warm → warm» fits (train AND test on warm trades) are printed beside and
+decide nothing. A label with < 15 positives in a test year is «проверка слепа» and never a pass; the power line states the smallest AUC the rule finds at 80 % power (14c-1; 50 % line beside)
+(Hanley–McNeil, 0,5 + 2,80 · SE0; 50 %: 0,5 + 1,96 · SE0) and a «no pass» of a label whose smallest visible AUC exceeds 0,60 in a test year reads «проверка слепа», not «не отделяет».
 Printed beside, deciding nothing: the pooled month-blocked read (both years, leave one month out), the single-feature search table with 200 label shuffles.
 Comparisons on the SAME trades and folds. Before: the Q1c features (value at the signal + max over [signal − 3 min, signal)) and the same + min. After: the plain
 feature values at signal + 3 min and the price baseline (the trade's own adverse move at signal + 3 min vs the signal-frame mid, bps; no model).
@@ -220,9 +220,13 @@ def format_split(y, ps, yr, mask, exT, names):
     return out
 
 
+def ci_txt(ci):
+    return "" if ci is None else f" [{L.f3(ci[0])}; {L.f3(ci[1])}]"
+
+
 def format_flag(fs):
-    """14c: -> (reasons the pass reads «не ясно: формат», notes). A 2026 format subset with n ≥ 30 and ≥ 15 positives decides: its AUC on the other side of 0,5 than the pooled
-    2026 one, or its paired Δ with the sign opposite to the pooled Δ. Smaller subsets: «мало для проверки формата», nothing decided."""
+    """14c: -> (reasons the pass reads «не ясно: формат», notes). A 2026 format subset with n ≥ 30 and ≥ 15 positives decides: its AUC CI wholly on the other side of 0,5 than the pooled
+    2026 one, or its paired Δ CI wholly opposite to the pooled Δ (14c-1); a crossing CI is a note. Smaller subsets: «мало для проверки формата», nothing decided."""
     reasons, notes = [], []
     pool = fs["pooled"]
     for nm in ("exact", "warm"):
@@ -235,14 +239,14 @@ def format_flag(fs):
         if np.isfinite(pool["auc"]) and np.isfinite(lo) and ((pool["auc"] > 0.5 and hi < 0.5) or (pool["auc"] < 0.5 and lo > 0.5)):
             reasons.append(f"{nm} 2026: AUC {L.f3(s['auc'])} [{L.f3(lo)}; {L.f3(hi)}] lies wholly on the other side of 0,5 than the pooled {L.f3(pool['auc'])} (n {s['n']}, positives {s['k']})")
         elif np.isfinite(s["auc"]) and np.isfinite(pool["auc"]) and (s["auc"] - 0.5) * (pool["auc"] - 0.5) < 0:
-            notes.append(f"{nm} 2026: AUC {L.f3(s['auc'])} [{L.f3(lo)}; {L.f3(hi)}] on the other side of 0,5, CI crosses 0,5 — printed, decides nothing")
+            notes.append(f"{nm} 2026: AUC {L.f3(s['auc'])} [{L.f3(lo)}; {L.f3(hi)}] on the other side of 0,5, CI crosses 0,5 — «знак другой, CI пересекает — формат не проверен», decides nothing")
         for c, d in s["delta"].items():
             dlo, dhi = s["dci"][c]
             pd = pool["delta"][c]
             if np.isfinite(pd) and np.isfinite(dlo) and ((pd > 0 and dhi < 0) or (pd < 0 and dlo > 0)):
                 reasons.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} [{L.f3(dlo)}; {L.f3(dhi)}] lies wholly opposite to the pooled {L.f3(pd)} (n {s['n']}, positives {s['k']})")
             elif np.isfinite(d) and np.isfinite(pd) and d * pd < 0:
-                notes.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} [{L.f3(dlo)}; {L.f3(dhi)}] opposite sign, CI crosses 0 — printed, decides nothing")
+                notes.append(f"{nm} 2026: paired Δ path − {c} {L.f3(d)} [{L.f3(dlo)}; {L.f3(dhi)}] opposite sign, CI crosses 0 — «знак другой, CI пересекает — формат не проверен», decides nothing")
     return reasons, notes
 
 
@@ -301,15 +305,16 @@ def block(F, W, reps, comps, scores, base, exT, labvec, yr, t, mo, draws=2000):
             for st, lab, rd, dm, c0 in mbrows:
                 W.append(f"| {st} | {lab} | {cell_txt(rd['path'])} | {cell_txt(rd[c0])} | " + "".join(f"{cell_txt(rd[n])} | " for n in scores) + f"{L.f3(dm[0])} [{L.f3(dm[1])}; {L.f3(dm[2])}] · {dm[3]} |")
     # 14c: the 2026 format split (print beside; may turn a pass into «не ясно: формат»)
-    W.append("\n#### 2026 test year by window format (the pooled model's scores) — printed beside; 2025 is warm only. A subset with n ≥ 30 and ≥ 15 positives on the other side of 0,5 / with the "
-             "opposite Δ sign than the pooled one turns a pass into «не ясно: формат»; a smaller subset decides nothing.\n")
-    W.append("| set | label | subset | n | positives | AUC path | " + " | ".join(f"Δ path − {n} (point)" for n in names) + " | status |\n|" + "---|" * (7 + len(names)))
+    W.append("\n#### 2026 test year by window format (the pooled model's scores) — printed beside; 2025 is warm only. A subset with n ≥ 30 and ≥ 15 positives whose AUC CI lies WHOLLY on the "
+             "other side of 0,5 / whose paired Δ CI lies wholly opposite to the pooled Δ turns a pass into «не ясно: формат»; a crossing CI is printed only; a smaller subset decides nothing.\n")
+    W.append("| set | label | subset | n | positives | AUC path [CI] | " + " | ".join(f"Δ path − {n} [CI]" for n in names) + " | status |\n|" + "---|" * (7 + len(names)))
     for (st, lab), fs in fsplit.items():
         reasons, notes = format_flag(fs)
         for nm in ("pooled", "exact", "warm"):
             s = fs[nm]
             small = nm != "pooled" and (s["n"] < FMT_MIN_N or s["k"] < FMT_MIN_POS)
-            W.append(f"| {st} | {lab} | {'2026 pooled' if nm == 'pooled' else '2026 ' + nm} | {s['n']} | {s['k']} | {L.f3(s['auc'])} | " + " | ".join(L.f3(s["delta"][c]) for c in names) +
+            W.append(f"| {st} | {lab} | {'2026 pooled' if nm == 'pooled' else '2026 ' + nm} | {s['n']} | {s['k']} | {L.f3(s['auc'])}{ci_txt(s.get('ci'))} | " +
+                     " | ".join(L.f3(s["delta"][c]) + ci_txt(s.get("dci", {}).get(c)) for c in names) +
                      f" | {'мало для проверки формата' if small else ('decides' if nm != 'pooled' else '')} |")
     return results, diffs, gains, fsplit
 
@@ -354,7 +359,7 @@ def search_table(F, W, Pm, base, yr, labvec, tag, seed=968):
 
 
 def power_lines(results, labels):
-    """14c 4a: per label the positives and the smallest AUC the rule can see per test year (all windows) and the readings that follow from it."""
+    """14c 4a: per label the positives and the smallest AUC the rule finds at 80 % power per test year (all windows) and the readings that follow from it."""
     lines, weak, pos = [], {}, {}
     for lab in labels:
         cs = results[(SETS[0], lab)]

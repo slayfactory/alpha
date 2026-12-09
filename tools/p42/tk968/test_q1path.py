@@ -134,23 +134,33 @@ def set_diffs(res, lo, comps):
 
 def synth_fsplit(res, exact=(60, 20, 0.7, 0.05), warm=(60, 20, 0.7, 0.05), pooled=(120, 40, 0.7, 0.05), comps=("val", "price")):
     """the 2026 format split of every cell: (n, positives, AUC, Δ point vs every comparison) per subset."""
-    mk = lambda v: dict(n=v[0], k=v[1], auc=v[2], delta={c: v[3] for c in comps})  # noqa: E731
+    # optional v[4] = the subset AUC CI, v[5] = the paired Δ CI (default point ± 0,04 / ± 0,03: wholly on the point's side of 0,5 / 0 for the defaults used here)
+    mk = lambda v: dict(n=v[0], k=v[1], auc=v[2], delta={c: v[3] for c in comps}, ci=v[4] if len(v) > 4 else (v[2] - 0.04, v[2] + 0.04),  # noqa: E731
+                        dci={c: (v[5] if len(v) > 5 else (v[3] - 0.03, v[3] + 0.03)) for c in comps})
     return {key: dict(exact=mk(exact), warm=mk(warm), pooled=mk(pooled)) for key in res}
 
 
 def test_power_and_format():
     a = P.min_visible_auc(255, 25)
-    check("14c 4a: the smallest AUC the rule can see at 25 positives of 255 = 0,5 + 1,96 · sqrt(256 / (12 · 25 · 230)) (hand)", abs(a - (0.5 + 1.96 * np.sqrt(256 / (12 * 25 * 230)))) < 1e-12 and 0.61 < a < 0.63,
-          f"{a:.4f}")
-    check("power: 100 positives of 400 can see below 0,60, 10 of 40 cannot", P.min_visible_auc(400, 100) < P.POWER_REF < P.min_visible_auc(40, 10), f"{P.min_visible_auc(400, 100):.3f} / {P.min_visible_auc(40, 10):.3f}")
+    check("14c 4a (critic PASS): the smallest AUC the rule finds at 80 % power, 25 positives of 255 = 0,5 + 2,80 · sqrt(256 / (12 · 25 · 230)) (hand)",
+          abs(a - (0.5 + 2.80 * np.sqrt(256 / (12 * 25 * 230)))) < 1e-12 and 0.66 < a < 0.68, f"{a:.4f}")
+    a50 = P.min_visible_auc(255, 25, z=1.96)
+    check("14c 4a: the 50 % line beside = 0,5 + 1,96 · SE0 (hand)", abs(a50 - (0.5 + 1.96 * np.sqrt(256 / (12 * 25 * 230)))) < 1e-12 and 0.61 < a50 < 0.63, f"{a50:.4f}")
+    check("power (80 %): 100 positives of 400 can see below 0,60, 10 of 40 cannot", P.min_visible_auc(400, 100) < P.POWER_REF < P.min_visible_auc(40, 10), f"{P.min_visible_auc(400, 100):.3f} / {P.min_visible_auc(40, 10):.3f}")
     ok = synth_fsplit({("N", "loss"): 1})[("N", "loss")]
     check("14c: a format subset on the same side with the same Δ sign decides nothing", P.format_flag(ok) == ([], []))
     bad = synth_fsplit({("N", "loss"): 1}, exact=(60, 20, 0.45, 0.05))[("N", "loss")]
     r, n_ = P.format_flag(bad)
-    check("14c: exact 2026 (n 60, 20 positives) on the other side of 0,5 than the pooled -> a reason", len(r) == 1 and "exact 2026" in r[0] and "other side of 0,5" in r[0], str(r))
+    check("14c: exact 2026 (n 60, 20 positives) with the AUC CI wholly on the other side of 0,5 than the pooled -> a reason", len(r) == 1 and "exact 2026" in r[0] and "wholly on the other side" in r[0], str(r))
+    cross = synth_fsplit({("N", "loss"): 1}, exact=(60, 20, 0.45, 0.05, (0.35, 0.56)))[("N", "loss")]
+    rc, nc = P.format_flag(cross)
+    check("14c (critic PASS): the same point 0,45 with a CI crossing 0,5 -> no reason, a printed note only", rc == [] and len(nc) == 1 and "CI crosses 0,5" in nc[0], str(nc))
     bad2 = synth_fsplit({("N", "loss"): 1}, warm=(60, 20, 0.7, -0.05))[("N", "loss")]
     r2, _ = P.format_flag(bad2)
-    check("14c: warm 2026 with the opposite paired Δ sign -> a reason per comparison", len(r2) == 2 and all("opposite" in x for x in r2), str(r2))
+    check("14c: warm 2026 with the paired Δ CI wholly opposite to the pooled -> a reason per comparison", len(r2) == 2 and all("wholly opposite" in x for x in r2), str(r2))
+    crossd = synth_fsplit({("N", "loss"): 1}, warm=(60, 20, 0.7, -0.05, (0.66, 0.74), (-0.12, 0.02)))[("N", "loss")]
+    rd, nd = P.format_flag(crossd)
+    check("14c (critic PASS): an opposite Δ sign with a CI crossing 0 -> no reason, a note per comparison", rd == [] and len(nd) == 2 and all("CI crosses 0" in x for x in nd), str(nd))
     small = synth_fsplit({("N", "loss"): 1}, exact=(20, 8, 0.2, -0.5))[("N", "loss")]
     r3, n3 = P.format_flag(small)
     check("14c: a subset below n 30 / 15 positives decides nothing and says «мало для проверки формата»", r3 == [] and len(n3) == 1 and "мало для проверки формата" in n3[0], str(n3))
@@ -167,7 +177,7 @@ def test_decide():
     check("14c: stop with < 15 positives reads «проверка слепа» (never a pass); loss and rem pass and beat both comparisons in both years", info["blind"] == {"stop": True, "loss": False, "rem": False} and
           "стопы: проверка слепа" in txt and ("N", "stop") not in info["clear"] and ("N", "loss") in info["clear"] and ("A", "rem") in info["clear"] and all(info["better"][("N", "loss")].values()) and
           not info["flag"][("N", "loss")][0], txt.split("\n")[0][:120])
-    check("14c: the power lines are in the rule text, per label, with the smallest visible AUC", "Power (14c 4a):" in txt and txt.count("the smallest AUC the rule can see") == 3, "")
+    check("14c: the power lines are in the rule text, per label, with the smallest visible AUC", "Power (14c 4a):" in txt and txt.count("the smallest AUC the rule finds at 80 % power") == 3 and txt.count("(50 %: ") == 3, "")
     dif2 = set_diffs(res, -0.01, words)
     lines, info = P.decide(res, dif2, synth_fsplit(res), words, P.LABELS_POST)
     txt = "\n".join(lines)
