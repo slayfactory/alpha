@@ -104,7 +104,9 @@ def delay_gate(cell_ms, null_ms):
     if not n:
         return dict(cell=c, null=n, gap=None, ok=False)
     gap = n[1] - c[1]
-    return dict(cell=c, null=n, gap=gap, ok=bool(abs(gap) <= GATE_REL * abs(c[1]) + 1e-9))
+    # the p90 is printed beside the p50 gate (critic, snapwarm / full2 note 2): it can differ where the p50 is equal; the gate is the p50 as written
+    p90 = (n[2] - c[2]) / c[2] if c[2] else (0.0 if n[2] == c[2] else float("inf"))
+    return dict(cell=c, null=n, gap=gap, p90_gap=p90, ok=bool(abs(gap) <= GATE_REL * abs(c[1]) + 1e-9))
 
 
 def delay_line(label, g):
@@ -112,7 +114,8 @@ def delay_line(label, g):
     f = lambda p: "/".join(f"{x:.1f}" for x in p) if p else "—"  # noqa: E731
     st = "n/a (no slots)" if g["ok"] is None else ("PASS" if g["ok"] else "FAIL")
     gap = "—" if g["gap"] is None else f"{g['gap']:+.1f} s"
-    return f"{label}: delays s p10/p50/p90 cell {f(g['cell'])} · null {f(g['null'])} · Δ p50 {gap} · gate |Δ p50| ≤ 10 % {st}"
+    p90 = "" if g.get("p90_gap") is None else f" · p90 cell {g['cell'][2]:.1f} vs null {g['null'][2]:.1f} s ({100 * g['p90_gap']:+.0f} %, beside, not the gate)"
+    return f"{label}: delays s p10/p50/p90 cell {f(g['cell'])} · null {f(g['null'])} · Δ p50 {gap} · gate |Δ p50| ≤ 10 % {st}{p90}"
 
 
 def r5_negative(delta, by_cls):
@@ -449,8 +452,8 @@ def make_rows(eng, outr):
         r5 = plan[(f, ya)]
         sc = p["score"]
         print(f"  {f} · pick {ya} → read {p['test']}: `{p['top']}` · read-year affected n {r5['n']} Δ {r5['delta']:+.0f} · stops {r5['by_cls']['stop']:+.0f} · small {r5['by_cls']['small']:+.0f} "
-              f"· wins {r5['by_cls']['win']:+.0f} · R5 {'Δ ≤ 0, stops and small not both cut' if r5['neg'] else 'ok'} · pick-year excess {sc['adj']:+.0f} "
-              f"· fired {sc['fired']} · non-traded fired {sc['nt_fired']}" + (f" ({100 * sc['nt_fired'] / sc['fired']:.0f} %)" if sc["fired"] else ""))
+              f"· wins {r5['by_cls']['win']:+.0f} · R5 {'Δ ≤ 0, stops and small not both cut' if r5['neg'] else 'ok'} · pick-year excess {sc['adj']:+.0f}"
+              + (f" · fired {sc['fired']} · non-traded fired {sc['nt_fired']}" + (f" ({100 * sc['nt_fired'] / sc['fired']:.0f} %)" if sc["fired"] else "") if f == "entry" else ""))  # the entry family only
     for f, sk in skip_fam.items():
         if sk:
             print(f"  family {f}: no null job — «нулевая не считалась: Δ ≤ 0»")
@@ -462,6 +465,36 @@ def make_rows(eng, outr):
         print("  " + delay_line(k, gates[k]))
     bad = [k for k, g in gates.items() if g["ok"] is False]
     print("delay gate (|Δ p50| ≤ 10 %):", "all jobs PASS" if not bad else "FAIL: " + ", ".join(bad))
+
+
+MONTH_CLASS = (("stop", "stops"), ("small", "small-minus"), ("win", "wins"))
+
+
+def months_by_class(base, act, ks):
+    """critic note 4 (snapwarm / full2): {month: `A.split` of the affected setups of that month} — removed = the base trades by the BASE class, added = the action's trades by the ACTION class."""
+    g = collections.defaultdict(list)
+    for k in ks:
+        g[A.month_key(k, base.get(k), act.get(k))].append(k)
+    return {m: A.split(base, act, v) for m, v in sorted(g.items())}
+
+
+def month_class_rows(label, mc):
+    """the lines of the «Months by class» table for one family · test year: per month the stops, the small-minus and the wins on SEPARATE lines (removed n · $ | added n · $ | Δ $ = added − removed),
+    then the same three lines for all months (Σ)."""
+    out = []
+    tot = {c: dict(rem=[0, 0.0], add=[0, 0.0]) for c, _ in MONTH_CLASS}
+    for m, sp in mc.items():
+        for c, nm in MONTH_CLASS:
+            r_, a_ = sp["removed"][c], sp["added"][c]
+            tot[c]["rem"][0] += r_[0]
+            tot[c]["rem"][1] += r_[1]
+            tot[c]["add"][0] += a_[0]
+            tot[c]["add"][1] += a_[1]
+            out.append(f"| {label} | {m} | {nm} | {nc(r_)} | {nc(a_)} | {f0(a_[1] - r_[1])} |")
+    for c, nm in MONTH_CLASS:
+        t_ = tot[c]
+        out.append(f"| {label} | all months | {nm} | {nc(t_['rem'])} | {nc(t_['add'])} | {f0(t_['add'][1] - t_['rem'][1])} |")
+    return out
 
 
 def lots(root, var, years=YY):
@@ -608,6 +641,7 @@ def read(eng, outr):
         rr["r5"] = plan[(f, ya)]
         # Fable 968-B: affected Δ split by the window format
         rr["xw"] = A.by_group(fb, act_top, A.affected(fb, act_top, yb), lambda k, b_, a_: "exact" if EXACT.get(k) else "warm")
+        rr["mcls"] = months_by_class(fb, act_top, A.affected(fb, act_top, yb))
         a, fl = A.check_identity(fb, act_top, yb)
         ident.append((top + (" combined" if f == "entry" else ""), yb, a, fl))
         if f == "entry":
@@ -643,32 +677,35 @@ def read(eng, outr):
         f"{share_flag(v)} · pre-signal {v['pre_signal']} · before entry {v['before_entry']} · {'read' if v['read'] else 'NOT read'} · "
         f"{', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
     W.append("## Picks, the pick's affected Δ in both directions (critic R5) and the non-traded share (critic note on amendment 12)\n")
-    W.append("Per family and pick year: the picked cell, its pick-year score (raw Δ · same-count chance · excess), the fired rows (acting rows; the entry families add the rows on non-traded "
-             "setups, whose chance is 0) with the non-traded share, and the affected Δ of the SAME cell in the read year with the Δ per class (action − base; > 0 = the loss of the class "
+    W.append("Per family and pick year: the picked cell, its pick-year score (raw Δ · same-count chance · excess), the fired rows of the ENTRY family (acting rows plus the rows on non-traded "
+             "setups, whose chance is 0) with the non-traded share (other families: —), and the affected Δ of the SAME cell in the read year with the Δ per class (action − base; > 0 = the loss of the class "
              "shrank). R5: Δ ≤ 0 in the read year and the stops $ and the small-minus $ not both cut → the family is «не работает», no null job («нулевая не считалась: Δ ≤ 0»; "
              f"families in the rule: {', '.join(NO_NULL_IF_NEG)}; exit / cut keep their null).\n")
     W.append("| family | pick year → read year | cell | cells | pick-year raw Δ · chance · excess | fired rows · non-traded · share | read-year affected n · Δ $ | stops Δ · small Δ · wins Δ | R5 |\n|" + "---|" * 9)
     for (f, ya), p in P.items():
         sc, r5 = p["score"], plan[(f, ya)]
-        sh_ = f"{100 * sc['nt_fired'] / sc['fired']:.0f} %" if f in ENTRY and sc["fired"] else "—"
+        sh_ = f"{100 * sc['nt_fired'] / sc['fired']:.0f} %" if f == "entry" and sc["fired"] else "—"
         W.append(f"| {f} | {ya} → {p['test']} | `{p['top']}` {V[p['top']]['name']} | {p['n_cells']} | {f0(sc['raw'])} · {f0(sc['chance'])} · {f0(sc['adj'])} | "
-                 f"{sc['fired'] if f in ENTRY else sc['n']} · {sc['nt_fired'] if f in ENTRY else '—'} · {sh_} | {r5['n']} · {f0(r5['delta'])} | "
+                 f"{(str(sc['fired']) + ' · ' + str(sc['nt_fired']) + ' · ' + sh_) if f == 'entry' else '—'} | {r5['n']} · {f0(r5['delta'])} | "
                  f"{f0(r5['by_cls']['stop'])} · {f0(r5['by_cls']['small'])} · {f0(r5['by_cls']['win'])} | {'Δ ≤ 0, not both cut' if r5['neg'] else 'ok'}{' → no null' if skip_fam[f] else ''} |")
     W.append("\n## Null delays (critic ruling FIX 28: slot-wise draw; gate |Δ p50| ≤ 10 % of the cell's p50) and the power line (critic R5)\n")
     W.append("Delays after the signal, seconds, p10 / p50 / p90: the cell's acting rows vs the pooled rows of the 400 null draws (each slot of the cell draws a setup open at its own delay, so "
              "the two agree except for slots that found no setup — short draws). Power line: the null's p95 − p50 in $ and in net stops against the reachable gain of the cell "
              "(loss-cutting families: Σ of the losses of the touched base trades and their base stops; the others: Σ |$| of the touched base trades); spread > reachable → «проверка слепа».\n")
-    W.append("| job | delays cell | delays null | gate | read year | null p95 − p50 $ | reachable $ | null p95 − p50 net stops | reachable stops | power |\n|" + "---|" * 10)
+    W.append("| job | delays cell p10 / p50 / p90 | delays null p10 / p50 / p90 | p50 gate | p90 cell vs null (beside, not the gate) | read year | null p95 − p50 $ | reachable $ | "
+             "null p95 − p50 net stops | reachable stops | power |\n|" + "---|" * 11)
     for (f, y), x in R.items():
         ya = x["rank"]
         m = pk["meta"].get(f"{f}|{ya}", {})
         fm = lambda v: "/".join(f"{z:.1f}" for z in v) if v else "—"  # noqa: E731
         gate_ = "—" if f == "boost" or m.get("skipped") else {True: "PASS", False: "FAIL", None: "n/a"}[m.get("delay_gate")]
         pw = x["read"]["pw"]
+        dc_, dn_ = m.get("delays_s") or [], m.get("delays_null_s") or []
+        p90_ = f"{dc_[2]:.1f} vs {dn_[2]:.1f} s ({100 * (dn_[2] - dc_[2]) / dc_[2]:+.0f} %)" if len(dc_) == 3 and len(dn_) == 3 and dc_[2] else "—"
         if pw is None:
-            W.append(f"| {f} · {ya} → {y} | — | — | {gate_} | {y} | — | {f0(x['read']['reach'][0])} | — | {x['read']['reach'][1]} | null not run |")
+            W.append(f"| {f} · {ya} → {y} | — | — | {gate_} | — | {y} | — | {f0(x['read']['reach'][0])} | — | {x['read']['reach'][1]} | null not run |")
         else:
-            W.append(f"| {f} · {ya} → {y} | {fm(m.get('delays_s'))} | {fm(m.get('delays_null_s'))} | {gate_} | {y} | {f0(pw['spread'])} | {f0(pw['reach'])} | {pw['spread_stops']:.0f} | "
+            W.append(f"| {f} · {ya} → {y} | {fm(m.get('delays_s'))} | {fm(m.get('delays_null_s'))} | {gate_} | {p90_} | {y} | {f0(pw['spread'])} | {f0(pw['reach'])} | {pw['spread_stops']:.0f} | "
                      f"{pw['reach_stops']} | {'**проверка слепа** ($)' if pw['blind'] else 'ok ($)'}{' · **слепа (стопы)**' if pw['blind_stops'] else ''} |")
     W.append("\n## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
@@ -718,29 +755,30 @@ def read(eng, outr):
         VER[f] = v
         for y in YY:
             W.append(vrow(f + (" · вход по сработке (combined line)" if f == "entry" else ""), v, y, R[(f, y)], R[(f, y)]["read"]))
-    # amendment 12 T1(c): the whole-line read of the entry family, beside the combined line
-    vw = A.verdict(R[("entry", "2025")]["read"]["whole"], R[("entry", "2026")]["read"]["whole"])
-    if skip_fam["entry"] and vw != "мало сделок":
-        vw = NULL_NOT_RUN
-    if any(R[("entry", y)]["read"].get("gap", {}).get("stop") for y in YY):
-        vw = "остановлено: acting ≠ affected > 10 %"
-    VER["entry_whole"] = vw
-    for y in YY:
-        W.append(vrow("entry · фильтр + вход (whole line, no row — no trade)", vw, y, R[("entry", y)], R[("entry", y)]["read"]["whole"]))
-    W.append("\n## Eat entry (amendment 12 T1): family split, knock-ons, trials\n")
-    W.append("Combined line = the cell's trade on the fired setups (acting rows) + the K1 base trade on the rest; fired = cell − base, unfired = − base (no acting row "
-             "→ no trade in the whole-line run). Identity = whole-line Δ − combined Δ − unfired Δ (must be 0). Knock-ons the combined line ignores: slot "
-             "interactions (fired base trades whose window overlaps another K1 trade); refused rows (order before the anchor's entry / at or after its exit: "
-             "the base trade stands here; n · Σ base $ = what the line would lose if «ineligible row — no trade» stood).\n")
-    W.append("| test year | pick | fired: base trades · non-traded setups · no engine trade | fired stops removed / added n · $ | fired small removed / added n · $ | "
-             "fired wins removed / added n · $ | unfired (− base) stops n · $ | unfired small n · $ | unfired wins n · $ | refused rows n · Σ base $ | "
-             "fired with a shared slot window | identity |\n|" + "---|" * 12)
-    for y in YY:
-        e, p = R[("entry", y)]["read"]["ent"], R[("entry", y)]
-        fs_, us_ = e["fired"], e["unfired"]
-        W.append(f"| {y} | `{p['top']}` | {e['n_fired_base']} · {e['n_fired_new']} · {e['no_trade']} | "
-                 + " | ".join(f"{nc(fs_['removed'][c])} / {nc(fs_['added'][c])}" for c in A.CLS) + " | "
-                 + " | ".join(nc(us_["removed"][c]) for c in A.CLS) + f" | {e['refused'][0]} · {f0(e['refused'][1])} | {e['slot']} | {f0(e['identity'])} |")
+    if ("entry", "2025") in R:  # R2: batch A (eng2) has no entry cells — the eat-entry sections belong to batch B
+        # amendment 12 T1(c): the whole-line read of the entry family, beside the combined line
+        vw = A.verdict(R[("entry", "2025")]["read"]["whole"], R[("entry", "2026")]["read"]["whole"])
+        if skip_fam["entry"] and vw != "мало сделок":
+            vw = NULL_NOT_RUN
+        if any(R[("entry", y)]["read"].get("gap", {}).get("stop") for y in YY):
+            vw = "остановлено: acting ≠ affected > 10 %"
+        VER["entry_whole"] = vw
+        for y in YY:
+            W.append(vrow("entry · фильтр + вход (whole line, no row — no trade)", vw, y, R[("entry", y)], R[("entry", y)]["read"]["whole"]))
+        W.append("\n## Eat entry (amendment 12 T1): family split, knock-ons, trials\n")
+        W.append("Combined line = the cell's trade on the fired setups (acting rows) + the K1 base trade on the rest; fired = cell − base, unfired = − base (no acting row "
+                 "→ no trade in the whole-line run). Identity = whole-line Δ − combined Δ − unfired Δ (must be 0). Knock-ons the combined line ignores: slot "
+                 "interactions (fired base trades whose window overlaps another K1 trade); refused rows (order before the anchor's entry / at or after its exit: "
+                 "the base trade stands here; n · Σ base $ = what the line would lose if «ineligible row — no trade» stood).\n")
+        W.append("| test year | pick | fired: base trades · non-traded setups · no engine trade | fired stops removed / added n · $ | fired small removed / added n · $ | "
+                 "fired wins removed / added n · $ | unfired (− base) stops n · $ | unfired small n · $ | unfired wins n · $ | refused rows n · Σ base $ | "
+                 "fired with a shared slot window | identity |\n|" + "---|" * 12)
+        for y in YY:
+            e, p = R[("entry", y)]["read"]["ent"], R[("entry", y)]
+            fs_, us_ = e["fired"], e["unfired"]
+            W.append(f"| {y} | `{p['top']}` | {e['n_fired_base']} · {e['n_fired_new']} · {e['no_trade']} | "
+                     + " | ".join(f"{nc(fs_['removed'][c])} / {nc(fs_['added'][c])}" for c in A.CLS) + " | "
+                     + " | ".join(nc(us_["removed"][c]) for c in A.CLS) + f" | {e['refused'][0]} · {f0(e['refused'][1])} | {e['slot']} | {f0(e['identity'])} |")
     trials = []
     for f in FAM:
         cs = fam_model[f]
@@ -763,6 +801,13 @@ def read(eng, outr):
     for (f, y), x in R.items():
         mm = x["read"]["months"]
         W.append(f"| {f} · {y} | " + " | ".join(f"{mm[m][0]} · {f0(mm[m][1])}" if m in mm else "" for m in mos) + " |")
+    W.append("\n## Months by class (affected setups of the picked cells; stops, small-minus and wins on separate lines per month)\n")
+    W.append("Class as in `affected.split`: removed = the base trades of the affected setups by their BASE class (stop = engine stop exit; small-minus = non-stop ≤ 0 $; wins > 0 $), added = the "
+             "action's trades there by the ACTION class; n · $ each; Δ $ = added $ − removed $ of that class (a class Δ > 0 on stops / small-minus = the loss of the class shrank). Entry: the "
+             "combined line. «all months» = the family · test year in total (equals the verdict table's removed / added).\n")
+    W.append("| family · test year | month | class | removed n · $ | added n · $ | Δ $ |\n|---|---|---|---|---|---|")
+    for (f, y), x in R.items():
+        W += month_class_rows(f"{f} · {y}", x["read"]["mcls"])
     W.append("\n## Side lines (no decision): full line Sharpe · Σ $ · перехай; money at equal risk (Σ $ scaled; % with 100 % reinvest, base %); simple-rule cells' affected Δ\n")
     W.append("| family · test year | Sharpe action / base | Σ $ action / base | перехай action / base | equal risk dd: × · $ · % | equal risk SD: × · $ · % | base % | best simple-rule affected Δ |\n|---|---|---|---|---|---|---|---|")
     for (f, y), x in R.items():
