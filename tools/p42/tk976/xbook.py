@@ -4,7 +4,8 @@
 → book VWAP move vs the entry VWAP (bps), next to the tape VWAP move at 4 ms (stamp.py fill). Book rule as cap.py (previous hour + hour,
 warm book without a snapshot: untouched deep levels missing → large-size book slippage overstated).
 CHFT depth arrives in ≈ 50-ms batches (measured 10.12: median gap 52 ms near a trigger), so the book «at trigger + 4 ms» is the state before the
-sweep; second row «next» = the book after the first depth batch at or after trigger + 4 ms (lag in ms recorded).
+sweep; second row «next» = the book after the first depth batch at or after trigger + 4 ms (lag in ms recorded), with the tape walk
+started at the same instant b (critic FIX 4: separates the tape-model bias from the extra drop during the batch lag).
 
   python3 xbook.py <table.npz> <pred.npz> <fill_dir> <raw_dir> <out.csv> <k>
 """
@@ -21,6 +22,8 @@ import cap  # noqa: E402
 import chft  # noqa: E402
 import fillrep as FR  # noqa: E402
 import l2  # noqa: E402
+import stamp as S  # noqa: E402
+import ticks as TK  # noqa: E402
 
 LAT = 4
 
@@ -76,6 +79,20 @@ def side_row(X, i, d, b):
     return [best, round(d * (best / pe1 - 1) * 1e4, 2), round((ba / bb - 1) * 1e4, 2)] + res + [round(dep)]
 
 
+def tape_at(sym, T, d, b, X, i):
+    """tape walk of the exit (opposite-aggressor prints from ms b) for 1 500 / 10 000 $ vs the entry VWAP of that size, bps."""
+    sp = TK.Ticks(sym, keep=2, qty=True).span(T - 2 * S.MIN, T + S.FILL_SPAN + S.MIN)
+    res = []
+    for z, Q in ((1, 1_500.0), (2, 10_000.0)):
+        if sp is None or X["ent"][i, z, 2] != 1:
+            res.append("")
+            continue
+        t, p, sd, _, q = sp
+        vw = S._consume(t, p, sd, q, 0, b, -d, Q, T + S.FILL_SPAN, T)[0]
+        res.append(round(float(d * (vw / X["ent"][i, z, 0] - 1) * 1e4), 2))
+    return res
+
+
 def main(tp, predp, fd, raw, outp, k):
     os.makedirs(raw, exist_ok=True)
     X = FR.load(tp, predp, fd)
@@ -86,7 +103,8 @@ def main(tp, predp, fd, raw, outp, k):
     with open(outp, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["coin", "T_ms", "pred_bps", "side", "trig_ms", "status", "gaps", "mode", "lag_ms", "best_exit", "best_vs_entry_bps", "spread_bps",
-                    "tape_1500", "book_1500", "tape_10000", "book_10000", "book_got_10000", "depth_exit_10bps_usd"])
+                    "tape_1500", "book_1500", "tape_10000", "book_10000", "book_got_10000", "depth_exit_10bps_usd",
+                    "tape_at_b_1500", "tape_at_b_10000"])
         for i in pick:
             sym = str(X["coin"][i])
             T = int(X["t"][i]) * 60_000
@@ -100,7 +118,10 @@ def main(tp, predp, fd, raw, outp, k):
                 if b is None or not b.a or not b.b:
                     w.writerow(row + [mode])
                     continue
-                w.writerow(row + [mode, (b.t - at) if mode == "next" and b.t is not None else 0] + side_row(X, i, d, b))
+                same = []
+                if mode == "next":
+                    same = tape_at(sym, T, d, int(b.t), X, i)
+                w.writerow(row + [mode, (b.t - at) if mode == "next" and b.t is not None else 0] + side_row(X, i, d, b) + same)
             f.flush()
             for p, _ in paths:
                 if os.path.exists(p):

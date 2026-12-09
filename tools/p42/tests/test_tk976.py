@@ -151,3 +151,30 @@ def test_fill_entry_incomplete_and_preT_exit():
     assert e[1, 2] == 0 and np.isnan(o[1]).all()                 # only 500 $ of buyer-taker prints before T
     # size 0: entry 100; stop 100 triggers at 98,9 (A − 1 500) → exit before T → held 0, trigger < 0
     assert o[0, 1, 0, 2] == -1_500 and o[0, 1, 0, 1] == 0.0
+
+
+def test_safe_no_exit_before_16s():
+    import safe as SF
+    # long receiver, 1 500 $ entry at 100 before T; drop to 98 at T + 1 s (no exit: not an emergency), stop 100 armed at T + 16 s fires at the
+    # first print ≥ T + 16 s (97,9 ≤ −100 bps), the order 4 ms later takes 97 ×20; X16 timed walk from T + 16 s: 97,9, 97,5, 97
+    t = np.array([A - 1_500, A + 1_000, A + 16_000, A + 16_002, A + 16_005, A + 30_000, A + 60_000], np.int64)
+    p = np.array([100.0, 98.0, 97.9, 97.5, 97.0, 99.0, 99.5])
+    v = np.array([20.0, 1.0, 10.0, 1.0, 20.0, 30.0, 30.0])
+    sd = np.array([1, -1, -1, -1, -1, -1, -1], np.int8)
+    out = np.full((3, len(SF.XT), SF.NF), np.nan)
+    ent = np.zeros((3, 2))
+    SF._safe(t, p, v, sd, np.int64(A), np.int64(1), SF.EQ, SF.XQ, SF.XT, SF.XS, SF.XARM, out, ent)
+    assert ent[0, 1] == 1 and ent[0, 0] == 100.0 and ent[1, 1] == 0          # 10 k$ entry incomplete before T → skipped
+    assert ent[2, 1] == 1 and abs(ent[2, 0] - 100 * (1 + SF.BOOK_SLIP / 1e4)) < 1e-9
+    x16 = SF.EXITS.index("X16")
+    vw = 1500 / (979 / 97.9 + 97.5 / 97.5 + 423.5 / 97.0)
+    assert abs(out[0, x16, 0] - (vw / 100 - 1) * 1e4) < 1e-6 and out[0, x16, 1] == 1 and out[0, x16, 2] == 0
+    s100 = SF.EXITS.index("S100")
+    assert out[0, s100, 2] == 1 and out[0, s100, 3] == 16_004 and out[0, s100, 1] == 1
+    assert abs(out[0, s100, 0] - (97.0 / 100 - 1) * 1e4) < 1e-6
+    s150 = SF.EXITS.index("S150")
+    assert out[0, s150, 2] == 1 and out[0, s150, 0] == out[0, s100, 0]          # 97,9 is −210 bps: both stops fire at T + 16 s
+    x60 = SF.EXITS.index("X60")
+    assert out[0, x60, 2] == 0 and abs(out[0, x60, 0] - (99.5 / 100 - 1) * 1e4) < 1e-6   # −200 bps at T + 1 s is not an emergency
+    t100 = SF.EXITS.index("T100 (not safe)")                     # armed at T: fires at 98 (T + 1 s), order at + 4 ms takes 97,9 ×10 + …
+    assert out[0, t100, 2] == 1 and out[0, t100, 3] == 1_004 and out[0, t100, 1] == 1
