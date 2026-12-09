@@ -9,7 +9,7 @@ Work in bb follows pstack: the coordinator is the main thread, executors and ver
 ## Now
 
 - State — `docs/plan/coord-handoff.md` (read first); П-42 (breakouts) — c539, 539 crypto contracts (В-175).
-- G-022 (Rust collectors) is on hold (В-166); collectors run on srv, health at http://5.231.25.224:8088/; handoff — `docs/plan/G-022-handoff-2026-11-13.md`.
+- G-022 (Rust collectors) is on hold (В-166); collectors are STOPPED (owner 09.12 «коллектор стопаем»; restart: `systemctl start collect-binance`, unit re-created by `alpha-restore.service`), health at http://5.231.25.224:8088/; handoff — `docs/plan/G-022-handoff-2026-11-13.md`.
 - srv: one run engine at a time (units get `MemoryMax 40G`). Arbitrage is off (do not start arb-live), П-40 is paused.
 
 ## Where things are

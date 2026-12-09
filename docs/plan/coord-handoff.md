@@ -2,7 +2,7 @@
 
 Thread `thr_ty6ae9r46y`. Written in English from 02.12.2026 (В-248); the owner's words — verbatim in Russian; answers to the owner in chat — in Russian. Clock — `date`, GMT+4. Re-read the alpha-research skill before any trading conclusion.
 
-## 08.12 — the CURRENT handoff is the block «08.12 ~05:40 GMT+4 — CLEAN HANDOFF» at the END of this file.
+## 09.12 — the CURRENT handoff is the block «09.12 ~16:45 GMT+4 — CLEAN HANDOFF» at the END of this file.
 
 ## 04.12 ~05:00 — HANDOFF for /clear (READ THIS BLOCK FIRST; the bullets appended at the END of the file after the ~04:00 block are the latest events)
 
@@ -806,3 +806,87 @@ NEXT: wait for TK-965 report → critic on the result (step 7) → owner. Deck (
 - My rules today: claims → critic before the owner; check every plan number vs owner words; estimates only measured at FIGHT scale; don't ask the owner about the next step in his direction.
 - 08.12 ~18:40: critic: amendment 8 draft (cae8b2d62) PASS with 7 required fixes (drop $4,500 cap, no free fills beyond the book, «keep» options for stops/takes/limits, multi-step returns, RND 200 seeds, no setting changes after results); executor locks after fixes. RL full-FIGHT evaluation re-estimated 45–60 min on 7 cores (critic; measure first, fix engine if > 1 h). NEXT for coordinator after /clear: wait for executor measurements → relay each (through critic) → owner; then critic on the result; then resume TK-955/TK-956 threads.
 - 20:40: market fits tk965-mfit (38 quantile models) ETA ~21:40; tk955/956 frozen again, tk965-autothaw2 thaws them when tk965-mfit ends.
+- 09.12 00:05 GMT+4: RL v1 (LightGBM + RL) full FIGHT run STARTED (tk965-rl1: 5 seeds + 5 PLACEBO → rules → RND 200), ETA 01:10–01:25; market v2 fit (mfit2) ends ~01:50 then its placebo gate. Arms now: LightGBM + RL (running), bare RL (next). Critic: calibration narrowly failed (0.30 vs 0.25), launched by ruling a49ceaace. NEXT: report → critic (4 cells, key metrics) → owner.
+- 09.12 01:30 owner on the «unhobbling harnesses» article: critic stays («критика не трогаем»); delegation stays — cheap model executes, senior checks («у меня это основа экономии»); DO after the pump run: clean stale rules in AGENTS.md / preferences / memory (goal + reason + done-criterion, no caps); optional «по фану»: time/budget shown to children, effort instead of caps, problem-report tool.
+- 09.12 ~01:55: collect-binance STOPPED (owner) — restart after the RL rerun: systemctl start collect-binance.
+- 09.12 02:36: TK-967 pump stats NEW PAGE on :8090 (owner «въеби статку на сайт», «новой страницей») spawned; brief thread storage brief-pump-tab.md.
+- 09.12 03:04: tk965-rl6 (LightGBM + RL, liquidation death, 5+5 seeds) STARTED; stage 1 ~04:15, all ~04:35 GMT+4; autothaw6 thaws others on its end; collect-binance still STOPPED → restart after rl6. Page http://5.231.25.224:8090/pump/ (TK-967, branch bb/tk-967-pump-stats-page-v1-thr_vg9gwtjsq9 @ 00636cfdd — merge after a click-test on rl6 data). Gate (1) failed 0.50 sd, launched by critic f9ba134fd.
+- 09.12 ~04:15: owner CLOSED the pump study («давай идею пампа полностью сворачивать и возвращаться кпробоям …»): rl6/mfit2/mgate/tk967 timer stopped; collect-binance restarted (systemd-run, same flags, MemoryLow 4G, CPUWeight 1000). TK-968 spawned: pressure park + 24 shapes on TK-955 windows −3…+3 min, brief thread storage brief-tk968.md. TK-955 told to finish the old-window check.
+- 09.12 ~04:30: owner «удаляем из проекта памп и все датасеты … возвращай датасеты как были на пробоях. подключай критика» → TK-969 thr_698ud9syw3 spawned (inventory → critic confirms pump-only → delete; table of breakout datasets changed during the pump). tk966-fut (pre-28.06 futures delete, В-266) STOPPED by me until the owner clarifies «как были на пробоях»; relaunch: systemd-run --unit=tk966-fut --collect -p Nice=19 -p IOSchedulingClass=idle /root/tk966/del-fut.sh.
+
+## 09.12 ~04:40 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST, ignore older «READ FIRST» blocks
+
+OWNER FOCUS: back to BREAKOUTS (P-42). Owner 09.12: «давай идею пампа полностью сворачивать и возвращаться кпробоям где я просил за 3 минуты до сетапа сам сетап и после 3 минуты». The pump study (TK-965 / В-265) is CLOSED and being REMOVED from the project.
+
+RUNNING THREADS (limit: ≤ 3 children + me):
+1. TK-968 `thr_hygf2255ba` — pressure park (TK-930/931/935/938/940 detectors + 24 TK-935 book shapes, both sides) on the TK-955 continuous windows, window −3 min … setup … +3 min (+ what the rest to exit adds), all 2 015 setups, 2025 / 2026 separately; eat prediction; money via engine vs a SIMPLE-RULE baseline. Brief: thread storage brief-tk968.md. Protocol → critic BEFORE the run; sanity + smoke + full-scale cost measurement first.
+2. TK-969 `thr_698ud9syw3` — remove the pump: inventory → critic confirms «pump-only» item by item → delete; cards TK-965 / TK-967 / В-265 stay as record marked «удалено 09.12»; also a TABLE of breakout datasets changed / moved / frozen during 08–09.12 vs before (owner: «возвращай датасеты как были на пробоях») — report to me, executor restores nothing itself. Brief: brief-tk969.md.
+3. TK-955 `thr_dwcn6m2qgx` — CHFT continuous windows done (2 015 setups, 8 GB, srv + box); last item: 6 unexplained of 2 318 old-window mismatches (likely replay start). Then merge branch bb/tk-955-chft-full-windows-v1-thr_dwcn6m2qgx, tag, stop thread.
+CRITIC: `thr_54iehchbse` (cleared 09.12, fresh) — serves TK-968 and TK-969.
+STOPPED threads to resume later: TK-956 `thr_3i49ytxphb` (LightGBM all walls; units tk956-* running again; extraction ~2 100 / 3 000 coin-days; tell it to resume + report).
+
+SRV STATE (09.12 04:40): bot p42-fwdbot running; collect-binance RESTARTED by me as transient unit (systemd-run, same flags, MemoryLow 4G, CPUWeight 1000) — a stop deletes the transient unit; restart command in `journalctl -u collect-binance` «Started» line. tk966-fut relaunched (owner: keep deleting pre-28.06 futures, В-266) — waits for tk956-long/ext/ext2 to finish, then deletes 31.9 GB + engine smoke. All tk965-* units stopped; tk967-pump timer stopped. Nothing frozen.
+AUTOMATIONS: R2 forward-day report auto_w56llfbgyzy PAUSED (owner «нахуй он нужен выключай этот отчет»).
+
+OWNER RULES LEARNED 08–09.12 (memory has them): every claim / reason to the owner goes through the critic first («все что ты пиздишь - через критика»); all design questions → critic, never the owner; check the plan numbers vs the owner's verbatim words before any heavy run; measured cost at FULL scale (never a smoke slice) before quoting time; sanity table + smoke before heavy compute; when a rule changes mid-run, kill every unit that implements the old rule; one direction at a time; maximum speed; don't ask the owner about the obvious next step; never ask the owner for /clear («работаем без клира сам решу когда»); Sofia = builds / checks only (owner allowed it once for a run, then it did not fit); critic stays on every step (owner rejected the article's «drop the per-step critic»); delegation stays (cheap model executes, senior checks).
+DEFERRED (owner said yes, after current work): clean stale rules in AGENTS.md / preferences / memory (goal + reason + done-criterion, no caps) — from the «unhobbling agent harnesses» article.
+NEXT: relay TK-968 / TK-969 / TK-955 results (through the critic); merge each after its check; resume TK-956.
+
+CRITIC FIXES (09.12 ~04:25 UTC, srv checked at 00:25 UTC):
+- TK-968: prereg PS-1267 filed (branch bb/tk-968-pressure-park-full-windows-v1-thr_hygf2255ba, kb/task/TK-968/prereg.md); critic reviewing — no full run / engine batch before critic PASS.
+- srv extra units not listed above: tk955-start-test RUNNING (TK-955 replay-start check), tk956-arch / ext2 / long / pipe running (tk956-ext finished); timers p42-fwdcombo939 (02:10 UTC) + p42-shadow926 (02:40 UTC) + collector-prune-binance active. FAILED leftovers: tk965-fasttest2 (pump → TK-969 removes, `systemctl reset-failed`), tk946-fundv (old, not pump).
+- Stale cards: В-265 still «running», TK-967 still «running» (page timer stopped) → TK-969 marks them «удалено 09.12»; TK-967 is ALREADY merged on master (67476330e: tools/p42/tk967_*) — TK-969 P6 removes those files. No kb cards for TK-955 / TK-968 / TK-969 on master yet — they come with each branch merge.
+- Idle finished children (stop if not already: memory stop-finished-children): TK-965 exec thr_sny8teifjd, TK-967 thr_vg9gwtjsq9, TK-966 thr_hygpe2yr2x.
+- Critic thread title still «крит · TK-965 · pump-snowflake · v1» — same thread serves TK-968 / TK-969.
+STEAM DECK (bb machine «Jasuraoka», owner 08.12): host for ≤ 3 ALPHA child threads («не до трёх потоков одновременно а до трёх наших»), NOT for downloads («плохое скачивание»); lifts the AGENTS ban В-102/104 for threads. BLOCKER since 08.12 04:12: the Deck has no alpha checkout and no srv ssh key → all threads still run on the PC. To enable: clone alpha on the Deck + install the srv key (owner's go needed for the key), then spawn with `bb thread spawn … --machine Jasuraoka --new-environment worktree`. Memory: steam-deck-heavy-threads.
+- 09.12: PC thread limit 4 → 8 (owner «до 8 напиши тредов может теперь»).
+
+## 09.12 ~14:30 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST, ignore older «READ FIRST» blocks
+
+OWNER FOCUS: breakouts (P-42). Pump removed (TK-969 merged, 42,6 GB deleted, tk952 ours restored; box copy kept). Pre-28.06.2025 data deleted (В-266, tk966-fut done, 31,9 GB, kept files intact).
+
+MACHINES / LIMITS (owner 09.12): PC = me + ≤ 3 children (bb host limit host_8p5ze4cicc = 4). Steam Deck «Jasuraoka» hosts ≤ 3 alpha threads: checkout /home/deck/Projects/alpha = project source src_iayvuzkz32; spawn `--machine Jasuraoka --new-environment worktree`; key ~/.ssh/id_alpha_threads on srv + Sofia (owner yes); old dead Deck timers disabled. Deck disk 169 GB free after owner cleanup. No cargo builds on Deck.
+
+NEW OWNER DECISION В-267 (master 9c49ba70d): actions vs base on AFFECTED setups only (engine diff incl. refills), month (× base state for entry) stratified same-count engine null 400 draws, Δ > 0 AND > p95 both years, CI, months, drop-best, guards; pick by Δ above null p50; Sharpe / Σ $ / equal-risk = side lines. Shared module tools/p42/affected.py on master (b00c6532f) with test.
+CRITICS: live critics stay Opus — thr_54iehchbse (TK-968, PC), thr_r8jykevxrf (TK-956, Deck). Owner: Fable 5.2 high = ONE-TIME fresh re-review only («тут только разово критик на фебл»); both Fable re-reviews done (thr_hvffkm7szg, thr_7h4v5denu7 stopped). Memory: critic-model-fable.
+
+RUNNING:
+1. TK-968 pressure park (exec thr_hygf2255ba, PC): Fable found lot 2 look-ahead, «2 %» thresholds fired on 71–85 %, module hole (fixed). Full rerun chain `tk968-chain` (+ tk968-d9) on srv: features for 116 k>1 setups (47/116), refits, q2b at fixed counts, engine lot 2 causal x2m=2, nulls by В-267, causal-rate entry cells 261–266 (amendment 7 PS-1282, critic reviewing; chain stops before the read until PASS). Verdicts so far (old): exit / cut / boost / skip «не работает» — being re-read by В-267; eat entry + lot 2 «не проверено»; boost 2026 above p95 (2025 «мало сделок»). Base c5n = bot line f190c (18/18 trades equal) — that line counts.
+2. TK-956 walls model (exec thr_yvrexf6fh3, Deck): step 3 C5 re-read by В-267 — n5 null batch running (4/15 windows), amendments 7/7b PASS with 3 reading conditions (lev cell check; 2025 cold start; 2025 book gaps «не ясно: данные» until gap check). Fable claim to verify: 2026 P(minus) skip cuts stops 94 → 20 at 67,5 % trades cut keeping 96 % of levers Σ. Step 1 fit forward + backward (tk956-pipe / tk956-fitm); ext2 STOPPED by me at 180/348 (RAM 58/62) — coord-ext2-resume restarts it after both fits. Gap check: snapgap on 13 repaired coin-days + gapexp.py exposure count.
+3. TK-955 windows (exec thr_dwcn6m2qgx, PC): tick-as-gcd fix + wider full-replay sample (tk955-sample-full*) before merge.
+SRV: CPU near 93–96 %, RAM was 58/62 → freed to ~40. Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450, fitm 250 / 24G, n5 400; tk955 30 %. Watchers: coord-ext2-resume.
+STOPPED children: TK-969, TK-965/966/967, CI fix (serde, merged, CI green).
+NEXT: relay results only after the live critic; for every verdict report best working variant first, 4 cells, stops / small minuses separately by year and month. Then merge TK-955 / TK-968 / TK-956 branches after PASS (CI check after merge), collector 2 h 19 min gap refill from CHFT, rule cleanup (deferred).
+
+### Addendum 09.12 ~16:30 GMT+4 (read with the 14:30 block)
+- TK-956 C5 closed: chron L-849 — model does NOT replace levers (true−, false− risk: levers fitted in-sample); P(minus) skip on K0z = «кандидат» vs K0z only, no forward days (below K5N on every key metric). Step 2 likely broken (Fable FIX 956-A: fire window 4 ms, two lots refused) — executor thr_yvrexf6fh3 (cleared, resumes from «Handoff 2») verifies + amendment → critic thr_r8jykevxrf. coord-ext2-resume STOPPED by me; ext2 off at 180/348 until 956-A is settled.
+- Fable all-lines review done (thr_dnjmmghyqh stopped): docs/research/reviews/fable-all-2026-12-09.md @ 01eadf807 (branch bb/fable-v1-thr_dnjmmghyqh). Changes: TK-968 «at the signal true−» → blind (snapshot-anchored books 3/883 in 2025, 366/1 132 in 2026); В-267 passes a ×2 stop filter 4–9 % (fix rule/module); FIX sent to executors + live critics.
+- OWNER WANTS the 3 Fable proposals run (I promised after my clear): P-1 un-skip the model's safest lever-rejected candidates (30–40 min); P-2 snapshot-vs-warm replay on the 366 anchored 2026 windows (1–2 h); P-3 stop-coming fire → stop to entry / half exit / add-on (30–40 min). Route: P-1 → TK-956 exec, P-2 + P-3 → TK-968 exec (or a Deck executor), each via amendment + live critic, В-267 rule.
+- Owner asked to be told when each critic finishes; report results in Russian, plain words, compact table.
+
+## 09.12 ~16:45 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes 14:30 + 16:30)
+
+OWNER FOCUS: breakouts P-42 — book pressure around the setup («за 3 минуты до сетапа сам сетап и после 3 минуты»). Pump removed. Data before 28.06.2025 deleted (В-266).
+
+THREADS (PC = me + ≤ 3 children, host limit 4; Deck «Jasuraoka» ≤ 3 alpha):
+| thread | machine | role | state |
+|---|---|---|---|
+| thr_hygf2255ba | PC | exec TK-968 pressure park | tk968-chain refit running; P-2 warm-vs-snapshot replay (366 windows) ETA ≈ 16:40 UTC; P-3 stop-coming → BE / half exit / add-on: amendment 11 + fixes PS-1292 at critic; smoke: BE has «мало сделок» (all 16/16 and 4/4 already past entry); eat entry + lot 2 causal at setup rate 5/10/20 % (amend 8 PS-1283) in chain |
+| thr_54iehchbse | PC | live critic TK-968 (Opus) | handoff file docs/research/reviews/tk968-live-critic-handoff-2026-12-09.md; amend 10 PASS (extractor 2,6 M cells equal); reads P-2 first |
+| thr_yvrexf6fh3 | Deck | exec TK-956 walls model | resumes from kb/task/TK-956.md «Handoff 5»; step-1 fit (forward + backward) ETA ≈ 18 UTC; ext2 auto-resumes after fits (coord-ext2-resume armed), full coin-days (windowed ≠ full); step 2 = skip on K5N by the step-1 score at the signal, all candidates scored, reader synthetic-tested; step-1 reader PASS with 3 report fixes |
+| thr_r8jykevxrf | Deck | live critic TK-956 (Opus) | Review 16 @ c28fd11ea in docs/research/reviews/two-axis-speed-2026-12-09.md |
+STOPPED (done): TK-955 (merged 2133ee10d, CI green), TK-969, CI serde, all Fable critics (thr_hvffkm7szg, thr_7h4v5denu7, thr_dnjmmghyqh — one-time; the watchdog / messages may revive thr_dnjmmghyqh → stop it again).
+
+CLOSED VERDICTS TODAY (critic-checked): TK-968 Q3 old verdicts void/re-read (lot 2 look-ahead, frame-level q); C5 L-849/L-850: model does NOT replace levers (stops 94 → 25 at −64 % trades, Σ 92 % of levers; levers in-sample); P(minus) skip = «кандидат» vs K0z only, no forward days; P-1 un-skip L-851/852 «не работает» (2026 q10 +98 vs p95 +93 on 19 affected = мало сделок; Sharpe 3,93 vs 3,77, stops 20 vs 18). 2025 book gaps: 47 % of 2025 wall episodes after an unrepaired gap (2026 4 %), such a gap loses ≈ 19 % episodes + 5 % false → 2025-vs-2026 only on the gap-clean subset with 2026 re-weighted to the clean-2025 hour mix.
+
+RULES / DECISIONS TODAY: В-267 (actions vs base on affected setups; Δ > 0 AND > null p95 both years; кандидат Δ > 0 both years; pick by Δ − null p50; module tools/p42/affected.py on master). Fable 5.2 high = ONE-TIME fresh re-review only; live critics stay Opus (memory critic-model-fable). Owner gets: plain Russian, compact table, best working variant first, results only after the live critic.
+
+SRV: keep CPU ≤ 93 % and RAM headroom for p42-fwdbot (RAM hit 58/62 once → I stopped ext2). Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450 %, fitm 24G. Watchers: coord-ext2-resume.
+
+NEXT (in order): relay P-2 replay verdict → TK-968 chain read (eat entry / lot 2 causal, P-3) → TK-956 step-1 read → step 2; merge TK-968 / TK-956 branches after PASS (CI check after merge, stop threads); deferred: collector 2 h 19 min gap refill from CHFT, rule cleanup.
+
+09.12 13:38 UTC — owner «коллектор стопаем если не на стопе. бота тоже можно остановить»: stopped collect-binance.service, p42-fwdbot.service, tk856-base.timer (bot base page refresh). Restart = `systemctl start` the same units (collector unit is transient: alpha-restore.service re-creates it). Speed fix sent to TK-968 exec: lib968 LightGBM num_threads 6 → 1 on trade-level fits (6× faster, identical predictions on synthetic); TK-956: bin once + subset for step 2.
+
+09.12 14:23 UTC — owner «пусть фейбл критик проверит и перевалидирует все задачи поставленные что остались»: two one-time Fable 5.2 high re-validation critics — thr_jj973hekzu (PC; scope A: TK-968 remaining + TK-903/905/816/829 → docs/research/reviews/revalidate-a-2026-12-09.md) and thr_vna5vjtqxs (Deck; scope B: TK-956 remaining, bot-dependent TK-855/939/962/shadow926, TK-966, CHFT gap refill, rule cleanup, G-022/TK-628, translations TK-836..841 → revalidate-b). Briefs in coordinator thread storage brief-reval-a/b.txt. Earlier Fable re-reviewers thr_hvffkm7szg / thr_7h4v5denu7 DONE and stopped (watchdog may revive them → stop again).
+
+09.12 ~14:50 UTC — re-validation B (thr_vna5vjtqxs, revalidate-b-2026-12-09.md @ d34d9f502): keep 4 · fix 2 · drop 2 · pause 2 · close 10; 11 kb task cards carry a wrong status (TK-855, TK-962, TK-926, TK-966, TK-628, G-022 …) — coordinator to fix. Bot stopped by owner → paused (disabled) p42-shadow926.timer, p42-fwdcombo939.timer, p42-fwdbot autostart; restart = `systemctl enable --now` the same. Live critic Review 20: refit950 deferred to idle cores after step 2; step-1 headline = monthly model − tk950 Δ (13/13). Owner-facing fact: model beats the tk950 family only by +0,004 … +0,013 AUC per month.
