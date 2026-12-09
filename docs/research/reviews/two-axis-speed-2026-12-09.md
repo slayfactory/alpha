@@ -277,3 +277,20 @@ Fixes (findings + card + chronicle text):
 5. **PS-1284 (gap-clean subset): time-of-day confound.** «Before the first unrepaired gap + 30 min» keeps the early part of each coin-day: ≈ 53 % of 2025 episodes but ≈ 96 % of 2026. A clean-2025 vs 2026 comparison then mixes year with hour of day. Read the year comparison with 2026 restricted (or reweighted) to the clean-2025 hour-of-day distribution, and give the Jun–Nov 2026 block as filed. Also add «training on gap-exposed rows (47 % of 2025, part of every 2026 model's training set)» to the not-tested list. This is a reading condition and needs no new amendment if the executor adds it to the step-1 / step-2 read plan in the card.
 
 Critic thread state (handoff): review 9 = PASS on the C5 re-read with 5 fixes (the chronicle verdict may be filed after them); next = the step-1 read (fit still running), then step 2.
+
+## Review 10 — Fable all-tasks review § 4 (TK-956; `docs/research/reviews/fable-all-2026-12-09.md` @ 01eadf807): checked, 09.12.2026
+
+**Step 2 as filed is degenerate — FIX (agree with Fable 956-A), measured by me.**
+- srv `/data/tk956/set/setups.csv` (567 setups): ent_abs − sig_abs p0 / p10 / p50 / p90 = 4 / 4 / 4 / 4 ms, p99 5,3 ms, max 1 469 ms; 99,8 % ≤ 250 ms. The fire window [signal, base entry] of PS-1240 holds 0–1 frame (frames every 250 ms / 2 s), so the model has nothing to act on before the entry.
+- `src/breakout/params.rs:1965-1983`: `xe` refuses `e2` (two lots), and C5N has `e2=0.05` → the xe cells of `build_x.py` on c5n are refused by the engine.
+- My reviews 6–8 checked the step-2 null design but missed the 4-ms window. The null strata of PS-1276 / PS-1278 §8 stand only for a redefined step 2.
+
+FIX (to the executor, before any `apply` run or `tk956-ext2` resume): an amendment that redefines step 2, either (a) a fire window after the entry ((entry, exit]: lot 2 `x2m=3` add-on or an exit, on a cell the engine accepts — the TK-968 eat-entry family, so check the overlap with TK-968 first), or (b) the step-1 model score at the signal as a skip / size feature (no fire window). Do not resume ext2 for the step as filed. The В-267 null design (month × base state, engine, 400) carries over to (a). For (b) the null is a same-count month-stratified skip.
+
+**C5 (adds to review 9):**
+- Use the engine numbers, not the offline ones: stops 94 → 25 (net −69), trades 1 106 → 403 (−64 %), Σ 92 % of the levers. The «94 → 20» figure is offline.
+- Add Fable's reading beside «не заменяет рычаги»: the walk-forward model on the levers' own inputs recovers 90 % (2026) / 65 % (2025) of the K0z → K5N gap. That is out-of-sample support for the levers, which are themselves in-sample.
+
+**P-1 «un-skip» (Fable proposal): a new direction → the coordinator / owner decides.** It is a 2026-only offline hint found on these data; 2025 is negative at every q (−235 / −144 $). If run, the rescue null must keep the chain structure (the levers reject whole chains): rescue patterns permuted among the L chains of equal length within the month, as in n5, not uniform keys. Also pre-register q 10 / 20 / 30 as 3 looks.
+
+Critic thread state (handoff): review 10 = FIX on step 2 (redefine before apply / ext2); C5 wording adds; the step-1 read is still pending.
