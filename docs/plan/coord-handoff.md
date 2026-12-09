@@ -1005,3 +1005,5 @@ QUEUE (owner): H-365 liquidation snap-back; H-367 walls money labels (continuati
 CLOSED TODAY: TK-968 pressure park (all «не работает», merged 547d16087); TK-970 hypothesis bank http://5.231.25.224:8091/chron/h/ (≈ 367 rows); TK-971 ×1,5 after a coin stop «мало сделок» (+0,1 pp/mo); TK-972 weak months (noise); TK-974 feature map http://5.231.25.224:8091/chron/f/ (ИП 3: nc24, night skip, e 0,25 stops-only; ЛП 13 incl. overheated skip in base).
 OFF (owner): collector, paper bot, timers shadow926 / fwdcombo939, bot autostart. Watchdog revives finished threads (thr_7h4v5denu7, thr_hvffkm7szg, thr_zfck3ed62m, thr_e8de8298qb, thr_cak9zrukrs …) → stop again.
 PENDING ADMIN: В-cards for the owner goal and default fee (VIP3); 50 broken chron links from other branches (pre-existing).
+
+10.12 01:30 — TK-976 funding (160b132e9): hold across stamp ≤ 0; found variant rate ≥ 100 bps, entry T−2 s, resting 100-bps stop inside the drop: +38,5 bps, 84 % win, 13/13 months, 99/mo — only with instant stop fill (250 ms +19,6; worst −13,3); size ≈ 4 k$. Fable critic spawned (Deck).
