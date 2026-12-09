@@ -443,7 +443,7 @@ Y24 = (dt.date(2024, 1, 1), dt.date(2024, 12, 11))
 
 
 def load_k24(sym):
-    """-> (m0, o, h, l, c, qv, ok) on a full minute grid from 01.10.2023; None if no file."""
+    """-> (m0, o, h, l, c, qv, ok) on a full minute grid from 01.10.2023, prices in 1e-8 units; None if no file."""
     f = f"{K24}/{sym}.npz"
     if not os.path.exists(f):
         return None
@@ -455,7 +455,8 @@ def load_k24(sym):
     cols = np.zeros((5, n))
     ok = np.zeros(n, bool)
     for j, key in enumerate(("o", "h", "l", "c", "qv")):
-        cols[j, k[v]] = a[key][v]
+        # archive prices are float; x_events rounds levels to int, so prices go to 1e-8 units (as crit_bars)
+        cols[j, k[v]] = np.round(a[key][v] * 1e8) if key != "qv" else a[key][v]
     ok[k[v]] = True
     ok &= cols[1] > 0
     return m0, cols[0], cols[1], cols[2], cols[3], cols[4], ok
