@@ -1,0 +1,26 @@
+--- test_window_stats
+PASS window: frames (signal − 3 min, signal], good only — 716 frames, first 240, last 240
+PASS ramp: mean = the mean of the window values (hand), slope = mean(last 60 s) − mean(first 60 s) (hand) — mean 90.1781 slope 120.0000
+PASS ramp: share above the window median = 0,5 (hand: half of the frames are above the median) — 0.5000
+PASS constant: mean 7, slope 0, share above the own median 0
+PASS flag on the last 45 s: mean 0,25 (180 of 716 good frames up to the 4 bad ones: hand), slope = share of the last 60 s − 0, share above the median (0) = the mean — 0.2514 0.7500 0.2514
+PASS NaN in half of the window: mean over the finite frames; the first-60 s part all NaN -> slope NaN
+PASS values outside the window never enter (col 4 = 1 inside, 1e9 outside)
+PASS window rule: no frames in the last 60 s -> no path
+PASS window rule: fewer than 100 good frames -> no path
+--- test_fit_and_rule
+PASS warm → warm mask: no score for a trade outside the mask, scores for the others — 342 scored
+PASS planted column: AUC CI excludes 0,5 from above in both years -> passes — 0,983 [0,961; 0,999] · 171 (39) / 0,945 [0,890; 0,986] · 171 (44)
+PASS the mask restricts the read (n = trades inside the mask of the year)
+PASS shuffled labels: not a pass — 0,561 [0,469; 0,654] · 171 (49) / 0,510 [0,402; 0,615] · 171 (35)
+PASS a CI wholly BELOW 0,5 (a reversed model) is never a pass
+--- test_mode
+q1 path done
+PASS planted: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
+PASS planted: trials line, both formats, three representations printed
+PASS planted: the rule reads «The path separates» for the loss label of both sets (a planted small-minus column; the stop label has 10 positives < the PS-1267 min leaf of 15, no split is possible: the same floor as Q1c) —  (written before the run, amendment 14)  - set N · stop: all windows no · warm → warm no - set N · loss: all windows CI excludes 0,5 in both years · warm → warm CI ex
+q1 path done
+PASS shuffled: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
+PASS shuffled: trials line, both formats, three representations printed
+PASS shuffled: the rule reads «путь за 3 минуты не отделяет стопы / минусы» with the best numbers —  → warm no - set A · loss: all windows no · warm → warm no  **путь за 3 минуты не отделяет стопы / минусы** — no (set, label) has the AUC CI above 0,5 in both years. Best by the weaker lower bound: N · stop (all windows):
+ALL PASS
