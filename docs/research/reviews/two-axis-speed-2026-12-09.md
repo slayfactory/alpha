@@ -312,3 +312,21 @@ Accepted: step 2 as filed is void (4-ms window, `xe` refused with e2); option (a
 **Speed (advisory).** Only [signal − 30 min, signal] is used. ext2 has 168 of 348 coin-days left at ≈ 166–248 s each, so ≈ 8–12 h. A per-candidate extraction of [signal − 90 min, signal] (60 min of book warm-up + 30 min of episode; the 2025 books are warm-only anyway) is ≈ 6 % of a coin-day. That would cut the remaining extraction to well under an hour, if the extractor can start mid-day (re-anchor rows). This is the coordinator's call. Measure one coin-day both ways before switching.
 
 Critic thread state (handoff): review 11 = FIX on PS-1286 (score every K5N candidate + chain-pattern null + n check); then the code review (`apply.py sig`, `build_x.py`, the null builder) before any apply / batch.
+
+## Review 12 — TK-956 PS-1287 (P-1 un-skip) + unskip.py / read_p1.py, and PS-1288 (amendment 9b) + sigjobs.py / extract.py windows / apply.py sig / sigcheck.py (branch @ df60363f7), 09.12.2026
+
+**P-1 (PS-1287): PASS — the p1 batch may be read.**
+- The action c0z + xk(L − R_q) uses base `lev` (validated == c5n), the same candidates / chains / L as n5 (refactor rebuilt n5 byte-identical), a causal θ (earlier months, ≥ 30), and unscored L members stay skipped.
+- The null permutes the rescue patterns among the L-subchains of the same (first-member month, length), 400 per q. The n check, identity, outside-cand, key metrics vs K5N, per-month split, pick by excess both ways, and chance per line + family are all there. Post-hoc in direction is marked.
+- Reading notes:
+  - (1) The family chance 1 − Π(1 − p) treats the 3 nested lines (R10 ⊂ R20 ⊂ R30) as independent, so it overstates the family chance (conservative) — say so.
+  - (2) 2026 q10 rescues only 27 → expect «мало сделок» there. The 2025 rescues (71 / 122 / 149 in Oct–Dec) come from a θ over 1–3 earlier months (cold start).
+  - (3) Fable's offline 2026 q20 / q30 groups (258 / 479) are not this action (dedup + own θ): do not quote them as support.
+
+**PS-1288: PASS on the protocol; 1 condition on the windowed extraction; the step-2 cells / null builder still need review before the batch.**
+- Every owned cand5 candidate is scored, with one θ over earlier months' owned scored candidates, the n5-style chain null (rng 1288), the n check, outside-set, and the flat-θ condition ✔.
+- `apply.py sig`: the last frame in [sig − 60 s, sig] of a forced bid episode opened at sig − 30 min; no store / no frame / no model are counted as statuses ✔.
+- `store_file`: the latest window with h0 ≤ sig − 90 min; windows of a coin are merged, so this is the window that holds the signal ✔.
+- **Condition (windowed vs full-day store).** A window starts its book at h_from with 30 min of warm-up and no snapshot (2025 never has one; 2026 has them only sporadically). A wall resting since before h_from with no update is missing, so the windowed book can lack levels that the full-day replay has (the full day is also warm-only, but has up to 23 h more history). The §7 check on 3 candidates is too small and may hit only 2026. Run `sigcheck.py` on ≥ 20 candidates per year (2025 and 2026, incl. late-day signals). Use windows only for a year where the scored frame's features are identical (or differ only on a stated set and the score Δ is ≈ 0); otherwise use the full coin-day store for that year. Put the per-year result in the card.
+
+Critic thread state (handoff): review 12 = P-1 PASS (read p1); PS-1288 PASS with the windowed-store condition; next = the P-1 result, then the step-2 cells / null builder code.
