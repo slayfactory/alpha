@@ -256,3 +256,24 @@ Reading conditions:
 3. **Fable second-pass FIX 1 (2025 book without snapshots, 63 % of 2025 coin-days have a chain gap)** applies to the step-1 / step-2 reads, not to C5 (no book data). Before the step-1 / step-2 verdict: the gap replay on ≈ 10 gap-bearing 2026 coin-days with snapshots ignored (the K ≥ 3 wall episodes that differ). Until then, any 2025-vs-2026 difference in step 1 / step 2 is «не ясно: данные», stated in the verdict.
 
 Critic thread state (handoff): review 8 = PASS (PS-1278 / PS-1280) with 3 conditions; next = the C5 re-read output (read_c5.py on n5), then the step-1 read and step 2.
+
+## Review 9 — TK-956 C5 re-read by В-267 (post-hoc) + gap check / amendment 8 PS-1284 (branch @ b74badbd3), 09.12.2026
+
+**Verdict: PASS on the numbers and the rule application; 5 wording / reporting fixes before the chronicle entry (no re-review needed).**
+
+Checked: the pre-read checks (n within 10 % of the null p50 on all 6 lines; `lev` == c5n keys exactly; identity; 0 outside the candidates) are as reported. P(minus) = «кандидат» follows from В-267: 2026 Δ +764 > p95 +296; 2025 Δ +787 > p50 +523 but < p95 +870; Δ > 0 in both years; CI lower < 0 in both years, so not «работает». Full-line Δ cross-check: 2026 +969 − 205 = +764, 2025 −244 + 1 031 = +787 ✔. Drop best month / coin: 2026 +570 / +658, 2025 +339 / +721 (`c5read.json`). The P(minus) CI upper bounds (+1 763,8 / +1 763,9) are nearly equal in the two years, so I re-ran `boot_ci` on srv with seeds 1–3. It gives 2025 [−44 … −84, +1 761 … +1 799] and 2026 [−120 … −144, +1 765 … +1 815]: the match is a coincidence, not a bug, and the lower bound is < 0 under every seed.
+
+4 cells:
+- P(minus) skip on K0z «кандидат»: false+ risks = post-hoc (the rule was written after this line was seen at pct 100), 1 of 2 labels, 2025 only > p50 (excess +264, cold start), CI includes 0 in both years. It stays a candidate, not a result.
+- «Не заменяет рычаги»: true− on these data, with a false− risk — the levers are fitted in-sample, the model is walk-forward.
+- P(stop) skip: true− (2026 Δ −262, drop best month / coin < 0).
+- Levers: work, reference only (in-sample).
+
+Fixes (findings + card + chronicle text):
+1. **Trading framing first.** «Кандидат» is vs K0z only. As a trading line, K0z + skip P(minus) is below K5N on every key metric in both years: 2026 Sharpe 3,14 vs 3,77, перехай 66 vs 39 d; 2025 Σ −244 vs +183 $. So В-267's «→ forward days» has no object here: no forward for this line alone. The tradable next step would be the model on top of the levers, but K5N + P(minus) with K5N θ was run and does not work (max pct 78). Say this in one line above the table.
+2. **Stops count.** The text says «−74 stops removed», but the table's net is −69 (74 = fired stops). Use «69 net (74 skipped, 5 added by re-signals)» or whatever the split shows.
+3. **Owner's key metrics (В-264 (2)).** The full-line table needs win rate, stops n · $, small n · $ and R:R per year for all 4 lines. For the «кандидат» line, add the per-month split: stops / small / wins n · $ per month (only the monthly Δ is shown now). Print the side lines that В-267 requires: equal risk (the `eqr` dd / SD scalings are in the json, not in the md) and the family's P(pass by chance) for 2 labels.
+4. **«не заменяет рычаги»** → «true− on these data; false− risk: the levers are in-sample».
+5. **PS-1284 (gap-clean subset): time-of-day confound.** «Before the first unrepaired gap + 30 min» keeps the early part of each coin-day: ≈ 53 % of 2025 episodes but ≈ 96 % of 2026. A clean-2025 vs 2026 comparison then mixes year with hour of day. Read the year comparison with 2026 restricted (or reweighted) to the clean-2025 hour-of-day distribution, and give the Jun–Nov 2026 block as filed. Also add «training on gap-exposed rows (47 % of 2025, part of every 2026 model's training set)» to the not-tested list. This is a reading condition and needs no new amendment if the executor adds it to the step-1 / step-2 read plan in the card.
+
+Critic thread state (handoff): review 9 = PASS on the C5 re-read with 5 fixes (the chronicle verdict may be filed after them); next = the step-1 read (fit still running), then step 2.
