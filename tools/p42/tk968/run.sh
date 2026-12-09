@@ -6,7 +6,7 @@
 set -uo pipefail
 . /data/tk936/code/windows.sh
 BIN=${TK968_BIN:-/data/tk954/bin/alpha-m}
-ROOT=/data/tk968/eng
+ROOT=${TK968_ROOT:-/data/tk968/eng}
 CELLS=$ROOT/x/cells.txt
 LOG=$ROOT/run.log
 export P42_XE=$ROOT/x/xe.csv
@@ -25,7 +25,7 @@ eng() {  # <window> <ticks> <symbols file> <out>
   say "$w: $(( $(date +%s) - s )) s, c5n $(( $(wc -l < "$4/c5n/short-trades.csv") - 1 ))"
 }
 gate() { cmp -s "$1/c5n/short-trades.csv" "$2/c5n/short-trades.csv" || fail "gate $1 c5n differs from $2"; }
-LAST=vx2189
+LAST=${TK968_LAST:-vx2189}
 mkdir -p $ROOT/y25 $ROOT/y26
 for w in y08 y09 y10 y11 y12; do
   O=$ROOT/y25/$w; [ -s "$O/$LAST/short-trades.csv" ] || eng $w $P42_TICKS25 ${P42_SYMS[$w]} "$O"; gate "$O" /data/tk951/y25/$w
