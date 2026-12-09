@@ -143,17 +143,32 @@ def zone_of(bid, k, ibb, iba, iL, lo_near_b, hi_near_a, hi_above_a, lo_under):
     return -1
 
 
+# TK-968: the TK-935 unit variants for the 24 shape flags (S1 / S3 / S4 in the per-distance normal unit, S2m / S5m in the mean unit)
+EXTRA = [("zb_n", "depth", "TK-935 S1", "bids between L + 3 ticks and the best bid ÷ Σ of the coin's per-distance normals over those ticks"),
+         ("zu_n", "depth", "TK-935 S4", "bids from L − 3 ticks down to L − 60 bps ÷ Σ per-distance normals"),
+         ("za_n", "depth", "TK-935 S3", "asks within 50 bps over the best ask ÷ Σ per-distance normals"),
+         ("wbm_r", "walls", "TK-935 S2m", "biggest bid level between L + 3 ticks and the best bid ÷ the coin's mean $ per tick"),
+         ("wbm_bps", "walls", "TK-935 S2m", "its distance under the best bid, bps"),
+         ("amm_r", "walls", "TK-935 S5m", "biggest ask level within 1 % over the best ask ÷ the coin's mean $ per tick"),
+         ("amm_bps", "walls", "TK-935 S5m", "its distance, bps")]
+XN = [e[0] for e in EXTRA]
+
+
 def _one(rundir, kind, meta):
-    sym, L, tick = meta["sym"], float(meta["L"]), float(meta["tick"])
-    key = (kind, sym, int(meta["t_in"]))
-    zf = np.load(f"{rundir}/w/{sym}-{meta['t']}.npz")
+    key = (kind, meta["sym"], int(meta["t_in"]))
+    zf = np.load(f"{rundir}/w/{meta['sym']}-{meta['t']}.npz")
     z = {k: zf[k] for k in zf.files}
+    t = int(meta["t"])
+    return compute(z, meta, key, t - WIN, t + WIN)
+
+
+def compute(z, meta, key, w0, w1, extra=False):
+    """frames τ = w0 + k·250 ms (k ≥ 1, τ ≤ w1 − 500) of the window dict z (TK-930 format, its init book at w0); extra = + the EXTRA columns."""
+    sym, L, tick = meta["sym"], float(meta["L"]), float(meta["tick"])
     if "norm1" not in z or "normsum" not in z:
         return key, None, "no normal"
     m = (z["tr_px"] > 0) & (z["tr_qty"] > 0)  # TK-937 zero-price filter
     trt, trp, trq, sell = z["tr_t"][m], z["tr_px"][m], z["tr_qty"][m], z["tr_bm"][m].astype(bool)
-    t = int(meta["t"])
-    w0, w1 = t - WIN, t + WIN
     D = int(meta["D"])
     n1 = z["norm1"].astype(np.float64)
     Dn = n1.shape[1] - 1
@@ -202,6 +217,7 @@ def _one(rundir, kind, meta):
     taus = list(range(w0 + STEP, w1 - 500 + 1, STEP))
     NT = len(taus)
     X = np.full((NT, len(NAMES)), np.nan, np.float32)
+    XE = np.full((NT, len(XN)), np.nan, np.float32) if extra else None
     bb_hist = np.full(NT, np.nan)
     za_h, zu_h, zb_h, imb_h = (np.full(NT, np.nan) for _ in range(4))
     i = j = 0
@@ -356,6 +372,31 @@ def _one(rundir, kind, meta):
         seg = slice(iba, min(iba + nza, n - 1) + 1)
         za = float((aq[seg] * px[seg]).sum()) / max(mt_a * (nza + 1), EPS)
         x[IDX["zb_m"]], x[IDX["zu_m"]], x[IDX["za_m"]] = zb, zu, za
+        if extra:
+            xe = XE[fi]
+            dn = np.arange(n)
+
+            def nsum(seg, ib, ask):
+                d = np.minimum(np.abs(dn[seg] - ib), Dn)
+                return float((n1[1 if ask else 0][d]).sum())
+            if ibb >= iLd + 3:
+                seg = slice(iLd + 3, ibb + 1)
+                xe[0] = float((bq[seg] * px[seg]).sum()) / max(nsum(seg, ibb, False), EPS)
+                v = bq[seg] * px[seg] / max(mt_b, EPS)
+                a_ = int(np.argmax(v[::-1]))
+                xe[3] = float(v[::-1][a_])
+                xe[4] = 1e4 * a_ * tick / bbp if xe[3] > 0 else np.nan
+            else:
+                xe[0] = xe[3] = 0.0
+            seg = slice(max(lo_under_d, 0), max(iLd - 2, 0))
+            xe[1] = float((bq[seg] * px[seg]).sum()) / max(nsum(seg, ibb, False), EPS)
+            seg = slice(iba, min(iba + nza, n - 1) + 1)
+            xe[2] = float((aq[seg] * px[seg]).sum()) / max(nsum(seg, iba, True), EPS)
+            seg = slice(iba, min(iba + int(bap * 0.01 / tick), n - 1) + 1)
+            v = aq[seg] * px[seg] / max(mt_a, EPS)
+            a_ = int(np.argmax(v)) if len(v) else 0
+            xe[5] = float(v[a_]) if len(v) else np.nan
+            xe[6] = 1e4 * a_ * tick / bap if len(v) and v[a_] > 0 else np.nan
         zb_h[fi], zu_h[fi], za_h[fi] = zb, zu, za
         for Xb in (10, 50):
             nb_ = int(bbp * Xb * 1e-4 / tick)
@@ -490,6 +531,8 @@ def _one(rundir, kind, meta):
                         v = cs[np.searchsorted(rt, tau_a, "left")] - cs[np.searchsorted(rt, tau_a - w * 1000, "left")]
                     v = v / (nrm[0] if lng else nrm[1]) if nrm else np.log10(1 + v)
                     X[:, IDX[f"{nm}{sd}{w}"]] = np.where(cov, v, np.nan)
+    if extra:
+        return key, (tau_a, X, XE), None
     return key, (tau_a, X), None
 
 
