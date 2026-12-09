@@ -1,4 +1,4 @@
-### TK-968 amendment 14b — PS-1302 addition: the owner's «после 3 минуты» (the path over the 3 minutes AFTER the signal), written 09.12.2026 BEFORE the run
+### TK-968 amendment 14b (PS-1304) — PS-1302 addition: the owner's «после 3 минуты» (the path over the 3 minutes AFTER the signal), written 09.12.2026 BEFORE the run
 
 Owner (09.12, verbatim): «давай идею пампа полностью сворачивать и возвращаться кпробоям где я просил за 3 минуты до сетапа сам сетап и после 3 минуты». PS-1302 / 14a answer «за 3 минуты до»; this amendment adds the third part. Amends PS-1302 (§ 1: where each part of the sentence is answered is in 14a § 4). Same code path as 14a: `tools/p42/tk968/q1path.py`, mode `TK968_Q1_PASS=path`, a second section of `q/q1-path.md`; tests `test_q1path.py`. Nothing has run on `full2`; stage 2 has no code.
 

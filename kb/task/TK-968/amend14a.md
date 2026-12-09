@@ -1,4 +1,4 @@
-### TK-968 amendment 14a — PS-1302 after the critic's 2 FIX and 2 wording notes (`docs/research/reviews/tk968-amend14-critic-2026-12-09.md`), written 09.12.2026 BEFORE the run
+### TK-968 amendment 14a (PS-1303) — PS-1302 after the critic's 2 FIX and 2 wording notes (`docs/research/reviews/tk968-amend14-critic-2026-12-09.md`), written 09.12.2026 BEFORE the run
 
 Amends PS-1302 (`kb/task/TK-968/amend14.md` @ bc915eddd, not edited) §§ 1, 3, 6. Nothing has run on `full2`: code `tools/p42/tk968/q1path.py` (mode `TK968_Q1_PASS=path`), tests `test_q1path.py` (passed on srv, synthetic and planted data only). Sets, window, window rule, labels, fits, folds, the «warm → warm» reading, the 16 fits / 16 AUC reads of the path (the trial count) and the cost class are as in PS-1302.
 
