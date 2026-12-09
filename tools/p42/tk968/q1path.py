@@ -210,7 +210,7 @@ def decide(results, diffs, kind, comp_words):
     -> (lines, dict(blind, clear, format_only, better))."""
     pos = {lab: {fmt: tuple(results[(fmt, SETS[0], lab)][i][4] for i in (0, 1)) for fmt in FORMATS} for lab in LABELS}
     blind = {lab: min(k for fmt in FORMATS for k in pos[lab][fmt]) < MIN_POS for lab in LABELS}
-    lines, clear, format_only, better = [], [], [], {}
+    lines, clear, format_only, better, fails = [], [], [], {}, {}
     for lab in LABELS:
         if blind[lab]:
             lines.append(f"- {LAB_RU[lab]}: проверка слепа (positives per test year 2025 / 2026: " + " · ".join(f"{fmt} {pos[lab][fmt][0]} / {pos[lab][fmt][1]}" for fmt in FORMATS) +
@@ -224,6 +224,7 @@ def decide(results, diffs, kind, comp_words):
             if pa and pw:
                 clear.append((st, lab))
                 better[(st, lab)] = {c: all(beats(diffs[(fmt, st, lab, c)]) for fmt in FORMATS) for c in comp_words}
+                fails[(st, lab)] = {c: [fmt for fmt in FORMATS if not beats(diffs[(fmt, st, lab, c)])] for c in comp_words}
             elif pa:
                 format_only.append((st, lab))
     seen = [lab for lab in LABELS if not blind[lab]]
@@ -235,7 +236,8 @@ def decide(results, diffs, kind, comp_words):
         lines.append(f"\n**The path separates: {names} — the AUC CI is above 0,5 in both years in both formats.**")
         for (st, lab), bt in better.items():
             for c, ok in bt.items():
-                lines.append(f"- {st} · {lab} vs {c}: " + (f"the paired path − {c} CI is above 0 in both years in both formats" if ok else f"**{comp_words[c]}** (the paired CI does not stay above 0 in both years in both formats)"))
+                lines.append(f"- {st} · {lab} vs {c}: " + (f"the paired path − {c} CI is above 0 in both years in both formats" if ok else f"**{comp_words[c]}** (the paired CI does not stay above 0 in both years in both formats; failed on: "
+                                    + ", ".join(fails[(st, lab)][c]) + f"; warm → warm n per test year 2025 / 2026: {results[(FORMATS[-1], st, lab)][0][3]} / {results[(FORMATS[-1], st, lab)][1][3]})"))
     elif format_only:
         verdict = "format"
         lines.append(f"\n**не ясно: данные — {', '.join(f'{s} · {l}' for s, l in format_only)}: the CI is above 0,5 in both years on all windows but not warm → warm (the format control does not confirm it); no engine cell.**")
