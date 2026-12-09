@@ -117,64 +117,125 @@ def test_fit_and_rule():
           not P.beats([(0.1, np.nan, 0.2, 100), (0.1, 0.01, 0.2, 100)]))
 
 
-def synth_results(lo=(0.55, 0.55), k=(40, 40), kfmt=None, passes_fmt=(True, True)):
-    """results / diffs of every (format, set, label): path AUC CI low `lo` per year (0,45 = no pass), positives k per year; kfmt overrides per label; passes_fmt per format."""
-    res, dif = {}, {}
-    for fi, fmt in enumerate(P.FORMATS):
-        for st in P.SETS:
-            for lab in P.LABELS:
-                kk = (kfmt or {}).get(lab, k)
-                l_ = lo if passes_fmt[fi] else (0.45, 0.45)
-                res[(fmt, st, lab)] = [(0.7, l_[0], 0.85, 100, kk[0]), (0.7, l_[1], 0.85, 100, kk[1])]
-    return res, dif
+def synth_results(lo=(0.55, 0.55), kfmt=None, n=(400, 400), k=(100, 100)):
+    """the GATE results of every (set, label): path AUC CI low `lo` per test year (0,45 = no pass), n and positives per year (kfmt overrides per label)."""
+    res = {}
+    for st in P.SETS:
+        for lab in P.LABELS_POST:
+            kk = (kfmt or {}).get(lab, k)
+            nn = (kfmt or {}).get(lab + "_n", n)
+            res[(st, lab)] = [(0.7, lo[0], 0.85, nn[0], kk[0]), (0.7, lo[1], 0.85, nn[1], kk[1])]
+    return res
 
 
-def set_diffs(dif, res, lo, comps):
-    for key in res:
-        for c in comps:
-            dif[key + (c,)] = [(0.05, lo, 0.1, 100), (0.05, lo, 0.1, 100)]
+def set_diffs(res, lo, comps):
+    return {key + (c,): [(0.05, lo, 0.1, 100), (0.05, lo, 0.1, 100)] for key in res for c in comps}
+
+
+def synth_fsplit(res, exact=(60, 20, 0.7, 0.05), warm=(60, 20, 0.7, 0.05), pooled=(120, 40, 0.7, 0.05), comps=("val", "price")):
+    """the 2026 format split of every cell: (n, positives, AUC, Δ point vs every comparison) per subset."""
+    mk = lambda v: dict(n=v[0], k=v[1], auc=v[2], delta={c: v[3] for c in comps})  # noqa: E731
+    return {key: dict(exact=mk(exact), warm=mk(warm), pooled=mk(pooled)) for key in res}
+
+
+def test_power_and_format():
+    a = P.min_visible_auc(255, 25)
+    check("14c 4a: the smallest AUC the rule can see at 25 positives of 255 = 0,5 + 1,96 · sqrt(256 / (12 · 25 · 230)) (hand)", abs(a - (0.5 + 1.96 * np.sqrt(256 / (12 * 25 * 230)))) < 1e-12 and 0.61 < a < 0.63,
+          f"{a:.4f}")
+    check("power: 100 positives of 400 can see below 0,60, 10 of 40 cannot", P.min_visible_auc(400, 100) < P.POWER_REF < P.min_visible_auc(40, 10), f"{P.min_visible_auc(400, 100):.3f} / {P.min_visible_auc(40, 10):.3f}")
+    ok = synth_fsplit({("N", "loss"): 1})[("N", "loss")]
+    check("14c: a format subset on the same side with the same Δ sign decides nothing", P.format_flag(ok) == ([], []))
+    bad = synth_fsplit({("N", "loss"): 1}, exact=(60, 20, 0.45, 0.05))[("N", "loss")]
+    r, n_ = P.format_flag(bad)
+    check("14c: exact 2026 (n 60, 20 positives) on the other side of 0,5 than the pooled -> a reason", len(r) == 1 and "exact 2026" in r[0] and "other side of 0,5" in r[0], str(r))
+    bad2 = synth_fsplit({("N", "loss"): 1}, warm=(60, 20, 0.7, -0.05))[("N", "loss")]
+    r2, _ = P.format_flag(bad2)
+    check("14c: warm 2026 with the opposite paired Δ sign -> a reason per comparison", len(r2) == 2 and all("opposite" in x for x in r2), str(r2))
+    small = synth_fsplit({("N", "loss"): 1}, exact=(20, 8, 0.2, -0.5))[("N", "loss")]
+    r3, n3 = P.format_flag(small)
+    check("14c: a subset below n 30 / 15 positives decides nothing and says «мало для проверки формата»", r3 == [] and len(n3) == 1 and "мало для проверки формата" in n3[0], str(n3))
+    thin = synth_fsplit({("N", "loss"): 1}, exact=(60, 14, 0.2, -0.5))[("N", "loss")]
+    check("14c: 14 positives (< 15) is also too small", P.format_flag(thin)[0] == [])
 
 
 def test_decide():
     words = {"val": "passes, no better than the values at + 3 min", "price": "passes, no better than the price at + 3 min"}
-    res, dif = synth_results(kfmt={"stop": (10, 8)})
-    set_diffs(dif, res, 0.02, words)
-    lines, info = P.decide(res, dif, "post", words)
+    res = synth_results(kfmt={"stop": (10, 8), "stop_n": (300, 300)})
+    dif = set_diffs(res, 0.02, words)
+    lines, info = P.decide(res, dif, synth_fsplit(res), words, P.LABELS_POST)
     txt = "\n".join(lines)
-    check("14b: stop with < 15 positives reads «проверка слепа» (never a pass, never «не отделяет»); loss passes and beats both comparisons", info["blind"] == {"stop": True, "loss": False} and
-          "стопы: проверка слепа" in txt and ("N", "stop") not in info["clear"] and ("N", "loss") in info["clear"] and all(info["better"][("N", "loss")].values()) and
-          "не отделяет" not in txt, txt.split("\n")[0][:160])
-    set_diffs(dif, res, -0.01, words)
-    lines, info = P.decide(res, dif, "post", words)
+    check("14c: stop with < 15 positives reads «проверка слепа» (never a pass); loss and rem pass and beat both comparisons in both years", info["blind"] == {"stop": True, "loss": False, "rem": False} and
+          "стопы: проверка слепа" in txt and ("N", "stop") not in info["clear"] and ("N", "loss") in info["clear"] and ("A", "rem") in info["clear"] and all(info["better"][("N", "loss")].values()) and
+          not info["flag"][("N", "loss")][0], txt.split("\n")[0][:120])
+    check("14c: the power lines are in the rule text, per label, with the smallest visible AUC", "Power (14c 4a):" in txt and txt.count("the smallest AUC the rule can see") == 3, "")
+    dif2 = set_diffs(res, -0.01, words)
+    lines, info = P.decide(res, dif2, synth_fsplit(res), words, P.LABELS_POST)
     txt = "\n".join(lines)
-    check("14b: passes but the paired CI does not stay above 0 -> «passes, no better than the values at + 3 min» and «… the price at + 3 min»",
+    check("14c: passes but the paired CI is not above 0 in both years -> «passes, no better than …» for both comparisons",
           "passes, no better than the values at + 3 min" in txt and "passes, no better than the price at + 3 min" in txt and not any(info["better"][("N", "loss")].values()))
-    dif2 = dict(dif)
+    dif3 = dict(dif2)
     for key in res:
-        dif2[key + ("val",)] = [(0.05, 0.02, 0.1, 100)] * 2  # beats the values ...
-        dif2[key + ("price",)] = [(0.05, -0.02, 0.1, 100)] * 2  # ... not the price
-    lines, info = P.decide(res, dif2, "post", words)
+        dif3[key + ("val",)] = [(0.05, 0.02, 0.1, 100)] * 2
+        dif3[key + ("price",)] = [(0.05, 0.02, 0.1, 100), (0.05, -0.02, 0.1, 100)]  # the price: above 0 in 2025 only
+    lines, info = P.decide(res, dif3, synth_fsplit(res), words, P.LABELS_POST)
+    check("14c: beats the values, not the price in ONE year -> the price line fails (both years are required)", info["better"][("N", "loss")] == {"val": True, "price": False})
+    fs = synth_fsplit(res, exact=(60, 20, 0.45, 0.05))
+    lines, info = P.decide(res, set_diffs(res, 0.02, words), fs, words, P.LABELS_POST)
     txt = "\n".join(lines)
-    check("14b: beats the values but not the price -> only the price line fails", info["better"][("N", "loss")] == {"val": True, "price": False} and "passes, no better than the price at + 3 min" in txt and
-          "passes, no better than the values at + 3 min" not in txt)
-    res0, dif0 = synth_results(lo=(0.45, 0.45), kfmt={"stop": (10, 8)})
-    lines, info = P.decide(res0, dif0, "pre", {"q1c": "проходит, но не лучше признаков у сигнала"})
-    check("no pass, the stop label blind -> verdict none, only «минусы» could see (the line names minuses, not stops)", info["verdict"] == "none" and info["seen"] == ["loss"] and info["lab_ru"] == "минусы" and
-          "стопы: проверка слепа" in "\n".join(lines))
-    res1, dif1 = synth_results(lo=(0.45, 0.45))
-    lines, info = P.decide(res1, dif1, "pre", {"q1c": "x"})
-    check("no pass, nothing blind -> both labels named", info["verdict"] == "none" and info["lab_ru"] == "стопы / минусы")
-    res2, dif2_ = synth_results(passes_fmt=(True, False))
-    lines, info = P.decide(res2, dif2_, "pre", {"q1c": "x"})
-    check("passes on all windows only -> «не ясно: данные», no clear cell", info["verdict"] == "format" and not info["clear"] and "не ясно: данные" in "\n".join(lines))
-    res3, dif3 = synth_results(kfmt={"stop": (10, 8), "loss": (12, 9)})
-    lines, info = P.decide(res3, dif3, "pre", {"q1c": "x"})
-    check("both labels blind -> nothing seen", info["seen"] == [] and info["verdict"] == "none")
-    res4, dif4 = synth_results(kfmt={"stop": (40, 14)})
-    res5, dif5 = synth_results(kfmt={"stop": (40, 15)})
-    set_diffs(dif4, res4, 0.02, ["q1c"])
-    set_diffs(dif5, res5, 0.02, ["q1c"])
-    check("14 positives in ONE test year is blind (< 15), 15 is not", P.decide(res4, dif4, "pre", {"q1c": "x"})[1]["blind"]["stop"] and not P.decide(res5, dif5, "pre", {"q1c": "x"})[1]["blind"]["stop"])
+    check("14c: a passing cell whose big 2026 format subset is on the other side -> «не ясно: формат»; not an add", "не ясно: формат" in txt and info["flag"][("N", "loss")][0])
+    lines, info = P.decide(res, set_diffs(res, 0.02, words), synth_fsplit(res, exact=(20, 8, 0.2, -0.5)), words, P.LABELS_POST)
+    check("14c: a small format subset: no «не ясно: формат», the note «мало для проверки формата»", "не ясно: формат" not in "\n".join(lines) and "мало для проверки формата" in "\n".join(lines))
+    # no pass: power decides the wording
+    res0 = synth_results(lo=(0.45, 0.45))
+    lines, info = P.decide(res0, {}, synth_fsplit(res0), words, P.LABELS)
+    txt = "\n".join(lines)
+    check("no pass with power (100 of 400): «не отделяет» for both labels", info["seen"] == ["stop", "loss"] and txt.count("**не отделяет**") == 2 and info["lab_ru"] == "стопы / минусы", txt.split("\n")[-1][:100])
+    res1 = synth_results(lo=(0.45, 0.45), kfmt={"stop": (20, 20), "stop_n": (300, 300)})
+    lines, info = P.decide(res1, {}, synth_fsplit(res1), words, P.LABELS)
+    txt = "\n".join(lines)
+    check("14c: a stop «no pass» below power (20 of 300: smallest visible AUC > 0,60) reads «проверка слепа», not «не отделяет»; only minuses could see",
+          info["seen"] == ["loss"] and "стопы: no pass — **проверка слепа**" in txt and info["lab_ru"] == "минусы" and "стопы: no pass — **не отделяет**" not in txt, txt.split("\n")[-2][:140])
+    res2 = synth_results(lo=(0.45, 0.45), kfmt={"stop": (10, 8), "stop_n": (300, 300), "loss": (12, 9), "loss_n": (300, 300)})
+    lines, info = P.decide(res2, {}, synth_fsplit(res2), words, ("stop", "loss"))
+    check("both labels blind -> nothing seen", info["seen"] == [])
+
+
+def test_search_and_monthly():
+    class Fk:
+        pass
+    nF = 4
+    Fk.X = np.zeros((1, nF))
+    Fk.names = [f"f{i}" for i in range(nF)]
+    rng = np.random.default_rng(11)
+    n = 300
+    yr = np.array(["2025"] * (n // 2) + ["2026"] * (n // 2))
+    y = rng.random(n) < 0.3
+    Pm = rng.normal(size=(n, 3 * nF))
+    Pm[:, 2] += 1.2 * y  # path feature 2 (f2 · mean) separates in both years
+    W = []
+    P.search_table(Fk, W, Pm, np.ones(n, bool), yr, {"stop": y}, "test")
+    row = next(l for l in W if l.startswith("| stop |"))
+    cols = [c.strip() for c in row.strip("|").split("|")]
+    check("14c 4d: the search table finds the planted path feature and names it; the shuffled null finds fewer", int(cols[1]) >= 1 and "f2 · mean" in cols[5] and float(cols[2]) < int(cols[1]), row[:200])
+    W2 = []
+    P.search_table(Fk, W2, Pm, np.ones(n, bool), yr, {"stop": rng.permutation(y)}, "test")
+    cols2 = [c.strip() for c in next(l for l in W2 if l.startswith("| stop |")).strip("|").split("|")]
+    check("14c 4d: with shuffled labels the found count is at the null level (share of shuffles ≥ found is not small)", float(cols2[4]) > 0.05, str(cols2[1:5]))
+    mo = np.array([f"2025-0{1 + i % 6}" for i in range(n // 2)] + [f"2026-0{1 + i % 6}" for i in range(n // 2)])
+    Xs = rng.normal(size=(n, 8))
+    Xs[:, 0] += 2.0 * y
+    p = P.month_blocked(Xs, y, np.arange(n), mo, np.ones(n, bool))
+    c = P.read_pooled(y, p, np.ones(n, bool), draws=200)
+    check("14c 4c: the month-blocked read scores every trade out of fold and finds the planted column", np.isfinite(p).all() and c[1] > 0.5, P.cell_txt(c))
+    # out of fold: a trade of month m never sees its own month in training (a one-month-only label leak would give AUC 1,0 for a month-unique score)
+    leak = np.zeros((n, 1))
+    for i, m_ in enumerate(mo):
+        leak[i, 0] = y[mo == m_].mean() + 0.0
+    pl = P.month_blocked(np.hstack([leak, rng.normal(size=(n, 3))]), y, np.arange(n), mo, np.ones(n, bool))
+    cl = P.read_pooled(y, pl, np.ones(n, bool), draws=200)
+    check("14c 4c: a feature that is the month's own base rate (a leak if the month were in training) does not reach AUC 1", cl[0] < 0.75, P.cell_txt(cl))
+
+
 
 
 def patch_exits(d):
@@ -197,6 +258,9 @@ def patch_exits(d):
             fo.write(json.dumps(r) + chr(10))
 
 
+
+
+
 def test_mode(fe_path, work):
     import test968 as T9  # noqa: E402  (its import shortens the bootstrap to 100 draws: the CIs are not checked here)
     import q1
@@ -211,31 +275,79 @@ def test_mode(fe_path, work):
         pre, post = md.split("## After the entry")[0], md.split("## After the entry")[1]
         files = sorted(os.listdir(f"{d}/q"))
         check(f"{kind}: the mode writes q1-path.md and no pickle / sidecar", files == ["q1-path.md"], str(files))
-        check(f"{kind}: both sections, the pooled-share table, the trials lines, both formats, the comparison rows",
-              "## Before the signal" in pre and "`share` of three features" in pre and "`share` of three features" in post and "16 fits and 16 AUC reads" in pre and
-              "### all windows" in pre and "### warm → warm" in pre and "### all windows" in post and pre.count("**path**") == 8 and post.count("**path**") == 8 and
-              post.count("plain feature values at signal + 3 min") == 8 and post.count("price baseline") >= 8, "")
-        check(f"{kind}: 14b survivors table: closed before + 3 min listed by class and year (3 small minuses per year closed, stops / wins open)",
-              "Survivors only" in post and "| 2025 | small minuses | 3 · " in post and "| 2026 | small minuses | 3 · " in post and "| 2025 | stops | 0 · " in post and "| 2025 | wins | 0 · " in post, "")
+        check(f"{kind}: both sections, the pooled-share table, the trials lines, gate + beside formats, the comparison rows",
+              "## Before the signal" in pre and "`share` of three features" in pre and "`share` of three features" in post and "8 fits in the gate" in pre and "24 fits and 24 AUC reads" in post and
+              "### all windows: the GATE" in pre and "### warm → warm: printed beside, decides nothing" in pre and "### all windows: the GATE" in post and pre.count("**path**") == 8 and
+              post.count("**path**") == 12 and post.count("plain feature values at signal + 3 min") == 12 and post.count("price baseline") >= 12, "")
+        check(f"{kind}: 14c prints — format split, month-blocked read, search table, the power lines, the training-year-median note (both sections)",
+              all(x in pre and x in post for x in ("2026 test year by window format", "Pooled month-blocked read", "Search table", "Power (14c 4a):", "an engine cell would need the training-year median")), "")
+        check(f"{kind}: 14b survivors table with the reach column, the base rates (stop / loss / rem) and the rem label",
+              "Survivors only" in post and "| 2025 | small minuses | 3 · " in post and "| 2026 | small minuses | 3 · " in post and "| 2025 | stops | 0 · " in post and "| 2025 | wins | 0 · " in post and
+              "share of the class $ still open" in post and "rem < 0 rate" in post and "| rem | " in post, "")
         check(f"{kind}: stop label with 10 positives is «проверка слепа» in both sections", "стопы: проверка слепа" in pre and "стопы: проверка слепа" in post, "")
         if not shuffled:
-            check("planted before: the loss label separates and the rule says «проходит, но не лучше признаков у сигнала» (the planted column is also in the Q1c features)",
-                  "**The path separates:" in pre and "проходит, но не лучше признаков у сигнала" in pre and "путь добавляет к текущим признакам" not in pre, pre.split("The rule before the signal")[1][:600].replace(chr(10), " "))
-            check("planted after: the loss label separates, no better than the values and the price at + 3 min, no stage 2",
-                  "**The path separates:" in post and "passes, no better than the values at + 3 min" in post and "passes, no better than the price at + 3 min" in post and
-                  "Stage 2 may be written" not in post, post.split("The rule after the entry")[1][:700].replace(chr(10), " "))
+            check("planted before: the loss label separates (gate = all windows), «проходит, но не лучше признаков у сигнала» (the planted column is in the Q1c features), no format doubt",
+                  "**The path separates (gate: all windows, both years):" in pre and "проходит, но не лучше признаков у сигнала" in pre and "путь добавляет к текущим признакам" not in pre and "**не ясно: формат**" not in pre,
+                  pre.split("The rule before the signal")[1][:700].replace(chr(10), " "))
+            check("planted after: the loss and rem labels separate, no better than the values and the price at + 3 min, no stage 2",
+                  "**The path separates (gate: all windows, both years):" in post and "· rem" in post.split("The path separates")[1][:200] and
+                  "passes, no better than the values at + 3 min" in post and "passes, no better than the price at + 3 min" in post and "Stage 2 may be written" not in post,
+                  post.split("The rule after the entry")[1][:900].replace(chr(10), " "))
         else:
-            check("shuffled: «путь за 3 минуты не отделяет минусы» before and «… после входа не отделяет минусы» after, the stop label named blind, never «не отделяет стопы»",
-                  "**путь за 3 минуты не отделяет минусы**" in pre and "**путь первых 3 минут после входа не отделяет минусы**" in post and "не отделяет стопы" not in md,
+            check("shuffled: 25 of 40 trades cannot see an AUC below 0,60 -> «проверка слепа» for both labels (the power rule), never «не отделяет»",
+                  "**проверка слепа: ни один ярлык не может увидеть эффект" in pre and "**проверка слепа: ни один ярлык среди выживших" in post and "не отделяет" not in md.replace("не отделяет стопы / минусы", ""),
                   pre.split("The rule before the signal")[1][-420:].replace(chr(10), " "))
 
 
+class FakeF:
+    """one setup, frames every second from signal − 10 s to signal + 200 s; the mid rises with the best bid (bbL_N); a bad frame can be placed."""
+    ix = {"bbL_N": 0, "spread_bps": 1}
+
+    def __init__(self, t, bad_at=()):
+        self.tau = np.arange(t - 10_000, t + 200_001, 1000, dtype=np.int64)
+        self.X = np.zeros((len(self.tau), 2))
+        self.X[:, 0] = 0.1 + 0.001 * ((self.tau - t) / 1000.0)
+        self.bad = np.isin(self.tau, [t + b for b in bad_at])
+        self.S = [{"t": t, "N": 50.0}]
+
+    def at(self, j, t):
+        k = int(np.searchsorted(self.tau, t, "right")) - 1
+        while k >= 0 and self.bad[k]:
+            k -= 1
+        return k
+
+
+def test_price_mode(work):
+    import q1
+    t = 5_000_000
+    mid = lambda b: 1 + b * 50.0 / 1e4  # noqa: E731
+    f = FakeF(t)
+    a60, a180 = P.price_score(f, [0], 60_000)[0], P.price_score(f, [0], 180_000)[0]
+    check("price baseline hand count: 1e4 · (mid(signal + dt) / mid(signal) − 1), mid = 1 + bbL_N · N / 1e4 (+ 60 s and + 3 min)",
+          abs(a60 - 1e4 * (mid(0.16) / mid(0.1) - 1)) < 1e-9 and abs(a180 - 1e4 * (mid(0.28) / mid(0.1) - 1)) < 1e-9 and a60 > 0, f"{a60:.4f} / {a180:.4f} bps")
+    fb = FakeF(t, bad_at=(60_000,))
+    check("the last GOOD frame at or before signal + dt (a bad frame at + 60 s -> the frame at + 59 s)", abs(P.price_score(fb, [0], 60_000)[0] - 1e4 * (mid(0.159) / mid(0.1) - 1)) < 1e-9)
+    d = f"{work}/planted"  # built and patched by test_mode (the stops and the wins stay open, 3 small minuses per year close at + 60 s)
+    os.environ["TK968_Q1_PASS"] = "price"
+    q1.main(d, f"{d}/qprice")
+    os.environ.pop("TK968_Q1_PASS")
+    md = open(f"{d}/qprice/q1-price.md", encoding="utf-8").read()
+    rows = [l for l in md.split(chr(10)) if l.startswith("| stop |") or l.startswith("| loss |")]
+    check("price mode: only q1-price.md is written (no pickle, sidecar, q1.md)", sorted(os.listdir(f"{d}/qprice")) == ["q1-price.md"], str(sorted(os.listdir(f"{d}/qprice"))))
+    check("price mode: both moments, 2 labels × 2 test years each = 8 rows, the three sets and the paired Δ columns", "## + 60 s" in md and "## + 3 min" in md and len(rows) == 8 and
+          all(r.count("|") == 10 for r in rows) and "Δ set T − price [CI]" in md, f"{len(rows)} rows")
+    pr = [float(r.split("|")[3].split("[")[0].strip().replace(",", ".").replace("−", "-")) for r in rows]
+    check("planted: the price baseline separates stops and losses (AUC > 0,9 in every row)", min(pr) > 0.9, str(pr))
+
+
 def main(fe_path, work):
-    for t in (test_window_stats, test_pooled_ref, test_fit_and_rule, test_decide):
+    for t in (test_window_stats, test_pooled_ref, test_fit_and_rule, test_power_and_format, test_decide, test_search_and_monthly):
         print(f"--- {t.__name__}", flush=True)
         t()
     print("--- test_mode", flush=True)
     test_mode(fe_path, work)
+    print("--- test_price_mode", flush=True)
+    test_price_mode(work)
     print("ALL PASS" if OK else "SOME FAIL")
     return OK
 
