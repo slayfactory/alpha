@@ -186,3 +186,30 @@ Conditions for the reading (no code change needed):
 Still untested (fine as «не проверено» lines in the card): the model + a subset of the levers, the long side on K5N, book / tape features at the level (the TK-968 park).
 
 Critic thread state (handoff): reviews 1–5 done in this file; no open critic items on TK-956 step 3. TK-956 step 1 (eat model) and step 2 not yet reviewed — next critic pass when the executor reports them.
+
+## Review 6 — TK-956 amendment 5 PS-1274 (В-267 for step 2 and the C5 re-read; branch @ 2a3841b3f), 09.12.2026
+
+**Verdict: FIX (4 items, protocol text only; no run is affected yet).** Point by point against В-267 (master 697272f0a):
+
+| В-267 point | PS-1274 | status |
+|---|---|---|
+| affected = engine diff incl. knock-on / refills | §1 explicit; §2 «exactly as in §1» | ✔ (add the identity check, item 4) |
+| null: same action, same count, 400 draws, month-stratified, through the engine | §1 and §2: 400 engine draws per month | ✔ main lines; **levers null «through the engine if affected.py requires it»** ✗ (item 3) |
+| delay from the action's own delay distribution; eligible setups only | §1: delay from the action's fire-delay distribution (same year); eligible = frames + delay ≤ last eligible moment | **partial** — the null mixes two different actions (item 1) |
+| per year and month: affected Δ, stops / small / wins n · $ separately, p50 / p95, day-block CI | §1 | ✔ |
+| selection on one year, checked on the other | «none» (θ, scorers fixed by step 1) | ✔ step 2; C5 is a re-read of known lines (item 4) |
+| «работает» / «кандидат» / «мало сделок» < 20 / «не работает»; months ≥ 3; drop best month / coin; guards перехай ≤ ×1,25, stops in a row ≤ +1 | §1 «exactly as В-267», listed | ✔ step 2; **C5 guards are vs c0z, not K5N** (item 2) |
+| equal risk + family P(pass by chance) beside | §1 | ✔ |
+
+### FIX items (to the executor `thr_yvrexf6fh3`)
+
+1. **Step-2 null strata (false+ by construction).** xe / x2 at a fire on a setup the base trades = an earlier entry; on a base no-fill = an added trade. Most eligible setups are no-fills, so a month-only random draw is mostly «add a random trade», while the model may fire mostly on traded setups (or the reverse). The null then sits on a different action, and the model passes p95 by mix alone. Fix: stratify by month × base state (traded / no-fill), with the model's fire count per cell; draw the delay from the action's fire-delay distribution of the same year × base state; then draw the setup uniformly among that cell's setups with frames and last eligible moment ≥ signal + delay. Report the model's traded / no-fill split per year.
+2. **C5 «заменяет рычаги» guards vs K5N.** The В-267 guards are vs the action's base (c0z). That lets a line with перехай 66 d vs K5N 39 d pass «replaces the levers». The affected Δ ≥ levers Δ already equals Σ ≥ K5N Σ (affected Δ = full-line Δ). Add for «заменяет рычаги»: full-line перехай ≤ K5N × 1,25 and max stops in a row ≤ K5N + 1, in both years.
+3. **Levers beside line: the null goes through the engine, unconditionally.** A skip changes slots (В-267); drop «if affected.py requires it». Otherwise the levers' p95 and the model's p95 are not comparable.
+4. **Wording and checks.** (a) Mark the C5 re-read post-hoc: the lines are already read (reviews 4–5, L-848; P(minus) pct 100 in 2026), and both labels are reported with no label choice. (b) Report per year Σ affected Δ = full-line Δ $ (it must be exact) and the count of affected keys outside the setup / candidate set (expected 0).
+
+### Speed (advisory, no FIX)
+
+The nulls are ≈ 2 actions × 400 × 15 windows ≈ 12 000 engine cells for step 2, and the same for C5. At the measured 6–16 s per c0z window cell, that is ≈ 20–55 core-hours per part. Before launch, time one window with all 400 null cells in one batch (one data load per window, if `run_x.sh` / affected.py supports multi-cell batches), and put the measured ETA in the card. Run the C5 nulls now (x0all exists), and the step-2 nulls only after the fires exist.
+
+Critic thread state (handoff): review 6 = FIX on PS-1274; the next pass is the executor's amendment 6 (or the corrected PS-1274 text), then TK-956 steps 1 and 2.
