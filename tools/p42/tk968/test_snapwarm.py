@@ -170,3 +170,186 @@ def test_paired_auc_and_rank_corr():
     assert sa > 0.8 and abs(sa - sb) < 0.02 and cd[0] <= 0 <= cd[1] + 0.02 and ca[0] < sa < ca[1]
     assert S.rank_corr(a, b) > 0.99 and abs(S.rank_corr([1, 2, 3, 4], [4, 3, 2, 1]) + 1) < 1e-12
     assert np.isnan(S.paired_auc(y[:5], a[:5], b[:5])[0])
+
+
+# ---------------------------------------------------------------- amendment 13 (Fable U8 / U9, FIX 32 / 33)
+def _brute_auc(y, x):
+    """pairwise Mann-Whitney AUC with ties = 0,5, no shared code with lib968."""
+    p, n = x[y], x[~y]
+    return float(np.mean([(a > b) + 0.5 * (a == b) for a in p for b in n]))
+
+
+def test_all_features_line_is_unselected_and_hand_counted():
+    y = np.array([True] * 4 + [False] * 6)
+    f0 = np.arange(10.0)[::-1]  # AUC 1, the same on both sides
+    f1w = np.arange(10.0)  # warm reversed: AUC 0 -> |Δ| = 1
+    f2 = np.array([1.0, 0, 1, 0, 1, 0, 1, 0, 1, 0])  # ties, AUC 0,5
+    f3 = np.full(10, 3.0)  # constant: AUC 0,5 both
+    f4 = np.where(np.arange(10) < 5, np.nan, 1.0)  # < 10 common rows: left out
+    Xs = np.column_stack([f0, f0, f2, f3, f4])
+    Xw = np.column_stack([f0, f1w, f2, f3, f4])
+    r = S.all_features_line(y, Xs, Xw)
+    assert r["n"] == 4
+    a = [_brute_auc(y, f0), _brute_auc(y, f0), _brute_auc(y, f2), 0.5]
+    b = [_brute_auc(y, f0), _brute_auc(y, f1w), _brute_auc(y, f2), 0.5]
+    assert a == [1.0, 1.0, 0.5, 0.5] and b == [1.0, 0.0, 0.5, 0.5]
+    assert abs(r["mean_d"] - 0.25) < 1e-12 and abs(r["max_d"] - 1.0) < 1e-12 and r["big"] == 1
+    assert abs(r["corr"] - np.corrcoef(a, b)[0, 1]) < 1e-12
+    # |AUC − 0,5| ≥ 0,1: stored f0 and f1; warm f0 and f1 (AUC 0); the same sign in both: f0 only
+    assert (r["sep_s"], r["sep_w"], r["both"]) == (2, 2, 1)
+    # too few usable features -> no correlation from 2 points
+    two = S.all_features_line(y, Xs[:, :2], Xw[:, :2])
+    assert two["n"] == 2 and np.isnan(two["corr"]) and np.isnan(two["mean_d"])
+
+
+def test_table_g_reading_uses_only_the_unselected_line():
+    ok = dict(n=40, corr=0.97, mean_d=0.01, max_d=0.2, big=1, sep_s=3, sep_w=3, both=3)
+    assert S.g_reading(ok, False) == "not format-dependent"
+    assert S.g_reading(ok, True).startswith("no difference seen") and "never confirms" in S.g_reading(ok, True)  # a stop label never confirms agreement
+    assert S.g_reading(dict(ok, corr=0.79), False) == "format-dependent" and S.g_reading(dict(ok, corr=0.8), False) == "not format-dependent"
+    assert S.g_reading(dict(ok, mean_d=0.05), False) == "format-dependent" and S.g_reading(dict(ok, mean_d=0.0499), True).startswith("no difference")
+    assert S.g_reading(dict(ok, mean_d=0.2), True) == "format-dependent"  # a stop label can show a difference
+    assert S.g_reading(dict(ok, n=2), False).startswith("не ясно") and S.g_reading(dict(ok, corr=np.nan), False).startswith("не ясно")
+
+
+def test_table_g_selection_bias_does_not_reach_the_decision():
+    # U8: 60 features with NO format change (warm = the same features + another noise draw); the top 8 by the stored |AUC − 0,5| shift towards 0,5
+    # (regression to the mean) — a false «warm − stored < 0» — while the unselected line carries no shift
+    rng = np.random.default_rng(11)
+    n = 60
+    y = rng.random(n) < 0.3
+    base = rng.normal(size=(n, 60))
+    Xs = base + 0.6 * rng.normal(size=(n, 60))
+    Xw = base + 0.6 * rng.normal(size=(n, 60))
+    a = np.array([S.L.auc(y, Xs[:, c]) for c in range(60)])
+    b = np.array([S.L.auc(y, Xw[:, c]) for c in range(60)])
+    top = np.argsort(-np.abs(a - 0.5))[:8]
+    assert np.mean(np.abs(b[top] - 0.5)) < np.mean(np.abs(a[top] - 0.5)) - 0.02  # the selection shows up in the top 8
+    line = S.all_features_line(y, Xs, Xw)
+    assert line["n"] == 60 and abs(line["mean_d"] - np.mean(np.abs(b - a))) < 1e-12
+    assert abs(float(np.mean(np.abs(b - 0.5)) - np.mean(np.abs(a - 0.5)))) < 0.02  # no such shift on the unselected set
+
+
+def test_wall_miss_counts_stored_walls_without_a_warm_value():
+    ps = np.array([5.0, 5.0, 5.0, 5.0, 2.0, np.nan])
+    pw = np.array([5.0, 1.0, np.nan, np.nan, 2.0, 7.0])
+    r = S.wall_miss(ps, pw, 3, 0.5)
+    assert (r["n"], r["miss"]) == (2, 1)  # both frames: walls 5 -> 5 and 5 -> 1
+    assert (r["n_all"], r["nowarm"]) == (4, 2)  # every stored wall 4; two have no warm value
+
+
+def test_wall_shares_upper_line_and_the_largest_of_six():
+    ix = {"P_norm": 0, "P": 1}
+    # 6 stored walls: 0 and 1 missed (5 → 1), 2 no warm frame, 3 a warm frame with an undefined value, 4 and 5 hold; 8 = phantom (stored 1, warm 5)
+    Xs = np.array([[5.0, 50.0]] * 6 + [[1.0, 10.0]] * 3)
+    Xw = np.array([[1.0, 10.0], [1.0, 10.0], [np.nan, np.nan], [np.nan, np.nan], [5.0, 50.0], [5.0, 50.0], [1.0, 10.0], [1.0, 10.0], [5.0, 50.0]])
+    frame_w = np.array([True, True, False, True, True, True, True, True, True])
+    r = S.wall_shares(Xs, Xw, ix, 3, 0.5, frame_w)
+    assert (r["n_s"], r["miss_n"], r["miss_d"]) == (4, 2, 2) and (r["n_w"], r["ph_n"]) == (3, 1)
+    assert (r["n_all_n"], r["nowarm_n"], r["noframe"]) == (6, 2, 1)
+    assert r["shares"][:2] == [0.5, 0.5] and abs(r["shares"][2] - 1 / 3) < 1e-12
+    assert r["upper"] == [4 / 6, 4 / 6]  # (2 missed + 2 with no warm value) ÷ 6 stored walls
+    assert abs(r["larger"] - 4 / 6) < 1e-12  # the upper line is the largest of the six
+    r2 = S.wall_shares(Xs, Xw, ix, 3, 0.5)  # without the mask the frame count is not computed; the rest is the same
+    assert r2["noframe"] is None and r2["upper"] == r["upper"]
+    r3 = S.wall_shares(Xs[:2], Xs[:2], ix, 3, 0.5, np.ones(2, bool))  # nothing missing: the upper lines equal the plain shares
+    assert r3["upper"] == [0.0, 0.0] and r3["larger"] == 0.0 and r3["noframe"] == 0
+    assert all(u >= m for u, m in zip(r["upper"], r["shares"][:2]))
+
+
+def test_tape_gate_passes_only_at_exactly_zero():
+    names = S.TAPE_FEATS
+    ix = {n: i for i, n in enumerate(names)}
+    rng = np.random.default_rng(5)
+    Xs = rng.uniform(1, 9, size=(30, len(names)))
+    g = S.tape_gate(Xs, Xs.copy(), ix)
+    assert [r["name"] for r in g] == list(names) and all(r["share"] == 0.0 and r["n"] == 30 and r["ratio"] == 1.0 for r in g)
+    assert S.tape_gate_verdict({"a": g, "b": g}) == ("PASS", 0.0, "")
+    Xw = Xs.copy()
+    Xw[3, ix["sell60"]] *= 1.5  # one setup of 30 beyond 20 % in one feature
+    v, mx, why = S.tape_gate_verdict({"a": g, "b": S.tape_gate(Xs, Xw, ix)})
+    assert v == "FAIL" and abs(mx - 1 / 30) < 1e-12 and "noise floor" in why
+    Xw = Xs.copy()
+    Xw[3, ix["sell60"]] *= 1.19  # within 20 %: not counted (the gate is the share of |Δ| > 20 %)
+    assert S.tape_gate_verdict({"a": S.tape_gate(Xs, Xw, ix)})[0] == "PASS"
+    # a feature that is not in the list fails the gate (never skipped); so does a feature with no setup finite on both sides
+    ix2 = {n: i for i, n in enumerate(names[:-1])}
+    v, mx, why = S.tape_gate_verdict({"a": S.tape_gate(Xs[:, :-1], Xs[:, :-1], ix2)})
+    assert v == "FAIL" and "imb1_10" in why
+    Xn = Xs.copy()
+    Xn[:, ix["ntr3"]] = np.nan
+    v, mx, why = S.tape_gate_verdict({"a": S.tape_gate(Xs, Xn, ix)})
+    assert v == "FAIL" and "ntr3" in why
+
+
+# a small synthetic stored / warm pair of feature passes: exercises Pair (the cuts assert) and the tables of the report
+_FEATS = [("P_norm", "walls"), ("ZL_norm", "walls"), ("ZL_P", "walls"), ("ntr3", "tape"), ("sell60", "tape"), ("buy60", "tape"), ("sell3_ns", "tape"),
+          ("spread_bps", "top"), ("bbL_N", "top"), ("imb1_10", "top")]
+_CUTS = {"blink_bids": 1.5, "blink_asks": 2.5, "quiet": 3.5}
+_NSET, _NFR = 12, 721
+
+
+def _write_dir(d, X, bad, cuts):
+    import json
+    d.mkdir(parents=True)
+    rows, tau, s = [], [], []
+    for j in range(_NSET):
+        t = 10_000_000 + 1_000_000 * j
+        rows.append(dict(i=j, sym=f"S{j}USDT", t=t, anchor=t - 5_400_000, day="2026-09-01", ev="trade" if j < 10 else "touch", src="engine",
+                         out=("win", "stop", "loss", "win", "win")[j % 5] if j < 10 else "", exact=True, normL="10.0", N="2.0", wu_min=90, exit=t + 60_000))
+        tau.append(t - 180_000 + 250 * np.arange(_NFR))
+        s.append(np.full(_NFR, j, np.int32))
+    (d / "info.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (d / "features.tsv").write_text("name\tfamily\n" + "\n".join(f"{n}\t{f}" for n, f in _FEATS) + "\n")
+    np.savez(d / "frames.npz", X=X.astype(np.float32), tau=np.concatenate(tau), s=np.concatenate(s), bad=bad,
+             cuts=np.array([cuts["blink_bids"], cuts["blink_asks"], cuts["quiet"]]))
+    (d / "meta.jsonl").write_text("\n".join(json.dumps(dict(sym=r["sym"], t=r["t"], anchor=r["anchor"], status="ok", w0=r["t"] - 6_000_000, cov={})) for r in rows) + "\n")
+
+
+def _make_pair(tmp, warm_cuts=None, tweak=None):
+    rng = np.random.default_rng(2)
+    n = _NSET * _NFR
+    X = np.zeros((n, len(_FEATS) + len(S.L.SHAPES)))
+    X[:, 3:10] = rng.uniform(1, 9, size=(n, 7))  # tape and top of the book
+    sid = np.repeat(np.arange(_NSET), _NFR)
+    X[:, 0] = np.where(sid < 6, 5.0, 1.0)  # P_norm: setups 0–5 are stored walls
+    X[:, 1], X[:, 2] = 0.5 * X[:, 0], 0.5
+    Xw, bad_w = X.copy(), np.zeros(n, bool)
+    Xw[sid < 2, 0] = 1.0  # walls 0, 1 missed in the warm book
+    bad_w[sid == 2] = True  # wall 2: no warm frame (the whole window unverified)
+    Xw[sid == 3, 0] = np.nan  # wall 3: a warm frame with an undefined value
+    Xw[sid == 8, 0] = 5.0  # a phantom wall (stored 1)
+    if tweak:
+        tweak(Xw, sid)
+    _write_dir(tmp / "s", X, np.zeros(n, bool), _CUTS)
+    _write_dir(tmp / "w", Xw, bad_w, warm_cuts or _CUTS)
+    return S.Pair(str(tmp / "s"), str(tmp / "w"), str(tmp / "w" / "meta.jsonl"))
+
+
+def test_pair_asserts_equal_shape_flag_cuts(tmp_path):
+    import pytest
+    P = _make_pair(tmp_path / "ok")
+    assert len(P.pairs) == _NSET and P.Fw.cuts == P.Fs.cuts == _CUTS and P.n_exact == _NSET
+    # Frames ignores `cuts=` when frames.npz exists: a warm cache with other cuts must stop the run, not pass silently
+    with pytest.raises(AssertionError) as e:
+        _make_pair(tmp_path / "bad", warm_cuts=dict(_CUTS, quiet=9.9))
+    assert "cuts" in str(e.value) and "delete the cache" in str(e.value)
+
+
+def test_report_c2_upper_line_and_the_tape_gate_in_the_tables(tmp_path):
+    P = _make_pair(tmp_path)
+    W = []
+    S.tables(P, W)
+    t = "\n".join(W)
+    assert "## A2. Tape-family gate" in t and "**Tape-family gate: PASS**" in t and "(must be 0 %)" in t
+    # rule 5(a) cell: stored walls 0–5 (6), both frames 4 (0, 1, 4, 5), no warm value 2 (setup 2 no frame, setup 3 undefined), phantom wall 8
+    assert "stored walls 4 with both frames, 6 in all (2 with no warm value on P_norm, of them 1 with no warm frame at the moment); warm walls 3" in t
+    assert "the two upper lines 67 % · 67 %" in t and "rule 5(a) reads the largest of the six: 67 %" in t
+    assert "UPPER P_norm: (missed + no warm) ÷ all stored walls" in t
+    assert P.rule5a["larger"] == 4 / 6 and P.tape_gate[0] == "PASS"
+    # a change in a tape feature of one setup fails the gate and says what follows
+    P2 = _make_pair(tmp_path / "f", tweak=lambda Xw, sid: Xw.__setitem__((sid == 7, 4), Xw[sid == 7, 4] * 1.5))
+    W2 = []
+    S.tables(P2, W2)
+    t2 = "\n".join(W2)
+    assert "**Tape-family gate: FAIL**" in t2 and "not read until the cause of this difference is found" in t2 and P2.tape_gate[0] == "FAIL"

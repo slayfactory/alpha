@@ -21,6 +21,9 @@ features and of all features, stop vs rest and loss (stop + small) vs win, store
 2025 → 2026 check and the paired AUC on the exact trades, sets T / N / A / A-liq and the same without the format-dependent families (rule 5(b)).
 Per feature a Spearman ρ warm vs stored (scale shift vs rank loss); wall misses and phantom walls (rule 5(a)); rule 5(c) only where the stored CI
 excludes 0,5.
+Amendment 13 (Fable U8 / U9, FIX 32 / 33): table G decides on the UNSELECTED all-features line (the top 8 stay, descriptive); C2 adds the upper line
+(stored walls with no warm value counted as missed) and 5(a) reads the largest of six lines; `Pair` asserts equal shape-flag cuts; the tape-family
+gate (A2) prints the noise floor of tables B–F.
 """
 import collections
 import csv
@@ -87,19 +90,97 @@ def family_class(rhos, ratios, shares):
     return c, rho, rat, sh
 
 
-def wall_shares(Xs, Xw, ix, th, frac):
+def wall_shares(Xs, Xw, ix, th, frac, frame_w=None):
     """amendment 10b rule 5(a): stored walls (stored P_norm ≥ θ) the warm book misses (warm < frac × stored) on P_norm and on P in $, and the
     phantom walls (warm P_norm ≥ θ) the stored book does not confirm (stored < frac × warm), the same two measures — the same function with the
-    roles swapped; shares = counts ÷ the walls of that side; larger = the largest of the four shares."""
+    roles swapped; shares = counts ÷ the walls of that side. Amendment 13 (Fable U9, FIX 33): the UPPER lines — the stored walls with no warm
+    value (no warm frame at the moment, or the value undefined in it) counted as missed: (miss + no warm value) ÷ every stored wall, on both
+    measures; frame_w = the mask «a warm frame was found at the moment» -> noframe = stored walls with no warm frame (None: not counted).
+    larger = the largest of the SIX shares (the four of PS-1295 and the two upper lines)."""
     pn, pd = ix["P_norm"], ix["P"]
     kw = dict(gs=Xs[:, pn], gw=Xw[:, pn])
     kp = dict(gs=Xw[:, pn], gw=Xs[:, pn])
     m_n, m_d = wall_miss(Xs[:, pn], Xw[:, pn], th, frac, **kw), wall_miss(Xs[:, pd], Xw[:, pd], th, frac, **kw)
     p_n, p_d = wall_miss(Xw[:, pn], Xs[:, pn], th, frac, **kp), wall_miss(Xw[:, pd], Xs[:, pd], th, frac, **kp)
     sh = lambda d: d["miss"] / d["n"] if d["n"] else np.nan  # noqa: E731
+    up = lambda d: (d["miss"] + d["nowarm"]) / d["n_all"] if d["n_all"] else np.nan  # noqa: E731
     shares = [sh(m_n), sh(m_d), sh(p_n), sh(p_d)]
+    upper = [up(m_n), up(m_d)]
+    allsh = shares + upper
+    noframe = None if frame_w is None else int((np.isfinite(Xs[:, pn]) & (Xs[:, pn] >= th) & ~np.asarray(frame_w, bool)).sum())
     return dict(n_s=m_n["n"], n_w=p_n["n"], miss_n=m_n["miss"], miss_d=m_d["miss"], ph_n=p_n["miss"], ph_d=p_d["miss"], shares=shares,
-                larger=float(np.nanmax(shares)) if np.isfinite(shares).any() else np.nan)
+                n_all_n=m_n["n_all"], n_all_d=m_d["n_all"], nowarm_n=m_n["nowarm"], nowarm_d=m_d["nowarm"], noframe=noframe, upper=upper,
+                larger=float(np.nanmax(allsh)) if np.isfinite(allsh).any() else np.nan)
+
+
+TAPE_FEATS = ("ntr3", "sell60", "buy60", "sell3_ns", "spread_bps", "bbL_N", "imb1_10")  # book-independent (trades) + top of the book
+G_DAUC = 0.05  # table G: mean |ΔAUC| at or above it = format-dependent (the tolerance of rule 5(c)); the correlation floor is RHO_MIN
+
+
+def tape_gate(Xs, Xw, ix, names=TAPE_FEATS):
+    """amendment 13 (Fable U9, FIX 33): the noise floor of tables B–F — the book-independent features (the tape family and the top of the book)
+    must not move between the two replays: per feature n (both finite), the share of setups with |Δ| > 20 % and the median ratio warm ÷ stored;
+    a feature that is not in the feature list is reported as not found (the gate fails, it is never skipped)."""
+    out = []
+    for f in names:
+        if f not in ix:
+            out.append(dict(name=f, found=False, n=0, share=np.nan, ratio=np.nan))
+            continue
+        r = cmp_stats(Xs[:, ix[f]], Xw[:, ix[f]])
+        out.append(dict(name=f, found=True, n=r["n"], share=r["d20"], ratio=r["ratio"]))
+    return out
+
+
+def tape_gate_verdict(per_moment):
+    """per_moment = {moment: tape_gate rows} -> (PASS / FAIL, the max share over the features and moments, why). PASS = every feature found with
+    n > 0 at every moment and the max share of setups with |Δ| > 20 % exactly 0."""
+    rows = [r for v in per_moment.values() for r in v]
+    sh = np.array([r["share"] for r in rows], float)
+    mx = float(np.nanmax(sh)) if np.isfinite(sh).any() else np.nan
+    miss = [r["name"] for r in rows if not r["found"]]
+    empty = sorted({r["name"] for r in rows if r["found"] and r["n"] == 0})
+    if miss:
+        return "FAIL", mx, "not in the feature list: " + ", ".join(sorted(set(miss)))
+    if empty:
+        return "FAIL", mx, "no setup with both frames finite: " + ", ".join(empty)
+    if not np.isfinite(mx):
+        return "FAIL", mx, "no share computed"
+    return ("PASS" if mx == 0 else "FAIL"), mx, ("" if mx == 0 else "the noise floor of tables B–F is above 0")
+
+
+def all_features_line(y, Xs, Xw, min_n=10, min_cls=3):
+    """amendment 13 (Fable U8, FIX 32): the UNSELECTED line of table G — the AUC of every feature (value at the signal) on the common rows, stored
+    and warm, for the features with ≥ min_n rows and ≥ min_cls positives and rest on them -> n features, correlation of the AUCs, mean / max
+    |ΔAUC|, features with |ΔAUC| ≥ 0,05, features with |AUC − 0,5| ≥ 0,10 (stored, warm, both with the same sign)."""
+    y = np.asarray(y, bool)
+    A_s, A_w = [], []
+    for c in range(Xs.shape[1]):
+        ok = np.isfinite(Xs[:, c]) & np.isfinite(Xw[:, c])
+        if ok.sum() >= min_n and y[ok].sum() >= min_cls and (~y[ok]).sum() >= min_cls:
+            a, b = L.auc(y[ok], Xs[ok, c]), L.auc(y[ok], Xw[ok, c])
+            if np.isfinite(a) and np.isfinite(b):
+                A_s.append(a)
+                A_w.append(b)
+    A_s, A_w = np.array(A_s), np.array(A_w)
+    n = len(A_s)
+    if n < 3:
+        return dict(n=n, corr=np.nan, mean_d=np.nan, max_d=np.nan, big=0, sep_s=0, sep_w=0, both=0)
+    d = np.abs(A_w - A_s)
+    sep = lambda v: int((np.abs(v - 0.5) >= 0.1).sum())  # noqa: E731
+    both = int(((np.abs(A_s - 0.5) >= 0.1) & (np.abs(A_w - 0.5) >= 0.1) & (np.sign(A_s - 0.5) == np.sign(A_w - 0.5))).sum())
+    corr = float(np.corrcoef(A_s, A_w)[0, 1]) if A_s.std() > 0 and A_w.std() > 0 else np.nan
+    return dict(n=n, corr=corr, mean_d=float(d.mean()), max_d=float(d.max()), big=int((d >= G_DAUC).sum()), sep_s=sep(A_s), sep_w=sep(A_w), both=both)
+
+
+def g_reading(line, stop_label):
+    """amendment 13 (Fable U8, FIX 32): rule 5(b) at table G reads the unselected line only. Format-dependent iff the correlation of the AUCs
+    stored vs warm is below 0,8 (the ρ floor of rule 5(b)) or the mean |ΔAUC| is ≥ 0,05 (the tolerance of rule 5(c)). A stop label (6 stops)
+    never confirms agreement, it can only show a difference (PS-1289 5(c))."""
+    if line["n"] < 3 or not np.isfinite(line["corr"]) or not np.isfinite(line["mean_d"]):
+        return "не ясно: данные (fewer than 3 features, or constant AUCs)"
+    if line["corr"] < RHO_MIN or line["mean_d"] >= G_DAUC:
+        return "format-dependent"
+    return "no difference seen (a stop label never confirms agreement: 6 stops, PS-1289 5(c))" if stop_label else "not format-dependent"
 
 
 def agree_5c(a_s, ci_s, a_w, ci_d):
@@ -135,8 +216,11 @@ def wall_miss(ps, pw, theta, frac, gs=None, gw=None):
     w = ok & (gs >= theta)
     nw = int(w.sum())
     nn = ok & (gs < theta)
+    # amendment 13 (Fable U9, FIX 33): the stored walls the compared set leaves out — no warm value of the measure / the gate (no warm frame at the
+    # moment, or an undefined value in it): n_all = every stored wall (stored measure and gate finite), nowarm = of them without a warm value
+    sw = np.isfinite(ps) & np.isfinite(gs) & (gs >= theta)
     return dict(n=nw, miss=int((w & (pw < frac * ps)).sum()), zero=int((w & (pw <= 0)).sum()), below=int((w & (gw < theta)).sum()),
-                extra=int((nn & (gw >= theta)).sum()), n_non=int(nn.sum()))
+                extra=int((nn & (gw >= theta)).sum()), n_non=int(nn.sum()), n_all=int(sw.sum()), nowarm=int((sw & ~(np.isfinite(pw) & np.isfinite(gw))).sum()))
 
 
 def paired_auc(y, a, b, draws=DRAWS, seed=968):
@@ -270,6 +354,10 @@ class Pair:
     def __init__(self, sdir, wdir, wmeta):
         self.Fs = L.Frames(sdir)
         self.Fw = L.Frames(wdir, cuts=self.Fs.cuts)
+        # amendment 13 (Fable U9, FIX 33): Frames ignores `cuts` when wdir/frames.npz exists (lib968.py), so a warm cache built with other cuts would
+        # silently put the shape flags of the two sides on different cuts
+        msg = f"the warm frames cache {wdir}/frames.npz holds shape-flag cuts {self.Fw.cuts} that differ from the stored pass {self.Fs.cuts}: delete the cache and rerun"
+        assert self.Fw.cuts == self.Fs.cuts, msg
         key = lambda r: (r["sym"], int(r["t"]))  # noqa: E731
         js = {key(r): j for j, r in enumerate(self.Fs.S) if r.get("exact") and r["yr"] == "2026"}
         jw = {key(r): j for j, r in enumerate(self.Fw.S)}
@@ -354,6 +442,20 @@ def tables(P, W):
     for i in np.flatnonzero(P.trade):
         same += int(Fs.at(P.pairs[i][0], P.rs[i]["t"]) == Fs.at(P.pairs[i][0], P.rs[i]["t"] + 4))
     W.append(f"\nEntry frame = signal frame (stored): {same} of {ntr} trades.\n")
+    # --- A2. tape-family gate (amendment 13, Fable U9)
+    gate = {nm: tape_gate(G[nm][0], G[nm][1], P.ix) for nm, _ in MOMENTS}
+    P.tape_gate = tape_gate_verdict(gate)
+    W.append("\n## A2. Tape-family gate — the noise floor of tables B–F (amendment 13, Fable U9): book-independent features "
+             "(`ntr3`, `sell60`, `buy60`, `sell3_ns`) and the top of the book (`spread_bps`, `bbL_N`, `imb1_10`) must not move between the two replays\n")
+    W.append("Per feature and moment: share of setups with |Δ| > 20 % · median ratio warm ÷ stored · n both finite.\n")
+    W.append("| feature | " + " | ".join(m[0] for m in MOMENTS) + " |\n|---|" + "---|" * len(MOMENTS))
+    for k, f in enumerate(TAPE_FEATS):
+        W.append(f"| {f} | " + " | ".join((f"{pct(gate[nm][k]['share'])} · {L.f3(gate[nm][k]['ratio'])} · {gate[nm][k]['n']}" if gate[nm][k]["found"]
+                                          else "not in the feature list") for nm, _ in MOMENTS) + " |")
+    v, mx, why = P.tape_gate
+    W.append(f"\n**Tape-family gate: {v}** — max share of setups with |Δ| > 20 % over the {len(TAPE_FEATS)} features and the {len(MOMENTS)} moments: {pct(mx)} "
+             f"(must be 0 %){(' — ' + why) if why else ''}."
+             + ("" if v == "PASS" else " The differences of the book-dependent features in tables B–F are not read until the cause of this difference is found."))
     # --- B. wall at L
     for nm, (Xs, Xw, gs, gw, idx) in G.items():
         W.append(f"\n## B. Wall at L — {nm} (stored vs warm; {len(idx)} setups)\n")
@@ -382,20 +484,27 @@ def tables(P, W):
                 b = wall_miss(Xs[:, P.ix[meas]], Xw[:, P.ix[meas]], th, MISS_FRAC[1], **kw)
                 W.append(f"| {nm} | {meas + (' ($)' if meas in ('P', 'ZL') else '')} | {th} ({gate}) | {a['n']} | {a['miss']} ({pct(a['miss'] / a['n'] if a['n'] else np.nan)}) | "
                          f"{b['miss']} ({pct(b['miss'] / b['n'] if b['n'] else np.nan)}) | {a['zero']} | {a['below']} | {a['extra']} of {a['n_non']} |")
-    W.append("\n### C2. Amendment 10a + 10b decision table — rule 5(a) reads the LARGEST of four shares: stored walls (P_norm ≥ θ) the warm book misses "
-             "(warm < f × stored) on P_norm and on P in $, and phantom walls (warm P_norm ≥ θ) the stored book does not confirm (stored < f × warm) on the same two measures\n")
-    W.append("| moment | θ | stored walls | missed: P_norm | missed: P ($) | warm walls | phantom: P_norm | phantom: P ($) | largest of the four, f = 0,5 | largest, f = 0,8 |"
-             "\n|---|---|---|---|---|---|---|---|---|---|")
+    W.append("\n### C2. Amendment 10a + 10b + 13 decision table — rule 5(a) reads the LARGEST of six lines: stored walls (P_norm ≥ θ) the warm book misses "
+             "(warm < f × stored) on P_norm and on P in $; phantom walls (warm P_norm ≥ θ) the stored book does not confirm (stored < f × warm) on the same two measures; "
+             "and the two UPPER lines (Fable U9): the stored walls with no warm value (no warm frame at the moment, or the value undefined in it) counted as missed "
+             "= (missed + no warm value) ÷ every stored wall, on P_norm and on P in $\n")
+    W.append("| moment | θ | stored walls (both frames) | missed: P_norm | missed: P ($) | warm walls | phantom: P_norm | phantom: P ($) | "
+             "stored walls with no warm value: P_norm (of them no warm frame) | UPPER P_norm: (missed + no warm) ÷ all stored walls | UPPER P ($) | "
+             "largest of the six, f = 0,5 | largest, f = 0,8 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nm in (m[0] for m in MOMENTS[:2]):
-        Xs, Xw = G[nm][0], G[nm][1]
+        Xs, Xw, _, gw_, _ = G[nm]
         for th in WALL_TH:
-            a, b = wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[0]), wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[1])
+            a, b = wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[0], gw_), wall_shares(Xs, Xw, P.ix, th, MISS_FRAC[1], gw_)
             cnt = lambda c, n: f"{c} ({pct(c / n if n else np.nan)})"  # noqa: E731
             W.append(f"| {nm} | {th} | {a['n_s']} | {cnt(a['miss_n'], a['n_s'])} | {cnt(a['miss_d'], a['n_s'])} | {a['n_w']} | {cnt(a['ph_n'], a['n_w'])} | "
-                     f"{cnt(a['ph_d'], a['n_w'])} | {pct(a['larger'])} | {pct(b['larger'])} |")
-    prim = wall_shares(G["signal − 3 min"][0], G["signal − 3 min"][1], P.ix, 3, MISS_FRAC[0])
-    W.append(f"\nRule 5(a) cell (signal − 3 min, θ = 3, f = 0,5): stored walls {prim['n_s']}, warm walls {prim['n_w']}, the four shares "
-             + " · ".join(pct(x) for x in prim["shares"]) + f" (missed P_norm · missed P $ · phantom P_norm · phantom P $), largest {pct(prim['larger'])}. "
+                     f"{cnt(a['ph_d'], a['n_w'])} | {a['nowarm_n']} of {a['n_all_n']} ({a['noframe']}) | {cnt(a['miss_n'] + a['nowarm_n'], a['n_all_n'])} | "
+                     f"{cnt(a['miss_d'] + a['nowarm_d'], a['n_all_d'])} | {pct(a['larger'])} | {pct(b['larger'])} |")
+    prim = wall_shares(G["signal − 3 min"][0], G["signal − 3 min"][1], P.ix, 3, MISS_FRAC[0], G["signal − 3 min"][3])
+    P.rule5a = prim
+    W.append(f"\nRule 5(a) cell (signal − 3 min, θ = 3, f = 0,5): stored walls {prim['n_s']} with both frames, {prim['n_all_n']} in all "
+             f"({prim['nowarm_n']} with no warm value on P_norm, of them {prim['noframe']} with no warm frame at the moment); warm walls {prim['n_w']}; the four shares "
+             + " · ".join(pct(x) for x in prim["shares"]) + " (missed P_norm · missed P $ · phantom P_norm · phantom P $) and the two upper lines "
+             + " · ".join(pct(x) for x in prim["upper"]) + f" (P_norm · P $); **rule 5(a) reads the largest of the six: {pct(prim['larger'])}**. "
              "The replay warms for exactly 90 min and about 40 % of the 2025 windows warmed longer, so these shares are an upper bound for 2025.")
     W.append("\nnormL (the normal at L: the median over the setup's samples of the 5-tick window sum at distance 2 from the best bid) warm ÷ stored per setup "
              "(both finite, stored > 0); it is one number per setup, the same at every moment:\n")
@@ -544,32 +653,28 @@ def q1_single(P, W, Ms_all, T_all, E):
     W.append("\n## G. Q1 at the signal — single features on the 2026 exact engine trades: stored vs warm (same trades, rows with both finite; setup bootstrap, "
              f"{DRAWS} draws)\n")
     W.append(f"Trades {len(out)}: " + ", ".join(f"{k} {v}" for k, v in sorted(collections.Counter(out).items())) +
-             ". Features = the Q1a top 8 (sig moment, by the weaker year, trades of both years, stored) of «stop vs rest» ∪ «small vs win». AUC = P(score of a loss > score of a "
-             "rest trade), raw, not folded.\n")
+             ". AUC = P(score of a loss > score of a rest trade), raw, not folded. **Decision line (amendment 13, Fable U8): the UNSELECTED line — every feature "
+             "with ≥ 10 common rows, ≥ 3 positives and ≥ 3 rest; rule 5(b) at table G reads it only** (format-dependent iff the correlation of the AUCs stored vs warm < "
+             f"{L.f2(RHO_MIN)} or the mean |ΔAUC| ≥ {L.f2(G_DAUC)}; a stop label never confirms agreement). The top-8 table below is DESCRIPTIVE: its features are the Q1a "
+             "top 8 (sig moment, by the weaker year, trades of both years, stored) of «stop vs rest» ∪ «small vs win», picked on STORED values of trades that include "
+             "these 2026 trades, so the stored AUC carries the selection and «warm − stored» is biased below 0; it is not read and decides nothing.\n")
     labs = {"stop vs rest": out == "stop", "loss vs win": out != "win"}
+    P.g_reading = {}
     for lab, y in labs.items():
         W.append(f"\n### {lab} (positives {int(y.sum())} of {len(y)})\n")
-        W.append("| feature | family | in Q1a top | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rule 5(c) | n both |\n|---|---|---|---|---|---|---|---|")
+        ln = all_features_line(y, Xs, Xw)
+        P.g_reading[lab] = (ln, g_reading(ln, lab.startswith("stop")))
+        W.append(f"**Decision line — all {ln['n']} features, unselected:** correlation of AUC stored vs warm {L.f3(ln['corr'])}; mean |ΔAUC| {L.f3(ln['mean_d'])}; "
+                 f"max |ΔAUC| {L.f3(ln['max_d'])}; features with |ΔAUC| ≥ {L.f2(G_DAUC)}: {ln['big']} of {ln['n']}; features with |AUC − 0,5| ≥ 0,10: stored {ln['sep_s']} · "
+                 f"warm {ln['sep_w']} · both (same sign) {ln['both']}. **Rule 5(b) at table G: {P.g_reading[lab][1]}.**\n")
+        W.append("Top 8 of the Q1a lists — descriptive, selected on stored values (not read):\n")
+        W.append("| feature | family | in Q1a top | AUC stored [CI] | AUC warm [CI] | warm − stored [CI] | rule 5(c) (descriptive) | n both |\n|---|---|---|---|---|---|---|---|")
         for c in feats:
             ok = np.isfinite(Xs[:, c]) & np.isfinite(Xw[:, c])
             a_s, a_w, ci_s, ci_w, ci_d = paired_auc(y[ok], Xs[ok, c], Xw[ok, c])
             tag = "/".join(k.split(" ")[0] for k, v in top.items() if c in v)
             W.append(f"| {Fs.names[c]} | {Fs.fam[Fs.names[c]]} | {tag} | {aci(a_s, ci_s)} | {aci(a_w, ci_w)} | {L.f3(a_w - a_s)} [{L.f3(ci_d[0])}; {L.f3(ci_d[1])}] | "
                      f"{agree_5c(a_s, ci_s, a_w, ci_d)} | {int(ok.sum())} |")
-        # all features, no selection
-        A_s, A_w = [], []
-        for c in range(Xs.shape[1]):
-            ok = np.isfinite(Xs[:, c]) & np.isfinite(Xw[:, c])
-            if ok.sum() >= 10 and y[ok].sum() >= 3 and (~y[ok]).sum() >= 3:
-                A_s.append(L.auc(y[ok], Xs[ok, c]))
-                A_w.append(L.auc(y[ok], Xw[ok, c]))
-        A_s, A_w = np.array(A_s), np.array(A_w)
-        if len(A_s) > 2:
-            sep = lambda v: int((np.abs(v - 0.5) >= 0.1).sum())  # noqa: E731
-            both = int(((np.abs(A_s - 0.5) >= 0.1) & (np.abs(A_w - 0.5) >= 0.1) & (np.sign(A_s - 0.5) == np.sign(A_w - 0.5))).sum())
-            W.append(f"\nAll {len(A_s)} features with ≥ 3 positives and ≥ 3 rest on the common rows: correlation of AUC stored vs warm {np.corrcoef(A_s, A_w)[0, 1]:.3f}; "
-                     f"mean |ΔAUC| {np.mean(np.abs(A_w - A_s)):.3f}; max |ΔAUC| {np.max(np.abs(A_w - A_s)):.3f}; features with |AUC − 0,5| ≥ 0,10: stored {sep(A_s)} · "
-                     f"warm {sep(A_w)} · both (same sign) {both}.")
     return Mw
 
 
