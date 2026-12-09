@@ -42,3 +42,13 @@ FIX:
    - an identity mismatch from a raw-csv sum.
 
 After FIX 1–5 + green test the module may land on master. No new review: the executor posts the test output.
+
+## Re-check: amendment 4 PS-1277 (0d721e113) + module on master 7c3ab58bf
+
+**PASS**, with one read-time check. The module FIX 1–5 are present on master; I ran `test_affected.py` and it is green. Amendment 4 items 1–5 close (a) FIX 1–2.
+- K1 base for the whole stake, with the c5n assert on setups.
+- Strata are month × traded / no-fill / held.
+- A short draw or < 400 draws → «нулевая неполная», incl. boost.
+- The null batch's own c5n / k5n1 runs = the Q3 runs.
+
+Read-time check (no rerun needed): the null's eligibility (base entry ≤ signal + delay + 4 ms < base exit) must mirror the fires the engine actually acts on. That matters most for entry timing, where a fire BEFORE the base fill is the interesting case. Per family × test year, report the picked cell's acting count (rows passing the eligibility) vs its affected traded setups (outcome changed), with a one-line note on what the engine does with a fire before the base entry. A gap > 10 % that the engine rule does not explain → the null mirrors the wrong fires → stop the read for that family.
