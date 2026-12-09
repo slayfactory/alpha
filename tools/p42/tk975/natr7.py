@@ -4,8 +4,8 @@
 
 NATR(30) at the entry minute m = simple mean (not Wilder) of the true range of the 30 closed 1-m bars m−30 … m−1,
 TR_k = max(h_k, c_{k−1}) − min(l_k, c_{k−1}), divided by the close of bar m−1, in %. All 31 bars must exist.
-Edges (owner / coordinator 10.12, absolute, fixed before reading): < 0,06 / 0,06–0,09 / 0,09–0,12 / 0,12–0,18 / 0,18–0,27 / 0,27–0,42 /
-> 0,42 %. Hot = move toward the zone over the 15 min before the touch minute ≥ 118,3 bps (critic's `pre15`).
+Edges: env NATR_EDGES (six inner edges, %); default = the first cut of 10.12 (0,06 / 0,09 / 0,12 / 0,18 / 0,27 / 0,42); second cut
+0,10 / 0,20 / 0,30 / 0,45 / 0,65 / 1,00 (owner 10.12). Bucket = np.digitize (left-closed: a value equal to an edge goes up). Hot = move toward the zone over the 15 min before the touch minute ≥ 118,3 bps (critic's `pre15`).
 Share of coin-minutes per bucket: every minute of the year window with a defined NATR, over the pool-map population (2024 all archive
 USDT symbols; 2025 / 2026 c539).
 
@@ -25,9 +25,10 @@ sys.path.insert(0, HERE)
 import pools as PL  # noqa: E402
 import tk975 as T  # noqa: E402
 
-EDGES = (0.06, 0.09, 0.12, 0.18, 0.27, 0.42)
-NAMES = ("мертвец < 0,06 %", "полумертвец 0,06–0,09 %", "среднячок 0,09–0,12 %", "бодряк 0,12–0,18 %", "быстрый 0,18–0,27 %",
-         "турбо 0,27–0,42 %", "скорость света > 0,42 %")
+EDGES = tuple(float(x) for x in os.environ.get("NATR_EDGES", "0.06,0.09,0.12,0.18,0.27,0.42").split(","))
+_W = ("мертвец", "полумертвец", "среднячок", "бодряк", "быстрый", "турбо", "скорость света")
+NAMES = tuple([f"{_W[0]} < {EDGES[0]:.2f} %"] + [f"{_W[i]} {EDGES[i - 1]:.2f}–{EDGES[i]:.2f} %" for i in range(1, 6)]
+              + [f"{_W[6]} ≥ {EDGES[5]:.2f} %"])
 HOT = 118.3
 D = T.D
 YW = {"2024": (dt.date(2024, 1, 1), dt.date(2024, 12, 11)), "2025": (dt.date(2025, 1, 1), dt.date(2025, 12, 12)),
@@ -180,7 +181,7 @@ def cmd_run(pool, c539, out):
             for i, (a_, b_) in zip(by.get(("2024", sym), []), p24):
                 NA["2024"][i], PRE["2024"][i] = a_, b_
     json.dump({"hist": {y: v.tolist() for y, v in H.items()}, "natr": {y: v.tolist() for y, v in NA.items()},
-               "pre15": {y: v.tolist() for y, v in PRE.items()}}, open("natr7.json", "w"))
+               "pre15": {y: v.tolist() for y, v in PRE.items()}}, open(out[:-3] + ".json", "w"))
     YS = ("2024", "2025", "2026")
     B = {}
     for y in YS:
