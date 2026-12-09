@@ -2,6 +2,17 @@
 
 Prereg `kb/task/TK-975.md` @ cfd938925 (Chronicle L-864), code `tools/p42/tk975/` (tests `tools/p42/tests/test_tk975.py`, 7 passed on srv), srv `/data/tk-975/` (`ev/` 257 coin npz, `rep/r.json`, `rep/r-agg.npz`). Not found on this data before; 7 200 cells = trial count. No verdict here — a Fable critic reads first.
 
+## Critic FIX (Fable, 10.12 — `docs/research/reviews/tk975-fable-2026-12-09.md`, branch `bb/tk-975-fable-v1-thr_4fywzdjg86` @ 1180f0eee; applied, supersedes the lines below where they differ)
+
+- **Cells**: «no money» = true − inside the tested box (entry ≤ 50 bps before, take ≤ +5 beyond, τ ≤ 300 s); open outside it (optimum on two grid edges: Z 10, take +5). «Pull real» = true +, smaller. «Pull inside the last Z bps» = false +.
+- **Reach uplift, decile speed match**: 7-day 64,2 vs 51,5 % (+12,7 pp; tercile +16), 24-h 51,2 vs 43,3 % (+7,9; tercile +10), detector 41,5 vs 38,8 % (+2,7); in bps (take +5, τ 60) +2,1 / +1,4 / +0,5. Unmatched random lines lose LESS in gross (−2,4) than real levels (−2,7 … −3,2): «net − placebo» = less bad than a random line in an equally fast market.
+- **Mechanism**: every 10-bps step toward an aged extreme is about equally likely (7-day 30→20 68,5 %, 20→10 68,0 %, 10→0 64,2 % within 60 s; 24-h 52,9 / 53,4 / 51,2; detector 44,4 / 44,3 / 41,5). Level-specific = the run through the level: ≥ 5 bps beyond in 90 – 96 % (7-day) vs 78 – 91 % on speed-matched random lines.
+- **Entry cost**: taker entry pays +9,3 bps mean over the touch print on 7-day touches (median +1,6, p90 +19,9; 24-h +5,9; random +1,9); 14 % of 7-day touches (517 of 3 716) sweep past level + 5 inside 5 ms → no trade.
+- **Maker entry = adverse selection**: fills 89 %, 73 % of fills inside 100 ms; taker trade on filled events −4,6 vs +9,5 on not filled (24-h −4,3 vs +5,7); maker gross −3,8 worse than taker −3,2 — «best line» only through the 2 vs 5 bps fee.
+- **«Small losses» are a fat tail**: the 874 time-stop losses of the best line average −57 bps (median −34, q5 −167, q1 −314, worst −1 966); the worst 1 % of trades (33) = −11 521 of −12 512 bps (92 %). The tail is fast approaches (60-s move median 98 – 201 bps vs 27 – 50), 74 – 86 coins, not a few coins. Slow 40 % (post-hoc): gross −0,4 … −1,0, still below fees.
+- Tighter stop worse (S 20 → none: −5,3 → −3,2), τ flat, both directions lose (7-day long / short −2,2 / −3,9).
+- **Next** = V1 tag on breakout entries, V3 exits near aged extremes, V2 slow early breakout held beyond the level (card «Next»).
+
 ## Answer first
 
 - **Money: no cell is net positive.** All 7 200 cells (3 level definitions × Z 10/20/30/50 × take offset −5…+5 × stop 20/30/50/100/none × τ 30–300 s × entry E5 / E250 / maker × PIT top-50 / ranks 51–100) are negative at VIP 0 in both eras; best of 7 200 = −6,4 bps per trade (X168, maker entry, era A). **Gross is negative everywhere** (−2 … −10 bps before fees), so no fee tier helps: the VIP 9 upper bound (taker 1,7 / maker 0) is still −4 … −5 bps on the cross-era picks; break-even round-trip fee < 0.
