@@ -211,3 +211,44 @@ All the lever trade rows are on disk with the flags per trade (`/data/tk917/out/
 | stop-side ideas were killed on 2026 only (A4, A21) and never met the stop year | one engine batch of ≤ 8 cells on the current base, both periods | one batch instead of re-opening ≈ 40 cards |
 | chance grids of TK-968 (`vxx`, `vx2c`, 180 cells) are read only as nulls | read them as the unconditional rules they are (done here) | 0 engine time for «exit / cancel by time» |
 | power is found after the run («blind», «мало сделок») | a power line in every prereg: stops in the affected set per year, the smallest effect the rule can see | no run for a blind check (H7, H9, H16, 14-stop labels) |
+
+### The lever re-read — done here (unit `tk-fab-lev`, `/data/tk-fab/lev.py`, output `/data/tk-fab/lev.out`)
+
+Rows `/data/tk917/out/rows-{2025,2026}.csv`, bases K5N and K0N without levers, ×1,5 on the flagged trades; null = the same count drawn at random inside each month, 2 000 draws. 2025 here is the full year (the rows predate В-266); «Aug–Dec» = the part that still has data.
+
+| lever | base | 2025: n · stops (expected) · Δ $ · null p50 / p95 · P | 2025 Aug–Dec: Δ $ · P | 2026: n · stops (expected) · Δ $ · null p50 / p95 · P | Δ without the 2 best trades (chance), 2025 · 2026 | cell |
+|---|---|---|---|---|---|---|
+| **stop on the coin ≤ 90 d → ×1,5** | K5N | 38 · 1 (3,7) · +116 · +23 / +103 · 0,025 | +100 · 0,013 | 19 · 0 (1,1) · +68 · +26 / +86 · 0,121 | +52 (+14) · +9 (+26) | кандидат |
+| | K0N | 48 · 2 (4,6) · +121 · +32 / +122 · 0,051 | +88 · 0,036 | 28 · 0 (2,1) · +111 · +15 / +86 · 0,013 | +57 (+30) · +50 (+23) | кандидат |
+| same, 60 d / 120 d (neighbours) | K5N | +117 (P 0,019) / +148 (P 0,011) | +100 / +123 | +27 (P 0,37) / +70 (P 0,14) | — | same sign |
+| | K0N | +121 (P 0,034) / +140 (P 0,048) | +86 / +111 | +47 (P 0,17) / +114 (P 0,011) | — | same sign |
+| 3-day rise → ×1,5 (S1) | K5N | 94 · 7 (9,2) · +104 · +38 / +158 · 0,185 | −35 · 0,85 | 69 · 1 (4,1) · +250 · +117 / +219 · 0,013 | +60 (+35) · +200 (+102) | false+ (2026 only) |
+| | K0N | 109 · 10 (10,5) · +77 · +63 / +200 · 0,44 | −45 · 0,87 | 84 · 3 (6,2) · +238 · +86 / +199 · 0,011 | +33 (+71) · +187 (+73) | false+ (2026 only) |
+| repeat coin → ×1,5 (R30) | K5N | 144 · 19 (14,1) · +87 · +77 / +217 · 0,45 | +85 · 0,23 | 85 · 5 (5,1) · +230 · +130 / +229 · 0,047 | +2 (+55) · +160 (+126) | false+ (2026 only) |
+| OI rising → ×1,5 | K5N | 232 · 26 (22,7) · −102 · +90 / +243 · 0,98 | −83 · 0,95 | 180 · 7 (10,8) · +419 · +277 / +394 · 0,024 | — | false+ (2026 only) |
+| premium P5, the ×1,5 part | K5N | 43 · 6 (4,2) · −23 · +22 / +112 · 0,80 | −35 · 0,87 | 66 · 3 (4,0) · +148 · +100 / +195 · 0,19 | — | false+ |
+
+- **One lever survives: «a stop on the coin in the last 90 days → ×1,5».** Above the random ×1,5 in both years on both bases, the neighbours 60 / 120 d keep the sign, fewer stops than expected in every cell (1 of 38, 0 of 19, 2 of 48, 0 of 28), months Δ ≥ 0: 7 of 9 · 6 of 8 · 8 of 11 · 8 of 10. Weak cell: K5N 2026 has 19 trades and rests on 2 of them (+9 without them, chance +26). By the В-267 letter it is «кандидат» (above p95 in one year, above p50 in the other), not «работает».
+- S1, R30, OI and P5 are positive above chance only in 2026, the year they were found; in Aug–Dec 2025 S1 and P5 are negative.
+- Not checked here: the current base `c5n` with the overheated skip on the post-D9 data, the engine fill of a ×1,5 lot, the bootstrap CI.
+
+### The owner's question: «а мы добавляли лайту историю с оптимизацией пулов?»
+
+**No.** No LightGBM or CatBoost model was ever given a coin-pool rule as a feature (reader pass over the cards and `tools/p42/**`; TK-956 not checked, TK-968 checked by me: 188 book / tape features only).
+
+| model | what it knew about the coin | coin-pool features |
+|---|---|---|
+| CatBoost on the full set (TK-671 / 672, Jul–Nov 2026) | class, age, turnover, volatility, the coin's name, count of the coin's past market breakouts (`tools/p42/archive/tk671_coin.py:8`, `tk671_hist.py:2`) | none of our own trade history |
+| LightGBM meta-label (TK-943 B) | `coin_heat` = events on the coin in the last 24 h (`tools/p42/tk938/combos.py:119`) | none |
+| LightGBM eat / park models (TK-950, 954, 968) | nothing | none |
+
+Never a feature: the coin's past P&L with us, past stops / wins on the coin, days since the last stop, repeat-coin flag, stop-list / pause state, short-list membership, the current size state, volume moved from bad coins to good ones (the transfer itself was never tested as a rule either; only budget-neutral twins in TK-917 and P5). The plain rules were tested (TK-917, 945, 946, 957): one of them is the surviving lever above.
+
+One next step: add 6 causal coin-state columns (days since the last stop on the coin, days since the last small minus, trades and Σ $ on the coin in the last 30 / 90 d, coin age, repeat flag) to the trade-level model of TK-968 Q1c and read the with / without difference by the same paired CI; the rows are on disk, оценка 10 min.
+
+## Handoff (written at the context limit, 09.12 ≈ 18:10 UTC)
+
+- **State:** Part 1 and Part 2 are complete in this file; branch `bb/tk-968-fable-v1-thr_zfck3ed62m`. Part 1 findings were sent to `thr_hygf2255ba`, `thr_54iehchbse` and the coordinator. The Part 2 results (lever re-read, LightGBM answer) were NOT sent to anyone except through the final report.
+- **Open items:** (1) B12 — the book skip filter of TK-938 / 940 recomputed on `full2` (D9) flags, not done; (2) A3 breakeven path table, A4 stop-side engine batch, A20 far-take counts — proposed, not run; (3) TK-956 feature list not checked for coin-pool features; (4) the surviving lever on the current base `c5n` post-D9 with a bootstrap CI; (5) nobody verified this file: a verifier should re-run `/data/tk-fab/{boost,lev,grid,surv,fmt}.py`.
+- **Next step:** coordinator rules on Part 1 FIX 1–2 (boost → no engine amendment; the «кандидат» rule gets the neighbours / family P / − 2 best trades checks) and on the 9 FIX of amendments 14 / 14b before they run.
+- srv: units `tk-fab-*` are finished (`--collect`), files in `/data/tk-fab` (≈ 100 KB); nothing else touched.
