@@ -1009,3 +1009,5 @@ PENDING ADMIN: В-cards for the owner goal and default fee (VIP3); 50 broken chr
 10.12 01:30 — TK-976 funding (160b132e9): hold across stamp ≤ 0; found variant rate ≥ 100 bps, entry T−2 s, resting 100-bps stop inside the drop: +38,5 bps, 84 % win, 13/13 months, 99/mo — only with instant stop fill (250 ms +19,6; worst −13,3); size ≈ 4 k$. Fable critic spawned (Deck).
 
 10.12 01:40 — owner «у нас все задержки 4 мс» (В-162) → TK-976 headline fill = 4 ms + book walk; told exec + Fable.
+
+10.12 01:50 — TK-976 exec cleared + resumed (4-ms fill per Handoff 10.12); Fable thr_rswyfi96xx waits for those numbers.
