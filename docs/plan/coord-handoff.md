@@ -923,3 +923,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:20 — TK-968 3-min path read (critic 2a074bc4e): before the signal nothing (small AUC 0,45–0,50; stop flips by year; «проверка слепа» by rule); after entry stops 0,68 vs price 0,72 → no stage 2. Lead only: P&L after +3 min — wall-at-L features 0,61–0,66 vs price 0,60 both years (needs new dates). Remaining in TK-968: batch B (entry / lot 2). TK-971 exec building the monthly unleveraged % table (owner goal ≥ 5 %).
 
 09.12 ~22:35 — TK-971 merged 6ad6f157a + stopped. Monthly table L-860: unleveraged avg month 2025/2026 K5N +0,39/+1,28 %, K5N+e0,25 +0,71/+1,35, K0N +0,83/+0,97, K0N+e0,25 +1,23/+1,14; 0 of 23 months ≥ 5 %; at lev 5 ×5 (K0N+e0,25 +6,15/+5,70 %). Basis 3 positions × 2 500 $ notional. Owner goal ≥ 5 % unleveraged → base must grow ~×4.
+
+09.12 ~22:45 — TK-968 closing: 3-min path «не работает» L-861; batch B gate no (park 7–18 % vs rule 26,5 %); rem-at-L lead → bank «не ясно», no forward now. Exec merging after critic; then stop thr_hygf2255ba + thr_54iehchbse.
