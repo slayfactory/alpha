@@ -1,26 +1,46 @@
 --- test_window_stats
 PASS window: frames (signal − 3 min, signal], good only — 716 frames, first 240, last 240
-PASS ramp: mean = the mean of the window values (hand), slope = mean(last 60 s) − mean(first 60 s) (hand) — mean 90.1781 slope 120.0000
-PASS ramp: share above the window median = 0,5 (hand: half of the frames are above the median) — 0.5000
-PASS constant: mean 7, slope 0, share above the own median 0
-PASS flag on the last 45 s: mean 0,25 (180 of 716 good frames up to the 4 bad ones: hand), slope = share of the last 60 s − 0, share above the median (0) = the mean — 0.2514 0.7500 0.2514
-PASS NaN in half of the window: mean over the finite frames; the first-60 s part all NaN -> slope NaN
-PASS values outside the window never enter (col 4 = 1 inside, 1e9 outside)
+PASS ramp: mean and slope = mean(last 60 s) − mean(first 60 s) (hand) — mean 90.1781 slope 120.0000
+PASS share is counted against the GIVEN reference: ramp vs its own median = 0,5 (hand)
+PASS constant: mean 7, slope 0, share above the reference 7 = 0
+PASS flag on the last 45 s: mean 180 / 716, slope 0,75, share above the reference 0 = 180 / 716 (hand)
+PASS NaN in half of the window: mean over the finite frames; slope NaN when a part has no finite frame
+PASS values outside the window never enter
+PASS 14a FIX 1: a constant-shifted copy of the ramp: share 0,5 against its own median, 1,0 against the unshifted pooled reference — 0.500 -> 1.000
+PASS 14a FIX 1: against its own window median the shifted copy is back at ≈ 0,5 (the degenerate version the critic removed) — 0.500
 PASS window rule: no frames in the last 60 s -> no path
 PASS window rule: fewer than 100 good frames -> no path
+PASS 14b window (signal, signal + 3 min]: frames, mean, slope, share against the reference (hand) — mean 90.125 slope 120.000 share 0.500
+--- test_pooled_ref
+PASS pooled reference = the per-year median over ALL window frames of all trades with a path (label-free), a missing window ignored — 2025 [-0.03  0.06  0.04] 2026 [5.08 5.07 4.96]
 --- test_fit_and_rule
 PASS warm → warm mask: no score for a trade outside the mask, scores for the others — 342 scored
-PASS planted column: AUC CI excludes 0,5 from above in both years -> passes — 0,983 [0,961; 0,999] · 171 (39) / 0,945 [0,890; 0,986] · 171 (44)
-PASS the mask restricts the read (n = trades inside the mask of the year)
+PASS planted column: AUC CI above 0,5 in both years -> passes — 0,983 [0,961; 0,999] · 171 (39) / 0,945 [0,890; 0,986] · 171 (44)
+PASS the mask restricts the read
 PASS shuffled labels: not a pass — 0,561 [0,469; 0,654] · 171 (49) / 0,510 [0,402; 0,615] · 171 (35)
 PASS a CI wholly BELOW 0,5 (a reversed model) is never a pass
+PASS beats: the paired CI lower bound above 0 in both years
+--- test_decide
+PASS 14b: stop with < 15 positives reads «проверка слепа» (never a pass, never «не отделяет»); loss passes and beats both comparisons — - стопы: проверка слепа (positives per test year 2025 / 2026: all windows 10 / 8 · warm → warm 10 / 8; < 15): neit
+PASS 14b: passes but the paired CI does not stay above 0 -> «passes, no better than the values at + 3 min» and «… the price at + 3 min»
+PASS 14b: beats the values but not the price -> only the price line fails
+PASS no pass, the stop label blind -> verdict none, only «минусы» could see (the line names minuses, not stops)
+PASS no pass, nothing blind -> both labels named
+PASS passes on all windows only -> «не ясно: данные», no clear cell
+PASS both labels blind -> nothing seen
+PASS 14 positives in ONE test year is blind (< 15), 15 is not
 --- test_mode
 q1 path done
 PASS planted: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
-PASS planted: trials line, both formats, three representations printed
-PASS planted: the rule reads «The path separates» for the loss label of both sets (a planted small-minus column; the stop label has 10 positives < the PS-1267 min leaf of 15, no split is possible: the same floor as Q1c) —  (written before the run, amendment 14)  - set N · stop: all windows no · warm → warm no - set N · loss: all windows CI excludes 0,5 in both years · warm → warm CI ex
+PASS planted: both sections, the pooled-share table, the trials lines, both formats, the comparison rows
+PASS planted: 14b survivors table: closed before + 3 min listed by class and year (3 small minuses per year closed, stops / wins open)
+PASS planted: stop label with 10 positives is «проверка слепа» in both sections
+PASS planted before: the loss label separates and the rule says «проходит, но не лучше признаков у сигнала» (the planted column is also in the Q1c features) —  (written before the run, amendments 14 / 14a)  - стопы: проверка слепа (positives pe
+PASS planted after: the loss label separates, no better than the values and the price at + 3 min, no stage 2 —  (written before the run, amendment 14b)  - стопы: проверка слепа (positives per test year 2025 / 2026: all windows 10 / 10 · warm → warm 10 / 10; < 15): neither a pa
 q1 path done
 PASS shuffled: the mode writes q1-path.md and no pickle / sidecar — ['q1-path.md']
-PASS shuffled: trials line, both formats, three representations printed
-PASS shuffled: the rule reads «путь за 3 минуты не отделяет стопы / минусы» with the best numbers —  → warm no - set A · loss: all windows no · warm → warm no  **путь за 3 минуты не отделяет стопы / минусы** — no (set, label) has the AUC CI above 0,5 in both years. Best by the weaker lower bound: N · stop (all windows):
+PASS shuffled: both sections, the pooled-share table, the trials lines, both formats, the comparison rows
+PASS shuffled: 14b survivors table: closed before + 3 min listed by class and year (3 small minuses per year closed, stops / wins open)
+PASS shuffled: stop label with 10 positives is «проверка слепа» in both sections
+PASS shuffled: «путь за 3 минуты не отделяет минусы» before and «… после входа не отделяет минусы» after, the stop label named blind, never «не отделяет стопы» — s nor a negative reading - set N · loss: all windows no ·
 ALL PASS
