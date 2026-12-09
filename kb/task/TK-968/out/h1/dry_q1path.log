@@ -1,0 +1,8 @@
+10 trades on the small dir (9 with a path), load 0.3 s; path features 36.1 ms per trade, moments 1.5 ms per trade; frames per window median 720
+set N path: 165 features, both directions 2.5 s
+set N q1c: 110 features, both directions 0.2 s
+set N vmm: 165 features, both directions 0.4 s
+set A path: 564 features, both directions 1.1 s
+set A q1c: 376 features, both directions 0.7 s
+set A vmm: 564 features, both directions 1.5 s
+full2 shape: path features 20 s, moments 1 s, fits 25 s (48 directional fits), bootstrap CIs 14 s (48 × 0.30 s), paired CIs 16 s; + the Frames load of full2 (≈ 15–20 s, 2.6 GB). TOTAL ≈ 98 s ≈ 1.6 min on one core
