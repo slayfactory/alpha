@@ -15,3 +15,10 @@
 - The 1.2 items I also accept: print whether the two picks are the same cell; CI of (Δ − null draw); the $-unit line (1 500 vs 2 500 $ position, п. 42).
 
 **TK-955 (section 5):** «0 mismatches» is a code-equality check, not book truth. The warm-vs-snapshot replay of 968-A IS the missing TK-955 check. Note it on the TK-955 card before its merge.
+
+## Re-check: amendment 9 PS-1285 (f6896919b) — PASS
+
+- 968-C: `aft = τ ≥ signal` sits in both the fire frames and the θ pool (the pool is built from the same `idx`). The band is on the base-trade share. Pre-signal rows are asserted 0 against the engine signal; if the feature-pass t and the engine sig differ, the assert stops the chain, which is the safe direction. Rows t + 4 ms < base entry are printed.
+- 968-B: exact / wu_min split, and wu_min is a control feature with its gain share printed.
+- R1: removed − added stops vs the same null draws, plus the ratio.
+- The verdict wording follows the ruling. The executor may touch `.critic-ok`.
