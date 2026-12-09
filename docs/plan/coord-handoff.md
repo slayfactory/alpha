@@ -884,3 +884,5 @@ RULES / DECISIONS TODAY: В-267 (actions vs base on affected setups; Δ > 0 AND 
 SRV: keep CPU ≤ 93 % and RAM headroom for p42-fwdbot (RAM hit 58/62 once → I stopped ext2). Caps: tk968-chain / d9 450 % weight 300; tk956 pipe 450 %, fitm 24G. Watchers: coord-ext2-resume.
 
 NEXT (in order): relay P-2 replay verdict → TK-968 chain read (eat entry / lot 2 causal, P-3) → TK-956 step-1 read → step 2; merge TK-968 / TK-956 branches after PASS (CI check after merge, stop threads); deferred: collector 2 h 19 min gap refill from CHFT, rule cleanup.
+
+09.12 13:38 UTC — owner «коллектор стопаем если не на стопе. бота тоже можно остановить»: stopped collect-binance.service, p42-fwdbot.service, tk856-base.timer (bot base page refresh). Restart = `systemctl start` the same units (collector unit is transient: alpha-restore.service re-creates it). Speed fix sent to TK-968 exec: lib968 LightGBM num_threads 6 → 1 on trade-level fits (6× faster, identical predictions on synthetic); TK-956: bin once + subset for step 2.
