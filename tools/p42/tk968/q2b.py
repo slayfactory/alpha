@@ -203,6 +203,22 @@ def main(d, outd):
             N = len(ff_sr)
             W.append(f"| {st} | {yy} | {L.f3(L.auc(yv[m], p[m]))} | {prec_cell(at_count(p, m, gv, tv, N), teat)} | {prec_cell(ff_sr, teat)} | "
                      f"{prec_cell(at_count(-zl, m, gv, tv, N), teat)} |")
+    # amendment 5 item 5 (Fable D8): precision at FIXED counts 30 / 60 / 100 setups per test year — park (main sets), SR score (the cell picked
+    # on the training year, its own score), RW; descriptive (the count thresholds are set on the test year, not causal)
+    for part in ("W", "W+"):
+        pm = wv if part == "W" else ~wv
+        W.append(f"\n## Amendment 5 item 5 — {part}: precision at fixed counts 30 / 60 / 100 (test year; descriptive)\n")
+        W.append("| score | year | @ 30 | @ 60 | @ 100 |\n|---|---|---|---|---|")
+        for yy in ("2025", "2026"):
+            tr_y = "2026" if yy == "2025" else "2025"
+            m = pm & (fyv == yy)
+            cand = [(f"park {st}", scores[(st, "pos")].astype(float)) for st in MAIN_SETS]
+            if pick[tr_y]:
+                k_ = pick[tr_y][0][0]
+                cand.append((f"SR score k {k_}", np.where(sr_score[k_] > 0, sr_score[k_], np.nan)))
+            cand.append(("RW −(wall ÷ P)", -zl))
+            for nm, sc_ in cand:
+                W.append(f"| {nm} | {yy} | " + " | ".join(prec_cell(at_count(sc_, m, gv, tv, n), teat) for n in (30, 60, 100)) + " |")
     open(f"{outd}/q2b.md", "w").write("\n".join(W) + "\n")
     print("q2b done", flush=True)
 

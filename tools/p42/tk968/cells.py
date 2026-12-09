@@ -179,7 +179,7 @@ def main(d, qd, outd):
     for c, v in sorted(names.items()):
         for key in acts[v["fam"]]:
             base = K1 if key == "xe" else C5N
-            extra = " x2m=1" if key == "x2" else ""
+            extra = " x2m=2" if key == "x2" else ""  # amendment 5 item 3: causal mode (x2m=1 is look-ahead, params.rs:404)
             nm = f"v{key}{c}"
             var.append(f"{nm} {base} {key}={c}{extra}")
             vmap[nm] = dict(cell=c, key=key, fam=v["fam"], name=v["name"])
@@ -190,7 +190,8 @@ def main(d, qd, outd):
     open(f"{outd}/cells.txt", "w").write("\n".join(var) + "\n")
     cnt = collections.Counter(r[0] for r in rows)
     json.dump(dict(cells={str(k): v for k, v in sorted(names.items())}, variants=vmap, grid_ms=GRID, rows=dict(cnt), nostall=dict(nostall),
-                   missing_base=[(sym[j], sig[j]) for j in miss], trades=len(T), tinfo=tinfo), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
+                   missing_base=[(sym[j], sig[j]) for j in miss], trades=len(T), tinfo=tinfo,
+                   q1p=f"{qd}/q1-fires.pkl"), open(f"{outd}/cells.json", "w"), indent=1, ensure_ascii=False)
     print(f"trades {len(T)} (no base trade {len(miss)}) · rows {len(rows)} · row cells {len(cnt)} · variants {len(var)}")
     for c in sorted(cnt):
         if c < 100:

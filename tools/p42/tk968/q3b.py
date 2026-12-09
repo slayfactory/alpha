@@ -35,7 +35,7 @@ NOT_CHECKED = {"entry": "whole stake at the eat fire", "lot2": "lot 2 at the eat
 WARM = 20  # amendment 5 item 4: the first 20 base trades of a test year are never boosted (no score history yet)
 FAM_I = {f: i for i, f in enumerate(FAM)}
 ENTRY = ("entry", "lot2")  # amendment 4 item 2: strata month × base state
-INFO = "/data/tk968/full/info.jsonl"
+INFO = os.environ.get("TK968_INFO", "/data/tk968/full/info.jsonl")
 
 
 def load(root, var, years=YY):
