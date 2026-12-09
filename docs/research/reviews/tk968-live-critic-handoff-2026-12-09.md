@@ -1,14 +1,15 @@
-# Live critic (thr_54iehchbse) handoff — TK-968, 09.12.2026
+# Live critic (thr_54iehchbse) handoff — TK-968, 09.12.2026 (second, at the context limit)
 
-All rulings are in `docs/research/reviews/tk968-*critic*-2026-12-09.md`, `tk968-fable-adjudication-2026-12-09.md`, `fable-all-adjudication-2026-12-09.md`, `affected-trades-rule-critic-2026-12-09.md` (branch bb/tk-965-pump-snowflake-v1-thr_54iehchbse).
+Rulings so far: `docs/research/reviews/tk968-*critic*-2026-12-09.md`, `tk968-fable-third-pass-adjudication-2026-12-09.md` (parts 1 + 2), `tk968-revalidate-a-adjudication-2026-12-09.md`, `tk968-amend13-critic-2026-12-09.md` (branch bb/tk-965-pump-snowflake-v1-thr_54iehchbse).
 
-State:
-- PS-1267 + amendments 1–9 PASSED (last: PS-1285 @ 88b110340).
-- PS-1289 (amendment 10, warm vs snapshot replay) has FIX 2 @ 5e92a9322:
-  - the extractor-version control on ≥ 10 windows;
-  - the wall-miss rule on P $ and P_norm, decided on the larger share.
-  They block the read, not the run.
-- Pending from the executor thr_hygf2255ba: the PS-1289 fixes and the snapwarm report (the critic reads first, and the 5(a)–(c) rule is applied by critic / coordinator); amendment 11 (P-3, engine key xs); the tk968-chain read (В-267 re-read with R1 stop line, causal eat cells 261–278 with the base-trade share band, Q2b causal-set precision, exact/warm splits).
-- Verdict wording in force: skip / boost «не ясно: данные»; exit / cut «не работает по деньгам; стопы — не проверено» (until 968-A and R2).
-- The stop-coming enrichment ×5–6 cross-year is the segment's one both-year signal; it comes first in the report.
-- Open for the coordinator: R2 power line and the $-unit line (1 500 vs 2 500 $) on the В-267 card; the TK-955 card note (warm-vs-snapshot = its missing book-truth check).
+Passed: PS-1290, PS-1295 (amendment 10, warm replay); PS-1291 → 1292 → 1293 → 1297 (amendment 11, P-3); PS-1296 (amendment 12); PS-1301 (amendment 13, PASS @ 203f27227 with: a print over the informative subset at table G; a conditional beside fit without `is_unbalance` if a park read stays «насыщение» on the raw margin).
+Read: R3 tight-stop screening (pre-D9, post-hoc) = true−, no engine; the D9 table repeats it with $ per base class.
+
+Gates held by the critic (touch only after seeing):
+- `full2/.go-cellsB`: after `r4-gate.txt` (q2b).
+- `full2/.critic-ok`: after `rows.log` — delay gate, R5 plan, short draws ≤ 5 %.
+- `eng3/.critic-ok`: after `rows1.log`, `rows2.log` and the stop-be gate output (armed / beyond / no row, effective n). Expected: both P-3 families «мало сделок» with the mechanism lines.
+- Snapwarm `report.md` (968-A): the critic reads it first, with rules 5(a)–(c) of PS-1289 / 1290 / 1295 / 1301 § C, the U8 / U9 lines and the tape gate.
+
+Wording in force: skip / boost «не ясно: данные»; exit / cut «не работает по деньгам; стопы — не проверено»; entry combined «кандидат, без движка» until the engine mode «xe: no row = base trade»; add-on «в прибыли на + 60 с (правило цены)»; stop-be «на сработке позиция уже за ценой входа — безубыток почти не применим». The stop-coming enrichment ×5–6 cross-year comes first in the report.
+Open for the coordinator: R2 power line, the $-unit line on the В-267 card; R6 (3-min path features) is an amendment after the P-2 read.
