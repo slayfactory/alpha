@@ -969,3 +969,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 23:45 — TK-956 critic Review 23 (e151cad7b): step 1 PASS (ИП, model ranks eat-in-2 s both years 15/15 months, +0,05…0,08 AUC over best single feature, beats tk950 15/15; no money). Step 2 gap: only 289 of 1 095 candidates scored (72 % first frame after entry) → amendment 15 (score every candidate on a frame forced at the signal) before reading; current batch = subset look only.
 
 09.12 23:55 — TK-975 approach leg: pull real (64–65 % vs 47–49 %) but all 7 200 cells lose (R:R 0,15–0,2, gross < 0). Fable critic spawned (PC) with DEVELOP mandate (exit structure, pull as filter).
+
+10.12 00:05 — TK-956 step 1 closed «работает» L-865 (no money); step 2a batch done (side, unread); 2b main look running tk956-s2bb (PS-1312). Exec cleared + resumed from Handoff 11.
