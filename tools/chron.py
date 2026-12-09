@@ -348,7 +348,7 @@ CREATE VIRTUAL TABLE fts_tr USING fts5(node UNINDEXED, title, body, tokenize='tr
 # (Г-NN, G16-…, g017:H-…, plan1205:H…, lever:…, Fable:A1 …). A row is live (status, next step, Fable re-validation change), every change of a field
 # is a hyp_log row (only appended); a row is never deleted — dropped / superseded instead.
 HYP_STATUSES = ("new", "postponed", "in work", "работает", "кандидат", "не ясно", "не работает", "dropped", "superseded")
-HYP_STATUS_EN = {"works": "работает", "candidate": "кандидат", "unclear": "не ясно", "does not work": "не работает", "in-work": "in work"}
+HYP_STATUS_EN = {"works": "работает", "candidate": "кандидат", "unclear": "не ясно", "does not work": "не работает", "in-work": "in work", "в работе": "in work"}
 HYP_FIELDS = ("title", "class", "era", "source", "src_date", "found_by", "status", "verdict", "next_step", "notes", "fable_reval")
 MIGRATE[14] = """
 CREATE TABLE hyp(

@@ -68,6 +68,8 @@ class TestHyp(Base):
         self.assertEqual(self.st.hyp_resolve("P-12"), "H-001")
         self.assertEqual(self.st.hyp_resolve("Fable:A1"), "H-002")
         self.assertEqual(self.st.hyp_get("lever:S1")["status"], "кандидат")   # English synonym → the stored Russian status
+        self.st.hyp_set("lever:S1", {"status": "в работе"})
+        self.assertEqual(self.st.hyp_get("H-003")["status"], "in work")
         self.assertEqual(self.st.check_db(), [])
 
     def test_bad_input_writes_nothing(self):
