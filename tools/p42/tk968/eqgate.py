@@ -35,7 +35,7 @@ def main(d):
         t0 = time.time()
         for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
             tr, te = have & (yr == tr_y), have & (yr == te_y)
-            b, thq[te_y] = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
+            b, thq[te_y], _ = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
             p[te] = b.predict(Xs[te])
         P[th] = (p, thq, time.time() - t0)
         print(f"threads {th}: {P[th][2]:.1f} s for 2 cross-year fits (inner + full each), rows {int(have.sum())}", flush=True)
