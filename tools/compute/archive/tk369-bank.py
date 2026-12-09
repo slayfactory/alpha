@@ -2,7 +2,7 @@
 """TK-369 / G-016: генератор банка гипотез DEX<->CEX (протокол docs/research/P-25-g016-dex-cex-bank.md).
 Строка банка = событие x условие x направление; горизонты, страты и контроль — общие (в протоколе).
 Пороги — квантили распределения самого пула/монеты по неделе 15-21.10 нарастающим итогом (causal), числа не подбираются.
-    python tools/compute/tk369-bank.py [--out docs/research/g016-hypothesis-bank-2026-10-23.csv]
+    python tools/compute/tk369-bank.py [--out docs/archive/research/g016-hypothesis-bank-2026-10-23.csv]
 """
 import argparse, csv, itertools
 
@@ -77,7 +77,7 @@ def rows():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="docs/research/g016-hypothesis-bank-2026-10-23.csv")
+    ap.add_argument("--out", default="docs/archive/research/g016-hypothesis-bank-2026-10-23.csv")
     a = ap.parse_args()
     r = rows()
     with open(a.out, "w", newline="", encoding="utf-8") as f:
