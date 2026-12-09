@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """TK-968 Q3 re-read by В-267 (amendment 3, PS-1275; amendment 4 — critic В-267 (a): whole stake vs the K1 run, entry strata month × base state,
 short / incomplete null → «нулевая неполная») with tools/p42/affected.py.
+Amendment 12 (PS-1296, Fable third pass T1 / T7): the eat entry (`xe` on K1, the whole stake) is read on the COMBINED line — the cell's trade on the fired
+setups + the K1 base trade on the rest (`entry_line`; the null draws the same way), the whole-line read beside it («фильтр + вход»); the causal cells'
+base-trade share is printed beside share_all.
 
   python3 q3b.py rows <eng root> <out root>     picks (largest affected Δ on year A per family) + the null rows: <out root>/n25/x, <out root>/n26/x
                                                 (then TK968_ROOT=<out root>/n25 TK968_SET=25 bash run.sh; same for n26 / 26)
@@ -149,6 +152,78 @@ def acting(fam, base, rowmap, y, nt=None):
     return out
 
 
+def entry_line(fb, x, fired, y):
+    """amendment 12 T1: the COMBINED line of the eat entry (`xe` on K1 = the whole stake at the fire; the engine gives «no row — no trade»): on the fired
+    setups the cell's trade (none if the engine gave none), on every other setup the K1 base trade. `fired` = the acting rows of year y (`acting`:
+    eligible rows on base trades + rows on non-traded setups); rows the anchor rule refuses are not fired (the base trade stands, as in the null).
+    Post-hoc from the engine outputs `fb` (K1) and `x` (the cell run); no slot interactions. `.raw[y]` = K1 raw − Σ base $ of the fired base trades
+    (year y) + the cell run's raw, so `A.check_identity` compares the dict line with the csv rows."""
+    comb = A.Trades()
+    for k, r in fb.items():
+        if k not in fired:
+            comb[k] = r
+    for k, r in x.items():
+        if k in fired:
+            comb[k] = r
+    comb.raw[y] = fb.raw.get(y, 0.0) - sum(fb[k]["pnl"] for k in fired if k in fb and fb[k]["y"] == y) + x.raw.get(y, 0.0)
+    return comb
+
+
+def slot_shared(fb, keys):
+    """amendment 12 T1 knock-on print: how many of `keys` (setups with a base trade) have a base window [entry, exit) that overlaps the window of another
+    base trade (the combined line ignores slot interactions). Sweep over the entry order: an earlier trade still open at this entry, or the next entry
+    before this exit."""
+    ws = sorted((r["ent"], r["ext"], k) for k, r in fb.items())
+    over, m = set(), None
+    for i, (e, x_, k) in enumerate(ws):
+        if m is not None and m > e:
+            over.add(k)
+        if i + 1 < len(ws) and ws[i + 1][0] < x_:
+            over.add(k)
+        m = x_ if m is None else max(m, x_)
+    return sum(1 for k in keys if k in over)
+
+
+def null_rows(nr, lo, hi):
+    """{cell: {(sym, sig): t}} of the null batch's xe.csv for the cells lo…hi (the combined null needs the fired setups of every draw)."""
+    out = collections.defaultdict(dict)
+    for r in csv.DictReader(open(f"{nr}/x/xe.csv")):
+        c = int(r["cell"])
+        if lo <= c <= hi:
+            out[c][(r["sym"], int(r["sig_ms"]))] = int(r["t_ms"])
+    return out
+
+
+def share_flag(v):
+    """amendment 12 T7 (print only): the base-trade share of a causal cell against the share of all setups with frames; stated beside the cell if > 1,5 ×."""
+    return " · share > 1,5 × share_all" if v["share"] > 1.5 * v["share_all"] else ""
+
+
+def engine_wording(raw):
+    """amendment 12 T1(h): the combined line is post-hoc (no engine mode «`xe`: no row = base trade» yet) — a «работает» needs that mode before any report;
+    a «кандидат» is a candidate without the engine; every other word stands."""
+    if raw == "работает":
+        return "работает → needs engine mode before report (кандидат, без движка)"
+    if raw == "кандидат":
+        return "кандидат, без движка"
+    return raw
+
+
+def entry_notes(fb, x, comb, rm, fired, y):
+    """amendment 12 T1(d)(e), test year y: the family split (fired = cell − base on the combined line; unfired = the whole-line Δ of the setups without
+    an acting row = − base) and the knock-on counts: fired base trades, fired rows on non-traded setups, eligible rows without an engine trade, rows the
+    anchor rule refuses (n · Σ base $), fired setups whose base window overlaps another K1 trade. `identity` = whole-line Δ − combined Δ − unfired Δ (0)."""
+    aff_c = A.affected(fb, comb, y)
+    aff_w = A.affected(fb, x, y)
+    unfired = [k for k in aff_w if k not in fired]
+    base_fired = [k for k in fired if k in fb and fb[k]["y"] == y]
+    refused = [k for k in rm if k in fb and fb[k]["y"] == y and k not in fired]
+    fs, us = A.split(fb, comb, aff_c), A.split(fb, x, unfired)
+    return dict(fired=fs, unfired=us, n_fired_base=len(base_fired), n_fired_new=sum(1 for k in fired if k not in fb),
+                no_trade=sum(1 for k in fired if k not in x), refused=(len(refused), sum(fb[k]["pnl"] for k in refused)),
+                slot=slot_shared(fb, base_fired), identity=A.delta(fb, x, aff_w) - fs["delta"] - us["delta"])
+
+
 def stratum(f, k, base, nt):
     """the null stratum of setup k: month, or (month, base state) for the entry families (amendment 4)."""
     if f not in ENTRY:
@@ -167,10 +242,11 @@ def picks(eng):
         fam_model["boost"].append(v)
     P = {}
     G = {}
+    nt = nontraded(base)  # amendment 12 T1: the entry family's fired setups include rows on non-traded setups
     for f in FAM:
         for ya, yb in (("2025", "2026"), ("2026", "2025")):
             fb = fam_base(f, base, k1)
-            sc = {v: excess(f, v, fb, D[v], rows, V, ya, cj, eng, G) for v in fam_model[f]}
+            sc = {v: excess(f, v, fb, D[v], rows, V, ya, cj, eng, G, nt) for v in fam_model[f]}
             top = max(fam_model[f], key=lambda v: sc[v]["adj"])
             P[(f, ya)] = dict(top=top, test=yb, score=sc[top], raw_top=max(fam_model[f], key=lambda v: sc[v]["raw"]), n_cells=len(sc))
     return cj, V, rows, feat, fam_model, fam_sr, base, k1, D, P
@@ -190,10 +266,13 @@ def grid_unit(key, base, y, cj, eng, G):
     return G[(key, y)]
 
 
-def excess(f, v, fb, act, rows, V, ya, cj, eng, G):
+def excess(f, v, fb, act, rows, V, ya, cj, eng, G, nt=None):
     """amendment 6 (Fable D11, critic option 1): the pick score on year A = affected Δ − the same-count chance expectation:
-    skip −count × mean base trade $; boost +0,5 × count × mean base trade $; exit / cut Σ over the acting rows of the grid per-trade Δ at the
-    nearest grid delay (= the mean Δ of a random eligible trade at the row's delay)."""
+    skip −count × mean base trade $; boost +0,5 × count × mean base trade $; exit / cut / entry / lot 2 Σ over the acting rows of the grid per-trade Δ
+    at the nearest grid delay (= the mean Δ of a random eligible trade at the row's delay). Amendment 12 T1: the entry family's affected Δ is the
+    COMBINED line (fired setups only; `entry_line`), so the Δ and the chance cover the same fired rows (exposure)."""
+    if f == "entry":
+        act = entry_line(fb, act, set(acting(f, fb, rows[V[v]["cell"]], ya, nt)), ya)
     raw = A.delta(fb, act, A.affected(fb, act, ya))
     mean = float(np.mean([r["pnl"] for r in fb.values() if r["y"] == ya]))
     if f == "boost":
@@ -338,6 +417,7 @@ def read(eng, outr):
     global EXACT
     EXACT = exact_of()
     pk = json.load(open(f"{outr}/picks.json"))
+    nt = nontraded(base)
     rng = np.random.default_rng(9683)
     span = {y: (A.ms(SPAN[y][0]), A.ms(SPAN[y][1])) for y in YY}
     R, ident = {}, []
@@ -370,12 +450,28 @@ def read(eng, outr):
             for nm, ref in (("c5n", base), ("k5n1", k1)):
                 assert dict(load(nr, nm, (yb,))) == {k: r for k, r in ref.items() if r["y"] == yb}, f"null batch {nm} differs"
             nd, nds = [], []
+            ndc, ndsc = [], []  # amendment 12 T1(b): the same draws on the combined line (entry family)
+            nrows = null_rows(nr, m["cells"][0], m["cells"][1]) if f == "entry" else {}
             for c in range(m["cells"][0], m["cells"][1] + 1):
                 x = load(nr, f"n{c}", (yb,))
                 ks_ = A.affected(fb, x, yb)
                 nd.append(A.delta(fb, x, ks_))
                 nds.append(net_stops(A.split(fb, x, ks_)))
-        rr = A.year_read(fb, D[top], yb, *span[yb], nd, rng, short=short_draws)
+                if f == "entry":
+                    xc = entry_line(fb, x, set(acting(f, fb, nrows.get(c, {}), yb, nt)), yb)
+                    ksc = A.affected(fb, xc, yb)
+                    ndc.append(A.delta(fb, xc, ksc))
+                    ndsc.append(net_stops(A.split(fb, xc, ksc)))
+        act_top, whole = D[top], None
+        if f == "entry":  # amendment 12 T1: the verdict line is the combined line; the whole-line read («фильтр + вход») stays beside it
+            rm = rows[V[top]["cell"]]
+            fired = set(acting(f, fb, rm, yb, nt))
+            act_top = entry_line(fb, D[top], fired, yb)
+            whole = A.year_read(fb, D[top], yb, *span[yb], nd, rng, short=short_draws)
+            nd, nds = ndc, ndsc
+        rr = A.year_read(fb, act_top, yb, *span[yb], nd, rng, short=short_draws)
+        if whole is not None:
+            rr["whole"], rr["ent"] = whole, entry_notes(fb, D[top], act_top, rm, fired, yb)
         if f != "boost":
             rm = rows[V[top]["cell"]]
             rr["gap"] = count_gap(f, fb, D[top], rm, acting(f, fb, rm, yb), yb, lots(eng, "c5n", (yb,)) if f == "cut" else {},
@@ -389,10 +485,19 @@ def read(eng, outr):
         rr["r1"] = dict(net=ns, p50=float(np.percentile(nds, 50)) if nds else float("nan"), p95=float(np.percentile(nds, 95)) if nds else float("nan"),
                         ratio=(ns / max(nb_st, 1)) / (ntr / nb_tr) if ntr and nb_tr else float("nan"), base_stops=nb_st)
         # Fable 968-B: affected Δ split by the window format
-        rr["xw"] = A.by_group(fb, D[top], A.affected(fb, D[top], yb), lambda k, b_, a_: "exact" if EXACT.get(k) else "warm")
-        a, fl = A.check_identity(fb, D[top], yb)
-        ident.append((top, yb, a, fl))
-        rr["side_sr"] = {v: A.delta(fb, load(eng, v), A.affected(fb, load(eng, v), yb)) for v in fam_sr.get(f, [])} if f != "boost" else {}
+        rr["xw"] = A.by_group(fb, act_top, A.affected(fb, act_top, yb), lambda k, b_, a_: "exact" if EXACT.get(k) else "warm")
+        a, fl = A.check_identity(fb, act_top, yb)
+        ident.append((top + (" combined" if f == "entry" else ""), yb, a, fl))
+        if f == "entry":
+            a, fl = A.check_identity(fb, D[top], yb)
+            ident.append((top + " whole line", yb, a, fl))
+
+        def side(v_, f=f, fb=fb, yb=yb):
+            x_ = load(eng, v_)
+            if f == "entry":  # the simple-rule cells on the same combined line
+                x_ = entry_line(fb, x_, set(acting(f, fb, rows[V[v_]["cell"]], yb, nt)), yb)
+            return A.delta(fb, x_, A.affected(fb, x_, yb))
+        rr["side_sr"] = {v_: side(v_) for v_ in fam_sr.get(f, [])} if f != "boost" else {}
         if f == "entry":
             rr["side_k1"] = A.split(base, k1, A.affected(base, k1, yb))  # amendment 4 item 1: K1 vs c5n, one side line
         R[(f, yb)] = dict(top=top, rank=ya, read=rr)
@@ -409,10 +514,11 @@ def read(eng, outr):
                      f"wins {f0(s_['by_cls']['win'])} (affected {s_['n']})\n")
     if NOT_CHECKED:
         W.append("Not in this read — «не проверено»: " + "; ".join(NOT_CHECKED.values()) + ".\n")
-    W.append("Causal eat cells (amendment 7 + Fable 968-C; cell|year: rate r · base trades fired / base trades = share (band [r / 2, 2 r]) · setups "
-             "fired / setups · rows t < signal · rows t + 4 ms < base entry · read · θ p10 / p50 / p90): " + " · ".join(
-        f"{k} r {v['r']} % · {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · {v['fires']} / {v['setups']} · "
-        f"pre-signal {v['pre_signal']} · before entry {v['before_entry']} · {'read' if v['read'] else 'NOT read'} · "
+    W.append("Causal eat cells (amendment 7 + Fable 968-C + amendment 12 T7; cell|year: rate r · base trades fired / base trades = share (band [r / 2, 2 r]) · "
+             "setups fired / setups = share_all (trades have frames up to the exit, non-trades up to signal + 3 min; share > 1,5 × share_all is stated) · "
+             "rows t < signal · rows t + 4 ms < base entry · read · θ p10 / p50 / p90): " + " · ".join(
+        f"{k} r {v['r']} % · {v['base_fired']} / {v['base_trades']} = {100 * v['share']:.1f} % · {v['fires']} / {v['setups']} = {100 * v['share_all']:.1f} %"
+        f"{share_flag(v)} · pre-signal {v['pre_signal']} · before entry {v['before_entry']} · {'read' if v['read'] else 'NOT read'} · "
         f"{', '.join(f'{x:.3f}' for x in v['theta_p10_p50_p90'])}" for k, v in cj.get("causal", {}).items()) + "\n")
     W.append("## Acting rows vs affected setups (critic check 09.12; unexplained > 10 % of acting → the family's read stops)\n")
     W.append("| family · test year | acting rows on base trades | affected base trades | both | new setups (no base trade) | explained by the engine rules | "
@@ -426,10 +532,19 @@ def read(eng, outr):
     W.append("## Verdicts\n")
     W.append("Wording (critic on Fable fable-all, 09.12): until the warm-vs-snapshot replay (968-A) every «at the signal» verdict (skip, boost) reads "
              "«не ясно: данные»; until the power line (R2) every «не работает» of skip / exit / cut reads «не работает по деньгам; стопы — не проверено». "
-             "Raw В-267 verdict in brackets.\n")
+             "Raw В-267 verdict in brackets. Eat entry (amendment 12 T1): the verdict line is the COMBINED line (post-hoc: the cell's trade on the fired "
+             "setups + the K1 base trade on the rest; no engine mode «xe: no row = base trade» yet) — a «работает» reads «работает → needs engine mode before "
+             "report», a «кандидат» reads «кандидат, без движка»; the whole-line read follows labelled «фильтр + вход». Lot 2 is the whole-line read as before.\n")
     W.append("| family | verdict | pick → test | affected n | affected Δ $ [CI 95 %] · Δ > 0 | null p50 / p95 | stops removed / added n · $ | small removed / added n · $ | "
              "wins removed / added n · $ | months Δ ≥ 0 (of ≥ 3-setup months) | − best month / − best coin | guards перехай · stops row |\n|" + "---|" * 12)
     VER = {}
+
+    def vrow(label, v, y, x, r):
+        s = r["split"]
+        return (f"| {label} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}: {x['rank']} → {y} | {r['n']} | {f0(r['delta'])} [{f0(r['ci'][0])}; {f0(r['ci'][1])}] · {'yes' if r['delta'] > 0 else 'NO'} | "
+                f"{f0(r['p50'])} / {f0(r['p95'])} | {nc(s['removed']['stop'])} / {nc(s['added']['stop'])} | {nc(s['removed']['small'])} / {nc(s['added']['small'])} | "
+                f"{nc(s['removed']['win'])} / {nc(s['added']['win'])} | {sum(1 for m in r['months'].values() if m[0] >= 3 and m[1] >= 0)} of {r['n_months']} | "
+                f"{f0(r['drop_month'])} / {f0(r['drop_coin'])} | {r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
     for f in FAM:
         r25, r26 = R[(f, "2025")]["read"], R[(f, "2026")]["read"]
         v = A.verdict(r25, r26)
@@ -440,15 +555,41 @@ def read(eng, outr):
             v = f"не ясно: данные [{raw}]"
         elif f in ("exit", "cut") and raw == "не работает":
             v = f"не работает по деньгам; стопы — не проверено [{raw}]"
+        elif f == "entry":
+            v = engine_wording(raw)
         VER[f] = v
         for y in YY:
-            x = R[(f, y)]
-            r = x["read"]
-            s = r["split"]
-            W.append(f"| {f} | {v if y == '2025' else ''} | `{x['top']}` {V[x['top']]['name']}: {x['rank']} → {y} | {r['n']} | {f0(r['delta'])} [{f0(r['ci'][0])}; {f0(r['ci'][1])}] · {'yes' if r['delta'] > 0 else 'NO'} | "
-                     f"{f0(r['p50'])} / {f0(r['p95'])} | {nc(s['removed']['stop'])} / {nc(s['added']['stop'])} | {nc(s['removed']['small'])} / {nc(s['added']['small'])} | "
-                     f"{nc(s['removed']['win'])} / {nc(s['added']['win'])} | {sum(1 for m in r['months'].values() if m[0] >= 3 and m[1] >= 0)} of {r['n_months']} | "
-                     f"{f0(r['drop_month'])} / {f0(r['drop_coin'])} | {r['act_line']['gap']:.0f} vs {r['base_line']['gap']:.0f} · {r['act_line']['ss']} vs {r['base_line']['ss']} |")
+            W.append(vrow(f + (" · вход по сработке (combined line)" if f == "entry" else ""), v, y, R[(f, y)], R[(f, y)]["read"]))
+    # amendment 12 T1(c): the whole-line read of the entry family, beside the combined line
+    vw = A.verdict(R[("entry", "2025")]["read"]["whole"], R[("entry", "2026")]["read"]["whole"])
+    if any(R[("entry", y)]["read"].get("gap", {}).get("stop") for y in YY):
+        vw = "остановлено: acting ≠ affected > 10 %"
+    VER["entry_whole"] = vw
+    for y in YY:
+        W.append(vrow("entry · фильтр + вход (whole line, no row — no trade)", vw, y, R[("entry", y)], R[("entry", y)]["read"]["whole"]))
+    W.append("\n## Eat entry (amendment 12 T1): family split, knock-ons, trials\n")
+    W.append("Combined line = the cell's trade on the fired setups (acting rows) + the K1 base trade on the rest; fired = cell − base, unfired = − base (no acting row "
+             "→ no trade in the whole-line run). Identity = whole-line Δ − combined Δ − unfired Δ (must be 0). Knock-ons the combined line ignores: slot "
+             "interactions (fired base trades whose window overlaps another K1 trade); refused rows (order before the anchor's entry / at or after its exit: "
+             "the base trade stands here; n · Σ base $ = what the line would lose if «ineligible row — no trade» stood).\n")
+    W.append("| test year | pick | fired: base trades · non-traded setups · no engine trade | fired stops removed / added n · $ | fired small removed / added n · $ | "
+             "fired wins removed / added n · $ | unfired (− base) stops n · $ | unfired small n · $ | unfired wins n · $ | refused rows n · Σ base $ | "
+             "fired with a shared slot window | identity |\n|" + "---|" * 12)
+    for y in YY:
+        e, p = R[("entry", y)]["read"]["ent"], R[("entry", y)]
+        fs_, us_ = e["fired"], e["unfired"]
+        W.append(f"| {y} | `{p['top']}` | {e['n_fired_base']} · {e['n_fired_new']} · {e['no_trade']} | "
+                 + " | ".join(f"{nc(fs_['removed'][c])} / {nc(fs_['added'][c])}" for c in A.CLS) + " | "
+                 + " | ".join(nc(us_["removed"][c]) for c in A.CLS) + f" | {e['refused'][0]} · {f0(e['refused'][1])} | {e['slot']} | {f0(e['identity'])} |")
+    trials = []
+    for f in FAM:
+        cs = fam_model[f]
+        sets = {frozenset(V[v]["boosted"]) if f == "boost" else frozenset(rows[V[v]["cell"]].items()) for v in cs}
+        trials.append(f"{f} {len(cs)} cells, {len(sets)} distinct row sets")
+    cc = {k.split("|")[0] for k in cj.get("causal", {})}
+    cr = {c for c in cc if all(cj["causal"][f"{c}|{y}"]["read"] for y in YY)}
+    W.append(f"\nTrials (cells in each family's pick · distinct row sets): " + " · ".join(trials) + f". Causal eat cells made {len(cc)}, in the band in both "
+             f"years {len(cr)} (best of N is flagged, not a finding).\n")
     W.append("\n## Stops (critic R1) and window format (Fable 968-B) of the picked cells\n")
     W.append("| family · test year | stops removed − added n | null p50 / p95 | stops-cut % ÷ trades-cut % | base stops | affected n · Δ $ exact | "
              "affected n · Δ $ warm |\n|---|---|---|---|---|---|---|")
@@ -474,7 +615,11 @@ def read(eng, outr):
     open(f"{outr}/q3b.md", "w").write("\n".join(W) + "\n")
     json.dump(dict(verdicts=VER, reads={f"{f}|{y}": dict(top=x["top"], rank=x["rank"], n=x["read"]["n"], delta=x["read"]["delta"], ci=x["read"]["ci"],
                                                          p50=x["read"]["p50"], p95=x["read"]["p95"], split=x["read"]["split"], months=x["read"]["months"],
-                                                         pass_=A.year_pass(x["read"]), gap=x["read"].get("gap")) for (f, y), x in R.items()}),
+                                                         pass_=A.year_pass(x["read"]), gap=x["read"].get("gap"),
+                                                         ent=x["read"].get("ent")) for (f, y), x in R.items()},
+                         whole={f"entry|{y}": dict(n=x["read"]["whole"]["n"], delta=x["read"]["whole"]["delta"], ci=x["read"]["whole"]["ci"],
+                                                   p50=x["read"]["whole"]["p50"], p95=x["read"]["whole"]["p95"], split=x["read"]["whole"]["split"],
+                                                   pass_=A.year_pass(x["read"]["whole"])) for (f, y), x in R.items() if f == "entry"}),
               open(f"{outr}/q3b.json", "w"), indent=1, ensure_ascii=False, default=float)
     print("\n".join(W[:4 + 2 * len(FAM) + 2]))
 

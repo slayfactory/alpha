@@ -8,6 +8,9 @@ Stop-coming fires = Q1d first fires (cross-year model, θ_q from the training ye
 Equal count: per year the adverse threshold θ is the k-th largest per-trade max over the range, k = the stop-coming fired-trade count of that
 cell and year (descriptive: θ is set on the test year's own outcome-blind distribution, not causal). Reported: fired trades, stops / small / wins
 among them, of the year's totals, median lead from the first fire to the exit of the fired stops.
+Amendment 12 T8 (Fable third pass; print only): the equal-count θ sits at the stop distance (k = 8…54 → 76…233 bps), so its lead is ≈ 0 by construction;
+beside it the adverse bps AT the park fire (median over the fired trades) and a comparator matched on it (θ = that median: the trades whose max adverse
+over the range ≥ θ; fired · stops · small · wins, median lead).
 """
 import collections
 import os
@@ -21,6 +24,23 @@ sys.path.insert(0, HERE)
 import lib968 as L  # noqa: E402
 
 POST = 180_000
+
+
+def fire_adverse(tau, adv, t_fire):
+    """amendment 12 T8: the adverse bps (mid vs the signal-frame mid, shorts: up = adverse) at the frame with τ == t_fire; nan if no such frame in the range."""
+    i = int(np.searchsorted(tau, t_fire))
+    return float(adv[i]) if i < len(tau) and tau[i] == t_fire else float("nan")
+
+
+def matched_theta(adv_at_fires):
+    """amendment 12 T8: the matched comparator's θ = the median of the adverse bps at the park fires (finite ones); nan if none."""
+    fin = [x for x in adv_at_fires if np.isfinite(x)]
+    return float(np.median(fin)) if fin else float("nan")
+
+
+def select_ge(mx, idx, th):
+    """trades of idx whose max adverse over the range is finite and ≥ th, in idx order."""
+    return [a for a in idx if np.isfinite(th) and np.isfinite(mx[a]) and mx[a] >= th]
 
 
 def main(d, qd, out):
@@ -56,7 +76,9 @@ def main(d, qd, out):
     W = ["# TK-968 — stop-coming fires vs the adverse-move score at the same fired-trade count (amendment 5 item 7, descriptive)\n",
          "Totals (stops / small / wins): " + " · ".join(f"{y} {tot[y]['stop']} / {tot[y]['loss']} / {tot[y]['win']}" for y in ("2025", "2026")) + "\n",
          "| range | set · q | year | stop-coming: fired · stops · small · wins | lead to the exit of fired stops, median s | adverse at the same count: θ bps · "
-         "fired · stops · small · wins | lead, median s | 968-B stop-coming fired · stops: exact / warm |\n|---|---|---|---|---|---|---|---|"]
+         "fired · stops · small · wins | lead, median s | 968-B stop-coming fired · stops: exact / warm | "
+         "adverse bps at the park fire, median (Fable T8) | matched comparator (θ = that median): fired · stops · small · wins | lead, median s |\n"
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     exT = F.exact[T]
     for rg in ("W", "WW"):
         for st in ("N", "A", "T"):
@@ -73,20 +95,31 @@ def main(d, qd, out):
                     sel = [a for a in order[:k] if np.isfinite(mx[rg][a])]
                     th = mx[rg][sel[-1]] if sel else float("nan")
                     ca = collections.Counter(out_[a] for a in sel)
-                    la = []
-                    for a in sel:
-                        if out_[a] != "stop":
-                            continue
-                        tau, adv = per[a]
-                        m = (tau <= F.S[T[a]]["t"] + POST) if rg == "W" else np.ones(len(tau), bool)
-                        hit = np.flatnonzero(m & (adv >= th))
-                        if len(hit):
-                            la.append((F.S[T[a]]["exit"] - tau[hit[0]]) / 1000)
+
+                    def lead(sel_, th_):
+                        la_ = []
+                        for a in sel_:
+                            if out_[a] != "stop":
+                                continue
+                            tau, adv = per[a]
+                            m = (tau <= F.S[T[a]]["t"] + POST) if rg == "W" else np.ones(len(tau), bool)
+                            hit = np.flatnonzero(m & (adv >= th_))
+                            if len(hit):
+                                la_.append((F.S[T[a]]["exit"] - tau[hit[0]]) / 1000)
+                        return float(np.median(la_)) if la_ else float("nan")
+                    la = lead(sel, th)
+                    # amendment 12 T8: the adverse bps at the park fire (median) and the comparator matched on it (θ = that median)
+                    adv_f = [fire_adverse(per[a][0], per[a][1], t) for a, t in f.items() if per[a] is not None]
+                    thm = matched_theta(adv_f)
+                    selm = select_ge(mx[rg], ya, thm)
+                    cm = collections.Counter(out_[a] for a in selm)
                     W.append(f"| {rg} | {st} · {q} % | {y} | {k} · {c['stop']} of {tot[y]['stop']} · {c['loss']} · {c['win']} | "
                              f"{np.median(ls):.0f} | {th:.1f} · {len(sel)} · {ca['stop']} of {tot[y]['stop']} · {ca['loss']} · {ca['win']} | "
-                             f"{np.median(la) if la else float('nan'):.0f} | " + " / ".join(
+                             f"{la:.0f} | " + " / ".join(
                                  f"{nm} {sum(1 for a in f if exT[a] == e)} · {sum(1 for a in f if exT[a] == e and out_[a] == 'stop')} of "
-                                 f"{int(((yr == y) & (exT == e) & (out_ == 'stop')).sum())}" for nm, e in (("exact", True), ("warm", False))) + " |")
+                                 f"{int(((yr == y) & (exT == e) & (out_ == 'stop')).sum())}" for nm, e in (("exact", True), ("warm", False)))
+                             + f" | {thm:.1f} (defined at {sum(1 for x in adv_f if np.isfinite(x))} of {k} fires) | {len(selm)} · {cm['stop']} of {tot[y]['stop']} · "
+                             f"{cm['loss']} · {cm['win']} | {lead(selm, thm):.0f} |")
     open(out, "w").write("\n".join(W) + "\n")
     print("\n".join(W))
 
