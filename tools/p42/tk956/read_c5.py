@@ -62,6 +62,7 @@ def read(base, act, nulls, short, cand, rng):
         r["identity"] = dict(affected=ad, full=raw, ok=abs(ad - raw) < 1e-6)
         r["outside_cand"] = sum(1 for k in ks if k not in cand)
         r["pass"] = A.year_pass(r)
+        r["excess"] = r["delta"] - r["p50"]  # В-267 card 9c49ba70d: profit above chance (affected Δ − same-count null p50)
         out[y] = r
     out["verdict"] = A.verdict(out["2025"], out["2026"])
     return out
@@ -110,14 +111,14 @@ def main(x0all, x3, n5, candcsv, outp):
         rep = {}
         for y, (lo, hi) in YEARS.items():
             kl, al = A.line(k5n, y, lo, hi), r[y]["act_line"]
-            rep[y] = dict(ge_levers=r[y]["delta"] >= res["levers"][y]["delta"], gap_k5n=al["gap"] <= 1.25 * kl["gap"], ss_k5n=al["ss"] <= kl["ss"] + 1,
+            rep[y] = dict(ge_levers=r[y]["delta"] >= res["levers"][y]["delta"] and r[y]["excess"] >= res["levers"][y]["excess"], gap_k5n=al["gap"] <= 1.25 * kl["gap"], ss_k5n=al["ss"] <= kl["ss"] + 1,
                           k5n_gap=kl["gap"], k5n_ss=kl["ss"])
         ok = r["verdict"] == "работает" and all(v["ge_levers"] and v["gap_k5n"] and v["ss_k5n"] for v in rep.values())
         r["replaces_levers"] = dict(years=rep, ok=ok)
     json.dump(j(res), open(outp, "w"), indent=1, ensure_ascii=False)
-    print("| line | year | affected n | Δ $ | null p50 / p95 | CI 95 % | stops Δ n · $ | small Δ n · $ | wins Δ n · $ | months ≥ 3 (share ≥ 0) | "
+    print("| line | year | affected n | Δ $ | Δ − p50 $ | null p50 / p95 | CI 95 % | stops Δ n · $ | small Δ n · $ | wins Δ n · $ | months ≥ 3 (share ≥ 0) | "
           "drop month / coin | перехай act / base | stops row act / base | identity | outside cand | verdict |")
-    print("|" + "---|" * 16)
+    print("|" + "---|" * 17)
     for cell, r in res.items():
         if cell == "pre":
             continue
@@ -125,7 +126,7 @@ def main(x0all, x3, n5, candcsv, outp):
             v = r[y]
             s = v["split"]
             cl = lambda c: f"{s['added'][c][0] - s['removed'][c][0]:+d} · {s['by_cls'][c]:+.0f}"  # noqa: E731
-            print(f"| {r['label']} | {y} | {v['n']} | {v['delta']:+.0f} | {v['p50']:+.0f} / {v['p95']:+.0f} | {v['ci'][0]:+.0f} … {v['ci'][1]:+.0f} | "
+            print(f"| {r['label']} | {y} | {v['n']} | {v['delta']:+.0f} | {v['excess']:+.0f} | {v['p50']:+.0f} / {v['p95']:+.0f} | {v['ci'][0]:+.0f} … {v['ci'][1]:+.0f} | "
                   f"{cl('stop')} | {cl('small')} | {cl('win')} | {v['n_months']} ({v['month_share']:.2f}) | {v['drop_month']:+.0f} / {v['drop_coin']:+.0f} | "
                   f"{v['act_line']['gap']:.0f} / {v['base_line']['gap']:.0f} | {v['act_line']['ss']} / {v['base_line']['ss']} | "
                   f"{'ok' if v['identity']['ok'] else 'MISMATCH'} | {v['outside_cand']} | {r['verdict'] if y == '2026' else ''} |")
