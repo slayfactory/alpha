@@ -15,7 +15,7 @@ import report as R  # noqa: E402
 
 MAIN, SECOND = (50, 60, 60), (30, 50, 60)
 Y25 = (1735689600000, 1765497600000)            # 01.01.2025 – 12.12.2025 00:00 UTC
-TIERS = ("vip0", "vip1")
+TIERS = ("byb3", "vip0", "vip1")        # headline = Bybit VIP 3 (owner 10.12); VIP 0 / VIP 1 side rows
 KEY = ("n", "wr", "mean_bps", "gross_mean", "be_taker_m2", "stops", "stops_bps", "small", "small_bps", "loss_row", "stop_row",
        "perehai_days", "sharpe", "rr", "months_pos", "months")
 
@@ -84,8 +84,8 @@ def fmt_row(name, L, cellname):
     cells.append(" / ".join("–" if ys[y] is None else f"{ys[y]['mean_bps']:+.1f}" for y in ("2025", "2026")))
     ys0 = year_stats(te, net, kind, maker, "vip0")
     cells.append(" / ".join("–" if ys0[y] is None else f"{ys0[y]['be_taker_m2']:.1f}" for y in ("2025", "2026")))
-    ok = any(all(year_stats(te, net, kind, maker, t)[y] is not None and year_stats(te, net, kind, maker, t)[y]["bps"] > 0
-                 for y in ("2025", "2026")) for t in TIERS)
+    yb = year_stats(te, net, kind, maker, "byb3")
+    ok = all(yb[y] is not None and yb[y]["bps"] > 0 for y in ("2025", "2026"))
     cells.append("WORKING" if ok else "no")
     return "| " + " | ".join(cells) + " |"
 
@@ -128,9 +128,10 @@ def account(parts, slots, tier):
 
 def main(d, out):
     L = ["# TK-973 v3 readout (prereg PS-1315)\n", "Cells: per year «n · net bps/trade · % (1× notional, reinvest) · months +»; gross = before fees; "
-         "BE = break-even taker fee at maker 2 (VIP 0 run); verdict = net > 0 in BOTH years at VIP 0 or VIP 1.\n",
-         "| line | cell | VIP 0 2025 | VIP 0 2026 | VIP 1 2025 | VIP 1 2026 | gross 25 / 26 | BE taker 25 / 26 | verdict |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "BE = break-even taker fee at maker 2; headline fee = Bybit VIP 3 taker 3,5 / maker 1,4 bps (owner 10.12, PS-1317 amends PS-1315); "
+         "verdict = net > 0 in BOTH years at Bybit VIP 3.\n",
+         "| line | cell | Bybit VIP 3 2025 | Bybit VIP 3 2026 | VIP 0 2025 | VIP 0 2026 | VIP 1 2025 | VIP 1 2026 | gross 25 / 26 | BE taker 25 / 26 | verdict (Bybit VIP 3) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
     blocks, speed = [], []
     btc = {}
     for f in sorted(glob.glob(f"{d}/*USDT.npz")):
@@ -147,7 +148,7 @@ def main(d, out):
                     if cn == "MAIN" and sym == "BTCUSDT" and dn in ("H72p12", "L30"):
                         btc[(dn, vn)] = ln
                     if cn == "MAIN" and dn in ("H72p12", "L30"):
-                        blocks += key_block(f"{sym} {dn} {vn}", ln, "vip1")
+                        blocks += key_block(f"{sym} {dn} {vn}", ln, "byb3")
             if dn == "L30" and in72 is not None:
                 for vn in ("E5", "RT0"):
                     for flag, nm in ((True, "in72"), (False, "out72")):

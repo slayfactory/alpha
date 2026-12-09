@@ -20,8 +20,9 @@ import numba
 EXIT_TAKE, EXIT_STOP, EXIT_TIME = 1, 2, 3
 MISSING = -32768
 # Binance USDⓈ-M (taker, maker) bps by VIP level — public schedule (to be re-checked on the live page), BNB = −10 %; rebate rows are
-# hypothetical maker rebates (liquidity-provider programs) on top of the VIP 9 taker.
-TIERS = {"gross": (0.0, 0.0), "vip0": (5.0, 2.0), "vip0bnb": (4.5, 1.8), "vip1": (4.0, 1.6), "vip2": (3.5, 1.4), "vip3": (3.2, 1.2),
+# hypothetical maker rebates (liquidity-provider programs) on top of the VIP 9 taker. byb3 = Bybit derivatives VIP 3 (taker 0,035 % /
+# maker 0,014 %, bybit.com help center «Trading Fee Structure», read 10.12.2026) — the owner's default tier (10.12), applied to Binance too.
+TIERS = {"gross": (0.0, 0.0), "byb3": (3.5, 1.4), "vip0": (5.0, 2.0), "vip0bnb": (4.5, 1.8), "vip1": (4.0, 1.6), "vip2": (3.5, 1.4), "vip3": (3.2, 1.2),
          "vip4": (3.0, 1.0), "vip5": (2.7, 0.8), "vip6": (2.5, 0.6), "vip7": (2.2, 0.4), "vip8": (2.0, 0.2), "vip9": (1.7, 0.0),
          "vip9bnb": (1.53, 0.0), "reb05": (1.7, -0.5), "reb10": (1.7, -1.0)}
 TIER_VOL_M = {"vip0": 0, "vip1": 15, "vip2": 50, "vip3": 100, "vip4": 600, "vip5": 1_000, "vip6": 2_500, "vip7": 5_000, "vip8": 12_500,
