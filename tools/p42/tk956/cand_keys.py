@@ -16,12 +16,12 @@ def keys(p):
 def main(root, cand):
     tot = {}
     for sub in ("y25", "y26"):
-        for w in sorted(os.listdir(f"{root}/{sub}")) if os.path.isdir(f"{root}/{sub}") else []:
+        for w in sorted(d for d in os.listdir(f"{root}/{sub}") if os.path.isdir(f"{root}/{sub}/{d}")) if os.path.isdir(f"{root}/{sub}") else []:
             c = keys(f"{cand}/{w}/c0z/short-trades.csv")
             if c is None or not os.path.isdir(f"{root}/{sub}/{w}"):
                 print(w, "no candidate set")
                 continue
-            for cell in sorted(os.listdir(f"{root}/{sub}/{w}")):
+            for cell in sorted(c for c in os.listdir(f"{root}/{sub}/{w}") if os.path.isdir(f"{root}/{sub}/{w}/{c}")):
                 x = keys(f"{root}/{sub}/{w}/{cell}/short-trades.csv")
                 if x is None:
                     continue
