@@ -644,7 +644,7 @@ def cmd_events(sym, lvdir, out):
     tcs = np.where(np.isfinite(vol[mins]), np.searchsorted(terc, np.nan_to_num(vol[mins], nan=0.0)), -1)
     picks = []
     for dr in (1, -1):
-        free = np.array([x not in busy_minutes[dr] for x in mins])
+        free = np.array([x not in busy_minutes[dr] for x in mins], dtype=bool)
         for hr in range(24):
             for tc in range(3):
                 cand = mins[free & (hours == hr) & (tcs == tc)]

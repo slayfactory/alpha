@@ -20,7 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import report as R  # noqa: E402
 
-UNIS = {"BTC": (1, 1), "NB10": (1, 11), "TOP50": (1, 50)}
+UNIS = {"BTC": (1, 1), "NB10": (1, 11), "TOP50": (1, 50), "FINE": (1, 50)}
+FINE_TICK_BPS = 0.3      # FINE = TOP50 coins whose median price step over the tick era is ≤ 0,3 bps (liquidity filter, no outcome)
+if os.environ.get("TK973_UNIS"):
+    UNIS = {k: UNIS[k] for k in os.environ["TK973_UNIS"].split(",")}
 
 
 def rank_table(path):
@@ -30,10 +33,12 @@ def rank_table(path):
     return rk
 
 
-def in_uni(rk, sym, te, uni):
+def in_uni(rk, sym, te, uni, tick_bps=0.0):
     """bool per trade: the coin is inside the universe in the month of the trade (BTC universe = BTC only)."""
     if uni == "BTC":
         return np.full(len(te), sym == "BTCUSDT")
+    if uni == "FINE" and not tick_bps <= FINE_TICK_BPS:
+        return np.zeros(len(te), bool)
     lo, hi = UNIS[uni]
     mk = te.astype("datetime64[ms]").astype("datetime64[M]").astype(str)
     return np.array([lo <= rk.get(m, {}).get(sym, 999) <= hi for m in mk], bool)
@@ -48,6 +53,8 @@ def collect(npz_dir, rk):
         z = R.load(f)
         t_b = z["ev_t_b"]
         m3, m2 = R.placebo_mean(z)
+        tsel = z["ev_era"] == 1
+        tick_bps = float(np.median(z["ev_tick"][tsel] / np.maximum(z["ev_e5"][tsel], 1) * 1e4)) if tsel.any() else np.nan
         for vn, (idx, netq, kindq, maker, period, vc) in R.variants(z).items():
             vcells[vn] = (vc, maker, period)
             if len(idx) == 0:
@@ -56,7 +63,7 @@ def collect(npz_dir, rk):
                     "calbar": z["bar_off"][z["ev_era"] == 1]}.get(vn)
             has = netq[:, 0] != R.MISSING
             for uni in UNIS:
-                inu = in_uni(rk, sym, t_b[idx], uni)
+                inu = in_uni(rk, sym, t_b[idx], uni, tick_bps)
                 if not inu.any():
                     continue
                 for di, dn in enumerate(z["defs"]):
@@ -154,4 +161,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "pool":
         cmd_pool(*sys.argv[2:5])
     elif sys.argv[1] == "port":
-        cmd_port(*sys.argv[2:13])
+        cmd_port(*sys.argv[2:14])

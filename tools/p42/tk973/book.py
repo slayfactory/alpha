@@ -7,6 +7,7 @@ Per event: best price on the taker side, slippage in bps of the VWAP vs best for
 book health (snapshot seen, chain gaps before t). Hour files are downloaded on demand and deleted after use.
 """
 import csv
+import gc
 import os
 import sys
 
@@ -139,6 +140,9 @@ def main(npz_dir, raw, out, spec):
                             sum(1 for g in bk.gaps if g < t)] + slips + fills + depth)
             fo.flush()
             rp.cleanup()
+            rp.data = None          # the hour lists are GBs: free before the next event loads its own (OOM at 8 GB on 09.12)
+            del rp
+            gc.collect()
     fo.close()
 
 
