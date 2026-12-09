@@ -4,13 +4,17 @@ month-stratified random null, per year and month. ONE shared module (TK-968 Q3, 
 
 Trades: dict key = setup (coin, signal epoch ms) -> row dict(sym, sig, ent, ext, day 'YYYY-MM-DD', y, mo 'YYYY-MM', pnl $, cl stop | small | win).
   stop = engine stop exit; small = non-stop ≤ 0 $; win > 0 $ (TK-945). A setup without a trade (no-fill, held touch, skipped) is absent.
+  `load_trades` returns `Trades` (a dict + `.raw` = {year: Σ net × mult straight from the csv rows}); one row per setup is enforced (a duplicate key
+  raises), and `check_identity` compares the affected Δ with the raw-csv Δ (not with the same dicts).
 Affected = every setup whose engine outcome differs between the action run and the base run (presence, entry, exit, $) — incl. knock-on trades in freed
   slots; affected Δ = Σ (action − base) over them = the full-line Δ $ (by construction; `check_identity`).
 A setup is placed in a year / month by its base trade's entry day, else the action trade's (the same rule for the null).
 
-Decision (per year): affected Δ vs the null p50 / p95 (400 same-count draws stratified by month — and by base state traded / no-fill for entry actions, through the engine where slots change), day-block (7 d)
-bootstrap 95 % CI of the affected Δ, months with ≥ 3 affected setups (share with Δ ≥ 0), drop-best-month / drop-best-coin, full-line guards
-(перехай ≤ base × 1,25; max stops in a row ≤ base + 1). Verdict (`verdict`): «работает» / «кандидат» / «мало сделок» / «не работает».
+Decision (per year): affected Δ vs the null p50 / p95 (400 same-count draws stratified by month — and by base state traded / no-fill / held for entry actions, through the engine where slots change; a
+short draw or fewer than 400 draws → «нулевая неполная», never «работает» / «кандидат»), day-block (7 d)
+bootstrap 95 % CI of the affected Δ, months with ≥ 3 affected setups (share with Δ ≥ 0; fewer than 2 such months → the month check fails),
+drop-best-month / drop-best-coin, full-line guards
+(перехай ≤ base × 1,25; max stops in a row ≤ base + 1). Verdict (`verdict`): «работает» / «кандидат» / «мало сделок» / «нулевая неполная» / «не работает».
 Side lines (no decision): full-line Sharpe, Σ $, money at equal risk (max dd $ = base; daily SD = base) with 100 % reinvest.
 """
 import collections
@@ -24,6 +28,16 @@ CLS = ("stop", "small", "win")
 MIN_AFFECTED = 20
 MONTH_MIN = 3
 NULL_DRAWS = 400
+MONTHS_MIN_N = 2
+STATES = ("traded", "nofill", "held")
+
+
+class Trades(dict):
+    """setup -> trade row; raw = {year: Σ $ of the csv rows kept, summed row by row} for `check_identity`."""
+
+    def __init__(self, *a, raw=None, **kw):
+        super().__init__(*a, **kw)
+        self.raw = dict(raw or {})
 
 
 def ms(d):
@@ -41,7 +55,7 @@ def row(sym, sig, ent, ext, pnl):
 
 def load_trades(path_of, windows, mult=5.0, fwd_forced_after=None):
     """path_of(w) -> the variant dir with short-trades.csv; windows = [(w, T0 date, owned lo, owned hi)]. Money = net × mult (P-42: 5)."""
-    out = {}
+    out = Trades()
     for w, t0, lo, hi in windows:
         b = ms(t0)
         for r in csv.DictReader(open(f"{path_of(w)}/short-trades.csv")):
@@ -53,7 +67,11 @@ def load_trades(path_of, windows, mult=5.0, fwd_forced_after=None):
             if r["kind"] == "stop":
                 x["cl"] = "stop"
             x["w"] = w
-            out[(x["sym"], x["sig"])] = x
+            k = (x["sym"], x["sig"])
+            if k in out:
+                raise ValueError(f"duplicate setup {k}: window {out[k]['w']} and {w} ({path_of(w)})")
+            out[k] = x
+            out.raw[x["y"]] = out.raw.get(x["y"], 0.0) + float(r["net"]) * mult
     return out
 
 
@@ -78,10 +96,16 @@ def delta(base, act, ks):
     return sum((act[k]["pnl"] if k in act else 0.0) - (base[k]["pnl"] if k in base else 0.0) for k in ks)
 
 
+def _raw(t, y):
+    if getattr(t, "raw", None) is None:
+        raise ValueError("check_identity needs Trades with .raw (load_trades), not a plain dict")
+    return t.raw.get(y, 0.0)
+
+
 def check_identity(base, act, y):
-    """affected Δ of year y vs the full-line Δ (Σ action − Σ base, each trade in its own entry year); returns (affected Δ, full Δ)."""
-    full = sum(r["pnl"] for r in act.values() if r["y"] == y) - sum(r["pnl"] for r in base.values() if r["y"] == y)
-    return delta(base, act, affected(base, act, y)), full
+    """affected Δ of year y vs the full-line Δ read straight from the csv rows (`Trades.raw`: Σ action − Σ base, each trade in its own entry year);
+    returns (affected Δ, raw full Δ). A lost duplicate row or a mis-placed trade shows up as a mismatch."""
+    return delta(base, act, affected(base, act, y)), _raw(act, y) - _raw(base, y)
 
 
 def split(base, act, ks):
@@ -139,20 +163,37 @@ def boot_ci(d, rng, block=7, draws=2000):
     return float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))
 
 
+def _setup(v):
+    """a setups value: 'YYYY-MM-DD' (signal day; state unknown → no-fill) or dict(day=..., state='nofill' | 'held')."""
+    return (v, "nofill") if isinstance(v, str) else (v["day"], v.get("state", "nofill"))
+
+
+def base_state(k, base, setups=None):
+    """the base state of setup k: 'traded' (a base trade), else from setups (all signals incl. non-trades; optional): 'nofill' | 'held';
+    'absent' = not in the base and not in setups."""
+    if k in base:
+        return "traded"
+    if setups is not None and k in setups:
+        return _setup(setups[k])[1]
+    return "absent"
+
+
 def strata(setups, base, by_state=False):
-    """the null's strata: setups = {key: signal day 'YYYY-MM-DD'} (every setup the action may touch, incl. no-fills / held touches);
-    stratum = month, or (month, 'traded' | 'nofill') with by_state — the base state of the setup (entry actions, Deck critic 09.12)."""
+    """the null's strata: setups = {key: signal day | dict(day, state)} (every setup the action may touch, incl. no-fills / held touches);
+    stratum = month (of the base entry, else the signal day), or (month, base_state) with by_state (entry actions, Deck critic 09.12).
+    Any hashable stratum key works with `stratified_draw` / the acting counts: build both with the same key function."""
     out = collections.defaultdict(list)
-    for k, d in setups.items():
-        mo = base[k]["mo"] if k in base else d[:7]
-        out[(mo, "traded" if k in base else "nofill") if by_state else mo].append(k)
+    for k, v in setups.items():
+        mo = base[k]["mo"] if k in base else _setup(v)[0][:7]
+        out[(mo, base_state(k, base, setups)) if by_state else mo].append(k)
     return dict(out)
 
 
 def stratified_draw(rng, pool_by_stratum, count_by_stratum, eligible=None, tries=50):
-    """same count per stratum (month, or month × base state — `strata`): draws without replacement from pool_by_stratum[s]; eligible(item) ->
-    payload or None (e.g. a random delay that keeps the trade open); returns ({item: payload}, short) — short = strata where the eligible pool was
-    smaller than the count."""
+    """same count per stratum: pool_by_stratum / count_by_stratum share any hashable stratum key — month 'YYYY-MM', (month, base state) from
+    `strata`, or the caller's own; draws without replacement from pool_by_stratum[s]; eligible(item) -> payload or None (e.g. a random delay that
+    keeps the trade open); returns ({item: payload}, short) — short = [(stratum, count, got)] where the eligible pool was smaller than the count.
+    Pass the number of draws with a non-empty short to `year_read(..., short=)`: a short null is incomplete."""
     out, short = {}, []
     for mo, n in count_by_stratum.items():
         pool = list(pool_by_stratum.get(mo, []))
@@ -214,8 +255,9 @@ def equal_risk(bl, al, margin=500.0):
     return out
 
 
-def year_read(base, act, y, lo, hi, null_deltas, rng):
-    """everything В-267 needs for one year: affected n, Δ, split, null p50 / p95, CI, months, drop-best, guards, side lines."""
+def year_read(base, act, y, lo, hi, null_deltas, rng, short=0):
+    """everything В-267 needs for one year: affected n, Δ, split, null p50 / p95, CI, months, drop-best, guards, side lines.
+    short = how many of the null draws were short (`stratified_draw`); > 0 or fewer than NULL_DRAWS deltas → the null is incomplete."""
     ks = affected(base, act, y)
     d = delta(base, act, ks)
     sp = split(base, act, ks)
@@ -229,7 +271,7 @@ def year_read(base, act, y, lo, hi, null_deltas, rng):
     bl, al = line(base, y, lo, hi), line(act, y, lo, hi)
     nd = np.asarray(null_deltas, float)
     p50, p95 = (float(np.percentile(nd, 50)), float(np.percentile(nd, 95))) if len(nd) else (float("nan"), float("nan"))
-    return dict(n=len(ks), delta=d, split=sp, ci=ci, p50=p50, p95=p95, null_n=len(nd), months=mon, month_share=share, n_months=len(elig),
+    return dict(n=len(ks), delta=d, split=sp, ci=ci, p50=p50, p95=p95, null_n=len(nd), null_short=int(short), months=mon, month_share=share, n_months=len(elig),
                 drop_month=d - max(best_m, 0.0), drop_coin=d - max(best_c, 0.0), base_line=bl, act_line=al,
                 guard_gap=al["gap"] <= 1.25 * bl["gap"], guard_ss=al["ss"] <= bl["ss"] + 1, eqr=equal_risk(bl, al))
 
@@ -237,8 +279,9 @@ def year_read(base, act, y, lo, hi, null_deltas, rng):
 def year_pass(r):
     """the per-year checks of «работает» (except the cross-year parts)."""
     return dict(p95=r["delta"] > r["p95"], p50=r["delta"] > r["p50"], ci=r["ci"][0] > 0,
-                months=(r["n_months"] == 0) or r["month_share"] >= 0.5, drop=r["drop_month"] > 0 and r["drop_coin"] > 0,
-                guards=r["guard_gap"] and r["guard_ss"], few=r["n"] < MIN_AFFECTED)
+                months=r["n_months"] >= MONTHS_MIN_N and r["month_share"] >= 0.5, drop=r["drop_month"] > 0 and r["drop_coin"] > 0,
+                guards=r["guard_gap"] and r["guard_ss"], few=r["n"] < MIN_AFFECTED,
+                null_ok=r["null_short"] == 0 and r["null_n"] >= NULL_DRAWS)
 
 
 def verdict(r25, r26):
@@ -246,6 +289,8 @@ def verdict(r25, r26):
     a, b = year_pass(r25), year_pass(r26)
     if a["few"] or b["few"]:
         return "мало сделок"
+    if not (a["null_ok"] and b["null_ok"]):
+        return "нулевая неполная"
     if a["p95"] and b["p95"] and (a["ci"] or b["ci"]) and all(x["months"] and x["drop"] and x["guards"] for x in (a, b)):
         return "работает"
     if (a["p95"] and b["p50"]) or (b["p95"] and a["p50"]):
