@@ -943,3 +943,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:45 — OWNER IDEA «гарантированные 0.3% на биткоине» (forced piece of a big break, limit take, huge size): TK-973 exec spawned (PC), measurement only on disk data, critic before conclusions. Brief brief-tk973.txt.
 
 09.12 ~23:00 — bank row added for owner hypothesis «inefficiencies: small move, high hit rate, increased size» (status in work, TK-973 first candidate); owner «не рубишь гипотезу а развиваешь».
+
+09.12 ~23:10 — TK-972 merged 7e24b4f89, CI green, exec stopped. Live: TK-973 exec (PC, BTC 0,3 % breaks, scale by count if size does not fill), TK-956 (Deck, step 2). H-362 in bank.
