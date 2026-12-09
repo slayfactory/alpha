@@ -19,7 +19,7 @@ idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/
 exec 9>>/data/p42-engine.lock
 flock -w 36000 9 || fail "lock busy"
 eng() {  # <window> <ticks> <symbols file> <out>
-  local w=$1; idle; rm -rf "$4"; local s=$(date +%s)
+  local w=$1; idle; rm -rf "$4"; mkdir -p "$(dirname "$4")"; local s=$(date +%s)
   P42_T0=${P42_WT0[$w]} P42_SIDES=short $BIN breakout tick --cache ${P42_CACHE[$w]} --trades ${P42_TRADES[$w]} --variants "$CELLS" --out "$4" --symbols "$(cat "$3")" \
     --threads 4 --cap-gb 17 --tick-store "$2" --tick-store-cap-gb 3 --tick-store-min-free-gb 5 --graph $P42_GRAPH --ftab @hot > "$4.log" 2>&1 || fail "engine $w"
   say "$w: $(( $(date +%s) - s )) s, c5n $(( $(wc -l < "$4/c5n/short-trades.csv") - 1 ))"
