@@ -941,3 +941,15 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:30 — TK-972 critic (65d7345f4) FIX: weak months = normal noise around +1,0…1,2 %/mo (trade shuffle splits months the same, p 0,27–0,91); win $ = 80–97 % of the month swing; far take overstated → 7/22 months, +0,83…1,02 pp. Owner thought experiment proposed («вынужденный кусок пробоя»: all raw breaks, take T / stop S grid, every month positive) — awaiting owner «так понял?».
 
 09.12 ~22:45 — OWNER IDEA «гарантированные 0.3% на биткоине» (forced piece of a big break, limit take, huge size): TK-973 exec spawned (PC), measurement only on disk data, critic before conclusions. Brief brief-tk973.txt.
+
+09.12 ~23:00 — bank row added for owner hypothesis «inefficiencies: small move, high hit rate, increased size» (status in work, TK-973 first candidate); owner «не рубишь гипотезу а развиваешь».
+
+09.12 ~23:10 — TK-972 merged 7e24b4f89, CI green, exec stopped. Live: TK-973 exec (PC, BTC 0,3 % breaks, scale by count if size does not fill), TK-956 (Deck, step 2). H-362 in bank.
+
+09.12 ~22:20 — owner: «две оси» = ИП/ЛП/ИО/ЛО (memory two-axes-four-cells). TK-974 exec spawned (PC): DB map of all tested features × 4 cells × 4 lines + payments + conclusions.
+
+09.12 ~22:25 — owner: Fable may be attached wherever needed (standing permission). Plan: Fable high as critic for TK-973 (0,3 % BTC) and TK-974 (map) results; TK-956 step 2 keeps its live critic + Fable one-time on the verdict.
+
+09.12 ~22:30 — Fable high on inefficiencies spawned (Deck): TK-973 design review + 10–15 scouted inefficiencies → docs/research/inefficiencies-2026-12-09.md + bank rows.
+
+09.12 ~22:45 — TK-974 map live http://5.231.25.224:8091/chron/f/ (121 rows, 39 with trades; ИП 4 · ИО 10 · ЛО 3 · not checked 104). Fable critic spawned (PC) — suspect ×1,5-after-stop ИП vs TK-971 «мало сделок».
