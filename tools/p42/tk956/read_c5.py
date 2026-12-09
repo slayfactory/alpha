@@ -89,15 +89,15 @@ def main(x0all, x3, n5, candcsv, outp):
         pre[f"lev_{y}"] = dict(c5n=len(b), lev=len(a), both=len(a & b), lev_only=len(a - b), c5n_only=len(b - a), c5n_x3=nline(k5x3, y),
                                ok=len(a ^ b) <= 0.05 * len(b))
         print("levers validation", y, pre[f"lev_{y}"])
-    for cell, npre, lab in ACTIONS + (("levers", "nlev", "levers K5N vs K0z"),):
-        act = k5n if cell == "levers" else load(x0all, cell)
+    for cell, npre, lab in ACTIONS + (("levers", "nlev", "levers K5N vs K0z"), ("lev", "nlev", "levers as a skip (c0z + xk(L))")):
+        act = {"levers": k5n, "lev": lev}.get(cell) or load(x0all, cell)
         nulls = [load(n5, f"{npre}_{d:03d}") for d in range(ndraw)]
         void = {}
         for y in YEARS:
             ns = np.array([nline(n, y) for n in nulls])
             na = nline(act, y)
             p5, p50, p95 = np.percentile(ns, [5, 50, 95])
-            void[y] = abs(na - p50) > 0.1 * na or (cell == "levers" and not pre[f"lev_{y}"]["ok"])
+            void[y] = abs(na - p50) > 0.1 * na or (cell in ("levers", "lev") and not pre[f"lev_{y}"]["ok"])
             pre[f"{cell}_{y}"] = dict(n=na, null_p5=p5, null_p50=p50, null_p95=p95, void=void[y])
             print("n check", cell, y, pre[f"{cell}_{y}"])
         res[cell] = read(base, act, nulls, 0, cand, rng)
@@ -105,6 +105,9 @@ def main(x0all, x3, n5, candcsv, outp):
         res[cell]["null_void"] = void
         if any(void.values()):
             res[cell]["verdict"] = "нулевая недействительна (n или проверка рычагов)"
+    # critic review 8 (1): the like-for-like lev line and the c5n line must agree, else the levers' verdict is unclear
+    if res["levers"]["verdict"] != res["lev"]["verdict"]:
+        res["levers"]["verdict_note"] = f"не ясно: c5n «{res['levers']['verdict']}» vs lev «{res['lev']['verdict']}»"
     res["pre"] = pre
     for cell, _, _ in ACTIONS:
         r = res[cell]
