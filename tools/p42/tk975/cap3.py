@@ -6,9 +6,12 @@ fixed cell take +200 / stop 150 / 30 min, net Bybit VIP 3).
   python3 cap3.py <d/bars> <v2b/ev> <book/walk.jsonl> <out.md>
 
 Size cost per trade at size S = equity at the entry: entry walk(S) − walk(500 $) (the stored result is at 500 $ prints) + the exit:
-stop (kind 2) — stop walk(S) − walk(500); time exit (kind 3) — the entry curve (assumed); take (kind 1, maker) — 0. Walk(S) = the mean
-VWAP walk of the 161-trade book sample (book.py, same exclusions) by rank bucket 1–10 / 11–30 / 31–60 / 61–100, linear in log S between
-the measured sizes 0,5 … 50 k$ (flat beyond 50 k$ = optimistic there), 0 below 500 $.
+stop (kind 2) — stop walk(S) − walk(500); time exit (kind 3); take (kind 1, maker) — 0. Walk(S) = the weighted mean VWAP walk of the
+161-trade book sample (book.py; entry legs weighted stops 1 / others 562 / 120) by rank bucket 1–10 / 11–30 / 31–60 / 61–100, linear in
+log S between the measured sizes 0,5 … 50 k$ (flat beyond 50 k$ = optimistic there), 0 below 500 $.
+Cost models: «v1» = entry book before the fill print, time exit charged the entry curve (the first run; critic third pass reproduces it);
+«measured» (main) = entry on the first book update after the fill print (`entry2`), time exit on its own measured book (`time`).
+Equal entry times are ordered by rank (a key known at entry); on bars the slot is free at the end of the exit minute.
 """
 import datetime as dt
 import glob
@@ -27,7 +30,7 @@ DAY = 86_400_000
 Y1 = (T.aday(dt.date(2025, 12, 12)) + 1) * T.DAY_MS
 SIZES = np.array([500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000], float)
 BUCKETS = ((1, 10), (11, 30), (31, 60), (61, 100))
-DEPOSITS = (1_000, 5_000, 20_000)
+DEPOSITS = (1_000, 2_000, 5_000, 10_000, 20_000, 50_000)
 
 
 def net(kind, g):
@@ -37,12 +40,16 @@ def net(kind, g):
 def curves(src):
     R = [json.loads(x) for x in open(src)]
     out = {}
-    for leg in ("entry", "stop"):
+    for leg in ("entry", "entry2", "stop", "time"):
         for lo, hi in BUCKETS:
-            B = [r[leg] for r in R if leg in r and "walk" in r[leg] and abs(r[leg].get("last_vs_mid_bps", 0)) <= 25 and lo <= r["rank"] <= hi]
-            w = np.array([[min(300.0, b["walk"][str(int(s))]) if b["walk"][str(int(s))] is not None else 300.0 for s in SIZES] for b in B])
-            out[(leg, lo)] = (w.mean(0), len(B))
+            rs = [r for r in R if leg in r and "walk" in r[leg] and abs(r[leg].get("last_vs_mid_bps", 0)) <= 25 and lo <= r["rank"] <= hi]
+            W = np.array([1.0 if r["kind"] == 2 else 562 / 120 for r in rs])
+            w = np.array([[min(300.0, r[leg]["walk"][str(int(s))]) if r[leg]["walk"][str(int(s))] is not None else 300.0 for s in SIZES] for r in rs])
+            out[(leg, lo)] = ((W[:, None] * w).sum(0) / W.sum(), len(rs))
     return out
+
+
+MODELS = {"v1": ("entry", "stop", "entry"), "measured": ("entry2", "stop", "time")}
 
 
 def extra(C, leg, rank, S):
@@ -87,20 +94,21 @@ def runs(b):
     return best
 
 
-def model_a(name, t0, t1, kind, g, rank, C, dep):
-    o = np.lexsort((t1, t0))
+def model_a(name, t0, t1, kind, g, rank, C, dep, rel, model="measured"):
+    le, ls_, lt = MODELS[model]
+    o = np.lexsort((rank, t0))  # equal entry times: the bigger coin first (a key known at entry)
     eq, busy = float(dep), -1
     rows = []  # (t0, t1, kind, net bps after cost, cost bps, pnl $, equity before)
     for i in o:
         if t0[i] < busy:
             continue
         S = eq
-        cost = extra(C, "entry", rank[i], S) + (extra(C, "stop", rank[i], S) if kind[i] == 2 else extra(C, "entry", rank[i], S) if kind[i] == 3 else 0.0)
+        cost = extra(C, le, rank[i], S) + (extra(C, ls_, rank[i], S) if kind[i] == 2 else extra(C, lt, rank[i], S) if kind[i] == 3 else 0.0)
         nb = float(net(kind[i], g[i])) - cost
         pnl = S * nb / 1e4
         rows.append((t0[i], t1[i], kind[i], nb, cost, pnl, eq))
         eq += pnl
-        busy = t1[i]
+        busy = t1[i] + rel  # bars: the slot is free at the end of the exit minute
     a = np.array(rows, dtype=float)
     te, tx, kd, nb, cost, pnl, eqb = a.T
     d0, d1 = int(t0.min() // DAY), int(t1.max() // DAY)
@@ -128,7 +136,9 @@ def model_a(name, t0, t1, kind, g, rank, C, dep):
         x = mt == m
         tab.append(f"| {m} | {(np.prod(1 + r) - 1) * 100:+.2f} | {100 * w[x].mean() if x.any() else 0:.0f} % | {int((x & st).sum())} · {pnl[x & st].sum():+,.0f} | "
                    f"{int((x & sm).sum())} · {pnl[x & sm].sum():+,.0f} | {cost[x].mean() if x.any() else 0:.1f} | {dd[md == m].max()} |")
-    return head, tab
+    summ = (dep, eqd[-1] / dep, None, cost.mean(), nb.mean(),
+            100 * w.mean(), ret.mean() / ret.std() * np.sqrt(365), int(dd.max()), len(a))
+    return head, tab, summ
 
 
 def fmt(s):
@@ -142,9 +152,18 @@ def main(sb, stk, walk, out):
     txt = ["Walk curves (mean bps at 0,5 / 1 / 2 / 5 / 10 / 20 / 50 k$, n books):"]
     for (leg, lo), (m, n) in C.items():
         txt.append(f"- {leg} ranks {lo}+: " + " / ".join(f"{v:.1f}" for v in m) + f" (n {n})")
-    for name, data in (("2025 (bars)", bars(sb)), ("2026 (ticks, from 13 Dec 2025)", ticks(stk))):
+    data = (("2025 (bars)", bars(sb), 60_000), ("2026 (ticks, from 13 Dec 2025)", ticks(stk), 0))
+    txt += ["", "| cost model | start | 2025 ×equity · cost bps · net bps · Sharpe · max days to a new high | 2026 ×equity · cost · net · Sharpe · max days |", "|---|---|---|---|"]
+    for model in MODELS:
         for dep in DEPOSITS:
-            h, tab = model_a(name, *data, C, dep)
+            cells = []
+            for name, d_, rel in data:
+                _, _, sm = model_a(name, *d_, C, dep, rel, model)
+                cells.append(f"×{sm[1]:.2f} · {sm[3]:.1f} · {sm[4]:+.1f} · {sm[6]:.2f} · {sm[7]}")
+            txt.append(f"| {model} | {dep:,} $ | {cells[0]} | {cells[1]} |")
+    for name, d_, rel in data:
+        for dep in DEPOSITS:
+            h, tab, _ = model_a(name, *d_, C, dep, rel)
             txt += ["", h, ""] + tab
     s = fmt("\n".join(txt)) + "\n"
     open(out, "w").write(s)

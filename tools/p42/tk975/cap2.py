@@ -37,21 +37,25 @@ def kinds(src_bars, src_ticks):
     A = np.concatenate([a for a in (np.load(f) for f in glob.glob(f"{src_bars}/*.npy")) if len(a)])
     A = A[(A[:, 0] == 0) & (A[:, 2] < dcap.Y1)]
     kb = A[:, 4].astype(int)
+    rb = A[:, 7].astype(int)
     j = dcap.T.CELLS.index((200, 150, 1800))
-    kt = []
+    kt, rt = [], []
     for f in glob.glob(f"{src_ticks}/*.npz"):
         a = np.load(f)
         if "li" not in a.files:
             continue
         s = (a["li"] == 1) & (a["rank"] <= 100) & (a["kind"][:, j] >= 1)
         kt += list(a["kind"][s, j])
-    return kb, np.array(kt, int)
+        rt += list(a["rank"][s])
+    return kb, np.array(kt, int), rb, np.array(rt, int)
 
 
-def simulate(t0, t1, nt, mode):
+def simulate(t0, t1, nt, mode, rank, rel):
+    """rank: the tie key for equal entry times (known at entry; critic third pass: not the exit time); rel: the slot / cash is free at
+    t1 + rel (bars: 60 000 = the end of the exit minute; ticks: 0)."""
     """-> taken mask, pnl per trade (fraction of equity at the start of the whole run = 1), exit times."""
     n = len(t0)
-    o = np.lexsort((t1, t0))
+    o = np.lexsort((rank, t0))
     taken = np.zeros(n, bool)
     alloc = np.zeros(n)
     pnl = np.zeros(n)
@@ -63,7 +67,7 @@ def simulate(t0, t1, nt, mode):
         grp = [o[k] for k in range(i, n) if t0[o[k]] == t] if mode == "B" else [o[i]]
         # exits before this moment return cash
         openq.sort()
-        while openq and openq[0][0] <= t:
+        while openq and openq[0][0] + rel <= t:
             _, j = openq.pop(0)
             free += alloc[j] * (1 + nt[j] / 1e4)
             pnl[j] = alloc[j] * nt[j] / 1e4
@@ -85,8 +89,8 @@ def simulate(t0, t1, nt, mode):
     return taken, pnl, alloc
 
 
-def table(name, t0, t1, nt, kd, mode):
-    taken, pnl, alloc = simulate(t0, t1, nt, mode)
+def table(name, t0, t1, nt, kd, mode, rank, rel):
+    taken, pnl, alloc = simulate(t0, t1, nt, mode, rank, rel)
     q = taken
     days = (t1[q] // DAY).astype(np.int64)
     d0, d1 = int(t0.min() // DAY), int(t1.max() // DAY)
@@ -136,11 +140,11 @@ def main(sb, st, out):
 
     with contextlib.redirect_stdout(io.StringIO()):
         b, t = dcap.bars(sb), dcap.ticks(st)
-    kb, kt = kinds(sb, st)
+    kb, kt, rb, rt = kinds(sb, st)
     txt = []
     for mode in ("A", "B"):
-        txt.append(table("2025 (bars)", *b, kb, mode))
-        txt.append(table("2026 (ticks, from 13.12.2025)", *t, kt, mode))
+        txt.append(table("2025 (bars)", *b, kb, mode, rb, 60_000))
+        txt.append(table("2026 (ticks, from 13 Dec 2025)", *t, kt, mode, rt, 0))
     import re
 
     txt = [re.sub(r"(?<![\d-])([+-]?)(\d+)\.(\d+)", lambda m: m.group(1).replace("-", "−") + m.group(2) + "," + m.group(3), x) for x in txt]

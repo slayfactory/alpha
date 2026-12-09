@@ -129,7 +129,9 @@ def walk(px, qx, best, sizes, sign):
     return out, round(cap2, 1)
 
 
-def book_at(sym, T, sign):
+def book_at(sym, T, sign, after=False):
+    """after=True: the book after the first diff row with t >= T (the first update after the fill print; CHFT book event time can lag
+    the prints by a few ms)."""
     hs = list(range((T - WARM) // H * H, T // H * H + H, H))
     parts, miss = [], []
     for h in hs:
@@ -141,6 +143,12 @@ def book_at(sym, T, sign):
     if not parts or (T // H * H) in miss:
         return dict(err="no book hour")
     d = {k: np.concatenate([x[k] for x in parts]) for k in parts[0]}
+    T_fill = T
+    if after:
+        k = int(np.searchsorted(d["t"], T, "left"))
+        if k >= len(d["t"]) or d["t"][k] - T > 60_000:
+            return dict(err="no update after")
+        T = int(d["t"][k]) + 1
     g = gaps_of(d)
     g = g[(g >= T - WARM) & (g < T)]
     t_from = max([T - WARM] + [max(h for h in miss if h < T) + H] if miss else [T - WARM])
@@ -151,7 +159,7 @@ def book_at(sym, T, sign):
     if not len(bp) or not len(ap):
         return dict(err="empty side")
     bb, ba = bp[-1], ap[0]
-    res = dict(warm_ms=int(T - t_from), gaps=int(len(g)), crossed=bool(bb >= ba), spread_bps=round((ba - bb) / ((ba + bb) / 2) * 1e4, 3))
+    res = dict(lag_ms=int(T - T_fill), warm_ms=int(T - t_from), gaps=int(len(g)), crossed=bool(bb >= ba), spread_bps=round((ba - bb) / ((ba + bb) / 2) * 1e4, 3))
     if bb >= ba:  # phantom levels: drop bids >= best ask's neighbourhood is ambiguous — flag only
         return {**res, "err": "crossed"}
     tr = fetch(sym, T // H * H, "trades")
@@ -159,10 +167,12 @@ def book_at(sym, T, sign):
         x = chft.read(tr, ["trade_time", "price"])
         tt = x.column("trade_time").to_numpy()
         pp = pc.cast(x.column("price"), pa.float64()).to_numpy(zero_copy_only=False)
-        k = int(np.searchsorted(tt, T, "left")) - 1
+        k = int(np.searchsorted(tt, T_fill, "left")) - 1  # the last print before the fill time
         if k >= 0:
+            res["behind"] = bool(pp[k] > ba if sign > 0 else pp[k] < bb)  # the print is already beyond the best quote on our side
+            res["best_vs_last_bps"] = round(((ba - pp[k]) if sign > 0 else (pp[k] - bb)) / pp[k] * 1e4, 3)  # > 0: our best price is worse than the print
             res["last_vs_mid_bps"] = round((pp[k] - (ba + bb) / 2) / ((ba + bb) / 2) * 1e4, 3)
-            res["last_age_ms"] = int(T - tt[k])
+            res["last_age_ms"] = int(T_fill - tt[k])
     if sign > 0:
         w, cap2 = walk(ap, aq, ba, SIZES, 1)
     else:
@@ -174,8 +184,11 @@ def one(r):
     out = dict(r)
     try:
         out["entry"] = book_at(r["sym"], r["te"], r["d"])
+        out["entry2"] = book_at(r["sym"], r["te"], r["d"], after=True)
         if r["kind"] == 2:
             out["stop"] = book_at(r["sym"], r["te"] + r["off"], -r["d"])
+        if r["kind"] == 3:  # the time exit: taker on the other side at te + 30 min
+            out["time"] = book_at(r["sym"], r["te"] + r["off"], -r["d"])
     except Exception as e:  # noqa: BLE001
         out["err"] = repr(e)
     return out
@@ -215,35 +228,55 @@ def coin(rs):
     return out
 
 
-def q(v, x):
-    return float(np.quantile(v, x)) if len(v) else float("nan")
+def q(v, x, w=None):
+    v = np.asarray(v, float)
+    if not len(v):
+        return float("nan")
+    if w is None:
+        return float(np.quantile(v, x))
+    o = np.argsort(v)
+    c = np.cumsum(np.asarray(w, float)[o])
+    return float(v[o][min(len(v) - 1, int(np.searchsorted(c, x * c[-1])))])
+
+
+N_OTHER, N_SAMPLE_OTHER = 562, 120  # the population and the sample of the non-stop trades (stops: all 41 sampled, weight 1)
+
+
+def weight(r):
+    return 1.0 if r["kind"] == 2 else N_OTHER / N_SAMPLE_OTHER
+
+
+def good(b):
+    return "walk" in b and abs(b.get("last_vs_mid_bps", 0)) <= 25
 
 
 def cmd_report(src, out):
     R = [json.loads(x) for x in open(src)]
-    txt = []
-    for leg in ("entry", "stop"):
-        B = [r[leg] for r in R if leg in r]
-        ok = [b for b in B if "walk" in b and abs(b.get("last_vs_mid_bps", 0)) <= 25]
-        bad = len(B) - len(ok)
-        txt.append(f"### {leg}: n {len(ok)} books (excluded {bad}: no book / crossed / mid > 25 bps off the last print)\n")
-        txt.append(f"spread median {q([b['spread_bps'] for b in ok], .5):.2f} bps · cap within 2 bps median {q([b['cap2'] for b in ok], .5):,.0f} $ · "
-                   f"p10 {q([b['cap2'] for b in ok], .1):,.0f} $ · warm-up median {q([b['warm_ms'] / 60000 for b in ok], .5):.0f} min\n")
-        txt.append("| size $ | mean walk bps | median | p75 | p90 | max | share > 2 bps |\n|---|---|---|---|---|---|---|")
-        for s in SIZES:
-            v = np.array([b["walk"][str(s)] if b["walk"][str(s)] is not None else 1e9 for b in ok])
-            txt.append(f"| {s:,} | {np.minimum(v, 300).mean():.2f} | {q(v, .5):.2f} | {q(v, .75):.2f} | {q(v, .9):.2f} | {v.max():.1f} | {100 * (v > 2).mean():.0f} % |")
+    txt = ["Weights: stops 1, other trades 562 / 120 (the entry legs; stop and time legs are homogeneous). Quantiles weighted.\n"]
+    for leg in ("entry", "entry2", "stop", "time"):
+        rs = [r for r in R if leg in r]
+        ok = [r for r in rs if good(r[leg])]
+        W = np.array([weight(r) for r in ok])
+        B = [r[leg] for r in ok]
+        txt.append(f"### {leg}: n {len(ok)} books (excluded {len(rs) - len(ok)}: no book / crossed / mid > 25 bps off the last print)\n")
+        beh = np.array([b.get("behind", False) for b in B])
+        txt.append(f"spread median {q([b['spread_bps'] for b in B], .5, W):.2f} bps · cap within 2 bps median {q([b['cap2'] for b in B], .5, W):,.0f} $ · "
+                   f"p10 {q([b['cap2'] for b in B], .1, W):,.0f} $ · last print beyond the best quote on our side {100 * (W * beh).sum() / W.sum():.0f} % · "
+                   f"book lag after the fill median {q([b.get('lag_ms', 0) for b in B], .5, W):.0f} ms\n")
+        txt.append("| size $ | mean walk bps | median | p75 | p90 | share > 2 bps |\n|---|---|---|---|---|---|")
+        for s_ in SIZES:
+            v = np.array([b["walk"][str(s_)] if b["walk"][str(s_)] is not None else 300.0 for b in B])
+            txt.append(f"| {s_:,} | {(W * v).sum() / W.sum():.2f} | {q(v, .5, W):.2f} | {q(v, .75, W):.2f} | {q(v, .9, W):.2f} | {100 * (W * (v > 2)).sum() / W.sum():.0f} % |")
         txt.append("")
-        # by rank band
-        txt.append("| ranks | n | cap 2 bps median $ | walk 2 k$ median / p90 | walk 5 k$ median / p90 | walk 20 k$ median / p90 |\n|---|---|---|---|---|---|")
+        txt.append("| ranks | n | mean walk 2 / 5 / 10 / 20 k$ | median walk 5 k$ / p90 |\n|---|---|---|---|")
         for lo, hi in ((1, 10), (11, 30), (31, 60), (61, 100)):
-            sel = [b for r, b in zip([r for r in R if leg in r], B) if b in ok and lo <= r["rank"] <= hi]
+            sel = [(r[leg], weight(r)) for r in ok if lo <= r["rank"] <= hi]
             if not sel:
                 continue
-            w5 = [1e9 if b["walk"]["5000"] is None else b["walk"]["5000"] for b in sel]
-            w20 = [1e9 if b["walk"]["20000"] is None else b["walk"]["20000"] for b in sel]
-            w2 = [1e9 if b["walk"]["2000"] is None else b["walk"]["2000"] for b in sel]
-            txt.append(f"| {lo}–{hi} | {len(sel)} | {q([b['cap2'] for b in sel], .5):,.0f} | {q(w2, .5):.2f} / {q(w2, .9):.2f} | {q(w5, .5):.2f} / {q(w5, .9):.2f} | {q(w20, .5):.2f} / {q(w20, .9):.2f} |")
+            w_ = np.array([x[1] for x in sel])
+            m = lambda s_: (w_ * np.array([b["walk"][s_] if b["walk"][s_] is not None else 300.0 for b, _ in sel])).sum() / w_.sum()  # noqa: E731
+            v5 = [b["walk"]["5000"] if b["walk"]["5000"] is not None else 300.0 for b, _ in sel]
+            txt.append(f"| {lo}–{hi} | {len(sel)} | {m('2000'):.1f} / {m('5000'):.1f} / {m('10000'):.1f} / {m('20000'):.1f} | {q(v5, .5, w_):.2f} / {q(v5, .9, w_):.2f} |")
         txt.append("")
     open(out, "w").write("\n".join(txt) + "\n")
     print("\n".join(txt))
