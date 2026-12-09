@@ -8,7 +8,9 @@ with |share − q| > 10 pp → the line is «degenerate (flat θ)», no verdict;
 is void; (3) identity Σ affected Δ = full-line Δ; (4) traded keys outside the scored candidate set (expected 0; > 0 → listed, the read stops).
 Lines: wf low / high × q 20 / 30 (4 looks) and the rule lines beside (same rule, «model better than rule» needs model Δ and excess > rule's
 in both years). Subsets (PS-1284): full set and gap-clean (signal before the coin-day's first unrepaired gap + 30 min, store meta), and the
-Jun–Nov 2026 block. Descriptive: score at the signal p10 / p50 / p90 per year, frame age, distance to L, P_norm ≥ 3 share, status per month.
+Jun–Nov 2026 block (2026-only, no two-year verdict); the 2026 clean read also re-weighted to the clean-2025 hour-of-day mix (critic review 15),
+hour histograms of the clean subsets; a full-set «работает» / «кандидат» failing on the clean subset → «не ясно: данные»; traded keys outside
+the candidate set override the verdict (STOP). Descriptive: score at the signal p10 / p50 / p90 per year, frame age, distance to L, P_norm ≥ 3 share, status per month.
 
   python3 read_sig.py <batch dir> <sig/cands.csv> <sigscores.csv> <store meta.jsonl> <out.json>   (+ markdown on stdout)
 """
@@ -29,6 +31,7 @@ A = R.A
 WARM = 30 * 60_000
 LINES = (("xk711", "wf low q20", 0.20), ("xk712", "wf low q30", 0.30), ("xk721", "wf high q20", 0.20), ("xk722", "wf high q30", 0.30),
          ("xk731", "rule low q20", 0.20), ("xk732", "rule low q30", 0.30), ("xk741", "rule high q20", 0.20), ("xk742", "rule high q30", 0.30))
+HW = {}  # hour (UTC) -> weight p_clean2025(h) / p_clean2026(h)
 RULE_OF = {"xk711": "xk731", "xk712": "xk732", "xk721": "xk741", "xk722": "xk742"}
 
 
@@ -63,6 +66,17 @@ def main(bd, candcsv, scores, meta, outp):
     fu = first_unrepaired(meta)
     clean = {k for k in C if fu.get((k[0], A.day_of(k[1]))) is None or k[1] < fu[(k[0], A.day_of(k[1]))] + WARM}
     out = dict(pre={}, desc={}, lines={})
+
+    def hour(k):
+        return (k[1] // 3_600_000) % 24
+    hist = {y: np.bincount([hour(k) for k in clean if C[k]["month"][:4] == y], minlength=24).astype(float) for y in R.YEARS}
+    pm = {y: h / h.sum() if h.sum() else h for y, h in hist.items()}
+    HW.clear()
+    HW.update({h: float(pm["2025"][h] / pm["2026"][h]) if pm["2026"][h] > 0 else 0.0 for h in range(24)})
+    out["desc"]["clean_hour_hist"] = {y: [int(x) for x in h] for y, h in hist.items()}
+    out["desc"]["hour_weights_2026"] = HW.copy()
+    print("clean hour histogram (UTC) 2025", out["desc"]["clean_hour_hist"]["2025"])
+    print("clean hour histogram (UTC) 2026", out["desc"]["clean_hour_hist"]["2026"])
     # descriptive: score at the signal, frame age, distance, wall
     for y in R.YEARS:
         rs = [S[k] for k in scored if C[k]["month"][:4] == y]
@@ -112,9 +126,20 @@ def main(bd, candcsv, scores, meta, outp):
                     v["pass"] = A.year_pass(v)
                     v["excess"] = v["delta"] - v["p50"]
                     r[y] = v
-                r["verdict"] = A.verdict(r["2025"], r["2026"])
+                r["verdict"] = A.verdict(r["2025"], r["2026"]) if sub_nm == "clean" else "2026-only block (no two-year verdict)"
+                if sub_nm == "clean":  # critic review 15 (1): 2026 clean re-weighted to the clean-2025 hour-of-day mix (same weights on action and nulls)
+                    lo, hi = R.YEARS["2026"]
+                    ks = A.affected(base, act, "2026")
+                    dw = sum(HW.get(hour(k), 0.0) * ((act[k]["pnl"] if k in act else 0.0) - (base[k]["pnl"] if k in base else 0.0)) for k in ks)
+                    nw = []
+                    for n in nulls:
+                        kn = A.affected(base, n, "2026")
+                        nw.append(sum(HW.get(hour(k), 0.0) * ((n[k]["pnl"] if k in n else 0.0) - (base[k]["pnl"] if k in base else 0.0)) for k in kn))
+                    r["2026_hourw"] = dict(delta=dw, p50=float(np.percentile(nw, 50)), p95=float(np.percentile(nw, 95)), excess=dw - float(np.percentile(nw, 50)))
             r["label"], r["null_void"] = lab, void
-            if any(degenerate[nm].values()):
+            if sub_nm == "full" and any(r["traded_outside_cand"].values()):
+                r["verdict"] = "STOP: traded keys outside the candidate set"
+            elif any(degenerate[nm].values()):
                 r["verdict"] = "degenerate (flat θ)"
             elif any(void.values()):
                 r["verdict"] = "нулевая недействительна (n)"
@@ -123,6 +148,10 @@ def main(bd, candcsv, scores, meta, outp):
                 r["months"] = X.per_month(act)
                 r["chance"] = chance(base, nulls)
             out["lines"][f"{sub_nm}:{nm}"] = r
+    for nm, _, _ in LINES:  # critic review 15 (3): a full-set pass that fails on the gap-clean subset → «не ясно: данные»
+        f, c = out["lines"][f"full:{nm}"], out["lines"][f"clean:{nm}"]
+        if f["verdict"] in ("работает", "кандидат") and c["verdict"] not in ("работает", "кандидат"):
+            f["verdict_data"] = f"не ясно: данные (full «{f['verdict']}», clean «{c['verdict']}»)"
     for nm, rl in RULE_OF.items():
         m, r = out["lines"][f"full:{nm}"], out["lines"][f"full:{rl}"]
         m["better_than_rule"] = all(m[y]["delta"] > r[y]["delta"] and m[y]["excess"] > r[y]["excess"] for y in R.YEARS)
@@ -146,6 +175,14 @@ def main(bd, candcsv, scores, meta, outp):
         for lab, k in rows:
             print(f"| {lab} | {y} | {k['n']} | {k['gap']:.0f} | {k['wr']:.1f} | {k['sh']:.2f} | {k['ss']} | {k['mm']} | {k['stops'][0]} · {k['stops'][1]:+.0f} | "
                   f"{k['small'][0]} · {k['small'][1]:+.0f} | {k['rr']:.2f} | {k['tot']:+.0f} |")
+    print("\n| line | 2026 clean, hour-weighted to clean 2025: Δ $ | null p50 / p95 | excess | full verdict (data check) | traded outside cand 2025 / 2026 |")
+    print("|---|---|---|---|---|---|")
+    for nm, lab, _ in LINES:
+        c, f = out["lines"][f"clean:{nm}"], out["lines"][f"full:{nm}"]
+        hw = c["2026_hourw"]
+        o = f["traded_outside_cand"]
+        print(f"| {lab} | {hw['delta']:+.0f} | {hw['p50']:+.0f} / {hw['p95']:+.0f} | {hw['excess']:+.0f} | {f.get('verdict_data', f['verdict'])} | "
+              f"{len(o['2025'])} / {len(o['2026'])}{' ' + str(o['2025'][:5] + o['2026'][:5]) if o['2025'] or o['2026'] else ''} |")
     print("\nmodel better than rule:", {nm: out["lines"][f"full:{nm}"]["better_than_rule"] for nm in RULE_OF})
     print("chance of «кандидат» or better:", {nm: round(out["lines"][f"full:{nm}"]["chance"], 3) for nm, _, _ in LINES})
 
