@@ -64,6 +64,44 @@ def moments(F, T):
     return M
 
 
+def rank_auc_matrix(Y, Xm):
+    """AUC of every column of Xm against EACH row of the label matrix Y (D × n, 0 / 1 floats) = `lib968.auc(Y[d], Xm[:, c])` for all d, c, bit for bit
+    (speed item 2): the column is ranked once (np.unique, average ranks), then U = Σ_pos rank − n1 (n1 + 1) / 2 for all D labelings in one matrix product.
+    Every number is an integer or a half-integer far below 2^53 (n ≤ a few thousand trades), so the sums are exact in any order (BLAS included) and the
+    quotient U / (n1 · n0) is the same IEEE division as in `auc`. Non-finite values drop out per column, as in `auc`; no positive or no negative -> NaN."""
+    D = Y.shape[0]
+    out = np.full((D, Xm.shape[1]), np.nan)
+    for c in range(Xm.shape[1]):
+        col = Xm[:, c]
+        ok = np.isfinite(col)
+        if not ok.any():
+            continue
+        Yc, pc = (Y, col) if ok.all() else (Y[:, ok], col[ok])
+        u, inv = np.unique(pc, return_inverse=True)
+        cnt = np.bincount(inv)
+        avg = (np.cumsum(cnt) - (cnt - 1) / 2.0)[inv]  # average rank (1-based), ties share it
+        n1 = Yc.sum(1)
+        n0 = len(pc) - n1
+        U = Yc @ avg - n1 * (n1 + 1) / 2.0
+        with np.errstate(invalid="ignore", divide="ignore"):
+            a = U / (n1 * n0)
+        a[(n1 == 0) | (n0 == 0)] = np.nan
+        out[:, c] = a
+    return out
+
+
+def null_counts(A, X, rng, draws=200):
+    """per draw (outcomes shuffled within year, the same RNG calls in the same order as the loop of the first version: draws outer, years inner) the
+    number of features that «separate» in both years (|AUC − 0,5| ≥ 0,10 in both, same sign) -> list of ints."""
+    Ysh = {y: np.empty((draws, len(A[y][1]))) for y in ("2025", "2026")}
+    for d in range(draws):
+        for y in ("2025", "2026"):
+            Ysh[y][d] = rng.permutation(A[y][1])
+    aa = {y: rank_auc_matrix(Ysh[y], X[A[y][0]]) for y in ("2025", "2026")}
+    sep = (np.abs(aa["2025"] - 0.5) >= 0.1) & (np.abs(aa["2026"] - 0.5) >= 0.1) & (np.sign(aa["2025"] - 0.5) == np.sign(aa["2026"] - 0.5))
+    return [int(v) for v in sep.sum(1)]
+
+
 def single(F, T, M, W):
     exT = F.exact[T]
     out = [o for o in (F.S[j]["out"] for j in T)]
@@ -79,15 +117,8 @@ def single(F, T, M, W):
                 yy = np.array([pos(o) for o in out[m]])
                 A[y] = (m, yy, np.array([L.auc(yy, X[m, c]) for c in range(X.shape[1])]))
             sep = (np.abs(A["2025"][2] - 0.5) >= 0.1) & (np.abs(A["2026"][2] - 0.5) >= 0.1) & (np.sign(A["2025"][2] - 0.5) == np.sign(A["2026"][2] - 0.5))
-            # null: outcomes shuffled within year (200 draws) -> separating features by chance
-            nul = []
-            for _ in range(200):
-                aa = {}
-                for y in ("2025", "2026"):
-                    m, yy, _ = A[y]
-                    ys = rng.permutation(yy)
-                    aa[y] = np.array([L.auc(ys, X[m, c]) for c in range(X.shape[1])])
-                nul.append(int(((np.abs(aa["2025"] - 0.5) >= 0.1) & (np.abs(aa["2026"] - 0.5) >= 0.1) & (np.sign(aa["2025"] - 0.5) == np.sign(aa["2026"] - 0.5))).sum()))
+            # null: outcomes shuffled within year (200 draws) -> separating features by chance (rank once per column, speed item 2)
+            nul = null_counts(A, X, rng)
             res[(mom, cn)] = dict(A={y: A[y][2] for y in A}, n={y: (int(A[y][0].sum()), int(A[y][1].sum())) for y in A}, sep=np.flatnonzero(sep),
                                   null=(float(np.mean(nul)), float(np.percentile(nul, 95))))
     # CIs for the 12 strongest (by min |AUC − 0,5| over years) per moment × contrast
@@ -188,7 +219,7 @@ def cross_fit(Xs, y, t, yr, have):
         te = have & (yr == te_y)
         if y[tr].sum() < 5:
             continue
-        b, thq = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
+        b, thq, _ = L.fit(Xs[tr], y[tr], t[tr], qs=(5, 10, 20))
         p[te] = b.predict(Xs[te])
         th[te_y] = thq
     return p, th
@@ -215,6 +246,18 @@ def skip_scores(F, T, M):
     return scores
 
 
+def wu_rule(y, p, pw, yr, have):
+    """critic amendment-12 PASS, Fable T4: the paired setup-level bootstrap CI of AUC(with wu_min) − AUC(without) on the SAME setups, per test year;
+    «the AUC falls without wu» = the difference > 0 and its CI excludes 0 in a year -> the set reads «не ясно: данные». -> ([cell text per year], flag)."""
+    cells, flag = [], False
+    for yy in ("2025", "2026"):
+        m = have & (yr == yy) & np.isfinite(p) & np.isfinite(pw)
+        d, lo, hi, n = L.paired_diff_ci(y[m], p[m], pw[m], np.arange(int(m.sum())))
+        cells.append(f"{L.f3(d)} [{L.f3(lo)}; {L.f3(hi)}] · {n}")
+        flag |= bool(np.isfinite(d) and d > 0 and np.isfinite(lo) and lo > 0)
+    return cells, flag
+
+
 def models(F, T, M, W):
     """cross-year trade models at the signal (value + pre max) and at e60; labels stop / loss; sets: main + T + each family."""
     out, yr, t, mo = trade_labels(F, T)
@@ -227,8 +270,11 @@ def models(F, T, M, W):
              "the replay start / last chain break) — its AUC and «wu gain %» = the age's share of the total split gain (mean of the two cross-year fits; "
              "high = the model reads the data format). AUC split by the window format of the decision model: exact = snapshot-anchored, warm = "
              "replayed from an empty book.\n")
+    W.append("The decision rule of the control (critic amendment-12 PASS, T4): per set · moment · label the paired setup-level bootstrap (2 000 draws, the same "
+             "setups in both fits) of AUC(with wu) − AUC(without wu), per test year; if the AUC falls without wu (difference > 0) and its CI excludes 0 in a year, "
+             "the set reads «не ясно: данные» — applied by the code in the «reading» column.\n")
     W.append("| moment | label | set | AUC 2025 [CI] (model on 2026) | AUC 2026 [CI] (model on 2025) | pooled CV AUC [CI] | with wu: AUC 2025 / 2026 · "
-             "wu gain % | 2025 exact / warm | 2026 exact / warm |\n|---|---|---|---|---|---|---|---|---|")
+             "wu gain % | wu − no wu 2025 [CI] · n / 2026 [CI] · n | reading | 2025 exact / warm | 2026 exact / warm |\n|---|---|---|---|---|---|---|---|---|---|---|")
     exT = F.exact[T]
     wuT = F.wu[T].reshape(-1, 1).astype(np.float32)
     for mom in ("sig", "e60"):
@@ -249,7 +295,7 @@ def models(F, T, M, W):
                     te = have & (yr == te_y)
                     if y[tr].sum() < 5:
                         continue
-                    bw, _ = L.fit(Xw[tr], y[tr], t[tr], qs=(5,))  # beside: the warm-up age as a control (968-B)
+                    bw, _, _ = L.fit(Xw[tr], y[tr], t[tr], qs=(5,), theta=False)  # beside: the warm-up age as a control (968-B)
                     gi = bw.feature_importance("gain")
                     wg.append(100 * gi[-1] / max(gi.sum(), 1e-12))
                     pw[te] = bw.predict(Xw[te])
@@ -265,15 +311,17 @@ def models(F, T, M, W):
                     for m_ in sorted(set(mo[have])):
                         te = have & (mo == m_)
                         tr = have & (mo != m_)
-                        b, _ = L.fit(Xs[tr], y[tr], t[tr], qs=(5,))
+                        b, _, _ = L.fit(Xs[tr], y[tr], t[tr], qs=(5,), theta=False)
                         pp[te] = b.predict(Xs[te])
                     m = have & np.isfinite(pp)
                     lo, hi = L.Boot(y[m], pp[m], np.arange(m.sum())).ci()
                     pooled = f"{L.f3(L.auc(y[m], pp[m]))} [{L.f3(lo)}; {L.f3(hi)}]"
                 sp = [L.xw(y, p, np.arange(len(T)), have & (yr == yy), exT) for yy in ("2025", "2026")]
                 aw = " / ".join(L.f3(L.auc(y[m_w], pw[m_w])) for m_w in (have & (yr == yy) & np.isfinite(pw) for yy in ("2025", "2026")))
-                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {aw} · {np.mean(wg) if wg else np.nan:.1f} | {sp[0]} | {sp[1]} |")
-                res[(mom, lab, st)] = dict(p=p, th=th)
+                dc, unclear = wu_rule(y, p, pw, yr, have)
+                W.append(f"| {mom} | {lab} | {st} | {cell[0]} | {cell[1]} | {pooled} | {aw} · {np.mean(wg) if wg else np.nan:.1f} | {dc[0]} / {dc[1]} | "
+                         f"{'не ясно: данные' if unclear else '—'} | {sp[0]} | {sp[1]} |")
+                res[(mom, lab, st)] = dict(p=p, th=th, unclear=unclear)
                 if mom == "sig" and st in SKIP_SETS:
                     scores[(lab, st)] = dict(p=p, th=th)
     return res, scores
@@ -305,7 +353,7 @@ def coming_fit(F, D, y, trn_pop, sel, st, gaps=None):
     for tr_y, te_y in (("2025", "2026"), ("2026", "2025")):
         trn = np.flatnonzero(sel & trn_pop & (fy == tr_y))
         te = sel & (fy == te_y)
-        b, thq = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
+        b, thq, _ = L.fit(F.X[R[trn]][:, c], y[trn], F.tau[R[trn]], child_of="pos")
         p[te] = b.predict(F.X[R[te]][:, c])
         th[te_y] = thq
         if gaps is not None:

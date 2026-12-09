@@ -633,7 +633,7 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
             for mname, trm, X_ in (("2026 stored", tr26, Xs_), ("2026 exact swapped to warm", tr26w, Xw_)):
                 if y_all[trm].sum() < 5:
                     continue
-                b, th = L.fit(X_[trm], y_all[trm], t_all[trm], qs=(5, 10, 20))
+                b, th, _ = L.fit(X_[trm], y_all[trm], t_all[trm], qs=(5, 10, 20))
                 p = b.predict(Xs_[sc25])
                 lo, hi = L.Boot(y_all[sc25], p, np.arange(len(p)), draws=DRAWS).ci()
                 cnt, sh, n = fired(p, th)
@@ -642,7 +642,7 @@ def q1c(P, W, Ms_all, T_all, E, Mw):
             # 2025 -> 2026: one 2025 fit, scored on the 2026 rows stored and with the exact windows swapped
             if y_all[tr25].sum() < 5:
                 continue
-            b, th = L.fit(Xs_[tr25], y_all[tr25], t_all[tr25], qs=(5, 10, 20))
+            b, th, _ = L.fit(Xs_[tr25], y_all[tr25], t_all[tr25], qs=(5, 10, 20))
             for mname, scm, X_ in (("2025 fit on 2026 stored", sc26, Xs_), ("2025 fit on 2026 exact swapped to warm", sc26w, Xw_)):
                 p = b.predict(X_[scm])
                 lo, hi = L.Boot(y_all[scm], p, np.arange(len(p)), draws=DRAWS).ci()

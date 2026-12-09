@@ -163,6 +163,31 @@ def main(fe_path, work):
     m_ = re.search(r"## Q1d — small coming.*?\| W \| A \| ([\d,]+) \[[^|]*\| ([\d,]+) \[", txt, re.S)
     check("Q1d planted small-coming AUC ≈ 1 (set A)", m_ and min(float(m_.group(1).replace(",", ".")), float(m_.group(2).replace(",", "."))) > 0.99,
           f"{m_.groups() if m_ else None}")
+    check("R1: the default pass (fires, then desc) says the descriptive N / A scores and fires are bit-equal to the fires pass",
+          "are bit-equal to the fires pass" in txt and "DIFFERS" not in txt, txt[txt.index("The N / A"):][:110] if "The N / A" in txt else "line missing")
+    # R1: the two passes separately; a tampered fires file -> the label, and the descriptive pass never rewrites the file
+    import pickle
+    os.environ["TK968_Q1_PASS"] = "fires"
+    q1.main(f"{work}/planted", f"{work}/r1f")
+    check("R1: TK968_Q1_PASS=fires writes q1-fires.pkl only (no q1.md), same content as the default pass",
+          sorted(os.listdir(f"{work}/r1f")) == ["q1-fires.pkl"] and pickle.load(open(f"{work}/r1f/q1-fires.pkl", "rb"))["stopfires"] ==
+          pickle.load(open(f"{work}/planted/q/q1-fires.pkl", "rb"))["stopfires"], str(sorted(os.listdir(f"{work}/r1f"))))
+    ref = pickle.load(open(f"{work}/r1f/q1-fires.pkl", "rb"))
+    k0 = next(iter(ref["skip"]))
+    pp = ref["skip"][k0]["p"].copy()
+    pp[np.flatnonzero(np.isfinite(pp))[0]] += 1e-9  # one score off in the last digits
+    ref["skip"][k0]["p"] = pp
+    os.makedirs(f"{work}/r1d", exist_ok=True)
+    pickle.dump(ref, open(f"{work}/r1d/q1-fires.pkl", "wb"))
+    before = open(f"{work}/r1d/q1-fires.pkl", "rb").read()
+    os.environ["TK968_Q1_PASS"] = "desc"
+    q1.main(f"{work}/planted", f"{work}/r1d")
+    os.environ.pop("TK968_Q1_PASS")
+    td = open(f"{work}/r1d/q1.md", encoding="utf-8").read()
+    check("R1: TK968_Q1_PASS=desc with a differing fires file -> labelled tables, the fires file untouched",
+          "DESCRIPTIVE PASS DIFFERS FROM THE FIRES PASS" in td and td.count("DESCRIPTIVE PASS DIFFERS") >= 3 and open(f"{work}/r1d/q1-fires.pkl", "rb").read() == before,
+          f"{td.count('DESCRIPTIVE PASS DIFFERS')} labels")
+    check("T4: the Q1c table carries the paired wu difference and the «reading» column", "wu − no wu 2025 [CI]" in txt and "| reading |" in txt, "")
     r = q2.main(f"{work}/planted", f"{work}/planted/q")
     t2 = open(f"{work}/planted/q/q2.md", encoding="utf-8").read()
     m_ = re.search(r"\| A \| W \| ([\d,]+) \[[^|]*\| ([\d,]+) \[[^|]*\| ([\d.,]+) % [^|]*\| ([\d.,]+) %", t2)
@@ -189,6 +214,17 @@ def main(fe_path, work):
     dg = {k: v_ for k, v_ in r["diag"].items() if k[0] in ("T", "N", "A")}
     check("Q2 θ matching: model firing setups on the hold-out = SR's", all(v_["model_fires_ho"] == v_["sr_fires_ho"] for v_ in dg.values()),
           f"{ {f'{k[0]}→{k[1]}': (v_['model_fires_ho'], v_['sr_fires_ho']) for k, v_ in dg.items()} }")
+    import q2b
+    q2b.main(f"{work}/planted", f"{work}/planted/q")
+    t4 = open(f"{work}/planted/q/q2b.md", encoding="utf-8").read()
+    check("q2b: the RW equal-count columns are dropped (FIX 26), native RW(r) stays", "RW @ N" not in t4 and "RW @ M" not in t4 and "Remaining-wall rule RW(r) native" in t4)
+    check("q2b: the tie table (FIX 25 b) is printed before the equal-count tables; no «look-ahead» label (FIX 27)",
+          t4.index("FIX 25 (b)") < t4.index("## FIX 1 / 3") and "look-ahead" not in t4)
+    gate = open(f"{work}/planted/q/r4-gate.txt", encoding="utf-8").read().splitlines()
+    check("q2b: r4-gate.txt first line is yes / no, the per-year lines follow", gate[0] in ("yes", "no") and len(gate) >= 5, gate[0] + " | " + gate[1][:120])
+    z = np.load(f"{work}/planted/q/q2-scores.npz")
+    check("q2: raw margins stored as float64 with θ and the causal-frame scores (speed item 3)", z["T|pos"].dtype == np.float64 and z["A|causal"].dtype == np.float64 and
+          "thm|A|2026" in z.files and "thq|A|2026" in z.files and os.path.exists(f"{work}/planted/q/q2-models/A_2025.txt"), f"{len(z.files)} arrays")
     build(fe_path, f"{work}/shuffled", shuffled=True)
     q2.main(f"{work}/shuffled", f"{work}/shuffled/q")
     t3 = open(f"{work}/shuffled/q/q2.md", encoding="utf-8").read()
