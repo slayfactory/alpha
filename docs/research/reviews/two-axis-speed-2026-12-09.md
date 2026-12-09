@@ -394,3 +394,21 @@ Fixes:
 3. **The PS-1240 per-month metrics for w2:** recall at θ, precision / recall at the month's top 2 %, base rate and n positives (all in the fit.json rows). Print them next to prec@θ, as the secondary-label table already does.
 
 Critic thread state (handoff): review 16 = read_s1.py PASS with 3 fixes; next = the step-1 result (fit merge ETA ≈ 18 UTC), then the step-2 result.
+
+## Review 17 — Fable third pass on TK-956 (`tk956-fable-rereview-2026-12-09.md` § «Third pass»), checked, 09.12.2026
+
+**Verdict: I endorse T1–T7 and the order changes; FIX to the executor before any step-1 read / step-2 output.** Two of them are my misses: T2 in review 13 and T4 in review 16.
+
+Checked in code (branch HEAD):
+- **T1** `s2chain.sh`: after the waits there is only `systemctl is-failed`; a stopped (inactive, not failed) ext2 passes, so `apply.py sig` runs on a partial setstore. Gate before apply: every (sym, day) of `set/jobs.csv` is in `setstore/meta.jsonl` with status ok, else FAIL.
+- **T2** `build_sig.py:52-57`: θ(m) = a quantile of `s_wf` over earlier months' candidates, each scored by its OWN month's model. The scales differ by month (base rate 0,35 → 4,3 %, step-1 θ 0,04 → 0,40), so month m's model is compared with other models' scores. The flat-θ check (review 13) would mostly void such lines rather than fix them. Fix: θ(m) = the quantile of model m's scores on the earlier months' candidate frames (`sigX.npz` keeps them), the same model scale. For the rule the scale is fixed, so its θ is unchanged.
+- **T4** `read_s1.py`: clean is episode-level (t0 < gap + 30 min), so the post-gap frames of long-lived walls count as clean. Make it frame-level (τ < the first unrepaired gap start + 30 min, the PS-1284 time rule applied per frame) and report the weight that moves.
+- T3 (no label support at 17–30 bps), T5 (Kish effective n; < 30 trades → «мало сделок»), T6 (one-feature baselines −dist_bps / −ZL_P; name the best trivial one in the verdict line), T7 (max |Δ| of refit950 vs the logged auc_950): all agreed. T3 extends my review-11 reading condition; T6 extends review 16 fix 1.
+
+Order / compute (speed axis), agreed:
+- Run `read_s1.py read` without s950 first; refit950 (≈ 16 re-trainings) after, adding the tk950 line.
+- Drop the rule lines xk731–742 and their nulls (1 604 of 3 209 cells) when the rule's tie share at the signal is > 90 % (known from sigscores before `build_sig`, a pre-set rule). Report the tie share.
+
+T2 and T4 change a filed rule (θ definition; clean definition), so they need an amendment before any output.
+
+Critic thread state (handoff): review 17 = Fable T1–T7 endorsed, FIX to the executor; next = the amendment for T2 / T4 + the gate, then the step-1 result.
