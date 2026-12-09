@@ -57,12 +57,19 @@ def model_prior_scores(mdir, sigx, mo, months):
     X = z["X"]
     km = np.array([mo.get((str(s), int(g)), "") for s, g in zip(z["sym"], z["sig"])])
     assert (km != "").all(), "sigX rows outside the candidate set"
-    out = {}
+    # critic review 18 (minor): share of the prior frames whose coin-day is in the step-1 pool jobs (jobs3000) and before model m's
+    # train cut (month start − 1 day) → in-sample scores for θ(m)
+    pj = os.path.join(os.path.dirname(os.path.abspath(mdir)), "jobs3000.csv")
+    pool_cd = {tuple(x.strip().split(",")[:2]) for x in list(open(pj))[1:]} if os.path.exists(pj) else set()
+    cd = [(str(s), str(np.datetime64(int(g), "ms").astype("datetime64[D]"))) for s, g in zip(z["sym"], z["sig"])]
+    out, ins = {}, {}
     for m in months:
         prior = np.flatnonzero(km < m)
         f = f"{mdir}/model-w2-{m}.txt"
         out[m] = None if len(prior) < MIN_PRIOR or not os.path.exists(f) else lgb.Booster(model_file=f).predict(X[prior][:, cols])
-    return out
+        cut = str(np.datetime64(m + "-01") - np.timedelta64(1, "D"))
+        ins[m] = float(np.mean([cd[i] in pool_cd and cd[i][1] < cut for i in prior])) if len(prior) and pool_cd else None
+    return out, ins
 
 
 def main(cands, scores, out, draws=400, mdir=None):
@@ -72,7 +79,7 @@ def main(cands, scores, out, draws=400, mdir=None):
     mo = {k: r["month"] for k, r in C.items()}
     months = sorted(set(mo.values()))
     flags, theta = {}, {}
-    mps = model_prior_scores(mdir, os.path.join(os.path.dirname(os.path.abspath(scores)), "sigX.npz"), mo, months) if mdir else None
+    mps, insample = model_prior_scores(mdir, os.path.join(os.path.dirname(os.path.abspath(scores)), "sigX.npz"), mo, months) if mdir else (None, None)
     sr = [fnum(S[k]["s_rule"]) for k in S if not math.isnan(fnum(S[k]["s_rule"]))]
     rule_tie = collections.Counter(sr).most_common(1)[0][1] / len(sr) if sr else 1.0
     dropped = [nm for nm, col, _, _ in LINES if col == "s_rule"] if rule_tie > RULE_TIE_MAX else []
@@ -153,7 +160,7 @@ def main(cands, scores, out, draws=400, mdir=None):
     info = dict(draws=draws, rng=RNG, candidates=len(C), status=dict(st), status_month={m: dict(v) for m, v in sorted(stm.items())},
                 unscored_share=unscored_share, strata_by_scored_mask=by_mask, null_flags_on_unscored=null_unscored,
                 chains=len(chains), strata=len(strat), theta=theta, theta_scale="model m on earlier frames" if mps is not None else "pooled",
-                rule_tie_share=rule_tie, dropped_lines=dropped,
+                rule_tie_share=rule_tie, dropped_lines=dropped, theta_prior_insample_share=insample,
                 flags={nm: per_month(f) for nm, f in flags.items()}, flags_n={nm: len(f) for nm, f in flags.items()})
     json.dump(info, open(f"{out}/counts.json", "w"), indent=1)
     print({k: v for k, v in info.items() if k != "theta"})
