@@ -5,7 +5,7 @@ Raw hours -> RAW/<sym>/ (deleted per coin). One process. stdout = the validate95
 import sys, os, glob, random, shutil, subprocess, collections
 sys.path[:0] = ["/data/tk955/code/tk930", "/data/tk955/code/tk955"]
 import chft, pack955
-OUT, RAW, H = "/data/tk955/win", "/data/tk955/sraw2", 3_600_000
+OUT, RAW, H = "/data/tk955/win", os.environ.get("TK955_RAW", "/data/tk955/sraw2"), 3_600_000
 rng = random.Random(955)
 files = collections.defaultdict(list)
 for p in glob.glob(f"{OUT}/h/*/*.tk955"):
@@ -17,6 +17,18 @@ for yr in ("2025", "2026"):
         hs = [h for h in sorted(files[s]) if h.startswith(yr)]
         ok = []
         for h in rng.sample(hs, len(hs)):
+            meta, _ = pack955.read(f"{OUT}/h/{s}/{h}.tk955")
+            if meta["h"] - meta["seg0"] // H * H <= 2 * H:
+                ok.append((h, meta["h"], meta["seg0"]))
+            if len(ok) == 2:
+                break
+        pick.append((s, ok))
+if os.environ.get("TK955_REPLACE"):  # replacements for coins that cannot run (BTCUSDT: OOM at 16 GB): N more 2026 coins, seed 9551
+    rep_rng, taken = random.Random(9551), {c for c, _ in pick}
+    for s in rep_rng.sample(sorted(c for c, hs in files.items() if c not in taken and any(h.startswith("2026") for h in hs)), int(os.environ["TK955_REPLACE"])):
+        hs = [h for h in sorted(files[s]) if h.startswith("2026")]
+        ok = []
+        for h in rep_rng.sample(hs, len(hs)):
             meta, _ = pack955.read(f"{OUT}/h/{s}/{h}.tk955")
             if meta["h"] - meta["seg0"] // H * H <= 2 * H:
                 ok.append((h, meta["h"], meta["seg0"]))
