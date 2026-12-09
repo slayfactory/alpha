@@ -317,8 +317,8 @@ def md(out, R, months):
                 continue
             d9 = r["auc"] - r["auc_950"] if r["auc_950"] is not None else None
             print(f"| {nm} | {y} | {r['months']} | {f3(r['auc'])} | {f3(r['auc_950'])} | {'—' if d9 is None else f'{d9:+.4f}'} | {ci(r['dauc950_ci'])} |")
-    print("\nPaired monthly Δ model − tk950 (logged fit.json AUCs, no refit; two-sided sign test): " + "; ".join(
-        f"{y} {p['model_better']} / {p['months']} months > 0, median {p['median']:+.4f}, range {p['min']:+.4f} … {p['max']:+.4f}, sign p {p['sign_p']:.3g}"
+    print("\nModel vs tk950 (logged fit.json AUCs per month, no refit; critic review 21: no size wording): " + "; ".join(
+        f"{y} model > tk950 in {p['model_better']} / {p['months']} months, median Δ {p['median']:+.4f}"
         for y, p in v["paired_950"].items() if p["months"]))
     if "refit950_max_abs_diff" in out:
         print(f"\nrefit950 vs logged auc_950: max |diff| = {out['refit950_max_abs_diff']}")
@@ -326,7 +326,9 @@ def md(out, R, months):
     bt = v["best_single_full"]
     print(f"Verdict: **{v['final']}** (full: {v['full']} {v['full_checks']}; clean: {v['clean']} {v['clean_checks']}); best single feature "
           f"(picked per month on train, full): " + "; ".join(f"{y} AUC {b['auc']:.3f}, model − it CI {ci(b['dbest_ci'])}, picks {', '.join(b['picks'])}"
-                                                           for y, b in bt.items()) + f". {v['data_note']}.\n")
+                                                           for y, b in bt.items()) + "; model − tk950 (review 20): monthly Δ from fit.json, full set only: "
+          + "; ".join(f"{y} model > tk950 in {p['model_better']} / {p['months']} months, median Δ {p['median']:+.4f}" for y, p in v["paired_950"].items() if p["months"])
+          + ("" if "refit950_max_abs_diff" in out else " (per-frame CI, clean-subset tk950 line, T7: deferred, not computed)") + f". {v['data_note']}.\n")
     print("| set | year | AUC model | AUC rule | AUC best single (train-picked) | model − best single CI | AUC −dist_N | AUC +tow10_P | AUC −dist_bps | AUC −ZL_P | "
           "base rate | Kish n_eff | coin-day-hours | weighted frames / coin-day-hour |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")

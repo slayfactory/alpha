@@ -107,6 +107,9 @@ def main(bd, candcsv, scores, meta, outp):
         out["pre"][f"flat_{nm}"] = dict(share_month=sh, flagged_month=fl_n, scored_month=sc_n, pooled=pooled, degenerate=degenerate[nm])
         print("flat-θ", lab, "pooled", {y: None if v is None else round(v, 3) for y, v in pooled.items()},
               {m: f"{fl_n[m]}/{sc_n[m]}" for m in sh}, degenerate[nm])
+        out["pre"][f"flat_{nm}"]["acting_months"] = sorted(sh)
+        print("  acting months", lab, f"{len(sh)}:", ", ".join(sorted(sh)) or "none",
+              "(rank line: every scored month)" if nm.startswith("xk8") else "(wf: months with θ(m))")  # critic review 21 (2)
     base_all = R.load(bd, "c5n")
     ndraw = cj["draws"]
     rng = np.random.default_rng(1288)
@@ -216,11 +219,14 @@ def main(bd, candcsv, scores, meta, outp):
           f"does not sort our setups; forced episodes at L are not K ≥ 3 walls (P_norm ≥ 3 share {pn}); hold-or-break is not tested.")
     wfc = [out["lines"][f"full:{nm}"]["chance"] for nm in ("xk711", "xk712", "xk721", "xk722")]
     print(f"family chance over the 4 wf lines (U8): 1 − Π(1 − p) = {1 - float(np.prod([1 - p for p in wfc])):.3f}")
+    rkc = [out["lines"][f"full:{nm}"]["chance"] for nm, _, _ in LINES if nm.startswith("xk8")]
+    if rkc:  # critic review 21 (1) / PS-1298 item 9: the rank lines as a separate family
+        print(f"family chance over the {len(rkc)} rank lines: 1 − Π(1 − p) = {1 - float(np.prod([1 - p for p in rkc])):.3f}")
     print("null strata levels:", cj.get("strata_levels"), "one-chain flagged share:", cj.get("one_chain_flagged"), "null pulled:", cj.get("null_pulled"))
     print("chance of «кандидат» or better:", {nm: round(out["lines"][f"full:{nm}"]["chance"], 3) for nm, _, _ in LINES})
-    print("«кандидат» here (Fable re-validation, info c): Δ > null p95 in one year and > p50 in the other without the full «работает» checks; "
-          "the forward is stopped (bot and collector off since 09.12 13:37 UTC) → no forward days accrue, so a «кандидат» stays a history-only "
-          "line with no forward confirmation path today — not a trading conclusion.")
+    print("«кандидат» (critic review 20 c): passes the backward null only; the forward is stopped today (bot and collector off since 09.12 "
+          "13:37 UTC), no forward days can be collected → «кандидат» is not a money claim. Read only after the T1 completeness gate passed on "
+          "the whole set (Jun–Nov 2026 included); no partial read of the scored part (review 20 a).")
 
 
 if __name__ == "__main__":
