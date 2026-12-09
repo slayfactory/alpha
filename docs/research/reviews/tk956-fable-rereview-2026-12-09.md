@@ -152,3 +152,33 @@ Right (re-checked): 29 missing jobs unbiased; review 3 condition 2 (universes); 
 
 - The n5 v2 batch and the C5 re-read are the executor's; this one-time review ends here. Expected by the offline simulation: n checks pass, `lev` validation passes.
 - The 2025 «warm book» check of § 4 is the only new item for the executor.
+
+## Third pass (09.12 ≈ 13:50–14:00 UTC) — partial, stopped at the context limit (В-161)
+
+Owner (verbatim): «дай пройтись критику фейблу по задачам и разъебать». Reviewed: executor branch @ 3b4f36dd2 (`model.py`, `read_s1.py`, `after_fit.sh`, `s2chain.sh`, `apply.py`, `sigjobs.py`, `build_sig.py`, card «Handoff 5 / 6»), srv `/data/tk956` at 13:53–13:58 UTC (forward fit at 2026-07, 10 months logged; backward at 2026-10; `tk956-afit` waiting). Own findings only — the live critic's reviews 8–16 were NOT opened yet (the diff is owed). «Read» = from the code, «measured» = from srv counters / logs.
+
+### Findings, verdict-moving first
+
+| # | finding | cell it can flip | where | FIX |
+|---|---|---|---|---|
+| T1 | Step 2 proceeds on a partial store. `s2chain.sh` waits while `coord-ext2-resume` / `tk956-ext2` are active and fails only on `is-failed`; a coordinator `systemctl stop tk956-ext2` (it happened 09.12 10:16 UTC) or an inactive resume unit lets `apply.py sig` run on 365 of 542 coin-days → a batch on a third-missing, non-random population (read) | false+ / false− (wrong population reaches the read) | `s2chain.sh:13-17` | gate before `apply.py sig`: every (sym, day) of `set/jobs.csv` is in `setstore/meta.jsonl` with status ok, else FAIL |
+| T2 | Step-2 θ pools scores of different monthly models. Each candidate is scored by its own month's model; θ(m) = a quantile of the earlier months' scores. The monthly base rate moves 0,35 % → 4,3 % and the causal step-1 θ 0,04 → 0,40 (measured, `pipe.log`), so the score scale drifts by month → the realised flag share leaves q → «degenerate (flat θ)» or a skip that is a month effect (read) | false− (void by construction) or false+ (month pattern passes as a score) | `build_sig.py:52-57`, `apply.py:134` | before any step-2 output: θ(m) = quantile of **model-m** scores on the earlier months' candidate frames (`sigX.npz` has the rows; causal — model m is trained before m) |
+| T3 | The score is used where its label has no support. Label w2 = wall ≤ 10 % within 2 s; the signal frame sits 17–30 bps from L (card, `dsig.py`). A «не работает» of step 2 would be by construction (read; base rate at 25–30 bps not measured) | false− | `apply.py:107-117`, PS-1286 | word any fail as «the 2-s eat score carries no information at 28 bps»; the fitting test is a hold-or-break label per approach (not tested); add the w2 base rate and model AUC per distance bin (0–1 / 1–5 / 5–15 / 15–25 / 25–30 bps) to the step-1 read |
+| T4 | Gap-clean subset is episode-level. `clean = t0 < first unrepaired gap + 30 min`: frames of an episode opened before the gap stay «clean» for hours after it (long-lived walls = the phantom risk), and episodes opened inside [gap, gap + 30 min) count as clean (read; share not measured) | false+ («работает on clean data, both years») | `read_s1.py:114-115` | frame-level: clean = frame τ < the coin-day's first unrepaired gap start (`pool.npz` has `tau`); report the share of weight that moves |
+| T5 | Hour re-weighting repairs the hour-of-day mix only. Clean 2025 is also selected on «no gap yet» (gaps follow message bursts → calm stretches); weights concentrate on few early hours → few effective trades in step 2 (read) | false+ / false− on the 2025-vs-2026 line | `read_s1.py:195-199`, `read_sig.py` | print Kish effective n = (Σw)² / Σw² for every hour-weighted line (< 30 trades → «мало сделок»); beside: base rate and frames per coin-day-hour, clean 2025 vs weighted clean 2026; differ → «не ясно: данные» |
+| T6 | AUC 0,94–0,97 vs rule 0,47–0,80: no leakage found (day split, embargo 1 day, coin-days sampled days apart, episodes never cross a coin-day, NEG weights unbiased). The level is the population: frames run from 30 bps to the wall; the rule ties every frame beyond 3 ticks at −1 (rule_k = 3 in 29 of 30 rows); th_rule = 0 in 2025-09 / 10 (measured) | false+ («работает» vs a crippled rule) | `model.py:149-152`, `read_s1.py:166-173` | add one-feature baselines to the read (AUC of −dist_bps and of −ZL_P, no training) and name the best trivial baseline in the verdict line; headline stays model − tk950 (+0,004 … +0,009 in 10 of 10 logged months, measured) |
+| T7 | Forward ≡ backward: `month_fit` is a pure extraction of the forward loop (diff 5e670adce~1 … tip), same PARAMS / seed / threads 2. Not guaranteed bit-equal: `deterministic` / `force_col_wise` are unset, LightGBM picks row- or col-wise by a timing test. `merge` proves model file ↔ logged AUC, not forward ≡ backward (read) | none expected (size ≈ 1e-4 AUC) | `model.py:34-35`, `read_s1.py:57` | `refit950` already compares a re-fit with the logged `auc_950` per month — make it record max abs diff and state it (0 → reproducible) |
+
+### Wasted compute / order (В-213)
+
+- **The step-1 read waits for `refit950`** (`after_fit.sh:40-42`): 16 re-trainings of the tk950 model only because `month_fit` drops the m9 scores (`model.py:222-223`). Estimate 3–4 h at the measured ≈ 1,1 cores per fit process. `read_s1.py read` runs without the s950 dir (CI column «—»). FIX: read first, refit950 after; any later fit saves `s950` in `months/<mo>.npz`.
+- pt2 / w2b are 2 of the 4 trainings per month and feed no verdict (scores not kept). Do not repeat them in any refit.
+- The fit processes get ≈ 1 core each for 2 threads (fitm 21 729 CPU-s in 19 604 s; CPU pressure «some» avg300 45 %; 8 cores, tk968 units beside). Thread count is frozen by the equality claim — nothing to change before the merge.
+- Rule lines of step 2 (xk731–742 + their nulls = 1 604 of 3 209 cells): `rule_score` is −1 beyond 3 ticks, the signal is 17–30 bps away → all candidates tie (read, not measured). FIX: `build_sig.py` drops a line whose tie share > 90 % and records «rule: degenerate at the signal».
+- `after_fit.sh` `met()` needs 3 label rows per forward month; a label skipped by `model.py:202` would make it wait for the whole forward fit. 30 rows = 10 months × 3 so far (measured) — no action.
+
+### Not done (handoff)
+
+1. `read_sig.py`, `affected.py`, `sigcond.py`, `eps_t0.py`, `gapexp.py`, `snapgap.py`, `unskip.py`, `read_p1.py` — unread.
+2. Measurements planned, not run: w2 base rate and AUC by distance bin (sample of `walls/<sym>/<day>.npz`), one-feature baselines, share of «clean» weight after the gap (pool `tau` + `eps_t0.npz`).
+3. The live critic's reviews 8–16 and the diff; TK-955; the speed axis beyond the lines above.
