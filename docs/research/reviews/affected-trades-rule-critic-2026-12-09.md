@@ -15,7 +15,7 @@ Verdict: **ADOPT with 8 changes.** The idea is sound: the money of an action liv
 | 5 | The random design for entry timing / exit / cut. | false± | Draw random setups among the eligible ones only: still open at the delay for exit / cut; not yet entered and not past the action for entry. The delay comes from the cell's own delay distribution. The outcome comes from the engine (grid cells at the delay), not post-hoc. Skip: same-count random skips **through the engine**, so slot refills exist in the null too. Boost: the null = ×1,5 on random same-count trades (post-hoc is fine; size vs book depth is reported). |
 | 6 | Per-trade dependence: trades on the same day share the market. | false+ | Next to the null p95, a day-block bootstrap CI of the affected Δ. «Работает» needs the lower CI > 0 in at least one year. |
 | 7 | Affected Δ > 0 while the full line gets worse in the owner's key metrics (longer перехай, more stops in a row through concentration). | false+ | Guard on the full line: перехай ≤ base × 1,25, and max stops in a row ≤ base + 1. Beside: Sharpe, Σ $, перехай at equal risk. |
-| 8 | «Equal risk» is undefined. | false± on the side lines | Equal risk = scale the cell's line so its daily P&L SD = base's (same year). The scaled Σ $, Sharpe and перехай are side lines. Boost and skip change exposure, so only scaled numbers are comparable. |
+| 8 | «Equal risk» is undefined, and the choice of risk measure can move a verdict. | false± | It is a side line only. Two scalings (max dd $ = base; daily SD = base), with $ and % compounded. |
 
 Also: the 2025 part is Aug–Dec only (В-266); the month rule counts only months with ≥ 3 affected setups.
 
@@ -38,4 +38,9 @@ Also: the 2025 part is Aug–Dec only (В-266); the month rule counts only month
 > **«Кандидат»** (→ forward days, not a decision): > p95 in one year and > p50 in the other.
 > **«Мало сделок»:** < 20 affected setups in a year.
 > **«Не работает»:** everything else, with the not-checked list.
-> **Side lines, no decision:** Sharpe, Σ $, перехай at equal risk (daily SD scaled to base), and the family's P(pass by chance). Best working variant first (В-263); every verdict in 4 cells (В-264).
+> **Side line, no decision — money at equal risk:** the action's line is scaled so that its risk equals the base's in the same year, under two scalings: (a) max dd $ = base max dd; (b) daily P&L SD = base. Shown as $ and % with 100 % reinvest (compounding), plus Sharpe and перехай. Also the family's P(pass by chance). Best working variant first (В-263); every verdict in 4 cells (В-264).
+
+## Addendum — owner «ну остальное тоже сделай если считаешь сильным» (coordinator's split)
+
+- The decision rule = (1) affected setups + (2) same-count random null + (4) the paired per-month check «affected Δ ≥ 0 in ≥ 50 % of the months». All three are in the rule above.
+- (3) equal risk stays a **side line**, and I agree. The scale factor is a free leverage knob: max dd and worst day are single extremes, and the factor moves with them. Exposure effects (skip removes trades, boost adds size) are already neutralised by the same-count null of the same action, so equal risk adds no decision power. Two scalings are shown so a verdict that flips between them is visible.
