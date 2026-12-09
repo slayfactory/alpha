@@ -915,3 +915,5 @@ NEXT: relay q1-path verdict; TK-956 step-1 read → step 2 (~23:00); Fable part 
 09.12 ~22:00 — owner «пока так работаем без клир». Spawned TK-971 exec (PC) on the surviving old lever «stop on coin ≤ 90 d → ×1,5»: prereg only, then a critic before the run (no free critic slot yet: Deck full with TK-956 ×2 + TK-970).
 
 09.12 ~21:30 — OWNER GOAL: «кратный рост не нужен нужен плавный рост … 10% в месяц это заебись … без учета плечей» · «даже я бы сказал 7% уже дохуя». Record as a В-card (next free) when context allows; judge results by unleveraged % per month, month by month.
+
+09.12 ~21:45 — TK-971 prereg PS-1306 (post-hoc ×1,5; K5N 2026 n 19 < 20) → critic spawned on Deck. Owner goal confirmed «цель 7-10 в месяц хотя бы да» (unleveraged); NEXT owner-facing: monthly % table unleveraged, base vs base + e 0,25, both years.
