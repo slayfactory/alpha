@@ -18,7 +18,7 @@ Verdict: OK / FIX / STOP / MIS-POSED. Rows are ordered: the event direction firs
 | Communicating vessels: stops, small losses, wins, size as one system; stop × take surface; yardstick «of 100 firings N» | «найди … сообщающиеся сосуды математические … хочу чтобы ты провел исследование» 10.12 | done, critic PASS; not merged | FIX | conclusions hold (no lever proven; wide stop = «пересидка»); one thread and one card now carry four different questions, 13 context handoffs in 30 hours; an engine key judged «not a lever» waits for a verifier; the time exit was never tested (the cell was inert twice) — it is not a «no» |
 | Position = whole deposit; how much money the breakouts carry | «да сокращать объём нельзя было а он сокращался. покажи сравнение без сокращения позиции, без плеча и с 3 плечом» · «основная задача вытянуть пробои в 2-3-4% в месяц без плечей» 10.12 | done, merged | FIX | the level 3,3 / 3,9 % a month at 500 $ stands on the engine's fills; the order-book replay of the same trades is 9–24 bps a trade lower (about the whole edge), and on that pre-registered line no deposit reaches 2 %. In money the line gives ≈ 100 $ a month at best (147 $ in one cell). No task settles which fill line is true |
 | Walls: money after a wall is eaten / bounce when it is not | «не заложено ниче, ни движение после проедания, ни отскок в случае непроедания» · «так поставь в очередь задачу нанесение меток» 10.12 | done, merged | OK | — («не работает» for market orders holds: both years, 0 of 15 months, even the never-wrong forecast is below the fees) |
-| Walls: level + wall → new local high on a volatile coin | «совместить уровень + стенку + предикт на проедание с рассчетом на перехай на волатильной монете с плечамми» · «пусть фейбл идею разъебет» 10.12 | finished, critic LAND; waits for the coordinator's merge | FIX | not part of the event direction (the critic: «thresholds with a story», the wall itself was never seen on the tape); the «+11 bps» lead is a fill-model artifact (54 of 100 $ are fills in the order's own arrival millisecond). The owner's own variant «до либо в нее» stays untested — it needs the order book. Merge and stop the thread now |
+| **Walls: level + wall → new local high on a volatile coin (priority row, § 5)** | «совместить уровень + стенку + предикт на проедание с рассчетом на перехай на волатильной монете с плечамми» · entry «до либо в нее, тк как стену разберут ожидается импульс» 10.12 · on the result 11.12: «а нахуй проверялось … это же даже звучит как "закидывание удочки после того как вся рыба съебалась"» | merged 11.12 02:42 (2454c5845), thread to stop | MIS-POSED | the owner's entry (before / into a standing wall) was never run. Every batch entered AFTER a burst of trades, because the tape cannot see a wall — this was written in the protocol before the run («neither pass nor fail is carried to the wall claim; the book run decides»), and then only the tape was run for ≈ 20 hours; the book run was never ordered. Five «не работает» rows hang on the owner's hypothesis in the Chronicle. The right test needs the order-book history: the stores on hand hold 58 such moments (cannot decide), the vendor history ≈ 1 200 (decides ± 15 bps a trade) |
 | Walls: real or fake wall size (more right calls of «съедят») | «я думаю что что то конкретное может увеличить процент угадывания и/или деньги. пусть задачу провалидирует и перепоставит» 10.12 | 11 h of srv fits done, the read is next; 10 commits not pushed for 14 h | FIX | the money half of the question was answered before the run: even a never-wrong forecast earns +1…+4 bps in one cell of 2026 only. The read can only say «more right calls or not». Read it, then close the line |
 | «0,3 % on a big break» with big size | «раньше весь рынок абьюзил "гарантированные 0.3%" на биткоине …» 09.12 | done, merged; card still says «running» | FIX (status) | BTC as worded is not shown at reachable fees; the only pass (SOL shorts) is a post-hoc split — owner: «звучит странно», postponed |
 | Slow approach to a level → 30-day extreme | none direct — a Fable scout candidate; owner «да похуй в очередь поставь» · «либо на стимдеке» 09.12 | parked, branch not merged | FIX (records) | drifted from a failed idea into a statistic without a thesis (owner: «ну и нахуй ты это делаешь если идеи нет чтобы что???», later «фейк»); the card title still says «true + on two years»; its bank row says «in work»; 16 broken Chronicle links point at it |
@@ -85,7 +85,7 @@ Refs at audit time: `origin/bb/tk-985-v1-thr_drjrqdjfes` @ 6a736acf4 · `origin/
 
 - Orders: archive:981 (labels queued), H-368 row notes and history (`chron.py hyp show H-368`: owner words and the six answers), archive:1038, 1040 (H-369; H-368 «ну тоже с фейблом надо разбирать эту задачу»). Launch of TK-978 / TK-979: archive:1050 — after 6 h 46 min of waiting for a «да» the owner had not been asked to give (archive:1052).
 - TK-977: L-886 true− for market in / market out, 16 of 16 groups negative, never-wrong −4,3 / −2,3 bps. Untested and stated: resting orders at walls, walls ≥ 50 000 $.
-- TK-979: L-895 / L-896 / L-897, correction L-898 (period 01.07 – 25.11.2026, not 06.12). Critic review 13 (`tk979-critic-2026-12-10.md:337`): not event-driven by the owner's criterion. Review 15 recompute: 54 of 100 $ of the < 50 ms class are fills in the order's own arrival ms; fills ≥ 10 ms after the print +1,7 bps. Review 15b = LAND (`:442`). Card status «done» on its branch. Handoff:23 still lists «left: post-hoc split → critic → LAND».
+- TK-979: L-895 / L-896 / L-897, correction L-898 (period 01.07 – 25.11.2026, not 06.12). Critic review 13 (`tk979-critic-2026-12-10.md:337`): not event-driven by the owner's criterion. Review 15 recompute: 54 of 100 $ of the < 50 ms class are fills in the order's own arrival ms; fills ≥ 10 ms after the print +1,7 bps. Review 15b = LAND (`:442`). Merged to master 11.12 02:42 (2454c5845) while this audit ran. The entry question — § 5.
 - TK-978: money ceiling before the run — `docs/research/reviews/h369-fable-restatement-2026-12-10.md:13,29-30`: never-wrong +1,2…+3,6 bps in 2026 on old big walls, 2025 +0,3…+1,1 / −2,1…−2,6; needs 70–90 right of 100 against 13–38 today. srv: fits 10.12 11:08 → 18:52 UTC, score and entries to 22:25, gates 22:34 (`/data/tk978/fit/`); critic review 7 gates 3–4 PASS (`tk978-critic-2026-12-10.md:119`). Branch: origin head 10.12 13:06, 10 local commits not pushed.
 - Share of the fleet: 3 of the 6 live threads (handoff:23-25).
 
@@ -114,13 +114,89 @@ Real. Examples that changed a result: look-ahead in both anchors of the pilot an
 
 1. **The level every rung is measured from is not pinned.** Engine fills and the order-book replay of the same trades differ by 9–24 bps a trade — about the whole edge. On the pre-registered book line no deposit reaches 2 % a month; the 3,3 / 3,9 % line became primary after the pre-registration. In money the line tops out near 100 $ a month. Nothing in the plan settles the fill question, and the one lever aimed at the place of the cost (limit exit at the return to the level) has no task. Until this is settled, «rung reached» cannot be called.
 2. **The first test of the event direction could not decide, and work on it goes on.** 11 of 616 trades, 4 of 42 stops: the ceiling (≤ 0,3 pp a month, bound 0,6) is below the next rung by the plan's own gate. Still queued: a re-read after a 15-hour download that cannot change the count, a price-alone control (~3 h), and the 12-rule description run. The count that decides takes minutes and should go first for every event in the catalogue.
-3. **Half of the fleet is on walls, which are not the event direction.** Three of six threads. One line has its LAND and only waits for a merge; the other answers a question whose money half was known before 11 hours of fits. The owner's own wall variant («до либо в нее») and the three proper event versions of a wall exist only as text — they need the order book, and nothing is ordered.
+3. **The owner's wall idea was tested with the wrong entry, and half of the fleet was on walls.** The owner said «до либо в нее»; ≈ 20 hours of one executor, a critic and three srv batches went into entries after the burst, on a proxy the protocol itself had declared unable to decide the wall claim. The flagged step (the order-book run) is the one that was not ordered. The other wall line answers a question whose money half was known before 11 hours of fits. § 5 sizes the proper test: stores on hand cannot decide (58 moments), the vendor order-book history can (≈ 1 200 moments, ± 15 bps).
 4. **The owner's words and the real state are not on disk where a thread can find them.** No decision card for the event direction, the whole-deposit position, the method; two 10.12 rules only in PC memory; two finished tasks «running», three bank rows stale, five cards off the trunk, 10 commits unpushed for 14 h. Six handoff claims do not match the files (§ 2.2, § 2.3, § 2.10) — one of them («the rest lack liquidation hours») was relayed to the owner as the reason for a 15-hour wait.
 5. **The trunk is red and nobody owns it.** The test of the shared module that issues «работает / кандидат» has been behind the module since 09.12 (inferred); 52 broken Chronicle links; CI does not run these tests, so every «CI green» in the handoff is silent on them.
 
-## 4. Weak points of this audit
+## 5. Walls: the owner's entry «до либо в нее» against what was run (coordinator's addition, 11.12)
+
+Owner 11.12 (verbatim): «а нахуй проверялось … это же даже звучит как "закидывание удочки после того как вся рыба съебалась"» · «почему не раньше зайти по рынку? или не раньше зайти лимитками?».
+
+### 5.1 Where «before / into the wall» became «after the burst», and who flagged it
+
+| step | what happened to the entry | file |
+|---|---|---|
+| owner, 10.12 | «до либо в нее, тк как стену разберут ожидается импульс» | bank row H-368, history 2026-12-10T04:43 |
+| Fable restatement, 10.12 ~06:00 | «в нее» → «the wall lost ≥ 50 % of its size to prints within 10 s → taker buy» (still into a standing wall, on the ORDER BOOK); «до» (first touch) → «closed without a run» and labelled true − on 58 touches, interval [−79,8; +5,9] covering zero, approximate fills | `docs/research/reviews/h368-fable-restatement-2026-12-10.md:137,153,100,124` |
+| live critic, review 0 (before the protocol, no compute) | A2 flags it: «entry «до» is the owner's own variant … not reported as closed before that» → a row of the book pass. The same review, A4, proposes a «tape wall» to cover all 639 coins: on the tape a wall is visible only through the prints that eat it — the entry moves behind the burst by construction | `tk979-critic-2026-12-10.md:17,19` (critic branch) |
+| coordinator ruling + protocol, 10.12 | A4 accepted; the protocol names the tape rows «taker burst at one price: neither their pass nor their fail is carried to the wall claim; V1 (book) decides»; the book run «runs regardless» | `kb/task/TK-979/prereg-v2.md:6-7,172,110` |
+| what ran, 10.12 07:00 → 11.12 02:43 GMT+4 | only the tape: 250-ms batch, post-hoc 4-ms batch, the «event» pass E1–E4 (ordered after the owner's attack of 10.12 18:30 — on the same tape), the limit-fill split. 15 critic reviews. The book run — «coordinator's decision», not ordered | `kb/task/TK-979.md:29`; L-887 … L-898 |
+
+Answer to (1): the replacement was made in two places — the restatement dropped «до» and moved «в нее» to «half eaten»; the critic's A4 with the coordinator's ruling moved the whole pass from the book to the tape. It was flagged before the compute, twice, in writing. The flagged part is the part that was not run. The critics then attacked each tape read well (reviews 3–15) and nobody stopped to ask why the deciding pass was still not ordered — until the owner did.
+
+### 5.2 Can L-895 be read as a verdict on the owner's idea — yes
+
+- Header: «вердикт не работает · гипотеза H-368 · −79 859 $ · 11 706 trades». The body says «the wall itself is never seen» and «thresholds with a story», and has a scope line — but it does not say that the trade enters after the burst while the owner's entry is before / into the wall, nor that the owner's entry is untested.
+- Listed by hypothesis, H-368 carries five «не работает» rows (L-887, L-888, L-891, L-892, L-895) against three «не ясно» (L-889, L-896, L-897). Only L-888 opens with «Not a wall claim». L-887 is the no-wall base — not the owner's claim at all.
+- The bank row H-368: status «postponed», verdict «—» — stale; it neither says «не решено» nor names the untested entry.
+- It was read that way: the relay to the owner was «вход по рынку после съеденного всплеска».
+- FIX (the Chronicle is immutable → correction entries): one correction for L-887 / L-891 / L-892 / L-895 whose first sentence is «Not the owner's entry: the trade enters after a burst of trades; «до либо в нее» is untested and needs the order book»; bank row H-368 → «не ясно», verdict text the same sentence.
+
+### 5.3 The proper test — numbers and design, nothing run
+
+Cell of the owner's wording: coin at NATR(30 × 1 min) ≥ 1 %, a wall ≥ 12 500 $ standing from 100 bps under the 60-min extreme to 5 bps beyond it.
+
+**Stores on hand** (TK-956: 100 coins, 2 436 scored coin-days of a random sample; built from the same vendor order book). Source `h368-fable-restatement-2026-12-10.md:84-113`:
+
+| moment | n (clusters / coin-days / coins) | measured so far, 5 min, gross bps | reading |
+|---|---|---|---|
+| first touch of the standing wall («до») | 58 (46 / 33 / 24) | −32,9 [−79,8; +5,9], fills approximated | не ясно — not a «no» |
+| model fire while the wall stands | 400 (166 / 58 / 34) | +27,9 [−4,2; +56,2], best of ≈ 500 cells | lead |
+| never-wrong forecast (ceiling) | 383 (171 / 62 / 33) | +36,2 [+4,5; +69,2] | ceiling |
+| wall exactly at the extreme (± 10 bps) | 8 on 5 coin-days | — | not measured |
+| any NATR: big wall met at a pivot | 160 (12 500–50 000 $) + 31 (≥ 50 000 $) | of 100: 34 eaten within 5 min, 44 pulled | base rate |
+
+Can it decide: no. Half-width ≈ 43 bps at n 58 → spread ≈ 165 bps a touch → smallest visible effect (2,8 SE) ≈ 60 bps («модель, на допущении» that the spread of the 58 holds). The TK-979 card's «165 coin-days» has no definition in the card — not checked.
+
+**Vendor order-book history** (CryptoHFTData, Binance futures, from 28.06.2025, ≈ 17 months):
+
+- Does it see a standing wall before it is eaten: yes. Per-level size at 51–100 ms; TK-956 / TK-977 found walls, their age, first touches and walked fills on this feed. Not seen: single orders and the queue (a limit fill needs a queue rule), walls living under 100 ms. No snapshots before 15.09.2026 → every window needs a warm-up before the moment; trade → book delay p50 14–29 ms (TK-986).
+- Events on the 100 wall coins: 58 touches per 2 436 coin-days → ≈ 70 touches (≈ 57 clusters) a month → ≈ 1 200 touches / ≈ 960 clusters in 17 months. Smallest visible effect ≈ 2,8 × 165 ÷ √960 ≈ **15 bps a trade** (model, same assumption). The effect to confirm or kill is +20…+36 gross → decidable; an edge under ≈ 10–15 bps stays invisible. «Exactly at the extreme»: ≈ 10 a month, ≈ 170 in all (≈ 35 bps) — a row only.
+- All 592 coins: approaches to a 60-min extreme at NATR ≥ 1 % — 6 449 a month against 1 066 on the 100 wall coins (`kb/task/TK-979/prereg-v2.md:124,127`). A 12 500 $ wall is rare on thin volatile coins (`…restatement…:113`); a wall in the coin's own units (k × its usual level size) has never been counted — the first number to get.
+- Data cost (restatement estimate, `:180`): ≈ 12 000 coin-hours, ≈ 25 GB on the Storage Box, 1,5–2 days; srv has 41 GB free.
+- Money scale (model): the position is capped by the wall at 2 500 $; ≈ 70 trades a month × +10 bps net ≈ 175 $ a month on the 100 coins.
+
+**The three entries, one value each, fixed before the run** (search mode: all three in one pass, best first):
+
+| entry | trigger | fill on the order book | trap to count |
+|---|---|---|---|
+| market before the wall (owner: «раньше зайти по рынку») | the price first comes within d bps under a wall that has stood ≥ T s | taker at 4 ms, walking the displayed asks under the wall — exact | fast moments: the book is 51–100 ms stale (the same open risk as the capacity study) |
+| limit before the wall (owner: «раньше зайти лимитками») | a resting buy placed when the wall is seen | queue ahead = displayed size at our price on arrival; filled when sell prints there exceed it or a print trades through | fills on pullbacks, misses straight runs — read ALL orders: of 100 placed N filled; unfilled → how many ran to the high without us (this selection made the tape «into the wall» rows unreadable: 89 of 100 unfilled) |
+| into the wall (owner: «в нее») | the wall stands and is being hit | marketable limit at the wall's price, filled from its displayed size — exact | a wall pulled in the same 100 ms |
+
+Exits tied to the wall, not to a clock: out when the wall is pulled or refilled above its first size, or the price falls back under it; target = the extreme + 1 NATR; hard stop as insurance. Base = the same coin's approaches to a 60-min extreme at the same NATR without a wall; read per coin, «из 100: N до цели, N стоп, N мелкий минус», stops and small minuses apart, by month.
+
+**Cheapest order:** (A) hours, no download — the three entries with real book fills on the 58 moments on hand (598 at NATR ≥ 0,45 % as context) plus the count of coin-relative walls: it cannot decide, it gives the fill rates and the true spread a trade, i.e. the size of (B). (B) the vendor windows of the 100 wall coins → ≈ 960 clusters → a decision at ± 15 bps. Without (A) the 25 GB download is sized on one guessed number.
+
+## 5b. В-272 applied to «posing» (coordinator's addition; owner 11.12: «нельзя гонять бессмысленные хуёвины рассчитывая на то что прокнет»)
+
+Two questions per test: does the data see the object; is there a one-line reason why money comes in this exact test. From the evidence already in § 2 and § 5 — no new reading.
+
+| line (live first) | does the data see the object | one-line reason why money comes | В-272 |
+|---|---|---|---|
+| liquidation clusters on all coins, one month (running) | yes, with a bound: prints ≤ 1 a second per coin, start of a cluster to ≈ 1–2 s, size only as a lower bound; the END of a cluster is weak (after 30 s of quiet the flow resumes within 60 s in 51 / 43 of 100) | yes: liquidated longs must sell at any price → the price overshoots and comes back when the forced flow ends | passes. It measures a reaction, not a trade of ours; one month and one definition — a «no» closes nothing |
+| full liquidation download (running) | it is data, not a test | none of its own: the stated reason (re-read of «events before our stops») cannot change that count; its real user is the later all-coins study, ordered only if the pilot is positive | fails as justified; harmless in cost (≈ 0,8 GB, one core) — keep in the background, drop the re-read |
+| real or fake wall size (read is next) | yes: per-level order-book rows show refills and pulls | no: the restatement's own line is «at a wall the money is not in the wall's fate»; the never-wrong ceiling is +1…+4 bps in one cell of 2026 | fails for money — a run in the hope it hits; only «more right calls of 100» is a real question. Read it once, close |
+| events before our stops | yes for the print, but the event touches 11 of 616 trades | no: the ceiling (≤ 0,3 pp a month) is below the next rung before any association | fails — stop |
+| the 12 rules on our trades | 9 of 12 are not events; most fire by trade length | none: the plan calls it «a description, not a proof» | fails — do not run |
+| level + wall, tape batches (merged) | no: the tape cannot see a wall — stated in the protocol before the run | none for the entry that was run (after the burst); the owner's reason («как стену разберут ожидается импульс») belongs to the entry that was not run | failed — the clearest case; § 5 |
+| level + wall, order-book test (not ordered) | yes on the vendor order book (§ 5.3) | yes: short stops and breakout buy-stops behind the local high must buy when the last big seller is gone | passes, if step (A) of § 5.3 goes first |
+| limit exit at the return to the level (no task) | yes: the order book at our exits is on srv (capacity study) | yes: the size cost of the line sits in market exits at the return to the level | passes and has no task |
+
+## 6. Weak points of this audit
 
 - Nothing rerun: every number is from a card, a critic record, the Chronicle or `ls` / `systemctl` on srv. Round 20 of the TK-985 critic and the coordinator's PC storage (briefs, memory) were not readable from here.
 - TK-963, TK-964, TK-968, TK-970 – TK-972, TK-974 were read at the level of card, verdict and critic outcome only.
 - The 0,3 / 0,6 pp ceiling uses the plan's stop line for the 2026 base at 500 $ (−3,2 pp a month) and counts a caught stop as fully saved — the true saving is smaller (74–182 bps of a stop), so the ceiling is generous.
 - The red-test age is inferred from commit order, not from a test run.
+- § 5.3: every event count for the vendor history is a rate from the random TK-956 sample scaled to 17 months, and every «smallest visible effect» assumes the spread of the 58 touches — models, not measurements.
