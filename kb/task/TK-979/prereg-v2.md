@@ -321,3 +321,9 @@ holds at each; closes 15 min after the last burst. Cells: rows E1–E4 × T0–T
 - **M7** «Race table not above the pool»: of 100 at a = b = 0,5 N, burst minus the same coin's pool moments (pool weighted to the
   bursts' coin mix), day-bootstrap interval; «not above» = lower bound ≤ 0 AND half-width ≤ 5 of 100; a wider interval → «проверка
   слепа», and «не работает» for the idea cannot be written.
+
+### Amendment 3 — critic review 10 X1 (before any event outcome)
+
+- E3 / E4 entry fee: the IOC limit at P* lifts a resting order → **taker 3,5 bps in** (not maker); exits as before. Lost events are
+  records (kind −2 short, −3 no entry, −4 E3 / E4 unfilled; `t_last` / `q_last` close them for the review-9 bound), race cells carry
+  `race_t` and T3 uses a race outcome only if resolved < t0 − 4 ms (X2).
