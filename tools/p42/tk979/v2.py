@@ -57,6 +57,14 @@ POOL_K = 4                                                        # pool: POOL_K
 XS = (2500.0, 6250.0, 12500.0, 25000.0)                           # tape thresholds, $
 TAPE_WIN, TAPE_GAP = 10_000, 60_000
 LAT_MS = 250
+# entry variants (amendment 2, post-hoc after the read; critic review 3 R4 + coordinator: headline 4 ms, В-162):
+# (name, latency ms, limit) — taker: the worse of the worst print in [t0, t0 + lat) and the first own-side aggressor print at ≥ t0 + lat;
+# limit: a passive order at the decision-print price placed at t0 + lat, life LIMIT_LIFE ms, filled at its price by the first print
+# ≥ 1 tick through it (queue-honest), maker fee; unfilled → not a trade (counted).
+ENTS = (("taker 250 ms", 250, 0), ("taker 50 ms", 50, 0), ("taker 4 ms", 4, 0), ("limit 4 ms", 4, 1), ("limit 250 ms", 250, 1))
+ENT_MIN = (0, 2)                                                  # entries of the non-primary rows (other W / Z / NATR, other X)
+XSTAR_I = 2                                                       # X* = XS[2] = 12 500 $ (calibration, amendment 1)
+LIMIT_LIFE = 2_000
 # name, k (take at L + k·NATR), s (stop s·NATR, 0 none), sharp, hold s, take filled at the touch (bound)
 CELLS = (("P", 1.0, 0.5, 0, 300, 0), ("take at L", 0.0, 0.5, 0, 300, 0), ("stop 1 NATR", 1.0, 1.0, 0, 300, 0),
          ("time only", 1.0, 0.0, 0, 300, 0), ("sharp 60 s", 1.0, 0.5, 1, 300, 0), ("time 30 min", 1.0, 0.5, 0, 1800, 0),
@@ -68,7 +76,7 @@ CH = np.array([c[3] for c in CELLS], np.int64)
 CT = np.array([c[4] * 1000 for c in CELLS], np.int64)
 CB = np.array([c[5] for c in CELLS], np.int64)
 FIX = np.array([2, 60, 300, 1800], np.int64)
-SPAN_MS = LAT_MS + int(FIX[-1]) * 1000 + 60_000
+SPAN_MS = 250 + LIMIT_LIFE + int(FIX[-1]) * 1000 + 60_000 + 15_000     # + the decision up to 60 s after t_from (src 0) + margin
 
 
 def aday(d):
@@ -300,9 +308,9 @@ def feat(t, q, agd, usd, i0):
     return float(np.nansum(np.where(agd[sl] == 1, usd[sl], 0.0))), float((q[i0] - q[w0]) / abs(q[w0]) * 1e4)
 
 
-def trade(tk, t_from, d, lq_abs, nbps, zone_z=None, t_to=None):
+def trade(tk, t_from, d, lq_abs, nbps, zone_z=None, t_to=None, ents=(0,)):
     """zone_z: the decision print = the first print in [t_from, t_to) with q ≥ L − Z; else the first print at ≥ t_from.
-    → dict or a loss reason (str)."""
+    → list of (entry variant, dict) (a variant that cannot enter is lost as «<reason>:<ent>» in the list as a str) or a loss reason (str)."""
     v = tk.span(t_from - TAPE_WIN, t_from + SPAN_MS)
     if v is None:
         return "tick"
@@ -327,24 +335,40 @@ def trade(tk, t_from, d, lq_abs, nbps, zone_z=None, t_to=None):
         return "jump"
     t0 = int(t[i0])
     agd = (ag * d).astype(np.int8)
-    j = int(np.searchsorted(t, t0 + LAT_MS, "left"))
-    own = np.flatnonzero(agd[j:] == 1)
-    if not len(own):
-        return "noentry"
-    k = j + int(own[0])
-    qe = int(max(q[i0:max(j, i0 + 1)].max(), q[k]))
-    t_e = int(t[k])
-    if t[-1] < t_e + int(CT.max()) + 5_000:
-        return "short"
     burst, move10 = feat(t, q, agd, usd, i0)
-    kind = np.zeros(NC, np.int8)
-    g = np.zeros(NC)
-    off = np.zeros(NC, np.int64)
-    fix = np.zeros(len(FIX))
-    mm = np.zeros(2)
-    trade_kernel(t, q, agd, k, t_e, float(qe), float(tick), float(lq), float(nbps), CK, CS, CH, CT, CB, kind, g, off, FIX, fix, mm)
-    return dict(t0=t0, t_e=t_e, qe=qe, dist0=dist0, slip=float((qe - q[i0]) / abs(q[i0]) * 1e4), burst=burst, move10=move10,
-                tick_bps=float(tick / abs(lq) * 1e4), kind=kind, g=g, off=off, fix=fix, mfe=mm[0], mae=mm[1])
+    res = []
+    for e in ents:
+        _nm, lat, lim = ENTS[e]
+        j = int(np.searchsorted(t, t0 + lat, "left"))
+        if lim:
+            j2 = int(np.searchsorted(t, t0 + lat + LIMIT_LIFE, "left"))
+            thr = q[i0] - tick
+            hit = np.flatnonzero(q[j:j2] <= thr)
+            if not len(hit):
+                res.append(f"nofill:{e}")
+                continue
+            k = j + int(hit[0])
+            qe = int(q[i0])
+        else:
+            own = np.flatnonzero(agd[j:] == 1)
+            if not len(own):
+                res.append(f"noentry:{e}")
+                continue
+            k = j + int(own[0])
+            qe = int(max(q[i0:max(j, i0 + 1)].max(), q[k]))
+        t_e = int(t[k])
+        if t[-1] < t_e + int(CT.max()) + 5_000:
+            res.append(f"short:{e}")
+            continue
+        kind = np.zeros(NC, np.int8)
+        g = np.zeros(NC)
+        off = np.zeros(NC, np.int64)
+        fix = np.zeros(len(FIX))
+        mm = np.zeros(2)
+        trade_kernel(t, q, agd, k, t_e, float(qe), float(tick), float(lq), float(nbps), CK, CS, CH, CT, CB, kind, g, off, FIX, fix, mm)
+        res.append((e, dict(t0=t0, t_e=t_e, qe=qe, dist0=dist0, slip=float((qe - q[i0]) / abs(q[i0]) * 1e4), burst=burst, move10=move10,
+                            tick_bps=float(tick / abs(lq) * 1e4), kind=kind, g=g, off=off, fix=fix, mfe=mm[0], mae=mm[1], ent=e)))
+    return res
 
 
 # ---------------------------------------------------------------- driver
@@ -439,19 +463,9 @@ def cmd_run(sym, out_dir):
     trig = {k: np.sort(np.concatenate(v)) if v else np.zeros(0, np.int64) for k, v in trig_t.items()}
     jobs.sort(key=lambda x: x[0])
     recs = []
-    for t_from, (src, m, d, w, zx, lp, lage, _k) in jobs:
-        nt = float(nat[m])
-        if src == 0:
-            r = trade(tk, t_from, d, lp, nt * 100, zone_z=zx, t_to=t_from + 60_000)
-        else:
-            r = trade(tk, t_from, d, lp, nt * 100)
-        if isinstance(r, str):
-            lose(f"{src}:{r}")
-            continue
+
+    def add(r, src, m, d, w, zx, lp, lage, nt):
         if src == 2:
-            if not (ZLO <= r["dist0"] <= BEYOND) or (r["t0"] - t_from) > 60_000:
-                lose("2:outzone")
-                continue
             dtr, dpv = [], []
             for xi in range(len(XS)):
                 tr = trig[(d, xi)]
@@ -464,11 +478,34 @@ def cmd_run(sym, out_dir):
             r["dprev"] = np.array(dpv, np.float64)
         r.update(src=src, m=m + m0, d=d, w=w, zx=zx, lpx=lp, lage=lage, natr=nt)
         recs.append(r)
+    for t_from, (src, m, d, w, zx, lp, lage, _k) in jobs:
+        nt = float(nat[m])
+        if src == 0:
+            ents = range(len(ENTS)) if (w == 60 and zx == 100 and nt >= HV) else ENT_MIN
+            rl = trade(tk, t_from, d, lp, nt * 100, zone_z=zx, t_to=t_from + 60_000, ents=ents)
+        else:
+            ents = range(len(ENTS)) if (src == 2 or zx == XSTAR_I) else ENT_MIN
+            rl = trade(tk, t_from, d, lp, nt * 100, ents=ents)
+        if isinstance(rl, str):
+            lose(f"{src}:{rl}")
+            continue
+        for r in rl:
+            if isinstance(r, str):
+                lose(f"{src}:{r}")
+        rl = [r for _e, r in (x for x in rl if not isinstance(x, str))]
+        if not rl:
+            continue
+        if src == 2:
+            if not (ZLO <= rl[0]["dist0"] <= BEYOND) or (rl[0]["t0"] - t_from) > 60_000:
+                lose("2:outzone")
+                continue
+        for r in rl:
+            add(r, src, m, d, w, zx, lp, lage, nt)
     save(sym, out_dir, recs, lost, tk.bad)
 
 
 SCAL = ("src", "m", "d", "w", "zx", "lpx", "lage", "natr", "t0", "t_e", "qe", "dist0", "slip", "burst", "move10", "tick_bps", "mfe",
-        "mae")
+        "mae", "ent")
 VEC = (("kind", NC, np.int8), ("g", NC, np.float32), ("off", NC, np.int32), ("fix", len(FIX), np.float32), ("dtrig", len(XS), np.float64), ("dprev", len(XS), np.float64))
 
 

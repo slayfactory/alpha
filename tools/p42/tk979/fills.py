@@ -37,6 +37,7 @@ CDS = os.environ.get("TK979_CD", "/data/tk979/tk977-cd.txt")
 TICK_B = (1.0, 2.0, 5.0)          # tick bands, bps: < 1 / 1–2 / 2–5 / ≥ 5 (read.py uses the same edges for the adjustment)
 NATR_B = (2.0,)
 H = 3_600_000
+TAKERS = tuple(i for i, e in enumerate(V.ENTS) if not e[2])     # taker entries (a limit fills at its own price: no book walk)
 
 
 def ms(d):
@@ -169,20 +170,25 @@ def main(n_cd, out_path, x_star=12500.0):
         tr = []
         for t_from, src, m, d, lp in mo:
             nt = float(nat[m])
-            r = V.trade(tk, t_from, d, lp, nt * 100, zone_z=100 if src == 0 else None, t_to=t_from + 60_000 if src == 0 else None)
-            if isinstance(r, str):
+            rl = V.trade(tk, t_from, d, lp, nt * 100, zone_z=100 if src == 0 else None, t_to=t_from + 60_000 if src == 0 else None,
+                         ents=TAKERS)
+            if isinstance(rl, str):
                 continue
-            if src == 2 and not (V.ZLO <= r["dist0"] <= V.BEYOND and r["t0"] - t_from <= 60_000):
-                continue
-            kind = int(r["kind"][0])
-            # kind ≤ 0 (take limit ≤ entry / path too short): the entry is still measured (critic review 3 R1), no exit
-            t_x = r["t_e"] + int(r["off"][0]) if kind > 0 else r["t_e"]
-            if not clean(r["t0"], t_x + 1, S):
-                skipped["store span"] = skipped.get("store span", 0) + 1
-                continue
-            pe = abs(r["qe"]) / 1e8
-            px_x = abs(r["qe"] + r["g"][0] * abs(r["qe"]) / 1e4) / 1e8
-            tr.append((r["t0"] + V.LAT_MS, t_x, d, pe, px_x, kind, src, nt, r["tick_bps"]))
+            for r in rl:
+                if isinstance(r, str):
+                    continue
+                e, r = r
+                if src == 2 and not (V.ZLO <= r["dist0"] <= V.BEYOND and r["t0"] - t_from <= 60_000):
+                    continue
+                kind = int(r["kind"][0])
+                # kind ≤ 0 (take limit ≤ entry / path too short): the entry is still measured (critic review 3 R1), no exit
+                t_x = r["t_e"] + int(r["off"][0]) if kind > 0 else r["t_e"]
+                if not clean(r["t0"], t_x + 1, S):
+                    skipped["store span"] = skipped.get("store span", 0) + 1
+                    continue
+                pe = abs(r["qe"]) / 1e8
+                px_x = abs(r["qe"] + r["g"][0] * abs(r["qe"]) / 1e4) / 1e8
+                tr.append((r["t0"] + V.ENTS[e][1], t_x, d, pe, px_x, kind, src, nt, r["tick_bps"], e))
         if not tr:
             continue
         used += 1
@@ -207,9 +213,9 @@ def main(n_cd, out_path, x_star=12500.0):
         b_out[ex] = T[ex, 2] * (T[ex, 4] - avg[n:]) / T[ex, 4] * 1e4
         f_out[ex] = flag[n:]
         for i in range(n):
-            rows.append((T[i, 6], T[i, 7], T[i, 8], T[i, 2], T[i, 5], b_in[i], b_out[i], f_out[i]))
+            rows.append((T[i, 6], T[i, 7], T[i, 8], T[i, 2], T[i, 5], b_in[i], b_out[i], f_out[i], T[i, 9]))
         print(f"{sym} {day}: moments {n}", flush=True)
-    R = np.array(rows, np.float64).reshape(-1, 8)
+    R = np.array(rows, np.float64).reshape(-1, 9)
     nb = np.digitize(R[:, 1], NATR_B)
     tb = np.digitize(R[:, 2], TICK_B)
     np.save(out_path.replace(".json", "-rows.npy"), R)
@@ -222,7 +228,7 @@ def main(n_cd, out_path, x_star=12500.0):
                     p90=float(np.percentile(f, 90)) if len(f) else None, no_depth=float(1 - len(f) / max(len(x), 1)))
     for b1 in range(len(NATR_B) + 1):
         for b2 in range(len(TICK_B) + 1):
-            m = (nb == b1) & (tb == b2)
+            m = (nb == b1) & (tb == b2) & (R[:, 8] == 0)            # the band table: the 250-ms entry (the read's verdict rows)
             for src in (None, 0, 1, 2):
                 mm = m & ((R[:, 0] == src) if src is not None else True)
                 e_in = summ(R[mm, 5])
@@ -230,17 +236,21 @@ def main(n_cd, out_path, x_star=12500.0):
                 e_out = summ(R[xo, 6])
                 e_out["remainder_priced"] = float((R[xo, 7] >= 1).mean()) if xo.any() else None
                 tab.append(dict(natr_band=b1, tick_band=b2, src=src, entry=e_in, exit=e_out))
-    adj = make_adj(R, nb, tb)
+    adj = make_adj(R[R[:, 8] == 0], nb[R[:, 8] == 0], tb[R[:, 8] == 0])
+    for e in TAKERS:                                              # per entry variant: fills-adj-e<k>.json for read.py with TK979_ENT=k
+        me = R[:, 8] == e
+        if me.any():
+            json.dump(make_adj(R[me], nb[me], tb[me]), open(out_path.replace(".json", f"-adj-e{e}.json"), "w"), indent=1)
     json.dump(dict(coin_days=used, skipped=skipped, x_star=x_star, rows=tab, adj=adj), open(out_path, "w"), indent=1)
     json.dump(adj, open(out_path.replace(".json", "-adj.json"), "w"), indent=1)
     lab_n = ("NATR 1–2 %", "NATR ≥ 2 %")
     lab_t = ("tick < 1 bps", "1–2", "2–5", "≥ 5")
     print(f"coin-days used {used}; skipped {skipped}")
-    for src, nm in ((0, "V2 primary moments"), (1, "tape triggers at X*"), (2, "pool moments")):
+    for (src, nm), ei in ((x, e_) for x in ((0, "V2 primary moments"), (1, "tape triggers at X*"), (2, "pool moments")) for e_ in TAKERS):
         for b1 in (None, 0, 1):
-            m = (R[:, 0] == src) & ((nb == b1) if b1 is not None else True)
+            m = (R[:, 0] == src) & (R[:, 8] == ei) & ((nb == b1) if b1 is not None else True)
             e, x = summ(R[m, 5]), summ(R[m & (R[:, 4] >= 2), 6])
-            print(f"BY SRC {nm} · {'all NATR' if b1 is None else lab_n[b1]}: entry n {e['n']} mean {e['mean']} median {e['median']} "
+            print(f"BY SRC {nm} · {V.ENTS[ei][0]} · {'all NATR' if b1 is None else lab_n[b1]}: entry n {e['n']} mean {e['mean']} median {e['median']} "
                   f"p90 {e['p90']} no-depth {e['no_depth']:.3f} | exit n {x['n']} mean {x['mean']} median {x['median']} p90 {x['p90']}")
     for r in tab:
         if r["src"] is None and r["entry"]["n"]:

@@ -18,6 +18,11 @@ CELLS = ("P", "take at L", "stop 1 NATR", "time only", "sharp 60 s", "time 30 mi
 XS = (2500.0, 6250.0, 12500.0, 25000.0)
 POS = 2500.0
 TAKER, MAKER = 3.5, 1.4
+# amendment 2 (post-hoc): engine records carry «ent» (v2.ENTS); the read selects one entry variant (env TK979_ENT, default 0 = taker
+# 250 ms, the prereg entry). A limit entry pays the maker fee in.
+ENTS = ("taker 250 ms", "taker 50 ms", "taker 4 ms", "limit 4 ms", "limit 250 ms")
+ENT = int(os.environ.get("TK979_ENT", "0"))
+FEE_IN = MAKER if ENTS[ENT].startswith("limit") else TAKER
 NB = 2000
 MIN_CELL = 30
 SMOKE = ("SOLUSDT", "1000PEPEUSDT", "MOODENGUSDT")        # smoke coins whose read was seen before the batch (critic review 2b)
@@ -31,11 +36,12 @@ def load(src):
         syms.append(os.path.basename(p)[:-4])
         for k, v in json.loads(str(z["lost"])).items():
             lost[k] = lost.get(k, 0) + v
-        n = len(z["src"])
+        sel = (z["ent"] == ENT) if "ent" in z.files else np.full(len(z["src"]), ENT == 0)
+        n = int(sel.sum())
         for k in z.files:
             if k in ("lost", "bad"):
                 continue
-            acc.setdefault(k, []).append(z[k])
+            acc.setdefault(k, []).append(z[k][sel])
         acc.setdefault("coin", []).append(np.full(n, i, np.int32))
     A = {k: np.concatenate(v) for k, v in acc.items()}
     A["day"] = (A["t_e"] // 86_400_000).astype(np.int64)
@@ -58,7 +64,7 @@ def net_of(A, c, adj=False):
     (the take is a maker limit). A band with no measurement (< 30 moments) → nan (the row is then not book-adjusted)."""
     g = A["g"][:, c].astype(np.float64)
     k = A["kind"][:, c]
-    net = g - TAKER - np.where(k == 1, MAKER, TAKER)
+    net = g - FEE_IN - np.where(k == 1, MAKER, TAKER)
     if adj and ADJ:
         key = np.char.add(np.char.add(np.digitize(A["natr"], ADJ["natr_edges"]).astype(str), "|"),
                           np.digitize(A["tick_bps"], ADJ["tick_edges"]).astype(str))
@@ -338,7 +344,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     cal = json.load(open(calib)) if calib and os.path.exists(calib) else None
     out = [f"# TK-979 read — V2 / V1t / V3t (prereg kb/task/TK-979/prereg-v2.md + amendment 1)\n",
            f"Coins {len(syms)}; records {len(src_)}; fresh (not a TK-977 coin-day) {fresh.mean():.4f}; lost {json.dumps(lost)}.",
-           f"X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured on the TK-956 stores (100 wall coins); on the other coins it is «модель» (H2)' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
+           f"Entry: **{ENTS[ENT]}** (fee in {FEE_IN} bps). X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured on the TK-956 stores (100 wall coins); on the other coins it is «модель» (H2)' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
     if ADJ:
         out.append("G1 bias bands (bps, adverse > 0; band source): " + "; ".join(
             f"{k}: in {fm(ADJ['in'][k])} (p90 {fm(ADJ['in_p90'][k])}, {ADJ['in_lvl'][k]}) / out {fm(ADJ['out'][k])} (p90 {fm(ADJ['out_p90'][k])}, {ADJ['out_lvl'][k]})"

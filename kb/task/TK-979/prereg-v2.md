@@ -190,3 +190,23 @@ Overrides the text above where they differ. Code: `tools/p42/tk979/v2.py` (engin
   outcome; V1t trades do pass it); the pool filtered one position per coin (the same rule as V1t) is printed beside.
 - Disclosure: to test the reader the smoke read of 3 coins (SOLUSDT, 1000PEPEUSDT, MOODENGUSDT, part of the batch) was rendered and its
   numbers were seen (n 49–61 a row); no rule, threshold or row was changed after it.
+
+## Amendment 2 (10.12.2026, POST-HOC — written after the read of the 250-ms batch; critic review 3 R4 + coordinator ruling)
+
+The read (`docs/findings/h368-tk979-tick-pass-2026-12-10.md`) showed the taker entry 250 ms after the decision print filling
++22 bps (V2) / +42 bps (V1t) above it, while the price from the decision print moves +13 → +37 bps (V1t means). This amendment adds
+entry variants only; everything else (events, X* = 12 500 $, exits, cells, fees, matching, verdict rules of amendment 1) is unchanged.
+
+- **Entries** (`v2.ENTS`, one engine pass, records carry `ent`): taker 250 ms (the prereg entry, reproduces the first batch), taker
+  50 ms, **taker 4 ms = the headline** (owner В-162 «у нас все задержки 4 мс»), limit 4 ms, limit 250 ms. Taker = the worse of the
+  worst print in [t0, t0 + lat) and the first own-side aggressor print at ≥ t0 + lat. Limit = a passive order at the decision-print
+  price placed at t0 + lat, life 2 s, filled at its price by the first print ≥ 1 tick through it (queue-honest), maker fee 1,4 in;
+  unfilled → not a trade, the unfilled share is printed. All 5 variants on the primaries (V2 W 60 · Z 100 · NATR ≥ 1 %, V1t at X*)
+  and on the pool (the matched base uses the pool of the same variant); taker 4 / 250 ms on the other counted rows.
+- **Span fix** (deviation 2 of the read): the tick span now covers the decision up to 60 s after the minute start + 2 s limit life
+  + 15 s margin (the smoke: `0:short` 106 → 21 on MOODENGUSDT).
+- **G1 at each taker latency** (`fills.py`): the book walk at t0 + lat per event type (V2 / triggers / pool), incl. kind ≤ 0 entries;
+  the reader of variant k uses `fills3-adj-e<k>.json`.
+- **Reading.** Each variant is read by `read.py` (env `TK979_ENT`) with the unchanged rules; the claims are worded with the latency
+  tested. Every non-250-ms row is post-hoc: N(family) += 4 variants × the counted rows; the G5 cross-year rule decides «кандидат» /
+  «лид»; nothing found here is a result without its own fresh confirmation.
