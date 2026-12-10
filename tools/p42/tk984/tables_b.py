@@ -24,7 +24,7 @@ YEARS = (("2025", "2025-08-01", "2026-01-01"), ("2026", "2026-01-01", "2026-12-0
 BUCKETS = ((25_000, "<25k"), (100_000, "25-100k"), (500_000, "100-500k"), (float("inf"), ">=500k"))
 CELLS = ("K0N+e", "K5N+e")
 DAY = 86_400_000
-FLOATS = ("net", "ent_usd", "take_q", "take_fill", "ent_slip_bps", "eng_net", "net_m", "net_e", "net_et", "dep1_usd", "exit_slip_bps", "xspread_bps", "net_xa")
+FLOATS = ("net", "ent_usd", "take_q", "take_fill", "ent_slip_bps", "eng_net", "net_m", "net_e", "net_et", "dep1_usd", "exit_slip_bps", "xspread_bps", "net_xa", "xgap_mkt", "xgap_bb")
 
 
 def ms(d):
@@ -204,32 +204,26 @@ def coverage(ts, tab):
               f"small {100 * c['small'] / len(grp):.0f} % wins {100 * c['win'] / len(grp):.0f} % | median hold {st.median(t['hold'] for t in grp):.1f} min | status {dict(st_)}")
 
 
-def rules(per, rd, years_ok, anch=None, lab=""):
-    """per[(y, S)] = (owner metrics on readable months, owner bps on readable months). Rules 1b and 1c; anch = the same for the
-    engine-anchored line (rule 1c only — the PS-1334 «if I2 fails, both stated»)."""
-    ys = [y for y in years_ok]
+def rules(per, years_ok, lab):
+    """per[(y, S)] = (metrics on readable months, net bps on readable months) of one line. Rules 1b (bps vs the line's own 500 $ value;
+    on the primary line that value = the engine) and 1c (mean month % ≥ 2 / 3 / 4 in each readable year)."""
+    ys = list(years_ok)
     if not ys:
-        print("rules 1b / 1c: no readable year")
+        print(f"{lab}: rules 1b / 1c — no readable year")
         return
     note = "" if len(ys) == 2 else f" (only {ys[0]} readable — read on it alone)"
     for thr in (0.9, 0.75, 0.5):
         best = [S for S in SIZES if all(per[(y, 500)][1] > 0 and per[(y, S)][1] >= thr * per[(y, 500)][1] for y in ys)]
-        print(f"{lab}rule 1b ≥ {100 * thr:.0f} % of the 500 $ book bps{note}: "
-              + (f"largest {max(best):,} $" if best else "none") + " | " + ", ".join(f"{y} 500 $ line {per[(y, 500)][1]:+.1f} bps" for y in ys))
+        print(f"{lab}: rule 1b ≥ {100 * thr:.0f} % of its 500 $ bps{note}: "
+              + (f"largest {max(best):,} $" if best else "none") + " | " + ", ".join(f"{y} 500 $ {per[(y, 500)][1]:+.1f} bps" for y in ys))
     for thr in (2, 3, 4):
         if not all(per[(y, 500)][0]["mean_mo"] >= thr for y in ys):
-            print(f"{lab}rule 1c ≥ {thr} %/month{note}: not reached at any size (500 $ line "
+            print(f"{lab}: rule 1c ≥ {thr} %/month{note}: not reached at any size (500 $ "
                   + ", ".join(f"{y} {per[(y, 500)][0]['mean_mo']:+.2f} %" for y in ys) + ")")
             continue
-        best = [S for S in SIZES if all(per[(y, S)][0]["mean_mo"] >= thr for y in ys)]
-        S = max(best)
-        print(f"{lab}rule 1c ≥ {thr} %/month{note}: largest {S:,} $ → " + ", ".join(
+        S = max(S for S in SIZES if all(per[(y, S)][0]["mean_mo"] >= thr for y in ys))
+        print(f"{lab}: rule 1c ≥ {thr} %/month{note}: largest {S:,} $ → " + ", ".join(
             f"{y} {per[(y, S)][0]['mean_mo']:+.2f} % = {per[(y, S)][0]['usd_mo']:+,.0f} $/mo" for y in ys))
-    if anch:
-        for thr in (2, 3, 4):
-            best = [S for S in SIZES if all(anch[(y, S)][0]["mean_mo"] >= thr for y in ys)]
-            print(f"rule 1c engine-anchored ≥ {thr} %/month{note}: " + (f"largest {max(best):,} $ → " + ", ".join(
-                f"{y} {anch[(y, max(best))][0]['mean_mo']:+.2f} % = {anch[(y, max(best))][0]['usd_mo']:+,.0f} $/mo" for y in ys) if best else "none"))
 
 
 def cell_tables(name, ts):
@@ -259,7 +253,7 @@ def cell_tables(name, ts):
             # engine-anchored: the engine trade + the size cost over the 500 $ replay of the same trade (owner values)
             anc = [(t, t["eng"] * S / 500 + ex[id(t)][S][0] - ex[id(t)][500][0] * S / 500) for t in ty]
             m_an = metrics([x for x in anc if x[0]["mo"] in mo_ok], S, lo, hi, mo_ok) if mo_ok else None
-            pan[(y, S)] = (m_an or {"mean_mo": float("nan")}, float("nan"))
+            pan[(y, S)] = (m_an or {"mean_mo": float("nan")}, bps([(n, ex[id(t)][S][1]) for t, n in anc if t["mo"] in mo_ok])[0] if mo_ok else float("nan"))
             xa = [(t, exa[id(t)][S][0]) for t in ty]
             m_xa = metrics([x for x in xa if x[0]["mo"] in mo_ok], S, lo, hi, mo_ok) if mo_ok else None
             pxa[(y, S)] = (m_xa or {"mean_mo": float("nan")}, bps([exa[id(t)][S][:2] for t in ty if t["mo"] in mo_ok])[0] if mo_ok else float("nan"))
@@ -269,11 +263,11 @@ def cell_tables(name, ts):
             if S == 500:
                 print(f"  engine (stored)      : {fmt(metrics(eng, S, lo, hi))}")
             print(f"  {lab}")
-            print(f"     owner             : {fmt(m_own)}")
-            print(f"     owner, readable mo: {fmt(m_rd)}")
-            print(f"     covered only      : {fmt(metrics(cvr, S, lo, hi))}")
-            print(f"     engine-anchored   : {fmt(metrics(anc, S, lo, hi))}")
-            print(f"     exit-anchored (A3): {fmt(metrics(xa, S, lo, hi))} | net bps {bps([exa[id(t)][S][:2] for t in ty])[0]:+.1f}")
+            print(f"     PRIMARY engine + size cost (book_S − book_500): {fmt(metrics(anc, S, lo, hi))} | net bps {bps([(n, ex[id(t)][S][1]) for t, n in anc])[0]:+.1f}")
+            print(f"     bound: prereg book line (owner)  : {fmt(m_own)}")
+            print(f"     bound: prereg book, readable mo  : {fmt(m_rd)}")
+            print(f"     prereg book, covered only        : {fmt(metrics(cvr, S, lo, hi))}")
+            print(f"     bound: exit-anchored (A3)        : {fmt(metrics(xa, S, lo, hi))} | net bps {bps([exa[id(t)][S][:2] for t in ty])[0]:+.1f}")
             ob, om = bps([ex[id(t)][S][:2] for t in ty])
             cb, cm = bps([ex[id(t)][S][:2] for t in cv]) if cv else (float("nan"),) * 2
             tq = sum(t["rows"][S]["take_q"] for t in cv)
@@ -286,8 +280,10 @@ def cell_tables(name, ts):
         stops_block(name, y, ty)
         bucket_block(name, y, ty)
     print(f"\n== {name} answer (amendment 1 item 1, readable months only)")
-    rules(per, rmo, years_ok, pan)
-    rules(pxa, rmo, years_ok, lab="exit-anchored (amendment 3) ")
+    rules(pan, years_ok, "PRIMARY engine + size cost")
+    rules(per, years_ok, "bound: prereg book line")
+    rules(pxa, years_ok, "bound: exit-anchored")
+    spread_split(name, ts)
 
 
 def stops_block(name, y, ty):
@@ -309,6 +305,22 @@ def stops_block(name, y, ty):
                 first[k] = S
         print(f"     {S:>7,} | {len(r)} | {100 * sum(x['net'] for x in r) / S:+.1f} | {sum(x['net'] for x in r):+,.0f} | {sl:+.2f} | {ml:+.3f}")
     print(f"     smallest size with mean stop loss > 1,25 × the 500 $ line: {first.get(1.25, 'none')}; > 1,5 ×: {first.get(1.5, 'none')}")
+
+
+def spread_split(name, ts):
+    """critic round 5 item 2: $ paid over the engine price at exits, by trade class (stop / trail / rt / other) and fresh exit spread
+    (≤ 10 / > 10 bps), engine market exits apart from the buy-back of unfilled take qty; per year and size (covered)."""
+    print(f"\n== {name} exit cost over the engine price (prereg book), covered: class | spread | n | market exits $ | take buy-backs $")
+    for y, lo, hi in YEARS:
+        cv = [t for t in ts if t["cov"] and lo <= t["day"] < hi]
+        for S in SIZES:
+            parts = []
+            for kd in sorted({t["kind"] for t in cv}):
+                for lab, f in (("≤10", lambda x: x <= 10), (">10", lambda x: not x <= 10)):
+                    g = [t for t in cv if t["kind"] == kd and f(t["rows"][S]["xspread_bps"])]
+                    if g:
+                        parts.append(f"{kd} {lab}: n {len(g)} mkt {-sum(t['rows'][S]['xgap_mkt'] for t in g):+,.1f} bb {-sum(t['rows'][S]['xgap_bb'] for t in g):+,.1f}")
+            print(f"  {y} {S:>7,} $ | " + " | ".join(parts))
 
 
 def bucket_block(name, y, ty):

@@ -166,7 +166,8 @@ def simulate(lots, book_at, tape, k, book_entry=True, book_takes=True, book_exit
     the size above the top of the book, shifted to the engine's fill price (the stale-ask level after a sweep removed).
     Takes the engine never filled are not placed: their quantity is already inside the engine's market exit of the lot.
     -> dict of $ and diagnostics."""
-    out = dict(gross=0.0, fees=0.0, ent_usd=0.0, exh_ent=False, exh_exit=False, take_q=0.0, take_fill=0.0, legs=[], xslip_w=0.0, xslip_q=0.0)
+    out = dict(gross=0.0, fees=0.0, ent_usd=0.0, exh_ent=False, exh_exit=False, take_q=0.0, take_fill=0.0, legs=[], xslip_w=0.0, xslip_q=0.0,
+               xgap_mkt=0.0, xgap_bb=0.0)  # $ paid over the engine price: engine market exits / buy-back of unfilled take qty
     # 1. entries (one walk per ms)
     by_ms = {}
     for L in lots.values():
@@ -240,23 +241,25 @@ def simulate(lots, book_at, tape, k, book_entry=True, book_takes=True, book_exit
     for L in lots.values():
         last = max(L.mkt, default=None)
         for ms, px, su, role in L.mkt:
-            buys.setdefault(ms, []).append((L.lot, su / LOT_U * Q[L.lot], px))
+            buys.setdefault(ms, []).append((L.lot, su / LOT_U * Q[L.lot], px, False))
         if resid[L.lot] > 1e-12:
             if last is not None:
-                buys.setdefault(last[0], []).append((L.lot, resid[L.lot], last[1]))
+                buys.setdefault(last[0], []).append((L.lot, resid[L.lot], last[1], True))
             else:
-                buys.setdefault(L.end_ms, []).append((L.lot, resid[L.lot], None))
+                buys.setdefault(L.end_ms, []).append((L.lot, resid[L.lot], None, True))
     for ms, parts in sorted(buys.items()):
-        qty = sum(q for _, q, _ in parts)
-        use_book = book_exit or any(px is None for _, _, px in parts)
+        qty = sum(q for _, q, _, _ in parts)
+        use_book = book_exit or any(px is None for _, _, px, _ in parts)
         if use_book:
             _, asks = book_at(ms)
             vw, ex = walk_qty(asks, qty)
             out["exh_exit"] |= ex
-        for lot, q, px in parts:
+        for lot, q, px, bb in parts:
             x = vw if use_book else px
             if use_book and exit_anchor and px is not None and asks:
                 x = px + (vw - asks[0][0])
+            if px is not None:
+                out["xgap_bb" if bb else "xgap_mkt"] += q * (x - px) / PX
             if use_book and px is not None:
                 out["xslip_w"] += q * (vw - px) / px * 1e4
                 out["xslip_q"] += q

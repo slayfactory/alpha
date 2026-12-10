@@ -188,3 +188,11 @@ def test_exit_anchor_keeps_depth_cost_drops_stale_top():
     q = 250 * k / 100  # coins of the lot (entry 100, 250 $ × k)
     vw, _ = S.walk_qty([(110 * P, 1 * Q), (111 * P, 1000 * Q)], q)
     assert anch["gross"] == pytest.approx(q * (100 * P - (101 * P + vw - 110 * P)) / P)
+
+
+def test_exit_gap_split_market_vs_buyback():
+    """critic round 5 item 2: $ over the engine price, engine market exit vs the buy-back of unfilled take qty, kept apart."""
+    lots = S.parse(trade(takes=((0, 95, 500),), stop_px=101))  # half the lot rests at 95, never traded through (no tape)
+    r = S.simulate(lots, flat_book(bid=100, ask=102), [], 1.0, book_entry=False)
+    q = 250 / 100  # coins of the lot
+    assert r["take_fill"] == 0 and r["xgap_mkt"] == pytest.approx(q / 2 * 1.0) and r["xgap_bb"] == pytest.approx(q / 2 * 1.0)
