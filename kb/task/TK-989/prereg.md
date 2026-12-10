@@ -64,3 +64,13 @@ Per class × S × year (anchored legs, n ≥ 30 legs a year, else «no verdict»
 #### 8. Compute
 
 srv only, `systemd-run` units `tk989-*`, ≤ 2 cores, MemoryMax 8G, Nice 10, `uptime` first, one run engine at a time (no engine batch is needed), no downloads. Order: § 4 tables (stored files) → G2 / G3 / G-plant → leg pass → tables. Code `tools/p42/tk989/`, tests `tools/p42/tests/test_tk989.py`, outputs `/data/tk989/`.
+
+#### 9. Amendment v2.1 — critic round 2 PASS, 7 items taken verbatim (before the leg pass; supersedes any softer line above)
+
+1. **Staleness match, book.** B- / B′-rule(t) at t > A walks a book that is t − tb old, the B line itself is A − tb old. The B / B′ verdict, T4 and T6 use only groups with t − tb ≤ L_B, L_B = p95 of (A − tb) over the legs of the same class × era (from the stored captures, printed before the read). The rest is printed as a curve of the error by t − tb (≤ 25 / 25–100 / 100–250 / 250–1 000 ms), label «book staler than the line, not read».
+2. **Staleness match, engine.** Print per class a_E = A − t(last same-side row ≤ A) at the legs. The E verdict uses only groups whose preceding same-side row is at most L_E = p95 of a_E old; the rest as a curve by that age (≤ 5 / 5–50 / 50–500 / > 500 ms), not read.
+3. **Common set.** Every E-against-B statement (T4, «closer») is read on the groups that pass both 1 and 2 (t ≥ A). E alone may also be read on its own matched set on both sides of A, labelled.
+4. **E-rule = the variant G1 finds per class.** If it is (b) «first print > A», the engine price IS a later real print: its top part is zero by construction on groups after A — said in the table; the E verdict there is the depth part only.
+5. **pp a month** on the anchored legs only AND extrapolated to all legs of the class, the second labelled «if the unread legs carry the same error» (§ 2's «not extrapolated» applies to the legs, § 6 extrapolates in pp a month, both stated).
+6. **Lower end of the quote.** The T-line takes E for legs with g > 50 ms, so it is not a lower bound there. Added E-corr = E + the mean matched anchored error of the E-rule (top + depth) per class × S × era, with CI; the lower end of the quote = the lower of T-line and E-corr.
+7. **Plant and tick.** A planted group at A + 600 ms with L_B = 100 ms must be dropped from the B verdict (unit test); λ = 0.5 is read only on planted legs with a B − E gap > 2 θ; tick = gcd over the whole coin-day file, not a slice.
