@@ -1,4 +1,3 @@
-Memory peak: 140M (swap: 0B)
 ## (a) stage 1b — critic round 18 part B: 616 trades, 42 stops with a trigger; parts split at 14.04.2026 03:32 UTC (matching inside a part)
 
 Trials counted: events L, P, c1-c3, B × windows 5 min and whole life × set 1 / 2 × 3 parts — descriptive, none called an association. Clock: the print's own event time; stops at the trigger second.
@@ -18,6 +17,16 @@ Trials counted: events L, P, c1-c3, B × windows 5 min and whole life × set 1 /
 | whole life | set 1 (age only) | 2025 | 20 (of 20) | 1 (5 %) | 2.33 (11.6 %) | 1 exact | 0.16 | 5 of 20 (25 %) |
 | whole life | set 1 (age only) | 2026<=13.04 | 6 (of 8) | 0 (0 %) | 0.07 (1.2 %) | 1 exact | 0.93 | 2 of 6 (33 %) |
 | whole life | set 1 (age only) | 2026>=14.04 | 13 (of 14) | 2 (15 %) | 3.25 (25.0 %) | 0.927 exact | 0.30 | 7 of 13 (54 %) |
+
+Stops left out of a cell (a stop enters a cell only when its own window is readable AND ≥ 1 same-age open trade of the part is matched; set 2: ≥ 5 matched and the fast-stop rule):
+
+- 5 min · set 2 · 2025: 11 of 20 left out by the set-2 rule (< 5 matched or not evaluable); 0 of them with the state (x = 1).
+- 5 min · set 2 · 2026<=13.04: 7 of 8 left out by the set-2 rule (< 5 matched or not evaluable); 0 of them with the state (x = 1).
+- 5 min · set 2 · 2026>=14.04: 10 of 14 left out by the set-2 rule (< 5 matched or not evaluable); 1 of them with the state (x = 1).
+- 5 min · set 1 · 2026<=13.04: 1 of 8 left out — CYSUSDT-1767322258376 (x = —, window not evaluable, age 53 s).
+- 5 min · set 1 · 2026>=14.04: 1 of 14 left out — GWEIUSDT-1777363710555 (x = 0, no same-age open trade to match, age 4481 s).
+- whole life · set 1 · 2026<=13.04: 2 of 8 left out — CYSUSDT-1767322258376 (x = —, window not evaluable, age 53 s); SPACEUSDT-1772901039175 (x = —, window not evaluable, age 7 s).
+- whole life · set 1 · 2026>=14.04: 1 of 14 left out — GWEIUSDT-1777363710555 (x = 1, no same-age open trade to match, age 4481 s).
 
 ### 2. Recall ladder, print clause only (no 7-day history, no waiting for the download) — short-liquidation prints of the coin
 
@@ -65,7 +74,7 @@ A firing = the detection second of a cluster of the coin (`s1b.episodes`, new ep
 
 Recall ceiling: 4 of 42 stops preceded by a firing inside the trade, cluster as defined (one-sided 95 % upper bound 20 %); 4 of 42 with the print clause only (20 %).
 
-Reading: 4 of 11 trades with a firing end in a stop = 36 of 100 (95 % interval 11–69) against b_fire 26.5 — inside the interval: **on these firings the cluster adds nothing to the age of the trade** (hit − b_fire +9.8 pp, n = 11, no power either way). The coordinator's yardstick 22–29 of 100 stands on the OVERALL base 5–8 and is not compared with this share: firings come late in a trade, where b_fire of the open trades end in a stop anyway.
+Reading: 4 of 11 trades with a firing end in a stop = 36 of 100 (95 % interval 11–69) against b_fire 26.5 — inside the interval: **on these firings the share cannot be told apart from the base at the age of the trade** (hit − b_fire +9.8 pp, n = 11; no power either way). The coordinator's yardstick 22–29 of 100 stands on the OVERALL base 5–8 and is not compared with this share: firings come late in a trade, where b_fire of the open trades end in a stop anyway.
 
 ### 4. The trades with a cluster firing inside the open trade (cluster as defined, first firing)
 

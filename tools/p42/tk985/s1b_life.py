@@ -145,7 +145,7 @@ def match_cell(T: list[Trade], kind: str, wname: str, setno: int = 1):
                 hit += v
                 if v:
                     hits.append((j, kj))
-        out.append(dict(t=s, x=x, m_n=tot, m_hit=hit, m_nd=nd, m=(hit / tot) if tot else None, hits=hits, exc=es, ks=ks))
+        out.append(dict(t=s, age=age / 1000.0, x=x, m_n=tot, m_hit=hit, m_nd=nd, m=(hit / tot) if tot else None, hits=hits, exc=es, ks=ks))
     return out
 
 
@@ -159,6 +159,19 @@ def summarize(rows: list[dict], setno: int = 1) -> dict:
     return dict(n=len(R), of=len(rows), sx=int(sum(xs)), sm=float(sum(ms)), p=p, kind=kind, p_le=p_le, mean_m=100 * float(np.mean(ms)),
                 pooled_m=100 * sum(r["m_hit"] for r in R) / max(1, sum(r["m_n"] for r in R)), pairs=sum(r["m_n"] for r in R), nd=sum(r["m_nd"] for r in R),
                 xstar=min_x(ms), x_share=100 * float(np.mean(xs)))
+
+
+def left_out(rows: list[dict], setno: int = 1) -> list[tuple]:
+    """(row, x, reason) of the stops that `summarize` does not count: window not evaluable, no matched trade, (set 2) fewer than 5 matched."""
+    out = []
+    for r in rows:
+        if r["x"] is None:
+            out.append((r, None, "window not evaluable"))
+        elif r["m"] is None:
+            out.append((r, r["x"], "no same-age open trade to match"))
+        elif setno == 2 and r["m_n"] < 5:
+            out.append((r, r["x"], f"only {r['m_n']} matched"))
+    return out
 
 
 def fmt_cell(s: dict) -> str:
@@ -327,6 +340,16 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
             cells[(wname, setno, p)] = (rows, s)
             o(f"| {wname} | {lab} | {p} | {fmt_cell(s)} |")
     o("")
+    o("Stops left out of a cell (a stop enters a cell only when its own window is readable AND ≥ 1 same-age open trade of the part is matched; set 2: ≥ 5 matched and the fast-stop rule):\n")
+    for (wname, setno, p), (rows, s) in cells.items():
+        lo = left_out(rows, setno)
+        if not lo:
+            continue
+        if setno == 2:
+            o(f"- {wname} · set 2 · {p}: {len(lo)} of {s['of']} left out by the set-2 rule (< 5 matched or not evaluable); {sum(1 for _r, x, _w in lo if x == 1)} of them with the state (x = 1).")
+        else:
+            o(f"- {wname} · set 1 · {p}: {len(lo)} of {s['of']} left out — " + "; ".join(f"{r['t'].id} (x = {'—' if x is None else x}, {w}, age {r['age']:.0f} s)" for r, x, w in lo) + ".")
+    o("")
     js["cells_L"] = {f"{k[0]}|{k[1]}|{k[2]}": {kk: vv for kk, vv in v[1].items()} for k, v in cells.items()}
 
     # --- 4: ladder
@@ -397,7 +420,7 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
         lo, hi = (100 * x for x in ci95(bd["K"], bd["N"]))
         inside = lo <= bd["b_fire"] <= hi
         o(f"\nReading: {bd['K']} of {bd['N']} trades with a firing end in a stop = {bd['share']:.0f} of 100 (95 % interval {lo:.0f}–{hi:.0f}) against b_fire {bd['b_fire']:.1f} — "
-          + (f"inside the interval: **on these firings the cluster adds nothing to the age of the trade** (hit − b_fire {bd['share'] - bd['b_fire']:+.1f} pp, n = {bd['N']}, no power either way). "
+          + (f"inside the interval: **on these firings the share cannot be told apart from the base at the age of the trade** (hit − b_fire {bd['share'] - bd['b_fire']:+.1f} pp, n = {bd['N']}; no power either way). "
              if inside else f"outside the interval (hit − b_fire {bd['share'] - bd['b_fire']:+.1f} pp, n = {bd['N']}): a description, not an association. ")
           + "The coordinator's yardstick 22–29 of 100 stands on the OVERALL base 5–8 and is not compared with this share: firings come late in a trade, where b_fire of the open trades end in a stop anyway.\n")
     js["recall"] = dict(defined=[rc, nn], print_only=[rcp, nn])

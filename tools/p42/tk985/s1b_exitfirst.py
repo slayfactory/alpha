@@ -61,8 +61,8 @@ def render(rows: list[dict], md_path: str) -> tuple[str, dict]:
     o("## (a) stage 1b — «exit the whole position at the first cluster», trade by trade, engine result (critic round 20 item 5c)\n")
     o("Engine order log of each trade through `ev_cf.counterfactual` (action: close the remainder of every lot at the first trade after the decision + 4 ms, cancel a pending lot 2; the decision = the END of the bar of the "
       "detection second; the cluster as defined, first firing inside the open trade). Result = engine net × 5 in $; % = $ ÷ 25 of the 2 500 $ deposit; class = the engine's. ev_cf market fills carry no 1 bp slippage "
-      f"(PS-1347 §4); the column «Δ − 1 bp» takes {SLIP_PCT} % of the deposit off. Funding scaled by the hold. n = a handful of trades: description, no association.\n")
-    o("| part | trade | day | detection, s after entry | clause | base class · $ | exit-at-first class · $ | Δ $ | Δ % of deposit | Δ − 1 bp, % | hold s: base → cf | recon err $ |")
+      f"(PS-1347 §4); the column «Δ − 1 bp» takes {SLIP_PCT} % of the deposit off = the FLOOR of the slip of a market exit (the real slip of a thin coin is larger; the order-book depth cost is not in the column). Funding scaled by the hold. n = a handful of trades: description, no association.\n")
+    o("| part | trade | day | detection, s after entry | clause | base class · $ | exit-at-first class · $ | Δ $ | Δ % of deposit | Δ − 1 bp (floor of the slip), % | hold s: base → cf | recon err $ |")
     o("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         if not r["ok"]:
@@ -72,7 +72,7 @@ def render(rows: list[dict], md_path: str) -> tuple[str, dict]:
           f"{r['dpct']:+.2f} | {r['dpct'] - SLIP_PCT:+.2f} | {r['base_hold']:.0f} → {r['cf_hold']:.0f} | {r['recon']:.1e} |")
     o("")
     o("Sums per part, % of the deposit (Δ = exit-at-first minus the engine; stops, small losses and wins of the ENGINE as separate lines; «without the best» = the part's sum with its single best trade removed):\n")
-    o("| part | trades | engine: stops n · Δ % | small n · Δ % | wins n · Δ % | all: Σ base % → Σ cf % · Σ Δ % | Σ Δ − 1 bp % | Σ Δ % without the best trade |")
+    o("| part | trades | engine: stops n · Δ % | small n · Δ % | wins n · Δ % | all: Σ base % → Σ cf % · Σ Δ % | Σ Δ − 1 bp (floor of the slip) % | Σ Δ % without the best trade |")
     o("|---|---|---|---|---|---|---|---|")
     parts = list(LF.PARTS) + ["all"]
     js = {}
@@ -88,6 +88,11 @@ def render(rows: list[dict], md_path: str) -> tuple[str, dict]:
         o(f"| {p} | {len(R)} | {cell('stop')} | {cell('small')} | {cell('win')} | {sum(r['base_pnl'] for r in R) / 25:+.2f} → {sum(r['cf_pnl'] for r in R) / 25:+.2f} · {sd:+.2f} | {sd - SLIP_PCT * len(R):+.2f} | {wo:+.2f} |")
         js[p] = dict(n=len(R), sum_dpct=sd, sum_dpct_slip=sd - SLIP_PCT * len(R), without_best=wo, base=sum(r["base_pnl"] for r in R) / 25, cf=sum(r["cf_pnl"] for r in R) / 25)
     o("")
+    ok = [r for r in rows if r["ok"]]
+    cnt = lambda key: {c: sum(1 for r in ok if r[key] == c) for c in ("stop", "small", "win", "evstop")}   # noqa: E731
+    b, c_ = cnt("base_cl"), cnt("cf_cl")
+    o(f"Outcome count of the {len(ok)} trades (engine class → exit at the first cluster): stops {b['stop']} → {c_['stop']}, small {b['small']} → {c_['small']}, wins {b['win']} → {c_['win']}"
+      + (f", evstop {b['evstop']} → {c_['evstop']}" if b["evstop"] or c_["evstop"] else "") + ".\n")
     nbad = sum(1 for r in rows if not r["ok"])
     o(f"Rows without tape / record: {nbad}. A trade where the exit at detection would be the engine's own exit (changed = 0) counts Δ 0.")
     txt = "\n".join(md) + "\n"

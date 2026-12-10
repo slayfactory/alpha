@@ -1,8 +1,8 @@
 ## (a) stage 1b — «exit the whole position at the first cluster», trade by trade, engine result (critic round 20 item 5c)
 
-Engine order log of each trade through `ev_cf.counterfactual` (action: close the remainder of every lot at the first trade after the decision + 4 ms, cancel a pending lot 2; the decision = the END of the bar of the detection second; the cluster as defined, first firing inside the open trade). Result = engine net × 5 in $; % = $ ÷ 25 of the 2 500 $ deposit; class = the engine's. ev_cf market fills carry no 1 bp slippage (PS-1347 §4); the column «Δ − 1 bp» takes 0.01 % of the deposit off. Funding scaled by the hold. n = a handful of trades: description, no association.
+Engine order log of each trade through `ev_cf.counterfactual` (action: close the remainder of every lot at the first trade after the decision + 4 ms, cancel a pending lot 2; the decision = the END of the bar of the detection second; the cluster as defined, first firing inside the open trade). Result = engine net × 5 in $; % = $ ÷ 25 of the 2 500 $ deposit; class = the engine's. ev_cf market fills carry no 1 bp slippage (PS-1347 §4); the column «Δ − 1 bp» takes 0.01 % of the deposit off = the FLOOR of the slip of a market exit (the real slip of a thin coin is larger; the order-book depth cost is not in the column). Funding scaled by the hold. n = a handful of trades: description, no association.
 
-| part | trade | day | detection, s after entry | clause | base class · $ | exit-at-first class · $ | Δ $ | Δ % of deposit | Δ − 1 bp, % | hold s: base → cf | recon err $ |
+| part | trade | day | detection, s after entry | clause | base class · $ | exit-at-first class · $ | Δ $ | Δ % of deposit | Δ − 1 bp (floor of the slip), % | hold s: base → cf | recon err $ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | 194 | print | stop · -65.6 | small · -20.8 | +44.7 | +1.79 | +1.78 | 838 → 195 | 2.1e-06 |
 | 2026>=14.04 | AKEUSDT-1786977775738 | 2026-08-17 | 609 | print | small · -2.2 | small · -8.4 | -6.2 | -0.25 | -0.26 | 2964 → 609 | 2.4e-06 |
@@ -18,11 +18,13 @@ Engine order log of each trade through `ev_cf.counterfactual` (action: close the
 
 Sums per part, % of the deposit (Δ = exit-at-first minus the engine; stops, small losses and wins of the ENGINE as separate lines; «without the best» = the part's sum with its single best trade removed):
 
-| part | trades | engine: stops n · Δ % | small n · Δ % | wins n · Δ % | all: Σ base % → Σ cf % · Σ Δ % | Σ Δ − 1 bp % | Σ Δ % without the best trade |
+| part | trades | engine: stops n · Δ % | small n · Δ % | wins n · Δ % | all: Σ base % → Σ cf % · Σ Δ % | Σ Δ − 1 bp (floor of the slip) % | Σ Δ % without the best trade |
 |---|---|---|---|---|---|---|---|
 | 2025 | 5 | 1 · +0.58 | 0 · +0.00 | 4 · -2.68 | -0.44 → -2.55 · -2.11 | -2.16 | -2.68 |
 | 2026<=13.04 | 1 | 0 · +0.00 | 0 · +0.00 | 1 · -1.45 | +0.89 → -0.56 · -1.45 | -1.46 | +0.00 |
 | 2026>=14.04 | 5 | 3 · +2.81 | 2 · -0.62 | 0 · +0.00 | -5.36 → -3.18 · +2.18 | +2.13 | +0.39 |
 | all | 11 | 4 · +3.38 | 2 · -0.62 | 5 · -4.14 | -4.91 → -6.28 · -1.37 | -1.48 | -3.16 |
+
+Outcome count of the 11 trades (engine class → exit at the first cluster): stops 4 → 0, small 2 → 10, wins 5 → 1.
 
 Rows without tape / record: 0. A trade where the exit at detection would be the engine's own exit (changed = 0) counts Δ 0.
