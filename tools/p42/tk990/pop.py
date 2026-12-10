@@ -117,7 +117,7 @@ def ftab(w):
     out = {}
     if os.path.exists(p):
         for r in csv.DictReader(open(p, encoding="utf-8")):
-            out[(r["sym"], int(r["sig_ms"]))] = {k: float(v) for k, v in r.items() if k not in ("sym", "sig_ms")}
+            out[(r["sym"], int(r["sig_ms"]))] = {k: (float(v) if v != "" else None) for k, v in r.items() if k not in ("sym", "sig_ms")}
     return out
 
 
@@ -177,8 +177,8 @@ def main(out_dir):
     with open(f"{out_dir}/pop.jsonl", "w", encoding="utf-8") as fh:
         for r in recs.values():
             fh.write(json.dumps(r, separators=(",", ":")) + "\n")
-    json.dump(cov, open(f"{out_dir}/coverage.json", "w", indent=1))
-    json.dump({k: dict(n=v[0], fc=v[1], pnl=round(v[2], 2)) for k, v in gate.items()}, open(f"{out_dir}/gate.json", "w", indent=1))
+    json.dump(cov, open(f"{out_dir}/coverage.json", "w"), indent=1)
+    json.dump({k: dict(n=v[0], fc=v[1], pnl=round(v[2], 2)) for k, v in gate.items()}, open(f"{out_dir}/gate.json", "w"), indent=1)
     print(len(recs), "records;", {k: v for k, v in sorted(gate.items())})
 
 
