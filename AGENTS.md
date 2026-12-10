@@ -4,7 +4,7 @@ Rust + Python. Data and research for crypto exchanges: websocket collectors, bac
 
 Work in bb follows pstack: the coordinator is the main thread, executors and verifiers are child threads (`.claude/skills/poteto-mode/SKILL.md`). The owner's standing orders — `.claude/preferences.md` (mandatory for all threads). **Permission (27.11):** the next step in the owner's direction (protocol, critic, run, verifier, merge after PASS, the next task from a result) — at once, without «Запускаю?» ("Launching?"); ask only about a new direction, money, risk, anything irreversible.
 
-**Child threads (исп / пров / чит / крит): English only, silent until the final report.** No text between tool calls (hook `.claude/hooks/child_silence.py`); mid-run only a blocker or an owner question (owner's words verbatim in Russian). MANDATORY (В-164, owner 27.11 «нахуя они вообще тогда что тоо пишут?»): final report ≤ 5 lines, one idea per line, ≤ 20 words each: status · answer + key numbers · branch + SHA · card (`kb/task/TK-NNN.md`) · deviations; the rest goes into the kb card. **Language of repository documents (В-248, replaces В-151 for documents): all repository documents — `docs/**`, `kb/**`, `.claude/**`, `AGENTS.md` — are written in English; a new document is written in English at once; the owner's words are quoted verbatim in Russian inside «…»; answers to the owner in chat stay Russian (п. 4).**
+**Child threads (исп / пров / чит / крит): English only, silent until the final report.** No text between tool calls (hook `.claude/hooks/child_report.py`, which also enforces the report length below); mid-run only a blocker or an owner question (owner's words verbatim in Russian). MANDATORY (В-164, owner 27.11 «нахуя они вообще тогда что тоо пишут?»): final report ≤ 5 lines, one idea per line, ≤ 20 words each: status · answer + key numbers · branch + SHA · card (`kb/task/TK-NNN.md`) · deviations; the rest goes into the kb card. **Language of repository documents (В-248, replaces В-151 for documents): all repository documents — `docs/**`, `kb/**`, `.claude/**`, `AGENTS.md` — are written in English; a new document is written in English at once; the owner's words are quoted verbatim in Russian inside «…»; answers to the owner in chat stay Russian (п. 4).**
 
 ## Now
 
@@ -14,10 +14,11 @@ Work in bb follows pstack: the coordinator is the main thread, executors and ver
 
 ## Where things are
 
-- The owner's decisions — cards in `kb/decision/` (В-N from 14.10.2026, S-N = «SETTLED В-N»): `python tools/kb.py show В-NNN` / `find "<words>"`; a new one — a card В-<next number> (`kb/README.md`). `.claude/decisions.md`, `docs/plan/SETTLED*.md` are stubs; do not edit `docs/plan/BUSINESS-TASK.md`.
+- The owner's decisions — cards in `kb/decision/` (В-N from 14.10.2026, S-N = «SETTLED В-N»): `python tools/kb.py show В-NNN` / `find "<words>"`; a new one — a card В-<next number> (`kb/README.md`). the old registries are frozen in `docs/archive/` (`decisions-2026-11-20.md`, `SETTLED-2026-11-20.md`); do not edit `docs/plan/BUSINESS-TASK.md`.
 - Research: skill `.claude/skills/alpha-research/` (mandatory before a trading conclusion), checks `docs/research/reviews/`.
-- **The Chronicle is a DB on srv** (TK-646; http://5.231.25.224:8091/chron/): a verdict / pre-registration / amendment — `python tools/chron.py add`, a protocol section — `chron.py psec add` (`--prereg` = before the run, immutable afterwards), not md; `JOURNAL.md`, `EXPERIMENTS.md`, `P-*.md` are stubs; before a merge — `python tools/chron.py check`; the procedure — `docs/research/CHRONICLE.md`.
-- **The hypothesis bank is in the same DB** (TK-970; http://5.231.25.224:8091/chron/h/): `python tools/chron.py hyp list / show / add / set`, one row H-NNN per idea, old ids (Г-NN, Fable:A1 …) as aliases; `HYPOTHESES.md`, the pool and the g01x csv are stubs.
+- **The working frame of П-42 (В-276): communicating vessels + event rules — `docs/research/VESSELS.md`.** Every task starts as a row of that page (vessel, reason, pp a month, ceiling counted before any run, data that sees the object); no row — no task (В-272).
+- **The Chronicle is a DB on srv** (TK-646; http://5.231.25.224:8091/chron/): a verdict / pre-registration / amendment — `python tools/chron.py add`, a protocol section — `chron.py psec add` (`--prereg` = before the run, immutable afterwards), not md (the old md snapshots — `docs/archive/chronicle-2026-11-20/`; `docs/research/P-42-level-breakout.md` is the pointer to the live П-42 protocol); before a merge — `python tools/chron.py check`; the procedure — `docs/research/CHRONICLE.md`.
+- **The hypothesis bank is in the same DB** (TK-970; http://5.231.25.224:8091/chron/h/): `python tools/chron.py hyp list / show / add / set`, one row H-NNN per idea, old ids (Г-NN, Fable:A1 …) as aliases; the old md / csv banks — `docs/archive/plan/`, `docs/archive/research/`.
 - **The knowledge base `kb/`** (TK-629, http://5.231.25.224:8091/): a thread's result is a card; the status and the «Дальше» ("Next") section live in the task card, not in new handoff files; before a commit `python tools/kb.py check`.
 - Analyses and measurements — `docs/findings/<topic>-<YYYY-MM-DD>.md` (live ones only; the inventory — `README.md` in the same directory); raw data — `data/` (gitignored); old — `docs/archive/`. Architecture and modules of `src/` — `docs/ARCHITECTURE.md`, commands and pitfalls — `docs/COMMANDS.md`.
 
@@ -33,14 +34,14 @@ Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownH
 ## Checks, git, code
 
 - `bash tools/vps-check.sh <tree> all|test <filter>` (test + clippy -D warnings + fmt on Sofia; `CHECK_HOST=srv` — on srv; build — srv). Locally from cargo — only `cargo fmt --check`.
-- The trunk is `master`; a branch = one topic, its own worktree; merge, tag `archive/<name>`, no force-push — `playbooks/landing.md`. A merge — after the tests of the changed module and the verifier's verdict; a red CI is a separate task on another model. Commit only your own files.
-- Hot path of the strategy: zero allocations per event after warm-up, time only through the trait `Clock`, no `async` that captures state in the decision thread, no REST in the event loop, the order is built before the trigger, no `f64` for price/size, no `BTreeMap`/`HashMap` on the event path. Distances — in bps. The only strategy is `lob::strategy::on_event`; tests — `<module>/tests.rs`.
+- The trunk is `master`; a branch = one topic, its own worktree; merge, tag `archive/<name>`, no force-push — `.claude/skills/poteto-mode/playbooks/landing.md`. A merge — after the tests of the changed module and the verifier's verdict; a red CI is a separate task on another model. Commit only your own files.
+- Hot path of the strategy: zero allocations per event after warm-up, time only from event timestamps (no wall clock in the decision path), no `async` that captures state in the decision thread, no REST in the event loop, the order is built before the trigger, no `f64` for price/size, no `BTreeMap`/`HashMap` on the event path. Distances — in bps. The only strategy is the П-42 breakout engine `breakout::tick` (`alpha breakout tick`, `src/breakout/tick/`; the old `lob` was removed in TK-981, В-270); tests — `<module>/tests.rs` or `<module>_tests/`.
 - A step is not closed without an artifact on disk. A replaced document goes to `docs/archive/` in the same commit, links fixed.
 - Secrets — only variable names (`BYBIT_API_KEY`, `BYBIT_API_SECRET`), never print the values.
 
 ## Pitfalls
 
-- `lob probe` places real orders. Bybit returns 403 from some countries (the PC and srv have access).
+- Bybit returns 403 from some countries (the PC and srv have access).
 - On servers no `find`/`du` over big directories outside `systemd-run` (a dropped ssh leaves them running).
 - On srv no `pkill`/`killall` by name (on 19.11 it killed someone else's run TK-599): only `systemctl stop <your own unit>`.
 - The tick store `/data/p42-tk599/tick-store` is proven: no `--store-verify` and no repeated zip checks (owner 19.11: «сверка зип архива до после? ты еблан?»); new code — final tables against the reference.

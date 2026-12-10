@@ -160,4 +160,4 @@ answer was still unknown, which is the only time a threshold is honest.
 ---
 
 *Sizing figures reproduced with*
-`python scripts/sizing.py --sharpe 0.64 --se 0.32 --vol 0.092 --trials 1 --max-drawdown 0.25`.
+(upstream `scripts/sizing.py`, not shipped in this copy) `python scripts/sizing.py --sharpe 0.64 --se 0.32 --vol 0.092 --trials 1 --max-drawdown 0.25`.

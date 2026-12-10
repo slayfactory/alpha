@@ -150,7 +150,7 @@ Verify that the pooled position is actually tradable: its turnover, its
 maximum size, and its capacity, since averaging can produce a position that
 moves more often in smaller increments.
 
-`scripts/region_pool.py` implements smoothing, SE, region selection, and
+The upstream skill's `scripts/region_pool.py` (not shipped in this copy) implements smoothing, SE, region selection, and
 pooling on a sweep DataFrame.
 
 ## 7. Common failure modes

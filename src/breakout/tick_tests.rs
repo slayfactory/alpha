@@ -2298,7 +2298,7 @@ fn e2_second_lot_enters_when_price_comes_within_d_and_both_exit_independently() 
         want
     );
     // fee: two entry fees of $250 = one of $500; exits — $250 each, taker
-    let fee = crate::lob::costs::leg_fee_bps(true) / 1e4;
+    let fee = crate::breakout::costs::leg_fee_bps(true) / 1e4;
     let want_fees = 500.0 * fee + 250.0 * (85.0 / 99.7) * fee + 250.0 * (85.0 / 99.95) * fee;
     assert!((t.fees - want_fees).abs() < 0.01, "комиссии {}", t.fees);
 }
@@ -3696,7 +3696,7 @@ fn mk_entry_is_maker_without_slippage_and_exit_clocks_run_from_the_fill() {
         "цена лимита, проскальзывание входа 0"
     );
     assert_eq!((t.kind, t.exit_ms), (ExitKind::TimeExit, w.abs(70_300)));
-    let fee = |taker| crate::lob::costs::leg_fee_bps(taker) / 1e4;
+    let fee = |taker| crate::breakout::costs::leg_fee_bps(taker) / 1e4;
     let want = 500.0 * fee(false) + 500.0 * (99.95 * (1.0 - 1e-4) / 100.0) * fee(true);
     assert!(
         (t.fees - want).abs() < 1e-6,
@@ -5551,7 +5551,7 @@ fn w2_share_sizes_both_lots_and_lot1_alone_is_counted_at_its_share() {
     assert!(n1 < 0.0 && t.net < n1, "лот 2 — net − net1");
     let want = 375.0 * (85.0 - 99.7) / 99.7 + 125.0 * (85.0 - 99.95) / 99.95;
     assert!((t.gross - want).abs() < 0.01, "брутто {}", t.gross);
-    let fee = crate::lob::costs::leg_fee_bps(true) / 1e4;
+    let fee = crate::breakout::costs::leg_fee_bps(true) / 1e4;
     let want_fees = 500.0 * fee + 375.0 * (85.0 / 99.7) * fee + 125.0 * (85.0 / 99.95) * fee;
     assert!((t.fees - want_fees).abs() < 0.01, "комиссии {}", t.fees);
     // level not reached (lot 1 closed by the stop before the approach): the trade stays counted at the size of lot 1 — 375 $
@@ -5830,7 +5830,7 @@ fn e1t_run_is_one_maker_lot_without_slippage_and_counts_orders() {
     assert!(t.lot2.is_none());
     assert_eq!((t.entry_ms, t.entry_px), (w.abs(10_200), px(99.98)));
     assert_eq!(t.legs.last().map(|l| l.u), Some(NOTIONAL_U), "вся ставка");
-    let fee = |taker| crate::lob::costs::leg_fee_bps(taker) / 1e4;
+    let fee = |taker| crate::breakout::costs::leg_fee_bps(taker) / 1e4;
     let want = 500.0 * fee(false) + 500.0 * (85.0 * (1.0 - 1e-4) / 99.98) * fee(true);
     assert!(
         (t.fees - want).abs() < 1e-6,

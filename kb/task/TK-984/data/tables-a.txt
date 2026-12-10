@@ -1,0 +1,136 @@
+
+######## K0N+e: rows p3 918 p1 635 p2 644; rejections [consumed,busy,coin_pause,global_pause,cap,no_outcome] p3 [1068, 0, 0, 0, 0, 352] p1 [706, 0, 0, 0, 21, 296] p2 [718, 0, 0, 0, 0, 295]
+
+== K0N+e 2025 Jan–Jul
+  no engine re-run possible (В-266): stored p 3 rows only; TK-904 evidence (older base K0N, no e 0,25, whole 2025): p 1 +597,6 $ vs p 3 +744,5 $
+  p 3 post-hoc first-come      L1: n 260 | comp +21.5 % simple +20.3 | mean mo +2.87 | ≥3 % 4/7 | <0 1 | worst/best mo -3.45/+6.56 | maxDD 6.9 | new-high gap 68 d (coord method 68) | Sharpe 2.23 | stops 16·-26.0 % | small 121·-17.3 % | avg stop -1.63 | worst trade -4.25 | WR 47.3 | st×2 −×9 | R:R 1.63
+                                   months: 2025-01 -3.45; 2025-02 +6.56; 2025-03 +5.46; 2025-04 +2.80; 2025-05 +4.74; 2025-06 +0.35; 2025-07 +3.65
+  p 3 post-hoc first-come      L3: n 260 | comp +71.4 % simple +60.8 | mean mo +8.44 | ≥3 % 5/7 | <0 1 | worst/best mo -10.24/+19.66 | maxDD 19.8 | new-high gap 68 d (coord method 68) | Sharpe 2.22 | stops 16·-78.1 % | small 121·-52.0 % | avg stop -4.88 | worst trade -12.75 | WR 47.3 | st×2 −×9 | R:R 1.63
+                                   months: 2025-01 -10.24; 2025-02 +19.66; 2025-03 +16.78; 2025-04 +8.27; 2025-05 +13.42; 2025-06 +1.03; 2025-07 +10.19
+  p 3 all trades (⅓ deposit)   L1: n 274 | comp +9.3 % simple +8.9 | mean mo +1.28 | ≥3 % 1/7 | <0 1 | worst/best mo -1.13/+3.85 | maxDD 2.1 | new-high gap 68 d (coord method 68) | Sharpe 2.75 | stops 16·-8.7 % | small 125·-6.0 % | avg stop -0.54 | worst trade -1.42 | WR 48.5 | st×2 −×9 | R:R 1.71
+                                   months: 2025-01 -1.13; 2025-02 +3.85; 2025-03 +1.97; 2025-04 +1.03; 2025-05 +1.70; 2025-06 +0.12; 2025-07 +1.44
+  p 3 all trades (⅓ deposit)   L3: n 274 | comp +29.7 % simple +26.8 | mean mo +3.88 | ≥3 % 5/7 | <0 1 | worst/best mo -3.38/+11.81 | maxDD 6.1 | new-high gap 68 d (coord method 68) | Sharpe 2.75 | stops 16·-26.0 % | small 125·-17.9 % | avg stop -1.63 | worst trade -4.25 | WR 48.5 | st×2 −×9 | R:R 1.71
+                                   months: 2025-01 -3.38; 2025-02 +11.81; 2025-03 +5.98; 2025-04 +3.08; 2025-05 +5.03; 2025-06 +0.35; 2025-07 +4.26
+
+== K0N+e 2025 Aug–Dec
+  p 3 post-hoc first-come      L1: n 247 | comp +15.8 % simple +15.3 | mean mo +3.10 | ≥3 % 2/5 | <0 3 | worst/best mo -2.18/+10.82 | maxDD 8.8 | new-high gap 40 d (coord method 40) | Sharpe 2.33 | stops 20·-29.6 % | small 99·-12.5 % | avg stop -1.48 | worst trade -2.65 | WR 51.8 | st×1 −×9 | R:R 1.27
+                                   months: 2025-08 -2.18; 2025-09 -0.32; 2025-10 -0.15; 2025-11 +10.82; 2025-12 +7.34
+  p 3 post-hoc first-come      L3: n 247 | comp +50.1 % simple +45.8 | mean mo +9.61 | ≥3 % 2/5 | <0 3 | worst/best mo -6.77/+34.58 | maxDD 24.6 | new-high gap 40 d (coord method 40) | Sharpe 2.30 | stops 20·-88.8 % | small 99·-37.6 % | avg stop -4.44 | worst trade -7.94 | WR 51.8 | st×1 −×9 | R:R 1.27
+                                   months: 2025-08 -6.77; 2025-09 -1.56; 2025-10 -1.32; 2025-11 +34.58; 2025-12 +23.12
+  p 1 engine (whole deposit)   L1: n 249 | comp +17.0 % simple +16.3 | mean mo +3.31 | ≥3 % 2/5 | <0 2 | worst/best mo -2.18/+10.60 | maxDD 8.8 | new-high gap 40 d (coord method 40) | Sharpe 2.48 | stops 20·-29.6 % | small 100·-12.7 % | avg stop -1.48 | worst trade -2.65 | WR 51.8 | st×1 −×9 | R:R 1.29
+                                   months: 2025-08 -2.18; 2025-09 +0.92; 2025-10 -0.15; 2025-11 +10.60; 2025-12 +7.34
+  p 1 engine (whole deposit)   L3: n 249 | comp +54.8 % simple +48.9 | mean mo +10.19 | ≥3 % 2/5 | <0 2 | worst/best mo -6.77/+33.81 | maxDD 24.6 | new-high gap 40 d (coord method 40) | Sharpe 2.45 | stops 20·-88.8 % | small 100·-38.2 % | avg stop -4.44 | worst trade -7.94 | WR 51.8 | st×1 −×9 | R:R 1.29
+                                   months: 2025-08 -6.77; 2025-09 +2.12; 2025-10 -1.32; 2025-11 +33.81; 2025-12 +23.12
+  p 2 engine (½ deposit each)  L1: n 257 | comp +8.9 % simple +8.7 | mean mo +1.75 | ≥3 % 2/5 | <0 1 | worst/best mo -1.03/+5.24 | maxDD 4.3 | new-high gap 40 d (coord method 40) | Sharpe 2.63 | stops 20·-14.8 % | small 103·-6.6 % | avg stop -0.74 | worst trade -1.32 | WR 52.1 | st×1 −×9 | R:R 1.29
+                                   months: 2025-08 -1.03; 2025-09 +0.56; 2025-10 +0.41; 2025-11 +5.24; 2025-12 +3.60
+  p 2 engine (½ deposit each)  L3: n 257 | comp +28.2 % simple +26.2 | mean mo +5.33 | ≥3 % 2/5 | <0 1 | worst/best mo -3.15/+16.22 | maxDD 12.5 | new-high gap 40 d (coord method 40) | Sharpe 2.62 | stops 20·-44.4 % | small 103·-19.8 % | avg stop -2.22 | worst trade -3.97 | WR 52.1 | st×1 −×9 | R:R 1.29
+                                   months: 2025-08 -3.15; 2025-09 +1.52; 2025-10 +1.00; 2025-11 +16.22; 2025-12 +11.07
+  in p 1, not in post-hoc (replacement): n 2 Σ +26.33 $ (stops 0, small 1, wins 1)
+     2025-09-10 SOMIUSDT       win     +31.12 $  hold 8.4 min  p3 trades of the coin within 1 h: 1
+     2025-11-18 PENGUUSDT      small    -4.80 $  hold 1.7 min  p3 trades of the coin within 1 h: 1
+  in post-hoc, not in p 1: n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+
+== vessels K0N+e 2025 Aug–Dec: month | ⅓ = p 3 all trades (Σ/7 500) | p1 = engine one place (Σ/2 500) | post = p 3 first-come (Σ/2 500)
+  2025-08 | ⅓: n 31.0 st 5.0·-2.14 sm 12.0·-0.37 w 14.0·+1.83 net -0.68 | p1: n 30.0 st 5.0·-6.42 sm 12.0·-1.12 w 13.0·+5.40 net -2.14 | post: n 30.0 st 5.0·-6.42 sm 12.0·-1.12 w 13.0·+5.40 net -2.14
+  2025-09 | ⅓: n 42.0 st 4.0·-2.12 sm 18.0·-0.83 w 20.0·+3.33 net +0.39 | p1: n 42.0 st 4.0·-6.35 sm 18.0·-2.48 w 20.0·+9.86 net +1.02 | post: n 41.0 st 4.0·-6.35 sm 18.0·-2.48 w 19.0·+8.61 net -0.22
+  2025-10 | ⅓: n 81.0 st 7.0·-3.43 sm 33.0·-1.53 w 41.0·+5.26 net +0.30 | p1: n 76.0 st 7.0·-10.30 sm 31.0·-4.26 w 38.0·+14.55 net -0.01 | post: n 76.0 st 7.0·-10.30 sm 31.0·-4.26 w 38.0·+14.55 net -0.01
+  2025-11 | ⅓: n 61.0 st 2.0·-1.32 sm 22.0·-1.02 w 37.0·+5.77 net +3.43 | p1: n 61.0 st 2.0·-3.95 sm 22.0·-3.09 w 37.0·+17.30 net +10.27 | post: n 60.0 st 2.0·-3.95 sm 21.0·-2.90 w 37.0·+17.30 net +10.46
+  2025-12 | ⅓: n 42.0 st 2.0·-0.86 sm 18.0·-0.64 w 22.0·+3.87 net +2.37 | p1: n 40.0 st 2.0·-2.59 sm 17.0·-1.78 w 21.0·+11.52 net +7.16 | post: n 40.0 st 2.0·-2.59 sm 17.0·-1.78 w 21.0·+11.52 net +7.16
+  MEAN/MONTH | ⅓: n 51.4 st 4.0·-1.97 sm 20.6·-0.88 w 26.8·+4.01 net +1.16 | p1: n 49.8 st 4.0·-5.92 sm 20.0·-2.54 w 25.8·+11.73 net +3.26 | post: n 49.4 st 4.0·-5.92 sm 19.8·-2.51 w 25.6·+11.48 net +3.05
+
+== K0N+e 2026 Jan–Nov
+  p 3 post-hoc first-come      L1: n 379 | comp +41.8 % simple +35.7 | mean mo +3.25 | ≥3 % 6/11 | <0 1 | worst/best mo -0.26/+8.75 | maxDD 4.7 | new-high gap 52 d (coord method 52) | Sharpe 2.94 | stops 22·-35.7 % | small 146·-17.8 % | avg stop -1.62 | worst trade -3.05 | WR 55.7 | st×2 −×5 | R:R 1.33
+                                   months: 2026-01 +5.24; 2026-02 +4.28; 2026-03 +1.32; 2026-04 +3.53; 2026-05 +8.75; 2026-06 -0.26; 2026-07 +1.78; 2026-08 +1.86; 2026-09 +5.40; 2026-10 +0.02; 2026-11 +3.88
+  p 3 post-hoc first-come      L3: n 379 | comp +171.1 % simple +107.2 | mean mo +9.79 | ≥3 % 9/11 | <0 2 | worst/best mo -1.63/+27.92 | maxDD 13.9 | new-high gap 53 d (coord method 53) | Sharpe 2.93 | stops 22·-107.1 % | small 146·-53.4 % | avg stop -4.87 | worst trade -9.16 | WR 55.7 | st×2 −×5 | R:R 1.33
+                                   months: 2026-01 +15.74; 2026-02 +12.75; 2026-03 +3.77; 2026-04 +10.22; 2026-05 +27.92; 2026-06 -1.63; 2026-07 +4.81; 2026-08 +5.32; 2026-09 +16.85; 2026-10 -0.05; 2026-11 +11.94
+  p 1 engine (whole deposit)   L1: n 379 | comp +41.8 % simple +35.7 | mean mo +3.25 | ≥3 % 6/11 | <0 1 | worst/best mo -0.26/+8.75 | maxDD 4.7 | new-high gap 52 d (coord method 52) | Sharpe 2.94 | stops 22·-35.7 % | small 146·-17.8 % | avg stop -1.62 | worst trade -3.05 | WR 55.7 | st×2 −×5 | R:R 1.33
+                                   months: 2026-01 +5.24; 2026-02 +4.28; 2026-03 +1.32; 2026-04 +3.53; 2026-05 +8.75; 2026-06 -0.26; 2026-07 +1.78; 2026-08 +1.86; 2026-09 +5.40; 2026-10 +0.02; 2026-11 +3.88
+  p 1 engine (whole deposit)   L3: n 379 | comp +171.1 % simple +107.2 | mean mo +9.79 | ≥3 % 9/11 | <0 2 | worst/best mo -1.63/+27.92 | maxDD 13.9 | new-high gap 53 d (coord method 53) | Sharpe 2.93 | stops 22·-107.1 % | small 146·-53.4 % | avg stop -4.87 | worst trade -9.16 | WR 55.7 | st×2 −×5 | R:R 1.33
+                                   months: 2026-01 +15.74; 2026-02 +12.75; 2026-03 +3.77; 2026-04 +10.22; 2026-05 +27.92; 2026-06 -1.63; 2026-07 +4.81; 2026-08 +5.32; 2026-09 +16.85; 2026-10 -0.05; 2026-11 +11.94
+  p 2 engine (½ deposit each)  L1: n 380 | comp +20.4 % simple +18.8 | mean mo +1.71 | ≥3 % 2/11 | <0 1 | worst/best mo -0.09/+4.31 | maxDD 2.4 | new-high gap 52 d (coord method 52) | Sharpe 3.03 | stops 22·-17.9 % | small 146·-8.9 % | avg stop -0.81 | worst trade -1.53 | WR 55.8 | st×2 −×5 | R:R 1.35
+                                   months: 2026-01 +2.62; 2026-02 +2.14; 2026-03 +0.67; 2026-04 +1.78; 2026-05 +4.31; 2026-06 -0.09; 2026-07 +0.91; 2026-08 +0.94; 2026-09 +3.58; 2026-10 +0.02; 2026-11 +1.92
+  p 2 engine (½ deposit each)  L3: n 380 | comp +72.2 % simple +56.3 | mean mo +5.15 | ≥3 % 6/11 | <0 1 | worst/best mo -0.50/+13.33 | maxDD 7.0 | new-high gap 52 d (coord method 52) | Sharpe 3.02 | stops 22·-53.6 % | small 146·-26.7 % | avg stop -2.43 | worst trade -4.58 | WR 55.8 | st×2 −×5 | R:R 1.35
+                                   months: 2026-01 +7.86; 2026-02 +6.41; 2026-03 +1.96; 2026-04 +5.25; 2026-05 +13.33; 2026-06 -0.50; 2026-07 +2.61; 2026-08 +2.76; 2026-09 +11.05; 2026-10 +0.02; 2026-11 +5.85
+  in p 1, not in post-hoc (replacement): n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+  in post-hoc, not in p 1: n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+
+== vessels K0N+e 2026 Jan–Nov: month | ⅓ = p 3 all trades (Σ/7 500) | p1 = engine one place (Σ/2 500) | post = p 3 first-come (Σ/2 500)
+  2026-01 | ⅓: n 33.0 st 4.0·-1.74 sm 11.0·-0.32 w 18.0·+3.81 net +1.74 | p1: n 33.0 st 4.0·-5.22 sm 11.0·-0.97 w 18.0·+11.42 net +5.22 | post: n 33.0 st 4.0·-5.22 sm 11.0·-0.97 w 18.0·+11.42 net +5.22
+  2026-02 | ⅓: n 38.0 st 1.0·-1.02 sm 13.0·-0.62 w 24.0·+3.06 net +1.43 | p1: n 38.0 st 1.0·-3.05 sm 13.0·-1.86 w 24.0·+9.19 net +4.28 | post: n 38.0 st 1.0·-3.05 sm 13.0·-1.86 w 24.0·+9.19 net +4.28
+  2026-03 | ⅓: n 30.0 st 2.0·-0.84 sm 15.0·-0.42 w 13.0·+1.71 net +0.45 | p1: n 30.0 st 2.0·-2.51 sm 15.0·-1.26 w 13.0·+5.13 net +1.36 | post: n 30.0 st 2.0·-2.51 sm 15.0·-1.26 w 13.0·+5.13 net +1.36
+  2026-04 | ⅓: n 38.0 st 3.0·-1.77 sm 13.0·-0.62 w 22.0·+3.59 net +1.19 | p1: n 38.0 st 3.0·-5.32 sm 13.0·-1.86 w 22.0·+10.76 net +3.58 | post: n 38.0 st 3.0·-5.32 sm 13.0·-1.86 w 22.0·+10.76 net +3.58
+  2026-05 | ⅓: n 46.0 st 2.0·-0.86 sm 17.0·-0.52 w 27.0·+4.20 net +2.83 | p1: n 46.0 st 2.0·-2.57 sm 17.0·-1.57 w 27.0·+12.61 net +8.48 | post: n 46.0 st 2.0·-2.57 sm 17.0·-1.57 w 27.0·+12.61 net +8.48
+  2026-06 | ⅓: n 44.0 st 4.0·-2.68 sm 18.0·-0.71 w 22.0·+3.35 net -0.04 | p1: n 44.0 st 4.0·-8.04 sm 18.0·-2.13 w 22.0·+10.05 net -0.12 | post: n 44.0 st 4.0·-8.04 sm 18.0·-2.13 w 22.0·+10.05 net -0.12
+  2026-07 | ⅓: n 31.0 st 2.0·-1.30 sm 11.0·-0.47 w 18.0·+2.40 net +0.62 | p1: n 31.0 st 2.0·-3.91 sm 11.0·-1.42 w 18.0·+7.21 net +1.87 | post: n 31.0 st 2.0·-3.91 sm 11.0·-1.42 w 18.0·+7.21 net +1.87
+  2026-08 | ⅓: n 36.0 st 2.0·-0.82 sm 15.0·-0.63 w 19.0·+2.09 net +0.63 | p1: n 36.0 st 2.0·-2.46 sm 15.0·-1.90 w 19.0·+6.26 net +1.90 | post: n 36.0 st 2.0·-2.46 sm 15.0·-1.90 w 19.0·+6.26 net +1.90
+  2026-09 | ⅓: n 32.0 st 1.0·-0.44 sm 10.0·-0.41 w 21.0·+3.21 net +2.35 | p1: n 31.0 st 1.0·-1.31 sm 10.0·-1.24 w 20.0·+7.86 net +5.30 | post: n 31.0 st 1.0·-1.31 sm 10.0·-1.24 w 20.0·+7.86 net +5.30
+  2026-10 | ⅓: n 31.0 st 1.0·-0.43 sm 13.0·-0.74 w 17.0·+1.19 net +0.01 | p1: n 31.0 st 1.0·-1.30 sm 13.0·-2.22 w 17.0·+3.57 net +0.04 | post: n 31.0 st 1.0·-1.30 sm 13.0·-2.22 w 17.0·+3.57 net +0.04
+  2026-11 | ⅓: n 21.0 st 0.0·+0.00 sm 10.0·-0.46 w 11.0·+1.73 net +1.27 | p1: n 21.0 st 0.0·+0.00 sm 10.0·-1.38 w 11.0·+5.20 net +3.82 | post: n 21.0 st 0.0·+0.00 sm 10.0·-1.38 w 11.0·+5.20 net +3.82
+  MEAN/MONTH | ⅓: n 34.5 st 2.0·-1.08 sm 13.3·-0.54 w 19.3·+2.76 net +1.14 | p1: n 34.5 st 2.0·-3.25 sm 13.3·-1.62 w 19.2·+8.11 net +3.25 | post: n 34.5 st 2.0·-3.25 sm 13.3·-1.62 w 19.2·+8.11 net +3.25
+
+######## K5N+e: rows p3 748 p1 542 p2 549; rejections [consumed,busy,coin_pause,global_pause,cap,no_outcome] p3 [877, 0, 0, 0, 0, 271] p1 [616, 0, 0, 0, 14, 232] p2 [622, 0, 0, 0, 0, 232]
+
+== K5N+e 2025 Jan–Jul
+  no engine re-run possible (В-266): stored p 3 rows only; TK-904 evidence (older base K5N, no e 0,25, whole 2025): p 1 +360,8 $ vs p 3 +346,9 $
+  p 3 post-hoc first-come      L1: n 198 | comp +5.9 % simple +6.2 | mean mo +0.83 | ≥3 % 1/7 | <0 3 | worst/best mo -1.33/+4.67 | maxDD 4.9 | new-high gap 73 d (coord method 73) | Sharpe 0.83 | stops 13·-22.2 % | small 91·-13.3 % | avg stop -1.71 | worst trade -4.25 | WR 47.5 | st×1 −×8 | R:R 1.30
+                                   months: 2025-01 -1.02; 2025-02 +2.10; 2025-03 +4.67; 2025-04 -1.33; 2025-05 +1.43; 2025-06 -0.40; 2025-07 +0.41
+  p 3 post-hoc first-come      L3: n 198 | comp +14.9 % simple +18.7 | mean mo +2.16 | ≥3 % 3/7 | <0 3 | worst/best mo -4.09/+14.19 | maxDD 14.5 | new-high gap 73 d (coord method 73) | Sharpe 0.82 | stops 13·-66.5 % | small 91·-39.8 % | avg stop -5.12 | worst trade -12.75 | WR 47.5 | st×1 −×8 | R:R 1.30
+                                   months: 2025-01 -3.16; 2025-02 +5.61; 2025-03 +14.19; 2025-04 -4.09; 2025-05 +3.50; 2025-06 -1.21; 2025-07 +0.29
+  p 3 all trades (⅓ deposit)   L1: n 199 | comp +2.1 % simple +2.1 | mean mo +0.30 | ≥3 % 0/7 | <0 3 | worst/best mo -0.44/+1.55 | maxDD 1.7 | new-high gap 68 d (coord method 68) | Sharpe 0.85 | stops 13·-7.4 % | small 91·-4.4 % | avg stop -0.57 | worst trade -1.42 | WR 47.7 | st×1 −×8 | R:R 1.29
+                                   months: 2025-01 -0.34; 2025-02 +0.76; 2025-03 +1.55; 2025-04 -0.44; 2025-05 +0.50; 2025-06 -0.13; 2025-07 +0.17
+  p 3 all trades (⅓ deposit)   L3: n 199 | comp +6.0 % simple +6.3 | mean mo +0.85 | ≥3 % 1/7 | <0 3 | worst/best mo -1.33/+4.67 | maxDD 4.9 | new-high gap 73 d (coord method 73) | Sharpe 0.85 | stops 13·-22.2 % | small 91·-13.3 % | avg stop -1.71 | worst trade -4.25 | WR 47.7 | st×1 −×8 | R:R 1.29
+                                   months: 2025-01 -1.02; 2025-02 +2.20; 2025-03 +4.67; 2025-04 -1.33; 2025-05 +1.43; 2025-06 -0.40; 2025-07 +0.41
+
+== K5N+e 2025 Aug–Dec
+  p 3 post-hoc first-come      L1: n 220 | comp +20.6 % simple +19.2 | mean mo +3.91 | ≥3 % 3/5 | <0 2 | worst/best mo -1.99/+10.73 | maxDD 6.3 | new-high gap 40 d (coord method 40) | Sharpe 3.12 | stops 17·-24.5 % | small 88·-11.2 % | avg stop -1.44 | worst trade -2.65 | WR 52.3 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -1.99; 2025-09 +5.22; 2025-10 -0.11; 2025-11 +10.73; 2025-12 +5.70
+  p 3 post-hoc first-come      L3: n 220 | comp +69.9 % simple +57.7 | mean mo +12.12 | ≥3 % 3/5 | <0 2 | worst/best mo -6.16/+34.28 | maxDD 18.0 | new-high gap 40 d (coord method 40) | Sharpe 3.10 | stops 17·-73.6 % | small 88·-33.7 % | avg stop -4.33 | worst trade -7.94 | WR 52.3 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -6.16; 2025-09 +16.02; 2025-10 -1.20; 2025-11 +34.28; 2025-12 +17.66
+  p 1 engine (whole deposit)   L1: n 220 | comp +20.6 % simple +19.2 | mean mo +3.91 | ≥3 % 3/5 | <0 2 | worst/best mo -1.99/+10.73 | maxDD 6.3 | new-high gap 40 d (coord method 40) | Sharpe 3.12 | stops 17·-24.5 % | small 88·-11.2 % | avg stop -1.44 | worst trade -2.65 | WR 52.3 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -1.99; 2025-09 +5.22; 2025-10 -0.11; 2025-11 +10.73; 2025-12 +5.70
+  p 1 engine (whole deposit)   L3: n 220 | comp +69.9 % simple +57.7 | mean mo +12.12 | ≥3 % 3/5 | <0 2 | worst/best mo -6.16/+34.28 | maxDD 18.0 | new-high gap 40 d (coord method 40) | Sharpe 3.10 | stops 17·-73.6 % | small 88·-33.7 % | avg stop -4.33 | worst trade -7.94 | WR 52.3 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -6.16; 2025-09 +16.02; 2025-10 -1.20; 2025-11 +34.28; 2025-12 +17.66
+  p 2 engine (½ deposit each)  L1: n 226 | comp +10.0 % simple +9.7 | mean mo +1.96 | ≥3 % 1/5 | <0 1 | worst/best mo -0.94/+5.28 | maxDD 3.0 | new-high gap 36 d (coord method 35) | Sharpe 3.14 | stops 17·-12.3 % | small 91·-5.9 % | avg stop -0.72 | worst trade -1.32 | WR 52.2 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -0.94; 2025-09 +2.59; 2025-10 +0.09; 2025-11 +5.28; 2025-12 +2.75
+  p 2 engine (½ deposit each)  L3: n 226 | comp +32.2 % simple +29.1 | mean mo +5.96 | ≥3 % 3/5 | <0 1 | worst/best mo -2.87/+16.36 | maxDD 8.8 | new-high gap 36 d (coord method 35) | Sharpe 3.13 | stops 17·-36.8 % | small 91·-17.6 % | avg stop -2.17 | worst trade -3.97 | WR 52.2 | st×1 −×8 | R:R 1.40
+                                   months: 2025-08 -2.87; 2025-09 +7.88; 2025-10 +0.05; 2025-11 +16.36; 2025-12 +8.39
+  in p 1, not in post-hoc (replacement): n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+  in post-hoc, not in p 1: n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+
+== vessels K5N+e 2025 Aug–Dec: month | ⅓ = p 3 all trades (Σ/7 500) | p1 = engine one place (Σ/2 500) | post = p 3 first-come (Σ/2 500)
+  2025-08 | ⅓: n 27.0 st 4.0·-1.72 sm 11.0·-0.36 w 12.0·+1.46 net -0.62 | p1: n 26.0 st 4.0·-5.15 sm 11.0·-1.08 w 11.0·+4.27 net -1.96 | post: n 26.0 st 4.0·-5.15 sm 11.0·-1.08 w 11.0·+4.27 net -1.96
+  2025-09 | ⅓: n 36.0 st 2.0·-0.85 sm 16.0·-0.71 w 18.0·+3.28 net +1.72 | p1: n 36.0 st 2.0·-2.56 sm 16.0·-2.13 w 18.0·+9.84 net +5.16 | post: n 36.0 st 2.0·-2.56 sm 16.0·-2.13 w 18.0·+9.84 net +5.16
+  2025-10 | ⅓: n 75.0 st 7.0·-3.43 sm 30.0·-1.44 w 38.0·+4.96 net +0.08 | p1: n 71.0 st 7.0·-10.30 sm 28.0·-3.98 w 36.0·+14.31 net +0.03 | post: n 71.0 st 7.0·-10.30 sm 28.0·-3.98 w 36.0·+14.31 net +0.03
+  2025-11 | ⅓: n 51.0 st 2.0·-1.32 sm 18.0·-0.85 w 31.0·+5.63 net +3.46 | p1: n 51.0 st 2.0·-3.95 sm 18.0·-2.55 w 31.0·+16.88 net +10.38 | post: n 51.0 st 2.0·-3.95 sm 18.0·-2.55 w 31.0·+16.88 net +10.38
+  2025-12 | ⅓: n 37.0 st 2.0·-0.86 sm 16.0·-0.55 w 19.0·+3.23 net +1.82 | p1: n 36.0 st 2.0·-2.59 sm 15.0·-1.50 w 19.0·+9.69 net +5.61 | post: n 36.0 st 2.0·-2.59 sm 15.0·-1.50 w 19.0·+9.69 net +5.61
+  MEAN/MONTH | ⅓: n 45.2 st 3.4·-1.64 sm 18.2·-0.78 w 23.6·+3.71 net +1.29 | p1: n 44.0 st 3.4·-4.91 sm 17.6·-2.25 w 23.0·+11.00 net +3.85 | post: n 44.0 st 3.4·-4.91 sm 17.6·-2.25 w 23.0·+11.00 net +3.85
+
+== K5N+e 2026 Jan–Nov
+  p 3 post-hoc first-come      L1: n 318 | comp +52.6 % simple +42.9 | mean mo +3.95 | ≥3 % 9/11 | <0 1 | worst/best mo -1.27/+8.56 | maxDD 4.2 | new-high gap 39 d (coord method 39) | Sharpe 3.82 | stops 15·-24.1 % | small 115·-13.9 % | avg stop -1.61 | worst trade -3.05 | WR 59.1 | st×2 −×5 | R:R 1.47
+                                   months: 2026-01 +6.46; 2026-02 +3.34; 2026-03 +3.01; 2026-04 +4.12; 2026-05 +8.56; 2026-06 +1.06; 2026-07 +3.24; 2026-08 +3.84; 2026-09 +7.17; 2026-10 -1.27; 2026-11 +3.89
+  p 3 post-hoc first-come      L3: n 318 | comp +241.1 % simple +128.7 | mean mo +12.11 | ≥3 % 9/11 | <0 1 | worst/best mo -3.84/+27.26 | maxDD 12.3 | new-high gap 40 d (coord method 40) | Sharpe 3.82 | stops 15·-72.4 % | small 115·-41.8 % | avg stop -4.82 | worst trade -9.16 | WR 59.1 | st×2 −×5 | R:R 1.47
+                                   months: 2026-01 +19.88; 2026-02 +9.77; 2026-03 +9.08; 2026-04 +12.51; 2026-05 +27.26; 2026-06 +2.62; 2026-07 +9.44; 2026-08 +11.62; 2026-09 +22.91; 2026-10 -3.84; 2026-11 +11.99
+  p 1 engine (whole deposit)   L1: n 318 | comp +52.6 % simple +42.9 | mean mo +3.95 | ≥3 % 9/11 | <0 1 | worst/best mo -1.27/+8.56 | maxDD 4.2 | new-high gap 39 d (coord method 39) | Sharpe 3.82 | stops 15·-24.1 % | small 115·-13.9 % | avg stop -1.61 | worst trade -3.05 | WR 59.1 | st×2 −×5 | R:R 1.47
+                                   months: 2026-01 +6.46; 2026-02 +3.34; 2026-03 +3.01; 2026-04 +4.12; 2026-05 +8.56; 2026-06 +1.06; 2026-07 +3.24; 2026-08 +3.84; 2026-09 +7.17; 2026-10 -1.27; 2026-11 +3.89
+  p 1 engine (whole deposit)   L3: n 318 | comp +241.1 % simple +128.7 | mean mo +12.11 | ≥3 % 9/11 | <0 1 | worst/best mo -3.84/+27.26 | maxDD 12.3 | new-high gap 40 d (coord method 40) | Sharpe 3.82 | stops 15·-72.4 % | small 115·-41.8 % | avg stop -4.82 | worst trade -9.16 | WR 59.1 | st×2 −×5 | R:R 1.47
+                                   months: 2026-01 +19.88; 2026-02 +9.77; 2026-03 +9.08; 2026-04 +12.51; 2026-05 +27.26; 2026-06 +2.62; 2026-07 +9.44; 2026-08 +11.62; 2026-09 +22.91; 2026-10 -3.84; 2026-11 +11.99
+  p 2 engine (½ deposit each)  L1: n 319 | comp +24.8 % simple +22.3 | mean mo +2.05 | ≥3 % 3/11 | <0 1 | worst/best mo -0.63/+4.45 | maxDD 2.1 | new-high gap 39 d (coord method 39) | Sharpe 3.89 | stops 15·-12.1 % | small 115·-7.0 % | avg stop -0.80 | worst trade -1.53 | WR 59.2 | st×2 −×5 | R:R 1.50
+                                   months: 2026-01 +3.21; 2026-02 +1.68; 2026-03 +1.50; 2026-04 +2.05; 2026-05 +4.22; 2026-06 +0.55; 2026-07 +1.63; 2026-08 +1.91; 2026-09 +4.45; 2026-10 -0.63; 2026-11 +1.93
+  p 2 engine (½ deposit each)  L3: n 319 | comp +92.5 % simple +67.0 | mean mo +6.22 | ≥3 % 9/11 | <0 1 | worst/best mo -1.91/+13.87 | maxDD 6.3 | new-high gap 39 d (coord method 39) | Sharpe 3.89 | stops 15·-36.2 % | small 115·-20.9 % | avg stop -2.41 | worst trade -4.58 | WR 59.2 | st×2 −×5 | R:R 1.50
+                                   months: 2026-01 +9.75; 2026-02 +4.98; 2026-03 +4.52; 2026-04 +6.20; 2026-05 +13.04; 2026-06 +1.53; 2026-07 +4.83; 2026-08 +5.77; 2026-09 +13.87; 2026-10 -1.91; 2026-11 +5.88
+  in p 1, not in post-hoc (replacement): n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+  in post-hoc, not in p 1: n 0 Σ +0.00 $ (stops 0, small 0, wins 0)
+
+== vessels K5N+e 2026 Jan–Nov: month | ⅓ = p 3 all trades (Σ/7 500) | p1 = engine one place (Σ/2 500) | post = p 3 first-come (Σ/2 500)
+  2026-01 | ⅓: n 25.0 st 3.0·-1.31 sm 7.0·-0.21 w 15.0·+3.64 net +2.12 | p1: n 25.0 st 3.0·-3.92 sm 7.0·-0.62 w 15.0·+10.91 net +6.37 | post: n 25.0 st 3.0·-3.92 sm 7.0·-0.62 w 15.0·+10.91 net +6.37
+  2026-02 | ⅓: n 32.0 st 1.0·-1.02 sm 10.0·-0.48 w 21.0·+2.62 net +1.12 | p1: n 32.0 st 1.0·-3.05 sm 10.0·-1.44 w 21.0·+7.86 net +3.36 | post: n 32.0 st 1.0·-3.05 sm 10.0·-1.44 w 21.0·+7.86 net +3.36
+  2026-03 | ⅓: n 25.0 st 1.0·-0.43 sm 12.0·-0.25 w 12.0·+1.67 net +1.00 | p1: n 25.0 st 1.0·-1.28 sm 12.0·-0.74 w 12.0·+5.02 net +3.00 | post: n 25.0 st 1.0·-1.28 sm 12.0·-0.74 w 12.0·+5.02 net +3.00
+  2026-04 | ⅓: n 31.0 st 2.0·-0.86 sm 9.0·-0.46 w 20.0·+2.68 net +1.36 | p1: n 31.0 st 2.0·-2.58 sm 9.0·-1.38 w 20.0·+8.05 net +4.09 | post: n 31.0 st 2.0·-2.58 sm 9.0·-1.38 w 20.0·+8.05 net +4.09
+  2026-05 | ⅓: n 40.0 st 2.0·-0.86 sm 15.0·-0.43 w 23.0·+4.05 net +2.77 | p1: n 40.0 st 2.0·-2.57 sm 15.0·-1.28 w 23.0·+12.16 net +8.31 | post: n 40.0 st 2.0·-2.57 sm 15.0·-1.28 w 23.0·+12.16 net +8.31
+  2026-06 | ⅓: n 39.0 st 3.0·-1.83 sm 15.0·-0.62 w 21.0·+2.83 net +0.38 | p1: n 39.0 st 3.0·-5.49 sm 15.0·-1.86 w 21.0·+8.50 net +1.15 | post: n 39.0 st 3.0·-5.49 sm 15.0·-1.86 w 21.0·+8.50 net +1.15
+  2026-07 | ⅓: n 26.0 st 1.0·-0.87 sm 8.0·-0.41 w 17.0·+2.38 net +1.10 | p1: n 26.0 st 1.0·-2.62 sm 8.0·-1.22 w 17.0·+7.13 net +3.29 | post: n 26.0 st 1.0·-2.62 sm 8.0·-1.22 w 17.0·+7.13 net +3.29
+  2026-08 | ⅓: n 27.0 st 1.0·-0.43 sm 10.0·-0.32 w 16.0·+2.03 net +1.27 | p1: n 27.0 st 1.0·-1.30 sm 10.0·-0.97 w 16.0·+6.08 net +3.81 | post: n 27.0 st 1.0·-1.30 sm 10.0·-0.97 w 16.0·+6.08 net +3.81
+  2026-09 | ⅓: n 27.0 st 0.0·+0.00 sm 7.0·-0.28 w 20.0·+3.18 net +2.91 | p1: n 26.0 st 0.0·+0.00 sm 7.0·-0.83 w 19.0·+7.79 net +6.95 | post: n 26.0 st 0.0·+0.00 sm 7.0·-0.83 w 19.0·+7.79 net +6.95
+  2026-10 | ⅓: n 27.0 st 1.0·-0.43 sm 13.0·-0.74 w 13.0·+0.76 net -0.42 | p1: n 27.0 st 1.0·-1.30 sm 13.0·-2.22 w 13.0·+2.27 net -1.26 | post: n 27.0 st 1.0·-1.30 sm 13.0·-2.22 w 13.0·+2.27 net -1.26
+  2026-11 | ⅓: n 20.0 st 0.0·+0.00 sm 9.0·-0.45 w 11.0·+1.73 net +1.28 | p1: n 20.0 st 0.0·+0.00 sm 9.0·-1.36 w 11.0·+5.20 net +3.84 | post: n 20.0 st 0.0·+0.00 sm 9.0·-1.36 w 11.0·+5.20 net +3.84
+  MEAN/MONTH | ⅓: n 29.0 st 1.4·-0.73 sm 10.5·-0.42 w 17.2·+2.51 net +1.35 | p1: n 28.9 st 1.4·-2.19 sm 10.5·-1.27 w 17.1·+7.36 net +3.90 | post: n 28.9 st 1.4·-2.19 sm 10.5·-1.27 w 17.1·+7.36 net +3.90

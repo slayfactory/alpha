@@ -18,6 +18,7 @@
 
 pub mod bars42;
 pub mod cli;
+pub mod costs;
 pub mod data;
 pub mod feat;
 pub mod fingerprint;

@@ -88,7 +88,7 @@
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/child_silence.py\""
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/child_report.py\""
           }
         ]
       }
@@ -98,7 +98,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/report_length.py\""
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/child_report.py\""
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/no_go_question.py\""
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/coord_brief.py\""
           }
         ]
       }

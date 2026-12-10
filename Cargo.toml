@@ -6,20 +6,14 @@ rust-version = "1.91.1"
 
 [dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
-tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 csv = "1"
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
-futures = "0.3"
 chrono = "0.4"
-# zdict_builder — только ради обучения словаря в examples/dict_probe.rs (замер 2026-09-15:
-# словарь отклонён, 2-3 %); на работу коллектора фича не влияет и может быть снята.
-zstd = { version = "0.14", features = ["zdict_builder"] }
-# live тянет iceoryx2 и tokio крейта; он понадобится на шаге живого бота, не сейчас.
-hftbacktest = { version = "0.9.4", default-features = false, features = ["backtest"] }
+zstd = "0.14"
 # G-022 (турбо-коллектор): свой путь connect→TLS→WebSocket поверх нашего сокета (RTT рукопожатия, Recv-Q); версии те же, что у tokio-tungstenite.
 tungstenite = "0.30"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -32,16 +26,14 @@ flate2 = "1"
 libdeflater = "1"
 # TK-580: CRC32 кадра на быстром пути мелких gzip-кадров (`collector/inflate.rs`); крейт уже в дереве через flate2.
 crc32fast = "1"
-# Decision 12: подпись приватных запросов Bybit. Ключи только из переменных окружения.
-hmac = "0.13"
+# breakout/sigcache.rs: sigcache job key (sha256).
 sha2 = "0.11"
 # TK-051 Г1: глобальный аллокатор под флагом; без флага — прежний счётчик на System.
 mimalloc = { version = "0.1", optional = true, default-features = false }
 
 [features]
-rdtsc-prof = ["hftbacktest/rdtsc-prof"]
 mimalloc = ["dep:mimalloc"]
-# R2 (TK-065): механики Г-87…Г-119; боевой PGO-бинарник без неё, исследовательский с ней.
+# R2 (TK-065): no code uses it since TK-981 removed `lob`; kept empty because `tools/vps-check.sh` (gate / build) passes `--features r2`.
 r2 = []
 # Проверки ядра коллектора на реакторе: `ShardOpts::new` берёт общий реактор процесса (весь набор тестов шардов идёт через него).
 test-reactor = []
@@ -58,11 +50,3 @@ inherits = "release"
 lto = "fat"
 codegen-units = 1
 panic = "abort"
-
-# Локальная копия крейта hftbacktest 0.9.4 с одним исправлением
-# (`PartialFillExchange`: нога, исполненная ровно до нуля, оставалась в карте биржи
-# и роняла прогон `InvalidOrderStatus` при следующей сделке по той же цене) —
-# без неё модель очереди по объёму (`--queue-model prob:<n>`, F3/F8/F10) на живых
-# сутках падает. Разбор и воспроизведение — docs/findings/hftbacktest-partialfill-fix-2026-09-20.md.
-[patch.crates-io]
-hftbacktest = { path = "vendor/hftbacktest" }

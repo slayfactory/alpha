@@ -7,7 +7,7 @@ date: 2026-11-20
 links: [decisions-registry, docs/archive/SETTLED-2026-11-20.md, docs/archive/SETTLED-index-2026-11-20.md, tools/kb_import_decisions.py, TK-632]
 supersedes: []
 ---
-`SETTLED.md` (~320 КБ, «Settled objections») — решения и ответы на возражения плана Bybit-LOB, сентябрь – 12.10.2026. С 20.11.2026 заморожен: снимок — [[docs/archive/SETTLED-2026-11-20.md]] (на старом пути `docs/plan/SETTLED.md` заглушка), источник правды — карточки `S-N`; оглавление, одна строка на решение, — [[docs/archive/SETTLED-index-2026-11-20.md]]. Номера В-1…В-230, номера 47 в реестре нет — всего 229 решений.
+`SETTLED.md` (~320 КБ, «Settled objections») — решения и ответы на возражения плана Bybit-LOB, сентябрь – 12.10.2026. С 20.11.2026 заморожен: снимок — [[docs/archive/SETTLED-2026-11-20.md]] (заглушка на старом пути `docs/plan/SETTLED.md` удалена 10.12.2026, TK-982), источник правды — карточки `S-N`; оглавление, одна строка на решение, — [[docs/archive/SETTLED-index-2026-11-20.md]]. Номера В-1…В-230, номера 47 в реестре нет — всего 229 решений.
 
 ## Устройство
 
