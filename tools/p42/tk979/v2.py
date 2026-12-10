@@ -10,11 +10,11 @@ Events (q-space: q = d · price, d = +1 long toward the local high, −1 short t
   level     L(W, m) = the extreme of the closed 1-min bars m − W … m − 1 (≥ 0,9·W valid), set ≥ 5 closed minutes before m.
   NATR      NATR(30) % at m = mean true range of the closed bars m − 30 … m − 1 / close m − 1 (all 31 bars present).
   src 0  V2 plain: minute m with close m − 1 further than Z bps before L and the bar reaching L − Z; the first print of m at ≥ L − Z
-         is the decision print (skipped if > L + 5 bps); first entry per (side, level minute, W, Z). NATR < 1 %: sampled coin-days.
+         is the decision print (skipped if > L + 5 bps); first entry per (side, level minute, W, Z). NATR < 1 %: W 60 · Z 100 only, 1 of 32 coin-days.
   src 1  tape trigger (V1t / V3t): own-side taker $ printed at ONE price within the last 10 s ≥ X and no print beyond that price in
          the same 10 s (a wall being eaten, price not through); one trigger per price per 60 s of continued eating; kept when the
          print sits −100 … +5 bps from L(60) of its minute at NATR(30) ≥ 1 %. X ∈ XS (each X its own detector run).
-  src 2  pool (matched base): one uniform random ms per candidate minute (bar meets the −100 … +5 zone of L(60), NATR ≥ 1 %); the
+  src 2  pool (matched base): one uniform random ms per candidate minute (1 of 10 minutes by hash) (bar meets the −100 … +5 zone of L(60), NATR ≥ 1 %); the
          first print at / after it is the decision print, kept if inside the zone. Distance to the nearest tape trigger per X stored.
 Trade: taker entry = the worse of the worst print in [t0, t0 + 250 ms) and the first own-side aggressor print at ≥ t0 + 250 ms;
 cells CELLS (take = maker limit at L + k·NATR filled by a print ≥ 1 tick through, bound row: at the touch; stop s·NATR from the entry
@@ -51,7 +51,8 @@ ZS = (100, 10)
 ZLO, BEYOND = -100.0, 5.0                                         # tape / pool zone, bps from L(60)
 NBK = (0.45, 1.0, 2.0)
 HV = 1.0                                                          # «скорость света»: NATR(30) ≥ 1 %
-SUB_LOW = 8                                                       # NATR < 1 % V2 rows: 1 of SUB_LOW coin-days (hash)
+SUB_LOW = 32                                                      # NATR < 1 % V2 rows (W 60, Z 100 only): 1 of SUB_LOW coin-days (hash)
+SUB_POOL = 10                                                     # pool: 1 of SUB_POOL candidate minutes (hash)
 XS = (2500.0, 6250.0, 12500.0, 25000.0)                           # tape thresholds, $
 TAPE_WIN, TAPE_GAP = 10_000, 60_000
 LAT_MS = 250
@@ -395,7 +396,7 @@ def cmd_run(sym, out_dir):
 
     for m, d, w, z, lp, li in v2_events(c, h, l, ok, nat, LV, m_lo, m_hi).tolist():
         a = (m + m0) // D
-        if nat[m] < HV and not low_day_kept(sym, a):
+        if nat[m] < HV and not (w == 60 and z == 100 and low_day_kept(sym, a)):
             continue
         jobs.append(((m + m0) * 60_000, (0, m, d, w, z, lp, m - 1 - li, -1)))
     CM = cand_minutes(h, l, ok, nat, LV, m_lo, m_hi)
@@ -430,6 +431,8 @@ def cmd_run(sym, out_dir):
             # pool: one random ms per candidate minute of this day
             dm = np.flatnonzero(cm[(a * D - m0):(a * D - m0 + D)]) + a * D - m0 if a * D - m0 >= 0 else np.zeros(0, np.int64)
             for m in dm:
+                if zlib.crc32(f"{sym}|{m + m0}|{d}".encode()) % SUB_POOL:
+                    continue
                 ts = int((m + m0) * 60_000 + rng.integers(0, 60_000))
                 jobs.append((ts, (2, int(m), d, 60, -1, int(round(abs(lq[m]))), int(m) - 1 - int(idx[m]), -1)))
     trig = {k: np.sort(np.concatenate(v)) if v else np.zeros(0, np.int64) for k, v in trig_t.items()}

@@ -364,7 +364,7 @@ def main(src, dst, x_star=6250.0, cd977="/data/tk979/tk977-cd.txt", w100="/data/
     for nm, r, m, c in res:
         nmon = len(np.unique(month_of(A["day"][one_pos(A, m, c)]))) or 1
         out.append(line(nm, r, nmon))
-    for lo_, hi_, lab in ((0, 0.45, "NATR < 0,45 % (1 of 8 coin-days)"), (0.45, 1.0, "NATR 0,45–1 % (1 of 8 coin-days)"),
+    for lo_, hi_, lab in ((0, 0.45, "NATR < 0,45 % (1 of 32 coin-days)"), (0.45, 1.0, "NATR 0,45–1 % (1 of 32 coin-days)"),
                           (1.0, 2.0, "NATR 1–2 %"), (2.0, 99, "NATR > 2 %")):
         m = (src_ == 0) & (A["w"] == 60) & (A["zx"] == 100) & (nat >= lo_) & (nat < hi_) & fresh
         out.append(line(f"V2 W 60 Z 100 · {lab}", stats(A, one_pos(A, m, P), P, rng)))

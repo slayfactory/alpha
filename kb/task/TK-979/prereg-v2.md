@@ -67,7 +67,7 @@ base rate «из 100 без стены: N до цели, N стоп, N мелк�
 **One-at-a-time deviations (B1; counted for «лучший из N»)**, each changes ONE thing of a primary: pivot 240 / 1 440 min (V2);
 Z = 10 (V2, at the level); cells — take at L (k = 0), stop 1 × N, no stop (time only), «резкий выход» (at 60 s, if the last print is
 below the entry → market out), time exit 30 min (A6), «take filled at the touch» (bound row, B5, never a winner) — for V2 and V1t;
-X ∈ the other 3 thresholds (V1t); V3t. Context rows (not counted): NATR < 0,45 / 0,45–1 % (V2, 1 of 8 coin-days by hash), NATR 1–2 /
+X ∈ the other 3 thresholds (V1t); V3t. Context rows (not counted): NATR < 0,45 / 0,45–1 % (V2 W 60 · Z 100, 1 of 32 coin-days by hash), NATR 1–2 /
 > 2 %, long / short, 100 wall coins / the rest, top 3 coins / days out, the TK-977 coin-days included, fixed holds 2 s / 1 / 5 / 30 min.
 
 ## Verdict rules (on the primaries only)
@@ -117,9 +117,23 @@ the coin-hours with NATR(30) ≥ 1 % on the 100 wall coins (fresh coin-days only
 peak), the print / cancel split as TK-935, V1 also through this tick engine with tick-vs-book fills compared in bps (B4), walls.py /
 book_q.py identity with TK-956 / TK-977 on one overlapping coin-day, the matched base for V1 (the same pool, wall-free moments).
 
-## Sizing (counts only, no outcome; filled before the batch)
+## Sizing (counts only, no outcome; `v2.py count` → `/data/tk979/sizing.md`, 592 coins, mean of the 17 full months 2025-07 … 2026-11)
 
-See § Sizing numbers appended below by the executor from `/data/tk979/cnt` (V2 events per month × W × Z × NATR bucket, all coins).
+| events a month (first entry per level bar) | NATR(30) < 0,45 | 0,45–1 | 1–2 | > 2 % | ≥ 1 % |
+|---|---|---|---|---|---|
+| W 60 · Z 100 (V2 primary), all coins | 455 447 | 40 408 | 5 684 | 765 | **6 449** |
+| W 60 · Z 10, all coins | 734 672 | 30 160 | 4 535 | 675 | 5 210 |
+| W 240 · Z 100 / W 1 440 · Z 100, all coins | | | | | 3 312 / 1 886 |
+| W 60 · Z 100, the 100 wall coins | 75 112 | 7 051 | 965 | 101 | 1 066 |
+| W 60 · Z 10, the 100 wall coins | | | | | 854 |
+
+- Against the restatement (≈ 2 300 a month within 10 bps on 639 coins; ≈ 380 on the 100 wall coins): this code counts one event per
+  level bar (a new extreme = a new level), the restatement one per coin · side · 60 min — 5 210 / 854 here vs 2 300 / 380 there.
+- V2 primary by month (all coins, before the fresh and one-position filters): 2025-07 3 114 · 08 2 498 · 09 5 674 · 10 12 477 · 11 9 132 ·
+  12 5 743 · 2026-01 4 854 · 02 6 084 · 03 5 128 · 04 10 534 · 05 5 329 · 06 8 920 · 07 6 405 · 08 7 710 · 09 5 994 · 10 5 575 · 11 4 460.
+- Context rows NATR < 1 %: W 60 · Z 100 only, 1 of 32 coin-days (hash); pool: 1 of 10 candidate minutes (hash).
+- Power (B9, model on the assumption of a per-day SD of the mean net ≈ 10 bps over ≈ 520 days): MDE ≈ 1–2 bps for V2; the reader
+  prints the measured MDE (2,8 × the day-bootstrap SE) beside every verdict; V1t's count comes from the calibration (triggers a coin-day).
 
 ## What would refute
 
