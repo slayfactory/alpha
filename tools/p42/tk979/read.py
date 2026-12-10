@@ -293,8 +293,8 @@ def verdict(A, m, c, rng, src=None):
             vd = f"не ясно (fill model: print mean {fm(r['mean'])}, {book_tag(bk)})"
         else:
             vd = "не ясно"
-    elif r["mean"] <= 0:
-        vd = "не работает"
+    elif r["mean"] <= 0:                                        # review 5b (1): no book interval → not a «не работает»
+        vd = "не ясно (fill model: book not measured)" if src is not None else "не работает"
     elif allok:
         vd = "кандидат, one side" if one_side else "работает"
         if not ADJ:
@@ -421,7 +421,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     cal = json.load(open(calib)) if calib and os.path.exists(calib) else None
     out = [f"# TK-979 read — V2 / V1t / V3t (prereg kb/task/TK-979/prereg-v2.md + amendment 1)\n",
            f"Coins {len(syms)}; records {len(src_)}; fresh (not a TK-977 coin-day) {fresh.mean():.4f}; lost {json.dumps(lost)}.",
-           f"Entry: **{ENTS[ENT]}** (fee in {FEE_IN} bps). X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured on the TK-956 stores (100 wall coins); on the other coins it is «модель» (H2)' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
+           f"Entry: **{ENTS[ENT]}** (fee in {FEE_IN} bps). X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured on the TK-956 stores (100 wall coins); on the other coins it is «модель» (H2)' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}." + (" Limit entry: ONE entry model (a passive order at the decision-print price filled by the first print ≥ 1 tick through it, no book walk); the book bias on its market exits is BORROWED from the taker of the same latency (review 5 W3 / 5b)." if LIMIT else "")]
     if ADJ:
         out.append("G1 bias bands (bps, adverse > 0; band source): " + "; ".join(
             f"{k}: in {fm(ADJ['in'][k])} (p90 {fm(ADJ['in_p90'][k])}, {ADJ['in_lvl'][k]}) / out {fm(ADJ['out'][k])} (p90 {fm(ADJ['out_p90'][k])}, {ADJ['out_lvl'][k]})"
