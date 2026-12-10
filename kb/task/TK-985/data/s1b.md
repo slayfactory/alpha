@@ -96,10 +96,10 @@ Primary match: 37657 of 91129 start anchors matched (41 %) — **< 50 %: the rea
 | end | 300 s | detection | 368 | 79 % | 5.76e-31 | +12.9 |
 | end | 300 s | detection + 1 s | 370 | 79 % | 1.23e-29 | +14.0 |
 
-(b) primary: positive — start 300 s, end 300 s.
+(b) primary: the pre-registered rule fired — start 300 s, end 300 s (a difference against the matched quiet moments, not a reaction of the price: see the decision line).
 
 
 ## Decision (PS-1353 §3 as amended, PS-1354 §8)
 
-(a) не ясно — the test could not decide: the event touches 11 of 616 trades and 4 of 42 stops; ceiling ≤ 0,3 pp a month (bound 0,6) against 0,7–1,8 pp of the next rung; STOPPED (Chronicle L-900), no re-read, no price-alone control; the tables above are the record of what was run (power per cell and whole-life window in `s1b-a-life.md`); (b) positive → priority for stages 2–4 (the positive part names the event).
+(a) не ясно — the test could not decide: the event touches 11 of 616 trades and 4 of 42 stops; ceiling ≤ 0,3 pp a month (bound 0,6) against 0,7–1,8 pp of the next rung; STOPPED (Chronicle L-900), no re-read, no price-alone control; the tables above are the record of what was run (power per cell and whole-life window in `s1b-a-life.md`); (b) не ясно — the rule fired, the difference sits in a control selected with look-ahead (`control_grid` drops a quiet moment when a liquidation print follows within 5 min, so its forward return is biased up); the raw event return is ≈ 0 on the matched mild share; no priority from (b) → **not shown at this resolution — not a closure** (one definition, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.
 

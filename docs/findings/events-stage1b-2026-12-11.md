@@ -1,43 +1,39 @@
-# TK-985 stage 1b — market-wide liquidation clusters on 544 coins, November 2025 (pilot)
+# TK-985 stage 1b — market-wide liquidation clusters on 544 coins, November 2025 (pilot): не ясно
 
-11.12.2026. Protocol PS-1353 + amendment 1 PS-1354 (+ critic notes of rounds 15–21), written before the run; code `tools/p42/tk985/s1b.py` (`b`, `read`), `s1b_per100.py` (descriptive slices, after the read). Tables: [kb/task/TK-985/data/s1b.md](../../kb/task/TK-985/data/s1b.md) (the prereg tables), [kb/task/TK-985/data/s1b-per100.md](../../kb/task/TK-985/data/s1b-per100.md) («of 100 events N»).
+11.12.2026. Protocol PS-1353 + amendment 1 PS-1354 (+ critic notes of rounds 15–22), written before the run; code `tools/p42/tk985/s1b.py` (`b`, `read`), descriptive scripts after the read: `s1b_per100.py`, `s1b_raw.py`. Tables: [data/s1b.md](../../kb/task/TK-985/data/s1b.md) (prereg tables), [data/s1b-raw.md](../../kb/task/TK-985/data/s1b-raw.md) (raw return of all readable episodes, no control), [data/s1b-per100.md](../../kb/task/TK-985/data/s1b-per100.md) («of 100 events», slices; all share one control).
 
-## 1. Result in two lines
+## 1. Result
 
-- **By the pre-registered rule (b) is positive**: at 5 min after the start and after the end of a long-liquidation cluster the price is lower than at the coin's own matched quiet moments — 78–79 % of 358–368 coins, per-coin median +13,8 / +12,9 bps, Holm p ≤ 6e-28, 30 of 30 days the same side. 60 s fails the 5-bps floor (+4,6 / +4,4).
-- **But the price itself does not fall after the cluster.** Event return at 5 min: mean +0,5 … +0,9 bps (median −1,2 … −2,6), of 100 events 42–43 fall by more than the 6,3-bps cost scale and 45–47 RISE by more than it. The «effect» is that the matched quiet moments (same coin, same prior 1-min and 5-min move) bounce +15 … +18 bps in 5 min and the cluster events do not. A short entered at the cluster earns ≈ 0 before costs.
+**(b) = не ясно — the quiet control was selected with look-ahead; the raw price after a cluster ≈ 0; no priority is claimed from (b).**
 
-## 2. Of 100 events (primary line, events with a matched moment; + = price down; descriptive, after the read)
+- The pre-registered rule fired: 5 min after the start / the end of a long-liquidation cluster the price is lower than at the coin's matched quiet moments — 78 % of 358 / 79 % of 368 coins, per-coin median +13,8 / +12,9 bps, Holm p ≤ 6e-28, 30 of 30 days; 60 s fails the 5-bps floor. This is a difference against a control, not a reaction of the price.
+- The control is biased. `control_grid` drops a quiet moment when a liquidation print comes in the NEXT 5 min or an episode starts in the next 30 min (PS-1354 text, critic round-16 note «no print within ± 5 min»): every fall that continues far enough to liquidate is censored out, so the control's 5-min return is biased up (+15…+18 bps; it grows with liquidation frequency: the 10 % of coins with the most episodes 98 % positive, the rest 75–76 %). A second mechanism: prior and forward returns share the price at the anchor, and quiet-moment quasi-mid noise reverts. A causal control (exclusion backward only, forward return from anchor + 5 s) is a run that only the coordinator orders.
+- **The raw return of the event, no control** (all 91 129 readable episodes, description): at 5 min mean +2,7 (start) / +0,8 (end) bps, median −2,9 / −1,6; of 100 events 43–44 fall more than 6,3 bps and 47–48 rise more than 6,3 bps. The matched mild 41 % gives the same (mean +0,4…+0,9 bps).
 
-| anchor | h | events · coins | of 100 events: price down | of 100 matched: down (base) | of 100: effect > 0 | of 100: effect > 6,3 bps | mean / median effect bps | mean event return / mean matched bps | median event return | of 100: raw down > 6,3 / up > 6,3 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| end | 5 min | 35 619 · 444 | 49 | 30 | 58 | 53 | +16,3 / +10,5 | +0,9 / −15,4 | −1,2 | 43 / 45 |
-| start | 5 min | 34 303 · 428 | 47 | 27 | 58 | 53 | +18,8 / +10,5 | +0,5 / −18,3 | −2,6 | 42 / 47 |
-| end | 1 min | 36 448 · 456 | 49 | 36 | 56 | 45 | +5,1 / +3,1 | +0,2 / −4,9 | 0,0 | 38 / 38 |
-| start | 1 min | 35 247 · 440 | 46 | 34 | 54 | 44 | +6,6 / +2,7 | +0,4 / −6,2 | −1,6 | 36 / 42 |
+## 2. Raw price path after a cluster by flush size (stored rows, no control, no re-match; + = price down)
 
-Base = of 100 events, N whose matched mean (mean of ≤ 5 quiet moments of the same coin) is down — a mean, not one moment. Cost scale 6,3 bps = 2 × 3,15 (taker round trip), a scale, not a net result: no slippage, no latency, no queue.
+Size of a flush = the prior 5-min move (known at the anchor). Mean / median bps at 5 min (episodes):
 
-## 3. Slices of the 5-min effect (per-coin share > 0, median per-coin bps; full table in the per100 file)
-
-| slice | start | end |
+| prior 5-min move | after the START anchor | after the END anchor |
 |---|---|---|
-| all (coins ≥ 3 ep.) | 78 % · +13,8 (358) | 79 % · +12,9 (368) |
-| outside market minutes (< 5 coins with the same kind of anchor in the minute; 42 % of the matched events) | 75 % · +19,7 | 84 % · +20,5 |
-| inside market minutes | 75 % · +13,7 | 71 % · +10,8 |
-| the 10 % of coins with the most episodes (54) | 98 % · +20,0 | 98 % · +15,4 |
-| the other 90 % of coins | 75 % · +12,2 | 76 % · +12,1 |
-| days 1–7 / 8–14 / 15–21 / 22–28 / 29–30 | 77 / 76 / 73 / 67 / 69 % | 78 / 78 / 70 / 74 / 77 % |
-| prior 1-min move down / up | 78 % · +13,7 / 64 % · +9,4 | 80 % · +14,4 / 66 % · +6,8 |
+| ≤ −300 bps (3 069 / 3 507 episodes at 5 min) | −3,2 / −27,1 | −6,7 / −21,2 |
+| −300 … −150 | −0,7 / −10,9 (9 673) | +2,0 / −7,2 (9 002) |
+| −150 … −75 | +0,2 / −6,5 (16 976) | +0,4 / −3,9 (15 116) |
+| −75 … 0 | +0,1 / −1,9 (25 461) | +1,1 / −0,0 (25 566) |
+| price rose into the cluster | +2,7 / +5,1 (8 209) | −2,2 / +4,1 (8 740) |
 
-Without the matching: second line (volatility only) passes at 1 min start and both 5-min cells (start 89 % of 509 coins, +19,5 bps); last-trade price instead of the quasi-mid passes both 5-min cells. Forward clock (anchor 1 s later): 1 min and 5 min unchanged (+4,6 / +14,5). Market episodes (≥ 5 coins start in one UTC minute) hold 56 % of 91 129 episodes; the market-minute view (one effect per minute) is 62–64 % > 0 at 5 min. Max day share 6,5 %.
+The bigger the flush, the more the price BOUNCES afterwards (median −21…−27 bps at 5 min, i.e. up), not continues: a long-liquidation cluster does not push a short's price further down on any size class at 5 min. The duration of the episode (31–600 s: +62…+294 bps at 5 min after a start anchor) is look-ahead for a start rule — a long episode is a price that keeps falling while the prints come; only the end-anchored half is usable. Resumption (a new long-liquidation print of the coin after the end anchor): 6 / 15 / 25 / 38 / 53 / 72 of 100 within 5 / 15 / 30 / 60 / 120 / 300 s — the «end» is false in 38 of 100 within a minute. Flush size by print count is not available: the start anchor holds exactly 3 prints by construction, the total is not stored.
+
+## 3. Of 100 events beside the matched base (descriptive, one control)
+
+Of 100 events 47–49 fall after 5 min; the matched means fall in 27–30 of 100 — the 17–22 points are the control's bias above, not a separate finding. Mean effect +16…+19 bps against the control, median +10,5; of 100 events 53 beat their matched mean by more than 6,3 bps. All slices (market minutes 59–64 %, coin class, week of the month, prior move) share the same control; they do not check it.
 
 ## 4. What one month and one definition can and cannot say
 
-- Can: for 544 coins in 11.2025 and the definition «≥ 3 long-liquidation prints in 60 s, or the 60-s notional ≥ the coin's 95th percentile of its non-zero minutes of the prior 7 days», the post-cluster 5 minutes differ from the same coin's quiet moments with the same prior move by +13…+19 bps in the continuation direction, across coins, days, market and idiosyncratic moments.
-- Cannot: say that price continues down after a cluster (it does not: ≈ 0 raw), that a short at the cluster has an edge (≈ 0 before cost), or anything about the 59 % of start anchors with no matched moment — the large flushes (highest third of prior 1-min moves: 5 796 of 23 925 matched); any other month (11.2025 was a falling month; the 10.10.2025 cascade is outside); detection in the 1–2 s the event is fastest; any size or queue effect (no order book).
-- By construction (to check): the matched quiet moments carry a +15…+18 bps bounce in 5 min after an equally sharp prior move. The comparison is «cluster events do not bounce» against «quiet drops bounce», not «clusters push the price down». Whether the control bounce is a property of the coins in November 2025 or of the matching is a question for the critic.
+- Can: for 544 coins in 11.2025 and this definition, the price 5 min after a long-liquidation cluster is, on average, where it was at the anchor (|mean| < 3 bps, no continuation, a bounce of the big flushes); resumption of the prints after a quiet 30 s is common (38 of 100 within 1 min).
+- Cannot: say that a cluster pushes the price (not in these data), that a short held through a cluster gains, that the control difference measures a reaction; anything about any other month (11.2025 was a falling month; the 10.10.2025 cascade is outside); the detection delay below 1–2 s; size, queue or order-book effects (no book).
+- The unmatched 59 % of the start anchors (the larger flushes: highest third of prior moves 5 796 of 23 925 matched) are covered by the raw table of § 2, not by the control.
 
 ## 5. Reading by the four cells (В-264)
 
-Claim = «positive: the reaction to a long-liquidation cluster differs from the matched quiet moments». The rule fires (true+ if the difference is the forced flow itself; false+ if it is the control bounce, the one falling month, or the mild 41 %). Not a claim: «there is money after a cluster» — the raw return says no. Next stage by the protocol: a positive part names the event for stages 2–4; the money question (what to do with «no bounce» — hold a short through a cluster, not exit at a bounce) stays open and is a different test (the engine's own trades inside a cluster = stage 1b (a), where the count is 11 of 616).
+Claim = «the reaction to a long-liquidation cluster differs from quiet moments». The rule fired but the control is look-ahead-selected: the cell is not decided («не ясно»), not a true+. What survives without the control: raw ≈ 0 after any cluster, a bounce after the big ones. What is untested: the causal control (backward exclusion, forward return from anchor + 5 s), other months, the book. Stage 1b (a): STOPPED «не ясно» (L-900).

@@ -1,6 +1,6 @@
 ## (b) of 100 events N — descriptive, after the read (found on these data; the four primary tests are in `s1b.md`)
 
-Primary line only (events with ≥ 1 matched quiet moment; 41 % of the start anchors — the mild flushes). + = price down after the anchor. Base = of 100 events, N whose MATCHED MEAN (mean of ≤ 5 quiet moments of the same coin with the same prior move) is down. Effect = event return − its matched mean. Cost scale = 6.3 bps (round trip, taker, PS-1353 §2): a scale, not a net result (no slippage, no queue, no latency).
+Primary line only (events with ≥ 1 matched quiet moment; 41 % of the start anchors — the mild flushes). + = price down after the anchor. **All slices below share the same control** (the matched quiet moments of `control_grid`, which drops a quiet moment when a liquidation print follows within 5 min — selected with look-ahead, critic round 22), so a slice is not an independent check of the effect. Base = of 100 events, N whose MATCHED MEAN (mean of ≤ 5 quiet moments of the same coin with the same prior move) is down. Effect = event return − its matched mean. Cost scale = 6.3 bps (round trip, taker, PS-1353 §2): a scale, not a net result (no slippage, no queue, no latency).
 
 | t | h | events | coins | of 100 events: price down | of 100 matched: down (base) | of 100: effect > 0 | of 100: effect > 6,3 bps | mean effect bps | median effect bps | mean raw / mean matched bps | median raw bps | of 100: raw down > 6,3 / up > 6,3 bps |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

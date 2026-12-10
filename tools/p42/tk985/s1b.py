@@ -797,13 +797,13 @@ def read(out: str, md: str):
                         o(f"| {tag} | {h} s | {lab} | {t['coins']} | {100 * t['share']:.0f} % | {t['p']:.3g} | {t['median']:+.1f} |")
         pos_b = bool(prim and any(t["pass"] for t in prim))
         passed = ", ".join("%s %s s" % (t["tag"], t["h"]) for t in (prim or []) if t["pass"])
-        o("\n(b) primary: %s.\n" % ("positive — " + passed if pos_b else "not shown"))
+        o("\n(b) primary: %s.\n" % ("the pre-registered rule fired — " + passed + " (a difference against the matched quiet moments, not a reaction of the price: see the decision line)" if pos_b else "not shown"))
     o("\n## Decision (PS-1353 §3 as amended, PS-1354 §8)\n")
     ran_a, ran_b = os.path.exists(f"{out}/a-rows.json"), bool(shards)
     la = "not run" if not ran_a else ("positive" if pos_a else "не ясно — the test could not decide: the event touches 11 of 616 trades and 4 of 42 stops; ceiling ≤ 0,3 pp a month (bound 0,6) against 0,7–1,8 pp of the next rung; STOPPED (Chronicle L-900), no re-read, no price-alone control; the tables above are the record of what was run (power per cell and whole-life window in `s1b-a-life.md`)")
-    lb = "not run" if not ran_b else ("positive" if pos_b else "not shown as defined (one definition, one month; variants listed in the card)")
+    lb = "not run" if not ran_b else ("не ясно — the rule fired, the difference sits in a control selected with look-ahead (`control_grid` drops a quiet moment when a liquidation print follows within 5 min, so its forward return is biased up); the raw event return is ≈ 0 on the matched mild share; no priority from (b)" if pos_b else "not shown as defined (one definition, one month; variants listed in the card)")
     o(f"(a) {la}; (b) {lb} → "
-      + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else
+      + ("priority for stages 2–4 (the positive part names the event)." if pos_a else
          ("**not shown at this resolution — not a closure**" if (ran_a and ran_b) else "**no verdict until both parts have run**")
          + " (one definition, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.") + "\n")
     open(md, "w", encoding="utf-8").write("\n".join(W) + "\n")

@@ -555,8 +555,8 @@ def test_read_writes_decision_and_both_parts():
         S.read(d, md)
         txt = open(md, encoding="utf-8").read()
         assert "## (a)" in txt and "## (b)" in txt and "## Decision" in txt
-        assert "(a) positive" in txt and "(b) positive" in txt and "priority for stages 2–4" in txt
-        assert "(b) primary: positive — " in txt and "start 60 s" in txt
+        assert "(a) positive" in txt and "(b) не ясно — the rule fired" in txt and "priority for stages 2–4" in txt
+        assert "(b) primary: the pre-registered rule fired — " in txt and "start 60 s" in txt
         assert "Forward clock" in txt and "detection + 1 s" in txt
     with tempfile.TemporaryDirectory() as d:
         json.dump(fake_rows(0.0, seed=5), open(f"{d}/b-rows-0.json", "w"))
