@@ -44,7 +44,7 @@ def window_vwap(t, p, v, tb, A, lo, hi, N, buy_leg):
     if flow + 1e-9 < N or N <= 0:
         return float("nan"), flow
     cum = np.cumsum(vv)
-    k = int(np.searchsorted(cum, N, "left"))
+    k = min(int(np.searchsorted(cum, N, "left")), len(cum) - 1)  # float sums can fall a hair short of N
     use = vv[: k + 1].copy()
     use[-1] -= cum[k] - N
     qty = use / (pp[: k + 1] / PX)
@@ -97,10 +97,82 @@ def leg_prices(t, p, v, tb, A, N, buy_leg):
 
 
 def tick_e8(p):
-    """the price tick of a tape slice = the gcd of its price steps (ints e8); 0 if no step."""
-    d = np.abs(np.diff(np.asarray(p[:300000], dtype=np.int64)))
+    """the price tick of a coin-day file = the gcd of ALL its price steps (ints e8; prereg § 9.7); 0 if no step."""
+    d = np.unique(np.abs(np.diff(np.asarray(p, dtype=np.int64))))
     d = d[d > 0]
     return int(np.gcd.reduce(d)) if len(d) else 0
+
+
+def era(day):
+    """book window era of a day (TK-986 § 2.1.2): 100 ms to 2025-08-12, 50 ms to 2026-04-12, «step» to 2026-05-11, 25 ms after."""
+    return "100ms" if day <= "2025-08-12" else ("50ms" if day <= "2026-04-12" else ("step" if day <= "2026-05-11" else "25ms"))
+
+
+W_ERA = {"100ms": 100, "50ms": 50, "step": 50, "25ms": 25}  # B' freshening start tb - W; «step» takes the larger neighbour (50): prereg names no W for it
+VT_EDGE = 990  # the vendor tape window is the capture times +- ~1 000 ms: a group later than the last capture + 990 ms has no vendor tape
+
+
+def last_print_ms(t, tb, A, buy_leg):
+    """ms of the last same-side print with t <= A, nan if none."""
+    i1 = int(np.searchsorted(t, A, "right"))
+    j = np.flatnonzero(same_side(buy_leg, tb[:i1]))
+    return float(t[j[-1]]) if len(j) else float("nan")
+
+
+def book_rule(bids, asks, vtape, vt, tb, t, N, buy_leg, W=0, freshen=None, walk_usd=None):
+    """B-rule(t) / B'-rule(t) (prereg § 2): the stored capture (bids, asks) taken at tb, brought forward with the vendor prints in [tb - W, t) (never the group's own,
+    which sit at t), then the walk of N $ (a buy walks the asks, a sell the bids). vtape = list of (t, p, q, seller_aggr), vt = its numpy times.
+    -> (vwap e8, top e8, exhausted); (nan, nan, True) on an empty side. freshen / walk_usd injected from sim984."""
+    lo = tb - W
+    i0, i1 = int(np.searchsorted(vt, lo, "left")), int(np.searchsorted(vt, t, "left"))
+    b, a = freshen(bids, asks, vtape[i0:i1], lo, t)
+    lv = a if buy_leg else b
+    if not lv:
+        return float("nan"), float("nan"), True
+    _, vw, exh = walk_usd(lv, N)
+    return float(vw), float(lv[0][0]), bool(exh)
+
+
+def plant_tape(A, N, buy_leg, p_e, levels, lam, t_prev=200, t_grp=10, PXs=1e8, QXs=1e3):
+    """synthetic PUBLIC tape of ONE leg for the G-plant test (prereg § 3): one same-side row at A - t_prev at the engine price, then a group of exactly N $ at
+    A + t_grp priced row by row at (1 - lam) * p_e + lam * (the level of the book walk); lam = 0 -> truth = engine, lam = 1 -> truth = book.
+    levels = [(p, q)] best first of the book the leg meets at A + t_grp. -> (t, p, v, taker_buy) arrays."""
+    rows = [(A - t_prev, int(round(p_e)), 1.0)]
+    need = float(N)
+    for p, q in levels:
+        v = p / PXs * q / QXs
+        take = min(v, need)
+        rows.append((A + t_grp, int(round((1 - lam) * p_e + lam * p)), take))
+        need -= take
+        if need <= 1e-9:
+            break
+    else:
+        if need > 1e-9:
+            rows.append((A + t_grp, int(round((1 - lam) * p_e + lam * levels[-1][0])), need))
+    t = np.array([r[0] for r in rows], dtype=np.int64)
+    p = np.array([r[1] for r in rows], dtype=np.int64)
+    v = np.array([r[2] for r in rows])
+    return t, p, v, np.full(len(rows), bool(buy_leg))
+
+
+def fresh_enough(age, limit):
+    """staleness match (prereg § 9.1-2): a group is read only if the age of the quote it is scored against is <= the limit (p95 of the leg's own staleness)."""
+    return np.asarray(age) <= limit
+
+
+AGE_B = ((0, 25, "<=25"), (25, 100, "25-100"), (100, 250, "100-250"), (250, 1000, "250-1000"))
+AGE_E = ((0, 5, "<=5"), (5, 50, "5-50"), (50, 500, "50-500"), (500, 1e12, ">500"))
+
+
+def age_bucket(age, buckets):
+    for lo, hi, name in buckets:
+        if (age <= hi and age >= lo) if lo == 0 else (lo < age <= hi):
+            return name
+    return "na"
+
+
+def tick_bucket(tick_bps):
+    return "<1" if tick_bps < 1 else ("1-5" if tick_bps <= 5 else ">5")
 
 
 def find_groups(t, p, v, tb, A, N, buy_leg, ss=None, win=1000, nearest=10):
@@ -130,11 +202,12 @@ def find_groups(t, p, v, tb, A, N, buy_leg, ss=None, win=1000, nearest=10):
     out = []
     for _, tt_, s, e, G in cand[:nearest]:
         cum = np.cumsum(vs[s:e])
-        k = int(np.searchsorted(cum, N, "left"))
+        k = min(int(np.searchsorted(cum, N, "left")), len(cum) - 1)
         use = vs[s:s + k + 1].copy()
         use[-1] -= cum[k] - N
         pp = ps[s:s + k + 1].astype(np.float64)
         vwap = float(use.sum() / (use / (pp / PX)).sum() * PX)
         pos = int(np.searchsorted(ss, i0 + s)) - 1
-        out.append(dict(t=tt_, dt=tt_ - A, G=G, top=float(ps[s]), vwap=vwap, e_price=float(p[ss[pos]]) if pos >= 0 else float("nan")))
+        out.append(dict(t=tt_, dt=tt_ - A, G=G, top=float(ps[s]), vwap=vwap, e_price=float(p[ss[pos]]) if pos >= 0 else float("nan"),
+                        e_t=float(t[ss[pos]]) if pos >= 0 else float("nan")))
     return out

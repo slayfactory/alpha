@@ -2,10 +2,13 @@
 """TK-989 leg pass: per market leg of every covered TK-984 trade at S = 500 / 2 500 $ — the engine price, the prereg book-line price (sim984,
 unchanged) and the real same-side prints of the PUBLIC tape (.tk store) after the arrival A; plus the control moments (T5).
 
-  python3 legs989.py <trades-p1.jsonl> <bookdir> <cap-p1.csv> <outdir> [--only SYM,SYM] [--limit N]     (srv; numpy, numba, pyarrow)
+  python3 legs989.py <trades-p1.jsonl> <bookdir> <cap-p1.csv> <outdir> [--only SYM,SYM] [--limit N] [--sizes 500] [--plant LAMBDA] [--every K]     (srv; numpy, numba, pyarrow)
 
-Out: <outdir>/legs.csv (one row per leg), <outdir>/ctrl.csv (control moments), <outdir>/gates.txt (G2 identity vs cap-p1, G3 tape coverage).
+Out: <outdir>/legs.csv (one row per leg), <outdir>/anch.csv (one row per anchored real-taker group of a leg: real top / VWAP_N, E-rule, B-rule, B'-rule),
+<outdir>/ctrl.csv (control moments), <outdir>/gates.txt (G2 identity vs cap-p1, G3 tape coverage).
 G2 (prereg): the replay at S = 500 / 2 500 reproduces `net` of cap-p1.csv to 1e-5 $ for every covered trade, else exit 2.
+--plant LAMBDA (prereg § 3 G-plant): the public tape of every leg is replaced by a synthetic one (row at A - 200 ms at the engine price, a group of N $ at
+A + 10 ms priced (1 - LAMBDA) * engine + LAMBDA * the book walk); same pipeline, no control moments; read by `report989.py --plant`.
 """
 import csv
 import json
@@ -29,7 +32,9 @@ CTRL_N = 5
 PRE_CTRL = 30 * 60_000
 DAY_MIN, DAY_MAX = "2025-08-01", "2026-11-30"
 LEG_COLS = ["sym", "sig", "day", "k0n", "k5n", "kind", "size", "cls", "ms", "n_usd", "qty", "p_e", "p_b", "top_b", "age", "spread", "bb",
-            "p_last", "p_r0", "g", "p_r1", "f_r1", "p_r2", "f_r2", "p_r3", "f_r3", "p_r1v", "tape_n"]
+            "p_last", "p_r0", "g", "p_r1", "f_r1", "p_r2", "f_r2", "p_r3", "f_r3", "p_r1v", "tape_n", "era", "tick_e8", "a_e", "tb", "n_grp", "p_bu", "p_bpu"]
+ANCH_COLS = ["sym", "sig", "day", "era", "k0n", "k5n", "size", "cls", "ms", "kind", "n_usd", "p_e", "tick_e8", "tb", "t", "dt", "G", "top", "vwap", "e_a", "e_a_t",
+             "b_vwap", "b_top", "b_exh", "bp_vwap", "bp_top", "bp_exh", "t_tb"]
 CTRL_COLS = ["sym", "sig", "day", "size", "side", "m", "n_usd", "p_last", "p_r1", "f_r1"]
 
 
@@ -42,6 +47,18 @@ def classes(t):
     return out
 
 
+def raw_cap(z, i):
+    """the stored capture i of a book npz: (bids, asks, tb) before any freshening."""
+    ob, oa = z["cap_off_b"], z["cap_off_a"]
+    bids = list(zip(z["bp"][ob[i]:ob[i + 1]].tolist(), z["bq"][ob[i]:ob[i + 1]].tolist()))
+    asks = list(zip(z["ap"][oa[i]:oa[i + 1]].tolist(), z["aq"][oa[i]:oa[i + 1]].tolist()))
+    return bids, asks, int(z["cap_tb"][i])
+
+
+def fx(x, f=".1f"):
+    return "" if x != x else format(x, f)
+
+
 def vendor_arrays(z):
     if "tt" not in z:
         e = np.empty(0)
@@ -50,7 +67,7 @@ def vendor_arrays(z):
     return t.astype(np.int64), p.astype(np.int64), p / 1e8 * (q / 1e3), ~bm.astype(bool)
 
 
-def main(src, bookdir, capcsv, outdir, only=None, limit=None):
+def main(src, bookdir, capcsv, outdir, only=None, limit=None, sizes=SIZES, plant=None, every=1):
     os.makedirs(outdir, exist_ok=True)
     meta = {}
     for ln in open(f"{bookdir}/meta.jsonl"):
@@ -67,15 +84,18 @@ def main(src, bookdir, capcsv, outdir, only=None, limit=None):
         if r["status"] == "ok" and r["size"]:
             capnet[(r["sym"], int(r["sig"]), int(r["size"]))] = float(r["net"])
     stores = {"25": ET.Store(ET.ROOT25, ET.ROOT26), "26": ET.Store(ET.ROOT26, ET.ROOT25)}
+    tick_cache = {}
     todo = [(k, t) for k, t in sorted(trades.items(), key=lambda kv: kv[1]["ent"])
             if meta.get(k, {}).get("status") == "ok" and DAY_MIN <= t["day"] <= DAY_MAX and (not only or k[0] in only)]
+    todo = todo[::every]
     if limit:
         todo = todo[:limit]
-    n_g2_bad, n_notape, rows_n, t0 = 0, [], 0, time.time()
-    with open(f"{outdir}/legs.csv", "w", newline="") as fl, open(f"{outdir}/ctrl.csv", "w", newline="") as fc:
-        wl, wc = csv.writer(fl), csv.writer(fc)
+    n_g2_bad, n_notape, rows_n, ngr_n, t0 = 0, [], 0, 0, time.time()
+    with open(f"{outdir}/legs.csv", "w", newline="") as fl, open(f"{outdir}/ctrl.csv", "w", newline="") as fc, open(f"{outdir}/anch.csv", "w", newline="") as fa:
+        wl, wc, wa = csv.writer(fl), csv.writer(fc), csv.writer(fa)
         wl.writerow(LEG_COLS)
         wc.writerow(CTRL_COLS)
+        wa.writerow(ANCH_COLS)
         for i, (key, t) in enumerate(todo):
             lots = S.parse(t["orders"])
             z = np.load(f"{bookdir}/b/{t['sym']}-{t['sig']}.npz")
@@ -83,16 +103,18 @@ def main(src, bookdir, capcsv, outdir, only=None, limit=None):
             vtape = list(zip(z["tt"].tolist(), z["tp"].tolist(), z["tq"].tolist(), z["tbm"].tolist())) if "tt" in z else []
             book_at = C.book_fn(z, vtape)
             capidx = {int(x): j for j, x in enumerate(z["cap_t"])}
+            vt_end = int(z["cap_t"].max()) + L.VT_EDGE
             cls_at = classes(t)
             st = stores["25" if t["day"] < "2026-01-01" else "26"]
             tt, tp, tv, ttb, okd = st.span(t["sym"], t["ent"] - PRE_CTRL - 5000, t["ext"] + 5000)
             if not all(okd.values()) or len(tt) == 0:
                 n_notape.append((key, sorted(d for d, ok in okd.items() if not ok)))
                 continue
+            ssd = {True: np.flatnonzero(ttb), False: np.flatnonzero(~ttb)}
             fills = sorted({o[5] for o in t["orders"] if o[4] == "fill"})
             rng = np.random.default_rng(989 + int(t["sig"]) % (2**31))
             k0, k5 = int("K0N+e" in cells[key]), int("K5N+e" in cells[key])
-            for size in SIZES:
+            for size in sizes:
                 k = size / 500
                 r = S.simulate(lots, book_at, vtape, k)
                 net = r["gross"] - r["fees"] + t["funding"] * k
@@ -120,17 +142,53 @@ def main(src, bookdir, capcsv, outdir, only=None, limit=None):
                     bids, asks = book_at(ms)
                     top = (asks[0][0] if buy else bids[0][0]) if (asks if buy else bids) else float("nan")
                     spread = (asks[0][0] - bids[0][0]) / ((asks[0][0] + bids[0][0]) / 2) * 1e4 if bids and asks else float("nan")
-                    age = ms - int(z["cap_tb"][capidx[ms]])
-                    pr = L.leg_prices(tt, tp, tv, ttb, ms, n_usd, buy)
+                    bids_r, asks_r, tb_ = raw_cap(z, capidx[ms])
+                    age = ms - tb_
+                    era_ = L.era(ET.day_str(ms))
+                    W = L.W_ERA[era_]
+                    dk = (t["sym"], ms // ET.DAY_MS)
+                    if dk not in tick_cache:
+                        x = st.day(t["sym"], dk[1])
+                        tick_cache[dk] = L.tick_e8(x[1]) if x is not None else 0
+                    tick = tick_cache[dk]
+                    if plant is None:
+                        gt, gp, gv, gb, ss = tt, tp, tv, ttb, ssd[buy]
+                    else:
+                        i0, i1 = int(np.searchsorted(vt, tb_, "left")), int(np.searchsorted(vt, ms + 10, "left"))
+                        b2, a2 = S.freshen(bids_r, asks_r, vtape[i0:i1], tb_, ms + 10)
+                        lv = a2 if buy else b2
+                        if not lv or pe != pe:
+                            continue
+                        gt, gp, gv, gb = L.plant_tape(ms, n_usd, buy, pe, lv, plant)
+                        ss = None
+                    pr = L.leg_prices(gt, gp, gv, gb, ms, n_usd, buy)
                     prv = L.leg_prices(vt, vp, vv, vtb, ms, n_usd, buy) if len(vt) else {"p_r1": float("nan")}
+                    a_e = ms - L.last_print_ms(gt, gb, ms, buy)
+                    # B / B' line price at A by the SAME walk (N $ of the freshened book): the B' line = the B line + (p_bpu - p_bu) per leg
+                    p_bu = p_bpu = float("nan")
+                    if vtape:
+                        p_bu = L.book_rule(bids_r, asks_r, vtape, vt, tb_, ms, n_usd, buy, 0, S.freshen, S.walk_usd)[0]
+                        p_bpu = L.book_rule(bids_r, asks_r, vtape, vt, tb_, ms, n_usd, buy, W, S.freshen, S.walk_usd)[0]
+                    groups = L.find_groups(gt, gp, gv, gb, ms, n_usd, buy, ss=ss) if len(gt) else []
+                    ngr_n += len(groups)
+                    for g in groups:
+                        bv = bt = bpv = bpt = float("nan")
+                        bex = bpex = ""
+                        if g["t"] >= ms and g["t"] <= vt_end and vtape:
+                            bv, bt, bex = L.book_rule(bids_r, asks_r, vtape, vt, tb_, g["t"], n_usd, buy, 0, S.freshen, S.walk_usd)
+                            bpv, bpt, bpex = L.book_rule(bids_r, asks_r, vtape, vt, tb_, g["t"], n_usd, buy, W, S.freshen, S.walk_usd)
+                        wa.writerow([t["sym"], t["sig"], t["day"], era_, k0, k5, size, cls, ms, "buy" if buy else "sell", f"{n_usd:.2f}", f"{pe:.1f}", tick, tb_, g["t"], g["dt"],
+                                     f"{g['G']:.2f}", f"{g['top']:.1f}", f"{g['vwap']:.2f}", fx(g["e_price"]), fx(g["e_t"], ".0f"), fx(bv, ".2f"), fx(bt), int(bex) if bex != "" else "",
+                                     fx(bpv, ".2f"), fx(bpt), int(bpex) if bpex != "" else "", g["t"] - tb_ if g["t"] >= ms else ""])
                     wl.writerow([t["sym"], t["sig"], t["day"], k0, k5, "buy" if buy else "sell", size, cls, ms, f"{n_usd:.2f}", f"{qty:.6g}", f"{pe:.1f}", f"{vw:.1f}",
                                  f"{top:.1f}", age, f"{spread:.3f}", bb, f"{pr['p_last']:.1f}", f"{pr['p_r0']:.1f}", f"{pr['g']:.0f}", f"{pr['p_r1']:.1f}", f"{pr['f_r1']:.1f}",
-                                 f"{pr['p_r2']:.1f}", f"{pr['f_r2']:.1f}", f"{pr['p_r3']:.1f}", f"{pr['f_r3']:.1f}", f"{prv['p_r1']:.1f}", len(tt)])
+                                 f"{pr['p_r2']:.1f}", f"{pr['f_r2']:.1f}", f"{pr['p_r3']:.1f}", f"{pr['f_r3']:.1f}", f"{prv['p_r1']:.1f}", len(gt), era_, tick, fx(a_e, ".0f"), tb_,
+                                 len(groups), fx(p_bu), fx(p_bpu)])
                     rows_n += 1
                     legs_n["buy" if buy else "ent"].append(n_usd)
                 # T5 control moments: exits (buy side) inside [ent, ext], entries (sell side) in the 30 min before the signal
                 for side, lo, hi, ns in (("exit", t["ent"], t["ext"], legs_n["buy"]), ("entry", t["ent"] - PRE_CTRL, t["ent"] - 5000, legs_n["ent"])):
-                    if not ns or hi - lo < 5000:
+                    if plant is not None or not ns or hi - lo < 5000:
                         continue
                     n_usd = float(np.mean(ns))
                     for _ in range(CTRL_N):
@@ -143,10 +201,10 @@ def main(src, bookdir, capcsv, outdir, only=None, limit=None):
                         pr = L.leg_prices(tt, tp, tv, ttb, m, n_usd, side == "exit")
                         wc.writerow([t["sym"], t["sig"], t["day"], size, side, m, f"{n_usd:.2f}", f"{pr['p_last']:.1f}", f"{pr['p_r1']:.1f}", f"{pr['f_r1']:.1f}"])
             if (i + 1) % 50 == 0:
-                print(f"{i + 1}/{len(todo)} trades, {rows_n} legs, {time.time() - t0:.0f} s", flush=True)
+                print(f"{i + 1}/{len(todo)} trades, {rows_n} legs, {ngr_n} groups, {time.time() - t0:.0f} s", flush=True)
     with open(f"{outdir}/gates.txt", "w") as f:
-        f.write(f"G2 identity: {len(todo) - len(n_notape)} trades x {len(SIZES)} sizes replayed, mismatches > 1e-5 $: {n_g2_bad}\n")
-        f.write(f"G3 coverage: trades planned {len(todo)}, without a readable public tape: {len(n_notape)}\n")
+        f.write(f"G2 identity: {len(todo) - len(n_notape)} trades x {len(sizes)} sizes replayed, mismatches > 1e-5 $: {n_g2_bad}\n")
+        f.write(f"G3 coverage: trades planned {len(todo)}, without a readable public tape: {len(n_notape)}; legs {rows_n}, anchored groups {ngr_n}\n")
         for key, days in n_notape:
             f.write(f"  {key[0]} {key[1]} missing day indices {days}\n")
     print(open(f"{outdir}/gates.txt").read())
@@ -156,5 +214,7 @@ def main(src, bookdir, capcsv, outdir, only=None, limit=None):
 if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
-    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit"))]
-    main(pos[0], pos[1], pos[2], pos[3], set(opt("--only").split(",")) if opt("--only") else None, int(opt("--limit")) if opt("--limit") else None)
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--limit", "--sizes", "--plant", "--every"))]
+    main(pos[0], pos[1], pos[2], pos[3], set(opt("--only").split(",")) if opt("--only") else None, int(opt("--limit")) if opt("--limit") else None,
+         tuple(int(x) for x in opt("--sizes").split(",")) if opt("--sizes") else SIZES, float(opt("--plant")) if opt("--plant") is not None else None,
+         int(opt("--every")) if opt("--every") else 1)
