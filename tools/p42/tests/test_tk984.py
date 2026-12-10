@@ -174,3 +174,17 @@ def test_metrics_fixed_size_classes_and_streaks():
     assert m["stop"] == (1, pytest.approx(-1.0), pytest.approx(-100.0)) and m["small"][0] == 1 and m["win"][0] == 1
     assert m["months"] == {"2026-01": pytest.approx(-1.1), "2026-02": pytest.approx(3.3)} and m["mean_mo"] == pytest.approx(1.1)
     assert m["ss"] == 1 and m["mm"] == 2 and m["rr"] == pytest.approx(330 / 55)
+
+
+def test_exit_anchor_keeps_depth_cost_drops_stale_top():
+    """amendment 3: exit at engine px + (VWAP − best ask); a stale ask top far above the engine price is not charged, depth is."""
+    lots = S.parse(trade(takes=(), stop_px=101))
+    stale = lambda T: ([(99 * P, 100 * Q)], [(110 * P, 1 * Q), (111 * P, 1000 * Q)])  # noqa: E731
+    k = 2.0
+    plain = S.simulate(lots, stale, [], k, book_entry=False, book_takes=False)
+    anch = S.simulate(lots, stale, [], k, book_entry=False, book_takes=False, exit_anchor=True)
+    mirror = S.simulate(lots, stale, [], k, book_entry=False, book_takes=False, book_exit=False)
+    assert plain["gross"] < anch["gross"] <= mirror["gross"] + 1e-12
+    q = 250 * k / 100  # coins of the lot (entry 100, 250 $ × k)
+    vw, _ = S.walk_qty([(110 * P, 1 * Q), (111 * P, 1000 * Q)], q)
+    assert anch["gross"] == pytest.approx(q * (100 * P - (101 * P + vw - 110 * P)) / P)
