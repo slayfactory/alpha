@@ -751,7 +751,9 @@ def read(out: str, md: str):
         mx = max(dc.values()) / len(st) if st else 0
         o(f"Coins with tape {len(cov)}; with ≥ 1 readable episode {sum(1 for c in cov if c['episodes_readable'])}; episodes (all / readable) {sum(c['episodes_all'] for c in cov)} / {len(st)}; "
           f"max day share {mx * 100:.1f} % ({max(dc, key=dc.get) if dc else '—'}); coins with a 7-day history for ≥ 1 day {sum(1 for c in cov if c['hist_days'])}.\n")
-        mn = {m: sum(1 for r in st if r["minute"] == m) for m in {r["minute"] for r in st}}
+        mn: dict = {}
+        for r in st:
+            mn[r["minute"]] = mn.get(r["minute"], 0) + 1
         big = sum(v for v in mn.values() if v >= 5)
         o(f"Market episodes (UTC minutes with ≥ 5 coins starting): {sum(1 for v in mn.values() if v >= 5)}, holding {big} of {len(st)} episodes ({100 * big / len(st) if st else 0:.0f} %).\n")
         for tag in ("start", "end"):
@@ -798,11 +800,11 @@ def read(out: str, md: str):
         o("\n(b) primary: %s.\n" % ("positive — " + passed if pos_b else "not shown"))
     o("\n## Decision (PS-1353 §3 as amended, PS-1354 §8)\n")
     ran_a, ran_b = os.path.exists(f"{out}/a-rows.json"), bool(shards)
-    la = "not run" if not ran_a else ("positive" if pos_a else "undetermined (no power in either direction) — recall ceilings, power per cell and the whole-life window in `s1b-a-life.md` (s1b_life.py), coverage in the attack file; S is not an event as defined")
+    la = "not run" if not ran_a else ("positive" if pos_a else "не ясно — the test could not decide: the event touches 11 of 616 trades and 4 of 42 stops; ceiling ≤ 0,3 pp a month (bound 0,6) against 0,7–1,8 pp of the next rung; STOPPED (Chronicle L-900), no re-read, no price-alone control; the tables above are the record of what was run (power per cell and whole-life window in `s1b-a-life.md`)")
     lb = "not run" if not ran_b else ("positive" if pos_b else "not shown as defined (one definition, one month; variants listed in the card)")
     o(f"(a) {la}; (b) {lb} → "
       + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else
-         ("**no event shown at this resolution**" if (ran_a and ran_b) else "**no verdict until both parts have run**")
+         ("**not shown at this resolution — not a closure**" if (ran_a and ran_b) else "**no verdict until both parts have run**")
          + " (one definition, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.") + "\n")
     open(md, "w", encoding="utf-8").write("\n".join(W) + "\n")
 
