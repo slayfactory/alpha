@@ -34,7 +34,7 @@ Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownH
 
 - `bash tools/vps-check.sh <tree> all|test <filter>` (test + clippy -D warnings + fmt on Sofia; `CHECK_HOST=srv` — on srv; build — srv). Locally from cargo — only `cargo fmt --check`.
 - The trunk is `master`; a branch = one topic, its own worktree; merge, tag `archive/<name>`, no force-push — `playbooks/landing.md`. A merge — after the tests of the changed module and the verifier's verdict; a red CI is a separate task on another model. Commit only your own files.
-- Hot path of the strategy: zero allocations per event after warm-up, time only through the trait `Clock`, no `async` that captures state in the decision thread, no REST in the event loop, the order is built before the trigger, no `f64` for price/size, no `BTreeMap`/`HashMap` on the event path. Distances — in bps. The only strategy is `lob::strategy::on_event`; tests — `<module>/tests.rs`.
+- Hot path of the strategy: zero allocations per event after warm-up, time only from event timestamps (no wall clock in the decision path), no `async` that captures state in the decision thread, no REST in the event loop, the order is built before the trigger, no `f64` for price/size, no `BTreeMap`/`HashMap` on the event path. Distances — in bps. The only strategy is the П-42 breakout engine `breakout::tick` (`alpha breakout tick`, `src/breakout/tick/`; the old `lob` was removed in TK-981, В-270); tests — `<module>/tests.rs` or `<module>_tests/`.
 - A step is not closed without an artifact on disk. A replaced document goes to `docs/archive/` in the same commit, links fixed.
 - Secrets — only variable names (`BYBIT_API_KEY`, `BYBIT_API_SECRET`), never print the values.
 
