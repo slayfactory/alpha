@@ -549,17 +549,21 @@ def r3_eval(REC, TH, line, rng, alpha=0.05 / 6):
             spread = max(yy[f"W s{sd}"]["N"] for sd in SEEDS) - min(yy[f"W s{sd}"]["N"] for sd in SEEDS)
             yy["W_seed_spread"] = spread
             for st, acc in (("G123", okG), ("W", okW)):
-                e = [yy[f"{st} s{sd}"] for sd in SEEDS]
-                blind = min(x["n"] for x in e) < 100 or min(x["n_no_top3"] for x in e) < 100
-                ok = all(x["N"] >= 70 and x["boot_lo"] >= 60 and x["N_no_top3_coins"] >= 70 and x["N_no_top3_days"] >= 70 for x in e)
-                if st == "G123":
-                    ok &= float(np.mean([yy[f"G123 s{sd}"]["N"] - yy[f"W s{sd}"]["N"] for sd in SEEDS])) > spread
-                acc.append("blind" if blind else ("pass" if ok else "fail"))
+                acc.append(_r3_state(yy, st))
             d["years"][y] = yy
         d["outcome"] = combine(okG)
         d["outcome_W"] = combine(okW)
         res[str(rate)] = d
     return res
+
+
+def _r3_state(yy, st):
+    e = [yy[f"{st} s{sd}"] for sd in SEEDS]
+    blind = min(x["n"] for x in e) < 100 or min(x["n_no_top3"] for x in e) < 100
+    ok = all(x["N"] >= 70 and x["boot_lo"] >= 60 and x["N_no_top3_coins"] >= 70 and x["N_no_top3_days"] >= 70 for x in e)
+    if st == "G123":
+        ok &= float(np.mean([yy[f"G123 s{sd}"]["N"] - yy[f"W s{sd}"]["N"] for sd in SEEDS])) > yy["W_seed_spread"]
+    return "blind" if blind else ("pass" if ok else "fail")
 
 
 # ---------------------------------------------------------------- gate 3 (base reproduction) and gate 4 (chance line)
@@ -683,12 +687,33 @@ def cmd_read(out, tk977):
         pm = P["clean"].astype(bool) if line == "clean" else np.ones(len(P["y"]), bool)
         st_ = (P["zl"] >= 28_000) & (P["age"] >= 84)
         SIG, OWN, K = r1_signals(REC, FL, line, ("W",) + SETS_R1 + ("shufC",))
-        r1 = r1_eval(SIG, OWN, rng)
+        # critic review 5 / amendment 1: 2025 is read first without the 3 coins with the most 2025 restricted pool frames (weighted,
+        # label-free, the same coins for every set); the with-top-3 2025 line is context
+        y25 = year_of(P["day"]) == "2025"
+        cw = np.bincount(P["coin"][y25 & pm], P["wt"][y25 & pm].astype(np.float64), len(coins))
+        top25 = np.argsort(-cw)[:3]
+        drop = lambda S_: {k: v[~((S_["yr"] == "2025") & np.isin(S_["coin"], top25))] for k, v in S_.items()}  # noqa: E731
+        r1x = r1_eval({k: drop(v) for k, v in SIG.items()}, {k: drop(v) for k, v in OWN.items()}, rng)
+        r1c = r1_eval(SIG, OWN, rng)
+        r1 = {}
+        for st in SETS_R1:
+            yrs = {"2025": r1x[st]["years"]["2025"], "2026": r1c[st]["years"]["2026"]}
+            r1[st] = dict(years=yrs, outcome=combine([yrs[y]["state"] for y in YEARS]), context_2025_with_top3=r1c[st]["years"]["2025"],
+                          top3_2025=[coins[int(c)] for c in top25])
         r1["W"] = {y: {str(sd): N_of(SIG[("W", sd)], SIG[("W", sd)]["yr"] == y) for sd in SEEDS} for y in YEARS}
         r1["base"] = base_rates(P, pm)
         r1["per_coin"] = per_coin(SIG, coins)
         RR, TH = r3_inputs(REC, P, out, line)
-        r3 = r3_eval(RR, TH, line, rng)
+        dropR = lambda M: dict(E=M["E"], R=tuple(v[~((year_of(M["R"][5]) == "2025") & np.isin(M["R"][6], top25))] for v in M["R"]))  # noqa: E731
+        r3x = r3_eval({k: dropR(v) for k, v in RR.items()}, TH, line, rng)
+        r3c = r3_eval(RR, TH, line, rng)
+        r3 = {}
+        for rate in R3_RATES:
+            a_, c_ = r3x[str(rate)], r3c[str(rate)]
+            yrs = {"2025": a_["years"]["2025"], "2026": c_["years"]["2026"]}
+            st_g = [_r3_state(yrs[y], "G123") for y in YEARS]
+            st_w = [_r3_state(yrs[y], "W") for y in YEARS]
+            r3[str(rate)] = dict(years=yrs, outcome=combine(st_g), outcome_W=combine(st_w), context_2025_with_top3=c_["years"]["2025"])
         r3["base"] = base_rates(P, pm & st_)
         use = ~T["dirty"] & T["hit"] & (T["clean"] if line == "clean" else True)
         Tl = dict(T, use=use)
@@ -787,7 +812,7 @@ def write_md(R):
         for st in SETS_R1:
             for y in YEARS:
                 d = r1[st]["years"][y]
-                L.append(f"| {st} | {y} | {' / '.join(_f(d['N'][sd][0]) for sd in SEEDS)} | {' / '.join(_f(d['N_W'][sd][0]) for sd in SEEDS)} | "
+                L.append(f"| {st} | {y}{' (no top-3 coins)' if y == '2025' else ''} | {' / '.join(_f(d['N'][sd][0]) for sd in SEEDS)} | {' / '.join(_f(d['N_W'][sd][0]) for sd in SEEDS)} | "
                          f"{_f(d['dN_mean'])} | {_f(d['seed_spread_W'])} | {_f(d['dN_shufC'])} | "
                          f"{'; '.join(_f(a) + '…' + _f(b) for a, b in d['ci'])} | {d['months_pos'][0]} / {d['months_pos'][1]} | "
                          f"{_f(d['dN_no_top3_coins'])} / {_f(d['dN_no_top3_days'])} | {_f(float(np.mean(d['dN_late'])))} | {_f(d['dN_train_only'])} | "
@@ -801,7 +826,7 @@ def write_md(R):
                 yy = d["years"][y]
                 g = [yy[f"G123 s{sd}"] for sd in SEEDS]
                 w = [yy[f"W s{sd}"] for sd in SEEDS]
-                L.append(f"| {rate:.1%} | {y} | {' / '.join(_f(x['N']) for x in g)} | {g[0]['n']} | {' / '.join(_f(x['N']) for x in w)} | "
+                L.append(f"| {rate:.1%} | {y}{' (no top-3 coins)' if y == '2025' else ''} | {' / '.join(_f(x['N']) for x in g)} | {g[0]['n']} | {' / '.join(_f(x['N']) for x in w)} | "
                          f"{_f(yy['W_seed_spread'])} | {_f(g[0]['boot_lo'])} | {_f(g[0]['N_no_top3_coins'])} / {_f(g[0]['N_no_top3_days'])} | "
                          f"{_f(X['R3']['base']['year'].get(y))} |")
         L += ["", f"## R2 named subsets on the TK-977 entries — {line} (one position; 4 ms, 2 500 $, taker + taker 7,0 bps)", "",

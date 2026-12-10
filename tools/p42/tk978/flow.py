@@ -793,7 +793,7 @@ def counts(out, eps, outp):
         st = ok & (g["zl"] >= 28_000) & (g["age"] >= 84)
         y = day[:4]
         for line, cl in (("full", np.ones(len(ok), bool)), ("clean", g["clean"].astype(bool))):
-            GG.setdefault((y, line), []).append(g["G"][ok & cl].astype(np.float32))
+            GG.setdefault((y, line), []).append((sym, g["G"][ok & cl].astype(np.float32)))
             for pop, m in (("restricted", ok & cl), ("stratum", st & cl)):
                 a = acc.setdefault((y, line, pop), dict(frames={}, eps={}, days=set()))
                 nf, ne = int(m.sum()), len(np.unique(g["ep"][m]))
@@ -809,13 +809,21 @@ def counts(out, eps, outp):
         res[f"{y} {line} {pop}"] = dict(frames=fr, episodes=ep, coins=len(a["frames"]), coin_days=len(a["days"]),
                                         top3_coins_share_frames=round(t3f / fr, 3) if fr else None, top3_coins_share_eps=round(t3e / ep, 3) if ep else None)
     feat = {}
+    items = []
     for (y, line), L in sorted(GG.items()):
-        G = np.concatenate(L)
+        items.append((f"{y} {line}", np.concatenate([x[1] for x in L])))
+        if y == "2025":  # critic review 5: the 2025 column also without the top 3 coins (by restricted frames) — coin mix vs book format
+            n = {}
+            for sym, x in L:
+                n[sym] = n.get(sym, 0) + len(x)
+            top = sorted(n, key=n.get, reverse=True)[:3]
+            items.append((f"{y} {line} no top-3 coins ({', '.join(top)})", np.concatenate([x[1] for x in L if x[0] not in top])))
+    for key, G in items:
         for i, f in enumerate(GFEATS):
             x = G[:, i]
             fin = x[np.isfinite(x)]
             q = np.percentile(fin, [1, 50, 99]) if len(fin) else [np.nan] * 3
-            feat.setdefault(f, {})[f"{y} {line}"] = [round(float(100 * np.mean(~np.isfinite(x))), 1), round(float(100 * np.mean(fin == 0)), 1)
+            feat.setdefault(f, {})[key] = [round(float(100 * np.mean(~np.isfinite(x))), 1), round(float(100 * np.mean(fin == 0)), 1)
                                                     if len(fin) else None] + [float(f"{v:.3g}") for v in q]
     res["feature_table (nan %, zero %, p1, p50, p99)"] = feat
     json.dump(res, open(outp, "w"), indent=1)
