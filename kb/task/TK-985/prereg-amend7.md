@@ -60,3 +60,8 @@ One row per benchmark the project uses (month 3 / 4 / 5 / 7 %; every month ≥ 0
 - No route is a forecast: «required» = the arithmetic price; the model columns are the independent-trades model (Part 1: conservative, real months were smoother).
 - The coordinator's line is 2026 only; every table prints both periods and both lines.
 - Thereafter arm 3 (PS-1341 §2) goes on in its own amendment (code + columns before any count).
+
+## Critic round 9 (thr_ze86mztkv6): PASS with items 9–10, taken verbatim
+
+9. Feasibility gap: required WR per point with its own N, L, R: WR_req = (T / (N_pt * L_pt) + 1) / (R_pt + 1); today's curves are orientation only (stop-axis cells change L, skips change N).
+10. Map at position = deposit, L1; risk-unit month % beside, not on the same axes; simple month % with compounded beside.
