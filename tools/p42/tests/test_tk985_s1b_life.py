@@ -212,12 +212,13 @@ def test_main_prints_all_sections_power_and_recall_ceilings(tmp_path):
     js = tmp_path / "out.json"
     LF.main(str(d), str(md), None, str(js))
     txt = md.read_text(encoding="utf-8")
-    for h in ("### 1. L", "### 2. Recall ladder", "### 3. Business read", "### 4. Trade by trade", "### 5. B and S", "### 6. Price-alone control"):
+    for h in ("### 1. L", "### 2. Recall ladder", "### 3. Business read", "### 4. Exit at the first cluster", "### 4b. Cluster STATE", "### 5. B and S", "### 6. Price-alone control"):
         assert h in txt, h
     assert "smallest X with p ≤ 0.025" in txt and "whole life" in txt and "set 2 = the fast stops only" in txt
+    assert "Reading:" in txt and "Net sum per part" in txt and "first firing" in txt.lower()
     assert "Recall ceiling:" in txt and "result file `b-ctrl-0.json` not there yet" in txt
     j = json.loads(js.read_text())
-    assert j["recall"]["defined"][1] == 3 and j["B"]["n"] == 3 and j["B"]["x"] == 0
+    assert j["recall"]["defined"][1] == 3 and j["B"]["n"] == 3 and j["B"]["x"] == 0 and "whole_life_expected" in j["B"]
     assert j["recall"]["print_only"][0] >= 1                            # s1: its cluster precedes the stop
     assert "5 min|1|2025" in j["cells_L"] and "5 min|2|2026>=14.04" in j["cells_L"]
 
@@ -235,3 +236,65 @@ def test_main_with_the_ctrl_dir_prints_the_control_table(tmp_path):
     LF.main(str(d), str(tmp_path / "o.md"), str(c), None)
     txt = (tmp_path / "o.md").read_text(encoding="utf-8")
     assert "### 6. Price-alone control — same rise" in txt and "1 coins, 0 coin errors" in txt
+
+
+def test_cp_lower_and_ci95_match_the_defining_equations():
+    lo, hi = LF.ci95(5, 18)
+    assert LF.cp_lower(0, 10) == 0.0 and math.isnan(LF.cp_lower(1, 0))
+    sf = 1 - sum(math.comb(18, i) * lo ** i * (1 - lo) ** (18 - i) for i in range(5))              # P(X >= 5 | lo) = 2.5 %
+    cdf = sum(math.comb(18, i) * hi ** i * (1 - hi) ** (18 - i) for i in range(6))                  # P(X <= 5 | hi) = 2.5 %
+    assert sf == pytest.approx(0.025, abs=1e-9) and cdf == pytest.approx(0.025, abs=1e-9)
+    assert 0.09 < lo < 0.11 and 0.52 < hi < 0.55                                                    # the critic's «5 of 18: ≈ 10–53 %»
+
+
+def test_business_unit_is_the_trade_first_firing_only():
+    s = mk("s", cl="stop", ke=150, xe=900, trig_k=900, secs=[400, 401, 402, 800, 801, 802])       # two firings on ONE trade
+    assert LF.firings(s) == [402, 802]
+    j = mk("j", ke=150, xe=950)
+    b = LF.business([s, j], False)
+    assert (b["N"], b["K"], b["firings"]) == (1, 1, 2)
+    assert b["b_fire"] == pytest.approx(50.0)                                                       # at the FIRST firing's age (252 s): s and j open, 1 stop of 2
+
+
+def test_trade_rows_counterfactual_values_and_costs():
+    last = np.full(N, 1000.0)
+    last[402:] = 1020.0                                                                             # +200 bps at detection (adverse for the short)
+    last[800:] = 980.0                                                                              # the trade ends at 980: a win of +200 bps
+    w = mk("w", ke=150, xe=800, secs=[400, 401, 402], last=last)
+    st = mk("st", cl="stop", ke=150, xe=800, trig_k=800, secs=[400, 401, 402], last=last)
+    rw, rs = LF.trade_rows([w])[0], LF.trade_rows([st])[0]
+    assert rw["ok"] and rw["rel"] == 252 and rw["clause"] == "print"
+    assert rw["exc"] == pytest.approx(200.0) and rw["fin"] == pytest.approx(200.0) and rw["gross"] == pytest.approx(-400.0)
+    assert rw["net"] == pytest.approx(-400.0 - LF.COST_OTHER_BP) and rs["net"] == pytest.approx(-400.0 - LF.COST_STOP_BP)
+    nolast = mk("n", ke=150, xe=800, secs=[400, 401, 402], last=np.zeros(N))
+    assert LF.trade_rows([nolast])[0]["ok"] is False                                                # no price = not evaluable, never a number
+    assert LF.trade_rows([mk("q", ke=150, xe=800)]) == []                                           # no firing: no row
+
+
+def test_state_vs_detect_separates_an_entry_time_fact_from_a_detection_in_the_trade():
+    # cluster state (seconds 202-261) only BEFORE the entry at 300: 5-min state yes, whole life no, no detection inside the trade
+    a = mk("a", cl="stop", ke=300, xe=450, trig_k=450, secs=[200, 201, 202])
+    d = LF.state_vs_detect(a)
+    assert d["x5"] == 1 and d["xw"] == 0 and d["first"] is None and d["on_entry"] is False
+    assert d["pre"] > 0 and d["inside"] == 0
+    # cluster running AT the entry (condition seconds 282-341, detection 282 before the entry): state inside the trade, no detection inside
+    b = mk("b", cl="stop", ke=300, xe=450, trig_k=450, secs=[280, 281, 282])
+    d = LF.state_vs_detect(b)
+    assert d["on_entry"] is True and d["pre"] > 0 and d["inside"] > 0 and d["first"] is None and d["xw"] == 1
+    # a cluster that appears inside the trade: detected, first = seconds after the entry
+    c = mk("c", cl="stop", ke=300, xe=450, trig_k=450, secs=[350, 351, 352])
+    d = LF.state_vs_detect(c)
+    assert d["first"] == 52 and d["pre"] == 0 and d["on_entry"] is False
+
+
+def test_b_gets_its_matched_share_in_both_windows(tmp_path):
+    t = [mk("s", per="2025", cl="stop", ke=100, xe=450, trig_k=450, ev_b=[200]), mk("m", per="2025", ke=100, xe=900, ev_b=[300]), mk("k", per="2025", ke=100, xe=900)]
+    d = tmp_path / "a2"
+    d.mkdir()
+    pickle.dump([_dump(x) for x in t], open(d / "tr-0.pkl", "wb"))
+    js = tmp_path / "o.json"
+    LF.main(str(d), str(tmp_path / "o.md"), None, str(js))
+    j = json.loads(js.read_text())["B"]
+    assert (j["n"], j["x"], j["whole_life_n"], j["whole_life"]) == (1, 1, 1, 1)
+    assert j["expected"] == pytest.approx(0.5) and j["whole_life_expected"] == pytest.approx(0.5)  # m: 1 of 2 matched trades has the BTC event
+    assert "expected from the same-age matched trades" in (tmp_path / "o.md").read_text(encoding="utf-8")

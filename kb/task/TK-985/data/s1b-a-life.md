@@ -43,72 +43,75 @@ Stops with ≥ 1 / ≥ 2 / ≥ 3 prints in the window against the same-age open 
 | whole life | ≥ 3 | 2026<=13.04 | 6 (of 8) | 0 (0 %) | 2.3 (3.0) | 0.00 | 1 |
 | whole life | ≥ 3 | 2026>=14.04 | 13 (of 14) | 3 (23 %) | 30.9 (13.9) | 0.75 | 0.873 |
 
-### 3. Business read — all cluster firings inside open trades
+Reading: the smallest p of the 18 cells is 0.0053 (5 min, ≥ 1 print(s), 2025: 8 of 20 stops against 17 of 100 matched); with 18 cells counted ≈ 0.10. The same cell from 14.04.2026: 1 of 13 stops against 15 of 100 — the sign turns. A cell picked as the smallest of the table is not an association.
+Pooled ≥ 1 print, 5 min: 11 of 40 stops against 10–17 of 100 same-age open trades (the parts' mean matched).
+Pooled ≥ 1 print, whole life: 17 of 39 stops against 24–49 of 100 same-age open trades (the parts' mean matched).
 
-A firing = the detection second of a cluster of the coin (`s1b.episodes`, new episode ≥ 5 min after the previous end) while a trade of ours is open and the liquidation hours are present. Of N firings K are on trades that end in a stop; b_fire = share of the part's trades open at the same age that end in a stop (mean over the firings). Yardstick (coordinator): 22–29 of 100 needed, base 5–8.
+### 3. Business read — the first cluster firing of each trade
 
-| definition | part | trades | N firings | K on a stop-ending trade | of 100 firings | b_fire | stops with a firing before the stop − 10 s (recall) |
-|---|---|---|---|---|---|---|---|
-| as defined (notional + print) | 2025 | 248 | 11 | 1 | 9 | 32.3 | 1 of 20 |
-| as defined (notional + print) | 2026<=13.04 | 113 | 1 | 0 | 0 | 10.4 | 0 of 8 |
-| as defined (notional + print) | 2026>=14.04 | 255 | 6 | 4 | 67 | 31.7 | 3 of 14 |
-| as defined (notional + print) | all | 616 | 18 | 5 | 28 | 30.9 | 4 of 42 |
-| print clause only | 2025 | 248 | 11 | 1 | 9 | 32.3 | 1 of 20 |
-| print clause only | 2026<=13.04 | 113 | 1 | 0 | 0 | 10.4 | 0 of 8 |
-| print clause only | 2026>=14.04 | 255 | 5 | 3 | 60 | 30.2 | 3 of 14 |
-| print clause only | all | 616 | 17 | 4 | 24 | 30.4 | 4 of 42 |
+A firing = the detection second of a cluster of the coin (`s1b.episodes`, new episode ≥ 5 min after the previous end) while a trade of ours is open and the liquidation hours are present. **Unit = the trade, first firing only** (an exit acts once): N trades with a firing inside the open trade, K of them end in a stop (exact 95 % interval); `firings` = all firings of those trades. b_fire = share of the part's trades open at the first firing's age that end in a stop (mean over the N trades) = the base AT that age; the comparison is hit − b_fire, never the overall base.
 
-Recall ceiling: 4 of 42 stops preceded by the cluster as defined (one-sided 95 % upper bound 20 %); 4 of 42 with the print clause only (20 %).
+| definition | part | trades | N trades with a firing (firings) | K end in a stop | of 100 [95 % interval] | b_fire | hit − b_fire, pp | stops with a firing before the stop − 10 s (recall) |
+|---|---|---|---|---|---|---|---|---|
+| as defined (notional + print) | 2025 | 248 | 5 (11) | 1 | 20 [1–72] | 29.4 | -9.4 | 1 of 20 |
+| as defined (notional + print) | 2026<=13.04 | 113 | 1 (1) | 0 | 0 [0–98] | 10.4 | -10.4 | 0 of 8 |
+| as defined (notional + print) | 2026>=14.04 | 255 | 5 (6) | 3 | 60 [15–95] | 26.9 | +33.1 | 3 of 14 |
+| as defined (notional + print) | all | 616 | 11 (18) | 4 | 36 [11–69] | 26.5 | +9.8 | 4 of 42 |
+| print clause only | 2025 | 248 | 5 (11) | 1 | 20 [1–72] | 29.4 | -9.4 | 1 of 20 |
+| print clause only | 2026<=13.04 | 113 | 1 (1) | 0 | 0 [0–98] | 10.4 | -10.4 | 0 of 8 |
+| print clause only | 2026>=14.04 | 255 | 5 (5) | 3 | 60 [15–95] | 30.2 | +29.8 | 3 of 14 |
+| print clause only | all | 616 | 11 (17) | 4 | 36 [11–69] | 28.0 | +8.3 | 4 of 42 |
 
-### 4. Trade by trade — the stops with a cluster before them (print clause only is the wider net) and the matched trades with a cluster
+Recall ceiling: 4 of 42 stops preceded by a firing inside the trade, cluster as defined (one-sided 95 % upper bound 20 %); 4 of 42 with the print clause only (20 %).
 
-| part | stop | day | clause at detection | lead s (before the stop) | excursion at detection, bps | bps from detection to the stop | exit at detection saves ≈ bps of the entry price (before 1 bp slip + fee) |
-|---|---|---|---|---|---|---|---|
-| 2025 | MYXUSDT-1756086605312 | 2025-08-25 | print | 209 | 132 | 116 | 116 |
-| 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | print | 645 | 72 | 182 | 182 |
-| 2026>=14.04 | GWEIUSDT-1777363710555 | 2026-04-28 | print | 4327 | 170 | 78 | 78 |
-| 2026>=14.04 | UBUSDT-1783325882151 | 2026-07-06 | print + notional | 167 | 178 | 74 | 74 |
+Reading: 4 of 11 trades with a firing end in a stop = 36 of 100 (95 % interval 11–69) against b_fire 26.5 — inside the interval: **on these firings the cluster adds nothing to the age of the trade** (hit − b_fire +9.8 pp, n = 11, no power either way). The coordinator's yardstick 22–29 of 100 stands on the OVERALL base 5–8 and is not compared with this share: firings come late in a trade, where b_fire of the open trades end in a stop anyway.
 
-Matched trades with a cluster in the stop's 5-min window (set 1; how they ended):
+### 4. Exit at the first cluster — every trade with a firing, trade by trade (cluster as defined, first firing)
 
-| part | for stop | matched trade | its class | seconds from the matched moment to its end |
-|---|---|---|---|---|
-| 2025 | BBUSDT-1754642120068 | ZECUSDT-1765553775570 | win | 1102 |
-| 2025 | BLESSUSDT-1760630607105 | FARTCOINUSDT-1765287379861 | small | 10 |
-| 2025 | BLESSUSDT-1760630607105 | MMTUSDT-1762423548009 | win | 53 |
-| 2025 | EVAAUSDT-1762106948039 | ZECUSDT-1765553775570 | win | 474 |
-| 2025 | MYXUSDT-1756086605312 | ZECUSDT-1765553775570 | win | 1458 |
-| 2025 | PLAYUSDT-1754799786257 | ZECUSDT-1765553775570 | win | 487 |
-| 2025 | QUSDT-1757606469055 | MYXUSDT-1756086605312 | stop | 69 |
-| 2025 | QUSDT-1757606469055 | ZECUSDT-1765553775570 | win | 1527 |
-| 2025 | TURBOUSDT-1760315936046 | ENAUSDT-1754319312082 | win | 1654 |
-| 2025 | YBUSDT-1761634555308 | ZECUSDT-1765553775570 | win | 177 |
-| 2025 | ZECUSDT-1759457363984 | ZECUSDT-1765553775570 | win | 1391 |
-| 2026<=13.04 | CYSUSDT-1767322258376 | REDUSDT-1775635490569 | stop | 306 |
-| 2026<=13.04 | CYSUSDT-1767322258376 | RIVERUSDT-1767422045755 | win | 424 |
-| 2026<=13.04 | HUSDT-1768459209442 | RIVERUSDT-1767422045755 | win | 116 |
-| 2026<=13.04 | REDUSDT-1775635490569 | RIVERUSDT-1767422045755 | win | 119 |
-| 2026<=13.04 | SPACEUSDT-1772901039175 | BIOUSDT-1771639815618 | win | 23 |
-| 2026<=13.04 | SPACEUSDT-1772901039175 | REDUSDT-1775635490569 | stop | 352 |
-| 2026>=14.04 | AIOTUSDT-1777608716219 | AKEUSDT-1786977775738 | small | 2331 |
-| 2026>=14.04 | AIOTUSDT-1777608716219 | UBUSDT-1783325882151 | stop | 1375 |
-| 2026>=14.04 | AKEUSDT-1785493630973 | AKEUSDT-1786977775738 | small | 2127 |
-| 2026>=14.04 | AKEUSDT-1785493630973 | UBUSDT-1783325882151 | stop | 1170 |
-| 2026>=14.04 | ARXUSDT-1782606898142 | AKEUSDT-1785493630973 | stop | 238 |
-| 2026>=14.04 | ARXUSDT-1782606898142 | UBUSDT-1783325882151 | stop | 1407 |
-| 2026>=14.04 | BMTUSDT-1793233270138 | AKEUSDT-1785493630973 | stop | 498 |
-| 2026>=14.04 | BMTUSDT-1793233270138 | GWEIUSDT-1777363710555 | stop | 4141 |
-| 2026>=14.04 | BSBUSDT-1779276720663 | BATUSDT-1791944770670 | small | 192 |
-| 2026>=14.04 | GUAUSDT-1781981072462 | AKEUSDT-1786977775738 | small | 2121 |
-| 2026>=14.04 | GUAUSDT-1781981072462 | UBUSDT-1783325882151 | stop | 1165 |
-| 2026>=14.04 | MAGMAUSDT-1788685319431 | AKEUSDT-1785493630973 | stop | 344 |
-| 2026>=14.04 | MAGMAUSDT-1788685319431 | GWEIUSDT-1777363710555 | stop | 3987 |
-| 2026>=14.04 | TUTUSDT-1786900500470 | AKEUSDT-1785493630973 | stop | 289 |
-| 2026>=14.04 | TUTUSDT-1786900500470 | UBUSDT-1783325882151 | stop | 1459 |
+The counterfactual of the rule «exit the whole position at the first cluster». Short, position = deposit (L1), so bps of the entry price ÷ 100 = % of the deposit. Prices = last trade price of the second; one entry price, the final exit at the exit second (lots and partial exits are not separated). exc = adverse excursion at detection (+ = price above the short entry); final = the trade's own result in bps of the entry price; Δ = what an exit at detection gains over the final exit (+ = better); net = Δ − 1 bp (base exit a stop = taker too: the exit at detection adds the 1 bp slip) or − 4.15 bp (other classes: 1 bp slip + 3.15 bp taker, conservative for a maker take exit).
+
+| part | trade | day | class | detection, s after entry | clause | exc at detection, bps | final, bps | Δ gross, bps | Δ gross, % of deposit | Δ net, bps | Δ net, % of deposit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2025 | EIGENUSDT-1762281220700 | 2025-11-04 | win | 36 | print | -37 | +23 | +14 | +0.14 | +10 | +0.10 |
+| 2025 | ENAUSDT-1754319312082 | 2025-08-04 | win | 3386 | print | 55 | +25 | -80 | -0.80 | -84 | -0.84 |
+| 2025 | MYXUSDT-1756086605312 | 2025-08-25 | stop | 86 | print | 132 | -249 | +116 | +1.16 | +115 | +1.15 |
+| 2025 | PUMPUSDT-1754482632734 | 2025-08-06 | win | 6645 | print | 144 | +41 | -185 | -1.85 | -189 | -1.89 |
+| 2025 | ZECUSDT-1765553775570 | 2025-12-12 | win | 117 | print | 109 | +118 | -227 | -2.27 | -232 | -2.32 |
+| 2026<=13.04 | RIVERUSDT-1767422045755 | 2026-01-03 | win | 32 | print | 107 | +96 | -203 | -2.03 | -207 | -2.07 |
+| 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | stop | 194 | print | 72 | -254 | +182 | +1.82 | +181 | +1.81 |
+| 2026>=14.04 | AKEUSDT-1786977775738 | 2026-08-17 | small | 609 | print | 58 | +2 | -60 | -0.60 | -64 | -0.64 |
+| 2026>=14.04 | BATUSDT-1791944770670 | 2026-10-14 | small | 54 | print | 82 | +38 | -120 | -1.20 | -124 | -1.24 |
+| 2026>=14.04 | GWEIUSDT-1777363710555 | 2026-04-28 | stop | 154 | print | 170 | -248 | +78 | +0.78 | +77 | +0.77 |
+| 2026>=14.04 | UBUSDT-1783325882151 | 2026-07-06 | stop | 519 | notional | 128 | -252 | +124 | +1.24 | +123 | +1.23 |
+
+Net sum per part (the rule's counterfactual; stops and the other trades as separate lines, % of the deposit):
+
+| part | trades with a firing | ending in a stop: n · Σ net % | other trades (win / small): n · Σ net % | all: Σ gross % · Σ net % | trades without a price at detection / exit |
+|---|---|---|---|---|---|
+| 2025 | 5 | 1 · +1.15 | 4 · -4.95 | -3.62 · -3.80 | 0 |
+| 2026<=13.04 | 1 | 0 · +0.00 | 1 · -2.07 | -2.03 · -2.07 | 0 |
+| 2026>=14.04 | 5 | 3 · +3.82 | 2 · -1.88 | +2.05 · +1.94 | 0 |
+| all | 11 | 4 · +4.97 | 7 · -8.89 | -3.59 · -3.92 | 0 |
+
+### 4b. Cluster STATE in the 5-min window against DETECTION inside the open trade (why §1 and §3 differ)
+
+§1 / §2 read the cluster STATE: the 60-s condition holds on a second of the window, and for a fast stop the window [stop − 300 s, stop − 10 s) starts BEFORE the entry, so prints before the entry count. §3 counts a DETECTION second inside the open trade (entry ≤ s < exit). A stop with state but no detection is an entry-time fact (a cluster was running or had just run when the trade was entered) — a different lever from «a cluster appears during the trade».
+
+| part | stop | day | age at the stop, s | 5-min state | whole-life state | window seconds with the cluster: before the entry · inside the trade | on at the entry second | first detection inside the trade, s after entry | reading |
+|---|---|---|---|---|---|---|---|---|---|
+| 2025 | BLESSUSDT-1760630607105 | 2025-10-16 | 14 | 1 | 0 | 77 · 0 | False | — | state from before the entry only (entry-time fact) |
+| 2025 | MYXUSDT-1756086605312 | 2025-08-25 | 295 | 1 | 1 | 0 · 41 | False | 86 | detected inside the trade |
+| 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | 838 | 0 | 1 | 0 · 0 | False | 194 | detected inside the trade |
+| 2026>=14.04 | GWEIUSDT-1777363710555 | 2026-04-28 | 4481 | 0 | 1 | 0 · 0 | False | 154 | detected inside the trade |
+| 2026>=14.04 | UBUSDT-1783325882151 | 2026-07-06 | 2008 | 1 | 1 | 0 · 60 | False | 519 | detected inside the trade |
+
+2025: 2 stop(s) with the cluster STATE in the 5-min window — 1 with a detection inside the trade, 1 with state from before the entry only.
+
+2026>=14.04: 1 stop(s) with the cluster STATE in the 5-min window — 1 with a detection inside the trade, 0 with state from before the entry only.
 
 ### 5. B and S
 
-B (BTC minute ≥ 3 sd up in the 5-min window): 0 of 42 evaluable stops; whole-life window 4; one-sided 95 % upper bound of the recall 7 %. Closed as defined; untested variants (listed, not run): BTC short-liquidation burst, whole-life BTC move, BTC move in bps rather than sd. S (stop-hunt burst, 5-s taker buy ≥ 3 × median): **not an event as defined** — it holds on 21–24 % of seconds (`s1b-a-attack.md` §4), so 100 of 100 means nothing; the level-tied version (a burst THROUGH the stop level) is arm 3 E3 against its comparator, nothing more here.
+B (BTC minute ≥ 3 sd up): 5-min window 0 of 42 evaluable stops, 1.30 expected from the same-age matched trades (3.2 % mean matched); whole-life window 4 of 41 evaluable stops, 5.39 expected (13.5 %). One-sided 95 % upper bound of the 5-min recall 7 %. Closed as defined; untested variants (listed, not run): BTC short-liquidation burst, whole-life BTC move, BTC move in bps rather than sd. S (stop-hunt burst, 5-s taker buy ≥ 3 × median): **not an event as defined** — it holds on 21–24 % of seconds (`s1b-a-attack.md` §4), so 100 of 100 means nothing; the level-tied version (a burst THROUGH the stop level) is arm 3 E3 against its comparator, nothing more here.
 
 ### 6. Price-alone control — runs inside `s1b.py b` (same tape pass); result file `b-ctrl-0.json` not there yet.
 
