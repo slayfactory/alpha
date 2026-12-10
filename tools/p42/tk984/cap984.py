@@ -62,7 +62,7 @@ def main(src, bookdir, dst):
             continue
         seen[key] = t
     cols = ["sym", "sig", "day", "kind", "status", "size", "net", "gross", "fees", "funding", "ent_usd", "exh_ent", "exh_exit", "take_q", "take_fill",
-            "ent_slip_bps", "eng_net", "net_m", "net_e", "net_et", "mirror_dg", "mirror_df", "dep1_usd", "spread_bps"]
+            "ent_slip_bps", "eng_net", "net_m", "net_e", "net_et", "mirror_dg", "mirror_df", "dep1_usd", "spread_bps", "exit_slip_bps"]
     n_ok = 0
     with open(dst, "w", newline="") as f:
         w = csv.writer(f)
@@ -77,7 +77,7 @@ def main(src, bookdir, dst):
             st = "nodata" if t["day"] < "2025-06-28" else (m or {}).get("status", "missing")
             base = [t["sym"], t["sig"], t["day"], t["kind"], st]
             if st != "ok":
-                w.writerow(base + [0] + [""] * 17 + [f"{dg:.3e}", f"{df:.3e}", "", ""])
+                w.writerow(base + [0] + [""] * 14 + [f"{dg:.3e}", f"{df:.3e}", "", "", ""])
                 continue
             z = np.load(f"{bookdir}/b/{t['sym']}-{t['sig']}.npz")
             tape = list(zip(z["tt"].tolist(), z["tp"].tolist(), z["tq"].tolist(), z["tbm"].tolist())) if "tt" in z else []
@@ -96,7 +96,8 @@ def main(src, bookdir, dst):
                 slip = (e1.ent_px - vw0) / e1.ent_px * 1e4  # + = our sell is worse than the engine's
                 w.writerow(base + [size, f"{net:.6f}", f"{r['gross']:.6f}", f"{r['fees']:.6f}", f"{fund:.6f}", f"{r['ent_usd']:.2f}", int(r["exh_ent"]),
                                    int(r["exh_exit"]), f"{r['take_q']:.6g}", f"{r['take_fill']:.6g}", f"{slip:.3f}", f"{t['net'] * k:.6f}", f"{nm:.6f}", f"{ne:.6f}", f"{net_:.6f}",
-                                   f"{dg:.3e}", f"{df:.3e}", f"{dep:.0f}", f"{spr:.3f}"])
+                                   f"{dg:.3e}", f"{df:.3e}", f"{dep:.0f}", f"{spr:.3f}",
+                                   f"{r['xslip_w'] / r['xslip_q']:.3f}" if r["xslip_q"] > 0 else ""])
     print(f"{len(seen)} trades, {n_ok} replayed -> {dst}")
 
 

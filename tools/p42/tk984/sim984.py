@@ -164,7 +164,7 @@ def simulate(lots, book_at, tape, k, book_entry=True, book_takes=True, book_exit
     fills (all False = the engine mirror at k; used for the decomposition engine -> +entry -> +takes -> +exits).
     Takes the engine never filled are not placed: their quantity is already inside the engine's market exit of the lot.
     -> dict of $ and diagnostics."""
-    out = dict(gross=0.0, fees=0.0, ent_usd=0.0, exh_ent=False, exh_exit=False, take_q=0.0, take_fill=0.0, legs=[])
+    out = dict(gross=0.0, fees=0.0, ent_usd=0.0, exh_ent=False, exh_exit=False, take_q=0.0, take_fill=0.0, legs=[], xslip_w=0.0, xslip_q=0.0)
     # 1. entries (one walk per ms)
     by_ms = {}
     for L in lots.values():
@@ -253,6 +253,9 @@ def simulate(lots, book_at, tape, k, book_entry=True, book_takes=True, book_exit
             out["exh_exit"] |= ex
         for lot, q, px in parts:
             x = vw if use_book else px
+            if use_book and px is not None:
+                out["xslip_w"] += q * (vw - px) / px * 1e4
+                out["xslip_q"] += q
             out["gross"] += q * (PE[lot] - x) / PX
             out["fees"] += q * x / PX * TAKER_BPS / 1e4
         out["legs"].append(("buy", ms, qty, vw if use_book else None))
