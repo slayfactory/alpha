@@ -115,6 +115,58 @@ LEVEL = {("K0N + e", "Aug–Dec 2025"): {500: 3.26, 2500: 2.20, 5000: 1.18}, ("K
 RG = np.round(np.arange(0.01, 1.0001, 0.01), 2)
 
 
+SIZES = (500, 2500, 5000, 10000, 25000, 50000, 100000, 250000)       # order of the size blocks in TK-984 tables-b.txt
+
+
+def tk984(path):
+    """critic round 14 items 2 + 4, from TK-984 `kb/task/TK-984/data/tables-b.txt` (branch bb/tk-984-v1-thr_gqx2gg6x8x):
+    months[(line, per)][size] = PRIMARY month % list; exitc[(line, per)][size] = (n market exits rt + trail + stop, Σ size cost over the 500 $ replay in % of the deposit per exit)."""
+    import re
+    months, exitc = {}, {}
+    sec, i, kind = None, 0, None
+    for ln in open(path, encoding="utf-8"):
+        m = re.match(r"== (K[05]N)\+e (2025|2026) \(L1", ln)
+        if m:
+            sec, i, kind = (m.group(1) + " + e", "Aug–Dec 2025" if m.group(2) == "2025" else "2026"), 0, "m"
+            continue
+        m = re.match(r"== (K[05]N)\+e exit cost", ln)
+        if m:
+            sec, kind = m.group(1) + " + e", "x"
+            continue
+        if ln.startswith("=="):
+            kind = None
+            continue
+        if kind == "m" and "months (PRIMARY)" in ln:
+            vals = [float(v) for v in re.findall(r"20\d\d-\d\d ([+-]\d+\.\d+)", ln)]
+            months.setdefault(sec, {})[SIZES[i]] = vals
+            i += 1
+        elif kind == "x":
+            m = re.match(r"\s+(2025|2026)\s+([\d,]+) \$ \|(.*)", ln)
+            if m:
+                per = "Aug–Dec 2025" if m.group(1) == "2025" else "2026"
+                size = int(m.group(2).replace(",", ""))
+                cells = re.findall(r"(rt|stop|trail) [≤>]10: n (\d+) mkt ([+-][\d,]+\.\d)", m.group(3))
+                n = sum(int(c[1]) for c in cells)
+                s = sum(float(c[2].replace(",", "")) for c in cells)
+                exitc.setdefault((sec, per), {})[size] = (n, s)
+    out = {}
+    for k, d in exitc.items():
+        n500, s500 = d[500]
+        out[k] = {sz: (n, (s - s500) / n / sz * 100.0) for sz, (n, s) in d.items()}
+    return months, out
+
+
+def mde_target(o, r, p_req):
+    """critic round 14 item 3: the smallest p with p − 2 √(p (1 − p) / k) > p_req, k = r · n_st ÷ p (None = not provable on this sample)."""
+    if p_req is None:
+        return None
+    for p in PG:
+        k = r * o["n_st"] / p
+        if k >= 1 and p - 2 * math.sqrt(p * (1 - p) / k) > p_req:
+            return float(p)
+    return None
+
+
 def rung(level):
     """(rung reached, next rung target): below 2 → 2; 2 → 3; 3 → 4; ≥ 4 → 5; nothing above 5 (В-271)."""
     if level < 2.0:
@@ -188,13 +240,16 @@ def main():
                     o_(f"| {L.u(r, 2)} | {fp(t['m4'])} | {fp(t['m5'])} | {fp(t['rr2'])} | {fp(t['rr3'])} |")
                 o_(f"\nMDE (stops over the period n = {o['n_st']}; firings k = r · n ÷ p): smallest precision distinguishable from the base rate at 2 SE / shown to pay (lower bound: p* taken as exact; p − 2 SE > p* = "
                    f"{L.u(o['pstar'] * 100, 0)}): r 0,5 → {fp(o['mde']['0.5'][0])} / {fp(o['mde']['0.5'][1])}; r 1,0 → {fp(o['mde']['1.0'][0])} / {fp(o['mde']['1.0'][1])} (of 100).")
-    o_("\n## Ladder В-271 (amendment 12, PS-1352) — the next rung per line × deposit, x = 0,3 %\n")
-    o_("Level = TK-984 month % with the book depth cost at the deposit (position = deposit, L1; not recomputed). Target = the next rung (below 2 → 2, 2 → 3, 3 → 4, 4 → 5; nothing above 5). "
-       "The event-spec model runs on engine rows; the depth cost is a constant shift d = level − engine month (labelled approximation: a rule's market exits pay the book again and are not added). "
-       "Required p = of 100 firings N future stops at recall r; stops to remove = at p = 100 (no false alarm), the smallest share of stops caught → n a month; R:R at that point and at p(r 0,5). "
-       "Beside: break-even p* and the smallest p the sample can show to pay (MDE, r 0,5 / 1,0).\n")
-    o_("| line · period · pool | deposit | level → rung · target | d (depth) | engine month needed | p at r 0,25 / 0,5 / 0,75 / 1,0 | stops to remove (p 100): r · n a month (of) | R:R (p 100 · p at r 0,5) | p* · MDE pays r 0,5 / 1,0 |")
-    o_("|---|---|---|---|---|---|---|---|---|")
+    MO, XC = tk984(sys.argv[5]) if len(sys.argv) > 5 else ({}, {})
+    o_("\n## Ladder В-271 (amendment 12, PS-1352; critic round 14 items 1–4) — the next rung per line × deposit, x = 0,3 %\n")
+    o_("Level = TK-984 month % with the book depth cost at the deposit (position = deposit, L1, engine p 1 basis; not recomputed); level SE = sd of its months ÷ √months (TK-984 tables-b PRIMARY months). "
+       "Target = the next rung (below 2 → 2, 2 → 3, 3 → 4, 4 → 5; nothing above 5); a gap to the next rung < 1 SE = «at the rung within noise». "
+       "The event-spec model runs on the stored first-come engine rows; d = level − engine month = **the p 1 basis (replacement trades) + the depth cost** together (K0N + e Aug–Dec 2025 at 500 $: d +0,21 is the p 1 basis alone, 3,05 → 3,26), carried as a constant shift. "
+       "Approximation: a false alarm turns a (often take-exited) win or a small loss into a market exit that pays the book at D again — not added; its size per market exit (TK-984, Σ size cost over the 500 $ replay of the rt + trail + stop market exits ÷ their n, % of the deposit) is printed beside; so the required p is a lower bound. "
+       "Required p = of 100 firings N future stops at recall r; stops to remove = at p = 100 (no false alarm) the smallest share of stops caught → n a month; R:R at that point and at p(r 0,5). "
+       "Beside: break-even p*, MDE «pays» (p − 2 SE > p*) and MDE «reaches the target» (p − 2 SE > the required p), r 0,5 / 1,0.\n")
+    o_("| line · period · pool | deposit | level ± SE → rung · target | gap to target (SE) | d (p 1 basis + depth) | engine month needed | p at r 0,25 / 0,5 / 0,75 / 1,0 | stops to remove (p 100): r · n a month (of) | R:R (p 100 · p at r 0,5) | p* · MDE pays r 0,5 / 1,0 | MDE reaches target r 0,5 / 1,0 | depth per extra market exit % |")
+    o_("|---|---|---|---|---|---|---|---|---|---|---|---|")
     LJ = {}
     for ln in BASES:
         for per in PER:
@@ -205,8 +260,19 @@ def main():
                     LJ[f"{ln} · {per} · {state} · {dep}"] = q
                     rr = lambda v: "n/a" if v is None else ("∞" if math.isinf(v) else L.u(v, 2))  # noqa: E731
                     sr = f"{L.u(q['r_min'], 2)} · {L.u(q['st_mo'], 2)} ({L.u(o['n_st'] / o['nmo'], 2)})" if q["r_min"] is not None else "not reachable"
-                    o_(f"| {ln} · {per} · {state} | {dep} $ | {L.f(lev)} → {q['reached'] if q['reached'] else 'below 2'} · **{q['T']}** | {L.f(q['d'])} | {L.f(q['need'])} (now {L.f(o['month'])}) | "
-                       + " / ".join(fp(q["req"][str(r)]) for r in RS) + f" | {sr} | {rr(q['rr1'])} · {rr(q['rr5'])} | {L.u(o['pstar'] * 100, 0)} · {fp(o['mde']['0.5'][1])} / {fp(o['mde']['1.0'][1])} |")
+                    mv = MO.get((ln, per), {}).get(dep)
+                    se = float(np.std(mv, ddof=1) / math.sqrt(len(mv))) if mv and len(mv) > 1 else float("nan")
+                    q["se"] = se
+                    gap = q["T"] - lev
+                    q["gap_se"] = gap / se if se == se and se > 0 else float("nan")
+                    noise = " **at the rung within noise**" if q["gap_se"] < 1 else ""
+                    q["mde_t"] = {str(r): mde_target(o, r, q["req"][str(r)]) for r in (0.5, 1.0)}
+                    xc = XC.get((ln, per), {}).get(dep)
+                    xs = f"{L.u(xc[1], 3)} (n {xc[0]})" if xc else "n/a"
+                    o_(f"| {ln} · {per} · {state} | {dep} $ | {L.f(lev)} ± {L.u(se, 2)} → {q['reached'] if q['reached'] else 'below 2'} · **{q['T']}** | {L.u(gap, 2)} ({L.u(q['gap_se'], 1)} SE){noise} | "
+                       f"{L.f(q['d'])} | {L.f(q['need'])} (now {L.f(o['month'])}) | "
+                       + " / ".join(fp(q["req"][str(r)]) for r in RS) + f" | {sr} | {rr(q['rr1'])} · {rr(q['rr5'])} | {L.u(o['pstar'] * 100, 0)} · {fp(o['mde']['0.5'][1])} / {fp(o['mde']['1.0'][1])} | "
+                       f"{fp(q['mde_t']['0.5'])} / {fp(q['mde_t']['1.0'])} | {xs} |")
     J["ladder"] = LJ
     json.dump(J, open(out_js, "w", encoding="utf-8"), indent=1, default=float)
     open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
