@@ -154,6 +154,12 @@ def test_r4(rng):
 def main(outp=None):
     rng = np.random.default_rng(5)
     res = dict(R1=test_r1(rng), R3=test_r3(rng), R2=test_r2(rng), R4=test_r4(rng))
+    mk = lambda o, d25, d26: dict(outcome=o, years={"2025": dict(dN_mean=d25), "2026": dict(dN_mean=d26)})  # noqa: E731
+    mx = [R.r1_matrix(mk("pass", 6, 7), mk("pass", 6, 7)), R.r1_matrix(mk("pass", 6, 7), mk("fail", 1, -1)),
+          R.r1_matrix(mk("fail", 1, 1), mk("pass", 6, 7)), R.r1_matrix(mk("fail", 1, 1), mk("fail", 1, 1)),
+          R.r1_matrix(mk("fail", 1, 1), mk("проверка слепа (2025)", 1, 1))]
+    res["matrix"] = dict(out=mx, ok=bool(mx[0] == "pass" and mx[1].startswith("лид (operating point)") and mx[2].startswith("лид (prereg-as-written")
+                                         and mx[3] == "fail" and mx[4].startswith("не решено")))
     res["lines_agree"] = R.lines_agree("pass", "fail") .startswith("не решено") and R.lines_agree("fail", "fail") == "fail"
     res["pass"] = bool(all(v["ok"] for k, v in res.items() if isinstance(v, dict)) and res["lines_agree"])
     s = json.dumps(res, ensure_ascii=False, indent=1, default=str)

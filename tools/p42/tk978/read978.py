@@ -567,15 +567,17 @@ def _r3_state(yy, st):
 
 
 # ---------------------------------------------------------------- gate 3 (base reproduction) and gate 4 (chance line)
-def gate3(T, REC956, theta956, RECW, thW):
-    """(a) TK-977 E entries (not dirty, covered, ZL ≥ 12 500 $, valid 4-ms entry) hit share (cell eaten ≤ 2 s) per year from the f files
-    = 13 / 38 ± 1; (b) the same entries found among this pipeline's W956 first signals at θ_956: the pipeline's w2 label share ± 1 of (a)
-    on the matched set; (c) W refit (seed 1, own θ) N within ± 5 of W956 at θ_956 on the restricted first signals."""
+def gate3(T, REC956, theta956, SIGm, SIGt, FL, line):
+    """(a) TK-977 E entries (not dirty, valid 4-ms entry, ZL ≥ 12 500 $) hit share (cell eaten ≤ 2 s) per year from the f files = 13 / 38 ± 1;
+    (b) the same entries found among this pipeline's W956 first signals at θ_956: the pipeline's w2 label share ± 1 of (a) on the matched set;
+    (c) (critic review 7, matched-count reading, tolerance 5): W refit at W956's k_m (SIGm, every seed) vs W956 at θ_956 on the same months
+    within ± 5 of 100; beside, W refit at its own θ_W (SIGt) — a different operating point, not a test."""
     res = {}
     E = (T["row"] == 0) & ~T["dirty"] & np.isfinite(T["net4"][:, 0])
     S9, _ = signals(REC956, theta956)
     sk = S9["key"]  # coin codes are the pool's; T["coin_pool"] maps the TK-977 codes to them
     tk = key_of(T["day"], T["coin_pool"], T["ep"])
+    S9m = SIGm[("W956", 0)]
     for y in YEARS:
         m = E & (T["yr"] == y)
         a = float(100 * (T["cell"][m] == 0).mean()) if m.any() else np.nan
@@ -585,14 +587,15 @@ def gate3(T, REC956, theta956, RECW, thW):
         mi = np.flatnonzero(m)[hit]
         b_f = float(100 * (T["cell"][mi] == 0).mean()) if len(mi) else np.nan
         b_p = float(100 * S9["y"][o][j[hit]].mean()) if len(mi) else np.nan
-        sy = S9["yr"] == y
-        W9 = N_of(S9, sy)
-        SW, _ = signals(RECW, thW)
-        Wr = N_of(SW, SW["yr"] == y)
+        W9 = N_of(S9m, S9m["yr"] == y)
+        Wr = {sd: N_of(SIGm[("W", sd)], SIGm[("W", sd)]["yr"] == y) for sd in SEEDS}
+        Wt = {sd: N_of(SIGt[("W", sd)], SIGt[("W", sd)]["yr"] == y) for sd in SEEDS}
         res[y] = dict(f_entries=int(m.sum()), f_N=a, matched=int(len(mi)), matched_f_N=b_f, matched_pipeline_N=b_p,
-                      W956_first_N=W9[0], W956_first_n=W9[1], Wrefit_N=Wr[0], Wrefit_n=Wr[1],
+                      W956_same_months_N=W9[0], W956_same_months_n=W9[1], Wrefit_at_k956_N={str(sd): v[0] for sd, v in Wr.items()},
+                      Wrefit_at_k956_n={str(sd): v[1] for sd, v in Wr.items()}, Wrefit_at_thW_N={str(sd): v[0] for sd, v in Wt.items()},
+                      Wrefit_at_thW_n={str(sd): v[1] for sd, v in Wt.items()},
                       ok_a=bool(abs(a - {"2025": 13, "2026": 38}[y]) <= 1), ok_b=bool(abs(b_p - b_f) <= 1),
-                      ok_c=bool(abs(Wr[0] - W9[0]) <= 5))
+                      ok_c=bool(all(abs(v[0] - W9[0]) <= 5 for v in Wr.values())))
     res["pass"] = all(res[y][k] for y in YEARS for k in ("ok_a", "ok_b", "ok_c"))
     return res
 
@@ -624,15 +627,33 @@ def load_all(out, tk977, need_T=True):
     return P, coins, REC, FL, T, th956
 
 
-def r1_signals(REC, FL, line, sets):
-    """rank-matched (θ_set = k_m of W seed i) and train-only (own θ) signals per (set, seed)."""
+def months_of_fit(FL, line, sd):
+    return {mo for (l_, st, s_, mo) in FL if l_ == line and st == "W" and s_ == sd}
+
+
+def k956_of(REC, FL, th956, line, sd):
+    """amendment 2: k_m = the episodes W as fitted in TK-956 fires at θ_956 in month m (θ_956 and the W956 model of month m come from days
+    before month m: `tools/p42/tk956/model.py`, th = the weighted 98 % quantile on the last train month), months where W refit has a fit."""
+    k = fired(REC[f"{line}|W956|0"], th956)
+    ms = months_of_fit(FL, line, sd)
+    return {mo: v for mo, v in k.items() if mo in ms}
+
+
+def r1_signals(REC, FL, line, sets, th956=None, point="k956"):
+    """rank-matched signals per (set, seed) + train-only (each set at its own θ) signals.
+    point 'k956' (amendment 2, main): every set incl. W refit fires k_m = W956's episodes at θ_956 per month;
+    point 'thW' (prereg as written, beside): the other sets fire k_m = the episodes W refit (seed i) fires at its own θ_W."""
     SIG, OWN, K = {}, {}, {}
     for sd in SEEDS:
         thW = {mo: r["th"] for (l_, st, s_, mo), r in FL.items() if l_ == line and st == "W" and s_ == sd}
         M = REC[f"{line}|W|{sd}"]
-        SIG[("W", sd)], _ = signals(M, thW)
-        OWN[("W", sd)] = SIG[("W", sd)]
-        k = fired(M, thW)
+        OWN[("W", sd)], _ = signals(M, thW)
+        if point == "k956":
+            k = k956_of(REC, FL, th956, line, sd)
+            SIG[("W", sd)], _ = signals(M, {mo: ("k", kk) for mo, kk in k.items()})
+        else:
+            SIG[("W", sd)] = OWN[("W", sd)]
+            k = fired(M, thW)
         K[sd] = k
         for st in sets:
             if st == "W":
@@ -641,6 +662,9 @@ def r1_signals(REC, FL, line, sets):
             SIG[(st, sd)], _ = signals(Ms, {mo: ("k", kk) for mo, kk in k.items()})
             th = {mo: r["th"] for (l_, s2, s_, mo), r in FL.items() if l_ == line and s2 == st and s_ == sd}
             OWN[(st, sd)], _ = signals(Ms, th)
+    if point == "k956":
+        S9, _ = signals(REC[f"{line}|W956|0"], {mo: ("k", kk) for mo, kk in K[1].items()})
+        SIG[("W956", 0)] = S9
     return SIG, OWN, K
 
 
@@ -654,29 +678,89 @@ def r3_inputs(REC, P, out, line):
     return R, TH
 
 
+def top3_2025(P, coins, pm):
+    """the 3 coins with the most 2025 restricted pool weight (label-free, the same for every set)."""
+    y25 = year_of(P["day"]) == "2025"
+    cw = np.bincount(P["coin"][y25 & pm], P["wt"][y25 & pm].astype(np.float64), len(coins))
+    return np.argsort(-cw)[:3]
+
+
+def counts_point(SIG, top25, coins):
+    """label-free counts of the signals at the operating point (amendment 2 item 5): per year and month, 2025 without the top 3 coins;
+    months under 10 signals. Uses only the signal keys / years / months / coins — never the label."""
+    out = {}
+    for name, S in (("W956", SIG[("W956", 0)]), ("W refit s1", SIG[("W", 1)]), ("W refit s2", SIG[("W", 2)]), ("W refit s3", SIG[("W", 3)]),
+                    ("permM s1", SIG[("permM", 1)])):
+        d = dict(year={y: int((S["yr"] == y).sum()) for y in YEARS}, month={str(m): int((S["mo"] == m).sum()) for m in np.unique(S["mo"])})
+        keep = ~((S["yr"] == "2025") & np.isin(S["coin"], top25))
+        d["year_no_top3_2025"] = {y: int((keep & (S["yr"] == y)).sum()) for y in YEARS}
+        d["month_no_top3_2025"] = {str(m): int((keep & (S["mo"] == m)).sum()) for m in np.unique(S["mo"])}
+        d["months_under_10"] = [m for m, v in d["month"].items() if v < 10]
+        d["months_per_year"] = {y: int(len({m for m in d["month"] if m[:4] == y})) for y in YEARS}
+        out[name] = d
+    out["top3_2025"] = [coins[int(c)] for c in top25]
+    return out
+
+
 def cmd_gates(out, tk977):
     P, coins, REC, FL, T, th956 = load_all(out, tk977)
     res = dict(ent_unmatched=int(T["ent_unmatched"]))
     for line in LINES:
-        SIG, _, K = r1_signals(REC, FL, line, ("W", "permM"))
-        thW1 = {mo: r["th"] for (l_, st, s_, mo), r in FL.items() if l_ == line and st == "W" and s_ == 1}
-        res[line] = dict(gate3=gate3(T, REC[f"{line}|W956|0"], th956, REC[f"{line}|W|1"], thW1), gate4=gate4(SIG),
-                         k_per_month={str(sd): K[sd] for sd in SEEDS})
+        pm = P["clean"].astype(bool) if line == "clean" else np.ones(len(P["y"]), bool)
+        SIG, _, K = r1_signals(REC, FL, line, ("W", "permM"), th956, "k956")
+        SIGt, _, Kt = r1_signals(REC, FL, line, ("W", "permM"), th956, "thW")
+        top25 = top3_2025(P, coins, pm)
+        res[line] = dict(gate3=gate3(T, REC[f"{line}|W956|0"], th956, SIG, SIGt, FL, line), gate4=gate4(SIG), gate4_thW_line=gate4(SIGt),
+                         counts_k956=counts_point(SIG, top25, coins), k956_per_month={str(sd): K[sd] for sd in SEEDS},
+                         k_thW_per_month={str(sd): Kt[sd] for sd in SEEDS})
     # counts before any read (A3 / F5): restricted pool rows, stratum, expected n per year
     yr = year_of(P["day"])
     st_ = (P["zl"] >= 28_000) & (P["age"] >= 84)
     res["counts"] = {y: dict(pool_rows=int((yr == y).sum()), pool_rows_clean=int(((yr == y) & P["clean"]).sum()),
                              stratum_rows=int(((yr == y) & st_).sum()), stratum_rows_clean=int(((yr == y) & st_ & P["clean"]).sum()))
                      for y in YEARS}
-    E = (T["row"] == 0) & ~T["dirty"] & T["hit"]
     res["entries"] = {y: {ln: dict(full=int((~T["dirty"] & T["hit"] & (T["row"] == row) & (T["yr"] == y)).sum()),
                                    clean=int((~T["dirty"] & T["hit"] & T["clean"] & (T["row"] == row) & (T["yr"] == y)).sum()))
                           for ln, row, _ in R2_LINES} for y in YEARS}
-    del E
     json.dump(res, open(f"{out}/gates.json", "w"), indent=1, default=float)
-    print(json.dumps(res, default=float)[:4000])
+    print(json.dumps(res, default=float)[:3000])
     for line in LINES:
-        print(line, "GATE3", "PASS" if res[line]["gate3"]["pass"] else "FAIL", "GATE4", "PASS" if res[line]["gate4"]["pass"] else "FAIL")
+        print(line, "GATE3", "PASS" if res[line]["gate3"]["pass"] else "FAIL", "GATE4(k956)", "PASS" if res[line]["gate4"]["pass"] else "FAIL",
+              "GATE4(thW)", "PASS" if res[line]["gate4_thW_line"]["pass"] else "FAIL")
+
+
+def r1_matrix(main, beside):
+    """amendment 2 outcome matrix: main (k956) × θ_W line. main pass and dN > 0 in both years on the θ_W line → pass; main pass and dN ≤ 0
+    there → «лид (operating point)»; main not pass and the θ_W line passes → «лид (prereg-as-written line)»; fail only when both fail."""
+    m, t = main["outcome"], beside["outcome"]
+    if m == "pass":
+        if all(beside["years"][y]["dN_mean"] > 0 for y in YEARS):
+            return "pass"
+        return "лид (operating point): main pass, θ_W line dN ≤ 0 in a year (" + t + ")"
+    if t == "pass":
+        return "лид (prereg-as-written line): main " + m + ", θ_W line pass"
+    if m == "fail" and t == "fail":
+        return "fail"
+    if m == t:
+        return m
+    return f"не решено (main k956: {m}; θ_W line: {t})"
+
+
+def r1_read(SIG, OWN, top25, coins, rng):
+    """one operating point: 2025 without the top 3 coins first, 2026 as is; context = 2025 with them."""
+    drop = lambda S_: {k: v[~((S_["yr"] == "2025") & np.isin(S_["coin"], top25))] for k, v in S_.items()}  # noqa: E731
+    r1x = r1_eval({k: drop(v) for k, v in SIG.items() if k[0] != "W956"}, {k: drop(v) for k, v in OWN.items()}, rng)
+    r1c = r1_eval({k: v for k, v in SIG.items() if k[0] != "W956"}, OWN, rng)
+    r1 = {}
+    for st in SETS_R1:
+        yrs = {"2025": r1x[st]["years"]["2025"], "2026": r1c[st]["years"]["2026"]}
+        r1[st] = dict(years=yrs, outcome=combine([yrs[y]["state"] for y in YEARS]), context_2025_with_top3=r1c[st]["years"]["2025"],
+                      top3_2025=[coins[int(c)] for c in top25])
+    r1["W"] = {y: {str(sd): N_of(SIG[("W", sd)], SIG[("W", sd)]["yr"] == y) for sd in SEEDS} for y in YEARS}
+    if ("W956", 0) in SIG:
+        r1["W956"] = {y: N_of(SIG[("W956", 0)], SIG[("W956", 0)]["yr"] == y) for y in YEARS}
+    r1["per_coin"] = per_coin(SIG, coins)
+    return r1
 
 
 def cmd_read(out, tk977):
@@ -686,23 +770,19 @@ def cmd_read(out, tk977):
     for line in LINES:
         pm = P["clean"].astype(bool) if line == "clean" else np.ones(len(P["y"]), bool)
         st_ = (P["zl"] >= 28_000) & (P["age"] >= 84)
-        SIG, OWN, K = r1_signals(REC, FL, line, ("W",) + SETS_R1 + ("shufC",))
+        sets = ("W",) + SETS_R1 + ("shufC",)
+        SIG, OWN, K = r1_signals(REC, FL, line, sets, th956, "k956")
+        SIGt, OWNt, Kt = r1_signals(REC, FL, line, sets, th956, "thW")
         # critic review 5 / amendment 1: 2025 is read first without the 3 coins with the most 2025 restricted pool frames (weighted,
-        # label-free, the same coins for every set); the with-top-3 2025 line is context
-        y25 = year_of(P["day"]) == "2025"
-        cw = np.bincount(P["coin"][y25 & pm], P["wt"][y25 & pm].astype(np.float64), len(coins))
-        top25 = np.argsort(-cw)[:3]
-        drop = lambda S_: {k: v[~((S_["yr"] == "2025") & np.isin(S_["coin"], top25))] for k, v in S_.items()}  # noqa: E731
-        r1x = r1_eval({k: drop(v) for k, v in SIG.items()}, {k: drop(v) for k, v in OWN.items()}, rng)
-        r1c = r1_eval(SIG, OWN, rng)
-        r1 = {}
+        # label-free, the same coins for every set); the with-top-3 2025 line is context. Amendment 2: main = k956, θ_W line beside.
+        top25 = top3_2025(P, coins, pm)
+        r1m = r1_read(SIG, OWN, top25, coins, rng)
+        r1t = r1_read(SIGt, OWNt, top25, coins, rng)
+        r1 = dict(main=r1m, thW=r1t)
         for st in SETS_R1:
-            yrs = {"2025": r1x[st]["years"]["2025"], "2026": r1c[st]["years"]["2026"]}
-            r1[st] = dict(years=yrs, outcome=combine([yrs[y]["state"] for y in YEARS]), context_2025_with_top3=r1c[st]["years"]["2025"],
-                          top3_2025=[coins[int(c)] for c in top25])
-        r1["W"] = {y: {str(sd): N_of(SIG[("W", sd)], SIG[("W", sd)]["yr"] == y) for sd in SEEDS} for y in YEARS}
+            r1[st] = dict(years=r1m[st]["years"], outcome_main=r1m[st]["outcome"], outcome_thW=r1t[st]["outcome"],
+                          outcome=r1_matrix(r1m[st], r1t[st]))
         r1["base"] = base_rates(P, pm)
-        r1["per_coin"] = per_coin(SIG, coins)
         RR, TH = r3_inputs(REC, P, out, line)
         dropR = lambda M: dict(E=M["E"], R=tuple(v[~((year_of(M["R"][5]) == "2025") & np.isin(M["R"][6], top25))] for v in M["R"]))  # noqa: E731
         r3x = r3_eval({k: dropR(v) for k, v in RR.items()}, TH, line, rng)
@@ -805,18 +885,24 @@ def write_md(R):
     for line in LINES:
         X = R["lines"][line]
         r1 = X["R1"]
-        L += ["", f"## R1 hit share — {line} (rank-matched: every set fires W's k_m episodes a month)", "",
-              "| set | year | из 100 сигналов верны N (seeds 1 / 2 / 3) | W refit N | ΔN mean | W seed spread | ΔN shuffled | interval ΔN (per seed) | "
-              "months ΔN > 0 | no top-3 coins / days | ΔN late | train-only ΔN | n | из 100 случайных кадров M | state |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        L += ["", f"## R1 outcome matrix — {line}", "", "| set | main (k_m = W956 at θ_956) | θ_W line (prereg as written, beside) | R1 outcome |", "|---|---|---|---|"]
         for st in SETS_R1:
-            for y in YEARS:
-                d = r1[st]["years"][y]
-                L.append(f"| {st} | {y}{' (no top-3 coins)' if y == '2025' else ''} | {' / '.join(_f(d['N'][sd][0]) for sd in SEEDS)} | {' / '.join(_f(d['N_W'][sd][0]) for sd in SEEDS)} | "
-                         f"{_f(d['dN_mean'])} | {_f(d['seed_spread_W'])} | {_f(d['dN_shufC'])} | "
-                         f"{'; '.join(_f(a) + '…' + _f(b) for a, b in d['ci'])} | {d['months_pos'][0]} / {d['months_pos'][1]} | "
-                         f"{_f(d['dN_no_top3_coins'])} / {_f(d['dN_no_top3_days'])} | {_f(float(np.mean(d['dN_late'])))} | {_f(d['dN_train_only'])} | "
-                         f"{min(v[1] for v in d['N'].values())} | {_f(r1['base']['year'].get(y))} | {d['state']} |")
+            L.append(f"| {st} | {r1[st]['outcome_main']} | {r1[st]['outcome_thW']} | {r1[st]['outcome']} |")
+        for pname, blk in (("MAIN: every set fires W956's k_m (episodes at θ_956)", r1["main"]), ("BESIDE: θ_W line, the other sets fire W refit's k_m", r1["thW"])):
+            L += ["", f"## R1 hit share — {line} — {pname}", "",
+                  "| set | year | из 100 сигналов верны N (seeds 1 / 2 / 3) | W refit N | ΔN mean | W seed spread | ΔN shuffled | interval ΔN (per seed) | "
+                  "months ΔN > 0 | no top-3 coins / days | ΔN late | train-only ΔN | n | из 100 случайных кадров M | state |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+            for st in SETS_R1:
+                for y in YEARS:
+                    d = blk[st]["years"][y]
+                    L.append(f"| {st} | {y}{' (no top-3 coins)' if y == '2025' else ''} | {' / '.join(_f(d['N'][sd][0]) for sd in SEEDS)} | {' / '.join(_f(d['N_W'][sd][0]) for sd in SEEDS)} | "
+                             f"{_f(d['dN_mean'])} | {_f(d['seed_spread_W'])} | {_f(d['dN_shufC'])} | "
+                             f"{'; '.join(_f(a) + '…' + _f(b) for a, b in d['ci'])} | {d['months_pos'][0]} / {d['months_pos'][1]} | "
+                             f"{_f(d['dN_no_top3_coins'])} / {_f(d['dN_no_top3_days'])} | {_f(float(np.mean(d['dN_late'])))} | {_f(d['dN_train_only'])} | "
+                             f"{min(v[1] for v in d['N'].values())} | {_f(r1['base']['year'].get(y))} | {d['state']} |")
+            if "W956" in blk:
+                L.append(f"\nW as fitted in TK-956 at θ_956 (beside): " + "; ".join(f"{y}: N {_f(v[0])}, n {v[1]}" for y, v in blk["W956"].items()))
         L += ["", f"## R3 old big walls (ZL ≥ 28 000 $, age ≥ 84 s) — {line}", "",
               "| rate | year | G123 N (seeds) | G123 n | W refit N (seeds) | W seed spread | boot lo G123 | no top-3 coins / days (s1) | из 100 случайных кадров страты |",
               "|---|---|---|---|---|---|---|---|---|"]
