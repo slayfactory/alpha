@@ -1011,3 +1011,20 @@ PENDING ADMIN: В-cards for the owner goal and default fee (VIP3); 50 broken chr
 10.12 01:40 — owner «у нас все задержки 4 мс» (В-162) → TK-976 headline fill = 4 ms + book walk; told exec + Fable.
 
 10.12 01:50 — TK-976 exec cleared + resumed (4-ms fill per Handoff 10.12); Fable thr_rswyfi96xx waits for those numbers.
+
+## 10.12 ~04:40 GMT+4 — CLEAN HANDOFF (coordinator /clear) — READ THIS BLOCK FIRST (supersedes all above)
+
+OWNER RULES TODAY (memory): **thesis-before-run** («ну и нахуй ты это делаешь если идеи нет чтобы что???», «не надо ниче прогонять в тупую») — no run / recut / grid without a one-line thesis (who pays us and why); a grid winner is not a setup. **auc-not-hit-rate** («ты мне все это время заливал про то что модель угадывает с 90%») — model = «из 100 сигналов верны N» + base rate, never AUC as %. Shortlists: owner wants «шортлист задач с временем реализации коротким» (table: task · what is left · ETA · where). Steam Deck (Jasuraoka) = 6 cores, may pull ≤ 18 GB («18 гб … не проблема. 100 - уже проблема»).
+
+LIVE (PC host, srv compute):
+| thread | task | state / next |
+|---|---|---|
+| thr_haccaezdkq | TK-977 walls money labels (H-367), exec | batch `tk977-run` on srv since 00:13 UTC (gate PASS, score → fills ≈ 1 h → one read ≈ 22 min) → ETA ≈ 05:50 GMT+4. Prereg PS-1325. Position 2 500 $ headline, 500 $ row. Branch bb/tk-977-v1-thr_haccaezdkq (contains TK-956 @ 5789c867b). |
+| thr_tt22sapqgs | TK-977 live Fable critic | waits for the read; reviews by 4 cells; also: precision 17 % (2025) vs 43 % (2026) = same ≈ 16× lift, base rate 1,1 vs 2,6 % + θ drift (owner «пусть в этом разберется» — money by year). Branch bb/tk-977-fable-v1-thr_tt22sapqgs @ 9a9f64869. |
+NEXT: relay result to owner as «из 100 сигналов верны N», R:R vs break-even 1,33 + fees, stops / small losses separate; then merge TK-977 (+ TK-956) + critic branch, tags, stop both threads.
+
+DEFERRED (owner order): **H-368** level + wall + eat forecast → new high with leverage on a volatile coin — start only AFTER TK-977 («сначала мы получаем статистику по стенам и меткам стен. Потом делаем эту гипотезу с перезаями»); open owner questions in the hyp row (NATR threshold, levels = pivots on 5/15/30-m incl. smaller TFs — «30м» = 30-MINUTE levels, not 30-day; wall size; entry before/after the eat; new high of what; stop; leverage). Then Fable attack. **H-365** liquidation snap-back — needs a thesis first.
+
+CLOSED TODAY: TK-976 funding stamp MERGED 45499cd4d (profit only if exits < 15 s after the stamp are paid; exit ≥ T+16 s ≈ 0; H-364 «не ясно», parked; no live probe offers). TK-973 big breaks MERGED 964b89c66 (SOL shorts PASS +10,8 / +13,2 bps, ≤ 0,1 M$; 8 majors no; ETH no). TK-975 30-day extreme PARKED as «statistic without a thesis» (branch bb/tk-975-v1-thr_24wi47jf63 @ b424c0010, NOT merged; Fable v2 REAL but drift from a failed idea; NATR bucket tables in its card); H-368 postponed. TK-956 step 2 «не работает» (L-878) — lands with TK-977.
+srv: only tk977-run. Stopped threads: all others (watchdog may revive finished ones → stop again).
+PENDING ADMIN: В-cards for owner goal + default fee VIP3; chron check ≈ 50 broken links from unmerged branches (TK-956 / TK-975 refs) — pre-existing.
