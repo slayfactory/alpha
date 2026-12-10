@@ -18,7 +18,7 @@ import sys
 import zlib
 
 import numpy as np
-from numba import njit
+from numba import njit, prange
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -70,7 +70,7 @@ def load(out):
     T, C = [], []
     drops = {}
     nidx = 0
-    for p in files:
+    for nfile, p in enumerate(files):
         sym, day = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]
         z = np.load(p)
         row, dk, dirty = z["row"].astype(np.int8), z["dk"], z["dirty"].astype(bool)
@@ -147,11 +147,11 @@ def load(out):
             cnt = np.diff(np.r_[st, len(cs)])
             rank = np.arange(len(cs)) - np.repeat(st, cnt)
             sel = rank < CAP
-            w = (np.repeat(cnt, cnt) / np.minimum(np.repeat(cnt, cnt), CAP))[sel]
             j = idx[o[sel]]
             m = len(j)
             C.append(dict(coin=np.full(m, cix[sym], np.int32), mo=np.full(m, moc, np.int32), side=np.full(m, sd, np.int8),
-                          b10=b10[o[sel]].astype(np.int8), b1=b1[o[sel]].astype(np.int8), w=w, a10=np.abs(s10[j]).astype(np.float32),
+                          b10=b10[o[sel]].astype(np.int8), b1=b1[o[sel]].astype(np.int8), cd=np.full(m, nfile, np.int32),
+                          cnt=np.repeat(cnt, cnt)[sel].astype(np.int64), a10=np.abs(s10[j]).astype(np.float32),
                           a1=np.abs(s1[j]).astype(np.float32), val=np.stack([nw[j], nbn[j]], 1).astype(np.float32)))
     cat = lambda L: {k: np.concatenate([x[k] for x in L]) for k in L[0]}  # noqa: E731
     T = cat(T)
@@ -359,7 +359,8 @@ def table(X, rng):
                 ws = T["wsize"][k]
                 s["wsize"] = {nm: stats(v[(ws >= a) & (ws < b)]) for nm, a, b in (("3-5", 0, 5), ("5-10", 5, 10), (">10", 10, np.inf))}
                 o = np.argsort(us)
-                lst = lambda ii: [(coins[T["coin"][k][i]], day_name(cd[i]), int(T["tau"][k][i]), float(v[i])) for i in ii]  # noqa: E731
+                kc, kt = T["coin"][k], T["tau"][k]
+                lst = lambda ii: [(coins[kc[i]], day_name(cd[i]), int(kt[i]), float(v[i])) for i in ii]  # noqa: E731
                 s["top_stops"] = lst(o[:10])
                 s["top_wins"] = lst(o[::-1][:10])
                 h[y] = s
@@ -394,103 +395,145 @@ def diffs(X, rng):
 
 # ---------------------------------------------------------------- null b (grouped once, reused across rows / holds / years)
 class Pools:
+    """no-wall candidates as segments (one coin-day × side × (10-s, 1-s) cell = a contiguous block of ≤ CAP rows of C, weight = its
+    true count); a pool = the segments of one (coin, month, side, cell) — level 0 — or (coin, side, cell) over all months — level 1
+    (fallback). A draw: a segment ∝ its count, then a row uniform inside = uniform over all candidates of the pool."""
+
     def __init__(self, C):
         self.C = C
-        k1 = self.key(C["coin"], C["mo"], C["side"], C["b10"], C["b1"])
-        k2 = self.key(C["coin"], np.full(len(k1), -1), C["side"], C["b10"], C["b1"])
-        self.lv = []
-        for k in (k1, k2):
+        n = len(C["cd"])
+        brk = np.r_[True, (C["cd"][1:] != C["cd"][:-1]) | (C["side"][1:] != C["side"][:-1]) | (C["b10"][1:] != C["b10"][:-1]) |
+                    (C["b1"][1:] != C["b1"][:-1])] if n else np.zeros(0, bool)
+        sst = np.flatnonzero(brk)
+        self.sst = sst.astype(np.int64)
+        self.sln = np.diff(np.r_[sst, n]).astype(np.int64)
+        sw = C["cnt"][sst].astype(np.float64)
+        g = {k: C[k][sst] for k in ("coin", "mo", "side", "b10", "b1")}
+        self.keys, segs, pst, pen, cw = [], [], [], [], []
+        off = 0
+        for L in (0, 1):
+            k = self.key(g["coin"], g["mo"] if L == 0 else np.full(len(sst), -1), g["side"], g["b10"], g["b1"])
             o = np.argsort(k, kind="stable")
             ks = k[o]
             u, st = np.unique(ks, return_index=True)
             en = np.r_[st[1:], len(ks)]
-            cw = np.cumsum(C["w"][o])
-            base = np.where(st > 0, cw[np.maximum(st - 1, 0)], 0.0)
-            self.lv.append(dict(o=o, u=u, st=st, en=en, cw=cw, base=base, W=cw[en - 1] - base))
+            c = np.cumsum(sw[o])
+            base = np.repeat(np.r_[0.0, c[en[:-1] - 1]] if len(en) else np.zeros(0), en - st)
+            self.keys.append(u)
+            segs.append(o)
+            cw.append(c - base)  # cumulative weight inside the pool (inclusive)
+            pst.append(st + off)
+            pen.append(en + off)
+            off += len(o)
+        self.seg = np.concatenate(segs).astype(np.int64)
+        self.cw = np.concatenate(cw)
+        self.pst = np.concatenate(pst).astype(np.int64)
+        self.pen = np.concatenate(pen).astype(np.int64)
+        self.n0 = len(self.keys[0])
 
     @staticmethod
     def key(coin, mo, side, b10, b1):
         return ((((coin.astype(np.int64) * 100_000 + (mo.astype(np.int64) + 1)) * 2 + side) * 8 + b10) * 3 + b1)
 
     def lookup(self, T, idx):
-        """per entry → (level, pool) or −1; level 0 = same month, 1 = all months (fallback)."""
+        """per entry → (level, global pool id) or (−1, −1); level 0 = same month, 1 = all months (fallback)."""
         b10, b1 = bins(T["spd10"][idx].astype(np.float64), T["spd1"][idx].astype(np.float64))
         fin = np.isfinite(T["spd10"][idx]) & np.isfinite(T["spd1"][idx])
         lvl = np.full(len(idx), -1, np.int8)
         pool = np.full(len(idx), -1, np.int64)
         for L, mo in ((0, T["mo"][idx]), (1, np.full(len(idx), -1))):
+            u = self.keys[L]
+            if not len(u):
+                continue
             k = self.key(T["coin"][idx], mo, T["side"][idx], b10, b1)
-            P = self.lv[L]
-            p = np.minimum(np.searchsorted(P["u"], k), len(P["u"]) - 1)
-            hit = fin & (lvl < 0) & (P["u"][p] == k)
+            p = np.minimum(np.searchsorted(u, k), len(u) - 1)
+            hit = fin & (lvl < 0) & (u[p] == k)
             lvl[hit] = L
-            pool[hit] = p[hit]
+            pool[hit] = p[hit] + (0 if L == 0 else self.n0)
         return lvl, pool
 
-    def draw(self, lvl, pool, rng):
-        """one candidate (index into C) per entry; −1 where no pool."""
-        j = np.full(len(lvl), -1, np.int64)
-        for L in (0, 1):
-            m = lvl == L
-            if not m.any():
-                continue
-            P = self.lv[L]
-            p = pool[m]
-            x = P["base"][p] + rng.random(m.sum()) * P["W"][p]
-            q = np.clip(np.searchsorted(P["cw"], x, "right"), P["st"][p], P["en"][p] - 1)
-            j[m] = P["o"][q]
-        return j
+
+@njit(parallel=True, cache=True)
+def _null_kernel(seed, ndraw, pool, kind, g, gc, M, pst, pen, cw, seg, sst, sln, val, a10, a1, ng):
+    """per draw d (seeded seed + d, thread-independent): one candidate per entry with a pool; sums per group × hold of the candidate
+    net (kind 0 = with the eaters, 1 = bounce) and of its |speeds| over the entries masked in M; gc ≥ 0 = the entry's second group
+    (gap-clean subset)."""
+    m, nh = M.shape
+    S = np.zeros((ndraw, ng, nh))
+    S10 = np.zeros((ndraw, ng, nh))
+    S1 = np.zeros((ndraw, ng, nh))
+    for d in prange(ndraw):
+        np.random.seed(seed + d)
+        for i in range(m):
+            p = pool[i]
+            a, b = pst[p], pen[p]
+            u = np.random.random() * cw[b - 1]
+            lo, hi = a, b - 1
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if cw[mid] > u:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            s = seg[lo]
+            j = sst[s] + min(int(np.random.random() * sln[s]), sln[s] - 1)
+            for h in range(nh):
+                if M[i, h]:
+                    v = val[j, kind[i], h]
+                    S[d, g[i], h] += v
+                    S10[d, g[i], h] += a10[j]
+                    S1[d, g[i], h] += a1[j]
+                    if gc[i] >= 0:
+                        S[d, gc[i], h] += v
+                        S10[d, gc[i], h] += a10[j]
+                        S1[d, gc[i], h] += a1[j]
+    return S, S10, S1
 
 
-def null_b(X, pools, rng):
-    """for E (with the eaters), B and Bc (bounce): 400 draws, each = one candidate per taken entry (same coin, month, side, both speed
-    bins; fallback all months), the draw's row mean per hold × year; match quality by speeds."""
-    T = X.T
-    spec = (("E", 0, 0), ("B", 1, 1), ("Bc", 2, 1))
-    sel = np.zeros(len(T["row"]), bool)
-    for _, ri, _ in spec:
-        sel |= (T["row"] == ri) & X.acc.any(1)
-    idx = np.flatnonzero(sel)
+def null_b(T, acc, net, pools):
+    """for E (with the eaters), B and Bc (bounce), full and gap-clean at once: 400 draws, each = one candidate per taken entry (same
+    coin, month, side, both speed bins; fallback all months), the draw's row mean per hold × year; match quality by speeds."""
+    spec = (("E", 0), ("B", 1), ("Bc", 2))
+    fin = np.isfinite(net)
+    idx = np.flatnonzero(np.isin(T["row"], (0, 1, 2)) & acc.any(1))
     lvl, pool = pools.lookup(T, idx)
     has = lvl >= 0
-    kind = np.where(T["row"][idx] == 0, 0, 1)
-    gr = {ri: g for g, (_, ri, _) in enumerate(spec)}
-    g = np.array([gr[r] for r in T["row"][idx]], np.int64) * 2 + (T["yr"][idx] == "2026").astype(np.int64)
-    M = X.acc[idx] & X.fin[idx] & has[:, None]  # [m, NH]
-    cnt = np.stack([np.bincount(g, M[:, h], 6) for h in range(NH)], 1)
-    sums, s10, s1 = (np.zeros((NDRAW, 6, NH)) for _ in range(3))
+    rpos = {0: 0, 1: 1, 2: 2}
+    g = np.array([rpos[r] for r in T["row"][idx]], np.int64) * 2 + (T["yr"][idx] == "2026").astype(np.int64)
+    gc = np.where(T["clean"][idx], g + 6, -1)
+    Mall = acc[idx] & fin[idx]
+    M = Mall & has[:, None]
+    hk = np.flatnonzero(has)
     C = pools.C
-    for d in range(NDRAW):
-        j = pools.draw(lvl, pool, rng)
-        jj = np.maximum(j, 0)
-        val = C["val"][jj, kind]  # [m, NH]
-        a10, a1 = C["a10"][jj], C["a1"][jj]
-        for h in range(NH):
-            sums[d, :, h] = np.bincount(g, np.where(M[:, h], val[:, h], 0.0), 6)
-            s10[d, :, h] = np.bincount(g, np.where(M[:, h], a10, 0.0), 6)
-            s1[d, :, h] = np.bincount(g, np.where(M[:, h], a1, 0.0), 6)
-    out = {}
-    for rn, ri, _ in spec:
-        rr = {}
-        for hi, hn in enumerate(HN):
-            h = {}
-            for yi, y in enumerate(YEARS):
-                gi = gr[ri] * 2 + yi
-                c = cnt[gi, hi]
-                if not c:
-                    continue
-                e = idx[M[:, hi] & (g == gi)]
-                means = sums[:, gi, hi] / c
-                real = float(X.net[e, hi].mean())
-                e10, e1 = float(np.abs(T["spd10"][e]).mean()), float(np.abs(T["spd1"][e]).mean())
-                d10, d1 = float((s10[:, gi, hi] / c).mean()), float((s1[:, gi, hi] / c).mean())
-                kall = (g == gi) & X.acc[idx, hi] & X.fin[idx, hi]
-                h[y] = dict(n=int(c), no_match=int((kall & ~has).sum()), fallback=int((kall & (lvl == 1)).sum()), real=real,
-                            null_mean=float(means.mean()), null_p95=float(np.quantile(means, 0.95)), pct=float((means < real).mean() * 100),
-                            entries_spd10=e10, draws_spd10=d10, entries_spd1=e1, draws_spd1=d1,
-                            weak_match=bool(d10 < 0.8 * e10 or d1 < 0.8 * e1))
-            rr[hn] = h
-        out[rn] = rr
+    S, S10, S1 = _null_kernel(977, NDRAW, pool[hk], np.where(T["row"][idx[hk]] == 0, 0, 1).astype(np.int64), g[hk], gc[hk],
+                              np.ascontiguousarray(M[hk]), pools.pst, pools.pen, pools.cw, pools.seg, pools.sst, pools.sln, C["val"],
+                              C["a10"], C["a1"], 12)
+    out = {"full": {}, "clean": {}}
+    for si, subset in enumerate(("full", "clean")):
+        insub = np.ones(len(idx), bool) if si == 0 else T["clean"][idx]
+        for rn, ri in spec:
+            rr = {}
+            for hi, hn in enumerate(HN):
+                h = {}
+                for yi, y in enumerate(YEARS):
+                    g0 = rpos[ri] * 2 + yi
+                    sel = (g == g0) & insub
+                    e = idx[sel & M[:, hi]]
+                    c = len(e)
+                    if not c:
+                        continue
+                    gi = g0 + 6 * si
+                    means = S[:, gi, hi] / c
+                    real = float(net[e, hi].mean())
+                    e10, e1 = float(np.abs(T["spd10"][e]).mean()), float(np.abs(T["spd1"][e]).mean())
+                    d10, d1 = float((S10[:, gi, hi] / c).mean()), float((S1[:, gi, hi] / c).mean())
+                    kall = sel & Mall[:, hi]
+                    h[y] = dict(n=int(c), no_match=int((kall & ~has).sum()), fallback=int((kall & (lvl == 1)).sum()), real=real,
+                                null_mean=float(means.mean()), null_p95=float(np.quantile(means, 0.95)),
+                                pct=float((means < real).mean() * 100), entries_spd10=e10, draws_spd10=d10, entries_spd1=e1, draws_spd1=d1,
+                                weak_match=bool(d10 < 0.8 * e10 or d1 < 0.8 * e1))
+                rr[hn] = h
+            out[subset][rn] = rr
     return out
 
 
@@ -554,14 +597,13 @@ def verdict(R, NULL, DIFF, rn, X, rng, subset, label):
 
 def evaluate(T, acc, net, coins, pools, label):
     """everything of one population / net from its own taken set: tables, differences, null, verdicts (full and gap-clean)."""
-    res = dict(rows={}, diffs={}, null={}, verdict={})
+    res = dict(rows={}, diffs={}, null=null_b(T, acc, net, pools), verdict={})
     for subset in ("full", "clean"):
         sub = np.ones(len(T["row"]), bool) if subset == "full" else T["clean"]
         X = Ctx(T, acc, net, coins, sub)
         rng = np.random.default_rng(977)
         res["rows"][subset] = table(X, rng)
         res["diffs"][subset] = diffs(X, rng)
-        res["null"][subset] = null_b(X, pools, np.random.default_rng(977))
         for rn in ("E", "B"):
             res["verdict"][f"{rn} {subset}"] = verdict(res["rows"][subset], res["null"][subset], res["diffs"][subset], rn, X, rng, subset,
                                                        label)

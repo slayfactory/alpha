@@ -5,7 +5,7 @@ alt −5 bps); 3 % dirty episodes (causal sensitivity path); a null b with weake
 (dist < 0, no entry); 1 % entry failures (far); one flag-2 exit (nothing to price, < 0,1 %); a scored coin-day logged «no store»;
 `s/` score stubs, `fill.jsonl`, `eps/`. No real data.
 
-  python3 synth_read.py <out dir>      then: python3 read.py <out dir>
+  python3 synth_read.py <out dir> [episodes per coin-day, default 40]      then: python3 read.py <out dir>
 """
 import json
 import os
@@ -20,7 +20,7 @@ from run import HOLDS, MONTHS  # noqa: E402
 GROSS = {0: 12.0, 1: 0.0, 2: 0.0, 3: 7.0, 4: 0.0, 5: 30.0}
 
 
-def main(out):
+def main(out, nep=40):
     rng = np.random.default_rng(5)
     coins = [f"C{i:02d}USDT" for i in range(12)]
     th = {}
@@ -35,8 +35,8 @@ def main(out):
                 day = f"{mo}-{dd:02d}"
                 d0 = int(np.datetime64(day, "ms").astype(np.int64))
                 rows, eps, taus = [], [], []
-                for e in range(40):
-                    t = d0 + 3_600_000 + e * 1_900_000 % (20 * 3_600_000) + rng.integers(0, 1000)
+                for e in range(nep):
+                    t = d0 + 3_600_000 + e * (1_900_000 if nep <= 40 else 60_000) % (20 * 3_600_000) + rng.integers(0, 1000)
                     for r in (0, 1, 2, 3, 4, 5):
                         rows.append(r)
                         eps.append(e)
@@ -62,7 +62,7 @@ def main(out):
                     exalt[k] = 100.0 * ga
                 dirty = np.array([e % 33 == 7 for e in eps])
                 tau = np.array(taus, np.int64)
-                bey = np.repeat(rng.random(40) < 0.02, 6)
+                bey = np.repeat(rng.random(nep) < 0.02, 6)
                 dk = np.where(np.isin(row, (1, 2, 4)), np.where(bey, -1, 1), 3)
                 far = rng.random(n) < 0.01
                 far[row == 2] = far[np.flatnonzero(row == 2) - 1]  # Bc = the same order as its B entry
@@ -100,4 +100,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], *(int(x) for x in sys.argv[2:]))

@@ -1,158 +1,458 @@
-# TK-977 step 1 read (prereg kb/task/TK-977/prereg.md)
+# TK-977 SYNTHETIC read (synth_read.py planted set — NOT real data; reader check for Fable review 3)
 
-Net bps per trade after 7 bps fees, 2 500 $ position, 4 ms; 200 ms and «worse of two book batches» beside. Main population.
+Net bps per trade after 7 bps fees, position 2 500 $, entry by market at 4 ms; 200 ms and «worse of two book batches» beside. Main population (dirty episodes out). Classes: win > 0, small minus −15…0, stop < −15 bps.
 
-## Verdict E: **не работает**
-- E full: не работает (picked on 2025 2s, on 2026 10s)
-  - pick 2025 → 2s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-2.626909997512693, 4.980593544506457], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (5.330001799919931, -6.469127655029297, True), '2026': (1.7167184080233886, -6.826742649078369, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
-  - pick 2026 → 10s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.385174408219262, 5.7911022176447755], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (5.094967731382998, -6.71120548248291, True), '2026': (1.892137206077483, -6.750084400177002, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
-- E clean: не работает (picked on 2025 2s, on 2026 60s)
-  - pick 2025 → 2s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.363787015232976, 4.995586262027517], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (5.330001799919931, -6.469127655029297, True), '2026': (1.7167184080233886, -6.826742649078369, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
-  - pick 2026 → 60s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[3.7665313811786847, 5.422834359721972], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (4.624091494761621, -6.479402542114258, True), '2026': (1.9594812670727149, -6.75637674331665, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
-- E G2: не работает (picked on 2025 2s, on 2026 10s)
-  - pick 2025 → 2s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[3.5499190379283814, 5.035167839977527], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (5.330001799919931, -6.469127655029297, True), '2026': (1.7167184080233886, -6.826742649078369, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
-  - pick 2026 → 10s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.333270741051659, 5.80720340704091], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': (5.094967731382998, -6.71120548248291, True), '2026': (1.892137206077483, -6.750084400177002, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False
+Gates: coin-days scored 540, filled 539, no store 1; Ea vs E per month within 10 % — all 15 months; exits with nothing to price ≤ 0,1 % in every row.
 
-## Verdict B: **не работает**
-- B full: не работает (picked on 2025 60s, on 2026 300s)
-  - pick 2025 → 60s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.366971044321048, -6.595053507093512], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': (-6.5167843965143275, -6.531978130340576, True), '2026': (-6.938800472983527, -6.672304630279541, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False
-  - pick 2026 → 300s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.815590047273251, -6.680138155899301], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': (-7.3283716315642975, -6.35776424407959, True), '2026': (-6.789441081957887, -6.789072036743164, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False
-- B clean: не работает (picked on 2025 60s, on 2026 300s)
-  - pick 2025 → 60s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.363010006625074, -6.466708571484696], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': (-6.5167843965143275, -6.531978130340576, True), '2026': (-6.938800472983527, -6.672304630279541, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False
-  - pick 2026 → 300s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.802948194199447, -6.589612635132677], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': (-7.3283716315642975, -6.35776424407959, True), '2026': (-6.789441081957887, -6.789072036743164, True)}, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False
+## E: **не ясно: данные (exit failures: main не работает, G2 не ясно (null b weak match))**
+- E full: не работает (hold picked on 2025 → 300s, on 2026 → 1800s)
+- E clean: не работает (hold picked on 2025 → 300s, on 2026 → 1800s)
+- E G2: не ясно (null b weak match)
+- E causal: не работает
+- not tested: maker entries; other exits (take / trail / out when the wall is not eaten in 2 s); θ other than the top 2 %; K > 3; the 4 cells and the wall-size split (false-negative check); step-2 money model
 
-## Rows × holds × years (full set)
+### E · hold 300s · 2025 — the wall within 2 s after the entry (diagnosis, no rule uses it)
 
-| row | hold | year | n | mean bps | CI95 | Σ $ | Σ $ 500 | WR | R:R | wins n·$ | small n·$ | stops n·$ | max stops / minus row | months + | exit fail | 200 ms | nb | null p95 / pct |
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 1296 | 5.2 | 0.60 | 773·3 501 | 328·-581 | 195·-1 246 |
+| pulled | 1359 | 4.9 | 0.59 | 803·3 630 | 337·-578 | 219·-1 371 |
+| other | 1270 | 5.8 | 0.59 | 753·3 612 | 324·-567 | 193·-1 193 |
+| held | 1345 | 5.1 | 0.60 | 813·3 572 | 344·-607 | 188·-1 238 |
+| **all** | 5270 | 5.3 | 0.60 | 3142·14 315 | 1333·-2 333 | 795·-5 049 |
+| K never-wrong (look-ahead) | 5276 | 23.3 | 0.88 | 4656·32 322 | 477·-769 | 143·-803 |
+
+Months — E · 300s · 2025
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2025-09 | 1316 | 4.7 | 0.58 | 769·3 545 | 335·-570 | 212·-1 413 | 4.7 |
+| 2025-10 | 1314 | 5.4 | 0.61 | 796·3 546 | 327·-568 | 191·-1 197 | 5.4 |
+| 2025-11 | 1324 | 5.4 | 0.60 | 791·3 590 | 338·-608 | 195·-1 186 | 5.4 |
+| 2025-12 | 1316 | 5.5 | 0.60 | 786·3 634 | 333·-588 | 197·-1 253 | 5.5 |
+
+### E · hold 300s · 2026 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 3580 | 1.1 | 0.57 | 2047·9 236 | 819·-1 445 | 714·-6 850 |
+| pulled | 3582 | 2.4 | 0.58 | 2078·9 579 | 863·-1 464 | 641·-6 001 |
+| other | 3670 | 1.5 | 0.59 | 2160·9 497 | 834·-1 450 | 676·-6 681 |
+| held | 3635 | 2.1 | 0.59 | 2157·9 739 | 837·-1 471 | 641·-6 365 |
+| **all** | 14467 | 1.7 | 0.58 | 8442·38 051 | 3353·-5 830 | 2672·-25 898 |
+| K never-wrong (look-ahead) | 14477 | 23.0 | 0.88 | 12681·87 847 | 1373·-2 083 | 423·-2 405 |
+
+Months — E · 300s · 2026
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2026-01 | 1314 | 4.7 | 0.59 | 776·3 512 | 330·-621 | 208·-1 338 | 4.7 |
+| 2026-02 | 1320 | 5.1 | 0.60 | 798·3 536 | 316·-540 | 206·-1 316 | 5.1 |
+| 2026-03 | 1323 | -32.1 | 0.40 | 524·2 285 | 221·-371 | 578·-12 536 | -32.1 |
+| 2026-04 | 1321 | 6.2 | 0.61 | 810·3 919 | 285·-451 | 226·-1 435 | 6.2 |
+| 2026-05 | 1284 | 4.7 | 0.60 | 765·3 370 | 306·-497 | 213·-1 354 | 4.7 |
+| 2026-06 | 1315 | 4.9 | 0.59 | 778·3 466 | 341·-598 | 196·-1 273 | 4.9 |
+| 2026-07 | 1319 | 5.2 | 0.61 | 811·3 576 | 307·-539 | 201·-1 313 | 5.2 |
+| 2026-08 | 1317 | 5.7 | 0.61 | 805·3 692 | 309·-526 | 203·-1 301 | 5.7 |
+| 2026-09 | 1316 | 5.8 | 0.62 | 810·3 698 | 297·-533 | 209·-1 265 | 5.8 |
+| 2026-10 | 1317 | 4.3 | 0.58 | 766·3 405 | 344·-612 | 207·-1 369 | 4.3 |
+| 2026-11 | 1321 | 5.0 | 0.60 | 799·3 590 | 297·-542 | 225·-1 398 | 5.0 |
+
+### E · hold 1800s · 2025 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 1296 | 5.7 | 0.62 | 803·3 640 | 289·-462 | 204·-1 329 |
+| pulled | 1359 | 4.6 | 0.59 | 799·3 596 | 339·-598 | 221·-1 451 |
+| other | 1269 | 5.1 | 0.60 | 767·3 418 | 303·-533 | 199·-1 262 |
+| held | 1344 | 5.7 | 0.62 | 836·3 689 | 316·-565 | 192·-1 222 |
+| **all** | 5268 | 5.3 | 0.61 | 3205·14 343 | 1247·-2 158 | 816·-5 264 |
+| K never-wrong (look-ahead) | 5270 | 23.5 | 0.88 | 4647·32 419 | 494·-716 | 129·-729 |
+
+Months — E · 1800s · 2025
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2025-09 | 1316 | 4.8 | 0.60 | 785·3 555 | 308·-529 | 223·-1 453 | 4.8 |
+| 2025-10 | 1312 | 5.9 | 0.62 | 819·3 778 | 297·-545 | 196·-1 282 | 5.9 |
+| 2025-11 | 1324 | 5.3 | 0.61 | 804·3 575 | 325·-542 | 195·-1 264 | 5.3 |
+| 2025-12 | 1316 | 5.0 | 0.61 | 797·3 436 | 317·-542 | 202·-1 265 | 5.0 |
+
+### E · hold 1800s · 2026 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 3581 | 1.8 | 0.58 | 2068·9 513 | 843·-1 414 | 670·-6 463 |
+| pulled | 3578 | 2.6 | 0.60 | 2142·9 571 | 827·-1 423 | 609·-5 790 |
+| other | 3670 | 0.9 | 0.57 | 2078·9 186 | 899·-1 592 | 693·-6 766 |
+| held | 3634 | 1.7 | 0.58 | 2106·9 695 | 873·-1 554 | 655·-6 602 |
+| **all** | 14463 | 1.8 | 0.58 | 8394·37 964 | 3442·-5 983 | 2627·-25 621 |
+| K never-wrong (look-ahead) | 14468 | 22.8 | 0.87 | 12601·87 030 | 1436·-2 247 | 431·-2 449 |
+
+Months — E · 1800s · 2026
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2026-01 | 1314 | 4.6 | 0.58 | 759·3 485 | 342·-588 | 213·-1 376 | 4.6 |
+| 2026-02 | 1318 | 5.7 | 0.62 | 817·3 611 | 317·-546 | 184·-1 182 | 5.7 |
+| 2026-03 | 1323 | -32.1 | 0.39 | 517·2 327 | 229·-408 | 577·-12 536 | -32.1 |
+| 2026-04 | 1321 | 4.8 | 0.60 | 789·3 566 | 314·-558 | 218·-1 430 | 4.8 |
+| 2026-05 | 1283 | 4.4 | 0.59 | 754·3 324 | 322·-583 | 207·-1 317 | 4.4 |
+| 2026-06 | 1315 | 4.6 | 0.60 | 784·3 515 | 293·-510 | 238·-1 492 | 4.6 |
+| 2026-07 | 1319 | 4.8 | 0.60 | 791·3 498 | 319·-568 | 209·-1 330 | 4.8 |
+| 2026-08 | 1317 | 6.0 | 0.61 | 799·3 673 | 324·-540 | 194·-1 172 | 6.0 |
+| 2026-09 | 1316 | 5.7 | 0.60 | 795·3 735 | 320·-550 | 201·-1 295 | 5.7 |
+| 2026-10 | 1316 | 5.6 | 0.60 | 792·3 678 | 332·-576 | 192·-1 251 | 5.6 |
+| 2026-11 | 1321 | 5.3 | 0.60 | 797·3 552 | 330·-555 | 194·-1 239 | 5.3 |
+
+## B: **не работает**
+- B full: не работает (hold picked on 2025 → 10s, on 2026 → 1800s)
+- B clean: не работает (hold picked on 2025 → 10s, on 2026 → 1800s)
+- B causal: не работает
+- not tested: maker entries; other exits (take / trail / out when the wall is not eaten in 2 s); θ other than the top 2 %; K > 3; the 4 cells and the wall-size split (false-negative check); step-2 money model
+
+### B · hold 10s · 2025 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 1413 | -5.5 | 0.38 | 537·1 943 | 434·-771 | 442·-3 101 |
+| pulled | 1339 | -6.2 | 0.37 | 499·1 718 | 403·-767 | 437·-3 034 |
+| other | 1340 | -7.5 | 0.36 | 489·1 587 | 373·-704 | 478·-3 402 |
+| held | 1345 | -6.9 | 0.37 | 492·1 655 | 395·-735 | 458·-3 241 |
+| **all** | 5437 | -6.5 | 0.37 | 2017·6 903 | 1605·-2 977 | 1815·-12 777 |
+| exit: wall gone | 4092 | -6.4 | 0.37 | 1525·5 248 | 1210·-2 242 | 1357·-9 536 |
+| exit: wall standing | 1345 | -6.9 | 0.37 | 492·1 655 | 395·-735 | 458·-3 241 |
+| eaten / gone | 1413 | -5.5 | 0.38 | 537·1 943 | 434·-771 | 442·-3 101 |
+| eaten / standing | 0 | — | — | — | — | — |
+| pulled / gone | 1339 | -6.2 | 0.37 | 499·1 718 | 403·-767 | 437·-3 034 |
+| pulled / standing | 0 | — | — | — | — | — |
+| other / gone | 1340 | -7.5 | 0.36 | 489·1 587 | 373·-704 | 478·-3 402 |
+| other / standing | 0 | — | — | — | — | — |
+| held / gone | 0 | — | — | — | — | — |
+| held / standing | 1345 | -6.9 | 0.37 | 492·1 655 | 395·-735 | 458·-3 241 |
+
+Months — B · 10s · 2025
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2025-09 | 1368 | -6.5 | 0.38 | 513·1 758 | 390·-697 | 465·-3 289 | -6.5 |
+| 2025-10 | 1358 | -6.0 | 0.39 | 534·1 802 | 382·-739 | 442·-3 095 | -6.0 |
+| 2025-11 | 1358 | -7.0 | 0.36 | 490·1 610 | 406·-762 | 462·-3 218 | -7.0 |
+| 2025-12 | 1353 | -6.6 | 0.35 | 480·1 733 | 427·-779 | 446·-3 176 | -6.6 |
+
+### B · hold 10s · 2026 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 3750 | -7.2 | 0.36 | 1361·4 583 | 1113·-2 031 | 1276·-9 278 |
+| pulled | 3762 | -6.8 | 0.37 | 1392·4 732 | 1088·-2 054 | 1282·-9 068 |
+| other | 3704 | -7.5 | 0.36 | 1332·4 486 | 1065·-2 064 | 1307·-9 350 |
+| held | 3736 | -7.0 | 0.36 | 1357·4 667 | 1068·-2 031 | 1311·-9 204 |
+| **all** | 14952 | -7.1 | 0.36 | 5442·18 467 | 4334·-8 180 | 5176·-36 900 |
+| exit: wall gone | 11216 | -7.1 | 0.36 | 4085·13 801 | 3266·-6 149 | 3865·-27 696 |
+| exit: wall standing | 3736 | -7.0 | 0.36 | 1357·4 667 | 1068·-2 031 | 1311·-9 204 |
+| eaten / gone | 3750 | -7.2 | 0.36 | 1361·4 583 | 1113·-2 031 | 1276·-9 278 |
+| eaten / standing | 0 | — | — | — | — | — |
+| pulled / gone | 3762 | -6.8 | 0.37 | 1392·4 732 | 1088·-2 054 | 1282·-9 068 |
+| pulled / standing | 0 | — | — | — | — | — |
+| other / gone | 3704 | -7.5 | 0.36 | 1332·4 486 | 1065·-2 064 | 1307·-9 350 |
+| other / standing | 0 | — | — | — | — | — |
+| held / gone | 0 | — | — | — | — | — |
+| held / standing | 3736 | -7.0 | 0.36 | 1357·4 667 | 1068·-2 031 | 1311·-9 204 |
+
+Months — B · 10s · 2026
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2026-01 | 1371 | -5.8 | 0.40 | 544·1 861 | 386·-734 | 441·-3 132 | -5.8 |
+| 2026-02 | 1356 | -7.6 | 0.35 | 470·1 608 | 400·-781 | 486·-3 411 | -7.6 |
+| 2026-03 | 1353 | -7.4 | 0.35 | 472·1 623 | 421·-822 | 460·-3 306 | -7.4 |
+| 2026-04 | 1363 | -6.7 | 0.37 | 504·1 776 | 394·-707 | 465·-3 365 | -6.7 |
+| 2026-05 | 1327 | -7.4 | 0.34 | 450·1 641 | 391·-744 | 486·-3 362 | -7.4 |
+| 2026-06 | 1366 | -7.7 | 0.36 | 485·1 604 | 392·-775 | 489·-3 469 | -7.7 |
+| 2026-07 | 1361 | -7.4 | 0.37 | 500·1 672 | 368·-642 | 493·-3 544 | -7.4 |
+| 2026-08 | 1356 | -6.6 | 0.37 | 501·1 751 | 399·-738 | 456·-3 253 | -6.6 |
+| 2026-09 | 1365 | -7.2 | 0.36 | 489·1 634 | 419·-785 | 457·-3 316 | -7.2 |
+| 2026-10 | 1367 | -7.1 | 0.37 | 512·1 730 | 371·-697 | 484·-3 451 | -7.1 |
+| 2026-11 | 1367 | -7.3 | 0.38 | 515·1 568 | 393·-755 | 459·-3 292 | -7.3 |
+
+### B · hold 1800s · 2025 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 1351 | -6.4 | 0.38 | 507·1 663 | 398·-738 | 446·-3 071 |
+| pulled | 1271 | -7.9 | 0.34 | 430·1 458 | 372·-674 | 469·-3 303 |
+| other | 1263 | -7.0 | 0.36 | 453·1 543 | 376·-654 | 434·-3 092 |
+| held | 1267 | -6.7 | 0.38 | 478·1 708 | 355·-667 | 434·-3 171 |
+| **all** | 5152 | -7.0 | 0.36 | 1868·6 371 | 1501·-2 733 | 1783·-12 637 |
+| exit: wall gone | 3885 | -7.1 | 0.36 | 1390·4 664 | 1146·-2 066 | 1349·-9 466 |
+| exit: wall standing | 1267 | -6.7 | 0.38 | 478·1 708 | 355·-667 | 434·-3 171 |
+| eaten / gone | 1351 | -6.4 | 0.38 | 507·1 663 | 398·-738 | 446·-3 071 |
+| eaten / standing | 0 | — | — | — | — | — |
+| pulled / gone | 1271 | -7.9 | 0.34 | 430·1 458 | 372·-674 | 469·-3 303 |
+| pulled / standing | 0 | — | — | — | — | — |
+| other / gone | 1263 | -7.0 | 0.36 | 453·1 543 | 376·-654 | 434·-3 092 |
+| other / standing | 0 | — | — | — | — | — |
+| held / gone | 0 | — | — | — | — | — |
+| held / standing | 1267 | -6.7 | 0.38 | 478·1 708 | 355·-667 | 434·-3 171 |
+
+Months — B · 1800s · 2025
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2025-09 | 1296 | -7.1 | 0.37 | 478·1 630 | 371·-700 | 447·-3 218 | -7.1 |
+| 2025-10 | 1288 | -7.1 | 0.35 | 447·1 542 | 401·-715 | 440·-3 122 | -7.1 |
+| 2025-11 | 1286 | -6.1 | 0.38 | 484·1 656 | 379·-662 | 423·-2 941 | -6.1 |
+| 2025-12 | 1282 | -7.7 | 0.36 | 459·1 544 | 350·-656 | 473·-3 355 | -7.7 |
+
+### B · hold 1800s · 2026 — the wall within 2 s after the entry (diagnosis, no rule uses it)
+
+| cell | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ |
+|---|---|---|---|---|---|---|
+| eaten | 3561 | -6.8 | 0.37 | 1323·4 457 | 1017·-1 935 | 1221·-8 615 |
+| pulled | 3571 | -6.1 | 0.38 | 1363·4 884 | 1017·-1 934 | 1191·-8 371 |
+| other | 3522 | -7.2 | 0.36 | 1283·4 239 | 1032·-1 908 | 1207·-8 679 |
+| held | 3538 | -6.9 | 0.37 | 1307·4 460 | 1021·-1 930 | 1210·-8 612 |
+| **all** | 14192 | -6.7 | 0.37 | 5276·18 040 | 4087·-7 706 | 4829·-34 276 |
+| exit: wall gone | 10654 | -6.7 | 0.37 | 3969·13 580 | 3066·-5 776 | 3619·-25 665 |
+| exit: wall standing | 3538 | -6.9 | 0.37 | 1307·4 460 | 1021·-1 930 | 1210·-8 612 |
+| eaten / gone | 3561 | -6.8 | 0.37 | 1323·4 457 | 1017·-1 935 | 1221·-8 615 |
+| eaten / standing | 0 | — | — | — | — | — |
+| pulled / gone | 3571 | -6.1 | 0.38 | 1363·4 884 | 1017·-1 934 | 1191·-8 371 |
+| pulled / standing | 0 | — | — | — | — | — |
+| other / gone | 3522 | -7.2 | 0.36 | 1283·4 239 | 1032·-1 908 | 1207·-8 679 |
+| other / standing | 0 | — | — | — | — | — |
+| held / gone | 0 | — | — | — | — | — |
+| held / standing | 3538 | -6.9 | 0.37 | 1307·4 460 | 1021·-1 930 | 1210·-8 612 |
+
+Months — B · 1800s · 2026
+
+| month | n | mean bps | WR | wins n·$ | small minuses n·$ | stops n·$ | 200 ms |
+|---|---|---|---|---|---|---|---|
+| 2026-01 | 1302 | -7.4 | 0.36 | 466·1 578 | 372·-705 | 464·-3 287 | -7.4 |
+| 2026-02 | 1292 | -6.3 | 0.38 | 488·1 711 | 374·-676 | 430·-3 081 | -6.3 |
+| 2026-03 | 1286 | -6.6 | 0.37 | 477·1 574 | 383·-729 | 426·-2 968 | -6.6 |
+| 2026-04 | 1293 | -6.2 | 0.38 | 496·1 737 | 372·-693 | 425·-3 058 | -6.2 |
+| 2026-05 | 1257 | -6.6 | 0.37 | 469·1 569 | 364·-683 | 424·-2 955 | -6.6 |
+| 2026-06 | 1296 | -6.5 | 0.38 | 496·1 703 | 353·-681 | 447·-3 123 | -6.5 |
+| 2026-07 | 1289 | -6.5 | 0.37 | 481·1 706 | 381·-724 | 427·-3 087 | -6.5 |
+| 2026-08 | 1288 | -5.9 | 0.39 | 496·1 775 | 380·-751 | 412·-2 939 | -5.9 |
+| 2026-09 | 1295 | -7.0 | 0.37 | 479·1 590 | 369·-660 | 447·-3 204 | -7.0 |
+| 2026-10 | 1297 | -7.4 | 0.36 | 469·1 574 | 368·-678 | 460·-3 297 | -7.4 |
+| 2026-11 | 1297 | -7.7 | 0.35 | 459·1 522 | 371·-725 | 467·-3 278 | -7.7 |
+
+## Verdict checks
+
+- E full · pick 2025 → 300s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.7593602958832917, 5.324407070104139], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.246835708618164, 'p95': -6.572617480667971, 'weak': True}, '2026': {'real': 1.7139724493026733, 'p95': -6.735067493322219, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- E full · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.694566337571418, 5.754696868882774], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.205600261688232, 'p95': -6.4541127440760935, 'weak': True}, '2026': {'real': 1.6853485107421875, 'p95': -6.861948004456822, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- B full · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.514539821530156, -6.746341299479416], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.466172695159912, 'p95': -6.639650996570143, 'weak': True}, '2026': {'real': -7.096252918243408, 'p95': -6.718109736464162, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- B full · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.627975796302372, -6.3688165718522285], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.026220321655273, 'p95': -6.496550387521612, 'weak': True}, '2026': {'real': -6.7732086181640625, 'p95': -6.765986671406827, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- E clean · pick 2025 → 300s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.8899014858409156, 5.318948155208189], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.48091459274292, 'p95': -6.541043692390395, 'weak': True}, '2026': {'real': 1.6659939289093018, 'p95': -6.70196372503583, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- E clean · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.553307298488997, 5.762503008122475], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.151885509490967, 'p95': -6.417818500106621, 'weak': True}, '2026': {'real': 1.6473392248153687, 'p95': -6.847494968446046, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- B clean · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.473128783227042, -6.637476209196176], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.467615604400635, 'p95': -6.628100591999165, 'weak': True}, '2026': {'real': -7.014339923858643, 'p95': -6.705014318122972, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- B clean · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.58590236869345, -6.411388622146832], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.0234694480896, 'p95': -6.463444169623317, 'weak': True}, '2026': {'real': -6.791131019592285, 'p95': -6.736986612008232, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal E full · pick 2025 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.795120431034215, 5.338359376452463], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.227398872375488, 'p95': -6.424728489249572, 'weak': True}, '2026': {'real': 1.705720067024231, 'p95': -6.854424669373274, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal E full · pick 2026 → 60s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.421067794230971, 5.435607218643405], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 4.945291519165039, 'p95': -6.467550111161614, 'weak': True}, '2026': {'real': 1.7309890985488892, 'p95': -6.7416902061662425, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal B full · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.44989080498257, -6.692983795440933], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.488105297088623, 'p95': -6.655164622171389, 'weak': True}, '2026': {'real': -7.037369251251221, 'p95': -6.703141462889366, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal B full · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.600380237823716, -6.3079182856154645], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.021335601806641, 'p95': -6.543954233478585, 'weak': True}, '2026': {'real': -6.794614791870117, 'p95': -6.768272670694568, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal E clean · pick 2025 → 300s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.8887376553967252, 5.270072058644123], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.431275367736816, 'p95': -6.546240503287251, 'weak': True}, '2026': {'real': 1.6322929859161377, 'p95': -6.697151106920639, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal E clean · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.656065828979168, 5.740664502595509], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.178648471832275, 'p95': -6.398269001552455, 'weak': True}, '2026': {'real': 1.6719646453857422, 'p95': -6.8383927768164305, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal B clean · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.401170437348319, -6.588178415878074], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.4925384521484375, 'p95': -6.636331290340974, 'weak': True}, '2026': {'real': -6.94948148727417, 'p95': -6.710607589934377, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal B clean · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.582286133122207, -6.360476078346356], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.017948150634766, 'p95': -6.523324096028461, 'weak': True}, '2026': {'real': -6.8152031898498535, 'p95': -6.735456323626917, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- G2_E E full · pick 2025 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[3.720353729030014, 5.3641078267086835], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=True, 3_null={'2025': {'real': 5.210762023925781, 'p95': -6.450784681901154, 'weak': True}, '2026': {'real': 4.597040176391602, 'p95': -6.861948004456822, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- G2_E E full · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.697102258865445, 5.764992482272007], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=True, 3_null={'2025': {'real': 5.210762023925781, 'p95': -6.450784681901154, 'weak': True}, '2026': {'real': 4.597040176391602, 'p95': -6.861948004456822, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- G2_E E clean · pick 2025 → 300s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[3.732117913092608, 5.362885322811975], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=True, 3_null={'2025': {'real': 5.477011203765869, 'p95': -6.538963922496544, 'weak': True}, '2026': {'real': 4.640491008758545, 'p95': -6.70196372503583, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- G2_E E clean · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.561037790917488, 5.773712260366978], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=True, 3_null={'2025': {'real': 5.157873630523682, 'p95': -6.416117924058077, 'weak': True}, '2026': {'real': 4.623088836669922, 'p95': -6.847494968446046, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal E full · pick 2025 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.795120431034215, 5.338359376452463], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.227398872375488, 'p95': -6.424728489249572, 'weak': True}, '2026': {'real': 1.705720067024231, 'p95': -6.854424669373274, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal E full · pick 2026 → 60s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.421067794230971, 5.435607218643405], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 4.945291519165039, 'p95': -6.467550111161614, 'weak': True}, '2026': {'real': 1.7309890985488892, 'p95': -6.7416902061662425, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal B full · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.44989080498257, -6.692983795440933], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.488105297088623, 'p95': -6.655164622171389, 'weak': True}, '2026': {'real': -7.037369251251221, 'p95': -6.703141462889366, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal B full · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.600380237823716, -6.3079182856154645], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.021335601806641, 'p95': -6.543954233478585, 'weak': True}, '2026': {'real': -6.794614791870117, 'p95': -6.768272670694568, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal E clean · pick 2025 → 300s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[-3.8887376553967252, 5.270072058644123], 1_ci_excl0=False, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.431275367736816, 'p95': -6.546240503287251, 'weak': True}, '2026': {'real': 1.6322929859161377, 'p95': -6.697151106920639, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal E clean · pick 2026 → 1800s: 1_both_years_pos=True, 1_months={'2025': [4, 4], '2026': [10, 11]}, 1_months_ok=True, 1_ci_confirming=[4.656065828979168, 5.740664502595509], 1_ci_excl0=True, 2_holds_other=True, 2_neighbours_same_sign=True, 3_diffs_ok=False, 3_null={'2025': {'real': 5.178648471832275, 'p95': -6.398269001552455, 'weak': True}, '2026': {'real': 1.6719646453857422, 'p95': -6.8383927768164305, 'weak': True}}, 3_null_above_p95=True, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=True, pass=False, 200ms_ok=True, nb_same_sign=True
+- causal B clean · pick 2025 → 10s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.401170437348319, -6.588178415878074], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -6.4925384521484375, 'p95': -6.636331290340974, 'weak': True}, '2026': {'real': -6.94948148727417, 'p95': -6.710607589934377, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+- causal B clean · pick 2026 → 1800s: 1_both_years_pos=False, 1_months={'2025': [0, 4], '2026': [0, 11]}, 1_months_ok=False, 1_ci_confirming=[-7.582286133122207, -6.360476078346356], 1_ci_excl0=False, 2_holds_other=False, 2_neighbours_same_sign=False, 3_diffs_ok=False, 3_null={'2025': {'real': -7.017948150634766, 'p95': -6.523324096028461, 'weak': True}, '2026': {'real': -6.8152031898498535, 'p95': -6.735456323626917, 'weak': True}}, 3_null_above_p95=False, 3_null_ok=False, 3_null_weak=True, 4_wo_top3=False, pass=False, 200ms_ok=False, nb_same_sign=True
+
+## Rows × holds × years (full set, main)
+
+| row | hold | year | n | mean bps | CI95 | Σ $ | Σ $ 500 | WR | R:R | wins n·$ | small n·$ | stops n·$ | max stops / minus row | months + | exit fail (crossed) / nothing / far | 200 ms (n) | nb (n) | null p95 / pct |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| E | 2s | 2025 | 5756 | 5.3 | 4.6 … 6.0 | 7 615 | 1 523 | 0.60 | 1.30 | 3454·15 586 | 1419·-2 418 | 883·-5 553 | 4 / 12 | 4/4 | 0 | 5.3 | 5.3 | -6.5 / 100 weak |
-| E | 2s | 2026 | 15829 | 1.7 | -1.5 … 4.8 | 6 713 | 1 343 | 0.58 | 0.87 | 9156·40 797 | 3781·-6 397 | 2892·-27 688 | 10 / 12 | 10/11 | 444 | 1.7 | 1.7 | -6.8 / 100 weak |
-| E | 10s | 2025 | 5756 | 5.1 | 4.5 … 5.7 | 7 300 | 1 460 | 0.60 | 1.25 | 3473·15 442 | 1392·-2 461 | 891·-5 681 | 4 / 8 | 4/4 | 0 | 5.1 | 5.1 | -6.7 / 100 weak |
-| E | 10s | 2026 | 15829 | 1.9 | -2.2 … 5.0 | 7 423 | 1 485 | 0.58 | 0.88 | 9169·41 595 | 3742·-6 415 | 2918·-27 757 | 7 / 17 | 10/11 | 444 | 1.9 | 1.9 | -6.8 / 100 weak |
-| E | 60s | 2025 | 5756 | 4.6 | 4.0 … 5.2 | 6 666 | 1 333 | 0.59 | 1.27 | 3374·15 071 | 1462·-2 523 | 920·-5 882 | 4 / 9 | 4/4 | 0 | 4.6 | 4.6 | -6.5 / 100 weak |
-| E | 60s | 2026 | 15829 | 1.9 | -2.0 … 4.9 | 7 388 | 1 478 | 0.58 | 0.87 | 9259·40 930 | 3768·-6 526 | 2802·-27 016 | 7 / 11 | 10/11 | 444 | 1.9 | 1.9 | -6.8 / 100 weak |
-| E | 300s | 2025 | 5468 | 5.2 | 4.5 … 5.9 | 7 095 | 1 419 | 0.61 | 1.24 | 3323·14 763 | 1309·-2 302 | 836·-5 366 | 6 / 9 | 4/4 | 0 | 5.2 | 5.2 | -6.5 / 100 weak |
-| E | 300s | 2026 | 15037 | 1.7 | -2.1 … 4.9 | 6 311 | 1 262 | 0.58 | 0.87 | 8695·39 207 | 3560·-6 202 | 2782·-26 694 | 7 / 14 | 10/11 | 436 | 1.7 | 1.7 | -6.8 / 100 weak |
-| E | 1800s | 2025 | 5468 | 4.4 | 4.0 … 4.7 | 5 998 | 1 200 | 0.59 | 1.21 | 3225·14 102 | 1337·-2 295 | 906·-5 808 | 4 / 8 | 4/4 | 0 | 4.4 | 4.4 | -6.5 / 100 weak |
-| E | 1800s | 2026 | 15037 | 1.6 | -2.5 … 4.7 | 5 862 | 1 172 | 0.58 | 0.86 | 8676·38 524 | 3596·-6 209 | 2765·-26 453 | 8 / 17 | 10/11 | 436 | 1.6 | 1.6 | -6.8 / 100 weak |
-| B | 2s | 2025 | 5756 | -6.8 | -7.3 … -6.3 | -9 795 | -1 959 | 0.37 | 0.72 | 2114·7 114 | 1712·-3 220 | 1930·-13 689 | 7 / 16 | 0/4 | 0 | -6.8 | -6.8 | -6.5 / 52 weak |
-| B | 2s | 2026 | 15829 | -7.0 | -7.3 … -6.7 | -27 575 | -5 515 | 0.36 | 0.74 | 5711·19 666 | 4667·-8 723 | 5451·-38 518 | 8 / 18 | 0/11 | 0 | -7.0 | -7.0 | -6.8 / 53 weak |
-| B | 10s | 2025 | 5756 | -6.9 | -7.2 … -6.5 | -9 885 | -1 977 | 0.36 | 0.75 | 2071·7 234 | 1668·-3 100 | 2017·-14 020 | 9 / 17 | 0/4 | 0 | -6.9 | -6.9 | -6.6 / 80 weak |
-| B | 10s | 2026 | 15829 | -7.4 | -7.7 … -7.1 | -29 241 | -5 848 | 0.36 | 0.71 | 5628·19 032 | 4620·-8 561 | 5581·-39 713 | 10 / 19 | 0/11 | 0 | -7.4 | -7.4 | -6.7 / 0 weak |
-| B | 60s | 2025 | 5756 | -6.6 | -6.9 … -6.3 | -9 444 | -1 889 | 0.37 | 0.76 | 2111·7 352 | 1725·-3 358 | 1920·-13 438 | 8 / 17 | 0/4 | 0 | -6.6 | -6.6 | -6.5 / 96 weak |
-| B | 60s | 2026 | 15829 | -7.0 | -7.3 … -6.7 | -27 585 | -5 517 | 0.37 | 0.72 | 5808·19 626 | 4592·-8 493 | 5429·-38 718 | 8 / 16 | 0/11 | 0 | -7.0 | -7.0 | -6.7 / 45 weak |
-| B | 300s | 2025 | 5468 | -7.3 | -7.7 … -6.8 | -9 914 | -1 983 | 0.36 | 0.71 | 1970·6 575 | 1599·-2 968 | 1899·-13 521 | 7 / 18 | 0/4 | 0 | -7.3 | -7.3 | -6.4 / 3 weak |
-| B | 300s | 2026 | 15037 | -6.8 | -7.0 … -6.5 | -25 472 | -5 094 | 0.37 | 0.74 | 5510·19 016 | 4394·-8 291 | 5133·-36 197 | 8 / 19 | 0/11 | 0 | -6.8 | -6.8 | -6.8 / 95 weak |
-| B | 1800s | 2025 | 5468 | -6.7 | -7.2 … -6.3 | -9 143 | -1 829 | 0.37 | 0.74 | 2021·7 070 | 1599·-3 000 | 1848·-13 213 | 8 / 22 | 0/4 | 0 | -6.7 | -6.7 | -6.5 / 78 weak |
-| B | 1800s | 2026 | 15037 | -7.0 | -7.3 … -6.8 | -26 482 | -5 296 | 0.36 | 0.72 | 5441·18 338 | 4412·-8 214 | 5184·-36 606 | 8 / 21 | 0/11 | 0 | -7.0 | -7.0 | -6.7 / 34 weak |
-| Bc | 2s | 2025 | 5756 | -7.0 | -7.4 … -6.6 | -10 076 | -2 015 | 0.36 | 0.74 | 2060·7 119 | 1696·-3 098 | 2000·-14 097 | 8 / 15 | 0/4 | 0 | -7.0 | -7.0 | -6.5 / 49 weak |
-| Bc | 2s | 2026 | 15829 | -7.1 | -7.3 … -6.9 | -28 110 | -5 622 | 0.36 | 0.74 | 5657·19 479 | 4691·-8 844 | 5481·-38 746 | 10 / 17 | 0/11 | 0 | -7.1 | -7.1 | -6.8 / 28 weak |
-| Bc | 10s | 2025 | 5756 | -7.0 | -7.5 … -6.5 | -10 140 | -2 028 | 0.36 | 0.73 | 2076·7 072 | 1698·-3 177 | 1982·-14 035 | 7 / 23 | 0/4 | 0 | -7.0 | -7.0 | -6.5 / 47 weak |
-| Bc | 10s | 2026 | 15829 | -6.7 | -7.1 … -6.4 | -26 574 | -5 315 | 0.37 | 0.74 | 5837·20 107 | 4652·-8 754 | 5340·-37 928 | 9 / 22 | 0/11 | 0 | -6.7 | -6.7 | -6.7 / 96 weak |
-| Bc | 60s | 2025 | 5756 | -7.2 | -7.6 … -6.8 | -10 333 | -2 067 | 0.37 | 0.71 | 2101·7 132 | 1655·-3 128 | 2000·-14 337 | 7 / 16 | 0/4 | 0 | -7.2 | -7.2 | -6.6 / 31 weak |
-| Bc | 60s | 2026 | 15829 | -7.0 | -7.3 … -6.8 | -27 835 | -5 567 | 0.36 | 0.72 | 5757·19 364 | 4574·-8 497 | 5498·-38 702 | 8 / 22 | 0/11 | 0 | -7.0 | -7.0 | -6.7 / 26 weak |
-| Bc | 300s | 2025 | 5468 | -7.0 | -7.4 … -6.7 | -9 567 | -1 913 | 0.36 | 0.73 | 1992·6 814 | 1602·-3 018 | 1874·-13 362 | 6 / 16 | 0/4 | 0 | -7.0 | -7.0 | -6.4 / 20 weak |
-| Bc | 300s | 2026 | 15037 | -7.3 | -7.6 … -7.0 | -27 477 | -5 495 | 0.36 | 0.72 | 5348·18 316 | 4439·-8 299 | 5250·-37 494 | 9 / 19 | 0/11 | 0 | -7.3 | -7.3 | -6.8 / 5 weak |
-| Bc | 1800s | 2025 | 5468 | -7.2 | -7.7 … -6.7 | -9 809 | -1 962 | 0.37 | 0.71 | 1999·6 749 | 1555·-2 935 | 1914·-13 623 | 7 / 24 | 0/4 | 0 | -7.2 | -7.2 | -6.5 / 22 weak |
-| Bc | 1800s | 2026 | 15037 | -7.0 | -7.4 … -6.7 | -26 426 | -5 285 | 0.36 | 0.72 | 5471·18 589 | 4390·-8 254 | 5176·-36 761 | 8 / 21 | 0/11 | 0 | -7.0 | -7.0 | -6.7 / 38 weak |
-| Ea | 2s | 2025 | 5756 | 0.1 | -0.3 … 0.5 | 105 | 21 | 0.50 | 1.00 | 2895·11 604 | 1541·-2 755 | 1320·-8 744 | 6 / 15 | 3/4 | 0 | 0.1 | 0.1 | — |
-| Ea | 2s | 2026 | 15829 | -0.1 | -0.3 … 0.1 | -425 | -85 | 0.50 | 0.98 | 7935·31 358 | 4248·-7 519 | 3646·-24 264 | 6 / 11 | 5/11 | 0 | -0.1 | -0.1 | — |
-| Ea | 10s | 2025 | 5756 | -0.2 | -0.5 … 0.2 | -230 | -46 | 0.50 | 0.99 | 2863·11 352 | 1579·-2 772 | 1314·-8 809 | 6 / 13 | 2/4 | 0 | -0.2 | -0.2 | — |
-| Ea | 10s | 2026 | 15829 | -0.2 | -0.5 … 0.1 | -947 | -189 | 0.50 | 0.98 | 7873·31 163 | 4298·-7 936 | 3658·-24 174 | 7 / 15 | 5/11 | 0 | -0.2 | -0.2 | — |
-| Ea | 60s | 2025 | 5756 | -0.0 | -0.4 … 0.3 | -48 | -10 | 0.50 | 0.99 | 2889·11 548 | 1551·-2 800 | 1316·-8 796 | 5 / 11 | 3/4 | 0 | -0.0 | -0.0 | — |
-| Ea | 60s | 2026 | 15829 | -0.1 | -0.3 … 0.2 | -299 | -60 | 0.50 | 1.00 | 7892·31 192 | 4377·-7 845 | 3560·-23 645 | 6 / 13 | 2/11 | 0 | -0.1 | -0.1 | — |
-| Ea | 300s | 2025 | 5468 | 0.1 | -0.4 … 0.5 | 96 | 19 | 0.50 | 1.00 | 2746·10 931 | 1496·-2 760 | 1226·-8 074 | 7 / 11 | 2/4 | 0 | 0.1 | 0.1 | — |
-| Ea | 300s | 2026 | 15037 | -0.2 | -0.5 … 0.2 | -633 | -127 | 0.50 | 0.99 | 7474·29 741 | 4087·-7 353 | 3476·-23 021 | 5 / 14 | 6/11 | 0 | -0.2 | -0.2 | — |
-| Ea | 1800s | 2025 | 5468 | -0.1 | -0.4 … 0.3 | -96 | -19 | 0.50 | 0.98 | 2744·10 631 | 1493·-2 591 | 1231·-8 136 | 5 / 11 | 1/4 | 0 | -0.1 | -0.1 | — |
-| Ea | 1800s | 2026 | 15037 | 0.0 | -0.3 … 0.3 | 27 | 5 | 0.50 | 1.01 | 7491·29 414 | 4177·-7 355 | 3369·-22 033 | 5 / 12 | 5/11 | 0 | 0.0 | 0.0 | — |
-| Ba | 2s | 2025 | 5756 | -6.8 | -7.1 … -6.5 | -9 756 | -1 951 | 0.36 | 0.76 | 2076·7 324 | 1701·-3 143 | 1979·-13 937 | 9 / 16 | 0/4 | 0 | -6.8 | -6.8 | — |
-| Ba | 2s | 2026 | 15829 | -7.3 | -7.6 … -7.1 | -29 016 | -5 803 | 0.36 | 0.71 | 5686·19 329 | 4599·-8 672 | 5544·-39 673 | 8 / 18 | 0/11 | 0 | -7.3 | -7.3 | — |
-| Ba | 10s | 2025 | 5756 | -7.3 | -7.8 … -6.8 | -10 524 | -2 105 | 0.35 | 0.74 | 2026·7 136 | 1733·-3 277 | 1997·-14 382 | 8 / 16 | 0/4 | 0 | -7.3 | -7.3 | — |
-| Ba | 10s | 2026 | 15829 | -7.0 | -7.3 … -6.7 | -27 829 | -5 566 | 0.36 | 0.73 | 5729·19 458 | 4626·-8 520 | 5474·-38 767 | 10 / 19 | 0/11 | 0 | -7.0 | -7.0 | — |
-| Ba | 60s | 2025 | 5756 | -7.1 | -7.6 … -6.6 | -10 200 | -2 040 | 0.37 | 0.71 | 2109·7 048 | 1674·-3 167 | 1973·-14 081 | 7 / 17 | 0/4 | 0 | -7.1 | -7.1 | — |
-| Ba | 60s | 2026 | 15829 | -6.9 | -7.3 … -6.6 | -27 451 | -5 490 | 0.37 | 0.72 | 5869·20 160 | 4508·-8 500 | 5452·-39 111 | 8 / 22 | 0/11 | 0 | -6.9 | -6.9 | — |
-| Ba | 300s | 2025 | 5468 | -6.8 | -7.4 … -6.3 | -9 353 | -1 871 | 0.37 | 0.71 | 2050·6 986 | 1516·-2 891 | 1902·-13 448 | 7 / 18 | 0/4 | 0 | -6.8 | -6.8 | — |
-| Ba | 300s | 2026 | 15037 | -7.0 | -7.3 … -6.6 | -26 128 | -5 226 | 0.36 | 0.73 | 5465·18 657 | 4409·-8 252 | 5163·-36 534 | 8 / 19 | 0/11 | 0 | -7.0 | -7.0 | — |
-| Ba | 1800s | 2025 | 5468 | -6.8 | -7.1 … -6.5 | -9 279 | -1 856 | 0.37 | 0.74 | 2002·6 883 | 1584·-2 971 | 1882·-13 191 | 9 / 16 | 0/4 | 0 | -6.8 | -6.8 | — |
-| Ba | 1800s | 2026 | 15037 | -6.8 | -7.1 … -6.5 | -25 497 | -5 099 | 0.37 | 0.74 | 5496·19 006 | 4436·-8 253 | 5105·-36 250 | 9 / 17 | 0/11 | 0 | -6.8 | -6.8 | — |
-| K | 2s | 2025 | 5756 | 23.0 | 22.6 … 23.3 | 33 044 | 6 609 | 0.88 | 2.67 | 5067·34 817 | 520·-813 | 169·-960 | 2 / 3 | 4/4 | 0 | 23.0 | 23.0 | — |
-| K | 2s | 2026 | 15829 | 22.8 | 22.5 … 23.1 | 90 195 | 18 039 | 0.88 | 2.82 | 13852·94 997 | 1550·-2 387 | 427·-2 414 | 2 / 4 | 11/11 | 0 | 22.8 | 22.8 | — |
-| K | 10s | 2025 | 5756 | 23.3 | 22.7 … 23.9 | 33 593 | 6 719 | 0.88 | 2.87 | 5057·35 290 | 544·-803 | 155·-893 | 2 / 3 | 4/4 | 0 | 23.3 | 23.3 | — |
-| K | 10s | 2026 | 15829 | 23.0 | 22.8 … 23.3 | 91 214 | 18 243 | 0.87 | 2.79 | 13809·96 252 | 1551·-2 387 | 469·-2 651 | 2 / 5 | 11/11 | 0 | 23.0 | 23.0 | — |
-| K | 60s | 2025 | 5756 | 22.8 | 22.4 … 23.3 | 32 857 | 6 571 | 0.86 | 2.91 | 4978·34 725 | 607·-909 | 171·-959 | 2 / 4 | 4/4 | 0 | 22.8 | 22.8 | — |
-| K | 60s | 2026 | 15829 | 22.8 | 22.4 … 23.1 | 90 142 | 18 028 | 0.88 | 2.78 | 13861·94 997 | 1526·-2 333 | 442·-2 522 | 3 / 4 | 11/11 | 0 | 22.8 | 22.8 | — |
-| K | 300s | 2025 | 5468 | 23.4 | 23.0 … 23.9 | 32 025 | 6 405 | 0.88 | 2.81 | 4801·33 690 | 511·-802 | 156·-863 | 2 / 3 | 4/4 | 0 | 23.4 | 23.4 | — |
-| K | 300s | 2026 | 15037 | 22.9 | 22.6 … 23.2 | 86 138 | 17 228 | 0.87 | 2.73 | 13103·91 053 | 1465·-2 285 | 469·-2 631 | 2 / 4 | 11/11 | 0 | 22.9 | 22.9 | — |
-| K | 1800s | 2025 | 5468 | 22.9 | 22.5 … 23.3 | 31 277 | 6 255 | 0.86 | 2.81 | 4729·33 121 | 560·-871 | 179·-973 | 3 / 4 | 4/4 | 0 | 22.9 | 22.9 | — |
-| K | 1800s | 2026 | 15037 | 23.1 | 22.7 … 23.4 | 86 674 | 17 335 | 0.88 | 2.75 | 13194·91 320 | 1412·-2 165 | 431·-2 481 | 3 / 4 | 11/11 | 0 | 23.1 | 23.1 | — |
+| E | 2s | 2025 | 5553 | 5.0 | 4.6 … 5.5 | 6 995 | 1 399 | 0.59 | 1.29 | 3292·14 929 | 1381·-2 372 | 880·-5 562 | 4 / 8 | 4/4 | 0 (0) / 1 / 0 | 5.0 (5553) | 5.0 (5553) | -6.4 / 100 weak |
+| E | 2s | 2026 | 15246 | 1.6 | -1.9 … 4.8 | 5 976 | 1 195 | 0.58 | 0.87 | 8769·39 706 | 3657·-6 462 | 2820·-27 269 | 7 / 15 | 10/11 | 456 (456) / 0 / 0 | 1.6 (15246) | 1.6 (15246) | -6.8 / 100 weak |
+| E | 10s | 2025 | 5553 | 5.2 | 4.8 … 5.6 | 7 242 | 1 448 | 0.60 | 1.26 | 3342·15 225 | 1286·-2 178 | 925·-5 805 | 4 / 9 | 4/4 | 0 (0) / 1 / 0 | 5.2 (5553) | 5.2 (5553) | -6.6 / 100 weak |
+| E | 10s | 2026 | 15246 | 1.4 | -2.9 … 4.6 | 5 158 | 1 032 | 0.57 | 0.87 | 8706·38 644 | 3711·-6 412 | 2829·-27 074 | 7 / 13 | 10/11 | 456 (456) / 0 / 0 | 1.4 (15246) | 1.4 (15246) | -6.7 / 100 weak |
+| E | 60s | 2025 | 5553 | 4.9 | 4.4 … 5.3 | 6 760 | 1 352 | 0.60 | 1.23 | 3331·14 701 | 1326·-2 246 | 896·-5 695 | 4 / 7 | 4/4 | 0 (0) / 1 / 0 | 4.9 (5553) | 4.9 (5553) | -6.5 / 100 weak |
+| E | 60s | 2026 | 15246 | 1.7 | -2.7 … 5.0 | 6 501 | 1 300 | 0.58 | 0.87 | 8834·39 836 | 3623·-6 306 | 2789·-27 029 | 11 / 16 | 10/11 | 456 (456) / 0 / 0 | 1.7 (15246) | 1.7 (15246) | -6.7 / 100 weak |
+| E | 300s | 2025 | 5270 | 5.3 | 5.0 … 5.5 | 6 933 | 1 387 | 0.60 | 1.31 | 3142·14 315 | 1333·-2 333 | 795·-5 049 | 4 / 9 | 4/4 | 0 (0) / 1 / 0 | 5.3 (5270) | 5.3 (5270) | -6.6 / 100 weak |
+| E | 300s | 2026 | 14467 | 1.7 | -2.0 … 5.1 | 6 323 | 1 265 | 0.58 | 0.86 | 8442·38 051 | 3353·-5 830 | 2672·-25 898 | 7 / 15 | 10/11 | 434 (434) / 0 / 0 | 1.7 (14467) | 1.7 (14467) | -6.7 / 100 weak |
+| E | 1800s | 2025 | 5268 | 5.3 | 4.8 … 5.7 | 6 922 | 1 384 | 0.61 | 1.24 | 3205·14 343 | 1247·-2 158 | 816·-5 264 | 3 / 8 | 4/4 | 0 (0) / 1 / 0 | 5.3 (5268) | 5.3 (5268) | -6.5 / 100 weak |
+| E | 1800s | 2026 | 14463 | 1.8 | -2.6 … 5.1 | 6 361 | 1 272 | 0.58 | 0.87 | 8394·37 964 | 3442·-5 983 | 2627·-25 621 | 7 / 12 | 10/11 | 434 (434) / 0 / 0 | 1.8 (14463) | 1.8 (14463) | -6.9 / 100 weak |
+| B | 2s | 2025 | 5437 | -6.8 | -7.3 … -6.3 | -9 181 | -1 836 | 0.37 | 0.73 | 2020·6 911 | 1567·-2 902 | 1850·-13 190 | 7 / 14 | 0/4 | 0 (0) / 0 / 0 | -6.8 (5437) | -6.8 (5437) | -6.6 / 83 weak |
+| B | 2s | 2026 | 14952 | -7.1 | -7.4 … -6.8 | -26 564 | -5 313 | 0.37 | 0.71 | 5461·18 465 | 4371·-8 365 | 5120·-36 664 | 9 / 25 | 0/11 | 0 (0) / 0 / 0 | -7.1 (14952) | -7.1 (14952) | -6.8 / 32 weak |
+| B | 10s | 2025 | 5437 | -6.5 | -7.0 … -6.1 | -8 851 | -1 770 | 0.37 | 0.74 | 2017·6 903 | 1605·-2 977 | 1815·-12 777 | 6 / 14 | 0/4 | 0 (0) / 0 / 0 | -6.5 (5437) | -6.5 (5437) | -6.6 / 99 weak |
+| B | 10s | 2026 | 14952 | -7.1 | -7.4 … -6.8 | -26 612 | -5 322 | 0.36 | 0.72 | 5442·18 467 | 4334·-8 180 | 5176·-36 900 | 9 / 27 | 0/11 | 0 (0) / 0 / 0 | -7.1 (14952) | -7.1 (14952) | -6.7 / 25 weak |
+| B | 60s | 2025 | 5437 | -7.5 | -8.1 … -6.9 | -10 245 | -2 049 | 0.35 | 0.71 | 1912·6 366 | 1595·-3 003 | 1930·-13 608 | 7 / 16 | 0/4 | 0 (0) / 0 / 0 | -7.5 (5437) | -7.5 (5437) | -6.5 / 2 weak |
+| B | 60s | 2026 | 14952 | -6.8 | -7.2 … -6.5 | -25 583 | -5 117 | 0.36 | 0.74 | 5442·18 664 | 4367·-8 220 | 5143·-36 027 | 8 / 20 | 0/11 | 0 (0) / 0 / 0 | -6.8 (14952) | -6.8 (14952) | -6.8 / 78 weak |
+| B | 300s | 2025 | 5160 | -6.9 | -7.5 … -6.4 | -8 952 | -1 790 | 0.36 | 0.75 | 1852·6 421 | 1546·-2 838 | 1762·-12 535 | 8 / 15 | 0/4 | 0 (0) / 0 / 0 | -6.9 (5160) | -6.9 (5160) | -6.5 / 38 weak |
+| B | 300s | 2026 | 14213 | -7.0 | -7.4 … -6.7 | -24 978 | -4 996 | 0.36 | 0.74 | 5108·17 768 | 4224·-7 947 | 4881·-34 799 | 9 / 21 | 0/11 | 0 (0) / 0 / 0 | -7.0 (14213) | -7.0 (14213) | -6.8 / 60 weak |
+| B | 1800s | 2025 | 5152 | -7.0 | -7.5 … -6.5 | -8 998 | -1 800 | 0.36 | 0.73 | 1868·6 371 | 1501·-2 733 | 1783·-12 637 | 8 / 19 | 0/4 | 0 (0) / 0 / 0 | -7.0 (5152) | -7.0 (5152) | -6.5 / 43 weak |
+| B | 1800s | 2026 | 14192 | -6.7 | -7.1 … -6.4 | -23 942 | -4 788 | 0.37 | 0.73 | 5276·18 040 | 4087·-7 706 | 4829·-34 276 | 8 / 18 | 0/11 | 0 (0) / 0 / 0 | -6.7 (14192) | -6.7 (14192) | -6.8 / 94 weak |
+| Bc | 2s | 2025 | 5437 | -7.0 | -7.6 … -6.4 | -9 517 | -1 903 | 0.37 | 0.72 | 1998·6 819 | 1560·-2 941 | 1879·-13 395 | 7 / 17 | 0/4 | 0 (0) / 0 / 0 | -7.0 (5437) | -7.0 (5437) | -6.6 / 46 weak |
+| Bc | 2s | 2026 | 14952 | -7.2 | -7.3 … -7.0 | -26 774 | -5 355 | 0.36 | 0.73 | 5331·18 200 | 4489·-8 421 | 5132·-36 554 | 7 / 23 | 0/11 | 0 (0) / 0 / 0 | -7.2 (14952) | -7.2 (14952) | -6.7 / 16 weak |
+| Bc | 10s | 2025 | 5437 | -7.2 | -7.7 … -6.7 | -9 754 | -1 951 | 0.36 | 0.72 | 1980·6 775 | 1539·-2 883 | 1918·-13 647 | 7 / 16 | 0/4 | 0 (0) / 0 / 0 | -7.2 (5437) | -7.2 (5437) | -6.6 / 32 weak |
+| Bc | 10s | 2026 | 14952 | -6.8 | -7.1 … -6.5 | -25 455 | -5 091 | 0.37 | 0.73 | 5494·18 615 | 4426·-8 240 | 5032·-35 829 | 8 / 18 | 0/11 | 0 (0) / 0 / 0 | -6.8 (14952) | -6.8 (14952) | -6.7 / 82 weak |
+| Bc | 60s | 2025 | 5437 | -7.1 | -7.8 … -6.3 | -9 604 | -1 921 | 0.36 | 0.73 | 1957·6 718 | 1609·-3 050 | 1871·-13 271 | 7 / 15 | 0/4 | 0 (0) / 0 / 0 | -7.1 (5437) | -7.1 (5437) | -6.5 / 37 weak |
+| Bc | 60s | 2026 | 14952 | -6.9 | -7.2 … -6.7 | -25 974 | -5 195 | 0.37 | 0.72 | 5514·18 912 | 4274·-7 872 | 5164·-37 014 | 8 / 21 | 0/11 | 0 (0) / 0 / 0 | -6.9 (14952) | -6.9 (14952) | -6.8 / 53 weak |
+| Bc | 300s | 2025 | 5160 | -6.8 | -7.0 … -6.5 | -8 718 | -1 744 | 0.37 | 0.72 | 1924·6 489 | 1515·-2 887 | 1721·-12 319 | 6 / 13 | 0/4 | 0 (0) / 0 / 0 | -6.8 (5160) | -6.8 (5160) | -6.5 / 81 weak |
+| Bc | 300s | 2026 | 14213 | -7.1 | -7.4 … -6.9 | -25 286 | -5 057 | 0.36 | 0.72 | 5163·17 472 | 4124·-7 775 | 4926·-34 982 | 9 / 18 | 0/11 | 0 (0) / 0 / 0 | -7.1 (14213) | -7.1 (14213) | -6.8 / 45 weak |
+| Bc | 1800s | 2025 | 5152 | -7.0 | -7.5 … -6.5 | -9 002 | -1 800 | 0.36 | 0.75 | 1841·6 452 | 1499·-2 749 | 1812·-12 705 | 9 / 17 | 0/4 | 0 (0) / 0 / 0 | -7.0 (5152) | -7.0 (5152) | -6.5 / 34 weak |
+| Bc | 1800s | 2026 | 14192 | -7.0 | -7.4 … -6.7 | -24 995 | -4 999 | 0.36 | 0.72 | 5158·17 645 | 4116·-7 852 | 4918·-34 788 | 12 / 26 | 0/11 | 0 (0) / 0 / 0 | -7.0 (14192) | -7.0 (14192) | -6.8 / 52 weak |
+| Ea | 2s | 2025 | 5558 | -0.1 | -0.4 … 0.2 | -112 | -22 | 0.50 | 1.00 | 2765·10 933 | 1551·-2 802 | 1242·-8 242 | 5 / 12 | 1/4 | 0 (0) / 0 / 0 | -0.1 (5558) | -0.1 (5558) | — |
+| Ea | 2s | 2026 | 15270 | 0.0 | -0.3 … 0.4 | 173 | 35 | 0.50 | 0.99 | 7680·30 305 | 4164·-7 452 | 3426·-22 680 | 6 / 12 | 6/11 | 0 (0) / 0 / 0 | 0.0 (15270) | 0.0 (15270) | — |
+| Ea | 10s | 2025 | 5558 | -0.0 | -0.4 … 0.5 | -8 | -2 | 0.51 | 0.96 | 2837·11 161 | 1448·-2 575 | 1273·-8 594 | 6 / 15 | 2/4 | 0 (0) / 0 / 0 | -0.0 (5558) | -0.0 (5558) | — |
+| Ea | 10s | 2026 | 15270 | -0.1 | -0.5 … 0.1 | -569 | -114 | 0.50 | 0.99 | 7586·29 976 | 4210·-7 480 | 3474·-23 066 | 6 / 19 | 4/11 | 0 (0) / 0 / 0 | -0.1 (15270) | -0.1 (15270) | — |
+| Ea | 60s | 2025 | 5558 | 0.1 | -0.4 … 0.6 | 119 | 24 | 0.50 | 0.99 | 2805·11 077 | 1513·-2 694 | 1240·-8 264 | 5 / 10 | 1/4 | 0 (0) / 0 / 0 | 0.1 (5558) | 0.1 (5558) | — |
+| Ea | 60s | 2026 | 15270 | 0.1 | -0.3 … 0.4 | 314 | 63 | 0.50 | 1.01 | 7630·30 696 | 4159·-7 329 | 3481·-23 053 | 6 / 15 | 6/11 | 0 (0) / 0 / 0 | 0.1 (15270) | 0.1 (15270) | — |
+| Ea | 300s | 2025 | 5283 | 0.2 | -0.3 … 0.6 | 245 | 49 | 0.50 | 1.01 | 2653·10 508 | 1477·-2 656 | 1153·-7 608 | 4 / 13 | 3/4 | 0 (0) / 0 / 0 | 0.2 (5283) | 0.2 (5283) | — |
+| Ea | 300s | 2026 | 14487 | 0.2 | -0.1 … 0.5 | 883 | 177 | 0.51 | 1.00 | 7350·29 294 | 3929·-7 002 | 3208·-21 408 | 6 / 12 | 8/11 | 0 (0) / 0 / 0 | 0.2 (14487) | 0.2 (14487) | — |
+| Ea | 1800s | 2025 | 5278 | 0.3 | -0.3 … 0.9 | 351 | 70 | 0.52 | 0.97 | 2722·10 676 | 1393·-2 546 | 1163·-7 779 | 5 / 11 | 3/4 | 0 (0) / 0 / 0 | 0.3 (5278) | 0.3 (5278) | — |
+| Ea | 1800s | 2026 | 14484 | 0.2 | -0.2 … 0.5 | 690 | 138 | 0.50 | 1.01 | 7298·28 980 | 3964·-7 070 | 3222·-21 220 | 6 / 12 | 7/11 | 0 (0) / 0 / 0 | 0.2 (14484) | 0.2 (14484) | — |
+| Ba | 2s | 2025 | 5457 | -6.9 | -7.3 … -6.5 | -9 439 | -1 888 | 0.37 | 0.73 | 2007·6 968 | 1584·-2 994 | 1866·-13 413 | 7 / 18 | 0/4 | 0 (0) / 0 / 0 | -6.9 (5457) | -6.9 (5457) | — |
+| Ba | 2s | 2026 | 14932 | -7.0 | -7.3 … -6.7 | -26 129 | -5 226 | 0.37 | 0.71 | 5482·18 387 | 4327·-8 025 | 5123·-36 490 | 9 / 19 | 0/11 | 0 (0) / 0 / 0 | -7.0 (14932) | -7.0 (14932) | — |
+| Ba | 10s | 2025 | 5457 | -6.4 | -7.1 … -5.7 | -8 755 | -1 751 | 0.37 | 0.77 | 2009·7 081 | 1598·-2 887 | 1850·-12 949 | 8 / 19 | 0/4 | 0 (0) / 0 / 0 | -6.4 (5457) | -6.4 (5457) | — |
+| Ba | 10s | 2026 | 14932 | -6.9 | -7.2 … -6.6 | -25 660 | -5 132 | 0.36 | 0.74 | 5421·18 560 | 4432·-8 345 | 5079·-35 875 | 12 / 20 | 0/11 | 0 (0) / 0 / 0 | -6.9 (14932) | -6.9 (14932) | — |
+| Ba | 60s | 2025 | 5457 | -7.3 | -7.7 … -6.9 | -9 950 | -1 990 | 0.36 | 0.70 | 1968·6 522 | 1593·-2 980 | 1896·-13 492 | 8 / 16 | 0/4 | 0 (0) / 0 / 0 | -7.3 (5457) | -7.3 (5457) | — |
+| Ba | 60s | 2026 | 14932 | -6.9 | -7.3 … -6.6 | -25 824 | -5 165 | 0.37 | 0.73 | 5476·18 690 | 4302·-8 121 | 5154·-36 393 | 9 / 17 | 0/11 | 0 (0) / 0 / 0 | -6.9 (14932) | -6.9 (14932) | — |
+| Ba | 300s | 2025 | 5181 | -7.2 | -7.7 … -6.8 | -9 389 | -1 878 | 0.36 | 0.73 | 1850·6 364 | 1535·-2 909 | 1796·-12 844 | 9 / 16 | 0/4 | 0 (0) / 0 / 0 | -7.2 (5181) | -7.2 (5181) | — |
+| Ba | 300s | 2026 | 14196 | -7.1 | -7.4 … -6.8 | -25 224 | -5 045 | 0.36 | 0.73 | 5101·17 527 | 4162·-7 757 | 4933·-34 993 | 8 / 20 | 0/11 | 0 (0) / 0 / 0 | -7.1 (14196) | -7.1 (14196) | — |
+| Ba | 1800s | 2025 | 5174 | -7.3 | -7.8 … -6.9 | -9 479 | -1 896 | 0.35 | 0.72 | 1832·6 236 | 1555·-3 008 | 1787·-12 706 | 10 / 16 | 0/4 | 0 (0) / 0 / 0 | -7.3 (5174) | -7.3 (5174) | — |
+| Ba | 1800s | 2026 | 14171 | -6.8 | -7.1 … -6.5 | -23 921 | -4 784 | 0.36 | 0.74 | 5162·17 638 | 4250·-7 882 | 4759·-33 677 | 7 / 18 | 0/11 | 0 (0) / 0 / 0 | -6.8 (14171) | -6.8 (14171) | — |
+| K (look-ahead) | 2s | 2025 | 5556 | 22.9 | 22.5 … 23.4 | 31 855 | 6 371 | 0.87 | 2.64 | 4851·33 712 | 532·-858 | 173·-999 | 3 / 3 | 4/4 | 0 (0) / 0 / 0 | 22.9 (5556) | 22.9 (5556) | — |
+| K (look-ahead) | 2s | 2026 | 15247 | 23.1 | 22.7 … 23.4 | 87 890 | 17 578 | 0.88 | 2.80 | 13371·92 529 | 1442·-2 165 | 434·-2 474 | 2 / 4 | 11/11 | 0 (0) / 0 / 0 | 23.1 (15247) | 23.1 (15247) | — |
+| K (look-ahead) | 10s | 2025 | 5556 | 22.8 | 22.3 … 23.3 | 31 608 | 6 322 | 0.87 | 2.76 | 4851·33 364 | 540·-797 | 165·-959 | 2 / 4 | 4/4 | 0 (0) / 0 / 0 | 22.8 (5556) | 22.8 (5556) | — |
+| K (look-ahead) | 10s | 2026 | 15247 | 23.2 | 22.9 … 23.5 | 88 283 | 17 657 | 0.88 | 2.81 | 13349·92 991 | 1467·-2 226 | 431·-2 482 | 2 / 5 | 11/11 | 0 (0) / 0 / 0 | 23.2 (15247) | 23.2 (15247) | — |
+| K (look-ahead) | 60s | 2025 | 5556 | 23.1 | 22.6 … 23.7 | 32 154 | 6 431 | 0.87 | 2.91 | 4839·33 877 | 565·-844 | 152·-879 | 2 / 4 | 4/4 | 0 (0) / 0 / 0 | 23.1 (5556) | 23.1 (5556) | — |
+| K (look-ahead) | 60s | 2026 | 15247 | 22.9 | 22.6 … 23.3 | 87 434 | 17 487 | 0.87 | 2.84 | 13280·92 241 | 1532·-2 333 | 435·-2 475 | 2 / 4 | 11/11 | 0 (0) / 0 / 0 | 22.9 (15247) | 22.9 (15247) | — |
+| K (look-ahead) | 300s | 2025 | 5276 | 23.3 | 22.8 … 23.8 | 30 750 | 6 150 | 0.88 | 2.74 | 4656·32 322 | 477·-769 | 143·-803 | 2 / 3 | 4/4 | 0 (0) / 0 / 0 | 23.3 (5276) | 23.3 (5276) | — |
+| K (look-ahead) | 300s | 2026 | 14477 | 23.0 | 22.7 … 23.3 | 83 359 | 16 672 | 0.88 | 2.77 | 12681·87 847 | 1373·-2 083 | 423·-2 405 | 3 / 4 | 11/11 | 0 (0) / 0 / 0 | 23.0 (14477) | 23.0 (14477) | — |
+| K (look-ahead) | 1800s | 2025 | 5270 | 23.5 | 23.0 … 24.0 | 30 973 | 6 195 | 0.88 | 3.01 | 4647·32 419 | 494·-716 | 129·-729 | 2 / 3 | 4/4 | 0 (0) / 0 / 0 | 23.5 (5270) | 23.5 (5270) | — |
+| K (look-ahead) | 1800s | 2026 | 14468 | 22.8 | 22.5 … 23.1 | 82 334 | 16 467 | 0.87 | 2.75 | 12601·87 030 | 1436·-2 247 | 431·-2 449 | 2 / 5 | 11/11 | 0 (0) / 0 / 0 | 22.8 (14468) | 22.8 (14468) | — |
 
-## Differences to baselines (CI95, calendar-day blocks)
+## Differences to baselines (95 % CI, calendar-day blocks, full set)
 
-- E-Ea 2s 2025: 5.2 [4.3 … 6.1]
-- B-Ba 2s 2025: -0.0 [-0.5 … 0.5]
-- B-Bc 2s 2025: 0.2 [-0.3 … 0.7]
-- E-Ea 2s 2026: 1.8 [-2.1 … 4.9]
-- B-Ba 2s 2026: 0.4 [0.0 … 0.7]
-- B-Bc 2s 2026: 0.1 [-0.1 … 0.4]
-- E-Ea 10s 2025: 5.2 [4.6 … 5.8]
-- B-Ba 10s 2025: 0.4 [-0.2 … 1.0]
-- B-Bc 10s 2025: 0.2 [-0.5 … 0.7]
-- E-Ea 10s 2026: 2.1 [-1.8 … 5.3]
-- B-Ba 10s 2026: -0.4 [-0.8 … 0.1]
-- B-Bc 10s 2026: -0.7 [-1.2 … -0.2]
-- E-Ea 60s 2025: 4.7 [3.8 … 5.4]
-- B-Ba 60s 2025: 0.5 [-0.0 … 1.0]
-- B-Bc 60s 2025: 0.6 [0.1 … 1.1]
-- E-Ea 60s 2026: 1.9 [-1.7 … 5.0]
-- B-Ba 60s 2026: -0.0 [-0.5 … 0.4]
-- B-Bc 60s 2026: 0.1 [-0.3 … 0.4]
-- E-Ea 300s 2025: 5.1 [4.2 … 6.2]
-- B-Ba 300s 2025: -0.4 [-1.2 … 0.3]
-- B-Bc 300s 2025: -0.3 [-0.8 … 0.4]
-- E-Ea 300s 2026: 1.8 [-2.1 … 5.0]
-- B-Ba 300s 2026: 0.2 [-0.2 … 0.5]
-- B-Bc 300s 2026: 0.5 [0.1 … 0.9]
-- E-Ea 1800s 2025: 4.5 [4.0 … 5.0]
-- B-Ba 1800s 2025: 0.1 [-0.5 … 0.6]
-- B-Bc 1800s 2025: 0.5 [-0.4 … 1.3]
-- E-Ea 1800s 2026: 1.6 [-2.7 … 4.8]
-- B-Ba 1800s 2026: -0.3 [-0.6 … 0.1]
-- B-Bc 1800s 2026: -0.0 [-0.4 … 0.3]
+- E-Ea 2s 2025: 5.1 [4.6 … 5.8]
+- B-Ba 2s 2025: 0.2 [-0.3 … 0.6]
+- B-Bc 2s 2025: 0.2 [-0.3 … 0.9]
+- E-Ea 2s 2026: 1.5 [-2.8 … 4.9]
+- B-Ba 2s 2026: -0.1 [-0.5 … 0.3]
+- B-Bc 2s 2026: 0.1 [-0.3 … 0.4]
+- E-Ea 10s 2025: 5.2 [4.7 … 5.8]
+- B-Ba 10s 2025: -0.1 [-0.8 … 0.8]
+- B-Bc 10s 2025: 0.7 [-0.1 … 1.4]
+- E-Ea 10s 2026: 1.5 [-2.8 … 4.8]
+- B-Ba 10s 2026: -0.2 [-0.7 … 0.2]
+- B-Bc 10s 2026: -0.3 [-0.8 … 0.2]
+- E-Ea 60s 2025: 4.8 [4.1 … 5.5]
+- B-Ba 60s 2025: -0.2 [-0.8 … 0.3]
+- B-Bc 60s 2025: -0.5 [-1.3 … 0.4]
+- E-Ea 60s 2026: 1.6 [-2.4 … 5.0]
+- B-Ba 60s 2026: 0.1 [-0.4 … 0.6]
+- B-Bc 60s 2026: 0.1 [-0.4 … 0.6]
+- E-Ea 300s 2025: 5.1 [4.6 … 5.6]
+- B-Ba 300s 2025: 0.3 [-0.4 … 1.0]
+- B-Bc 300s 2025: -0.2 [-0.8 … 0.5]
+- E-Ea 300s 2026: 1.5 [-2.3 … 4.8]
+- B-Ba 300s 2026: 0.1 [-0.3 … 0.5]
+- B-Bc 300s 2026: 0.1 [-0.3 … 0.5]
+- E-Ea 1800s 2025: 5.0 [4.3 … 5.7]
+- B-Ba 1800s 2025: 0.3 [-0.5 … 1.1]
+- B-Bc 1800s 2025: 0.0 [-0.6 … 0.7]
+- E-Ea 1800s 2026: 1.6 [-2.4 … 4.9]
+- B-Ba 1800s 2026: 0.0 [-0.4 … 0.4]
+- B-Bc 1800s 2026: 0.3 [-0.2 … 0.7]
+
+## Null b match quality (full set)
+
+| row | hold | year | n | no match | fallback | |10 s| entries / draws | |1 s| entries / draws | weak |
+|---|---|---|---|---|---|---|---|---|
+| E | 2s | 2025 | 5279 | 274 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 2s | 2026 | 14482 | 764 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 10s | 2025 | 5279 | 274 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 10s | 2026 | 14482 | 764 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 60s | 2025 | 5279 | 274 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 60s | 2026 | 14482 | 764 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 300s | 2025 | 5010 | 260 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 300s | 2026 | 13741 | 726 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 1800s | 2025 | 5007 | 261 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| E | 1800s | 2026 | 13736 | 727 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| B | 2s | 2025 | 5180 | 257 | 0 | 15.4 / 11.0 | 2.98 / 1.20 | weak |
+| B | 2s | 2026 | 14226 | 726 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| B | 10s | 2025 | 5180 | 257 | 0 | 15.4 / 11.0 | 2.98 / 1.20 | weak |
+| B | 10s | 2026 | 14226 | 726 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| B | 60s | 2025 | 5180 | 257 | 0 | 15.4 / 11.0 | 2.98 / 1.20 | weak |
+| B | 60s | 2026 | 14226 | 726 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| B | 300s | 2025 | 4918 | 242 | 0 | 15.3 / 11.0 | 2.98 / 1.20 | weak |
+| B | 300s | 2026 | 13517 | 696 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| B | 1800s | 2025 | 4909 | 243 | 0 | 15.3 / 11.0 | 2.98 / 1.20 | weak |
+| B | 1800s | 2026 | 13496 | 696 | 0 | 15.3 / 11.0 | 3.00 / 1.20 | weak |
+| Bc | 2s | 2025 | 5196 | 241 | 0 | 15.3 / 11.0 | 3.01 / 1.20 | weak |
+| Bc | 2s | 2026 | 14228 | 724 | 0 | 15.3 / 11.0 | 2.99 / 1.20 | weak |
+| Bc | 10s | 2025 | 5196 | 241 | 0 | 15.3 / 11.0 | 3.01 / 1.20 | weak |
+| Bc | 10s | 2026 | 14228 | 724 | 0 | 15.3 / 11.0 | 2.99 / 1.20 | weak |
+| Bc | 60s | 2025 | 5196 | 241 | 0 | 15.3 / 11.0 | 3.01 / 1.20 | weak |
+| Bc | 60s | 2026 | 14228 | 724 | 0 | 15.3 / 11.0 | 2.99 / 1.20 | weak |
+| Bc | 300s | 2025 | 4936 | 224 | 0 | 15.3 / 11.0 | 3.01 / 1.20 | weak |
+| Bc | 300s | 2026 | 13524 | 689 | 0 | 15.3 / 11.0 | 2.99 / 1.20 | weak |
+| Bc | 1800s | 2025 | 4928 | 224 | 0 | 15.3 / 11.0 | 3.01 / 1.20 | weak |
+| Bc | 1800s | 2026 | 13505 | 687 | 0 | 15.3 / 11.0 | 2.99 / 1.20 | weak |
 
 ## Drops / dirty / book batches / fire share
 
-- E 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- E 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- B 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- B 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- Bc 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- Bc 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- Ea 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- Ea 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- Ba 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- Ba 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- K 2025: {'entries': 5756, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 5756}
-- K 2026: {'entries': 15829, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0, 'valid': 15829}
-- Ea vs E fired 2025-09: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2025-10: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2025-11: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2025-12: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-01: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-02: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-03: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-04: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-05: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-06: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-07: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-08: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-09: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-10: {'E': 1439, 'Ea': 1439, 'ok': True}
-- Ea vs E fired 2026-11: {'E': 1439, 'Ea': 1439, 'ok': True}
-- dirty E 2025: {'valid_all': 5760, 'lost_by_flag': 4, 'share': 0.0006944444444444445}
-- dirty B 2025: {'valid_all': 5760, 'lost_by_flag': 4, 'share': 0.0006944444444444445}
-- dirty E 2026: {'valid_all': 15840, 'lost_by_flag': 11, 'share': 0.0006944444444444445}
-- dirty B 2026: {'valid_all': 15840, 'lost_by_flag': 11, 'share': 0.0006944444444444445}
-- book gap around the 4-ms arrival: {'E': {'median_ms': 100.0, 'p90_ms': 100.0}, 'B': {'median_ms': 100.0, 'p90_ms': 100.0}}
+- drops B 2025 main: {'entries': 5616, 'valid': 5437, 'no_cover': 0, 'beyond': 115, 'wall_lt5x': 0, 'entry_fail': 64}
+- drops B 2025 dirty: {'entries': 144, 'valid': 139, 'no_cover': 0, 'beyond': 2, 'wall_lt5x': 0, 'entry_fail': 3}
+- drops B 2026 main: {'entries': 15405, 'valid': 14952, 'no_cover': 0, 'beyond': 299, 'wall_lt5x': 0, 'entry_fail': 154}
+- drops B 2026 dirty: {'entries': 395, 'valid': 385, 'no_cover': 0, 'beyond': 6, 'wall_lt5x': 0, 'entry_fail': 4}
+- drops Ba 2025 main: {'entries': 5616, 'valid': 5457, 'no_cover': 0, 'beyond': 115, 'wall_lt5x': 0, 'entry_fail': 44}
+- drops Ba 2025 dirty: {'entries': 144, 'valid': 141, 'no_cover': 0, 'beyond': 2, 'wall_lt5x': 0, 'entry_fail': 1}
+- drops Ba 2026 main: {'entries': 15405, 'valid': 14932, 'no_cover': 0, 'beyond': 299, 'wall_lt5x': 0, 'entry_fail': 174}
+- drops Ba 2026 dirty: {'entries': 395, 'valid': 384, 'no_cover': 0, 'beyond': 6, 'wall_lt5x': 0, 'entry_fail': 5}
+- drops Bc 2025 main: {'entries': 5616, 'valid': 5437, 'no_cover': 0, 'beyond': 115, 'wall_lt5x': 0, 'entry_fail': 64}
+- drops Bc 2025 dirty: {'entries': 144, 'valid': 139, 'no_cover': 0, 'beyond': 2, 'wall_lt5x': 0, 'entry_fail': 3}
+- drops Bc 2026 main: {'entries': 15405, 'valid': 14952, 'no_cover': 0, 'beyond': 299, 'wall_lt5x': 0, 'entry_fail': 154}
+- drops Bc 2026 dirty: {'entries': 395, 'valid': 385, 'no_cover': 0, 'beyond': 6, 'wall_lt5x': 0, 'entry_fail': 4}
+- drops E 2025 main: {'entries': 5616, 'valid': 5554, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 62}
+- drops E 2025 dirty: {'entries': 144, 'valid': 143, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 1}
+- drops E 2026 main: {'entries': 15405, 'valid': 15246, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 159}
+- drops E 2026 dirty: {'entries': 395, 'valid': 391, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 4}
+- drops Ea 2025 main: {'entries': 5616, 'valid': 5558, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 58}
+- drops Ea 2025 dirty: {'entries': 144, 'valid': 141, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 3}
+- drops Ea 2026 main: {'entries': 15405, 'valid': 15270, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 135}
+- drops Ea 2026 dirty: {'entries': 395, 'valid': 391, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 4}
+- drops K 2025 main: {'entries': 5616, 'valid': 5556, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 60}
+- drops K 2025 dirty: {'entries': 144, 'valid': 144, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 0}
+- drops K 2026 main: {'entries': 15405, 'valid': 15247, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 158}
+- drops K 2026 dirty: {'entries': 395, 'valid': 391, 'no_cover': 0, 'beyond': 0, 'wall_lt5x': 0, 'entry_fail': 4}
+- Ea vs E fired 2025-09: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2025-10: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2025-11: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2025-12: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-01: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-02: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-03: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-04: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-05: {'E': 1365, 'Ea': 1365, 'ok': True}
+- Ea vs E fired 2026-06: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-07: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-08: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-09: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-10: {'E': 1404, 'Ea': 1404, 'ok': True}
+- Ea vs E fired 2026-11: {'E': 1404, 'Ea': 1404, 'ok': True}
+- dirty episodes 2025: {'wall_drop': 5760, 'dirty_among': 144}
+- dirty E 2025: {'valid_all': 5697, 'lost_by_flag': 143, 'share': 0.025100930314200458}
+- dirty B 2025: {'valid_all': 5576, 'lost_by_flag': 139, 'share': 0.02492826398852224}
+- dirty episodes 2026: {'wall_drop': 15840, 'dirty_among': 396}
+- dirty E 2026: {'valid_all': 15637, 'lost_by_flag': 391, 'share': 0.025004796316428983}
+- dirty B 2026: {'valid_all': 15337, 'lost_by_flag': 385, 'share': 0.02510269283432223}
+- book gap around the 4-ms arrival: {'E': {'n': 20800, 'median_ms': 100.0, 'p90_ms': 100.0}, 'B': {'n': 20389, 'median_ms': 100.0, 'p90_ms': 100.0}}
 - 2025-09: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
 - 2025-10: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
 - 2025-11: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
@@ -168,3 +468,4 @@ Net bps per trade after 7 bps fees, 2 500 $ position, 4 ms; 200 ms and «worse o
 - 2026-09: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
 - 2026-10: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
 - 2026-11: episodes fired E 500 / 1000 (0.5000), frames ≥ θ 0.0200, θ_a 0.5 tie p 0.000
+- no store coin-days: ['C02USDT 2026-05-19']
