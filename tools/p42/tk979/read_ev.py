@@ -936,6 +936,15 @@ def race_block(R, rng):
                     res["vs_pool_on"] = race_diff(rng, G.coin[bs], day_of(G.t0[bs]), G.race[bs, RAC] == 1, PL.coin[pon], day_of(PL.t0[pon]), PL.race[pon, RAC] == 1, ncoin)
                 if pon.any() and poff.any():
                     res["pool_on_off"] = race_diff(rng, PL.coin[pon], day_of(PL.t0[pon]), PL.race[pon, RAC] == 1, PL.coin[poff], day_of(PL.t0[poff]), PL.race[poff, RAC] == 1, ncoin)
+            if T == 0 and bs.any() and pm.any():                  # review 12 F2: burst − pool in all 9 race cells (a + / b grid), same estimator, OWN generator (the main stream, hence every other number, is unchanged)
+                rng9 = np.random.default_rng(97912)
+                nine = []
+                for ia, a_ in enumerate(RA):
+                    for jb, b_ in enumerate(RA):
+                        k_ = 3 * ia + jb
+                        bk, pk = bs & (G.race[:, k_] > -2), pm & (PL.race[:, k_] > -2)
+                        nine.append((a_, b_, race_diff(rng9, G.coin[bk], day_of(G.t0[bk]), G.race[bk, k_] == 1, PL.coin[pk], day_of(PL.t0[pk]), PL.race[pk, k_] == 1, ncoin) if bk.any() and pk.any() else None))
+                res["nine"] = nine
             res["n_burst"] = int(bs.sum())
             res["table"] = G.race[bs]
             out[(key, T)] = res
@@ -961,40 +970,60 @@ def attribution(res):
 
 
 def idea_verdict(R):
-    """«Не работает» for the idea: every cell ≤ 0 on both fill models AND the race table (E1, T0, 4 ms) not above the pool (M7); else K9 / blind / lead."""
+    """Review 12 F1: THREE verdicts, not one idea line. (1) E1 / E2 «taker after the eaten burst» — «не работает» iff every E1 / E2 cell ≤ 0 on both fill models AND the
+    E1 / E2 race (T0, 4 ms) is not above the pool (M7); (2) E3 / E4 «entry into the wall» — same test on the E3 / E4 cells and the E3 / E4 race; money ≤ 0 with a race above
+    the pool = «не ясно (fill model: ...)» (K1 / K9), never «не работает»; (3) H-368 stays «не решено» unless both branches are negative."""
     cells = R["cells"]
-    keys = [k for k in cells if k[0] in (("F", 4), ("H", 4))]
-    if not keys:
-        return dict(label="не измерено", why="no cells")
-    allnp = True
+
+    def le0(grp):
+        ks = [k for k in cells if k[0] == (grp, 4)]
+        allnp = True
+        for k in ks:
+            p, b = cells[k]["p"], cells[k]["b"]
+            if not p.get("n", 0):
+                continue
+            if "usd" not in b:
+                allnp = False
+                continue
+            if p.get("usd", 0) > 0 or b["usd"] > 0:
+                allnp = False
+        return bool(ks), allnp
+    okF, npF = le0("F")
+    okH, npH = le0("H")
+    rtF = R["race"].get(("F", 0), {}).get("vs_pool") if R.get("race") else None
+    rtH = R["race"].get(("H", 0), {}).get("vs_pool") if R.get("race") else None
     cand = [(k, c["verdict"]) for k, c in cells.items() if k[0] == ("F", 4) and k[2] == 2 and c["verdict"].startswith("кандидат")]
-    for k in keys:
-        p, b = cells[k]["p"], cells[k]["b"]
-        if not p.get("n", 0):
-            continue                                     # an empty cell has Σ = 0 ≤ 0
-        if "usd" not in b:                               # the book model is not available for this cell
-            allnp = False
-            continue
-        if p.get("usd", 0) > 0 or b["usd"] > 0:
-            allnp = False
-    rt = R["race"].get((("F"), 0), {}).get("vs_pool") if R.get("race") else None
-    label = ""
+    scope = "scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested"
     if cand:
-        label = "кандидат: " + ", ".join(f"{ROWN[cells[k]['G'].rows[k[1]]]} × T2 → {v}" for k, v in cand)
-    elif allnp:
-        if rt is None:
-            label = "не ясно (race table not measured)"
-        elif rt["cls"] == "not above":
-            label = "не работает (every cell ≤ 0 on both fill models; the race table from the fill is not above the pool) · K7: absolute X* = 12 500 $ only; a coin-relative X not tested"
-        elif rt["cls"] == "above":
-            label = "выходы плохие, не «идеи нет» (every cell ≤ 0, but the race table from the fill is above the same coin's pool moments, K9)"
-        else:
-            label = "не ясно · проверка слепа (every cell ≤ 0, but the race test is too wide — «не работает» for the idea cannot be written, M7)"
+        v1 = "кандидат: " + ", ".join(f"{ROWN[cells[k]['G'].rows[k[1]]]} × T2 → {v}" for k, v in cand)
+    elif okF and npF and rtF is not None and rtF["cls"] == "not above":
+        v1 = f"не работает (every E1 / E2 cell ≤ 0 on both fill models; the race from the fill is not above the pool) · {scope}"
+    elif okF and npF and rtF is not None and rtF["cls"] == "above":
+        v1 = "не ясно (E1 / E2 cells ≤ 0, but the race from the fill is above the pool: выходы плохие, K9 / K1)"
+    elif okF and npF:
+        v1 = "не ясно · проверка слепа (cells ≤ 0, race test too wide, M7)"
     else:
-        lead = [k for k in keys if cells[k]["verdict"].startswith("лид")]
-        pos = [f"{ROWN[cells[k]['G'].rows[k[1]]]} × T{k[2]} ({lead_tail(cells[k], cells[k]['null'])})" for k in lead]
-        label = "не ясно · " + ("лид: " + "; ".join(pos) if pos else "no «лид» (no cell is > 0 on both fill models with the lower bounds > 0)") + " (no cell passes the «кандидат» gate)"
-    return dict(label=label, all_np=allnp, race=rt)
+        v1 = "не ясно (an E1 / E2 cell is > 0 on a fill model)"
+    if not okH:
+        v2 = "не измерено"
+    elif npH and rtH is not None and rtH["cls"] == "above":
+        v2 = ("не ясно (fill model: the tape fill selects by later flow (K1); the race from the fill is above the base, "
+              f"Δ {rtH['d']:+.1f} [{rtH['lo']:+.1f}; {rtH['hi']:+.1f}] of 100, about the size the fill selection produces; money ≤ 0 on both fill models with both filed exits; "
+              "most IOC orders unfilled, see § 0b) — not closed")
+    elif npH and rtH is not None and rtH["cls"] == "not above":
+        v2 = "не работает (every E3 / E4 cell ≤ 0 on both fill models; the race from the fill is not above the pool)"
+    elif npH:
+        v2 = "не ясно · проверка слепа (cells ≤ 0, race test too wide, M7)"
+    else:
+        v2 = "не ясно (an E3 / E4 cell is > 0 on a fill model)"
+    closed1 = v1.startswith("не работает")
+    closed2 = v2.startswith("не работает")
+    if closed1 and closed2:
+        v3 = "не работает (both branches negative on the tape)"
+    else:
+        v3 = ("не решено: the branch «after the wall is eaten» " + ("is closed on the tape" if closed1 else "is open") + "; the branch «into / before the wall» "
+              + ("is closed on the tape" if closed2 else "is open — it needs book-truth fills (book run) and the head starts"))
+    return dict(label=v1, v1=v1, v2=v2, v3=v3, all_np=npF and npH, race=rtF, raceH=rtH)
 
 
 # ---------------------------------------------------------------- rendering
@@ -1133,7 +1162,13 @@ def render(R, dst, src_label=""):
     out.append("")
     # ---------------- verdict
     out.append("## 0. Verdicts\n")
-    out.append(f"**Idea (H-368): {R['idea']['label']}**. H-368 stays «не решено» until the forward days; every line below is «найдено на этих данных» unless it carries its own gate.")
+    idea = R["idea"]
+    out.append(f"**(1) E1 / E2 «taker after the eaten burst», 4 ms: {idea['v1']}**")
+    out.append(f"\n**(2) E3 / E4 «entry into the wall» (IOC at P* after the half trigger): {idea['v2']}**")
+    ux = [x for x in R["lost_rows"] if x["row"] == "E3" and x["lat"] == 4 and x["key"][0] != "P"]
+    if ux:
+        out.append(f"\nE3 / E4 IOC orders unfilled (kind −4, read period): {ux[0]['cntp'][K_UNFILLED]} of {ux[0]['n_per']} half-trigger records — the trades are the filled ones only.")
+    out.append(f"\n**(3) H-368: {idea['v3']}.** Every line below is «найдено на этих данных» unless it carries its own gate.")
     if R["fam"]:
         f = R["fam"]
         key, ri, T = f["best"]
@@ -1176,7 +1211,18 @@ def render(R, dst, src_label=""):
             rr = R["race"].get((key[0], T), {}).get("vs_pool") if R.get("race") else None
             if rr is not None and rr["cls"] == "above":
                 k9.append(cell_name(C))
-    out.append("\nK9 (by rule): " + (("cells ≤ 0 on both fill models while the race table from the fill is above the pool → «выходы плохие, не \"идеи нет\"»: " + ", ".join(k9)) if k9
+    nine = R["race"].get(("F", 0), {}).get("nine") if R.get("race") else None
+    if nine:
+        out.append("\n**Review 12 F2 — E1 / E2 bursts (T0, taker 4 ms) minus the pool moments of the same coins in ALL 9 race cells (of 100: Δ of «+a before −b» [95 %], coin-mix weighted, day-bootstrap):**\n")
+        out.append("| a \\ b | b 0,25 N | b 0,5 N | b 1 N |")
+        out.append("|---|---|---|---|")
+        for ia, a_ in enumerate(RA):
+            out.append(f"| +{a_:g} N | " + " | ".join((f"{r['d']:+.1f} [{r['lo']:+.1f}; {r['hi']:+.1f}]" if r else "—") for (_a, _b, r) in nine[3 * ia:3 * ia + 3]) + " |")
+        ok9 = [(r['d'], r['lo'], r['hi'], a_, b_) for (a_, b_, r) in nine if r]
+        if ok9:
+            mx = max(ok9)
+            out.append(f"\nLargest Δ over the 9 cells: **{mx[0]:+.1f} [{mx[1]:+.1f}; {mx[2]:+.1f}]** at +{mx[3]:g} N before −{mx[4]:g} N; cells with a lower bound > 0: {sum(1 for x in ok9 if x[1] > 0)} of {len(ok9)}.")
+    out.append("\nK9 (by rule): " + (("cells ≤ 0 on both fill models while the race table from the fill is above the pool → «выходы плохие, не \"идеи нет\"»: " + ", ".join(k9) + " — K1 caveat: the tape fill of the IOC is selected by the later flow and a race edge of this size at ±0,5 N is about the size of the fill selection (and about two taker fees at face value), so «выходы плохие» is a reading, not a finding") if k9
                                      else "no cell is ≤ 0 on both fill models with the race table above the pool."))
     out.append("K7: any negative verdict above is for «absolute X* = 12 500 $ only; a coin-relative X not tested».")
     # ---------------- lost events
@@ -1326,6 +1372,17 @@ def render(R, dst, src_label=""):
         out.append("|---|---|---|---|---|")
         for k, C in R["pre"].items():
             out.append(f"| {cell_name(C)} | {C['p'].get('n', 0)} | {usd(C['p'].get('usd'))} | {usd(C['b'].get('usd'))} | {C['n_ep']} · {C['n_coin']} |")
+        evr = []                                              # review 12 F3: the sign of the context period beside the read period for the four every-burst rows
+        for k, C in R["pre"].items():
+            if C["T"] != 0:
+                continue
+            Cr = cells.get((k[0], k[1], 0))
+            if Cr is not None and C["p"].get("n", 0):
+                evr.append(f"{cell_name(C)}: context {usd(C['p'].get('usd'))} / {usd(C['b'].get('usd'))} (print / book) vs read period {usd(Cr['p'].get('usd'))} / {usd(Cr['b'].get('usd'))}")
+        if evr:
+            neg = all(c["p"].get("usd", 0) <= 0 and c["b"].get("usd", 0) <= 0 for kk, c in R["pre"].items() if c["T"] == 0)
+            out.append("\nReview 12 F3 — sign of the context period for the four every-burst rows (T0): " + "; ".join(evr) + ". "
+                       + ("Never positive on either fill model in the context period: not «было, сейчас нет»." if neg else "A context row is > 0 on a fill model: read «было, сейчас нет» only with its own bounds."))
     # ---------------- inside the coin
     out.append("\n## 7. Inside the coin — per coin, per coin × month, per coin × episode (read period, 4 ms; full tables in the csv beside this file)\n")
     tabs = write_tables(R, base)

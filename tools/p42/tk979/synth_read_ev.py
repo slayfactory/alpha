@@ -415,11 +415,11 @@ def part_c():
     w = World(26, tu_burst=0.6, tu_pool=1.0, base_mean=-30.0, **big)
     R = analyze_world(w, B=200)
     lab = R["idea"]["label"]
-    check(f'c6 K9: every cell ≤ 0 on both fill models while the race table is above the pool → «выходы плохие, не "идеи нет"» ({lab[:70]})', lab.startswith("выходы плохие"), lab)
+    check(f'c6 K9: every cell ≤ 0 on both fill models while the race table is above the pool → «выходы плохие, не "идеи нет"» ({lab[:70]})', lab.startswith("не ясно") and "выходы плохие" in lab and R["idea"]["v3"].startswith("не решено"), lab)
     w = World(27, tu_burst=1.0, tu_pool=1.0, base_mean=-30.0, **big)
     R = analyze_world(w, B=200)
     lab = R["idea"]["label"]
-    check(f"c7 every cell ≤ 0 and the race not above the pool → «не работает» + the K7 line ({lab[:70]})", lab.startswith("не работает") and "K7" in lab, lab)
+    check(f"c7 every cell ≤ 0 and the race not above the pool → «не работает» + the K7 line ({lab[:70]})", lab.startswith("не работает") and "coin-relative X" in lab and "absolute X* = 12 500" in lab, lab)
 
 
 # ---------------------------------------------------------------- (d) pieces and review 9

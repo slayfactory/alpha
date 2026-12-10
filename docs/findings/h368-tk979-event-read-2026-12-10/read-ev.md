@@ -6,7 +6,13 @@ T3 gate (reviews 9 / 10): 972505 burst queries, 220025 with ≥ 3 finished trade
 
 ## 0. Verdicts
 
-**Idea (H-368): не работает (every cell ≤ 0 on both fill models; the race table from the fill is not above the pool) · K7: absolute X* = 12 500 $ only; a coin-relative X not tested**. H-368 stays «не решено» until the forward days; every line below is «найдено на этих данных» unless it carries its own gate.
+**(1) E1 / E2 «taker after the eaten burst», 4 ms: не работает (every E1 / E2 cell ≤ 0 on both fill models; the race from the fill is not above the pool) · scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested**
+
+**(2) E3 / E4 «entry into the wall» (IOC at P* after the half trigger): не ясно (fill model: the tape fill selects by later flow (K1); the race from the fill is above the base, Δ +7.5 [+4.8; +10.0] of 100, about the size the fill selection produces; money ≤ 0 on both fill models with both filed exits; most IOC orders unfilled, see § 0b) — not closed**
+
+E3 / E4 IOC orders unfilled (kind −4, read period): 36956 of 41529 half-trigger records — the trades are the filled ones only.
+
+**(3) H-368: не решено: the branch «after the wall is eaten» is closed on the tape; the branch «into / before the wall» is open — it needs book-truth fills (book run) and the head starts.** Every line below is «найдено на этих данных» unless it carries its own gate.
 
 M1 family null (min-p over the 12 T1–T3 cells at 4 ms, shift 1000 draws): best cell E2 × T3 (own p 0.364; 347 episodes on 96 coins — K8 met), family p = **0.980** (≥ 0,05); a cell is judged by its own adjusted p — a screen only: the day-bootstrap bound carries the variance, so every shift p is read beside the Σ [95 %] bounds (critic review 10). Shift offsets: F: 264 of 612 shift groups (coin · side) have an offset moving every label ≥ 6 h, 234 use the largest-move fallback, 114 have one burst (no shift possible); H: 338 of 733 shift groups (coin · side) have an offset moving every label ≥ 6 h, 317 use the largest-move fallback, 78 have one burst (no shift possible).
 
@@ -41,7 +47,17 @@ M1 family null (min-p over the 12 T1–T3 cells at 4 ms, shift 1000 draws): best
 - E3 / E4 bursts (IOC at P*; not like-for-like — a different entry) · T2 толпа (t2 ≥ 5) — vs pool (no burst): burst 52.7 − pool 45.9 = Δ +6.8 [+2.7; +10.9] of 100 (n 2198 / 133139) → **above the pool**
 - E3 / E4 bursts (IOC at P*; not like-for-like — a different entry) · T3 табло (≥ 2 of 3 paid) — vs pool (no burst): burst 44.0 − pool 48.0 = Δ -4.0 [-10.9; +3.7] of 100 (n 259 / 133139) → **проверка слепа** (half-width 7.3 > 5)
 
-K9 (by rule): cells ≤ 0 on both fill models while the race table from the fill is above the pool → «выходы плохие, не "идеи нет"»: E3 × T0, E3 × T1, E3 × T2, E4 × T0, E4 × T1, E4 × T2
+**Review 12 F2 — E1 / E2 bursts (T0, taker 4 ms) minus the pool moments of the same coins in ALL 9 race cells (of 100: Δ of «+a before −b» [95 %], coin-mix weighted, day-bootstrap):**
+
+| a \ b | b 0,25 N | b 0,5 N | b 1 N |
+|---|---|---|---|
+| +0.25 N | -4.6 [-6.0; -3.3] | -2.9 [-4.5; -1.6] | -1.5 [-2.8; -0.2] |
+| +0.5 N | -2.6 [-3.9; -1.5] | -1.7 [-3.4; -0.3] | -0.4 [-2.0; +1.1] |
+| +1 N | -2.2 [-3.4; -1.2] | -2.1 [-3.7; -0.7] | -1.1 [-2.7; +0.3] |
+
+Largest Δ over the 9 cells: **-0.4 [-2.0; +1.1]** at +0.5 N before −1 N; cells with a lower bound > 0: 0 of 9.
+
+K9 (by rule): cells ≤ 0 on both fill models while the race table from the fill is above the pool → «выходы плохие, не "идеи нет"»: E3 × T0, E3 × T1, E3 × T2, E4 × T0, E4 × T1, E4 × T2 — K1 caveat: the tape fill of the IOC is selected by the later flow and a race edge of this size at ±0,5 N is about the size of the fill selection (and about two taker fees at face value), so «выходы плохие» is a reading, not a finding
 K7: any negative verdict above is for «absolute X* = 12 500 $ only; a coin-relative X not tested».
 
 ## 0b. Lost events — a selection by LATER ACTIVITY (critic reviews 9 / 10)
@@ -412,6 +428,8 @@ M3: проверка слепа (pool T-on vs T-off half-width 5.0 > 5 of 100): 
 | E4 × T1 | 15518 | -40,622 | -51,362 | 10280 · 487 |
 | E4 × T2 | 8037 | -25,317 | -30,879 | 4980 · 487 |
 | E4 × T3 | 1369 | -1,595 | -2,542 | 1137 · 227 |
+
+Review 12 F3 — sign of the context period for the four every-burst rows (T0): E1 × T0: context -232,421 / -107,588 (print / book) vs read period -79,859 / -46,649; E2 × T0: context -208,553 / -83,902 (print / book) vs read period -73,970 / -41,332; E3 × T0: context -56,269 / -65,322 (print / book) vs read period -13,994 / -15,887; E4 × T0: context -48,465 / -60,870 (print / book) vs read period -11,446 / -13,964. Never positive on either fill model in the context period: not «было, сейчас нет».
 
 ## 7. Inside the coin — per coin, per coin × month, per coin × episode (read period, 4 ms; full tables in the csv beside this file)
 
@@ -2976,4 +2994,4 @@ Episodes with trades 157 on 63 coins; of 100 episodes 18 positive; Σ $ -952; Σ
 ## 8. Fixed facts
 
 Lost events (engine): {'2:outzone': 764477, '2:jump': 80477, '2:short:4': 215, '1:short:4': 2, '1:short:50': 2, '1:short:250': 2, '1:short:e3': 1, '2:tick': 8}.
-Runtime of the analysis: prep 2 s, cells 4 s, null 10 s, race 29 s, all 32 s.
+Runtime of the analysis: prep 1 s, cells 4 s, null 13 s, race 54 s, all 57 s.
