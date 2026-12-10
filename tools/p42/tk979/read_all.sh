@@ -10,4 +10,5 @@ for k in 2 1 0 3 4; do
   TK979_ENT=$k TK979_BYSRC=/data/tk979/fills4-bysrc.npz $PY read.py /data/tk979/out2 /data/tk979/read-e$k.md 12500 /data/tk979/tk977-cd.txt /data/tk979/wall100.txt "$adj" /data/tk979/calib2.json > /data/tk979/read-e$k.log 2>&1 || echo "FAIL read e$k"
   TK979_ENT=$k $PY path.py /data/tk979/out2 /data/tk979/path-e$k.md 12500 /data/tk979/tk977-cd.txt > /data/tk979/path-e$k.log 2>&1 || echo "FAIL path e$k"
 done
+$PY lat.py /data/tk979/out2 /data/tk979/lat.md /data/tk979/tk977-cd.txt /data/tk979/fills4-bysrc.npz > /data/tk979/lat.log 2>&1 || echo "FAIL lat"
 echo "$(date -u +%T) READ ALLDONE"
