@@ -1,144 +1,230 @@
-"""TK-985 Part 2 (PS-1332 §2) + Part 1d (§1d): measured exchange rates of the four lines vs the random-removal line; few trades × big size.
+"""TK-985 Part 2 (PS-1332 §2 as amended by PS-1333 items 4–7) + Part 1d: measured exchange rates of the four lines vs random removal; few trades × big size.
 
-  PYTHONUTF8=1 python tools/p42/tk985/part2.py data/tk985/fmap.json data/tk985/part2.md data/tk985/part2.json
-Input: srv /data/tk974/fmap.json (TK-974 load 3, stored rows; per item-year base class counts base_st / base_sm / base_w and the four Δ lines).
+  PYTHONUTF8=1 python tools/p42/tk985/part2.py data/tk985/fmap985.json data/tk985/fmap.json data/tk985/part2.md data/tk985/part2.json
+
+fmap985.json = tools/p42/tk985/fmap985.py on srv (TK-974 rows + per-month base class counts / $ / Σ pnl², per-year DD, streaks, worst month);
+fmap.json = TK-974 load 3 (used only for the items whose cells are no longer on srv: H-293 / H-294 — year level only, flagged).
 """
 import json
 import math
-import statistics as stt
 import sys
 
 sys.path.insert(0, "tools/p42/tk985")
 import lib as L  # noqa: E402
 
-
-def items(fm):
-    for r in fm["rows"]:
-        for it in r.get("items") or []:
-            if not isinstance(it, dict) or not any(isinstance(it.get(y), dict) for y in ("2025", "2026")):
-                continue
-            yield r["id"], it
+DEP = 2500.0
+SEL = {"H-295": "2026", "H-296": "2026", "H-298": "2026", "H-299": "2026", "H-300": "2026", "H-302": "2026", "H-214": "2025", "H-212": "2026"}
+K_OF = {"×1,5": 1.5}
 
 
-def yrow(it, y):
+def sel_year(hid, label):
+    lb = label.lower()
+    if "pick on 2026" in lb or "picked on 2026" in lb:
+        return "2026"
+    if "pick 2025" in lb or "picked on 2025" in lb or "pick on 2025" in lb:
+        return "2025"
+    return SEL.get(hid, "in-sample")
+
+
+def k_of(label):
+    return 1.5 if "×1,5" in label or "x1.5" in label.lower() else None
+
+
+def null_months(it, y):
+    """month-stratified random-removal / addition null: E and var per class (PS-1333 item 5)."""
+    E = dict(w=0.0, st=0.0, sm=0.0)
+    V = dict(w=0.0, st=0.0, sm=0.0)
+    for mo, m in it["months"].items():
+        if not mo.startswith(y) or "base_cls" not in m:
+            continue
+        n0, dn = m["n0"], m["n1"] - m["n0"]
+        if n0 == 0 or dn == 0:
+            continue
+        k = abs(dn)
+        for c in ("w", "st", "sm"):
+            p = m["base_cls"][c][0] / n0
+            E[c] += dn * p
+            V[c] += k * p * (1 - p) * (((n0 - k) / (n0 - 1)) if dn < 0 and n0 > 1 else 1.0)
+    return E, V
+
+
+def yrow(hid, it, y, old):
     s = it.get(y)
     if not isinstance(s, dict) or not s.get("n0"):
         return None
     n0, n1 = s["n0"], s["n1"]
-    bw, bsm, bst = s["base_w"][0], s["base_sm"][0], s["base_st"][0]
-    dn = n1 - n0
-    pw, pst, psm = bw / n0, bst / n0, bsm / n0
-    out = dict(n0=n0, n1=n1, dn=dn, aff=s["aff"], dw=s["w_n"], dst=s["st_n"], dsm=s["sm_n"], usd=s["usd"], sz=s["sz_usd"], dst_usd=s["st_usd"], dsm_usd=s["sm_usd"],
-               dw_usd=s["w_usd"], pw=pw, pst=pst, psm=psm, base_usd=s["base_w"][1] + s["base_sm"][1] + s["base_st"][1])
-    if dn < 0:
-        k = -dn
-        fpc = (n0 - k) / (n0 - 1) if n0 > 1 else 0
-        for nm, p, d in (("w", pw, out["dw"]), ("st", pst, out["dst"]), ("sm", psm, out["dsm"])):
-            e = dn * p
-            sd = math.sqrt(k * p * (1 - p) * fpc) if p * (1 - p) > 0 else float("nan")
-            out["e_" + nm] = e
-            out["z_" + nm] = (d - e) / sd if sd and sd == sd and sd > 0 else float("nan")
-    # 1d: months base / variant $
-    mon = [m for k_, m in sorted(it["months"].items()) if k_.startswith(y)]
-    b = [m["b_usd"] for m in mon]
-    v = [m["v_usd"] for m in mon]
-    if len(b) >= 3 and stt.pstdev(b) > 0 and stt.pstdev(v) > 0:
-        shb, shv = stt.mean(b) / stt.stdev(b), stt.mean(v) / stt.stdev(v)
-        out.update(q=n1 / n0, sh_b=shb, sh_v=shv, sum_b=sum(b), sum_v=sum(v), k=stt.stdev(b) / stt.stdev(v))
+    cls = dict(w=s["base_w"], st=s["base_st"], sm=s["base_sm"])
+    out = dict(n0=n0, n1=n1, dn=n1 - n0, aff=s["aff"], d=dict(w=s["w_n"], st=s["st_n"], sm=s["sm_n"]), du=dict(w=s["w_usd"], st=s["st_usd"], sm=s["sm_usd"]),
+               usd=s["usd"], sz=s["sz_usd"], p={c: cls[c][0] / n0 for c in cls}, avg={c: (cls[c][1] / cls[c][0] if cls[c][0] else 0.0) for c in cls},
+               mean=sum(cls[c][1] for c in cls) / n0, gap0=s["gap0"], gap1=s["gap1"], old=old)
+    out["gross_unknown"] = out["dn"] < 0 and s["aff"] > abs(out["dn"])
+    if not old:
+        E, V = null_months(it, y)
+        out["E"], out["sd"] = E, {c: math.sqrt(V[c]) for c in V}
+        out["z"] = {c: ((out["d"][c] - E[c]) / out["sd"][c] if out["sd"][c] > 0 else float("nan")) for c in E}
+        # $ per class: avg of the net removed trades of the class vs the base avg, SE = base sd ÷ √removed
+        out["zusd"] = {}
+        for c in ("w", "st", "sm"):
+            k = -out["d"][c]
+            nb = cls[c][0]
+            if k >= 3 and nb > 1:
+                ss = s["base_ss"][c]
+                var = max(ss / nb - (cls[c][1] / nb) ** 2, 0.0) * nb / (nb - 1)
+                rem = -out["du"][c] / k
+                out["zusd"][c] = (rem - out["avg"][c]) / (math.sqrt(var / k)) if var > 0 else float("nan")
+                out.setdefault("rem_avg", {})[c] = rem
+        out["dd0"], out["dd1"] = s["ddss0"]["dd"], s["ddss1"]["dd"]
+        out["ss0"], out["ss1"] = s["ddss0"]["ss"], s["ddss1"]["ss"]
+        out["worst0"], out["worst1"] = s["ddss0"]["worst_mo"], s["ddss1"]["worst_mo"]
+        mon = [m for k_, m in sorted(it["months"].items()) if k_.startswith(y)]
+        out["mo_b"] = [m["b_usd"] for m in mon]
+        out["mo_v"] = [m["v_usd"] for m in mon]
+    k = k_of(it.get("label", ""))
+    if k and out["aff"]:
+        out["sz_ref_w"] = (k - 1) * out["p"]["w"] * out["avg"]["w"] * out["aff"]
+        out["sz_ref_all"] = (k - 1) * out["mean"] * out["aff"]
     return out
 
 
-def main():
-    fm = json.load(open(sys.argv[1], encoding="utf-8"))
-    out_md, out_js = sys.argv[2], sys.argv[3]
+def load(fm_new, fm_old):
     rows = []
-    for hid, it in items(fm):
-        r = dict(id=hid, label=it.get("label", ""), kind=it.get("kind", ""), y={})
-        for y in ("2025", "2026"):
-            s = yrow(it, y)
-            if s:
-                r["y"][y] = s
-        if r["y"]:
-            rows.append(r)
+    old_items = {r["id"]: r["items"] for r in fm_old["rows"]}
+    for r in fm_new["rows"]:
+        its = [(it, False) for it in r["items"] if isinstance(it, dict)]
+        if len(old_items.get(r["id"], [])) > len(its):
+            have = {it.get("label") for it, _ in its}
+            its += [(it, True) for it in old_items[r["id"]] if isinstance(it, dict) and it.get("label") not in have]
+        for j, (it, old) in enumerate(its):
+            ys = {y: yrow(r["id"], it, y, old) for y in ("2025", "2026")}
+            ys = {y: v for y, v in ys.items() if v}
+            if ys:
+                rows.append(dict(id=r["id"], label=it.get("label", ""), kind=it.get("kind", ""), decisive=(j == 0), old=old, y=ys,
+                                 sel=sel_year(r["id"], it.get("label", ""))))
+    return rows
+
+
+def main():
+    fm_new = json.load(open(sys.argv[1], encoding="utf-8"))
+    fm_old = json.load(open(sys.argv[2], encoding="utf-8"))
+    out_md, out_js = sys.argv[3], sys.argv[4]
+    rows = load(fm_new, fm_old)
     json.dump(rows, open(out_js, "w", encoding="utf-8"), indent=1)
     W = []
     o = W.append
+    fams = sorted({r["id"] for r in rows})
     nly = sum(len(r["y"]) for r in rows)
-    skips = [r for r in rows if any(s["dn"] < 0 for s in r["y"].values())]
-    o(f"Items with stored trades: {len(rows)} ({nly} item-years); with fewer trades than the base (skip-type) in at least one year: {len(skips)}.\n")
-    o("### 2. Skip-type levers: observed Δ wins vs the random-removal line (z = (Δ − E) ÷ sd, hypergeometric)\n")
-    o("| item | year | trades base → var (ΔN) | Δ stops obs / random | Δ small obs / random | Δ wins obs / random | z wins · stops · small | Δ $ | real? |")
+    o(f"Items with stored trades: {len(rows)} in {len(fams)} families (hypothesis ids), {nly} item-years; "
+      f"{sum(r['old'] for r in rows)} items from load 3 only (cells gone from srv; no month null).\n")
+    # ---- 2. count plane
+    o("### 2. Fewer trades than the base: observed Δ per class vs random removal (month-stratified; z = (obs − E) ÷ sd)\n")
+    o("| item | year | trades base → var (ΔN) · affected | Δ stops obs / E · z | Δ small obs / E · z | Δ wins obs / E · z | z$ removed avg win · stop · small | Δ $ | flag |")
     o("|---|---|---|---|---|---|---|---|---|")
-    real = []
+    real, gross_unk, read = [], 0, 0
     for r in rows:
         zs = {}
         for y, s in r["y"].items():
-            if s["dn"] >= 0:
+            if s["dn"] >= 0 or s["old"]:
                 continue
+            read += 1
+            gross_unk += s["gross_unknown"]
             zs[y] = s
-            o(f"| {r['id']} {r['label'][:48]} | {y} | {s['n0']} → {s['n1']} ({s['dn']}) | {s['dst']} / {L.u(s['e_st'])} | {s['dsm']} / {L.u(s['e_sm'])} | {s['dw']} / {L.u(s['e_w'])} | "
-              f"{L.f(s['z_w'], 1)} · {L.f(s['z_st'], 1)} · {L.f(s['z_sm'], 1)} | {L.f(s['usd'], 0)} | |")
-        if len(zs) == 2:
+            zu = s["zusd"]
+            o(f"| {'**' if r['decisive'] else ''}{r['id']}{'**' if r['decisive'] else ''} {r['label'][:46]} | {y} | {s['n0']} → {s['n1']} ({s['dn']}) · {s['aff']} | "
+              + " | ".join(f"{s['d'][c]:+d} / {L.f(s['E'][c], 1)} · {L.f(s['z'][c], 1)}" for c in ("st", "sm", "w"))
+              + f" | {' · '.join(L.f(zu[c], 1) if c in zu else '—' for c in ('w', 'st', 'sm'))} | {L.f(s['usd'], 0)} | {'gross unknown' if s['gross_unknown'] else ''} |")
+        if len(zs) == 2 and r["decisive"]:
             a, b = zs["2025"], zs["2026"]
-            for nm in ("w", "st", "sm"):
-                if abs(a["z_" + nm]) >= 2 and abs(b["z_" + nm]) >= 2 and a["z_" + nm] * b["z_" + nm] > 0 and a["aff"] >= 20 and b["aff"] >= 20:
-                    real.append((r["id"], r["label"], nm, a["z_" + nm], b["z_" + nm]))
-    o(f"\n«Real» (|z| ≥ 2 same sign both years, ≥ 20 affected each year): {len(real)}\n")
+            for c in ("w", "st", "sm"):
+                if (abs(a["z"][c]) >= 2 and abs(b["z"][c]) >= 2 and a["z"][c] * b["z"][c] > 0 and a["aff"] >= 20 and b["aff"] >= 20
+                        and not a["gross_unknown"] and not b["gross_unknown"]):
+                    real.append((r["id"], r["label"], c, a["z"][c], b["z"][c]))
+    nf2 = len({r["id"] for r in rows if r["decisive"] and sum(1 for y, s in r["y"].items() if s["dn"] < 0 and not s["old"]) == 2})
+    o(f"\nSkip-type item-years read: {read}; «gross unknown» (affected > |ΔN|, knock-on additions): {gross_unk}. "
+      f"Families with a decisive skip item in both years: {nf2}; chance of ≥ 1 null pass ≈ {L.u(100 * (1 - (1 - 3 * 2 * 0.0228 ** 2) ** max(nf2, 1)), 1)} % (3 classes).\n")
+    o(f"«Real» (decisive item, |z| ≥ 2 same sign both years, ≥ 20 affected, gross known): {len(real)}\n")
     for x in real:
         o(f"- {x[0]} {x[1]} — {x[2]}: z {L.f(x[3], 1)} / {L.f(x[4], 1)}")
-    o("\n### 2′. «−1 stop costs k wins» per skip lever-year (Δ stops < 0) vs random k₀ = p_win ÷ p_stop\n")
-    o("| item | year | Δ stops | Δ wins | k obs | k₀ random | Δ small | k_small obs (wins per −1 small) | k₀ small |")
-    o("|---|---|---|---|---|---|---|---|---|")
-    pool = {y: dict(dw=0, dst=0, dsm=0, ew=0, est=0, esm=0, vw=0) for y in ("2025", "2026")}
+    # ---- exchange rate pooled
+    o("\n### 2′. «−1 stop costs k wins»: per decisive skip item-year with Δ stops < 0, vs random k₀ = E[Δ wins] ÷ E[Δ stops]\n")
+    o("| item | year | Δ stops | Δ small | Δ wins | k = wins per −1 stop obs / random | wins per −1 loss (stop + small) obs / random |")
+    o("|---|---|---|---|---|---|---|")
+    pool = {y: dict(dw=0, dst=0, dsm=0, ew=0.0, est=0.0, esm=0.0, vw=0.0, vst=0.0, n=0) for y in ("2025", "2026")}
     for r in rows:
+        if not r["decisive"]:
+            continue
         for y, s in r["y"].items():
-            if s["dn"] >= 0:
+            if s["dn"] >= 0 or s["old"]:
                 continue
             P = pool[y]
-            P["dw"] += s["dw"]
-            P["dst"] += s["dst"]
-            P["dsm"] += s["dsm"]
-            P["ew"] += s["e_w"]
-            P["est"] += s["e_st"]
-            P["esm"] += s["e_sm"]
-            k = -s["dn"]
-            P["vw"] += k * s["pw"] * (1 - s["pw"]) * ((s["n0"] - k) / (s["n0"] - 1))
-            if s["dst"] < 0:
-                o(f"| {r['id']} {r['label'][:48]} | {y} | {s['dst']} | {s['dw']} | {L.u(s['dw'] / s['dst'], 2)} | {L.u(s['pw'] / s['pst'], 2)} | {s['dsm']} | "
-                  f"{L.u(s['dw'] / s['dsm'], 2) if s['dsm'] < 0 else '—'} | {L.u(s['pw'] / s['psm'], 2)} |")
-    o("\nPooled over skip lever-years (items overlap — the same trades enter several items, so the pooled sd is a lower bound):\n")
-    o("| year | Σ Δ stops obs / random | Σ Δ small obs / random | Σ Δ wins obs / random | pooled k obs (wins per −1 stop) / random | wins residual ÷ sd |")
-    o("|---|---|---|---|---|---|")
+            P["n"] += 1
+            for c, kk in (("w", "dw"), ("st", "dst"), ("sm", "dsm")):
+                P[kk] += s["d"][c]
+                P["e" + c] += s["E"][c]
+            P["vw"] += s["sd"]["w"] ** 2
+            P["vst"] += s["sd"]["st"] ** 2
+            if s["d"]["st"] < 0:
+                dl, el = s["d"]["st"] + s["d"]["sm"], s["E"]["st"] + s["E"]["sm"]
+                o(f"| {r['id']} {r['label'][:46]} | {y} | {s['d']['st']:+d} | {s['d']['sm']:+d} | {s['d']['w']:+d} | {L.u(s['d']['w'] / s['d']['st'], 2)} / "
+                  f"{L.u(s['E']['w'] / s['E']['st'], 2) if s['E']['st'] else '—'} | {L.u(s['d']['w'] / dl, 2) if dl < 0 else '—'} / {L.u(s['E']['w'] / el, 2) if el else '—'} |")
+    o("\nPooled over decisive skip items (one per family; items still share base trades across families, so sd is a lower bound):\n")
+    o("| year | items | Σ Δ stops obs / E | Σ Δ small obs / E | Σ Δ wins obs / E | wins per −1 stop obs / random | wins residual ÷ sd | stops residual ÷ sd |")
+    o("|---|---|---|---|---|---|---|---|")
     for y, P in pool.items():
-        o(f"| {y} | {P['dst']} / {L.u(P['est'])} | {P['dsm']} / {L.u(P['esm'])} | {P['dw']} / {L.u(P['ew'])} | {L.u(P['dw'] / P['dst'], 2) if P['dst'] else '—'} / "
-          f"{L.u(P['ew'] / P['est'], 2) if P['est'] else '—'} | {L.f((P['dw'] - P['ew']) / math.sqrt(P['vw']), 1) if P['vw'] else '—'} |")
-    o("\n### 2″. Exit / size levers (ΔN = 0 or more trades): Δ per class\n")
-    o("| item | year | ΔN | Δ stops n · $ | Δ small n · $ | Δ wins n · $ | size on wins $ | Δ $ |")
+        o(f"| {y} | {P['n']} | {P['dst']:+d} / {L.f(P['est'], 1)} | {P['dsm']:+d} / {L.f(P['esm'], 1)} | {P['dw']:+d} / {L.f(P['ew'], 1)} | "
+          f"{L.u(P['dw'] / P['dst'], 2) if P['dst'] else '—'} / {L.u(P['ew'] / P['est'], 2) if P['est'] else '—'} | "
+          f"{L.f((P['dw'] - P['ew']) / math.sqrt(P['vw']), 1) if P['vw'] else '—'} | {L.f((P['dst'] - P['est']) / math.sqrt(P['vst']), 1) if P['vst'] else '—'} |")
+    # ---- size line
+    o("\n### 2″. Size line (extra $ on trades that win in both cells) vs references: random ×k on the same affected count — wins only (k − 1)·p_win·avg win·aff and all classes (k − 1)·mean·aff\n")
+    o("| item | year | affected | Δ stops $ | Δ small $ | size on wins $ | ref wins-only $ | ref all-class $ | Δ $ total |")
+    o("|---|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        for y, s in r["y"].items():
+            if "sz_ref_w" not in s:
+                continue
+            o(f"| {r['id']} {r['label'][:46]} | {y} | {s['aff']} | {L.f(s['du']['st'], 0)} | {L.f(s['du']['sm'], 0)} | {L.f(s['sz'], 0)} | {L.f(s['sz_ref_w'], 0)} | "
+              f"{L.f(s['sz_ref_all'], 0)} | {L.f(s['usd'], 0)} |")
+    o("\n### 2‴. Exit / entry levers with ΔN ≥ 0: Δ per class (the count plane has no random-removal line here)\n")
+    o("| item | year | ΔN · affected | Δ stops n · $ | Δ small n · $ | Δ wins n · $ | size on wins $ | Δ $ |")
     o("|---|---|---|---|---|---|---|---|")
     for r in rows:
         for y, s in r["y"].items():
-            if s["dn"] < 0:
+            if s["dn"] < 0 or "sz_ref_w" in s:
                 continue
-            o(f"| {r['id']} {r['label'][:48]} | {y} | {s['dn']:+d} | {s['dst']:+d} · {L.f(s['dst_usd'], 0)} | {s['dsm']:+d} · {L.f(s['dsm_usd'], 0)} | {s['dw']:+d} · {L.f(s['dw_usd'], 0)} | "
-              f"{L.f(s['sz'], 0)} | {L.f(s['usd'], 0)} |")
-    o("\n### 1d. Few trades × big size (every item-year with month rows; q = trades kept ÷ base)\n")
-    o("| item | year | q | 1 ÷ √q | Sharpe of months base → var (ratio) | (a) Sharpe ↑ | (b) month Σ ↑ at cap 1× | Σ $ base → var | (d) size k for equal month sd |")
+            o(f"| {r['id']} {r['label'][:46]} | {y} | {s['dn']:+d} · {s['aff']} | {s['d']['st']:+d} · {L.f(s['du']['st'], 0)} | {s['d']['sm']:+d} · {L.f(s['du']['sm'], 0)} | "
+              f"{s['d']['w']:+d} · {L.f(s['du']['w'], 0)} | {L.f(s['sz'], 0)} | {L.f(s['usd'], 0)} |")
+    # ---- 1d
+    o("\n### 1d. Few trades × big size on the owner's month % (position = deposit, Σ $ ÷ 2 500; leverage λ chosen to equalise the base worst month / the base max DD)\n")
+    o("| item | sel. year → read | q = trades kept | month % base → var at L1 | λ (worst month) → month % | λ (max DD) → month % | days to new high base → var | max stops in a row base → var | Sharpe of months ratio vs 1 ÷ √q |")
     o("|---|---|---|---|---|---|---|---|---|")
-    cnt = dict(a=0, b=0, both=0, n=0)
+    cnt = dict(n=0, l1=0, lw=0, ldd=0)
     for r in rows:
+        if not r["decisive"]:
+            continue
         for y, s in r["y"].items():
-            if "q" not in s:
+            if s["old"] or "mo_b" not in s or len(s["mo_b"]) < 3:
+                continue
+            if r["sel"] == y:
                 continue
             cnt["n"] += 1
-            a_ = s["sh_v"] > s["sh_b"]
-            b_ = s["sum_v"] > s["sum_b"]
-            cnt["a"] += a_
-            cnt["b"] += b_
-            cnt["both"] += a_ and b_
-            ratio = s["sh_v"] / s["sh_b"] if s["sh_b"] else float("nan")
-            o(f"| {r['id']} {r['label'][:48]} | {y} | {L.u(s['q'], 2)} | {L.u(1 / math.sqrt(s['q']), 2) if s['q'] > 0 else '—'} | {L.u(s['sh_b'], 2)} → {L.u(s['sh_v'], 2)} ({L.u(ratio, 2)}) | "
-              f"{'yes' if a_ else 'no'} | {'yes' if b_ else 'no'} | {L.f(s['sum_b'], 0)} → {L.f(s['sum_v'], 0)} | {L.u(s['k'], 2)} |")
-    o(f"\nItem-years read: {cnt['n']}; (a) Sharpe up {cnt['a']}; (b) month Σ up {cnt['b']}; both {cnt['both']}.")
+            nm = len(s["mo_b"])
+            pb = sum(s["mo_b"]) / nm / DEP * 100
+            pv = sum(s["mo_v"]) / nm / DEP * 100
+            lw = (s["worst0"] / s["worst1"]) if s["worst1"] < 0 and s["worst0"] < 0 else None
+            ldd = (s["dd0"] / s["dd1"]) if s["dd1"] > 0 else None
+            q = s["n1"] / s["n0"]
+
+            def shr(v):
+                m_ = sum(v) / len(v)
+                sd = math.sqrt(sum((x - m_) ** 2 for x in v) / (len(v) - 1))
+                return m_ / sd if sd else float("nan")
+            ratio = shr(s["mo_v"]) / shr(s["mo_b"]) if shr(s["mo_b"]) else float("nan")
+            cnt["l1"] += pv > pb
+            cnt["lw"] += bool(lw) and lw * pv > pb
+            cnt["ldd"] += bool(ldd) and ldd * pv > pb
+            o(f"| {r['id']} {r['label'][:44]} | {r['sel']} → {y} | {L.u(q, 2)} | {L.f(pb)} → {L.f(pv)} | {(L.u(lw, 2) + ' → ' + L.f(lw * pv)) if lw else '—'} | "
+              f"{(L.u(ldd, 2) + ' → ' + L.f(ldd * pv)) if ldd else '—'} | {s['gap0']} → {s['gap1']} | {s['ss0']} → {s['ss1']} | {L.u(ratio, 2)} vs {L.u(1 / math.sqrt(q), 2) if q > 0 else '—'} |")
+    o(f"\nDecisive item-years read on the non-selection year (or in-sample): {cnt['n']}; month % up at L1: {cnt['l1']}; at λ equalising the worst month: {cnt['lw']}; "
+      f"at λ equalising max DD: {cnt['ldd']}.")
     open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
 
 

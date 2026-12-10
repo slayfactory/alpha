@@ -52,6 +52,17 @@ def prim(Y):
     for k, p in (("ss_model", out["p_st"]), ("mm_model", 1 - out["p_w"])):
         out[k] = math.log(n * (1 - p)) / math.log(1 / p)
     out["uw_scale"] = out["sigma"] ** 2 / (out["N"] * out["mu"] ** 2)
+    full = Y.f >= 0.75
+    out["full_share"] = full.mean()
+    out["half_mu"] = x[~full].mean() if (~full).any() else 0.0
+    out["full_mu"] = x[full].mean()
+    out["wr_full"] = (Y.c[full] == 0).mean()
+    out["wr_half"] = (Y.c[~full] == 0).mean() if (~full).any() else 0.0
+    out["st_full"] = (Y.c[full] == 2).mean()
+    out["st_half"] = (Y.c[~full] == 2).mean() if (~full).any() else 0.0
+    # per-deposit-unit return (x ÷ f): is full size on the better trades?
+    out["full_mu_unit"] = (x[full] / Y.f[full]).mean()
+    out["half_mu_unit"] = (x[~full] / Y.f[~full]).mean() if (~full).any() else 0.0
     return out
 
 
@@ -91,7 +102,7 @@ def times_for(Y, n, rng):
 
 def sim_pool(Y, x, c, rng, n_draws=SIMD):
     """M1 on an altered pool: pool returns permuted over a resampled set of the observed exit slots; P(month < 0) and mean max days to a new high."""
-    neg, gap = [], []
+    neg, gap, mm, wm, dd = [], [], [], [], []
     for _ in range(n_draws):
         idx = times_for(Y, len(x), rng)
         p = rng.permutation(len(x))
@@ -99,7 +110,10 @@ def sim_pool(Y, x, c, rng, n_draws=SIMD):
         m = L.metrics(Z, x[p], c[p])
         neg.append(m["neg"] / m["nmo"])
         gap.append(m["gap"])
-    return float(np.mean(neg)), float(np.mean(gap))
+        mm.append(m["mean_mo"])
+        wm.append(m["worst_mo"])
+        dd.append(m["dd"])
+    return float(np.mean(neg)), float(np.mean(gap)), dict(mean_mo=float(np.mean(mm)), worst_mo=float(np.mean(wm)), dd=float(np.mean(dd)))
 
 
 class _sub:
@@ -129,6 +143,11 @@ def alter(Y, vessel, a, rng):
         return np.concatenate((x, x[add])), np.concatenate((c, c[add]))
     if vessel == "size":
         return x * (1 + a), c
+    if vessel == "lot-2 fill share":
+        half = np.where(Y.f < 0.75)[0]
+        conv = rng.choice(half, int(round(a * len(half))), replace=False)
+        x[conv] *= 2
+        return x, c
     if vessel == "win rate":
         losses = np.concatenate((idx["sm"], idx["st"]))
         conv = rng.choice(losses, int(round(a * len(losses))), replace=False)
@@ -140,7 +159,7 @@ def alter(Y, vessel, a, rng):
 
 GRID = {"wins n": [0, .25, .5, .75, 1.0], "stops n": [0, .25, .5, .75, 1.0], "small n": [0, .25, .5, .75, 1.0], "avg win": [0, .25, .5, .75, 1.0],
         "avg stop": [0, .25, .5, .75, 1.0], "avg small": [0, .25, .5, .75, 1.0], "N same mix": [0, 1, 2, 3], "size": [0, 1, 2, 3],
-        "win rate": [0, .05, .1, .2, .3, .5]}
+        "win rate": [0, .05, .1, .2, .3, .5], "lot-2 fill share": [0, .25, .5, .75, 1.0]}
 
 
 def interp(grid, vals, target):
@@ -166,20 +185,31 @@ def exchange(Y, P):
         "N same mix": dict(i=100 / (N * mu), unit="% more trades", base=N),
         "size": dict(i=100 / (N * mu), unit="% bigger position", base=P["f"]),
         "win rate": dict(i=100 / (N * (P["m_w"] + P["Ll"])), unit="pp win rate (losses → wins)", base=100 * P["p_w"]),
+        "lot-2 fill share": dict(i=(1 / P["half_mu"]) if P["half_mu"] > 0 else None, unit="half-size trades a month → full size", base=100 * P["full_share"]),
     }
+    nhalf = N * (1 - P["full_share"])
+    a_i = {"wins n": lambda i: i / (N * P["p_w"]), "stops n": lambda i: i / (N * P["p_st"]), "small n": lambda i: i / (N * P["p_sm"]),
+           "avg win": lambda i: i / 100, "avg stop": lambda i: i / 100, "avg small": lambda i: i / 100, "N same mix": lambda i: i / 100, "size": lambda i: i / 100,
+           "win rate": lambda i: i / 100 / (1 - P["p_w"]), "lot-2 fill share": lambda i: i / nhalf}
     rng = np.random.default_rng(9851)
-    neg0, gap0 = sim_pool(Y, Y.x, Y.c, rng)
+    neg0, gap0, base_m = sim_pool(Y, Y.x, Y.c, rng)
     for v, g in GRID.items():
-        negs, gaps = [], []
+        negs, gaps, ms_ = [], [], []
         for a in g:
             x, c = alter(Y, v, a, rng)
-            n_, g_ = sim_pool(Y, x, c, rng)
+            n_, g_, m_ = sim_pool(Y, x, c, rng)
             negs.append(n_)
             gaps.append(g_)
+            ms_.append(m_)
         lv_neg = interp(g, negs, 0.04)
         lv_gap = interp(g, gaps, gap0 / 2)
-        ex[v].update(grid=g, negs=negs, gaps=gaps, ii=lv_neg, iii=lv_gap)
-    return ex, neg0, gap0
+        ai = a_i[v](ex[v]["i"]) if ex[v]["i"] is not None else None
+        at_i = None
+        if ai is not None and ai <= (1.0 if v in ("stops n", "small n", "lot-2 fill share", "win rate") else 10):
+            x, c = alter(Y, v, ai, rng)
+            at_i = sim_pool(Y, x, c, rng)[2]
+        ex[v].update(grid=g, negs=negs, gaps=gaps, ms=ms_, ii=lv_neg, iii=lv_gap, a_i=ai, at_i=at_i)
+    return ex, neg0, gap0, base_m
 
 
 def main():
@@ -195,68 +225,15 @@ def main():
             P["neg_obs"], P["ge3_obs"], P["nmo"] = obs["neg"], obs["ge3"], obs["nmo"]
             B = band(Y)
             D = diag(Y)
-            EX, neg0, gap0 = exchange(Y, P)
-            R[f"{name} {y}"] = dict(prim=P, band=B, diag=D, ex=EX, neg0=neg0, gap0=gap0)
+            P["comp_mo"] = obs["mean_mo"]
+            EX, neg0, gap0, base_m = exchange(Y, P)
+            R[f"{name} {y}"] = dict(prim=P, band=B, diag=D, ex=EX, neg0=neg0, gap0=gap0, base_m=base_m)
             print(name, y, "done", flush=True)
     json.dump(R, open(out_js, "w", encoding="utf-8"), indent=1, default=float)
     render(R, out_md)
 
 
-def render(R, out_md):
-    W = []
-    o = W.append
-    o("### 1a. Primitives and identities (one position = deposit, first-come, L1; % of deposit; simple month %)\n")
-    o("| line · year | N / month | wins share · avg % | small share · avg % | stops share · avg % | per-trade mean μ % · sd σ % | month % = N·μ | R:R | WR · break-even WR · edge pp | expectancy R | Sharpe model / measured | identity max err |")
-    o("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for k, r in R.items():
-        P = r["prim"]
-        o(f"| {k} | {L.u(P['N'])} | {L.u(100 * P['p_w'])} · +{L.u(P['m_w'], 2)} | {L.u(100 * P['p_sm'])} · −{L.u(P['m_sm'], 2)} | {L.u(100 * P['p_st'])} · −{L.u(P['m_st'], 2)} | "
-          f"{L.f(P['mu'], 3)} · {L.u(P['sigma'], 2)} | {L.f(P['simple_mo'])} | {L.u(P['rr'], 2)} | {L.u(100 * P['wr'])} · {L.u(100 * P['wr_be'])} · {L.f(100 * P['edge'], 1)} | "
-          f"{L.f(P['exp_R'], 3)} | {L.u(P['sharpe_model'], 2)} / {L.u(P['sharpe_obs'], 2)} | {max(P['id_mu'], P['id_sigma'], P['id_month']):.0e} |")
-    o("\n### 1a′. Closed-form predictions vs observed\n")
-    o("| line · year | months < 0 model / obs | months ≥ 3 % model / obs | sd month % model / obs | max stops in a row model / obs | max minuses in a row model / obs |")
-    o("|---|---|---|---|---|---|")
-    for k, r in R.items():
-        P, B = r["prim"], r["band"]
-        o(f"| {k} | {L.u(P['p_neg_model'] * P['nmo'])} / {P['neg_obs']} | {L.u(P['p_ge3_model'] * P['nmo'])} / {P['ge3_obs']} | {L.u(P['sd_mo_model'], 2)} / {L.u(B['sd_mo']['obs'], 2)} | "
-          f"{L.u(P['ss_model'])} / {int(B['ss']['obs'])} | {L.u(P['mm_model'])} / {int(B['mm']['obs'])} |")
-    o(f"\n### 1b. Observed vs the independent-trades model M1 ({DRAWS} permutations; [5 %; 95 %])\n")
-    o("| line · year | " + " | ".join(n for _, n in METR) + " |")
-    o("|---|" + "---|" * len(METR))
-    for k, r in R.items():
-        B = r["band"]
-        cells = []
-        for m, _ in METR:
-            b = B[m]
-            d = 0 if m in ("neg", "ge3", "ss", "mm", "gap") else 1
-            mark = "" if b["side"] == "in" else (" **↑**" if b["side"] == "above" else " **↓**")
-            cells.append(f"{L.u(b['obs'], d)} [{L.u(b['lo'], d)}; {L.u(b['hi'], d)}]{mark}")
-        o(f"| {k} | " + " | ".join(cells) + " |")
-    o("\nDiagnostics: stops per day var ÷ mean (1 = no clustering), lag-1 autocorrelation of trade returns, between-month variance ÷ independent (1 = no regime).\n")
-    o("| line · year | stops / day var ÷ mean | lag-1 autocorr | month regime F |")
-    o("|---|---|---|---|")
-    for k, r in R.items():
-        D = r["diag"]
-        o(f"| {k} | {L.u(D['stop_vm'], 2)} | {L.f(D['ac1'], 3)} | {L.u(D['regimeF'], 2)} |")
-    o("\n### 1c. Exchange rates — what one vessel alone must change\n")
-    for k, r in R.items():
-        o(f"\n**{k}** (model base: P(month < 0) {L.u(100 * r['neg0'])} %, mean max days to a new high {L.u(r['gap0'], 0)})\n")
-        o("| vessel | now | +1 pp / month (exact) | every month ≥ 0 (P < 4 %) | days to a new high ÷ 2 |")
-        o("|---|---|---|---|---|")
-        for v, e in r["ex"].items():
-            unit = e["unit"]
-            now = e["base"]
-
-            def lvl(a):
-                if a is None:
-                    return "not reachable in grid"
-                if v in ("wins n", "stops n", "small n"):
-                    return f"{L.u(a * 100, 0)} % of that class ({L.u(a * now, 1)} a month)"
-                if v == "win rate":
-                    return f"{L.u(a * 100, 0)} % of losses → wins"
-                return f"{L.f(a * 100, 0)} %"
-            o(f"| {v} | {L.u(now, 2)} | {L.u(e['i'], 2)} {unit} | {lvl(e['ii'])} | {lvl(e['iii'])} |")
-    open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
+from render1 import render  # noqa: E402
 
 
 if __name__ == "__main__":
