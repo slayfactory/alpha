@@ -24,10 +24,10 @@ the scripts in `scripts/`. The ManifoldBT engine advertising, the request for a 
 | what | where |
 |---|---|
 | research protocol | the Chronicle (DB on srv): `python tools/chron.py protocol new P-<NN>-<topic> "П-<NN>. …"`, sections by the template `templates/protocol.md` — `chron.py psec add P-<NN> --body-file … [--prereg]`; a section written before the run is immutable, an amendment — `--amends` (`docs/research/CHRONICLE.md`) |
-| journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md; `JOURNAL.md` is a stub) |
+| journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md) |
 | report with a verdict | `docs/findings/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` |
-| registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / the site http://5.231.25.224:8091/chron/ (`EXPERIMENTS.md` is a stub) |
-| idea bank | the hypothesis bank in the Chronicle DB (TK-970): `python tools/chron.py hyp list / add / set`, http://5.231.25.224:8091/chron/h/ (an idea ≠ a protocol; `docs/plan/HYPOTHESES.md` is a stub) |
+| registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / the site http://5.231.25.224:8091/chron/ |
+| idea bank | the hypothesis bank in the Chronicle DB (TK-970): `python tools/chron.py hyp list / add / set`, http://5.231.25.224:8091/chron/h/ (an idea ≠ a protocol) |
 
 ## The data contract — the main rule
 

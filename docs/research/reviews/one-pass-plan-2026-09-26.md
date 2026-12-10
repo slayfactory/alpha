@@ -6,7 +6,7 @@
 
 ## Что проверено
 
-- План Инженера (текст в задаче T-13 от `CEO`), `docs/findings/steamdeck-throughput-2026-09-26.md` (строки 13–38,
+- План Инженера (текст в задаче T-13 от `CEO`), `docs/archive/findings/steamdeck-throughput-2026-09-26.md` (строки 13–38,
   93, 116–117).
 - Код: `src/commands/lob/touches.rs:415-460` — касания строят реплей с `ReplayKeep::ALL` (записи уровней остаются в
   памяти, `replay.rs:126-131` чистит их только без `keep.records`) и пишут только касания/подходы;

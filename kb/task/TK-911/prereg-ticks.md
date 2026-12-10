@@ -1,6 +1,6 @@
 ## TK-911 prereg 3 — tick-based spot hypotheses SP2, SP3, SP4, SP8, SP9, SP10, SP11, SP15 and SP13 (spot level age) — definitions before any P&L of the groups
 
-Plan rows SP2–SP4, SP8–SP11, SP13, SP15 (`docs/plan/p42-hypotheses-plan-2026-12-05.md`). Same trades, money, tables and «differs» rule as PS-1184. Written before any tick feature was computed.
+Plan rows SP2–SP4, SP8–SP11, SP13, SP15 (`docs/archive/plan/p42-hypotheses-plan-2026-12-05.md`). Same trades, money, tables and «differs» rule as PS-1184. Written before any tick feature was computed.
 
 **Data.** Futures aggTrades = the engine's tick stores (`/data/tk901/tick-store` to 11.12.2025, `/data/p42-tk599/tick-store` from 12.12.2025; TK-904 / TK-903 runs read the same). Spot aggTrades = the TK-907 spot tick store `/data/spot/tick-store` (same `.tk` v2 format). Ticks in ms; $ = price × quantity; taker side from the buyer-maker bit. Universe = trades with the spot pair listed at signal time and spot ticks present on the needed days (else «spot no data», shown apart).
 

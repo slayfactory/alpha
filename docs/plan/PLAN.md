@@ -28,7 +28,7 @@
 Живой вход в проект — `docs/archive/plan/dev-plan-2026-09-17.md` §«Точка входа» и `.memory/projects/active/alpha.md`
 §ПЕРЕДАЧА; этот раздел не ведётся построчно. Состояние на 18.09: этап A целиком (A1–A8) сделан, прод —
 сборка `29e8327` с 2026-09-17 21:55Z; B5 — машинерия `9fedf31`, прогон только после K1–K4 из
-`docs/findings/audit-2026-09-18.md` (fail-closed по `verify`, интервал по суткам, PBO/CPCV, гейты).
+`docs/archive/findings/audit-2026-09-18.md` (fail-closed по `verify`, интервал по суткам, PBO/CPCV, гейты).
 
 ## Точка остановки — 2026-09-17 (разбор транскрипций, аудит, план работ)
 
@@ -645,5 +645,5 @@ dry-run ≤ 5 мин.** Зона `src/lob/strategy.rs`, `src/bybit/trade_ws.rs`,
 - Задача дословно и дополнения — `.autopilot/2026-09-11-lob-density-ed3/2026-09-11-brief.md`
 - Манифест, спека, границы, эталоны, таски — там же
 - Ревью-0 — `docs/archive/plan-2026-09-11/REVIEW-2026-09-11.md` · Разведка — `docs/archive/plan-2026-09-11/RECON-2026-09-11.md`
-- Журнал решений — `docs/plan/SETTLED.md` · Архитектура — `docs/ARCHITECTURE.md`
+- Журнал решений — `docs/archive/SETTLED-2026-11-20.md` · Архитектура — `docs/ARCHITECTURE.md`
 - Дашборд — `.autopilot/archive/ui-dashboard-2026-09-12.html`

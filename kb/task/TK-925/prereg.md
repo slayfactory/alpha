@@ -10,7 +10,7 @@ Common: bases K0N (`cn`) and K5N (`c5n`); 2025 = 01.01–31.12.2025 (TK-904 wind
 
 #8 night skip 00–04 GMT+4 (В-256), 2026 halves A1 01.01–30.06 / A2 01.07–24.11 / F 25.11–04.12 (observation). Recount from `/data/tk921/y26` cells c0 (K0) vs cn (K0N): removed = c0 trades not in cn, added = cn trades not in c0 (slots). Per half: trades share, stops share, P hypergeometric, three lines vs expected, ΔΣ. Label: **holds both halves** if the removed stop share > the removed trade share in A1 and A2 and ΔΣ > 0 in both; else **one half only** (descriptive; the base decision stays on the 2025 replication).
 
-#9 plan relabel in `docs/plan/p42-hypotheses-plan-2026-12-05.md`: H18, SP2, «skip ETH 60-min» → «фрейминг»; H16 → «blind on the owner's group». No numbers.
+#9 plan relabel in `docs/archive/plan/p42-hypotheses-plan-2026-12-05.md`: H18, SP2, «skip ETH 60-min» → «фрейминг»; H16 → «blind on the owner's group». No numbers.
 
 #10 not run: the list of what each blind «no» would need.
 

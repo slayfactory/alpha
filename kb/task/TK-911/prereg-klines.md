@@ -1,6 +1,6 @@
 ## TK-911 prereg 2 — klines-only spot hypotheses SP12, SP14, SP16, SP17, SP18 — definitions before any P&L of the groups
 
-Coordinator 06.12 (owner asked for more spot hypotheses; plan rows SP8–SP18 in `docs/plan/p42-hypotheses-plan-2026-12-05.md`). Same trades, money, tables and «differs» rule as PS-1184. Written before any P&L split by these features was computed.
+Coordinator 06.12 (owner asked for more spot hypotheses; plan rows SP8–SP18 in `docs/archive/plan/p42-hypotheses-plan-2026-12-05.md`). Same trades, money, tables and «differs» rule as PS-1184. Written before any P&L split by these features was computed.
 
 **Universe.** Trades whose spot pair is listed at signal time and whose spot cache has a bar in the 24 h before the signal minute t (PS-1184 groups Y ∪ N); SP17 — all listed trades. Spot bars = the PS-1184 spot store (TK-907 klines); futures bars = the trade window's minute cache (the TK-908 caches). Only minutes < t (closed before the signal) are used, except SP14 «after».
 

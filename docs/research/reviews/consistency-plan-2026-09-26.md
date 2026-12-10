@@ -11,7 +11,7 @@
 - План целиком (раздел «Что взять — консистенция…», таблица У1–У7, порядок).
 - Моя проверка T-18 (`variant-file-plan-2026-09-26.md`): набор и шапки прогонов главного варианта совпадают во всех
   местах; хеша бинарника нет ни в артефактах, ни в `runs.csv`.
-- П-01 (`docs/research/P-01-main-variant-fresh-days.md` §5): заморожены `fresh-days.py` и `nightly-grid.sh`
+- П-01 (`docs/archive/chronicle-2026-11-20/P-01-main-variant-fresh-days.md` §5): заморожены `fresh-days.py` и `nightly-grid.sh`
   (коммит `81878ab`), но `fresh-days.py:39-40` на ходу подгружает `portfolio-sim.py` и `exit-sim.py`. Проверил: с
   `81878ab` эти три файла не менялись, копии в `bin/` на Steam Deck совпадают с ними по md5.
 

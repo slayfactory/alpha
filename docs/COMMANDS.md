@@ -1,31 +1,10 @@
 # Commands, artifacts, pitfalls
 
-A working digest, reconciled with the code of `master` on 24.11.2026 (TK-705). Flags — `alpha <command> --help`. The former text in full (the log of edits 09–11.2026: the flags of `lob bounce-grid`, the runbook of the Python collector, the keys of `lob latency`, the «Pitfalls» of the research layer, the launch form and the registry on calc) — [archive/COMMANDS-2026-11-24.md](archive/COMMANDS-2026-11-24.md). It is edited by the same task that changes the command.
+A working digest, reconciled with the code of `master` on 24.11.2026 (TK-705). Flags — `alpha <command> --help`. The former text in full (the log of edits 09–11.2026: the flags of `lob bounce-grid`, the runbook of the Python collector, the keys of `lob latency`, the «Pitfalls» of the research layer, the launch form and the registry on calc) — [archive/COMMANDS-2026-11-24.md](archive/COMMANDS-2026-11-24.md). It is edited by the same task that changes the command. TK-981 (10.12.2026, В-270) removed the dead Rust modules `lob`, `bybit`, `statarb`, `book`, `stats`, `binlog`, `feed` and their commands (`alpha lob …`, `alpha statarb …`); their digest — in git history before the tag `archive/tk-981-v1` (`git show 43f1ba3e7:docs/COMMANDS.md`).
 
 ## Commands of the `alpha` binary
 
-The binary is `src/main.rs`, four groups: `lob`, `collect` (Linux only), `statarb`, `breakout`; a separate binary `alpha-feat` (`src/bin/alpha-feat.rs`). The result of a command is a file next to it (`--out`, `--root`), not the standard output.
-
-**`alpha lob`** — the Bybit order-book layer: recording, reconciliation, level touches, the bounce grid (`src/commands/lob/mod.rs`, `LobCommand`).
-
-| Command | What it does / the artifact |
-|---|---|
-| `pick` | pool selection: `instruments.csv` in the root (only the pool, `--top` rows) + `docs/plan/candidates.csv` (all candidates, the reason for each); depth — the column `depth_check`, not a criterion (В-35); the production freeze — `--window-secs 3600`, otherwise both CSVs are marked `# debug` |
-| `session` | recording the whole pool with one `Feed`: `--minutes` 5..15 (debugging) · `--pilot-minutes` 16..360 · `--always-on` (no deadline; stop — the file `<root>/stop`, Ctrl+C or SIGTERM, `closed=true` everywhere); the session directory — `<SYMBOL>-<UTC day>.binlog`, `gaps.csv`, `clock.csv`, `session.json`; the pool on the fly — append/remove a line in `<root>/instruments.csv` (atomically: `cp … .new && mv`) |
-| `record` | one instrument (the former path, not the pool) |
-| `verify` | `<root>/verify-<SYMBOL>.status` — exactly `ok` / `fail`; without `ok` for a day other commands do not read it (fail-closed, `--allow-unverified` lifts it) |
-| `archive` | a day → `*.binlog.zst` (zstd over frames), a mandatory round-trip reconciliation; `--delete-original` — only when `verify == ok` and the part is closed |
-| `binlog-stats` · `gaps` · `validate` | binlog read-only: composition and format · gaps in time (`--sha256`) · checking the data within an hour |
-| `import-archive` · `event-cache-probe` | a day of the public Bybit archive → binlog v3 · a probe of the event cache (`CompactEvent`) |
-| `seconds` | a per-second series of a coin-day `<out>/<SYMBOL>-<day>.csv` (mid, spread, trade flow, OBI) |
-| `touches` · `trades` | `touches-<SYMBOL>.csv` (touches of live levels, `--approach-bps` — approaches, `--levels-out` — levels by the same replay) · `trades-<SYMBOL>.csv` (the trade tape without aggregation) |
-| `bounce-grid` · `bounce-verdict` · `mechanics` | a grid of bounce shapes by symbols and days (`rounds.csv`, `forms.csv`, `manifest.txt`) · a verdict run of the grid (`net_fill` with an interval, DSR/PBO/CPCV, `--log-trials`) · a catalog of exit mechanics for Python |
-| `sync-basis` · `touches-project` · `c3-controls` | the basis and lead of spot/futures · projecting spot touches onto futures · the «pseudo-wall» control |
-| `cold ensure` | a binary cache of a day's approaches/touches in `<cold-root>/<key>/` |
-| `clock` · `fee-rate` | the clock offset against NTP and `serverTime` · the account's fee rates against `costs::MAKER_FEE_BPS`/`TAKER_FEE_BPS` (a mismatch — change the constants by a decision В-NN) |
-| `probe` · `latency` | **place real orders on the exchange** — do not run without need. `latency` — the RTT of placing/cancelling/taker, keys only from `BYBIT_API_KEY`/`BYBIT_API_SECRET`, Trade rights, the mode `--net mainnet\|testnet\|demo`; a summary and `data/bybit/latency-<SYMBOL>-<UTC>.csv` |
-
-Cut in TK-168: `lob pilot/profiles/shortlist/react/watch/markout/levels/power` — the tag `archive/research-layer-0925`. There is no `lob backtest` as a separate command (the backtest lives inside `bounce-grid`, `src/lob/backtest/`).
+The binary is `src/main.rs`, two groups: `breakout`, `collect` (Linux only); a separate binary `alpha-feat` (`src/bin/alpha-feat.rs`). The result of a command is a file next to it (`--out`, `--root`), not the standard output.
 
 **`alpha breakout`** — П-42, a breakout of an hourly level on Binance minutes (`src/breakout/cli.rs`): `convert` (a directory `<SYM>/<day>.csv` + `funding.csv` → a cache `<SYM>.b42`; a repeat — when funding is topped up) · `run` (variants from a file `<id> key=value …` → trades, daily P&L, counters) · `tick` (the same by Binance aggTrades trades, step B §13.2) · `store-fill` (a store of daily trades from zip, TK-607) · `hand` (one trade of the base with all the P&L arithmetic). The orchestration of the search — `tools/p42/`.
 **The order log `breakout tick --keep-orders`** (TK-743, В-193; off by default, `trades.csv` and money are the same byte for byte). Next to the trades — two files per side:
@@ -51,7 +30,6 @@ Cut in TK-168: `lob pilot/profiles/shortlist/react/watch/markout/levels/power` �
 - `rp=0|1` (TK-787, the block `exit.return`, default 0) — a pierce of the level between the signal and the entry fill: 1 — a trade beyond the level in this gap counts as a touch (at the fill `touched_ms` is its time, then `rt`/`tx`/`tu`/`nx` as after a touch); only ticks with time ≤ the fill.
 **`alpha-feat`** — the П-42 features by trades: `flow`, `deriv`, `all`, `f12`, `tcount`, `tsize`, `tox`, `fast`.
 **`alpha collect`** — the G-022 collectors: `run` (exchange, `--root`, `--health`) · `synth` · `ladder` · `bench` · `gzbench` · `replay` · `compare` · `stamperr`; launch, rollout, rollback — [kb/runbook/collectors-rust.md](../kb/runbook/collectors-rust.md).
-**`alpha statarb`** — `convert` (`<SYM>.csv.gz` → `<SYM>.sap`) · `bench` (the speed of the kernel on panels).
 
 ## Branches (В-217, С-36)
 The trunk is `master` (rewound to the working branch on 10.10, fast-forward). The rule: **a branch = one topic; a merge into `master` — by the gate** (tests on the VPS + «byte for byte» where needed), no «wip» commits in a merged branch. A finished branch: the tag `archive/<name>` and deletion (locally and on origin).
@@ -86,19 +64,9 @@ The trunk is `master` (rewound to the working branch on 10.10, fast-forward). Th
 
 ## `ALPHA_*` environment flags
 
-- `lob bounce-grid` writes a snapshot of all `ALPHA_*` of the process into `manifest.txt` (`env_count=<n>` and lines `env:ALPHA_X=value`) — they show what the output was computed with. The meaning of «enabled» differs between flags (`=="1"`, `=="0"`, merely set): `ALPHA_DIAG=0` enables.
-- `ALPHA_E2E=<file.jsonl>` — end-to-end timing of a coin-day (TK-052, `bounce_grid/e2e.rs`): one line per stage; without the variable nothing is done. A production measurement mode, not a test stand.
-- The `.abin` cache of approaches and touches (КТ-5, `touches/bincache.rs`): enabled when `ALPHA_APPROACH_BIN_DIR` is set (a mirror of the CSV path below it); there are no flags `ALPHA_APPROACH_BIN` / `ALPHA_TOUCH_BIN`. `ALPHA_APPROACH_BIN_LEVEL` — the zstd level of both caches (`ALPHA_TOUCH_BIN_LEVEL` removed).
-- The event-count sidecars `<binlog>.events` / `.carry-events` are written through tmp + `rename`, the file stamp is size + mtime in ns (as for `.abin`); a line without a newline is a miss and a recount.
-- `ALPHA_COMMIT=<hash>` at build time (`binrel`) — the binary version (`alpha --version`, `process.version` in health), otherwise `unknown`. `ALPHA_REJECT_REASONS=1` (`=list` — one more line per rejected touch) — diagnostics of touch-filter rejections in `bounce-grid`, does not affect the computation. `ALPHA_TLS_EXTRA_ROOT=<ca.pem>` — the root of a local TLS source for `alpha collect stamperr`.
+- `ALPHA_COMMIT=<hash>` at build time (`binrel`) — the binary version (`alpha --version`, `process.version` in health), otherwise `unknown`. `ALPHA_TLS_EXTRA_ROOT=<ca.pem>` — the root of a local TLS source for `alpha collect stamperr`. `ALPHA_COLLECT_CAPTURE=1` — the collector writes every frame of every session (before dedup) into `capture-<shard>.tsv` (input of `alpha collect replay`).
 
 ## Pitfalls
 
-- `lob probe` and `lob latency` place real orders; Bybit returns `403` from some countries (CloudFront), the PC and srv have access.
-- `instruments.csv` in the record root = the already selected pool (written by `lob pick`; read by `lob session`, `touches`, `record`), not a list of all candidates; depth below `DEPTH_FLOOR_USD_E9` rejects nobody (В-35) — the column `depth_check`.
-- The session binlog is found by one resolver `commands::lob::session_binlog_for(dir, symbol)`: `<SYMBOL>-<date>.binlog`; an undated `<SYMBOL>.binlog` is rejected with a hint to rename.
-- The binlog has two versions: **v3** is written by this code (frame body = groups, a group = one exchange message); **v2** — the form of the live collector before the restart, read by the same `Reader`. The version is a byte in the header; all commands read both without flags, `binlog-stats --reencode` counts only on v2. Do not restart a recording for the sake of the format — rolling v3 out to a live process is the owner's decision.
-- A live root is read softly: a truncated tail frame is not an error (`binlog::Reader::read_frame_soft`, `parts::read_frame_soft`, the command prints «хвостовой кадр обрезан — файл дописывается» (tail frame truncated — the file is being appended)); the strict `read_frame` — where an artifact is written (`binlog-stats --rewrite-out`).
 - Reconciling a CSV after `csv.writer` — a column may carry `\n` (Python writes lines with `\n`; `cut -f1-N` on the «last» column compares with `\n` at the end): compare after `tr -d '\n'` on both sides.
-- The reconnect test of `conn.rs` is deterministic (`RecordingBackoff`), does not wait real time; the backoff is behind the private trait `Backoff`.
 - Windows: Python on the PC — `PYTHONUTF8=1` (otherwise Chinese contract names get corrupted); ssh from the PC — always with `-i` and `-o UserKnownHostsFile=…` (Cyrillic in HOME).
