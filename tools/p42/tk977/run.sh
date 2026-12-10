@@ -10,7 +10,7 @@ O=/data/tk977/out
 mkdir -p $O
 cd $C
 echo "$(date -u +%FT%T) eps"; [ -d $O/eps ] || $PY run.py eps $W /data/tk956/jobs3000.csv $O
-echo "$(date -u +%FT%T) gate"; $PY run.py gate $MD | tee $O/gate.log; grep -q "GATE PASS" $O/gate.log
+echo "$(date -u +%FT%T) gate"; grep -qs "GATE PASS" $O/gate.log || { $PY run.py gate $MD | tee $O/gate.log; grep -q "GATE PASS" $O/gate.log; }
 echo "$(date -u +%FT%T) score"; [ -f $O/s/summ.npz ] || $PY run.py score $W $MD $O 7
 echo "$(date -u +%FT%T) theta"; $PY run.py theta $MD $O
 echo "$(date -u +%FT%T) fill A"; $PY run.py fill $ST $W $MD $O 7 6

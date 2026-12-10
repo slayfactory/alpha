@@ -174,6 +174,8 @@ def queries(bt, bk, bq, bbid, rs, at, alo, ahi, px, koff, tr_t, tr_k, tr_q, tr_s
             start = _find_ba(QA, best_a) if d == 1 else _find_bb(QB, best_b)
         for z in range(ns):
             amt = qamt[qi, z]
+            if not amt > 0:  # zero quantity (the entry of this variant failed → qty 0): nothing to walk, stays nan / flag 0
+                continue
             if start >= 0:
                 got, qty, rem = _walk(Qw, px, start, d, amt, mode)
             else:

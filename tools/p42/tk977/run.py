@@ -497,6 +497,8 @@ def fill_safe(a):
         return fill_one(a)
     except MemoryError:
         return a[3], a[4], "err MemoryError"
+    except Exception as e:  # one bad coin-day must not stop the pool; the reader refuses on any «err» coin-day
+        return a[3], a[4], f"err {type(e).__name__}: {e}"
 
 
 def g1(out):
