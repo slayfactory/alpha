@@ -45,7 +45,7 @@ def month_of(day):
     return (np.asarray(day, np.int64).astype("datetime64[D]").astype("datetime64[M]")).astype(str)
 
 
-ADJ = {}          # (natr band, tick band) → book-walk minus print fill, bps per round trip (critic G1); empty = not measured
+ADJ = {}          # fills.py -adj json: {"in": {"nb|tb": bps}, "out": {...}, "tick_edges": [...], "natr_edges": [...]} (critic G1)
 
 
 def tick_band(A):
@@ -53,13 +53,17 @@ def tick_band(A):
 
 
 def net_of(A, c, adj=False):
+    """Net bps after VIP 3 fees; adj: minus the book-walk bias of fills.py — entry always, exit on stop / sharp / time exits
+    (the take is a maker limit). A band with no measurement (< 30 moments) → nan (the row is then not book-adjusted)."""
     g = A["g"][:, c].astype(np.float64)
     k = A["kind"][:, c]
     net = g - TAKER - np.where(k == 1, MAKER, TAKER)
     if adj and ADJ:
-        nb = np.digitize(A["natr"], NATR_B[1:])
-        tb = tick_band(A)
-        net = net - np.array([ADJ.get(f"{a}|{b}", np.nan) for a, b in zip(nb, tb)])
+        key = np.char.add(np.char.add(np.digitize(A["natr"], ADJ["natr_edges"]).astype(str), "|"),
+                          np.digitize(A["tick_bps"], ADJ["tick_edges"]).astype(str))
+        b_in = np.array([ADJ["in"].get(x, np.nan) for x in key])
+        b_out = np.array([ADJ["out"].get(x, np.nan) for x in key])
+        net = net - b_in - np.where(k >= 2, b_out, 0.0)
     return net, k
 
 
@@ -318,21 +322,18 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     pool_c = (src_ == 2) & fresh & (A["dprev"][:, xi] > 10_000)          # causal «no wall» (G3), primary
     pool_s = (src_ == 2) & fresh & (A["dtrig"][:, xi] > 10_000)          # ± 10 s (uses the future), beside
     P = 0
-    name = "V1t"
+    name = "V1t (taker burst at one price)"      # coordinator ruling 10.12 + amendment 1 (G6): never a wall claim
     cal = json.load(open(calib)) if calib and os.path.exists(calib) else None
-    prec_hv = None
-    if cal:
-        rr = [r for r in cal["rows"] if r.get("natr_ge1") == 1 and r["X"] == x_star]
-        prec_hv = rr[0] if rr else None
-        if prec_hv is None or prec_hv["precision_big"] < 0.5:
-            name = "V1t (taker burst at one price)"
     out = [f"# TK-979 read — V2 / V1t / V3t (prereg kb/task/TK-979/prereg-v2.md + amendment 1)\n",
            f"Coins {len(syms)}; records {len(src_)}; fresh (not a TK-977 coin-day) {fresh.mean():.4f}; lost {json.dumps(lost)}.",
            f"X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
-    if prec_hv:
-        out.append(f"Tape calibration at NATR(30) ≥ 1 % (G6): walls {prec_hv['truth']}, recall {prec_hv['recall']:.2f}, precision "
-                   f"{prec_hv['precision_big']:.2f} → V1t / V3t named «{name}»; a pass or fail is not carried to the wall claim"
-                   if prec_hv["precision_big"] < 0.5 else "")
+    if cal:
+        for hv1, lab in ((0, "all minutes"), (1, "NATR(30) ≥ 1 %")):
+            rr = [r for r in cal["rows"] if r.get("natr_ge1") == hv1 and r["X"] == x_star]
+            if rr:
+                out.append(f"Tape calibration at X*, {lab} (G6): walls {rr[0]['truth']}, recall {rr[0]['recall']:.2f}, precision "
+                           f"{rr[0]['precision_big']:.2f}.")
+        out.append(f"V1t / V3t are named «{name}»: neither a pass nor a fail is carried to the wall claim (V1 book decides).")
     out.append("")
     rows = [("V2 primary", v2p, P), (f"{name} primary", v1t, P)]
     for w in (240, 1440):

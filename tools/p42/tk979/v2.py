@@ -14,7 +14,7 @@ Events (q-space: q = d · price, d = +1 long toward the local high, −1 short t
   src 1  tape trigger (V1t / V3t): own-side taker $ printed at ONE price within the last 10 s ≥ X and no print beyond that price in
          the same 10 s (a wall being eaten, price not through); one trigger per price per 60 s of continued eating; kept when the
          print sits −100 … +5 bps from L(60) of its minute at NATR(30) ≥ 1 %. X ∈ XS (each X its own detector run).
-  src 2  pool (matched base): one uniform random ms per candidate minute (1 of 10 minutes by hash) (bar meets the −100 … +5 zone of L(60), NATR ≥ 1 %); the
+  src 2  pool (matched base): POOL_K uniform random ms per candidate minute (every minute, amendment 1) (bar meets the −100 … +5 zone of L(60), NATR ≥ 1 %); the
          first print at / after it is the decision print, kept if inside the zone. Distance to the nearest tape trigger per X stored.
 Trade: taker entry = the worse of the worst print in [t0, t0 + 250 ms) and the first own-side aggressor print at ≥ t0 + 250 ms;
 cells CELLS (take = maker limit at L + k·NATR filled by a print ≥ 1 tick through, bound row: at the touch; stop s·NATR from the entry
@@ -52,7 +52,8 @@ ZLO, BEYOND = -100.0, 5.0                                         # tape / pool 
 NBK = (0.45, 1.0, 2.0)
 HV = 1.0                                                          # «скорость света»: NATR(30) ≥ 1 %
 SUB_LOW = 32                                                      # NATR < 1 % V2 rows (W 60, Z 100 only): 1 of SUB_LOW coin-days (hash)
-SUB_POOL = 10                                                     # pool: 1 of SUB_POOL candidate minutes (hash)
+SUB_POOL = 1                                                      # pool: 1 of SUB_POOL candidate minutes (hash); amendment 1: every minute
+POOL_K = 4                                                        # pool: POOL_K uniform random moments per kept candidate minute
 XS = (2500.0, 6250.0, 12500.0, 25000.0)                           # tape thresholds, $
 TAPE_WIN, TAPE_GAP = 10_000, 60_000
 LAT_MS = 250
@@ -433,8 +434,8 @@ def cmd_run(sym, out_dir):
             for m in dm:
                 if zlib.crc32(f"{sym}|{m + m0}|{d}".encode()) % SUB_POOL:
                     continue
-                ts = int((m + m0) * 60_000 + rng.integers(0, 60_000))
-                jobs.append((ts, (2, int(m), d, 60, -1, int(round(abs(lq[m]))), int(m) - 1 - int(idx[m]), -1)))
+                for ts in np.sort(rng.integers(0, 60_000, POOL_K)) + (m + m0) * 60_000:
+                    jobs.append((int(ts), (2, int(m), d, 60, -1, int(round(abs(lq[m]))), int(m) - 1 - int(idx[m]), -1)))
     trig = {k: np.sort(np.concatenate(v)) if v else np.zeros(0, np.int64) for k, v in trig_t.items()}
     jobs.sort(key=lambda x: x[0])
     recs = []
@@ -514,6 +515,10 @@ if __name__ == "__main__":
     if cmd == "count":
         cmd_count(sys.argv[2], sys.argv[3])
     elif cmd == "run":
+        import resource
+        import time
+        t_ = time.time()
         cmd_run(sys.argv[2], sys.argv[3])
+        print(f"{sys.argv[2]} {time.time() - t_:.0f} s, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.2f} GB", flush=True)
     elif cmd == "gate1":
         cmd_gate1(sys.argv[2], sys.argv[3:])

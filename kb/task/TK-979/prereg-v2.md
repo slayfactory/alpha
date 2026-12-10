@@ -140,3 +140,43 @@ book_q.py identity with TK-956 / TK-977 on one overlapping coin-day, the matched
 - V2: net ≤ 0 on the primary → the cheap rule «approach to the 60-min extreme on a volatile coin» does not pay.
 - V1t: net ≤ 0 or Δ ≤ 0 vs the matched base → the tape-seen eaten wall adds nothing to the same moment without it.
 - Neither result closes V1 (book) — A1.
+
+## Amendment 1 (10.12.2026, critic review 1 = FIX G1–G9; written before any outcome — smoke on 3 coins read for counts / timing only)
+
+Overrides the text above where they differ. Code: `tools/p42/tk979/v2.py` (engine), `read.py` (reader), `calib.py`, `fills.py`.
+
+- **G1 fills.** `fills.py` on the TK-956 stores (book + own prints; a seeded sample of the TK-977 coin-days, prices only, no outcome):
+  each v2.py moment of the coin-day at NATR(30) ≥ 1 % (V2 primary, tape triggers at X*, pool) is traded by `v2.trade` exactly as in
+  the batch (cell P); entry = v2's E250 print price vs a 2 500 $ walk of the print-adjusted book at t0 + 250 ms (`tk977/book_q`);
+  stop / sharp / time exit = v2's exit print vs a walk of the entry quantity at that print (TK-977 remainder rule); the take is a maker
+  limit (not walked). Bias bps (adverse > 0) per NATR band (1–2 / ≥ 2 %) × tick band (< 1 / 1–2 / 2–5 / ≥ 5 bps): n, mean, p90,
+  no-depth share. The verdict row is «net, book-adjusted» (mean entry bias always, mean exit bias on market exits, per band with
+  ≥ 30 moments); raw beside. Without the adjustment file a «работает» of V2 / V1t reads **«не ясно (fills)»**. Does not block the batch.
+- **G2 tick.** Tick-bps terciles (edges from the V1t trades' tick size, no outcome) are added to the matching cells; context rows per
+  tick tercile; the V1t trigger share per tercile (triggers per 100 pool moments) is printed.
+- **G3 causal pool.** Primary base: pool moments with no same-side tape trigger at X* in the LAST 10 s (`dprev`); the ± 10 s version
+  (uses the future) beside.
+- **G4 matching.** Finest cell = distance band × NATR band × side × tick tercile × burst quartile × move tercile; a V1t trade whose cell
+  has < 30 pool moments falls back in the fixed order: drop the move tercile → drop the burst quartile → drop the tick tercile
+  (distance × NATR × side). The share matched at each level is printed; < 80 % matched at all → Δ «не ясно (no base)».
+- **Pool density (new, from the smoke).** 1 moment in 1 of 10 candidate minutes gave ≈ 1 pool moment per 8 V1t triggers on the smoke
+  coins (triggers cluster inside few minutes) — the cells could not reach 30. Now: **every candidate minute, 4 uniform random moments**
+  (seeded per coin); smoke: 292 pool vs 187 V1t (X*) records on 3 coins. Not an outcome-driven change (counts only).
+- **G5 cross-year.** For each claim the counted row (≥ 100 trades in the year) best by net on 2025 is checked by the «работает»
+  conditions on 2026, and the best on 2026 on 2025; a row passing → «кандидат»; other positive rows → «лид, лучший из N». The line
+  for the owner = the best confirmed row. The IDEA is «не работает» only when the V2 primary is ≤ 0 and no row is «кандидат».
+- **G6 calibration** (`calib.py`, 254 coin-days of the TK-977 sample; `/data/tk979/calib2.json`): X* = **12 500 $** (best F1 over all
+  minutes, fixed before any outcome; all minutes: recall 0,38, precision 0,14). At NATR(30) ≥ 1 % (walls 1 711): X 2 500 / 6 250 /
+  12 500 / 25 000 $ → recall 0,61 / 0,57 / 0,32 / 0,11, precision 0,11 / 0,33 / 0,50 / 0,54, F1 0,18 / 0,42 / 0,39 / 0,18 (X 6 250 $ is a
+  counted row). Precision at X* is 0,50 at NATR ≥ 1 % and 0,14 overall → by the coordinator ruling (10.12) V1t / V3t are named
+  **«taker burst at one price»**: neither their pass nor their fail is carried to the wall claim; V1 (book) decides.
+- **G7 seen before.** TK-975 (Chronicle L-866) ran on these Binance ticks the approach to
+  X24 / X168 / L30 extremes (taker entry Z 10 / 20 / 30 / 50 bps before the level, top-100 coins): 7 200 cells, all gross < 0, best
+  −6,4 bps net, plus a NATR(30) 7-bucket cut of those trades. The V2 rows with W 1 440 (X24-like) are therefore **«not fresh»**; the
+  family count is N(V2) += 7 200. W 60 / 240 and the NATR ≥ 1 % filter were not run there.
+- **G8 % a month** — three columns: p = 1 position (first come, account 2 500 $), p ≤ 3 (account 7 500 $), unlimited (÷ max
+  simultaneous); trades taken per column printed.
+- **G9 floor.** A claim with < 100 trades in a year → «проверка слепа in <year>» added to its verdict.
+- **Multiplicity (note).** 4 claims (V2, V1t, Δ V1t, Δ V3t) are each read at 95 %; the read states it.
+- **Smoke (gate 5)**: SOLUSDT 9 s / 0,41 GB, 1000PEPEUSDT 27 s / 0,64 GB, MOODENGUSDT 35 s / 0,55 GB (one process each) → batch of
+  592 coins at 3 processes ≈ 1,5–2 h, ≈ 2 GB RAM, ≈ 60 MB on disk.
