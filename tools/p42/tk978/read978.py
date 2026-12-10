@@ -3,6 +3,7 @@
 label; gates 3 (base reproduction) and 4 (month-permuted chance line); the primary line = gap-clean fits on gap-clean rows, the full
 line beside.
 
+  python3 read978.py ent   <tk977 f dir> <feat dir> <walls dir> <out> [workers]   → <out>/ent (W score, spread, XW, G at the TK-977 entries)
   python3 read978.py gates <out> <tk977 out>        gates 3–4 only (no G set read) → <out>/gates.json
   python3 read978.py read  <out> <tk977 out>        R1–R4 → <out>/read.md, <out>/read.json
 The core functions take plain arrays (synth.py drives them with planted data, gate 5).
@@ -198,12 +199,15 @@ def r1_eval(SIG, SIG_own, rng, alpha=0.05 / 4):
             d["dN_train_only"] = float(np.mean(own))
             d["n_train_only"] = [N_of(SIG_own[(set_, sd)], SIG_own[(set_, sd)]["yr"] == y)[1] for sd in SEEDS]
             nmin = min(v[1] for v in d["N"].values())
+            ncon = min(int(top3_out(S_, "coin").sum()) for S_ in ({k: v[SIG[(set_, sd)]["yr"] == y] for k, v in SIG[(set_, sd)].items()}
+                                                                  for sd in SEEDS))
+            d["n_no_top3_coins"] = ncon
             chk = dict(dN_ge5=d["dN_mean"] >= 5, gt_spread=d["dN_mean"] > spread, ci_all=all(c[0] > 0 for c in cis),
                        months=cnt != [] and d["months_pos"][0] >= 2 / 3 * d["months_pos"][1], above_shufC=d["dN_mean"] > d["dN_shufC"],
                        no_top3_coins=d["dN_no_top3_coins"] > 0, no_top3_days=d["dN_no_top3_days"] > 0,
                        late=float(np.mean(late_d)) > 0 and all(c[0] > 0 for c in cis_late), train_only=d["dN_train_only"] > 0)
             d["checks"] = chk
-            d["state"] = "blind" if nmin < 100 else ("pass" if all(chk.values()) else "fail")
+            d["state"] = "blind" if nmin < 100 else ("blind (concentration)" if ncon < 100 else ("pass" if all(chk.values()) else "fail"))
             yrs[y] = d
         res[set_] = dict(years=yrs, outcome=combine([yrs[y]["state"] for y in YEARS]))
     return res
@@ -215,8 +219,8 @@ def combine(states):
         return "pass"
     if any(p):
         return "лид, один год (" + ", ".join(y for y, s in zip(YEARS, states) if s == "pass") + ")"
-    if any(s == "blind" for s in states):
-        return "проверка слепа (" + ", ".join(y for y, s in zip(YEARS, states) if s == "blind") + ")"
+    if any(s.startswith("blind") for s in states):
+        return "проверка слепа (" + ", ".join(y + (" concentration" if "conc" in s else "") for y, s in zip(YEARS, states) if s.startswith("blind")) + ")"
     return "fail"
 
 
@@ -280,7 +284,8 @@ def money_line(net, net200, spread, dn, coin, tau, rng, alpha):
         if y == "2026":
             chk["ci_2026"] = d["ci"][0] > 0
         d["checks"] = chk
-        d["state"] = "blind" if d["n"] < 100 else ("pass" if all(chk.values()) else "fail")
+        d["n_no_top3_coins"] = int(d["n"] - np.sort(np.unique(coin[m], return_counts=True)[1])[::-1][:3].sum())  # top 3 by trade count
+        d["state"] = "blind" if d["n"] < 100 else ("blind (concentration)" if d["n_no_top3_coins"] < 100 else ("pass" if all(chk.values()) else "fail"))
         r[y] = d
     r["outcome"] = combine([r[y]["state"] for y in YEARS])
     return r
@@ -291,10 +296,15 @@ def accept_mask(T, take, hi):
     from read import _accept
     n = len(T["row"])
     acc = np.zeros((n, T["t_exit"].shape[1]), np.bool_)
+    bc = np.flatnonzero(take & (T["row"] == 2))
+    v = take & (T["row"] != 2)
+    v[T["pair"][bc]] = True  # Bc = B's taken set (the TK-977 rule): the subset's B partners run the accept rule
     grp = (T["coin"].astype(np.int64) * 100_000 + T["day"]) * 8 + T["row"]
     o = np.lexsort((T["tau"], grp))
-    _accept(o, grp, T["tau"] + 4, T["t_exit"], take, acc)
-    return acc[:, hi]
+    _accept(o, grp, T["tau"] + 4, T["t_exit"], v, acc)
+    out = acc[:, hi] & take & (T["row"] != 2)
+    out[bc] = acc[T["pair"][bc], hi]
+    return out
 
 
 def r2_eval(T, G, gfe, rng, alpha=0.05 / 24):
@@ -532,13 +542,14 @@ def r3_eval(REC, TH, line, rng, alpha=0.05 / 6):
                     e = dict(N=N, n=n, wilson_lo=wilson_lo(int(Ay["y"].sum()), n, alpha), boot_lo=boot_N(Ay, rng, alpha) if n else np.nan,
                              N_no_top3_coins=N_of(Ay, top3_out(Ay, "coin"))[0] if n else np.nan,
                              N_no_top3_days=N_of(Ay, top3_out(Ay, "dn"))[0] if n else np.nan,
+                             n_no_top3=int(top3_out(Ay, "coin").sum()) if n else 0,
                              months={str(mo): N_of(Ay, Ay["mo"] == mo) for mo in np.unique(Ay["mo"])})
                     yy[f"{st} s{sd}"] = e
             spread = max(yy[f"W s{sd}"]["N"] for sd in SEEDS) - min(yy[f"W s{sd}"]["N"] for sd in SEEDS)
             yy["W_seed_spread"] = spread
             for st, acc in (("G123", okG), ("W", okW)):
                 e = [yy[f"{st} s{sd}"] for sd in SEEDS]
-                blind = min(x["n"] for x in e) < 100
+                blind = min(x["n"] for x in e) < 100 or min(x["n_no_top3"] for x in e) < 100
                 ok = all(x["N"] >= 70 and x["boot_lo"] >= 60 and x["N_no_top3_coins"] >= 70 and x["N_no_top3_days"] >= 70 for x in e)
                 if st == "G123":
                     ok &= float(np.mean([yy[f"G123 s{sd}"]["N"] - yy[f"W s{sd}"]["N"] for sd in SEEDS])) > spread
@@ -551,18 +562,15 @@ def r3_eval(REC, TH, line, rng, alpha=0.05 / 6):
 
 
 # ---------------------------------------------------------------- gate 3 (base reproduction) and gate 4 (chance line)
-def gate3(T, REC956, theta956, Pmask_first, RECW, thW):
+def gate3(T, REC956, theta956, RECW, thW):
     """(a) TK-977 E entries (not dirty, covered, ZL ≥ 12 500 $, valid 4-ms entry) hit share (cell eaten ≤ 2 s) per year from the f files
     = 13 / 38 ± 1; (b) the same entries found among this pipeline's W956 first signals at θ_956: the pipeline's w2 label share ± 1 of (a)
     on the matched set; (c) W refit (seed 1, own θ) N within ± 5 of W956 at θ_956 on the restricted first signals."""
     res = {}
     E = (T["row"] == 0) & ~T["dirty"] & np.isfinite(T["net4"][:, 0])
     S9, _ = signals(REC956, theta956)
-    ks = key_of(S9["dn"], S9["coin"], 0)  # coin codes are the pool's; T["coin_pool"] maps TK-977 codes to them
-    kt = key_of(T["day"], T["coin_pool"], 0)
-    sk = S9["key"]
+    sk = S9["key"]  # coin codes are the pool's; T["coin_pool"] maps the TK-977 codes to them
     tk = key_of(T["day"], T["coin_pool"], T["ep"])
-    del ks, kt
     for y in YEARS:
         m = E & (T["yr"] == y)
         a = float(100 * (T["cell"][m] == 0).mean()) if m.any() else np.nan
@@ -594,3 +602,244 @@ def gate4(SIG):
         res[y] = dict(N_W=Nw, N_permM=Np, dN=dN, spread=float(max(Nw) - min(Nw)), ok=bool(abs(dN) <= max(Nw) - min(Nw)))
     res["pass"] = all(res[y]["ok"] for y in YEARS)
     return res
+
+
+# ---------------------------------------------------------------- orchestration
+def load_all(out, tk977, need_T=True):
+    P = dict(np.load(f"{out}/pool.npz"))
+    coins = [str(c) for c in P["coins"]]
+    REC = load_rec(out, coins)
+    FL = fitlog(out)
+    T = None
+    if need_T:
+        T = load_T(tk977, out)
+        cp = {c: i for i, c in enumerate(coins)}
+        T["coin_pool"] = np.array([cp.get(c, -1) for c in T["coins"]], np.int64)[T["coin"]]
+    th956 = {mo: v["th"] for mo, v in json.load(open(f"{tk977}/theta.json")).items()}
+    return P, coins, REC, FL, T, th956
+
+
+def r1_signals(REC, FL, line, sets):
+    """rank-matched (θ_set = k_m of W seed i) and train-only (own θ) signals per (set, seed)."""
+    SIG, OWN, K = {}, {}, {}
+    for sd in SEEDS:
+        thW = {mo: r["th"] for (l_, st, s_, mo), r in FL.items() if l_ == line and st == "W" and s_ == sd}
+        M = REC[f"{line}|W|{sd}"]
+        SIG[("W", sd)], _ = signals(M, thW)
+        OWN[("W", sd)] = SIG[("W", sd)]
+        k = fired(M, thW)
+        K[sd] = k
+        for st in sets:
+            if st == "W":
+                continue
+            Ms = REC[f"{line}|{st}|{sd}"]
+            SIG[(st, sd)], _ = signals(Ms, {mo: ("k", kk) for mo, kk in k.items()})
+            th = {mo: r["th"] for (l_, s2, s_, mo), r in FL.items() if l_ == line and s2 == st and s_ == sd}
+            OWN[(st, sd)], _ = signals(Ms, th)
+    return SIG, OWN, K
+
+
+def r3_inputs(REC, P, out, line):
+    R, TH = {}, {}
+    for st in ("W", "G123"):
+        for sd in SEEDS:
+            R[(st, sd)] = REC[f"{line}|{st}|{sd}|R3"]
+            for rate in R3_RATES:
+                TH[(st, sd, rate)] = r3_theta(out, P, line, st, sd, rate)
+    return R, TH
+
+
+def cmd_gates(out, tk977):
+    P, coins, REC, FL, T, th956 = load_all(out, tk977)
+    res = dict(ent_unmatched=int(T["ent_unmatched"]))
+    for line in LINES:
+        SIG, _, K = r1_signals(REC, FL, line, ("W", "permM"))
+        thW1 = {mo: r["th"] for (l_, st, s_, mo), r in FL.items() if l_ == line and st == "W" and s_ == 1}
+        res[line] = dict(gate3=gate3(T, REC[f"{line}|W956|0"], th956, REC[f"{line}|W|1"], thW1), gate4=gate4(SIG),
+                         k_per_month={str(sd): K[sd] for sd in SEEDS})
+    # counts before any read (A3 / F5): restricted pool rows, stratum, expected n per year
+    yr = year_of(P["day"])
+    st_ = (P["zl"] >= 28_000) & (P["age"] >= 84)
+    res["counts"] = {y: dict(pool_rows=int((yr == y).sum()), pool_rows_clean=int(((yr == y) & P["clean"]).sum()),
+                             stratum_rows=int(((yr == y) & st_).sum()), stratum_rows_clean=int(((yr == y) & st_ & P["clean"]).sum()))
+                     for y in YEARS}
+    E = (T["row"] == 0) & ~T["dirty"] & T["hit"]
+    res["entries"] = {y: {ln: dict(full=int((~T["dirty"] & T["hit"] & (T["row"] == row) & (T["yr"] == y)).sum()),
+                                   clean=int((~T["dirty"] & T["hit"] & T["clean"] & (T["row"] == row) & (T["yr"] == y)).sum()))
+                          for ln, row, _ in R2_LINES} for y in YEARS}
+    del E
+    json.dump(res, open(f"{out}/gates.json", "w"), indent=1, default=float)
+    print(json.dumps(res, default=float)[:4000])
+    for line in LINES:
+        print(line, "GATE3", "PASS" if res[line]["gate3"]["pass"] else "FAIL", "GATE4", "PASS" if res[line]["gate4"]["pass"] else "FAIL")
+
+
+def cmd_read(out, tk977):
+    P, coins, REC, FL, T, th956 = load_all(out, tk977)
+    rng = np.random.default_rng(978)
+    R = {}
+    for line in LINES:
+        pm = P["clean"].astype(bool) if line == "clean" else np.ones(len(P["y"]), bool)
+        st_ = (P["zl"] >= 28_000) & (P["age"] >= 84)
+        SIG, OWN, K = r1_signals(REC, FL, line, ("W",) + SETS_R1 + ("shufC",))
+        r1 = r1_eval(SIG, OWN, rng)
+        r1["W"] = {y: {str(sd): N_of(SIG[("W", sd)], SIG[("W", sd)]["yr"] == y) for sd in SEEDS} for y in YEARS}
+        r1["base"] = base_rates(P, pm)
+        r1["per_coin"] = per_coin(SIG, coins)
+        RR, TH = r3_inputs(REC, P, out, line)
+        r3 = r3_eval(RR, TH, line, rng)
+        r3["base"] = base_rates(P, pm & st_)
+        use = ~T["dirty"] & T["hit"] & (T["clean"] if line == "clean" else True)
+        Tl = dict(T, use=use)
+        from flow import GFEATS
+        r2 = r2_eval(Tl, T["G"], GFEATS, rng)
+        r4 = r4_fit(Tl, T["XW"], T["G"], use, rng)
+        R[line] = dict(R1=r1, R2=r2, R3=r3, R4=r4)
+    out_ = dict(lines=R, outcome=outcomes(R), auc=auc_table(FL))
+    json.dump(out_, open(f"{out}/read.json", "w"), indent=1, default=lambda x: float(x) if np.isscalar(x) else str(x))
+    open(f"{out}/read.md", "w").write(write_md(out_))
+    print(json.dumps(out_["outcome"], ensure_ascii=False, indent=1))
+
+
+def per_coin(SIG, coins):
+    """per coin: signals, N of G123 and W (seed 1), ΔN — the R1 per-coin table."""
+    A, B = SIG[("G123", 1)], SIG[("W", 1)]
+    r = {}
+    for c in np.unique(np.r_[A["coin"], B["coin"]]):
+        na, nb = N_of(A, A["coin"] == c), N_of(B, B["coin"] == c)
+        r[coins[int(c)]] = dict(n_G123=na[1], N_G123=na[0], n_W=nb[1], N_W=nb[0], dN=na[0] - nb[0])
+    return r
+
+
+def outcomes(R):
+    o = {}
+    for k in SETS_R1:
+        o[f"R1 {k}"] = lines_agree(R["clean"]["R1"][k]["outcome"], R["full"]["R1"][k]["outcome"])
+    for ln, _, _ in R2_LINES:
+        for c, v in R["clean"]["R2"][ln].items():
+            if c != "all" and v["predicted"] or (c != "all" and v["outcome"].startswith("лид")):
+                o[f"R2 {ln} {c}"] = lines_agree(v["outcome"], R["full"]["R2"][ln][c]["outcome"])
+    for rate in R3_RATES:
+        o[f"R3 top {rate:.1%}"] = lines_agree(R["clean"]["R3"][str(rate)]["outcome"], R["full"]["R3"][str(rate)]["outcome"])
+        o[f"R3 top {rate:.1%} (W alone)"] = lines_agree(R["clean"]["R3"][str(rate)]["outcome_W"], R["full"]["R3"][str(rate)]["outcome_W"])
+    for ln, _, _ in R4_LINES:
+        o[f"R4 {ln}"] = lines_agree(R["clean"]["R4"][ln]["outcome"], R["full"]["R4"][ln]["outcome"])
+        o[f"R4 {ln} (W alone)"] = lines_agree(R["clean"]["R4"][ln]["outcome_W"], R["full"]["R4"][ln]["outcome_W"])
+    return o
+
+
+def auc_table(FL):
+    r = {}
+    for (line, st, sd, mo), x in FL.items():
+        y = mo[:4]
+        a = r.setdefault(f"{line}|{st}", {}).setdefault(y, dict(te=[], tr=[]))
+        a["te"].append(x["auc_te"])
+        a["tr"].append(x["auc_tr"])
+    return {k: {y: dict(auc_te=float(np.mean(v["te"])), auc_tr=float(np.mean(v["tr"]))) for y, v in d.items()} for k, d in r.items()}
+
+
+# ---------------------------------------------------------------- read.md
+def _f(x, d=1):
+    return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{d}f}".replace(".", ",")
+
+
+def _nu(n, usd):
+    return f"{n} · {_f(usd, 0)} $"
+
+
+def _mline(name, d):
+    """one money row per year: n, mean bps, wins / small minuses / stops n · $, win rate, R:R, max stops / minuses in a row."""
+    c = []
+    for y in YEARS:
+        e = d.get(y, {})
+        if not e or e.get("n", 0) == 0:
+            c.append("n 0")
+            continue
+        c.append(f"n {e['n']}, {_f(e['mean'])} bps, wins {_nu(e['wins_n'], e['wins_usd'])}, small − {_nu(e['small_n'], e['small_usd'])}, "
+                 f"stops {_nu(e['stops_n'], e['stops_usd'])}, wr {_f(100 * e['wr'], 0)} %, R:R {_f(e.get('rr'), 2)}, "
+                 f"stops in a row {e.get('max_stops_row', '—')}, minuses in a row {e.get('max_minus_row', '—')}")
+    return f"| {name} | {c[0]} | {c[1]} | {d.get('outcome', '')} |"
+
+
+def _months(d):
+    L = ["| month | n | mean bps | wins n · $ | small minuses n · $ | stops n · $ |", "|---|---|---|---|---|---|"]
+    for y in YEARS:
+        for mo, v in d.get(y, {}).get("months", {}).items():
+            L.append(f"| {mo} | {v['n']} | {_f(v['mean'])} | {_nu(*v['wins'])} | {_nu(*v['small'])} | {_nu(*v['stops'])} |")
+    return L
+
+
+def write_md(R):
+    L = ["# TK-978 read (H-369, prereg PS-1326) — real vs fake size at the wall", "",
+         "Primary = the gap-clean fits read on gap-clean frames / entries; the full line beside. Outcome per read: pass / «лид, один год» / "
+         "fail / «проверка слепа» / «не решено» (the two lines disagree).", "", "## Outcomes (best first)", ""]
+    order = {"pass": 0, "лид": 1, "не решено": 2, "проверка слепа": 3, "fail": 4}
+    oc = sorted(R["outcome"].items(), key=lambda kv: min(v for k, v in order.items() if kv[1].startswith(k)) if any(kv[1].startswith(k) for k in order) else 9)
+    L += ["| read | outcome |", "|---|---|"] + [f"| {k} | {v} |" for k, v in oc]
+    for line in LINES:
+        X = R["lines"][line]
+        r1 = X["R1"]
+        L += ["", f"## R1 hit share — {line} (rank-matched: every set fires W's k_m episodes a month)", "",
+              "| set | year | из 100 сигналов верны N (seeds 1 / 2 / 3) | W refit N | ΔN mean | W seed spread | ΔN shuffled | interval ΔN (per seed) | "
+              "months ΔN > 0 | no top-3 coins / days | ΔN late | train-only ΔN | n | из 100 случайных кадров M | state |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for st in SETS_R1:
+            for y in YEARS:
+                d = r1[st]["years"][y]
+                L.append(f"| {st} | {y} | {' / '.join(_f(d['N'][sd][0]) for sd in SEEDS)} | {' / '.join(_f(d['N_W'][sd][0]) for sd in SEEDS)} | "
+                         f"{_f(d['dN_mean'])} | {_f(d['seed_spread_W'])} | {_f(d['dN_shufC'])} | "
+                         f"{'; '.join(_f(a) + '…' + _f(b) for a, b in d['ci'])} | {d['months_pos'][0]} / {d['months_pos'][1]} | "
+                         f"{_f(d['dN_no_top3_coins'])} / {_f(d['dN_no_top3_days'])} | {_f(float(np.mean(d['dN_late'])))} | {_f(d['dN_train_only'])} | "
+                         f"{min(v[1] for v in d['N'].values())} | {_f(r1['base']['year'].get(y))} | {d['state']} |")
+        L += ["", f"## R3 old big walls (ZL ≥ 28 000 $, age ≥ 84 s) — {line}", "",
+              "| rate | year | G123 N (seeds) | G123 n | W refit N (seeds) | W seed spread | boot lo G123 | no top-3 coins / days (s1) | из 100 случайных кадров страты |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for rate in R3_RATES:
+            d = X["R3"][str(rate)]
+            for y in YEARS:
+                yy = d["years"][y]
+                g = [yy[f"G123 s{sd}"] for sd in SEEDS]
+                w = [yy[f"W s{sd}"] for sd in SEEDS]
+                L.append(f"| {rate:.1%} | {y} | {' / '.join(_f(x['N']) for x in g)} | {g[0]['n']} | {' / '.join(_f(x['N']) for x in w)} | "
+                         f"{_f(yy['W_seed_spread'])} | {_f(g[0]['boot_lo'])} | {_f(g[0]['N_no_top3_coins'])} / {_f(g[0]['N_no_top3_days'])} | "
+                         f"{_f(X['R3']['base']['year'].get(y))} |")
+        L += ["", f"## R2 named subsets on the TK-977 entries — {line} (one position; 4 ms, 2 500 $, taker + taker 7,0 bps)", "",
+              "| line · subset | 2025 | 2026 | outcome |", "|---|---|---|---|"]
+        for ln, _, _ in R2_LINES:
+            r2 = X["R2"][ln]
+            L.append(_mline(f"{ln} · all entries", r2["all"]))
+            for c, v in r2.items():
+                if c == "all":
+                    continue
+                L.append(_mline(f"{ln} · {c}{' (predicted)' if v['predicted'] else ''}", v))
+        L += ["", f"## R4 money label — {line}", "", "| line · set seed | 2025 | 2026 | outcome |", "|---|---|---|---|"]
+        for ln, _, _ in R4_LINES:
+            for k, v in X["R4"][ln].items():
+                if isinstance(v, dict):
+                    L.append(_mline(f"{ln} · {k}", v))
+    # months of the best money cell (primary line)
+    best, bv = None, -np.inf
+    for ln, _, _ in R2_LINES:
+        for c, v in R["lines"]["clean"]["R2"][ln].items():
+            m = min(v.get(y, {}).get("mean", -np.inf) or -np.inf for y in YEARS)
+            if m > bv:
+                best, bv = (ln, c, v), m
+    if best:
+        L += ["", f"## Months of the best R2 cell (gap-clean): {best[0]} · {best[1]}", ""] + _months(best[2])
+    L += ["", "## AUC (mean over seeds and months; test / train)", "", "| line · set | 2025 | 2026 |", "|---|---|---|"]
+    for k, d in sorted(R["auc"].items()):
+        L.append(f"| {k} | " + " | ".join(f"{_f(d.get(y, {}).get('auc_te'), 3)} / {_f(d.get(y, {}).get('auc_tr'), 3)}" for y in YEARS) + " |")
+    L += ["", "No account curve / перехай / Sharpe: random coin-days (prereg); money per trade per year and month.", ""]
+    return "\n".join(L)
+
+
+if __name__ == "__main__":
+    cmd, a = sys.argv[1], sys.argv[2:]
+    if cmd == "ent":
+        ent(a[0], a[1], a[2], a[3], int(a[4]) if len(a) > 4 else 3)
+    elif cmd == "gates":
+        cmd_gates(a[0], a[1])
+    elif cmd == "read":
+        cmd_read(a[0], a[1])
+    else:
+        sys.exit(__doc__)

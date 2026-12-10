@@ -4,6 +4,7 @@ the restricted wall frames (wall left ≥ 12 500 $ at τ).
 
   python3 flow.py run   <store dir> <walls dir> <eps dir> <out dir> [workers=3] [--only SYM:DAY,…] [--mem-gb G] [--mb LO:HI]
   python3 flow.py ident <store dir> <out.jsonl> SYM:DAY …      gate 1: kernel counters vs tools/p42/h369/store_probe.py
+  python3 flow.py counts <out dir> <eps dir> <out.json>        pre-fit counts per year (no label)
   python3 flow.py trunc <store dir> <walls dir> <eps dir> <out.json> N SYM:DAY …   gate 2: features unchanged on a store cut at τ
 
 The accounting = store_probe.py (TK-935 pressure rules), in row order: anchors with t ≤ row time drop the levels outside the band;
@@ -776,6 +777,39 @@ def trunc(store, walls, eps, outp, nsel, days, seed=978):
     print("TRUNC PASS" if not bad else "TRUNC FAIL", flush=True)
 
 
+def counts(out, eps, outp):
+    """pre-fit counts (critic A3 / C4), no label: per year, restricted live not-dirty frames and episodes, stratum (ZL ≥ 28 000 $,
+    age ≥ 84 s) frames and episodes, full and gap-clean; coins, coin-days, the top-3-coins share."""
+    import glob
+    acc = {}
+    for p in sorted(glob.glob(f"{out}/feat/*/*.npz")):
+        sym, day = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]
+        g = np.load(p)
+        e = np.load(f"{eps}/{sym}/{day}.npz")
+        o = np.argsort(e["id"])
+        k = o[np.searchsorted(e["id"][o], g["ep"])]
+        ok = ~e["dirty"][k]
+        st = ok & (g["zl"] >= 28_000) & (g["age"] >= 84)
+        y = day[:4]
+        for line, cl in (("full", np.ones(len(ok), bool)), ("clean", g["clean"].astype(bool))):
+            for pop, m in (("restricted", ok & cl), ("stratum", st & cl)):
+                a = acc.setdefault((y, line, pop), dict(frames={}, eps={}, days=set()))
+                nf, ne = int(m.sum()), len(np.unique(g["ep"][m]))
+                if nf:
+                    a["frames"][sym] = a["frames"].get(sym, 0) + nf
+                    a["eps"][sym] = a["eps"].get(sym, 0) + ne
+                    a["days"].add((sym, day))
+    res = {}
+    for (y, line, pop), a in sorted(acc.items()):
+        fr, ep = sum(a["frames"].values()), sum(a["eps"].values())
+        t3f = sum(sorted(a["frames"].values())[::-1][:3])
+        t3e = sum(sorted(a["eps"].values())[::-1][:3])
+        res[f"{y} {line} {pop}"] = dict(frames=fr, episodes=ep, coins=len(a["frames"]), coin_days=len(a["days"]),
+                                        top3_coins_share_frames=round(t3f / fr, 3) if fr else None, top3_coins_share_eps=round(t3e / ep, 3) if ep else None)
+    json.dump(res, open(outp, "w"), indent=1)
+    print(json.dumps(res, indent=1))
+
+
 if __name__ == "__main__":
     cmd, a = sys.argv[1], sys.argv[2:]
     opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
@@ -785,6 +819,8 @@ if __name__ == "__main__":
             float(opt("--mem-gb")) if opt("--mem-gb") else None, tuple(map(float, opt("--mb").split(":"))) if opt("--mb") else None)
     elif cmd == "ident":
         ident(pos[0], pos[1], pos[2:])
+    elif cmd == "counts":
+        counts(pos[0], pos[1], pos[2])
     elif cmd == "zlcheck":
         zlcheck(pos[0], pos[1], pos[2:])
     elif cmd == "trunc":
