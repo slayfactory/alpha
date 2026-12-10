@@ -16,7 +16,7 @@ What this reader fixes (each is one reading of the spec, stated in the md header
   • net: print = gross − fee in (taker 3,5 for EVERY row — review 10 X1: the IOC limit of E3 / E4 lifts a resting order) − fee out (maker 1,4 at the take, taker 3,5 at every
     market exit); book = print − G1 entry bias
     (taker entries only) − G1 market-exit bias (same latency, event type: tape burst = src 1, pool = src 2); W5 floors 100 moments / 20 coin-days.
-  • read period that counts 01.07 – 06.12.2026 GMT+4 (burst time t0); earlier = context. Fresh = not a TK-977 coin-day (UTC day of t0).
+  • read period that counts 01.07 – 25.11.2026 GMT+4 (burst time t0); earlier = context. Fresh = not a TK-977 coin-day (UTC day of t0).
   • shift null (M2): per coin · side the T labels are shifted circularly along the BURST SEQUENCE of the period by a random offset that moves every label ≥ 6 h of clock where the
     sequence allows (else the offset with the largest minimum move); option STRAT (review 10 X3, OFF: no gain on the hetero plants, synth x3): shift only inside the coin's own NATR tercile; statistic = in-episode Σ net $ − n_in × the coin's out-of-episode mean net (coin without out trades: the pooled mean),
     print model, 1 000 draws, the same draw = the same uniform per coin · side in every cell; M1: min-p over the 12 T1–T3 cells (Westfall–Young), adjusted p per cell.
@@ -993,7 +993,7 @@ def idea_verdict(R):
     rtF = R["race"].get(("F", 0), {}).get("vs_pool") if R.get("race") else None
     rtH = R["race"].get(("H", 0), {}).get("vs_pool") if R.get("race") else None
     cand = [(k, c["verdict"]) for k, c in cells.items() if k[0] == ("F", 4) and k[2] == 2 and c["verdict"].startswith("кандидат")]
-    scope = "scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested; wording (review 13): «thresholds with a story» — event-shaped, but no forced payer is observed and the wall itself is never seen"
+    scope = "scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 25.11.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested; wording (review 13): «thresholds with a story» — event-shaped, but no forced payer is observed and the wall itself is never seen"
     if cand:
         v1 = "кандидат: " + ", ".join(f"{ROWN[cells[k]['G'].rows[k[1]]]} × T2 → {v}" for k, v in cand)
     elif okF and npF and rtF is not None and rtF["cls"] == "not above":
@@ -1142,7 +1142,7 @@ def render(R, dst, src_label=""):
     base = dst[:-3] if dst.endswith(".md") else dst
     out = [f"# TK-979 event pass — read (read_ev.py): rows E1–E4 × triggers T0–T3\n"]
     nb = sum(int(g.sel.sum()) for g in GF.values())
-    out.append(f"Source `{src_label}`: coins {len(syms)}; read period 01.07 – 06.12.2026 GMT+4 (burst time t0; {NDAYS} days), earlier = context. Fresh = not a TK-977 coin-day. "
+    out.append(f"Source `{src_label}`: coins {len(syms)}; read period 01.07 – 25.11.2026 GMT+4 (burst time t0; 148 days with bursts, 5 months), earlier = context. Fresh = not a TK-977 coin-day. "
                f"Money 2 500 $ a trade, VIP 3: taker 3,5 / maker 1,4 bps. Print = gross − fees (taker in for EVERY row: the IOC limit of E3 / E4 lifts the resting order, review 10 X1; maker take; taker market exits); "
                f"book = minus the G1 bias of the same latency by event type (entry bias on taker entries only, exit bias on market exits; W5 floors 100 moments / 20 coin-days) — "
                f"{'measured' if GF.get(4) is not None and GF[4].by is not None else 'NOT available: «кандидат» cannot be written'}. "

@@ -33,7 +33,7 @@ def main(src, dst, bysrc="/data/tk979/fills4-bysrc.npz", cd="/data/tk979/tk977-c
         g.sel = g.fresh & (g.t0 >= R.P0) & (g.t0 < R.P1)
     PL.nb_full = PL.dprev[:, 1] > 10_000
     out = ["# TK-979 event read — МПП of the no-burst pool rows beside the burst rows (critic review 12c)\n",
-           f"Source `{src}`; read period 01.07 – 06.12.2026 GMT+4, fresh only, taker 4 ms, E1 exits. МПП = the best favourable excursion in bps from the fill (gross, no fees); "
+           f"Source `{src}`; read period 01.07 – 25.11.2026 GMT+4, fresh only, taker 4 ms, E1 exits. МПП = the best favourable excursion in bps from the fill (gross, no fees); "
            "mean · best; «of 100 saw» = share of rows whose МПП reached ≥ +0,25 / 0,5 / 1 N (N = NATR(30) of the row); «until exit» = prints up to the row's own exit, «until cancel» = "
            "up to the first print ≤ P* − stop distance (cap 30 min); adverse = mean lowest print before the МПП. **No one-position stream here (every moment / burst a sample), "
            "so the burst row differs from the sequenced cell row of read-ev.md § 1.** Descriptive, not a verdict.\n",

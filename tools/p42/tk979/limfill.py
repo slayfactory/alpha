@@ -18,7 +18,7 @@ P1 GATE (before any depth row; a failure stops the script): the rebuilt «1 tick
   filled bursts |Δn| ≤ 1 %; fill time identical on ≥ 99 % of the common fills; kind (take / time) identical on ≥ 99 %; take gross identical (|Δ| < 0,01 bps) on ≥ 99 % of common takes;
   sequenced stream (one position per coin) trades |Δn| ≤ 2 % and net bps |Δ| ≤ 1,0 (all fills), ≤ 1,5 in each of the four time classes.
 P2: 9 rows = depth {1 tick, ≥ 1 bps, ≥ 2 bps} × time to the fill {< 50 ms, 50–250 ms, > 250 ms}, every filled burst a sample (no one-position), beside the same rule at the
-  no-burst pool moments of the same coins (P4); P5: read period 01.07 – 06.12.2026 GMT+4, the context before it apart, months > 0, Σ without the best coin / the best day.
+  no-burst pool moments of the same coins (P4); P5: read period 01.07 – 25.11.2026 GMT+4, the context before it apart, months > 0, Σ without the best coin / the best day.
 Descriptive only: the lead is post-hoc (best of 95), «найдено на этих данных»; no Chronicle verdict comes from this file.
 """
 import datetime as dt
@@ -299,7 +299,7 @@ def main(ev_dir, out2_dir, dst, cd="/data/tk979/tk977-cd.txt", cache="/data/tk97
                            f"{int(mp.sum())} · {cell(net[mp], day[mp], rng)} | {dd[0]:+.1f} [{dd[1]:+.1f}; {dd[2]:+.1f}] | {nm_pos} of {nm_all} | "
                            f"{sd.sum() - cs.max():+,.0f} / {sd.sum() - ds.max():+,.0f} |")
             out.append("")
-    block("Read period 01.07 – 06.12.2026 GMT+4 (the counted period; 9 rows = 3 fill rules × 3 time classes; every filled burst / pool moment a sample, no one-position)", per)
+    block("Read period 01.07 – 25.11.2026 GMT+4 (the counted period; 9 rows = 3 fill rules × 3 time classes; every filled burst / pool moment a sample, no one-position)", per)
     block("Context: before 01.07.2026 (does not count; «найдено на этих данных»)", pre)
     out.append("Count of rows: 9 (3 depth rules × 3 time classes) per period, 18 with the context; the «all fills» line is a reference, not a row. "
                "Reading rule (P3): a depth row ≤ 0 = «the lead does not survive the conservative fill» (lead label unchanged, no «не работает» of the passive entry); "
