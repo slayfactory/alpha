@@ -993,7 +993,7 @@ def idea_verdict(R):
     rtF = R["race"].get(("F", 0), {}).get("vs_pool") if R.get("race") else None
     rtH = R["race"].get(("H", 0), {}).get("vs_pool") if R.get("race") else None
     cand = [(k, c["verdict"]) for k, c in cells.items() if k[0] == ("F", 4) and k[2] == 2 and c["verdict"].startswith("кандидат")]
-    scope = "scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested"
+    scope = "scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested; wording (review 13): «thresholds with a story» — event-shaped, but no forced payer is observed and the wall itself is never seen"
     if cand:
         v1 = "кандидат: " + ", ".join(f"{ROWN[cells[k]['G'].rows[k[1]]]} × T2 → {v}" for k, v in cand)
     elif okF and npF and rtF is not None and rtF["cls"] == "not above":
@@ -1009,7 +1009,7 @@ def idea_verdict(R):
     elif npH and rtH is not None and rtH["cls"] == "above":
         v2 = ("не ясно (fill model: the tape fill selects by later flow (K1); the race from the fill is above the base, "
               f"Δ {rtH['d']:+.1f} [{rtH['lo']:+.1f}; {rtH['hi']:+.1f}] of 100, about the size the fill selection produces; money ≤ 0 on both fill models with both filed exits; "
-              "most IOC orders unfilled, see § 0b) — not closed")
+              "most IOC orders unfilled, see § 0b) — not closed; wording (review 13): «event in design, not evaluable on the tape»")
     elif npH and rtH is not None and rtH["cls"] == "not above":
         v2 = "не работает (every E3 / E4 cell ≤ 0 on both fill models; the race from the fill is not above the pool)"
     elif npH:

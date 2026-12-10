@@ -6,9 +6,9 @@ T3 gate (reviews 9 / 10): 972505 burst queries, 220025 with ≥ 3 finished trade
 
 ## 0. Verdicts
 
-**(1) E1 / E2 «taker after the eaten burst», 4 ms: не работает (every E1 / E2 cell ≤ 0 on both fill models; the race from the fill is not above the pool) · scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested**
+**(1) E1 / E2 «taker after the eaten burst», 4 ms: не работает (every E1 / E2 cell ≤ 0 on both fill models; the race from the fill is not above the pool) · scope: absolute X* = 12 500 $, tape fills + G1 book bias, the read period 01.07 – 06.12.2026; a coin-relative X, the opposite direction, other stop widths, Bybit tape not tested; wording (review 13): «thresholds with a story» — event-shaped, but no forced payer is observed and the wall itself is never seen**
 
-**(2) E3 / E4 «entry into the wall» (IOC at P* after the half trigger): не ясно (fill model: the tape fill selects by later flow (K1); the race from the fill is above the base, Δ +7.5 [+4.8; +10.0] of 100, about the size the fill selection produces; money ≤ 0 on both fill models with both filed exits; most IOC orders unfilled, see § 0b) — not closed**
+**(2) E3 / E4 «entry into the wall» (IOC at P* after the half trigger): не ясно (fill model: the tape fill selects by later flow (K1); the race from the fill is above the base, Δ +7.5 [+4.8; +10.0] of 100, about the size the fill selection produces; money ≤ 0 on both fill models with both filed exits; most IOC orders unfilled, see § 0b) — not closed; wording (review 13): «event in design, not evaluable on the tape»**
 
 E3 / E4 IOC orders unfilled (kind −4, read period): 36956 of 41529 half-trigger records — the trades are the filled ones only.
 
