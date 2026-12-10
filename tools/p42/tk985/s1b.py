@@ -134,13 +134,16 @@ def cluster_cond(cnt: np.ndarray, notl: np.ndarray, thr) -> np.ndarray:
 
 
 def episodes(cnt: np.ndarray, notl: np.ndarray, thr, gap_new: int = 300, gap_end: int = 30):
-    """[(start, t1, end)] seconds. start = the first second the condition holds (detection second); t1 = the last print of the cluster (a print within 30 s of the previous print continues it);
-    end = t1 + 30 = the second at which 30 s with no print have just passed. A new episode needs start >= previous end + 300. An episode whose end is beyond the array is dropped."""
+    """[(start, t1, end)] seconds. start = the first second of a run of seconds on which the condition holds (detection second); t1 = the last print of the cluster (a print within 30 s of the
+    previous print continues it); end = t1 + 30 = the second at which 30 s with no print have just passed. A new episode needs start >= previous end + 300: a run of the condition that began
+    inside the 5-min wait is the tail of a cluster that started too early and is NOT an episode (its prints are not new). An episode whose end is beyond the array, or whose end precedes its
+    own detection second (a notional-clause detection after the cluster was over, only at a threshold change), is dropped."""
     n = len(cnt)
     cs = np.flatnonzero(cluster_cond(cnt, notl, thr))
+    rs = cs[np.concatenate(([True], np.diff(cs) > 1))] if len(cs) else cs      # first second of every run of the condition
     out, i = [], 0
-    while i < len(cs):
-        s = int(cs[i])
+    while i < len(rs):
+        s = int(rs[i])
         last = s if cnt[s] > 0 else int(max(np.flatnonzero(cnt[:s + 1] > 0)[-1], 0))
         while True:
             nxt = np.flatnonzero(cnt[last + 1:last + 1 + gap_end] > 0)
@@ -150,8 +153,9 @@ def episodes(cnt: np.ndarray, notl: np.ndarray, thr, gap_new: int = 300, gap_end
         end = last + gap_end
         if end >= n:
             break
-        out.append((s, last, end))
-        i = int(np.searchsorted(cs, end + gap_new))
+        if end >= s:
+            out.append((s, last, end))
+        i = int(np.searchsorted(rs, max(end, s) + gap_new))
     return out
 
 
@@ -226,7 +230,7 @@ def vol_series(px: np.ndarray, w: int = 900, min_valid: int = 300) -> np.ndarray
 
 def _sign(x: float) -> int:
     x = round(x, 1)
-    return (x > 0) - (x < 0)
+    return int(x > 0) - int(x < 0)
 
 
 def ret_match(rc: float, re: float) -> bool:
@@ -704,11 +708,6 @@ def read(out: str, md: str):
             for line, nm, key in (("p", "primary (prior return + volatility)", None), ("v", "second line (volatility only)", None), ("p", "sensitivity: last trade price", "lt")):
                 if label != "all days" and key:
                     continue
-                if key:
-                    t = b_tests(R, "p", None) if False else None
-                T = []
-                for tag in ("start", "end"):
-                    pass
                 res = b_tests(R, line, None) if not key else b_tests([dict(r, **{f"elt{h}": r[f"lt{h}"] for h in (60, 300)}) for r in R], "lt", None)
                 o(f"\n### {label} — {nm}\n")
                 o("| t | h | coins (≥ 3 ep.) | share > 0 | sign p | Holm p (4) | median bps | per-coin 10 / 25 / 50 / 75 / 90 % | days (≥ 5 ep.) · same dir · day p | market minutes (≥ 5 coins) share > 0 | episodes | pass |")
@@ -719,7 +718,8 @@ def read(out: str, md: str):
                 if label == "all days" and line == "p" and not key:
                     prim = res
         pos_b = bool(prim and any(t["pass"] for t in prim))
-        o(f"\n(b) primary: {'positive — ' + ', '.join(f'{t['tag']} {t['h']} s' for t in prim if t['pass']) if pos_b else 'not shown'}.\n")
+        passed = ", ".join("%s %s s" % (t["tag"], t["h"]) for t in (prim or []) if t["pass"])
+        o("\n(b) primary: %s.\n" % ("positive — " + passed if pos_b else "not shown"))
     o("\n## Decision (PS-1353 §3 as amended, PS-1354 §8)\n")
     o(f"(a) {'positive' if pos_a else 'negative'}; (b) {'positive' if pos_b else 'negative'} → "
       + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else "**not shown at this resolution** (one definition, one month, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.") + "\n")
