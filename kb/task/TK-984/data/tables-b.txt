@@ -1,0 +1,495 @@
+I1 accounting: max |engine gross − mirror| 4.99e-07 $, fees 5.00e-07 $ → PASS
+I2 2025: covered 437 | mean (book 500 − engine) -9.29 bps of entry notional | Σ book +40.34 $ vs engine +190.92 $ (-78.9 %) → FAIL | gap by step $: mirror−engine -0.000, entry -1.20, takes -0.07, exits -149.31
+   exits gap, fresh exit spread ≤ 10 bps: trades 270, Σ -4.04 $, by exit kind {'rt': -3.73, 'stop': -0.72, 'trail': 0.4}
+   exits gap, > 10 bps (stale asks after a sweep): trades 167, Σ -145.27 $, by exit kind {'rt': -98.89, 'stop': -2.58, 'trail': -43.8}
+I2 2026: covered 665 | mean (book 500 − engine) -23.53 bps of entry notional | Σ book -146.01 $ vs engine +399.47 $ (-136.6 %) → FAIL | gap by step $: mirror−engine +0.000, entry -68.46, takes -2.63, exits -474.39
+   exits gap, fresh exit spread ≤ 10 bps: trades 281, Σ -9.56 $, by exit kind {'rt': -8.19, 'stop': -0.91, 'trail': -0.45}
+   exits gap, > 10 bps (stale asks after a sweep): trades 384, Σ -464.83 $, by exit kind {'rt': -359.5, 'stop': -11.41, 'trail': -93.92}
+
+################ K0N+e: p 1 trades 628, covered 595
+coverage per month (n p 1 trades, covered, share, readable):
+  2025-08 30/28 93 % R; 2025-09 42/40 95 % R; 2025-10 76/65 86 % R; 2025-11 61/59 97 % R; 2025-12 40/40 100 % R; 2026-01 33/32 97 % R; 2026-02 38/37 97 % R; 2026-03 30/21 70 % R; 2026-04 38/33 87 % R; 2026-05 46/46 100 % R; 2026-06 44/44 100 % R; 2026-07 31/31 100 % R; 2026-08 36/36 100 % R; 2026-09 31/31 100 % R; 2026-10 31/31 100 % R; 2026-11 21/21 100 % R
+  covered: n 595 | engine +11.5 bps/trade | stops 7 % small 39 % wins 55 % | median hold 0.7 min | status {'ok': 595}
+  uncovered: n 33 | engine -7.7 bps/trade | stops 9 % small 48 % wins 42 % | median hold 0.7 min | status {'partial': 22, 'nobook': 11}
+  2025: readable months ['2025-08', '2025-09', '2025-10', '2025-11', '2025-12'] → rules read
+  2026: readable months ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] → rules read
+
+== K0N+e 2025 (L1, deposit = size; «owner» = covered + extrapolated by bucket; months * = not readable)
+  engine (stored)      : n 249 | mean mo +3.26 % (5 mo) = +16 $/mo | WR 51.8 | Sharpe 2.50 | new-high gap 40 d | maxDD 8.9 % | stops 20·-29.6 %·-148 $ | small 100·-12.7 %·-64 $ | wins 129·+58.6 %·+293 $ | st×1 −×9 | R:R 1.29
+      500 $ = 500 $ book line
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo +3.26 % (5 mo) = +16 $/mo | WR 51.8 | Sharpe 2.50 | new-high gap 40 d | maxDD 8.9 % | stops 20·-29.6 %·-148 $ | small 100·-12.7 %·-64 $ | wins 129·+58.6 %·+293 $ | st×1 −×9 | R:R 1.29 | net bps +8.3
+     bound: prereg book line (owner)  : n 249 | mean mo -0.05 % (5 mo) = -0 $/mo | WR 44.2 | Sharpe -0.04 | new-high gap 139 d | maxDD 13.3 % | stops 20·-29.9 %·-149 $ | small 119·-20.7 %·-103 $ | wins 110·+50.3 %·+251 $ | st×1 −×9 | R:R 1.26
+     bound: prereg book, readable mo  : n 249 | mean mo -0.05 % (5 mo) = -0 $/mo | WR 44.2 | Sharpe -0.04 | new-high gap 139 d | maxDD 13.3 % | stops 20·-29.9 %·-149 $ | small 119·-20.7 %·-103 $ | wins 110·+50.3 %·+251 $ | st×1 −×9 | R:R 1.26
+     prereg book, covered only        : n 232 | mean mo +0.44 % (5 mo) = +2 $/mo | WR 45.3 | Sharpe 0.34 | new-high gap 67 d | maxDD 11.4 % | stops 19·-28.5 %·-142 $ | small 108·-18.8 %·-94 $ | wins 105·+49.4 %·+247 $ | st×1 −×8 | R:R 1.27
+     bound: exit-anchored (A3)        : n 249 | mean mo +2.80 % (5 mo) = +14 $/mo | WR 51.8 | Sharpe 2.16 | new-high gap 40 d | maxDD 9.0 % | stops 20·-29.7 %·-148 $ | small 100·-13.6 %·-68 $ | wins 129·+57.3 %·+286 $ | st×1 −×9 | R:R 1.23 | net bps +7.1
+     net bps owner -0.1 (mean/trade -7.2), readable -0.1, covered +1.2 (mean/trade -6.1) | entry slip vs engine -0.18 bps | take fill share 100.0 % | exhausted 0/232
+     months (PRIMARY): mean +3.26 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 2 | worst -2.14 | 2025-08 -2.14; 2025-09 +1.02; 2025-10 -0.01; 2025-11 +10.27; 2025-12 +7.16
+     months (bound: prereg book line): 2025-08 -3.97 % (cov 28/30); 2025-09 -1.18 % (cov 40/42); 2025-10 -5.71 % (cov 65/76); 2025-11 +7.09 % (cov 59/61); 2025-12 +3.50 % (cov 40/40)
+    2,500 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo +2.20 % (5 mo) = +55 $/mo | WR 50.2 | Sharpe 1.69 | new-high gap 44 d | maxDD 9.6 % | stops 20·-29.9 %·-747 $ | small 104·-15.3 %·-383 $ | wins 125·+56.2 %·+1,405 $ | st×1 −×9 | R:R 1.23 | net bps +5.6
+     bound: prereg book line (owner)  : n 249 | mean mo -1.11 % (5 mo) = -28 $/mo | WR 43.0 | Sharpe -0.84 | new-high gap 153 d | maxDD 15.9 % | stops 20·-30.1 %·-753 $ | small 122·-23.8 %·-594 $ | wins 107·+48.3 %·+1,208 $ | st×1 −×9 | R:R 1.19
+     bound: prereg book, readable mo  : n 249 | mean mo -1.11 % (5 mo) = -28 $/mo | WR 43.0 | Sharpe -0.84 | new-high gap 153 d | maxDD 15.9 % | stops 20·-30.1 %·-753 $ | small 122·-23.8 %·-594 $ | wins 107·+48.3 %·+1,208 $ | st×1 −×9 | R:R 1.19
+     prereg book, covered only        : n 232 | mean mo -0.56 % (5 mo) = -14 $/mo | WR 44.0 | Sharpe -0.43 | new-high gap 153 d | maxDD 13.8 % | stops 19·-28.7 %·-718 $ | small 111·-21.6 %·-541 $ | wins 102·+47.5 %·+1,188 $ | st×1 −×8 | R:R 1.20
+     bound: exit-anchored (A3)        : n 249 | mean mo +1.74 % (5 mo) = +43 $/mo | WR 50.2 | Sharpe 1.34 | new-high gap 45 d | maxDD 9.7 % | stops 20·-29.9 %·-748 $ | small 104·-16.4 %·-411 $ | wins 125·+55.0 %·+1,376 $ | st×1 −×9 | R:R 1.18 | net bps +4.4
+     net bps owner -2.8 (mean/trade -9.8), readable -2.8, covered -1.5 (mean/trade -8.7) | entry slip vs engine +0.63 bps | take fill share 100.0 % | exhausted 0/232
+     months (PRIMARY): mean +2.20 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 2 | worst -2.56 | 2025-08 -2.56; 2025-09 +0.33; 2025-10 -1.81; 2025-11 +8.79; 2025-12 +6.25
+     months (bound: prereg book line): 2025-08 -4.39 % (cov 28/30); 2025-09 -1.87 % (cov 40/42); 2025-10 -7.51 % (cov 65/76); 2025-11 +5.61 % (cov 59/61); 2025-12 +2.60 % (cov 40/40)
+    5,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo +1.18 % (5 mo) = +59 $/mo | WR 47.8 | Sharpe 0.91 | new-high gap 55 d | maxDD 10.2 % | stops 20·-30.1 %·-1,505 $ | small 110·-18.3 %·-914 $ | wins 119·+54.3 %·+2,714 $ | st×1 −×9 | R:R 1.23 | net bps +3.0
+     bound: prereg book line (owner)  : n 249 | mean mo -2.13 % (5 mo) = -107 $/mo | WR 41.0 | Sharpe -1.60 | new-high gap 153 d | maxDD 18.5 % | stops 20·-30.4 %·-1,518 $ | small 127·-27.1 %·-1,353 $ | wins 102·+46.8 %·+2,338 $ | st×1 −×9 | R:R 1.17
+     bound: prereg book, readable mo  : n 249 | mean mo -2.13 % (5 mo) = -107 $/mo | WR 41.0 | Sharpe -1.60 | new-high gap 153 d | maxDD 18.5 % | stops 20·-30.4 %·-1,518 $ | small 127·-27.1 %·-1,353 $ | wins 102·+46.8 %·+2,338 $ | st×1 −×9 | R:R 1.17
+     prereg book, covered only        : n 232 | mean mo -1.52 % (5 mo) = -76 $/mo | WR 42.2 | Sharpe -1.16 | new-high gap 153 d | maxDD 16.2 % | stops 19·-28.9 %·-1,446 $ | small 115·-24.7 %·-1,236 $ | wins 98·+46.1 %·+2,303 $ | st×1 −×8 | R:R 1.17
+     bound: exit-anchored (A3)        : n 249 | mean mo +0.72 % (5 mo) = +36 $/mo | WR 48.2 | Sharpe 0.55 | new-high gap 108 d | maxDD 10.9 % | stops 20·-30.1 %·-1,507 $ | small 109·-19.5 %·-973 $ | wins 120·+53.2 %·+2,660 $ | st×1 −×9 | R:R 1.15 | net bps +1.8
+     net bps owner -5.4 (mean/trade -12.3), readable -5.4, covered -4.2 (mean/trade -11.2) | entry slip vs engine +1.46 bps | take fill share 100.0 % | exhausted 0/232
+     months (PRIMARY): mean +1.18 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 3 | worst -3.54 | 2025-08 -3.00; 2025-09 -0.30; 2025-10 -3.54; 2025-11 +7.18; 2025-12 +5.57
+     months (bound: prereg book line): 2025-08 -4.83 % (cov 28/30); 2025-09 -2.50 % (cov 40/42); 2025-10 -9.25 % (cov 65/76); 2025-11 +4.00 % (cov 59/61); 2025-12 +1.91 % (cov 40/40)
+   10,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo -0.64 % (5 mo) = -64 $/mo | WR 46.2 | Sharpe -0.49 | new-high gap 153 d | maxDD 14.0 % | stops 20·-30.4 %·-3,044 $ | small 114·-24.2 %·-2,417 $ | wins 115·+51.4 %·+5,141 $ | st×1 −×9 | R:R 1.10 | net bps -1.6
+     bound: prereg book line (owner)  : n 249 | mean mo -3.96 % (5 mo) = -396 $/mo | WR 37.3 | Sharpe -2.91 | new-high gap 153 d | maxDD 22.9 % | stops 20·-30.7 %·-3,071 $ | small 136·-33.4 %·-3,345 $ | wins 93·+44.4 %·+4,438 $ | st×1 −×9 | R:R 1.16
+     bound: prereg book, readable mo  : n 249 | mean mo -3.96 % (5 mo) = -396 $/mo | WR 37.3 | Sharpe -2.91 | new-high gap 153 d | maxDD 22.9 % | stops 20·-30.7 %·-3,071 $ | small 136·-33.4 %·-3,345 $ | wins 93·+44.4 %·+4,438 $ | st×1 −×9 | R:R 1.16
+     prereg book, covered only        : n 232 | mean mo -3.23 % (5 mo) = -323 $/mo | WR 38.4 | Sharpe -2.41 | new-high gap 153 d | maxDD 20.2 % | stops 19·-29.3 %·-2,925 $ | small 124·-30.7 %·-3,073 $ | wins 89·+43.8 %·+4,384 $ | st×1 −×8 | R:R 1.17
+     bound: exit-anchored (A3)        : n 249 | mean mo -1.10 % (5 mo) = -110 $/mo | WR 45.8 | Sharpe -0.84 | new-high gap 153 d | maxDD 15.2 % | stops 20·-30.5 %·-3,049 $ | small 115·-25.4 %·-2,543 $ | wins 114·+50.4 %·+5,041 $ | st×1 −×9 | R:R 1.07 | net bps -2.8
+     net bps owner -10.0 (mean/trade -16.7), readable -10.0, covered -8.8 (mean/trade -15.6) | entry slip vs engine +2.96 bps | take fill share 99.9 % | exhausted 0/232
+     months (PRIMARY): mean -0.64 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 1 / 0 of 5 | < 0: 3 | worst -6.48 | 2025-08 -3.73; 2025-09 -1.40; 2025-10 -6.48; 2025-11 +3.96; 2025-12 +4.44
+     months (bound: prereg book line): 2025-08 -5.56 % (cov 28/30); 2025-09 -3.60 % (cov 40/42); 2025-10 -12.18 % (cov 65/76); 2025-11 +0.78 % (cov 59/61); 2025-12 +0.78 % (cov 40/40)
+   25,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo -5.60 % (5 mo) = -1,400 $/mo | WR 36.9 | Sharpe -3.85 | new-high gap 153 d | maxDD 30.1 % | stops 20·-31.2 %·-7,811 $ | small 137·-41.7 %·-10,436 $ | wins 92·+45.0 %·+11,246 $ | st×1 −×10 | R:R 1.05 | net bps -14.2
+     bound: prereg book line (owner)  : n 249 | mean mo -8.92 % (5 mo) = -2,229 $/mo | WR 31.7 | Sharpe -5.83 | new-high gap 153 d | maxDD 44.6 % | stops 20·-31.5 %·-7,878 $ | small 150·-52.2 %·-13,052 $ | wins 79·+39.1 %·+9,785 $ | st×1 −×10 | R:R 1.01
+     bound: prereg book, readable mo  : n 249 | mean mo -8.92 % (5 mo) = -2,229 $/mo | WR 31.7 | Sharpe -5.83 | new-high gap 153 d | maxDD 44.6 % | stops 20·-31.5 %·-7,878 $ | small 150·-52.2 %·-13,052 $ | wins 79·+39.1 %·+9,785 $ | st×1 −×10 | R:R 1.01
+     prereg book, covered only        : n 232 | mean mo -7.90 % (5 mo) = -1,974 $/mo | WR 33.6 | Sharpe -5.22 | new-high gap 153 d | maxDD 39.5 % | stops 19·-30.0 %·-7,507 $ | small 135·-48.3 %·-12,067 $ | wins 78·+38.8 %·+9,703 $ | st×1 −×9 | R:R 0.98
+     bound: exit-anchored (A3)        : n 249 | mean mo -6.06 % (5 mo) = -1,515 $/mo | WR 36.5 | Sharpe -4.15 | new-high gap 153 d | maxDD 31.6 % | stops 20·-31.3 %·-7,824 $ | small 138·-43.2 %·-10,790 $ | wins 91·+44.2 %·+11,038 $ | st×1 −×10 | R:R 1.03 | net bps -15.4
+     net bps owner -22.6 (mean/trade -28.5), readable -22.6, covered -21.6 (mean/trade -27.5) | entry slip vs engine +7.24 bps | take fill share 99.7 % | exhausted 0/232
+     months (PRIMARY): mean -5.60 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 4 | worst -15.15 | 2025-08 -5.34; 2025-09 -4.39; 2025-10 -15.15; 2025-11 -4.48; 2025-12 +1.35
+     months (bound: prereg book line): 2025-08 -7.17 % (cov 28/30); 2025-09 -6.59 % (cov 40/42); 2025-10 -20.85 % (cov 65/76); 2025-11 -7.66 % (cov 59/61); 2025-12 -2.31 % (cov 40/40)
+   50,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo -13.59 % (5 mo) = -6,796 $/mo | WR 28.1 | Sharpe -7.12 | new-high gap 153 d | maxDD 68.0 % | stops 20·-32.5 %·-16,239 $ | small 159·-74.3 %·-37,152 $ | wins 70·+38.8 %·+19,411 $ | st×1 −×12 | R:R 0.93 | net bps -34.5
+     bound: prereg book line (owner)  : n 249 | mean mo -16.91 % (5 mo) = -8,453 $/mo | WR 24.9 | Sharpe -8.34 | new-high gap 153 d | maxDD 84.5 % | stops 20·-32.7 %·-16,371 $ | small 167·-85.4 %·-42,703 $ | wins 62·+33.6 %·+16,809 $ | st×1 −×12 | R:R 0.86
+     bound: prereg book, readable mo  : n 249 | mean mo -16.91 % (5 mo) = -8,453 $/mo | WR 24.9 | Sharpe -8.34 | new-high gap 153 d | maxDD 84.5 % | stops 20·-32.7 %·-16,371 $ | small 167·-85.4 %·-42,703 $ | wins 62·+33.6 %·+16,809 $ | st×1 −×12 | R:R 0.86
+     prereg book, covered only        : n 232 | mean mo -15.42 % (5 mo) = -7,710 $/mo | WR 26.3 | Sharpe -7.69 | new-high gap 153 d | maxDD 77.1 % | stops 19·-31.2 %·-15,603 $ | small 152·-79.4 %·-39,677 $ | wins 61·+33.5 %·+16,732 $ | st×1 −×11 | R:R 0.85
+     bound: exit-anchored (A3)        : n 249 | mean mo -14.05 % (5 mo) = -7,023 $/mo | WR 28.5 | Sharpe -7.30 | new-high gap 153 d | maxDD 70.2 % | stops 20·-32.5 %·-16,263 $ | small 158·-75.7 %·-37,856 $ | wins 71·+38.0 %·+19,005 $ | st×1 −×12 | R:R 0.88 | net bps -35.6
+     net bps owner -42.9 (mean/trade -47.5), readable -42.9, covered -42.2 (mean/trade -46.6) | entry slip vs engine +13.77 bps | take fill share 99.7 % | exhausted 0/232
+     months (PRIMARY): mean -13.59 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -30.03 | 2025-08 -7.79; 2025-09 -9.23; 2025-10 -30.03; 2025-11 -17.23; 2025-12 -3.68
+     months (bound: prereg book line): 2025-08 -9.62 % (cov 28/30); 2025-09 -11.43 % (cov 40/42); 2025-10 -35.74 % (cov 65/76); 2025-11 -20.40 % (cov 59/61); 2025-12 -7.34 % (cov 40/40)
+  100,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo -29.87 % (5 mo) = -29,871 $/mo | WR 22.9 | Sharpe -10.00 | new-high gap 153 d | maxDD 149.4 % | stops 20·-35.2 %·-35,190 $ | small 172·-143.3 %·-143,315 $ | wins 57·+29.2 %·+29,151 $ | st×1 −×12 | R:R 0.55 | net bps -75.8
+     bound: prereg book line (owner)  : n 249 | mean mo -33.19 % (5 mo) = -33,185 $/mo | WR 19.7 | Sharpe -10.57 | new-high gap 153 d | maxDD 165.9 % | stops 20·-35.5 %·-35,456 $ | small 180·-155.9 %·-155,877 $ | wins 49·+25.4 %·+25,407 $ | st×1 −×15 | R:R 0.54
+     bound: prereg book, readable mo  : n 249 | mean mo -33.19 % (5 mo) = -33,185 $/mo | WR 19.7 | Sharpe -10.57 | new-high gap 153 d | maxDD 165.9 % | stops 20·-35.5 %·-35,456 $ | small 180·-155.9 %·-155,877 $ | wins 49·+25.4 %·+25,407 $ | st×1 −×15 | R:R 0.54
+     prereg book, covered only        : n 232 | mean mo -30.72 % (5 mo) = -30,723 $/mo | WR 21.1 | Sharpe -9.90 | new-high gap 153 d | maxDD 153.6 % | stops 19·-33.8 %·-33,807 $ | small 164·-145.2 %·-145,213 $ | wins 49·+25.4 %·+25,407 $ | st×1 −×14 | R:R 0.53
+     bound: exit-anchored (A3)        : n 249 | mean mo -30.32 % (5 mo) = -30,317 $/mo | WR 22.5 | Sharpe -10.08 | new-high gap 153 d | maxDD 151.6 % | stops 20·-35.2 %·-35,238 $ | small 173·-144.9 %·-144,875 $ | wins 56·+28.5 %·+28,529 $ | st×1 −×12 | R:R 0.55 | net bps -76.9
+     net bps owner -84.2 (mean/trade -86.3), readable -84.2, covered -84.2 (mean/trade -85.6) | entry slip vs engine +26.27 bps | take fill share 98.4 % | exhausted 0/232
+     months (PRIMARY): mean -29.87 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -60.09 | 2025-08 -12.74; 2025-09 -19.84; 2025-10 -60.09; 2025-11 -42.24; 2025-12 -14.45
+     months (bound: prereg book line): 2025-08 -14.57 % (cov 28/30); 2025-09 -22.05 % (cov 40/42); 2025-10 -65.79 % (cov 65/76); 2025-11 -45.41 % (cov 59/61); 2025-12 -18.11 % (cov 40/40)
+  250,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 249 | mean mo -84.65 % (5 mo) = -211,626 $/mo | WR 13.7 | Sharpe -11.88 | new-high gap 153 d | maxDD 423.3 % | stops 20·-44.8 %·-111,944 $ | small 195·-392.7 %·-981,851 $ | wins 34·+14.3 %·+35,666 $ | st×1 −×36 | R:R 0.21 | net bps -214.8
+     bound: prereg book line (owner)  : n 249 | mean mo -87.96 % (5 mo) = -219,912 $/mo | WR 12.0 | Sharpe -12.06 | new-high gap 153 d | maxDD 439.8 % | stops 20·-45.0 %·-112,608 $ | small 199·-407.2 %·-1,018,057 $ | wins 30·+12.4 %·+31,105 $ | st×1 −×36 | R:R 0.20
+     bound: prereg book, readable mo  : n 249 | mean mo -87.96 % (5 mo) = -219,912 $/mo | WR 12.0 | Sharpe -12.06 | new-high gap 153 d | maxDD 439.8 % | stops 20·-45.0 %·-112,608 $ | small 199·-407.2 %·-1,018,057 $ | wins 30·+12.4 %·+31,105 $ | st×1 −×36 | R:R 0.20
+     prereg book, covered only        : n 232 | mean mo -82.23 % (5 mo) = -205,585 $/mo | WR 12.9 | Sharpe -11.41 | new-high gap 153 d | maxDD 411.2 % | stops 19·-43.1 %·-107,680 $ | small 183·-380.5 %·-951,349 $ | wins 30·+12.4 %·+31,105 $ | st×1 −×33 | R:R 0.20
+     bound: exit-anchored (A3)        : n 249 | mean mo -85.04 % (5 mo) = -212,610 $/mo | WR 13.3 | Sharpe -11.90 | new-high gap 153 d | maxDD 425.2 % | stops 20·-44.8 %·-112,063 $ | small 196·-394.4 %·-986,065 $ | wins 33·+14.0 %·+35,080 $ | st×1 −×36 | R:R 0.21 | net bps -215.8
+     net bps owner -223.3 (mean/trade -216.5), readable -223.3, covered -225.3 (mean/trade -216.5) | entry slip vs engine +65.38 bps | take fill share 88.7 % | exhausted 5/232 — book exhausted — optimistic
+     months (PRIMARY): mean -84.65 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -155.20 | 2025-08 -29.42; 2025-09 -54.98; 2025-10 -155.20; 2025-11 -130.57; 2025-12 -53.09
+     months (bound: prereg book line): 2025-08 -31.25 % (cov 28/30); 2025-09 -57.19 % (cov 40/42); 2025-10 -160.90 % (cov 65/76); 2025-11 -133.74 % (cov 59/61); 2025-12 -56.74 % (cov 40/40)
+  stops K0N+e 2025 (covered stop trades 19): size | n | Σ % of deposit | Σ $ | exit slip bps (notional-weighted) | mean stop loss % of position
+         500 | 19 | -28.5 | -142 | +2.86 | -2.589
+       2,500 | 19 | -28.7 | -718 | +4.65 | -2.611
+       5,000 | 19 | -28.9 | -1,446 | +6.14 | -2.632
+      10,000 | 19 | -29.3 | -2,925 | +8.28 | -2.663
+      25,000 | 19 | -30.0 | -7,507 | +12.95 | -2.731
+      50,000 | 19 | -31.2 | -15,603 | +19.93 | -2.838
+     100,000 | 19 | -33.8 | -33,807 | +35.18 | -3.071
+     250,000 | 19 | -43.1 | -107,680 | +89.70 | -3.908
+     smallest size with mean stop loss > 1,25 × the 500 $ line: 250000; > 1,5 ×: 250000
+  liquidity buckets K0N+e 2025 (covered; bid $ within 1 % of mid at entry): size | <25k | 25-100k | 100-500k | >=500k
+         500 | n 8 -59.6 bps Σ -18 $ | n 98 +11.1 bps Σ +43 $ | n 95 -5.9 bps Σ -21 $ | n 31 +4.9 bps Σ +7 $
+       2,500 | n 8 -70.0 bps Σ -105 $ | n 98 +7.1 bps Σ +139 $ | n 95 -7.4 bps Σ -133 $ | n 31 +4.4 bps Σ +30 $
+       5,000 | n 8 -82.0 bps Σ -246 $ | n 98 +3.4 bps Σ +132 $ | n 95 -8.8 bps Σ -315 $ | n 31 +3.7 bps Σ +50 $
+      10,000 | n 8 -106.8 bps Σ -641 $ | n 98 -3.1 bps Σ -245 $ | n 95 -11.2 bps Σ -803 $ | n 31 +2.8 bps Σ +75 $
+      25,000 | n 8 -183.7 bps Σ -2,755 $ | n 98 -20.6 bps Σ -4,017 $ | n 95 -17.5 bps Σ -3,132 $ | n 31 +0.5 bps Σ +33 $
+      50,000 | n 8 -319.0 bps Σ -9,571 $ | n 98 -48.3 bps Σ -18,819 $ | n 95 -27.5 bps Σ -9,834 $ | n 31 -2.4 bps Σ -324 $
+     100,000 | n 8 -530.7 bps Σ -31,841 $ | n 98 -109.5 bps Σ -85,381 $ | n 95 -48.1 bps Σ -34,386 $ | n 31 -7.4 bps Σ -2,006 $
+     250,000 | n 8 -1194.4 bps Σ -179,163 $ | n 98 -325.9 bps Σ -635,600 $ | n 95 -111.7 bps Σ -199,659 $ | n 31 -20.0 bps Σ -13,503 $
+
+== K0N+e 2026 (L1, deposit = size; «owner» = covered + extrapolated by bucket; months * = not readable)
+  engine (stored)      : n 379 | mean mo +3.25 % (11 mo) = +16 $/mo | WR 55.7 | Sharpe 2.94 | new-high gap 49 d | maxDD 4.2 % | stops 22·-35.7 %·-179 $ | small 146·-17.8 %·-89 $ | wins 211·+89.3 %·+446 $ | st×2 −×5 | R:R 1.33
+      500 $ = 500 $ book line
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo +3.25 % (11 mo) = +16 $/mo | WR 55.7 | Sharpe 2.94 | new-high gap 49 d | maxDD 4.2 % | stops 22·-35.7 %·-179 $ | small 146·-17.8 %·-89 $ | wins 211·+89.3 %·+446 $ | st×2 −×5 | R:R 1.33 | net bps +12.0
+     bound: prereg book line (owner)  : n 379 | mean mo -2.26 % (11 mo) = -11 $/mo | WR 34.0 | Sharpe -1.97 | new-high gap 291 d | maxDD 33.7 % | stops 22·-37.3 %·-186 $ | small 228·-50.4 %·-252 $ | wins 129·+62.8 %·+314 $ | st×2 −×13 | R:R 1.39
+     bound: prereg book, readable mo  : n 379 | mean mo -2.26 % (11 mo) = -11 $/mo | WR 34.0 | Sharpe -1.97 | new-high gap 291 d | maxDD 33.7 % | stops 22·-37.3 %·-186 $ | small 228·-50.4 %·-252 $ | wins 129·+62.8 %·+314 $ | st×2 −×13 | R:R 1.39
+     prereg book, covered only        : n 363 | mean mo -2.00 % (11 mo) = -10 $/mo | WR 34.4 | Sharpe -1.77 | new-high gap 291 d | maxDD 30.2 % | stops 20·-34.6 %·-173 $ | small 218·-48.5 %·-242 $ | wins 125·+61.1 %·+306 $ | st×2 −×13 | R:R 1.40
+     bound: exit-anchored (A3)        : n 379 | mean mo +2.20 % (11 mo) = +11 $/mo | WR 51.2 | Sharpe 1.97 | new-high gap 53 d | maxDD 4.7 % | stops 22·-36.0 %·-180 $ | small 163·-25.1 %·-125 $ | wins 194·+85.2 %·+426 $ | st×2 −×8 | R:R 1.33 | net bps +8.1
+     net bps owner -8.3 (mean/trade -14.0), readable -8.3, covered -7.7 (mean/trade -13.0) | entry slip vs engine +1.76 bps | take fill share 98.0 % | exhausted 0/363
+     months (PRIMARY): mean +3.25 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 6 / 6 / 4 / 3 of 11 | < 0: 1 | worst -0.12 | 2026-01 +5.22; 2026-02 +4.28; 2026-03 +1.36; 2026-04 +3.58; 2026-05 +8.48; 2026-06 -0.12; 2026-07 +1.87; 2026-08 +1.90; 2026-09 +5.30; 2026-10 +0.04; 2026-11 +3.82
+     months (bound: prereg book line): 2026-01 +4.12 % (cov 32/33); 2026-02 +1.15 % (cov 37/38); 2026-03 -1.66 % (cov 21/30); 2026-04 -3.88 % (cov 33/38); 2026-05 -1.66 % (cov 46/46); 2026-06 -5.72 % (cov 44/44); 2026-07 -3.23 % (cov 31/31); 2026-08 -5.81 % (cov 36/36); 2026-09 -1.71 % (cov 31/31); 2026-10 -7.45 % (cov 31/31); 2026-11 +0.96 % (cov 21/21)
+    2,500 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo +2.18 % (11 mo) = +54 $/mo | WR 52.2 | Sharpe 1.98 | new-high gap 80 d | maxDD 5.2 % | stops 22·-36.3 %·-908 $ | small 159·-23.8 %·-595 $ | wins 198·+84.1 %·+2,103 $ | st×2 −×8 | R:R 1.28 | net bps +8.0
+     bound: prereg book line (owner)  : n 379 | mean mo -3.33 % (11 mo) = -83 $/mo | WR 30.9 | Sharpe -2.88 | new-high gap 291 d | maxDD 43.2 % | stops 22·-37.9 %·-948 $ | small 240·-58.4 %·-1,459 $ | wins 117·+59.6 %·+1,491 $ | st×2 −×13 | R:R 1.39
+     bound: prereg book, readable mo  : n 379 | mean mo -3.33 % (11 mo) = -83 $/mo | WR 30.9 | Sharpe -2.88 | new-high gap 291 d | maxDD 43.2 % | stops 22·-37.9 %·-948 $ | small 240·-58.4 %·-1,459 $ | wins 117·+59.6 %·+1,491 $ | st×2 −×13 | R:R 1.39
+     prereg book, covered only        : n 363 | mean mo -3.03 % (11 mo) = -76 $/mo | WR 31.7 | Sharpe -2.65 | new-high gap 291 d | maxDD 39.4 % | stops 20·-35.2 %·-880 $ | small 228·-56.1 %·-1,404 $ | wins 115·+58.0 %·+1,451 $ | st×2 −×13 | R:R 1.37
+     bound: exit-anchored (A3)        : n 379 | mean mo +1.13 % (11 mo) = +28 $/mo | WR 47.8 | Sharpe 1.02 | new-high gap 197 d | maxDD 5.7 % | stops 22·-36.6 %·-915 $ | small 176·-31.6 %·-790 $ | wins 181·+80.6 %·+2,016 $ | st×2 −×8 | R:R 1.29 | net bps +4.2
+     net bps owner -12.3 (mean/trade -17.9), readable -12.3, covered -11.6 (mean/trade -16.8) | entry slip vs engine +3.06 bps | take fill share 97.8 % | exhausted 0/363
+     months (PRIMARY): mean +2.18 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 6 / 5 / 3 / 1 of 11 | < 0: 2 | worst -1.78 | 2026-01 +4.32; 2026-02 +3.22; 2026-03 +0.59; 2026-04 +2.10; 2026-05 +7.12; 2026-06 -1.78; 2026-07 +0.58; 2026-08 +0.86; 2026-09 +4.39; 2026-10 -0.78; 2026-11 +3.36
+     months (bound: prereg book line): 2026-01 +3.22 % (cov 32/33); 2026-02 +0.09 % (cov 37/38); 2026-03 -2.43 % (cov 21/30); 2026-04 -5.35 % (cov 33/38); 2026-05 -3.02 % (cov 46/46); 2026-06 -7.38 % (cov 44/44); 2026-07 -4.52 % (cov 31/31); 2026-08 -6.85 % (cov 36/36); 2026-09 -2.62 % (cov 31/31); 2026-10 -8.27 % (cov 31/31); 2026-11 +0.49 % (cov 21/21)
+    5,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo +1.17 % (11 mo) = +59 $/mo | WR 48.0 | Sharpe 1.07 | new-high gap 190 d | maxDD 6.1 % | stops 22·-36.8 %·-1,841 $ | small 175·-30.1 %·-1,504 $ | wins 182·+79.8 %·+3,991 $ | st×2 −×8 | R:R 1.29 | net bps +4.3
+     bound: prereg book line (owner)  : n 379 | mean mo -4.34 % (11 mo) = -217 $/mo | WR 28.5 | Sharpe -3.71 | new-high gap 291 d | maxDD 52.4 % | stops 22·-38.4 %·-1,921 $ | small 249·-66.4 %·-3,320 $ | wins 108·+57.1 %·+2,856 $ | st×2 −×13 | R:R 1.37
+     bound: prereg book, readable mo  : n 379 | mean mo -4.34 % (11 mo) = -217 $/mo | WR 28.5 | Sharpe -3.71 | new-high gap 291 d | maxDD 52.4 % | stops 22·-38.4 %·-1,921 $ | small 249·-66.4 %·-3,320 $ | wins 108·+57.1 %·+2,856 $ | st×2 −×13 | R:R 1.37
+     prereg book, covered only        : n 363 | mean mo -3.99 % (11 mo) = -200 $/mo | WR 29.2 | Sharpe -3.47 | new-high gap 291 d | maxDD 48.2 % | stops 20·-35.6 %·-1,782 $ | small 237·-63.9 %·-3,193 $ | wins 106·+55.6 %·+2,779 $ | st×2 −×13 | R:R 1.35
+     bound: exit-anchored (A3)        : n 379 | mean mo +0.13 % (11 mo) = +6 $/mo | WR 43.8 | Sharpe 0.11 | new-high gap 198 d | maxDD 10.7 % | stops 22·-37.1 %·-1,854 $ | small 191·-38.4 %·-1,918 $ | wins 166·+76.8 %·+3,842 $ | st×2 −×8 | R:R 1.31 | net bps +0.5
+     net bps owner -16.0 (mean/trade -21.5), readable -16.0, covered -15.3 (mean/trade -20.4) | entry slip vs engine +4.37 bps | take fill share 97.8 % | exhausted 0/363
+     months (PRIMARY): mean +1.17 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 3 / 1 / 1 of 11 | < 0: 5 | worst -3.43 | 2026-01 +3.46; 2026-02 +2.28; 2026-03 -0.13; 2026-04 +0.64; 2026-05 +5.71; 2026-06 -3.43; 2026-07 -0.40; 2026-08 -0.15; 2026-09 +3.50; 2026-10 -1.44; 2026-11 +2.89
+     months (bound: prereg book line): 2026-01 +2.36 % (cov 32/33); 2026-02 -0.85 % (cov 37/38); 2026-03 -3.14 % (cov 21/30); 2026-04 -6.81 % (cov 33/38); 2026-05 -4.43 % (cov 46/46); 2026-06 -9.03 % (cov 44/44); 2026-07 -5.51 % (cov 31/31); 2026-08 -7.86 % (cov 36/36); 2026-09 -3.51 % (cov 31/31); 2026-10 -8.94 % (cov 31/31); 2026-11 +0.03 % (cov 21/21)
+   10,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo -0.59 % (11 mo) = -59 $/mo | WR 43.8 | Sharpe -0.53 | new-high gap 291 d | maxDD 15.6 % | stops 22·-37.8 %·-3,776 $ | small 191·-42.0 %·-4,199 $ | wins 166·+73.3 %·+7,330 $ | st×2 −×10 | R:R 1.18 | net bps -2.2
+     bound: prereg book line (owner)  : n 379 | mean mo -6.10 % (11 mo) = -610 $/mo | WR 25.3 | Sharpe -5.06 | new-high gap 291 d | maxDD 69.1 % | stops 22·-39.4 %·-3,936 $ | small 261·-81.0 %·-8,100 $ | wins 96·+53.3 %·+5,328 $ | st×2 −×13 | R:R 1.30
+     bound: prereg book, readable mo  : n 379 | mean mo -6.10 % (11 mo) = -610 $/mo | WR 25.3 | Sharpe -5.06 | new-high gap 291 d | maxDD 69.1 % | stops 22·-39.4 %·-3,936 $ | small 261·-81.0 %·-8,100 $ | wins 96·+53.3 %·+5,328 $ | st×2 −×13 | R:R 1.30
+     prereg book, covered only        : n 363 | mean mo -5.69 % (11 mo) = -569 $/mo | WR 25.9 | Sharpe -4.79 | new-high gap 291 d | maxDD 64.3 % | stops 20·-36.5 %·-3,650 $ | small 249·-77.9 %·-7,788 $ | wins 94·+51.8 %·+5,185 $ | st×2 −×13 | R:R 1.30
+     bound: exit-anchored (A3)        : n 379 | mean mo -1.63 % (11 mo) = -163 $/mo | WR 41.2 | Sharpe -1.45 | new-high gap 291 d | maxDD 25.3 % | stops 22·-38.0 %·-3,802 $ | small 201·-51.0 %·-5,097 $ | wins 156·+71.0 %·+7,102 $ | st×2 −×10 | R:R 1.14 | net bps -6.0
+     net bps owner -22.4 (mean/trade -27.9), readable -22.4, covered -21.8 (mean/trade -26.7) | entry slip vs engine +6.75 bps | take fill share 97.7 % | exhausted 0/363
+     months (PRIMARY): mean -0.59 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 11 | < 0: 6 | worst -6.38 | 2026-01 +2.13; 2026-02 +0.50; 2026-03 -1.38; 2026-04 -1.86; 2026-05 +3.25; 2026-06 -6.38; 2026-07 -2.19; 2026-08 -1.85; 2026-09 +1.90; 2026-10 -2.55; 2026-11 +1.98
+     months (bound: prereg book line): 2026-01 +1.02 % (cov 32/33); 2026-02 -2.63 % (cov 37/38); 2026-03 -4.40 % (cov 21/30); 2026-04 -9.32 % (cov 33/38); 2026-05 -6.89 % (cov 46/46); 2026-06 -11.98 % (cov 44/44); 2026-07 -7.29 % (cov 31/31); 2026-08 -9.56 % (cov 36/36); 2026-09 -5.11 % (cov 31/31); 2026-10 -10.04 % (cov 31/31); 2026-11 -0.88 % (cov 21/21)
+   25,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo -5.47 % (11 mo) = -1,369 $/mo | WR 33.0 | Sharpe -4.51 | new-high gap 320 d | maxDD 61.4 % | stops 22·-40.3 %·-10,064 $ | small 232·-79.9 %·-19,978 $ | wins 125·+59.9 %·+14,986 $ | st×2 −×14 | R:R 1.01 | net bps -20.1
+     bound: prereg book line (owner)  : n 379 | mean mo -10.99 % (11 mo) = -2,747 $/mo | WR 20.1 | Sharpe -8.04 | new-high gap 320 d | maxDD 120.5 % | stops 22·-41.9 %·-10,463 $ | small 281·-124.2 %·-31,045 $ | wins 76·+45.2 %·+11,295 $ | st×2 −×14 | R:R 1.08
+     bound: prereg book, readable mo  : n 379 | mean mo -10.99 % (11 mo) = -2,747 $/mo | WR 20.1 | Sharpe -8.04 | new-high gap 320 d | maxDD 120.5 % | stops 22·-41.9 %·-10,463 $ | small 281·-124.2 %·-31,045 $ | wins 76·+45.2 %·+11,295 $ | st×2 −×14 | R:R 1.08
+     prereg book, covered only        : n 363 | mean mo -10.39 % (11 mo) = -2,596 $/mo | WR 20.7 | Sharpe -7.70 | new-high gap 320 d | maxDD 114.1 % | stops 20·-38.8 %·-9,694 $ | small 268·-119.4 %·-29,858 $ | wins 75·+44.0 %·+10,993 $ | st×2 −×14 | R:R 1.07
+     bound: exit-anchored (A3)        : n 379 | mean mo -6.52 % (11 mo) = -1,629 $/mo | WR 30.1 | Sharpe -5.23 | new-high gap 320 d | maxDD 72.3 % | stops 22·-40.5 %·-10,127 $ | small 243·-89.8 %·-22,446 $ | wins 114·+58.6 %·+14,656 $ | st×2 −×14 | R:R 1.05 | net bps -24.0
+     net bps owner -40.4 (mean/trade -45.4), readable -40.4, covered -39.8 (mean/trade -44.1) | entry slip vs engine +13.00 bps | take fill share 97.6 % | exhausted 0/363
+     months (PRIMARY): mean -5.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -14.64 | 2026-01 -1.08; 2026-02 -4.35; 2026-03 -4.87; 2026-04 -9.56; 2026-05 -3.48; 2026-06 -14.64; 2026-07 -7.23; 2026-08 -6.51; 2026-09 -2.26; 2026-10 -5.52; 2026-11 -0.72
+     months (bound: prereg book line): 2026-01 -2.19 % (cov 32/33); 2026-02 -7.48 % (cov 37/38); 2026-03 -7.89 % (cov 21/30); 2026-04 -17.01 % (cov 33/38); 2026-05 -13.62 % (cov 46/46); 2026-06 -20.24 % (cov 44/44); 2026-07 -12.33 % (cov 31/31); 2026-08 -14.21 % (cov 36/36); 2026-09 -9.27 % (cov 31/31); 2026-10 -13.02 % (cov 31/31); 2026-11 -3.59 % (cov 21/21)
+   50,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo -13.38 % (11 mo) = -6,689 $/mo | WR 23.0 | Sharpe -8.65 | new-high gap 320 d | maxDD 146.5 % | stops 22·-44.5 %·-22,260 $ | small 270·-148.2 %·-74,087 $ | wins 87·+45.5 %·+22,772 $ | st×2 −×27 | R:R 0.79 | net bps -49.2
+     bound: prereg book line (owner)  : n 379 | mean mo -18.89 % (11 mo) = -9,444 $/mo | WR 14.2 | Sharpe -10.78 | new-high gap 320 d | maxDD 207.3 % | stops 22·-46.1 %·-23,057 $ | small 303·-196.7 %·-98,363 $ | wins 54·+35.1 %·+17,532 $ | st×2 −×27 | R:R 0.87
+     bound: prereg book, readable mo  : n 379 | mean mo -18.89 % (11 mo) = -9,444 $/mo | WR 14.2 | Sharpe -10.78 | new-high gap 320 d | maxDD 207.3 % | stops 22·-46.1 %·-23,057 $ | small 303·-196.7 %·-98,363 $ | wins 54·+35.1 %·+17,532 $ | st×2 −×27 | R:R 0.87
+     prereg book, covered only        : n 363 | mean mo -17.98 % (11 mo) = -8,991 $/mo | WR 14.6 | Sharpe -10.35 | new-high gap 334 d | maxDD 197.8 % | stops 20·-42.7 %·-21,339 $ | small 290·-189.2 %·-94,603 $ | wins 53·+34.1 %·+17,045 $ | st×2 −×27 | R:R 0.86
+     bound: exit-anchored (A3)        : n 379 | mean mo -14.40 % (11 mo) = -7,200 $/mo | WR 21.1 | Sharpe -9.08 | new-high gap 320 d | maxDD 157.8 % | stops 22·-44.8 %·-22,384 $ | small 277·-158.3 %·-79,138 $ | wins 80·+44.6 %·+22,323 $ | st×2 −×27 | R:R 0.82 | net bps -53.0
+     net bps owner -69.5 (mean/trade -73.5), readable -69.5, covered -68.9 (mean/trade -72.0) | entry slip vs engine +22.58 bps | take fill share 97.3 % | exhausted 0/363
+     months (PRIMARY): mean -13.38 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -27.58 | 2026-01 -6.57; 2026-02 -12.85; 2026-03 -10.87; 2026-04 -22.09; 2026-05 -14.53; 2026-06 -27.58; 2026-07 -15.15; 2026-08 -13.88; 2026-09 -8.48; 2026-10 -10.38; 2026-11 -4.76
+     months (bound: prereg book line): 2026-01 -7.68 % (cov 32/33); 2026-02 -15.98 % (cov 37/38); 2026-03 -13.89 % (cov 21/30); 2026-04 -29.54 % (cov 33/38); 2026-05 -24.68 % (cov 46/46); 2026-06 -33.18 % (cov 44/44); 2026-07 -20.25 % (cov 31/31); 2026-08 -21.59 % (cov 36/36); 2026-09 -15.49 % (cov 31/31); 2026-10 -17.87 % (cov 31/31); 2026-11 -7.62 % (cov 21/21)
+  100,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo -30.09 % (11 mo) = -30,091 $/mo | WR 14.0 | Sharpe -11.70 | new-high gap 334 d | maxDD 331.0 % | stops 22·-52.6 %·-52,591 $ | small 304·-309.8 %·-309,811 $ | wins 53·+31.4 %·+31,404 $ | st×2 −×27 | R:R 0.53 | net bps -110.7
+     bound: prereg book line (owner)  : n 379 | mean mo -35.60 % (11 mo) = -35,602 $/mo | WR 10.0 | Sharpe -12.69 | new-high gap 334 d | maxDD 391.6 % | stops 22·-54.2 %·-54,185 $ | small 319·-362.2 %·-362,163 $ | wins 38·+24.7 %·+24,724 $ | st×2 −×30 | R:R 0.53
+     bound: prereg book, readable mo  : n 379 | mean mo -35.60 % (11 mo) = -35,602 $/mo | WR 10.0 | Sharpe -12.69 | new-high gap 334 d | maxDD 391.6 % | stops 22·-54.2 %·-54,185 $ | small 319·-362.2 %·-362,163 $ | wins 38·+24.7 %·+24,724 $ | st×2 −×30 | R:R 0.53
+     prereg book, covered only        : n 363 | mean mo -34.05 % (11 mo) = -34,048 $/mo | WR 10.2 | Sharpe -12.18 | new-high gap 334 d | maxDD 374.5 % | stops 20·-50.1 %·-50,056 $ | small 306·-348.7 %·-348,710 $ | wins 37·+24.2 %·+24,242 $ | st×2 −×30 | R:R 0.54
+     bound: exit-anchored (A3)        : n 379 | mean mo -31.09 % (11 mo) = -31,087 $/mo | WR 12.9 | Sharpe -11.89 | new-high gap 334 d | maxDD 342.0 % | stops 22·-52.8 %·-52,836 $ | small 308·-320.1 %·-320,141 $ | wins 49·+31.0 %·+31,020 $ | st×2 −×27 | R:R 0.56 | net bps -114.4
+     net bps owner -131.0 (mean/trade -132.5), readable -131.0, covered -130.5 (mean/trade -130.5) | entry slip vs engine +40.59 bps | take fill share 96.3 % | exhausted 1/363
+     months (PRIMARY): mean -30.09 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -54.00 | 2026-01 -19.77; 2026-02 -30.18; 2026-03 -22.34; 2026-04 -47.74; 2026-05 -38.73; 2026-06 -54.00; 2026-07 -34.54; 2026-08 -30.49; 2026-09 -20.34; 2026-10 -20.31; 2026-11 -12.56
+     months (bound: prereg book line): 2026-01 -20.87 % (cov 32/33); 2026-02 -33.31 % (cov 37/38); 2026-03 -25.35 % (cov 21/30); 2026-04 -55.20 % (cov 33/38); 2026-05 -48.87 % (cov 46/46); 2026-06 -59.60 % (cov 44/44); 2026-07 -39.64 % (cov 31/31); 2026-08 -38.19 % (cov 36/36); 2026-09 -27.35 % (cov 31/31); 2026-10 -27.81 % (cov 31/31); 2026-11 -15.43 % (cov 21/21)
+  250,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 379 | mean mo -84.71 % (11 mo) = -211,776 $/mo | WR 7.4 | Sharpe -12.91 | new-high gap 334 d | maxDD 931.8 % | stops 22·-75.0 %·-187,403 $ | small 329·-870.2 %·-2,175,617 $ | wins 28·+13.4 %·+33,483 $ | st×2 −×64 | R:R 0.18 | net bps -311.6
+     bound: prereg book line (owner)  : n 379 | mean mo -90.22 % (11 mo) = -225,555 $/mo | WR 5.8 | Sharpe -13.29 | new-high gap 334 d | maxDD 992.4 % | stops 22·-76.6 %·-191,389 $ | small 335·-926.7 %·-2,316,644 $ | wins 22·+10.8 %·+26,929 $ | st×2 −×64 | R:R 0.17
+     bound: prereg book, readable mo  : n 379 | mean mo -90.22 % (11 mo) = -225,555 $/mo | WR 5.8 | Sharpe -13.29 | new-high gap 334 d | maxDD 992.4 % | stops 22·-76.6 %·-191,389 $ | small 335·-926.7 %·-2,316,644 $ | wins 22·+10.8 %·+26,929 $ | st×2 −×64 | R:R 0.17
+     prereg book, covered only        : n 363 | mean mo -86.57 % (11 mo) = -216,414 $/mo | WR 6.1 | Sharpe -12.75 | new-high gap 334 d | maxDD 952.2 % | stops 20·-70.5 %·-176,326 $ | small 321·-892.5 %·-2,231,160 $ | wins 22·+10.8 %·+26,929 $ | st×2 −×64 | R:R 0.17
+     bound: exit-anchored (A3)        : n 379 | mean mo -85.60 % (11 mo) = -214,003 $/mo | WR 7.4 | Sharpe -12.98 | new-high gap 334 d | maxDD 941.6 % | stops 22·-75.2 %·-187,966 $ | small 329·-879.8 %·-2,199,430 $ | wins 28·+13.3 %·+33,364 $ | st×2 −×64 | R:R 0.18 | net bps -314.9
+     net bps owner -331.9 (mean/trade -322.4), readable -331.9, covered -331.8 (mean/trade -318.8) | entry slip vs engine +93.86 bps | take fill share 89.0 % | exhausted 4/363
+     months (PRIMARY): mean -84.71 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -136.19 | 2026-01 -69.24; 2026-02 -91.97; 2026-03 -53.85; 2026-04 -129.71; 2026-05 -112.22; 2026-06 -136.19; 2026-07 -101.48; 2026-08 -86.36; 2026-09 -60.04; 2026-10 -52.14; 2026-11 -38.62
+     months (bound: prereg book line): 2026-01 -70.35 % (cov 32/33); 2026-02 -95.10 % (cov 37/38); 2026-03 -56.87 % (cov 21/30); 2026-04 -137.16 % (cov 33/38); 2026-05 -122.36 % (cov 46/46); 2026-06 -141.79 % (cov 44/44); 2026-07 -106.58 % (cov 31/31); 2026-08 -94.06 % (cov 36/36); 2026-09 -67.05 % (cov 31/31); 2026-10 -59.63 % (cov 31/31); 2026-11 -41.49 % (cov 21/21)
+  stops K0N+e 2026 (covered stop trades 20): size | n | Σ % of deposit | Σ $ | exit slip bps (notional-weighted) | mean stop loss % of position
+         500 | 20 | -34.6 | -173 | +10.86 | -2.898
+       2,500 | 20 | -35.2 | -880 | +14.01 | -2.942
+       5,000 | 20 | -35.6 | -1,782 | +16.68 | -2.979
+      10,000 | 20 | -36.5 | -3,650 | +21.13 | -3.049
+      25,000 | 20 | -38.8 | -9,694 | +32.98 | -3.227
+      50,000 | 20 | -42.7 | -21,339 | +53.41 | -3.526
+     100,000 | 20 | -50.1 | -50,056 | +94.22 | -4.086
+     250,000 | 20 | -70.5 | -176,326 | +197.37 | -5.640
+     smallest size with mean stop loss > 1,25 × the 500 $ line: 100000; > 1,5 ×: 250000
+  liquidity buckets K0N+e 2026 (covered; bid $ within 1 % of mid at entry): size | <25k | 25-100k | 100-500k | >=500k
+         500 | n 36 -39.0 bps Σ -53 $ | n 177 -6.6 bps Σ -44 $ | n 126 -3.0 bps Σ -15 $ | n 24 +1.8 bps Σ +2 $
+       2,500 | n 36 -46.8 bps Σ -316 $ | n 177 -11.6 bps Σ -387 $ | n 126 -5.2 bps Σ -133 $ | n 24 +0.7 bps Σ +4 $
+       5,000 | n 36 -55.3 bps Σ -746 $ | n 177 -15.9 bps Σ -1,069 $ | n 126 -7.4 bps Σ -379 $ | n 24 -0.1 bps Σ -1 $
+      10,000 | n 36 -70.3 bps Σ -1,897 $ | n 177 -23.6 bps Σ -3,167 $ | n 126 -11.2 bps Σ -1,154 $ | n 24 -1.5 bps Σ -35 $
+      25,000 | n 36 -114.7 bps Σ -7,742 $ | n 177 -45.1 bps Σ -15,105 $ | n 126 -21.1 bps Σ -5,431 $ | n 24 -4.9 bps Σ -282 $
+      50,000 | n 36 -185.7 bps Σ -25,074 $ | n 177 -80.5 bps Σ -53,957 $ | n 126 -36.5 bps Σ -18,775 $ | n 24 -9.5 bps Σ -1,091 $
+     100,000 | n 36 -337.0 bps Σ -90,982 $ | n 177 -158.1 bps Σ -211,794 $ | n 126 -65.1 bps Σ -67,031 $ | n 24 -20.5 bps Σ -4,717 $
+     250,000 | n 36 -819.3 bps Σ -553,053 $ | n 177 -414.0 bps Σ -1,386,986 $ | n 126 -159.9 bps Σ -411,838 $ | n 24 -49.9 bps Σ -28,679 $
+
+== K0N+e answer (amendment 1 item 1, readable months only)
+PRIMARY engine + size cost: rule 1b ≥ 90 % of its 500 $ bps: largest 500 $ | 2025 500 $ +8.3 bps, 2026 500 $ +12.0 bps
+PRIMARY engine + size cost: rule 1b ≥ 75 % of its 500 $ bps: largest 500 $ | 2025 500 $ +8.3 bps, 2026 500 $ +12.0 bps
+PRIMARY engine + size cost: rule 1b ≥ 50 % of its 500 $ bps: largest 2,500 $ | 2025 500 $ +8.3 bps, 2026 500 $ +12.0 bps
+PRIMARY engine + size cost: rule 1c ≥ 2 %/month: largest 2,500 $ → 2025 +2.20 % = +55 $/mo, 2026 +2.18 % = +54 $/mo
+PRIMARY engine + size cost: rule 1c ≥ 3 %/month: largest 500 $ → 2025 +3.26 % = +16 $/mo, 2026 +3.25 % = +16 $/mo
+PRIMARY engine + size cost: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 +3.26 %, 2026 +3.25 %)
+bound: prereg book line: rule 1b ≥ 90 % of its 500 $ bps: none | 2025 500 $ -0.1 bps, 2026 500 $ -8.3 bps
+bound: prereg book line: rule 1b ≥ 75 % of its 500 $ bps: none | 2025 500 $ -0.1 bps, 2026 500 $ -8.3 bps
+bound: prereg book line: rule 1b ≥ 50 % of its 500 $ bps: none | 2025 500 $ -0.1 bps, 2026 500 $ -8.3 bps
+bound: prereg book line: rule 1c ≥ 2 %/month: not reached at any size (500 $ 2025 -0.05 %, 2026 -2.26 %)
+bound: prereg book line: rule 1c ≥ 3 %/month: not reached at any size (500 $ 2025 -0.05 %, 2026 -2.26 %)
+bound: prereg book line: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 -0.05 %, 2026 -2.26 %)
+bound: exit-anchored: rule 1b ≥ 90 % of its 500 $ bps: largest 500 $ | 2025 500 $ +7.1 bps, 2026 500 $ +8.1 bps
+bound: exit-anchored: rule 1b ≥ 75 % of its 500 $ bps: largest 500 $ | 2025 500 $ +7.1 bps, 2026 500 $ +8.1 bps
+bound: exit-anchored: rule 1b ≥ 50 % of its 500 $ bps: largest 2,500 $ | 2025 500 $ +7.1 bps, 2026 500 $ +8.1 bps
+bound: exit-anchored: rule 1c ≥ 2 %/month: largest 500 $ → 2025 +2.80 % = +14 $/mo, 2026 +2.20 % = +11 $/mo
+bound: exit-anchored: rule 1c ≥ 3 %/month: not reached at any size (500 $ 2025 +2.80 %, 2026 +2.20 %)
+bound: exit-anchored: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 +2.80 %, 2026 +2.20 %)
+
+== K0N+e exit cost over the engine price (prereg book), covered: class | spread | n | market exits $ | take buy-backs $
+  2025     500 $ | rt ≤10: n 89 mkt -1.9 bb -0.0 | rt >10: n 62 mkt -52.3 bb -0.0 | stop ≤10: n 15 mkt -0.3 bb -0.0 | stop >10: n 4 mkt -1.3 bb -0.0 | trail ≤10: n 38 mkt +0.2 bb -0.0 | trail >10: n 24 mkt -21.9 bb -0.0
+  2025   2,500 $ | rt ≤10: n 89 mkt -45.9 bb -0.0 | rt >10: n 62 mkt -290.6 bb -0.2 | stop ≤10: n 15 mkt -5.8 bb -0.0 | stop >10: n 4 mkt -7.3 bb -0.0 | trail ≤10: n 38 mkt -6.1 bb -0.0 | trail >10: n 24 mkt -120.1 bb -0.0
+  2025   5,000 $ | rt ≤10: n 89 mkt -156.1 bb -0.0 | rt >10: n 62 mkt -647.6 bb -0.4 | stop ≤10: n 15 mkt -18.8 bb -0.0 | stop >10: n 4 mkt -15.8 bb -0.0 | trail ≤10: n 38 mkt -25.7 bb -0.0 | trail >10: n 24 mkt -253.0 bb -0.0
+  2025  10,000 $ | rt ≤10: n 89 mkt -523.4 bb -0.5 | rt >10: n 62 mkt -1,551.4 bb -0.8 | stop ≤10: n 15 mkt -58.2 bb -0.0 | stop >10: n 4 mkt -35.1 bb -0.0 | trail ≤10: n 38 mkt -97.9 bb -0.0 | trail >10: n 24 mkt -552.6 bb -0.0
+  2025  25,000 $ | rt ≤10: n 89 mkt -2,747.1 bb -6.0 | rt >10: n 62 mkt -5,514.3 bb -4.2 | stop ≤10: n 15 mkt -250.4 bb -0.0 | stop >10: n 4 mkt -114.6 bb -0.0 | trail ≤10: n 38 mkt -530.2 bb -0.2 | trail >10: n 24 mkt -1,708.9 bb -0.0
+  2025  50,000 $ | rt ≤10: n 89 mkt -10,503.7 bb -26.5 | rt >10: n 62 mkt -16,472.7 bb -12.9 | stop ≤10: n 15 mkt -816.2 bb -0.0 | stop >10: n 4 mkt -307.8 bb -0.0 | trail ≤10: n 38 mkt -1,851.7 bb -0.7 | trail >10: n 24 mkt -4,325.3 bb -0.0
+  2025 100,000 $ | rt ≤10: n 89 mkt -42,351.6 bb -131.1 | rt >10: n 62 mkt -55,094.8 bb -62.3 | stop ≤10: n 15 mkt -3,000.4 bb -0.0 | stop >10: n 4 mkt -972.7 bb -0.0 | trail ≤10: n 38 mkt -6,848.3 bb -13.6 | trail >10: n 24 mkt -12,659.5 bb -5.6
+  2025 250,000 $ | rt ≤10: n 89 mkt -279,540.3 bb -2,650.7 | rt >10: n 62 mkt -319,794.8 bb -836.4 | stop ≤10: n 15 mkt -18,988.0 bb -0.0 | stop >10: n 4 mkt -6,438.4 bb -0.0 | trail ≤10: n 38 mkt -52,017.7 bb -1,199.5 | trail >10: n 24 mkt -69,947.1 bb -4,737.6
+  2026     500 $ | rt ≤10: n 116 mkt -4.4 bb -0.0 | rt >10: n 156 mkt -193.5 bb -1.0 | stop ≤10: n 12 mkt -0.5 bb -0.0 | stop >10: n 8 mkt -6.3 bb -0.0 | trail ≤10: n 28 mkt -0.3 bb -0.0 | trail >10: n 43 mkt -47.0 bb -0.0
+  2026   2,500 $ | rt ≤10: n 116 mkt -92.2 bb -0.0 | rt >10: n 156 mkt -1,048.3 bb -5.3 | stop ≤10: n 12 mkt -7.7 bb -0.0 | stop >10: n 8 mkt -36.2 bb -0.0 | trail ≤10: n 28 mkt -12.1 bb -0.0 | trail >10: n 43 mkt -250.7 bb -0.2
+  2026   5,000 $ | rt ≤10: n 116 mkt -301.5 bb -0.1 | rt >10: n 156 mkt -2,266.1 bb -11.2 | stop ≤10: n 12 mkt -23.3 bb -0.0 | stop >10: n 8 mkt -81.1 bb -0.0 | trail ≤10: n 28 mkt -42.1 bb -0.0 | trail >10: n 43 mkt -527.2 bb -0.4
+  2026  10,000 $ | rt ≤10: n 116 mkt -1,004.2 bb -0.4 | rt >10: n 156 mkt -5,127.1 bb -24.3 | stop ≤10: n 12 mkt -71.2 bb -0.0 | stop >10: n 8 mkt -193.0 bb -0.0 | trail ≤10: n 28 mkt -142.4 bb -0.2 | trail >10: n 43 mkt -1,139.4 bb -1.1
+  2026  25,000 $ | rt ≤10: n 116 mkt -5,218.5 bb -4.6 | rt >10: n 156 mkt -17,161.2 bb -85.5 | stop ≤10: n 12 mkt -317.2 bb -0.0 | stop >10: n 8 mkt -711.5 bb -0.0 | trail ≤10: n 28 mkt -780.0 bb -3.1 | trail >10: n 43 mkt -3,387.9 bb -20.6
+  2026  50,000 $ | rt ≤10: n 116 mkt -19,204.8 bb -26.6 | rt >10: n 156 mkt -48,310.1 bb -334.0 | stop ≤10: n 12 mkt -1,208.3 bb -0.0 | stop >10: n 8 mkt -2,121.3 bb -0.0 | trail ≤10: n 28 mkt -3,053.3 bb -15.4 | trail >10: n 43 mkt -9,000.3 bb -230.5
+  2026 100,000 $ | rt ≤10: n 116 mkt -81,312.3 bb -245.5 | rt >10: n 156 mkt -154,994.6 bb -1,437.7 | stop ≤10: n 12 mkt -5,220.4 bb -0.0 | stop >10: n 8 mkt -6,530.6 bb -0.0 | trail ≤10: n 28 mkt -12,763.6 bb -111.4 | trail >10: n 43 mkt -27,820.4 bb -1,218.3
+  2026 250,000 $ | rt ≤10: n 116 mkt -582,401.4 bb -4,511.6 | rt >10: n 156 mkt -853,011.3 bb -13,008.3 | stop ≤10: n 12 mkt -33,410.0 bb -0.0 | stop >10: n 8 mkt -28,610.3 bb -0.0 | trail ≤10: n 28 mkt -82,560.4 bb -3,297.2 | trail >10: n 43 mkt -158,168.8 bb -15,526.7
+
+################ K5N+e: p 1 trades 538, covered 507
+coverage per month (n p 1 trades, covered, share, readable):
+  2025-08 26/24 92 % R; 2025-09 36/34 94 % R; 2025-10 71/60 85 % R; 2025-11 51/51 100 % R; 2025-12 36/36 100 % R; 2026-01 25/24 96 % R; 2026-02 32/31 97 % R; 2026-03 25/16 64 % R; 2026-04 31/26 84 % R; 2026-05 40/40 100 % R; 2026-06 39/39 100 % R; 2026-07 26/26 100 % R; 2026-08 27/27 100 % R; 2026-09 26/26 100 % R; 2026-10 27/27 100 % R; 2026-11 20/20 100 % R
+  covered: n 507 | engine +16.0 bps/trade | stops 6 % small 37 % wins 57 % | median hold 0.7 min | status {'ok': 507}
+  uncovered: n 31 | engine -7.6 bps/trade | stops 10 % small 48 % wins 42 % | median hold 0.5 min | status {'partial': 21, 'nobook': 10}
+  2025: readable months ['2025-08', '2025-09', '2025-10', '2025-11', '2025-12'] → rules read
+  2026: readable months ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] → rules read
+
+== K5N+e 2025 (L1, deposit = size; «owner» = covered + extrapolated by bucket; months * = not readable)
+  engine (stored)      : n 220 | mean mo +3.85 % (5 mo) = +19 $/mo | WR 52.3 | Sharpe 3.14 | new-high gap 36 d | maxDD 6.2 % | stops 17·-24.5 %·-123 $ | small 88·-11.2 %·-56 $ | wins 115·+55.0 %·+275 $ | st×1 −×8 | R:R 1.40
+      500 $ = 500 $ book line
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo +3.85 % (5 mo) = +19 $/mo | WR 52.3 | Sharpe 3.14 | new-high gap 36 d | maxDD 6.2 % | stops 17·-24.5 %·-123 $ | small 88·-11.2 %·-56 $ | wins 115·+55.0 %·+275 $ | st×1 −×8 | R:R 1.40 | net bps +11.0
+     bound: prereg book line (owner)  : n 220 | mean mo +0.73 % (5 mo) = +4 $/mo | WR 45.5 | Sharpe 0.59 | new-high gap 105 d | maxDD 8.7 % | stops 17·-24.8 %·-124 $ | small 103·-18.6 %·-93 $ | wins 100·+47.0 %·+235 $ | st×1 −×8 | R:R 1.30
+     bound: prereg book, readable mo  : n 220 | mean mo +0.73 % (5 mo) = +4 $/mo | WR 45.5 | Sharpe 0.59 | new-high gap 105 d | maxDD 8.7 % | stops 17·-24.8 %·-124 $ | small 103·-18.6 %·-93 $ | wins 100·+47.0 %·+235 $ | st×1 −×8 | R:R 1.30
+     prereg book, covered only        : n 205 | mean mo +1.18 % (5 mo) = +6 $/mo | WR 46.3 | Sharpe 0.97 | new-high gap 42 d | maxDD 7.9 % | stops 16·-23.3 %·-117 $ | small 94·-16.9 %·-85 $ | wins 95·+46.1 %·+231 $ | st×1 −×7 | R:R 1.33
+     bound: exit-anchored (A3)        : n 220 | mean mo +3.36 % (5 mo) = +17 $/mo | WR 51.8 | Sharpe 2.77 | new-high gap 40 d | maxDD 6.2 % | stops 17·-24.5 %·-123 $ | small 89·-12.2 %·-61 $ | wins 114·+53.5 %·+268 $ | st×1 −×8 | R:R 1.36 | net bps +9.6
+     net bps owner +2.1 (mean/trade -5.0), readable +2.1, covered +3.6 (mean/trade -3.6) | entry slip vs engine +0.06 bps | take fill share 100.0 % | exhausted 0/205
+     months (PRIMARY): mean +3.85 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 3 of 5 | < 0: 1 | worst -1.96 | 2025-08 -1.96; 2025-09 +5.16; 2025-10 +0.03; 2025-11 +10.38; 2025-12 +5.61
+     months (bound: prereg book line): 2025-08 -3.76 % (cov 24/26); 2025-09 +3.20 % (cov 34/36); 2025-10 -5.73 % (cov 60/71); 2025-11 +7.70 % (cov 51/51); 2025-12 +2.25 % (cov 36/36)
+    2,500 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo +2.87 % (5 mo) = +72 $/mo | WR 50.9 | Sharpe 2.35 | new-high gap 40 d | maxDD 6.7 % | stops 17·-24.8 %·-619 $ | small 91·-13.6 %·-341 $ | wins 112·+52.7 %·+1,318 $ | st×1 −×8 | R:R 1.32 | net bps +8.2
+     bound: prereg book line (owner)  : n 220 | mean mo -0.25 % (5 mo) = -6 $/mo | WR 44.1 | Sharpe -0.20 | new-high gap 108 d | maxDD 11.2 % | stops 17·-25.0 %·-624 $ | small 106·-21.4 %·-535 $ | wins 97·+45.2 %·+1,129 $ | st×1 −×8 | R:R 1.23
+     bound: prereg book, readable mo  : n 220 | mean mo -0.25 % (5 mo) = -6 $/mo | WR 44.1 | Sharpe -0.20 | new-high gap 108 d | maxDD 11.2 % | stops 17·-25.0 %·-624 $ | small 106·-21.4 %·-535 $ | wins 97·+45.2 %·+1,129 $ | st×1 −×8 | R:R 1.23
+     prereg book, covered only        : n 205 | mean mo +0.26 % (5 mo) = +6 $/mo | WR 44.9 | Sharpe 0.21 | new-high gap 49 d | maxDD 9.3 % | stops 16·-23.5 %·-588 $ | small 97·-19.6 %·-489 $ | wins 92·+44.4 %·+1,110 $ | st×1 −×7 | R:R 1.27
+     bound: exit-anchored (A3)        : n 220 | mean mo +2.39 % (5 mo) = +60 $/mo | WR 50.5 | Sharpe 1.97 | new-high gap 40 d | maxDD 6.7 % | stops 17·-24.7 %·-618 $ | small 92·-14.8 %·-369 $ | wins 111·+51.4 %·+1,285 $ | st×1 −×8 | R:R 1.28 | net bps +6.8
+     net bps owner -0.7 (mean/trade -7.7), readable -0.7, covered +0.8 (mean/trade -6.3) | entry slip vs engine +0.90 bps | take fill share 100.0 % | exhausted 0/205
+     months (PRIMARY): mean +2.87 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -2.37 | 2025-08 -2.37; 2025-09 +4.58; 2025-10 -1.70; 2025-11 +9.06; 2025-12 +4.77
+     months (bound: prereg book line): 2025-08 -4.17 % (cov 24/26); 2025-09 +2.63 % (cov 34/36); 2025-10 -7.47 % (cov 60/71); 2025-11 +6.37 % (cov 51/51); 2025-12 +1.41 % (cov 36/36)
+    5,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo +1.92 % (5 mo) = +96 $/mo | WR 48.6 | Sharpe 1.57 | new-high gap 42 d | maxDD 7.2 % | stops 17·-25.0 %·-1,248 $ | small 96·-16.4 %·-818 $ | wins 107·+50.9 %·+2,546 $ | st×1 −×8 | R:R 1.30 | net bps +5.5
+     bound: prereg book line (owner)  : n 220 | mean mo -1.19 % (5 mo) = -59 $/mo | WR 42.3 | Sharpe -0.95 | new-high gap 153 d | maxDD 13.5 % | stops 17·-25.2 %·-1,259 $ | small 110·-24.5 %·-1,223 $ | wins 93·+43.7 %·+2,184 $ | st×1 −×8 | R:R 1.20
+     bound: prereg book, readable mo  : n 220 | mean mo -1.19 % (5 mo) = -59 $/mo | WR 42.3 | Sharpe -0.95 | new-high gap 153 d | maxDD 13.5 % | stops 17·-25.2 %·-1,259 $ | small 110·-24.5 %·-1,223 $ | wins 93·+43.7 %·+2,184 $ | st×1 −×8 | R:R 1.20
+     prereg book, covered only        : n 205 | mean mo -0.63 % (5 mo) = -31 $/mo | WR 43.4 | Sharpe -0.51 | new-high gap 153 d | maxDD 11.2 % | stops 16·-23.7 %·-1,186 $ | small 100·-22.4 %·-1,122 $ | wins 89·+43.0 %·+2,151 $ | st×1 −×7 | R:R 1.21
+     bound: exit-anchored (A3)        : n 220 | mean mo +1.44 % (5 mo) = +72 $/mo | WR 48.6 | Sharpe 1.18 | new-high gap 44 d | maxDD 7.3 % | stops 17·-24.9 %·-1,246 $ | small 96·-17.6 %·-879 $ | wins 107·+49.7 %·+2,486 $ | st×1 −×8 | R:R 1.24 | net bps +4.1
+     net bps owner -3.4 (mean/trade -10.3), readable -3.4, covered -1.9 (mean/trade -8.9) | entry slip vs engine +1.77 bps | take fill share 100.0 % | exhausted 0/205
+     months (PRIMARY): mean +1.92 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -3.37 | 2025-08 -2.78; 2025-09 +4.03; 2025-10 -3.37; 2025-11 +7.61; 2025-12 +4.13
+     months (bound: prereg book line): 2025-08 -4.58 % (cov 24/26); 2025-09 +2.07 % (cov 34/36); 2025-10 -9.13 % (cov 60/71); 2025-11 +4.92 % (cov 51/51); 2025-12 +0.77 % (cov 36/36)
+   10,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo +0.23 % (5 mo) = +23 $/mo | WR 46.8 | Sharpe 0.19 | new-high gap 55 d | maxDD 9.3 % | stops 17·-25.2 %·-2,524 $ | small 100·-21.8 %·-2,184 $ | wins 103·+48.2 %·+4,824 $ | st×1 −×8 | R:R 1.16 | net bps +0.7
+     bound: prereg book line (owner)  : n 220 | mean mo -2.88 % (5 mo) = -288 $/mo | WR 39.1 | Sharpe -2.25 | new-high gap 153 d | maxDD 17.6 % | stops 17·-25.5 %·-2,546 $ | small 117·-30.4 %·-3,036 $ | wins 86·+41.4 %·+4,141 $ | st×1 −×8 | R:R 1.16
+     bound: prereg book, readable mo  : n 220 | mean mo -2.88 % (5 mo) = -288 $/mo | WR 39.1 | Sharpe -2.25 | new-high gap 153 d | maxDD 17.6 % | stops 17·-25.5 %·-2,546 $ | small 117·-30.4 %·-3,036 $ | wins 86·+41.4 %·+4,141 $ | st×1 −×8 | R:R 1.16
+     prereg book, covered only        : n 205 | mean mo -2.22 % (5 mo) = -222 $/mo | WR 40.0 | Sharpe -1.76 | new-high gap 153 d | maxDD 14.9 % | stops 16·-24.0 %·-2,399 $ | small 107·-28.0 %·-2,801 $ | wins 82·+40.9 %·+4,090 $ | st×1 −×7 | R:R 1.18
+     bound: exit-anchored (A3)        : n 220 | mean mo -0.25 % (5 mo) = -25 $/mo | WR 46.8 | Sharpe -0.20 | new-high gap 108 d | maxDD 10.2 % | stops 17·-25.2 %·-2,520 $ | small 100·-23.1 %·-2,312 $ | wins 103·+47.1 %·+4,707 $ | st×1 −×8 | R:R 1.11 | net bps -0.7
+     net bps owner -8.2 (mean/trade -14.8), readable -8.2, covered -6.8 (mean/trade -13.5) | entry slip vs engine +3.33 bps | take fill share 99.9 % | exhausted 0/205
+     months (PRIMARY): mean +0.23 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 1 / 0 of 5 | < 0: 2 | worst -6.22 | 2025-08 -3.45; 2025-09 +3.08; 2025-10 -6.22; 2025-11 +4.65; 2025-12 +3.10
+     months (bound: prereg book line): 2025-08 -5.26 % (cov 24/26); 2025-09 +1.13 % (cov 34/36); 2025-10 -11.98 % (cov 60/71); 2025-11 +1.97 % (cov 51/51); 2025-12 -0.26 % (cov 36/36)
+   25,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo -4.38 % (5 mo) = -1,094 $/mo | WR 37.7 | Sharpe -3.15 | new-high gap 153 d | maxDD 22.6 % | stops 17·-25.9 %·-6,466 $ | small 120·-38.1 %·-9,524 $ | wins 83·+42.1 %·+10,518 $ | st×1 −×9 | R:R 1.09 | net bps -12.5
+     bound: prereg book line (owner)  : n 220 | mean mo -7.49 % (5 mo) = -1,873 $/mo | WR 33.2 | Sharpe -5.11 | new-high gap 153 d | maxDD 37.5 % | stops 17·-26.1 %·-6,522 $ | small 130·-47.7 %·-11,931 $ | wins 73·+36.4 %·+9,089 $ | st×1 −×9 | R:R 0.99
+     bound: prereg book, readable mo  : n 220 | mean mo -7.49 % (5 mo) = -1,873 $/mo | WR 33.2 | Sharpe -5.11 | new-high gap 153 d | maxDD 37.5 % | stops 17·-26.1 %·-6,522 $ | small 130·-47.7 %·-11,931 $ | wins 73·+36.4 %·+9,089 $ | st×1 −×9 | R:R 0.99
+     prereg book, covered only        : n 205 | mean mo -6.56 % (5 mo) = -1,639 $/mo | WR 35.1 | Sharpe -4.54 | new-high gap 153 d | maxDD 32.8 % | stops 16·-24.6 %·-6,145 $ | small 117·-44.3 %·-11,063 $ | wins 72·+36.0 %·+9,012 $ | st×1 −×8 | R:R 0.97
+     bound: exit-anchored (A3)        : n 220 | mean mo -4.86 % (5 mo) = -1,214 $/mo | WR 37.3 | Sharpe -3.48 | new-high gap 153 d | maxDD 24.3 % | stops 17·-25.8 %·-6,457 $ | small 121·-39.5 %·-9,875 $ | wins 82·+41.0 %·+10,262 $ | st×1 −×9 | R:R 1.06 | net bps -13.9
+     net bps owner -21.4 (mean/trade -27.2), readable -21.4, covered -20.2 (mean/trade -25.8) | entry slip vs engine +7.79 bps | take fill share 99.8 % | exhausted 0/205
+     months (PRIMARY): mean -4.38 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 3 | worst -14.62 | 2025-08 -4.98; 2025-09 +0.55; 2025-10 -14.62; 2025-11 -3.10; 2025-12 +0.26
+     months (bound: prereg book line): 2025-08 -6.79 % (cov 24/26); 2025-09 -1.40 % (cov 34/36); 2025-10 -20.38 % (cov 60/71); 2025-11 -5.79 % (cov 51/51); 2025-12 -3.10 % (cov 36/36)
+   50,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo -11.83 % (5 mo) = -5,914 $/mo | WR 29.5 | Sharpe -6.36 | new-high gap 153 d | maxDD 59.1 % | stops 17·-26.9 %·-13,455 $ | small 138·-68.3 %·-34,158 $ | wins 65·+36.1 %·+18,042 $ | st×1 −×10 | R:R 0.90 | net bps -33.8
+     bound: prereg book line (owner)  : n 220 | mean mo -14.94 % (5 mo) = -7,471 $/mo | WR 26.4 | Sharpe -7.54 | new-high gap 153 d | maxDD 74.7 % | stops 17·-27.1 %·-13,566 $ | small 145·-78.6 %·-39,287 $ | wins 58·+31.0 %·+15,499 $ | st×1 −×10 | R:R 0.82
+     bound: prereg book, readable mo  : n 220 | mean mo -14.94 % (5 mo) = -7,471 $/mo | WR 26.4 | Sharpe -7.54 | new-high gap 153 d | maxDD 74.7 % | stops 17·-27.1 %·-13,566 $ | small 145·-78.6 %·-39,287 $ | wins 58·+31.0 %·+15,499 $ | st×1 −×10 | R:R 0.82
+     prereg book, covered only        : n 205 | mean mo -13.57 % (5 mo) = -6,786 $/mo | WR 27.8 | Sharpe -6.95 | new-high gap 153 d | maxDD 67.9 % | stops 16·-25.6 %·-12,782 $ | small 132·-73.2 %·-36,582 $ | wins 57·+30.9 %·+15,433 $ | st×1 −×9 | R:R 0.81
+     bound: exit-anchored (A3)        : n 220 | mean mo -12.30 % (5 mo) = -6,151 $/mo | WR 29.5 | Sharpe -6.56 | new-high gap 153 d | maxDD 61.5 % | stops 17·-26.9 %·-13,436 $ | small 138·-69.8 %·-34,889 $ | wins 65·+35.1 %·+17,569 $ | st×1 −×10 | R:R 0.87 | net bps -35.1
+     net bps owner -42.7 (mean/trade -46.9), readable -42.7, covered -41.8 (mean/trade -45.6) | entry slip vs engine +14.56 bps | take fill share 99.8 % | exhausted 0/205
+     months (PRIMARY): mean -11.83 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -29.00 | 2025-08 -7.33; 2025-09 -3.63; 2025-10 -29.00; 2025-11 -14.85; 2025-12 -4.34
+     months (bound: prereg book line): 2025-08 -9.13 % (cov 24/26); 2025-09 -5.58 % (cov 34/36); 2025-10 -34.77 % (cov 60/71); 2025-11 -17.53 % (cov 51/51); 2025-12 -7.70 % (cov 36/36)
+  100,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo -26.77 % (5 mo) = -26,769 $/mo | WR 23.6 | Sharpe -9.12 | new-high gap 153 d | maxDD 133.8 % | stops 17·-29.1 %·-29,127 $ | small 151·-131.3 %·-131,269 $ | wins 52·+26.6 %·+26,552 $ | st×1 −×12 | R:R 0.53 | net bps -76.5
+     bound: prereg book line (owner)  : n 220 | mean mo -29.88 % (5 mo) = -29,883 $/mo | WR 20.5 | Sharpe -9.66 | new-high gap 153 d | maxDD 149.4 % | stops 17·-29.4 %·-29,351 $ | small 158·-143.0 %·-142,984 $ | wins 45·+22.9 %·+22,922 $ | st×1 −×14 | R:R 0.52
+     bound: prereg book, readable mo  : n 220 | mean mo -29.88 % (5 mo) = -29,883 $/mo | WR 20.5 | Sharpe -9.66 | new-high gap 153 d | maxDD 149.4 % | stops 17·-29.4 %·-29,351 $ | small 158·-143.0 %·-142,984 $ | wins 45·+22.9 %·+22,922 $ | st×1 −×14 | R:R 0.52
+     prereg book, covered only        : n 205 | mean mo -27.62 % (5 mo) = -27,619 $/mo | WR 22.0 | Sharpe -9.06 | new-high gap 153 d | maxDD 138.1 % | stops 16·-27.7 %·-27,652 $ | small 144·-133.4 %·-133,366 $ | wins 45·+22.9 %·+22,922 $ | st×1 −×13 | R:R 0.51
+     bound: exit-anchored (A3)        : n 220 | mean mo -27.24 % (5 mo) = -27,235 $/mo | WR 23.2 | Sharpe -9.20 | new-high gap 153 d | maxDD 136.2 % | stops 17·-29.1 %·-29,090 $ | small 152·-132.9 %·-132,933 $ | wins 51·+25.8 %·+25,846 $ | st×1 −×12 | R:R 0.53 | net bps -77.8
+     net bps owner -85.4 (mean/trade -86.5), readable -85.4, covered -85.0 (mean/trade -85.3) | entry slip vs engine +27.35 bps | take fill share 98.5 % | exhausted 0/205
+     months (PRIMARY): mean -26.77 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -57.75 | 2025-08 -11.98; 2025-09 -12.87; 2025-10 -57.75; 2025-11 -37.56; 2025-12 -13.69
+     months (bound: prereg book line): 2025-08 -13.78 % (cov 24/26); 2025-09 -14.82 % (cov 34/36); 2025-10 -63.51 % (cov 60/71); 2025-11 -40.24 % (cov 51/51); 2025-12 -17.05 % (cov 36/36)
+  250,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 220 | mean mo -76.83 % (5 mo) = -192,069 $/mo | WR 13.2 | Sharpe -10.96 | new-high gap 153 d | maxDD 384.1 % | stops 17·-36.8 %·-92,068 $ | small 174·-359.3 %·-898,337 $ | wins 29·+12.0 %·+30,062 $ | st×1 −×31 | R:R 0.20 | net bps -219.5
+     bound: prereg book line (owner)  : n 220 | mean mo -79.94 % (5 mo) = -199,853 $/mo | WR 11.8 | Sharpe -11.14 | new-high gap 153 d | maxDD 399.7 % | stops 17·-37.1 %·-92,628 $ | small 177·-372.9 %·-932,334 $ | wins 26·+10.3 %·+25,696 $ | st×1 −×31 | R:R 0.19
+     bound: prereg book, readable mo  : n 220 | mean mo -79.94 % (5 mo) = -199,853 $/mo | WR 11.8 | Sharpe -11.14 | new-high gap 153 d | maxDD 399.7 % | stops 17·-37.1 %·-92,628 $ | small 177·-372.9 %·-932,334 $ | wins 26·+10.3 %·+25,696 $ | st×1 −×31 | R:R 0.19
+     prereg book, covered only        : n 205 | mean mo -74.69 % (5 mo) = -186,722 $/mo | WR 12.7 | Sharpe -10.55 | new-high gap 153 d | maxDD 373.4 % | stops 16·-34.9 %·-87,248 $ | small 163·-348.8 %·-872,059 $ | wins 26·+10.3 %·+25,696 $ | st×1 −×28 | R:R 0.18
+     bound: exit-anchored (A3)        : n 220 | mean mo -77.24 % (5 mo) = -193,105 $/mo | WR 12.7 | Sharpe -10.99 | new-high gap 153 d | maxDD 386.2 % | stops 17·-36.8 %·-91,974 $ | small 175·-361.1 %·-902,817 $ | wins 28·+11.7 %·+29,267 $ | st×1 −×31 | R:R 0.20 | net bps -220.7
+     net bps owner -228.4 (mean/trade -219.4), readable -228.4, covered -229.8 (mean/trade -218.5) | entry slip vs engine +67.61 bps | take fill share 88.6 % | exhausted 5/205 — book exhausted — optimistic
+     months (PRIMARY): mean -76.83 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 5 | worst -149.20 | 2025-08 -27.88; 2025-09 -43.56; 2025-10 -149.20; 2025-11 -116.93; 2025-12 -46.57
+     months (bound: prereg book line): 2025-08 -29.68 % (cov 24/26); 2025-09 -45.51 % (cov 34/36); 2025-10 -154.96 % (cov 60/71); 2025-11 -119.61 % (cov 51/51); 2025-12 -49.93 % (cov 36/36)
+  stops K5N+e 2025 (covered stop trades 16): size | n | Σ % of deposit | Σ $ | exit slip bps (notional-weighted) | mean stop loss % of position
+         500 | 16 | -23.3 | -117 | +3.66 | -2.594
+       2,500 | 16 | -23.5 | -588 | +5.44 | -2.617
+       5,000 | 16 | -23.7 | -1,186 | +6.99 | -2.639
+      10,000 | 16 | -24.0 | -2,399 | +9.15 | -2.670
+      25,000 | 16 | -24.6 | -6,145 | +13.49 | -2.738
+      50,000 | 16 | -25.6 | -12,782 | +20.36 | -2.849
+     100,000 | 16 | -27.7 | -27,652 | +34.75 | -3.087
+     250,000 | 16 | -34.9 | -87,248 | +85.96 | -3.929
+     smallest size with mean stop loss > 1,25 × the 500 $ line: 250000; > 1,5 ×: 250000
+  liquidity buckets K5N+e 2025 (covered; bid $ within 1 % of mid at entry): size | <25k | 25-100k | 100-500k | >=500k
+         500 | n 8 -59.6 bps Σ -18 $ | n 87 +16.8 bps Σ +59 $ | n 85 -1.6 bps Σ -5 $ | n 25 -6.1 bps Σ -7 $
+       2,500 | n 8 -70.0 bps Σ -105 $ | n 87 +12.7 bps Σ +223 $ | n 85 -3.1 bps Σ -51 $ | n 25 -6.6 bps Σ -36 $
+       5,000 | n 8 -82.0 bps Σ -246 $ | n 87 +8.9 bps Σ +313 $ | n 85 -4.5 bps Σ -146 $ | n 25 -7.3 bps Σ -79 $
+      10,000 | n 8 -106.8 bps Σ -641 $ | n 87 +2.3 bps Σ +159 $ | n 85 -7.0 bps Σ -449 $ | n 25 -8.3 bps Σ -179 $
+      25,000 | n 8 -183.7 bps Σ -2,755 $ | n 87 -15.5 bps Σ -2,733 $ | n 85 -13.3 bps Σ -2,138 $ | n 25 -10.6 bps Σ -571 $
+      50,000 | n 8 -319.0 bps Σ -9,571 $ | n 87 -43.7 bps Σ -15,394 $ | n 85 -23.3 bps Σ -7,508 $ | n 25 -13.6 bps Σ -1,459 $
+     100,000 | n 8 -530.7 bps Σ -31,841 $ | n 87 -104.9 bps Σ -73,925 $ | n 85 -43.9 bps Σ -28,323 $ | n 25 -18.6 bps Σ -4,007 $
+     250,000 | n 8 -1194.4 bps Σ -179,163 $ | n 87 -320.0 bps Σ -563,934 $ | n 85 -107.6 bps Σ -173,508 $ | n 25 -31.6 bps Σ -17,005 $
+
+== K5N+e 2026 (L1, deposit = size; «owner» = covered + extrapolated by bucket; months * = not readable)
+  engine (stored)      : n 318 | mean mo +3.90 % (11 mo) = +20 $/mo | WR 59.1 | Sharpe 3.82 | new-high gap 39 d | maxDD 3.3 % | stops 15·-24.1 %·-121 $ | small 115·-13.9 %·-70 $ | wins 188·+81.0 %·+405 $ | st×2 −×5 | R:R 1.47
+      500 $ = 500 $ book line
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo +3.90 % (11 mo) = +20 $/mo | WR 59.1 | Sharpe 3.82 | new-high gap 39 d | maxDD 3.3 % | stops 15·-24.1 %·-121 $ | small 115·-13.9 %·-70 $ | wins 188·+81.0 %·+405 $ | st×2 −×5 | R:R 1.47 | net bps +17.2
+     bound: prereg book line (owner)  : n 318 | mean mo -0.93 % (11 mo) = -5 $/mo | WR 36.2 | Sharpe -0.90 | new-high gap 291 d | maxDD 20.6 % | stops 15·-25.5 %·-128 $ | small 188·-40.4 %·-202 $ | wins 115·+55.7 %·+278 $ | st×2 −×16 | R:R 1.49
+     bound: prereg book, readable mo  : n 318 | mean mo -0.93 % (11 mo) = -5 $/mo | WR 36.2 | Sharpe -0.90 | new-high gap 291 d | maxDD 20.6 % | stops 15·-25.5 %·-128 $ | small 188·-40.4 %·-202 $ | wins 115·+55.7 %·+278 $ | st×2 −×16 | R:R 1.49
+     prereg book, covered only        : n 302 | mean mo -0.65 % (11 mo) = -3 $/mo | WR 37.1 | Sharpe -0.64 | new-high gap 238 d | maxDD 17.0 % | stops 13·-22.7 %·-114 $ | small 177·-38.5 %·-192 $ | wins 112·+54.0 %·+270 $ | st×2 −×16 | R:R 1.50
+     bound: exit-anchored (A3)        : n 318 | mean mo +3.02 % (11 mo) = +15 $/mo | WR 55.3 | Sharpe 2.92 | new-high gap 53 d | maxDD 3.6 % | stops 15·-24.3 %·-122 $ | small 127·-20.0 %·-100 $ | wins 176·+77.6 %·+388 $ | st×2 −×5 | R:R 1.41 | net bps +13.3
+     net bps owner -4.1 (mean/trade -9.7), readable -4.1, covered -3.0 (mean/trade -8.2) | entry slip vs engine +1.94 bps | take fill share 98.0 % | exhausted 0/302
+     months (PRIMARY): mean +3.90 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 9 / 8 / 4 / 3 of 11 | < 0: 1 | worst -1.26 | 2026-01 +6.37; 2026-02 +3.36; 2026-03 +3.00; 2026-04 +4.09; 2026-05 +8.31; 2026-06 +1.15; 2026-07 +3.29; 2026-08 +3.81; 2026-09 +6.95; 2026-10 -1.26; 2026-11 +3.84
+     months (bound: prereg book line): 2026-01 +5.48 % (cov 24/25); 2026-02 +0.72 % (cov 31/32); 2026-03 -0.15 % (cov 16/25); 2026-04 -3.00 % (cov 26/31); 2026-05 +0.89 % (cov 40/40); 2026-06 -4.21 % (cov 39/39); 2026-07 -1.40 % (cov 26/26); 2026-08 -1.93 % (cov 27/27); 2026-09 +0.16 % (cov 26/26); 2026-10 -7.78 % (cov 27/27); 2026-11 +0.98 % (cov 20/20)
+    2,500 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo +2.99 % (11 mo) = +75 $/mo | WR 56.0 | Sharpe 2.94 | new-high gap 40 d | maxDD 3.8 % | stops 15·-24.5 %·-613 $ | small 125·-18.9 %·-472 $ | wins 178·+76.3 %·+1,908 $ | st×2 −×5 | R:R 1.38 | net bps +13.2
+     bound: prereg book line (owner)  : n 318 | mean mo -1.84 % (11 mo) = -46 $/mo | WR 32.7 | Sharpe -1.76 | new-high gap 291 d | maxDD 28.5 % | stops 15·-25.9 %·-647 $ | small 199·-47.3 %·-1,182 $ | wins 104·+52.9 %·+1,323 $ | st×2 −×16 | R:R 1.49
+     bound: prereg book, readable mo  : n 318 | mean mo -1.84 % (11 mo) = -46 $/mo | WR 32.7 | Sharpe -1.76 | new-high gap 291 d | maxDD 28.5 % | stops 15·-25.9 %·-647 $ | small 199·-47.3 %·-1,182 $ | wins 104·+52.9 %·+1,323 $ | st×2 −×16 | R:R 1.49
+     prereg book, covered only        : n 302 | mean mo -1.52 % (11 mo) = -38 $/mo | WR 33.8 | Sharpe -1.48 | new-high gap 291 d | maxDD 24.3 % | stops 13·-23.1 %·-577 $ | small 187·-45.0 %·-1,124 $ | wins 102·+51.3 %·+1,283 $ | st×2 −×16 | R:R 1.48
+     bound: exit-anchored (A3)        : n 318 | mean mo +2.11 % (11 mo) = +53 $/mo | WR 51.6 | Sharpe 2.04 | new-high gap 63 d | maxDD 4.4 % | stops 15·-24.7 %·-618 $ | small 139·-25.4 %·-636 $ | wins 164·+73.4 %·+1,834 $ | st×2 −×6 | R:R 1.37 | net bps +9.3
+     net bps owner -8.1 (mean/trade -13.7), readable -8.1, covered -7.0 (mean/trade -12.1) | entry slip vs engine +3.27 bps | take fill share 97.8 % | exhausted 0/302
+     months (PRIMARY): mean +2.99 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 9 / 5 / 3 / 3 of 11 | < 0: 2 | worst -2.00 | 2026-01 +5.71; 2026-02 +2.39; 2026-03 +2.30; 2026-04 +2.78; 2026-05 +7.14; 2026-06 -0.19; 2026-07 +2.15; 2026-08 +3.09; 2026-09 +6.16; 2026-10 -2.00; 2026-11 +3.37
+     months (bound: prereg book line): 2026-01 +4.83 % (cov 24/25); 2026-02 -0.25 % (cov 31/32); 2026-03 -0.85 % (cov 16/25); 2026-04 -4.31 % (cov 26/31); 2026-05 -0.28 % (cov 40/40); 2026-06 -5.55 % (cov 39/39); 2026-07 -2.54 % (cov 26/26); 2026-08 -2.66 % (cov 27/27); 2026-09 -0.63 % (cov 26/26); 2026-10 -8.53 % (cov 27/27); 2026-11 +0.51 % (cov 20/20)
+    5,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo +2.14 % (11 mo) = +107 $/mo | WR 50.9 | Sharpe 2.10 | new-high gap 54 d | maxDD 4.9 % | stops 15·-24.8 %·-1,241 $ | small 141·-24.2 %·-1,208 $ | wins 162·+72.5 %·+3,625 $ | st×2 −×6 | R:R 1.43 | net bps +9.4
+     bound: prereg book line (owner)  : n 318 | mean mo -2.70 % (11 mo) = -135 $/mo | WR 30.2 | Sharpe -2.54 | new-high gap 291 d | maxDD 36.0 % | stops 15·-26.2 %·-1,310 $ | small 207·-54.1 %·-2,707 $ | wins 96·+50.7 %·+2,534 $ | st×2 −×16 | R:R 1.46
+     bound: prereg book, readable mo  : n 318 | mean mo -2.70 % (11 mo) = -135 $/mo | WR 30.2 | Sharpe -2.54 | new-high gap 291 d | maxDD 36.0 % | stops 15·-26.2 %·-1,310 $ | small 207·-54.1 %·-2,707 $ | wins 96·+50.7 %·+2,534 $ | st×2 −×16 | R:R 1.46
+     prereg book, covered only        : n 302 | mean mo -2.34 % (11 mo) = -117 $/mo | WR 31.1 | Sharpe -2.24 | new-high gap 291 d | maxDD 31.5 % | stops 13·-23.4 %·-1,168 $ | small 195·-51.5 %·-2,576 $ | wins 94·+49.2 %·+2,458 $ | st×2 −×16 | R:R 1.45
+     bound: exit-anchored (A3)        : n 318 | mean mo +1.26 % (11 mo) = +63 $/mo | WR 47.8 | Sharpe 1.21 | new-high gap 70 d | maxDD 5.7 % | stops 15·-25.0 %·-1,252 $ | small 151·-31.1 %·-1,555 $ | wins 152·+70.0 %·+3,498 $ | st×2 −×6 | R:R 1.36 | net bps +5.5
+     net bps owner -11.9 (mean/trade -17.4), readable -11.9, covered -10.8 (mean/trade -15.7) | entry slip vs engine +4.61 bps | take fill share 97.8 % | exhausted 0/302
+     months (PRIMARY): mean +2.14 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 3 / 3 / 3 of 11 | < 0: 2 | worst -2.60 | 2026-01 +5.05; 2026-02 +1.53; 2026-03 +1.63; 2026-04 +1.51; 2026-05 +5.96; 2026-06 -1.57; 2026-07 +1.29; 2026-08 +2.41; 2026-09 +5.39; 2026-10 -2.60; 2026-11 +2.91
+     months (bound: prereg book line): 2026-01 +4.17 % (cov 24/25); 2026-02 -1.11 % (cov 31/32); 2026-03 -1.52 % (cov 16/25); 2026-04 -5.58 % (cov 26/31); 2026-05 -1.46 % (cov 40/40); 2026-06 -6.93 % (cov 39/39); 2026-07 -3.40 % (cov 26/26); 2026-08 -3.34 % (cov 27/27); 2026-09 -1.41 % (cov 26/26); 2026-10 -9.13 % (cov 27/27); 2026-11 +0.05 % (cov 20/20)
+   10,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo +0.63 % (11 mo) = +63 $/mo | WR 47.8 | Sharpe 0.61 | new-high gap 198 d | maxDD 7.7 % | stops 15·-25.4 %·-2,541 $ | small 151·-34.2 %·-3,421 $ | wins 152·+66.6 %·+6,660 $ | st×2 −×9 | R:R 1.22 | net bps +2.8
+     bound: prereg book line (owner)  : n 318 | mean mo -4.20 % (11 mo) = -420 $/mo | WR 27.4 | Sharpe -3.82 | new-high gap 291 d | maxDD 49.7 % | stops 15·-26.8 %·-2,679 $ | small 216·-66.6 %·-6,659 $ | wins 87·+47.2 %·+4,721 $ | st×2 −×16 | R:R 1.34
+     bound: prereg book, readable mo  : n 318 | mean mo -4.20 % (11 mo) = -420 $/mo | WR 27.4 | Sharpe -3.82 | new-high gap 291 d | maxDD 49.7 % | stops 15·-26.8 %·-2,679 $ | small 216·-66.6 %·-6,659 $ | wins 87·+47.2 %·+4,721 $ | st×2 −×16 | R:R 1.34
+     prereg book, covered only        : n 302 | mean mo -3.77 % (11 mo) = -377 $/mo | WR 28.1 | Sharpe -3.48 | new-high gap 291 d | maxDD 44.6 % | stops 13·-23.9 %·-2,386 $ | small 204·-63.4 %·-6,341 $ | wins 85·+45.8 %·+4,579 $ | st×2 −×16 | R:R 1.34
+     bound: exit-anchored (A3)        : n 318 | mean mo -0.24 % (11 mo) = -24 $/mo | WR 45.0 | Sharpe -0.23 | new-high gap 291 d | maxDD 11.8 % | stops 15·-25.6 %·-2,562 $ | small 160·-41.6 %·-4,164 $ | wins 143·+64.6 %·+6,457 $ | st×2 −×9 | R:R 1.17 | net bps -1.1
+     net bps owner -18.5 (mean/trade -23.9), readable -18.5, covered -17.5 (mean/trade -22.2) | entry slip vs engine +7.04 bps | take fill share 97.7 % | exhausted 0/302
+     months (PRIMARY): mean +0.63 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 3 / 1 / 0 of 11 | < 0: 5 | worst -4.07 | 2026-01 +4.06; 2026-02 -0.08; 2026-03 +0.45; 2026-04 -0.70; 2026-05 +3.95; 2026-06 -4.07; 2026-07 -0.22; 2026-08 +1.24; 2026-09 +3.95; 2026-10 -3.60; 2026-11 +2.00
+     months (bound: prereg book line): 2026-01 +3.17 % (cov 24/25); 2026-02 -2.72 % (cov 31/32); 2026-03 -2.69 % (cov 16/25); 2026-04 -7.79 % (cov 26/31); 2026-05 -3.47 % (cov 40/40); 2026-06 -9.42 % (cov 39/39); 2026-07 -4.91 % (cov 26/26); 2026-08 -4.51 % (cov 27/27); 2026-09 -2.85 % (cov 26/26); 2026-10 -10.13 % (cov 27/27); 2026-11 -0.86 % (cov 20/20)
+   25,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo -3.48 % (11 mo) = -871 $/mo | WR 35.8 | Sharpe -3.05 | new-high gap 317 d | maxDD 41.3 % | stops 15·-27.1 %·-6,765 $ | small 189·-65.6 %·-16,395 $ | wins 114·+54.3 %·+13,585 $ | st×2 −×12 | R:R 1.05 | net bps -15.4
+     bound: prereg book line (owner)  : n 318 | mean mo -8.31 % (11 mo) = -2,079 $/mo | WR 21.7 | Sharpe -6.60 | new-high gap 309 d | maxDD 91.8 % | stops 15·-28.5 %·-7,113 $ | small 234·-102.9 %·-25,726 $ | wins 69·+39.9 %·+9,972 $ | st×2 −×16 | R:R 1.10
+     bound: prereg book, readable mo  : n 318 | mean mo -8.31 % (11 mo) = -2,079 $/mo | WR 21.7 | Sharpe -6.60 | new-high gap 309 d | maxDD 91.8 % | stops 15·-28.5 %·-7,113 $ | small 234·-102.9 %·-25,726 $ | wins 69·+39.9 %·+9,972 $ | st×2 −×16 | R:R 1.10
+     prereg book, covered only        : n 302 | mean mo -7.70 % (11 mo) = -1,926 $/mo | WR 22.5 | Sharpe -6.17 | new-high gap 309 d | maxDD 85.2 % | stops 13·-25.3 %·-6,325 $ | small 221·-98.1 %·-24,534 $ | wins 68·+38.7 %·+9,673 $ | st×2 −×16 | R:R 1.08
+     bound: exit-anchored (A3)        : n 318 | mean mo -4.35 % (11 mo) = -1,089 $/mo | WR 33.0 | Sharpe -3.72 | new-high gap 317 d | maxDD 50.2 % | stops 15·-27.3 %·-6,819 $ | small 198·-73.8 %·-18,446 $ | wins 105·+53.2 %·+13,290 $ | st×2 −×12 | R:R 1.07 | net bps -19.2
+     net bps owner -36.7 (mean/trade -41.5), readable -36.7, covered -35.7 (mean/trade -39.7) | entry slip vs engine +13.44 bps | take fill share 97.6 % | exhausted 0/302
+     months (PRIMARY): mean -3.48 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 9 | worst -11.18 | 2026-01 +1.78; 2026-02 -4.49; 2026-03 -2.64; 2026-04 -7.06; 2026-05 -1.55; 2026-06 -11.18; 2026-07 -4.50; 2026-08 -1.90; 2026-09 +0.11; 2026-10 -6.17; 2026-11 -0.70
+     months (bound: prereg book line): 2026-01 +0.90 % (cov 24/25); 2026-02 -7.14 % (cov 31/32); 2026-03 -5.79 % (cov 16/25); 2026-04 -14.16 % (cov 26/31); 2026-05 -8.97 % (cov 40/40); 2026-06 -16.54 % (cov 39/39); 2026-07 -9.18 % (cov 26/26); 2026-08 -7.65 % (cov 27/27); 2026-09 -6.69 % (cov 26/26); 2026-10 -12.70 % (cov 27/27); 2026-11 -3.57 % (cov 20/20)
+   50,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo -10.06 % (11 mo) = -5,028 $/mo | WR 24.8 | Sharpe -6.96 | new-high gap 317 d | maxDD 110.3 % | stops 15·-29.7 %·-14,839 $ | small 224·-122.4 %·-61,181 $ | wins 79·+41.4 %·+20,709 $ | st×2 −×22 | R:R 0.82 | net bps -44.3
+     bound: prereg book line (owner)  : n 318 | mean mo -14.89 % (11 mo) = -7,445 $/mo | WR 15.1 | Sharpe -9.20 | new-high gap 317 d | maxDD 162.1 % | stops 15·-31.1 %·-15,533 $ | small 255·-163.7 %·-81,873 $ | wins 48·+31.0 %·+15,515 $ | st×2 −×29 | R:R 0.90
+     bound: prereg book, readable mo  : n 318 | mean mo -14.89 % (11 mo) = -7,445 $/mo | WR 15.1 | Sharpe -9.20 | new-high gap 317 d | maxDD 162.1 % | stops 15·-31.1 %·-15,533 $ | small 255·-163.7 %·-81,873 $ | wins 48·+31.0 %·+15,515 $ | st×2 −×29 | R:R 0.90
+     prereg book, covered only        : n 302 | mean mo -13.98 % (11 mo) = -6,992 $/mo | WR 15.6 | Sharpe -8.68 | new-high gap 317 d | maxDD 152.9 % | stops 13·-27.6 %·-13,783 $ | small 242·-156.3 %·-78,159 $ | wins 47·+30.1 %·+15,031 $ | st×2 −×29 | R:R 0.89
+     bound: exit-anchored (A3)        : n 318 | mean mo -10.91 % (11 mo) = -5,456 $/mo | WR 23.0 | Sharpe -7.38 | new-high gap 317 d | maxDD 119.4 % | stops 15·-29.9 %·-14,944 $ | small 230·-130.7 %·-65,357 $ | wins 73·+40.6 %·+20,287 $ | st×2 −×22 | R:R 0.85 | net bps -48.1
+     net bps owner -65.6 (mean/trade -69.6), readable -65.6, covered -64.8 (mean/trade -67.6) | entry slip vs engine +23.26 bps | take fill share 97.3 % | exhausted 0/302
+     months (PRIMARY): mean -10.06 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -21.70 | 2026-01 -2.40; 2026-02 -12.28; 2026-03 -8.11; 2026-04 -17.35; 2026-05 -10.47; 2026-06 -21.70; 2026-07 -11.09; 2026-08 -6.64; 2026-09 -5.54; 2026-10 -10.32; 2026-11 -4.73
+     months (bound: prereg book line): 2026-01 -3.28 % (cov 24/25); 2026-02 -14.92 % (cov 31/32); 2026-03 -11.25 % (cov 16/25); 2026-04 -24.44 % (cov 26/31); 2026-05 -17.89 % (cov 40/40); 2026-06 -27.05 % (cov 39/39); 2026-07 -15.78 % (cov 26/26); 2026-08 -12.38 % (cov 27/27); 2026-09 -12.34 % (cov 26/26); 2026-10 -16.84 % (cov 27/27); 2026-11 -7.60 % (cov 20/20)
+  100,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo -23.95 % (11 mo) = -23,951 $/mo | WR 15.4 | Sharpe -10.05 | new-high gap 317 d | maxDD 261.6 % | stops 15·-34.2 %·-34,207 $ | small 254·-257.9 %·-257,942 $ | wins 49·+28.7 %·+28,692 $ | st×2 −×22 | R:R 0.54 | net bps -105.6
+     bound: prereg book line (owner)  : n 318 | mean mo -28.78 % (11 mo) = -28,784 $/mo | WR 10.7 | Sharpe -11.11 | new-high gap 317 d | maxDD 315.7 % | stops 15·-35.6 %·-35,596 $ | small 269·-303.0 %·-303,027 $ | wins 34·+22.0 %·+22,003 $ | st×2 −×46 | R:R 0.54
+     bound: prereg book, readable mo  : n 318 | mean mo -28.78 % (11 mo) = -28,784 $/mo | WR 10.7 | Sharpe -11.11 | new-high gap 317 d | maxDD 315.7 % | stops 15·-35.6 %·-35,596 $ | small 269·-303.0 %·-303,027 $ | wins 34·+22.0 %·+22,003 $ | st×2 −×46 | R:R 0.54
+     prereg book, covered only        : n 302 | mean mo -27.26 % (11 mo) = -27,259 $/mo | WR 10.9 | Sharpe -10.52 | new-high gap 334 d | maxDD 299.9 % | stops 13·-31.5 %·-31,493 $ | small 256·-289.9 %·-289,888 $ | wins 33·+21.5 %·+21,527 $ | st×2 −×46 | R:R 0.55
+     bound: exit-anchored (A3)        : n 318 | mean mo -24.78 % (11 mo) = -24,780 $/mo | WR 14.2 | Sharpe -10.26 | new-high gap 317 d | maxDD 271.1 % | stops 15·-34.4 %·-34,415 $ | small 258·-266.5 %·-266,500 $ | wins 45·+28.3 %·+28,331 $ | st×2 −×22 | R:R 0.57 | net bps -109.3
+     net bps owner -126.9 (mean/trade -128.4), readable -126.9, covered -126.3 (mean/trade -126.0) | entry slip vs engine +41.41 bps | take fill share 96.4 % | exhausted 1/302
+     months (PRIMARY): mean -23.95 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -43.37 | 2026-01 -12.54; 2026-02 -28.19; 2026-03 -18.59; 2026-04 -38.28; 2026-05 -30.81; 2026-06 -43.37; 2026-07 -26.45; 2026-08 -17.43; 2026-09 -16.54; 2026-10 -18.74; 2026-11 -12.53
+     months (bound: prereg book line): 2026-01 -13.42 % (cov 24/25); 2026-02 -30.83 % (cov 31/32); 2026-03 -21.73 % (cov 16/25); 2026-04 -45.37 % (cov 26/31); 2026-05 -38.23 % (cov 40/40); 2026-06 -48.73 % (cov 39/39); 2026-07 -31.13 % (cov 26/26); 2026-08 -23.18 % (cov 27/27); 2026-09 -23.33 % (cov 26/26); 2026-10 -25.26 % (cov 27/27); 2026-11 -15.40 % (cov 20/20)
+  250,000 $
+     PRIMARY engine + size cost (book_S − book_500): n 318 | mean mo -70.37 % (11 mo) = -175,923 $/mo | WR 8.2 | Sharpe -11.43 | new-high gap 334 d | maxDD 774.1 % | stops 15·-46.6 %·-116,455 $ | small 277·-739.7 %·-1,849,309 $ | wins 26·+12.2 %·+30,614 $ | st×2 −×55 | R:R 0.17 | net bps -310.2
+     bound: prereg book line (owner)  : n 318 | mean mo -75.20 % (11 mo) = -188,005 $/mo | WR 6.3 | Sharpe -11.80 | new-high gap 334 d | maxDD 827.2 % | stops 15·-48.0 %·-119,926 $ | small 283·-788.8 %·-1,972,120 $ | wins 20·+9.6 %·+23,992 $ | st×2 −×55 | R:R 0.17
+     bound: prereg book, readable mo  : n 318 | mean mo -75.20 % (11 mo) = -188,005 $/mo | WR 6.3 | Sharpe -11.80 | new-high gap 334 d | maxDD 827.2 % | stops 15·-48.0 %·-119,926 $ | small 283·-788.8 %·-1,972,120 $ | wins 20·+9.6 %·+23,992 $ | st×2 −×55 | R:R 0.17
+     prereg book, covered only        : n 302 | mean mo -71.62 % (11 mo) = -179,055 $/mo | WR 6.6 | Sharpe -11.22 | new-high gap 334 d | maxDD 787.8 % | stops 13·-42.2 %·-105,545 $ | small 269·-755.2 %·-1,888,050 $ | wins 20·+9.6 %·+23,992 $ | st×2 −×55 | R:R 0.17
+     bound: exit-anchored (A3)        : n 318 | mean mo -71.09 % (11 mo) = -177,737 $/mo | WR 8.2 | Sharpe -11.50 | new-high gap 334 d | maxDD 782.0 % | stops 15·-46.8 %·-116,922 $ | small 277·-747.5 %·-1,868,640 $ | wins 26·+12.2 %·+30,459 $ | st×2 −×55 | R:R 0.17 | net bps -313.4
+     net bps owner -331.6 (mean/trade -321.8), readable -331.6, covered -331.7 (mean/trade -318.0) | entry slip vs engine +95.92 bps | take fill share 89.0 % | exhausted 4/302
+     months (PRIMARY): mean -70.37 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 11 | worst -109.82 | 2026-01 -51.85; 2026-02 -86.30; 2026-03 -46.88; 2026-04 -107.29; 2026-05 -94.72; 2026-06 -109.82; 2026-07 -80.77; 2026-08 -58.05; 2026-09 -53.66; 2026-10 -46.14; 2026-11 -38.58
+     months (bound: prereg book line): 2026-01 -52.73 % (cov 24/25); 2026-02 -88.95 % (cov 31/32); 2026-03 -50.03 % (cov 16/25); 2026-04 -114.39 % (cov 26/31); 2026-05 -102.14 % (cov 40/40); 2026-06 -115.17 % (cov 39/39); 2026-07 -85.45 % (cov 26/26); 2026-08 -63.79 % (cov 27/27); 2026-09 -60.46 % (cov 26/26); 2026-10 -52.66 % (cov 27/27); 2026-11 -41.45 % (cov 20/20)
+  stops K5N+e 2026 (covered stop trades 13): size | n | Σ % of deposit | Σ $ | exit slip bps (notional-weighted) | mean stop loss % of position
+         500 | 13 | -22.7 | -114 | +13.85 | -3.059
+       2,500 | 13 | -23.1 | -577 | +17.06 | -3.100
+       5,000 | 13 | -23.4 | -1,168 | +19.94 | -3.134
+      10,000 | 13 | -23.9 | -2,386 | +24.73 | -3.202
+      25,000 | 13 | -25.3 | -6,325 | +38.01 | -3.385
+      50,000 | 13 | -27.6 | -13,783 | +58.07 | -3.677
+     100,000 | 13 | -31.5 | -31,493 | +93.51 | -4.194
+     250,000 | 13 | -42.2 | -105,545 | +177.09 | -5.629
+     smallest size with mean stop loss > 1,25 × the 500 $ line: 100000; > 1,5 ×: 250000
+  liquidity buckets K5N+e 2026 (covered; bid $ within 1 % of mid at entry): size | <25k | 25-100k | 100-500k | >=500k
+         500 | n 30 -34.2 bps Σ -39 $ | n 152 -1.5 bps Σ -8 $ | n 106 +2.7 bps Σ +12 $ | n 14 -0.6 bps Σ -0 $
+       2,500 | n 30 -42.1 bps Σ -242 $ | n 152 -6.5 bps Σ -182 $ | n 106 +0.6 bps Σ +14 $ | n 14 -2.1 bps Σ -7 $
+       5,000 | n 30 -51.0 bps Σ -587 $ | n 152 -10.8 bps Σ -612 $ | n 106 -1.5 bps Σ -64 $ | n 14 -3.1 bps Σ -22 $
+      10,000 | n 30 -66.7 bps Σ -1,535 $ | n 152 -18.5 bps Σ -2,092 $ | n 106 -5.2 bps Σ -453 $ | n 14 -4.8 bps Σ -68 $
+      25,000 | n 30 -114.3 bps Σ -6,574 $ | n 152 -39.1 bps Σ -11,039 $ | n 106 -14.9 bps Σ -3,259 $ | n 14 -9.0 bps Σ -315 $
+      50,000 | n 30 -187.9 bps Σ -21,604 $ | n 152 -73.0 bps Σ -41,227 $ | n 106 -29.8 bps Σ -13,055 $ | n 14 -14.7 bps Σ -1,027 $
+     100,000 | n 30 -343.4 bps Σ -78,976 $ | n 152 -147.3 bps Σ -166,487 $ | n 106 -57.4 bps Σ -50,226 $ | n 14 -29.7 bps Σ -4,164 $
+     250,000 | n 30 -844.1 bps Σ -485,336 $ | n 152 -400.2 bps Σ -1,130,579 $ | n 106 -150.5 bps Σ -329,180 $ | n 14 -70.0 bps Σ -24,508 $
+
+== K5N+e answer (amendment 1 item 1, readable months only)
+PRIMARY engine + size cost: rule 1b ≥ 90 % of its 500 $ bps: largest 500 $ | 2025 500 $ +11.0 bps, 2026 500 $ +17.2 bps
+PRIMARY engine + size cost: rule 1b ≥ 75 % of its 500 $ bps: largest 500 $ | 2025 500 $ +11.0 bps, 2026 500 $ +17.2 bps
+PRIMARY engine + size cost: rule 1b ≥ 50 % of its 500 $ bps: largest 5,000 $ | 2025 500 $ +11.0 bps, 2026 500 $ +17.2 bps
+PRIMARY engine + size cost: rule 1c ≥ 2 %/month: largest 2,500 $ → 2025 +2.87 % = +72 $/mo, 2026 +2.99 % = +75 $/mo
+PRIMARY engine + size cost: rule 1c ≥ 3 %/month: largest 500 $ → 2025 +3.85 % = +19 $/mo, 2026 +3.90 % = +20 $/mo
+PRIMARY engine + size cost: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 +3.85 %, 2026 +3.90 %)
+bound: prereg book line: rule 1b ≥ 90 % of its 500 $ bps: none | 2025 500 $ +2.1 bps, 2026 500 $ -4.1 bps
+bound: prereg book line: rule 1b ≥ 75 % of its 500 $ bps: none | 2025 500 $ +2.1 bps, 2026 500 $ -4.1 bps
+bound: prereg book line: rule 1b ≥ 50 % of its 500 $ bps: none | 2025 500 $ +2.1 bps, 2026 500 $ -4.1 bps
+bound: prereg book line: rule 1c ≥ 2 %/month: not reached at any size (500 $ 2025 +0.73 %, 2026 -0.93 %)
+bound: prereg book line: rule 1c ≥ 3 %/month: not reached at any size (500 $ 2025 +0.73 %, 2026 -0.93 %)
+bound: prereg book line: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 +0.73 %, 2026 -0.93 %)
+bound: exit-anchored: rule 1b ≥ 90 % of its 500 $ bps: largest 500 $ | 2025 500 $ +9.6 bps, 2026 500 $ +13.3 bps
+bound: exit-anchored: rule 1b ≥ 75 % of its 500 $ bps: largest 500 $ | 2025 500 $ +9.6 bps, 2026 500 $ +13.3 bps
+bound: exit-anchored: rule 1b ≥ 50 % of its 500 $ bps: largest 2,500 $ | 2025 500 $ +9.6 bps, 2026 500 $ +13.3 bps
+bound: exit-anchored: rule 1c ≥ 2 %/month: largest 2,500 $ → 2025 +2.39 % = +60 $/mo, 2026 +2.11 % = +53 $/mo
+bound: exit-anchored: rule 1c ≥ 3 %/month: largest 500 $ → 2025 +3.36 % = +17 $/mo, 2026 +3.02 % = +15 $/mo
+bound: exit-anchored: rule 1c ≥ 4 %/month: not reached at any size (500 $ 2025 +3.36 %, 2026 +3.02 %)
+
+== K5N+e exit cost over the engine price (prereg book), covered: class | spread | n | market exits $ | take buy-backs $
+  2025     500 $ | rt ≤10: n 81 mkt -1.9 bb -0.0 | rt >10: n 49 mkt -46.6 bb -0.0 | stop ≤10: n 12 mkt -0.4 bb -0.0 | stop >10: n 4 mkt -1.3 bb -0.0 | trail ≤10: n 35 mkt +0.2 bb -0.0 | trail >10: n 24 mkt -21.9 bb -0.0
+  2025   2,500 $ | rt ≤10: n 81 mkt -43.1 bb -0.0 | rt >10: n 49 mkt -258.6 bb -0.0 | stop ≤10: n 12 mkt -5.3 bb -0.0 | stop >10: n 4 mkt -7.3 bb -0.0 | trail ≤10: n 35 mkt -6.2 bb -0.0 | trail >10: n 24 mkt -120.1 bb -0.0
+  2025   5,000 $ | rt ≤10: n 81 mkt -146.7 bb -0.0 | rt >10: n 49 mkt -576.4 bb -0.0 | stop ≤10: n 12 mkt -16.4 bb -0.0 | stop >10: n 4 mkt -15.8 bb -0.0 | trail ≤10: n 35 mkt -25.9 bb -0.0 | trail >10: n 24 mkt -253.0 bb -0.0
+  2025  10,000 $ | rt ≤10: n 81 mkt -494.1 bb -0.5 | rt >10: n 49 mkt -1,385.1 bb -0.0 | stop ≤10: n 12 mkt -49.3 bb -0.0 | stop >10: n 4 mkt -35.1 bb -0.0 | trail ≤10: n 35 mkt -97.7 bb -0.0 | trail >10: n 24 mkt -552.6 bb -0.0
+  2025  25,000 $ | rt ≤10: n 81 mkt -2,597.2 bb -5.8 | rt >10: n 49 mkt -4,932.7 bb -2.2 | stop ≤10: n 12 mkt -196.4 bb -0.0 | stop >10: n 4 mkt -114.6 bb -0.0 | trail ≤10: n 35 mkt -525.5 bb -0.0 | trail >10: n 24 mkt -1,708.9 bb -0.0
+  2025  50,000 $ | rt ≤10: n 81 mkt -9,972.5 bb -24.2 | rt >10: n 49 mkt -14,781.3 bb -8.8 | stop ≤10: n 12 mkt -631.6 bb -0.0 | stop >10: n 4 mkt -307.8 bb -0.0 | trail ≤10: n 35 mkt -1,829.6 bb -0.0 | trail >10: n 24 mkt -4,325.3 bb -0.0
+  2025 100,000 $ | rt ≤10: n 81 mkt -40,071.8 bb -119.2 | rt >10: n 49 mkt -48,877.1 bb -53.8 | stop ≤10: n 12 mkt -2,238.0 bb -0.0 | stop >10: n 4 mkt -972.7 bb -0.0 | trail ≤10: n 35 mkt -6,771.8 bb -11.5 | trail >10: n 24 mkt -12,659.5 bb -5.6
+  2025 250,000 $ | rt ≤10: n 81 mkt -261,543.9 bb -2,451.5 | rt >10: n 49 mkt -278,487.1 bb -741.0 | stop ≤10: n 12 mkt -13,499.6 bb -0.0 | stop >10: n 4 mkt -6,438.4 bb -0.0 | trail ≤10: n 35 mkt -51,484.7 bb -1,186.7 | trail >10: n 24 mkt -69,947.1 bb -4,737.6
+  2026     500 $ | rt ≤10: n 94 mkt -3.8 bb -0.0 | rt >10: n 130 mkt -163.9 bb -1.0 | stop ≤10: n 7 mkt -0.4 bb -0.0 | stop >10: n 6 mkt -5.1 bb -0.0 | trail ≤10: n 24 mkt -0.2 bb -0.0 | trail >10: n 41 mkt -46.8 bb -0.0
+  2026   2,500 $ | rt ≤10: n 94 mkt -78.5 bb -0.0 | rt >10: n 130 mkt -887.4 bb -5.3 | stop ≤10: n 7 mkt -4.4 bb -0.0 | stop >10: n 6 mkt -29.2 bb -0.0 | trail ≤10: n 24 mkt -9.5 bb -0.0 | trail >10: n 41 mkt -248.7 bb -0.2
+  2026   5,000 $ | rt ≤10: n 94 mkt -255.9 bb -0.1 | rt >10: n 130 mkt -1,917.2 bb -11.1 | stop ≤10: n 7 mkt -12.1 bb -0.0 | stop >10: n 6 mkt -66.3 bb -0.0 | trail ≤10: n 24 mkt -33.5 bb -0.0 | trail >10: n 41 mkt -522.0 bb -0.4
+  2026  10,000 $ | rt ≤10: n 94 mkt -844.5 bb -0.4 | rt >10: n 130 mkt -4,344.8 bb -24.0 | stop ≤10: n 7 mkt -33.8 bb -0.0 | stop >10: n 6 mkt -160.4 bb -0.0 | trail ≤10: n 24 mkt -115.6 bb -0.2 | trail >10: n 41 mkt -1,125.9 bb -1.1
+  2026  25,000 $ | rt ≤10: n 94 mkt -4,406.7 bb -3.0 | rt >10: n 130 mkt -14,404.6 bb -83.7 | stop ≤10: n 7 mkt -145.1 bb -0.0 | stop >10: n 6 mkt -599.5 bb -0.0 | trail ≤10: n 24 mkt -640.6 bb -2.9 | trail >10: n 41 mkt -3,333.3 bb -20.6
+  2026  50,000 $ | rt ≤10: n 94 mkt -16,248.5 bb -20.3 | rt >10: n 130 mkt -39,926.3 bb -327.6 | stop ≤10: n 7 mkt -478.9 bb -0.0 | stop >10: n 6 mkt -1,793.6 bb -0.0 | trail ≤10: n 24 mkt -2,426.4 bb -14.6 | trail >10: n 41 mkt -8,810.0 bb -230.5
+  2026 100,000 $ | rt ≤10: n 94 mkt -68,752.2 bb -218.1 | rt >10: n 130 mkt -126,829.1 bb -1,375.3 | stop ≤10: n 7 mkt -1,866.2 bb -0.0 | stop >10: n 6 mkt -5,449.4 bb -0.0 | trail ≤10: n 24 mkt -9,833.0 bb -102.9 | trail >10: n 41 mkt -27,078.0 bb -1,218.3
+  2026 250,000 $ | rt ≤10: n 94 mkt -503,252.4 bb -4,217.9 | rt >10: n 130 mkt -696,377.0 bb -12,322.2 | stop ≤10: n 7 mkt -11,623.4 bb -0.0 | stop >10: n 6 mkt -23,195.5 bb -0.0 | trail ≤10: n 24 mkt -65,487.4 bb -2,667.7 | trail >10: n 41 mkt -153,241.0 bb -15,519.9
+
+== July 2025, p 3 stored trades (descriptive, outside rules 1b / 1c; no p 1 run possible, В-266)
+  K0N+e: trades 36, covered 28; engine Σ +21.69 $ at 500 $
+         500 $: covered Σ +14 $ = +2.76 % | +12.6 bps
+       2,500 $: covered Σ +64 $ = +2.54 % | +11.6 bps
+       5,000 $: covered Σ +114 $ = +2.29 % | +10.4 bps
+      10,000 $: covered Σ +185 $ = +1.85 % | +8.4 bps
+      25,000 $: covered Σ +158 $ = +0.63 % | +2.9 bps
+      50,000 $: covered Σ -833 $ = -1.67 % | -7.6 bps
+     100,000 $: covered Σ -7,158 $ = -7.16 % | -32.5 bps
+     250,000 $: covered Σ -54,936 $ = -21.97 % | -99.9 bps
+  K5N+e: trades 27, covered 21; engine Σ +2.78 $ at 500 $
+         500 $: covered Σ -2 $ = -0.44 % | -2.7 bps
+       2,500 $: covered Σ -16 $ = -0.62 % | -3.8 bps
+       5,000 $: covered Σ -42 $ = -0.84 % | -5.1 bps
+      10,000 $: covered Σ -121 $ = -1.21 % | -7.3 bps
+      25,000 $: covered Σ -575 $ = -2.30 % | -13.9 bps
+      50,000 $: covered Σ -2,214 $ = -4.43 % | -26.8 bps
+     100,000 $: covered Σ -9,640 $ = -9.64 % | -58.4 bps
+     250,000 $: covered Σ -58,763 $ = -23.51 % | -142.5 bps
