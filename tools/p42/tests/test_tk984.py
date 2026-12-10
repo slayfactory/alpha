@@ -115,3 +115,24 @@ def test_two_lots_same_ms_one_walk():
     r = S.simulate(lots, book, [], k=1)
     ents = [x for x in r["legs"] if x[0] == "ent"]
     assert len(ents) == 1 and ents[0][2] == pytest.approx(500)
+
+
+def test_all_flags_off_equals_engine_mirror():
+    o = trade(takes=((0, 96, 250), (0, 95, 250)), lots=2)
+    lots = S.parse(o)
+    for k in (1, 20):
+        r = S.simulate(lots, flat_book(), [], k, book_entry=False, book_takes=False, book_exit=False)
+        g, f = S.engine_mirror(lots, k)
+        assert r["gross"] == pytest.approx(g) and r["fees"] == pytest.approx(f)
+
+
+def test_engine_unfilled_take_not_counted_twice():
+    o = trade(takes=((0, 95, 500),))
+    o = [x for x in o if not (x[2] == "take1" and x[4] == "fill")]  # the engine never filled the take
+    for x in o:
+        if x[2] == "stop":
+            x[7] = int(S.LOT_U)  # the whole lot leaves by the stop
+    lots = S.parse(o)
+    r = S.simulate(lots, flat_book(), [(10, 94 * P, 100 * Q, True)], k=1)
+    assert r["take_q"] == 0 and r["take_fill"] == 0
+    assert r["gross"] == pytest.approx(2.5 * (100 - 101))

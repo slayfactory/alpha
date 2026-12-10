@@ -5,7 +5,8 @@
 
 One row per (trade key, size): size_usd (position = both lots), net / gross / fees / funding $, filled entry $, flags, take qty filled
 share, entry vwap vs the engine entry (bps), liquidity of the coin at entry (bid $ within 1 % of the mid, spread bps), the engine net
-× size / 500 (same trade). Size 500 = the identity gate I2; `mirror` columns = gate I1 (engine fills through this accounting).
+× size / 500 (same trade); the decomposition net_m (engine fills at this size = engine × k) → net_e (+ book entry) → net_et
+(+ book takes) → net (+ book exits). Size 500 = the identity gate I2; `mirror` columns = gate I1 (engine fills through this accounting).
 Trades: one per (sym, sig) — a trade of both cells is replayed once (identical order logs asserted).
 """
 import csv
@@ -61,7 +62,7 @@ def main(src, bookdir, dst):
             continue
         seen[key] = t
     cols = ["sym", "sig", "day", "kind", "status", "size", "net", "gross", "fees", "funding", "ent_usd", "exh_ent", "exh_exit", "take_q", "take_fill",
-            "ent_slip_bps", "eng_net", "mirror_dg", "mirror_df", "dep1_usd", "spread_bps"]
+            "ent_slip_bps", "eng_net", "net_m", "net_e", "net_et", "mirror_dg", "mirror_df", "dep1_usd", "spread_bps"]
     n_ok = 0
     with open(dst, "w", newline="") as f:
         w = csv.writer(f)
@@ -76,7 +77,7 @@ def main(src, bookdir, dst):
             st = "nodata" if t["day"] < "2025-06-28" else (m or {}).get("status", "missing")
             base = [t["sym"], t["sig"], t["day"], t["kind"], st]
             if st != "ok":
-                w.writerow(base + [0] + [""] * 14 + [f"{dg:.3e}", f"{df:.3e}", "", ""])
+                w.writerow(base + [0] + [""] * 17 + [f"{dg:.3e}", f"{df:.3e}", "", ""])
                 continue
             z = np.load(f"{bookdir}/b/{t['sym']}-{t['sig']}.npz")
             tape = list(zip(z["tt"].tolist(), z["tp"].tolist(), z["tq"].tolist(), z["tbm"].tolist())) if "tt" in z else []
@@ -85,14 +86,16 @@ def main(src, bookdir, dst):
             n_ok += 1
             for size in SIZES:
                 k = size / 500
-                r = S.simulate(lots, book_at, tape, k)
                 fund = t["funding"] * k
+                steps = [S.simulate(lots, book_at, tape, k, *fl) for fl in ((False, False, False), (True, False, False), (True, True, False))]
+                nm, ne, net_ = (x["gross"] - x["fees"] + fund for x in steps)
+                r = S.simulate(lots, book_at, tape, k)
                 net = r["gross"] - r["fees"] + fund
                 e1 = lots[min(lots)]
                 vw0 = next(x[3] for x in r["legs"] if x[0] == "ent")
                 slip = (e1.ent_px - vw0) / e1.ent_px * 1e4  # + = our sell is worse than the engine's
                 w.writerow(base + [size, f"{net:.6f}", f"{r['gross']:.6f}", f"{r['fees']:.6f}", f"{fund:.6f}", f"{r['ent_usd']:.2f}", int(r["exh_ent"]),
-                                   int(r["exh_exit"]), f"{r['take_q']:.6g}", f"{r['take_fill']:.6g}", f"{slip:.3f}", f"{t['net'] * k:.6f}",
+                                   int(r["exh_exit"]), f"{r['take_q']:.6g}", f"{r['take_fill']:.6g}", f"{slip:.3f}", f"{t['net'] * k:.6f}", f"{nm:.6f}", f"{ne:.6f}", f"{net_:.6f}",
                                    f"{dg:.3e}", f"{df:.3e}", f"{dep:.0f}", f"{spr:.3f}"])
     print(f"{len(seen)} trades, {n_ok} replayed -> {dst}")
 

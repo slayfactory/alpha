@@ -10,7 +10,8 @@ Rules (prereg TK-984):
   every ask below p and q at p. Prints at or after T are never used (no look-ahead). New quotes after tb are unknown and not added.
 - Market order (e1, e2 = conditional market, stop, rt) at the engine fill ms (= trigger + 4 ms): walk the book; orders of one trade on
   one side at the same ms are one walk. Past the captured depth (±25 % of the mid) the rest fills at the deepest captured price, flagged.
-- Take (buy limit at X, placed at place_ms, arrives place_ms + 4): queue ahead = the bid qty at X in the book at arrival (never reduced
+- Take the engine filled (buy limit at X, placed at place_ms, arrives place_ms + 4; an engine-unfilled take is already inside the
+  engine market exit and is not placed): queue ahead = the bid qty at X in the book at arrival (never reduced
   by our own entry walk, never by cancels: only by prints at X). Fill credit from seller prints at t >= arrival and t < the lot's end:
   a print below X fills us directly (it traded through our price; queue at X is then gone); a print at X first eats the queue ahead.
   One print's qty is given once, to our live orders in price priority (highest bid first). Unfilled take qty is bought back at the
@@ -157,9 +158,12 @@ def engine_mirror(lots, k=1.0):
 
 
 # ---------------------------------------------------------------- the size replay
-def simulate(lots, book_at, tape, k):
+def simulate(lots, book_at, tape, k, book_entry=True, book_takes=True, book_exit=True):
     """lots = parse(); book_at(T) -> (bids, asks) fresh at T (freshen applied); tape = [(t, p, q, sell)] sorted;
-    k = S / 500 (position size over the engine's 500 $). -> dict of $ and diagnostics."""
+    k = S / 500 (position size over the engine's 500 $). The three flags switch each part between the book rules and the engine's own
+    fills (all False = the engine mirror at k; used for the decomposition engine -> +entry -> +takes -> +exits).
+    Takes the engine never filled are not placed: their quantity is already inside the engine's market exit of the lot.
+    -> dict of $ and diagnostics."""
     out = dict(gross=0.0, fees=0.0, ent_usd=0.0, exh_ent=False, exh_exit=False, take_q=0.0, take_fill=0.0, legs=[])
     # 1. entries (one walk per ms)
     by_ms = {}
@@ -168,34 +172,43 @@ def simulate(lots, book_at, tape, k):
     Q, PE = {}, {}
     for ms, ls in sorted(by_ms.items()):
         usd = sum(L.ent_u / 1e6 * k for L in ls)
-        bids, _ = book_at(ms)
-        q, vw, ex = walk_usd(bids, usd)
-        out["exh_ent"] |= ex
-        for L in ls:
-            share = (L.ent_u / 1e6 * k) / usd
-            Q[L.lot], PE[L.lot] = q * share, vw
+        if book_entry:
+            bids, _ = book_at(ms)
+            q, vw, ex = walk_usd(bids, usd)
+            out["exh_ent"] |= ex
+            for L in ls:
+                share = (L.ent_u / 1e6 * k) / usd
+                Q[L.lot], PE[L.lot] = q * share, vw
+        else:
+            for L in ls:
+                Q[L.lot], PE[L.lot] = L.ent_u / 1e6 * k / (L.ent_px / PX), float(L.ent_px)
+            vw = sum(PE[L.lot] * Q[L.lot] for L in ls) / sum(Q[L.lot] for L in ls)
         out["ent_usd"] += usd
         out["fees"] += usd * TAKER_BPS / 1e4
         out["legs"].append(("ent", ms, usd, vw))
-    # 2. takes: queue at arrival, tape allocation (price priority, one print given once)
+    # 2. takes the engine filled: queue at arrival, tape allocation (price priority, one print given once)
     orders = []
     for L in lots.values():
         for place, X, su, fill in L.takes:
-            arr = place + LAT
-            if arr >= L.end_ms:
+            if fill is None:
                 continue
-            bids, _ = book_at(arr)
-            qa = dict(bids).get(X, 0) / QX
-            orders.append(dict(lot=L.lot, X=X, arr=arr, end=L.end_ms, need=su / LOT_U * Q[L.lot], got=0.0, queue=qa))
+            need = su / LOT_U * Q[L.lot]
+            o = dict(lot=L.lot, X=X, arr=place + LAT, end=L.end_ms, need=need, got=0.0, queue=0.0)
+            if not book_takes:
+                o["got"] = need
+            elif o["arr"] < o["end"]:
+                bids, _ = book_at(o["arr"])
+                o["queue"] = dict(bids).get(X, 0) / QX
+            orders.append(o)
     out["take_q"] = sum(o["need"] for o in orders)
-    if orders:
-        t0 = min(o["arr"] for o in orders)
-        live_sorted = sorted(orders, key=lambda o: (-o["X"], o["arr"]))
+    live = sorted([o for o in orders if book_takes and o["arr"] < o["end"]], key=lambda o: (-o["X"], o["arr"]))
+    if live:
+        t0, xmax = min(o["arr"] for o in live), max(o["X"] for o in live)
         for t, p, q, sell in tape:
-            if t < t0 or not sell:
+            if t < t0 or not sell or p > xmax:
                 continue
             v = q / QX
-            for o in live_sorted:
+            for o in live:
                 if v <= 0:
                     break
                 if not (o["arr"] <= t < o["end"]) or o["X"] < p:
@@ -212,33 +225,35 @@ def simulate(lots, book_at, tape, k):
                 f = min(v, need)
                 o["got"] += f
                 v -= f
-        for o in orders:
-            out["take_fill"] += o["got"]
-            e = PE[o["lot"]]
-            out["gross"] += o["got"] * (e - o["X"]) / PX
-            out["fees"] += o["got"] * o["X"] / PX * MAKER_BPS / 1e4
-    # 3. market exits: the engine's own (fraction of the lot) + the unfilled take qty at the lot's end
+    for o in orders:
+        out["take_fill"] += o["got"]
+        e = PE[o["lot"]]
+        out["gross"] += o["got"] * (e - o["X"]) / PX
+        out["fees"] += o["got"] * o["X"] / PX * MAKER_BPS / 1e4
+    # 3. market exits: the engine's own (fraction of the lot) + the unfilled take qty at the lot's last market exit (or its end)
     resid = {L.lot: 0.0 for L in lots.values()}
     for o in orders:
         resid[o["lot"]] += o["need"] - o["got"]
-    for L in lots.values():
-        for place, X, su, fill in L.takes:
-            if place + LAT >= L.end_ms:  # never arrived: bought back at the end
-                resid[L.lot] += su / LOT_U * Q[L.lot]
     buys = {}
     for L in lots.values():
-        last = max([m for m, *_ in L.mkt], default=None)
+        last = max(L.mkt, default=None)
         for ms, px, su, role in L.mkt:
-            buys.setdefault(ms, []).append((L.lot, su / LOT_U * Q[L.lot]))
-        if resid[L.lot] > 1e-15:
-            buys.setdefault(last if last is not None else L.end_ms, []).append((L.lot, resid[L.lot]))
+            buys.setdefault(ms, []).append((L.lot, su / LOT_U * Q[L.lot], px))
+        if resid[L.lot] > 1e-12:
+            if last is not None:
+                buys.setdefault(last[0], []).append((L.lot, resid[L.lot], last[1]))
+            else:
+                buys.setdefault(L.end_ms, []).append((L.lot, resid[L.lot], None))
     for ms, parts in sorted(buys.items()):
-        qty = sum(q for _, q in parts)
-        _, asks = book_at(ms)
-        vw, ex = walk_qty(asks, qty)
-        out["exh_exit"] |= ex
-        for lot, q in parts:
-            out["gross"] += q * (PE[lot] - vw) / PX
-        out["fees"] += qty * vw / PX * TAKER_BPS / 1e4
-        out["legs"].append(("buy", ms, qty, vw))
+        qty = sum(q for _, q, _ in parts)
+        use_book = book_exit or any(px is None for _, _, px in parts)
+        if use_book:
+            _, asks = book_at(ms)
+            vw, ex = walk_qty(asks, qty)
+            out["exh_exit"] |= ex
+        for lot, q, px in parts:
+            x = vw if use_book else px
+            out["gross"] += q * (PE[lot] - x) / PX
+            out["fees"] += q * x / PX * TAKER_BPS / 1e4
+        out["legs"].append(("buy", ms, qty, vw if use_book else None))
     return out
