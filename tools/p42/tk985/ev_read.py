@@ -17,12 +17,14 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import math
+import os
 import sys
 
 import numpy as np
 
 import lib as L
 from ev_twin import auc, fit_logit
+from ev_cf import ANCHOR_XS
 from ev_rules import RULES
 
 PERIODS = {"Aug–Dec 2025": ("2025", "2025-08-01", "2026-01-01"), "Jan–13 Nov 2026": ("2026", "2026-01-01", "2026-11-14")}
@@ -263,10 +265,47 @@ def read(rows: list[dict], S: np.ndarray | None = None) -> str:
     return "\n".join(W) + "\n"
 
 
+def read_anchor(A: list[dict]) -> str:
+    """critic round 12 item 1: b_x = stops ÷ trades reaching −x (MAE >= x) and the trivial rule «exit at −x» (r = share of stops reached, p = b_x) — the price-alone anchor of every
+    event rule that exits at −x; on the rules' window (2026 to 13.11, round 12 item 4)."""
+    W: list[str] = []
+    o = W.append
+    o("\n### Price-alone anchor «exit at −x» (critic round 12 item 1; same window as the rules: Aug–Dec 2025, Jan–13 Nov 2026)\n")
+    o("Reach −x = MAE (bar high over the lot's life vs the lot entry, 1-s path) >= x % of price. b_x = stops among the trades that reach −x (the base of a rule exiting at −x; "
+      "of 100 firings of «exit at −x» b_x are future stops). Anchor action = every lot's stop at entry × (1 + x %) from the entry, fill stop + 1 bp (as E1 / E2). "
+      "An event rule exiting at −x is worth something only above this anchor (its p > b_x at its recall).\n")
+    o("| line · period | x % | trades | stops | reach −x n | stops reaching (r = of all stops) | b_x % | reaching: win / small n | avg win of reaching % | "
+      "anchor Δ vs base % / trade [SE · MDE] | Δ month % | anchor stops → n a month |")
+    o("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for ln in LINES:
+        for pn, (per, _a, _b) in PERIODS.items():
+            G = [r for r in A if r["line"] == ln and r["period"] == per]
+            if not G:
+                continue
+            nm = len({r["month"] for r in G})
+            st = [r for r in G if r["base_cl"] == "stop"]
+            for x in ANCHOR_XS:
+                re_ = [r for r in G if float(r["mae_bps"]) >= 100.0 * x]
+                rs = [r for r in re_ if r["base_cl"] == "stop"]
+                rw = [r for r in re_ if r["base_cl"] == "win"]
+                rsm = [r for r in re_ if r["base_cl"] == "small"]
+                d = np.array([float(r[f"a{x}_pnl"]) - float(r["base_pnl"]) for r in G])
+                pm = paired(d)
+                n_st = sum(r[f"a{x}_cl"] == "stop" for r in G)
+                bx = 100.0 * len(rs) / len(re_) if re_ else float("nan")
+                aw = sum(float(r["base_pnl"]) for r in rw) / len(rw) / 25.0 if rw else float("nan")
+                o(f"| {ln} · {pn} | {x} | {len(G)} | {len(st)} | {len(re_)} | {len(rs)} ({u(100.0 * len(rs) / len(st), 0) if st else 'n/a'} %) | {u(bx, 1)} | {len(rw)} / {len(rsm)} | "
+                  f"{f(aw)} | {f(pm[0] / 25.0, 3)} [{u(pm[1] / 25.0, 3)} · {u(pm[2] / 25.0, 3)}] | {f(d.sum() / 25.0 / nm)} | {u(len(st) / nm, 1)} → {u(n_st / nm, 1)} |")
+    return "\n".join(W) + "\n"
+
+
 def main(d: str, out: str):
     rows = read_rows(f"{d}/rows.csv")
     S = np.load(f"{d}/samples.npz")["S"]
-    open(out, "w", encoding="utf-8").write(read(rows, S))
+    txt = read(rows, S)
+    if os.path.exists(f"{d}/anchor.csv"):
+        txt += read_anchor(list(csv.DictReader(open(f"{d}/anchor.csv", encoding="utf-8"))))
+    open(out, "w", encoding="utf-8").write(txt)
 
 
 if __name__ == "__main__":

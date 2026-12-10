@@ -17,7 +17,7 @@ import os
 
 import numpy as np
 
-from ev_cf import counterfactual, recon_error, row
+from ev_cf import anchor_row, counterfactual, recon_error, row
 from ev_rules import ENTRY_RULES, RULES, Ctx, fire
 
 ELIG = dict(E1=(0, 1), E2=(0,), E3=(0, 1, 2, 3), E4=(0, 1, 2, 3), E5=(2,), E7=(0, 1, 2, 3), E8=(1, 2), E10=(0,), E11=(2,), E12=(0, 1, 2, 3))
@@ -179,11 +179,14 @@ def run(meta_path: str, ev_dir: str, book_dir: str | None, out_dir: str, rules=R
                 th, ch = twin_select([mx[(i, rule, ln)] for i in idx], n)
                 theta[(rule, ln, per)], chosen[(rule, ln, per)] = th, {idx[j] for j in ch}
     # pass 3: rows + samples
-    rows, S = [], []
+    rows, S, A = [], [], []
     cols = ("i", "rule", "mins", "exc", "state", "flag", "stop", "minus", "plus", "period", "line")
     for i, m in enumerate(metas):
         ctx = load_ctx(m, ev_dir, book_dir, bs)
         err = recon_error(ctx)
+        ar = anchor_row(ctx)
+        for ln in trade_lines(m):
+            A.append(dict(ar, line=ln))
         for rule in rules:
             for ln in trade_lines(m):
                 tw = {}
@@ -225,6 +228,11 @@ def run(meta_path: str, ev_dir: str, book_dir: str | None, out_dir: str, rules=R
             wr = csv.DictWriter(fh, fieldnames=keys)
             wr.writeheader()
             wr.writerows(rows)
+    if A:
+        with open(f"{out_dir}/anchor.csv", "w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=list(A[0].keys()))
+            wr.writeheader()
+            wr.writerows(A)
     np.savez_compressed(f"{out_dir}/samples.npz", S=np.vstack(S) if S else np.zeros((0, len(cols))), cols=np.array(cols))
     json.dump({f"{k[0]}|{k[1]}|{k[2]}": v for k, v in nfire.items()}, open(f"{out_dir}/fire-counts.json", "w"), indent=1)
     return rows

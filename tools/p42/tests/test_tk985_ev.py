@@ -776,3 +776,39 @@ def test_driver_twin_fires_exactly_as_often_as_the_rule(tmp_path):
     assert os.path.exists(tmp_path / "out" / "rows.csv") and os.path.exists(tmp_path / "out" / "samples.npz")
     text = RD.read(RD.read_rows(str(tmp_path / "out" / "rows.csv")), np.load(tmp_path / "out" / "samples.npz")["S"])
     assert "#### E1" in text
+    an = list(csv.DictReader(open(tmp_path / "out" / "anchor.csv", encoding="utf-8")))
+    assert len(an) == 48
+    assert all(float(r["mae_bps"]) >= 5 for r in an if r["base_cl"] == "stop")         # stops drift >= +0.05 % before the exit
+    at = RD.read_anchor(an)
+    assert "Price-alone anchor" in at and "| K0N · Aug–Dec 2025 | 0.2 | 24 | 4 |" in at
+
+
+# ───────────────────────────── the anchor «exit at −x» (critic round 12 item 1) ─────────────────────────────
+
+def test_anchor_hit_exits_at_entry_plus_x_plus_one_bp():
+    meta, bars = mk()
+    bars["hi"][2200] = E * 1.0031                                 # 0.31 % adverse: x 0.3 hit, x 0.5 not
+    ctx = ctx_of(meta, bars)
+    assert C.mae_bps(ctx) == pytest.approx(31.0, abs=1e-6)
+    a3, a5 = C.anchor(ctx, 0.3), C.anchor(ctx, 0.5)
+    assert a3["changed"] == 1 and a3["cf_cl"] == "stop"
+    assert a3["cf_pnl"] == pytest.approx(_cap_exit_pnl(E * 1.003 * (1 + 1e-4)), abs=1e-9)
+    assert a5 == dict(cf_pnl=meta["pnl"], cf_cl=meta["cl"], changed=0)
+
+
+def test_anchor_flat_path_is_the_base_and_entry_bar_is_excluded():
+    meta, bars = mk()
+    bars["hi"][KS] = E * 1.02                                     # the entry bar itself (pre-entry trades inside the second) is not on the path
+    ctx = ctx_of(meta, bars)
+    assert C.mae_bps(ctx) == 0.0
+    r = C.anchor_row(ctx)
+    assert all(r[f"a{x}_ch"] == 0 and r[f"a{x}_pnl"] == meta["pnl"] for x in C.ANCHOR_XS)
+
+
+def test_anchor_tighter_base_stop_wins():
+    meta, bars = mk()
+    meta["orders"].append([0, "stop", "reprice", ENT + 100_000, int(E * 1.002), SZ, "trail", 0])   # base stop 0.2 % from ENT + 100 s
+    bars["hi"][2200] = E * 1.004
+    ctx = ctx_of(meta, bars)
+    assert C.anchor(ctx, 0.3)["changed"] == 0                     # the base 0.2 % stop is in force at 2200: the anchor 0.3 % is not tighter
+    assert C.anchor(ctx, 0.2)["changed"] == 0                     # equal = not tighter

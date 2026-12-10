@@ -255,3 +255,52 @@ def row(ctx: Ctx, rule: str, twin: dict | None = None, eq: float = 0.8) -> dict:
     tw = twin or {}
     r.update(twin_t=tw.get("t") or 0, twin_cf_pnl=tw.get("cf_pnl", m["pnl"]), twin_cf_cl=tw.get("cf_cl", m["cl"]), twin_cf_ext=tw.get("cf_ext", int(m["ext"])))
     return r
+
+
+# ───────────────────────────── the price-alone anchor «exit at −x» (critic round 12 item 1) ─────────────────────────────
+
+ANCHOR_XS = (0.2, 0.3, 0.5, 1.0)                                  # x, % of price adverse from the lot entry (the evspec.py grid)
+
+
+def mae_bps(ctx: Ctx) -> float:
+    """maximum adverse excursion of the trade, bps: max over the base lots of (bar high − lot entry) / lot entry on the 1-s path from the bar after the lot entry to the bar of
+    the lot's base exit (the same path `act_caps` scans; a lot not entered = skipped)."""
+    out = 0.0
+    for k, L in ctx.lots.items():
+        if k < 0:
+            continue
+        base_exit = L["exit_ms"] if L.get("exit_ms") is not None else max((o[0] for o in L["outs"]), default=None)
+        if base_exit is None:
+            continue
+        k0, k1 = L["ent_ms"] // 1000 - ctx.b0 + 1, min(ctx.n - 1, base_exit // 1000 - ctx.b0)
+        if k1 >= k0:
+            out = max(out, (float(ctx.hi[k0:k1 + 1].max()) - L["ent_px"]) / L["ent_px"] * 1e4)
+    return out
+
+
+def anchor(ctx: Ctx, x: float) -> dict:
+    """«exit at −x»: from the entry every lot's stop -> lot entry x (1 + x %) (only where tighter than the base stop in force), the same path / fill as E1 / E2
+    (`act_caps`, hit = bar high >= stop, fill = stop x (1 + 1 bp)); = the trivial price-alone rule every event rule exiting at −x must beat (r 1, p = b_x)."""
+    m = ctx.m
+    lots0 = base_lots(ctx)
+    lots, _ = act_caps(ctx, lots0, int(m["ent"]), lambda L: L["ent_px"] * (1.0 + x / 100.0))
+    lots = {k: v for k, v in lots.items() if v is not None}
+    if lots == lots0:
+        return dict(cf_pnl=m["pnl"], cf_cl=m["cl"], changed=0)
+    pnl = m["pnl"] + 5.0 * (book_pnl(lots) - book_pnl(lots0))
+    ext = max(o[0] for L in lots.values() for o in L["outs"])
+    fund = m.get("fund", 0.0)
+    if fund and ext < m["ext"]:
+        pnl += fund * min(1.0, (ext - m["ent"]) / max(1, m["ext"] - m["ent"])) - fund
+    last_kind = max((o for L in lots.values() for o in L["outs"]), key=lambda o: o[0])[4]
+    return dict(cf_pnl=pnl, cf_cl="stop" if last_kind in STOP_KINDS else ("win" if pnl > 0 else "small"), changed=1)
+
+
+def anchor_row(ctx: Ctx) -> dict:
+    """one row per trade: MAE + the anchor counterfactual at every x of ANCHOR_XS."""
+    m = ctx.m
+    r = dict(sym=m["sym"], sig=m["sig"], ent=m["ent"], period=m["period"], month=m["mo"], base_cl=m["cl"], base_pnl=m["pnl"], mae_bps=mae_bps(ctx))
+    for x in ANCHOR_XS:
+        a = anchor(ctx, x)
+        r[f"a{x}_pnl"], r[f"a{x}_cl"], r[f"a{x}_ch"] = a["cf_pnl"], a["cf_cl"], a["changed"]
+    return r
