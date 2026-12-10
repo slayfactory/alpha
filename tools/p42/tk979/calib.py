@@ -38,7 +38,8 @@ def main(n_cd, out):
                 r = json.loads(line)
                 if r["t_eat10"] is not None and not r["dirty"]:
                     ep[k].append((1 if r["ask"] else -1, r["px"], r["t0"], r["t_eat10"], r["P"]))
-    res = {xi: dict(truth=0, hit=0, trig=0, prec_big=0, prec_any=0, lead=[]) for xi in range(len(V.XS))}
+    res = {(hv, xi): dict(truth=0, hit=0, trig=0, prec_big=0, prec_any=0, lead=[]) for hv in (0, 1) for xi in range(len(V.XS))}
+    bars = {}
     used = 0
     for (sym, day) in sorted(pick):
         tk = Ticks(sym, keep=1)
@@ -48,47 +49,64 @@ def main(n_cd, out):
             continue
         used += 1
         t, p, ag, usd, tick = v
+        if sym not in bars:
+            bars.clear()
+            m0, _o, _h, _l, _c, _ok, nat, _LV, _a, _b = V.prep(sym)
+            bars[sym] = (m0, nat)
+        m0, nat = bars[sym]
+
+        def hot(ms):
+            m = np.asarray(ms, np.int64) // 60_000 - m0
+            okm = (m >= 0) & (m < len(nat))
+            out = np.zeros(len(m), bool)
+            out[okm] = nat[m[okm]] >= V.HV
+            return out
         E = np.array(ep[(sym, day)], np.float64)
         for d in (1, -1):
-            Ed = E[E[:, 0] == d]
             q = p * d
             agd = (ag * d).astype(np.int8)
-            epx = np.round(Ed[:, 1] * 1e8)
-            big = Ed[:, 4] >= BIGP
+            Ed0 = E[E[:, 0] == d]
             for xi, X in enumerate(V.XS):
-                ks = V.tape(t, q, agd, usd, X, V.TAPE_WIN, V.TAPE_GAP)
-                tp, tt = p[ks].astype(np.float64), t[ks]
-                R = res[xi]
-                R["truth"] += int(big.sum())
-                R["trig"] += len(ks)
-                matched_ep = np.zeros(len(Ed), bool)
-                for j in range(len(ks)):
-                    m = (np.abs(epx - tp[j]) <= 2 * tick) & (Ed[:, 2] <= tt[j]) & (tt[j] <= Ed[:, 3] + 2000)
-                    if m.any():
-                        R["prec_any"] += 1
-                        if (m & big).any():
-                            R["prec_big"] += 1
-                            i = int(np.flatnonzero(m & big)[0])
-                            R["lead"].append(float(Ed[i, 3] - tt[j]))
-                        matched_ep |= m
-                R["hit"] += int((matched_ep & big).sum())
+                ks0 = V.tape(t, q, agd, usd, X, V.TAPE_WIN, V.TAPE_GAP)
+                for hv in (0, 1):
+                    # hv = 1: only triggers and truth eats in minutes with NATR(30) ≥ 1 % (critic G6)
+                    ks = ks0[hot(t[ks0])] if hv else ks0
+                    Ed = Ed0[hot(Ed0[:, 3])] if hv else Ed0
+                    epx = np.round(Ed[:, 1] * 1e8)
+                    big = Ed[:, 4] >= BIGP
+                    tp, tt = p[ks].astype(np.float64), t[ks]
+                    R = res[(hv, xi)]
+                    R["truth"] += int(big.sum())
+                    R["trig"] += len(ks)
+                    matched_ep = np.zeros(len(Ed), bool)
+                    for j in range(len(ks)):
+                        m = (np.abs(epx - tp[j]) <= 2 * tick) & (Ed[:, 2] <= tt[j]) & (tt[j] <= Ed[:, 3] + 2000)
+                        if m.any():
+                            R["prec_any"] += 1
+                            if (m & big).any():
+                                R["prec_big"] += 1
+                                i = int(np.flatnonzero(m & big)[0])
+                                R["lead"].append(float(Ed[i, 3] - tt[j]))
+                            matched_ep |= m
+                    R["hit"] += int((matched_ep & big).sum())
     rows = []
-    for xi, X in enumerate(V.XS):
-        R = res[xi]
-        rec = R["hit"] / max(R["truth"], 1)
-        pre = R["prec_big"] / max(R["trig"], 1)
-        f1 = 2 * rec * pre / max(rec + pre, 1e-12)
-        rows.append(dict(X=X, truth=R["truth"], hit=R["hit"], recall=rec, trig=R["trig"], trig_per_cd=R["trig"] / max(used, 1),
-                         precision_big=pre, precision_any=R["prec_any"] / max(R["trig"], 1), f1=f1,
-                         lead_ms_median=float(np.median(R["lead"])) if R["lead"] else None))
-    best = max(rows, key=lambda r: r["f1"])
+    for hv in (0, 1):
+        for xi, X in enumerate(V.XS):
+            R = res[(hv, xi)]
+            rec = R["hit"] / max(R["truth"], 1)
+            pre = R["prec_big"] / max(R["trig"], 1)
+            f1 = 2 * rec * pre / max(rec + pre, 1e-12)
+            rows.append(dict(natr_ge1=hv, X=X, truth=R["truth"], hit=R["hit"], recall=rec, trig=R["trig"], trig_per_cd=R["trig"] / max(used, 1),
+                             precision_big=pre, precision_any=R["prec_any"] / max(R["trig"], 1), f1=f1,
+                             lead_ms_median=float(np.median(R["lead"])) if R["lead"] else None))
+    best = max([r for r in rows if not r["natr_ge1"]], key=lambda r: r["f1"])
     json.dump(dict(coin_days=used, rows=rows, x_star=best["X"]), open(out, "w"), indent=1)
     print(f"coin-days {used}")
     for r in rows:
-        print(f"X {r['X']:>7.0f}: recall {r['recall']:.3f} ({r['hit']}/{r['truth']}), triggers {r['trig']} ({r['trig_per_cd']:.0f}/coin-day), "
-              f"precision big {r['precision_big']:.3f}, any eaten wall {r['precision_any']:.3f}, F1 {r['f1']:.3f}, "
-              f"median lead to eat10 {r['lead_ms_median']} ms")
-    print("X* =", best["X"])
+        print(f"{'NATR ≥ 1 % ' if r['natr_ge1'] else 'all minutes'} X {r['X']:>7.0f}: recall {r['recall']:.3f} ({r['hit']}/{r['truth']}), "
+              f"triggers {r['trig']} ({r['trig_per_cd']:.1f}/coin-day), precision big {r['precision_big']:.3f}, any eaten wall "
+              f"{r['precision_any']:.3f}, F1 {r['f1']:.3f}, median lead to eat10 {r['lead_ms_median']} ms")
+    print("X* (all minutes, best F1) =", best["X"])
 
 
 if __name__ == "__main__":

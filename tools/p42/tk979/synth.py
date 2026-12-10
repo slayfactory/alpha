@@ -42,11 +42,12 @@ def main(out):
                     g = -10 + 8 * np.log10(burst / 1000) + rng.normal(0, 40) + (20 if src == 1 else 0)
                     kind = 1 if g > 40 else (2 if g < -45 else 4)
                 r = dict(src=src, m=t_e // 60_000, d=d, w=60, zx=100 if src == 0 else (1 if src == 1 else -1), lpx=10 ** 8, lage=10,
-                         natr=nat, t0=t_e - 250, t_e=t_e, qe=10 ** 8, dist0=dist, slip=1.0, burst=burst, move10=mv, tick_bps=1.0,
+                         natr=nat, t0=t_e - 250, t_e=t_e, qe=10 ** 8, dist0=dist, slip=1.0, burst=burst, move10=mv, tick_bps=float(rng.uniform(0.2, 3.0)),
                          mfe=0.0, mae=0.0, kind=np.full(V.NC, kind, np.int8), g=np.full(V.NC, g), off=np.full(V.NC, 60_000),
                          fix=np.full(4, g))
                 if src == 2:
                     r["dtrig"] = np.full(4, 1e9)
+                    r["dprev"] = np.full(4, 1e9)
                 recs.append(r)
         V.save(f"S{ci:02d}USDT", out, recs, {"synthetic": 0}, 0)
     json.dump(dict(planted_v2_net=-11.9, planted_delta=20.0), open(f"{out}/planted.json", "w"))

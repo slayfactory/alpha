@@ -451,13 +451,16 @@ def cmd_run(sym, out_dir):
             if not (ZLO <= r["dist0"] <= BEYOND) or (r["t0"] - t_from) > 60_000:
                 lose("2:outzone")
                 continue
-            dtr = []
+            dtr, dpv = [], []
             for xi in range(len(XS)):
                 tr = trig[(d, xi)]
                 j = int(np.searchsorted(tr, r["t0"]))
                 near = min(abs(int(tr[j]) - r["t0"]) if j < len(tr) else 10 ** 12, abs(int(tr[j - 1]) - r["t0"]) if j > 0 else 10 ** 12)
                 dtr.append(near)
+                jr = int(np.searchsorted(tr, r["t0"], "right"))       # causal: the last trigger at / before t0
+                dpv.append(r["t0"] - int(tr[jr - 1]) if jr > 0 else 10 ** 12)
             r["dtrig"] = np.array(dtr, np.float64)
+            r["dprev"] = np.array(dpv, np.float64)
         r.update(src=src, m=m + m0, d=d, w=w, zx=zx, lpx=lp, lage=lage, natr=nt)
         recs.append(r)
     save(sym, out_dir, recs, lost, tk.bad)
@@ -465,7 +468,7 @@ def cmd_run(sym, out_dir):
 
 SCAL = ("src", "m", "d", "w", "zx", "lpx", "lage", "natr", "t0", "t_e", "qe", "dist0", "slip", "burst", "move10", "tick_bps", "mfe",
         "mae")
-VEC = (("kind", NC, np.int8), ("g", NC, np.float32), ("off", NC, np.int32), ("fix", len(FIX), np.float32), ("dtrig", len(XS), np.float64))
+VEC = (("kind", NC, np.int8), ("g", NC, np.float32), ("off", NC, np.int32), ("fix", len(FIX), np.float32), ("dtrig", len(XS), np.float64), ("dprev", len(XS), np.float64))
 
 
 def save(sym, out_dir, recs, lost, bad):
