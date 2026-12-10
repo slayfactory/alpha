@@ -31,6 +31,7 @@ def main():
     if not text or ESCAPE.search(text):
         return
     tail = "\n".join(text.strip().splitlines()[-6:])
+    tail = re.sub(r"«[^»]*»|`[^`]*`|\"[^\"]*\"", "", tail)  # quoted examples are not a question
     if not GO_ASK.search(tail):
         return
     print(json.dumps({"decision": "block", "reason": (
