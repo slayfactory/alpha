@@ -19,7 +19,7 @@ order-book stores (per-level size, 51–100 ms, prints with aggressor side). No 
   (A) is **«найдено на этих данных»**; none is fresh. 58 touches (46 clusters / 33 coin-days / 24 coins) cannot decide: smallest visible effect
   ≈ 60 bps (model, spread ≈ 165 bps a touch). **(A) gives: fill rate of each entry, the true spread of a trade (sd, bps), and the size of step (B)
   (vendor order-book history, ≈ 1 200 touches).** No «работает / не работает» from (A): the Chronicle entry is kind `measure`, verdict «не ясно»
-  or «описательно»; H-368 stays «не ясно». A positive row is a lead for (B), a negative row closes nothing (CI covers 0, 12 primary rows).
+  or «описательно»; H-368 stays «не ясно». A positive row is a lead for (B), a negative row closes nothing (CI covers 0, 6 primary + 6 context rows).
 - Not in (A): fresh coins / months (the 592 coins have no book), Bybit book, leverage, resting orders other than the three below, walls
   < 12 500 $ as a primary row, a bigger pivot, a stop shorter than 1 NATR.
 
@@ -45,16 +45,13 @@ window c ± 2, price P_w = px[c], near edge E_w = c − 2d, ZL(t) = $ of the 5 l
 
 **Trigger (entries M and L)** = the first t_g with ALL of: (1) t_g − t0 ≥ **T = 10 s** (the wall has stood); (2) ZL ≥ 12 500 $; (3) the near best (best ask for d = +1, best bid for
 d = −1) is strictly before the near edge E_w and its distance to the edge ≤ **D = 10 bps** or 3 ticks, whichever is wider («first comes within D under the wall»);
-(4) x_w = d (P_w − L) / L · 1e4 ∈ [−100, +5] bps; (5) NATR(30) ≥ 1 % (primary; ≥ 0,45 % as the context row — the same rule, the wider set); (6) the episode has not ended
+(4) x_w = d (P_w − L) / L · 1e4 ∈ [−100, +5] bps; (5) NATR(30) ≥ θ with θ = 1 % (primary) and θ = 0,45 % (context, the same rule on the wider set; every row below exists for both θ); (6) the episode has not ended
 (t_g < t_end) and is not dirty; (7) the whole path [t_g, t_g + 3 660 s] lies inside the store day and clear of unverified spans / trade-id holes (the TK-977 `covered`
-rule with this span; moments that fail are counted, never filled in). One trigger per episode.
+rule with this span; moments that fail are counted, never filled in); (8) **gap-clean (F1)**: t_g < the store's `cut` (the first unrepaired snapshot-less gap of the day + 30 min warm-up, the TK-977 / TK-978 `clean` definition). **Every row is read on the gap-clean moments (primary) and on the full set (beside); a row is a lead only if it holds in both.** One trigger per episode.
 **Trigger (entry I, «into»)** = the first t_g with (1), (4)–(7) and: (a) P_run ≥ 12 500 $, P_run = max ZL since t0; (b) F10 ≥ 0,5 · P_run, F10 = $ of own-side aggressor prints at the 5 levels c ± 2 in
 (t_g − 10 s, t_g] (the wall lost half of its size to prints, cancels do not count); (c) ZL ≥ 2 500 $ (the wall still stands); (d) the near best is not beyond the wall's far edge (c + 2d).
 S0 = max ZL over [t0, decision time] («its first size»).
-**Base (no wall)** = the TK-977 / V2 approach definition applied to the same stores: per coin-day, side and minute m with L(m) valid and NATR(30) ≥ the cell value, the first grid time in m where
-the near best is inside the zone [−100, +5] bps of L while the close of the bar m − 1 was further than 100 bps under it, and **no 5-level window of ≥ 12 500 $ lies on the break side between the near
-best and L + 5 bps** (read on the book at that time); one per (coin, side, 15-min cluster). Coins = the coins that have ≥ 1 wall moment; all their store coin-days. Same entry fill as M (and L:
-resting at the best near-side level, same queue rule, cancelled at 60 s or when the near best reaches L), same plain exits P. The base is read beside every wall row: pooled, by zone band (−100…−50 / −50…−10 / −10…+5) and by month.
+**Base (no wall), F6.** Per coin-day, side d and each of the three bands of x = d (P_near − L) / L · 1e4 (−100 … −50, −50 … −10, −10 … +5) the base moment is **the first 1-s grid time of a 15-min cluster at which the near best enters that band** (L valid, age ≥ 5, NATR(30) ≥ θ) **with no 5-level window of ≥ 12 500 $ on the break side between the near best and L + 5 bps** (read on the book at that time). Coins = the coins that have ≥ 1 wall moment; all their store coin-days of the same months. Same entry fills as M and L (L: resting at the best near-side level, same queue rule, cancelled at 60 s or when the near best reaches L), same plain exits P. The base for entry I is the M base of the wall's band. **Headline wall − base = Σ over coin × band cells of w · (wall mean − base mean), w = the number of wall moments in the cell** (cells without base moments are listed and dropped); the pooled base beside; by month beside.
 
 ## The three entries — one value each (D, T, F10 share above fixed)
 
@@ -66,7 +63,7 @@ resting at the best near-side level, same queue rule, cancelled at 60 s or when 
 
 ## Exits — fixed
 
-- **Wall-tied set W** (primary): out at market (t + 4 ms, walk of the exit side, `book_q` mode 1) at the first t_g with: (x1) the episode ended by cancel (`why = cancel`, t_end ≤ t_g) — the wall is pulled;
+- **Wall-tied set W** (primary): out at market (t + 4 ms, walk of the exit side, `book_q` mode 1) at the first t_g with: (x1) the episode ended by cancel (`why = cancel`, t_end ≤ t_g) — the wall is pulled; **episode end reasons mapped (F4)**: cancel → x1; eaten and through → hold (x3 and the common exits act); out (|c − mid| > 1,5 %, the wall left the band) → hold; open_end → the moment is excluded by (7)/(6) (counted); the trade is not closed by any other reason;
   (x2) ZL ≥ 1,5 · S0 — refilled above its first size; (x3) the wall was consumed after the fill (the near best at or beyond c + 2d) and now the exit-side best is back under P_w (price fell back under the wall);
   plus the common exits below. **Plain set P** (the base's set, a row for every entry): the common exits only.
 - **Common exits**: target = a resting limit at L + 1 · N (d · q), filled by the first aggressor print through it (≥ 1 tick beyond, the TK-979 B5 rule), at the target price, maker fee, placed at the
@@ -76,7 +73,7 @@ resting at the best near-side level, same queue rule, cancelled at 60 s or when 
 
 ## Rows, reading, trial count
 
-3 entries × 2 exit sets × 2 cells (NATR ≥ 1 %, ≥ 0,45 %) = **12 primary rows** (best-of-12 flagged); the base beside each. Sub-rows (descriptive, not counted as trials): zone bands, side, month, the 58 first touches
+3 entries × 2 exit sets at θ = 1 % = **6 primary rows**; the same 6 at θ = 0,45 % = 6 context rows; **best of 12 flagged**; no second value of any parameter is run in (A); the base beside each (below). Sub-rows (descriptive, not counted as trials): zone bands, side, month, the 58 first touches
 (the stored TK-977 B rows) as a subset of the triggers, wall in own units (below). Format (owner): **«из 100: N до цели, N стоп, N мелкий минус»** — target / stop / other exit with net < 0 / other exit with net ≥ 0
 as four lines with counts and $, wins · stops · small minuses · small pluses separately, per month, base beside, best entry first; max days to a new high, win rate, Sharpe, max stops and minuses in a row, R:R, max drawdown
 $ and % of $500 margin (п. 35, п. 42). Intervals by day-block bootstrap (coin-day blocks), reported with n, clusters (15 min), coins; top-3-coin and top-3-day out. For L: of 100 placed N filled; of the unfilled — how many ran
@@ -94,6 +91,23 @@ k ≥ 5 / 10 / 20 and P ≥ 2 500 $ at x_w ∈ [−100, +5], NATR ≥ 1 % / ≥ 
    LRC 2025-11-26, BTW 2026-10-17).
 3. **Truncation / coverage**: n moments dropped by (6), (7), no depth, entry beyond target, flag 2 exits — all printed before any outcome is read.
 
+## Amendment 1 — critic review 0 (F1–F13), before any compute
+
+Critic `thr_76q8w4fmrp`, `docs/research/reviews/tk988-critic-2026-12-11.md` @ ff7322f1a: gate 0 PASS (the data sees the wall, M / L / I are the owner's entries, the superset trigger is right, fixed values carry no look-ahead); FIX F1–F13.
+In place above: F1 (condition 8, gap-clean primary), F4 (end reasons), F6 (base), F7 (6 + 6). New:
+
+- **F2 (I fills).** Every I fill is flagged by the first book row at / after the arrival: the wall still holds ≥ 2 500 $ at or under P_w on that row («stands») or not («pulled / eaten in the same step»); the row is printed both ways, the lead needs both. «В нее» at the first touch = the subset of I fills whose trigger is the touch of the stored 58, labelled so.
+- **F3 (stale book).** Beside every M and L row the same moment priced on the **first book row at / after the arrival** (the TK-977 `next_batch` fill; for L the queue and the prints counted from that row). A row is a lead only when above zero on both pricings. For L: if on that row the ask (bid for a short) is at or under our price the order is a taker fill at that ask with the taker fee, counted apart.
+- **F5 (selection by data quality).** Before any outcome: n dropped by each of the rules (6) dirty, (7) covered, (8) gap-clean, and for kept against dropped the 60-min move after the trigger from minute bars (the signed move to the extreme of the next 60 minutes, bps, and the share reaching L + 1 N). If they differ every row carries «selected by data quality».
+- **F8 (no sign gate for B).** The size of (B) = clusters (not touches) needed per entry = (2,8 · sd ÷ 15 bps)² ÷ its fill rate, sd with its bootstrap interval and a robust sd (1,4826 · MAD) beside, against the ≈ 960 clusters that exist in the vendor history. The go / no-go of (B) is made from these numbers and from the money scale below only — **no row's sign decides it**.
+- **F9 (money scale).** From the measured counts: triggers a month (gap-clean and full) × 2 500 $ × an edge of +10 / +20 bps = $ a month and % of a stated deposit (500 $ margin and 2 500 $ deposit, В-271), for the $ rule and for walls in own units (k ≥ 5 / 10 / 20); next to the 100 coins only (the 592 coins have no book).
+- **F10 (the third part of the idea; coordinator ruling 11.12).** The owner's idea is «уровень + стенку + предикт на проедание»; the eat prediction is not an entry rule in (A) (TK-977 / TK-950: right in 13–22 of 100). **Descriptive sub-row (join of existing scores only, no fit, no verdict):** at each trigger the walk-forward TK-956 eat score `s` of the last frame of the episode with τ ≤ the trigger (`/data/tk977/out/s/<sym>/<day>.npz`) against the stored per-month fire threshold θ of TK-977; the rows of M / L / I at / above θ against below, with n.
+- **F11 (gates).** Added to Gates: (4) **truncation** — trigger, ZL, S0, L, NATR and the queue Q at ≥ 1 000 grid times are identical when the store is cut at t_g; (5) **subset** — each of the 58 stored touches has a trigger at or before its touch (count, lead time in s; touches the price jumped into without a trigger are reported); (6) **label-free counts before any outcome**: triggers per entry × θ (gap-clean / full), clusters (15 min), coin-days, coins, months, the funnel of the conditions.
+- **F12 (how trades end, how the limit selects).** Per row: exits by reason (target, stop, x1, x2, x3, cap); if the cap is the most frequent the row is called a clock trade. For L: the M result on the L-filled moments beside the unfilled ones.
+- **F13 (first line of the report, fixed).** «(A) не решает» + n, clusters, fill rates, sd a trade, the size of (B), the money scale; the money rows under it, each «найдено на этих данных» with its interval; Chronicle entry kind `measure`, never a verdict.
+- «No second value of any parameter is run in (A).»
+- Tie order inside one 100-ms step: stop, x1, x2, x3, cap (insurance stop first, so «stop» counts price-triggered losses only).
+
 ## Deviations from the coordinator's brief (decided before the run)
 
 1. The moment set is the **trigger** (price first within D under a standing wall, any approach), a superset of the 58 first touches: the 58 exist only because the price reached the wall, so entries «before» tested on them alone would
@@ -107,3 +121,5 @@ k ≥ 5 / 10 / 20 and P ≥ 2 500 $ at x_w ∈ [−100, +5], NATR ≥ 1 % / ≥ 
 - The queue model ignores cancels ahead (pessimistic) and our own order's effect on the book; the print-adjusted book is the TK-977 one.
 - The cell and the band were found on these stores (in-sample); the base has no look-ahead but is a different sample size (≈ 10 × the wall set).
 - One position per coin per variant, 2 500 $ cap; not the live robot.
+- A wall cut by cancels to 0,11 … 0,5 of its size does not end a TK-956 episode (cancel = ZL ≤ 0,1 P without flow): x1 does not fire there. The count of trades in which ZL fell under 0,5 · S0 with no x1 is printed per row.
+- Phantom walls (F1): books without snapshots keep a level whose removal was lost in a provider gap (2025 stores, 47 of 100 episodes come after an unrepaired gap, TK-978 review 0 A4) — primary = gap-clean moments, full beside.
