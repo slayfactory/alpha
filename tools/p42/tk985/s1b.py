@@ -798,7 +798,7 @@ def read(out: str, md: str):
         o("\n(b) primary: %s.\n" % ("positive — " + passed if pos_b else "not shown"))
     o("\n## Decision (PS-1353 §3 as amended, PS-1354 §8)\n")
     ran_a, ran_b = os.path.exists(f"{out}/a-rows.json"), bool(shards)
-    la = "not run" if not ran_a else ("positive" if pos_a else "undetermined — not positive; power, coverage and recall ceilings in the attack file")
+    la = "not run" if not ran_a else ("positive" if pos_a else "undetermined (no power in either direction) — recall ceilings, power per cell and the whole-life window in `s1b-a-life.md` (s1b_life.py), coverage in the attack file; S is not an event as defined")
     lb = "not run" if not ran_b else ("positive" if pos_b else "not shown as defined (one definition, one month; variants listed in the card)")
     o(f"(a) {la}; (b) {lb} → "
       + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else

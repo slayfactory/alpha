@@ -36,5 +36,5 @@ Primary = set 2 (age + adverse excursion at the window start within ± 25 bps; s
 
 ## Decision (PS-1353 §3 as amended, PS-1354 §8)
 
-(a) negative; (b) negative → **not shown at this resolution** (one definition, one month, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.
+(a) undetermined (no power in either direction) — recall ceilings, power per cell and the whole-life window in `s1b-a-life.md` (s1b_life.py), coverage in the attack file; S is not an event as defined; (b) not run → **no verdict until both parts have run** (one definition, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.
 
