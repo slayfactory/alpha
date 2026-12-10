@@ -39,7 +39,7 @@ class Levels:
         okw[30:] = (okc[31:] - okc[:n - 30]) == 31
         self.okw = okw
         self.c = c
-        self.h, self.l = h, l
+        self.h, self.l, self.ok = h, l, ok
 
     def at(self, t):
         """arrays for decision times t (ms): j, valid, L_hi, age_hi, L_lo, age_lo, natr, cprev."""

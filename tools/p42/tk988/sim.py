@@ -4,6 +4,7 @@
 Everything is q-space: d = +1 long (ask wall under the 60-min high), d = −1 short. Ticks are store-frame indices (`px[k]`); a store day is the dict `A`
 of `tk977.run.store_arrays` plus its meta `S`; the same functions run the synthetic plant (`plant.py`).
 
+Stage 1 (triggers) and the path / exit rounds are in `drv.py`.
 Entries    M market before the wall · L resting limit before the wall · I marketable limit into the wall (+ the no-wall base: M, L)
 Exits      W wall-tied (x1 pulled, x2 refilled, x3 back under) · P plain; both: target (maker, a print ≥ 1 tick through), hard stop 1 N, cap 60 min.
 Tie order inside one 100-ms step: stop, x1, x2, x3, cap. A target print earlier than another exit's arrival (t + 4 ms) wins.
@@ -151,90 +152,6 @@ def tick_of(price, d, S):
     return (np.ceil(x - 1e-9) if d == 1 else np.floor(x + 1e-9)).astype(np.int64) - off
 
 
-# ---------------------------------------------------------------- stage 1: the wall grid and the triggers
-def wall_grid(A, S, E, lv, theta):
-    """E: dict of arrays (one row per candidate episode of this coin-day; c in the store frame, t0, tend, why, dirty, first_zone, ask).
-    Returns per episode a dict with the grid and the trigger indices for each theta; plus the funnel counters."""
-    q = Qb()
-    meta = []
-    n = len(E["t0"])
-    for i in range(n):
-        d = 1 if E["ask"][i] else -1
-        t_lo = max(E["t0"][i], E["first_zone"][i] - 5_000) if E["first_zone"][i] > 0 else E["t0"][i]
-        t_lo = max(t_lo, E["t0"][i] + T_MS)
-        t_hi = min(E["tend"][i], S["t_hi"] - SPAN, t_lo + 3 * 3_600_000)
-        g = np.arange(t_lo, t_hi, STEP, dtype=np.int64) if t_hi > t_lo else np.zeros(0, np.int64)
-        pre = np.arange(E["t0"][i], t_lo, 1_000, dtype=np.int64)  # coarse part before the grid: P_run / S0
-        meta.append(dict(i=i, d=d, g=g, pre=pre, bg=-1, bp=-1))
-        side = 1 if E["ask"][i] else 0
-        if len(g):
-            meta[-1]["bg"] = q.add(g, 0, 0, None, E["c"][i], side)
-        if len(pre):
-            meta[-1]["bp"] = q.add(pre, 0, 0, None, E["c"][i], side)
-    res = q.run(A)
-    for m in meta:
-        m["st"] = res[m["bg"]] if m["bg"] >= 0 else None
-        m["pre_max"] = float(np.nanmax(res[m["bp"]]["zl"])) if m["bp"] >= 0 and len(res[m["bp"]]["zl"]) and np.isfinite(res[m["bp"]]["zl"]).any() else 0.0
-    return meta
-
-
-def f10_series(A, c, d, g):
-    """$ of aggressor prints that hit the wall (buys into an ask wall) at the levels c ± 2 in (g − 10 s, g] (rows with t < g)."""
-    hit = (~A["tr_sell"]) if d == 1 else A["tr_sell"]
-    sel = hit & (np.abs(A["tr_k"] - c) <= 2)
-    t = A["tr_t"][sel]
-    usd = A["tr_q"][sel] * A["tr_p"][sel]
-    cs = np.r_[0.0, np.cumsum(usd)]
-    return cs[np.searchsorted(t, g, "left")] - cs[np.searchsorted(t, g - 10_000, "left")]
-
-
-def triggers(A, S, E, m, lv, theta, funnel):
-    """The prereg's M / L trigger (index into the grid, −1 none) and the I trigger for one episode at one theta; funnel counts conditions cumulatively."""
-    i, d, g, st = m["i"], m["d"], m["g"], m["st"]
-    out = dict(ml=-1, into=-1)
-    if st is None or not len(g):
-        funnel["no grid"] += 1
-        return out
-    c = int(E["c"][i])
-    px = A["px"]
-    L = lv.at(g)
-    Lp = L["hi"] if d == 1 else L["lo"]
-    age = L["agehi"] if d == 1 else L["agelo"]
-    pw = px[c] if 0 <= c < len(px) else np.nan
-    xw = d * (pw - Lp) / Lp * 1e4
-    bb, ba = st["bb"], st["ba"]
-    near = ba if d == 1 else bb
-    okb = (bb >= 0) & (ba >= 0) & (bb < ba)
-    edge = c - 2 * d
-    gap = d * (edge - near)
-    pn = px[np.clip(near, 0, len(px) - 1)]
-    dist_bps = np.abs(px[np.clip(edge, 0, len(px) - 1)] - pn) / pn * 1e4
-    zl = st["zl"]
-    zone = L["valid"] & (age >= 5) & (xw >= ZONE[0]) & (xw <= ZONE[1]) & (L["natr"] >= theta)
-    cov = covered2(g, S)
-    alive = (g < E["tend"][i]) & (not E["dirty"][i])
-    base = okb & zone & cov & alive & (g - E["t0"][i] >= T_MS)
-    ml = base & (zl >= WALL_MIN) & (gap >= 1) & ((dist_bps <= D_BPS) | (gap <= D_TICKS))
-    # funnel (cumulative, per episode: does ANY grid point pass up to the condition)
-    funnel["episodes"] += 1
-    for name, mk in (("book ok", okb), ("+ zone / NATR / level", okb & zone), ("+ covered, alive, aged", base), ("+ wall ≥ 12 500 $", base & (zl >= WALL_MIN)),
-                     ("+ near edge ≤ D", ml)):
-        if mk.any():
-            funnel[name] += 1
-    if ml.any():
-        out["ml"] = int(np.argmax(ml))
-    # I trigger: the wall lost half of P_run to prints within 10 s, still stands (≥ 2 500 $), price not beyond the far edge
-    prun = np.maximum(np.maximum.accumulate(np.nan_to_num(zl)), m["pre_max"])
-    f10 = f10_series(A, c, d, g)
-    far_edge = c + 2 * d
-    inn = base & (prun >= WALL_MIN) & (f10 >= F10_SHARE * prun) & (zl >= POS) & (d * (near - far_edge) < 0)
-    if inn.any():
-        out["into"] = int(np.argmax(inn))
-        funnel["into trigger"] += 1
-    out["prun"] = prun
-    return out
-
-
 # ---------------------------------------------------------------- stage 2–4: entries, paths, exits
 def next_batch(A, t):
     """first book-row time ≥ t, + 1 ms (rows with t ≤ that batch applied); none → t (TK-977 `next_batch`)."""
@@ -247,13 +164,14 @@ def band_of(x):
 
 
 def base_moments(A, S, lv, theta=0.45):
-    """The no-wall base (prereg § Base): per side and band the first 1-s grid time of a 15-min cluster where the near best enters the band
-    with no 5-level window ≥ 12 500 $ on the break side between the near best and L + 5 bps. Returns a list of dicts."""
+    """The no-wall base (prereg § Base), built per θ (critic C3): per side and band the first 1-s grid time of a 15-min cluster where the near best is in the
+    band (L valid, age ≥ 5, NATR(30) ≥ θ) with no 5-level window ≥ 12 500 $ on the break side between the near best and L + 5 bps. Flags: `clean` (t < cut),
+    `entered` (the previous second was out of this band), `b045` / `b1` (the moment belongs to the θ = 0.45 / θ = 1 build). Returns (moments, n candidates)."""
     m_lo = S["d0"] // 60000
     mins = np.arange(m_lo, m_lo + 1440)
     t0s = mins * 60000
-    ok = covered2(t0s, S) & (t0s < S["cut"])
-    ok &= lv.at(t0s)["valid"] & (lv.at(t0s)["natr"] >= theta)
+    Lm = lv.at(t0s)
+    ok = covered2(t0s, S) & Lm["valid"] & (Lm["natr"] >= theta)
     mins = mins[ok]
     if not len(mins):
         return [], 0
@@ -270,74 +188,87 @@ def base_moments(A, S, lv, theta=0.45):
         Lp = L["hi"] if d == 1 else L["lo"]
         age = L["agehi"] if d == 1 else L["agelo"]
         pn = px[np.clip(near, 0, len(px) - 1)]
-        x = d * (pn - Lp) / Lp * 1e4
+        with np.errstate(all="ignore"):
+            x = d * (pn - Lp) / Lp * 1e4
         inb = okb & (age >= 5) & (x >= -100) & (x <= 5)
-        band = band_of(x)
+        band = np.where(inb, band_of(x), -1)
+        prev = np.r_[-2, band[:-1]]
+        prev = np.where(np.r_[False, tg[1:] == tg[:-1] + 1000], prev, -2)
         mi = tg // 60000
         for bd in range(3):
-            sel = np.flatnonzero(inb & (band == bd))
+            sel = np.flatnonzero(band == bd)
             if not len(sel):
                 continue
-            # first in-band grid point of each minute
-            fm = sel[np.r_[True, mi[sel][1:] != mi[sel][:-1]]]
+            fm = sel[np.r_[True, mi[sel][1:] != mi[sel][:-1]]]      # first in-band second of each minute (natr is constant within a minute)
             for i in fm:
-                cand.append((d, bd, int(tg[i]), float(Lp[i]), float(L["natr"][i]), int(near[i]), float(x[i])))
+                cand.append((d, bd, int(tg[i]), float(Lp[i]), float(L["natr"][i]), int(near[i]), float(x[i]), bool(prev[i] != bd)))
     if not cand:
         return [], 0
-    q = Qb()
     n = len(cand)
     tt = np.array([c[2] for c in cand], np.int64)
     dd = np.array([c[0] for c in cand], np.int64)
     nr = np.array([c[5] for c in cand], np.int64)
-    kL5 = np.array([tick_of(c[3] * (1 + d_ * 5e-4), c[0], S) for c, d_ in zip(cand, dd)], np.int64)
-    lo = np.where(dd == 1, nr + 2, kL5 - 0)
-    hi = np.where(dd == 1, kL5, nr - 2)
+    kL5 = np.array([tick_of(c[3] * (1 + c[0] * 5e-4), c[0], S) for c in cand], np.int64)
     lo = np.where(dd == 1, nr + 2, np.minimum(kL5, nr - 2))
     hi = np.where(dd == 1, np.maximum(kL5, nr + 2), nr - 2)
-    side = np.where(dd == 1, 1, 0)
-    b = q.add(tt, 0, 0, None, None, side, None, np.maximum(lo, 2), hi)
+    q = Qb()
+    b = q.add(tt, 0, 0, None, None, np.where(dd == 1, 1, 0), None, np.maximum(lo, 2), hi)
     r = q.run(A)[b]
     free = ~(np.nan_to_num(r["mw5"]) >= WALL_MIN)
-    out, seen = [], set()
     order = np.argsort(tt, kind="stable")
+    out = {}
+    seen = {0.45: set(), 1.0: set()}
     for i in order:
         if not free[i]:
             continue
-        d, bd, t, Lp, natr, near, x = cand[i]
+        d, bd, t, Lp, natr, near, x, ent = cand[i]
         key = (d, bd, t // 900_000)
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(dict(d=d, band=bd, t=t, L=Lp, natr=natr, x=x))
-    return out, len(cand)
+        for th in (0.45, 1.0):
+            if natr >= th and key not in seen[th]:
+                seen[th].add(key)
+                m = out.setdefault((d, bd, t), dict(d=d, band=bd, t=t, L=Lp, natr=natr, x=x, clean=bool(t < S["cut"]), entered=ent, b045=False, b1=False))
+                m["b045" if th == 0.45 else "b1"] = True
+    return list(out.values()), n
 
 
 def price_entries(A, S, jobs):
-    """jobs: dicts with d, t_g, c (or −1), kind 'M' / 'L' / 'I'. Fills the entry quotes at the arrival (A) and at the first book row at / after it (B)."""
+    """jobs: dicts with d, t_g, c (or −1), kind 'M' / 'L' / 'I'. Fills the entry quotes at the arrival (a) and at the first book row at / after it (b).
+    L pricing b keeps the price (tick) of pricing a and reads the queue / the crossing on the b row (critic C1)."""
     q = Qb()
     ref = []
     for j in jobs:
         ta = np.array([j["t_g"] + LAT], np.int64)
         tb = next_batch(A, ta)
+        j["t_arr"] = {"a": int(ta[0]), "b": int(tb[0])}
         for tag, tq in (("a", ta), ("b", tb)):
             if j["kind"] == "L":
-                ref.append((j, tag, q.add(tq, j["d"], 0, 0.0, None, None, -2), None))
-                if tag == "b":
-                    ref.append((j, "bm", q.add(tq, j["d"], 0, POS), None))
+                if tag == "a":
+                    ref.append((j, "a", q.add(tq, j["d"], 0, 0.0, None, None, -2)))
             elif j["kind"] == "I":
-                ref.append((j, tag, q.add(tq, j["d"], 0, POS, None, None, j["c"]), None))
+                ref.append((j, tag, q.add(tq, j["d"], 0, POS, None, None, j["c"])))
+                if tag == "b":
+                    ref.append((j, "zb", q.add(tq, 0, 0, None, j["c"], 1 if j["d"] == 1 else 0)))
             else:
-                ref.append((j, tag, q.add(tq, j["d"], 0, POS), None))
-        j["t_arr"] = {"a": int(ta[0]), "b": int(tb[0])}
+                ref.append((j, tag, q.add(tq, j["d"], 0, POS)))
     res = q.run(A)
-    for j, tag, b, _ in ref:
+    for j, tag, b in ref:
         j.setdefault("q", {})[tag] = {k: (v[0] if len(v) else np.nan) for k, v in res[b].items()}
+    q2 = Qb()
+    ref2 = []
+    for j in jobs:
+        if j["kind"] == "L":
+            qa = j["q"]["a"]
+            if np.isfinite(qa["qsz"]) and qa["qk"] >= 0:
+                ref2.append((j, q2.add(np.array([j["t_arr"]["b"]], np.int64), j["d"], 0, POS, None, None, int(qa["qk"]))))
+    res2 = q2.run(A)
+    for j, b in ref2:
+        j["q"]["b"] = {k: (v[0] if len(v) else np.nan) for k, v in res2[b].items()}
 
 
 def entry_fill(A, S, j, tag):
     """-> dict(px, qty, taker, t_fill, status) for pricing `tag` of job j; status 'ok' or the reason it is no trade."""
     d, kind = j["d"], j["kind"]
-    qd = j["q"][tag]
+    qd = j["q"].get(tag)
     if kind in ("M", "I"):
         ok = np.isfinite(qd["avg"]) and not qd["far"] and qd["flag"] == 0
         if kind == "I":
@@ -345,87 +276,27 @@ def entry_fill(A, S, j, tag):
         if not ok:
             return dict(status="no depth" if not qd["far"] else "far")
         return dict(status="ok", px=float(qd["avg"]), qty=POS / float(qd["avg"]), taker=True, t_fill=j["t_arr"][tag])
-    # L
-    if not np.isfinite(qd["qsz"]) or qd["qk"] < 0 or qd["far"]:
+    # L: the price is the best own-side level of pricing a (tick kq)
+    qa = j["q"]["a"]
+    if not np.isfinite(qa["qsz"]) or qa["qk"] < 0 or qa["far"]:
         return dict(status="no order")
-    kq = int(qd["qk"])
+    kq = int(qa["qk"])
     pxq = float(A["px"][kq])
     qty = POS / pxq
+    qahead = float(qa["qsz"])
     if tag == "b":
-        mq = j["q"]["bm"]
-        near = mq["ba"] if d == 1 else mq["bb"]
-        if near >= 0 and d * (kq - near) >= 0 and np.isfinite(mq["avg"]):   # the book row at arrival already crosses our price: a taker fill there
-            return dict(status="ok", px=float(mq["avg"]), qty=POS / float(mq["avg"]), taker=True, t_fill=j["t_arr"]["b"], crossed=True)
+        qb = j["q"].get("b")
+        if qb is None or qb["far"] or not np.isfinite(qb["qsz"]):
+            return dict(status="no order")
+        near = qb["ba"] if d == 1 else qb["bb"]
+        if near >= 0 and d * (kq - near) >= 0:      # the row at arrival already crosses our price: a taker fill, walk capped at our limit
+            if np.isfinite(qb["dep"]) and qb["dep"] >= POS and np.isfinite(qb["avg"]) and qb["flag"] == 0:
+                return dict(status="ok", px=float(qb["avg"]), qty=POS / float(qb["avg"]), taker=True, t_fill=j["t_arr"]["b"], crossed=True)
+            return dict(status="crossed thin", crossed=True)
+        qahead = float(qb["qsz"])
     t_arr = j["t_arr"][tag]
     t_cancel = min(t_arr + LIFE_MS, j["t_end_ep"], j["t_reach"])
-    tf, cum = limit_fill(A["tr_t"], A["tr_k"], A["tr_q"], A["tr_sell"], t_arr, t_cancel, kq, d, float(qd["qsz"]), qty)
+    tf, cum = limit_fill(A["tr_t"], A["tr_k"], A["tr_q"], A["tr_sell"], t_arr, t_cancel, kq, d, qahead, qty)
     if tf < 0:
-        return dict(status="unfilled", partial=bool(cum > float(qd["qsz"])), kq=kq, t_cancel=int(t_cancel))
+        return dict(status="unfilled", partial=bool(cum > qahead), kq=kq, t_cancel=int(t_cancel))
     return dict(status="ok", px=pxq, qty=qty, taker=False, t_fill=int(tf), kq=kq)
-
-
-def run_trades(A, S, lv, trades):
-    """trades: dicts with d, c, kind, entry px / qty / t_fill / taker, L (level), natr, S0, t_cancel_ep (x1 time), wall (bool), c_side.
-    Adds path exits for both exit sets: res[set] = dict(kind, t_x, px_x, net, gross)."""
-    q = Qb()
-    ref = []
-    for tr in trades:
-        n = CAP_MS // STEP
-        g = tr["t_fill"] + STEP * np.arange(1, n + 1, dtype=np.int64)
-        tr["g"] = g
-        side = 1 if tr["d"] == 1 else 0
-        ref.append(q.add(g, 0, 0, None, tr["c"] if tr["wall"] else -1, side))
-    res = q.run(A)
-    xq = Qb()
-    xref = []
-    for tr, st in zip(trades, res):
-        d = tr["d"]
-        N = tr["natr"] / 100.0 * tr["L"]
-        tgt = tr["L"] + d * N
-        stop = tr["px"] - d * STOP_N * N
-        tr["N"], tr["tgt"], tr["stop"] = N, tgt, stop
-        tr["x"] = {}
-        if not d * (tgt - tr["px"]) > 0:
-            tr["skip"] = "entry beyond target"
-            continue
-        kT = int(tick_of(tgt, d, S))
-        t_cap = tr["t_fill"] + CAP_MS
-        t_tgt = target_scan(A["tr_t"], A["tr_k"], A["tr_sell"], tr["t_fill"], t_cap, kT, d)
-        pxT = float((kT + S["k0"] + S["kmin"]) * S["tick"])
-        for name, wall in (("P", False), ("W", bool(tr["wall"]))):
-            ix, kind = exit_scan(tr["g"], st["bb"], st["ba"], st["zl"] if tr["wall"] else np.zeros(len(tr["g"])), d, tr["c"], tr["S0"], stop, t_cap,
-                                 tr["t_cancel_ep"], wall, A["px"], REFILL)
-            t_x = int(tr["g"][ix]) if ix >= 0 else None
-            rec = dict(kind=0, t_x=None, px_x=np.nan)
-            if t_tgt >= 0 and (t_x is None or t_tgt < t_x + LAT):
-                rec = dict(kind=6, t_x=int(t_tgt), px_x=pxT)
-            elif t_x is not None:
-                rec = dict(kind=int(kind), t_x=t_x, px_x=np.nan)
-                xref.append((tr, name, xq.add(np.array([t_x + LAT], np.int64), -d, 1, tr["qty"])))
-            else:                         # the path ended inside the store without an exit (cannot happen: the cap is the last grid point)
-                rec = dict(kind=0, t_x=None, px_x=np.nan)
-            tr["x"][name] = rec
-        # F4 weak-point count: ZL fell under 0,5 S0 while in position (the W path), with no x1
-        if tr["wall"] and len(st["zl"]):
-            t_end_w = tr["x"]["W"]["t_x"] if tr["x"]["W"]["t_x"] is not None else t_cap
-            nh = int(max(1, min(len(st["zl"]), (t_end_w - tr["t_fill"]) // STEP)))
-            z = st["zl"][:nh]
-            tr["zl_cut"] = bool(np.isfinite(z).any() and np.nanmin(z) < 0.5 * tr["S0"] and tr["x"]["W"]["kind"] != 1)
-    xres = xq.run(A)
-    for tr, name, b in xref:
-        r = xres[b]
-        rec = tr["x"][name]
-        rec["px_x"] = float(r["avg"][0]) if len(r["avg"]) and np.isfinite(r["avg"][0]) else np.nan
-        rec["flag"] = int(r["flag"][0]) if len(r["flag"]) else -1
-    for tr in trades:
-        for name, rec in tr.get("x", {}).items():
-            if rec["kind"] == 0 or not np.isfinite(rec["px_x"]):
-                rec["net"] = np.nan
-                continue
-            d = tr["d"]
-            gross = d * (rec["px_x"] / tr["px"] - 1) * 1e4
-            fin = FEE_T if tr["taker"] else FEE_M
-            fout = FEE_M if rec["kind"] == 6 else FEE_T
-            rec["gross"] = gross
-            rec["net"] = gross - fin - fout
-    return trades
