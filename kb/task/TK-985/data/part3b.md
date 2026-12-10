@@ -123,17 +123,73 @@ By month, % at L1 (compounded within the month):
 
 Grid winner s 10 m 2, trades below −2,5 % of deposit at L1 (3): 2026-01-02 CYSUSDT stop −4,98 % (L3 −14,95 %); 2026-06-20 VELVETUSDT stop −4,91 % (L3 −14,74 %); 2026-08-16 TUTUSDT stop −4,76 % (L3 −14,29 %).
 
-## What a 10 % stop means at leverage (short; isolated margin = deposit; liquidation when the loss reaches margin − maintenance)
+## What the surface can and cannot tell (critic round 10 item 1): MDE = 2 × paired SE of Δ gross per trade, in month % at position = deposit
 
-Liquidation distance ≈ 1 ÷ L − MMR of the price (MMR 0,5–2,5 % — lowest notional tier; fees and funding ignored). Loss per stop = stop distance × L of the deposit (+ fees × L).
+Δ month from gross = Δ gross bps ÷ 100 × first-come trades a month (owner N); MDE the same with 2 × SE. A cell whose owner-line gain is below its MDE is **undetermined**, not «equal» (a free exchange is not shown, only not excluded).
 
-| L | liquidation at price move | loss at the 2,5 % stop, % of deposit | loss at the 10 % stop | stop fires before liquidation? |
+| cell | K0N + e Aug–Dec 2025: Δ owner month · Δ from gross · MDE · z | K0N + e 2026: Δ owner month · Δ from gross · MDE · z | K5N + e Aug–Dec 2025: Δ owner month · Δ from gross · MDE · z | K5N + e 2026: Δ owner month · Δ from gross · MDE · z |
 |---|---|---|---|---|
-| 1 | +97,5…+99,5 % | −2,5 | −10,0 | yes, buffer 87,5…89,5 pp |
-| 2 | +47,5…+49,5 % | −5,0 | −20,0 | yes, buffer 37,5…39,5 pp |
-| 3 | +30,8…+32,8 % | −7,5 | −30,0 | yes, buffer 20,8…22,8 pp |
-| 5 | +17,5…+19,5 % | −12,5 | −50,0 | yes, buffer 7,5…9,5 pp |
-| 10 | +7,5…+9,5 % | −25,0 | −100,0 | NO: liquidated first |
+| s 2.5 m 2 | +1,38 · +1,33 · 1,86 · +1,4 | +0,16 · +0,51 · 1,18 · +0,9 | +0,65 · +0,41 · 1,54 · +0,5 | +0,39 · +0,80 · 1,16 · +1,4 |
+| s 10 m 1 | +0,97 · +3,08 · 7,29 · +0,8 | +1,09 · +1,13 · 3,77 · +0,6 | +0,77 · +3,40 · 6,56 · +1,0 | +0,97 · +1,35 · 3,04 · +0,9 |
+| s 4.0 m 2 | +2,06 · +1,50 · 4,04 · −0,4 | +1,05 · +1,58 · 2,24 · −0,9 | +0,97 · +0,61 · 3,69 · −0,9 | +0,70 · +1,26 · 1,93 · −1,6 |
+| s 10 m 2 | +2,30 · +4,21 · 7,46 · +1,1 | +1,34 · +1,75 · 3,97 · +0,9 | +1,36 · +3,67 · 6,69 · +1,1 | +1,39 · +2,22 · 3,26 · +1,4 |
+| s 1.5 m 1 | −0,76 · −0,93 · 3,19 · +0,6 | −0,39 · −0,58 · 1,84 · +2,1 | −0,23 · −0,02 · 2,74 · +1,5 | −0,42 · −0,62 · 1,69 · +2,8 |
+| s 1.5 m 2 | +0,33 · +0,16 · 3,64 · +1,0 | −0,17 · −0,00 · 2,19 · +2,2 | +0,42 · +0,46 · 3,15 · +1,5 | +0,02 · +0,25 · 2,06 · +3,0 |
+| s 2.0 m 1 | −1,42 · −2,10 · 2,87 · −0,9 | +0,09 · +0,09 · 1,38 · +2,3 | −1,30 · −1,97 · 2,76 · −0,8 | +0,15 · +0,14 · 1,27 · +3,2 |
+| s 2.0 m 2 | −0,06 · −0,76 · 3,43 · +0,0 | +0,28 · +0,63 · 1,82 · +2,2 | −0,67 · −1,57 · 3,16 · −0,4 | +0,56 · +0,96 · 1,72 · +3,2 |
+| s 1.0 m 2 | −0,80 · −1,37 · 4,33 · +0,5 | −0,69 · −1,09 · 2,54 · +1,9 | −0,85 · −1,39 · 4,00 · +0,7 | −0,65 · −1,00 · 2,38 · +2,6 |
+
+z: stop-axis cells in R (s ≠ 2,5, ≠ 10), else bps. Δ from gross and MDE in bps of notional (for stop-axis cells the R unit is printed in part3.md).
+
+## Tight stop × far take (s 1,0–2,0 × m 1–2; critic round 10 item 2) — the only region ≥ 2 SE above the base per R, and only in 2026
+
+Per R = at equal risk per stop: needs position = deposit × 2,5 ÷ s (leverage 1,25× at s 2,0, 1,67× at s 1,5, 2,5× at s 1,0). Owner line at position = deposit and at risk-unit size; 9 cells of the 72; 2026-only = a candidate for forward dates, not a setup.
+
+| cell | lev. | K0N + e Aug–Dec 2025: z per R · month % deposit [risk-unit] · WR · R:R · stops n · DD risk-unit · worst trade risk-unit | K0N + e 2026: z per R · month % deposit [risk-unit] · WR · R:R · stops n · DD risk-unit · worst trade risk-unit | K5N + e Aug–Dec 2025: z per R · month % deposit [risk-unit] · WR · R:R · stops n · DD risk-unit · worst trade risk-unit | K5N + e 2026: z per R · month % deposit [risk-unit] · WR · R:R · stops n · DD risk-unit · worst trade risk-unit |
+|---|---|---|---|---|---|
+| s 1.0 m 1 | 2,50 | −0,1 · +1,02 [+2,54] · 44 · 1,41 · 10,8 · −20,4 · −2,85 | +1,6 · +2,26 [+5,64] · 51 · 1,41 · 6,0 · −13,6 · −2,88 | +0,4 · +2,20 [+5,49] · 45 · 1,57 · 9,0 · −18,6 · −2,85 | +2,1 · +2,74 [+6,86] · 54 · 1,47 · 4,5 · −8,1 · −2,88 |
+| s 1.0 m 1.5 | 2,50 | +0,5 · +2,10 [+5,26] · 37 · 2,12 · 10,8 · −20,0 · −2,85 | +1,4 · +2,17 [+5,42] · 42 · 1,94 · 6,0 · −14,8 · −2,88 | +0,7 · +2,82 [+7,06] · 37 · 2,30 · 9,0 · −18,1 · −2,85 | +2,0 · +2,79 [+6,97] · 45 · 2,05 · 4,5 · −9,2 · −2,88 |
+| s 1.0 m 2 | 2,50 | +0,5 · +2,25 [+5,63] · 33 · 2,46 · 10,8 · −20,6 · −2,85 | +1,9 · +2,56 [+6,40] · 39 · 2,31 · 6,0 · −13,8 · −2,88 | +0,7 · +3,00 [+7,49] · 34 · 2,60 · 9,0 · −18,6 · −2,85 | +2,6 · +3,25 [+8,13] · 42 · 2,45 · 4,5 · −9,5 · −2,88 |
+| s 1.5 m 1 | 1,67 | +0,6 · +2,29 [+3,82] · 48 · 1,39 · 6,8 · −13,7 · −2,95 | +2,1 · +2,86 [+4,76] · 54 · 1,34 · 3,7 · −8,8 · −3,39 | +1,5 · +3,61 [+6,02] · 49 · 1,57 · 5,4 · −9,1 · −2,95 | +2,8 · +3,48 [+5,80] · 57 · 1,47 · 2,6 · −5,7 · −3,39 |
+| s 1.5 m 1.5 | 1,67 | +1,0 · +3,28 [+5,47] · 40 · 2,07 · 6,8 · −11,4 · −2,95 | +1,8 · +2,72 [+4,54] · 45 · 1,87 · 3,7 · −9,8 · −3,39 | +1,6 · +4,14 [+6,89] · 41 · 2,27 · 5,4 · −9,0 · −2,95 | +2,5 · +3,49 [+5,81] · 48 · 2,06 · 2,6 · −6,4 · −3,39 |
+| s 1.5 m 2 | 1,67 | +1,0 · +3,39 [+5,64] · 36 · 2,41 · 6,8 · −11,7 · −2,95 | +2,2 · +3,08 [+5,14] · 41 · 2,23 · 3,7 · −9,8 · −3,39 | +1,5 · +4,26 [+7,11] · 38 · 2,59 · 5,4 · −9,3 · −2,95 | +3,0 · +3,93 [+6,54] · 44 · 2,46 · 2,6 · −6,6 · −3,39 |
+| s 2.0 m 1 | 1,25 | −0,9 · +1,63 [+2,04] · 49 · 1,20 · 5,8 · −12,5 · −2,60 | +2,3 · +3,34 [+4,18] · 55 · 1,40 · 2,5 · −5,8 · −2,60 | −0,8 · +2,55 [+3,19] · 50 · 1,33 · 5,0 · −8,6 · −2,60 | +3,2 · +4,05 [+5,07] · 58 · 1,61 · 1,7 · −3,9 · −2,59 |
+| s 2.0 m 1.5 | 1,25 | −0,2 · +2,58 [+3,22] · 41 · 1,80 · 5,8 · −10,2 · −2,60 | +1,8 · +3,17 [+3,97] · 45 · 1,95 · 2,5 · −6,7 · −2,60 | −0,4 · +3,04 [+3,81] · 41 · 1,97 · 5,0 · −8,5 · −2,60 | +2,8 · +4,03 [+5,04] · 49 · 2,24 · 1,7 · −4,5 · −2,59 |
+| s 2.0 m 2 | 1,25 | +0,0 · +2,99 [+3,73] · 37 · 2,15 · 5,8 · −10,5 · −2,60 | +2,2 · +3,53 [+4,41] · 42 · 2,31 · 2,5 · −6,7 · −2,60 | −0,4 · +3,17 [+3,96] · 38 · 2,25 · 5,0 · −8,8 · −2,60 | +3,2 · +4,46 [+5,58] · 45 · 2,65 · 1,7 · −4,7 · −2,59 |
+
+Base for comparison (risk-unit = deposit): month % +3,05 / +3,25 / +3,85 / +3,90, DD −8,8 / −4,7 / −6,3 / −4,2 (K0N 2025 / K0N 2026 / K5N 2025 / K5N 2026).
+
+## No hard stop (s 10 %): ex-stop loss per trade vs the amendment 6 budget (critic round 10 item 3)
+
+Ex-stop loss = the average result (% of deposit, L1) of the base stop trades in the s 10 cell (matched setups); budget = the loss allowed per ex-stop trade for month T 3 / 4 / 5 with the other vessels unchanged.
+
+| line · period | cell | base stops n | ex-stop avg % | budget T 3 / 4 / 5 | meets | ex-stop trades below −2,5 % (named) |
+|---|---|---|---|---|---|---|
+| K0N + e Aug–Dec 2025 | s 10 m 1 | 20 (20 matched) | −1,13 | 1,49 / 1,24 / 0,99 | T 3 / 4 | 2025-11-29 SQDUSDT −10,25; 2025-09-13 HOLOUSDT −5,05; 2025-10-13 TURBOUSDT −5,05; 2025-08-22 XNYUSDT −5,03 |
+| K0N + e Aug–Dec 2025 | s 10 m 2 | 20 (20 matched) | −1,17 | 1,49 / 1,24 / 0,99 | T 3 / 4 | 2025-11-29 SQDUSDT −10,25; 2025-09-13 HOLOUSDT −5,05; 2025-10-13 TURBOUSDT −5,05; 2025-08-22 XNYUSDT −5,03 |
+| K0N + e 2026 | s 10 m 1 | 22 (22 matched) | −1,07 | 1,75 / 1,25 / 0,75 | T 3 / 4 | 2026-01-15 HUSDT −5,14; 2026-03-07 SPACEUSDT −5,03; 2026-01-02 CYSUSDT −4,98; 2026-06-20 VELVETUSDT −4,91; 2026-08-16 TUTUSDT −4,76 |
+| K0N + e 2026 | s 10 m 2 | 22 (22 matched) | −1,03 | 1,75 / 1,25 / 0,75 | T 3 / 4 | 2026-01-15 HUSDT −5,14; 2026-03-07 SPACEUSDT −5,03; 2026-01-02 CYSUSDT −4,98; 2026-06-20 VELVETUSDT −4,91; 2026-08-16 TUTUSDT −4,76 |
+| K5N + e Aug–Dec 2025 | s 10 m 1 | 17 (17 matched) | −1,09 | 1,69 / 1,40 / 1,10 | T 3 / 4 / 5 | 2025-11-29 SQDUSDT −10,25; 2025-10-13 TURBOUSDT −5,05; 2025-08-22 XNYUSDT −5,03 |
+| K5N + e Aug–Dec 2025 | s 10 m 2 | 17 (17 matched) | −1,11 | 1,69 / 1,40 / 1,10 | T 3 / 4 | 2025-11-29 SQDUSDT −10,25; 2025-10-13 TURBOUSDT −5,05; 2025-08-22 XNYUSDT −5,03 |
+| K5N + e 2026 | s 10 m 1 | 15 (15 matched) | −0,88 | 2,27 / 1,54 / 0,80 | T 3 / 4 | 2026-01-02 CYSUSDT −4,98; 2026-06-20 VELVETUSDT −4,91; 2026-08-16 TUTUSDT −4,76 |
+| K5N + e 2026 | s 10 m 2 | 15 (15 matched) | −0,87 | 2,27 / 1,54 / 0,80 | T 3 / 4 | 2026-01-02 CYSUSDT −4,98; 2026-06-20 VELVETUSDT −4,91; 2026-08-16 TUTUSDT −4,76 |
+
+## What a 10 % stop means at leverage (short; isolated margin; Binance USDⓈ-M brackets)
+
+Tier table used: the small-alt brackets FIGHTUSDT = POWERUSDT, Binance public endpoint snapshot 09.12.2026 (srv `/data/tk965/brackets-2026-12-09.json`, PS-1264): notional ≤ $5 000 MMR 2,5 % (amount $0, max 20×); $5–10 k 5 % ($125, 10×); $10–50 k 10 % ($625, 5×); $50–100 k 12,5 % ($1 875, 4×); $100–250 k 16,67 % ($6 045, 3×). Per-coin tables of the 539 coins not fetched; larger coins have wider tiers, so this is the tight case. Liquidation distance = 1 ÷ L − MMR + amount ÷ notional; fees and funding ignored; loss per stop = stop × L of the deposit.
+
+| L | notional | liquidation at price move | loss at the 2,5 % stop, % of deposit | loss at the 10 % stop | buffer beyond the 10 % stop |
+|---|---|---|---|---|---|
+| 1 | $2,500 | +97,5 % | −2,5 | −10,0 | 87,5 pp |
+| 3 | $5,000 | +30,8 % | −7,5 | −30,0 | 20,8 pp |
+| 3 | $10,000 | +29,6 % | −7,5 | −30,0 | 19,6 pp |
+| 3 | $37,500 | +25,0 % | −7,5 | −30,0 | 15,0 pp |
+| 3 | $50,000 | +24,6 % | −7,5 | −30,0 | 14,6 pp |
+| 3 | $100,000 | +22,7 % | −7,5 | −30,0 | 12,7 pp |
+| 5 | $5,000 | +17,5 % | −12,5 | −50,0 | 7,5 pp |
+| 10 | $5,000 | +7,5 % | −25,0 | −100,0 | NONE: liquidated first |
+
+At L3 the buffer beyond the 10 % stop is 20,8 pp up to a $5 000 position, 19,6 pp at $10 000 and falls below 15 pp above ≈ $37 500 of notional (1 ÷ 3 − 10 % + $625 ÷ N < 25 % ⇔ N > $37 500, i.e. a deposit > ≈ $12 500 at L3) on this tier table.
 
 ## Arm 1 — cancel (never hold lot 1 alone: enter only at the lot-2 trigger; the trade = lot 2 at full size = 2 × net2; trades without a lot-2 fill = 0)
 
