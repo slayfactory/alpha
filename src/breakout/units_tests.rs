@@ -177,6 +177,7 @@ fn pos_uses_unit_of_its_mechanic() {
         xd_ms: None,
         xbe_ms: None,
         l2s_ms: None,
+        s1_end: None,
     };
     let one = SCALE / 100; // 1 % цены
     let st = |u: Units| entry_stop_px(px, Side::Long, u, &p.exit, Some(lc), 0);
