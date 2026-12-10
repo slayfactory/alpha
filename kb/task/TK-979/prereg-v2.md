@@ -210,3 +210,91 @@ entry variants only; everything else (events, X* = 12 500 $, exits, cells, fees,
 - **Reading.** Each variant is read by `read.py` (env `TK979_ENT`) with the unchanged rules; the claims are worded with the latency
   tested. Every non-250-ms row is post-hoc: N(family) += 4 variants × the counted rows; the G5 cross-year rule decides «кандидат» /
   «лид»; nothing found here is a result without its own fresh confirmation.
+
+## Amendment 3 (10.12.2026, EVENT-DRIVEN pass — Fable audit `docs/research/reviews/tk979-fable-audit-2026-12-10.md` § B–C adopted by the coordinator; critic review 6 K1–K10 answered; written before any 4-ms outcome and before any event-pass number)
+
+Owner 10.12 (verbatim): «почему мы оцениваем плюс не ивент дривен а тайм бейсд? это идиотизм» · «плюс мпп, чтобы понять вообще альфу» ·
+«все верно» · «да. Тут неэффективность может вообще работать раз в 2 месяца по 15 минут. Определять надо внутри монеты а не средними».
+Replaces, for the event pass, the bracket cells, the clock holds and the cross-year rule G5. The 250-ms verdicts L-887 … L-889 stand
+for their bracket; H-368 stays «не решено» until this pass is read. Code: `tools/p42/tk979/ev.py` (engine), `read_ev.py` (reader).
+
+### Events (unchanged detector, `v2.tape`)
+
+Own-side taker $ at ONE price P* within 10 s ≥ X, no print beyond P* in those 10 s, the print −100 … +5 bps from L(60) of its minute,
+NATR(30) ≥ 1 % (N = NATR(30) in bps of the decision price). Full trigger X* = 12 500 $; half trigger X*/2 = 6 250 $ (= `XS[1]`). One
+trigger per price per 60 s. Pool (base): `v2` pool moments of the same coin (zone + NATR, no trigger within the previous 10 s at X*).
+Coins: all 592; fresh = not a TK-977 coin-day (B2, unchanged). Approach events (V2), the 30-min hold row and the extra pivots are
+dropped (audit D9). Position 2 500 $, one position per coin per row, Bybit VIP 3 (taker 3,5, maker 1,4).
+
+### Rows (4) — one setting each
+
+| row | entry | exits (first that happens; cap 30 min → market, share printed) |
+|---|---|---|
+| E1 «после проедания → локальный максимум» | taker at t0 + 4 ms after the full trigger (latency rows 50 / 250 ms on the same events) | take = maker limit at the nearest of L(60) / L(240) / L(1 440) that is ≥ 0,25 N above the entry, filled by a print ≥ 1 tick through; stop «behind the wall»: first print ≤ P* − 0,1 N → market |
+| E2 «после проедания → держать импульс» | as E1 | market at the first of: opposite burst (exit-side taker $ at one price ≥ X*/2 within 10 s, no print beyond it on the exit side); stall (2 s without a new high since the fill AND exit-side taker $ > own-side taker $ over those 2 s); the E1 stop |
+| E3 «в стену» | IOC limit at P* sent at t0 + 4 ms after the HALF trigger; tape fill = own-side prints at P* in (t0 + 4 ms, t0 + 4 ms + 1 s] sum ≥ 2 500 $, at P*; else no trade (unfilled share printed) | E1 take; stop P* − 0,25 N; plus an opposite burst (as E2) → market |
+| E4 «в стену → держать импульс» | as E3 | E2 exits with the stop P* − 0,25 N |
+
+- Taker entry (E1 / E2): the worse of the worst print in [t0, t0 + lat) and the first own-side aggressor print at ≥ t0 + lat (v2 rule).
+- **Market exits (K6)** use the entry's fill models: print model = the worse of the worst exit-side print in [t_x, t_x + 4 ms) and the
+  first exit-side aggressor print at ≥ t_x + 4 ms (t_x = the triggering print of the exit); book model = minus the measured market-exit
+  bias (G1 `b_out`, by event type). Gate: synthetic path with a planted gap through the stop reads back the gap price, not the stop.
+- Entry book model (E1 / E2): G1 entry bias of the same latency by event type (`fills4-bysrc.npz`), with W5 n floors. **E3 / E4 (K1):**
+  the tape fill selects trades by the later flow — the tape rows are at most «лид (fill model)». On the TK-956 book coin-days the pass
+  measures (a) the share of tape-filled E3 entries whose ask / bid at P* stood at t0 + 4 ms with ≥ 2 500 $ (truth fill), (b) the share
+  of truth fills the tape rule drops, (c) net on the truth fills alone. «Кандидат» for E3 / E4 needs (c) > 0 with ≥ 100 truth fills on
+  ≥ 20 coin-days — on later-period book data, i.e. a CHFT download after this pass; this pass cannot make E3 / E4 a candidate.
+
+### Measured per trade (no clock exit, nothing is a row)
+
+- МПП until the exit and МПП until the idea is cancelled (first print ≤ P* − stop distance of the row, cap 30 min), bps from the fill;
+  the adverse move before the МПП; time to the МПП; «of 100: N saw ≥ +0,25 / 0,5 / 1 N».
+- Race table from the fill: for a, b ∈ {0,25; 0,5; 1} N — reached +a before −b (1) / −b first (0) / neither in 30 min (−1); the same
+  at the pool moments of the same coin with a taker 4-ms entry (the no-burst base).
+- Causal state at t0 (prints / bars before t0 only; truncation gate): T1, T2 columns below; the 10-s own-side $ / X; tick bps.
+- Event tape (В-213): for every X* event and an equal-sized pool sample the prints t0 − 10 s … t0 + 5 min (time, price in ticks,
+  signed $) and a 1-s grid (last price, own / exit taker $) to t0 + 30 min. Size measured on the smoke coins first; if the full tape
+  exceeds 10 GB the pool tape is cut to 1 of 4 (hash) and the note says so.
+
+### Triggers (fixed now, one setting each, audit C1) and the episode
+
+| trigger | definition | seen on 01.07 – 06.12.2026 before this prereg (K4) |
+|---|---|---|
+| T0 | every burst | base only — never «кандидат» (K3); its own check = the race table against the same coin's pool moments |
+| T1 «разгон» | q(t0) − q(t0 − 15 min) ≥ 1 N toward the level (last print before each time) | YES: the bar lead of 10.12 (hot entries) was read on the whole period → confirmed on forward days only |
+| T2 «толпа» | own-side taker $ of the last 5 min ≥ 5 × the coin's median 5-min own-side taker $ over the previous 24 h (per-minute sums from the tick days; < 12 h of history → off) | NO (never computed) → the later part counts |
+| T3 «табло» | of the last 3 FINISHED E1-4-ms paper trades of this coin · side within 60 min (finished = exit < t0 − 4 ms, K10), ≥ 2 reached +0,5 N before −0,25 N | YES: the 250-ms proxy («last burst paid») was read by the audit on the whole period → forward days only |
+
+Episode: opens at the first burst of a coin · side at which T is true; stays open while bursts keep coming with gaps ≤ 15 min and T
+holds at each; closes 15 min after the last burst. Cells: rows E1–E4 × T0–T3 = 16, counted as N = 16.
+
+### Reading (reader `read_ev.py`; the 4-ms read rules D1–D6 apply)
+
+- Every row, per coin and per coin × month and per episode (audit C2): trades · Σ net $; wins n · $ (avg); stops n · $ (avg); small
+  minuses n · $; needed vs actual win rate; МПП (both); top-1 % share of the win $ (a number, never a condition); Σ without the best
+  episode and without the best coin; months with ≥ 1 episode. 5 best and 5 worst episodes trade by trade. Latency table E1 / E2 at
+  4 / 50 / 250 ms per fill model. No price-path mean / median in the owner line; the zero point is the fill.
+- Read period that counts: 01.07 – 06.12.2026 (the trigger numbers are not fitted; T1 / T3 «seen» → forward only, see table). Earlier
+  data are shown as context. No calendar-year condition anywhere.
+- **Gate C4 + K2 / K5 / K8** for a T1–T3 cell to read «кандидат»: on the later part, at 4 ms, in-episode Σ net $ > 0 on BOTH fill
+  models (book model with the W5 n floor); bootstrap over episodes: lower bound stated, ≤ 0 → «не ясно» (K5); ≥ 30 episodes on
+  ≥ 10 coins, else «не измерено» (K8); shift null inside the coin (each coin's on / off series shifted circularly by a random offset
+  ≥ 6 h along the coin's own event timeline, 1 000 draws; the statistic = in-episode Σ) — ONE max-statistic null over the 12 T1–T3
+  cells, p < 0,05 (K2); Σ > 0 without the best episode and without the best coin; in against out inside the coin as a count («of N
+  coins with both, K better inside»); the last 3 months apart (Σ ≤ 0 there → «было, сейчас нет»). E3 / E4 cap at «лид (fill model)»
+  (K1). If only 4 ms is above zero → «кандидат (гонка)» (needs our measured order round-trip before any forward).
+- **«Не работает» for the idea** needs every cell ≤ 0 on both fill models AND the race table from the fill not above the same coin's
+  pool moments; a cell ≤ 0 with the race table above the pool prints by rule «выходы плохие, не "идеи нет"» (K9). Any negative verdict
+  names «absolute X* = 12 500 $ only; a coin-relative X not tested» (K7).
+- Shown, not decided: capacity (events a month, Σ $ a month at 2 500 $ on book fills), the 3 × 3 race table, the latency curve.
+
+### Gates before the batch (to the critic with numbers)
+
+1. Synthetic paths (`synth_ev.py`): a planted take, a planted wall stop, a planted gap through the stop (exit = the gap print), a
+   planted opposite burst and a stall, a planted E3 fill / no-fill — each read back exactly; a planted episode (one coin, T on for
+   15 min with +X bps trades, noise elsewhere) read back by the reader with the shift null p < 0,05, and a no-effect plant with p ≈ U.
+2. Truncation: T1 / T2 / the 10-s features / the trigger on prints cut at t0 equal the full-data values on ≥ 1 000 random events,
+   0 mismatches; T3 uses only trades with exit < t0 − 4 ms (asserted in code).
+3. Identity: E1 entry at 4 ms on the same events = the run2 taker-4-ms entry price (qe) on ≥ 1 000 events, 0 mismatches.
+4. Smoke: the 3 smoke coins — seconds per coin, peak GB, tape MB; the batch = systemd-run, ≤ 3 cores, MemoryMax ≤ 24G, Nice 15,
+   after `tk979-run2` ends (one engine at a time).
