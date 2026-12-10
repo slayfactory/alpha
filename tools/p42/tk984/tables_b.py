@@ -144,6 +144,16 @@ def metrics(tn, S, lo, hi, months=None):
                 **{c: (len(v), 100 * sum(v), S * sum(v)) for c, v in part.items()})
 
 
+def months_summary(mv):
+    """В-271 ladder 2 → 3 → 4 → 5 % a month: the rung reached by the mean month and months at or above each rung; the next rung."""
+    v = list(mv.values())
+    mean = st.mean(v)
+    rung = max([r for r in (2, 3, 4, 5) if mean >= r], default=None)
+    nxt = "none (5 % is the top)" if rung == 5 else f"{(rung or 1) + 1} %"
+    return (f"mean {mean:+.2f} % → rung {str(rung) + ' %' if rung else 'below 2 %'}, next {nxt} | months ≥ 2 / 3 / 4 / 5 %: "
+            + " / ".join(str(sum(x >= r for x in v)) for r in (2, 3, 4, 5)) + f" of {len(v)} | < 0: {sum(x < 0 for x in v)} | worst {min(v):+.2f}")
+
+
 def fmt(m):
     if m is None:
         return "no trades"
@@ -276,7 +286,9 @@ def cell_tables(name, ts):
                   f"{100 * sum(t['rows'][S]['take_fill'] for t in cv) / tq if tq else float('nan'):.1f} % | exhausted {exh}/{len(cv)}"
                   + (" — book exhausted — optimistic" if cv and exh > 0.02 * len(cv) else ""))
             if m_own:
-                print("     months: " + "; ".join(f"{m}{'' if m in mo_ok else '*'} {v:+.2f} % (cov {tab[m][1]}/{tab[m][0]})" for m, v in m_own["months"].items()))
+                m_pr = metrics(anc, S, lo, hi)
+                print("     months (PRIMARY): " + months_summary(m_pr["months"]) + " | " + "; ".join(f"{m} {v:+.2f}" for m, v in m_pr["months"].items()))
+                print("     months (bound: prereg book line): " + "; ".join(f"{m}{'' if m in mo_ok else '*'} {v:+.2f} % (cov {tab[m][1]}/{tab[m][0]})" for m, v in m_own["months"].items()))
         stops_block(name, y, ty)
         bucket_block(name, y, ty)
     print(f"\n== {name} answer (amendment 1 item 1, readable months only)")
