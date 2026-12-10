@@ -18,8 +18,8 @@ Conventions (all stated here, checked by the critic):
   3 x med5b. t = end of the trigger bar. (The «5-s VWAP is back inside» of the thesis is the OUTCOME of the hold, not a causal condition: from t the hard stops are 5-s-VWAP
   stops, see ev_cf. If the VWAP is still beyond, the stop fires one bar later.)
 - E4  any state, at the end of every BTCUSDT minute (amendment 13 / V5): the minute return r = close_m / close_{m-1} - 1 >= 3 x sigma, sigma = std (ddof 1) of the previous <= 60 minute
-  returns (>= 30 required)  OR  a BTC short-liquidation burst: the minute's BTCUSDT short-liquidation notional (side BUY = a short liquidated = a forced buyer) > 0 and >= the 95th pct
-  (np.percentile, linear) of the per-minute BTCUSDT short-liquidation notional of the previous <= 60 minutes (>= 30 minutes with data required; a minute without an hour file is not data).
+  returns (>= 30 required)  OR  a BTC short-liquidation burst: the minute's BTCUSDT short-liquidation notional (side BUY = a short liquidated = a forced buyer) > 0 and >= the MAX
+  of the per-minute BTCUSDT short-liquidation notional of the previous <= 60 minutes (>= 30 minutes with data required; a minute without an hour file is not data; round 17 item 2: was the 95th pct).
 - E5  B (amendment 13 / V5; the old volume clause is removed): fuel = the forced seller observed directly: sum(long-liquidation notional of the coin, the 30 bars AFTER the break bar kb:
   bars kb + 1 .. kb + 30) > 0 and >= the median of the rolling 30-s long-liquidation sums of the coin over the 30 min before the signal (bars 0 .. ks - 1; the median may be 0). One decision,
   at the end of bar kb + 30 (t = t_of_k(kb + 30)); every second of those windows needs `liq_ok`. Action: add a half lot (ev_cf, unchanged).
@@ -27,9 +27,9 @@ Conventions (all stated here, checked by the critic):
 - E7  any state: MFE of lot 1 since the entry (entry price - lowest bar low) >= 0,5 % of the entry price and taker-buy share over the last 30 s >= 60 % (total > 0). Trigger unchanged;
   action (amendment 13 / V5, ev_cf): stop behind the flip window's (the last 30 s) high x (1 + 1 bp), only where tighter than the base stop in force.
 - E8  F, B, in profit (last < the mean entry price of the filled lots) (amendment 13 / V5): start = a CLUSTER of long liquidations in the 60 s ending at bar k - 30 (bars k-89 .. k-30): the
-  number of long-liquidation prints >= 3 OR (notional > 0 and notional >= the coin's 95th pct of the rolling 60-s long-liquidation notional over the 30 min before the signal, bars 0 ..
-  ks - 1); end = then NO long liquidation for 30 s (sum over bars k-29 .. k == 0). Fires at the first such k. All seconds k-89 .. k and the reference window need a liquidation file
-  (`liq_ok`). («notional > 0» is added to the literal «>= 95th pct»: on a coin with no liquidation in the reference window the 95th pct is 0 and «>= 0» would hold on every second.)
+  number of long-liquidation prints >= 3 OR (the coin's 95th pct p of the rolling 60-s long-liquidation notional over the 30 min before the signal, bars 0 .. ks - 1, is > 0 AND notional > 0 and
+  notional >= p; where p = 0 the print clause alone, round 17 item 1); end = then NO long liquidation for 30 s (sum over bars k-29 .. k == 0). Fires at the first such k. All seconds k-89 .. k and the reference window need a liquidation file
+  (`liq_ok`). (On a coin with no liquidation in the reference window the 95th pct is 0 and «>= 0» would hold on every second; round 17 item 1 drops the notional clause there.)
 - E9  at the signal (t = sig): wall = the largest single bid level (price x qty) with level <= price <= best bid in the L2 snapshot at the entry (TK-984 capture at `cap_t` = e1 fill,
   status ok) >= 5 x the median bid level size of that snapshot. DEVIATION (stated): the captures hold one snapshot at the fill, no 30-min level history and no book after it, so the
   «30-min median» is the median of the snapshot's bid levels (+-25 % of the mid) and the «refilled >= 80 % within 5 s after a hit» clause cannot be evaluated: E9 = the size clause only.
@@ -364,12 +364,12 @@ def cond_E3(ctx: Ctx) -> np.ndarray:
 
 
 BTC_SIGMA_K = 3.0        # E4: the BTC minute return in sigmas
-BTC_LIQ_PCT = 95.0       # E4: the BTC short-liquidation burst = the minute's notional >= this pct of the previous 60 minutes
 
 
 def btc_events(ctx: Ctx):
     """E4 on the stored BTCUSDT minutes: (t_end ms of each minute, evaluable, holds). Part A: the minute return >= 3 sigma of the previous <= 60 returns (>= 30 required, sigma > 0);
-    part B: the minute's BTC short-liquidation notional > 0 and >= the 95th pct of the previous <= 60 minutes with data (>= 30 required, the minute itself needs data). evaluable = A or B can
+    part B (round 17 item 2): the minute's BTC short-liquidation notional > 0 and >= the MAX of the previous <= 60 minutes with data (>= 30 required, the minute itself needs data; the old «>= 95th pct»
+    held on 1 minute in 20 by definition). evaluable = A or B can
     be evaluated at this minute; holds = A or B is true."""
     b = ctx.bars
     if "btc_c" not in b or len(b["btc_c"]) < 3:
@@ -394,7 +394,7 @@ def btc_events(ctx: Ctx):
             pl = lq[max(0, i - 60):i][lok[max(0, i - 60):i]]
             if len(pl) >= 30:
                 ev[i] = True
-                if lq[i] > 0 and lq[i] >= float(np.percentile(pl, BTC_LIQ_PCT)):
+                if lq[i] > 0 and lq[i] >= float(pl.max()):
                     hold[i] = True
     return (m0 + np.arange(nm, dtype=np.int64) + 1) * 60_000, ev, hold
 
@@ -446,7 +446,8 @@ def cond_E7(ctx: Ctx) -> np.ndarray:
 
 def cluster_quiet(ctx: Ctx) -> np.ndarray | None:
     """E8 liquidation pattern (amendment 13) at the end of bar k: a cluster of long liquidations in the 60 s ending at bar k - 30 (bars k-89 .. k-30: >= 3 prints, or notional > 0 and >=
-    the coin's 95th pct of the rolling 60-s notional over the 30 min before the signal) and then no long liquidation for 30 s (bars k-29 .. k). None = no reference (liquidation file missing)."""
+    the coin's 95th pct of the rolling 60-s notional over the 30 min before the signal, used ONLY where that pct is > 0, else >= 3 prints alone) and then no long liquidation for 30 s (bars k-29 .. k).
+    None = no reference (liquidation file missing)."""
     p95 = ctx.ref_liq("lq60")
     if p95 is None:
         return None
@@ -455,7 +456,10 @@ def cluster_quiet(ctx: Ctx) -> np.ndarray | None:
     if ctx.n > 30:
         prev_a[30:], prev_n[30:] = la[:-30], ln[:-30]                       # bars k-89 .. k-30
     with np.errstate(invalid="ignore"):
-        return ((prev_n >= 3) | ((prev_a > 0) & (prev_a >= p95))) & (lb == 0)
+        cl = prev_n >= 3
+        if p95 > 0:                                                       # round 17 item 1: the notional clause only where the coin's reference 95th pct is above 0 (else it would be «any print»)
+            cl = cl | ((prev_a > 0) & (prev_a >= p95))
+        return cl & (lb == 0)
 
 
 def cond_E8(ctx: Ctx) -> np.ndarray:

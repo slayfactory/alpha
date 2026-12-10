@@ -12,7 +12,7 @@ the 1 bp is applied only to the stop fills, as the spec says); no tape after t =
 - E1       (amendment 13 / V5) the same path / fill (`act_caps`) with stop = the highest bar high of the 30-s absorption window ending at t, x (1 + 1 bp), the same price for every lot,
            only where tighter than the base stop in force.
 - E7       (amendment 13 / V5) the same with stop = the highest bar high of the 30-s flip window ending at t, x (1 + 1 bp) (was: break-even at lot entry x (1 - 2 x 3,15 bp)); exit kind
-           `flipstop` (not a stop-type fill for the class: class by the sign of the pnl).
+           `flipstop` (class `evstop`, round 17 item 4: its own line, never a stop).
 - E3       from t every base hard-stop exit whose trigger bar >= the fire bar is held: the stop becomes a 5-s VWAP stop (trailing 5 bars VWAP >= the stop price in force at the trigger ->
            exit at the first trade after the bar end + 4 ms), cap = lot entry x 1,04 (bar high >= cap -> cap x (1 + 1 bp)); the other base fills of the lot stay; the hold ends at the last
            bar of the tape (base exit + 15 min, close at its last price, flag `cut`). The base's later management (take ladder, trail) is NOT replayed after the hold.
@@ -37,7 +37,18 @@ from ev_rules import CLASS, MAKER_BP, SLIP_BP, TAKER_BP, Ctx, earliest_s, fire, 
 
 FT, FM, SL = TAKER_BP / 1e4, MAKER_BP / 1e4, SLIP_BP / 1e4
 HIGH_BUF = 1.0 / 1e4                                              # E1 / E7: the stop sits 1 bp above the window's high
-STOP_KINDS = ("stop", "capstop", "e3cap", "vwap")
+STOP_KINDS = ("stop", "e3cap", "vwap")            # the hard-stop family: the base hard stop, and the E3 hold (5-s VWAP stop, 4 % cap)
+EVSTOP_KINDS = ("capstop", "flipstop")            # exits by a stop the EVENT RULE placed (E1 / E2 absorption / calm cap, E7 flip stop): class `evstop`, never merged with the hard stops
+
+
+def cf_class(last_kind: str, pnl: float) -> str:
+    """class of a counterfactual trade: `stop` = it ended on the hard-stop family; `evstop` = it ended on a stop placed by the rule (own line, never counted as a stop); else win / small by the sign."""
+    if last_kind in STOP_KINDS:
+        return "stop"
+    if last_kind in EVSTOP_KINDS:
+        return "evstop"
+    return "win" if pnl > 0 else "small"
+
 ADD = "add"
 
 
@@ -241,7 +252,7 @@ def counterfactual(ctx: Ctx, rule: str, t: int | None, eq: float = 0.8) -> dict:
     fund = m.get("fund", 0.0)
     if fund and ext < m["ext"]:
         pnl += fund * min(1.0, (ext - m["ent"]) / max(1, m["ext"] - m["ent"])) - fund
-    res.update(cf_pnl=pnl, cf_cl="stop" if last_kind in STOP_KINDS else ("win" if pnl > 0 else "small"), cf_ext=int(ext), cut=int(cut or c), changed=1,
+    res.update(cf_pnl=pnl, cf_cl=cf_class(last_kind, pnl), cf_ext=int(ext), cut=int(cut or c), changed=1, hz=int(any(o[4] == "horizon" for L in lots.values() for o in L["outs"])),
                cf_pnl_eq=(eq * pnl if rule == "E5" else pnl))
     return res
 
@@ -274,11 +285,12 @@ def row(ctx: Ctx, rule: str, twin: dict | None = None, eq: float = 0.8) -> dict:
              state_at_t=state, t_fire=t if t is not None else 0, px_fire_e8=info["px"], exc_bps=info["exc"], sec_in_trade=info["sec"], t_min_s=earliest_s(ctx, rule),
              base_kind=m["kind"], base_cl=m["cl"], base_pnl=m["pnl"], book=("ok" if ctx.book is not None else "none"), liq=liq, btc_liq=btc_liq, tape_cut=int(bool(m.get("cut", False))))
     r.update(cf)
+    r.setdefault("hz", 0)                                         # round 17 note (a): closed at the horizon (the last bar of the tape) by the E3 hold
     if rule == "E3":                                              # V4: the comparator «same action, no burst clause» (only E3 rows carry it)
         nb = e3_comparator(ctx)
-        r.update(e3nb_pnl=nb["cf_pnl"], e3nb_cl=nb["cf_cl"])
+        r.update(e3nb_pnl=nb["cf_pnl"], e3nb_cl=nb["cf_cl"], e3nb_hz=nb.get("hz", 0))
     else:
-        r.update(e3nb_pnl=float("nan"), e3nb_cl="")
+        r.update(e3nb_pnl=float("nan"), e3nb_cl="", e3nb_hz=float("nan"))
     tw = twin or {}
     r.update(twin_t=tw.get("t") or 0, twin_cf_pnl=tw.get("cf_pnl", m["pnl"]), twin_cf_cl=tw.get("cf_cl", m["cl"]), twin_cf_ext=tw.get("cf_ext", int(m["ext"])))
     return r
@@ -320,7 +332,7 @@ def anchor(ctx: Ctx, x: float) -> dict:
     if fund and ext < m["ext"]:
         pnl += fund * min(1.0, (ext - m["ent"]) / max(1, m["ext"] - m["ent"])) - fund
     last_kind = max((o for L in lots.values() for o in L["outs"]), key=lambda o: o[0])[4]
-    return dict(cf_pnl=pnl, cf_cl="stop" if last_kind in STOP_KINDS else ("win" if pnl > 0 else "small"), changed=1)
+    return dict(cf_pnl=pnl, cf_cl=cf_class(last_kind, pnl), changed=1)
 
 
 def anchor_row(ctx: Ctx) -> dict:

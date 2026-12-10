@@ -184,16 +184,21 @@ def _btc_noise(bars, upto=60):
 
 
 def test_E4_btc_short_liquidation_burst():
-    """amendment 13 / V5: a BTC short-liquidation burst = the minute's notional > 0 and >= the 95th pct of the previous 60 minutes; no price move needed."""
+    """amendment 13 / V5: a BTC short-liquidation burst = the minute's notional > 0 and >= the MAX of the previous <= 60 minutes (round 17 item 2); no price move needed."""
     meta, bars = mk()
     _btc_noise(bars)
     m0, i = int(bars["btc_m0"]), 75
-    p95 = float(np.percentile(bars["btc_liq_short"][i - 60:i], 95))
+    p95 = float(bars["btc_liq_short"][i - 60:i].max())
     assert p95 == 7.0
-    bars["btc_liq_short"][i] = p95                                 # equal to the 95th pct: fires (>=)
+    bars["btc_liq_short"][i] = p95                                 # equal to the max: fires (>=)
     assert R.fire(ctx_of(meta, bars), "E4") == ((m0 + i + 1) * 60_000, "P")
     bars["btc_liq_short"][i] = p95 - 0.01
     assert R.fire(ctx_of(meta, bars), "E4") is None
+    bars["btc_liq_short"][30] = 100.0                              # one earlier spike lifts the max to 100 (the 95th pct stays 7): a minute of 50 is no longer a burst
+    bars["btc_liq_short"][i] = 50.0
+    assert R.fire(ctx_of(meta, bars), "E4") is None
+    bars["btc_liq_short"][i] = 100.0
+    assert R.fire(ctx_of(meta, bars), "E4") == ((m0 + i + 1) * 60_000, "P")
     meta, bars = mk()                                             # nothing before: the 95th pct is 0, any positive notional is a burst; zero is not (> 0)
     bars["btc_liq_short"][i] = 1.0
     assert R.fire(ctx_of(meta, bars), "E4") == ((m0 + i + 1) * 60_000, "P")
@@ -298,6 +303,7 @@ def test_E8_liquidation_flow_ends():
     for k in ("hi", "lo", "first", "last"):
         bars[k][1850:] = E * 0.998                                 # in profit, still above the level (0.9975 E): state F
     bars["liq_long"][1850:1910] = 5.0
+    bars["liq_long_n"][1850:1910] = 1.0                             # a print every second (round 17 item 1: the reference 95th pct is 0 here, so the count clause alone decides)
     assert R.fire(ctx_of(meta, bars), "E8") == (t_of(1939), "F")
     for k in ("hi", "lo", "first", "last"):
         bars[k][1850:] = E * 0.995                                 # beyond the level by more than 0.1 %: state B
@@ -306,6 +312,7 @@ def test_E8_liquidation_flow_ends():
     assert R.fire(ctx_of(meta, bars), "E8") is None
     bars["liq_ok"][:] = True
     bars["liq_long"][1850:1910] = 0.0                              # no long liquidation before the quiet 30 s
+    bars["liq_long_n"][1850:1910] = 0.0
     assert R.fire(ctx_of(meta, bars), "E8") is None
 
 
@@ -357,9 +364,13 @@ def test_E8_cluster_end_is_30_quiet_seconds_and_a_zero_reference_needs_a_positiv
     for k in ("hi", "lo", "first", "last"):
         bars[k][1850:] = E * 0.998
     bars["liq_long"][1870], bars["liq_long_n"][1870] = 0.1, 1
-    assert R.fire(ctx_of(meta, bars), "E8") == (t_of(1900), "F")  # notional > 0 and >= 0
-    bars["liq_long"][1870], bars["liq_long_n"][1870] = 0.0, 0
-    assert R.fire(ctx_of(meta, bars), "E8") is None                # no print: not a cluster although 0 >= 0
+    assert R.fire(ctx_of(meta, bars), "E8") is None                # round 17 item 1: p95 = 0 -> the notional clause is off, ONE print is not a cluster
+    for k in (1850, 1860):
+        bars["liq_long"][k], bars["liq_long_n"][k] = 0.1, 1
+    assert R.fire(ctx_of(meta, bars), "E8") == (t_of(1900), "F")  # three prints: the count clause alone
+    for k in (1850, 1860, 1870):
+        bars["liq_long"][k], bars["liq_long_n"][k] = 0.0, 0
+    assert R.fire(ctx_of(meta, bars), "E8") is None                # no print: not a cluster
 
 
 def _book(wall_mult, wall_price_idx=10, n_lv=100):
@@ -445,6 +456,7 @@ def _scenario(rule):
         for k in ("hi", "lo", "first", "last"):
             bars[k][1850:] = E * 0.998
         bars["liq_long"][1850:1910] = 5.0
+        bars["liq_long_n"][1850:1910] = 1.0
     elif rule == "E9":
         book = _book(10)
     elif rule == "E11":
@@ -517,7 +529,7 @@ def test_stop_move_hit_exits_at_the_cap_plus_one_bp():
     bars["hi"][2200] = E * 1.0105                                 # 1.05 % above the entry: the 1 % stop is hit, the base 2.5 % stop is not
     ctx = ctx_of(meta, bars)
     r = C.counterfactual(ctx, "E2", t_of(1929))
-    assert r["changed"] == 1 and r["cf_cl"] == "stop"
+    assert r["changed"] == 1 and r["cf_cl"] == "evstop"           # round 17 item 4: a stop placed by the rule is its own class, never a hard stop
     assert r["cf_ext"] == (B0 + 2200) * 1000
     assert r["cf_pnl"] == pytest.approx(_cap_exit_pnl(E * 1.01 * (1 + 1e-4)), abs=1e-9)
     assert r["cf_pnl"] < meta["pnl"]
@@ -566,7 +578,7 @@ def test_E1_action_is_the_stop_behind_the_absorption_window_high():
     ctx = ctx_of(meta, bars)
     r = C.row(ctx, "E1")
     assert r["fired"] == 1 and r["t_fire"] == t_of(1929)
-    assert r["changed"] == 1 and r["cf_cl"] == "stop" and r["cf_ext"] == (B0 + 2200) * 1000
+    assert r["changed"] == 1 and r["cf_cl"] == "evstop" and r["cf_ext"] == (B0 + 2200) * 1000
     assert r["cf_pnl"] == pytest.approx(_cap_exit_pnl(cap * (1 + 1e-4)), abs=1e-9)
     bars["hi"][2200] = E * 1.00029                                # never above the cap: the base row
     r2 = C.row(ctx_of(meta, bars), "E1")
@@ -603,7 +615,7 @@ def test_E7_action_is_the_stop_behind_the_flip_window_high():
     bars["hi"][2500] = E * 0.9946                                 # above the window high x (1 + 1 bp) = 0.99459: hit on this bar
     ctx = ctx_of(meta, bars)
     r = C.row(ctx, "E7")
-    assert r["fired"] == 1 and r["t_fire"] == t_of(1900) and r["changed"] == 1 and r["cf_cl"] in ("small", "win")
+    assert r["fired"] == 1 and r["t_fire"] == t_of(1900) and r["changed"] == 1 and r["cf_cl"] == "evstop"
     assert r["cf_ext"] == (B0 + 2500) * 1000
     wh = float(bars["hi"][1871:1901].max())
     assert wh == pytest.approx(E * 0.9945, rel=1e-12)
@@ -896,7 +908,7 @@ def _fake_rows(rule="E1"):
                                  base_cl=cl, base_pnl=pnl, book="ok" if i % 2 else "none", liq="ok" if i % 3 else "none", btc_liq="ok" if i % 4 else "part", tape_cut=0,
                                  cf_pnl=cf, cf_cl="small" if (fired and cl == "stop") else cl, cf_ext=ent + 500_000, cut=0, changed=fired, cf_pnl_eq=cf, twin_t=ent + 1000 * (i % 5 == 0),
                                  twin_cf_pnl=pnl, twin_cf_cl=cl, twin_cf_ext=ent + 600_000, elig=1, twin_kind="price", rec_line="both", recon_err=0.0,
-                                 e3nb_pnl=(pnl - 1.0 if rule == "E3" else float("nan")), e3nb_cl=("stop" if rule == "E3" else "")))
+                                 e3nb_pnl=(pnl - 1.0 if rule == "E3" else float("nan")), e3nb_cl=("stop" if rule == "E3" else ""), hz=0, e3nb_hz=(0 if rule == "E3" else float("nan"))))
     return rows
 
 
@@ -980,7 +992,7 @@ def test_anchor_hit_exits_at_entry_plus_x_plus_one_bp():
     ctx = ctx_of(meta, bars)
     assert C.mae_bps(ctx) == pytest.approx(31.0, abs=1e-6)
     a3, a5 = C.anchor(ctx, 0.3), C.anchor(ctx, 0.5)
-    assert a3["changed"] == 1 and a3["cf_cl"] == "stop"
+    assert a3["changed"] == 1 and a3["cf_cl"] == "evstop"
     assert a3["cf_pnl"] == pytest.approx(_cap_exit_pnl(E * 1.003 * (1 + 1e-4)), abs=1e-9)
     assert a5 == dict(cf_pnl=meta["pnl"], cf_cl=meta["cl"], changed=0)
 
@@ -1135,9 +1147,9 @@ def test_V3_uncond_E5_E8_liquidation_conditions():
     bars["liq_ok"][700] = False                                     # a hole in the reference window: not evaluable at all
     assert R.uncond_counts(ctx_of(meta, bars), "E5") == (0, 0) and R.uncond_counts(ctx_of(meta, bars), "E8") == (0, 0)
     meta, bars = mk()
-    for k in (500, 510, 520):                                       # a cluster of 3 prints (0.1); the 95th pct of the 60-s sums is 0 (80 of 1741 windows are positive)
+    for k in (500, 510, 520):                                       # a cluster of 3 prints (0.1); the 95th pct of the 60-s sums is 0 (80 of 1741 windows are positive): the print clause alone (round 17 item 1)
         bars["liq_long"][k], bars["liq_long_n"][k] = 0.1, 1
-    assert R.uncond_counts(ctx_of(meta, bars), "E8") == (1711, 60)  # k = 550 .. 609: a print in the 60 s ending at k - 30 and then 30 quiet seconds
+    assert R.uncond_counts(ctx_of(meta, bars), "E8") == (1711, 40)  # k = 550 .. 589: >= 3 prints in the 60 s ending at k - 30 (the notional clause is off: p95 = 0) and then 30 quiet seconds
     for k in (500, 510, 520):
         bars["liq_long"][k], bars["liq_long_n"][k] = 0.0, 0
     assert R.uncond_counts(ctx_of(meta, bars), "E8") == (1711, 0)
@@ -1388,3 +1400,84 @@ def test_driver_writes_uncond_csv_and_the_new_columns(tmp_path):
     U = RD.read_uncond(str(tmp_path / "out" / "uncond.csv"))
     text = RD.read(rr, np.load(tmp_path / "out" / "samples.npz")["S"], U)
     assert "Unconditional rate (V3" in text and "#### E3" in text
+
+
+def test_cf_class_hard_stop_family_vs_event_stops():
+    """round 17 item 4: stop / e3cap / vwap = hard-stop family; capstop / flipstop = own class `evstop` (never a stop); the rest by the sign of the pnl."""
+    assert [C.cf_class(k, -1.0) for k in ("stop", "e3cap", "vwap")] == ["stop"] * 3
+    assert [C.cf_class(k, 5.0) for k in ("capstop", "flipstop")] == ["evstop"] * 2 and C.cf_class("capstop", -5.0) == "evstop"
+    assert C.cf_class("take", 1.0) == "win" and C.cf_class("rt", -1.0) == "small" and C.cf_class("none", 0.0) == "small"
+
+
+# ───────────────────────────── round 17: evstop class, b_fire, coverage gate, horizon print ─────────────────────────────
+
+def _r17(cl, pnl, key="cf"):
+    return {f"{key}_cl": cl, f"{key}_pnl": pnl}
+
+
+def test_r17_share_never_counts_an_evstop_as_a_stop_and_evshare_is_its_own_line():
+    rows = [_r17("stop", -30.0), _r17("evstop", 4.0), _r17("evstop", -2.0), _r17("win", 6.0), _r17("small", -1.0)]
+    n, st, mi, pl = RD.share(rows, "cf_cl")
+    assert n == 5 and st == pytest.approx(20.0) and pl == pytest.approx(40.0) and mi == pytest.approx(60.0)      # evstop +4 is a plus, evstop -2 a minus; only the hard stop is a stop
+    assert RD.evshare(rows, "cf_cl") == (2, pytest.approx(40.0))
+    assert RD.evshare([], "cf_cl")[0] == 0 and math.isnan(RD.evshare([], "cf_cl")[1])
+
+
+def test_r17_ylds_maps_evstop_to_win_or_small_by_sign_so_the_metrics_never_count_a_stop():
+    rows = _fake_rows("E1")[:6]
+    for r, (cl, pnl) in zip(rows, (("evstop", 5.0), ("evstop", -5.0), ("stop", -30.0), ("win", 3.0), ("small", -1.0), ("evstop", 0.0))):
+        r["cf_cl"], r["cf_pnl"] = cl, pnl
+    out = RD.ylds(rows, "rule")
+    assert [y["cl"] for y in out] == ["win", "small", "stop", "win", "small", "small"]
+
+
+def test_r17_b_fire_averages_the_shares_over_firings_at_their_own_age():
+    def tr(life_s, cl):
+        return dict(ent=0, ext=int(life_s * 1000), base_cl=cl, base_pnl=-30.0 if cl == "stop" else 1.0)
+    el = [tr(100, "stop"), tr(200, "win"), tr(300, "stop"), tr(400, "win")]
+    f0 = dict(t_fire=0, ent=0)                                   # age 0: all 4 open: 2 of 4 stops = 50 %
+    f150 = dict(t_fire=150_000, ent=0)                           # age 150 s: 200 / 300 / 400 open: 1 of 3 stops
+    n, st, mi, pl = RD.b_fire(el, [f0, f150])
+    assert n == 2 and st == pytest.approx((50.0 + 100.0 / 3) / 2) and pl == pytest.approx((50.0 + 200.0 / 3) / 2)
+    assert RD.b_fire(el, [dict(t_fire=900_000, ent=0)])[0] == 0 and math.isnan(RD.b_fire(el, [dict(t_fire=900_000, ent=0)])[1])    # nobody open: no b_fire
+    assert RD.b_fire(el, [dict(t_fire=-5_000, ent=0)])[1] == pytest.approx(50.0)                                                    # a firing before the entry has age 0
+
+
+def test_r17_read_prints_b_fire_hit_minus_b_fire_and_the_evstop_line():
+    rows = _fake_rows("E2")
+    for r in rows:
+        if r["fired"]:
+            r["cf_cl"], r["cf_pnl"] = "evstop", -2.0
+    text = RD.read(rows, None)
+    e2 = text.split("#### E2")[1].split("####")[0]
+    assert "b_fire (per firing, eligible still open at the firing age)" in e2 and "hit − b_fire stop / minus / plus (pp)" in e2
+    assert "rule's own stop exits (evstop) of fires n · %" in e2 and "(evstop, not stops)" in e2 and "stop→evstop" in e2
+    row = next(ln for ln in e2.splitlines() if ln.startswith("| K0N · Aug–Dec 2025 |")).split("|")
+    assert row[8].strip().startswith("15 · ") and row[10].strip() == "15 · 100 %"          # 15 firings of 60, all ended on a rule stop
+
+
+def test_r17_coverage_gate_no_read_below_half_the_data_or_below_20_firings():
+    rows = _fake_rows("E8")                                      # liq ok on 2 of 3 trades; 15 firings per line-period (< 20)
+    text = RD.read(rows, None)
+    e8 = text.split("#### E8")[1].split("####")[0]
+    assert "Data coverage gate" in e8 and "no read — E8 has data on" in e8 and "fires on 15 (needs ≥ 20)" in e8
+    assert "| E8 " in text.split("Verdict table")[1] and "no read" in text.split("Verdict table")[1].split("| E8 ")[1].splitlines()[0]
+    for r in rows:                                               # more firings but the data on 1 of 3 trades only
+        r["fired"] = 1
+        r["liq"] = "ok" if int(r["sym"][1:]) % 3 == 0 else "none"
+    e8 = RD.read(rows, None).split("#### E8")[1].split("####")[0]
+    assert "has data on 33 % of the trades" in e8
+    for r in rows:                                               # data everywhere, 60 firings: the gate passes
+        r["liq"] = "ok"
+    e8 = RD.read(rows, None).split("#### E8")[1].split("####")[0]
+    assert "- all four line-periods pass." in e8 and "no read — E8" not in e8
+
+
+def test_r17_e3_read_prints_the_look_ahead_label_and_the_horizon_closes():
+    rows = _fake_rows("E3")
+    rows[0]["hz"], rows[1]["hz"], rows[1]["e3nb_hz"] = 1, 1, 1
+    e3 = RD.read(rows, None).split("#### E3")[1].split("####")[0]
+    assert "up to 1 s of it lies after the trigger millisecond" in e3
+    assert "closed at the horizon (tape end): E3 n · comparator n" in e3
+    line = next(ln for ln in e3.splitlines() if ln.startswith("| K0N · Aug–Dec 2025 |") and "|" in ln and ln.count("|") > 9 and "hard-stop" not in ln)
+    assert "2 · 1" in line

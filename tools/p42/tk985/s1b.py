@@ -71,7 +71,10 @@ class LiqTable:
                 h = int(dt.datetime.strptime(f[:13], "%Y-%m-%d_%H").replace(tzinfo=UTC).timestamp()) // 3600
                 if (lo_hour is not None and h < lo_hour) or (hi_hour is not None and h >= hi_hour) or h in hours:
                     continue
-                tb = pq.read_table(f"{d}/{f}", columns=["sym", "side", "trade_time", "notional"])
+                try:
+                    tb = pq.read_table(f"{d}/{f}", columns=["sym", "side", "trade_time", "notional"])
+                except Exception:                      # a file still being written by a downloader: not readable now (counted as no hour, never as zero prints)
+                    continue
                 if tb.num_rows == 0:
                     continue
                 hours.add(h)
@@ -120,6 +123,11 @@ class LiqTable:
         if len(per) < HIST_MIN_NONZERO:
             return None
         return float(np.percentile(per, 95))
+
+
+def liq_dirs() -> list[str]:
+    """the three directories of CHD hour files (TK-931 trade hours; TK-985 download 25.10–30.11.2025; TK-986 vendor download). The first directory that holds an hour wins."""
+    return [os.environ.get("S1B_LIQ1", "/data/tk931/liq/all"), os.environ.get("S1B_LIQ2", "/data/tk985/s1b/liq/all"), os.environ.get("S1B_LIQ3", "/data/liq-vendor/all")]
 
 
 def cluster_cond(cnt: np.ndarray, notl: np.ndarray, thr) -> np.ndarray:
@@ -483,7 +491,7 @@ def main_abuild(root: str, out: str, shard: str = "0/1", windows=None):
     recs = sorted(recs, key=lambda r: (r["w"] in T.W2025, r["sym"], r["sig"]))
     recs = [r for j, r in enumerate(recs) if j % sn == si]
     lo = min(r["sig"] for r in recs) // 3_600_000 - 24 * HIST_DAYS
-    liq = LiqTable([os.environ.get("S1B_LIQ1", "/data/tk931/liq/all"), os.environ.get("S1B_LIQ2", "/data/tk985/s1b/liq/all")], lo_hour=lo)
+    liq = LiqTable(liq_dirs(), lo_hour=lo)
     stores = {"25": T.Store(T.ROOT25, T.ROOT26), "26": T.Store(T.ROOT26, T.ROOT25)}
     cache: dict = {}
     res = []
@@ -579,7 +587,7 @@ def main_b(out: str, month: str = "2025-11", shard: str = "0/1"):
     a = dt.datetime(y, mo, 1, tzinfo=UTC)
     b = dt.datetime(y + (mo == 12), mo % 12 + 1, 1, tzinfo=UTC)
     sec0, n = int(a.timestamp()), int((b - a).total_seconds())
-    liq = LiqTable([os.environ.get("S1B_LIQ1", "/data/tk931/liq/all"), os.environ.get("S1B_LIQ2", "/data/tk985/s1b/liq/all")], lo_hour=sec0 // 3600 - 24 * HIST_DAYS, hi_hour=sec0 // 3600 + n // 3600)
+    liq = LiqTable(liq_dirs(), lo_hour=sec0 // 3600 - 24 * HIST_DAYS, hi_hour=sec0 // 3600 + n // 3600)
     lok = liq.ok_seconds(sec0, n)
     root = T.ROOT25 if y == 2025 else T.ROOT26
     syms = sorted(d for d in os.listdir(root) if os.path.isdir(f"{root}/{d}"))
