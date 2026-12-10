@@ -42,7 +42,7 @@ ordinary case, and unanchored to the tail that matters.
 Report a median and a p95, and size against the p95. The median year is not the
 one that ends the strategy.
 
-`scripts/sizing.py` does the simulation version of this directly:
+The upstream skill's `scripts/sizing.py` (not shipped in this copy) does the simulation version of this directly:
 `drawdown_distribution` returns the maximum drawdowns across many simulated
 lives at a given leverage, `drawdown_quantile` reads a percentile, and
 `leverage_for_drawdown` inverts it to answer the question actually being asked:

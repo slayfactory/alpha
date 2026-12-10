@@ -2882,11 +2882,11 @@ STUB_MARK = "<!-- chron-stub -->"
 
 
 def archive_map(root, paths):
-    """Файл-заглушка (после переноса) → читать снимок из docs/archive/chronicle-2026-11-20/<имя>."""
+    """Файл-заглушка или удалённая заглушка (TK-982) → читать снимок из docs/archive/chronicle-2026-11-20/<имя>."""
     out = {}
     for rel in paths:
         f = root / rel
-        if f.exists() and STUB_MARK in f.read_text(encoding="utf-8")[:2000]:
+        if (not f.exists() and (root / ARCHIVE_DIR / Path(rel).name).exists()) or (f.exists() and STUB_MARK in f.read_text(encoding="utf-8")[:2000]):
             out[rel] = "%s/%s" % (ARCHIVE_DIR, Path(rel).name)
     return out
 
@@ -3230,7 +3230,7 @@ def entry_text_metrics(ents, root):
         if not m:
             continue
         f = root / m.group(1)
-        path = "%s/%s" % (ARCHIVE_DIR, Path(m.group(1)).name) if f.exists() and STUB_MARK in f.read_text(encoding="utf-8")[:2000] else m.group(1)
+        path = "%s/%s" % (ARCHIVE_DIR, Path(m.group(1)).name) if (not f.exists() and (root / ARCHIVE_DIR / Path(m.group(1)).name).exists()) or (f.exists() and STUB_MARK in f.read_text(encoding="utf-8")[:2000]) else m.group(1)
         why = json.loads(e["parsed"] or "{}").get("usd", "")
         r = {"entry": e["id"], "side": None, "cell": "итог записи", "uni": None, "win": None, "trades": e["trades"], "usd": e["usd"],
              "mean_usd": (e["usd"] / e["trades"]) if e["usd"] is not None and e["trades"] else None, "sharpe": e["sharpe"], "verdict": e["verdict"],

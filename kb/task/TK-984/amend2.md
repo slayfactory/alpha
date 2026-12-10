@@ -1,0 +1,10 @@
+### TK-984 amendment 2 (data: В-266) — before any p 1 / p 2 trade list or replay outcome is read
+
+State when filed: part A batch stopped at its first window (y01 gate FAIL: 0 trades — the y01…y07 input trees are empty); no p 1 / p 2 row read; part B book extraction of the stored p 3 trades running (data only, 91 of 681); no replay run.
+
+Cause: owner decision В-266 (08.12, verbatim «ну я ж сказал. удалить все за 2025 год, все даты у которых нет стаканов потому что ну нет их и не будет») — every dated file before 28.06.2025 on srv deleted on purpose (TK-966 unit `tk966-fut`, 09.12 03:53 UTC); P-42 history starts 28.06.2025. The 2025 windows y01…y07 (T0 ≤ 11.06.2025) cannot be re-run; nothing is downloaded back.
+
+1. Part A windows: y08…y12 (Aug–Dec 2025, T0 ≥ 12.07.2025) + 2026 m01…m06, wa, wb, wc, n1, fwd (unchanged). `run_a.sh` takes the 2025 window list from `WINS25` (default unchanged). Gate unchanged on these windows: the p 3 cells byte-equal to the stored TK-960 cells (b2 x_e25_cn, b3 k5n_e25); fwd = byte prefix.
+2. Part A tables: periods «2025 Aug–Dec» and «2026 Jan–Nov» get the full PS-1334 table (p 1 / p 2 engine vs the p 3 post-hoc first-come, L1 and L3, per month, vessels, replacement trades). «2025 Jan–Jul» shows the stored p 3 rows (TK-960 cells, post-hoc first-come and all trades) and, beside it, the TK-904 p = 1 evidence (older bases without e 0,25, whole 2025: K0N +597,6 $ at p 1 vs +744,5 $ at p 3; K5N +360,8 vs +346,9), labelled «no engine re-run possible (В-266)». No p 1 / p 2 number is claimed for Jan–Jul 2025.
+3. Part B trade set: the p 1 engine trades of Aug 2025 – Nov 2026. July 2025 (book from 28.06.2025, TK-952 chain breaks, expected mostly uncovered) has no p 1 run: its stored p 3 trades already in the extraction are replayed and printed as a descriptive line «Jul 2025, p 3 stored trades», outside rules 1b / 1c. 2025 readable months are taken from Aug–Dec (at most 5; the amendment-1 item 6 threshold «< 4 readable months → not enough months» unchanged).
+4. Everything else of PS-1334 and amendment 1 unchanged.
