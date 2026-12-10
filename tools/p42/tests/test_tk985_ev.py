@@ -13,6 +13,7 @@ high), E8 (cluster by prints / notional) fire / do not fire at the defined secon
 """
 import csv
 import json
+import math
 import os
 import sys
 import tempfile
@@ -1443,6 +1444,16 @@ def test_r17_b_fire_averages_the_shares_over_firings_at_their_own_age():
     assert RD.b_fire(el, [dict(t_fire=-5_000, ent=0)])[1] == pytest.approx(50.0)                                                    # a firing before the entry has age 0
 
 
+def _cell(block, header_part, row_prefix, col_part):
+    """one cell of a printed table, found by its header text (never by a hand-counted position)."""
+    lines = block.splitlines()
+    hi = next(i for i, ln in enumerate(lines) if ln.startswith("| line · period") and header_part in ln)
+    hdr = [c.strip() for c in lines[hi].strip().strip("|").split("|")]
+    ci = next(i for i, c in enumerate(hdr) if col_part in c)
+    row = next(ln for ln in lines[hi + 1:] if ln.startswith(row_prefix))
+    return [c.strip() for c in row.strip().strip("|").split("|")][ci]
+
+
 def test_r17_read_prints_b_fire_hit_minus_b_fire_and_the_evstop_line():
     rows = _fake_rows("E2")
     for r in rows:
@@ -1452,8 +1463,8 @@ def test_r17_read_prints_b_fire_hit_minus_b_fire_and_the_evstop_line():
     e2 = text.split("#### E2")[1].split("####")[0]
     assert "b_fire (per firing, eligible still open at the firing age)" in e2 and "hit − b_fire stop / minus / plus (pp)" in e2
     assert "rule's own stop exits (evstop) of fires n · %" in e2 and "(evstop, not stops)" in e2 and "stop→evstop" in e2
-    row = next(ln for ln in e2.splitlines() if ln.startswith("| K0N · Aug–Dec 2025 |")).split("|")
-    assert row[8].strip().startswith("15 · ") and row[10].strip() == "15 · 100 %"          # 15 firings of 60, all ended on a rule stop
+    assert _cell(e2, "b_fire (per firing", "| K0N · Aug–Dec 2025 |", "b_fire (per firing").startswith("15 · ")                      # 15 firings of 60
+    assert _cell(e2, "b_fire (per firing", "| K0N · Aug–Dec 2025 |", "rule's own stop exits (evstop) of fires") == "15 · 100 %"    # all ended on a rule stop
 
 
 def test_r17_coverage_gate_no_read_below_half_the_data_or_below_20_firings():
@@ -1479,5 +1490,4 @@ def test_r17_e3_read_prints_the_look_ahead_label_and_the_horizon_closes():
     e3 = RD.read(rows, None).split("#### E3")[1].split("####")[0]
     assert "up to 1 s of it lies after the trigger millisecond" in e3
     assert "closed at the horizon (tape end): E3 n · comparator n" in e3
-    line = next(ln for ln in e3.splitlines() if ln.startswith("| K0N · Aug–Dec 2025 |") and "|" in ln and ln.count("|") > 9 and "hard-stop" not in ln)
-    assert "2 · 1" in line
+    assert _cell(e3, "closed at the horizon", "| K0N · Aug–Dec 2025 |", "closed at the horizon") == "2 · 1"
