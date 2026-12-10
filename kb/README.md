@@ -42,7 +42,7 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 
 ## Decisions and protocols (TK-632)
 
-- The owner's decisions are `decision` cards in `kb/decision/`, **the only registry** (since 20.11.2026): **В-N** (formerly `.claude/decisions.md`, [[decisions-registry]]) and **S-N** (formerly `docs/plan/SETTLED.md`, [[settled-registry]]); the files themselves are frozen in `docs/archive/`, at the old paths there are pointer stubs. In briefs and code «SETTLED В-NNN» = the card `S-NNN`, «В-NNN» = the card `В-NNN` (the Cyrillic «В»); the numbers of the two registries overlap, the ids do not. To find: `python tools/kb.py find "<words>"`, `python tools/kb.py show В-NNN`.
+- The owner's decisions are `decision` cards in `kb/decision/`, **the only registry** (since 20.11.2026): **В-N** (formerly `.claude/decisions.md`, [[decisions-registry]]) and **S-N** (formerly `docs/plan/SETTLED.md`, [[settled-registry]]); the files themselves are frozen in `docs/archive/` (the pointer stubs at the old paths were removed on 10.12.2026, TK-982). In briefs and code «SETTLED В-NNN» = the card `S-NNN`, «В-NNN» = the card `В-NNN` (the Cyrillic «В»); the numbers of the two registries overlap, the ids do not. To find: `python tools/kb.py find "<words>"`, `python tools/kb.py show В-NNN`.
 - The importer `tools/kb_import_decisions.py` is one-off (it reads the frozen registries from `docs/archive/`); over existing cards it writes only with `--force` and wipes their edits — do not run.
 
 ### How to record a decision

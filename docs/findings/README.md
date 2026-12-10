@@ -4,8 +4,9 @@ Only live material is here (TK-640, 20.11.2026): what is referenced by `AGENTS.m
 
 Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) → `apply` (git mv + fixing the links) → `check` (broken links). A new analysis — as a line here.
 
-106 top-level entries (files and directories); TK-820 (02.12.2026) moved to `docs/archive/findings/` another 48 entries and 76 files of `p42-titration-coverage-2026-11-22/` (`search-values.json`, `t681/volq681.json` remained — they are read by the `tools/p42/` tests), large tables (> 1 MB) — to the Storage Box `alpha/docs-data/…`, in the tree `*.where.md`. What remains is what is referenced by the code (`src/`, live `tools/`), a decision of `kb/decision/`, a live doc, an open card, the feature catalog `tools/p42/ml_features.json` or an analysis fresher than 29.11.
+106 top-level entries (files and directories) after TK-820; TK-982 (10.12.2026) moved 17 more Sept–Oct entries listed only here (Bybit density era) to `docs/archive/findings/`; TK-820 (02.12.2026) moved to `docs/archive/findings/` another 48 entries and 76 files of `p42-titration-coverage-2026-11-22/` (`search-values.json`, `t681/volq681.json` remained — they are read by the `tools/p42/` tests), large tables (> 1 MB) — to the Storage Box `alpha/docs-data/…`, in the tree `*.where.md`. What remains is what is referenced by the code (`src/`, live `tools/`), a decision of `kb/decision/`, a live doc, an open card, the feature catalog `tools/p42/ml_features.json` or an analysis fresher than 29.11.
 
+- [btc-break-0-3-tk973-2026-12-09.md](btc-break-0-3-tk973-2026-12-09.md) — «Guaranteed 0,3 %» on big breaks — BTC and the liquid perps; measurement, not a verdict (TK-973, H-362) · 2026-12-09
 - [tk956-step1-eat-model-2026-12-09.md](tk956-step1-eat-model-2026-12-09.md) — П-42: wall-eat model (w2, 2 s) on all approached big walls ranks eats: AUC 0,95–0,97, +0,05 … +0,08 over the best single feature, > tk950 family 15 / 15 months; no money (TK-956 step 1) · 2026-12-09
 - [tk956-step2-signal-skip-2026-12-09.md](tk956-step2-signal-skip-2026-12-09.md) — П-42: step-1 eat score at the signal as a skip on K5N — не работает (wf lines flat-θ in 2025, rank lines fail 2025); 74–77 % of signal frames outside the model domain (TK-956 step 2) · 2026-12-09
 - [tk956-step3-outcome-2026-12-09.md](tk956-step3-outcome-2026-12-09.md) — П-42: trade-outcome model on K0z (levers removed) — skip on K5N and C5 «model replaces the levers» не работает; P(minus) beats random K0z skip in 2026 but ≈ 1/3 of the levers' edge (TK-956 step 3) · 2026-12-09
@@ -16,21 +17,14 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [leverage-liquidation-tk859-2026-12-04.md](leverage-liquidation-tk859-2026-12-04.md) — П-42: leverage raised 1…50, first liquidation (cross / isolated) of 44 stop variants incl. base 4 % / flat 3 % / flat 2,5 % / flat 2 % (TK-859) · 2026-12-04
 - [liquidation-point-tk860-2026-12-04.md](liquidation-point-tk860-2026-12-04.md) — П-42: sequential account (500 $, reinvest, isolated), leverage 1…50 — first death L of 44 stop variants: flat 2 % 32, flat 2,5 % 27, flat 3 % 24, base 4 % 17 (TK-860) · 2026-12-04
 - [arb-holding-stay-protocol-2026-11-17.md](arb-holding-stay-protocol-2026-11-17.md) — arb-holding: «diverged and stayed» versus «diverge and converge» — measurement protocol (G-023, TK-534 v4 → v5), 17.11.2026 · 2026-11-17
-- [archive-compression-2026-09-15.md](archive-compression-2026-09-15.md) — Archiving of closed days: how much compression really gives (2026-09-15) · 2026-09-15
-- [audit-2026-09-18.md](audit-2026-09-18.md) — Audit 2026-09-18: correctness of A8/B5 and seven axes from the owner's list · 2026-09-18
-- [backtest-optimization-2026-09-26.md](backtest-optimization-2026-09-26.md) — Optimization of the backtest and the computation pipeline — levers with measurements, 2026-09-26 (T-15) · 2026-09-26
-- [backtest-speed-2026-09-18.md](backtest-speed-2026-09-18.md) — Backtester speed: measurement and speedup plan (2026-09-18) · 2026-09-18
 - [bingx-collector-2026-11-13.md](bingx-collector-2026-11-13.md) — G-022: BingX collector on the Rust core — adapter, ladder, acceptance (13.11.2026) · 2026-11-13
 - [bingx-load-sensitivity-2026-11-17.md](bingx-load-sensitivity-2026-11-17.md) — BingX: sensitivity of `queue_lag` to the host load — bottleneck, fix, path check (TK-580, 17.11.2026) · 2026-11-17
 - [bingx-ws-prep-2026-11-12.md](bingx-ws-prep-2026-11-12.md) — G-022: BingX USDT-M swap preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
-- [binlog-format-2026-09-13.md](binlog-format-2026-09-13.md) — What lies in the binlog and what the bytes are paid for (2026-09-13) · 2026-09-13
 - [cellhash-map-2026-10-11.csv](cellhash-map-2026-10-11.csv) — table · 2026-10-11
 - [collect-followups-deploy-2026-11-16.md](collect-followups-deploy-2026-11-16.md) — G-022: deployment of the collector follow-ups (follow-ups v2) to production (16.11.2026) · 2026-11-16
 - [collect-gap-audit-2026-11-16.md](collect-gap-audit-2026-11-16.md) — G-022: audit of the collection holes «symbol × minute» against REST (13–15.11.2026) · 2026-11-16
 - [collect-pool-fix-2026-11-16.md](collect-pool-fix-2026-11-16.md) — G-022: collector pool fix — live pool, top-10, connection budget (16.11.2026) · 2026-11-16
-- [collector-2026-09-12.md](collector-2026-09-12.md) — Collector: hot write path «before → after» — task 24, 2026-09-12 · 2026-09-12
 - [collector-health-format-2026-11-11.md](collector-health-format-2026-11-11.md) — Format of health.json of the G-022 collectors (TK-529, for agreement with TK-527) · 2026-11-11
-- [depth-200-ab-2026-09-15.md](depth-200-ab-2026-09-15.md) — Order book depth: `.50` versus `.200` — live A/B (2026-09-15) · 2026-09-15
 - [design-audit-2026-09-22.md](design-audit-2026-09-22.md) — Audit of the design of the «bounce» strategy and the Jev check (TypeSafe) — 2026-09-22 · 2026-09-22
 - [family-titrate-2026-09-25.txt](family-titrate-2026-09-25.txt) — text · 2026-09-25
 - [first-lot-e-grid-tk851-2026-12-03.md](first-lot-e-grid-tk851-2026-12-03.md) — П-42: first-lot zone `e` 0,40 … 0,10 on the base R2 + nc24 190k — curve, mechanism, «0,30 stands» (TK-851, PS-1148) · 2026-12-03
@@ -39,10 +33,6 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [gate-ws-prep-2026-11-15.md](gate-ws-prep-2026-11-15.md) — G-022: preparation of Gate USDT-M futures (without a production launch) — limits, pool, channels → format, probe (15.11.2026) · 2026-11-15
 - [health-red-review-2026-11-16.md](health-red-review-2026-11-16.md) — Check of the report «Red slots» — classes A and C (16.11.2026) · 2026-11-16
 - [health-red-slots-2026-11-16.md](health-red-slots-2026-11-16.md) — Red slots of the health page over a day — causes (16.11.2026) · 2026-11-16
-- [hft-underground-2026-09-16.md](hft-underground-2026-09-16.md) — HFT Underground → what we take into alpha (2026-09-16) · 2026-09-16
-- [hftbacktest-partialfill-fix-2026-09-20.md](hftbacktest-partialfill-fix-2026-09-20.md) — Crate hftbacktest 0.9.4: the `PartialFillExchange` bug and a local fix (F3/F4 of stage F, 2026-09-20) · 2026-09-20
-- [intra-hour-validation-design-2026-10-03.md](intra-hour-validation-design-2026-10-03.md) — Intra-hour validation — design of `lob validate` (TK-038, В-169) — 03.10.2026 · 2026-10-03
-- [latency-2026-09-19.md](latency-2026-09-19.md) — Latencies of the trading path — live runs of `lob latency` (2026-09-19): the Singapore server and the owner's laptop · 2026-09-19
 - [loss-days-2026-09-25.md](loss-days-2026-09-25.md) — Losing days of the main variant — analysis by months (2026-09-25) · 2026-09-25
 - [okx-ws-prep-2026-11-12.md](okx-ws-prep-2026-11-12.md) — G-022: OKX preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
 - [p07-h9r-h14-2026-09-27.md](p07-h9r-h14-2026-09-27.md) — П-07 §13 amendment 3: H9р (ban on a repeat after a failure) and H14 (approach number) — report (2026-09-27) · 2026-09-27
@@ -71,9 +61,7 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [p42-tradecount-size-2026-11-20.md](p42-tradecount-size-2026-11-20.md) — П-42 §13.37 (TK-639): number of trades over 6 and 12 h and the average trade size — 20.11.2026 · 2026-11-20
 - [p42-turnover-grid-2026-11-20](p42-turnover-grid-2026-11-20/) — Appendix: all cells (TK-638, §13.36) · 2026-11-20
 - [p42-turnover-grid-2026-11-20.md](p42-turnover-grid-2026-11-20.md) — П-42 §13.36 (TK-638): titration of the turnover D × H and of the number of trades — 20.11.2026 · 2026-11-20
-- [practitioners-2026-09-13.md](practitioners-2026-09-13.md) — Practices of bounces from densities — what two traders say and what of it is measurable · 2026-09-13
 - [rbuild-queue-md5-2026-11-19.md](rbuild-queue-md5-2026-11-19.md) — TK-614 — rbuild queue, installing binaries by content, space on Sofia (19.11.2026) · 2026-11-19
-- [recording-2026-09-11.md](recording-2026-09-11.md) — Economy of the pool recording — task 20, 2026-09-11 · 2026-09-11
 - [rust-max-plan-2026-11-18.md](rust-max-plan-2026-11-18.md) — TK-609: maximum of Rust in the П-42 computation — inventory of Python and the porting plan (18.11.2026) · 2026-11-18
 - [p42-features-2026-11-22.md](p42-features-2026-11-22.md) — П-42 — inventory of all features: 94 engine keys and about 160 table columns, base and participation in the grid search · 2026-11-22
 - [p42-titration-coverage-2026-11-22.md](p42-titration-coverage-2026-11-22.md) — П-42 — what was titrated: 94 keys and 157 columns, status (current base / outdated / never), where and the verdict (TK-680; data — `p42-titration-coverage-2026-11-22/`) · 2026-11-22
@@ -81,11 +69,8 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [p42-features-audit-2026-11-22.md](p42-features-audit-2026-11-22.md) — П-42 — inventory of the links of features № 1–251: duplicates, links, key conflicts, verdict (TK-682) · 2026-11-22
 - [slope-on-base-tk850-2026-12-03.md](slope-on-base-tk850-2026-12-03.md) — П-42: slope-line variants J2 / J5 / J6 / V2 / V3 / V11 on the new base (R2 + nc24 = 190 000), PS-1147 — all six «not seen» (TK-850, L-691) · 2026-12-03
 - [srv-offload-2026-11-22.md](srv-offload-2026-11-22.md) — TK-675 — srv disk 22.11: free 37,1 → 99 GiB, 45 paths verified on the Storage Box · 2026-11-22
-- [steamdeck-throughput-2026-09-26.md](steamdeck-throughput-2026-09-26.md) — What limits the computation speed on the Steam Deck — measurement, 2026-09-26 · 2026-09-26
 - [t21-metrics-canon-2026-09-27.md](t21-metrics-canon-2026-09-27.md) — T-21 (У4/У5/У6): inventory of the computation and canonical definitions — before the recomputation (2026-09-27) · 2026-09-27
-- [tk014-design-2026-09-28.md](tk014-design-2026-09-28.md) — TK-014: Г-55 as an exit rule — code design (Engineer, 28.09) · 2026-09-28
 - [tk024-pool-inventory-2026-10-02.csv](tk024-pool-inventory-2026-10-02.csv) — table · 2026-10-02
-- [tk025-design-2026-10-02.md](tk025-design-2026-10-02.md) — TK-025: R1 feature package (columns of the approach cache) — design and contract (Engineer, 02.10) · 2026-10-02
 - [tk527-binance-ws-2026-11-11.md](tk527-binance-ws-2026-11-11.md) — TK-527 (G-022, step 1): Binance USD-M collector over websocket — final report (edition 12.11) · 2026-11-11
 - [verify-gate-v177-2026-10-04.csv](verify-gate-v177-2026-10-04.csv) — table · 2026-10-04
 - [verify-gate-v177-2026-10-04.md](verify-gate-v177-2026-10-04.md) — Gate on the spoilage features (В-177, В-179) — pool v171b, version 4 (verdict = (б), В-181), 04.10.2026 · 2026-10-04
@@ -119,7 +104,6 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [p42-tk697-trader-features-2026-11-23/](p42-tk697-trader-features-2026-11-23/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
 - [p42-tk800-engine-fixes-2026-12-01.md](p42-tk800-engine-fixes-2026-12-01.md) — TK-800: fixes of the R2 engine and of the 0221 base — computation by periods and months · 2026-12-01
 - [practitioners-vs-r2-2026-12-02.md](practitioners-vs-r2-2026-12-02.md) — П-42: practitioners versus R2 — the table «practitioner says / R2 does / discrepancy / what to check», 26 rows (TK-826, 02.12.2026) · 2026-12-02
-- [roadmap-2026-09-17.md](roadmap-2026-09-17.md) — Development plan until trading and the «density strength» feature (stage 4, 2026-09-17) · 2026-09-17
 - [lot1-thirds-tk852-2026-12-03.md](lot1-thirds-tk852-2026-12-03.md) — П-42: lot 1 in thirds at e 0,30 / 0,25 / 0,20 on the base R2 + nc24 190k — «not seen», fills per part, mechanism (TK-852, PS-1149) · 2026-12-03
 - [lot2-share-tk853-2026-12-03.md](lot2-share-tk853-2026-12-03.md) — П-42: share of lot 2 w2 40 / 60 / 70 / 80 vs 50 on the base R2 + nc24 190k — «not seen», exactly linear −34,8 $ lev 3 per +10 pp to lot 2 (TK-853, PS-1150) · 2026-12-03
 - [lot1-stop-tk854-2026-12-04.md](lot1-stop-tk854-2026-12-04.md) — П-42: separate pre-touch stop for lot 1 (ax 2 / ax 3 / tu 60 / tu 90 / tu 120 / nx 5) vs base В-254 — all «not seen», 4 of 6 lose; distance does not separate the 16 stops from recoverers (TK-854, PS-1151, L-695) · 2026-12-04

@@ -9,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from report_length import is_child, last_text  # noqa: E402
+from child_report import is_child, last_text  # noqa: E402
 
 GO_ASK = re.compile(
     r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска\w*\s*\?|"
