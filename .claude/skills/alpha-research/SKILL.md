@@ -63,6 +63,8 @@ the scripts in `scripts/`. The ManifoldBT engine advertising, the request for a 
 
 ## The order of work — five gates
 
+Before gate 1, for every task of the breakout line (П-42): the row of `docs/research/VESSELS.md` § 2 (vessel, one-line reason, pp a month, ceiling counted before any run, the data that sees the object) — owner В-276, В-272. A ceiling below the gap to the next rung (В-271) → the task is not started.
+
 Every step ends with a gate; not passing is a finding, not an obstacle to be bypassed.
 
 | step | question | gate |
