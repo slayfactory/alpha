@@ -52,12 +52,18 @@ def spec(rows, state, x, nmo, all_rows):
         o["pnl_" + k] = float(pnl[m].mean()) if m.any() else 0.0
         o["cf_" + k] = float(cf[m].mean()) if m.any() else 0.0
     o["S"] = o["cf_st"] - o["pnl_st"]
+    ds = (cf - pnl)[cl == "stop"]
+    o["S_se"] = float(ds.std(ddof=1) / math.sqrt(len(ds))) if len(ds) > 1 else 0.0
+    o["st_after_1311"] = sum(1 for r in pool if r["cl"] == "stop" and r["day"] >= "2026-11-14")
+    o["n_after_1311"] = sum(1 for r in pool if r["day"] >= "2026-11-14")
     o["Cw"] = o["pnl_w"] - o["cf_w"]
     o["Cs"] = o["pnl_sm"] - o["cf_sm"]
     nf = o["n_w"] + o["n_sm"]
     o["C"] = (o["n_w"] * o["Cw"] + o["n_sm"] * o["Cs"]) / nf
     o["b"] = o["n_st"] / o["N"]
     o["pstar"] = o["C"] / (o["S"] + o["C"])
+    o["pstar_hi"] = o["C"] / (o["S"] - 2 * o["S_se"] + o["C"])   # S − 2 SE → higher break-even
+    o["pstar_lo"] = o["C"] / (o["S"] + 2 * o["S_se"] + o["C"])
     o["rest"] = (sum(r["pnl"] for r in all_rows) / 25 - float(pnl.sum())) / nmo   # trades outside the pool (immediate fills), unchanged
     o["month"] = float(pnl.sum()) / nmo + o["rest"]
     return o
@@ -114,7 +120,8 @@ def main():
     o_("### EVENT SPEC calculator (amendment 11, PS-1349) — the yardstick for arm-3 event rules; stored first-come rows, position = deposit, L1\n")
     o_("Exit at the event at a loss of x of the price from lot 1's entry; in P the open size is lot 1 = half the position; «overall» uses the trade's final size (approximation). "
        "% = of the deposit. S = saving per caught stop; C = cost per false alarm (win / small; C̄ = mix-weighted). p* = break-even precision = C̄ ÷ (S + C̄). "
-       "Targets: R:R is read only with month ≥ today (false alarms turn wins into small losses and raise R:R while the month falls — deviation from PS-1349 §3, stated). The smallest precision (of 100 firings N future stops) that reaches the target at recall r; MDE: the smallest precision the sample can show at 2 SE.\n")
+       "Bias: cf exits exactly at −x with the measured fee — no market-exit spread / slippage, and wins that exited as maker would pay taker — so S is overstated, C understated and p* biased low; read the x 0,5 row as «x 0,3 + 20 bps». "
+       "Base rates and the false-alarm mix are over all trades of the state, not over the trades that reach −x (b_x comes from the arm-3 tape). Targets: R:R is read only with month ≥ today (false alarms turn wins into small losses and raise R:R while the month falls — deviation from PS-1349 §3, stated). The smallest precision (of 100 firings N future stops) that reaches the target at recall r; MDE: the smallest precision the sample can show at 2 SE.\n")
     for ln, cell in BASES.items():
         rows, miss = load(root, root2, cell)
         J[ln + " missing lot2"] = miss
@@ -136,7 +143,9 @@ def main():
                 o = J[key]["0.3"]
                 o_(f"\n## {key} — N {o['N']} trades ({nmo} months), stops {o['n_st']} (in P at the stop: {o['st_in_p']}), wins {o['n_w']}, small {o['n_sm']}"
                    + (f", lot 2 rejected (lot 1 alone for life) {o['rej']}" if state == "P" else "") + f"; month now {L.f(o['month'])} %\n")
-                o_(f"Base rate: of 100 trades {L.u(o['b'] * 100, 1)} end as a stop. Measured: stop {L.f(o['pnl_st'])} %, win {L.f(o['pnl_w'])} %, small {L.f(o['pnl_sm'])} %.\n")
+                o_(f"Stops / trades on the arm-3 window (2026 ends 13.11): {o['n_st'] - o['st_after_1311']} / {o['N'] - o['n_after_1311']} (stops after 13.11: {o['st_after_1311']}). "
+                   f"Break-even at S ± 2 SE (S {L.u(o['S'], 2)} ± {L.u(2 * o['S_se'], 2)}): {L.u(o['pstar_lo'] * 100, 0)}…{L.u(o['pstar_hi'] * 100, 0)} of 100.\n")
+                o_(f"Base rate (over all trades of the state, not over trades that reach −x): of 100 trades {L.u(o['b'] * 100, 1)} end as a stop. Measured: stop {L.f(o['pnl_st'])} %, win {L.f(o['pnl_w'])} %, small {L.f(o['pnl_sm'])} %.\n")
                 o_("| exit x | cf on a stop / win / small | S per caught stop | C on a win | C on a small | C̄ | break-even: of 100 firings N stops | lift over base |")
                 o_("|---|---|---|---|---|---|---|---|")
                 for x in XS:
@@ -149,7 +158,7 @@ def main():
                 for r in RS:
                     t = o["targets"][str(r)]
                     o_(f"| {L.u(r, 2)} | {fp(t['m4'])} | {fp(t['m5'])} | {fp(t['rr2'])} | {fp(t['rr3'])} |")
-                o_(f"\nMDE (stops over the period n = {o['n_st']}; firings k = r · n ÷ p): smallest precision distinguishable from the base rate at 2 SE / shown to pay (p − 2 SE > p* = "
+                o_(f"\nMDE (stops over the period n = {o['n_st']}; firings k = r · n ÷ p): smallest precision distinguishable from the base rate at 2 SE / shown to pay (lower bound: p* taken as exact; p − 2 SE > p* = "
                    f"{L.u(o['pstar'] * 100, 0)}): r 0,5 → {fp(o['mde']['0.5'][0])} / {fp(o['mde']['0.5'][1])}; r 1,0 → {fp(o['mde']['1.0'][0])} / {fp(o['mde']['1.0'][1])} (of 100).")
     json.dump(J, open(out_js, "w", encoding="utf-8"), indent=1, default=float)
     open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
