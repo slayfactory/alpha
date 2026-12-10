@@ -782,6 +782,7 @@ def counts(out, eps, outp):
     age ≥ 84 s) frames and episodes, full and gap-clean; coins, coin-days, the top-3-coins share."""
     import glob
     acc = {}
+    GG = {}
     for p in sorted(glob.glob(f"{out}/feat/*/*.npz")):
         sym, day = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]
         g = np.load(p)
@@ -792,6 +793,7 @@ def counts(out, eps, outp):
         st = ok & (g["zl"] >= 28_000) & (g["age"] >= 84)
         y = day[:4]
         for line, cl in (("full", np.ones(len(ok), bool)), ("clean", g["clean"].astype(bool))):
+            GG.setdefault((y, line), []).append(g["G"][ok & cl].astype(np.float32))
             for pop, m in (("restricted", ok & cl), ("stratum", st & cl)):
                 a = acc.setdefault((y, line, pop), dict(frames={}, eps={}, days=set()))
                 nf, ne = int(m.sum()), len(np.unique(g["ep"][m]))
@@ -806,6 +808,16 @@ def counts(out, eps, outp):
         t3e = sum(sorted(a["eps"].values())[::-1][:3])
         res[f"{y} {line} {pop}"] = dict(frames=fr, episodes=ep, coins=len(a["frames"]), coin_days=len(a["days"]),
                                         top3_coins_share_frames=round(t3f / fr, 3) if fr else None, top3_coins_share_eps=round(t3e / ep, 3) if ep else None)
+    feat = {}
+    for (y, line), L in sorted(GG.items()):
+        G = np.concatenate(L)
+        for i, f in enumerate(GFEATS):
+            x = G[:, i]
+            fin = x[np.isfinite(x)]
+            q = np.percentile(fin, [1, 50, 99]) if len(fin) else [np.nan] * 3
+            feat.setdefault(f, {})[f"{y} {line}"] = [round(float(100 * np.mean(~np.isfinite(x))), 1), round(float(100 * np.mean(fin == 0)), 1)
+                                                    if len(fin) else None] + [float(f"{v:.3g}") for v in q]
+    res["feature_table (nan %, zero %, p1, p50, p99)"] = feat
     json.dump(res, open(outp, "w"), indent=1)
     print(json.dumps(res, indent=1))
 
