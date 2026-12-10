@@ -6,6 +6,8 @@ vessels; replacement trades trade by trade.
 
 Money: pnl = engine net × 5 (2 500 $ notional = one position on the whole deposit). p 1: weight 1; p 2: ½ deposit per position (weight ½);
 p 3 post-hoc: first-come drop of overlapping trades (TK-983 rule). Metrics and loader = tools/p42/tk983/slots_check.py.
+Amendment 2 (PS-1339, В-266): p 1 / p 2 exist only for the windows actually run (y08…y12 + 2026); p 3 rows = the stored TK-960 cells
+(byte-equal to this batch's p 3 by the run gate); «2025 Jan–Jul» = stored p 3 rows + the TK-904 p = 1 evidence, no engine re-run possible.
 """
 import collections
 import os
@@ -15,7 +17,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tk983"))
 import slots_check as SC  # noqa: E402
 
-CELLS = [("K0N+e", "x_e25_cn"), ("K5N+e", "k5n_e25")]
+CELLS = [("K0N+e", "x_e25_cn", "/data/tk960/b2"), ("K5N+e", "k5n_e25", "/data/tk960/b3")]
+PERIODS = (("2025 Jan–Jul", "2025-01-01", "2025-08-01", True), ("2025 Aug–Dec", "2025-08-01", "2026-01-01", False),
+           ("2026 Jan–Nov", "2026-01-01", "2026-12-01", False))
+TK904 = {"K0N+e": "TK-904 evidence (older base K0N, no e 0,25, whole 2025): p 1 +597,6 $ vs p 3 +744,5 $",
+         "K5N+e": "TK-904 evidence (older base K5N, no e 0,25, whole 2025): p 1 +360,8 $ vs p 3 +346,9 $"}
+
+
+def load(root, cell):
+    """SC.load over the windows that exist for this cell (2025 y01…y07 cannot be re-run, В-266)."""
+    keep = SC.C.W25
+    SC.C.W25 = [x for x in keep if os.path.isdir(f"{root}/run/{x[0]}/{cell}")]
+    try:
+        return SC.load(root, cell)
+    finally:
+        SC.C.W25 = keep
 
 
 def months_line(m):
@@ -44,16 +60,24 @@ def vessels_block(name, y, lo, hi, r3, r1, post):
 
 
 def main(root):
-    for name, cell in CELLS:
-        r3, rej3, _ = SC.load(root, cell)
-        r1, rej1, _ = SC.load(root, cell + "_p1")
-        r2, rej2, _ = SC.load(root, cell + "_p2")
+    for name, cell, stored in CELLS:
+        r3, rej3, _ = SC.load(stored, cell)
+        r1, rej1, _ = load(root, cell + "_p1")
+        r2, rej2, _ = load(root, cell + "_p2")
         post, _ = SC.first_come(r3)
         print(f"\n######## {name}: rows p3 {len(r3)} p1 {len(r1)} p2 {len(r2)}; rejections [consumed,busy,coin_pause,global_pause,cap,no_outcome] "
               f"p3 {rej3} p1 {rej1} p2 {rej2}")
-        for y, lo, hi in SC.YEARS:
+        for y, lo, hi, stored_only in PERIODS:
             f = lambda rs: [r for r in rs if lo <= r["day"] < hi]  # noqa: E731
             print(f"\n== {name} {y}")
+            if stored_only:
+                print(f"  no engine re-run possible (В-266): stored p 3 rows only; {TK904[name]}")
+                for lab, wr in (("p 3 post-hoc first-come", [(r, 1.0) for r in f(post)]), ("p 3 all trades (⅓ deposit)", [(r, 1 / 3) for r in f(r3)])):
+                    for L in (1, 3):
+                        m = SC.metrics(wr, L, lo, hi)
+                        print(f"  {lab:28s} L{L}: {SC.fmt(m)}")
+                        print(f"  {'':28s}     months: {months_line(m)}")
+                continue
             for lab, wr in (("p 3 post-hoc first-come", [(r, 1.0) for r in f(post)]), ("p 1 engine (whole deposit)", [(r, 1.0) for r in f(r1)]),
                             ("p 2 engine (½ deposit each)", [(r, 0.5) for r in f(r2)])):
                 for L in (1, 3):

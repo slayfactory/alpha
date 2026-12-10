@@ -3,7 +3,9 @@
 # binary alpha-tk903.ecd4e417, TK-960 windows and universe (2025 y01…y12 + 2026 m01…m06, wa, wb, wc, n1, fwd).
 #   systemd-run --unit=tk984-a --collect -p MemoryMax=24G -p CPUQuota=200% -p Nice=19 bash /data/tk984/code/tools/p42/tk984/run_a.sh <cells> <out root>
 # Gate: the p 3 cells byte-equal to the stored TK-960 cells (b2 x_e25_cn, b3 k5n_e25) in every window (fwd: the stored list is a byte
-# prefix — the live fwd tree is longer). ONE engine process at a time (/data/p42-engine.lock + idle wait), 2 threads.
+# prefix — the live fwd tree is longer).
+# Amendment 2 (PS-1339, В-266): 2025 inputs before 28.06.2025 are deleted → WINS25="y08 y09 y10 y11 y12" (env; default = all 12).
+# ONE engine process at a time (/data/p42-engine.lock + idle wait), 2 threads.
 set -uo pipefail
 . /data/tk957/code/windows.sh
 BIN=/data/tk903/bin/alpha-tk903.ecd4e417
@@ -14,7 +16,7 @@ fail() { say "FAIL $*"; exit 1; }
 idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" > /dev/null; do sleep 5; done; }
 LAST=$(tail -1 $CELLS | cut -d' ' -f1)
 exec 9>>/data/p42-engine.lock; flock -w 36000 9 || fail "lock busy"
-for w in $P42_WINS25 m01 m02 m03 m04 m05 m06 wa wb wc n1 fwd; do
+for w in ${WINS25:-$P42_WINS25} m01 m02 m03 m04 m05 m06 wa wb wc n1 fwd; do
   case $w in
     m0*) CA=/data/tk947/w/$w/cache; TR=/data/tk947/w/$w/aggtrades; SY=/data/tk947/w/$w/symbols.txt; TS=/data/tk947/w/ticks ;;
     y*) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=${P42_SYMS[$w]}; TS=$P42_TICKS25 ;;
