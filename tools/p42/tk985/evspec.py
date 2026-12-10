@@ -109,6 +109,34 @@ def mde(o, r):
     return d1, d2
 
 
+# amendment 12 (PS-1352): measured level per line × deposit WITH the book depth cost — TK-984 Part B card «Ladder В-271» (critic PASS rounds 7–8), not recomputed
+LEVEL = {("K0N + e", "Aug–Dec 2025"): {500: 3.26, 2500: 2.20, 5000: 1.18}, ("K0N + e", "2026"): {500: 3.25, 2500: 2.18, 5000: 1.17},
+         ("K5N + e", "Aug–Dec 2025"): {500: 3.85, 2500: 2.87, 5000: 1.92}, ("K5N + e", "2026"): {500: 3.90, 2500: 2.99, 5000: 2.14}}
+RG = np.round(np.arange(0.01, 1.0001, 0.01), 2)
+
+
+def rung(level):
+    """(rung reached, next rung target): below 2 → 2; 2 → 3; 3 → 4; ≥ 4 → 5; nothing above 5 (В-271)."""
+    if level < 2.0:
+        return None, 2
+    r = int(math.floor(level))
+    return r, min(5, r + 1)
+
+
+def ladder(o, level):
+    """amendment 12: requirement on the engine scale = T − d, d = level (with depth) − engine month now."""
+    reached, T = rung(level)
+    d = level - o["month"]
+    need = T - d
+    req = {str(r): min_p(o, r, lambda a: a["month"] >= need) for r in RS}
+    r_min = next((float(r) for r in RG if (a := after(o, 1.0, r)) is not None and a["month"] >= need), None)
+    a1 = after(o, 1.0, r_min) if r_min is not None else None
+    p5 = req["0.5"]
+    a5 = after(o, p5, 0.5) if p5 is not None else None
+    return dict(level=level, reached=reached, T=T, d=d, need=need, req=req, r_min=r_min, st_mo=(r_min * o["n_st"] / o["nmo"]) if r_min is not None else None,
+                rr1=a1["rr"] if a1 else None, rr5=a5["rr"] if a5 else None)
+
+
 def fp(v):
     return "not reachable" if v is None else f"{round(v * 100)}"
 
@@ -160,6 +188,26 @@ def main():
                     o_(f"| {L.u(r, 2)} | {fp(t['m4'])} | {fp(t['m5'])} | {fp(t['rr2'])} | {fp(t['rr3'])} |")
                 o_(f"\nMDE (stops over the period n = {o['n_st']}; firings k = r · n ÷ p): smallest precision distinguishable from the base rate at 2 SE / shown to pay (lower bound: p* taken as exact; p − 2 SE > p* = "
                    f"{L.u(o['pstar'] * 100, 0)}): r 0,5 → {fp(o['mde']['0.5'][0])} / {fp(o['mde']['0.5'][1])}; r 1,0 → {fp(o['mde']['1.0'][0])} / {fp(o['mde']['1.0'][1])} (of 100).")
+    o_("\n## Ladder В-271 (amendment 12, PS-1352) — the next rung per line × deposit, x = 0,3 %\n")
+    o_("Level = TK-984 month % with the book depth cost at the deposit (position = deposit, L1; not recomputed). Target = the next rung (below 2 → 2, 2 → 3, 3 → 4, 4 → 5; nothing above 5). "
+       "The event-spec model runs on engine rows; the depth cost is a constant shift d = level − engine month (labelled approximation: a rule's market exits pay the book again and are not added). "
+       "Required p = of 100 firings N future stops at recall r; stops to remove = at p = 100 (no false alarm), the smallest share of stops caught → n a month; R:R at that point and at p(r 0,5). "
+       "Beside: break-even p* and the smallest p the sample can show to pay (MDE, r 0,5 / 1,0).\n")
+    o_("| line · period · pool | deposit | level → rung · target | d (depth) | engine month needed | p at r 0,25 / 0,5 / 0,75 / 1,0 | stops to remove (p 100): r · n a month (of) | R:R (p 100 · p at r 0,5) | p* · MDE pays r 0,5 / 1,0 |")
+    o_("|---|---|---|---|---|---|---|---|---|")
+    LJ = {}
+    for ln in BASES:
+        for per in PER:
+            for state in ("overall", "P"):
+                o = J[f"{ln} · {per} · {state}"]["0.3"]
+                for dep, lev in LEVEL[(ln, per)].items():
+                    q = ladder(o, lev)
+                    LJ[f"{ln} · {per} · {state} · {dep}"] = q
+                    rr = lambda v: "n/a" if v is None else ("∞" if math.isinf(v) else L.u(v, 2))  # noqa: E731
+                    sr = f"{L.u(q['r_min'], 2)} · {L.u(q['st_mo'], 2)} ({L.u(o['n_st'] / o['nmo'], 2)})" if q["r_min"] is not None else "not reachable"
+                    o_(f"| {ln} · {per} · {state} | {dep} $ | {L.f(lev)} → {q['reached'] if q['reached'] else 'below 2'} · **{q['T']}** | {L.f(q['d'])} | {L.f(q['need'])} (now {L.f(o['month'])}) | "
+                       + " / ".join(fp(q["req"][str(r)]) for r in RS) + f" | {sr} | {rr(q['rr1'])} · {rr(q['rr5'])} | {L.u(o['pstar'] * 100, 0)} · {fp(o['mde']['0.5'][1])} / {fp(o['mde']['1.0'][1])} |")
+    J["ladder"] = LJ
     json.dump(J, open(out_js, "w", encoding="utf-8"), indent=1, default=float)
     open(out_md, "w", encoding="utf-8").write("\n".join(W) + "\n")
 

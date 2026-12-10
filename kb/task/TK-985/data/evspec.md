@@ -194,3 +194,34 @@ Targets at x = 0,3 % — of 100 firings N must be future stops (recall r = share
 | 1,00 | 28 | 47 | 27 | 59 |
 
 MDE (stops over the period n = 15; firings k = r · n ÷ p): smallest precision distinguishable from the base rate at 2 SE / shown to pay (lower bound: p* taken as exact; p − 2 SE > p* = 27): r 0,5 → 10 / 54; r 1,0 → 8 / 44 (of 100).
+
+## Ladder В-271 (amendment 12, PS-1352) — the next rung per line × deposit, x = 0,3 %
+
+Level = TK-984 month % with the book depth cost at the deposit (position = deposit, L1; not recomputed). Target = the next rung (below 2 → 2, 2 → 3, 3 → 4, 4 → 5; nothing above 5). The event-spec model runs on engine rows; the depth cost is a constant shift d = level − engine month (labelled approximation: a rule's market exits pay the book again and are not added). Required p = of 100 firings N future stops at recall r; stops to remove = at p = 100 (no false alarm), the smallest share of stops caught → n a month; R:R at that point and at p(r 0,5). Beside: break-even p* and the smallest p the sample can show to pay (MDE, r 0,5 / 1,0).
+
+| line · period · pool | deposit | level → rung · target | d (depth) | engine month needed | p at r 0,25 / 0,5 / 0,75 / 1,0 | stops to remove (p 100): r · n a month (of) | R:R (p 100 · p at r 0,5) | p* · MDE pays r 0,5 / 1,0 |
+|---|---|---|---|---|---|---|---|---|
+| K0N + e · Aug–Dec 2025 · overall | 500 $ | +3,26 → 3 · **4** | +0,21 | +3,79 (now +3,05) | 48 / 36 / 33 / 32 | 0,15 · 0,60 (4,00) | 1,39 · 1,72 | 28 · 51 / 43 |
+| K0N + e · Aug–Dec 2025 · overall | 2500 $ | +2,20 → 2 · **3** | −0,85 | +3,85 (now +3,05) | 51 / 36 / 33 / 32 | 0,16 · 0,64 (4,00) | 1,40 · 1,72 | 28 · 51 / 43 |
+| K0N + e · Aug–Dec 2025 · overall | 5000 $ | +1,18 → below 2 · **2** | −1,87 | +3,87 (now +3,05) | 53 / 37 / 33 / 32 | 0,17 · 0,68 (4,00) | 1,41 · 1,72 | 28 · 51 / 43 |
+| K0N + e · Aug–Dec 2025 · P | 500 $ | +3,26 → 3 · **4** | +0,21 | +3,79 (now +3,05) | 40 / 29 / 26 / 25 | 0,15 · 0,60 (4,00) | 1,32 · 1,75 | 22 · 43 / 35 |
+| K0N + e · Aug–Dec 2025 · P | 2500 $ | +2,20 → 2 · **3** | −0,85 | +3,85 (now +3,05) | 43 / 29 / 27 / 25 | 0,16 · 0,64 (4,00) | 1,33 · 1,75 | 22 · 43 / 35 |
+| K0N + e · Aug–Dec 2025 · P | 5000 $ | +1,18 → below 2 · **2** | −1,87 | +3,87 (now +3,05) | 44 / 30 / 27 / 25 | 0,16 · 0,64 (4,00) | 1,33 · 1,75 | 22 · 43 / 35 |
+| K0N + e · 2026 · overall | 500 $ | +3,25 → 3 · **4** | +0,00 | +4,00 (now +3,25) | not reachable / 43 / 36 / 33 | 0,27 · 0,54 (2,00) | 1,57 · 1,80 | 26 · 47 / 39 |
+| K0N + e · 2026 · overall | 2500 $ | +2,18 → 2 · **3** | −1,07 | +4,07 (now +3,25) | not reachable / 46 / 37 / 33 | 0,30 · 0,60 (2,00) | 1,61 · 1,81 | 26 · 47 / 39 |
+| K0N + e · 2026 · overall | 5000 $ | +1,17 → below 2 · **2** | −2,08 | +4,08 (now +3,25) | not reachable / 46 / 37 / 34 | 0,30 · 0,60 (2,00) | 1,61 · 1,81 | 26 · 47 / 39 |
+| K0N + e · 2026 · P | 500 $ | +3,25 → 3 · **4** | +0,00 | +4,00 (now +3,25) | not reachable / 43 / 33 / 29 | 0,31 · 0,56 (1,82) | 1,72 · 1,98 | 22 · 43 / 35 |
+| K0N + e · 2026 · P | 2500 $ | +2,18 → 2 · **3** | −1,07 | +4,07 (now +3,25) | not reachable / 47 / 34 / 30 | 0,34 · 0,62 (1,82) | 1,75 · 1,98 | 22 · 43 / 35 |
+| K0N + e · 2026 · P | 5000 $ | +1,17 → below 2 · **2** | −2,08 | +4,08 (now +3,25) | not reachable / 47 / 35 / 30 | 0,35 · 0,64 (1,82) | 1,77 · 1,98 | 22 · 43 / 35 |
+| K5N + e · Aug–Dec 2025 · overall | 500 $ | +3,85 → 3 · **4** | +0,00 | +4,00 (now +3,85) | 33 / 31 / 31 / 30 | 0,04 · 0,14 (3,40) | 1,44 · 1,86 | 29 · 55 / 46 |
+| K5N + e · Aug–Dec 2025 · overall | 2500 $ | +2,87 → 2 · **3** | −0,98 | +3,98 (now +3,85) | 32 / 31 / 30 / 30 | 0,04 · 0,14 (3,40) | 1,44 · 1,86 | 29 · 55 / 46 |
+| K5N + e · Aug–Dec 2025 · overall | 5000 $ | +1,92 → below 2 · **2** | −1,93 | +3,93 (now +3,85) | 31 / 30 / 30 / 30 | 0,02 · 0,07 (3,40) | 1,42 · 1,86 | 29 · 55 / 46 |
+| K5N + e · Aug–Dec 2025 · P | 500 $ | +3,85 → 3 · **4** | +0,00 | +4,00 (now +3,85) | 26 / 25 / 25 / 24 | 0,04 · 0,14 (3,40) | 1,36 · 1,92 | 23 · 47 / 38 |
+| K5N + e · Aug–Dec 2025 · P | 2500 $ | +2,87 → 2 · **3** | −0,98 | +3,98 (now +3,85) | 26 / 25 / 24 / 24 | 0,04 · 0,14 (3,40) | 1,36 · 1,92 | 23 · 47 / 38 |
+| K5N + e · Aug–Dec 2025 · P | 5000 $ | +1,92 → below 2 · **2** | −1,93 | +3,93 (now +3,85) | 25 / 24 / 24 / 24 | 0,02 · 0,07 (3,40) | 1,34 · 1,92 | 23 · 47 / 38 |
+| K5N + e · 2026 · overall | 500 $ | +3,90 → 3 · **4** | −0,00 | +4,00 (now +3,90) | 32 / 29 / 29 / 28 | 0,06 · 0,08 (1,36) | 1,52 · 1,91 | 27 · 54 / 44 |
+| K5N + e · 2026 · overall | 2500 $ | +2,99 → 2 · **3** | −0,91 | +3,91 (now +3,90) | 28 / 27 / 27 / 27 | 0,01 · 0,01 (1,36) | 1,48 · 1,89 | 27 · 54 / 44 |
+| K5N + e · 2026 · overall | 5000 $ | +2,14 → 2 · **3** | −1,76 | +4,76 (now +3,90) | not reachable / 79 / 48 / 40 | 0,45 · 0,61 (1,36) | 1,96 · 2,02 | 27 · 54 / 44 |
+| K5N + e · 2026 · P | 500 $ | +3,90 → 3 · **4** | −0,00 | +4,00 (now +3,90) | 27 / 24 / 24 / 23 | 0,06 · 0,08 (1,36) | 1,48 · 2,02 | 22 · 47 / 38 |
+| K5N + e · 2026 · P | 2500 $ | +2,99 → 2 · **3** | −0,91 | +3,91 (now +3,90) | 23 / 23 / 23 / 22 | 0,01 · 0,01 (1,36) | 1,44 · 2,02 | 22 · 47 / 38 |
+| K5N + e · 2026 · P | 5000 $ | +2,14 → 2 · **3** | −1,76 | +4,76 (now +3,90) | not reachable / 71 / 41 / 34 | 0,45 · 0,61 (1,36) | 1,95 · 2,03 | 22 · 47 / 38 |
