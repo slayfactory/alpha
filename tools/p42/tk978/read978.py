@@ -218,7 +218,8 @@ def combine(states):
     if all(p):
         return "pass"
     if any(p):
-        return "лид, один год (" + ", ".join(y for y, s in zip(YEARS, states) if s == "pass") + ")"
+        bl = [y for y, s in zip(YEARS, states) if s.startswith("blind")]
+        return "лид, один год (" + ", ".join(y for y, s in zip(YEARS, states) if s == "pass") + ")" + (f"; {', '.join(bl)} слепа" if bl else "")
     if any(s.startswith("blind") for s in states):
         return "проверка слепа (" + ", ".join(y + (" concentration" if "conc" in s else "") for y, s in zip(YEARS, states) if s.startswith("blind")) + ")"
     return "fail"

@@ -7,7 +7,7 @@ Planted (R1): G1 hit share = W + 10 of 100 at the same signal count; G2 / G3 / s
 +5 bar). Expected: G1 pass, G2 / G3 fail, G123 fail, gate 4 pass. A one-year plant (G2 + 10 in 2026 only) → «лид, один год (2026)».
 R3: G123 records with y ~ Bernoulli(0,85) above the stratum top 1 %, W ~ 0,55 → G123 pass at 1 %, the 0,1 % rate blind; a W-strong copy → «W finding».
 R2: E entries with `refill30_P` in its top third net +10 bps, the rest −12 → «refill30_P high» on E 2 s pass, every other cell fail;
-a concentration copy (all planted trades on 3 coins) → «проверка слепа (concentration)».
+a winning money line on 3 coins → «проверка слепа (concentration)».
 R4: net = +12 when G col 0 (refill10_P) > 0,6 else −12 → W + G1–G3 pass, W fail.
 """
 import json
@@ -93,7 +93,7 @@ def test_r3(rng):
     return dict(outcomes=out, w_strong=(rW["0.01"]["outcome"], rW["0.01"]["outcome_W"]), ok=bool(ok))
 
 
-def entries(rng, n_day=12, ncoin=40, conc=False):
+def entries(rng, n_day=12, ncoin=40):
     """synthetic TK-977 entries: rows E / B / Bc per episode, 5 holds; E net +10 when refill30_P is in its top third, else −12."""
     from flow import GFEATS
     days = [dn_of(mo, d) for mo in MONTHS for d in range(0, 28, 2)]
@@ -120,8 +120,6 @@ def entries(rng, n_day=12, ncoin=40, conc=False):
     G[T["row"] == 1] = G[np.flatnonzero(T["row"] == 1) - 1]  # one frame per episode: B / Bc share E's frame
     G[T["row"] == 2] = G[np.flatnonzero(T["row"] == 2) - 2]
     hi = G[:, GFEATS.index("refill30_P")] >= 2 / 3
-    if conc:
-        hi &= T["coin"] < 3
     net = np.where((T["row"] == 0) & hi, 10.0, -12.0)[:, None] + rng.normal(0, 3, (n, 5))
     T.update(net4=net.astype(np.float32), net200=(net - 0.5).astype(np.float32), spread=np.full(n, 2.0, np.float32),
              s=rng.random(n).astype(np.float32), use=np.ones(n, bool), dirty=np.zeros(n, bool))
@@ -134,9 +132,12 @@ def test_r2(rng):
     T, G, _, gfe = entries(rng)
     r = R.r2_eval(T, G, gfe, rng)
     passed = sorted(f"{ln} {c}" for ln, d in r.items() for c, v in d.items() if v["outcome"] == "pass")
-    T2, G2, _, _ = entries(rng, conc=True)
-    rc = R.r2_eval(T2, G2, gfe, rng)
-    conc = rc["E 2s"]["refill30_P high"]["outcome"]
+    # concentration: a winning line whose trades sit on 3 coins → «проверка слепа (concentration)»
+    n = 1200
+    dn = np.array([dn_of(MONTHS[i % 24], i % 28) for i in range(n)], np.int32)
+    net = (10 + rng.normal(0, 3, n)).astype(np.float64)
+    conc = R.money_line(net, net - 0.5, np.full(n, 2.0), dn, (np.arange(n) % 3).astype(np.int32), np.arange(n, dtype=np.int64) * 1000,
+                        rng, 0.05 / 24)["outcome"]
     return dict(passed=passed, concentration=conc, ok=bool(passed == ["E 10s refill30_P high", "E 2s refill30_P high"] and conc.startswith("проверка слепа")))
 
 
