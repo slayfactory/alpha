@@ -480,7 +480,8 @@ def build_trade(rec: dict, store, liq: LiqTable, btc_cache: dict):
     ent_px = lots[min(k_ for k_ in lots if k_ >= 0)]["ent_px"]
     return dict(id=rec["id"], line=rec["line"], period=rec["period"], mo=rec["mo"], day=rec["day"], cl=rec["cl"], sig=sig, ent=rec["ent"], ext=ext, trig=max(trig) if trig else 0,
                 b0=int(b0), n=int(n), ent_px=float(ent_px), last=np.asarray(bars["last"], np.float64), hist_ok=thr is not None,
-                ev=dict(L=evL & okL, S=evS & okS, B=evB & okB), ok=dict(L=okL, S=okS, B=okB))
+                ev=dict(L=evL & okL, S=evS & okS, B=evB & okB), ok=dict(L=okL, S=okS, B=okB),
+                cnt=cnt.astype(np.int16), notl=notl.astype(np.float32), lok=np.asarray(lok, bool), thr=thr)          # raw short-liquidation series: ladders, clauses, firings (critic round 18 B)
 
 
 def main_abuild(root: str, out: str, shard: str = "0/1", windows=None):
@@ -565,6 +566,42 @@ def coin_month(sym: str, sec0: int, qm: np.ndarray, lt: np.ndarray, tape_ok: np.
     return rows, stat
 
 
+RISE_EDGES = np.arange(-500, 3010, 10)                  # bps; the price-alone control of (a): rise of the coin over a 290-s window [t - 300, t - 10)
+
+
+def control_hist(px: np.ndarray, tape_ok: np.ndarray, lok: np.ndarray, cs: np.ndarray, ns: np.ndarray, thr, life: np.ndarray, step: int = 5) -> dict | None:
+    """price-alone control of the (a) L cell (critic round 18 B1): moments t (every `step` s) of ONE coin with no trade of ours open (`life` = 1 on the seconds of our trades of the coin),
+    rise = px[t - 10] / px[t - 300] - 1 (bps, + = up; the same window as a stop's [anchor - 5 min, anchor - 10 s)), and whether the short-liquidation side of the window shows a cluster.
+    Returns counts per rise bin (RISE_EDGES): n moments, and with: cluster as defined (L), print clause alone (P), >= 1 / >= 2 / >= 3 short-liquidation prints (c1 / c2 / c3).
+    A moment counts only when both prices exist, the day is readable, every liquidation hour of [t - 359, t - 10) is present (no data is never 0) and no trade of ours overlaps [t - 300, t]."""
+    n = len(px)
+    if n < 400:
+        return None
+    t = np.arange(360, n, step)
+    p0, p1 = px[t - 300], px[t - 10]
+    good = (p0 > 0) & (p1 > 0) & np.asarray(tape_ok, bool)[t]
+    pl = prefix_bad(lok)
+    good &= (pl[t - 10] - pl[t - 359]) == 0
+    pi = np.concatenate(([0], np.cumsum(np.asarray(life, np.int64))))
+    good &= (pi[t + 1] - pi[t - 300]) == 0
+    t, p0, p1 = t[good], p0[good], p1[good]
+    if not len(t):
+        return None
+    rise = (p1 / p0 - 1.0) * 1e4
+    pre = lambda x: np.concatenate(([0], np.cumsum(x, dtype=np.int64)))        # noqa: E731
+    win = lambda p: p[t - 10] - p[t - 300]                                      # noqa: E731
+    hits = dict(L=win(pre(cluster_cond(cs, ns, thr))) > 0, P=win(pre(cluster_cond(cs, ns, None))) > 0)
+    c = win(pre(cs))
+    hits.update(c1=c >= 1, c2=c >= 2, c3=c >= 3)
+    nb = len(RISE_EDGES) - 1
+    ix = np.searchsorted(RISE_EDGES, rise, side="right") - 1
+    inside = (ix >= 0) & (ix < nb)
+    out = dict(n=np.bincount(ix[inside], minlength=nb).tolist(), n_out=int((~inside).sum()))
+    for k, h in hits.items():
+        out[k] = np.bincount(ix[inside & h], minlength=nb).tolist()
+    return out
+
+
 def tape_arrays(store, sym: str, sec0: int, n: int):
     """per-second last buy price, last sell price, last any price (e8; 0 = none), readable-day mask over n seconds from sec0 (whole days)."""
     lb, ls, la = np.zeros(n), np.zeros(n), np.zeros(n)
@@ -583,7 +620,7 @@ def tape_arrays(store, sym: str, sec0: int, n: int):
     return lb, ls, la, ok
 
 
-def main_b(out: str, month: str = "2025-11", shard: str = "0/1"):
+def main_b(out: str, month: str = "2025-11", shard: str = "0/1", lives: str | None = None):
     import ev_tape as T
     os.makedirs(out, exist_ok=True)
     si, sn = (int(x) for x in shard.split("/"))
@@ -599,6 +636,8 @@ def main_b(out: str, month: str = "2025-11", shard: str = "0/1"):
     st = T.Store(root, T.ROOT26 if root == T.ROOT25 else T.ROOT25, keep=1)
     rows, cov = [], []
     days = n // 86400
+    ctrl, ctrl_err = [], []
+    lv = json.load(open(lives)) if lives else {}
     for sym in syms:
         lb, ls, la, ok = tape_arrays(st, sym, sec0, n)
         if not ok.any():
@@ -612,8 +651,24 @@ def main_b(out: str, month: str = "2025-11", shard: str = "0/1"):
         r, stat = coin_month(sym, sec0, quasi_mid(lb, ls), last_trade(la), ok, cnt, notl, lok, thr)
         rows += r
         cov.append(dict(sym=sym, days_ok=int(ok.sum() // 86400), prints=int(cnt.sum()), hist_days=int((thr[::86400] < np.inf).sum()), **stat))
+        try:                                                  # (a) price-alone control; a failure here never stops (b)
+            cs, ns = liq.series(sym, SIDE_SHORT, sec0, n)
+            thrs = np.full(n, np.inf)
+            for d in range(days):
+                h = liq.hist95(sym, SIDE_SHORT, sec0 + d * 86400)
+                if h is not None:
+                    thrs[d * 86400:(d + 1) * 86400] = h
+            life = np.zeros(n, np.int8)
+            for a_, b_ in lv.get(sym, []):
+                life[max(0, int(a_) - sec0):max(0, min(n, int(b_) - sec0 + 1))] = 1
+            h = control_hist(last_trade(la), ok, lok, cs, ns, thrs, life)
+            if h:
+                ctrl.append(dict(sym=sym, **h))
+        except Exception as e:                                # noqa: BLE001
+            ctrl_err.append([sym, repr(e)])
     json.dump(rows, open(f"{out}/b-rows-{si}.json", "w"))
     json.dump(dict(coins=cov, liq_hours_ok=int(lok.sum() // 3600), hours=n // 3600), open(f"{out}/b-cov-{si}.json", "w"))
+    json.dump(dict(edges=RISE_EDGES.tolist(), coins=ctrl, errors=ctrl_err), open(f"{out}/b-ctrl-{si}.json", "w"))
     print("coins", len(cov), "rows", len(rows), flush=True)
 
 
@@ -763,6 +818,6 @@ if __name__ == "__main__":
     elif cmd == "aread":
         main_aread(args[0])
     elif cmd == "b":
-        main_b(args[0], opt("--month", "2025-11"), opt("--shard", "0/1"))
+        main_b(args[0], opt("--month", "2025-11"), opt("--shard", "0/1"), opt("--lives"))
     elif cmd == "read":
         read(args[0], args[1])

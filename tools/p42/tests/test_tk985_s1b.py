@@ -566,6 +566,31 @@ def test_read_writes_decision_and_both_parts():
         assert "(a) not run; (b) not shown as defined" in txt and "(b) primary: not shown" in txt and "no verdict until both parts have run" in txt
 
 
+def test_control_hist_counts_moments_by_rise_and_cluster_and_excludes_our_trades_and_missing_hours():
+    n = 1500
+    px = np.full(n, 100.0)
+    px[700:] = 101.0                                                             # +1 % step at second 700: a window [t - 300, t - 10) holds it for t in 710 .. 1000
+    cs, ns = np.zeros(n), np.zeros(n)
+    cs[800:803] = 1.0                                                            # 3 short-liquidation prints at 800 .. 802: print clause holds from 802
+    ok, lok = np.ones(n, bool), np.ones(n, bool)
+    life = np.zeros(n, np.int8)
+    h = S.control_hist(px, ok, lok, cs, ns, None, life)
+    nb = len(S.RISE_EDGES) - 1
+    b0 = int(np.searchsorted(S.RISE_EDGES, 0.0, side="right") - 1)
+    b100 = int(np.searchsorted(S.RISE_EDGES, 100.0, side="right") - 1)
+    assert sum(h["n"]) + h["n_out"] == len(range(360, n, 5)) and len(h["n"]) == nb
+    assert h["n"][b100] > 0 and h["L"][b100] > 0 and h["P"][b100] == h["L"][b100] and h["c3"][b100] == h["L"][b100]
+    assert h["c1"][b100] >= h["c2"][b100] >= h["c3"][b100] and h["L"][b0] > 0                    # moments before the step also see the cluster (it is later than the step only for t > 802)
+    assert sum(h["L"]) < sum(h["n"])
+    life[600:1000] = 1                                                           # one of our trades covers the step: those moments are not controls
+    h2 = S.control_hist(px, ok, lok, cs, ns, None, life)
+    assert sum(h2["n"]) < sum(h["n"]) and h2["n"][b100] == 0
+    lok2 = lok.copy()
+    lok2[400:1100] = False                                                       # no liquidation hour there: NO DATA, not zero prints
+    h3 = S.control_hist(px, ok, lok2, cs, ns, None, np.zeros(n, np.int8))
+    assert sum(h3["n"]) < sum(h["n"]) and h3["n"][b100] == 0 and sum(h3["L"]) <= sum(h["L"])
+
+
 def test_liq_table_buckets_prints_by_event_time_not_trade_time():
     """critic round 18 A1: T in second s, E = T + 1007 ms (feed regime from 14.04.2026) -> the print counts in second s + 1."""
     with tempfile.TemporaryDirectory() as d:
