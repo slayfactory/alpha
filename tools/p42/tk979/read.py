@@ -347,13 +347,18 @@ def coin_episodes(A, m, c, sym_a, top=10):
     c_usd = np.array([usd[e_co == x].sum() for x in cu])
     c_ne = np.array([(e_co == x).sum() for x in cu])
     c_pos = np.array([(usd[e_co == x] > 0).mean() for x in cu])
+    p0 = float((usd > 0).mean())                               # review 8 N2: expected count by chance (binomial, pooled share)
+    from math import comb
+    def p_hot(k):
+        return sum(comb(k, j) * p0 ** j * (1 - p0) ** (k - j) for j in range(int(np.ceil(0.6 * k)), k + 1))
+    exp_hot = sum(p_hot(int(k)) for k in c_ne[c_ne >= 5])
     out = [f"Coins {len(cu)}, of them Σ $ > 0: {int((c_usd > 0).sum())}; episodes {ne} (median {np.median(e_n):.0f} trades), of them net > 0: "
            f"{int((usd > 0).sum())} ({100 * (usd > 0).mean():.0f} %); Σ $ of the positive episodes {usd[usd > 0].sum():+,.0f}, of the negative "
            f"{usd[usd <= 0].sum():+,.0f}. Coins with ≥ 5 episodes and ≥ 60 % of them positive: "
-           f"{int(((c_ne >= 5) & (c_pos >= 0.6)).sum())} of {int((c_ne >= 5).sum())}.", "",
-           f"| best episodes (top {top} by $) | start UTC | trades | net bps mean | МПП 5 min mean | net $ |", "|---|---|---|---|---|---|"]
+           f"{int(((c_ne >= 5) & (c_pos >= 0.6)).sum())} of {int((c_ne >= 5).sum())} (by chance at the pooled positive share {100 * p0:.0f} %: {exp_hot:.1f}).", "",
+           f"| best episodes (top {top} by $) | start GMT+4 | trades | net bps mean | МПП 5 min mean | net $ |", "|---|---|---|---|---|---|"]
     for i in np.argsort(-usd)[:top]:
-        out.append(f"| {sym_a[e_co[i]]} | {dt.datetime.utcfromtimestamp(e_t0[i] / 1000):%Y-%m-%d %H:%M} | {int(e_n[i])} | "
+        out.append(f"| {sym_a[e_co[i]]} | {dt.datetime.utcfromtimestamp(e_t0[i] / 1000 + 4 * 3600):%Y-%m-%d %H:%M} | {int(e_n[i])} | "
                    f"{fm(e_net[i] / e_n[i])} | {fm(e_mf[i])} | {usd[i]:+,.0f} |")
     out += ["", f"| coin (top {top} by Σ $) | episodes | of them positive % | Σ $ | coin's worst episode $ |", "|---|---|---|---|---|"]
     for j in np.argsort(-c_usd)[:top]:
@@ -573,10 +578,9 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         f"best on {a} = {nm} → on {b}: {lab} ({fm(rc.get('mean'))} bps, n {rc.get('n', 0)})"
         for a, b, nm, ok, lab, rc in cand))
     if ENT != 0:
-        out.append(f"\nPost-hoc (amendment 2, review 4 S3–S5): {len(ENTS)} entry variants × {N} rows; only a cross-year row above can be "
-                   "«кандидат», every other positive row is «лид». A «кандидат» is confirmed on Bybit prints of the same period if stored, "
-                   "else on forward days. A «не работает» here closes the taker / limit entry at the burst price on the tape, not the "
-                   "head starts (eat forecast, entry «до») — the book run.")
+        out.append(f"\nPost-hoc (amendment 2, review 4 S3–S5): {len(ENTS)} entry variants × {N} rows; no bracket row can be "
+                   "«кандидат» (audit D4 / review 8 N1): every positive row is «лид» until the event pass (amendment 3). A «не платит» here is "
+                   "the taker / limit entry at the burst on the tape with this bracket, not the event-driven trade and not the head starts.")
     out.append("\n## 2. Verdicts by the prereg rule\n")
     out.append("| claim | n | net bps [95 %] | MDE bps | rule result |")
     out.append("|---|---|---|---|---|")
@@ -604,16 +608,16 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
             p_ok, b_ok = mb["dlo"] > resid, bk[1] > resid and bk[3] >= BOOK_N and bk[4] >= BOOK_CD   # review 5 W5
             tag = f"book Δ {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}], measured ≥ {bk[3]} moments / {bk[4]} coin-days per event type"
             if p_ok and b_ok:
-                return "лид (post-hoc, amendment 2)" if ENT != 0 else "работает"
+                return "лид (bracket row; «кандидат» only from the event pass)"                     # review 8 N3
             if p_ok or b_ok:
                 return f"не ясно (fill model: {tag})"
             if mb["d"] <= 0 and bk[0] <= 0:
                 return f"не работает ({tag})"
             return f"не ясно ({tag})"
-        if mb["d"] <= 0:
-            return "не работает"
+        if mb["d"] <= 0:                                                # review 8 N3: no book interval
+            return "не ясно (fill model: book not measured)"
         if mb["dlo"] > resid:
-            return "работает"
+            return "лид (bracket row; «кандидат» only from the event pass)"
         if mb["dlo"] > 0:
             return f"не ясно (residual confounding: lower {fm(mb['dlo'])} ≤ {resid:.1f})"
         return "не ясно"
