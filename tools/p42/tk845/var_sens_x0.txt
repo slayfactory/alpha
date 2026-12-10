@@ -1,5 +1,0 @@
-s_live_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 lat=200 latx=200 ew=200 xp=0 natr_min=0.4 t1h=0 t24=0 fw=0 fx=0 ft=1 fc=1 color=0 p=100000 c=0 m=1000000 mm=0 s_glob=1000000 w=0 ww=0 busy=0 reentry=2
-s_turn_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 lat=200 latx=200 ew=200 xp=0 natr_min=0 t1h=0.6 t24=20 fw=0 fx=0 ft=1 fc=1 color=0 p=100000 c=0 m=1000000 mm=0 s_glob=1000000 w=0 ww=0 busy=0 reentry=2
-s_win_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 lat=200 latx=200 ew=200 xp=0 natr_min=0 t1h=0 t24=0 fw=30 fx=240 ft=0 fc=0 color=0 p=100000 c=0 m=1000000 mm=0 s_glob=1000000 w=0 ww=0 busy=0 reentry=2
-s_zone_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 lat=200 latx=200 ew=200 xp=0 natr_min=0 t1h=0 t24=0 fw=0 fx=0 ft=1 fc=1 color=1 p=100000 c=0 m=1000000 mm=0 s_glob=1000000 w=0 ww=0 busy=0 reentry=2
-r2free_x0 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.3 e2=0.05 lat=200 latx=200 ew=200 xp=0 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 ft=0 fc=0 color=1 p=100000 c=0 m=1000000 mm=0 s_glob=1000000 w=0 ww=0 busy=0 reentry=2

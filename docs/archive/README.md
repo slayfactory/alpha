@@ -1,3 +1,5 @@
+> **TK-980 (2026-12-10): bulk removed from the working tree.** 2 642 non-Markdown files (json / csv / png / bin / py …, 97 MB) left the tree; Markdown documents, `registry/`, `chronicle-2026-11-20/`, `page-8090-removed-tabs-2026-11-22/` and every file linked from the Chronicle or read by live code stay. Everything removed is in git history: restore one path with `git checkout 2e8054bea -- docs/archive/<path>` (the same commit restores `tools/p42/<dir>` and `tools/p42/archive/<file>` removed by TK-980). List and evidence — `docs/findings/repo-cut-2026-12-10.md`.
+
 # docs/archive — перекрытое и первичное
 
 Заведено 2026-09-17 жёсткой чисткой доков (два раунда, 88 файлов перенесено из рабочего дерева,
