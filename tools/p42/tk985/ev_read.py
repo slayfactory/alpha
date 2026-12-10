@@ -58,6 +58,8 @@ HEAD_REST = "Indicators and timers / filters (not events)"
 NOREAD_MIN = {"E11": 20}                                           # V6: fewer firings than this in a line-period = no read
 COVER_RULES = {"E4": 20, "E5": 20, "E8": 20}                       # round 17 note (b): liquidation-based rules are read only where >= 50 % of the line-period's trades have the data and fired n >= 20
 COVER_MIN = 0.5
+SWITCH_MS = int(dt.datetime(2026, 4, 14, tzinfo=dt.timezone.utc).timestamp() * 1000)   # liquidation feed regime switch (TK-986 audit, critic round 18 A1)
+SPLIT_RULES = ("E4", "E5", "E8")                                  # rules on liquidation notional: printed split at the switch (print size x2, another order of the burst)
 NOT_EVENT_PCT = 100.0 * UNCOND_MAX
 UNIT = {"E4": "BTC minutes"}                                       # the unit of the unconditional rate (default: seconds)
 
@@ -307,7 +309,7 @@ def read(rows: list[dict], S: np.ndarray | None = None, U: list[dict] | None = N
                   "Label (round 17 note a): the burst window includes the rest of the trigger second, so up to 1 s of it lies after the trigger millisecond (≤ 1 s look-ahead).\n")
             o("| line · period | N eligible | fires n | of 100 fires: stop / minus / plus | base rate (eligible) stop / minus / plus | b_t (eligible, still open at t_min): n · stop / minus / plus | "
               "b_fire (per firing, eligible still open at the firing age): n · stop / minus / plus | hit − b_fire stop / minus / plus (pp) | rule's own stop exits (evstop) of fires n · % | "
-              "alive at t_min: stops n (% of eligible stops) · rest n (%) | twin: stop / minus / plus | with / without data (E4: BTC liquidations; E5, E8: liquidations; others: L2 book) (all · fired) | "
+              "alive at t_min: stops n (% of eligible stops) · rest n (%) | twin: stop / minus / plus | with / without data of ALL trades of the line-period, not only the eligible (E4: BTC liquidations; E5, E8: liquidations; others: L2 book) (all · fired) | "
               "cut (tape / cf) | ΔAUC stop [CI] | ΔAUC minus [CI] |")
             o("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
             verdict = []
@@ -346,7 +348,7 @@ def read(rows: list[dict], S: np.ndarray | None = None, U: list[dict] | None = N
                     if rule in COVER_RULES:                                    # round 17 note (b): the liquidation files exist only around the TK-931 trade hours
                         cov = bk_all[0] / max(1, bk_all[0] + bk_all[1])
                         if cov < COVER_MIN or len(fi) < COVER_RULES[rule]:
-                            cover_lines.append(f"{ln} · {pn}: no read — {rule} has data on {u(100 * cov, 0)} % of the trades (needs ≥ {u(100 * COVER_MIN, 0)} %) and fires on {len(fi)} (needs ≥ {COVER_RULES[rule]})")
+                            cover_lines.append(f"{ln} · {pn}: no read — {rule} has data on {u(100 * cov, 0)} % of all trades of the line-period (needs ≥ {u(100 * COVER_MIN, 0)} %) and fires on {len(fi)} (needs ≥ {COVER_RULES[rule]})")
                             continue
                     db = np.array([r["cf_pnl"] - r["base_pnl"] for r in G])
                     dt_ = np.array([r["cf_pnl"] - r["twin_cf_pnl"] for r in G])
@@ -365,7 +367,7 @@ def read(rows: list[dict], S: np.ndarray | None = None, U: list[dict] | None = N
                     o("- all four line-periods pass.")
                 noread[rule] = bool(cover_lines) or noread.get(rule, False)
             o("\nAction (per trade, simple, % of the 2 500 $ deposit):\n")
-            o("| line · period | trades | touched | Δ vs base % / trade [SE · MDE] | Δ vs twin % / trade [SE · MDE] | z base | z twin | Δ month % vs base | stops base → rule → twin (n a month · % a month) | small | wins | rule's own stop exits (evstop, not stops) n a month · n |")
+            o("| line · period | trades | touched | Δ vs base % / trade [SE · MDE] | Δ vs twin % / trade [SE · MDE] | z base | z twin | Δ month % vs base | stops base → rule → twin (n a month · % a month) | small | wins | rule's own stop exits (evstop, not stops) n a month · n · Σ % a month |")
             o("|---|---|---|---|---|---|---|---|---|---|---|---|")
             zs = []
             for ln, pn, per, G, pb, pt in verdict:
@@ -386,9 +388,27 @@ def read(rows: list[dict], S: np.ndarray | None = None, U: list[dict] | None = N
                     return f"{u(mb['n_' + k] / nm, 1)}·{f(mb['s_' + k])} → {u(mr['n_' + k] / nm, 1)}·{f(mr['s_' + k])}{tw}"
                 dm = f(mr["month"] - mb["month"]) if mb and mr else "n/a"
                 o(f"| {ln} · {pn} | {len(G)} | {sum(r['changed'] for r in G)} | {f(pb[0] / 25.0, 3)} [{u(pb[1] / 25.0, 3)} · {u(pb[2] / 25.0, 3)}] | {f(pt[0] / 25.0, 3)} [{u(pt[1] / 25.0, 3)} · {u(pt[2] / 25.0, 3)}] | "
-                  f"{f(zb)} | {f(zt)} | {dm} | {vs('st')} | {vs('sm')} | {vs('w')} | {u(sum(r['cf_cl'] == 'evstop' for r in G) / max(1, len({r['month'] for r in G})), 1)} · {sum(r['cf_cl'] == 'evstop' for r in G)} |")
+                  f"{f(zb)} | {f(zt)} | {dm} | {vs('st')} | {vs('sm')} | {vs('w')} | {u(sum(r['cf_cl'] == 'evstop' for r in G) / max(1, len({r['month'] for r in G})), 1)} · {sum(r['cf_cl'] == 'evstop' for r in G)} · {f(sum(r['cf_pnl'] for r in G if r['cf_cl'] == 'evstop') / 25.0 / max(1, len({r['month'] for r in G})))} % |")
             real[rule] = len(zs) == 4 and all(z[0] >= 2 and z[1] >= 2 for z in zs) and not noread.get(rule, False)
             zmin[rule] = min((z[1] for z in zs if not math.isnan(z[1])), default=float("nan")) if len(zs) == 4 else float("nan")
+            if rule in SPLIT_RULES:
+                o("\n2026 split at the liquidation-feed switch 14.04.2026 (critic round 18 A1: from that day a print carries another order of the burst, size x2, and E = T + 1.0 s; no notional statistic across the switch). Same columns as the first table, 2026 only:\n")
+                o("| line · part | N eligible | fires n | of 100 fires: stop / minus / plus | base rate (eligible) stop / minus / plus | b_fire: n · stop / minus / plus | hit − b_fire stop / minus / plus (pp) | with / without data of ALL trades (all · fired) | Δ vs base % / trade [SE · MDE] | Δ vs twin % / trade [SE · MDE] |")
+                o("|---|---|---|---|---|---|---|---|---|---|")
+                for ln in LINES:
+                    for pn, test in (("1 Jan–13 Apr 2026", lambda r: r["ent"] < SWITCH_MS), ("14 Apr–13 Nov 2026", lambda r: r["ent"] >= SWITCH_MS)):
+                        G = [r for r in R if r["line"] == ln and r["period"] == "2026" and test(r)]
+                        if not G:
+                            o(f"| {ln} · {pn} | 0 |||||||||")
+                            continue
+                        el, fi = [r for r in G if r["elig"] == 1], [r for r in G if r["fired"] == 1]
+                        a, b, bf = share(fi), share(el), b_fire(el, fi)
+                        pb_ = paired(np.array([r["cf_pnl"] - r["base_pnl"] for r in G]))
+                        pt_ = paired(np.array([r["cf_pnl"] - r["twin_cf_pnl"] for r in G]))
+                        gd = coverage_fn(rule)
+                        o(f"| {ln} · {pn} | {len(el)} | {len(fi)} | {u(a[1], 0)} / {u(a[2], 0)} / {u(a[3], 0)} | {u(b[1], 0)} / {u(b[2], 0)} / {u(b[3], 0)} | {bf[0]} · {u(bf[1], 0)} / {u(bf[2], 0)} / {u(bf[3], 0)} | "
+                          f"{u(a[1] - bf[1], 0)} / {u(a[2] - bf[2], 0)} / {u(a[3] - bf[3], 0)} | {sum(gd(r) for r in G)} / {sum(not gd(r) for r in G)} · {sum(gd(r) for r in fi)} / {sum(not gd(r) for r in fi)} | "
+                          f"{f(pb_[0] / 25.0, 3)} [{u(pb_[1] / 25.0, 3)} · {u(pb_[2] / 25.0, 3)}] | {f(pt_[0] / 25.0, 3)} [{u(pt_[1] / 25.0, 3)} · {u(pt_[2] / 25.0, 3)}] |")
             if rule == "E3":
                 o("\nE3 vs the comparator «same action, no event» (every hard stop held on the 5-s VWAP with the 4 % cap from the first hard-stop trigger, no burst clause); "
                   "E3 holds only after a burst. Δ % / trade [SE · MDE], paired over all trades of the line-period:\n")

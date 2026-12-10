@@ -807,7 +807,7 @@ def test_liquidation_seconds_and_missing_hours(tmp_path):
     t_hour22 = 1_699_999_200_000                                   # 2023-11-14 22:00:00 UTC
     (tmp_path / "2023-11-14_22.parquet").write_bytes(b"")
     (tmp_path / "2023-11-14_23.parquet").write_bytes(b"")
-    data = {"2023-11-14_22.parquet": (4, dict(side=["SELL", "BUY", "SELL"], trade_time=[t_hour22 + 1_000_500, t_hour22 + 2_000_000, t_hour22 + 1_000_900], notional=[7.0, 3.0, 2.0])),
+    data = {"2023-11-14_22.parquet": (4, dict(side=["SELL", "BUY", "SELL"], event_time=[t_hour22 + 1_000_500, t_hour22 + 2_000_000, t_hour22 + 1_000_900], notional=[7.0, 3.0, 2.0])),
             "2023-11-14_23.parquet": (0, None)}
     lng, sht, ok, cnt = T.liq_arrays("AAAUSDT", b0, n, root=str(tmp_path), reader=lambda path, sym: data[os.path.basename(path)])
     k_long = (t_hour22 + 1_000_500) // 1000 - b0
@@ -818,6 +818,19 @@ def test_liquidation_seconds_and_missing_hours(tmp_path):
     assert ok[h22[0]:h22[1]].all()                                 # the file of the hour exists and has rows
     assert not ok[:h22[0]].any()                                   # 21:xx: no file -> not ok (not «no liquidations»)
     assert not ok[h22[1]:].any()                                   # 23:xx: a file with no row at all = a dead stream -> not ok
+
+
+def test_liquidation_print_lands_in_the_bar_of_its_event_time_not_its_trade_time(tmp_path):
+    """critic round 18 A1: from 14.04.2026 E = T + 1.0 s; a print with T in bar k and E in bar k + 1 lands in k + 1 (a forward rule sees it only then)."""
+    b0 = 1_700_000_000 - 1800
+    t_hour22 = 1_699_999_200_000
+    t_trade = t_hour22 + 1_000_900                                  # T in the second ...000
+    t_event = t_trade + 1_007                                       # E one second later
+    data = {"2023-11-14_22.parquet": (1, dict(side=["SELL"], trade_time=[t_trade], event_time=[t_event], notional=[5.0]))}
+    (tmp_path / "2023-11-14_22.parquet").write_bytes(b"")
+    lng, _s, _ok, cnt = T.liq_arrays("AAAUSDT", b0, 7200, root=str(tmp_path), reader=lambda path, sym: data[os.path.basename(path)])
+    kt, ke = t_trade // 1000 - b0, t_event // 1000 - b0
+    assert ke == kt + 1 and lng[ke] == 5.0 and lng[kt] == 0.0 and cnt[ke] == 1 and cnt[kt] == 0
 
 
 # ───────────────────────────── trades, first-come, records ─────────────────────────────
@@ -1260,9 +1273,9 @@ def test_V5_btc_short_liquidations_per_minute(tmp_path):
     m22 = t_hour22 // 60_000
     (tmp_path / "2023-11-14_22.parquet").write_bytes(b"")
     (tmp_path / "2023-11-14_23.parquet").write_bytes(b"")
-    data = {"2023-11-14_22.parquet": (9, dict(side=["SELL", "BUY", "BUY"], trade_time=[t_hour22 + 58 * 60_000 + 10_000, t_hour22 + 59 * 60_000 + 30_000, t_hour22 + 59 * 60_000 + 40_000],
+    data = {"2023-11-14_22.parquet": (9, dict(side=["SELL", "BUY", "BUY"], event_time=[t_hour22 + 58 * 60_000 + 10_000, t_hour22 + 59 * 60_000 + 30_000, t_hour22 + 59 * 60_000 + 40_000],
                                                notional=[9.0, 4.0, 1.5])),
-            "2023-11-14_23.parquet": (5, dict(side=[], trade_time=[], notional=[]))}
+            "2023-11-14_23.parquet": (5, dict(side=[], event_time=[], notional=[]))}
     rd = lambda path, sym: data[os.path.basename(path)]            # noqa: E731
     sht, ok = T.btc_liq_minutes(m22 + 58, 4, root=str(tmp_path), reader=rd)
     assert list(sht) == [0.0, 5.5, 0.0, 0.0] and ok.all()         # SELL (a long liquidated) is not counted; BUY = a short liquidated, summed per minute
@@ -1490,11 +1503,26 @@ def test_r17_coverage_gate_no_read_below_half_the_data_or_below_20_firings():
         r["fired"] = 1
         r["liq"] = "ok" if int(r["sym"][1:]) % 3 == 0 else "none"
     e8 = RD.read(rows, None).split("#### E8")[1].split("####")[0]
-    assert "has data on 33 % of the trades" in e8
+    assert "has data on 33 % of all trades of the line-period" in e8
     for r in rows:                                               # data everywhere, 60 firings: the gate passes
         r["liq"] = "ok"
     e8 = RD.read(rows, None).split("#### E8")[1].split("####")[0]
     assert "- all four line-periods pass." in e8 and "no read — E8" not in e8
+
+
+def test_r18_split_tables_for_liquidation_rules_and_evstop_sum_label():
+    """critic round 18 A1 / label 2 / label 3: E5 / E8 (E4) printed split at 14.04.2026; the evstop column has its sum % a month; the coverage line says ALL trades."""
+    rows = _fake_rows("E8")
+    for r in rows:
+        if r["period"] == "2026" and int(r["sym"][1:]) % 2 == 0:
+            r["ent"] = int(T.ms_of("2026-05-03")) + 3_600_000                  # after the switch
+    text = RD.read(rows, None)
+    e8 = text.split("#### E8")[1].split("####")[0]
+    assert "2026 split at the liquidation-feed switch 14.04.2026" in e8
+    assert "| K0N · 1 Jan–13 Apr 2026 |" in e8 and "| K0N · 14 Apr–13 Nov 2026 |" in e8
+    assert "n a month · n · Σ % a month" in e8 and "with / without data of ALL trades of the line-period" in e8
+    e1 = RD.read(_fake_rows("E1"), None).split("#### E1")[1].split("####")[0]
+    assert "2026 split at the liquidation-feed switch" not in e1
 
 
 def test_r17_e3_read_prints_the_look_ahead_label_and_the_horizon_closes():

@@ -410,8 +410,9 @@ def write_hour(d, stamp, rows):
     import pyarrow as pa
     import pyarrow.parquet as pq
     os.makedirs(d, exist_ok=True)
-    cols = dict(sym=[r[0] for r in rows], side=[r[1] for r in rows], trade_time=[r[2] for r in rows], notional=[r[3] for r in rows])
-    pq.write_table(pa.table(cols, schema=pa.schema([("sym", pa.string()), ("side", pa.string()), ("trade_time", pa.int64()), ("notional", pa.float64())])), f"{d}/{stamp}.parquet")
+    lag = lambda r: r[4] if len(r) > 4 else 0                                  # noqa: E731  event_time - trade_time, ms
+    cols = dict(sym=[r[0] for r in rows], side=[r[1] for r in rows], trade_time=[r[2] for r in rows], event_time=[r[2] + lag(r) for r in rows], notional=[r[3] for r in rows])
+    pq.write_table(pa.table(cols, schema=pa.schema([("sym", pa.string()), ("side", pa.string()), ("trade_time", pa.int64()), ("event_time", pa.int64()), ("notional", pa.float64())])), f"{d}/{stamp}.parquet")
 
 
 def test_liq_table_sides_empty_hour_dedupe_and_series():
@@ -517,6 +518,7 @@ def fake_rows(effect, ncoins=40, eps=4, days=6, seed=0):
                     v = effect + rng.normal(0, 3)
                     r[f"ep{h}"] = r[f"ev{h}"] = r[f"lt{h}"] = v
                     r[f"raw{h}"] = v
+                    r[f"ep{h}d1"] = v + 0.5
                 rows.append(r)
     return rows
 
@@ -555,9 +557,22 @@ def test_read_writes_decision_and_both_parts():
         assert "## (a)" in txt and "## (b)" in txt and "## Decision" in txt
         assert "(a) positive" in txt and "(b) positive" in txt and "priority for stages 2–4" in txt
         assert "(b) primary: positive — " in txt and "start 60 s" in txt
+        assert "Forward clock" in txt and "detection + 1 s" in txt
     with tempfile.TemporaryDirectory() as d:
         json.dump(fake_rows(0.0, seed=5), open(f"{d}/b-rows-0.json", "w"))
         json.dump(dict(coins=[], liq_hours_ok=0, hours=720), open(f"{d}/b-cov-0.json", "w"))
         S.read(d, f"{d}/out.md")
         txt = open(f"{d}/out.md", encoding="utf-8").read()
-        assert "not shown at this resolution" in txt and "(b) primary: not shown" in txt
+        assert "(a) not run; (b) not shown as defined" in txt and "(b) primary: not shown" in txt and "no verdict until both parts have run" in txt
+
+
+def test_liq_table_buckets_prints_by_event_time_not_trade_time():
+    """critic round 18 A1: T in second s, E = T + 1007 ms (feed regime from 14.04.2026) -> the print counts in second s + 1."""
+    with tempfile.TemporaryDirectory() as d:
+        h0 = 1_800_000_000 // 3600 * 3600
+        import datetime as dt
+        stamp = dt.datetime.fromtimestamp(h0, dt.timezone.utc).strftime("%Y-%m-%d_%H")
+        write_hour(d, stamp, [("AAAUSDT", "BUY", (h0 + 100) * 1000 + 900, 7.0, 1007)])
+        t = S.LiqTable([d])
+        cnt, _ = t.series("AAAUSDT", S.SIDE_SHORT, h0 + 100, 3)
+        assert list(cnt) == [0.0, 1.0, 0.0]

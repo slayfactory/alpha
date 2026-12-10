@@ -388,11 +388,11 @@ def btc_minutes(store: Store, a: int, b: int, cache: dict):
 def _hour_table(path: str):
     """the hour file of all coins (cached: the coin and BTCUSDT of one trade read the same hour)."""
     import pyarrow.parquet as pq
-    return pq.read_table(path, columns=["sym", "side", "trade_time", "notional"])
+    return pq.read_table(path, columns=["sym", "side", "event_time", "notional"])
 
 
 def read_liq_hour(path: str, sym: str):
-    """(rows in the hour file, {side, trade_time, notional} of the coin) — a file with no row at all is a dead stream (TK-931)."""
+    """(rows in the hour file, {side, event_time, notional} of the coin; the clock is the print's own E = event_time, critic round 18 A1: from 14.04.2026 E = T + 1.0 s median) — a file with no row at all is a dead stream (TK-931)."""
     import pyarrow.compute as pc
     tb = _hour_table(path)
     if tb.num_rows == 0:
@@ -414,7 +414,7 @@ def liq_arrays(sym: str, b0: int, n: int, root: str = LIQ_ROOT, reader=read_liq_
             rows, d = reader(path, sym)
             if rows > 0:
                 ok[lo_s:hi_s] = True
-                for s, tt, nt in zip(d["side"], d["trade_time"], d["notional"]):
+                for s, tt, nt in zip(d["side"], d["event_time"], d["notional"]):
                     k = tt // 1000 - b0
                     if 0 <= k < n:
                         if s == "SELL":

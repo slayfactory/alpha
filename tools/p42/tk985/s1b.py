@@ -53,7 +53,7 @@ def all_ok(pre: np.ndarray, a: int, b: int) -> bool:
 # ───────────────────────────── liquidations ─────────────────────────────
 
 class LiqTable:
-    """CHD hour files (`all/<YYYY-MM-DD_HH>.parquet`: sym, side, trade_time ms, notional) of several dirs as sorted arrays per side. A readable hour = the file exists with >= 1 row (a file
+    """CHD hour files (`all/<YYYY-MM-DD_HH>.parquet`: sym, side, event_time ms, notional; the clock is the print's own E = event_time, critic round 18 A1 — from 14.04.2026 E = T + 1.0 s median, before E ≈ T + 4 ms) of several dirs as sorted arrays per side. A readable hour = the file exists with >= 1 row (a file
     with no row at all = a dead stream = not readable, TK-931). `hours` = epoch hours of the readable files."""
 
     def __init__(self, dirs, lo_hour: int | None = None, hi_hour: int | None = None):
@@ -72,14 +72,14 @@ class LiqTable:
                 if (lo_hour is not None and h < lo_hour) or (hi_hour is not None and h >= hi_hour) or h in hours:
                     continue
                 try:
-                    tb = pq.read_table(f"{d}/{f}", columns=["sym", "side", "trade_time", "notional"])
+                    tb = pq.read_table(f"{d}/{f}", columns=["sym", "side", "event_time", "notional"])
                 except Exception:                      # a file still being written by a downloader: not readable now (counted as no hour, never as zero prints)
                     continue
                 if tb.num_rows == 0:
                     continue
                 hours.add(h)
                 x = tb.to_pydict()
-                for s, sd, tt, nt in zip(x["sym"], x["side"], x["trade_time"], x["notional"]):
+                for s, sd, tt, nt in zip(x["sym"], x["side"], x["event_time"], x["notional"]):
                     c = self.codes.setdefault(s, len(self.codes))
                     sd_i = SIDE_LONG if sd == "SELL" else SIDE_SHORT
                     keys[sd_i].append((c << 32) | (tt // 1000))
@@ -553,6 +553,10 @@ def coin_month(sym: str, sec0: int, qm: np.ndarray, lt: np.ndarray, tape_ok: np.
                     rc = [fwd_ret(qm, int(grid["sec"][i]), h) for i in ci]
                     rc = [x for x in rc if x == x]
                     row[f"e{line}{h}"] = (r - float(np.mean(rc))) if (rc and r == r) else float("nan")
+                rc1 = [fwd_ret(qm, int(grid["sec"][i]) + 1, h) for i in ip]                  # the forward clock: a rule on E sees the anchor ~ 1 s later (critic round 18 A1)
+                rc1 = [x for x in rc1 if x == x]
+                r1s = fwd_ret(qm, k + 1, h)
+                row[f"ep{h}d1"] = (r1s - float(np.mean(rc1))) if (rc1 and r1s == r1s) else float("nan")
                 rcl = [fwd_ret(lt, int(grid["sec"][i]), h) for i in ip]
                 rcl = [x for x in rcl if x == x]
                 row[f"lt{h}"] = (rl - float(np.mean(rcl))) if (rcl and rl == rl) else float("nan")
@@ -615,12 +619,12 @@ def main_b(out: str, month: str = "2025-11", shard: str = "0/1"):
 
 # ───────────────────────────── read ─────────────────────────────
 
-def b_tests(rows: list[dict], line: str = "p", key: str | None = None):
-    """the four primary tests {start, end} x {60, 300} s: per-coin mean effect (coins with >= 3 episodes), sign test, share, median, day view, market-minute view."""
+def b_tests(rows: list[dict], line: str = "p", key: str | None = None, suffix: str = "", hs: tuple = (60, 300)):
+    """the four primary tests {start, end} x {60, 300} s (`hs` / `suffix` = a descriptive variant, e.g. suffix "d1" = the anchor moved 1 s later): per-coin mean effect (coins with >= 3 episodes), sign test, share, median, day view, market-minute view."""
     res = []
     for tag in ("start", "end"):
-        for h in (60, 300):
-            k = key or f"e{line}{h}"
+        for h in hs:
+            k = key or f"e{line}{h}{suffix}"
             R = [r for r in rows if r["tag"] == tag and r[k] == r[k]]
             per: dict = {}
             for r in R:
@@ -725,12 +729,26 @@ def read(out: str, md: str):
                       f" | {t['days']} · {100 * t['days_share']:.0f} % · {t['day_p']:.3g} | {t['mkt_minutes']} · {100 * t['mkt_share']:.0f} % | {t['episodes']} | {'yes' if t['pass'] else 'no'} |")
                 if label == "all days" and line == "p" and not key:
                     prim = res
+        if rows and "ep60d1" in rows[0]:
+            o("\n### Forward clock — the anchor moved 1 s later (old regime: E ≈ T; forward data publish a print at E = T + 1.0 s median; horizons ≤ 15 s carry it) — descriptive, primary line, all days\n")
+            o("| t | h | anchor | coins (≥ 3 ep.) | share > 0 | sign p (raw) | median bps |")
+            o("|---|---|---|---|---|---|---|")
+            for h in (5, 15, 60, 300):
+                for tag in ("start", "end"):
+                    for lab, sfx in (("detection", ""), ("detection + 1 s", "d1")):
+                        t = next(x for x in b_tests(rows, "p", None, sfx, (h,)) if x["tag"] == tag)
+                        o(f"| {tag} | {h} s | {lab} | {t['coins']} | {100 * t['share']:.0f} % | {t['p']:.3g} | {t['median']:+.1f} |")
         pos_b = bool(prim and any(t["pass"] for t in prim))
         passed = ", ".join("%s %s s" % (t["tag"], t["h"]) for t in (prim or []) if t["pass"])
         o("\n(b) primary: %s.\n" % ("positive — " + passed if pos_b else "not shown"))
     o("\n## Decision (PS-1353 §3 as amended, PS-1354 §8)\n")
-    o(f"(a) {'positive' if pos_a else 'negative'}; (b) {'positive' if pos_b else 'negative'} → "
-      + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else "**not shown at this resolution** (one definition, one month, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.") + "\n")
+    ran_a, ran_b = os.path.exists(f"{out}/a-rows.json"), bool(shards)
+    la = "not run" if not ran_a else ("positive" if pos_a else "undetermined — not positive; power, coverage and recall ceilings in the attack file")
+    lb = "not run" if not ran_b else ("positive" if pos_b else "not shown as defined (one definition, one month; variants listed in the card)")
+    o(f"(a) {la}; (b) {lb} → "
+      + ("priority for stages 2–4 (the positive part names the event)." if (pos_a or pos_b) else
+         ("**no event shown at this resolution**" if (ran_a and ran_b) else "**no verdict until both parts have run**")
+         + " (one definition, 1-s bars, ≤ 1 print per second, no mark price). The result and the false-minus list (prereg-1b.md §3) go to the coordinator.") + "\n")
     open(md, "w", encoding="utf-8").write("\n".join(W) + "\n")
 
 
