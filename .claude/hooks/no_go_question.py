@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from report_length import is_child, last_text  # noqa: E402
 
 GO_ASK = re.compile(
-    r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска|"
+    r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска\w*\s*\?|"
     r"жду\s+(тво(его|й|ё)|ваш)|нужно\s+тво[её]\s*«?да|скажи\s*«?да|дай\s+(добро|го|отмашку)|"
     r"тво[её]\s+«да»|после\s+твоего\s+«?да|shall i (launch|start|run)|should i (launch|start|run))",
     re.I,
