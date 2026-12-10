@@ -212,10 +212,10 @@ def test_main_prints_all_sections_power_and_recall_ceilings(tmp_path):
     js = tmp_path / "out.json"
     LF.main(str(d), str(md), None, str(js))
     txt = md.read_text(encoding="utf-8")
-    for h in ("### 1. L", "### 2. Recall ladder", "### 3. Business read", "### 4. Exit at the first cluster", "### 4b. Cluster STATE", "### 5. B and S", "### 6. Price-alone control"):
+    for h in ("### 1. L", "### 2. Recall ladder", "### 3. Business read", "### 4. The trades with a cluster firing", "### 4b. Cluster STATE", "### 5. B and S", "### 6. Price-alone control"):
         assert h in txt, h
     assert "smallest X with p ≤ 0.025" in txt and "whole life" in txt and "set 2 = the fast stops only" in txt
-    assert "Reading:" in txt and "Net sum per part" in txt and "first firing" in txt.lower()
+    assert "Reading:" in txt and "s1b_exitfirst.py" in txt and "first firing" in txt.lower() and "Net sum per part" not in txt
     assert "Recall ceiling:" in txt and "result file `b-ctrl-0.json` not there yet" in txt
     j = json.loads(js.read_text())
     assert j["recall"]["defined"][1] == 3 and j["B"]["n"] == 3 and j["B"]["x"] == 0 and "whole_life_expected" in j["B"]
@@ -256,18 +256,14 @@ def test_business_unit_is_the_trade_first_firing_only():
     assert b["b_fire"] == pytest.approx(50.0)                                                       # at the FIRST firing's age (252 s): s and j open, 1 stop of 2
 
 
-def test_trade_rows_counterfactual_values_and_costs():
+def test_trade_rows_detection_excursion_only_no_result():
     last = np.full(N, 1000.0)
     last[402:] = 1020.0                                                                             # +200 bps at detection (adverse for the short)
-    last[800:] = 980.0                                                                              # the trade ends at 980: a win of +200 bps
     w = mk("w", ke=150, xe=800, secs=[400, 401, 402], last=last)
-    st = mk("st", cl="stop", ke=150, xe=800, trig_k=800, secs=[400, 401, 402], last=last)
-    rw, rs = LF.trade_rows([w])[0], LF.trade_rows([st])[0]
-    assert rw["ok"] and rw["rel"] == 252 and rw["clause"] == "print"
-    assert rw["exc"] == pytest.approx(200.0) and rw["fin"] == pytest.approx(200.0) and rw["gross"] == pytest.approx(-400.0)
-    assert rw["net"] == pytest.approx(-400.0 - LF.COST_OTHER_BP) and rs["net"] == pytest.approx(-400.0 - LF.COST_STOP_BP)
-    nolast = mk("n", ke=150, xe=800, secs=[400, 401, 402], last=np.zeros(N))
-    assert LF.trade_rows([nolast])[0]["ok"] is False                                                # no price = not evaluable, never a number
+    rw = LF.trade_rows([w])[0]
+    assert rw["ok"] and rw["rel"] == 252 and rw["clause"] == "print" and rw["exc"] == pytest.approx(200.0)
+    assert not {"fin", "gross", "net"} & set(rw)                                                    # the engine result is s1b_exitfirst.py, never a tape price here
+    assert LF.trade_rows([mk("n", ke=150, xe=800, secs=[400, 401, 402], last=np.zeros(N))])[0]["ok"] is False   # no price = not evaluable
     assert LF.trade_rows([mk("q", ke=150, xe=800)]) == []                                           # no firing: no row
 
 

@@ -215,27 +215,20 @@ def business(T: list[Trade], print_only: bool) -> dict:
     return dict(N=N, K=K, firings=nf, share=(100 * K / N if N else float("nan")), b_fire=(float(np.mean(bf)) if bf else float("nan")), bf=bf)
 
 
-COST_STOP_BP = 1.0                  # the base exit is a market (taker) exit too: only the 1 bp slip of the exit at detection is added
-COST_OTHER_BP = 4.15                # 1 bp slip + 3.15 bp taker fee (conservative: a maker take exit would have paid less)
-
-
 def trade_rows(T: list[Trade]) -> list[dict]:
-    """one row per trade with a firing (as defined, first firing, inside the open trade): the counterfactual of the rule «exit at the first cluster», trade by trade. Short, position = deposit
-    (L1), so bps of the entry price / 100 = % of the deposit. Prices = the last trade price of the second (single entry price, the final exit at the exit second: lots and partial exits are NOT
-    separated). exc = adverse excursion at detection (+ = price above the short entry); fin = the trade's final result in bps; gross = what an exit at detection gains over the final exit."""
+    """one row per trade with a firing (as defined, first firing, inside the open trade): detection second after the entry, clause, adverse excursion at detection (bps of the lot-1 entry price,
+    last trade price of the second; + = price above the short entry). NO result is computed here: the counterfactual of «exit at the first cluster» is the ENGINE result of
+    `s1b_exitfirst.py` (critic round 20 item 5c: a tape price from the lot-1 entry is not the engine result)."""
     rows = []
     for t in T:
         fs = firings(t, False)
         if not fs:
             continue
         s = fs[0]
-        xe = min(t.xe, t.n - 1)
-        p0, ps, pe = float(t.ent_px), float(t.last[s]), float(t.last[xe])
-        r = dict(t=t, s=s, rel=s - t.ke, clause=clause_at(t, s), ok=bool(ps > 0 and pe > 0 and p0 > 0))
+        p0, ps = float(t.ent_px), float(t.last[s])
+        r = dict(t=t, s=s, rel=s - t.ke, clause=clause_at(t, s), ok=bool(ps > 0 and p0 > 0))
         if r["ok"]:
-            cost = COST_STOP_BP if t.cl == "stop" else COST_OTHER_BP
-            r.update(exc=(ps - p0) / p0 * 1e4, fin=(p0 - pe) / p0 * 1e4, gross=(pe - ps) / p0 * 1e4)
-            r["net"] = r["gross"] - cost
+            r["exc"] = (ps - p0) / p0 * 1e4
         rows.append(r)
     return rows
 
@@ -293,7 +286,8 @@ def band(edges: np.ndarray, coins: list[dict], lo: float, hi: float) -> dict:
 
 # ───────────────────────────── report ─────────────────────────────
 
-def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
+def load_trades(a_dir: str) -> list[Trade]:
+    """the trades of `s1b.py abuild` (tr-*.pkl), one per (id, line), with the period split at the liquidation regime switch."""
     ds = []
     for f in sorted(os.listdir(a_dir)):
         if f.startswith("tr-") and f.endswith(".pkl"):
@@ -307,6 +301,11 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
         d = dict(d)
         d["period"] = d["period"] if d["period"] == "2025" else (PARTS[1] if d["ent"] < SW_MS else PARTS[2])
         trades.append(Trade(d))
+    return trades
+
+
+def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
+    trades = load_trades(a_dir)
     parts = {p: [t for t in trades if t.period == p] for p in PARTS}
     stops = {p: [t for t in parts[p] if t.cl == "stop" and t.trig] for p in PARTS}
     md, js = [], {}
@@ -404,36 +403,22 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
     js["recall"] = dict(defined=[rc, nn], print_only=[rcp, nn])
     js["business"] = {f"{k[0]}|{k[1]}": {kk: vv for kk, vv in v.items() if kk != "bf"} for k, v in biz.items()}
 
-    # --- 5c: exit at the first cluster, trade by trade
-    o("### 4. Exit at the first cluster — every trade with a firing, trade by trade (cluster as defined, first firing)\n")
-    o("The counterfactual of the rule «exit the whole position at the first cluster». Short, position = deposit (L1), so bps of the entry price ÷ 100 = % of the deposit. Prices = last trade price of the second; "
-      "one entry price, the final exit at the exit second (lots and partial exits are not separated). exc = adverse excursion at detection (+ = price above the short entry); final = the trade's own result in bps of the entry price; "
-      f"Δ = what an exit at detection gains over the final exit (+ = better); net = Δ − {COST_STOP_BP:g} bp (base exit a stop = taker too: the exit at detection adds the 1 bp slip) or − {COST_OTHER_BP:g} bp (other classes: 1 bp slip + 3.15 bp taker, conservative for a maker take exit).\n")
-    o("| part | trade | day | class | detection, s after entry | clause | exc at detection, bps | final, bps | Δ gross, bps | Δ gross, % of deposit | Δ net, bps | Δ net, % of deposit |")
-    o("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    # --- 5c: the trades with a firing; the engine result of «exit at the first cluster» is s1b_exitfirst.py (critic round 20)
+    o("### 4. The trades with a cluster firing inside the open trade (cluster as defined, first firing)\n")
+    o("One row per trade (all of them, not matched pairs). exc = adverse excursion of the price at detection in bps of the lot-1 entry price (+ = above the short entry; last trade price of the second). "
+      "**The counterfactual result of «exit the whole position at the first cluster» is NOT computed here**: a tape price from the lot-1 entry is not the engine result (partial exits, lot 2, fees, class). "
+      "It is `s1b_exitfirst.py` → `s1b-a-exitfirst.md` (the engine order log through `ev_cf`, engine net × 5, % of the 2 500 $ deposit).\n")
+    o("| part | trade | day | class (engine) | detection, s after entry | clause | exc at detection, bps |")
+    o("|---|---|---|---|---|---|---|")
     tsum = {}
     for p in PARTS:
         trs = trade_rows(parts[p])
         tsum[p] = trs
         for r in trs:
             t = r["t"]
-            if not r["ok"]:
-                o(f"| {p} | {t.id} | {t.day} | {t.cl} | {r['rel']} | {r['clause']} | — | — | — | — | — | — |")
-                continue
-            o(f"| {p} | {t.id} | {t.day} | {t.cl} | {r['rel']} | {r['clause']} | {r['exc']:.0f} | {r['fin']:+.0f} | {r['gross']:+.0f} | {r['gross'] / 100:+.2f} | {r['net']:+.0f} | {r['net'] / 100:+.2f} |")
+            o(f"| {p} | {t.id} | {t.day} | {t.cl} | {r['rel']} | {r['clause']} | " + (f"{r['exc']:.0f}" if r["ok"] else "—") + " |")
     if not any(tsum.values()):
-        o("| — | none | | | | | | | | | | |")
-    o("\nNet sum per part (the rule's counterfactual; stops and the other trades as separate lines, % of the deposit):\n")
-    o("| part | trades with a firing | ending in a stop: n · Σ net % | other trades (win / small): n · Σ net % | all: Σ gross % · Σ net % | trades without a price at detection / exit |")
-    o("|---|---|---|---|---|---|")
-    for p in PARTS + ("all",):
-        trs = [r for q in PARTS for r in tsum[q]] if p == "all" else tsum[p]
-        ok = [r for r in trs if r["ok"]]
-        st = [r for r in ok if r["t"].cl == "stop"]
-        ot = [r for r in ok if r["t"].cl != "stop"]
-        o(f"| {p} | {len(trs)} | {len(st)} · {sum(r['net'] for r in st) / 100:+.2f} | {len(ot)} · {sum(r['net'] for r in ot) / 100:+.2f} | "
-          f"{sum(r['gross'] for r in ok) / 100:+.2f} · {sum(r['net'] for r in ok) / 100:+.2f} | {len(trs) - len(ok)} |")
-    js["exit_at_first"] = {p: dict(n=len(tsum[p]), net_pct=sum(r["net"] for r in tsum[p] if r["ok"]) / 100) for p in PARTS}
+        o("| — | none | | | | | |")
     o("")
 
     # --- 5d: state in the window vs detection inside the trade

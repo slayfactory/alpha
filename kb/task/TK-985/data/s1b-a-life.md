@@ -1,3 +1,4 @@
+Memory peak: 140M (swap: 0B)
 ## (a) stage 1b — critic round 18 part B: 616 trades, 42 stops with a trigger; parts split at 14.04.2026 03:32 UTC (matching inside a part)
 
 Trials counted: events L, P, c1-c3, B × windows 5 min and whole life × set 1 / 2 × 3 parts — descriptive, none called an association. Clock: the print's own event time; stops at the trigger second.
@@ -66,32 +67,23 @@ Recall ceiling: 4 of 42 stops preceded by a firing inside the trade, cluster as 
 
 Reading: 4 of 11 trades with a firing end in a stop = 36 of 100 (95 % interval 11–69) against b_fire 26.5 — inside the interval: **on these firings the cluster adds nothing to the age of the trade** (hit − b_fire +9.8 pp, n = 11, no power either way). The coordinator's yardstick 22–29 of 100 stands on the OVERALL base 5–8 and is not compared with this share: firings come late in a trade, where b_fire of the open trades end in a stop anyway.
 
-### 4. Exit at the first cluster — every trade with a firing, trade by trade (cluster as defined, first firing)
+### 4. The trades with a cluster firing inside the open trade (cluster as defined, first firing)
 
-The counterfactual of the rule «exit the whole position at the first cluster». Short, position = deposit (L1), so bps of the entry price ÷ 100 = % of the deposit. Prices = last trade price of the second; one entry price, the final exit at the exit second (lots and partial exits are not separated). exc = adverse excursion at detection (+ = price above the short entry); final = the trade's own result in bps of the entry price; Δ = what an exit at detection gains over the final exit (+ = better); net = Δ − 1 bp (base exit a stop = taker too: the exit at detection adds the 1 bp slip) or − 4.15 bp (other classes: 1 bp slip + 3.15 bp taker, conservative for a maker take exit).
+One row per trade (all of them, not matched pairs). exc = adverse excursion of the price at detection in bps of the lot-1 entry price (+ = above the short entry; last trade price of the second). **The counterfactual result of «exit the whole position at the first cluster» is NOT computed here**: a tape price from the lot-1 entry is not the engine result (partial exits, lot 2, fees, class). It is `s1b_exitfirst.py` → `s1b-a-exitfirst.md` (the engine order log through `ev_cf`, engine net × 5, % of the 2 500 $ deposit).
 
-| part | trade | day | class | detection, s after entry | clause | exc at detection, bps | final, bps | Δ gross, bps | Δ gross, % of deposit | Δ net, bps | Δ net, % of deposit |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2025 | EIGENUSDT-1762281220700 | 2025-11-04 | win | 36 | print | -37 | +23 | +14 | +0.14 | +10 | +0.10 |
-| 2025 | ENAUSDT-1754319312082 | 2025-08-04 | win | 3386 | print | 55 | +25 | -80 | -0.80 | -84 | -0.84 |
-| 2025 | MYXUSDT-1756086605312 | 2025-08-25 | stop | 86 | print | 132 | -249 | +116 | +1.16 | +115 | +1.15 |
-| 2025 | PUMPUSDT-1754482632734 | 2025-08-06 | win | 6645 | print | 144 | +41 | -185 | -1.85 | -189 | -1.89 |
-| 2025 | ZECUSDT-1765553775570 | 2025-12-12 | win | 117 | print | 109 | +118 | -227 | -2.27 | -232 | -2.32 |
-| 2026<=13.04 | RIVERUSDT-1767422045755 | 2026-01-03 | win | 32 | print | 107 | +96 | -203 | -2.03 | -207 | -2.07 |
-| 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | stop | 194 | print | 72 | -254 | +182 | +1.82 | +181 | +1.81 |
-| 2026>=14.04 | AKEUSDT-1786977775738 | 2026-08-17 | small | 609 | print | 58 | +2 | -60 | -0.60 | -64 | -0.64 |
-| 2026>=14.04 | BATUSDT-1791944770670 | 2026-10-14 | small | 54 | print | 82 | +38 | -120 | -1.20 | -124 | -1.24 |
-| 2026>=14.04 | GWEIUSDT-1777363710555 | 2026-04-28 | stop | 154 | print | 170 | -248 | +78 | +0.78 | +77 | +0.77 |
-| 2026>=14.04 | UBUSDT-1783325882151 | 2026-07-06 | stop | 519 | notional | 128 | -252 | +124 | +1.24 | +123 | +1.23 |
-
-Net sum per part (the rule's counterfactual; stops and the other trades as separate lines, % of the deposit):
-
-| part | trades with a firing | ending in a stop: n · Σ net % | other trades (win / small): n · Σ net % | all: Σ gross % · Σ net % | trades without a price at detection / exit |
-|---|---|---|---|---|---|
-| 2025 | 5 | 1 · +1.15 | 4 · -4.95 | -3.62 · -3.80 | 0 |
-| 2026<=13.04 | 1 | 0 · +0.00 | 1 · -2.07 | -2.03 · -2.07 | 0 |
-| 2026>=14.04 | 5 | 3 · +3.82 | 2 · -1.88 | +2.05 · +1.94 | 0 |
-| all | 11 | 4 · +4.97 | 7 · -8.89 | -3.59 · -3.92 | 0 |
+| part | trade | day | class (engine) | detection, s after entry | clause | exc at detection, bps |
+|---|---|---|---|---|---|---|
+| 2025 | EIGENUSDT-1762281220700 | 2025-11-04 | win | 36 | print | -37 |
+| 2025 | ENAUSDT-1754319312082 | 2025-08-04 | win | 3386 | print | 55 |
+| 2025 | MYXUSDT-1756086605312 | 2025-08-25 | stop | 86 | print | 132 |
+| 2025 | PUMPUSDT-1754482632734 | 2025-08-06 | win | 6645 | print | 144 |
+| 2025 | ZECUSDT-1765553775570 | 2025-12-12 | win | 117 | print | 109 |
+| 2026<=13.04 | RIVERUSDT-1767422045755 | 2026-01-03 | win | 32 | print | 107 |
+| 2026>=14.04 | AKEUSDT-1785493630973 | 2026-07-31 | stop | 194 | print | 72 |
+| 2026>=14.04 | AKEUSDT-1786977775738 | 2026-08-17 | small | 609 | print | 58 |
+| 2026>=14.04 | BATUSDT-1791944770670 | 2026-10-14 | small | 54 | print | 82 |
+| 2026>=14.04 | GWEIUSDT-1777363710555 | 2026-04-28 | stop | 154 | print | 170 |
+| 2026>=14.04 | UBUSDT-1783325882151 | 2026-07-06 | stop | 519 | notional | 128 |
 
 ### 4b. Cluster STATE in the 5-min window against DETECTION inside the open trade (why §1 and §3 differ)
 
