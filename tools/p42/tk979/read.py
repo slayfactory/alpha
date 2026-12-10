@@ -149,6 +149,17 @@ def stats(A, m, c, rng, adj=False):
     w, lo_ = v[v > 0], v[v <= 0]
     r["rr"] = float(w.mean() / -lo_.mean()) if len(w) and len(lo_) and lo_.mean() < 0 else np.nan
     r["usd"] = float(v.sum() * POS / 1e4)
+    wn, st = v > 0, kk == 2                                     # audit § A money lines
+    r["win_n"], r["win_usd"] = int(wn.sum()), float(v[wn].sum() * POS / 1e4)
+    r["win_avg"] = float(v[wn].mean() * POS / 1e4) if wn.any() else np.nan
+    r["stop_avg"] = float(v[st].mean() * POS / 1e4) if st.any() else np.nan
+    los = v[v <= 0]
+    aw, al = (v[wn].mean() if wn.any() else np.nan), (-v[st].mean() if st.any() else (-los.mean() if len(los) else np.nan))
+    r["need"] = float(al / (aw + al)) if np.isfinite(aw) and np.isfinite(al) and aw + al > 0 else np.nan
+    srt = np.sort(v)[::-1]
+    kt = max(int(np.ceil(0.01 * len(v))), 1)
+    r["top1"] = float(srt[:kt][srt[:kt] > 0].sum() / v[wn].sum()) if wn.any() else np.nan
+    r["mae_med"] = float(np.nanmedian(A["mae"][ix].astype(np.float64)))
     mf = A["mfe"][ix].astype(np.float64)                        # owner 10.12 «плюс мпп»: max favourable within 5 min of the fill
     r["mfe"], r["mfe_med"] = float(np.nanmean(mf)), float(np.nanmedian(mf))
     r["max_stops"] = runs(kk == 2)
@@ -182,19 +193,22 @@ def fm(x, f="{:+.1f}"):
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f.format(x)
 
 
-HEAD = ("| {} | n | of 100: take / stop / sharp / time | win % | R:R | net bps [95 %] | МПП 5 min mean / median bps | stops n · $ | small minuses n · $ | "
-        "max stops / minuses in a row | max days to a new high | Sharpe | net $ | % a month: p = 1 · p ≤ 3 · unlimited (max sim.) |")
-SEP = "|" + "---|" * 15
+HEAD = ("| {} | trades | Σ net $ | wins n · $ (avg) | stops n · $ (avg) | small minuses n · $ | win rate needed / actual % | "
+        "of 100: take / stop / sharp / time | R:R | net bps [95 %] | МПП 5 min «не обрезан выходом» mean / median · worst move median, bps | "
+        "top 1 % of trades, share of the win $ | max stops / minuses in a row | max days to a new high | Sharpe | % a month: p = 1 · p ≤ 3 · unlimited (max sim.) |")
+SEP = "|" + "---|" * 17
 
 
 def line(name, r):
     if r.get("n", 0) == 0:
-        return f"| {name} | 0 |" + " |" * 12
+        return f"| {name} | 0 |" + " |" * 15
     n = r["n"]
     of = " / ".join(f"{100 * r[q] / n:.0f}" for q in ("take", "stop", "sharp", "time"))
-    return (f"| {name} | {n} | {of} | {100 * r['win']:.0f} | {fm(r['rr'], '{:.2f}')} | {fm(r['mean'])} [{fm(r['lo'])}; {fm(r['hi'])}] | "
-            f"{fm(r['mfe'])} / {fm(r['mfe_med'])} | {r['stop']} · {r['stop_usd']:+,.0f} | {r['small_n']} · {r['small_usd']:+,.0f} | {r['max_stops']} / {r['max_minus']} | "
-            f"{r['days_to_high']} | {fm(r['sharpe'], '{:.2f}')} | {r['usd']:+,.0f} | "
+    return (f"| {name} | {n} | {r['usd']:+,.0f} | {r['win_n']} · {r['win_usd']:+,.0f} ({fm(r['win_avg'], '{:+,.2f}')}) | "
+            f"{r['stop']} · {r['stop_usd']:+,.0f} ({fm(r['stop_avg'], '{:+,.2f}')}) | {r['small_n']} · {r['small_usd']:+,.0f} | "
+            f"{fm(100 * r['need'], '{:.0f}')} / {100 * r['win']:.0f} | {of} | {fm(r['rr'], '{:.2f}')} | {fm(r['mean'])} [{fm(r['lo'])}; {fm(r['hi'])}] | "
+            f"{fm(r['mfe'])} / {fm(r['mfe_med'])} · {fm(r['mae_med'])} | {fm(100 * r['top1'], '{:.0f}')} % | {r['max_stops']} / {r['max_minus']} | "
+            f"{r['days_to_high']} | {fm(r['sharpe'], '{:.2f}')} | "
             f"{r['p1']:+.2f} ({r['p1_n']}) · {r['p3']:+.2f} ({r['p3_n']}) · {r['pu']:+.2f} ({r['max_sim']}) |")
 
 
@@ -204,10 +218,7 @@ def conds(A, m, c, rng, adj=False):
     if r.get("n", 0) == 0 or r["mean"] <= 0:
         return False, False, r
     net, _ = net_of(A, c, adj)
-    ok = [r["lo"] > 0]
-    yr = A["_yr"]
-    for y in np.unique(yr[m]):
-        ok.append(net[m & (yr == y)].mean() > 0)
+    ok = [r["lo"] > 0]                                          # audit D4 / critic review 6: no calendar-year condition
     mon = A["_mon"]
     big = [mo for mo in np.unique(mon[m]) if (m & (mon == mo)).sum() >= 20]
     ok.append(sum(net[m & (mon == mo)].mean() > 0 for mo in big) >= 2 * len(big) / 3 if big else False)
@@ -306,14 +317,10 @@ def verdict(A, m, c, rng, src=None):
             vd = ("кандидат, one side" if a_one else "работает") if a_ok else f"не ясно (book-adjusted net {fm(ra.get('mean'))})"
     else:
         vd = "не ясно"
-    if ENT != 0 and (vd.startswith("работает") or vd.startswith("кандидат")):   # review 5 W2: every branch, limits included
-        vd = "лид (post-hoc, amendment 2; «кандидат» only by the cross-year rule)"
+    if vd.startswith("работает") or vd.startswith("кандидат"):  # audit D4 / review 6: a positive bracket row is «лид» until the event pass
+        vd = "лид (bracket row; «кандидат» only from the event pass)"
     if abs(r["mean"]) < mde(r) and not vd.startswith("работает"):
         vd += " · проверка слепа"
-    yr = A["_yr"]
-    thin = [y for y in np.unique(yr[m]) if (m & (yr == y)).sum() < 100]
-    if thin:
-        vd += " · проверка слепа in " + ", ".join(thin) + " (< 100 trades)"
     return vd, r
 
 
@@ -352,6 +359,44 @@ def coin_episodes(A, m, c, sym_a, top=10):
     for j in np.argsort(-c_usd)[:top]:
         x = cu[j]
         out.append(f"| {sym_a[x]} | {c_ne[j]} | {100 * c_pos[j]:.0f} | {c_usd[j]:+,.0f} | {usd[e_co == x].min():+,.0f} |")
+    return out
+
+
+def coin_table(A, m, c, sym_a, by_month=False, top=20, bottom=10, csv=None):
+    """Audit D5: per coin (or coin × month) — trades, Σ $, wins / stops / small minuses n · $; counts above; full table → csv."""
+    ix = np.flatnonzero(m)
+    if not len(ix):
+        return ["(no trades)"]
+    net, k = net_of(A, c)
+    key = sym_a[A["coin"][ix]].astype(object)
+    if by_month:
+        key = key + " · " + A["_mon"][ix].astype(object)
+    v, kk = net[ix] * POS / 1e4, k[ix]
+    u, inv = np.unique(key.astype(str), return_inverse=True)
+    inv = inv.ravel()
+    nu = len(u)
+    n = np.bincount(inv, None, nu)
+    sm = np.bincount(inv, v, nu)
+    wn = np.bincount(inv, (v > 0).astype(float), nu)
+    ws = np.bincount(inv, np.where(v > 0, v, 0.0), nu)
+    sn = np.bincount(inv, (kk == 2).astype(float), nu)
+    ss = np.bincount(inv, np.where(kk == 2, v, 0.0), nu)
+    small = ((kk == 3) | (kk == 4)) & (v < 0)
+    mn = np.bincount(inv, small.astype(float), nu)
+    ms = np.bincount(inv, np.where(small, v, 0.0), nu)
+    o = np.argsort(-sm)
+    rows = [f"| {u[i]} | {int(n[i])} | {sm[i]:+,.0f} | {int(wn[i])} · {ws[i]:+,.0f} | {int(sn[i])} · {ss[i]:+,.0f} | {int(mn[i])} · {ms[i]:+,.0f} |" for i in o]
+    if csv:
+        open(csv, "w").write("key,trades,sum_usd,wins_n,wins_usd,stops_n,stops_usd,small_n,small_usd\n" + "".join(
+            f"{u[i]},{int(n[i])},{sm[i]:.2f},{int(wn[i])},{ws[i]:.2f},{int(sn[i])},{ss[i]:.2f},{int(mn[i])},{ms[i]:.2f}\n" for i in o))
+    unit = "coin-months" if by_month else "coins"
+    out = [f"{unit.capitalize()} with Σ $ > 0: {int((sm > 0).sum())} of {nu}; Σ $ of the positive {sm[sm > 0].sum():+,.0f}, of the negative "
+           f"{sm[sm <= 0].sum():+,.0f}; full table → `{os.path.basename(csv) if csv else '—'}`.", "",
+           f"| {'coin · month' if by_month else 'coin'} | trades | Σ $ | wins n · $ | stops n · $ | small minuses n · $ |", "|---|---|---|---|---|---|"]
+    out += rows[:top]
+    if len(rows) > top + bottom:
+        out.append("| … | | | | | |")
+    out += rows[max(top, len(rows) - bottom):]
     return out
 
 
@@ -509,11 +554,11 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
                 sc_ = 0 if best[0].startswith("V2") else 1
                 bkc = book_ci(rc["mean"], rc["lo"], rc["hi"], book_shift(A, mchk, best[2], sc_)) if BYSRC else None
                 if bkc is None:
-                    lab = "«лид (print fills only)»"
+                    lab = "passes on print fills only"
                 elif book_pass(bkc):
-                    lab = "«кандидат»" + (" one side" if one else "")
+                    lab = "passes on print AND book" + (" (one side)" if one else "")
                 else:
-                    lab = f"«лид» (print passes, {book_tag(bkc)})"
+                    lab = f"passes on print only ({book_tag(bkc)})"
             cand.append((y_pick, y_chk, best[0], lab.startswith("«кандидат»"), lab, rc))
     out.append(f"## 1. Best working row first (search mode) — N = {N} counted rows\n")
     out.append(HEAD.format("row"))
@@ -524,7 +569,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     for nm, r, mm, c in srt:
         if r["mean"] > 0:
             out.append(f"- {nm}: {tail_note(A, mm, c)} (S2)")
-    out.append("\nCross-year (G5): " + "; ".join(
+    out.append("\nCross-year (context only — decides nothing, audit D4): " + "; ".join(
         f"best on {a} = {nm} → on {b}: {lab} ({fm(rc.get('mean'))} bps, n {rc.get('n', 0)})"
         for a, b, nm, ok, lab, rc in cand))
     if ENT != 0:
@@ -609,16 +654,27 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         elif mc is not None and cls(vn) != cls(vc):
             fin = f"не ясно (smoke coins: without them «{vn}»)"
         out.append(f"| **{nm} — final (H3 + smoke rule)** | | | | **{fin}** |")
-    any_cand = any(x[3] for x in cand)
-    vd2, r2 = verdict(A, one_pos(A, v2p, P), P, rng, 0)
-    closed = vd2.startswith("не работает") and not any_cand    # review 5 W4 / W7: both fill models ≤ 0; the claim is scoped
-    out.append(f"\nThe IDEA (G5): " + (f"«{ENTS[ENT]} entry at the decision print / burst on the tape — не работает»; the head starts "
-               "(eat forecast E, entry «до», the book wall) stay open — the book run" if closed else "open — see the candidates / leads above")
-               + f"; other positive rows are «лид, лучший из {N}».")
-    out.append("\n## 2b. Inside the coin — per coin × episode (owner 10.12; episode = one coin's trades chained by gaps ≤ 15 min)")
-    for nm, m in (("V2 primary", v2p), (f"{name} primary", v1t)):
-        out.append(f"\n### {nm}\n")
-        out += coin_episodes(A, one_pos(A, m, P), P, sym_a)
+    def pays(v):                                                # audit D6: the claim is the entry + this bracket only
+        return "не платит" if v.startswith("не работает") else ("платит (лид)" if v.startswith("лид") else "не ясно")
+    vd2, _r2 = verdict(A, one_pos(A, v2p, P), P, rng, 0)
+    vd1, _r1 = verdict(A, one_pos(A, v1t, P), P, rng, 1)
+    out.append(f"\nWording (audit D6): «{ENTS[ENT]} + bracket P (take L + 1 NATR, stop 0,5 NATR, 5 min)»: approach — {pays(vd2)}; burst — "
+               f"{pays(vd1)}. **H-368 stays «не решено»** whatever these bracket rows show: a minus is a minus of the bracket, a plus is a "
+               f"lead; the event-driven pass (amendment 3) decides. Other positive rows are «лид, лучший из {N}».")
+    pm = pool_c & (A["kind"][:, P] > 0)
+    out.append(f"\nNo-burst base (causal pool moments, same zone and NATR): МПП 5 min «не обрезан выходом» mean / median "
+               f"{fm(float(np.nanmean(A['mfe'][pm])))} / {fm(float(np.nanmedian(A['mfe'][pm])))} bps, worst move median "
+               f"{fm(float(np.nanmedian(A['mae'][pm])))} bps (n {int(pm.sum())}) — beside the МПП column of the rows (audit D2).")
+    out.append("\n## 2b. Inside the coin — per coin, per coin × month (audit D5) and per coin × episode (owner 10.12; episode = one coin's "
+               "trades chained by gaps ≤ 15 min, found afterwards — «история, не результат»)")
+    for nm, m, tag in (("V2 primary", v2p, "v2"), (f"{name} primary", v1t, "v1t")):
+        mm_ = one_pos(A, m, P)
+        out.append(f"\n### {nm} — per coin\n")
+        out += coin_table(A, mm_, P, sym_a, csv=dst.replace(".md", f"-{tag}-coin.csv"))
+        out.append(f"\n### {nm} — per coin × month\n")
+        out += coin_table(A, mm_, P, sym_a, by_month=True, csv=dst.replace(".md", f"-{tag}-coinmonth.csv"))
+        out.append(f"\n### {nm} — per coin × episode\n")
+        out += coin_episodes(A, mm_, P, sym_a)
     out.append("\n## 3. Primary rows by year and month (one position per coin)")
     for nm, m in (("V2 primary — W 60, Z 100, NATR(30) ≥ 1 %, take L + 1 NATR, stop 0,5 NATR, 5 min", v2p),
                   (f"{name} primary — X* {x_star:,.0f} $, −100 … +5 bps, NATR(30) ≥ 1 %, same exits", v1t)):

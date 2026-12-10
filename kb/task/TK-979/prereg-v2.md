@@ -276,7 +276,8 @@ holds at each; closes 15 min after the last burst. Cells: rows E1–E4 × T0–T
   4 / 50 / 250 ms per fill model. No price-path mean / median in the owner line; the zero point is the fill.
 - Read period that counts: 01.07 – 06.12.2026 (the trigger numbers are not fitted; T1 / T3 «seen» → forward only, see table). Earlier
   data are shown as context. No calendar-year condition anywhere.
-- **Gate C4 + K2 / K5 / K8** for a T1–T3 cell to read «кандидат»: on the later part, at 4 ms, in-episode Σ net $ > 0 on BOTH fill
+- **In this pass only E1 / E2 × T2 can read «кандидат»** (E3 / E4 capped by K1, T1 / T3 by K4 → forward days; T0 is the base, K3).
+- **Gate C4 + K2 / K5 / K8 (+ review 7 M1–M7 below)** for an E1 / E2 × T2 cell to read «кандидат»: on the later part, at 4 ms, in-episode Σ net $ > 0 on BOTH fill
   models (book model with the W5 n floor); bootstrap over episodes: lower bound stated, ≤ 0 → «не ясно» (K5); ≥ 30 episodes on
   ≥ 10 coins, else «не измерено» (K8); shift null inside the coin (each coin's on / off series shifted circularly by a random offset
   ≥ 6 h along the coin's own event timeline, 1 000 draws; the statistic = in-episode Σ) — ONE max-statistic null over the 12 T1–T3
@@ -298,3 +299,25 @@ holds at each; closes 15 min after the last burst. Cells: rows E1–E4 × T0–T
 3. Identity: E1 entry at 4 ms on the same events = the run2 taker-4-ms entry price (qe) on ≥ 1 000 events, 0 mismatches.
 4. Smoke: the 3 smoke coins — seconds per coin, peak GB, tape MB; the batch = systemd-run, ≤ 3 cores, MemoryMax ≤ 24G, Nice 15,
    after `tk979-run2` ends (one engine at a time).
+
+### Amendment 3 — critic review 7 (M1–M7), before any event number
+
+- **M1** The multiple-cell null: for each of the 12 T1–T3 cells its own shift-null rank p_c; the family statistic = min over cells of
+  p_c, its null = the min-p of the same draws (each draw's per-cell ranks against that cell's draws); family p < 0,05. Not raw Σ $.
+- **M2** The shift keeps the count: each coin · side's on / off labels are shifted circularly along the coin · side's BURST SEQUENCE
+  (index, not clock) by a random offset that moves every label ≥ 6 h of clock time where the sequence allows (else the largest offset),
+  1 000 draws; the statistic is count-neutral: in-episode Σ net − n_in × the coin's out-of-episode mean net (same row, same latency).
+  Synthetic gate added: a no-effect plant with the trigger on at burst-dense, volatile times → p ≈ U (KS over 200 plants, p > 0,05).
+- **M3** T1 / T2 are computed at the pool moments too; the pool race table is printed split by T on / off; a «кандидат» sentence says
+  by rule whether T-on pool moments (no burst) show the same race edge — if they do, the claim is «T (a run / a crowd)», not the wall.
+- **M4** Every bootstrap interval of the event read clusters by calendar day (GMT+4); «Σ without the best day» is printed beside
+  «without the best episode / the best coin»; the gate needs all three > 0.
+- **M5** E1 / E3 take when no L(60) / L(240) / L(1 440) is ≥ 0,25 N above the entry (a new daily high): take = maker limit at entry +
+  1 N; the share of such trades and their Σ $ are printed apart (record flag `take_fb`).
+- **M6** One position per coin is sequenced inside each cell's own stream (row × latency × trigger: T-filter first, then one position
+  per coin · row by exit time); the shifted draws use the same procedure; the count of T-on bursts skipped because a position of the
+  cell was open is printed. T3's paper trades = all E1 4-ms full-trigger trades of the coin · side (no one-position filter), finished =
+  exit < t0 − 4 ms.
+- **M7** «Race table not above the pool»: of 100 at a = b = 0,5 N, burst minus the same coin's pool moments (pool weighted to the
+  bursts' coin mix), day-bootstrap interval; «not above» = lower bound ≤ 0 AND half-width ≤ 5 of 100; a wider interval → «проверка
+  слепа», and «не работает» for the idea cannot be written.

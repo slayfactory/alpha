@@ -37,9 +37,9 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt"):
         rows.append((f"V1t taker burst X {X:,.0f} $" + (" (X*)" if j == xi else ""), R.one_pos(A, (s_ == 1) & (A["zx"] == j) & fresh, 0)))
     rows.append(("pool, causal no-burst (unfiltered)", (s_ == 2) & fresh & (A["dprev"][:, xi] > 10_000)))
     wait = A["t_e"] - (A["t0"] + int(R.ENTS[R.ENT].split()[1]))
-    out = ["# TK-979 path table (critic review 3 R2) — records of `/data/tk979/out`, cell P selection, fresh coin-days\n",
+    out = ["# TK-979 path table (critic review 3 R2; appendix, analyst's diagnostic — audit D1: the zero point of a trade is the fill) — records of `/data/tk979/out`, cell P selection, fresh coin-days\n",
            "| row | year | n | slip mean / median / p90 | wait to fill ms median / p90 | hold gross after the fill, mean (median): "
-           + " · ".join(HOLDS) + " | from the decision print (slip + hold), mean (median): " + " · ".join(HOLDS) + " |",
+           + " · ".join(HOLDS) + " | from the decision print = «недостижимая цена» (slip + hold), mean (median): " + " · ".join(HOLDS) + " |",
            "|---|---|---|---|---|---|---|"]
     for nm, m in rows:
         for y in ("all", "2025", "2026"):
