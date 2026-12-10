@@ -1,4 +1,4 @@
-## (a) stage 1b — critic round 18 part B: 616 trades, 42 stops with a trigger; parts split at 14.04.2026 (matching inside a part)
+## (a) stage 1b — critic round 18 part B: 616 trades, 42 stops with a trigger; parts split at 14.04.2026 03:32 UTC (matching inside a part)
 
 Trials counted: events L, P, c1-c3, B × windows 5 min and whole life × set 1 / 2 × 3 parts — descriptive, none called an association. Clock: the print's own event time; stops at the trigger second.
 

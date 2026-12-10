@@ -25,7 +25,7 @@ import s1b  # noqa: E402
 from s1b import Trade, a_stats, liq_dirs, run_a  # noqa: E402
 
 UTC = dt.timezone.utc
-SWITCH = dt.datetime(2026, 4, 14, tzinfo=UTC)
+SWITCH = dt.datetime(2026, 4, 14, 3, 32, tzinfo=UTC)      # regime switch of the liquidation feed (TK-986 audit §1.2)
 SW_MS = int(SWITCH.timestamp() * 1000)
 PARTS = ("2025", "2026<=13.04", "2026>=14.04")
 HIST_D = 7

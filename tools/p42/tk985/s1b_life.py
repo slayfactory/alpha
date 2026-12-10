@@ -21,7 +21,7 @@ import s1b  # noqa: E402
 from s1b import Trade, cluster_cond, episodes, one_sided_p, poisson_binomial_ge, prefix_bad, rsum  # noqa: E402
 
 UTC = dt.timezone.utc
-SW_MS = int(dt.datetime(2026, 4, 14, tzinfo=UTC).timestamp() * 1000)
+SW_MS = int(dt.datetime(2026, 4, 14, 3, 32, tzinfo=UTC).timestamp() * 1000)     # regime switch of the liquidation feed 14.04.2026 03:32 UTC (TK-986 audit §1.2)
 PARTS = ("2025", "2026<=13.04", "2026>=14.04")
 ALPHA = 0.025
 
@@ -312,7 +312,7 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
     md, js = [], {}
     o = md.append
     nst = sum(len(v) for v in stops.values())
-    o(f"## (a) stage 1b — critic round 18 part B: {len(trades)} trades, {nst} stops with a trigger; parts split at 14.04.2026 (matching inside a part)\n")
+    o(f"## (a) stage 1b — critic round 18 part B: {len(trades)} trades, {nst} stops with a trigger; parts split at 14.04.2026 03:32 UTC (matching inside a part)\n")
     o("Trials counted: events L, P, c1-c3, B × windows 5 min and whole life × set 1 / 2 × 3 parts — descriptive, none called an association. Clock: the print's own event time; stops at the trigger second.\n")
 
     # --- 2 + 3: power, whole life, set 2 label

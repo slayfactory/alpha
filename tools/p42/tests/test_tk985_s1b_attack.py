@@ -17,7 +17,8 @@ def _ms(y, m, d, h=0):
 def test_part_of_splits_2026_at_the_switch_midnight_utc():
     assert A.part_of(dict(period="2025", ent=_ms(2025, 10, 1))) == "2025"
     assert A.part_of(dict(period="2026", ent=_ms(2026, 4, 13, 23))) == "2026<=13.04"
-    assert A.part_of(dict(period="2026", ent=_ms(2026, 4, 14, 0))) == "2026>=14.04"
+    assert A.part_of(dict(period="2026", ent=_ms(2026, 4, 14, 4))) == "2026>=14.04"
+    assert A.part_of(dict(period="2026", ent=_ms(2026, 4, 14, 2))) == "2026<=13.04"      # the switch is 03:32 UTC, not midnight
     assert A.part_of(dict(period="2026", ent=_ms(2026, 1, 2))) == "2026<=13.04"
 
 

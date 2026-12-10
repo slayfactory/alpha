@@ -58,7 +58,7 @@ HEAD_REST = "Indicators and timers / filters (not events)"
 NOREAD_MIN = {"E11": 20}                                           # V6: fewer firings than this in a line-period = no read
 COVER_RULES = {"E4": 20, "E5": 20, "E8": 20}                       # round 17 note (b): liquidation-based rules are read only where >= 50 % of the line-period's trades have the data and fired n >= 20
 COVER_MIN = 0.5
-SWITCH_MS = int(dt.datetime(2026, 4, 14, tzinfo=dt.timezone.utc).timestamp() * 1000)   # liquidation feed regime switch (TK-986 audit, critic round 18 A1)
+SWITCH_MS = int(dt.datetime(2026, 4, 14, 3, 32, tzinfo=dt.timezone.utc).timestamp() * 1000)   # liquidation feed regime switch 14.04.2026 03:32 UTC (TK-986 audit §1.2: first print with E - T > 900 ms at 03:32:47; critic round 18 A1)
 SPLIT_RULES = ("E4", "E5", "E8")                                  # rules on liquidation notional: printed split at the switch (print size x2, another order of the burst)
 NOT_EVENT_PCT = 100.0 * UNCOND_MAX
 UNIT = {"E4": "BTC minutes"}                                       # the unit of the unconditional rate (default: seconds)
