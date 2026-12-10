@@ -213,3 +213,12 @@ def test_depth_size_cap_and_log_interp():
 def st_stdev(x):
     import statistics
     return statistics.stdev(x)
+
+
+def test_side_depth_ask_within_one_percent():
+    px, qx = DP.S.PX, DP.S.QX
+    bids = [(100 * px, 2 * qx), (99.995 * px, 1 * qx), (98 * px, 50 * qx)]  # 98 is beyond 1 % of mid 101
+    asks = [(102 * px, 3 * qx), (102.005 * px, 1 * qx), (103 * px, 50 * qx)]  # mid 101 → ask band ≤ 102,01 (103 outside)
+    b, a = DP.side_depth(bids, asks)
+    assert b == pytest.approx(200 + 99.995) and a == pytest.approx(306 + 102.005)
+    assert all(x != x for x in DP.side_depth([], asks))

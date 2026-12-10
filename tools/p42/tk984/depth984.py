@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""TK-984 amendment 5 (PS-1350): size per coin by its book depth — s_i = min(S, k × D_i), D_i = bid $ within 1 % of mid at entry.
+"""TK-984 amendment 5 (PS-1350) + 6 (PS-1351): size per coin by its book depth — s_i = min(S, k × D_i), D_i = ASK $ within 1 % of mid
+at entry (primary, the exit side: shorts exit with market buys into the asks); bid $ within 1 % = sensitivity.
 
   nice -n 19 python3 depth984.py <trades-p1.jsonl> <cap-p1.csv> <bookdir> > depth.txt        (srv; numpy)
 
@@ -44,8 +45,29 @@ def r_interp(r_at, s):
     raise AssertionError(s)
 
 
+def side_depth(bids, asks):
+    """(bid $, ask $) within 1 % of the mid (prices / qty as stored, scaled by sim984 PX / QX)."""
+    if not bids or not asks:
+        return float("nan"), float("nan")
+    mid = (bids[0][0] + asks[0][0]) / 2
+    b = sum(p / S.PX * q / S.QX for p, q in bids if p >= mid * 0.99)
+    a = sum(p / S.PX * q / S.QX for p, q in asks if p <= mid * 1.01)
+    return b, a
+
+
 def mde(d):
     return 2.8 * st.stdev(d) / math.sqrt(len(d)) if len(d) > 1 else float("nan")
+
+
+def entry_depths(raw, keys, bookdir):
+    """{key: (bid $, ask $)} on the fresh causal book at the engine's entry ms (cap984 book_fn = book before entry + prints [tb, entry))."""
+    out = {}
+    for key in sorted(keys):
+        t = raw[key]
+        z = np.load(f"{bookdir}/b/{t['sym']}-{t['sig']}.npz")
+        tape = list(zip(z["tt"].tolist(), z["tp"].tolist(), z["tq"].tolist(), z["tbm"].tolist())) if "tt" in z else []
+        out[key] = side_depth(*C.book_fn(z, tape)(t["ent"]))
+    return out
 
 
 class Replay:
@@ -69,17 +91,17 @@ class Replay:
         return self.cache[(key, s)]
 
 
-def cell_nets(ts, rep):
-    """{(D, k): {id(t): (s, net)}} for one cell (all trades of the periods)."""
+def cell_nets(ts, rep, depth):
+    """{(D, k): {id(t): (s, net, at cap)}} for one cell; depth(t) = D of a covered trade (nan if the side is empty)."""
     ex = TB.extrapolate(ts)
     dmed = collections.defaultdict(list)
     for t in ts:
-        if t["cov"] and t["rows"][500]["dep1_usd"] == t["rows"][500]["dep1_usd"]:
-            dmed[(TB.year_of(t), t["sym"])].append(t["rows"][500]["dep1_usd"])
-            dmed[(TB.year_of(t), None)].append(t["rows"][500]["dep1_usd"])
+        if t["cov"] and depth(t) == depth(t):
+            dmed[(TB.year_of(t), t["sym"])].append(depth(t))
+            dmed[(TB.year_of(t), None)].append(depth(t))
     out = {}
     for t in sorted(ts, key=lambda t: (t["sym"], t["sig"])):
-        dep = t["rows"][500]["dep1_usd"] if t["cov"] else float("nan")
+        dep = depth(t) if t["cov"] else float("nan")
         if dep != dep:  # uncovered (or no book side at entry): the coin's median covered D of the year, else the year median
             dep = st.median(dmed.get((TB.year_of(t), t["sym"])) or dmed[(TB.year_of(t), None)])
         if not t["cov"]:
@@ -87,7 +109,9 @@ def cell_nets(ts, rep):
         for D in DEPOSITS:
             for k in KS:
                 s = size_of(dep, k, D)
-                if t["cov"]:
+                if s <= 0:  # D = 0: no level of this side within 1 % of mid (spread > 2 %) → size 0, no trade
+                    net = 0.0
+                elif t["cov"]:
                     net = t["eng"] * s / 500 + rep((t["sym"], t["sig"]), s) - t["rows"][500]["net"] * s / 500
                 else:
                     net = s * r_interp(r_at, s)
@@ -108,11 +132,27 @@ def main(trades_path, cap_path, bookdir):
         t = json.loads(ln)
         raw[(t["sym"], t["sig"])] = t
     rep = Replay(raw, bookdir)
-    print(f"amendment 5 (PS-1350): k tried {len(KS)} {KS} × deposits {DEPOSITS} × cells {TB.CELLS}; k* = best mean month % on 2025 Aug–Dec, 2026 = check")
-    for name in TB.CELLS:
-        tc = [t for t in ts if t["cell"] == name]
-        nets, flat = cell_nets(tc, rep)
-        print(f"\n################ {name}: trades {len(tc)} (covered {sum(t['cov'] for t in tc)})")
+    deps = entry_depths(raw, {(t["sym"], t["sig"]) for t in ts if t["cov"]}, bookdir)
+    gate = [abs(deps[(t["sym"], t["sig"])][0] - t["rows"][500]["dep1_usd"]) for t in ts
+            if t["cov"] and t["rows"][500]["dep1_usd"] == t["rows"][500]["dep1_usd"]]
+    print(f"gate: bid D recomputed vs cap984 dep1_usd: max |Δ| {max(gate):.2f} $ over {len(gate)} trades (cap984 rounds to 1 $)")
+    assert max(gate) <= 1.0
+    print(f"amendments 5 + 6 (PS-1350, PS-1351): k tried {len(KS)} {KS} × deposits {DEPOSITS} × cells {TB.CELLS}; k* = best mean month % on 2025 Aug–Dec, 2026 = check")
+    print("PRIMARY D = ask $ within 1 % of mid at entry; SENSITIVITY D = bid $ (not read by the rule)")
+    print("k range 0,02–0,10 chosen after the part B buckets that include 2026 → the 2026 check is partly seen; engine timeline kept (cap rejections stay) → conservative")
+    for side, ix in (("ASK (primary)", 1), ("BID (sensitivity)", 0)):
+        for name in TB.CELLS:
+            tc = [t for t in ts if t["cell"] == name]
+            da = [deps[(t["sym"], t["sig"])][ix] for t in tc if t["cov"]]
+            nets, flat = cell_nets(tc, rep, lambda t, ix=ix: deps[(t["sym"], t["sig"])][ix])
+            print(f"\n################ D = {side} · {name}: trades {len(tc)} (covered {sum(t['cov'] for t in tc)}); "
+                  f"D median {st.median([x for x in da if x == x]):,.0f} $")
+            print(f"  trades with D = 0 on this side (size 0, no trade): {sum(1 for x in da if x == 0)}")
+            report(name, tc, nets, flat)
+
+
+def report(name, tc, nets, flat):
+    if True:
         for D in DEPOSITS:
             res = {}
             for y, lo, hi in TB.YEARS:
