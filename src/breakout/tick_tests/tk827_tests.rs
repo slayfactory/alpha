@@ -41,6 +41,7 @@ fn lc_with(lp: f64, lv: &[f64]) -> LevelCtx {
         tk_ext: None,
         ext24: 0,
         l2s_ms: None,
+        s1_end: None,
         ps: 0,
         lv: a,
         lv_n: lv.len() as u8,

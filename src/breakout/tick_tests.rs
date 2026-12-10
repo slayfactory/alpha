@@ -1885,6 +1885,7 @@ fn run_lc(
         xd_ms: None,
         xbe_ms: None,
         l2s_ms: None,
+        s1_end: None,
     };
     sim_fill(
         &mut stream(ticks),
@@ -4209,6 +4210,7 @@ fn run_rng(
         xd_ms: None,
         xbe_ms: None,
         l2s_ms: None,
+        s1_end: None,
     };
     sim_fill(
         &mut stream(ticks),
@@ -6853,6 +6855,8 @@ mod tk954_tests;
 mod tk953_tests;
 // TK-968: the stop to the entry price at an external moment (`xbe`)
 mod tk968_tests;
+// TK-985: lot 1's stop while lot 2 is pending `s1`
+mod tk985_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 

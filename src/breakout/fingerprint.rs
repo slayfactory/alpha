@@ -519,6 +519,7 @@ impl Display for FpExit<'_> {
             x2f,
             x2q,
             l2s_pm,
+            s1_pm,
             ps_pm,
             jq_pct,
         } = x;
@@ -730,6 +731,10 @@ impl Display for FpExit<'_> {
         // TK-893: the lot-2-only tighter stop (`l2s`) — only when enabled
         if *l2s_pm != 0 {
             d.field("l2s_pm", l2s_pm);
+        }
+        // TK-985: lot 1's stop while lot 2 is pending (`s1`) — only when enabled
+        if *s1_pm != 0 {
+            d.field("s1_pm", s1_pm);
         }
         // TK-813: the first lot's stop on idea cancellation, the second lot's share on line signals — only when enabled
         if *ps_pm != 0 {
