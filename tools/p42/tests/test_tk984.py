@@ -1,0 +1,117 @@
+"""TK-984 part B gates on synthetic books (before any outcome): exact walk, freshening without look-ahead, latency, queue,
+partial fill + buy-back, one print given once, engine mirror (gate I1 accounting), linear scaling of the mirror."""
+import os
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "tk984"))
+import sim984 as S  # noqa: E402
+
+P = 10 ** 8  # 1.0 in price units
+Q = 1000  # 1 coin in size units
+
+
+def test_walk_usd_exact_and_exhausted():
+    bids = [(100 * P, 1 * Q), (99 * P, 2 * Q), (98 * P, 5 * Q)]
+    q, vw, ex = S.walk_usd(bids, 100 + 198 + 49)  # 1 @100, 2 @99, 0.5 @98
+    assert not ex and q == pytest.approx(3.5) and vw == pytest.approx(347 / 3.5 * P)
+    q, vw, ex = S.walk_usd(bids, 100 + 198 + 490 + 98)  # 1 coin beyond the book -> at the deepest price, flagged
+    assert ex and q == pytest.approx(9.0) and vw == pytest.approx(886 / 9 * P)
+
+
+def test_walk_qty_exact_and_exhausted():
+    asks = [(101 * P, 1 * Q), (102 * P, 1 * Q)]
+    vw, ex = S.walk_qty(asks, 1.5)
+    assert not ex and vw == pytest.approx((101 + 51) / 1.5 * P)
+    vw, ex = S.walk_qty(asks, 3)
+    assert ex and vw == pytest.approx((101 + 102 + 102) / 3 * P)
+
+
+def test_freshen_causal():
+    bids = [(100 * P, 2 * Q), (99 * P, 2 * Q), (98 * P, 2 * Q)]
+    asks = [(101 * P, 2 * Q), (102 * P, 2 * Q)]
+    tape = [(5, 100 * P, 1 * Q, True),  # before tb: already in the book -> ignored
+            (10, 99 * P, 1 * Q, True),  # seller print at 99: bid 100 gone, 99 reduced to 1
+            (12, 102 * P, 1 * Q, False),  # buyer print at 102: ask 101 gone, 102 reduced to 1
+            (20, 98 * P, 2 * Q, True)]  # at T: look-ahead -> not applied
+    b, a = S.freshen(bids, asks, tape, tb=10, T=20)
+    assert b == [(99 * P, 1 * Q), (98 * P, 2 * Q)]
+    assert a == [(102 * P, 1 * Q)]
+
+
+def trade(takes=((0, 95, 500), ), stop_ms=100, stop_px=101, ent_px=100, lots=1):
+    """a synthetic engine order log: lot 0 (and 1) enters at ms 0 at ent_px, a take ladder, the rest stopped at stop_ms."""
+    o = []
+    for lot in range(lots):
+        o.append([lot, 120 + lot, "e1" if lot == 0 else "e2", "market" if lot == 0 else "cond", "fill", 0, ent_px * P, int(S.LOT_U), ""])
+        done = 0
+        for i, (place, px, share_pm) in enumerate(takes):
+            su = int(S.LOT_U * share_pm / 1000)
+            o.append([lot, i, f"take{i + 1}", "limit", "place", place, px * P, su, "ladder"])
+            o.append([lot, i, f"take{i + 1}", "limit", "fill", 50, px * P, su, ""])
+            done += su
+        o.append([lot, 100, "stop", "stop", "fill", stop_ms, stop_px * P, int(S.LOT_U) - done, "stop"])
+    return o
+
+
+def flat_book(bid=100, ask=101, depth=10_000, queue_at=None):
+    bids = [(bid * P, depth * Q)] + [((bid - i) * P, depth * Q) for i in range(1, 20)]
+    if queue_at:
+        bids = [(p, queue_at[1] * Q if p == queue_at[0] * P else q) for p, q in bids]
+    asks = [((ask + i) * P, depth * Q) for i in range(20)]
+    return lambda T: (bids, asks)
+
+
+def test_mirror_reproduces_engine_accounting():
+    lots = S.parse(trade())
+    g, f = S.engine_mirror(lots)
+    # lot 250 $ at 100: half taken at 95 (+6.25 $), half stopped at 101 (−1.25 $)
+    assert g == pytest.approx(125 * 0.05 - 125 * 0.01)
+    assert f == pytest.approx(250 * S.TAKER_BPS / 1e4 + 125 * 0.95 * S.MAKER_BPS / 1e4 + 125 * 1.01 * S.TAKER_BPS / 1e4)
+    g2, f2 = S.engine_mirror(lots, k=7)
+    assert g2 == pytest.approx(7 * g) and f2 == pytest.approx(7 * f)
+
+
+def test_queue_then_partial_then_buyback():
+    lots = S.parse(trade(takes=((0, 95, 500),)))
+    book = flat_book(queue_at=(95, 1))  # 1 coin ahead of us at 95
+    # entry 250 $ at 100 = 2.5 coin; take need 1.25 coin at 95
+    tape = [(2, 95 * P, 1 * Q, True),  # t < arrival (0 + 4 ms): latency -> no fill, queue untouched
+            (4, 95 * P, int(1.5 * Q), True),  # at X: queue 1 first, 0.5 to us
+            (6, 96 * P, 5 * Q, False),  # buyer print: never fills a buy limit
+            (8, 94 * P, int(0.25 * Q), True)]  # through X: 0.25 to us -> 0.75 of 1.25 filled
+    r = S.simulate(lots, book, tape, k=1)
+    assert r["take_q"] == pytest.approx(1.25) and r["take_fill"] == pytest.approx(0.75)
+    # residual 0.5 coin + the stopped 1.25 coin bought back at the stop ms on the asks (101)
+    exp_g = 0.75 * (100 - 95) + (1.25 + 0.5) * (100 - 101)
+    assert r["gross"] == pytest.approx(exp_g)
+    buy = [x for x in r["legs"] if x[0] == "buy"]
+    assert len(buy) == 1 and buy[0][2] == pytest.approx(1.75)
+
+
+def test_print_given_once_in_price_priority():
+    lots = S.parse(trade(takes=((0, 96, 250), (0, 95, 250))))  # two takes, 0.625 coin each
+    book = flat_book(queue_at=(96, 0))
+    tape = [(10, 94 * P, int(1.0 * Q), True)]  # through both: 0.625 to the 96 bid first, 0.375 to the 95 bid
+    r = S.simulate(lots, book, tape, k=1)
+    assert r["take_fill"] == pytest.approx(1.0)
+    assert r["gross"] == pytest.approx(0.625 * 4 + 0.375 * 5 + (0.25 + 1.25) * (100 - 101))
+
+
+def test_size_walks_deeper():
+    lots = S.parse(trade(takes=()))
+    book = flat_book(depth=1)  # 1 coin per level, 20 levels
+    r1 = S.simulate(lots, book, [], k=1)  # 250 $ -> 2.5 coin, 3 levels
+    assert r1["legs"][0][3] == pytest.approx(250 / ((250 - 100 - 99) / 98 + 2) * P)
+    rbig = S.simulate(lots, book, [], k=100)  # 25 000 $ -> beyond 20 levels -> flagged
+    assert rbig["exh_ent"]
+
+
+def test_two_lots_same_ms_one_walk():
+    lots = S.parse(trade(takes=(), lots=2))
+    book = flat_book(depth=3)
+    r = S.simulate(lots, book, [], k=1)
+    ents = [x for x in r["legs"] if x[0] == "ent"]
+    assert len(ents) == 1 and ents[0][2] == pytest.approx(500)
