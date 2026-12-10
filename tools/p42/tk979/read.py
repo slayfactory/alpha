@@ -23,6 +23,11 @@ TAKER, MAKER = 3.5, 1.4
 ENTS = ("taker 250 ms", "taker 50 ms", "taker 4 ms", "limit 4 ms", "limit 250 ms")
 ENT = int(os.environ.get("TK979_ENT", "0"))
 FEE_IN = MAKER if ENTS[ENT].startswith("limit") else TAKER
+# critic review 5 W3: a limit entry has no book walk — its entry stays as modelled (print 1 tick through), no taker entry bias; the
+# book bias applies to its market exits only, taken from the taker of the same latency (limit 4 ms → e2, limit 250 ms → e0).
+LIMIT = ENTS[ENT].startswith("limit")
+ENT_BOOK = {3: 2, 4: 0}.get(ENT, ENT)
+BOOK_N, BOOK_CD = 100, 20                                 # review 5 W5: below this the book side cannot be a «pass»
 NB = 2000
 MIN_CELL = 30
 SMOKE = ("SOLUSDT", "1000PEPEUSDT", "MOODENGUSDT")        # smoke coins whose read was seen before the batch (critic review 2b)
@@ -71,6 +76,8 @@ def net_of(A, c, adj=False):
         sfx = "_p90" if adj == "p90" else ""           # H2: the pessimistic row subtracts the p90 bias
         b_in = np.array([ADJ["in" + sfx].get(x, np.nan) for x in key], np.float64)
         b_out = np.array([ADJ["out" + sfx].get(x, np.nan) for x in key], np.float64)
+        if LIMIT:
+            b_in = np.zeros(len(net))                           # review 5 W3
         net = net - b_in - np.where(k >= 2, b_out, 0.0)
     return net, k
 
@@ -221,14 +228,17 @@ BYSRC = {}        # critic review 4 S1: fills.py -bysrc.npz (env TK979_BYSRC): e
 
 
 def book_shift(A, m, c, src, ent=None):
-    """Mean book − print bias of the trades of mask m (event type src): b_in + (share of market exits) · b_out → (point, draws)."""
-    key = f"e{ENT if ent is None else ent}_s{src}"
+    """Mean book − print bias of the trades of mask m (event type src): b_in + (share of market exits) · b_out → (point, draws,
+    measured moments, measured coin-days). Limit entries (W3): b_out only, n = the market-exit measurement."""
+    key = f"e{ENT_BOOK if ent is None else ent}_s{src}"
     if key not in BYSRC or not m.any():
         return None
     arr = BYSRC[key]
     f = float((A["kind"][m, c] >= 2).mean())
-    b = arr[:, 0] + f * np.nan_to_num(arr[:, 1])
-    return float(b[0]), b[1:]
+    b = (0.0 if LIMIT else arr[:, 0]) + f * np.nan_to_num(arr[:, 1])
+    nk = BYSRC.get("n_" + key)
+    nm, ncd = ((int(nk[2]), int(nk[3])) if LIMIT else (int(nk[0]), int(nk[1]))) if nk is not None else (0, 0)
+    return float(b[0]), b[1:], nm, ncd
 
 
 def book_ci(mean, lo, hi, sh):
@@ -237,18 +247,29 @@ def book_ci(mean, lo, hi, sh):
         return None
     se = np.sqrt(((hi - lo) / 3.92) ** 2 + np.nanstd(sh[1]) ** 2)
     mb = mean - sh[0]
-    return mb, mb - 1.96 * se, mb + 1.96 * se
+    return mb, mb - 1.96 * se, mb + 1.96 * se, sh[2], sh[3]
+
+
+def book_pass(bk):
+    """review 5 W5: the book lower bound > 0 on ≥ BOOK_N measured moments and ≥ BOOK_CD coin-days."""
+    return bk is not None and bk[1] > 0 and bk[3] >= BOOK_N and bk[4] >= BOOK_CD
+
+
+def book_tag(bk):
+    return f"book {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}], measured {bk[3]} moments / {bk[4]} coin-days"
 
 
 def tail_note(A, m, c):
-    """Critic review 4 S2: the share of Σ $ carried by the top 1 % of trades, and the mean with 1 % / 99 % winsorised."""
+    """Critic review 4 S2 + review 5 W6: the share of Σ $ carried by the top 1 % of trades, the mean with the top 1 % clipped (the
+    stops are not clipped), and the median."""
     v = net_of(A, c)[0][m]
     if not len(v) or v.sum() <= 0:
         return ""
     k = max(int(np.ceil(0.01 * len(v))), 1)
     top = np.sort(v)[::-1][:k].sum()
-    lo_, hi_ = np.percentile(v, [1, 99])
-    return f"top 1 % of trades carry {100 * top / v.sum():.0f} % of Σ $; winsorised mean {fm(float(np.clip(v, lo_, hi_).mean()))}"
+    hi_ = np.percentile(v, 99)
+    return (f"top 1 % of trades carry {100 * top / v.sum():.0f} % of Σ $; mean with the top 1 % clipped {fm(float(np.minimum(v, hi_).mean()))}"
+            f"; median {fm(float(np.median(v)))}")
 
 
 def verdict(A, m, c, rng, src=None):
@@ -259,17 +280,19 @@ def verdict(A, m, c, rng, src=None):
     bk = book_ci(r["mean"], r["lo"], r["hi"], book_shift(A, m, c, src)) if (BYSRC and src is not None) else None
     if bk is not None:
         r["book"] = bk
-        book_ok = bk[1] > 0
+        book_ok = book_pass(bk)
         if allok and book_ok:
             vd = "кандидат, one side" if one_side else "работает"
+        elif allok and bk[1] > 0:
+            vd = f"не ясно (fill model: book n — {book_tag(bk)})"
         elif allok or book_ok:
-            vd = f"не ясно (fill model: print «{'pass' if allok else 'fail'}», book {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}])"
-        elif r["mean"] <= 0:
+            vd = f"не ясно (fill model: print «{'pass' if allok else 'fail'}», {book_tag(bk)})"
+        elif r["mean"] <= 0 and bk[0] <= 0:                     # review 5 W4: both fill models ≤ 0
             vd = "не работает"
+        elif r["mean"] <= 0 or bk[0] <= 0:
+            vd = f"не ясно (fill model: print mean {fm(r['mean'])}, {book_tag(bk)})"
         else:
             vd = "не ясно"
-        if ENT != 0 and vd.startswith("работает"):
-            vd = "лид (post-hoc, amendment 2; «кандидат» only by the cross-year rule)"
     elif r["mean"] <= 0:
         vd = "не работает"
     elif allok:
@@ -281,6 +304,8 @@ def verdict(A, m, c, rng, src=None):
             vd = ("кандидат, one side" if a_one else "работает") if a_ok else f"не ясно (book-adjusted net {fm(ra.get('mean'))})"
     else:
         vd = "не ясно"
+    if ENT != 0 and (vd.startswith("работает") or vd.startswith("кандидат")):   # review 5 W2: every branch, limits included
+        vd = "лид (post-hoc, amendment 2; «кандидат» only by the cross-year rule)"
     if abs(r["mean"]) < mde(r) and not vd.startswith("работает"):
         vd += " · проверка слепа"
     yr = A["_yr"]
@@ -437,8 +462,19 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
             best = (nm, mm, c)
             break
         if best:
-            ok, one, rc = conds(A, best[1] & (yr == y_chk), best[2], rng)
-            cand.append((y_pick, y_chk, best[0], ok, one, rc))
+            mchk = best[1] & (yr == y_chk)
+            ok, one, rc = conds(A, mchk, best[2], rng)
+            lab = "fails"
+            if ok:                                              # review 5 W1: the checked year passes on print AND book (event type)
+                sc_ = 0 if best[0].startswith("V2") else 1
+                bkc = book_ci(rc["mean"], rc["lo"], rc["hi"], book_shift(A, mchk, best[2], sc_)) if BYSRC else None
+                if bkc is None:
+                    lab = "«лид (print fills only)»"
+                elif book_pass(bkc):
+                    lab = "«кандидат»" + (" one side" if one else "")
+                else:
+                    lab = f"«лид» (print passes, {book_tag(bkc)})"
+            cand.append((y_pick, y_chk, best[0], lab.startswith("«кандидат»"), lab, rc))
     out.append(f"## 1. Best working row first (search mode) — N = {N} counted rows\n")
     out.append(HEAD.format("row"))
     out.append(SEP)
@@ -449,8 +485,8 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         if r["mean"] > 0:
             out.append(f"- {nm}: {tail_note(A, mm, c)} (S2)")
     out.append("\nCross-year (G5): " + "; ".join(
-        f"best on {a} = {nm} → on {b}: {'«кандидат»' + (' one side' if one else '') if ok else 'fails'} ({fm(rc.get('mean'))} bps, n {rc.get('n', 0)})"
-        for a, b, nm, ok, one, rc in cand))
+        f"best on {a} = {nm} → on {b}: {lab} ({fm(rc.get('mean'))} bps, n {rc.get('n', 0)})"
+        for a, b, nm, ok, lab, rc in cand))
     if ENT != 0:
         out.append(f"\nPost-hoc (amendment 2, review 4 S3–S5): {len(ENTS)} entry variants × {N} rows; only a cross-year row above can be "
                    "«кандидат», every other positive row is «лид». A «кандидат» is confirmed on Bybit prints of the same period if stored, "
@@ -469,7 +505,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         fin = vd if cls(vd) == cls(vs) else f"не ясно (smoke coins: without them «{vs}»)"
         bk = r.get("book")
         out.append(f"| {nm} | {r.get('n', 0)} | {fm(r.get('mean'))} [{fm(r.get('lo'))}; {fm(r.get('hi'))}]"
-                   + (f"; book fills (event type) {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}]" if bk else "")
+                   + (f"; book fills (event type) {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}], measured {bk[3]} moments / {bk[4]} coin-days" if bk else "")
                    + f" | {fm(mde(r))} | **{fin}** {tail_note(A, one_pos(A, m, P), P)} |")
         out.append(f"| ↳ without {', '.join(SMOKE)} (context) | {rs.get('n', 0)} | {fm(rs.get('mean'))} [{fm(rs.get('lo'))}; {fm(rs.get('hi'))}] | "
                    f"{fm(mde(rs))} | {vs} |")
@@ -480,8 +516,8 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
             return f"не ясно (no base: matched {100 * mb['matched']:.0f} %)"
         bk = mb.get("book")
         if bk is not None:                                              # review 4 S1: print AND book (event type) lower > resid
-            p_ok, b_ok = mb["dlo"] > resid, bk[1] > resid
-            tag = f"book Δ {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}]"
+            p_ok, b_ok = mb["dlo"] > resid, bk[1] > resid and bk[3] >= BOOK_N and bk[4] >= BOOK_CD   # review 5 W5
+            tag = f"book Δ {fm(bk[0])} [{fm(bk[1])}; {fm(bk[2])}], measured ≥ {bk[3]} moments / {bk[4]} coin-days per event type"
             if p_ok and b_ok:
                 return "лид (post-hoc, amendment 2)" if ENT != 0 else "работает"
             if p_ok or b_ok:
@@ -513,7 +549,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
                     dd = s1[1] - s2[1]
                     se = np.sqrt(((mb["dhi"] - mb["dlo"]) / 3.92) ** 2 + np.nanstd(dd) ** 2)
                     db = mb["d"] - (s1[0] - s2[0])
-                    mb["book"] = (db, db - 1.96 * se, db + 1.96 * se)
+                    mb["book"] = (db, db - 1.96 * se, db + 1.96 * se, min(s1[2], s2[2]), min(s1[3], s2[3]))
             if mb is None:
                 out.append(f"| {nm} · {pn} | 0 | — | — | не измерено |")
                 got[key] = (None, "не измерено")
@@ -533,10 +569,12 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         elif mc is not None and cls(vn) != cls(vc):
             fin = f"не ясно (smoke coins: without them «{vn}»)"
         out.append(f"| **{nm} — final (H3 + smoke rule)** | | | | **{fin}** |")
-    any_cand = any(ok for *_, ok, _one, _rc in [(a, b, n_, ok, one, rc) for a, b, n_, ok, one, rc in cand])
+    any_cand = any(x[3] for x in cand)
     vd2, r2 = verdict(A, one_pos(A, v2p, P), P, rng, 0)
-    out.append(f"\nThe IDEA (G5): {'«не работает»' if r2.get('mean', 0) <= 0 and not any_cand else 'open — see the candidates / leads above'}; "
-               f"other positive rows are «лид, лучший из {N}».")
+    closed = vd2.startswith("не работает") and not any_cand    # review 5 W4 / W7: both fill models ≤ 0; the claim is scoped
+    out.append(f"\nThe IDEA (G5): " + (f"«{ENTS[ENT]} entry at the decision print / burst on the tape — не работает»; the head starts "
+               "(eat forecast E, entry «до», the book wall) stay open — the book run" if closed else "open — see the candidates / leads above")
+               + f"; other positive rows are «лид, лучший из {N}».")
     out.append("\n## 3. Primary rows by year and month (one position per coin)")
     for nm, m in (("V2 primary — W 60, Z 100, NATR(30) ≥ 1 %, take L + 1 NATR, stop 0,5 NATR, 5 min", v2p),
                   (f"{name} primary — X* {x_star:,.0f} $, −100 … +5 bps, NATR(30) ≥ 1 %, same exits", v1t)):

@@ -110,24 +110,28 @@ def moments(sym, P, tk, a, xi):
 def bysrc(R, path, nb_=2000):
     """Critic review 4 S1: the book − print bias per entry variant × event type (src) — mean entry bias, mean market-exit bias — and
     their bootstrap over the G1 coin-days (the same draws for every src of a variant, so Δ src 1 − src 2 keeps the correlation).
-    → npz: keys e<k>_s<src> = array (nb_ + 1, 2): row 0 the point estimate, rows 1… the draws (b_in, b_out)."""
+    → npz: keys e<k>_s<src> = array (nb_ + 1, 2): row 0 the point estimate, rows 1… the draws (b_in, b_out);
+    n_e<k>_s<src> = [entry moments, entry coin-days, market-exit moments, market-exit coin-days] (review 5 W5)."""
     rng = np.random.default_rng(97904)
-    cd = R[:, 9].astype(np.int64)
-    ncd = cd.max() + 1 if len(cd) else 0
+    cd = np.unique(R[:, 9].astype(np.int64), return_inverse=True)[1].ravel() if len(R) else np.zeros(0, np.int64)  # review 5 nit: 0-based
+    ncd = int(cd.max()) + 1 if len(cd) else 0
     W = np.vstack([np.ones(ncd)] + [np.bincount(rng.integers(0, ncd, ncd), None, ncd) for _ in range(nb_)])
     out = {}
     for e in np.unique(R[:, 8]).astype(int):
         for sc in (0, 1, 2):
             res = np.full((nb_ + 1, 2), np.nan)
+            cnt = np.zeros(4, np.int64)                       # review 5 W5: measured moments / coin-days, entry then market exit
             for col, sel in ((0, (R[:, 8] == e) & (R[:, 0] == sc) & np.isfinite(R[:, 5])),
                              (1, (R[:, 8] == e) & (R[:, 0] == sc) & (R[:, 4] >= 2) & np.isfinite(R[:, 6]))):
                 if not sel.any():
                     continue
                 v = R[sel, 5 + col]
+                cnt[2 * col], cnt[2 * col + 1] = int(np.isfinite(v).sum()), len(np.unique(cd[sel]))
                 sv = np.bincount(cd[sel], v, ncd)
                 cv = np.bincount(cd[sel], None, ncd)
                 res[:, col] = (W @ sv) / np.maximum(W @ cv, 1e-9)
             out[f"e{e}_s{sc}"] = res
+            out[f"n_e{e}_s{sc}"] = cnt
     np.savez(path, **out)
 
 
@@ -285,4 +289,7 @@ def main(n_cd, out_path, x_star=12500.0):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "bysrc":                                    # fills.py bysrc <rows.npy> <out.npz>: rebuild from saved rows
+        bysrc(np.load(sys.argv[2]), sys.argv[3])
+        sys.exit(0)
     main(int(sys.argv[1]), sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 12500.0)
