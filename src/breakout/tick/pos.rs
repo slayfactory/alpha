@@ -93,6 +93,10 @@ pub(super) struct Pos {
     /// TK-893 (`l2s`): from the moment `l2s_ms` (lot 2 filled; `i64::MAX` — off) the lot's stop is no looser than `l2s_px` (frame: `e − l2s` % of the lot's own entry price; `i64::MIN` — off).
     pub(super) l2s_ms: i64,
     pub(super) l2s_px: i64,
+    /// TK-985 (`s1`): before the moment `s1_until` (lot 2 filled; `i64::MAX` — never filled; `i64::MIN` — off) the lot's stop is no looser than `s1_px`
+    /// (frame: `e − s1` % of the lot's own entry price); from it the stop is the plain `stop_base` again (the one stop that loosens).
+    pub(super) s1_until: i64,
+    pub(super) s1_px: i64,
     /// TK-968 (`xbe`): from the moment `xbe_ms` (the row's arrival; `i64::MAX` — off, or the lot was not open at it) the lot's stop is no looser than its own entry price `e`.
     pub(super) xbe_ms: i64,
     /// TK-968 (`xbm`): `true` — a lot at or beyond its entry price at the first print after the arrival drops the row; `xbe_st` — the decision: 0 none yet, 1 armed, 2 beyond the entry price.
@@ -327,6 +331,16 @@ impl Pos {
             },
             bx_to: e + nat(U_TP, ex.fzbl_m),
             l2s_ms: lc.and_then(|l| l.l2s_ms).unwrap_or(i64::MAX),
+            s1_until: if ex.s1_pm > 0 {
+                lc.and_then(|l| l.s1_end).unwrap_or(i64::MIN)
+            } else {
+                i64::MIN
+            },
+            s1_px: if ex.s1_pm > 0 {
+                e - frac(ea, ex.s1_pm, 100_000)
+            } else {
+                i64::MIN
+            },
             l2s_px: if ex.l2s_pm > 0 {
                 e - frac(ea, ex.l2s_pm, 100_000)
             } else {
@@ -374,6 +388,7 @@ impl Pos {
             .map_or(i64::MIN, |n| self.e - n.dist(ms, self.next_tp));
         self.stop_base
             .max(l2s_lvl)
+            .max(self.s1_at(ms))
             .max(self.xbe_at(ms))
             .max(trail_lvl)
             .max(natr_lvl)
@@ -385,6 +400,15 @@ impl Pos {
     fn xbe_at(&self, ms: i64) -> i64 {
         if ms >= self.xbe_ms {
             self.e
+        } else {
+            i64::MIN
+        }
+    }
+
+    /// TK-985 (`s1`): the stop level (frame) of lot 1 while lot 2 is pending at a trade at `ms`; `i64::MIN` — not in force.
+    fn s1_at(&self, ms: i64) -> i64 {
+        if ms < self.s1_until {
+            self.s1_px
         } else {
             i64::MIN
         }
@@ -463,6 +487,8 @@ impl Pos {
                 "lv"
             } else if self.armed && !self.lim && self.trail >= sp {
                 "trail"
+            } else if self.s1_at(ms) == sp && sp > self.stop_base {
+                "s1"
             } else if self.l2s_at(ms) == sp && sp > self.stop_base {
                 "l2s"
             } else if self.xbe_at(ms) == sp && sp > self.stop_base {
@@ -761,9 +787,14 @@ impl Pos {
         let (stop_base, natr_lvl, l2s_lvl, xbe_lvl) = if skip(4) {
             (i64::MIN, i64::MIN, i64::MIN, i64::MIN)
         } else {
-            (self.stop_base, natr_lvl, self.l2s_at(ms), self.xbe_at(ms))
+            (
+                self.stop_base,
+                natr_lvl,
+                self.l2s_at(ms).max(self.s1_at(ms)),
+                self.xbe_at(ms),
+            )
         };
-        // TK-893 (`l2s`): a hard stop like `stop_base` (the kind — `stop`, never `be`); without the key `l2s_lvl = i64::MIN` and `sb == stop_base`
+        // TK-893 (`l2s`), TK-985 (`s1`): a hard stop like `stop_base` (the kind — `stop`, never `be`); without the keys `l2s_lvl = i64::MIN` and `sb == stop_base`
         let sb = stop_base.max(l2s_lvl);
         let trail_lvl = if skip(2) { i64::MIN } else { trail_lvl };
         let (rn_a, lv_a) = if skip(2) {

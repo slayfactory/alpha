@@ -207,6 +207,7 @@ fn rp_fill_path_reads_the_tape_up_to_the_fill_only() {
         tk_ext: None,
         ext24: 0,
         l2s_ms: None,
+        s1_end: None,
         ps: 0,
         lv: [0; 8],
         lv_n: 0,
