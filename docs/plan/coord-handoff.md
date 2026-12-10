@@ -1028,3 +1028,5 @@ DEFERRED (owner order): **H-368** level + wall + eat forecast → new high with 
 CLOSED TODAY: TK-976 funding stamp MERGED 45499cd4d (profit only if exits < 15 s after the stamp are paid; exit ≥ T+16 s ≈ 0; H-364 «не ясно», parked; no live probe offers). TK-973 big breaks MERGED 964b89c66 (SOL shorts PASS +10,8 / +13,2 bps, ≤ 0,1 M$; 8 majors no; ETH no). TK-975 30-day extreme PARKED as «statistic without a thesis» (branch bb/tk-975-v1-thr_24wi47jf63 @ b424c0010, NOT merged; Fable v2 REAL but drift from a failed idea; NATR bucket tables in its card); H-368 postponed. TK-956 step 2 «не работает» (L-878) — lands with TK-977.
 srv: only tk977-run. Stopped threads: all others (watchdog may revive finished ones → stop again).
 PENDING ADMIN: В-cards for owner goal + default fee VIP3; chron check ≈ 50 broken links from unmerged branches (TK-956 / TK-975 refs) — pre-existing.
+
+10.12 04:35 — В-268 (goal ≥ 3 %/month unleveraged) + В-269 (default fee Bybit VIP 3) written, 56875e130. tk977-run: score 600/2436 at 00:28 UTC → read ETA ≈ 06:10 GMT+4. Shortlist with ETAs given to owner; H-368 open questions put to owner so the design closes before TK-977 ends.
