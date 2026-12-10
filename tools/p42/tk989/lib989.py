@@ -94,3 +94,47 @@ def leg_prices(t, p, v, tb, A, N, buy_leg):
         px, flow = window_vwap(t, p, v, tb, A, lo, hi, N, buy_leg)
         out["p_" + name.lower()], out["f_" + name.lower()] = px, flow
     return out
+
+
+def tick_e8(p):
+    """the price tick of a tape slice = the gcd of its price steps (ints e8); 0 if no step."""
+    d = np.abs(np.diff(np.asarray(p[:300000], dtype=np.int64)))
+    d = d[d > 0]
+    return int(np.gcd.reduce(d)) if len(d) else 0
+
+
+def find_groups(t, p, v, tb, A, N, buy_leg, ss=None, win=1000, nearest=10):
+    """anchored real takers (prereg § 2): runs of consecutive rows of ONE taker side with the same ms stamp, side = the leg's side, notional G >= N,
+    inside [A - win, A + win]; the nearest `nearest` by |t - A|. -> list of dict(t, dt, G, top, vwap, e_price) (prices e8; e_price = the price of the last
+    same-side row before the group in file order, nan if none). ss = flatnonzero of the leg's side over the whole tape (precomputed per trade)."""
+    i0 = int(np.searchsorted(t, A - win, "left"))
+    i1 = int(np.searchsorted(t, A + win, "right"))
+    while i0 > 0 and t[i0 - 1] == t[i0] and tb[i0 - 1] == tb[i0]:
+        i0 -= 1  # a run is never cut at the window edge
+    if i1 <= i0:
+        return []
+    if ss is None:
+        ss = np.flatnonzero(same_side(buy_leg, tb))
+    ts, ps, vs, bs = t[i0:i1], p[i0:i1], v[i0:i1], tb[i0:i1]
+    brk = np.concatenate([[True], (ts[1:] != ts[:-1]) | (bs[1:] != bs[:-1])])
+    starts = np.flatnonzero(brk)
+    ends = np.concatenate([starts[1:], [len(ts)]])
+    cand = []
+    for s, e in zip(starts.tolist(), ends.tolist()):
+        if bool(bs[s]) != buy_leg:
+            continue
+        G = float(vs[s:e].sum())
+        if G + 1e-9 >= N:
+            cand.append((abs(int(ts[s]) - A), int(ts[s]), s, e, G))
+    cand.sort()
+    out = []
+    for _, tt_, s, e, G in cand[:nearest]:
+        cum = np.cumsum(vs[s:e])
+        k = int(np.searchsorted(cum, N, "left"))
+        use = vs[s:s + k + 1].copy()
+        use[-1] -= cum[k] - N
+        pp = ps[s:s + k + 1].astype(np.float64)
+        vwap = float(use.sum() / (use / (pp / PX)).sum() * PX)
+        pos = int(np.searchsorted(ss, i0 + s)) - 1
+        out.append(dict(t=tt_, dt=tt_ - A, G=G, top=float(ps[s]), vwap=vwap, e_price=float(p[ss[pos]]) if pos >= 0 else float("nan")))
+    return out

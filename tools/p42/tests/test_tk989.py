@@ -70,3 +70,19 @@ def test_day_block_bootstrap_known_set():
     d = np.repeat(np.arange(100), 4)
     pt, lo, hi = L.day_boot(d, x, np.ones(400), fn=lambda s, n: s / n)
     assert lo < pt < hi and hi - lo < 0.8 and abs(pt - x.mean()) < 1e-9
+
+
+def test_find_groups_runs_size_and_e_rule():
+    # buyer rows: ms 1000 two rows (one run, 60 + 60 $), ms 1020 one row 500 $, an opposite row splits a same-ms run
+    rows = [(900, 10.0, 50, True), (1000, 10.1, 60, True), (1000, 10.2, 60, True), (1005, 9.0, 10, False), (1005, 10.3, 400, True),
+            (1005, 10.4, 400, True), (1020, 10.5, 500, True), (3000, 11.0, 900, True)]
+    t, p, v, tb = tape(rows)
+    gs = L.find_groups(t, p, v, tb, 1010, 100, True)
+    # runs: (1000, 120 $), (1005 after the opposite row, 800 $), (1020, 500 $); 900 is 50 $ < 100; 3000 is outside
+    assert [g["t"] for g in gs] == [1005, 1000, 1020] or [g["t"] for g in gs] == [1005, 1020, 1000]
+    g1000 = [g for g in gs if g["t"] == 1000][0]
+    assert abs(g1000["top"] - 10.1 * E8) < 1 and g1000["G"] == 120 and abs(g1000["e_price"] - 10.0 * E8) < 1
+    assert abs(g1000["vwap"] / E8 - 100 / (60 / 10.1 + 40 / 10.2)) < 1e-6
+    g1005 = [g for g in gs if g["t"] == 1005][0]
+    assert g1005["G"] == 800 and abs(g1005["e_price"] - 10.2 * E8) < 1  # the last same-side row before the run (the opposite row does not count)
+    assert L.tick_e8(p) == 10_000_000
