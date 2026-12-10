@@ -1,16 +1,29 @@
 """TK-985 amendment 10: the read of the event rules — tables of PS-1347 §3 per line-period and month (written BEFORE any count; run only after the critic passes the code).
 
-  python3 ev_read.py <ev out dir> <out.md>        (rows.csv + samples.npz of ev_twin.run; numpy only)
+  python3 ev_read.py <ev out dir> <out.md>        (rows.csv + samples.npz + uncond.csv + anchor.csv of ev_twin.run; numpy only)
 
 Per rule x line (K0N, K5N) x period (Aug-Dec 2025, Jan-13 Nov 2026):
 1. Signal: firings n (of N eligible trades), «of 100 firings N before a stop / before a minus (stop + small) / before a plus» + the same shares over the eligible trades (base rate),
    the twin's shares at the same count, ΔAUC over price alone (logistic of excursion + minutes + state, fitted on the other period, with vs without the flag «the rule has fired by this
-   second»; labels stop / minus; paired cluster bootstrap by trade, 200 draws), n with / without L2 book, n cut (C2 / C4).
+   second»; labels stop / minus; paired cluster bootstrap by trade, 200 draws), n with / without the data the rule needs (E4: BTC liquidations, E5 / E8: the coin's liquidations, the others:
+   L2 book), n cut (C2 / C4).
 2. Action: vessels (stops / small / wins: n a month, Σ % of deposit a month) base -> rule -> twin; Δ month % of each vessel; class changes on the trades touched (base -> rule: n, Δ $);
    WR, R:R, months < 0, days to a new high, max DD, max stops / minuses in a row, Sharpe (TK-983 metrics, `lib.metrics`, whole deposit, L1, first-come as extracted); ex-stop loss vs the
    amendment 6 budget (T 3 / 4 / 5); paired Δ net per trade vs the base and vs the twin with its paired SE and MDE = 2 x SE (C3).
 «Real» = Δ vs the twin >= 2 SE and Δ vs the base >= 2 SE in all 4 line-periods (the vessels budget beside). Holm over the 12 rules is printed for information. E6 / E9 twins are the random draw
 of the same count (exact expectation), their vessel columns are not printed.
+
+Amendment 13 (critic round 13, V1 - V7):
+- V1 the rules are printed in two groups: «Event family (E3, E8, E11; E12 no book)» first, then «Indicators and timers / filters (not events)»; the verdict table has the class column; the
+  claim «event-driven» is made only for a rule of the event family.
+- V2 the trade-length control: t_min = the earliest possible firing second after the entry (`ev_rules.earliest_s`); b_t = the stop / minus / plus shares among the eligible trades still open
+  then (base exit > entry + t_min), printed beside the eligible base rate; «alive at t_min»: n and % of the eligible stops vs the rest.
+- V3 the unconditional rate: the state-free condition of the rule on every second of the 30-min pre-signal window, pooled per line-period (`uncond.csv`); > 10 % = «not an event (holds on
+  N % of seconds)» beside the rule; a rule without a state-free condition prints the reason.
+- V4 E3 is read as Δ vs the comparator «same action, no event» (`e3nb_pnl`: every hard stop held on the 5-s VWAP with the 4 % cap, no burst clause), paired SE, MDE = 2 SE; the E3 hit rate is
+  100 % by definition (every firing is a trade whose base exit is a hard stop). The «real» test of E3 is against the comparator, not the twin.
+- V6 E11: n trades where it fires before the base exit per line-period; < 20 -> «no read» for E11 in that line-period.
+- V7 liquidation coverage per rule (E4 BTC, E5, E8): n with / without data (all · fired), like the book column.
 """
 from __future__ import annotations
 
@@ -25,17 +38,22 @@ import numpy as np
 import lib as L
 from ev_twin import auc, fit_logit
 from ev_cf import ANCHOR_XS
-from ev_rules import RULES
+from ev_rules import CLASS, EVENT_FAMILY, RULES, UNCOND_MAX, UNCOND_REASON
 
 PERIODS = {"Aug–Dec 2025": ("2025", "2025-08-01", "2026-01-01"), "Jan–13 Nov 2026": ("2026", "2026-01-01", "2026-11-14")}
 L.YEARS.update({k: (v[1], v[2]) for k, v in PERIODS.items()})
 LINES = ("K0N", "K5N")
 BUD = {("K0N", "2025"): {3: 1.49, 4: 1.24, 5: 0.99}, ("K0N", "2026"): {3: 1.75, 4: 1.25, 5: 0.75},
        ("K5N", "2025"): {3: 1.69, 4: 1.40, 5: 1.10}, ("K5N", "2026"): {3: 2.27, 4: 1.54, 5: 0.80}}
-NAMES = dict(E1="absorption", E2="exhaustion", E3="stop-hunt spike", E4="leader against", E5="break with fuel (add)", E6="no fuel (half size)", E7="flow flip (BE)", E8="liquidations end",
-             E9="wall (skip)", E10="stall", E11="trap after break", E12="sweep (no book)")
+NAMES = dict(E1="absorption", E2="exhaustion", E3="stop-hunt spike", E4="leader against", E5="break with fuel (add)", E6="no fuel (half size)", E7="flow flip (stop behind the high)",
+             E8="liquidations end", E9="wall (skip)", E10="stall", E11="trap after break", E12="sweep (no book)")
 INT = ("fired", "ent", "ext", "sig", "t_fire", "px_fire_e8", "cf_ext", "twin_t", "twin_cf_ext", "tape_cut", "cut", "changed", "elig")
-FLT = ("base_pnl", "cf_pnl", "cf_pnl_eq", "twin_cf_pnl", "exc_bps", "sec_in_trade")
+FLT = ("base_pnl", "cf_pnl", "cf_pnl_eq", "twin_cf_pnl", "exc_bps", "sec_in_trade", "t_min_s", "e3nb_pnl")
+HEAD_EVENT = "Event family (E3, E8, E11; E12 no book)"
+HEAD_REST = "Indicators and timers / filters (not events)"
+NOREAD_MIN = {"E11": 20}                                           # V6: fewer firings than this in a line-period = no read
+NOT_EVENT_PCT = 100.0 * UNCOND_MAX
+UNIT = {"E4": "BTC minutes"}                                       # the unit of the unconditional rate (default: seconds)
 
 
 def read_rows(path: str) -> list[dict]:
@@ -46,7 +64,15 @@ def read_rows(path: str) -> list[dict]:
                 r[k] = int(float(r[k]))
         for k in FLT:
             if k in r:
-                r[k] = float(r[k])
+                r[k] = float(r[k]) if r[k] != "" else float("nan")
+        out.append(r)
+    return out
+
+
+def read_uncond(path: str) -> list[dict]:
+    out = []
+    for r in csv.DictReader(open(path, encoding="utf-8")):
+        r["n_eval"], r["n_hold"] = int(float(r["n_eval"])), int(float(r["n_hold"]))
         out.append(r)
     return out
 
@@ -113,6 +139,35 @@ def share(rows: list[dict], key: str = "base_cl") -> tuple[int, float, float, fl
     return n, 100.0 * s / n, 100.0 * (n - w) / n, 100.0 * w / n
 
 
+def alive_at_tmin(rows: list[dict]) -> list[dict]:
+    """V2: the trades of `rows` still open at the rule's earliest possible firing second (base exit > entry + t_min_s; t_min_s = nan: the rule cannot fire on the trade = not alive)."""
+    return [r for r in rows if not math.isnan(r["t_min_s"]) and (r["ext"] - r["ent"]) > r["t_min_s"] * 1000.0]
+
+
+def alive_stats(el: list[dict]):
+    """V2: (alive trades, b_t = share() of the alive trades, (alive stops n, % of the eligible stops), (alive rest n, % of the eligible rest)); the rest = not a stop."""
+    al = alive_at_tmin(el)
+    st_all, rest_all = [r for r in el if r["base_cl"] == "stop"], [r for r in el if r["base_cl"] != "stop"]
+    a_st, a_rest = [r for r in al if r["base_cl"] == "stop"], [r for r in al if r["base_cl"] != "stop"]
+    pc = lambda a, b: 100.0 * len(a) / len(b) if b else float("nan")  # noqa: E731
+    return al, share(al), (len(a_st), pc(a_st, st_all)), (len(a_rest), pc(a_rest, rest_all))
+
+
+def uncond_share(U: list[dict] | None, rule: str, ln: str, per: str):
+    """V3: pooled over the trades of the line-period: (share % of the evaluated seconds that hold, seconds holding, seconds evaluated, trades with a second evaluated); None = no data."""
+    if not U:
+        return None
+    G = [u for u in U if u["rule"] == rule and u["line"] == ln and u["period"] == per]
+    ev, hd = sum(u["n_eval"] for u in G), sum(u["n_hold"] for u in G)
+    if not G or ev == 0:
+        return None
+    return 100.0 * hd / ev, hd, ev, sum(u["n_eval"] > 0 for u in G)
+
+
+def not_event_note(sh: float, rule: str) -> str:
+    return f"«not an event (holds on {sh:.0f} % of {UNIT.get(rule, 'seconds')})»" if sh > NOT_EVENT_PCT else ""
+
+
 def f(v, d=2):
     return "n/a" if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))) else f"{v:+.{d}f}"
 
@@ -154,114 +209,196 @@ def delta_auc(S: np.ndarray, rule_i: int, line_i: int, per_i: int, label_col: in
     return (a0, a1, a1 - a0, float(np.percentile(ds, 2.5)), float(np.percentile(ds, 97.5)))
 
 
-def read(rows: list[dict], S: np.ndarray | None = None) -> str:
+def coverage_fn(rule: str):
+    """V7: the data the rule needs (printed as n with / without): E4 the BTC liquidation files, E5 / E8 the coin's liquidation files, the others the L2 book."""
+    if rule == "E4":
+        return lambda r: r.get("btc_liq") == "ok"
+    if rule in ("E5", "E8"):
+        return lambda r: r.get("liq") == "ok"
+    return lambda r: r["book"] == "ok"
+
+
+def tmin_text(R: list[dict]) -> str:
+    v = [r["t_min_s"] for r in R if not math.isnan(r["t_min_s"])]
+    if not v:
+        return "n/a (the rule cannot fire on any trade)"
+    if min(v) == max(v):
+        return f"{u(v[0], 0)} s"
+    return f"per trade (median {u(float(np.median(v)), 0)} s, range {u(min(v), 0)}–{u(max(v), 0)} s)"
+
+
+def read(rows: list[dict], S: np.ndarray | None = None, U: list[dict] | None = None) -> str:
     W: list[str] = []
     o = W.append
-    o("### Event rules E1–E12 (PS-1347 / amendment 10), counterfactual on the tick path — position = deposit, L1, first-come as extracted, Bybit VIP 3 taker 3.15 bp\n")
-    o("Rules tried: 12 × 1 value. Counterfactual = labelled approximation (PS-1347 §4, `ev_cf.py`). MDE = 2 × paired SE of the Δ beside every delta (C3). «Real» = Δ vs twin ≥ 2 SE and Δ vs base ≥ 2 SE in all 4 line-periods.\n")
+    o("### Rules E1–E12 (PS-1347 / amendment 10, critic round 13), counterfactual on the tick path — position = deposit, L1, first-come as extracted, Bybit VIP 3 taker 3.15 bp\n")
+    o("Rules tried: 12 × 1 value. Counterfactual = labelled approximation (PS-1347 §4, `ev_cf.py`). MDE = 2 × paired SE of the Δ beside every delta (C3). «Real» = Δ vs twin ≥ 2 SE and Δ vs base ≥ 2 SE in all 4 line-periods "
+      "(E3: vs the comparator «same action, no event»).\n")
     real: dict = {}
     zmin: dict = {}
-    for rule in RULES:
-        R = [r for r in rows if r["rule"] == rule]
-        if not R:
+    noread: dict = {}
+    groups = ((HEAD_EVENT, tuple(r for r in RULES if r in EVENT_FAMILY),
+               "Event-driven = a forced payer, an observable event, a reaction, an observable end (critic round 13). Only these rules may be called event-driven."),
+              (HEAD_REST, tuple(r for r in RULES if r not in EVENT_FAMILY),
+               "Flow indicators and timers / static filters: a rule on price, flow or the clock, whatever its story. Their result is read as such."))
+    for head, members, note in groups:
+        if not any(r["rule"] in members for r in rows):
             continue
-        o(f"\n#### {rule} — {NAMES[rule]}\n")
-        o("| line · period | N eligible | fires n | of 100 fires: stop / minus / plus | base rate (eligible) stop / minus / plus | twin: stop / minus / plus | with / without book (E8: liquidation data) (all · fired) | cut (tape / cf) | ΔAUC stop [CI] | ΔAUC minus [CI] |")
-        o("|---|---|---|---|---|---|---|---|---|---|")
-        verdict = []
-        for ln in LINES:
-            for pn, (per, _a, _b) in PERIODS.items():
-                G = [r for r in R if r["line"] == ln and r["period"] == per]
-                if not G:
-                    continue
-                el = [r for r in G if r["elig"] == 1]
-                fi = [r for r in G if r["fired"] == 1]
-                tw = [r for r in G if r["twin_t"] > 0]
-                a, b, c = share(fi), share(el), share(tw)
-                # E8 needs the CHD liquidation hours, E9 / E12 the L2 book; the others read the tape only (the same column is printed, the coverage of the data the rule needs)
-                good = (lambda r: r.get("liq") == "ok") if rule == "E8" else (lambda r: r["book"] == "ok")
-                bk_all = (sum(good(r) for r in G), sum(not good(r) for r in G))
-                bk_fi = (sum(good(r) for r in fi), sum(not good(r) for r in fi))
-                da = ["n/a", "n/a"]
-                if S is not None and rule not in ("E6", "E9", "E12"):
-                    for j, col in enumerate((6, 7)):
-                        d = delta_auc(S, RULES.index(rule), LINES.index(ln), 1 if per == "2026" else 0, col)
-                        if d:
-                            da[j] = f"{f(d[2], 3)} [{f(d[3], 3)}; {f(d[4], 3)}] ({u(d[0], 3)} → {u(d[1], 3)})"
-                o(f"| {ln} · {pn} | {len(el)} | {len(fi)} | {u(a[1], 0)} / {u(a[2], 0)} / {u(a[3], 0)} | {u(b[1], 0)} / {u(b[2], 0)} / {u(b[3], 0)} | {u(c[1], 0)} / {u(c[2], 0)} / {u(c[3], 0)} (n {len(tw)}) | "
-                  f"{bk_all[0]} / {bk_all[1]} · {bk_fi[0]} / {bk_fi[1]} | {sum(r['tape_cut'] for r in G)} / {sum(r['cut'] for r in G)} | {da[0]} | {da[1]} |")
-                db = np.array([r["cf_pnl"] - r["base_pnl"] for r in G])
-                dt_ = np.array([r["cf_pnl"] - r["twin_cf_pnl"] for r in G])
-                verdict.append((ln, pn, per, G, paired(db), paired(dt_)))
-        o("\nAction (per trade, simple, % of the 2 500 $ deposit):\n")
-        o("| line · period | trades | touched | Δ vs base % / trade [SE · MDE] | Δ vs twin % / trade [SE · MDE] | z base | z twin | Δ month % vs base | stops base → rule → twin (n a month · % a month) | small | wins |")
-        o("|---|---|---|---|---|---|---|---|---|---|---|")
-        zs = []
-        for ln, pn, per, G, pb, pt in verdict:
-            mb, mr, mt = metrics_of(G, "base", pn), metrics_of(G, "rule", pn), (metrics_of(G, "twin", pn) if rule not in ("E6", "E9") else None)
-            zb = pb[0] / pb[1] if pb[1] and pb[1] > 0 else float("nan")
-            zt = pt[0] / pt[1] if pt[1] and pt[1] > 0 else float("nan")
-            zs.append((zb, zt))
-
-            def vs(k):
-                if not mb or not mr:
-                    return "n/a"
-                tw = f" → {u(mt['n_' + k] / len(mt['months']), 1)}·{f(mt['s_' + k])}" if mt else ""
-                nm = len(mb["months"])
-                return f"{u(mb['n_' + k] / nm, 1)}·{f(mb['s_' + k])} → {u(mr['n_' + k] / nm, 1)}·{f(mr['s_' + k])}{tw}"
-            dm = f(mr["month"] - mb["month"]) if mb and mr else "n/a"
-            o(f"| {ln} · {pn} | {len(G)} | {sum(r['changed'] for r in G)} | {f(pb[0] / 25.0, 3)} [{u(pb[1] / 25.0, 3)} · {u(pb[2] / 25.0, 3)}] | {f(pt[0] / 25.0, 3)} [{u(pt[1] / 25.0, 3)} · {u(pt[2] / 25.0, 3)}] | "
-              f"{f(zb)} | {f(zt)} | {dm} | {vs('st')} | {vs('sm')} | {vs('w')} |")
-        real[rule] = len(zs) == 4 and all(z[0] >= 2 and z[1] >= 2 for z in zs)
-        zmin[rule] = min((z[1] for z in zs if not math.isnan(z[1])), default=float("nan")) if len(zs) == 4 else float("nan")
-        o("\nOwner metrics (base → rule): WR %, R:R, months < 0, days to a new high, max DD %, stops / minuses in a row, Sharpe:\n")
-        o("| line · period | WR | R:R | months < 0 | days to new high | max DD | st × / − × | Sharpe | ex-stop avg loss % (n) vs budget T3 / T4 / T5 |")
-        o("|---|---|---|---|---|---|---|---|---|")
-        for ln, pn, per, G, _pb, _pt in verdict:
-            mb, mr = metrics_of(G, "base", pn), metrics_of(G, "rule", pn)
-            if not mb or not mr:
-                o(f"| {ln} · {pn} | n/a |||||||")
+        o(f"\n### {head}\n")
+        o(note + "\n")
+        for rule in members:
+            R = [r for r in rows if r["rule"] == rule]
+            if not R:
                 continue
-            ex = [r["cf_pnl"] / 25.0 for r in G if r["changed"] and r["base_cl"] == "stop" and r["cf_cl"] != "stop"]
-            bud = BUD[(ln, per)]
-            exs = f"{u(sum(ex) / len(ex), 2)} ({len(ex)}) vs {bud[3]} / {bud[4]} / {bud[5]}" if ex else f"— (0) vs {bud[3]} / {bud[4]} / {bud[5]}"
-            o(f"| {ln} · {pn} | {u(mb['wr'], 1)} → {u(mr['wr'], 1)} | {u(mb['rr'], 2)} → {u(mr['rr'], 2)} | {mb['neg']} → {mr['neg']} | {u(mb['gap'], 0)} → {u(mr['gap'], 0)} | {u(mb['dd'], 1)} → {u(mr['dd'], 1)} | "
-              f"{mb['ss']}×{mb['mm']} → {mr['ss']}×{mr['mm']} | {u(mb['sharpe'], 2)} → {u(mr['sharpe'], 2)} | {exs} |")
-        o("\nClass changes on the trades touched (base → rule: n, Δ $):\n")
-        o("| line · period | " + " | ".join(f"{a}→{b}" for a in ("stop", "small", "win") for b in ("stop", "small", "win", "skip") if a != b) + " |")
-        o("|---|" + "---|" * 8)
-        for ln, pn, per, G, _pb, _pt in verdict:
-            cells = []
-            for a in ("stop", "small", "win"):
-                for b in ("stop", "small", "win", "skip"):
-                    if a == b:
+            cls = CLASS[rule]
+            o(f"\n#### {rule} — {NAMES[rule]} · {cls}\n")
+            # V3: the unconditional rate beside the rule
+            if rule in UNCOND_REASON:
+                o(f"Unconditional rate (V3): no state-free condition — {UNCOND_REASON[rule]}.\n")
+            else:
+                parts = []
+                for ln in LINES:
+                    for pn, (per, _a, _b) in PERIODS.items():
+                        us = uncond_share(U, rule, ln, per)
+                        if us is None:
+                            parts.append(f"{ln} · {pn}: n/a")
+                            continue
+                        note_ne = not_event_note(us[0], rule)
+                        parts.append(f"{ln} · {pn}: {u(us[0], 1)} % of {UNIT.get(rule, 'seconds')} ({us[1]} / {us[2]}, {us[3]} trades)" + (f" {note_ne}" if note_ne else ""))
+                o("Unconditional rate (V3; the state-free condition on every second of the 30-min pre-signal window, pooled per line-period): " + "; ".join(parts) + ".\n")
+            o(f"Trade-length control (V2): earliest possible firing second after the entry t_min = {tmin_text(R)}.\n")
+            if rule == "E3":
+                o("E3 hit rate is 100 % by definition: every E3 firing is a trade whose base exit is a hard stop (of 100 firings 100 are before a stop), so «of 100 firings» below is not a read; "
+                  "E3 is read as its action against the comparator «same action, no event» (every hard stop held on the 5-s VWAP, cap 4 %, no burst clause).\n")
+            o("| line · period | N eligible | fires n | of 100 fires: stop / minus / plus | base rate (eligible) stop / minus / plus | b_t (eligible, still open at t_min): n · stop / minus / plus | "
+              "alive at t_min: stops n (% of eligible stops) · rest n (%) | twin: stop / minus / plus | with / without data (E4: BTC liquidations; E5, E8: liquidations; others: L2 book) (all · fired) | "
+              "cut (tape / cf) | ΔAUC stop [CI] | ΔAUC minus [CI] |")
+            o("|---|---|---|---|---|---|---|---|---|---|---|---|")
+            verdict = []
+            nr_lines = []
+            good = coverage_fn(rule)
+            for ln in LINES:
+                for pn, (per, _a, _b) in PERIODS.items():
+                    G = [r for r in R if r["line"] == ln and r["period"] == per]
+                    if not G:
                         continue
-                    x = [r for r in G if r["changed"] and r["base_cl"] == a and r["cf_cl"] == b]
-                    cells.append(f"{len(x)} · {f(sum(r['cf_pnl'] - r['base_pnl'] for r in x), 0)}" if x else "0")
-            o(f"| {ln} · {pn} | " + " | ".join(cells) + " |")
-        if rule == "E5":
-            o("\nE5 at equal max exposure (all lots × 0.8, C1): Δ vs base % / trade [SE · MDE]:\n")
+                    el = [r for r in G if r["elig"] == 1]
+                    fi = [r for r in G if r["fired"] == 1]
+                    tw = [r for r in G if r["twin_t"] > 0]
+                    a, b, c = share(fi), share(el), share(tw)
+                    al, bt, a_st, a_rest = alive_stats(el)
+                    bk_all = (sum(good(r) for r in G), sum(not good(r) for r in G))
+                    bk_fi = (sum(good(r) for r in fi), sum(not good(r) for r in fi))
+                    da = ["n/a", "n/a"]
+                    if S is not None and rule not in ("E6", "E9", "E12"):
+                        for j, col in enumerate((6, 7)):
+                            d = delta_auc(S, RULES.index(rule), LINES.index(ln), 1 if per == "2026" else 0, col)
+                            if d:
+                                da[j] = f"{f(d[2], 3)} [{f(d[3], 3)}; {f(d[4], 3)}] ({u(d[0], 3)} → {u(d[1], 3)})"
+                    o(f"| {ln} · {pn} | {len(el)} | {len(fi)} | {u(a[1], 0)} / {u(a[2], 0)} / {u(a[3], 0)} | {u(b[1], 0)} / {u(b[2], 0)} / {u(b[3], 0)} | "
+                      f"{len(al)} · {u(bt[1], 0)} / {u(bt[2], 0)} / {u(bt[3], 0)} | {a_st[0]} ({u(a_st[1], 0)} %) · {a_rest[0]} ({u(a_rest[1], 0)} %) | "
+                      f"{u(c[1], 0)} / {u(c[2], 0)} / {u(c[3], 0)} (n {len(tw)}) | {bk_all[0]} / {bk_all[1]} · {bk_fi[0]} / {bk_fi[1]} | "
+                      f"{sum(r['tape_cut'] for r in G)} / {sum(r['cut'] for r in G)} | {da[0]} | {da[1]} |")
+                    if rule in NOREAD_MIN and len(fi) < NOREAD_MIN[rule]:      # V6
+                        nr_lines.append(f"{ln} · {pn}: no read — {rule} fires before the base exit on {len(fi)} trades (< {NOREAD_MIN[rule]})")
+                        continue
+                    db = np.array([r["cf_pnl"] - r["base_pnl"] for r in G])
+                    dt_ = np.array([r["cf_pnl"] - r["twin_cf_pnl"] for r in G])
+                    verdict.append((ln, pn, per, G, paired(db), paired(dt_)))
+            if rule in NOREAD_MIN:
+                fl = [f"{ln} · {pn}: {sum(1 for r in R if r['line'] == ln and r['period'] == per and r['fired'] == 1)}" for ln in LINES for pn, (per, _a, _b) in PERIODS.items()]
+                o(f"\nTrades where {rule} fires before the base exit (V6; fewer than {NOREAD_MIN[rule]} in a line-period = no read): " + "; ".join(fl) + ".\n")
+                for t in nr_lines:
+                    o(f"- {t}")
+                noread[rule] = bool(nr_lines)
+            o("\nAction (per trade, simple, % of the 2 500 $ deposit):\n")
+            o("| line · period | trades | touched | Δ vs base % / trade [SE · MDE] | Δ vs twin % / trade [SE · MDE] | z base | z twin | Δ month % vs base | stops base → rule → twin (n a month · % a month) | small | wins |")
+            o("|---|---|---|---|---|---|---|---|---|---|---|")
+            zs = []
+            for ln, pn, per, G, pb, pt in verdict:
+                mb, mr, mt = metrics_of(G, "base", pn), metrics_of(G, "rule", pn), (metrics_of(G, "twin", pn) if rule not in ("E6", "E9") else None)
+                zb = pb[0] / pb[1] if pb[1] and pb[1] > 0 else float("nan")
+                zt = pt[0] / pt[1] if pt[1] and pt[1] > 0 else float("nan")
+                zread = zt
+                if rule == "E3":                                   # V4: E3 is read against the comparator «same action, no event», not the twin (its table below)
+                    pc_ = paired(np.array([r["cf_pnl"] - r["e3nb_pnl"] for r in G]))
+                    zread = pc_[0] / pc_[1] if pc_[1] and pc_[1] > 0 else float("nan")
+                zs.append((zb, zread))
+
+                def vs(k):
+                    if not mb or not mr:
+                        return "n/a"
+                    tw = f" → {u(mt['n_' + k] / len(mt['months']), 1)}·{f(mt['s_' + k])}" if mt else ""
+                    nm = len(mb["months"])
+                    return f"{u(mb['n_' + k] / nm, 1)}·{f(mb['s_' + k])} → {u(mr['n_' + k] / nm, 1)}·{f(mr['s_' + k])}{tw}"
+                dm = f(mr["month"] - mb["month"]) if mb and mr else "n/a"
+                o(f"| {ln} · {pn} | {len(G)} | {sum(r['changed'] for r in G)} | {f(pb[0] / 25.0, 3)} [{u(pb[1] / 25.0, 3)} · {u(pb[2] / 25.0, 3)}] | {f(pt[0] / 25.0, 3)} [{u(pt[1] / 25.0, 3)} · {u(pt[2] / 25.0, 3)}] | "
+                  f"{f(zb)} | {f(zt)} | {dm} | {vs('st')} | {vs('sm')} | {vs('w')} |")
+            real[rule] = len(zs) == 4 and all(z[0] >= 2 and z[1] >= 2 for z in zs) and not noread.get(rule, False)
+            zmin[rule] = min((z[1] for z in zs if not math.isnan(z[1])), default=float("nan")) if len(zs) == 4 else float("nan")
+            if rule == "E3":
+                o("\nE3 vs the comparator «same action, no event» (every hard stop held on the 5-s VWAP with the 4 % cap from the first hard-stop trigger, no burst clause); "
+                  "E3 holds only after a burst. Δ % / trade [SE · MDE], paired over all trades of the line-period:\n")
+                o("| line · period | trades | hard-stop trades | E3 fires n | comparator touched | Δ E3 vs comparator % / trade [SE · MDE] | z | Δ comparator vs base % / trade [SE · MDE] |")
+                o("|---|---|---|---|---|---|---|---|")
+                for ln, pn, per, G, _pb, _pt in verdict:
+                    pc_ = paired(np.array([r["cf_pnl"] - r["e3nb_pnl"] for r in G]))
+                    pk = paired(np.array([r["e3nb_pnl"] - r["base_pnl"] for r in G]))
+                    zc = pc_[0] / pc_[1] if pc_[1] and pc_[1] > 0 else float("nan")
+                    o(f"| {ln} · {pn} | {len(G)} | {sum(not math.isnan(r['t_min_s']) for r in G)} | {sum(r['fired'] for r in G)} | {sum(r['e3nb_pnl'] != r['base_pnl'] for r in G)} | "
+                      f"{f(pc_[0] / 25.0, 3)} [{u(pc_[1] / 25.0, 3)} · {u(pc_[2] / 25.0, 3)}] | {f(zc)} | {f(pk[0] / 25.0, 3)} [{u(pk[1] / 25.0, 3)} · {u(pk[2] / 25.0, 3)}] |")
+            o("\nOwner metrics (base → rule): WR %, R:R, months < 0, days to a new high, max DD %, stops / minuses in a row, Sharpe:\n")
+            o("| line · period | WR | R:R | months < 0 | days to new high | max DD | st × / − × | Sharpe | ex-stop avg loss % (n) vs budget T3 / T4 / T5 |")
+            o("|---|---|---|---|---|---|---|---|---|")
             for ln, pn, per, G, _pb, _pt in verdict:
-                p = paired(np.array([r["cf_pnl_eq"] - r["base_pnl"] for r in G]))
-                o(f"- {ln} · {pn}: {f(p[0] / 25.0, 3)} [{u(p[1] / 25.0, 3)} · {u(p[2] / 25.0, 3)}]")
-        o("\nBy month (Δ month % vs base of the rule · of the twin; fires n):\n")
-        o("| line · period | " + " | ".join(sorted({r['month'] for r in R})) + " |")
-        o("|---|" + "---|" * len({r['month'] for r in R}))
-        months = sorted({r["month"] for r in R})
-        for ln, pn, per, G, _pb, _pt in verdict:
-            cells = []
-            for mo in months:
-                x = [r for r in G if r["month"] == mo]
-                cells.append(f"{f(sum(r['cf_pnl'] - r['base_pnl'] for r in x) / 25.0)} · {f(sum(r['twin_cf_pnl'] - r['base_pnl'] for r in x) / 25.0)}; {sum(r['fired'] for r in x)}" if x else "—")
-            o(f"| {ln} · {pn} | " + " | ".join(cells) + " |")
+                mb, mr = metrics_of(G, "base", pn), metrics_of(G, "rule", pn)
+                if not mb or not mr:
+                    o(f"| {ln} · {pn} | n/a |||||||")
+                    continue
+                ex = [r["cf_pnl"] / 25.0 for r in G if r["changed"] and r["base_cl"] == "stop" and r["cf_cl"] != "stop"]
+                bud = BUD[(ln, per)]
+                exs = f"{u(sum(ex) / len(ex), 2)} ({len(ex)}) vs {bud[3]} / {bud[4]} / {bud[5]}" if ex else f"— (0) vs {bud[3]} / {bud[4]} / {bud[5]}"
+                o(f"| {ln} · {pn} | {u(mb['wr'], 1)} → {u(mr['wr'], 1)} | {u(mb['rr'], 2)} → {u(mr['rr'], 2)} | {mb['neg']} → {mr['neg']} | {u(mb['gap'], 0)} → {u(mr['gap'], 0)} | {u(mb['dd'], 1)} → {u(mr['dd'], 1)} | "
+                  f"{mb['ss']}×{mb['mm']} → {mr['ss']}×{mr['mm']} | {u(mb['sharpe'], 2)} → {u(mr['sharpe'], 2)} | {exs} |")
+            o("\nClass changes on the trades touched (base → rule: n, Δ $):\n")
+            o("| line · period | " + " | ".join(f"{a}→{b}" for a in ("stop", "small", "win") for b in ("stop", "small", "win", "skip") if a != b) + " |")
+            o("|---|" + "---|" * 8)
+            for ln, pn, per, G, _pb, _pt in verdict:
+                cells = []
+                for a in ("stop", "small", "win"):
+                    for b in ("stop", "small", "win", "skip"):
+                        if a == b:
+                            continue
+                        x = [r for r in G if r["changed"] and r["base_cl"] == a and r["cf_cl"] == b]
+                        cells.append(f"{len(x)} · {f(sum(r['cf_pnl'] - r['base_pnl'] for r in x), 0)}" if x else "0")
+                o(f"| {ln} · {pn} | " + " | ".join(cells) + " |")
+            if rule == "E5":
+                o("\nE5 at equal max exposure (all lots × 0.8, C1): Δ vs base % / trade [SE · MDE]:\n")
+                for ln, pn, per, G, _pb, _pt in verdict:
+                    p = paired(np.array([r["cf_pnl_eq"] - r["base_pnl"] for r in G]))
+                    o(f"- {ln} · {pn}: {f(p[0] / 25.0, 3)} [{u(p[1] / 25.0, 3)} · {u(p[2] / 25.0, 3)}]")
+            o("\nBy month (Δ month % vs base of the rule · of the twin; fires n):\n")
+            o("| line · period | " + " | ".join(sorted({r['month'] for r in R})) + " |")
+            o("|---|" + "---|" * len({r['month'] for r in R}))
+            months = sorted({r["month"] for r in R})
+            for ln, pn, per, G, _pb, _pt in verdict:
+                cells = []
+                for mo in months:
+                    x = [r for r in G if r["month"] == mo]
+                    cells.append(f"{f(sum(r['cf_pnl'] - r['base_pnl'] for r in x) / 25.0)} · {f(sum(r['twin_cf_pnl'] - r['base_pnl'] for r in x) / 25.0)}; {sum(r['fired'] for r in x)}" if x else "—")
+                o(f"| {ln} · {pn} | " + " | ".join(cells) + " |")
     o("\n#### Verdict table (read after the critic; nothing is called a setup from the counterfactual)\n")
     pv = {r: 0.5 * math.erfc(zmin[r] / math.sqrt(2)) for r in zmin if not math.isnan(zmin[r])}
     hp = holm(pv) if pv else {}
-    o("| rule | real (≥ 2 SE above twin AND base in all 4) | min z vs twin over the 4 | p (one-sided) | Holm p (12, info) |")
-    o("|---|---|---|---|---|")
+    o("| rule | class | real (≥ 2 SE above twin AND base in all 4; E3 above the comparator) | claim | min z over the 4 (vs twin; E3 vs comparator) | p (one-sided) | Holm p (12, info) |")
+    o("|---|---|---|---|---|---|---|")
     for r in RULES:
         if r in real:
-            o(f"| {r} {NAMES[r]} | {'yes' if real[r] else 'no'} | {f(zmin[r])} | {u(pv.get(r, float('nan')), 3)} | {u(hp.get(r, float('nan')), 3)} |")
+            nr = noread.get(r, False)
+            if CLASS[r] == "EVENT":
+                claim = "event-driven" if real[r] else "—"
+            else:
+                claim = "a rule on price / flow / time, not an event" if real[r] else "—"
+            o(f"| {r} {NAMES[r]} | {CLASS[r]} | {'no read' if nr else ('yes' if real[r] else 'no')} | {claim} | {f(zmin[r])} | {u(pv.get(r, float('nan')), 3)} | {u(hp.get(r, float('nan')), 3)} |")
     return "\n".join(W) + "\n"
 
 
@@ -272,8 +409,8 @@ def read_anchor(A: list[dict]) -> str:
     o = W.append
     o("\n### Price-alone anchor «exit at −x» (critic round 12 item 1; same window as the rules: Aug–Dec 2025, Jan–13 Nov 2026)\n")
     o("Reach −x = MAE (bar high over the lot's life vs the lot entry, 1-s path) >= x % of price. b_x = stops among the trades that reach −x (the base of a rule exiting at −x; "
-      "of 100 firings of «exit at −x» b_x are future stops). Anchor action = every lot's stop at entry × (1 + x %) from the entry, fill stop + 1 bp (as E1 / E2). "
-      "An event rule exiting at −x is worth something only above this anchor (its p > b_x at its recall).\n")
+      "of 100 firings of «exit at −x» b_x are future stops). Anchor action = every lot's stop at entry × (1 + x %) from the entry, fill stop + 1 bp (as E2). "
+      "A rule exiting at −x is worth something only above this anchor (its p > b_x at its recall).\n")
     o("| line · period | x % | trades | stops | reach −x n | stops reaching (r = of all stops) | b_x % | reaching: win / small n | avg win of reaching % | "
       "anchor Δ vs base % / trade [SE · MDE] | Δ month % | anchor stops → n a month |")
     o("|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -302,7 +439,8 @@ def read_anchor(A: list[dict]) -> str:
 def main(d: str, out: str):
     rows = read_rows(f"{d}/rows.csv")
     S = np.load(f"{d}/samples.npz")["S"]
-    txt = read(rows, S)
+    U = read_uncond(f"{d}/uncond.csv") if os.path.exists(f"{d}/uncond.csv") else None
+    txt = read(rows, S, U)
     if os.path.exists(f"{d}/anchor.csv"):
         txt += read_anchor(list(csv.DictReader(open(f"{d}/anchor.csv", encoding="utf-8"))))
     open(out, "w", encoding="utf-8").write(txt)

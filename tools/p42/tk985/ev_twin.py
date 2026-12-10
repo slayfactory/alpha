@@ -8,6 +8,8 @@ entry: their twin is the random draw of the same count, taken as an exact expect
 
 Driver: `run(meta_jsonl, ev_dir, book_dir, out_dir)` builds `rows.csv` (columns of amendment 10 §3 + `elig`, `twin_kind`) and `samples.npz` (the sampled seconds for the ΔAUC of ev_read:
 trade index, rule, minutes in trade, excursion, state, flag = «the rule has fired by this second», the three labels). A `both` record is emitted once per line (own twin threshold per line).
+Amendment 13 also writes `uncond.csv` (V3): per (trade, line, rule with a state-free condition) the seconds evaluated / holding of that condition on the 30-min pre-signal window
+(`ev_rules.uncond_counts`; E4 counts BTC minute ends), and the rows carry the columns `cls`, `t_min_s`, `btc_liq`, `e3nb_pnl`, `e3nb_cl` of `ev_cf.row`.
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ import os
 import numpy as np
 
 from ev_cf import anchor_row, counterfactual, recon_error, row
-from ev_rules import ENTRY_RULES, RULES, Ctx, fire
+from ev_rules import ENTRY_RULES, RULES, Ctx, fire, uncond_counts
 
 ELIG = dict(E1=(0, 1), E2=(0,), E3=(0, 1, 2, 3), E4=(0, 1, 2, 3), E5=(2,), E7=(0, 1, 2, 3), E8=(1, 2), E10=(0,), E11=(2,), E12=(0, 1, 2, 3))
 STEP = 10
@@ -179,7 +181,7 @@ def run(meta_path: str, ev_dir: str, book_dir: str | None, out_dir: str, rules=R
                 th, ch = twin_select([mx[(i, rule, ln)] for i in idx], n)
                 theta[(rule, ln, per)], chosen[(rule, ln, per)] = th, {idx[j] for j in ch}
     # pass 3: rows + samples
-    rows, S, A = [], [], []
+    rows, S, A, U = [], [], [], []
     cols = ("i", "rule", "mins", "exc", "state", "flag", "stop", "minus", "plus", "period", "line")
     for i, m in enumerate(metas):
         ctx = load_ctx(m, ev_dir, book_dir, bs)
@@ -187,6 +189,11 @@ def run(meta_path: str, ev_dir: str, book_dir: str | None, out_dir: str, rules=R
         ar = anchor_row(ctx)
         for ln in trade_lines(m):
             A.append(dict(ar, line=ln))
+        for rule in rules:                                          # V3: the state-free condition on the 30-min pre-signal window (seconds evaluated / holding)
+            uc = uncond_counts(ctx, rule)
+            if uc is not None:
+                for ln in trade_lines(m):
+                    U.append(dict(sym=m["sym"], sig=m["sig"], line=ln, period=m["period"], month=m["mo"], rule=rule, n_eval=uc[0], n_hold=uc[1]))
         for rule in rules:
             for ln in trade_lines(m):
                 tw = {}
@@ -233,6 +240,11 @@ def run(meta_path: str, ev_dir: str, book_dir: str | None, out_dir: str, rules=R
             wr = csv.DictWriter(fh, fieldnames=list(A[0].keys()))
             wr.writeheader()
             wr.writerows(A)
+    if U:
+        with open(f"{out_dir}/uncond.csv", "w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=list(U[0].keys()))
+            wr.writeheader()
+            wr.writerows(U)
     np.savez_compressed(f"{out_dir}/samples.npz", S=np.vstack(S) if S else np.zeros((0, len(cols))), cols=np.array(cols))
     json.dump({f"{k[0]}|{k[1]}|{k[2]}": v for k, v in nfire.items()}, open(f"{out_dir}/fire-counts.json", "w"), indent=1)
     return rows
