@@ -11,6 +11,7 @@ orders = [[lot, oid, role, type, event, ms, px_e8, size_u, note], ...] in file o
 import collections
 import csv
 import json
+import os
 import sys
 
 sys.path.insert(0, "/data/tk960/code")
@@ -21,6 +22,9 @@ def load(root, cell):
     out = []
     for w, t0, lo, hi in C.W25 + C.W26:
         p = f"{root}/run/{w}/{cell}"
+        if not os.path.isdir(p):  # amendment 2 (PS-1339, В-266): y01…y07 cannot be re-run; listed, never silent
+            print(f"  {cell}: window {w} not run — skipped", file=sys.stderr)
+            continue
         b = C.ms(t0)
         ref = C.ld(p, w, t0, lo, hi)
         orders = collections.defaultdict(list)

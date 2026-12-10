@@ -136,3 +136,41 @@ def test_engine_unfilled_take_not_counted_twice():
     r = S.simulate(lots, flat_book(), [(10, 94 * P, 100 * Q, True)], k=1)
     assert r["take_q"] == 0 and r["take_fill"] == 0
     assert r["gross"] == pytest.approx(2.5 * (100 - 101))
+
+
+# ---------------------------------------------------------------- tables_b (amendment 1 items 2 and 6)
+import tables_b as TB  # noqa: E402
+
+
+def tb_trade(i, day, kind, eng, cov, nets=None, dep=50_000, sym="AUSDT"):
+    ent = TB.ms(day) + i * 60_000
+    rows = {S: dict(net=(nets or {}).get(S, eng * S / 500), ent_usd=S, exh=0, take_q=1.0, take_fill=1.0, ent_slip_bps=0.0, dep1_usd=dep,
+                    exit_slip_bps=0.0, net_m=0, net_e=0, net_et=0) for S in TB.SIZES} if cov else {}
+    return dict(cell="K0N+e", sym=sym, sig=ent, ent=ent, ext=ent + 60_000, day=day, mo=day[:7], kind=kind, eng=eng, eng_not=500.0, hold=1.0,
+                status="ok" if cov else "broken", cov=cov, rows=rows, bk=TB.bucket(dep) if cov else None)
+
+
+def test_extrapolate_additive_by_bucket_then_pool():
+    cov = [tb_trade(i, "2026-03-02", "take", 1.0, True, {S: S / 500 * 1.0 - S * 0.001 for S in TB.SIZES}) for i in range(10)]
+    unc = tb_trade(99, "2026-03-03", "take", -2.0, False)  # same coin -> its median bucket (10 covered, >= 10) -> delta -0,001
+    other = tb_trade(98, "2026-03-03", "stop", -3.0, False, sym="BUSDT")  # stop class has no covered trades -> delta 0
+    ex = TB.extrapolate(cov + [unc, other])
+    assert ex[id(unc)][10_000][0] == pytest.approx(10_000 * (-2.0 / 500 - 0.001))  # additive: a loss gets worse, not scaled down
+    assert ex[id(unc)][10_000][1] == pytest.approx(10_000) and not ex[id(unc)][10_000][2]
+    assert ex[id(other)][2_500][0] == pytest.approx(-15.0)
+
+
+def test_readable_months_rule():
+    ts = [tb_trade(i, "2026-02-03", "take", 1.0, i < 5) for i in range(10)]  # 5 / 10 covered -> readable
+    ts += [tb_trade(i, "2026-03-03", "take", 1.0, i < 4) for i in range(6)]  # 4 covered < 5 -> not
+    ts += [tb_trade(i, "2026-04-03", "take", 1.0, i < 5) for i in range(11)]  # 5 / 11 < 50 % -> not
+    tab, rmo = TB.readable(ts)
+    assert [tab[m][2] for m in ("2026-02", "2026-03", "2026-04")] == [True, False, False] and rmo["2026"] == {"2026-02"}
+
+
+def test_metrics_fixed_size_classes_and_streaks():
+    ts = [tb_trade(0, "2026-01-05", "stop", 0, True), tb_trade(1, "2026-01-05", "take", 0, True), tb_trade(2, "2026-02-05", "take", 0, True)]
+    m = TB.metrics([(ts[0], -100.0), (ts[1], -10.0), (ts[2], 330.0)], 10_000, "2026-01-01", "2026-03-01")
+    assert m["stop"] == (1, pytest.approx(-1.0), pytest.approx(-100.0)) and m["small"][0] == 1 and m["win"][0] == 1
+    assert m["months"] == {"2026-01": pytest.approx(-1.1), "2026-02": pytest.approx(3.3)} and m["mean_mo"] == pytest.approx(1.1)
+    assert m["ss"] == 1 and m["mm"] == 2 and m["rr"] == pytest.approx(330 / 55)
