@@ -11,23 +11,42 @@ Conventions (all stated here, checked by the critic):
 - Reference windows. «30-min pre-entry median» = median of ROLLING window sums (step 1 s, windows fully inside the 30 min before the signal bar = bars 0 .. ks - 1, ks = the signal bar):
   30-s taker-sell notional (E1, E5), 5-s taker-buy notional (E3), 60-s taker-sell notional (E6). Median 0 or a missing second in the reference = the rule is NOT evaluable on that trade
   (no firing; counted by `ref_status`). «volume» = notional (price x qty) of the taker side; sell = taker sell = the aggressor hits the bid, our way (down).
-- E1  P, F: sum(sell, last 30 s) >= 2 x med30  and |last[k] / last[k - 30] - 1| <= 1 bp  (price moved at most 1 bp either way: «absorption»).
+- E1  P, F: sum(sell, last 30 s) >= 2 x med30  and calm = NO LOWER LOW by more than 1 bp over the 30-s window (amendment 13 / V5; bar LOWS, not endpoints: (lo of the window's first
+  bar - the lowest bar low of the window) <= 1 bp of that first low; a rise is calm, a dip-and-back is not). Action (ev_cf): every lot's stop -> the window's high x (1 + 1 bp).
 - E2  P: from 30 bars after the entry bar (the last 30 s lie after the entry): sum(sell, last 30 s) < 1/3 x sum(sell, the 30 bars before the entry bar) (that sum > 0).
 - E3  any state: a lot whose BASE exit is a hard-stop fill (role stop, note `stop`, trigger ms = aux) touched its stop on a burst: sum(taker-buy, 5 bars ending at the trigger bar) >=
   3 x med5b. t = end of the trigger bar. (The «5-s VWAP is back inside» of the thesis is the OUTCOME of the hold, not a causal condition: from t the hard stops are 5-s-VWAP
   stops, see ev_cf. If the VWAP is still beyond, the stop fires one bar later.)
-- E4  any state, at the end of every BTCUSDT minute: r = close_m / close_{m-1} - 1 > 1 x sigma, sigma = std (ddof 1) of the previous <= 60 minute returns (>= 30 required).
-- E5  B: sum(sell, last 30 s) >= 2 x med30.
+- E4  any state, at the end of every BTCUSDT minute (amendment 13 / V5): the minute return r = close_m / close_{m-1} - 1 >= 3 x sigma, sigma = std (ddof 1) of the previous <= 60 minute
+  returns (>= 30 required)  OR  a BTC short-liquidation burst: the minute's BTCUSDT short-liquidation notional (side BUY = a short liquidated = a forced buyer) > 0 and >= the 95th pct
+  (np.percentile, linear) of the per-minute BTCUSDT short-liquidation notional of the previous <= 60 minutes (>= 30 minutes with data required; a minute without an hour file is not data).
+- E5  B (amendment 13 / V5; the old volume clause is removed): fuel = the forced seller observed directly: sum(long-liquidation notional of the coin, the 30 bars AFTER the break bar kb:
+  bars kb + 1 .. kb + 30) > 0 and >= the median of the rolling 30-s long-liquidation sums of the coin over the 30 min before the signal (bars 0 .. ks - 1; the median may be 0). One decision,
+  at the end of bar kb + 30 (t = t_of_k(kb + 30)); every second of those windows needs `liq_ok`. Action: add a half lot (ev_cf, unchanged).
 - E6  at the signal (t = sig): sum(sell, 60 bars before the signal bar) < median of the rolling 60-s sell sums of the 30 min before (strict <; median 0 -> not evaluable).
-- E7  any state: MFE of lot 1 since the entry (entry price - lowest bar low) >= 0,5 % of the entry price and taker-buy share over the last 30 s >= 60 % (total > 0).
-- E8  F, B, in profit (last < the mean entry price of the filled lots): sum(long liquidations, bars k-89 .. k-30) > 0 and sum(long liquidations, bars k-29 .. k) == 0, all those seconds with a
-  liquidation file (`liq_ok`).
+- E7  any state: MFE of lot 1 since the entry (entry price - lowest bar low) >= 0,5 % of the entry price and taker-buy share over the last 30 s >= 60 % (total > 0). Trigger unchanged;
+  action (amendment 13 / V5, ev_cf): stop behind the flip window's (the last 30 s) high x (1 + 1 bp), only where tighter than the base stop in force.
+- E8  F, B, in profit (last < the mean entry price of the filled lots) (amendment 13 / V5): start = a CLUSTER of long liquidations in the 60 s ending at bar k - 30 (bars k-89 .. k-30): the
+  number of long-liquidation prints >= 3 OR (notional > 0 and notional >= the coin's 95th pct of the rolling 60-s long-liquidation notional over the 30 min before the signal, bars 0 ..
+  ks - 1); end = then NO long liquidation for 30 s (sum over bars k-29 .. k == 0). Fires at the first such k. All seconds k-89 .. k and the reference window need a liquidation file
+  (`liq_ok`). («notional > 0» is added to the literal «>= 95th pct»: on a coin with no liquidation in the reference window the 95th pct is 0 and «>= 0» would hold on every second.)
 - E9  at the signal (t = sig): wall = the largest single bid level (price x qty) with level <= price <= best bid in the L2 snapshot at the entry (TK-984 capture at `cap_t` = e1 fill,
   status ok) >= 5 x the median bid level size of that snapshot. DEVIATION (stated): the captures hold one snapshot at the fill, no 30-min level history and no book after it, so the
   «30-min median» is the median of the snapshot's bid levels (+-25 % of the mid) and the «refilled >= 80 % within 5 s after a hit» clause cannot be evaluated: E9 = the size clause only.
 - E10 P: the first bar end >= entry + 530 s, if the state there is P and the base position is still open.
 - E11 B: after the break bar kb, last[k] >= level (returned through the level) and sum(buy, last 30 s) > sum(sell, the 30 bars ending at the break bar).
 - E12 never evaluated: the sweep needs the book at the break moment and no capture holds it (amendment 10 §1); printed as «no book».
+
+Amendment 13 (critic round 13, V1 - V7) adds to this module:
+- `CLASS` (V1): EVENT = E3, E8, E11, E12; INDICATOR = E1, E4, E5, E7; TIMER-FILTER = E2, E6, E9, E10 (column `cls` of rows.csv). «Event» is claimed only for the event family.
+- `earliest_s(ctx, rule)` (V2): the earliest possible firing second AFTER THE ENTRY, from the rule definition: E1 / E6 / E7 / E8 / E9 / E12 0 (their windows may use pre-entry seconds or
+  they act at the signal), E2 30 (its 30-s window lies after the entry), E5 30 (the 30 s after the break, the break is at the entry bar at the earliest), E10 530, E11 1 (the bar after
+  the break), E3 = the first hard-stop trigger of the trade (nan: no hard stop = the rule cannot fire), E4 = the first BTC minute end after the entry (0 .. 60 s, per trade).
+  Column `t_min_s`; ev_read prints b_t = the base rate among trades still open at that second (base exit > entry + t_min_s).
+- `uncond_counts(ctx, rule)` (V3): the STATE-FREE part of the condition (no state P / F / B, no entry, no our stop, no our level) evaluated on every second of the 30-min pre-signal
+  window (bars 0 .. ks - 1, windows fully inside it): (seconds evaluated, seconds holding). E1: calm + sell >= 2 x med30; E2: sell 30 s < 1/3 x the 30 s before; E4: the BTC minute
+  condition on the minute ends of the window (unit = minutes); E5: long-liquidation 30-s sum > 0 and >= the median of the 30-s sums; E7: taker-buy share of the last 30 s >= 60 % (the
+  MFE clause is our position's); E8: cluster ending 30 s ago + quiet 30 s. No state-free condition (`UNCOND_REASON` is printed instead): E3, E6, E9, E10, E11, E12.
 """
 from __future__ import annotations
 
@@ -42,6 +61,13 @@ P, F, B, N, S = "P", "F", "B", "N", "S"
 RULES = ("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E12")
 ENTRY_RULES = ("E6", "E9")
 BOOK_RULES = ("E9", "E12")
+EVENT, INDICATOR, TIMER = "EVENT", "INDICATOR", "TIMER-FILTER"
+CLASS = dict(E1=INDICATOR, E2=TIMER, E3=EVENT, E4=INDICATOR, E5=INDICATOR, E6=TIMER, E7=INDICATOR, E8=EVENT, E9=TIMER, E10=TIMER, E11=EVENT, E12=EVENT)
+EVENT_FAMILY = tuple(r for r in RULES if CLASS[r] == EVENT)                    # E3, E8, E11, E12
+EARLIEST_S = dict(E1=0.0, E2=30.0, E5=30.0, E6=0.0, E7=0.0, E8=0.0, E9=0.0, E10=530.0, E11=1.0, E12=0.0)
+UNCOND_REASON = dict(E3="needs our hard stop", E6="entry-time filter", E9="entry-time (the book at the entry)", E10="timer, no market condition", E11="needs our level break",
+                     E12="no book")
+UNCOND_MAX = 0.10        # a state-free condition holding on more than this share of the pre-signal seconds is not an event
 
 
 # ───────────────────────────── trade structure from the order log ─────────────────────────────
@@ -89,6 +115,27 @@ def roll(x: np.ndarray, w: int) -> np.ndarray:
     return r
 
 
+def roll_min(x: np.ndarray, w: int) -> np.ndarray:
+    """r[k] = min of x[k - w + 1 .. k]; NaN for k < w - 1."""
+    r = np.full(len(x), np.nan)
+    if len(x) >= w:
+        r[w - 1:] = np.lib.stride_tricks.sliding_window_view(np.asarray(x, np.float64), w).min(axis=1)
+    return r
+
+
+def roll_max(x: np.ndarray, w: int) -> np.ndarray:
+    """r[k] = max of x[k - w + 1 .. k]; NaN for k < w - 1."""
+    r = np.full(len(x), np.nan)
+    if len(x) >= w:
+        r[w - 1:] = np.lib.stride_tricks.sliding_window_view(np.asarray(x, np.float64), w).max(axis=1)
+    return r
+
+
+def window_high(ctx: "Ctx", k: int, w: int = 30) -> float:
+    """highest bar high of the w bars ending at bar k (the flip / absorption window of E1 / E7); fewer bars at the start of the tape."""
+    return float(ctx.hi[max(0, k - w + 1):k + 1].max())
+
+
 class Ctx:
     """One trade: meta (record of ev_tape), bars (dict of arrays of ev_tape incl. liq_* / btc_*), book (dict or None)."""
 
@@ -100,6 +147,7 @@ class Ctx:
             setattr(self, k, np.asarray(bars[k]))
         self.liq_long = np.asarray(bars["liq_long"]) if "liq_long" in bars else np.zeros(self.n)
         self.liq_ok = np.asarray(bars["liq_ok"]) if "liq_ok" in bars else np.zeros(self.n, bool)
+        self.liq_long_n = np.asarray(bars["liq_long_n"]) if "liq_long_n" in bars else np.zeros(self.n)
         self.sym, self.sig, self.ent, self.ext = meta["sym"], int(meta["sig"]), int(meta["ent"]), int(meta["ext"])
         self.level = int(meta.get("level_e8", 0))
         self.lots = parse_lots(meta["orders"])
@@ -108,6 +156,7 @@ class Ctx:
         self.kl = min(self.n - 1, (self.ext + 999) // 1000 - 2 - self.b0)          # last bar whose end is < the base exit
         self.t_end = (self.b0 + np.arange(self.n, dtype=np.int64) + 1) * 1000
         self._bad = np.concatenate(([0], np.cumsum(~self.ok)))
+        self._lbad = np.concatenate(([0], np.cumsum(~self.liq_ok.astype(bool))))
         self._ref: dict = {}
         self._state = None
         self._brk = None
@@ -141,6 +190,25 @@ class Ctx:
             v = med if med > 0 else None
         self._ref[name] = v
         return v
+
+    def ref_liq(self, name: str):
+        """liquidation references of the coin over the 30 min before the signal bar (bars 0 .. ks - 1, rolling windows fully inside, step 1 s): 'lq30' = the median of the 30-s long-liquidation
+        sums (E5), 'lq60' = the 95th pct of the 60-s long-liquidation sums (E8). May be 0 (no liquidation in the window); None = a second of the window has no liquidation file (not evaluable)."""
+        key = "liq_" + name
+        if key in self._ref:
+            return self._ref[key]
+        w, q = dict(lq30=(30, 50.0), lq60=(60, 95.0))[name]
+        v = None
+        k0, k1 = self.ks - 1800, self.ks - 1
+        if k0 >= 0 and k1 < self.n and self.liqw(k0, k1):
+            r = roll(self.liq_long[k0:k1 + 1], w)[w - 1:]
+            v = float(np.percentile(r, q)) if len(r) else None
+        self._ref[key] = v
+        return v
+
+    def liqw(self, k0: int, k1: int) -> bool:
+        """a liquidation file covers every second of bars k0 .. k1 (and the window lies inside the tape)."""
+        return k0 >= 0 and k1 < self.n and self._lbad[k1 + 1] - self._lbad[k0] == 0
 
     # ---- break / state
     def break_bar(self):
@@ -226,19 +294,37 @@ def _ok_mask(ctx: Ctx, w: int) -> np.ndarray:
     return (k - w >= 0) & (c[k + 1] - c[lo] == 0)
 
 
+def _liq_ok_mask(ctx: Ctx, w: int) -> np.ndarray:
+    """bars k where a liquidation file covers every second of bars k - w .. k."""
+    c = ctx._lbad
+    k = np.arange(ctx.n)
+    lo = np.maximum(k - w, 0)
+    return (k - w >= 0) & (c[k + 1] - c[lo] == 0)
+
+
 # ───────────────────────────── condition masks (True = the rule condition holds at the end of bar k, in its eligible range) ─────────────────────────────
+
+def calm_low(ctx: Ctx) -> np.ndarray:
+    """E1 calm (amendment 13): at the end of bar k (30-s window = bars k-29 .. k) there is NO LOWER LOW by more than 1 bp: (the low of the window's first bar - the lowest bar low of the
+    window) <= 1 bp of that first low. False where the window does not fit the tape."""
+    lo = ctx.lo.astype(np.float64)
+    first = np.full(ctx.n, np.nan)
+    if ctx.n >= 30:
+        first[29:] = lo[:ctx.n - 29]
+    mn = roll_min(lo, 30)
+    with np.errstate(invalid="ignore"):
+        return (first - mn) <= 1e-4 * first
+
 
 def cond_E1(ctx: Ctx) -> np.ndarray:
     med = ctx.ref("sv30")
     if med is None:
         return np.zeros(ctx.n, bool)
     r = roll(ctx.sv, 30)
-    prev = np.concatenate((np.zeros(30, np.int64), ctx.last[:-30])) if ctx.n > 30 else np.zeros(ctx.n, np.int64)
     with np.errstate(invalid="ignore", divide="ignore"):
-        calm = np.abs(ctx.last / np.where(prev > 0, prev, np.nan) - 1.0) <= 1e-4
         vol = r >= 2.0 * med
     st = ctx.states()
-    return _window_mask(ctx, ctx.ke, ctx.kl) & vol & calm & np.isin(st, (0, 1)) & _ok_mask(ctx, 30)
+    return _window_mask(ctx, ctx.ke, ctx.kl) & vol & calm_low(ctx) & np.isin(st, (0, 1)) & _ok_mask(ctx, 29)
 
 
 def cond_E2(ctx: Ctx) -> np.ndarray:
@@ -277,27 +363,49 @@ def cond_E3(ctx: Ctx) -> np.ndarray:
     return m
 
 
-def btc_signals(ctx: Ctx):
-    """[(bar index, True)] at the ends of the BTCUSDT minutes with a return > 1 sigma: array over bars."""
-    m = np.zeros(ctx.n, bool)
+BTC_SIGMA_K = 3.0        # E4: the BTC minute return in sigmas
+BTC_LIQ_PCT = 95.0       # E4: the BTC short-liquidation burst = the minute's notional >= this pct of the previous 60 minutes
+
+
+def btc_events(ctx: Ctx):
+    """E4 on the stored BTCUSDT minutes: (t_end ms of each minute, evaluable, holds). Part A: the minute return >= 3 sigma of the previous <= 60 returns (>= 30 required, sigma > 0);
+    part B: the minute's BTC short-liquidation notional > 0 and >= the 95th pct of the previous <= 60 minutes with data (>= 30 required, the minute itself needs data). evaluable = A or B can
+    be evaluated at this minute; holds = A or B is true."""
     b = ctx.bars
     if "btc_c" not in b or len(b["btc_c"]) < 3:
-        return m
+        return np.zeros(0, np.int64), np.zeros(0, bool), np.zeros(0, bool)
     m0, c, ok = int(b["btc_m0"]), np.asarray(b["btc_c"], np.float64), np.asarray(b["btc_ok"])
-    ret = np.full(len(c), np.nan)
+    nm = len(c)
+    ret = np.full(nm, np.nan)
     good = (c[:-1] > 0) & (c[1:] > 0) & ok[:-1] & ok[1:]
     ret[1:][good] = c[1:][good] / c[:-1][good] - 1.0
-    for i in range(1, len(c)):
+    lq = np.asarray(b["btc_liq_short"], np.float64) if "btc_liq_short" in b else np.zeros(nm)
+    lok = np.asarray(b["btc_liq_ok"], bool) if "btc_liq_ok" in b else np.zeros(nm, bool)
+    ev, hold = np.zeros(nm, bool), np.zeros(nm, bool)
+    for i in range(1, nm):
         prev = ret[max(1, i - 60):i]
         prev = prev[~np.isnan(prev)]
-        if len(prev) < 30 or np.isnan(ret[i]):
-            continue
-        sd = float(prev.std(ddof=1))
-        if sd > 0 and ret[i] > sd:
-            t_end = (m0 + i + 1) * 60_000                 # minute i ends here
-            k = t_end // 1000 - ctx.b0 - 1
-            if ctx.ke <= k <= ctx.kl:
-                m[k] = True
+        if len(prev) >= 30 and not np.isnan(ret[i]):
+            ev[i] = True
+            sd = float(prev.std(ddof=1))
+            if sd > 0 and ret[i] >= BTC_SIGMA_K * sd:
+                hold[i] = True
+        if lok[i]:
+            pl = lq[max(0, i - 60):i][lok[max(0, i - 60):i]]
+            if len(pl) >= 30:
+                ev[i] = True
+                if lq[i] > 0 and lq[i] >= float(np.percentile(pl, BTC_LIQ_PCT)):
+                    hold[i] = True
+    return (m0 + np.arange(nm, dtype=np.int64) + 1) * 60_000, ev, hold
+
+
+def btc_signals(ctx: Ctx):
+    """bool array over bars: True at the end of a BTCUSDT minute where E4 holds (inside the position: ke <= k <= kl)."""
+    m = np.zeros(ctx.n, bool)
+    t_end, _ev, hold = btc_events(ctx)
+    k = t_end // 1000 - ctx.b0 - 1
+    sel = hold & (k >= ctx.ke) & (k <= ctx.kl) & (k < ctx.n)
+    m[k[sel]] = True
     return m
 
 
@@ -306,12 +414,22 @@ def cond_E4(ctx: Ctx) -> np.ndarray:
 
 
 def cond_E5(ctx: Ctx) -> np.ndarray:
-    med = ctx.ref("sv30")
+    """E5 (amendment 13): one decision at the end of bar kb + 30 (kb = the break bar): the coin's long-liquidation notional of the 30 bars after the break > 0 and >= the median of the
+    rolling 30-s sums of the 30 min before the signal."""
+    m = np.zeros(ctx.n, bool)
+    kb = ctx.break_bar()
+    if kb is None:
+        return m
+    k = kb + 30
+    if k > ctx.kl or k >= ctx.n or not ctx.liqw(kb + 1, k):
+        return m
+    med = ctx.ref_liq("lq30")
     if med is None:
-        return np.zeros(ctx.n, bool)
-    with np.errstate(invalid="ignore"):
-        vol = roll(ctx.sv, 30) >= 2.0 * med
-    return _window_mask(ctx, ctx.ke, ctx.kl) & vol & (ctx.states() == 2) & _ok_mask(ctx, 29)
+        return m
+    s = float(ctx.liq_long[kb + 1:k + 1].sum())
+    if s > 0 and s >= med:
+        m[k] = True
+    return m
 
 
 def cond_E7(ctx: Ctx) -> np.ndarray:
@@ -326,18 +444,28 @@ def cond_E7(ctx: Ctx) -> np.ndarray:
     return _window_mask(ctx, ctx.ke, ctx.kl) & ok & _ok_mask(ctx, 29)
 
 
+def cluster_quiet(ctx: Ctx) -> np.ndarray | None:
+    """E8 liquidation pattern (amendment 13) at the end of bar k: a cluster of long liquidations in the 60 s ending at bar k - 30 (bars k-89 .. k-30: >= 3 prints, or notional > 0 and >=
+    the coin's 95th pct of the rolling 60-s notional over the 30 min before the signal) and then no long liquidation for 30 s (bars k-29 .. k). None = no reference (liquidation file missing)."""
+    p95 = ctx.ref_liq("lq60")
+    if p95 is None:
+        return None
+    la, ln, lb = roll(ctx.liq_long, 60), roll(ctx.liq_long_n, 60), roll(ctx.liq_long, 30)     # la / ln[k] = bars k-59..k ; lb[k] = bars k-29..k
+    prev_a, prev_n = np.full(ctx.n, np.nan), np.full(ctx.n, np.nan)
+    if ctx.n > 30:
+        prev_a[30:], prev_n[30:] = la[:-30], ln[:-30]                       # bars k-89 .. k-30
+    with np.errstate(invalid="ignore"):
+        return ((prev_n >= 3) | ((prev_a > 0) & (prev_a >= p95))) & (lb == 0)
+
+
 def cond_E8(ctx: Ctx) -> np.ndarray:
-    la, lb = roll(ctx.liq_long, 60), roll(ctx.liq_long, 30)              # la[k] = bars k-59..k ; lb[k] = bars k-29..k
-    k = np.arange(ctx.n)
-    prev = np.full(ctx.n, np.nan)
-    prev[30:] = la[:-30]                                                    # bars k-89 .. k-30
-    lok = np.concatenate(([0], np.cumsum(~ctx.liq_ok)))
-    lo = np.maximum(k - 89, 0)
-    liq_ok = (k >= 89) & (lok[k + 1] - lok[lo] == 0)
+    cq = cluster_quiet(ctx)
+    if cq is None:
+        return np.zeros(ctx.n, bool)
     ent = ctx.mean_entry()
     with np.errstate(invalid="ignore"):
-        cond = (prev > 0) & (lb == 0) & (ctx.last < ent)
-    return _window_mask(ctx, ctx.ke, ctx.kl) & cond & liq_ok & np.isin(ctx.states(), (1, 2))
+        prof = ctx.last < ent
+    return _window_mask(ctx, ctx.ke, ctx.kl) & cq & prof & _liq_ok_mask(ctx, 89) & np.isin(ctx.states(), (1, 2))
 
 
 def cond_E10(ctx: Ctx) -> np.ndarray:
@@ -429,7 +557,90 @@ def fire(ctx: Ctx, rule: str):
 def ref_status(ctx: Ctx) -> dict:
     """which references exist for the trade (printed per rule: n not evaluable)."""
     return dict(sv30=ctx.ref("sv30") is not None, bv5=ctx.ref("bv5") is not None, sv60=ctx.ref("sv60") is not None,
+                lq30=ctx.ref_liq("lq30") is not None, lq60=ctx.ref_liq("lq60") is not None,
                 book=ctx.book is not None, btc="btc_c" in ctx.bars and len(ctx.bars["btc_c"]) > 2)
+
+
+# ───────────────────────────── V2: the earliest firing second; V3: the state-free condition on the pre-signal window ─────────────────────────────
+
+def earliest_s(ctx: Ctx, rule: str) -> float:
+    """the earliest possible firing second after the entry, from the rule definition (module docstring); nan = the rule cannot fire on this trade (E3: no hard-stop exit)."""
+    if rule == "E3":
+        t = [L["trig_ms"] for k, L in ctx.lots.items() if k >= 0 and L["exit_kind"] == "stop" and L["trig_ms"]]
+        return (min(t) - ctx.ent) / 1000.0 if t else float("nan")
+    if rule == "E4":                                                  # the first BTC minute end whose bar is in the position (k >= ke)
+        if not 0 <= ctx.ke < ctx.n:
+            return float("nan")
+        t1 = -(-int(ctx.t_end[ctx.ke]) // 60_000) * 60_000
+        return (t1 - ctx.ent) / 1000.0
+    return EARLIEST_S[rule]
+
+
+def _pre_counts(ctx: Ctx, ev: np.ndarray, hold: np.ndarray) -> tuple[int, int]:
+    """(seconds evaluated, seconds holding) over the bars of the 30-min pre-signal window (bars 0 .. ks - 1); `hold` counts only where `ev`."""
+    pre = np.arange(ctx.n) <= ctx.ks - 1
+    e = ev & pre
+    return int(e.sum()), int((e & hold).sum())
+
+
+def _u_E1(ctx: Ctx):
+    med = ctx.ref("sv30")
+    if med is None:
+        return 0, 0
+    with np.errstate(invalid="ignore"):
+        hold = (roll(ctx.sv, 30) >= 2.0 * med) & calm_low(ctx)
+    return _pre_counts(ctx, _ok_mask(ctx, 29), hold)
+
+
+def _u_E2(ctx: Ctx):
+    r = roll(ctx.sv, 30)
+    prev = np.full(ctx.n, np.nan)
+    if ctx.n > 30:
+        prev[30:] = r[:-30]                                           # prev[k] = the 30 s before the window of bar k (bars k-59 .. k-30)
+    with np.errstate(invalid="ignore"):
+        hold = (prev > 0) & (r < prev / 3.0)
+    return _pre_counts(ctx, _ok_mask(ctx, 59), hold)
+
+
+def _u_E4(ctx: Ctx):
+    t_end, ev, hold = btc_events(ctx)
+    k = t_end // 1000 - ctx.b0 - 1
+    sel = (k >= 0) & (k <= ctx.ks - 1) & ev
+    return int(sel.sum()), int((sel & hold).sum())
+
+
+def _u_E5(ctx: Ctx):
+    med = ctx.ref_liq("lq30")
+    if med is None:
+        return 0, 0
+    s = roll(ctx.liq_long, 30)
+    with np.errstate(invalid="ignore"):
+        hold = (s > 0) & (s >= med)
+    return _pre_counts(ctx, _liq_ok_mask(ctx, 29), hold)
+
+
+def _u_E7(ctx: Ctx):
+    rb, rs = roll(ctx.bv, 30), roll(ctx.sv, 30)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        hold = ((rb + rs) > 0) & (rb / (rb + rs) >= 0.6)
+    return _pre_counts(ctx, _ok_mask(ctx, 29), hold)
+
+
+def _u_E8(ctx: Ctx):
+    cq = cluster_quiet(ctx)
+    if cq is None:
+        return 0, 0
+    return _pre_counts(ctx, _liq_ok_mask(ctx, 89), cq)
+
+
+UNCOND = dict(E1=_u_E1, E2=_u_E2, E4=_u_E4, E5=_u_E5, E7=_u_E7, E8=_u_E8)
+
+
+def uncond_counts(ctx: Ctx, rule: str):
+    """V3: (seconds evaluated, seconds holding) of the rule's state-free condition on the 30-min pre-signal window of this trade (E4: minute ends); None = the rule has no state-free
+    condition (the reason is `UNCOND_REASON[rule]`)."""
+    f = UNCOND.get(rule)
+    return f(ctx) if f is not None else None
 
 
 def fire_info(ctx: Ctx, t: int) -> dict:

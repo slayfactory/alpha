@@ -16,14 +16,18 @@ Bars (1 s, grid = whole seconds, bar k covers [(b0 + k) * 1000, (b0 + k + 1) * 1
   hi, lo, first, last (price e8; an empty second carries the last price, cnt = 0), bv / sv = taker-buy / taker-sell notional (price x qty, quote units), qty (base),
   cnt, ok (the day of this second was readable), xp / xt (n + 1 values, index j = the boundary at the START of bar j: price / time of the first trade strictly after
   start_j + 4 ms = the counterfactual fill `latx` of a rule that fires at that boundary; 0 when the tape holds no later trade),
-  liq_long / liq_short (CHD notional of the coin per second; side SELL = a long liquidated), liq_ok (the hour file exists and is not a dead stream),
-  BTCUSDT minute closes (btc_m0 = first minute index since epoch, btc_c e8, btc_ok) over [sig - 60 min, exit].
+  liq_long / liq_short (CHD notional of the coin per second; side SELL = a long liquidated, any other side = a short liquidated), liq_long_n (number of long-liquidation prints of the
+  coin per second, amendment 13 / E8 cluster), liq_ok (the hour file exists and is not a dead stream),
+  BTCUSDT minute closes (btc_m0 = first minute index since epoch, btc_c e8, btc_ok) over [sig - 60 min, exit];
+  btc_liq_short / btc_liq_ok (amendment 13 / E4): BTCUSDT short-liquidation notional (side BUY = a short liquidated, mirrored from the coin: not SELL) per minute of the same grid as
+  btc_c, and the coverage flag of that minute (the hour file exists and is not a dead stream; an uncovered minute is NOT «no liquidations»).
 Out: <out>/<sym>-<sig>.npz and <out>/meta.jsonl (one line per (trade, line) record: ids, outcome, level, compact order log, tape status).
 """
 from __future__ import annotations
 
 import csv
 import datetime as dt
+import functools
 import json
 import os
 import struct
@@ -380,19 +384,26 @@ def btc_minutes(store: Store, a: int, b: int, cache: dict):
     return m0, c, np.concatenate(oks)
 
 
+@functools.lru_cache(maxsize=4)
+def _hour_table(path: str):
+    """the hour file of all coins (cached: the coin and BTCUSDT of one trade read the same hour)."""
+    import pyarrow.parquet as pq
+    return pq.read_table(path, columns=["sym", "side", "trade_time", "notional"])
+
+
 def read_liq_hour(path: str, sym: str):
     """(rows in the hour file, {side, trade_time, notional} of the coin) — a file with no row at all is a dead stream (TK-931)."""
     import pyarrow.compute as pc
-    import pyarrow.parquet as pq
-    tb = pq.read_table(path, columns=["sym", "side", "trade_time", "notional"])
+    tb = _hour_table(path)
     if tb.num_rows == 0:
         return 0, None
     return tb.num_rows, tb.filter(pc.equal(tb["sym"], sym)).to_pydict()
 
 
 def liq_arrays(sym: str, b0: int, n: int, root: str = LIQ_ROOT, reader=read_liq_hour):
-    """CHD liquidations of the coin per second: (long, short, ok). A missing hour file or a file without any row (dead stream, TK-931) = not ok."""
-    lng, sht, ok = np.zeros(n), np.zeros(n), np.zeros(n, bool)
+    """CHD liquidations of the coin per second: (long, short, ok, long_n). A missing hour file or a file without any row (dead stream, TK-931) = not ok.
+    long / short = notional (side SELL = a long liquidated, any other side = a short liquidated); long_n = the number of long-liquidation prints of the second (amendment 13, E8 cluster)."""
+    lng, sht, ok, cnt = np.zeros(n), np.zeros(n), np.zeros(n, bool), np.zeros(n)
     a, e = b0 * 1000, (b0 + n) * 1000
     h = a // 3_600_000 * 3_600_000
     while h < e:
@@ -406,9 +417,22 @@ def liq_arrays(sym: str, b0: int, n: int, root: str = LIQ_ROOT, reader=read_liq_
                 for s, tt, nt in zip(d["side"], d["trade_time"], d["notional"]):
                     k = tt // 1000 - b0
                     if 0 <= k < n:
-                        (lng if s == "SELL" else sht)[k] += nt
+                        if s == "SELL":
+                            lng[k] += nt
+                            cnt[k] += 1
+                        else:
+                            sht[k] += nt
         h += 3_600_000
-    return lng, sht, ok
+    return lng, sht, ok, cnt
+
+
+def btc_liq_minutes(m0: int, n: int, **kw):
+    """BTCUSDT short-liquidation notional per minute (amendment 13, E4): minutes m0 .. m0 + n - 1 (the grid of `btc_minutes`) -> (notional, ok) of length n;
+    the seconds of `liq_arrays('BTCUSDT')` summed per minute, a minute is ok only if every second of it is (the hour file of the minute exists and has rows)."""
+    if n <= 0:
+        return np.zeros(0), np.zeros(0, bool)
+    _lng, sht, ok, _cnt = liq_arrays("BTCUSDT", m0 * 60, n * 60, **kw)
+    return sht.reshape(n, 60).sum(axis=1), ok.reshape(n, 60).all(axis=1)
 
 
 # ───────────────────────────── one trade ─────────────────────────────
@@ -428,11 +452,13 @@ def extract(rec: dict, store: Store, out_dir: str, btc_cache: dict, ends: dict |
         return meta
     T, P, V, B, okd = store.span(rec["sym"], b0 * 1000, (b0 + n) * 1000)
     bars = make_bars(T, P, V, B, b0, n, okd)
-    lng, sht, lok = liq_arrays(rec["sym"], b0, n)
+    lng, sht, lok, lcn = liq_arrays(rec["sym"], b0, n)
     bm0, bc, bok = btc_minutes(store, sig - BTC_PRE_MS, min(ext, LAST_MS - 1) + 1, btc_cache)
-    np.savez_compressed(f"{out_dir}/{rec['id']}.npz", **bars, liq_long=lng, liq_short=sht, liq_ok=lok, btc_m0=np.int64(bm0), btc_c=bc, btc_ok=bok)
+    bls, blo = btc_liq_minutes(int(bm0), len(bc))
+    np.savez_compressed(f"{out_dir}/{rec['id']}.npz", **bars, liq_long=lng, liq_short=sht, liq_ok=lok, liq_long_n=lcn, btc_m0=np.int64(bm0), btc_c=bc, btc_ok=bok,
+                        btc_liq_short=bls, btc_liq_ok=blo)
     meta.update(miss_days=sorted(int(d) for d, g in okd.items() if not g), liq_miss_s=int((~lok).sum()), ticks=int(len(T)), bars_nonempty=int((bars["cnt"] > 0).sum()),
-                btc_minutes=int(len(bc)), btc_missing=int((~bok).sum()))
+                btc_minutes=int(len(bc)), btc_missing=int((~bok).sum()), btc_liq_missing=int((~blo).sum()))
     return meta
 
 
@@ -476,7 +502,7 @@ def main(argv):
             fh.write(json.dumps(m, ensure_ascii=False) + "\n")
             fh.flush()
             print(r["id"], r["w"], r["line"], "n", m["n"], "iso", m["iso"], "cut", m["cut"], "miss_days", m["miss_days"], "ticks", m.get("ticks"), "nonempty", m.get("bars_nonempty"),
-                  "btc_miss", m.get("btc_missing"), "liq_miss_s", m["liq_miss_s"], flush=True)
+                  "btc_miss", m.get("btc_missing"), "liq_miss_s", m["liq_miss_s"], "btc_liq_miss", m.get("btc_liq_missing"), flush=True)
     print("done", len(recs), "records", round(time.time() - t0, 1), "s", flush=True)
 
 
