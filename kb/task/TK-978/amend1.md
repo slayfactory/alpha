@@ -1,0 +1,8 @@
+# TK-978 prereg amendment 1 (Chronicle PS-1328, amends PS-1326)
+
+Amendment 1 to PS-1326 (TK-978, H-369), written 10.12.2026 BEFORE any fit and before any outcome; critic review 5 (`thr_76q8w4fmrp`) recommended, taken by the executor.
+
+Cause (label-free batch table, srv /data/tk978/out/counts.json): the coin-scale G2 / G3 columns shift between the train-heavy 2025 and 2026 (pull30_P median 1,29 P vs 0; ladder30_P 2,55 vs 0; repost30_P 0,23 vs 0; oblink30_d 0,20 vs 0; blinks fire on 40 % vs 18 % of frames), not by the unrepaired-gap artefact (gap-clean = full). 2025 is 3 coins for 72 % of the restricted frames.
+
+1. Fifth R1 set **W + Gn**: the 16 G columns each ÷ the coin's own causal level = the mean of that column over the coin's earlier restricted live not-dirty frames (all earlier coin-days of the coin + frames of the same day with a strictly earlier τ); nan under 1 000 prior finite values or a prior mean ≤ 0. Computed from the existing feature files (`tools/p42/tk978/fit.py norm` / `gnorm`), no new batch. Same pool rows, fits (3 seeds, both lines), rank-matched and train-only lines, pass rule as the other R1 sets. R1 multiplicity 1 − 0,05 / 5.
+2. Binding readings (critic review 5): every 2025 line of R1 / R3 is read first «without the top 3 coins», the with-top-3 line is context; < 100 signals after removing the top 3 coins = «проверка слепа (concentration)» (R1 / R3, and trades in R2 / R4). A G set failing in 2026 with the train AUC up and the test AUC flat / down = «fail under a train → test shift»; the «не работает» line names Gn's result as the tested fix and per-coin-day normalisation as untested. The read gives the 2025 sanity column also without the top 3 coins.
