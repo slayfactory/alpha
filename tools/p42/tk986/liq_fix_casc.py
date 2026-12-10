@@ -78,7 +78,8 @@ def main():
         sm = {}
         for k, v in grp.items():
             n = max(len(v), 1)
-            sm[k] = dict(n=len(v), notional=round(sum(x["nt"] for x in v)), no_raw_row_at_T=round(sum(1 for x in v if x["raw_rows"] == 0) / n, 3), qty_eq=round(sum(x["qty_eq"] for x in v) / n, 3),
+            sm[k] = dict(n=len(v), notional=round(sum(x["nt"] for x in v)), n_only_IF=sum(1 for x in v if x["only_IF"]), notional_only_IF=round(sum(x["nt"] for x in v if x["only_IF"])),
+                         n_no_raw=sum(1 for x in v if x["raw_rows"] == 0), notional_no_raw=round(sum(x["nt"] for x in v if x["raw_rows"] == 0)), no_raw_row_at_T=round(sum(1 for x in v if x["raw_rows"] == 0) / n, 3), qty_eq=round(sum(x["qty_eq"] for x in v) / n, 3),
                          IF_row_at_T=round(sum(x["IF_at_T"] for x in v) / n, 3), only_IF_rows_at_T=round(sum(x["only_IF"] for x in v) / n, 3), IF_marker_5ms=round(sum(x["if5"] for x in v) / n, 3))
         res[s] = dict(hours=hrs, minute_prints=pm, minute_missing_share=[round(x, 3) for x in ms_], spearman_prints_vs_missing=spearman(pm, ms_), r_groups=sm,
                       types_all={k: int((ot == k).sum()) for k in ("MARKET", "INSURANCE_FUND", "NA")})
