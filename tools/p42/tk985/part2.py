@@ -145,7 +145,7 @@ def main():
     for x in real:
         o(f"- {x[0]} {x[1]} — {x[2]}: z {L.f(x[3], 1)} / {L.f(x[4], 1)}")
     # ---- exchange rate pooled
-    o("\n### 2′. «−1 stop costs k wins»: per decisive skip item-year with Δ stops < 0, vs random k₀ = E[Δ wins] ÷ E[Δ stops]\n")
+    o("\n### 2′. «−1 stop costs k wins»: per decisive pure-skip item-year (gross known) with Δ stops < 0, vs random k₀ = E[Δ wins] ÷ E[Δ stops]\n")
     o("| item | year | Δ stops | Δ small | Δ wins | k = wins per −1 stop obs / random | wins per −1 loss (stop + small) obs / random |")
     o("|---|---|---|---|---|---|---|")
     pool = {y: dict(dw=0, dst=0, dsm=0, ew=0.0, est=0.0, esm=0.0, vw=0.0, vst=0.0, n=0) for y in ("2025", "2026")}
@@ -153,7 +153,7 @@ def main():
         if not r["decisive"]:
             continue
         for y, s in r["y"].items():
-            if s["dn"] >= 0 or s["old"]:
+            if s["dn"] >= 0 or s["old"] or s["gross_unknown"]:
                 continue
             P = pool[y]
             P["n"] += 1
@@ -192,6 +192,37 @@ def main():
                 continue
             o(f"| {r['id']} {r['label'][:46]} | {y} | {s['dn']:+d} · {s['aff']} | {s['d']['st']:+d} · {L.f(s['du']['st'], 0)} | {s['d']['sm']:+d} · {L.f(s['du']['sm'], 0)} | "
               f"{s['d']['w']:+d} · {L.f(s['du']['w'], 0)} | {L.f(s['sz'], 0)} | {L.f(s['usd'], 0)} |")
+    # ---- measured stop removal (PS-1335 item 2 + critic note D)
+    o("\n### 2⁗. Measured side of «remove stops»: every lever-year with Δ stops < 0 — per removed stop, on its own base\n")
+    o("Primary: net $ per removed stop ≥ 0 (the joint budget). Split beside: (a) small + wins paid ≤ stops saved; (b) small within the saving, total over (paid in wins); "
+      "(c) small losses alone over the saving. Random-skip reference per removed stop (critic D): a random skip that removes 1 stop also removes p_win ÷ p_stop wins and "
+      "p_small ÷ p_stop small losses and changes $ by −mean ÷ p_stop — class (b) is where a free exchange lands by construction.\n")
+    groups = {"skip (trades removed, gross known)": [], "exit / entry change or mixed (trades stay or knock-on)": []}
+    for r in rows:
+        for y, s in r["y"].items():
+            k = -s["d"]["st"]
+            if k <= 0:
+                continue
+            g = "skip (trades removed, gross known)" if s["dn"] < 0 and not s["gross_unknown"] else "exit / entry change or mixed (trades stay or knock-on)"
+            groups[g].append((r, y, s, k))
+    for g, lst in groups.items():
+        cnt = {y: dict(pos=0, neg=0, a=0, b=0, c=0) for y in ("2025", "2026")}
+        o(f"\n**{g}**\n")
+        o("| item | year | stops removed · $ saved | per removed stop: small n · $ | wins n · $ | net $ per stop | random skip per stop: small n · wins n · $ | net ≥ 0 | split | flag |")
+        o("|---|---|---|---|---|---|---|---|---|---|")
+        for r, y, s, k in lst:
+            saved = s["du"]["st"]
+            sm_cost = -s["du"]["sm"]
+            w_cost = -(s["du"]["w"] + s["sz"])
+            cl = "a" if sm_cost + w_cost <= saved else ("b" if sm_cost <= saved else "c")
+            pos = s["usd"] >= 0
+            cnt[y][cl] += 1
+            cnt[y]["pos" if pos else "neg"] += 1
+            pst = s["p"]["st"]
+            ref = f"−{L.u(s['p']['sm'] / pst, 1)} · −{L.u(s['p']['w'] / pst, 1)} · {L.f(-s['mean'] / pst, 1)}" if pst else "—"
+            o(f"| {r['id']} {r['label'][:46]} | {y} | {k} · {L.f(saved, 0)} | {L.f(s['d']['sm'] / k, 1)} · {L.f(-sm_cost / k, 1)} | {L.f(s['d']['w'] / k, 2)} · {L.f(-w_cost / k, 1)} | "
+              f"{L.f(s['usd'] / k, 1)} | {ref} | {'yes' if pos else 'no'} | {cl} | {'gross unknown' if s['gross_unknown'] else ''} |")
+        o("\nCount: " + "; ".join(f"{y}: net ≥ 0 {c['pos']} of {c['pos'] + c['neg']}; a {c['a']}, b {c['b']}, c {c['c']}" for y, c in cnt.items()))
     # ---- 1d
     o("\n### 1d. Few trades × big size on the owner's month % (position = deposit, Σ $ ÷ 2 500; leverage λ chosen to equalise the base worst month / the base max DD)\n")
     o("| item | sel. year → read | q = trades kept | month % base → var at L1 | λ (worst month) → month % | λ (max DD) → month % | days to new high base → var | max stops in a row base → var | Sharpe of months ratio vs 1 ÷ √q |")
