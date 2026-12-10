@@ -390,3 +390,207 @@ def r4_fit(T, XW, G, use, rng, alpha=0.05 / 3):
         r["outcome_W"] = "pass" if all(x == "pass" for x in w) else "fail"
         res[ln] = r
     return res
+
+
+# ---------------------------------------------------------------- TK-977 entries: W score, spread, XW and G at the entry frame
+def ent_one(a):
+    fdir, feat, walls, out, sym, day = a
+    z = np.load(f"{fdir}/{sym}/{day}.npz")
+    row = z["row"].astype(np.int8)
+    k = np.isin(row, (0, 1, 2)) & (z["zl_dec"] >= 12_500.0)
+    ix = np.flatnonzero(k)
+    res = dict(row=row[ix], ep=z["ep"][ix].astype(np.int64), tau=z["tau"][ix].astype(np.int64), s=z["s"][ix].astype(np.float32),
+               spread=z["spread"][ix].astype(np.float32), hit=np.zeros(len(ix), bool), G=np.full((len(ix), 16), np.nan, np.float32),
+               XW=np.full((len(ix), 59), np.nan, np.float32))
+    fp = f"{feat}/{sym}/{day}.npz"
+    if len(ix) and os.path.exists(fp):
+        g = np.load(fp)
+        kg = g["ep"].astype(np.int64) * (1 << 40) + g["tau"].astype(np.int64)
+        kf = res["ep"] * (1 << 40) + res["tau"]
+        o = np.argsort(kg)
+        j = np.minimum(np.searchsorted(kg[o], kf), max(len(o) - 1, 0))
+        hit = (kg[o][j] == kf) if len(o) else np.zeros(len(kf), bool)
+        h = np.flatnonzero(hit)
+        res["hit"] = hit
+        res["G"][h] = g["G"][o][j[h]]
+        X = np.load(f"{walls}/{sym}/{day}.npz")["X"]
+        res["XW"][h] = X[g["idx"][o][j[h]]]
+    os.makedirs(f"{out}/ent/{sym}", exist_ok=True)
+    np.savez_compressed(f"{out}/ent/{sym}/{day}.npz", **res)
+    return sym, day, int(len(ix)), int(res["hit"].sum())
+
+
+def ent(fdir, feat, walls, out, workers=3):
+    from multiprocessing import Pool
+    todo = [(fdir, feat, walls, out, os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]) for p in sorted(glob.glob(f"{fdir}/*/*.npz"))]
+    todo = [a for a in todo if not os.path.exists(f"{out}/ent/{a[4]}/{a[5]}.npz")]
+    n = h = 0
+    with Pool(workers) as pp:
+        for r in pp.imap_unordered(ent_one, todo, chunksize=4):
+            n, h = n + r[2], h + r[3]
+    print(f"ent: {len(todo)} coin-days, entries ≥ 12 500 $ {n}, with a restricted frame {h}", flush=True)
+
+
+def load_T(tk977, out):
+    """TK-977 valid entries (tk977 read.load) + W score s, spread, restricted-frame G (16) and XW (59) at the entry frame (ent step)."""
+    from read import load
+    T, _, _, coins = load(tk977)
+    n = len(T["row"])
+    for k_, w in (("s", 1), ("spread", 1), ("hit", 1), ("G", 16), ("XW", 59)):
+        T[k_] = np.full((n, w) if w > 1 else n, np.nan if k_ != "hit" else 0, np.float32 if k_ != "hit" else bool)
+    def key(dn, r, e, t):  # within one coin-day: (episode, row) × ms since day − 1 h
+        t_ = np.asarray(t, np.int64) - (int(dn) * 86_400_000 - 3_600_000)
+        assert (t_ >= 0).all() and (t_ < 1 << 28).all() and (np.asarray(e, np.int64) < 1 << 31).all()
+        return (np.asarray(e, np.int64) * 8 + np.asarray(r, np.int64)) * (1 << 28) + t_
+
+    cd = T["coin"].astype(np.int64) * 100_000 + T["day"]
+    oc = np.argsort(cd, kind="stable")
+    ucd, st = np.unique(cd[oc], return_index=True)
+    en = np.r_[st[1:], len(oc)]
+    grp = {int(u): oc[a_:b_] for u, a_, b_ in zip(ucd, st, en)}
+    miss = 0
+    for ci, sym in enumerate(coins):
+        for p in sorted(glob.glob(f"{out}/ent/{sym}/*.npz")):
+            day = os.path.basename(p)[:10]
+            dn = int(np.datetime64(day, "D").astype(np.int64))
+            ti_all = grp.get(ci * 100_000 + dn)
+            if ti_all is None:
+                continue
+            z = np.load(p)
+            kt = key(dn, T["row"][ti_all], T["ep"][ti_all], T["tau"][ti_all])
+            ot = np.argsort(kt)
+            ks = kt[ot]
+            assert len(np.unique(ks)) == len(ks), f"entry keys not unique {sym} {day}"
+            ke = key(dn, z["row"], z["ep"], z["tau"])
+            j = np.searchsorted(ks, ke)
+            ok = (j < len(ks)) & (ks[np.minimum(j, len(ks) - 1)] == ke)
+            ti = ti_all[ot[j[ok]]]
+            miss += int(np.isin(T["row"][ti_all], (0, 1, 2)).sum() - ok.sum())
+            for k_ in ("s", "spread", "hit", "G", "XW"):
+                T[k_][ti] = z[k_][ok]
+    T["ent_unmatched"] = miss  # valid TK-977 entries without an ent row (should be 0)
+    T["coins"] = coins
+    return T
+
+
+# ---------------------------------------------------------------- base rates (weighted restricted pool)
+def base_rates(P, mask):
+    """«из 100 случайных кадров съедают M»: the weighted w2 share of the restricted pool rows in mask, per year and month."""
+    yr, mo = year_of(P["day"]), month_of(P["day"])
+    w, y = P["wt"].astype(np.float64), P["y"].astype(np.float64)
+    r = {}
+    for k, v in (("year", yr), ("month", mo)):
+        r[k] = {str(u): float(100 * (w * y)[mask & (v == u)].sum() / w[mask & (v == u)].sum()) for u in np.unique(v[mask])}
+    return r
+
+
+# ---------------------------------------------------------------- R3 old big walls
+def wilson_lo(k, n, alpha):
+    from scipy.stats import norm
+    if n == 0:
+        return np.nan
+    z = norm.ppf(1 - alpha / 2)
+    p = k / n
+    return float(100 * (p + z * z / (2 * n) - z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n))
+
+
+def boot_N(S, rng, alpha, nb=NBOOT):
+    ud, inv = np.unique(S["dn"], return_inverse=True)
+    n_, r_ = np.bincount(inv), np.bincount(inv, S["y"].astype(float))
+    k = rng.integers(0, len(ud), (nb, len(ud)))
+    b = 100 * r_[k].sum(1) / np.maximum(n_[k].sum(1), 1)
+    return float(np.quantile(b, alpha / 2))
+
+
+def r3_theta(out, P, line, set_, sd, rate):
+    """θ per test month = the weighted top `rate` quantile of that month's stratum pool scores (fit.py *.r3.npz)."""
+    from model import wquant
+    th = {}
+    for p in sorted(glob.glob(f"{out}/m/{line}/{set_}/s{sd}/*.r3.npz")):
+        mo = os.path.basename(p)[:7]
+        z = np.load(p)
+        if len(z["i"]):
+            th[mo] = float(wquant(z["s"].astype(np.float64), P["wt"][z["i"]].astype(np.float64), 1 - rate))
+    return th
+
+
+def r3_eval(REC, TH, line, rng, alpha=0.05 / 6):
+    """REC[(set, seed)] = R3 records (stratum frames); TH[(set, seed, rate)] = θ per month → per rate: tables, checks, outcome."""
+    res = {}
+    for rate in R3_RATES:
+        d = dict(years={})
+        S = {(st, sd): signals(REC[(st, sd)], TH[(st, sd, rate)])[0] for st in ("W", "G123") for sd in SEEDS}
+        okG, okW = [], []
+        for y in YEARS:
+            yy = {}
+            for st in ("W", "G123"):
+                for sd in SEEDS:
+                    A = S[(st, sd)]
+                    m = A["yr"] == y
+                    Ay = {k: v[m] for k, v in A.items()}
+                    N, n = N_of(Ay)
+                    e = dict(N=N, n=n, wilson_lo=wilson_lo(int(Ay["y"].sum()), n, alpha), boot_lo=boot_N(Ay, rng, alpha) if n else np.nan,
+                             N_no_top3_coins=N_of(Ay, top3_out(Ay, "coin"))[0] if n else np.nan,
+                             N_no_top3_days=N_of(Ay, top3_out(Ay, "dn"))[0] if n else np.nan,
+                             months={str(mo): N_of(Ay, Ay["mo"] == mo) for mo in np.unique(Ay["mo"])})
+                    yy[f"{st} s{sd}"] = e
+            spread = max(yy[f"W s{sd}"]["N"] for sd in SEEDS) - min(yy[f"W s{sd}"]["N"] for sd in SEEDS)
+            yy["W_seed_spread"] = spread
+            for st, acc in (("G123", okG), ("W", okW)):
+                e = [yy[f"{st} s{sd}"] for sd in SEEDS]
+                blind = min(x["n"] for x in e) < 100
+                ok = all(x["N"] >= 70 and x["boot_lo"] >= 60 and x["N_no_top3_coins"] >= 70 and x["N_no_top3_days"] >= 70 for x in e)
+                if st == "G123":
+                    ok &= float(np.mean([yy[f"G123 s{sd}"]["N"] - yy[f"W s{sd}"]["N"] for sd in SEEDS])) > spread
+                acc.append("blind" if blind else ("pass" if ok else "fail"))
+            d["years"][y] = yy
+        d["outcome"] = combine(okG)
+        d["outcome_W"] = combine(okW)
+        res[str(rate)] = d
+    return res
+
+
+# ---------------------------------------------------------------- gate 3 (base reproduction) and gate 4 (chance line)
+def gate3(T, REC956, theta956, Pmask_first, RECW, thW):
+    """(a) TK-977 E entries (not dirty, covered, ZL ≥ 12 500 $, valid 4-ms entry) hit share (cell eaten ≤ 2 s) per year from the f files
+    = 13 / 38 ± 1; (b) the same entries found among this pipeline's W956 first signals at θ_956: the pipeline's w2 label share ± 1 of (a)
+    on the matched set; (c) W refit (seed 1, own θ) N within ± 5 of W956 at θ_956 on the restricted first signals."""
+    res = {}
+    E = (T["row"] == 0) & ~T["dirty"] & np.isfinite(T["net4"][:, 0])
+    S9, _ = signals(REC956, theta956)
+    ks = key_of(S9["dn"], S9["coin"], 0)  # coin codes are the pool's; T["coin_pool"] maps TK-977 codes to them
+    kt = key_of(T["day"], T["coin_pool"], 0)
+    sk = S9["key"]
+    tk = key_of(T["day"], T["coin_pool"], T["ep"])
+    del ks, kt
+    for y in YEARS:
+        m = E & (T["yr"] == y)
+        a = float(100 * (T["cell"][m] == 0).mean()) if m.any() else np.nan
+        o = np.argsort(sk)
+        j = np.minimum(np.searchsorted(sk[o], tk[m]), len(sk) - 1)
+        hit = sk[o][j] == tk[m]
+        mi = np.flatnonzero(m)[hit]
+        b_f = float(100 * (T["cell"][mi] == 0).mean()) if len(mi) else np.nan
+        b_p = float(100 * S9["y"][o][j[hit]].mean()) if len(mi) else np.nan
+        sy = S9["yr"] == y
+        W9 = N_of(S9, sy)
+        SW, _ = signals(RECW, thW)
+        Wr = N_of(SW, SW["yr"] == y)
+        res[y] = dict(f_entries=int(m.sum()), f_N=a, matched=int(len(mi)), matched_f_N=b_f, matched_pipeline_N=b_p,
+                      W956_first_N=W9[0], W956_first_n=W9[1], Wrefit_N=Wr[0], Wrefit_n=Wr[1],
+                      ok_a=bool(abs(a - {"2025": 13, "2026": 38}[y]) <= 1), ok_b=bool(abs(b_p - b_f) <= 1),
+                      ok_c=bool(abs(Wr[0] - W9[0]) <= 5))
+    res["pass"] = all(res[y][k] for y in YEARS for k in ("ok_a", "ok_b", "ok_c"))
+    return res
+
+
+def gate4(SIG):
+    """permM (G block permuted over the month) vs W refit, rank-matched: |mean ΔN| inside the W seed spread in both years."""
+    res = {}
+    for y in YEARS:
+        Nw = [N_of(SIG[("W", sd)], SIG[("W", sd)]["yr"] == y)[0] for sd in SEEDS]
+        Np = [N_of(SIG[("permM", sd)], SIG[("permM", sd)]["yr"] == y)[0] for sd in SEEDS]
+        dN = float(np.mean([a - b for a, b in zip(Np, Nw)]))
+        res[y] = dict(N_W=Nw, N_permM=Np, dN=dN, spread=float(max(Nw) - min(Nw)), ok=bool(abs(dN) <= max(Nw) - min(Nw)))
+    res["pass"] = all(res[y]["ok"] for y in YEARS)
+    return res

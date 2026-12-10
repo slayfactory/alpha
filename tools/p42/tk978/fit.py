@@ -4,6 +4,7 @@ and the scoring of every restricted live frame into per-episode score records.
 
   python3 fit.py pool  <feat dir> <walls dir> <eps dir> <out> [workers=3]    → <out>/pool.npz
   python3 fit.py fit   <out> <line: clean|full> <set> [threads=1] [seeds=1,2,3]   → <out>/m/<line>/<set>/s<seed>/<mo>.txt + fit.jsonl
+                                                       (+ <mo>.r3.npz: the test month's stratum pool rows and scores, sets W / G123)
   python3 fit.py score <feat dir> <walls dir> <eps dir> <out> <tk956 model dir> [workers=3]  → <out>/rec/<sym>/<day>.npz (records per episode)
 
 Pool rows: restricted live frames (τ < t_eat10, ZL(τ) ≥ 12 500 $, episode not dirty); every w2-positive (weight 1) + negatives with
@@ -133,6 +134,7 @@ def fit(out, line, set_, threads=1, seeds=SEEDS):
     rows = z["clean"].astype(bool) if line == "clean" else np.ones(len(z["y"]), bool)
     X = design(z, set_)
     y, wt, day = z["y"], z["wt"], z["day"]
+    strat = (z["zl"] >= R3_ZL) & (z["age"] >= R3_AGE)
     od = f"{out}/m/{line}/{set_}"
     for s in seeds:
         os.makedirs(f"{od}/s{s}", exist_ok=True)
@@ -156,6 +158,9 @@ def fit(out, line, set_, threads=1, seeds=SEEDS):
             m.save_model(f"{od}/s{s}/{mo}.txt")
             st = m.predict(X[te], num_threads=threads)
             sl = m.predict(X[last], num_threads=threads)
+            if set_ in ("W", "G123"):  # R3: the test month's stratum pool scores (ranks only → the R3 thresholds)
+                js = np.flatnonzero(te & strat)
+                np.savez(f"{od}/s{s}/{mo}.r3.npz", i=js, s=m.predict(X[js], num_threads=threads).astype(np.float32) if len(js) else np.zeros(0, np.float32))
             sub = np.flatnonzero(tr)
             sub = sub[_h("tr", mo, sub, sub) % np.uint64(20) == 0]  # a fixed 1/20 of the train rows for the train AUC
             str_ = m.predict(X[sub], num_threads=threads)

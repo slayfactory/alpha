@@ -2,7 +2,7 @@
 """TK-978 (H-369, prereg `kb/task/TK-978/prereg.md`): per-level flow accounting on the TK-956 store replay and the 16 G1–G3 features at
 the restricted wall frames (wall left ≥ 12 500 $ at τ).
 
-  python3 flow.py run   <store dir> <walls dir> <eps dir> <out dir> [workers=3] [--only SYM:DAY,…] [--mem-gb G]
+  python3 flow.py run   <store dir> <walls dir> <eps dir> <out dir> [workers=3] [--only SYM:DAY,…] [--mem-gb G] [--mb LO:HI]
   python3 flow.py ident <store dir> <out.jsonl> SYM:DAY …      gate 1: kernel counters vs tools/p42/h369/store_probe.py
   python3 flow.py trunc <store dir> <walls dir> <eps dir> <out.json> N SYM:DAY …   gate 2: features unchanged on a store cut at τ
 
@@ -694,7 +694,8 @@ def _cap(gb):
         resource.setrlimit(resource.RLIMIT_AS, (b, b))
 
 
-def run(store, walls, eps, out, workers=3, only=None, mem_gb=None):
+def run(store, walls, eps, out, workers=3, only=None, mem_gb=None, mb=None):
+    """mb = (lo, hi): only coin-days whose store file is in [lo, hi) MB (big days run apart with 1 worker and no cap)."""
     import glob
     os.makedirs(out, exist_ok=True)
     done = set()
@@ -704,6 +705,8 @@ def run(store, walls, eps, out, workers=3, only=None, mem_gb=None):
     for p in sorted(glob.glob(f"{eps}/*/*.npz")):
         sym, day = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10]
         if (sym, day) in done or (only and f"{sym}:{day}" not in only) or not os.path.exists(f"{walls}/{sym}/{day}.npz"):
+            continue
+        if mb and not mb[0] * 1e6 <= os.path.getsize(f"{store}/{sym}/{day}.t956") < mb[1] * 1e6:
             continue
         todo.append((store, walls, eps, out, sym, day))
     todo.sort(key=lambda a: -os.path.getsize(f"{a[1]}/{a[4]}/{a[5]}.npz"))
@@ -776,10 +779,10 @@ def trunc(store, walls, eps, outp, nsel, days, seed=978):
 if __name__ == "__main__":
     cmd, a = sys.argv[1], sys.argv[2:]
     opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
-    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--mem-gb"))]
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--only", "--mem-gb", "--mb"))]
     if cmd == "run":
         run(pos[0], pos[1], pos[2], pos[3], int(pos[4]) if len(pos) > 4 else 3, set(opt("--only").split(",")) if opt("--only") else None,
-            float(opt("--mem-gb")) if opt("--mem-gb") else None)
+            float(opt("--mem-gb")) if opt("--mem-gb") else None, tuple(map(float, opt("--mb").split(":"))) if opt("--mb") else None)
     elif cmd == "ident":
         ident(pos[0], pos[1], pos[2:])
     elif cmd == "zlcheck":
