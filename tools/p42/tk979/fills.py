@@ -175,9 +175,8 @@ def main(n_cd, out_path, x_star=12500.0):
             if src == 2 and not (V.ZLO <= r["dist0"] <= V.BEYOND and r["t0"] - t_from <= 60_000):
                 continue
             kind = int(r["kind"][0])
-            if kind <= 0:                                          # no trade (take limit ≤ entry) or path too short
-                continue
-            t_x = r["t_e"] + int(r["off"][0])
+            # kind ≤ 0 (take limit ≤ entry / path too short): the entry is still measured (critic review 3 R1), no exit
+            t_x = r["t_e"] + int(r["off"][0]) if kind > 0 else r["t_e"]
             if not clean(r["t0"], t_x + 1, S):
                 skipped["store span"] = skipped.get("store span", 0) + 1
                 continue
@@ -219,6 +218,7 @@ def main(n_cd, out_path, x_star=12500.0):
     def summ(x):
         f = x[np.isfinite(x)]
         return dict(n=int(len(x)), n_ok=int(len(f)), mean=float(f.mean()) if len(f) else None,
+                    median=float(np.median(f)) if len(f) else None,
                     p90=float(np.percentile(f, 90)) if len(f) else None, no_depth=float(1 - len(f) / max(len(x), 1)))
     for b1 in range(len(NATR_B) + 1):
         for b2 in range(len(TICK_B) + 1):
@@ -236,6 +236,12 @@ def main(n_cd, out_path, x_star=12500.0):
     lab_n = ("NATR 1–2 %", "NATR ≥ 2 %")
     lab_t = ("tick < 1 bps", "1–2", "2–5", "≥ 5")
     print(f"coin-days used {used}; skipped {skipped}")
+    for src, nm in ((0, "V2 primary moments"), (1, "tape triggers at X*"), (2, "pool moments")):
+        for b1 in (None, 0, 1):
+            m = (R[:, 0] == src) & ((nb == b1) if b1 is not None else True)
+            e, x = summ(R[m, 5]), summ(R[m & (R[:, 4] >= 2), 6])
+            print(f"BY SRC {nm} · {'all NATR' if b1 is None else lab_n[b1]}: entry n {e['n']} mean {e['mean']} median {e['median']} "
+                  f"p90 {e['p90']} no-depth {e['no_depth']:.3f} | exit n {x['n']} mean {x['mean']} median {x['median']} p90 {x['p90']}")
     for r in tab:
         if r["src"] is None and r["entry"]["n"]:
             e, x = r["entry"], r["exit"]
