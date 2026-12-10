@@ -70,8 +70,9 @@ def net_of(A, c, adj=False):
 
 
 def one_pos(A, m, c):
-    """Row mask → the same mask after «one position per coin at a time» (entry at / after the previous taken exit)."""
-    ix = np.flatnonzero(m)
+    """Row mask → the same mask after «one position per coin at a time» (entry at / after the previous taken exit). Records of cell c
+    with kind 0 (take limit ≤ entry: not taken, prereg) or −1 (path too short) are not trades of that cell and are dropped first."""
+    ix = np.flatnonzero(m & (A["kind"][:, c] > 0))
     ix = ix[np.lexsort((A["t_e"][ix], A["coin"][ix]))]
     keep = np.zeros(len(A["src"]), bool)
     ex = A["t_e"][ix] + A["off"][ix, c]
@@ -240,7 +241,7 @@ def matched_base(A, mv, mp, c, rng):
     move tercile (edges from the V1t trades); a V1t trade whose finest cell has < 30 pool trades falls back by dropping the move
     tercile, then the burst quartile, then the tick tercile (fixed order, G4). → dict or None."""
     net, k = net_of(A, c)
-    iv, ip = np.flatnonzero(mv), np.flatnonzero(mp)
+    iv, ip = np.flatnonzero(mv), np.flatnonzero(mp & (A["kind"][:, c] > 0))
     if not len(iv) or not len(ip):
         return None
     be = np.percentile(A["burst"][iv], [25, 50, 75])
@@ -481,6 +482,9 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         top = u[np.argsort(s)[::-1][:3]]
         out.append(line("without the top 3 days", stats(A, mm & ~np.isin(A["day"], top), P, rng)))
         out.append(line(f"without {', '.join(SMOKE)} (smoke coins, context)", stats(A, one_pos(A, m & ~smoke, P), P, rng)))
+    out.append("\nNot trades of the row (dropped before one position per coin): " + "; ".join(
+        f"{nm}: take limit ≤ entry {int((m & (A['kind'][:, c] == 0)).sum())}, path too short {int((m & (A['kind'][:, c] < 0)).sum())}"
+        for nm, m, c in rows))
     out.append("\n## 4. All counted rows (one-at-a-time deviations) and context\n")
     out.append(HEAD.format("row"))
     out.append(SEP)
