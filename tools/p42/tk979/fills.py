@@ -12,8 +12,8 @@ pool moments — each traded by `v2.trade` exactly as in the batch (cell P), the
   exit    stop / time exit of cell P (take = maker limit, not walked): print fill = v2's exit print; book = walk the entry quantity on the
           other side at the time of that print (mode 1; remainder priced at the worst stored level / worst print of 10 s, as TK-977).
 bias bps (adverse > 0, q-space): entry = d · (book − print) / print · 1e4; exit = d · (print − book) / print · 1e4.
-Out: per NATR band (1–2 / ≥ 2 %) × tick band (TICK_B edges, bps) × moment kind: n, mean, p90, no-depth share; and the reader's
-adjustment json {"in": {"nb|tb": mean}, "out": {"nb|tb": mean}} (read.py subtracts in always, out on stop / sharp / time exits).
+Out: per NATR band (1–2 / ≥ 2 %) × tick band (TICK_B edges, bps) × moment kind: n, mean, p90, no-depth share (+ raw rows .npy); the reader's
+adjustment json (make_adj: mean and p90 per band with the H2 fallback; read.py subtracts «in» always, «out» on stop / sharp / time exits).
 """
 import datetime as dt
 import json
@@ -106,6 +106,28 @@ def moments(sym, P, tk, a, xi):
     return out
 
 
+def make_adj(R, nb, tb):
+    """Reader adjustment (critic G1 + H2): per NATR band × tick band the mean (and p90 = the pessimistic row) of the entry bias and of
+    the market-exit bias; a band with < 30 measured moments → its NATR band pooled over tick bands → the overall value; `lvl` says which."""
+    adj = {"tick_edges": TICK_B, "natr_edges": NATR_B}
+    for side, col, sel in (("in", 5, np.ones(len(R), bool)), ("out", 6, R[:, 4] >= 2)):
+        for stat in ("", "_p90"):
+            adj[side + stat] = {}
+        adj[side + "_lvl"] = {}
+        for b1 in range(len(NATR_B) + 1):
+            for b2 in range(len(TICK_B) + 1):
+                for lvl, m in (("band", (nb == b1) & (tb == b2)), ("natr band", nb == b1), ("overall", np.ones(len(R), bool))):
+                    x = R[m & sel, col]
+                    x = x[np.isfinite(x)]
+                    if len(x) >= 30 or lvl == "overall":
+                        k = f"{b1}|{b2}"
+                        adj[side][k] = float(x.mean()) if len(x) else None
+                        adj[side + "_p90"][k] = float(np.percentile(x, 90)) if len(x) else None
+                        adj[side + "_lvl"][k] = f"{lvl} (n {len(x)})"
+                        break
+    return adj
+
+
 def main(n_cd, out_path, x_star=12500.0):
     xi = V.XS.index(x_star)
     cds = sorted(tuple(ln.split("/")) for ln in open(CDS).read().split())
@@ -191,7 +213,8 @@ def main(n_cd, out_path, x_star=12500.0):
     R = np.array(rows, np.float64).reshape(-1, 8)
     nb = np.digitize(R[:, 1], NATR_B)
     tb = np.digitize(R[:, 2], TICK_B)
-    tab, adj = [], {"in": {}, "out": {}, "tick_edges": TICK_B, "natr_edges": NATR_B}
+    np.save(out_path.replace(".json", "-rows.npy"), R)
+    tab = []
 
     def summ(x):
         f = x[np.isfinite(x)]
@@ -207,11 +230,7 @@ def main(n_cd, out_path, x_star=12500.0):
                 e_out = summ(R[xo, 6])
                 e_out["remainder_priced"] = float((R[xo, 7] >= 1).mean()) if xo.any() else None
                 tab.append(dict(natr_band=b1, tick_band=b2, src=src, entry=e_in, exit=e_out))
-                if src is None:
-                    if e_in["n_ok"] >= 30:
-                        adj["in"][f"{b1}|{b2}"] = e_in["mean"]
-                    if e_out["n_ok"] >= 30:
-                        adj["out"][f"{b1}|{b2}"] = e_out["mean"]
+    adj = make_adj(R, nb, tb)
     json.dump(dict(coin_days=used, skipped=skipped, x_star=x_star, rows=tab, adj=adj), open(out_path, "w"), indent=1)
     json.dump(adj, open(out_path.replace(".json", "-adj.json"), "w"), indent=1)
     lab_n = ("NATR 1–2 %", "NATR ≥ 2 %")

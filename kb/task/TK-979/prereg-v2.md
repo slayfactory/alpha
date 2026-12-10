@@ -180,3 +180,13 @@ Overrides the text above where they differ. Code: `tools/p42/tk979/v2.py` (engin
 - **Multiplicity (note).** 4 claims (V2, V1t, Δ V1t, Δ V3t) are each read at 95 %; the read states it.
 - **Smoke (gate 5)**: SOLUSDT 9 s / 0,41 GB, 1000PEPEUSDT 27 s / 0,64 GB, MOODENGUSDT 35 s / 0,55 GB (one process each) → batch of
   592 coins at 3 processes ≈ 1,5–2 h, ≈ 2 GB RAM, ≈ 60 MB on disk.
+- **H1 residual confounding (critic review 2).** The synthetic read keeps ≈ 1/3 of a planted confound (naive +24 → matched +21,3, truth
+  +20). The read prints the naive Δ (unmatched) and the Δ matched at each single fallback level beside the matched Δ; Δ «работает»
+  needs its lower bound > 1/3 × |naive Δ − matched Δ|, else **«не ясно (residual confounding)»**.
+- **H2 G1 bands.** A NATR × tick band with < 30 measured moments takes its NATR band pooled over tick bands, then the overall mean
+  (the source is printed per band); a pessimistic row subtracts the p90 bias; outside the 100 wall coins the adjustment is labelled
+  **«модель»** (rows: wall coins / other coins).
+- **H3 pool and one position.** The primary pool does NOT pass the one-position filter (every pool moment is a sample of the no-wall
+  outcome; V1t trades do pass it); the pool filtered one position per coin (the same rule as V1t) is printed beside.
+- Disclosure: to test the reader the smoke read of 3 coins (SOLUSDT, 1000PEPEUSDT, MOODENGUSDT, part of the batch) was rendered and its
+  numbers were seen (n 49–61 a row); no rule, threshold or row was changed after it.

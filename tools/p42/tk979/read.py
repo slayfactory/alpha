@@ -61,8 +61,9 @@ def net_of(A, c, adj=False):
     if adj and ADJ:
         key = np.char.add(np.char.add(np.digitize(A["natr"], ADJ["natr_edges"]).astype(str), "|"),
                           np.digitize(A["tick_bps"], ADJ["tick_edges"]).astype(str))
-        b_in = np.array([ADJ["in"].get(x, np.nan) for x in key])
-        b_out = np.array([ADJ["out"].get(x, np.nan) for x in key])
+        sfx = "_p90" if adj == "p90" else ""           # H2: the pessimistic row subtracts the p90 bias
+        b_in = np.array([ADJ["in" + sfx].get(x, np.nan) for x in key], np.float64)
+        b_out = np.array([ADJ["out" + sfx].get(x, np.nan) for x in key], np.float64)
         net = net - b_in - np.where(k >= 2, b_out, 0.0)
     return net, k
 
@@ -293,7 +294,16 @@ def matched_base(A, mv, mp, c, rng):
     shares = {}
     for nm, q in (("take", k[ip] == 1), ("stop", k[ip] == 2), ("small minus", ((k[ip] == 3) | (k[ip] == 4)) & (net[ip] < 0))):
         shares[nm] = 100 * est(np.ones(len(days)), q.astype(np.float64))[1]
-    return dict(v=v0, base=b0, d=v0 - b0, dlo=float(np.percentile(D, 2.5)), dhi=float(np.percentile(D, 97.5)),
+    # H1: the naive (unmatched) Δ and the Δ when every trade is matched at ONE level (trades whose cell there has ≥ 30 pool moments)
+    naive = float(net[iv].mean() - net[ip].mean())
+    lvl_d = []
+    for K in levels:
+        u, inv_, cnt = np.unique(K[ip], return_inverse=True, return_counts=True)
+        sp = np.bincount(inv_, net[ip], len(u))
+        pos = np.clip(np.searchsorted(u, K[iv]), 0, len(u) - 1)
+        okv = (u[pos] == K[iv]) & (cnt[pos] >= MIN_CELL)
+        lvl_d.append((float(net[iv][okv].mean() - (sp[pos] / cnt[pos])[okv].mean()) if okv.any() else np.nan, float(okv.mean())))
+    return dict(naive=naive, lvl_d=lvl_d, v=v0, base=b0, d=v0 - b0, dlo=float(np.percentile(D, 2.5)), dhi=float(np.percentile(D, 97.5)),
                 matched=float(matched.mean()), levels=share, n_pool=int(len(ip)), n=int(len(iv)), shares=shares)
 
 
@@ -326,7 +336,11 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     cal = json.load(open(calib)) if calib and os.path.exists(calib) else None
     out = [f"# TK-979 read — V2 / V1t / V3t (prereg kb/task/TK-979/prereg-v2.md + amendment 1)\n",
            f"Coins {len(syms)}; records {len(src_)}; fresh (not a TK-977 coin-day) {fresh.mean():.4f}; lost {json.dumps(lost)}.",
-           f"X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
+           f"X* = {x_star:,.0f} $. Money 2 500 $ / trade, VIP 3. Fill adjustment (G1): {'measured on the TK-956 stores (100 wall coins); on the other coins it is «модель» (H2)' if ADJ else 'NOT measured — «работает» reads «не ясно (fills)»'}."]
+    if ADJ:
+        out.append("G1 bias bands (bps, adverse > 0; band source): " + "; ".join(
+            f"{k}: in {fm(ADJ['in'][k])} (p90 {fm(ADJ['in_p90'][k])}, {ADJ['in_lvl'][k]}) / out {fm(ADJ['out'][k])} (p90 {fm(ADJ['out_p90'][k])}, {ADJ['out_lvl'][k]})"
+            for k in sorted(ADJ["in"])))
     if cal:
         for hv1, lab in ((0, "all minutes"), (1, "NATR(30) ≥ 1 %")):
             rr = [r for r in cal["rows"] if r.get("natr_ge1") == hv1 and r["X"] == x_star]
@@ -385,18 +399,27 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         if nm.startswith("V3t") and mm.sum() < 100:
             out.append(f"| {nm} | {mm.sum()} | — | — | не измерено (< 100 trades) |")
             continue
-        for pn, pm in (("causal pool (primary)", pool_c), ("± 10 s pool", pool_s)):
+        for pn, pm in (("causal pool (primary)", pool_c), ("± 10 s pool", pool_s), ("causal pool, one position per coin (H3, beside)", one_pos(A, pool_c, P))):
             pmm = pm & ((A["dist0"] >= band) if band is not None else True)
             mb = matched_base(A, mm, pmm, P, rng)
             if mb is None:
                 out.append(f"| {nm} · {pn} | 0 | — | — | не измерено |")
                 continue
+            resid = abs(mb["naive"] - mb["d"]) / 3                      # H1: ≈ 1/3 of the confound survives matching (synthetic)
             if mb["matched"] < 0.8:
                 vd = f"не ясно (no base: matched {100 * mb['matched']:.0f} %)"
+            elif mb["d"] <= 0:
+                vd = "не работает"
+            elif mb["dlo"] > resid:
+                vd = "работает"
+            elif mb["dlo"] > 0:
+                vd = f"не ясно (residual confounding: lower {fm(mb['dlo'])} ≤ {resid:.1f})"
             else:
-                vd = "работает" if mb["dlo"] > 0 else ("не работает" if mb["d"] <= 0 else "не ясно")
+                vd = "не ясно"
             out.append(f"| {nm} · {pn} | {mb['n']} (pool {mb['n_pool']}; matched by level {' / '.join(f'{100 * s:.0f}' for s in mb['levels'])} %) | "
                        f"Δ {fm(mb['d'])} [{fm(mb['dlo'])}; {fm(mb['dhi'])}] (trade {fm(mb['v'])}, base {fm(mb['base'])}) | — | {vd} |")
+            out.append(f"| ↳ H1: naive Δ (unmatched) {fm(mb['naive'])}; Δ matched at one level (finest → coarsest) " +
+                       " / ".join(f"{fm(x)} ({100 * sh:.0f} %)" for x, sh in mb["lvl_d"]) + " | | | | |")
             out.append(f"| ↳ base «из 100 без стены»: take / stop / small minus | | " +
                        " / ".join(f"{mb['shares'][q]:.0f}" for q in ("take", "stop", "small minus")) + " | | |")
     any_cand = any(ok for *_, ok, _one, _rc in [(a, b, n_, ok, one, rc) for a, b, n_, ok, one, rc in cand])
@@ -416,7 +439,10 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         for mo in sorted(np.unique(A["_mon"][mm])):
             out.append(line(mo, stats(A, mm & (A["_mon"] == mo), P, rng)))
         if ADJ:
-            out.append(line("all, book-adjusted (G1)", stats(A, mm, P, rng, adj=True)))
+            out.append(line("all, book-adjusted (G1, mean bias)", stats(A, mm, P, rng, adj=True)))
+            out.append(line("all, book-adjusted pessimistic (p90 bias, H2)", stats(A, mm, P, rng, adj="p90")))
+            out.append(line("book-adjusted, 100 wall coins (measured there)", stats(A, mm & wall100, P, rng, adj=True)))
+            out.append(line("book-adjusted, other coins («модель»: bias from the wall coins)", stats(A, mm & ~wall100, P, rng, adj=True)))
         tb = tick_band(A)
         for cn, cm in (("long", A["d"] == 1), ("short", A["d"] == -1), ("NATR 1–2 %", nat < 2), ("NATR ≥ 2 %", nat >= 2),
                        ("tick tercile 1 (fine)", tb == 0), ("tick tercile 2", tb == 1), ("tick tercile 3 (coarse)", tb == 2),
