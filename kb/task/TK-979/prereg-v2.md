@@ -1,0 +1,128 @@
+# TK-979 prereg — H-368 «level + wall → new local high on a very volatile coin»: V2 (no wall), V1t / V3t (tape wall), the gate to V1 (book)
+
+Written 10.12.2026 before any TK-979 outcome was computed (only the event sizing of § Sizing — counts, no price after the decision).
+Problem statement: `docs/research/reviews/h368-fable-restatement-2026-12-10.md` (§ 1 thesis, § 3 V1 / V2 / V3, § 4 data). Critic review 0
+(`thr_76q8w4fmrp`, `docs/research/reviews/tk979-critic-2026-12-10.md` @ 80e737b09, items A1–A6, B1–B10) is closed inside this text.
+Coordinator ruling 10.12 (`thr_ty6ae9r46y`): A1 — V1 (book) runs regardless of the V2 sign, V2 is the comparison bar, never a gate;
+A4 — the tape-wall proxy is in the V2 tick pass; the 2025 half runs on the TK-901 tick store (not a bar model).
+
+Owner 10.12 (verbatim): «типа совместить уровень + стенку + предикт на проедание с рассчетом на перехай на волатильной монете с
+плечамми» · entry «до либо в нее, тк как стену разберут ожидается импульс» · target «локального максимума … вплоть до локального за
+последний час … надо всё тестить» · «стоп короткий, резкие выходы. плечо от натра зависит. если больше 1% то наверно не больше 1-2.
+если меньше 1% натр то можно 1-3. если больше 2% натр то плечо до 1» · «натрах 30 1м периодов» · «скорость света это больше  равно 1%».
+
+## Thesis (who pays)
+
+On a very volatile coin the stops / liquidations of shorts and the breakout buyers' stop orders sit just behind a visible local high;
+a big sell wall under it is the last seller. When prints eat it, these forced buyers hit an empty book and pay the impulse to whoever
+bought from the wall. Mirror for a local low (bid wall, short). The lead from the restatement (+27,9 bps gross [−4,2; +56,2], n 400,
+best of ≈ 500 cells) is «найдено на этих данных» — a hypothesis, never a result; its coin-days are excluded (below).
+
+## Data
+
+- Ticks: Binance USDT-M aggTrades, proven tick stores — `/data/tk901/tick-store` (TK-901, ≤ 11.12.2025) and `/data/p42-tk599/tick-store`
+  (≥ 12.12.2025); all contracts present in the store (592 symbols). Window **28.06.2025 – 06.12.2026** (≈ 17 months; the start = the
+  first day of the TK-901 store kept on srv + 1-min bars, the end = the last full tick day). Never Bybit data.
+- Minute bars: `/data/bars/m42` (+ `/data/tk973/fx-cache` after 24.11.2026) — only for the level and NATR (closed bars before the
+  decision minute). Every price of a trade comes from prints.
+- **Fresh (B2): every coin-day of the TK-977 sample (2 436, `/data/tk977/out/f/<sym>/<day>`) is excluded from every primary and
+  every verdict row** (it contains the 58 coin-days of the lead and the K / touch cells); «incl. these coin-days» is a context row only.
+
+## Definitions (fixed)
+
+- q-space: q = d · price, d = +1 long toward the local high, −1 short toward the local low; favourable = higher q.
+- **Level L(W)** at minute m: the extreme (max high for d = +1, min low for d = −1) of the closed 1-min bars m − W … m − 1 (≥ 0,9·W
+  bars present), the bar that set it closed ≥ 5 minutes before m (m − 1 − idx ≥ 5). W = 60 primary; 240 and 1 440 rows.
+- **NATR(30)** % at m: mean true range (with the previous close) of the closed bars m − 30 … m − 1 / close of m − 1 × 100; all 31
+  bars present. «Volatile» = NATR(30) ≥ 1 % (the owner's «скорость света»); in bps N = NATR × 100.
+- **Distance** of a print to L: (q − L_q) / |L_q| · 1e4 bps; the zone = −100 … +5 bps; «exactly at the level» = −10 … +5 bps.
+- **Entry (all rows)**: taker, 250 ms after the decision print t0: the worse of the worst print in [t0, t0 + 250 ms) and the first
+  own-side aggressor print at ≥ t0 + 250 ms (the TK-975 E250 fill on prints). Position 2 500 $.
+- **Exits of the primary cell P**: take = maker limit at L + 1 × N (rounded one tick further), filled only by a print ≥ 1 tick through
+  it (B5); stop = 0,5 × N below the entry by market, filled at the first exit-side aggressor print after the trigger print; time
+  exit at 5 min = the first exit-side aggressor print at ≥ t_e + 300 s. If the take limit ≤ the entry price the trade is not taken
+  (counted). Gross bps = (q_exit − q_entry) / |q_entry| · 1e4 (short = 1 − c1 / c0).
+- **Fees (В-269, Bybit VIP 3)**: taker 3,5 in; maker 1,4 at the take; taker 3,5 at stop / sharp / time.
+- **One position per coin at a time** in every row (B8): an event is taken only at / after the exit of the previous taken one of the
+  same coin.
+
+## Rows
+
+| id | what | decision print |
+|---|---|---|
+| **V2 primary** | W 60, the price comes within Z = 100 bps of L from a close (m − 1) further than 100 bps; NATR(30) ≥ 1 % | the first print of minute m at ≥ L − 100 bps; skipped if > L + 5 bps; first entry per (side, level bar) |
+| **V1t primary** (A4) | a wall eaten by prints seen on the tape: own-side taker $ printed at ONE price within the last 10 s ≥ X* and no print beyond that price in the same 10 s; the print −100 … +5 bps from L(60) at NATR(30) ≥ 1 %; one trigger per price per 60 s of continued eating | the trigger print |
+| **V3t** | V1t with the trigger −10 … +5 bps from L(60) (the owner's literal picture, tape) | the trigger print |
+| **pool** (matched base, B3) | one uniform random moment per «candidate minute» (L(60) valid, NATR(30) ≥ 1 %, the bar meets the zone); kept if its decision print is inside the zone; «no wall» = no tape trigger at X* of the same side within ± 10 s | the first print at / after the random moment |
+| V1 primary (book) | the restatement's V1 — § Gate to V1 | — |
+
+**X*** = the tape threshold among {2 500, 6 250, 12 500, 25 000} $ with the best F1 against the TK-956 eaten walls with peak ≥ 12 500 $
+(calibration gate below) — fixed from the calibration, before any outcome.
+
+**Matched base (B3)**: pool moments in the cell of each V1t trade: distance band (−100 … −50 / −50 … −10 / −10 … +5) × NATR band
+(1–2 / ≥ 2 %) × side × own-side taker $ in the last 10 s (quartiles of the V1t trades) × 10-s price move (terciles of the V1t trades);
+base = the V1t-weighted mean of the pool cells' net; Δ = V1t net − base, interval by the day bootstrap (both sides re-drawn). The
+base rate «из 100 без стены: N до цели, N стоп, N мелкий минус» is the matched pool's. Plain V2 is printed beside.
+
+**One-at-a-time deviations (B1; counted for «лучший из N»)**, each changes ONE thing of a primary: pivot 240 / 1 440 min (V2);
+Z = 10 (V2, at the level); cells — take at L (k = 0), stop 1 × N, no stop (time only), «резкий выход» (at 60 s, if the last print is
+below the entry → market out), time exit 30 min (A6), «take filled at the touch» (bound row, B5, never a winner) — for V2 and V1t;
+X ∈ the other 3 thresholds (V1t); V3t. Context rows (not counted): NATR < 0,45 / 0,45–1 % (V2, 1 of 8 coin-days by hash), NATR 1–2 /
+> 2 %, long / short, 100 wall coins / the rest, top 3 coins / days out, the TK-977 coin-days included, fixed holds 2 s / 1 / 5 / 30 min.
+
+## Verdict rules (on the primaries only)
+
+Claim «V2 pays», claim «V1t pays» (net per trade, one position per coin):
+- **«работает»** — net mean > 0 AND the day-bootstrap 95 % lower bound > 0 (blocks = calendar days UTC over all coins, 2 000 draws)
+  AND 2025 and 2026 each > 0 AND ≥ 2 / 3 of the months with ≥ 20 trades > 0 AND > 0 without the top 3 coins and without the top 3
+  days; if all hold but one side (long / short) is ≤ 0 → **«кандидат, one side»** (A5: replication needed, not a kill).
+- **«не работает»** — net mean ≤ 0. **«не ясно»** — any other case.
+- **«проверка слепа»** is added when |net| < MDE = 2,8 × the bootstrap SE (80 % power, 5 % two-sided) and the verdict is not «работает» (B9).
+
+Claim «the wall adds over the same moment without it» (V1t vs its matched base; V3t vs its own matched base, A3):
+- **«работает»** — Δ lower bound > 0; **«не работает»** — Δ ≤ 0; else «не ясно». V3t with < 100 trades → **«не измерено»** (A3).
+- «N of 100 reach the level / the target» is never the evidence (B6): only net money against the matched base.
+
+A winning deviation row is «лучший из N» (N = the counted rows with ≥ 100 trades) and needs its own confirmation; it does not change
+the verdict of the primary. Leverage (the owner's ladder: NATR < 1 % ≤ 3, 1–2 % ≤ 2, > 2 % ≤ 1) — a table after the verdict only.
+
+## Reading format (owner, binding)
+
+- The read leads with the best working row (search mode), then the 4-cell table per claim (true+ / false+ / true− / false−, В-264).
+- «Из 100 сигналов: N до цели, N стоп, N мелкий минус» + the matched no-wall base rate; per year and per month.
+- Stops n · $ and small minuses (sharp / time exit with net < 0) n · $ as separate lines per year and month; win rate, R:R, max stops /
+  minuses in a row, max days to a new high (calendar days of the daily P&L curve), Sharpe (daily, × √365).
+- % a month unleveraged (B10, В-268, goal ≥ 3 %) = month net $ ÷ (max simultaneous positions × 2 500 $); the column «one position at a
+  time» (п. 44) beside; capacity (trades a month) as its own line, never as return.
+
+## Gates before the batch (sent to the critic with numbers)
+
+1. **Level / NATR identity** — v2.py vs `tools/p42/h368/desc.py` (roll_ext) and `count.py` (natr1) on coin-days: max |Δ| ≈ 0 (done:
+   SOLUSDT 2025-10-10 / 2026-03-05 / 2026-11-20, 1000PEPEUSDT 2025-08-01: NATR |Δ| ≤ 8e-12 %, level |Δ| 0 bps, age Δ 0 of 5 760 minutes).
+   Event count per month against the restatement sizing (§ Sizing).
+2. **Tape calibration** (`calib.py`, no outcome): recall / precision against the TK-956 eaten walls ≥ 12 500 $ on a seeded sample of
+   the TK-977 coin-days → X*.
+3. **Truncation (B7)**: the tape trigger and the decision features on prints cut right after the decision print equal the full-data
+   values on ≥ 1 000 random triggers (`trunc.py`): 0 mismatches required.
+4. **Reader on synthetic planted data** (`synth.py` → `read.py`): planted V2 net −11,9 and Δ +20 read back (done: −12,0 and +20,8).
+5. Smoke: 3 coins, seconds per coin and peak GB; the batch = systemd-run, ≤ 3 cores, MemoryMax ≤ 24G, Nice 15.
+
+## Gate to V1 (book) — the restatement's V1, runs regardless of the V2 sign (A1)
+
+V1 = eaten big wall (≥ 12 500 $ left at the decision and ≥ 5 × the position) under L(60), −100 … +5 bps, NATR(30) ≥ 1 %, entry by
+the FACT (the wall lost ≥ 50 % of its reference size to prints within the last 10 s; cancels do not count) → taker 250 ms, cell P,
+2 500 $; rows: E (model fire), first touch («до», A2 — real book-walk fills), V3 (exactly at the level). Data: CHFT L2 windows =
+the coin-hours with NATR(30) ≥ 1 % on the 100 wall coins (fresh coin-days only), stored on the Storage Box. Before that run a
+**prereg amendment** (critic PASS) fixes: the reference size (B7, causal: the wall's size 10 s before the decision, or its running
+peak), the print / cancel split as TK-935, V1 also through this tick engine with tick-vs-book fills compared in bps (B4), walls.py /
+book_q.py identity with TK-956 / TK-977 on one overlapping coin-day, the matched base for V1 (the same pool, wall-free moments).
+
+## Sizing (counts only, no outcome; filled before the batch)
+
+See § Sizing numbers appended below by the executor from `/data/tk979/cnt` (V2 events per month × W × Z × NATR bucket, all coins).
+
+## What would refute
+
+- V2: net ≤ 0 on the primary → the cheap rule «approach to the 60-min extreme on a volatile coin» does not pay.
+- V1t: net ≤ 0 or Δ ≤ 0 vs the matched base → the tape-seen eaten wall adds nothing to the same moment without it.
+- Neither result closes V1 (book) — A1.
