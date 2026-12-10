@@ -58,6 +58,33 @@ def lever_points(p2, cells):
     return out
 
 
+def part3_points(J, o):
+    """Part 3 grid + s1 cells (amendment 6 periods, first-come L1, position = deposit): own N, L, R → required WR (item 9); risk-unit month beside (item 10)."""
+    keys = list(J)
+    o("\n### Feasibility — Part 3 surface and A2 s1 cells (82 tried; amendment 6 periods; first-come, L1, position = deposit)\n")
+    o("Per line-period: WR % · R:R · month % simple (compounded) · gap to the 5 % curve in pp at the cell's own N, avg loss, R:R; risk-unit month % (size × 2,5 ÷ s, cap 2×) in [ ] — not on the same axes. "
+      "Gap to 3 % / 7 % in part3.json. Best of 82 is not a setup.\n")
+    o("| cell | " + " | ".join(keys) + " |")
+    o("|---|" + "---|" * len(keys))
+    def gen(c):
+        return c[3:] if c.startswith(("cn_", "k5_")) else "s3p0_m1" if c == "k5n_e25_s30" else None
+    G = {k: {gen(c): v for c, v in J[k]["cells"].items() if gen(c)} for k in keys}
+    cells = sorted(set.intersection(*[set(G[k]) for k in keys]), key=lambda g: (not g.startswith("s1_"), g))
+    base = {k: J[k]["base"]["o"] for k in keys}
+    for c in [None] + cells:
+        row = []
+        for k in keys:
+            x = base[k] if c is None else G[k][c]["o"]
+            req5 = x["req"].get("5.0", x["req"].get(5.0)) if x.get("req") else None
+            ru = "" if c is None or "ru" not in G[k][c] else f" [{L.f(G[k][c]['ru'])}]"
+            g = L.f(x["wr"] - req5, 1) if req5 is not None else "—"
+            row.append(f"{L.u(x['wr'], 1)} · {L.u(x['rr'], 2)} · {L.f(x['month'])} ({L.f(x['comp'])}){ru} · {g}")
+        o(f"| {'base' if c is None else c} | " + " | ".join(row) + " |")
+    n = {k: sum(1 for c in cells if (G[k][c]["o"]["wr"] - G[k][c]["o"]["req"]["5.0"]) >= 0) for k in keys}
+    o("\nCells above the 5 % curve (own N, L, R): " + "; ".join(f"{k} {v} of {len(cells)}" for k, v in n.items())
+      + f"; in all 4: {', '.join(c for c in cells if all(G[k][c]['o']['wr'] - G[k][c]['o']['req']['5.0'] >= 0 for k in keys)) or 'none'}.")
+
+
 def main():
     p2 = json.load(open(sys.argv[1], encoding="utf-8"))
     mp = json.load(open(sys.argv[2], encoding="utf-8"))
@@ -85,6 +112,8 @@ def main():
     n5 = {y: sum(1 for r in ok if r["y"] == y and r["pt"]["gap"][5.0] >= 0) for y in ("2025", "2026")}
     nn = {y: sum(1 for r in ok if r["y"] == y) for y in ("2025", "2026")}
     o(f"\nAbove the 5 % curve: 2025 {n5['2025']} of {nn['2025']} lever-years, 2026 {n5['2026']} of {nn['2026']} (each on its own base; none chosen on this read).")
+    if len(sys.argv) > 4:
+        part3_points(json.load(open(sys.argv[4], encoding="utf-8")), o)
     json.dump(pts, open(sys.argv[3].replace(".md", ".json"), "w", encoding="utf-8"), indent=1, default=float)
     open(sys.argv[3], "w", encoding="utf-8").write("\n".join(W) + "\n")
 
