@@ -196,3 +196,20 @@ def test_exit_gap_split_market_vs_buyback():
     r = S.simulate(lots, flat_book(bid=100, ask=102), [], 1.0, book_entry=False)
     q = 250 / 100  # coins of the lot
     assert r["take_fill"] == 0 and r["xgap_mkt"] == pytest.approx(q / 2 * 1.0) and r["xgap_bb"] == pytest.approx(q / 2 * 1.0)
+
+
+# ---------------------------------------------------------------- depth984 (amendment 5)
+import depth984 as DP  # noqa: E402
+
+
+def test_depth_size_cap_and_log_interp():
+    assert DP.size_of(40_000, 0.05, 5_000) == pytest.approx(2_000) and DP.size_of(1e6, 0.05, 5_000) == 5_000
+    r = {500: 0.002, 5_000: 0.001, 50_000: -0.001}
+    assert DP.r_interp(r, 100) == 0.002 and DP.r_interp(r, 1e6) == -0.001
+    assert DP.r_interp(r, 500 * 10 ** 0.5) == pytest.approx(0.0015)  # halfway in log size
+    assert DP.mde([1.0, -1.0, 1.0, -1.0]) == pytest.approx(2.8 * st_stdev([1.0, -1.0, 1.0, -1.0]) / 2)
+
+
+def st_stdev(x):
+    import statistics
+    return statistics.stdev(x)
