@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "tk977"))
 
 YEARS = ("2025", "2026")
 SEEDS = (1, 2, 3)
-SETS_R1 = ("G1", "G2", "G3", "G123")
+SETS_R1 = ("G1", "G2", "G3", "G123", "Gn")  # Gn = the amendment set (critic review 5)
 LINES = ("clean", "full")
 NBOOT = 2000
 SMALL = -15.0
@@ -144,7 +144,7 @@ def top3_out(S, by):
     return ~np.isin(S[by], top)
 
 
-def r1_eval(SIG, SIG_own, rng, alpha=0.05 / 4):
+def r1_eval(SIG, SIG_own, rng, alpha=0.05 / 5):
     """SIG[(set, seed)] = rank-matched signals (W = W refit at θ_W); SIG_own[(set, seed)] = each set at its own train-only θ.
     → per set: per-year table, per-month ΔN, pass checks, outcome."""
     res = {}

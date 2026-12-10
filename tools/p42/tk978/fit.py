@@ -2,6 +2,7 @@
 """TK-978 fits (prereg PS-1326 / `kb/task/TK-978/prereg.md`): the restricted pool, the walk-forward fits of the feature sets × seeds × lines,
 and the scoring of every restricted live frame into per-episode score records.
 
+  python3 fit.py norm  <feat dir> <eps dir> <out> [workers=3]     → <out>/norm.npz (Gn: the coin's causal column levels, amendment)
   python3 fit.py pool  <feat dir> <walls dir> <eps dir> <out> [workers=3]    → <out>/pool.npz
   python3 fit.py fit   <out> <line: clean|full> <set> [threads=1] [seeds=1,2,3]   → <out>/m/<line>/<set>/s<seed>/<mo>.txt + fit.jsonl
                                                        (+ <mo>.r3.npz: the test month's stratum pool rows and scores, sets W / G123)
@@ -33,7 +34,7 @@ from walls import FEATS  # noqa: E402
 MONTHS = [f"2025-{m:02d}" for m in (9, 10, 11, 12)] + [f"2026-{m:02d}" for m in range(1, 12)]
 NW = len(FEATS)
 SETS = dict(W=[], G1=[GFEATS.index(f) for f in G1], G2=[GFEATS.index(f) for f in G2], G3=[GFEATS.index(f) for f in G3],
-            G123=list(range(len(GFEATS))), shufC=list(range(len(GFEATS))), permM=list(range(len(GFEATS))))
+            G123=list(range(len(GFEATS))), shufC=list(range(len(GFEATS))), permM=list(range(len(GFEATS))), Gn=list(range(len(GFEATS))))
 SEEDS = (1, 2, 3)
 
 
@@ -56,16 +57,85 @@ def load_day(feat, walls, eps, sym, day):
     return g, W, t10, dirty
 
 
+# ---------------------------------------------------------------- Gn (amendment, critic review 5): each G column ÷ the coin's own causal level
+NORM_MIN = 1000
+_NORM = {}
+
+
+def norm_coin(a):
+    """per coin, days in order: the sums and finite counts of the 16 columns over the coin's earlier restricted live not-dirty frames
+    (all earlier coin-days) → prefix (S0, C0) per coin-day."""
+    feat, eps, sym, days = a
+    S = np.zeros(len(GFEATS))
+    C = np.zeros(len(GFEATS))
+    res = []
+    for day in days:
+        res.append((sym, day, S.copy(), C.copy()))
+        g = np.load(f"{feat}/{sym}/{day}.npz")
+        e = np.load(f"{eps}/{sym}/{day}.npz")
+        o = np.argsort(e["id"])
+        ok = ~e["dirty"][o[np.searchsorted(e["id"][o], g["ep"])]]
+        G = g["G"][ok].astype(np.float64)
+        f = np.isfinite(G)
+        S += np.where(f, G, 0).sum(0)
+        C += f.sum(0)
+    return res
+
+
+def norm(feat, eps, out, workers=3):
+    files = sorted(glob.glob(f"{feat}/*/*.npz"))
+    by = {}
+    for p in files:
+        by.setdefault(os.path.basename(os.path.dirname(p)), []).append(os.path.basename(p)[:10])
+    rows = []
+    with Pool(workers) as pp:
+        for r in pp.imap_unordered(norm_coin, [(feat, eps, c, sorted(d)) for c, d in sorted(by.items())]):
+            rows += r
+    os.makedirs(out, exist_ok=True)
+    np.savez(f"{out}/norm.npz", sym=np.array([r[0] for r in rows]), day=np.array([r[1] for r in rows]), S=np.array([r[2] for r in rows]),
+             C=np.array([r[3] for r in rows]))
+    print("norm", len(rows), "coin-days", flush=True)
+
+
+def norm_of(out, sym, day):
+    if "k" not in _NORM:
+        z = np.load(f"{out}/norm.npz")
+        _NORM["k"] = {(a, b): i for i, (a, b) in enumerate(zip(z["sym"].tolist(), z["day"].tolist()))}
+        _NORM["S"], _NORM["C"] = z["S"], z["C"]
+    i = _NORM["k"][(sym, day)]
+    return _NORM["S"][i], _NORM["C"][i]
+
+
+def gnorm(G, tau, ok, S0, C0):
+    """Gn = G ÷ the mean of the column over the coin's earlier restricted live not-dirty frames: earlier coin-days (S0, C0) + frames of
+    this day with a strictly earlier τ; nan under NORM_MIN prior finite values or a prior mean ≤ 0."""
+    G = G.astype(np.float64)
+    o = np.argsort(tau, kind="stable")
+    ts = tau[o]
+    Gs = np.where(np.isfinite(G[o]) & ok[o][:, None], G[o], 0.0)
+    Fs = (np.isfinite(G[o]) & ok[o][:, None]).astype(np.float64)
+    cs = np.vstack([np.zeros((1, G.shape[1])), np.cumsum(Gs, 0)])
+    cf = np.vstack([np.zeros((1, G.shape[1])), np.cumsum(Fs, 0)])
+    first = np.searchsorted(ts, ts, "left")  # strictly earlier τ only
+    Sp, Cp = S0[None, :] + cs[first], C0[None, :] + cf[first]
+    mean = np.where(Cp > 0, Sp / np.maximum(Cp, 1), np.nan)
+    Gn_s = np.where((Cp >= NORM_MIN) & (mean > 0), G[o] / np.where(mean > 0, mean, 1.0), np.nan)
+    Gn = np.empty_like(Gn_s)
+    Gn[o] = Gn_s
+    return Gn.astype(np.float32)
+
+
 def pool_one(a):
-    feat, walls, eps, sym, day, ci = a
+    feat, walls, eps, sym, day, ci, out = a
     g, W, t10, dirty = load_day(feat, walls, eps, sym, day)
     tau, ep = g["tau"], g["ep"]
     ok = ~dirty & (tau < t10)
+    Gn = gnorm(g["G"], tau, ok, *norm_of(out, sym, day))
     w2 = ok & (t10 - tau <= 2000)
     keep = ok & (w2 | (_h(sym, day, ep, tau) % np.uint64(NEG) == 0))
     dn = int(np.datetime64(day, "D").astype(np.int64))
     late = ok & (t10 - tau > 200) & (t10 - tau <= 2000)
-    return dict(XW=W[keep].astype(np.float32), G=g["G"][keep].astype(np.float32), y=w2[keep].astype(np.int8), late=late[keep],
+    return dict(XW=W[keep].astype(np.float32), G=g["G"][keep].astype(np.float32), Gn=Gn[keep], y=w2[keep].astype(np.int8), late=late[keep],
                 wt=np.where(w2[keep], 1.0, float(NEG)).astype(np.float32), day=np.full(keep.sum(), dn, np.int32),
                 coin=np.full(keep.sum(), ci, np.int32), ep=ep[keep], tau=tau[keep], clean=g["clean"][keep], zl=g["zl"][keep].astype(np.float32),
                 P=g["P"][keep].astype(np.float32), age=g["age"][keep].astype(np.float32))
@@ -76,7 +146,7 @@ def pool(feat, walls, eps, out, workers=3):
     files = sorted(glob.glob(f"{feat}/*/*.npz"))
     coins = sorted({os.path.basename(os.path.dirname(p)) for p in files})
     ci = {c: i for i, c in enumerate(coins)}
-    todo = [(feat, walls, eps, os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10], ci[os.path.basename(os.path.dirname(p))])
+    todo = [(feat, walls, eps, os.path.basename(os.path.dirname(p)), os.path.basename(p)[:10], ci[os.path.basename(os.path.dirname(p))], out)
             for p in files]
     parts = []
     t0 = time.time()
@@ -120,6 +190,8 @@ def design(z, set_):
     XW = z["XW"]
     if set_ == "W":
         return XW
+    if set_ == "Gn":
+        return np.hstack([XW, z["Gn"]])
     G = z["G"]
     if set_ == "shufC":
         G = G[z["permC"]]
@@ -233,6 +305,7 @@ def score_one(a):
     strat = (g["zl"][o] >= R3_ZL) & (g["age"][o] >= R3_AGE)
     Xw = W[o].astype(np.float64)
     Gm = g["G"][o].astype(np.float64)
+    Gnm = gnorm(g["G"], tau, ok, *norm_of(out, sym, day))[o].astype(np.float64)
     res = dict(ep=ep_o, tau=tau_o, y=y, late=late, half=half, clean=clean, strat=strat)
     for (line, set_, sd), (bst, floor) in models(out, mo, w956).items():
         rng = np.random.default_rng(zlib.crc32(f"{sym}|{day}|{set_}".encode()))
@@ -241,6 +314,8 @@ def score_one(a):
         elif set_ == "permM":  # the G block drawn from the pool rows of the month (as the month-wide permutation of the pool)
             gm = _MOD["gm"]
             Gx = gm[rng.integers(0, len(gm), len(Gm))]
+        elif set_ == "Gn":
+            Gx = Gnm
         else:
             Gx = Gm
         X = Xw if set_ in ("W", "W956") else np.hstack([Xw, Gx[:, SETS[set_]]])
@@ -281,7 +356,9 @@ def score(feat, walls, eps, out, w956, workers=3):
 
 if __name__ == "__main__":
     cmd, a = sys.argv[1], sys.argv[2:]
-    if cmd == "pool":
+    if cmd == "norm":
+        norm(a[0], a[1], a[2], int(a[3]) if len(a) > 3 else 3)
+    elif cmd == "pool":
         pool(a[0], a[1], a[2], a[3], int(a[4]) if len(a) > 4 else 3)
     elif cmd == "score":
         score(a[0], a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 3)

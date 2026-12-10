@@ -44,12 +44,12 @@ def sig(rng, p, n_mo=400, ncoin=40, p2026=None):
 
 def test_r1(rng):
     base = 0.30
-    lift = dict(W=0, G1=0.10, G2=0, G3=0, G123=0.03, shufC=0, permM=0)
+    lift = dict(W=0, G1=0.10, G2=0, G3=0, G123=0.03, Gn=0, shufC=0, permM=0)
     SIG = {(st, sd): sig(rng, base + d) for st, d in lift.items() for sd in R.SEEDS}
     r = R.r1_eval(SIG, SIG, rng)
     g4 = R.gate4(SIG)
     out = {k: r[k]["outcome"] for k in R.SETS_R1}
-    exp = dict(G1="pass", G2="fail", G3="fail", G123="fail")
+    exp = dict(G1="pass", G2="fail", G3="fail", G123="fail", Gn="fail")
     ok = all(out[k] == v for k, v in exp.items()) and g4["pass"]
     SIG2 = dict(SIG)
     for sd in R.SEEDS:
