@@ -84,6 +84,25 @@ def main(src, dst, cell, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", adj_p
     um = np.unique(mon)
     smon = np.array([net[mm][mon == x].sum() * R.POS / 1e4 for x in um])
     out.append(f"Months with Σ > 0: {int((smon > 0).sum())} of {len(um)}.")
+    # critic review 11 R1 / R3: time from the decision print to the fill; taker-fee variant; tick size in bps per tercile
+    wt = A["t_e"] - A["t0"]
+    out.append("\n### by time from the decision print to the fill (critic review 11 R1)\n")
+    out.append("| t_fill − t0 | trades | Σ net $ | net bps mean [95 %] | of 100 net > 0 | taker-fee variant bps |")
+    out.append("|---|---|---|---|---|---|")
+    for lo, hi, lab in ((0, 50, "< 50 ms"), (50, 250, "50–250 ms"), (250, 1000, "250 ms – 1 s"), (1000, 10 ** 12, "> 1 s")):
+        mb = mm & (wt >= lo) & (wt < hi)
+        if mb.sum() == 0:
+            out.append(f"| {lab} | 0 | | | | |")
+            continue
+        mu, l_, h_ = R.boot(net[mb], A["day"][mb], rng)
+        tf = mu - (R.TAKER - R.FEE_IN)
+        out.append(f"| {lab} | {int(mb.sum())} | {net[mb].sum() * R.POS / 1e4:+,.0f} | {mu:+.1f} [{l_:+.1f}; {h_:+.1f}] | "
+                   f"{100 * (net[mb] > 0).mean():.0f} | {tf:+.1f} |")
+    out.append(f"\nTaker-fee variant (entry fee {R.TAKER} instead of {R.FEE_IN} bps), all trades: {net[mm].mean() - (R.TAKER - R.FEE_IN):+.1f} bps.")
+    out.append("Tick size in bps per tercile (median [min; max]) · trades · net bps: " + "; ".join(
+        f"tercile {b + 1}: {np.median(A['tick_bps'][mm & (tb == b)]):.2f} [{A['tick_bps'][mm & (tb == b)].min():.2f}; "
+        f"{A['tick_bps'][mm & (tb == b)].max():.2f}] · {int((mm & (tb == b)).sum())} · {net[mm & (tb == b)].mean():+.1f}"
+        for b in range(3) if (mm & (tb == b)).any()) + ".")
     out.append("\n### per coin × episode (found afterwards — «история, не результат»)\n")
     out += R.coin_episodes(A, mm, c, sym_a)
     out.append("\n### per coin (top 20 / bottom 10)\n")

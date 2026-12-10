@@ -45,6 +45,18 @@ Tail (S2): top 1 % of trades carry 53 % of Σ $; mean with the top 1 % clipped +
 Of 100 trades: 53 net > 0. Coins: 546, of them Σ > 0: 322; Σ $ of the positive coins +135,622, of the negative -54,153.
 Months with Σ > 0: 15 of 18.
 
+### by time from the decision print to the fill (critic review 11 R1)
+
+| t_fill − t0 | trades | Σ net $ | net bps mean [95 %] | of 100 net > 0 | taker-fee variant bps |
+|---|---|---|---|---|---|
+| < 50 ms | 15075 | +67,540 | +17.9 [+13.8; +22.3] | 55 | +15.8 |
+| 50–250 ms | 6441 | +12,826 | +8.0 [+2.9; +13.0] | 52 | +5.9 |
+| 250 ms – 1 s | 5127 | -2,551 | -2.0 [-8.8; +4.6] | 50 | -4.1 |
+| > 1 s | 2907 | +3,654 | +5.0 [-1.8; +11.8] | 51 | +2.9 |
+
+Taker-fee variant (entry fee 3.5 instead of 1.4 bps), all trades: +8.9 bps.
+Tick size in bps per tercile (median [min; max]) · trades · net bps: tercile 1: 0.16 [0.00; 0.41] · 9307 · +17.7; tercile 2: 0.74 [0.41; 1.35] · 10344 · +17.5; tercile 3: 2.79 [1.35; 129.87] · 9899 · -2.1.
+
 ### per coin × episode (found afterwards — «история, не результат»)
 
 Coins 546, of them Σ $ > 0: 322; episodes 23937 (median 1 trades), of them net > 0: 13153 (55 %); Σ $ of the positive episodes +626,212, of the negative -544,742. Coins with ≥ 5 episodes and ≥ 60 % of them positive: 123 of 429 (by chance at the pooled positive share 55 %: 125.9).
