@@ -348,9 +348,14 @@ def coin_episodes(A, m, c, sym_a, top=10):
     c_ne = np.array([(e_co == x).sum() for x in cu])
     c_pos = np.array([(usd[e_co == x] > 0).mean() for x in cu])
     p0 = float((usd > 0).mean())                               # review 8 N2: expected count by chance (binomial, pooled share)
-    from math import comb
-    def p_hot(k):
-        return sum(comb(k, j) * p0 ** j * (1 - p0) ** (k - j) for j in range(int(np.ceil(0.6 * k)), k + 1))
+    from math import lgamma, log, log1p, exp
+
+    def p_hot(k):                                              # binomial tail P(≥ 60 % of k positive), log space (comb overflows float at k ≳ 1 000)
+        j0 = int(np.ceil(0.6 * k - 1e-9))
+        if p0 <= 0.0 or p0 >= 1.0:
+            return float(p0 >= 1.0 or j0 == 0)
+        lp, lq = log(p0), log1p(-p0)
+        return sum(exp(lgamma(k + 1) - lgamma(j + 1) - lgamma(k - j + 1) + j * lp + (k - j) * lq) for j in range(j0, k + 1))
     exp_hot = sum(p_hot(int(k)) for k in c_ne[c_ne >= 5])
     out = [f"Coins {len(cu)}, of them Σ $ > 0: {int((c_usd > 0).sum())}; episodes {ne} (median {np.median(e_n):.0f} trades), of them net > 0: "
            f"{int((usd > 0).sum())} ({100 * (usd > 0).mean():.0f} %); Σ $ of the positive episodes {usd[usd > 0].sum():+,.0f}, of the negative "
