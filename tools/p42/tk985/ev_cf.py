@@ -120,8 +120,9 @@ def _stop_level(L: dict, starts: np.ndarray) -> np.ndarray:
 
 # ───────────────────────────── actions ─────────────────────────────
 
-def act_caps(ctx: Ctx, lots: dict, t: int, cap_fn, kind: str = "capstop") -> tuple[dict, bool]:
-    """E1 / E2 / E7: a tighter stop on every lot (cap_fn(L) = price) from t on."""
+def act_caps(ctx: Ctx, lots: dict, t: int, cap_fn, kind: str = "capstop", skip_now: bool = False) -> tuple[dict, bool]:
+    """E1 / E2 / E7: a tighter stop on every lot (cap_fn(L) = price) from t on. `skip_now` (the anchor, t = the entry ms, not a grid point): no immediate-hit test on the bar that ends before t
+    (that bar is BEFORE the entry: its last price is not on the path); the scan starts at the first bar after the entry bar."""
     kf = ctx.k_of_t(t)
     out, cut = dict(lots), False
     exit0 = None
@@ -137,7 +138,7 @@ def act_caps(ctx: Ctx, lots: dict, t: int, cap_fn, kind: str = "capstop") -> tup
             continue
         cap = cap_fn(L)
         hit = None
-        if L["ent_ms"] <= t and ctx.last[kf] >= cap:
+        if not skip_now and L["ent_ms"] <= t and ctx.last[kf] >= cap:
             ms, px, c = exec_at(ctx, t)
             hit, cut = (ms, px), cut or c
         else:
@@ -322,7 +323,7 @@ def anchor(ctx: Ctx, x: float) -> dict:
     (`act_caps`, hit = bar high >= stop, fill = stop x (1 + 1 bp)); = the trivial price-alone rule every event rule exiting at −x must beat (r 1, p = b_x)."""
     m = ctx.m
     lots0 = base_lots(ctx)
-    lots, _ = act_caps(ctx, lots0, int(m["ent"]), lambda L: L["ent_px"] * (1.0 + x / 100.0))
+    lots, _ = act_caps(ctx, lots0, int(m["ent"]), lambda L: L["ent_px"] * (1.0 + x / 100.0), skip_now=True)
     lots = {k: v for k, v in lots.items() if v is not None}
     if lots == lots0:
         return dict(cf_pnl=m["pnl"], cf_cl=m["cl"], changed=0)

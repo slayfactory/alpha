@@ -1007,6 +1007,19 @@ def test_anchor_flat_path_is_the_base_and_entry_bar_is_excluded():
     assert all(r[f"a{x}_ch"] == 0 and r[f"a{x}_pnl"] == meta["pnl"] for x in C.ANCHOR_XS)
 
 
+def test_anchor_ignores_the_bar_before_the_entry_even_when_its_last_price_is_far_above():
+    """smoke 11.12 (real data): the bar that ends before the entry ms has a last price above entry x (1 + x %) (a pre-entry spike); it must not cancel the lots (all lots None -> max() crash)."""
+    meta, bars = mk()
+    bars["last"][KS - 1] = E * 1.02
+    bars["hi"][KS - 1] = E * 1.02
+    ctx = ctx_of(meta, bars)
+    r = C.anchor_row(ctx)                                         # no crash
+    assert all(r[f"a{x}_ch"] == 0 and r[f"a{x}_pnl"] == meta["pnl"] for x in C.ANCHOR_XS)
+    bars["hi"][2200] = E * 1.0031                                 # a real adverse move after the entry still hits as before
+    a3 = C.anchor(ctx_of(meta, bars), 0.3)
+    assert a3["changed"] == 1 and a3["cf_pnl"] == pytest.approx(_cap_exit_pnl(E * 1.003 * (1 + 1e-4)), abs=1e-9)
+
+
 def test_anchor_tighter_base_stop_wins():
     meta, bars = mk()
     meta["orders"].append([0, "stop", "reprice", ENT + 100_000, int(E * 1.002), SZ, "trail", 0])   # base stop 0.2 % from ENT + 100 s
