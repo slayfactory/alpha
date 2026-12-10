@@ -107,6 +107,30 @@ def moments(sym, P, tk, a, xi):
     return out
 
 
+def bysrc(R, path, nb_=2000):
+    """Critic review 4 S1: the book − print bias per entry variant × event type (src) — mean entry bias, mean market-exit bias — and
+    their bootstrap over the G1 coin-days (the same draws for every src of a variant, so Δ src 1 − src 2 keeps the correlation).
+    → npz: keys e<k>_s<src> = array (nb_ + 1, 2): row 0 the point estimate, rows 1… the draws (b_in, b_out)."""
+    rng = np.random.default_rng(97904)
+    cd = R[:, 9].astype(np.int64)
+    ncd = cd.max() + 1 if len(cd) else 0
+    W = np.vstack([np.ones(ncd)] + [np.bincount(rng.integers(0, ncd, ncd), None, ncd) for _ in range(nb_)])
+    out = {}
+    for e in np.unique(R[:, 8]).astype(int):
+        for sc in (0, 1, 2):
+            res = np.full((nb_ + 1, 2), np.nan)
+            for col, sel in ((0, (R[:, 8] == e) & (R[:, 0] == sc) & np.isfinite(R[:, 5])),
+                             (1, (R[:, 8] == e) & (R[:, 0] == sc) & (R[:, 4] >= 2) & np.isfinite(R[:, 6]))):
+                if not sel.any():
+                    continue
+                v = R[sel, 5 + col]
+                sv = np.bincount(cd[sel], v, ncd)
+                cv = np.bincount(cd[sel], None, ncd)
+                res[:, col] = (W @ sv) / np.maximum(W @ cv, 1e-9)
+            out[f"e{e}_s{sc}"] = res
+    np.savez(path, **out)
+
+
 def make_adj(R, nb, tb):
     """Reader adjustment (critic G1 + H2): per NATR band × tick band the mean (and p90 = the pessimistic row) of the entry bias and of
     the market-exit bias; a band with < 30 measured moments → its NATR band pooled over tick bands → the overall value; `lvl` says which."""
@@ -213,12 +237,13 @@ def main(n_cd, out_path, x_star=12500.0):
         b_out[ex] = T[ex, 2] * (T[ex, 4] - avg[n:]) / T[ex, 4] * 1e4
         f_out[ex] = flag[n:]
         for i in range(n):
-            rows.append((T[i, 6], T[i, 7], T[i, 8], T[i, 2], T[i, 5], b_in[i], b_out[i], f_out[i], T[i, 9]))
+            rows.append((T[i, 6], T[i, 7], T[i, 8], T[i, 2], T[i, 5], b_in[i], b_out[i], f_out[i], T[i, 9], used))
         print(f"{sym} {day}: moments {n}", flush=True)
-    R = np.array(rows, np.float64).reshape(-1, 9)
+    R = np.array(rows, np.float64).reshape(-1, 10)        # … col 8 entry variant, col 9 coin-day id
     nb = np.digitize(R[:, 1], NATR_B)
     tb = np.digitize(R[:, 2], TICK_B)
     np.save(out_path.replace(".json", "-rows.npy"), R)
+    bysrc(R, out_path.replace(".json", "-bysrc.npz"))
     tab = []
 
     def summ(x):
