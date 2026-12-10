@@ -20,6 +20,7 @@ POS = 2500.0
 TAKER, MAKER = 3.5, 1.4
 NB = 2000
 MIN_CELL = 30
+SMOKE = ("SOLUSDT", "1000PEPEUSDT", "MOODENGUSDT")        # smoke coins whose read was seen before the batch (critic review 2b)
 NATR_B = (1.0, 2.0)
 
 
@@ -391,37 +392,59 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     out.append("\n## 2. Verdicts by the prereg rule\n")
     out.append("| claim | n | net bps [95 %] | MDE bps | rule result |")
     out.append("|---|---|---|---|---|")
+    smoke = np.isin(sym_a[A["coin"]], SMOKE)              # critic review 2b: the coins whose smoke read was seen
+
+    def cls(v):
+        return v.split(" (")[0].split(" ·")[0].split(" —")[0]
     for nm, m in (("V2 pays", v2p), (f"{name} pays", v1t)):
         vd, r = verdict(A, one_pos(A, m, P), P, rng)
-        out.append(f"| {nm} | {r.get('n', 0)} | {fm(r.get('mean'))} [{fm(r.get('lo'))}; {fm(r.get('hi'))}] | {fm(mde(r))} | {vd} |")
+        vs, rs = verdict(A, one_pos(A, m & ~smoke, P), P, rng)
+        fin = vd if cls(vd) == cls(vs) else f"не ясно (smoke coins: without them «{vs}»)"
+        out.append(f"| {nm} | {r.get('n', 0)} | {fm(r.get('mean'))} [{fm(r.get('lo'))}; {fm(r.get('hi'))}] | {fm(mde(r))} | **{fin}** |")
+        out.append(f"| ↳ without {', '.join(SMOKE)} (context) | {rs.get('n', 0)} | {fm(rs.get('mean'))} [{fm(rs.get('lo'))}; {fm(rs.get('hi'))}] | "
+                   f"{fm(mde(rs))} | {vs} |")
+
+    def dverdict(mb):
+        resid = abs(mb["naive"] - mb["d"]) / 3                          # H1: ≈ 1/3 of the confound survives matching (synthetic)
+        if mb["matched"] < 0.8:
+            return f"не ясно (no base: matched {100 * mb['matched']:.0f} %)"
+        if mb["d"] <= 0:
+            return "не работает"
+        if mb["dlo"] > resid:
+            return "работает"
+        if mb["dlo"] > 0:
+            return f"не ясно (residual confounding: lower {fm(mb['dlo'])} ≤ {resid:.1f})"
+        return "не ясно"
     for nm, m, band in ((f"{name} above its matched base", v1t, None), ("V3t above its matched base", v3t, -10)):
         mm = one_pos(A, m, P)
         if nm.startswith("V3t") and mm.sum() < 100:
             out.append(f"| {nm} | {mm.sum()} | — | — | не измерено (< 100 trades) |")
             continue
-        for pn, pm in (("causal pool (primary)", pool_c), ("± 10 s pool", pool_s), ("causal pool, one position per coin (H3, beside)", one_pos(A, pool_c, P))):
+        got = {}
+        for key, pn, mv, pm in (("c", "causal pool (primary)", mm, pool_c), ("s", "± 10 s pool", mm, pool_s),
+                                ("c1", "causal pool, one position per coin (H3)", mm, one_pos(A, pool_c, P)),
+                                ("ns", f"causal pool, without {', '.join(SMOKE)} (context)", one_pos(A, m & ~smoke, P), pool_c & ~smoke)):
             pmm = pm & ((A["dist0"] >= band) if band is not None else True)
-            mb = matched_base(A, mm, pmm, P, rng)
+            mb = matched_base(A, mv, pmm, P, rng)
             if mb is None:
                 out.append(f"| {nm} · {pn} | 0 | — | — | не измерено |")
+                got[key] = (None, "не измерено")
                 continue
-            resid = abs(mb["naive"] - mb["d"]) / 3                      # H1: ≈ 1/3 of the confound survives matching (synthetic)
-            if mb["matched"] < 0.8:
-                vd = f"не ясно (no base: matched {100 * mb['matched']:.0f} %)"
-            elif mb["d"] <= 0:
-                vd = "не работает"
-            elif mb["dlo"] > resid:
-                vd = "работает"
-            elif mb["dlo"] > 0:
-                vd = f"не ясно (residual confounding: lower {fm(mb['dlo'])} ≤ {resid:.1f})"
-            else:
-                vd = "не ясно"
+            vd = dverdict(mb)
+            got[key] = (mb, vd)
             out.append(f"| {nm} · {pn} | {mb['n']} (pool {mb['n_pool']}; matched by level {' / '.join(f'{100 * s:.0f}' for s in mb['levels'])} %) | "
                        f"Δ {fm(mb['d'])} [{fm(mb['dlo'])}; {fm(mb['dhi'])}] (trade {fm(mb['v'])}, base {fm(mb['base'])}) | — | {vd} |")
             out.append(f"| ↳ H1: naive Δ (unmatched) {fm(mb['naive'])}; Δ matched at one level (finest → coarsest) " +
                        " / ".join(f"{fm(x)} ({100 * sh:.0f} %)" for x, sh in mb["lvl_d"]) + " | | | | |")
             out.append(f"| ↳ base «из 100 без стены»: take / stop / small minus | | " +
                        " / ".join(f"{mb['shares'][q]:.0f}" for q in ("take", "stop", "small minus")) + " | | |")
+        (mc, vc), (m1, v1), (mn, vn) = got["c"], got["c1"], got["ns"]
+        fin = vc
+        if mc is not None and (m1 is None or cls(v1) != cls(vc) or np.sign(m1["d"]) != np.sign(mc["d"])):
+            fin = f"не ясно (pool rule: one-position pool «{v1}»)"
+        elif mc is not None and cls(vn) != cls(vc):
+            fin = f"не ясно (smoke coins: without them «{vn}»)"
+        out.append(f"| **{nm} — final (H3 + smoke rule)** | | | | **{fin}** |")
     any_cand = any(ok for *_, ok, _one, _rc in [(a, b, n_, ok, one, rc) for a, b, n_, ok, one, rc in cand])
     vd2, r2 = verdict(A, one_pos(A, v2p, P), P, rng)
     out.append(f"\nThe IDEA (G5): {'«не работает»' if r2.get('mean', 0) <= 0 and not any_cand else 'open — see the candidates / leads above'}; "
@@ -457,6 +480,7 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
         s = np.array([net[mm & (A["day"] == x)].sum() for x in u])
         top = u[np.argsort(s)[::-1][:3]]
         out.append(line("without the top 3 days", stats(A, mm & ~np.isin(A["day"], top), P, rng)))
+        out.append(line(f"without {', '.join(SMOKE)} (smoke coins, context)", stats(A, one_pos(A, m & ~smoke, P), P, rng)))
     out.append("\n## 4. All counted rows (one-at-a-time deviations) and context\n")
     out.append(HEAD.format("row"))
     out.append(SEP)
