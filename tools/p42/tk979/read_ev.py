@@ -9,21 +9,24 @@ docs/research/reviews/tk979-fable-audit-2026-12-10.md § A (money lines) and § 
 What this reader fixes (each is one reading of the spec, stated in the md header):
   • bursts of a cell = its row's records (E1 / E2: full trigger X* at the cell latency; E3 / E4: half trigger, 4 ms); T value is a function of the burst only:
     T1 = t1 ≥ 1 (N units), T2 = t2 ≥ 5 (nan = off), T3 = ≥ 2 of the last 3 FINISHED E1 4-ms full-trigger paper trades of the coin · side (all of them, no one-position,
-    exit < t0 − 4 ms, exit ≥ t0 − 60 min; fewer than 3 → off) reached +0,5 N before −0,25 N (race cell [3]).
+    exit < t0 − 4 ms, exit ≥ t0 − 60 min; fewer than 3 → off) reached +0,5 N before −0,25 N (race cell [3]) with that cell resolved at fill + race_t < t0 − 4 ms.
   • episode (C1) = a maximal run of consecutive bursts of one coin · side that are all T-on with gaps ≤ 15 min (a T-off burst breaks it); in-episode trade = a trade of a T-on burst.
   • one position per coin (M6): inside each cell's own stream (row × latency × trigger) — T filter first, then per coin by fill time (entry at / after the previous taken exit);
     the T-off bursts are sequenced the same way in their own stream (the coin's out-of-episode trades). Everything is sequenced inside the read period.
-  • net: print = gross − fee in (taker 3,5 for E1 / E2; maker 1,4 for E3 / E4) − fee out (maker 1,4 at the take, taker 3,5 at every market exit); book = print − G1 entry bias
+  • net: print = gross − fee in (taker 3,5 for EVERY row — review 10 X1: the IOC limit of E3 / E4 lifts a resting order) − fee out (maker 1,4 at the take, taker 3,5 at every
+    market exit); book = print − G1 entry bias
     (taker entries only) − G1 market-exit bias (same latency, event type: tape burst = src 1, pool = src 2); W5 floors 100 moments / 20 coin-days.
   • read period that counts 01.07 – 06.12.2026 GMT+4 (burst time t0); earlier = context. Fresh = not a TK-977 coin-day (UTC day of t0).
   • shift null (M2): per coin · side the T labels are shifted circularly along the BURST SEQUENCE of the period by a random offset that moves every label ≥ 6 h of clock where the
-    sequence allows (else the offset with the largest minimum move); statistic = in-episode Σ net $ − n_in × the coin's out-of-episode mean net (coin without out trades: the pooled mean),
+    sequence allows (else the offset with the largest minimum move); option STRAT (review 10 X3, OFF: no gain on the hetero plants, synth x3): shift only inside the coin's own NATR tercile; statistic = in-episode Σ net $ − n_in × the coin's out-of-episode mean net (coin without out trades: the pooled mean),
     print model, 1 000 draws, the same draw = the same uniform per coin · side in every cell; M1: min-p over the 12 T1–T3 cells (Westfall–Young), adjusted p per cell.
-  • review 9: the lost-event shares (short / noentry / kind −1) per event type × latency × row are printed (a selection by later activity; the bound row «closed at the last
-    available print» cannot be built from the ev.py records — they carry no last print for those events); T3 uses only trades with exit < t0 − 4 ms (asserted for every query +
-    brute-force re-computation); «pool rows E1 / E2: the stop is behind the decision print, not behind a wall» is printed beside the pool base.
+  • reviews 9 / 10: the lost-event shares (short −2 / noentry −3 / kind −1; E3 / E4 unfilled −4 apart) per event type × latency × row are printed (a selection by later activity);
+    a row above 1 % gets a bound row: kind −1 / −2 closed at q_last (taker exit), −3 / −4 counted only (ev.py @ b5f56ce2c records); T3 uses only trades with exit < t0 − 4 ms whose
+    race cell resolved < t0 − 4 ms (fill + race_t; asserted for every query + brute-force re-computation); «pool rows E1 / E2: the stop is behind the decision print, not behind a wall»
+    is printed beside the pool base; every «лид» prints its adjusted shift p and the three without-the-best sums; the shift p carries the note that the day-bootstrap bound carries the variance.
   • intervals: day-cluster bootstrap (calendar day GMT+4, all days of the period, 2 000 draws); the book interval also draws the G1 bias (2 000 draws, coin-day bootstrap).
 """
+import copy
 import csv
 import datetime as dt
 import glob
@@ -37,6 +40,7 @@ import numpy as np
 
 POS = 2500.0
 TAKER, MAKER = 3.5, 1.4
+STRAT = False                   # review 10 X3 option: shift labels only within the coin's own NATR tercile; measured on the hetero plants (tau 20 / 35): no gain, so OFF (see synth x3)
 BOOK_N, BOOK_CD = 100, 20
 NB = 2000                       # day bootstrap draws
 NSHIFT = 1000                   # shift null draws
@@ -92,21 +96,36 @@ def usd(x):
 
 # ---------------------------------------------------------------- load
 
-NEED = ("src", "xi", "d", "row", "lat", "t0", "natr", "t1", "t2", "t_e", "slip", "filled", "take_fb", "kind", "t_exit", "gross", "mpp_x", "mpp_c", "adv_x",
-        "adv_c", "tmpp_x", "burst_x", "race", "dprev")
+NEED = ("src", "xi", "d", "row", "lat", "t0", "natr", "t1", "t2", "t_e", "qe", "slip", "filled", "take_fb", "kind", "t_exit", "gross", "mpp_x", "mpp_c", "adv_x",
+        "adv_c", "tmpp_x", "burst_x", "t_last", "q_last", "race", "race_t", "dprev")
+# kinds (ev.py after the review-9 patch): 1 take, 2 stop, 3 opposite burst, 4 stall, 5 cap 30 min; −1 no exit-side print after the trigger (closed at q_last); −2 short, −3 noentry,
+# −4 E3 / E4 unfilled (the last three are records without an exit). Legacy files (before the patch) have no race_t / t_last / q_last, lost events are not records, E3 / E4 unfilled = −2.
+K_NOEXIT, K_SHORT, K_NOENTRY, K_UNFILLED, K_CLOSED = -1, -2, -3, -4, 6        # K_CLOSED: a bound-row trade closed at its last print (reader only)
 
 
 def load(src_dir):
-    acc, syms, lost = {}, [], {}
+    acc, syms, lost, legacy = {}, [], {}, False
     for p in sorted(glob.glob(f"{src_dir}/*.npz")):
         z = np.load(p)
         for k, v in json.loads(str(z["lost"])).items():
             lost[k] = lost.get(k, 0) + v
         syms.append(os.path.basename(p)[:-4])
+        n = len(z["src"])
+        old = "race_t" not in z.files
+        legacy |= old
         for k in NEED:
-            acc.setdefault(k, []).append(z[k])
-        acc.setdefault("coin", []).append(np.full(len(z["src"]), len(syms) - 1, np.int32))
+            if k in z.files:
+                v = z[k]
+            elif k == "race_t":
+                v = np.full((n, 9), -1, np.int32)
+            else:
+                v = np.full(n, np.nan)
+            if old and k == "kind":
+                v = np.where((z["xi"] == 1) & (v == -2), K_UNFILLED, v)
+            acc.setdefault(k, []).append(v)
+        acc.setdefault("coin", []).append(np.full(n, len(syms) - 1, np.int32))
     A = {k: np.concatenate(v) for k, v in acc.items()}
+    A["_legacy"] = legacy
     return A, syms, lost
 
 
@@ -179,57 +198,93 @@ class Grp:
         self.fresh = fresh[i1]
         self.by = bias(BY, lat, 1 if src == 1 else 2)
         self.floor = floor_ok(self.by, taker)
-        self.R = []
+        self.t_last, self.q_last = A["t_last"][i1], A["q_last"][i1]
+        self.race_t = A["race_t"][i1].astype(np.int64)
+        self.R, self.RB = [], []
         for ii in (i1, i2):
-            r = {k: A[k][ii] for k in ("kind", "t_e", "t_exit", "gross", "mpp_x", "mpp_c", "adv_x", "adv_c", "tmpp_x", "take_fb", "slip", "filled")}
-            r["kind"] = np.nan_to_num(r["kind"], nan=-1).astype(np.int64)
-            tr = r["kind"] > 0
-            fee_in = TAKER if taker else MAKER
-            net = np.where(tr, r["gross"] - fee_in - np.where(r["kind"] == 1, MAKER, TAKER), np.nan)
-            r["tr"], r["net"] = tr, net
-            r["mkt"] = tr & (r["kind"] >= 2)
-            r["netb"] = (net - (self.by["b_in"] if taker else 0.0) - np.where(r["mkt"], self.by["b_out"], 0.0)) if self.by is not None else np.full(len(net), np.nan)
-            self.R.append(r)
+            r = {k: A[k][ii] for k in ("kind", "t_e", "t_exit", "gross", "mpp_x", "mpp_c", "adv_x", "adv_c", "tmpp_x", "take_fb", "slip", "filled", "qe", "t_last", "q_last")}
+            r["kind"] = np.nan_to_num(r["kind"], nan=K_NOEXIT).astype(np.int64)
+            self.R.append(self.row_arrays(r, taker))
+            self.RB.append(None)
         self.t3n = np.full(self.n, -1, np.int64)
         self.sel = np.zeros(self.n, bool)
+
+    def row_arrays(self, r, taker):
+        """net per trade: fee in = TAKER for every row (critic review 10 X1: the IOC limit of E3 / E4 lifts the resting order = a taker fill), fee out = maker at the take,
+        taker at every market exit. Book = minus the G1 bias: entry bias on the taker MARKET entries (E1 / E2) only, exit bias on the market exits."""
+        tr = r["kind"] > 0
+        net = np.where(tr, r["gross"] - TAKER - np.where(r["kind"] == 1, MAKER, TAKER), np.nan)
+        r["tr"], r["net"] = tr, net
+        r["mkt"] = tr & (r["kind"] >= 2)
+        r["netb"] = (net - (self.by["b_in"] if taker else 0.0) - np.where(r["mkt"], self.by["b_out"], 0.0)) if self.by is not None else np.full(len(net), np.nan)
+        return r
+
+    def bound_row(self, ri):
+        """The review-9 bound row of row ri: kind −1 / −2 (entry known) closed at the last print of the span (q_last at t_last, taker exit); kind −3 / −4 are counted only."""
+        if self.RB[ri] is not None:
+            return self.RB[ri]
+        r0 = self.R[ri]
+        closed = ((r0["kind"] == K_NOEXIT) | (r0["kind"] == K_SHORT)) & np.isfinite(r0["qe"]) & np.isfinite(r0["q_last"]) & np.isfinite(r0["t_e"]) & (r0["qe"] != 0)
+        r = {k: v.copy() for k, v in r0.items()}
+        r["gross"] = np.where(closed, (r0["q_last"] - r0["qe"]) / np.abs(r0["qe"]) * 1e4, r0["gross"])
+        r["t_exit"] = np.where(closed, r0["t_last"], r0["t_exit"])
+        r["kind"] = np.where(closed, K_CLOSED, r0["kind"])
+        r = self.row_arrays(r, self.taker)
+        r["n_closed"], r["n_counted"] = int(closed.sum()), int(((r0["kind"] == K_NOENTRY) | (r0["kind"] == K_UNFILLED)).sum())
+        self.RB[ri] = r
+        return r
 
     def labels(self):
         return (np.ones(self.n, bool), np.nan_to_num(self.t1, nan=-9) >= 1.0, np.nan_to_num(self.t2, nan=-9) >= 5.0, self.t3n >= 2)
 
 
 def t3_hist(G):
-    """E1 4-ms full-trigger paper trades of every coin · side (all, no one-position): sorted composite key (cs, exit ms), race-cell flag."""
+    """E1 4-ms full-trigger paper trades of every coin · side (all, no one-position): sorted composite key (cs, exit ms), race-cell flag and the time the race cell
+    resolved (fill + race_t, critic review 10 X2). Legacy files (no race_t): the cell is taken as resolved at the exit (flagged, G['legacy'])."""
     r = G.R[0]
     ok = r["tr"] & np.isfinite(r["t_exit"])
     tx = r["t_exit"][ok].astype(np.int64)
     key = G.cs[ok] * T3_KEY + tx
     o = np.argsort(key, kind="stable")
-    return dict(key=key[o], tx=tx[o], rc=(G.race[ok][:, RAC_T3] == 1).astype(np.int64)[o])
+    rt = G.race_t[:, RAC_T3][ok]
+    res = np.where(rt >= 0, r["t_e"][ok].astype(np.int64) + rt, np.where(G.race[ok][:, RAC_T3] == 1, tx, -1))      # −1: never resolved
+    legacy = bool((rt < 0).all() and (G.race[ok][:, RAC_T3] == 1).any())
+    return dict(key=key[o], tx=tx[o], rc=(G.race[ok][:, RAC_T3] == 1).astype(np.int64)[o], res=res[o], legacy=legacy)
 
 
 def t3_query(H, cs, t0, gate=None):
-    """Reached-count (0…3) of the last 3 finished trades within 60 min before t0 (exit < t0 − 4 ms), −1 if fewer than 3.
-    GATE (review 9, item 2): every trade used must have exit < t0 − 4 ms and exit ≥ t0 − 60 min and the same coin · side — asserted for every query;
-    `gate` (dict) accumulates the counts printed in the md."""
+    """Reached-count (0…3) of the last 3 finished trades within 60 min before t0, −1 if fewer than 3.
+    «Finished» = exit < t0 − 4 ms. «Paid» = the race cell +0,5 N before −0,25 N resolved with the fill time + race_t < t0 − 4 ms AND the trade exit < t0 − 4 ms
+    (review 10 X2: a cell that resolves later is not known at t0 → not paid).
+    GATE (reviews 9 / 10): every trade used must have exit < t0 − 4 ms and exit ≥ t0 − 60 min and the same coin · side, and every PAID one must have resolved < t0 − 4 ms —
+    asserted for every query; `gate` (dict) accumulates the counts printed in the md (`late` = trades used whose cell resolved at / after t0 − 4 ms: read as not paid)."""
     hi = np.searchsorted(H["key"], cs * T3_KEY + (t0 - 4), "left")
     lo = np.searchsorted(H["key"], cs * T3_KEY + (t0 - T3_WIN), "left")
     have = (hi - lo) >= 3
-    cr = np.r_[0, np.cumsum(H["rc"])]
-    out = np.where(have, cr[hi] - cr[np.maximum(hi - 3, 0)], -1)
-    n_used = viol = 0
+    out = np.full(len(cs), -1, np.int64)
+    n_used = viol = late = 0
     if have.any():
         h = np.flatnonzero(have)
+        cnt = np.zeros(len(h), np.int64)
         for j in (1, 2, 3):                                  # the three trades used by every query
-            tx = H["tx"][hi[h] - j]
-            c_ = H["key"][hi[h] - j] // T3_KEY
-            viol += int(((tx >= t0[h] - 4) | (tx < t0[h] - T3_WIN) | (c_ != cs[h])).sum())
+            ix = hi[h] - j
+            tx = H["tx"][ix]
+            c_ = H["key"][ix] // T3_KEY
+            res = H["res"][ix]
+            known = (res >= 0) & (res < t0[h] - 4)
+            paid = (H["rc"][ix] == 1) & known
+            late += int(((H["rc"][ix] == 1) & ~known).sum())
+            cnt += paid
+            viol += int(((tx >= t0[h] - 4) | (tx < t0[h] - T3_WIN) | (c_ != cs[h]) | (paid & ~(res < t0[h] - 4))).sum())
             n_used += len(h)
+        out[h] = cnt
     if gate is not None:
         gate["queries"] = gate.get("queries", 0) + len(cs)
         gate["with_history"] = gate.get("with_history", 0) + int(have.sum())
         gate["used"] = gate.get("used", 0) + n_used
         gate["violations"] = gate.get("violations", 0) + viol
-    assert viol == 0, "T3 uses a trade that is not finished before t0 − 4 ms (or outside 60 min / another coin · side)"
+        gate["late"] = gate.get("late", 0) + late
+    assert viol == 0, "T3 uses a trade that is not finished before t0 − 4 ms (or outside 60 min / another coin · side, or a paid cell resolved late)"
     return out
 
 
@@ -243,7 +298,11 @@ def t3_brute(H, cs, t0, n=400, seed=1):
     for g, c, t in zip(got, cs[qi], t0[qi]):
         m = (cs_h == c) & (H["tx"] < t - 4) & (H["tx"] >= t - T3_WIN)
         w = np.flatnonzero(m)
-        want = int(H["rc"][w[-3:]].sum()) if len(w) >= 3 else -1
+        if len(w) < 3:
+            want = -1
+        else:
+            w3 = w[-3:]
+            want = int(((H["rc"][w3] == 1) & (H["res"][w3] >= 0) & (H["res"][w3] < t - 4)).sum())
         bad += int(want != g)
     return len(qi), bad
 
@@ -350,17 +409,41 @@ def stat_draws(OFF, st, ln, cs_loc, pos, lab, ordi, coin_loc, te, tx, net, ncoin
     return S, NIN
 
 
-class Null:
-    """Compact stream of one group (selected bursts) + the allowed shift offsets per coin · side."""
+def terciles(G, ix):
+    """Review 10 X3: the coin's own volatility tercile (0 / 1 / 2) of each selected burst by its NATR (bps) — edges = the coin's own 1/3, 2/3 quantiles over the selected bursts of both sides.
+    NATR is the 30-min ATR of the coin at the burst, i.e. the volatility the trigger and the outcome scale share."""
+    natr = np.nan_to_num(G.natr[ix], nan=0.0)
+    coin = G.coin[ix]
+    out = np.zeros(len(ix), np.int64)
+    for c in np.unique(coin):
+        m = coin == c
+        if m.sum() < 3:
+            continue
+        q1, q2 = np.quantile(natr[m], [1 / 3, 2 / 3])
+        out[m] = (natr[m] > q1).astype(np.int64) + (natr[m] > q2)
+    return out
 
-    def __init__(self, G, sel):
-        ix = np.flatnonzero(sel)
-        self.ix, self.G = ix, G
-        self.n = len(ix)
+
+class Null:
+    """Compact stream of one group (selected bursts) + the allowed shift offsets per shift group. A shift group = one coin · side (strat = False, the default) or one coin · side ·
+    own-volatility tercile (strat = True, review 10 X3 option: the labels are shifted only among bursts of the same NATR tercile of the same coin · side, so a label on a hot tercile can
+    only land on another hot burst of that coin; measured on the hetero plants at tau 20 / 35 with no gain). The compact order is (group, time); `ix` = the burst indices in that order."""
+
+    def __init__(self, G, sel, strat=None):
+        strat = STRAT if strat is None else strat
+        ix0 = np.flatnonzero(sel)
+        self.G, self.strat = G, strat
+        self.n = len(ix0)
         if self.n == 0:
+            self.ix = ix0
             return
-        cs = G.cs[ix]
-        self.cs_u, st, ln = np.unique(cs, return_index=True, return_counts=True)
+        terc = terciles(G, ix0) if strat else np.zeros(self.n, np.int64)
+        grp = G.cs[ix0] * 3 + terc
+        o = np.lexsort((G.t0[ix0], grp))
+        ix = ix0[o]
+        self.ix = ix
+        grp = grp[o]
+        self.cs_u, st, ln = np.unique(grp, return_index=True, return_counts=True)
         self.st, self.ln = st.astype(np.int64), ln.astype(np.int64)
         nc = len(self.cs_u)
         self.cs_loc = np.repeat(np.arange(nc), ln).astype(np.int64)
@@ -411,7 +494,7 @@ class Null:
 
 
 def make_U(rng, ncoin, B=NSHIFT):
-    return rng.random((B, 2 * ncoin))
+    return rng.random((B, 6 * ncoin))          # one uniform per (coin · side · volatility tercile) shift group, shared by every cell
 
 
 def minp(S_real, S_draw):
@@ -601,7 +684,8 @@ def eval_cell(G, ri, T, sel, lab, rng, with_boot=True):
     tout, _ = one_position(G.coin, r["t_e"], r["t_exit"], np.flatnonzero(off & r["tr"]))
     ep, n_ep_all = eps_of(G, sel_ix, lab)
     C = dict(G=G, ri=ri, T=T, tin=np.sort(tin), tout=np.sort(tout), n_skip=len(skip), n_on=int(on.sum()), n_off=int(off.sum()), n_ep_all=n_ep_all, ep=ep,
-             n_notrade=int((on & ~r["tr"]).sum()), n_unfilled=int((on & (r["kind"] == -2)).sum()))
+             n_notrade=int((on & ~r["tr"]).sum()), n_unfilled=int((on & (r["kind"] == K_UNFILLED)).sum()),
+             n_lostk={k: int((on & (r["kind"] == k)).sum()) for k in (K_NOEXIT, K_SHORT, K_NOENTRY, K_UNFILLED)})
     ix = C["tin"]
     kind = r["kind"][ix]
     C["p"] = money(r["net"][ix], kind)
@@ -636,6 +720,17 @@ def eval_cell(G, ri, T, sel, lab, rng, with_boot=True):
     return C
 
 
+SHIFT_NOTE = "the shift p is a screen; the day-bootstrap bound carries the variance (critic table, review 10)"
+
+
+def lead_tail(C, null_p):
+    """Review 10 X4: beside every «лид» its adjusted shift p and the three without-the-best sums (episode / coin / day), print and book."""
+    wo = C["wo"]
+    f = lambda i: " / ".join(usd(wo[k][i]) for k in ("episode", "coin", "day"))
+    return (f"adj. shift p {fm(null_p.get('padj'), '{:.3f}')} (own {fm(null_p.get('p'), '{:.3f}')}; {SHIFT_NOTE}); Σ $ without the best episode / coin / day: "
+            f"print {f(0)}, book {f(1)}")
+
+
 def verdict_cell(C, row_n, T, null_p, fam, cand_ok, lat_info=None):
     """The reading of a cell by the amendment-3 rules → (label, notes)."""
     p, b = C["p"], C["b"]
@@ -661,11 +756,11 @@ def verdict_cell(C, row_n, T, null_p, fam, cand_ok, lat_info=None):
         return f"не ясно (K5: lower bound print {usd(low_p)} / book {usd(low_b)} $ ≤ 0)"
     if not cand_ok:                     # E3 / E4 (K1), T1 / T3 (K4)
         why = "K1: tape fill" if row_n in (3, 4) else "K4: seen → forward days only"
-        return f"лид ({'fill model' if row_n in (3, 4) else 'seen → forward days only'}) — {why}"
+        return f"лид ({'fill model' if row_n in (3, 4) else 'seen → forward days only'}) — {why}; {lead_tail(C, null_p)}"
     pw = null_p["padj"]
     wo_ok = all(v[0] > 0 and v[1] > 0 for v in C["wo"].values())
     if not (pw < 0.05):
-        return f"не ясно (M1: shift null adjusted p {pw:.3f} ≥ 0,05)"
+        return f"не ясно (M1: shift null adjusted p {pw:.3f} ≥ 0,05; {SHIFT_NOTE})"
     if not wo_ok:
         return "не ясно (Σ ≤ 0 without the best episode / coin / day)"
     if C["last3"][0] <= 0 or C["last3"][1] <= 0:
@@ -679,7 +774,7 @@ def tmark(x):
 
 # ---------------------------------------------------------------- the analysis
 
-def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False):
+def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False, lost=None):
     """All groups, cells, nulls, tests → dict R. `fast` skips the per-cell bootstrap of the latency / context rows."""
     rng = np.random.default_rng(seed)
     t_ = time.time()
@@ -688,8 +783,9 @@ def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False):
     GF = {k: g for k, g in GF.items() if g.n}
     GH = Grp(A, 1, XHALF, 4, (3, 4), fresh, BY, False)
     PL = Grp(A, 2, None, 4, (1, 2), fresh, BY, True)
-    R = dict(syms=syms, GF=GF, GH=GH, PL=PL, ncoin=ncoin, B=B, tm={})
+    R = dict(syms=syms, GF=GF, GH=GH, PL=PL, ncoin=ncoin, B=B, tm={}, lost=lost or {}, legacy=bool(A.get("_legacy", False)))
     H = t3_hist(GF[4]) if 4 in GF else None
+    R["t3_legacy"] = bool(H is not None and H["legacy"])
     allg = list(GF.values()) + ([GH] if GH.n else []) + ([PL] if PL.n else [])
     R["t3_gate"] = {}
     for g in allg:
@@ -756,7 +852,7 @@ def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False):
         R["fam"] = dict(p=fam, best=names[int(np.argmin(p))], p_min=float(p.min()), n=len(names))
     else:
         R["fam"] = None
-    R["nulls"] = {k: dict(nc=len(v.st), allowed=len(v.st) - v.n_fallback - v.n_single, fallback=v.n_fallback, single=v.n_single) for k, v in nulls.items()}
+    R["nulls"] = {k: dict(nc=len(v.st), allowed=len(v.st) - v.n_fallback - v.n_single, fallback=v.n_fallback, single=v.n_single, strat=v.strat) for k, v in nulls.items()}
     # ---- race tests (M3 / M7)
     R["race"] = race_block(R, rng)
     R["tm"]["race"] = time.time() - t_
@@ -779,6 +875,9 @@ def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False):
             C["verdict"] = "кандидат (гонка)"
     # K9 / idea
     R["idea"] = idea_verdict(R)
+    # lost events: shares and the bound rows (reviews 9 / 10)
+    R["lost_rows"], R["lost_pre"] = lost_table(R)
+    R["bound"] = bound_cells(R, rng)
     # ---- context: the period before 01.07.2026
     if ctx:
         pre = {}
@@ -794,7 +893,7 @@ def analyze(A, syms, BY, fresh, B=NSHIFT, seed=979, ctx=True, fast=False):
     return R
 
 
-def shift_p_single(A, syms, fresh, ri, T, B=NSHIFT, seed=1):
+def shift_p_single(A, syms, fresh, ri, T, B=NSHIFT, seed=1, strat=None):
     """The M2 shift-null p of ONE cell (row ri of the full group at 4 ms, trigger T) — the same kernels as `analyze`, no bootstrap / no table (synthetic gate)."""
     rng = np.random.default_rng(seed)
     G = Grp(A, 1, XFULL, 4, (1, 2), fresh, None, True)
@@ -803,7 +902,7 @@ def shift_p_single(A, syms, fresh, ri, T, B=NSHIFT, seed=1):
     G.sel = G.fresh & (G.t0 >= P0) & (G.t0 < P1)
     if not G.sel.any():
         return None
-    nl = Null(G, G.sel)
+    nl = Null(G, G.sel, strat)
     OFF = nl.offsets(make_U(rng, len(syms), B))
     lab = G.labels()[T][nl.ix]
     s0, n0 = nl.draws(ri, lab, np.zeros((1, len(nl.st)), np.int64))
@@ -892,8 +991,9 @@ def idea_verdict(R):
         else:
             label = "не ясно · проверка слепа (every cell ≤ 0, but the race test is too wide — «не работает» for the idea cannot be written, M7)"
     else:
-        pos = [f"{ROWN[cells[k]['G'].rows[k[1]]]} × T{k[2]}" for k in keys if cells[k]["p"].get("usd", 0) > 0 and cells[k]["b"].get("usd", 0) > 0]
-        label = "не ясно · лид: " + (", ".join(pos) if pos else "some cell is > 0 on one fill model only") + " (no cell passes the «кандидат» gate)"
+        lead = [k for k in keys if cells[k]["verdict"].startswith("лид")]
+        pos = [f"{ROWN[cells[k]['G'].rows[k[1]]]} × T{k[2]} ({lead_tail(cells[k], cells[k]['null'])})" for k in lead]
+        label = "не ясно · " + ("лид: " + "; ".join(pos) if pos else "no «лид» (no cell is > 0 on both fill models with the lower bounds > 0)") + " (no cell passes the «кандидат» gate)"
     return dict(label=label, all_np=allnp, race=rt)
 
 
@@ -954,33 +1054,57 @@ POOL_SENT = "pool rows E1 / E2: the stop is behind the decision print, not behin
 
 
 def lost_table(R):
-    """Review 9 (1): events lost by the engine (short / noentry / tick …) and kind −1 records (no exit-side print after the stop / cap) are a SELECTION BY LATER ACTIVITY.
-    Share per event type × latency × row = (lost at that latency + kind −1 records) / events that reached the evaluation. A row above 1 % needs a bound row with those trades
-    closed at their last available print — the ev.py records do not carry it (a `short` event writes no record, a kind −1 record has no exit price) → the share only."""
+    """Reviews 9 / 10 (1): events lost by the engine (short / noentry) and kind −1 records (no exit-side print) are a SELECTION BY LATER ACTIVITY. Since ev.py @ b5f56ce2c the lost events are
+    RECORDS (kind −2 short, −3 noentry; E3 / E4 unfilled = −4, a fill outcome, shown apart): the share per event type × latency × row = (kind −1 / −2 / −3 records) / all records of the row,
+    over all days and over the read period. A row above 1 % (either) gets a bound row: kind −1 / −2 trades closed at their last print q_last (taker exit fee), kind −3 / −4 counted only.
+    Legacy files (before the patch): the engine counters are the lost events and there is no q_last → share only."""
     lost = R.get("lost") or {}
+    legacy = bool(R.get("legacy"))
     rows = []
     GF, GH, PL = R["GF"], R["GH"], R["PL"]
 
-    def one(typ, G, lat, keys, ri_rows):
+    def one(typ, G, key, keys, ri_rows):
         if not G.n:
             return
-        nl = sum(lost.get(k, 0) for k in keys)
-        surv = G.n + nl
+        nl = sum(lost.get(k, 0) for k in keys) if legacy else 0
         for ri in ri_rows:
-            r = G.R[ri]
-            k1 = int((r["kind"] == -1).sum())
-            k1p = int(((r["kind"] == -1) & G.sel).sum())
-            share = (nl + k1) / surv if surv else np.nan
-            rows.append(dict(typ=typ, lat=lat, row=ROWN[G.rows[ri]], surv=surv, lost=nl, k1=k1, k1_period=k1p, n_period=int(G.sel.sum()), share=share, flag=bool(share > 0.01),
-                             bound=False))
+            k = G.R[ri]["kind"]
+            cnt = {kk: int((k == kk).sum()) for kk in (K_NOEXIT, K_SHORT, K_NOENTRY, K_UNFILLED)}
+            cntp = {kk: int(((k == kk) & G.sel).sum()) for kk in cnt}
+            n_all = G.n + nl
+            n_per = int(G.sel.sum())
+            lo = cnt[K_NOEXIT] + cnt[K_SHORT] + cnt[K_NOENTRY] + nl
+            lp = cntp[K_NOEXIT] + cntp[K_SHORT] + cntp[K_NOENTRY]
+            share, sharep = lo / n_all if n_all else np.nan, lp / n_per if n_per else np.nan
+            has_last = bool(np.isfinite(G.R[ri]["q_last"]).any())
+            rows.append(dict(typ=typ, lat=G.lat, key=key, ri=ri, row=ROWN[G.rows[ri]], n_all=n_all, n_per=n_per, cnt=cnt, cntp=cntp, legacy_lost=nl, share=share, share_p=sharep,
+                             flag=bool(max(share if share == share else 0, sharep if sharep == sharep else 0) > 0.01), has_last=has_last, G=G))
     for lat, G in GF.items():
-        one("tape burst, full trigger X* (E1 / E2)", G, lat, (f"1:noentry:{lat}", f"1:short:{lat}"), (0, 1))
+        one("tape burst, full trigger X* (E1 / E2)", G, ("F", lat), (f"1:noentry:{lat}", f"1:short:{lat}"), (0, 1))
     if GH.n:
-        one("tape burst, half trigger (E3 / E4)", GH, 4, ("1:short:e3",), (0, 1))
+        one("tape burst, half trigger (E3 / E4)", GH, ("H", 4), ("1:short:e3",), (0, 1))
     if PL.n:
-        one("pool moment (E1 / E2 base)", PL, 4, ("2:noentry:4", "2:short:4"), (0, 1))
-    pre = {k: v for k, v in lost.items() if not any(x in k for x in (":noentry:", ":short:"))}
+        one("pool moment (E1 / E2 base)", PL, ("P", 4), ("2:noentry:4", "2:short:4"), (0, 1))
+    pre = {k: v for k, v in lost.items() if not any(x in k for x in (":noentry:", ":short:"))} if legacy else dict(lost)
     return rows, pre
+
+
+def bound_cells(R, rng):
+    """Review 10 / review 9 bound rows for every flagged row of a cell group (not the pool base): the cells T0–T3 re-evaluated with kind −1 / −2 trades closed at q_last."""
+    out = {}
+    for x in R["lost_rows"]:
+        if not x["flag"] or x["key"][0] == "P" or not x["has_last"] or x["legacy_lost"]:
+            continue
+        G = x["G"]
+        Gb = copy.copy(G)
+        Gb.R = list(G.R)
+        Gb.R[x["ri"]] = G.bound_row(x["ri"])
+        labs = Gb.labels()
+        for T in range(4):
+            Cb = eval_cell(Gb, x["ri"], T, Gb.sel, labs[T], rng, with_boot=False)
+            Cb["n_closed_taken"] = int((Gb.R[x["ri"]]["kind"][Cb["tin"]] == K_CLOSED).sum())
+            out[(x["key"], x["ri"], T)] = Cb
+    return out
 
 
 def render(R, dst, src_label=""):
@@ -990,20 +1114,22 @@ def render(R, dst, src_label=""):
     out = [f"# TK-979 event pass — read (read_ev.py): rows E1–E4 × triggers T0–T3\n"]
     nb = sum(int(g.sel.sum()) for g in GF.values())
     out.append(f"Source `{src_label}`: coins {len(syms)}; read period 01.07 – 06.12.2026 GMT+4 (burst time t0; {NDAYS} days), earlier = context. Fresh = not a TK-977 coin-day. "
-               f"Money 2 500 $ a trade, VIP 3: taker 3,5 / maker 1,4 bps. Print = gross − fees (maker in for E3 / E4, maker take, taker market exits); "
+               f"Money 2 500 $ a trade, VIP 3: taker 3,5 / maker 1,4 bps. Print = gross − fees (taker in for EVERY row: the IOC limit of E3 / E4 lifts the resting order, review 10 X1; maker take; taker market exits); "
                f"book = minus the G1 bias of the same latency by event type (entry bias on taker entries only, exit bias on market exits; W5 floors 100 moments / 20 coin-days) — "
                f"{'measured' if GF.get(4) is not None and GF[4].by is not None else 'NOT available: «кандидат» cannot be written'}. "
                f"One position per coin inside each cell's own stream (M6). Intervals: day-cluster bootstrap (calendar day GMT+4), {NB} draws; shift null {R['B']} draws.")
     out.append("Readings of the spec (stated, not assumed): T3 needs ≥ 3 finished E1 4-ms trades of the coin · side inside 60 min (exit < t0 − 4 ms) — fewer → off; the race-cell outcome of "
-               "a paper trade is stored without its resolution time, so it may resolve after the exit (a tiny look-ahead possible only for T3, which reads «seen → forward days only» anyway); "
+               "a paper trade counts as «paid» at t0 only if its race cell resolved at fill + race_t < t0 − 4 ms (and the trade exit < t0 − 4 ms; a cell that resolves later is not known at t0 → not paid; review 10 X2); "
                "an episode = a run of consecutive T-on bursts of one coin · side with gaps ≤ 15 min; the null statistic is on the print model; «кандидат» needs print AND book Σ > 0 with the "
                "lower bound > 0 on both, W5 floors, adjusted shift-null p < 0,05, Σ > 0 without the best episode / coin / day on both models, the last 3 months > 0; "
                "«кандидат (гонка)» when the 50-ms row of the same cell is not above zero on both models; E3 / E4 never above «лид (fill model)» (K1: the tape fill is a model; the "
                "truth-fill check on TK-956 book days is not part of this reader).")
     tg = R.get("t3_gate", {})
-    out.append(f"T3 gate (review 9): {tg.get('queries', 0)} burst queries, {tg.get('with_history', 0)} with ≥ 3 finished trades; {tg.get('used', 0)} trades used, "
-               f"{tg.get('violations', 'n/a')} with exit ≥ t0 − 4 ms (or older than 60 min / another coin · side) — asserted for every query; brute-force re-computation of "
-               f"{tg.get('brute_checked', 0)} sampled queries: {tg.get('brute_mismatch', 'n/a')} mismatches.")
+    out.append(f"T3 gate (reviews 9 / 10): {tg.get('queries', 0)} burst queries, {tg.get('with_history', 0)} with ≥ 3 finished trades; {tg.get('used', 0)} trades used, "
+               f"{tg.get('violations', 'n/a')} with exit ≥ t0 − 4 ms (or older than 60 min / another coin · side / a paid cell resolved ≥ t0 − 4 ms) — asserted for every query; "
+               f"{tg.get('late', 0)} used trades reached the race cell but resolved only at / after t0 − 4 ms (read as not paid); brute-force re-computation of "
+               f"{tg.get('brute_checked', 0)} sampled queries: {tg.get('brute_mismatch', 'n/a')} mismatches"
+               + ("; **legacy source: no race_t, the cell is read as resolved at the exit**" if (R.get("t3_legacy")) else "") + ".")
     out.append("")
     # ---------------- verdict
     out.append("## 0. Verdicts\n")
@@ -1014,9 +1140,9 @@ def render(R, dst, src_label=""):
         cb = cells[f['best']]
         out.append(f"\nM1 family null (min-p over the {f['n']} T1–T3 cells at 4 ms, shift {R['B']} draws): best cell {ROWN[cb['G'].rows[ri]]} × T{T} (own p {f['p_min']:.3f}; "
                    f"{cb['n_ep']} episodes on {cb['n_coin']} coins — K8 {'met' if cb['n_ep'] >= MIN_EP and cb['n_coin'] >= MIN_COINS else 'NOT met: a cell below K8 can only inform the family, never read «кандидат»'}), "
-                   f"family p = **{f['p']:.3f}** ({'< 0,05' if f['p'] < 0.05 else '≥ 0,05'}); a cell is judged by its own adjusted p. Shift offsets: " + "; ".join(
-                       f"{k}: {v['allowed']} of {v['nc']} coin · sides have an offset moving every label ≥ 6 h, {v['fallback']} use the largest-move fallback, {v['single']} have one burst (no shift possible)" for k, v in R["nulls"].items()) + ".")
-    out.append("\n| cell (4 ms, read period) | reading | trades | Σ net $ print | Σ net $ book | Σ $ print [95 %] | Σ $ book [95 %] | episodes · coins | own shift p | adjusted p (M1) |")
+                   f"family p = **{f['p']:.3f}** ({'< 0,05' if f['p'] < 0.05 else '≥ 0,05'}); a cell is judged by its own adjusted p — a screen only: the day-bootstrap bound carries the variance, so every shift p is read beside the Σ [95 %] bounds (critic review 10). Shift offsets: " + "; ".join(
+                       f"{k}: {v['allowed']} of {v['nc']} shift groups ({'coin · side · own volatility tercile of NATR' if v['strat'] else 'coin · side'}) have an offset moving every label ≥ 6 h, {v['fallback']} use the largest-move fallback, {v['single']} have one burst (no shift possible)" for k, v in R["nulls"].items()) + ".")
+    out.append("\n| cell (4 ms, read period) | reading | trades | Σ net $ print | Σ net $ book | Σ $ print [95 %] | Σ $ book [95 %] | episodes · coins | own shift p | adjusted p (M1) — a screen: the day-bootstrap bound carries the variance |")
     out.append("|---|---|---|---|---|---|---|---|---|---|")
     for key in (("F", 4), ("H", 4)):
         for ri in (0, 1):
@@ -1054,20 +1180,33 @@ def render(R, dst, src_label=""):
                                      else "no cell is ≤ 0 on both fill models with the race table above the pool."))
     out.append("K7: any negative verdict above is for «absolute X* = 12 500 $ only; a coin-relative X not tested».")
     # ---------------- lost events
-    lrows, lpre = lost_table(R)
-    R["lost_rows"] = lrows
-    out.append("\n## 0b. Lost events — a selection by LATER ACTIVITY (critic review 9)\n")
-    out.append("An event is lost when its tape ends before entry + 30 min + 5 s (`short`), when no own-side print follows the entry (`noentry`), or when a record has no exit-side print "
-               "after the exit trigger (kind −1): all three need the coin to keep trading afterwards, so the surviving trades are conditioned on later activity. Shares are over ALL days "
-               "(the engine's lost counters are not split by date); the kind −1 count of the read period is beside.\n")
-    out.append("| event type | latency | row | events that reached the evaluation | lost (short / noentry) n | kind −1 records n (read period) | lost share % | > 1 % |")
-    out.append("|---|---|---|---|---|---|---|---|")
+    lrows, lpre = R["lost_rows"], R["lost_pre"]
+    out.append("\n## 0b. Lost events — a selection by LATER ACTIVITY (critic reviews 9 / 10)\n")
+    out.append("An event is lost when its tape ends before entry + 30 min + 5 s (`short`, kind −2), when no own-side print follows the entry (`noentry`, kind −3), or when a record has no "
+               "exit-side print after the exit trigger (kind −1): all three need the coin to keep trading afterwards, so the surviving trades are conditioned on later activity. "
+               + ("**This source is a LEGACY file (before ev.py @ b5f56ce2c): the engine counters are the lost events, records carry no last print.** " if R.get("legacy") else
+                  "Since ev.py @ b5f56ce2c the lost events are records, so the share is exact: kind −1 / −2 / −3 records over all records of the row. ")
+               + "E3 / E4 unfilled (kind −4) is a fill outcome of the IOC, shown apart (counted in the bound row, never closed). "
+               "Shares are given over ALL days and over the read period; a row above 1 % in either gets a bound row.\n")
+    out.append("| event type | latency | row | records of the row (all days / period) | kind −1 n (period) | short −2 n (period) | noentry −3 n (period) | unfilled −4 n (period) | lost share % all / period | > 1 % |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|")
     for x in lrows:
-        out.append(f"| {x['typ']} | {x['lat']} ms | {x['row']} | {x['surv']} | {x['lost']} | {x['k1']} ({x['k1_period']}) | {100 * x['share']:.2f} | "
-                   + ("**yes** — bound row NOT built" if x["flag"] else "no") + " |")
-    if any(x["flag"] for x in lrows):
-        out.append("\nRows above 1 %: the bound row (those trades closed at their last available print) cannot be built from the ev.py records — a `short` event writes no record and a "
-                   "kind −1 record carries no exit price (nor the last print); only the share is printed. The engine would have to store the last print (price, time) of such events.")
+        c, cp = x["cnt"], x["cntp"]
+        lg = f" (+ {x['legacy_lost']} engine-counted)" if x["legacy_lost"] else ""
+        out.append(f"| {x['typ']} | {x['lat']} ms | {x['row']} | {x['n_all']}{lg} / {x['n_per']} | {c[K_NOEXIT]} ({cp[K_NOEXIT]}) | {c[K_SHORT]} ({cp[K_SHORT]}) | {c[K_NOENTRY]} ({cp[K_NOENTRY]}) | "
+                   f"{c[K_UNFILLED]} ({cp[K_UNFILLED]}) | {100 * x['share']:.2f} / {fm(100 * x['share_p'], '{:.2f}')} | "
+                   + (("**yes** — " + ("bound row below" if x["key"][0] != "P" and x["has_last"] and not x["legacy_lost"] else
+                                       "pool base: share only (not a money cell)" if x["key"][0] == "P" else "bound row NOT built: the records lack q_last — share only")) if x["flag"] else "no") + " |")
+    bd = R.get("bound") or {}
+    if bd:
+        out.append("\nBound rows (kind −1 / −2 trades with a known entry closed at their last print q_last, taker exit fee, book = print − the same G1 bias; kind −3 / −4 counted only, never closed; "
+                   "the one-position stream is re-sequenced with the closed trades holding the position until t_last). Cell by cell, read period:\n")
+        out.append("| row · latency | cell | trades original → bound | of which closed at the last print | counted only (noentry −3 / unfilled −4, T-on) | Σ $ print original → bound | Σ $ book original → bound |")
+        out.append("|---|---|---|---|---|---|---|")
+        for (key, ri, T), Cb in bd.items():
+            C0 = cells[((key[0], key[1]), ri, T)]
+            out.append(f"| {cell_name(Cb)} | T{T} | {C0['p'].get('n', 0)} → {Cb['p'].get('n', 0)} | {Cb['n_closed_taken']} | {Cb['n_lostk'][K_NOENTRY]} / {Cb['n_lostk'][K_UNFILLED]} | "
+                       f"{usd(C0['p'].get('usd'))} → {usd(Cb['p'].get('usd'))} | {usd(C0['b'].get('usd'))} → {usd(Cb['b'].get('usd'))} |")
     out.append("\nEngine losses before the evaluation (counts, all days): " + (json.dumps(lpre) if lpre else "none") + ".")
     # ---------------- cells
     out.append("\n## 1. The 16 cells (read period, 4 ms) — money lines, per fill model\n")
@@ -1080,12 +1219,13 @@ def render(R, dst, src_label=""):
         out += md_cells_table(R, key, rr, "b", f"{nm} — book fills (G1)")
         G = cells[(key, 0, 0)]["G"]
         out.append(f"\nBursts in the period: {int(G.sel.sum())}; T-on bursts / not trades / skipped because a position of the cell was open (M6) / unfilled (E3 / E4) per cell:\n")
-        out.append("| cell | T-on bursts | not trades (no exit-side print / take ≤ entry / unfilled) | T-on trades skipped (position open, M6) | taken | take_fb trades n · Σ $ (M5) | episodes (opened / with trades) |")
+        out.append("| cell | T-on bursts | not trades (by record kind) | T-on trades skipped (position open, M6) | taken | take_fb trades n · Σ $ (M5) | episodes (opened / with trades) |")
         out.append("|---|---|---|---|---|---|---|")
         for ri in rr:
             for T in range(4):
                 C = cells[(key, ri, T)]
-                out.append(f"| {cell_name(C)} | {C['n_on']} | {C['n_notrade']}" + (f" (unfilled {C['n_unfilled']})" if G.rows[ri] in (3, 4) else "") + f" | {C['n_skip']} | "
+                out.append(f"| {cell_name(C)} | {C['n_on']} | {C['n_notrade']} (no exit print −1: {C['n_lostk'][K_NOEXIT]}, short −2: {C['n_lostk'][K_SHORT]}, noentry −3: {C['n_lostk'][K_NOENTRY]}"
+                           + (f", unfilled −4: {C['n_unfilled']}" if G.rows[ri] in (3, 4) else "") + f") | {C['n_skip']} | "
                            f"{C['p'].get('n', 0)} | " + (f"{C['fb'][0]} ({100 * C['fb'][0] / max(C['p'].get('n', 0), 1):.0f} %) · {usd(C['fb'][1])}" if G.rows[ri] in (1, 3) else "—") + f" | {C['n_ep_all']} / {C['n_ep']} |")
         out.append("\n**МПП (owner 10.12: the alpha apart from the exit rule; gross bps from the fill, Σ in $ at 2 500 $) — until the exit and until the idea is cancelled**\n")
         out.append("| cell | МПП until exit: Σ $ · mean bps · best bps | of 100 saw ≥ +0,25 / 0,5 / 1 N | МПП until cancel: Σ $ · mean bps · best bps | of 100 saw ≥ +0,25 / 0,5 / 1 N | adverse move before the МПП, mean bps |")
@@ -1124,7 +1264,7 @@ def render(R, dst, src_label=""):
     # ---------------- gate
     out.append("\n## 3. Gate table (4 ms, read period): in-episode Σ without the best episode / coin / day, in vs out, the last 3 months, the shift null\n")
     out.append("| cell | episodes · coins · months | Σ print (print / book): without the best episode | without the best coin | without the best day | in vs out inside the coin (of N coins with both, K better inside) | "
-               "out-of-episode trades n · Σ $ (print) | last 3 months Σ $ print / book (n) | shift p · adj. p · Σ − n_in·μ_out | capacity: T-on bursts / trades a month · Σ $ a month (book) |")
+               "out-of-episode trades n · Σ $ (print) | last 3 months Σ $ print / book (n) | shift p · adj. p (a screen; the day-bootstrap bound carries the variance) · Σ − n_in·μ_out | capacity: T-on bursts / trades a month · Σ $ a month (book) |")
     out.append("|---|---|---|---|---|---|---|---|---|---|")
     months = NDAYS / 30.4375
     for key in (("F", 4), ("H", 4)):
@@ -1332,8 +1472,7 @@ def main(src, dst, bysrc="/data/tk979/fills4-bysrc.npz", cd="/data/tk979/tk977-c
     A, syms, lost = load(src)
     BY = load_by(bysrc)
     fresh = fresh_mask(A, syms, cd)
-    R = analyze(A, syms, BY, fresh)
-    R["lost"] = lost
+    R = analyze(A, syms, BY, fresh, lost=lost)
     render(R, dst, src)
     print(f"read_ev: {len(syms)} coins, {len(A['src'])} records, md → {dst}, {time.time() - t0:.0f} s", flush=True)
 

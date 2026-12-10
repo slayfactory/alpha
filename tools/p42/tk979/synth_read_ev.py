@@ -7,8 +7,11 @@
     → the cell reads «кандидат»; a world without a plant → no «кандидат».
 (b) 200 no-effect plants whose trigger is ON at burst-dense, volatile times (heteroskedastic outcomes, hot clusters by chance): KS of the M2 shift-null p against uniform > 0,05.
 (c) a planted race edge read by M7: «above the pool»; no edge with a large n → «not above»; a small n → «проверка слепа»; M3 attribution sentences by rule.
-(d) review 9: T3 uses only trades with exit < t0 − 4 ms (boundary cases, brute force, gate counters), lost-share table (> 1 % flagged, no bound row), the pool sentence in the md;
-    plus the pieces: episodes (C1), one position per coin (M6), shift offsets ≥ 6 h, a count-neutral statistic (constant outcomes → S ≡ 0).
+(d) reviews 9 / 10: T3 uses only trades with exit < t0 − 4 ms whose race cell resolved < t0 − 4 ms (boundary cases, brute force, gate counters, not a no-op), the lost-share table from
+    the kind −1 / −2 / −3 records (> 1 % flagged), the bound row = a plain loop on the records, E3 / E4 taker fee in (X1), «лид» labels with the adjusted p and the three without-the-best
+    sums (X4), the pool sentence and the shift-p note in the md; plus the pieces: episodes (C1), one position per coin (M6), shift offsets ≥ 6 h, a count-neutral statistic.
+(x3) review 10 X3: `synth_read_ev.py x3:<tau>:<n>:<strat 0|1>` = n hetero no-effect plants (zero true book edge, calibrated) through the WHOLE gate; prints the share with adjusted p < 0,05
+    and the share reading «кандидат»; the default null (STRAT False) must read ≤ 5 % at tau 20 and 35 (the NATR-tercile-matched shift, STRAT True, is measured beside it: no gain). `b:<tau>:<strat>` = part (b) at that tau.
 """
 import os
 import sys
@@ -70,8 +73,10 @@ def kinds2(rng, g):
 
 class World:
     def __init__(self, seed, ncoin=30, k_cl=25, mean_size=6.0, plants=(), t2_mode="none", t2_noise=0.0, hetero=False, tau=0.0, base_mean=-2.0, base_sd=35.0,
-                 tu_burst=1.0, tu_burst_on=None, tu_pool=1.0, tu_pool_on=None, pool_per_cs=40, p_pool_on=0.3, p_k1=0.0, with_half=True, lost=None, const=None):
+                 tu_burst=1.0, tu_burst_on=None, tu_pool=1.0, tu_pool_on=None, pool_per_cs=40, p_pool_on=0.3, p_k1=0.0, p_short=0.0, p_noentry=0.0, plant_t1=0.0, linear=False, with_half=True, lost=None, const=None,
+                 qlast_sd=30.0):
         rng = np.random.default_rng(seed)
+        self.seed = seed
         self.syms = [f"C{i:03d}USDT" for i in range(ncoin)]
         self.plants, self.ncoin = plants, ncoin
         # ---- bursts (clusters in time)
@@ -128,7 +133,7 @@ class World:
         if pl:
             pcoin, pdd, ptt, pX = (np.array(x) for x in zip(*pl))
             coin, d, t0 = np.r_[coin, pcoin], np.r_[d, pdd], np.r_[t0, ptt.astype(np.int64)]
-            t1 = np.r_[t1, np.zeros(len(pl))]
+            t1 = np.r_[t1, np.full(len(pl), plant_t1)]
             t2 = np.r_[t2, np.full(len(pl), 7.0)]
             g1 = np.r_[g1, pX.astype(np.float64)]
             sc = np.r_[sc, np.full(len(pl), 1.0)]
@@ -140,6 +145,7 @@ class World:
         self.coin, self.d, self.t0, self.t2, self.planted = coin, d, t0, t2, planted
         recs = []
         on = t2 >= 5
+        seed = self.seed
         tu = np.where(on, tu_burst_on if tu_burst_on is not None else tu_burst, tu_burst)
         race = np.zeros((n, 9), np.int8)
         for tm in np.unique(tu):
@@ -147,28 +153,34 @@ class World:
             race[m] = race_latent(rng, int(m.sum()), tm)
         g2 = 0.7 * g1 + 0.5 * sc * rng.normal(size=n)
         g2 = np.where(planted, g1 - 10.0, g2)
-        natr = rng.uniform(100, 300, n)
+        # hetero worlds: NATR tracks the volatility scale of the burst (review 10 X3: the proxy of the volatility-matched shift); else independent noise
+        natr = 100.0 * sc / base_sd * np.exp(rng.normal(0, 0.25, n)) if hetero else rng.uniform(100, 300, n)
         k1_flag = rng.random(n) < p_k1
+        qlb = rng.normal(0, qlast_sd, n)                                  # the last print of the span, bps from the entry (event level)
+        rt_ev = np.where(race >= 0, rng.integers(200, 600_000, (n, 9)), -1).astype(np.int32)
         decay = {4: 0.0, 50: 5.0, 250: 12.0}
         for lat in (4, 50, 250):
             for row in (1, 2):
                 g = (g1 if row == 1 else g2) - decay[lat]
                 kind = kinds1(g) if row == 1 else kinds2(rng, g)
+                if linear:
+                    kind = np.full(n, 4)                                         # every trade a stall exit: net = gross − fees, linear in g
                 if row == 2:
                     kind = np.where(planted, 3, kind)
                 if row == 1:
                     kind = np.where(planted, 1, kind)
                 kk = np.where(k1_flag & (lat == 4), -1, kind)
-                recs.append(self._rec(rng, 1, 2, lat, row, coin, d, t0, natr, t1, t2, g, kk, race, lat, planted))
+                sh_f, ne_f = np.random.default_rng(seed * 7 + lat).random(n), np.random.default_rng(seed * 11 + lat).random(n)   # the same events lost in both rows
+                kk = np.where(~planted & (sh_f < p_short), -2, np.where(~planted & (ne_f > 1 - p_noentry), -3, kk))
+                recs.append(self._rec(rng, 1, 2, lat, row, coin, d, t0, natr, t1, t2, g, kk, race, lat, qlb, rt_ev, planted))
         if with_half:
             # half-trigger events: each noise burst 2 s earlier + filled 25 %
             idx = np.flatnonzero(~planted)
             filled = rng.random(len(idx)) < 0.25
             gh = g1[idx] + rng.normal(0, 10, len(idx))
             for row in (3, 4):
-                kind = np.where(filled, kinds1(gh) if row == 3 else kinds2(rng, gh), -2)
-                r = self._rec(rng, 1, 1, 4, row, coin[idx], d[idx], t0[idx] - 2000, natr[idx], t1[idx], t2[idx], gh, kind, race[idx], 4)
-                r["race"][~filled] = -2
+                kind = np.where(filled, (np.full(len(gh), 4) if linear else (kinds1(gh) if row == 3 else kinds2(rng, gh))), -4)
+                r = self._rec(rng, 1, 1, 4, row, coin[idx], d[idx], t0[idx] - 2000, natr[idx], t1[idx], t2[idx], gh, kind, race[idx], 4, qlb[idx], rt_ev[idx])
                 r["filled"] = filled.astype(np.float64)
                 recs.append(r)
         # pool moments (no burst): taker 4 ms, outcomes without the plant
@@ -191,28 +203,43 @@ class World:
             prace[m] = race_latent(rng, int(m.sum()), tm)
         pg2 = 0.7 * praw + 0.5 * base_sd * rng.normal(size=npool)
         pn = rng.uniform(100, 300, npool)
+        pqlb = rng.normal(0, qlast_sd, npool)
+        prt = np.where(prace >= 0, rng.integers(200, 600_000, (npool, 9)), -1).astype(np.int32)
+        prng_sh, prng_ne = rng.random(npool), rng.random(npool)
         for row in (1, 2):
             g = praw if row == 1 else pg2
             kind = kinds1(g) if row == 1 else kinds2(rng, g)
-            recs.append(self._rec(rng, 2, -1, 4, row, pc_, pd_, pt_, pn, pt1, pt2, g, kind, prace, 4))
+            if linear:
+                kind = np.full(npool, 4)
+            kind = np.where(prng_sh < p_short, -2, np.where(prng_ne > 1 - p_noentry, -3, kind))
+            recs.append(self._rec(rng, 2, -1, 4, row, pc_, pd_, pt_, pn, pt1, pt2, g, kind, prace, 4, pqlb, prt))
         self.A = {k: np.concatenate([r[k] for r in recs]) for k in recs[0]}
         self.lost = lost or {}
 
     @staticmethod
-    def _rec(rng, src, xi, lat, row, coin, d, t0, natr, t1, t2, g, kind, race, lat_ms, planted=None):
+    def _rec(rng, src, xi, lat, row, coin, d, t0, natr, t1, t2, g, kind, race, lat_ms, qlb=None, rt_ev=None, planted=None):
+        """One record per event × row in the ev.py format of b5f56ce2c: entry price qe = 1000 (q-space), the last print q_last = 1000 · (1 + qlb / 1e4) at t_last, race_t (ms from the fill),
+        kinds −1 no exit print, −2 short, −3 noentry, −4 unfilled (race −2, race_t −1; −3 has no entry)."""
         n = len(coin)
         kind = kind.astype(np.float64)
         ok = kind > 0
+        lost = kind <= -2
         dur = np.where(kind == 5, 1_800_000.0, rng.uniform(5_000, 120_000, n))
         if planted is not None:
             dur = np.where(planted, 10_000.0, dur)
-        t_e = t0 + lat_ms
-        r = dict(src=np.full(n, src, np.float64), xi=np.full(n, xi, np.float64), d=d.astype(np.float64), row=np.full(n, row, np.float64), lat=np.full(n, lat, np.float64),
-                 t0=t0.astype(np.float64), natr=natr, t1=t1, t2=t2, t_e=t_e.astype(np.float64), slip=rng.uniform(0, 12, n), filled=np.ones(n),
+        t_e = np.where(kind == -3, np.nan, (t0 + lat_ms).astype(np.float64))
+        race = np.where(lost[:, None], -2, race).astype(np.int8)
+        rt = np.where(race >= 0, rt_ev if rt_ev is not None else 1000, -1).astype(np.int32)
+        qlb = np.zeros(n) if qlb is None else qlb
+        t_last = np.where(ok, t_e + dur + rng.uniform(0, 5_000, n), np.where(kind == -3, t0 + rng.uniform(1_000, 1_800, n), t_e + rng.uniform(1_000, 60_000, n)))
+        r = dict(src=np.full(n, src, np.float64), xi=np.full(n, xi, np.float64), d=d.astype(np.float64), row=np.full(n, row, np.float64), lat=np.full(n, lat_ms, np.float64),
+                 t0=t0.astype(np.float64), natr=natr, t1=t1, t2=t2, t_e=t_e, qe=np.where(np.isfinite(t_e), 1000.0, np.nan), slip=rng.uniform(0, 12, n),
+                 filled=np.where(kind == -4, 0.0, 1.0),
                  take_fb=(rng.random(n) < 0.1).astype(np.float64), kind=kind, t_exit=np.where(ok, t_e + dur, np.nan), gross=np.where(ok, g, np.nan),
                  mpp_x=np.where(ok, np.maximum(g, 0) + np.abs(rng.normal(0, 12, n)), np.nan), mpp_c=np.where(ok, np.maximum(g, 0) + np.abs(rng.normal(0, 25, n)), np.nan),
                  adv_x=np.where(ok, -np.abs(rng.normal(0, 8, n)), np.nan), adv_c=np.where(ok, -np.abs(rng.normal(0, 8, n)), np.nan),
-                 tmpp_x=rng.uniform(100, 5000, n), burst_x=rng.uniform(1.0, 4.0, n), race=race.copy(), dprev=np.full((n, 2), 1e12), coin=coin.astype(np.int32))
+                 tmpp_x=rng.uniform(100, 5000, n), burst_x=rng.uniform(1.0, 4.0, n), t_last=t_last, q_last=1000.0 * (1 + qlb / 1e4),
+                 race=race, race_t=rt, dprev=np.full((n, 2), 1e12), coin=coin.astype(np.int32))
         return r
 
     def fresh(self):
@@ -220,9 +247,7 @@ class World:
 
 
 def analyze_world(w, B=400, seed=7, ctx=False):
-    R = RE.analyze(w.A, w.syms, make_by(), w.fresh(), B=B, seed=seed, ctx=ctx)
-    R["lost"] = w.lost
-    return R
+    return RE.analyze(w.A, w.syms, make_by(), w.fresh(), B=B, seed=seed, ctx=ctx, lost=w.lost)
 
 
 # ---------------------------------------------------------------- (a) planted episode(s)
@@ -281,24 +306,81 @@ def part_a():
 
 # ---------------------------------------------------------------- (b) no-effect plants, trigger at burst-dense volatile times
 
-def part_b(n_plants=200):
+def part_b(n_plants=200, tau=8.0, strat=None):
     ps, ps_b = [], []
     t_ = time.time()
     for k in range(n_plants):
-        w = World(1000 + k, ncoin=10, k_cl=20, mean_size=7.0, t2_mode="dense", hetero=True, tau=8.0, with_half=False, pool_per_cs=2)
-        r = RE.shift_p_single(w.A, w.syms, w.fresh(), 0, 2, B=1000, seed=k)
+        w = World(1000 + k, ncoin=10, k_cl=20, mean_size=7.0, t2_mode="dense", hetero=True, tau=tau, with_half=False, pool_per_cs=2)
+        r = RE.shift_p_single(w.A, w.syms, w.fresh(), 0, 2, B=1000, seed=k, strat=strat)
         ps.append(r["p"])
     ps = np.array(ps)
     ks = stats.kstest(ps, "uniform")
-    print(f"     b: {n_plants} plants, share p < 0,05 = {np.mean(ps < 0.05):.3f}, share p < 0,25 = {np.mean(ps < 0.25):.3f}, mean p {ps.mean():.3f}, {time.time() - t_:.0f} s", flush=True)
-    check(f"b M2 no-effect plants with the trigger at burst-dense, volatile times: KS of the shift p vs uniform p = {ks.pvalue:.3f} (n {n_plants}) > 0,05", ks.pvalue > 0.05)
+    print(f"     b: tau {tau:g}, strat {RE.STRAT if strat is None else strat}: {n_plants} plants, share p < 0,05 = {np.mean(ps < 0.05):.3f}, share p < 0,25 = {np.mean(ps < 0.25):.3f}, mean p {ps.mean():.3f}, {time.time() - t_:.0f} s", flush=True)
+    check(f"b M2 no-effect plants (tau {tau:g}, strat {RE.STRAT if strat is None else strat}) with the trigger at burst-dense, volatile times: KS of the shift p vs uniform p = {ks.pvalue:.3f} (n {n_plants}) > 0,05", ks.pvalue > 0.05)
     # the same with homoskedastic outcomes (control)
     ps0 = []
     for k in range(n_plants):
         w = World(5000 + k, ncoin=10, k_cl=20, mean_size=7.0, t2_mode="dense", hetero=False, tau=0.0, with_half=False, pool_per_cs=2)
-        ps0.append(RE.shift_p_single(w.A, w.syms, w.fresh(), 0, 2, B=1000, seed=k)["p"])
+        ps0.append(RE.shift_p_single(w.A, w.syms, w.fresh(), 0, 2, B=1000, seed=k, strat=strat)["p"])
     ks0 = stats.kstest(np.array(ps0), "uniform")
     check(f"b0 control (homoskedastic, no hot clusters): KS p = {ks0.pvalue:.3f} > 0,05; share p < 0,05 = {np.mean(np.array(ps0) < 0.05):.3f}", ks0.pvalue > 0.05)
+
+
+# ---------------------------------------------------------------- (x3) critic review 10 X3: hetero plants at tau 20 / 35 through the WHOLE gate
+
+HETERO = dict(ncoin=10, k_cl=20, mean_size=7.0, t2_mode="dense", hetero=True, with_half=True, pool_per_cs=4)
+
+
+def zero_edge_base(tau, n_w=6):
+    """base_mean (bps) for which the mean BOOK net per E1 × T2 trade (all T2-on trades, no one-position) is ≈ 0 in the hetero world of this tau: the true edge of the plants is zero
+    on the book model, so a «кандидат» can only come from the noise the gate has to stop. Bisection on a pilot of n_w worlds."""
+    by_ = make_by()
+    lo, hi = -10.0, 45.0
+
+    def mean_net(b):
+        v = []
+        for k in range(n_w):
+            w = World(900 + k, tau=tau, base_mean=b, **HETERO)
+            G = RE.Grp(w.A, 1, 2, 4, (1, 2), w.fresh(), by_, True)
+            G.sel = G.fresh & (G.t0 >= RE.P0) & (G.t0 < RE.P1)
+            m = G.sel & G.labels()[2] & G.R[0]["tr"]
+            v.append(G.R[0]["netb"][m])
+        return float(np.concatenate(v).mean())
+    for _ in range(9):
+        mid = (lo + hi) / 2
+        if mean_net(mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2, mean_net((lo + hi) / 2)
+
+
+def part_x3(tau, n_plants=200, strat=False, base=None, seed0=0, linear=False):
+    """Hetero no-effect plants (zero true book edge, the cluster effect scaled by the burst's volatility, NATR tracking it): per plant the whole `analyze` (12 cells, M1 family, bootstraps,
+    verdicts). Prints the share with adjusted p < 0,05 and the share reading «кандидат»; passes when both ≤ 5 %."""
+    RE.STRAT = strat
+    t_ = time.time()
+    HETERO["linear"] = linear
+    b0, m0 = ((10.0, 0.0) if linear else zero_edge_base(tau)) if base is None else (base, float("nan"))      # linear: net book = g − 10 bps exactly
+    pa1, pa2, pany, pown, cand, nk8, ks = [], [], [], [], [], [], []
+    for k in range(n_plants):
+        w = World(20_000 + 1000 * int(tau) + seed0 + k, tau=tau, base_mean=b0, **HETERO)
+        R = RE.analyze(w.A, w.syms, make_by(), w.fresh(), B=1000, seed=k, ctx=False, fast=True)
+        c1, c2 = R["cells"][(("F", 4), 0, 2)], R["cells"][(("F", 4), 1, 2)]
+        pa1.append(c1["null"]["padj"])
+        pa2.append(c2["null"]["padj"])
+        pown.append(c1["null"]["p"])
+        pany.append(min(R["cells"][nm]["null"]["padj"] for nm in R["cells"] if nm[0][1] == 4 and "null" in R["cells"][nm] and R["cells"][nm]["null"]["padj"] == R["cells"][nm]["null"]["padj"]))
+        cand.append(any(c.get("verdict", "").startswith("кандидат") for c in R["cells"].values()))
+        nk8.append(c1["n_ep"] >= RE.MIN_EP and c1["n_coin"] >= RE.MIN_COINS)
+    pa1, pa2, pany, pown, cand = (np.array(x) for x in (pa1, pa2, pany, pown, cand))
+    ksp = stats.kstest(pown, "uniform").pvalue
+    s1, s2, s3, s4 = float(np.mean(pa1 < 0.05)), float(np.mean(pa2 < 0.05)), float(np.mean(pany < 0.05)), float(np.mean(cand))
+    print(f"     x3 tau {tau:g}, strat {strat}, {'linear (stall exits: net = gross − fees)' if linear else 'threshold exits (take / stop / cap)'}: zero-edge base_mean {b0:.1f} bps (pilot mean book net {m0:+.2f} bps/trade); {n_plants} plants (K8 met in {np.mean(nk8):.2f}); "
+          f"share adjusted p < 0,05: E1 × T2 {s1:.3f}, E2 × T2 {s2:.3f}, any of the 12 cells {s3:.3f}; share «кандидат» through the whole gate {s4:.3f}; own (unadjusted) E1 × T2 p < 0,05 in {np.mean(pown < 0.05):.3f}, KS vs uniform p = {ksp:.3f}; {time.time() - t_:.0f} s", flush=True)
+    check(f"x3 tau {tau:g} (strat {strat}, {'linear' if linear else 'threshold'}): hetero no-effect plants — adjusted p < 0,05 in {100 * s1:.1f} % (E1 × T2) / {100 * s3:.1f} % (any cell) and «кандидат» in {100 * s4:.1f} % of {n_plants} (E1 × T2 and «кандидат» ≤ 5 %)",
+          s1 <= 0.05 and s4 <= 0.05)
+    return dict(tau=tau, strat=strat, base=b0, share_adj_e1=s1, share_adj_e2=s2, share_adj_any=s3, share_cand=s4, ks=ksp)
 
 
 # ---------------------------------------------------------------- (c) race edge M7 / M3
@@ -320,7 +402,7 @@ def part_c():
     check(f"c3 small n, every cell ≤ 0: M7 «проверка слепа» (half-width {r['hw']:.1f}) → the idea cannot be written «не работает» (idea: {lab[:75]})",
           r["cls"] == "проверка слепа" and lab.startswith("не ясно · проверка слепа"), f"{r} {lab}")
     # M3: edge carried by T (a crowd) in both bursts and pool → «T, not the wall»
-    w = World(24, tu_burst=1.0, tu_burst_on=0.7, tu_pool=1.0, tu_pool_on=0.7, t2_mode="noise", t2_noise=0.3, **big)
+    w = World(124, tu_burst=1.0, tu_burst_on=0.7, tu_pool=1.0, tu_pool_on=0.7, t2_mode="noise", t2_noise=0.3, **big)
     R = analyze_world(w, B=200)
     s = RE.attribution(R["race"][("F", 2)])
     check(f"c4 M3: a T-driven edge (bursts and pool alike) → «T (a run / a crowd)», not the wall ({s[:95]})", "«T (a run / a crowd)», not the wall" in s, s)
@@ -343,13 +425,13 @@ def part_c():
 # ---------------------------------------------------------------- (d) pieces and review 9
 
 def part_d():
-    # --- T3 gate (review 9, item 2): exit < t0 − 4 ms, ≥ t0 − 60 min, last 3 of the same coin · side, ≥ 2 reached
+    # --- T3 gate (reviews 9 / 10): exit < t0 − 4 ms, ≥ t0 − 60 min, last 3 of the same coin · side, ≥ 2 PAID (race cell resolved < t0 − 4 ms)
     cs0 = 7
     tx = np.array([100_000, 200_000, 300_000, 400_000], np.int64) + 10 ** 9
     rc = np.array([1, 1, 0, 0], np.int64)
     key = cs0 * RE.T3_KEY + tx
-    H = dict(key=key, tx=tx, rc=rc)
-    other = dict(key=np.r_[key, 8 * RE.T3_KEY + tx[0]], tx=np.r_[tx, tx[0]], rc=np.r_[rc, 1])
+    H = dict(key=key, tx=tx, rc=rc, res=tx - 1000)                       # every cell resolved 1 s before its exit
+    other = dict(key=np.r_[key, 8 * RE.T3_KEY + tx[0]], tx=np.r_[tx, tx[0]], rc=np.r_[rc, 1], res=np.r_[tx - 1000, tx[0] - 1000])
     g = {}
     q = lambda t0, H_=H, c=cs0: int(RE.t3_query(H_, np.array([c]), np.array([t0], np.int64), g)[0])  # noqa: E731
     check("d1 T3: a trade that exits exactly at t0 − 4 ms is NOT finished (strict <)", q(tx[3] + 4) == int(rc[[0, 1, 2]].sum()), f"{q(tx[3] + 4)}")
@@ -358,19 +440,37 @@ def part_d():
     check("d1 T3: fewer than 3 finished trades → −1 (off)", q(tx[1] + 100) == -1)
     check("d1 T3: a trade older than 60 min is not used (window start after trade 1 leaves 2 trades → off)", q(tx[1] + RE.T3_WIN + 1) == -1, f"{q(tx[1] + RE.T3_WIN + 1)}")
     check("d1 T3: another coin · side's trades are not used", q(tx[3] + 5, other, 8) == -1)
+    # review 10 X2: «paid» needs the race cell resolved < t0 − 4 ms
+    Hl = dict(H)
+    Hl["res"] = np.array([tx[0] - 1000, tx[3] + 100, tx[2] - 1000, tx[3] - 1000], np.int64)       # trade 1 (paid) resolves 100 ms AFTER trade 3's exit
+    g3 = {}
+    ql = lambda t0: int(RE.t3_query(Hl, np.array([cs0]), np.array([t0], np.int64), g3)[0])  # noqa: E731
+    la, lb = ql(tx[3] + 5), q(tx[3] + 5)
+    check("d1b T3 X2: a paid trade whose race cell resolves after t0 − 4 ms is NOT paid (count 0 where the exit-only rule gives 1)", la == 0 and lb == 1, f"{la} {lb}")
+    r1 = int(Hl["res"][1])
+    ba, bb = ql(r1 + 4), ql(r1 + 5)
+    check("d1b T3 X2 boundary: resolved at t0 − 4 ms is not known (not paid); resolved at t0 − 5 ms is paid", ba == 0 and bb == 1, f"{ba} {bb}")
+    check("d1b T3 X2: the late-resolved trades are counted in the gate line, no violation", g3["late"] == 2 and g3["violations"] == 0, str(g3))
     rng = np.random.default_rng(2)
     ncs, nt = 20, 20000
     cs_h = rng.integers(0, ncs, nt)
     tx_h = np.sort(rng.integers(10 ** 12, 10 ** 12 + 10 * 3_600_000, nt))
     order = np.argsort(cs_h * RE.T3_KEY + tx_h, kind="stable")
-    Hr = dict(key=(cs_h * RE.T3_KEY + tx_h)[order], tx=tx_h[order], rc=rng.integers(0, 2, nt)[order])
+    rc_h = rng.integers(0, 2, nt)
+    res_h = np.where(rng.random(nt) < 0.15, -1, tx_h + rng.integers(-60_000, 600_000, nt))               # cells resolve before or well after the exit; some never
+    Hr = dict(key=(cs_h * RE.T3_KEY + tx_h)[order], tx=tx_h[order], rc=rc_h[order], res=res_h[order])
     qcs = rng.integers(0, ncs, 3000)
     qt = rng.integers(10 ** 12, 10 ** 12 + 10 * 3_600_000, 3000)
     g2 = {}
     got = RE.t3_query(Hr, qcs, qt, g2)
     nchk, nbad = RE.t3_brute(Hr, qcs, qt, n=3000)
-    check(f"d1 T3: vectorised = brute force on {nchk} random queries; {g2['with_history']} with history, {g2['used']} trades used, {g2['violations']} with exit ≥ t0 − 4 ms",
-          nbad == 0 and g2["violations"] == 0 and g2["with_history"] > 100, f"bad {nbad} viol {g2}")
+    check(f"d1 T3: vectorised = brute force on {nchk} random queries; {g2['with_history']} with history, {g2['used']} trades used, {g2['violations']} with exit ≥ t0 − 4 ms or a paid cell resolved late; "
+          f"{g2['late']} late-resolved read as not paid", nbad == 0 and g2["violations"] == 0 and g2["with_history"] > 100 and g2["late"] > 100, f"bad {nbad} viol {g2}")
+    # the late-resolved rule changes the answer (it is not a no-op): the same history with res = exit gives a different T3 on part of the queries
+    Hn = dict(Hr)
+    Hn["res"] = np.where(Hr["rc"] == 1, Hr["tx"], -1)
+    got_n = RE.t3_query(Hn, qcs, qt)
+    check(f"d1b T3 X2 is not a no-op: {int((got != got_n).sum())} of {len(got)} queries change when the cell resolution time is ignored", int((got != got_n).sum()) > 50)
     # --- episodes (C1)
     class GG:
         pass
@@ -407,7 +507,7 @@ def part_d():
     Gf = RE.Grp(w.A, 1, 2, 4, (1, 2), w.fresh(), None, True)
     Gf.sel = np.ones(Gf.n, bool)
     nl = RE.Null(Gf, Gf.sel)
-    OFF = nl.offsets(np.random.default_rng(1).random((300, 2 * 6)))
+    OFF = nl.offsets(np.random.default_rng(1).random((300, 6 * 6)))
     bad = checked = 0
     fb_ok = []
     for c in range(len(nl.st)):
@@ -429,7 +529,7 @@ def part_d():
     Gs = RE.Grp(ws.A, 1, 2, 4, (1, 2), ws.fresh(), None, True)
     Gs.sel = np.ones(Gs.n, bool)
     nls = RE.Null(Gs, Gs.sel)
-    offs = nls.offsets(np.random.default_rng(2).random((50, 8)))
+    offs = nls.offsets(np.random.default_rng(2).random((50, 6 * 4)))
     fbs = []
     for c in range(len(nls.st)):
         if nls.ln[c] >= 2:
@@ -440,14 +540,85 @@ def part_d():
           len(fbs) > 0 and all(fbs) and nls.n_fallback == len(fbs))
     check(f"d5 the statistic is count-neutral: constant outcomes → S ≡ 0 in the real data and in every draw (max |S| {np.abs(r['draws']).max():.1e}, real {r['S']:.1e})",
           np.abs(r["draws"]).max() < 1e-9 and abs(r["S"]) < 1e-9)
-    # --- lost table, pool sentence, md
-    w = World(33, ncoin=12, k_cl=15, p_k1=0.03, lost={"1:short:4": 7, "1:noentry:50": 2, "2:outzone": 400})
+    # --- lost table (records), bound rows, pool sentence, md
+    w = World(33, ncoin=12, k_cl=15, p_k1=0.03, p_short=0.02, p_noentry=0.01, lost={"2:outzone": 400})
     R = analyze_world(w, B=200, ctx=True)
-    rows, pre = RE.lost_table(R)
-    r4 = [x for x in rows if x["typ"].startswith("tape burst, full") and x["lat"] == 4 and x["row"] == "E1"][0]
-    r50 = [x for x in rows if x["typ"].startswith("tape burst, full") and x["lat"] == 50 and x["row"] == "E1"][0]
-    check(f"d6 lost share (review 9): E1 4 ms (7 short + kind −1) = {100 * r4['share']:.2f} % flagged > 1 %; 50 ms (2 noentry) = {100 * r50['share']:.2f} %; no bound row is built",
-          r4["flag"] and r4["lost"] == 7 and r4["k1"] > 0 and not r4["bound"] and pre.get("2:outzone") == 400, str((r4, r50)))
+    rows, pre = R["lost_rows"], R["lost_pre"]
+    r4 = [x for x in rows if x["key"] == ("F", 4) and x["row"] == "E1"][0]
+    r50 = [x for x in rows if x["key"] == ("F", 50) and x["row"] == "E1"][0]
+    A = w.A
+    m4 = (A["src"] == 1) & (A["xi"] == 2) & (A["lat"] == 4) & (A["row"] == 1)
+    want4 = float(((A["kind"][m4] <= -1) & (A["kind"][m4] >= -3)).mean())
+    check(f"d6 lost share from the records: E1 4 ms (kind −1 / −2 / −3) = {100 * r4['share']:.2f} % = the records' count {100 * want4:.2f} %, flagged > 1 %; 50 ms (−2 / −3) = {100 * r50['share']:.2f} % flagged",
+          abs(r4["share"] - want4) < 1e-12 and r4["flag"] and r50["flag"] and r4["cnt"][-1] > 0 and r4["cnt"][-2] > 0 and r4["cnt"][-3] > 0 and pre.get("2:outzone") == 400, str((r4, r50)))
+    h = [x for x in rows if x["key"] == ("H", 4) and x["row"] == "E3"][0]
+    check(f"d6 E3 / E4 unfilled (kind −4) is shown apart, not in the lost share ({h['cnt'][-4]} unfilled, share {100 * h['share']:.2f} %)", h["cnt"][-4] > 0 and abs(h["share"] - h["cnt"][-2] / h["n_all"]) < 1e-12)
+    w0 = World(35, ncoin=10, k_cl=10)
+    R0 = analyze_world(w0, B=100)
+    check("d6 no lost kind, no kind −1 → no flagged row, no bound table", not any(x["flag"] for x in R0["lost_rows"]) and not R0["bound"])
+    # exact bound row vs a plain loop (one position per coin, entry at / after the previous exit)
+    by = make_by()["e2_s1"][0]
+
+    def brute(A, row, bound):
+        m = (A["src"] == 1) & (A["xi"] == 2) & (A["lat"] == 4) & (A["row"] == row) & (A["t0"] >= RE.P0) & (A["t0"] < RE.P1)
+        ix = np.flatnonzero(m)
+        kd, gr, tx_ = A["kind"][ix].copy(), A["gross"][ix].copy(), A["t_exit"][ix].copy()
+        n_cl = 0
+        if bound:
+            cl = np.isin(kd, (-1, -2)) & np.isfinite(A["qe"][ix]) & np.isfinite(A["q_last"][ix])
+            gr = np.where(cl, (A["q_last"][ix] - A["qe"][ix]) / np.abs(A["qe"][ix]) * 1e4, gr)
+            tx_ = np.where(cl, A["t_last"][ix], tx_)
+            kd = np.where(cl, 6, kd)
+        tr = kd > 0
+        net = np.where(tr, gr - RE.TAKER - np.where(kd == 1, RE.MAKER, RE.TAKER), np.nan)
+        netb = net - by[0] - np.where(kd >= 2, by[1], 0.0)
+        o = [i for i in sorted(np.flatnonzero(tr), key=lambda i: (A["coin"][ix][i], A["t_e"][ix][i], A["d"][ix][i], A["t0"][ix][i], i))]
+        last_c, last_x, up, ub, nt, ncl = -1, -1.0, 0.0, 0.0, 0, 0
+        for i in o:
+            c = A["coin"][ix][i]
+            if c != last_c:
+                last_c, last_x = c, -1.0
+            if A["t_e"][ix][i] >= last_x:
+                up += net[i] * RE.POS / 1e4
+                ub += netb[i] * RE.POS / 1e4
+                nt += 1
+                ncl += int(kd[i] == 6)
+                last_x = tx_[i]
+        return up, ub, nt, ncl
+    fresh_ok = True
+    for row in (1, 2):
+        up0, ub0, nt0, _ = brute(A, row, False)
+        upb, ubb, ntb, nclb = brute(A, row, True)
+        C0, Cb = R["cells"][(("F", 4), row - 1, 0)], R["bound"][(("F", 4), row - 1, 0)]
+        ok = (abs(C0["p"]["usd"] - up0) < 1e-6 and C0["p"]["n"] == nt0 and abs(C0["b"]["usd"] - ub0) < 1e-6 and abs(Cb["p"]["usd"] - upb) < 1e-6 and Cb["p"]["n"] == ntb
+              and abs(Cb["b"]["usd"] - ubb) < 1e-6 and Cb["n_closed_taken"] == nclb)
+        fresh_ok &= ok
+        check(f"d6b bound row E{row} × T0 4 ms = a plain loop on the records (original Σ {C0['p']['usd']:.1f} / n {nt0}; bound Σ {Cb['p']['usd']:.1f} / n {ntb}, {nclb} closed at q_last)", ok,
+              f"{C0['p'].get('usd')} {up0} {Cb['p'].get('usd')} {upb} {Cb['p'].get('n')} {ntb} {Cb['n_closed_taken']} {nclb}")
+    Gb = R["GF"][4].bound_row(0)
+    kdb = Gb["kind"]
+    cl = kdb == RE.K_CLOSED
+    q_ok = np.allclose(Gb["gross"][cl], (Gb["q_last"][cl] - Gb["qe"][cl]) / 1000.0 * 1e4)
+    nb = int((R["GF"][4].R[0]["kind"] == RE.K_NOENTRY).sum())
+    check(f"d6b bound row: {int(cl.sum())} kind −1 / −2 trades closed at q_last with a taker exit; {nb} noentry (−3) records counted only, never closed",
+          cl.sum() > 0 and q_ok and (kdb[R["GF"][4].R[0]["kind"] == RE.K_NOENTRY] == RE.K_NOENTRY).all() and np.isnan(Gb["net"][kdb == RE.K_NOENTRY]).all())
+    # X1: E3 / E4 pay the TAKER fee in; E3 / E4 carry no entry bias, E1 / E2 do
+    Gh = R["GH"]
+    rr = Gh.R[0]
+    trh = rr["tr"]
+    want_h = rr["gross"][trh] - RE.TAKER - np.where(rr["kind"][trh] == 1, RE.MAKER, RE.TAKER)
+    wantb = want_h - np.where(rr["kind"][trh] >= 2, Gh.by["b_out"], 0.0)
+    check(f"d11 X1: E3 net = gross − TAKER 3,5 in − exit fee ({int(trh.sum())} trades); book = net − the exit bias only (no entry bias)", trh.sum() > 50 and np.allclose(rr["net"][trh], want_h) and np.allclose(rr["netb"][trh], wantb))
+    # X4: a «лид» prints its adjusted p and the three without-the-best sums
+    rng = np.random.default_rng(8)
+    plants = tuple((c, 1 if c % 2 == 0 else -1, int(RE.P0 + rng.uniform(5, 150) * 86_400_000), 12, 120.0) for c in range(40))
+    wl = World(41, ncoin=45, plants=plants, plant_t1=2.5, base_mean=8.0)
+    Rl = analyze_world(wl, B=300)
+    leads = [(k, c["verdict"]) for k, c in Rl["cells"].items() if c.get("verdict", "").startswith("лид")]
+    okl = bool(leads) and all("adj. shift p" in v and "without the best episode / coin / day: print" in v and ", book " in v for _, v in leads)
+    check(f"d12 X4: every «лид» label prints its adjusted p and the three without-the-best sums, print and book ({len(leads)} leads; e.g. {leads[0][1][:150] if leads else 'none'})", okl)
+    check("d12 X4: the idea line lists the leads with the same numbers", "лид:" in Rl["idea"]["label"] and "without the best episode / coin / day" in Rl["idea"]["label"] or Rl["idea"]["label"].startswith("кандидат"),
+          Rl["idea"]["label"][:200])
     with tempfile.TemporaryDirectory() as td:
         dst = os.path.join(td, "x.md")
         RE.render(R, dst, "synthetic")
@@ -455,8 +626,9 @@ def part_d():
         files = sorted(os.listdir(td))
     check("d7 the md carries «pool rows E1 / E2: the stop is behind the decision print, not behind a wall» beside the pool base",
           txt.count("pool rows E1 / E2: the stop is behind the decision print, not behind a wall") >= 2)
-    check("d8 the md carries the lost-event section, the T3 gate line, the K7 line, «из 100 сигналов», the 16 cells, the latency and the race sections",
-          all(s in txt for s in ("## 0b. Lost events", "T3 gate (review 9)", "K7:", "из 100 сигналов", "E4 × T3", "## 4. Latency table", "## 5. Race table", "bound row NOT built")) and "0 with exit ≥ t0 − 4 ms" in txt)
+    check("d8 the md carries the lost-event section with the bound rows, the T3 gate line, the K7 line, «из 100 сигналов», the 16 cells, the latency and the race sections",
+          all(s in txt for s in ("## 0b. Lost events", "T3 gate (reviews 9 / 10)", "K7:", "из 100 сигналов", "E4 × T3", "## 4. Latency table", "## 5. Race table", "Bound rows (kind −1 / −2")) and "0 with exit ≥ t0 − 4 ms" in txt)
+    check("d8b the md says beside the shift p that the day-bootstrap bound carries the variance", txt.count("the day-bootstrap bound carries the variance") >= 3)
     check(f"d9 csv beside the md: {files}", {"x-cells.csv", "x-coin.csv", "x-coinmonth.csv", "x-episodes.csv", "x.md"} <= set(files))
     tg = R["t3_gate"]
     check(f"d10 the T3 gate over the whole world: {tg}", tg["violations"] == 0 and tg["brute_mismatch"] == 0 and tg["with_history"] > 0)
@@ -465,6 +637,10 @@ def part_d():
 if __name__ == "__main__":
     t_ = time.time()
     which = sys.argv[1:] or ["a", "b", "c", "d"]
+    bx = [w for w in which if w.startswith("b:")]                # b:<tau>:<strat 0|1>
+    which = [w for w in which if not w.startswith("b:")]
+    x3 = [w for w in which if w.startswith("x3:")]          # x3:<tau>:<n>:<strat 0|1>[:<linear 0|1>[:<seed0>]]
+    which = [w for w in which if not w.startswith("x3:")]
     if "d" in which:
         part_d()
     if "a" in which:
@@ -473,5 +649,11 @@ if __name__ == "__main__":
         part_c()
     if "b" in which:
         part_b()
+    for spec in bx:
+        f_ = spec.split(":")
+        part_b(200, float(f_[1]), bool(int(f_[2])))
+    for spec in x3:
+        f_ = spec.split(":")
+        part_x3(float(f_[1]), int(f_[2]), bool(int(f_[3])), linear=bool(int(f_[4])) if len(f_) > 4 else False, seed0=int(f_[5]) if len(f_) > 5 else 0)
     print(f"{'ALL PASS' if not fails else 'FAILS: ' + '; '.join(fails)}  ({time.time() - t_:.0f} s)")
     sys.exit(1 if fails else 0)
