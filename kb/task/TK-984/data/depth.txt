@@ -1,0 +1,436 @@
+gate: bid D recomputed vs cap984 dep1_usd: max |Δ| 0.50 $ over 1102 trades (cap984 rounds to 1 $)
+amendments 5 + 6 (PS-1350, PS-1351): k tried 3 (0.02, 0.05, 0.1) × deposits (2500, 5000, 10000, 25000, 50000) × cells ('K0N+e', 'K5N+e'); k* = best mean month % on 2025 Aug–Dec, 2026 = check
+PRIMARY D = ask $ within 1 % of mid at entry; SENSITIVITY D = bid $ (not read by the rule)
+k range 0,02–0,10 chosen after the part B buckets that include 2026 → the 2026 check is partly seen; engine timeline kept (cap rejections stay) → conservative
+
+################ D = ASK (primary) · K0N+e: trades 628 (covered 595); D median 56,016 $
+  trades with D = 0 on this side (size 0, no trade): 2
+
+== K0N+e deposit 2,500 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 1,597 $ (at cap 32 %) | n 249 | mean mo +1.14 % (5 mo) = +29 $/mo | WR 51.4 | Sharpe 1.20 | new-high gap 66 d | maxDD 7.3 % | stops 20·-20.5 %·-513 $ | small 101·-8.3 %·-209 $ | wins 128·+34.6 %·+865 $ | st×1 −×9 | R:R 1.13
+                months: mean +1.14 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 1 of 5 | < 0: 2 | worst -3.76
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ -1.06 pp/month, MDE 2.59 — within MDE
+  2025    k 0.05: mean size 2,246 $ (at cap 73 %) | n 249 | mean mo +2.10 % (5 mo) = +52 $/mo | WR 50.6 | Sharpe 1.74 | new-high gap 42 d | maxDD 9.2 % | stops 20·-27.1 %·-678 $ | small 103·-12.8 %·-320 $ | wins 126·+50.4 %·+1,260 $ | st×1 −×9 | R:R 1.23
+                months: mean +2.10 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 3 | worst -1.30
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ -0.10 pp/month, MDE 1.31 — within MDE
+  2025 k* k 0.10: mean size 2,430 $ (at cap 92 %) | n 249 | mean mo +2.67 % (5 mo) = +67 $/mo | WR 50.2 | Sharpe 2.07 | new-high gap 40 d | maxDD 9.4 % | stops 20·-27.7 %·-692 $ | small 104·-14.4 %·-361 $ | wins 125·+55.5 %·+1,387 $ | st×1 −×9 | R:R 1.31
+                months: mean +2.67 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 2 | worst -1.38
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ +0.47 pp/month, MDE 1.07 — within MDE
+  2026    k 0.02: mean size 1,175 $ (at cap 17 %) | n 379 | mean mo +1.59 % (11 mo) = +40 $/mo | WR 55.4 | Sharpe 3.15 | new-high gap 36 d | maxDD 1.4 % | stops 22·-11.2 %·-281 $ | small 147·-10.3 %·-259 $ | wins 210·+39.0 %·+976 $ | st×2 −×5 | R:R 1.46
+                months: mean +1.59 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 2 / 0 of 11 | < 0: 2 | worst -0.40
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ -0.59 pp/month, MDE 1.39 — within MDE
+  2026    k 0.05: mean size 1,866 $ (at cap 45 %) | n 379 | mean mo +2.36 % (11 mo) = +59 $/mo | WR 54.1 | Sharpe 3.01 | new-high gap 48 d | maxDD 2.3 % | stops 22·-22.0 %·-550 $ | small 152·-15.7 %·-392 $ | wins 205·+63.7 %·+1,593 $ | st×2 −×8 | R:R 1.43
+                months: mean +2.36 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 6 / 4 / 3 / 2 of 11 | < 0: 1 | worst -0.53
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ +0.19 pp/month, MDE 0.85 — within MDE
+  2026 k* k 0.10: mean size 2,284 $ (at cap 75 %) | n 379 | mean mo +2.50 % (11 mo) = +62 $/mo | WR 52.2 | Sharpe 2.55 | new-high gap 75 d | maxDD 4.6 % | stops 22·-30.9 %·-773 $ | small 159·-19.9 %·-498 $ | wins 198·+78.3 %·+1,958 $ | st×2 −×8 | R:R 1.41
+                months: mean +2.50 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 6 / 5 / 3 / 1 of 11 | < 0: 1 | worst -0.79
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ +0.32 pp/month, MDE 0.65 — within MDE
+  rule (2026 check, k*): +62 $/mo vs the flat best grid point +59 $; Δ +0.32 vs MDE 0.65 → not shown
+
+== K0N+e deposit 5,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 2,166 $ (at cap 16 %) | n 249 | mean mo +0.76 % (5 mo) = +38 $/mo | WR 51.4 | Sharpe 1.13 | new-high gap 98 d | maxDD 5.7 % | stops 20·-13.1 %·-655 $ | small 101·-6.0 %·-298 $ | wins 128·+22.9 %·+1,144 $ | st×1 −×9 | R:R 1.13
+                months: mean +0.76 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 0 / 0 of 5 | < 0: 1 | worst -3.62
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ -0.42 pp/month, MDE 3.40 — within MDE
+  2025    k 0.05: mean size 3,545 $ (at cap 40 %) | n 249 | mean mo +0.81 % (5 mo) = +40 $/mo | WR 50.6 | Sharpe 0.78 | new-high gap 67 d | maxDD 8.2 % | stops 20·-23.0 %·-1,151 $ | small 103·-10.4 %·-520 $ | wins 126·+37.5 %·+1,873 $ | st×1 −×9 | R:R 1.09
+                months: mean +0.81 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 0 of 5 | < 0: 3 | worst -3.89
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ -0.37 pp/month, MDE 1.90 — within MDE
+  2025 k* k 0.10: mean size 4,491 $ (at cap 73 %) | n 249 | mean mo +1.44 % (5 mo) = +72 $/mo | WR 49.8 | Sharpe 1.19 | new-high gap 60 d | maxDD 9.9 % | stops 20·-27.3 %·-1,366 $ | small 105·-14.4 %·-722 $ | wins 124·+49.0 %·+2,448 $ | st×1 −×9 | R:R 1.18
+                months: mean +1.44 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 1 of 5 | < 0: 3 | worst -2.18
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ +0.26 pp/month, MDE 1.29 — within MDE
+  2026    k 0.02: mean size 1,422 $ (at cap 5 %) | n 379 | mean mo +0.87 % (11 mo) = +44 $/mo | WR 55.1 | Sharpe 2.83 | new-high gap 59 d | maxDD 1.0 % | stops 22·-5.9 %·-293 $ | small 148·-6.9 %·-346 $ | wins 209·+22.4 %·+1,119 $ | st×2 −×5 | R:R 1.43
+                months: mean +0.87 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 0 / 0 / 0 of 11 | < 0: 1 | worst -0.26
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ -0.30 pp/month, MDE 1.82 — within MDE
+  2026    k 0.05: mean size 2,685 $ (at cap 23 %) | n 379 | mean mo +1.58 % (11 mo) = +79 $/mo | WR 53.6 | Sharpe 2.75 | new-high gap 48 d | maxDD 1.5 % | stops 22·-13.6 %·-680 $ | small 154·-13.0 %·-652 $ | wins 203·+44.0 %·+2,199 $ | st×2 −×8 | R:R 1.43
+                months: mean +1.58 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 3 / 2 / 1 of 11 | < 0: 3 | worst -0.75
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ +0.40 pp/month, MDE 1.36 — within MDE
+  2026 k* k 0.10: mean size 3,733 $ (at cap 45 %) | n 379 | mean mo +1.88 % (11 mo) = +94 $/mo | WR 50.4 | Sharpe 2.41 | new-high gap 61 d | maxDD 2.8 % | stops 22·-22.2 %·-1,111 $ | small 166·-18.3 %·-916 $ | wins 191·+61.2 %·+3,062 $ | st×2 −×8 | R:R 1.49
+                months: mean +1.88 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 4 / 2 / 1 of 11 | < 0: 4 | worst -0.94
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ +0.71 pp/month, MDE 0.97 — within MDE
+  rule (2026 check, k*): +94 $/mo vs the flat best grid point +59 $; Δ +0.71 vs MDE 0.97 → not shown
+
+== K0N+e deposit 10,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 2,779 $ (at cap 10 %) | n 249 | mean mo +0.66 % (5 mo) = +66 $/mo | WR 51.4 | Sharpe 1.55 | new-high gap 48 d | maxDD 2.8 % | stops 20·-7.0 %·-702 $ | small 101·-4.1 %·-408 $ | wins 128·+14.4 %·+1,439 $ | st×1 −×9 | R:R 1.23
+                months: mean +0.66 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 5 | < 0: 1 | worst -1.74
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +1.30 pp/month, MDE 3.97 — within MDE
+  2025    k 0.05: mean size 4,939 $ (at cap 21 %) | n 249 | mean mo +0.48 % (5 mo) = +48 $/mo | WR 50.2 | Sharpe 0.63 | new-high gap 98 d | maxDD 7.2 % | stops 20·-15.5 %·-1,548 $ | small 104·-7.6 %·-758 $ | wins 125·+25.4 %·+2,545 $ | st×1 −×9 | R:R 1.09
+                months: mean +0.48 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 0 / 0 of 5 | < 0: 3 | worst -4.34
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +1.12 pp/month, MDE 2.34 — within MDE
+  2025    k 0.10: mean size 7,089 $ (at cap 40 %) | n 249 | mean mo +0.19 % (5 mo) = +19 $/mo | WR 49.4 | Sharpe 0.18 | new-high gap 118 d | maxDD 9.1 % | stops 20·-23.2 %·-2,325 $ | small 106·-11.9 %·-1,195 $ | wins 123·+36.1 %·+3,614 $ | st×1 −×9 | R:R 1.05
+                months: mean +0.19 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 1 / 0 of 5 | < 0: 3 | worst -4.79
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +0.83 pp/month, MDE 1.34 — within MDE
+  2026 k* k 0.02: mean size 1,620 $ (at cap 3 %) | n 379 | mean mo +0.47 % (11 mo) = +47 $/mo | WR 55.1 | Sharpe 2.34 | new-high gap 67 d | maxDD 0.8 % | stops 22·-2.9 %·-293 $ | small 148·-4.3 %·-434 $ | wins 209·+12.4 %·+1,242 $ | st×2 −×5 | R:R 1.39
+                months: mean +0.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 1 | worst -0.12
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.06 pp/month, MDE 2.22 — within MDE
+  2026    k 0.05: mean size 3,386 $ (at cap 8 %) | n 379 | mean mo +0.81 % (11 mo) = +81 $/mo | WR 53.3 | Sharpe 2.26 | new-high gap 67 d | maxDD 1.2 % | stops 22·-7.4 %·-738 $ | small 155·-9.5 %·-952 $ | wins 202·+25.8 %·+2,581 $ | st×2 −×8 | R:R 1.34
+                months: mean +0.81 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 0 / 0 / 0 of 11 | < 0: 4 | worst -0.59
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.40 pp/month, MDE 1.92 — within MDE
+  2026    k 0.10: mean size 5,370 $ (at cap 23 %) | n 379 | mean mo +1.15 % (11 mo) = +115 $/mo | WR 49.9 | Sharpe 2.02 | new-high gap 75 d | maxDD 1.9 % | stops 22·-13.7 %·-1,373 $ | small 168·-15.6 %·-1,557 $ | wins 189·+42.0 %·+4,198 $ | st×2 −×8 | R:R 1.44
+                months: mean +1.15 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 1 / 0 of 11 | < 0: 4 | worst -1.19
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.74 pp/month, MDE 1.56 — beyond MDE
+  rule (2026 check, k*): +47 $/mo vs the flat best grid point +59 $; Δ +1.06 vs MDE 2.22 → not shown
+
+== K0N+e deposit 25,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 3,636 $ (at cap 3 %) | n 249 | mean mo +0.54 % (5 mo) = +135 $/mo | WR 51.4 | Sharpe 1.93 | new-high gap 44 d | maxDD 1.4 % | stops 20·-2.8 %·-702 $ | small 101·-2.4 %·-590 $ | wins 128·+7.9 %·+1,967 $ | st×1 −×9 | R:R 1.44
+                months: mean +0.54 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 1 | worst -0.70
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +6.14 pp/month, MDE 6.36 — within MDE
+  2025    k 0.05: mean size 6,946 $ (at cap 10 %) | n 249 | mean mo +0.42 % (5 mo) = +106 $/mo | WR 49.4 | Sharpe 0.99 | new-high gap 98 d | maxDD 3.2 % | stops 20·-7.1 %·-1,770 $ | small 106·-4.6 %·-1,162 $ | wins 123·+13.8 %·+3,461 $ | st×1 −×9 | R:R 1.21
+                months: mean +0.42 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 5 | < 0: 2 | worst -1.98
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +6.02 pp/month, MDE 5.69 — beyond MDE
+  2025    k 0.10: mean size 10,831 $ (at cap 16 %) | n 249 | mean mo -0.00 % (5 mo) = -0 $/mo | WR 48.2 | Sharpe -0.00 | new-high gap 113 d | maxDD 7.2 % | stops 20·-13.4 %·-3,339 $ | small 109·-7.9 %·-1,965 $ | wins 120·+21.2 %·+5,302 $ | st×1 −×9 | R:R 1.07
+                months: mean -0.00 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 5 | < 0: 3 | worst -4.55
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +5.60 pp/month, MDE 4.40 — beyond MDE
+  2026 k* k 0.02: mean size 1,998 $ (at cap 1 %) | n 379 | mean mo +0.17 % (11 mo) = +42 $/mo | WR 54.9 | Sharpe 1.38 | new-high gap 112 d | maxDD 0.7 % | stops 22·-1.2 %·-293 $ | small 149·-2.5 %·-637 $ | wins 208·+5.6 %·+1,398 $ | st×2 −×5 | R:R 1.24
+                months: mean +0.17 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 3 | worst -0.17
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.64 pp/month, MDE 3.30 — beyond MDE
+  2026    k 0.05: mean size 4,049 $ (at cap 3 %) | n 379 | mean mo +0.35 % (11 mo) = +88 $/mo | WR 53.0 | Sharpe 1.79 | new-high gap 67 d | maxDD 1.0 % | stops 22·-3.0 %·-738 $ | small 156·-5.1 %·-1,276 $ | wins 201·+11.9 %·+2,983 $ | st×2 −×8 | R:R 1.31
+                months: mean +0.35 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 5 | worst -0.23
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.83 pp/month, MDE 3.31 — beyond MDE
+  2026    k 0.10: mean size 7,110 $ (at cap 5 %) | n 379 | mean mo +0.41 % (11 mo) = +103 $/mo | WR 49.3 | Sharpe 1.35 | new-high gap 87 d | maxDD 1.5 % | stops 22·-6.0 %·-1,494 $ | small 170·-9.9 %·-2,468 $ | wins 187·+20.4 %·+5,099 $ | st×2 −×8 | R:R 1.32
+                months: mean +0.41 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 4 | worst -0.75
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.89 pp/month, MDE 3.18 — beyond MDE
+  rule (2026 check, k*): +42 $/mo vs the flat best grid point +59 $; Δ +5.64 vs MDE 3.30 → not shown
+
+== K0N+e deposit 50,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 4,061 $ (at cap 1 %) | n 249 | mean mo +0.47 % (5 mo) = +236 $/mo | WR 51.4 | Sharpe 2.02 | new-high gap 44 d | maxDD 0.8 % | stops 20·-1.4 %·-702 $ | small 101·-1.3 %·-637 $ | wins 128·+5.0 %·+2,521 $ | st×1 −×9 | R:R 1.78
+                months: mean +0.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 1 | worst -0.35
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +14.06 pp/month, MDE 12.42 — beyond MDE
+  2025    k 0.05: mean size 8,569 $ (at cap 4 %) | n 249 | mean mo +0.42 % (5 mo) = +208 $/mo | WR 49.4 | Sharpe 1.37 | new-high gap 49 d | maxDD 1.8 % | stops 20·-3.5 %·-1,770 $ | small 106·-3.2 %·-1,577 $ | wins 123·+8.8 %·+4,385 $ | st×1 −×9 | R:R 1.34
+                months: mean +0.42 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -0.98
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +14.01 pp/month, MDE 12.17 — beyond MDE
+  2025    k 0.10: mean size 13,893 $ (at cap 10 %) | n 249 | mean mo +0.11 % (5 mo) = +55 $/mo | WR 47.8 | Sharpe 0.25 | new-high gap 120 d | maxDD 3.8 % | stops 20·-7.2 %·-3,580 $ | small 110·-5.5 %·-2,763 $ | wins 119·+13.2 %·+6,616 $ | st×1 −×9 | R:R 1.14
+                months: mean +0.11 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 3 | worst -2.29
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +13.70 pp/month, MDE 11.75 — beyond MDE
+  2026 k* k 0.02: mean size 2,114 $ (at cap 0 %) | n 379 | mean mo +0.08 % (11 mo) = +39 $/mo | WR 54.9 | Sharpe 1.26 | new-high gap 121 d | maxDD 0.4 % | stops 22·-0.6 %·-293 $ | small 149·-1.3 %·-670 $ | wins 208·+2.8 %·+1,398 $ | st×2 −×5 | R:R 1.19
+                months: mean +0.08 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 3 | worst -0.11
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.46 pp/month, MDE 5.58 — beyond MDE
+  2026    k 0.05: mean size 4,742 $ (at cap 2 %) | n 379 | mean mo +0.15 % (11 mo) = +73 $/mo | WR 53.0 | Sharpe 1.07 | new-high gap 189 d | maxDD 0.9 % | stops 22·-1.5 %·-738 $ | small 156·-3.5 %·-1,726 $ | wins 201·+6.5 %·+3,270 $ | st×2 −×8 | R:R 1.17
+                months: mean +0.15 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 6 | worst -0.26
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.52 pp/month, MDE 5.54 — beyond MDE
+  2026    k 0.10: mean size 8,099 $ (at cap 3 %) | n 379 | mean mo +0.20 % (11 mo) = +99 $/mo | WR 49.3 | Sharpe 1.01 | new-high gap 93 d | maxDD 1.2 % | stops 22·-3.0 %·-1,494 $ | small 170·-6.2 %·-3,079 $ | wins 187·+11.3 %·+5,658 $ | st×2 −×8 | R:R 1.27
+                months: mean +0.20 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 5 | worst -0.37
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.57 pp/month, MDE 5.57 — beyond MDE
+  rule (2026 check, k*): +39 $/mo vs the flat best grid point +59 $; Δ +13.46 vs MDE 5.58 → not shown
+
+################ D = ASK (primary) · K5N+e: trades 538 (covered 507); D median 55,675 $
+  trades with D = 0 on this side (size 0, no trade): 1
+
+== K5N+e deposit 2,500 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 1,578 $ (at cap 31 %) | n 220 | mean mo +1.46 % (5 mo) = +37 $/mo | WR 51.8 | Sharpe 1.65 | new-high gap 41 d | maxDD 5.7 % | stops 17·-16.7 %·-418 $ | small 89·-7.3 %·-181 $ | wins 114·+31.3 %·+782 $ | st×1 −×8 | R:R 1.21
+                months: mean +1.46 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 1 / 1 of 5 | < 0: 2 | worst -3.75
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ -1.41 pp/month, MDE 2.50 — within MDE
+  2025    k 0.05: mean size 2,243 $ (at cap 74 %) | n 220 | mean mo +2.72 % (5 mo) = +68 $/mo | WR 50.9 | Sharpe 2.43 | new-high gap 34 d | maxDD 6.4 % | stops 17·-22.0 %·-550 $ | small 91·-11.3 %·-284 $ | wins 112·+47.0 %·+1,174 $ | st×1 −×8 | R:R 1.36
+                months: mean +2.72 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 2 / 1 of 5 | < 0: 2 | worst -1.13
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ -0.14 pp/month, MDE 1.31 — within MDE
+  2025 k* k 0.10: mean size 2,425 $ (at cap 91 %) | n 220 | mean mo +3.33 % (5 mo) = +83 $/mo | WR 50.9 | Sharpe 2.76 | new-high gap 37 d | maxDD 6.5 % | stops 17·-22.6 %·-564 $ | small 91·-12.8 %·-320 $ | wins 112·+52.0 %·+1,300 $ | st×1 −×8 | R:R 1.42
+                months: mean +3.33 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -1.19
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ +0.46 pp/month, MDE 1.06 — within MDE
+  2026    k 0.02: mean size 1,151 $ (at cap 15 %) | n 318 | mean mo +1.78 % (11 mo) = +44 $/mo | WR 59.4 | Sharpe 3.79 | new-high gap 53 d | maxDD 1.3 % | stops 15·-8.1 %·-204 $ | small 114·-7.8 %·-196 $ | wins 189·+35.5 %·+888 $ | st×2 −×5 | R:R 1.52
+                months: mean +1.78 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 2 / 1 / 1 of 11 | < 0: 1 | worst -0.97
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ -1.21 pp/month, MDE 1.37 — within MDE
+  2026    k 0.05: mean size 1,873 $ (at cap 44 %) | n 318 | mean mo +2.73 % (11 mo) = +68 $/mo | WR 58.2 | Sharpe 3.68 | new-high gap 37 d | maxDD 1.9 % | stops 15·-16.2 %·-404 $ | small 118·-12.2 %·-306 $ | wins 185·+58.4 %·+1,460 $ | st×2 −×5 | R:R 1.48
+                months: mean +2.73 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 8 / 4 / 3 / 2 of 11 | < 0: 1 | worst -1.57
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ -0.26 pp/month, MDE 0.77 — within MDE
+  2026 k* k 0.10: mean size 2,301 $ (at cap 77 %) | n 318 | mean mo +3.11 % (11 mo) = +78 $/mo | WR 56.0 | Sharpe 3.36 | new-high gap 40 d | maxDD 3.4 % | stops 15·-21.7 %·-543 $ | small 125·-15.8 %·-395 $ | wins 178·+71.7 %·+1,793 $ | st×2 −×5 | R:R 1.50
+                months: mean +3.11 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 9 / 4 / 3 / 3 of 11 | < 0: 1 | worst -1.96
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ +0.12 pp/month, MDE 0.48 — within MDE
+  rule (2026 check, k*): +78 $/mo vs the flat best grid point +107 $; Δ +0.12 vs MDE 0.48 → not shown
+
+== K5N+e deposit 5,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 2,128 $ (at cap 15 %) | n 220 | mean mo +0.77 % (5 mo) = +38 $/mo | WR 51.8 | Sharpe 1.24 | new-high gap 49 d | maxDD 4.8 % | stops 17·-11.0 %·-551 $ | small 89·-5.2 %·-258 $ | wins 114·+20.0 %·+1,002 $ | st×1 −×8 | R:R 1.15
+                months: mean +0.77 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 5 | < 0: 2 | worst -3.62
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ -1.16 pp/month, MDE 3.17 — within MDE
+  2025    k 0.05: mean size 3,510 $ (at cap 39 %) | n 220 | mean mo +1.27 % (5 mo) = +63 $/mo | WR 50.9 | Sharpe 1.32 | new-high gap 41 d | maxDD 6.2 % | stops 17·-18.8 %·-939 $ | small 91·-9.1 %·-454 $ | wins 112·+34.2 %·+1,709 $ | st×1 −×8 | R:R 1.18
+                months: mean +1.27 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 1 / 1 of 5 | < 0: 2 | worst -3.87
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ -0.66 pp/month, MDE 1.93 — within MDE
+  2025 k* k 0.10: mean size 4,485 $ (at cap 74 %) | n 220 | mean mo +2.12 % (5 mo) = +106 $/mo | WR 50.9 | Sharpe 1.89 | new-high gap 40 d | maxDD 6.7 % | stops 17·-22.2 %·-1,109 $ | small 91·-12.8 %·-642 $ | wins 112·+45.6 %·+2,281 $ | st×1 −×8 | R:R 1.26
+                months: mean +2.12 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 1 / 1 of 5 | < 0: 2 | worst -2.15
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ +0.20 pp/month, MDE 1.29 — within MDE
+  2026    k 0.02: mean size 1,349 $ (at cap 3 %) | n 318 | mean mo +0.97 % (11 mo) = +49 $/mo | WR 59.1 | Sharpe 3.53 | new-high gap 55 d | maxDD 0.9 % | stops 15·-4.3 %·-216 $ | small 115·-5.0 %·-248 $ | wins 188·+20.0 %·+999 $ | st×2 −×5 | R:R 1.49
+                months: mean +0.97 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.64
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ -1.16 pp/month, MDE 1.80 — within MDE
+  2026    k 0.05: mean size 2,652 $ (at cap 21 %) | n 318 | mean mo +1.83 % (11 mo) = +92 $/mo | WR 57.5 | Sharpe 3.40 | new-high gap 55 d | maxDD 1.5 % | stops 15·-9.9 %·-496 $ | small 120·-10.1 %·-503 $ | wins 183·+40.1 %·+2,007 $ | st×2 −×5 | R:R 1.48
+                months: mean +1.83 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 2 / 2 / 1 of 11 | < 0: 1 | worst -1.31
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ -0.31 pp/month, MDE 1.27 — within MDE
+  2026 k* k 0.10: mean size 3,747 $ (at cap 44 %) | n 318 | mean mo +2.32 % (11 mo) = +116 $/mo | WR 53.8 | Sharpe 3.13 | new-high gap 53 d | maxDD 2.1 % | stops 15·-16.3 %·-816 $ | small 132·-14.5 %·-723 $ | wins 171·+56.3 %·+2,813 $ | st×2 −×5 | R:R 1.57
+                months: mean +2.32 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 4 / 3 / 2 of 11 | < 0: 1 | worst -1.92
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ +0.18 pp/month, MDE 0.82 — within MDE
+  rule (2026 check, k*): +116 $/mo vs the flat best grid point +107 $; Δ +0.18 vs MDE 0.82 → not shown
+
+== K5N+e deposit 10,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 2,683 $ (at cap 9 %) | n 220 | mean mo +0.42 % (5 mo) = +42 $/mo | WR 51.8 | Sharpe 1.20 | new-high gap 44 d | maxDD 2.4 % | stops 17·-6.0 %·-598 $ | small 89·-3.6 %·-357 $ | wins 114·+11.7 %·+1,167 $ | st×1 −×8 | R:R 1.14
+                months: mean +0.42 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -1.73
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.19 pp/month, MDE 4.22 — within MDE
+  2025    k 0.05: mean size 4,867 $ (at cap 20 %) | n 220 | mean mo +0.64 % (5 mo) = +64 $/mo | WR 50.5 | Sharpe 0.91 | new-high gap 61 d | maxDD 5.7 % | stops 17·-12.9 %·-1,286 $ | small 92·-6.6 %·-657 $ | wins 111·+22.6 %·+2,264 $ | st×1 −×8 | R:R 1.14
+                months: mean +0.64 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 5 | < 0: 2 | worst -4.33
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.41 pp/month, MDE 2.42 — within MDE
+  2025 k* k 0.10: mean size 7,020 $ (at cap 39 %) | n 220 | mean mo +0.72 % (5 mo) = +72 $/mo | WR 50.5 | Sharpe 0.75 | new-high gap 44 d | maxDD 6.6 % | stops 17·-19.0 %·-1,896 $ | small 92·-10.5 %·-1,046 $ | wins 111·+33.0 %·+3,301 $ | st×1 −×8 | R:R 1.10
+                months: mean +0.72 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 1 / 0 of 5 | < 0: 2 | worst -4.74
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.48 pp/month, MDE 1.53 — within MDE
+  2026    k 0.02: mean size 1,451 $ (at cap 2 %) | n 318 | mean mo +0.51 % (11 mo) = +51 $/mo | WR 59.1 | Sharpe 3.13 | new-high gap 63 d | maxDD 0.6 % | stops 15·-2.2 %·-216 $ | small 115·-2.8 %·-285 $ | wins 188·+10.6 %·+1,059 $ | st×2 −×5 | R:R 1.46
+                months: mean +0.51 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 1 | worst -0.31
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ -0.13 pp/month, MDE 2.18 — within MDE
+  2026    k 0.05: mean size 3,257 $ (at cap 6 %) | n 318 | mean mo +0.97 % (11 mo) = +97 $/mo | WR 57.5 | Sharpe 2.97 | new-high gap 63 d | maxDD 1.2 % | stops 15·-5.4 %·-543 $ | small 120·-7.1 %·-713 $ | wins 183·+23.2 %·+2,323 $ | st×2 −×5 | R:R 1.36
+                months: mean +0.97 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 11 | < 0: 2 | worst -1.05
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ +0.34 pp/month, MDE 1.79 — within MDE
+  2026 k* k 0.10: mean size 5,304 $ (at cap 21 %) | n 318 | mean mo +1.47 % (11 mo) = +147 $/mo | WR 53.5 | Sharpe 2.73 | new-high gap 63 d | maxDD 1.9 % | stops 15·-10.0 %·-1,001 $ | small 133·-12.2 %·-1,220 $ | wins 170·+38.4 %·+3,838 $ | st×2 −×5 | R:R 1.50
+                months: mean +1.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 2 / 1 / 1 of 11 | < 0: 1 | worst -1.63
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ +0.83 pp/month, MDE 1.38 — within MDE
+  rule (2026 check, k*): +147 $/mo vs the flat best grid point +107 $; Δ +0.83 vs MDE 1.38 → not shown
+
+== K5N+e deposit 25,000 $: k* = 0.05 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 3,360 $ (at cap 2 %) | n 220 | mean mo +0.21 % (5 mo) = +53 $/mo | WR 51.8 | Sharpe 1.17 | new-high gap 44 d | maxDD 1.2 % | stops 17·-2.4 %·-598 $ | small 89·-2.1 %·-528 $ | wins 114·+5.6 %·+1,390 $ | st×1 −×8 | R:R 1.15
+                months: mean +0.21 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -0.70
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.59 pp/month, MDE 7.16 — within MDE
+  2025 k* k 0.05: mean size 6,707 $ (at cap 9 %) | n 220 | mean mo +0.22 % (5 mo) = +54 $/mo | WR 49.5 | Sharpe 0.62 | new-high gap 48 d | maxDD 2.7 % | stops 17·-6.0 %·-1,508 $ | small 94·-4.1 %·-1,019 $ | wins 109·+11.2 %·+2,799 $ | st×1 −×8 | R:R 1.13
+                months: mean +0.22 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -1.97
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.60 pp/month, MDE 6.37 — within MDE
+  2025    k 0.10: mean size 10,641 $ (at cap 15 %) | n 220 | mean mo +0.10 % (5 mo) = +24 $/mo | WR 49.5 | Sharpe 0.16 | new-high gap 94 d | maxDD 5.7 % | stops 17·-11.2 %·-2,810 $ | small 94·-6.8 %·-1,705 $ | wins 109·+18.5 %·+4,637 $ | st×1 −×8 | R:R 1.05
+                months: mean +0.10 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 1 / 0 / 0 of 5 | < 0: 2 | worst -4.53
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.48 pp/month, MDE 4.86 — within MDE
+  2026    k 0.02: mean size 1,604 $ (at cap 1 %) | n 318 | mean mo +0.17 % (11 mo) = +43 $/mo | WR 58.8 | Sharpe 2.33 | new-high gap 63 d | maxDD 0.6 % | stops 15·-0.9 %·-216 $ | small 116·-1.5 %·-365 $ | wins 187·+4.2 %·+1,059 $ | st×2 −×5 | R:R 1.28
+                months: mean +0.17 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 1 | worst -0.13
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +3.66 pp/month, MDE 3.01 — beyond MDE
+  2026 k* k 0.05: mean size 3,627 $ (at cap 2 %) | n 318 | mean mo +0.42 % (11 mo) = +105 $/mo | WR 57.2 | Sharpe 2.59 | new-high gap 63 d | maxDD 0.7 % | stops 15·-2.2 %·-543 $ | small 121·-3.4 %·-854 $ | wins 182·+10.2 %·+2,547 $ | st×2 −×5 | R:R 1.36
+                months: mean +0.42 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.41
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +3.90 pp/month, MDE 2.98 — beyond MDE
+  2026    k 0.10: mean size 6,744 $ (at cap 3 %) | n 318 | mean mo +0.59 % (11 mo) = +148 $/mo | WR 52.8 | Sharpe 2.15 | new-high gap 63 d | maxDD 1.3 % | stops 15·-4.4 %·-1,098 $ | small 135·-7.3 %·-1,833 $ | wins 168·+18.2 %·+4,556 $ | st×2 −×6 | R:R 1.39
+                months: mean +0.59 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 11 | < 0: 2 | worst -1.10
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +4.07 pp/month, MDE 2.76 — beyond MDE
+  rule (2026 check, k*): +105 $/mo vs the flat best grid point +107 $; Δ +3.90 vs MDE 2.98 → not shown
+
+== K5N+e deposit 50,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 3,628 $ (at cap 1 %) | n 220 | mean mo +0.14 % (5 mo) = +69 $/mo | WR 51.8 | Sharpe 1.31 | new-high gap 44 d | maxDD 0.7 % | stops 17·-1.2 %·-598 $ | small 89·-1.2 %·-575 $ | wins 114·+3.0 %·+1,519 $ | st×1 −×8 | R:R 1.20
+                months: mean +0.14 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -0.35
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.97 pp/month, MDE 13.08 — within MDE
+  2025    k 0.05: mean size 8,037 $ (at cap 3 %) | n 220 | mean mo +0.13 % (5 mo) = +63 $/mo | WR 49.5 | Sharpe 0.60 | new-high gap 44 d | maxDD 1.6 % | stops 17·-3.0 %·-1,508 $ | small 94·-2.8 %·-1,403 $ | wins 109·+6.5 %·+3,227 $ | st×1 −×8 | R:R 1.13
+                months: mean +0.13 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -0.98
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.95 pp/month, MDE 12.80 — within MDE
+  2025    k 0.10: mean size 13,413 $ (at cap 9 %) | n 220 | mean mo -0.06 % (5 mo) = -29 $/mo | WR 49.5 | Sharpe -0.16 | new-high gap 94 d | maxDD 3.0 % | stops 17·-6.1 %·-3,051 $ | small 94·-4.9 %·-2,429 $ | wins 109·+10.7 %·+5,336 $ | st×1 −×8 | R:R 0.99
+                months: mean -0.06 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -2.28
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.77 pp/month, MDE 12.29 — within MDE
+  2026 k* k 0.02: mean size 1,638 $ (at cap 0 %) | n 318 | mean mo +0.08 % (11 mo) = +42 $/mo | WR 58.8 | Sharpe 2.13 | new-high gap 63 d | maxDD 0.3 % | stops 15·-0.4 %·-216 $ | small 116·-0.8 %·-384 $ | wins 187·+2.1 %·+1,059 $ | st×2 −×5 | R:R 1.24
+                months: mean +0.08 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.06
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.14 pp/month, MDE 4.71 — beyond MDE
+  2026    k 0.05: mean size 3,893 $ (at cap 1 %) | n 318 | mean mo +0.18 % (11 mo) = +89 $/mo | WR 57.2 | Sharpe 1.95 | new-high gap 63 d | maxDD 0.7 % | stops 15·-1.1 %·-543 $ | small 121·-2.1 %·-1,029 $ | wins 182·+5.1 %·+2,547 $ | st×2 −×5 | R:R 1.21
+                months: mean +0.18 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.20
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.23 pp/month, MDE 4.66 — beyond MDE
+  2026    k 0.10: mean size 7,255 $ (at cap 2 %) | n 318 | mean mo +0.30 % (11 mo) = +149 $/mo | WR 52.8 | Sharpe 1.83 | new-high gap 63 d | maxDD 0.9 % | stops 15·-2.2 %·-1,098 $ | small 135·-4.2 %·-2,097 $ | wins 168·+9.7 %·+4,828 $ | st×2 −×6 | R:R 1.35
+                months: mean +0.30 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.54
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.35 pp/month, MDE 4.66 — beyond MDE
+  rule (2026 check, k*): +42 $/mo vs the flat best grid point +107 $; Δ +10.14 vs MDE 4.71 → not shown
+
+################ D = BID (sensitivity) · K0N+e: trades 628 (covered 595); D median 91,972 $
+  trades with D = 0 on this side (size 0, no trade): 2
+
+== K0N+e deposit 2,500 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 1,883 $ (at cap 42 %) | n 249 | mean mo +1.00 % (5 mo) = +25 $/mo | WR 51.0 | Sharpe 0.92 | new-high gap 99 d | maxDD 9.2 % | stops 20·-25.1 %·-627 $ | small 102·-10.5 %·-263 $ | wins 127·+40.6 %·+1,015 $ | st×1 −×9 | R:R 1.10
+                months: mean +1.00 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 1 of 5 | < 0: 3 | worst -4.07
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ -1.20 pp/month, MDE 2.66 — within MDE
+  2025    k 0.05: mean size 2,364 $ (at cap 84 %) | n 249 | mean mo +2.48 % (5 mo) = +62 $/mo | WR 50.6 | Sharpe 1.98 | new-high gap 42 d | maxDD 9.4 % | stops 20·-27.2 %·-680 $ | small 103·-14.2 %·-356 $ | wins 126·+53.9 %·+1,346 $ | st×1 −×9 | R:R 1.27
+                months: mean +2.48 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 2 | worst -1.55
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ +0.28 pp/month, MDE 0.72 — within MDE
+  2025 k* k 0.10: mean size 2,468 $ (at cap 97 %) | n 249 | mean mo +2.60 % (5 mo) = +65 $/mo | WR 50.2 | Sharpe 2.01 | new-high gap 42 d | maxDD 9.5 % | stops 20·-28.1 %·-703 $ | small 104·-15.0 %·-376 $ | wins 125·+56.1 %·+1,403 $ | st×1 −×9 | R:R 1.29
+                months: mean +2.60 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 2 | worst -1.38
+                vs flat 2,500 $ (+2.20 % = +55 $/mo): Δ +0.40 pp/month, MDE 0.64 — within MDE
+  2026    k 0.02: mean size 1,590 $ (at cap 32 %) | n 379 | mean mo +1.80 % (11 mo) = +45 $/mo | WR 54.4 | Sharpe 2.50 | new-high gap 75 d | maxDD 3.1 % | stops 22·-20.3 %·-509 $ | small 151·-13.8 %·-344 $ | wins 206·+53.9 %·+1,347 $ | st×2 −×5 | R:R 1.33
+                months: mean +1.80 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 4 / 2 / 1 of 11 | < 0: 4 | worst -1.10
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ -0.38 pp/month, MDE 1.22 — within MDE
+  2026    k 0.05: mean size 2,200 $ (at cap 69 %) | n 379 | mean mo +2.22 % (11 mo) = +56 $/mo | WR 52.8 | Sharpe 2.32 | new-high gap 82 d | maxDD 4.8 % | stops 22·-30.1 %·-754 $ | small 157·-19.7 %·-493 $ | wins 200·+74.3 %·+1,858 $ | st×2 −×8 | R:R 1.33
+                months: mean +2.22 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 5 / 2 / 1 of 11 | < 0: 2 | worst -0.85
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ +0.04 pp/month, MDE 0.90 — within MDE
+  2026 k* k 0.10: mean size 2,429 $ (at cap 90 %) | n 379 | mean mo +2.31 % (11 mo) = +58 $/mo | WR 52.2 | Sharpe 2.18 | new-high gap 82 d | maxDD 5.1 % | stops 22·-34.1 %·-852 $ | small 159·-22.7 %·-568 $ | wins 198·+82.2 %·+2,055 $ | st×2 −×8 | R:R 1.32
+                months: mean +2.31 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 5 / 3 / 1 of 11 | < 0: 1 | worst -0.81
+                vs flat 2,500 $ (+2.18 % = +54 $/mo): Δ +0.13 pp/month, MDE 0.61 — within MDE
+  rule (2026 check, k*): +58 $/mo vs the flat best grid point +59 $; Δ +0.13 vs MDE 0.61 → not shown
+
+== K0N+e deposit 5,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 2,738 $ (at cap 28 %) | n 249 | mean mo +0.80 % (5 mo) = +40 $/mo | WR 51.0 | Sharpe 0.92 | new-high gap 98 d | maxDD 8.1 % | stops 20·-17.7 %·-883 $ | small 102·-8.0 %·-400 $ | wins 127·+29.7 %·+1,483 $ | st×1 −×9 | R:R 1.11
+                months: mean +0.80 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 1 of 5 | < 0: 3 | worst -4.46
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ -0.38 pp/month, MDE 2.54 — within MDE
+  2025    k 0.05: mean size 4,110 $ (at cap 55 %) | n 249 | mean mo +0.76 % (5 mo) = +38 $/mo | WR 50.6 | Sharpe 0.67 | new-high gap 118 d | maxDD 10.3 % | stops 20·-26.6 %·-1,330 $ | small 103·-13.0 %·-651 $ | wins 126·+43.4 %·+2,172 $ | st×1 −×9 | R:R 1.07
+                months: mean +0.76 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 3 | worst -4.42
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ -0.42 pp/month, MDE 1.75 — within MDE
+  2025 k* k 0.10: mean size 4,729 $ (at cap 84 %) | n 249 | mean mo +1.68 % (5 mo) = +84 $/mo | WR 49.8 | Sharpe 1.35 | new-high gap 62 d | maxDD 9.9 % | stops 20·-27.4 %·-1,371 $ | small 105·-16.4 %·-818 $ | wins 124·+52.2 %·+2,610 $ | st×1 −×9 | R:R 1.20
+                months: mean +1.68 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 2 of 5 | < 0: 3 | worst -3.08
+                vs flat 5,000 $ (+1.18 % = +59 $/mo): Δ +0.50 pp/month, MDE 0.69 — within MDE
+  2026    k 0.02: mean size 2,082 $ (at cap 13 %) | n 379 | mean mo +1.11 % (11 mo) = +55 $/mo | WR 53.6 | Sharpe 2.29 | new-high gap 128 d | maxDD 2.3 % | stops 22·-11.8 %·-590 $ | small 154·-9.9 %·-495 $ | wins 203·+33.9 %·+1,693 $ | st×2 −×5 | R:R 1.35
+                months: mean +1.11 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 1 / 0 / 0 of 11 | < 0: 3 | worst -0.90
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ -0.07 pp/month, MDE 1.60 — within MDE
+  2026    k 0.05: mean size 3,521 $ (at cap 41 %) | n 379 | mean mo +1.55 % (11 mo) = +77 $/mo | WR 51.7 | Sharpe 1.98 | new-high gap 82 d | maxDD 3.7 % | stops 22·-23.3 %·-1,163 $ | small 161·-17.7 %·-884 $ | wins 196·+58.0 %·+2,899 $ | st×2 −×8 | R:R 1.32
+                months: mean +1.55 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 4 / 1 / 1 of 11 | < 0: 4 | worst -1.30
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ +0.37 pp/month, MDE 1.27 — within MDE
+  2026 k* k 0.10: mean size 4,401 $ (at cap 69 %) | n 379 | mean mo +1.54 % (11 mo) = +77 $/mo | WR 49.3 | Sharpe 1.61 | new-high gap 91 d | maxDD 5.4 % | stops 22·-30.5 %·-1,524 $ | small 170·-23.8 %·-1,189 $ | wins 187·+71.2 %·+3,559 $ | st×2 −×8 | R:R 1.35
+                months: mean +1.54 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 3 / 1 / 1 of 11 | < 0: 3 | worst -1.40
+                vs flat 5,000 $ (+1.17 % = +59 $/mo): Δ +0.36 pp/month, MDE 1.02 — within MDE
+  rule (2026 check, k*): +77 $/mo vs the flat best grid point +59 $; Δ +0.36 vs MDE 1.02 → not shown
+
+== K0N+e deposit 10,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 3,674 $ (at cap 13 %) | n 249 | mean mo +0.52 % (5 mo) = +52 $/mo | WR 51.0 | Sharpe 0.81 | new-high gap 98 d | maxDD 5.9 % | stops 20·-11.2 %·-1,119 $ | small 102·-5.8 %·-583 $ | wins 127·+19.6 %·+1,964 $ | st×1 −×9 | R:R 1.11
+                months: mean +0.52 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 0 / 0 of 5 | < 0: 2 | worst -3.66
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +1.17 pp/month, MDE 2.84 — within MDE
+  2025    k 0.05: mean size 6,089 $ (at cap 33 %) | n 249 | mean mo +0.18 % (5 mo) = +18 $/mo | WR 50.2 | Sharpe 0.20 | new-high gap 104 d | maxDD 9.9 % | stops 20·-20.6 %·-2,056 $ | small 104·-10.1 %·-1,014 $ | wins 125·+31.6 %·+3,162 $ | st×1 −×9 | R:R 1.02
+                months: mean +0.18 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 1 / 0 of 5 | < 0: 3 | worst -5.59
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +0.82 pp/month, MDE 1.50 — within MDE
+  2025    k 0.10: mean size 8,220 $ (at cap 55 %) | n 249 | mean mo -0.14 % (5 mo) = -14 $/mo | WR 49.0 | Sharpe -0.12 | new-high gap 132 d | maxDD 12.4 % | stops 20·-26.9 %·-2,691 $ | small 107·-15.4 %·-1,538 $ | wins 122·+41.6 %·+4,160 $ | st×1 −×9 | R:R 1.02
+                months: mean -0.14 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 2 / 1 of 5 | < 0: 3 | worst -6.08
+                vs flat 10,000 $ (-0.64 % = -64 $/mo): Δ +0.50 pp/month, MDE 1.15 — within MDE
+  2026 k* k 0.02: mean size 2,509 $ (at cap 6 %) | n 379 | mean mo +0.66 % (11 mo) = +66 $/mo | WR 53.3 | Sharpe 2.16 | new-high gap 128 d | maxDD 1.2 % | stops 22·-5.9 %·-590 $ | small 155·-6.6 %·-662 $ | wins 202·+19.7 %·+1,973 $ | st×2 −×5 | R:R 1.38
+                months: mean +0.66 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 11 | < 0: 3 | worst -0.44
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.24 pp/month, MDE 2.18 — within MDE
+  2026    k 0.05: mean size 4,830 $ (at cap 17 %) | n 379 | mean mo +0.80 % (11 mo) = +80 $/mo | WR 51.2 | Sharpe 1.44 | new-high gap 128 d | maxDD 3.4 % | stops 22·-14.8 %·-1,477 $ | small 163·-13.9 %·-1,387 $ | wins 194·+37.4 %·+3,740 $ | st×2 −×8 | R:R 1.25
+                months: mean +0.80 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 1 / 0 / 0 of 11 | < 0: 4 | worst -1.59
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.38 pp/month, MDE 1.88 — within MDE
+  2026    k 0.10: mean size 7,041 $ (at cap 41 %) | n 379 | mean mo +0.82 % (11 mo) = +82 $/mo | WR 47.8 | Sharpe 1.05 | new-high gap 198 d | maxDD 4.9 % | stops 22·-23.6 %·-2,358 $ | small 176·-22.1 %·-2,212 $ | wins 181·+54.7 %·+5,471 $ | st×2 −×8 | R:R 1.31
+                months: mean +0.82 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 2 / 1 / 0 of 11 | < 0: 5 | worst -1.91
+                vs flat 10,000 $ (-0.59 % = -59 $/mo): Δ +1.41 pp/month, MDE 1.59 — within MDE
+  rule (2026 check, k*): +66 $/mo vs the flat best grid point +59 $; Δ +1.24 vs MDE 2.18 → not shown
+
+== K0N+e deposit 25,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 4,917 $ (at cap 5 %) | n 249 | mean mo +0.37 % (5 mo) = +92 $/mo | WR 51.0 | Sharpe 0.92 | new-high gap 98 d | maxDD 3.3 % | stops 20·-5.4 %·-1,349 $ | small 102·-3.2 %·-812 $ | wins 127·+10.5 %·+2,620 $ | st×1 −×9 | R:R 1.16
+                months: mean +0.37 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -2.02
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +5.97 pp/month, MDE 5.63 — beyond MDE
+  2025    k 0.05: mean size 9,186 $ (at cap 13 %) | n 249 | mean mo +0.12 % (5 mo) = +29 $/mo | WR 49.8 | Sharpe 0.18 | new-high gap 113 d | maxDD 6.8 % | stops 20·-11.3 %·-2,836 $ | small 105·-6.9 %·-1,717 $ | wins 124·+18.8 %·+4,698 $ | st×1 −×9 | R:R 1.04
+                months: mean +0.12 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 5 | < 0: 2 | worst -4.13
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +5.72 pp/month, MDE 4.55 — beyond MDE
+  2025    k 0.10: mean size 13,688 $ (at cap 28 %) | n 249 | mean mo -0.46 % (5 mo) = -115 $/mo | WR 47.4 | Sharpe -0.52 | new-high gap 113 d | maxDD 10.7 % | stops 20·-18.1 %·-4,529 $ | small 111·-11.2 %·-2,812 $ | wins 118·+27.1 %·+6,767 $ | st×1 −×9 | R:R 1.02
+                months: mean -0.46 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 1 / 0 of 5 | < 0: 3 | worst -6.27
+                vs flat 25,000 $ (-5.60 % = -1,400 $/mo): Δ +5.14 pp/month, MDE 3.57 — beyond MDE
+  2026 k* k 0.02: mean size 3,063 $ (at cap 2 %) | n 379 | mean mo +0.26 % (11 mo) = +64 $/mo | WR 53.0 | Sharpe 1.51 | new-high gap 128 d | maxDD 1.1 % | stops 22·-2.4 %·-590 $ | small 156·-3.9 %·-974 $ | wins 201·+9.1 %·+2,270 $ | st×2 −×6 | R:R 1.29
+                months: mean +0.26 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 4 | worst -0.28
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.73 pp/month, MDE 3.39 — beyond MDE
+  2026    k 0.05: mean size 6,273 $ (at cap 6 %) | n 379 | mean mo +0.39 % (11 mo) = +97 $/mo | WR 50.7 | Sharpe 1.28 | new-high gap 128 d | maxDD 1.8 % | stops 22·-6.0 %·-1,494 $ | small 165·-8.3 %·-2,079 $ | wins 192·+18.6 %·+4,639 $ | st×2 −×8 | R:R 1.26
+                months: mean +0.39 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 4 | worst -0.69
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.86 pp/month, MDE 3.39 — beyond MDE
+  2026    k 0.10: mean size 10,411 $ (at cap 13 %) | n 379 | mean mo +0.16 % (11 mo) = +41 $/mo | WR 46.2 | Sharpe 0.34 | new-high gap 198 d | maxDD 5.3 % | stops 22·-12.2 %·-3,040 $ | small 182·-15.8 %·-3,956 $ | wins 175·+29.8 %·+7,441 $ | st×2 −×10 | R:R 1.24
+                months: mean +0.16 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 11 | < 0: 4 | worst -1.90
+                vs flat 25,000 $ (-5.47 % = -1,369 $/mo): Δ +5.64 pp/month, MDE 3.24 — beyond MDE
+  rule (2026 check, k*): +64 $/mo vs the flat best grid point +59 $; Δ +5.73 vs MDE 3.39 → holds more money
+
+== K0N+e deposit 50,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 5,881 $ (at cap 3 %) | n 249 | mean mo +0.35 % (5 mo) = +177 $/mo | WR 51.0 | Sharpe 1.27 | new-high gap 118 d | maxDD 2.0 % | stops 20·-2.7 %·-1,349 $ | small 102·-2.0 %·-1,015 $ | wins 127·+6.5 %·+3,247 $ | st×1 −×9 | R:R 1.32
+                months: mean +0.35 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -1.19
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +13.94 pp/month, MDE 12.04 — beyond MDE
+  2025    k 0.05: mean size 11,507 $ (at cap 7 %) | n 249 | mean mo +0.04 % (5 mo) = +20 $/mo | WR 49.8 | Sharpe 0.09 | new-high gap 132 d | maxDD 4.5 % | stops 20·-6.9 %·-3,426 $ | small 105·-4.6 %·-2,278 $ | wins 124·+11.6 %·+5,805 $ | st×1 −×9 | R:R 1.03
+                months: mean +0.04 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -2.86
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +13.63 pp/month, MDE 11.42 — beyond MDE
+  2025    k 0.10: mean size 18,372 $ (at cap 13 %) | n 249 | mean mo -0.45 % (5 mo) = -227 $/mo | WR 46.6 | Sharpe -0.69 | new-high gap 132 d | maxDD 8.1 % | stops 20·-11.5 %·-5,751 $ | small 113·-8.5 %·-4,270 $ | wins 116·+17.8 %·+8,887 $ | st×1 −×11 | R:R 1.02
+                months: mean -0.45 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 5 | < 0: 3 | worst -4.77
+                vs flat 50,000 $ (-13.59 % = -6,796 $/mo): Δ +13.14 pp/month, MDE 10.82 — beyond MDE
+  2026 k* k 0.02: mean size 3,364 $ (at cap 1 %) | n 379 | mean mo +0.12 % (11 mo) = +60 $/mo | WR 53.0 | Sharpe 1.18 | new-high gap 189 d | maxDD 0.8 % | stops 22·-1.2 %·-590 $ | small 156·-2.3 %·-1,127 $ | wins 201·+4.7 %·+2,375 $ | st×2 −×6 | R:R 1.23
+                months: mean +0.12 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 5 | worst -0.14
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.50 pp/month, MDE 5.61 — beyond MDE
+  2026    k 0.05: mean size 7,317 $ (at cap 3 %) | n 379 | mean mo +0.16 % (11 mo) = +78 $/mo | WR 50.7 | Sharpe 0.78 | new-high gap 197 d | maxDD 1.7 % | stops 22·-3.0 %·-1,494 $ | small 165·-5.7 %·-2,849 $ | wins 192·+10.4 %·+5,197 $ | st×2 −×8 | R:R 1.17
+                months: mean +0.16 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 4 | worst -0.44
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.53 pp/month, MDE 5.68 — beyond MDE
+  2026    k 0.10: mean size 12,546 $ (at cap 6 %) | n 379 | mean mo +0.02 % (11 mo) = +8 $/mo | WR 45.9 | Sharpe 0.05 | new-high gap 198 d | maxDD 3.6 % | stops 22·-6.1 %·-3,040 $ | small 183·-10.8 %·-5,423 $ | wins 174·+17.1 %·+8,549 $ | st×2 −×10 | R:R 1.19
+                months: mean +0.02 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 5 | worst -1.07
+                vs flat 50,000 $ (-13.38 % = -6,689 $/mo): Δ +13.39 pp/month, MDE 5.68 — beyond MDE
+  rule (2026 check, k*): +60 $/mo vs the flat best grid point +59 $; Δ +13.50 vs MDE 5.61 → holds more money
+
+################ D = BID (sensitivity) · K5N+e: trades 538 (covered 507); D median 88,830 $
+  trades with D = 0 on this side (size 0, no trade): 1
+
+== K5N+e deposit 2,500 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 1,876 $ (at cap 41 %) | n 220 | mean mo +1.47 % (5 mo) = +37 $/mo | WR 51.4 | Sharpe 1.46 | new-high gap 42 d | maxDD 6.7 % | stops 17·-20.7 %·-517 $ | small 90·-9.2 %·-231 $ | wins 113·+37.3 %·+933 $ | st×1 −×8 | R:R 1.18
+                months: mean +1.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 2 / 0 of 5 | < 0: 2 | worst -3.99
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ -1.39 pp/month, MDE 2.59 — within MDE
+  2025    k 0.05: mean size 2,360 $ (at cap 84 %) | n 220 | mean mo +3.16 % (5 mo) = +79 $/mo | WR 50.9 | Sharpe 2.70 | new-high gap 34 d | maxDD 6.5 % | stops 17·-22.1 %·-552 $ | small 91·-12.6 %·-314 $ | wins 112·+50.5 %·+1,261 $ | st×1 −×8 | R:R 1.40
+                months: mean +3.16 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -1.39
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ +0.29 pp/month, MDE 0.73 — within MDE
+  2025 k* k 0.10: mean size 2,463 $ (at cap 96 %) | n 220 | mean mo +3.26 % (5 mo) = +82 $/mo | WR 50.9 | Sharpe 2.70 | new-high gap 37 d | maxDD 6.6 % | stops 17·-23.0 %·-575 $ | small 91·-13.4 %·-334 $ | wins 112·+52.7 %·+1,317 $ | st×1 −×8 | R:R 1.40
+                months: mean +3.26 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -1.19
+                vs flat 2,500 $ (+2.87 % = +72 $/mo): Δ +0.40 pp/month, MDE 0.64 — within MDE
+  2026    k 0.02: mean size 1,578 $ (at cap 31 %) | n 318 | mean mo +2.19 % (11 mo) = +55 $/mo | WR 58.2 | Sharpe 3.20 | new-high gap 51 d | maxDD 2.6 % | stops 15·-14.7 %·-369 $ | small 118·-10.5 %·-263 $ | wins 185·+49.3 %·+1,232 $ | st×2 −×5 | R:R 1.40
+                months: mean +2.19 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 3 / 2 / 2 of 11 | < 0: 2 | worst -0.92
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ -0.81 pp/month, MDE 1.22 — within MDE
+  2026    k 0.05: mean size 2,212 $ (at cap 69 %) | n 318 | mean mo +2.88 % (11 mo) = +72 $/mo | WR 56.6 | Sharpe 3.20 | new-high gap 44 d | maxDD 3.5 % | stops 15·-21.1 %·-528 $ | small 123·-15.5 %·-388 $ | wins 180·+68.3 %·+1,707 $ | st×2 −×5 | R:R 1.43
+                months: mean +2.88 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 9 / 4 / 3 / 3 of 11 | < 0: 1 | worst -1.94
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ -0.12 pp/month, MDE 0.73 — within MDE
+  2026 k* k 0.10: mean size 2,432 $ (at cap 90 %) | n 318 | mean mo +3.12 % (11 mo) = +78 $/mo | WR 56.0 | Sharpe 3.20 | new-high gap 43 d | maxDD 3.5 % | stops 15·-22.6 %·-566 $ | small 125·-17.9 %·-448 $ | wins 178·+74.9 %·+1,873 $ | st×2 −×5 | R:R 1.45
+                months: mean +3.12 % → rung 3 %, next 4 % | months ≥ 2 / 3 / 4 / 5 %: 9 / 5 / 3 / 3 of 11 | < 0: 1 | worst -2.03
+                vs flat 2,500 $ (+2.99 % = +75 $/mo): Δ +0.13 pp/month, MDE 0.51 — within MDE
+  rule (2026 check, k*): +78 $/mo vs the flat best grid point +107 $; Δ +0.13 vs MDE 0.51 → not shown
+
+== K5N+e deposit 5,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 2,697 $ (at cap 26 %) | n 220 | mean mo +0.95 % (5 mo) = +48 $/mo | WR 51.4 | Sharpe 1.18 | new-high gap 49 d | maxDD 5.9 % | stops 17·-14.8 %·-741 $ | small 90·-6.9 %·-347 $ | wins 113·+26.5 %·+1,326 $ | st×1 −×8 | R:R 1.15
+                months: mean +0.95 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 1 / 0 of 5 | < 0: 2 | worst -4.40
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ -0.97 pp/month, MDE 2.39 — within MDE
+  2025    k 0.05: mean size 4,104 $ (at cap 55 %) | n 220 | mean mo +1.44 % (5 mo) = +72 $/mo | WR 50.9 | Sharpe 1.37 | new-high gap 42 d | maxDD 6.9 % | stops 17·-21.5 %·-1,073 $ | small 91·-11.5 %·-576 $ | wins 112·+40.2 %·+2,010 $ | st×1 −×8 | R:R 1.18
+                months: mean +1.44 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 2 / 1 of 5 | < 0: 2 | worst -4.31
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ -0.48 pp/month, MDE 1.80 — within MDE
+  2025 k* k 0.10: mean size 4,720 $ (at cap 84 %) | n 220 | mean mo +2.43 % (5 mo) = +122 $/mo | WR 50.9 | Sharpe 2.08 | new-high gap 40 d | maxDD 6.9 % | stops 17·-22.3 %·-1,114 $ | small 91·-14.5 %·-724 $ | wins 112·+48.9 %·+2,445 $ | st×1 −×8 | R:R 1.28
+                months: mean +2.43 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 3 / 1 of 5 | < 0: 2 | worst -2.85
+                vs flat 5,000 $ (+1.92 % = +96 $/mo): Δ +0.51 pp/month, MDE 0.69 — within MDE
+  2026    k 0.02: mean size 2,043 $ (at cap 12 %) | n 318 | mean mo +1.33 % (11 mo) = +67 $/mo | WR 57.2 | Sharpe 2.96 | new-high gap 55 d | maxDD 1.6 % | stops 15·-8.6 %·-430 $ | small 121·-7.6 %·-379 $ | wins 182·+30.9 %·+1,543 $ | st×2 −×5 | R:R 1.43
+                months: mean +1.33 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 0 / 0 of 11 | < 0: 2 | worst -0.78
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ -0.80 pp/month, MDE 1.60 — within MDE
+  2026    k 0.05: mean size 3,507 $ (at cap 39 %) | n 318 | mean mo +2.06 % (11 mo) = +103 $/mo | WR 55.3 | Sharpe 2.78 | new-high gap 55 d | maxDD 2.9 % | stops 15·-16.6 %·-832 $ | small 127·-13.8 %·-689 $ | wins 176·+53.1 %·+2,653 $ | st×2 −×5 | R:R 1.41
+                months: mean +2.06 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 4 / 3 / 3 / 2 of 11 | < 0: 2 | worst -1.47
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ -0.08 pp/month, MDE 1.14 — within MDE
+  2026 k* k 0.10: mean size 4,425 $ (at cap 69 %) | n 318 | mean mo +2.29 % (11 mo) = +115 $/mo | WR 52.5 | Sharpe 2.56 | new-high gap 55 d | maxDD 3.8 % | stops 15·-21.3 %·-1,067 $ | small 136·-18.9 %·-947 $ | wins 167·+65.5 %·+3,275 $ | st×2 −×5 | R:R 1.47
+                months: mean +2.29 % → rung 2 %, next 3 % | months ≥ 2 / 3 / 4 / 5 %: 5 / 3 / 3 / 1 of 11 | < 0: 1 | worst -2.44
+                vs flat 5,000 $ (+2.14 % = +107 $/mo): Δ +0.16 pp/month, MDE 0.83 — within MDE
+  rule (2026 check, k*): +115 $/mo vs the flat best grid point +107 $; Δ +0.16 vs MDE 0.83 → not shown
+
+== K5N+e deposit 10,000 $: k* = 0.1 (chosen on 2025 Aug–Dec)
+  2025    k 0.02: mean size 3,566 $ (at cap 11 %) | n 220 | mean mo +0.43 % (5 mo) = +43 $/mo | WR 51.4 | Sharpe 0.73 | new-high gap 82 d | maxDD 4.6 % | stops 17·-9.5 %·-955 $ | small 90·-5.0 %·-500 $ | wins 113·+16.7 %·+1,669 $ | st×1 −×8 | R:R 1.09
+                months: mean +0.43 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 1 / 0 / 0 of 5 | < 0: 2 | worst -3.62
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.19 pp/month, MDE 3.08 — within MDE
+  2025    k 0.05: mean size 6,028 $ (at cap 31 %) | n 220 | mean mo +0.47 % (5 mo) = +47 $/mo | WR 50.5 | Sharpe 0.54 | new-high gap 82 d | maxDD 7.2 % | stops 17·-17.3 %·-1,731 $ | small 92·-8.9 %·-886 $ | wins 111·+28.5 %·+2,855 $ | st×1 −×8 | R:R 1.07
+                months: mean +0.47 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 2 / 0 / 0 of 5 | < 0: 2 | worst -5.51
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.24 pp/month, MDE 1.64 — within MDE
+  2025 k* k 0.10: mean size 8,209 $ (at cap 55 %) | n 220 | mean mo +0.62 % (5 mo) = +62 $/mo | WR 50.0 | Sharpe 0.59 | new-high gap 61 d | maxDD 8.1 % | stops 17·-21.7 %·-2,171 $ | small 93·-13.7 %·-1,366 $ | wins 110·+38.5 %·+3,849 $ | st×1 −×8 | R:R 1.09
+                months: mean +0.62 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 1 / 0 of 5 | < 0: 2 | worst -5.93
+                vs flat 10,000 $ (+0.23 % = +23 $/mo): Δ +0.39 pp/month, MDE 1.20 — within MDE
+  2026    k 0.02: mean size 2,370 $ (at cap 4 %) | n 318 | mean mo +0.77 % (11 mo) = +77 $/mo | WR 57.2 | Sharpe 2.80 | new-high gap 55 d | maxDD 1.0 % | stops 15·-4.3 %·-430 $ | small 121·-4.8 %·-484 $ | wins 182·+17.6 %·+1,757 $ | st×2 −×5 | R:R 1.44
+                months: mean +0.77 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.46
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ +0.13 pp/month, MDE 2.13 — within MDE
+  2026    k 0.05: mean size 4,760 $ (at cap 16 %) | n 318 | mean mo +1.15 % (11 mo) = +115 $/mo | WR 55.3 | Sharpe 2.22 | new-high gap 63 d | maxDD 2.3 % | stops 15·-10.8 %·-1,076 $ | small 127·-10.8 %·-1,080 $ | wins 176·+34.2 %·+3,420 $ | st×2 −×5 | R:R 1.28
+                months: mean +1.15 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 2 / 0 / 0 of 11 | < 0: 2 | worst -1.23
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ +0.51 pp/month, MDE 1.73 — within MDE
+  2026 k* k 0.10: mean size 7,013 $ (at cap 39 %) | n 318 | mean mo +1.44 % (11 mo) = +144 $/mo | WR 51.9 | Sharpe 1.95 | new-high gap 73 d | maxDD 3.3 % | stops 15·-16.9 %·-1,688 $ | small 138·-17.4 %·-1,741 $ | wins 165·+50.1 %·+5,014 $ | st×2 −×5 | R:R 1.36
+                months: mean +1.44 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 3 / 3 / 2 / 1 of 11 | < 0: 2 | worst -2.03
+                vs flat 10,000 $ (+0.63 % = +63 $/mo): Δ +0.81 pp/month, MDE 1.34 — within MDE
+  rule (2026 check, k*): +144 $/mo vs the flat best grid point +107 $; Δ +0.81 vs MDE 1.34 → not shown
+
+== K5N+e deposit 25,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 4,637 $ (at cap 4 %) | n 220 | mean mo +0.11 % (5 mo) = +28 $/mo | WR 51.4 | Sharpe 0.34 | new-high gap 86 d | maxDD 2.8 % | stops 17·-4.7 %·-1,185 $ | small 90·-2.8 %·-695 $ | wins 113·+8.1 %·+2,021 $ | st×1 −×8 | R:R 1.02
+                months: mean +0.11 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -2.00
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.49 pp/month, MDE 6.47 — within MDE
+  2025    k 0.05: mean size 8,915 $ (at cap 11 %) | n 220 | mean mo +0.07 % (5 mo) = +19 $/mo | WR 50.0 | Sharpe 0.12 | new-high gap 107 d | maxDD 5.1 % | stops 17·-9.7 %·-2,423 $ | small 93·-5.9 %·-1,470 $ | wins 110·+15.9 %·+3,986 $ | st×1 −×8 | R:R 1.02
+                months: mean +0.07 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -4.08
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.45 pp/month, MDE 5.20 — within MDE
+  2025    k 0.10: mean size 13,486 $ (at cap 26 %) | n 220 | mean mo -0.16 % (5 mo) = -40 $/mo | WR 48.2 | Sharpe -0.19 | new-high gap 113 d | maxDD 8.0 % | stops 17·-15.2 %·-3,805 $ | small 97·-9.8 %·-2,439 $ | wins 106·+24.2 %·+6,045 $ | st×1 −×8 | R:R 1.04
+                months: mean -0.16 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 1 / 0 / 0 of 5 | < 0: 2 | worst -6.17
+                vs flat 25,000 $ (-4.38 % = -1,094 $/mo): Δ +4.22 pp/month, MDE 3.98 — beyond MDE
+  2026 k* k 0.02: mean size 2,648 $ (at cap 1 %) | n 318 | mean mo +0.30 % (11 mo) = +75 $/mo | WR 56.9 | Sharpe 2.30 | new-high gap 63 d | maxDD 0.9 % | stops 15·-1.7 %·-430 $ | small 122·-2.5 %·-616 $ | wins 181·+7.5 %·+1,876 $ | st×2 −×6 | R:R 1.36
+                months: mean +0.30 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.18
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +3.78 pp/month, MDE 3.09 — beyond MDE
+  2026    k 0.05: mean size 5,925 $ (at cap 4 %) | n 318 | mean mo +0.54 % (11 mo) = +135 $/mo | WR 54.7 | Sharpe 1.97 | new-high gap 65 d | maxDD 1.5 % | stops 15·-4.4 %·-1,089 $ | small 129·-6.2 %·-1,560 $ | wins 174·+16.5 %·+4,132 $ | st×2 −×6 | R:R 1.29
+                months: mean +0.54 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.74
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +4.02 pp/month, MDE 3.03 — beyond MDE
+  2026    k 0.10: mean size 10,215 $ (at cap 12 %) | n 318 | mean mo +0.52 % (11 mo) = +130 $/mo | WR 50.0 | Sharpe 1.16 | new-high gap 198 d | maxDD 2.7 % | stops 15·-8.9 %·-2,217 $ | small 144·-12.5 %·-3,135 $ | wins 159·+27.1 %·+6,784 $ | st×2 −×10 | R:R 1.27
+                months: mean +0.52 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 2 / 0 / 0 / 0 of 11 | < 0: 3 | worst -1.63
+                vs flat 25,000 $ (-3.48 % = -871 $/mo): Δ +4.00 pp/month, MDE 2.80 — beyond MDE
+  rule (2026 check, k*): +75 $/mo vs the flat best grid point +107 $; Δ +3.78 vs MDE 3.09 → not shown
+
+== K5N+e deposit 50,000 $: k* = 0.02 (chosen on 2025 Aug–Dec)
+  2025 k* k 0.02: mean size 5,273 $ (at cap 2 %) | n 220 | mean mo +0.03 % (5 mo) = +14 $/mo | WR 51.4 | Sharpe 0.15 | new-high gap 89 d | maxDD 1.7 % | stops 17·-2.4 %·-1,185 $ | small 90·-1.8 %·-899 $ | wins 113·+4.3 %·+2,153 $ | st×1 −×8 | R:R 0.98
+                months: mean +0.03 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 3 | worst -1.18
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.86 pp/month, MDE 12.73 — within MDE
+  2025    k 0.05: mean size 10,964 $ (at cap 6 %) | n 220 | mean mo -0.15 % (5 mo) = -74 $/mo | WR 50.0 | Sharpe -0.36 | new-high gap 94 d | maxDD 3.5 % | stops 17·-6.0 %·-3,013 $ | small 93·-3.9 %·-1,952 $ | wins 110·+9.2 %·+4,596 $ | st×1 −×8 | R:R 0.93
+                months: mean -0.15 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 5 | < 0: 2 | worst -2.84
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.68 pp/month, MDE 12.01 — within MDE
+  2025    k 0.10: mean size 17,830 $ (at cap 11 %) | n 220 | mean mo -0.41 % (5 mo) = -207 $/mo | WR 47.7 | Sharpe -0.69 | new-high gap 113 d | maxDD 6.1 % | stops 17·-9.8 %·-4,916 $ | small 98·-7.3 %·-3,637 $ | wins 105·+15.0 %·+7,519 $ | st×1 −×9 | R:R 0.96
+                months: mean -0.41 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 1 / 0 / 0 / 0 of 5 | < 0: 2 | worst -4.71
+                vs flat 50,000 $ (-11.83 % = -5,914 $/mo): Δ +11.41 pp/month, MDE 11.24 — beyond MDE
+  2026 k* k 0.02: mean size 2,816 $ (at cap 0 %) | n 318 | mean mo +0.13 % (11 mo) = +67 $/mo | WR 56.9 | Sharpe 1.86 | new-high gap 63 d | maxDD 0.6 % | stops 15·-0.9 %·-430 $ | small 122·-1.4 %·-713 $ | wins 181·+3.8 %·+1,876 $ | st×2 −×6 | R:R 1.24
+                months: mean +0.13 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.09
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.19 pp/month, MDE 4.73 — beyond MDE
+  2026    k 0.05: mean size 6,501 $ (at cap 1 %) | n 318 | mean mo +0.25 % (11 mo) = +125 $/mo | WR 54.7 | Sharpe 1.50 | new-high gap 63 d | maxDD 1.4 % | stops 15·-2.2 %·-1,089 $ | small 129·-3.9 %·-1,942 $ | wins 174·+8.8 %·+4,403 $ | st×2 −×6 | R:R 1.20
+                months: mean +0.25 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 2 | worst -0.37
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.31 pp/month, MDE 4.78 — beyond MDE
+  2026    k 0.10: mean size 11,850 $ (at cap 4 %) | n 318 | mean mo +0.22 % (11 mo) = +112 $/mo | WR 49.7 | Sharpe 0.80 | new-high gap 198 d | maxDD 2.3 % | stops 15·-4.4 %·-2,217 $ | small 145·-8.3 %·-4,160 $ | wins 158·+15.2 %·+7,607 $ | st×2 −×10 | R:R 1.21
+                months: mean +0.22 % → rung below 2 %, next 2 % | months ≥ 2 / 3 / 4 / 5 %: 0 / 0 / 0 / 0 of 11 | < 0: 4 | worst -1.09
+                vs flat 50,000 $ (-10.06 % = -5,028 $/mo): Δ +10.28 pp/month, MDE 4.76 — beyond MDE
+  rule (2026 check, k*): +67 $/mo vs the flat best grid point +107 $; Δ +10.19 vs MDE 4.73 → not shown
