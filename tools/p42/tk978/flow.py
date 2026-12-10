@@ -543,17 +543,24 @@ def load_store(path, cut_t=None):
              tr_bm=c["tr_bm"].astype(np.bool_), pxu=(np.arange(kmin, kmax + 1) + k0) * usd1, nk=kmax - kmin + 1)
     A["warm_end"] = int(bt[0]) + WARM_MS if len(bt) else 0
     if cut_t is not None:
-        nb = int(np.searchsorted(A["bt"], cut_t, "left"))
-        for x in ("bt", "bk", "bq", "bbid", "bf"):
-            A[x] = A[x][:nb]
-        A["rs"] = A["rs"][: nb + 1]
-        na = int(np.searchsorted(A["at"], cut_t, "left"))
-        for x in ("at", "alo", "ahi"):
-            A[x] = A[x][:na]
-        ntr = int(np.searchsorted(A["tr_t"], cut_t, "left"))
-        for x in ("tr_t", "tr_k", "tr_q", "tr_bm"):
-            A[x] = A[x][:ntr]
+        A = cut_store(A, cut_t)
     return meta, A, dict(tick=tick, k0=k0, kmin=kmin, koff=float(kmin + k0))
+
+
+def cut_store(A, cut_t):
+    """rows / anchors / prints with t < cut_t only (gate 2); warm_end, pxu, nk unchanged."""
+    A = dict(A)
+    nb = int(np.searchsorted(A["bt"], cut_t, "left"))
+    for x in ("bt", "bk", "bq", "bbid", "bf"):
+        A[x] = A[x][:nb]
+    A["rs"] = A["rs"][: nb + 1]
+    na = int(np.searchsorted(A["at"], cut_t, "left"))
+    for x in ("at", "alo", "ahi"):
+        A[x] = A[x][:na]
+    ntr = int(np.searchsorted(A["tr_t"], cut_t, "left"))
+    for x in ("tr_t", "tr_k", "tr_q", "tr_bm"):
+        A[x] = A[x][:ntr]
+    return A
 
 
 def run_kernel(A, acct, q_t, q_s, q_c):
@@ -586,12 +593,18 @@ def frames_of(walls, eps, sym, day):
     return X, M, dict(c=e["c"][pi], t10=e["t10"][pi], dirty=e["dirty"][pi], ask=e["ask"][pi]), FI
 
 
-def process(store, walls, eps, sym, day, cut_t=None, sel=None):
-    """→ dict of per-frame arrays for the restricted frames (τ < t_eat10, ZL(τ) ≥ 12 500 $) + counters + timings."""
+def process(store, walls, eps, sym, day, cut_t=None, sel=None, pre=None):
+    """→ dict of per-frame arrays for the restricted frames (τ < t_eat10, ZL(τ) ≥ 12 500 $) + counters + timings.
+    pre: (meta, A, S, X, M, E, FI) already loaded (gate 2 reuses one load)."""
     tm = {}
     t0 = time.time()
-    meta, A, S = load_store(f"{store}/{sym}/{day}.t956", cut_t)
-    X, M, E, FI = frames_of(walls, eps, sym, day)
+    if pre is None:
+        meta, A, S = load_store(f"{store}/{sym}/{day}.t956")
+        X, M, E, FI = frames_of(walls, eps, sym, day)
+    else:
+        meta, A, S, X, M, E, FI = pre
+    if cut_t is not None:
+        A = cut_store(A, cut_t)
     tm["load"] = time.time() - t0
     ep, tau, dk = M[:, 0], M[:, 1], M[:, 2]
     side = E["ask"].astype(np.int64)
@@ -739,14 +752,17 @@ def trunc(store, walls, eps, outp, nsel, days, seed=978):
     worst = []
     for a in days:
         sym, day = a.split(":")
-        full, info = process(store, walls, eps, sym, day)
+        meta, A, S = load_store(f"{store}/{sym}/{day}.t956")
+        X, M, E, FI = frames_of(walls, eps, sym, day)
+        pre = (meta, A, S, X, M, E, FI)
+        full, info = process(store, walls, eps, sym, day, pre=pre)
         pick = rng.choice(len(full["idx"]), min(per, len(full["idx"])), replace=False)
         for p in pick:
             fi = int(full["idx"][p])
-            cut_o, _ = process(store, walls, eps, sym, day, cut_t=int(full["tau"][p]), sel=[fi])
+            cut_o, _ = process(store, walls, eps, sym, day, cut_t=int(full["tau"][p]), sel=[fi], pre=pre)
             g0, g1_ = full["G"][p], cut_o["G"][0]
             same = np.array_equal(np.isnan(g0), np.isnan(g1_)) and np.array_equal(g0[~np.isnan(g0)], g1_[~np.isnan(g1_)])
-            same &= full["zl"][p] == cut_o["zl"][0] or True
+            same &= bool(full["zl"][p] == cut_o["zl"][0])
             tot += 1
             if not same:
                 bad += 1
