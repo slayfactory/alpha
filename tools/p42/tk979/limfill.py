@@ -81,7 +81,7 @@ COLS = ["src", "t0", "d", "tick_bps"] + [f"{n}_{c}" for n in ("a", "b", "c") for
 
 
 def coin(sym, ev_dir, out2_dir):
-    z = np.load(f"{ev_dir}/{sym}.npz")
+    z = {k: v for k, v in np.load(f"{ev_dir}/{sym}.npz").items() if k != "lost"}      # NpzFile re-decompresses on every access: materialise once
     base = (z["row"] == 1) & (z["lat"] == 4) & (z["tape"] >= 0)
     burst = base & (z["src"] == 1) & (z["xi"] == 2)
     pool = base & (z["src"] == 2) & (z["dprev"][:, 1] > 10_000)
@@ -89,7 +89,7 @@ def coin(sym, ev_dir, out2_dir):
     if not len(ix):
         return None
     T = load_tape(f"{ev_dir}/tape/{sym}.npz")
-    eo = np.load(f"{out2_dir}/{sym}.npz")
+    eo = {k: v for k, v in np.load(f"{out2_dir}/{sym}.npz").items() if k in ("src", "zx", "ent", "t0", "d", "t_e", "kind", "g", "off")}
     mo = np.flatnonzero((eo["src"] == 1) & (eo["zx"] == 2) & (eo["ent"] == 3))
     eng = {(int(eo["t0"][i]), int(eo["d"][i])): i for i in mo}
     out = []
