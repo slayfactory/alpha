@@ -133,7 +133,7 @@ def summarize(rows: list[dict], setno: int = 1) -> dict:
     if not R:
         return dict(n=0, of=len(rows))
     p, kind = one_sided_p(xs, ms)
-    p_le = float(np.convolve.reduce([np.array([1 - m, m]) for m in ms])[: int(sum(xs)) + 1].sum()) if len(ms) else float("nan")
+    p_le = pb_le(ms, int(sum(xs)))
     return dict(n=len(R), of=len(rows), sx=int(sum(xs)), sm=float(sum(ms)), p=p, kind=kind, p_le=p_le, mean_m=100 * float(np.mean(ms)),
                 pooled_m=100 * sum(r["m_hit"] for r in R) / max(1, sum(r["m_n"] for r in R)), pairs=sum(r["m_n"] for r in R), nd=sum(r["m_nd"] for r in R),
                 xstar=min_x(ms), x_share=100 * float(np.mean(xs)))
@@ -141,9 +141,13 @@ def summarize(rows: list[dict], setno: int = 1) -> dict:
 
 def fmt_cell(s: dict) -> str:
     if not s["n"]:
-        return f"0 (of {s['of']})"
+        return f"0 (of {s['of']}) | | | | |"
     xs = "not reachable" if s["xstar"] is None else f"{s['xstar']} of {s['n']} ({100 * s['xstar'] / s['n']:.0f} %)"
     return f"{s['n']} (of {s['of']}) | {s['sx']} ({s['x_share']:.0f} %) | {s['sm']:.2f} ({s['mean_m']:.1f} %) | {s['p']:.3g} {s['kind']} | {s['p_le']:.2f} | {xs}"
+
+
+def _f(x: float, spec: str) -> str:
+    return "—" if x != x else format(x, spec)
 
 
 def pb_le(ms: list[float], x: int) -> float:
@@ -178,7 +182,6 @@ def business(T: list[Trade], print_only: bool) -> dict:
     for t in T:
         for s in firings(t, print_only):
             age = (t.b0 + s) * 1000 - t.ent
-            op = [j for j in T if j.ext > j.ent + age and j.ent <= (t.b0 + s) * 1000 + 10 ** 9]
             op = [j for j in T if j.ext > j.ent + age]
             N += 1
             K += t.cl == "stop"
@@ -249,7 +252,7 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
     # --- 2 + 3: power, whole life, set 2 label
     o("### 1. L (cluster as defined) — power per cell and the whole-life window\n")
     o("`smallest X` = the least number of preceded stops that reaches exact one-sided p ≤ 0.025 given the matched shares (the MDE of the cell); `P(X ≤ Σx | none)` = chance of an outcome this low with no association (≈ 1: a minus cannot show).\n")
-    o("| window | set | part | stops n | Σx (% of stops) | Σm (mean matched %) | p | P(X ≤ Σx \\| none) | smallest X with p ≤ 0.025 |")
+    o("| window | set | part | stops n | Σx (% of stops) | Σm (mean matched %) | p | P(X ≤ Σx, none true) | smallest X with p ≤ 0.025 |")
     o("|---|---|---|---|---|---|---|---|---|")
     cells = {}
     for wname, setno, lab in (("5 min", 2, "set 2 = the fast stops only"), ("5 min", 1, "set 1 (age only)"), ("whole life", 1, "set 1 (age only)")):
@@ -308,7 +311,7 @@ def main(a_dir: str, out_md: str, ctrl_dir: str | None, out_json: str | None):
                 fs = [s for s in firings(t, po) if s < ks - 10]
                 rc += bool(fs)
             rec[(po, p)] = (rc, len(S_))
-            o(f"| {nm} | {p} | {len(T)} | {bz['N']} | {bz['K']} | {bz['share']:.0f} | {bz['b_fire']:.1f} | {rc} of {len(S_)} |")
+            o(f"| {nm} | {p} | {len(T)} | {bz['N']} | {bz['K']} | {_f(bz['share'], '.0f')} | {_f(bz['b_fire'], '.1f')} | {rc} of {len(S_)} |")
     rc, nn = rec[(False, "all")]
     rcp, _ = rec[(True, "all")]
     o(f"\nRecall ceiling: {rc} of {nn} stops preceded by the cluster as defined (one-sided 95 % upper bound {100 * cp_upper(rc, nn):.0f} %); {rcp} of {nn} with the print clause only ({100 * cp_upper(rcp, nn):.0f} %).\n")
