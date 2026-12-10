@@ -23,7 +23,9 @@ Rows (q-space: q = d · price, favourable = higher q; N = NATR(30) bps; P* = the
 Entry (taker): the worse of the worst print in [t0, t0 + lat) and the first own-side aggressor print at ≥ t0 + lat (v2.trade rule, identity-gated).
 Market exits (K6 print model): the worse of the worst print (any aggressor) in [t_x, t_x + 4 ms) and the first exit-side aggressor print at ≥ t_x + 4 ms;
 exit time = that print's time. Take exits: the limit price, time of the print that went through.
-kind: 1 take, 2 stop, 3 opposite burst, 4 stall, 5 cap 30 min, −1 no exit-side print after the trigger (path short), −2 E3 / E4 unfilled.
+kind: 1 take, 2 stop, 3 opposite burst, 4 stall, 5 cap 30 min, −1 no exit-side print after the trigger (`t_last` / `q_last` = the last print of the span, close there),
+−2 short (the span ends before the cap is reachable; entry known), −3 noentry (no own-side print at / after t0 + lat), −4 E3 / E4 unfilled (was −2 before the review-9 patch).
+Lost kinds −2 / −3 / −4 are records (race −2, race_t −1); every row has t_last / q_last. race_t[3 i + j] = ms from the fill at which the cell resolved, −1 unresolved.
 МПП (bps from the fill, ≥ 0): until the exit (`*_x`: prints after the fill up to the exit print) and until the idea is cancelled (`*_c`: first print ≤ P* − stop
 distance of the row, cap 30 min, that print included); `adv_*` = the lowest print before the МПП print (0 if none), `tmpp_*` ms from the fill, `mae_*` = the lowest
 print over the whole window. race[3 i + j] for a = (0,25; 0,5; 1) N, b = same: 1 = +a N before −b N, 0 = −b first, −1 = neither within 30 min.
@@ -66,6 +68,7 @@ STOP_F = {1: 0.1, 2: 0.1, 3: 0.25, 4: 0.25}
 MODE = {1: 1, 2: 6, 3: 3, 4: 6}            # bits: 1 take, 2 opposite burst, 4 stall
 RA = (0.25, 0.5, 1.0)
 GRID_S = 1800
+KIND_SHORT, KIND_NOENTRY, KIND_UNFILLED = -2, -3, -4
 TAPE_PRE, TAPE_POST = 10_000, 300_000
 T1_MS, T2_MS = 900_000, 300_000
 T2_MIN_WIN = 720
@@ -343,8 +346,9 @@ def row_kernel(t, q, agd, usd, k_e, t_e, qe, tl, thr, stopq, mode, XB, cap, out)
 
 
 @numba.njit(cache=True)
-def stats_kernel(t, q, k_e, t_e, qe, stopq, nbps, cap, ra, out, race):
-    """Idea-cancel МПП and the 3 × 3 race from the fill. out: 0 mpp_c, 1 adv_c, 2 tmpp_c, 3 mae_c, 4 t_cancel ms from the fill (nan: none within cap)."""
+def stats_kernel(t, q, k_e, t_e, qe, stopq, nbps, cap, ra, out, race, race_t):
+    """Idea-cancel МПП and the 3 × 3 race from the fill. out: 0 mpp_c, 1 adv_c, 2 tmpp_c, 3 mae_c, 4 t_cancel ms from the fill (nan: none within cap).
+    race_t[3 i + j] = ms from the fill at which the cell resolved (the print that first reached +a N or −b N), −1 unresolved."""
     n = t.shape[0]
     ea = abs(qe)
     tcap = t_e + cap
@@ -391,10 +395,13 @@ def stats_kernel(t, q, k_e, t_e, qe, stopq, nbps, cap, ra, out, race):
             a, b = ku[i], kd[j]
             if a >= 0 and (b < 0 or a < b):
                 race[3 * i + j] = 1
+                race_t[3 * i + j] = t[a] - t_e
             elif b >= 0 and (a < 0 or b < a):
                 race[3 * i + j] = 0
+                race_t[3 * i + j] = t[b] - t_e
             else:
                 race[3 * i + j] = -1
+                race_t[3 * i + j] = -1
 
 
 # ---------------------------------------------------------------- one event → rows
@@ -448,7 +455,9 @@ def take_level(qe, nbps, lv, tick):
 
 
 def eval_rows(E, xi, src, lv, nbps):
-    """All rows of the event → (rows [dict], losses [str]). lv = ((L q-space float, valid) for W 60, 240, 1440)."""
+    """All rows of the event → (rows [dict], losses [str]). lv = ((L q-space float, valid) for W 60, 240, 1440).
+    Every row carries t_last / q_last = the last print of the span (the reader closes kind −1 rows there). Events lost as `short` (the span ends before the 30-min cap
+    is reachable: kind −2) or `noentry` (no own-side print at / after t0 + lat: kind −3) are records too (entry fields nan where unknown, race −2)."""
     t, q, agd, usd = E.t, E.q, E.agd, E.usd
     tick = float(E.tick)
     ps = float(E.pstar)
@@ -457,27 +466,41 @@ def eval_rows(E, xi, src, lv, nbps):
     out = np.zeros(10)
     so = np.zeros(5)
     race = np.zeros(9, np.int8)
+    race_t = np.zeros(9, np.int32)
+    nan = float("nan")
+    t_last, q_last = float(t[-1]), float(q[-1])
 
     def finish(row, kk, t_e, qe, tl, tlw, fb, mode, stopf, stats):
         thr = tl + tick if tl == tl else np.inf
         row_kernel(t, q, agd, usd, kk, t_e, qe, tl if tl == tl else 0.0, thr, ps - abs(ps) * stopf * nbps / 1e4, mode, XSTAR / 2, CAP_MS, out)
         r = dict(row=row, t_e=t_e, qe=qe, slip=(qe - ps) / abs(ps) * 1e4, tl=tl, tlw=tlw, take_fb=fb, kind=out[0], t_x=out[1], t_exit=out[2],
                  q_exit=out[3], gross=out[4], mpp_x=out[5], adv_x=out[6], tmpp_x=out[7], mae_x=out[8], mpp_c=stats[0], adv_c=stats[1],
-                 tmpp_c=stats[2], mae_c=stats[3], t_cancel=stats[4], race=race.copy())
+                 tmpp_c=stats[2], mae_c=stats[3], t_cancel=stats[4], race=race.copy(), race_t=race_t.copy(), t_last=t_last, q_last=q_last)
         return r
+
+    def lost_row(row, kind, t_e=nan, qe=nan):
+        return dict(row=row, kind=float(kind), t_e=t_e, qe=qe, slip=((qe - ps) / abs(ps) * 1e4 if qe == qe else nan), t_last=t_last, q_last=q_last)
 
     if src == 2 or xi == XI_FULL:
         for lat in (LATS if src == 1 else (4,)):
             en = entry_taker(E, lat)
             if en is None:
                 lost.append(f"noentry:{lat}")
+                for row in (1, 2):
+                    r = lost_row(row, KIND_NOENTRY)
+                    r.update(lat=lat, filled=nan, tfill_usd=nan)
+                    rows.append(r)
                 continue
             k, qe = en
             t_e = int(t[k])
             if t[-1] < t_e + CAP_MS + 5_000:
                 lost.append(f"short:{lat}")
+                for row in (1, 2):
+                    r = lost_row(row, KIND_SHORT, float(t_e), float(qe))
+                    r.update(lat=lat, filled=nan, tfill_usd=nan)
+                    rows.append(r)
                 continue
-            stats_kernel(t, q, k, t_e, float(qe), ps - abs(ps) * STOP_F[1] * nbps / 1e4, nbps, CAP_MS, ra, so, race)
+            stats_kernel(t, q, k, t_e, float(qe), ps - abs(ps) * STOP_F[1] * nbps / 1e4, nbps, CAP_MS, ra, so, race, race_t)
             tl, tlw, fb = take_level(qe, nbps, lv, tick)
             for row in (1, 2):
                 r = finish(row, k, t_e, float(qe), tl if row == 1 else float("nan"), tlw if row == 1 else 0, fb if row == 1 else 0,
@@ -493,18 +516,20 @@ def eval_rows(E, xi, src, lv, nbps):
             if q[j] == E.pstar and agd[j] == 1 and usd[j] == usd[j]:
                 tf += float(usd[j])
             j += 1
-        if t[-1] < t_e + CAP_MS + 5_000:
-            lost.append("short:e3")
-            return rows, lost
         filled = tf >= TFILL_USD
-        if filled:
-            stats_kernel(t, q, k, t_e, ps, ps - abs(ps) * STOP_F[3] * nbps / 1e4, nbps, CAP_MS, ra, so, race)
+        short = bool(t[-1] < t_e + CAP_MS + 5_000)
+        if filled and short:
+            lost.append("short:e3")
+        if filled and not short:
+            stats_kernel(t, q, k, t_e, ps, ps - abs(ps) * STOP_F[3] * nbps / 1e4, nbps, CAP_MS, ra, so, race, race_t)
             tl, tlw, fb = take_level(ps, nbps, lv, tick)
         for row in (3, 4):
-            if filled:
+            if filled and not short:
                 r = finish(row, k, t_e, ps, tl if row == 3 else float("nan"), tlw if row == 3 else 0, fb if row == 3 else 0, MODE[row], STOP_F[row], so)
+            elif filled:
+                r = lost_row(row, KIND_SHORT, float(t_e), ps)
             else:
-                r = dict(row=row, t_e=float(t_e), qe=ps, slip=0.0, kind=-2.0)
+                r = lost_row(row, KIND_UNFILLED, float(t_e), ps)
             r.update(lat=4, filled=float(filled), tfill_usd=tf)
             rows.append(r)
     return rows, lost
@@ -733,8 +758,8 @@ def cmd_run(sym, out_dir):
 
 SCAL = ("src", "xi", "d", "row", "lat", "m", "t0", "pstar", "dist0", "l60", "l240", "l1440", "lage", "natr", "tape", "t1", "t2", "t2_own5", "t2_med",
         "t2_n", "burst", "burst_x", "move10", "tick_bps", "t_e", "qe", "slip", "filled", "tfill_usd", "tl", "tlw", "take_fb", "kind", "t_x",
-        "t_exit", "q_exit", "gross", "mpp_x", "adv_x", "tmpp_x", "mae_x", "mpp_c", "adv_c", "tmpp_c", "mae_c", "t_cancel")
-VEC = (("race", 9, np.int8, -2), ("dtrig", len(XIS), np.float64, np.nan), ("dprev", len(XIS), np.float64, np.nan))
+        "t_exit", "q_exit", "gross", "mpp_x", "adv_x", "tmpp_x", "mae_x", "mpp_c", "adv_c", "tmpp_c", "mae_c", "t_cancel", "t_last", "q_last")
+VEC = (("race", 9, np.int8, -2), ("race_t", 9, np.int32, -1), ("dtrig", len(XIS), np.float64, np.nan), ("dprev", len(XIS), np.float64, np.nan))
 
 
 def save(sym, out_dir, recs, lost, bad):
@@ -842,7 +867,7 @@ def cmd_ident(syms, ev_dir, run2_dir="/data/tk979/out2"):
     for sym in syms.split(","):
         A = np.load(f"{ev_dir}/{sym}.npz")
         B = np.load(f"{run2_dir}/{sym}.npz")
-        s = (A["src"] == 1) & (A["xi"] == XI_FULL) & (A["row"] == 1) & (A["lat"] == 4)
+        s = (A["src"] == 1) & (A["xi"] == XI_FULL) & (A["row"] == 1) & (A["lat"] == 4) & (A["kind"] >= -1)
         def keyed(d_, t0_, qe_):              # (side, ms, k-th record of that side and ms): two triggers at different prices can share a millisecond
             seen, out = {}, {}
             for d, t0, qe in zip(d_, t0_, qe_):

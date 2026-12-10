@@ -170,8 +170,8 @@ def planted(d):
           and cvt(r3["qe"], d) == px(100.00) and r3["kind"] == 1 and r3["t_exit"] == T0 + 3000 and cvt(r3["q_exit"], d) == px(100.60) and r3["tlw"] == 60, str(r3))
     check(f"S6 E4 filled, no take (cap) {sd}", r4["filled"] == 1 and r4["kind"] == 5, str(r4))
     R, lost, E = run(e3_path(500, 400), d, xi=1)
-    check(f"S6b E3 / E4 no-fill (1 000 $ < 2 500 $) {sd}", R[(3, 4)]["filled"] == 0 and R[(3, 4)]["kind"] == -2 and abs(R[(3, 4)]["tfill_usd"] - 1000) < 1e-9
-          and R[(4, 4)]["filled"] == 0 and R[(4, 4)]["kind"] == -2, str(R[(3, 4)]))
+    check(f"S6b E3 / E4 no-fill (1 000 $ < 2 500 $) {sd}", R[(3, 4)]["filled"] == 0 and R[(3, 4)]["kind"] == EV.KIND_UNFILLED and abs(R[(3, 4)]["tfill_usd"] - 1000) < 1e-9
+          and R[(4, 4)]["filled"] == 0 and R[(4, 4)]["kind"] == EV.KIND_UNFILLED, str(R[(3, 4)]))
     # E3 stop P* − 0,25 N = 99,75: a print at 99,80 does not stop, 99,75 does
     p = Path().add(0, 100.00, 1, 3500).add(100, 100.00, 1, 3000).add(1000, 99.80, -1, 100).add(2000, 99.75, -1, 100).add(2010, 99.74, -1, 100).tail(99.74, 5000)
     R, lost, E = run(p, d, xi=1)
@@ -222,6 +222,41 @@ def planted(d):
           and abs(r["adv_c"] - r["adv_x"]) < 1e-9 and r["tmpp_c"] == 1990, str(r))
     want = [1, 1, 1, 0, -1, -1, 0, -1, -1]
     check(f"S10 race table {sd}", list(r["race"]) == want, str(list(r["race"])))
+    check(f"S10 race resolution times (ms from the fill, −1 unresolved) {sd}", list(r["race_t"]) == [1990, 1990, 1990, 4990, -1, -1, 4990, -1, -1], str(list(r["race_t"])))
+
+    # --- S11 short: the span ends 20 min after the fill → kind −2 records (E1 / E2 × 4 / 50 / 250 ms), entry known, t_last / q_last = the last print, race missing
+    p = entry().add(60, 100.03, 1, 400).add(300, 100.02, 1, 400).tail(100.04, 5000, 10_000, 1_200_000)
+    R, lost, E = run(p, d)
+    last_t = max(x[0] for x in p.r)
+    last_q = [x for x in p.r if x[0] == last_t][-1][1]
+    ok11 = len(R) == 6 and all(r["kind"] == EV.KIND_SHORT and r["t_last"] == T0 + last_t and cvt(r["q_last"], d) == px(last_q) and r["t_e"] == T0 + {4: 10, 50: 60, 250: 300}[r["lat"]] for r in R.values())
+    check(f"S11 short → kind −2 records with t_last / q_last, entry known {sd}", ok11, str(R.get((1, 4))))
+    # --- S12 noentry: no buyer-taker print at / after t0 + lat (lat 50 and 250) → kind −3, entry nan; lat 4 enters
+    p = Path().add(0, 100.00, 1, 5000).add(10, 100.01, 1, 400).add(100, 100.01, -1, 400).tail(100.01, 5000)
+    for i in range(len(p.r)):
+        if p.r[i][0] >= 40 and p.r[i][2] == 1:
+            p.r[i] = (p.r[i][0], p.r[i][1], -1, p.r[i][3])
+    R, lost, E = run(p, d)
+    check(f"S12 noentry → kind −3 records (lat 50 / 250), entry nan, t_last / q_last; lat 4 enters {sd}",
+          all(R[(row, lat)]["kind"] == EV.KIND_NOENTRY and R[(row, lat)]["qe"] != R[(row, lat)]["qe"] and R[(row, lat)]["t_e"] != R[(row, lat)]["t_e"]
+              and R[(row, lat)]["t_last"] > T0 and R[(row, lat)]["q_last"] == R[(row, lat)]["q_last"] for row in (1, 2) for lat in (50, 250))
+          and all(R[(row, 4)]["kind"] >= -1 for row in (1, 2)) and len(R) == 6, str({k: r["kind"] for k, r in R.items()}))
+    # --- S13 kind −1: a stop print, then buyer prints only to the end → no exit-side print after the trigger → kind −1 with t_last / q_last
+    p = entry().add(1000, 99.80, 1, 400)
+    for t_ in range(5000, 2_000_000, 10_000):
+        p.add(t_, 99.85, 1, 100)
+    R, lost, E = run(p, d)
+    r = R[(1, 4)]
+    check(f"S13 kind −1 carries t_last / q_last = the last print {sd}", r["kind"] == -1 and r["t_last"] == T0 + 1_995_000 and cvt(r["q_last"], d) == px(99.85)
+          and R[(2, 4)]["kind"] == -1 and R[(2, 4)]["t_last"] == T0 + 1_995_000, str(r))
+    # --- S14 E3 / E4: filled but short → kind −2 (entry known, filled 1); unfilled → kind −4 even on a short span
+    p = Path().add(0, 100.00, 1, 3500).add(100, 100.00, 1, 3000).tail(100.00, 5000, 10_000, 600_000)
+    R, lost, E = run(p, d, xi=1)
+    check(f"S14 E3 / E4 filled + short → kind −2 {sd}", R[(3, 4)]["kind"] == EV.KIND_SHORT and R[(4, 4)]["kind"] == EV.KIND_SHORT and R[(3, 4)]["filled"] == 1
+          and R[(3, 4)]["t_e"] == T0 + 4 and R[(3, 4)]["t_last"] > T0, str(R[(3, 4)]))
+    p = Path().add(0, 100.00, 1, 3500).add(100, 100.00, 1, 1000).tail(100.00, 5000, 10_000, 600_000)
+    R, lost, E = run(p, d, xi=1)
+    check(f"S14b E3 / E4 unfilled on a short span → kind −4 {sd}", R[(3, 4)]["kind"] == EV.KIND_UNFILLED and R[(4, 4)]["kind"] == EV.KIND_UNFILLED and R[(3, 4)]["filled"] == 0, str(R[(3, 4)]))
     return
 
 
@@ -349,7 +384,7 @@ def ref_rows(E, xi, src, lv, nbps):
             if q[k] <= stopq:
                 tc = t[k] - t_e
                 break
-        race = []
+        race, rt = [], []
         for a in EV.RA:
             for b in EV.RA:
                 up = qe + ea * a * nbps / 1e4
@@ -357,13 +392,20 @@ def ref_rows(E, xi, src, lv, nbps):
                 ku = next((k for k in ks if q[k] >= up), None)
                 kd = next((k for k in ks if q[k] <= dn), None)
                 race.append(1 if ku is not None and (kd is None or ku < kd) else (0 if kd is not None else -1))
-        return dict(mpp_c=(hi - qe) / ea * 1e4, adv_c=(advq - qe) / ea * 1e4, tmpp_c=float(tm), mae_c=(lo - qe) / ea * 1e4, t_cancel=float(tc), race=np.array(race, np.int8))
+                kk = ku if race[-1] == 1 else (kd if race[-1] == 0 else None)
+                rt.append(int(t[kk] - t_e) if kk is not None else -1)
+        return dict(mpp_c=(hi - qe) / ea * 1e4, adv_c=(advq - qe) / ea * 1e4, tmpp_c=float(tm), mae_c=(lo - qe) / ea * 1e4, t_cancel=float(tc), race=np.array(race, np.int8),
+                    race_t=np.array(rt, np.int32))
 
     rows = []
     if src == 2 or xi == EV.XI_FULL:
         for lat in (EV.LATS if src == 1 else (4,)):
             en = entry_ref(lat)
-            if en is None or t[-1] < t[en[0]] + EV.CAP_MS + 5000:
+            if en is None:
+                rows += [dict(row=row, lat=lat, kind=float(EV.KIND_NOENTRY), t_last=float(t[-1]), q_last=float(q[-1])) for row in (1, 2)]
+                continue
+            if t[-1] < t[en[0]] + EV.CAP_MS + 5000:
+                rows += [dict(row=row, lat=lat, kind=float(EV.KIND_SHORT), qe=float(en[1]), t_e=float(t[en[0]]), t_last=float(t[-1]), q_last=float(q[-1])) for row in (1, 2)]
                 continue
             k, qe = en
             st = stats(k, int(t[k]), float(qe), 0.1)
@@ -371,22 +413,22 @@ def ref_rows(E, xi, src, lv, nbps):
             for row in (1, 2):
                 r = sim(k, int(t[k]), float(qe), tl if row == 1 else 0.0, EV.STOP_F[row], EV.MODE[row])
                 r.update(st, row=row, lat=lat, qe=float(qe), t_e=float(t[k]), tl=tl if row == 1 else np.nan, tlw=w if row == 1 else 0, take_fb=fb if row == 1 else 0,
-                         filled=1.0)
+                         filled=1.0, t_last=float(t[-1]), q_last=float(q[-1]))
                 rows.append(r)
     elif src == 1 and xi == EV.XI_HALF:
         t_e = E.t0 + 4
         k = int(np.searchsorted(t, t_e, "right")) - 1
         tf = sum(float(usd[j]) for j in range(k + 1, n) if t[j] <= t_e + 1000 and q[j] == E.pstar and agd[j] == 1)
-        if t[-1] >= t_e + EV.CAP_MS + 5000:
-            tl, w, fb = take_ref(ps)
-            for row in (3, 4):
-                if tf >= 2500:
-                    r = sim(k, t_e, ps, tl if row == 3 else 0.0, EV.STOP_F[row], EV.MODE[row])
-                    r.update(stats(k, t_e, ps, 0.25), tl=tl if row == 3 else np.nan, tlw=w if row == 3 else 0, take_fb=fb if row == 3 else 0)
-                else:
-                    r = dict(kind=-2.0)
-                r.update(row=row, lat=4, filled=float(tf >= 2500), tfill_usd=tf)
-                rows.append(r)
+        tl, w, fb = take_ref(ps)
+        short = t[-1] < t_e + EV.CAP_MS + 5000
+        for row in (3, 4):
+            if tf >= 2500 and not short:
+                r = sim(k, t_e, ps, tl if row == 3 else 0.0, EV.STOP_F[row], EV.MODE[row])
+                r.update(stats(k, t_e, ps, 0.25), tl=tl if row == 3 else np.nan, tlw=w if row == 3 else 0, take_fb=fb if row == 3 else 0)
+            else:
+                r = dict(kind=float(EV.KIND_SHORT if tf >= 2500 else EV.KIND_UNFILLED), qe=ps, t_e=float(t_e))
+            r.update(row=row, lat=4, filled=float(tf >= 2500), tfill_usd=tf, t_last=float(t[-1]), q_last=float(q[-1]))
+            rows.append(r)
     return rows
 
 
@@ -412,7 +454,7 @@ def part_b(n_paths=300):
     rng = np.random.default_rng(97)
     bad, n_rows, n_kind = 0, 0, {}
     keys = ("kind", "t_x", "t_exit", "q_exit", "gross", "mpp_x", "adv_x", "tmpp_x", "mae_x", "mpp_c", "adv_c", "tmpp_c", "mae_c", "t_cancel", "qe", "t_e",
-            "tl", "tlw", "take_fb", "filled", "tfill_usd")
+            "tl", "tlw", "take_fb", "filled", "tfill_usd", "t_last", "q_last")
     for i in range(n_paths):
         d = 1 if i % 2 == 0 else -1
         half = (i % 3 == 0)
@@ -443,9 +485,10 @@ def part_b(n_paths=300):
                 if not ((x == y) or (isinstance(x, float) and x != x and y != y) or (abs(x - y) <= 1e-7 * max(1.0, abs(y)))):
                     bad += 1
                     print(f"  path {i} row {a['row']} lat {a.get('lat')} field {k}: kernel {x} vs reference {y}")
-            if "race" in b and not np.array_equal(a["race"], b["race"]):
-                bad += 1
-                print(f"  path {i} row {a['row']} race {a['race']} vs {b['race']}")
+            for rk in ("race", "race_t"):
+                if rk in b and not np.array_equal(a[rk], b[rk]):
+                    bad += 1
+                    print(f"  path {i} row {a['row']} {rk} {a[rk]} vs {b[rk]}")
     check(f"B kernels = independent reference on {n_paths} random paths × both sides ({n_rows} rows; kinds {dict(sorted(n_kind.items()))})", bad == 0, f"{bad} mismatches")
 
 
