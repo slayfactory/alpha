@@ -65,10 +65,21 @@ def lever_shift(v, s):
     return None
 
 
+def map_cells(path="kb/task/TK-974/map.md"):
+    """TK-974 feature-map cell (ИП / ЛП / ИО / ЛО / не проверено) of each hypothesis row (its decisive line)."""
+    out = {}
+    for ln in open(path, encoding="utf-8"):
+        c = [x.strip() for x in ln.split("|")]
+        if len(c) > 4 and c[1].startswith("H-") and " " not in c[1]:
+            out.setdefault(c[1], c[3])
+    return out
+
+
 def paid_map(R, rows):
     """critic round 6 item 2: per line-year and vessel, the stored lever-years (same year, any base) whose measured shift of that vessel reaches the +1 pp price;
     beside each, its own measured month change (pp at L1 = Δ $ ÷ 2 500 ÷ months)."""
     out = {}
+    mc = map_cells()
     for k, r in R.items():
         y = k[-4:]
         for v, e in r["ex"].items():
@@ -84,7 +95,7 @@ def paid_map(R, rows):
                 if sh is None:
                     continue
                 pp = s["usd"] / DEP / len(s["mo_b"]) * 100
-                tag = f"{it['id']}{'' if it['sel'] in ('in-sample', y) else ' (oos)'}"
+                tag = f"{it['id']} [{mc.get(it['id'], '—')} · sel {it['sel']}]{'' if it['sel'] in ('in-sample', y) else ' (oos)'}"
                 if best is None or sh > best[0]:
                     best = (sh, tag, pp)
                 if sh >= e["i"]:
@@ -196,7 +207,7 @@ def render(R, out_md, draws=2000, rows2=None):
           "The only real knob here is the lot-2 rule (d) or a stop that depends on that state; both need engine cells.")
     o("\n### 1c. Exchange rates — the price the arithmetic asks, not a lever (one vessel alone; model = M1 on the altered pool, 1 000 draws a point)\n")
     o("«Paid by a measured lever?» = stored lever-years of Part 2 (same year, any base line; `(oos)` = read on the year it was not chosen on) whose measured shift "
-      "of that vessel reaches the +1 pp price, with each one's own measured month change at L1 (all in-sample unless `(oos)`); «none (best …)» = the largest measured shift; "
+      "of that vessel reaches the +1 pp price, with each one's own measured month change at L1 (all in-sample unless `(oos)`); [TK-974 map cell · selection year]; «none (best …)» = the largest measured shift; "
       "item-years with |ΔN| > 50 % of their base are excluded (a different line, not a lever). Conversion levers (far take H-232) change the class mix, so their «avg win» / «avg stop» shifts "
       "are mix effects (H-232: wins −30 %, stops ×6–7, each win bigger). "
       "The levers sit on their own bases (K0, K0N, K5N …), so the shift is a rate, not a count on this line.\n")
