@@ -149,6 +149,8 @@ def stats(A, m, c, rng, adj=False):
     w, lo_ = v[v > 0], v[v <= 0]
     r["rr"] = float(w.mean() / -lo_.mean()) if len(w) and len(lo_) and lo_.mean() < 0 else np.nan
     r["usd"] = float(v.sum() * POS / 1e4)
+    mf = A["mfe"][ix].astype(np.float64)                        # owner 10.12 «плюс мпп»: max favourable within 5 min of the fill
+    r["mfe"], r["mfe_med"] = float(np.nanmean(mf)), float(np.nanmedian(mf))
     r["max_stops"] = runs(kk == 2)
     r["max_minus"] = runs(v < 0)
     d0, d1 = int(day.min()), int(day.max())
@@ -180,18 +182,18 @@ def fm(x, f="{:+.1f}"):
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f.format(x)
 
 
-HEAD = ("| {} | n | of 100: take / stop / sharp / time | win % | R:R | net bps [95 %] | stops n · $ | small minuses n · $ | "
+HEAD = ("| {} | n | of 100: take / stop / sharp / time | win % | R:R | net bps [95 %] | МПП 5 min mean / median bps | stops n · $ | small minuses n · $ | "
         "max stops / minuses in a row | max days to a new high | Sharpe | net $ | % a month: p = 1 · p ≤ 3 · unlimited (max sim.) |")
-SEP = "|" + "---|" * 14
+SEP = "|" + "---|" * 15
 
 
 def line(name, r):
     if r.get("n", 0) == 0:
-        return f"| {name} | 0 |" + " |" * 11
+        return f"| {name} | 0 |" + " |" * 12
     n = r["n"]
     of = " / ".join(f"{100 * r[q] / n:.0f}" for q in ("take", "stop", "sharp", "time"))
     return (f"| {name} | {n} | {of} | {100 * r['win']:.0f} | {fm(r['rr'], '{:.2f}')} | {fm(r['mean'])} [{fm(r['lo'])}; {fm(r['hi'])}] | "
-            f"{r['stop']} · {r['stop_usd']:+,.0f} | {r['small_n']} · {r['small_usd']:+,.0f} | {r['max_stops']} / {r['max_minus']} | "
+            f"{fm(r['mfe'])} / {fm(r['mfe_med'])} | {r['stop']} · {r['stop_usd']:+,.0f} | {r['small_n']} · {r['small_usd']:+,.0f} | {r['max_stops']} / {r['max_minus']} | "
             f"{r['days_to_high']} | {fm(r['sharpe'], '{:.2f}')} | {r['usd']:+,.0f} | "
             f"{r['p1']:+.2f} ({r['p1_n']}) · {r['p3']:+.2f} ({r['p3_n']}) · {r['pu']:+.2f} ({r['max_sim']}) |")
 
@@ -313,6 +315,44 @@ def verdict(A, m, c, rng, src=None):
     if thin:
         vd += " · проверка слепа in " + ", ".join(thin) + " (< 100 trades)"
     return vd, r
+
+
+EP_GAP = 15 * 60_000          # owner 10.12: an episode = trades of one coin chained by gaps ≤ 15 min
+
+
+def coin_episodes(A, m, c, sym_a, top=10):
+    """Owner 10.12 «определять надо внутри монеты а не средними»: the row's trades per coin × episode (gap ≤ 15 min) → md lines."""
+    ix = np.flatnonzero(m)
+    if not len(ix):
+        return ["(no trades)"]
+    ix = ix[np.lexsort((A["t_e"][ix], A["coin"][ix]))]
+    net = net_of(A, c)[0][ix]
+    co, te, mf = A["coin"][ix], A["t_e"][ix], A["mfe"][ix].astype(np.float64)
+    new = np.r_[True, (co[1:] != co[:-1]) | (te[1:] - te[:-1] > EP_GAP)]
+    ep = np.cumsum(new) - 1
+    ne = int(ep[-1]) + 1
+    e_n = np.bincount(ep, None, ne)
+    e_net = np.bincount(ep, net, ne)
+    e_mf = np.bincount(ep, mf, ne) / e_n
+    e_co, e_t0 = co[new], te[new]
+    usd = e_net * POS / 1e4
+    cu = np.unique(co)
+    c_usd = np.array([usd[e_co == x].sum() for x in cu])
+    c_ne = np.array([(e_co == x).sum() for x in cu])
+    c_pos = np.array([(usd[e_co == x] > 0).mean() for x in cu])
+    out = [f"Coins {len(cu)}, of them Σ $ > 0: {int((c_usd > 0).sum())}; episodes {ne} (median {np.median(e_n):.0f} trades), of them net > 0: "
+           f"{int((usd > 0).sum())} ({100 * (usd > 0).mean():.0f} %); Σ $ of the positive episodes {usd[usd > 0].sum():+,.0f}, of the negative "
+           f"{usd[usd <= 0].sum():+,.0f}. Coins with ≥ 5 episodes and ≥ 60 % of them positive: "
+           f"{int(((c_ne >= 5) & (c_pos >= 0.6)).sum())} of {int((c_ne >= 5).sum())}.", "",
+           f"| best episodes (top {top} by $) | start UTC | trades | net bps mean | МПП 5 min mean | net $ |", "|---|---|---|---|---|---|"]
+    for i in np.argsort(-usd)[:top]:
+        out.append(f"| {sym_a[e_co[i]]} | {dt.datetime.utcfromtimestamp(e_t0[i] / 1000):%Y-%m-%d %H:%M} | {int(e_n[i])} | "
+                   f"{fm(e_net[i] / e_n[i])} | {fm(e_mf[i])} | {usd[i]:+,.0f} |")
+    out += ["", f"| coin (top {top} by Σ $) | episodes | of them positive % | Σ $ | coin's worst episode $ |", "|---|---|---|---|---|"]
+    for j in np.argsort(-c_usd)[:top]:
+        x = cu[j]
+        out.append(f"| {sym_a[x]} | {c_ne[j]} | {100 * c_pos[j]:.0f} | {c_usd[j]:+,.0f} | {usd[e_co == x].min():+,.0f} |")
+    return out
 
 
 def matched_base(A, mv, mp, c, rng):
@@ -575,6 +615,10 @@ def main(src, dst, x_star=12500.0, cd977="/data/tk979/tk977-cd.txt", w100="/data
     out.append(f"\nThe IDEA (G5): " + (f"«{ENTS[ENT]} entry at the decision print / burst on the tape — не работает»; the head starts "
                "(eat forecast E, entry «до», the book wall) stay open — the book run" if closed else "open — see the candidates / leads above")
                + f"; other positive rows are «лид, лучший из {N}».")
+    out.append("\n## 2b. Inside the coin — per coin × episode (owner 10.12; episode = one coin's trades chained by gaps ≤ 15 min)")
+    for nm, m in (("V2 primary", v2p), (f"{name} primary", v1t)):
+        out.append(f"\n### {nm}\n")
+        out += coin_episodes(A, one_pos(A, m, P), P, sym_a)
     out.append("\n## 3. Primary rows by year and month (one position per coin)")
     for nm, m in (("V2 primary — W 60, Z 100, NATR(30) ≥ 1 %, take L + 1 NATR, stop 0,5 NATR, 5 min", v2p),
                   (f"{name} primary — X* {x_star:,.0f} $, −100 … +5 bps, NATR(30) ≥ 1 %, same exits", v1t)):
