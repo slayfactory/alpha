@@ -1,0 +1,176 @@
+# TK-1001 — month / week / day result of the base cell against the market
+K0N + e = x_e25_cn, 639 first-come trades, entry days 2025-08-01 … 2026-12-10 (rows: 650 incl. overlapping); K5N + e = k5n_e25, 545 trades, entry days to 2026-12-08 (the stored forward window; the TK-1000 window has no K5N cell and no engine run was allowed).
+Position = deposit; % of the deposit = P&L / 25; entry day UTC. Market: 539 contracts (c539), UTC days, 1-minute bars from the store.
+Check against the TK-999 critic's 16-month table (K0N base, month % and stops n; Nov 2026 = the 13 days to 13.11): 16 of 16 months equal to 0,01 and the same stops n; differing: none.
+
+## Owner table — month | result % of the deposit | stops / small minuses / wins (n) | BTC month % | median of our 539 coins % | volatility (median daily range %)
+
+| month | result % | stops / small / wins | BTC % | our coins median % | volatility % |
+|---|---|---|---|---|---|
+| 2025-08 | -2,14 | 5 / 12 / 13 | -6,5 | -2,5 | 6,8 |
+| 2025-09 | -0,22 | 4 / 18 / 19 | +5,3 | -8,9 | 5,9 |
+| 2025-10 | -0,01 | 7 / 31 / 38 | -3,9 | -27,5 | 8,4 |
+| 2025-11 | +10,46 | 2 / 21 / 37 | -17,6 | -22,3 | 8,9 |
+| 2025-12 | +7,16 | 2 / 17 / 21 | -3,0 | -16,3 | 7,0 |
+| 2026-01 | +5,22 | 4 / 11 / 18 | -10,2 | -16,1 | 7,2 |
+| 2026-02 | +4,28 | 1 / 13 / 24 | -15,0 | -14,6 | 7,8 |
+| 2026-03 | +1,36 | 2 / 15 / 13 | +1,9 | -7,2 | 6,3 |
+| 2026-04 | +3,58 | 3 / 13 / 22 | +11,8 | +8,8 | 6,5 |
+| 2026-05 | +8,48 | 2 / 17 / 27 | -3,5 | -5,4 | 6,6 |
+| 2026-06 | -0,12 | 4 / 18 / 22 | -20,4 | -24,8 | 7,8 |
+| 2026-07 | +1,87 | 2 / 11 / 18 | +7,3 | -4,7 | 5,8 |
+| 2026-08 | +1,90 | 2 / 15 / 19 | +25,0 | +12,2 | 6,4 |
+| 2026-09 | +5,30 | 1 / 10 / 20 | +6,4 | +16,8 | 6,9 |
+| 2026-10 | +0,04 | 1 / 13 / 17 | -7,2 | -20,3 | 6,8 |
+| 2026-11 | +3,82 | 0 / 10 / 11 | -23,1 | -24,3 | 7,0 |
+| 2026-12 (10 d) | -5,88 | 4 / 6 / 3 | -21,3 | -16,4 | 8,9 |
+| Σ 17 months | +45,11 | 46 / 251 / 342 | | | |
+
+## Month detail — both cost lines (stops n · Σ %, small minuses n · Σ %, wins n · Σ %), setups, breadth, volatility, K5N beside
+
+| month | K0N result | stops n · Σ | small n · Σ | wins n · Σ | trades | setups (all rows) | stop share % | win rate % | share of coins down % | BTC daily range % | coins in the median | K5N result | K5N stops / small / wins |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2025-08 | -2,14 | 5 · -6,42 | 12 · -1,12 | 13 · +5,40 | 30 | 31 | 17 | 43 | 60 | 2,4 | 390 | -1,96 | 4 / 11 / 11 |
+| 2025-09 | -0,22 | 4 · -6,35 | 18 · -2,48 | 19 · +8,61 | 41 | 42 | 10 | 46 | 73 | 2,0 | 407 | +5,16 | 2 / 16 / 18 |
+| 2025-10 | -0,01 | 7 · -10,30 | 31 · -4,26 | 38 · +14,55 | 76 | 81 | 9 | 50 | 87 | 3,4 | 439 | +0,03 | 7 / 28 / 36 |
+| 2025-11 | +10,46 | 2 · -3,95 | 21 · -2,90 | 37 · +17,30 | 60 | 61 | 3 | 62 | 86 | 4,3 | 463 | +10,38 | 2 / 18 / 31 |
+| 2025-12 | +7,16 | 2 · -2,59 | 17 · -1,78 | 21 · +11,52 | 40 | 42 | 5 | 52 | 83 | 3,4 | 475 | +5,61 | 2 / 15 / 19 |
+| 2026-01 | +5,22 | 4 · -5,22 | 11 · -0,97 | 18 · +11,42 | 33 | 33 | 12 | 55 | 82 | 2,7 | 486 | +6,37 | 3 / 7 / 15 |
+| 2026-02 | +4,28 | 1 · -3,05 | 13 · -1,86 | 24 · +9,19 | 38 | 38 | 3 | 63 | 83 | 4,8 | 500 | +3,36 | 1 / 10 / 21 |
+| 2026-03 | +1,36 | 2 · -2,51 | 15 · -1,26 | 13 · +5,13 | 30 | 30 | 7 | 43 | 70 | 3,9 | 505 | +3,00 | 1 / 12 / 12 |
+| 2026-04 | +3,58 | 3 · -5,32 | 13 · -1,86 | 22 · +10,76 | 38 | 38 | 8 | 58 | 25 | 3,0 | 514 | +4,09 | 2 / 9 / 20 |
+| 2026-05 | +8,48 | 2 · -2,57 | 17 · -1,57 | 27 · +12,61 | 46 | 46 | 4 | 59 | 68 | 2,4 | 518 | +8,31 | 2 / 15 / 23 |
+| 2026-06 | -0,12 | 4 · -8,04 | 18 · -2,13 | 22 · +10,05 | 44 | 44 | 9 | 50 | 85 | 3,6 | 523 | +1,15 | 3 / 15 / 21 |
+| 2026-07 | +1,87 | 2 · -3,91 | 11 · -1,42 | 18 · +7,21 | 31 | 31 | 6 | 58 | 62 | 2,6 | 528 | +3,29 | 1 / 8 / 17 |
+| 2026-08 | +1,90 | 2 · -2,46 | 15 · -1,90 | 19 · +6,26 | 36 | 36 | 6 | 53 | 22 | 2,0 | 531 | +3,81 | 1 / 10 / 16 |
+| 2026-09 | +5,30 | 1 · -1,31 | 10 · -1,24 | 20 · +7,86 | 31 | 32 | 3 | 65 | 19 | 2,4 | 534 | +6,95 | 0 / 7 / 19 |
+| 2026-10 | +0,04 | 1 · -1,30 | 13 · -2,22 | 17 · +3,57 | 31 | 31 | 3 | 55 | 86 | 2,5 | 537 | -1,26 | 1 / 13 / 13 |
+| 2026-11 | +3,82 | 0 · +0,00 | 10 · -1,38 | 11 · +5,20 | 21 | 21 | 0 | 52 | 90 | 4,2 | 522 | +3,84 | 0 / 9 / 11 |
+| 2026-12 (10 d) ·K5N to 08.12 | -5,88 | 4 · -6,35 | 6 · -0,53 | 3 · +0,99 | 13 | 13 | 31 | 23 | 87 | 8,2 | 522 | -1,57 | 1 / 5 / 1 |
+
+## Correlation of the result with the market (Spearman ρ, 90 % bootstrap interval; permutation p one-sided toward the claim)
+
+Months: 17 points (the last one is 10 days). Weeks: 70 full ISO weeks 04.08.2025 – 06.12.2026, blocks of 4. Days: 497 days, blocks of 7 (days without a trade = 0 %). Draws 10000, seed 1001.
+
+| level | result vs | n | ρ [90 % interval] | Pearson | p (ρ ≤ observed) | verdict by the rule |
+|---|---|---|---|---|---|---|
+| month | median coin % | 17 | +0,13 [-0,30; +0,52] | +0,07 | 0,693 | contradicted |
+| month | BTC % | 17 | +0,08 [-0,33; +0,50] | +0,04 | 0,626 | contradicted |
+| month | stop share vs median coin % (C2, claim: ρ > 0) | 17 | +0,01 [-0,42; +0,45] | -0,06 | 0,474 | not shown |
+| week | median coin % | 70 | +0,04 [-0,15; +0,23] | -0,00 | 0,629 | contradicted |
+| week | BTC % | 70 | +0,01 [-0,18; +0,18] | +0,02 | 0,544 | contradicted |
+| week | stop share vs median coin % (C2, claim: ρ > 0) | 70 | +0,04 [-0,19; +0,25] | +0,06 | 0,378 | not shown |
+| day | median coin % | 497 | -0,03 [-0,12; +0,04] | -0,01 | 0,290 | not shown |
+| day | BTC % | 497 | -0,05 [-0,13; +0,02] | -0,01 | 0,154 | not shown |
+| month | K5N result vs median coin % (beside) | 17 | +0,21 [-0,24; +0,59] | +0,20 | 0,790 | beside |
+| week | K5N result vs median coin % (beside) | 70 | +0,02 [-0,17; +0,22] | +0,00 | 0,562 | beside |
+
+C3 the named months (claim: Aug–Oct 2025 median coin ≥ 0, Nov–Dec 2025 < 0): 2025-08 -2,5 % → NO; 2025-09 -8,9 % → NO; 2025-10 -27,5 % → NO; 2025-11 -22,3 % → yes; 2025-12 -16,3 % → yes → 2 of 5.
+
+C4 both years (months, median coin %; no interval, n too small): 2025 (Aug–Dec) n=5 ρ -0,70 (BTC -0,30); 2026 (Jan–Dec, 12 mo) n=12 ρ +0,45 (BTC +0,19)
+Leave-out (months, median coin %): without the two largest |result| (2025-11, 2026-05; found on these data) n=15 ρ +0,24 [-0,22; +0,62]; without Nov–Dec 2025 n=15 ρ +0,33 [-0,11; +0,67].
+
+Verdict by the written rule: C1 months no, C1 weeks no, C2 months no → «contradicted».
+
+## What else differs — Spearman ρ of the result with each variable (description; every cell is a look: 9 variables × 3 levels − 2 undefined = 25 looks; about 35 distinct looks in this report)
+
+| variable | month ρ [90 %] | week ρ [90 %] | day ρ [90 %] |
+|---|---|---|---|
+| trades n | +0,33 [-0,16; +0,75] | +0,07 [-0,15; +0,32] | +0,12 [+0,04; +0,22] |
+| setups n (all rows) | +0,34 [-0,13; +0,76] | +0,06 [-0,15; +0,31] | +0,12 [+0,04; +0,21] |
+| stop share % | -0,65 [-0,90; -0,27] | -0,70 [-0,78; -0,57] | — |
+| volatility (median daily range) | +0,12 [-0,39; +0,58] | +0,15 [-0,03; +0,36] | +0,08 [+0,00; +0,17] |
+| BTC daily range | +0,07 [-0,42; +0,54] | +0,12 [-0,04; +0,35] | +0,02 [-0,06; +0,10] |
+| share of coins down | -0,15 [-0,54; +0,28] | -0,04 [-0,23; +0,15] | +0,02 [-0,04; +0,11] |
+| share of falling days (median coin day < 0) | -0,06 [-0,54; +0,43] | -0,07 [-0,28; +0,15] | — |
+| median coin return | +0,13 [-0,30; +0,52] | +0,04 [-0,15; +0,23] | -0,03 [-0,12; +0,04] |
+| BTC return | +0,08 [-0,33; +0,50] | +0,01 [-0,18; +0,18] | -0,05 [-0,13; +0,02] |
+Stop share and share of falling days are not defined at the day level (days with 0 trades; a day is one day).
+
+## Good and bad months side by side (months sorted by result; medians of the five best and the five worst, found on these data — a description, not a split)
+
+| group | months | result % median | trades n median | stop share % median | win rate % median | setups median | volatility % median | share of coins down % median | median coin % median | BTC % median |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5 best | 2025-11, 2026-05, 2025-12, 2026-09, 2026-01 | +7,16 | 40 | 4 | 59 | 42 | 7,0 | 82 | -16,1 | -3,5 |
+| 5 worst | 2025-10, 2026-06, 2025-09, 2025-08, 2026-12 | -0,22 | 41 | 10 | 46 | 42 | 7,8 | 85 | -16,4 | -6,5 |
+
+## Trade level — BTC move during each trade's hold (entry minute open → exit minute close) against the trade's %
+
+639 of 639 trades have a BTC minute at both ends. Median hold 0.7 min (p90 16 min); stops 13 min, small minuses 0.6 min, wins 0.6 min.
+
+| class | n | median BTC move during the hold % | mean % | share with BTC down % |
+|---|---|---|---|---|
+| stop | 46 | +0,041 | +0,084 | 37 |
+| small | 251 | -0,005 | -0,041 | 54 |
+| win | 342 | -0,005 | -0,044 | 54 |
+
+BTC down during the hold: stops 17 of 46 against the other trades 319 of 593; Fisher exact p = 0.032 (a look).
+
+Spearman(BTC move during the hold, trade %) over trades = -0,08 [-0,15; -0,01] (trade-level resample: trades of one day overlap in time, so the interval is too narrow — a description). Trade P&L per 1 % of BTC move (slope, OLS) -0,43 % per %.
+
+## The claim on days — result on days when the market (median coin of the 539, UTC day) fell against days when it rose (threshold 0 = the claim itself, not chosen after the outcome)
+
+| days | n days | days with a trade | trades | stops n · Σ % | small n · Σ % | wins n · Σ % | Σ % | Σ % per day | stop share % |
+|---|---|---|---|---|---|---|---|---|---|
+| market fell (median coin < 0) | 275 | 208 | 401 | 28 · -42,88 | 149 · -18,88 | 224 · +97,75 | +35,99 | +0,13 | 7,0 |
+| market rose (median coin > 0) | 222 | 151 | 238 | 18 · -28,78 | 102 · -11,99 | 118 · +49,89 | +9,11 | +0,04 | 7,6 |
+
+Mean daily result on rising days minus on falling days: -0,090 pp a day, 90 % interval (blocks of 7 days) [-0,216; +0,007] (the claim says this is negative).
+
+## Stops — are they clustered in time (description; the 3-month split is post hoc)
+
+Pooled stop rate 7.2 % (46 of 639). Months: observed stops [5, 4, 7, 2, 2, 4, 1, 2, 3, 2, 4, 2, 2, 1, 1, 0, 4] against expected at the pooled rate [2.2, 3.0, 5.5, 4.3, 2.9, 2.4, 2.7, 2.2, 2.7, 3.3, 3.2, 2.2, 2.6, 2.2, 2.2, 1.5, 0.9]; χ² = 22.1, Monte-Carlo p = 0.128 (20 000 binomial draws).
+Aug–Oct 2025 16 stops of 147 trades (10.9 %) against the other 14 months 30 of 492 (6.1 %); Fisher exact p = 0.067 (a split chosen after the outcome: «фрейминг» until a second period shows it).
+Win rate Aug–Oct 2025 70 of 147 (47.6 %) against the other 14 months 272 of 492 (55.3 %); Fisher exact p = 0.110 (same post hoc split).
+Cost lines, Aug–Oct 2025 (147 trades): stops 16 · -23,07, small minuses 61 · -7,86, wins 70 · +28,56 = -2,36; Nov–Dec 2025 (100 trades): stops 4 · -6,54, small 38 · -4,67, wins 58 · +28,83 = +17,62.
+
+Stops of Aug–Oct 2025 (entry day UTC, coin, trade %, hold min, BTC move during the hold %, the day's median coin %):
+
+| day | coin | trade % | hold min | BTC move % | day median coin % |
+|---|---|---|---|---|---|
+| 2025-08-01 | CFXUSDT | -1,30 | 12 | +0,22 | -3,1 |
+| 2025-08-08 | BBUSDT | -1,27 | 11 | -0,03 | +1,7 |
+| 2025-08-10 | PLAYUSDT | -1,17 | 21 | -0,16 | -0,7 |
+| 2025-08-22 | XNYUSDT | -1,42 | 16 | -0,02 | +8,9 |
+| 2025-08-25 | MYXUSDT | -1,27 | 5 | -0,01 | -8,4 |
+| 2025-09-11 | QUSDT | -1,30 | 4 | +0,09 | +1,0 |
+| 2025-09-13 | HOLOUSDT | -1,30 | 28 | +0,11 | +1,4 |
+| 2025-09-15 | XPINUSDT | -1,25 | 12 | +0,03 | -3,4 |
+| 2025-09-28 | SUNUSDT | -2,50 | 1 | +0,03 | +1,7 |
+| 2025-10-03 | ZECUSDT | -2,54 | 6 | +0,14 | +0,3 |
+| 2025-10-07 | STBLUSDT | -1,30 | 16 | +0,10 | -5,2 |
+| 2025-10-10 | USELESSUSDT | -1,27 | 15 | +0,32 | -28,6 |
+| 2025-10-13 | TURBOUSDT | -1,27 | 133 | +0,26 | +5,3 |
+| 2025-10-16 | BLESSUSDT | -1,28 | 0 | +0,07 | -3,8 |
+| 2025-10-22 | AVNTUSDT | -1,35 | 34 | +0,08 | -2,8 |
+| 2025-10-28 | YBUSDT | -1,28 | 26 | +0,11 | -3,0 |
+
+All 46 stops: the day's median coin return < 0 on 28, > 0 on 18; for all 639 trades: < 0 on 397, > 0 on 238.
+
+## Market regime by month, our trades and breadth (descriptive)
+
+| month | mean coin return % | median coin return % | BTC % | share down % | coins | volatility % |
+|---|---|---|---|---|---|---|
+| 2025-08 | +4,6 | -2,5 | -6,5 | 60 | 390 | 6,8 |
+| 2025-09 | +2,2 | -8,9 | +5,3 | 73 | 407 | 5,9 |
+| 2025-10 | -15,8 | -27,5 | -3,9 | 87 | 439 | 8,4 |
+| 2025-11 | -18,6 | -22,3 | -17,6 | 86 | 463 | 8,9 |
+| 2025-12 | -11,3 | -16,3 | -3,0 | 83 | 475 | 7,0 |
+| 2026-01 | -9,4 | -16,1 | -10,2 | 82 | 486 | 7,2 |
+| 2026-02 | -9,6 | -14,6 | -15,0 | 83 | 500 | 7,8 |
+| 2026-03 | -2,7 | -7,2 | +1,9 | 70 | 505 | 6,3 |
+| 2026-04 | +20,6 | +8,8 | +11,8 | 25 | 514 | 6,5 |
+| 2026-05 | +2,3 | -5,4 | -3,5 | 68 | 518 | 6,6 |
+| 2026-06 | -13,9 | -24,8 | -20,4 | 85 | 523 | 7,8 |
+| 2026-07 | +1,1 | -4,7 | +7,3 | 62 | 528 | 5,8 |
+| 2026-08 | +16,5 | +12,2 | +25,0 | 22 | 531 | 6,4 |
+| 2026-09 | +23,4 | +16,8 | +6,4 | 19 | 534 | 6,9 |
+| 2026-10 | -13,9 | -20,3 | -7,2 | 86 | 537 | 6,8 |
+| 2026-11 | -18,2 | -24,3 | -23,1 | 90 | 522 | 7,0 |
+| 2026-12 | -13,6 | -16,4 | -21,3 | 87 | 522 | 8,9 |
+
+## What the check can see — under a pure null (result independent of the market), the 95th percentile of |ρ| at each n
+
+- 17 months: |ρ| ≥ 0.48 is needed to leave the null (iid; autocorrelation of weeks / days makes the real bar higher).
+- 70 weeks: |ρ| ≥ 0.23 is needed to leave the null (iid; autocorrelation of weeks / days makes the real bar higher).
+- 497 days: |ρ| ≥ 0.09 is needed to leave the null (iid; autocorrelation of weeks / days makes the real bar higher).
