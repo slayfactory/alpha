@@ -1,0 +1,18 @@
+2026-12-11T11:25:03Z start bin=/data/tk999/bin/alpha-tk999.65dcbf12 md5=65dcbf12 cells=48
+2026-12-11T11:25:13Z y08: 10 s, G-off PASS (8 cells); x_e25_cn 36 trades, x_e25_cn_sk 36
+2026-12-11T11:25:23Z y09: 10 s, G-off PASS (8 cells); x_e25_cn 44 trades, x_e25_cn_sk 44
+2026-12-11T11:25:37Z y10: 14 s, G-off PASS (8 cells); x_e25_cn 92 trades, x_e25_cn_sk 92
+2026-12-11T11:25:51Z y11: 14 s, G-off PASS (8 cells); x_e25_cn 78 trades, x_e25_cn_sk 78
+2026-12-11T11:26:02Z y12: 11 s, G-off PASS (8 cells); x_e25_cn 52 trades, x_e25_cn_sk 52
+2026-12-11T11:26:13Z m01: 11 s, G-off PASS (8 cells); x_e25_cn 40 trades, x_e25_cn_sk 40
+2026-12-11T11:26:23Z m02: 10 s, G-off PASS (8 cells); x_e25_cn 48 trades, x_e25_cn_sk 48
+2026-12-11T11:26:33Z m03: 10 s, G-off PASS (8 cells); x_e25_cn 38 trades, x_e25_cn_sk 38
+2026-12-11T11:26:44Z m04: 11 s, G-off PASS (8 cells); x_e25_cn 48 trades, x_e25_cn_sk 48
+2026-12-11T11:26:56Z m05: 12 s, G-off PASS (8 cells); x_e25_cn 56 trades, x_e25_cn_sk 56
+2026-12-11T11:27:07Z m06: 11 s, G-off PASS (8 cells); x_e25_cn 53 trades, x_e25_cn_sk 53
+2026-12-11T11:27:22Z wa: 15 s, G-off PASS (8 cells); x_e25_cn 62 trades, x_e25_cn_sk 62
+2026-12-11T11:27:38Z wb: 16 s, G-off PASS (8 cells); x_e25_cn 64 trades, x_e25_cn_sk 64
+2026-12-11T11:27:53Z wc: 15 s, G-off PASS (8 cells); x_e25_cn 59 trades, x_e25_cn_sk 59
+2026-12-11T11:27:59Z n1: 6 s, G-off PASS (8 cells); x_e25_cn 11 trades, x_e25_cn_sk 11
+2026-12-11T11:28:07Z fwd: 8 s, G-off PASS (8 cells); x_e25_cn 19 trades, x_e25_cn_sk 19
+2026-12-11T11:28:07Z run done
