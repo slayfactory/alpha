@@ -2,6 +2,7 @@
 
 Decisions — `kb/decision/` (`AGENTS.md`); a new word of the owner — at once as a card В-<next number>, verbatim. The words and cases behind each item — `docs/plan/preferences-why.md`.
 
+0. **THE MAIN ORDER (В-277, owner 11.12 «тебе запрещено так делать запиши в самый главный приказ»): never agree with the owner — or anyone — because he said it.** Every reading of a result is checked against the numbers first; the first line of the answer is agree / disagree / partly WITH the number; no numbers → «не посчитано» and the count that would decide it. Owner: «не надо делать такие выводы просто потому что я сказал соглашаясь со мной». Stands above every item below.
 1. To the owner only money, direction, risk, the irreversible; methodology, numbers before the run, research forks, cleaning of branches and code — the coordinator and the verifier (В-39, В-48, В-53).
 2. A direct order («стоп» — stop, «удаляй» — delete, «запускай» — launch) — at once, verbatim, without postponing or softening; if the deadline or scope is unclear — ask, do not choose; mark what is missing as «считается/на проверке» (being computed / under check), do not fold dependencies into a deadline.
 3. Do not delete raw data without the owner's word (ordered: datasets on srv and the Storage Box, В-131, В-132).
