@@ -1,0 +1,53 @@
+# TK-1001 critic — cross-tables (639 trades; 634 with a 24 h range). «Wide» = the traded coin's 24 h range before the entry ≥ 35.1 % of its low (the upper third of the trades — a cut FOUND ON THESE DATA).
+
+## The coin's 24 h range × stretch
+
+| stretch | coin | trades | stops n · Σ % | small n · Σ % | wins n · Σ % | Σ % | per trade % | stop share % | win rate % |
+|---|---|---|---|---|---|---|---|---|---|
+| Aug–Oct 2025 | wide (24 % of the trades) | 36 | 3 · -3.80 | 14 · -2.28 | 19 · +8.52 | +2.44 | +0.068 | 8.3 | 52.8 |
+| Aug–Oct 2025 | calm | 111 | 13 · -19.27 | 47 · -5.58 | 51 · +20.04 | -4.81 | -0.043 | 11.7 | 45.9 |
+| Nov–Dec 2025 | wide (40 % of the trades) | 40 | 1 · -2.65 | 15 · -1.65 | 24 · +13.09 | +8.80 | +0.220 | 2.5 | 60.0 |
+| Nov–Dec 2025 | calm | 60 | 3 · -3.89 | 23 · -3.02 | 34 · +15.73 | +8.82 | +0.147 | 5.0 | 56.7 |
+| Jan–Nov 2026 | wide (35 % of the trades) | 132 | 5 · -9.95 | 43 · -5.23 | 84 · +38.80 | +23.62 | +0.179 | 3.8 | 63.6 |
+| Jan–Nov 2026 | calm | 242 | 17 · -25.75 | 102 · -12.51 | 123 · +49.21 | +10.95 | +0.045 | 7.0 | 50.8 |
+| Dec 2026 (10 d) | wide (31 % of the trades) | 4 | 1 · -1.21 | 2 · -0.19 | 1 · +0.78 | -0.62 | -0.155 | 25.0 | 25.0 |
+| Dec 2026 (10 d) | calm | 9 | 3 · -5.14 | 4 · -0.34 | 2 · +0.21 | -5.26 | -0.585 | 33.3 | 22.2 |
+| 2025 | wide (31 % of the trades) | 76 | 4 · -6.45 | 29 · -3.93 | 43 · +21.61 | +11.24 | +0.148 | 5.3 | 56.6 |
+| 2025 | calm | 171 | 16 · -23.15 | 70 · -8.60 | 85 · +35.77 | +4.01 | +0.023 | 9.4 | 49.7 |
+| 2026 | wide (35 % of the trades) | 136 | 6 · -11.16 | 45 · -5.42 | 85 · +39.58 | +23.00 | +0.169 | 4.4 | 62.5 |
+| 2026 | calm | 251 | 20 · -30.89 | 106 · -12.85 | 125 · +49.43 | +5.69 | +0.023 | 8.0 | 49.8 |
+| all | wide (33 % of the trades) | 212 | 10 · -17.61 | 74 · -9.35 | 128 · +61.20 | +34.24 | +0.161 | 4.7 | 60.4 |
+| all | calm | 422 | 36 · -54.05 | 176 · -21.45 | 210 · +85.20 | +9.70 | +0.023 | 8.5 | 49.8 |
+
+Per trade, wide minus calm (90 %, resample of entry days): all +0.139 [+0.044; +0.234]; 2025 +0.124 [-0.023; +0.283]; 2026 +0.146 [+0.023; +0.274].
+How much of the gap Nov–Dec 2025 minus Aug–Oct 2025 (+0.192 pp per trade) is the mix of wide and calm coins: (40 % − 24 %) × (+0.162 − +0.023) = +0.021 pp = 11 % of the gap.
+Month share of trades in wide coins: 25-08 30, 25-09 12, 25-10 29, 25-11 42, 25-12 38, 26-01 36, 26-02 32, 26-03 32, 26-04 33, 26-05 38, 26-06 36, 26-07 39, 26-08 44, 26-09 26, 26-10 35, 26-11 33, 26-12 31. Month result against it: Spearman +0.49 [+0.06; +0.79] (17 months).
+
+## The coin's age in the store (< 90 days = «young») × stretch
+
+| stretch | coin | trades | stops n · Σ % | small n · Σ % | wins n · Σ % | Σ % | per trade % | stop share % | win rate % |
+|---|---|---|---|---|---|---|---|---|---|
+| Aug–Oct 2025 | young (65 % of the trades) | 95 | 11 · -14.19 | 37 · -4.65 | 47 · +21.79 | +2.95 | +0.031 | 11.6 | 49.5 |
+| Aug–Oct 2025 | old | 52 | 5 · -8.87 | 24 · -3.21 | 23 · +6.77 | -5.32 | -0.102 | 9.6 | 44.2 |
+| Nov–Dec 2025 | young (34 % of the trades) | 34 | 1 · -1.30 | 9 · -1.49 | 24 · +15.10 | +12.30 | +0.362 | 2.9 | 70.6 |
+| Nov–Dec 2025 | old | 66 | 3 · -5.23 | 29 · -3.18 | 34 · +13.73 | +5.32 | +0.081 | 4.5 | 51.5 |
+| Jan–Nov 2026 | young (16 % of the trades) | 60 | 6 · -9.00 | 18 · -2.09 | 36 · +16.35 | +5.26 | +0.088 | 10.0 | 60.0 |
+| Jan–Nov 2026 | old | 319 | 16 · -26.70 | 128 · -15.73 | 175 · +72.91 | +30.48 | +0.096 | 5.0 | 54.9 |
+| Dec 2026 (10 d) | young (0 % of the trades) | 0 | — | — | — | — | — | — | — |
+| Dec 2026 (10 d) | old | 13 | 4 · -6.35 | 6 · -0.53 | 3 · +0.99 | -5.88 | -0.453 | 30.8 | 23.1 |
+| 2025 | young (52 % of the trades) | 129 | 12 · -15.50 | 46 · -6.14 | 71 · +36.89 | +15.25 | +0.118 | 9.3 | 55.0 |
+| 2025 | old | 118 | 8 · -14.10 | 53 · -6.39 | 57 · +20.50 | +0.00 | +0.000 | 6.8 | 48.3 |
+| 2026 | young (15 % of the trades) | 60 | 6 · -9.00 | 18 · -2.09 | 36 · +16.35 | +5.26 | +0.088 | 10.0 | 60.0 |
+| 2026 | old | 332 | 20 · -33.05 | 134 · -16.26 | 178 · +73.90 | +24.59 | +0.074 | 6.0 | 53.6 |
+| all | young (30 % of the trades) | 189 | 18 · -24.50 | 64 · -8.23 | 107 · +53.24 | +20.51 | +0.109 | 9.5 | 56.6 |
+| all | old | 450 | 28 · -47.15 | 187 · -22.65 | 235 · +94.40 | +24.59 | +0.055 | 6.2 | 52.2 |
+
+## What the shuffle test of the month spread can see (bar: sd of the 17 month results > 5,50 pp = the 95th percentile of the shuffles)
+
+- a real month-to-month swing of ±0 pp (sd) on top of the trade noise → seen in 6 of 100
+- a real month-to-month swing of ±2 pp (sd) on top of the trade noise → seen in 16 of 100
+- a real month-to-month swing of ±3 pp (sd) on top of the trade noise → seen in 33 of 100
+- a real month-to-month swing of ±4 pp (sd) on top of the trade noise → seen in 58 of 100
+- a real month-to-month swing of ±5 pp (sd) on top of the trade noise → seen in 79 of 100
+- a real month-to-month swing of ±6 pp (sd) on top of the trade noise → seen in 91 of 100
+- two real regimes (half of the months with the Aug–Oct 2025 odds: stops 10,9 %, wins 47,6 %; half with the Nov–Dec 2025 odds: 4,0 %, 58,0 %) → seen in 37 of 100
