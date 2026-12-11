@@ -203,8 +203,8 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
     # ---- rule exits: what they hit, stop enrichment
     P("## Rule exits against the same setup without the rule (matched by window, coin, level, signal; first-come rows of the rule cell)")
     P("")
-    P("| line · stop + take · rule | rule exits | of them: stop / small / win in the off cell | stops cut % of off stops | trades cut % of all | unmatched trades in the rule cell (re-entries, refilled slots) |")
-    P("|---|---|---|---|---|---|")
+    P("| line · stop + take · rule | rule exits | of them: stop / small / win in the off cell | stops cut % of off stops | trades cut % of all | unmatched trades in the rule cell (re-entries, refilled slots) | the same trades in the off cell, Σ % (stops · small · wins) | the same trades at the rule exit, Σ % (of the off stops · small · wins · all) |")
+    P("|---|---|---|---|---|---|---|---|")
     for line in LINES:
         for key in LABEL:
             off = setups(rows[LINES[line][key]])
@@ -212,12 +212,41 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
                 cell = rows[LINES[line][key] + suf]
                 rx = [r for r in cell if r["kind"] == RULE_KIND]
                 k0 = collections.Counter()
+                k0s = collections.Counter()
                 for r in rx:
                     o = off.get((r["w"], r["sym"], r["level"], r["sig"]))
                     k0[cls(o) if o else "none"] += 1
+                    if o:
+                        k0s[cls(o)] += o["pnl"] / 25.0
+                        k0s["rule"] += r["pnl"] / 25.0
+                        k0s["r_" + cls(o)] += r["pnl"] / 25.0
                 nst = sum(1 for r in off.values() if r["kind"] == "stop")
                 um = sum(1 for r in cell if (r["w"], r["sym"], r["level"], r["sig"]) not in off)
-                P(f"| {line} · {LABEL[key]} · {RLAB[rk]} | {len(rx)} | {k0['stop']} / {k0['small']} / {k0['win']} / unmatched {k0['none']} | {100 * k0['stop'] / nst if nst else 0:.0f} | {100 * len(rx) / max(1, len(cell)):.0f} | {um} |")
+                P(f"| {line} · {LABEL[key]} · {RLAB[rk]} | {len(rx)} | {k0['stop']} / {k0['small']} / {k0['win']} / unmatched {k0['none']} | {100 * k0['stop'] / nst if nst else 0:.0f} | {100 * len(rx) / max(1, len(cell)):.0f} | {um} | {k0s['stop']:+.1f} · {k0s['small']:+.1f} · {k0s['win']:+.1f} | {k0s['r_stop']:+.1f} · {k0s['r_small']:+.1f} · {k0s['r_win']:+.1f} · {k0s['rule']:+.1f} |")
+                out["cells"][f"{line}|{key}|{rk}|rx"] = dict(n=len(rx), off_cls=dict(k0), off_sum={c: k0s[c] for c in ("stop", "small", "win")}, rule_sum=k0s["rule"], rule_by_off={c: k0s["r_" + c] for c in ("stop", "small", "win")})
+    P("")
+    # ---- a plus without the 5 setups it rests on
+    P("## Δ pp a month against the same off cell without the 5 setups with the largest gain (a setup = window, coin, level; the rule cell's trades of it, re-entries included, minus the off cell's); order K0N 2025 · K0N 2026 · K5N 2025 · K5N 2026")
+    P("")
+    P("| stop + take | rule | Δ as in the owner table | Δ without the 5 best setups | the 5 best setups' gain, pp a month |")
+    P("|---|---|---|---|---|")
+    for key in LABEL:
+        for rk, _ in RULES[1:]:
+            a, g5 = [], []
+            for line in LINES:
+                for per in PER:
+                    inper = lambda rr: [r for r in rr if (r["mo"] < "2026") == (per == "2025")]  # noqa: E731
+                    gain = collections.Counter()
+                    for r in inper(rows[LINES[line][key] + dict(RULES)[rk]]):
+                        gain[(r["w"], r["sym"], r["level"])] += r["pnl"] / 25.0
+                    for r in inper(rows[LINES[line][key]]):
+                        gain[(r["w"], r["sym"], r["level"])] -= r["pnl"] / 25.0
+                    top = sum(sorted(gain.values(), reverse=True)[:5]) / MONTHS[per]
+                    d = ppv(line, key, rk, per) - ppv(line, key, "off", per)
+                    a.append(d - top)
+                    g5.append(top)
+            P(f"| {LABEL[key]} | {RLAB[rk]} | {' · '.join(f'{x:+.2f}' for x in out['verdict'][f'{key}|{rk}']['d_off'])} | {' · '.join(f'{x:+.2f}' for x in a)} | {' · '.join(f'{x:+.2f}' for x in g5)} |")
+            out["verdict"][f"{key}|{rk}"]["d_off_wo_top5"] = a
     P("")
     # ---- the re-entries of the engine (meta.json of every window: sre_[signals, no approach, rejected, no outcome, entered])
     P("## Re-entries at the entry line (engine counters summed over the 16 windows: signals made · no fresh approach / level reached · rejected by the portfolio · no outcome · entered)")
@@ -232,7 +261,7 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
                 for w in WINDOWS:
                     try:
                         mj = json.load(open(f"{root}/{w}/{name}/meta.json"))
-                        tot = [a + b for a, b in zip(tot, mj.get("sre_[signals,no_approach,rejected,no_outcome,entered]", [0] * 5))]
+                        tot = [a + b for a, b in zip(tot, mj.get("short", mj).get("sre_[signals,no_approach,rejected,no_outcome,entered]", [0] * 5))]
                     except (OSError, ValueError):
                         pass
                 out["cells"][f"{line}|{key}|{rk}|sre"] = tot

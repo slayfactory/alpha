@@ -161,69 +161,86 @@ Best of 24 new cells (flag): the best Δ vs same off by the sum of the 4 periods
 
 ## Rule exits against the same setup without the rule (matched by window, coin, level, signal; first-come rows of the rule cell)
 
-| line · stop + take · rule | rule exits | of them: stop / small / win in the off cell | stops cut % of off stops | trades cut % of all | unmatched trades in the rule cell (re-entries, refilled slots) |
-|---|---|---|---|---|---|
-| K0N · 2,5 % + base take · rule, no re-entry | 128 | 34 / 42 / 51 / unmatched 1 | 81 | 21 | 4 |
-| K0N · 2,5 % + base take · rule + one re-entry at the entry line | 127 | 34 / 42 / 51 / unmatched 0 | 81 | 18 | 96 |
-| K0N · 2,5 % + base take · rule + re-entry at the entry line + rule once more | 146 | 34 / 42 / 51 / unmatched 19 | 81 | 21 | 96 |
-| K0N · 2,5 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 128 | 34 / 42 / 51 / unmatched 1 | 81 | 19 | 42 |
-| K0N · 2,5 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 132 | 34 / 42 / 51 / unmatched 5 | 81 | 20 | 42 |
-| K0N · 2,5 % + far take · rule, no re-entry | 128 | 34 / 54 / 39 / unmatched 1 | 81 | 21 | 4 |
-| K0N · 2,5 % + far take · rule + one re-entry at the entry line | 127 | 34 / 54 / 39 / unmatched 0 | 81 | 18 | 96 |
-| K0N · 2,5 % + far take · rule + re-entry at the entry line + rule once more | 146 | 34 / 54 / 39 / unmatched 19 | 81 | 21 | 96 |
-| K0N · 2,5 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 128 | 34 / 54 / 39 / unmatched 1 | 81 | 19 | 42 |
-| K0N · 2,5 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 132 | 34 / 54 / 39 / unmatched 5 | 81 | 20 | 42 |
-| K0N · 10 % + base take · rule, no re-entry | 130 | 9 / 52 / 64 / unmatched 5 | 100 | 21 | 15 |
-| K0N · 10 % + base take · rule + one re-entry at the entry line | 128 | 9 / 52 / 64 / unmatched 3 | 100 | 18 | 102 |
-| K0N · 10 % + base take · rule + re-entry at the entry line + rule once more | 147 | 9 / 52 / 64 / unmatched 22 | 100 | 21 | 102 |
-| K0N · 10 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 130 | 9 / 52 / 64 / unmatched 5 | 100 | 20 | 53 |
-| K0N · 10 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 134 | 9 / 52 / 64 / unmatched 9 | 100 | 20 | 53 |
-| K0N · 10 % + far take · rule, no re-entry | 130 | 9 / 66 / 50 / unmatched 5 | 100 | 21 | 15 |
-| K0N · 10 % + far take · rule + one re-entry at the entry line | 128 | 9 / 66 / 50 / unmatched 3 | 100 | 18 | 102 |
-| K0N · 10 % + far take · rule + re-entry at the entry line + rule once more | 147 | 9 / 66 / 50 / unmatched 22 | 100 | 21 | 102 |
-| K0N · 10 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 130 | 9 / 66 / 50 / unmatched 5 | 100 | 20 | 53 |
-| K0N · 10 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 134 | 9 / 66 / 50 / unmatched 9 | 100 | 20 | 53 |
-| K5N · 2,5 % + base take · rule, no re-entry | 109 | 27 / 36 / 45 / unmatched 1 | 84 | 20 | 4 |
-| K5N · 2,5 % + base take · rule + one re-entry at the entry line | 108 | 27 / 36 / 45 / unmatched 0 | 84 | 18 | 84 |
-| K5N · 2,5 % + base take · rule + re-entry at the entry line + rule once more | 125 | 27 / 36 / 45 / unmatched 17 | 84 | 20 | 84 |
-| K5N · 2,5 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 109 | 27 / 36 / 45 / unmatched 1 | 84 | 19 | 36 |
-| K5N · 2,5 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 113 | 27 / 36 / 45 / unmatched 5 | 84 | 20 | 36 |
-| K5N · 2,5 % + far take · rule, no re-entry | 109 | 27 / 46 / 35 / unmatched 1 | 84 | 20 | 4 |
-| K5N · 2,5 % + far take · rule + one re-entry at the entry line | 108 | 27 / 46 / 35 / unmatched 0 | 84 | 18 | 84 |
-| K5N · 2,5 % + far take · rule + re-entry at the entry line + rule once more | 125 | 27 / 46 / 35 / unmatched 17 | 84 | 20 | 84 |
-| K5N · 2,5 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 109 | 27 / 46 / 35 / unmatched 1 | 84 | 19 | 36 |
-| K5N · 2,5 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 113 | 27 / 46 / 35 / unmatched 5 | 84 | 20 | 36 |
-| K5N · 10 % + base take · rule, no re-entry | 110 | 6 / 45 / 56 / unmatched 3 | 100 | 21 | 10 |
-| K5N · 10 % + base take · rule + one re-entry at the entry line | 108 | 6 / 45 / 56 / unmatched 1 | 100 | 18 | 86 |
-| K5N · 10 % + base take · rule + re-entry at the entry line + rule once more | 125 | 6 / 45 / 56 / unmatched 18 | 100 | 21 | 86 |
-| K5N · 10 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 110 | 6 / 45 / 56 / unmatched 3 | 100 | 20 | 42 |
-| K5N · 10 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 114 | 6 / 45 / 56 / unmatched 7 | 100 | 20 | 42 |
-| K5N · 10 % + far take · rule, no re-entry | 110 | 6 / 57 / 44 / unmatched 3 | 100 | 21 | 10 |
-| K5N · 10 % + far take · rule + one re-entry at the entry line | 108 | 6 / 57 / 44 / unmatched 1 | 100 | 18 | 86 |
-| K5N · 10 % + far take · rule + re-entry at the entry line + rule once more | 125 | 6 / 57 / 44 / unmatched 18 | 100 | 21 | 86 |
-| K5N · 10 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 110 | 6 / 57 / 44 / unmatched 3 | 100 | 20 | 42 |
-| K5N · 10 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 114 | 6 / 57 / 44 / unmatched 7 | 100 | 20 | 42 |
+| line · stop + take · rule | rule exits | of them: stop / small / win in the off cell | stops cut % of off stops | trades cut % of all | unmatched trades in the rule cell (re-entries, refilled slots) | the same trades in the off cell, Σ % (stops · small · wins) | the same trades at the rule exit, Σ % (of the off stops · small · wins · all) |
+|---|---|---|---|---|---|---|---|
+| K0N · 2,5 % + base take · rule, no re-entry | 128 | 34 / 42 / 51 / unmatched 1 | 81 | 21 | 4 | -55.1 · -4.5 · +21.1 | -16.5 · -10.7 · -14.3 · -41.4 |
+| K0N · 2,5 % + base take · rule + one re-entry at the entry line | 127 | 34 / 42 / 51 / unmatched 0 | 81 | 18 | 96 | -55.1 · -4.5 · +21.1 | -16.5 · -10.7 · -14.3 · -41.4 |
+| K0N · 2,5 % + base take · rule + re-entry at the entry line + rule once more | 146 | 34 / 42 / 51 / unmatched 19 | 81 | 21 | 96 | -55.1 · -4.5 · +21.1 | -16.5 · -10.7 · -14.3 · -41.4 |
+| K0N · 2,5 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 128 | 34 / 42 / 51 / unmatched 1 | 81 | 19 | 42 | -55.1 · -4.5 · +21.1 | -16.5 · -10.7 · -14.3 · -41.4 |
+| K0N · 2,5 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 132 | 34 / 42 / 51 / unmatched 5 | 81 | 20 | 42 | -55.1 · -4.5 · +21.1 | -16.5 · -10.7 · -14.3 · -41.4 |
+| K0N · 2,5 % + far take · rule, no re-entry | 128 | 34 / 54 / 39 / unmatched 1 | 81 | 21 | 4 | -55.1 · -6.4 · +21.3 | -16.5 · -14.2 · -10.7 · -41.4 |
+| K0N · 2,5 % + far take · rule + one re-entry at the entry line | 127 | 34 / 54 / 39 / unmatched 0 | 81 | 18 | 96 | -55.1 · -6.4 · +21.3 | -16.5 · -14.2 · -10.7 · -41.4 |
+| K0N · 2,5 % + far take · rule + re-entry at the entry line + rule once more | 146 | 34 / 54 / 39 / unmatched 19 | 81 | 21 | 96 | -55.1 · -6.4 · +21.3 | -16.5 · -14.2 · -10.7 · -41.4 |
+| K0N · 2,5 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 128 | 34 / 54 / 39 / unmatched 1 | 81 | 19 | 42 | -55.1 · -6.4 · +21.3 | -16.5 · -14.2 · -10.7 · -41.4 |
+| K0N · 2,5 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 132 | 34 / 54 / 39 / unmatched 5 | 81 | 20 | 42 | -55.1 · -6.4 · +21.3 | -16.5 · -14.2 · -10.7 · -41.4 |
+| K0N · 10 % + base take · rule, no re-entry | 130 | 9 / 52 / 64 / unmatched 5 | 100 | 21 | 15 | -50.2 · -6.1 · +24.6 | -5.2 · -15.0 · -22.5 · -42.7 |
+| K0N · 10 % + base take · rule + one re-entry at the entry line | 128 | 9 / 52 / 64 / unmatched 3 | 100 | 18 | 102 | -50.2 · -6.1 · +24.6 | -5.2 · -15.0 · -22.5 · -42.7 |
+| K0N · 10 % + base take · rule + re-entry at the entry line + rule once more | 147 | 9 / 52 / 64 / unmatched 22 | 100 | 21 | 102 | -50.2 · -6.1 · +24.6 | -5.2 · -15.0 · -22.5 · -42.7 |
+| K0N · 10 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 130 | 9 / 52 / 64 / unmatched 5 | 100 | 20 | 53 | -50.2 · -6.1 · +24.6 | -5.2 · -15.0 · -22.5 · -42.7 |
+| K0N · 10 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 134 | 9 / 52 / 64 / unmatched 9 | 100 | 20 | 53 | -50.2 · -6.1 · +24.6 | -5.2 · -15.0 · -22.5 · -42.7 |
+| K0N · 10 % + far take · rule, no re-entry | 130 | 9 / 66 / 50 / unmatched 5 | 100 | 21 | 15 | -50.2 · -8.2 · +25.4 | -5.2 · -19.0 · -18.5 · -42.7 |
+| K0N · 10 % + far take · rule + one re-entry at the entry line | 128 | 9 / 66 / 50 / unmatched 3 | 100 | 18 | 102 | -50.2 · -8.2 · +25.4 | -5.2 · -19.0 · -18.5 · -42.7 |
+| K0N · 10 % + far take · rule + re-entry at the entry line + rule once more | 147 | 9 / 66 / 50 / unmatched 22 | 100 | 21 | 102 | -50.2 · -8.2 · +25.4 | -5.2 · -19.0 · -18.5 · -42.7 |
+| K0N · 10 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 130 | 9 / 66 / 50 / unmatched 5 | 100 | 20 | 53 | -50.2 · -8.2 · +25.4 | -5.2 · -19.0 · -18.5 · -42.7 |
+| K0N · 10 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 134 | 9 / 66 / 50 / unmatched 9 | 100 | 20 | 53 | -50.2 · -8.2 · +25.4 | -5.2 · -19.0 · -18.5 · -42.7 |
+| K5N · 2,5 % + base take · rule, no re-entry | 109 | 27 / 36 / 45 / unmatched 1 | 84 | 20 | 4 | -42.2 · -3.9 · +20.4 | -10.6 · -9.3 · -12.0 · -31.9 |
+| K5N · 2,5 % + base take · rule + one re-entry at the entry line | 108 | 27 / 36 / 45 / unmatched 0 | 84 | 18 | 84 | -42.2 · -3.9 · +20.4 | -10.6 · -9.3 · -12.0 · -31.9 |
+| K5N · 2,5 % + base take · rule + re-entry at the entry line + rule once more | 125 | 27 / 36 / 45 / unmatched 17 | 84 | 20 | 84 | -42.2 · -3.9 · +20.4 | -10.6 · -9.3 · -12.0 · -31.9 |
+| K5N · 2,5 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 109 | 27 / 36 / 45 / unmatched 1 | 84 | 19 | 36 | -42.2 · -3.9 · +20.4 | -10.6 · -9.3 · -12.0 · -31.9 |
+| K5N · 2,5 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 113 | 27 / 36 / 45 / unmatched 5 | 84 | 20 | 36 | -42.2 · -3.9 · +20.4 | -10.6 · -9.3 · -12.0 · -31.9 |
+| K5N · 2,5 % + far take · rule, no re-entry | 109 | 27 / 46 / 35 / unmatched 1 | 84 | 20 | 4 | -42.2 · -5.5 · +20.8 | -10.6 · -12.1 · -9.2 · -31.9 |
+| K5N · 2,5 % + far take · rule + one re-entry at the entry line | 108 | 27 / 46 / 35 / unmatched 0 | 84 | 18 | 84 | -42.2 · -5.5 · +20.8 | -10.6 · -12.1 · -9.2 · -31.9 |
+| K5N · 2,5 % + far take · rule + re-entry at the entry line + rule once more | 125 | 27 / 46 / 35 / unmatched 17 | 84 | 20 | 84 | -42.2 · -5.5 · +20.8 | -10.6 · -12.1 · -9.2 · -31.9 |
+| K5N · 2,5 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 109 | 27 / 46 / 35 / unmatched 1 | 84 | 19 | 36 | -42.2 · -5.5 · +20.8 | -10.6 · -12.1 · -9.2 · -31.9 |
+| K5N · 2,5 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 113 | 27 / 46 / 35 / unmatched 5 | 84 | 20 | 36 | -42.2 · -5.5 · +20.8 | -10.6 · -12.1 · -9.2 · -31.9 |
+| K5N · 10 % + base take · rule, no re-entry | 110 | 6 / 45 / 56 / unmatched 3 | 100 | 21 | 10 | -35.0 · -5.3 · +23.4 | -3.2 · -11.7 · -17.4 · -32.4 |
+| K5N · 10 % + base take · rule + one re-entry at the entry line | 108 | 6 / 45 / 56 / unmatched 1 | 100 | 18 | 86 | -35.0 · -5.3 · +23.4 | -3.2 · -11.7 · -17.4 · -32.4 |
+| K5N · 10 % + base take · rule + re-entry at the entry line + rule once more | 125 | 6 / 45 / 56 / unmatched 18 | 100 | 21 | 86 | -35.0 · -5.3 · +23.4 | -3.2 · -11.7 · -17.4 · -32.4 |
+| K5N · 10 % + base take · [desc] rule + one re-entry after the 5-min cooldown | 110 | 6 / 45 / 56 / unmatched 3 | 100 | 20 | 42 | -35.0 · -5.3 · +23.4 | -3.2 · -11.7 · -17.4 · -32.4 |
+| K5N · 10 % + base take · [desc] rule + re-entry after the cooldown + rule once more | 114 | 6 / 45 / 56 / unmatched 7 | 100 | 20 | 42 | -35.0 · -5.3 · +23.4 | -3.2 · -11.7 · -17.4 · -32.4 |
+| K5N · 10 % + far take · rule, no re-entry | 110 | 6 / 57 / 44 / unmatched 3 | 100 | 21 | 10 | -35.0 · -7.0 · +23.9 | -3.2 · -15.4 · -13.7 · -32.4 |
+| K5N · 10 % + far take · rule + one re-entry at the entry line | 108 | 6 / 57 / 44 / unmatched 1 | 100 | 18 | 86 | -35.0 · -7.0 · +23.9 | -3.2 · -15.4 · -13.7 · -32.4 |
+| K5N · 10 % + far take · rule + re-entry at the entry line + rule once more | 125 | 6 / 57 / 44 / unmatched 18 | 100 | 21 | 86 | -35.0 · -7.0 · +23.9 | -3.2 · -15.4 · -13.7 · -32.4 |
+| K5N · 10 % + far take · [desc] rule + one re-entry after the 5-min cooldown | 110 | 6 / 57 / 44 / unmatched 3 | 100 | 20 | 42 | -35.0 · -7.0 · +23.9 | -3.2 · -15.4 · -13.7 · -32.4 |
+| K5N · 10 % + far take · [desc] rule + re-entry after the cooldown + rule once more | 114 | 6 / 57 / 44 / unmatched 7 | 100 | 20 | 42 | -35.0 · -7.0 · +23.9 | -3.2 · -15.4 · -13.7 · -32.4 |
+
+## Δ pp a month against the same off cell without the 5 setups with the largest gain (a setup = window, coin, level; the rule cell's trades of it, re-entries included, minus the off cell's); order K0N 2025 · K0N 2026 · K5N 2025 · K5N 2026
+
+| stop + take | rule | Δ as in the owner table | Δ without the 5 best setups | the 5 best setups' gain, pp a month |
+|---|---|---|---|---|
+| 2,5 % + base take | rule, no re-entry | +0.09 · -0.34 · +0.06 · -0.62 | -1.61 · -1.24 · -1.64 · -1.46 | +1.70 · +0.91 · +1.70 · +0.84 |
+| 2,5 % + base take | rule + one re-entry at the entry line | -0.07 · +0.04 · -0.18 · -0.13 | -1.19 · -0.71 · -1.28 · -0.76 | +1.12 · +0.75 · +1.11 · +0.63 |
+| 2,5 % + base take | rule + re-entry at the entry line + rule once more | +0.09 · -0.07 · -0.02 · -0.28 | -1.27 · -0.82 · -1.37 · -0.91 | +1.36 · +0.75 · +1.35 · +0.63 |
+| 2,5 % + far take | rule, no re-entry | -0.06 · -0.13 · -0.10 · -0.45 | -1.76 · -1.03 · -1.80 · -1.29 | +1.70 · +0.91 · +1.70 · +0.84 |
+| 2,5 % + far take | rule + one re-entry at the entry line | -0.12 · +0.23 · -0.24 · +0.07 | -1.21 · -0.48 · -1.31 · -0.56 | +1.09 · +0.71 · +1.07 · +0.63 |
+| 2,5 % + far take | rule + re-entry at the entry line + rule once more | -0.09 · +0.14 · -0.21 · -0.05 | -1.45 · -0.57 · -1.56 · -0.69 | +1.36 · +0.71 · +1.35 · +0.63 |
+| 10 % + base take | rule, no re-entry | +0.29 · -1.17 · +0.09 · -1.48 | -4.76 · -3.05 · -4.05 · -2.60 | +5.05 · +1.88 · +4.14 · +1.12 |
+| 10 % + base take | rule + one re-entry at the entry line | -1.64 · -0.24 · -1.89 · -0.52 | -3.61 · -2.12 · -2.92 · -1.63 | +1.98 · +1.88 · +1.03 · +1.12 |
+| 10 % + base take | rule + re-entry at the entry line + rule once more | -1.97 · -0.57 · -2.21 · -0.80 | -3.94 · -2.45 · -3.25 · -1.92 | +1.98 · +1.88 · +1.03 · +1.12 |
+| 10 % + far take | rule, no re-entry | +0.13 · -1.04 · -0.03 · -1.34 | -4.92 · -2.92 · -4.16 · -2.47 | +5.05 · +1.88 · +4.13 · +1.13 |
+| 10 % + far take | rule + one re-entry at the entry line | -1.67 · -0.09 · -1.88 · -0.30 | -3.63 · -1.97 · -2.89 · -1.43 | +1.96 · +1.88 · +1.00 · +1.13 |
+| 10 % + far take | rule + re-entry at the entry line + rule once more | -2.13 · -0.43 · -2.34 · -0.61 | -4.09 · -2.31 · -3.36 · -1.73 | +1.96 · +1.88 · +1.01 · +1.13 |
 
 ## Re-entries at the entry line (engine counters summed over the 16 windows: signals made · no fresh approach / level reached · rejected by the portfolio · no outcome · entered)
 
 | cell | signals | no approach | rejected | no outcome | entered |
 |---|---|---|---|---|---|
-| x_e25_cn_sk1 | 0 | 0 | 0 | 0 | 0 |
-| x_e25_cn_sk2 | 0 | 0 | 0 | 0 | 0 |
-| cn_s2p5_m2_sk1 | 0 | 0 | 0 | 0 | 0 |
-| cn_s2p5_m2_sk2 | 0 | 0 | 0 | 0 | 0 |
-| cn_s10p0_m1_sk1 | 0 | 0 | 0 | 0 | 0 |
-| cn_s10p0_m1_sk2 | 0 | 0 | 0 | 0 | 0 |
-| cn_s10p0_m2_sk1 | 0 | 0 | 0 | 0 | 0 |
-| cn_s10p0_m2_sk2 | 0 | 0 | 0 | 0 | 0 |
-| k5n_e25_sk1 | 0 | 0 | 0 | 0 | 0 |
-| k5n_e25_sk2 | 0 | 0 | 0 | 0 | 0 |
-| k5_s2p5_m2_sk1 | 0 | 0 | 0 | 0 | 0 |
-| k5_s2p5_m2_sk2 | 0 | 0 | 0 | 0 | 0 |
-| k5_s10p0_m1_sk1 | 0 | 0 | 0 | 0 | 0 |
-| k5_s10p0_m1_sk2 | 0 | 0 | 0 | 0 | 0 |
-| k5_s10p0_m2_sk1 | 0 | 0 | 0 | 0 | 0 |
-| k5_s10p0_m2_sk2 | 0 | 0 | 0 | 0 | 0 |
+| x_e25_cn_sk1 | 155 | 22 | 0 | 23 | 132 |
+| x_e25_cn_sk2 | 155 | 22 | 0 | 23 | 132 |
+| cn_s2p5_m2_sk1 | 155 | 22 | 0 | 23 | 132 |
+| cn_s2p5_m2_sk2 | 155 | 22 | 0 | 23 | 132 |
+| cn_s10p0_m1_sk1 | 155 | 24 | 0 | 23 | 132 |
+| cn_s10p0_m1_sk2 | 155 | 24 | 0 | 23 | 132 |
+| cn_s10p0_m2_sk1 | 155 | 24 | 0 | 23 | 132 |
+| cn_s10p0_m2_sk2 | 155 | 24 | 0 | 23 | 132 |
+| k5n_e25_sk1 | 134 | 17 | 0 | 19 | 115 |
+| k5n_e25_sk2 | 134 | 17 | 0 | 19 | 115 |
+| k5_s2p5_m2_sk1 | 134 | 17 | 0 | 19 | 115 |
+| k5_s2p5_m2_sk2 | 134 | 17 | 0 | 19 | 115 |
+| k5_s10p0_m1_sk1 | 134 | 18 | 0 | 19 | 115 |
+| k5_s10p0_m1_sk2 | 134 | 18 | 0 | 19 | 115 |
+| k5_s10p0_m2_sk1 | 134 | 18 | 0 | 19 | 115 |
+| k5_s10p0_m2_sk2 | 134 | 18 | 0 | 19 | 115 |
 
 ## By month, % of the deposit (stops · small minuses · wins · net), every cell; a month with net ≥ 3 % is bold
 
