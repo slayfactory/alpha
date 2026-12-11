@@ -1,0 +1,31 @@
+# TK-992 — definitions v1 (sent to the critic BEFORE any compute; 11.12.2026)
+
+Owner 11.12 (verbatim): «неплохо бы выяснить какие пробои были самые жирные. в чем их суть была можем ли мы такие ловить чаще, если они вообще бывают» · «нахуй нам вообще любой маломальсктй стоп если мы можем быстро капитулировать при локальной отмене сценария при сохранении идеи сетапа. с перезаходом например если сетап не кололся». В-235: at most ONE re-entry. Critic round 0 criteria C1–C10 accepted as written (`docs/research/reviews/tk992-critic-2026-12-11.md` on `origin/bb/tk-992-critic-v1`).
+
+## Row (VESSELS § 2)
+
+| field | content |
+|---|---|
+| vessel | wins (W, n of big wins) |
+| reason | after our return exit the setup is often alive and later breaks for real; the same engine entry fired once more puts us back in. Payer: breakout buyers under the level who are trapped when the level holds / shorts that follow the level when it goes |
+| price | every failed re-entry adds a small minus or a stop, plus 2 market legs (fees + depth: TK-989 Δ, 1 bp a leg = 0,50–0,69 pp a month) |
+| ceiling | counted first (§ below), from stored trades + the phase-1 dump + the engine's own exits, one re-entry per level, displaced trades NOT subtracted (stated); the TK-990 «+54,2 pp» is NOT a ceiling (selected on the outcome) |
+| rung gap (E + Δ, TK-989 round 3, % a month → next rung) | K0N 500 $ 2,38–2,55 → 3: **0,45–0,62**; K5N 500 $ 3,17–3,20 → 4: **0,80–0,83**; K0N 2 500 $ 1,22–1,35 → 2: **0,65–0,78**; K5N 2 500 $ 2,04–2,33 → 3: **0,67–0,96**. On the engine line E (for comparison): K0N 3,25 → 4: 0,75; K5N 3,90 → 4: 0,10 (E is too high for our order, TK-989) |
+| data | tick store (exits, fills), phase-1 signal dump of the SAME cells (`P42_SIGSX`; no key changed), stored engine rows |
+
+## Frozen definitions
+
+- **D1 population.** All fc = 1 trades with exit kind `rt` of K0N + e 0,25 (`x_e25_cn`, /data/tk960/b2) and K5N + e 0,25 (`k5n_e25`, b3), block T, 2025 and 2026 apart. Stored counts (pop.jsonl, fc = 1, all stored windows, before the block-T cut): K0N rt 649 (small 370 · win 279; 2025 359 / 2026 290), K5N rt 536 (297 · 239; 296 / 240). Every `rt` exit is in, wins and small minuses, not only the fat ones.
+- **D2 level key and life.** Key = (window, sym, level). Life = phase-1 `born … end` of the `P42_SIGSX` dump (phase-1 signals do not depend on the portfolio keys, TK-773); the dump is produced by re-running the stored cell with only the env var added; gate G-dump: `short-trades.csv` of the re-run byte-equal to the stored one in every window.
+- **D3 alive / eligible re-entry (C2).** Alive = the owner's rule В-197 (no minute pierce of the main level beyond the tolerance; = the level has a phase-1 signal after the exit). The re-entry signal = the FIRST later phase-1 signal of the same key with sig_ms > exit ms of the trade (R-all); R-eng = the same but with sig_ms ≥ exit + 5 min (`cool_min`, as the engine cell would see it) and no coin busy. One re-entry per key; the exit of the re-entry (any kind) uses up the key (C6); no re-entry after a hard stop. No time cap of ours.
+- **D4 strata (C3), never mixed.** S1 = the exit was NOT preceded by a stab (the key has a later phase-1 signal, i.e. alive by В-197); S2 = stabbed (tick stab of L beyond 5 bps = TK-991 picture D, or a minute pierce), counts only: of the S2 rt exits how many broke through again (confirmed break, `paths` of TK-990), how many went ≥ 670 bps in 60 min, TK-832 beside. S1 alone is eligible for the engine cell. If S1 alone is below the gap → stop, S2 reported as a fact for a new row (В-246), no silent widening of «alive».
+- **D5 deciding numbers (C4), owner's form.** «из 100 перезаходов N: reach the first take / go ≥ 670 bps before a new return or stop / come back (rt) / stop». Base beside: first entries of the same line (engine: 54,4 of 100 reach the take, fat 11,3 of 100 traded levels) and the barrier base 14 of 100.
+- **D6 money (C5).** Every eligible R-eng re-entry is filled by the engine's entry rule (first same-side print ≥ signal + 4 ms, 1 bp slip) and closed by the engine's own exits read from ticks: the instrument is the engine itself, `--ext-entries` (TK-825, entries = the eligible re-entry signals, base exit keys unchanged). **Instrument gate G-ext:** the same machinery fed with the ORIGINAL first entries must reproduce the stored trades (exit kind, exit ms, net) — if not within the gate the money line is not printed, counts only (TK-991's R2 lesson). Months and % ties: the same function on the base trades must tie the realised block-T K0N 3,22 / K5N 3,71 pp a month. Displaced trades (one position at a time, cooldown, busy) are NOT subtracted in the ceiling; the engine cell does.
+- **D7 fill correction (C7).** Every money line printed on E and on E + Δ (TK-989: Δ(class, S, era) on every leg e1, e2, rt, trail, take, stop; classes without ≥ 30 matched legs carry the proxy gap only); the added legs n × Δ as its own line. E + Δ is «at most» (the vendor book sits 37–66 bps off the tape at return exits).
+- **D8 false+ (C8), fixed now.** 2025 / 2026 apart (same sign for «works»), per month, top-3 days / coins share + the line without the top day, share of re-entries within 10 s / 60 s of the return exit, re-entry gap against the first entry, added stops n · $ and added small minuses n · $ as separate lines per year and month, max stops / minuses in a row, max days to a new high; the 70 fat of TK-990 one by one: did the re-entry catch the move, what it took.
+- **D9 false− (C9).** Window = the level's life (no cap); signals lost to cooldown / busy counted; S2 reported; a «no» only as «this implementation».
+- **D10 trials / verdict (C10).** Ceiling: no parameter chosen, no grid. Engine cell: 2 cells (one per line), one value, a NEW off-by-default key (re-entry only after `Return`, one per level key, meaning under `fu=1` stated), byte gate key-off against the stored cells, module test; verdict rule (written before the run): Δ month % on E + Δ ≥ the gap of the line and deposit in BOTH years, day-block 90 % CI reported; otherwise the line is «does not reach the rung», not «does not work».
+
+## Order of work
+
+1. This file → critic (round 1). 2. Dump run (no key changed) + G-dump. 3. Count D3–D5 → stop rule. 4. Money ceiling (G-ext) → stop rule vs the gap. 5. Only then the prereg of the engine cell (round 2).
