@@ -35,11 +35,21 @@ class Trade:
         self.L = float(setup["L"])                                   # near pivot = the level price (short side: the highest of the lows)
         self.members = setup["members"]                              # [(price, extremum_abs_ms, confirm_abs_ms)] sorted by extremum time
         self.tick = float(setup["tick"])
+        self.E = float(setup.get("E", self.L * 1.0025))                 # the entry zone far edge = L x (1 + dmax 25 bps) (`zone_entry`)
+        self.e_bps = (self.ent_px / 1e8 / self.L - 1.0) * 1e4
+        self.grp = "above" if self.e_bps > ZONE * 1e4 else ("inside" if self.e_bps >= 0 else "below")
         self.P_cur = self.members[-1][0]
         self.P_prev = self.members[-2][0] if len(self.members) >= 2 else None
         self.far = min(p for p, _, _ in self.members)
         self._tape_dir = tape_dir
         self._z = None
+        self._px = None
+
+    @property
+    def px(self) -> dict:
+        if self._px is None:
+            self._px = {k: self.z[k].astype(np.float64) / 1e8 for k in ("hi", "lo", "first", "last")}
+        return self._px
 
     @property
     def z(self):
@@ -51,6 +61,11 @@ class Trade:
     @property
     def ke(self) -> int:
         return int(self.ent // 1000 - self.b0)
+
+    @property
+    def i0(self) -> int:
+        """first bar a detector may read: the bar AFTER the entry second (a low inside the entry second can precede the fill)."""
+        return self.ke + 1
 
     @property
     def xe(self) -> int:
@@ -82,6 +97,8 @@ def read_setups(root: str, w: str, cell: str, b_ms: int) -> dict:
             ex = int(re.search(r"extremum_ms=(\d+)", r["reason"]).group(1))
             cf = int(re.search(r"confirm_ms=(\d+)", r["reason"]).group(1))
             d["members"].append((int(r["px_e8"]) / 1e8, b_ms + ex, b_ms + cf))
+        elif role == "zone_entry":
+            d["E"] = int(r["px_e8"]) / 1e8
         elif role == "tick":
             d["tick"] = int(re.search(r"tick_e8=(\d+)", r["reason"]).group(1)) / 1e8
     for d in out.values():
@@ -124,7 +141,7 @@ def stab_return(lo: np.ndarray, last: np.ndarray, i0: int, i1: int, line: float,
     return a, a + int(fire_hit[0])
 
 
-def zone_bounce(lo: np.ndarray, last: np.ndarray, i0: int, i1: int, L: float, g: float, zone: float = ZONE):
+def zone_bounce(lo: np.ndarray, last: np.ndarray, i0: int, i1: int, L: float, g: float, zone: float = ZONE, p0: int | None = None):
     """kind 3: the price enters the zone [L, L x (1 + zone)] (1-s low <= edge x (1 - g), edge = L x (1 + zone)) WITHOUT a pierce of L (no low <= L x (1 - g) from i0 to the fire bar included)
     and a 1-s close >= edge x (1 + g) follows (or the same bar). returns (arm_bar, fire_bar) or None."""
     if i1 <= i0:
@@ -138,7 +155,7 @@ def zone_bounce(lo: np.ndarray, last: np.ndarray, i0: int, i1: int, L: float, g:
     if len(fire_hit) == 0:
         return None
     f = a + int(fire_hit[0])
-    if (lo[i0:f + 1] <= L * (1.0 - g)).any():
+    if (lo[(i0 if p0 is None else p0):f + 1] <= L * (1.0 - g)).any():
         return None
     return a, f
 
@@ -149,9 +166,8 @@ def scenarios(t: Trade, g_bps: float | None = None, g_natr: float | None = None,
         g = g_natr * (natr if natr is not None else t.natr())
     else:
         g = (G_PRIMARY if g_bps is None else g_bps) / 1e4
-    z = t.z
-    lo, last = z["lo"].astype(float) / 1e8, z["last"].astype(float) / 1e8
-    i0, i1 = t.ke, t.xe
+    lo, last = t.px["lo"], t.px["last"]
+    i0, i1 = t.i0, t.xe
     out = {}
     if t.P_prev is not None:
         r = stab_return(lo, last, i0, i1, t.P_prev, g)
@@ -166,3 +182,83 @@ def scenarios(t: Trade, g_bps: float | None = None, g_natr: float | None = None,
     if out:
         out["ANY"] = min(out.values(), key=lambda x: x[1])
     return out
+
+
+# ───────────────────────────── first-passage MODEL of a short position (the re-entry result, and the base on the original entries) ─────────────────────────────
+
+FEE_TAKER, FEE_MAKER, SLIP = 3.15, 1.26, 1.0          # bps (TK-960 fees column: taker 3,15 / maker 1,26; engine slip 1 bp on market fills)
+STOP_PCT = 0.025                                         # the engine hard stop `s_pm` 2500 = fill x 1,025
+RF = 0.002                                               # the engine return exit `rt_f_pm` 200 = L x (1 + 20 bps) of the cell x_e25_cn / k5n_e25
+BIG = 1 << 60
+
+
+def _first(mask) -> int:
+    w = np.flatnonzero(mask)
+    return int(w[0]) if len(w) else BIG
+
+
+def first_passage(hi, lo, first, last, k: int, f_raw: float, L: float, g: float, natr: float, slip_in: float = SLIP, horizon: int = 3600, armed: bool = False) -> dict:
+    """a short opened in bar k at f_raw (fill = f_raw x (1 - slip_in bp)); path from bar k + 1 on, adverse first on a tie: stop = fill x 1,025 (+ 1 bp) · return exit = a close >= L x (1 + RF) once the price has
+    stabbed L x (1 - g) (armed) · take = low <= fill x (1 - natr) (maker) · time = the close of the last bar of the window. Fees taker in, maker on the take, taker otherwise. class: stop / win (net > 0) / small."""
+    n = len(lo)
+    tend = min(n, k + 1 + horizon)
+    F = f_raw * (1.0 - slip_in / 1e4)
+    Lg = L * (1.0 - g)
+    if tend <= k + 1:
+        return dict(cut=True, outcome="none", cls="none", r_bps=0.0, r_pct=0.0, hold=0, fill=F)
+    h, l_, c = hi[k + 1:tend], lo[k + 1:tend], last[k + 1:tend]
+    arm_i = -1 if armed else _first(l_ <= Lg)
+    i_stop, i_take = _first(h >= F * (1.0 + STOP_PCT)), _first(l_ <= F * (1.0 - natr))
+    cm = c >= L * (1.0 + RF)
+    if arm_i == BIG:
+        i_ret = BIG
+    else:
+        i_ret = _first(cm & (np.arange(len(c)) >= max(arm_i, 0)))
+    i = min(i_stop, i_ret, i_take)
+    if i == BIG:
+        out, X, fee, idx = "time", float(last[tend - 1]) * (1.0 + SLIP / 1e4), FEE_TAKER, tend - 1 - k
+    elif i == i_stop:
+        out, X, fee, idx = "stop", F * (1.0 + STOP_PCT) * (1.0 + SLIP / 1e4), FEE_TAKER, i + 1
+    elif i == i_ret:
+        out, X, fee, idx = "return", float(c[i]) * (1.0 + SLIP / 1e4), FEE_TAKER, i + 1
+    else:
+        out, X, fee, idx = "take", F * (1.0 - natr), FEE_MAKER, i + 1
+    r_bps = (F - X) / F * 1e4 - FEE_TAKER - fee
+    cls = "stop" if out == "stop" else ("win" if r_bps > 0 else "small")
+    return dict(cut=bool(out == "time" and k + 1 + horizon > n), outcome=out, cls=cls, r_bps=r_bps, r_pct=r_bps / 100.0, hold=int(idx), fill=F)
+
+
+def reentry_break(hi, lo, first, last, j: int, L: float, g: float, natr: float, horizon: int = 3600) -> dict:
+    """«другой вход» (second confirmed break, TK-990): after a decision at the END of bar j the first fresh cross below Lg = L x (1 - g) (low <= Lg, previous close > Lg) in bars j + 1 .. j + horizon;
+    fill at Lg (gap: the first price of the bar), then `first_passage` (armed: the fill is the stab)."""
+    n = len(lo)
+    end = min(n, j + 1 + horizon)
+    Lg = L * (1.0 - g)
+    if end <= j + 1:
+        return dict(filled=False, cut=True)
+    cross = np.flatnonzero((lo[j + 1:end] <= Lg) & (last[j:end - 1] > Lg))
+    if len(cross) == 0:
+        return dict(filled=False, cut=bool(j + 1 + horizon > n))
+    k = j + 1 + int(cross[0])
+    f_raw = Lg if first[k] > Lg else float(first[k])
+    r = first_passage(hi, lo, first, last, k, f_raw, L, g, natr, armed=True, horizon=horizon)
+    return dict(r, filled=True, k=k, delay=k - j, f_raw=f_raw)
+
+
+def reentry_engine(hi, lo, first, last, j: int, i0: int, L: float, E: float, g: float, natr: float, horizon: int = 3600) -> dict:
+    """the engine's OWN entry rule on the SAME level (zn / В-235): after a decision at the end of bar j a fresh approach to the entry line E = L x (1 + dmax) from above (previous close > E, low <= E) within
+    `horizon`, only while the level is alive (no low <= L x (1 - g) from the entry bar i0 to the fill bar included); fill at E (gap: the first price), then `first_passage` (armed after a stab)."""
+    n = len(lo)
+    end = min(n, j + 1 + horizon)
+    Lg = L * (1.0 - g)
+    if end <= j + 1:
+        return dict(filled=False, cut=True)
+    cross = np.flatnonzero((lo[j + 1:end] <= E) & (last[j:end - 1] > E))
+    if len(cross) == 0:
+        return dict(filled=False, cut=bool(j + 1 + horizon > n))
+    k = j + 1 + int(cross[0])
+    if (lo[i0:k + 1] <= Lg).any():
+        return dict(filled=False, dead=True, cut=False)
+    f_raw = E if first[k] > E else float(first[k])
+    r = first_passage(hi, lo, first, last, k, f_raw, L, g, natr, armed=False, horizon=horizon)
+    return dict(r, filled=True, k=k, delay=k - j, f_raw=f_raw)
