@@ -1,0 +1,32 @@
+TK-1016 ceiling count (12.12.2026, measured, stored engine runs on srv, no run made): how often the portfolio pauses of the base act.
+Command (srv, seconds): python3 tools/p42/tk1016/ceiling.py "<glob of variant dirs>" ...   (reads meta.json + short-trades.csv; `rej` = TickResult::rej of the engine)
+Reading: coin_pause = signals refused by the coin cooldown c, or the coin pause m / mm; global_pause = signals refused by the common pause s_glob / w / ww; cap = no free slot (p).
+Base portfolio of every run below: c=5 m=3 mm=60 s_glob=4 w=10 ww=60 p=3 busy=1 (meta.json `params`, checked on TK-847 x4_t190_p3 and TK-918 c0).
+Runs: /data/p42-tk847/batch = TK-847, base x4_t190_p3 (R2 + nc24=190000, stop 4 %, the B-254 object), x4_t190_p1 (p=1), x4_t0_p3 (R2), 10 windows 01.01-24.11.2026 (trades count all window days incl. warm-up);
+/data/tk918/run = TK-918, c0 = K0 (R2 + nc24 + s 2,5), cn = K0N (+ night skip), c5n = K5N, and the 36 far-take cells, 22 history windows + the forward window.
+Result: coin_pause 0 and global_pause 0 in EVERY row, 897 cell-windows of TK-918 + 30 of TK-847; the deepest cluster of hard stops inside 10 minutes is 1 (TK-847 base, 22 stops), 2 (c0 / cn / c5n, 115 / 98 / 76 stops), 3 (far-take cells, many far-part stops) - below s_glob = 4.
+=> in these runs c (5 -> 3) refused 0 signals to give back, the common pause never started: the cells c=3 / s_glob off must equal the base trade for trade (prediction P0 of the protocol).
+Not counted here: the live paper bot's own meta; K0 with night skip on 2025 windows other than TK-918's.
+
+/data/p42-tk847/batch/*/x4_t190_p3
+  dirs 10  trades 533  hard stops 22  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [523, 0, 0, 0, 0, 208]  deepest cluster in 10 min 1
+/data/p42-tk847/batch/*/x4_t190_p1
+  dirs 10  trades 529  hard stops 22  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [522, 0, 0, 0, 15, 198]  deepest cluster in 10 min 1
+/data/p42-tk847/batch/*/x4_t0_p3
+  dirs 10  trades 688  hard stops 34  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [682, 0, 0, 0, 6, 244]  deepest cluster in 10 min 1
+/data/tk918/run/hist/*/c0
+  dirs 22  trades 1253  hard stops 112  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [1427, 0, 0, 0, 0, 377]  deepest cluster in 10 min 2
+/data/tk918/run/fwd/c0
+  dirs 1  trades 24  hard stops 3  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [36, 0, 0, 0, 0, 6]  deepest cluster in 10 min 1
+/data/tk918/run/hist/*/cn
+  dirs 22  trades 1154  hard stops 95  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [1362, 0, 0, 0, 0, 347]  deepest cluster in 10 min 2
+/data/tk918/run/fwd/cn
+  dirs 1  trades 22  hard stops 3  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [36, 0, 0, 0, 0, 6]  deepest cluster in 10 min 1
+/data/tk918/run/hist/*/c5n
+  dirs 22  trades 935  hard stops 74  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [1119, 0, 0, 0, 0, 266]  deepest cluster in 10 min 2
+/data/tk918/run/fwd/c5n
+  dirs 1  trades 18  hard stops 2  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [23, 0, 0, 0, 0, 4]  deepest cluster in 10 min 1
+/data/tk918/run/hist/*/*
+  dirs 858  trades 43242  hard stops 27409  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [50696, 148, 0, 0, 200, 12834]  deepest cluster in 10 min 3
+/data/tk918/run/fwd/*
+  dirs 39  trades 832  hard stops 692  rej [consumed, busy, coin_pause, global_pause, cap, no_outcome] [1235, 0, 0, 0, 0, 208]  deepest cluster in 10 min 2
