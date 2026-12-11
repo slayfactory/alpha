@@ -10,8 +10,10 @@ orphans = "error"   # карточка без единой связи: error —
 
 [site]   # TK-1018 v2: the site's working view; archived cards stay on disk, links keep working
 base = "В-257"                                # the current base of P-42 (the latest accepted line): main-page block «База стратегии»
-base_numbers = "Numbers (TK-886"             # the line of the base card that carries its headline numbers (shown as written, not recomputed)
-base_note = "числа записаны в карточке и не пересчитаны; longest gap = перехай (дней до нового максимума); проверка вперёд — В-262, ещё не прочитана"
+base_entry = "L-757"                          # the Chronicle entry with the base's headline numbers; read at build time (chron.py show), never copied here
+base_entry_line = "K5 filter on K0N"          # the bullet of that entry about the base (K5N); the numbers after its first « → » are the corrected ones
+base_note = "числа не пересчитаны; в карточке В-257 стоят старые, до исправления данных (TK-897); проверка вперёд — В-262, ещё не прочитана"
+cited_in = ["docs/research/RULEBOOK.md", "AGENTS.md", ".claude/preferences.md", ".claude/agents/*.md", ".claude/skills/**/*.md"]   # a decision named there (or in the memory digest) stays in the working view
 base_chain = ["В-254", "В-255", "В-256", "В-257"]   # base steps in order: shown on the main page; tasks they link stay in the working view
 
 [keep]   # the latest card of each live line (judgment, 12.12) + the K5N / K0N cards of the switch rule: id = "line"

@@ -1034,9 +1034,18 @@ def site_nav(root, chron, cur):
     return out + link("archive", root + "archive.html", "Архив")
 
 
+def cited_ids(kb, cfg):
+    """Ids named in the files of `[site] cited_in` (globs from the repo root) and in the owner's memory digest: what agents and the owner follow now."""
+    files = [f for g in cfg.get("cited_in") or [] for f in sorted(kb.repo.glob(g)) if f.is_file()]
+    d = memory_dir(kb)
+    if d is not None and (d / "MEMORY.md").exists():
+        files.append(d / "MEMORY.md")
+    return {m.replace("B", "В") for f in files for m in MEM_CITE.findall(f.read_text(encoding="utf-8", errors="replace"))}
+
+
 def archive_map(kb, cards):
     """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [site]; файлы не двигаются, ссылки живы (TK-1018 v2).
-    Решение: заменено / снято / `kind: one-off` (разовое, исполнено) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
+    Решение: заменено / снято / `kind: one-off` (разовое, исполнено; кроме названных в `cited_in` и в памяти владельца) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
     Протокол остаётся: идёт, или на него ссылаются цепочка базы / открытая задача."""
     cfg = kb.cfg.get("site") or {}
     edges = [e for e in edges_of(cards) if e.kind != "supersedes"]
@@ -1048,6 +1057,7 @@ def archive_map(kb, cards):
     chain = {e.dst for e in edges if e.src in set(cfg.get("base_chain") or [])}   # задачи и протоколы, на которые ссылаются шаги базы
     liveref = {e.dst for e in edges if e.src in live}
     keep = kb.cfg.get("keep") or {}
+    cited = cited_ids(kb, cfg)
     manual = kb.cfg.get("archive") or {}
     out = {}
     for c in cards:
@@ -1057,7 +1067,7 @@ def archive_map(kb, cards):
             continue
         elif c.status in ("superseded", "dropped"):
             out[c.id] = ("заменено: " + ", ".join(new[c.id])) if c.id in new else "снято"
-        elif c.extra.get("kind") == "one-off":
+        elif c.extra.get("kind") == "one-off" and c.id not in cited:
             out[c.id] = "разовое, исполнено"
         elif c.type == "task" and c.id not in chain:
             out[c.id] = "задача закрыта: не в цепочке базы и не последняя карточка живой линии"
@@ -1085,6 +1095,28 @@ def cut_md(text, n, lines=14):
     return "\n".join(ls[:lines] + (["…"] if len(ls) > lines else []))
 
 
+def chron_entry(kb, eid):
+    """Текст записи летописи `eid` (L-N) через tools/chron.py show; пусто, если летопись недоступна при сборке."""
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", str(kb.repo / "tools" / "chron.py"), "show", eid], capture_output=True, timeout=90, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout if r.returncode == 0 else ""
+
+
+def entry_numbers(text, marker):
+    """(дата записи, область счёта, числа) из записи летописи: строка с `marker`, часть после первой « → » до «;» (новые числа после правки); не нашли — ''."""
+    date = re.match(r"\S+ · (\d{4}-\d\d-\d\d)", text)
+    scope = re.search(r"\d+ \$ margin, lev \d+, p = \d+, \d\d\.\d\d–\d\d\.\d\d", text)
+    line = next((l for l in text.splitlines() if marker in l and "→" in l), "")
+    num = re.search(r"→\s*([^;]+)", line)
+    num = num.group(1).strip() if num else ""
+    m = re.match(r"(\d+) / ([+−-]?[\d\s\u00a0,]+?) / ([\d,]+) / ([\d,]+) / (\d+) d\b", num)
+    if m:
+        num = "%s сделок · Σ %s $ · Sharpe %s · dd %s $ · перехай %s д" % m.groups()
+    return (date.group(1) if date else ""), (scope.group(0) if scope else ""), num
+
+
 def home_body(kb, cards, arch):
     """Главная для владельца: «База стратегии», «Сейчас в работе», «Решения в силе» по темам (TK-1018); числа базы — как записаны в карточке."""
     cfg = kb.cfg.get("site") or {}
@@ -1095,11 +1127,15 @@ def home_body(kb, cards, arch):
     out = []
     base = by.get(cfg.get("base", ""))
     if base:
-        num = next((l.strip().lstrip("-* ") for l in base.body.splitlines() if cfg.get("base_numbers", "\0") in l), "")
+        eid = cfg.get("base_entry", "")
+        day, scope, num = entry_numbers(chron_entry(kb, eid), cfg.get("base_entry_line", "\0")) if eid else ("", "", "")
+        src = ('<a href="%se/%s">%s</a>' % (kb.chron, quote(eid.split("-", 1)[-1]), html.escape(eid))) if kb.chron and eid else html.escape(eid)
         steps = "".join("<li>%s %s<span>%s</span></li>" % (a(by[i]), html.escape(by[i].date), short(by[i])) for i in cfg.get("base_chain") or [] if i in by)
         out.append('<section class="blk"><h2>База стратегии</h2><p>Текущая — %s, %s: %s</p>%s%s</section>' % (
             a(base), html.escape(base.date), short(base),
-            ('<p class="num">%s</p><p class="note">%s</p>' % (md_inline(num, link), html.escape(cfg.get("base_note", "числа записаны в карточке и не пересчитаны")))) if num else "",
+            ('<p class="num">%s</p><p class="note">Хроника %s (%s)%s; %s</p>' % (
+                html.escape(num), src, html.escape(day), (", " + html.escape(scope)) if scope else "", html.escape(cfg.get("base_note", "числа не пересчитаны")))) if num else
+            '<p class="note">Числа базы: запись %s Хроники недоступна при сборке — смотри её и карточку.</p>' % src,
             ('<p>Цепочка базы:</p><ul class="links">%s</ul>' % steps) if steps else ""))
     work = sorted((c for c in cards if c.type == "task" and c.status in ("open", "running")), key=lambda c: (c.date, c.id), reverse=True)
     rows = ""
