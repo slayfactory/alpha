@@ -4,7 +4,7 @@
   python3 p4_wall.py /data/tk991/tape75 /data/tk990/out/pop.jsonl /data/tk997/p4.json      (srv; tools/p42/tk955 on the path: TK955_CODE; pyarrow)
 
 Coverage first (printed before any outcome is joined). Wall (primary): ONE bid level with price in [L (1 - 10 bps), L], price x qty >= 12 500 $, still resting 10 s earlier (same price holds >= 50 % of its quantity at ent - 10 s).
-Alternative (E9 of PS-1347, beside): max bid notional between L and the best bid / median bid notional >= 5. Book = the replayed window view (±1,5 % of the mid), messages with t < the entry ms. Usable = both moments after the verified replay start and outside every unverified span.
+Alternative (E9 of PS-1347, beside): max bid notional between L and the best bid / median bid notional >= 5. Money: stored `pnl` is $ on a 2 500 $ position (stored pnl = 5 x book pnl), so % of the deposit = pnl / 25 (fixed after the TK-997 critic: it was / 5, every Σ % and pp a month 5 times too big). Book = the replayed window view (±1,5 % of the mid), messages with t < the entry ms. Usable = both moments after the verified replay start and outside every unverified span.
 """
 import csv
 import json
@@ -110,10 +110,10 @@ def main(tape, pop, outp):
             for g, S in (("WALL", [r for r in C if r[nm]]), ("no wall", [r for r in C if not r[nm]])):
                 n, ns = len(S), sum(r["cl"] == "stop" for r in S)
                 lo, hi = wilson(ns, n)
-                lines = " · ".join(f"{c} n {sum(r['cl'] == c for r in S)} Σ {sum(r['pnl'] / 5.0 for r in S if r['cl'] == c):+.2f} %" for c in CLS)
+                lines = " · ".join(f"{c} n {sum(r['cl'] == c for r in S)} Σ {sum(r['pnl'] / 25.0 for r in S if r['cl'] == c):+.2f} %" for c in CLS)
                 pv = binom_sf(ns, n, bs) if g == "WALL" and n else float("nan")
                 print(f"  {y} {g:7s}: n {n} | {lines} | stops of 100: {100 * ns / max(n, 1):.1f} (Wilson {100 * lo:.1f}…{100 * hi:.1f}) | binom P(≥ {ns} | base {100 * bs:.1f}) = {pv:.3f}")
-            sw = sum(r["pnl"] / 5.0 for r in C if r[nm])
+            sw = sum(r["pnl"] / 25.0 for r in C if r[nm])
             print(f"  {y} lever: skip the wall trades = {-sw / mo:+.2f} pp a month (covered trades only); size up = {sw / mo:+.2f}")
 
 
