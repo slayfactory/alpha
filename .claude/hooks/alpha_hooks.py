@@ -11,6 +11,8 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
   «Простой» after an agent event. An Orca worker session (its first message is a dispatch preamble with worker_done)
   gets the child rule instead.
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
+- SubagentStart / SubagentStop — also keep the child list of the Orca panel `tools/orca-children-panel/` (TK-1009): a JSON file
+  `~/.alpha/children.json` (agent id, type, title, model, start / end, first word of the report); the hook prints nothing.
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
   browser automation, forbidden host, pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
   data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, Thesis / Vessel / Ceiling of an
@@ -143,11 +145,22 @@ def child_verdict(text):
 
 
 def measure(text):
-    """(prose lines, tables, table body rows) of a markdown message."""
+    """(prose lines, tables, table body rows) of a markdown message. A ``` block counts like a table:
+    one table, every non-empty line a row, the fences themselves nothing (TK-1009)."""
     prose = tables = rows = 0
-    in_table = False
+    in_table = in_code = False
     for raw in text.splitlines():
         s = raw.strip()
+        if s.startswith(("```", "~~~")):
+            in_table = False
+            if not in_code:
+                tables += 1
+            in_code = not in_code
+            continue
+        if in_code:
+            if s:
+                rows += 1
+            continue
         if not s:
             in_table = False
             continue
@@ -474,6 +487,169 @@ def log_block(d, hits):
         pass
 
 
+# ---------- children panel state (TK-1009: the Orca sidebar panel `tools/orca-children-panel/` reads this file) ----------
+# SubagentStart / SubagentStop write one row per child into a JSON file outside the repo; nothing is printed (0 tokens).
+# The title, model and type are not in the hook input: Claude Code writes `<session>/subagents/agent-<id>.meta.json`
+# (agentType, description = the Agent call's title, model, toolUseId) beside every child's transcript.
+STATE_KEEP_MS = 3 * 24 * 3600 * 1000
+MODEL_ID = re.compile(r"claude-([a-z]+)-(\d+)-(\d+)")
+
+
+def children_path():
+    return os.environ.get("ALPHA_CHILDREN_FILE") or os.path.join(os.path.expanduser("~"), ".alpha", "children.json")
+
+
+def _json_file(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def child_meta(d, agent_id):
+    """meta.json of a child: beside its transcript, or under the parent session's folder."""
+    cands = []
+    ap = d.get("agent_transcript_path")
+    if isinstance(ap, str) and ap.endswith(".jsonl"):
+        cands.append(ap[:-6] + ".meta.json")
+    tp = d.get("transcript_path")
+    if isinstance(tp, str) and tp.endswith(".jsonl"):
+        cands.append(os.path.join(tp[:-6], "subagents", "agent-%s.meta.json" % agent_id))
+    for c in cands:
+        m = _json_file(c)
+        if m:
+            return m
+    return {}
+
+
+def parent_spawn(d, taken):
+    """Fallback when meta.json is not written yet: the newest Agent call of the parent transcript of this type that no
+    other row has claimed (the hook runs after the model's message with the tool_use is on disk)."""
+    tp = d.get("transcript_path")
+    if not (isinstance(tp, str) and os.path.exists(tp)):
+        return {}
+    for e in reversed(list(_entries(tp, 400_000))):
+        for c in (e.get("message") or {}).get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") in SPAWN_TOOLS and c.get("id") not in taken:
+                inp = c.get("input") or {}
+                if inp.get("subagent_type") == d.get("agent_type"):
+                    return {"description": inp.get("description"), "model": inp.get("model"), "toolUseId": c.get("id")}
+    return {}
+
+
+def model_label(*names):
+    """claude-sonnet-5-5 -> «Sonnet 5.5»; an alias («opus») -> «Opus»."""
+    for n in names:
+        m = MODEL_ID.fullmatch(n) if isinstance(n, str) else None
+        if m:
+            return "%s %s.%s" % (m.group(1).capitalize(), m.group(2), m.group(3))
+    for n in names:
+        if isinstance(n, str) and n.isalpha() and n != "inherit":
+            return n.capitalize()
+    return ""
+
+
+def first_word(text):
+    for line in (text or "").splitlines():
+        m = re.search(r"[^\W\d_]+", line) if line.strip() else None
+        if m:
+            return m.group(0)[:12]
+    return ""
+
+
+def _first_stamp(path):
+    """The first entry's ISO time of a child transcript, in epoch ms (0 = unknown)."""
+    try:
+        with open(path, "rb") as f:
+            line = f.readline(200_000).decode("utf-8", "ignore")
+        ts = json.loads(line).get("timestamp")
+        import datetime
+        return int(datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp() * 1000)
+    except Exception:
+        return 0
+
+
+def update_children(fn):
+    """Read-modify-write of the state file under a lock file; a lock held > 3 s is stale, a lock never obtained = go on."""
+    import time
+    path = children_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lock, held = path + ".lock", False
+    for _ in range(40):
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            held = True
+            break
+        except OSError:
+            try:
+                if time.time() - os.path.getmtime(lock) > 3:
+                    os.remove(lock)
+            except OSError:
+                pass
+            time.sleep(0.025)
+    try:
+        agents = _json_file(path).get("agents")
+        agents = agents if isinstance(agents, dict) else {}
+        fn(agents)
+        now = int(time.time() * 1000)
+        agents = {k: r for k, r in agents.items() if now - (r.get("end") or r.get("start") or 0) < STATE_KEEP_MS}
+        tmp = "%s.%d.tmp" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"v": 1, "agents": agents}, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    finally:
+        if held:
+            try:
+                os.remove(lock)
+            except OSError:
+                pass
+
+
+def _fill(row, d, meta):
+    row["type"] = row.get("type") or d.get("agent_type") or meta.get("agentType") or ""
+    row["desc"] = row.get("desc") or meta.get("description") or ""
+    row["model"] = row.get("model") or model_label(meta.get("model"), meta.get("pickedEffortModel"))
+    row["tool_use"] = row.get("tool_use") or meta.get("toolUseId") or ""
+
+
+def track_start(d):
+    import time
+    aid = d.get("agent_id")
+    if not isinstance(aid, str) or not aid:
+        return
+    meta = child_meta(d, aid)
+
+    def put(agents):
+        if not meta.get("description"):
+            taken = {r.get("tool_use") for r in agents.values()}
+            meta.update({k: v for k, v in parent_spawn(d, taken).items() if v})
+        row = agents.setdefault(aid, {"id": aid, "start": int(time.time() * 1000), "end": None, "result": ""})
+        row["session"] = d.get("session_id") or ""
+        _fill(row, d, meta)
+    update_children(put)
+
+
+def track_stop(d, text):
+    import time
+    aid = d.get("agent_id")
+    if not isinstance(aid, str) or not aid:
+        return
+    meta = child_meta(d, aid)
+    ap = d.get("agent_transcript_path")
+
+    def put(agents):
+        row = agents.get(aid)
+        if row is None:  # the hook came after the child began: take its first entry's time
+            began = _first_stamp(ap) if isinstance(ap, str) else 0
+            row = agents.setdefault(aid, {"id": aid, "start": began or int(time.time() * 1000), "end": None, "result": ""})
+        _fill(row, d, meta)
+        row["end"] = int(time.time() * 1000)
+        row["result"] = first_word(text)
+    update_children(put)
+
+
 # ---------- events ----------
 
 def on_prompt(d):
@@ -523,17 +699,32 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
-    if d.get("stop_hook_active") or d.get("agent_type") not in CHILD_AGENTS:
-        return None
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
         text = last_text(path) if path and os.path.exists(path) else ""
-    why = child_verdict(text) if text else None
-    return {"decision": "block", "reason": why} if why else None
+    block = None
+    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS:
+        why = child_verdict(text) if text else None
+        block = {"decision": "block", "reason": why} if why else None
+    if block is None:  # a blocked report means the child keeps working: it is still running
+        try:
+            track_stop(d, text)
+        except Exception:
+            pass
+    return block
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool}
+def on_subagent_start(d):
+    try:
+        track_start(d)
+    except Exception:
+        pass
+    return None  # prints nothing: 0 model tokens (owner 11.12 «если токены уйдут на постройку и больше не будут тратиться»)
+
+
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStart": on_subagent_start, "SubagentStop": on_subagent_stop,
+            "PreToolUse": on_pretool}
 
 
 def main():
