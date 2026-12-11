@@ -11,7 +11,7 @@ description: >
 
 # Research in alpha
 
-**All research rules are one file: `docs/research/RULEBOOK.md`** (frame · before a run · the run · the verdict · reporting; the owner decisions still pending are its §0). Read it at the start of a task. This skill holds the procedure and the method references; it no longer carries rules of its own.
+**All research rules are one file: `docs/research/RULEBOOK.md`** (frame · before a run · the run · the verdict · reporting). Read it at the start of a task. This skill holds the procedure and the method references; it no longer carries rules of its own.
 
 A backtest is a measurement, not a result. Research differs from brute-force search in that the question, the data,
 the metric and the verdict rule are written **before** the run, and the result is read with the noise and the number of trials.

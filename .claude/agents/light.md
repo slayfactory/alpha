@@ -1,8 +1,8 @@
 ---
 name: light
-description: "Trivial edits and lookups (one file, an obvious change, a fact to find). Haiku 5.5 high (owner rules)."
+description: "Trivial edits and lookups (one file, an obvious change, a fact to find). Haiku 5.5 xhigh (S-200: «Хайку ставь на экстра хай»)."
 model: claude-haiku-5-5
-effort: high
+effort: xhigh
 disallowedTools: Agent, Workflow, mcp__claude-artifacts
 ---
 
