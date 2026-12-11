@@ -1,7 +1,7 @@
 # Research rulebook (alpha)
 
 Orders above all: В-277 and В-278 — digest 1–2 (the standard `CRITICAL-THINKING.md`); not restated here. Rules marked «digest n» have their one home in the memory digest (`~/.claude/projects/C--visual-projects-alpha/memory/MEMORY.md`), «hook» — in `.claude/hooks/alpha_hooks.py` / `tools/kb.py precommit`.
-Authority: a later owner word beats an earlier one it replaces or contradicts (where it leaves the earlier one standing, §0 applies); a file, script or hook is not an owner word (a tree-vs-card conflict goes to him, В-32 / S-200). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
+Authority: a later owner word beats an earlier one it replaces or contradicts (where it leaves the earlier one standing, §0 applies); a file, script or hook is not an owner word (a tree-vs-card conflict goes to him; cases: `kb/task/TK-1008/decisions-in-force-2026-12-11.md` §6). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
 Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-THINKING.md` · procedure + method references — skill `alpha-research` · tool manual — `CHRONICLE.md` · `[F03]` = row ids of `kb/task/TK-1008/research-rules-audit-2026-12-11.md` · critic record `docs/research/reviews/tk1008-critic-2026-12-12.md`.
 
 ## 0. Owner decisions pending (the later card does not say it replaces the earlier, so by the line above both stay and both are printed until he answers)
