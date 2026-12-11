@@ -8,12 +8,27 @@ chron = "/chron/"   # TK-646: летопись на том же сайте — �
 memory_from = "2026-12-12"   # TK-1017: a decision card dated from here needs `memory: none` or `memory: MEMORY.md:<line>`
 orphans = "error"   # карточка без единой связи: error — блокирует коммит, warn — только предупреждение
 
-[site]   # TK-1018: the site's default (working) view; archived cards stay on disk, links keep working
-base = "В-254"                                # the frozen base of P-42: main-page block «База стратегии»
-base_numbers = "Measured before the freeze"   # the line of the base card that carries its headline numbers (shown as written, not recomputed)
-base_more = ["В-255", "В-256", "В-257"]       # later decisions that changed the base (shown under the base)
-recent_days = "1"                             # a task dated within N days of the newest task stays in the working view
-keep = []                                     # ids that stay in the working view whatever the rules say
+[site]   # TK-1018 v2: the site's working view; archived cards stay on disk, links keep working
+base = "В-257"                                # the current base of P-42 (the latest accepted line): main-page block «База стратегии»
+base_numbers = "Numbers (TK-886"             # the line of the base card that carries its headline numbers (shown as written, not recomputed)
+base_note = "числа записаны в карточке и не пересчитаны; longest gap = перехай (дней до нового максимума); проверка вперёд — В-262, ещё не прочитана"
+base_chain = ["В-254", "В-255", "В-256", "В-257"]   # base steps in order: shown on the main page; tasks they link stay in the working view
+
+[keep]   # the latest card of each live line (judgment, 12.12) + the K5N / K0N cards of the switch rule: id = "line"
+TK-921 = "В-262 K5N ↔ K0N switch rule"
+TK-923 = "В-262 case K5N → K0N"
+TK-962 = "forward shadow line K5N + e 0,25 (daily srv job)"
+TK-983 = "position = whole deposit (В-274): finding on K0N + e"
+TK-1000 = "position = whole deposit: equity page"
+TK-1003 = "coin pools at the entry; leads H-372 / H-373"
+TK-1014 = "engine vs decisions (its Next)"
+TK-1016 = "В-233 portfolio orders on the base"
+TK-1002 = "the stuck-short exit line (latest)"
+TK-985 = "communicating vessels frame (В-276)"
+TK-970 = "hypothesis bank in the Chronicle"
+TK-1013 = "rulebook conflicts closed"
+TK-1017 = "memory digest check"
+TK-1018 = "this site"
 
 [archive]   # explicit archive: id = "reason shown on the site" (runbooks, rules, findings; decisions, tasks, protocols follow the rules of archive_map)
 decisions-registry = "реестр решений давно в карточках В-N; правило в AGENTS.md"

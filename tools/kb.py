@@ -365,7 +365,9 @@ def check_cards(kb, cards, issues):
         if c.id not in linked:
             issues.append(Issue(c.path, level, "orphan", "нет ни исходящих, ни входящих ссылок на другие карточки"))
     topics = {k for k, _ in TOPICS}
-    for c in cards:  # TK-1018: тема решения в силе — на главной сайта группа «Решения в силе»
+    for c in cards:  # TK-1018: тема решения в силе — на главной сайта группа «Решения в силе»; `kind` — только one-off
+        if c.extra.get("kind", "one-off") != "one-off":
+            issues.append(Issue(c.path, "error", "bad-kind", "kind «%s»: допустимо только one-off (разовое, исполнено — в архив)" % c.extra["kind"]))
         t = c.extra.get("topic", "")
         if t and t not in topics:
             issues.append(Issue(c.path, "error", "bad-topic", "topic «%s» не из списка %s" % (t, "|".join(sorted(topics)))))
@@ -1033,8 +1035,9 @@ def site_nav(root, chron, cur):
 
 
 def archive_map(kb, cards):
-    """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [site]; файлы не двигаются, ссылки живы (TK-1018).
-    Решение/протокол — заменено или снято; задача остаётся, если открыта, на неё ссылается основа или открытая задача, она источник решения в силе или свежая; протокол — только П-42 / открытых линий."""
+    """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [site]; файлы не двигаются, ссылки живы (TK-1018 v2).
+    Решение: заменено / снято / `kind: one-off` (разовое, исполнено) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
+    Протокол остаётся: идёт, или на него ссылаются цепочка базы / открытая задача."""
     cfg = kb.cfg.get("site") or {}
     edges = [e for e in edges_of(cards) if e.kind != "supersedes"]
     new = {}
@@ -1042,12 +1045,9 @@ def archive_map(kb, cards):
         for t in c.supersedes:
             new.setdefault(t, []).append(c.id)
     live = {c.id for c in cards if c.type == "task" and c.status in ("open", "running")}
-    in_force = {c.id for c in cards if c.type == "decision" and c.status not in ("superseded", "dropped")}
-    line = {e.dst for e in edges if e.src in live or e.src == cfg.get("base")}   # на что показывают основа и открытые задачи
-    source = {e.dst for e in edges if e.src in in_force}                          # что цитируют решения в силе
-    dates = [c.date for c in cards if c.type == "task"]
-    cut = (datetime.date.fromisoformat(max(dates)) - datetime.timedelta(days=int(cfg["recent_days"]))).isoformat() if dates and cfg.get("recent_days") else "9999"
-    keep = set(cfg.get("keep") or [])
+    chain = {e.dst for e in edges if e.src in set(cfg.get("base_chain") or [])}   # задачи и протоколы, на которые ссылаются шаги базы
+    liveref = {e.dst for e in edges if e.src in live}
+    keep = kb.cfg.get("keep") or {}
     manual = kb.cfg.get("archive") or {}
     out = {}
     for c in cards:
@@ -1057,9 +1057,11 @@ def archive_map(kb, cards):
             continue
         elif c.status in ("superseded", "dropped"):
             out[c.id] = ("заменено: " + ", ".join(new[c.id])) if c.id in new else "снято"
-        elif c.type == "task" and not (c.id in line or c.id in source or c.date >= cut):
-            out[c.id] = "задача закрыта, текущему состоянию не нужна"
-        elif c.type == "protocol" and c.status != "running" and c.id not in line:
+        elif c.extra.get("kind") == "one-off":
+            out[c.id] = "разовое, исполнено"
+        elif c.type == "task" and c.id not in chain:
+            out[c.id] = "задача закрыта: не в цепочке базы и не последняя карточка живой линии"
+        elif c.type == "protocol" and c.status != "running" and c.id not in chain | liveref:
             out[c.id] = "протокол прошлой базы или закрытой задачи"
     return out
 
@@ -1094,12 +1096,11 @@ def home_body(kb, cards, arch):
     base = by.get(cfg.get("base", ""))
     if base:
         num = next((l.strip().lstrip("-* ") for l in base.body.splitlines() if cfg.get("base_numbers", "\0") in l), "")
-        more = "".join("<li>%s %s<span>%s</span></li>" % (a(by[i]), badges(by[i]), short(by[i])) for i in cfg.get("base_more") or [] if i in by)
-        out.append('<section class="blk"><h2>База стратегии</h2><p>%s — %s</p>%s%s</section>' % (
-            a(base), short(base),
-            ('<p class="num">%s</p><p class="note">числа записаны в карточке до заморозки и не пересчитаны%s</p>' % (
-                md_inline(num, link), "" if "перехай" in num.lower() else "; перехай и просадка в карточке не записаны — не посчитано")) if num else "",
-            ('<p>Позже добавлено в базу:</p><ul class="links">%s</ul>' % more) if more else ""))
+        steps = "".join("<li>%s %s<span>%s</span></li>" % (a(by[i]), html.escape(by[i].date), short(by[i])) for i in cfg.get("base_chain") or [] if i in by)
+        out.append('<section class="blk"><h2>База стратегии</h2><p>Текущая — %s, %s: %s</p>%s%s</section>' % (
+            a(base), html.escape(base.date), short(base),
+            ('<p class="num">%s</p><p class="note">%s</p>' % (md_inline(num, link), html.escape(cfg.get("base_note", "числа записаны в карточке и не пересчитаны")))) if num else "",
+            ('<p>Цепочка базы:</p><ul class="links">%s</ul>' % steps) if steps else ""))
     work = sorted((c for c in cards if c.type == "task" and c.status in ("open", "running")), key=lambda c: (c.date, c.id), reverse=True)
     rows = ""
     for c in work:
