@@ -14,13 +14,25 @@ Work in Orca follows pstack: the coordinator is the main chat, executors / verif
 
 ## Where things are
 
+| kind | the one place to write and to look |
+|---|---|
+| owner decision | card `kb/decision/` (`kb.py show / find`) |
+| task state, «Next» | card `kb/task/TK-NNN.md`; the coordinator's state `docs/plan/coord-handoff.md` |
+| result: report, tables, data | the task card + `kb/task/TK-NNN/` (not `docs/findings/`, frozen) |
+| verdict, numbers, protocol, pre-registration, hypothesis | the Chronicle DB (`chron.py add / psec add / hyp`) |
+| critic / verifier record | `docs/research/reviews/tkNNN-<role>-<date>.md` |
+| standing rules | `.claude/` (hook > agent file > skill reference), map `docs/findings/rules-audit-2026-12-11.md` |
+| how-to, machines | `kb/runbook`, `kb/machine`, `docs/COMMANDS.md` |
+| scripts | `tools/p42/tkNNN/` per task; code `src/` |
+| old / frozen | `docs/archive/` |
+
 - The owner's decisions — cards in `kb/decision/` (В-N from 14.10.2026, S-N = «SETTLED В-N»): `python tools/kb.py show В-NNN` / `find "<words>"`; a new one — a card В-<next number> (`kb/README.md`). the old registries are frozen in `docs/archive/` (`decisions-2026-11-20.md`, `SETTLED-2026-11-20.md`); do not edit `docs/plan/BUSINESS-TASK.md`.
-- Research: skill `.claude/skills/alpha-research/` (mandatory before a trading conclusion), checks `docs/research/reviews/`.
+- Research: skill `.claude/skills/alpha-research/` (mandatory before a trading conclusion), a critic / verifier record — `docs/research/reviews/tkNNN-<role>-<YYYY-MM-DD>.md` (the existing rule, not `kb/task/TK-N/data`).
 - **The working frame of П-42 (В-276): communicating vessels — `docs/research/VESSELS.md`.** Every task starts as a row of that page (vessel, reason, pp a month, ceiling counted before any run, data that sees the object); no row — no task (В-272).
 - **The Chronicle is a DB on srv** (TK-646; http://5.231.25.224:8091/chron/): a verdict / pre-registration / amendment — `python tools/chron.py add`, a protocol section — `chron.py psec add` (`--prereg` = before the run, immutable afterwards), not md (the old md snapshots — `docs/archive/chronicle-2026-11-20/`; `docs/research/P-42-level-breakout.md` is the pointer to the live П-42 protocol); before a merge — `python tools/chron.py check`; the procedure — `docs/research/CHRONICLE.md`.
 - **The hypothesis bank is in the same DB** (TK-970; http://5.231.25.224:8091/chron/h/): `python tools/chron.py hyp list / show / add / set`, one row H-NNN per idea, old ids (Г-NN, Fable:A1 …) as aliases; the old md / csv banks — `docs/archive/plan/`, `docs/archive/research/`.
 - **The knowledge base `kb/`** (TK-629, http://5.231.25.224:8091/): a thread's result is a card; the status and the «Дальше» ("Next") section live in the task card, not in new handoff files; before a commit `python tools/kb.py check`.
-- Analyses and measurements — `docs/findings/<topic>-<YYYY-MM-DD>.md` (live ones only; the inventory — `README.md` in the same directory); raw data — `data/` (gitignored); old — `docs/archive/`. Architecture and modules of `src/` — `docs/ARCHITECTURE.md`, commands and pitfalls — `docs/COMMANDS.md`.
+- **Where a new result goes (TK-1007): the task card `kb/task/TK-NNN.md` + its directory `kb/task/TK-NNN/` (report, tables, csv, png); the verdict and numbers — a Chronicle entry. `docs/findings/` is frozen: it takes no new files** (the old ones: `docs/findings/README.md`; stale ones — `docs/archive/findings/`). Raw data — `data/` (gitignored). Architecture and modules of `src/` — `docs/ARCHITECTURE.md`, commands and pitfalls — `docs/COMMANDS.md`.
 
 ## Machines
 
