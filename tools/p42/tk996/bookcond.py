@@ -32,7 +32,7 @@ BAND = 0.001          # 10 bps
 VER_R = 0.003         # |mid - R| <= 30 bps: the store is exact (extract.py docstring)
 
 
-@njit(cache=False)
+@njit(cache=True)
 def kernel(bt, bk, bq, bbid, rsflag, at, alo, ahi, taus, nK, base, band_lo, band_hi, out):
     """dense replay. bk / alo / ahi are offset ints (k - k0); idx = bk - kmin; kabs = idx + base (base = kmin + k0). band_lo / band_hi (kabs) per tau.
     out[ti] = (best bid kabs, best ask kabs, anchor centre kabs, sum kabs*q over the band, sum kabs*q over the touch band, found) — -1 where missing."""
