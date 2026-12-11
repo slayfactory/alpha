@@ -28,6 +28,8 @@ UPDATE 11.12 ~12:30 GMT+4 (NEWEST — nothing is running, all threads stopped): 
 
 UPDATE 11.12 ~12:40 GMT+4 (NEWEST): housekeeping LAUNCHED — TK-993 «red python tests of the shared verdict module, broken Chronicle links, stale statuses», executor thr_3idruktani (PC, Sonnet xhigh), brief `brief-tk993.md`; no trading conclusion in it. When it reports: spawn a Fable verifier on its diff (--parent-self, read-only), then merge, tag, stop. It is the only live thread.
 
+UPDATE 11.12 ~13:30 GMT+4 (NEWEST — NO live threads): TK-993 trunk hygiene MERGED ed74cd66c (tag archive/tk-993-v1; verifier Fable LAND): python gate green (58 files, 747 tests, one process per file; test_tk606 stays deselected — ml_features.json 120 keys vs params.rs 246); Chronicle check 117 → 22 errors + 95 «removed by a recorded cut» (whitelist of the two cut commits only); statuses fixed (TK-973, 976, 836 done; TK-837 / 839 / 840 / 841 dropped citing В-250 + TK-843; H-363 «не ясно»; H-362 → postponed = a judgment call, show the owner if he asks). LEFT: 22 Chronicle links pointing at unmerged TK-975 / TK-739 branches (merge-or-drop call), 3 old test_chron tests fail on srv for lack of `.git`, python tests are still not in GitHub CI (reason in kb/task/TK-993.md). CI of the last merges not checked. Everything else — see the ~12:30 update (open ideas wait for the owner's word).
+
 TASK AUDIT (owner order, Fable): `docs/research/reviews/tasks-audit-2026-12-11.md` (TK-987, merged). Costliest finding = the fill line (TK-989 below).
 
 LIVE (PC 3 children, Deck 3 — both at the limit; executors burn 260k fast → clear + tell the SAME thread; briefs in coordinator storage `C:/Users/Георгий/.bb/thread-storage/thr_ty6ae9r46y/brief-tk9NN.md`):
