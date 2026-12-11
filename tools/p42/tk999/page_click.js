@@ -1,5 +1,5 @@
-// TK-999: click test of the two run pages (#trades/tk999-base, #trades/tk999-sk1) and their equity lines on :8090 — Sofia only:
-//   PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node page_click.js <page url> <out dir> [width=1280] [tags=tk999-base,tk999-sk1]
+// TK-999: click test of the run pages (#trades/tk999-base, tk999-sk1, tk999-s10-sk, tk999-s10f-sk) and their equity lines on :8090 — Sofia only:
+//   PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node page_click.js <page url> <out dir> [width=1280] [tags=tk999-base,tk999-s10-sk,tk999-s10f-sk,tk999-sk1]
 // «Сделки» (run mode: label «прогон <tag>», no tab bar): rows = index.json, $ = engine × 5, % = $ / 500, МПП ≥ P&L ≥ МПУ, totals (n, Σ, %, win rate, Sharpe, drawdown, stops) = data = table, colours,
 //   a normal row / an `sb` row / a re-entry row (same coin and level as an earlier trade) / the first and the last row open their charts (tiles = row, fills = P&L), every chart file exists and is consistent.
 // «Эквити» (#equity/<tag>, then both lines on one chart): n and Σ = the equity file = index.json, compounding (100 % reinvest by entry day, whole period) recomputed independently, dashed = Σ, solid = compounded,
@@ -7,7 +7,7 @@
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, widthArg, tagsArg] = process.argv.slice(2);
-const W = +(widthArg || 1280), H = W <= 640 ? 800 : 900, TAGS = (tagsArg || 'tk999-base,tk999-sk1').split(',');
+const W = +(widthArg || 1280), H = W <= 640 ? 800 : 900, TAGS = (tagsArg || 'tk999-base,tk999-s10-sk,tk999-s10f-sk,tk999-sk1').split(',');
 fs.mkdirSync(out, {recursive: true});
 const base = url.split('#')[0];
 let checks = 0; const fails = [], errs = [];
@@ -41,7 +41,7 @@ async function check(p, tag) {
   ok(Math.abs(val(sm.sump) - isum / 500 * 100) <= 0.05, `${tag}: % margin ${sm.sump} = Σ / 500`);
   const st = T.filter(t => t[I('kind')] === 'stop'), w = T.filter(t => t[I('pnl')] > 0 && t[I('kind')] !== 'stop').length, st$ = st.reduce((z, t) => z + t[I('pnl')], 0) * LEV;
   ok(sm.win.replace(/\s/g, '').endsWith(`${w}из${rows.length}`), `${tag}: win rate ${sm.win}`);
-  ok(sm.stops.startsWith(st.length + ' ') && Math.abs(val(sm.stops.split('·')[1]) - st$) <= 0.01, `${tag}: stops ${sm.stops} = ${st.length}, ${st$.toFixed(2)} $`);
+  ok(st.length === 0 ? sm.stops.trim() === '0' : (sm.stops.startsWith(st.length + ' ') && Math.abs(val(sm.stops.split('·')[1]) - st$) <= 0.01), `${tag}: stops ${sm.stops} = ${st.length}, ${st$.toFixed(2)} $`);   // a cell with the 10 % stop and the rule has no stop at all: the page prints «0»
   const d0 = Math.floor(Date.parse(idx.lo + 'T00:00:00Z') / 864e5), ex = T.map(t => [Math.floor(t[I('exit_ms')] / 864e5) - d0, t[I('pnl')] * LEV]), nd = Math.max(...ex.map(e => e[0])) + 1, S = new Array(nd).fill(0);
   ex.forEach(([d, v]) => { S[d] += v; }); const mu = S.reduce((a, b) => a + b, 0) / nd, sdv = Math.sqrt(S.reduce((a, b) => a + (b - mu) ** 2, 0) / (nd - 1)), shr = mu / sdv * Math.sqrt(365);
   ok(Math.abs(val(sm.sh) - shr) <= 0.006, `${tag}: Sharpe ${sm.sh} = ${shr.toFixed(3)}`);
@@ -105,7 +105,7 @@ const geom = p => p.evaluate(() => ({over: document.documentElement.scrollWidth 
     console.log(`${tag}: rows to open — first ${first[0]}, normal ${norm && norm[0]}, stop ${stop && stop[0]}, sb ${sb && sb[0]}, re-entry ${re && re[0]}, last ${last[0]}`);
     await openRow(p, `${tag} first`, first[0]);
     await openRow(p, `${tag} normal`, norm[0]);
-    await openRow(p, `${tag} stop`, stop[0]);
+    if (stop) await openRow(p, `${tag} stop`, stop[0]);
     if (sb) await openRow(p, `${tag} sb`, sb[0]);
     if (re) await openRow(p, `${tag} re-entry`, re[0]);
     await openRow(p, `${tag} last`, last[0]);
