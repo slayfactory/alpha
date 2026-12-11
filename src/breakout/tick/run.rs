@@ -1262,6 +1262,7 @@ pub fn run_tick_skip(
                                     }
                                     ext[i] = x;
                                     changed = true;
+                                    // TK-985: s1 is forbidden with rd (validation); if that is ever lifted, lot 1 here needs s1_end = m2.
                                     let lci = LevelCtx {
                                         tk_ext: x,
                                         l2s_ms: l2s_m,
