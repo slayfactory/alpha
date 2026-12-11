@@ -50,6 +50,7 @@ def scan(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--go", action="store_true")
+    ap.add_argument("--min-free-gb", default="40", help="store-fill refuses below this free space (TK-1000: 5 at 38 GB free; the daily flow keeps 40)")
     ap.add_argument("--from", dest="frm", default="2026-11-14")
     ap.add_argument("--dl", default="/data/p42-tk616/fwd/dl/aggtrades")
     ap.add_argument("--store", default="/data/p42-tk599/tick-store")
@@ -72,7 +73,7 @@ def main():
             os.makedirs(os.path.join(lt, s), exist_ok=True)
             os.symlink(p, os.path.join(lt, s, os.path.basename(p)))
         env = dict(os.environ, P42_T0=min(d for _, d, _ in need))
-        r = subprocess.run([a.bin, "breakout", "store-fill", "--trades", lt, "--store", a.store, "--threads", "4", "--min-free-gb", "40",
+        r = subprocess.run([a.bin, "breakout", "store-fill", "--trades", lt, "--store", a.store, "--threads", "4", "--min-free-gb", a.min_free_gb,
                             "--report", os.path.join(a.work, "fill-report")], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         print(r.stdout[-600:])
         if r.returncode:

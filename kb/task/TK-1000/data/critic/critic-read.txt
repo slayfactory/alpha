@@ -1,0 +1,262 @@
+## [store]
+c539 539, live on D 522, live not in c539 0
+left out 17: last archive day min 2026-07-02 max 2026-10-28; with a day >= 14.11: []; not in contracts.csv: []
+left-out contracts with a store file in 14.11–10.12: []
+live contracts first listed after 14.11: []
+day | files | GB | missing
+2026-11-14 | 522 | 0.184 | 0
+2026-11-15 | 522 | 0.148 | 0
+2026-11-16 | 522 | 0.136 | 0
+2026-11-17 | 522 | 0.133 | 0
+2026-11-18 | 522 | 0.119 | 0
+2026-11-19 | 522 | 0.127 | 0
+2026-11-20 | 522 | 0.161 | 0
+2026-11-21 | 522 | 0.151 | 0
+2026-11-22 | 522 | 0.133 | 0
+2026-11-23 | 522 | 0.150 | 0
+2026-11-24 | 522 | 0.130 | 0
+2026-11-25 | 522 | 0.137 | 0
+2026-11-26 | 522 | 0.117 | 0
+2026-11-27 | 522 | 0.134 | 0
+2026-11-28 | 522 | 0.126 | 0
+2026-11-29 | 522 | 0.152 | 0
+2026-11-30 | 522 | 0.202 | 0
+2026-12-01 | 522 | 0.169 | 0
+2026-12-02 | 522 | 0.152 | 0
+2026-12-03 | 522 | 0.261 | 0
+2026-12-04 | 522 | 0.266 | 0
+2026-12-05 | 522 | 0.278 | 0
+2026-12-06 | 522 | 0.167 | 0
+2026-12-07 | 522 | 0.160 | 0
+2026-12-08 | 522 | 0.145 | 0
+2026-12-09 | 522 | 0.152 | 0
+2026-12-10 | 522 | 0.130 | 0
+coin-days present 14094 of 14094; missing inside a contract's listed life: 0 []
+08.12–10.12 headers: bad 0, trades without a quantity block 0, rows 142474793
+archive listing: aggTrades coin-days 14.11–10.12 of c539 contracts 14094
+
+## [rows] % of the deposit, position = deposit, first-come
+
+### tk999-base (x_e25_cn); new-day rows dropped by first-come: 0; forced rows in the new fwd file: 0
+period | n | stops | small | wins | net
+old to 13.11 | 615 | 42 · -65.31 | 239 · -29.51 | 334 · +145.29 | +50.47
+new 14.11–10.12 | 24 | 4 · -6.35 | 12 · -1.36 | 8 · +2.35 | -5.36
+14.11–04.12 | 18 | 2 · -2.47 | 10 · -1.18 | 6 · +1.46 | -2.19
+05.12–06.12 | 3 | 0 · +0.00 | 2 · -0.18 | 1 · +0.11 | -0.07
+07.12–09.12 | 0 | 0 · +0.00 | 0 · +0.00 | 0 · +0.00 | +0.00
+10.12 | 3 | 2 · -3.88 | 0 · +0.00 | 1 · +0.78 | -3.10
+Nov 14–30 | 11 | 0 · +0.00 | 6 · -0.83 | 5 · +1.35 | +0.52
+Dec 1–10 | 13 | 4 · -6.35 | 6 · -0.53 | 3 · +0.99 | -5.88
+Nov 1–13 | 10 | 0 · +0.00 | 4 · -0.54 | 6 · +3.85 | +3.30
+Nov whole | 21 | 0 · +0.00 | 10 · -1.38 | 11 · +5.20 | +3.82
+worst 3: [('RIVERUSDT', '2026-12-10', 'stop', -2.62), ('IOTXUSDT', '2026-12-10', 'stop', -1.26), ('USELESSUSDT', '2026-12-04', 'stop', -1.26)] | net without the worst: -2.75
+best: [('POWERUSDT', '2026-12-10', 'trail', 0.78)]
+old period rolling 27-day sums: n 444, min -6.09, p5 -3.80, median +2.96, share <= new (-5.36): 0.7 %, share < 0: 23.9 %
+old period rolling 24-trade win counts: min 6, share <= new (8): 3.4 %
+
+### tk999-sk1 (x_e25_cn_sk1); new-day rows dropped by first-come: 0; forced rows in the new fwd file: 0
+period | n | stops | small | wins | net
+old to 13.11 | 711 | 15 · -23.52 | 364 · -70.75 | 332 · +144.80 | +50.52
+new 14.11–10.12 | 32 | 2 · -3.91 | 22 · -5.37 | 8 · +2.35 | -6.93
+14.11–04.12 | 23 | 0 · +0.00 | 17 · -4.33 | 6 · +1.46 | -2.87
+05.12–06.12 | 5 | 0 · +0.00 | 4 · -0.61 | 1 · +0.11 | -0.50
+07.12–09.12 | 0 | 0 · +0.00 | 0 · +0.00 | 0 · +0.00 | +0.00
+10.12 | 4 | 2 · -3.91 | 1 · -0.43 | 1 · +0.78 | -3.56
+Nov 14–30 | 13 | 0 · +0.00 | 8 · -1.07 | 5 · +1.35 | +0.28
+Dec 1–10 | 19 | 2 · -3.91 | 14 · -4.29 | 3 · +0.99 | -7.21
+Nov 1–13 | 11 | 0 · +0.00 | 5 · -0.77 | 6 · +3.82 | +3.05
+Nov whole | 24 | 0 · +0.00 | 13 · -1.85 | 11 · +5.17 | +3.33
+worst 3: [('RIVERUSDT', '2026-12-10', 'stop', -2.62), ('IOTXUSDT', '2026-12-10', 'stop', -1.29), ('BILLUSDT', '2026-12-03', 'sb', -1.08)] | net without the worst: -4.31
+best: [('POWERUSDT', '2026-12-10', 'trail', 0.78)]
+old period rolling 27-day sums: n 444, min -6.52, p5 -4.43, median +2.99, share <= new (-6.93): 0.0 %, share < 0: 20.0 %
+old period rolling 32-trade win counts: min 7, share <= new (8): 1.8 %
+
+### tk999-s10-sk (cn_s10p0_m1_sk); new-day rows dropped by first-come: 0; forced rows in the new fwd file: 0
+period | n | stops | small | wins | net
+old to 13.11 | 618 | 0 · +0.00 | 331 · -69.83 | 287 · +125.72 | +55.89
+new 14.11–10.12 | 24 | 1 · -10.15 | 15 · -4.77 | 8 · +2.35 | -12.57
+14.11–04.12 | 18 | 0 · +0.00 | 12 · -3.90 | 6 · +1.46 | -2.44
+05.12–06.12 | 3 | 0 · +0.00 | 2 · -0.44 | 1 · +0.11 | -0.33
+07.12–09.12 | 0 | 0 · +0.00 | 0 · +0.00 | 0 · +0.00 | +0.00
+10.12 | 3 | 1 · -10.15 | 1 · -0.43 | 1 · +0.78 | -9.80
+Nov 14–30 | 11 | 0 · +0.00 | 6 · -0.83 | 5 · +1.35 | +0.53
+Dec 1–10 | 13 | 1 · -10.15 | 9 · -3.94 | 3 · +0.99 | -13.09
+Nov 1–13 | 10 | 0 · +0.00 | 5 · -0.77 | 5 · +3.64 | +2.87
+Nov whole | 21 | 0 · +0.00 | 11 · -1.60 | 10 · +4.99 | +3.39
+worst 3: [('RIVERUSDT', '2026-12-10', 'stop', -10.15), ('BILLUSDT', '2026-12-03', 'sb', -1.08), ('BULLAUSDT', '2026-12-04', 'sb', -0.64)] | net without the worst: -2.42
+best: [('POWERUSDT', '2026-12-10', 'trail', 0.78)]
+old period rolling 27-day sums: n 444, min -3.64, p5 -1.51, median +3.00, share <= new (-12.57): 0.0 %, share < 0: 15.3 %
+old period rolling 24-trade win counts: min 5, share <= new (8): 12.3 %
+
+### tk999-s10f-sk (cn_s10p0_m2_sk); new-day rows dropped by first-come: 0; forced rows in the new fwd file: 0
+period | n | stops | small | wins | net
+old to 13.11 | 618 | 0 · +0.00 | 401 · -79.63 | 217 · +146.82 | +67.19
+new 14.11–10.12 | 24 | 1 · -10.15 | 19 · -5.41 | 4 · +1.34 | -14.22
+14.11–04.12 | 18 | 0 · +0.00 | 15 · -4.36 | 3 · +0.60 | -3.77
+05.12–06.12 | 3 | 0 · +0.00 | 3 · -0.62 | 0 · +0.00 | -0.62
+07.12–09.12 | 0 | 0 · +0.00 | 0 · +0.00 | 0 · +0.00 | +0.00
+10.12 | 3 | 1 · -10.15 | 1 · -0.43 | 1 · +0.74 | -9.84
+Nov 14–30 | 11 | 0 · +0.00 | 8 · -1.26 | 3 · +0.60 | -0.66
+Dec 1–10 | 13 | 1 · -10.15 | 11 · -4.15 | 1 · +0.74 | -13.56
+Nov 1–13 | 10 | 0 · +0.00 | 6 · -1.11 | 4 · +3.03 | +1.92
+Nov whole | 21 | 0 · +0.00 | 14 · -2.37 | 7 · +3.62 | +1.25
+worst 3: [('RIVERUSDT', '2026-12-10', 'stop', -10.15), ('BILLUSDT', '2026-12-03', 'sb', -1.08), ('BULLAUSDT', '2026-12-04', 'sb', -0.64)] | net without the worst: -4.08
+best: [('POWERUSDT', '2026-12-10', 'trail', 0.74)]
+old period rolling 27-day sums: n 444, min -5.12, p5 -1.77, median +3.11, share <= new (-14.22): 0.0 %, share < 0: 18.2 %
+old period rolling 24-trade win counts: min 4, share <= new (4): 1.2 %
+
+### trade list, new days (base | sk1 | s10-sk | s10f-sk: kind pct age_s)
+15.11 01:10:42 INJUSDT | rt -0.06 794s | sb -0.18 61s | sb -0.18 61s | sb -0.18 61s
+15.11 01:22:23 INJUSDT | — | rt -0.06 93s | — | —
+17.11 09:02:04 KAVAUSDT | trail +0.25 61s | trail +0.25 61s | trail +0.25 61s | trail +0.12 61s
+19.11 15:01:21 BREVUSDT | rt -0.17 804s | sb -0.16 64s | sb -0.16 64s | sb -0.16 64s
+19.11 15:08:07 BREVUSDT | — | rt -0.19 398s | — | —
+20.11 14:12:46 MMTUSDT | rt +0.25 31s | rt +0.25 31s | rt +0.25 31s | rt -0.13 38s
+21.11 03:31:43 ELSAUSDT | rt +0.35 6s | rt +0.35 6s | rt +0.35 6s | rt -0.20 9s
+23.11 05:21:06 VVVUSDT | trail +0.30 181s | trail +0.30 181s | trail +0.30 181s | trail +0.27 181s
+24.11 07:51:03 BTWUSDT | rt -0.23 56s | rt -0.23 56s | rt -0.23 56s | rt -0.23 56s
+24.11 15:07:07 ZECUSDT | rt -0.02 101s | rt -0.02 101s | rt -0.02 101s | rt -0.12 101s
+25.11 03:18:01 MMTUSDT | rt -0.18 99s | sb -0.06 61s | sb -0.06 61s | sb -0.06 61s
+27.11 05:49:32 MMTUSDT | rt +0.20 0s | rt +0.20 0s | rt +0.20 0s | rt +0.20 0s
+30.11 10:02:20 TAGUSDT | rt -0.18 469s | rt -0.18 469s | rt -0.18 469s | rt -0.18 469s
+01.12 10:41:53 OUSDT | rt -0.10 0s | rt -0.10 0s | rt -0.10 0s | rt -0.10 0s
+02.12 04:51:00 BLESSUSDT | rt -0.11 167s | sb -0.42 60s | sb -0.42 60s | sb -0.42 60s
+02.12 04:53:33 BLESSUSDT | — | rt -0.05 14s | — | —
+03.12 05:30:19 BILLUSDT | stop -1.21 67s | sb -1.08 60s | sb -1.08 60s | sb -1.08 60s
+03.12 17:34:09 MEMEUSDT | rt -0.06 1632s | sb -0.29 60s | sb -0.29 60s | sb -0.29 60s
+03.12 18:00:32 MEMEUSDT | — | rt -0.07 50s | — | —
+04.12 02:49:58 BULLAUSDT | rt -0.08 125s | sb -0.64 61s | sb -0.64 61s | sb -0.64 61s
+04.12 02:51:21 BULLAUSDT | — | rt -0.06 42s | — | —
+04.12 14:49:40 ENAUSDT | rt +0.10 2301s | rt +0.10 2301s | rt +0.10 2301s | rt -0.03 2879s
+04.12 18:02:32 USELESSUSDT | stop -1.26 1325s | sb -0.54 61s | sb -0.54 61s | sb -0.54 61s
+05.12 12:31:04 BTCUSDT | rt -0.05 105s | sb -0.16 60s | sb -0.16 60s | sb -0.16 60s
+05.12 12:32:49 BTCUSDT | — | rt -0.05 0s | — | —
+05.12 15:56:00 LITUSDT | rt -0.13 607s | sb -0.28 61s | sb -0.28 61s | sb -0.28 61s
+05.12 16:02:15 LITUSDT | — | rt -0.12 233s | — | —
+06.12 17:01:45 FIGHTUSDT | rt +0.11 1s | rt +0.11 1s | rt +0.11 1s | rt -0.18 3s
+10.12 10:00:17 RIVERUSDT | stop -2.62 549s | stop -2.62 549s | stop -10.15 10590s | stop -10.15 10590s
+10.12 13:07:26 POWERUSDT | trail +0.78 4s | trail +0.78 4s | trail +0.78 4s | trail +0.74 4s
+10.12 15:07:06 IOTXUSDT | stop -1.26 194s | sb -0.43 60s | sb -0.43 60s | sb -0.43 60s
+10.12 15:12:08 IOTXUSDT | — | stop -1.29 3359s | — | —
+
+## [stored] new fwd (archive) against the stored TK-999 fwd (bot tree), owned days 25.11 on
+tk999-base: new 16, stored 13, identical 13, different 0 [], only stored [], only new [('RIVERUSDT', '10.12 10:00:17', 'stop', -2.62), ('POWERUSDT', '10.12 13:07:26', 'trail', 0.78), ('IOTXUSDT', '10.12 15:07:06', 'stop', -1.26)]
+   n1 (owned 14.11–24.11): 8 trades in the stored TK-999 run
+tk999-sk1: new 22, stored 18, identical 18, different 0 [], only stored [], only new [('RIVERUSDT', '10.12 10:00:17', 'stop', -2.62), ('POWERUSDT', '10.12 13:07:26', 'trail', 0.78), ('IOTXUSDT', '10.12 15:07:06', 'sb', -0.43), ('IOTXUSDT', '10.12 15:12:08', 'stop', -1.29)]
+   n1 (owned 14.11–24.11): 10 trades in the stored TK-999 run
+tk999-s10-sk: new 16, stored 13, identical 13, different 0 [], only stored [], only new [('RIVERUSDT', '10.12 10:00:17', 'stop', -10.15), ('POWERUSDT', '10.12 13:07:26', 'trail', 0.78), ('IOTXUSDT', '10.12 15:07:06', 'sb', -0.43)]
+   n1 (owned 14.11–24.11): 8 trades in the stored TK-999 run
+tk999-s10f-sk: new 16, stored 13, identical 13, different 0 [], only stored [], only new [('RIVERUSDT', '10.12 10:00:17', 'stop', -10.15), ('POWERUSDT', '10.12 13:07:26', 'trail', 0.74), ('IOTXUSDT', '10.12 15:07:06', 'sb', -0.43)]
+   n1 (owned 14.11–24.11): 8 trades in the stored TK-999 run
+tk999-base raw overlap 19.11–24.11: n1 6, new fwd 6, identical 6
+
+## [rule] the 60-s rule from the ticks, every new-day trade of the 10 % stop + rule line (tk999-s10-sk)
+entry UTC | coin | base: kind pct age | rule line: kind pct | best 1-s close our way bps (sec) | lowest print our way bps | close 60 s against, bps | level touched | X $ / median $ (pct of history) | ticks say | engine | match
+15.11 01:10:42 | INJUSDT | rt -0.06 794s | sb -0.18 61s | +0.5 (None) | +2.0 | +25.0 | 0 | 32205 / 29393 (53) | exit | exit | ok
+17.11 09:02:04 | KAVAUSDT | trail +0.25 61s | trail +0.25 61s | +75.8 (7) | +118.1 | -29.7 | 1 | 179028 / 12864 (100) | no: went 10 bps our way, level touched, close under the entry | no | ok
+19.11 15:01:21 | BREVUSDT | rt -0.17 804s | sb -0.16 64s | -8.7 (None) | -1.0 | +22.9 | 0 | 38277 / 18424 (84) | exit | exit | ok
+20.11 14:12:46 | MMTUSDT | rt +0.25 31s | rt +0.25 31s | +113.1 (13) | +117.4 | +26.4 | 1 | 651566 / 84506 (100) | closed before 60 s | no | ok
+21.11 03:31:43 | ELSAUSDT | rt +0.35 6s | rt +0.35 6s | +48.4 (5) | +99.3 | -23.7 | 1 | 100243 / 8953 (100) | closed before 60 s | no | ok
+23.11 05:21:06 | VVVUSDT | trail +0.30 181s | trail +0.30 181s | +12.9 (13) | +16.3 | +7.9 | 0 | 58277 / 20434 (70) | no: went 10 bps our way | no | ok
+24.11 07:51:03 | BTWUSDT | rt -0.23 56s | rt -0.23 56s | +21.8 (19) | +21.8 | +9.5 | 1 | 14399 / 3431 (92) | closed before 60 s | no | ok
+24.11 15:07:07 | ZECUSDT | rt -0.02 101s | rt -0.02 101s | +59.4 (2) | +62.0 | -25.5 | 1 | 5086256 / 675563 (100) | no: went 10 bps our way, level touched, close under the entry | no | ok
+25.11 03:18:01 | MMTUSDT | rt -0.18 99s | sb -0.06 61s | -1.0 (None) | +3.6 | +1.0 | 0 | 29609 / 28466 (51) | exit | exit | ok
+27.11 05:49:32 | MMTUSDT | rt +0.20 0s | rt +0.20 0s | +37.3 (1) | +92.0 | +11.9 | 1 | 209891 / 28739 (100) | closed before 60 s | no | ok
+30.11 10:02:20 | TAGUSDT | rt -0.18 469s | rt -0.18 469s | +10.1 (44) | +10.1 | -2.7 | 0 | 24121 / 5275 (94) | no: went 10 bps our way, close under the entry | no | ok
+01.12 10:41:53 | OUSDT | rt -0.10 0s | rt -0.10 0s | +24.2 (10) | +42.2 | +29.8 | 1 | 49334 / 3770 (100) | closed before 60 s | no | ok
+02.12 04:51:00 | BLESSUSDT | rt -0.11 167s | sb -0.42 60s | -39.3 (None) | -10.9 | +73.6 | 0 | 40800 / 16278 (84) | exit | exit | ok
+03.12 05:30:19 | BILLUSDT | stop -1.21 67s | sb -1.08 60s | -2.9 (None) | +4.7 | +205.0 | 0 | 74134 / 35237 (77) | exit | exit | ok
+03.12 17:34:09 | MEMEUSDT | rt -0.06 1632s | sb -0.29 60s | +1.3 (None) | +5.7 | +49.5 | 0 | 69646 / 27965 (94) | exit | exit | ok
+04.12 02:49:58 | BULLAUSDT | rt -0.08 125s | sb -0.64 61s | -2.9 (None) | +0.9 | +134.8 | 0 | 87719 / 24487 (100) | exit | exit | ok
+04.12 14:49:40 | ENAUSDT | rt +0.10 2301s | rt +0.10 2301s | +1.1 (None) | +2.1 | +37.5 | 0 | 66483 / 82572 (40) | no: quiet coin | no | ok
+04.12 18:02:32 | USELESSUSDT | stop -1.26 1325s | sb -0.54 61s | -10.1 (None) | -1.0 | +102.4 | 0 | 36316 / 4756 (95) | exit | exit | ok
+05.12 12:31:04 | BTCUSDT | rt -0.05 105s | sb -0.16 60s | -2.5 (None) | +2.0 | +24.1 | 0 | 28794647 / 17463624 (74) | exit | exit | ok
+05.12 15:56:00 | LITUSDT | rt -0.13 607s | sb -0.28 61s | +3.1 (None) | +5.1 | +52.4 | 0 | 13712 / 8908 (66) | exit | exit | ok
+06.12 17:01:45 | FIGHTUSDT | rt +0.11 1s | rt +0.11 1s | +38.9 (2) | +69.0 | -7.3 | 1 | 96625 / 11612 (100) | closed before 60 s | no | ok
+10.12 10:00:17 | RIVERUSDT | stop -2.62 549s | stop -10.15 10590s | +18.3 (16) | +18.3 | +5.8 | 0 | 50898 / 9532 (98) | no: went 10 bps our way | no | ok
+10.12 13:07:26 | POWERUSDT | trail +0.78 4s | trail +0.78 4s | +488.1 (4) | +643.3 | -282.3 | 1 | 603132 / 10058 (100) | closed before 60 s | no | ok
+10.12 15:07:06 | IOTXUSDT | stop -1.26 194s | sb -0.43 60s | -27.9 (None) | -6.4 | +78.9 | 0 | 83287 / 61335 (68) | exit | exit | ok
+ticks against the engine: 24 of 24
+
+## [river] RIVERUSDT 10.12.2026
+entry 10.12 10:00:17 UTC at 0.622838, level 0.621400 (23.1 bps under the entry); base exit stop 10.12 10:09:26 (549 s) -2.62 %; 10 % line exit stop 10.12 12:56:47 (10590 s) -10.15 %
+   fill lot 0 e1 10.12 10:00:17.157 px 0.622838 (+0.0 bps from the entry) trigger — note 
+   fill lot 1 e2 10.12 10:01:03.813 px 0.621638 (-19.3 bps from the entry) trigger 10.12 10:01:03 note later: price came within the e2 distance
+   fill lot 1 stop 10.12 12:51:18.158 px 0.684368 (+987.9 bps from the entry) trigger 10.12 12:51:18 note stop
+   fill lot 0 stop 10.12 12:56:47.428 px 0.685569 (+1007.2 bps from the entry) trigger 10.12 12:56:47 note stop
+   sec | 1-s close our way, bps | taker-sell notional of the second, $
+   + 5 s |    -4.2 |       1477
+   +10 s |    -2.6 |         77
+   +15 s |    -4.2 |         22
+   +16 s |   +11.8 |       3227
+   +20 s |    -1.0 |          0
+   +25 s |   -20.3 |        187
+   +30 s |   -20.3 |        300
+   +35 s |   -34.7 |       2550
+   +40 s |   -34.7 |          0
+   +44 s |   +11.8 |       5588
+   +45 s |   +11.8 |       2379
+   +50 s |    -7.4 |          0
+   +55 s |    -1.0 |       3016
+   +60 s |    -5.8 |          0
+   rule: {'fav': 18.3, 'sec_fav': 16, 'low': 18.3, 'c60': 5.8, 'touch': False, 'x': np.float64(50897.6), 'med': 9531.6, 'pct': 98.1, 'busy': True, 'dead': True, 'fire': False, 't_dec': 1796896878611}
+   path (against us, bps of the entry): age | last | worst so far | best so far
+       10 s |     +4.2 |    +12.2 |    -13.4
+       30 s |    +21.9 |    +25.1 |    -13.4
+       47 s |    -15.1 |    +50.8 |    -18.3
+       60 s |     +5.8 |    +50.8 |    -18.3
+       61 s |     +5.8 |    +50.8 |    -18.3
+       90 s |    +63.6 |    +63.6 |    -18.3
+      120 s |    +66.8 |    +73.3 |    -18.3
+      180 s |    +68.4 |    +82.9 |    -18.3
+      300 s |    +84.5 |    +95.7 |    -18.3
+      549 s |   +243.4 |   +243.4 |    -18.3
+      900 s |   +265.9 |   +304.4 |    -18.3
+     1800 s |   +312.5 |   +378.3 |    -18.3
+     3600 s |   +278.8 |   +448.9 |    -18.3
+     5400 s |   +649.6 |   +670.5 |    -18.3
+     7200 s |   +485.9 |   +739.6 |    -18.3
+     9000 s |   +768.5 |   +884.1 |    -18.3
+    10260 s |   +962.7 |   +974.0 |    -18.3
+    10590 s |   +993.2 |   +996.4 |    -18.3
+   first print 10 bps against: 1.8 s
+   first print 25 bps against: 22.6 s
+   first print 50 bps against: 35.3 s
+   first print 100 bps against: 303.7 s
+   first print 250 bps against: 549.2 s
+   first print 500 bps against: 4845.2 s
+   first print 1000 bps against: 10590.3 s
+   first print 10 bps our way: 6.5 s; first print at or under the level: None
+   stop lot 1: stop px 0.683802, trigger 10.12 12:51:18.052, fill +106 ms at 0.684368 (+8.3 bps past the stop); prints in the next 1 s: n 23, min 0.683200, max 0.684300 (+7.3 bps), buy-aggressor notional 5008 $; prints −2 … +5 s: 80
+      prints around the trigger: [(-79, np.float64(0.6832), 'sell', 305), (-78, np.float64(0.6833), 'sell', 6), (-77, np.float64(0.6831), 'sell', 343), (0, np.float64(0.6832), 'buy', 115), (0, np.float64(0.6833), 'buy', 338), (0, np.float64(0.6834), 'buy', 854), (0, np.float64(0.6835), 'buy', 829), (0, np.float64(0.6836), 'buy', 192), (0, np.float64(0.6837), 'buy', 555)]
+   stop lot 0: stop px 0.685121, trigger 10.12 12:56:47.421, fill +7 ms at 0.685569 (+6.5 bps past the stop); prints in the next 1 s: n 56, min 0.684900, max 0.686300 (+17.2 bps), buy-aggressor notional 21558 $; prints −2 … +5 s: 108
+      prints around the trigger: [(-255, np.float64(0.6845), 'sell', 194), (-155, np.float64(0.6847), 'buy', 10), (-1, np.float64(0.6848), 'buy', 745), (0, np.float64(0.6849), 'buy', 174), (0, np.float64(0.685), 'buy', 1270), (0, np.float64(0.6851), 'buy', 603), (0, np.float64(0.6852), 'buy', 1007), (0, np.float64(0.6853), 'buy', 1278), (0, np.float64(0.6854), 'buy', 1305)]
+   after the 10 % stop: highest print within 60 s +1019 bps of the entry
+
+### the 4 stops of the base line
+03.12 05:30:19 BILLUSDT: stop after 67 s, -1.21 %, lots filled [0]; best print our way 4.7 bps; rule: best 1-s close our way -2.9 bps, close 60 s +205.0 against, level touched 0, X/median 74134/35237, fire True; tk999-sk1: sb -1.08 60s ; tk999-s10-sk: sb -1.08 60s ; tk999-s10f-sk: sb -1.08 60s
+04.12 18:02:32 USELESSUSDT: stop after 1326 s, -1.26 %, lots filled [0]; best print our way -1.0 bps; rule: best 1-s close our way -10.1 bps, close 60 s +102.4 against, level touched 0, X/median 36316/4756, fire True; tk999-sk1: sb -0.54 61s ; tk999-s10-sk: sb -0.54 61s ; tk999-s10f-sk: sb -0.54 61s
+10.12 10:00:17 RIVERUSDT: stop after 549 s, -2.62 %, lots filled [0, 1]; best print our way 18.3 bps; rule: best 1-s close our way +18.3 bps, close 60 s +5.8 against, level touched 0, X/median 50898/9532, fire False; tk999-sk1: stop -2.62 549s ; tk999-s10-sk: stop -10.15 10590s ; tk999-s10f-sk: stop -10.15 10590s
+10.12 15:07:06 IOTXUSDT: stop after 195 s, -1.26 %, lots filled [0]; best print our way -6.4 bps; rule: best 1-s close our way -27.9 bps, close 60 s +78.9 against, level touched 0, X/median 83287/61335, fire True; tk999-sk1: sb -0.43 60s ; tk999-s10-sk: sb -0.43 60s ; tk999-s10f-sk: sb -0.43 60s
+
+## [page] page files against the engine rows
+tk999-base: equity lev 1 n 639 days 497 2025-08-01–2026-12-10 Σ +225.53 $ (+45.11 %); reinvest +274.14 $ (+54.8 %), dd 7.8 %; old part Σ +50.47 %, new part Σ -5.36 % (reinvest of the new days alone -5.3 %); index lev 1 n 639 margin 250 pos None scale None hi 2026-12-10; engine rows n 639 Σ +225.53 $
+   page trades != engine rows (coin, entry ms, exit ms, kind, net, entry price): 0 of 639
+   RIVERUSDT 10.12 10:00:17: page i 637 kind stop pnl -13.0763 $ = -2.62 % entry 0.62283771 exit 0.63811327 lvl 0.6214 | engine kind stop net -13.0763 $ entry 0.62283771 exit ms equal True
+   GUAUSDT 20.06 18:44:32: page i 462 kind stop pnl -15.2641 $ = -3.05 % entry 0.8189181 exit 0.86838683 lvl 0.8173 | engine kind stop net -15.2641 $ entry 0.8189181 exit ms equal True
+tk999-sk1: equity lev 1 n 743 days 497 2025-08-01–2026-12-10 Σ +217.99 $ (+43.60 %); reinvest +264.32 $ (+52.9 %), dd 7.3 %; old part Σ +50.52 %, new part Σ -6.93 % (reinvest of the new days alone -6.8 %); index lev 1 n 743 margin 250 pos None scale None hi 2026-12-10; engine rows n 743 Σ +217.99 $
+   page trades != engine rows (coin, entry ms, exit ms, kind, net, entry price): 0 of 743
+   RIVERUSDT 10.12 10:00:17: page i 740 kind stop pnl -13.0763 $ = -2.62 % entry 0.62283771 exit 0.63811327 lvl 0.6214 | engine kind stop net -13.0763 $ entry 0.62283771 exit ms equal True
+   SIRENUSDT 27.02 00:14:49: page i 367 kind stop pnl -14.9809 $ = -3.00 % entry 0.32290771 exit 0.3321032 lvl 0.32216 | engine kind stop net -14.9809 $ entry 0.32290771 exit ms equal True
+tk999-s10-sk: equity lev 1 n 642 days 497 2025-08-01–2026-12-10 Σ +216.64 $ (+43.33 %); reinvest +260.74 $ (+52.1 %), dd 13.0 %; old part Σ +55.89 %, new part Σ -12.57 % (reinvest of the new days alone -12.3 %); index lev 1 n 642 margin 250 pos None scale None hi 2026-12-10; engine rows n 642 Σ +216.64 $
+   page trades != engine rows (coin, entry ms, exit ms, kind, net, entry price): 0 of 642
+   RIVERUSDT 10.12 10:00:17: page i 640 kind stop pnl -50.7383 $ = -10.15 % entry 0.62283771 exit 0.68496791 lvl 0.6214 | engine kind stop net -50.7383 $ entry 0.62283771 exit ms equal True
+   SUNUSDT 28.09 12:25:48: page i 66 kind sb pnl -10.6143 $ = -2.12 % entry 0.02567344 exit 0.02620262 lvl 0.025643 | engine kind sb net -10.6143 $ entry 0.02567344 exit ms equal True
+tk999-s10f-sk: equity lev 1 n 642 days 497 2025-08-01–2026-12-10 Σ +264.82 $ (+52.96 %); reinvest +333.47 $ (+66.7 %), dd 14.1 %; old part Σ +67.19 %, new part Σ -14.22 % (reinvest of the new days alone -13.7 %); index lev 1 n 642 margin 250 pos None scale None hi 2026-12-10; engine rows n 642 Σ +264.82 $
+   page trades != engine rows (coin, entry ms, exit ms, kind, net, entry price): 0 of 642
+   RIVERUSDT 10.12 10:00:17: page i 640 kind stop pnl -50.7383 $ = -10.15 % entry 0.62283771 exit 0.68496791 lvl 0.6214 | engine kind stop net -50.7383 $ entry 0.62283771 exit ms equal True
+   SUNUSDT 28.09 12:25:48: page i 66 kind sb pnl -10.6143 $ = -2.12 % entry 0.02567344 exit 0.02620262 lvl 0.025643 | engine kind sb net -10.6143 $ entry 0.02567344 exit ms equal True
+runs.json: [('c5n', 'База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–09.12'), ('c5n-2025', 'База + ночь + перегретая · 2,5 % · плечо 5 · 01.01–31.12.202'), ('c5n-2025-26', 'База + ночь + перегретая · 2,5 % · плечо 5 · 01.01.2025–09.1'), ('tk999-base', 'База + ночь · 2,5 % · без плеча (позиция = депозит) · 01.08.'), ('tk999-sk1', 'База + ночь + выход застрявшей (60 с) + один перезаход · 2,5'), ('tk999-s10-sk', 'База + ночь + выход застрявшей (60 с) · стоп 10 % без переза'), ('tk999-s10f-sk', 'База + ночь + выход застрявшей (60 с) · стоп 10 % + дальний ')]
+   other line c5n: lev 5 hi 2026-12-09 n 337
+   other line c5n-2025: lev 5 hi 2025-12-31 n 450
+   other line c5n-2025-26: lev 5 hi 2026-12-09 n 787

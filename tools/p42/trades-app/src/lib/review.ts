@@ -9,10 +9,11 @@ export const FLT0: Flt = {m: 0, s: '', x: '', c: '', q: ''};
 type Row = Record<string, any>;
 const MONTH_RU = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 export const XK_RU: Record<string, string> = {stop: 'стоп', rt: 'возврат к уровню', trail: 'трейл', take: 'тейки', other: 'прочее'};
-export const monthName = (m: number) => MONTH_RU[m] || String(m);
+// TK-1000: без разбора ключ месяца — год × 100 + месяц (202608), кнопка «август 2026»: «август» 2025 и 2026 — разные кнопки; из разбора (набор «30 дней») — номер месяца, как был
+export const monthName = (m: number) => m > 12 ? `${MONTH_RU[m % 100] || m % 100} ${Math.floor(m / 100)}` : MONTH_RU[m] || String(m);
 
 /** месяц сделки — из разбора или по времени входа GMT+4 (как время в таблице) */
-export const monthOf = (x: Row, rv?: Rv) => rv ? rv.m : new Date(x.entry_ms + 4 * 3600000).getUTCMonth() + 1;
+export const monthOf = (x: Row, rv?: Rv) => { if (rv) return rv.m; const d = new Date(x.entry_ms + 4 * 3600000); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
 /** вид выхода для фильтра — из разбора (тейки отдельно) или по описи */
 export const xkOf = (x: Row, rv?: Rv) => rv ? rv.xk : x.kind === 'stop' || x.kind === 'trail' || x.kind === 'rt' ? x.kind : 'other';
 
