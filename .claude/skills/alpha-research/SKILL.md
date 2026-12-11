@@ -27,7 +27,7 @@ the scripts in `scripts/`. The ManifoldBT engine advertising and the position-si
 | the rules | `docs/research/RULEBOOK.md` · frame `docs/research/VESSELS.md` · thinking moves and the brief checklist `docs/research/CRITICAL-THINKING.md` |
 | research protocol | the Chronicle (DB on srv): `python tools/chron.py protocol new P-<NN>-<topic> "П-<NN>. …"`, sections by `templates/protocol.md` — `chron.py psec add P-<NN> --body-file … [--prereg]`; a section written before the run is immutable, an amendment — `--amends` (`docs/research/CHRONICLE.md`) |
 | journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md) |
-| report with a verdict | the task card `kb/task/TK-N.md` + `kb/task/TK-N/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` (`docs/findings/` is frozen, no new files); tables in the srv DB, run-keyed (В-179); the verdict and numbers — a Chronicle entry |
+| report with a verdict | the task card `kb/task/TK-N.md` + `kb/task/TK-N/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` (`docs/findings/` is frozen, no new files); tables — RULEBOOK §5; the verdict and numbers — a Chronicle entry |
 | registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / http://5.231.25.224:8091/chron/ |
 | idea bank | the hypothesis bank in the Chronicle DB: `python tools/chron.py hyp list / add / set`, http://5.231.25.224:8091/chron/h/ (an idea ≠ a protocol) |
 | critic check of a protocol or report | `templates/review.md`; the record goes to `docs/research/reviews/` |
@@ -49,12 +49,12 @@ Read the step's reference on entering the step: 1 — `references/01-framing.md`
 4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md`, the sample —
 `worked-example.md`; a live bot — `10-live-monitoring.md`; drawdown — `08-drawdown-risk.md`.
 
-**Gate 0 before a pass > 15 min (S-213):** an extract from the Chronicle — «what exists / what we newly compute / the cost» (`python tools/registry/guard.py plan --steps <steps file>`); the critic checks it. What lies ready must not be recomputed; a new binary equals the old one byte for byte — record `guard.py equiv`, and the old one's ready results count.
+**Gate 0 before a pass > 15 min (RULEBOOK §2, compute only the delta):** the extract — `python tools/registry/guard.py plan --steps <steps file>`; the critic checks it. A new binary equal to the old one byte for byte — record `guard.py equiv`.
 
 The three-stage check of a rule (В-261) is RULEBOOK §3; the framing check of every claim (п. 48) is RULEBOOK §5.
 
 ## Roles
 
-The coordinator and the critic decide the research forks; the owner reads the result and decides money, direction, risk, the irreversible (RULEBOOK §2). The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier is another model than the executor and checks the gates before a verdict (`.claude/agents/`).
+Who decides what: digest 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`).
 
 If pressed «give one number» — give the mean and the interval and say in one phrase why not the maximum.

@@ -1,0 +1,22 @@
+3c3
+< Hooks, agent files and skills carry the rest (`.claude/agents/*.md`, `.claude/skills/poteto-mode/references/owner-rules.md`, `docs/research/RULEBOOK.md`, `.claude/preferences.md`). Map of every old rule: `docs/findings/rules-audit-2026-12-11.md`. Research rules: `kb/task/TK-1008/research-rules-audit-2026-12-11.md`; decisions in force: `kb/task/TK-1008/decisions-in-force-2026-12-11.md`.
+---
+> Hooks, agent files and skills carry the rest (`.claude/agents/*.md`, `.claude/skills/poteto-mode/references/owner-rules.md`, `docs/research/RULEBOOK.md`). One home per rule (TK-1011): every item of `.claude/preferences.md` ends with «→ home»; a line here that only points holds no rule text. Map of every old rule: `docs/findings/rules-audit-2026-12-11.md`. Research rules: `kb/task/TK-1008/research-rules-audit-2026-12-11.md`; decisions in force: `kb/task/TK-1008/decisions-in-force-2026-12-11.md`.
+8c8
+< 3. Search mode: nearest-to-working variant first, a partial hit is developed, never closed; a good result is reported as good. [E03, E04]
+---
+> 3. Search mode: nearest-to-working variant first, a partial hit is developed, never closed; a good result is reported as good, with at most one caveat that changes the decision. [E03, E04]
+24c24
+< 19. Owner exploring an idea → answer, collect; launch when he closes it. A step of his settled order → launch, never ask. [O15, O16]
+---
+> 19. Owner exploring an idea → answer, collect; launch when he closes it. A step of his settled order: AGENTS.md Permission (hook go-question). [O15]
+29c29
+< 24. A step is not closed without an artifact on disk; a replaced document goes to docs/archive in the same commit. [P42]
+---
+> 24. Artifact on disk, replaced document → archive: AGENTS.md «Checks, git, code». [P42]
+31,32c31,32
+< 26. Handoff at 265 k tokens (В-280): write it to docs/plan/coord-handoff.md; never ask the owner for /clear. [P14]
+< 27. Models: executors Sonnet 5.5 xhigh; verifier and critic Opus 5.5 high; turbo-critic Fable 5.2 high only on the owner's request. [P18]
+---
+> 26. Handoff at 265 k tokens (В-280): the context hook injects the procedure. [P14]
+> 27. Models and effort: the frontmatter of `.claude/agents/*.md` only (В-281). [P18]

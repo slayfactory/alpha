@@ -1,10 +1,9 @@
 ### Perf issue
 
-**You own the measurement story. Plan, review, verify the numbers.** Tie every fix to a measurement, don't read source instead of measuring.
+**You own the measurement story. Plan, review, verify the numbers.** Tie every fix to a measurement; do not read source instead of measuring.
 
-1. Capture a baseline trace via the matching control skill. Vet the baseline, and each later number, with the **benchmark-checklist** skill.
-2. `how` to ground hypotheses. Don't claim a perf ceiling without running it first.
-   Try the performance mantras in order, cheapest first:
+1. Capture a baseline on the production path with real data, before / after on the real runtime, never a bench (В-20, В-21: `docs/research/RULEBOOK.md` §3; a speedup never skips a tick, В-184). Run it on srv at a batch boundary, not beside production (memory files `no-measurement-beside-production`, `speedup-over-compute`). Vet the baseline, and each later number, with `.claude/skills/benchmark-checklist/SKILL.md`.
+2. Ground hypotheses in the profile; do not claim a perf ceiling without running it. Try the performance mantras in order, cheapest first, and stop when an earlier one meets the target:
    1. Don't do it. Stop work whose result nothing uses rather than cheapening it.
    2. Do it, but don't do it again.
    3. Do it less.
@@ -12,12 +11,9 @@
    5. Do it when they're not looking.
    6. Do it concurrently.
    7. Do it cheaper.
-
-   When an earlier mantra meets the target, stop.
-3. Plan the fix from the trace. If it crosses a function boundary, `architect` first. Delegate implementation to a subagent using your configured perf-issue model (default `claude-code claude-sonnet-5-5 high`). Pick each subagent's reasoning level and fast or standard speed for the job, per the Subagents section. Review the diff. Capture a post-fix trace.
-   Apply the **sequence-verifiable-units** principle skill, verifying each attempt before trying the next.
-4. Parse and compare the artifacts (JSON to sqlite, diff). "Inconclusive" or wrong-surface is not a pass. Flag it.
-5. Cite the measurement in the PR.
+3. Plan the fix from the trace. Delegate implementation to an `executor` agent (brief per `SKILL.md`), one fix per attempt, each verified before the next. Review the diff; capture a post-fix trace.
+4. Compare the two artifacts mechanically (the engine's outputs byte for byte, `landing.md` step 3; JSON to sqlite or a diff for the rest). "Inconclusive" or wrong-surface is not a pass; flag it.
+5. Put the numbers in the task card (`kb/task/TK-N.md`, the «Algorithm» line) — alpha has no pull requests.
 6. Run **Landing**.
 
 **Reply:** baseline number, post-fix number, delta, artifact path.
