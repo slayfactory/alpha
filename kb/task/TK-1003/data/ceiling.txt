@@ -1,0 +1,28 @@
+## K0N: 650 rows, 639 first-come, entry days to 2026-12-10
+  2025: n 247 | stops 20 · -29,60 | small 99 · -12,53 | wins 128 · +57,39 | net +15,26 = +3,03 pp a month
+  2026: n 392 | stops 26 · -42,05 | small 152 · -18,34 | wins 214 · +90,25 | net +29,85 = +2,64 pp a month
+  ceiling A [2025] all stops removed, nothing else: +29,60 % = +5,89 pp a month (20 stops of 247 trades)
+  ceiling A [2026] all stops removed, nothing else: +42,05 % = +3,72 pp a month (26 stops of 392 trades)
+  coins traded 295, with a negative net over the whole window 132 (260 trades = 41 %, 37 of 46 stops)
+  ceiling B [2025] hindsight: drop those coins: +22,14 % = +4,40 pp a month (104 trades, stops 15 · -23,13, wins 30 · +9,00)
+  ceiling B [2026] hindsight: drop those coins: +43,07 % = +3,81 pp a month (156 trades, stops 22 · -35,57, wins 33 · +6,12)
+  trades per coin: median 2, max 11 (PIPPINUSDT), coins with 1 trade 137, with >= 3 80
+  stops: 46 on 45 coins; coins with 2+ stops: 1 (USELESSUSDT 2)
+## K5N: 552 rows, 545 first-come, entry days to 2026-12-08
+  2025: n 220 | stops 17 · -24,54 | small 88 · -11,23 | wins 115 · +55,00 | net +19,23 = +3,82 pp a month
+  2026: n 325 | stops 16 · -25,38 | small 120 · -14,35 | wins 189 · +81,07 | net +41,35 = +3,68 pp a month
+  ceiling A [2025] all stops removed, nothing else: +24,54 % = +4,88 pp a month (17 stops of 220 trades)
+  ceiling A [2026] all stops removed, nothing else: +25,38 % = +2,26 pp a month (16 stops of 325 trades)
+  coins traded 272, with a negative net over the whole window 113 (199 trades = 37 %, 26 of 33 stops)
+  ceiling B [2025] hindsight: drop those coins: +19,19 % = +3,82 pp a month (85 trades, stops 13 · -19,33, wins 20 · +7,31)
+  ceiling B [2026] hindsight: drop those coins: +28,16 % = +2,51 pp a month (114 trades, stops 13 · -21,51, wins 21 · +3,72)
+  trades per coin: median 1, max 10 (PIPPINUSDT), coins with 1 trade 141, with >= 3 65
+  stops: 33 on 32 coins; coins with 2+ stops: 1 (USELESSUSDT 2)
+## K0N: 639 first-come trades
+  R1 [≥ 1 stop of the coin in the last 92 days]: touches 34 trades (5.3 %), stops among them 0 · +0,00 → never-errs ceiling +0,00 % = +0,00 pp a month over the whole window
+  R2 [≥ 1 stop of the coin in the last 365 days]: touches 54 trades (8.5 %), stops among them 0 · +0,00 → never-errs ceiling +0,00 % = +0,00 pp a month over the whole window
+  R3 [coin's own record of the last 183 days: ≥ 2 earlier rows and Σ % < 0]: touches 50 trades (7.8 %), stops among them 2 · -2,59 → never-errs ceiling +2,59 % = +0,16 pp a month over the whole window
+## K5N: 545 first-come trades
+  R1 [≥ 1 stop of the coin in the last 92 days]: touches 29 trades (5.3 %), stops among them 0 · +0,00 → never-errs ceiling +0,00 % = +0,00 pp a month over the whole window
+  R2 [≥ 1 stop of the coin in the last 365 days]: touches 39 trades (7.2 %), stops among them 0 · +0,00 → never-errs ceiling +0,00 % = +0,00 pp a month over the whole window
+  R3 [coin's own record of the last 183 days: ≥ 2 earlier rows and Σ % < 0]: touches 36 trades (6.6 %), stops among them 1 · -1,30 → never-errs ceiling +1,30 % = +0,08 pp a month over the whole window

@@ -1,0 +1,9 @@
+Running as unit: tk1003-feat.service
+# K0N x_e25_cn: 650 rows, 639 first-come
+# K5N k5n_e25: 552 rows, 545 first-come
+# coins read: 299
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 23.185s
+CPU time consumed: 23.128s
+Memory peak: 3.1G (swap: 0B)
