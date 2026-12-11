@@ -1,0 +1,3 @@
+S1: engine sb exits 130, compared 130 (no tape / no counterfactual 0); Σ engine -41.85 % · Σ model -42.47 % · Σ diff -0.618 % · mean |diff| 0.0175 % · max |diff| 0.118 % · worst: DOODUSDT-1761447136907 -0.093 vs -0.211; ENJUSDT-1775978666844 -0.212 vs -0.308
+S2: engine sb exits 132, compared 132 (no tape / no counterfactual 0); Σ engine -44.46 % · Σ model -45.11 % · Σ diff -0.655 % · mean |diff| 0.0176 % · max |diff| 0.118 % · worst: DOODUSDT-1761447136907 -0.093 vs -0.211; ENJUSDT-1775978666844 -0.212 vs -0.308
+S3: engine sb exits 132, compared 132 (no tape / no counterfactual 0); Σ engine -44.46 % · Σ model -45.11 % · Σ diff -0.655 % · mean |diff| 0.0176 % · max |diff| 0.118 % · worst: DOODUSDT-1761447136907 -0.093 vs -0.211; ENJUSDT-1775978666844 -0.212 vs -0.308

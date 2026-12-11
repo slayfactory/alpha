@@ -1,0 +1,339 @@
+# TK-1002 report: chatter variants of the 60-s stuck-short exit (tape model beside the engine rows); % of the deposit, position = deposit, first-come rows; seen data (PS-1369)
+gate G-fire (model (a) = engine `sb` exits trade by trade): S1/K0N: both 139 engine-only 0 model-only 0 undecided {}; S1/K5N: both 118 engine-only 0 model-only 0 undecided {}; S2/K0N: both 141 engine-only 0 model-only 0 undecided {}; S2/K5N: both 119 engine-only 0 model-only 0 undecided {}; S3/K0N: both 141 engine-only 0 model-only 0 undecided {}; S3/K5N: both 119 engine-only 0 model-only 0 undecided {}
+
+## 1. Per cell: stops n · Σ % | small minuses n · Σ % | wins n · Σ % | tail (< -2,5 %) n · Σ % | Σ % | months (K0N: 2025 / 2026 old / new days; pp a month)
+### S1 2,5 % stop + one immediate re-entry — K0N + e
+base 2,5 % stop: stops 46 · -71.66 | small 251 · -30.87 | wins 342 · +147.64 | tail 9 · -24.31 | Σ +45.11
+(a) as now                 stops  17 ·  -27.43 | small 386 ·  -76.12 | wins 340 · +147.14 | tail 4 · -10.86 | Σ  +43.60 | pp/mo +2.98 / +3.24 / -7.81
+(b) run >= 5 s             stops  16 ·  -24.81 | small 407 ·  -83.14 | wins 340 · +147.48 | tail 3 ·  -8.24 | Σ  +39.53 | pp/mo +2.46 / +2.90 / -5.26
+(c) run >= 15 s            stops  16 ·  -24.81 | small 412 ·  -84.15 | wins 340 · +147.59 | tail 3 ·  -8.24 | Σ  +38.63 | pp/mo +2.33 / +2.88 / -5.26
+(d)=(e) no clause          stops  16 ·  -24.81 | small 412 ·  -84.15 | wins 340 · +147.59 | tail 3 ·  -8.24 | Σ  +38.63 | pp/mo +2.33 / +2.88 / -5.26
+(f) close within 10 bps    stops  16 ·  -24.79 | small 418 ·  -84.03 | wins 339 · +147.41 | tail 3 ·  -8.24 | Σ  +38.59 | pp/mo +2.32 / +2.88 / -5.26
+### S1 2,5 % stop + one immediate re-entry — K5N + e
+base 2,5 % stop: stops 35 · -53.79 | small 208 · -25.58 | wins 305 · +136.85 | tail 6 · -16.53 | Σ +57.47
+(a) as now                 stops  13 ·  -22.47 | small 322 ·  -59.94 | wins 304 · +136.28 | tail 4 · -10.86 | Σ  +53.87 | pp/mo +3.67 / +3.73 / -6.15
+(b) run >= 5 s             stops  12 ·  -19.86 | small 340 ·  -65.82 | wins 304 · +136.61 | tail 3 ·  -8.24 | Σ  +50.94 | pp/mo +3.15 / +3.49 / -3.60
+(c) run >= 15 s            stops  12 ·  -19.86 | small 344 ·  -66.64 | wins 304 · +136.73 | tail 3 ·  -8.24 | Σ  +50.23 | pp/mo +3.03 / +3.48 / -3.60
+(d)=(e) no clause          stops  12 ·  -19.86 | small 344 ·  -66.64 | wins 304 · +136.73 | tail 3 ·  -8.24 | Σ  +50.23 | pp/mo +3.03 / +3.48 / -3.60
+(f) close within 10 bps    stops  12 ·  -19.83 | small 349 ·  -66.49 | wins 303 · +136.54 | tail 3 ·  -8.24 | Σ  +50.22 | pp/mo +3.02 / +3.49 / -3.60
+### S2 10 % stop, no re-entry — K0N + e
+base 2,5 % stop: stops 46 · -71.66 | small 251 · -30.87 | wins 342 · +147.64 | tail 9 · -24.31 | Σ +45.11
+(a) as now                 stops   1 ·  -10.15 | small 346 ·  -74.59 | wins 295 · +128.07 | tail 1 · -10.15 | Σ  +43.33 | pp/mo +4.31 / +3.12 / -14.17
+(b) run >= 5 s             stops   0 ·   +0.00 | small 357 ·  -80.90 | wins 285 · +123.34 | tail 0 ·  +0.00 | Σ  +42.44 | pp/mo +3.12 / +2.72 / -3.46
+(c) run >= 15 s            stops   0 ·   +0.00 | small 359 ·  -81.82 | wins 284 · +123.69 | tail 0 ·  +0.00 | Σ  +41.87 | pp/mo +2.94 / +2.75 / -3.46
+(d)=(e) no clause          stops   0 ·   +0.00 | small 359 ·  -81.82 | wins 284 · +123.69 | tail 0 ·  +0.00 | Σ  +41.87 | pp/mo +2.94 / +2.75 / -3.46
+(f) close within 10 bps    stops   0 ·   +0.00 | small 360 ·  -81.00 | wins 284 · +123.82 | tail 0 ·  +0.00 | Σ  +42.82 | pp/mo +3.09 / +2.75 / -3.28
+### S2 10 % stop, no re-entry — K5N + e
+base 2,5 % stop: stops 35 · -53.79 | small 208 · -25.58 | wins 305 · +136.85 | tail 6 · -16.53 | Σ +57.47
+(a) as now                 stops   1 ·  -10.15 | small 288 ·  -57.77 | wins 262 · +117.11 | tail 1 · -10.15 | Σ  +49.19 | pp/mo +4.71 / +3.35 / -12.57
+(b) run >= 5 s             stops   0 ·   +0.00 | small 298 ·  -63.07 | wins 253 · +112.49 | tail 0 ·  +0.00 | Σ  +49.42 | pp/mo +3.55 / +3.03 / -1.87
+(c) run >= 15 s            stops   0 ·   +0.00 | small 300 ·  -63.81 | wins 252 · +112.85 | tail 0 ·  +0.00 | Σ  +49.04 | pp/mo +3.37 / +3.08 / -1.87
+(d)=(e) no clause          stops   0 ·   +0.00 | small 300 ·  -63.81 | wins 252 · +112.85 | tail 0 ·  +0.00 | Σ  +49.04 | pp/mo +3.37 / +3.08 / -1.87
+(f) close within 10 bps    stops   0 ·   +0.00 | small 301 ·  -62.97 | wins 252 · +112.97 | tail 0 ·  +0.00 | Σ  +50.00 | pp/mo +3.52 / +3.08 / -1.69
+### S3 10 % stop + far take — K0N + e
+base 2,5 % stop: stops 46 · -71.66 | small 251 · -30.87 | wins 342 · +147.64 | tail 9 · -24.31 | Σ +45.11
+(a) as now                 stops   1 ·  -10.15 | small 420 ·  -85.04 | wins 221 · +148.15 | tail 1 · -10.15 | Σ  +52.96 | pp/mo +5.48 / +3.62 / -16.04
+(b) run >= 5 s             stops   0 ·   +0.00 | small 429 ·  -91.12 | wins 213 · +143.58 | tail 0 ·  +0.00 | Σ  +52.47 | pp/mo +4.37 / +3.21 / -5.31
+(c) run >= 15 s            stops   0 ·   +0.00 | small 431 ·  -92.04 | wins 212 · +144.45 | tail 0 ·  +0.00 | Σ  +52.41 | pp/mo +4.21 / +3.28 / -5.31
+(d)=(e) no clause          stops   0 ·   +0.00 | small 431 ·  -92.04 | wins 212 · +144.45 | tail 0 ·  +0.00 | Σ  +52.41 | pp/mo +4.21 / +3.28 / -5.31
+(f) close within 10 bps    stops   0 ·   +0.00 | small 432 ·  -91.09 | wins 212 · +143.84 | tail 0 ·  +0.00 | Σ  +52.75 | pp/mo +4.20 / +3.30 / -5.13
+### S3 10 % stop + far take — K5N + e
+base 2,5 % stop: stops 35 · -53.79 | small 208 · -25.58 | wins 305 · +136.85 | tail 6 · -16.53 | Σ +57.47
+(a) as now                 stops   1 ·  -10.15 | small 352 ·  -67.02 | wins 198 · +134.60 | tail 1 · -10.15 | Σ  +57.43 | pp/mo +5.18 / +4.01 / -14.17
+(b) run >= 5 s             stops   0 ·   +0.00 | small 361 ·  -72.11 | wins 190 · +130.03 | tail 0 ·  +0.00 | Σ  +57.92 | pp/mo +4.07 / +3.69 / -3.44
+(c) run >= 15 s            stops   0 ·   +0.00 | small 363 ·  -72.85 | wins 189 · +130.90 | tail 0 ·  +0.00 | Σ  +58.05 | pp/mo +3.91 / +3.78 / -3.44
+(d)=(e) no clause          stops   0 ·   +0.00 | small 363 ·  -72.85 | wins 189 · +130.90 | tail 0 ·  +0.00 | Σ  +58.05 | pp/mo +3.91 / +3.78 / -3.44
+(f) close within 10 bps    stops   0 ·   +0.00 | small 364 ·  -71.89 | wins 189 · +130.29 | tail 0 ·  +0.00 | Σ  +58.40 | pp/mo +3.91 / +3.80 / -3.26
+
+## 2. Key metrics, whole period 01.08.2025–10.12.2026: перехай (days) · win rate % · Sharpe by day · max stops in a row · max minuses in a row · worst month · drawdown % · minus months · stops n · minuses n · R:R · months >= 3 %
+### S1 2,5 % stop + one immediate re-entry — K0N + e
+base 2,5 % stop             49 d | WR 54 | Sh 2.33 | st row 2 | min row 9 | worst -5.88 (2026-12) | dd 7.98 | m<0 5 | st 46 | sm 251 | R:R 1.25 | m>=3 8
+(a) as now                  71 d | WR 46 | Sh 2.47 | st row 1 | min row 13 | worst -7.21 (2026-12) | dd 7.50 | m<0 4 | st 17 | sm 386 | R:R 1.68 | m>=3 8
+(b) run >= 5 s              75 d | WR 45 | Sh 2.27 | st row 1 | min row 14 | worst -4.87 (2026-12) | dd 7.50 | m<0 6 | st 16 | sm 407 | R:R 1.70 | m>=3 8
+(c) run >= 15 s             75 d | WR 44 | Sh 2.22 | st row 1 | min row 14 | worst -4.87 (2026-12) | dd 7.50 | m<0 6 | st 16 | sm 412 | R:R 1.71 | m>=3 8
+(d)=(e) no clause           75 d | WR 44 | Sh 2.22 | st row 1 | min row 14 | worst -4.87 (2026-12) | dd 7.50 | m<0 6 | st 16 | sm 412 | R:R 1.71 | m>=3 8
+(f) close within 10 bps     89 d | WR 44 | Sh 2.22 | st row 1 | min row 14 | worst -4.87 (2026-12) | dd 7.50 | m<0 6 | st 16 | sm 418 | R:R 1.73 | m>=3 8
+### S1 2,5 % stop + one immediate re-entry — K5N + e
+base 2,5 % stop             41 d | WR 56 | Sh 3.18 | st row 2 | min row 8 | worst -4.66 (2026-12) | dd 5.49 | m<0 3 | st 35 | sm 208 | R:R 1.37 | m>=3 11
+(a) as now                  36 d | WR 48 | Sh 3.25 | st row 1 | min row 12 | worst -5.75 (2026-12) | dd 6.03 | m<0 4 | st 13 | sm 322 | R:R 1.82 | m>=3 11
+(b) run >= 5 s              39 d | WR 46 | Sh 3.13 | st row 1 | min row 13 | worst -3.42 (2026-12) | dd 4.97 | m<0 4 | st 12 | sm 340 | R:R 1.85 | m>=3 11
+(c) run >= 15 s             39 d | WR 46 | Sh 3.09 | st row 1 | min row 13 | worst -3.42 (2026-12) | dd 4.97 | m<0 4 | st 12 | sm 344 | R:R 1.85 | m>=3 11
+(d)=(e) no clause           39 d | WR 46 | Sh 3.09 | st row 1 | min row 13 | worst -3.42 (2026-12) | dd 4.97 | m<0 4 | st 12 | sm 344 | R:R 1.85 | m>=3 11
+(f) close within 10 bps     39 d | WR 46 | Sh 3.08 | st row 1 | min row 13 | worst -3.42 (2026-12) | dd 4.97 | m<0 4 | st 12 | sm 349 | R:R 1.88 | m>=3 11
+### S2 10 % stop, no re-entry — K0N + e
+base 2,5 % stop             49 d | WR 54 | Sh 2.33 | st row 2 | min row 9 | worst -5.88 (2026-12) | dd 7.98 | m<0 5 | st 46 | sm 251 | R:R 1.25 | m>=3 8
+(a) as now                  34 d | WR 46 | Sh 2.29 | st row 1 | min row 9 | worst -13.09 (2026-12) | dd 13.38 | m<0 2 | st 1 | sm 346 | R:R 1.78 | m>=3 9
+(b) run >= 5 s              41 d | WR 44 | Sh 2.81 | st row 0 | min row 11 | worst -3.22 (2026-12) | dd 4.69 | m<0 3 | st 0 | sm 357 | R:R 1.91 | m>=3 8
+(c) run >= 15 s             41 d | WR 44 | Sh 2.77 | st row 0 | min row 11 | worst -3.22 (2026-12) | dd 4.74 | m<0 3 | st 0 | sm 359 | R:R 1.91 | m>=3 9
+(d)=(e) no clause           41 d | WR 44 | Sh 2.77 | st row 0 | min row 11 | worst -3.22 (2026-12) | dd 4.74 | m<0 3 | st 0 | sm 359 | R:R 1.91 | m>=3 9
+(f) close within 10 bps     41 d | WR 44 | Sh 2.83 | st row 0 | min row 11 | worst -3.22 (2026-12) | dd 4.74 | m<0 3 | st 0 | sm 360 | R:R 1.94 | m>=3 9
+### S2 10 % stop, no re-entry — K5N + e
+base 2,5 % stop             41 d | WR 56 | Sh 3.18 | st row 2 | min row 8 | worst -4.66 (2026-12) | dd 5.49 | m<0 3 | st 35 | sm 208 | R:R 1.37 | m>=3 11
+(a) as now                  35 d | WR 48 | Sh 2.71 | st row 1 | min row 8 | worst -11.69 (2026-12) | dd 11.97 | m<0 3 | st 1 | sm 288 | R:R 1.90 | m>=3 12
+(b) run >= 5 s              39 d | WR 46 | Sh 3.55 | st row 0 | min row 9 | worst -1.82 (2026-12) | dd 2.52 | m<0 3 | st 0 | sm 298 | R:R 2.10 | m>=3 9
+(c) run >= 15 s             39 d | WR 46 | Sh 3.50 | st row 0 | min row 9 | worst -1.82 (2026-12) | dd 2.52 | m<0 3 | st 0 | sm 300 | R:R 2.11 | m>=3 9
+(d)=(e) no clause           39 d | WR 46 | Sh 3.50 | st row 0 | min row 9 | worst -1.82 (2026-12) | dd 2.52 | m<0 3 | st 0 | sm 300 | R:R 2.11 | m>=3 9
+(f) close within 10 bps     39 d | WR 46 | Sh 3.58 | st row 0 | min row 9 | worst -1.82 (2026-12) | dd 2.52 | m<0 3 | st 0 | sm 301 | R:R 2.14 | m>=3 10
+### S3 10 % stop + far take — K0N + e
+base 2,5 % stop             49 d | WR 54 | Sh 2.33 | st row 2 | min row 9 | worst -5.88 (2026-12) | dd 7.98 | m<0 5 | st 46 | sm 251 | R:R 1.25 | m>=3 8
+(a) as now                  63 d | WR 34 | Sh 2.37 | st row 1 | min row 12 | worst -13.56 (2026-12) | dd 14.61 | m<0 2 | st 1 | sm 420 | R:R 2.96 | m>=3 7
+(b) run >= 5 s              63 d | WR 33 | Sh 2.76 | st row 0 | min row 13 | worst -3.69 (2026-12) | dd 5.39 | m<0 2 | st 0 | sm 429 | R:R 3.17 | m>=3 6
+(c) run >= 15 s             63 d | WR 33 | Sh 2.75 | st row 0 | min row 13 | worst -3.69 (2026-12) | dd 5.46 | m<0 2 | st 0 | sm 431 | R:R 3.19 | m>=3 6
+(d)=(e) no clause           63 d | WR 33 | Sh 2.75 | st row 0 | min row 13 | worst -3.69 (2026-12) | dd 5.46 | m<0 2 | st 0 | sm 431 | R:R 3.19 | m>=3 6
+(f) close within 10 bps     63 d | WR 33 | Sh 2.77 | st row 0 | min row 13 | worst -3.69 (2026-12) | dd 5.46 | m<0 2 | st 0 | sm 432 | R:R 3.22 | m>=3 6
+### S3 10 % stop + far take — K5N + e
+base 2,5 % stop             41 d | WR 56 | Sh 3.18 | st row 2 | min row 8 | worst -4.66 (2026-12) | dd 5.49 | m<0 3 | st 35 | sm 208 | R:R 1.37 | m>=3 11
+(a) as now                  64 d | WR 36 | Sh 2.72 | st row 1 | min row 9 | worst -12.03 (2026-12) | dd 13.24 | m<0 2 | st 1 | sm 352 | R:R 3.11 | m>=3 9
+(b) run >= 5 s              64 d | WR 34 | Sh 3.30 | st row 0 | min row 12 | worst -2.16 (2026-12) | dd 3.64 | m<0 2 | st 0 | sm 361 | R:R 3.43 | m>=3 8
+(c) run >= 15 s             64 d | WR 34 | Sh 3.29 | st row 0 | min row 12 | worst -2.16 (2026-12) | dd 3.64 | m<0 3 | st 0 | sm 363 | R:R 3.45 | m>=3 8
+(d)=(e) no clause           64 d | WR 34 | Sh 3.29 | st row 0 | min row 12 | worst -2.16 (2026-12) | dd 3.64 | m<0 3 | st 0 | sm 363 | R:R 3.45 | m>=3 8
+(f) close within 10 bps     64 d | WR 34 | Sh 3.31 | st row 0 | min row 12 | worst -2.16 (2026-12) | dd 3.48 | m<0 3 | st 0 | sm 364 | R:R 3.49 | m>=3 8
+
+## 3. By month: net % (stops n); columns: base, (a), (b), (c), (d)=(e), (f)
+### S1 2,5 % stop + one immediate re-entry — K0N + e
+2025-08 |  -2.14 (5) |  -0.91 (1) |  -0.91 (1) |  -1.27 (1) |  -1.27 (1) |  -1.27 (1)
+2025-09 |  -0.22 (4) |  +0.05 (1) |  -0.53 (1) |  -0.53 (1) |  -0.53 (1) |  -0.74 (1)
+2025-10 |  -0.01 (7) |  -0.89 (4) |  -1.48 (4) |  -1.74 (4) |  -1.74 (4) |  -1.77 (4)
+2025-11 | +10.46 (2) | +10.01 (1) |  +9.23 (1) |  +9.23 (1) |  +9.23 (1) |  +9.39 (1)
+2025-12 |  +7.16 (2) |  +6.66 (1) |  +5.98 (1) |  +5.98 (1) |  +5.98 (1) |  +5.98 (1)
+2026-01 |  +5.22 (4) |  +5.27 (2) |  +5.00 (2) |  +5.00 (2) |  +5.00 (2) |  +5.00 (2)
+2026-02 |  +4.28 (1) |  +2.48 (1) |  +2.48 (1) |  +2.30 (1) |  +2.30 (1) |  +2.30 (1)
+2026-03 |  +1.36 (2) |  +0.23 (2) |  -0.70 (2) |  -0.70 (2) |  -0.70 (2) |  -0.72 (2)
+2026-04 |  +3.58 (3) |  +5.26 (0) |  +5.26 (0) |  +5.26 (0) |  +5.26 (0) |  +5.26 (0)
+2026-05 |  +8.48 (2) |  +7.75 (0) |  +5.96 (0) |  +5.96 (0) |  +5.96 (0) |  +5.97 (0)
+2026-06 |  -0.12 (4) |  +4.67 (0) |  +3.96 (0) |  +3.96 (0) |  +3.96 (0) |  +4.02 (0)
+2026-07 |  +1.87 (2) |  +2.50 (1) |  +2.50 (1) |  +2.50 (1) |  +2.50 (1) |  +2.50 (1)
+2026-08 |  +1.90 (2) |  +0.59 (1) |  +0.59 (1) |  +0.59 (1) |  +0.59 (1) |  +0.59 (1)
+2026-09 |  +5.30 (1) |  +3.93 (0) |  +3.93 (0) |  +3.85 (0) |  +3.85 (0) |  +3.85 (0)
+2026-10 |  +0.04 (1) |  -0.12 (0) |  -0.15 (0) |  -0.15 (0) |  -0.15 (0) |  -0.15 (0)
+2026-11 |  +3.82 (0) |  +3.33 (0) |  +3.25 (0) |  +3.25 (0) |  +3.25 (0) |  +3.25 (0)
+2026-12 |  -5.88 (4) |  -7.21 (2) |  -4.87 (1) |  -4.87 (1) |  -4.87 (1) |  -4.87 (1)
+### S1 2,5 % stop + one immediate re-entry — K5N + e
+2025-08 |  -1.96 (4) |  -0.32 (0) |  -0.32 (0) |  -0.68 (0) |  -0.68 (0) |  -0.68 (0)
+2025-09 |  +5.16 (2) |  +4.01 (1) |  +3.46 (1) |  +3.46 (1) |  +3.46 (1) |  +3.26 (1)
+2025-10 |  +0.03 (7) |  -0.58 (4) |  -1.17 (4) |  -1.43 (4) |  -1.43 (4) |  -1.44 (4)
+2025-11 | +10.38 (2) |  +9.93 (1) |  +9.15 (1) |  +9.15 (1) |  +9.15 (1) |  +9.31 (1)
+2025-12 |  +5.61 (2) |  +5.31 (1) |  +4.63 (1) |  +4.63 (1) |  +4.63 (1) |  +4.63 (1)
+2026-01 |  +6.37 (3) |  +6.39 (2) |  +6.13 (2) |  +6.13 (2) |  +6.13 (2) |  +6.13 (2)
+2026-02 |  +3.36 (1) |  +1.88 (1) |  +1.88 (1) |  +1.88 (1) |  +1.88 (1) |  +1.88 (1)
+2026-03 |  +3.00 (1) |  +1.87 (1) |  +1.56 (1) |  +1.56 (1) |  +1.56 (1) |  +1.54 (1)
+2026-04 |  +4.09 (2) |  +4.53 (0) |  +4.53 (0) |  +4.53 (0) |  +4.53 (0) |  +4.53 (0)
+2026-05 |  +8.31 (2) |  +8.39 (0) |  +6.61 (0) |  +6.61 (0) |  +6.61 (0) |  +6.61 (0)
+2026-06 |  +1.15 (3) |  +4.32 (0) |  +4.10 (0) |  +4.10 (0) |  +4.10 (0) |  +4.16 (0)
+2026-07 |  +3.29 (1) |  +3.92 (0) |  +3.92 (0) |  +3.92 (0) |  +3.92 (0) |  +3.92 (0)
+2026-08 |  +3.81 (1) |  +3.03 (0) |  +3.03 (0) |  +3.03 (0) |  +3.03 (0) |  +3.03 (0)
+2026-09 |  +6.95 (0) |  +5.02 (0) |  +5.02 (0) |  +4.93 (0) |  +4.93 (0) |  +4.93 (0)
+2026-10 |  -1.26 (1) |  -1.42 (0) |  -1.45 (0) |  -1.45 (0) |  -1.45 (0) |  -1.45 (0)
+2026-11 |  +3.84 (0) |  +3.34 (0) |  +3.27 (0) |  +3.27 (0) |  +3.27 (0) |  +3.27 (0)
+2026-12 |  -4.66 (3) |  -5.75 (2) |  -3.42 (1) |  -3.42 (1) |  -3.42 (1) |  -3.42 (1)
+### S2 10 % stop, no re-entry — K0N + e
+2025-08 |  -2.14 (5) |  +0.97 (0) |  +0.97 (0) |  +0.27 (0) |  +0.27 (0) |  +0.27 (0)
+2025-09 |  -0.22 (4) |  +0.16 (0) |  -1.27 (0) |  -1.27 (0) |  -1.27 (0) |  -0.84 (0)
+2025-10 |  -0.01 (7) |  +2.41 (0) |  +1.27 (0) |  +1.09 (0) |  +1.09 (0) |  +1.22 (0)
+2025-11 | +10.46 (2) | +10.81 (0) |  +9.74 (0) |  +9.74 (0) |  +9.74 (0) |  +9.90 (0)
+2025-12 |  +7.16 (2) |  +7.18 (0) |  +4.88 (0) |  +4.88 (0) |  +4.88 (0) |  +4.88 (0)
+2026-01 |  +5.22 (4) |  +6.16 (0) |  +5.96 (0) |  +5.96 (0) |  +5.96 (0) |  +5.96 (0)
+2026-02 |  +4.28 (1) |  +4.13 (0) |  +4.13 (0) |  +3.95 (0) |  +3.95 (0) |  +3.95 (0)
+2026-03 |  +1.36 (2) |  +1.48 (0) |  +0.52 (0) |  +0.52 (0) |  +0.52 (0) |  +0.53 (0)
+2026-04 |  +3.58 (3) |  +3.18 (0) |  +3.18 (0) |  +3.18 (0) |  +3.18 (0) |  +3.18 (0)
+2026-05 |  +8.48 (2) |  +4.67 (0) |  +3.02 (0) |  +3.02 (0) |  +3.02 (0) |  +3.02 (0)
+2026-06 |  -0.12 (4) |  +3.45 (0) |  +1.71 (0) |  +1.71 (0) |  +1.71 (0) |  +1.77 (0)
+2026-07 |  +1.87 (2) |  +4.11 (0) |  +4.11 (0) |  +4.11 (0) |  +4.11 (0) |  +4.11 (0)
+2026-08 |  +1.90 (2) |  +2.18 (0) |  +2.18 (0) |  +2.18 (0) |  +2.18 (0) |  +2.18 (0)
+2026-09 |  +5.30 (1) |  +2.57 (0) |  +2.57 (0) |  +3.06 (0) |  +3.06 (0) |  +3.06 (0)
+2026-10 |  +0.04 (1) |  -0.44 (0) |  -0.33 (0) |  -0.33 (0) |  -0.33 (0) |  -0.33 (0)
+2026-11 |  +3.82 (0) |  +3.39 (0) |  +3.02 (0) |  +3.02 (0) |  +3.02 (0) |  +3.18 (0)
+2026-12 |  -5.88 (4) | -13.09 (1) |  -3.22 (0) |  -3.22 (0) |  -3.22 (0) |  -3.22 (0)
+### S2 10 % stop, no re-entry — K5N + e
+2025-08 |  -1.96 (4) |  -0.12 (0) |  -0.12 (0) |  -0.82 (0) |  -0.82 (0) |  -0.82 (0)
+2025-09 |  +5.16 (2) |  +4.13 (0) |  +2.83 (0) |  +2.83 (0) |  +2.83 (0) |  +3.26 (0)
+2025-10 |  +0.03 (7) |  +2.72 (0) |  +1.58 (0) |  +1.40 (0) |  +1.40 (0) |  +1.54 (0)
+2025-11 | +10.38 (2) | +10.73 (0) |  +9.66 (0) |  +9.66 (0) |  +9.66 (0) |  +9.82 (0)
+2025-12 |  +5.61 (2) |  +6.08 (0) |  +3.77 (0) |  +3.77 (0) |  +3.77 (0) |  +3.77 (0)
+2026-01 |  +6.37 (3) |  +7.07 (0) |  +6.87 (0) |  +6.87 (0) |  +6.87 (0) |  +6.87 (0)
+2026-02 |  +3.36 (1) |  +3.52 (0) |  +3.52 (0) |  +3.52 (0) |  +3.52 (0) |  +3.52 (0)
+2026-03 |  +3.00 (1) |  +3.10 (0) |  +2.70 (0) |  +2.70 (0) |  +2.70 (0) |  +2.71 (0)
+2026-04 |  +4.09 (2) |  +2.46 (0) |  +2.46 (0) |  +2.46 (0) |  +2.46 (0) |  +2.46 (0)
+2026-05 |  +8.31 (2) |  +5.45 (0) |  +3.79 (0) |  +3.79 (0) |  +3.79 (0) |  +3.80 (0)
+2026-06 |  +1.15 (3) |  +3.17 (0) |  +1.86 (0) |  +1.86 (0) |  +1.86 (0) |  +1.92 (0)
+2026-07 |  +3.29 (1) |  +3.89 (0) |  +3.89 (0) |  +3.89 (0) |  +3.89 (0) |  +3.89 (0)
+2026-08 |  +3.81 (1) |  +3.41 (0) |  +3.41 (0) |  +3.41 (0) |  +3.41 (0) |  +3.41 (0)
+2026-09 |  +6.95 (0) |  +3.61 (0) |  +3.61 (0) |  +4.10 (0) |  +4.10 (0) |  +4.10 (0)
+2026-10 |  -1.26 (1) |  -1.74 (0) |  -1.63 (0) |  -1.63 (0) |  -1.63 (0) |  -1.63 (0)
+2026-11 |  +3.84 (0) |  +3.41 (0) |  +3.03 (0) |  +3.03 (0) |  +3.03 (0) |  +3.19 (0)
+2026-12 |  -4.66 (3) | -11.69 (1) |  -1.82 (0) |  -1.82 (0) |  -1.82 (0) |  -1.82 (0)
+### S3 10 % stop + far take — K0N + e
+2025-08 |  -2.14 (5) |  +1.25 (0) |  +1.25 (0) |  +0.62 (0) |  +0.62 (0) |  +0.62 (0)
+2025-09 |  -0.22 (4) |  +1.26 (0) |  +0.41 (0) |  +0.41 (0) |  +0.41 (0) |  +0.11 (0)
+2025-10 |  -0.01 (7) |  +1.95 (0) |  +0.86 (0) |  +0.68 (0) |  +0.68 (0) |  +0.81 (0)
+2025-11 | +10.46 (2) | +15.99 (0) | +15.02 (0) | +15.02 (0) | +15.02 (0) | +15.18 (0)
+2025-12 |  +7.16 (2) |  +6.93 (0) |  +4.29 (0) |  +4.29 (0) |  +4.29 (0) |  +4.29 (0)
+2026-01 |  +5.22 (4) |  +9.18 (0) |  +8.99 (0) |  +8.99 (0) |  +8.99 (0) |  +8.99 (0)
+2026-02 |  +4.28 (1) |  +5.28 (0) |  +5.28 (0) |  +5.10 (0) |  +5.10 (0) |  +5.10 (0)
+2026-03 |  +1.36 (2) |  +1.19 (0) |  +0.23 (0) |  +0.23 (0) |  +0.23 (0) |  +0.24 (0)
+2026-04 |  +3.58 (3) |  +1.97 (0) |  +1.97 (0) |  +1.97 (0) |  +1.97 (0) |  +1.97 (0)
+2026-05 |  +8.48 (2) |  +8.12 (0) |  +6.47 (0) |  +6.47 (0) |  +6.47 (0) |  +6.60 (0)
+2026-06 |  -0.12 (4) |  +4.57 (0) |  +2.81 (0) |  +2.81 (0) |  +2.81 (0) |  +2.86 (0)
+2026-07 |  +1.87 (2) |  +2.58 (0) |  +2.58 (0) |  +2.58 (0) |  +2.58 (0) |  +2.58 (0)
+2026-08 |  +1.90 (2) |  +4.47 (0) |  +4.47 (0) |  +4.47 (0) |  +4.47 (0) |  +4.47 (0)
+2026-09 |  +5.30 (1) |  +1.60 (0) |  +1.60 (0) |  +2.54 (0) |  +2.54 (0) |  +2.54 (0)
+2026-10 |  +0.04 (1) |  -1.09 (0) |  -0.97 (0) |  -0.97 (0) |  -0.97 (0) |  -0.97 (0)
+2026-11 |  +3.82 (0) |  +1.25 (0) |  +0.90 (0) |  +0.90 (0) |  +0.90 (0) |  +1.06 (0)
+2026-12 |  -5.88 (4) | -13.56 (1) |  -3.69 (0) |  -3.69 (0) |  -3.69 (0) |  -3.69 (0)
+### S3 10 % stop + far take — K5N + e
+2025-08 |  -1.96 (4) |  +0.41 (0) |  +0.41 (0) |  -0.22 (0) |  -0.22 (0) |  -0.22 (0)
+2025-09 |  +5.16 (2) |  +5.37 (0) |  +4.53 (0) |  +4.53 (0) |  +4.53 (0) |  +4.22 (0)
+2025-10 |  +0.03 (7) |  +2.28 (0) |  +1.19 (0) |  +1.02 (0) |  +1.02 (0) |  +1.15 (0)
+2025-11 | +10.38 (2) | +12.31 (0) | +11.34 (0) | +11.34 (0) | +11.34 (0) | +11.50 (0)
+2025-12 |  +5.61 (2) |  +5.52 (0) |  +2.88 (0) |  +2.88 (0) |  +2.88 (0) |  +2.88 (0)
+2026-01 |  +6.37 (3) | +10.12 (0) |  +9.92 (0) |  +9.92 (0) |  +9.92 (0) |  +9.92 (0)
+2026-02 |  +3.36 (1) |  +4.67 (0) |  +4.67 (0) |  +4.67 (0) |  +4.67 (0) |  +4.67 (0)
+2026-03 |  +3.00 (1) |  +2.96 (0) |  +2.56 (0) |  +2.56 (0) |  +2.56 (0) |  +2.57 (0)
+2026-04 |  +4.09 (2) |  +1.33 (0) |  +1.33 (0) |  +1.33 (0) |  +1.33 (0) |  +1.33 (0)
+2026-05 |  +8.31 (2) |  +9.27 (0) |  +7.62 (0) |  +7.62 (0) |  +7.62 (0) |  +7.75 (0)
+2026-06 |  +1.15 (3) |  +4.38 (0) |  +3.04 (0) |  +3.04 (0) |  +3.04 (0) |  +3.10 (0)
+2026-07 |  +3.29 (1) |  +2.88 (0) |  +2.88 (0) |  +2.88 (0) |  +2.88 (0) |  +2.88 (0)
+2026-08 |  +3.81 (1) |  +5.70 (0) |  +5.70 (0) |  +5.70 (0) |  +5.70 (0) |  +5.70 (0)
+2026-09 |  +6.95 (0) |  +3.01 (0) |  +3.01 (0) |  +3.95 (0) |  +3.95 (0) |  +3.95 (0)
+2026-10 |  -1.26 (1) |  -2.15 (0) |  -2.04 (0) |  -2.04 (0) |  -2.04 (0) |  -2.04 (0)
+2026-11 |  +3.84 (0) |  +1.38 (0) |  +1.02 (0) |  +1.02 (0) |  +1.02 (0) |  +1.18 (0)
+2026-12 |  -4.66 (3) | -12.03 (1) |  -2.16 (0) |  -2.16 (0) |  -2.16 (0) |  -2.16 (0)
+
+## 4. pp a month against (a) and against the 2,5 % base — order K0N 2025 · K0N 2026 · K5N 2025 · K5N 2026 | 2026 split: old (to 13.11) / new (14.11–10.12) for K0N, K5N | whole-period pp for K0N, K5N
+### S1 2,5 % stop + one immediate re-entry
+(a) as now                 vs (a): +0.00 · +0.00 · +0.00 · +0.00 | 2026 split +0.00 +0.00 +0.00 +0.00 || vs base: -0.07 · -0.10 · -0.18 · -0.23 || whole pp/mo +2.58 · +3.19
+(b) run >= 5 s             vs (a): -0.52 · -0.12 · -0.52 · -0.03 | 2026 split -0.34 +2.55 -0.24 +2.55 || vs base: -0.59 · -0.22 · -0.69 · -0.26 || whole pp/mo +2.34 · +3.02
+(c) run >= 15 s            vs (a): -0.65 · -0.14 · -0.64 · -0.04 | 2026 split -0.36 +2.55 -0.24 +2.55 || vs base: -0.72 · -0.24 · -0.82 · -0.27 || whole pp/mo +2.29 · +2.97
+(d)=(e) no clause          vs (a): -0.65 · -0.14 · -0.64 · -0.04 | 2026 split -0.36 +2.55 -0.24 +2.55 || vs base: -0.72 · -0.24 · -0.82 · -0.27 || whole pp/mo +2.29 · +2.97
+(f) close within 10 bps    vs (a): -0.67 · -0.14 · -0.65 · -0.03 | 2026 split -0.36 +2.55 -0.24 +2.55 || vs base: -0.73 · -0.24 · -0.83 · -0.26 || whole pp/mo +2.29 · +2.97
+passes (net > 0 vs (a) in all four periods): b=no, c=no, e=no, f=no | plateau strict (all neighbours): b=no, c=no, e=no, f=no
+### S2 10 % stop, no re-entry
+(a) as now                 vs (a): +0.00 · +0.00 · +0.00 · +0.00 | 2026 split +0.00 +0.00 +0.00 +0.00 || vs base: +1.25 · -0.68 · +0.86 · -1.06 || whole pp/mo +2.57 · +2.91
+(b) run >= 5 s             vs (a): -1.19 · +0.43 · -1.16 · +0.51 | 2026 split -0.40 +10.71 -0.31 +10.71 || vs base: +0.07 · -0.25 · -0.30 · -0.55 || whole pp/mo +2.51 · +2.93
+(c) run >= 15 s            vs (a): -1.36 · +0.45 · -1.34 · +0.55 | 2026 split -0.38 +10.71 -0.27 +10.71 || vs base: -0.11 · -0.23 · -0.47 · -0.51 || whole pp/mo +2.48 · +2.90
+(d)=(e) no clause          vs (a): -1.36 · +0.45 · -1.34 · +0.55 | 2026 split -0.38 +10.71 -0.27 +10.71 || vs base: -0.11 · -0.23 · -0.47 · -0.51 || whole pp/mo +2.48 · +2.90
+(f) close within 10 bps    vs (a): -1.22 · +0.47 · -1.19 · +0.57 | 2026 split -0.37 +10.89 -0.26 +10.89 || vs base: +0.04 · -0.21 · -0.33 · -0.49 || whole pp/mo +2.54 · +2.96
+passes (net > 0 vs (a) in all four periods): b=no, c=no, e=no, f=no | plateau strict (all neighbours): b=no, c=no, e=no, f=no
+### S3 10 % stop + far take
+(a) as now                 vs (a): +0.00 · +0.00 · +0.00 · +0.00 | 2026 split +0.00 +0.00 +0.00 +0.00 || vs base: +2.43 · -0.36 · +1.33 · -0.56 || whole pp/mo +3.14 · +3.40
+(b) run >= 5 s             vs (a): -1.11 · +0.43 · -1.11 · +0.51 | 2026 split -0.41 +10.73 -0.32 +10.73 || vs base: +1.32 · +0.07 · +0.22 · -0.06 || whole pp/mo +3.11 · +3.43
+(c) run >= 15 s            vs (a): -1.27 · +0.49 · -1.27 · +0.59 | 2026 split -0.34 +10.73 -0.23 +10.73 || vs base: +1.15 · +0.13 · +0.06 · +0.02 || whole pp/mo +3.10 · +3.44
+(d)=(e) no clause          vs (a): -1.27 · +0.49 · -1.27 · +0.59 | 2026 split -0.34 +10.73 -0.23 +10.73 || vs base: +1.15 · +0.13 · +0.06 · +0.02 || whole pp/mo +3.10 · +3.44
+(f) close within 10 bps    vs (a): -1.28 · +0.52 · -1.27 · +0.62 | 2026 split -0.32 +10.91 -0.21 +10.91 || vs base: +1.15 · +0.16 · +0.06 · +0.05 || whole pp/mo +3.12 · +3.46
+passes (net > 0 vs (a) in all four periods): b=no, c=no, e=no, f=no | plateau strict (all neighbours): b=no, c=no, e=no, f=no
+
+## 5. Newly fired trades (variant fires, (a) does not; Δ % of the deposit against the engine row) — per shape, K0N
+### S1 2,5 % stop + one immediate re-entry
+2025-08-06 PUMPUSDT       trail engine  +0.33 | fires in [.cef] | Δ -0.36 | run 6 ever True close/entry 1.00635
+2025-09-08 JELLYJELLYUSDT rt    engine  +0.11 | fires in [bcef] | Δ -0.03 | run 1 ever True close/entry 1.00010
+2025-09-15 PUMPUSDT       rt    engine  -0.14 | fires in [bcef] | Δ -0.24 | run 2 ever True close/entry 1.00431
+2025-09-15 BANKUSDT       rt    engine  +0.18 | fires in [...f] | Δ -0.21 | run 0 ever False close/entry 0.99973
+2025-09-15 XPINUSDT       stop  engine  -1.25 | fires in [...f] | Δ +0.01 | run 1 ever True close/entry 0.99952
+2025-09-25 AVNTUSDT       trail engine  +0.49 | fires in [bcef] | Δ -0.19 | run 2 ever True close/entry 1.00127
+2025-09-28 STBLUSDT       rt    engine  +0.16 | fires in [bcef] | Δ -0.13 | run 1 ever True close/entry 1.00097
+2025-10-03 EDENUSDT       rt    engine  -0.20 | fires in [bcef] | Δ -0.03 | run 3 ever True close/entry 1.00010
+2025-10-07 TUTUSDT        rt    engine  -0.16 | fires in [.cef] | Δ -0.10 | run 6 ever True close/entry 1.00022
+2025-10-08 TWTUSDT        rt    engine  -0.02 | fires in [...f] | Δ -0.03 | run 0 ever False close/entry 0.99985
+2025-10-16 TAUSDT         rt    engine  -0.04 | fires in [bcef] | Δ -0.12 | run 1 ever True close/entry 1.00169
+2025-10-23 PORT3USDT      rt    engine  -0.19 | fires in [.cef] | Δ -0.17 | run 5 ever True close/entry 1.00190
+2025-10-28 EVAAUSDT       rt    engine  -0.15 | fires in [...f] | Δ -0.01 | run 0 ever False close/entry 0.99986
+2025-10-28 GIGGLEUSDT     trail engine  +0.54 | fires in [bcef] | Δ -0.44 | run 1 ever True close/entry 1.00364
+2025-11-03 ZENUSDT        rt    engine  +0.07 | fires in [bcef] | Δ -0.04 | run 2 ever True close/entry 1.00016
+2025-11-14 PARTIUSDT      rt    engine  -0.16 | fires in [...f] | Δ +0.16 | run 1 ever True close/entry 0.99933
+2025-11-18 PENGUUSDT      rt    engine  -0.15 | fires in [...f] | Δ -0.03 | run 0 ever False close/entry 0.99985
+2025-11-24 DYMUSDT        trail engine  +0.20 | fires in [bcef] | Δ -0.20 | run 1 ever True close/entry 1.00348
+2025-11-26 APRUSDT        rt    engine  +0.14 | fires in [bcef] | Δ -0.53 | run 1 ever True close/entry 1.00261
+2025-12-15 CYSUSDT        trail engine  +1.62 | fires in [bcef] | Δ -0.68 | run 1 ever True close/entry 1.01302
+2026-01-08 MAGMAUSDT      rt    engine  -0.02 | fires in [bcef] | Δ -0.11 | run 1 ever True close/entry 1.00161
+2026-01-29 SKRUSDT        rt    engine  -0.14 | fires in [bcef] | Δ -0.15 | run 1 ever True close/entry 1.00083
+2026-02-05 AVAXUSDT       rt    engine  -0.11 | fires in [.cef] | Δ -0.19 | run 9 ever True close/entry 1.00124
+2026-03-18 COLLECTUSDT    rt    engine  -0.01 | fires in [bcef] | Δ -0.30 | run 2 ever True close/entry 1.00244
+2026-03-24 APTUSDT        rt    engine  -0.20 | fires in [bcef] | Δ -0.62 | run 1 ever True close/entry 1.00616
+2026-03-30 HUMAUSDT       rt    engine  -0.04 | fires in [...f] | Δ -0.02 | run 1 ever True close/entry 0.99942
+2026-05-11 ZEREBROUSDT    rt    engine  -0.01 | fires in [...f] | Δ +0.00 | run 0 ever False close/entry 0.99924
+2026-05-31 TAUSDT         rt    engine  -0.08 | fires in [bcef] | Δ -1.48 | run 2 ever True close/entry 1.01439
+2026-05-31 TAUSDT         rt    engine  -0.13 | fires in [bcef] | Δ -0.30 | run 1 ever True close/entry 1.00540
+2026-06-02 NEARUSDT       rt    engine  -0.18 | fires in [bcef] | Δ -0.49 | run 1 ever True close/entry 1.00437
+2026-06-05 JTOUSDT        rt    engine  -0.19 | fires in [...f] | Δ +0.06 | run 1 ever True close/entry 0.99971
+2026-06-25 AAVEUSDT       trail engine  +1.10 | fires in [bcef] | Δ -0.21 | run 2 ever True close/entry 1.00330
+2026-09-04 ANKRUSDT       trail engine  +1.09 | fires in [.cef] | Δ -0.08 | run 5 ever True close/entry 1.00058
+2026-10-11 GTCUSDT        rt    engine  -0.16 | fires in [bcef] | Δ -0.03 | run 2 ever True close/entry 1.00016
+2026-11-23 VVVUSDT        trail engine  +0.30 | fires in [bcef] | Δ -0.08 | run 3 ever True close/entry 1.00079
+2026-11-30 TAGUSDT        rt    engine  -0.18 | fires in [...f] | Δ +0.00 | run 1 ever True close/entry 0.99973
+2026-12-10 RIVERUSDT      stop  engine  -2.62 | fires in [bcef] | Δ +2.34 | run 3 ever True close/entry 1.00058
+### S2 10 % stop, no re-entry
+2025-08-06 PUMPUSDT       trail engine  +0.33 | fires in [.cef] | Δ -0.69 | run 6 ever True close/entry 1.00635
+2025-09-08 JELLYJELLYUSDT rt    engine  +0.11 | fires in [bcef] | Δ -0.14 | run 1 ever True close/entry 1.00010
+2025-09-15 PUMPUSDT       rt    engine  -0.14 | fires in [bcef] | Δ -0.11 | run 2 ever True close/entry 1.00431
+2025-09-15 BANKUSDT       rt    engine  +0.18 | fires in [...f] | Δ -0.21 | run 0 ever False close/entry 0.99973
+2025-09-15 XPINUSDT       rt    engine  -0.35 | fires in [...f] | Δ +0.34 | run 1 ever True close/entry 0.99952
+2025-09-25 AVNTUSDT       trail engine  +0.49 | fires in [bcef] | Δ -0.78 | run 2 ever True close/entry 1.00127
+2025-09-28 STBLUSDT       rt    engine  +0.16 | fires in [bcef] | Δ -0.42 | run 1 ever True close/entry 1.00097
+2025-10-03 EDENUSDT       rt    engine  -0.20 | fires in [bcef] | Δ +0.06 | run 3 ever True close/entry 1.00010
+2025-10-07 TUTUSDT        rt    engine  -0.16 | fires in [.cef] | Δ -0.05 | run 6 ever True close/entry 1.00022
+2025-10-08 TWTUSDT        rt    engine  -0.02 | fires in [...f] | Δ -0.01 | run 0 ever False close/entry 0.99985
+2025-10-16 TAUSDT         rt    engine  -0.04 | fires in [bcef] | Δ -0.10 | run 1 ever True close/entry 1.00169
+2025-10-23 PORT3USDT      rt    engine  -0.19 | fires in [.cef] | Δ -0.13 | run 5 ever True close/entry 1.00190
+2025-10-28 EVAAUSDT       rt    engine  -0.15 | fires in [...f] | Δ +0.14 | run 0 ever False close/entry 0.99986
+2025-10-28 GIGGLEUSDT     trail engine  +0.54 | fires in [bcef] | Δ -1.09 | run 1 ever True close/entry 1.00364
+2025-11-03 ZENUSDT        rt    engine  +0.07 | fires in [bcef] | Δ -0.12 | run 2 ever True close/entry 1.00016
+2025-11-14 PARTIUSDT      rt    engine  -0.16 | fires in [...f] | Δ +0.16 | run 1 ever True close/entry 0.99933
+2025-11-18 PENGUUSDT      rt    engine  -0.15 | fires in [...f] | Δ +0.12 | run 0 ever False close/entry 0.99985
+2025-11-24 DYMUSDT        trail engine  +0.20 | fires in [bcef] | Δ -0.41 | run 1 ever True close/entry 1.00348
+2025-11-26 APRUSDT        rt    engine  +0.14 | fires in [bcef] | Δ -0.53 | run 1 ever True close/entry 1.00261
+2025-12-15 CYSUSDT        trail engine  +1.62 | fires in [bcef] | Δ -2.31 | run 1 ever True close/entry 1.01302
+2026-01-08 MAGMAUSDT      rt    engine  -0.02 | fires in [bcef] | Δ -0.09 | run 1 ever True close/entry 1.00161
+2026-01-29 SKRUSDT        rt    engine  -0.14 | fires in [bcef] | Δ -0.11 | run 1 ever True close/entry 1.00083
+2026-02-05 AVAXUSDT       rt    engine  -0.11 | fires in [.cef] | Δ -0.18 | run 9 ever True close/entry 1.00124
+2026-03-18 COLLECTUSDT    rt    engine  -0.01 | fires in [bcef] | Δ -0.40 | run 2 ever True close/entry 1.00244
+2026-03-24 APTUSDT        rt    engine  -0.20 | fires in [bcef] | Δ -0.56 | run 1 ever True close/entry 1.00616
+2026-03-30 HUMAUSDT       rt    engine  -0.04 | fires in [...f] | Δ +0.01 | run 1 ever True close/entry 0.99942
+2026-05-11 ZEREBROUSDT    rt    engine  -0.01 | fires in [...f] | Δ +0.00 | run 0 ever False close/entry 0.99924
+2026-05-31 TAUSDT         rt    engine  -0.08 | fires in [bcef] | Δ -1.47 | run 2 ever True close/entry 1.01439
+2026-05-31 TAUSDT         rt    engine  -0.13 | fires in [bcef] | Δ -0.19 | run 1 ever True close/entry 1.00540
+2026-06-02 NEARUSDT       rt    engine  -0.18 | fires in [bcef] | Δ -0.43 | run 1 ever True close/entry 1.00437
+2026-06-05 JTOUSDT        rt    engine  -0.19 | fires in [...f] | Δ +0.06 | run 1 ever True close/entry 0.99971
+2026-06-25 AAVEUSDT       trail engine  +1.10 | fires in [bcef] | Δ -1.32 | run 2 ever True close/entry 1.00330
+2026-09-04 ANKRUSDT       trail engine  +1.09 | fires in [.cef] | Δ -1.28 | run 5 ever True close/entry 1.00058
+2026-10-11 GTCUSDT        rt    engine  -0.16 | fires in [bcef] | Δ +0.11 | run 2 ever True close/entry 1.00016
+2026-11-23 VVVUSDT        trail engine  +0.30 | fires in [bcef] | Δ -0.37 | run 3 ever True close/entry 1.00079
+2026-11-30 TAGUSDT        rt    engine  -0.18 | fires in [...f] | Δ +0.16 | run 1 ever True close/entry 0.99973
+2026-12-10 RIVERUSDT      stop  engine -10.15 | fires in [bcef] | Δ +9.87 | run 3 ever True close/entry 1.00058
+### S3 10 % stop + far take
+2025-08-06 PUMPUSDT       trail engine  +0.27 | fires in [.cef] | Δ -0.63 | run 6 ever True close/entry 1.00635
+2025-09-08 JELLYJELLYUSDT rt    engine  -0.03 | fires in [bcef] | Δ -0.00 | run 1 ever True close/entry 1.00010
+2025-09-15 PUMPUSDT       rt    engine  -0.14 | fires in [bcef] | Δ -0.11 | run 2 ever True close/entry 1.00431
+2025-09-15 BANKUSDT       trail engine  +0.85 | fires in [...f] | Δ -0.88 | run 0 ever False close/entry 0.99973
+2025-09-15 XPINUSDT       rt    engine  -0.35 | fires in [...f] | Δ +0.34 | run 1 ever True close/entry 0.99952
+2025-09-25 AVNTUSDT       trail engine  +0.41 | fires in [bcef] | Δ -0.70 | run 2 ever True close/entry 1.00127
+2025-09-28 STBLUSDT       rt    engine  -0.21 | fires in [bcef] | Δ -0.04 | run 1 ever True close/entry 1.00097
+2025-10-03 EDENUSDT       rt    engine  -0.20 | fires in [bcef] | Δ +0.06 | run 3 ever True close/entry 1.00010
+2025-10-07 TUTUSDT        rt    engine  -0.16 | fires in [.cef] | Δ -0.05 | run 6 ever True close/entry 1.00022
+2025-10-08 TWTUSDT        rt    engine  -0.02 | fires in [...f] | Δ -0.01 | run 0 ever False close/entry 0.99985
+2025-10-16 TAUSDT         rt    engine  -0.04 | fires in [bcef] | Δ -0.10 | run 1 ever True close/entry 1.00169
+2025-10-23 PORT3USDT      rt    engine  -0.19 | fires in [.cef] | Δ -0.13 | run 5 ever True close/entry 1.00190
+2025-10-28 EVAAUSDT       rt    engine  -0.15 | fires in [...f] | Δ +0.14 | run 0 ever False close/entry 0.99986
+2025-10-28 GIGGLEUSDT     trail engine  +0.49 | fires in [bcef] | Δ -1.05 | run 1 ever True close/entry 1.00364
+2025-11-03 ZENUSDT        rt    engine  +0.04 | fires in [bcef] | Δ -0.09 | run 2 ever True close/entry 1.00016
+2025-11-14 PARTIUSDT      rt    engine  -0.16 | fires in [...f] | Δ +0.16 | run 1 ever True close/entry 0.99933
+2025-11-18 PENGUUSDT      rt    engine  -0.15 | fires in [...f] | Δ +0.12 | run 0 ever False close/entry 0.99985
+2025-11-24 DYMUSDT        trail engine  +0.14 | fires in [bcef] | Δ -0.35 | run 1 ever True close/entry 1.00348
+2025-11-26 APRUSDT        rt    engine  +0.14 | fires in [bcef] | Δ -0.53 | run 1 ever True close/entry 1.00261
+2025-12-15 CYSUSDT        trail engine  +1.95 | fires in [bcef] | Δ -2.64 | run 1 ever True close/entry 1.01302
+2026-01-08 MAGMAUSDT      rt    engine  -0.02 | fires in [bcef] | Δ -0.09 | run 1 ever True close/entry 1.00161
+2026-01-29 SKRUSDT        rt    engine  -0.14 | fires in [bcef] | Δ -0.11 | run 1 ever True close/entry 1.00083
+2026-02-05 AVAXUSDT       rt    engine  -0.11 | fires in [.cef] | Δ -0.18 | run 9 ever True close/entry 1.00124
+2026-03-18 COLLECTUSDT    rt    engine  -0.01 | fires in [bcef] | Δ -0.40 | run 2 ever True close/entry 1.00244
+2026-03-24 APTUSDT        rt    engine  -0.20 | fires in [bcef] | Δ -0.56 | run 1 ever True close/entry 1.00616
+2026-03-30 HUMAUSDT       rt    engine  -0.04 | fires in [...f] | Δ +0.01 | run 1 ever True close/entry 0.99942
+2026-05-11 ZEREBROUSDT    rt    engine  -0.14 | fires in [...f] | Δ +0.13 | run 0 ever False close/entry 0.99924
+2026-05-31 TAUSDT         rt    engine  -0.08 | fires in [bcef] | Δ -1.47 | run 2 ever True close/entry 1.01439
+2026-05-31 TAUSDT         rt    engine  -0.13 | fires in [bcef] | Δ -0.19 | run 1 ever True close/entry 1.00540
+2026-06-02 NEARUSDT       rt    engine  -0.18 | fires in [bcef] | Δ -0.43 | run 1 ever True close/entry 1.00437
+2026-06-05 JTOUSDT        rt    engine  -0.19 | fires in [...f] | Δ +0.06 | run 1 ever True close/entry 0.99971
+2026-06-25 AAVEUSDT       trail engine  +1.12 | fires in [bcef] | Δ -1.34 | run 2 ever True close/entry 1.00330
+2026-09-04 ANKRUSDT       trail engine  +1.06 | fires in [.cef] | Δ -1.26 | run 5 ever True close/entry 1.00058
+2026-10-11 GTCUSDT        rt    engine  -0.16 | fires in [bcef] | Δ +0.11 | run 2 ever True close/entry 1.00016
+2026-11-23 VVVUSDT        trail engine  +0.27 | fires in [bcef] | Δ -0.35 | run 3 ever True close/entry 1.00079
+2026-11-30 TAGUSDT        rt    engine  -0.18 | fires in [...f] | Δ +0.16 | run 1 ever True close/entry 0.99973
+2026-12-10 RIVERUSDT      stop  engine -10.15 | fires in [bcef] | Δ +9.87 | run 3 ever True close/entry 1.00058

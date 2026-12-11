@@ -1,0 +1,33 @@
+S1 K0N (b): newly fired 22 | stop 1 · +2.34 | small 11 · -3.88 | win 10 · -2.53 | Σ Δ -4.07 | best RIVERUSDT 2026-12-10 +2.34 → without it -6.41 | P25 11 · -2.62 P26o 9 · -3.71 NEW 2 · +2.26
+S1 K0N (c): newly fired 27 | stop 1 · +2.34 | small 14 · -4.33 | win 12 · -2.98 | Σ Δ -4.97 | best RIVERUSDT 2026-12-10 +2.34 → without it -7.31 | P25 14 · -3.25 P26o 11 · -3.99 NEW 2 · +2.26
+S1 K0N (e): newly fired 27 | stop 1 · +2.34 | small 14 · -4.33 | win 12 · -2.98 | Σ Δ -4.97 | best RIVERUSDT 2026-12-10 +2.34 → without it -7.31 | P25 14 · -3.25 P26o 11 · -3.99 NEW 2 · +2.26
+S1 K0N (f): newly fired 37 | stop 2 · +2.35 | small 22 · -4.19 | win 13 · -3.19 | Σ Δ -5.04 | best RIVERUSDT 2026-12-10 +2.34 → without it -7.38 | P25 20 · -3.36 P26o 14 · -3.94 NEW 3 · +2.26
+S1 K5N (b): newly fired 19 | stop 1 · +2.34 | small 9 · -2.76 | win 9 · -2.50 | Σ Δ -2.93 | best RIVERUSDT 2026-12-10 +2.34 → without it -5.27 | P25 10 · -2.59 P26o 7 · -2.60 NEW 2 · +2.26
+S1 K5N (c): newly fired 23 | stop 1 · +2.34 | small 11 · -3.03 | win 11 · -2.95 | Σ Δ -3.64 | best RIVERUSDT 2026-12-10 +2.34 → without it -5.97 | P25 13 · -3.22 P26o 8 · -2.68 NEW 2 · +2.26
+S1 K5N (e): newly fired 23 | stop 1 · +2.34 | small 11 · -3.03 | win 11 · -2.95 | Σ Δ -3.64 | best RIVERUSDT 2026-12-10 +2.34 → without it -5.97 | P25 13 · -3.22 P26o 8 · -2.68 NEW 2 · +2.26
+S1 K5N (f): newly fired 31 | stop 2 · +2.35 | small 17 · -2.84 | win 12 · -3.16 | Σ Δ -3.65 | best RIVERUSDT 2026-12-10 +2.34 → without it -5.99 | P25 17 · -3.27 P26o 11 · -2.64 NEW 3 · +2.26
+S1 RIVERUSDT RIVERUSDT-1767422045755: run 0 ever False close/entry 1.00898 busy True untouched True
+S1 RIVERUSDT RIVERUSDT-1773981857103: run 0 ever False close/entry 1.00507 busy False untouched True
+S1 RIVERUSDT RIVERUSDT-1796896817153: run 3 ever True close/entry 1.00058 busy True untouched True
+S2 K0N (b): newly fired 22 | stop 1 · +9.87 | small 11 · -3.27 | win 10 · -7.49 | Σ Δ -0.89 | best RIVERUSDT 2026-12-10 +9.87 → without it -10.76 | P25 11 · -5.94 P26o 9 · -4.44 NEW 2 · +9.50
+S2 K0N (c): newly fired 27 | stop 1 · +9.87 | small 14 · -3.63 | win 12 · -9.46 | Σ Δ -3.22 | best RIVERUSDT 2026-12-10 +9.87 → without it -13.10 | P25 14 · -6.82 P26o 11 · -5.91 NEW 2 · +9.50
+S2 K0N (e): newly fired 27 | stop 1 · +9.87 | small 14 · -3.63 | win 12 · -9.46 | Σ Δ -3.22 | best RIVERUSDT 2026-12-10 +9.87 → without it -13.10 | P25 14 · -6.82 P26o 11 · -5.91 NEW 2 · +9.50
+S2 K0N (f): newly fired 37 | stop 1 · +9.87 | small 23 · -2.66 | win 13 · -9.67 | Σ Δ -2.46 | best RIVERUSDT 2026-12-10 +9.87 → without it -12.33 | P25 20 · -6.28 P26o 14 · -5.83 NEW 3 · +9.66
+S2 K5N (b): newly fired 19 | stop 1 · +9.87 | small 9 · -2.29 | win 9 · -7.35 | Σ Δ +0.23 | best RIVERUSDT 2026-12-10 +9.87 → without it -9.64 | P25 10 · -5.81 P26o 7 · -3.46 NEW 2 · +9.50
+S2 K5N (c): newly fired 23 | stop 1 · +9.87 | small 11 · -2.46 | win 11 · -9.33 | Σ Δ -1.92 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.79 | P25 13 · -6.68 P26o 8 · -4.74 NEW 2 · +9.50
+S2 K5N (e): newly fired 23 | stop 1 · +9.87 | small 11 · -2.46 | win 11 · -9.33 | Σ Δ -1.92 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.79 | P25 13 · -6.68 P26o 8 · -4.74 NEW 2 · +9.50
+S2 K5N (f): newly fired 31 | stop 1 · +9.87 | small 18 · -1.60 | win 12 · -9.54 | Σ Δ -1.27 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.14 | P25 17 · -6.26 P26o 11 · -4.66 NEW 3 · +9.66
+S2 RIVERUSDT RIVERUSDT-1767422045755: run 0 ever False close/entry 1.00898 busy True untouched True
+S2 RIVERUSDT RIVERUSDT-1773981857103: run 0 ever False close/entry 1.00507 busy False untouched True
+S2 RIVERUSDT RIVERUSDT-1796896817153: run 3 ever True close/entry 1.00058 busy True untouched True
+S3 K0N (b): newly fired 22 | stop 1 · +9.87 | small 13 · -3.32 | win 8 · -7.05 | Σ Δ -0.50 | best RIVERUSDT 2026-12-10 +9.87 → without it -10.37 | P25 11 · -5.55 P26o 9 · -4.46 NEW 2 · +9.52
+S3 K0N (c): newly fired 27 | stop 1 · +9.87 | small 16 · -3.68 | win 10 · -8.94 | Σ Δ -2.75 | best RIVERUSDT 2026-12-10 +9.87 → without it -12.62 | P25 14 · -6.36 P26o 11 · -5.90 NEW 2 · +9.52
+S3 K0N (e): newly fired 27 | stop 1 · +9.87 | small 16 · -3.68 | win 10 · -8.94 | Σ Δ -2.75 | best RIVERUSDT 2026-12-10 +9.87 → without it -12.62 | P25 14 · -6.36 P26o 11 · -5.90 NEW 2 · +9.52
+S3 K0N (f): newly fired 37 | stop 1 · +9.87 | small 25 · -2.58 | win 11 · -9.82 | Σ Δ -2.53 | best RIVERUSDT 2026-12-10 +9.87 → without it -12.40 | P25 20 · -6.50 P26o 14 · -5.71 NEW 3 · +9.68
+S3 K5N (b): newly fired 19 | stop 1 · +9.87 | small 10 · -2.33 | win 8 · -7.05 | Σ Δ +0.49 | best RIVERUSDT 2026-12-10 +9.87 → without it -9.38 | P25 10 · -5.55 P26o 7 · -3.48 NEW 2 · +9.52
+S3 K5N (c): newly fired 23 | stop 1 · +9.87 | small 12 · -2.51 | win 10 · -8.94 | Σ Δ -1.58 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.45 | P25 13 · -6.36 P26o 8 · -4.73 NEW 2 · +9.52
+S3 K5N (e): newly fired 23 | stop 1 · +9.87 | small 12 · -2.51 | win 10 · -8.94 | Σ Δ -1.58 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.45 | P25 13 · -6.36 P26o 8 · -4.73 NEW 2 · +9.52
+S3 K5N (f): newly fired 31 | stop 1 · +9.87 | small 19 · -1.52 | win 11 · -9.82 | Σ Δ -1.47 | best RIVERUSDT 2026-12-10 +9.87 → without it -11.34 | P25 17 · -6.61 P26o 11 · -4.54 NEW 3 · +9.68
+S3 RIVERUSDT RIVERUSDT-1767422045755: run 0 ever False close/entry 1.00898 busy True untouched True
+S3 RIVERUSDT RIVERUSDT-1773981857103: run 0 ever False close/entry 1.00507 busy False untouched True
+S3 RIVERUSDT RIVERUSDT-1796896817153: run 3 ever True close/entry 1.00058 busy True untouched True
