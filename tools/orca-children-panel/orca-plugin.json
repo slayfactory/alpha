@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "children-panel",
+  "name": "Дети координатора",
+  "version": "0.1.0",
+  "description": "Sidebar panel: running child agents of the coordinator (alpha), fed by the SubagentStart / SubagentStop hooks; 0 model tokens.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "children-panel",
+        "title": "Дети",
+        "icon": "agent",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "running",
+        "text": "дети: 0",
+        "icon": "agent",
+        "tooltip": "Дети координатора: сколько идёт сейчас"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ]
+}
