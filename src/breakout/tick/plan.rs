@@ -256,6 +256,9 @@ pub struct LevelCtx {
     /// TK-968 (`xbe`): the moment (engine ms, row + `lat`) from which the stop of every lot OPEN at that moment (entry before it) is no looser than its own entry price; set by `run_tick`
     /// only under `xbe` with a row for the setup; `None` — off.
     pub xbe_ms: Option<i64>,
+    /// TK-999 (`sk`): the stuck-position rule of the lot — `sk.follow` is set by `run_tick` for the lots that follow lot 1 (its fill ms and entry price); the rest (`tau`, the carry bar, the flags) is armed by
+    /// `stuck::arm` inside the memoised computation of the move, never part of the memo key; default — the rule is off.
+    pub sk: super::stuck::SkCtx,
 }
 
 /// Расстояние `x_pm` (тысячные процента) от цены уровня `lp`.
@@ -355,5 +358,6 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         lot2: false,
         xd_ms: None,
         xbe_ms: None,
+        sk: super::stuck::SkCtx::default(),
     }
 }

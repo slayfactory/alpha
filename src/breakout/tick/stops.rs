@@ -1,6 +1,7 @@
 //! Фаза 2, стопы позиции: стоп по NATR, лесенка шагов, трейл `ad`, защиты `Guard` (TK-789).
 
 use super::plan::LevelCtx;
+use super::stuck::SkCtx;
 use crate::breakout::data::SCALE;
 use crate::breakout::params::ExitCfg;
 use crate::breakout::trade::ExitKind;
@@ -181,6 +182,8 @@ pub(super) struct Guard {
     pub(super) sx_end: i64,
     pub(super) sec: i64,
     pub(super) sec_px: i64,
+    /// TK-999 (`sk`): the stuck-position rule's state (armed by `stuck::arm`; `tau = 0` — not armed): a few `i64`, advanced per trade until the decision moment.
+    pub(super) sk: SkCtx,
 }
 
 impl Guard {
@@ -224,6 +227,7 @@ impl Guard {
             sx_end: entry_ms + ex.sxw_min * 60_000,
             sec: NONE_MS,
             sec_px: 0,
+            sk: lc.map_or_else(SkCtx::default, |l| l.sk),
         }))
     }
 
@@ -245,8 +249,12 @@ impl Guard {
             self.sec_px = p;
         }
         if !before {
+            // the level was touched: the rule never fires
+            self.sk.tau = 0;
             return None;
         }
+        // TK-999 (`sk`): the state advances on every trade; the exit goes after the other protections (they come first on the decision trade)
+        let sk_fire = self.sk.tau != 0 && self.sk.step(ms, p);
         if self.lt_ms > 0 {
             if p < self.e {
                 if self.loss_since == NONE_MS {
@@ -274,6 +282,6 @@ impl Guard {
                 return Some(ExitKind::Adverse);
             }
         }
-        None
+        sk_fire.then_some(ExitKind::StuckBusy)
     }
 }

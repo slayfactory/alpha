@@ -1,0 +1,133 @@
+tape trades 616; months {'2025': 5.0, '2026': 11.0}; rule S60 + busy (SELL), 1 bp a market leg; slot effects NOT modelled
+
+G1 rows without tape / with another entry: none
+G1 stored pp a month  base: +3.05 / +3.20 / +3.85 / +3.85 | 10 % + far take: +5.35 / +4.66 / +5.21 / +5.35 | plus: +2.30 / +1.46 / +1.36 / +1.49 (TK-998: +2,30 / +1,46 / +1,36 / +1,49)
+
+== A. the base stops (tape trades of TK-991, class `stop` of the 2,5 % base cell): caught / missed by S60 + busy
+base stops 42: caught 34, missed 8
+  missed BEATUSDT     2026-03-20 base pnl -1.28 % open    1663 s | state fails: quiet | tail trade of the 10 % cell: no
+  missed CYSUSDT      2026-01-02 base pnl -1.36 % open      53 s | state fails: closed<60s | tail trade of the 10 % cell: YES
+  missed SPACEUSDT    2026-03-07 base pnl -1.23 % open       7 s | state fails: closed<60s | tail trade of the 10 % cell: YES
+  missed UBUSDT       2026-07-06 base pnl -1.29 % open    2008 s | state fails: quiet | tail trade of the 10 % cell: no
+  missed BLESSUSDT    2025-10-16 base pnl -1.28 % open      14 s | state fails: closed<60s, 10bps-our-way, level-touched, profit@60s | tail trade of the 10 % cell: no
+  missed MYXUSDT      2025-08-25 base pnl -1.27 % open     295 s | state fails: quiet | tail trade of the 10 % cell: no
+  missed XPINUSDT     2025-09-15 base pnl -1.25 % open     715 s | state fails: 10bps-our-way, profit@60s | tail trade of the 10 % cell: no
+  missed YBUSDT       2025-10-28 base pnl -1.28 % open    1576 s | state fails: quiet | tail trade of the 10 % cell: no
+missed stops that are among the tail trades: 2 of 8; caught stops that are tail trades: 7
+
+== B. the 9 tail trades of 10 % + far take (pnl < -2,5 % of the deposit, first-come rows of cn_s10p0_m2 / k5_s10p0_m2, unique by coin + signal)
+  XNYUSDT     2025-08-22 line K0N | cell pnl -5.03 % open 5.0 h | base stop -1.42 % open 955 s | sell flag x/med 93790/29794 | FIRES: exit +1.02 % of the entry price at 60 s (adverse +102 bps), trade pnl -5.03 % -> -0.55 % (saves +4.48); re-entry: none, one re-entry +4.48 / rule once more +4.48 (Δ vs the trade's own result)
+  HOLOUSDT    2025-09-13 line K0N | cell pnl -5.05 % open 10.2 h | base stop -1.30 % open 1689 s | sell flag x/med 945801/77052 | FIRES: exit +0.42 % of the entry price at 60 s (adverse +47 bps), trade pnl -5.05 % -> -0.25 % (saves +4.80); re-entry: none, one re-entry +4.80 / rule once more +4.80 (Δ vs the trade's own result)
+  TURBOUSDT   2025-10-13 line K0N | cell pnl -5.05 % open 18.9 h | base stop -1.27 % open 7984 s | sell flag x/med 19489/7775 | FIRES: exit +0.10 % of the entry price at 60 s (adverse +10 bps), trade pnl -5.05 % -> -0.09 % (saves +4.96); re-entry: second, one re-entry -0.09 / rule once more +4.89 (Δ vs the trade's own result)
+  SQDUSDT     2025-11-29 line K0N | cell pnl -10.25 % open 6.1 h | base stop -2.65 % open 5657 s | sell flag x/med 20348/16362 | FIRES: exit +0.36 % of the entry price at 60 s (adverse +37 bps), trade pnl -10.25 % -> -0.22 % (saves +10.03); re-entry: second, one re-entry -0.21 / rule once more +9.84 (Δ vs the trade's own result)
+  CYSUSDT     2026-01-02 line K0N | cell pnl -4.98 % open 4.5 h | base stop -1.36 % open 53 s | sell flag x/med 67377/11542 | FIRES: exit +2.79 % of the entry price at 60 s (adverse +273 bps), trade pnl -4.98 % -> -1.43 % (saves +3.55); re-entry: none, one re-entry +3.55 / rule once more +3.55 (Δ vs the trade's own result)
+  HUSDT       2026-01-15 line K0N | cell pnl -5.14 % open 2.8 h | base stop -1.30 % open 361 s | sell flag x/med 90254/32943 | FIRES: exit +0.91 % of the entry price at 60 s (adverse +90 bps), trade pnl -5.14 % -> -0.49 % (saves +4.64); re-entry: none, one re-entry +4.64 / rule once more +4.64 (Δ vs the trade's own result)
+  SPACEUSDT   2026-03-07 line K0N | cell pnl -5.03 % open 3.8 h | base stop -1.23 % open 7 s | sell flag x/med 173045/39629 | FIRES: exit +2.35 % of the entry price at 60 s (adverse +234 bps), trade pnl -5.03 % -> -1.21 % (saves +3.82); re-entry: none, one re-entry +3.82 / rule once more +3.82 (Δ vs the trade's own result)
+  VELVETUSDT  2026-06-20 line K0N | cell pnl -4.91 % open 4.6 h | base stop -1.16 % open 2385 s | sell flag x/med 19250/7738 | FIRES: exit +1.14 % of the entry price at 60 s (adverse +112 bps), trade pnl -4.91 % -> -0.61 % (saves +4.31); re-entry: second, one re-entry -0.53 / rule once more +4.06 (Δ vs the trade's own result)
+  TUTUSDT     2026-08-16 line K0N | cell pnl -4.76 % open 6.8 h | base stop -1.30 % open 550 s | sell flag x/med 19078/11898 | FIRES: exit +0.70 % of the entry price at 60 s (adverse +70 bps), trade pnl -4.76 % -> -0.39 % (saves +4.38); re-entry: none, one re-entry +4.38 / rule once more +4.38 (Δ vs the trade's own result)
+tail trades the rule fires on at 60 s: 9 of 9
+
+== C. money on the tape model, cell rows as stored (first-come), per line and period: three lines + tail; Δ vs the same cell without the rule | vs the 2,5 % base
+
+--- 2,5 % stop, base take (x_e25_cn / k5n_e25) + rule [reproduction of TK-996 line 5: −0,22 / −0,07 / +0,02 pp over K0N + K5N union, see gate G2]
+  K0N 2025: n 247 | no rule      | stops  20 ·  -29.60 | small  99 ·  -12.53 | wins 128 ·  +57.39 | tail(<-2.5)  3 ·   -7.69 | Σ  +15.26 | pp/mo +3.05
+      rule fires 52 = wins 22 · small 14 · stops 16; re-entry states {'none': 9, 'ride': 28, 'after': 4, 'second': 11}
+      no re-entry                    | stops   4 ·   -5.09 | small 137 ·  -28.34 | wins 106 ·  +48.92 | tail(<-2.5)  0 ·   +0.00 | Σ  +15.50 | pp/mo +3.10 | vs same cell +0.05 | vs 2,5 % base +0.05
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 16 · +17.11 | 14 · -2.25 | 22 · -14.61
+        by month: 25-08:-1.0 25-09:-0.6 25-10:-0.9 25-11:+10.7 25-12:+7.2
+      one re-entry                   | stops   8 ·  -13.57 | small 111 ·  -22.43 | wins 128 ·  +52.07 | tail(<-2.5)  2 ·   -5.44 | Σ  +16.07 | pp/mo +3.21 | vs same cell +0.16 | vs 2,5 % base +0.16
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 16 · +9.38 | 14 · -3.25 | 22 · -5.31
+        by month: 25-08:-0.7 25-09:+0.4 25-10:-0.3 25-11:+10.0 25-12:+6.7
+      re-entry + the rule once more  | stops   6 ·   -9.36 | small 117 ·  -25.07 | wins 124 ·  +52.38 | tail(<-2.5)  1 ·   -2.58 | Σ  +17.95 | pp/mo +3.59 | vs same cell +0.54 | vs 2,5 % base +0.54
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 16 · +13.03 | 14 · -3.58 | 22 · -6.76
+        by month: 25-08:-1.2 25-09:+0.0 25-10:+0.6 25-11:+11.8 25-12:+6.7
+  K0N 2026: n 368 | no rule      | stops  22 ·  -35.70 | small 140 ·  -16.98 | wins 206 ·  +87.90 | tail(<-2.5)  5 ·  -14.01 | Σ  +35.21 | pp/mo +3.20
+      rule fires 75 = wins 29 · small 28 · stops 18; re-entry states {'after': 17, 'ride': 34, 'none': 7, 'second': 17}
+      no re-entry                    | stops   4 ·   -5.17 | small 187 ·  -38.53 | wins 177 ·  +75.27 | tail(<-2.5)  0 ·   +0.00 | Σ  +31.58 | pp/mo +2.87 | vs same cell -0.33 | vs 2,5 % base -0.33
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 18 · +21.41 | 28 · -4.08 | 29 · -20.97
+        by month: 26-01:+6.2 26-02:+4.1 26-03:+0.3 26-04:+3.1 26-05:+4.7 26-06:+3.5 26-07:+2.5 26-08:+2.1 26-09:+2.6 26-10:-0.5 26-11:+2.9
+      one re-entry                   | stops   9 ·  -14.42 | small 158 ·  -32.70 | wins 201 ·  +80.43 | tail(<-2.5)  1 ·   -3.26 | Σ  +33.31 | pp/mo +3.03 | vs same cell -0.17 | vs 2,5 % base -0.17
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 18 · +13.63 | 28 · -6.12 | 29 · -9.42
+        by month: 26-01:+5.5 26-02:+2.4 26-03:+0.4 26-04:+4.6 26-05:+7.9 26-06:+2.5 26-07:+2.4 26-08:+0.9 26-09:+3.9 26-10:-0.0 26-11:+2.9
+      re-entry + the rule once more  | stops   5 ·   -8.42 | small 167 ·  -38.95 | wins 196 ·  +80.13 | tail(<-2.5)  1 ·   -3.26 | Σ  +32.76 | pp/mo +2.98 | vs same cell -0.22 | vs 2,5 % base -0.22
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 18 · +17.61 | 28 · -7.25 | 29 · -12.80
+        by month: 26-01:+5.8 26-02:+1.0 26-03:+0.2 26-04:+2.8 26-05:+7.9 26-06:+4.5 26-07:+2.4 26-08:+1.9 26-09:+3.3 26-10:-0.0 26-11:+2.9
+  K5N 2025: n 220 | no rule      | stops  17 ·  -24.54 | small  88 ·  -11.23 | wins 115 ·  +55.00 | tail(<-2.5)  2 ·   -5.19 | Σ  +19.23 | pp/mo +3.85
+      rule fires 47 = wins 20 · small 13 · stops 14; re-entry states {'none': 7, 'after': 3, 'second': 11, 'ride': 26}
+      no re-entry                    | stops   3 ·   -3.82 | small 122 ·  -23.81 | wins  95 ·  +46.93 | tail(<-2.5)  0 ·   +0.00 | Σ  +19.30 | pp/mo +3.86 | vs same cell +0.01 | vs 2,5 % base +0.01
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 14 · +15.68 | 13 · -1.97 | 20 · -13.64
+        by month: 25-08:-0.3 25-09:+3.4 25-10:-0.6 25-11:+10.7 25-12:+6.1
+      one re-entry                   | stops   7 ·  -12.31 | small  98 ·  -18.48 | wins 115 ·  +50.17 | tail(<-2.5)  2 ·   -5.44 | Σ  +19.38 | pp/mo +3.88 | vs same cell +0.03 | vs 2,5 % base +0.03
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 14 · +7.96 | 13 · -2.98 | 20 · -4.83
+        by month: 25-08:-0.3 25-09:+4.3 25-10:-0.0 25-11:+9.9 25-12:+5.4
+      re-entry + the rule once more  | stops   5 ·   -8.09 | small 104 ·  -21.13 | wins 111 ·  +50.48 | tail(<-2.5)  1 ·   -2.58 | Σ  +21.26 | pp/mo +4.25 | vs same cell +0.41 | vs 2,5 % base +0.41
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 14 · +11.61 | 13 · -3.31 | 20 · -6.27
+        by month: 25-08:-0.7 25-09:+4.0 25-10:+0.9 25-11:+11.7 25-12:+5.4
+  K5N 2026: n 308 | no rule      | stops  15 ·  -24.12 | small 110 ·  -13.11 | wins 183 ·  +79.61 | tail(<-2.5)  3 ·   -8.72 | Σ  +42.38 | pp/mo +3.85
+      rule fires 61 = wins 25 · small 23 · stops 13; re-entry states {'after': 13, 'ride': 29, 'second': 14, 'none': 5}
+      no re-entry                    | stops   2 ·   -2.64 | small 148 ·  -28.98 | wins 158 ·  +67.29 | tail(<-2.5)  0 ·   +0.00 | Σ  +35.66 | pp/mo +3.24 | vs same cell -0.61 | vs 2,5 % base -0.61
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 13 · +15.86 | 23 · -3.60 | 25 · -18.97
+        by month: 26-01:+7.1 26-02:+3.5 26-03:+1.9 26-04:+2.4 26-05:+5.5 26-06:+3.2 26-07:+3.9 26-08:+3.4 26-09:+3.6 26-10:-1.8 26-11:+2.9
+      one re-entry                   | stops   6 ·  -10.50 | small 123 ·  -24.04 | wins 179 ·  +73.26 | tail(<-2.5)  1 ·   -3.26 | Σ  +38.71 | pp/mo +3.52 | vs same cell -0.33 | vs 2,5 % base -0.33
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 13 · +9.24 | 23 · -5.21 | 25 · -7.69
+        by month: 26-01:+6.5 26-02:+1.7 26-03:+2.0 26-04:+3.9 26-05:+8.7 26-06:+2.2 26-07:+3.8 26-08:+3.3 26-09:+5.0 26-10:-1.3 26-11:+2.9
+      re-entry + the rule once more  | stops   3 ·   -5.90 | small 130 ·  -28.91 | wins 175 ·  +72.69 | tail(<-2.5)  1 ·   -3.26 | Σ  +37.87 | pp/mo +3.44 | vs same cell -0.41 | vs 2,5 % base -0.41
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 13 · +12.21 | 23 · -5.81 | 25 · -10.91
+        by month: 26-01:+7.3 26-02:+0.5 26-03:+1.9 26-04:+2.1 26-05:+8.7 26-06:+4.2 26-07:+3.8 26-08:+3.3 26-09:+4.4 26-10:-1.3 26-11:+2.9
+  SUMMARY pp a month in the order K0N 2025 / K0N 2026 / K5N 2025 / K5N 2026 — rule on the 2,5 % base:
+    no re-entry                    level +3.10 / +2.87 / +3.86 / +3.24 | vs same cell without the rule +0.05 / -0.33 / +0.01 / -0.61 | vs the 2,5 % base +0.05 / -0.33 / +0.01 / -0.61
+    one re-entry                   level +3.21 / +3.03 / +3.88 / +3.52 | vs same cell without the rule +0.16 / -0.17 / +0.03 / -0.33 | vs the 2,5 % base +0.16 / -0.17 / +0.03 / -0.33
+    re-entry + the rule once more  level +3.59 / +2.98 / +4.25 / +3.44 | vs same cell without the rule +0.54 / -0.22 / +0.41 / -0.41 | vs the 2,5 % base +0.54 / -0.22 / +0.41 / -0.41
+
+--- 10 % stop + far take (cn_s10p0_m2 / k5_s10p0_m2) + rule
+  K0N 2025: n 237 | no rule      | stops   4 ·  -25.38 | small 133 ·  -16.95 | wins 100 ·  +69.09 | tail(<-2.5)  4 ·  -25.38 | Σ  +26.76 | pp/mo +5.35
+      rule fires 49 = wins 22 · small 23 · stops 4; re-entry states {'none': 9, 'ride': 26, 'second': 12, 'after': 2}
+      no re-entry                    | stops   0 ·   +0.00 | small 159 ·  -30.34 | wins  78 ·  +58.13 | tail(<-2.5)  0 ·   +0.00 | Σ  +27.79 | pp/mo +5.56 | vs same cell +0.20 | vs 2,5 % base +2.51
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 4 · +24.28 | 23 · -3.97 | 22 · -19.29
+        by month: 25-08:+1.2 25-09:+1.9 25-10:+2.0 25-11:+15.9 25-12:+6.7
+      one re-entry                   | stops   2 ·  -15.60 | small 138 ·  -26.56 | wins  97 ·  +64.05 | tail(<-2.5)  2 ·  -15.60 | Σ  +21.89 | pp/mo +4.38 | vs same cell -0.97 | vs 2,5 % base +1.33
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 4 · +8.98 | 23 · -5.19 | 22 · -8.67
+        by month: 25-08:+1.4 25-09:+2.9 25-10:+1.7 25-11:+8.3 25-12:+7.7
+      re-entry + the rule once more  | stops   0 ·   +0.00 | small 144 ·  -29.39 | wins  93 ·  +62.99 | tail(<-2.5)  0 ·   +0.00 | Σ  +33.60 | pp/mo +6.72 | vs same cell +1.37 | vs 2,5 % base +3.67
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 4 · +24.02 | 23 · -6.03 | 22 · -11.15
+        by month: 25-08:+0.9 25-09:+2.7 25-10:+4.6 25-11:+17.7 25-12:+7.7
+  K0N 2026: n 366 | no rule      | stops   5 ·  -24.82 | small 197 ·  -25.84 | wins 164 · +101.89 | tail(<-2.5)  5 ·  -24.82 | Σ  +51.23 | pp/mo +4.66
+      rule fires 76 = wins 28 · small 43 · stops 5; re-entry states {'ride': 37, 'none': 9, 'second': 18, 'after': 12}
+      no re-entry                    | stops   0 ·   +0.00 | small 230 ·  -47.35 | wins 136 ·  +87.44 | tail(<-2.5)  0 ·   +0.00 | Σ  +40.09 | pp/mo +3.64 | vs same cell -1.01 | vs 2,5 % base +0.44
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 5 · +20.69 | 43 · -6.99 | 28 · -24.85
+        by month: 26-01:+9.2 26-02:+5.2 26-03:+1.3 26-04:+2.1 26-05:+8.2 26-06:+4.6 26-07:+2.6 26-08:+4.4 26-09:+1.6 26-10:-1.1 26-11:+1.9
+      one re-entry                   | stops   1 ·   -5.44 | small 209 ·  -45.31 | wins 156 ·  +94.67 | tail(<-2.5)  1 ·   -5.44 | Σ  +43.92 | pp/mo +3.99 | vs same cell -0.66 | vs 2,5 % base +0.79
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 5 · +15.86 | 43 · -10.68 | 28 · -12.48
+        by month: 26-01:+10.0 26-02:+7.2 26-03:+1.1 26-04:+3.3 26-05:+11.5 26-06:+1.4 26-07:+2.3 26-08:+3.9 26-09:+2.1 26-10:-0.8 26-11:+1.9
+      re-entry + the rule once more  | stops   0 ·   +0.00 | small 215 ·  -50.34 | wins 151 ·  +93.87 | tail(<-2.5)  0 ·   +0.00 | Σ  +43.52 | pp/mo +3.96 | vs same cell -0.70 | vs 2,5 % base +0.76
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 5 · +20.44 | 43 · -11.61 | 28 · -16.53
+        by month: 26-01:+8.4 26-02:+6.0 26-03:+1.0 26-04:+1.7 26-05:+11.5 26-06:+5.6 26-07:+2.3 26-08:+3.9 26-09:+2.1 26-10:-0.8 26-11:+1.9
+  K5N 2025: n 214 | no rule      | stops   3 ·  -20.32 | small 122 ·  -16.02 | wins  89 ·  +62.39 | tail(<-2.5)  3 ·  -20.32 | Σ  +26.05 | pp/mo +5.21
+      rule fires 46 = wins 19 · small 24 · stops 3; re-entry states {'none': 7, 'second': 13, 'after': 1, 'ride': 25}
+      no re-entry                    | stops   0 ·   +0.00 | small 144 ·  -26.42 | wins  70 ·  +52.07 | tail(<-2.5)  0 ·   +0.00 | Σ  +25.65 | pp/mo +5.13 | vs same cell -0.08 | vs 2,5 % base +1.28
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +19.48 | 24 · -3.92 | 19 · -15.95
+        by month: 25-08:+0.4 25-09:+5.2 25-10:+2.4 25-11:+12.2 25-12:+5.3
+      one re-entry                   | stops   2 ·  -15.60 | small 125 ·  -23.50 | wins  87 ·  +58.11 | tail(<-2.5)  2 ·  -15.60 | Σ  +19.01 | pp/mo +3.80 | vs same cell -1.41 | vs 2,5 % base -0.04
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +4.18 | 24 · -5.43 | 19 · -5.79
+        by month: 25-08:+0.3 25-09:+6.0 25-10:+2.1 25-11:+4.6 25-12:+6.0
+      re-entry + the rule once more  | stops   0 ·   +0.00 | small 131 ·  -26.24 | wins  83 ·  +57.05 | tail(<-2.5)  0 ·   +0.00 | Σ  +30.81 | pp/mo +6.16 | vs same cell +0.95 | vs 2,5 % base +2.32
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +19.21 | 24 · -6.18 | 19 · -8.27
+        by month: 25-08:-0.1 25-09:+5.9 25-10:+5.1 25-11:+14.0 25-12:+6.0
+  K5N 2026: n 307 | no rule      | stops   3 ·  -14.66 | small 157 ·  -20.17 | wins 147 ·  +93.65 | tail(<-2.5)  3 ·  -14.66 | Σ  +58.82 | pp/mo +5.35
+      rule fires 61 = wins 25 · small 33 · stops 3; re-entry states {'ride': 31, 'none': 6, 'second': 14, 'after': 10}
+      no re-entry                    | stops   0 ·   +0.00 | small 185 ·  -35.67 | wins 122 ·  +80.04 | tail(<-2.5)  0 ·   +0.00 | Σ  +44.37 | pp/mo +4.03 | vs same cell -1.31 | vs 2,5 % base +0.18
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +12.23 | 33 · -4.76 | 25 · -21.92
+        by month: 26-01:+10.1 26-02:+4.6 26-03:+3.0 26-04:+1.5 26-05:+9.3 26-06:+4.4 26-07:+2.9 26-08:+5.7 26-09:+3.0 26-10:-2.2 26-11:+1.9
+      one re-entry                   | stops   1 ·   -5.44 | small 165 ·  -32.93 | wins 141 ·  +87.55 | tail(<-2.5)  1 ·   -5.44 | Σ  +49.18 | pp/mo +4.47 | vs same cell -0.88 | vs 2,5 % base +0.62
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +7.40 | 33 · -7.47 | 25 · -9.57
+        by month: 26-01:+11.1 26-02:+6.6 26-03:+2.9 26-04:+2.7 26-05:+12.8 26-06:+1.3 26-07:+2.6 26-08:+5.5 26-09:+3.7 26-10:-1.9 26-11:+1.9
+      re-entry + the rule once more  | stops   0 ·   +0.00 | small 170 ·  -36.94 | wins 137 ·  +86.47 | tail(<-2.5)  0 ·   +0.00 | Σ  +49.53 | pp/mo +4.50 | vs same cell -0.84 | vs 2,5 % base +0.65
+        Δ by the class of the fired trade (stops · small · wins, n · Σ %): 3 · +11.98 | 33 · -7.83 | 25 · -13.44
+        by month: 26-01:+10.1 26-02:+5.6 26-03:+2.7 26-04:+1.1 26-05:+12.8 26-06:+5.5 26-07:+2.6 26-08:+5.5 26-09:+3.8 26-10:-1.9 26-11:+1.9
+  SUMMARY pp a month in the order K0N 2025 / K0N 2026 / K5N 2025 / K5N 2026 — rule on 10 % + far take:
+    no re-entry                    level +5.56 / +3.64 / +5.13 / +4.03 | vs same cell without the rule +0.20 / -1.01 / -0.08 / -1.31 | vs the 2,5 % base +2.51 / +0.44 / +1.28 / +0.18
+    one re-entry                   level +4.38 / +3.99 / +3.80 / +4.47 | vs same cell without the rule -0.97 / -0.66 / -1.41 / -0.88 | vs the 2,5 % base +1.33 / +0.79 / -0.04 / +0.62
+    re-entry + the rule once more  level +6.72 / +3.96 / +6.16 / +4.50 | vs same cell without the rule +1.37 / -0.70 / +0.95 / -0.84 | vs the 2,5 % base +3.67 / +0.76 / +2.32 / +0.65
+
+== G2. the base cell: my per-trade Δ (cell ctx) against the critic's (`Cn.cap` on the tape trade); max |difference| in % of the deposit
+G2 compared 235 fired base rows, max |Δ no re-entry| 4.44e-16
