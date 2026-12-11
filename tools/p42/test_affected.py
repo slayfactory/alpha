@@ -59,7 +59,7 @@ def write_csv(path, t0, rows):
             f.write(",".join(str(x) for x in r) + "\n")
 
 
-def test_load(rng):
+def check_load():
     """FIX 1: a duplicate setup key raises; the identity uses the raw csv sum, so a silently lost row is a mismatch."""
     with tempfile.TemporaryDirectory() as d:
         b, a = f"{d}/base", f"{d}/act"
@@ -99,7 +99,7 @@ def test_load(rng):
 
 def main():
     rng = np.random.default_rng(1)
-    test_load(rng)
+    check_load()
     base, act = build()
     # affected set and the identity with the full-line Δ
     k25 = A.affected(base, act, "2025")
@@ -207,6 +207,11 @@ def main():
     r = A.year_read(base, act2, "2025", lo25, hi25, nd, rng)
     assert not r["guard_ss"]
     print("test_affected: all passed")
+
+
+def test_affected_all():
+    """pytest entry (TK-993): `main()` is the whole synthetic test; `check_load` is a helper, not collected."""
+    main()
 
 
 if __name__ == "__main__":

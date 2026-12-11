@@ -164,8 +164,17 @@ def test_funding_longs_pay_positive_rate():
     assert K.funding_cost(fund, -1, 500, np.array([2_500.0]))[0] == pytest.approx(-(1e-4 - 2e-4) * 1e4)
 
 
+def _tk973_report():
+    """tk973/report.py by path: `import tk973` puts tools/p42 first on sys.path, so a plain `import report` is tools/p42/report.py (no line_stats)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tk973_report", os.path.join(HERE, "..", "tk973", "report.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def test_report_fee_repricing_and_break_even():
-    import report as R
+    R = _tk973_report()
     net = np.array([[23.0], [-60.0], [-10.0]])                 # VIP 0 taker entry: take 30 − 7, stop −50 − 10, time 0 − 10
     kind = np.array([[1], [2], [3]], np.int8)
     te = np.array([1.77e12, 1.771e12, 1.772e12])

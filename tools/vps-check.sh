@@ -64,17 +64,18 @@ case "$WHAT" in all|gate|py) python "$(dirname "$0")/check-sprawl.py" . master |
 # TK-765 (audit A8): `py` — pytest over the tests of the live pipeline tools/p42 (root + tests/, without archive/), no cargo; srv only
 # (the venv with pytest — PY_GATE_VENV, default /data/tk732/venv); the code — as a copy in /data/pygate/<pid>, deleted afterwards.
 if [ "$WHAT" = py ]; then
-  PYV="${PY_GATE_VENV:-/data/tk732/venv}/bin/python"; PD=/data/pygate/$$
-  # red on master before TK-765 too (a separate task, AGENTS.md «a red CI is a separate task»): test_tk606 — engine_keys does not know the TK-761 keys (fq…);
-  # test_tk674_level_x680 — in a combined run depends on the import order (ax.SUF2 from the environment). PY_GATE_SKIP= — run everything
-  SKIP="${PY_GATE_SKIP-test_tk674_level_x680.py}"
+  PYV="${PY_GATE_VENV:-/data/tk592/venv}/bin/python"; PD=/data/pygate/$$
+  # TK-993: every file runs in its own pytest process (tools/pytest-isolated.py) — in one process the same-named modules (lib, report, tk674_level) of different folders
+  # shadow each other and files that pass alone fail. Still red on master (a separate task): test_tk606 — ml_features.json knows 120 engine keys, params.rs has 246 (deselected below).
+  # PY_GATE_SKIP= — files to skip (none by default); the venv /data/tk732/venv is gone, /data/tk592/venv has pytest + numpy/numba/pandas/jsonschema
+  SKIP="${PY_GATE_SKIP-}"
   TESTS=$(cd tools/p42 && ls test_*.py *_test.py tests/test_*.py 2>/dev/null | grep -vxF -e "${SKIP:-/}" | tr '\n' ' ')
   TESTS="$TESTS ${PY_GATE_DESELECT---deselect test_tk606.py::test_engine_keys_base_and_search}"
   # the whole tree without tools/p42/archive|trades-app: the tests read docs/findings, docs/research/freeze, src/breakout/params.rs by relative paths
   git ls-files -z --cached --others --exclude-standard | tr '\0' '\n' | grep -vE '^(tools/p42/(archive|trades-app)/|data/)' | tar --force-local -T - -czf "$ARC"
   ssh "${KEY[@]}" "$HOST" "mkdir -p $PD" && scp -q "${KEY[@]}" "$ARC" "$HOST:$PD/src.tgz"; rm -f "$ARC"
   set +e
-  ssh "${KEY[@]}" "$HOST" "cd $PD && tar -xzf src.tgz && cp .claude/skills/alpha-research/scripts/selection_bias.py tools/p42/ && cd tools/p42 && sed -i 's/\r$//' *.py tests/*.py && systemd-run --quiet --wait --pipe --unit pygate-$$ -p MemoryMax=8G -p CPUQuota=400% -p Nice=15 -E PYTHONUTF8=1 -E PYTHONDONTWRITEBYTECODE=1 --working-directory=$PD/tools/p42 $PYV -m pytest -q -p no:cacheprovider $TESTS 2>&1 | tail -40; RC=\${PIPESTATUS[0]}; rm -rf $PD; exit \$RC"
+  ssh "${KEY[@]}" "$HOST" "cd $PD && tar -xzf src.tgz && cp .claude/skills/alpha-research/scripts/selection_bias.py tools/p42/ && cd tools/p42 && sed -i 's/\r$//' *.py tests/*.py && systemd-run --quiet --wait --pipe --unit pygate-$$ -p MemoryMax=8G -p CPUQuota=400% -p Nice=15 -E PYTHONUTF8=1 -E PYTHONDONTWRITEBYTECODE=1 --working-directory=$PD/tools/p42 $PYV $PD/tools/pytest-isolated.py $TESTS 2>&1 | tail -60; RC=\${PIPESTATUS[0]}; rm -rf $PD; exit \$RC"
   RC=$?; echo "py: rc=$RC"; exit $RC
 fi
 # task label in the command line of the lock (visible in `ps` on the VPS — the work-progress screen finds the build's task by it):
