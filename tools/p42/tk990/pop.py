@@ -147,22 +147,26 @@ def main(out_dir):
             rec = dict(key=list(kk), w=w, sym=kk[1], lvl=kk[2], sig=kk[3], L=base.get("L"), lines=ln,
                        feat=ft.get((kk[1], base["sig_rel"])), age=base.get("age"), consol=base.get("consol"), tick=base.get("tick"), zone=base.get("zone"))
             recs[kk] = rec
-        # other stored cells: levels not traded by either line
-        n_other = 0
+        # other stored cells: levels not traded by either line; ONE breakout per (window, sym, level price) = the earliest signal (prereg § 1 Dedupe), all cells that traded it listed
+        pl_levels = {(rec["sym"], rec["L"]) for kk, rec in recs.items() if kk[0] == w and rec["lines"]}
+        po = {}
         for root, cell in OTHER:
             rows, meta = load_cell(root, cell, w)
             for k, r in rows.items():
-                key_l = (w, r["sym"], r["lvl"])
-                if any((x[0], x[1], x[2]) == key_l for x in keys):
+                if (r["sym"], r.get("L")) in pl_levels or any((x[0], x[1], x[2]) == (w, r["sym"], r["lvl"]) for x in keys):
                     continue
-                kk = (w, r["sym"], r["lvl"], r["sig"], cell)
-                if kk in recs:
+                kp = (w, r["sym"], r.get("L"))
+                if kp in po and (po[kp]["sig"], po[kp]["other"]["cell"]) <= (r["sig"], cell):
+                    po[kp]["other_cells"].append(cell)
                     continue
-                rec = dict(key=list(kk[:4]), w=w, sym=r["sym"], lvl=r["lvl"], sig=r["sig"], L=r.get("L"), lines={}, other=dict(cell=cell, **{a: v for a, v in r.items() if a in (
+                rec = dict(key=[w, r["sym"], r["lvl"], r["sig"]], w=w, sym=r["sym"], lvl=r["lvl"], sig=r["sig"], L=r.get("L"), lines={}, other=dict(cell=cell, **{a: v for a, v in r.items() if a in (
                     "ent", "ext", "kind", "pnl", "gross", "ent_px", "notional", "touch")}),
-                    feat=ft.get((r["sym"], r["sig_rel"])), age=r.get("age"), consol=r.get("consol"), tick=r.get("tick"), zone=r.get("zone"))
-                recs[kk] = rec
-                n_other += 1
+                    feat=ft.get((r["sym"], r["sig_rel"])), age=r.get("age"), consol=r.get("consol"), tick=r.get("tick"), zone=r.get("zone"),
+                    other_cells=[cell] + (po[kp]["other_cells"] if kp in po else []))
+                po[kp] = rec
+        n_other = len(po)
+        for kp, rec in po.items():
+            recs[(w, rec["sym"], rec["lvl"], rec["sig"], "O")] = rec
         m = metas["K0N"] or {}
         cov[w] = dict(window=w, signals_total=m.get("signals_total"), trades_k0n=m.get("trades"), rej=m.get("rej_[consumed,busy,coin_pause,global_pause,cap,no_outcome]"),
                       filt=m.get("filter_[cands,dropped,no_key,no_value]"), entry_rej=m.get("entry_rej_[beyond,stale]"), levels_k0n=len(lines["K0N"]),

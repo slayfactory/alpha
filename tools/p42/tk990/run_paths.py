@@ -97,6 +97,7 @@ def base_rec(r):
     rec["money"] = money
     if "other" in r:
         rec["other_cell"] = r["other"]["cell"]
+        rec["other_cells"] = r.get("other_cells", [r["other"]["cell"]])
     return rec
 
 
