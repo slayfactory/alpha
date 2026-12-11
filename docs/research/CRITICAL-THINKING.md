@@ -54,6 +54,8 @@ A statement is the last link of a chain: **a count → whose definitions → wha
 - Was: «0 stops in 16 months» was not shown against the base at all; and no faster exit paid, while the opposite — a wider stop, +0,7 … +1,1 pp a month in 4 of 4 periods — was never counted.
 - Should be: the plus first, then one caveat with its price: «the 9 tail trades were caught on the data the rule was picked on; one missed = −5 … −10 %». It came due in 27 days (`reviews/tk999-critic-2026-12-11.md`, `reviews/tk1000-critic-2026-12-11.md`).
 
+**After a run, moves 5–7 give leads, not verdicts.** The pre-registered verdict stands as written (a blind bar → «not distinguishable» by an amendment, never a flip to «работает»); a lead is a plus found after the look — it gets its own pre-registration and trades not seen yet, and every cut looked at is counted. Honest measurement (look-ahead, fills, fees, latency) and the trial counter are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
+
 ## 3. Answering the owner
 
 The first line is one of four, with the number in the same line: «Да: …» · «Нет: …» · «Частично: …» (which part holds, a number for each) · «Не посчитано: …» (the count that decides, how long it takes). Never the opener «согласен». After it at most: the nearest-to-working number for a «нет», the one caveat that changes the decision for a «да», the next count.
