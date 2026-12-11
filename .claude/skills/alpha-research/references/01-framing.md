@@ -50,8 +50,7 @@ catch flat segments, spikes and stitched vendors faster than any assertion.
 
 ## 3. The out-of-sample contract
 
-*В alpha OOS = перекрёстная подгонка между месяцами и следующий целый месяц (В-115); каждое
-решение на августе/сентябре — на известных данных.*
+*In alpha: out-of-sample = the other year and the days not yet seen, used once (`docs/research/RULEBOOK.md` §3).*
 
 Split the period *now*, before looking at anything.
 

@@ -39,7 +39,7 @@ Work in Orca follows pstack: the coordinator is the main chat, executors / verif
 Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownHostsFile=...` (Cyrillic in HOME).
 
 - **srv `5.231.25.224`**: runs, downloads, collectors (`/data/collect/`), builds; long processes — `systemd-run`.
-- **VPS Sofia `13.140.29.171`**: builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 23 GB.
+- **VPS Sofia `13.140.29.171`**: builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 12 GB (10 GB reserve + 2 GB check peak, В-232).
 - **Storage Box** `u677479@u677479.your-storagebox.de:23`, key; only ls, du, df, rsync/sftp.
 - Do not use: calc, Steam Deck, the old collector `139.99.91.22` (В-102, В-104).
 

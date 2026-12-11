@@ -72,8 +72,7 @@ short series: AR(1) φ = 0.5, n = 40 — median 29.6 against a true 13.3, and th
 30-threshold passes half the time (`docs/archive/research/reviews/scripts/effective-n-sim.py`).
 For a decision near the threshold with n < 100, add a block bootstrap by days
 (moving blocks of a few days) and read both — for decisions near the threshold
-of 30 on August/September (В-115; fresh days since 24.09 are monitoring only,
-not a reading point).
+of 30 on the days of one year (`docs/research/RULEBOOK.md` §3: unseen days are used once).
 
 ## 3. What to do instead
 
@@ -101,7 +100,7 @@ compute the wrong standard error.
 counting error in miniature. The floor is on *effective observations*, and 30
 highly overlapping trades in correlated names can be worth three.
 
-*В alpha порога нет (владелец 26.09); вместо него — R2 (П-02 §12, Судья `b39d9c5`).*
+*In alpha there is no such threshold (owner 26.09); the bar is the verdict rule written in the protocol, `docs/research/RULEBOOK.md` §4.*
 
 **Sharpe standard errors use `T` in the right unit.** Phase 3 computes
 `SE = sqrt((1 + S²/2)/T)` with `T` in years for an annualized Sharpe. If the
