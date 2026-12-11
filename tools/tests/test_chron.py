@@ -1,5 +1,4 @@
 """TK-646: проверки tools/chron.py (запуск: python tools/tests/test_chron.py). БД — во временной папке; репозиторий только читается."""
-import gc
 import io
 import json
 import multiprocessing as mp
@@ -17,7 +16,6 @@ TOOLS = Path(__file__).resolve().parent.parent
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import chron  # noqa: E402
-import chron_site  # noqa: E402
 
 
 def entry(title="заголовок", **kw):
@@ -465,10 +463,6 @@ class TestMetrics(Base):
         self.assertEqual(self.st.metrics_coverage()[0]["outcome_gap"], 0)
         rc, out = self.cli("show", "L-%d" % a)
         self.assertIn("снята: числа добавлены (было «нет чисел»): предрегистрация — итога нет", out)
-        page = chron_site.Site(self.db, None).entry(a)
-        self.assertIn("снята: числа добавлены · <s>нет чисел: предрегистрация", page)
-        self.assertNotIn("<b>Нет чисел", page)
-        gc.collect()  # связь Site (ro) держит файл на Windows
 
     def test_metric_fix_replaces_row(self):
         a = int(self.st.add_entry(entry("с ошибкой места", kind="result"), [])[2:])
@@ -493,9 +487,6 @@ class TestMetrics(Base):
         self.assertEqual(self.st.check_db(), [])
         rc, out = self.cli("show", "L-%d" % a)
         self.assertIn("(строка 65) → #", out)
-        page = chron_site.Site(self.db, None).entry(a)
-        self.assertIn("заменено строк: 1", page)
-        gc.collect()
 
     def test_add_entry_with_metrics(self):
         n = self.st.add_entry(entry("вердикт"), [], None, [mrow(None, trades=7)])
@@ -692,14 +683,8 @@ class TestCells(Base):
         self.assertEqual(self.st.metrics_query({"entry": b})["total"], 4)  # по записи — все
         self.assertEqual(self.st.metrics_query({"cells": "1"})["total"], 4)
         self.assertEqual(self.st.metrics_query({"cells": "1"})["rows"][0]["ckey"][:2], "k=")
-        self.assertEqual(self.st.metrics_facets()["uni"], ["h775"])
         self.assertEqual([c["rows"] for c in self.st.metrics_coverage() if c["project"] == "П-42"], [1])
         self.assertEqual(self.st.get("L-%d" % b)["metrics_total"], 4)
-        site = chron_site.Site(self.db, None)
-        self.assertIn("4 строк", site.metrics_page({"cells": ["1"]}))
-        self.assertIn("1 строк", site.metrics_page({}))
-        self.assertIn("Числа (4)", site.entry(b))
-        gc.collect()
 
     def test_batch_10k_seconds(self):
         import time
@@ -1286,26 +1271,6 @@ class TestSectionsConfig(Base):
         self.assertEqual(self.st.query({"section": "Вход"})["total"], 1 + 1)       # k (auto) и d (из a: Вход) — a ушла в «Уровень» вручную, d сохранила auto
         with self.assertRaises(chron.ChronError):
             self.st.sections_set(a, ["Неизвестный"])
-
-    def test_view_filter_page(self):
-        c = self.ctx()
-        self.st.add_entry(entry("sl=0.5", project="П-42", verdict="не работает", task="TK-900"), [], secctx=c)
-        self.st.add_entry(entry("sl=1", project="П-42", verdict="работает", task="TK-901"), [], secctx=c)
-        self.st.add_entry(entry("ничего", project="П-40"), [], secctx=c)
-        v = self.st.sections_view()
-        by = {b["section"]: b for b in v["sections"]}
-        self.assertEqual(by["Выход"]["n"], 2)
-        self.assertEqual(by["Выход"]["verdicts"], {"не работает": 1, "работает": 1})
-        self.assertEqual([r["task"] for r in by["Выход"]["latest"]], ["TK-901", "TK-900"])
-        self.assertEqual(by["—"]["n"], 1)
-        self.assertEqual(v["untagged"], 0)
-        self.assertIn("Выход", self.st.facets()["sections"])
-        site = chron_site.Site(self.db, None)
-        page = site.sections_view()
-        self.assertIn("По разделам", page)
-        self.assertIn("разделы проставлены автоматически, ошибок ≈", site.index({}))
-        self.assertRegex(page, r"Выход</a> <span class=\"ft\">2 записей · 2 вердиктов · 2 задач")
-        gc.collect()  # связь Site (ro) держит файл на Windows
 
 
 if __name__ == "__main__":

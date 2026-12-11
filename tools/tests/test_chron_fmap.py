@@ -14,7 +14,6 @@ from test_chron import Base, chron  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.modules.setdefault("chron", chron)
-import chron_site  # noqa: E402
 
 
 def row(hyp, **kw):
@@ -90,8 +89,10 @@ class TestFmap(Base):
         res = self.st.fmap_import(p)
         rows = self.st.fmap_list()["rows"]
         self.assertEqual((rows[0]["base"], rows[0]["y25_mneg"], rows[0]["cell_scope"]), ("K5N", 7, "stops line only"))
-        ms = self.st.fmap_months([r["id"] for r in rows])
-        self.assertEqual([m["mo"] for m in ms[rows[0]["id"]]], ["2025-01", "2025-02"])
+        ms = {}
+        for r in self.st.c.execute("SELECT fmap, mo FROM fmap_month ORDER BY fmap, mo"):
+            ms.setdefault(r["fmap"], []).append(r["mo"])
+        self.assertEqual(ms[rows[0]["id"]], ["2025-01", "2025-02"])
         self.assertNotIn(rows[1]["id"], ms)
         self.assertEqual(res["rows"], 3)
         with self.assertRaises(sqlite3.DatabaseError):
@@ -137,35 +138,6 @@ class TestFmap(Base):
         self.assertEqual(st.fmap_list()["rows"], [])
         self.assertEqual(st.check_db(), [])
         conn.close()
-
-    def test_site_page(self):
-        site = chron_site.Site(self.db, self.tmp.name)
-        site.store = lambda: self.st   # one connection: Windows cannot delete the temporary DB while a page connection is open
-        self.assertIn("ещё не загружена", site.fmap_page({}))
-        self.st.fmap_import(self.payload())
-        page = site.fmap_page({})
-        self.assertIn("Карта признаков", page)
-        self.assertIn("Что чем оплачено", page)
-        self.assertIn("+$ стопы → −$ мелкие минусы", page)
-        self.assertIn("475 $", page)
-        self.assertIn('rowspan="2"', page)
-        self.assertIn("no stored pair", page)
-        self.assertEqual(site.fmap_page({"cell": ["ЛО"]}).count('class="y0"'), 0)
-        self.assertIn('<details class="dd cur">', site.hyp_page({}))   # TK-1018: hypotheses sit under «Для агентов»; the map is reached from «Архив»
-        self.assertIn('href="/archive.html" class="cur"', page)
-        self.assertIn("если 1, то больше 2, 3 или 4", page)    # the 4 × 4 gain → payment table
-        self.assertNotIn('id="months"', page)
-        p = self.payload()
-        p["rows"][0].update(cell_scope="только линия 1", y25_aff=304, y25_mpos=5, y25_mneg=7, y25_xbest=-16.0, y25_xs_usd=12.0,
-                            months=[{"mo": "2025-11", "aff": 30, "n0": 40, "n1": 38, "b_usd": 75.0, "v_usd": 387.0, "st_n": -8, "st_usd": 300.0, "usd": 312.0, "wr0": 55.0, "wr1": 60.0}])
-        self.st.fmap_import(p)
-        page = site.fmap_page({"hyp": ["TK-851"]})
-        self.assertIn('id="months"', page)
-        self.assertIn("2025-11", page)
-        self.assertIn("1,00 → 5,16", page)          # %/month base → variant
-        self.assertIn("только линия 1", page)
-        self.assertIn("без лучшего мес. −16 $", page)
-        self.assertIn("Ничего не найдено", site.fmap_page({"hyp": ["H-999"]}))
 
 
 if __name__ == "__main__":

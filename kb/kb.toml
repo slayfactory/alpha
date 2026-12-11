@@ -1,20 +1,14 @@
 # Настройки базы знаний (tools/kb.py). Простое подмножество TOML: строки, списки строк, [секции].
-title = "alpha · база знаний"
 types = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine"]
 statuses = ["open", "running", "done", "dropped", "superseded"]
-chron = "/chron/"   # TK-646: летопись на том же сайте — пункты «Летопись», «Протоколы» и ссылка «в летописи» на карточке; пусто — нет
 
 [check]
 memory_from = "2026-12-12"   # TK-1017: a decision card dated from here needs `memory: none` or `memory: MEMORY.md:<line>`
 orphans = "error"   # карточка без единой связи: error — блокирует коммит, warn — только предупреждение
 
-[site]   # TK-1018 v2: the site's working view; archived cards stay on disk, links keep working
-base = "В-257"                                # the current base of P-42 (the latest accepted line): main-page block «База стратегии»
-base_entry = "L-757"                          # the Chronicle entry with the base's headline numbers; read at build time (chron.py show), never copied here
-base_entry_line = "K5 filter on K0N"          # the bullet of that entry about the base (K5N); the numbers after its first « → » are the corrected ones
-base_note = "числа не пересчитаны; в карточке В-257 стоят старые, до исправления данных (TK-897); проверка вперёд — В-262, ещё не прочитана"
+[view]   # TK-1018 v2 / TK-1019: what `kb.py find / show / list` show by default; archived cards stay on disk and links keep working (`--all` shows them)
 cited_in = ["docs/research/RULEBOOK.md", "AGENTS.md", ".claude/preferences.md", ".claude/agents/*.md", ".claude/skills/**/*.md"]   # a decision named there (or in the memory digest) stays in the working view
-base_chain = ["В-254", "В-255", "В-256", "В-257"]   # base steps in order: shown on the main page; tasks they link stay in the working view
+base_chain = ["В-254", "В-255", "В-256", "В-257"]   # base steps in order: tasks they link stay in the working view
 
 [keep]   # the latest card of each live line (judgment, 12.12) + the K5N / K0N cards of the switch rule: id = "line"
 TK-921 = "В-262 K5N ↔ K0N switch rule"
@@ -30,9 +24,9 @@ TK-985 = "communicating vessels frame (В-276)"
 TK-970 = "hypothesis bank in the Chronicle"
 TK-1013 = "rulebook conflicts closed"
 TK-1017 = "memory digest check"
-TK-1018 = "this site"
+TK-1018 = "working view / archive flag"
 
-[archive]   # explicit archive: id = "reason shown on the site" (runbooks, rules, findings; decisions, tasks, protocols follow the rules of archive_map)
+[archive]   # explicit archive: id = "reason shown by kb.py" (runbooks, rules, findings; decisions, tasks, protocols follow the rules of archive_map)
 decisions-registry = "реестр решений давно в карточках В-N; правило в AGENTS.md"
 settled-registry = "ранний реестр уже перенесён в карточки S-N"
 research-protocols = "старая схема протоколов P-NN; живой протокол — в летописи"

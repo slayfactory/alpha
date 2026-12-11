@@ -1,25 +1,20 @@
 #!/usr/bin/env python3
-"""kb — база знаний проекта (TK-629): карточки `kb/<тип>/<id>.md` в git → sqlite/FTS5, проверка ссылок, статический сайт.
+"""kb — база знаний проекта (TK-629): карточки `kb/<тип>/<id>.md` в git → sqlite/FTS5, проверка ссылок. Сайта нет (TK-1019): читают через CLI.
 
 Один файл, только стандартная библиотека Python 3.8+ (Windows / Linux / macOS). Настройки — `kb/kb.toml`; путей проекта в коде нет.
-Команды: new · build · find · show · list · check · site · serve · precommit · install-hook. Описание — `kb/README.md`, перенос — `kb/PORTING.md`.
+Команды: new · build · find · show · list · check · precommit · install-hook. Архивные карточки find / show / list скрывают, `--all` показывает. Описание — `kb/README.md`, перенос — `kb/PORTING.md`.
 """
 import argparse
 import datetime
-import html
-import http.server
 import json
 import os
 import re
-import socketserver
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import unicodedata
 from collections import namedtuple
 from pathlib import Path
-from urllib.parse import quote
 
 DEFAULT_TYPES = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine"]
 DEFAULT_STATUSES = ["open", "running", "done", "dropped", "superseded"]
@@ -207,11 +202,9 @@ class Kb:
         self.cfg = parse_toml(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
         self.types = list(self.cfg.get("types") or DEFAULT_TYPES)
         self.statuses = list(self.cfg.get("statuses") or DEFAULT_STATUSES)
-        self.title = self.cfg.get("title") or self.repo.name
         self.orphans = (self.cfg.get("check") or {}).get("orphans", "error")
         self.memory_from = (self.cfg.get("check") or {}).get("memory_from", "")  # TK-1017: decision cards from this date carry `memory:`
         self.rel = self.dir.name
-        self.chron = self.cfg.get("chron") or ""
 
     @property
     def db_path(self):
@@ -364,15 +357,9 @@ def check_cards(kb, cards, issues):
     for c in cards:
         if c.id not in linked:
             issues.append(Issue(c.path, level, "orphan", "нет ни исходящих, ни входящих ссылок на другие карточки"))
-    topics = {k for k, _ in TOPICS}
-    for c in cards:  # TK-1018: тема решения в силе — на главной сайта группа «Решения в силе»; `kind` — только one-off
+    for c in cards:  # TK-1018: `kind` — только one-off (разовое, исполнено — в архив)
         if c.extra.get("kind", "one-off") != "one-off":
             issues.append(Issue(c.path, "error", "bad-kind", "kind «%s»: допустимо только one-off (разовое, исполнено — в архив)" % c.extra["kind"]))
-        t = c.extra.get("topic", "")
-        if t and t not in topics:
-            issues.append(Issue(c.path, "error", "bad-topic", "topic «%s» не из списка %s" % (t, "|".join(sorted(topics)))))
-        elif not t and c.type == "decision" and c.status not in ("superseded", "dropped"):
-            issues.append(Issue(c.path, "warning", "no-topic", "решение в силе без `topic:` (%s) — на главной в группе «Без темы»" % "|".join(sorted(topics))))
     return issues
 
 
@@ -423,8 +410,9 @@ def format_issues(issues):
 
 # ───────────────────────── sqlite / FTS5 ─────────────────────────
 
+SCHEMA_VERSION = "2"   # TK-1019: + cards.archived
 SCHEMA = """
-CREATE TABLE cards(id TEXT PRIMARY KEY, type TEXT, status TEXT, title TEXT, date TEXT, path TEXT, body TEXT, extra TEXT);
+CREATE TABLE cards(id TEXT PRIMARY KEY, type TEXT, status TEXT, title TEXT, date TEXT, path TEXT, body TEXT, extra TEXT, archived TEXT);
 CREATE TABLE links(src TEXT, dst TEXT, kind TEXT, is_path INTEGER, ok INTEGER);
 CREATE INDEX links_dst ON links(dst);
 CREATE INDEX links_src ON links(src);
@@ -444,15 +432,16 @@ def build_db(kb, cards):
     except sqlite3.OperationalError:
         fts = 0
     ids = {c.id for c in cards}
+    arch = archive_map(kb, cards)
     for c in cards:
-        cur = conn.execute("INSERT INTO cards VALUES (?,?,?,?,?,?,?,?)",
-                           (c.id, c.type, c.status, c.title, c.date, c.path, c.body, json.dumps(c.extra, ensure_ascii=False)))
+        cur = conn.execute("INSERT INTO cards VALUES (?,?,?,?,?,?,?,?,?)",
+                           (c.id, c.type, c.status, c.title, c.date, c.path, c.body, json.dumps(c.extra, ensure_ascii=False), arch.get(c.id, "")))
         if fts:
             conn.execute("INSERT INTO fts(rowid, id, title, body) VALUES (?,?,?,?)", (cur.lastrowid, fold(c.id), fold(c.title), fold(c.body)))
     for e in edges_of(cards):
         conn.execute("INSERT INTO links VALUES (?,?,?,?,?)", (e.src, e.dst, e.kind, int(is_path(e.dst)), int(resolves(kb, e.dst, ids))))
     n_files = len(kb.card_files())
-    conn.executemany("INSERT INTO meta VALUES (?,?)", [("fts", str(fts)), ("files", str(n_files))])
+    conn.executemany("INSERT INTO meta VALUES (?,?)", [("fts", str(fts)), ("files", str(n_files)), ("schema", SCHEMA_VERSION)])
     conn.commit()
     conn.close()
     os.replace(str(tmp), str(kb.db_path))
@@ -464,13 +453,14 @@ def ensure_db(kb):
     files = kb.card_files()
     stale = not kb.db_path.exists()
     if not stale:
-        newest = max([f.stat().st_mtime for f in files] + [(kb.dir / "kb.toml").stat().st_mtime if (kb.dir / "kb.toml").exists() else 0])
+        # the archive flag depends on kb.toml and on the files that cite decisions (cited_files): their edit also rebuilds
+        newest = max([f.stat().st_mtime for f in files + cited_files(kb)] + [(kb.dir / "kb.toml").stat().st_mtime if (kb.dir / "kb.toml").exists() else 0])
         conn = sqlite3.connect(str(kb.db_path))
         try:
-            n = conn.execute("SELECT value FROM meta WHERE key='files'").fetchone()
+            n = dict(conn.execute("SELECT key, value FROM meta").fetchall())
         finally:
             conn.close()
-        stale = newest > kb.db_path.stat().st_mtime or n is None or int(n[0]) != len(files)
+        stale = newest > kb.db_path.stat().st_mtime or int(n.get("files", -1)) != len(files) or n.get("schema") != SCHEMA_VERSION
     if stale:
         cards, _ = load_cards(kb)
         build_db(kb, cards)
@@ -479,20 +469,21 @@ def ensure_db(kb):
     return conn
 
 
-def search(conn, q, limit=20):
-    """→ список строк cards; id-совпадение первым, дальше bm25 (id×8, заголовок×4, текст×1) или счёт вхождений без FTS5."""
+def search(conn, q, limit=20, all_=False):
+    """→ список строк cards; id-совпадение первым, дальше bm25 (id×8, заголовок×4, текст×1) или счёт вхождений без FTS5. Архивные — только при all_."""
     toks = fold(q).split()
     if not toks:
         return []
-    exact = conn.execute("SELECT * FROM cards WHERE lower(id)=?", (fold(q.strip()),)).fetchall()
+    live = "" if all_ else " AND archived=''"
+    exact = conn.execute("SELECT * FROM cards WHERE lower(id)=?" + live, (fold(q.strip()),)).fetchall()
     has_fts = conn.execute("SELECT value FROM meta WHERE key='fts'").fetchone()[0] == "1"
     if has_fts:
         match = " ".join('"%s"*' % t.replace('"', '""') for t in toks)
-        rows = conn.execute("SELECT c.* FROM fts JOIN cards c ON c.rowid = fts.rowid WHERE fts MATCH ? ORDER BY bm25(fts, 8.0, 4.0, 1.0) LIMIT ?",
+        rows = conn.execute("SELECT c.* FROM fts JOIN cards c ON c.rowid = fts.rowid WHERE fts MATCH ?%s ORDER BY bm25(fts, 8.0, 4.0, 1.0) LIMIT ?" % live.replace("archived", "c.archived"),
                             (match, limit)).fetchall()
     else:
         rows = []
-        for r in conn.execute("SELECT * FROM cards"):
+        for r in conn.execute("SELECT * FROM cards WHERE 1=1" + live):
             hay = fold(r["id"] + " " + r["title"] + " " + r["body"])
             if all(t in hay for t in toks):
                 rows.append((sum(hay.count(t) for t in toks), r))
@@ -552,10 +543,10 @@ def cmd_build(kb, a):
 
 def cmd_find(kb, a):
     conn = ensure_db(kb)
-    rows = search(conn, a.query, a.n)
+    rows = search(conn, a.query, a.n, a.all)
     conn.close()
     for r in rows:
-        print("%-12s %-9s %-10s %s" % (r["id"], r["type"], r["status"], r["title"]))
+        print("%-12s %-9s %-10s %s%s" % (r["id"], r["type"], r["status"], r["title"], "  [архив]" if r["archived"] else ""))
         print("    " + snippet(r["body"], a.query))
     if not rows:
         print("ничего не найдено")
@@ -581,12 +572,20 @@ def show_card(conn, a):
     if not r:
         raise KbError("карточки %s нет" % a.id)
     print("%s  [%s · %s]  %s\n%s\n%s\n" % (r["id"], r["type"], r["status"], r["date"], r["title"], r["path"]))
+    if r["archived"]:
+        print("в архиве: %s%s\n" % (r["archived"], "" if a.all else " — читать: kb.py show --all " + r["id"]))
+        if not a.all:
+            return 1
     print(r["body"].strip("\n") + "\n")
     out, inn = link_rows(conn, r["id"])
+    n_in = len(inn)
+    if not a.all:
+        arch = {x[0] for x in conn.execute("SELECT id FROM cards WHERE archived<>''")}
+        inn = [x for x in inn if x[0] not in arch]
 
     def describe(i):
-        c = conn.execute("SELECT type, status, title FROM cards WHERE id=?", (i,)).fetchone()
-        return "%s · %s  %s" % (c["type"], c["status"], c["title"]) if c else "нет карточки"
+        c = conn.execute("SELECT type, status, title, archived FROM cards WHERE id=?", (i,)).fetchone()
+        return "%s · %s  %s%s" % (c["type"], c["status"], c["title"], "  [архив]" if c["archived"] else "") if c else "нет карточки"
 
     print("Ссылки из карточки:")
     for dst, kind, path, ok in out:
@@ -598,6 +597,8 @@ def show_card(conn, a):
         print("  ← %-14s (%s) %s" % (src, kind, describe(src)))
     if not inn:
         print("  —")
+    if n_in > len(inn):
+        print("  (+%d из архива: kb.py show --all %s)" % (n_in - len(inn), r["id"]))
     return 0
 
 
@@ -610,7 +611,7 @@ def cmd_list(kb, a):
 
 
 def list_cards(conn, a):
-    sql, args = "SELECT * FROM cards WHERE 1=1", []
+    sql, args = "SELECT * FROM cards WHERE 1=1" + ("" if a.all else " AND archived=''"), []
     if a.type:
         sql += " AND type=?"
         args.append(a.type)
@@ -622,7 +623,7 @@ def list_cards(conn, a):
         sql += " AND (id IN (SELECT src FROM links WHERE dst=?) OR id IN (SELECT dst FROM links WHERE src=?))"
         args += [t, t]
     for r in conn.execute(sql + " ORDER BY date DESC, id", args):
-        print("%-12s %-9s %-10s %s  %s" % (r["id"], r["type"], r["status"], r["date"], r["title"]))
+        print("%-12s %-9s %-10s %s  %s%s" % (r["id"], r["type"], r["status"], r["date"], r["title"], "  [архив]" if r["archived"] else ""))
     return 0
 
 
@@ -752,302 +753,27 @@ def cmd_install_hook(kb, a):
     return 0
 
 
-def cmd_site(kb, a):
-    n = build_site(kb, Path(a.outdir))
-    print("kb: сайт %d карточек → %s" % (n, a.outdir))
-    return 0
+# ───────────────────────── archive view (TK-1018 v2; the site is gone, TK-1019): find / show / list hide archived cards ─────────────────────────
 
-
-def cmd_serve(kb, a):
-    out = Path(tempfile.mkdtemp(prefix="kb-site-"))
-    build_site(kb, out)
-
-    class H(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *args, **kw):
-            super().__init__(*args, directory=str(out), **kw)
-
-        def log_message(self, *args):
-            pass
-
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.ThreadingTCPServer((a.host, a.port), H) as srv:
-        print("kb: http://%s:%d/  (Ctrl+C — стоп)" % (a.host, a.port))
-        try:
-            srv.serve_forever()
-        except KeyboardInterrupt:
-            pass
-    return 0
-
-
-# ───────────────────────── site: Markdown → HTML ─────────────────────────
-
-def md_inline(text, link_for, keep=None):
-    """Встроенная разметка: `код`, **жирный**, *курсив*, [текст](url), [[id]], голые http(s)-ссылки. `link_for(target)` → HTML ссылки."""
-    keep = [] if keep is None else keep   # one list for the nested call: link text may hold the outer `code` / [[id]] placeholders
-
-    def stash(s):
-        keep.append(s)
-        return "\x00%d\x00" % (len(keep) - 1)
-
-    text = re.sub(r"`([^`\n]+)`", lambda m: stash("<code>%s</code>" % html.escape(m.group(1))), text)
-    text = re.sub(r"\[\[([^\[\]\n|]+?)\]\]", lambda m: stash(link_for(nfc(m.group(1).strip()))), text)
-
-    def md_link(m):
-        url = m.group(2).strip()
-        if re.match(r"^\s*(javascript|data|vbscript):", url, re.I):
-            return html.escape(m.group(0))
-        return stash('<a href="%s">%s</a>' % (html.escape(url, quote=True), md_inline(m.group(1), link_for, keep)))
-
-    text = re.sub(r"\[([^\]\n]+)\]\(([^)\s]+)\)", md_link, text)
-    text = re.sub(r"(?<![\"'=(])\bhttps?://[^\s<>)\]]+", lambda m: stash('<a href="%s">%s</a>' % (html.escape(m.group(0), quote=True), html.escape(m.group(0)))), text)
-    text = html.escape(text, quote=False)
-    text = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", text)
-    text = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])", r"<em>\1</em>", text)
-    return re.sub("\x00(\\d+)\x00", lambda m: keep[int(m.group(1))], text)
-
-
-_LIST_RE = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
-_TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
-
-
-def split_row(line):
-    s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|"):
-        s = s[:-1]
-    return [c.strip() for c in re.split(r"(?<!\\)\|", s)]
-
-
-def md_to_html(body, link_for):
-    """Блоки: заголовки (# → h2), абзацы, списки (вложенность по отступу), таблицы, цитаты, код, ---."""
-    lines = body.replace("\r\n", "\n").split("\n")
-    out, i, n = [], 0, len(lines)
-    inl = lambda s: md_inline(s, link_for)
-    while i < n:
-        line = lines[i]
-        if not line.strip():
-            i += 1
-            continue
-        m = re.match(r"^(\s*)(```|~~~)\s*([\w+-]*)\s*$", line)
-        if m:
-            fence, buf = m.group(2), []
-            i += 1
-            while i < n and not lines[i].strip().startswith(fence):
-                buf.append(lines[i])
-                i += 1
-            i += 1
-            out.append("<pre><code>%s</code></pre>" % html.escape("\n".join(buf)))
-            continue
-        m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
-        if m:
-            lvl = max(2, len(m.group(1)))   # h1 — page heading; `#` and `##` in the body — h2
-            out.append("<h%d>%s</h%d>" % (lvl, inl(m.group(2)), lvl))
-            i += 1
-            continue
-        if re.match(r"^\s*([-*_])(\s*\1){2,}\s*$", line):
-            out.append("<hr>")
-            i += 1
-            continue
-        if "|" in line and i + 1 < n and _TABLE_SEP_RE.match(lines[i + 1]) and "|" in lines[i + 1]:
-            head = split_row(line)
-            i += 2
-            rows = []
-            while i < n and lines[i].strip() and "|" in lines[i]:
-                rows.append(split_row(lines[i]))
-                i += 1
-            t = "<div class=\"tw\"><table><thead><tr>%s</tr></thead><tbody>" % "".join("<th>%s</th>" % inl(c) for c in head)
-            for r in rows:
-                r = (r + [""] * len(head))[:len(head)]
-                t += "<tr>%s</tr>" % "".join("<td>%s</td>" % inl(c) for c in r)
-            out.append(t + "</tbody></table></div>")
-            continue
-        if line.lstrip().startswith(">"):
-            buf = []
-            while i < n and lines[i].lstrip().startswith(">"):
-                buf.append(re.sub(r"^\s*>\s?", "", lines[i]))
-                i += 1
-            out.append("<blockquote>%s</blockquote>" % md_to_html("\n".join(buf), link_for))
-            continue
-        if _LIST_RE.match(line):
-            i, h = _md_list(lines, i, inl)
-            out.append(h)
-            continue
-        buf = []
-        while i < n and lines[i].strip() and not re.match(r"^(#{1,6}\s|\s*(```|~~~)|\s*>)", lines[i]) and not _LIST_RE.match(lines[i]) \
-                and not ("|" in lines[i] and i + 1 < n and _TABLE_SEP_RE.match(lines[i + 1])):
-            buf.append(lines[i].strip())
-            i += 1
-        if not buf:
-            buf, i = [lines[i].strip()], i + 1
-        out.append("<p>%s</p>" % inl(" ".join(buf)))
-    return "\n".join(out)
-
-
-def _md_list(lines, i, inl):
-    base = len(_LIST_RE.match(lines[i]).group(1).expandtabs(4))
-    ordered = bool(re.match(r"\d", _LIST_RE.match(lines[i]).group(2)))
-    tag = "ol" if ordered else "ul"
-    items, n = [], len(lines)
-    while i < n:
-        m = _LIST_RE.match(lines[i])
-        if not m:
-            if lines[i].strip() and lines[i].startswith("  ") and items:
-                items[-1][0] += " " + lines[i].strip()
-                i += 1
-                continue
-            break
-        indent = len(m.group(1).expandtabs(4))
-        if indent < base:
-            break
-        if indent > base and items:
-            i, sub = _md_list(lines, i, inl)
-            items[-1][1] += sub
-            continue
-        items.append([m.group(3), ""])
-        i += 1
-    return i, "<%s>%s</%s>" % (tag, "".join("<li>%s%s</li>" % (inl(t), sub) for t, sub in items), tag)
-
-
-# ───────────────────────── site: pages ─────────────────────────
-
-CSS = r"""
-:root{color-scheme:dark;--bg:#14171f;--fg:#dde1ea;--mut:#8f97aa;--line:#2b3140;--acc:#7cb0ff;--soft:#1c212c;--ok:#4cc38a;--warn:#e3a84b;--bad:#ff7a70}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-header.top{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
-header.top b{font-size:16px}header.top nav{display:flex;gap:16px}header.top nav a.cur{font-weight:600;color:var(--fg)}
-main{max-width:980px;margin:0 auto;padding:18px 20px 60px}
-h1{font-size:24px;line-height:1.25;margin:.3em 0 .5em}h2{font-size:19px;margin:1.6em 0 .5em}h3{font-size:16px;margin:1.3em 0 .4em}
-.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut);font-size:13px;margin:0}
-.badge{display:inline-block;padding:0 8px;border:1px solid var(--line);border-radius:10px;font-size:12px;line-height:20px;background:var(--bg);color:var(--fg);white-space:nowrap}
-.st-done{color:var(--ok)}.st-running{color:var(--acc)}.st-open{color:var(--warn)}.st-done,.st-running,.st-open{border-color:currentColor}
-.st-dropped,.st-superseded{color:var(--mut)}
-code{background:var(--soft);padding:1px 5px;border-radius:4px;font:13px ui-monospace,Menlo,Consolas,monospace;word-break:break-word}
-pre{background:var(--soft);padding:10px 12px;border-radius:6px;overflow:auto}pre code{padding:0;background:none}
-blockquote{margin:.8em 0;padding:2px 14px;border-left:3px solid var(--line);color:var(--mut)}
-.tw{overflow-x:auto;margin:.8em 0}table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}th{background:var(--soft)}
-.broken{color:var(--bad);border-bottom:1px dashed var(--bad)}
-ul.links{list-style:none;padding:0;margin:0}ul.links li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
-ul.links .k{color:var(--mut);font-size:12px}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 6px}
-.ctl input,.ctl select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--fg);min-width:0}
-.ctl input{flex:1 1 280px}.ctl select{flex:0 1 170px}
-#cnt{color:var(--mut);font-size:13px;margin:0 0 6px}
-.row{display:grid;grid-template-columns:210px 1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.row .id{font-weight:600}.row .t{grid-column:2}.row .d{color:var(--mut);font-size:13px;text-align:right}.row .b{display:flex;gap:6px;flex-wrap:wrap}
-#graph{width:100%;height:72vh;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
-#graph .e{stroke:#3a4256;stroke-width:1}#graph .n circle{stroke:var(--soft);stroke-width:1.5}#graph text{font-size:11px;fill:var(--fg);paint-order:stroke;stroke:var(--soft);stroke-width:3px}
-#graph .dim{opacity:.12}#graph .foc circle{stroke:var(--acc);stroke-width:3}#graph .n{cursor:pointer}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:6px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-header.top nav{align-items:center}header.top nav a.cur,details.dd.cur>summary{font-weight:600;color:var(--fg)}
-details.dd{position:relative}details.dd>summary{cursor:pointer;color:var(--acc);list-style:none}details.dd>summary::-webkit-details-marker{display:none}details.dd>summary::after{content:" \25BE"}
-details.dd>div{position:absolute;z-index:5;top:26px;left:-8px;display:flex;flex-direction:column;gap:6px;min-width:150px;padding:10px 14px;background:var(--soft);border:1px solid var(--line);border-radius:6px}
-.blk{margin:1.4em 0}.blk h2{margin:0 0 .4em}.blk .num{margin:.4em 0;padding:8px 12px;border-left:3px solid var(--acc);background:var(--soft)}.note{color:var(--mut);font-size:13px}
-.nw{padding:9px 0;border-bottom:1px solid var(--line)}.nw .nx{margin:4px 0 0 14px;font-size:14px;color:var(--mut)}.nw .nx p,.nw .nx ul{margin:.3em 0}
-details.tp{border-bottom:1px solid var(--line)}details.tp>summary{cursor:pointer;padding:9px 0;font-weight:600}details.tp>summary span{color:var(--mut);font-weight:400}
-.why{color:var(--mut);font-size:12px;grid-column:2}.stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:14px}
-@media(max-width:640px){main{padding:14px 14px 50px}header.top{padding:8px 14px;gap:12px}h1{font-size:21px}
-.row{grid-template-columns:1fr auto}.row .t{grid-column:1/-1;order:2}.row .d{grid-column:1/-1;text-align:left;order:3}.ctl select{flex:1 1 40%}#graph{height:66vh}}
-"""
-
-TYPE_COLORS = {"decision": "#c2410c", "task": "#1f5fbf", "finding": "#0f766e", "protocol": "#7c3aed", "runbook": "#a16207", "rule": "#b91c1c", "machine": "#4b5563"}
-
-APP_JS = r"""
-(function(){
-var D=window.KB,cards=D.cards,byId={},ARCH=window.KB_ARCH?1:0;cards.forEach(function(c){byId[c.id]=c;});
-var $=function(i){return document.getElementById(i);};
-function fold(s){return s.toLowerCase().replace(/ё/g,'е');}
-function opt(sel,vals,first){sel.innerHTML='<option value="">'+first+'</option>'+vals.map(function(v){return '<option>'+v.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';}).join('');}
-opt($('type'),D.types,'все типы');opt($('status'),D.statuses,'все статусы');
-opt($('task'),cards.filter(function(c){return c.type==='task'&&!!c.arch===!!ARCH;}).map(function(c){return c.id;}),'любая задача');
-function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
-function readHash(){var o={};location.hash.replace(/^#/,'').split('&').forEach(function(p){var k=p.split('=');if(k[0])o[k[0]]=decodeURIComponent(k.slice(1).join('=')||'');});return o;}
-function writeHash(){var p=[];['q','type','status','task'].forEach(function(k){var v=$(k).value;if(v)p.push(k+'='+encodeURIComponent(v));});history.replaceState(null,'','#'+p.join('&'));}
-function match(c,f){
- if(f.type&&c.type!==f.type)return -1;if(f.status&&c.status!==f.status)return -1;
- if(f.task&&!(c.id===f.task||c.out.indexOf(f.task)>=0||c.inn.indexOf(f.task)>=0))return -1;
- if(!f.toks.length)return 0;var s=0,id=fold(c.id),ti=fold(c.title);
- for(var i=0;i<f.toks.length;i++){var t=f.toks[i],h=0;if(id===t)h+=100;else if(id.indexOf(t)>=0)h+=20;if(ti.indexOf(t)>=0)h+=10;if(c.text.indexOf(t)>=0)h+=1;if(!h)return -1;s+=h;}
- return s;}
-function render(){
- var f={q:$('q').value,type:$('type').value,status:$('status').value,task:$('task').value};f.toks=fold(f.q).split(/\s+/).filter(Boolean);
- writeHash();var r=[],hid=0,tot=0;cards.forEach(function(c){var on=!!c.arch===!!ARCH;if(on)tot++;var s=match(c,f);if(s<0)return;if(on)r.push([s,c]);else hid++;});
- r.sort(function(a,b){return b[0]-a[0]||(a[1].date<b[1].date?1:a[1].date>b[1].date?-1:0)||(a[1].id<b[1].id?-1:1);});
- $('cnt').innerHTML=r.length+' из '+tot+(hid?' · '+(ARCH?'в рабочем виде':'в архиве')+' ещё '+hid+' — <a href="'+(ARCH?'cards.html':'archive.html')+location.hash+'">показать</a>':'');
- $('list').innerHTML=r.map(function(x){var c=x[1];return '<div class="row"><a class="id" href="'+c.href+'">'+esc(c.id)+'</a><span class="b"><span class="badge">'+esc(c.type)+'</span><span class="badge st-'+esc(c.status)+'">'+esc(c.status)+'</span></span><span class="d">'+esc(c.date)+'</span><span class="t">'+esc(c.title)+'</span>'+(ARCH&&c.arch?'<span class="why">архив: '+esc(c.arch)+'</span>':'')+'</div>';}).join('')||'<p>Ничего не найдено.</p>';}
-function fromHash(){var h=readHash();$('q').value=h.q||'';$('type').value=h.type||'';$('status').value=h.status||'';$('task').value=h.task||'';render();}
-['q','type','status','task'].forEach(function(k){$(k).addEventListener(k==='q'?'input':'change',render);});
-window.addEventListener('hashchange',fromHash);
-fromHash();
-})();
-"""
-
-GRAPH_JS = r"""
-(function(){
-var D=window.KB,cards=D.cards,idx={},nodes=[],edges=[],seen={};
-cards.forEach(function(c){idx[c.id]=nodes.length;nodes.push({c:c,x:0,y:0,vx:0,vy:0,deg:0});});
-cards.forEach(function(c){c.out.forEach(function(t){if(idx[t]===undefined||t===c.id)return;var k=idx[c.id]<idx[t]?c.id+'\u0000'+t:t+'\u0000'+c.id;if(seen[k])return;seen[k]=1;edges.push([idx[c.id],idx[t]]);nodes[idx[c.id]].deg++;nodes[idx[t]].deg++;});});
-var seed=7;function rnd(){seed=(seed+0x6D2B79F5)|0;var t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;}
-var n=nodes.length,R=Math.max(120,n*12);
-nodes.forEach(function(p,i){var a=2*Math.PI*i/Math.max(n,1);p.x=Math.cos(a)*R*(0.5+rnd()*0.5);p.y=Math.sin(a)*R*(0.5+rnd()*0.5);});
-var K=70;
-for(var it=0;it<400;it++){var T=1-it/400;
- for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){var dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d2=dx*dx+dy*dy+0.01,d=Math.sqrt(d2),f=K*K/d2;dx*=f;dy*=f;nodes[i].vx+=dx;nodes[i].vy+=dy;nodes[j].vx-=dx;nodes[j].vy-=dy;}
- edges.forEach(function(e){var a=nodes[e[0]],b=nodes[e[1]],dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy)+0.01,f=(d-K)/K*0.6;dx*=f;dy*=f;a.vx-=dx;a.vy-=dy;b.vx+=dx;b.vy+=dy;});
- nodes.forEach(function(p){p.vx-=p.x*0.02;p.vy-=p.y*0.02;var l=Math.sqrt(p.vx*p.vx+p.vy*p.vy)+0.01,m=Math.min(l,30*T+1);p.x+=p.vx/l*m;p.y+=p.vy/l*m;p.vx=0;p.vy=0;});}
-var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;nodes.forEach(function(p){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
-var pad=70;if(!n){x0=y0=0;x1=y1=100;}
-var svg=document.getElementById('graph'),NS='http://www.w3.org/2000/svg';
-svg.setAttribute('viewBox',(x0-pad)+' '+(y0-pad)+' '+(x1-x0+2*pad)+' '+(y1-y0+2*pad));
-function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;}
-var ge=el('g',{},svg),gn=el('g',{},svg),lines=[],gs=[];
-edges.forEach(function(e){lines.push(el('line',{'class':'e',x1:nodes[e[0]].x,y1:nodes[e[0]].y,x2:nodes[e[1]].x,y2:nodes[e[1]].y},ge));});
-nodes.forEach(function(p,i){var g=el('g',{'class':'n','data-id':p.c.id,transform:'translate('+p.x+','+p.y+')'},gn);
- el('circle',{r:5+Math.min(p.deg,10),fill:D.colors[p.c.type]||'#888'},g);var t=el('text',{x:10+Math.min(p.deg,10),y:4},g);t.textContent=p.c.id;
- var tt=el('title',{},g);tt.textContent=p.c.id+' — '+p.c.title;
- g.addEventListener('click',function(){location.href=p.c.href;});
- g.addEventListener('mouseenter',function(){focus(p.c.id);});g.addEventListener('mouseleave',function(){focus(location.hash.slice(1)?decodeURIComponent(location.hash.slice(1)):'');});gs.push(g);});
-function focus(id){var keep={};if(id&&idx[id]!==undefined){keep[idx[id]]=1;edges.forEach(function(e){if(e[0]===idx[id])keep[e[1]]=1;if(e[1]===idx[id])keep[e[0]]=1;});}
- gs.forEach(function(g,i){g.setAttribute('class','n'+(id&&idx[id]!==undefined?(keep[i]?(i===idx[id]?' foc':''):' dim'):''));});
- lines.forEach(function(l,i){var e=edges[i];l.setAttribute('class','e'+(id&&idx[id]!==undefined&&e[0]!==idx[id]&&e[1]!==idx[id]?' dim':''));});}
-focus(location.hash.slice(1)?decodeURIComponent(location.hash.slice(1)):'');
-var lg=document.getElementById('legend');lg.innerHTML=D.types.map(function(t){return '<span><i style="background:'+D.colors[t]+'"></i>'+t+'</span>';}).join('');
-})();
-"""
-
-
-TOPICS = (("strategy", "Стратегия П-42"), ("money", "Деньги и отчётность"), ("method", "Метод исследования"),
-          ("process", "Рабочий процесс"), ("infra", "Машины, данные, сборки"), ("paused", "Закрытые и приостановленные направления"))
-
-
-def site_nav(root, chron, cur):
-    """Меню: Главная · Карточки · Летопись · Для агентов ▾ (Протоколы, Гипотезы, Числа) · Архив. Одно на статику kb и на страницы летописи (chron_site)."""
-    cur = {"graph": "archive", "fmap": "archive"}.get(cur, cur)
-    link = lambda key, href, label: '<a href="%s"%s>%s</a>' % (href, ' class="cur"' if key == cur else "", label)
-    agents = (("proto", "p/", "Протоколы"), ("hyp", "h/", "Гипотезы"), ("nums", "m/", "Числа"))
-    out = link("home", root + "index.html", "Главная") + link("cards", root + "cards.html", "Карточки")
-    if chron:
-        out += link("chron", chron, "Летопись") + '<details class="dd%s"><summary>Для агентов</summary><div>%s</div></details>' % (
-            " cur" if cur in {k for k, _, _ in agents} else "", "".join(link(k, chron + h, t) for k, h, t in agents))
-    return out + link("archive", root + "archive.html", "Архив")
-
-
-def cited_ids(kb, cfg):
-    """Ids named in the files of `[site] cited_in` (globs from the repo root) and in the owner's memory digest: what agents and the owner follow now."""
-    files = [f for g in cfg.get("cited_in") or [] for f in sorted(kb.repo.glob(g)) if f.is_file()]
+def cited_files(kb):
+    """Files of `[view] cited_in` (globs from the repo root) and the owner's memory digest: what agents and the owner follow now."""
+    files = [f for g in (kb.cfg.get("view") or {}).get("cited_in") or [] for f in sorted(kb.repo.glob(g)) if f.is_file()]
     d = memory_dir(kb)
     if d is not None and (d / "MEMORY.md").exists():
         files.append(d / "MEMORY.md")
-    return {m.replace("B", "В") for f in files for m in MEM_CITE.findall(f.read_text(encoding="utf-8", errors="replace"))}
+    return files
+
+
+def cited_ids(kb):
+    """Ids named in cited_files."""
+    return {m.replace("B", "В") for f in cited_files(kb) for m in MEM_CITE.findall(f.read_text(encoding="utf-8", errors="replace"))}
 
 
 def archive_map(kb, cards):
-    """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [site]; файлы не двигаются, ссылки живы (TK-1018 v2).
+    """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [view], [keep], [archive]; файлы не двигаются, ссылки живы (TK-1018 v2).
     Решение: заменено / снято / `kind: one-off` (разовое, исполнено; кроме названных в `cited_in` и в памяти владельца) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
     Протокол остаётся: идёт, или на него ссылаются цепочка базы / открытая задача."""
-    cfg = kb.cfg.get("site") or {}
+    cfg = kb.cfg.get("view") or {}
     edges = [e for e in edges_of(cards) if e.kind != "supersedes"]
     new = {}
     for c in cards:
@@ -1057,7 +783,7 @@ def archive_map(kb, cards):
     chain = {e.dst for e in edges if e.src in set(cfg.get("base_chain") or [])}   # задачи и протоколы, на которые ссылаются шаги базы
     liveref = {e.dst for e in edges if e.src in live}
     keep = kb.cfg.get("keep") or {}
-    cited = cited_ids(kb, cfg)
+    cited = cited_ids(kb)
     manual = kb.cfg.get("archive") or {}
     out = {}
     for c in cards:
@@ -1076,195 +802,6 @@ def archive_map(kb, cards):
     return out
 
 
-def section(body, names):
-    """Тело раздела `## <имя>…` карточки до следующего `## ` (первое совпадение) или пусто."""
-    m = re.search(r"^## (?:%s)\b[^\n]*\n(.*?)(?=^## |\Z)" % "|".join(names), body, re.S | re.M)
-    return m.group(1).strip() if m else ""
-
-
-def cut_md(text, n, lines=14):
-    """Начало текста по границам абзацев (не больше ~n знаков и lines строк) + «…»; один длинный абзац режется по слову."""
-    out, size = [], 0
-    for para in text.split("\n\n"):
-        size += len(para)
-        if out and size > n:
-            out.append("…")
-            break
-        out.append(para if len(para) <= n else para[:n].rsplit(" ", 1)[0] + " …")
-    ls = "\n\n".join(out).split("\n")
-    return "\n".join(ls[:lines] + (["…"] if len(ls) > lines else []))
-
-
-def chron_entry(kb, eid):
-    """Текст записи летописи `eid` (L-N) через tools/chron.py show; пусто, если летопись недоступна при сборке."""
-    try:
-        r = subprocess.run([sys.executable, "-X", "utf8", str(kb.repo / "tools" / "chron.py"), "show", eid], capture_output=True, timeout=90, encoding="utf-8", errors="replace")
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return r.stdout if r.returncode == 0 else ""
-
-
-def entry_numbers(text, marker):
-    """(дата записи, область счёта, числа) из записи летописи: строка с `marker`, часть после первой « → » до «;» (новые числа после правки); не нашли — ''."""
-    date = re.match(r"\S+ · (\d{4}-\d\d-\d\d)", text)
-    scope = re.search(r"\d+ \$ margin, lev \d+, p = \d+, \d\d\.\d\d–\d\d\.\d\d", text)
-    line = next((l for l in text.splitlines() if marker in l and "→" in l), "")
-    num = re.search(r"→\s*([^;]+)", line)
-    num = num.group(1).strip() if num else ""
-    m = re.match(r"(\d+) / ([+−-]?[\d\s\u00a0,]+?) / ([\d,]+) / ([\d,]+) / (\d+) d\b", num)
-    if m:
-        num = "%s сделок · Σ %s $ · Sharpe %s · dd %s $ · перехай %s д" % m.groups()
-    return (date.group(1) if date else ""), (scope.group(0) if scope else ""), num
-
-
-def home_body(kb, cards, arch):
-    """Главная для владельца: «База стратегии», «Сейчас в работе», «Решения в силе» по темам (TK-1018); числа базы — как записаны в карточке."""
-    cfg = kb.cfg.get("site") or {}
-    by = {c.id: c for c in cards}
-    a = lambda c: '<a href="%s">%s</a>' % (card_href(c.id), html.escape(c.id))
-    short = lambda c: html.escape(c.title[len(c.id):].lstrip(" —-") if c.title.startswith(c.id) else c.title)
-    link = lambda t: ('<a href="%s">%s</a>' % (card_href(t), html.escape(t))) if t in by else "<code>%s</code>" % html.escape(t)
-    out = []
-    base = by.get(cfg.get("base", ""))
-    if base:
-        eid = cfg.get("base_entry", "")
-        day, scope, num = entry_numbers(chron_entry(kb, eid), cfg.get("base_entry_line", "\0")) if eid else ("", "", "")
-        src = ('<a href="%se/%s">%s</a>' % (kb.chron, quote(eid.split("-", 1)[-1]), html.escape(eid))) if kb.chron and eid else html.escape(eid)
-        steps = "".join("<li>%s %s<span>%s</span></li>" % (a(by[i]), html.escape(by[i].date), short(by[i])) for i in cfg.get("base_chain") or [] if i in by)
-        out.append('<section class="blk"><h2>База стратегии</h2><p>Текущая — %s, %s: %s</p>%s%s</section>' % (
-            a(base), html.escape(base.date), short(base),
-            ('<p class="num">%s</p><p class="note">Хроника %s (%s)%s; %s</p>' % (
-                html.escape(num), src, html.escape(day), (", " + html.escape(scope)) if scope else "", html.escape(cfg.get("base_note", "числа не пересчитаны")))) if num else
-            '<p class="note">Числа базы: запись %s Хроники недоступна при сборке — смотри её и карточку.</p>' % src,
-            ('<p>Цепочка базы:</p><ul class="links">%s</ul>' % steps) if steps else ""))
-    work = sorted((c for c in cards if c.type == "task" and c.status in ("open", "running")), key=lambda c: (c.date, c.id), reverse=True)
-    rows = ""
-    for c in work:
-        nx = section(c.body, ("Next", "Дальше"))
-        rows += '<div class="nw"><div>%s %s <span class="note">%s</span></div><div>%s</div><div class="nx">%s</div></div>' % (
-            a(c), badges(c), c.date, short(c), md_to_html(cut_md(nx, 700), link) if nx else "«Дальше» в карточке не записано.")
-    out.append('<section class="blk"><h2>Сейчас в работе <span class="note">%d</span></h2>%s</section>' % (len(work), rows or "<p>—</p>"))
-    dec = [c for c in cards if c.type == "decision" and c.id not in arch]
-    known = {k for k, _ in TOPICS}
-    groups = "".join(
-        '<details class="tp"><summary>%s <span>%d</span></summary><ul class="links">%s</ul></details>' % (name, len(rs), "".join(
-            "<li>%s %s<span>%s</span><span class=\"k\">%s</span></li>" % (a(c), badges(c) if c.status != "done" else "", short(c), html.escape(c.date)) for c in rs))
-        for name, rs in ((n, sorted((c for c in dec if (c.extra.get("topic") == k if k else c.extra.get("topic") not in known)), key=lambda c: (c.date, c.id), reverse=True))
-                         for k, n in TOPICS + (("", "Без темы"),)) if rs)
-    out.append('<section class="blk"><h2>Решения в силе <span class="note">%d</span></h2>%s</section>' % (len(dec), groups))
-    stats = '<p class="stats"><span>карточек в рабочем виде %d</span><a href="cards.html">все карточки</a><a href="archive.html">архив %d</a></p>' % (len(cards) - len(arch), len(arch))
-    return "<h1>%s</h1>%s%s" % (html.escape(kb.title), stats, "".join(out))
-
-
-def page(kb, title, body, root, cur, scripts=()):
-    sc = "".join('<script src="%s%s"></script>' % (root, s) for s in scripts)
-    return ('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">'
-            '<title>%s</title><link rel="stylesheet" href="%sstyle.css"></head><body>'
-            '<header class="top"><b>%s</b><nav>%s</nav></header><main>%s</main>%s</body></html>'
-            % (html.escape(title), root, html.escape(kb.title), site_nav(root, kb.chron, cur), body, sc))
-
-
-def card_href(cid):
-    return "c/%s.html" % quote(cid)
-
-
-def badges(c):
-    return '<span class="badge">%s</span> <span class="badge st-%s">%s</span>' % (html.escape(c.type), html.escape(c.status), html.escape(c.status))
-
-
-def build_site(kb, outdir):
-    cards, _ = load_cards(kb)
-    ids = {c.id: c for c in cards}
-    arch = archive_map(kb, cards)
-    edges = edges_of(cards)
-    out_of, in_of = {c.id: [] for c in cards}, {c.id: [] for c in cards}
-    for e in edges:
-        if e.src in out_of:
-            out_of[e.src].append(e)
-        if e.dst in in_of and e.src != e.dst:
-            in_of[e.dst].append(e)
-    outdir.mkdir(parents=True, exist_ok=True)
-    (outdir / "c").mkdir(exist_ok=True)
-    for old in (outdir / "c").glob("*.html"):
-        old.unlink()
-    (outdir / "style.css").write_text(CSS, encoding="utf-8", newline="\n")
-    (outdir / "app.js").write_text(APP_JS, encoding="utf-8", newline="\n")
-    (outdir / "graph.js").write_text(GRAPH_JS, encoding="utf-8", newline="\n")
-    data = {
-        "types": kb.types, "statuses": kb.statuses,
-        "colors": {t: TYPE_COLORS.get(t, "#6b7385") for t in kb.types},
-        "cards": [{"id": c.id, "type": c.type, "status": c.status, "title": c.title, "date": c.date, "href": card_href(c.id), "arch": arch.get(c.id, ""),
-                   "out": sorted({e.dst for e in out_of[c.id] if e.dst in ids}), "inn": sorted({e.src for e in in_of[c.id]}),
-                   "text": fold(c.body)[:20000]} for c in cards],
-    }
-    (outdir / "data.js").write_text("window.KB=%s;\n" % json.dumps(data, ensure_ascii=True), encoding="utf-8", newline="\n")
-
-    def link_for(t):
-        """Ссылка `[[…]]` в теле карточки (страница лежит в c/, соседи — рядом)."""
-        if is_path(t):
-            return '<code>%s</code>' % html.escape(t) if resolves(kb, t, ids) else '<span class="broken">%s</span>' % html.escape(t)
-        if t in ids:
-            return '<a href="%s.html">%s</a>' % (quote(t), html.escape(t))
-        return '<span class="broken">%s</span>' % html.escape(t)
-
-    ctl = ('<div class="ctl"><input id="q" type="search" placeholder="поиск: id, заголовок, текст" autocomplete="off">'
-           '<select id="type"></select><select id="status"></select><select id="task"></select></div>')
-    lst = '<p id="cnt"></p><div id="list"></div>'
-
-    def write(name, title, body, cur, scripts=()):
-        (outdir / name).write_text(page(kb, title, body, "", cur, scripts), encoding="utf-8", newline="\n")
-
-    write("index.html", kb.title, home_body(kb, cards, arch), "home")
-    write("cards.html", kb.title + " · карточки", '<h1>Карточки</h1><p class="note">Рабочий вид: решения в силе, открытые и нужные задачи. Остальное — в <a href="archive.html">архиве</a> (%d).</p>%s%s' % (
-        len(arch), ctl, lst), "cards", ("data.js", "app.js"))
-    retired = "".join('<li><a href="%s">%s</a><span class="k">%s</span></li>' % (h, n, w) for h, n, w in (
-        ("graph.html", "Граф", "связи между карточками; ни один файл агентов на него не ссылается"),
-        ((kb.chron + "f/", "Карта признаков", "ни один файл агентов на неё не ссылается (заказ TK-974)") if kb.chron else ("", "", ""))) if h)
-    write("archive.html", kb.title + " · архив", '<script>window.KB_ARCH=1</script><h1>Архив</h1><p class="note">Выведено из рабочего вида: файлы на месте, ссылки живы, git-история цела. '
-          'Решение — заменено или снято; задача — закрыта и не нужна текущему состоянию (не источник решения в силе, не основа, не открытая линия, не последние сутки); '
-          'протокол — не П-42 и не открытой задачи; остальное — по списку в kb/kb.toml.</p><h3>Вкладки, снятые с меню</h3><ul class="links">%s</ul><h3>Карточки в архиве</h3>%s%s' % (retired, ctl, lst),
-          "archive", ("data.js", "app.js"))
-    graph_body = ('<h1>Граф ссылок</h1><div class="legend" id="legend"></div>'
-                  '<svg id="graph" role="img" aria-label="граф ссылок между карточками"></svg>')
-    write("graph.html", kb.title + " · граф", graph_body, "graph", ("data.js", "graph.js"))
-
-    kind_out = {"links": "", "supersedes": "заменяет", "inline": "в тексте"}
-    kind_in = {"links": "", "supersedes": "заменяет эту карточку", "inline": "в тексте"}
-
-    def li(other, label):
-        if is_path(other):
-            ok = resolves(kb, other, ids)
-            return '<li><code>%s</code><span class="k">файл%s %s</span></li>' % (html.escape(other), "" if ok else " — не найден", label)
-        o = ids.get(other)
-        if not o:
-            return '<li><span class="broken">%s</span><span class="k">нет карточки</span></li>' % html.escape(other)
-        return '<li><a href="%s">%s</a> %s<span>%s</span><span class="k">%s</span></li>' % (
-            quote(other) + ".html", html.escape(other), badges(o), html.escape(o.title), label)
-
-    def li_list(edge_list, pick, names):
-        by = {}
-        for e in edge_list:
-            by.setdefault(pick(e), []).append(names[e.kind])
-        return "".join(li(t, ", ".join(sorted({x for x in ks if x}))) for t, ks in sorted(by.items()))
-
-    for c in cards:
-        outs = li_list(out_of[c.id], lambda e: e.dst, kind_out)
-        ins = li_list(in_of[c.id], lambda e: e.src, kind_in)
-        replaced = [e.src for e in in_of[c.id] if e.kind == "supersedes"]
-        meta = '<p class="meta">%s%s <span>%s</span><span><code>%s</code></span>%s</p>' % (
-            badges(c), (' <span class="badge">архив: %s</span>' % html.escape(arch[c.id])) if c.id in arch else "", html.escape(c.date), html.escape(c.path),
-            ('<span>заменена: %s</span>' % ", ".join('<a href="%s">%s</a>' % (quote(r) + ".html", html.escape(r)) for r in replaced)) if replaced else "")
-        body = ("%s<h1>%s <span style=\"color:var(--mut);font-weight:400\">· %s</span></h1>"
-                "<article class=\"body\">%s</article>"
-                "<h2>Ссылки</h2>%s<h2>Обратные ссылки</h2>%s<p><a href=\"%sgraph.html#%s\">на графе</a>%s</p>") % (
-            meta, html.escape(c.id), html.escape(c.title),
-            md_to_html(c.body, link_for),
-            ('<ul class="links">%s</ul>' % outs) if outs else "<p>—</p>",
-            ('<ul class="links">%s</ul>' % ins) if ins else "<p>—</p>",
-            "../", quote(c.id), (' · <a href="%sn/%s">в летописи</a>' % (kb.chron, quote(c.id))) if kb.chron else "")
-        (outdir / "c" / (c.id + ".html")).write_text(page(kb, c.id + " — " + c.title, body, "../", "archive" if c.id in arch else "cards"), encoding="utf-8", newline="\n")
-    return len(cards)
-
 
 # ───────────────────────── main ─────────────────────────
 
@@ -1281,23 +818,19 @@ def main(argv=None):
     s = sp.add_parser("find", help="полнотекстовый поиск")
     s.add_argument("query")
     s.add_argument("-n", type=int, default=20)
+    s.add_argument("--all", action="store_true", help="и архивные карточки")
     s.set_defaults(fn=cmd_find)
     s = sp.add_parser("show", help="карточка + ссылки из неё и на неё")
     s.add_argument("id")
+    s.add_argument("--all", action="store_true", help="архивную карточку и ссылки на неё из архива")
     s.set_defaults(fn=cmd_show)
     s = sp.add_parser("list", help="список карточек")
     s.add_argument("--type")
     s.add_argument("--status")
     s.add_argument("--link", help="только карточки, связанные с этим id (в любую сторону)")
+    s.add_argument("--all", action="store_true", help="и архивные карточки")
     s.set_defaults(fn=cmd_list)
     sp.add_parser("check", help="битые ссылки, сироты, дубли, front matter; код 1 при ошибках").set_defaults(fn=cmd_check)
-    s = sp.add_parser("site", help="статический сайт в каталог")
-    s.add_argument("outdir")
-    s.set_defaults(fn=cmd_site)
-    s = sp.add_parser("serve", help="локальный http-сервер с сайтом")
-    s.add_argument("--port", type=int, default=8095)
-    s.add_argument("--host", default="127.0.0.1")
-    s.set_defaults(fn=cmd_serve)
     s = sp.add_parser("precommit", help="check, только если в коммит попал kb/")
     s.add_argument("--changed", action="store_true", help="смотреть любые правки kb/ (не только staged)")
     s.set_defaults(fn=cmd_precommit)

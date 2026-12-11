@@ -10,7 +10,7 @@ def files():
     return [p.decode('utf-8') for p in out.split(b'\0') if p]
 
 DATA_EXT = {'.csv', '.json', '.jsonl', '.html'}
-OWNER_PAGES = ('tools/chron_site.py', 'tools/kb.py', 'tools/dashboard/', 'tools/p42/ml_page_server.py', 'tools/p42/tk593_page.py',
+OWNER_PAGES = ('tools/dashboard/', 'tools/p42/ml_page_server.py', 'tools/p42/tk593_page.py',
                'tools/p42/tk593_template.html', 'tools/p42/tk741_pagedata.py', 'tools/p42/tk744_pagedata.py', 'tools/p42/ctor_api.py')
 MEMORY_DIR = os.path.expanduser('~/.claude/projects/C--visual-projects-alpha/memory')
 
@@ -22,7 +22,7 @@ def tier(p):
 
 def tier0(p):
     if p.startswith(OWNER_PAGES):
-        return '5c owner pages (:8090/:8091 builders)'
+        return '5c owner pages (:8090 builders)'
     if p in ('AGENTS.md', 'CLAUDE.md', '.claude/preferences.md', 'docs/plan/coord-handoff.md'):
         return '1 start: root + preferences + handoff'
     if p.startswith('.claude/skills/'):

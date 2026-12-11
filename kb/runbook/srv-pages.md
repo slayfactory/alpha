@@ -4,7 +4,7 @@ type: runbook
 status: running
 title: "Страницы на srv: каталог /data/pages/<имя>, юнит <имя>-page, порт"
 date: 2026-11-20
-links: [srv, TK-629, tools/p42/ml_page_update.sh, page-8088-health, page-8090-ml, page-8091-kb]
+links: [srv, TK-629, tools/p42/ml_page_update.sh, page-8088-health, page-8090-ml, docs/archive/kb-page-8091-site-2026-12-12.md]
 supersedes: []
 ---
 
@@ -14,8 +14,7 @@ supersedes: []
 |---|---|---|---|
 | 8088 | — | — | здоровье коллекторов |
 | 8090 | `ml-page-8090` | `/data/pages/ml` | П-42, обновление — [[tools/p42/ml_page_update.sh]] |
-| 8091 | `kb-page` | `/data/pages/kb` | база знаний (TK-629) |
 
-## База знаний (`kb-page`, 8091)
+## База знаний (было :8091, `kb-page`)
 
-Обновление: `bash tools/kb_deploy.sh` — собирает сайт (`python tools/kb.py site`), заливает в `/data/pages/kb`, при первом запуске создаёт юнит. Проверка: `curl -s -o /dev/null -w "%{http_code}" http://5.231.25.224:8091/`. Остановить только свой юнит: `systemctl stop kb-page` ([[srv-no-pkill]] не нарушается). Машина — [[srv]]; задача — [[TK-629]].
+Снято 12.12.2026 (TK-1019): сайт базы знаний и летописи не нужен агентам. Юнит `kb-page` остановлен, строка убрана из `/root/alpha-restore.sh` (при перезагрузке не поднимется); каталог `/data/pages/kb` (21 МБ) не удалён. Читать карточки — `python tools/kb.py find / show / list`, летопись — `python tools/chron.py`; старый runbook — [[docs/archive/kb-page-8091-site-2026-12-12.md]]; машина — [[srv]].

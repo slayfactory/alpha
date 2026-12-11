@@ -14,7 +14,6 @@ from test_chron import Base, chron, entry  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.modules.setdefault("chron", chron)
-import chron_site  # noqa: E402
 
 ROWS = [
     {"aliases": ["Г-01", "P-12"], "title": "Study approaches to old walls as events: held or broken", "class": "wall", "era": "pre-P-42 Bybit densities",
@@ -164,20 +163,6 @@ class TestHyp(Base):
         self.st.hyp_import(ROWS)
         self.st.c.execute("UPDATE hyp SET verdict='L-77' WHERE id='H-001'")   # bypassing the API
         self.assertIn("hypothesis H-001: verdict refers to missing L-77", self.st.check_db())
-
-    def test_site_list_view(self):
-        self.st.hyp_import(ROWS)
-        site = chron_site.Site(self.db, self.tmp.name)
-        page = site.hyp_page({})
-        for x in ("Гипотезы", "H-001", "H-003", "Fable:A1", "/chron/e/1", "/chron/n/TK-100", "любой статус", "postponed</a> <b>1</b>"):
-            self.assertIn(x, page)
-        page = site.hyp_page({"status": ["postponed"]})
-        self.assertIn("H-002", page)
-        self.assertNotIn('id="H-001"', page)
-        page = site.hyp_page({"era": ["pre-P-42 Bybit densities"], "found_by": ["owner"]})
-        self.assertIn('id="H-001"', page)
-        self.assertIn("1 строк", page)
-        self.assertIn("Fable", site.hyp_page({"q": ["fable:a1"]}))
 
 
 if __name__ == "__main__":
