@@ -29,11 +29,11 @@ STORE = "/box/alpha/tk956/store"
 SMOKE = [("FIDAUSDT", "2026-03-21"), ("LRCUSDT", "2025-11-26"), ("BTWUSDT", "2026-10-17")]
 
 
-def touches58():
+def touches58(row=1):
     out = []
     for f in sorted(glob.glob("/data/h368/x/*.npz")):
         z = np.load(f, allow_pickle=True)
-        m = (z["row"] == 1) & (z["natr1"] >= 1) & (z["x60"] >= -100) & (z["x60"] <= 5) & (z["zl"] >= 12500)
+        m = (z["row"] == row) & (z["natr1"] >= 1) & (z["x60"] >= -100) & (z["x60"] <= 5) & (z["zl"] >= 12500)
         sym = os.path.basename(f)[:-4]
         for d, t in zip(z["day"][m], z["tau"][m]):
             s = str(int(d))
@@ -161,7 +161,7 @@ def c2(n_days=10, per=20):
     print(f"c2: {n_ep} episodes on {len(names)} coin-days, coin-days with a different trigger set (first_zone − 5 s start vs t0 + T start): {diff}")
 
 
-def touch_table(T_ms=10_000, th=1):
+def touch_table(T_ms=10_000, th=1, row=1):
     """Critic review 3 (b): each of the 60 stored touches by the FIRST condition that fails on the «any» trigger stream (grid from t0 + T up to the touch τ):
     wall age < T · level data invalid · level bar younger than 5 min · NATR(30) < θ · x_w outside the zone · near best never within D under the edge
     (split: best never ≥ 1 tick under the edge = the wall stood at / inside the best · always farther than D) · ZL < 12 500 $ on the grid · episode not in the
@@ -169,10 +169,10 @@ def touch_table(T_ms=10_000, th=1):
     C, days = go.load_cands("/data/tk988/cands.npz")
     stages = ["age", "invalid", "bar<5", "natr", "zone", "gap<1", "far>D", "zl", "TRIGGER"]
     res, cache = [], {}
-    for sym, day, tau in touches58():
+    for sym, day, tau in touches58(row):
         nm = f"{sym}:{day}"
         z = np.load(f"/data/tk977/out/f/{sym}/{day}.npz")
-        eps = sorted(set(z["ep"][(z["row"] == 1) & (z["tau"] == tau)].tolist()))
+        eps = sorted(set(z["ep"][(z["row"] == row) & (z["tau"] == tau)].tolist()))
         if nm not in days:
             res.append((sym, day, tau, "ep not in cands", np.nan, -1))
             continue
@@ -182,7 +182,7 @@ def touch_table(T_ms=10_000, th=1):
         E, D, lv = cache[nm]
         best = (-1, "ep not in cands", np.nan)
         zx = np.load(f"/data/h368/x/{sym}.npz", allow_pickle=True)
-        sel = (zx["day"] == int(day.replace("-", ""))) & (zx["tau"] == tau) & (zx["row"] == 1)
+        sel = (zx["day"] == int(day.replace("-", ""))) & (zx["tau"] == tau) & (zx["row"] == row)
         x60s = float(zx["x60"][sel][0]) if sel.any() else np.nan
         xwr = (np.nan, np.nan)
         for ep in eps:
@@ -252,7 +252,7 @@ def touch_table(T_ms=10_000, th=1):
         res.append((sym, day, tau, best[1], best[2], best[0], x60s, xwr))
     import collections as _c
     cnt = _c.Counter(r[3] for r in res)
-    print(f"touch_table T={T_ms} ms θ={th} %: {len(res)} touches")
+    print(f"touch_table T={T_ms} ms θ={th} % row {row}: {len(res)} touches")
     for k in ["age", "invalid", "bar<5", "natr", "zone", "gap<1", "far>D", "zl", "TRIGGER", "P<12500", "ep not in cands"]:
         if cnt.get(k):
             ages = sorted(r[4] for r in res if r[3] == k and not np.isnan(r[4]))
@@ -263,6 +263,42 @@ def touch_table(T_ms=10_000, th=1):
     print(f"  wall age < 1 s at the touch ('no time to enter before'): {len(young)}")
     for r in res:
         print("   ", r[0], r[1], r[2], r[3], "" if np.isnan(r[4]) else f"{r[4]:.1f}", f"stored x60 {r[6]:.1f} | x_w over the window min {r[7][0]:.1f} max {r[7][1]:.1f}")
+
+
+
+def holes():
+    """Critic review 3 (label-free): holes per coin-day from the store headers only — count, median length, share of the day (unverified spans + trade-id holes with the
+    30 s / 3 s margins of `store_arrays`, merged), the whole-day flag, by month."""
+    import json
+    import struct
+    C, days = go.load_cands("/data/tk988/cands.npz")
+    rows = []
+    for nm in sorted(days):
+        sym, day = nm.split(":")
+        with open(f"{STORE}/{sym}/{day}.t956", "rb") as f:
+            n = struct.unpack("<I", f.read(10)[6:10])[0]
+            meta = json.loads(f.read(n))["meta"]
+        d0 = r977.ms(meta["day"])
+        bad = [tuple(x[:2]) for x in meta["cov"]["unv"]] + [(a - 30_000, b + 3_000) for a, b, _ in meta.get("tr_holes", [])]
+        whole = meta.get("tr_holes_n", 0) > len(meta.get("tr_holes", []))
+        ev = sorted((max(a, d0), min(b, d0 + 86_400_000)) for a, b in bad if b > d0 and a < d0 + 86_400_000)
+        mg = []
+        for a, b in ev:
+            if mg and a <= mg[-1][1]:
+                mg[-1][1] = max(mg[-1][1], b)
+            else:
+                mg.append([a, b])
+        ln = np.array([b - a for a, b in mg], float)
+        rows.append((nm, len(mg), float(np.median(ln)) / 1000 if len(ln) else 0.0, float(ln.sum()) / 86_400_000 if len(ln) else 0.0, whole))
+    n = np.array([r[1] for r in rows])
+    sh = np.array([r[3] for r in rows])
+    print(f"holes: {len(rows)} coin-days; whole-day (tr_holes overflow) {sum(r[4] for r in rows)}; with ≥ 1 hole {int((n > 0).sum())}; holes a day: mean {n.mean():.1f} median {np.median(n):.0f} max {n.max()}")
+    print(f"  median hole length (s) over coin-days with holes: median {np.median([r[2] for r in rows if r[1]]):.1f}; share of the day in holes: mean {sh.mean():.3f} median {np.median(sh):.3f} p90 {np.percentile(sh, 90):.3f} p99 {np.percentile(sh, 99):.3f}")
+    import collections as _c
+    bm = _c.defaultdict(list)
+    for r in rows:
+        bm[r[0].split(":")[1][:7]].append(r[3])
+    print("  share of the day in holes by month:", {k: round(float(np.mean(v)), 3) for k, v in sorted(bm.items())})
 
 
 
