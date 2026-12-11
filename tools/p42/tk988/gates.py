@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import drv  # noqa: E402
 import lvl  # noqa: E402
 import go  # noqa: E402
-from sim import Qb, STEP, INF, WALL_MIN  # noqa: E402
+from sim import Qb, STEP, INF, WALL_MIN, ZONE, D_BPS, D_TICKS  # noqa: E402
 import run as r977  # noqa: E402
 from book_q import queries as q977  # noqa: E402
 
@@ -159,6 +159,111 @@ def c2(n_days=10, per=20):
         if res[0] != res[1]:
             print("c2 DIFF", nm, len(res[0]), len(res[1]), sorted(set(res[0]) ^ set(res[1]))[:3])
     print(f"c2: {n_ep} episodes on {len(names)} coin-days, coin-days with a different trigger set (first_zone − 5 s start vs t0 + T start): {diff}")
+
+
+def touch_table(T_ms=10_000, th=1):
+    """Critic review 3 (b): each of the 60 stored touches by the FIRST condition that fails on the «any» trigger stream (grid from t0 + T up to the touch τ):
+    wall age < T · level data invalid · level bar younger than 5 min · NATR(30) < θ · x_w outside the zone · near best never within D under the edge
+    (split: best never ≥ 1 tick under the edge = the wall stood at / inside the best · always farther than D) · ZL < 12 500 $ on the grid · episode not in the
+    candidate file · episode P < 12 500 $ · other (all conditions met = a trigger exists). Label-free (no fill, no exit, no money)."""
+    C, days = go.load_cands("/data/tk988/cands.npz")
+    stages = ["age", "invalid", "bar<5", "natr", "zone", "gap<1", "far>D", "zl", "TRIGGER"]
+    res, cache = [], {}
+    for sym, day, tau in touches58():
+        nm = f"{sym}:{day}"
+        z = np.load(f"/data/tk977/out/f/{sym}/{day}.npz")
+        eps = sorted(set(z["ep"][(z["row"] == 1) & (z["tau"] == tau)].tolist()))
+        if nm not in days:
+            res.append((sym, day, tau, "ep not in cands", np.nan, -1))
+            continue
+        if nm not in cache:
+            lv = lvl.load(sym)
+            cache = {nm: (go.episodes_of(C, days[nm]), drv.Day(f"{STORE}/{sym}/{day}.t956", lv), lv)}
+        E, D, lv = cache[nm]
+        best = (-1, "ep not in cands", np.nan)
+        zx = np.load(f"/data/h368/x/{sym}.npz", allow_pickle=True)
+        sel = (zx["day"] == int(day.replace("-", ""))) & (zx["tau"] == tau) & (zx["row"] == 1)
+        x60s = float(zx["x60"][sel][0]) if sel.any() else np.nan
+        xwr = (np.nan, np.nan)
+        for ep in eps:
+            ii = np.flatnonzero(E["id"] == ep)
+            if not len(ii):
+                continue
+            i = int(ii[0])
+            if E["P"][i] < WALL_MIN:
+                best = max(best, (-0.5, "P<12500", np.nan), key=lambda x: x[0])
+                continue
+            G, S, A = D.G, D.S, D.A
+            px = A["px"]
+            d = 1 if E["ask"][i] else -1
+            c = int(E["c"][i] - D.off)
+            t0 = int(E["t0"][i])
+            age_s = (tau - t0) / 1000
+            lo = t0 + T_ms
+            hi = min(int(tau), S["t_hi"] - 1)
+            st, why = 0, "age"
+            if hi >= lo:
+                st, why = 1, "invalid"
+                mins = np.arange(lo // 60000, hi // 60000 + 1)
+                Lm = lv.at(mins * 60000)
+                Lp = Lm["hi"] if d == 1 else Lm["lo"]
+                age = Lm["agehi"] if d == 1 else Lm["agelo"]
+                with np.errstate(all="ignore"):
+                    xw = d * (px[c] - Lp) / Lp * 1e4
+                    m1 = Lm["valid"]
+                    m2 = m1 & (age >= 5)
+                    m3 = m2 & (Lm["natr"] >= th)
+                    m4 = m3 & (xw >= ZONE[0]) & (xw <= ZONE[1])
+                if m3.any():
+                    xwr = (float(np.nanmin(xw[m3])), float(np.nanmax(xw[m3])))
+                for k, m, w in ((2, m1, "bar<5"), (3, m2, "natr"), (4, m3, "zone"), (5, m4, "gap<1")):
+                    if m.any():
+                        st, why = k, w
+                    else:
+                        break
+                if st == 5:
+                    first = (mins[m4] * 60000 - D.g0) // STEP
+                    idx = (first[:, None] + np.arange(60000 // STEP)[None, :]).ravel()
+                    idx = idx[(idx >= 0) & (idx < len(G["g"]))]
+                    g = G["g"][idx]
+                    s_ = (g >= lo) & (g <= hi)
+                    idx, g = idx[s_], g[s_]
+                    okb = G["okb"][idx]
+                    near = (G["ba"] if d == 1 else G["bb"])[idx]
+                    nc = np.clip(near, 0, len(px) - 1)
+                    edge = c - 2 * d
+                    gap = d * (edge - near)
+                    dist = np.abs(px[edge] - px[nc]) / px[nc] * 1e4
+                    a1 = okb & (gap >= 1)
+                    a2 = a1 & ((dist <= D_BPS) | (gap <= D_TICKS))
+                    if not a1.any():
+                        st, why = 5, "gap<1"
+                    elif not a2.any():
+                        st, why = 6, "far>D"
+                    else:
+                        q = Qb()
+                        b = q.add(g[a2], 0, 0, None, c, 1 if d == 1 else 0)
+                        zl = q.run(A)[b]["zl"]
+                        if (zl >= WALL_MIN).any():
+                            st, why = 8, "TRIGGER"
+                        else:
+                            st, why = 7, "zl"
+            best = max(best, (st, why, age_s), key=lambda x: x[0])
+        res.append((sym, day, tau, best[1], best[2], best[0], x60s, xwr))
+    import collections as _c
+    cnt = _c.Counter(r[3] for r in res)
+    print(f"touch_table T={T_ms} ms θ={th} %: {len(res)} touches")
+    for k in ["age", "invalid", "bar<5", "natr", "zone", "gap<1", "far>D", "zl", "TRIGGER", "P<12500", "ep not in cands"]:
+        if cnt.get(k):
+            ages = sorted(r[4] for r in res if r[3] == k and not np.isnan(r[4]))
+            print(f"  {k:16s} {cnt[k]:3d}   wall age s: {', '.join(f'{a:.1f}' for a in ages[:14])}")
+    old = [r for r in res if not np.isnan(r[4]) and r[4] >= T_ms / 1000]
+    print(f"  touches with wall age >= T: {len(old)}:", _c.Counter(r[3] for r in old))
+    young = [r for r in res if not np.isnan(r[4]) and r[4] < 1]
+    print(f"  wall age < 1 s at the touch ('no time to enter before'): {len(young)}")
+    for r in res:
+        print("   ", r[0], r[1], r[2], r[3], "" if np.isnan(r[4]) else f"{r[4]:.1f}", f"stored x60 {r[6]:.1f} | x_w over the window min {r[7][0]:.1f} max {r[7][1]:.1f}")
+
 
 
 def load_trig(out="/data/tk988/out/trig"):

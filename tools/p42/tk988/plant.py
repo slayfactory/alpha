@@ -10,6 +10,10 @@ Scenarios (long, ask wall c = k340, L = 13.50, NATR 1 % → N = 13.5 ticks, tick
   S5 wall refilled to 300 coins a level at +3 s: x2; P set reaches the 60-min cap
   S6 wall consumed at +2 s, bids back under the wall at +4 s: x3
   S7 the ask drops onto our price on the first row after the arrival: L pricing b is a taker fill at the ask (crossed), M pricing b prices the new row
+  S8 (Amendment 2, 7b) a hole opens at +20 s: the trade is censored — kind 7 on the last grid time before the hole, taker exit on the pre-hole book, floor = stop; a target print inside the hole is not seen
+  S9 the same at the end of the store day (no hole span)
+  S10 (Amendment 2, 7a) covered_win: [t − 10 s, t + 65 s] against spans / store day edges
+  S4 / S2 `ran` comes from the minute bars (m + 1 … m + 60)
 """
 import os
 import sys
@@ -117,8 +121,12 @@ def net(px_in, px_out, fin, fout, d=1):
     return d * (px_out / px_in - 1) * 1e4 - fin - fout
 
 
-def go(rows, prints, jobs):
-    D = types.SimpleNamespace(A=store(rows, prints), S=S_)
+def go(rows, prints, jobs, S=None, ran_bar=False):
+    h = np.full(300, 13.0)
+    if ran_bar:
+        h[3] = 13.60          # minute 3 is inside m + 1 … m + 60 of t_g = 100 s (minute 1)
+    lv = types.SimpleNamespace(m0=0, n=300, h=h, l=np.full(300, 13.0))
+    D = types.SimpleNamespace(A=store(rows, prints), S=S or S_, lv=lv)
     return drv.process(D, jobs)
 
 
@@ -171,7 +179,7 @@ def main():
     # ---- S4 (straight run, L never filled, ran)
     rows = base_rows() + run_up(T + 20_000)
     prints = [(T + 25_000, 352, 10.0, False), (T + 40_000, 366, 10.0, False)]
-    rs = go(rows, prints, [job("M", t_reach=T + 20_000), job("L", t_reach=T + 20_000)])
+    rs = go(rows, prints, [job("M", t_reach=T + 20_000), job("L", t_reach=T + 20_000)], ran_bar=True)
     r = rec(rs, "L", "a")
     ck("S4 L unfilled", r["status"], "unfilled")
     ck("S4 L ran", r["ran"], True)
@@ -209,6 +217,38 @@ def main():
     r = rec(rs, "M", "b")
     ck("S7 Mb prices the new row", r["px"], P(330))
     ck("S7 Ma prices the arrival", rec(rs, "M", "a")["px"], M_AVG)
+    # ---- S8 (7b: a hole opens at T + 120 s; the target print at +130 s lies inside it)
+    t_hole = T + 120_000
+    t_c = T + 100 * ((t_hole - 4 - 1 - T) // 100)
+    rows = base_rows() + [(T + 50, "b", 329, 500.0)] + run_up(T + 125_000)     # the T + 50 row has the same size: pricing b sees the same book
+    prints = [(T + 130_000, 366, 10.0, False)]
+    rs = go(rows, prints, [job("M")], S=dict(S_, bad=[(t_hole, t_hole + 10_000)]))
+    r = rec(rs, "M", "a")
+    for st in ("P", "W"):
+        ck(f"S8 {st} censored kind", r[f"k{st}"], 7)
+        ck(f"S8 {st} censored t (last grid time before the hole)", r[f"tx{st}"], t_c)
+        ck(f"S8 {st} censored net (taker out on the pre-hole book)", r[f"net{st}"], net(M_AVG, sell_walk(BIDS0, M_QTY), 3.5, 3.5))
+        ck(f"S8 {st} floor = stop", r[f"nets{st}"], -N_ / M_AVG * 1e4 - 3.5 - 3.5)
+    # ---- S9 (the store day ends at T + 200 s)
+    t_c = T + 100 * ((T + 200_000 - 4 - 1 - T) // 100)
+    rs = go(base_rows(), [], [job("M")], S=dict(S_, t_hi=T + 200_000))
+    r = rec(rs, "M", "a")
+    ck("S9 P end of day kind", r["kP"], 7)
+    ck("S9 P end of day t", r["txP"], t_c)
+    # ---- S10 (7a window)
+    t = 500_000
+    cw = lambda bad, **kw: bool(drv.covered_win(np.array([t]), dict(S_, bad=bad, **kw))[0])  # noqa: E731
+    ck("S10 clear", cw([]), True)
+    ck("S10 span starts at t + 65 s", cw([(t + 65_000, t + 70_000)]), False)
+    ck("S10 span starts after t + 65 s", cw([(t + 65_001, t + 70_000)]), True)
+    ck("S10 span ends at t − 10 s", cw([(t - 20_000, t - 10_000)]), False)
+    ck("S10 span ends before t − 10 s", cw([(t - 20_000, t - 10_001)]), True)
+    ck("S10 span inside", cw([(t + 1000, t + 2000)]), False)
+    ck("S10 store day ends inside the window", cw([], t_hi=t + 64_999), False)
+    ck("S10 store day ends at t + 65 s", cw([], t_hi=t + 65_000), True)
+    ck("S10 store day starts inside the window", cw([], d0=t - 9_999), False)
+    ck("S10 t_hole_after: first span after t", drv.t_hole_after(dict(S_, bad=[(900, 950), (700, 800)]), 600), 700)
+    ck("S10 t_hole_after: none → end of the day", drv.t_hole_after(S_, 600), 86_400_000)
     bad = [c for c in chk if not c[1]]
     for name, ok, got, exp in bad:
         print("MISMATCH", name, "got", got, "expected", exp)

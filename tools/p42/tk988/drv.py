@@ -37,7 +37,7 @@ class Day:
         q = Qb()
         b = q.add(g)
         st = q.run(A)[b]
-        self.G = dict(g=g, bb=st["bb"], ba=st["ba"], okb=(st["bb"] >= 0) & (st["ba"] >= 0) & (st["bb"] < st["ba"]), cov=covered2(g, S))
+        self.G = dict(g=g, bb=st["bb"], ba=st["ba"], okb=(st["bb"] >= 0) & (st["ba"] >= 0) & (st["bb"] < st["ba"]), cov=covered_win(g, S))
         self.g0 = int(g[0])
 
 
@@ -60,8 +60,8 @@ def cand_points(D, e, full=False):
     t0 + T, the identity check of critic C2) to the end of the episode / of the covered store day — no other cut."""
     G, S, lv, A = D.G, D.S, D.lv, D.A
     px, d, c = A["px"], e["d"], e["c"]
-    t_lo = e["t0"] + T_MS if full else max(e["t0"] + T_MS, e["fz"] - 5000)
-    hi = min(e["tend"], S["t_hi"] - SPAN)
+    t_lo = e["t0"] + T_MS   # c2 (12.12): the first_zone − 5 s shortcut missed earlier triggers on 3 of 10 coin-days — always from t0 + T
+    hi = min(e["tend"], S["t_hi"])   # Amendment 2: no 61-min span; the window (7a) is the cov flag of the trigger
     if hi <= t_lo:
         return None
     mins = np.arange(t_lo // 60000, (hi - 1) // 60000 + 1)
@@ -102,9 +102,9 @@ def zl_rounds(A, items):
     for it in items:
         it["zl"] = np.full(len(it["pts"]), np.nan)
         it["pos"] = 0
-        it["hit"] = {(th, w): -1 for th in THS for w in ("any", "cov")}
+        it["hit"] = {(th, "any"): -1 for th in THS}
     for ch in CHUNKS:
-        act = [it for it in items if it["hit"][(THS[1], "cov")] < 0 and it["pos"] < len(it["pts"])]
+        act = [it for it in items if it["hit"][(THS[1], "any")] < 0 and it["pos"] < len(it["pts"])]
         if not act:
             break
         q = Qb()
@@ -119,10 +119,8 @@ def zl_rounds(A, items):
             z = it["zl"][:b] >= WALL_MIN
             for th in THS:
                 h = z & (it["nat"][:b] >= th)
-                for w in ("any", "cov"):
-                    hh = h & it["cv"][:b] if w == "cov" else h
-                    if hh.any():
-                        it["hit"][(th, w)] = int(np.argmax(hh))
+                if h.any():
+                    it["hit"][(th, "any")] = int(np.argmax(h))
     return items
 
 
@@ -166,7 +164,7 @@ def _find_batch(D, E, fun, full, only):
         cp = cand_points(D, e, full)
         if cp is None:
             fun["no grid: episode ended before the approach (t_end ≤ first_zone − 5 s or t0 + T)" if e["tend"] <= max(e["t0"] + T_MS, e["fz"] - 5000) else
-                "no grid: approach in the last 61 min of the store day (rule 7)"] += 1
+                "no grid: approach at the end of the store day"] += 1
             continue
         for th in THS:
             if cp["zone"][th]:
@@ -229,15 +227,12 @@ def _find_batch(D, E, fun, full, only):
         if "ml" in e:
             it = e["ml"]
             for th in THS:
-                for w in ("any", "cov"):
-                    k = it["hit"][(th, w)]
-                    if k >= 0:
-                        add("ml", th, w, it, k)
-                if it["hit"][(th, "any")] >= 0:
-                    fun[(th, "+ wall ≥ 12 500 $ (a trigger exists)")] += 1
-                kc = it["hit"][(th, "cov")]
+                kc = it["hit"][(th, "any")]
                 if kc >= 0:
-                    fun[(th, "+ covered path")] += 1
+                    add("ml", th, "any", it, kc)
+                    fun[(th, "+ wall ≥ 12 500 $ (a trigger exists)")] += 1
+                if kc >= 0 and it["cv"][kc]:
+                    fun[(th, "+ covered window (7a)")] += 1
                     if not e["dirty"]:
                         fun[(th, "+ not dirty (kept, full)")] += 1
                         if it["pts"][kc] < S["cut"]:
@@ -257,10 +252,8 @@ def _find_batch(D, E, fun, full, only):
                 h = ok & (it["nat"] >= th)
                 if h.any():
                     add("into", th, "any", it, int(np.argmax(h)))
-                hc = h & it["cv"]
-                if hc.any():
-                    add("into", th, "cov", it, int(np.argmax(hc)))
-                    fun[(th, "I: trigger, covered path")] += 1
+                if h.any() and it["cv"][int(np.argmax(h))]:
+                    fun[(th, "I: trigger, covered window (7a)")] += 1
     return out
 
 
@@ -289,7 +282,7 @@ def build_jobs(D, E, sym, day, moms, base):
     jobs, seen = [], {}
     for m in moms:
         e = m["e"]
-        if m["w"] != "cov" or e["dirty"]:
+        if m["w"] != "any" or not m["cov"] or e["dirty"]:   # Amendment 2 (7a): the FIRST trigger decides; failing the window = dropped, never replaced
             continue
         d, c, t = e["d"], e["c"], m["t"]
         kds = ("M", "L") if m["kind"] == "ml" else ("I",)
@@ -322,12 +315,16 @@ def build_jobs(D, E, sym, day, moms, base):
 
 
 # ---------------------------------------------------------------- entries, paths, exits
-def ran_flag(A, j):
-    i0, i1 = np.searchsorted(A["tr_t"], j["t_g"], "left"), np.searchsorted(A["tr_t"], j["t_g"] + 3_600_000, "right")
-    if i1 <= i0:
+def ran_flag(lv, j):
+    """«ran without us» of an unfilled limit — from the minute bars m + 1 … m + 60 after t_g (Amendment 2: the bars, not the tape — holes do not touch them)."""
+    jm = j["t_g"] // 60000 - lv.m0
+    if jm < 0 or jm + 61 >= lv.n:
         return False
-    p = A["tr_p"][i0:i1]
-    return bool((p.max() >= j["L"]) if j["d"] == 1 else (p.min() <= j["L"]))
+    x = lv.h[jm + 1:jm + 61] if j["d"] == 1 else lv.l[jm + 1:jm + 61]
+    x = x[np.isfinite(x)]
+    if not len(x):
+        return False
+    return bool((x.max() >= j["L"]) if j["d"] == 1 else (x.min() <= j["L"]))
 
 
 def path_round(A, js, nlo, nhi):
@@ -359,8 +356,15 @@ def run_trades(D, trades):
             tr["skip"] = "entry beyond target"
             continue
         kT = int(tick_of(tr["tgt"], d, S))
-        t_cap = tr["t_fill"] + CAP_MS
+        # Amendment 2 (7b): a hole / the end of the store day before the exit censors the trade — closed at market on the last grid time before it
+        t_hole = t_hole_after(S, tr["t_fill"])
+        t_cens = j["t_g"] + STEP * ((t_hole - LAT - 1 - j["t_g"]) // STEP)
+        t_cap = min(tr["t_fill"] + CAP_MS, t_cens)
+        tr["cens_cap"] = bool(t_cens < tr["t_fill"] + CAP_MS)
         tr["t_cap"] = t_cap
+        if t_cens <= tr["t_fill"]:       # the fill itself lies at the edge of a hole / the store day: no grid time between fill and hole
+            tr["skip"] = "entry at a hole"
+            continue
         tr["t_tgt"] = target_scan(A["tr_t"], A["tr_k"], A["tr_sell"], tr["t_fill"], t_cap, kT, d)
         tr["pxT"] = float((kT + S["k0"] + S["kmin"]) * S["tick"])
         tr["sets"] = ["P"] + (["W"] if j["wall"] else [])
@@ -409,7 +413,7 @@ def run_trades(D, trades):
                     if t["t_tgt"] >= 0 and (t_x is None or t["t_tgt"] < t_x + LAT):
                         t["x"][name] = dict(kind=6, t_x=int(t["t_tgt"]), px_x=t["pxT"])
                     elif t_x is not None:
-                        t["x"][name] = dict(kind=int(kind), t_x=t_x, px_x=np.nan)
+                        t["x"][name] = dict(kind=7 if (kind == 5 and t["cens_cap"]) else int(kind), t_x=t_x, px_x=np.nan)
                     else:
                         t["x"][name] = dict(kind=0, t_x=None, px_x=np.nan)
                     t["pend"].discard(name)
@@ -434,11 +438,14 @@ def run_trades(D, trades):
         d = t["j"]["d"]
         for name, rec in t["x"].items():
             if rec["kind"] == 0 or not np.isfinite(rec["px_x"]):
-                rec["net"], rec["gross"] = np.nan, np.nan
+                rec["net"], rec["gross"], rec["net_stop"] = np.nan, np.nan, np.nan
                 continue
             gross = d * (rec["px_x"] / t["px"] - 1) * 1e4
             rec["gross"] = gross
-            rec["net"] = gross - (FEE_T if t["taker"] else FEE_M) - (FEE_M if rec["kind"] == 6 else FEE_T)
+            fee_in = FEE_T if t["taker"] else FEE_M
+            rec["net"] = gross - fee_in - (FEE_M if rec["kind"] == 6 else FEE_T)
+            # the floor for a censored trade (Amendment 2): stopped at −1 N, taker out
+            rec["net_stop"] = (-STOP_N * t["N"] / t["px"] * 1e4 - fee_in - FEE_T) if rec["kind"] == 7 else rec["net"]
     return trades
 
 
@@ -454,7 +461,7 @@ def process(D, jobs):
                      natr=j["natr"], L=j["L"], S0=j["S0"], base=j["bd"], x=j["x"], status=ef["status"], crossed=bool(ef.get("crossed", False)),
                      partial=bool(ef.get("partial", False)))
             if j["kind"] == "L" and ef["status"] == "unfilled":
-                r["ran"] = ran_flag(A, j)
+                r["ran"] = ran_flag(D.lv, j)
             if j["kind"] == "I":
                 zb = j["q"].get("zb", {}).get("zl", np.nan)
                 r["wall_stands_b"] = bool(np.isfinite(zb) and zb >= POS)
@@ -468,7 +475,7 @@ def process(D, jobs):
         for name in ("P", "W"):
             x = t.get("x", {}).get(name)
             if x:
-                r.update({f"k{name}": x["kind"], f"tx{name}": x["t_x"], f"net{name}": x["net"], f"gross{name}": x["gross"], f"flag{name}": x.get("flag", 0)})
+                r.update({f"k{name}": x["kind"], f"tx{name}": x["t_x"], f"net{name}": x["net"], f"nets{name}": x["net_stop"], f"gross{name}": x["gross"], f"flag{name}": x.get("flag", 0)})
     for r in recs:
         r.pop("seen", None)
     return recs
@@ -480,6 +487,7 @@ def trig_day(sp, sym, day, E, lv):
     fun = collections.Counter()
     moms = find_triggers(D, E, fun)
     base, ncand = sim.base_moments(D.A, D.S, lv)
+    base_drop = dict(sim.base_moments.dropped)
     jobs = build_jobs(D, E, sym, day, moms, base)
     mom_rows = []
     for m in moms:
@@ -493,7 +501,7 @@ def trig_day(sp, sym, day, E, lv):
         mom_rows.append(dict(sym=sym, day=day, ep=e["id"], kind=m["kind"], th=m["th"], w=m["w"], t=m["t"], cov=m["cov"], dirty=e["dirty"],
                              clean=bool(m["t"] < D.S["cut"]), fwd=mv, reach=rl, d=e["d"], t0=e["t0"], tend=e["tend"] if e["tend"] < INF else -1, why=e["why"]))
     cut = D.S["cut"]
-    return dict(jobs=jobs, moments=mom_rows, funnel=dict(fun), nbase=len(base), nbase_cand=ncand, cut=int(cut) if cut < INF else -1, d0=int(D.S["d0"]),
+    return dict(jobs=jobs, moments=mom_rows, funnel=dict(fun), nbase=len(base), nbase_cand=ncand, base_drop={str(k): int(v) for k, v in base_drop.items()}, cut=int(cut) if cut < INF else -1, d0=int(D.S["d0"]),
                 cov_frac=float(D.G["cov"].mean()), n_ep=int((E["P"] >= WALL_MIN).sum()), n_ep_all=int(len(E["P"])))
 
 

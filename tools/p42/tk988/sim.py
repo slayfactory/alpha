@@ -9,6 +9,8 @@ Entries    M market before the wall · L resting limit before the wall · I mark
 Exits      W wall-tied (x1 pulled, x2 refilled, x3 back under) · P plain; both: target (maker, a print ≥ 1 tick through), hard stop 1 N, cap 60 min.
 Tie order inside one 100-ms step: stop, x1, x2, x3, cap. A target print earlier than another exit's arrival (t + 4 ms) wins.
 """
+import os
+
 import numpy as np
 from numba import njit
 
@@ -16,7 +18,7 @@ from bk import queries2
 
 STEP = 100            # grid, ms
 LAT = 4               # order arrival after the decision, ms (В-162)
-T_MS = 10_000         # the wall must have stood (T)
+T_MS = int(os.environ.get("TK988_T_MS", 10_000))   # the wall must have stood (T); env override only for an amendment
 D_BPS = 10.0          # «within D under the wall» (D) — or 3 ticks, whichever is wider
 D_TICKS = 3
 WALL_MIN = 12_500.0   # $ of the 5 levels c ± 2
@@ -25,12 +27,14 @@ POS = 2_500.0
 F10_SHARE = 0.5
 REFILL = 1.5
 STOP_N = 1.0          # × N
-CAP_MS = 3_600_000
+CAP_MS = int(os.environ.get("TK988_CAP_MS", 3_600_000))   # time cap; env override only for an amendment
 LIFE_MS = 60_000
 SPAN = CAP_MS + 60_000
 FEE_T, FEE_M = 3.5, 1.4
 INF = np.iinfo(np.int64).max
-EXIT_NAMES = {0: "none", 1: "x1 pulled", 2: "x2 refilled", 3: "x3 back under", 4: "stop", 5: "cap", 6: "target"}
+EXIT_NAMES = {0: "none", 1: "x1 pulled", 2: "x2 refilled", 3: "x3 back under", 4: "stop", 5: "cap", 6: "target", 7: "hole"}
+PRE_MS = 10_000       # Amendment 2 (7a): the moment needs the book clean from t_g − 10 s (the F10 window) …
+POST_MS = 65_000      # … to t_g + 65 s (arrival + the 60-s life of the limit)
 
 
 # ---------------------------------------------------------------- query builder (TK-977 `Q` with the three extras)
@@ -145,6 +149,17 @@ def covered2(t, S, span=SPAN):
     return ok
 
 
+def covered_win(t, S):
+    """Amendment 2 rule (7a): [t − 10 s, t + 65 s] inside the store day and clear of unverified spans / trade-id holes."""
+    return covered2(t - PRE_MS, S, PRE_MS + POST_MS)
+
+
+def t_hole_after(S, t):
+    """start of the first unverified span / hole after t, else the end of the store day (Amendment 2 rule 7b: the trade is censored there)."""
+    a = [int(x) for x, y in S["bad"] if x > t]
+    return min(a + [int(S["t_hi"])])
+
+
 def tick_of(price, d, S):
     """store-frame tick of a target price: long → the first tick ≥ price, short → the last tick ≤ price."""
     off = S["k0"] + S["kmin"]
@@ -171,9 +186,10 @@ def base_moments(A, S, lv, theta=0.45):
     mins = np.arange(m_lo, m_lo + 1440)
     t0s = mins * 60000
     Lm = lv.at(t0s)
-    ok = covered2(t0s, S) & Lm["valid"] & (Lm["natr"] >= theta)
+    ok = Lm["valid"] & (Lm["natr"] >= theta)
     mins = mins[ok]
     if not len(mins):
+        base_moments.dropped = {0.45: 0, 1.0: 0}
         return [], 0
     tg = (mins[:, None] * 60000 + 1000 * np.arange(60)[None, :]).ravel()
     q = Qb()
@@ -203,6 +219,7 @@ def base_moments(A, S, lv, theta=0.45):
             for i in fm:
                 cand.append((d, bd, int(tg[i]), float(Lp[i]), float(L["natr"][i]), int(near[i]), float(x[i]), bool(prev[i] != bd)))
     if not cand:
+        base_moments.dropped = {0.45: 0, 1.0: 0}
         return [], 0
     n = len(cand)
     tt = np.array([c[2] for c in cand], np.int64)
@@ -215,9 +232,11 @@ def base_moments(A, S, lv, theta=0.45):
     b = q.add(tt, 0, 0, None, None, np.where(dd == 1, 1, 0), None, np.maximum(lo, 2), hi)
     r = q.run(A)[b]
     free = ~(np.nan_to_num(r["mw5"]) >= WALL_MIN)
+    cw = covered_win(tt, S)
     order = np.argsort(tt, kind="stable")
     out = {}
     seen = {0.45: set(), 1.0: set()}
+    ndrop = {0.45: 0, 1.0: 0}
     for i in order:
         if not free[i]:
             continue
@@ -226,8 +245,12 @@ def base_moments(A, S, lv, theta=0.45):
         for th in (0.45, 1.0):
             if natr >= th and key not in seen[th]:
                 seen[th].add(key)
+                if not cw[i]:       # Amendment 2 (7a): the first moment of the cluster fails the window → the cluster is dropped and counted, not replaced
+                    ndrop[th] += 1
+                    continue
                 m = out.setdefault((d, bd, t), dict(d=d, band=bd, t=t, L=Lp, natr=natr, x=x, clean=bool(t < S["cut"]), entered=ent, b045=False, b1=False))
                 m["b045" if th == 0.45 else "b1"] = True
+    base_moments.dropped = ndrop
     return list(out.values()), n
 
 

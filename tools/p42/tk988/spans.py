@@ -9,6 +9,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "tk977"))
+sys.path.insert(0, os.path.join(HERE, "..", "tk956"))
 import run as r977  # noqa: E402
 from sim import covered2  # noqa: E402
 
