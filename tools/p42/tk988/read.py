@@ -163,6 +163,9 @@ JOBS = "/data/tk956/jobs3000.csv"           # the TK-956 draw (3 000 coin-days; 
 COINS = "/data/tk956/coins.csv"             # the 100 coins (stratum, median_qv_usd, active_days over 2025-08-01 … 2026-11-24)
 COINS_ALL = "/data/tk956/coins.csv.all"     # all eligible coins (598 rows; the critic counts ≈ 584 eligible)
 ALLCOINS = 5.84                             # critic R1b: 584 eligible coins / 100 sampled (strata = population quartiles of the median quote volume, 25 coins each)
+DAYS = "/data/tk956/walls/days.jsonl"       # per coin-day: seconds of the day checked for walls, approached walls (critic review 8, E4)
+EXTRACT_S = (53, 166, 248)                  # TK-956 measured: full coin-day 53 s (1 worker, 73 MB raw); ext2 166 s at 100 % CPU, 248 s later (kb/task/TK-956.md)
+RAW_MB = (59, 73)                           # raw MB a coin-day (setstore ≈ 59; full coin-day 73)
 POS15 = 1500.0                              # V-238: position 1 500 $ (margin 500 $ × leverage 3)
 KNAMES = {1: "x1 cancel", 2: "x2 refill", 3: "x3 fall back", 4: "stop", 5: "cap 60 min", 6: "target", 7: "hole (censored)"}
 
@@ -248,7 +251,7 @@ def first_line(rows, trig, title):
         cl = lambda d: len(set(zip(d.sym, d.t // 900_000)))      # noqa: E731
         print(f"  n: θ = 1 % first triggers of the owner entry {len(x)} (dropped by (7a) {int((~x['cov']).sum())}, dirty {int(x.dirty.sum())}) → kept {len(kept)}, gap-clean {len(gc)}; "
               f"clusters (15 min) kept {cl(kept)} / gap-clean {cl(gc)}; coins {kept.sym.nunique()} / {gc.sym.nunique()}; coin-days {len(set(zip(kept.sym, kept.day)))} / {len(set(zip(gc.sym, gc.day)))}")
-        print(f"  THE SAMPLE IS {SC['sample']} of {SC['univ']} active coin-days of the 100 coins ({SC['sample'] / SC['univ'] * 100:.1f} %; TK-956 random sample): in the universe ≈ {cl(kept) * SC['scale']:.0f} kept clusters in 15 months "
+        print(f"  THE SAMPLE: {SC['drawn']} coin-days drawn in the 15 test months = {SC['replayed']} replayed + {SC['zeros']} true zero (checked ≥ 90 % of the day, no approached wall) + {SC['unobs']} not observed (left out); counted {SC['sample']} of {SC['univ']} active coin-days of the 100 coins ({SC['sample'] / SC['univ'] * 100:.1f} %; TK-956 random sample): in the universe ≈ {cl(kept) * SC['scale']:.0f} kept clusters in 15 months "
               f"= {cl(kept) * SC['scale'] / MONTHS15:.0f} a month (gap-clean {cl(gc) * SC['scale']:.0f} = {cl(gc) * SC['scale'] / MONTHS15:.0f} a month; scale {SC['scale']:.2f}, simple ratio; critic R1)")
     for kind in ("M", "L", "I"):
         for th in (1.0, 0.45):
@@ -336,7 +339,7 @@ def f9(rows, trig, own):
 
 
 def f8(rows, trig, secs):
-    print("\n=== F8 (first version; SUPERSEDED by R2b below — the sizing there is the one to use) size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===")
+    print("\n=== F8 (gap-clean base G, on the replayed coin-days only; the same base on the counted coin-days and the K base are in R2b below) size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===")
     for kind in ("M", "L", "I"):
         r = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and x["clean"] and x["sa"]]
         if not r:
@@ -355,72 +358,129 @@ def f8(rows, trig, secs):
               f"replay {secs:.1f} core-s a coin-day (trig + run, measured) → ≈ {core_h:,.0f} core-h = {core_h / 2:,.0f} h on 2 cores (download / extraction of the new days not measured here)")
 
 
+def denominator(trig):
+    """Critic review 8 E4: the TK-956 draw in the 15 test months (jobs3000.csv) = replayed + true zeros + not observed.
+    true zero = no replayed record, `days.jsonl` row with ≥ 90 % of the day checked and no approached wall; not observed = checked < 90 % of the day (unverified) or never extracted (no row, no store)."""
+    rep = set((t["sym"], t["day"]) for t in trig)
+    out = dict(drawn=None, replayed=len(rep), zeros=0, unver=0, never=0, zero_days=set(), unobs_days=[])
+    if not os.path.exists(JOBS):
+        return out
+    drawn = [tuple(x.split(",")[:2]) for x in open(JOBS).read().splitlines()[1:]]
+    drawn = [k for k in drawn if "2025-09" <= k[1][:7] <= "2026-11"]
+    out["drawn"] = len(drawn)
+    D = {}
+    if os.path.exists(DAYS):
+        for l in open(DAYS):
+            r = json.loads(l)
+            if "sym" in r:
+                D[(r["sym"], r["day"])] = r
+    for k in drawn:
+        if k in rep:
+            continue
+        r = D.get(k)
+        if r is None:
+            out["never"] += 1
+            out["unobs_days"].append(k)
+        elif r["sec_checked"] >= 0.9 * 86400 and r["approached"] == 0:
+            out["zeros"] += 1
+            out["zero_days"].add(k)
+        else:
+            out["unver"] += 1
+            out["unobs_days"].append(k)
+    return out
+
+
 def r1b_r2b(rows, trig):
-    """Critic review 6b: R1b (the rate as measured, coin-bootstrap, concentration, monthly numbers for the 100 coins and the coin universe, 1 500 $ position, active-days reconciliation)
-    and R2b (size of (B) in TAKEN trades per kept cluster, coin-days over the rate interval, the edge ±15 bps can see against the point estimates)."""
+    """Critic reviews 6b / 8: R1b (the rate as measured on the counted coin-days, coin-bootstrap, concentration, monthly numbers, 1 500 $ position, active-days reconciliation, the 390 unobserved days),
+    R2b + E3 (size of (B): taken per kept cluster [full scope] AND the gap-clean sizing, both on the same denominator), E1 (cost: extraction + download from TK-956 measurements, replay beside)."""
     c = trig_counts(trig, 1.0)
     if not c:
         return
     kept = c[1]
     cl = pd.Series(1, index=pd.MultiIndex.from_tuples(sorted(set(zip(kept.sym, kept.t // 900_000))))).groupby(level=0).sum()
     days = pd.Series([t["sym"] for t in trig]).value_counts()
+    dn = denominator(trig)
+    zc = pd.Series([k[0] for k in dn["zero_days"]], dtype=object).value_counts()
     coins = days.index
     a = np.array([cl.get(sy, 0) for sy in coins], float)
-    d = days.to_numpy().astype(float)
-    rate = a.sum() / d.sum() * 100
+    d_rep = days.to_numpy().astype(float)
+    d = d_rep + np.array([zc.get(sy, 0) for sy in coins], float)              # replayed + true zeros per coin
     rng = np.random.default_rng(11)
-    bs = np.array([(a[i].sum() / d[i].sum() * 100) for i in (rng.integers(0, len(a), len(a)) for _ in range(10000))])
-    lo, hi = np.percentile(bs, [2.5, 97.5])
+
+    def interval(dd):
+        bs = np.array([(a[i].sum() / dd[i].sum() * 100) for i in (rng.integers(0, len(a), len(a)) for _ in range(10000))])
+        return np.percentile(bs, [2.5, 97.5])
+
+    r_rep, r_tz = a.sum() / d_rep.sum() * 100, a.sum() / d.sum() * 100
+    lo_rep, hi_rep = interval(d_rep)
+    lo, hi = interval(d)
     top3 = np.sort(a)[::-1][:3].sum() / a.sum()
-    drawn = None
-    if os.path.exists(JOBS):
-        drawn = sum(1 for x in open(JOBS).read().splitlines()[1:] if "2025-09" <= x.split(",")[1][:7] <= "2026-11")
-    print("\n=== R1b (critic review 6b): the rate as measured ===")
-    print(f"  kept first-trigger clusters (15 min) θ = 1 %: {int(a.sum())} in {int(d.sum())} replayed coin-days = {rate:.2f} per 100 coin-days; coin-bootstrap 95 % [{lo:.1f}; {hi:.1f}] (10 000 resamples of the {len(a)} coins, ratio estimator); "
-          f"{int((a > 0).sum())} of {len(a)} coins have any; top 3 coins = {top3 * 100:.0f} % of the clusters ({', '.join(f'{k} {int(v)}' for k, v in cl.sort_values(ascending=False).head(3).items())})")
-    lowr = None
-    if drawn:
-        lowr = a.sum() / drawn * 100
-        print(f"  DENOMINATOR: the TK-956 draw has {drawn} coin-days in the 15 test months; {int(d.sum())} were replayed (`cands.npz` days = days with ≥ 1 approached episode P ≥ 2 500 $ in `/data/tk956/walls/episodes.jsonl`); "
-              f"the other {drawn - int(d.sum())} have NO episode line at all in that file (unobserved by the TK-956 walls pipeline — NEAR 26 of 36 days, CRV, GALA, SNX, DYDX — not days with a zero count) → the {rate:.2f} assumes the unobserved days hold the same rate; "
-              f"if they held none the rate is {lowr:.2f} per 100 drawn coin-days (inside the interval)")
+    print("\n=== R1b / E4 (critic reviews 6b, 8): the rate as measured ===")
+    print(f"  kept first-trigger clusters (15 min) θ = 1 %: {int(a.sum())}; top 3 coins = {top3 * 100:.0f} % ({', '.join(f'{k} {int(v)}' for k, v in cl.sort_values(ascending=False).head(3).items())}); {int((a > 0).sum())} of {len(a)} coins have any")
+    if dn["drawn"]:
+        st = {}
+        if os.path.exists(COINS):
+            for x in open(COINS).read().splitlines()[1:]:
+                f = x.split(",")
+                st[f[0]] = f[1]
+        un = pd.Series([st.get(k[0], "?") for k in dn["unobs_days"]]).value_counts().sort_index()
+        print(f"  DENOMINATOR (the TK-956 draw, 15 test months): drawn {dn['drawn']} = replayed {dn['replayed']} (≥ 1 approached episode P ≥ 2 500 $) + TRUE ZERO {dn['zeros']} (`days.jsonl`: ≥ 90 % of the day checked, no approached wall) "
+              f"+ NOT OBSERVED {dn['unver'] + dn['never']} ({dn['unver']} checked < 90 % of the day, {dn['never']} never extracted: no row, no store); strata of the not observed (0 = least liquid … 3 = most liquid quartile): {dict(un)}")
+        print(f"  RATE per 100 coin-days: **{r_tz:.2f}** with the true zeros ({int(a.sum())} / {int(d.sum())}), coin-bootstrap 95 % [{lo:.1f}; {hi:.1f}] (10 000 resamples of the {len(a)} coins, ratio estimator); "
+              f"{r_rep:.2f} on the replayed days only [{lo_rep:.1f}; {hi_rep:.1f}]; {a.sum() / dn['drawn'] * 100:.2f} if all {dn['unver'] + dn['never']} not observed days held none. The not observed days are mostly the most liquid coins: the rate is a bound there, not a measurement.")
+    else:
+        r_tz, lo, hi = r_rep, lo_rep, hi_rep
+        print(f"  RATE per 100 replayed coin-days: {r_rep:.2f} [{lo:.1f}; {hi:.1f}] (jobs file not found)")
     U = SC["univ"]
     allcd = None
     if os.path.exists(COINS_ALL) and os.path.exists(COINS):
         act = lambda f: sum(int(x.split(",")[-1]) for x in open(f).read().splitlines() if x.split(",")[-1].isdigit())  # noqa: E731
         allcd, own100 = act(COINS_ALL), act(COINS)
         print(f"  ACTIVE DAYS reconciled: the critic's 39 613 = Σ active_days of the 100 coins in `coins.csv` over the whole window 2025-08-01 … 2026-11-24 ({own100:,}); my {U:,} = the 15 test months 2025-09-01 … 2026-11-24 only (max a coin 450); "
-              f"the difference {own100 - U:,} = active coin-days of 2025-08 (outside the test months). All {len(open(COINS_ALL).read().splitlines())} eligible coins hold {allcd:,} active days = {allcd / own100:.2f} × the 100 coins (coin factor used: {ALLCOINS})")
-    print("  Monthly numbers (kept clusters a month = rate × active coin-days of the test months / 15 months; model: the same rate on the unsampled coins, strata = population quartiles so the pooled rate is the population one):")
+              f"the difference {own100 - U:,} = active coin-days of 2025-08. All {len(open(COINS_ALL).read().splitlines())} eligible coins hold {allcd:,} active days = {allcd / own100:.2f} × the 100 coins (coin factor used: {ALLCOINS})")
+    Uall = U * ALLCOINS
+    print("  Monthly numbers (kept clusters a month = rate × active coin-days of the test months / 15 months; model: the same rate on the unsampled coins; strata = population quartiles so the pooled rate is the population one):")
     base = U / MONTHS15
-    print(f"   100 coins: {base:,.0f} active coin-days a month → {rate / 100 * base:.0f} a month [{lo / 100 * base:.0f}; {hi / 100 * base:.0f}]" + (f" (5,24 variant {lowr / 100 * base:.0f})" if lowr else "")
-          + f"; all ≈ 584 eligible coins (× {ALLCOINS}): {rate / 100 * base * ALLCOINS:.0f} a month [{lo / 100 * base * ALLCOINS:.0f}; {hi / 100 * base * ALLCOINS:.0f}]")
+    print(f"   100 coins: {base:,.0f} active coin-days a month → {r_tz / 100 * base:.0f} a month [{lo / 100 * base:.0f}; {hi / 100 * base:.0f}] (replayed-only rate {r_rep / 100 * base:.0f}); "
+          f"all ≈ 584 eligible coins (× {ALLCOINS}): {r_tz / 100 * base * ALLCOINS:.0f} a month [{lo / 100 * base * ALLCOINS:.0f}; {hi / 100 * base * ALLCOINS:.0f}]")
     print("   $ a month at an assumed net edge (a model, not a result); % of the 500 $ margin / of a 2 500 $ deposit (V-238: percent from the margin):")
     for nm, k in (("100 coins", 1.0), ("all coins", ALLCOINS)):
-        m = rate / 100 * base * k
+        m = r_tz / 100 * base * k
         for pos in (POS, POS15):
-            e = [m * pos * b / 1e4 for b in (10, 20)]
+            e = [m * pos * b_ / 1e4 for b_ in (10, 20)]
             print(f"    {nm:9s} position {pos:,.0f} $: +10 bps = {e[0]:,.0f} $ ({e[0] / MARGIN * 100:.0f} % of margin, {e[0] / 2500 * 100:.0f} % of 2 500 $); +20 bps = {e[1]:,.0f} $ ({e[1] / MARGIN * 100:.0f} % / {e[1] / 2500 * 100:.0f} %)")
-    print("\n=== R2b (critic review 6b): size of (B) in TAKEN trades per kept cluster ===")
+    print("\n=== R2b / E3 / E1: size of (B) — two bases, same denominator ===")
+    print(f"  Base K (critic R2b): taken trades per KEPT first-trigger cluster (full scope) → kept clusters needed → coin-days at {r_tz:.2f} per 100 (interval [{lo:.1f}; {hi:.1f}]; at the replayed-only {r_rep:.2f} in brackets).")
+    print(f"  Base G (gap-clean binds — a lead needs gap-clean AND full): taken gap-clean clusters per counted coin-day = clusters of the gap-clean row / {int(d.sum())}; the filled trades of (B) must be gap-clean.")
     nk = int(a.sum())
     gb = SC.get("mb", np.nan) / 1000
+    res = {}
     for kind in ("M", "L", "I"):
         rg = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and x["clean"] and x["sa"] and x["fam"] == "T10"]
         rf = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and not x["clean"] and x["sa"] and x["fam"] == "T10"]
         if not rg or not rf:
             continue
         sd, mg, mf = rg[0]["sa"]["sd"], rg[0]["sa"]["mean"], rf[0]["sa"]["mean"]
-        tpc = rf[0]["sa"]["n"] / nk                                   # taken trades per kept first-trigger cluster (full scope)
-        N = (2.8 * sd / 15) ** 2                                       # taken trades for ±15 bps (2.8 = 1.96 + 0.84)
+        tpc = rf[0]["sa"]["n"] / nk
+        N = (2.8 * sd / 15) ** 2
         kc = N / tpc
-        cds = [kc / (r / 100) for r in (rate, hi, lo)]
-        print(f"  {kind}: sd {sd:.0f} bps (gap-clean P) → {N:.0f} taken trades for ±15 bps; taken per kept cluster {tpc:.2f} ({rf[0]['sa']['n']} / {nk}) → {kc:.0f} kept clusters = {cds[0]:,.0f} coin-days at {rate:.2f} per 100 "
-              f"(range {cds[1]:,.0f} … {cds[2]:,.0f} over the rate interval [{lo:.1f}; {hi:.1f}]) of {U:,} active coin-days of the 100 coins = {cds[0] / U * 100:.0f} % (≈ {max(cds[0] - d.sum(), 0):,.0f} coin-days beyond the replayed ones); "
-              f"≈ {cds[0] * gb:,.0f} GB at {SC.get('mb', np.nan):.1f} MB a coin-day, ≈ {cds[0] * SC.get('secs', 6.7) / 3600:,.0f} core-h at {SC.get('secs', 6.7):.1f} core-s")
+        cdK = [kc / (r_ / 100) for r_ in (r_tz, hi, lo)]
+        cdK_rep = kc / (r_rep / 100)
+        per_g = rg[0]["sa"]["clusters"] / d.sum()
+        cdG, cdG_rep = N / per_g, N / (rg[0]["sa"]["clusters"] / d_rep.sum())
+        res[kind] = (cdK[0], cdG)
+        print(f"  {kind}: sd {sd:.0f} bps (gap-clean P) → {N:.0f} taken trades for ±15 bps (2,8·sd/15)²")
+        print(f"     K: taken per kept cluster {tpc:.2f} ({rf[0]['sa']['n']} / {nk}) → {kc:.0f} kept clusters = {cdK[0]:,.0f} coin-days [{cdK_rep:,.0f}] (interval {cdK[1]:,.0f} … {cdK[2]:,.0f})")
+        print(f"     G: {rg[0]['sa']['clusters']} taken gap-clean clusters ({per_g * 100:.2f} per 100 coin-days) → {cdG:,.0f} coin-days [{cdG_rep:,.0f}]")
+        for nm, cd in (("K", cdK[0]), ("G", cdG)):
+            print(f"     {nm}: {cd / U * 100:.0f} % of the {U:,} active coin-days of the 100 coins, {cd / Uall * 100:.1f} % of all ≈ 584 eligible coins ({Uall:,.0f}); "
+                  f"stored `.t956` {cd * gb:,.0f} GB at {SC.get('mb', np.nan):.1f} MB; raw download {cd * RAW_MB[0] / 1e6:.2f}–{cd * RAW_MB[1] / 1e6:.2f} TB ({RAW_MB[0]}–{RAW_MB[1]} MB a coin-day); "
+                  f"extraction {cd * EXTRACT_S[0] / 3600:,.0f} worker-h at {EXTRACT_S[0]} s … {cd * EXTRACT_S[2] / 3600:,.0f} worker-h at {EXTRACT_S[2]} s (166 s: {cd * EXTRACT_S[1] / 3600:,.0f}); on 4 workers {cd * EXTRACT_S[0] / 3600 / 4:,.0f} … {cd * EXTRACT_S[2] / 3600 / 4:,.0f} h; "
+                  f"replay beside: {cd * SC.get('secs', 6.7) / 3600:,.0f} core-h at {SC.get('secs', 6.7):.1f} core-s")
         ne = lambda m: (2.8 * sd / max(abs(m), 1e-9)) ** 2                # noqa: E731
-        print(f"     the edge ±15 bps can see: only |edge| ≥ 15 bps; the point estimates gap-clean {mg:+.1f} / full {mf:+.1f} bps are inside it; to resolve {mg:+.1f} (2.8·sd/|mean|)² = {ne(mg):,.0f} taken = {ne(mg) / tpc:,.0f} kept clusters "
-              f"= {ne(mg) / tpc / (rate / 100):,.0f} coin-days ({ne(mg) / N:.1f} × the ±15 size); to resolve {mf:+.1f} (full): {ne(mf):,.0f} taken = {ne(mf) / tpc / (rate / 100):,.0f} coin-days ({ne(mf) / N:.0f} ×)")
-    print("  Note: the sd is that of the gap-clean primary row, taken per cluster is the full-scope row; unfilled L / I are counted out (taken = filled). Follow a trade through a hole on minute bars (R4b), else the P rows are NR again at any size.")
+        print(f"     the edge ±15 bps can see: only |edge| ≥ 15 bps; the point estimates gap-clean {mg:+.1f} / full {mf:+.1f} bps are inside it; to resolve {mg:+.1f}: {ne(mg):,.0f} taken ({ne(mg) / N:.1f} × the ±15 size, {ne(mg) / per_g / 1:,.0f} gap-clean-base coin-days); "
+              f"to resolve {mf:+.1f} (full): {ne(mf):,.0f} taken ({ne(mf) / N:.0f} ×)")
+    print("  Note: sd of the gap-clean primary row; taken = filled (unfilled L / I counted out). Follow a trade through a hole on minute bars (R4b), else the P rows are NR again at any size.")
 
 
 def year_wb(rows):
@@ -516,7 +576,10 @@ def main():
         if a.startswith("--own="):
             z = np.load(a[6:])
             own = pd.DataFrame({k: z[k] for k in z.files})
-    SC["sample"] = len(trig)
+    SC["replayed"] = len(trig)
+    _dn = denominator(trig)
+    SC["drawn"], SC["zeros"], SC["unobs"] = _dn["drawn"], _dn["zeros"], _dn["unver"] + _dn["never"]
+    SC["sample"] = len(trig) + _dn["zeros"]                       # replayed + true zeros (critic review 8 E4)
     SC["univ"] = sum(json.load(open(UNIVERSE)).values()) if os.path.exists(UNIVERSE) else len(trig)
     SC["scale"] = SC["univ"] / SC["sample"]
     secs = []
