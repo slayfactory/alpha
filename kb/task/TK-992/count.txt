@@ -1,0 +1,50 @@
+
+=== K0N: trades 634 · Return exits 454 (no level row 0) · months 15.78 · base 3.49 pp a month · mean win $10.944 (n 345) · mean net/trade $2.172
+tick gaps (days not ok): 6 of 454 · no ticks: 6
+-- G-alive 2x2 (2025): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   24 |   16 |    6 |    2   pnl Σ $ -112.67
+   S2a  n   10 |   10 |    0 |    0   pnl Σ $  -23.10
+   S2b  n  138 |  138 |    0 |    0   pnl Σ $   22.73
+   NA   n    0 |    0 |    0 |    0   pnl Σ $    0.00
+-- G-alive 2x2 (2026): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   26 |   14 |    9 |    3   pnl Σ $  -82.11
+   S2a  n   20 |   20 |    0 |    0   pnl Σ $  -55.07
+   S2b  n  230 |  230 |    0 |    0   pnl Σ $  244.45
+   NA   n    6 |    6 |    0 |    0   pnl Σ $    3.08
+-- G-alive 2x2 (all): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   50 |   30 |   15 |    5   pnl Σ $ -194.79
+   S2a  n   30 |   30 |    0 |    0   pnl Σ $  -78.16
+   S2b  n  368 |  368 |    0 |    0   pnl Σ $  267.18
+   NA   n    6 |    6 |    0 |    0   pnl Σ $    3.08
+S1a R-eng (S1, later signal >= exit + 5 min): 5  (2025 2 / 2026 3)  · per month 0.32
+G-alive cell (S2, signal >= exit + 5 min) = 0 (must be 0)
+F6 2025: n S1a 2, months 4.96: (a) never errs 0.18 pp a month · (b) as a first entry 0.04 pp a month
+F6 2026: n S1a 3, months 10.76: (a) never errs 0.12 pp a month · (b) as a first entry 0.02 pp a month
+F6 all: (a) 0.14 pp a month · (b) 0.03 pp a month
+S1a signal gap after the exit, s: median 524, within 10 s 0, within 60 s 0 (the R-eng floor is 300 s: gap >= 300 s by definition)
+S1 all 50 (11.0 % of Return exits); S1a any gap 20; S1b 30
+
+=== K5N: trades 542 · Return exits 382 (no level row 0) · months 15.77 · base 4.07 pp a month · mean win $11.289 (n 306) · mean net/trade $2.963
+tick gaps (days not ok): 5 of 382 · no ticks: 5
+-- G-alive 2x2 (2025): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   22 |   14 |    6 |    2   pnl Σ $ -102.47
+   S2a  n    8 |    8 |    0 |    0   pnl Σ $  -23.51
+   S2b  n  118 |  118 |    0 |    0   pnl Σ $   20.47
+   NA   n    0 |    0 |    0 |    0   pnl Σ $    0.00
+-- G-alive 2x2 (2026): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   22 |   10 |    9 |    3   pnl Σ $  -72.91
+   S2a  n   17 |   17 |    0 |    0   pnl Σ $  -50.68
+   S2b  n  190 |  190 |    0 |    0   pnl Σ $  286.22
+   NA   n    5 |    5 |    0 |    0   pnl Σ $    3.47
+-- G-alive 2x2 (all): stratum × later signal  [none | only < 5 min | one >= 5 min exists]
+   S1   n   44 |   24 |   15 |    5   pnl Σ $ -175.38
+   S2a  n   25 |   25 |    0 |    0   pnl Σ $  -74.20
+   S2b  n  308 |  308 |    0 |    0   pnl Σ $  306.69
+   NA   n    5 |    5 |    0 |    0   pnl Σ $    3.47
+S1a R-eng (S1, later signal >= exit + 5 min): 5  (2025 2 / 2026 3)  · per month 0.32
+G-alive cell (S2, signal >= exit + 5 min) = 0 (must be 0)
+F6 2025: n S1a 2, months 4.96: (a) never errs 0.18 pp a month · (b) as a first entry 0.05 pp a month
+F6 2026: n S1a 3, months 10.75: (a) never errs 0.13 pp a month · (b) as a first entry 0.03 pp a month
+F6 all: (a) 0.14 pp a month · (b) 0.04 pp a month
+S1a signal gap after the exit, s: median 524, within 10 s 0, within 60 s 0 (the R-eng floor is 300 s: gap >= 300 s by definition)
+S1 all 44 (11.5 % of Return exits); S1a any gap 20; S1b 24

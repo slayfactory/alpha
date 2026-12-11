@@ -1,0 +1,82 @@
+
+=== K0N: Return exits 454; reach >= 670 bps beyond L within 60 min AFTER our exit (of 100), by stratum and year
+  S1   2025 n   24  fat-after-exit   2  = 8.3 of 100   (base: 9.8 of 100 confirmed breaks)
+  S1   2026 n   26  fat-after-exit   1  = 3.8 of 100   (base: 9.8 of 100 confirmed breaks)
+  S1   all  n   50  fat-after-exit   3  = 6.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  2025 n   10  fat-after-exit   0  = 0.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  2026 n   20  fat-after-exit   3  = 15.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  all  n   30  fat-after-exit   3  = 10.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  2025 n  138  fat-after-exit  14  = 10.1 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  2026 n  230  fat-after-exit  26  = 11.3 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  all  n  368  fat-after-exit  40  = 10.9 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  2025 n  172  fat-after-exit  16  = 9.3 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  2026 n  276  fat-after-exit  30  = 10.9 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  all  n  448  fat-after-exit  46  = 10.3 of 100   (base: 9.8 of 100 confirmed breaks)
+  engine-eligible S1a (later signal >= exit + 5 min): 5 ; fat-after-exit among them: 0
+  fat traded by K0N (TK-990 block T, fc = 1): 70; exit kinds {'trail': 19, 'rt': 49, 'stop': 2}; of them Return exits in windows y08 … n1: 47
+  those Return-exit fat by stratum: {'S1': 4, 'S2b': 40, 'S2a': 3} ; later signal >= 5 min: 0
+  one by one (sym w mo | stratum | depth_bps at exit | hold s | exit→far? mfe_b60 | later signal gap s):
+   ALPINEUSDT   y10 2025-10 | S1  | 0.0 | 2546 | 8009 | None
+   QUSDT        m03 2026-03 | S2b | 8.3 | 0 | 6170 | None
+   GRIFFAINUSDT wc 2026-10 | S2b | 26.2 | 14 | 3560 | None
+   HUSDT        y11 2025-11 | S2b | 79.4 | 0 | 2704 | None
+   FHEUSDT      y12 2025-12 | S2b | 68.4 | 2 | 2682 | None
+   NEIROUSDT    wa 2026-08 | S2b | 18.3 | 0 | 2627 | None
+   BTWUSDT      wc 2026-10 | S2b | 16.9 | 22 | 2431 | None
+   HOMEUSDT     m06 2026-06 | S2b | 58.6 | 3 | 1478 | None
+   VELVETUSDT   m06 2026-06 | S2b | 15.7 | 0 | 1379 | None
+   VFYUSDT      y10 2025-10 | S2b | 263.0 | 2 | 1356 | None
+   STARUSDT     m05 2026-05 | S2b | 38.7 | 1 | 1313 | None
+   COMMONUSDT   y11 2025-11 | S2b | 5.9 | 5 | 1312 | None
+   BANKUSDT     m04 2026-04 | S2b | 138.9 | 0 | 1287 | None
+   PIPPINUSDT   m01 2026-01 | S2b | 15.9 | 7 | 1285 | None
+   MYXUSDT      m01 2026-01 | S2b | 99.0 | 1 | 1259 | None
+   GTCUSDT      wc 2026-10 | S2b | 51.0 | 0 | 1139 | None
+   AIAUSDT      y11 2025-11 | S2b | 113.2 | 0 | 1128 | None
+   SENTUSDT     m02 2026-02 | S2b | 57.1 | 25 | 1118 | None
+   LINEAUSDT    y09 2025-09 | S1  | 0.0 | 121 | 1106 | None
+   TAKEUSDT     wb 2026-09 | S2b | 179.2 | 526 | 1040 | None
+   MEGAUSDT     m04 2026-04 | S2b | 14.3 | 3 | 1030 | None
+   SIRENUSDT    wc 2026-10 | S2b | 69.3 | 0 | 1020 | None
+   LUMIAUSDT    m06 2026-06 | S2a | 1.5 | 1 | 986 | None
+   COMMONUSDT   y10 2025-10 | S2b | 146.5 | 0 | 950 | None
+   PIPPINUSDT   m01 2026-01 | S2b | 57.5 | 1 | 948 | None
+   ALTUSDT      y11 2025-11 | S2b | 119.6 | 1984 | 947 | None
+   BASUSDT      y10 2025-10 | S2b | 68.9 | 2 | 930 | None
+   EDENUSDT     y10 2025-10 | S2b | 8.4 | 736 | 926 | None
+   SKRUSDT      m01 2026-01 | S2a | 1.5 | 157 | 914 | None
+   XPLUSDT      y11 2025-11 | S1  | 3.7 | 6 | 884 | 1
+   INUSDT       m01 2026-01 | S2b | 81.7 | 121 | 883 | None
+   ESPORTSUSDT  wa 2026-07 | S2b | 62.7 | 0 | 863 | None
+   BSBUSDT      m05 2026-05 | S2b | 81.5 | 0 | 854 | None
+   ARIAUSDT     wc 2026-11 | S2b | 82.0 | 8 | 837 | None
+   FFUSDT       y10 2025-10 | S2b | 11.7 | 1 | 828 | None
+   BLESSUSDT    m06 2026-06 | S2b | 6.1 | 0 | 827 | None
+   EVAAUSDT     y10 2025-10 | S2b | 14.5 | 2 | 816 | None
+   ZECUSDT      y10 2025-10 | S2b | 31.6 | 21 | 803 | None
+   BEATUSDT     y12 2025-12 | S2b | 85.7 | 2 | 776 | None
+   AIGENSYNUSDT m05 2026-05 | S2b | 25.7 | 0 | 761 | None
+   WETUSDT      y12 2025-12 | S2b | 80.2 | 147 | 748 | None
+   ZKPUSDT      m01 2026-01 | S2b | 103.8 | 1 | 741 | None
+   BEATUSDT     m04 2026-04 | S2b | 10.4 | 38 | 739 | None
+   我踏马来了USDT    wb 2026-08 | S1  | -18.1 | 0 | 710 | None
+   WUSDT        wc 2026-10 | S2a | 3.3 | 0 | 681 | None
+   NAORISUSDT   m04 2026-04 | S2b | 143.5 | 37 | 678 | None
+   CYSUSDT      m03 2026-03 | S2b | 52.2 | 74 | 675 | None
+
+=== K5N: Return exits 382; reach >= 670 bps beyond L within 60 min AFTER our exit (of 100), by stratum and year
+  S1   2025 n   22  fat-after-exit   1  = 4.5 of 100   (base: 9.8 of 100 confirmed breaks)
+  S1   2026 n   22  fat-after-exit   0  = 0.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S1   all  n   44  fat-after-exit   1  = 2.3 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  2025 n    8  fat-after-exit   0  = 0.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  2026 n   17  fat-after-exit   3  = 17.6 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2a  all  n   25  fat-after-exit   3  = 12.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  2025 n  118  fat-after-exit   9  = 7.6 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  2026 n  190  fat-after-exit  21  = 11.1 of 100   (base: 9.8 of 100 confirmed breaks)
+  S2b  all  n  308  fat-after-exit  30  = 9.7 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  2025 n  148  fat-after-exit  10  = 6.8 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  2026 n  229  fat-after-exit  24  = 10.5 of 100   (base: 9.8 of 100 confirmed breaks)
+  all  all  n  377  fat-after-exit  34  = 9.0 of 100   (base: 9.8 of 100 confirmed breaks)
+  engine-eligible S1a (later signal >= exit + 5 min): 5 ; fat-after-exit among them: 0
+  fat traded by K5N (TK-990 block T, fc = 1): 56; exit kinds {'trail': 18, 'rt': 36, 'stop': 2}; of them Return exits in windows y08 … n1: 35
+  those Return-exit fat by stratum: {'S1': 2, 'S2b': 30, 'S2a': 3} ; later signal >= 5 min: 0
