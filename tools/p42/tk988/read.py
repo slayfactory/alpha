@@ -5,6 +5,7 @@ Row = entry (M / L / I) × exit set (P plain / W wall-tied) × θ (0.45 / 1) × 
 Format (owner): «из 100: цель / стоп / мелкий минус / мелкий плюс» as n and $ (position 2 500 $, $ = net bps · 0.25). A row is a lead only if net mean > 0 on a AND b, gap-clean AND full.
 """
 import glob
+import json
 import os
 import pickle
 import sys
@@ -26,6 +27,7 @@ def load(out):
     for f in sorted(glob.glob(f"{out}/trig/*/*.pkl")):
         r = pickle.load(open(f, "rb"))
         if "jobs" in r:
+            r["sym"], r["day"] = f.split("/")[-2], os.path.basename(f)[:10]
             trig.append(r)
     R = pd.DataFrame(rec)
     R["month"] = R.day.str[:7]
@@ -139,61 +141,279 @@ def wall_minus_base(Tw, st, B):
     return float((j["count"] * (j["mean"] - j["b"])).sum() / j["count"].sum()), int(j["count"].sum()), dropped
 
 
-def main():
-    out = sys.argv[1]
-    R, trig = load(out)
-    jobs_w = {}
-    print(f"records {len(R)}; trig coin-days {len(trig)}")
+SMOKE = {("1000000MOGUSDT", "2025-11-01"), ("AIOUSDT", "2026-11-05"), ("BEATUSDT", "2026-07-01")}   # written 10.12 23:31 before Amendment 2, money was displayed → SEEN (critic bound)
+MONTHS15 = 15                      # 2025-09 … 2026-11
+TRIG_KEYS = ("sym", "day")
+THETA = "/data/tk977/out/theta.json"
+WALLS = "/data/tk956/walls"
+SDIR = "/data/tk977/out/s"
+ROW0 = ["/data/tk988/g_te10000.log", "/data/tk988/g_te1000.log"]
+KNAMES = {1: "x1 cancel", 2: "x2 refill", 3: "x3 fall back", 4: "stop", 5: "cap 60 min", 6: "target", 7: "hole (censored)"}
+
+
+def drop_smoke(R, trig):
+    m = [(a, b) in SMOKE for a, b in zip(R.sym, R.day)]
+    return R[~np.array(m, bool)].reset_index(drop=True), [t for t in trig if (t.get("sym"), t.get("day")) not in SMOKE]
+
+
+def exits_line(T, st):
+    k = T[f"k{st}"].to_numpy()
+    cnt = {n: int((k == c).sum()) for c, n in KNAMES.items()}
+    top = max(cnt, key=cnt.get)
+    clock = " → CLOCK TRADE (cap is the most frequent exit)" if top == "cap 60 min" and len(k) else ""
+    zl = int(T.zl_cut.sum()) if "zl_cut" in T else 0
+    return "exits: " + ", ".join(f"{n} {v}" for n, v in cnt.items() if v) + clock + f"; ZL fell < 0.5·S0 with no x1: {zl}"
+
+
+def boot_sd(T, st, B=1000, seed=7):
+    """coin-day block bootstrap of the sd of net bps; returns (lo, hi)."""
+    if len(T) < 5:
+        return (np.nan, np.nan)
+    g = [x[f"net{st}"].to_numpy() for _, x in T.groupby(["sym", "day"])]
+    rng = np.random.default_rng(seed)
+    v = [np.concatenate([g[i] for i in rng.integers(0, len(g), len(g))]).std(ddof=1) for _ in range(B)]
+    return tuple(np.percentile(v, [2.5, 97.5]))
+
+
+def bucket(T, st, key, B=None):
+    """per month / year: n, mean, target / stop / small minus / small plus as n and $, base mean beside."""
+    net = T[f"net{st}"].to_numpy()
+    k = T[f"k{st}"].to_numpy()
+    usd = net * POS / 1e4
+    F = pd.DataFrame(dict(key=T[key].to_numpy(), net=net, usd=usd, tgt=k == 6, stp=k == 4, smin=(k != 6) & (k != 4) & (net < 0), spl=(k != 6) & (k != 4) & (net >= 0)))
+    g = F.groupby("key")
+    out = pd.DataFrame(dict(n=g.size(), mean=g.net.mean(),
+                            tgt_n=g.tgt.sum(), tgt_usd=F[F.tgt].groupby("key").usd.sum(), stp_n=g.stp.sum(), stp_usd=F[F.stp].groupby("key").usd.sum(),
+                            smin_n=g.smin.sum(), smin_usd=F[F.smin].groupby("key").usd.sum(), spl_n=g.spl.sum(), spl_usd=F[F.spl].groupby("key").usd.sum())).fillna(0)
+    if B is not None and len(B):
+        b = B.assign(key=B[key]).groupby("key").netP.agg(["size", "mean"]).rename(columns={"size": "base_n", "mean": "base_mean"})
+        out = out.join(b)
+    return out.round(1)
+
+
+def rows_of(R, fam="T10"):
     rows = []
-    fams = ["T10"] + (["T1"] if "--t1" in sys.argv else [])
-    print(f"families run: {fams} (rows {12 * len(fams)}; best of {12 * len(fams)} flagged)")
-    for fam in fams:
-        for kind in ("M", "L", "I"):
-            for st in ("W", "P"):
-                for th in (1.0, 0.45):
-                    for clean in (True, False):
-                        Ta, pa, sk = trades_of(R, kind, th, st, "a", clean, fam=fam)
-                        Tb, pb, _ = trades_of(R, kind, th, st, "b", clean, fam=fam)
-                        sa, sb = stats(Ta, st), stats(Tb, st)
-                        B = cell_base(R, kind, th, clean, "a", fam)
-                        wb = wall_minus_base(Ta, st, B)
-                        rows.append((kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam))
-    # F13 first line
-    print("\n(A) не решает. Все числа — «найдено на этих данных»; 58 касаний / строки ниже — след для (B), не вердикт.")
+    for kind in ("M", "L", "I"):
+        for st in ("W", "P"):
+            for th in (1.0, 0.45):
+                for clean in (True, False):
+                    Ta, pa, sk = trades_of(R, kind, th, st, "a", clean, fam=fam)
+                    Tb, pb, _ = trades_of(R, kind, th, st, "b", clean, fam=fam)
+                    sa, sb = stats(Ta, st), stats(Tb, st)
+                    B = cell_base(R, kind, th, clean, "a", fam)
+                    rows.append(dict(kind=kind, st=st, th=th, clean=clean, placed=pa, skipped=sk, sa=sa, sb=sb, Ta=Ta, Tb=Tb, wb=wall_minus_base(Ta, st, B), B=B, fam=fam))
+    return rows
+
+
+def label(r):
+    return f"{r['fam']} {r['kind']} {r['st']} θ={r['th']} {'gap-clean' if r['clean'] else 'full     '}"
+
+
+def fill_rate(r):
+    return (r["sa"]["n"] + r["skipped"]) / max(r["placed"], 1) if r["sa"] else 0.0
+
+
+def trig_counts(trig, th=1.0, T=10_000):
+    """first triggers of the owner entry (kind ml, any stream): all / kept by (7a) not dirty / gap-clean, by month."""
+    M = pd.DataFrame([m for t in trig for m in t["moments"]])
+    if not len(M):
+        return None
+    x = M[(M.kind == "ml") & (M.w == "any") & (M["T"] == T) & (M.th == th)]
+    kept = x[x["cov"] & ~x.dirty]
+    return x, kept, kept[kept.clean]
+
+
+def first_line(rows, trig, title):
+    print(f"\n{title}\n(A) не решает. Everything below is «найдено на этих данных» (the cell and the rule were set on the same 100 coins / 2 436 coin-days); a lead for (B), no verdict.")
+    c = trig_counts(trig)
+    if c:
+        x, kept, gc = c
+        cl = lambda d: len(set(zip(d.sym, d.t // 900_000)))      # noqa: E731
+        print(f"  n: θ = 1 % first triggers of the owner entry {len(x)} (dropped by (7a) {int((~x['cov']).sum())}, dirty {int(x.dirty.sum())}) → kept {len(kept)}, gap-clean {len(gc)}; "
+              f"clusters (15 min) kept {cl(kept)} / gap-clean {cl(gc)}; coins {kept.sym.nunique()} / {gc.sym.nunique()}; coin-days {len(set(zip(kept.sym, kept.day)))} / {len(set(zip(gc.sym, gc.day)))}")
     for kind in ("M", "L", "I"):
         for th in (1.0, 0.45):
-            r = [x for x in rows if x[0] == kind and x[1] == "P" and x[2] == th and x[3] and x[11] == "T10"]
-            if r and r[0][6]:
-                s = r[0][6]
-                fill = s["n"] / max(r[0][4], 1)
-                sd = s["sd"]
-                need = (2.8 * sd / 15) ** 2 / max(fill, 1e-9)
-                print(f"  {kind} θ={th}: placed {r[0][4]} filled {s['n']} ({fill:.2f}) clusters {s['clusters']} coins {s['coins']} sd {sd:.0f} bps (robust {s['mad']:.0f}) "
-                      f"→ (B): ≈ {need:.0f} clusters of 960 in the vendor history; +10 / +20 bps edge = {POS * 10 / 1e4:.2f} / {POS * 20 / 1e4:.2f} $ a trade")
-    print("\n=== rows (scope: gap-clean primary / full beside; pricing a primary, b beside) ===")
-    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam in rows:
-        tag = f"{fam} {kind} {st} θ={th} {'gap-clean' if clean else 'full     '}"
-        if not sa:
-            print(f"{tag}: placed {pa}, no trades")
+            r = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == th and x["clean"]]
+            if not r or not r[0]["sa"]:
+                print(f"  {kind} θ={th}: no trades")
+                continue
+            r = r[0]
+            s = r["sa"]
+            lo, hi = boot_sd(r["Ta"], "P")
+            fill = fill_rate(r)
+            need = (2.8 * s["sd"] / 15) ** 2 / max(fill, 1e-9)
+            sel = "  [θ=0.45: selected by data quality]" if th == 0.45 else ""
+            print(f"  {kind} θ={th}: placed {r['placed']} filled {s['n'] + r['skipped']} (fill {fill:.2f}; taken {s['n']}, skipped one-at-a-time {r['skipped']}); clusters {s['clusters']} coins {s['coins']}; "
+                  f"sd a trade {s['sd']:.0f} bps [{lo:.0f}, {hi:.0f}] (robust {s['mad']:.0f}); size of (B) ≈ {need:.0f} clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; "
+                  f"+10 / +20 bps = {POS * 10 / 1e4:.2f} / {POS * 20 / 1e4:.2f} $ a trade{sel}")
+    print("  Read line 2 (bound, critic review 4): the lead had 1 of 431 events with a trigger (370 walls younger than 10 s); the old first-touch number is void.")
+
+
+def best_line(rows):
+    P = [r for r in rows if r["clean"] and r["sa"]]
+    if not P:
+        return
+    P.sort(key=lambda r: -r["sa"]["mean"])
+    b = P[0]
+    s = b["sa"]
+    lo, hi = boot(b["Ta"], b["st"])
+    print(f"  BEST of {len(rows) // 2} rows (gap-clean, pricing a), «найдено на этих данных, best of 12»: {label(b)} n {s['n']} mean {s['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}], "
+          f"b-pricing {b['sb']['mean'] if b['sb'] else float('nan'):+.1f}; censored {s['cens_share']:.2f}; "
+          f"{'a LEAD only if the full set and b hold (see lead check)' if s['mean'] > 0 else 'negative'}")
+
+
+def row_block(r):
+    sa, sb = r["sa"], r["sb"]
+    print(f"\n{label(r)}: placed {r['placed']} filled {sa['n'] + r['skipped']} (fill {fill_rate(r):.2f}) taken {sa['n']} (one-at-a-time skipped {r['skipped']}); clusters {sa['clusters']} coins {sa['coins']}"
+          + ("  [selected by data quality]" if r["th"] == 0.45 else ""))
+    print(f"   цель       {sa['tgt']:4d}  {sa['tgt_usd']:+9.0f} $\n   стоп       {sa['stp']:4d}  {sa['stp_usd']:+9.0f} $\n   мелкий −   {sa['smin']:4d}  {sa['smin_usd']:+9.0f} $\n   мелкий +   {sa['spl']:4d}  {sa['spl_usd']:+9.0f} $")
+    lo, hi = boot(r["Ta"], r["st"])
+    print(f"   mean {sa['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}] | win {sa['win']:.2f} R:R {sa['rr']:.2f} | Sharpe {sa['sharpe']:.1f} | стопов подряд {sa['stp_row']} минусов подряд {sa['min_row']} | "
+          f"перехай {sa['rehigh']} д | DD {sa['dd']:.0f} $ ({sa['dd_pct']:.0f} % of 500 $) | wall − base {r['wb'][0]:+.1f} bps (w {r['wb'][1]}, cells dropped {r['wb'][2]})")
+    print(f"   {money3(sa)}\n   {exits_line(r['Ta'], r['st'])}")
+    if sb:
+        print(f"   b-pricing (first book row at / after the arrival): mean {sb['mean']:+.1f} bps n {sb['n']}")
+    col = f"net{r['st']}"
+    Ta = r["Ta"]
+    top = Ta.groupby("sym")[col].sum().nlargest(3).index
+    dtop = Ta.groupby("day")[col].sum().nlargest(3).index
+    print(f"   top-3 coins out: mean {Ta[~Ta.sym.isin(top)][col].mean():+.1f} bps; top-3 days out: mean {Ta[~Ta.day.isin(dtop)][col].mean():+.1f} bps")
+
+
+def f9(rows, trig, own):
+    print("\n=== F9 money scale (counts; the edge is an assumption, +10 / +20 bps net, 2 500 $ a position) ===")
+    for th in (1.0, 0.45):
+        c = trig_counts(trig, th)
+        if not c:
             continue
-        lo, hi = boot(Ta, st)
-        print(f"{tag}: placed {pa} filled {sa['n']} skipped(1-at-a-time) {sk}\n   a: {fmt(sa)}\n   {money3(sa)}\n   95% CI mean [{lo:+.1f}, {hi:+.1f}] bps (coin-day blocks); wall−base {wb[0]:+.1f} bps (w {wb[1]}, cells dropped {wb[2]})")
-        if sb:
-            print(f"   b: mean {sb['mean']:+.1f} bps n {sb['n']}")
-        top = Ta.groupby("sym")[f"net{st}"].sum().nlargest(3).index
-        print(f"   top-3 coins out mean {Ta[~Ta.sym.isin(top)][f'net{st}'].mean():+.1f} bps")
-    print("\n=== lead check (net mean > 0 on a AND b, gap-clean AND full) ===")
+        for nm, d in (("kept (full)", c[1]), ("gap-clean", c[2])):
+            m = len(d) / MONTHS15
+            print(f"  θ={th} first triggers {nm}: {len(d)} in {MONTHS15} months = {m:.1f} a month → +10 bps {m * POS * 10 / 1e4:.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.1f} % of 500 $ margin, {m * POS * 10 / 1e4 / POS * 100:.1f} % of 2 500 $), "
+                  f"+20 bps {m * POS * 20 / 1e4:.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.1f} % / {m * POS * 20 / 1e4 / POS * 100:.1f} %)")
+    if own is None:
+        print("  own units: NOT COMPUTED (own.py pass missing) — deviation")
+        return
+    print("  own units (episodes approached in the zone x_w ∈ [−100, +5], level age ≥ 5, not dirty, at first_zone; an UPPER BOUND of triggers — the price also has to come within D under the wall):")
+    z = own[own.valid & (own.age >= 5) & (own.xw >= -100) & (own.xw <= 5) & ~own.dirty]
+    for th in (1.0, 0.45):
+        for nm, cond in (("P ≥ 12 500 $ ($ rule)", z.P >= 12500), ("P ≥ 2 500 $, k ≥ 5", (z.P >= 2500) & (z.k >= 5)), ("P ≥ 2 500 $, k ≥ 10", (z.P >= 2500) & (z.k >= 10)), ("P ≥ 2 500 $, k ≥ 20", (z.P >= 2500) & (z.k >= 20))):
+            for sc, zz in (("full", z[cond & (z.natr >= th)]), ("gap-clean", z[cond & (z.natr >= th) & z.clean])):
+                m = len(zz) / MONTHS15
+                print(f"   NATR ≥ {th}: {nm:24s} {sc:9s} episodes {len(zz):6d} ({m:6.1f} a month), coins {zz.sym.nunique():3d}, coin-days {len(set(zip(zz.sym, zz.day))):4d}; at +10 bps {m * POS * 10 / 1e4:7.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.0f} % of 500 $), +20 bps {m * POS * 20 / 1e4:7.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.0f} %)")
+    c = trig_counts(trig, 1.0)
+    zr = z[(z.P >= 12500) & (z.natr >= 1.0)]
+    if c and len(zr):
+        print(f"  measured ratio kept first triggers / zone episodes for the $ rule at θ = 1: {len(c[1])} / {len(zr)} = {len(c[1]) / len(zr):.3f} (model, on the assumption the same share holds for own units — not a result)")
+
+
+def f10(R):
+    print("\n=== F10 descriptive sub-row: TK-977 walk-forward eat score s at the trigger vs the stored monthly fire threshold θ (join of existing scores, no fit, no verdict) ===")
+    TH = json.load(open(THETA))
+    S = R[(R.base == 0) & R.th1 & (R.tag == "a")].copy()
+    cache = {}
+
+    def score(sym, day, ep, t):
+        key = (sym, day)
+        if key not in cache:
+            try:
+                cache[key] = (np.load(f"{WALLS}/{sym}/{day}.npz")["M"], np.load(f"{SDIR}/{sym}/{day}.npz")["s"])
+            except Exception:      # noqa: BLE001
+                cache[key] = None
+        c = cache[key]
+        if c is None:
+            return np.nan
+        M, s = c
+        m = np.flatnonzero((M[:, 0] == ep) & (M[:, 1] <= t))
+        return float(s[m[np.argmax(M[m, 1])]]) if len(m) else np.nan
+
+    S["score"] = [score(a, b, c, d) for a, b, c, d in zip(S.sym, S.day, S.ep, S.t_g)]
+    S["thr"] = [TH.get(m, {}).get("th", np.nan) for m in S.month]
+    S["hi"] = S.score >= S.thr
+    print(f"  records {len(S)}; with a score frame at / before the trigger {int(S.score.notna().sum())}; no frame yet {int(S.score.isna().sum())}")
+    for kind in ("M", "L", "I"):
+        for clean in (True, False):
+            for st in ("P", "W"):
+                x = S[(S.kind == kind) & ((S.clean) if clean else True)]
+                fl = x[(x.status == "ok") & x[f"net{st}"].notna()]
+                parts = []
+                for nm, c in (("s ≥ θ", fl.hi & fl.score.notna()), ("s < θ", ~fl.hi & fl.score.notna()), ("no frame", fl.score.isna())):
+                    y = fl[c]
+                    pl = x[(x.score >= x.thr) if nm == "s ≥ θ" else ((x.score < x.thr) if nm == "s < θ" else x.score.isna())]
+                    parts.append(f"{nm}: placed {len(pl)} filled {len(y)} mean {y[f'net{st}'].mean() if len(y) else float('nan'):+.1f} bps")
+                print(f"  {kind} {st} {'gap-clean' if clean else 'full     '}: " + " | ".join(parts))
+
+
+def f12_L(R):
+    print("\n=== F12: L against M on the same moments (θ = 1, gap-clean, pricing a, plain exits P) ===")
+    Lr = R[(R.kind == "L") & (R.tag == "a") & (R.base == 0) & R.th1 & R.clean]
+    Mr = R[(R.kind == "M") & (R.tag == "a") & (R.base == 0) & R.th1 & R.clean]
+    j = Lr.merge(Mr, on=["sym", "day", "ep"], suffixes=("_L", "_M"))
+    f = j[(j.status_L == "ok") & j.netP_L.notna()]
+    u = j[j.status_L != "ok"]
+    um = u[(u.status_M == "ok") & u.netP_M.notna()]
+    print(f"  L placed {len(Lr)}: filled {len(f)}, unfilled {int((Lr.status != 'ok').sum())} (statuses {dict(Lr.status.value_counts())})")
+    if len(f):
+        print(f"  on L-filled moments: L mean {f.netP_L.mean():+.1f} bps, M mean {f.netP_M.mean():+.1f} bps (n {int(f.netP_M.notna().sum())})")
+    if len(u):
+        ran = int((Lr[(Lr.status != "ok")].ran == True).sum())  # noqa: E712
+        print(f"  unfilled {len(u)}: ran to L within 60 min (minute bars) {ran}; M taken on them {len(um)}: target {int((um.kP_M == 6).sum())}, stop {int((um.kP_M == 4).sum())}, mean {um.netP_M.mean() if len(um) else float('nan'):+.1f} bps")
+
+
+def lead_check(rows, label_):
+    print(f"\n=== lead check ({label_}): net mean > 0 on a AND b, gap-clean AND full ===")
     by = {}
-    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam in rows:
-        by.setdefault((fam, kind, st, th), []).append((sa["mean"] if sa else np.nan, sb["mean"] if sb else np.nan))
+    for r in rows:
+        by.setdefault((r["fam"], r["kind"], r["st"], r["th"]), []).append((r["sa"]["mean"] if r["sa"] else np.nan, r["sb"]["mean"] if r["sb"] else np.nan))
     for k, v in by.items():
         ok = all(a > 0 and b > 0 for a, b in v if not (np.isnan(a) or np.isnan(b))) and not any(np.isnan(a) for a, b in v)
         print(f"  {k}: {'LEAD' if ok else 'no'}  (clean a,b / full a,b: {[(round(a, 1), round(b, 1)) for a, b in v]})")
+
+
+def main():
+    out = sys.argv[1]
+    R, trig = load(out)
+    own = None
+    for a in sys.argv[2:]:
+        if a.startswith("--own="):
+            z = np.load(a[6:])
+            own = pd.DataFrame({k: z[k] for k in z.files})
+    print(f"records {len(R)}; trig coin-days {len(trig)}; smoke coin-days in the run: {sorted(SMOKE)} (money displayed on 10.12 before Amendment 2 → treated as SEEN)")
+    fams = ["T10"] + (["T1"] if "--t1" in sys.argv else [])
+    print(f"families run: {fams} (rows {12 * len(fams)}; best of {12 * len(fams)} flagged)")
+    rows = [r for fam in fams for r in rows_of(R, fam)]
+    first_line(rows, trig, "=== FIRST LINE (F13), all coin-days ===")
+    best_line(rows)
+    Rn, trn = drop_smoke(R, trig)
+    rn = rows_of(Rn)
+    first_line(rn, trn, "=== FIRST LINE without the 3 smoke coin-days (critic bound) ===")
+    best_line(rn)
+    print("\n=== rows, best first (gap-clean primary, a; full beside) ===")
+    order = sorted([r for r in rows if r["sa"]], key=lambda r: (not r["clean"], -r["sa"]["mean"]))
+    for r in order:
+        row_block(r)
+    for r in rows:
+        if not r["sa"]:
+            print(f"\n{label(r)}: placed {r['placed']}, no trades")
+    lead_check(rows, "all coin-days")
+    lead_check(rn, "without smoke")
+    print("\n=== by month / by year, six primary rows (θ=1 gap-clean, a; plain P and wall-tied W), base beside ===")
+    for r in rows:
+        if r["th"] == 1.0 and r["clean"] and r["sa"] and r["fam"] == "T10":
+            Ta = r["Ta"].assign(year=r["Ta"].day.str[:4])
+            B = r["B"].assign(year=r["B"].day.str[:4]) if len(r["B"]) else r["B"]
+            for key in ("year", "month"):
+                if key == "month" and len(B):
+                    B = B.assign(month=B.day.str[:7])
+                print(f"\n{label(r)} by {key}:\n" + bucket(Ta, r["st"], key, B if len(B) else None).to_string())
+    f9(rows, trig, own)
+    f10(R)
+    f12_L(R)
     print("\n=== statuses of the placed entries (gap-clean, θ=1, pricing a / b) ===")
     S = R[(R.base == 0) & R.th1 & R.clean]
     print(S.groupby(["kind", "tag", "status"]).size().to_string())
     L = S[(S.kind == "L") & (S.tag == "a") & (S.status == "unfilled")]
-    print(f"L unfilled: {len(L)}; ran to L within 60 min: {int(L.ran.sum())}; partial: {int(L.partial.sum())}")
+    nran = int((L.ran == True).sum())  # noqa: E712
+    print(f"L unfilled: {len(L)}; ran to L within 60 min: {nran}; partial: {int(L.partial.sum())}")
     I = S[(S.kind == "I") & (S.tag == "b") & (S.status == "ok")]
     print(f"I fills priced on the b row: wall stands {int(I.wall_stands_b.sum())} / pulled-eaten {int((~I.wall_stands_b).sum())}")
     if "--t1" in sys.argv:
@@ -202,12 +422,10 @@ def main():
         if len(Tw):
             b = pd.cut(Tw.wage / 1000, [-1, 3, 10, 1e9], labels=["<3 s", "3–10 s", "≥10 s"], right=False)
             print(Tw.groupby(b, observed=True).netP.agg(["size", "mean"]).round(1).to_string())
-    print("\n=== by month (M P θ=1 gap-clean, a): n, mean bps, $ ===")
-    Tm, _, _ = trades_of(R, "M", 1.0, "P", "a", True)
-    if len(Tm):
-        g = Tm.groupby("month").agg(n=("netP", "size"), mean=("netP", "mean"))
-        g["usd"] = Tm.groupby("month").netP.sum() * POS / 1e4
-        print(g.round(1).to_string())
+    print("\n=== row-0 table (TK-977 E events with the wall = the geometry of (A); copy of the gate logs) ===")
+    for f in ROW0:
+        if os.path.exists(f):
+            print(f"  {f}:\n" + "".join("    " + x[:150] + "\n" for x in open(f).read().splitlines() if "stored x60" not in x))
 
 
 if __name__ == "__main__":
