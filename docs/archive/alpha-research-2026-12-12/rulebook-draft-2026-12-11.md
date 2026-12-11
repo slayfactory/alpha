@@ -1,6 +1,6 @@
 # Research rulebook — draft of 11.12.2026 (archived; replaced by docs/research/RULEBOOK.md on 12.12)
 
-Source: `docs/findings/research-rules-audit-2026-12-11.md`, section «Research rulebook draft». The draft is kept as written; the critic fixes A-1 … A-9 are in the live file.
+Source: `kb/task/TK-1008/research-rules-audit-2026-12-11.md`, section «Research rulebook draft». The draft is kept as written; the critic fixes A-1 … A-9 are in the live file.
 
 ```
 # Research rulebook (alpha)
