@@ -69,8 +69,11 @@ def stats(T, st):
     net = T[f"net{st}"].to_numpy()
     k = T[f"k{st}"].to_numpy()
     usd = net * POS / 1e4
-    tgt, stp = k == 6, k == 4
-    smin, spl = (~tgt) & (~stp) & (net < 0), (~tgt) & (~stp) & (net >= 0)
+    tgt, stp, cen = k == 6, k == 4, k == 7      # kind 7 = censored at a hole / the end of the store day (Amendment 2, 7b)
+    smin, spl = (~tgt) & (~stp) & (~cen) & (net < 0), (~tgt) & (~stp) & (~cen) & (net >= 0)
+    floor = T[f"nets{st}"].to_numpy()
+    mean_unc = float(net[~cen].mean()) if (~cen).any() else np.nan
+    cen_share = float(cen.mean())
     day = (T.t_fill // 86_400_000).to_numpy()
     d = pd.Series(usd).groupby(day).sum()
     cum = np.cumsum(d.to_numpy())
@@ -86,7 +89,9 @@ def stats(T, st):
                 mad=float(1.4826 * np.median(np.abs(net - np.median(net)))), win=float((usd > 0).mean()), rr=float(wins.mean() / -loss.mean()) if len(wins) and len(loss) else np.nan,
                 stp_row=runs(stp), min_row=runs(usd < 0), sharpe=float(d.mean() / d.std(ddof=1) * np.sqrt(365)) if len(d) > 2 and d.std(ddof=1) > 0 else np.nan,
                 rehigh=int(max(gaps)), dd=dd, dd_pct=dd / MARGIN * 100, sum=float(usd.sum()), coins=len(set(c)), clusters=len(set(zip(c, (T.t_g // 900_000).to_numpy()))),
-                cap_share=float((k == 5).mean()), x1=int((k == 1).sum()), x2=int((k == 2).sum()), x3=int((k == 3).sum()))
+                cap_share=float((k == 5).mean()), x1=int((k == 1).sum()), x2=int((k == 2).sum()), x3=int((k == 3).sum()),
+                n_cens=int(cen.sum()), cens_share=cen_share, mean_unc=mean_unc, n_unc=int((~cen).sum()), mean_floor=float(np.nanmean(floor)),
+                readable=bool(cen_share <= 0.30))
 
 
 def boot(T, st, B=2000, seed=5):
@@ -104,6 +109,13 @@ def fmt(s):
     return (f"n {s['n']:4d} | цель {s['tgt']:3d} {s['tgt_usd']:+8.0f}$ | стоп {s['stp']:3d} {s['stp_usd']:+8.0f}$ | мал.− {s['smin']:3d} {s['smin_usd']:+7.0f}$ | мал.+ {s['spl']:3d} {s['spl_usd']:+7.0f}$ | "
             f"mean {s['mean']:+6.1f} bps | win {s['win']:.2f} R:R {s['rr']:.2f} | стопов подряд {s['stp_row']} минусов подряд {s['min_row']} | Sharpe {s['sharpe']:.1f} | "
             f"перехай {s['rehigh']} д | DD {s['dd']:.0f}$ ({s['dd_pct']:.0f}%) | cap {s['cap_share']:.2f} x1/2/3 {s['x1']}/{s['x2']}/{s['x3']}")
+
+
+def money3(s):
+    """Amendment 2: every money row three ways — censored at the mark (main) / uncensored only / censored at the stop (floor); above 30 of 100 censored the money is not readable."""
+    tag = "" if s["readable"] else "  ** MONEY NOT READABLE (censored > 30 %): fill rate and counts only **"
+    return (f"money 3 ways (mean net bps): mark {s['mean']:+.1f} | uncensored only {s['mean_unc']:+.1f} (n {s['n_unc']}) | censored at the stop {s['mean_floor']:+.1f}; "
+            f"censored {s['n_cens']} ({s['cens_share']:.2f}){tag}")
 
 
 def cell_base(R, kind, th, clean, tag):
@@ -159,7 +171,7 @@ def main():
             print(f"{tag}: placed {pa}, no trades")
             continue
         lo, hi = boot(Ta, st)
-        print(f"{tag}: placed {pa} filled {sa['n']} skipped(1-at-a-time) {sk}\n   a: {fmt(sa)}\n   95% CI mean [{lo:+.1f}, {hi:+.1f}] bps (coin-day blocks); wall−base {wb[0]:+.1f} bps (w {wb[1]}, cells dropped {wb[2]})")
+        print(f"{tag}: placed {pa} filled {sa['n']} skipped(1-at-a-time) {sk}\n   a: {fmt(sa)}\n   {money3(sa)}\n   95% CI mean [{lo:+.1f}, {hi:+.1f}] bps (coin-day blocks); wall−base {wb[0]:+.1f} bps (w {wb[1]}, cells dropped {wb[2]})")
         if sb:
             print(f"   b: mean {sb['mean']:+.1f} bps n {sb['n']}")
         top = Ta.groupby("sym")[f"net{st}"].sum().nlargest(3).index
