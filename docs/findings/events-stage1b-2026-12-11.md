@@ -37,3 +37,20 @@ Of 100 events 47–49 fall after 5 min; the matched means fall in 27–30 of 100
 ## 5. Reading by the four cells (В-264)
 
 Claim = «the reaction to a long-liquidation cluster differs from quiet moments». The rule fired but the control is look-ahead-selected: the cell is not decided («не ясно»), not a true+. What survives without the control: raw ≈ 0 after any cluster, a bounce after the big ones. What is untested: the causal control (backward exclusion, forward return from anchor + 5 s), other months, the book. Stage 1b (a): STOPPED «не ясно» (L-900).
+
+## 6. Vessels row (В-276) — long-liquidation clusters inside the life of our 616 short trades, exit at the cluster end
+
+Table: [data/s1b-vessels.md](../../kb/task/TK-985/data/s1b-vessels.md) (`s1b_vessels.py`, 3 tests; stored trades rebuilt with the long-side series, engine counterfactual `ev_cf` E8 at the end of the cluster).
+
+| field | content |
+|---|---|
+| vessel | wins (keep the open profit at the cluster end); the 4 stops and 11 small minuses are touched too |
+| reason | liquidated longs must sell at any price → the fuel in a short's direction; when the forced flow ends the move may end |
+| touched | 78 of 616 trades have a cluster STARTING in their life (61 wins · 13 small · 4 stops; 13 % of trades, 78 % of them wins against 54 % of all trades — long trades see more clusters); 75 have its END inside the life (60 · 11 · 4); 2025 38, 2026 to 13.04 16, from 14.04 21 |
+| false end | after 43 of 100 cluster ends inside a trade a new long-liquidation print follows within 60 s, after 50 of 100 within 120 s |
+| exit at the cluster end, always fires (engine result, no slip) | stops +4,00 % of the deposit over 4 trades (+0,26 pp a month); small −0,44 % (11); wins −14,54 % (60: 26 gain +8,23, 34 lose); net −10,99 % over 15,4 months = **−0,71 pp a month** (K0N + e), −0,42 (K5N + e); with a 1-bp slip floor −0,76 / −0,46 |
+| ceiling (a rule that never errs: fires only where Δ > 0) | 36 of 75 trades, +12,79 % = **+0,83 pp a month** (K0N + e), +0,73 (K5N + e); 2025 +1,54 / +1,50, 2026 to 13.04 +0,44 / +0,35, from 14.04 +0,51 / +0,37 |
+| rung (В-271) | 0,7–1,8 pp a month: the perfect-foresight ceiling sits at the bottom edge; the rule as defined is negative in every part except K5N 2025 (+0,16) |
+| data | the liquidation stream (sees the object); price path from the tick store; fills from the engine order log |
+
+Reading: the cluster end touches 13 % of trades and mostly wins; cutting a win at the end gives up more than the 4 stops save (+4,00 % against −14,54 %). The ceiling needs knowing which of the 75 trades to cut — the same knowledge the stop / win split needs. Not a verdict on the event idea: a description of the row for the coordinator's decision on a causal-control run.

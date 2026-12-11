@@ -461,6 +461,8 @@ def build_trade(rec: dict, store, liq: LiqTable, btc_cache: dict):
     cnt, notl = liq.series(rec["sym"], SIDE_SHORT, b0, n)
     lok = liq.ok_seconds(b0, n)
     thr = liq.hist95(rec["sym"], SIDE_SHORT, sig // 1000)
+    cntL, notlL = liq.series(rec["sym"], SIDE_LONG, b0, n)                      # the LONG-liquidation series (fuel in a short's direction), vessels row (coordinator 11.12)
+    thrL = liq.hist95(rec["sym"], SIDE_LONG, sig // 1000)
     evL = cluster_cond(cnt, notl, thr)
     okL = lok & np.concatenate(([False] * 59, [True] * (n - 59)))
     okL = okL & (np.concatenate(([0], np.cumsum(~lok)))[np.arange(n) + 1] - np.concatenate(([0], np.cumsum(~lok)))[np.maximum(np.arange(n) - 59, 0)] == 0)
@@ -481,7 +483,8 @@ def build_trade(rec: dict, store, liq: LiqTable, btc_cache: dict):
     return dict(id=rec["id"], line=rec["line"], period=rec["period"], mo=rec["mo"], day=rec["day"], cl=rec["cl"], sig=sig, ent=rec["ent"], ext=ext, trig=max(trig) if trig else 0,
                 b0=int(b0), n=int(n), ent_px=float(ent_px), last=np.asarray(bars["last"], np.float64), hist_ok=thr is not None,
                 ev=dict(L=evL & okL, S=evS & okS, B=evB & okB), ok=dict(L=okL, S=okS, B=okB),
-                cnt=cnt.astype(np.int16), notl=notl.astype(np.float32), lok=np.asarray(lok, bool), thr=thr)          # raw short-liquidation series: ladders, clauses, firings (critic round 18 B)
+                cnt=cnt.astype(np.int16), notl=notl.astype(np.float32), lok=np.asarray(lok, bool), thr=thr,
+                cntL=cntL.astype(np.int16), notlL=notlL.astype(np.float32), thrL=thrL)          # raw short-liquidation series: ladders, clauses, firings (critic round 18 B)
 
 
 def main_abuild(root: str, out: str, shard: str = "0/1", windows=None):
