@@ -1,8 +1,8 @@
-# The working frame: communicating vessels + event rules
+# The working frame: communicating vessels
 
 Owner 11.12.2026 (verbatim): «я думаю что мы все время теперь будем работать в системе сообщающихся сосудов, строить оттуда бизнес идеи/гипотезы для того, чтобы понимать как вообще можно» · «нам надо зафиксировать событийный подход и сообщающиеся сосуды в доке?».
 
-Decisions behind this page: В-276 (the frame), В-275 (method), В-273 (event rules), В-272 (no runs «in the hope it hits»), В-271 (ladder 2 → 3 → 4 → 5 % a month), В-274 (position = the whole deposit, no leverage). Read this page before posing any task of the breakout line (П-42). The study itself: `docs/findings/vessels-2026-12-10.md` (TK-985; critic PASS).
+Decisions behind this page: В-276 (the frame), В-275 (method), В-273 (rules that act in the moment), В-272 (no runs «in the hope it hits»), В-271 (ladder 2 → 3 → 4 → 5 % a month), В-274 (position = the whole deposit, no leverage). Read this page before posing any task of the breakout line (П-42). The study itself: `docs/findings/vessels-2026-12-10.md` (TK-985; critic PASS).
 
 ## 1. The system
 
@@ -29,22 +29,25 @@ Where the lines stood when the study was read (per month, K0N + e / K5N + e, 202
 No row — no task. The row goes into the brief and the pre-registration. Ledger: every measured lever with net > 0 in both years enters § 5 with its three lines and its overlaps; the rung is called on the ledger sum. Example of a small counted ceiling: «a short-liquidation cluster starts against our short → exit before the stop» touches 11 of 616 trades and 4 of 42 stops → ≤ 0,3 pp a month — a small lever for the ledger, not «failed» (rule changed 11.12 after the framing audit, `docs/research/reviews/framing-audit-2026-12-11.md`: the single-lever gate compared one lever with the whole gap).
 
 
-## 3. Event rules — one kind of lever inside the system
+## 3. Rules that act in the moment
 
-An event rule replaces a fixed rule (stop at X, take at Y) by an action tied to a fact that forces somebody to trade. It has four parts, all four or it is a threshold with a story:
+Owner 10.12: «в моменте менять стоп и его длину … объём, ведение позиции, вход выход». A rule of this kind is a plain conditional rule: «if X is seen in feed F, do Y». It is one kind of lever and is a row of § 2 like any other. Three questions before a run:
 
-1. **payer** — who is forced or trapped (liquidated shorts must buy; breakout buyers under the level must sell);
-2. **observable start** — what we see, in which feed, how late;
-3. **reaction** — what the price does while the forced flow lasts;
-4. **end of the cause** — when the fuel is spent; the action (entry, add, stop move, exit) is tied to the start or the end, the hard stop is insurance only.
+1. **what we see** — the feed, since when it is stored, how late the fact is known, whether the bot receives it live;
+2. **how many of our trades it touches** — stops n, small minuses n, wins n, and whether the trade lives long enough (half of the wins and small minuses are over in 30–35 s; the big stops live a median 841 s and 38 of 42 never go 10 bps our way);
+3. **its twin** — the same exit by price alone at the same adverse move and the same trade age.
 
-An event is judged by the vessel it moves. A rule is judged by money as three lines (stops, small minuses, wins) in both years; «из 100 срабатываний N стопов» is printed beside the base 6,8 as a description. The break-even N depends on the action (24 of 100 for a zone exit at + 20 bps with one re-entry, 52 at + 80 bps) and is computed per rule from its own table. Entries have no yardstick yet; an «add» at position = the whole deposit is leverage (В-274). Our measured breakout lines are SHORT trades: a stop is a rise. Report format: «из 100 срабатываний N», the base rate beside it, never AUC.
+«Somebody is forced to trade» is a fact only where the feed says so (a liquidation print, the funding stamp). Elsewhere it is a reason, not a check, and it is not a condition for a rule. Liquidations as a lever of our trade were measured three times (L-796, L-900, L-909): none.
 
-Which events our data can see, with what delay and bound: `docs/findings/event-data-fitness-2026-12-11.md`.
+A rule is judged by money: Δ pp a month per line (stops, small minuses, wins) and per month, beside the twin. «Из 100 срабатываний N» is a descriptive line with the twin's N beside it, never the bar: by price alone 17 (30 bps against us) to 37 (100 bps) of 100 firings land on a stop trade with all stops caught, and «open 300 s and ≥ 100 bps against» gives 56 of 100 for −0,2 … +0,2 pp a month by arithmetic (`kb/task/TK-995/data/probe.md`). Our lines are SHORT trades: a stop is a rise. An «add» at position = the whole deposit is leverage (В-274).
+
+A strategy that trades an event itself (a liquidation flush, the funding stamp, a gap between venues) is a separate line, opened by the owner's word, not a rule of the breakout trade.
+
+Which feeds see what, with what delay: `docs/findings/event-data-fitness-2026-12-11.md`. The review behind this section: `docs/research/reviews/event-driven-soundness-2026-12-11.md`.
 
 ## 4. Order of work
 
-1. Thought experiment on the vessels: what the next rung needs (budget in pp a month). Three arms: cancel the cost, lower it bluntly, a behavioural (event) trigger.
+1. Thought experiment on the vessels: what the next rung needs (budget in pp a month). Three arms: cancel the cost, lower it bluntly, a rule that acts in the moment.
 2. The row of § 2 with its ceiling count. Critic checks the row before any compute.
 3. Pre-registration → run on the data that sees the object → read: wins, small minuses and stops as separate lines with counts, per month, the base beside.
 4. Verdict by the four cells of В-264; a result of a proxy is never a verdict on the idea. A twin / mirror is a check of a PLUS (is it more than volatility); a variant with net > 0 in both years that does not beat its twin is reported as «плюс, не отличим от волатильности», never as «не работает». Every hindsight bound is printed with the plain always-fires number of the same rule beside it. «Net ≥ the gap in both years» is not a verdict rule; «net > 0 in both years» is. Stop cells are read in month % at position = deposit (В-274); the per-R unit is a description.
