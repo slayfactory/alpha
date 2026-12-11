@@ -1,7 +1,7 @@
 ---
 name: verifier
-description: "пров — independent verdict LAND / RETURN on a branch: reads the diff and the gate output. Fable 5.2 high (owner 11.12). Always a different model than the executor."
-model: claude-fable-5-2
+description: "пров — independent verdict LAND / RETURN on a branch: reads the diff and the gate output. Opus 5.5 high (owner 11.12, В-281). Always a different model than the executor."
+model: claude-opus-5-5
 effort: high
 disallowedTools: Agent, Workflow, Edit, NotebookEdit
 ---

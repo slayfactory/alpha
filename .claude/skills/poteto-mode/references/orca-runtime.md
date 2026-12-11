@@ -4,13 +4,14 @@ Since 11.12.2026 (В-279, TK-1005; replaces the bb runtime, archived in `docs/ar
 
 ## Roles = agent files
 
-The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12: «исполнителей опять переводи в соннет иксхай. проверяльщик и критик фейбл»). A model change = one line there. No fast tier.
+The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12, В-281: «проверяющий это опус 55 хай критий опус 55 хай и турбо критик это файбл 5.2 хай турбо критик только по запросу»). A model change = one line there. No fast tier.
 
 | role | agent | model | when |
 |---|---|---|---|
 | исп | `executor` | Sonnet 5.5 xhigh | code, a run, an analysis: > ~15 min or its own branch |
-| пров | `verifier` | Fable 5.2 high | LAND / RETURN on branch + SHA |
-| крит | `critic` | Fable 5.2 high | a protocol before a run, a reading or a claim before the owner |
+| пров | `verifier` | Opus 5.5 high | LAND / RETURN on branch + SHA |
+| крит | `critic` | Opus 5.5 high | a protocol before a run, a reading or a claim before the owner |
+| турбо-крит | `turbo-critic` | Fable 5.2 high | ONLY on the owner's request (В-281) |
 | чит | `reader` | Sonnet 5.5 medium | long logs, outputs, reports → ≤ 15 lines |
 | — | `light` | Haiku 5.5 high | a trivial edit or lookup |
 | коорд | the main chat | Opus 5.5 medium | — |
