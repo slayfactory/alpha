@@ -27,7 +27,7 @@ A136 = (2, 5, 10, 15, 20, 30, 45)  # мин
 K136 = (0, 1, 2, 3, 4, 6, 8)  # 0 — контроль
 K137 = (1, 2, 3, 4, 5, 6, 8, 10, 12)
 FIND = os.path.join(HERE, "..", "..", "docs", "findings")
-RES = os.path.join(HERE, "..", "..", "docs", "research")
+RES = os.path.join(HERE, "..", "..", "docs", "archive", "research")
 
 
 def cfg_of(form=BASE, spec=SET_B1):

@@ -47,7 +47,7 @@ LAGS_F2 = LAGS + (78, 91, 104)  # П-15 F2 (TK-303): окрестность зо
 Q_ALL = tuple(range(1, 100))  # F2: разрешимость 1 (П-14 §56); строки порогов — для всех целых q, клетки families — по Q9 (F1)
 MONTHS = [f"2026-{m:02d}" for m in range(1, 10)]  # окно янв–сен (В-211); октябрь — вне
 FIND = os.path.join(HERE, "..", "..", "docs", "findings")
-RES = os.path.join(HERE, "..", "..", "docs", "research")
+RES = os.path.join(HERE, "..", "..", "docs", "archive", "research")
 
 
 def variant_hash(fam, axes):
