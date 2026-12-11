@@ -1,0 +1,152 @@
+TK-989 round 3 (critic 8 items). Sign: + = the price is worse for us than the reference. pp a month = bps / 1e4 * sum N / (S * months) * 100.
+
+SCALE (item 6): 1 bp on every market leg of a cell = pp a month (sum of N of all legs / (S x months)); θ = 2 bps = twice that.
+  S 500: 2025 Aug-Dec: 1 bp = 0.691 pp (θ 2 bps = 1.38 pp) · 2026 Jan-Nov: 1 bp = 0.497 pp (θ 2 bps = 0.99 pp) (both cells pooled legs of the 596 trades; one cell holds ≈ 60–65 % of them)
+  S 2500: 2025 Aug-Dec: 1 bp = 0.691 pp (θ 2 bps = 1.38 pp) · 2026 Jan-Nov: 1 bp = 0.497 pp (θ 2 bps = 0.99 pp) (both cells pooled legs of the 596 trades; one cell holds ≈ 60–65 % of them)
+
+R1 G1 redone with OUR code (item 1). Engine rule: ENTRY src/breakout/tick/entry.rs:548–570 `old_entry` = the first same-side trade with ms ≥ signal + lat_ms (4), price × (1 ∓ slip_bps 1 bp) `with_slip`;
+   EXIT src/breakout/tick/sim.rs:466–481 (xp = 1) = the order arrives at due = trigger + lat_exit_ms, fill at due at `last_x` = the last exit-side trade with time ≤ due, then sim.rs:674 price ∓ slip_bps. A = the fill ms.
+  e1: n 566 · old test (no slip, last ≤ A) 51 % · slip-corrected: last ≤ A 99 % · first print of ms A 10 % · any print of ms A (band) 23 % · legs with ≥ 2 prints at ms A 17 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  e12: n 30 · old test (no slip, last ≤ A) 63 % · slip-corrected: last ≤ A 97 % · first print of ms A 7 % · any print of ms A (band) 60 % · legs with ≥ 2 prints at ms A 60 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  e2: n 315 · old test (no slip, last ≤ A) 53 % · slip-corrected: last ≤ A 100 % · first print of ms A 15 % · any print of ms A (band) 22 % · legs with ≥ 2 prints at ms A 10 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  rt: n 480 · old test (no slip, last ≤ A) 47 % · slip-corrected: last ≤ A 60 % · first print of ms A 100 % · any print of ms A (band) 100 % · legs with ≥ 2 prints at ms A 48 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  stop: n 42 · old test (no slip, last ≤ A) 50 % · slip-corrected: last ≤ A 62 % · first print of ms A 100 % · any print of ms A (band) 100 % · legs with ≥ 2 prints at ms A 43 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  trail: n 138 · old test (no slip, last ≤ A) 49 % · slip-corrected: last ≤ A 63 % · first print of ms A 100 % · any print of ms A (band) 100 % · legs with ≥ 2 prints at ms A 42 % · measured slip dev(p_E, last ≤ A) median +1.00 bps
+  rule found: engine price = a same-side print of ms A × (1 ∓ 1 bp); «engine price is not a print rule» is withdrawn where the slip-corrected share is ≥ 90 %.
+
+R1b proxy gap = dev(p_E, last same-side print ≤ A), bps (engine error = E-rule error + this gap); per class × S × year, day-block 90 % CI:
+  e1 S 500: 2025: n 226 +0.97 [+0.93,+1.00] | 2026: n 340 +0.96 [+0.81,+1.12]
+  e2 S 500: 2025: n 127 +1.00 [+1.00,+1.00] | 2026: n 188 +1.00 [+1.00,+1.00]
+  e12 S 500: 2025: n 7 +1.00 [+1.00,+1.00] | 2026: n 23 +3.94 [+0.91,+9.97]
+  rt S 500: 2025: n 170 -0.87 [-1.35,-0.45] | 2026: n 310 -1.48 [-2.03,-0.97]
+  trail S 500: 2025: n 65 -2.49 [-5.01,-0.54] | 2026: n 73 -2.82 [-5.03,-0.87]
+  stop S 500: 2025: n 21 -0.64 [-2.42,+0.59] | 2026: n 21 -0.99 [-4.54,+2.14]
+  e1 S 2500: 2025: n 226 +0.97 [+0.93,+1.00] | 2026: n 340 +0.96 [+0.81,+1.12]
+  e2 S 2500: 2025: n 127 +1.00 [+1.00,+1.00] | 2026: n 188 +1.00 [+1.00,+1.00]
+  e12 S 2500: 2025: n 7 +1.00 [+1.00,+1.00] | 2026: n 23 +3.94 [+0.91,+9.97]
+  rt S 2500: 2025: n 170 -0.87 [-1.35,-0.45] | 2026: n 310 -1.48 [-2.03,-0.97]
+  trail S 2500: 2025: n 65 -2.49 [-5.01,-0.54] | 2026: n 73 -2.82 [-5.03,-0.87]
+  stop S 2500: 2025: n 21 -0.64 [-2.42,+0.59] | 2026: n 21 -0.99 [-4.54,+2.14]
+
+R2 T2s split (item 2): engine leg price p_E vs the real VWAP_N of anchored groups within ±50 ms of A; groups whose first row is strictly AFTER ms A are read, groups at or before A are «not available to our order» (they include the trigger sweep itself and takers before it).
+  AFTER A (dt > 0), READ:
+    e1 S 500: 2025: n 84 +3.77 [+0.04,+8.22] | 2026: n 159 -2.29 [-4.08,-0.54]
+    e2 S 500: 2025: n 60 -0.13 [-1.73,+1.84] | 2026: n 100 -5.47 [-6.92,-4.03]
+    e12 S 500: 2025: n 5 -24.40 [-51.19,+1.00] [n<30] | 2026: n 18 -5.38 [-13.51,+3.07] [n<30]
+    rt S 500: 2025: n 64 +2.19 [-1.80,+6.89] | 2026: n 150 +8.30 [+5.20,+11.65]
+    trail S 500: 2025: n 30 +0.95 [-6.20,+10.59] | 2026: n 38 +4.86 [-1.68,+11.84]
+    stop S 500: 2025: n 7 -8.60 [-14.66,-2.64] [n<30] | 2026: n 6 -10.94 [-33.57,+9.04] [n<30]
+    e1 S 2500: 2025: n 46 +0.29 [-6.66,+8.54] | 2026: n 112 -12.32 [-15.15,-9.56]
+    e2 S 2500: 2025: n 37 -3.29 [-5.40,-1.26] | 2026: n 76 -12.95 [-16.16,-10.02]
+    e12 S 2500: 2025: - | 2026: n 16 -21.51 [-32.73,-11.06] [n<30]
+    rt S 2500: 2025: n 32 +2.75 [-5.75,+11.88] | 2026: n 97 +23.95 [+16.54,+32.23]
+    trail S 2500: 2025: n 14 -2.12 [-5.70,+1.75] [n<30] | 2026: n 25 +18.06 [+3.79,+33.30] [n<30]
+    stop S 2500: 2025: - | 2026: -
+  at or before A (dt ≤ 0), NOT AVAILABLE TO OUR ORDER:
+    e1 S 500: 2025: n 204 +11.45 [+9.92,+13.06] | 2026: n 304 +11.69 [+10.73,+12.78]
+    e2 S 500: 2025: n 114 +7.61 [+6.21,+9.55] | 2026: n 164 +6.78 [+5.89,+7.72]
+    e12 S 500: 2025: n 7 +30.69 [+21.37,+40.74] [n<30] | 2026: n 23 +21.39 [+15.67,+27.55] [n<30]
+    rt S 500: 2025: n 104 +0.30 [-1.55,+1.98] | 2026: n 210 -6.21 [-8.09,-4.41]
+    trail S 500: 2025: n 45 -4.84 [-10.14,+0.13] | 2026: n 62 -13.19 [-20.73,-6.16]
+    stop S 500: 2025: n 14 +5.93 [+0.76,+12.55] [n<30] | 2026: n 14 +26.27 [+7.16,+58.50] [n<30]
+    e1 S 2500: 2025: n 164 +13.56 [+11.56,+15.77] | 2026: n 242 +14.30 [+12.89,+15.73]
+    e2 S 2500: 2025: n 89 +8.16 [+6.36,+10.56] | 2026: n 128 +7.23 [+5.74,+8.76]
+    e12 S 2500: 2025: n 7 +26.15 [+16.77,+36.21] [n<30] | 2026: n 22 +24.72 [+18.36,+31.63] [n<30]
+    rt S 2500: 2025: n 70 -1.36 [-5.15,+2.58] | 2026: n 123 -9.03 [-12.54,-5.84]
+    trail S 2500: 2025: n 25 -8.39 [-16.69,-0.46] [n<30] | 2026: n 38 -17.03 [-27.97,-6.61]
+    stop S 2500: 2025: n 11 +7.01 [-0.38,+14.70] [n<30] | 2026: n 9 +41.94 [+10.37,+92.86] [n<30]
+
+R4 replay on ITS OWN matched set (item 4; groups t ≥ A, book readable, t − tb ≤ L_B, no E filter): B / B' total | top | depth, bps (day-block 90 % CI), label vs θ, n legs:
+  e1 S 500 2025 Aug-Dec B: total n 83 +7.67 [+4.56,+11.48] | top n 83 +8.13 [+5.03,+11.90] | depth n 83 -0.46 [-0.68,-0.25] → excluded
+  e1 S 500 2025 Aug-Dec Bp: total n 83 +7.73 [+4.63,+11.52] | top n 83 +8.23 [+5.13,+12.01] | depth n 83 -0.49 [-0.71,-0.28] → excluded
+  e1 S 500 2026 Jan-Nov B: total n 151 +7.18 [+5.46,+9.18] | top n 151 +8.37 [+6.59,+10.47] | depth n 151 -1.19 [-1.51,-0.92] → excluded
+  e1 S 500 2026 Jan-Nov Bp: total n 151 +7.61 [+5.88,+9.66] | top n 151 +8.80 [+7.02,+10.94] | depth n 151 -1.19 [-1.51,-0.92] → excluded
+  e2 S 500 2025 Aug-Dec B: total n 53 +4.54 [+2.81,+6.70] | top n 53 +5.07 [+3.34,+7.29] | depth n 53 -0.53 [-0.85,-0.25] → excluded
+  e2 S 500 2025 Aug-Dec Bp: total n 53 +4.59 [+2.83,+6.75] | top n 53 +5.21 [+3.46,+7.46] | depth n 53 -0.63 [-0.90,-0.37] → excluded
+  e2 S 500 2026 Jan-Nov B: total n 100 +7.45 [+5.72,+9.47] | top n 100 +8.44 [+6.75,+10.43] | depth n 100 -0.99 [-1.25,-0.75] → excluded
+  e2 S 500 2026 Jan-Nov Bp: total n 100 +7.62 [+5.84,+9.67] | top n 100 +8.64 [+6.89,+10.65] | depth n 100 -1.02 [-1.28,-0.79] → excluded
+  e12 S 500 2025 Aug-Dec B: total n 6 +6.34 [+2.62,+10.17] | top n 6 +10.22 [+3.96,+16.95] | depth n 6 -3.88 [-7.49,-0.90] → no verdict (n < 30)
+  e12 S 500 2025 Aug-Dec Bp: total n 6 +6.34 [+2.62,+10.17] | top n 6 +10.22 [+3.96,+16.95] | depth n 6 -3.88 [-7.49,-0.90] → no verdict (n < 30)
+  e12 S 500 2026 Jan-Nov B: total n 17 +12.00 [+7.64,+16.82] | top n 17 +15.49 [+10.25,+21.20] | depth n 17 -3.49 [-5.63,-1.75] → no verdict (n < 30)
+  e12 S 500 2026 Jan-Nov Bp: total n 17 +12.00 [+7.64,+16.82] | top n 17 +15.49 [+10.25,+21.20] | depth n 17 -3.49 [-5.63,-1.75] → no verdict (n < 30)
+  rt S 500 2025 Aug-Dec B: total n 86 +16.08 [+10.46,+22.55] | top n 86 +16.59 [+10.92,+23.16] | depth n 86 -0.51 [-0.88,-0.16] → excluded
+  rt S 500 2025 Aug-Dec Bp: total n 86 +17.45 [+11.37,+24.30] | top n 86 +18.15 [+12.03,+25.13] | depth n 86 -0.69 [-1.05,-0.36] → excluded
+  rt S 500 2026 Jan-Nov B: total n 176 +36.05 [+30.94,+41.16] | top n 176 +36.93 [+31.75,+42.15] | depth n 176 -0.88 [-1.24,-0.54] → excluded
+  rt S 500 2026 Jan-Nov Bp: total n 176 +40.02 [+34.64,+45.50] | top n 176 +40.97 [+35.53,+46.52] | depth n 176 -0.96 [-1.30,-0.63] → excluded
+  trail S 500 2025 Aug-Dec B: total n 41 +23.59 [+12.32,+35.06] | top n 41 +23.25 [+12.26,+34.89] | depth n 41 +0.34 [-1.16,+2.28] → excluded
+  trail S 500 2025 Aug-Dec Bp: total n 41 +26.26 [+14.27,+38.05] | top n 41 +27.01 [+14.84,+38.97] | depth n 41 -0.75 [-1.28,-0.24] → excluded
+  trail S 500 2026 Jan-Nov B: total n 47 +47.71 [+31.94,+63.30] | top n 47 +49.70 [+32.76,+66.63] | depth n 47 -1.98 [-4.02,-0.46] → excluded
+  trail S 500 2026 Jan-Nov Bp: total n 47 +56.35 [+37.28,+76.27] | top n 47 +58.45 [+38.29,+79.33] | depth n 47 -2.10 [-4.01,-0.69] → excluded
+  stop S 500 2025 Aug-Dec B: total n 9 +3.61 [+1.35,+5.99] | top n 9 +3.87 [+1.44,+6.37] | depth n 9 -0.26 [-0.76,+0.20] → no verdict (n < 30)
+  stop S 500 2025 Aug-Dec Bp: total n 9 +7.19 [+3.12,+11.88] | top n 9 +7.47 [+3.43,+12.09] | depth n 9 -0.28 [-0.58,-0.01] → no verdict (n < 30)
+  stop S 500 2026 Jan-Nov B: total n 10 +17.36 [+4.29,+33.95] | top n 10 +24.34 [+4.10,+53.37] | depth n 10 -6.99 [-20.96,+0.84] → no verdict (n < 30)
+  stop S 500 2026 Jan-Nov Bp: total n 10 +17.46 [+4.40,+33.96] | top n 10 +24.69 [+4.59,+53.39] | depth n 10 -7.22 [-21.06,+0.61] → no verdict (n < 30)
+  e1 S 2500 2025 Aug-Dec B: total n 53 +7.02 [+2.80,+12.98] | top n 53 +8.81 [+4.56,+14.71] | depth n 53 -1.79 [-2.29,-1.33] → excluded
+  e1 S 2500 2025 Aug-Dec Bp: total n 53 +7.03 [+2.81,+12.98] | top n 53 +8.84 [+4.59,+14.73] | depth n 53 -1.81 [-2.31,-1.35] → excluded
+  e1 S 2500 2026 Jan-Nov B: total n 105 +5.51 [+4.13,+7.11] | top n 105 +9.39 [+7.60,+11.41] | depth n 105 -3.88 [-4.63,-3.18] → excluded
+  e1 S 2500 2026 Jan-Nov Bp: total n 105 +5.76 [+4.33,+7.43] | top n 105 +9.72 [+7.85,+11.83] | depth n 105 -3.96 [-4.74,-3.22] → excluded
+  e2 S 2500 2025 Aug-Dec B: total n 34 +2.72 [+1.60,+3.87] | top n 34 +3.96 [+2.74,+5.22] | depth n 34 -1.24 [-1.69,-0.81] → undecided
+  e2 S 2500 2025 Aug-Dec Bp: total n 34 +2.76 [+1.61,+3.91] | top n 34 +4.05 [+2.81,+5.28] | depth n 34 -1.29 [-1.75,-0.88] → undecided
+  e2 S 2500 2026 Jan-Nov B: total n 81 +3.85 [+2.36,+5.38] | top n 81 +7.00 [+5.22,+8.92] | depth n 81 -3.15 [-4.00,-2.40] → excluded
+  e2 S 2500 2026 Jan-Nov Bp: total n 81 +4.24 [+2.79,+5.79] | top n 81 +7.39 [+5.58,+9.31] | depth n 81 -3.15 [-3.99,-2.40] → excluded
+  e12 S 2500 2025 Aug-Dec B: total n 5 +3.32 [+0.36,+7.30] | top n 5 +10.03 [+4.31,+15.75] | depth n 5 -6.71 [-9.84,-3.25] → no verdict (n < 30)
+  e12 S 2500 2025 Aug-Dec Bp: total n 5 +3.32 [+0.36,+7.30] | top n 5 +10.03 [+4.31,+15.75] | depth n 5 -6.71 [-9.84,-3.25] → no verdict (n < 30)
+  e12 S 2500 2026 Jan-Nov B: total n 16 +8.84 [+5.28,+13.03] | top n 16 +18.95 [+13.06,+25.78] | depth n 16 -10.11 [-15.33,-5.69] → no verdict (n < 30)
+  e12 S 2500 2026 Jan-Nov Bp: total n 16 +8.84 [+5.28,+13.03] | top n 16 +18.95 [+13.06,+25.78] | depth n 16 -10.11 [-15.33,-5.69] → no verdict (n < 30)
+  rt S 2500 2025 Aug-Dec B: total n 39 +22.67 [+12.82,+33.07] | top n 39 +23.67 [+13.65,+34.42] | depth n 39 -1.00 [-1.73,-0.38] → excluded
+  rt S 2500 2025 Aug-Dec Bp: total n 39 +24.80 [+14.23,+35.89] | top n 39 +26.02 [+15.30,+37.42] | depth n 39 -1.22 [-1.90,-0.64] → excluded
+  rt S 2500 2026 Jan-Nov B: total n 103 +61.96 [+51.99,+72.66] | top n 103 +62.97 [+52.81,+73.80] | depth n 103 -1.00 [-1.78,-0.33] → excluded
+  rt S 2500 2026 Jan-Nov Bp: total n 103 +66.29 [+55.92,+77.15] | top n 103 +67.80 [+57.34,+78.69] | depth n 103 -1.51 [-2.25,-0.86] → excluded
+  trail S 2500 2025 Aug-Dec B: total n 16 +33.27 [+13.60,+54.77] | top n 16 +36.68 [+15.91,+58.93] | depth n 16 -3.41 [-5.86,-1.10] → no verdict (n < 30)
+  trail S 2500 2025 Aug-Dec Bp: total n 16 +33.27 [+13.60,+54.77] | top n 16 +36.68 [+15.91,+58.93] | depth n 16 -3.41 [-5.86,-1.10] → no verdict (n < 30)
+  trail S 2500 2026 Jan-Nov B: total n 30 +62.45 [+44.13,+80.08] | top n 30 +63.98 [+45.72,+82.38] | depth n 30 -1.53 [-3.42,+0.22] → excluded
+  trail S 2500 2026 Jan-Nov Bp: total n 30 +75.49 [+51.43,+99.14] | top n 30 +77.28 [+53.45,+100.73] | depth n 30 -1.78 [-3.80,+0.13] → excluded
+  stop S 2500 2025 Aug-Dec B: total n 2 +2.01 [+0.00,+4.02] | top n 2 +3.23 [+0.00,+6.46] | depth n 2 -1.22 [-2.44,+0.00] → no verdict (n < 30)
+  stop S 2500 2025 Aug-Dec Bp: total n 2 +2.01 [+0.00,+4.02] | top n 2 +3.23 [+0.00,+6.46] | depth n 2 -1.22 [-2.44,+0.00] → no verdict (n < 30)
+  stop S 2500 2026 Jan-Nov B: total n 6 +28.54 [+2.73,+66.04] | top n 6 +48.39 [+7.67,+109.59] | depth n 6 -19.85 [-48.98,-3.29] → no verdict (n < 30)
+  stop S 2500 2026 Jan-Nov Bp: total n 6 +28.54 [+2.73,+66.04] | top n 6 +48.39 [+7.67,+109.59] | depth n 6 -19.85 [-48.98,-3.29] → no verdict (n < 30)
+
+R5 cause of the replay error (item 5), groups t ≥ A, readable book, t − tb ≤ L_B, no E filter; bps, + = replay worse. dev(B top, last same-side print before t) | B error (print removal ON) | B error RAW book at tb (removal OFF) | raw top vs last print | share exhausted (B / raw):
+  e1 S 500: groups 804 · B top vs last print +6.3 | B err +8.0 | RAW err -34.5 | raw top vs last print -37.0 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1751060 $ vs N 250 $
+  e1 S 2500: groups 528 · B top vs last print +6.4 | B err +6.1 | RAW err -45.0 | raw top vs last print -47.0 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1859943 $ vs N 1250 $
+  e2 S 500: groups 548 · B top vs last print +5.0 | B err +6.4 | RAW err -20.8 | raw top vs last print -23.0 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1731828 $ vs N 250 $
+  e2 S 2500: groups 392 · B top vs last print +3.9 | B err +3.5 | RAW err -29.1 | raw top vs last print -30.7 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1853226 $ vs N 1250 $
+  e12 S 500: groups 116 · B top vs last print +8.2 | B err +11.1 | RAW err -69.5 | raw top vs last print -73.6 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1312560 $ vs N 500 $
+  e12 S 2500: groups 91 · B top vs last print +10.7 | B err +9.1 | RAW err -87.4 | raw top vs last print -88.7 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1312560 $ vs N 2500 $
+  rt S 500: groups 884 · B top vs last print +43.4 | B err +46.6 | RAW err +40.8 | raw top vs last print +36.9 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1144967 $ vs N 250 $
+  rt S 2500: groups 489 · B top vs last print +71.9 | B err +74.6 | RAW err +69.7 | raw top vs last print +66.0 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1435226 $ vs N 1179 $
+  trail S 500: groups 254 · B top vs last print +62.4 | B err +68.5 | RAW err +62.4 | raw top vs last print +56.1 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 938073 $ vs N 187 $
+  trail S 2500: groups 97 · B top vs last print +76.3 | B err +79.8 | RAW err +75.0 | raw top vs last print +71.1 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 851445 $ vs N 929 $
+  stop S 500: groups 52 · B top vs last print +18.5 | B err +18.3 | RAW err -63.1 | raw top vs last print -62.7 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1379727 $ vs N 257 $
+  stop S 2500: groups 12 · B top vs last print +42.8 | B err +24.6 | RAW err -87.5 | raw top vs last print -70.9 | exhausted B 0 % / raw 0 % (all groups t ≥ A: B 0 %) · raw depth ≈ 1726950 $ vs N 1283 $
+  by book age (rt + trail + stop, S 500, t ≥ A, ≤ L_B off): <=25 B +51.0 raw +41.7 (n 656) · 25-100 B +50.4 raw +40.2 (n 802) · 100-250 B +33.6 raw +25.6 (n 315) · 250-1000 B +21.9 raw +12.7 (n 499)
+
+R3 lower end (item 3): Δ(class, S, era) = depth part + min(0, top part) of the matched E-rule (the real taker's cheap moment is not given to our order) + the proxy gap R1b; the line = E + Δ at pp a month.
+  e1 S 500: 100ms: top +0.7 depth -1.2 gap +1.0 → Δ -0.3 (pooled, n 436) | 50ms: top +0.2 depth -1.0 gap +1.0 → Δ +0.0 (era, n 236) | step: top +2.3 depth -1.6 gap +1.4 → Δ -0.2 (era, n 31) | 25ms: top +1.1 depth -1.5 gap +0.9 → Δ -0.7 (era, n 160)
+  e2 S 500: 100ms: top +1.1 depth -1.2 gap +1.0 → Δ -0.2 (pooled, n 259) | 50ms: top +0.8 depth -1.0 gap +1.0 → Δ -0.0 (era, n 137) | step: top +1.1 depth -1.2 gap +1.0 → Δ -0.2 (pooled, n 259) | 25ms: top +1.7 depth -1.3 gap +1.0 → Δ -0.3 (era, n 100)
+  e12 S 500: 50ms: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None) | step: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None) | 25ms: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None)
+  rt S 500: 100ms: top +3.0 depth -2.3 gap -1.3 → Δ -3.6 (pooled, n 133) | 50ms: top +1.0 depth -1.4 gap -0.8 → Δ -2.2 (era, n 33) | step: top +3.0 depth -2.3 gap -2.3 → Δ -4.7 (pooled, n 133) | 25ms: top +4.2 depth -2.9 gap -1.6 → Δ -4.5 (era, n 82)
+  trail S 500: 100ms: top +0.0 depth +0.0 gap -2.7 → Δ -2.7 (none, n None) | 50ms: top +0.0 depth +0.0 gap -3.0 → Δ -3.0 (none, n None) | step: top +0.0 depth +0.0 gap -2.7 → Δ -2.7 (none, n None) | 25ms: top +0.0 depth +0.0 gap -2.1 → Δ -2.1 (none, n None)
+  stop S 500: 100ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | 50ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | step: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | 25ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None)
+  e1 S 2500: 100ms: top +0.7 depth -3.1 gap +1.0 → Δ -2.2 (pooled, n 352) | 50ms: top -0.2 depth -2.4 gap +1.0 → Δ -1.7 (era, n 187) | step: top +2.6 depth -4.9 gap +1.4 → Δ -3.4 (era, n 30) | 25ms: top +1.5 depth -3.8 gap +0.9 → Δ -3.0 (era, n 126)
+  e2 S 2500: 100ms: top +1.0 depth -3.0 gap +1.0 → Δ -2.0 (pooled, n 216) | 50ms: top +0.5 depth -2.3 gap +1.0 → Δ -1.3 (era, n 109) | step: top +1.0 depth -3.0 gap +1.0 → Δ -2.0 (pooled, n 216) | 25ms: top +1.6 depth -3.5 gap +1.0 → Δ -2.5 (era, n 88)
+  e12 S 2500: 50ms: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None) | step: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None) | 25ms: top +0.0 depth +0.0 gap +3.3 → Δ +3.3 (none, n None)
+  rt S 2500: 100ms: top +3.0 depth -4.9 gap -1.3 → Δ -6.1 (pooled, n 87) | 50ms: top +3.0 depth -4.9 gap -0.8 → Δ -5.6 (pooled, n 87) | step: top +3.0 depth -4.9 gap -2.3 → Δ -7.2 (pooled, n 87) | 25ms: top +3.5 depth -5.3 gap -1.6 → Δ -6.9 (era, n 55)
+  trail S 2500: 100ms: top +0.0 depth +0.0 gap -2.7 → Δ -2.7 (none, n None) | 50ms: top +0.0 depth +0.0 gap -3.0 → Δ -3.0 (none, n None) | step: top +0.0 depth +0.0 gap -2.7 → Δ -2.7 (none, n None) | 25ms: top +0.0 depth +0.0 gap -2.1 → Δ -2.1 (none, n None)
+  stop S 2500: 100ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | 50ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | step: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None) | 25ms: top +0.0 depth +0.0 gap -0.8 → Δ -0.8 (none, n None)
+
+R3b levels, % a month, fixed size, day-block 90 % CI (the rung is called on the MEAN; the CI is shown beside it — item 6): E · E+Δ (lower end) · gap to the next rung of E · rung of E / of E+Δ
+  [K0N+e · S 500 · 2025 Aug-Dec] E +3.26 [-0.10,+6.66] · E+Δ +2.55 [-0.81,+5.95] · E+Δ − E -0.72 pp · next rung of E +0.74 pp · rung E 3 / E+Δ 2 · «lower bound» does NOT hold (E+Δ < E)
+  [K0N+e · S 500 · 2026 Jan-Nov] E +3.25 [+1.32,+5.06] · E+Δ +2.38 [+0.43,+4.18] · E+Δ − E -0.87 pp · next rung of E +0.75 pp · rung E 3 / E+Δ 2 · «lower bound» does NOT hold (E+Δ < E)
+  [K0N+e · S 2500 · 2025 Aug-Dec] E +3.26 [-0.10,+6.66] · E+Δ +1.22 [-2.14,+4.62] · E+Δ − E -2.04 pp · next rung of E +0.74 pp · rung E 3 / E+Δ 1 · «lower bound» does NOT hold (E+Δ < E)
+  [K0N+e · S 2500 · 2026 Jan-Nov] E +3.25 [+1.32,+5.06] · E+Δ +1.35 [-0.61,+3.16] · E+Δ − E -1.89 pp · next rung of E +0.75 pp · rung E 3 / E+Δ 1 · «lower bound» does NOT hold (E+Δ < E)
+  [K5N+e · S 500 · 2025 Aug-Dec] E +3.85 [+0.83,+6.85] · E+Δ +3.20 [+0.19,+6.22] · E+Δ − E -0.64 pp · next rung of E +0.15 pp · rung E 3 / E+Δ 3 · «lower bound» does NOT hold (E+Δ < E)
+  [K5N+e · S 500 · 2026 Jan-Nov] E +3.90 [+2.15,+5.59] · E+Δ +3.17 [+1.40,+4.88] · E+Δ − E -0.73 pp · next rung of E +0.10 pp · rung E 3 / E+Δ 3 · «lower bound» does NOT hold (E+Δ < E)
+  [K5N+e · S 2500 · 2025 Aug-Dec] E +3.85 [+0.83,+6.85] · E+Δ +2.04 [-0.96,+5.07] · E+Δ − E -1.81 pp · next rung of E +0.15 pp · rung E 3 / E+Δ 2 · «lower bound» does NOT hold (E+Δ < E)
+  [K5N+e · S 2500 · 2026 Jan-Nov] E +3.90 [+2.15,+5.59] · E+Δ +2.33 [+0.54,+4.06] · E+Δ − E -1.57 pp · next rung of E +0.10 pp · rung E 3 / E+Δ 2 · «lower bound» does NOT hold (E+Δ < E)
+
+R7 real fills that would decide a rung (item 7): n legs = (1.96 SD / gap)², gap in bps a leg = pp gap / (pp per 1 bp); SD of the engine error per leg from the matched E-rule (T2).
+  K0N+e S 2500 2025: gap to next rung 0.74 pp = 1.1 bps a leg on every market leg of the cell; SD 5.7 bps → n ≈ 111 legs — reachable
+  K0N+e S 2500 2026: gap to next rung 0.75 pp = 1.5 bps a leg on every market leg of the cell; SD 5.7 bps → n ≈ 55 legs — reachable
+  K5N+e S 500 2025: gap to next rung 0.15 pp = 0.2 bps a leg on every market leg of the cell; SD 4.7 bps → n ≈ 1664 legs — NOT reachable by a pilot of real fills
+  K5N+e S 500 2026: gap to next rung 0.10 pp = 0.2 bps a leg on every market leg of the cell; SD 4.7 bps → n ≈ 2109 legs — NOT reachable by a pilot of real fills
