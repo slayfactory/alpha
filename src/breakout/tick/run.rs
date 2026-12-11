@@ -641,8 +641,21 @@ pub fn run_tick_skip(
             2 => Some(sg.sw.e - frac(sg.sw.e.abs(), ex.s_pm, 100_000)),
             _ => None,
         };
+        // TK-985 (`s1`): lot 1 stands at `s1` while lot 2 is pending — until the lot-2 fill (set at the fill), the whole life if lot 2 never fills
+        let lc = if ex.s1_pm > 0 {
+            LevelCtx {
+                s1_end: Some(i64::MAX),
+                ..lc
+            }
+        } else {
+            lc
+        };
         // TK-813 (`ps`): stop on idea cancellation — only for the first lot; lots 2, 3 and the ladder steps — the earlier stop
-        let lc2 = LevelCtx { ps: 0, ..lc };
+        let lc2 = LevelCtx {
+            ps: 0,
+            s1_end: None,
+            ..lc
+        };
         let split = ex.split();
         // TK-773b (`jw`): a line signal — three lots: the line `jw` %, the remainder — e1 and e2 by `w2`; a zone signal — the earlier two lots
         let line = sg.lx != 0 && ex.pl == 0;
@@ -1023,6 +1036,25 @@ pub fn run_tick_skip(
                             } => {
                                 res.lot2[usize::from(!immediate)] += 1;
                                 fills[1] = Some((m2, q0, lot2_n, stop2));
+                                if ex.s1_pm > 0 {
+                                    // TK-985 (`s1`): lot 1 again with `s1` only until `m2` (it was open at `m2` under `s1`, so its moves before `m2` and the lot-2 decision are unchanged)
+                                    t1 = sim_fill_mem(
+                                        src,
+                                        &sym.name,
+                                        ms,
+                                        p0,
+                                        side,
+                                        units,
+                                        ex,
+                                        LevelCtx {
+                                            s1_end: Some(m2),
+                                            ..lc
+                                        },
+                                        lot_n,
+                                        entry_slip,
+                                        sw_stop,
+                                    );
+                                }
                                 if ex.l2s_pm > 0 {
                                     // lot 1 is simulated again with the stop from `m2` (its moves before `m2` and the decision on lot 2 are unchanged)
                                     l2s_m = Some(m2);
@@ -1230,6 +1262,7 @@ pub fn run_tick_skip(
                                     }
                                     ext[i] = x;
                                     changed = true;
+                                    // TK-985: s1 is forbidden with rd (validation); if that is ever lifted, lot 1 here needs s1_end = m2.
                                     let lci = LevelCtx {
                                         tk_ext: x,
                                         l2s_ms: l2s_m,
