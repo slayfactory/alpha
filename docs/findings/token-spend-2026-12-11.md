@@ -99,3 +99,7 @@ Measured as NOT levers: chatter (prose 0,92 %, between tool calls 0,05 % — cut
 
 ## Next
 Rerun `python -X utf8 tools/token-split.py 168` after the 11.12 changes; test lever 1 on helpers first (largest measured: 7,3 % at ≥ 265 k, no hook coverage).
+
+## Critic corrections (11.12, record `docs/research/reviews/tk1006-critic-2026-12-11.md`)
+
+The total 516,1 M reproduces, no double counting of subagent transcripts. Cache writes are 100 % 1-hour (base with 1 h write price 563,5 M). Corrected levers (model, on the replay assumption): handoff at 265k −3…−7 %, at 200k −8…−17 %; executors Opus → Sonnet −12,6 % (done 11.12); «one critic per task» = 0 until counted. Owner decision 11.12: handoff at 265k (В-280); verifier and critic Opus 5.5 high, Fable only on request (В-281).
