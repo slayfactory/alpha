@@ -1133,6 +1133,80 @@ class TestMetricSpec(unittest.TestCase):
         self.assertFalse(g.at(None, "docs/old.json"))
 
 
+class TestRecordedCuts(Base):
+    """TK-993: the fallback «removed by a recorded cut» — only the whitelisted commits, never any history; a separate count in `check`."""
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t"] + list(args), cwd=str(self.root), capture_output=True,
+                              encoding="utf-8", check=True).stdout.strip()
+
+    def put(self, rel, text="x"):
+        f = self.root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+
+    def setUp(self):
+        super().setUp()
+        self.rtmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.rtmp.name)
+        for rel in ("a/x.txt", "a/keep.txt", "old/y.txt", "dir/z/f.txt", "other/gone.txt", "mv/m.txt"):
+            self.put(rel, "содержимое " + rel + "\n" * 3)
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "1")
+        (self.root / "arch").mkdir()
+        self.git("mv", "old/y.txt", "arch/y.txt")   # an earlier move (not a cut) — the file is cut later under its new name
+        self.git("commit", "-qm", "2")
+        self.git("rm", "-q", "-r", "a/x.txt", "arch/y.txt", "dir")
+        self.git("commit", "-qm", "3 the recorded cut")
+        self.cut = self.git("rev-parse", "--short", "HEAD")
+        self.git("rm", "-q", "other/gone.txt")
+        self.git("commit", "-qm", "4 an ordinary deletion")
+        self.git("mv", "mv/m.txt", "mv/m2.txt")
+        self.git("commit", "-qm", "5 a rename kept in the tree")
+        self.g = chron.Git(self.root)
+        self.cuts = ((self.cut, "cut-A"),)
+
+    def tearDown(self):
+        self.g = None
+        self.rtmp.cleanup()
+        super().tearDown()
+
+    def test_only_the_whitelisted_commit(self):
+        for p, want in (("a/x.txt", "cut-A"), ("a/x.txt#sec", "cut-A"), ("a/x.txt:3-5", "cut-A"),
+                        ("old/y.txt", "cut-A"),          # renamed to arch/y.txt, then cut: found through the git rename
+                        ("dir/z/f.txt", "cut-A"), ("dir", "cut-A"), ("dir/z/", "cut-A"),   # a directory the cut emptied
+                        ("other/gone.txt", None),        # deleted by a commit that is NOT on the list: stays an error (no any-history match)
+                        ("never/was.txt", None), ("a/keep.txt", None), ("mv/m.txt", None)):
+            self.assertEqual(chron.removed_by_cut(self.g, p, self.cuts), want, p)
+
+    def test_empty_unknown_and_wrong_list(self):
+        self.assertIsNone(chron.removed_by_cut(self.g, "a/x.txt", ()))
+        self.assertIsNone(chron.removed_by_cut(self.g, "a/x.txt", (("0000000deadbeef", "ghost"),)))   # a commit that is not in the repository
+        both = ((self.cut, "cut-A"), (self.git("rev-parse", "--short", "HEAD~1"), "cut-B"))
+        self.assertEqual(chron.removed_by_cut(self.g, "other/gone.txt", both), "cut-B")                  # on the list → counted, with its own label
+        self.assertEqual(chron.removed_by_cut(self.g, "a/x.txt", both), "cut-A")
+
+    def test_check_counts_apart_and_keeps_the_rest_as_errors(self):
+        self.st.add_entry(entry("запись"), [])
+        for dst in ("a/x.txt", "old/y.txt", "dir", "other/gone.txt", "never/was.txt", "a/keep.txt"):
+            self.st.c.execute("INSERT INTO link VALUES ('L-1', ?, 'file', 't', 'now')", ("file:" + dst,))
+        saved = (chron.repo_root, chron.RECORDED_CUTS)
+        chron.repo_root, chron.RECORDED_CUTS = (lambda: self.root), self.cuts
+        try:
+            rc, out = self.cli("check", "--cuts")
+        finally:
+            chron.repo_root, chron.RECORDED_CUTS = saved
+        self.assertEqual(rc, 1, out)
+        self.assertIn("removed by a recorded cut: 3 (cut-A: 3)", out)
+        self.assertIn("[cut-A] L-1 → file:old/y.txt", out)
+        self.assertIn("битая ссылка: L-1 → file:other/gone.txt (нет в git)", out)
+        self.assertIn("битая ссылка: L-1 → file:never/was.txt (нет в git)", out)
+        self.assertNotIn("file:a/x.txt (нет в git)", out)
+        self.assertNotIn("file:a/keep.txt (нет в git)", out)
+        self.assertIn("ошибок 2", out)   # the removed-by-cut links are not in the error count
+
+
 class TestSectionsConfig(Base):
     """TK-818: раздел «Конфига» у записей — ключи keys.tsv, слова заголовка, ручной выбор, вид «По разделам», фильтр, страница."""
     KM = {"sl": "Выход", "tr": "Выход", "ek": "Вход", "ms": "Уровень", "best": "Сигнал и фильтры", "max_pos": "Портфель", "p": "Уровень", "m": "Вход"}

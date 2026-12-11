@@ -62,7 +62,7 @@ cd "$TREE"
 # КТ-1 (TK-145): protection against sprawl — new tools/compute/(tk|p)<digit>*-* a warning, a root above the base — a refusal
 case "$WHAT" in all|gate|py) python "$(dirname "$0")/check-sprawl.py" . master || exit 1 ;; esac
 # TK-765 (audit A8): `py` — pytest over the tests of the live pipeline tools/p42 (root + tests/, without archive/), no cargo; srv only
-# (the venv with pytest — PY_GATE_VENV, default /data/tk732/venv); the code — as a copy in /data/pygate/<pid>, deleted afterwards.
+# (the venv with pytest — PY_GATE_VENV, default /data/tk592/venv); the code — as a copy in /data/pygate/<pid>, deleted afterwards.
 if [ "$WHAT" = py ]; then
   PYV="${PY_GATE_VENV:-/data/tk592/venv}/bin/python"; PD=/data/pygate/$$
   # TK-993: every file runs in its own pytest process (tools/pytest-isolated.py) — in one process the same-named modules (lib, report, tk674_level) of different folders
