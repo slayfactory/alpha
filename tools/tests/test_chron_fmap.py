@@ -151,7 +151,8 @@ class TestFmap(Base):
         self.assertIn('rowspan="2"', page)
         self.assertIn("no stored pair", page)
         self.assertEqual(site.fmap_page({"cell": ["ЛО"]}).count('class="y0"'), 0)
-        self.assertIn("/chron/f/", site.hyp_page({}))   # nav link
+        self.assertIn('<details class="dd cur">', site.hyp_page({}))   # TK-1018: hypotheses sit under «Для агентов»; the map is reached from «Архив»
+        self.assertIn('href="/archive.html" class="cur"', page)
         self.assertIn("если 1, то больше 2, 3 или 4", page)    # the 4 × 4 gain → payment table
         self.assertNotIn('id="months"', page)
         p = self.payload()

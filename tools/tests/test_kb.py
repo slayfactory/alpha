@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import kb  # noqa: E402
 
-CARD = "---\nid: {id}\ntype: {type}\nstatus: {status}\ntitle: {title}\ndate: 2026-11-20\nlinks: [{links}]\nsupersedes: [{sup}]\n---\n{body}\n"
+CARD = "---\nid: {id}\ntype: {type}\nstatus: {status}\ntitle: {title}\ndate: {date}\nlinks: [{links}]\nsupersedes: [{sup}]\n{extra}---\n{body}\n"
 
 
 class Repo:
@@ -28,11 +28,11 @@ class Repo:
         (self.root / "docs" / "a.md").write_text("файл", encoding="utf-8")
         (self.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\n', encoding="utf-8")
 
-    def card(self, cid, type_="task", status="open", title="Заголовок", links="", sup="", body="текст", name=None, dirname=None):
+    def card(self, cid, type_="task", status="open", title="Заголовок", links="", sup="", body="текст", name=None, dirname=None, date="2026-11-20", extra=""):
         d = self.root / "kb" / (dirname or type_)
         d.mkdir(exist_ok=True)
         (d / ((name or cid) + ".md")).write_text(
-            CARD.format(id=cid, type=type_, status=status, title=title, links=links, sup=sup, body=body), encoding="utf-8")
+            CARD.format(id=cid, type=type_, status=status, title=title, links=links, sup=sup, body=body, date=date, extra=extra), encoding="utf-8")
 
     def kb(self):
         return kb.Kb(self.root / "kb")
@@ -146,7 +146,7 @@ class Check(unittest.TestCase):
         (self.r.root / "kb" / "task" / "TK-4.md").write_text("нет шапки", encoding="utf-8")
         self.r.card("TK-5", links="TK-1")
         (self.r.root / "kb" / "task" / "TK-5.md").write_text(
-            CARD.format(id="TK-5", type="task", status="open", title="t", links="TK-1", sup="", body="").replace("2026-11-20", "20.11.2026"), encoding="utf-8")
+            CARD.format(id="TK-5", type="task", status="open", title="t", links="TK-1", sup="", body="", date="2026-11-20", extra="").replace("2026-11-20", "20.11.2026"), encoding="utf-8")
         k = self.r.kb()
         cards, iss = kb.load_cards(k)
         msgs = " | ".join(i.msg for i in iss)
@@ -165,7 +165,7 @@ class Check(unittest.TestCase):
 
     def test_cyrillic_id_nfd_file_name(self):
         import unicodedata
-        self.r.card("В-161", type_="decision", links="TK-1", name=unicodedata.normalize("NFD", "В-161"))
+        self.r.card("В-161", type_="decision", links="TK-1", name=unicodedata.normalize("NFD", "В-161"), extra="topic: method\n")
         self.r.card("TK-1", links="В-161")
         self.assertEqual(self.r.issues(), set())
 
@@ -263,7 +263,7 @@ class Site(unittest.TestCase):
         self.assertEqual(self.r.run("site", str(self.out))[0], 0)
 
     def test_files(self):
-        for f in ("index.html", "graph.html", "style.css", "app.js", "graph.js", "data.js", "c/TK-625.html", "c/В-161.html"):
+        for f in ("index.html", "cards.html", "archive.html", "graph.html", "style.css", "app.js", "graph.js", "data.js", "c/TK-625.html", "c/В-161.html"):
             self.assertTrue((self.out / f).exists(), f)
 
     def test_favicon_inline(self):
@@ -321,6 +321,54 @@ class Site(unittest.TestCase):
         self.assertIn("<ol><li>раз</li><li>два</li></ol>", kb.md_to_html("1. раз\n2. два", link))
         self.assertEqual(kb.md_to_html("a\nb\n\nc", link), "<p>a b</p>\n<p>c</p>")
         self.assertIn("<hr>", kb.md_to_html("---", link))
+        self.assertEqual(kb.md_inline("[`x`](u) [[A-1]]", link), '<a href="u"><code>x</code></a> <L:A-1>')   # TK-1018: код в тексте ссылки ронял сборку сайта
+
+
+class Archive(unittest.TestCase):
+    """TK-1018: архив и главная сайта — правила archive_map, три блока главной, поле topic."""
+
+    def setUp(self):
+        self.r = r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[site]\nbase = "D-1"\nbase_numbers = "Измерено"\nrecent_days = "1"\n[archive]\nR-1 = "старый"\n', encoding="utf-8")
+        r.card("D-1", type_="decision", status="done", title="D-1 — база", links="TK-A", extra="topic: strategy\n", body="- Измерено: +10 $ на 5 сделках")
+        r.card("D-2", type_="decision", status="superseded", links="D-3")
+        r.card("D-3", type_="decision", status="done", sup="D-2", links="D-1")
+        r.card("TK-A", status="done", links="D-1")                       # источник решения в силе
+        r.card("TK-B", status="done", links="D-1")                       # старая, никем не цитируется
+        r.card("TK-C", status="done", links="D-1", date="2026-12-10")    # свежая
+        r.card("TK-L", status="open", links="P-2", body="## Next\n\nделать X\n\n## Другое\n\nне это")
+        r.card("P-1", type_="protocol", status="done", links="D-1")
+        r.card("P-2", type_="protocol", status="running", links="D-1")
+        r.card("R-1", type_="runbook", status="running", links="D-1")
+        self.k = r.kb()
+        self.cards, _ = kb.load_cards(self.k)
+
+    def test_archive_rules(self):
+        self.assertEqual(kb.archive_map(self.k, self.cards), {"D-2": "заменено: D-3", "TK-B": "задача закрыта, текущему состоянию не нужна",
+                                                                "P-1": "протокол прошлой базы или закрытой задачи", "R-1": "старый"})
+
+    def test_home_and_pages(self):
+        out = self.r.root / "site"
+        self.assertEqual(self.r.run("site", str(out))[0], 0)
+        home = (out / "index.html").read_text(encoding="utf-8")
+        for need in ("База стратегии", "+10 $ на 5 сделках", "Сейчас в работе", "делать X", "Решения в силе", "Стратегия П-42", "Без темы"):
+            self.assertIn(need, home)
+        self.assertNotIn("не это", home)                                  # только раздел Next
+        self.assertEqual(home.count('<details class="tp">'), 2)           # D-1 → strategy, D-3 → «Без темы»; D-2 в архиве
+        self.assertNotIn('href="c/D-2.html"', home)
+        self.assertIn("window.KB_ARCH=1", (out / "archive.html").read_text(encoding="utf-8"))
+        self.assertIn("архив: старый", (out / "c" / "R-1.html").read_text(encoding="utf-8"))
+        raw = (out / "data.js").read_text(encoding="ascii")
+        by = {c["id"]: c for c in json.loads(raw[len("window.KB="):].rstrip().rstrip(";"))["cards"]}
+        self.assertEqual((by["TK-B"]["arch"], by["TK-A"]["arch"], by["D-2"]["arch"]), ("задача закрыта, текущему состоянию не нужна", "", "заменено: D-3"))
+
+    def test_topic_check_and_menu(self):
+        self.assertIn(("no-topic", "warning"), self.r.issues())
+        self.r.card("D-4", type_="decision", status="done", links="D-1", extra="topic: zzz\n")
+        self.assertIn(("bad-topic", "error"), self.r.issues())
+        self.assertIn('<details class="dd cur">', kb.site_nav("", "/chron/", "hyp"))
+        self.assertNotIn("<details", kb.site_nav("", "", "home"))
 
 
 class Memory(unittest.TestCase):

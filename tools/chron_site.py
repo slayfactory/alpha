@@ -71,9 +71,7 @@ class Site:
 
     def page(self, title, body, cur=""):
         css = (self.kb.CSS if self.kb else "") + EXTRA_CSS
-        nav = "".join('<a href="%s"%s>%s</a>' % (h, ' class="cur"' if k == cur else "", l) for k, h, l in (
-            ("cards", "/index.html", "Карточки"), ("graph", "/graph.html", "Граф"), ("chron", "/chron/", "Летопись"), ("nums", "/chron/m/", "Числа"),
-            ("proto", "/chron/p/", "Протоколы"), ("hyp", "/chron/h/", "Гипотезы"), ("fmap", "/chron/f/", "Карта признаков")))
+        nav = self.kb.site_nav("/", "/chron/", cur) if self.kb else ""   # TK-1018: the menu is one function in kb.py (shared with the static site)
         return ('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<link rel="icon" href="data:,"><title>%s</title><style>%s</style></head><body><header class="top"><b>alpha</b><nav>%s</nav></header>'
                 '<main>%s</main></body></html>' % (html.escape(title), css, nav, body))
