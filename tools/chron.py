@@ -775,6 +775,29 @@ def file_present(g, p, moves):
     return any(g.file_ok(c + tail) for c in move_chain(p, moves)[1:])
 
 
+# TK-993 (coordinator's go 11.12): the only two cuts whose deleted files are counted apart from the errors of `check`. A link to a file
+# that one of these commits deleted (itself, or after a git rename — the file it had become) is «removed by a recorded cut», not an error.
+# Never «the file exists somewhere in history»: a file deleted by any other commit stays an error.
+RECORDED_CUTS = (("316acfc17", "TK-980 repo cut"), ("9938e02b5", "TK-981 dead Rust"))
+
+
+def removed_by_cut(g, p, cuts, hops=6):
+    """Метка записанной чистки, которая удалила файл / каталог `p` (сам или после переименований git, до `hops`); иначе None."""
+    path = PATH_TAIL_RE.match(p).group(1).rstrip("/")
+    seen = {path}
+    for _ in range(hops):
+        for sha, label in cuts:
+            gone = g.cut_deleted(sha)
+            if path in gone or any(x.startswith(path + "/") for x in gone):
+                return label
+        nxt = g.renamed_to(path)
+        if not nxt or nxt in seen:
+            return None
+        seen.add(nxt)
+        path = nxt
+    return None
+
+
 def norm_move(old, new):
     """Ввод пользователя → (old, new): без «./», со «/» вместо «\\»; каталог — «/» на конце у обоих."""
     o, n = (re.sub(r"^(\./)+", "", x.strip().replace("\\", "/")) for x in (old, new))
@@ -2821,6 +2844,7 @@ class Git:
     def __init__(self, root):
         self.root = root
         self._files = None
+        self._cut = {}
 
     def _run(self, args, inp=None):
         return subprocess.run(["git"] + args, cwd=str(self.root), capture_output=True, input=inp, encoding="utf-8")
@@ -2828,6 +2852,30 @@ class Git:
     def at(self, commit, path):
         """Файл есть в коммите (удалённый из дерева, но в истории git — TK-661)."""
         return bool(commit) and self._run(["cat-file", "-e", "%s:%s" % (commit, path)]).returncode == 0
+
+    def cut_deleted(self, sha):
+        """TK-993: пути, удалённые коммитом `sha` относительно его первого родителя (без поиска переименований); нет коммита → пусто."""
+        if sha not in self._cut:
+            r = self._run(["diff", "--name-only", "--diff-filter=D", "--no-renames", "-z", sha + "^", sha])
+            self._cut[sha] = {x for x in r.stdout.split("\0") if x} if r.returncode == 0 else set()
+        return self._cut[sha]
+
+    def renamed_to(self, path):
+        """TK-993: во что git переименовал `path` в коммите, который его последним убрал (R…); не переименован → None."""
+        sha = self._run(["log", "-1", "--format=%H", "--diff-filter=D", "--", path]).stdout.strip()
+        if not sha:
+            return None
+        tok = self._run(["show", "-M", "--name-status", "-z", "--format=", sha]).stdout.split("\0")
+        i = 0
+        while i < len(tok):
+            st = tok[i]
+            if st and st[0] in "RC" and i + 2 < len(tok):
+                if tok[i + 1] == path:
+                    return tok[i + 2]
+                i += 3
+            else:
+                i += 2
+        return None
 
     def commits(self, shas):
         """→ {sha: True/False}: объект-коммит есть в репозитории."""
@@ -3550,25 +3598,44 @@ def cmd_check(a):
     root = repo_root()
     links = call("links_all")
     gitl = [(s, d) for s, d, _ in links if node_kind(d) in ("commit", "file")]
+    cut_hit = []   # TK-993: (what, label) — the file was deleted by a recorded cut; not an error, a separate count
     if root:
         g = Git(root)
         moves = call("file_moves")
         ok = g.commits([d[7:] for _, d in gitl if d.startswith("commit:")])
         for s, d in gitl:
-            if (d.startswith("commit:") and not ok.get(d[7:])) or (d.startswith("file:") and not file_present(g, d[5:], moves)):
+            if d.startswith("commit:") and not ok.get(d[7:]):
                 issues.append("битая ссылка: %s → %s (нет в git)" % (s, d))
+            elif d.startswith("file:") and not file_present(g, d[5:], moves):
+                lab = removed_by_cut(g, d[5:], RECORDED_CUTS)
+                if lab:
+                    cut_hit.append(("%s → %s" % (s, d), lab))
+                else:
+                    issues.append("битая ссылка: %s → %s (нет в git)" % (s, d))
         msrc = call("metrics_sources")
         okc = g.commits([c for _, c in msrc if c])
         for src, c in msrc:
             path = re.sub(r":\d+(-\d+)?$", "", src)
             if not file_present(g, path, moves) and not (c and okc.get(c) and g.at(c, path)):
-                issues.append("число: файла нет в git: %s" % src)
+                lab = removed_by_cut(g, path, RECORDED_CUTS)
+                if lab:
+                    cut_hit.append(("число: %s" % src, lab))
+                else:
+                    issues.append("число: файла нет в git: %s" % src)
             if c and not okc.get(c):
                 issues.append("число: коммита нет: %s (%s)" % (c, src))
     else:
         print("chron: не в репозитории — ссылки на коммиты и файлы (%d) не проверены" % len(gitl), file=sys.stderr)
     for i in issues:
         print(i)
+    if cut_hit:
+        per = {}
+        for _, lab in cut_hit:
+            per[lab] = per.get(lab, 0) + 1
+        print("removed by a recorded cut: %d (%s)" % (len(cut_hit), ", ".join("%s: %d" % kv for kv in sorted(per.items()))))
+        if getattr(a, "cuts", False):
+            for what, lab in cut_hit:
+                print("  [%s] %s" % (lab, what))
     print("chron check: ссылок %d, ошибок %d" % (len(links), len(issues)))
     return 1 if issues else 0
 
@@ -4178,6 +4245,7 @@ def main(argv=None):
     sp.add_parser("sync-kb", help="обновить узлы kb (карточки) в БД").set_defaults(fn=cmd_sync_kb)
     s = sp.add_parser("check", help="целостность и битые ссылки; код 1 при ошибках")
     s.add_argument("--full", action="store_true", help="integrity_check всей БД (с таблицей клеток ≈ 4 мин); по умолчанию — таблицы без неё")
+    s.add_argument("--cuts", action="store_true", help="TK-993: перечислить ссылки на файлы, удалённые записанной чисткой (RECORDED_CUTS) — не ошибки")
     s.set_defaults(fn=cmd_check)
     s = sp.add_parser("optimize", help="индексы под запросы check / клеток (TK-704); запись ждёт на время сборки — в тихое окно")
     s.add_argument("--dry-run", action="store_true", help="что будет сделано, без изменений")
