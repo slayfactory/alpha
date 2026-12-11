@@ -89,7 +89,7 @@ def stats(T, st):
     gaps = np.diff(np.r_[dd_idx[0], dd_idx[hi], dd_idx[-1]])
     wins, loss = usd[usd > 0], usd[usd < 0]
     c = T.sym.to_numpy()
-    return dict(n=n, tgt=int(tgt.sum()), tgt_usd=usd[tgt].sum(), stp=int(stp.sum()), stp_usd=usd[stp].sum(), smin=int(smin.sum()), smin_usd=usd[smin].sum(),
+    return dict(n=n, tgt=int(tgt.sum()), tgt_usd=usd[tgt].sum(), stp=int(stp.sum()), stp_usd=usd[stp].sum(), smin=int(smin.sum()), smin_usd=usd[smin].sum(), cen_usd=usd[cen].sum(),
                 spl=int(spl.sum()), spl_usd=usd[spl].sum(), mean=float(net.mean()), sd=float(net.std(ddof=1)) if n > 1 else np.nan,
                 mad=float(1.4826 * np.median(np.abs(net - np.median(net)))), win=float((usd > 0).mean()), rr=float(wins.mean() / -loss.mean()) if len(wins) and len(loss) else np.nan,
                 stp_row=runs(stp), min_row=runs(usd < 0), sharpe=float(d.mean() / d.std(ddof=1) * np.sqrt(365)) if len(d) > 2 and d.std(ddof=1) > 0 else np.nan,
@@ -180,11 +180,12 @@ def bucket(T, st, key, B=None):
     net = T[f"net{st}"].to_numpy()
     k = T[f"k{st}"].to_numpy()
     usd = net * POS / 1e4
-    F = pd.DataFrame(dict(key=T[key].to_numpy(), net=net, usd=usd, tgt=k == 6, stp=k == 4, smin=(k != 6) & (k != 4) & (net < 0), spl=(k != 6) & (k != 4) & (net >= 0)))
+    F = pd.DataFrame(dict(key=T[key].to_numpy(), net=net, usd=usd, tgt=k == 6, stp=k == 4, smin=(k != 6) & (k != 4) & (k != 7) & (net < 0), spl=(k != 6) & (k != 4) & (k != 7) & (net >= 0), cen=k == 7))
     g = F.groupby("key")
     out = pd.DataFrame(dict(n=g.size(), mean=g.net.mean(),
                             tgt_n=g.tgt.sum(), tgt_usd=F[F.tgt].groupby("key").usd.sum(), stp_n=g.stp.sum(), stp_usd=F[F.stp].groupby("key").usd.sum(),
-                            smin_n=g.smin.sum(), smin_usd=F[F.smin].groupby("key").usd.sum(), spl_n=g.spl.sum(), spl_usd=F[F.spl].groupby("key").usd.sum())).fillna(0)
+                            smin_n=g.smin.sum(), smin_usd=F[F.smin].groupby("key").usd.sum(), spl_n=g.spl.sum(), spl_usd=F[F.spl].groupby("key").usd.sum(),
+                            cen_n=g.cen.sum(), cen_usd=F[F.cen].groupby("key").usd.sum())).fillna(0)
     if B is not None and len(B):
         b = B.assign(key=B[key]).groupby("key").netP.agg(["size", "mean"]).rename(columns={"size": "base_n", "mean": "base_mean"})
         out = out.join(b)
@@ -253,20 +254,24 @@ def best_line(rows):
     P = [r for r in rows if r["clean"] and r["sa"]]
     if not P:
         return
-    P.sort(key=lambda r: -r["sa"]["mean"])
-    b = P[0]
-    s = b["sa"]
-    lo, hi = boot(b["Ta"], b["st"])
-    print(f"  BEST of {len(rows) // 2} rows (gap-clean, pricing a), «найдено на этих данных, best of 12»: {label(b)} n {s['n']} mean {s['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}], "
-          f"b-pricing {b['sb']['mean'] if b['sb'] else float('nan'):+.1f}; censored {s['cens_share']:.2f}; "
-          f"{'a LEAD only if the full set and b hold (see lead check)' if s['mean'] > 0 else 'negative'}")
+    for nm, pool in (("readable (censored ≤ 30 %)", [r for r in P if r["sa"]["readable"]]), ("nominal, any censored share", P)):
+        if not pool:
+            print(f"  BEST {nm}: none")
+            continue
+        pool = sorted(pool, key=lambda r: -r["sa"]["mean"])
+        b = pool[0]
+        s = b["sa"]
+        lo, hi = boot(b["Ta"], b["st"])
+        print(f"  BEST {nm} of {len(rows) // 2} rows (gap-clean, pricing a), «найдено на этих данных, best of 12»: {label(b)} n {s['n']} mean {s['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}], "
+              f"b-pricing {b['sb']['mean'] if b['sb'] else float('nan'):+.1f}; uncensored only {s['mean_unc']:+.1f}; censored at the stop {s['mean_floor']:+.1f}; censored {s['cens_share']:.2f}"
+              f"{'' if s['readable'] else ' — MONEY NOT READABLE (> 30 %)'}")
 
 
 def row_block(r):
     sa, sb = r["sa"], r["sb"]
     print(f"\n{label(r)}: placed {r['placed']} filled {sa['n'] + r['skipped']} (fill {fill_rate(r):.2f}) taken {sa['n']} (one-at-a-time skipped {r['skipped']}); clusters {sa['clusters']} coins {sa['coins']}"
           + ("  [selected by data quality]" if r["th"] == 0.45 else ""))
-    print(f"   цель       {sa['tgt']:4d}  {sa['tgt_usd']:+9.0f} $\n   стоп       {sa['stp']:4d}  {sa['stp_usd']:+9.0f} $\n   мелкий −   {sa['smin']:4d}  {sa['smin_usd']:+9.0f} $\n   мелкий +   {sa['spl']:4d}  {sa['spl_usd']:+9.0f} $")
+    print(f"   цель       {sa['tgt']:4d}  {sa['tgt_usd']:+9.0f} $\n   стоп       {sa['stp']:4d}  {sa['stp_usd']:+9.0f} $\n   мелкий −   {sa['smin']:4d}  {sa['smin_usd']:+9.0f} $\n   мелкий +   {sa['spl']:4d}  {sa['spl_usd']:+9.0f} $\n   дыра / конец дня (censored, закрыто по рынку) {sa['n_cens']:4d}  {sa['cen_usd']:+9.0f} $   [сумма строк = n {sa['n']}]")
     lo, hi = boot(r["Ta"], r["st"])
     print(f"   mean {sa['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}] | win {sa['win']:.2f} R:R {sa['rr']:.2f} | Sharpe {sa['sharpe']:.1f} | стопов подряд {sa['stp_row']} минусов подряд {sa['min_row']} | "
           f"перехай {sa['rehigh']} д | DD {sa['dd']:.0f} $ ({sa['dd_pct']:.0f} % of 500 $) | wall − base {r['wb'][0]:+.1f} bps (w {r['wb'][1]}, cells dropped {r['wb'][2]})")
@@ -287,8 +292,9 @@ def f9(rows, trig, own):
         if not c:
             continue
         for nm, d in (("kept (full)", c[1]), ("gap-clean", c[2])):
-            m = len(d) / MONTHS15
-            print(f"  θ={th} first triggers {nm}: {len(d)} in {MONTHS15} months = {m:.1f} a month → +10 bps {m * POS * 10 / 1e4:.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.1f} % of 500 $ margin, {m * POS * 10 / 1e4 / POS * 100:.1f} % of 2 500 $), "
+            ncl = len(set(zip(d.sym, d.t // 900_000)))          # one position per coin at a time: the $ rests on 15-min clusters
+            m = ncl / MONTHS15
+            print(f"  θ={th} first triggers {nm}: {len(d)} triggers, {ncl} clusters in {MONTHS15} months = {m:.1f} clusters a month → on clusters +10 bps {m * POS * 10 / 1e4:.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.1f} % of 500 $ margin, {m * POS * 10 / 1e4 / POS * 100:.1f} % of 2 500 $), "
                   f"+20 bps {m * POS * 20 / 1e4:.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.1f} % / {m * POS * 20 / 1e4 / POS * 100:.1f} %)")
     if own is None:
         print("  own units: NOT COMPUTED (own.py pass missing) — deviation")
@@ -298,8 +304,9 @@ def f9(rows, trig, own):
     for th in (1.0, 0.45):
         for nm, cond in (("P ≥ 12 500 $ ($ rule)", z.P >= 12500), ("P ≥ 2 500 $, k ≥ 5", (z.P >= 2500) & (z.k >= 5)), ("P ≥ 2 500 $, k ≥ 10", (z.P >= 2500) & (z.k >= 10)), ("P ≥ 2 500 $, k ≥ 20", (z.P >= 2500) & (z.k >= 20))):
             for sc, zz in (("full", z[cond & (z.natr >= th)]), ("gap-clean", z[cond & (z.natr >= th) & z.clean])):
-                m = len(zz) / MONTHS15
-                print(f"   NATR ≥ {th}: {nm:24s} {sc:9s} episodes {len(zz):6d} ({m:6.1f} a month), coins {zz.sym.nunique():3d}, coin-days {len(set(zip(zz.sym, zz.day))):4d}; at +10 bps {m * POS * 10 / 1e4:7.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.0f} % of 500 $), +20 bps {m * POS * 20 / 1e4:7.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.0f} %)")
+                ncl = len(set(zip(zz.sym, zz.fz // 900_000)))      # 15-min clusters per coin: one position per coin at a time, so the $ rests on clusters, not episodes
+                m = ncl / MONTHS15
+                print(f"   NATR ≥ {th}: {nm:24s} {sc:9s} episodes {len(zz):6d}, clusters {ncl:6d} ({m:6.1f} a month), coins {zz.sym.nunique():3d}, coin-days {len(set(zip(zz.sym, zz.day))):4d}; on clusters at +10 bps {m * POS * 10 / 1e4:7.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.0f} % of 500 $), +20 bps {m * POS * 20 / 1e4:7.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.0f} %)")
     c = trig_counts(trig, 1.0)
     zr = z[(z.P >= 12500) & (z.natr >= 1.0)]
     if c and len(zr):
@@ -360,13 +367,16 @@ def f12_L(R):
 
 
 def lead_check(rows, label_):
-    print(f"\n=== lead check ({label_}): net mean > 0 on a AND b, gap-clean AND full ===")
+    print(f"\n=== lead check ({label_}): net mean > 0 on a AND b, gap-clean AND full; money must be readable (censored ≤ 30 %) in every cell ===")
     by = {}
     for r in rows:
-        by.setdefault((r["fam"], r["kind"], r["st"], r["th"]), []).append((r["sa"]["mean"] if r["sa"] else np.nan, r["sb"]["mean"] if r["sb"] else np.nan))
+        by.setdefault((r["fam"], r["kind"], r["st"], r["th"]), []).append((r["sa"]["mean"] if r["sa"] else np.nan, r["sb"]["mean"] if r["sb"] else np.nan, r["sa"]["readable"] if r["sa"] else False,
+                                                                           r["sa"]["cens_share"] if r["sa"] else np.nan))
     for k, v in by.items():
-        ok = all(a > 0 and b > 0 for a, b in v if not (np.isnan(a) or np.isnan(b))) and not any(np.isnan(a) for a, b in v)
-        print(f"  {k}: {'LEAD' if ok else 'no'}  (clean a,b / full a,b: {[(round(a, 1), round(b, 1)) for a, b in v]})")
+        nominal = all(a > 0 and b > 0 for a, b, _, _ in v if not (np.isnan(a) or np.isnan(b))) and not any(np.isnan(a) for a, b, _, _ in v)
+        readable = all(x for _, _, x, _ in v)
+        tag = ("LEAD" if readable else "NOMINAL + BUT MONEY NOT READABLE (not a lead)") if nominal else "no"
+        print(f"  {k}: {tag}  (clean a,b / full a,b: {[(round(a, 1), round(b, 1)) for a, b, _, _ in v]}; censored shares {[round(c, 2) for _, _, _, c in v]})")
 
 
 def main():
@@ -415,7 +425,8 @@ def main():
     nran = int((L.ran == True).sum())  # noqa: E712
     print(f"L unfilled: {len(L)}; ran to L within 60 min: {nran}; partial: {int(L.partial.sum())}")
     I = S[(S.kind == "I") & (S.tag == "b") & (S.status == "ok")]
-    print(f"I fills priced on the b row: wall stands {int(I.wall_stands_b.sum())} / pulled-eaten {int((~I.wall_stands_b).sum())}")
+    ws = I.wall_stands_b.astype(float)
+    print(f"I fills priced on the b row: wall stands {int((ws == 1).sum())} / pulled-eaten {int((ws == 0).sum())} (of {len(I)})")
     if "--t1" in sys.argv:
         print("\n=== T = 1 s family, descriptive sub-row: wall age at the trigger < 3 s / 3–10 s / ≥ 10 s (M P θ=1 gap-clean, a) ===")
         Tw, _, _ = trades_of(R, "M", 1.0, "P", "a", True, fam="T1")

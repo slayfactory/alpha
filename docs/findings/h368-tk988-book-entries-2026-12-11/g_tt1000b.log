@@ -1,0 +1,65 @@
+touch_table T=1000 ms θ=1 %: 60 touches
+  age               10   wall age s: 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2, 0.5, 0.5
+  zone              50   wall age s: 1.0, 1.0, 1.2, 1.2, 1.5, 1.5, 1.8, 2.0, 2.0, 2.2, 2.2, 2.2, 2.5, 2.5
+  touches with wall age >= T: 50: Counter({'zone': 50})
+  wall age < 1 s at the touch ('no time to enter before'): 10
+    1000000MOGUSDT 2025-11-01 1762036695500 zone 2.5 stored x60 -46.4 | x_w over the window min -673.7 max -673.7
+    AGLDUSDT 2026-01-25 1769358786000 zone 5.0 stored x60 -91.9 | x_w over the window min -904.0 max -904.0
+    AIOUSDT 2026-11-05 1793877367250 zone 1.2 stored x60 -33.0 | x_w over the window min -1346.7 max -1346.7
+    AIOUSDT 2026-11-05 1793877856750 zone 1.8 stored x60 -50.4 | x_w over the window min -1466.1 max -1466.1
+    ARKUSDT 2026-09-15 1789434177250 age 0.2 stored x60 -92.5 | x_w over the window min nan max nan
+    BANUSDT 2026-04-26 1777207215000 age 0.0 stored x60 -38.2 | x_w over the window min nan max nan
+    BEATUSDT 2026-07-01 1782881267250 zone 6.2 stored x60 -27.3 | x_w over the window min -1746.8 max -1746.8
+    BEATUSDT 2026-07-01 1782884317000 zone 9.0 stored x60 -91.0 | x_w over the window min -1216.4 max -1216.4
+    BEATUSDT 2026-07-01 1782884321000 zone 1.0 stored x60 -78.2 | x_w over the window min -1230.0 max -1230.0
+    BEATUSDT 2026-07-01 1782884363500 zone 5.5 stored x60 -95.1 | x_w over the window min -1230.0 max -1230.0
+    BEATUSDT 2026-07-30 1785390238250 zone 3.2 stored x60 -44.7 | x_w over the window min -1145.0 max -1145.0
+    BEATUSDT 2026-07-30 1785390253500 age 0.5 stored x60 -14.9 | x_w over the window min nan max nan
+    BLUAIUSDT 2026-08-13 1786602859000 zone 2.0 stored x60 -74.9 | x_w over the window min -1517.9 max -1517.9
+    BTWUSDT 2026-06-26 1782505622250 zone 2.2 stored x60 -56.1 | x_w over the window min -1016.1 max -1016.1
+    BTWUSDT 2026-07-27 1785133588000 zone 3.0 stored x60 -19.1 | x_w over the window min -854.9 max -854.9
+    BTWUSDT 2026-07-27 1785135640500 zone 44.5 stored x60 -98.7 | x_w over the window min -743.0 max -709.2
+    BTWUSDT 2026-07-27 1785135696500 zone 1.5 stored x60 -26.0 | x_w over the window min -749.8 max -749.8
+    BTWUSDT 2026-07-27 1785136937750 zone 3.8 stored x60 -31.4 | x_w over the window min -849.5 max -849.5
+    BTWUSDT 2026-07-27 1785154774500 zone 13.5 stored x60 -26.7 | x_w over the window min -750.1 max -750.1
+    BTWUSDT 2026-07-27 1785156643500 zone 7.5 stored x60 -57.9 | x_w over the window min -738.1 max -738.1
+    BTWUSDT 2026-07-27 1785158526000 zone 30.0 stored x60 -79.7 | x_w over the window min -789.2 max -789.2
+    BTWUSDT 2026-07-27 1785167203250 zone 9.2 stored x60 -1.2 | x_w over the window min -1396.8 max -1396.8
+    BTWUSDT 2026-08-17 1786964976750 zone 10.8 stored x60 -42.8 | x_w over the window min -905.4 max -905.4
+    BTWUSDT 2026-08-17 1786965123250 zone 26.2 stored x60 -79.8 | x_w over the window min -952.5 max -952.5
+    BTWUSDT 2026-09-03 1788426862000 zone 18.0 stored x60 -68.6 | x_w over the window min -1101.9 max -1101.9
+    BTWUSDT 2026-09-03 1788426864500 zone 5.5 stored x60 -72.2 | x_w over the window min -1101.3 max -1101.3
+    BTWUSDT 2026-11-13 1794545271250 zone 5.2 stored x60 -97.9 | x_w over the window min -1319.7 max -1319.7
+    BTWUSDT 2026-11-21 1795268667000 zone 8.0 stored x60 -7.1 | x_w over the window min -664.9 max -664.9
+    CHESSUSDT 2025-12-03 1764762949500 zone 1.5 stored x60 -20.4 | x_w over the window min -748.8 max -748.8
+    COLLECTUSDT 2026-01-03 1767413107000 age 0.0 stored x60 -76.9 | x_w over the window min nan max nan
+    COLLECTUSDT 2026-01-03 1767413110000 age 0.0 stored x60 -69.9 | x_w over the window min nan max nan
+    COLLECTUSDT 2026-01-03 1767413112000 age 0.0 stored x60 -65.6 | x_w over the window min nan max nan
+    COLLECTUSDT 2026-09-06 1788669529750 zone 22.8 stored x60 -71.4 | x_w over the window min -1624.5 max -1624.5
+    CTSIUSDT 2026-09-20 1789889428500 zone 33.5 stored x60 -26.0 | x_w over the window min -878.5 max -834.1
+    CTSIUSDT 2026-09-20 1789895460750 zone 10.8 stored x60 -26.5 | x_w over the window min -596.5 max -596.5
+    HIPPOUSDT 2025-11-05 1762379311500 zone 20.5 stored x60 -74.1 | x_w over the window min -1665.5 max -1665.5
+    LIGHTUSDT 2026-06-01 1780325524750 zone 34.8 stored x60 -67.2 | x_w over the window min -701.0 max -701.0
+    LUNA2USDT 2026-08-11 1786458369250 zone 2.2 stored x60 -48.0 | x_w over the window min -1099.1 max -1099.1
+    MONUSDT 2025-11-05 1762308462250 zone 2.2 stored x60 -81.1 | x_w over the window min -917.8 max -917.8
+    MONUSDT 2025-11-24 1763992999250 zone 5.2 stored x60 -15.5 | x_w over the window min -1583.2 max -1583.2
+    MONUSDT 2025-11-24 1764023274500 zone 36.5 stored x60 -90.9 | x_w over the window min -954.8 max -954.8
+    MONUSDT 2025-11-24 1764025398500 zone 22.5 stored x60 -28.0 | x_w over the window min -898.5 max -860.3
+    MONUSDT 2025-11-24 1764026567750 zone 7.8 stored x60 -82.9 | x_w over the window min -1031.7 max -1031.7
+    MONUSDT 2025-11-24 1764027234000 zone 1.0 stored x60 -90.7 | x_w over the window min -959.4 max -959.4
+    MUBARAKUSDT 2026-09-02 1788363332500 zone 2.5 stored x60 -34.2 | x_w over the window min -1138.2 max -1138.2
+    MUBARAKUSDT 2026-09-02 1788364040000 zone 2.0 stored x60 -66.8 | x_w over the window min -1283.3 max -1283.3
+    MYROUSDT 2025-11-14 1763107141500 zone 2.5 stored x60 -84.8 | x_w over the window min -1262.4 max -1262.4
+    NAORISUSDT 2026-03-08 1772961351750 zone 2.8 stored x60 -53.3 | x_w over the window min -505.0 max -505.0
+    REUSDT 2026-08-22 1787362084750 zone 3.8 stored x60 -88.9 | x_w over the window min -1087.5 max -1087.5
+    REUSDT 2026-08-22 1787362131250 zone 40.2 stored x60 -79.0 | x_w over the window min -1100.6 max -1100.6
+    REUSDT 2026-08-22 1787362142250 age 0.2 stored x60 -72.4 | x_w over the window min nan max nan
+    STARUSDT 2026-08-17 1786972701500 age 0.5 stored x60 -83.6 | x_w over the window min nan max nan
+    TACUSDT 2026-03-19 1773903397000 age 0.0 stored x60 -28.9 | x_w over the window min nan max nan
+    TOSHIUSDT 2026-01-04 1767545376000 zone 3.0 stored x60 -98.9 | x_w over the window min -874.2 max -874.2
+    TOSHIUSDT 2026-07-18 1784346934750 zone 4.8 stored x60 -94.6 | x_w over the window min -2112.3 max -2112.3
+    USELESSUSDT 2025-11-25 1764076243250 zone 1.2 stored x60 -73.5 | x_w over the window min -839.3 max -839.3
+    USELESSUSDT 2026-01-31 1769870465500 zone 2.5 stored x60 -62.0 | x_w over the window min -822.9 max -822.9
+    USELESSUSDT 2026-01-31 1769870667500 zone 3.5 stored x60 -42.1 | x_w over the window min -887.2 max -887.2
+    XANUSDT 2025-11-10 1762787640500 zone 4.5 stored x60 -45.7 | x_w over the window min -717.9 max -717.9
+    XANUSDT 2025-11-10 1762787880250 age 0.2 stored x60 -55.4 | x_w over the window min nan max nan

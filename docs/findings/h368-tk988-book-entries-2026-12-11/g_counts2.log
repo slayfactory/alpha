@@ -1,0 +1,103 @@
+counts: 2436 coin-days, 0 errors, mean covered share of the grid 0.957
+  funnel no grid: episode ended before the approach (t_end ≤ first_zone − 5 s or t0 + T) 11892
+  funnel (0.45, '+ covered window (7a) [T = 1 s]') 5037
+  funnel (0.45, '+ covered window (7a)') 4217
+  funnel (0.45, '+ gap-clean (primary) [T = 1 s]') 3703
+  funnel (0.45, '+ gap-clean (primary)') 3139
+  funnel (0.45, '+ near best within D under the edge (book ok)') 14762
+  funnel (0.45, '+ not dirty (kept, full) [T = 1 s]') 4988
+  funnel (0.45, '+ not dirty (kept, full)') 4173
+  funnel (0.45, '+ wall ≥ 12 500 $ (a trigger exists) [T = 1 s]') 5860
+  funnel (0.45, '+ wall ≥ 12 500 $ (a trigger exists)') 4922
+  funnel (0.45, 'I: trigger, covered window (7a) [T = 1 s]') 898
+  funnel (0.45, 'I: trigger, covered window (7a)') 727
+  funnel (0.45, 'I: wall hit by prints ≥ 0,5 · 12 500 $ in 10 s, price before the far edge') 3021
+  funnel (0.45, 'episodes P ≥ 12 500 $, approached') 757422
+  funnel (0.45, 'zone minute (level, age ≥ 5, x_w, NATR)') 25496
+  funnel (1.0, '+ covered window (7a) [T = 1 s]') 370
+  funnel (1.0, '+ covered window (7a)') 298
+  funnel (1.0, '+ gap-clean (primary) [T = 1 s]') 303
+  funnel (1.0, '+ gap-clean (primary)') 239
+  funnel (1.0, '+ near best within D under the edge (book ok)') 1328
+  funnel (1.0, '+ not dirty (kept, full) [T = 1 s]') 361
+  funnel (1.0, '+ not dirty (kept, full)') 290
+  funnel (1.0, '+ wall ≥ 12 500 $ (a trigger exists) [T = 1 s]') 528
+  funnel (1.0, '+ wall ≥ 12 500 $ (a trigger exists)') 429
+  funnel (1.0, 'I: trigger, covered window (7a) [T = 1 s]') 178
+  funnel (1.0, 'I: trigger, covered window (7a)') 145
+  funnel (1.0, 'I: wall hit by prints ≥ 0,5 · 12 500 $ in 10 s, price before the far edge') 547
+  funnel (1.0, 'episodes P ≥ 12 500 $, approached') 757422
+  funnel (1.0, 'zone minute (level, age ≥ 5, x_w, NATR)') 2043
+  jobs base moments 18082
+  jobs episodes P≥12 500 757422
+  jobs ('I', 'wall', '', '', 's0', '', 'clean') 119
+  jobs ('I', 'wall', '', '', 's0', '', 'gap') 71
+  jobs ('I', 'wall', '', '', 's0', 's1', 'clean') 36
+  jobs ('I', 'wall', '', '', 's0', 's1', 'gap') 9
+  jobs ('I', 'wall', 'th0', '', '', '', 'clean') 36
+  jobs ('I', 'wall', 'th0', '', '', '', 'gap') 16
+  jobs ('I', 'wall', 'th0', '', 's0', '', 'clean') 415
+  jobs ('I', 'wall', 'th0', '', 's0', '', 'gap') 112
+  jobs ('I', 'wall', 'th0', 'th1', '', '', 'clean') 9
+  jobs ('I', 'wall', 'th0', 'th1', '', '', 'gap') 3
+  jobs ('I', 'wall', 'th0', 'th1', 's0', 's1', 'clean') 115
+  jobs ('I', 'wall', 'th0', 'th1', 's0', 's1', 'gap') 18
+  jobs ('L', 'base', '', 'th1', '', 's1', 'clean') 49
+  jobs ('L', 'base', '', 'th1', '', 's1', 'gap') 15
+  jobs ('L', 'base', 'th0', '', 's0', '', 'clean') 13002
+  jobs ('L', 'base', 'th0', '', 's0', '', 'gap') 3662
+  jobs ('L', 'base', 'th0', 'th1', 's0', 's1', 'clean') 1137
+  jobs ('L', 'base', 'th0', 'th1', 's0', 's1', 'gap') 217
+  jobs ('L', 'wall', '', '', 's0', '', 'clean') 1040
+  jobs ('L', 'wall', '', '', 's0', '', 'gap') 439
+  jobs ('L', 'wall', '', '', 's0', 's1', 'clean') 103
+  jobs ('L', 'wall', '', '', 's0', 's1', 'gap') 13
+  jobs ('L', 'wall', '', 'th1', '', 's1', 'gap') 1
+  jobs ('L', 'wall', 'th0', '', '', '', 'clean') 540
+  jobs ('L', 'wall', 'th0', '', '', '', 'gap') 195
+  jobs ('L', 'wall', 'th0', '', 's0', '', 'clean') 2360
+  jobs ('L', 'wall', 'th0', '', 's0', '', 'gap') 789
+  jobs ('L', 'wall', 'th0', 'th1', '', '', 'clean') 39
+  jobs ('L', 'wall', 'th0', 'th1', '', '', 'gap') 6
+  jobs ('L', 'wall', 'th0', 'th1', 's0', 's1', 'clean') 200
+  jobs ('L', 'wall', 'th0', 'th1', 's0', 's1', 'gap') 44
+  jobs ('M', 'base', '', 'th1', '', 's1', 'clean') 49
+  jobs ('M', 'base', '', 'th1', '', 's1', 'gap') 15
+  jobs ('M', 'base', 'th0', '', 's0', '', 'clean') 13002
+  jobs ('M', 'base', 'th0', '', 's0', '', 'gap') 3662
+  jobs ('M', 'base', 'th0', 'th1', 's0', 's1', 'clean') 1137
+  jobs ('M', 'base', 'th0', 'th1', 's0', 's1', 'gap') 217
+  jobs ('M', 'wall', '', '', 's0', '', 'clean') 1040
+  jobs ('M', 'wall', '', '', 's0', '', 'gap') 439
+  jobs ('M', 'wall', '', '', 's0', 's1', 'clean') 103
+  jobs ('M', 'wall', '', '', 's0', 's1', 'gap') 13
+  jobs ('M', 'wall', '', 'th1', '', 's1', 'gap') 1
+  jobs ('M', 'wall', 'th0', '', '', '', 'clean') 540
+  jobs ('M', 'wall', 'th0', '', '', '', 'gap') 195
+  jobs ('M', 'wall', 'th0', '', 's0', '', 'clean') 2360
+  jobs ('M', 'wall', 'th0', '', 's0', '', 'gap') 789
+  jobs ('M', 'wall', 'th0', 'th1', '', '', 'clean') 39
+  jobs ('M', 'wall', 'th0', 'th1', '', '', 'gap') 6
+  jobs ('M', 'wall', 'th0', 'th1', 's0', 's1', 'clean') 200
+  jobs ('M', 'wall', 'th0', 'th1', 's0', 's1', 'gap') 44
+  1.5 × rule (θ = 1, ml first triggers: all / kept by (7a), not dirty): T = 10 s (429, 290), T = 1 s (528, 361); ratio all 1.23, kept 1.24 → the T = 1 s rows are NOT run (count only)
+  F5 T=10 s θ=0.45: first triggers 4922; dirty 270; not covered 705; kept (covered, not dirty) 4173; kept gap-clean 3139
+      kept: n 4173 fwd60 (signed bps to the 60-min extreme) median 181 mean 264, share reaching L+N 0.627
+      dirty: n 270 fwd60 (signed bps to the 60-min extreme) median 273 mean 390, share reaching L+N 0.759
+      not covered: n 705 fwd60 (signed bps to the 60-min extreme) median 251 mean 356, share reaching L+N 0.713
+      kept, gap: n 1034 fwd60 (signed bps to the 60-min extreme) median 154 mean 248, share reaching L+N 0.549
+  F5 T=10 s θ=1.0: first triggers 429; dirty 54; not covered 131; kept (covered, not dirty) 290; kept gap-clean 239
+      kept: n 290 fwd60 (signed bps to the 60-min extreme) median 418 mean 518, share reaching L+N 0.800
+      dirty: n 54 fwd60 (signed bps to the 60-min extreme) median 349 mean 425, share reaching L+N 0.685
+      not covered: n 131 fwd60 (signed bps to the 60-min extreme) median 455 mean 557, share reaching L+N 0.794
+      kept, gap: n 51 fwd60 (signed bps to the 60-min extreme) median 426 mean 685, share reaching L+N 0.843
+  F5 T=1 s θ=0.45: first triggers 5860; dirty 308; not covered 823; kept (covered, not dirty) 4988; kept gap-clean 3703
+      kept: n 4988 fwd60 (signed bps to the 60-min extreme) median 178 mean 263, share reaching L+N 0.618
+      dirty: n 308 fwd60 (signed bps to the 60-min extreme) median 277 mean 413, share reaching L+N 0.760
+      not covered: n 823 fwd60 (signed bps to the 60-min extreme) median 251 mean 369, share reaching L+N 0.708
+      kept, gap: n 1285 fwd60 (signed bps to the 60-min extreme) median 146 mean 240, share reaching L+N 0.531
+  F5 T=1 s θ=1.0: first triggers 528; dirty 65; not covered 158; kept (covered, not dirty) 361; kept gap-clean 303
+      kept: n 361 fwd60 (signed bps to the 60-min extreme) median 413 mean 490, share reaching L+N 0.776
+      dirty: n 65 fwd60 (signed bps to the 60-min extreme) median 378 mean 524, share reaching L+N 0.708
+      not covered: n 158 fwd60 (signed bps to the 60-min extreme) median 464 mean 612, share reaching L+N 0.810
+      kept, gap: n 58 fwd60 (signed bps to the 60-min extreme) median 396 mean 629, share reaching L+N 0.810

@@ -414,6 +414,8 @@ def run_trades(D, trades):
             if k0 < 0:
                 k0 = 0
             n = len(p["g"])
+            if k0 > n:      # the path round has not reached the fill yet: an empty scan, the next round continues (found on AIOUSDT 2026-02-22: np.zeros(n − k0) crashed)
+                k0 = n
             for name in list(t["pend"]):
                 wall = name == "W"
                 ix, kind = exit_scan(p["g"][k0:n], p["bb"][k0:n], p["ba"][k0:n], p["zl"][k0:n] if wall else np.zeros(n - k0), j["d"], j["c"], j["S0"],
