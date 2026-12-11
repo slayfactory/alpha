@@ -496,6 +496,8 @@ impl Display for FpExit<'_> {
             sx_pm,
             sxk_m,
             sxw_min,
+            sk,
+            skf,
             pl,
             gk,
             gs_pct,
@@ -769,6 +771,13 @@ impl Display for FpExit<'_> {
                 .field("sxk_m", sxk_m)
                 .field("sxw_min", sxw_min);
         }
+        // TK-999: the stuck-position exit — only when on (`skf` only when not its default 1)
+        if *sk != 0 {
+            d.field("sk", sk);
+            if *skf != 1 {
+                d.field("skf", skf);
+            }
+        }
         if *tw != 0 {
             d.field("tw", tw)
                 .field("tg_m", tg_m)
@@ -796,6 +805,7 @@ impl Display for FpPort<'_> {
             p,
             reentry,
             zn,
+            sre,
             busy,
             pr,
             pw_ms,
@@ -814,6 +824,10 @@ impl Display for FpPort<'_> {
         // at `pr = 0`, `pw = 0`, `zn = 0` — the fingerprint of the versions before the keys
         if *zn != 0 {
             d.field("zn", zn);
+        }
+        // TK-999: the re-entry after a stuck-position exit — only when on
+        if *sre != 0 {
+            d.field("sre", sre);
         }
         if *pr != 0 || *pw_ms != 0 {
             d.field("pr", pr).field("pw_ms", pw_ms);

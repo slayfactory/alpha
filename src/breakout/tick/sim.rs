@@ -5,6 +5,7 @@ use super::plan::{level_ctx, lvl_dist, pre_touch, LevelCtx, TLeg, TickOut, Units
 use super::pos::Pos;
 use super::sigs::TSig;
 use super::src::{Tick, TradeSrc};
+use super::stuck;
 use super::DAY_MS;
 use crate::breakout::data::{Sym, DAYS_TOTAL};
 use crate::breakout::memo::MoveKey;
@@ -388,6 +389,8 @@ fn sim_fill_mem1(
             v.partition_point(|x| base + i64::from(x.off()) <= entry_ms)
         });
         let mut cur = Cursor::new(src, coin, day, idx);
+        // TK-999 (`sk`): the stuck-position rule is armed from the tape before the move is run, inside the memoised computation (the memo key stays the arguments by value: the tape is immutable)
+        let lc = stuck::arm(src, coin, side, ex, lc, (entry_ms, p0, entry_slip_bps));
         sim_fill(
             &mut || cur.next_tick(),
             entry_ms,
@@ -737,6 +740,8 @@ pub fn simulate_tick(
     };
     let mut lc = level_ctx(sym, side, sig, ex);
     lc.pre = pre_first.map(|m| (m, pre_broke));
+    // TK-999 (`sk`): the plain taker entry of lot 1 (no tape entry `ew`) — the rule is armed from the tape up to the fill
+    let lc = stuck::arm(src, &sym.name, side, ex, lc, (entry_ms, p0, ex.slip_bps));
     Some(sim_tail(
         &mut next,
         entry_ms,

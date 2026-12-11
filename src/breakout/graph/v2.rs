@@ -893,6 +893,14 @@ pub const KINDS: &[Kind] = &[
         ],
     ),
     k(
+        "exit.stuck",
+        "Застряла на оживлённой монете",
+        "Выходы",
+        &[s("pos", P::Pos), s("levels", P::Levels)],
+        &[],
+        &[("sk", Int, Some("0")), ("skf", Flag, None)],
+    ),
+    k(
         "exit.against",
         "Ушла против до касания",
         "Выходы",
@@ -906,7 +914,11 @@ pub const KINDS: &[Kind] = &[
         "Портфель",
         &[s("stop", P::Event), s("signal", P::Signal)],
         &[],
-        &[("reentry", Int, Some("0")), ("zn", Int, Some("0"))],
+        &[
+            ("reentry", Int, Some("0")),
+            ("zn", Int, Some("0")),
+            ("sre", Int, Some("0")),
+        ],
     ),
     k(
         "port.coin",

@@ -37,6 +37,8 @@ pub enum ExitKind {
     AgainstEntry,
     /// TK-789 (`sx`): TK-786 situational stop — far from the 24 h extreme and the close of a 1-s bar farther than `sxk`·NATR against in the first `sxw` min.
     Situational,
+    /// TK-999 (`sk`): the stuck-position exit on a busy coin — `sk` seconds after the fill the level is untouched, no 1-s close was 10 bps our way, the last close is not under the entry and the coin is busy.
+    StuckBusy,
     /// TK-669 (`q = 100`): the take ladder closed the position entirely (zero remainder) — exit at the trade of the last take.
     Takes,
     /// TK-827 (`rns`): the stop anchor behind a passed round number (grid gd2) triggered — the tightest of the lot's stops.
@@ -60,6 +62,7 @@ impl ExitKind {
             ExitKind::Adverse => "av",
             ExitKind::AgainstEntry => "ax",
             ExitKind::Situational => "sx",
+            ExitKind::StuckBusy => "sb",
             ExitKind::Takes => "takes",
             ExitKind::RoundAnchor => "rn",
             ExitKind::LevelAnchor => "lv",

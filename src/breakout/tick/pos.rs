@@ -6,8 +6,8 @@ use super::stops::{AdTrail, Guard, NatrStop, StepLadder, NATR_STOP_MIN_PM, NONE_
 use crate::breakout::data::SCALE;
 use crate::breakout::orders::{
     cancel_open, push_reprice, OrdEv, EV_CANCEL, EV_FILL, EV_PLACE, EV_REPRICE, OID_AV, OID_AX,
-    OID_EXIT, OID_LT, OID_NX, OID_RT, OID_STOP, OID_SX, OID_TRL, OID_TU, OID_TX, TY_COND, TY_LIMIT,
-    TY_MARKET, TY_STOP,
+    OID_EXIT, OID_LT, OID_NX, OID_RT, OID_SB, OID_STOP, OID_SX, OID_TRL, OID_TU, OID_TX, TY_COND,
+    TY_LIMIT, TY_MARKET, TY_STOP,
 };
 use crate::breakout::params::{ExitCfg, U_CW, U_LS, U_NX, U_SL, U_SN, U_TNO, U_TP, U_TR};
 use crate::breakout::trade::{frac, ExitKind};
@@ -643,6 +643,7 @@ impl Pos {
             ExitKind::Adverse => (OID_AV, TY_COND, "av"),
             ExitKind::AgainstEntry => (OID_AX, TY_COND, "ax"),
             ExitKind::Situational => (OID_SX, TY_COND, "sx"),
+            ExitKind::StuckBusy => (OID_SB, TY_COND, "sb"),
             ExitKind::Forced => (OID_EXIT, TY_MARKET, "forced: end of data"),
             ExitKind::RoundAnchor => (OID_STOP, TY_STOP, "rn"),
             ExitKind::LevelAnchor => (OID_STOP, TY_STOP, "lv"),

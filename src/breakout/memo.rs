@@ -42,9 +42,13 @@ pub struct MoveKey {
     pub stop_px: Option<i64>,
 }
 
+/// TK-999 (`sk`): the BUSY flag of a fill second — (coin, second, window `N`, flow side) → 0 unknown, 1 busy, 2 quiet; a pure function of the key and the tape.
+type BusyKey = (Box<str>, i64, i64, bool);
+
 pub struct MoveMemo {
     hasher: RandomState,
     shards: Vec<Mutex<HashMap<MoveKey, Arc<TickOut>>>>,
+    busy: Mutex<HashMap<BusyKey, u8>>,
     verify_every: u64,
     max_entries: u64,
     moves: AtomicU64,
@@ -69,6 +73,7 @@ impl MoveMemo {
         MoveMemo {
             hasher: RandomState::new(),
             shards: (0..SHARDS).map(|_| Mutex::new(HashMap::new())).collect(),
+            busy: Mutex::new(HashMap::new()),
             verify_every,
             max_entries,
             moves: AtomicU64::new(0),
@@ -125,6 +130,17 @@ impl MoveMemo {
             self.hold_distinct_ms.fetch_add(hold_ms(&out), Relaxed);
         }
         out
+    }
+
+    /// TK-999: the BUSY flag of the key — from the run's memory or `f()` (reads a day of trades with quantities; the lot's moves of one entry share it). Two threads may compute the same
+    /// key at once — both get the same value.
+    pub fn busy(&self, key: BusyKey, f: &mut dyn FnMut() -> u8) -> u8 {
+        if let Some(&v) = lock(&self.busy).get(&key) {
+            return v;
+        }
+        let v = f();
+        lock(&self.busy).insert(key, v);
+        v
     }
 
     /// Run summary line: moves, distinct keys, G (by moves and by holding time), check.

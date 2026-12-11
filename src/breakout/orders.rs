@@ -40,6 +40,8 @@ pub const OID_AV: u8 = 107;
 pub const OID_SX: u8 = 108;
 pub const OID_AX: u8 = 109;
 pub const OID_EXIT: u8 = 110;
+/// TK-999 (`sk`): the stuck-position exit on a busy coin.
+pub const OID_SB: u8 = 111;
 pub const OID_E1: u8 = 120;
 pub const OID_E2: u8 = 121;
 /// TK-773b (`jw`): the line's lot (the first lot of a line signal).
@@ -118,6 +120,7 @@ fn role_name(oid: u8) -> String {
         OID_LT => "lt".into(),
         OID_AV => "av".into(),
         OID_SX => "sx".into(),
+        OID_SB => "sb".into(),
         OID_AX => "ax".into(),
         OID_EXIT => "exit".into(),
         OID_E1 => "e1".into(),

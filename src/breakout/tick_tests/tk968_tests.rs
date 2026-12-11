@@ -58,6 +58,7 @@ fn lot_m(entry: u32, ticks: &[(u32, f64)], xbe: Option<u32>, xbm: bool) -> TickO
         ext24: 0,
         l2s_ms: None,
         s1_end: None,
+        sk: Default::default(),
         ps: 0,
         lv: [0; 8],
         lv_n: 0,

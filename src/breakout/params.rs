@@ -576,6 +576,14 @@ pub struct ExitCfg {
     pub sx_pm: i64,
     pub sxk_m: i64,
     pub sxw_min: i64,
+    /// TK-999 (`sk`, `skf`; owner 11.12 «капитулировать быстро при локальной отмене сценария»): the stuck-position exit on a busy coin. With `ke` the UTC second of the position's
+    /// first fill and `N = sk` seconds, at the first trade at or after `(ke + N + 1)·1000` ms the position exits at market (kind `sb`) iff the level was never touched, every 1-s close of the bars
+    /// `ke + 1 … ke + N` is NOT 10 bps or more in our favour, the close of bar `ke + N` is not under the entry price, and (`skf = 1`) the coin is busy: the taker-flow notional of those `N` bars
+    /// (the aggressor on the trade's side — sellers for a short) is at least the median of the rolling `N`-s sums over the 30 min before the fill second (that second excluded; `X > 0`; fewer than
+    /// one window — not busy). `skf = 0` — the state alone (the twin). The reference is the position's first lot (lots 2, 3 follow it). `sk` seconds, 0 — off, else 10…600; `skf` default 1.
+    /// Only `breakout tick`.
+    pub sk: i64,
+    pub skf: u8,
 }
 
 /// TK-776 V3: the exit mechanics with their own unit — ladder (+ `tj`), trail, stop in units, stop beyond the zone (+ breakeven `bm = 3`), stop from the level,
@@ -630,6 +638,10 @@ pub struct PortCfg {
     pub reentry: u8,
     /// TK-773 (`zn`): re-entries on a level after the hard stop (0 — off, maximum 1; requires `reentry = 0`). Only `breakout tick`.
     pub zn: u8,
+    /// TK-999 (`sre`): re-entry after a stuck-position exit (`sk`, kind `sb`): 0 none; 1 — the level stays alive for ONE re-entry through the later signals of the engine (within 60 min
+    /// of the exit; the cooldown `c` applies), the second trade runs without the rule; 2 — the same, the second trade has the rule once more; never a third entry. Requires `sk > 0`,
+    /// `reentry = 0`, `zn = 0`. Only `breakout tick`.
+    pub sre: u8,
     /// §13.21 (`busy`): `true` (default) — a coin with an open position rejects new signals (the «busy» rejection); `false` — a second signal
     /// of another level of the same coin enters with the position open (the signal mode: one trade per level, the portfolio limits — `p`, `c`, `m`, `s_glob`,
     /// `ww` — are switched off by their own values). Only `breakout tick`.
@@ -796,9 +808,9 @@ impl ExitCfg {
             || self.guard_opts()
     }
 
-    /// TK-789: the stop protections (`lt`, `av`, `sx`) are on — the level context is needed (touch, 24 h extremum).
+    /// TK-789: the stop protections (`lt`, `av`, `ax`, `sx`) and TK-999 (`sk`) are on — the level context is needed (touch, 24 h extremum).
     pub fn guard_opts(&self) -> bool {
-        self.lt_min != 0 || self.av_bps != 0 || self.ax_pm != 0 || self.sx_pm != 0
+        self.lt_min != 0 || self.av_bps != 0 || self.ax_pm != 0 || self.sx_pm != 0 || self.sk != 0
     }
 
     /// The options §13.31 (`nx`, `sl`, `cw`, `cl`, `ch`, `cm`) are on — `breakout tick` only.
@@ -1120,6 +1132,8 @@ impl Params {
                 sx_pm: 0,
                 sxk_m: 3000,
                 sxw_min: 10,
+                sk: 0,
+                skf: 1,
             },
             port: PortCfg {
                 cool_min: 5,
@@ -1131,6 +1145,7 @@ impl Params {
                 p: 3,
                 reentry: 0,
                 zn: 0,
+                sre: 0,
                 busy: true,
                 pr: 0,
                 pw_ms: 0,
@@ -1420,6 +1435,9 @@ impl Params {
             "sx" => self.exit.sx_pm = pm(f),
             "sxk" => self.exit.sxk_m = pm(f),
             "sxw" => self.exit.sxw_min = f.round() as i64,
+            "sk" => self.exit.sk = u()? as i64,
+            "skf" => self.exit.skf = u8::from(b()?),
+            "sre" => self.port.sre = u8v()?,
             "vf" => self.exit.vf = u8v()?,
             "vs" => (self.exit.vs, self.exit.vsc) = (u8v()?, None),
             "va" => self.exit.va_m = pm(f),
@@ -1734,6 +1752,28 @@ impl Params {
         }
         if e.sx_pm > 0 && (e.sxk_m <= 0 || e.sxw_min <= 0) {
             bail!("sx требует sxk > 0 и sxw > 0 мин");
+        }
+        self.validate_stuck()
+    }
+
+    /// TK-999: the stuck-position exit `sk` (+ `skf`) and its re-entry `sre`. The rule is a decision of the POSITION clocked by the first lot's fill: lots 2, 3 and the far parts follow lot 1,
+    /// so the entry structures with lots that are not followers of lot 1 (ladders `lq`, `gk`, `e1b`; the external entries `xe`, `x2`) are refused.
+    fn validate_stuck(&self) -> Result<()> {
+        let (e, o) = (&self.exit, &self.port);
+        if e.sk != 0 && !(10..=600).contains(&e.sk) {
+            bail!("sk: 0 (off) or 10…600 seconds");
+        }
+        if e.sk == 0 && e.skf != 1 {
+            bail!("skf requires sk > 0");
+        }
+        if e.sk > 0 && (e.lq != 0 || e.xe != 0 || e.x2 != 0 || e.gk != 0 || e.e1b_pm != 0) {
+            bail!("sk is incompatible with lq, xe, x2, gk, e1b (lots that do not follow lot 1)");
+        }
+        if o.sre > 2 {
+            bail!("sre ∈ {{0, 1, 2}}");
+        }
+        if o.sre > 0 && (e.sk == 0 || o.reentry != 0 || o.zn != 0) {
+            bail!("sre requires sk > 0, reentry = 0 and zn = 0");
         }
         Ok(())
     }

@@ -29,6 +29,7 @@ mod sigs;
 mod sim;
 mod src;
 mod stops;
+mod stuck;
 mod sweep;
 mod ticksize;
 pub(in crate::breakout) mod xe;
@@ -48,6 +49,7 @@ pub use settle::*;
 pub use sigs::*;
 pub use sim::*;
 pub use src::*;
+pub use stuck::SkCtx;
 pub use sweep::{sweep_scan, SwOut, SwTag, SW_A, SW_B, SW_LIFE_MIN, SW_V};
 pub use ticksize::*;
 

@@ -1886,6 +1886,7 @@ fn run_lc(
         xbe_ms: None,
         l2s_ms: None,
         s1_end: None,
+        sk: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -4211,6 +4212,7 @@ fn run_rng(
         xbe_ms: None,
         l2s_ms: None,
         s1_end: None,
+        sk: Default::default(),
     };
     sim_fill(
         &mut stream(ticks),
@@ -6857,6 +6859,8 @@ mod tk953_tests;
 mod tk968_tests;
 // TK-985: lot 1's stop while lot 2 is pending `s1`
 mod tk985_tests;
+// TK-999: the stuck-position exit on a busy coin `sk`, `skf`, `sre`
+mod tk999_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 

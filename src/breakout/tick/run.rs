@@ -11,6 +11,7 @@ use super::settle::{settle_tick, TickTrade};
 use super::sigs::TSig;
 use super::sim::{entry_stop_px, sim_fill_mem, simulate_tick, Cursor};
 use super::src::TradeSrc;
+use super::stuck::{SkCtx, SRE_WINDOW_MIN};
 use super::ticksize::{tick_at, PxGcd};
 use super::DAY_MS;
 use crate::breakout::data::{ColSpec, Sym, COUNT_DAYS, MIN_MS};
@@ -357,8 +358,10 @@ struct Book {
     gstops: VecDeque<i64>,
     gpause_until: i64,
     consumed: HashSet<u64>,
-    /// TK-773 (`zn`): attempts per level (key sym|level)
+    /// TK-773 (`zn`), TK-999 (`sre`): attempts per level (key sym|level)
     attempts: HashMap<u64, u8>,
+    /// TK-999 (`sre`): a level released after a stuck-position exit stays alive until this moment (ms); a later signal of it is rejected as «level consumed».
+    sre_until: HashMap<u64, i64>,
     open: Vec<Open>,
 }
 
@@ -377,6 +380,7 @@ impl Book {
             gpause_until: 0i64,
             consumed: HashSet::new(),
             attempts: HashMap::new(),
+            sre_until: HashMap::new(),
             open: Vec::new(),
         }
     }
@@ -390,6 +394,14 @@ impl Book {
                 continue;
             }
             self.cool_until[o.sym] = o.exit_ms + min_ms(pc.cool_min);
+            // TK-999 (`sre`): the first attempt of a level left by the stuck-position rule releases the level for ONE re-entry (within `SRE_WINDOW_MIN` of the exit; the cooldown `c` after the exit stays,
+            // so the re-entry comes no earlier than `c` min later — a deviation from the tape model, which re-enters at once). Not a hard stop: the stop series and pauses are untouched.
+            if o.kind == ExitKind::StuckBusy && pc.sre > 0 && self.attempts.get(&o.key) == Some(&1)
+            {
+                self.consumed.remove(&o.key);
+                self.sre_until
+                    .insert(o.key, o.exit_ms + min_ms(SRE_WINDOW_MIN));
+            }
             if o.kind == ExitKind::HardStop {
                 if pc.reentry == 1 {
                     self.consumed.insert(o.key);
@@ -427,6 +439,10 @@ impl Book {
     /// 3 — common pause, 4 — no places.
     fn reject(&self, si: usize, key: u64, t: i64, pc: &PortCfg) -> Option<usize> {
         if self.consumed.contains(&key) {
+            return Some(0);
+        }
+        // TK-999 (`sre`): the released level lives `SRE_WINDOW_MIN` after the exit
+        if self.sre_until.get(&key).is_some_and(|&d| t > d) {
             return Some(0);
         }
         // §13.21 (`busy = 0`): a coin with an open position accepts signals of other levels
@@ -520,6 +536,11 @@ pub fn run_tick_skip(
     } else {
         sigs
     };
+    // TK-999 (`sre = 1`): the second attempt of a level runs without the stuck-position rule — the config prepared once
+    let ex_nosk = (pc.sre == 1).then(|| ExitCfg {
+        sk: 0,
+        ..ex.clone()
+    });
     // TK-679 (`pw`): collection window — signal numbers, the end of the open window, the decision moment of the window being processed
     let mut batch: Vec<u32> = Vec::new();
     let mut batch_end: Option<i64> = None;
@@ -562,6 +583,11 @@ pub fn run_tick_skip(
         // TK-832 (`swc`, PS-1135): a born level has its own trade-count key (the top bit of the level number), a trade on the level that took the zakol (a stab through the level) does not occupy it
         let key =
             (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
+        // TK-999 (`sre = 1`): a level that already had an attempt (the released one) runs without the rule; `sre = 2` — with it once more
+        let ex: &ExitCfg = match &ex_nosk {
+            Some(x) if book.attempts.contains_key(&key) => x,
+            _ => ex,
+        };
         let dropped = skip.is_some_and(|s| s.contains(&(sg.sym, sg.ms)));
         if let Some(k) = book.reject(si, key, t, pc) {
             if dropped {
@@ -872,6 +898,18 @@ pub fn run_tick_skip(
                 }
                 EntryDec::Fill { ms, p0 } => {
                     plan_px = side.s() * p0;
+                    // TK-999 (`sk`): the lots that follow lot 1 (lot 2, lot 3, steps) decide with lot 1's fill second and entry price
+                    let lc2 = if ex.sk > 0 {
+                        LevelCtx {
+                            sk: SkCtx {
+                                follow: Some((ms, p0 + frac(p0.abs(), entry_slip, 10_000))),
+                                ..lc2.sk
+                            },
+                            ..lc2
+                        }
+                    } else {
+                        lc2
+                    };
                     if ex.xk > 0 {
                         res.xk[1] += 1;
                     }
@@ -1354,7 +1392,7 @@ pub fn run_tick_skip(
         if pc.reentry == 0 {
             book.consumed.insert(key);
         }
-        let att = if pc.zn > 0 {
+        let att = if pc.zn > 0 || pc.sre > 0 {
             let a = book.attempts.entry(key).or_insert(0);
             *a += 1;
             *a
@@ -1543,3 +1581,7 @@ pub fn run_tick_skip(
     }
     res
 }
+
+#[cfg(test)]
+#[path = "run_sre_tests.rs"]
+mod sre_tests;
