@@ -159,6 +159,11 @@ ROW0 = ["/data/tk988/g_te10000.log", "/data/tk988/g_te1000.log"]
 UNIVERSE = "/data/tk988/universe.json"      # active coin-days of the 100 coins in the test months (universe.py); the run is a random sample of it
 STORE = "/box/alpha/tk956/store"
 SC = dict(univ=None, sample=None, scale=1.0)
+JOBS = "/data/tk956/jobs3000.csv"           # the TK-956 draw (3 000 coin-days; 2 826 in the 15 test months)
+COINS = "/data/tk956/coins.csv"             # the 100 coins (stratum, median_qv_usd, active_days over 2025-08-01 … 2026-11-24)
+COINS_ALL = "/data/tk956/coins.csv.all"     # all eligible coins (598 rows; the critic counts ≈ 584 eligible)
+ALLCOINS = 5.84                             # critic R1b: 584 eligible coins / 100 sampled (strata = population quartiles of the median quote volume, 25 coins each)
+POS15 = 1500.0                              # V-238: position 1 500 $ (margin 500 $ × leverage 3)
 KNAMES = {1: "x1 cancel", 2: "x2 refill", 3: "x3 fall back", 4: "stop", 5: "cap 60 min", 6: "target", 7: "hole (censored)"}
 
 
@@ -331,7 +336,7 @@ def f9(rows, trig, own):
 
 
 def f8(rows, trig, secs):
-    print("\n=== F8 size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===")
+    print("\n=== F8 (first version; SUPERSEDED by R2b below — the sizing there is the one to use) size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===")
     for kind in ("M", "L", "I"):
         r = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and x["clean"] and x["sa"]]
         if not r:
@@ -348,6 +353,74 @@ def f8(rows, trig, secs):
         print(f"  {kind}: need ≈ {need_f:.0f} filled clusters = {need_f / max(fill, 1e-9):.0f} placed (sd {sa['sd']:.0f} bps, fill {fill:.2f}); the universe holds ≈ {have:.0f} taken gap-clean clusters → need {need_f / have * 100:.0f} % of them = ≈ {cd:,.0f} coin-days "
               f"of {SC['univ']:,} (≈ {max(cd - SC['sample'], 0):,.0f} not yet in the TK-956 store); stored `.t956` {SC.get('mb', np.nan):.1f} MB a coin-day (mean of {SC.get('nmb', 0)} sample files) → ≈ {gb:,.0f} GB; "
               f"replay {secs:.1f} core-s a coin-day (trig + run, measured) → ≈ {core_h:,.0f} core-h = {core_h / 2:,.0f} h on 2 cores (download / extraction of the new days not measured here)")
+
+
+def r1b_r2b(rows, trig):
+    """Critic review 6b: R1b (the rate as measured, coin-bootstrap, concentration, monthly numbers for the 100 coins and the coin universe, 1 500 $ position, active-days reconciliation)
+    and R2b (size of (B) in TAKEN trades per kept cluster, coin-days over the rate interval, the edge ±15 bps can see against the point estimates)."""
+    c = trig_counts(trig, 1.0)
+    if not c:
+        return
+    kept = c[1]
+    cl = pd.Series(1, index=pd.MultiIndex.from_tuples(sorted(set(zip(kept.sym, kept.t // 900_000))))).groupby(level=0).sum()
+    days = pd.Series([t["sym"] for t in trig]).value_counts()
+    coins = days.index
+    a = np.array([cl.get(sy, 0) for sy in coins], float)
+    d = days.to_numpy().astype(float)
+    rate = a.sum() / d.sum() * 100
+    rng = np.random.default_rng(11)
+    bs = np.array([(a[i].sum() / d[i].sum() * 100) for i in (rng.integers(0, len(a), len(a)) for _ in range(10000))])
+    lo, hi = np.percentile(bs, [2.5, 97.5])
+    top3 = np.sort(a)[::-1][:3].sum() / a.sum()
+    drawn = None
+    if os.path.exists(JOBS):
+        drawn = sum(1 for x in open(JOBS).read().splitlines()[1:] if "2025-09" <= x.split(",")[1][:7] <= "2026-11")
+    print("\n=== R1b (critic review 6b): the rate as measured ===")
+    print(f"  kept first-trigger clusters (15 min) θ = 1 %: {int(a.sum())} in {int(d.sum())} replayed coin-days = {rate:.2f} per 100 coin-days; coin-bootstrap 95 % [{lo:.1f}; {hi:.1f}] (10 000 resamples of the {len(a)} coins, ratio estimator); "
+          f"{int((a > 0).sum())} of {len(a)} coins have any; top 3 coins = {top3 * 100:.0f} % of the clusters ({', '.join(f'{k} {int(v)}' for k, v in cl.sort_values(ascending=False).head(3).items())})")
+    lowr = None
+    if drawn:
+        lowr = a.sum() / drawn * 100
+        print(f"  DENOMINATOR: the TK-956 draw has {drawn} coin-days in the 15 test months; {int(d.sum())} were replayed (`cands.npz` days = days with ≥ 1 approached episode P ≥ 2 500 $ in `/data/tk956/walls/episodes.jsonl`); "
+              f"the other {drawn - int(d.sum())} have NO episode line at all in that file (unobserved by the TK-956 walls pipeline — NEAR 26 of 36 days, CRV, GALA, SNX, DYDX — not days with a zero count) → the {rate:.2f} assumes the unobserved days hold the same rate; "
+              f"if they held none the rate is {lowr:.2f} per 100 drawn coin-days (inside the interval)")
+    U = SC["univ"]
+    allcd = None
+    if os.path.exists(COINS_ALL) and os.path.exists(COINS):
+        act = lambda f: sum(int(x.split(",")[-1]) for x in open(f).read().splitlines() if x.split(",")[-1].isdigit())  # noqa: E731
+        allcd, own100 = act(COINS_ALL), act(COINS)
+        print(f"  ACTIVE DAYS reconciled: the critic's 39 613 = Σ active_days of the 100 coins in `coins.csv` over the whole window 2025-08-01 … 2026-11-24 ({own100:,}); my {U:,} = the 15 test months 2025-09-01 … 2026-11-24 only (max a coin 450); "
+              f"the difference {own100 - U:,} = active coin-days of 2025-08 (outside the test months). All {len(open(COINS_ALL).read().splitlines())} eligible coins hold {allcd:,} active days = {allcd / own100:.2f} × the 100 coins (coin factor used: {ALLCOINS})")
+    print("  Monthly numbers (kept clusters a month = rate × active coin-days of the test months / 15 months; model: the same rate on the unsampled coins, strata = population quartiles so the pooled rate is the population one):")
+    base = U / MONTHS15
+    print(f"   100 coins: {base:,.0f} active coin-days a month → {rate / 100 * base:.0f} a month [{lo / 100 * base:.0f}; {hi / 100 * base:.0f}]" + (f" (5,24 variant {lowr / 100 * base:.0f})" if lowr else "")
+          + f"; all ≈ 584 eligible coins (× {ALLCOINS}): {rate / 100 * base * ALLCOINS:.0f} a month [{lo / 100 * base * ALLCOINS:.0f}; {hi / 100 * base * ALLCOINS:.0f}]")
+    print("   $ a month at an assumed net edge (a model, not a result); % of the 500 $ margin / of a 2 500 $ deposit (V-238: percent from the margin):")
+    for nm, k in (("100 coins", 1.0), ("all coins", ALLCOINS)):
+        m = rate / 100 * base * k
+        for pos in (POS, POS15):
+            e = [m * pos * b / 1e4 for b in (10, 20)]
+            print(f"    {nm:9s} position {pos:,.0f} $: +10 bps = {e[0]:,.0f} $ ({e[0] / MARGIN * 100:.0f} % of margin, {e[0] / 2500 * 100:.0f} % of 2 500 $); +20 bps = {e[1]:,.0f} $ ({e[1] / MARGIN * 100:.0f} % / {e[1] / 2500 * 100:.0f} %)")
+    print("\n=== R2b (critic review 6b): size of (B) in TAKEN trades per kept cluster ===")
+    nk = int(a.sum())
+    gb = SC.get("mb", np.nan) / 1000
+    for kind in ("M", "L", "I"):
+        rg = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and x["clean"] and x["sa"] and x["fam"] == "T10"]
+        rf = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and not x["clean"] and x["sa"] and x["fam"] == "T10"]
+        if not rg or not rf:
+            continue
+        sd, mg, mf = rg[0]["sa"]["sd"], rg[0]["sa"]["mean"], rf[0]["sa"]["mean"]
+        tpc = rf[0]["sa"]["n"] / nk                                   # taken trades per kept first-trigger cluster (full scope)
+        N = (2.8 * sd / 15) ** 2                                       # taken trades for ±15 bps (2.8 = 1.96 + 0.84)
+        kc = N / tpc
+        cds = [kc / (r / 100) for r in (rate, hi, lo)]
+        print(f"  {kind}: sd {sd:.0f} bps (gap-clean P) → {N:.0f} taken trades for ±15 bps; taken per kept cluster {tpc:.2f} ({rf[0]['sa']['n']} / {nk}) → {kc:.0f} kept clusters = {cds[0]:,.0f} coin-days at {rate:.2f} per 100 "
+              f"(range {cds[1]:,.0f} … {cds[2]:,.0f} over the rate interval [{lo:.1f}; {hi:.1f}]) of {U:,} active coin-days of the 100 coins = {cds[0] / U * 100:.0f} % (≈ {max(cds[0] - d.sum(), 0):,.0f} coin-days beyond the replayed ones); "
+              f"≈ {cds[0] * gb:,.0f} GB at {SC.get('mb', np.nan):.1f} MB a coin-day, ≈ {cds[0] * SC.get('secs', 6.7) / 3600:,.0f} core-h at {SC.get('secs', 6.7):.1f} core-s")
+        ne = lambda m: (2.8 * sd / max(abs(m), 1e-9)) ** 2                # noqa: E731
+        print(f"     the edge ±15 bps can see: only |edge| ≥ 15 bps; the point estimates gap-clean {mg:+.1f} / full {mf:+.1f} bps are inside it; to resolve {mg:+.1f} (2.8·sd/|mean|)² = {ne(mg):,.0f} taken = {ne(mg) / tpc:,.0f} kept clusters "
+              f"= {ne(mg) / tpc / (rate / 100):,.0f} coin-days ({ne(mg) / N:.1f} × the ±15 size); to resolve {mf:+.1f} (full): {ne(mf):,.0f} taken = {ne(mf) / tpc / (rate / 100):,.0f} coin-days ({ne(mf) / N:.0f} ×)")
+    print("  Note: the sd is that of the gap-clean primary row, taken per cluster is the full-scope row; unfilled L / I are counted out (taken = filled). Follow a trade through a hole on minute bars (R4b), else the P rows are NR again at any size.")
 
 
 def year_wb(rows):
@@ -451,6 +524,7 @@ def main():
         secs.append(np.mean([pickle.load(open(f, "rb")).get("secs", 0) for f in glob.glob(f"{out}/{sub}/*/*.pkl")]))
     sz = [os.path.getsize(f"{STORE}/{t['sym']}/{t['day']}.t956") for t in trig[::4] if os.path.exists(f"{STORE}/{t['sym']}/{t['day']}.t956")]
     SC["mb"], SC["nmb"] = (float(np.mean(sz)) / 1e6 if sz else np.nan), len(sz)
+    SC["secs"] = float(sum(secs))
     print(f"records {len(R)}; trig coin-days {len(trig)}; smoke coin-days in the run: {sorted(SMOKE)} (money displayed on 10.12 before Amendment 2 → treated as SEEN)")
     fams = ["T10"] + (["T1"] if "--t1" in sys.argv else [])
     print(f"families run: {fams} (rows {12 * len(fams)}; best of {12 * len(fams)} flagged)")
@@ -481,6 +555,7 @@ def main():
                 print(f"\n{label(r)} by {key}:\n" + bucket(Ta, r["st"], key, B if len(B) else None).to_string())
     year_wb(rows)
     f8(rows, trig, float(sum(secs)))
+    r1b_r2b(rows, trig)
     f9(rows, trig, own)
     f10(R)
     f12_L(R)
