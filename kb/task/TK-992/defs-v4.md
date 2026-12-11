@@ -1,0 +1,10 @@
+# TK-992 step 2 — definitions v4 (critic round 3 FIX @ f86358c04, edits G1–G6 taken as written; committed BEFORE the count)
+
+Supersedes the named items of `defs-v3.md`; row, P1, P2 stand.
+
+- **G1 (P6 rule).** The row «clears the gap» only if the net pp a month **on E + Δ ITSELF ≥ the line's gap in BOTH years AND the take rate is above the twin's**. The twin's own net is printed beside; **twin net > 0 = the model prints free money = no money claim** (a placebo nets about minus its costs; a difference to a losing twin is not a pass).
+- **G2 (model gate, TK-991 lesson).** The SAME barrier model on the ORIGINAL first entries (stored fill, L, natr; return line L × 1,002 only after the touch; `rk`) must give per year: reached take 1 (engine takes ≥ 1) / return without a take / stop, each within 10 % of the engine count; the fee formula tied by model Σ net vs engine Σ net. Fail = «of 100» counts only, no money line.
+- **G3 (money of a take).** The «+1 NATR on the whole position» lower bound is withdrawn (q_pct 50, be on, rt_k on: take 1 closes half, the rest goes near the entry). **Lower bound = 0,5 NATR** (half at take 1, rest at breakeven, fees both legs); **central = n take-reached × the engine's mean net of first-entry trades with takes ≥ 1, by year**. Both printed; the rule reads the LOWER.
+- **G4 (exit prices).** Return exit price = the first print ≥ the return line × (1 + 1 bp), not the line; stop the same way (a jump through the line is a worse fill).
+- **G5 (twin).** PRIMARY twin = the mirror at the SAME moment: long at the first print above X + D (X = our exit price, D as in P5), take 1 NATR up, return line (X + D) × 0,998, stop 2,5 % down; same barriers and fills mirrored. The ±24 h twins stay SECONDARY, printed with the ratio twin / original 60-min range before the reference (a calmer twin is not a base).
+- **G6 (count now).** Share of triggers inside the 5-min coin cooldown (`cool_min 5`; lifting it = a named key change); first entries of the line that start while a re-entry holds the coin or the third slot (`p 3`) = displaced, n and the stored Σ; «none in 60 min» closed at the last print ≤ fill + 60 min as its own money line.
