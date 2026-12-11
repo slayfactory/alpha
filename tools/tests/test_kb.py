@@ -325,18 +325,22 @@ class Site(unittest.TestCase):
 
 
 class Archive(unittest.TestCase):
-    """TK-1018: архив и главная сайта — правила archive_map, три блока главной, поле topic."""
+    """TK-1018: архив и главная сайта — правила archive_map (v2: разовые, цепочка базы, keep), три блока главной, поля topic / kind."""
 
     def setUp(self):
         self.r = r = Repo()
         self.addCleanup(r.tmp.cleanup)
-        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[site]\nbase = "D-1"\nbase_numbers = "Измерено"\nrecent_days = "1"\n[archive]\nR-1 = "старый"\n', encoding="utf-8")
-        r.card("D-1", type_="decision", status="done", title="D-1 — база", links="TK-A", extra="topic: strategy\n", body="- Измерено: +10 $ на 5 сделках")
+        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[site]\nbase = "D-1"\nbase_entry = "L-1"\nbase_entry_line = "K5 line"\ncited_in = ["docs/cite.md"]\nbase_chain = ["D-1"]\n[keep]\nTK-K = "живая линия"\n[archive]\nR-1 = "старый"\n', encoding="utf-8")
+        (r.root / "docs" / "cite.md").write_text("правило S-5 действует", encoding="utf-8")
+        r.card("D-1", type_="decision", status="done", title="D-1 — база", links="TK-A", extra="topic: strategy\n")
         r.card("D-2", type_="decision", status="superseded", links="D-3")
         r.card("D-3", type_="decision", status="done", sup="D-2", links="D-1")
-        r.card("TK-A", status="done", links="D-1")                       # источник решения в силе
+        r.card("S-5", type_="decision", status="done", links="D-1", extra="topic: method\nkind: one-off\n")   # разовое, но названо в docs/cite.md → остаётся
+        r.card("S-7", type_="decision", status="done", links="D-1", extra="topic: method\nkind: one-off\n")   # разовое, исполнено
+        r.card("TK-A", status="done", links="D-1")                       # на неё ссылается шаг базы
         r.card("TK-B", status="done", links="D-1")                       # старая, никем не цитируется
-        r.card("TK-C", status="done", links="D-1", date="2026-12-10")    # свежая
+        r.card("TK-C", status="done", links="D-1", date="2026-12-10")    # свежая, но не в цепочке и не в keep
+        r.card("TK-K", status="done", links="D-1")                       # [keep]: последняя карточка живой линии
         r.card("TK-L", status="open", links="P-2", body="## Next\n\nделать X\n\n## Другое\n\nне это")
         r.card("P-1", type_="protocol", status="done", links="D-1")
         r.card("P-2", type_="protocol", status="running", links="D-1")
@@ -345,28 +349,36 @@ class Archive(unittest.TestCase):
         self.cards, _ = kb.load_cards(self.k)
 
     def test_archive_rules(self):
-        self.assertEqual(kb.archive_map(self.k, self.cards), {"D-2": "заменено: D-3", "TK-B": "задача закрыта, текущему состоянию не нужна",
+        closed = "задача закрыта: не в цепочке базы и не последняя карточка живой линии"
+        self.assertEqual(kb.archive_map(self.k, self.cards), {"D-2": "заменено: D-3", "S-7": "разовое, исполнено", "TK-B": closed, "TK-C": closed,
                                                                 "P-1": "протокол прошлой базы или закрытой задачи", "R-1": "старый"})
 
     def test_home_and_pages(self):
         out = self.r.root / "site"
+        entry = "L-1 · 2026-12-06T10:00+04:00 · П-42\n500 $ margin, lev 5, p = 3, 01.01–04.12.\n- L-9 K5 line: 3 / +1 / 2 → 12 / +1 014,5 / 3,45 / 120,8 / 39 d; ΔΣ → x\n"
+        kb.chron_entry = lambda k, eid: entry
         self.assertEqual(self.r.run("site", str(out))[0], 0)
         home = (out / "index.html").read_text(encoding="utf-8")
-        for need in ("База стратегии", "+10 $ на 5 сделках", "Сейчас в работе", "делать X", "Решения в силе", "Стратегия П-42", "Без темы"):
+        for need in ("База стратегии", "12 сделок · Σ +1 014,5 $ · Sharpe 3,45 · dd 120,8 $ · перехай 39 д", "2026-12-06", "Сейчас в работе", "делать X", "Решения в силе", "Стратегия П-42", "Без темы"):
             self.assertIn(need, home)
         self.assertNotIn("не это", home)                                  # только раздел Next
-        self.assertEqual(home.count('<details class="tp">'), 2)           # D-1 → strategy, D-3 → «Без темы»; D-2 в архиве
+        self.assertEqual(home.count('<details class="tp">'), 3)           # D-1 → strategy, S-5 → method (названо в cite_in), D-3 → «Без темы»; D-2 / S-7 в архиве
+        kb.chron_entry = lambda k, eid: ""
+        self.assertEqual(self.r.run("site", str(out))[0], 0)
+        self.assertIn("недоступна при сборке", (out / "index.html").read_text(encoding="utf-8"))
         self.assertNotIn('href="c/D-2.html"', home)
         self.assertIn("window.KB_ARCH=1", (out / "archive.html").read_text(encoding="utf-8"))
         self.assertIn("архив: старый", (out / "c" / "R-1.html").read_text(encoding="utf-8"))
         raw = (out / "data.js").read_text(encoding="ascii")
         by = {c["id"]: c for c in json.loads(raw[len("window.KB="):].rstrip().rstrip(";"))["cards"]}
-        self.assertEqual((by["TK-B"]["arch"], by["TK-A"]["arch"], by["D-2"]["arch"]), ("задача закрыта, текущему состоянию не нужна", "", "заменено: D-3"))
+        self.assertEqual((by["TK-B"]["arch"], by["TK-A"]["arch"], by["D-2"]["arch"]), ("задача закрыта: не в цепочке базы и не последняя карточка живой линии", "", "заменено: D-3"))
 
     def test_topic_check_and_menu(self):
         self.assertIn(("no-topic", "warning"), self.r.issues())
         self.r.card("D-4", type_="decision", status="done", links="D-1", extra="topic: zzz\n")
         self.assertIn(("bad-topic", "error"), self.r.issues())
+        self.r.card("D-6", type_="decision", status="done", links="D-1", extra="topic: method\nkind: later\n")
+        self.assertIn(("bad-kind", "error"), self.r.issues())
         self.assertIn('<details class="dd cur">', kb.site_nav("", "/chron/", "hyp"))
         self.assertNotIn("<details", kb.site_nav("", "", "home"))
 
