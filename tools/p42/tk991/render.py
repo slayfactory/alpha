@@ -47,7 +47,13 @@ def main(src, out):
             f"Entry groups: above the zone {D['grp'].get('above', 0)}, inside the zone {D['grp'].get('inside', 0)}, below L {D['grp'].get('below', 0)}; P_cur below L: {gm['pcur_below']}. "
             f"Money = engine net × 5 on 2 500 $ (% of the deposit, position = deposit); pp a month = Σ ÷ {f1(MONTHS)} months; a fire counts only if its decision is before the original exit (E8 changes the trade).")
     o(HEAD + "\n")
-    o(f"Base gate of the first-passage model on the ORIGINAL entries: engine {D['gate']['engine']} · model {D['gate']['model']} · outcomes {D['gate']['outcomes']} · within ±25 % per class: **{D['gate']['within_25pct']}**.\n")
+    GATE = bool(D["gate"]["within_25pct"])
+    NA = "n/a (gate failed)"
+    o(f"Base gate of the first-passage model on the ORIGINAL entries: engine {D['gate']['engine']} · model {D['gate']['model']} · outcomes {D['gate']['outcomes']} · within ±25 % per class: **{GATE}**."
+      + ("" if GATE else " The gate FAILED: the re-entry model reproduces the engine's class counts only roughly, so its money (Σ %, pp a month) is NOT printed in I2 / J / K; counts and win rates only.") + "\n")
+    xt = D["gate"].get("xtab", {})
+    if xt:
+        o("Gate cross-tab, engine exit kind > model outcome (trades): " + " · ".join(f"{k} {v}" for k, v in sorted(xt.items())) + ". Engine class > model class: " + " · ".join(f"{k} {v}" for k, v in sorted(D["gate"].get("conf", {}).items())) + ".\n")
 
     # ── A: primary, per kind × class, both lines
     for name, sel in LS:
@@ -195,7 +201,7 @@ def main(src, out):
         f2_ = [r for r in X if r["r2"]["filled"]]
         f1_ = [r for r in X if r["r1"]["filled"]]
         oc = collections.Counter(r["r2"]["outcome"] for r in f2_)
-        o(f"| {name} | {len(X)} | {len(f2_)} | {oc['take']} / {oc['return']} / {oc['stop']} / {oc['time']} | {f2(sum(r['r2']['r_pct'] for r in f2_))} | {f1(100 * np.mean([r['r2']['cls'] == 'win' for r in f2_])) if f2_ else '—'} | {len(f1_)} | {f2(sum(r['r1']['r_pct'] for r in f1_))} | {sum(1 for r in X if r['r1'].get('dead'))} |")
+        o(f"| {name} | {len(X)} | {len(f2_)} | {oc['take']} / {oc['return']} / {oc['stop']} / {oc['time']} | {f2(sum(r['r2']['r_pct'] for r in f2_)) if GATE else NA} | {f1(100 * np.mean([r['r2']['cls'] == 'win' for r in f2_])) if f2_ else '—'} | {len(f1_)} | {f2(sum(r['r1']['r_pct'] for r in f1_)) if GATE else NA} | {sum(1 for r in X if r['r1'].get('dead'))} |")
     o("")
     # ── J: re-entry lines after the capitulation
     o("### J. ONE re-entry after the capitulation (primary guard), K0N + e: R1 = engine's own entry on the same level (K3 fires only, level alive); R2 = «другой вход» second confirmed break ('сетап кололся' for K1/K2)\n")
@@ -211,9 +217,9 @@ def main(src, out):
             if not x:
                 return "0"
             oc = collections.Counter(r[key]["outcome"] for r in x)
-            return f"{len(x)} · {f2(sum(r[key]['r_pct'] for r in x))} · {f1(100 * np.mean([r[key]['cls'] == 'win' for r in x]))} · {oc['take']}/{oc['return']}/{oc['stop']}/{oc['time']}"
+            return f"{len(x)} · {f2(sum(r[key]['r_pct'] for r in x)) if GATE else 'n/a'} · {f1(100 * np.mean([r[key]['cls'] == 'win' for r in x]))} · {oc['take']}/{oc['return']}/{oc['stop']}/{oc['time']}"
         dcap = sum(r["d"] for r in R)
-        o(f"| {kind} | {n} | {st(x1, 'r1')} | {st(x2, 'r2')} | {f2((dcap + sum(r['r2']['r_pct'] for r in x2)) / MONTHS)} | {f2((dcap + sum(r['r1']['r_pct'] for r in x1)) / MONTHS) if kind in ('K3', 'ANY') else '—'} |")
+        o(f"| {kind} | {n} | {st(x1, 'r1')} | {st(x2, 'r2')} | {f2((dcap + sum(r['r2']['r_pct'] for r in x2)) / MONTHS) if GATE else NA} | {(f2((dcap + sum(r['r1']['r_pct'] for r in x1)) / MONTHS) if GATE else NA) if kind in ('K3', 'ANY') else '—'} |")
     o("")
     # ── K: fat 70
     FAT = D["fat"]
@@ -224,14 +230,62 @@ def main(src, out):
     for tid, fv in sorted(FAT.items(), key=lambda kv: -kv[1]["mfe60"]):
         m, r = meta[tid], rt_by[tid]
         r2 = r["r2"]
-        s2 = f"{r2['delay']} · {f2(r2['r_pct'])} · {r2['outcome']}" if r2["filled"] else "not filled"
+        s2 = f"{r2['delay']} · {f2(r2['r_pct']) if GATE else 'n/a'} · {r2['outcome']}" if r2["filled"] else "not filled"
         r1 = r["r1"]
-        s1 = f"{r1['delay']} · {f2(r1['r_pct'])} · {r1['outcome']}" if r1["filled"] else ("dead" if r1.get("dead") else "not filled")
+        s1 = f"{r1['delay']} · {f2(r1['r_pct']) if GATE else 'n/a'} · {r1['outcome']}" if r1["filled"] else ("dead" if r1.get("dead") else "not filled")
         o(f"| {tid} | {m['day']} | {m['kind']} · {m['cl']} · {m['hold']} · {f2(m['pnl'])} | {int(fv['mfe60'])} | {r['k1'] if r['k1'] is not None else '—'} / {r['k2'] if r['k2'] is not None else '—'} / {r['k3'] if r['k3'] is not None else '—'} | {s2} | {s1} |")
     o("")
     fr = [rt_by[t] for t in FAT]
     f2f = [r for r in fr if r["r2"]["filled"]]
-    o(f"Fat set summary: R2 filled {len(f2f)} of {len(fr)}; R2 Σ {f2(sum(r['r2']['r_pct'] for r in f2f))} % ({f2(sum(r['r2']['r_pct'] for r in f2f) / MONTHS)} pp a month, selected on the outcome = hindsight set, NOT a rate); the same R2 on ALL rt exits is table I2.\n")
+    o(f"Fat set summary: R2 filled {len(f2f)} of {len(fr)}; R2 Σ {(f2(sum(r['r2']['r_pct'] for r in f2f)) + ' % (' + f2(sum(r['r2']['r_pct'] for r in f2f) / MONTHS) + ' pp a month') if GATE else NA}, selected on the outcome = hindsight set, NOT a rate); the same R2 on ALL rt exits is table I2.\n")
+
+    # ── L: the 33 trades with P_cur below L (apart)
+    pc = {tid for tid, m in meta.items() if m["pcur_below"]}
+    o(f"### L. The {len(pc)} trades with P_cur BELOW L (the current pivot is the lower one; K2 then sits below L), primary guard, K0N + e\n")
+    o("| kind | trades | classes (stop · small · win) | fires on them | Δ Σ % | Δ pp a month |")
+    o("|---|---|---|---|---|---|")
+    cc = collections.Counter(meta[t]["cl"] for t in pc)
+    for kind in KINDS:
+        R = [r for r in P["fix5"]["rows"][kind] if r["id"] in pc]
+        o(f"| {kind} | {len(pc)} | {cc['stop']}·{cc['small']}·{cc['win']} | {len(R)} | {f2(sum(r['d'] for r in R))} | {f2(sum(r['d'] for r in R) / MONTHS)} |")
+    o("")
+    # ── M: what the price DID — the 42 stops
+    def pic(pa):
+        if pa is None:
+            return "—"
+        if pa["vs_edge"] > 0:
+            return "A never entered the zone"
+        if pa["vs_L"] > 0:
+            return "B entered the zone, L not touched"
+        if pa["vs_L"] > -5.0:
+            return "C touched L inside the 5 bps band"
+        return "D stabbed L beyond the guard"
+    def tt(x):
+        return "—" if x is None else str(x)
+    S2 = [s_ for s_ in S if s_.get("path")]
+    o(f"### M. What the price DID before each stop ({len(S2)} of {len(S)} stops with a path; bps from the lowest 1-s low in entry+1 s … the bar before the stop fill; + = the low stayed ABOVE the line, − = below)\n")
+    o("Pictures: A the low never reached the zone edge L × 1,001 · B reached the zone, never touched L · C touched L but stayed inside the 5 bps band · D stabbed L beyond the guard (the only picture K1 / K2 / the engine return exit can use).\n")
+    o("| trade | day | entry grp / bps | hold s | low vs zone edge | vs L | vs P_cur | vs P_prev | MFE bps (at s) | first zone s | rise low → stop bps | picture | K3 fire s |")
+    o("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for s_ in sorted(S2, key=lambda x: x["day"]):
+        pa = s_["path"]
+        vp = "—" if pa["vs_prev"] is None else f1(pa["vs_prev"])
+        o(f"| {s_['id']} | {s_['day']} | {s_['grp']} {s_['e_bps']} | {s_['hold']} | {f1(pa['vs_edge'])} | {f1(pa['vs_L'])} | {f1(pa['vs_cur'])} | {vp} | {f1(pa['mfe'])} ({pa['t_mfe']}) | {tt(pa['t_zone'])} | {f1(pa['rise_after'])} | {pic(pa)} | {s_['fires'].get('K3', '—')} |")
+    o("")
+    pcs = collections.Counter(pic(s_["path"]) for s_ in S2)
+    o("Stops by picture: " + " · ".join(f"{k} {v}" for k, v in sorted(pcs.items())) + f". Median MFE {f1(float(np.median([s_['path']['mfe'] for s_ in S2])))} bps, median closest approach to L {f1(float(np.median([s_['path']['vs_L'] for s_ in S2])))} bps (+ = above), median hold {int(np.median([s_['hold'] for s_ in S2]))} s.\n")
+    # ── N: the same read by class — is the pivot picture a property of the stop trades?
+    o("### N. The same picture by class — all 616 (path from entry+1 s to the original exit), primary guard\n")
+    o("| class | trades | A / B / C / D | armed (picture D) by 60 s / 300 s / 900 s / ever, of 100 | median MFE bps | median hold s | median closest approach vs L bps |")
+    o("|---|---|---|---|---|---|---|")
+    for cl in CLS:
+        X = [m["path"] for m in meta.values() if m["cl"] == cl and m.get("path")]
+        if not X:
+            continue
+        c = collections.Counter(pic(x)[0] for x in X)
+        ta = np.array([x["t_arm"] if x["t_arm"] is not None else 10 ** 9 for x in X])
+        o(f"| {cl} | {len(X)} | {c['A']} / {c['B']} / {c['C']} / {c['D']} | {f1(100 * np.mean(ta <= 60))} / {f1(100 * np.mean(ta <= 300))} / {f1(100 * np.mean(ta <= 900))} / {f1(100 * np.mean(ta < 10 ** 9))} | {f1(float(np.median([x['mfe'] for x in X])))} | {int(np.median([x['hold'] for x in X]))} | {f1(float(np.median([x['vs_L'] for x in X])))} |")
+    o("")
     open(out, "w", encoding="utf-8").write("\n".join(W) + "\n")
 
 

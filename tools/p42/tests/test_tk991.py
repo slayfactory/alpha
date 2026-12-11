@@ -164,3 +164,21 @@ def test_engine_reentry_same_level_alive_and_dead():
     lo[20] = 99.90                                          # the level was stabbed after the entry: dead, no re-entry
     r = K.reentry_engine(hi, lo, first, last, 40, 5, 100.0, 100.25, G, 0.0005)
     assert not r["filled"] and r["dead"]
+
+
+def test_entry_second_is_skipped():
+    """TK-991 fix: a low inside the entry second can precede the fill, so detectors start at ke + 1 (`Trade.i0`)."""
+    import types
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tk991"))
+    meta = {"id": "x", "line": "", "cl": "stop", "w": 1, "sym": "S", "sig": 0, "ent": 5_000, "ext": 30_000, "kind": "stop", "mo": "2026-01", "period": "2026",
+            "pnl": 0.0, "ent_px": 100.2e8, "b0": 0, "n": 40}
+    setup = {"L": 100.0, "members": [(99.9, 1, 2), (100.0, 3, 4)], "tick": 0.01}
+    t = K.Trade(meta, setup, "/nonexistent")
+    assert t.ke == 5 and t.i0 == 6 and t.xe == 30
+    lo, last = bars(100.2)
+    lo[5], last[5] = 100.0 * 1.001 * (1 - G) - 0.01, 100.2 * 1.001   # a zone entry AND a return, both INSIDE the entry second
+    t._px = {"lo": lo, "last": last, "hi": np.full(N, 101.0), "first": np.full(N, 100.2)}
+    import counts as Cn
+    assert "K3" not in Cn.fires_of(t, G)                    # artifact of the entry second is not a fire
+    lo[8], last[8], last[9] = 100.0 * 1.001 * (1 - G) - 0.01, 100.1, 100.0 * 1.001 * (1 + G) + 0.01
+    assert Cn.fires_of(t, G)["K3"] == [(8, 9)]              # the same pattern one second later IS a fire

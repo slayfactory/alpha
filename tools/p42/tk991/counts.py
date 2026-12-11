@@ -180,14 +180,36 @@ def run_point(T, ctxs, natrs, name, spec, with_twin=True):
 def base_gate(T, natrs) -> dict:
     """the first-passage model on the ORIGINAL entries: does it reproduce the engine's class counts (tolerance ± 25 % per class, stated before the run)?"""
     cnt, eng = collections.Counter(), collections.Counter(t.cl for t in T)
-    outc = collections.Counter()
+    outc, xt, conf = collections.Counter(), collections.Counter(), collections.Counter()
     for t in T:
         hi, lo, fi, la = (t.px[k] for k in ("hi", "lo", "first", "last"))
         r = K.first_passage(hi, lo, fi, la, t.ke, t.ent_px / 1e8, t.L, K.G_PRIMARY / 1e4, natrs[t.id], slip_in=0.0, horizon=HORIZON)
         cnt[r["cls"]] += 1
         outc[r["outcome"]] += 1
+        xt[f"{t.kind}>{r['outcome']}"] += 1                          # engine exit kind > model first-passage outcome
+        conf[f"{t.cl}>{r['cls']}"] += 1                              # engine class > model class (trade by trade)
     ok = all(abs(cnt[c] - eng[c]) <= 0.25 * eng[c] for c in ("win", "small", "stop"))
-    return dict(model=dict(cnt), engine=dict(eng), outcomes=dict(outc), within_25pct=bool(ok))
+    return dict(model=dict(cnt), engine=dict(eng), outcomes=dict(outc), xtab=dict(xt), conf=dict(conf), within_25pct=bool(ok))
+
+
+def path_of(t: K.Trade) -> dict | None:
+    """what the price DID from the bar after the entry second to the bar before the original exit: closest approach to L / P_cur / P_prev / the zone edge (bps, + = still above), MFE for the short, first zone entry / first arm (stab of L x (1 - 5 bps)) in s after the entry."""
+    a, b = t.i0, t.xe
+    lo, hi = t.px["lo"], t.px["hi"]
+    if b <= a:
+        return None
+    seg = lo[a:b]
+    j = int(np.argmin(seg))
+    mn = float(seg[j])
+    ent = t.ent_px / 1e8
+    edge = t.L * (1.0 + K.ZONE)
+    g = K.G_PRIMARY / 1e4
+    z = np.flatnonzero(seg <= edge)
+    r = np.flatnonzero(seg <= t.L * (1.0 - g))
+    rise = float(hi[a + j:b].max()) / mn - 1.0
+    return dict(vs_L=(mn / t.L - 1) * 1e4, vs_cur=(mn / t.P_cur - 1) * 1e4, vs_prev=((mn / t.P_prev - 1) * 1e4) if t.P_prev else None, vs_edge=(mn / edge - 1) * 1e4,
+                mfe=(ent - mn) / ent * 1e4, t_mfe=int(a + j - t.ke), t_zone=int(a + z[0] - t.ke) if len(z) else None, t_arm=int(a + r[0] - t.ke) if len(r) else None,
+                rise_after=rise * 1e4, hold=int(t.xe - t.ke))
 
 
 def stops_detail(T, fires_p, natrs) -> list[dict]:
@@ -196,11 +218,11 @@ def stops_detail(T, fires_p, natrs) -> list[dict]:
     for t in T:
         if t.cl != "stop":
             continue
-        lo = t.px["lo"][t.i0:t.xe + 1]
+        lo = t.px["lo"][t.i0:t.xe]
         mn = float(lo.min()) if len(lo) else t.L
         out.append(dict(id=t.id, line=t.line, day=t.m["day"], mo=t.mo, grp=t.grp, e_bps=round(t.e_bps, 1), hold=int((t.ext - t.ent) / 1000), depth_bps=round((t.L - mn) / t.L * 1e4, 1),
                         armed=bool(mn <= t.L * (1 - K.G_PRIMARY / 1e4)), pnl=round(t.pnl / 25.0, 2), fires={k: fires_p[k][t.id]["fire"] for k in KINDS if t.id in fires_p[k]},
-                        natr_bps=round(natrs[t.id] * 1e4, 1)))
+                        natr_bps=round(natrs[t.id] * 1e4, 1), path=path_of(t)))
     return out
 
 
@@ -260,7 +282,7 @@ def main(root: str, tape: str, out_json: str, limit: int = 0):
     res["rt"] = rt_read(T, ctxs, natrs, fires_p)
     res["fat"] = fat_set(T)
     res["trade_meta"] = {t.id: dict(sym=t.sym, day=t.m["day"], ent_px=t.ent_px / 1e8, L=t.L, line=t.line, cl=t.cl, kind=t.kind, hold=int((t.ext - t.ent) / 1000), pnl=round(t.pnl / 25.0, 3),
-                                    grp=t.grp, pcur_below=bool(t.P_cur < t.L - 1e-12)) for t in T}
+                                    grp=t.grp, pcur_below=bool(t.P_cur < t.L - 1e-12), path=path_of(t)) for t in T}
     json.dump(res, open(out_json, "w"), default=float)
     print("done", out_json, flush=True)
 
