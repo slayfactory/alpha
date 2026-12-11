@@ -1,25 +1,24 @@
-# The Judge's check: П-<NN> <protocol | report <file>> (<YYYY-MM-DD>)
+# Critic check: П-<NN> <protocol | report <file>> (<YYYY-MM-DD>)
 
-**Result:** accepted | return — <one line>.
+**Result:** PASS | FIX — <one line>.
 
 ## What was checked
-Files (protocol, report, raw data on the Steam Deck — paths), what was recomputed independently.
+Files (protocol, report, data, srv paths), what was recomputed independently.
 
-## Contract items (В-156)
-| contract item | yes / no | checked by what (own run / a click on the live page / a file reconciliation) |
-|---|---|---|
-
-## Skill gates
+## Gates (`docs/research/RULEBOOK.md`)
 | gate | yes / no | remark |
 |---|---|---|
-| written before the outcomes (thresholds, verdict rule, trial budget) | | |
-| config of variants (§5, В-129): all variants, all columns, values reconciled with the shapes/sets of the run, «no» where there is none | | |
-| the decision — by August and September separately; fresh days do not take part in the decision (В-115) | | |
-| the method reconciled with a full run before the numbers | | |
-| months separately; intervals; the conclusion by rule R2 (П-02 §12, the Judge `b39d9c5`), not by effective N | | |
-| correction for search (Holm/DSR) over the whole family of checks | | |
-| deviations recorded and taken into account in the conclusion | | |
-| the conclusion is not stronger than the measurement | | |
+| VESSELS row complete; the ceiling COUNTED before the run | | |
+| one-line thesis; the data SEE the object at the decision moment | | |
+| written before the outcomes: thresholds, verdict rule, trial budget, falsifier with a number | | |
+| variants table complete, values reconciled with the run arguments | | |
+| fee VIP 3, window (all data), delay 4 ms stated; per year, month, coin and side | | |
+| the method reconciled with the reference before the numbers | | |
+| the bar: what size of effect it sees, a dumb rule beside it | | |
+| an action compared on the affected setups vs the same-count null | | |
+| stops and small minuses as two lines; avg win / avg loss with counts; trade list; sum without top 3; p=1 | | |
+| four cells with their checks; every «no» ships the not-checked list and the opposite direction | | |
+| deviations recorded; the conclusion is not stronger than the measurement | | |
 
 ## Recomputation of key numbers
 | number in the report | mine | matched? |

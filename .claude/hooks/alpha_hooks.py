@@ -12,7 +12,7 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
   gets the child rule instead.
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
-  browser automation, forbidden host, pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
+  browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
   data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, Thesis / Vessel / Ceiling of an
   executor), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child),
@@ -22,7 +22,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "sleep", "storagebox", "u677479", "/box/",
+_TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
              "claude-artifacts")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
@@ -264,6 +264,10 @@ QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
 BROWSER = re.compile(r"(?:^|[;&|(]\s*)(?:npx\s+(?:-y\s+)?|npm\s+exec\s+|python3?\s+-m\s+)?(?:playwright|puppeteer)\b|--headless\b")
 FORBIDDEN_HOST = re.compile(r"139\.99\.91\.22")
+# В-154: Solta and docker services on VPS Sofia are the owner's. A mutating docker verb, or systemctl / service stop / disable / restart of solta,
+# in an ssh command to Sofia; reading (docker ps, logs, inspect) passes.
+SOFIA_OWNER = re.compile(r"\bdocker(?:-compose)?\b[^;&|\n]*?(?<![\w-])(?:stop|rm|kill|restart|down|prune|rmi|pause|update)(?![\w-])|"
+                         r"\b(?:systemctl|service)\b(?=[^;&|\n]*(?<![\w-])(?:stop|disable|restart|mask|kill)(?![\w-]))[^;&|\n]*solta", re.I)
 KILL_BY_NAME = re.compile(r"(?:^|[\s;&|(\"'])(?:pkill|killall)\b")
 POLL_LOOP = re.compile(r"\b(?:while|until)\b(.*?)\bdone\b", re.S)
 # The delete and store-verify guards are a TEXT rule, not a parser (three verifier RETURNs found a gap in every parse of the shell line):
@@ -383,6 +387,9 @@ def shell_verdict(cmd):
                                      "name — `systemctl stop <your own unit>`."))
         if v in ("ssh", "scp", "rsync", "sftp", "curl", "wget", "ping", "nc", "telnet") and FORBIDDEN_HOST.search(sg):
             out.append(("forbidden-host", "AGENTS.md Machines (В-102, В-104): the old collector 139.99.91.22 is not used."))
+        if v == "ssh" and "13.140.29.171" in sg and SOFIA_OWNER.search(sg):
+            out.append(("sofia-owner-services", "Owner rule В-154 (13.11): Solta and docker services on VPS Sofia are the owner's — do not stop, "
+                                                "remove, restart or prune them; reading (docker ps, logs) is fine."))
         if v not in TEXTUAL and v != "ssh" and BROWSER.search(plain):
             out.append(("local-browser", "Preferences 8 (28.09 «зачем на моей машине»): no headless browser or Playwright on the owner's "
                                          "PC — run it on Sofia (ssh)."))

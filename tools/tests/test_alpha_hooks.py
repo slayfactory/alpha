@@ -179,6 +179,20 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash("ssh -i k root@139.99.91.22 uptime"), ["forbidden-host"])
         self.assertEqual(bash("grep -rn 139.99.91.22 docs/"), [])
 
+    def test_sofia_owner_services(self):  # В-154
+        for c in ("ssh -i k root@13.140.29.171 'docker stop solta-web'",
+                  'ssh root@13.140.29.171 "cd /opt/solta && docker compose down"',
+                  "ssh root@13.140.29.171 docker system prune -af",
+                  "ssh root@13.140.29.171 'systemctl restart solta-bot'"):
+            self.assertEqual(bash(c), ["sofia-owner-services"], c)
+        for c in ("ssh root@13.140.29.171 'docker ps -a'",  # reading is fine
+                  "ssh root@13.140.29.171 'docker logs --tail 50 solta-web'",
+                  "ssh root@13.140.29.171 'systemctl status solta-bot'",
+                  "ssh root@5.231.25.224 'docker stop x'",  # srv is not Sofia
+                  'git commit -m "never docker stop on Sofia 13.140.29.171"',
+                  "grep -rn docker docs/"):
+            self.assertEqual(bash(c), [], c)
+
     def test_pkill_on_srv(self):
         self.assertEqual(bash('ssh root@5.231.25.224 "pkill -f alpha"'), ["pkill-srv"])
         self.assertEqual(bash("ssh root@13.140.29.171 'pkill -f tk862_hdr.js'"), [])  # Sofia builds are not srv

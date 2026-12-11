@@ -30,7 +30,7 @@ Work rules (owner orders, item numbers of `.claude/preferences.md`):
 - Readiness only from the machine's counter in percent, never from a report (10).
 - Tests once, only the touched module: `bash tools/vps-check.sh <tree> test <filter>`; no cargo build/test on the PC (8, 38). Prove a bug before the fix (34).
 - The card holds «Algorithm: variants — …; measurement — …; chosen — … because …» (6) and «Weak points» (45).
-- A trading conclusion → the alpha-research skill and the checklist of `docs/research/CRITICAL-THINKING.md`.
+- A trading conclusion → the rules in `docs/research/RULEBOOK.md`, the alpha-research skill and the checklist of `docs/research/CRITICAL-THINKING.md`.
 - Hot path in `src/`: zero allocations after warm-up, event time only, no REST in the loop, no f64 price.
 - One codebase: new sims reuse crate modules, no standalone copies.
 - Analysis tables go to the srv DB, run-keyed, one command; md holds only a pointer (В-179).
