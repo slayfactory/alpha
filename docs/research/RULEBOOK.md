@@ -56,7 +56,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Four cells TP / FP / TN / FN, each with its checks; the 7 complaints of В-264 are the checklist. [V02]
 - «Работает» for an action (В-267): both years affected Δ > 0 and > null p95; CI > 0 in one year; Δ ≥ 0 in ≥ 50 % of months with ≥ 3 affected setups; holds without the best month and coin; перехай ≤ base × 1,25 and max stops in a row ≤ base + 1. [V13]
 - «Кандидат» = Δ > 0 in both years, > p95 in one and > p50 in the other (→ forward days, not a decision). «Мало сделок» = < 20 affected setups a year. n ≥ 100 trades is only the «we trade» gate, never an analysis filter (S-82). [V13]
-- Every «yes»: found on these data? best of how many? by construction? how few trades? unseen days? Stated as good (digest 3). [V09, P09]
+- Every «yes»: found on these data? best of how many? by construction? how few trades? unseen days? Stated as good + ONE caveat (digest 3). [V09, P09]
 - Every «no»: nearest-to-working variant, the opposite action counted, stops and small minuses separately, the list of what was NOT checked. «No edge» only after the method was audited against the source idea; never a one-line «не работает: <story>». [V08, F06]
 - Cutting stops + small minuses is a result even if Σ $ stays flat; the trade-off is stated in counts, never dismissed (В-263). A skip filter is judged by stop enrichment (stops cut % vs trades cut %), never «without N stops ≈ 0». [V04, V10]
 - Twin not beaten → «плюс, не отличим от волатильности»; bar «net > 0 in both years». After a run, moves 5–7 give leads, not verdicts. [V11, V12]

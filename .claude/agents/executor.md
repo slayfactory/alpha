@@ -18,4 +18,4 @@ Work rules (preferences item numbers):
 - Hot path in `src/`: `AGENTS.md`, «Checks, git, code».
 - One codebase: new sims reuse crate modules, no standalone copies. An analysis needed twice goes to `tools/`; one-off scripts stay out of the branch (34).
 - The owner's PC and threads: digest 23 (≤ 2 python processes, heavy work on srv).
-- Forbidden for you: merge to master, deleting data (a hook refuses a recursive delete under /data/), files outside the brief's scope; commit only your files. Force-push: `AGENTS.md`.
+- Forbidden for you: merge to master, never rebase, retarget; deleting data (a hook refuses a recursive delete under /data/), files outside the brief's scope; commit only your files. Force-push: `AGENTS.md`.
