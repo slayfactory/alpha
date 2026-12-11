@@ -185,42 +185,71 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash('git commit -m "ssh and pkill are banned on srv"'), [])
 
     def test_store_verify(self):
-        self.assertEqual(bash("alpha breakout tick --store-verify"), ["store-verify"])
-        self.assertEqual(bash("grep -rn -- --store-verify docs/"), [])
-        self.assertEqual(bash('python tools/kb.py find "--store-verify"'), [])  # replay: a quoted search word is not the flag
-        self.assertEqual(bash("python tools/chron.py add --text '--store-verify is banned'"), [])
-        self.assertEqual(bash("ssh srv '/data/tk855/bin/alpha-live.tk885 breakout tick --store-verify'"), ["store-verify"])
-        self.assertEqual(bash('python tools/chron.py add --text "run alpha --store-verify"'), [])  # quoted text, not a flag
-        self.assertEqual(bash('python tools/chron.py add --text "cd x; run alpha --store-verify"'), [])
-        self.assertEqual(bash("ssh srv 'cd /data/tk855; ./alpha breakout tick --store-verify'"), ["store-verify"])
-        self.assertEqual(bash("systemd-run --unit=u /data/tk855/bin/alpha breakout tick --store-verify"), ["store-verify"])
+        # text rule: the flag anywhere in the command text blocks (the verifier's misses: systemd-run inside ssh quotes, ./alpha, cargo)
+        for c in ("alpha breakout tick --store-verify",
+                  "ssh srv '/data/tk855/bin/alpha-live.tk885 breakout tick --store-verify'",
+                  "ssh srv 'cd /data/tk855; ./alpha breakout tick --store-verify'",
+                  "ssh srv 'systemd-run --unit=u -p MemoryMax=40G /data/tk855/bin/alpha breakout tick --store-verify'",
+                  "systemd-run --unit=u /data/tk855/bin/alpha breakout tick --store-verify",
+                  'ssh srv "nohup bash -c \'/data/tk855/bin/alpha tick --store-verify\' &"',
+                  "cargo run --release -- tick --store-verify"):
+            self.assertEqual(bash(c), ["store-verify"], c)
+        # text arguments of chron.py / kb.py / git commit / gh, a quoted search word, text-only programs
+        for c in ('python tools/chron.py add --text "run alpha --store-verify"',
+                  'python tools/chron.py add --text "cd x; run alpha --store-verify"',
+                  "python tools/chron.py add --text '--store-verify is banned'",
+                  'python tools/kb.py find "--store-verify"',
+                  'git commit -m "docs: no --store-verify on the tick store"',
+                  'gh pr create --body "never alpha --store-verify"',
+                  "grep -rn -- --store-verify docs/"):
+            self.assertEqual(bash(c), [], c)
 
     def test_ssh_poll_loop(self):
         self.assertEqual(bash("until ssh srv test -f /data/x/READY; do sleep 30; done"), ["ssh-poll"])
         self.assertEqual(bash('ssh srv "until test -f /data/x/READY; do sleep 30; done"'), [])  # the loop runs on srv
 
     def test_delete_protected_data(self):
-        self.assertEqual(bash('ssh srv "rm -rf /data/collect/binance/2026-11"'), ["delete-data"])
-        self.assertEqual(bash('ssh srv "rm -rf /data/tk968/h1/tq"'), [])  # an agent's own task output is not a dataset
-        self.assertEqual(bash('ssh srv "rm -rf /box/tk902-bench"'), [])  # a throwaway dir of its own
-        # replay (3 of 3 blocks were false): the path of a dataset sits in another command of the same quoted remote line
-        self.assertEqual(bash("ssh srv 'cd /data/tk952; rm -rf raw1h/B; python3 o.py /data/collect/binance/data/s.jsonl 6'"), [])
-        self.assertEqual(bash("ssh srv 'cd /data/tk899/a3; rm -rf fill; ls /data/p42-tk599/tick-store | wc -l'"), [])
-        self.assertEqual(bash("ssh srv 'ls /data/collect/x && rm -rf /data/collect/x/old'"), ["delete-data"])
-        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/tick-store/2026-11"'), ["delete-data"])
-        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/scratch-run"'), [])  # not the tick store itself
-        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/bin"'), ["delete-data"])  # the engine binary stays protected
-        # a relative rm after `cd <dataset>` is a delete of the dataset (the verifier: 6df07f4b9 blocked it, 22b2e4466 let it pass)
-        self.assertEqual(bash("ssh srv 'cd /data/collect && rm -rf *'"), ["delete-data"])
-        self.assertEqual(bash("ssh srv 'cd /data/collect; rm -rf binance'"), ["delete-data"])
-        self.assertEqual(bash("cd /data/collect && rm -rf binance"), ["delete-data"])  # cd and rm in two segments of one machine
-        self.assertEqual(bash("ssh srv 'cd /data/collect/binance && cd data && find . -delete'"), ["delete-data"])
-        self.assertEqual(bash("ssh srv 'cd /data/collect; cd /data/tk952; rm -rf raw1h'"), [])  # the cwd moved to an own dir
-        self.assertEqual(bash("ssh srv 'cd /data/collect; rm -rf /data/tk952/raw1h'"), [])  # an absolute own path
-        self.assertEqual(bash("ssh srv 'cd /data/tk899/a3; rm -rf fill; ls /data/collect/x'"), [])
-        self.assertEqual(bash("cd /data/collect\nssh srv 'rm -rf raw1h'"), [])  # an ssh line is a fresh shell
-        self.assertEqual(bash("rm -rf target/debug"), [])
-        self.assertEqual(bash('ssh srv "rm -rf /data/collect/binance/2026-11" # Owner delete: «удали ноябрь»'), [])
+        # text rule: a delete verb and a raw-dataset token anywhere in the command (ssh quotes, pipes, cd included)
+        for c in ('ssh srv "rm -rf /data/collect/binance/2026-11"',
+                  "ssh srv 'cd /data/collect && rm -rf *'",  # 6df07f4b9 blocked, 22b2e4466 let it pass
+                  "ssh srv 'cd /data/collect; rm -rf binance'",
+                  "cd /data/collect && rm -rf binance",
+                  "ssh srv 'cd /data/collect/binance && cd data && find . -delete'",
+                  "ssh srv 'find /data/collect -name x | xargs rm -rf'",  # the verifier's later misses
+                  "find /data/collect -name '*.zip' | xargs rm -rf",
+                  "ssh srv 'cd /data && rm -rf collect'",
+                  "ssh srv 'cd /data/tk1 && rm -rf ../collect'",
+                  "ssh srv 'cd /data && rm -rf collect/binance'",
+                  'ssh srv "rm -rf /data/p42-tk599/bin"',
+                  'ssh srv "rm -rf /data/p42-tk599/tick-store/2026-11"',
+                  "ssh srv 'cd /data/p42-tk599 && rm -rf tick-store'",
+                  "ssh srv 'cd /data && find tick-store -name x -delete'",
+                  'ssh srv "rm -rf /data/liq-vendor/x"',
+                  "ssh srv 'rm -rf /data/bnws/old'",
+                  "ssh -p 23 u677479@u677479.your-storagebox.de rm -r old",
+                  "rsync -a --delete /tmp/x/ /box/srv-cold/y/",
+                  'python3 -c "import shutil; shutil.rmtree(\'/data/collect/x\')"',
+                  "ssh srv 'ls /data/collect/x && rm -rf /data/collect/x/old'"):
+            self.assertEqual(bash(c), ["delete-data"], c)
+        # own outputs: no dataset token, or no delete verb
+        for c in ('ssh srv "rm -rf /data/tk968/h1/tq"',
+                  'ssh srv "rm -rf /box/tk902-bench"',
+                  "ssh srv 'cd /data/tk952; rm -rf raw1h/BTCUSDT-2026-12-07; python3 o.py j.json ours-npz raw1b out.jsonl'",
+                  "ssh srv 'cd /data/tk899/a3; rm -rf fill; mkdir fill; ls /data/tk899/a3 | wc -l'",
+                  "ssh srv 'cd /data/p42-tk700; rm -rf out'",
+                  "ssh srv 'ls /data/collect/x; wc -l /data/p42-tk599/tick-store/x'",
+                  "ssh srv 'tail -3 /data/collect/binance/log'",
+                  "ssh srv 'cd /data/tk1; rm -f z.zip; echo tick-store ok'",  # replay: a bare name far from the rm
+                  "ssh srv 'systemctl status collector-prune-binance-delete.timer; ls /data/collect/binance/data/'",  # `-delete.timer` is a unit
+                  "ssh srv 'journalctl -u x | grep raw-delete-v1; ls /data/collect'",
+                  "rm -rf target/debug",
+                  'grep -rn "rm -rf /data/collect" docs/',
+                  'git commit -m "guard: no rm -rf of /data/collect or tick-store"',
+                  'python tools/chron.py add --text "rm -rf /data/collect was refused"',
+                  'ssh srv "rm -rf /data/collect/binance/2026-11" # Owner delete: «удали ноябрь»'):
+            self.assertEqual(bash(c), [], c)
+        # known false positive of a text rule (replay: tk952 x2, tk899 x1 a week): an own cleanup and a READ of a dataset in one line
+        self.assertEqual(bash("ssh srv 'cd /data/tk952; rm -rf raw1h/B; python3 o.py /data/collect/binance/data/s.jsonl 6'"), ["delete-data"])
 
     def test_ordinary_commands_pass(self):
         for c in ("ls -la", "git status", "python tools/kb.py check", "cargo fmt --check", "cat <<'EOF'\nssh pkill rm -rf /data/x\nEOF"):
