@@ -4,12 +4,17 @@ Runtime: Orca (since 11.12.2026, В-279, TK-1005). Children = native agents (`.c
 
 Older blocks (02.12 – 11.12, the bb era, thread tables, every UPDATE of 11.12) — [docs/archive/plan/coord-handoff-2026-12-11.md](../archive/plan/coord-handoff-2026-12-11.md) and [coord-handoff-2026-12-02-to-12-10.md](../archive/plan/coord-handoff-2026-12-02-to-12-10.md).
 
-## State 11.12 night
+## State 11.12 ~24:00 (coordinator context 268k — handoff)
 
-- Live children: none. bb threads of the old setup are not used; their worktrees (`~/.bb/plugins/environment-git-worktree/...`) hold only merged or abandoned branches.
-- Merged 11.12: TK-985, 988, 989, 990, 991, 992, 993, 1003, 1004 (see the archive for each result).
-- MAIN ORDERS: В-277 (never agree because it was said; numbers first), В-278 (critical thinking = checking, not distrust; `docs/research/CRITICAL-THINKING.md`). Frame: В-276 communicating vessels, `docs/research/VESSELS.md` (every task starts as its row). 08.12 owner: «работаем без клира сам решу когда» — never ask the owner for /clear.
-- srv unit `tk986-liqrest` (all liquidation hours → `/data/liq-vendor/all`) may still run; nobody waits for it.
+- Merged 11.12 evening: TK-1005 (bb → Orca: native agents `.claude/agents/`, one hook `alpha_hooks.py`), В-281 (verifier + critic = Opus 5.5 high; turbo-critic Fable 5.2 high ONLY on the owner's request), TK-1006 (rules rebuild: memory MEMORY.md = digest of 27 core rules loaded whole, 12 rules in the hook, handoff at 265k = В-280), token-spend findings (`docs/findings/token-spend-2026-12-11.md`, 516 M effective tokens / 7 days).
+- Running children (native agents of this session; their completion notifications arrive here; SendMessage by id to continue):
+  - `a98d3bcdf4a2d8780` исп · TK-1008 · research-rules — audit of research rule sources (alpha-research skill, VESSELS, CRITICAL-THINKING, CHRONICLE, kb/rule) → `docs/findings/research-rules-audit-2026-12-11.md` + one research rulebook draft. Next: critic (Opus) → implement.
+  - `aa1a46ba08670e971` исп · TK-1008 · decisions-in-force — which of 477 decision cards stand → `docs/findings/decisions-in-force-2026-12-11.md`. Next: critic → status fixes + gaps into the rule system.
+  - `a831f86c58525e91c` исп · TK-1007 · repo-structure v2 — the critic-cut «Do» list of `docs/findings/repo-structure-2026-12-11.md` (AGENTS map + «new results → task card», B1 w/o BUSINESS-TASK, B3, B5b, stray critic files). Next: verifier (Opus) → merge.
+- NEXT when a slot frees (≤ 3 children): the children panel — owner 11.12: «если токены уйдут на постройку и больше не будут тратиться мне нравится!». An Orca sidebar panel (plugin) fed by SubagentStart / SubagentStop hooks writing a JSON file: rows role · task · model · minutes; «закончили сегодня: N». 0 tokens in operation. Same task: the Stop length hook counts code-block lines as prose — count a code block like a table.
+- Owner file outside the repo: `C:/Users/Георгий/Documents/alpha-workflow.md` (how the workflow is run, Russian, for a friend; models per В-281).
+- Owner asked twice, no answer: remove bb leftovers (14 `bb` processes, 37 old bb worktrees).
+- MAIN ORDERS: В-277 (numbers first, never agree because it was said), В-278 (critical thinking = checking). Frame В-276 `docs/research/VESSELS.md`. Never ask the owner for /clear.
 
 ## Open
 
