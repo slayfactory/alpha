@@ -73,7 +73,7 @@ class Coordinator(unittest.TestCase):
 
     def test_go_question_blocked(self):
         p = transcript(user("ок"), assistant("Протокол готов. Запускать?"))
-        self.assertIn("LAUNCHED NOW", H.on_stop({"transcript_path": p})["reason"])
+        self.assertIn("запусти", H.on_stop({"transcript_path": p})["reason"])
         p = transcript(user("ок"), assistant("Нужны деньги на сервер. Запускать?\nOwner decision: money — аренда"))
         self.assertIsNone(H.on_stop({"transcript_path": p}))
 
@@ -105,10 +105,10 @@ class CodeBlock(unittest.TestCase):
 
     def test_long_block_blocked_by_rows(self):
         p = transcript(user("что там?"), assistant("Готово.\n" + self.block(12)))
-        self.assertIn("12 rows", H.on_stop({"transcript_path": p})["reason"])
+        self.assertIn("12 строк в таблицах", H.on_stop({"transcript_path": p})["reason"])
 
     def test_block_and_table_are_two_tables(self):
-        self.assertIn("2 tables", H.length_verdict(self.block(3) + "\n\n| a | b |\n|---|---|\n| 1 | 2 |", False))
+        self.assertIn("2 табл.", H.length_verdict(self.block(3) + "\n\n| a | b |\n|---|---|\n| 1 | 2 |", False))
 
     def test_unclosed_fence_and_blank_lines(self):
         self.assertEqual(H.measure("x\n```\na\n\nb"), (1, 1, 2))
@@ -149,11 +149,11 @@ class Style(unittest.TestCase):
     """Stop, coordinator turns: preferences 4 / 5 / 29. The false-positive cases are real phrases of the week's replay."""
 
     def test_bps(self):
-        self.assertIn("never bps", coordinator("Стоп короче на 12 bps."))
+        self.assertIn("Без bps", coordinator("Стоп короче на 12 bps."))
         self.assertEqual(coordinator("Комиссия `1,4 bps` взята из брифа."), "")  # in backticks; no bare id outside
 
     def test_bare_task_id(self):
-        self.assertIn("bare task", coordinator("Результат в карточке TK-895."))
+        self.assertIn("голых номеров", coordinator("Результат в карточке TK-895."))
         self.assertEqual(coordinator("Результат в карточке `TK-895`, решение «В-258»."), "")
 
     def test_utc(self):
@@ -161,11 +161,11 @@ class Style(unittest.TestCase):
         self.assertEqual(coordinator("Окно закрывается в 14:00 UTC = 18:00 GMT+4."), "")
 
     def test_estimate_range(self):
-        self.assertIn("ONE nearest", coordinator("Срок: 8–13 часов, оценка."))
+        self.assertIn("одно время", coordinator("Срок: 8–13 часов, оценка."))
         self.assertEqual(coordinator("Новый час начинается через 6–25 минут после конца часа."), "")
 
     def test_agree_opener(self):
-        self.assertIn("В-277", coordinator("Согласен.\nСчитаю дальше."))
+        self.assertIn("не «согласен»", coordinator("Согласен.\nСчитаю дальше."))
         self.assertEqual(coordinator("Согласен: 12 из 40 стопов режет фильтр."), "")  # a number in line 1
 
     def test_auc(self):
@@ -173,7 +173,7 @@ class Style(unittest.TestCase):
         self.assertEqual(coordinator("AUC 0,71: из 100 сигналов верны 12, базовая доля 9."), "")
 
     def test_idle_only_after_an_agent_event(self):
-        self.assertIn("NO owner text", coordinator("Простой.", event=True))
+        self.assertIn("только результат", coordinator("Простой.", event=True))
         self.assertEqual(coordinator("Простой.", event=False), "")
 
     def test_dropped_patterns_stay_quiet(self):  # replay: 308 false blocks a week (rules audit, critic)

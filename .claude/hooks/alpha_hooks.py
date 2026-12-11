@@ -182,15 +182,10 @@ def length_verdict(text, agent):
     if agent:
         if prose <= AGENT_PROSE and tables <= 1 and rows <= AGENT_ROWS:
             return None
-        return (f"Owner rule (10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»): this turn answers an AGENT "
-                f"event, the message has {prose} prose lines, {tables} tables, {rows} rows. Limit ≤ {AGENT_PROSE} prose "
-                f"lines and one table ≤ {AGENT_ROWS} rows. No finished checked result → ONE line. A result → its line first, "
-                "number first. No process. Rewrite.")
+        return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {AGENT_PROSE}/1/{AGENT_ROWS}. Короче."
     if prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS:
         return None
-    return (f"Owner rule (11.12 «зачем пишешь так дохуя?»): the answer has {prose} prose lines, {tables} tables, {rows} rows. "
-            f"Limit ≤ {OWNER_PROSE} prose lines, {OWNER_TABLES} table ≤ {OWNER_ROWS} rows; the literal question in line 1. "
-            "Rewrite shorter. Only if the owner asked for detail in this message, start with «Подробно по запросу:».")
+    return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
 
 
 def go_verdict(text):
@@ -200,10 +195,7 @@ def go_verdict(text):
     tail = re.sub(r"«[^»]*»|`[^`]*`|\"[^\"]*\"", "", tail)  # quoted examples are not a question
     if not GO_ASK.search(tail):
         return None
-    return ("Owner rule (AGENTS.md Permission 27.11; owner 10.12 «так было уже милион раз буквально»): you ended by asking "
-            "for a go. A step of the owner's own order (protocol, critic, run, verifier, merge after PASS, the next task "
-            "from a result) is LAUNCHED NOW, not asked. Launch it, then rewrite as «запущено: …». Only for a new direction / "
-            "money / risk / irreversible keep the question and add «Owner decision: <which> — <why>».")
+    return "Не спрашивай «запускать?» — запусти. Решение владельца → строка «Owner decision: …»."
 
 
 # ---------- coordinator style (preferences 4 / 5 / 29; audit rows O02 O05 O12 O13 M04 E01 E38) ----------
@@ -233,26 +225,20 @@ def style_verdict(text, agent_event):
     lines = [ln for ln in bare.splitlines() if ln.strip()]
     out = []
     if BPS.search(bare):
-        out.append(("bps", "Owner rule (19.11 «я в бп не понимаю»): $ and % of the $500 margin, never bps. Rewrite in $ and %; "
-                           "a bps figure only inside `backticks`."))
+        out.append(("bps", "Без bps — $ и %."))
     if BARE_ID.search(bare):
-        out.append(("bare-id", "Owner rule (03.12 «не признаю задачи», 11.12 «нормально можно написать?»): no bare task / decision "
-                               "number (TK-, В-, G-) — say what it is in trading words; an id only in `backticks` or «…»."))
+        out.append(("bare-id", "Без голых номеров задач — словами."))
     if any(UTC.search(ln) and "GMT+4" not in ln for ln in lines):
-        out.append(("utc", "Owner rule (22.09): the owner's clock is GMT+4; no bare UTC / «…Z» times."))
+        out.append(("utc", "Время в GMT+4, не UTC."))
     if any(ESTIMATE_RANGE.search(ln) and ESTIMATE_LINE.search(ln) for ln in lines):
-        out.append(("estimate-range", "Owner rule (28.11, 01.12): a deadline question gets ONE nearest clock time in GMT+4, "
-                                      "labelled «оценка»; no ranges."))
+        out.append(("estimate-range", "Срок — одно время, без диапазона."))
     first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
     if AGREE_OPEN.search(first) and not re.search(r"\d", first):
-        out.append(("agree-opener", "В-277 (11.12 «ты рил согласился потому что я так сказал?»): the first line is what the checked "
-                                    "numbers say, with the number — not «Согласен / Ты прав». No numbers → «не посчитано»."))
+        out.append(("agree-opener", "Первая строка — число, не «согласен»."))
     if AUC.search(bare) and "из 100" not in bare:
-        out.append(("auc", "Owner rule (10.12 «заливал что угадывает с 90%»): a model claim = «из 100 сигналов верны N» + the base "
-                           "rate; AUC never as a percent."))
+        out.append(("auc", "Модель — «из 100 сигналов верны N», не AUC."))
     if agent_event and (IDLE_FIRST.search(first) or IDLE_PHRASE.search(bare)):
-        out.append(("idle", "Owner rule (22.11, 10.12 «зачем мне это знать?»): an agent event with no result or decision gets NO "
-                            "owner text — no «Простой», «waiting:», «ещё идёт», «critic PASS». Write nothing or the result only."))
+        out.append(("idle", "Без «ещё идёт» — только результат."))
     return out
 
 
