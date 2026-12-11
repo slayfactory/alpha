@@ -112,4 +112,4 @@ Engine counters over the 16 windows (K0N cells / K5N cells): 155 / 134 re-entry 
 
 ## 8. Дальше (Next)
 
-Nothing is ordered on this rule: the verdict is «не работает» for the exact rule; it stays a lead only through the book flag (second arm) and an age sweep on the engine, both outside TK-999. The wide stop + far take (TK-998) remains the line whose tail is the unresolved price; the owner's whole-period equity and trades of the rule cell and the base are published on the site (card `kb/task/TK-999.md`).
+Nothing is ordered on this rule: the verdict is «не работает» for the exact rule; it stays a lead only through the book flag (second arm) and an age sweep on the engine, both outside TK-999. The wide stop + far take (TK-998) remains the line whose tail is the unresolved price; the owner's whole-period equity and trades of the rule cell and the base are published on the site: trades http://5.231.25.224:8090/#trades/tk999-base (base, 615) and http://5.231.25.224:8090/#trades/tk999-sk1 (rule cell, 711); equity of both with the % axis and 100 % reinvest http://5.231.25.224:8090/#equity/tk999-base.tk999-sk1 (card `kb/task/TK-999.md`, «Pages»).

@@ -34,6 +34,8 @@ LAST_DAY = "2026-11-13"
 PAGE = os.environ.get("PAGE", "/data/pages/ml")
 WORK = os.environ.get("TK999_WORK", "/data/tk999/page")
 ST25, ST26 = "/data/tk904/w/ticks", "/data/p42-tk599/tick-store"
+# a run page filters its rows by the period list of the page's default tab (App.tsx `perOf(S.per)[2]`, TR_SHOW = ['c5n'] since TK-892): the rows carry that tab's id, else the table is empty
+PER = "C5N"
 KIND_RU = dict(B.KIND_RU, sb="выход застрявшей (60 с, занятая монета)")
 
 
@@ -127,13 +129,13 @@ def build(root: str, cell: str, tag: str, name: str, note: str, lev: int, dry: b
         out = f"{WORK}/dry-{tag}"
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    trades, bad, empty, nolvl, gdev = [], [], [], 0, 0.0
+    trades, bad, empty, nolvl, gdev, ndev = [], [], [], 0, 0.0, 0.0
     for i, (x, k) in enumerate(zip(items, keys), 1):
         r = x["r"]
         hi, lo, last, npr, miss = cache[k]
         if npr == 0 or miss:
             empty.append((i, x["sym"], npr, miss))
-        cost = float(r["fees"]) + float(r["funding"])
+        cost = float(r["fees"]) - float(r["funding"])      # engine CSV: net = gross − fees + funding (funding is signed, negative = paid): costs = gross − net
         net = float(r["net"])
         gdev = max(gdev, abs(last - float(r["gross"])))
         xp, g, nlots = FP.exit_px([dict(o) for o in x["fills"]])
@@ -147,22 +149,24 @@ def build(root: str, cell: str, tag: str, name: str, note: str, lev: int, dry: b
             pk = B.chart(x, x["win"], now_ms)
             json.dump(pk, open(cf_, "w"), separators=(",", ":"))
         json.dump(pk, open(f"{out}/{i}.json", "w"), separators=(",", ":"))
-        fees = float(r["fees"])
+        fees = cost      # the page takes the trade's costs from the break-even (be = entry × (1 − costs / stake)) and checks Σ fills − costs = P&L: costs = fees − funding (signed), else a trade with funding shows a fills sum off its P&L
+        ndev = max(ndev, abs(g - cost - net))
         be = FP.breakeven([dict(o) for o in x["fills"]], fees)
         ep = int(r["entry_px_e8"]) / E8
         lvl = x["lvl"]
         nolvl += lvl is None
-        trades.append([i, "TK999", x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), lvl, r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
+        trades.append([i, PER, x["sym"], x["ent"], x["ext"], round(ep, 8), round(xp, 8), lvl, r["kind"], round(net, 6), 0, [], pk["t0"], pk["n"],
                        round(ep * (1.0 - fees / 500.0), 8), round(be, 8), mfe, mae, 0, nlots])
     pp = json.load(open(f"{PAGE}/data/trades/index.json"))
     v = int(dt.datetime.now(dt.timezone.utc).timestamp())
-    index = dict(v=v, feats=[], kinds=KIND_RU, periods={"TK999": name}, k=0, silhouette=None, clusters=[], lo="2025-08-01", hi=LAST_DAY, live_hi=None, live_ms=None, note=note,
+    index = dict(v=v, feats=[], kinds=KIND_RU, periods={PER: name}, k=0, silhouette=None, clusters=[], lo="2025-08-01", hi=LAST_DAY, live_hi=None, live_ms=None, note=note,
                  cols=["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots"], trades=trades)
     index.update({kk: pp[kk] for kk in ("margin", "pos", "scale") if kk in pp})
     index["lev"] = lev
     json.dump(index, open(out + "/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     s = sum(t[9] for t in trades)
-    print(f"{tag}: trades {len(trades)}, Σ engine {s:.4f} $ (× 5 = {s * 5:.2f}), МПП≥P&L≥МПУ violations {len(bad)}, empty paths {len(empty)} {empty[:6]}, no level {nolvl}, max |path end − gross| {gdev:.2e}")
+    print(f"{tag}: trades {len(trades)}, Σ engine {s:.4f} $ (× 5 = {s * 5:.2f}), МПП≥P&L≥МПУ violations {len(bad)}, empty paths {len(empty)} {empty[:6]}, no level {nolvl}, max |path end − gross| {gdev:.2e}, max |Σ fills − costs − net| {ndev:.2e}")
+    assert ndev <= 1e-5, ("Σ fills − fees − funding != net", ndev)
     if dry:
         return 0 if not bad else 3
     os.makedirs(os.path.dirname(out0), exist_ok=True)
