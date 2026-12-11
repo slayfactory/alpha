@@ -586,15 +586,89 @@ def git_lines(repo, *args):
     return [x.decode("utf-8", "replace") for x in r.stdout.split(b"\0") if x] if r.returncode == 0 else []
 
 
+# TK-1006: проверки карточки задачи, ставшей done в этом коммите (preferences 6 / 35 / 45 / 48, В-263; аудит H1 и H2)
+CARD_ALGO = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**(?:Algorithm|Алгоритм)\**[ \t]*:(.*)$")
+CARD_ALGO_WORDS = (("variants", "варианты"), ("measurement", "замер"), ("chosen", "выбран"))
+CARD_WEAK = re.compile(r"(?im)^#{1,6}[ \t]*(?:Weak points|Слабые места)\b")
+CARD_RUN = re.compile(r"Σ|P&L|Sharpe|Шарп")
+CARD_METRICS_NA = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**Metrics\**[ \t]*:[ \t]*n/a\b")
+CARD_METRICS = (  # (what the owner asked for, regex)
+    ("перехай / re-high days", re.compile(r"перехай|re-?high", re.I)),
+    ("drawdown / DD", re.compile(r"drawdown|просадк|\bDD\b", re.I)),
+    ("win rate / WR", re.compile(r"win[ -]?rate|винрейт|\bWR\b", re.I)),
+    ("Sharpe", re.compile(r"Sharpe|Шарп", re.I)),
+    ("stops n·$", re.compile(r"\bstops?\b|стоп", re.I)),
+    ("small minuses n·$", re.compile(r"small (?:minuses|losses)|мелк\w+ минус|небольш\w+ минус|малых минус", re.I)),
+)
+
+
+def card_gaps(text, was_done):
+    """Что не хватает карточке задачи, которая стала done в этом коммите; [] — всё есть или карточка не новая done."""
+    try:
+        meta, body = parse_card_text(text)
+    except ValueError:
+        return []  # front matter проверяет kb check
+    if meta.get("type") != "task" or meta.get("status") != "done" or was_done:
+        return []
+    gaps = []
+    m = CARD_ALGO.search(body)
+    if not m:
+        gaps.append("no «Algorithm: variants — …; measurement — …; chosen — … because …» line (preferences 6); "
+                    "infra / code-only card: «Algorithm: n/a — reason»")
+    elif "n/a" not in m.group(1).lower() and not all(any(w in m.group(1).lower() for w in ws) for ws in CARD_ALGO_WORDS):
+        gaps.append("Algorithm line lacks variants / measurement / chosen (preferences 6), or write «Algorithm: n/a — reason»")
+    if not CARD_WEAK.search(body):
+        gaps.append("no «Weak points» heading (preferences 45)")
+    if CARD_RUN.search(body) and not CARD_METRICS_NA.search(body):
+        miss = [name for name, rx in CARD_METRICS if not rx.search(body)]
+        if miss:
+            gaps.append("run card lacks key metrics (preferences 35, В-263): " + ", ".join(miss)
+                        + "; no run in this card: «Metrics: n/a — reason»")
+    return gaps
+
+
+def staged_done_cards(kb):
+    """[(путь, текст в индексе, был ли done в HEAD)] для staged kb/task/TK-N.md (добавлены или изменены)."""
+    out = []
+    items = git_lines(kb.repo, "diff", "--cached", "--name-only", "--diff-filter=AM", "-z", "--", kb.rel)
+    for name in items:
+        if not re.fullmatch(r".*kb/task/TK-\d+\.md", name.replace("\\", "/")):
+            continue
+        new = subprocess.run(["git", "-C", str(kb.repo), "show", ":" + name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        if new.returncode != 0:
+            continue
+        old = subprocess.run(["git", "-C", str(kb.repo), "show", "HEAD:" + name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        was_done = False
+        if old.returncode == 0:
+            try:
+                was_done = parse_card_text(old.stdout.decode("utf-8", "replace"))[0].get("status") == "done"
+            except ValueError:
+                pass
+        out.append((name, new.stdout.decode("utf-8", "replace"), was_done))
+    return out
+
+
 def cmd_precommit(kb, a):
-    """Для git-хука и хука Claude: `kb check` только если в коммит попал kb/ (или, с --changed, есть любые правки kb/)."""
+    """Для git-хука и хука Claude: `kb check` только если в коммит попал kb/ (или, с --changed, есть любые правки kb/);
+    потом (только staged) карточки задач, ставшие done: Algorithm, Weak points, метрики прогона (TK-1006, H1 / H2)."""
     if a.changed:
         names = [x[3:] for x in git_lines(kb.repo, "status", "--porcelain", "-z", "--", kb.rel)]
     else:
         names = git_lines(kb.repo, "diff", "--cached", "--name-only", "-z", "--", kb.rel)
     if not names:
         return 0
-    return cmd_check(kb, a)
+    rc = cmd_check(kb, a)
+    if rc or a.changed:
+        return rc
+    try:  # a bug of this gate never blocks a commit
+        bad = [(n, g) for n, t, w in staged_done_cards(kb) for g in [card_gaps(t, w)] if g]
+    except Exception:
+        return 0
+    for name, gaps in bad:
+        print("kb precommit: %s set to done —" % name)
+        for g in gaps:
+            print("  - " + g)
+    return 1 if bad else 0
 
 
 def cmd_install_hook(kb, a):

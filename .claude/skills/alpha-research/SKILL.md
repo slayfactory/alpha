@@ -11,6 +11,8 @@ description: >
 
 # Research in alpha
 
+The owner's standing rules for research (in the memory index before 11.12): `references/owner-rules.md` — read it at the start of a task.
+
 A backtest is a measurement, not a result. Research differs from brute-force search in that the question, the data,
 the metric and the verdict rule are written **before** the run, and the result is read with the noise and the number of trials.
 

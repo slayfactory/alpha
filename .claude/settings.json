@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
+            "command": "python -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
           }
         ]
       }
@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
+            "command": "python -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
           }
         ]
       }
@@ -57,7 +57,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
+            "command": "python -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Agent|Task|mcp__claude-artifacts__(publish_version|publish_files|create_from_type|edit_version)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\"",
+            "timeout": 10
           }
         ]
       }
