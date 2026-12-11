@@ -25,10 +25,10 @@ async function check(p, tag) {
   ok(idx.lev === LEV, `${tag}: index lev ${idx.lev}`);
   const sub = await p.textContent('#tr-sub');
   ok(sub.includes(`позиция ${POSL} $ (маржа 500 $ × плечо ${LEV})`), `${tag}: subtitle «${sub}»`);
-  const mb = await p.$$eval('[data-flt="m"] button[data-v]', bs => bs.map(b => [b.dataset.v, b.innerText.replace(/\s+/g, ' ').trim()]));      // TK-1000: month buttons with the year
+  const mb = await p.$$eval('[data-flt="m"] button[data-v]', bs => bs.map(b => [b.dataset.v, b.childNodes[0].textContent.trim(), +((b.querySelector('span') || {}).innerText || 0)]));      // TK-1000: month buttons with the year
   const ym = new Map(); T.forEach(t => { const d = new Date(t[idx.cols.indexOf('entry_ms')] + 4 * 3600e3); const k = d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; ym.set(k, (ym.get(k) || 0) + 1); });
   const mbm = mb.filter(x => x[0] !== '0');
-  ok(mbm.length === ym.size && mbm.every(([v, t]) => /^[а-я]+ 20\d\d( \d+)?$/.test(t) && ym.get(+v) === +(t.match(/ (\d+)$/) || [0, ym.get(+v)])[1] && t.includes(String(Math.floor(+v / 100)))), `${tag}: month buttons carry the year (${mbm.map(x => x[1]).join(' | ')}) = ${ym.size} year-months of the trades`);
+  ok(mbm.length === ym.size && mbm.every(([v, t, c]) => /^[а-я]+ 20\d\d$/.test(t) && t.endsWith(' ' + Math.floor(+v / 100)) && ym.get(+v) === c), `${tag}: month buttons carry the year and their counts (${mbm.map(x => x[1] + ' ' + x[2]).join(' | ')}) = the ${ym.size} year-months of the trades`);
   const heads = await p.$$eval('[data-trt] thead th', ths => ths.map(t => t.innerText.replace(/ [↑↓]$/, '')));
   ok(JSON.stringify(heads) === JSON.stringify(COLS), `${tag}: columns ${heads.join(' | ')}`);
   const sh = await p.$$eval('[data-trs] thead th', ths => ths.map(t => t.innerText));

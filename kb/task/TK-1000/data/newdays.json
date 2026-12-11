@@ -1,0 +1,950 @@
+{
+ "tk999-base": {
+  "new": {
+   "days": 27,
+   "n": 24,
+   "simple": -5.3625596,
+   "comp": -5.285566159863409,
+   "dd": 6.154000592005232,
+   "gap": 17,
+   "sharpe": -5.5236249954375465,
+   "stop": [
+    4,
+    -6.3498719999999995
+   ],
+   "small": [
+    12,
+    -1.3605539999999998
+   ],
+   "win": [
+    8,
+    2.3478664
+   ],
+   "rr": 0.6090108121133645,
+   "wr": 33.33333333333333,
+   "max_stops_row": 1,
+   "max_minus_row": 6
+  },
+  "old": {
+   "days": 470,
+   "n": 615,
+   "simple": 50.4688176,
+   "comp": 63.46802892223224,
+   "dd": 7.751520084031631,
+   "gap": 52,
+   "sharpe": 2.754347164081348,
+   "stop": [
+    42,
+    -65.3071198
+   ],
+   "small": [
+    239,
+    -29.5122586
+   ],
+   "win": [
+    334,
+    145.288196
+   ],
+   "rr": 1.2891192109256966,
+   "wr": 54.3089430894309,
+   "max_stops_row": 2,
+   "max_minus_row": 9
+  },
+  "label": "base K0N + e, stop 2,5 %",
+  "new_trades": [
+   {
+    "day": "2026-11-15",
+    "sym": "INJUSDT",
+    "kind": "rt",
+    "pct": -0.061,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-17",
+    "sym": "KAVAUSDT",
+    "kind": "trail",
+    "pct": 0.255,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-19",
+    "sym": "BREVUSDT",
+    "kind": "rt",
+    "pct": -0.167,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-20",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.253,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-21",
+    "sym": "ELSAUSDT",
+    "kind": "rt",
+    "pct": 0.346,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-23",
+    "sym": "VVVUSDT",
+    "kind": "trail",
+    "pct": 0.297,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "BTWUSDT",
+    "kind": "rt",
+    "pct": -0.233,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "ZECUSDT",
+    "kind": "rt",
+    "pct": -0.015,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-25",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": -0.175,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-27",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.204,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-30",
+    "sym": "TAGUSDT",
+    "kind": "rt",
+    "pct": -0.182,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-01",
+    "sym": "OUSDT",
+    "kind": "rt",
+    "pct": -0.104,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-02",
+    "sym": "BLESSUSDT",
+    "kind": "rt",
+    "pct": -0.107,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "BILLUSDT",
+    "kind": "stop",
+    "pct": -1.213,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "MEMEUSDT",
+    "kind": "rt",
+    "pct": -0.059,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "BULLAUSDT",
+    "kind": "rt",
+    "pct": -0.076,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "ENAUSDT",
+    "kind": "rt",
+    "pct": 0.102,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "USELESSUSDT",
+    "kind": "stop",
+    "pct": -1.257,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "BTCUSDT",
+    "kind": "rt",
+    "pct": -0.052,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "LITUSDT",
+    "kind": "rt",
+    "pct": -0.129,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-06",
+    "sym": "FIGHTUSDT",
+    "kind": "rt",
+    "pct": 0.11,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "RIVERUSDT",
+    "kind": "stop",
+    "pct": -2.615,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "POWERUSDT",
+    "kind": "trail",
+    "pct": 0.781,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "IOTXUSDT",
+    "kind": "stop",
+    "pct": -1.264,
+    "w": "fwd"
+   }
+  ]
+ },
+ "tk999-sk1": {
+  "new": {
+   "days": 27,
+   "n": 32,
+   "simple": -6.9261344,
+   "comp": -6.773884440237388,
+   "dd": 7.30246074686538,
+   "gap": 17,
+   "sharpe": -6.346934203136417,
+   "stop": [
+    2,
+    -3.9066811999999995
+   ],
+   "small": [
+    22,
+    -5.3673196
+   ],
+   "win": [
+    8,
+    2.3478664
+   ],
+   "rr": 0.7594995247358617,
+   "wr": 25.0,
+   "max_stops_row": 1,
+   "max_minus_row": 9
+  },
+  "old": {
+   "days": 470,
+   "n": 711,
+   "simple": 50.5240902,
+   "comp": 63.972085317973914,
+   "dd": 6.714056020178094,
+   "gap": 71,
+   "sharpe": 3.0694655993198543,
+   "stop": [
+    15,
+    -23.521908800000002
+   ],
+   "small": [
+    364,
+    -70.7499806
+   ],
+   "win": [
+    332,
+    144.7959796
+   ],
+   "rr": 1.7533774562039361,
+   "wr": 46.69479606188467,
+   "max_stops_row": 1,
+   "max_minus_row": 13
+  },
+  "label": "+ stuck-short exit 60 s + one re-entry, stop 2,5 %",
+  "new_trades": [
+   {
+    "day": "2026-11-15",
+    "sym": "INJUSDT",
+    "kind": "sb",
+    "pct": -0.176,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-15",
+    "sym": "INJUSDT",
+    "kind": "rt",
+    "pct": -0.059,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-17",
+    "sym": "KAVAUSDT",
+    "kind": "trail",
+    "pct": 0.255,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-19",
+    "sym": "BREVUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-19",
+    "sym": "BREVUSDT",
+    "kind": "rt",
+    "pct": -0.186,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-20",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.253,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-21",
+    "sym": "ELSAUSDT",
+    "kind": "rt",
+    "pct": 0.346,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-23",
+    "sym": "VVVUSDT",
+    "kind": "trail",
+    "pct": 0.297,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "BTWUSDT",
+    "kind": "rt",
+    "pct": -0.233,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "ZECUSDT",
+    "kind": "rt",
+    "pct": -0.015,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-25",
+    "sym": "MMTUSDT",
+    "kind": "sb",
+    "pct": -0.065,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-27",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.204,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-30",
+    "sym": "TAGUSDT",
+    "kind": "rt",
+    "pct": -0.182,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-01",
+    "sym": "OUSDT",
+    "kind": "rt",
+    "pct": -0.104,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-02",
+    "sym": "BLESSUSDT",
+    "kind": "sb",
+    "pct": -0.418,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-02",
+    "sym": "BLESSUSDT",
+    "kind": "rt",
+    "pct": -0.055,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "BILLUSDT",
+    "kind": "sb",
+    "pct": -1.081,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "MEMEUSDT",
+    "kind": "sb",
+    "pct": -0.295,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "MEMEUSDT",
+    "kind": "rt",
+    "pct": -0.07,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "BULLAUSDT",
+    "kind": "sb",
+    "pct": -0.636,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "BULLAUSDT",
+    "kind": "rt",
+    "pct": -0.058,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "ENAUSDT",
+    "kind": "rt",
+    "pct": 0.102,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "USELESSUSDT",
+    "kind": "sb",
+    "pct": -0.536,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "BTCUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "BTCUSDT",
+    "kind": "rt",
+    "pct": -0.05,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "LITUSDT",
+    "kind": "sb",
+    "pct": -0.278,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "LITUSDT",
+    "kind": "rt",
+    "pct": -0.124,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-06",
+    "sym": "FIGHTUSDT",
+    "kind": "rt",
+    "pct": 0.11,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "RIVERUSDT",
+    "kind": "stop",
+    "pct": -2.615,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "POWERUSDT",
+    "kind": "trail",
+    "pct": 0.781,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "IOTXUSDT",
+    "kind": "sb",
+    "pct": -0.431,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "IOTXUSDT",
+    "kind": "stop",
+    "pct": -1.291,
+    "w": "fwd"
+   }
+  ]
+ },
+ "tk999-s10-sk": {
+  "new": {
+   "days": 27,
+   "n": 24,
+   "simple": -12.565863400000001,
+   "comp": -12.277852277278246,
+   "dd": 12.989615906149988,
+   "gap": 17,
+   "sharpe": -4.673792283256485,
+   "stop": [
+    1,
+    -10.147656000000001
+   ],
+   "small": [
+    15,
+    -4.7660738
+   ],
+   "win": [
+    8,
+    2.3478664
+   ],
+   "rr": 0.3148597207386713,
+   "wr": 33.33333333333333,
+   "max_stops_row": 1,
+   "max_minus_row": 6
+  },
+  "old": {
+   "days": 470,
+   "n": 618,
+   "simple": 55.89432,
+   "comp": 73.44252138428298,
+   "dd": 4.169169440036024,
+   "gap": 34,
+   "sharpe": 3.886317914613631,
+   "stop": [
+    0,
+    0
+   ],
+   "small": [
+    331,
+    -69.8253094
+   ],
+   "win": [
+    287,
+    125.7196294
+   ],
+   "rr": 2.076520965974247,
+   "wr": 46.44012944983819,
+   "max_stops_row": 0,
+   "max_minus_row": 9
+  },
+  "label": "stop 10 % + exit 60 s, no re-entry",
+  "new_trades": [
+   {
+    "day": "2026-11-15",
+    "sym": "INJUSDT",
+    "kind": "sb",
+    "pct": -0.176,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-17",
+    "sym": "KAVAUSDT",
+    "kind": "trail",
+    "pct": 0.255,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-19",
+    "sym": "BREVUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-20",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.253,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-21",
+    "sym": "ELSAUSDT",
+    "kind": "rt",
+    "pct": 0.346,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-23",
+    "sym": "VVVUSDT",
+    "kind": "trail",
+    "pct": 0.297,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "BTWUSDT",
+    "kind": "rt",
+    "pct": -0.233,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "ZECUSDT",
+    "kind": "rt",
+    "pct": -0.015,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-25",
+    "sym": "MMTUSDT",
+    "kind": "sb",
+    "pct": -0.065,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-27",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.204,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-30",
+    "sym": "TAGUSDT",
+    "kind": "rt",
+    "pct": -0.182,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-01",
+    "sym": "OUSDT",
+    "kind": "rt",
+    "pct": -0.104,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-02",
+    "sym": "BLESSUSDT",
+    "kind": "sb",
+    "pct": -0.418,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "BILLUSDT",
+    "kind": "sb",
+    "pct": -1.081,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "MEMEUSDT",
+    "kind": "sb",
+    "pct": -0.295,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "BULLAUSDT",
+    "kind": "sb",
+    "pct": -0.636,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "ENAUSDT",
+    "kind": "rt",
+    "pct": 0.102,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "USELESSUSDT",
+    "kind": "sb",
+    "pct": -0.536,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "BTCUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "LITUSDT",
+    "kind": "sb",
+    "pct": -0.278,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-06",
+    "sym": "FIGHTUSDT",
+    "kind": "rt",
+    "pct": 0.11,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "RIVERUSDT",
+    "kind": "stop",
+    "pct": -10.148,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "POWERUSDT",
+    "kind": "trail",
+    "pct": 0.781,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "IOTXUSDT",
+    "kind": "sb",
+    "pct": -0.431,
+    "w": "fwd"
+   }
+  ]
+ },
+ "tk999-s10f-sk": {
+  "new": {
+   "days": 27,
+   "n": 24,
+   "simple": -14.224834600000001,
+   "comp": -13.725884586841586,
+   "dd": 13.725884586841586,
+   "gap": 27,
+   "sharpe": -5.308838944169623,
+   "stop": [
+    1,
+    -10.147656000000001
+   ],
+   "small": [
+    19,
+    -5.413946
+   ],
+   "win": [
+    4,
+    1.3367674
+   ],
+   "rr": 0.4295082858435783,
+   "wr": 16.666666666666664,
+   "max_stops_row": 1,
+   "max_minus_row": 12
+  },
+  "old": {
+   "days": 470,
+   "n": 618,
+   "simple": 67.1888286,
+   "comp": 93.21421401587978,
+   "dd": 5.200829152431375,
+   "gap": 37,
+   "sharpe": 3.6700462534891027,
+   "stop": [
+    0,
+    0
+   ],
+   "small": [
+    401,
+    -79.6264546
+   ],
+   "win": [
+    217,
+    146.8152832
+   ],
+   "rr": 3.4072070598455912,
+   "wr": 35.11326860841424,
+   "max_stops_row": 0,
+   "max_minus_row": 11
+  },
+  "label": "stop 10 % + far take + exit 60 s, no re-entry",
+  "new_trades": [
+   {
+    "day": "2026-11-15",
+    "sym": "INJUSDT",
+    "kind": "sb",
+    "pct": -0.176,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-17",
+    "sym": "KAVAUSDT",
+    "kind": "trail",
+    "pct": 0.117,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-19",
+    "sym": "BREVUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-20",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": -0.125,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-21",
+    "sym": "ELSAUSDT",
+    "kind": "rt",
+    "pct": -0.199,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-23",
+    "sym": "VVVUSDT",
+    "kind": "trail",
+    "pct": 0.275,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "BTWUSDT",
+    "kind": "rt",
+    "pct": -0.233,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-24",
+    "sym": "ZECUSDT",
+    "kind": "rt",
+    "pct": -0.123,
+    "w": "n1"
+   },
+   {
+    "day": "2026-11-25",
+    "sym": "MMTUSDT",
+    "kind": "sb",
+    "pct": -0.065,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-27",
+    "sym": "MMTUSDT",
+    "kind": "rt",
+    "pct": 0.205,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-11-30",
+    "sym": "TAGUSDT",
+    "kind": "rt",
+    "pct": -0.182,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-01",
+    "sym": "OUSDT",
+    "kind": "rt",
+    "pct": -0.104,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-02",
+    "sym": "BLESSUSDT",
+    "kind": "sb",
+    "pct": -0.418,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "BILLUSDT",
+    "kind": "sb",
+    "pct": -1.081,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-03",
+    "sym": "MEMEUSDT",
+    "kind": "sb",
+    "pct": -0.295,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "BULLAUSDT",
+    "kind": "sb",
+    "pct": -0.636,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "ENAUSDT",
+    "kind": "rt",
+    "pct": -0.032,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-04",
+    "sym": "USELESSUSDT",
+    "kind": "sb",
+    "pct": -0.536,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "BTCUSDT",
+    "kind": "sb",
+    "pct": -0.158,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-05",
+    "sym": "LITUSDT",
+    "kind": "sb",
+    "pct": -0.278,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-06",
+    "sym": "FIGHTUSDT",
+    "kind": "rt",
+    "pct": -0.184,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "RIVERUSDT",
+    "kind": "stop",
+    "pct": -10.148,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "POWERUSDT",
+    "kind": "trail",
+    "pct": 0.74,
+    "w": "fwd"
+   },
+   {
+    "day": "2026-12-10",
+    "sym": "IOTXUSDT",
+    "kind": "sb",
+    "pct": -0.431,
+    "w": "fwd"
+   }
+  ]
+ }
+}

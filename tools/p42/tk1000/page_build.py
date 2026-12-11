@@ -45,7 +45,7 @@ KIND_RU = dict(B.KIND_RU, sb="выход застрявшей (60 с, занят
 
 def window_maps() -> dict:
     """window -> (T0, cache dir, aggTrades tree) from the batch's own windows.sh."""
-    sh = '. %s; for w in %s; do echo "$w ${P42_WT0[$w]} ${P42_CACHE[$w]} ${P42_TRADES[$w]}"; done' % WINSH, " ".join(T.WINDOWS)
+    sh = '. %s; for w in %s; do echo "$w ${P42_WT0[$w]} ${P42_CACHE[$w]} ${P42_TRADES[$w]}"; done' % (WINSH, " ".join(T.WINDOWS))
     out = subprocess.run(["bash", "-c", sh], capture_output=True, text=True, check=True).stdout.split("\n")
     return {v[0]: tuple(v[1:]) for v in (ln.split() for ln in out) if len(v) == 4}
 
