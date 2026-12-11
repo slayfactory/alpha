@@ -4,20 +4,28 @@ Definitions: `kb/task/TK-992/defs-v3.md` + `defs-v4.md` (critic round 3 FIX G1�
 
 ## Answer
 
-**Of 100 second-break entries (K0N): 33–36 reach the take, 64–67 close by the return line, 0 hit the stop; the line loses 3,1 pp a month on E and 3,9–4,1 on E + Δ in both years. The mirror twin takes 31–36 of 100 and loses 2,2–4,7: no edge over volatility, no money claim.**
+**Of 100 second-break entries (K0N): 33–36 reach the take, 64–67 close by the return line, 0 hit the stop; the line loses 2,6–2,7 pp a month on E (lower bound; 0,2–0,9 if the whole position closes at take 1) and 3,6 on E + Δ (1,2–1,7 on the whole-position take) in both years. The mirror twin takes 31–36 of 100 and loses 2,2–4,7: no edge over volatility, no money claim.**
 
 | K0N + e, S2 return exits | 2025 | 2026 |
 |---|---|---|
 | cases · filled · no trigger in 60 min | 148 · 124 · 24 | 247 · 217 · 30 |
 | **of 100: take / return / stop** | **35,5 / 64,5 / 0** | **33,2 / 66,8 / 0** |
-| wins n · mean bps (lower bound) | 44 · +18,3 | 72 · +19,9 |
-| small minuses (return) n · mean bps | 80 · −29,2 | 145 · −33,2 |
+| wins n · mean bps (lower bound) | 44 · +20,3 | 72 · +21,9 |
+| small minuses (return) n · mean bps | 80 · −27,2 | 145 · −31,2 |
 | stops n | 0 | 0 |
-| pp a month on E (lower) / E + Δ (2 bps a leg) | −3,09 / −4,09 | −3,14 / −3,95 |
-| twin (mirror, same moment): take of 100 · pp on E | 30,8 · −4,74 | 35,6 · −2,60 |
+| pp a month on E (lower bound) / E + Δ (2 bps a leg) | −2,59 / −3,59 | −2,74 / −3,55 |
+| same, whole position closed at take 1 (critic): on E / on E + Δ | −0,24 / −1,24 | −0,85 / −1,66 |
+| twin (mirror, same moment): take of 100 · pp on E (lower bound) | 30,8 · −4,20 | 35,6 · −2,20 |
 | triggers inside the 5-min cooldown | 85 of 124 | 167 of 217 |
 
-K5N + e: take 33,3 / 35,2 of 100, pp on E −2,76 / −2,49 (E + Δ −3,61 / −3,15), twin 33,3 / 36,2 take, −3,53 / −2,16 pp. Row verdict (rule G1: net on E + Δ ≥ the gap in both years AND take rate above the twin, twin net > 0 = free money): **does not clear — net negative in every line-year, take rate above the twin only in 2025 (+4,7 pp K0N), below it in 2026; the twin nets negative, so the model prints no free money. No engine cell proposed.**
+K5N + e: take 33,3 / 35,2 of 100, pp on E −2,34 / −2,16 (E + Δ −3,19 / −2,82), twin 33,3 / 36,2 take, −3,07 / −1,83 pp. Row verdict (rule G1: net on E + Δ ≥ the gap in both years AND take rate above the twin, twin net > 0 = free money): **does not clear — net negative in every line-year and on both money bounds, take rate above the twin only in 2025 (+4,7 pp K0N), below it in 2026; the twin nets negative, so the model prints no free money. No engine cell proposed.**
+
+## Corrections after critic round 4 (`origin/bb/tk-992-critic-v1` @ round 4)
+
+- **Slip counted twice** in `second_break.py` (1 bp in the fill price AND `2 × SLIP` in `bps_net`): every net was 2 bps a trade too low; the numbers above are corrected by arithmetic (+2 bps × filled cases ÷ months), the raw `second_break.txt` / `.json` still carry the double count (return mean −29,2 / −33,2 printed there = −27,2 / −31,2 here). Signs and «of 100» unchanged.
+- **Range, not only the lower bound.** The headline money is the lower bound (take = 0,5 NATR, half at take 1, rest at breakeven). Closing the WHOLE position at take 1 on the same entries (critic's run, reproduces 35,5 / 33,2 of 100): K0N −0,24 / −0,85 pp a month on E, −1,24 / −1,66 on E + Δ (2025 / 2026) — negative at the upper end too; the engine ladder is in between and is not simulated.
+- **Watch window:** the position is followed to our exit + 60 min, not fill + 60 min (the mask cuts `t` before the end); no effect on this line (stops 0, no «none» in K0N), stated.
+- **Sensitivity map (critic's, exploratory, found on these data; `tools/p42/tk992/critic_sens.py` on its branch, srv `/data/tk992/critic/sens.txt`):** 30 cells × twin, 2025 negative in all, no edge over the mirror.
 
 ## Gates and facts
 
