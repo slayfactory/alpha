@@ -71,11 +71,11 @@ def main(src, out):
             ta = aggr(tw.get(kind, []), sel)["all"]
             nf = x["n"]
             nst = a["stop"]["n"]
-            o(f"| **{kind}** | **all** | {sum(nall[name].values())} | {nf} | {f2(x['base'])} | {f2(x['cap'])} | **{f2(x['d'])}** | **{f2(x['d'] / MONTHS)}** | {f2(x['pos'] / MONTHS)} | twin {f2(ta['d'] / MONTHS)} · diff **{f2((x['d'] - ta['d']) / MONTHS)}** · «из 100 firings {f1(100 * nst / nf) if nf else '—'} on stops» |")
+            o(f"| **{kind}** | **all** | {sum(nall[name].values())} | {nf} | {f2(x['base'])} | {f2(x['cap'])} | **{f2(x['d'])}** | **{f2(x['d'] / MONTHS)}** | {f2(x['pos'] / MONTHS)} | twin {f2(ta['d'] / MONTHS)} · diff **{f2((x['d'] - ta['d']) / MONTHS)}** · «из 100 firings {f1(100 * nst / nf) if nf else '—'} on stops, base 6,8» |")
         o("")
     # ── B: side table
     for name, sel in LS:
-        o(f"### B. Side table — guard points × kinds, {name}: fires (stops · small · wins) | Δ pp a month: scenario · twin · difference | of 100 firings on stop trades (random-timer base 26–31)\n")
+        o(f"### B. Side table — guard points × kinds, {name}: fires (stops · small · wins) | Δ pp a month: scenario · twin · difference | of 100 firings on stop trades (base 6,8 = 42 stops of 616 trades)\n")
         o("| guard | " + " | ".join(KINDS) + " |")
         o("|---|" + "---|" * len(KINDS))
         for p in POINTS:
@@ -263,7 +263,7 @@ def main(src, out):
     def tt(x):
         return "—" if x is None else str(x)
     S2 = [s_ for s_ in S if s_.get("path")]
-    o(f"### M. What the price DID before each stop ({len(S2)} of {len(S)} stops with a path; bps from the lowest 1-s low in entry+1 s … the bar before the stop fill; + = the low stayed ABOVE the line, − = below)\n")
+    o(f"### M. What the price DID before each stop ({len(S2)} of {len(S)} stops with a path; bps from the lowest 1-s low in the entry second after the fill … the bar before the stop fill; + = the low stayed ABOVE the line, − = below)\n")
     o("Pictures: A the low never reached the zone edge L × 1,001 · B reached the zone, never touched L · C touched L but stayed inside the 5 bps band · D stabbed L beyond the guard (the only picture K1 / K2 / the engine return exit can use).\n")
     o("| trade | day | entry grp / bps | hold s | low vs zone edge | vs L | vs P_cur | vs P_prev | MFE bps (at s) | first zone s | rise low → stop bps | picture | K3 fire s |")
     o("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -275,7 +275,7 @@ def main(src, out):
     pcs = collections.Counter(pic(s_["path"]) for s_ in S2)
     o("Stops by picture: " + " · ".join(f"{k} {v}" for k, v in sorted(pcs.items())) + f". Median MFE {f1(float(np.median([s_['path']['mfe'] for s_ in S2])))} bps, median closest approach to L {f1(float(np.median([s_['path']['vs_L'] for s_ in S2])))} bps (+ = above), median hold {int(np.median([s_['hold'] for s_ in S2]))} s.\n")
     # ── N: the same read by class — is the pivot picture a property of the stop trades?
-    o("### N. The same picture by class — all 616 (path from entry+1 s to the original exit), primary guard\n")
+    o("### N. The same picture by class — all 616 (path from the prints strictly after the fill (tick fix) to the original exit), primary guard\n")
     o("| class | trades | A / B / C / D | armed (picture D) by 60 s / 300 s / 900 s / ever, of 100 | median MFE bps | median hold s | median closest approach vs L bps |")
     o("|---|---|---|---|---|---|---|")
     for cl in CLS:

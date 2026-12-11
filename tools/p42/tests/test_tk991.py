@@ -182,3 +182,21 @@ def test_entry_second_is_skipped():
     assert "K3" not in Cn.fires_of(t, G)                    # artifact of the entry second is not a fire
     lo[8], last[8], last[9] = 100.0 * 1.001 * (1 - G) - 0.01, 100.1, 100.0 * 1.001 * (1 + G) + 0.01
     assert Cn.fires_of(t, G)["K3"] == [(8, 9)]              # the same pattern one second later IS a fire
+
+
+def test_tickfix_entry_bar():
+    """round 2 item 1: with the tick fix the entry bar holds only the prints strictly after the fill and the detector may start AT it; no prints after the fill = a neutral bar."""
+    meta = {"id": "x", "line": "", "cl": "stop", "w": 1, "sym": "S", "sig": 0, "ent": 5_000, "ext": 30_000, "kind": "stop", "mo": "2026-01", "period": "2026",
+            "pnl": 0.0, "ent_px": 100.2e8, "b0": 0, "n": 40}
+    setup = {"L": 100.0, "members": [(99.9, 1, 2), (100.0, 3, 4)], "tick": 0.01}
+    t = K.Trade(meta, setup, "/nonexistent")
+    lo, last = bars(100.2)
+    t._px = {"lo": lo, "last": last, "hi": np.full(N, 101.0), "first": np.full(N, 100.2)}
+    lo[5] = 90.0                                            # a low BEFORE the fill inside the entry second (tape bar)
+    assert t.i0 == 6
+    assert K.apply_tickfix([t], {"x": {"after": [100.12, 100.30, 100.2, 100.25, 7], "before": [90.0, 100.3, 100.3, 100.2, 9]}}) == 1
+    assert t.i0 == 5 and t.px["lo"][5] == 100.12 and t.px["last"][5] == 100.25                # the pre-fill low is gone
+    t2 = K.Trade(meta, setup, "/nonexistent")
+    t2._px = {"lo": lo.copy(), "last": last.copy(), "hi": np.full(N, 101.0), "first": np.full(N, 100.2)}
+    K.apply_tickfix([t2], {"x": {"after": None, "before": [90.0, 100.3, 100.3, 100.21, 9]}})
+    assert t2.px["lo"][5] == t2.px["hi"][5] == t2.px["last"][5] == 100.21                       # neutral at the last print at or before the fill

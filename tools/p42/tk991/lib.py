@@ -64,8 +64,8 @@ class Trade:
 
     @property
     def i0(self) -> int:
-        """first bar a detector may read: the bar AFTER the entry second (a low inside the entry second can precede the fill)."""
-        return self.ke + 1
+        """first bar a detector may read: the bar AFTER the entry second (a low inside the entry second can precede the fill); with the tick fix (`apply_tickfix`) the entry bar itself, holding only the prints strictly after the fill."""
+        return self.ke if getattr(self, "tickfix", False) else self.ke + 1
 
     @property
     def xe(self) -> int:
@@ -106,6 +106,23 @@ def read_setups(root: str, w: str, cell: str, b_ms: int) -> dict:
     return out
 
 
+def apply_tickfix(trades: list, fix: dict) -> int:
+    """round 2 item 1: replace the entry bar of each trade by the prints STRICTLY AFTER the fill inside the entry second (`entry_sec.py` json); no prints after the fill = a neutral bar at the last print at or before the fill."""
+    n = 0
+    for t in trades:
+        f = fix.get(t.id)
+        if f is None:
+            continue
+        a, b = f.get("after"), f.get("before")
+        neutral = b[3] if b else t.ent_px / 1e8
+        lo, hi, fi, la = (a[0], a[1], a[2], a[3]) if a else (neutral, neutral, neutral, neutral)
+        px, ke = t.px, t.ke
+        px["lo"][ke], px["hi"][ke], px["first"][ke], px["last"][ke] = lo, hi, fi, la
+        t.tickfix = True
+        n += 1
+    return n
+
+
 def load_trades(root: str, tape_dir: str) -> list[Trade]:
     import ev_tape as T
     metas = [json.loads(ln) for ln in open(f"{tape_dir}/meta.jsonl", encoding="utf-8")]
@@ -121,6 +138,8 @@ def load_trades(root: str, tape_dir: str) -> list[Trade]:
         if s is None or not s["members"] or "L" not in s:
             raise SystemExit(f"no setup for {m['id']} {m['w']} {cell}")
         out.append(Trade(m, s, tape_dir))
+    if os.environ.get("TK991_TICKFIX"):
+        apply_tickfix(out, json.load(open(os.environ["TK991_TICKFIX"], encoding="utf-8")))
     return out
 
 
