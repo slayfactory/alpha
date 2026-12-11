@@ -46,7 +46,7 @@ def stat(R: list[dict], h: int, with_res: bool) -> dict | None:
     v = np.array([r[f"raw{h}"] for r in R if r[f"raw{h}"] == r[f"raw{h}"]])
     if not len(v):
         return None
-    out = dict(n=len(v), mean=float(v.mean()), median=float(np.median(v)), dn=100 * float((v > COST).mean()), up=100 * float((v < -COST).mean()), down_any=100 * float((v > 0).mean()))
+    out = dict(n=len(v), n_all=len(R), mean=float(v.mean()), median=float(np.median(v)), dn=100 * float((v > COST).mean()), up=100 * float((v < -COST).mean()), down_any=100 * float((v > 0).mean()))
     if with_res:
         nan = float("nan")
         rs = np.array([r.get(f"res{h}", nan) for r in R if r.get(f"res{h}", nan) == r.get(f"res{h}", nan) and r[f"raw{h}"] == r[f"raw{h}"]])
@@ -90,38 +90,48 @@ def render(rows: list[dict]) -> list[str]:
     o("## (b) RAW event return of all readable episodes — no control, no re-match (critic round 22 item 2; description of the stored rows)\n")
     o(f"+ = price down after the anchor, bps from the quasi-mid at the anchor second; down / up = beyond ±{COST} bps (cost scale, not a net result). Resumption = a new long-liquidation print of the coin in (anchor, anchor + h] (end anchor only; the end anchor already holds 30 s without a print).\n")
     o("### 1. All readable episodes, every horizon\n")
-    o("| anchor | h | episodes (valid) | mean bps | median bps | of 100: down (> 0) | of 100: down > 6,3 | of 100: up > 6,3 | of 100: a new print within h |")
+    o("| anchor | h | episodes (valid of all) | mean bps | median bps | of 100: down (> 0) | of 100: down > 6,3 | of 100: up > 6,3 | of 100: a new print within h |")
     o("|---|---|---|---|---|---|---|---|---|")
     for tag in ("start", "end"):
         R = [r for r in rows if r["tag"] == tag]
         for h in HS:
             s = stat(R, h, tag == "end")
             if s:
-                o(f"| {tag} | {h} s | {s['n']} | {s['mean']:+.1f} | {s['median']:+.1f} | {s['down_any']:.0f} | {s['dn']:.0f} | {s['up']:.0f} | " + (f"{s['res']:.0f}" if tag == "end" else "—") + " |")
-    o("\n### 1b. Raw price path after the anchor by flush size — mean / median bps (episodes valid); + = price down\n")
+                o(f"| {tag} | {h} s | {s['n']} of {s['n_all']} | {s['mean']:+.1f} | {s['median']:+.1f} | {s['down_any']:.0f} | {s['dn']:.0f} | {s['up']:.0f} | " + (f"{s['res']:.0f}" if tag == "end" else "—") + " |")
+    o("\n### 1b. Raw price path after the anchor by flush size; + = price down\n")
+    o("The median alone misleads for the big flushes: the median says «price up» (−21 … −27 bps at 5 min) but the mean is only −3 … −7: a small majority bounces, a large minority keeps falling and falls far enough to offset most of the bounce in the mean. Read the «of 100: up / down beyond 6,3» table with the mean beside it, never the median alone. Valid n = episodes whose price is readable at the horizon; «of all» = every episode of the class (the valid share falls with the horizon and is not a random loss).\n")
     for tag in ("end", "start"):
-        o(f"\n**{tag} anchor**" + (" (the duration classes are look-ahead for a start anchor)" if tag == "start" else "") + "\n")
+        look = " (the duration classes are look-ahead for a start anchor)" if tag == "start" else ""
+        classes = [(nm, R_) for nm, R_ in slices(rows) if nm.startswith("prior 5-min") or nm.startswith("episode lasted") or nm.startswith("all")]
+        o(f"\n**{tag} anchor** — mean / median bps (valid of all){look}\n")
         o("| flush class | " + " | ".join(f"{h} s" for h in HS) + " |")
         o("|---|" + "---|" * len(HS))
-        for nm, R_ in slices(rows):
-            if not (nm.startswith("prior 5-min") or nm.startswith("episode lasted") or nm.startswith("all")):
-                continue
+        for nm, R_ in classes:
             cells = []
             for h in HS:
                 s_ = stat([r for r in R_ if r["tag"] == tag], h, False)
-                cells.append(f"{s_['mean']:+.1f} / {s_['median']:+.1f} ({s_['n']})" if s_ else "—")
+                cells.append(f"{s_['mean']:+.1f} / {s_['median']:+.1f} ({s_['n']} of {s_['n_all']})" if s_ else "—")
+            o(f"| {nm} | " + " | ".join(cells) + " |")
+        o(f"\n**{tag} anchor** — of 100 valid episodes: up beyond {COST} bps / down beyond {COST} bps, and the mean beside\n")
+        o("| flush class | " + " | ".join(f"{h} s" for h in HS) + " |")
+        o("|---|" + "---|" * len(HS))
+        for nm, R_ in classes:
+            cells = []
+            for h in HS:
+                s_ = stat([r for r in R_ if r["tag"] == tag], h, False)
+                cells.append(f"{s_['up']:.0f} up / {s_['dn']:.0f} down, mean {s_['mean']:+.1f}" if s_ else "—")
             o(f"| {nm} | " + " | ".join(cells) + " |")
     for h in (60, 300):
         for tag in ("start", "end"):
             o(f"\n### 2. Slices — {tag} anchor, h = {h} s\n")
-            o("| slice | episodes (valid) | mean bps | median bps | of 100: down > 6,3 | of 100: up > 6,3 | of 100: a new print within h |")
+            o("| slice | episodes (valid of all) | mean bps | median bps | of 100: down > 6,3 | of 100: up > 6,3 | of 100: a new print within h |")
             o("|---|---|---|---|---|---|---|")
             for nm, R in slices(rows):
                 s = stat([r for r in R if r["tag"] == tag], h, tag == "end")
                 if not s:
                     o(f"| {nm} | 0 |||||")
                     continue
-                o(f"| {nm} | {s['n']} | {s['mean']:+.1f} | {s['median']:+.1f} | {s['dn']:.0f} | {s['up']:.0f} | " + (f"{s['res']:.0f}" if tag == "end" else "—") + " |")
+                o(f"| {nm} | {s['n']} of {s['n_all']} | {s['mean']:+.1f} | {s['median']:+.1f} | {s['dn']:.0f} | {s['up']:.0f} | " + (f"{s['res']:.0f}" if tag == "end" else "—") + " |")
     return W
 
 

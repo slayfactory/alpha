@@ -35,6 +35,14 @@ def test_stat_down_up_beyond_cost_and_resumption_share():
     assert abs(s["mean"] - (-1.8)) < 1e-9
 
 
+def test_stat_reports_the_valid_share_n_of_n_all():
+    rows = [_row("A", "end", 1, v) for v in (10.0, float("nan"), -20.0, float("nan"))]
+    s = R.stat(rows, 60, False)
+    assert s["n"] == 2 and s["n_all"] == 4
+    lines = R.render([_row("A", tag, 1, v) for tag in ("start", "end") for v in (10.0, float("nan"), -20.0)])
+    assert any("2 of 3" in x for x in lines) and any("up beyond" in x and "down beyond" in x for x in lines)
+
+
 def test_stat_skips_nan_and_empty():
     rows = [_row("A", "end", 1, float("nan"))]
     assert R.stat(rows, 60, False) is None
