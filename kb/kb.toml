@@ -5,6 +5,7 @@ statuses = ["open", "running", "done", "dropped", "superseded"]
 chron = "/chron/"   # TK-646: летопись на том же сайте — пункты «Летопись», «Протоколы» и ссылка «в летописи» на карточке; пусто — нет
 
 [check]
+memory_from = "2026-12-12"   # TK-1017: a decision card dated from here needs `memory: none` or `memory: MEMORY.md:<line>`
 orphans = "error"   # карточка без единой связи: error — блокирует коммит, warn — только предупреждение
 
 [site]   # TK-1018: the site's default (working) view; archived cards stay on disk, links keep working

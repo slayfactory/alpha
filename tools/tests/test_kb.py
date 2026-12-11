@@ -2,10 +2,12 @@
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -367,6 +369,68 @@ class Archive(unittest.TestCase):
         self.assertIn(("bad-topic", "error"), self.r.issues())
         self.assertIn('<details class="dd cur">', kb.site_nav("", "/chron/", "hyp"))
         self.assertNotIn("<details", kb.site_nav("", "", "home"))
+
+
+class Memory(unittest.TestCase):
+    """TK-1017: kb check reads the owner's memory dir; a cited replaced card = error, a newer linking card = warning."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+        self.mem = self.r.root / "mem"
+        self.mem.mkdir()
+        self.r.card("В-1", "decision", "superseded", links="В-2")
+        self.r.card("В-2", "decision", "done", links="В-1", sup="В-1")
+        self.r.card("S-3", "decision", "done", links="В-2")
+        self.f = self.mem / "MEMORY.md"
+        self.f.write_text("# digest\n1. old rule. [В-1]\n2. ok rule. [В-2, S-3]\n3. none. [no card: E01]\n", encoding="utf-8")
+
+    def check(self, d=None):
+        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": str(d or self.mem)}):
+            return self.r.run("check")
+
+    def test_replaced_card_cited_is_error(self):
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("memory MEMORY.md:2: ошибка [memory-stale] cites В-1, replaced by В-2 — update the line", out)
+        self.assertNotIn("MEMORY.md:3", out)
+        self.assertNotIn("MEMORY.md:4", out)
+        self.f.write_text("2. ok rule. [В-2, S-3]\n", encoding="utf-8")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_absent_dir_is_skipped(self):
+        rc, out = self.check(self.r.root / "nope")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("memory", out)
+
+    def test_newer_linking_card_warns_until_memory_touched(self):
+        self.f.write_text("1. rule. [S-3]\n", encoding="utf-8")
+        os.utime(self.f, (1000, 1000))
+        self.r.card("В-4", "decision", "done", links="S-3")
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("memory MEMORY.md:1: предупреждение [memory-new-card] cites S-3, newer card В-4 links it", out)
+        self.f.write_text("1. rule. [S-3, В-4]\n", encoding="utf-8")
+        self.assertNotIn("memory-new-card", self.check()[1])
+
+    def test_decision_card_needs_memory_field(self):
+        r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\nmemory_from = "2026-12-12"\n', encoding="utf-8")
+        r.card("В-1", "decision", "done", links="В-2")
+        r.card("В-2", "decision", "done", links="В-1")
+        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": "none"}):
+            self.assertEqual(r.run("check")[0], 0)  # dated 2026-11-20: no field needed
+            self.assertEqual(r.run("new", "decision", "В-3", "t")[0], 0)
+            p = r.root / "kb" / "decision" / "В-3.md"
+            t = re.sub(r"(?m)^date: .*$", "date: 2026-12-12", p.read_text(encoding="utf-8")).replace("links: []", "links: [В-1]")
+            self.assertIn("memory: ?", t)
+            for val, rc in (("?", 1), ("junk", 1), ("none", 0), ("MEMORY.md:11", 0), ("MEMORY.md:11, x.md:2", 0)):
+                p.write_text(t.replace("memory: ?", "memory: " + val), encoding="utf-8")
+                out = r.run("check")
+                self.assertEqual(out[0], rc, (val, out[1]))
+            p.write_text(t.replace("memory: ?\n", ""), encoding="utf-8")
+            self.assertIn("memory-field", r.run("check")[1])  # missing field
 
 
 class Cli(unittest.TestCase):
