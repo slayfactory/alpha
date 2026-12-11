@@ -86,7 +86,7 @@ def group_errors(anch, legs, var):
     a["E_top"] = np.where(a.cls.map(var) == "b", a.E_b_top, a.E_a_top)
     for r in ("E", "B", "Bp"):
         a[r + "_dep"] = a[r + "_tot"] - a[r + "_top"]
-    a["e_age"] = a.t - a.e_t
+    a["e_age"] = a.t - a.e_a_t
     return a
 
 
@@ -144,7 +144,8 @@ def plant(dirs):
     for lam, d in zip((0.0, 0.5, 1.0), dirs):
         legs, anch = load(d)
         var = {c: "a" for c in CLS}  # the planted E reference row is the «last print before»
-        LB, LE = limits(legs)
+        LB, _ = limits(legs)
+        LE = {}  # plant amendment: the planted E reference row is 210 ms old at the group by construction (> any p95 of the planted a_E = 200); the E staleness filter is non-binding here and is unit-tested apart
         a = group_errors(anch, legs, var)
         a = a[a.cls.isin(CLS)].reset_index(drop=True)
         mE, mB, mBp = matched(a, LB, LE, var)
@@ -262,6 +263,24 @@ def read(args):
                     ppx = pp(sts[0][1], sumN_all, S, months)
                     P(f"    {tag}: total {fmt(sts[0])} | top {fmt(sts[1])} | depth {fmt(sts[2])} → {lab}; pp a month anchored {ppa:+.2f} · extrapolated to all legs of the class {ppx:+.2f} (if the unread legs carry the same error)")
     P("  why: the anchored rows are orders that really filled at their own instant; the rule closest to them (confirmed within θ, the other excluded) is the true fill line for that class × size × year; call needs the same label in both years.")
+    # T2s: POST-HOC SUPPLEMENT (not in the prereg, not a verdict): G1 found the engine price is not a print rule, so the E-RULE above is a proxy; here the engine's OWN leg price p_e
+    # is scored against the real first-N-$ VWAP of takers within +-50 ms of A (no staleness filter: p_e is what the engine filled at, A is its own arrival).
+    P("\nT2s post-hoc supplement (label: not in the prereg, no verdict, read next to T2): engine leg price p_E vs the real VWAP_N of anchored groups within ±50 ms of A, mean bps (+ = engine worse), day-block 90 % CI:")
+    a["pE_tot"] = dev(a.p_e, a.vwap, a.side)
+    a["pE_top"] = dev(a.p_e, a.top, a.side)
+    near = a[(a.dt.abs() <= 50) & a.cls.isin(CLS)]
+    for S in SIZES:
+        for cl in CLS:
+            row = []
+            for yr, nm, months in YEARS:
+                g = near[(near["size"] == S) & (near.year == yr) & (near.cls == cl)]
+                pl = per_leg(g, np.ones(len(g), bool), ["pE_tot", "pE_top"]).merge(legs[KEY + ["day"]], on=KEY)
+                if len(pl) < 5:
+                    row.append(f"{yr}: n {len(pl)}")
+                    continue
+                st, st_top = stat(pl.day.values, pl.pE_tot.values), stat(pl.day.values, pl.pE_top.values)
+                row.append(f"{yr}: {fmt(st)} (top {st_top[1]:+.2f})" + ("" if len(pl) >= NMIN else " [n<30]"))
+            P(f"  {cl} S {S}: " + " | ".join(row))
     # curves by staleness
     P("\nCurve: B-rule error by book age t − tb (all groups t ≥ A, label «book staler than the line, not read» above L_B) and E-rule by the age of the preceding row, mean bps (n groups):")
     for nm, col, age, bk in (("B", "B_tot", "t_tb", L.AGE_B), ("E", "E_tot", "e_age", L.AGE_E)):
@@ -274,7 +293,7 @@ def read(args):
     P("  by tick bucket (groups): " + " · ".join(f"{b}: E {a[a.tick_bps.map(L.tick_bucket) == b].E_tot.mean():+.1f} B {a[(a.dt >= 0) & (a.tick_bps.map(L.tick_bucket) == b)].B_tot.mean():+.1f}" for b in ("<1", "1-5", ">5") if (a.tick_bps.map(L.tick_bucket) == b).any()))
     # T3
     P("\nT3 top and depth: share of groups with the rule top within 1 tick of the real top (matched common set t ≥ A), and the real depth vs the rule walk depth (mean bps):")
-    cm = a[(mE & mB).values & a.cls.isin(CLS).values]
+    cm = a[(mE & mB) & a.cls.isin(CLS).values]
     if len(cm):
         tk = np.maximum(cm.tick_e8, 1)
         P(f"  groups {len(cm)}: E top {100 * ((cm.e_a - cm.top).abs() <= tk).mean():.0f} % · B top {100 * ((cm.b_top - cm.top).abs() <= tk).mean():.0f} % · B' top {100 * ((cm.bp_top - cm.top).abs() <= tk).mean():.0f} %; real depth {cm.real_depth.mean():+.2f} bps · B walk depth {(cm.B_tot - cm.B_top + cm.real_depth).mean():+.2f} bps · B' {(cm.Bp_tot - cm.Bp_top + cm.real_depth).mean():+.2f} bps")
@@ -284,7 +303,7 @@ def read(args):
     for cl in CLS:
         for S in SIZES:
             for ln, col in (("B", "B_tot"), ("Bp", "Bp_tot")):
-                mk = (mE & (mB if ln == "B" else mBp)).values & ((a.cls == cl) & (a["size"] == S)).values
+                mk = (mE & (mB if ln == "B" else mBp)) & ((a.cls == cl) & (a["size"] == S)).values
                 if not mk.any():
                     continue
                 pl = per_leg(a, mk, ["E_tot", col])
@@ -399,7 +418,7 @@ def read(args):
                 e = lvl.get((cell, S, yr, "E"))
                 if e is None:
                     continue
-                lo_end = min(lvl[(cell, S, yr, "T")][0], lvl[(cell, S, yr, "Ec")][0])
+                lo_end = min(e[0], lvl[(cell, S, yr, "T")][0], lvl[(cell, S, yr, "Ec")][0])
                 parts.append(f"{nm}: E {e[0]:+.2f} · lower end {lo_end:+.2f} · B {lvl[(cell, S, yr, 'B')][0]:+.2f} · rung E {int(e[0] // 1)} / lower {int(lo_end // 1)} / B {int(lvl[(cell, S, yr, 'B')][0] // 1)}")
             P(f"    {cell}: " + " || ".join(parts))
         # which rule is confirmed for the carrying classes (both years)

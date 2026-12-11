@@ -1,0 +1,69 @@
+TK-989 § 4 stored-file tables (E = engine line; P = TK-984 primary; B = prereg book line; uncovered trades at E in P and B). pp a month = mean over the months of the year of Σ $ / S × 100.
+
+[K0N+e · S 500 $ · 2025 Aug–Dec] trades 249 (covered 232)
+  level % a month: E +3.26 · P +3.26 (TK-984 card +3.26) · B +0.16; rung called (floor, 0 = below 1): E 3 · P 3 · B 0; call changes between E and B: True; E→next rung +0.74 pp
+  B − E gap by vessel, n · pp a month: stop 20 · -0.053; small-loss 100 · -0.775; win 129 · -2.277
+  E line by vessel $ (per year): stops -148 · small losses -64 · wins +293; per month stops [-32, -32, -51, -20, -13] small [-6, -12, -21, -15, -9]
+  B − E gap by exit kind of the trade, pp a month: rt -2.177 · trail -0.875 · stop -0.053
+  B − E gap by era, pp a month: 100ms -0.155 · 50ms -2.950 · step +0.000 · 25ms +0.000
+  B − E gap in bps of the entry notional (covered trades), per year -8.5; by era 100ms -7.1 · 50ms -8.6 · step +0.0 · 25ms +0.0; per month 25-08:-8 25-09:-6 25-10:-10 25-11:-6 25-12:-12
+  ceiling, rt exits, pp a month (n rt trades 166): (i) marketable cap at trigger, engine line +0.689 (book line upper bound +2.854); (ii) passive at the bid, 100 % fill, engine line +3.005, book line +5.170; gap to next rung +0.74; (i) ≥ gap False; (ii) ≥ gap True
+
+[K0N+e · S 500 $ · 2026 Jan–Nov] trades 379 (covered 363)
+  level % a month: E +3.25 · P +3.25 (TK-984 card +3.25) · B -2.06; rung called (floor, 0 = below 1): E 3 · P 3 · B -3; call changes between E and B: True; E→next rung +0.75 pp
+  B − E gap by vessel, n · pp a month: stop 22 · -0.135; small-loss 146 · -1.303; win 211 · -3.868
+  E line by vessel $ (per year): stops -179 · small losses -89 · wins +446; per month stops [-26, -15, -13, -27, -13, -40, -20, -12, -7, -7, 0] small [-5, -9, -6, -9, -8, -11, -7, -9, -6, -11, -7]
+  B − E gap by exit kind of the trade, pp a month: rt -4.277 · trail -0.894 · stop -0.135
+  B − E gap by era, pp a month: 100ms +0.000 · 50ms -0.618 · step -0.859 · 25ms -3.829
+  B − E gap in bps of the entry notional (covered trades), per year -20.3; by era 100ms +0.0 · 50ms -9.1 · step -28.2 · 25ms -23.6; per month 26-01:-4 26-02:-10 26-03:-13 26-04:-26 26-05:-28 26-06:-16 26-07:-21 26-08:-27 26-09:-27 26-10:-33 26-11:-15
+  ceiling, rt exits, pp a month (n rt trades 285): (i) marketable cap at trigger, engine line +0.477 (book line upper bound +4.075); (ii) passive at the bid, 100 % fill, engine line +3.714, book line +7.311; gap to next rung +0.75; (i) ≥ gap False; (ii) ≥ gap True
+
+[K0N+e · S 2500 $ · 2025 Aug–Dec] trades 249 (covered 232)
+  level % a month: E +3.26 · P +2.27 (TK-984 card +2.20) · B -0.84; rung called (floor, 0 = below 1): E 3 · P 2 · B -1; call changes between E and B: True; E→next rung +0.74 pp
+  B − E gap by vessel, n · pp a month: stop 20 · -0.103; small-loss 100 · -1.245; win 129 · -2.753
+  E line by vessel $ (per year): stops -740 · small losses -318 · wins +1466; per month stops [-160, -159, -257, -99, -65] small [-28, -62, -106, -77, -44]
+  B − E gap by exit kind of the trade, pp a month: rt -2.911 · trail -1.086 · stop -0.103
+  B − E gap by era, pp a month: 100ms -0.189 · 50ms -3.912 · step +0.000 · 25ms +0.000
+  ceiling, rt exits, pp a month (n rt trades 166): (i) marketable cap at trigger, engine line +0.689 (book line upper bound +3.382); (ii) passive at the bid, 100 % fill, engine line +3.005, book line +5.697; gap to next rung +0.74; (i) ≥ gap False; (ii) ≥ gap True
+
+[K0N+e · S 2500 $ · 2026 Jan–Nov] trades 379 (covered 363)
+  level % a month: E +3.25 · P +2.22 (TK-984 card +2.18) · B -3.08; rung called (floor, 0 = below 1): E 3 · P 2 · B -4; call changes between E and B: True; E→next rung +0.75 pp
+  B − E gap by vessel, n · pp a month: stop 22 · -0.186; small-loss 146 · -1.763; win 211 · -4.383
+  E line by vessel $ (per year): stops -893 · small losses -445 · wins +2231; per month stops [-131, -76, -63, -133, -64, -201, -98, -62, -33, -33, 0] small [-24, -46, -31, -47, -39, -53, -36, -47, -31, -56, -34]
+  B − E gap by exit kind of the trade, pp a month: rt -5.079 · trail -1.066 · stop -0.186
+  B − E gap by era, pp a month: 100ms +0.000 · 50ms -0.857 · step -0.999 · 25ms -4.475
+  ceiling, rt exits, pp a month (n rt trades 285): (i) marketable cap at trigger, engine line +0.477 (book line upper bound +4.624); (ii) passive at the bid, 100 % fill, engine line +3.714, book line +7.861; gap to next rung +0.75; (i) ≥ gap False; (ii) ≥ gap True
+
+[K5N+e · S 500 $ · 2025 Aug–Dec] trades 220 (covered 205)
+  level % a month: E +3.85 · P +3.85 (TK-984 card +3.85) · B +0.93; rung called (floor, 0 = below 1): E 3 · P 3 · B 0; call changes between E and B: True; E→next rung +0.15 pp
+  B − E gap by vessel, n · pp a month: stop 17 · -0.042; small-loss 88 · -0.718; win 115 · -2.158
+  E line by vessel $ (per year): stops -123 · small losses -56 · wins +275; per month stops [-26, -13, -51, -20, -13] small [-5, -11, -20, -13, -7]
+  B − E gap by exit kind of the trade, pp a month: rt -1.980 · trail -0.896 · stop -0.042
+  B − E gap by era, pp a month: 100ms -0.146 · 50ms -2.772 · step +0.000 · 25ms +0.000
+  B − E gap in bps of the entry notional (covered trades), per year -9.0; by era 100ms -7.7 · 50ms -9.1 · step +0.0 · 25ms +0.0; per month 25-08:-9 25-09:-7 25-10:-11 25-11:-7 25-12:-12
+  ceiling, rt exits, pp a month (n rt trades 143): (i) marketable cap at trigger, engine line +0.574 (book line upper bound +2.511); (ii) passive at the bid, 100 % fill, engine line +2.573, book line +4.510; gap to next rung +0.15; (i) ≥ gap True; (ii) ≥ gap True
+
+[K5N+e · S 500 $ · 2026 Jan–Nov] trades 318 (covered 302)
+  level % a month: E +3.90 · P +3.90 (TK-984 card +3.90) · B -0.71; rung called (floor, 0 = below 1): E 3 · P 3 · B -1; call changes between E and B: True; E→next rung +0.10 pp
+  B − E gap by vessel, n · pp a month: stop 15 · -0.109; small-loss 115 · -0.984; win 188 · -3.519
+  E line by vessel $ (per year): stops -121 · small losses -70 · wins +405; per month stops [-20, -15, -6, -13, -13, -27, -13, -6, 0, -7, 0] small [-3, -7, -4, -7, -6, -9, -6, -5, -4, -11, -7]
+  B − E gap by exit kind of the trade, pp a month: rt -3.613 · trail -0.890 · stop -0.109
+  B − E gap by era, pp a month: 100ms +0.000 · 50ms -0.557 · step -0.804 · 25ms -3.251
+  B − E gap in bps of the entry notional (covered trades), per year -21.4; by era 100ms +0.0 · 50ms -10.2 · step -32.8 · 25ms -23.8; per month 26-01:-4 26-02:-10 26-03:-17 26-04:-31 26-05:-24 26-06:-18 26-07:-23 26-08:-26 26-09:-32 26-10:-33 26-11:-16
+  ceiling, rt exits, pp a month (n rt trades 237): (i) marketable cap at trigger, engine line +0.384 (book line upper bound +3.433); (ii) passive at the bid, 100 % fill, engine line +3.157, book line +6.206; gap to next rung +0.10; (i) ≥ gap True; (ii) ≥ gap True
+
+[K5N+e · S 2500 $ · 2025 Aug–Dec] trades 220 (covered 205)
+  level % a month: E +3.85 · P +2.93 (TK-984 card +2.87) · B +0.01; rung called (floor, 0 = below 1): E 3 · P 2 · B 0; call changes between E and B: True; E→next rung +0.15 pp
+  B − E gap by vessel, n · pp a month: stop 17 · -0.082; small-loss 88 · -1.151; win 115 · -2.602
+  E line by vessel $ (per year): stops -613 · small losses -281 · wins +1375; per month stops [-129, -64, -257, -99, -65] small [-27, -53, -100, -64, -37]
+  B − E gap by exit kind of the trade, pp a month: rt -2.648 · trail -1.106 · stop -0.082
+  B − E gap by era, pp a month: 100ms -0.179 · 50ms -3.657 · step +0.000 · 25ms +0.000
+  ceiling, rt exits, pp a month (n rt trades 143): (i) marketable cap at trigger, engine line +0.574 (book line upper bound +2.988); (ii) passive at the bid, 100 % fill, engine line +2.573, book line +4.987; gap to next rung +0.15; (i) ≥ gap True; (ii) ≥ gap True
+
+[K5N+e · S 2500 $ · 2026 Jan–Nov] trades 318 (covered 302)
+  level % a month: E +3.90 · P +3.03 (TK-984 card +2.99) · B -1.58; rung called (floor, 0 = below 1): E 3 · P 3 · B -2; call changes between E and B: True; E→next rung +0.10 pp
+  B − E gap by vessel, n · pp a month: stop 15 · -0.140; small-loss 115 · -1.358; win 188 · -3.981
+  E line by vessel $ (per year): stops -603 · small losses -348 · wins +2024; per month stops [-98, -76, -32, -65, -64, -137, -66, -32, 0, -33, 0] small [-15, -36, -19, -34, -32, -47, -31, -24, -21, -56, -34]
+  B − E gap by exit kind of the trade, pp a month: rt -4.299 · trail -1.040 · stop -0.140
+  B − E gap by era, pp a month: 100ms +0.000 · 50ms -0.759 · step -0.926 · 25ms -3.794
+  ceiling, rt exits, pp a month (n rt trades 237): (i) marketable cap at trigger, engine line +0.384 (book line upper bound +3.896); (ii) passive at the bid, 100 % fill, engine line +3.157, book line +6.669; gap to next rung +0.10; (i) ≥ gap True; (ii) ≥ gap True
