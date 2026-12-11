@@ -139,12 +139,21 @@ def hist_zl(A, items):
         it["hz"] = res[b]["zl"]
 
 
-def find_triggers(D, E, fun, full=False, only=None):
+def find_triggers(D, E, fun, full=False, only=None, batch=150):
+    """Episodes in batches (memory: a coin-day can carry 33 000 episodes)."""
+    idx = np.flatnonzero(E["P"] >= WALL_MIN) if only is None else np.asarray(only)
+    out = []
+    for a in range(0, len(idx), batch):
+        out += _find_batch(D, E, fun, full, idx[a:a + batch])
+    return out
+
+
+def _find_batch(D, E, fun, full, only):
     """E: arrays of one coin-day. Returns moments (first-any and first-covered per episode / kind / θ) with S0, and the funnel counters `fun`."""
     A, S, G = D.A, D.S, D.G
     px = A["px"]
     eps = []
-    for i in (np.flatnonzero(E["P"] >= WALL_MIN) if only is None else only):
+    for i in only:
         c = int(E["c"][i] - D.off)
         d = 1 if E["ask"][i] else -1
         if c < 6 or c + 6 >= len(px):
