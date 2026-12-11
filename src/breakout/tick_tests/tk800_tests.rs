@@ -307,6 +307,7 @@ fn d1_out(rd_ext: Option<i64>, rk: bool) -> TickOut {
         ext24: 0,
         l2s_ms: None,
         s1_end: None,
+        sk: Default::default(),
         ps: 0,
         lv: [0; 8],
         lv_n: 0,

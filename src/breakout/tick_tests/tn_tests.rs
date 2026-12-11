@@ -267,6 +267,7 @@ fn run_tn(ex: &ExitCfg, side: Side, nxt: f64, ticks: &[(i64, f64, bool)]) -> Tic
         ext24: 0,
         l2s_ms: None,
         s1_end: None,
+        sk: Default::default(),
         ps: 0,
         lv: [0; 8],
         lv_n: 0,

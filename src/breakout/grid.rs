@@ -643,8 +643,13 @@ fn load_dump(path: &Path) -> Result<HashMap<DumpKey, String>> {
 pub fn run(o: GridOpts) -> Result<()> {
     let t0 = Instant::now();
     let base = super::tick_cli::base_of(Some(&o.graph))?;
-    if base.port.reentry != 0 || base.port.zn != 0 || base.port.pr != 0 || base.port.pw_ms != 0 {
-        bail!("grid: портфель с reentry / zn / pr / pw не поддержан");
+    if base.port.reentry != 0
+        || base.port.zn != 0
+        || base.port.sre != 0
+        || base.port.pr != 0
+        || base.port.pw_ms != 0
+    {
+        bail!("grid: портфель с reentry / zn / sre / pr / pw не поддержан");
     }
     if base.exit.keep_orders {
         bail!("grid: keep_orders не поддержан");

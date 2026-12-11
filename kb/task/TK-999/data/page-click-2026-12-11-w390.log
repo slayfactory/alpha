@@ -1,0 +1,169 @@
+ok tk999-base: run mode (label «прогон tk999-base», no tab bar)
+ok tk999-base: index lev 5
+ok tk999-base: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok tk999-base: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok tk999-base: totals headers
+ok tk999-base: rows 615 = index.json 615
+ok tk999-base: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok tk999-base: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok tk999-base: totals n 615, Σ +1261,72 = data 1261.72 = table 1261.75
+ok tk999-base: % margin +252,3 % = Σ / 500
+ok tk999-base: win rate 54 % · 334 из 615
+ok tk999-base: stops 42 · −1632,68 $ = 42, -1632.68 $
+ok tk999-base: Sharpe 2,75 = 2.754
+ok tk999-base: max drawdown −227,82 $ · 44,1 % = 227.82 $
+ok tk999-base: colours (bad rows 0)
+ok tk999-base: W390: no horizontal page overflow
+tk999-base: 615 trades, Σ +1261,72, dd −227,82 $ · 44,1 %, sharpe 2,75, stops 42 · −1632,68 $
+ok tk999-base: chart files 615 of 615 consistent 
+tk999-base: rows to open — first 1, normal 2, stop 1, sb undefined, re-entry null, last 615
+ok tk999-base first: row 1 (стоп) chart opens, tiles P&L / МПП / МПУ −32,41 $ / +0,17 $ / −32,41 $ = row −32,41 / +0,17 / −32,41
+ok tk999-base first: row 1 fills sum -32.4081 = P&L −32,41 at lev 5
+ok tk999-base normal: row 2 (трейл) chart opens, tiles P&L / МПП / МПУ +10,13 $ / +26,36 $ / −10,45 $ = row +10,13 / +26,36 / −10,45
+ok tk999-base normal: row 2 fills sum 10.1271 = P&L +10,13 at lev 5
+ok tk999-base stop: row 1 (стоп) chart opens, tiles P&L / МПП / МПУ −32,41 $ / +0,17 $ / −32,41 $ = row −32,41 / +0,17 / −32,41
+ok tk999-base stop: row 1 fills sum -32.4081 = P&L −32,41 at lev 5
+ok tk999-base last: row 615 (возврат за уровень) chart opens, tiles P&L / МПП / МПУ +12,37 $ / +21,48 $ / −5,81 $ = row +12,37 / +21,48 / −5,81
+ok tk999-base last: row 615 fills sum 12.3712 = P&L +12,37 at lev 5
+ok tk999-base: W390: no horizontal overflow with a chart open
+ok tk999-s10-sk: run mode (label «прогон tk999-s10-sk», no tab bar)
+ok tk999-s10-sk: index lev 5
+ok tk999-s10-sk: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok tk999-s10-sk: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok tk999-s10-sk: totals headers
+ok tk999-s10-sk: rows 618 = index.json 618
+ok tk999-s10-sk: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok tk999-s10-sk: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok tk999-s10-sk: totals n 618, Σ +1397,36 = data 1397.36 = table 1397.29
+ok tk999-s10-sk: % margin +279,5 % = Σ / 500
+ok tk999-s10-sk: win rate 46 % · 287 из 618
+ok tk999-s10-sk: stops 0 = 0, 0.00 $
+ok tk999-s10-sk: Sharpe 3,89 = 3.886
+ok tk999-s10-sk: max drawdown −113,19 $ · 18,9 % = 113.19 $
+ok tk999-s10-sk: colours (bad rows 0)
+ok tk999-s10-sk: W390: no horizontal page overflow
+tk999-s10-sk: 618 trades, Σ +1397,36, dd −113,19 $ · 18,9 %, sharpe 3,89, stops 0
+ok tk999-s10-sk: chart files 618 of 618 consistent 
+tk999-s10-sk: rows to open — first 1, normal 2, stop undefined, sb 1, re-entry null, last 618
+ok tk999-s10-sk first: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-s10-sk first: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-s10-sk normal: row 2 (трейл) chart opens, tiles P&L / МПП / МПУ +10,13 $ / +26,36 $ / −10,45 $ = row +10,13 / +26,36 / −10,45
+ok tk999-s10-sk normal: row 2 fills sum 10.1271 = P&L +10,13 at lev 5
+ok tk999-s10-sk sb: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-s10-sk sb: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-s10-sk last: row 618 (возврат за уровень) chart opens, tiles P&L / МПП / МПУ +12,37 $ / +21,48 $ / −5,81 $ = row +12,37 / +21,48 / −5,81
+ok tk999-s10-sk last: row 618 fills sum 12.3712 = P&L +12,37 at lev 5
+ok tk999-s10-sk: W390: no horizontal overflow with a chart open
+ok tk999-s10f-sk: run mode (label «прогон tk999-s10f-sk», no tab bar)
+ok tk999-s10f-sk: index lev 5
+ok tk999-s10f-sk: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok tk999-s10f-sk: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok tk999-s10f-sk: totals headers
+ok tk999-s10f-sk: rows 618 = index.json 618
+ok tk999-s10f-sk: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok tk999-s10f-sk: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok tk999-s10f-sk: totals n 618, Σ +1679,72 = data 1679.72 = table 1679.62
+ok tk999-s10f-sk: % margin +335,9 % = Σ / 500
+ok tk999-s10f-sk: win rate 35 % · 217 из 618
+ok tk999-s10f-sk: stops 0 = 0, 0.00 $
+ok tk999-s10f-sk: Sharpe 3,67 = 3.670
+ok tk999-s10f-sk: max drawdown −140,01 $ · 21,5 % = 140.01 $
+ok tk999-s10f-sk: colours (bad rows 0)
+ok tk999-s10f-sk: W390: no horizontal page overflow
+tk999-s10f-sk: 618 trades, Σ +1679,72, dd −140,01 $ · 21,5 %, sharpe 3,67, stops 0
+ok tk999-s10f-sk: chart files 618 of 618 consistent 
+tk999-s10f-sk: rows to open — first 1, normal 2, stop undefined, sb 1, re-entry null, last 618
+ok tk999-s10f-sk first: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-s10f-sk first: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-s10f-sk normal: row 2 (трейл) chart opens, tiles P&L / МПП / МПУ +9,66 $ / +28,49 $ / −10,51 $ = row +9,66 / +28,49 / −10,51
+ok tk999-s10f-sk normal: row 2 fills sum 9.6623 = P&L +9,66 at lev 5
+ok tk999-s10f-sk sb: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-s10f-sk sb: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-s10f-sk last: row 618 (возврат за уровень) chart opens, tiles P&L / МПП / МПУ −4,80 $ / +31,19 $ / −5,84 $ = row −4,80 / +31,19 / −5,84
+ok tk999-s10f-sk last: row 618 fills sum -4.8004 = P&L −4,80 at lev 5
+ok tk999-s10f-sk: W390: no horizontal overflow with a chart open
+ok tk999-sk1: run mode (label «прогон tk999-sk1», no tab bar)
+ok tk999-sk1: index lev 5
+ok tk999-sk1: subtitle «шорт, база без выхода по времени · после комиссий · позиция 2 500 $ (маржа 500 $ × плечо 5) · время GMT+4 · кластеры найдены на этих данных»
+ok tk999-sk1: columns Время (GMT+4) | Монета | Вход | Выход (ср.) | Как вышли | $ | % маржи | МПП | МПУ | Удержание | 2-я часть
+ok tk999-sk1: totals headers
+ok tk999-sk1: rows 711 = index.json 711
+ok tk999-sk1: every row $ = engine × 5, % = $ / 500 (bad 0)
+ok tk999-sk1: МПП ≥ P&L ≥ МПУ (data 0, cells 0 bad)
+ok tk999-sk1: totals n 711, Σ +1263,10 = data 1263.10 = table 1263.06
+ok tk999-sk1: % margin +252,6 % = Σ / 500
+ok tk999-sk1: win rate 47 % · 332 из 711
+ok tk999-sk1: stops 15 · −588,05 $ = 15, -588.05 $
+ok tk999-sk1: Sharpe 3,07 = 3.069
+ok tk999-sk1: max drawdown −202,23 $ · 36,3 % = 202.23 $
+ok tk999-sk1: colours (bad rows 0)
+ok tk999-sk1: W390: no horizontal page overflow
+tk999-sk1: 711 trades, Σ +1263,10, dd −202,23 $ · 36,3 %, sharpe 3,07, stops 15 · −588,05 $
+ok tk999-sk1: chart files 711 of 711 consistent 
+tk999-sk1: rows to open — first 1, normal 2, stop 32, sb 1, re-entry 6, last 711
+ok tk999-sk1 first: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-sk1 first: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-sk1 normal: row 2 (трейл) chart opens, tiles P&L / МПП / МПУ +10,13 $ / +26,36 $ / −10,45 $ = row +10,13 / +26,36 / −10,45
+ok tk999-sk1 normal: row 2 fills sum 10.1271 = P&L +10,13 at lev 5
+ok tk999-sk1 stop: row 32 (стоп) chart opens, tiles P&L / МПП / МПУ −31,69 $ / +0,34 $ / −32,40 $ = row −31,69 / +0,34 / −32,40
+ok tk999-sk1 stop: row 32 fills sum -31.6875 = P&L −31,69 at lev 5
+ok tk999-sk1 sb: row 1 (выход застрявшей (60 с, занятая монета)) chart opens, tiles P&L / МПП / МПУ −8,37 $ / +0,17 $ / −8,37 $ = row −8,37 / +0,17 / −8,37
+ok tk999-sk1 sb: row 1 fills sum -8.3654 = P&L −8,37 at lev 5
+ok tk999-sk1 re-entry: row 6 (трейл) chart opens, tiles P&L / МПП / МПУ +2,91 $ / +12,33 $ / −26,56 $ = row +2,91 / +12,33 / −26,56
+ok tk999-sk1 re-entry: row 6 fills sum 2.9053 = P&L +2,91 at lev 5
+ok tk999-sk1 last: row 711 (возврат за уровень) chart opens, tiles P&L / МПП / МПУ +12,37 $ / +21,48 $ / −5,81 $ = row +12,37 / +21,48 / −5,81
+ok tk999-sk1 last: row 711 fills sum 12.3712 = P&L +12,37 at lev 5
+ok tk999-sk1: W390: no horizontal overflow with a chart open
+ok equity: tk999-base listed in runs.json («База + ночь · 2,5 % · плечо 5 · 01.08.2025–13.11.2026 · по одной позиции»)
+ok equity file tk999-base: n 615 = trade file 615, Σ 1261.72 = 1261.72, lev 5
+ok equity: tk999-base alone (tk999-base)
+ok equity tk999-base: n 615 = trade file 615
+ok equity tk999-base: Σ $ 1261.72 = trade file 1261.72
+ok equity tk999-base: Σ % of margin 252.34 = 252.34
+ok equity tk999-base: compounding 797.74 % = recount 797.74 % (100 % reinvest, whole period)
+ok equity tk999-base: dashed line ends at Σ 1261.72 $, solid (compounded) at 3988.70 $ (page 1261.72 / 3988.70)
+ok equity tk999-base: right % axis present
+ok equity tk999-base: subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 01.08.2025–13.11.2026»
+ok equity tk999-base: W390: no horizontal page overflow
+equity tk999-base: Σ 1261.72 $ (252.34 %), compounded 3988.70 $ (797.74 %), 470 days 2025-08-01–2026-11-13
+ok equity: tk999-s10-sk listed in runs.json («База + ночь + выход застрявшей (60 с) · стоп 10 % без перезахода · плечо 5 · 01.08.2025–13.11.2026 · по одной позиции»)
+ok equity file tk999-s10-sk: n 618 = trade file 618, Σ 1397.36 = 1397.36, lev 5
+ok equity: tk999-s10-sk alone (tk999-s10-sk)
+ok equity tk999-s10-sk: n 618 = trade file 618
+ok equity tk999-s10-sk: Σ $ 1397.36 = trade file 1397.36
+ok equity tk999-s10-sk: Σ % of margin 279.47 = 279.47
+ok equity tk999-s10-sk: compounding 1240.10 % = recount 1240.10 % (100 % reinvest, whole period)
+ok equity tk999-s10-sk: dashed line ends at Σ 1397.36 $, solid (compounded) at 6200.49 $ (page 1397.36 / 6200.49)
+ok equity tk999-s10-sk: right % axis present
+ok equity tk999-s10-sk: subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 01.08.2025–13.11.2026»
+ok equity tk999-s10-sk: W390: no horizontal page overflow
+equity tk999-s10-sk: Σ 1397.36 $ (279.47 %), compounded 6200.49 $ (1240.10 %), 470 days 2025-08-01–2026-11-13
+ok equity: tk999-s10f-sk listed in runs.json («База + ночь + выход застрявшей (60 с) · стоп 10 % + дальний тейк, без перезахода · плечо 5 · 01.08.2025–13.11.2026 · по одной позиции»)
+ok equity file tk999-s10f-sk: n 618 = trade file 618, Σ 1679.72 = 1679.72, lev 5
+ok equity: tk999-s10f-sk alone (tk999-s10f-sk)
+ok equity tk999-s10f-sk: n 618 = trade file 618
+ok equity tk999-s10f-sk: Σ $ 1679.72 = trade file 1679.72
+ok equity tk999-s10f-sk: Σ % of margin 335.94 = 335.94
+ok equity tk999-s10f-sk: compounding 2003.45 % = recount 2003.45 % (100 % reinvest, whole period)
+ok equity tk999-s10f-sk: dashed line ends at Σ 1679.72 $, solid (compounded) at 10017.26 $ (page 1679.72 / 10017.26)
+ok equity tk999-s10f-sk: right % axis present
+ok equity tk999-s10f-sk: subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 01.08.2025–13.11.2026»
+ok equity tk999-s10f-sk: W390: no horizontal page overflow
+equity tk999-s10f-sk: Σ 1679.72 $ (335.94 %), compounded 10017.26 $ (2003.45 %), 470 days 2025-08-01–2026-11-13
+ok equity: tk999-sk1 listed in runs.json («База + ночь + выход застрявшей (60 с) + один перезаход · 2,5 % · плечо 5 · 01.08.2025–13.11.2026 · по одной позиции»)
+ok equity file tk999-sk1: n 711 = trade file 711, Σ 1263.10 = 1263.10, lev 5
+ok equity: tk999-sk1 alone (tk999-sk1)
+ok equity tk999-sk1: n 711 = trade file 711
+ok equity tk999-sk1: Σ $ 1263.10 = trade file 1263.10
+ok equity tk999-sk1: Σ % of margin 252.62 = 252.62
+ok equity tk999-sk1: compounding 860.68 % = recount 860.68 % (100 % reinvest, whole period)
+ok equity tk999-sk1: dashed line ends at Σ 1263.10 $, solid (compounded) at 4303.41 $ (page 1263.10 / 4303.41)
+ok equity tk999-sk1: right % axis present
+ok equity tk999-sk1: subtitle «после комиссий, без фандинга · позиция 2 500 $ (маржа 500 $ × плечо 5) · компаундинг 100 % от 500 $ (пунктир — без реинвеста) · 01.08.2025–13.11.2026»
+ok equity tk999-sk1: W390: no horizontal page overflow
+equity tk999-sk1: Σ 1263.10 $ (252.62 %), compounded 4303.41 $ (860.68 %), 470 days 2025-08-01–2026-11-13
+ok equity: tk999-base + tk999-s10-sk + tk999-s10f-sk + tk999-sk1 on one chart (tk999-base, tk999-s10-sk, tk999-s10f-sk, tk999-sk1)
+ok equity two lines: W390: no horizontal page overflow
+ok equity: default line stays c5n (runs.json first), ours appended
+ok no JS errors / failed requests / HTTP ≥ 400 
+W390: checks 156, fails 0
