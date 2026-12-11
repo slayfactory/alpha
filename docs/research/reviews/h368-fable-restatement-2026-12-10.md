@@ -78,6 +78,8 @@ Same picture at the 4-hour and 24-hour pivots (+0,5 [−9,0; +11,4], +6,5 [−11
 
 ### 2.3 Entry «до»: the first touch of a wall at the level
 
+> **Correction 11.12.2026 (coordinator ruling on `docs/research/reviews/tk988-critic-2026-12-11.md` Review 4 (critic branch 2906232a2, TK-988)).** The row «first touch, with the eaters, under the level» (58, −32,9 bps) and the «до» row of the verdict table (true −, «approximate fills (bounce trade mirrored …)») are **void**: the 58 stored touches are bounce entries (bid wall + long / ask wall + short), the wall sits on the far side from the level. The same note applies to the lead **+27,9 bps (E, under the level, n 400)**: of the 431 stored E rows with the same filters and ZL ≥ 12 500 $ (TK-988 table) 370 have a wall younger than 10 s and 194 younger than 1 s; **1** is a moment of the owner entry (a wall standing ≥ 10 s, entry before / into it). The lead is not evidence for the owner entry. Text below is left as written.
+
 | wall left | touches | of 100 eaten within 2 s / 1 min / 5 min / 30 min | pulled within 5 min | trade with the eaters, 5 min (approx.: −bounce − 2 spreads) |
 |---|---|---|---|---|
 | < 2 500 $ | 17 580 | 5 / 16 / 17 / 18 | 75 | +3,3 [+1,8; +5,0] |
