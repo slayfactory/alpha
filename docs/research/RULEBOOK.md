@@ -8,6 +8,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - **C4 · headline money unit — owner decision pending.** A: В-274 (10.12): headline = month % of the whole deposit, no size cut, no leverage, deposit named; leverage only as a separate row on request. B: В-238 (01.12) + В-243 (02.12): position $1,500 = margin $500 × 3, $ on the position, % of $500, the p=1 column in every report. Until then both are printed and every number names its unit (position / deposit / margin).
 - **C14 · spot fee — owner decision pending (dormant: no spot study runs).** A: В-47 (20.10), В-71 (30.10): spot maker 6,25 / taker 7,5 bps at his account rate, minus the 10 % refund. B: В-269 (10.12): the Bybit VIP 3 grid for every P&L, which names derivatives only. Until then futures follow §3; a spot study asks first.
 - **C17 · latency — settled by the critic's reading (a research fork, В-165), no owner needed.** 20.11 В-162 / В-168: 4 ms, not emulated. 02.12 В-245 (his «а почему ты кстати не сделал тест на уменьшение задержки. до 3-2 мс?») reopened a curve. Rule: headline 4 ms; the 0–200 ms curve (TK-831; the 200 ms is the audit's wording, not his) is a side row only.
+- **C18 · page leverage — owner decision pending.** A: В-238 (01.12): position $1,500 = margin $500 × 3, $ on the position, % of $500. B: В-255 (04.12): page money at leverage 5 = $2,500 on $500 margin, base stop 2,5 %; В-255 says it replaces only the 4 % stop of В-254, not В-238. Until then every number names the position size and the leverage.
 
 ## 1. Frame
 - Month % = wins n × W − small minuses n × S − stops n × L; size multiplies all three. Every result shows the four vessels and NET. [F03]
@@ -43,12 +44,14 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - A rule is checked in three stages: alone on K0 and on the current base · + each lever · × lever combinations (trials counted, best-of-many flagged). [T17]
 - An action is compared with the base on the AFFECTED setups vs a same-count month-stratified null (400 draws, `tools/p42/affected.py`) and with its twin; pick by affected Δ − null p50, not raw $ (raw $ favours cells that act least or boost most). [T16, T18]
 - Pick on one year, check on the other, both ways; no third month; no waiting for one. Unseen days decide and are used up once read: a second rule checked on them is in-sample. Never a new rule from the same grid cells. [T06, T07, T29]
-- Search mode: nearest-to-working first; a partial hit is developed, never closed; Holm and DSR are info columns, never the reason to drop. [V06, C5]
+- Forward check = the same frozen engine and cells on the days after the freeze, run on his word, not by the calendar (В-185). A change of the headline reading after a count is his word, written as a deviation (В-157).
+- Search mode: nearest-to-working first; a partial hit is developed, never closed; Holm and DSR are info columns, never the reason to drop. No hit on a wide fraction → narrow it first; reject only when the narrow one shows no plateau either (В-23). [V06, C5, В-23]
 - Cause before verdict: mechanism by trades → 1–3 fixes → then compare. Bad trade: deviation from his rule → cut loss → turn positive; filters last. [V07, T25]
 - Observation = a day; no t-statistic over trades; day-block bootstrap (7 days for П-42, ⌈n^{1/3}⌉ elsewhere). [T20, C9]
 - A change that only cuts drawdown or cost: lower bound of the day-difference ≥ −$X each month, X set before the run. [T22]
 - Judge and improve each П-42 line on its own; a combination of lines is not the fix. [T27]
 - One codebase: reuse the metrics and `affected.py` modules, no standalone copies; an analysis needed twice goes to `tools/`. [X04, X05]
+- Before any live contour (S-88, S-90, S-93): the candidate is checked at the real position size with real fills, under no deadline; lot sized from the worst case; a cap on the total exposure (the dollar number is his, not named yet); an emergency switch (BTC crash / daily loss); a stop on the exchange; wick-history and thin-book coins out; a stress test on the 10–11.10.2025 crash; a portfolio simulation (worst deposit day); a market exit that walks the book. No cap on the NUMBER of positions.
 - ML: all candidate events, every feature + rule parameters, no pre-filter. A model claim = «из 100 сигналов верны N» + base rate, never AUC. [T28, P07]
 
 ## 4. The verdict
