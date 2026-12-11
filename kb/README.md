@@ -62,4 +62,4 @@ Conclusions, the journal, the registry of experiments and the texts of protocols
 
 - The site on srv: `bash tools/kb_deploy.sh` (unit `kb-page`, port 8091, directory `/data/pages/kb`; how the pages are built — `kb/runbook/srv-pages.md`).
 - Tests: `python tools/tests/test_kb.py`.
-- Settings (types, statuses, the site title, strictness of the orphan check) — `kb/kb.toml`.
+- Settings (types, statuses, the site title, strictness of the orphan check) — `kb/kb.toml`. Section `[site]` (main page base, archive window) and `[archive]` (explicit archive list) — how the site decides what is archived: `kb/runbook/page-8091-kb.md`. A decision in force carries `topic: strategy|money|method|process|infra|paused` (main page grouping).

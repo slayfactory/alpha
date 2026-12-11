@@ -6,3 +6,20 @@ chron = "/chron/"   # TK-646: летопись на том же сайте — �
 
 [check]
 orphans = "error"   # карточка без единой связи: error — блокирует коммит, warn — только предупреждение
+
+[site]   # TK-1018: the site's default (working) view; archived cards stay on disk, links keep working
+base = "В-254"                                # the frozen base of P-42: main-page block «База стратегии»
+base_numbers = "Measured before the freeze"   # the line of the base card that carries its headline numbers (shown as written, not recomputed)
+base_more = ["В-255", "В-256", "В-257"]       # later decisions that changed the base (shown under the base)
+recent_days = "1"                             # a task dated within N days of the newest task stays in the working view
+keep = []                                     # ids that stay in the working view whatever the rules say
+
+[archive]   # explicit archive: id = "reason shown on the site" (runbooks, rules, findings; decisions, tasks, protocols follow the rules of archive_map)
+decisions-registry = "реестр решений давно в карточках В-N; правило в AGENTS.md"
+settled-registry = "ранний реестр уже перенесён в карточки S-N"
+research-protocols = "старая схема протоколов P-NN; живой протокол — в летописи"
+kb-cards-not-handoffs = "то же правило записано в AGENTS.md"
+srv-no-pkill = "то же правило записано в AGENTS.md"
+p42-forward-refreeze = "старый отчёт (docs/findings заморожены); итог — в летописи"
+p42-hypotheses-bank = "банк гипотез теперь в летописи (H-NNN)"
+p42-successful-breakouts = "старый отчёт TK-625; итог — в летописи"
