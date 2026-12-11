@@ -28,6 +28,19 @@ G-alive 2×2 printed first (`count.txt`): the cell (S2, signal ≥ exit + 5 min)
 
 70 fat traded by K0N: exits rt 49 · trail 19 · stop 2. **Of the 47 fat Return exits in y08 … n1: S1 4, S2a 3, S2b 40; later signal ≥ 5 min on 0 (even ALPINE, S1, 2 546 s hold, has none).** So the engine re-entry catches 0 of the 47; the list with stratum, depth, hold, MFE is `report2.txt`. Reach after OUR exit (≥ 670 bps beyond L within 60 min after the exit, of 100 return exits): all 10,3 (2025 9,3 · 2026 10,9), S1 6,0 (3 of 50), S2a 10,0, S2b 10,9, against 9,8 of 100 confirmed breaks: **the moment of the return exit carries no enrichment of the far move** (counts, base beside; the K5N table is in `report2.txt`). The S1a eligible five: 0 reach 670 bps after the exit.
 
+## S2 return exits: did the price break through again after our exit? (D4, counts, from `count.json`)
+
+«Largest excursion in the 60 min after our exit, not before a new return; volatility twin not computed» — a count of what the path did, **not an edge**. E = the deepest print beyond L between entry and our exit; «new low beyond E» = the 60-min post-exit low is deeper than E.
+
+| S2 return exits | n | back below L | new low beyond E (of 100) | 2025 | 2026 | beyond E by > 50 / 100 / 200 / 670 bps | median excess |
+|---|---|---|---|---|---|---|---|
+| K0N + e | 398 | 377 | 343 (86) | 124 of 148 | 219 of 250 | 289 / 241 / 169 / 39 | 193 bps |
+| K5N + e | 333 | 316 | 286 (86) | 105 of 126 | 181 of 207 | 243 / 204 / 143 / 30 | 199 bps |
+
+The engine has no signal after a stab (0 later signals on these 731 exits), so none of this is reachable by the engine entry; it is the size of the S2 object for a new row, with the volatility base still to be counted.
+
+Join note: the K5N rows are joined to the `x_e25_cn` phase-1 dump (phase 1 is identical for both lines; critic check on srv: own-signal self-match 781 of 781 K0N, 665 of 665 K5N).
+
 ## Facts for a new row (S2, counts only; not a verdict on the idea)
 
 The idea «keep us in the fattest» lives in the stabbed class (43 of 47 fat Return exits are S2). The engine has no signal there by design; an entry after the stab is the В-246 «перепробой после закола» family (TK-832: three attempts, 10 variants, «not seen» / «refuted, that implementation»; entry at the re-break of E on the tape 47,3 / 50,3 of 100 against 50,0). A new row would need: a re-break rule on the tape (the object is seen by ticks), its own ceiling count, and the price of every failed re-entry (2 legs, TK-989 Δ, 0,50–0,69 pp a month per 1 bp). Not started.
