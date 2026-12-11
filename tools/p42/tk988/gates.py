@@ -304,7 +304,7 @@ def holes():
 
 
 
-def load_trig(out="/data/tk988/out/trig"):
+def load_trig(out="/data/tk988/out2/trig"):   # out/ (first run, old grid start and rule 7) is void
     for f in sorted(glob.glob(f"{out}/*/*.pkl")):
         yield os.path.basename(os.path.dirname(f)), os.path.basename(f)[:-4], pickle.load(open(f, "rb"))
 

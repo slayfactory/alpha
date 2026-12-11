@@ -44,8 +44,11 @@ def one_at_a_time(T, st):
     return T.loc[keep], len(T) - len(keep)
 
 
-def trades_of(R, kind, th, st, tag, clean, base=0):
-    S = R[(R.kind == kind) & (R.tag == tag) & (R.base == base) & (R["th1"] if th == 1.0 else R["th0"])]
+FL = {"T10": {1.0: "th1", 0.45: "th0"}, "T1": {1.0: "s1", 0.45: "s0"}}     # T = 10 s as filed; T = 1 s family (Amendment 2, only with --t1)
+
+
+def trades_of(R, kind, th, st, tag, clean, base=0, fam="T10"):
+    S = R[(R.kind == kind) & (R.tag == tag) & (R.base == base) & R[FL[fam][th]]]
     if clean:
         S = S[S.clean]
     placed = len(S)
@@ -118,8 +121,8 @@ def money3(s):
             f"censored {s['n_cens']} ({s['cens_share']:.2f}){tag}")
 
 
-def cell_base(R, kind, th, clean, tag):
-    B, _, _ = trades_of(R, "M" if kind == "I" else kind, th, "P", tag, clean, base=1)
+def cell_base(R, kind, th, clean, tag, fam="T10"):
+    B, _, _ = trades_of(R, "M" if kind == "I" else kind, th, "P", tag, clean, base=1, fam=fam)
     return B
 
 
@@ -142,21 +145,24 @@ def main():
     jobs_w = {}
     print(f"records {len(R)}; trig coin-days {len(trig)}")
     rows = []
-    for kind in ("M", "L", "I"):
-        for st in ("W", "P"):
-            for th in (1.0, 0.45):
-                for clean in (True, False):
-                    Ta, pa, sk = trades_of(R, kind, th, st, "a", clean)
-                    Tb, pb, _ = trades_of(R, kind, th, st, "b", clean)
-                    sa, sb = stats(Ta, st), stats(Tb, st)
-                    B = cell_base(R, kind, th, clean, "a")
-                    wb = wall_minus_base(Ta, st, B)
-                    rows.append((kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B))
+    fams = ["T10"] + (["T1"] if "--t1" in sys.argv else [])
+    print(f"families run: {fams} (rows {12 * len(fams)}; best of {12 * len(fams)} flagged)")
+    for fam in fams:
+        for kind in ("M", "L", "I"):
+            for st in ("W", "P"):
+                for th in (1.0, 0.45):
+                    for clean in (True, False):
+                        Ta, pa, sk = trades_of(R, kind, th, st, "a", clean, fam=fam)
+                        Tb, pb, _ = trades_of(R, kind, th, st, "b", clean, fam=fam)
+                        sa, sb = stats(Ta, st), stats(Tb, st)
+                        B = cell_base(R, kind, th, clean, "a", fam)
+                        wb = wall_minus_base(Ta, st, B)
+                        rows.append((kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam))
     # F13 first line
     print("\n(A) не решает. Все числа — «найдено на этих данных»; 58 касаний / строки ниже — след для (B), не вердикт.")
     for kind in ("M", "L", "I"):
         for th in (1.0, 0.45):
-            r = [x for x in rows if x[0] == kind and x[1] == "P" and x[2] == th and x[3]]
+            r = [x for x in rows if x[0] == kind and x[1] == "P" and x[2] == th and x[3] and x[11] == "T10"]
             if r and r[0][6]:
                 s = r[0][6]
                 fill = s["n"] / max(r[0][4], 1)
@@ -165,8 +171,8 @@ def main():
                 print(f"  {kind} θ={th}: placed {r[0][4]} filled {s['n']} ({fill:.2f}) clusters {s['clusters']} coins {s['coins']} sd {sd:.0f} bps (robust {s['mad']:.0f}) "
                       f"→ (B): ≈ {need:.0f} clusters of 960 in the vendor history; +10 / +20 bps edge = {POS * 10 / 1e4:.2f} / {POS * 20 / 1e4:.2f} $ a trade")
     print("\n=== rows (scope: gap-clean primary / full beside; pricing a primary, b beside) ===")
-    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B in rows:
-        tag = f"{kind} {st} θ={th} {'gap-clean' if clean else 'full     '}"
+    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam in rows:
+        tag = f"{fam} {kind} {st} θ={th} {'gap-clean' if clean else 'full     '}"
         if not sa:
             print(f"{tag}: placed {pa}, no trades")
             continue
@@ -178,8 +184,8 @@ def main():
         print(f"   top-3 coins out mean {Ta[~Ta.sym.isin(top)][f'net{st}'].mean():+.1f} bps")
     print("\n=== lead check (net mean > 0 on a AND b, gap-clean AND full) ===")
     by = {}
-    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B in rows:
-        by.setdefault((kind, st, th), []).append((sa["mean"] if sa else np.nan, sb["mean"] if sb else np.nan))
+    for kind, st, th, clean, pa, sk, sa, sb, Ta, wb, B, fam in rows:
+        by.setdefault((fam, kind, st, th), []).append((sa["mean"] if sa else np.nan, sb["mean"] if sb else np.nan))
     for k, v in by.items():
         ok = all(a > 0 and b > 0 for a, b in v if not (np.isnan(a) or np.isnan(b))) and not any(np.isnan(a) for a, b in v)
         print(f"  {k}: {'LEAD' if ok else 'no'}  (clean a,b / full a,b: {[(round(a, 1), round(b, 1)) for a, b in v]})")
@@ -190,6 +196,12 @@ def main():
     print(f"L unfilled: {len(L)}; ran to L within 60 min: {int(L.ran.sum())}; partial: {int(L.partial.sum())}")
     I = S[(S.kind == "I") & (S.tag == "b") & (S.status == "ok")]
     print(f"I fills priced on the b row: wall stands {int(I.wall_stands_b.sum())} / pulled-eaten {int((~I.wall_stands_b).sum())}")
+    if "--t1" in sys.argv:
+        print("\n=== T = 1 s family, descriptive sub-row: wall age at the trigger < 3 s / 3–10 s / ≥ 10 s (M P θ=1 gap-clean, a) ===")
+        Tw, _, _ = trades_of(R, "M", 1.0, "P", "a", True, fam="T1")
+        if len(Tw):
+            b = pd.cut(Tw.wage / 1000, [-1, 3, 10, 1e9], labels=["<3 s", "3–10 s", "≥10 s"], right=False)
+            print(Tw.groupby(b, observed=True).netP.agg(["size", "mean"]).round(1).to_string())
     print("\n=== by month (M P θ=1 gap-clean, a): n, mean bps, $ ===")
     Tm, _, _ = trades_of(R, "M", 1.0, "P", "a", True)
     if len(Tm):
