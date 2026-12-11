@@ -144,6 +144,8 @@ Answer to (1): the replacement was made in two places — the restatement droppe
 
 ### 5.3 The proper test — numbers and design, nothing run
 
+> **Correction 11.12.2026 (coordinator ruling on `docs/research/reviews/tk988-critic-2026-12-11.md` Review 4 (critic branch 2906232a2, TK-988)).** The «до» number **−32,9 bps on 58 first touches is void**: those 58 stored touches are TK-977 row 1 = the *bounce* entry (bid wall + long, ask wall + short, `x60` measured along that direction), i.e. a mirrored bounce trade with the wall on the far side from the level, not the owner's entry (an ask wall between the price and the 60-min high, long into / before it). The sizing built on them — ≈ 1 200 touches, ≈ 960 clusters, «smallest visible effect ≈ 15 bps a trade» — is void with them. Text below is left as written. What stands: the data sees the standing wall; the count of moments of the owner entry is measured in TK-988 (card `kb/task/TK-988.md`).
+
 Cell of the owner's wording: coin at NATR(30 × 1 min) ≥ 1 %, a wall ≥ 12 500 $ standing from 100 bps under the 60-min extreme to 5 bps beyond it.
 
 **Stores on hand** (TK-956: 100 coins, 2 436 scored coin-days of a random sample; built from the same vendor order book). Source `h368-fable-restatement-2026-12-10.md:84-113`:
