@@ -531,20 +531,32 @@ function runStats(r) {
   const rc = runComp(r);
   return {n, sum, sump: sum / MARGIN * 100, comp: (rc.acc / MARGIN - 1) * 100, compd: rc.acc - MARGIN, ddc: rc.dd, mean: n ? sum / n : null, sharpe: sd > 0 ? mean / sd * Math.sqrt(365) : null, dd, ddp: dd / MARGIN * 100, gap, rr: w.length && l.length ? (s(w) / w.length) / Math.abs(s(l) / l.length) : null, worst: n ? Math.min(...r.v) : null};
 }
-// TK-892 (owner 06.12 «выбрать конкретный месяц или месяцы или период»): выбор месяцев (ST.sel.m) или периода (from–to, перекрывает месяцы) по ДНЮ ВХОДА сделки (как суточный ряд метрик);
+// TK-892 (owner 06.12 «выбрать конкретный месяц или месяцы или период»; TK-1000: месяц — «ГГГГ-ММ», кнопка с годом): выбор месяцев (ST.sel.m) или периода (from–to, перекрывает месяцы) по ДНЮ ВХОДА сделки (как суточный ряд метрик);
 // линия строится заново из сделок выбора: старт 0 $ / маржа 500 $ в первый выбранный день, компаундинг от 500 $; между не соседними месяцами — плоско; метрики — только по выбранным суткам (r.dm).
 const MON = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
 const eqSelOn = () => !!(ST.sel.from || ST.sel.to || ST.sel.m.length);
+const monKey = i => Math.floor(i / 12) + '-' + pad2(i % 12 + 1);      // i = год × 12 + месяц − 1
+function eqSpanOf(tags) {      // TK-1000: первый и последний календарный месяц выбранных линий (UTC, как сутки линии); null — линий нет
+  let a = Infinity, b = -Infinity;
+  tags.forEach(t => { const r = RUN.data[t]; if (!r) return; const s = new Date(r.start_ms), e = new Date(r.start_ms + (r.days - 1) * DAYMS); a = Math.min(a, s.getUTCFullYear() * 12 + s.getUTCMonth()); b = Math.max(b, e.getUTCFullYear() * 12 + e.getUTCMonth()); });
+  return a <= b ? [a, b] : null;
+}
+function eqNorm() {      // TK-1000: прежняя ссылка ?m=12 (без года) → последний такой месяц в периоде линий (для линии одного года — единственный), в хеше остаётся «ГГГГ-ММ»
+  if (!ST.sel.m.some(x => x.length === 2)) return;
+  const sp = eqSpanOf(ST.runs), out = [];
+  ST.sel.m.forEach(x => { if (x.length !== 2) { out.push(x); return; } if (!sp) return; for (let i = sp[1]; i >= sp[0]; i--) if (i % 12 === +x - 1) { out.push(monKey(i)); return; } });
+  ST.sel.m = out.filter((x, i, l) => l.indexOf(x) === i).sort(); setHash();
+}
 function selRun(r) {
   if (!eqSelOn()) return r;
   const key = [r.key, ST.sel.m.join(','), ST.sel.from, ST.sel.to].join('|');
   if (r.selc && r.selc.key === key) return r.selc.v;
-  const y = new Date(r.start_ms).getUTCFullYear(), dayOf = (yy, mm, dd) => Math.round((Date.UTC(yy, mm, dd) - r.start_ms) / DAYMS), mask = new Array(r.days).fill(false);
+  const dayOf = (yy, mm, dd) => Math.round((Date.UTC(yy, mm, dd) - r.start_ms) / DAYMS), mask = new Array(r.days).fill(false);
   const mark = (a, b) => { for (let i = Math.max(0, a); i <= Math.min(r.days - 1, b); i++) mask[i] = true; };
   if (ST.sel.from || ST.sel.to) {
     const p = x => { const [yy, mm, dd] = x.split('-').map(Number); return dayOf(yy, mm - 1, dd); };
     mark(ST.sel.from ? p(ST.sel.from) : 0, ST.sel.to ? p(ST.sel.to) : r.days - 1);
-  } else for (let yy = y; yy <= new Date(r.start_ms + (r.days - 1) * DAYMS).getUTCFullYear(); yy++) ST.sel.m.forEach(m => mark(dayOf(yy, +m - 1, 1), dayOf(yy, +m, 1) - 1));      // TK-942: линия на несколько лет — месяц в каждом году
+  } else ST.sel.m.forEach(k => { const [yy, mm] = k.split('-').map(Number); mark(dayOf(yy, mm - 1, 1), dayOf(yy, mm, 1) - 1); });      // TK-1000: ключ месяца «ГГГГ-ММ» — один месяц одного года, одноимённые месяцы разных лет не склеиваются
   const i0 = mask.indexOf(true), i1 = mask.lastIndexOf(true);
   let v;
   if (i0 < 0) v = Object.assign({}, r, {t: [], d: [], v: [], s: [], sum: 0, days: 1, dm: [true], empty: true});
@@ -561,8 +573,8 @@ function eqPeriod(lines) {
   const y1 = r0 ? Math.max(...lines.map(l => new Date(l.r0.start_ms + (l.r0.days - 1) * DAYMS).getUTCFullYear())) : y;      // TK-942: даты «с / по» — по годам выбранных линий
   const go = () => { setHash(); renderEquity(); }, per = !!(ST.sel.from || ST.sel.to);
   const pill = (txt, on, fn, attrs) => { const b = h('button', Object.assign({role: 'tab', 'aria-selected': String(on)}, attrs), txt); b.onclick = fn; return b; };
-  const all = pill('Весь год', !eqSelOn(), () => { ST.sel = {m: [], from: '', to: ''}; go(); }, {'data-sel': 'all'});
-  const ms = MON.map((n, i) => { const k = pad2(i + 1); return pill(n, !per && ST.sel.m.includes(k), () => { const on = !per && ST.sel.m.includes(k); ST.sel = {m: on ? ST.sel.m.filter(x => x !== k) : ST.sel.m.concat(k).sort(), from: '', to: ''}; go(); }, {'data-sel': 'm' + k}); });
+  const all = pill('Весь период', !eqSelOn(), () => { ST.sel = {m: [], from: '', to: ''}; go(); }, {'data-sel': 'all'});
+  const sp = eqSpanOf(ST.runs), ms = []; if (sp) for (let i = sp[0]; i <= sp[1]; i++) { const k = monKey(i), n = MON[i % 12] + ' ' + Math.floor(i / 12); ms.push(pill(n, !per && ST.sel.m.includes(k), () => { const on = !per && ST.sel.m.includes(k); ST.sel = {m: on ? ST.sel.m.filter(x => x !== k) : ST.sel.m.concat(k).sort(), from: '', to: ''}; go(); }, {'data-sel': 'm' + k})); }      // TK-1000: кнопка на каждый календарный месяц линии, с годом («Дек 2026»)
   const inp = (key, lab) => { const i = h('input', {type: 'date', value: ST.sel[key], min: y + '-01-01', max: y1 + '-12-31', 'data-sel': key}); i.onchange = () => { ST.sel = {m: [], from: ST.sel.from, to: ST.sel.to}; ST.sel[key] = i.value; go(); }; return h('label', {}, [lab, i]); };
   return h('div', {class: 'vr-pick vr-per', 'data-pick': 'period'}, [h('b', {}, 'Период'), h('div', {class: 'tabs', role: 'tablist'}, [all, ...ms]), inp('from', 'с'), inp('to', 'по')]);
 }
@@ -634,6 +646,7 @@ function runsView(width) {
     }));
     box.append(h('div', {class: 'vr-pick', 'data-pick': 'runs'}, [h('b', {}, 'Прогоны'), tabs]));
   }
+  eqNorm();
   const lines = runLines(), card = h('div', {class: 'card eq-card', 'data-varcard': 'runs'}), b = h('div', {class: 'card-b'});
   box.append(eqPeriod(lines));
   b.append(h('div', {class: 'vr-selbox'}, lines.map(l => eqSelLine(l, lines.length > 1))), legend(lines.map(l => [swLine(l.col, lines.length === 1 ? 3 : 2), l.name]).concat([[swLine('var(--dash)', 1.3, '4 3'), 'пунктир — без реинвеста (сплошная — реинвест 100 %)']])), runChart(lines, width), runTable(lines));
@@ -700,7 +713,7 @@ const ST = {tab: 'equity', ft: null, fn: null, runs: [], sel: {m: [], from: '', 
 function parseHash() {
   const [hp, hq] = location.hash.replace(/^#/, '').split('?'), [a, b, c, d] = hp.split('/');
   const q = new URLSearchParams(hq || ''), dt = x => /^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x : '';
-  ST.sel = {m: (q.get('m') || '').split(',').filter(x => /^(0[1-9]|1[0-2])$/.test(x)).filter((x, i, l) => l.indexOf(x) === i).sort(), from: dt(q.get('from')), to: dt(q.get('to'))};      // TK-892: #equity/<прогон>?m=03,04 | ?from=2026-02-27&to=2026-04-02
+  ST.sel = {m: (q.get('m') || '').split(',').filter(x => /^(\d{4}-)?(0[1-9]|1[0-2])$/.test(x)).filter((x, i, l) => l.indexOf(x) === i).sort(), from: dt(q.get('from')), to: dt(q.get('to'))};      // TK-892: #equity/<прогон>?m=03,04 | ?from=2026-02-27&to=2026-04-02; TK-1000: ?m=2026-12 (месяц с годом; ?m=12 — прежняя форма)
   ST.tab = TABS.some(t => t[0] === a) ? a : 'equity';
   ST.ft = a === 'features' && FEAT.sets.some(s => s.id === b) ? b : null;
   if (ST.tab === 'trades') trParse(b, c, d);      // TK-741: #trades/<период: main|JAN|N1|all>/<кластер, 0 — все>[/<№ сделки>]

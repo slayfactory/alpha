@@ -5,7 +5,7 @@
 
 Rows = `ev_tape.load_cell` (money = engine net × 5 on 2 500 $; position = deposit → % of the deposit = pnl / 25), `fwd` = the extended forward window (owned entry days 25.11–10.12, `forced` rows dropped).
 Per line and period: n; stops, small minuses (exit not a stop, P&L ≤ 0), wins (P&L > 0) as n and Σ % each; Σ %; 100 % compounding by entry day (account × (1 + day's P&L / 500 $)); max drawdown of that daily account (% of its peak);
-longest wait for a new high of it (days, with the tail); win rate; Sharpe (daily, ×√365); longest runs of stops / minuses in a row (by entry time); R:R (average win ÷ |average loss|)."""
+longest wait for a new high of it (days, with the tail); win rate; Sharpe (daily, ×√365; old period only); longest runs of stops / minuses in a row (by entry time); R:R (average win ÷ |average loss|)."""
 import json
 import math
 import sys
@@ -67,12 +67,13 @@ def main(root, jout=None):
     f = lambda v, d=2: "—" if v is None else f"{v:+.{d}f}".replace(".", ",")
     for pn, lo, hi in PERIODS:
         print(f"\n### {'NEW days' if pn == 'new' else 'Old period'} {lo} – {hi} (position = deposit, first-come one position, % of the deposit)\n")
-        print("| line | days | trades | stops n · Σ % | small minuses n · Σ % | wins n · Σ % | Σ % simple | 100 % reinvest % | max DD % | re-high, days | win rate % | Sharpe | stops in a row | minuses in a row | R:R |")
-        print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        sh = pn != "new"      # the Sharpe of 27 days says nothing (critic TK-1000): only the old period carries it
+        print("| line | days | trades | stops n · Σ % | small minuses n · Σ % | wins n · Σ % | Σ % simple | 100 % reinvest % | max DD % | re-high, days | win rate % |" + (" Sharpe |" if sh else "") + " stops in a row | minuses in a row | R:R |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|" + ("---|" if sh else "") + "---|---|---|")
         for tag, cell, label in LINES:
             s = res[tag][pn]
             print(f"| {tag} ({label}) | {s['days']} | {s['n']} | {s['stop'][0]} · {f(s['stop'][1])} | {s['small'][0]} · {f(s['small'][1])} | {s['win'][0]} · {f(s['win'][1])} | {f(s['simple'])} | {f(s['comp'], 1)} | {s['dd']:.1f} | {s['gap']} | "
-                  f"{f(s['wr'], 1).lstrip('+')} | {f(s['sharpe'])} | {s['max_stops_row']} | {s['max_minus_row']} | {f(s['rr']).lstrip('+')} |")
+                  f"{f(s['wr'], 1).lstrip('+')} | " + (f"{f(s['sharpe'])} | " if sh else "") + f"{s['max_stops_row']} | {s['max_minus_row']} | {f(s['rr']).lstrip('+')} |")
     if jout:
         json.dump(res, open(jout, "w"), ensure_ascii=False, indent=1)
 
