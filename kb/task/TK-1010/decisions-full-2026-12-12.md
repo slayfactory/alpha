@@ -7,7 +7,7 @@ Row: n/a — rule documents, no trading run. Window: all 477 decision cards (248
 
 - **Bodies read: 477 of 477 at body level** — owner words and the decision (first 300–560 characters; 206 cards whole, measured by length), plus a full-text keyword scan (никогда / нельзя / запрещ / всегда / обязательн …) over the 245 flip rows (29 hits read) and over the other 217 fact / rule / strategy cards (21 hits read). Not every character of the long tails was read (see Weak points).
 - **Class changes: 8** (В-33, S-88, S-90, В-3, В-155, В-159, S-51, S-15) and 1 caveat without a class change (S-52). Of 477 classes the body confirmed 469 and corrected 8.
-- **Statuses flipped: 239** `done` → `superseded` (238 of the 245 rows + S-15); each with a reason below; each replacer lists its cards in `supersedes:`; `python tools/kb.py check` 0 errors, 0 warnings. **Held: 7** of the 245 (reasons in section 3).
+- **Statuses flipped: 238** `done` → `superseded` (237 of the 245 rows + S-15); each with a reason below; each replacer lists its cards in `supersedes:`; `python tools/kb.py check` 0 errors, 0 warnings. **Held: 8** of the 245 (reasons in section 3).
 - **Conflicts:** В-32 (PGO) and S-200 (Haiku effort) — both stay «owner decision pending» (section 4); a third found here, **C18 page leverage 3 vs 5** (В-238 vs В-255), added to RULEBOOK §0.
 - **Standing rules found outside digest / RULEBOOK / agents / hooks: 4**, placed in RULEBOOK §3 (section 5); the digest gets none.
 
@@ -15,13 +15,13 @@ Row: n/a — rule documents, no trading run. Window: all 477 decision cards (248
 
 | class | audit 12.12 | after reading | note |
 |---|---|---|---|
-| in-force conduct rule | 80 (+ 2 conflicts В-32, S-200) | 82 (+ 2) | + S-88, S-90 (stand in part) |
+| in-force conduct rule | 80 (+ 2 conflicts В-32, S-200) | 83 (+ 2) | + S-88, S-90 (stand in part), В-23 (stands in part) |
 | in-force P-42 strategy rule | 14 | 14 | not checked against the engine keys |
 | in-force fact | 123 | 127 | + В-33, В-3, В-155, В-159, S-51 (kept `done`, partial or parked); − S-15 |
-| superseded | 258 (13 `superseded`, 245 `done`) | 252 (13 + 239 flipped) | 7 rows of the 245 left the class (held), S-15 joined |
-| total | 477 | 477 | 82 + 2 + 14 + 127 + 252 |
+| superseded | 258 (13 `superseded`, 245 `done`) | 251 (13 + 238 flipped) | 8 rows of the 245 left the class (held), S-15 joined |
+| total | 477 | 477 | 83 + 2 + 14 + 127 + 251 |
 
-Status field after the flips (`kb.py list --type decision`): 219 done · 252 superseded · 4 running (В-259, В-262, В-264, В-266) · 1 open (В-231) · 1 dropped (В-265); the open / running cards of TK-1008 are untouched.
+Status field after the flips (`kb.py list --type decision`): 220 done · 251 superseded · 4 running (В-259, В-262, В-264, В-266) · 1 open (В-231) · 1 dropped (В-265); the open / running cards of TK-1008 are untouched.
 
 ## 2. Class changes after reading the body
 
@@ -37,21 +37,20 @@ Status field after the flips (`kb.py list --type decision`): 219 done · 252 sup
 | S-15 | fact → superseded | the bincode advisory ignore exists for `hftbacktest@0.9.4`; В-270 removed the crate: `Cargo.lock` has 0 `bincode`, 0 `hftbacktest` (measured) |
 | S-52 | fact (caveat only) | «микроструктура как инструмент, сетап — из ручной торговли»: the wall features of the practical part fell with В-56, the principle stands (В-241); caveat line added |
 
-Replacer corrections against the audit's groups (24 of 239): S-29 … S-57 (17 early lob-plan cards) and S-94 → В-270 (lob code, not wall research); S-89 → В-238; S-102 → В-184 (the later rule «never skip ticks» contradicts it); S-150 → S-157 («Отменяет В-150»); S-229 → В-279 (bb session review); S-223 → В-103; В-2 → В-280.
+Replacer corrections against the audit's groups (24 of 238): S-29 … S-57 (17 early lob-plan cards) and S-94 → В-270 (lob code, not wall research); S-89 → В-238; S-102 → В-184 (the later rule «never skip ticks» contradicts it); S-150 → S-157 («Отменяет В-150»); S-229 → В-279 (bb session review); S-223 → В-103; В-2 → В-280.
 
-## 3. Flip log — 239 rows, one reason each
+## 3. Flip log — 238 rows, one reason each
 
 Columns: id · replaced by · reason (one line). Every row: body read, replacer written into its `supersedes:`. The critic's read of S-29, S-54, S-60, S-83, S-94, S-117, S-119, S-144, S-173, S-190, S-197, S-206, S-212, S-39, В-3, В-6, В-10 (all «correct») is repeated where marked.
 
 
-### В-56 — walls closed (owner 23.10: «отменяй все про стены») — 103 cards
+### В-56 — walls closed (owner 23.10: «отменяй все про стены») — 102 cards
 
 | id | by | reason |
 |---|---|---|
 | В-12 | В-56 | puts R1 wall families into the form pipeline; wall work cancelled |
 | В-13 | В-56 | R1 volume not ordered, one small check; wall work cancelled |
 | В-14 | В-56 | keep-or-erase of stray R1 data; wall data decision, direction closed |
-| В-23 | В-56 | П-14 stop rule «narrow F1→F2 before reject»; wall protocol; principle kept in RULEBOOK search line |
 | В-24 | В-56 | control and hypotheses on the random wall level Г-03; wall work |
 | В-27 | В-56 | approves П-14 §11 r4 F2 narrowing for wall hypotheses |
 | В-28 | В-56 | approves П-15 r2 wall-level control and five wall hypotheses |
@@ -142,7 +141,7 @@ Columns: id · replaced by · reason (one line). Every row: body read, replacer 
 | S-186 | В-56 | speed reference = half of January wave of the wall count |
 | S-187 | В-56 | end-to-end time accounting of the wall backtest |
 | S-189 | В-56 | resource distribution CPU/RAM/disks of the wall count |
-| S-190 | В-56 | R1/R2 hypotheses without code: grid not substituted numbers; wall П-12; principle in S-129/S-124 |
+| S-190 | В-56 | wall П-12 R1/R2; the method is carried by prereg + trial budget (RULEBOOK §2) |
 | S-197 | В-56 | speed/gate measurements on other months; wall-count runs (critic read: correct) |
 | S-198 | В-56 | inventory of hyperparameters +9 cells to П-12; TRX back in the pool |
 | S-201 | В-56 | stop 3 % and 4 % removed from П-12 cells; wall |
@@ -314,7 +313,7 @@ Columns: id · replaced by · reason (one line). Every row: body read, replacer 
 | id | by | reason |
 |---|---|---|
 | В-44 | В-135 | Storage Box closed, no copies; В-135 saves closed days there again |
-| S-174 | В-135 | Storage Box forgotten, pool without young coins; В-135 uses the Box again |
+| S-174 | В-135 | Storage Box reversed by В-135; pool age filter ≥ 30 days = wall pool (В-171, fell with В-56); no stocks/ETF, replaced by В-175 |
 
 ### В-104 — Steam Deck dropped — 1 cards
 
@@ -358,10 +357,11 @@ Columns: id · replaced by · reason (one line). Every row: body read, replacer 
 |---|---|---|
 | В-2 | В-280 | clear the CEO session at 400 k tokens; thresholds now В-280 (265 k) |
 
-### Held — 7 of the 245 rows not flipped
+### Held — 8 of the 245 rows not flipped
 
 | id | class now | why not flipped |
 |---|---|---|
+| В-23 | RULE-partial | the principle stands (RULEBOOK §3 search line); the П-14 wall protocol it was written for is gone |
 | В-3 | FACT-partial | В-134 lifts В-3 only «для этой страницы»; alert-only line stands |
 | В-33 | FACT | parked method «baskets of coins with stable metrics», not a wall decision; waits for the owner |
 | S-88 | RULE-partial | pre-live protections list (worst-case lot, exposure cap, kill switch, exchange stop, stress test) stands; coin list wall-era |

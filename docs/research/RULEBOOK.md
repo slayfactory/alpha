@@ -51,7 +51,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - A change that only cuts drawdown or cost: lower bound of the day-difference ≥ −$X each month, X set before the run. [T22]
 - Judge and improve each П-42 line on its own; a combination of lines is not the fix. [T27]
 - One codebase: reuse the metrics and `affected.py` modules, no standalone copies; an analysis needed twice goes to `tools/`. [X04, X05]
-- Before any live contour (S-88, S-90, S-93): the candidate is checked at the real position size with real fills, under no deadline; lot sized from the worst case; a cap on the total exposure (the dollar number is his, not named yet); an emergency switch (BTC crash / daily loss); a stop on the exchange; wick-history coins out; a stress test on the 10–11.10.2025 crash; a market exit that walks the book. No cap on the NUMBER of positions.
+- Before any live contour (S-88, S-90, S-93): the candidate is checked at the real position size with real fills, under no deadline; lot sized from the worst case; a cap on the total exposure (the dollar number is his, not named yet); an emergency switch (BTC crash / daily loss); a stop on the exchange; wick-history and thin-book coins out; a stress test on the 10–11.10.2025 crash; a portfolio simulation (worst deposit day); a market exit that walks the book. No cap on the NUMBER of positions.
 - ML: all candidate events, every feature + rule parameters, no pre-filter. A model claim = «из 100 сигналов верны N» + base rate, never AUC. [T28, P07]
 
 ## 4. The verdict
