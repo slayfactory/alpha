@@ -110,7 +110,7 @@ def main(root, tape, fixp, out):
         if d:
             tw.append(d)
     o("### Q. Item 3 — K3 + ONE re-entry R1 (the engine's own entry again on the same level), model-free, K0N + e, primary g 5 bps; twin beside\n")
-    o(f"Rule: R1 fills BEFORE the original exit: result = engine result of the trade + (R1 fill − fire exit price) − extra round trip ({f2(FEE_RT)[1:]} bps fees + 2 × cost c on the two extra market legs); R1 not filled / dead: the E8 result (− c); R1 fills after the original exit: counted apart, E8 result, no R1 money. Limits: lot 2 is not modelled (one lot), the takes and the stop are the original trade's, no slip on the re-entry beyond c, the fire exit is E8 at the bar close + 4 ms. Money % of the deposit, pp a month = Σ ÷ {f1(MONTHS)}.\n")
+    o(f"Rule: R1 fills BEFORE the original exit: result = engine result of the trade + (R1 fill − fire exit price) − extra round trip ({f2(FEE_RT)[1:]} bps fees + 2 × cost c on the two extra market legs); R1 not filled / dead: the E8 result (− c); R1 fills after the original exit: counted apart, E8 result, no R1 money. The headline column is c = 1 bp (the engine's market fills carry a 1-bp slip); c = 0 is not an engine line. Limits with their direction: (a) R1 re-sells the WHOLE position at E, the engine's lot 2 has its own lower line — the gain is flattered, bound = half of Σ gain (printed below); the takes and the stop are the original trade's; (b) R1 has no phase-1 signal and no coin filter, so the fills are an upper bound (TK-773: `zn` gave 0 re-entries on 5 stops) and the engine line lies between the without-re-entry and the with-R1 line; no slip on the re-entry beyond c; the fire exit is E8 at the bar close + 4 ms. Money % of the deposit, pp a month = Σ ÷ {f1(MONTHS)}.\n")
     for nm, S in (("K3 scenario", sc), ("twin (plain timer exit from the entry, same R1)", tw)):
         o(f"**{nm}** — fires {len(S)}: R1 filled before the exit {sum(1 for d in S if d['before'])}, filled after the exit (apart) {sum(1 for d in S if d['filled'] and not d['before'])}, not filled {sum(1 for d in S if not d['filled'] and not d['dead'])}, level dead {sum(1 for d in S if d['dead'])}\n")
         o("| vessel | fires | R1 before / after / none | Δ Σ % without re-entry (c = 0) | Δ Σ % with R1 c = 0 | c = 1 | c = 5 | R1 gain bps (median, before only) |")
@@ -120,6 +120,8 @@ def main(root, tape, fixp, out):
             g = [d["gain_bps"] for d in X if d["before"]]
             o(f"| {cl} | {len(X)} | {sum(1 for d in X if d['before'])} / {sum(1 for d in X if d['filled'] and not d['before'])} / {sum(1 for d in X if not d['filled'])} | {f2(sum(money(d, 0)[0] for d in X))} | {f2(sum(money(d, 0)[1] for d in X))} | {f2(sum(money(d, 1)[1] for d in X))} | {f2(sum(money(d, 5)[1] for d in X))} | {f1(float(np.median(g))) if g else '—'} |")
         o("")
+        sg = sum(0.01 * d["gain_bps"] for d in S if d["before"]) / MONTHS
+        o(f"R1 gain term Σ (R1 fill − fire exit) = {f2(sg)} pp a month, half = {f2(sg / 2)} (the bound of limit a).\n")
         o(f"pp a month (all fires): without re-entry {f2(sum(money(d, 0)[0] for d in S) / MONTHS)} · with R1 c 0 / 1 / 5 bps: {f2(sum(money(d, 0)[1] for d in S) / MONTHS)} / {f2(sum(money(d, 1)[1] for d in S) / MONTHS)} / {f2(sum(money(d, 5)[1] for d in S) / MONTHS)}.\n")
     o("Per month, K3 scenario (c = 1 bp): fires · Δ Σ % without re-entry · Δ Σ % with R1\n")
     o("| month | fires | without | with R1 |")
