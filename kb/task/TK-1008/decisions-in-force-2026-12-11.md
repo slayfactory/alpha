@@ -224,7 +224,7 @@ Group reasons: wall — В-56 «all decisions and works about walls are cancelle
 | S-222 | A refactor cuts code: less code, less reading, fewer tokens | nowhere | DONE 12.12: digest line 33 |
 | В-20, В-21 | Speed comparisons and speedups only before / after on the real runtime and real data, not benches | nowhere (found by the critic, B-3) | DONE 12.12: RULEBOOK §3 |
 
-12.12 (TK-1013): each home above was re-read (digest 30–33, RULEBOOK §1 / §3 / §4, AGENTS.md Machines, the hook); no rule sits twice (grep over `.claude/`, AGENTS.md and the research files found none in `preferences.md` or the agent files).
+12.12 (TK-1013): each home above was re-read (digest 30–33, RULEBOOK §1 / §3 / §4, AGENTS.md Machines, the hook); each rule has one operative home (`preferences.md` items keep his words and point to it; critic of TK-1013, F1 / F2).
 
 ## Algorithm and weak points
 

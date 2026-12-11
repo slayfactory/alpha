@@ -16,7 +16,7 @@ Files (protocol, report, data, srv paths), what was recomputed independently.
 | the method reconciled with the reference before the numbers | | |
 | the bar: what size of effect it sees, a dumb rule beside it | | |
 | an action compared on the affected setups vs the same-count null | | |
-| stops and small minuses as two lines; avg win / avg loss with counts; trade list; sum without top 3; p=1 | | |
+| stops and small minuses as two lines; avg win / avg loss with counts; trade list; sum without top 3; multi-place row only on request | | |
 | four cells with their checks; every «no» ships the not-checked list and the opposite direction | | |
 | deviations recorded; the conclusion is not stronger than the measurement | | |
 
