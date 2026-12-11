@@ -25,7 +25,7 @@ ARCH = "docs/archive/findings"
 LIVE_SOURCES = [
     "AGENTS.md", "docs/COMMANDS.md", "docs/ARCHITECTURE.md",
     "docs/research/P-42-level-breakout.md", "docs/research/freeze/*",
-    "docs/plan/coord-handoff.md", "docs/plan/G-022-handoff-2026-11-13.md",
+    "docs/plan/coord-handoff.md",
     ".claude/preferences.md", ".claude/skills/*",
 ]
 CODE_SOURCES = ["src/*", "Cargo.toml", "tools/*"]  # tools/analyze, tools/*archive: one-off, paths rewritten

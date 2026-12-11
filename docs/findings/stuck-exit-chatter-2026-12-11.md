@@ -2,7 +2,7 @@
 
 Owner (verbatim): «такие стопы - по отмене локального сценария нужно расставлять с учетом дребезга» · «нахуй нам большой стоп … быстро капитулировать при локальной отмене сценария … с перезаходом например если сетап не кололся» · «это че за хуйня в декабре». Pre-registered before any number: Chronicle PS-1369 / L-930 (`kb/task/TK-1002/prereg.md`). Seen data throughout (RIVERUSDT 10.12 motivated it; 01.08.2025–13.11.2026 chose the rule, 14.11–10.12 was read by a critic): sizes, not proofs. % of the deposit, position = deposit, one position at a time; pp a month = Σ ÷ months (2025 = 5, 2026 to 13.11 = 11, new days = 27 / 30,44). «10 % stop» = stop 10 % + exit of the stuck short at 60 s on a busy coin, no re-entry, K0N unless said.
 
-The lead below is the critic's owner table (Fable, `thr_fcmitp6fpv`, `docs/research/reviews/tk1002-critic-2026-12-11.md`, rows 1, 2, 4, 6; his own read `tools/p42/tk1002/critic_read.py` → `kb/task/TK-1002/data/critic/critic-read.txt`, cited `cr:<line>`). Every number of the executor reproduces from his rows to 0,01; the critic's wording below is his. Everything is seen data and post hoc.
+The lead below is the critic's owner table (Fable, `thr_fcmitp6fpv`, `docs/research/reviews/tk1002-critic-2026-12-11.md`, rows 1, 2, 4, 6; his own read `tools/p42/tk1002/critic_read.py` → `docs/research/reviews/tk1002-critic-2026-12-11/critic-read.txt`, cited `cr:<line>`). Every number of the executor reproduces from his rows to 0,01; the critic's wording below is his. Everything is seen data and post hoc.
 
 ## 1. Owner table (the critic's rows 1, 2, 4, 6)
 

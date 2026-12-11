@@ -1,6 +1,6 @@
 {
  "protocol": "docs/research/P-07-g85-titration.md",
- "continuation_rule": "docs/research/reviews/P-07-2026-09-27-continuation-rule.md",
+ "continuation_rule": "docs/archive/research/reviews/P-07-2026-09-27-continuation-rule.md",
  "judge_corrections_2026-09-27": [
   "verdict per cell: 'проходит' needs max-over-exclusions<=0.10; 'не проходит' needs MIN-over-exclusions>0.10 (kn.verdict_kpi not used, recomputed directly)",
   "H6 before: 0 signals (degenerate), excluded from A/B/V rule"

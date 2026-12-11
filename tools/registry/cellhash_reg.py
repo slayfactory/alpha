@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Конфиг и канонический хеш клеток Летописи (TK-186): таблица старый id -> канонический, выписка плана сетки.
-  python tools/registry/cellhash_reg.py map  [--out docs/findings/cellhash-map-2026-10-11.csv]
+  python tools/registry/cellhash_reg.py map  [--out docs/archive/findings/cellhash-map-2026-10-11.csv]
   python tools/registry/cellhash_reg.py plan <сетка.jsonl>   # строка = полный/частичный конфиг клетки (cellhash.normalize)
 Конфиг клетки Летописи собирается БЕЗ пересчёта данных. Набор — из `--set` командных файлов прогонов на calc (не из имени
 и не по умолчанию): пул TK-040 — docs/archive/registry/files/tk040-sets-jan.txt (jall-jan-*.sh), e106-pop — tk115-delta-day.sh:38,
@@ -206,7 +206,7 @@ def cmd_plan(path, rows=None):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["map"]:
-        cmd_map(a[a.index("--out") + 1] if "--out" in a else os.path.join(F, "cellhash-map-2026-10-11.csv"))
+        cmd_map(a[a.index("--out") + 1] if "--out" in a else os.path.join(FA, "cellhash-map-2026-10-11.csv"))
     elif a[:1] == ["plan"] and len(a) == 2:
         cmd_plan(a[1])
     else:

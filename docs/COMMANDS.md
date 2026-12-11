@@ -61,7 +61,7 @@ The trunk is `master` (rewound to the working branch on 10.10, fast-forward). Th
 - **srv** — [kb/machine/srv.md](../kb/machine/srv.md); the disk and the offload of the collectors' raw data to the Storage Box (hourly timers, deletion only after the reconciliation, cold directories, aggTrades-zip → empty stubs) — [kb/runbook/srv-offload.md](../kb/runbook/srv-offload.md).
 - **Sofia** (builds, the disk-space watchdog, `sweep.sh`) — [kb/runbook/sofia-build-sweep.md](../kb/runbook/sofia-build-sweep.md).
 - **The П-42 page :8090** (tabs «Эквити» (Equity) and «Признаки» (Features), the fan; code — `tools/p42/publish.sh`, data — `tools/p42/ml_page_update.sh`; click tests) — [kb/runbook/page-8090-ml.md](../kb/runbook/page-8090-ml.md); the collector health :8088 — [kb/runbook/page-8088-health.md](../kb/runbook/page-8088-health.md); the knowledge base :8091 — [kb/runbook/page-8091-kb.md](../kb/runbook/page-8091-kb.md); the common order for pages — [kb/runbook/srv-pages.md](../kb/runbook/srv-pages.md).
-- **G-022 collectors in Rust** (start `alpha collect run`, handover between processes, rollout / rollback `/data/perf/rollout.sh`, the live pool, the network watchdog, the health page by copying) — [kb/runbook/collectors-rust.md](../kb/runbook/collectors-rust.md); state — `docs/plan/G-022-handoff-2026-11-13.md`.
+- **G-022 collectors in Rust** (start `alpha collect run`, handover between processes, rollout / rollback `/data/perf/rollout.sh`, the live pool, the network watchdog, the health page by copying) — [kb/runbook/collectors-rust.md](../kb/runbook/collectors-rust.md); state — `docs/archive/plan/G-022-handoff-2026-11-13.md`.
 
 ## `ALPHA_*` environment flags
 

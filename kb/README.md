@@ -11,10 +11,10 @@ type: task              # decision | task | finding | protocol | runbook | rule 
 status: done            # open | running | done | dropped | superseded
 title: "A short title"
 date: 2026-11-20
-links: [P-42, docs/findings/report.md]   # cards by id, repository files by path
+links: [P-42, docs/ARCHITECTURE.md]   # cards by id, repository files by path
 supersedes: []          # ids of the cards this one replaces
 ---
-The body is Markdown. A link to a card in the text: [[P-42]]; to a file: [[docs/findings/report.md]].
+The body is Markdown. A link to a card in the text: [[P-42]]; to a file: [[docs/ARCHITECTURE.md]].
 ```
 
 A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new task TK-630 "title"`.
@@ -34,9 +34,9 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 
 ## Rules for threads
 
-1. **A result = a card.** The outcome of work is a card in `kb/` (`finding`, `decision`, `runbook`, `rule`…), not a new «dump» file.
+1. **A result = a card.** The outcome of work is a card in `kb/` (`finding`, `decision`, `runbook`, `rule`…), not a new «dump» file: the report and its data go beside the task card (`kb/task/TK-NNN/`); `docs/findings/` is frozen and takes no new files (TK-1007).
 2. **The status and «Next» live in the task card** (`kb/task/TK-NNN.md`, sections «State» and «Next»); we do not create new `handoff-vN`.
-3. Every card links to at least one other; `docs/**` files — by path, numbers — with a source (`[[docs/findings/…]]`).
+3. Every card links to at least one other; `docs/**` files — by path, numbers — with a source (`[[docs/…]]`).
 4. **`python tools/kb.py check` before a commit.** The git pre-commit hook (`python tools/kb.py install-hook`, TK-1005) runs it by itself if `kb/` is in the commit; red — the commit does not pass.
 5. A replaced card — `status: superseded`, and the replacing one lists it in `supersedes:`. There is no need to delete cards.
 

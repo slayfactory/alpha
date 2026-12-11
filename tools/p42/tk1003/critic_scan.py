@@ -2,7 +2,7 @@
 """TK-1003 critic, scan (seen data, NOT pre-registered): every feature known at the entry — coin stats, the setup's own stats, the clock — as a kind;
 three lines per kind and year; the skip pool of each kind against trading everything (K0N, K5N; first-come re-run); how many kinds chance gives.
 
-  python -I tools/p42/tk1003/critic_scan.py kb/task/TK-1003/data/rows.csv kb/task/TK-1003/data/critic_setup.csv > kb/task/TK-1003/data/critic_scan.md
+  python -I tools/p42/tk1003/critic_scan.py kb/task/TK-1003/data/rows.csv docs/research/reviews/tk1003-critic-2026-12-11/critic_setup.csv > docs/research/reviews/tk1003-critic-2026-12-11/critic_scan.md
 Edges of the terciles = the 33 / 67 % points of the K0N 2025 first-come trades (the walk-forward direction 2025 -> 2026)."""
 import os
 import sys

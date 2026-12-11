@@ -6,7 +6,7 @@ Owner 11.12.2026 (verbatim): «вот эта новая механика она 
 
 ## Leads (critic's count, seen data) — found on these data, not separable from scan luck
 
-K0N + e = base line, K5N + e = second line; position = deposit; pp a month against trading everything, 2025 · 2026; 17 months = 01.08.2025–10.12.2026; metrics of the whole window on the base line (`kb/task/TK-1003/data/critic_deep.md` § C–F, `critic_scan.md`).
+K0N + e = base line, K5N + e = second line; position = deposit; pp a month against trading everything, 2025 · 2026; 17 months = 01.08.2025–10.12.2026; metrics of the whole window on the base line (`docs/research/reviews/tk1003-critic-2026-12-11/critic_deep.md` § C–F, `critic_scan.md`).
 
 | lead | pp a month, base line · second line (2025 · 2026) | what it does, 17 months, base line | against luck | what holds it back |
 |---|---|---|---|---|

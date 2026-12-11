@@ -35,7 +35,7 @@ columns in trade order: label · side · entry (shape, how many orders and where
 repeats (what is allowed with a free coin, pause) · approach number · stop (kind, place) · take/trail (kind, place) ·
 holding · exit by the wall · position cap · position/leverage. Values — from the names of the shapes/sets and the arguments of the run, not
 from memory; «no» — where there is no mechanics; differences from the main one — highlight. The rows of the main and of ready variants — a copy from
-`docs/findings/strategy-config-<date>.md` (the source of truth).
+`kb/task/TK-N/strategy-config-<date>.md` (the source of truth; older ones — `docs/findings/`, frozen).
 
 ## 6. Metric
 The owner's KPI (В-120) — mandatory next to money: «days to re-high» — all periods «account maximum → new maximum» by the curve of closes, in hours; by months: the longest with the unclosed tail and p90, weighted by time (computed by `kpi-newhigh.py` on top of `portfolio-sim --closes-out`).

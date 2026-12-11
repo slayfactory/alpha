@@ -29,13 +29,13 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [bingx-collector-2026-11-13.md](bingx-collector-2026-11-13.md) — G-022: BingX collector on the Rust core — adapter, ladder, acceptance (13.11.2026) · 2026-11-13
 - [bingx-load-sensitivity-2026-11-17.md](bingx-load-sensitivity-2026-11-17.md) — BingX: sensitivity of `queue_lag` to the host load — bottleneck, fix, path check (TK-580, 17.11.2026) · 2026-11-17
 - [bingx-ws-prep-2026-11-12.md](bingx-ws-prep-2026-11-12.md) — G-022: BingX USDT-M swap preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
-- [cellhash-map-2026-10-11.csv](cellhash-map-2026-10-11.csv) — table · 2026-10-11
+- [cellhash-map-2026-10-11.csv](../archive/findings/cellhash-map-2026-10-11.csv) — table · 2026-10-11
 - [collect-followups-deploy-2026-11-16.md](collect-followups-deploy-2026-11-16.md) — G-022: deployment of the collector follow-ups (follow-ups v2) to production (16.11.2026) · 2026-11-16
 - [collect-gap-audit-2026-11-16.md](collect-gap-audit-2026-11-16.md) — G-022: audit of the collection holes «symbol × minute» against REST (13–15.11.2026) · 2026-11-16
 - [collect-pool-fix-2026-11-16.md](collect-pool-fix-2026-11-16.md) — G-022: collector pool fix — live pool, top-10, connection budget (16.11.2026) · 2026-11-16
 - [collector-health-format-2026-11-11.md](collector-health-format-2026-11-11.md) — Format of health.json of the G-022 collectors (TK-529, for agreement with TK-527) · 2026-11-11
 - [design-audit-2026-09-22.md](design-audit-2026-09-22.md) — Audit of the design of the «bounce» strategy and the Jev check (TypeSafe) — 2026-09-22 · 2026-09-22
-- [family-titrate-2026-09-25.txt](family-titrate-2026-09-25.txt) — text · 2026-09-25
+- [family-titrate-2026-09-25.txt](../archive/findings/family-titrate-2026-09-25.txt) — text · 2026-09-25
 - [first-lot-e-grid-tk851-2026-12-03.md](first-lot-e-grid-tk851-2026-12-03.md) — П-42: first-lot zone `e` 0,40 … 0,10 on the base R2 + nc24 190k — curve, mechanism, «0,30 stands» (TK-851, PS-1148) · 2026-12-03
 - [g022-integrate-2026-11-12.md](g022-integrate-2026-11-12.md) — G-022: merge of Binance + Bybit on the shared core — report 12.11 (stopped at the owner's word) · 2026-11-12
 - [g022-prep-3-tools](g022-prep-3-tools/) — directory, 10 files · 2026-11-12
@@ -45,7 +45,7 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [loss-days-2026-09-25.md](loss-days-2026-09-25.md) — Losing days of the main variant — analysis by months (2026-09-25) · 2026-09-25
 - [okx-ws-prep-2026-11-12.md](okx-ws-prep-2026-11-12.md) — G-022: OKX preparation (without a production launch) — limits, pool, channels → format, probe (12.11.2026) · 2026-11-12
 - [p07-h9r-h14-2026-09-27.md](p07-h9r-h14-2026-09-27.md) — П-07 §13 amendment 3: H9р (ban on a repeat after a failure) and H14 (approach number) — report (2026-09-27) · 2026-09-27
-- [p07-stage12-2026-09-27.json](p07-stage12-2026-09-27.json) — data · 2026-09-27
+- [p07-stage12-2026-09-27.json](../archive/findings/p07-stage12-2026-09-27.json) — data · 2026-09-27
 - [p07-stage12-2026-09-27.md](p07-stage12-2026-09-27.md) — П-07 — reading of step 2 (Г-85а): base, H6, H7, H2 + H9/H10 — decision А/Б/В · 2026-09-27
 - [p42-bookdepth-g1-2026-11-18.md](p42-bookdepth-g1-2026-11-18.md) — П-42 §13.21, gate G-B1: to which moment the label `timestamp` of the `bookDepth` row refers (TK-595, 18.11.2026) · 2026-11-18
 - [p42-breakout-history-r2-2026-11-20.md](p42-breakout-history-r2-2026-11-20.md) — Long history and short history of the coin for trades of both sides; the reverse filter of the long (П-42 §13.33, TK-633) — report, 20.11.2026 · 2026-11-20
@@ -79,11 +79,11 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [slope-on-base-tk850-2026-12-03.md](slope-on-base-tk850-2026-12-03.md) — П-42: slope-line variants J2 / J5 / J6 / V2 / V3 / V11 on the new base (R2 + nc24 = 190 000), PS-1147 — all six «not seen» (TK-850, L-691) · 2026-12-03
 - [srv-offload-2026-11-22.md](srv-offload-2026-11-22.md) — TK-675 — srv disk 22.11: free 37,1 → 99 GiB, 45 paths verified on the Storage Box · 2026-11-22
 - [t21-metrics-canon-2026-09-27.md](t21-metrics-canon-2026-09-27.md) — T-21 (У4/У5/У6): inventory of the computation and canonical definitions — before the recomputation (2026-09-27) · 2026-09-27
-- [tk024-pool-inventory-2026-10-02.csv](tk024-pool-inventory-2026-10-02.csv) — table · 2026-10-02
+- [tk024-pool-inventory-2026-10-02.csv](../archive/findings/tk024-pool-inventory-2026-10-02.csv) — table · 2026-10-02
 - [tk527-binance-ws-2026-11-11.md](tk527-binance-ws-2026-11-11.md) — TK-527 (G-022, step 1): Binance USD-M collector over websocket — final report (edition 12.11) · 2026-11-11
-- [verify-gate-v177-2026-10-04.csv](verify-gate-v177-2026-10-04.csv) — table · 2026-10-04
+- [verify-gate-v177-2026-10-04.csv](../archive/findings/verify-gate-v177-2026-10-04.csv) — table · 2026-10-04
 - [verify-gate-v177-2026-10-04.md](verify-gate-v177-2026-10-04.md) — Gate on the spoilage features (В-177, В-179) — pool v171b, version 4 (verdict = (б), В-181), 04.10.2026 · 2026-10-04
-- [video-batch2-features-2026-11-29.csv](video-batch2-features-2026-11-29.csv) — table · 2026-11-29
+- [video-batch2-features-2026-11-29.csv](../../kb/task/TK-757/video-batch2-features-2026-11-29.csv) — table · 2026-11-29
 - [video-batch2-features-2026-11-29.md](video-batch2-features-2026-11-29.md) — Videos of batch 2 (7 Tiger.com clips): feature pool and relation to the П-42 base (TK-757, 29.11.2026) · 2026-11-29
 - [p42-trade-groups-2026-11-22](p42-trade-groups-2026-11-22/) — Appendix: TK-685 (tables.md, paths.png, auc-diag.png, prereg-13.76.md, amend-1.md, amend-2.md) · 2026-11-22
 - [grid-minutes-2026-11-28.md](grid-minutes-2026-11-28.md) — TK-729: grid on the minute bars c539 (C0 + MR bot: OU, Kalman, failure sensor) — «no plus»; C0 −90 / −87 k $, best MR −0,3 k $; ablations; coin basket, money map, position layers (TK-730) — no basket and no layer · 2026-11-28
@@ -95,10 +95,10 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [p42-graph-v1-2026-11-29.md](p42-graph-v1-2026-11-29.md) — П-42 (TK-776 S0): `graph.json` v1 — all engine keys in 20 macro-blocks, the engine `--graph` and `review_loop.sh --graph`; G0: the fx300rk run by the graph is byte-for-byte equal to the run by the keys · 2026-11-29
 - [project-audit-2026-11-29.md](project-audit-2026-11-29.md) — audit of the project TK-762: 27 findings, a plan of 6 branches
 - [p42-r2-stops-2026-12-01.md](p42-r2-stops-2026-12-01.md) — TK-789: 26 stops of 4 % of R2 on 01.01–24.09 (−862 $), the move against before the take, 30 protections — none bypasses the working ones.
-- [p14-axes-hyp_axes-2026-10-11.csv](p14-axes-hyp_axes-2026-10-11.csv) — data · 2026-10-11
-- [p14-axes-params-2026-10-11.csv](p14-axes-params-2026-10-11.csv) — data · 2026-10-11
-- [p14-axes-rules-2026-10-11.csv](p14-axes-rules-2026-10-11.csv) — data · 2026-10-11
-- [p14-axes-stacks-2026-10-11.csv](p14-axes-stacks-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-hyp_axes-2026-10-11.csv](../archive/findings/p14-axes-hyp_axes-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-params-2026-10-11.csv](../archive/findings/p14-axes-params-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-rules-2026-10-11.csv](../archive/findings/p14-axes-rules-2026-10-11.csv) — data · 2026-10-11
+- [p14-axes-stacks-2026-10-11.csv](../archive/findings/p14-axes-stacks-2026-10-11.csv) — data · 2026-10-11
 - [p42-axis-influence-2026-11-23.md](p42-axis-influence-2026-11-23.md) — П-42 · influence of the axes (TK-689) — moved to the DB (TK-693, В-179) · 2026-11-23
 - [p42-bank-round1-2026-11-21.md](p42-bank-round1-2026-11-21.md) — П-42, hypothesis bank, round 1 (TK-668): reversal after `rt`, place before the level, price place, BTC shock, counter signal, new level sources — 21.11.2026 · 2026-11-21
 - [p42-exit-px/](p42-exit-px/) — appendix directory of the analysis of the same name or working inputs of the code (TK-820)
@@ -131,3 +131,4 @@ Cleaning anew: `python tools/findings_archive.py plan` (what is live and why) �
 - [stuck-busy-exit-2026-12-11.md](stuck-busy-exit-2026-12-11.md) — П-42 (TK-999, PS-1368, L-927): the stuck-short exit on a busy coin (60 s, market exit, none / one / two passes with a re-entry at the entry line), engine run of 48 cells on 16 windows: «не работает» — no cell beats its own no-rule cell in 4 of 4; removes the tail (81 % of the 2,5 % stops for 21 % of the trades) and pays it back in cut wins and small minuses (K0N 2,5 % + base: +38,6 / −6,2 / −35,4 = −3,0 %), engine = critic's tape model within 0,09 pp a month; the cells that beat the base do it by the far take / 10 % stop.
 - [coin-pools-2026-12-11.md](coin-pools-2026-12-11.md) — П-42 (TK-1003, PS-1370, L-936): coin pools at the entry, five pools fixed before the run (A1 / A2 kinds from 2025, R1–R3 from the coin's own past): «не работает» — all lose money in 2026 on K0N and K5N (−0,32 … −3,39 pp a month); 46 stops lie on 45 coins, no kind is negative in both years (0 of 32), H-371 as a skip pool cuts 77–80 % of the stops but −0,5 … −1,0 pp a month
 - [rules-audit-2026-12-11.md](rules-audit-2026-12-11.md) — TK-1006: the standing rules audited row by row (135 rows, verdict per rule), the digest, 12 kept hooks, the weekly validation with its base week (critic FIX applied)
+- [repo-structure-2026-12-11.md](repo-structure-2026-12-11.md) — TK-1007 (phase 1, no moves): 13 kinds of thing with 2+ homes, target = one home per kind, 8 move batches with their exposure, entry points ≤ 3
