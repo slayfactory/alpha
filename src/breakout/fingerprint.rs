@@ -806,6 +806,7 @@ impl Display for FpPort<'_> {
             reentry,
             zn,
             sre,
+            srm,
             busy,
             pr,
             pw_ms,
@@ -828,6 +829,9 @@ impl Display for FpPort<'_> {
         // TK-999: the re-entry after a stuck-position exit — only when on
         if *sre != 0 {
             d.field("sre", sre);
+            if *srm != 0 {
+                d.field("srm", srm);
+            }
         }
         if *pr != 0 || *pw_ms != 0 {
             d.field("pr", pr).field("pw_ms", pw_ms);

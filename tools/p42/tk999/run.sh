@@ -1,5 +1,5 @@
 #!/bin/bash
-# TK-999: the stuck-busy exit — one pre-registered engine batch, 32 cells (8 stored `off` cells as the gate + 24 rule cells) × 16 windows (y08…y12, m01…m06, wa, wb, wc, n1, fwd).
+# TK-999: the stuck-busy exit — one pre-registered engine batch, 48 cells (8 stored `off` cells as the gate + 24 rule cells + 16 description cells `srm=1`) × 16 windows (y08…y12, m01…m06, wa, wb, wc, n1, fwd).
 #   systemd-run --unit=tk999-run --collect -p MemoryMax=40G -p CPUQuota=300% -p Nice=10 bash /data/tk999/code/run.sh <bin> <cells file> <out root>      (srv)
 # Gate G-off: every `off` cell byte-equal to the stored cell of /data/tk985/p3/run (short-trades.csv; fwd: the stored list is a byte prefix). A copy of /data/tk985/code/run3.sh with the cells and the gate list of this task.
 # ONE engine process at a time (/data/p42-engine.lock); no --store-verify (the tick store is proven).

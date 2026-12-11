@@ -474,6 +474,7 @@ pub const BLOCKS: &[Block] = &[
             ("pw", Int),
             ("zn", Int),
             ("sre", Int),
+            ("srm", Int),
         ],
     },
     Block {
@@ -547,6 +548,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "zs" => milli(x.zs_pm),
         "zn" => int(o.zn.into()),
         "sre" => int(o.sre.into()),
+        "srm" => int(o.srm.into()),
         "track" => milli(s.track_pm),
         "e" => milli(s.e_pm),
         "color" => flag(s.color),

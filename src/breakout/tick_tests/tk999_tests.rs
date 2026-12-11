@@ -449,6 +449,8 @@ fn keys_parse_validate_and_stay_out_of_the_fingerprint_when_off() {
     assert!(exit_text(&on.exit).contains("sk: 60") && !exit_text(&on.exit).contains("skf"));
     assert!(exit_text(&p("sk=60 skf=0").unwrap().exit).contains("skf: 0"));
     assert!(fp(&p("sk=60 sre=2").unwrap()).contains("sre: 2"));
+    assert!(!fp(&p("sk=60 sre=2").unwrap()).contains("srm"));
+    assert!(fp(&p("sk=60 sre=2 srm=1").unwrap()).contains("srm: 1"));
     // the exit group: the rule builds a guard and needs the level context
     assert!(on.exit.guard_opts() && on.exit.level_opts());
     // strict values
@@ -463,6 +465,10 @@ fn keys_parse_validate_and_stay_out_of_the_fingerprint_when_off() {
         "sk=60 sre=3",
         "sk=60 sre=1 reentry=1",
         "sk=60 sre=1 zn=1",
+        "srm=1",
+        "sk=60 srm=1",
+        "sk=60 sre=1 srm=2",
+        "sk=60 sre=1 pw=100",
     ] {
         assert!(p(bad).is_err(), "{bad}");
     }
@@ -472,6 +478,8 @@ fn keys_parse_validate_and_stay_out_of_the_fingerprint_when_off() {
         "sk=60 skf=0",
         "sk=60 sre=1",
         "sk=60 skf=0 sre=2",
+        "sk=60 sre=1 srm=1",
+        "sk=60 sre=1 srm=1 pw=100",
     ] {
         assert!(p(ok).is_ok(), "{ok}");
     }
@@ -490,7 +498,14 @@ fn keys_parse_validate_and_stay_out_of_the_fingerprint_when_off() {
     }
     // the base cells accept the key (`fu = 1` with the re-entry: `fu` needs reentry = 0 and zn = 0 only)
     let cell = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 fa=s0004 fo=hi fv=0.5 fu=1";
-    for extra in ["", "sk=60", "sk=60 sre=1", "sk=60 sre=2", "sk=60 skf=0"] {
+    for extra in [
+        "",
+        "sk=60",
+        "sk=60 sre=1",
+        "sk=60 sre=2",
+        "sk=60 sre=1 srm=1",
+        "sk=60 skf=0",
+    ] {
         let line = format!("{cell} {extra}");
         assert!(p(&line).is_ok(), "{line}: {:?}", p(&line).err());
     }
@@ -539,21 +554,48 @@ fn attempt(ticks: &mut Vec<Tick>, sigs: &mut Vec<TSig>, t: usize, crash: bool) {
     }
 }
 
+/// `srm = 1`: the released level and the engine's own later signals (the signals carry no zone width).
 fn reentry_world(mins: &[(usize, bool)], sre: u8) -> (TickResult, usize) {
+    reentry_world_m(mins, sre, u8::from(sre > 0), 0, &[])
+}
+
+/// `extra` — trades (ms after the start of the first attempt's minute, price, `bm`) appended after the attempts' own tape; `zone` — the signals' zone width (share of the level ×1e8).
+fn reentry_world_m(
+    mins: &[(usize, bool)],
+    sre: u8,
+    srm: u8,
+    zone: i64,
+    extra: &[(u32, f64, bool)],
+) -> (TickResult, usize) {
     let mut p = lv_params();
     let t1 = BORN + 100;
     p.exit.sk = 60;
     p.exit.skf = 0;
     p.port.sre = sre;
+    p.port.srm = srm;
     let mut c = level_world();
     let mut ticks = Vec::new();
     let mut sigs = Vec::new();
-    for &(dt, crash) in mins {
+    // the minutes of the first attempt and the next ones carry the same quiet columns (a re-entry signal made after the first exit is in a later minute)
+    for m in t1..t1 + 4 {
+        set(&mut c, m, 99.5, 99.6, 99.4, 99.5);
+    }
+    for (i, &(dt, crash)) in mins.iter().enumerate() {
         let t = t1 + dt;
         for m in t - 5..t {
             set(&mut c, m, 99.5, 99.6, 99.4, 99.5);
         }
         attempt(&mut ticks, &mut sigs, t, crash);
+        if i == 0 {
+            // the extra trades follow the first attempt's tape (the later attempts are minutes after them)
+            let b0 = (t % 1440) as u32 * 60_000;
+            for &(off, price, bm) in extra {
+                ticks.push(Tick::new(px(price), b0 + off, bm));
+            }
+        }
+    }
+    for sg in &mut sigs {
+        sg.zone = zone;
     }
     p.validate().expect("the line is valid");
     let mut m = HashMap::new();
@@ -660,4 +702,203 @@ fn lot_2_follows_lot_1_and_a_lot_2_that_would_fill_after_lot_1_left_never_exists
     w.ex.skf = 1;
     let r = w.run(&t);
     assert!(r.trades[0].lot2.is_some());
+}
+
+// ---- the re-entry at the entry line (`srm = 0`)
+
+/// A zone signal of a long (level 101.0, zone 1 % → the zone line `E` = 99.99 in the frame) for the unit tests of `reentry_sig`.
+fn zone_sig(lp: f64, zone_pct: f64) -> TSig {
+    TSig {
+        ms: 0,
+        sym: 0,
+        level: 0,
+        dist: 0,
+        t: 0,
+        day: DAY as u16,
+        idx: 0,
+        lp: px(lp),
+        far: px(lp),
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone: (zone_pct / 100.0 * 1e8) as i64,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw: Default::default(),
+        deep: 0,
+    }
+}
+
+fn line_src(rows: &[(i64, f64)]) -> (MemSrc, Sym) {
+    let ticks: Vec<Tick> = rows
+        .iter()
+        .map(|&(ms, p)| Tick::new(px(p), ms as u32, false))
+        .collect();
+    let mut m = HashMap::new();
+    m.insert(("TEST".to_string(), DAY), Arc::new(ticks));
+    (MemSrc(m), Sym::from_cols("TEST", level_world(), Vec::new()))
+}
+
+const EXIT: i64 = BASE + 100_000;
+
+fn sig_at(rows: &[(i64, f64)], sg: &TSig, side: Side) -> Option<TSig> {
+    let (src, sym) = line_src(rows);
+    crate::breakout::tick::stuck_reentry(&src, &sym, side, sg, EXIT)
+}
+
+#[test]
+fn the_entry_line_re_entry_needs_a_fresh_approach_from_outside_the_zone() {
+    let sg = zone_sig(101.0, 1.0);
+    // the exit at 100.0 inside the zone and the price stays inside (or goes toward the level): no approach, nothing to sell
+    let inside = [
+        (50_000, 100.0),
+        (100_000, 100.0),
+        (110_000, 100.2),
+        (120_000, 100.5),
+    ];
+    assert!(sig_at(&inside, &sg, Side::Long).is_none());
+    // it leaves (99.5 < 99.99), stays out (99.9), comes back (100.1): the trigger is that trade
+    let back = [
+        (50_000, 100.0),
+        (100_000, 100.0),
+        (110_000, 99.5),
+        (130_000, 99.9),
+        (140_000, 100.1),
+        (150_000, 100.3),
+    ];
+    let r = sig_at(&back, &sg, Side::Long).expect("a fresh approach");
+    assert_eq!((r.ms, r.day, r.idx), (BASE + 140_000, DAY as u16, 4));
+    assert_eq!(r.t as i64, (BASE + 140_000) / MIN_MS);
+    assert_eq!((r.lp, r.zone, r.level), (sg.lp, sg.zone, sg.level));
+    assert!(r.ws && r.dist > 0 && i64::from(r.dist) < sg.zone);
+    // the exit itself outside the zone (the last trade at or before it): the next trade inside is the trigger
+    let out_at_exit = [(50_000, 99.5), (100_000, 99.5), (101_000, 100.0)];
+    let r = sig_at(&out_at_exit, &sg, Side::Long).expect("approach from the exit price");
+    assert_eq!(r.ms, BASE + 101_000);
+    // a trade exactly on the zone line is inside
+    let on_line = [(100_000, 99.5), (101_000, 99.99)];
+    assert_eq!(
+        sig_at(&on_line, &sg, Side::Long).map(|r| r.ms),
+        Some(BASE + 101_000)
+    );
+}
+
+#[test]
+fn the_entry_line_re_entry_dies_at_the_level_and_after_sixty_minutes() {
+    let sg = zone_sig(101.0, 1.0);
+    // the level is reached before the approach: nothing (also a jump from outside straight to the level)
+    let mut rows = vec![(100_000, 99.5), (110_000, 101.0), (120_000, 100.0)];
+    assert!(sig_at(&rows, &sg, Side::Long).is_none());
+    rows[1] = (110_000, 102.0);
+    assert!(sig_at(&rows, &sg, Side::Long).is_none());
+    // the window: the trigger exactly 60 min after the exit is inside, 1 ms later is not
+    let w = 60 * MIN_MS;
+    let ok = [(100_000, 99.5), (100_000 + w, 100.0)];
+    assert!(sig_at(&ok, &sg, Side::Long).is_some());
+    let late = [(100_000, 99.5), (100_000 + w + 1, 100.0)];
+    assert!(sig_at(&late, &sg, Side::Long).is_none());
+    // not a zone signal: a line signal, no zone width, a re-breakout tag
+    let back = [(100_000, 99.5), (110_000, 100.0)];
+    for f in [
+        (|s: &mut TSig| s.lx = px(100.9)) as fn(&mut TSig),
+        |s| s.zone = 0,
+        |s| s.sw.case = 1,
+    ] {
+        let mut z = sg;
+        f(&mut z);
+        assert!(sig_at(&back, &z, Side::Long).is_none());
+    }
+}
+
+#[test]
+fn the_entry_line_of_a_short_is_above_the_level() {
+    // short: level 99.7, zone 0.25 % → the zone is [99.7, 99.94925] in real prices; outside = above 99.94925
+    let sg = TSig {
+        lp: -px(99.7),
+        far: -px(99.7),
+        ..zone_sig(0.0, 0.25)
+    };
+    let rows = [
+        (100_000, 99.9),
+        (110_000, 100.2),
+        (120_000, 100.1),
+        (130_000, 99.9),
+    ];
+    let r = sig_at(&rows, &sg, Side::Short).expect("price came back down into the zone");
+    assert_eq!(r.ms, BASE + 130_000);
+    // the level reached (a real price at or under 99.7) first: nothing
+    let rows = [(100_000, 100.2), (110_000, 99.6), (120_000, 99.9)];
+    assert!(sig_at(&rows, &sg, Side::Short).is_none());
+}
+
+#[test]
+fn srm_0_re_enters_at_the_entry_line_inside_the_cooldown_and_the_level_stays_spent() {
+    // the zone line E = 101 − 1.5 % = 99.485; the first attempt (zone prices 99.9 … 100.0) exits by the rule at 85 s;
+    // 99.3 at 90 s is outside, 99.8 at 95 s comes back in (the signal trade; the entry at the next buyer trade, 96 s) — the re-entry 10 s after the exit, inside the 5-min cooldown;
+    // a later natural signal 3 min on finds the level spent
+    let zone = 1_500_000;
+    let extra = [
+        (90_000, 99.3, true),
+        (95_000, 99.8, false),
+        (96_000, 99.8, false),
+        (120_000, 90.0, true),
+    ];
+    let (r, _) = reentry_world_m(&[(0, false), (3, false)], 1, 0, zone, &extra);
+    assert_eq!(
+        kinds(&r),
+        vec![(ExitKind::StuckBusy, 1), (ExitKind::HardStop, 2)]
+    );
+    assert_eq!(r.sre, [1, 0, 0, 0, 1], "one signal made, entered");
+    let (first, second) = (&r.trades[0], &r.trades[1]);
+    assert!(second.entry_ms > first.exit_ms && second.entry_ms - first.exit_ms < 20_000);
+    assert_eq!(r.rej[2], 0, "no cooldown rejection of the re-entry");
+    assert_eq!(
+        r.rej[0], 1,
+        "the natural signal 3 min on: the level is spent"
+    );
+}
+
+#[test]
+fn srm_0_without_a_fresh_approach_there_is_no_second_trade_and_srm_1_keeps_the_old_way() {
+    let zone = 1_500_000;
+    // the price never leaves the zone after the exit: no re-entry signal
+    let stay = [(90_000, 99.8, false), (95_000, 99.9, false)];
+    let (r, _) = reentry_world_m(&[(0, false)], 1, 0, zone, &stay);
+    assert_eq!((r.trades.len(), r.sre), (1, [0, 1, 0, 0, 0]));
+    // srm = 1: nothing is made at the entry line; the second trade waits for a later natural signal (after the cooldown)
+    let approach = [
+        (90_000, 99.3, true),
+        (95_000, 99.8, false),
+        (96_000, 99.8, false),
+    ];
+    let (r, _) = reentry_world_m(
+        &[(0, false), (3, false), (10, false)],
+        1,
+        1,
+        zone,
+        &approach,
+    );
+    assert_eq!(r.sre, [0; 5]);
+    assert_eq!(r.rej[2], 1, "3 min on: the cooldown");
+    assert_eq!(r.trades.len(), 2, "10 min on: the re-entry of the old way");
+}
+
+#[test]
+fn srm_0_sre_2_gives_the_re_entry_the_rule_once_more_and_there_is_no_third() {
+    let zone = 1_500_000;
+    // the re-entry at 99.8 at 95 s; quiet 99.75 (under the entry) every 5 s until its decision (fill second + 61 s = 156 s)
+    let mut extra = vec![
+        (90_000, 99.3, true),
+        (95_000, 99.8, false),
+        (96_000, 99.8, false),
+    ];
+    extra.extend((20..=33).map(|k| (5_000 * k, 99.75, true)));
+    let (r, _) = reentry_world_m(&[(0, false), (5, false)], 2, 0, zone, &extra);
+    assert_eq!(
+        kinds(&r),
+        vec![(ExitKind::StuckBusy, 1), (ExitKind::StuckBusy, 2)]
+    );
+    assert_eq!(r.sre[0], 1, "only the first attempt makes a signal");
+    assert_eq!(r.rej[0], 1, "no third entry");
 }

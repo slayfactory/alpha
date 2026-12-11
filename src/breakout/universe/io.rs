@@ -32,6 +32,7 @@ pub fn free_port(base: &PortCfg) -> PortCfg {
         reentry: 2,
         zn: 0,
         sre: 0,
+        srm: 0,
         busy: false,
         pr: 0,
         pw_ms: 0,

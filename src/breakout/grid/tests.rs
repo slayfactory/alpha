@@ -42,6 +42,7 @@ fn pc(p: usize, cool_min: usize, m_stops: usize) -> PortCfg {
         reentry: 0,
         zn: 0,
         sre: 0,
+        srm: 0,
         busy: true,
         pr: 0,
         pw_ms: 0,

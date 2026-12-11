@@ -918,6 +918,7 @@ pub const KINDS: &[Kind] = &[
             ("reentry", Int, Some("0")),
             ("zn", Int, Some("0")),
             ("sre", Int, Some("0")),
+            ("srm", Int, Some("0")),
         ],
     ),
     k(

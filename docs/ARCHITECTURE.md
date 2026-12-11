@@ -14,7 +14,7 @@ src/
     tick/                    production path `breakout tick`: `src` trade tape (zip, LRU, parse) · `ticksize` price step ·
                              `ctr` phase-1 counters · phase 1: `fresh`, `cands`, `sigs` · phase 2: `plan`, `stops`, `pos`, `sim` ·
                              `entry`, `maker` entry decisions · `settle` trade settlement · `run` portfolio (`run_tick`) ·
-                             `stuck` stuck-position exit `sk` (state machine `SkCtx`, busy flag, arming; TK-999)
+                             `stuck` stuck-position exit `sk` (state machine `SkCtx`, busy flag, arming, the re-entry signal at the entry line `reentry_sig`; TK-999)
     tick_cli/                CLI `breakout tick`: root (`run`, `Ctx`) · `compute` phase 1 and variants · `out` writers
     params, graph/           variant keys (`Params::set` / `validate`), block graph; `keys.tsv`, `presets.json` → `breakout keys --json`
     funnel, universe/, switches, orders, memo   reason funnel, «Воронка» universe, rule switches, order log, outcome memo

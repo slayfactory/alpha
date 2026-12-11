@@ -49,6 +49,8 @@ pub use settle::*;
 pub use sigs::*;
 pub use sim::*;
 pub use src::*;
+#[cfg(test)]
+pub(in crate::breakout) use stuck::reentry_sig as stuck_reentry;
 pub use stuck::SkCtx;
 pub use sweep::{sweep_scan, SwOut, SwTag, SW_A, SW_B, SW_LIFE_MIN, SW_V};
 pub use ticksize::*;

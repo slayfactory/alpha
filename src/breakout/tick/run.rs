@@ -11,7 +11,7 @@ use super::settle::{settle_tick, TickTrade};
 use super::sigs::TSig;
 use super::sim::{entry_stop_px, sim_fill_mem, simulate_tick, Cursor};
 use super::src::TradeSrc;
-use super::stuck::{SkCtx, SRE_WINDOW_MIN};
+use super::stuck::{self, SkCtx, SRE_WINDOW_MIN};
 use super::ticksize::{tick_at, PxGcd};
 use super::DAY_MS;
 use crate::breakout::data::{ColSpec, Sym, COUNT_DAYS, MIN_MS};
@@ -121,6 +121,8 @@ pub struct TickResult {
     /// TK-953 (`x2`): lot-2 decisions of traded setups — no row / the order would arrive before lot 1's entry / at or after lot 1's exit / no print / the external fill was taken /
     /// a line signal (no add-on lot).
     pub x2: [u64; 6],
+    /// TK-999 (`sre`, `srm = 0`): re-entry signals at the entry line — made / no fresh approach within 60 min (level reached, or no zone signal to copy) / rejected by the portfolio / no outcome (entry rejected) / entered.
+    pub sre: [u64; 5],
 }
 
 impl TickResult {
@@ -150,6 +152,7 @@ impl TickResult {
             x2c: [0; 3],
             xbe: [0; 3],
             x2: [0; 6],
+            sre: [0; 5],
         }
     }
 }
@@ -394,9 +397,13 @@ impl Book {
                 continue;
             }
             self.cool_until[o.sym] = o.exit_ms + min_ms(pc.cool_min);
-            // TK-999 (`sre`): the first attempt of a level left by the stuck-position rule releases the level for ONE re-entry (within `SRE_WINDOW_MIN` of the exit; the cooldown `c` after the exit stays,
-            // so the re-entry comes no earlier than `c` min later — a deviation from the tape model, which re-enters at once). Not a hard stop: the stop series and pauses are untouched.
-            if o.kind == ExitKind::StuckBusy && pc.sre > 0 && self.attempts.get(&o.key) == Some(&1)
+            // TK-999 (`sre`, `srm = 1`): the first attempt of a level left by the stuck-position rule releases the level for the engine's own later signals — ONE re-entry (within `SRE_WINDOW_MIN` of the
+            // exit; the cooldown `c` after the exit stays, so the re-entry comes no earlier than `c` min later). With `srm = 0` the level stays spent: the re-entry is the signal at the entry line
+            // (`stuck::reentry_sig`). Not a hard stop: the stop series and pauses are untouched.
+            if o.kind == ExitKind::StuckBusy
+                && pc.sre > 0
+                && pc.srm == 1
+                && self.attempts.get(&o.key) == Some(&1)
             {
                 self.consumed.remove(&o.key);
                 self.sre_until
@@ -445,11 +452,21 @@ impl Book {
         if self.sre_until.get(&key).is_some_and(|&d| t > d) {
             return Some(0);
         }
+        self.reject_coin(si, t, pc, true)
+    }
+
+    /// TK-999 (`sre`, `srm = 0`): the portfolio checks of a re-entry signal at the entry line — the level is its own (no «level spent»), the cooldown `c` after the stuck exit does not apply
+    /// (the coin pause of a stop series, the common pause and the places do).
+    fn reject_re(&self, si: usize, t: i64, pc: &PortCfg) -> Option<usize> {
+        self.reject_coin(si, t, pc, false)
+    }
+
+    fn reject_coin(&self, si: usize, t: i64, pc: &PortCfg, cool: bool) -> Option<usize> {
         // §13.21 (`busy = 0`): a coin with an open position accepts signals of other levels
         if pc.busy && self.busy[si] {
             return Some(1);
         }
-        if t < self.cool_until[si] || t < self.cpause_until[si] {
+        if (cool && t < self.cool_until[si]) || t < self.cpause_until[si] {
             return Some(2);
         }
         if t < self.gpause_until {
@@ -512,6 +529,7 @@ pub fn run_tick_skip(
         x2c: [0; 3],
         xbe: [0; 3],
         x2: [0; 6],
+        sre: [0; 5],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -546,7 +564,11 @@ pub fn run_tick_skip(
     let mut batch_end: Option<i64> = None;
     let mut flush: Option<i64> = None;
     let (mut next, mut bi) = (0usize, 0usize);
+    // TK-999 (`sre`, `srm = 0`): the re-entry signals at the entry line, made when a stuck-position exit is booked (by time; a handful per run), and the one being processed
+    let mut pend: Vec<TSig> = Vec::new();
+    let mut re_sig: Option<TSig> = None;
     loop {
+        let mut is_re = false;
         let (sg, t, late) = if let Some(tf) = flush {
             if bi == batch.len() {
                 flush = None;
@@ -572,6 +594,13 @@ pub fn run_tick_skip(
             flush = Some(e);
             bi = 0;
             continue;
+        } else if pend
+            .first()
+            .is_some_and(|p| next == sigs.len() || p.ms < sigs[next].ms)
+        {
+            is_re = true;
+            let r: &TSig = re_sig.insert(pend.remove(0));
+            (r, r.ms, false)
         } else if next < sigs.len() {
             next += 1;
             (&sigs[next - 1], sigs[next - 1].ms, false)
@@ -588,11 +617,17 @@ pub fn run_tick_skip(
             Some(x) if book.attempts.contains_key(&key) => x,
             _ => ex,
         };
-        let dropped = skip.is_some_and(|s| s.contains(&(sg.sym, sg.ms)));
-        if let Some(k) = book.reject(si, key, t, pc) {
+        let dropped = !is_re && skip.is_some_and(|s| s.contains(&(sg.sym, sg.ms)));
+        let rejected = if is_re {
+            book.reject_re(si, t, pc)
+        } else {
+            book.reject(si, key, t, pc)
+        };
+        if let Some(k) = rejected {
             if dropped {
                 continue;
             }
+            res.sre[2] += u64::from(is_re);
             res.rej[k] += 1;
             if sg.sw.case != 0 {
                 res.sw_rej[k] += 1;
@@ -1375,6 +1410,7 @@ pub fn run_tick_skip(
             None
         };
         let Some(tr) = tr else {
+            res.sre[3] += u64::from(is_re);
             res.rej[5] += 1;
             if sg.sw.case != 0 {
                 res.sw_rej[5] += 1;
@@ -1452,6 +1488,18 @@ pub fn run_tick_skip(
             hold: false,
         });
         book.open.sort_by_key(|o| o.exit_ms);
+        // TK-999 (`sre`, `srm = 0`): a first attempt left by the stuck-position rule — the re-entry signal at the entry line (the tape after the exit is immutable, so it is made now)
+        res.sre[4] += u64::from(is_re);
+        if pc.sre > 0 && pc.srm == 0 && att == 1 && kind_all == ExitKind::StuckBusy {
+            match stuck::reentry_sig(src, sym, side, sg, exit_all) {
+                Some(r) => {
+                    res.sre[0] += 1;
+                    pend.push(r);
+                    pend.sort_by_key(|p| p.ms);
+                }
+                None => res.sre[1] += 1,
+            }
+        }
         let lot_n = lq_lot.unwrap_or(lot_n);
         let mut st = settle_tick(sym, side, &tr, lot_n, !maker);
         // TK-808 (`gk`): ladder steps — the money of the first lot (maker at entry)

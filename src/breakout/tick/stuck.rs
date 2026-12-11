@@ -17,9 +17,11 @@
 //! Trades that the position loop does not hand to `Guard::on_trade` (an exit already in flight: latency window, standing limit order of the trail / return) are not seen by the machine.
 
 use super::plan::LevelCtx;
+use super::sigs::TSig;
 use super::sim::Cursor;
 use super::src::TradeSrc;
 use super::DAY_MS;
+use crate::breakout::data::{Sym, MIN_MS, SCALE};
 use crate::breakout::params::ExitCfg;
 use crate::breakout::trade::frac;
 use crate::breakout::Side;
@@ -254,6 +256,65 @@ pub(super) fn arm(
         let _ = sk.step(ms, p);
     }
     LevelCtx { sk, ..lc }
+}
+
+/// `sre` with `srm = 0`: the re-entry signal AT THE ENTRY LINE after a stuck-position exit at `exit_ms` (the position's last exit) of the signal `sg` (a zone signal: `lx = 0`, `zone > 0`, an ordinary level).
+/// The zone line `E` (frame) = `lp − zone·|lp|` (the same width the signal was taken with: the entry zone is `[E, lp)`). Walking the trades after the exit (event time only, no later than `SRE_WINDOW_MIN`
+/// minutes): `outside` = the last trade at or before the exit is beyond `E` (frame price `< E`); a trade at or beyond the level (`p ≥ lp`) before the trigger — the level is reached, no re-entry; a trade
+/// beyond `E` sets `outside`; the first trade at or inside `E` (and short of the level) with `outside` is the trigger (a fresh approach: price that stays inside the zone from the exit on has not approached
+/// anything). The signal is a copy of `sg` at that trade (`ms`, `day`, `idx`, `t`, `dist`; `ws` = came from outside), entered by the normal path (`entry_decision`).
+pub(in crate::breakout) fn reentry_sig(
+    src: &dyn TradeSrc,
+    sym: &Sym,
+    side: Side,
+    sg: &TSig,
+    exit_ms: i64,
+) -> Option<TSig> {
+    if sg.lx != 0 || sg.zone <= 0 || sg.sw.case != 0 || sg.lp == 0 {
+        return None;
+    }
+    let s = side.s();
+    let e_line = sg.lp - crate::breakout::tick::mul_div(sg.lp.abs(), sg.zone, SCALE) as i64;
+    let end_ms = exit_ms + SRE_WINDOW_MIN as i64 * MIN_MS;
+    let mut outside = false;
+    let d0 = (exit_ms.max(0) / DAY_MS) as usize;
+    let d1 = (end_ms / DAY_MS) as usize;
+    for d in d0..=d1.min(crate::breakout::data::DAYS_TOTAL - 1) {
+        let Some(v) = src.day(&sym.name, d) else {
+            continue;
+        };
+        let base = d as i64 * DAY_MS;
+        // the first trade strictly after the exit; the last one at or before it gives the start state
+        let from = v.partition_point(|x| base + i64::from(x.off()) <= exit_ms);
+        if d == d0 && from > 0 {
+            outside = s * v[from - 1].px < e_line;
+        }
+        for (i, tk) in v.iter().enumerate().skip(from) {
+            let ms = base + i64::from(tk.off());
+            if ms > end_ms {
+                return None;
+            }
+            let p = s * tk.px;
+            if p >= sg.lp {
+                return None;
+            }
+            if p < e_line {
+                outside = true;
+            } else if outside {
+                let dist = crate::breakout::tick::mul_div(sg.lp - p, SCALE, sg.lp.abs()) as u32;
+                return Some(TSig {
+                    ms,
+                    day: d as u16,
+                    idx: i as u32,
+                    t: (ms / MIN_MS) as u32,
+                    dist,
+                    ws: true,
+                    ..*sg
+                });
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]

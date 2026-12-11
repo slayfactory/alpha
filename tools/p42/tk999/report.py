@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-999: reads the engine batch of the stuck-busy exit (32 cells x 16 windows) by the pre-registered output (`kb/task/TK-999/prereg.md`).
+"""TK-999: reads the engine batch of the stuck-busy exit (48 cells x 16 windows: 8 off + 24 rule + 16 description cells) by the pre-registered output (`kb/task/TK-999/prereg.md`).
 
   python3 report.py <run root, the directory holding <window>/<cell>/> <out.json> <out.txt> [--dry]      (srv; /data/tk985/code-s1b-a3 on the path for ev_tape.load_cell)
   --dry: every rule cell is read as its own `off` cell (checks the code on the stored batch /data/tk985/p3/run, no rule exits).
@@ -28,11 +28,15 @@ PER = ("2025", "2026")
 RULE_KIND = "sb"
 LINES = {"K0N": dict(zip(("2p5_1", "2p5_2", "10_1", "10_2"), ("x_e25_cn", "cn_s2p5_m2", "cn_s10p0_m1", "cn_s10p0_m2"))),
          "K5N": dict(zip(("2p5_1", "2p5_2", "10_1", "10_2"), ("k5n_e25", "k5_s2p5_m2", "k5_s10p0_m1", "k5_s10p0_m2")))}
-RULES = (("off", ""), ("sk", "_sk"), ("sk1", "_sk1"), ("sk2", "_sk2"))
+RULES = (("off", ""), ("sk", "_sk"), ("sk1", "_sk1"), ("sk2", "_sk2"))        # the verdict cells (the re-entry at the entry line at once)
+DESC = (("sk1c", "_sk1c"), ("sk2c", "_sk2c"))                                  # description cells: the re-entry through the engine's later signals after the 5-min cooldown (`srm=1`), NOT in the verdict / best-of
+ALLR = RULES + DESC
 LABEL = {"2p5_1": "2,5 % + base take", "2p5_2": "2,5 % + far take", "10_1": "10 % + base take", "10_2": "10 % + far take"}
-RLAB = {"off": "off", "sk": "rule, no re-entry", "sk1": "rule + one re-entry", "sk2": "rule + re-entry + rule once more"}
+RLAB = {"off": "off", "sk": "rule, no re-entry", "sk1": "rule + one re-entry at the entry line", "sk2": "rule + re-entry at the entry line + rule once more",
+        "sk1c": "[desc] rule + one re-entry after the 5-min cooldown", "sk2c": "[desc] rule + re-entry after the cooldown + rule once more"}
 TAPE = {"sk": (-0.22, "+0,05 / −0,35 / K5N −0,43"), "sk1": (-0.07, "+0,16 / −0,18 / −0,23"), "sk2": (0.02, "+0,54 / −0,24 / −0,16")}   # critic's tape model, S60 + busy selling, K0N + K5N pooled, base 2,5 % stop
 rng_seed = 999
+WINDOWS = ("y08", "y09", "y10", "y11", "y12", "m01", "m02", "m03", "m04", "m05", "m06", "wa", "wb", "wc", "n1", "fwd")
 
 
 def day_of(ms: int) -> str:
@@ -95,6 +99,7 @@ def metrics(rows: list, per: str) -> dict:
                      sum=sum(x["pnl"] for x in sel) / 25.0)
     out["months"] = mo
     out["worst_month"] = min((v["sum"] for v in mo.values()), default=None)
+    out["m3"] = (sum(1 for v in mo.values() if v["sum"] >= 3.0), len(mo))
     return out
 
 
@@ -128,7 +133,7 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
     allrows, rows, fcrows = {}, {}, {}
     for line, d in LINES.items():
         for key, off in d.items():
-            for rk, suf in RULES:
+            for rk, suf in ALLR:
                 name = off + suf
                 src = off if (dry or rk == "off") else name
                 allr = [r for r in T.load_cell(root, src) if r["day"] <= LAST_DAY]
@@ -136,7 +141,7 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
                 rows[name] = [r for r in allr if r["fc"]]
     for line, d in LINES.items():
         for key, off in d.items():
-            for rk, suf in RULES:
+            for rk, suf in ALLR:
                 name = off + suf
                 for per in PER:
                     sel = [r for r in rows[name] if (r["mo"] < "2026") == (per == "2025")]
@@ -185,15 +190,15 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
         for key in LABEL:
             P(f"### {line} · {LABEL[key]}")
             P("")
-            P("| rule | period | trades | stops | small minuses | wins | rule exits | tail | pp a month | WR % | R:R | перехай d | Sharpe | stops / minuses in a row | worst month % |")
-            P("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-            for rk, _ in RULES:
+            P("| rule | period | trades | stops | small minuses | wins | rule exits | tail | pp a month | WR % | R:R | перехай d | Sharpe | stops / minuses in a row | worst month % | months ≥ 3 % |")
+            P("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+            for rk, _ in ALLR:
                 for per in PER:
                     m = C[f"{line}|{key}|{rk}|{per}"]
                     fmt = lambda t: f"{t[0]} · {t[1]:+.1f}"  # noqa: E731
                     rr = f"{m['rr']:.2f}" if m["rr"] else "—"
                     sh = f"{m['sharpe']:.2f}" if m["sharpe"] is not None else "—"
-                    P(f"| {RLAB[rk]} | {per} | {m['n']} | {fmt(m['stop'])} | {fmt(m['small'])} | {fmt(m['win'])} | {fmt(m['rule'])} | {fmt(m['tail'])} | {m['pp']:+.2f} | {m['wr']:.1f} | {rr} | {m['rehigh']} | {sh} | {m['max_stops_row']} / {m['max_minus_row']} | {m['worst_month']:+.2f} |")
+                    P(f"| {RLAB[rk]} | {per} | {m['n']} | {fmt(m['stop'])} | {fmt(m['small'])} | {fmt(m['win'])} | {fmt(m['rule'])} | {fmt(m['tail'])} | {m['pp']:+.2f} | {m['wr']:.1f} | {rr} | {m['rehigh']} | {sh} | {m['max_stops_row']} / {m['max_minus_row']} | {m['worst_month']:+.2f} | {m['m3'][0]} of {m['m3'][1]} |")
             P("")
     # ---- rule exits: what they hit, stop enrichment
     P("## Rule exits against the same setup without the rule (matched by window, coin, level, signal; first-come rows of the rule cell)")
@@ -203,7 +208,7 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
     for line in LINES:
         for key in LABEL:
             off = setups(rows[LINES[line][key]])
-            for rk, suf in RULES[1:]:
+            for rk, suf in ALLR[1:]:
                 cell = rows[LINES[line][key] + suf]
                 rx = [r for r in cell if r["kind"] == RULE_KIND]
                 k0 = collections.Counter()
@@ -214,22 +219,39 @@ def main(root: str, outj: str, outt: str, dry: bool) -> None:
                 um = sum(1 for r in cell if (r["w"], r["sym"], r["level"], r["sig"]) not in off)
                 P(f"| {line} · {LABEL[key]} · {RLAB[rk]} | {len(rx)} | {k0['stop']} / {k0['small']} / {k0['win']} / unmatched {k0['none']} | {100 * k0['stop'] / nst if nst else 0:.0f} | {100 * len(rx) / max(1, len(cell)):.0f} | {um} |")
     P("")
-    # ---- months for the base 2,5 % line and for every cell that works vs same off
-    P("## By month, % of the deposit (stops · small · wins · net): 2,5 % base take and the cells that work against their own off cell")
+    # ---- the re-entries of the engine (meta.json of every window: sre_[signals, no approach, rejected, no outcome, entered])
+    P("## Re-entries at the entry line (engine counters summed over the 16 windows: signals made · no fresh approach / level reached · rejected by the portfolio · no outcome · entered)")
     P("")
-    show = [(ln, "2p5_1", "off") for ln in LINES] + [(ln, "2p5_1", rk) for ln in LINES for rk, _ in RULES[1:]]
-    for k, v in ver.items():
-        if v[0]:
-            for ln in LINES:
-                show += [(ln, k.split("|")[0], "off"), (ln, k.split("|")[0], k.split("|")[1])]
-    for ln, key, rk in dict.fromkeys(show):
-        P(f"### {ln} · {LABEL[key]} · {RLAB[rk]}")
-        mo = {**C[f"{ln}|{key}|{rk}|2025"]["months"], **C[f"{ln}|{key}|{rk}|2026"]["months"]}
-        P("| month | stops | small minuses | wins | net |")
-        P("|---|---|---|---|---|")
-        for m, v in mo.items():
-            P(f"| {m} | {v['stop'][0]} · {v['stop'][1]:+.2f} | {v['small'][0]} · {v['small'][1]:+.2f} | {v['win'][0]} · {v['win'][1]:+.2f} | {v['sum']:+.2f} |")
-        P("")
+    P("| cell | signals | no approach | rejected | no outcome | entered |")
+    P("|---|---|---|---|---|---|")
+    for line in LINES:
+        for key in LABEL:
+            for rk, suf in RULES[2:]:
+                name = LINES[line][key] + suf
+                tot = [0] * 5
+                for w in WINDOWS:
+                    try:
+                        mj = json.load(open(f"{root}/{w}/{name}/meta.json"))
+                        tot = [a + b for a, b in zip(tot, mj.get("sre_[signals,no_approach,rejected,no_outcome,entered]", [0] * 5))]
+                    except (OSError, ValueError):
+                        pass
+                out["cells"][f"{line}|{key}|{rk}|sre"] = tot
+                P(f"| {name} | {' | '.join(str(x) for x in tot)} |")
+    P("")
+    # ---- months for EVERY cell (stops · small · wins · net; a month at 3 % or more is bold)
+    P("## By month, % of the deposit (stops · small minuses · wins · net), every cell; a month with net ≥ 3 % is bold")
+    P("")
+    for ln in LINES:
+        for key in LABEL:
+            for rk, _ in ALLR:
+                P(f"### {ln} · {LABEL[key]} · {RLAB[rk]}")
+                mo = {**C[f"{ln}|{key}|{rk}|2025"]["months"], **C[f"{ln}|{key}|{rk}|2026"]["months"]}
+                P("| month | stops | small minuses | wins | net |")
+                P("|---|---|---|---|---|")
+                for m, v in mo.items():
+                    net = f"**{v['sum']:+.2f}**" if v["sum"] >= 3.0 else f"{v['sum']:+.2f}"
+                    P(f"| {m} | {v['stop'][0]} · {v['stop'][1]:+.2f} | {v['small'][0]} · {v['small'][1]:+.2f} | {v['win'][0]} · {v['win'][1]:+.2f} | {net} |")
+                P("")
     json.dump(out, open(outj, "w"))
     open(outt, "w").write("\n".join(L) + "\n")
     print("\n".join(L[:30]))

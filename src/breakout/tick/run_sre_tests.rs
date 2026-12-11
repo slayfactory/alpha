@@ -1,4 +1,5 @@
-//! TK-999 (`sre`): the re-entry bookkeeping of the portfolio `Book` — a level left by the stuck-position rule is released once, within 60 min, and never twice.
+//! TK-999 (`sre`): the re-entry bookkeeping of the portfolio `Book` — `srm = 1`: a level left by the stuck-position rule is released once, within 60 min, and never twice;
+//! `srm = 0`: the level stays spent and the re-entry signal at the entry line has its own portfolio checks (`reject_re`).
 
 use super::*;
 use crate::breakout::params::Params;
@@ -6,7 +7,16 @@ use crate::breakout::params::Params;
 const KEY: u64 = (3 << 32) | 7;
 const MIN: i64 = 60_000;
 
+/// `srm = 1`: the released-level way.
 fn port(sre: u8) -> PortCfg {
+    let mut p = Params::base().port;
+    p.sre = sre;
+    p.srm = 1;
+    p
+}
+
+/// `srm = 0` (default): the re-entry at the entry line.
+fn port_line(sre: u8) -> PortCfg {
     let mut p = Params::base().port;
     p.sre = sre;
     p
@@ -118,4 +128,43 @@ fn a_hard_stop_still_counts_as_one() {
     let b = closed(&pc, ExitKind::HardStop, 1, 10 * MIN);
     assert_eq!(b.streak[0], 1);
     assert_eq!(b.gstops.len(), 1);
+}
+
+#[test]
+fn srm_0_keeps_the_level_spent_and_the_re_entry_signal_skips_only_the_level_and_the_cooldown() {
+    let pc = port_line(1);
+    let x = 10 * MIN;
+    let mut b = closed(&pc, ExitKind::StuckBusy, 1, x);
+    assert!(
+        b.consumed.contains(&KEY) && b.sre_until.is_empty(),
+        "no release: the level is spent for the engine's own later signals"
+    );
+    // an ordinary later signal of the level: level spent (not the cooldown)
+    assert_eq!(b.reject(0, KEY, x + 10_000, &pc), Some(0));
+    // the re-entry signal 10 s after the exit: no cooldown, no «level spent»
+    assert_eq!(b.reject_re(0, x + 10_000, &pc), None);
+    // the other portfolio checks hold for it
+    b.busy[0] = true;
+    assert_eq!(b.reject_re(0, x + 10_000, &pc), Some(1), "the coin is busy");
+    b.busy[0] = false;
+    b.cpause_until[0] = x + MIN;
+    assert_eq!(
+        b.reject_re(0, x + 10_000, &pc),
+        Some(2),
+        "the coin pause of a stop series"
+    );
+    b.cpause_until[0] = 0;
+    b.gpause_until = x + MIN;
+    assert_eq!(b.reject_re(0, x + 10_000, &pc), Some(3), "the common pause");
+    b.gpause_until = 0;
+    b.open = (0..pc.p)
+        .map(|_| Open {
+            exit_ms: x + 2 * MIN,
+            sym: 0,
+            key: 0,
+            kind: ExitKind::Takes,
+            hold: false,
+        })
+        .collect();
+    assert_eq!(b.reject_re(0, x + 10_000, &pc), Some(4), "no places");
 }

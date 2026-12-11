@@ -638,10 +638,14 @@ pub struct PortCfg {
     pub reentry: u8,
     /// TK-773 (`zn`): re-entries on a level after the hard stop (0 — off, maximum 1; requires `reentry = 0`). Only `breakout tick`.
     pub zn: u8,
-    /// TK-999 (`sre`): re-entry after a stuck-position exit (`sk`, kind `sb`): 0 none; 1 — the level stays alive for ONE re-entry through the later signals of the engine (within 60 min
-    /// of the exit; the cooldown `c` applies), the second trade runs without the rule; 2 — the same, the second trade has the rule once more; never a third entry. Requires `sk > 0`,
-    /// `reentry = 0`, `zn = 0`. Only `breakout tick`.
+    /// TK-999 (`sre`): re-entry after a stuck-position exit (`sk`, kind `sb`): 0 none; 1 — ONE re-entry within 60 min of the exit (the way — `srm`), the second trade runs without the rule;
+    /// 2 — the same, the second trade has the rule once more; never a third entry. Requires `sk > 0`, `reentry = 0`, `zn = 0`. Only `breakout tick`.
     pub sre: u8,
+    /// TK-999 (`srm`, with `sre > 0`): the way of the re-entry. 0 (default) — AT THE ENTRY LINE AT ONCE: the first trade after the exit that comes back into the signal's entry zone from outside it
+    /// (a fresh approach: the price was beyond the zone line `E` after the exit, then a trade at or inside `E`, the level not reached) is a signal of the same level; no cooldown `c`; entered as any
+    /// signal (the tape entry), the portfolio checks except «level spent» and the cooldown apply. 1 — the level is released for the engine's own later zone signals (the first trade of a later minute in
+    /// the zone) and the cooldown `c` applies (the description variant). With `srm = 0` no collection window (`pw = 0`).
+    pub srm: u8,
     /// §13.21 (`busy`): `true` (default) — a coin with an open position rejects new signals (the «busy» rejection); `false` — a second signal
     /// of another level of the same coin enters with the position open (the signal mode: one trade per level, the portfolio limits — `p`, `c`, `m`, `s_glob`,
     /// `ww` — are switched off by their own values). Only `breakout tick`.
@@ -1146,6 +1150,7 @@ impl Params {
                 reentry: 0,
                 zn: 0,
                 sre: 0,
+                srm: 0,
                 busy: true,
                 pr: 0,
                 pw_ms: 0,
@@ -1438,6 +1443,7 @@ impl Params {
             "sk" => self.exit.sk = u()? as i64,
             "skf" => self.exit.skf = u8::from(b()?),
             "sre" => self.port.sre = u8v()?,
+            "srm" => self.port.srm = u8v()?,
             "vf" => self.exit.vf = u8v()?,
             "vs" => (self.exit.vs, self.exit.vsc) = (u8v()?, None),
             "va" => self.exit.va_m = pm(f),
@@ -1774,6 +1780,15 @@ impl Params {
         }
         if o.sre > 0 && (e.sk == 0 || o.reentry != 0 || o.zn != 0) {
             bail!("sre requires sk > 0, reentry = 0 and zn = 0");
+        }
+        if o.srm > 1 {
+            bail!("srm ∈ {{0, 1}}");
+        }
+        if o.srm != 0 && o.sre == 0 {
+            bail!("srm requires sre > 0");
+        }
+        if o.sre > 0 && o.srm == 0 && o.pw_ms != 0 {
+            bail!("sre with srm = 0 does not support a collection window (pw)");
         }
         Ok(())
     }
