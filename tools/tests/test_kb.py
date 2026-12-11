@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -363,6 +364,25 @@ class Memory(unittest.TestCase):
         self.assertIn("memory MEMORY.md:1: предупреждение [memory-new-card] cites S-3, newer card В-4 links it", out)
         self.f.write_text("1. rule. [S-3, В-4]\n", encoding="utf-8")
         self.assertNotIn("memory-new-card", self.check()[1])
+
+    def test_decision_card_needs_memory_field(self):
+        r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\nmemory_from = "2026-12-12"\n', encoding="utf-8")
+        r.card("В-1", "decision", "done", links="В-2")
+        r.card("В-2", "decision", "done", links="В-1")
+        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": "none"}):
+            self.assertEqual(r.run("check")[0], 0)  # dated 2026-11-20: no field needed
+            self.assertEqual(r.run("new", "decision", "В-3", "t")[0], 0)
+            p = r.root / "kb" / "decision" / "В-3.md"
+            t = re.sub(r"(?m)^date: .*$", "date: 2026-12-12", p.read_text(encoding="utf-8")).replace("links: []", "links: [В-1]")
+            self.assertIn("memory: ?", t)
+            for val, rc in (("?", 1), ("junk", 1), ("none", 0), ("MEMORY.md:11", 0), ("MEMORY.md:11, x.md:2", 0)):
+                p.write_text(t.replace("memory: ?", "memory: " + val), encoding="utf-8")
+                out = r.run("check")
+                self.assertEqual(out[0], rc, (val, out[1]))
+            p.write_text(t.replace("memory: ?\n", ""), encoding="utf-8")
+            self.assertIn("memory-field", r.run("check")[1])  # missing field
 
 
 class Cli(unittest.TestCase):

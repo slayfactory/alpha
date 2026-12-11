@@ -209,6 +209,7 @@ class Kb:
         self.statuses = list(self.cfg.get("statuses") or DEFAULT_STATUSES)
         self.title = self.cfg.get("title") or self.repo.name
         self.orphans = (self.cfg.get("check") or {}).get("orphans", "error")
+        self.memory_from = (self.cfg.get("check") or {}).get("memory_from", "")  # TK-1017: decision cards from this date carry `memory:`
         self.rel = self.dir.name
         self.chron = self.cfg.get("chron") or ""
 
@@ -330,6 +331,9 @@ def resolves(kb, target, ids):
 
 # ───────────────────────── check ─────────────────────────
 
+MEM_FIELD = re.compile(r"^(none|[\w.\-]+\.md:\d+(, *[\w.\-]+\.md:\d+)*)$")
+
+
 def check_cards(kb, cards, issues):
     """Добавляет к issues: битые ссылки, сироты, заменённые без замены; предупреждение — заменена, но статус не superseded."""
     issues = list(issues)
@@ -348,6 +352,9 @@ def check_cards(kb, cards, issues):
             issues.append(Issue(c.path, "error", "no-replacement", "статус superseded, но ни одна карточка не указывает supersedes: [%s]" % c.id))
         if c.id in replaced_by and c.status != "superseded":
             issues.append(Issue(c.path, "warning", "stale-status", "заменена карточкой %s, но статус %s, не superseded" % (", ".join(replaced_by[c.id]), c.status)))
+    for c in cards:  # TK-1017: a decision card says which memory line it updated, or none
+        if kb.memory_from and c.type == "decision" and c.date >= kb.memory_from and not MEM_FIELD.match(str(c.extra.get("memory", "?"))):
+            issues.append(Issue(c.path, "error", "memory-field", "decision card dated %s or later needs `memory: none` or `memory: MEMORY.md:<line>`" % kb.memory_from))
     linked = set()
     for e in edges:
         if e.dst in ids and e.src != e.dst:
@@ -515,8 +522,9 @@ def cmd_new(kb, a):
     path = kb.dir / a.type / (cid + ".md")
     tpl_dir = kb.dir / "_templates"
     tpl = next((p for p in (tpl_dir / (a.type + ".md"), tpl_dir / "default.md") if p.exists()), None)
-    head = "---\nid: %s\ntype: %s\nstatus: open\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n---\n\n" % (
-        cid, a.type, json.dumps(a.title, ensure_ascii=False), datetime.date.today().isoformat())
+    head = "---\nid: %s\ntype: %s\nstatus: open\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n%s---\n\n" % (
+        cid, a.type, json.dumps(a.title, ensure_ascii=False), datetime.date.today().isoformat(),
+        "memory: ?\n" if a.type == "decision" and kb.memory_from else "")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(head + (tpl.read_text(encoding="utf-8") if tpl else ""), encoding="utf-8", newline="\n")
     print(rel_path(kb, path))
