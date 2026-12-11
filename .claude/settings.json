@@ -52,16 +52,6 @@
         ]
       }
     ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\""
-          }
-        ]
-      }
-    ],
     "SubagentStop": [
       {
         "hooks": [
