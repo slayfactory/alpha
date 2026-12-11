@@ -1,0 +1,68 @@
+pairs 411 read 411; bid10 differs from the executor's D_T on 0 pairs
+
+== P258: valid 241 = 118·85·38 N 15.8; by year 2025: 109 = 52·37·20 N 18.3 ; 2026: 132 = 66·48·18 N 13.6
+IMB true           |  96 = 45·33·18 N 18.8 | 2025: 45 = 18·16·11 N 24.4 ; 2026: 51 = 27·17·7 N 13.7
+IMB false          | 145 = 73·52·20 N 13.8 | 2025: 64 = 34·21·9 N 14.1 ; 2026: 81 = 39·31·11 N 13.6
+DIMB true          |  85 = 39·31·15 N 17.6 | 2025: 41 = 16·15·10 N 24.4 ; 2026: 44 = 23·16·5 N 11.4
+DIMB false         | 156 = 79·54·23 N 14.7 | 2025: 68 = 36·22·10 N 14.7 ; 2026: 88 = 43·32·13 N 14.8
+IMB and selling    |  75 = 36·22·17 N 22.7 | 2025: 36 = 14·11·11 N 30.6 ; 2026: 39 = 22·11·6 N 15.4
+DIMB and selling   |  70 = 31·25·14 N 20.0 | 2025: 35 = 13·12·10 N 28.6 ; 2026: 35 = 18·13·4 N 11.4
+-- money, no: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+IMB true           |  96 = 45·33·18 N 18.8 | stops  +24.99 | small   -3.73 | wins  -31.47 | pp/mo -0.66 (+0.33 / -1.14 / K5N -0.64) | months 4+/12−
+IMB false          | 145 = 73·52·20 N 13.8 | stops  +23.53 | small   -5.66 | wins  -51.07 | pp/mo -2.15 (-3.59 / -1.46 / K5N -2.22) | months 3+/13−
+DIMB true          |  85 = 39·31·15 N 17.6 | stops  +18.30 | small   -3.23 | wins  -29.21 | pp/mo -0.92 (-0.44 / -1.14 / K5N -0.99) | months 4+/12−
+DIMB false         | 156 = 79·54·23 N 14.7 | stops  +30.21 | small   -6.16 | wins  -53.34 | pp/mo -1.90 (-2.82 / -1.45 / K5N -1.87) | months 3+/13−
+IMB and selling    |  75 = 36·22·17 N 22.7 | stops  +23.89 | small   -2.48 | wins  -24.71 | pp/mo -0.21 (+0.94 / -0.77 / K5N -0.32) | months 7+/9−
+DIMB and selling   |  70 = 31·25·14 N 20.0 | stops  +17.20 | small   -2.77 | wins  -23.33 | pp/mo -0.58 (+0.07 / -0.89 / K5N -0.78) | months 5+/11−
+-- money, re: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+IMB true           |  96 = 45·33·18 N 18.8 | stops  +23.43 | small   -8.45 | wins  -18.28 | pp/mo -0.21 (+0.31 / -0.47 / K5N -0.27) | months 7+/9−
+IMB false          | 145 = 73·52·20 N 13.8 | stops  +22.33 | small  -12.51 | wins  -35.80 | pp/mo -1.68 (-2.43 / -1.32 / K5N -1.64) | months 6+/10−
+DIMB true          |  85 = 39·31·15 N 17.6 | stops  +17.04 | small   -7.02 | wins  -17.24 | pp/mo -0.47 (+0.34 / -0.86 / K5N -0.56) | months 6+/10−
+DIMB false         | 156 = 79·54·23 N 14.7 | stops  +28.72 | small  -13.94 | wins  -36.84 | pp/mo -1.43 (-2.46 / -0.93 / K5N -1.36) | months 6+/10−
+IMB and selling    |  75 = 36·22·17 N 22.7 | stops  +22.49 | small   -5.69 | wins  -15.63 | pp/mo +0.08 (+0.74 / -0.25 / K5N -0.01) | months 9+/7−
+DIMB and selling   |  70 = 31·25·14 N 20.0 | stops  +16.10 | small   -5.93 | wins  -14.11 | pp/mo -0.25 (+0.54 / -0.64 / K5N -0.37) | months 6+/10−
+
+== S60: valid 170 = 79·56·35 N 20.6; by year 2025: 76 = 33·25·18 N 23.7 ; 2026: 94 = 46·31·17 N 18.1
+IMB true           |  78 = 34·27·17 N 21.8 | 2025: 39 = 15·15·9 N 23.1 ; 2026: 39 = 19·12·8 N 20.5
+IMB false          |  92 = 45·29·18 N 19.6 | 2025: 37 = 18·10·9 N 24.3 ; 2026: 55 = 27·19·9 N 16.4
+DIMB true          |  63 = 24·25·14 N 22.2 | 2025: 32 = 10·14·8 N 25.0 ; 2026: 31 = 14·11·6 N 19.4
+DIMB false         | 107 = 55·31·21 N 19.6 | 2025: 44 = 23·11·10 N 22.7 ; 2026: 63 = 32·20·11 N 17.5
+IMB and selling    |  54 = 18·19·17 N 31.5 | 2025: 22 = 5·8·9 N 40.9 ; 2026: 32 = 13·11·8 N 25.0
+DIMB and selling   |  47 = 16·17·14 N 29.8 | 2025: 23 = 7·8·8 N 34.8 ; 2026: 24 = 9·9·6 N 25.0
+-- money, no: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+IMB true           |  78 = 34·27·17 N 21.8 | stops  +20.49 | small   -3.00 | wins  -26.00 | pp/mo -0.55 (-0.39 / -0.63 / K5N -0.49) | months 4+/12−
+IMB false          |  92 = 45·29·18 N 19.6 | stops  +18.40 | small   -4.67 | wins  -29.82 | pp/mo -1.04 (-1.68 / -0.74 / K5N -1.11) | months 6+/10−
+DIMB true          |  63 = 24·25·14 N 22.2 | stops  +14.31 | small   -3.19 | wins  -19.35 | pp/mo -0.53 (-0.19 / -0.70 / K5N -0.48) | months 3+/13−
+DIMB false         | 107 = 55·31·21 N 19.6 | stops  +24.58 | small   -4.49 | wins  -36.46 | pp/mo -1.06 (-1.87 / -0.67 / K5N -1.12) | months 4+/12−
+IMB and selling    |  54 = 18·19·17 N 31.5 | stops  +20.49 | small   -2.09 | wins  -13.45 | pp/mo +0.32 (+1.32 / -0.16 / K5N +0.15) | months 8+/7−
+DIMB and selling   |  47 = 16·17·14 N 29.8 | stops  +14.31 | small   -1.90 | wins  -12.42 | pp/mo -0.00 (+0.67 / -0.32 / K5N -0.13) | months 6+/9−
+-- money, ride: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+IMB true           |  78 = 34·27·17 N 21.8 | stops   +9.96 | small   -4.69 | wins   -7.88 | pp/mo -0.17 (-0.26 / -0.12 / K5N -0.30) | months 4+/12−
+IMB false          |  92 = 45·29·18 N 19.6 | stops  +13.42 | small   -6.60 | wins  -12.46 | pp/mo -0.36 (-0.37 / -0.36 / K5N -0.38) | months 5+/11−
+DIMB true          |  63 = 24·25·14 N 22.2 | stops   +8.26 | small   -5.07 | wins   -5.42 | pp/mo -0.14 (-0.01 / -0.21 / K5N -0.16) | months 5+/11−
+DIMB false         | 107 = 55·31·21 N 19.6 | stops  +15.13 | small   -6.22 | wins  -14.92 | pp/mo -0.39 (-0.63 / -0.28 / K5N -0.52) | months 6+/10−
+IMB and selling    |  54 = 18·19·17 N 31.5 | stops   +9.96 | small   -3.25 | wins   -4.01 | pp/mo +0.17 (+0.44 / +0.05 / K5N -0.02) | months 8+/7−
+DIMB and selling   |  47 = 16·17·14 N 29.8 | stops   +8.26 | small   -3.32 | wins   -3.92 | pp/mo +0.07 (+0.37 / -0.08 / K5N +0.03) | months 6+/9−
+-- money, sec: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+IMB true           |  78 = 34·27·17 N 21.8 | stops  +14.44 | small   -5.33 | wins  -11.18 | pp/mo -0.13 (+0.20 / -0.30 / K5N -0.25) | months 5+/11−
+IMB false          |  92 = 45·29·18 N 19.6 | stops  +16.59 | small   -7.77 | wins  -17.65 | pp/mo -0.57 (-0.45 / -0.63 / K5N -0.62) | months 6+/10−
+DIMB true          |  63 = 24·25·14 N 22.2 | stops  +10.09 | small   -6.47 | wins   -6.52 | pp/mo -0.19 (-0.06 / -0.25 / K5N -0.22) | months 6+/10−
+DIMB false         | 107 = 55·31·21 N 19.6 | stops  +20.94 | small   -6.63 | wins  -22.32 | pp/mo -0.52 (-0.19 / -0.68 / K5N -0.65) | months 5+/11−
+IMB and selling    |  54 = 18·19·17 N 31.5 | stops  +14.44 | small   -3.65 | wins   -6.51 | pp/mo +0.28 (+0.91 / -0.03 / K5N +0.10) | months 9+/6−
+DIMB and selling   |  47 = 16·17·14 N 29.8 | stops  +10.09 | small   -4.36 | wins   -5.02 | pp/mo +0.05 (+0.33 / -0.09 / K5N -0.01) | months 8+/7−
+
+no S60 Def A |  65 = 28·20·17 N 26.2 | stops  +18.31 | small   -2.65 | wins  -21.08 | pp/mo -0.35 (-0.63 / -0.22 / K5N -0.40) | months 7+/8−
+no S60 Def A false | 105 = 51·36·18 N 17.1 | stops  +20.59 | small   -5.02 | wins  -34.74 | pp/mo -1.24 (-1.43 / -1.15 / K5N -1.20) | months 3+/13−
+no S60 Def B |  57 = 20·20·17 N 29.8 | stops  +19.77 | small   -2.58 | wins  -14.66 | pp/mo +0.16 (+1.08 / -0.28 / K5N +0.06) | months 6+/9−
+no S60 Def B false | 113 = 59·36·18 N 15.9 | stops  +19.12 | small   -5.10 | wins  -41.15 | pp/mo -1.76 (-3.14 / -1.09 / K5N -1.66) | months 4+/12−
+ride S60 Def A |  65 = 28·20·17 N 26.2 | stops  +11.95 | small   -4.19 | wins   -8.03 | pp/mo -0.02 (-0.08 / +0.01 / K5N -0.01) | months 6+/9−
+ride S60 Def A false | 105 = 51·36·18 N 17.1 | stops  +11.43 | small   -7.10 | wins  -12.31 | pp/mo -0.52 (-0.55 / -0.50 / K5N -0.67) | months 4+/12−
+ride S60 Def B |  57 = 20·20·17 N 29.8 | stops  +14.58 | small   -4.24 | wins   -5.21 | pp/mo +0.33 (+0.79 / +0.11 / K5N +0.24) | months 7+/8−
+ride S60 Def B false | 113 = 59·36·18 N 15.9 | stops   +8.80 | small   -7.04 | wins  -15.13 | pp/mo -0.87 (-1.43 / -0.60 / K5N -0.92) | months 3+/13−
+sec S60 Def A |  65 = 28·20·17 N 26.2 | stops  +17.58 | small   -4.65 | wins   -9.84 | pp/mo +0.20 (+0.43 / +0.09 / K5N +0.16) | months 7+/8−
+sec S60 Def A false | 105 = 51·36·18 N 17.1 | stops  +13.45 | small   -8.45 | wins  -19.00 | pp/mo -0.91 (-0.68 / -1.01 / K5N -1.03) | months 4+/12−
+sec S60 Def B |  57 = 20·20·17 N 29.8 | stops  +17.04 | small   -5.13 | wins   -6.61 | pp/mo +0.34 (+1.24 / -0.09 / K5N +0.30) | months 8+/7−
+sec S60 Def B false | 113 = 59·36·18 N 15.9 | stops  +14.00 | small   -7.97 | wins  -22.22 | pp/mo -1.05 (-1.49 / -0.84 / K5N -1.17) | months 4+/12−
+within S60+selling: IMB true 54 stops 17 of 123 stops 33 p 0.2044066614145865
+P258 IMB p 0.19622809547696418
+S60 IMB p 0.43222909961044464

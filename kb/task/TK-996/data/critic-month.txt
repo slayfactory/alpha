@@ -1,0 +1,32 @@
+months 16 base mean +3.24 sd 3.43 Sharpe(mo) 0.94 min -2.14 minus months 3 max dd 0.12 months under high 1
+SELL no mean +3.03 sd 3.15 Sharpe(mo) 0.96 min -0.99 minus months 3 max dd 0.90 months under high 1 | big stops left 8 max a month 2 base max a month 7
+SELL ride mean +3.17 sd 3.09 Sharpe(mo) 1.03 min -0.72 minus months 3 max dd 0.33 months under high 1 | big stops left 8 max a month 2 base max a month 7
+SELL sec mean +3.26 sd 3.39 Sharpe(mo) 0.96 min -1.16 minus months 2 max dd 0.03 months under high 1 | big stops left 8 max a month 2 base max a month 7
+BUY no mean +2.06 sd 2.91 Sharpe(mo) 0.71 min -2.23 minus months 4 max dd 3.72 months under high 2 | big stops left 4 max a month 1 base max a month 7
+BUY ride mean +2.89 sd 2.97 Sharpe(mo) 0.97 min -1.87 minus months 3 max dd 1.87 months under high 1 | big stops left 4 max a month 1 base max a month 7
+BUY sec mean +2.92 sd 2.96 Sharpe(mo) 0.99 min -0.66 minus months 2 max dd 0.13 months under high 1 | big stops left 4 max a month 1 base max a month 7
+ALL no mean +2.39 sd 3.01 Sharpe(mo) 0.79 min -2.20 minus months 4 max dd 2.94 months under high 2 | big stops left 6 max a month 2 base max a month 7
+ALL ride mean +2.98 sd 3.02 Sharpe(mo) 0.99 min -1.44 minus months 3 max dd 1.44 months under high 1 | big stops left 6 max a month 2 base max a month 7
+ALL sec mean +2.96 sd 3.09 Sharpe(mo) 0.96 min -1.35 minus months 3 max dd 0.53 months under high 1 | big stops left 6 max a month 2 base max a month 7
+mo | base % | with S60+SELL exit (no re-entry) | big stops base -> left
+2025-08 -2.14 -0.99 5 -> 1
+2025-09 +1.17 +0.82 4 -> 1
+2025-10 -0.01 -0.90 7 -> 2
+2025-11 +10.46 +10.73 2 -> 0
+2025-12 +7.16 +7.22 2 -> 0
+2026-01 +5.22 +6.20 4 -> 1
+2026-02 +4.28 +4.07 1 -> 0
+2026-03 +1.36 +0.27 2 -> 2
+2026-04 +3.58 +3.12 3 -> 0
+2026-05 +8.48 +4.72 2 -> 0
+2026-06 -0.12 +3.51 4 -> 0
+2026-07 +1.87 +2.52 2 -> 1
+2026-08 +1.90 +2.14 2 -> 0
+2026-09 +5.30 +2.59 1 -> 0
+2026-10 +0.04 -0.45 1 -> 0
+2026-11 +3.30 +2.90 0 -> 0
+stops outside S60 (id, life s): [('CYSUSDT-1767322258376', 53), ('SPACEUSDT-1772901039175', 7), ('BLESSUSDT-1760630607105', 14), ('XPINUSDT-1757941605032', 715)]
+S60 SELL all: p(>=34 stops among 127 of 182 with 38) 0.001632174202213338
+2025 p 0.015520608960629668 2026 p 0.04359747136777363
+BUY: p(38 of 38 in 161 of 182) 0.005241221872202439
+within BUY-true: SELL 34 of 124 vs 4 of 37 -> 0.026108791304377422

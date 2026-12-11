@@ -1,0 +1,214 @@
+trades 616 {'small': 239, 'win': 335, 'stop': 42} months 15.44 | base Σ % by class {'stop': -65.31, 'small': -29.51, 'win': 146.68}
+
+== P258 zone exit E + 20 bps held 1 s: 258 fires, 241 with a valid book. Columns: n = w·s·st N | stops Σ % | small Σ % | wins Σ % | pp a month (2025 / 2026 / K5N + e) | months
+-- no re-entry
+all 258 fires (price alone)    | 258 = 126·90·42 N 16.3 | stops  +52.77 | small   -9.74 | wins  -88.08 | pp/mo -2.92 (-3.60 / -2.59 / K5N -3.08) | months 4+/12−
+valid 241 (price alone, twin)  | 241 = 118·85·38 N 15.8 | stops  +48.52 | small   -9.39 | wins  -82.54 | pp/mo -2.81 (-3.26 / -2.59 / K5N -2.86) | months 3+/13−
+Def A                          | 102 = 51·31·20 N 19.6 | stops  +25.02 | small   -2.98 | wins  -34.55 | pp/mo -0.81 (-2.01 / -0.23 / K5N -0.93) | months 4+/12−
+Def A false side               | 139 = 67·54·18 N 12.9 | stops  +23.49 | small   -6.41 | wins  -47.99 | pp/mo -2.00 (-1.25 / -2.37 / K5N -1.93) | months 5+/11−
+Def B                          |  61 = 28·22·11 N 18.0 | stops  +15.96 | small   -2.88 | wins  -20.21 | pp/mo -0.46 (+0.49 / -0.92 / K5N -0.70) | months 6+/10−
+Def B false side               | 180 = 90·63·27 N 15.0 | stops  +32.56 | small   -6.51 | wins  -62.33 | pp/mo -2.35 (-3.75 / -1.67 / K5N -2.15) | months 3+/13−
+selling alone                  | 205 = 99·69·37 N 18.0 | stops  +47.42 | small   -7.72 | wins  -68.08 | pp/mo -1.84 (-1.67 / -1.92 / K5N -2.08) | months 6+/10−
+no selling                     |  36 = 19·16·1 N  2.8 | stops   +1.10 | small   -1.67 | wins  -14.46 | pp/mo -0.97 (-1.59 / -0.68 / K5N -0.77) | months 1+/15−
+depth A alone                  | 121 = 61·39·21 N 17.4 | stops  +26.13 | small   -4.19 | wins  -41.26 | pp/mo -1.25 (-2.92 / -0.45 / K5N -1.26) | months 4+/12−
+depth A false                  | 120 = 57·46·17 N 14.2 | stops  +22.39 | small   -5.20 | wins  -41.29 | pp/mo -1.56 (-0.34 / -2.15 / K5N -1.60) | months 5+/11−
+-- ONE re-entry (second fire = price rule)
+all 258 fires (price alone)    | 258 = 126·90·42 N 16.3 | stops  +49.88 | small  -22.01 | wins  -58.28 | pp/mo -1.97 (-2.46 / -1.73 / K5N -2.09) | months 4+/12−
+valid 241 (price alone, twin)  | 241 = 118·85·38 N 15.8 | stops  +45.76 | small  -20.96 | wins  -54.08 | pp/mo -1.90 (-2.12 / -1.79 / K5N -1.91) | months 4+/12−
+Def A                          | 102 = 51·31·20 N 19.6 | stops  +23.15 | small   -6.89 | wins  -22.67 | pp/mo -0.41 (-0.85 / -0.20 / K5N -0.46) | months 8+/8−
+Def A false side               | 139 = 67·54·18 N 12.9 | stops  +22.61 | small  -14.06 | wins  -31.41 | pp/mo -1.48 (-1.27 / -1.58 / K5N -1.45) | months 4+/12−
+Def B                          |  61 = 28·22·11 N 18.0 | stops  +15.45 | small   -5.42 | wins  -13.55 | pp/mo -0.23 (+0.68 / -0.67 / K5N -0.39) | months 7+/9−
+Def B false side               | 180 = 90·63·27 N 15.0 | stops  +30.31 | small  -15.53 | wins  -40.53 | pp/mo -1.67 (-2.80 / -1.12 / K5N -1.53) | months 3+/13−
+selling alone                  | 205 = 99·69·37 N 18.0 | stops  +44.82 | small  -17.04 | wins  -47.18 | pp/mo -1.26 (-1.20 / -1.28 / K5N -1.32) | months 5+/11−
+no selling                     |  36 = 19·16·1 N  2.8 | stops   +0.94 | small   -3.92 | wins   -6.90 | pp/mo -0.64 (-0.92 / -0.51 / K5N -0.59) | months 1+/15−
+depth A alone                  | 121 = 61·39·21 N 17.4 | stops  +24.10 | small   -9.01 | wins  -25.64 | pp/mo -0.68 (-1.17 / -0.45 / K5N -0.72) | months 6+/10−
+depth A false                  | 120 = 57·46·17 N 14.2 | stops  +21.66 | small  -11.95 | wins  -28.44 | pp/mo -1.21 (-0.95 / -1.34 / K5N -1.19) | months 5+/11−
+per trade, all 258, stop: n 42 no +1.256 re +1.188 adverse bps at the fire p50 31 age s p50 4
+per trade, all 258, small: n 90 no -0.108 re -0.245 adverse bps at the fire p50 27 age s p50 9
+per trade, all 258, win: n 126 no -0.699 re -0.463 adverse bps at the fire p50 27 age s p50 6
+
+== S60: 182 in the state (0 without a counterfactual), 170 with a valid book; class counts {'small': 60, 'win': 84, 'stop': 38}
+tape SELL flag == the executor's flow flag on 164 of 170 valid; re-entry states {'after': 24, 'ride': 99, 'none': 20, 'second': 39}
+per trade stop: n 38 base -1.584 no +1.116 ride +0.675 sec +0.907 adverse bps at tau p25/50/75 [43, 72, 103] open share f mean 0.55
+per trade small: n 60 base -0.099 no -0.141 ride -0.208 sec -0.238 adverse bps at tau p25/50/75 [16, 26, 54] open share f mean 0.52
+per trade win: n 84 base +0.451 no -0.717 ride -0.265 sec -0.366 adverse bps at tau p25/50/75 [20, 36, 63] open share f mean 0.53
+-- no re-entry
+state alone, all (twin)                | 182 = 84·60·38 N 20.9 | stops  +42.43 | small   -8.46 | wins  -60.20 | pp/mo -1.70 (-2.32 / -1.40 / K5N -1.75) | months 3+/13−
+state alone, valid (twin)              | 170 = 79·56·35 N 20.6 | stops  +38.89 | small   -7.68 | wins  -55.82 | pp/mo -1.59 (-2.06 / -1.37 / K5N -1.60) | months 3+/13−
+state + selling (executor flag, valid) | 123 = 50·40·33 N 26.8 | stops  +37.00 | small   -5.64 | wins  -35.56 | pp/mo -0.27 (+0.03 / -0.42 / K5N -0.48) | months 6+/10−
+state, no selling (executor, valid)    |  47 = 29·16·2 N  4.3 | stops   +1.89 | small   -2.04 | wins  -20.26 | pp/mo -1.32 (-2.09 / -0.95 / K5N -1.13) | months 0+/14−
+state + SELL (tape, all)               | 127 = 51·42·34 N 26.8 | stops  +38.52 | small   -6.33 | wins  -35.58 | pp/mo -0.22 (+0.05 / -0.35 / K5N -0.43) | months 7+/9−
+state, no SELL (tape, all)             |  55 = 33·18·4 N  7.3 | stops   +3.91 | small   -2.13 | wins  -24.62 | pp/mo -1.48 (-2.37 / -1.05 / K5N -1.32) | months 0+/16−
+state + BUY (tape, all)                | 161 = 73·50·38 N 23.6 | stops  +42.43 | small   -8.01 | wins  -53.36 | pp/mo -1.23 (-1.62 / -1.04 / K5N -1.45) | months 3+/13−
+state, no BUY (tape, all)              |  21 = 11·10·0 N  0.0 | stops   +0.00 | small   -0.45 | wins   -6.84 | pp/mo -0.47 (-0.69 / -0.37 / K5N -0.30) | months 2+/11−
+state + ALL (tape, all)                | 149 = 65·48·36 N 24.2 | stops  +40.54 | small   -7.69 | wins  -46.54 | pp/mo -0.89 (-1.00 / -0.83 / K5N -1.14) | months 4+/12−
+state, no ALL (tape, all)              |  33 = 19·12·2 N  6.1 | stops   +1.89 | small   -0.77 | wins  -13.66 | pp/mo -0.81 (-1.32 / -0.57 / K5N -0.62) | months 2+/12−
+state + CNT (tape, all)                | 155 = 70·48·37 N 23.9 | stops  +41.66 | small   -7.53 | wins  -50.70 | pp/mo -1.07 (-1.60 / -0.82 / K5N -1.18) | months 4+/12−
+state, no CNT (tape, all)              |  27 = 14·12·1 N  3.7 | stops   +0.77 | small   -0.93 | wins   -9.50 | pp/mo -0.62 (-0.72 / -0.58 / K5N -0.57) | months 0+/13−
+state + RNG (tape, all)                | 129 = 59·38·32 N 24.8 | stops  +32.58 | small   -7.23 | wins  -46.87 | pp/mo -1.39 (-2.29 / -0.96 / K5N -1.62) | months 4+/12−
+state, no RNG (tape, all)              |  53 = 25·22·6 N 11.3 | stops   +9.85 | small   -1.23 | wins  -13.33 | pp/mo -0.30 (-0.03 / -0.44 / K5N -0.13) | months 5+/11−
+state + NETSELL (tape, all)            |  54 = 23·21·10 N 18.5 | stops  +13.19 | small   -1.73 | wins  -16.46 | pp/mo -0.32 (+0.19 / -0.57 / K5N -0.45) | months 7+/9−
+state, no NETSELL (tape, all)          | 128 = 61·39·28 N 21.9 | stops  +29.24 | small   -6.73 | wins  -43.74 | pp/mo -1.38 (-2.51 / -0.83 / K5N -1.31) | months 2+/14−
+-- ONE re-entry, then the original trade
+state alone, all (twin)                | 182 = 84·60·38 N 20.9 | stops  +25.66 | small  -12.47 | wins  -22.28 | pp/mo -0.59 (-0.77 / -0.50 / K5N -0.77) | months 6+/10−
+state alone, valid (twin)              | 170 = 79·56·35 N 20.6 | stops  +23.38 | small  -11.29 | wins  -20.33 | pp/mo -0.53 (-0.63 / -0.49 / K5N -0.68) | months 7+/9−
+state + selling (executor flag, valid) | 123 = 50·40·33 N 26.8 | stops  +22.76 | small   -8.41 | wins  -13.97 | pp/mo +0.02 (+0.20 / -0.06 / K5N -0.15) | months 8+/8−
+state, no selling (executor, valid)    |  47 = 29·16·2 N  4.3 | stops   +0.62 | small   -2.88 | wins   -6.37 | pp/mo -0.56 (-0.83 / -0.43 / K5N -0.53) | months 1+/13−
+state + SELL (tape, all)               | 127 = 51·42·34 N 26.8 | stops  +23.02 | small   -9.38 | wins  -14.73 | pp/mo -0.07 (+0.16 / -0.18 / K5N -0.23) | months 6+/10−
+state, no SELL (tape, all)             |  55 = 33·18·4 N  7.3 | stops   +2.64 | small   -3.09 | wins   -7.55 | pp/mo -0.52 (-0.94 / -0.32 / K5N -0.54) | months 2+/14−
+state + BUY (tape, all)                | 161 = 73·50·38 N 23.6 | stops  +25.66 | small  -11.32 | wins  -19.99 | pp/mo -0.37 (-0.46 / -0.32 / K5N -0.61) | months 6+/10−
+state, no BUY (tape, all)              |  21 = 11·10·0 N  0.0 | stops   +0.00 | small   -1.15 | wins   -2.30 | pp/mo -0.22 (-0.32 / -0.18 / K5N -0.16) | months 0+/13−
+state + ALL (tape, all)                | 149 = 65·48·36 N 24.2 | stops  +25.04 | small  -10.87 | wins  -18.33 | pp/mo -0.27 (-0.33 / -0.24 / K5N -0.47) | months 6+/10−
+state, no ALL (tape, all)              |  33 = 19·12·2 N  6.1 | stops   +0.62 | small   -1.60 | wins   -3.96 | pp/mo -0.32 (-0.44 / -0.26 / K5N -0.30) | months 1+/13−
+state + CNT (tape, all)                | 155 = 70·48·37 N 23.9 | stops  +24.89 | small  -10.87 | wins  -19.83 | pp/mo -0.38 (-0.52 / -0.31 / K5N -0.55) | months 6+/10−
+state, no CNT (tape, all)              |  27 = 14·12·1 N  3.7 | stops   +0.77 | small   -1.59 | wins   -2.45 | pp/mo -0.21 (-0.25 / -0.19 / K5N -0.22) | months 1+/12−
+state + RNG (tape, all)                | 129 = 59·38·32 N 24.8 | stops  +23.88 | small   -9.97 | wins  -18.49 | pp/mo -0.30 (-0.80 / -0.05 / K5N -0.59) | months 6+/10−
+state, no RNG (tape, all)              |  53 = 25·22·6 N 11.3 | stops   +1.78 | small   -2.50 | wins   -3.80 | pp/mo -0.29 (+0.02 / -0.44 / K5N -0.18) | months 2+/14−
+state + NETSELL (tape, all)            |  54 = 23·21·10 N 18.5 | stops   +5.57 | small   -3.27 | wins   -4.89 | pp/mo -0.17 (-0.02 / -0.24 / K5N -0.32) | months 4+/12−
+state, no NETSELL (tape, all)          | 128 = 61·39·28 N 21.9 | stops  +20.09 | small   -9.20 | wins  -17.40 | pp/mo -0.42 (-0.75 / -0.26 / K5N -0.45) | months 4+/12−
+-- ONE re-entry + the state rule once more
+state alone, all (twin)                | 182 = 84·60·38 N 20.9 | stops  +34.47 | small  -14.28 | wins  -30.78 | pp/mo -0.69 (-0.40 / -0.82 / K5N -0.88) | months 4+/12−
+state alone, valid (twin)              | 170 = 79·56·35 N 20.6 | stops  +31.03 | small  -13.10 | wins  -28.83 | pp/mo -0.71 (-0.25 / -0.93 / K5N -0.87) | months 6+/10−
+state + selling (executor flag, valid) | 123 = 50·40·33 N 26.8 | stops  +29.22 | small   -9.87 | wins  -19.96 | pp/mo -0.04 (+0.35 / -0.23 / K5N -0.23) | months 8+/8−
+state, no selling (executor, valid)    |  47 = 29·16·2 N  4.3 | stops   +1.81 | small   -3.23 | wins   -8.88 | pp/mo -0.67 (-0.60 / -0.70 / K5N -0.63) | months 1+/13−
+state + SELL (tape, all)               | 127 = 51·42·34 N 26.8 | stops  +30.64 | small  -10.84 | wins  -19.56 | pp/mo +0.02 (+0.54 / -0.24 / K5N -0.16) | months 8+/8−
+state, no SELL (tape, all)             |  55 = 33·18·4 N  7.3 | stops   +3.83 | small   -3.44 | wins  -11.22 | pp/mo -0.70 (-0.94 / -0.59 / K5N -0.72) | months 2+/14−
+state + BUY (tape, all)                | 161 = 73·50·38 N 23.6 | stops  +34.47 | small  -12.78 | wins  -26.89 | pp/mo -0.34 (-0.08 / -0.46 / K5N -0.60) | months 5+/11−
+state, no BUY (tape, all)              |  21 = 11·10·0 N  0.0 | stops   +0.00 | small   -1.50 | wins   -3.89 | pp/mo -0.35 (-0.32 / -0.36 / K5N -0.28) | months 0+/13−
+state + ALL (tape, all)                | 149 = 65·48·36 N 24.2 | stops  +32.66 | small  -12.33 | wins  -24.88 | pp/mo -0.29 (-0.19 / -0.35 / K5N -0.52) | months 5+/11−
+state, no ALL (tape, all)              |  33 = 19·12·2 N  6.1 | stops   +1.81 | small   -1.95 | wins   -5.91 | pp/mo -0.39 (-0.21 / -0.48 / K5N -0.36) | months 2+/12−
+state + CNT (tape, all)                | 155 = 70·48·37 N 23.9 | stops  +33.70 | small  -12.46 | wins  -27.29 | pp/mo -0.39 (-0.09 / -0.54 / K5N -0.58) | months 6+/10−
+state, no CNT (tape, all)              |  27 = 14·12·1 N  3.7 | stops   +0.77 | small   -1.82 | wins   -3.49 | pp/mo -0.29 (-0.31 / -0.29 / K5N -0.30) | months 1+/12−
+state + RNG (tape, all)                | 129 = 59·38·32 N 24.8 | stops  +30.56 | small  -11.24 | wins  -25.30 | pp/mo -0.39 (-0.25 / -0.45 / K5N -0.70) | months 3+/13−
+state, no RNG (tape, all)              |  53 = 25·22·6 N 11.3 | stops   +3.91 | small   -3.04 | wins   -5.48 | pp/mo -0.30 (-0.15 / -0.37 / K5N -0.19) | months 4+/12−
+state + NETSELL (tape, all)            |  54 = 23·21·10 N 18.5 | stops  +10.22 | small   -3.61 | wins   -7.76 | pp/mo -0.07 (+0.50 / -0.35 / K5N -0.29) | months 6+/10−
+state, no NETSELL (tape, all)          | 128 = 61·39·28 N 21.9 | stops  +24.25 | small  -10.67 | wins  -23.02 | pp/mo -0.61 (-0.91 / -0.47 / K5N -0.59) | months 5+/11−
+-- counts by year (w·s·st, N of 100)
+SELL     true: 2025: 52 = 22·14·16 N 30.8 ; 2026: 75 = 29·28·18 N 24.0 || false: 2025: 27 = 13·12·2 N 7.4 ; 2026: 28 = 20·6·2 N 7.1
+BUY      true: 2025: 69 = 30·21·18 N 26.1 ; 2026: 92 = 43·29·20 N 21.7 || false: 2025: 10 = 5·5·0 N 0.0 ; 2026: 11 = 6·5·0 N 0.0
+ALL      true: 2025: 61 = 26·19·16 N 26.2 ; 2026: 88 = 39·29·20 N 22.7 || false: 2025: 18 = 9·7·2 N 11.1 ; 2026: 15 = 10·5·0 N 0.0
+CNT      true: 2025: 64 = 29·18·17 N 26.6 ; 2026: 91 = 41·30·20 N 22.0 || false: 2025: 15 = 6·8·1 N 6.7 ; 2026: 12 = 8·4·0 N 0.0
+RNG      true: 2025: 55 = 26·14·15 N 27.3 ; 2026: 74 = 33·24·17 N 23.0 || false: 2025: 24 = 9·12·3 N 12.5 ; 2026: 29 = 16·10·3 N 10.3
+NETSELL  true: 2025: 27 = 11·9·7 N 25.9 ; 2026: 27 = 12·12·3 N 11.1 || false: 2025: 52 = 24·17·11 N 21.2 ; 2026: 76 = 37·22·17 N 22.4
+SELL × BUY × stop: {'S0B0non': 18, 'S0B1non': 33, 'S0B1st': 4, 'S1B0non': 3, 'S1B1non': 90, 'S1B1st': 34}
+-- S60 + SELL (tape, all), no re-entry, by month: n w·s·st | stops Σ % | small Σ % | wins Σ % | net
+2025-08 | 2·3·4 | +3.41 | -1.24 | -1.02 | +1.14
+2025-09 | 3·2·3 | +2.04 | -0.23 | -2.15 | -0.35
+2025-10 | 8·6·5 | +6.67 | -0.51 | -7.06 | -0.90
+2025-11 | 7·1·2 | +3.43 | -0.12 | -3.03 | +0.27
+2025-12 | 2·2·2 | +1.56 | -0.14 | -1.35 | +0.07
+2026-01 | 2·4·3 | +3.18 | -0.20 | -2.00 | +0.98
+2026-02 | 4·4·1 | +2.79 | +0.06 | -3.06 | -0.21
+2026-03 | 1·2·0 | +0.00 | -0.74 | -0.35 | -1.09
+2026-04 | 4·1·3 | +3.12 | -0.33 | -3.26 | -0.46
+2026-05 | 6·3·2 | +1.77 | -0.16 | -5.37 | -3.76
+2026-06 | 2·2·4 | +5.73 | -0.65 | -1.46 | +3.63
+2026-07 | 1·2·1 | +1.39 | -0.30 | -0.43 | +0.65
+2026-08 | 2·5·2 | +1.85 | -1.09 | -0.53 | +0.24
+2026-09 | 5·4·1 | +0.68 | -0.20 | -3.20 | -2.71
+2026-10 | 1·1·1 | +0.90 | -0.49 | -0.91 | -0.49
+2026-11 | 1·0·0 | +0.00 | +0.00 | -0.41 | -0.41
+-- the stops of S60, one line each: id | year | SELL BUY ALL RNG | sell ratio | adverse bps at 60 s | base % | Δ no / ride / sec | life s
+CFXUSDT-1754039707964 | 2025 | 1 1 1 1 | 2.05 | 56 | -1.30 | +0.98 / +0.98 / +0.98 | 725
+BBUSDT-1754642120068 | 2025 | 1 1 1 0 | 1.86 | 6 | -1.27 | +1.20 / +1.20 / +1.20 | 651
+PLAYUSDT-1754799786257 | 2025 | 1 1 1 1 | 11.55 | 156 | -1.17 | +0.35 / +0.35 / +0.35 | 1266
+XNYUSDT-1755854327028 | 2025 | 1 1 1 1 | 3.15 | 102 | -1.42 | +0.87 / +0.87 / +0.87 | 955
+MYXUSDT-1756086605312 | 2025 | 0 1 0 1 | 0.69 | 92 | -1.27 | +0.77 / +0.77 / +0.77 | 295
+QUSDT-1757606469055 | 2025 | 1 1 1 1 | 1.08 | 130 | -1.30 | +0.61 / +0.61 / +0.61 | 226
+HOLOUSDT-1757771475348 | 2025 | 1 1 1 1 | 12.27 | 42 | -1.30 | +1.05 / +1.05 / +1.05 | 1689
+SUNUSDT-1759062348582 | 2025 | 1 1 1 1 | 3.05 | 205 | -2.50 | +0.37 / +0.37 / +0.37 | 88
+ZECUSDT-1759457363984 | 2025 | 1 1 1 0 | 2.67 | 0 | -2.54 | +2.50 / -0.04 / -0.04 | 362
+STBLUSDT-1759825309307 | 2025 | 1 1 1 0 | 1.64 | 16 | -1.30 | +1.18 / +1.18 / +1.18 | 941
+USELESSUSDT-1760065557612 | 2025 | 1 1 1 1 | 1.47 | 103 | -1.27 | +0.72 / +0.72 / +0.72 | 888
+TURBOUSDT-1760315936046 | 2025 | 1 1 1 1 | 2.51 | 10 | -1.27 | +1.18 / -0.09 / +1.11 | 7984
+AVNTUSDT-1761111087164 | 2025 | 1 1 1 1 | 1.03 | 46 | -1.35 | +1.09 / +1.09 / +1.09 | 2024
+YBUSDT-1761634555308 | 2025 | 0 1 0 1 | 0.92 | 26 | -1.28 | +1.12 / -0.15 / +1.04 | 1576
+EVAAUSDT-1762106948039 | 2025 | 1 1 1 1 | 1.68 | 53 | -1.30 | +1.00 / +1.00 / +1.00 | 1279
+SQDUSDT-1764440256569 | 2025 | 1 1 1 1 | 1.24 | 36 | -2.65 | +2.43 / -0.21 / +2.24 | 5657
+PTBUSDT-1766475727557 | 2025 | 1 1 1 1 | 6.66 | 113 | -1.31 | +0.71 / +0.71 / +0.71 | 711
+NILUSDT-1766826962418 | 2025 | 1 1 1 1 | 1.09 | 77 | -1.27 | +0.85 / -0.42 / -0.42 | 7709
+CYBERUSDT-1767226909884 | 2026 | 1 1 1 1 | 1.1 | 20 | -1.28 | +1.15 / +1.15 / +1.15 | 955
+HUSDT-1768459209442 | 2026 | 1 1 1 1 | 2.74 | 91 | -1.30 | +0.81 / +0.81 / +0.81 | 361
+PIPPINUSDT-1769731573977 | 2026 | 1 1 1 0 | 1.91 | 4 | -1.28 | +1.22 / -0.06 / +0.92 | 682
+SIRENUSDT-1772151213606 | 2026 | 1 1 1 0 | 1.4 | 45 | -3.05 | +2.79 / -0.21 / -0.21 | 912
+BEATUSDT-1773997382388 | 2026 | 0 1 1 1 | 0.76 | 50 | -1.28 | +0.99 / +0.99 / +0.99 | 1663
+REDUSDT-1775635490569 | 2026 | 1 1 1 1 | 3.4 | 105 | -1.29 | +0.73 / +0.73 / +0.73 | 358
+NEIROUSDT-1776180453353 | 2026 | 1 1 1 1 | 7.39 | 112 | -2.73 | +1.54 / +1.54 / +1.54 | 3810
+GWEIUSDT-1777363710555 | 2026 | 1 1 1 1 | 3.49 | 81 | -1.29 | +0.85 / +0.85 / +0.85 | 4481
+AIOTUSDT-1777608716219 | 2026 | 1 1 1 1 | 1.37 | 68 | -1.27 | +0.89 / +0.89 / +0.89 | 634
+BSBUSDT-1779276720663 | 2026 | 1 1 1 1 | 1.57 | 76 | -1.30 | +0.88 / +0.88 / +0.88 | 101
+EDGEUSDT-1781366626505 | 2026 | 1 1 1 0 | 1.87 | 57 | -1.27 | +0.95 / -0.30 / +0.86 | 1540
+VELVETUSDT-1781929641203 | 2026 | 1 1 1 1 | 2.49 | 114 | -1.16 | +0.55 / -0.53 / +0.30 | 2385
+GUAUSDT-1781981072462 | 2026 | 1 1 1 1 | 1.27 | 75 | -3.05 | +2.64 / +2.64 / +2.64 | 844
+ARXUSDT-1782606898142 | 2026 | 1 1 1 1 | 2.43 | 89 | -2.55 | +1.59 / +1.59 / +1.59 | 601
+UBUSDT-1783325882151 | 2026 | 0 1 1 1 | 0.99 | 45 | -1.29 | +1.03 / +1.03 / +1.03 | 2008
+AKEUSDT-1785493630973 | 2026 | 1 1 1 1 | 3.2 | 111 | -2.62 | +1.39 / +1.39 / +1.39 | 838
+TUTUSDT-1786900500470 | 2026 | 1 1 1 1 | 1.6 | 70 | -1.30 | +0.91 / +0.91 / +0.91 | 550
+ETHFIUSDT-1787579391856 | 2026 | 1 1 1 1 | 3.66 | 39 | -1.17 | +0.94 / -0.23 / +0.78 | 2028
+MAGMAUSDT-1788685319431 | 2026 | 1 1 1 1 | 1.63 | 119 | -1.31 | +0.68 / +0.68 / +0.68 | 494
+BMTUSDT-1793233270138 | 2026 | 1 1 1 1 | 1.5 | 73 | -1.30 | +0.90 / +0.90 / +0.90 | 340
+
+== S300: 101 in the state (0 without a counterfactual), 93 with a valid book; class counts {'stop': 33, 'small': 33, 'win': 35}
+tape SELL flag == the executor's flow flag on 93 of 93 valid; re-entry states {'none': 19, 'ride': 58, 'second': 8, 'after': 16}
+per trade stop: n 33 base -1.554 no +0.875 ride +0.685 sec +0.733 adverse bps at tau p25/50/75 [66, 107, 154] open share f mean 0.56
+per trade small: n 33 base -0.108 no -0.242 ride -0.312 sec -0.330 adverse bps at tau p25/50/75 [20, 46, 83] open share f mean 0.56
+per trade win: n 35 base +0.505 no -0.924 ride -0.441 sec -0.465 adverse bps at tau p25/50/75 [42, 65, 96] open share f mean 0.53
+-- no re-entry
+state alone, all (twin)                | 101 = 35·33·33 N 32.7 | stops  +28.86 | small   -7.99 | wins  -32.35 | pp/mo -0.74 (-1.27 / -0.49 / K5N -0.69) | months 4+/12−
+state alone, valid (twin)              |  93 = 33·30·30 N 32.3 | stops  +26.17 | small   -6.60 | wins  -30.03 | pp/mo -0.68 (-1.19 / -0.43 / K5N -0.59) | months 4+/12−
+state + selling (executor flag, valid) |  42 = 16·10·16 N 38.1 | stops  +10.66 | small   -2.72 | wins  -13.94 | pp/mo -0.39 (+0.03 / -0.59 / K5N -0.43) | months 3+/11−
+state, no selling (executor, valid)    |  51 = 17·20·14 N 27.5 | stops  +15.51 | small   -3.89 | wins  -16.09 | pp/mo -0.29 (-1.23 / +0.16 / K5N -0.17) | months 7+/8−
+state + SELL (tape, all)               |  49 = 18·13·18 N 36.7 | stops  +12.45 | small   -4.10 | wins  -16.25 | pp/mo -0.51 (-0.04 / -0.74 / K5N -0.59) | months 4+/11−
+state, no SELL (tape, all)             |  52 = 17·20·15 N 28.8 | stops  +16.42 | small   -3.89 | wins  -16.09 | pp/mo -0.23 (-1.23 / +0.25 / K5N -0.11) | months 7+/8−
+state + BUY (tape, all)                |  66 = 21·19·26 N 39.4 | stops  +19.15 | small   -5.77 | wins  -19.00 | pp/mo -0.36 (-0.34 / -0.37 / K5N -0.46) | months 6+/9−
+state, no BUY (tape, all)              |  35 = 14·14·7 N 20.0 | stops   +9.72 | small   -2.21 | wins  -13.35 | pp/mo -0.38 (-0.92 / -0.12 / K5N -0.23) | months 5+/10−
+state + ALL (tape, all)                |  56 = 18·15·23 N 41.1 | stops  +16.65 | small   -4.51 | wins  -16.64 | pp/mo -0.29 (-0.15 / -0.36 / K5N -0.39) | months 6+/9−
+state, no ALL (tape, all)              |  45 = 17·18·10 N 22.2 | stops  +12.21 | small   -3.48 | wins  -15.71 | pp/mo -0.45 (-1.12 / -0.13 / K5N -0.30) | months 6+/9−
+state + CNT (tape, all)                |  55 = 16·14·25 N 45.5 | stops  +19.80 | small   -5.14 | wins  -15.93 | pp/mo -0.08 (+0.66 / -0.44 / K5N -0.23) | months 5+/10−
+state, no CNT (tape, all)              |  46 = 19·19·8 N 17.4 | stops   +9.06 | small   -2.85 | wins  -16.42 | pp/mo -0.66 (-1.93 / -0.05 / K5N -0.47) | months 4+/11−
+state + RNG (tape, all)                |  44 = 14·8·22 N 50.0 | stops  +15.35 | small   -3.97 | wins  -14.51 | pp/mo -0.20 (-0.44 / -0.09 / K5N -0.36) | months 8+/7−
+state, no RNG (tape, all)              |  57 = 21·25·11 N 19.3 | stops  +13.51 | small   -4.02 | wins  -17.84 | pp/mo -0.54 (-0.83 / -0.40 / K5N -0.33) | months 4+/11−
+state + NETSELL (tape, all)            |  25 = 10·8·7 N 28.0 | stops   +8.09 | small   -0.81 | wins   -8.28 | pp/mo -0.06 (-0.22 / +0.01 / K5N -0.29) | months 5+/7−
+state, no NETSELL (tape, all)          |  76 = 25·25·26 N 34.2 | stops  +20.77 | small   -7.18 | wins  -24.07 | pp/mo -0.68 (-1.05 / -0.50 / K5N -0.40) | months 2+/14−
+-- ONE re-entry, then the original trade
+state alone, all (twin)                | 101 = 35·33·33 N 32.7 | stops  +22.60 | small  -10.31 | wins  -15.45 | pp/mo -0.20 (-0.61 / -0.01 / K5N -0.31) | months 4+/12−
+state alone, valid (twin)              |  93 = 33·30·30 N 32.3 | stops  +19.91 | small   -8.81 | wins  -14.89 | pp/mo -0.25 (-0.54 / -0.10 / K5N -0.33) | months 5+/11−
+state + selling (executor flag, valid) |  42 = 16·10·16 N 38.1 | stops   +9.58 | small   -3.59 | wins   -6.81 | pp/mo -0.05 (+0.69 / -0.41 / K5N -0.10) | months 5+/9−
+state, no selling (executor, valid)    |  51 = 17·20·14 N 27.5 | stops  +10.33 | small   -5.22 | wins   -8.08 | pp/mo -0.19 (-1.23 / +0.31 / K5N -0.23) | months 7+/8−
+state + SELL (tape, all)               |  49 = 18·13·18 N 36.7 | stops  +11.36 | small   -5.09 | wins   -7.37 | pp/mo -0.07 (+0.61 / -0.40 / K5N -0.14) | months 6+/9−
+state, no SELL (tape, all)             |  52 = 17·20·15 N 28.8 | stops  +11.24 | small   -5.22 | wins   -8.08 | pp/mo -0.13 (-1.23 / +0.39 / K5N -0.17) | months 7+/8−
+state + BUY (tape, all)                |  66 = 21·19·26 N 39.4 | stops  +16.80 | small   -7.46 | wins   -9.05 | pp/mo +0.02 (+0.11 / -0.03 / K5N -0.08) | months 9+/6−
+state, no BUY (tape, all)              |  35 = 14·14·7 N 20.0 | stops   +5.81 | small   -2.85 | wins   -6.40 | pp/mo -0.22 (-0.72 / +0.02 / K5N -0.23) | months 4+/11−
+state + ALL (tape, all)                |  56 = 18·15·23 N 41.1 | stops  +15.57 | small   -5.73 | wins   -7.57 | pp/mo +0.15 (+0.54 / -0.04 / K5N +0.05) | months 9+/6−
+state, no ALL (tape, all)              |  45 = 17·18·10 N 22.2 | stops   +7.03 | small   -4.59 | wins   -7.88 | pp/mo -0.35 (-1.15 / +0.04 / K5N -0.36) | months 6+/9−
+state + CNT (tape, all)                |  55 = 16·14·25 N 45.5 | stops  +14.81 | small   -6.41 | wins   -7.25 | pp/mo +0.07 (+0.50 / -0.13 / K5N -0.07) | months 7+/8−
+state, no CNT (tape, all)              |  46 = 19·19·8 N 17.4 | stops   +7.79 | small   -3.90 | wins   -8.19 | pp/mo -0.28 (-1.11 / +0.12 / K5N -0.24) | months 5+/10−
+state + RNG (tape, all)                |  44 = 14·8·22 N 50.0 | stops  +14.27 | small   -4.63 | wins   -7.72 | pp/mo +0.12 (+0.19 / +0.09 / K5N -0.03) | months 8+/7−
+state, no RNG (tape, all)              |  57 = 21·25·11 N 19.3 | stops   +8.33 | small   -5.68 | wins   -7.73 | pp/mo -0.33 (-0.80 / -0.10 / K5N -0.28) | months 5+/10−
+state + NETSELL (tape, all)            |  25 = 10·8·7 N 28.0 | stops   +5.45 | small   -1.46 | wins   -2.21 | pp/mo +0.12 (-0.04 / +0.19 / K5N -0.10) | months 5+/7−
+state, no NETSELL (tape, all)          |  76 = 25·25·26 N 34.2 | stops  +17.15 | small   -8.85 | wins  -13.23 | pp/mo -0.32 (-0.57 / -0.20 / K5N -0.21) | months 5+/11−
+-- ONE re-entry + the state rule once more
+state alone, all (twin)                | 101 = 35·33·33 N 32.7 | stops  +24.19 | small  -10.90 | wins  -16.27 | pp/mo -0.19 (-0.66 / +0.03 / K5N -0.29) | months 4+/12−
+state alone, valid (twin)              |  93 = 33·30·30 N 32.3 | stops  +21.50 | small   -9.40 | wins  -15.71 | pp/mo -0.23 (-0.59 / -0.06 / K5N -0.30) | months 5+/11−
+state + selling (executor flag, valid) |  42 = 16·10·16 N 38.1 | stops  +10.34 | small   -3.75 | wins   -7.63 | pp/mo -0.07 (+0.53 / -0.35 / K5N -0.10) | months 4+/10−
+state, no selling (executor, valid)    |  51 = 17·20·14 N 27.5 | stops  +11.16 | small   -5.65 | wins   -8.08 | pp/mo -0.17 (-1.11 / +0.29 / K5N -0.20) | months 7+/8−
+state + SELL (tape, all)               |  49 = 18·13·18 N 36.7 | stops  +12.13 | small   -5.25 | wins   -8.19 | pp/mo -0.09 (+0.45 / -0.34 / K5N -0.15) | months 5+/10−
+state, no SELL (tape, all)             |  52 = 17·20·15 N 28.8 | stops  +12.07 | small   -5.65 | wins   -8.08 | pp/mo -0.11 (-1.11 / +0.38 / K5N -0.14) | months 7+/8−
+state + BUY (tape, all)                |  66 = 21·19·26 N 39.4 | stops  +18.39 | small   -7.88 | wins   -9.87 | pp/mo +0.04 (+0.06 / +0.03 / K5N -0.05) | months 8+/7−
+state, no BUY (tape, all)              |  35 = 14·14·7 N 20.0 | stops   +5.81 | small   -3.03 | wins   -6.40 | pp/mo -0.23 (-0.72 / +0.00 / K5N -0.24) | months 4+/11−
+state + ALL (tape, all)                |  56 = 18·15·23 N 41.1 | stops  +16.33 | small   -6.14 | wins   -8.39 | pp/mo +0.12 (+0.33 / +0.01 / K5N +0.03) | months 8+/7−
+state, no ALL (tape, all)              |  45 = 17·18·10 N 22.2 | stops   +7.86 | small   -4.76 | wins   -7.88 | pp/mo -0.31 (-0.99 / +0.02 / K5N -0.32) | months 6+/9−
+state + CNT (tape, all)                |  55 = 16·14·25 N 45.5 | stops  +15.57 | small   -6.58 | wins   -7.47 | pp/mo +0.10 (+0.45 / -0.07 / K5N -0.04) | months 7+/8−
+state, no CNT (tape, all)              |  46 = 19·19·8 N 17.4 | stops   +8.62 | small   -4.33 | wins   -8.79 | pp/mo -0.29 (-1.11 / +0.10 / K5N -0.25) | months 5+/10−
+state + RNG (tape, all)                |  44 = 14·8·22 N 50.0 | stops  +15.03 | small   -4.79 | wins   -7.72 | pp/mo +0.16 (+0.19 / +0.15 / K5N +0.02) | months 9+/6−
+state, no RNG (tape, all)              |  57 = 21·25·11 N 19.3 | stops   +9.16 | small   -6.11 | wins   -8.55 | pp/mo -0.36 (-0.85 / -0.12 / K5N -0.30) | months 5+/10−
+state + NETSELL (tape, all)            |  25 = 10·8·7 N 28.0 | stops   +5.45 | small   -1.56 | wins   -3.04 | pp/mo +0.06 (-0.21 / +0.18 / K5N -0.16) | months 5+/7−
+state, no NETSELL (tape, all)          |  76 = 25·25·26 N 34.2 | stops  +18.74 | small   -9.34 | wins  -13.23 | pp/mo -0.25 (-0.46 / -0.15 / K5N -0.12) | months 5+/11−
+-- counts by year (w·s·st, N of 100)
+SELL     true: 2025: 21 = 8·4·9 N 42.9 ; 2026: 28 = 10·9·9 N 32.1 || false: 2025: 25 = 9·11·5 N 20.0 ; 2026: 27 = 8·9·10 N 37.0
+BUY      true: 2025: 30 = 10·9·11 N 36.7 ; 2026: 36 = 11·10·15 N 41.7 || false: 2025: 16 = 7·6·3 N 18.8 ; 2026: 19 = 7·8·4 N 21.1
+ALL      true: 2025: 25 = 9·6·10 N 40.0 ; 2026: 31 = 9·9·13 N 41.9 || false: 2025: 21 = 8·9·4 N 19.0 ; 2026: 24 = 9·9·6 N 25.0
+CNT      true: 2025: 23 = 7·4·12 N 52.2 ; 2026: 32 = 9·10·13 N 40.6 || false: 2025: 23 = 10·11·2 N 8.7 ; 2026: 23 = 9·8·6 N 26.1
+RNG      true: 2025: 17 = 7·2·8 N 47.1 ; 2026: 27 = 7·6·14 N 51.9 || false: 2025: 29 = 10·13·6 N 20.7 ; 2026: 28 = 11·12·5 N 17.9
+NETSELL  true: 2025: 13 = 6·4·3 N 23.1 ; 2026: 12 = 4·4·4 N 33.3 || false: 2025: 33 = 11·11·11 N 33.3 ; 2026: 43 = 14·14·15 N 34.9
+SELL × BUY × stop: {'S0B0non': 25, 'S0B0st': 7, 'S0B1non': 12, 'S0B1st': 8, 'S1B0non': 3, 'S1B1non': 28, 'S1B1st': 18}
