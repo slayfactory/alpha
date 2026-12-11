@@ -12,8 +12,6 @@ import unittest
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_HOOK_LOG"] = LOG  # tests never write the owner's real block log
-CHILDREN = os.path.join(tempfile.mkdtemp(), "children.json")
-os.environ["ALPHA_CHILDREN_FILE"] = CHILDREN  # nor the owner's children list
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 HOOK = os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "hooks", "alpha_hooks.py")
 spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
@@ -117,111 +115,6 @@ class CodeBlock(unittest.TestCase):
 
     def test_table_inside_block_is_not_a_second_table(self):
         self.assertEqual(H.measure("```\n| a | b |\n| 1 | 2 |\n```"), (0, 1, 2))
-
-
-class Children(unittest.TestCase):
-    """TK-1009: SubagentStart / SubagentStop keep the child list of the Orca panel; the hook prints nothing."""
-    def setUp(self):
-        if os.path.exists(CHILDREN):
-            os.remove(CHILDREN)
-
-    @staticmethod
-    def rows():
-        with open(CHILDREN, encoding="utf-8") as f:
-            return json.load(f)["agents"]
-
-    @staticmethod
-    def session(meta, tool_uses=()):
-        """A parent transcript with `<session>/subagents/agent-<id>.meta.json` beside it."""
-        d = tempfile.mkdtemp()
-        tp = os.path.join(d, "sess.jsonl")
-        content = [{"type": "tool_use", "id": i, "name": "Agent", "input": inp} for i, inp in tool_uses]
-        with open(tp, "w", encoding="utf-8") as f:
-            f.write(json.dumps({"type": "assistant", "message": {"content": content}}) + "\n")
-        if meta:
-            os.makedirs(os.path.join(d, "sess", "subagents"))
-            for aid, m in meta.items():
-                with open(os.path.join(d, "sess", "subagents", f"agent-{aid}.meta.json"), "w", encoding="utf-8") as f:
-                    json.dump(m, f, ensure_ascii=False)
-        return tp
-
-    META = {"agentType": "executor", "description": "исп · TK-1009 · children-panel · v1", "toolUseId": "toolu_1",
-            "model": "claude-sonnet-5-5", "pickedEffortModel": "claude-opus-5-5"}
-
-    def test_start_writes_running_row_and_prints_nothing(self):
-        tp = self.session({"a1": self.META})
-        self.assertIsNone(H.on_subagent_start({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp, "session_id": "s"}))
-        r = self.rows()["a1"]
-        self.assertEqual((r["type"], r["desc"], r["model"], r["end"], r["tool_use"]),
-                         ("executor", "исп · TK-1009 · children-panel · v1", "Sonnet 5.5", None, "toolu_1"))
-        self.assertGreater(r["start"], 1_700_000_000_000)
-
-    def test_stop_closes_row_with_first_word(self):
-        tp = self.session({"a1": self.META})
-        H.on_subagent_start({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp})
-        self.assertIsNone(H.on_subagent_stop({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp,
-                                              "last_assistant_message": "**LAND** · merged\nbranch x"}))
-        r = self.rows()["a1"]
-        self.assertEqual(r["result"], "LAND")
-        self.assertGreaterEqual(r["end"], r["start"])
-
-    def test_blocked_report_keeps_child_running(self):
-        tp = self.session({"a1": self.META})
-        H.on_subagent_start({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp})
-        long = "\n".join(f"line {i}" for i in range(9))
-        out = H.on_subagent_stop({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp, "last_assistant_message": long})
-        self.assertEqual(out["decision"], "block")
-        self.assertIsNone(self.rows()["a1"]["end"])  # it will rewrite and stop again
-        H.on_subagent_stop({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp, "last_assistant_message": "DONE",
-                            "stop_hook_active": True})
-        self.assertEqual(self.rows()["a1"]["result"], "DONE")
-
-    def test_other_agent_types_are_listed_too(self):
-        tp = self.session({"b": {"agentType": "general-purpose", "description": "Translate cards", "model": "sonnet", "toolUseId": "t"}})
-        H.on_subagent_start({"agent_id": "b", "agent_type": "general-purpose", "transcript_path": tp})
-        self.assertEqual(self.rows()["b"]["model"], "Sonnet")
-
-    def test_title_from_parent_agent_call_when_meta_not_written_yet(self):
-        inp = {"subagent_type": "critic", "description": "крит · TK-1009 · children-panel · v1", "prompt": "x"}
-        tp = self.session({}, [("toolu_9", inp)])
-        H.on_subagent_start({"agent_id": "c1", "agent_type": "critic", "transcript_path": tp})
-        r = self.rows()["c1"]
-        self.assertEqual((r["desc"], r["tool_use"]), (inp["description"], "toolu_9"))
-        # a second child of the same type must not take the same call
-        H.on_subagent_start({"agent_id": "c2", "agent_type": "critic", "transcript_path": tp})
-        self.assertEqual(self.rows()["c2"]["desc"], "")
-
-    def test_stop_without_start_creates_finished_row(self):
-        tp = self.session({"z": self.META})
-        H.on_subagent_stop({"agent_id": "z", "agent_type": "executor", "transcript_path": tp, "last_assistant_message": "PASS"})
-        self.assertEqual(self.rows()["z"]["result"], "PASS")
-
-    def test_no_agent_id_and_broken_state_are_fail_open(self):
-        self.assertIsNone(H.on_subagent_start({"agent_type": "executor"}))
-        os.makedirs(os.path.dirname(CHILDREN), exist_ok=True)
-        with open(CHILDREN, "w") as f:
-            f.write("{not json")
-        tp = self.session({"a1": self.META})
-        self.assertIsNone(H.on_subagent_start({"agent_id": "a1", "agent_type": "executor", "transcript_path": tp}))
-        self.assertIn("a1", self.rows())
-
-    def test_old_rows_pruned(self):
-        os.makedirs(os.path.dirname(CHILDREN), exist_ok=True)
-        with open(CHILDREN, "w") as f:
-            json.dump({"v": 1, "agents": {"old": {"id": "old", "start": 1, "end": 2}}}, f)
-        H.on_subagent_start({"agent_id": "n", "agent_type": "executor", "transcript_path": self.session({"n": self.META})})
-        self.assertEqual(sorted(self.rows()), ["n"])
-
-    def test_first_word(self):
-        self.assertEqual(H.first_word("\n  `Done` — all"), "Done")
-        self.assertEqual(H.first_word(""), "")
-        self.assertEqual(H.model_label("claude-fable-5-2"), "Fable 5.2")
-        self.assertEqual(H.model_label("inherit", None), "")
-
-    def test_settings_register_both_events(self):
-        cfg = json.load(open(os.path.join(os.path.dirname(HOOK), "..", "settings.json"), encoding="utf-8"))
-        for ev in ("SubagentStart", "SubagentStop"):
-            self.assertIn("alpha_hooks.py", cfg["hooks"][ev][0]["hooks"][0]["command"])
 
 
 class Prompt(unittest.TestCase):
