@@ -27,7 +27,7 @@ the scripts in `scripts/`. The ManifoldBT engine advertising and the position-si
 | the rules | `docs/research/RULEBOOK.md` · frame `docs/research/VESSELS.md` · thinking moves and the brief checklist `docs/research/CRITICAL-THINKING.md` |
 | research protocol | the Chronicle (DB on srv): `python tools/chron.py protocol new P-<NN>-<topic> "П-<NN>. …"`, sections by `templates/protocol.md` — `chron.py psec add P-<NN> --body-file … [--prereg]`; a section written before the run is immutable, an amendment — `--amends` (`docs/research/CHRONICLE.md`) |
 | journal (an entry per step, failures included) | the Chronicle: `python tools/chron.py add --kind prereg / result / verdict / amend / freeze … --link <§, commit, report>` (not md) |
-| report with a verdict | `templates/report.md`; tables in the srv DB, run-keyed (В-179); a short report in the task card or `docs/findings/<topic>-<YYYY-MM-DD>.md` with the DB pointer |
+| report with a verdict | the task card `kb/task/TK-N.md` + `kb/task/TK-N/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` (`docs/findings/` is frozen, no new files); tables in the srv DB, run-keyed (В-179); the verdict and numbers — a Chronicle entry |
 | registry (what was tried, with what value, what came out) | the Chronicle: `chron.py list --project П-<NN>` / http://5.231.25.224:8091/chron/ |
 | idea bank | the hypothesis bank in the Chronicle DB: `python tools/chron.py hyp list / add / set`, http://5.231.25.224:8091/chron/h/ (an idea ≠ a protocol) |
 | critic check of a protocol or report | `templates/review.md`; the record goes to `docs/research/reviews/` |

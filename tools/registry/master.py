@@ -98,8 +98,8 @@ def load_axes(dirp, protocol="P-14"):
 # ---------- П-17 (TK-279): Г-81, Г-98, Г-101, Г-135, Г-136, Г-137 ----------
 P17_HYPS = ("81", "98", "101", "135", "136", "137")
 P17_SET_B1 = "age=2700,side=bid,btc4h_max=-44.55"
-_P17_THR = os.path.join(ROOT, "docs", "research", "P-17-thresholds.csv")   # hyp,month,axis,q,threshold,n (p17-*-thresholds.py): порог по касаниям B1 своего месяца
-_P17_THR_F2 = os.path.join(ROOT, "docs", "research", "P-17-thresholds-f2.csv")   # TK-315: то же для q и W новых значений осей F2 (дописью к F1; нет файла — только F1)
+_P17_THR = os.path.join(ROOT, "docs", "archive", "research", "P-17-thresholds.csv")   # hyp,month,axis,q,threshold,n (p17-*-thresholds.py): порог по касаниям B1 своего месяца
+_P17_THR_F2 = os.path.join(ROOT, "docs", "archive", "research", "P-17-thresholds-f2.csv")   # TK-315: то же для q и W новых значений осей F2 (дописью к F1; нет файла — только F1)
 
 
 def p17_thr(hyp, axis):
@@ -231,7 +231,7 @@ _THR = os.path.join(FIND, "p12-r2b-thresholds-2026-10-10.json")
 MSETS = {}  # имя набора -> спецификация --set: наборы с порогом по месяцам (Г-10 btc<N>h_max=T_m); write_set добавляет их к --set
 _TAPE_THR = os.path.join(FIND_ARCH, "tape-thresholds-v11-2026-10-18.json")   # TK-272 v11 (thr11/summary.json; v9 побитно внутри + q94 + 16 окон W из multi-W ленты wm16): ключи e112_W<W>_q<q> по месяцам
 _TK202_THR = os.path.join(FIND_ARCH, "tk202-thresholds-2026-10-12.json")   # tools/analyze/tk202-thresholds.py: usd {месяц: {q: T}}, ctx {ось: {месяц: {q20..q80}}}
-_P15_THR = os.path.join(ROOT, "docs", "research", "P-15-thresholds.csv")   # TK-274: Г-72 (btc_lag_<s>s_min) и Г-146 (btc24h_min) по месяцам: hyp;axis;q;month;threshold_bps;set_arg
+_P15_THR = os.path.join(ROOT, "docs", "archive", "research", "P-15-thresholds.csv")   # TK-274: Г-72 (btc_lag_<s>s_min) и Г-146 (btc24h_min) по месяцам: hyp;axis;q;month;threshold_bps;set_arg
 _BTC_THR = os.path.join(FIND_ARCH, "btc-thresholds-v4-2026-10-18.json")   # tools/analyze/btc-thresholds.py: {месяц: {N: {q: T}}}; v4 (TK-272): v3 побитно внутри + окна 10, 11 ч
 
 

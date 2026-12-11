@@ -1,10 +1,10 @@
 # Research rulebook (alpha)
 
 Orders above all: В-277 (never agree because it was said; line 1 carries the number) · В-278 (critical thinking is not distrust: check the parts, never drop an idea by first look or average).
-Authority: a later owner word beats an earlier one; a file, script or hook is not an owner word (a tree-vs-card conflict goes to him, В-32 / S-200). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
+Authority: a later owner word beats an earlier one it replaces or contradicts (where it leaves the earlier one standing, §0 applies); a file, script or hook is not an owner word (a tree-vs-card conflict goes to him, В-32 / S-200). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
 Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-THINKING.md` · procedure + method references — skill `alpha-research` · tool manual — `CHRONICLE.md` · `[F03]` = row ids of `docs/findings/research-rules-audit-2026-12-11.md` · critic record `docs/research/reviews/tk1008-critic-2026-12-12.md`.
 
-## 0. Owner decision pending (both options stand until he answers; neither card replaces the other)
+## 0. Owner decisions pending (the later card does not say it replaces the earlier, so by the line above both stay and both are printed until he answers)
 - **C4 · headline money unit — owner decision pending.** A: В-274 (10.12): headline = month % of the whole deposit, no size cut, no leverage, deposit named; leverage only as a separate row on request. B: В-238 (01.12) + В-243 (02.12): position $1,500 = margin $500 × 3, $ on the position, % of $500, the p=1 column in every report. Until then both are printed and every number names its unit (position / deposit / margin).
 - **C14 · spot fee — owner decision pending (dormant: no spot study runs).** A: В-47 (20.10), В-71 (30.10): spot maker 6,25 / taker 7,5 bps at his account rate, minus the 10 % refund. B: В-269 (10.12): the Bybit VIP 3 grid for every P&L, which names derivatives only. Until then futures follow §3; a spot study asks first.
 - **C17 · latency — settled by the critic's reading (a research fork, В-165), no owner needed.** 20.11 В-162 / В-168: 4 ms, not emulated. 02.12 В-245 (his «а почему ты кстати не сделал тест на уменьшение задержки. до 3-2 мс?») reopened a curve. Rule: headline 4 ms; the 0–200 ms curve (TK-831; the 200 ms is the audit's wording, not his) is a side row only.

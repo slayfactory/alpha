@@ -329,9 +329,9 @@ class MasterTest(unittest.TestCase):
 
     def test_p15_cells_match_scope(self):
         """TK-274: хеши клеток F1 П-15 из master.p14_cfg (оси p15-axes-hyp_axes) = хеши P-15-scope.json; пороги Г-72/Г-146 по месяцам; дубль лага 1 с — одна клетка."""
-        scope = json.load(open(os.path.join(HERE, "..", "..", "docs", "research", "P-15-scope.json"), encoding="utf-8"))
+        scope = json.load(open(os.path.join(HERE, "..", "..", "docs", "archive", "research", "P-15-scope.json"), encoding="utf-8"))
         master.ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-        master._P15_THR = os.path.join(master.ROOT, "docs", "research", "P-15-thresholds.csv")
+        master._P15_THR = os.path.join(master.ROOT, "docs", "archive", "research", "P-15-thresholds.csv")
         sv = {"entry": "ladder3x0..0.0409sw2", "stop": "pct2", "take": "tr1x1", "deadline_s": "14400", "entry_ttl_s": "1800", "set": "t-bid-btc4h-q1",
               "universe": "pool v171c (В-210)", "sigma": "sigma240", "queue": "prob:3", "busy": "off"}
         mm = {"Г-108": {"gap_bps": "LevelBack:gap_bps", "secs": "LevelBack:secs"}, "Г-102": {"k": "EntryRetreat:k", "half_min": "EntryRetreat:half_min"}}

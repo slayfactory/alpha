@@ -3,7 +3,7 @@
 (C) the nearest-to-working pools — «a next level stands beyond ours», «calm coin» (H-371), «the coin fell > 3,3 % in the hour before» — skip, half size, size up;
 (D) the same pools as sizes; (E) next level x wide coin; (F) wide coins at 1,5x against a random third. Pick-on-one-year / read-on-the-other and the selection test: critic_scan.py.
 
-  python -X utf8 tools/p42/tk1003/critic_deep.py kb/task/TK-1003/data/rows.csv kb/task/TK-1003/data/critic_setup.csv > kb/task/TK-1003/data/critic_deep.md"""
+  python -X utf8 tools/p42/tk1003/critic_deep.py kb/task/TK-1003/data/rows.csv docs/research/reviews/tk1003-critic-2026-12-11/critic_setup.csv > docs/research/reviews/tk1003-critic-2026-12-11/critic_deep.md"""
 import copy
 import os
 import sys

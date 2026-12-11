@@ -198,7 +198,7 @@ Group reasons: wall — В-56 «all decisions and works about walls are cancelle
 ## 6. Stale text and conflicts found (rule stands, wording or neighbour does not)
 
 - **В-274 (10.12) vs В-238 (01.12)**: headline = position = whole deposit, no leverage; reports = $1,500 position on $500 margin. The digest (lines 11 and 13) carries both; not reconciled — owner or coordinator to name which is the headline.
-- **В-232 vs AGENTS.md Machines**: AGENTS says the Sofia watchdog cuts builds at free < 23 GB; В-232 sets MINFREE 10 + PEAK 2, so `tools/vps-sweep.sh` refuses at free < 12 GB (10 GB reserve; critic B-7: the first pass said 10). AGENTS needs «12 GB» — not edited here (outside the TK-1008 brief).
+- **В-232 vs AGENTS.md Machines**: AGENTS says the Sofia watchdog cuts builds at free < 23 GB; В-232 sets MINFREE 10 + PEAK 2, so `tools/vps-sweep.sh` refuses at free < 12 GB (10 GB reserve; critic B-7: the first pass said 10). AGENTS.md fixed to «12 GB» on 12.12 (TK-1008).
 - **AGENTS.md opening line** «Work in bb follows pstack» is replaced by В-279 (Orca runtime); `Now` still names bb threads in places.
 - **Tree vs card (critic B-4): В-32 (every build before a production run is PGO, byte-for-byte; В-100 08.11 «PGO (В-32) в силе») against `tools/build-release.sh` line 8 («PGO-сборки здесь нет»); S-200 («Хайку ставь на экстра хай») against `.claude/agents/light.md` (effort high).** A file is not an owner word and no later card drops either rule: fix the file or get the owner's word. The first pass's line «the file is the current truth» reversed the order of authority and is deleted.
 - **S-149 / О30 (do not economise to a stall) vs В-279 (token spend super economical)**: both stand; the digest line 20 holds both, no rule says which wins when they collide.
@@ -215,7 +215,7 @@ Group reasons: wall — В-56 «all decisions and works about walls are cancelle
 | В-168 | Execution delay is 4 ms flat; the topic is closed | code constant only | DONE 12.12: same line as В-162 |
 | В-184 | Engine speedup never skips ticks: every tick stays visible to the strategy | nowhere | DONE 12.12: RULEBOOK §3 |
 | В-193 | Owner pages: React + shadcn/ui front, dark theme by default | nowhere | DONE 12.12: digest line 31 |
-| В-232 | Sofia disk watchdog cuts a build only when free space < 12 GB (MINFREE 10 + PEAK 2) | `tools/vps-sweep.sh`; AGENTS says 23 | a stale number, not a gap: AGENTS should say 12 GB (not edited by TK-1008) |
+| В-232 | Sofia disk watchdog cuts a build only when free space < 12 GB (MINFREE 10 + PEAK 2) | `tools/vps-sweep.sh`; AGENTS says 23 | a stale number, not a gap: AGENTS.md fixed to 12 GB on 12.12 |
 | В-258 | Keep no copies of data re-downloadable from Binance; derived formats only | nowhere | DONE 12.12: digest line 32 (the delete hook still wants its escape line) |
 | В-259 | A lever changes the size of a trade the base takes, never which trades | VESSELS.md partly | DONE 12.12: RULEBOOK §1 |
 | В-267 | An action is compared on the affected setups vs a same-count month-stratified random null | Chronicle prereg texts only | DONE 12.12: RULEBOOK §3 and §4 (guards, «кандидат», «мало сделок») |

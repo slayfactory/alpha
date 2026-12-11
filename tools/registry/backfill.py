@@ -25,12 +25,12 @@ for ln in open(os.path.join(R.ROOT, "docs/archive/chronicle-2026-11-20/JOURNAL.m
                      status_why="строка журнала исследований: данные/бинарник/машина не извлечены", source="backfill-journal",
                      note="JOURNAL.md"))
 # runs.csv
-with open(os.path.join(R.ROOT, "docs/plan/runs.csv"), encoding="utf-8", newline="") as f:
+with open(os.path.join(R.ROOT, "docs/archive/plan/runs.csv"), encoding="utf-8", newline="") as f:
     for r in csv.DictReader(f):
         if r["kind"] == "confirmatory": continue
         rows.append(dict(ts=r["ts_utc"].replace("Z", "+00:00")[:25], kind="research", what=f"{r['kind']} {r['symbol']}: {r['detail'][:300]}",
                          outcome=r["detail"][:500], status="неполно", config_status="конфиг неполон: строка журнала/реестра, команда и входы не сохранены", status_why="runs.csv (пополнялся до 22.09): " + r["kind"],
-                         source="backfill-runs", note="docs/plan/runs.csv"))
+                         source="backfill-runs", note="docs/archive/plan/runs.csv"))
 # EXPERIMENTS П-таблица
 for ln in open(os.path.join(R.ROOT, "docs/archive/chronicle-2026-11-20/EXPERIMENTS.md"), encoding="utf-8"):
     m = re.match(r"\| (П-\d+[^|]*)\| (\d\d\.\d\d) \| ([^|]*)\| ([^|]*)\| ([^|]*)\| ([^|]*)\| ([^|]*)\|", ln)

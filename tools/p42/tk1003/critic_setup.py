@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TK-1003 critic: the setup's own stats known at the signal, from the stored engine files `short-setup.csv` (no engine run, read-only).
 
-  ssh srv '/data/tk592/venv/bin/python -I -' < tools/p42/tk1003/critic_setup.py > kb/task/TK-1003/data/critic_setup.csv
+  ssh srv '/data/tk592/venv/bin/python -I -' < tools/p42/tk1003/critic_setup.py > docs/research/reviews/tk1003-critic-2026-12-11/critic_setup.csv
 
 One line per (cell, sym, sig) of the two base cells: level age, members (touches), approach / consolidation, pierce, distance of the signal,
 the next alive level beyond ours in the trade direction (`next`, the engine's `tn` target, known at the signal minute) and the coin's other alive levels (`other`).

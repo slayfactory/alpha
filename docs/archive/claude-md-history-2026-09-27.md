@@ -209,7 +209,7 @@ docs/
 | разбор, вердикт, замер — текст | `docs/findings/<тема>-<YYYY-MM-DD>.md` |
 | машиночитаемый артефакт вердикта (сводная таблица, кривые PnL) | `docs/findings/<команда>-<YYYY-MM-DD>[-<SYM>].<csv\|json>` |
 | сырое и промежуточное (`levels-*`/`markout-*`/`touches-*.csv`, дашборд `index.html`+`*.json`, архивы binlog) | `data/` — это не документ, gitignored |
-| журнал испытаний (одна строка = одно испытание) | `docs/plan/runs.csv` |
+| журнал испытаний (одна строка = одно испытание) | `docs/archive/plan/runs.csv` |
 | протокол исследования (до счёта) / журнал шагов исследования | `docs/research/P-<NN>-<тема>.md` / `docs/research/JOURNAL.md` |
 | «где мы» — состояние проекта (пул, сервер, диск, что сделано) | **только** `CLAUDE.md`, раздел «Состояние»; доки ссылаются на него, а не повторяют |
 
@@ -257,7 +257,7 @@ python tools/shot.py http://127.0.0.1:<порт>/index.html .tmp-shot/grid.png [
 ```
 
 Релизная сборка с нуля ~4 мин, инкрементально — секунды. Тесты офлайн (сеть — только за
-`#[ignore]`). `data/` gitignored; `docs/plan/candidates.csv` коммитится отдельно.
+`#[ignore]`). `data/` gitignored; `docs/archive/plan/candidates.csv` коммитится отдельно.
 
 ## Структура
 

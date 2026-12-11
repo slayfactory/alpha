@@ -1,6 +1,6 @@
 # TK-630 — правки памяти координатора (20.11.2026)
 
-Память — `C:\Users\Георгий\.claude\projects\C--visual-projects-alpha\memory\` (вне git). Копия до правок — `memory-backup-2026-11-20\` рядом (62 файла, 99 382 Б). Слова владельца и «почему» удалённых приказов — `docs/plan/preferences-why.md` (по номеру пункта `.claude/preferences.md`). Правило: смысл приказов не терять, убрать дубли, устаревшее (calc, Steam Deck, rpv, CEO/Judge, 350k/400k/450k), битые `[[ссылки]]`.
+Память — `C:\Users\Георгий\.claude\projects\C--visual-projects-alpha\memory\` (вне git). Копия до правок — `memory-backup-2026-11-20\` рядом (62 файла, 99 382 Б). Слова владельца и «почему» удалённых приказов — `.claude/preferences-why.md` (по номеру пункта `.claude/preferences.md`). Правило: смысл приказов не терять, убрать дубли, устаревшее (calc, Steam Deck, rpv, CEO/Judge, 350k/400k/450k), битые `[[ссылки]]`.
 
 Было 62 файла (61 + MEMORY.md), стало 31 (30 + MEMORY.md).
 
