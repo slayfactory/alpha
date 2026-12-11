@@ -1,20 +1,40 @@
 """All project hooks in one process per event (TK-1005, В-279: Orca, tokens and latency). Replaces 8 scripts
 (TK-982 and earlier): every hook was its own Python start, ~0,5 s each on Windows, 6–7 per Bash call.
+TK-1006 (rules audit 11.12) adds the checks that code can do better than memory: the PreToolUse handler and the style
+checks of the coordinator's Stop.
 
-Events (`.claude/settings.json`):
-- UserPromptSubmit — context guard (В-161, 260k); a child result arriving → the В-264 checklist into the context.
-- Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?») and no
-  «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11). An Orca worker session (its first
-  message is a dispatch preamble with worker_done) gets the child rule instead.
+Events (`.claude/settings.json`; the command runs `python -S` — no site import, 0,45 → 0,09 s on this PC):
+- UserPromptSubmit — context guard (В-280, the handoff at 265k); a child result arriving → the В-264 checklist into the context.
+- Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»), no
+  «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11), and the style checks of preferences 4 /
+  5 / 29: no bps, no bare task ids, no bare UTC, no estimate ranges, no «Согласен» opener, no AUC as a percent, no
+  «Простой» after an agent event. An Orca worker session (its first message is a dispatch preamble with worker_done)
+  gets the child rule instead.
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
-Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child).
-Any failure of the hook itself = pass (never block work on a hook bug)."""
+- PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
+  browser automation, forbidden host, pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
+  data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, Thesis / Vessel / Ceiling of an
+  executor), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
+Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child),
+ids and bps in `backticks` or «…» (style), «Owner words: n/a — reason» / «Row: n/a — reason» (spawn), «Owner delete: «…»»
+(delete), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug)."""
+import sys
+
+_RAW = None
+# PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
+_TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "sleep", "storagebox", "u677479", "/box/",
+             "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
+             "claude-artifacts")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+if __name__ == "__main__":
+    _RAW = sys.stdin.read()
+    if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
+        sys.exit(0)
+
 import json
 import os
 import re
-import sys
 
-CTX_LIMIT, CTX_HARD = 260_000, 265_000
+CTX_LIMIT = 265_000  # В-280 (owner 11.12): one threshold — the handoff; replaces В-161's 260k handoff / 265k clear
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "light"}
 AGENT_PROSE, AGENT_ROWS = 4, 8
@@ -175,6 +195,285 @@ def go_verdict(text):
             "money / risk / irreversible keep the question and add «Owner decision: <which> — <why>».")
 
 
+# ---------- coordinator style (preferences 4 / 5 / 29; audit rows O02 O05 O12 O13 M04 E01 E38) ----------
+# Replayed over the week's 1 548 coordinator messages before enabling (docs/findings/rules-audit-2026-12-11.md):
+# the three patterns that fired on ordinary words («стоит», «дн», «держится на N стопах») are NOT here.
+
+BPS = re.compile(r"\bbps?\b", re.I)
+BARE_ID = re.compile(r"\b(?:TK|G)-\d+|(?<![\wА-Яа-яЁё])[ВB]-\d+")
+UTC = re.compile(r"\bUTC\b|\b\d{1,2}:\d{2}\s?Z\b")
+ESTIMATE_LINE = re.compile(r"оценк|срок|ждат|ждём|ждем", re.I)
+ESTIMATE_RANGE = re.compile(r"\d+\s*[–—-]\s*\d+\s*(?:мин|час|ч\b|h\b|min)", re.I)
+AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
+AUC = re.compile(r"\bAUC\b|угадыва\w*[^.\n]{0,60}\d+\s*%", re.I)
+IDLE_FIRST = re.compile(r"^\W*Простой\b", re.I)
+IDLE_PHRASE = re.compile(r"ещё идёт|еще идёт|\bwaiting:|\b(?:critic|критик)\s+PASS\b", re.I)
+
+
+def bare_text(text):
+    """The message without code, owner quotes and links: what the owner reads as our own words."""
+    t = re.sub(r"```.*?```", "", text, flags=re.S)
+    return re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", t)
+
+
+def style_verdict(text, agent_event):
+    """[(pattern id, message)] — why the coordinator's message is returned; [] — passes."""
+    bare = bare_text(text)
+    lines = [ln for ln in bare.splitlines() if ln.strip()]
+    out = []
+    if BPS.search(bare):
+        out.append(("bps", "Owner rule (19.11 «я в бп не понимаю»): $ and % of the $500 margin, never bps. Rewrite in $ and %; "
+                           "a bps figure only inside `backticks`."))
+    if BARE_ID.search(bare):
+        out.append(("bare-id", "Owner rule (03.12 «не признаю задачи», 11.12 «нормально можно написать?»): no bare task / decision "
+                               "number (TK-, В-, G-) — say what it is in trading words; an id only in `backticks` or «…»."))
+    if any(UTC.search(ln) and "GMT+4" not in ln for ln in lines):
+        out.append(("utc", "Owner rule (22.09): the owner's clock is GMT+4; no bare UTC / «…Z» times."))
+    if any(ESTIMATE_RANGE.search(ln) and ESTIMATE_LINE.search(ln) for ln in lines):
+        out.append(("estimate-range", "Owner rule (28.11, 01.12): a deadline question gets ONE nearest clock time in GMT+4, "
+                                      "labelled «оценка»; no ranges."))
+    first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
+    if AGREE_OPEN.search(first) and not re.search(r"\d", first):
+        out.append(("agree-opener", "В-277 (11.12 «ты рил согласился потому что я так сказал?»): the first line is what the checked "
+                                    "numbers say, with the number — not «Согласен / Ты прав». No numbers → «не посчитано»."))
+    if AUC.search(bare) and "из 100" not in bare:
+        out.append(("auc", "Owner rule (10.12 «заливал что угадывает с 90%»): a model claim = «из 100 сигналов верны N» + the base "
+                           "rate; AUC never as a percent."))
+    if agent_event and (IDLE_FIRST.search(first) or IDLE_PHRASE.search(bare)):
+        out.append(("idle", "Owner rule (22.11, 10.12 «зачем мне это знать?»): an agent event with no result or decision gets NO "
+                            "owner text — no «Простой», «waiting:», «ещё идёт», «critic PASS». Write nothing or the result only."))
+    return out
+
+
+# ---------- PreToolUse: one handler for the shell, the spawn and the artifact tools (TK-1006) ----------
+
+SHELL_TOOLS = ("Bash", "PowerShell")
+SPAWN_TOOLS = ("Agent", "Task")
+ART_WRITES = ("publish_version", "publish_files", "create_from_type", "edit_version")
+SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит"}  # preferences 17
+BLOCK_LOG = os.environ.get("ALPHA_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "alpha-hook-blocks.jsonl")
+
+# read-only / text verbs: a flag or a word in their arguments is text, not an action
+TEXTUAL = {"git", "gh", "grep", "rg", "echo", "printf", "cat", "sed", "awk", "head", "tail", "ls", "less", "diff", "wc",
+           "sort", "uniq", "cut", "tee", "type", "get-content", "select-string", "write-output", "write-host", "set-content",
+           "add-content", "tr", "stat", "file", "basename", "dirname"}
+WRAPPERS = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice", "then", "do", "else", "{", "(", "!"}
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+PS_HERE = re.compile(r"@(['\"]).*?\1@", re.S)
+QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
+FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
+BROWSER = re.compile(r"(?:^|[;&|(]\s*)(?:npx\s+(?:-y\s+)?|npm\s+exec\s+|python3?\s+-m\s+)?(?:playwright|puppeteer)\b|--headless\b")
+FORBIDDEN_HOST = re.compile(r"139\.99\.91\.22")
+KILL_BY_NAME = re.compile(r"(?:^|[\s;&|(\"'])(?:pkill|killall)\b")
+POLL_LOOP = re.compile(r"\b(?:while|until)\b(.*?)\bdone\b", re.S)
+# The delete and store-verify guards are a TEXT rule, not a parser (three verifier RETURNs found a gap in every parse of the shell line):
+# the whole command text (ssh quotes, pipes, cd included) holds a delete verb AND a raw-dataset token anywhere → refuse. A safety net,
+# not proof: it passes a delete built from variables or a heredoc body, and it refuses an own cleanup that shares a line with a read of a
+# dataset (cost: one turn; split the line). Raw datasets only (kb/machine/srv.md, storage-box.md); the agents' own /data/tkNNN outputs are not.
+DELETE_VERB = re.compile(r"(?:^|[\s;&|(\"'`])(?:rm|unlink|Remove-Item)\s|rmtree\b|os\.(?:remove|unlink)\b|(?<![\w-])-delete(?![\w.-])|"
+                         r"(?<![\w-])--delete(?:-(?:before|during|after|delay|excluded))?(?![\w.])|\bxargs\s+rm\b")
+PROTECTED = re.compile(r"(?<![\w.:/-])(?:/data/(?:bnws|bbws|collect|health|p42-tk599|p42-live|srv-cold|liq-vendor)\b|/box/)\S*|"
+                       r"(?<![\w./-])collect/|u677479|your-storagebox")
+# a bare dataset name only as an argument of rm / find (`cd /data && rm -rf collect`, `rm -rf ../collect`, `find tick-store -delete`);
+# anywhere in the text it matched 5 of 12 replay hits on unrelated long commands
+BARE_ARG = re.compile(r"(?:^|[\s;&|(\"'])(?:rm|rmtree|find|unlink)\b[^;&|\n]*?(?<![\w-])"
+                      r"(?:collect|tick-store|liq-vendor|p42-tk599|p42-live|bnws|bbws|srv-cold)(?![\w-])")
+MSG_ARG = re.compile(r"(?:^|\s)(?:--text|--body|-m)(?:\s+|=)(\"(?:\\.|[^\"\\])*\"|'[^']*')")  # chron.py / kb.py / git commit text
+FLAG_ALONE = re.compile(r"[\"']--store-verify[\"']")  # a quoted search word: kb.py find "--store-verify"
+STORE_FLAG = re.compile(r"(?<![\w-])--store-verify\b")
+GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
+SCRATCH = re.compile(r"(?i)(?:^|[-_./])(?:tmp|test|bench|scratch|smoke)(?![A-Za-z])")  # an agent's own throwaway dir on the box
+DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
+OWNER_QUOTE = re.compile(r"«[^»]+»")
+OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
+ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
+ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
+ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
+
+
+def strip_heredocs(cmd):
+    return PS_HERE.sub("@''@", HEREDOC.sub(r"<<\2\3", cmd))
+
+
+def split_segments(cmd):
+    """Split a command line at unquoted ; | & and newlines. Quoted text (an ssh remote command) stays inside its segment."""
+    segs, cur, q, i = [], [], None, 0
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            cur.append(c)
+            if c == "\\" and q == '"' and i + 1 < len(cmd):
+                i += 1
+                cur.append(cmd[i])
+            elif c == q:
+                q = None
+        elif c in "\"'":
+            q = c
+            cur.append(c)
+        elif c in ";|&\n":
+            segs.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    segs.append("".join(cur))
+    return [s.strip() for s in segs if s.strip()]
+
+
+def git_sub(plain):
+    """(subcommand, the words after it) of a `git [-C x] [-c k=v] <sub> …` segment — `git add -f tools/push.sh` is `add`, not a push."""
+    toks = plain.split()
+    i = 1
+    while i < len(toks) and toks[i].startswith("-"):
+        i += 2 if toks[i] in GIT_ARG2 else 1
+    return (toks[i], " ".join(toks[i + 1:])) if i < len(toks) else ("", "")
+
+
+def unquote_words(sg):
+    """Quoted strings of one word lose their quotes (`"+main"` is a refspec); quoted text with spaces (a message) is blanked."""
+    return QUOTED.sub(lambda m: m.group(0)[1:-1] if " " not in m.group(0) else '""', sg)
+
+
+def deletes_dataset(text):
+    """A delete verb and a raw-dataset token anywhere in the text (/box/ tokens named tmp / test / bench are the agents' own)."""
+    if not DELETE_VERB.search(text):
+        return False
+    if BARE_ARG.search(text):
+        return True
+    return any(not (m.group(0).startswith("/box/") and SCRATCH.search(m.group(0))) for m in PROTECTED.finditer(text))
+
+
+def verb(seg):
+    """The program a segment runs: first word, skipping VAR=x, sudo / time / nohup, `timeout N`."""
+    toks = seg.split()
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if re.fullmatch(r"\w+=\S*", t) or t.lower() in WRAPPERS:
+            i += 1
+        elif t == "timeout" and i + 1 < len(toks):
+            i += 2
+        else:
+            break
+    if i >= len(toks):
+        return ""
+    return re.sub(r"\.exe$", "", toks[i].replace("\\", "/").rsplit("/", 1)[-1].lower())
+
+
+def shell_verdict(cmd):
+    """[(pattern id, message)] — why a shell command is refused; [] — passes."""
+    if not any(t in cmd for t in _TRIGGERS):
+        return []
+    body = strip_heredocs(cmd)
+    segs = split_segments(body)
+    flat = QUOTED.sub('""', body)
+    out = []
+    # a command line that runs only text / read programs (git, grep, echo, cat …) may quote anything; message arguments of chron.py /
+    # kb.py / git commit / gh are text too
+    scan = "" if all(verb(sg) in TEXTUAL for sg in segs) else FLAG_ALONE.sub('""', MSG_ARG.sub(" ", body))
+    for sg in segs:
+        v = verb(sg)
+        plain = QUOTED.sub('""', sg)
+        sub, rest = git_sub(unquote_words(sg)) if v == "git" else ("", "")
+        if sub == "push" and FORCE_PUSH.search(" " + rest):
+            out.append(("force-push", "AGENTS.md Trunk: no force-push (also no +refspec, --force-with-lease). Merge, tag "
+                                      "archive/<name>; a rejected push = fetch, merge, push."))
+        if v == "ssh" and KILL_BY_NAME.search(sg) and "13.140.29.171" not in sg:  # Sofia builds are not srv
+            out.append(("pkill-srv", "AGENTS.md Pitfalls (19.11, it killed someone else's run TK-599): on srv no pkill / killall by "
+                                     "name — `systemctl stop <your own unit>`."))
+        if v in ("ssh", "scp", "rsync", "sftp", "curl", "wget", "ping", "nc", "telnet") and FORBIDDEN_HOST.search(sg):
+            out.append(("forbidden-host", "AGENTS.md Machines (В-102, В-104): the old collector 139.99.91.22 is not used."))
+        if v not in TEXTUAL and v != "ssh" and BROWSER.search(plain):
+            out.append(("local-browser", "Preferences 8 (28.09 «зачем на моей машине»): no headless browser or Playwright on the owner's "
+                                         "PC — run it on Sofia (ssh)."))
+    if scan and STORE_FLAG.search(scan):
+        out.append(("store-verify", "AGENTS.md Pitfalls (19.11 «сверка зип архива до после? ты еблан?»): the tick store is proven — "
+                                    "no --store-verify, no repeated zip checks."))
+    if scan and deletes_dataset(scan) and not DELETE_ESCAPE.search(cmd):
+        out.append(("delete-data", "Owner rule (В-131, В-132; 29.11 an rm broke review runs): no recursive delete of raw datasets "
+                                   "(/data/collect, collect/, tick-store, bnws, bbws, p42-tk599, p42-live, liq-vendor, /box, the Storage Box) without the owner's word. If he said it, append "
+                                   "`# Owner delete: «his words»` to the command; check ROOT+\"/sub\" users first. Your own cleanup next to a read of a "
+                                   "dataset in one line: run the delete as a separate command."))
+    for loop in POLL_LOOP.finditer(flat):
+        if re.search(r"\bssh\b", loop.group(1)) and re.search(r"\bsleep\b", loop.group(1)):
+            out.append(("ssh-poll", "Preferences 33: no ssh + sleep polling loop — wait with `tools/srv-wait.sh` in the background "
+                                    "(docs/COMMANDS.md, «Waiting»)."))
+            break
+    return out
+
+
+def spawn_verdict(inp):
+    """[(pattern id, message)] for the Agent tool: executor / verifier / critic spawns only."""
+    kind = inp.get("subagent_type")
+    desc, prompt = inp.get("description"), inp.get("prompt")
+    if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
+        return []
+    out = []
+    if not re.fullmatch(SPAWN_ROLE[kind] + r" · TK-\d+ · [a-z0-9]+(?:-[a-z0-9]+)* · v\d+", desc.strip()):
+        out.append(("spawn-title", "Preferences 17 (16.11): the Agent description is «%s · TK-<N> · <topic-kebab> · v<N>» — the TK of the "
+                                   "task itself, one topic name, the same TK and vN for executor and verifier." % SPAWN_ROLE[kind]))
+    if not OWNER_QUOTE.search(prompt) and not OWNER_NA.search(prompt):
+        out.append(("spawn-quote", "Preferences 18, 26 (08.12 «нахуй ты теневика включил»): the brief is the owner's words verbatim in "
+                                   "«…» plus context. A task of your own: a line «Owner words: n/a — <reason>»."))
+    if kind == "executor" and not ROW_NA.search(prompt) and not all(
+            re.search(w + r"\s*:", prompt) for w in ("Thesis", "Vessel", "Ceiling")):
+        out.append(("spawn-row", "В-272, В-276 (no row — no task): an executor brief carries «Thesis:» (one line), «Vessel:» and "
+                                 "«Ceiling:» (docs/research/VESSELS.md § 2, counted before the run), or «Row: n/a — code only»."))
+    return out
+
+
+def last_owner_text(path):
+    """The last real owner message of the session (agent events and Orca mail skipped)."""
+    for e in reversed(list(_entries(path, 600_000))):
+        if e.get("type") == "user":
+            t = _user_text(e)
+            if t and not AGENT_EVENT.search(t):
+                return t
+    return ""
+
+
+def artifact_verdict(d):
+    tool = (d.get("tool_name") or "").rsplit("__", 1)[-1]
+    if tool not in ART_WRITES:
+        return []
+    if ART_ESCAPE.search(json.dumps(d.get("tool_input") or {}, ensure_ascii=False)):
+        return []
+    path = d.get("transcript_path")
+    text = last_owner_text(path) if path and os.path.exists(path) else ""
+    if not text or ASKED_PAGE.search(text):
+        return []
+    return [("artifact", "Owner rule 08.10 («артефакт не нужно было делать. убирай его»): text in chat; a page or an artifact only on "
+                         "his direct request. If he asked, put «Owner asked: «his words»» into the title or label and retry.")]
+
+
+def pretool_verdict(d):
+    tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+    if not isinstance(inp, dict):
+        return []
+    if tool in SHELL_TOOLS:
+        return shell_verdict(inp.get("command") or "")
+    if tool in SPAWN_TOOLS:
+        return spawn_verdict(inp)
+    if tool.startswith("mcp__claude-artifacts__"):
+        return artifact_verdict(d)
+    return []
+
+
+def log_block(d, hits):
+    """One JSON line per block: the base of the weekly validation count (tools/rules-validate.py)."""
+    if BLOCK_LOG.lower() == "off":
+        return
+    try:
+        import time
+        os.makedirs(os.path.dirname(BLOCK_LOG), exist_ok=True)
+        with open(BLOCK_LOG, "a", encoding="utf-8") as f:
+            for pid in hits:
+                f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": d.get("hook_event_name"), "hook": pid,
+                                    "session": d.get("session_id")}) + "\n")
+    except Exception:
+        pass
+
+
 # ---------- events ----------
 
 def on_prompt(d):
@@ -184,13 +483,22 @@ def on_prompt(d):
         n = context_tokens(path)
         if n >= CTX_LIMIT:
             ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff "
-                       f"(state, open items, next step) to docs/plan/coord-handoff.md now (hard limit {CTX_HARD // 1000}k).")
+                       f"(state, open items, next step) to docs/plan/coord-handoff.md now; never ask the owner for /clear.")
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
         ctx.append(CHECK)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
+
+
+def on_pretool(d):
+    hits = pretool_verdict(d)
+    if not hits:
+        return None
+    log_block(d, [h[0] for h in hits])
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
 
 
 def on_stop(d):
@@ -205,7 +513,12 @@ def on_stop(d):
     if WORKER_PREAMBLE.search(first_user_text(path)):  # an Orca worker session = a child
         why = child_verdict(text)
     else:
-        why = length_verdict(text, bool(AGENT_EVENT.search(last_user_text(path)))) or go_verdict(text)
+        event = bool(AGENT_EVENT.search(last_user_text(path)))
+        hits = style_verdict(text, event)
+        parts = [length_verdict(text, event), go_verdict(text)] + [h[1] for h in hits]
+        why = "\n".join(p for p in parts if p)
+        if hits:
+            log_block(d, [h[0] for h in hits])
     return {"decision": "block", "reason": why} if why else None
 
 
@@ -220,15 +533,15 @@ def on_subagent_stop(d):
     return {"decision": "block", "reason": why} if why else None
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop}
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool}
 
 
 def main():
-    d = json.load(sys.stdin)
+    d = json.loads(_RAW) if _RAW is not None else json.load(sys.stdin)
     fn = HANDLERS.get(d.get("hook_event_name"))
     out = fn(d) if fn else None
     if out:
-        sys.stdout.write(json.dumps(out, ensure_ascii=False))
+        sys.stdout.write(json.dumps(out))  # ASCII-escaped: no console encoding can break the Russian text
 
 
 if __name__ == "__main__":

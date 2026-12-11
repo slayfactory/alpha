@@ -5,6 +5,8 @@ description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedu
 
 # Poteto mode (alpha)
 
+The owner's standing rules for engineering, coordination, merges and pages (in the memory index before 11.12): `references/owner-rules.md`.
+
 Runtime: Orca. The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, models in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md` at repo root. Owner's standing orders: `.claude/preferences.md` — the coordinator's; never paste it into a brief, the agent files carry the children's part.
 
 Paths below are relative to this file's directory. Bundled skills live at `../<name>/SKILL.md`.
