@@ -18,7 +18,7 @@ CTX_LIMIT, CTX_HARD = 260_000, 265_000
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "light"}
 AGENT_PROSE, AGENT_ROWS = 4, 8
-OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 10, 1, 10
+OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10  # preferences 4: the answer ≤ 5 lines, a table only for a result
 
 # a child result: a native task notification, an Orca mail header «From: … (worker_done)», old bb events
 AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\(worker_done\)", re.I)
