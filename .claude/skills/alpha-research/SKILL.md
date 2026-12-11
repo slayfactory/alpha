@@ -63,7 +63,7 @@ the scripts in `scripts/`. The ManifoldBT engine advertising, the request for a 
 
 ## The order of work — five gates
 
-Before gate 1, for every task of the breakout line (П-42): the row of `docs/research/VESSELS.md` § 2 (vessel, one-line reason, pp a month, ceiling counted before any run, the data that sees the object) — owner В-276, В-272. A ceiling below the gap to the next rung (В-271) → the task is not started.
+Before gate 1, for every task of the breakout line (П-42): the row of `docs/research/VESSELS.md` § 2 (vessel, one-line reason, pp a month, ceiling counted before any run, the data that sees the object) — owner В-276, В-272. The gap to the next rung (В-271) is the target of the SUM of levers, never the bar of one task; a task is not started only when its COUNTED never-errs ceiling is below 0,2 pp a month (VESSELS § 2, changed 11.12). Thinking standard — `docs/research/CRITICAL-THINKING.md` (В-277, В-278).
 
 Every step ends with a gate; not passing is a finding, not an obstacle to be bypassed.
 
