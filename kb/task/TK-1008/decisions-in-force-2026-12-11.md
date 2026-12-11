@@ -10,7 +10,7 @@ Window: all 477 cards, 11.09 → 11.12.2026 (no shorter window). Measured = coun
 
 ## Answer
 
-- **74 cards are standing conduct rules; 61 map to an audit row, 13 are not in the rule system** (table 1, rows marked GAP). Of the 13: 3 live only in AGENTS.md or a script (В-101, В-232, S-182); 10 live in no rule file (В-154, В-162, В-168, В-184, В-193, В-258, В-259, В-267, S-82, S-222) — section 7.
+- **74 cards are standing conduct rules; 61 mapped to an audit row, 13 were not in the rule system at the first pass (rows with a «home»). 12.12 (TK-1013): all 13 sit in their one home (В-20 / В-21 added by the critic: 15 rows) — section 7; none is missing.** Of the 13: 3 live in AGENTS.md (В-101, В-232, S-182: placed, not gaps); 10 had no home (В-154, В-162, В-168, В-184, В-193, В-258, В-259, В-267, S-82, S-222), now in the digest or RULEBOOK.
 - **14 cards are P-42 strategy rules** (level freshness, pivots, base freeze); their home is the P-42 protocol in the Chronicle, not the conduct rules — table 2.
 - **266 of 477 cards are superseded** (11 already marked, **255 still `done`**): most are the Sept–Oct wall / density / calc / team era (table 4).
 - **123 cards are one-off facts that stand** (done tasks; 30 arbitrage + 20 collector cards dormant: arb off, collectors stopped 09.12).
@@ -20,7 +20,7 @@ Window: all 477 cards, 11.09 → 11.12.2026 (no shorter window). Measured = coun
 
 | class | n | note |
 |---|---|---|
-| IN-FORCE-RULE (conduct) | 74 | 61 map to an audit row, 13 GAP |
+| IN-FORCE-RULE (conduct) | 74 | 61 map to an audit row, 13 were GAP — all placed (12.12) |
 | IN-FORCE-RULE (P-42 strategy) | 14 | not conduct rules; home = P-42 protocol |
 | IN-FORCE-FACT | 123 | 30 arbitrage + 20 collector dormant; 7 with a partial supersession noted |
 | SUPERSEDED (full) | 266 | 11 status `superseded`, 255 status `done` |
@@ -32,7 +32,7 @@ A card with a partial supersession keeps its class (RULE / FACT) and a note; onl
 
 ## 1. IN-FORCE-RULE — conduct rules (id | rule | card date | audit row)
 
-`GAP` = no audit row. A note after «·» is a stale part or a conflict.
+`GAP` = no audit row at the first pass; 12.12 (TK-1013): every GAP row now names its home (rows below). A note after «·» is a stale part or a conflict.
 
 | id | rule | date | audit row |
 |---|---|---|---|
@@ -42,42 +42,42 @@ A card with a partial supersession keeps its class (RULE / FACT) and a note; onl
 | В-76 | One modular system, not two runtimes; no standalone sim copies | 2026-10-30 | P12 |
 | В-77 | Result per coin (which coins are in plus), never one summary over all coins | 2026-10-31 | E16 |
 | В-78 | Show results by year, month, coin and side | 2026-10-31 | E16 · M01 keeps the monthly table; the yearly total is no benchmark (M07) |
-| В-101 | VPS Sofia may join the П-40 G0 check; otherwise no runs there | 2026-11-08 | GAP · lives only in AGENTS.md Machines («except В-101») |
+| В-101 | VPS Sofia may join the П-40 G0 check; otherwise no runs there | 2026-11-08 | home AGENTS.md Machines («except В-101»); placed, not a gap |
 | В-102 | calc 89.163.242.211 is not ours; never rely on it | 2026-11-08 | P38 |
 | В-103 | cargo builds on srv and Sofia; never on the owner's PC | 2026-11-08 | P37 |
 | В-104 | Steam Deck: do not switch on, do not rely on | 2026-11-08 | P38 · audit P16 calls the Deck overflow obsolete; this ban stays in AGENTS |
 | В-147 | Executors do not wait for rare events; long measures = background unit | 2026-11-12 | P03 · the build-place part was replaced by В-100 → В-103 |
 | В-151 | Child briefs and reports in English; owner quotes verbatim | 2026-11-12 | P20 · the docs-language part was replaced by В-248 |
-| В-154 | Solta and docker services on VPS Sofia are the owner's: do not touch | 2026-11-13 | GAP · in no rule file, no agent file |
+| В-154 | Solta and docker services on VPS Sofia are the owner's: do not touch | 2026-11-13 | home digest 30 + hook `sofia-owner-services` (12.12) |
 | В-158 | Output through tail/grep/reader; prove a bug before the fix; scripts into tools/ | 2026-11-18 | P05 · partly replaced: 220 k guard threshold → В-159 → В-161 → В-280 |
 | В-161 | Handoff goes into the cards, not a new file; 260 k figure is gone | 2026-11-20 | P14 · partly replaced by В-280 (one threshold, 265 k) |
-| В-162 | Robot latency is not emulated: count 4 ms (close server) | 2026-11-20 | GAP · 4 ms is in no rule, skill or agent file |
+| В-162 | Robot latency is not emulated: count 4 ms (close server) | 2026-11-20 | home RULEBOOK §3 (headline 4 ms) (12.12) |
 | В-163 | Owner messages short: result / decision / deadline shift / failure only | 2026-11-20 | O01 · also O02 (no process reports) |
 | В-164 | Executor report: short fixed template, no commentary on stages | 2026-11-20 | P20 · card text says ≤ 8 lines; AGENTS and the hook say ≤ 5 lines, ≤ 20 words (stale card) |
 | В-165 | P-42 research forks are decided by coordinator and critic, not the owner | 2026-11-20 | O18 |
-| В-168 | Execution delay is 4 ms flat; the topic is closed | 2026-11-20 | GAP · same gap as В-162 |
+| В-168 | Execution delay is 4 ms flat; the topic is closed | 2026-11-20 | home RULEBOOK §3, same line as В-162 (12.12) |
 | В-169 | Drawdown and перехай are mandatory in every report and variant table | 2026-11-21 | M01 · its «250 $ at leverage 2» part was replaced by В-238 |
 | В-179 | Analysis and measurement results live in the DB, not in md files | 2026-11-23 | P44 |
-| В-184 | Engine speedup never skips ticks: every tick stays visible to the strategy | 2026-11-25 | GAP · executor.md has the hot-path line, not this one |
-| В-193 | Owner pages: React + shadcn/ui front, dark theme by default | 2026-11-28 | GAP · O10 holds page conduct, not the stack |
-| В-232 | Sofia disk watchdog cuts a build only when free space < 10 GB | 2026-11-29 | GAP · AGENTS.md Machines still says 23 GB: stale; tools/vps-sweep.sh holds 10 |
-| В-238 | Position $1,500 = margin $500 × 3; $ on position, % of $500 | 2026-12-01 | M05 · in force since 01.12; card status still «open» |
+| В-184 | Engine speedup never skips ticks: every tick stays visible to the strategy | 2026-11-25 | home RULEBOOK §3 (12.12) |
+| В-193 | Owner pages: React + shadcn/ui front, dark theme by default | 2026-11-28 | home digest 31 (12.12) |
+| В-232 | Sofia disk watchdog cuts a build only when free space < 10 GB | 2026-11-29 | home AGENTS.md Machines, now «12 GB» (MINFREE 10 + PEAK 2); placed, not a gap |
+| В-238 | Position $1,500 = margin $500 × 3; $ on position, % of $500 | 2026-12-01 | M05 · headline role replaced by В-274 on 10.12 (TK-1013): $1,500 = $500 × 3 is a row on request; card caveat line added |
 | В-239 | P-42 trades on Binance (data and execution) | 2026-12-01 | E37 · its fee line 1.26 / 3.15 bps was replaced by В-269; status «open» |
 | В-241 | What practitioners say is a hypothesis, not an axiom | 2026-12-02 | E02 |
 | В-243 | Show the p=1 number beside R2 and every P-42 variant | 2026-12-02 | M11 |
 | В-247 | Attack every result before the report; a mechanical outcome is no result | 2026-12-02 | E05 · status «open» |
 | В-248 | All repository documents in English; owner quotes verbatim in Russian | 2026-12-02 | P21 · status «open»; В-249 / В-250 narrowed its scope |
-| В-258 | Keep no copies of data re-downloadable from Binance; derived formats only | 2026-12-06 | GAP · P22 protects raw data, this orders their deletion: unreconciled |
-| В-259 | A lever changes the size of a trade the base takes, never which trades | 2026-12-06 | GAP · VESSELS.md carries levers, not this definition |
+| В-258 | Keep no copies of data re-downloadable from Binance; derived formats only | 2026-12-06 | home digest 32 (12.12); reconciled with P22: delete with the hook's escape line |
+| В-259 | A lever changes the size of a trade the base takes, never which trades | 2026-12-06 | home RULEBOOK §1 (12.12) |
 | В-261 | A new rule is checked alone, with each lever, then in combinations | 2026-12-06 | E10 |
 | В-263 | Every owner proposal and verdict goes under a critic; stops and small losses by month | 2026-12-07 | E13 · also M02, E11 |
 | В-264 | Every verdict sits in the 4 cells TP / FP / TN / FN with its checks | 2026-12-07 | E11 |
-| В-267 | An action is compared on the affected setups vs a same-count month-stratified random null | 2026-12-09 | GAP · E12 is a neighbour (n vs expected count), not this test |
+| В-267 | An action is compared on the affected setups vs a same-count month-stratified random null | 2026-12-09 | home RULEBOOK §3 and §4 (12.12) |
 | В-268 | Goal is smooth monthly growth; a yearly return is never a benchmark | 2026-12-09 | M08 · its ≥ 3 % working bar was replaced by the В-271 ladder |
 | В-269 | Default fee for every P&L: Bybit VIP 3, maker 1.4, taker 3.5 bps | 2026-12-10 | M09 |
 | В-271 | Benchmark = month % unleveraged ladder 2→3→4→5; next rung only after the current | 2026-12-11 | M08 |
 | В-272 | Run only when its data can see the object; a proxy is no first step | 2026-12-11 | E25 · E24 |
-| В-274 | Headline = month % unleveraged, whole deposit never cut; leverage a separate row | 2026-12-10 | M08 · unreconciled with В-238 / M05 (position $1,500 on $500 margin) |
+| В-274 | Headline = month % unleveraged, whole deposit never cut; leverage a separate row | 2026-12-10 | M08 · reconciled 12.12 (TK-1013): the later word sets the headline; В-238 becomes a row on request (RULEBOOK §5, digest 11) |
 | В-275 | Budget from the target → hypothesis → tune; a grid winner is not a setup | 2026-12-10 | E28 · also E24 |
 | В-276 | Working frame = communicating vessels; every task starts as a VESSELS row | 2026-12-11 | E24 |
 | В-277 | Never agree because the owner said it; numbers first | 2026-12-11 | E01 |
@@ -86,7 +86,7 @@ A card with a partial supersession keeps its class (RULE / FACT) and a note; onl
 | В-280 | Handoff at one threshold, 265 k tokens; never ask the owner for /clear | 2026-12-11 | P14 |
 | В-281 | Verifier and critic Opus 5.5 high; turbo-critic Fable 5.2 only on request | 2026-12-11 | P18 |
 | S-63 | Fees at the owner's account rates, per leg by order type | 2026-09-18 | M09 · VIP 3 numbers in В-269 |
-| S-82 | n ≥ 100 trades is only the «we trade» gate, not an analysis filter | 2026-09-22 | GAP · not in the audit |
+| S-82 | n ≥ 100 trades is only the «we trade» gate, not an analysis filter | 2026-09-22 | home RULEBOOK §4 (12.12) |
 | S-85 | Rules, numbers, statuses by code; the model only for free-text meaning | 2026-09-22 | O29 · audit cites it as «TypeSafe В-85» |
 | S-86 | «Просадка» for a drawdown, never «пролив» | 2026-09-23 | O08 |
 | S-93 | Dollars in a report only with the position size | 2026-09-23 | M05 |
@@ -102,19 +102,19 @@ A card with a partial supersession keeps its class (RULE / FACT) and a note; onl
 | S-170 | Algorithm: compare variants, take the optimal and proven, not the first | 2026-10-03 | P08 |
 | S-172 | Data and sim as on the exchange, no simplification for code | 2026-10-03 | E33 |
 | S-178 | Pick the count mode (parallelism, reads) before every long run | 2026-10-04 | P08 · P27 |
-| S-182 | VPS Sofia only small jobs: builds, file compare; no runs | 2026-10-04 | GAP · in AGENTS.md Machines only |
+| S-182 | VPS Sofia only small jobs: builds, file compare; no runs | 2026-10-04 | home AGENTS.md Machines; placed, not a gap |
 | S-185 | Backtest speed goal ×10, do not stop | 2026-10-04 | O25 |
 | S-196 | Ask the registry before every count or measure | 2026-10-07 | P29 |
 | S-199 | ×10 = research throughput, not P&L | 2026-10-08 | O25 · P&L goal softened by В-268 |
 | S-208 | «New high in 5 days» is an observation, not a selection condition | 2026-10-08 | M01 · перехай later became a mandatory metric (В-169) |
 | S-213 | Never count the same thing twice, least of all many times | 2026-10-09 | P29 |
-| S-222 | A refactor cuts code: less code, less reading, fewer tokens | 2026-10-10 | GAP · not in the audit |
+| S-222 | A refactor cuts code: less code, less reading, fewer tokens | 2026-10-10 | home digest 33 (12.12) |
 | S-225 | The Chronicle is the master of plan and fact; documents are showcases | 2026-10-11 | P43 · now a DB (TK-646); P44 |
 | S-116 | (1) «not worse than base»: day-difference lower bound ≥ −$X each month; (2) fit on one part, check on the other, both ways; (3) no third month | 2026-09-26 | T06, T22, T29 · added by critic B-1: В-263 replaces none of the three |
 | В-39 | Merges by gate, cleanup: no owner; the owner gets money, direction, risk, the irreversible | 2026-10-18 | O18 (with В-53) · added by critic B-2: role names CEO / Judge = coordinator / critic now |
 | В-48 | Cleanup of merged branches: no owner | 2026-10-20 | O18 · added by critic B-2, same note |
-| В-20 | Speed comparisons only on the production path, real data, not benches | 2026-10-16 | GAP · added by critic B-3: the form path is gone, the principle stands (owner 16.10 «рантайм только реальный и быстрый»); home — RULEBOOK §3 |
-| В-21 | Speedups: before / after on the real runtime | 2026-10-16 | GAP · same as В-20 |
+| В-20 | Speed comparisons only on the production path, real data, not benches | 2026-10-16 | home RULEBOOK §3 (12.12); the form path is gone, the principle stands (owner 16.10 «рантайм только реальный и быстрый») |
+| В-21 | Speedups: before / after on the real runtime | 2026-10-16 | home RULEBOOK §3, same line as В-20 (12.12) |
 | S-228 | Hypotheses and methods kept apart; methods stay out of the Holm counter | 2026-10-12 | B13 · added by critic B-5: the M-04 part is wall-era, the split rule is general |
 
 ## 2. IN-FORCE-RULE — P-42 strategy (not conduct; home = P-42 protocol)
@@ -197,13 +197,13 @@ Group reasons: wall — В-56 «all decisions and works about walls are cancelle
 
 ## 6. Stale text and conflicts found (rule stands, wording or neighbour does not)
 
-- **В-274 (10.12) vs В-238 (01.12)**: headline = position = whole deposit, no leverage; reports = $1,500 position on $500 margin. The digest (lines 11 and 13) carries both; not reconciled — owner or coordinator to name which is the headline.
+- **В-274 (10.12) vs В-238 (01.12)** — CLOSED 12.12 (TK-1013): В-274 is later and sets the headline (month % of the whole deposit, no leverage); В-238's $1,500 = $500 × 3 is a row on request (RULEBOOK §5, digest 11, caveat line on В-238). The page leverage (В-238 3 vs В-255 5) is closed the same way: no leverage in the headline, page parameter 5 by В-255.
 - **В-232 vs AGENTS.md Machines**: AGENTS says the Sofia watchdog cuts builds at free < 23 GB; В-232 sets MINFREE 10 + PEAK 2, so `tools/vps-sweep.sh` refuses at free < 12 GB (10 GB reserve; critic B-7: the first pass said 10). AGENTS.md fixed to «12 GB» on 12.12 (TK-1008).
 - **AGENTS.md opening line** «Work in bb follows pstack» is replaced by В-279 (Orca runtime); `Now` still names bb threads in places.
-- **Tree vs card (critic B-4): В-32 (every build before a production run is PGO, byte-for-byte; В-100 08.11 «PGO (В-32) в силе») against `tools/build-release.sh` line 8 («PGO-сборки здесь нет»); S-200 («Хайку ставь на экстра хай») against `.claude/agents/light.md` (effort high).** A file is not an owner word and no later card drops either rule: fix the file or get the owner's word. The first pass's line «the file is the current truth» reversed the order of authority and is deleted.
+- **Tree vs card (critic B-4): В-32 (PGO) and S-200 (Haiku effort)** — CLOSED 12.12 (TK-1013) by the line «a file is not an owner word»: the card wins. В-32: every new build before a production run is PGO and byte-equal to non-PGO (RULEBOOK §3; `tools/build-release.sh` is older than the card and stale). S-200: `.claude/agents/light.md` set to Haiku xhigh (В-281 names Opus / Fable only; no card after 08.10 names Haiku).
 - **S-149 / О30 (do not economise to a stall) vs В-279 (token spend super economical)**: both stand; the digest line 20 holds both, no rule says which wins when they collide.
-- **В-258 (keep no raw copies) vs P22 (do not delete raw data without the owner's word)**: В-258 is the owner's word for re-downloadable Binance data; the protected-path hook H11 lists `/data/p42-tk599` etc., so deleting zips there needs an escape line. Not reconciled in the audit.
-- **S-154 / В-154 neighbours**: Solta and docker on Sofia are the owner's (В-154); no hook or file protects them, only the card.
+- **В-258 (keep no raw copies) vs P22** — CLOSED 12.12: В-258 is the owner's word for re-downloadable Binance data; the delete goes with the hook's escape line (digest 32).
+- **S-154 / В-154 neighbours** — CLOSED 12.12: the digest line 30 and the hook `sofia-owner-services` hold В-154.
 
 ## 7. Gaps — standing rules not in the rule system
 
@@ -223,6 +223,8 @@ Group reasons: wall — В-56 «all decisions and works about walls are cancelle
 | S-182 | VPS Sofia only small jobs: builds, file compare; no runs | AGENTS.md Machines | NOT a gap (critic B-7); keep |
 | S-222 | A refactor cuts code: less code, less reading, fewer tokens | nowhere | DONE 12.12: digest line 33 |
 | В-20, В-21 | Speed comparisons and speedups only before / after on the real runtime and real data, not benches | nowhere (found by the critic, B-3) | DONE 12.12: RULEBOOK §3 |
+
+12.12 (TK-1013): each home above was re-read (digest 30–33, RULEBOOK §1 / §3 / §4, AGENTS.md Machines, the hook); each rule has one operative home (`preferences.md` items keep his words and point to it; critic of TK-1013, F1 / F2).
 
 ## Algorithm and weak points
 

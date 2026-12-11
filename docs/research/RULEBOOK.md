@@ -1,14 +1,8 @@
 # Research rulebook (alpha)
 
 Orders above all: В-277 and В-278 — digest 1–2 (the standard `CRITICAL-THINKING.md`); not restated here. Rules marked «digest n» have their one home in the memory digest (`~/.claude/projects/C--visual-projects-alpha/memory/MEMORY.md`), «hook» — in `.claude/hooks/alpha_hooks.py` / `tools/kb.py precommit`.
-Authority: a later owner word beats an earlier one it replaces or contradicts (where it leaves the earlier one standing, §0 applies); a file, script or hook is not an owner word (a tree-vs-card conflict goes to him; cases: `kb/task/TK-1008/decisions-in-force-2026-12-11.md` §6). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
+Authority: a later owner word beats an earlier one on the point it covers; the earlier stands for what the later does not touch. A file, script or hook is not an owner word: a tree-vs-card conflict is closed by the card (cases: `kb/task/TK-1008/decisions-in-force-2026-12-11.md` §6). A conflict the cards decide is closed by this line and not sent to him (owner 12.12: «на что мне нужно ответить? я чет не пойму все же есть в доке»); one with no deciding word on money, risk or the irreversible goes to him (digest 18). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
 Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-THINKING.md` · procedure + method references — skill `alpha-research` · tool manual — `CHRONICLE.md` · `[F03]` = row ids of `kb/task/TK-1008/research-rules-audit-2026-12-11.md` · critic record `docs/research/reviews/tk1008-critic-2026-12-12.md`.
-
-## 0. Owner decisions pending (the later card does not say it replaces the earlier, so by the line above both stay and both are printed until he answers)
-- **C4 · headline money unit — owner decision pending.** A: В-274 (10.12): headline = month % of the whole deposit, no size cut, no leverage, deposit named; leverage only as a separate row on request. B: В-238 (01.12) + В-243 (02.12): position $1,500 = margin $500 × 3, $ on the position, % of $500, the p=1 column in every report. Until then both are printed and every number names its unit (position / deposit / margin).
-- **C14 · spot fee — owner decision pending (dormant: no spot study runs).** A: В-47 (20.10), В-71 (30.10): spot maker 6,25 / taker 7,5 bps at his account rate, minus the 10 % refund. B: В-269 (10.12): the Bybit VIP 3 grid for every P&L, which names derivatives only. Until then futures follow §3; a spot study asks first.
-- **C17 · latency — settled by the critic's reading (a research fork, В-165), no owner needed.** 20.11 В-162 / В-168: 4 ms, not emulated. 02.12 В-245 (his «а почему ты кстати не сделал тест на уменьшение задержки. до 3-2 мс?») reopened a curve. Rule: headline 4 ms; the 0–200 ms curve (TK-831; the 200 ms is the audit's wording, not his) is a side row only.
-- **C18 · page leverage — owner decision pending.** A: В-238 (01.12): position $1,500 = margin $500 × 3, $ on the position, % of $500. B: В-255 (04.12): page money at leverage 5 = $2,500 on $500 margin, base stop 2,5 %; В-255 says it replaces only the 4 % stop of В-254, not В-238. Until then every number names the position size and the leverage.
 
 ## 1. Frame
 - Month % = wins n × W − small minuses n × S − stops n × L; size multiplies all three. Every result shows the four vessels and NET. [F03]
@@ -36,10 +30,11 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Deviations from the prereg are written, never silent (the verifier is another model than the executor: `.claude/agents/verifier.md`). [X02, B09]
 
 ## 3. The run
-- Fee: Bybit VIP 3 futures maker 1,4 / taker 3,5 bps per leg by order type, Binance too; the 10 % rebate stays where the engine applies it; VIP 0 = side row; every brief states the fee. Spot: §0 C14. [T01]
+- Fee: Bybit VIP 3 futures maker 1,4 / taker 3,5 bps per leg by order type, Binance too (В-269: «у нас по дефолту можно считать что комиссия вип 3 байбита. ну такая же на бинансе эквивалент»); the 10 % rebate stays where the engine applies it; VIP 0 = side row; every brief states the fee. Spot: В-269 names derivatives only, so В-47 stands (his account rate, maker 6,25 / taker 7,5 bps, minus the 10 % refund); no spot study runs now. [T01]
 - Window: all data for all participants (history from 28.06.2025, В-266); shorter only with a named reason on top. Per year, per month, per coin and per side; pooled = an extra column (В-77, В-78). [T02, T03]
-- Honest run: no look-ahead; engine fills (the fill line named); delay 4 ms as the headline (В-162, В-168), the curve 0–200 ms a side row (§0 C17); reconcile with the reference before any number. [T08, T09]
+- Honest run: no look-ahead; engine fills (the fill line named); delay 4 ms as the headline (В-162, В-168), the delay curve (TK-831; В-245 «до 3-2 мс») a side row only, the headline is not reopened; reconcile with the reference before any number. [T08, T09]
 - A speedup never skips a tick: every tick stays visible to the strategy (В-184). A speed comparison is before / after on the real runtime and real data, never a bench (В-20, В-21). [В-184]
+- Binary: every NEW build before a production run is a PGO build (profile on real data) equal to the non-PGO build byte for byte; a production run on a non-PGO build is not started (В-32; owner 16.10: «А ну давай с пго хули там»). `breakout tick` has no PGO builder now (`tools/compute/build-pgo.sh` is calc-era); TK-738 practice — a plain binary gated byte for byte against a PGO one — breaches this line. `tools/build-release.sh` («PGO-сборки здесь нет», 10.10; it builds the removed `lob`) is older than the card and stale. [В-32]
 - P&L in simple returns (short = 1 − c1/c0); every table opens with its unit. [T14, T11]
 - A rule is checked in three stages: alone on K0 and on the current base · + each lever · × lever combinations (trials counted, best-of-many flagged). [T17]
 - An action is compared with the base on the AFFECTED setups vs a same-count month-stratified null (400 draws, `tools/p42/affected.py`) and with its twin; pick by affected Δ − null p50, not raw $ (raw $ favours cells that act least or boost most). [T16, T18]
@@ -68,8 +63,8 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 
 ## 5. Reporting
 - Line 1: its line in trading words + number (digest 14; Да / Нет / Частично / Не посчитано); last line: the count that decides it and its cost. [F01, V15, P15]
-- First number = перехай (max days to a new P&L high), its day axis named (C10: exit day vs entry day, not counted yet). Beside it: DD $ and %, WR, Sharpe, max stops and minuses in a row, n of each, R:R; against the base; p=1 too. A verdict never rests on Σ $ alone or on перехай alone (C3). [P02, C10]
-- Money units: digest 11 (hook: never bps); while §0 C4 is pending every number names its unit.
+- First number = перехай (max days to a new P&L high), its day axis named (C10: exit day vs entry day, not counted yet). Beside it: DD $ and %, WR, Sharpe, max stops and minuses in a row, n of each, R:R; against the base; a multi-place row only on request (Money units below). A verdict never rests on Σ $ alone or on перехай alone (C3). [P02, C10]
+- Money units: digest 11 (hook: never bps). Each leverage row names its leverage (3 by В-274, 5 by В-255). Under В-274 the headline is one place on the whole deposit; a multi-place (p=3) row is a leverage row, shown on request with its leverage (В-243's p=1 column was a side column beside a p=3 base on $1,500 positions).
 - Stops n·$ and small minuses n·$ as two lines, wins n·$, NET; by year and month. Avg win and avg loss each with its count; never a median or a mixed per-trade mean. [V04, P03]
 - A group result = the trade-by-trade list + the sum without its top 3 (and without the best month and coin). [P03]
 - Monthly table with WR, Sharpe, %, months ≥ 3 % (a year total is never a benchmark: digest 13); equity charts: `.claude/skills/poteto-mode/references/owner-rules.md`. [P05, T15]

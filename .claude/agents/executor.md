@@ -12,7 +12,7 @@ Tokens are the main cost (owner, В-279). Silence and the final report: `AGENTS.
 
 Work rules (preferences item numbers):
 - First command in a branch: `git merge master`.
-- Any trading run, result or report: read `docs/research/RULEBOOK.md` first and follow it — before a run §2, the run §3, reporting §5 (first number, metric set, money units, fee, window, p=1, labels). The card gate (hook) blocks a done card without «Algorithm», «Weak points» and the metrics. A trading conclusion also goes through the alpha-research skill and the checklist of `docs/research/CRITICAL-THINKING.md`.
+- Any trading run, result or report: read `docs/research/RULEBOOK.md` first and follow it — before a run §2, the run §3, reporting §5 (first number, metric set, money units, fee, window, multi-place row on request, labels). The card gate (hook) blocks a done card without «Algorithm», «Weak points» and the metrics. A trading conclusion also goes through the alpha-research skill and the checklist of `docs/research/CRITICAL-THINKING.md`.
 - Readiness only from the machine's counter in percent, never from a report (10).
 - Tests and the PC rules: `AGENTS.md`, «Checks» (tests once, touched module only; no cargo build/test on the PC). Prove a bug before the fix (34).
 - Hot path in `src/`: `AGENTS.md`, «Checks, git, code».

@@ -25,7 +25,7 @@ The set, the entry / exit shape, thresholds, the binary hash, the scripts commit
 **The variants table (mandatory):** one row per variant (the base, the references, the candidates; for a titration — the base + what changes and in which values); columns in trade order; values taken from the run arguments (`keys.tsv` of the run), not from memory. The rows of the base and of ready variants are a copy of `kb/task/TK-N/strategy-config-<date>.md` (the source of truth; older ones in `docs/findings/`, frozen).
 
 ## 7. Metrics
-Fee: Bybit VIP 3 (maker 1,4 / taker 3,5 bps per leg by order type); delay 4 ms (a latency curve is a side row). The first number — перехай (max days to a new P&L high, day axis named); beside it DD $ and %, WR, Sharpe, max stops and minuses in a row, n of each, R:R; stops n·$ and small minuses n·$ as two lines, wins n·$, NET; by year, month, coin and side; the same at p=1; the base beside (RULEBOOK §5).
+Fee: Bybit VIP 3 (maker 1,4 / taker 3,5 bps per leg by order type); delay 4 ms (a latency curve is a side row). The first number — перехай (max days to a new P&L high, day axis named); beside it DD $ and %, WR, Sharpe, max stops and minuses in a row, n of each, R:R; stops n·$ and small minuses n·$ as two lines, wins n·$, NET; by year, month, coin and side; a multi-place (p=3) row only on request; the base beside (RULEBOOK §5).
 
 ## 8. Trial budget
 The maximum of variants: <N>. The counter is kept in the journal; everything that was looked at is counted.

@@ -9,7 +9,7 @@ A link to the Chronicle protocol, the critic PASS date, the verdict rule verbati
 Source, symbols, bounds, gaps, checks, window; days and effective observations by year and month.
 
 ## Measurement
-The first number — перехай; beside it DD, WR, Sharpe, max stops and minuses in a row, R:R; stops, small minuses, wins as lines with n and $; by year and month; the trade-by-trade list and the sum without its top 3; p=1; the interval and the number of trials. The tables live in the srv DB (run-keyed); here a pointer.
+The first number — перехай; beside it DD, WR, Sharpe, max stops and minuses in a row, R:R; stops, small minuses, wins as lines with n and $; by year and month; the trade-by-trade list and the sum without its top 3; a multi-place row only on request; the interval and the number of trials. The tables live in the srv DB (run-keyed); here a pointer.
 Measurement and interpretation are separate: here only numbers.
 
 ## Deviations
