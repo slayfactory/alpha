@@ -1,11 +1,11 @@
 ---
 name: poteto-mode
-description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating worker threads in bb. pstack playbooks adapted to this repo."
+description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating child agents in Orca. pstack playbooks adapted to this repo."
 ---
 
 # Poteto mode (alpha)
 
-Runtime: bb. The chat that receives this skill is the **coordinator**. Workers and verifiers are bb child threads, launched per `references/bb-runtime.md` with the models in `references/models.md`. Project rules: `AGENTS.md` at repo root. Owner's standing orders: `.claude/preferences.md`; paste it into every worker brief.
+Runtime: Orca. The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, models in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md` at repo root. Owner's standing orders: `.claude/preferences.md` — the coordinator's; never paste it into a brief, the agent files carry the children's part.
 
 Paths below are relative to this file's directory. Bundled skills live at `../<name>/SKILL.md`.
 
@@ -13,9 +13,10 @@ Paths below are relative to this file's directory. Bundled skills live at `../<n
 
 Spend is the main cost of this setup. Defaults:
 
-- Do small work yourself. Spawn a child thread only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
+- Do small work yourself. Spawn a child agent only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
 - Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no fan-outs unless the owner asks.
-- Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to a reader thread or `tail`/`grep`, never into the coordinator's context.
+- Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to the `reader` agent or `tail`/`grep`, never into the coordinator's context.
+- Children are silent until one ≤ 5-line English report (hook). The coordinator's messages: hook-limited (`.claude/hooks/alpha_hooks.py`).
 - Standard speed. No `fast` tier unless a person is blocked right now.
 
 ## Non-negotiables
@@ -30,12 +31,12 @@ Spend is the main cost of this setup. Defaults:
 
 Work within the owner's task. Reversible local changes: do them and verify. Stop and ask before deleting data (raw datasets especially), changing access, restarting production units the owner did not name, or any purchase, publication or message to other people. Never create schedules or automations without an explicit request.
 
-## Subagents and threads
+## Child agents
 
-- Launch workers and verifiers as bb child threads (`references/bb-runtime.md`). For a short in-session helper the Agent tool with `subagent_type: "poteto-agent"` is fine.
-- Model per role from `references/models.md`. A unit's verifier is always a different model from its worker (all threads are Claude; Codex is not used).
+- Launch workers and verifiers as native agents (`references/orca-runtime.md`): `executor`, `verifier`, `critic`, `reader`, `light`. An Orca worker only for work that outlives one context or needs its own chat.
+- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker (all children are Claude; Codex is not used).
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
-- Fresh thread for new work, with consolidated scope (original brief, later directives, prior report and branch). Resume an existing thread only when the work needs state that lives there (uncommitted changes, a running process).
+- Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 
 ## The brief
 
@@ -48,10 +49,10 @@ VERIFY       exact commands (tools/vps-check.sh, gate, test window) and known go
 DEADLINE     the shortest realistic time (Claude Code pace), as a clock time GMT+4; at the deadline report the state (done or not, what remains) — not a generous cap
 FORBIDDEN    no merge to master, no force-push, no deleting data, nothing outside scope
 REPORT       status, branch, head SHA, what you ran and its result, deviations
-STANDING     .claude/preferences.md (pointer; threads read it)
+STANDING     only the preferences items (by number) the agent file does not already carry
 ```
 
-Write briefs and inter-thread messages in English; ask workers to report in English. Quote the owner's words verbatim in Russian. Repo docs are written in English (В-248; supersedes В-151 on the language of documents); answers to the owner in chat stay Russian (п. 4).
+Write briefs and messages to children in English; children report in English. Quote the owner's words verbatim in Russian. Repo docs are written in English (В-248; supersedes В-151 on the language of documents); answers to the owner in chat stay Russian (п. 4).
 
 Size the brief to the unit. A one-command unit gets a paragraph that still names goal, scope, verify command and report shape.
 

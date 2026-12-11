@@ -37,7 +37,7 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 1. **A result = a card.** The outcome of work is a card in `kb/` (`finding`, `decision`, `runbook`, `rule`…), not a new «dump» file.
 2. **The status and «Next» live in the task card** (`kb/task/TK-NNN.md`, sections «State» and «Next»); we do not create new `handoff-vN`.
 3. Every card links to at least one other; `docs/**` files — by path, numbers — with a source (`[[docs/findings/…]]`).
-4. **`python tools/kb.py check` before a commit.** The hook `.claude/hooks/kb_check.py` runs it by itself on `git commit` if `kb/` was edited; red — the commit does not pass.
+4. **`python tools/kb.py check` before a commit.** The git pre-commit hook (`python tools/kb.py install-hook`, TK-1005) runs it by itself if `kb/` is in the commit; red — the commit does not pass.
 5. A replaced card — `status: superseded`, and the replacing one lists it in `supersedes:`. There is no need to delete cards.
 
 ## Decisions and protocols (TK-632)
