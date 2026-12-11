@@ -270,10 +270,14 @@ DELETE = re.compile(r"(?:^|[\s;&|(\"'])(?:rm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recu
                     r"find\s[^|;]*-exec\s+rm\b|Remove-Item\b[^|;]*-Recurse)|rmtree\b")
 # raw datasets only (kb/machine/srv.md, storage-box.md; replay: 202 deletes of the agents' own /data/tkNNN/... outputs a week
 # would have been refused by «everything under /data/» — those are not datasets)
-PROTECTED = re.compile(r"(?<![\w.:/-])(?:/data/(?:bnws|bbws|collect|health|p42-tk599|p42-live|srv-cold)\b|/box/)\S*|u677479|your-storagebox")
+PROTECTED = re.compile(r"(?<![\w.:/-])(?:/data/(?:(?:bnws|bbws|collect|health|p42-live|srv-cold)\b|p42-tk599(?:/tick-store\b|/?(?![\w./-])))|/box/)\S*|"
+                       r"u677479|your-storagebox")
+INNER = re.compile(r"[;&|\n]+")  # a quoted ssh remote command holds several commands: a path counts only beside its own rm
+GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
+STORE_VERIFY = re.compile(r"(?:\balpha[\w.-]*|\bcargo\s+run)\b[^\"']*?(?<![\w\"'-])--store-verify\b")
 SCRATCH = re.compile(r"(?i)(?:^|[-_./])(?:tmp|test|bench|scratch|smoke)(?![A-Za-z])")  # an agent's own throwaway dir on the box
 DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
-OWNER_QUOTE = re.compile(r"«[^»]{8,}»")
+OWNER_QUOTE = re.compile(r"«[^»]+»")
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
 ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
@@ -309,6 +313,23 @@ def split_segments(cmd):
     return [s.strip() for s in segs if s.strip()]
 
 
+def git_sub(plain):
+    """(subcommand, the words after it) of a `git [-C x] [-c k=v] <sub> …` segment — `git add -f tools/push.sh` is `add`, not a push."""
+    toks = plain.split()
+    i = 1
+    while i < len(toks) and toks[i].startswith("-"):
+        i += 2 if toks[i] in GIT_ARG2 else 1
+    return (toks[i], " ".join(toks[i + 1:])) if i < len(toks) else ("", "")
+
+
+def deletes_dataset(sg):
+    for piece in INNER.split(sg):
+        m = DELETE.search(piece)
+        if m and any(not SCRATCH.search(p.group(0)) for p in PROTECTED.finditer(piece, m.start())):
+            return True
+    return False
+
+
 def verb(seg):
     """The program a segment runs: first word, skipping VAR=x, sudo / time / nohup, `timeout N`."""
     toks = seg.split()
@@ -337,7 +358,8 @@ def shell_verdict(cmd):
     for sg in segs:
         v = verb(sg)
         plain = QUOTED.sub('""', sg)
-        if v == "git" and re.search(r"\bpush\b", plain) and FORCE_PUSH.search(plain):
+        sub, rest = git_sub(plain) if v == "git" else ("", "")
+        if sub == "push" and FORCE_PUSH.search(" " + rest):
             out.append(("force-push", "AGENTS.md Trunk: no force-push (also no +refspec, --force-with-lease). Merge, tag "
                                       "archive/<name>; a rejected push = fetch, merge, push."))
         if v == "ssh" and KILL_BY_NAME.search(sg) and "13.140.29.171" not in sg:  # Sofia builds are not srv
@@ -345,11 +367,10 @@ def shell_verdict(cmd):
                                      "name — `systemctl stop <your own unit>`."))
         if v in ("ssh", "scp", "rsync", "sftp", "curl", "wget", "ping", "nc", "telnet") and FORBIDDEN_HOST.search(sg):
             out.append(("forbidden-host", "AGENTS.md Machines (В-102, В-104): the old collector 139.99.91.22 is not used."))
-        if v not in TEXTUAL and "--store-verify" in sg:
+        if v not in TEXTUAL and any(STORE_VERIFY.search(pc) for pc in INNER.split(sg)):
             out.append(("store-verify", "AGENTS.md Pitfalls (19.11 «сверка зип архива до после? ты еблан?»): the tick store is proven — "
                                         "no --store-verify, no repeated zip checks."))
-        if v not in TEXTUAL and DELETE.search(sg) and any(not SCRATCH.search(m.group(0)) for m in PROTECTED.finditer(sg)) \
-                and not DELETE_ESCAPE.search(cmd):
+        if v not in TEXTUAL and deletes_dataset(sg) and not DELETE_ESCAPE.search(cmd):
             out.append(("delete-data", "Owner rule (В-131, В-132; 29.11 an rm broke review runs): no recursive delete of raw datasets "
                                        "(/data/collect, bnws, bbws, p42-tk599, p42-live, /box, the Storage Box) without the owner's word. If he said it, append "
                                        "`# Owner delete: «his words»` to the command; check ROOT+\"/sub\" users first."))

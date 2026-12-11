@@ -3,6 +3,7 @@ Every hook has one positive case (it blocks) and one false-positive case (the or
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,11 @@ class Shell(unittest.TestCase):
     def test_force_push(self):
         self.assertEqual(bash("git push --force origin feat"), ["force-push"])
         self.assertEqual(bash("git push origin feat && git commit -m 'never git push --force'"), [])
+        self.assertEqual(bash("git add -f tools/push.sh"), [])  # replay: -f of `add` and a file named push.sh are not a force-push
+        self.assertEqual(bash("git -C wt add -f tools/push.sh && git commit -m x"), [])
+        self.assertEqual(bash("git -C wt push -q -f origin archive/x"), ["force-push"])
+        self.assertEqual(bash("git push origin +main"), ["force-push"])
+        self.assertEqual(bash("git push --force-with-lease"), ["force-push"])
 
     def test_local_browser(self):
         self.assertEqual(bash("npx playwright test"), ["local-browser"])
@@ -177,6 +183,9 @@ class Shell(unittest.TestCase):
     def test_store_verify(self):
         self.assertEqual(bash("alpha breakout tick --store-verify"), ["store-verify"])
         self.assertEqual(bash("grep -rn -- --store-verify docs/"), [])
+        self.assertEqual(bash('python tools/kb.py find "--store-verify"'), [])  # replay: a quoted search word is not the flag
+        self.assertEqual(bash("python tools/chron.py add --text '--store-verify is banned'"), [])
+        self.assertEqual(bash("ssh srv '/data/tk855/bin/alpha-live.tk885 breakout tick --store-verify'"), ["store-verify"])
 
     def test_ssh_poll_loop(self):
         self.assertEqual(bash("until ssh srv test -f /data/x/READY; do sleep 30; done"), ["ssh-poll"])
@@ -186,6 +195,12 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash('ssh srv "rm -rf /data/collect/binance/2026-11"'), ["delete-data"])
         self.assertEqual(bash('ssh srv "rm -rf /data/tk968/h1/tq"'), [])  # an agent's own task output is not a dataset
         self.assertEqual(bash('ssh srv "rm -rf /box/tk902-bench"'), [])  # a throwaway dir of its own
+        # replay (3 of 3 blocks were false): the path of a dataset sits in another command of the same quoted remote line
+        self.assertEqual(bash("ssh srv 'cd /data/tk952; rm -rf raw1h/B; python3 o.py /data/collect/binance/data/s.jsonl 6'"), [])
+        self.assertEqual(bash("ssh srv 'cd /data/tk899/a3; rm -rf fill; ls /data/p42-tk599/tick-store | wc -l'"), [])
+        self.assertEqual(bash("ssh srv 'ls /data/collect/x && rm -rf /data/collect/x/old'"), ["delete-data"])
+        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/tick-store/2026-11"'), ["delete-data"])
+        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/scratch-run"'), [])  # not the tick store itself
         self.assertEqual(bash("rm -rf target/debug"), [])
         self.assertEqual(bash('ssh srv "rm -rf /data/collect/binance/2026-11" # Owner delete: «удали ноябрь»'), [])
 
@@ -209,6 +224,7 @@ class Spawn(unittest.TestCase):
     def test_owner_quote(self):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check the audit"), ["spawn-quote"])
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner words: n/a — own helper task"), [])
+        self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
     def test_vessel_row_only_for_executors(self):
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", "Owner: «ну вот постоянно складывалось»"), ["spawn-row"])
@@ -223,6 +239,17 @@ class Spawn(unittest.TestCase):
 def art(tool, owner_text, tool_input=None):
     p = transcript(user(owner_text))
     return [h[0] for h in H.artifact_verdict({"tool_name": tool, "transcript_path": p, "tool_input": tool_input or {}})]
+
+
+class Settings(unittest.TestCase):
+    def test_pretool_matcher_is_anchored(self):
+        cfg = json.load(open(os.path.join(os.path.dirname(HOOK), "..", "settings.json"), encoding="utf-8"))
+        m = cfg["hooks"]["PreToolUse"][0]["matcher"]
+        self.assertTrue(m.startswith("^(") and m.endswith(")$"), m)
+        for t in ("Bash", "PowerShell", "Agent", "Task", "mcp__claude-artifacts__publish_version"):
+            self.assertTrue(re.search(m, t), t)
+        for t in ("BashOutput", "TaskStop", "TaskOutput", "mcp__claude-artifacts__read_artifact", "Read"):
+            self.assertFalse(re.search(m, t), t)
 
 
 class Artifact(unittest.TestCase):

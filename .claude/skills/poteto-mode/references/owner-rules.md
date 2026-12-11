@@ -17,6 +17,7 @@ Moved here from the memory index. One rule per line; the full text with the owne
 | Merge only the verifier-reported head SHA; tag `archive/<name>`. | 28.11 | pipeline-speed-rules |
 | After each merge check master CI (`gh run list --branch master --limit 2`); red → a fix task before more merges. | 29.11 | ci-after-merge |
 | Speed goal: plan backward from ×10; a found ceiling is the next task. | 04.10 (В-185) | owner-ambition-order-of-magnitude |
+| No «стоит / не стоит» forecasts; token and $ spend only if asked; no repeated totals. | 20.11 (В-163) | preferences 4 |
 | «Обнови память» = rewrite AGENTS «Now», the memory digest and `docs/plan/coord-handoff.md`, not append. | — | alpha-owner-preferences |
 | Owner pages: a mockup only for a new page; an existing page straight to live; click-test before «готово». | 28.09–04.12 | owner-pages-design-first |
 | Equity charts: 100 % compounding, a second axis in % of the $500 margin, non-reinvested dashed. | 30.11 | equity-compound-percent |
