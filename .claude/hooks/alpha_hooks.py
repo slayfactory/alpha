@@ -261,7 +261,7 @@ WRAPPERS = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice"
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
 PS_HERE = re.compile(r"@(['\"]).*?\1@", re.S)
 QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
-FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-f|\+\S+)(?=\s|$)")
+FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
 BROWSER = re.compile(r"(?:^|[;&|(]\s*)(?:npx\s+(?:-y\s+)?|npm\s+exec\s+|python3?\s+-m\s+)?(?:playwright|puppeteer)\b|--headless\b")
 FORBIDDEN_HOST = re.compile(r"139\.99\.91\.22")
 KILL_BY_NAME = re.compile(r"(?:^|[\s;&|(\"'])(?:pkill|killall)\b")
@@ -270,11 +270,13 @@ DELETE = re.compile(r"(?:^|[\s;&|(\"'])(?:rm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recu
                     r"find\s[^|;]*-exec\s+rm\b|Remove-Item\b[^|;]*-Recurse)|rmtree\b")
 # raw datasets only (kb/machine/srv.md, storage-box.md; replay: 202 deletes of the agents' own /data/tkNNN/... outputs a week
 # would have been refused by «everything under /data/» — those are not datasets)
-PROTECTED = re.compile(r"(?<![\w.:/-])(?:/data/(?:(?:bnws|bbws|collect|health|p42-live|srv-cold)\b|p42-tk599(?:/tick-store\b|/?(?![\w./-])))|/box/)\S*|"
+PROTECTED = re.compile(r"(?<![\w.:/-])(?:/data/(?:(?:bnws|bbws|collect|health|p42-live|srv-cold)\b|p42-tk599(?:/(?:tick-store|bin)\b|/?(?![\w./-])))|/box/)\S*|"
                        r"u677479|your-storagebox")
 INNER = re.compile(r"[;&|\n]+")  # a quoted ssh remote command holds several commands: a path counts only beside its own rm
 GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
-STORE_VERIFY = re.compile(r"(?:\balpha[\w.-]*|\bcargo\s+run)\b[^\"']*?(?<![\w\"'-])--store-verify\b")
+FLAG_SV = re.compile(r"(?<![\w\"'-])--store-verify\b")
+ALPHA_CMD = re.compile(r"(?:^|[\s/\\'\"])alpha[\w.-]*(?=\s)|\bcargo\s+run\b")
+CD = re.compile(r"(?:^|[\s;&|(\"'])cd\s+(\S+)")
 SCRATCH = re.compile(r"(?i)(?:^|[-_./])(?:tmp|test|bench|scratch|smoke)(?![A-Za-z])")  # an agent's own throwaway dir on the box
 DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
 OWNER_QUOTE = re.compile(r"«[^»]+»")
@@ -322,10 +324,50 @@ def git_sub(plain):
     return (toks[i], " ".join(toks[i + 1:])) if i < len(toks) else ("", "")
 
 
-def deletes_dataset(sg):
+def unquote_words(sg):
+    """Quoted strings of one word lose their quotes (`"+main"` is a refspec); quoted text with spaces (a message) is blanked."""
+    return QUOTED.sub(lambda m: m.group(0)[1:-1] if " " not in m.group(0) else '""', sg)
+
+
+def _protected_path(text):
+    return any(not SCRATCH.search(m.group(0)) for m in PROTECTED.finditer(text))
+
+
+def deletes_dataset(sg, in_dataset=False):
+    """(hit, cwd): a recursive delete of a raw dataset in this segment. A path counts beside its own `rm` only; a relative `rm` / `find`
+    after `cd <dataset>` counts too (`cd /data/collect && rm -rf *`). `in_dataset` — the cwd the previous command left."""
+    hit = False
     for piece in INNER.split(sg):
+        for c in CD.finditer(piece):
+            tgt = c.group(1).strip("\"'")
+            in_dataset = _protected_path(tgt) or (in_dataset and not tgt.startswith(("/", "~")) and tgt != "..")
         m = DELETE.search(piece)
-        if m and any(not SCRATCH.search(p.group(0)) for p in PROTECTED.finditer(piece, m.start())):
+        if not m:
+            continue
+        if _protected_path(piece[m.start():]):
+            hit = True
+        elif in_dataset:
+            ops = [t for t in re.sub(r"[\"']", " ", piece[m.start():]).split()[1:] if not t.startswith("-")]
+            if "rmtree" in m.group(0) or any(not t.startswith(("/", "~")) for t in ops):
+                hit = True
+    return hit, in_dataset
+
+
+def store_verify(sg):
+    """`--store-verify` as a flag of an alpha command: bare, or inside a quote that opens with the command (ssh 'alpha … --store-verify');
+    not inside quoted text (`chron.py add --text "run alpha --store-verify"`)."""
+    for m in FLAG_SV.finditer(sg):
+        before, q, at = sg[:m.start()], None, 0
+        for i, ch in enumerate(before):
+            if q:
+                q = None if ch == q else q
+            elif ch in "\"'":
+                q, at = ch, i
+        last = INNER.split(before[at + 1:] if q else before)[-1]  # the command the flag belongs to
+        if q:
+            if verb(last).startswith("alpha") or (verb(last) == "cargo" and "run" in last):
+                return True
+        elif ALPHA_CMD.search(last):
             return True
     return False
 
@@ -355,10 +397,11 @@ def shell_verdict(cmd):
     segs = split_segments(body)
     flat = QUOTED.sub('""', body)
     out = []
+    cwd = False
     for sg in segs:
         v = verb(sg)
         plain = QUOTED.sub('""', sg)
-        sub, rest = git_sub(plain) if v == "git" else ("", "")
+        sub, rest = git_sub(unquote_words(sg)) if v == "git" else ("", "")
         if sub == "push" and FORCE_PUSH.search(" " + rest):
             out.append(("force-push", "AGENTS.md Trunk: no force-push (also no +refspec, --force-with-lease). Merge, tag "
                                       "archive/<name>; a rejected push = fetch, merge, push."))
@@ -367,10 +410,13 @@ def shell_verdict(cmd):
                                      "name — `systemctl stop <your own unit>`."))
         if v in ("ssh", "scp", "rsync", "sftp", "curl", "wget", "ping", "nc", "telnet") and FORBIDDEN_HOST.search(sg):
             out.append(("forbidden-host", "AGENTS.md Machines (В-102, В-104): the old collector 139.99.91.22 is not used."))
-        if v not in TEXTUAL and any(STORE_VERIFY.search(pc) for pc in INNER.split(sg)):
+        if v not in TEXTUAL and store_verify(sg):
             out.append(("store-verify", "AGENTS.md Pitfalls (19.11 «сверка зип архива до после? ты еблан?»): the tick store is proven — "
                                         "no --store-verify, no repeated zip checks."))
-        if v not in TEXTUAL and deletes_dataset(sg) and not DELETE_ESCAPE.search(cmd):
+        gone, cwd_after = deletes_dataset(sg, False if v == "ssh" else cwd)
+        if v != "ssh":
+            cwd = cwd_after  # a `cd` of this machine; an ssh line is a fresh shell
+        if v not in TEXTUAL and gone and not DELETE_ESCAPE.search(cmd):
             out.append(("delete-data", "Owner rule (В-131, В-132; 29.11 an rm broke review runs): no recursive delete of raw datasets "
                                        "(/data/collect, bnws, bbws, p42-tk599, p42-live, /box, the Storage Box) without the owner's word. If he said it, append "
                                        "`# Owner delete: «his words»` to the command; check ROOT+\"/sub\" users first."))

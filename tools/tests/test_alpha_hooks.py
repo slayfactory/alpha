@@ -166,6 +166,10 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash("git -C wt push -q -f origin archive/x"), ["force-push"])
         self.assertEqual(bash("git push origin +main"), ["force-push"])
         self.assertEqual(bash("git push --force-with-lease"), ["force-push"])
+        for c in ("git push -fu origin x", "git push -uf origin x", 'git push origin "+main"', "git push origin +HEAD:master"):
+            self.assertEqual(bash(c), ["force-push"], c)
+        for c in ("git push -u origin x", "git push --follow-tags origin main", "git push origin HEAD:master"):
+            self.assertEqual(bash(c), [], c)
 
     def test_local_browser(self):
         self.assertEqual(bash("npx playwright test"), ["local-browser"])
@@ -186,6 +190,10 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash('python tools/kb.py find "--store-verify"'), [])  # replay: a quoted search word is not the flag
         self.assertEqual(bash("python tools/chron.py add --text '--store-verify is banned'"), [])
         self.assertEqual(bash("ssh srv '/data/tk855/bin/alpha-live.tk885 breakout tick --store-verify'"), ["store-verify"])
+        self.assertEqual(bash('python tools/chron.py add --text "run alpha --store-verify"'), [])  # quoted text, not a flag
+        self.assertEqual(bash('python tools/chron.py add --text "cd x; run alpha --store-verify"'), [])
+        self.assertEqual(bash("ssh srv 'cd /data/tk855; ./alpha breakout tick --store-verify'"), ["store-verify"])
+        self.assertEqual(bash("systemd-run --unit=u /data/tk855/bin/alpha breakout tick --store-verify"), ["store-verify"])
 
     def test_ssh_poll_loop(self):
         self.assertEqual(bash("until ssh srv test -f /data/x/READY; do sleep 30; done"), ["ssh-poll"])
@@ -201,6 +209,16 @@ class Shell(unittest.TestCase):
         self.assertEqual(bash("ssh srv 'ls /data/collect/x && rm -rf /data/collect/x/old'"), ["delete-data"])
         self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/tick-store/2026-11"'), ["delete-data"])
         self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/scratch-run"'), [])  # not the tick store itself
+        self.assertEqual(bash('ssh srv "rm -rf /data/p42-tk599/bin"'), ["delete-data"])  # the engine binary stays protected
+        # a relative rm after `cd <dataset>` is a delete of the dataset (the verifier: 6df07f4b9 blocked it, 22b2e4466 let it pass)
+        self.assertEqual(bash("ssh srv 'cd /data/collect && rm -rf *'"), ["delete-data"])
+        self.assertEqual(bash("ssh srv 'cd /data/collect; rm -rf binance'"), ["delete-data"])
+        self.assertEqual(bash("cd /data/collect && rm -rf binance"), ["delete-data"])  # cd and rm in two segments of one machine
+        self.assertEqual(bash("ssh srv 'cd /data/collect/binance && cd data && find . -delete'"), ["delete-data"])
+        self.assertEqual(bash("ssh srv 'cd /data/collect; cd /data/tk952; rm -rf raw1h'"), [])  # the cwd moved to an own dir
+        self.assertEqual(bash("ssh srv 'cd /data/collect; rm -rf /data/tk952/raw1h'"), [])  # an absolute own path
+        self.assertEqual(bash("ssh srv 'cd /data/tk899/a3; rm -rf fill; ls /data/collect/x'"), [])
+        self.assertEqual(bash("cd /data/collect\nssh srv 'rm -rf raw1h'"), [])  # an ssh line is a fresh shell
         self.assertEqual(bash("rm -rf target/debug"), [])
         self.assertEqual(bash('ssh srv "rm -rf /data/collect/binance/2026-11" # Owner delete: «удали ноябрь»'), [])
 
