@@ -151,14 +151,16 @@ def c2(n_days=10, per=20):
         if not len(only):
             continue
         res = []
-        for full in (False, True):
-            m = drv.find_triggers(D, E, collections.Counter(), full=full, only=only)
-            res.append(sorted((x["e"]["id"], x["kind"], x["th"], x["w"], x["t"]) for x in m))
+        for gt in (drv.T_SHORT, drv.T_LONG):
+            drv.GRID_T = gt
+            m = drv.find_triggers(D, E, collections.Counter(), only=only)
+            res.append(sorted((x["e"]["id"], x["kind"], x["th"], x["w"], x["t"]) for x in m if x["T"] == drv.T_LONG))
+        drv.GRID_T = drv.T_SHORT
         n_ep += len(only)
         diff += int(res[0] != res[1])
         if res[0] != res[1]:
             print("c2 DIFF", nm, len(res[0]), len(res[1]), sorted(set(res[0]) ^ set(res[1]))[:3])
-    print(f"c2: {n_ep} episodes on {len(names)} coin-days, coin-days with a different trigger set (first_zone − 5 s start vs t0 + T start): {diff}")
+    print(f"c2: {n_ep} episodes on {len(names)} coin-days, coin-days with a different trigger set (grid from t0 + 1 s (T = 10 s hits = its points ≥ t0 + 10 s) vs a grid from t0 + 10 s): {diff}")
 
 
 def touch_table(T_ms=10_000, th=1, row=1):
@@ -313,7 +315,7 @@ def subset():
     for sym, day, r in load_trig():
         if "moments" in r:
             for m in r["moments"]:
-                if m["kind"] == "ml" and m["th"] == 1.0 and m["w"] == "any":
+                if m["kind"] == "ml" and m["th"] == 1.0 and m["T"] == 10_000:
                     trig.setdefault((sym, day), []).append((m["ep"], m["t"], m["cov"], m["dirty"]))
     lead, miss, n = [], [], 0
     for sym, day, tau in T:
@@ -351,7 +353,7 @@ def counts():
         nb["base moments"] += r["nbase"]
         nb["episodes P≥12 500"] += r["n_ep"]
         for j in r["jobs"]:
-            nb[(j["kind"], "base" if j["bd"] else "wall", "th0" if j["th0"] else "", "th1" if j["th1"] else "", "clean" if j["clean"] else "gap")] += 1
+            nb[(j["kind"], "base" if j["bd"] else "wall", "th0" if j["th0"] else "", "th1" if j["th1"] else "", "s0" if j["s0"] else "", "s1" if j["s1"] else "", "clean" if j["clean"] else "gap")] += 1
     print(f"counts: {n} coin-days, {errs} errors, mean covered share of the grid {np.mean(cov):.3f}")
     for k, v in sorted(fun.items(), key=str):
         print("  funnel", k, v)
@@ -360,11 +362,18 @@ def counts():
     import pandas as pd
     M = pd.DataFrame(mom)
     if len(M):
-        a = M[(M.kind == "ml") & (M.w == "any")]
-        for th in (0.45, 1.0):
+        a0 = M[(M.kind == "ml") & (M.w == "any")]
+        kp = {}
+        for T_, th in ((10_000, 1.0), (1_000, 1.0)):
+            x = a0[(a0["T"] == T_) & (a0.th == th)]
+            kp[T_] = (len(x), int((x["cov"] & ~x.dirty).sum()))
+        print(f"  1.5 × rule (θ = 1, ml first triggers: all / kept by (7a), not dirty): T = 10 s {kp[10_000]}, T = 1 s {kp[1_000]}; ratio all {kp[1_000][0] / max(kp[10_000][0], 1):.2f}, "
+              f"kept {kp[1_000][1] / max(kp[10_000][1], 1):.2f} → the T = 1 s rows are {'RUN' if kp[1_000][1] >= 1.5 * kp[10_000][1] else 'NOT run (count only)'}")
+        for T_, th in ((10_000, 0.45), (10_000, 1.0), (1_000, 0.45), (1_000, 1.0)):
+            a = a0[a0["T"] == T_]
             x = a[a.th == th]
             kept = x[x["cov"] & ~x.dirty]
-            print(f"  F5 θ={th}: first triggers {len(x)}; dirty {int(x.dirty.sum())}; not covered {int((~x['cov']).sum())}; kept (covered, not dirty) {len(kept)}; kept gap-clean {int(kept.clean.sum())}")
+            print(f"  F5 T={T_ // 1000} s θ={th}: first triggers {len(x)}; dirty {int(x.dirty.sum())}; not covered {int((~x['cov']).sum())}; kept (covered, not dirty) {len(kept)}; kept gap-clean {int(kept.clean.sum())}")
             for nm, g in (("kept", kept), ("dirty", x[x.dirty]), ("not covered", x[~x["cov"]]), ("kept, gap", kept[~kept.clean])):
                 g = g.dropna(subset=["fwd"])
                 if len(g):

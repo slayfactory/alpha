@@ -70,7 +70,7 @@ def fall(t):
 
 
 def job(kind, **kw):
-    j = dict(sym="PLANT", day="2026-01-01", ep=1, kind=kind, d=1, th0=True, th1=True, entered=True, clean=True, t_g=T, band=1, natr=NAT, L=L_, S0=S0, bd=0,
+    j = dict(sym="PLANT", day="2026-01-01", ep=1, kind=kind, d=1, th0=True, th1=True, s0=False, s1=False, wage=20_000, entered=True, clean=True, t_g=T, band=1, natr=NAT, L=L_, S0=S0, bd=0,
              x=-30.0, c=340, side=1, wall=True, t_end_ep=INF, t_cancel_ep=INF, t_reach=INF)
     j.update(kw)
     return j

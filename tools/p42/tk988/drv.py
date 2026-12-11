@@ -21,6 +21,9 @@ import sim  # noqa: E402
 import run as r977  # noqa: E402  (tk977/run.py)
 
 THS = (0.45, 1.0)
+T_LONG, T_SHORT = 10_000, 1_000    # Amendment 2: T = 10 s as filed; T = 1 s family counted, run only if it has ≥ 1.5 × the T = 10 s first triggers at θ = 1 (critic review 4)
+TS = (T_LONG, T_SHORT)
+GRID_T = T_SHORT                     # the grid starts at t0 + GRID_T (the c2 gate sets T_LONG to compare the first triggers of the two grid starts)
 CHUNKS = (48, 480, 4_800, 48_000, 10 ** 9)
 I_MAX = 20_000
 PATH_ROUNDS = (600, 3_600, 10 ** 9)
@@ -60,7 +63,7 @@ def cand_points(D, e, full=False):
     t0 + T, the identity check of critic C2) to the end of the episode / of the covered store day — no other cut."""
     G, S, lv, A = D.G, D.S, D.lv, D.A
     px, d, c = A["px"], e["d"], e["c"]
-    t_lo = e["t0"] + T_MS   # c2 (12.12): the first_zone − 5 s shortcut missed earlier triggers on 3 of 10 coin-days — always from t0 + T
+    t_lo = e["t0"] + GRID_T   # (T = 10 s hits are the points ≥ t0 + 10 s of this grid) c2 (12.12): the first_zone − 5 s shortcut missed earlier triggers on 3 of 10 coin-days — always from t0 + T
     hi = min(e["tend"], S["t_hi"])   # Amendment 2: no 61-min span; the window (7a) is the cov flag of the trigger
     if hi <= t_lo:
         return None
@@ -102,9 +105,9 @@ def zl_rounds(A, items):
     for it in items:
         it["zl"] = np.full(len(it["pts"]), np.nan)
         it["pos"] = 0
-        it["hit"] = {(th, "any"): -1 for th in THS}
+        it["hit"] = {(th, T): -1 for th in THS for T in TS}
     for ch in CHUNKS:
-        act = [it for it in items if it["hit"][(THS[1], "any")] < 0 and it["pos"] < len(it["pts"])]
+        act = [it for it in items if it["hit"][(THS[1], T_LONG)] < 0 and it["pos"] < len(it["pts"])]
         if not act:
             break
         q = Qb()
@@ -117,10 +120,12 @@ def zl_rounds(A, items):
             it["zl"][a:b] = res[bi]["zl"]
             it["pos"] = b
             z = it["zl"][:b] >= WALL_MIN
-            for th in THS:
-                h = z & (it["nat"][:b] >= th)
-                if h.any():
-                    it["hit"][(th, "any")] = int(np.argmax(h))
+            for T in TS:
+                mT = it["pts"][:b] >= it["t0"] + T
+                for th in THS:
+                    h = z & (it["nat"][:b] >= th) & mT
+                    if h.any():
+                        it["hit"][(th, T)] = int(np.argmax(h))
     return items
 
 
@@ -176,7 +181,7 @@ def _find_batch(D, E, fun, full, only):
     for e in eps:
         cp = e["cp"]
         if "m_g" in cp and len(cp["m_g"]):
-            e["ml"] = dict(c=e["c"], side=e["side"], pts=cp["m_g"], nat=cp["m_nat"], cv=cp["m_cov"])
+            e["ml"] = dict(c=e["c"], side=e["side"], pts=cp["m_g"], nat=cp["m_nat"], cv=cp["m_cov"], t0=e["t0"])
             items.append(e["ml"])
             for th in THS:
                 if (cp["m_nat"] >= th).any():
@@ -190,7 +195,7 @@ def _find_batch(D, E, fun, full, only):
             n_i = len(cp["i_g"])
             if n_i > I_MAX:
                 fun["I candidates beyond 20 000 (dropped)"] += n_i - I_MAX
-            e["it"] = dict(c=e["c"], side=e["side"], pts=cp["i_g"][:I_MAX], nat=cp["i_nat"][:I_MAX], cv=cp["i_cov"][:I_MAX], near=cp["i_near"][:I_MAX])
+            e["it"] = dict(c=e["c"], side=e["side"], pts=cp["i_g"][:I_MAX], nat=cp["i_nat"][:I_MAX], cv=cp["i_cov"][:I_MAX], near=cp["i_near"][:I_MAX], t0=e["t0"])
             for th in THS:
                 if (cp["i_nat"][:I_MAX] >= th).any():
                     fun[(th, "I: wall hit by prints ≥ 0,5 · 12 500 $ in 10 s, price before the far edge")] += 1
@@ -220,23 +225,25 @@ def _find_batch(D, E, fun, full, only):
             m = float(np.nanmax(z)) if len(z) and np.isfinite(z).any() else 0.0
             return max(m, float(z_at))
 
-        def add(kind, th, w, it, k):
-            out.append(dict(e=e_small, kind=kind, th=th, w=w, t=int(it["pts"][k]), idx=int((it["pts"][k] - D.g0) // STEP), cov=bool(it["cv"][k]),
+        def add(kind, th, T, it, k):
+            out.append(dict(e=e_small, kind=kind, th=th, T=T, w="any", t=int(it["pts"][k]), idx=int((it["pts"][k] - D.g0) // STEP), cov=bool(it["cv"][k]),
                             nat=float(it["nat"][k]), S0=s0_of(it["pts"][k], it["zl"][k])))
 
         if "ml" in e:
             it = e["ml"]
-            for th in THS:
-                kc = it["hit"][(th, "any")]
-                if kc >= 0:
-                    add("ml", th, "any", it, kc)
-                    fun[(th, "+ wall ≥ 12 500 $ (a trigger exists)")] += 1
-                if kc >= 0 and it["cv"][kc]:
-                    fun[(th, "+ covered window (7a)")] += 1
-                    if not e["dirty"]:
-                        fun[(th, "+ not dirty (kept, full)")] += 1
-                        if it["pts"][kc] < S["cut"]:
-                            fun[(th, "+ gap-clean (primary)")] += 1
+            for T in TS:
+                sfx = "" if T == T_LONG else " [T = 1 s]"
+                for th in THS:
+                    kc = it["hit"][(th, T)]
+                    if kc >= 0:
+                        add("ml", th, T, it, kc)
+                        fun[(th, "+ wall ≥ 12 500 $ (a trigger exists)" + sfx)] += 1
+                    if kc >= 0 and it["cv"][kc]:
+                        fun[(th, "+ covered window (7a)" + sfx)] += 1
+                        if not e["dirty"]:
+                            fun[(th, "+ not dirty (kept, full)" + sfx)] += 1
+                            if it["pts"][kc] < S["cut"]:
+                                fun[(th, "+ gap-clean (primary)" + sfx)] += 1
         if "it" in e:
             it = e["it"]
             ht, hz = hi_["ht"], hi_["hz"]
@@ -248,12 +255,13 @@ def _find_batch(D, E, fun, full, only):
             inv[o] = np.arange(len(o))
             prun = rm[inv[len(ht):]]
             ok = (prun >= WALL_MIN) & (it["zl"] >= POS) & (cp_f10(e, it) >= F10_SHARE * prun)
-            for th in THS:
-                h = ok & (it["nat"] >= th)
-                if h.any():
-                    add("into", th, "any", it, int(np.argmax(h)))
-                if h.any() and it["cv"][int(np.argmax(h))]:
-                    fun[(th, "I: trigger, covered window (7a)")] += 1
+            for T in TS:
+                for th in THS:
+                    h = ok & (it["nat"] >= th) & (it["pts"] >= e["t0"] + T)
+                    if h.any():
+                        add("into", th, T, it, int(np.argmax(h)))
+                        if it["cv"][int(np.argmax(h))]:
+                            fun[(th, "I: trigger, covered window (7a)" + ("" if T == T_LONG else " [T = 1 s]"))] += 1
     return out
 
 
@@ -282,15 +290,16 @@ def build_jobs(D, E, sym, day, moms, base):
     jobs, seen = [], {}
     for m in moms:
         e = m["e"]
-        if m["w"] != "any" or not m["cov"] or e["dirty"]:   # Amendment 2 (7a): the FIRST trigger decides; failing the window = dropped, never replaced
+        if not m["cov"] or e["dirty"]:   # Amendment 2 (7a): the FIRST trigger decides; failing the window = dropped, never replaced
             continue
         d, c, t = e["d"], e["c"], m["t"]
         kds = ("M", "L") if m["kind"] == "ml" else ("I",)
         if (e["id"], m["kind"], t, kds[0]) in seen:
             for kd in kds:
                 jj = seen[(e["id"], m["kind"], t, kd)]
-                jj["th1"] = jj["th1"] or m["th"] >= 1.0
-                jj["th0"] = jj["th0"] or m["th"] < 1.0
+                f1, f0 = ("th1", "th0") if m["T"] == T_LONG else ("s1", "s0")
+                jj[f1] = jj[f1] or m["th"] >= 1.0
+                jj[f0] = jj[f0] or m["th"] < 1.0
             continue
         L = lv.at(np.array([t]))
         Lp = float((L["hi"] if d == 1 else L["lo"])[0])
@@ -298,7 +307,8 @@ def build_jobs(D, E, sym, day, moms, base):
         near = int((D.G["ba"] if d == 1 else D.G["bb"])[k])
         x = d * (D.A["px"][near] - Lp) / Lp * 1e4 if near >= 0 else np.nan
         for kd in kds:
-            j = dict(sym=sym, day=day, ep=e["id"], d=d, c=c, side=e["side"], t_g=t, th1=bool(m["th"] >= 1.0), th0=bool(m["th"] < 1.0), clean=bool(t < S["cut"]),
+            j = dict(sym=sym, day=day, ep=e["id"], d=d, c=c, side=e["side"], t_g=t, th1=bool(m["th"] >= 1.0 and m["T"] == T_LONG), th0=bool(m["th"] < 1.0 and m["T"] == T_LONG),
+                     s1=bool(m["th"] >= 1.0 and m["T"] == T_SHORT), s0=bool(m["th"] < 1.0 and m["T"] == T_SHORT), wage=int(t - e["t0"]), clean=bool(t < S["cut"]),
                      L=Lp, natr=float(m["nat"]), S0=float(m["S0"]), t_end_ep=int(e["tend"]), t_cancel_ep=int(e["tend"]) if e["why"] == 1 else INF,
                      t_reach=reach_time(D, d, k, edge=c - 2 * d), band=int(band_of(np.array([x]))[0]) if np.isfinite(x) else -1, x=float(x), wall=True,
                      bd=0, entered=True, kind=kd)
@@ -308,7 +318,7 @@ def build_jobs(D, E, sym, day, moms, base):
         d, t = b["d"], b["t"]
         k = int((t - D.g0) // STEP)
         for kd in ("M", "L"):
-            jobs.append(dict(sym=sym, day=day, ep=-1, d=d, c=-1, side=1 if d == 1 else 0, t_g=t, th1=b["b1"], th0=b["b045"], clean=b["clean"], L=b["L"],
+            jobs.append(dict(sym=sym, day=day, ep=-1, d=d, c=-1, side=1 if d == 1 else 0, t_g=t, th1=b["b1"], th0=b["b045"], s1=b["b1"], s0=b["b045"], wage=-1, clean=b["clean"], L=b["L"],
                              natr=b["natr"], S0=0.0, t_end_ep=INF, t_cancel_ep=INF, t_reach=reach_time(D, d, k, level=b["L"]), band=b["band"], x=b["x"],
                              wall=False, kind=kd, bd=1, entered=b["entered"]))
     return jobs
@@ -457,7 +467,7 @@ def process(D, jobs):
     for j in jobs:
         for tag in ("a", "b"):
             ef = entry_fill(A, S, j, tag)
-            r = dict(sym=j["sym"], day=j["day"], ep=j["ep"], kind=j["kind"], d=j["d"], th0=j["th0"], th1=j["th1"], entered=j["entered"], clean=j["clean"], tag=tag, t_g=j["t_g"], band=j["band"],
+            r = dict(sym=j["sym"], day=j["day"], ep=j["ep"], kind=j["kind"], d=j["d"], th0=j["th0"], th1=j["th1"], s0=j["s0"], s1=j["s1"], wage=j["wage"], entered=j["entered"], clean=j["clean"], tag=tag, t_g=j["t_g"], band=j["band"],
                      natr=j["natr"], L=j["L"], S0=j["S0"], base=j["bd"], x=j["x"], status=ef["status"], crossed=bool(ef.get("crossed", False)),
                      partial=bool(ef.get("partial", False)))
             if j["kind"] == "L" and ef["status"] == "unfilled":
@@ -498,7 +508,7 @@ def trig_day(sp, sym, day, E, lv):
         nr = (D.G["ba"] if e["d"] == 1 else D.G["bb"])[m["idx"]]
         P = float(D.A["px"][nr]) if nr >= 0 else np.nan
         mv, rl = lv.fwd(m["t"], e["d"], Lp, N, P) if np.isfinite(P) else (np.nan, False)
-        mom_rows.append(dict(sym=sym, day=day, ep=e["id"], kind=m["kind"], th=m["th"], w=m["w"], t=m["t"], cov=m["cov"], dirty=e["dirty"],
+        mom_rows.append(dict(sym=sym, day=day, ep=e["id"], kind=m["kind"], th=m["th"], T=m["T"], w=m["w"], t=m["t"], cov=m["cov"], dirty=e["dirty"],
                              clean=bool(m["t"] < D.S["cut"]), fwd=mv, reach=rl, d=e["d"], t0=e["t0"], tend=e["tend"] if e["tend"] < INF else -1, why=e["why"]))
     cut = D.S["cut"]
     return dict(jobs=jobs, moments=mom_rows, funnel=dict(fun), nbase=len(base), nbase_cand=ncand, base_drop={str(k): int(v) for k, v in base_drop.items()}, cut=int(cut) if cut < INF else -1, d0=int(D.S["d0"]),

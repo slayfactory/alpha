@@ -53,6 +53,7 @@ def main():
     store = opt.get("--store", STORE)
     stage = opt.get("--stage", "trig")
     lv_cache = {}
+    use_t1 = opt.get("--t1", "0") == "1"      # Amendment 2: the T = 1 s family is run only if the counts clear the 1.5 × rule (critic review 4)
     for nm in names:
         sym, day = nm.split(":")
         fo = f"{out}/{stage}/{sym}/{day}.pkl"
@@ -72,7 +73,8 @@ def main():
                 else:
                     ft = f"{out}/trig/{sym}/{day}.pkl"
                     tr = pickle.load(open(ft, "rb")) if os.path.exists(ft) else dict(error="no trig")
-                    res = dict(error="no trig") if "error" in tr else dict(recs=drv.run_jobs(sp, lv_cache[sym], tr["jobs"]))
+                    jb = [] if "error" in tr else [j for j in tr["jobs"] if j["th0"] or j["th1"] or (use_t1 and (j["s0"] or j["s1"]))]
+                    res = dict(error="no trig") if "error" in tr else dict(recs=drv.run_jobs(sp, lv_cache[sym], jb))
         except Exception:
             res = dict(error=traceback.format_exc()[-1500:])
         res["secs"] = round(time.time() - t0, 1)
