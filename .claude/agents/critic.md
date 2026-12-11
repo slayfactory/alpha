@@ -1,7 +1,7 @@
 ---
 name: critic
-description: "крит — attacks a protocol before a run, a reading or a claim before it reaches the owner. Fable 5.2 high (owner 11.12)."
-model: claude-fable-5-2
+description: "крит — attacks a protocol before a run, a reading or a claim before it reaches the owner. Opus 5.5 high (owner 11.12, В-281). The Fable turbo-critic only on the owner's request."
+model: claude-opus-5-5
 effort: high
 disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts
 ---
