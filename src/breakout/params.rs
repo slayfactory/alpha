@@ -421,6 +421,10 @@ pub struct ExitCfg {
     /// TK-893 (`l2s`, owner 02.12 / TK-888 screen): the lot-2-only tighter stop — from the fill of lot 2 BOTH lots of the position stand at `l2s` (thousandths of a percent) from their own entry
     /// price instead of `s` (never looser than the earlier stops); before lot 2 fills lot 1 stands as before. 0 — off.
     pub l2s_pm: i64,
+    /// TK-985 (`s1`, owner 10.12 «покрутить там стопы на снижение»): lot 1's hard stop while lot 2 is pending — `s1` (thousandths of a percent) from lot 1's entry
+    /// instead of `s` until lot 2 fills (the whole life if it never fills); from the lot-2 fill both lots stand at `s` from their own entry (lot 1's stop moves back out).
+    /// A lot 1 stopped at `s1` cancels lot 2 as any lot-1 exit. 0 — off.
+    pub s1_pm: i64,
     /// TK-813 (`ps`): the idea-cancel stop of the first lot `pl` — `pl = 1` the line at the entry, `pl = 2, 3` the top of the consolidation chain, plus `ps` more thousandths of a percent
     /// of the level price; «the tightest» together with `s`, `zs`, `cw`, `sl` (the stop `s` is the cap). The second lot — the previous stop. 0 — off.
     pub ps_pm: i64,
@@ -1062,6 +1066,7 @@ impl Params {
                 x2f: 0,
                 x2q: 0,
                 l2s_pm: 0,
+                s1_pm: 0,
                 ps_pm: 0,
                 jq_pct: 0,
                 e2t: 0,
@@ -1340,6 +1345,7 @@ impl Params {
             "x2f" => self.exit.x2f = f.round() as i64,
             "x2q" => self.exit.x2q = u8v()?,
             "l2s" => self.exit.l2s_pm = pm(f),
+            "s1" => self.exit.s1_pm = pm(f),
             "ps" => self.exit.ps_pm = pm(f),
             "jq" => self.exit.jq_pct = f.round() as i64,
             "jt" => self.sig.jt = u()?,
@@ -2054,6 +2060,31 @@ impl Params {
             }
             if e.l2s_pm >= e.s_pm {
                 bail!("l2s < s (тоньше стопа первой пачки, иначе ключ ничего не меняет)");
+            }
+        }
+        // TK-985 (`s1`): lot 1's stop while lot 2 is pending — a plain `e2` second entry; lot 1 alone carries it, the lot-2 fill ends it
+        if e.s1_pm < 0 {
+            bail!("s1 ≥ 0");
+        }
+        if e.s1_pm > 0 {
+            if !e.split()
+                || e.e2x_bp > 0
+                || e.s2
+                || e.gk != 0
+                || e.e1b_pm != 0
+                || e.l2s_pm != 0
+                || e.rt_d1
+                || e.lq != 0
+                || e.xe != 0
+                || e.x2 != 0
+                || e.x2c != 0
+                || s.pl != 0
+                || other
+            {
+                bail!("s1 требует e2 > 0 или e2t > 0; несовместим с s2, e2x, gk, e1b, l2s, rd, lq, xe, x2, x2c, pl, jw, mk, ek, xb, e1t, pw");
+            }
+            if e.s1_pm >= e.s_pm {
+                bail!("s1 < s (тоньше стопа первой пачки, иначе ключ ничего не меняет)");
             }
         }
         if e.gk == 0 {
