@@ -1,0 +1,18 @@
+K0N|2025|mirror cases 148 filled 133 notrig 15 cool 101 of100 {'take': 30.8, 'return': 69.2, 'stop': 0.0, 'none': 0.0} ppE -4.744 ppE+D -5.816 D1/5 (np.float64(-5.28), np.float64(-7.425))
+    bps (n, mean, pp): {'take': (41, 18.7, 1.544), 'return': (92, np.float64(-33.9), np.float64(-6.288)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+K0N|2025|orig cases 148 filled 124 notrig 24 cool 85 of100 {'take': 35.5, 'return': 64.5, 'stop': 0.0, 'none': 0.0} ppE -3.093 ppE+D -4.093 D1/5 (np.float64(-3.593), np.float64(-5.593))
+    bps (n, mean, pp): {'take': (44, 18.3, 1.621), 'return': (80, np.float64(-29.2), np.float64(-4.713)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+K0N|2026|mirror cases 247 filled 216 notrig 31 cool 169 of100 {'take': 35.6, 'return': 63.9, 'stop': 0.0, 'none': 0.5} ppE -2.602 ppE+D -3.405 D1/5 (np.float64(-3.003), np.float64(-4.609))
+    bps (n, mean, pp): {'take': (77, 21.3, 1.526), 'return': (138, np.float64(-32.4), np.float64(-4.151)), 'stop': (0, 0.0, 0.0), 'none': (1, np.float64(24.5), np.float64(0.023))}
+K0N|2026|orig cases 247 filled 217 notrig 30 cool 167 of100 {'take': 33.2, 'return': 66.8, 'stop': 0.0, 'none': 0.0} ppE -3.141 ppE+D -3.948 D1/5 (np.float64(-3.544), np.float64(-5.158))
+    bps (n, mean, pp): {'take': (72, 19.9, 1.33), 'return': (145, np.float64(-33.2), np.float64(-4.471)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+K5N|2025|mirror cases 126 filled 114 notrig 12 cool 84 of100 {'take': 33.3, 'return': 66.7, 'stop': 0.0, 'none': 0.0} ppE -3.527 ppE+D -4.446 D1/5 (np.float64(-3.987), np.float64(-5.825))
+    bps (n, mean, pp): {'take': (38, 19.1, 1.467), 'return': (76, np.float64(-32.6), np.float64(-4.994)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+K5N|2025|orig cases 126 filled 105 notrig 21 cool 71 of100 {'take': 33.3, 'return': 66.7, 'stop': 0.0, 'none': 0.0} ppE -2.762 ppE+D -3.609 D1/5 (np.float64(-3.186), np.float64(-4.879))
+    bps (n, mean, pp): {'take': (35, 18.0, 1.273), 'return': (70, np.float64(-28.6), np.float64(-4.036)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+K5N|2026|mirror cases 204 filled 177 notrig 27 cool 141 of100 {'take': 36.2, 'return': 63.3, 'stop': 0.0, 'none': 0.6} ppE -2.155 ppE+D -2.813 D1/5 (np.float64(-2.484), np.float64(-3.8))
+    bps (n, mean, pp): {'take': (64, 19.4, 1.156), 'return': (112, np.float64(-32.0), np.float64(-3.335)), 'stop': (0, 0.0, 0.0), 'none': (1, np.float64(24.5), np.float64(0.023))}
+K5N|2026|orig cases 204 filled 179 notrig 25 cool 140 of100 {'take': 35.2, 'return': 64.8, 'stop': 0.0, 'none': 0.0} ppE -2.487 ppE+D -3.152 D1/5 (np.float64(-2.82), np.float64(-4.151))
+    bps (n, mean, pp): {'take': (63, 19.1, 1.12), 'return': (116, np.float64(-33.5), np.float64(-3.607)), 'stop': (0, 0.0, 0.0), 'none': (0, 0.0, 0.0)}
+G2: {"K0N|2025": {"engine": {"take": 148, "return": 112, "stop": 22}, "model": {"take": 145, "return": 115, "stop": 22}, "within10": {"take": true, "return": true, "stop": true}}, "K0N|2026": {"engine": {"return": 150, "take": 191, "stop": 22}, "model": {"return": 165, "take": 175, "stop": 23}, "within10": {"take": true, "return": true, "stop": true}}, "K5N|2025": {"engine": {"take": 131, "return": 97, "stop": 19}, "model": {"take": 129, "return": 99, "stop": 19}, "within10": {"take": true, "return": true, "stop": true}}, "K5N|2026": {"engine": {"return": 115, "take": 173, "stop": 15}, "model": {"return": 131, "take": 157, "stop": 15}, "within10": {"take": true, "return": false, "stop": true}}}
+no natr: {'K0N': 3, 'K5N': 3} fat K0N: 43
