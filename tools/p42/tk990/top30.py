@@ -36,14 +36,16 @@ def took(r):
 def main(d):
     rs = [json.loads(l) for f in sorted(glob.glob(f"{d}/paths-*.jsonl")) for l in open(f)]
     T = [r for r in rs if r.get("block") == "T" and not r.get("unread") and not r.get("cut") and r.get("tc") is not None and r.get("mfe_b")]
+    import os
+    mc = json.load(open(f"{d}/mincl.json")) if os.path.exists(f"{d}/mincl.json") else {}
     T.sort(key=lambda r: -r["mfe_b"]["60"])
     rows = []
     for k, r in enumerate(T[:30], 1):
         re_first = r.get("t_re") is not None and (r.get("t_far") is None or r["t_re"] < r["t_far"]) and (r.get("t_fail") is None or r["t_re"] < r["t_fail"])
-        rows.append(f"| {k} | {r['sym']} | {hm(r['sig'])} | {hm(r['te'])} | {hm(r['tc'])} | {r['L'] / 1e8:g} | {r['e_gap_e_bps']:.0f} | {r['mfe_b']['60']:.0f} | {r['mfe_b_natr']['60']:.1f} | "
-                    f"{(r['t_peak']['60'] - r['tc']) / 60000:.1f} | {r['mae_pre']['60']:.0f} | {took(r)} | {r['cls']}{'+' + r['sub'] if r['sub'] else ''} | {'yes' if re_first else 'no'} |")
-    hdr = ("| # | coin | signal | entry | break | level | entry dist bps | MFE_b60 bps | NATR | peak min | MAE_pre bps | what we took | class | retest first |\n"
-           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+        rows.append(f"| {k} | {r['sym']} | {hm(r['sig'])} | {hm(r['te'])} | {hm(r['tc'])} | {r['L'] / 1e8:g} | {r['e_gap_e_bps']:.0f} | {r['mfe_b']['60']:.0f} | {mc.get(r['id'], 0) or 0:.0f} | {r['mfe_b_natr']['60']:.1f} | "
+                    f"{(r['t_peak']['60'] - r['tc']) / 60000:.1f} | {r['mae_pre']['60']:.0f} | {took(r)} | {r['cls']}{' (' + r['sub'] + ')' if r['sub'] else ''} | {'yes' if re_first else 'no'} |")
+    hdr = ("| # | coin | signal | entry | break | level | entry dist bps | MFE_b60 bps (tick) | by 1-min closes | NATR | peak min | MAE_pre bps | what we took | class | retest first |\n"
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     open(f"{d}/top30.md", "w").write(hdr + "\n".join(rows) + "\n")
     print(hdr + "\n".join(rows))
 
