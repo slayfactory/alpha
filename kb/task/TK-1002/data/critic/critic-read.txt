@@ -1,0 +1,810 @@
+## [recount] the executor's rows, my sums. pp a month against (a): 2025 · 2026 (to 10.12) | 2026 old · new days | whole period Σ Δ %
+S1 K0N (b): -0.52 · -0.12 | -0.34 · +2.55 | -4.07   (Σ % by period: -2.62 / -3.71 / +2.26)
+S1 K0N (c): -0.65 · -0.14 | -0.36 · +2.55 | -4.97   (Σ % by period: -3.25 / -3.99 / +2.26)
+S1 K0N (e): -0.65 · -0.14 | -0.36 · +2.55 | -4.97   (Σ % by period: -3.25 / -3.99 / +2.26)
+S1 K0N (f): -0.67 · -0.14 | -0.36 · +2.55 | -5.01   (Σ % by period: -3.33 / -3.94 / +2.26)
+S1 K5N (b): -0.52 · -0.03 | -0.24 · +2.55 | -2.93   (Σ % by period: -2.59 / -2.60 / +2.26)
+S1 K5N (c): -0.64 · -0.04 | -0.24 · +2.55 | -3.64   (Σ % by period: -3.22 / -2.68 / +2.26)
+S1 K5N (e): -0.64 · -0.04 | -0.24 · +2.55 | -3.64   (Σ % by period: -3.22 / -2.68 / +2.26)
+S1 K5N (f): -0.65 · -0.03 | -0.24 · +2.55 | -3.65   (Σ % by period: -3.27 / -2.64 / +2.26)
+S2 K0N (b): -1.19 · +0.43 | -0.40 · +10.71 | -0.89   (Σ % by period: -5.94 / -4.44 / +9.50)
+S2 K0N (c): -1.36 · +0.45 | -0.38 · +10.71 | -1.46   (Σ % by period: -6.82 / -4.14 / +9.50)
+S2 K0N (e): -1.36 · +0.45 | -0.38 · +10.71 | -1.46   (Σ % by period: -6.82 / -4.14 / +9.50)
+S2 K0N (f): -1.22 · +0.47 | -0.37 · +10.89 | -0.51   (Σ % by period: -6.10 / -4.07 / +9.66)
+S2 K5N (b): -1.16 · +0.51 | -0.31 · +10.71 | +0.23   (Σ % by period: -5.81 / -3.46 / +9.50)
+S2 K5N (c): -1.34 · +0.55 | -0.27 · +10.71 | -0.15   (Σ % by period: -6.68 / -2.97 / +9.50)
+S2 K5N (e): -1.34 · +0.55 | -0.27 · +10.71 | -0.15   (Σ % by period: -6.68 / -2.97 / +9.50)
+S2 K5N (f): -1.19 · +0.57 | -0.26 · +10.89 | +0.80   (Σ % by period: -5.95 / -2.90 / +9.66)
+S3 K0N (b): -1.11 · +0.43 | -0.41 · +10.73 | -0.50   (Σ % by period: -5.55 / -4.46 / +9.52)
+S3 K0N (c): -1.27 · +0.49 | -0.34 · +10.73 | -0.55   (Σ % by period: -6.36 / -3.71 / +9.52)
+S3 K0N (e): -1.27 · +0.49 | -0.34 · +10.73 | -0.55   (Σ % by period: -6.36 / -3.71 / +9.52)
+S3 K0N (f): -1.28 · +0.52 | -0.32 · +10.91 | -0.21   (Σ % by period: -6.38 / -3.51 / +9.68)
+S3 K5N (b): -1.11 · +0.51 | -0.32 · +10.73 | +0.49   (Σ % by period: -5.55 / -3.48 / +9.52)
+S3 K5N (c): -1.27 · +0.59 | -0.23 · +10.73 | +0.62   (Σ % by period: -6.36 / -2.54 / +9.52)
+S3 K5N (e): -1.27 · +0.59 | -0.23 · +10.73 | +0.62   (Σ % by period: -6.36 / -2.54 / +9.52)
+S3 K5N (f): -1.27 · +0.62 | -0.21 · +10.91 | +0.96   (Σ % by period: -6.37 / -2.34 / +9.68)
+cells other than (a): 24; 2025 negative in 24; 2026 to 13.11 negative in 24; 2026 whole (with the new days) positive in 16
+
+## [recount] the shape of the months: whole period 01.08.2025-10.12.2026, then the old period alone (to 13.11.2026, before RIVERUSDT)
+### whole period — 2,5 % stop + re-entry — K0N
+base 2,5 % stop                    Σ  +45.11 | stops 46 ·  -71.66 | small 251 ·  -30.87 | wins 342 · +147.64 | wait  49 d | dd  7.98 | worst month  -5.88 (2026-12) | m<0 5 | m>=3  8 | Sharpe 2.33 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 46
+(a)                                Σ  +43.60 | stops 17 ·  -27.43 | small 386 ·  -76.12 | wins 340 · +147.14 | wait  71 d | dd  7.50 | worst month  -7.21 (2026-12) | m<0 4 | m>=3  8 | Sharpe 2.47 | stops row 1 | minus row 13 | WR 46 | worst trade -3.00 | trades <= -1 %: 21
+(b)                                Σ  +39.53 | stops 16 ·  -24.81 | small 407 ·  -83.14 | wins 340 · +147.48 | wait  75 d | dd  7.50 | worst month  -4.87 (2026-12) | m<0 6 | m>=3  8 | Sharpe 2.27 | stops row 1 | minus row 14 | WR 45 | worst trade -3.00 | trades <= -1 %: 21
+(e)                                Σ  +38.63 | stops 16 ·  -24.81 | small 412 ·  -84.15 | wins 340 · +147.59 | wait  75 d | dd  7.50 | worst month  -4.87 (2026-12) | m<0 6 | m>=3  8 | Sharpe 2.22 | stops row 1 | minus row 14 | WR 44 | worst trade -3.00 | trades <= -1 %: 21
+(f)                                Σ  +38.59 | stops 16 ·  -24.79 | small 418 ·  -84.03 | wins 339 · +147.41 | wait  89 d | dd  7.50 | worst month  -4.87 (2026-12) | m<0 6 | m>=3  8 | Sharpe 2.22 | stops row 1 | minus row 14 | WR 44 | worst trade -3.00 | trades <= -1 %: 21
+### whole period — 2,5 % stop + re-entry — K5N
+base 2,5 % stop                    Σ  +57.47 | stops 35 ·  -53.79 | small 208 ·  -25.58 | wins 305 · +136.85 | wait  41 d | dd  5.49 | worst month  -4.66 (2026-12) | m<0 3 | m>=3 11 | Sharpe 3.18 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 35
+(a)                                Σ  +53.87 | stops 13 ·  -22.47 | small 322 ·  -59.94 | wins 304 · +136.28 | wait  36 d | dd  6.03 | worst month  -5.75 (2026-12) | m<0 4 | m>=3 11 | Sharpe 3.25 | stops row 1 | minus row 12 | WR 48 | worst trade -3.00 | trades <= -1 %: 14
+(b)                                Σ  +50.94 | stops 12 ·  -19.86 | small 340 ·  -65.82 | wins 304 · +136.61 | wait  39 d | dd  4.97 | worst month  -3.42 (2026-12) | m<0 4 | m>=3 11 | Sharpe 3.13 | stops row 1 | minus row 13 | WR 46 | worst trade -3.00 | trades <= -1 %: 14
+(e)                                Σ  +50.23 | stops 12 ·  -19.86 | small 344 ·  -66.64 | wins 304 · +136.73 | wait  39 d | dd  4.97 | worst month  -3.42 (2026-12) | m<0 4 | m>=3 11 | Sharpe 3.09 | stops row 1 | minus row 13 | WR 46 | worst trade -3.00 | trades <= -1 %: 14
+(f)                                Σ  +50.22 | stops 12 ·  -19.83 | small 349 ·  -66.49 | wins 303 · +136.54 | wait  39 d | dd  4.97 | worst month  -3.42 (2026-12) | m<0 4 | m>=3 11 | Sharpe 3.08 | stops row 1 | minus row 13 | WR 46 | worst trade -3.00 | trades <= -1 %: 14
+### whole period — 10 % stop — K0N
+base 2,5 % stop                    Σ  +45.11 | stops 46 ·  -71.66 | small 251 ·  -30.87 | wins 342 · +147.64 | wait  49 d | dd  7.98 | worst month  -5.88 (2026-12) | m<0 5 | m>=3  8 | Sharpe 2.33 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 46
+(a)                                Σ  +43.33 | stops  1 ·  -10.15 | small 346 ·  -74.59 | wins 295 · +128.07 | wait  34 d | dd 13.38 | worst month -13.09 (2026-12) | m<0 2 | m>=3  9 | Sharpe 2.29 | stops row 1 | minus row  9 | WR 46 | worst trade -10.15 | trades <= -1 %: 7
+(b)                                Σ  +42.44 | stops  0 ·   +0.00 | small 357 ·  -80.90 | wins 285 · +123.34 | wait  41 d | dd  4.69 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  8 | Sharpe 2.81 | stops row 0 | minus row 11 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+(e)                                Σ  +41.87 | stops  0 ·   +0.00 | small 359 ·  -81.82 | wins 284 · +123.69 | wait  41 d | dd  4.74 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  9 | Sharpe 2.77 | stops row 0 | minus row 11 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+(f)                                Σ  +42.82 | stops  0 ·   +0.00 | small 360 ·  -81.00 | wins 284 · +123.82 | wait  41 d | dd  4.74 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  9 | Sharpe 2.83 | stops row 0 | minus row 11 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+### whole period — 10 % stop — K5N
+base 2,5 % stop                    Σ  +57.47 | stops 35 ·  -53.79 | small 208 ·  -25.58 | wins 305 · +136.85 | wait  41 d | dd  5.49 | worst month  -4.66 (2026-12) | m<0 3 | m>=3 11 | Sharpe 3.18 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 35
+(a)                                Σ  +49.19 | stops  1 ·  -10.15 | small 288 ·  -57.77 | wins 262 · +117.11 | wait  35 d | dd 11.97 | worst month -11.69 (2026-12) | m<0 3 | m>=3 12 | Sharpe 2.71 | stops row 1 | minus row  8 | WR 48 | worst trade -10.15 | trades <= -1 %: 3
+(b)                                Σ  +49.42 | stops  0 ·   +0.00 | small 298 ·  -63.07 | wins 253 · +112.49 | wait  39 d | dd  2.52 | worst month  -1.82 (2026-12) | m<0 3 | m>=3  9 | Sharpe 3.55 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(e)                                Σ  +49.04 | stops  0 ·   +0.00 | small 300 ·  -63.81 | wins 252 · +112.85 | wait  39 d | dd  2.52 | worst month  -1.82 (2026-12) | m<0 3 | m>=3  9 | Sharpe 3.50 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(f)                                Σ  +50.00 | stops  0 ·   +0.00 | small 301 ·  -62.97 | wins 252 · +112.97 | wait  39 d | dd  2.52 | worst month  -1.82 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.58 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+### whole period — 10 % stop + far take — K0N
+base 2,5 % stop                    Σ  +45.11 | stops 46 ·  -71.66 | small 251 ·  -30.87 | wins 342 · +147.64 | wait  49 d | dd  7.98 | worst month  -5.88 (2026-12) | m<0 5 | m>=3  8 | Sharpe 2.33 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 46
+(a)                                Σ  +52.96 | stops  1 ·  -10.15 | small 420 ·  -85.04 | wins 221 · +148.15 | wait  63 d | dd 14.61 | worst month -13.56 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.37 | stops row 1 | minus row 12 | WR 34 | worst trade -10.15 | trades <= -1 %: 7
+(b)                                Σ  +52.47 | stops  0 ·   +0.00 | small 429 ·  -91.12 | wins 213 · +143.58 | wait  63 d | dd  5.39 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.76 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(e)                                Σ  +52.41 | stops  0 ·   +0.00 | small 431 ·  -92.04 | wins 212 · +144.45 | wait  63 d | dd  5.46 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.75 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(f)                                Σ  +52.75 | stops  0 ·   +0.00 | small 432 ·  -91.09 | wins 212 · +143.84 | wait  63 d | dd  5.46 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.77 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+### whole period — 10 % stop + far take — K5N
+base 2,5 % stop                    Σ  +57.47 | stops 35 ·  -53.79 | small 208 ·  -25.58 | wins 305 · +136.85 | wait  41 d | dd  5.49 | worst month  -4.66 (2026-12) | m<0 3 | m>=3 11 | Sharpe 3.18 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 35
+(a)                                Σ  +57.43 | stops  1 ·  -10.15 | small 352 ·  -67.02 | wins 198 · +134.60 | wait  64 d | dd 13.24 | worst month -12.03 (2026-12) | m<0 2 | m>=3  9 | Sharpe 2.72 | stops row 1 | minus row  9 | WR 36 | worst trade -10.15 | trades <= -1 %: 3
+(b)                                Σ  +57.92 | stops  0 ·   +0.00 | small 361 ·  -72.11 | wins 190 · +130.03 | wait  64 d | dd  3.64 | worst month  -2.16 (2026-12) | m<0 2 | m>=3  8 | Sharpe 3.30 | stops row 0 | minus row 12 | WR 34 | worst trade -1.55 | trades <= -1 %: 3
+(e)                                Σ  +58.05 | stops  0 ·   +0.00 | small 363 ·  -72.85 | wins 189 · +130.90 | wait  64 d | dd  3.64 | worst month  -2.16 (2026-12) | m<0 3 | m>=3  8 | Sharpe 3.29 | stops row 0 | minus row 12 | WR 34 | worst trade -1.55 | trades <= -1 %: 3
+(f)                                Σ  +58.40 | stops  0 ·   +0.00 | small 364 ·  -71.89 | wins 189 · +130.29 | wait  64 d | dd  3.48 | worst month  -2.16 (2026-12) | m<0 3 | m>=3  8 | Sharpe 3.31 | stops row 0 | minus row 12 | WR 34 | worst trade -1.55 | trades <= -1 %: 3
+### old period to 13.11.2026 — 2,5 % stop + re-entry — K0N
+base 2,5 % stop                    Σ  +50.47 | stops 42 ·  -65.31 | small 239 ·  -29.51 | wins 334 · +145.29 | wait  49 d | dd  7.98 | worst month  -2.14 (2025-08) | m<0 4 | m>=3  8 | Sharpe 2.75 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 42
+(a)                                Σ  +50.52 | stops 15 ·  -23.52 | small 364 ·  -70.75 | wins 332 · +144.80 | wait  71 d | dd  6.89 | worst month  -0.91 (2025-08) | m<0 3 | m>=3  8 | Sharpe 3.07 | stops row 1 | minus row 13 | WR 47 | worst trade -3.00 | trades <= -1 %: 18
+(b)                                Σ  +44.19 | stops 15 ·  -23.52 | small 383 ·  -77.42 | wins 332 · +145.13 | wait  75 d | dd  7.50 | worst month  -1.48 (2025-10) | m<0 5 | m>=3  8 | Sharpe 2.65 | stops row 1 | minus row 14 | WR 45 | worst trade -3.00 | trades <= -1 %: 19
+(e)                                Σ  +43.29 | stops 15 ·  -23.52 | small 388 ·  -78.43 | wins 332 · +145.24 | wait  75 d | dd  7.50 | worst month  -1.74 (2025-10) | m<0 5 | m>=3  8 | Sharpe 2.60 | stops row 1 | minus row 14 | WR 45 | worst trade -3.00 | trades <= -1 %: 19
+(f)                                Σ  +43.25 | stops 15 ·  -23.50 | small 393 ·  -78.31 | wins 331 · +145.06 | wait  89 d | dd  7.50 | worst month  -1.77 (2025-10) | m<0 5 | m>=3  8 | Sharpe 2.60 | stops row 1 | minus row 14 | WR 45 | worst trade -3.00 | trades <= -1 %: 19
+### old period to 13.11.2026 — 2,5 % stop + re-entry — K5N
+base 2,5 % stop                    Σ  +61.60 | stops 32 ·  -48.66 | small 198 ·  -24.35 | wins 298 · +134.61 | wait  41 d | dd  5.49 | worst month  -1.96 (2025-08) | m<0 2 | m>=3 11 | Sharpe 3.61 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 32
+(a)                                Σ  +59.33 | stops 11 ·  -18.56 | small 304 ·  -56.14 | wins 297 · +134.03 | wait  36 d | dd  4.67 | worst month  -1.42 (2026-10) | m<0 3 | m>=3 11 | Sharpe 3.85 | stops row 1 | minus row 12 | WR 49 | worst trade -3.00 | trades <= -1 %: 12
+(b)                                Σ  +54.14 | stops 11 ·  -18.56 | small 320 ·  -61.66 | wins 297 · +134.36 | wait  39 d | dd  4.97 | worst month  -1.45 (2026-10) | m<0 3 | m>=3 11 | Sharpe 3.47 | stops row 1 | minus row 13 | WR 47 | worst trade -3.00 | trades <= -1 %: 13
+(e)                                Σ  +53.43 | stops 11 ·  -18.56 | small 324 ·  -62.49 | wins 297 · +134.48 | wait  39 d | dd  4.97 | worst month  -1.45 (2026-10) | m<0 3 | m>=3 11 | Sharpe 3.42 | stops row 1 | minus row 13 | WR 47 | worst trade -3.00 | trades <= -1 %: 13
+(f)                                Σ  +53.42 | stops 11 ·  -18.54 | small 328 ·  -62.34 | wins 296 · +134.30 | wait  39 d | dd  4.97 | worst month  -1.45 (2026-10) | m<0 3 | m>=3 11 | Sharpe 3.42 | stops row 1 | minus row 13 | WR 47 | worst trade -3.00 | trades <= -1 %: 13
+### old period to 13.11.2026 — 10 % stop — K0N
+base 2,5 % stop                    Σ  +50.47 | stops 42 ·  -65.31 | small 239 ·  -29.51 | wins 334 · +145.29 | wait  49 d | dd  7.98 | worst month  -2.14 (2025-08) | m<0 4 | m>=3  8 | Sharpe 2.75 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 42
+(a)                                Σ  +55.89 | stops  0 ·   +0.00 | small 331 ·  -69.83 | wins 287 · +125.72 | wait  34 d | dd  4.23 | worst month  -0.44 (2026-10) | m<0 1 | m>=3  8 | Sharpe 3.89 | stops row 0 | minus row  9 | WR 46 | worst trade -2.12 | trades <= -1 %: 5
+(b)                                Σ  +45.51 | stops  0 ·   +0.00 | small 340 ·  -75.78 | wins 278 · +121.29 | wait  41 d | dd  4.69 | worst month  -1.27 (2025-09) | m<0 2 | m>=3  7 | Sharpe 3.14 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(e)                                Σ  +44.94 | stops  0 ·   +0.00 | small 342 ·  -76.70 | wins 277 · +121.64 | wait  41 d | dd  4.74 | worst month  -1.27 (2025-09) | m<0 2 | m>=3  8 | Sharpe 3.10 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(f)                                Σ  +45.73 | stops  0 ·   +0.00 | small 343 ·  -76.04 | wins 277 · +121.77 | wait  41 d | dd  4.74 | worst month  -0.84 (2025-09) | m<0 2 | m>=3  8 | Sharpe 3.15 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+### old period to 13.11.2026 — 10 % stop — K5N
+base 2,5 % stop                    Σ  +61.60 | stops 32 ·  -48.66 | small 198 ·  -24.35 | wins 298 · +134.61 | wait  41 d | dd  5.49 | worst month  -1.96 (2025-08) | m<0 2 | m>=3 11 | Sharpe 3.61 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 32
+(a)                                Σ  +60.35 | stops  0 ·   +0.00 | small 276 ·  -54.52 | wins 255 · +114.87 | wait  35 d | dd  2.52 | worst month  -1.74 (2026-10) | m<0 2 | m>=3 11 | Sharpe 4.49 | stops row 0 | minus row  8 | WR 48 | worst trade -1.39 | trades <= -1 %: 2
+(b)                                Σ  +51.08 | stops  0 ·   +0.00 | small 284 ·  -59.46 | wins 247 · +110.55 | wait  39 d | dd  2.52 | worst month  -1.63 (2026-10) | m<0 2 | m>=3  8 | Sharpe 3.80 | stops row 0 | minus row  9 | WR 47 | worst trade -1.55 | trades <= -1 %: 3
+(e)                                Σ  +50.70 | stops  0 ·   +0.00 | small 286 ·  -60.20 | wins 246 · +110.90 | wait  39 d | dd  2.52 | worst month  -1.63 (2026-10) | m<0 2 | m>=3  8 | Sharpe 3.76 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(f)                                Σ  +51.49 | stops  0 ·   +0.00 | small 287 ·  -59.53 | wins 246 · +111.02 | wait  39 d | dd  2.52 | worst month  -1.63 (2026-10) | m<0 2 | m>=3  9 | Sharpe 3.82 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+### old period to 13.11.2026 — 10 % stop + far take — K0N
+base 2,5 % stop                    Σ  +50.47 | stops 42 ·  -65.31 | small 239 ·  -29.51 | wins 334 · +145.29 | wait  49 d | dd  7.98 | worst month  -2.14 (2025-08) | m<0 4 | m>=3  8 | Sharpe 2.75 | stops row 2 | minus row  9 | WR 54 | worst trade -3.05 | trades <= -1 %: 42
+(a)                                Σ  +67.19 | stops  0 ·   +0.00 | small 401 ·  -79.63 | wins 217 · +146.82 | wait  37 d | dd  5.30 | worst month  -1.09 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.67 | stops row 0 | minus row 11 | WR 35 | worst trade -2.12 | trades <= -1 %: 5
+(b)                                Σ  +57.17 | stops  0 ·   +0.00 | small 408 ·  -85.35 | wins 210 · +142.52 | wait  37 d | dd  5.39 | worst month  -0.97 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.12 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(e)                                Σ  +57.12 | stops  0 ·   +0.00 | small 410 ·  -86.27 | wins 209 · +143.39 | wait  39 d | dd  5.46 | worst month  -0.97 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.12 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(f)                                Σ  +57.30 | stops  0 ·   +0.00 | small 411 ·  -85.48 | wins 209 · +142.78 | wait  39 d | dd  5.46 | worst month  -0.97 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.12 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+### old period to 13.11.2026 — 10 % stop + far take — K5N
+base 2,5 % stop                    Σ  +61.60 | stops 32 ·  -48.66 | small 198 ·  -24.35 | wins 298 · +134.61 | wait  41 d | dd  5.49 | worst month  -1.96 (2025-08) | m<0 2 | m>=3 11 | Sharpe 3.61 | stops row 2 | minus row  8 | WR 56 | worst trade -3.05 | trades <= -1 %: 32
+(a)                                Σ  +70.00 | stops  0 ·   +0.00 | small 337 ·  -63.26 | wins 194 · +133.26 | wait  37 d | dd  3.18 | worst month  -2.15 (2026-10) | m<0 1 | m>=3  9 | Sharpe 4.12 | stops row 0 | minus row  9 | WR 37 | worst trade -1.39 | trades <= -1 %: 2
+(b)                                Σ  +60.97 | stops  0 ·   +0.00 | small 344 ·  -68.00 | wins 187 · +128.97 | wait  37 d | dd  3.07 | worst month  -2.04 (2026-10) | m<0 1 | m>=3  8 | Sharpe 3.60 | stops row 0 | minus row 12 | WR 35 | worst trade -1.55 | trades <= -1 %: 3
+(e)                                Σ  +61.10 | stops  0 ·   +0.00 | small 346 ·  -68.73 | wins 186 · +129.84 | wait  37 d | dd  3.07 | worst month  -2.04 (2026-10) | m<0 2 | m>=3  8 | Sharpe 3.59 | stops row 0 | minus row 12 | WR 35 | worst trade -1.55 | trades <= -1 %: 3
+(f)                                Σ  +61.29 | stops  0 ·   +0.00 | small 347 ·  -67.94 | wins 186 · +129.23 | wait  37 d | dd  3.07 | worst month  -2.04 (2026-10) | m<0 2 | m>=3  8 | Sharpe 3.59 | stops row 0 | minus row 12 | WR 35 | worst trade -1.55 | trades <= -1 %: 3
+
+## [recount] months, 10 % stop, K0N: base | (a) | (b) | (b) − (a)
+2025-08 |  -2.14 |  +0.97 |  +0.97 |  +0.00
+2025-09 |  -0.22 |  +0.16 |  -1.27 |  -1.44
+2025-10 |  -0.01 |  +2.41 |  +1.27 |  -1.14
+2025-11 | +10.46 | +10.81 |  +9.74 |  -1.06
+2025-12 |  +7.16 |  +7.18 |  +4.88 |  -2.31
+2026-01 |  +5.22 |  +6.16 |  +5.96 |  -0.20
+2026-02 |  +4.28 |  +4.13 |  +4.13 |  +0.00
+2026-03 |  +1.36 |  +1.48 |  +0.52 |  -0.96
+2026-04 |  +3.58 |  +3.18 |  +3.18 |  +0.00
+2026-05 |  +8.48 |  +4.67 |  +3.02 |  -1.65
+2026-06 |  -0.12 |  +3.45 |  +1.71 |  -1.74
+2026-07 |  +1.87 |  +4.11 |  +4.11 |  +0.00
+2026-08 |  +1.90 |  +2.18 |  +2.18 |  +0.00
+2026-09 |  +5.30 |  +2.57 |  +2.57 |  +0.00
+2026-10 |  +0.04 |  -0.44 |  -0.33 |  +0.11
+2026-11 |  +3.82 |  +3.39 |  +3.02 |  -0.37
+2026-12 |  -5.88 | -13.09 |  -3.22 |  +9.87
+(b) against (a): better in 2 months, worse in 9, equal in 6
+
+## [recount] trades that take a slot freed by an earlier exit (first-come), 10 % stop K0N: in the variant's first-come rows and not in (a)'s
+(b): gained none | lost none
+(e): gained 2026-09-04 TUSDT trail +1.77 | lost none
+(f): gained 2025-09-15 XNYUSDT trail +0.31; 2026-09-04 TUSDT trail +1.77 | lost none
+
+# ===== 10 % stop — K0N (cn_s10p0_m1_sk): rows 650, decided at the 61st second 304 (engine exits 141), skipped {}
+## [list] trades the widest clause (e) newly fires on: day coin | engine row | depth bps our way · longest run s · coin noise bps (1-min range) · depth / noise | at 60 s bps against | Δ exit | re-entry | Δ with re-entry | Δ re-entry with its own 2,5 % stop
+2025-08-06 PUMPUSDT        trail  +0.33 fc 1 |   13.9 ·  6 ·   42.6 ·  0.33 |   +63.5 |  -0.69 | ride   1383 |  -0.36 |  -0.36
+2025-09-08 JELLYJELLYUSDT  rt     +0.11 fc 1 |   11.3 ·  1 ·   45.1 ·  0.25 |    +1.0 |  -0.14 | ride      5 |  -0.03 |  -0.03
+2025-09-15 PUMPUSDT        rt     -0.14 fc 1 |   14.3 ·  2 ·   53.1 ·  0.27 |   +43.1 |  -0.11 | ride    143 |  -0.24 |  -0.24
+2025-09-25 AVNTUSDT        trail  +0.49 fc 1 |   16.3 ·  2 ·   48.0 ·  0.34 |   +12.7 |  -0.78 | ride     17 |  -0.19 |  -0.19
+2025-09-28 STBLUSDT        rt     +0.16 fc 1 |   10.0 ·  1 ·   46.9 ·  0.21 |    +9.7 |  -0.42 | ride     12 |  -0.13 |  -0.13
+2025-10-03 EDENUSDT        rt     -0.20 fc 1 |   10.2 ·  3 ·   44.5 ·  0.23 |    +1.0 |  +0.06 | ride    228 |  -0.03 |  -0.03
+2025-10-07 TUTUSDT         rt     -0.16 fc 1 |   18.1 ·  6 ·   59.6 ·  0.30 |    +2.2 |  -0.05 | ride      3 |  -0.10 |  -0.10
+2025-10-16 TAUSDT          rt     -0.04 fc 1 |   11.0 ·  1 ·   76.3 ·  0.14 |   +16.9 |  -0.10 | ride    881 |  -0.12 |  -0.12
+2025-10-23 PORT3USDT       rt     -0.19 fc 1 |   14.4 ·  5 ·   42.2 ·  0.34 |   +19.0 |  -0.13 | ride      6 |  -0.17 |  -0.17
+2025-10-28 GIGGLEUSDT      trail  +0.54 fc 1 |   18.2 ·  1 ·   41.9 ·  0.43 |   +36.4 |  -1.09 | ride    297 |  -0.44 |  -0.44
+2025-11-03 ZENUSDT         rt     +0.07 fc 1 |   14.2 ·  2 ·   48.4 ·  0.29 |    +1.6 |  -0.12 | ride      7 |  -0.04 |  -0.04
+2025-11-24 DYMUSDT         trail  +0.20 fc 1 |   10.3 ·  1 ·   65.7 ·  0.16 |   +34.8 |  -0.41 | ride     20 |  -0.20 |  -0.20
+2025-11-26 APRUSDT         rt     +0.14 fc 1 |   12.2 ·  1 ·   39.5 ·  0.31 |   +26.1 |  -0.53 | none        |  -0.53 |  -0.53
+2025-12-15 CYSUSDT         trail  +1.62 fc 1 |   12.3 ·  1 ·   40.3 ·  0.30 |  +130.2 |  -2.31 | ride    721 |  -0.68 |  -0.68
+2026-01-08 MAGMAUSDT       rt     -0.02 fc 1 |   11.3 ·  1 ·   51.2 ·  0.22 |   +16.1 |  -0.09 | ride    667 |  -0.11 |  -0.11
+2026-01-29 SKRUSDT         rt     -0.14 fc 1 |   10.8 ·  1 ·   44.3 ·  0.24 |    +8.3 |  -0.11 | ride     30 |  -0.15 |  -0.15
+2026-02-05 AVAXUSDT        rt     -0.11 fc 1 |   16.2 ·  9 ·   43.7 ·  0.37 |   +12.4 |  -0.18 | ride      6 |  -0.19 |  -0.19
+2026-03-18 COLLECTUSDT     rt     -0.01 fc 1 |   14.1 ·  2 ·   66.4 ·  0.21 |   +24.4 |  -0.40 | ride     84 |  -0.30 |  -0.30
+2026-03-24 APTUSDT         rt     -0.20 fc 1 |   15.3 ·  1 ·   44.2 ·  0.35 |   +61.6 |  -0.56 | ride   1173 |  -0.62 |  -0.62
+2026-05-31 TAUSDT          rt     -0.08 fc 1 |   10.1 ·  2 ·  161.9 ·  0.06 |  +143.9 |  -1.47 | ride     68 |  -1.48 |  -1.48
+2026-05-31 TAUSDT          rt     -0.13 fc 1 |   11.3 ·  1 ·   68.4 ·  0.17 |   +54.0 |  -0.19 | ride    386 |  -0.30 |  -0.30
+2026-06-02 NEARUSDT        rt     -0.18 fc 1 |   10.6 ·  1 ·   44.4 ·  0.24 |   +43.7 |  -0.43 | ride     40 |  -0.49 |  -0.49
+2026-06-25 AAVEUSDT        trail  +1.10 fc 1 |   12.6 ·  2 ·   39.8 ·  0.32 |   +33.0 |  -1.32 | ride      5 |  -0.21 |  -0.21
+2026-09-04 ANKRUSDT        trail  +1.09 fc 1 |   13.4 ·  5 ·   45.9 ·  0.29 |    +5.8 |  -1.28 | ride      1 |  -0.08 |  -0.08
+2026-10-11 GTCUSDT         rt     -0.16 fc 1 |   12.0 ·  2 ·   39.7 ·  0.30 |    +1.6 |  +0.11 | ride      6 |  -0.03 |  -0.03
+2026-11-23 VVVUSDT         trail  +0.30 fc 1 |   12.9 ·  3 ·   40.0 ·  0.32 |    +7.9 |  -0.37 | ride      6 |  -0.08 |  -0.08
+2026-12-10 RIVERUSDT       stop  -10.15 fc 1 |   18.3 ·  3 ·   39.3 ·  0.47 |    +5.8 |  +9.87 | none        |  +9.87 |  +9.87
+## [ladder] decision at 60 s, level untouched, busy, close at or over the entry; the clause «our way» varied. Newly fired against (a), no re-entry
+run of >= 2 s deeper than 10 bps               n  12 (Δ > 0:  0) | stops  0 ·  +0.00 | small   6 ·  -1.47 | wins   6 ·  -4.89 | Σ  -6.36 | pp/mo 2025 -1.00 · 2026 old -0.12 · new days Σ +0.00 (0) | best MAGMAUSDT -0.09 → without it -6.27
+run of >= 3 s deeper than 10 bps               n  19 (Δ > 0:  1) | stops  0 ·  +0.00 | small  10 ·  -3.33 | wins   9 ·  -7.11 | Σ -10.44 | pp/mo 2025 -1.20 · 2026 old -0.40 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -10.56
+run of >= 4 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -0.89 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -10.76
+run of >= 5 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -0.89 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -10.76
+run of >= 8 s deeper than 10 bps               n  26 (Δ > 0:  3) | stops  1 ·  +9.87 | small  13 ·  -3.45 | wins  12 ·  -9.46 | Σ  -3.04 | pp/mo 2025 -1.36 · 2026 old -0.52 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -12.91
+run of >= 10 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+run of >= 15 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+run of >= 30 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+a close deeper than 12.5 bps                   n  13 (Δ > 0:  2) | stops  0 ·  +0.00 | small   8 ·  -2.21 | wins   5 ·  -3.80 | Σ  -6.01 | pp/mo 2025 -0.77 · 2026 old -0.20 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -6.12
+a close deeper than 15 bps                     n  21 (Δ > 0:  2) | stops  0 ·  +0.00 | small  11 ·  -2.84 | wins  10 ·  -7.59 | Σ -10.43 | pp/mo 2025 -0.98 · 2026 old -0.47 · new days Σ -0.37 (1) | best GTCUSDT +0.11 → without it -10.55
+a close deeper than 20 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+a close deeper than 30 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+a close deeper than 50 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+no clause (e)                                  n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+a close deeper than 0.25 x coin noise: adds    n  10 (Δ > 0:  1) | stops  0 ·  +0.00 | small   8 ·  -2.72 | wins   2 ·  -0.82 | Σ  -3.54 | pp/mo 2025 -0.17 · 2026 old -0.24 · new days Σ +0.00 (0) | best EDENUSDT +0.06 → without it -3.60
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 0.5 x coin noise: adds     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 1 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 2 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+(f) close within 10 bps under the entry        n  36 (Δ > 0: 10) | stops  1 ·  +9.87 | small  22 ·  -2.78 | wins  13 ·  -9.67 | Σ  -2.58 | pp/mo 2025 -1.28 · 2026 old -0.53 · new days Σ +9.66 (3) | best RIVERUSDT +9.87 → without it -12.45
+## [reentry] the same newly fired trades with ONE re-entry at the entry line (ride to the original exit) / the re-entry with its own 2,5 % stop
+(b) run >= 5 s · no re-entry                   n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -0.89 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -10.76
+(b) run >= 5 s · one re-entry                  n  22 (Δ > 0:  1) | stops  1 ·  +9.87 | small  11 ·  -3.88 | wins  10 ·  -2.53 | Σ  +3.46 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -6.41 | re-entry states {'ride': 20, 'none': 2}
+(b) run >= 5 s · re-entry, own 2,5 % stop      n  22 (Δ > 0:  1) | stops  1 ·  +9.87 | small  11 ·  -3.88 | wins  10 ·  -2.53 | Σ  +3.46 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -6.41 | re-entries stopped at 2,5 %: 0
+(e) no clause · no re-entry                    n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+(e) no clause · one re-entry                   n  27 (Δ > 0:  1) | stops  1 ·  +9.87 | small  14 ·  -4.33 | wins  12 ·  -2.98 | Σ  +2.56 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -7.31 | re-entry states {'ride': 25, 'none': 2}
+(e) no clause · re-entry, own 2,5 % stop       n  27 (Δ > 0:  1) | stops  1 ·  +9.87 | small  14 ·  -4.33 | wins  12 ·  -2.98 | Σ  +2.56 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -7.31 | re-entries stopped at 2,5 %: 0
+## [touch] the other switch-off conditions (no re-entry). Newly fired against (a)
+(a) clause, level touch ignored                n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+(a) clause, only a CLOSE at the level counts   n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+no clause, level touch ignored                 n  28 (Δ > 0:  4) | stops  1 ·  +9.87 | small  15 ·  -3.59 | wins  12 ·  -9.46 | Σ  -3.18 | pp/mo 2025 -1.35 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.05
+no clause, only a CLOSE at the level counts    n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ  -3.22 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -13.10
+(a) clause, quiet coins too (busy off)         n  55 (Δ > 0:  5) | stops  0 ·  +0.00 | small  19 ·  -2.39 | wins  36 · -25.29 | Σ -27.68 | pp/mo 2025 -2.70 · 2026 old -1.26 · new days Σ -0.32 (1) | best TRBUSDT +0.09 → without it -27.76
+no clause, quiet coins too                     n  84 (Δ > 0:  8) | stops  1 ·  +9.87 | small  34 ·  -6.05 | wins  49 · -35.28 | Σ -31.46 | pp/mo 2025 -4.07 · 2026 old -1.84 · new days Σ +9.18 (3) | best RIVERUSDT +9.87 → without it -41.33
+no clause, touch ignored, quiet too            n  85 (Δ > 0:  9) | stops  1 ·  +9.87 | small  35 ·  -6.01 | wins  49 · -35.28 | Σ -31.42 | pp/mo 2025 -4.06 · 2026 old -1.84 · new days Σ +9.18 (3) | best RIVERUSDT +9.87 → without it -41.29
+left alone by the widest clause (e): 131 trades {'not busy': 58, 'level touched': 62, 'under the entry at 60 s': 11}; of them stops 0, Σ +42.98 %, worst -0.35
+## [roll] the rule re-armed (the exit itself with a debounce): from the 60th second on, exit at the first second whose close and the H − 1 closes before it are all at or over the entry, level untouched since the entry, coin busy (flag of the first 60 s); the engine's exits (a) stay. Newly fired against (a)
+H = 5 s                                        n  32 (Δ > 0:  5) | stops  1 ·  +9.86 | small  20 ·  -3.61 | wins  11 ·  -9.38 | Σ  -3.13 | pp/mo 2025 -1.34 · 2026 old -0.54 · new days Σ +9.53 (3) | best RIVERUSDT +9.86 → without it -12.98 | fired at the 60th second 20, later 12 (median second 69)
+H = 5 s, one re-entry                          n  32 (Δ > 0:  1) | stops  1 ·  +9.86 | small  20 ·  -4.99 | wins  11 ·  -3.00 | Σ  +1.87 | pp/mo 2025 -0.75 · 2026 old -0.37 · new days Σ +9.67 (3) | best RIVERUSDT +9.86 → without it -7.98
+H = 15 s                                       n  30 (Δ > 0:  4) | stops  1 ·  +9.78 | small  19 ·  -4.23 | wins  10 ·  -9.21 | Σ  -3.66 | pp/mo 2025 -1.52 · 2026 old -0.54 · new days Σ +9.90 (2) | best RIVERUSDT +9.78 → without it -13.44 | fired at the 60th second 16, later 14 (median second 79)
+H = 15 s, one re-entry                         n  30 (Δ > 0:  2) | stops  1 ·  +9.78 | small  19 ·  -5.14 | wins  10 ·  -3.13 | Σ  +1.51 | pp/mo 2025 -0.83 · 2026 old -0.37 · new days Σ +9.74 (2) | best RIVERUSDT +9.78 → without it -8.26
+H = 30 s                                       n  29 (Δ > 0:  4) | stops  1 ·  +9.55 | small  19 ·  -4.53 | wins   9 ·  -8.01 | Σ  -2.99 | pp/mo 2025 -1.56 · 2026 old -0.44 · new days Σ +9.61 (2) | best RIVERUSDT +9.55 → without it -12.54 | fired at the 60th second 9, later 20 (median second 88)
+H = 30 s, one re-entry                         n  29 (Δ > 0:  2) | stops  1 ·  +9.55 | small  19 ·  -5.44 | wins   9 ·  -3.12 | Σ  +0.99 | pp/mo 2025 -0.87 · 2026 old -0.37 · new days Σ +9.45 (2) | best RIVERUSDT +9.55 → without it -8.56
+H = 60 s                                       n  25 (Δ > 0:  4) | stops  1 ·  +9.34 | small  17 ·  -3.83 | wins   7 ·  -6.86 | Σ  -1.35 | pp/mo 2025 -1.56 · 2026 old -0.27 · new days Σ +9.45 (2) | best RIVERUSDT +9.34 → without it -10.69 | fired at the 60th second 0, later 25 (median second 115)
+H = 60 s, one re-entry                         n  25 (Δ > 0:  2) | stops  1 ·  +9.34 | small  17 ·  -4.72 | wins   7 ·  -3.28 | Σ  +1.34 | pp/mo 2025 -0.91 · 2026 old -0.31 · new days Σ +9.29 (2) | best RIVERUSDT +9.34 → without it -8.00
+### the trades of H = 15 s: day coin | engine row | second of the exit | Δ exit | Δ with re-entry
+2025-08-06 PUMPUSDT        trail  +0.33 |   60 |  -0.69 |  -0.36
+2025-09-10 LINEAUSDT       rt     -0.18 |   80 |  -0.50 |  -0.50
+2025-09-15 PUMPUSDT        rt     -0.14 |   60 |  -0.11 |  -0.24
+2025-09-15 XPINUSDT        rt     -0.35 |  110 |  +0.24 |  +0.24
+2025-09-25 AVNTUSDT        trail  +0.49 |   64 |  -0.78 |  -0.19
+2025-09-28 STBLUSDT        rt     +0.16 |   70 |  -0.53 |  -0.24
+2025-10-03 EDENUSDT        rt     -0.20 |   88 |  -0.17 |  -0.25
+2025-10-07 TUTUSDT         rt     -0.16 |   60 |  -0.05 |  -0.10
+2025-10-08 TWTUSDT         rt     -0.02 |   78 |  -0.03 |  -0.05
+2025-10-16 TAUSDT          rt     -0.04 |   70 |  -0.21 |  -0.23
+2025-10-23 PORT3USDT       rt     -0.19 |   81 |  -0.15 |  -0.19
+2025-10-28 GIGGLEUSDT      trail  +0.54 |   60 |  -1.09 |  -0.44
+2025-11-03 ZENUSDT         rt     +0.07 |  126 |  -0.26 |  -0.18
+2025-11-24 DYMUSDT         trail  +0.20 |   60 |  -0.41 |  -0.20
+2025-11-26 APRUSDT         rt     +0.14 |   60 |  -0.53 |  -0.53
+2025-12-15 CYSUSDT         trail  +1.62 |   60 |  -2.31 |  -0.68
+2026-01-08 MAGMAUSDT       rt     -0.02 |   60 |  -0.09 |  -0.11
+2026-01-29 SKRUSDT         rt     -0.14 |   60 |  -0.11 |  -0.15
+2026-02-05 AVAXUSDT        rt     -0.11 |   60 |  -0.18 |  -0.19
+2026-03-18 COLLECTUSDT     rt     -0.01 |   68 |  -0.34 |  -0.23
+2026-03-24 APTUSDT         rt     -0.20 |   60 |  -0.56 |  -0.62
+2026-03-30 HUMAUSDT        rt     -0.04 |   75 |  -0.10 |  -0.13
+2026-05-31 TAUSDT          rt     -0.08 |   60 |  -1.47 |  -1.48
+2026-05-31 TAUSDT          rt     -0.13 |   60 |  -0.19 |  -0.30
+2026-06-02 NEARUSDT        rt     -0.18 |   60 |  -0.43 |  -0.49
+2026-06-25 AAVEUSDT        trail  +1.10 |   60 |  -1.32 |  -0.21
+2026-09-04 ANKRUSDT        trail  +1.09 |   60 |  -1.28 |  -0.08
+2026-10-11 GTCUSDT         rt     -0.16 |  112 |  +0.08 |  -0.07
+2026-11-30 TAGUSDT         rt     -0.18 |   80 |  +0.12 |  -0.04
+2026-12-10 RIVERUSDT       stop  -10.15 |   71 |  +9.78 |  +9.78
+## [twin] the same insurance by price alone: rule (a) as now and a hard stop tighter than 10 % (model: market exit at the end of the second whose high is X % over the entry; trades open at the 61st second only)
+trades (a) leaves alone by the worst move against us: >= 2,5 %: 6 · >= 3 %: 5 · >= 5 %: 4; 2026-12-10 RIVERUSDT worst 10.0 % → ended -10.15; 2025-09-15 XPINUSDT worst 8.0 % → ended -0.35; 2026-03-20 BEATUSDT worst 5.1 % → ended -0.03; 2025-08-25 MYXUSDT worst 5.1 % → ended +0.53; 2026-07-06 UBUSDT worst 3.1 % → ended +0.35; 2025-10-28 YBUSDT worst 3.0 % → ended +0.11
+hard stop 3 % instead of 10 %                  n   5 (Δ > 0:  1) | stops  1 ·  +6.98 | small   2 ·  -2.71 | wins   2 ·  -3.94 | Σ  +0.33 | pp/mo 2025 -0.66 · 2026 old -0.30 · new days Σ +6.98 (1) | best RIVERUSDT +6.98 → without it -6.65
+hard stop 4 % instead of 10 %                  n   4 (Δ > 0:  1) | stops  1 ·  +6.03 | small   2 ·  -3.70 | wins   1 ·  -2.58 | Σ  -0.25 | pp/mo 2025 -0.84 · 2026 old -0.19 · new days Σ +6.03 (1) | best RIVERUSDT +6.03 → without it -6.28
+hard stop 5 % instead of 10 %                  n   4 (Δ > 0:  1) | stops  1 ·  +5.02 | small   2 ·  -4.51 | wins   1 ·  -3.02 | Σ  -2.51 | pp/mo 2025 -1.04 · 2026 old -0.21 · new days Σ +5.02 (1) | best RIVERUSDT +5.02 → without it -7.53
+hard stop 6 % instead of 10 %                  n   2 (Δ > 0:  1) | stops  1 ·  +3.88 | small   1 ·  -2.67 | wins   0 ·  +0.00 | Σ  +1.21 | pp/mo 2025 -0.53 · 2026 old +0.00 · new days Σ +3.88 (1) | best RIVERUSDT +3.88 → without it -2.67
+hard stop 7.5 % instead of 10 %                n   2 (Δ > 0:  1) | stops  1 ·  +2.46 | small   1 ·  -3.47 | wins   0 ·  +0.00 | Σ  -1.01 | pp/mo 2025 -0.69 · 2026 old +0.00 · new days Σ +2.46 (1) | best RIVERUSDT +2.46 → without it -3.47
+## [strict] the opposite direction: the engine's exits (a) that would NOT happen if the adverse state had to hold; priced by the no-rule twin rows of the old windows (to 24.11). Δ = twin − rule row, by the class of the twin row
+engine exits with a twin row: 132 of 141
+all exits undone (the price of rule (a) itself)            exits undone 132 | twin stops  9 · -45.00 | small  57 ·  +9.11 | wins  66 · +49.18 | Σ +13.28 | pp/mo 2025 +0.02 · 2026 old +1.19 | trades worse than −2,5 % let back: 9 · -50.20
+exit only if the last 5 closes are all at or over the entry exits undone   2 | twin stops  0 ·  +0.00 | small   1 ·  -0.14 | wins   1 ·  +0.21 | Σ  +0.06 | pp/mo 2025 +0.01 · 2026 old +0.00 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if the last 15 closes are all at or over the entry exits undone   9 | twin stops  1 ·  -5.00 | small   4 ·  -0.28 | wins   4 ·  +1.88 | Σ  -3.41 | pp/mo 2025 -0.86 · 2026 old +0.08 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 30 closes are all at or over the entry exits undone  14 | twin stops  1 ·  -5.00 | small   7 ·  -0.17 | wins   6 ·  +3.23 | Σ  -1.94 | pp/mo 2025 -0.66 · 2026 old +0.12 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 60 closes are all at or over the entry exits undone  50 | twin stops  3 · -19.41 | small  26 ·  +0.27 | wins  21 · +10.41 | Σ  -8.73 | pp/mo 2025 -2.04 · 2026 old +0.12 | trades worse than −2,5 % let back: 3 · -20.06
+exit only if >= 2.5 bps against us at 60 s                 exits undone   6 | twin stops  0 ·  +0.00 | small   2 ·  -0.26 | wins   4 ·  +1.96 | Σ  +1.70 | pp/mo 2025 -0.01 · 2026 old +0.16 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 5 bps against us at 60 s                   exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.15 | Σ  +1.89 | pp/mo 2025 -0.01 · 2026 old +0.18 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 7.5 bps against us at 60 s                 exits undone  11 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins   6 ·  +2.51 | Σ  +2.26 | pp/mo 2025 +0.07 · 2026 old +0.17 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 10 bps against us at 60 s                  exits undone  15 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins  10 ·  +3.66 | Σ  +3.41 | pp/mo 2025 +0.17 · 2026 old +0.23 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 12.5 bps against us at 60 s                exits undone  20 | twin stops  1 ·  -5.00 | small   8 ·  -0.44 | wins  11 ·  +4.01 | Σ  -1.43 | pp/mo 2025 -0.84 · 2026 old +0.25 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 15 bps against us at 60 s                  exits undone  22 | twin stops  1 ·  -5.00 | small  10 ·  -0.54 | wins  11 ·  +4.01 | Σ  -1.52 | pp/mo 2025 -0.84 · 2026 old +0.24 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 20 bps against us at 60 s                  exits undone  38 | twin stops  1 ·  -5.00 | small  19 ·  -0.55 | wins  18 ·  +7.21 | Σ  +1.66 | pp/mo 2025 -0.77 · 2026 old +0.50 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 40 bps against us at 60 s                  exits undone  61 | twin stops  2 · -15.02 | small  32 ·  +0.29 | wins  27 · +13.88 | Σ  -0.86 | pp/mo 2025 -1.93 · 2026 old +0.79 | trades worse than −2,5 % let back: 2 · -15.30
+exit only if >= 0.1 x coin noise against us at 60 s        exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.15 | Σ  +1.89 | pp/mo 2025 -0.01 · 2026 old +0.18 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 0.25 x coin noise against us at 60 s       exits undone  18 | twin stops  1 ·  -5.00 | small   6 ·  -0.24 | wins  11 ·  +4.01 | Σ  -1.23 | pp/mo 2025 -0.83 · 2026 old +0.26 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 0.5 x coin noise against us at 60 s        exits undone  46 | twin stops  1 ·  -5.00 | small  23 ·  -0.20 | wins  22 ·  +8.95 | Σ  +3.75 | pp/mo 2025 -0.41 · 2026 old +0.53 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 1 x coin noise against us at 60 s          exits undone  79 | twin stops  2 · -15.02 | small  43 ·  +2.48 | wins  34 · +18.27 | Σ  +5.73 | pp/mo 2025 -1.64 · 2026 old +1.26 | trades worse than −2,5 % let back: 2 · -15.30
+### the engine's exits standing under 20 bps over the entry at the 60th second: day coin | bps against at 60 s | coin noise bps | rule row % | twin row (kind, %) | Δ if not exited
+2026-04-07 ARIAUSDT        |   1.0 |   41.7 |  -0.06 | trail  +0.79 |  +0.85
+2025-10-03 ZECUSDT         |   1.0 |   60.5 |  -0.04 | rt     -0.16 |  -0.12
+2025-08-08 BBUSDT          |   1.8 |   40.0 |  -0.07 | rt     +0.13 |  +0.21
+2025-10-19 EVAAUSDT        |   2.3 |   42.7 |  -0.01 | rt     -0.15 |  -0.14
+2026-05-14 FFUSDT          |   2.3 |   46.3 |  -0.04 | rt     +0.10 |  +0.14
+2026-06-28 HEIUSDT         |   2.4 |   40.3 |  -0.03 | trail  +0.74 |  +0.77
+2026-08-08 UBUSDT          |   4.0 |   54.0 |  -0.05 | rt     -0.05 |  +0.00
+2026-01-30 PIPPINUSDT      |   4.3 |   45.1 |  -0.06 | rt     +0.13 |  +0.18
+2025-12-15 FORMUSDT        |   6.9 |   44.2 |  -0.12 | rt     -0.07 |  +0.05
+2026-09-22 ZAMAUSDT        |   7.4 |   45.5 |  -0.08 | rt     -0.12 |  -0.04
+2025-11-03 PIPPINUSDT      |   7.5 |   39.2 |  -0.06 | trail  +0.30 |  +0.36
+2025-11-16 XVGUSDT         |   7.6 |   40.7 |  -0.07 | rt     +0.07 |  +0.14
+2025-11-15 ZENUSDT         |   8.3 |   43.2 |  -0.06 | trail  +0.20 |  +0.26
+2026-06-02 NOMUSDT         |   8.8 |   41.8 |  -0.04 | trail  +0.60 |  +0.65
+2025-11-17 NMRUSDT         |   9.3 |   45.6 |  -0.01 | rt     +0.09 |  +0.10
+2025-10-13 TURBOUSDT       |  10.4 |   43.5 |  -0.05 | stop   -5.05 |  -5.00
+2025-12-27 RAVEUSDT        |  10.8 |   40.0 |  -0.09 | rt     -0.15 |  -0.06
+2026-08-30 BTWUSDT         |  11.0 |   43.7 |  -0.07 | rt     -0.16 |  -0.09
+2026-08-06 COTIUSDT        |  11.1 |   68.1 |  -0.27 | rt     +0.09 |  +0.35
+2026-05-30 SKYAIUSDT       |  11.8 |   41.4 |  -0.07 | rt     -0.12 |  -0.05
+2026-01-29 BTRUSDT         |  12.8 |   46.8 |  -0.11 | rt     -0.21 |  -0.10
+2026-02-19 INJUSDT         |  13.7 |   61.6 |  -0.12 | rt     -0.12 |  +0.00
+2026-09-29 WLDUSDT         |  15.1 |   55.0 |  -0.11 | rt     -0.04 |  +0.07
+2026-09-20 ARUSDT          |  15.2 |   47.8 |  -0.09 | rt     +0.10 |  +0.19
+2025-10-26 DOODUSDT        |  15.2 |   42.6 |  -0.09 | rt     -0.13 |  -0.03
+2025-10-09 EVAAUSDT        |  15.8 |   40.2 |  -0.12 | rt     +0.16 |  +0.29
+2026-01-17 DOLOUSDT        |  16.0 |   45.6 |  -0.12 | rt     -0.17 |  -0.06
+2025-10-07 STBLUSDT        |  16.4 |   47.4 |  -0.13 | rt     -0.28 |  -0.15
+2026-07-22 HEMIUSDT        |  16.8 |   40.0 |  -0.13 | rt     +0.32 |  +0.45
+2025-10-20 4USDT           |  16.9 |   50.9 |  -0.10 | rt     +0.12 |  +0.22
+2026-04-12 ENJUSDT         |  17.1 |   55.4 |  -0.21 | trail  +0.31 |  +0.52
+2026-01-16 MOVEUSDT        |  17.2 |   64.1 |  -0.12 | rt     -0.01 |  +0.11
+2026-09-01 BLESSUSDT       |  17.3 |   60.4 |  -0.20 | rt     +0.88 |  +1.09
+2026-09-23 BROCCOLI714USDT |  17.6 |   44.2 |  -0.08 | rt     -0.10 |  -0.02
+2026-03-06 FHEUSDT         |  19.3 |   54.2 |  -0.13 | rt     -0.02 |  +0.11
+2026-11-06 CLANKERUSDT     |  19.6 |   59.5 |  -0.23 | rt     +0.21 |  +0.44
+2026-01-01 CYBERUSDT       |  19.7 |   57.8 |  -0.13 | rt     -0.18 |  -0.04
+2025-10-01 ALPINEUSDT      |  20.0 |   51.4 |  -0.24 | rt     -0.23 |  +0.01
+### the tail trades the rule exits (twin row worse than −2,5 %): 2025-10-13 TURBOUSDT at 60 s +10.4 bps, twin -5.05; 2025-11-29 SQDUSDT at 60 s +37.4 bps, twin -10.25; 2025-09-13 HOLOUSDT at 60 s +47.3 bps, twin -5.05; 2026-08-16 TUTUSDT at 60 s +70.0 bps, twin -4.76; 2026-01-15 HUSDT at 60 s +89.7 bps, twin -5.14; 2025-08-22 XNYUSDT at 60 s +101.7 bps, twin -5.03; 2026-06-20 VELVETUSDT at 60 s +111.8 bps, twin -4.91; 2026-03-07 SPACEUSDT at 60 s +233.9 bps, twin -5.03; 2026-01-02 CYSUSDT at 60 s +273.3 bps, twin -4.98
+## [shape] rebuilt rows, first-come recomputed: the key lines of the variants not in the executor's report
+(a) rebuilt                        Σ  +43.33 | stops  1 ·  -10.15 | small 346 ·  -74.59 | wins 295 · +128.07 | wait  34 d | dd 13.38 | worst month -13.09 (2026-12) | m<0 2 | m>=3  9 | Sharpe 2.29 | stops row 1 | minus row  9 | WR 46 | worst trade -10.15 | trades <= -1 %: 7
+(b) no re-entry                    Σ  +42.44 | stops  0 ·   +0.00 | small 357 ·  -80.90 | wins 285 · +123.34 | wait  41 d | dd  4.69 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  8 | Sharpe 2.81 | stops row 0 | minus row 11 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+(b) no re-entry · old period       Σ  +45.51 | stops  0 ·   +0.00 | small 340 ·  -75.78 | wins 278 · +121.29 | wait  41 d | dd  4.69 | worst month  -1.27 (2025-09) | m<0 2 | m>=3  7 | Sharpe 3.14 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(b) one re-entry                   Σ  +46.79 | stops  0 ·   +0.00 | small 367 ·  -81.61 | wins 295 · +128.40 | wait  37 d | dd  4.50 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  7 | Sharpe 3.08 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 7
+(b) one re-entry · old period      Σ  +49.56 | stops  0 ·   +0.00 | small 350 ·  -76.49 | wins 287 · +126.05 | wait  37 d | dd  4.50 | worst month  -0.47 (2026-10) | m<0 2 | m>=3  6 | Sharpe 3.40 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(b) re-entry, own 2,5 % stop       Σ  +46.79 | stops  0 ·   +0.00 | small 367 ·  -81.61 | wins 295 · +128.40 | wait  37 d | dd  4.50 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  7 | Sharpe 3.08 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 7
+(b) re-entry, own 2,5 % stop · old period Σ  +49.56 | stops  0 ·   +0.00 | small 350 ·  -76.49 | wins 287 · +126.05 | wait  37 d | dd  4.50 | worst month  -0.47 (2026-10) | m<0 2 | m>=3  6 | Sharpe 3.40 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(e) one re-entry                   Σ  +45.89 | stops  0 ·   +0.00 | small 372 ·  -82.62 | wins 295 · +128.52 | wait  37 d | dd  4.60 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  7 | Sharpe 3.03 | stops row 0 | minus row 10 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+(e) one re-entry · old period      Σ  +48.66 | stops  0 ·   +0.00 | small 355 ·  -77.50 | wins 287 · +126.17 | wait  37 d | dd  4.60 | worst month  -0.47 (2026-10) | m<0 2 | m>=3  6 | Sharpe 3.35 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+(e) re-entry, own 2,5 % stop       Σ  +45.89 | stops  0 ·   +0.00 | small 372 ·  -82.62 | wins 295 · +128.52 | wait  37 d | dd  4.60 | worst month  -3.22 (2026-12) | m<0 3 | m>=3  7 | Sharpe 3.03 | stops row 0 | minus row 10 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+(e) re-entry, own 2,5 % stop · old period Σ  +48.66 | stops  0 ·   +0.00 | small 355 ·  -77.50 | wins 287 · +126.17 | wait  37 d | dd  4.60 | worst month  -0.47 (2026-10) | m<0 2 | m>=3  6 | Sharpe 3.35 | stops row 0 | minus row 10 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 15 s                  Σ  +43.13 | stops  0 ·   +0.00 | small 357 ·  -82.67 | wins 288 · +125.79 | wait  41 d | dd  5.22 | worst month  -3.32 (2026-12) | m<0 2 | m>=3  9 | Sharpe 2.84 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 15 s · old period     Σ  +45.80 | stops  0 ·   +0.00 | small 341 ·  -77.65 | wins 280 · +123.45 | wait  41 d | dd  5.22 | worst month  -0.36 (2026-10) | m<0 1 | m>=3  8 | Sharpe 3.15 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 15 s, one re-entry    Σ  +46.54 | stops  0 ·   +0.00 | small 373 ·  -83.67 | wins 297 · +130.21 | wait  37 d | dd  5.10 | worst month  -3.32 (2026-12) | m<0 2 | m>=3  7 | Sharpe 3.07 | stops row 0 | minus row 10 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 30 s                  Σ  +42.04 | stops  0 ·   +0.00 | small 356 ·  -83.08 | wins 288 · +125.12 | wait  41 d | dd  5.26 | worst month  -3.54 (2026-12) | m<0 2 | m>=3  8 | Sharpe 2.78 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 30 s · old period     Σ  +44.99 | stops  0 ·   +0.00 | small 340 ·  -77.78 | wins 280 · +122.77 | wait  41 d | dd  5.26 | worst month  -0.42 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.11 | stops row 0 | minus row 11 | WR 45 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 30 s, one re-entry    Σ  +46.02 | stops  0 ·   +0.00 | small 372 ·  -84.09 | wins 297 · +130.10 | wait  37 d | dd  5.14 | worst month  -3.54 (2026-12) | m<0 2 | m>=3  7 | Sharpe 3.03 | stops row 0 | minus row 10 | WR 44 | worst trade -2.12 | trades <= -1 %: 7
+### months: (a) | (b) | (b) + one re-entry | (b) + re-entry − (a)
+2025-08 |  +0.97 |  +0.97 |  +0.97 |  +0.00
+2025-09 |  +0.16 |  -1.27 |  -0.41 |  -0.58
+2025-10 |  +2.41 |  +1.27 |  +1.82 |  -0.59
+2025-11 | +10.81 |  +9.74 | +10.03 |  -0.78
+2025-12 |  +7.18 |  +4.88 |  +6.51 |  -0.68
+2026-01 |  +6.16 |  +5.96 |  +5.90 |  -0.26
+2026-02 |  +4.13 |  +4.13 |  +4.13 |  +0.00
+2026-03 |  +1.48 |  +0.52 |  +0.56 |  -0.92
+2026-04 |  +3.18 |  +3.18 |  +3.18 |  +0.00
+2026-05 |  +4.67 |  +3.02 |  +2.88 |  -1.79
+2026-06 |  +3.45 |  +1.71 |  +2.75 |  -0.71
+2026-07 |  +4.11 |  +4.11 |  +4.11 |  +0.00
+2026-08 |  +2.18 |  +2.18 |  +2.18 |  +0.00
+2026-09 |  +2.57 |  +2.57 |  +2.57 |  +0.00
+2026-10 |  -0.44 |  -0.33 |  -0.47 |  -0.03
+2026-11 |  +3.39 |  +3.02 |  +3.32 |  -0.08
+2026-12 | -13.09 |  -3.22 |  -3.22 |  +9.87
+(b) + re-entry against (a): better in 1 months, worse in 10
+(a) + hard stop 4 %                Σ  +43.39 | stops  0 ·   +0.00 | small 348 ·  -84.46 | wins 295 · +127.85 | wait  84 d | dd  7.35 | worst month  -7.06 (2026-12) | m<0 5 | m>=3  9 | Sharpe 2.68 | stops row 0 | minus row  9 | WR 46 | worst trade -4.12 | trades <= -1 %: 10
+(a) + hard stop 4 % · old period   Σ  +49.93 | stops  0 ·   +0.00 | small 332 ·  -75.57 | wins 287 · +125.50 | wait  84 d | dd  5.64 | worst month  -1.61 (2025-08) | m<0 4 | m>=3  8 | Sharpe 3.35 | stops row 0 | minus row  9 | WR 46 | worst trade -2.12 | trades <= -1 %: 8
+(a) + hard stop 5 %                Σ  +41.13 | stops  0 ·   +0.00 | small 348 ·  -86.72 | wins 295 · +127.85 | wait  87 d | dd  8.37 | worst month  -8.08 (2026-12) | m<0 5 | m>=3  9 | Sharpe 2.45 | stops row 0 | minus row  9 | WR 46 | worst trade -5.13 | trades <= -1 %: 10
+(a) + hard stop 5 % · old period   Σ  +48.67 | stops  0 ·   +0.00 | small 332 ·  -76.83 | wins 287 · +125.50 | wait  87 d | dd  6.61 | worst month  -2.06 (2025-08) | m<0 4 | m>=3  8 | Sharpe 3.22 | stops row 0 | minus row  9 | WR 46 | worst trade -2.51 | trades <= -1 %: 8
+## [river] RIVERUSDT-1796896817153 stop -10.15 | depth 18.3 bps · run 3 s · coin noise 39.3 bps · at 60 s +5.8 bps against · entry 23.1 bps over the level · touch 0 · busy True | exit at 60 s Δ +9.87 (share open 1.00) | re-entry none  s · Δ +9.87 · own 2,5 % stop None Δ +9.87 | re-armed [(5, 9.86, 61), (15, 9.78, 71), (30, 9.55, 86), (60, 9.34, 116)] | worst move against 10.0 % | tighter stop [(3.0, 6.98, 824), (4.0, 6.03, 2080), (5.0, 5.02, 4845), (6.0, 3.88, 5146), (7.5, 2.46, 8254)]
+## [river] hot-hour flag of the signal: prints in the 60 min before 10724, in the 24 h before 360626, threshold 1,25 x mean hour = 18783 → flag 0 (in the calm-hours line); margin 0.57
+
+# ===== 10 % stop — K5N (k5_s10p0_m1_sk): rows 555, decided at the 61st second 249 (engine exits 119), skipped {}
+## [ladder] decision at 60 s, level untouched, busy, close at or over the entry; the clause «our way» varied. Newly fired against (a), no re-entry
+run of >= 2 s deeper than 10 bps               n   9 (Δ > 0:  0) | stops  0 ·  +0.00 | small   4 ·  -0.48 | wins   5 ·  -4.76 | Σ  -5.24 | pp/mo 2025 -0.97 · 2026 old -0.03 · new days Σ +0.00 (0) | best MAGMAUSDT -0.09 → without it -5.15
+run of >= 3 s deeper than 10 bps               n  16 (Δ > 0:  1) | stops  0 ·  +0.00 | small   8 ·  -2.34 | wins   8 ·  -6.98 | Σ  -9.32 | pp/mo 2025 -1.17 · 2026 old -0.31 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -9.43
+run of >= 4 s deeper than 10 bps               n  19 (Δ > 0:  3) | stops  1 ·  +9.87 | small   9 ·  -2.29 | wins   9 ·  -7.35 | Σ  +0.23 | pp/mo 2025 -1.16 · 2026 old -0.31 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -9.64
+run of >= 5 s deeper than 10 bps               n  19 (Δ > 0:  3) | stops  1 ·  +9.87 | small   9 ·  -2.29 | wins   9 ·  -7.35 | Σ  +0.23 | pp/mo 2025 -1.16 · 2026 old -0.31 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -9.64
+run of >= 8 s deeper than 10 bps               n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+run of >= 10 s deeper than 10 bps              n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+run of >= 15 s deeper than 10 bps              n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+run of >= 30 s deeper than 10 bps              n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+a close deeper than 12.5 bps                   n  11 (Δ > 0:  2) | stops  0 ·  +0.00 | small   7 ·  -1.78 | wins   4 ·  -3.66 | Σ  -5.44 | pp/mo 2025 -0.74 · 2026 old -0.16 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -5.56
+a close deeper than 15 bps                     n  19 (Δ > 0:  2) | stops  0 ·  +0.00 | small  10 ·  -2.42 | wins   9 ·  -7.45 | Σ  -9.87 | pp/mo 2025 -0.95 · 2026 old -0.43 · new days Σ -0.37 (1) | best GTCUSDT +0.11 → without it -9.98
+a close deeper than 20 bps                     n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+a close deeper than 30 bps                     n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+a close deeper than 50 bps                     n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+no clause (e)                                  n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+a close deeper than 0.25 x coin noise: adds    n   9 (Δ > 0:  1) | stops  0 ·  +0.00 | small   7 ·  -2.30 | wins   2 ·  -0.82 | Σ  -3.12 | pp/mo 2025 -0.17 · 2026 old -0.20 · new days Σ +0.00 (0) | best EDENUSDT +0.06 → without it -3.17
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 0.5 x coin noise: adds     n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 1 x coin noise: adds       n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 2 x coin noise: adds       n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+(f) close within 10 bps under the entry        n  31 (Δ > 0: 10) | stops  1 ·  +9.87 | small  18 ·  -1.60 | wins  12 ·  -9.54 | Σ  -1.27 | pp/mo 2025 -1.25 · 2026 old -0.42 · new days Σ +9.66 (3) | best RIVERUSDT +9.87 → without it -11.14
+## [reentry] the same newly fired trades with ONE re-entry at the entry line (ride to the original exit) / the re-entry with its own 2,5 % stop
+(b) run >= 5 s · no re-entry                   n  19 (Δ > 0:  3) | stops  1 ·  +9.87 | small   9 ·  -2.29 | wins   9 ·  -7.35 | Σ  +0.23 | pp/mo 2025 -1.16 · 2026 old -0.31 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -9.64
+(b) run >= 5 s · one re-entry                  n  19 (Δ > 0:  1) | stops  1 ·  +9.87 | small   9 ·  -2.76 | wins   9 ·  -2.50 | Σ  +4.61 | pp/mo 2025 -0.52 · 2026 old -0.24 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -5.27 | re-entry states {'ride': 17, 'none': 2}
+(b) run >= 5 s · re-entry, own 2,5 % stop      n  19 (Δ > 0:  1) | stops  1 ·  +9.87 | small   9 ·  -2.76 | wins   9 ·  -2.50 | Σ  +4.61 | pp/mo 2025 -0.52 · 2026 old -0.24 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -5.27 | re-entries stopped at 2,5 %: 0
+(e) no clause · no re-entry                    n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+(e) no clause · one re-entry                   n  23 (Δ > 0:  1) | stops  1 ·  +9.87 | small  11 ·  -3.03 | wins  11 ·  -2.95 | Σ  +3.90 | pp/mo 2025 -0.64 · 2026 old -0.24 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -5.97 | re-entry states {'ride': 21, 'none': 2}
+(e) no clause · re-entry, own 2,5 % stop       n  23 (Δ > 0:  1) | stops  1 ·  +9.87 | small  11 ·  -3.03 | wins  11 ·  -2.95 | Σ  +3.90 | pp/mo 2025 -0.64 · 2026 old -0.24 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -5.97 | re-entries stopped at 2,5 %: 0
+## [touch] the other switch-off conditions (no re-entry). Newly fired against (a)
+(a) clause, level touch ignored                n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+(a) clause, only a CLOSE at the level counts   n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+no clause, level touch ignored                 n  24 (Δ > 0:  4) | stops  1 ·  +9.87 | small  12 ·  -2.42 | wins  11 ·  -9.33 | Σ  -1.88 | pp/mo 2025 -1.33 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.75
+no clause, only a CLOSE at the level counts    n  23 (Δ > 0:  3) | stops  1 ·  +9.87 | small  11 ·  -2.46 | wins  11 ·  -9.33 | Σ  -1.92 | pp/mo 2025 -1.34 · 2026 old -0.43 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -11.79
+(a) clause, quiet coins too (busy off)         n  45 (Δ > 0:  3) | stops  0 ·  +0.00 | small  17 ·  -2.51 | wins  28 · -20.52 | Σ -23.04 | pp/mo 2025 -2.09 · 2026 old -1.15 · new days Σ +0.00 (0) | best IPUSDT +0.03 → without it -23.07
+no clause, quiet coins too                     n  70 (Δ > 0:  6) | stops  1 ·  +9.87 | small  29 ·  -5.00 | wins  40 · -30.38 | Σ -25.52 | pp/mo 2025 -3.43 · 2026 old -1.63 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -35.39
+no clause, touch ignored, quiet too            n  71 (Δ > 0:  7) | stops  1 ·  +9.87 | small  30 ·  -4.96 | wins  40 · -30.38 | Σ -25.47 | pp/mo 2025 -3.42 · 2026 old -1.63 · new days Σ +9.50 (2) | best RIVERUSDT +9.87 → without it -35.35
+left alone by the widest clause (e): 105 trades {'not busy': 48, 'level touched': 48, 'under the entry at 60 s': 9}; of them stops 0, Σ +35.08 %, worst -0.35
+## [roll] the rule re-armed (the exit itself with a debounce): from the 60th second on, exit at the first second whose close and the H − 1 closes before it are all at or over the entry, level untouched since the entry, coin busy (flag of the first 60 s); the engine's exits (a) stay. Newly fired against (a)
+H = 5 s                                        n  27 (Δ > 0:  5) | stops  1 ·  +9.86 | small  15 ·  -2.27 | wins  11 ·  -9.38 | Σ  -1.79 | pp/mo 2025 -1.31 · 2026 old -0.43 · new days Σ +9.53 (3) | best RIVERUSDT +9.86 → without it -11.65 | fired at the 60th second 17, later 10 (median second 69)
+H = 5 s, one re-entry                          n  27 (Δ > 0:  1) | stops  1 ·  +9.86 | small  15 ·  -3.50 | wins  11 ·  -3.00 | Σ  +3.36 | pp/mo 2025 -0.71 · 2026 old -0.25 · new days Σ +9.67 (3) | best RIVERUSDT +9.86 → without it -6.49
+H = 15 s                                       n  25 (Δ > 0:  4) | stops  1 ·  +9.78 | small  14 ·  -2.53 | wins  10 ·  -9.21 | Σ  -1.96 | pp/mo 2025 -1.41 · 2026 old -0.44 · new days Σ +9.90 (2) | best RIVERUSDT +9.78 → without it -11.74 | fired at the 60th second 13, later 12 (median second 77)
+H = 15 s, one re-entry                         n  25 (Δ > 0:  2) | stops  1 ·  +9.78 | small  14 ·  -3.28 | wins  10 ·  -3.13 | Σ  +3.37 | pp/mo 2025 -0.72 · 2026 old -0.25 · new days Σ +9.74 (2) | best RIVERUSDT +9.78 → without it -6.41
+H = 30 s                                       n  24 (Δ > 0:  4) | stops  1 ·  +9.55 | small  14 ·  -2.98 | wins   9 ·  -8.01 | Σ  -1.43 | pp/mo 2025 -1.45 · 2026 old -0.34 · new days Σ +9.61 (2) | best RIVERUSDT +9.55 → without it -10.98 | fired at the 60th second 7, later 17 (median second 86)
+H = 30 s, one re-entry                         n  24 (Δ > 0:  2) | stops  1 ·  +9.55 | small  14 ·  -3.73 | wins   9 ·  -3.12 | Σ  +2.70 | pp/mo 2025 -0.76 · 2026 old -0.27 · new days Σ +9.45 (2) | best RIVERUSDT +9.55 → without it -6.85
+H = 60 s                                       n  22 (Δ > 0:  4) | stops  1 ·  +9.34 | small  14 ·  -2.54 | wins   7 ·  -6.86 | Σ  -0.06 | pp/mo 2025 -1.56 · 2026 old -0.15 · new days Σ +9.45 (2) | best RIVERUSDT +9.34 → without it -9.40 | fired at the 60th second 0, later 22 (median second 115)
+H = 60 s, one re-entry                         n  22 (Δ > 0:  2) | stops  1 ·  +9.34 | small  14 ·  -3.29 | wins   7 ·  -3.28 | Σ  +2.77 | pp/mo 2025 -0.91 · 2026 old -0.18 · new days Σ +9.29 (2) | best RIVERUSDT +9.34 → without it -6.58
+## [twin] the same insurance by price alone: rule (a) as now and a hard stop tighter than 10 % (model: market exit at the end of the second whose high is X % over the entry; trades open at the 61st second only)
+trades (a) leaves alone by the worst move against us: >= 2,5 %: 4 · >= 3 %: 3 · >= 5 %: 3; 2026-12-10 RIVERUSDT worst 10.0 % → ended -10.15; 2025-09-15 XPINUSDT worst 8.0 % → ended -0.35; 2026-03-20 BEATUSDT worst 5.1 % → ended -0.03; 2025-10-28 YBUSDT worst 3.0 % → ended +0.11
+hard stop 3 % instead of 10 %                  n   3 (Δ > 0:  1) | stops  1 ·  +6.98 | small   2 ·  -2.71 | wins   0 ·  +0.00 | Σ  +4.27 | pp/mo 2025 -0.24 · 2026 old -0.14 · new days Σ +6.98 (1) | best RIVERUSDT +6.98 → without it -2.71
+hard stop 4 % instead of 10 %                  n   3 (Δ > 0:  1) | stops  1 ·  +6.03 | small   2 ·  -3.70 | wins   0 ·  +0.00 | Σ  +2.33 | pp/mo 2025 -0.33 · 2026 old -0.19 · new days Σ +6.03 (1) | best RIVERUSDT +6.03 → without it -3.70
+hard stop 5 % instead of 10 %                  n   3 (Δ > 0:  1) | stops  1 ·  +5.02 | small   2 ·  -4.51 | wins   0 ·  +0.00 | Σ  +0.51 | pp/mo 2025 -0.43 · 2026 old -0.21 · new days Σ +5.02 (1) | best RIVERUSDT +5.02 → without it -4.51
+hard stop 6 % instead of 10 %                  n   2 (Δ > 0:  1) | stops  1 ·  +3.88 | small   1 ·  -2.67 | wins   0 ·  +0.00 | Σ  +1.21 | pp/mo 2025 -0.53 · 2026 old +0.00 · new days Σ +3.88 (1) | best RIVERUSDT +3.88 → without it -2.67
+hard stop 7.5 % instead of 10 %                n   2 (Δ > 0:  1) | stops  1 ·  +2.46 | small   1 ·  -3.47 | wins   0 ·  +0.00 | Σ  -1.01 | pp/mo 2025 -0.69 · 2026 old +0.00 · new days Σ +2.46 (1) | best RIVERUSDT +2.46 → without it -3.47
+## [strict] the opposite direction: the engine's exits (a) that would NOT happen if the adverse state had to hold; priced by the no-rule twin rows of the old windows (to 24.11). Δ = twin − rule row, by the class of the twin row
+engine exits with a twin row: 112 of 119
+all exits undone (the price of rule (a) itself)            exits undone 112 | twin stops  6 · -31.74 | small  48 ·  +6.49 | wins  58 · +42.90 | Σ +17.64 | pp/mo 2025 +0.22 · 2026 old +1.50 | trades worse than −2,5 % let back: 6 · -34.98
+exit only if the last 5 closes are all at or over the entry exits undone   2 | twin stops  0 ·  +0.00 | small   1 ·  -0.14 | wins   1 ·  +0.21 | Σ  +0.06 | pp/mo 2025 +0.01 · 2026 old +0.00 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if the last 15 closes are all at or over the entry exits undone   8 | twin stops  1 ·  -5.00 | small   4 ·  -0.28 | wins   3 ·  +1.35 | Σ  -3.93 | pp/mo 2025 -0.97 · 2026 old +0.08 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 30 closes are all at or over the entry exits undone  13 | twin stops  1 ·  -5.00 | small   7 ·  -0.17 | wins   5 ·  +2.71 | Σ  -2.47 | pp/mo 2025 -0.77 · 2026 old +0.12 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 60 closes are all at or over the entry exits undone  45 | twin stops  3 · -19.41 | small  24 ·  +0.27 | wins  18 ·  +9.09 | Σ -10.06 | pp/mo 2025 -2.24 · 2026 old +0.09 | trades worse than −2,5 % let back: 3 · -20.06
+exit only if >= 2.5 bps against us at 60 s                 exits undone   6 | twin stops  0 ·  +0.00 | small   2 ·  -0.26 | wins   4 ·  +1.96 | Σ  +1.70 | pp/mo 2025 -0.01 · 2026 old +0.16 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 5 bps against us at 60 s                   exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.15 | Σ  +1.89 | pp/mo 2025 -0.01 · 2026 old +0.18 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 7.5 bps against us at 60 s                 exits undone  11 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins   6 ·  +2.51 | Σ  +2.26 | pp/mo 2025 +0.07 · 2026 old +0.17 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 10 bps against us at 60 s                  exits undone  15 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins  10 ·  +3.66 | Σ  +3.41 | pp/mo 2025 +0.17 · 2026 old +0.23 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 12.5 bps against us at 60 s                exits undone  18 | twin stops  1 ·  -5.00 | small   7 ·  -0.35 | wins  10 ·  +3.66 | Σ  -1.69 | pp/mo 2025 -0.84 · 2026 old +0.23 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 15 bps against us at 60 s                  exits undone  20 | twin stops  1 ·  -5.00 | small   9 ·  -0.45 | wins  10 ·  +3.66 | Σ  -1.79 | pp/mo 2025 -0.84 · 2026 old +0.22 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 20 bps against us at 60 s                  exits undone  34 | twin stops  1 ·  -5.00 | small  16 ·  -0.47 | wins  17 ·  +6.85 | Σ  +1.38 | pp/mo 2025 -0.77 · 2026 old +0.48 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 40 bps against us at 60 s                  exits undone  54 | twin stops  2 · -15.02 | small  28 ·  +0.31 | wins  24 · +12.55 | Σ  -2.16 | pp/mo 2025 -2.12 · 2026 old +0.76 | trades worse than −2,5 % let back: 2 · -15.30
+exit only if >= 0.1 x coin noise against us at 60 s        exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.15 | Σ  +1.89 | pp/mo 2025 -0.01 · 2026 old +0.18 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 0.25 x coin noise against us at 60 s       exits undone  17 | twin stops  1 ·  -5.00 | small   6 ·  -0.24 | wins  10 ·  +3.66 | Σ  -1.58 | pp/mo 2025 -0.83 · 2026 old +0.23 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 0.5 x coin noise against us at 60 s        exits undone  40 | twin stops  1 ·  -5.00 | small  19 ·  -0.40 | wins  20 ·  +8.07 | Σ  +2.68 | pp/mo 2025 -0.57 · 2026 old +0.50 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 1 x coin noise against us at 60 s          exits undone  68 | twin stops  2 · -15.02 | small  36 ·  +1.69 | wins  30 · +16.31 | Σ  +2.98 | pp/mo 2025 -1.89 · 2026 old +1.12 | trades worse than −2,5 % let back: 2 · -15.30
+### the engine's exits standing under 20 bps over the entry at the 60th second: day coin | bps against at 60 s | coin noise bps | rule row % | twin row (kind, %) | Δ if not exited
+2026-04-07 ARIAUSDT        |   1.0 |   41.7 |  -0.06 | trail  +0.79 |  +0.85
+2025-10-03 ZECUSDT         |   1.0 |   60.5 |  -0.04 | rt     -0.16 |  -0.12
+2025-08-08 BBUSDT          |   1.8 |   40.0 |  -0.07 | rt     +0.13 |  +0.21
+2025-10-19 EVAAUSDT        |   2.3 |   42.7 |  -0.01 | rt     -0.15 |  -0.14
+2026-05-14 FFUSDT          |   2.3 |   46.3 |  -0.04 | rt     +0.10 |  +0.14
+2026-06-28 HEIUSDT         |   2.4 |   40.3 |  -0.03 | trail  +0.74 |  +0.77
+2026-08-08 UBUSDT          |   4.0 |   54.0 |  -0.05 | rt     -0.05 |  +0.00
+2026-01-30 PIPPINUSDT      |   4.3 |   45.1 |  -0.06 | rt     +0.13 |  +0.18
+2025-12-15 FORMUSDT        |   6.9 |   44.2 |  -0.12 | rt     -0.07 |  +0.05
+2026-09-22 ZAMAUSDT        |   7.4 |   45.5 |  -0.08 | rt     -0.12 |  -0.04
+2025-11-03 PIPPINUSDT      |   7.5 |   39.2 |  -0.06 | trail  +0.30 |  +0.36
+2025-11-16 XVGUSDT         |   7.6 |   40.7 |  -0.07 | rt     +0.07 |  +0.14
+2025-11-15 ZENUSDT         |   8.3 |   43.2 |  -0.06 | trail  +0.20 |  +0.26
+2026-06-02 NOMUSDT         |   8.8 |   41.8 |  -0.04 | trail  +0.60 |  +0.65
+2025-11-17 NMRUSDT         |   9.3 |   45.6 |  -0.01 | rt     +0.09 |  +0.10
+2025-10-13 TURBOUSDT       |  10.4 |   43.5 |  -0.05 | stop   -5.05 |  -5.00
+2025-12-27 RAVEUSDT        |  10.8 |   40.0 |  -0.09 | rt     -0.15 |  -0.06
+2026-05-30 SKYAIUSDT       |  11.8 |   41.4 |  -0.07 | rt     -0.12 |  -0.05
+2026-01-29 BTRUSDT         |  12.8 |   46.8 |  -0.11 | rt     -0.21 |  -0.10
+2026-02-19 INJUSDT         |  13.7 |   61.6 |  -0.12 | rt     -0.12 |  +0.00
+2026-09-20 ARUSDT          |  15.2 |   47.8 |  -0.09 | rt     +0.10 |  +0.19
+2025-10-26 DOODUSDT        |  15.2 |   42.6 |  -0.09 | rt     -0.13 |  -0.03
+2025-10-09 EVAAUSDT        |  15.8 |   40.2 |  -0.12 | rt     +0.16 |  +0.29
+2025-10-07 STBLUSDT        |  16.4 |   47.4 |  -0.13 | rt     -0.28 |  -0.15
+2026-07-22 HEMIUSDT        |  16.8 |   40.0 |  -0.13 | rt     +0.32 |  +0.45
+2025-10-20 4USDT           |  16.9 |   50.9 |  -0.10 | rt     +0.12 |  +0.22
+2026-04-12 ENJUSDT         |  17.1 |   55.4 |  -0.21 | trail  +0.31 |  +0.52
+2026-01-16 MOVEUSDT        |  17.2 |   64.1 |  -0.12 | rt     -0.01 |  +0.11
+2026-09-01 BLESSUSDT       |  17.3 |   60.4 |  -0.20 | rt     +0.88 |  +1.09
+2026-09-23 BROCCOLI714USDT |  17.6 |   44.2 |  -0.08 | rt     -0.10 |  -0.02
+2026-03-06 FHEUSDT         |  19.3 |   54.2 |  -0.13 | rt     -0.02 |  +0.11
+2026-11-06 CLANKERUSDT     |  19.6 |   59.5 |  -0.23 | rt     +0.21 |  +0.44
+2026-01-01 CYBERUSDT       |  19.7 |   57.8 |  -0.13 | rt     -0.18 |  -0.04
+2025-10-01 ALPINEUSDT      |  20.0 |   51.4 |  -0.24 | rt     -0.23 |  +0.01
+### the tail trades the rule exits (twin row worse than −2,5 %): 2025-10-13 TURBOUSDT at 60 s +10.4 bps, twin -5.05; 2025-11-29 SQDUSDT at 60 s +37.4 bps, twin -10.25; 2026-08-16 TUTUSDT at 60 s +70.0 bps, twin -4.76; 2025-08-22 XNYUSDT at 60 s +101.7 bps, twin -5.03; 2026-06-20 VELVETUSDT at 60 s +111.8 bps, twin -4.91; 2026-01-02 CYSUSDT at 60 s +273.3 bps, twin -4.98
+## [shape] rebuilt rows, first-come recomputed: the key lines of the variants not in the executor's report
+(a) rebuilt                        Σ  +49.19 | stops  1 ·  -10.15 | small 288 ·  -57.77 | wins 262 · +117.11 | wait  35 d | dd 11.97 | worst month -11.69 (2026-12) | m<0 3 | m>=3 12 | Sharpe 2.71 | stops row 1 | minus row  8 | WR 48 | worst trade -10.15 | trades <= -1 %: 3
+(b) no re-entry                    Σ  +49.42 | stops  0 ·   +0.00 | small 298 ·  -63.07 | wins 253 · +112.49 | wait  39 d | dd  2.52 | worst month  -1.82 (2026-12) | m<0 3 | m>=3  9 | Sharpe 3.55 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(b) no re-entry · old period       Σ  +51.08 | stops  0 ·   +0.00 | small 284 ·  -59.46 | wins 247 · +110.55 | wait  39 d | dd  2.52 | worst month  -1.63 (2026-10) | m<0 2 | m>=3  8 | Sharpe 3.80 | stops row 0 | minus row  9 | WR 47 | worst trade -1.55 | trades <= -1 %: 3
+(b) one re-entry                   Σ  +53.80 | stops  0 ·   +0.00 | small 306 ·  -63.65 | wins 262 · +117.45 | wait  35 d | dd  2.53 | worst month  -1.82 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.82 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(b) one re-entry · old period      Σ  +55.16 | stops  0 ·   +0.00 | small 292 ·  -60.04 | wins 255 · +115.20 | wait  35 d | dd  2.53 | worst month  -1.77 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.07 | stops row 0 | minus row  9 | WR 47 | worst trade -1.55 | trades <= -1 %: 3
+(b) re-entry, own 2,5 % stop       Σ  +53.80 | stops  0 ·   +0.00 | small 306 ·  -63.65 | wins 262 · +117.45 | wait  35 d | dd  2.53 | worst month  -1.82 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.82 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(b) re-entry, own 2,5 % stop · old period Σ  +55.16 | stops  0 ·   +0.00 | small 292 ·  -60.04 | wins 255 · +115.20 | wait  35 d | dd  2.53 | worst month  -1.77 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.07 | stops row 0 | minus row  9 | WR 47 | worst trade -1.55 | trades <= -1 %: 3
+(e) one re-entry                   Σ  +53.09 | stops  0 ·   +0.00 | small 310 ·  -64.47 | wins 262 · +117.56 | wait  35 d | dd  2.53 | worst month  -1.82 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.77 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(e) one re-entry · old period      Σ  +54.45 | stops  0 ·   +0.00 | small 296 ·  -60.86 | wins 255 · +115.31 | wait  35 d | dd  2.53 | worst month  -1.77 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.02 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(e) re-entry, own 2,5 % stop       Σ  +53.09 | stops  0 ·   +0.00 | small 310 ·  -64.47 | wins 262 · +117.56 | wait  35 d | dd  2.53 | worst month  -1.82 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.77 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+(e) re-entry, own 2,5 % stop · old period Σ  +54.45 | stops  0 ·   +0.00 | small 296 ·  -60.86 | wins 255 · +115.31 | wait  35 d | dd  2.53 | worst month  -1.77 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.02 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 15 s                  Σ  +49.30 | stops  0 ·   +0.00 | small 299 ·  -64.15 | wins 254 · +113.45 | wait  39 d | dd  2.79 | worst month  -1.92 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.52 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 15 s · old period     Σ  +50.56 | stops  0 ·   +0.00 | small 286 ·  -60.65 | wins 247 · +111.21 | wait  39 d | dd  2.79 | worst month  -1.66 (2026-10) | m<0 2 | m>=3  9 | Sharpe 3.75 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 15 s, one re-entry    Σ  +52.87 | stops  0 ·   +0.00 | small 311 ·  -65.00 | wins 263 · +117.87 | wait  35 d | dd  2.65 | worst month  -1.92 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.76 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 30 s                  Σ  +48.07 | stops  0 ·   +0.00 | small 298 ·  -64.71 | wins 254 · +112.78 | wait  39 d | dd  2.84 | worst month  -2.14 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.44 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 30 s · old period     Σ  +49.61 | stops  0 ·   +0.00 | small 285 ·  -60.92 | wins 247 · +110.53 | wait  39 d | dd  2.84 | worst month  -1.72 (2026-10) | m<0 2 | m>=3  9 | Sharpe 3.69 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+re-armed H = 30 s, one re-entry    Σ  +52.20 | stops  0 ·   +0.00 | small 310 ·  -65.56 | wins 263 · +117.76 | wait  35 d | dd  2.76 | worst month  -2.14 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.71 | stops row 0 | minus row  9 | WR 46 | worst trade -1.55 | trades <= -1 %: 3
+### months: (a) | (b) | (b) + one re-entry | (b) + re-entry − (a)
+2025-08 |  -0.12 |  -0.12 |  -0.12 |  +0.00
+2025-09 |  +4.13 |  +2.83 |  +3.58 |  -0.55
+2025-10 |  +2.72 |  +1.58 |  +2.13 |  -0.59
+2025-11 | +10.73 |  +9.66 |  +9.95 |  -0.78
+2025-12 |  +6.08 |  +3.77 |  +5.40 |  -0.68
+2026-01 |  +7.07 |  +6.87 |  +6.80 |  -0.26
+2026-02 |  +3.52 |  +3.52 |  +3.52 |  +0.00
+2026-03 |  +3.10 |  +2.70 |  +2.80 |  -0.30
+2026-04 |  +2.46 |  +2.46 |  +2.46 |  +0.00
+2026-05 |  +5.45 |  +3.79 |  +3.66 |  -1.79
+2026-06 |  +3.17 |  +1.86 |  +2.96 |  -0.21
+2026-07 |  +3.89 |  +3.89 |  +3.89 |  +0.00
+2026-08 |  +3.41 |  +3.41 |  +3.41 |  +0.00
+2026-09 |  +3.61 |  +3.61 |  +3.61 |  +0.00
+2026-10 |  -1.74 |  -1.63 |  -1.77 |  -0.03
+2026-11 |  +3.41 |  +3.03 |  +3.33 |  -0.08
+2026-12 | -11.69 |  -1.82 |  -1.82 |  +9.87
+(b) + re-entry against (a): better in 1 months, worse in 10
+(a) + hard stop 4 %                Σ  +51.84 | stops  0 ·   +0.00 | small 289 ·  -65.59 | wins 263 · +117.42 | wait  35 d | dd  5.94 | worst month  -5.67 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.46 | stops row 0 | minus row  8 | WR 48 | worst trade -4.12 | trades <= -1 %: 5
+(a) + hard stop 4 % · old period   Σ  +56.96 | stops  0 ·   +0.00 | small 276 ·  -58.22 | wins 256 · +115.18 | wait  35 d | dd  2.87 | worst month  -1.74 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.14 | stops row 0 | minus row  8 | WR 48 | worst trade -2.10 | trades <= -1 %: 4
+(a) + hard stop 5 %                Σ  +50.01 | stops  0 ·   +0.00 | small 289 ·  -67.41 | wins 263 · +117.42 | wait  35 d | dd  6.95 | worst month  -6.68 (2026-12) | m<0 3 | m>=3 10 | Sharpe 3.22 | stops row 0 | minus row  8 | WR 48 | worst trade -5.13 | trades <= -1 %: 5
+(a) + hard stop 5 % · old period   Σ  +56.15 | stops  0 ·   +0.00 | small 276 ·  -59.03 | wins 256 · +115.18 | wait  35 d | dd  3.39 | worst month  -1.74 (2026-10) | m<0 2 | m>=3  9 | Sharpe 4.03 | stops row 0 | minus row  8 | WR 48 | worst trade -2.51 | trades <= -1 %: 4
+## [river] RIVERUSDT-1796896817153 stop -10.15 | depth 18.3 bps · run 3 s · coin noise 39.3 bps · at 60 s +5.8 bps against · entry 23.1 bps over the level · touch 0 · busy True | exit at 60 s Δ +9.87 (share open 1.00) | re-entry none  s · Δ +9.87 · own 2,5 % stop None Δ +9.87 | re-armed [(5, 9.86, 61), (15, 9.78, 71), (30, 9.55, 86), (60, 9.34, 116)] | worst move against 10.0 % | tighter stop [(3.0, 6.98, 824), (4.0, 6.03, 2080), (5.0, 5.02, 4845), (6.0, 3.88, 5146), (7.5, 2.46, 8254)]
+## [river] hot-hour flag of the signal: prints in the 60 min before 10724, in the 24 h before 360626, threshold 1,25 x mean hour = 18783 → flag 0 (in the calm-hours line); margin 0.57
+
+# ===== 10 % stop + far take — K0N (cn_s10p0_m2_sk): rows 650, decided at the 61st second 316 (engine exits 141), skipped {}
+## [ladder] decision at 60 s, level untouched, busy, close at or over the entry; the clause «our way» varied. Newly fired against (a), no re-entry
+run of >= 2 s deeper than 10 bps               n  12 (Δ > 0:  0) | stops  0 ·  +0.00 | small   8 ·  -1.51 | wins   4 ·  -4.57 | Σ  -6.08 | pp/mo 2025 -0.94 · 2026 old -0.12 · new days Σ +0.00 (0) | best JELLYJELLYUSDT -0.00 → without it -6.08
+run of >= 3 s deeper than 10 bps               n  19 (Δ > 0:  1) | stops  0 ·  +0.00 | small  12 ·  -3.37 | wins   7 ·  -6.70 | Σ -10.07 | pp/mo 2025 -1.12 · 2026 old -0.41 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -10.19
+run of >= 4 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  13 ·  -3.32 | wins   8 ·  -7.05 | Σ  -0.50 | pp/mo 2025 -1.11 · 2026 old -0.41 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -10.37
+run of >= 5 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  13 ·  -3.32 | wins   8 ·  -7.05 | Σ  -0.50 | pp/mo 2025 -1.11 · 2026 old -0.41 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -10.37
+run of >= 8 s deeper than 10 bps               n  26 (Δ > 0:  3) | stops  1 ·  +9.87 | small  15 ·  -3.49 | wins  10 ·  -8.94 | Σ  -2.56 | pp/mo 2025 -1.27 · 2026 old -0.52 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.44
+run of >= 10 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+run of >= 15 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+run of >= 30 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+a close deeper than 12.5 bps                   n  13 (Δ > 0:  2) | stops  0 ·  +0.00 | small  10 ·  -2.25 | wins   3 ·  -3.52 | Σ  -5.77 | pp/mo 2025 -0.72 · 2026 old -0.20 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -5.88
+a close deeper than 15 bps                     n  21 (Δ > 0:  2) | stops  0 ·  +0.00 | small  13 ·  -2.89 | wins   8 ·  -7.19 | Σ -10.08 | pp/mo 2025 -0.91 · 2026 old -0.47 · new days Σ -0.35 (1) | best GTCUSDT +0.11 → without it -10.19
+a close deeper than 20 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+a close deeper than 30 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+a close deeper than 50 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+no clause (e)                                  n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+a close deeper than 0.25 x coin noise: adds    n  10 (Δ > 0:  1) | stops  0 ·  +0.00 | small   9 ·  -2.76 | wins   1 ·  -0.35 | Σ  -3.11 | pp/mo 2025 -0.09 · 2026 old -0.24 · new days Σ +0.00 (0) | best EDENUSDT +0.06 → without it -3.17
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 0.5 x coin noise: adds     n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 1 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 2 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+(f) close within 10 bps under the entry        n  36 (Δ > 0: 10) | stops  1 ·  +9.87 | small  24 ·  -2.70 | wins  11 ·  -9.82 | Σ  -2.65 | pp/mo 2025 -1.32 · 2026 old -0.52 · new days Σ +9.68 (3) | best RIVERUSDT +9.87 → without it -12.52
+## [reentry] the same newly fired trades with ONE re-entry at the entry line (ride to the original exit) / the re-entry with its own 2,5 % stop
+(b) run >= 5 s · no re-entry                   n  22 (Δ > 0:  3) | stops  1 ·  +9.87 | small  13 ·  -3.32 | wins   8 ·  -7.05 | Σ  -0.50 | pp/mo 2025 -1.11 · 2026 old -0.41 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -10.37
+(b) run >= 5 s · one re-entry                  n  22 (Δ > 0:  1) | stops  1 ·  +9.87 | small  13 ·  -4.04 | wins   8 ·  -2.37 | Σ  +3.46 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -6.41 | re-entry states {'ride': 20, 'none': 2}
+(b) run >= 5 s · re-entry, own 2,5 % stop      n  22 (Δ > 0:  1) | stops  1 ·  +9.87 | small  13 ·  -4.04 | wins   8 ·  -2.37 | Σ  +3.46 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -6.41 | re-entries stopped at 2,5 %: 0
+(e) no clause · no re-entry                    n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+(e) no clause · one re-entry                   n  27 (Δ > 0:  1) | stops  1 ·  +9.87 | small  16 ·  -4.49 | wins  10 ·  -2.82 | Σ  +2.56 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -7.31 | re-entry states {'ride': 25, 'none': 2}
+(e) no clause · re-entry, own 2,5 % stop       n  27 (Δ > 0:  1) | stops  1 ·  +9.87 | small  16 ·  -4.49 | wins  10 ·  -2.82 | Σ  +2.56 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +9.79 (2) | best RIVERUSDT +9.87 → without it -7.31 | re-entries stopped at 2,5 %: 0
+## [touch] the other switch-off conditions (no re-entry). Newly fired against (a)
+(a) clause, level touch ignored                n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+(a) clause, only a CLOSE at the level counts   n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+no clause, level touch ignored                 n  28 (Δ > 0:  4) | stops  1 ·  +9.87 | small  17 ·  -3.64 | wins  10 ·  -8.94 | Σ  -2.71 | pp/mo 2025 -1.26 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.58
+no clause, only a CLOSE at the level counts    n  27 (Δ > 0:  3) | stops  1 ·  +9.87 | small  16 ·  -3.68 | wins  10 ·  -8.94 | Σ  -2.75 | pp/mo 2025 -1.27 · 2026 old -0.54 · new days Σ +9.52 (2) | best RIVERUSDT +9.87 → without it -12.62
+(a) clause, quiet coins too (busy off)         n  55 (Δ > 0:  9) | stops  0 ·  +0.00 | small  29 ·  -2.97 | wins  26 · -24.14 | Σ -27.11 | pp/mo 2025 -3.02 · 2026 old -1.08 · new days Σ -0.19 (1) | best AIGENSYNUSDT +0.33 → without it -27.44
+no clause, quiet coins too                     n  84 (Δ > 0: 12) | stops  1 ·  +9.87 | small  46 ·  -6.68 | wins  37 · -33.63 | Σ -30.43 | pp/mo 2025 -4.30 · 2026 old -1.66 · new days Σ +9.33 (3) | best RIVERUSDT +9.87 → without it -40.31
+no clause, touch ignored, quiet too            n  85 (Δ > 0: 13) | stops  1 ·  +9.87 | small  47 ·  -6.63 | wins  37 · -33.63 | Σ -30.39 | pp/mo 2025 -4.29 · 2026 old -1.66 · new days Σ +9.33 (3) | best RIVERUSDT +9.87 → without it -40.26
+left alone by the widest clause (e): 143 trades {'not busy': 58, 'level touched': 74, 'under the entry at 60 s': 11}; of them stops 0, Σ +49.78 %, worst -0.44
+## [roll] the rule re-armed (the exit itself with a debounce): from the 60th second on, exit at the first second whose close and the H − 1 closes before it are all at or over the entry, level untouched since the entry, coin busy (flag of the first 60 s); the engine's exits (a) stay. Newly fired against (a)
+H = 5 s                                        n  32 (Δ > 0:  5) | stops  1 ·  +9.86 | small  21 ·  -3.65 | wins  10 ·  -8.99 | Σ  -2.78 | pp/mo 2025 -1.28 · 2026 old -0.54 · new days Σ +9.55 (3) | best RIVERUSDT +9.86 → without it -12.64 | fired at the 60th second 20, later 12 (median second 69)
+H = 5 s, one re-entry                          n  32 (Δ > 0:  1) | stops  1 ·  +9.86 | small  21 ·  -5.12 | wins  10 ·  -2.87 | Σ  +1.87 | pp/mo 2025 -0.75 · 2026 old -0.37 · new days Σ +9.67 (3) | best RIVERUSDT +9.86 → without it -7.98
+H = 15 s                                       n  30 (Δ > 0:  4) | stops  1 ·  +9.78 | small  20 ·  -4.39 | wins   9 ·  -8.73 | Σ  -3.34 | pp/mo 2025 -1.45 · 2026 old -0.54 · new days Σ +9.90 (2) | best RIVERUSDT +9.78 → without it -13.12 | fired at the 60th second 16, later 14 (median second 79)
+H = 15 s, one re-entry                         n  30 (Δ > 0:  2) | stops  1 ·  +9.78 | small  20 ·  -5.38 | wins   9 ·  -2.89 | Σ  +1.51 | pp/mo 2025 -0.83 · 2026 old -0.37 · new days Σ +9.74 (2) | best RIVERUSDT +9.78 → without it -8.26
+H = 30 s                                       n  29 (Δ > 0:  4) | stops  1 ·  +9.55 | small  20 ·  -4.63 | wins   8 ·  -7.61 | Σ  -2.69 | pp/mo 2025 -1.50 · 2026 old -0.44 · new days Σ +9.61 (2) | best RIVERUSDT +9.55 → without it -12.24 | fired at the 60th second 9, later 20 (median second 88)
+H = 30 s, one re-entry                         n  29 (Δ > 0:  2) | stops  1 ·  +9.55 | small  20 ·  -5.62 | wins   8 ·  -2.94 | Σ  +0.99 | pp/mo 2025 -0.87 · 2026 old -0.37 · new days Σ +9.45 (2) | best RIVERUSDT +9.55 → without it -8.56
+H = 60 s                                       n  25 (Δ > 0:  4) | stops  1 ·  +9.34 | small  18 ·  -4.10 | wins   6 ·  -6.33 | Σ  -1.09 | pp/mo 2025 -1.51 · 2026 old -0.27 · new days Σ +9.45 (2) | best RIVERUSDT +9.34 → without it -10.43 | fired at the 60th second 0, later 25 (median second 115)
+H = 60 s, one re-entry                         n  25 (Δ > 0:  2) | stops  1 ·  +9.34 | small  18 ·  -5.08 | wins   6 ·  -2.93 | Σ  +1.34 | pp/mo 2025 -0.91 · 2026 old -0.31 · new days Σ +9.29 (2) | best RIVERUSDT +9.34 → without it -8.00
+### the trades of H = 15 s: day coin | engine row | second of the exit | Δ exit | Δ with re-entry
+2025-08-06 PUMPUSDT        trail  +0.27 |   60 |  -0.63 |  -0.36
+2025-09-10 LINEAUSDT       rt     -0.18 |   80 |  -0.50 |  -0.50
+2025-09-15 PUMPUSDT        rt     -0.14 |   60 |  -0.11 |  -0.24
+2025-09-15 XPINUSDT        rt     -0.35 |  110 |  +0.24 |  +0.24
+2025-09-25 AVNTUSDT        trail  +0.41 |   64 |  -0.71 |  -0.19
+2025-09-28 STBLUSDT        rt     -0.21 |   70 |  -0.15 |  -0.24
+2025-10-03 EDENUSDT        rt     -0.20 |   88 |  -0.17 |  -0.25
+2025-10-07 TUTUSDT         rt     -0.16 |   60 |  -0.05 |  -0.10
+2025-10-08 TWTUSDT         rt     -0.02 |   78 |  -0.03 |  -0.05
+2025-10-16 TAUSDT          rt     -0.04 |   70 |  -0.21 |  -0.23
+2025-10-23 PORT3USDT       rt     -0.19 |   81 |  -0.15 |  -0.19
+2025-10-28 GIGGLEUSDT      trail  +0.49 |   60 |  -1.05 |  -0.44
+2025-11-03 ZENUSDT         rt     +0.04 |  126 |  -0.23 |  -0.18
+2025-11-24 DYMUSDT         trail  +0.14 |   60 |  -0.35 |  -0.20
+2025-11-26 APRUSDT         rt     +0.14 |   60 |  -0.53 |  -0.53
+2025-12-15 CYSUSDT         trail  +1.95 |   60 |  -2.64 |  -0.68
+2026-01-08 MAGMAUSDT       rt     -0.02 |   60 |  -0.09 |  -0.11
+2026-01-29 SKRUSDT         rt     -0.14 |   60 |  -0.11 |  -0.15
+2026-02-05 AVAXUSDT        rt     -0.11 |   60 |  -0.18 |  -0.19
+2026-03-18 COLLECTUSDT     rt     -0.01 |   68 |  -0.34 |  -0.23
+2026-03-24 APTUSDT         rt     -0.20 |   60 |  -0.56 |  -0.62
+2026-03-30 HUMAUSDT        rt     -0.04 |   75 |  -0.10 |  -0.13
+2026-05-31 TAUSDT          rt     -0.08 |   60 |  -1.47 |  -1.48
+2026-05-31 TAUSDT          rt     -0.13 |   60 |  -0.19 |  -0.30
+2026-06-02 NEARUSDT        rt     -0.18 |   60 |  -0.43 |  -0.49
+2026-06-25 AAVEUSDT        trail  +1.12 |   60 |  -1.34 |  -0.21
+2026-09-04 ANKRUSDT        trail  +1.06 |   60 |  -1.26 |  -0.08
+2026-10-11 GTCUSDT         rt     -0.16 |  112 |  +0.08 |  -0.07
+2026-11-30 TAGUSDT         rt     -0.18 |   80 |  +0.12 |  -0.04
+2026-12-10 RIVERUSDT       stop  -10.15 |   71 |  +9.78 |  +9.78
+## [twin] the same insurance by price alone: rule (a) as now and a hard stop tighter than 10 % (model: market exit at the end of the second whose high is X % over the entry; trades open at the 61st second only)
+trades (a) leaves alone by the worst move against us: >= 2,5 %: 6 · >= 3 %: 5 · >= 5 %: 4; 2026-12-10 RIVERUSDT worst 10.0 % → ended -10.15; 2025-09-15 XPINUSDT worst 8.0 % → ended -0.35; 2026-03-20 BEATUSDT worst 5.1 % → ended -0.03; 2025-08-25 MYXUSDT worst 5.1 % → ended +0.34; 2026-07-06 UBUSDT worst 3.1 % → ended +0.33; 2025-10-28 YBUSDT worst 3.0 % → ended -0.04
+hard stop 3 % instead of 10 %                  n   5 (Δ > 0:  1) | stops  1 ·  +6.98 | small   2 ·  -2.71 | wins   2 ·  -3.74 | Σ  +0.53 | pp/mo 2025 -0.62 · 2026 old -0.30 · new days Σ +6.98 (1) | best RIVERUSDT +6.98 → without it -6.44
+hard stop 4 % instead of 10 %                  n   4 (Δ > 0:  1) | stops  1 ·  +6.03 | small   2 ·  -3.70 | wins   1 ·  -2.39 | Σ  -0.05 | pp/mo 2025 -0.80 · 2026 old -0.19 · new days Σ +6.03 (1) | best RIVERUSDT +6.03 → without it -6.08
+hard stop 5 % instead of 10 %                  n   4 (Δ > 0:  1) | stops  1 ·  +5.02 | small   2 ·  -4.51 | wins   1 ·  -2.83 | Σ  -2.32 | pp/mo 2025 -1.00 · 2026 old -0.21 · new days Σ +5.02 (1) | best RIVERUSDT +5.02 → without it -7.34
+hard stop 6 % instead of 10 %                  n   2 (Δ > 0:  1) | stops  1 ·  +3.88 | small   1 ·  -2.67 | wins   0 ·  +0.00 | Σ  +1.21 | pp/mo 2025 -0.53 · 2026 old +0.00 · new days Σ +3.88 (1) | best RIVERUSDT +3.88 → without it -2.67
+hard stop 7.5 % instead of 10 %                n   2 (Δ > 0:  1) | stops  1 ·  +2.46 | small   1 ·  -3.47 | wins   0 ·  +0.00 | Σ  -1.01 | pp/mo 2025 -0.69 · 2026 old +0.00 · new days Σ +2.46 (1) | best RIVERUSDT +2.46 → without it -3.47
+## [strict] the opposite direction: the engine's exits (a) that would NOT happen if the adverse state had to hold; priced by the no-rule twin rows of the old windows (to 24.11). Δ = twin − rule row, by the class of the twin row
+engine exits with a twin row: 132 of 141
+all exits undone (the price of rule (a) itself)            exits undone 132 | twin stops  9 · -45.00 | small  71 · +10.92 | wins  52 · +45.94 | Σ +11.87 | pp/mo 2025 +0.06 · 2026 old +1.05 | trades worse than −2,5 % let back: 9 · -50.20
+exit only if the last 5 closes are all at or over the entry exits undone   2 | twin stops  0 ·  +0.00 | small   1 ·  -0.14 | wins   1 ·  +0.08 | Σ  -0.06 | pp/mo 2025 -0.01 · 2026 old +0.00 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if the last 15 closes are all at or over the entry exits undone   9 | twin stops  1 ·  -5.00 | small   4 ·  -0.28 | wins   4 ·  +1.57 | Σ  -3.72 | pp/mo 2025 -0.90 · 2026 old +0.07 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 30 closes are all at or over the entry exits undone  14 | twin stops  1 ·  -5.00 | small   8 ·  -0.28 | wins   5 ·  +3.33 | Σ  -1.96 | pp/mo 2025 -0.52 · 2026 old +0.06 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if the last 60 closes are all at or over the entry exits undone  50 | twin stops  3 · -19.41 | small  30 ·  +0.59 | wins  17 · +10.22 | Σ  -8.60 | pp/mo 2025 -1.88 · 2026 old +0.07 | trades worse than −2,5 % let back: 3 · -20.06
+exit only if >= 2.5 bps against us at 60 s                 exits undone   6 | twin stops  0 ·  +0.00 | small   2 ·  -0.26 | wins   4 ·  +1.94 | Σ  +1.68 | pp/mo 2025 -0.04 · 2026 old +0.17 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 5 bps against us at 60 s                   exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.62 | Σ  +2.37 | pp/mo 2025 -0.04 · 2026 old +0.23 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 7.5 bps against us at 60 s                 exits undone  11 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins   6 ·  +2.92 | Σ  +2.68 | pp/mo 2025 +0.03 · 2026 old +0.23 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 10 bps against us at 60 s                  exits undone  15 | twin stops  0 ·  +0.00 | small   5 ·  -0.24 | wins  10 ·  +3.99 | Σ  +3.74 | pp/mo 2025 +0.12 · 2026 old +0.29 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 12.5 bps against us at 60 s                exits undone  20 | twin stops  1 ·  -5.00 | small   9 ·  -0.30 | wins  10 ·  +3.99 | Σ  -1.31 | pp/mo 2025 -0.89 · 2026 old +0.29 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 15 bps against us at 60 s                  exits undone  22 | twin stops  1 ·  -5.00 | small  11 ·  -0.53 | wins  10 ·  +3.99 | Σ  -1.54 | pp/mo 2025 -0.89 · 2026 old +0.26 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 20 bps against us at 60 s                  exits undone  38 | twin stops  1 ·  -5.00 | small  23 ·  -0.88 | wins  14 ·  +6.56 | Σ  +0.68 | pp/mo 2025 -0.80 · 2026 old +0.43 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 40 bps against us at 60 s                  exits undone  61 | twin stops  2 · -15.02 | small  37 ·  -0.09 | wins  22 · +14.69 | Σ  -0.42 | pp/mo 2025 -1.72 · 2026 old +0.75 | trades worse than −2,5 % let back: 2 · -15.30
+exit only if >= 0.1 x coin noise against us at 60 s        exits undone   8 | twin stops  0 ·  +0.00 | small   3 ·  -0.26 | wins   5 ·  +2.62 | Σ  +2.37 | pp/mo 2025 -0.04 · 2026 old +0.23 | trades worse than −2,5 % let back: 0 · +0.00
+exit only if >= 0.25 x coin noise against us at 60 s       exits undone  18 | twin stops  1 ·  -5.00 | small   7 ·  -0.23 | wins  10 ·  +3.99 | Σ  -1.24 | pp/mo 2025 -0.88 · 2026 old +0.29 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 0.5 x coin noise against us at 60 s        exits undone  46 | twin stops  1 ·  -5.00 | small  28 ·  -0.47 | wins  17 ·  +9.21 | Σ  +3.75 | pp/mo 2025 -0.28 · 2026 old +0.47 | trades worse than −2,5 % let back: 1 · -5.05
+exit only if >= 1 x coin noise against us at 60 s          exits undone  79 | twin stops  2 · -15.02 | small  50 ·  +2.62 | wins  27 · +17.97 | Σ  +5.58 | pp/mo 2025 -1.48 · 2026 old +1.18 | trades worse than −2,5 % let back: 2 · -15.30
+### the engine's exits standing under 20 bps over the entry at the 60th second: day coin | bps against at 60 s | coin noise bps | rule row % | twin row (kind, %) | Δ if not exited
+2026-04-07 ARIAUSDT        |   1.0 |   41.7 |  -0.06 | trail  +0.81 |  +0.87
+2025-10-03 ZECUSDT         |   1.0 |   60.5 |  -0.04 | rt     -0.16 |  -0.12
+2025-08-08 BBUSDT          |   1.8 |   40.0 |  -0.07 | rt     +0.01 |  +0.08
+2025-10-19 EVAAUSDT        |   2.3 |   42.7 |  -0.01 | rt     -0.15 |  -0.14
+2026-05-14 FFUSDT          |   2.3 |   46.3 |  -0.04 | rt     +0.10 |  +0.14
+2026-06-28 HEIUSDT         |   2.4 |   40.3 |  -0.03 | trail  +0.82 |  +0.85
+2026-08-08 UBUSDT          |   4.0 |   54.0 |  -0.05 | rt     -0.05 |  +0.00
+2026-01-30 PIPPINUSDT      |   4.3 |   45.1 |  -0.06 | trail  +0.62 |  +0.68
+2025-12-15 FORMUSDT        |   6.9 |   44.2 |  -0.12 | rt     -0.07 |  +0.05
+2026-09-22 ZAMAUSDT        |   7.4 |   45.5 |  -0.08 | rt     -0.12 |  -0.04
+2025-11-03 PIPPINUSDT      |   7.5 |   39.2 |  -0.06 | trail  +0.24 |  +0.30
+2025-11-16 XVGUSDT         |   7.6 |   40.7 |  -0.07 | trail  +0.08 |  +0.16
+2025-11-15 ZENUSDT         |   8.3 |   43.2 |  -0.06 | trail  +0.14 |  +0.20
+2026-06-02 NOMUSDT         |   8.8 |   41.8 |  -0.04 | trail  +0.59 |  +0.63
+2025-11-17 NMRUSDT         |   9.3 |   45.6 |  -0.01 | rt     +0.06 |  +0.07
+2025-10-13 TURBOUSDT       |  10.4 |   43.5 |  -0.05 | stop   -5.05 |  -5.00
+2025-12-27 RAVEUSDT        |  10.8 |   40.0 |  -0.09 | rt     -0.15 |  -0.06
+2026-08-30 BTWUSDT         |  11.0 |   43.7 |  -0.07 | rt     -0.16 |  -0.09
+2026-08-06 COTIUSDT        |  11.1 |   68.1 |  -0.27 | rt     -0.13 |  +0.13
+2026-05-30 SKYAIUSDT       |  11.8 |   41.4 |  -0.07 | rt     -0.12 |  -0.05
+2026-01-29 BTRUSDT         |  12.8 |   46.8 |  -0.11 | rt     -0.21 |  -0.10
+2026-02-19 INJUSDT         |  13.7 |   61.6 |  -0.12 | rt     -0.24 |  -0.12
+2026-09-29 WLDUSDT         |  15.1 |   55.0 |  -0.11 | rt     -0.15 |  -0.04
+2026-09-20 ARUSDT          |  15.2 |   47.8 |  -0.09 | rt     -0.20 |  -0.11
+2025-10-26 DOODUSDT        |  15.2 |   42.6 |  -0.09 | rt     -0.13 |  -0.03
+2025-10-09 EVAAUSDT        |  15.8 |   40.2 |  -0.12 | trail  +0.52 |  +0.64
+2026-01-17 DOLOUSDT        |  16.0 |   45.6 |  -0.12 | rt     -0.17 |  -0.06
+2025-10-07 STBLUSDT        |  16.4 |   47.4 |  -0.13 | rt     -0.28 |  -0.15
+2026-07-22 HEMIUSDT        |  16.8 |   40.0 |  -0.13 | rt     -0.24 |  -0.11
+2025-10-20 4USDT           |  16.9 |   50.9 |  -0.10 | rt     -0.11 |  -0.01
+2026-04-12 ENJUSDT         |  17.1 |   55.4 |  -0.21 | trail  +0.23 |  +0.45
+2026-01-16 MOVEUSDT        |  17.2 |   64.1 |  -0.12 | rt     -0.01 |  +0.11
+2026-09-01 BLESSUSDT       |  17.3 |   60.4 |  -0.20 | rt     +0.85 |  +1.05
+2026-09-23 BROCCOLI714USDT |  17.6 |   44.2 |  -0.08 | rt     -0.10 |  -0.02
+2026-03-06 FHEUSDT         |  19.3 |   54.2 |  -0.13 | rt     -0.02 |  +0.11
+2026-11-06 CLANKERUSDT     |  19.6 |   59.5 |  -0.23 | rt     +0.21 |  +0.43
+2026-01-01 CYBERUSDT       |  19.7 |   57.8 |  -0.13 | rt     -0.18 |  -0.04
+2025-10-01 ALPINEUSDT      |  20.0 |   51.4 |  -0.24 | rt     -0.23 |  +0.01
+### the tail trades the rule exits (twin row worse than −2,5 %): 2025-10-13 TURBOUSDT at 60 s +10.4 bps, twin -5.05; 2025-11-29 SQDUSDT at 60 s +37.4 bps, twin -10.25; 2025-09-13 HOLOUSDT at 60 s +47.3 bps, twin -5.05; 2026-08-16 TUTUSDT at 60 s +70.0 bps, twin -4.76; 2026-01-15 HUSDT at 60 s +89.7 bps, twin -5.14; 2025-08-22 XNYUSDT at 60 s +101.7 bps, twin -5.03; 2026-06-20 VELVETUSDT at 60 s +111.8 bps, twin -4.91; 2026-03-07 SPACEUSDT at 60 s +233.9 bps, twin -5.03; 2026-01-02 CYSUSDT at 60 s +273.3 bps, twin -4.98
+## [shape] rebuilt rows, first-come recomputed: the key lines of the variants not in the executor's report
+(a) rebuilt                        Σ  +52.96 | stops  1 ·  -10.15 | small 420 ·  -85.04 | wins 221 · +148.15 | wait  63 d | dd 14.61 | worst month -13.56 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.37 | stops row 1 | minus row 12 | WR 34 | worst trade -10.15 | trades <= -1 %: 7
+(b) no re-entry                    Σ  +52.47 | stops  0 ·   +0.00 | small 429 ·  -91.12 | wins 213 · +143.58 | wait  63 d | dd  5.39 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.76 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(b) no re-entry · old period       Σ  +57.17 | stops  0 ·   +0.00 | small 408 ·  -85.35 | wins 210 · +142.52 | wait  37 d | dd  5.39 | worst month  -0.97 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.12 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(b) one re-entry                   Σ  +56.43 | stops  0 ·   +0.00 | small 441 ·  -91.94 | wins 221 · +148.36 | wait  63 d | dd  5.57 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.95 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(b) one re-entry · old period      Σ  +60.86 | stops  0 ·   +0.00 | small 420 ·  -86.17 | wins 217 · +147.02 | wait  37 d | dd  5.57 | worst month  -1.12 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.30 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(b) re-entry, own 2,5 % stop       Σ  +56.43 | stops  0 ·   +0.00 | small 441 ·  -91.94 | wins 221 · +148.36 | wait  63 d | dd  5.57 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.95 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(b) re-entry, own 2,5 % stop · old period Σ  +60.86 | stops  0 ·   +0.00 | small 420 ·  -86.17 | wins 217 · +147.02 | wait  37 d | dd  5.57 | worst month  -1.12 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.30 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(e) one re-entry                   Σ  +55.53 | stops  0 ·   +0.00 | small 446 ·  -92.95 | wins 221 · +148.48 | wait  63 d | dd  5.73 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.91 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(e) one re-entry · old period      Σ  +59.96 | stops  0 ·   +0.00 | small 425 ·  -87.18 | wins 217 · +147.14 | wait  37 d | dd  5.73 | worst month  -1.12 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.26 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+(e) re-entry, own 2,5 % stop       Σ  +55.53 | stops  0 ·   +0.00 | small 446 ·  -92.95 | wins 221 · +148.48 | wait  63 d | dd  5.73 | worst month  -3.69 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.91 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+(e) re-entry, own 2,5 % stop · old period Σ  +59.96 | stops  0 ·   +0.00 | small 425 ·  -87.18 | wins 217 · +147.14 | wait  37 d | dd  5.73 | worst month  -1.12 (2026-10) | m<0 1 | m>=3  7 | Sharpe 3.26 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 15 s                  Σ  +53.45 | stops  0 ·   +0.00 | small 430 ·  -92.91 | wins 215 · +146.36 | wait  63 d | dd  5.96 | worst month  -3.79 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.80 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 15 s · old period     Σ  +57.78 | stops  0 ·   +0.00 | small 410 ·  -87.24 | wins 211 · +145.02 | wait  40 d | dd  5.96 | worst month  -1.01 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.15 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 15 s, one re-entry    Σ  +56.11 | stops  0 ·   +0.00 | small 447 ·  -94.00 | wins 223 · +150.11 | wait  63 d | dd  6.26 | worst month  -3.79 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.93 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 30 s                  Σ  +51.91 | stops  0 ·   +0.00 | small 429 ·  -93.32 | wins 215 · +145.23 | wait  63 d | dd  6.00 | worst month  -4.01 (2026-12) | m<0 2 | m>=3  6 | Sharpe 2.73 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+re-armed H = 30 s · old period     Σ  +56.52 | stops  0 ·   +0.00 | small 409 ·  -87.37 | wins 211 · +143.89 | wait  40 d | dd  6.00 | worst month  -1.06 (2026-10) | m<0 1 | m>=3  6 | Sharpe 3.09 | stops row 0 | minus row 13 | WR 34 | worst trade -2.12 | trades <= -1 %: 6
+re-armed H = 30 s, one re-entry    Σ  +55.59 | stops  0 ·   +0.00 | small 446 ·  -94.42 | wins 223 · +150.01 | wait  63 d | dd  6.30 | worst month  -4.01 (2026-12) | m<0 2 | m>=3  7 | Sharpe 2.91 | stops row 0 | minus row 13 | WR 33 | worst trade -2.12 | trades <= -1 %: 7
+### months: (a) | (b) | (b) + one re-entry | (b) + re-entry − (a)
+2025-08 |  +1.25 |  +1.25 |  +1.25 |  +0.00
+2025-09 |  +1.26 |  +0.41 |  +0.68 |  -0.58
+2025-10 |  +1.95 |  +0.86 |  +1.36 |  -0.59
+2025-11 | +15.99 | +15.02 | +15.22 |  -0.78
+2025-12 |  +6.93 |  +4.29 |  +6.25 |  -0.68
+2026-01 |  +9.18 |  +8.99 |  +8.92 |  -0.26
+2026-02 |  +5.28 |  +5.28 |  +5.28 |  +0.00
+2026-03 |  +1.19 |  +0.23 |  +0.27 |  -0.92
+2026-04 |  +1.97 |  +1.97 |  +1.97 |  +0.00
+2026-05 |  +8.12 |  +6.47 |  +6.33 |  -1.79
+2026-06 |  +4.57 |  +2.81 |  +3.86 |  -0.71
+2026-07 |  +2.58 |  +2.58 |  +2.58 |  +0.00
+2026-08 |  +4.47 |  +4.47 |  +4.47 |  +0.00
+2026-09 |  +1.60 |  +1.60 |  +1.60 |  +0.00
+2026-10 |  -1.09 |  -0.97 |  -1.12 |  -0.03
+2026-11 |  +1.25 |  +0.90 |  +1.18 |  -0.08
+2026-12 | -13.56 |  -3.69 |  -3.69 |  +9.87
+(b) + re-entry against (a): better in 1 months, worse in 10
+(a) + hard stop 4 %                Σ  +53.15 | stops  0 ·   +0.00 | small 422 ·  -94.91 | wins 221 · +148.05 | wait  84 d | dd  8.58 | worst month  -7.53 (2026-12) | m<0 5 | m>=3  7 | Sharpe 2.66 | stops row 0 | minus row 12 | WR 34 | worst trade -4.12 | trades <= -1 %: 10
+(a) + hard stop 4 % · old period   Σ  +61.34 | stops  0 ·   +0.00 | small 402 ·  -85.38 | wins 217 · +146.72 | wait  84 d | dd  5.64 | worst month  -1.13 (2025-08) | m<0 4 | m>=3  7 | Sharpe 3.28 | stops row 0 | minus row 11 | WR 35 | worst trade -2.12 | trades <= -1 %: 8
+(a) + hard stop 5 %                Σ  +50.88 | stops  0 ·   +0.00 | small 422 ·  -97.17 | wins 221 · +148.05 | wait  86 d | dd  9.60 | worst month  -8.54 (2026-12) | m<0 5 | m>=3  7 | Sharpe 2.49 | stops row 0 | minus row 12 | WR 34 | worst trade -5.13 | trades <= -1 %: 10
+(a) + hard stop 5 % · old period   Σ  +60.09 | stops  0 ·   +0.00 | small 402 ·  -86.63 | wins 217 · +146.72 | wait  86 d | dd  6.61 | worst month  -1.58 (2025-08) | m<0 4 | m>=3  7 | Sharpe 3.19 | stops row 0 | minus row 11 | WR 35 | worst trade -2.51 | trades <= -1 %: 8
+## [river] RIVERUSDT-1796896817153 stop -10.15 | depth 18.3 bps · run 3 s · coin noise 39.3 bps · at 60 s +5.8 bps against · entry 23.1 bps over the level · touch 0 · busy True | exit at 60 s Δ +9.87 (share open 1.00) | re-entry none  s · Δ +9.87 · own 2,5 % stop None Δ +9.87 | re-armed [(5, 9.86, 61), (15, 9.78, 71), (30, 9.55, 86), (60, 9.34, 116)] | worst move against 10.0 % | tighter stop [(3.0, 6.98, 824), (4.0, 6.03, 2080), (5.0, 5.02, 4845), (6.0, 3.88, 5146), (7.5, 2.46, 8254)]
+## [river] hot-hour flag of the signal: prints in the 60 min before 10724, in the 24 h before 360626, threshold 1,25 x mean hour = 18783 → flag 0 (in the calm-hours line); margin 0.57
+
+# ===== 2,5 % stop + re-entry — K0N (x_e25_cn_sk1): rows 753, decided at the 61st second 302 (engine exits 139), skipped {}
+## [list] trades the widest clause (e) newly fires on: day coin | engine row | depth bps our way · longest run s · coin noise bps (1-min range) · depth / noise | at 60 s bps against | Δ exit | re-entry | Δ with re-entry | Δ re-entry with its own 2,5 % stop
+2025-08-06 PUMPUSDT        trail  +0.33 fc 1 |   13.9 ·  6 ·   42.6 ·  0.33 |   +63.5 |  -0.69 | ride   1383 |  -0.36 |  -0.36
+2025-09-08 JELLYJELLYUSDT  rt     +0.11 fc 1 |   11.3 ·  1 ·   45.1 ·  0.25 |    +1.0 |  -0.14 | ride      5 |  -0.03 |  -0.03
+2025-09-15 PUMPUSDT        rt     -0.14 fc 1 |   14.3 ·  2 ·   53.1 ·  0.27 |   +43.1 |  -0.11 | ride    143 |  -0.24 |  -0.24
+2025-09-25 AVNTUSDT        trail  +0.49 fc 1 |   16.3 ·  2 ·   48.0 ·  0.34 |   +12.7 |  -0.78 | ride     17 |  -0.19 |  -0.19
+2025-09-28 STBLUSDT        rt     +0.16 fc 1 |   10.0 ·  1 ·   46.9 ·  0.21 |    +9.7 |  -0.42 | ride     12 |  -0.13 |  -0.13
+2025-10-03 EDENUSDT        rt     -0.20 fc 1 |   10.2 ·  3 ·   44.5 ·  0.23 |    +1.0 |  +0.06 | ride    228 |  -0.03 |  -0.03
+2025-10-07 TUTUSDT         rt     -0.16 fc 1 |   18.1 ·  6 ·   59.6 ·  0.30 |    +2.2 |  -0.05 | ride      3 |  -0.10 |  -0.10
+2025-10-16 TAUSDT          rt     -0.04 fc 1 |   11.0 ·  1 ·   76.3 ·  0.14 |   +16.9 |  -0.10 | ride    881 |  -0.12 |  -0.12
+2025-10-23 PORT3USDT       rt     -0.19 fc 1 |   14.4 ·  5 ·   42.2 ·  0.34 |   +19.0 |  -0.13 | ride      6 |  -0.17 |  -0.17
+2025-10-28 GIGGLEUSDT      trail  +0.54 fc 1 |   18.2 ·  1 ·   41.9 ·  0.43 |   +36.4 |  -1.09 | ride    297 |  -0.44 |  -0.44
+2025-11-03 ZENUSDT         rt     +0.07 fc 1 |   14.2 ·  2 ·   48.4 ·  0.29 |    +1.6 |  -0.12 | ride      7 |  -0.04 |  -0.04
+2025-11-24 DYMUSDT         trail  +0.20 fc 1 |   10.3 ·  1 ·   65.7 ·  0.16 |   +34.8 |  -0.41 | ride     20 |  -0.20 |  -0.20
+2025-11-26 APRUSDT         rt     +0.14 fc 1 |   12.2 ·  1 ·   39.5 ·  0.31 |   +26.1 |  -0.53 | none        |  -0.53 |  -0.53
+2025-12-15 CYSUSDT         trail  +1.62 fc 1 |   12.3 ·  1 ·   40.3 ·  0.30 |  +130.2 |  -2.31 | ride    721 |  -0.68 |  -0.68
+2026-01-08 MAGMAUSDT       rt     -0.02 fc 1 |   11.3 ·  1 ·   51.2 ·  0.22 |   +16.1 |  -0.09 | ride    667 |  -0.11 |  -0.11
+2026-01-29 SKRUSDT         rt     -0.14 fc 1 |   10.8 ·  1 ·   44.3 ·  0.24 |    +8.3 |  -0.11 | ride     30 |  -0.15 |  -0.15
+2026-02-05 AVAXUSDT        rt     -0.11 fc 1 |   16.2 ·  9 ·   43.7 ·  0.37 |   +12.4 |  -0.18 | ride      6 |  -0.19 |  -0.19
+2026-03-18 COLLECTUSDT     rt     -0.01 fc 1 |   14.1 ·  2 ·   66.4 ·  0.21 |   +24.4 |  -0.40 | ride     84 |  -0.30 |  -0.30
+2026-03-24 APTUSDT         rt     -0.20 fc 1 |   15.3 ·  1 ·   44.2 ·  0.35 |   +61.6 |  -0.56 | ride   1173 |  -0.62 |  -0.62
+2026-05-31 TAUSDT          rt     -0.08 fc 1 |   10.1 ·  2 ·  161.9 ·  0.06 |  +143.9 |  -1.47 | ride     68 |  -1.48 |  -1.48
+2026-05-31 TAUSDT          rt     -0.13 fc 1 |   11.3 ·  1 ·   68.4 ·  0.17 |   +54.0 |  -0.19 | ride    386 |  -0.30 |  -0.30
+2026-06-02 NEARUSDT        rt     -0.18 fc 1 |   10.6 ·  1 ·   44.4 ·  0.24 |   +43.7 |  -0.43 | ride     40 |  -0.49 |  -0.49
+2026-06-25 AAVEUSDT        trail  +1.10 fc 1 |   12.6 ·  2 ·   39.8 ·  0.32 |   +33.0 |  -1.32 | ride      5 |  -0.21 |  -0.21
+2026-09-04 ANKRUSDT        trail  +1.09 fc 1 |   13.4 ·  5 ·   45.9 ·  0.29 |    +5.8 |  -1.28 | ride      1 |  -0.08 |  -0.08
+2026-10-11 GTCUSDT         rt     -0.16 fc 1 |   12.0 ·  2 ·   39.7 ·  0.30 |    +1.6 |  +0.11 | ride      6 |  -0.03 |  -0.03
+2026-11-23 VVVUSDT         trail  +0.30 fc 1 |   12.9 ·  3 ·   40.0 ·  0.32 |    +7.9 |  -0.37 | ride      6 |  -0.08 |  -0.08
+2026-12-10 RIVERUSDT       stop   -2.62 fc 1 |   18.3 ·  3 ·   39.3 ·  0.47 |    +5.8 |  +2.34 | none        |  +2.34 |  +2.34
+## [ladder] decision at 60 s, level untouched, busy, close at or over the entry; the clause «our way» varied. Newly fired against (a), no re-entry
+run of >= 2 s deeper than 10 bps               n  12 (Δ > 0:  0) | stops  0 ·  +0.00 | small   6 ·  -1.47 | wins   6 ·  -4.89 | Σ  -6.36 | pp/mo 2025 -1.00 · 2026 old -0.12 · new days Σ +0.00 (0) | best MAGMAUSDT -0.09 → without it -6.27
+run of >= 3 s deeper than 10 bps               n  19 (Δ > 0:  1) | stops  0 ·  +0.00 | small  10 ·  -3.33 | wins   9 ·  -7.11 | Σ -10.44 | pp/mo 2025 -1.20 · 2026 old -0.40 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -10.56
+run of >= 4 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +2.34 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -8.42 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -10.76
+run of >= 5 s deeper than 10 bps               n  22 (Δ > 0:  3) | stops  1 ·  +2.34 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -8.42 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -10.76
+run of >= 8 s deeper than 10 bps               n  26 (Δ > 0:  3) | stops  1 ·  +2.34 | small  13 ·  -3.45 | wins  12 ·  -9.46 | Σ -10.57 | pp/mo 2025 -1.36 · 2026 old -0.52 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -12.91
+run of >= 10 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+run of >= 15 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+run of >= 30 s deeper than 10 bps              n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+a close deeper than 12.5 bps                   n  13 (Δ > 0:  2) | stops  0 ·  +0.00 | small   8 ·  -2.21 | wins   5 ·  -3.80 | Σ  -6.01 | pp/mo 2025 -0.77 · 2026 old -0.20 · new days Σ +0.00 (0) | best GTCUSDT +0.11 → without it -6.12
+a close deeper than 15 bps                     n  21 (Δ > 0:  2) | stops  0 ·  +0.00 | small  11 ·  -2.84 | wins  10 ·  -7.59 | Σ -10.43 | pp/mo 2025 -0.98 · 2026 old -0.47 · new days Σ -0.37 (1) | best GTCUSDT +0.11 → without it -10.55
+a close deeper than 20 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+a close deeper than 30 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+a close deeper than 50 bps                     n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+no clause (e)                                  n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+a close deeper than 0.25 x coin noise: adds    n  10 (Δ > 0:  1) | stops  0 ·  +0.00 | small   8 ·  -2.72 | wins   2 ·  -0.82 | Σ  -3.54 | pp/mo 2025 -0.17 · 2026 old -0.24 · new days Σ +0.00 (0) | best EDENUSDT +0.06 → without it -3.60
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 0.5 x coin noise: adds     n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 1 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+a close deeper than 2 x coin noise: adds       n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+                                               … and would no longer fire on 0 of the engine's exits (not priced here)
+(f) close within 10 bps under the entry        n  36 (Δ > 0: 10) | stops  2 ·  +3.58 | small  21 ·  -3.11 | wins  13 ·  -9.67 | Σ  -9.21 | pp/mo 2025 -1.10 · 2026 old -0.53 · new days Σ +2.12 (3) | best RIVERUSDT +2.34 → without it -11.55
+## [reentry] the same newly fired trades with ONE re-entry at the entry line (ride to the original exit) / the re-entry with its own 2,5 % stop
+(b) run >= 5 s · no re-entry                   n  22 (Δ > 0:  3) | stops  1 ·  +2.34 | small  11 ·  -3.27 | wins  10 ·  -7.49 | Σ  -8.42 | pp/mo 2025 -1.19 · 2026 old -0.40 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -10.76
+(b) run >= 5 s · one re-entry                  n  22 (Δ > 0:  1) | stops  1 ·  +2.34 | small  11 ·  -3.88 | wins  10 ·  -2.53 | Σ  -4.07 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +2.26 (2) | best RIVERUSDT +2.34 → without it -6.41 | re-entry states {'ride': 20, 'none': 2}
+(b) run >= 5 s · re-entry, own 2,5 % stop      n  22 (Δ > 0:  1) | stops  1 ·  +2.34 | small  11 ·  -3.88 | wins  10 ·  -2.53 | Σ  -4.07 | pp/mo 2025 -0.52 · 2026 old -0.34 · new days Σ +2.26 (2) | best RIVERUSDT +2.34 → without it -6.41 | re-entries stopped at 2,5 %: 0
+(e) no clause · no re-entry                    n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+(e) no clause · one re-entry                   n  27 (Δ > 0:  1) | stops  1 ·  +2.34 | small  14 ·  -4.33 | wins  12 ·  -2.98 | Σ  -4.97 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +2.26 (2) | best RIVERUSDT +2.34 → without it -7.31 | re-entry states {'ride': 25, 'none': 2}
+(e) no clause · re-entry, own 2,5 % stop       n  27 (Δ > 0:  1) | stops  1 ·  +2.34 | small  14 ·  -4.33 | wins  12 ·  -2.98 | Σ  -4.97 | pp/mo 2025 -0.65 · 2026 old -0.36 · new days Σ +2.26 (2) | best RIVERUSDT +2.34 → without it -7.31 | re-entries stopped at 2,5 %: 0
+## [touch] the other switch-off conditions (no re-entry). Newly fired against (a)
+(a) clause, level touch ignored                n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+(a) clause, only a CLOSE at the level counts   n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+no clause, level touch ignored                 n  28 (Δ > 0:  4) | stops  1 ·  +2.34 | small  15 ·  -3.59 | wins  12 ·  -9.46 | Σ -10.72 | pp/mo 2025 -1.35 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.05
+no clause, only a CLOSE at the level counts    n  27 (Δ > 0:  3) | stops  1 ·  +2.34 | small  14 ·  -3.63 | wins  12 ·  -9.46 | Σ -10.76 | pp/mo 2025 -1.36 · 2026 old -0.54 · new days Σ +1.96 (2) | best RIVERUSDT +2.34 → without it -13.10
+(a) clause, quiet coins too (busy off)         n  55 (Δ > 0:  9) | stops  4 ·  +3.91 | small  18 ·  -2.13 | wins  33 · -23.38 | Σ -21.60 | pp/mo 2025 -2.07 · 2026 old -1.00 · new days Σ -0.32 (1) | best YBUSDT +1.12 → without it -22.72
+no clause, quiet coins too                     n  84 (Δ > 0: 12) | stops  5 ·  +6.25 | small  33 ·  -5.79 | wins  46 · -33.38 | Σ -32.92 | pp/mo 2025 -3.43 · 2026 old -1.58 · new days Σ +1.64 (3) | best RIVERUSDT +2.34 → without it -35.25
+no clause, touch ignored, quiet too            n  85 (Δ > 0: 13) | stops  5 ·  +6.25 | small  34 ·  -5.75 | wins  46 · -33.38 | Σ -32.87 | pp/mo 2025 -3.43 · 2026 old -1.58 · new days Σ +1.64 (3) | best RIVERUSDT +2.34 → without it -35.21
+left alone by the widest clause (e): 131 trades {'not busy': 58, 'level touched': 62, 'under the entry at 60 s': 11}; of them stops 5, Σ +35.99 %, worst -1.29
+## [roll] the rule re-armed (the exit itself with a debounce): from the 60th second on, exit at the first second whose close and the H − 1 closes before it are all at or over the entry, level untouched since the entry, coin busy (flag of the first 60 s); the engine's exits (a) stay. Newly fired against (a)
+H = 5 s                                        n  32 (Δ > 0:  5) | stops  2 ·  +3.50 | small  19 ·  -3.88 | wins  11 ·  -9.38 | Σ  -9.76 | pp/mo 2025 -1.16 · 2026 old -0.54 · new days Σ +2.00 (3) | best RIVERUSDT +2.32 → without it -12.08 | fired at the 60th second 20, later 12 (median second 69)
+H = 5 s, one re-entry                          n  32 (Δ > 0:  1) | stops  2 ·  +2.27 | small  19 ·  -4.93 | wins  11 ·  -3.00 | Σ  -5.66 | pp/mo 2025 -0.75 · 2026 old -0.37 · new days Σ +2.14 (3) | best RIVERUSDT +2.32 → without it -7.98
+H = 15 s                                       n  30 (Δ > 0:  4) | stops  2 ·  +3.38 | small  18 ·  -4.47 | wins  10 ·  -9.21 | Σ -10.30 | pp/mo 2025 -1.34 · 2026 old -0.54 · new days Σ +2.37 (2) | best RIVERUSDT +2.24 → without it -12.54 | fired at the 60th second 16, later 14 (median second 79)
+H = 15 s, one re-entry                         n  30 (Δ > 0:  2) | stops  2 ·  +3.38 | small  18 ·  -5.38 | wins  10 ·  -3.13 | Σ  -5.12 | pp/mo 2025 -0.65 · 2026 old -0.37 · new days Σ +2.21 (2) | best RIVERUSDT +2.24 → without it -7.36
+H = 30 s                                       n  29 (Δ > 0:  4) | stops  2 ·  +3.13 | small  18 ·  -4.74 | wins   9 ·  -8.01 | Σ  -9.62 | pp/mo 2025 -1.38 · 2026 old -0.44 · new days Σ +2.08 (2) | best RIVERUSDT +2.02 → without it -11.64 | fired at the 60th second 9, later 20 (median second 88)
+H = 30 s, one re-entry                         n  29 (Δ > 0:  2) | stops  2 ·  +3.13 | small  18 ·  -5.65 | wins   9 ·  -3.12 | Σ  -5.64 | pp/mo 2025 -0.69 · 2026 old -0.37 · new days Σ +1.92 (2) | best RIVERUSDT +2.02 → without it -7.66
+H = 60 s                                       n  25 (Δ > 0:  4) | stops  2 ·  +2.82 | small  16 ·  -3.93 | wins   7 ·  -6.86 | Σ  -7.98 | pp/mo 2025 -1.38 · 2026 old -0.27 · new days Σ +1.91 (2) | best RIVERUSDT +1.81 → without it -9.78 | fired at the 60th second 0, later 25 (median second 115)
+H = 60 s, one re-entry                         n  25 (Δ > 0:  2) | stops  2 ·  +2.82 | small  16 ·  -4.83 | wins   7 ·  -3.28 | Σ  -5.29 | pp/mo 2025 -0.73 · 2026 old -0.31 · new days Σ +1.75 (2) | best RIVERUSDT +1.81 → without it -7.10
+### the trades of H = 15 s: day coin | engine row | second of the exit | Δ exit | Δ with re-entry
+2025-08-06 PUMPUSDT        trail  +0.33 |   60 |  -0.69 |  -0.36
+2025-09-10 LINEAUSDT       rt     -0.18 |   80 |  -0.50 |  -0.50
+2025-09-15 PUMPUSDT        rt     -0.14 |   60 |  -0.11 |  -0.24
+2025-09-15 XPINUSDT        stop   -1.25 |  110 |  +1.14 |  +1.14
+2025-09-25 AVNTUSDT        trail  +0.49 |   64 |  -0.78 |  -0.19
+2025-09-28 STBLUSDT        rt     +0.16 |   70 |  -0.53 |  -0.24
+2025-10-03 EDENUSDT        rt     -0.20 |   88 |  -0.17 |  -0.25
+2025-10-07 TUTUSDT         rt     -0.16 |   60 |  -0.05 |  -0.10
+2025-10-08 TWTUSDT         rt     -0.02 |   78 |  -0.03 |  -0.05
+2025-10-16 TAUSDT          rt     -0.04 |   70 |  -0.21 |  -0.23
+2025-10-23 PORT3USDT       rt     -0.19 |   81 |  -0.15 |  -0.19
+2025-10-28 GIGGLEUSDT      trail  +0.54 |   60 |  -1.09 |  -0.44
+2025-11-03 ZENUSDT         rt     +0.07 |  126 |  -0.26 |  -0.18
+2025-11-24 DYMUSDT         trail  +0.20 |   60 |  -0.41 |  -0.20
+2025-11-26 APRUSDT         rt     +0.14 |   60 |  -0.53 |  -0.53
+2025-12-15 CYSUSDT         trail  +1.62 |   60 |  -2.31 |  -0.68
+2026-01-08 MAGMAUSDT       rt     -0.02 |   60 |  -0.09 |  -0.11
+2026-01-29 SKRUSDT         rt     -0.14 |   60 |  -0.11 |  -0.15
+2026-02-05 AVAXUSDT        rt     -0.11 |   60 |  -0.18 |  -0.19
+2026-03-18 COLLECTUSDT     rt     -0.01 |   68 |  -0.34 |  -0.23
+2026-03-24 APTUSDT         rt     -0.20 |   60 |  -0.56 |  -0.62
+2026-03-30 HUMAUSDT        rt     -0.04 |   75 |  -0.10 |  -0.13
+2026-05-31 TAUSDT          rt     -0.08 |   60 |  -1.47 |  -1.48
+2026-05-31 TAUSDT          rt     -0.13 |   60 |  -0.19 |  -0.30
+2026-06-02 NEARUSDT        rt     -0.18 |   60 |  -0.43 |  -0.49
+2026-06-25 AAVEUSDT        trail  +1.10 |   60 |  -1.32 |  -0.21
+2026-09-04 ANKRUSDT        trail  +1.09 |   60 |  -1.28 |  -0.08
+2026-10-11 GTCUSDT         rt     -0.16 |  112 |  +0.08 |  -0.07
+2026-11-30 TAGUSDT         rt     -0.18 |   80 |  +0.12 |  -0.04
+2026-12-10 RIVERUSDT       stop   -2.62 |   71 |  +2.24 |  +2.24
+## [twin] the same insurance by price alone: rule (a) as now and a hard stop tighter than 10 % (model: market exit at the end of the second whose high is X % over the entry; trades open at the 61st second only)
+trades (a) leaves alone by the worst move against us: >= 2,5 %: 0 · >= 3 %: 0 · >= 5 %: 0; 
+hard stop 3 % instead of 10 %                  n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+hard stop 4 % instead of 10 %                  n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+hard stop 5 % instead of 10 %                  n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+hard stop 6 % instead of 10 %                  n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+hard stop 7.5 % instead of 10 %                n   0 (Δ > 0:  0) | stops  0 ·  +0.00 | small   0 ·  +0.00 | wins   0 ·  +0.00 | Σ  +0.00 | pp/mo 2025 +0.00 · 2026 old +0.00 · new days Σ +0.00 (0) | -
+## [river] RIVERUSDT-1796896817153 stop -2.62 | depth 18.3 bps · run 3 s · coin noise 39.3 bps · at 60 s +5.8 bps against · entry 23.1 bps over the level · touch 0 · busy True | exit at 60 s Δ +2.34 (share open 1.00) | re-entry none  s · Δ +2.34 · own 2,5 % stop None Δ +2.34 | re-armed [(5, 2.32, 61), (15, 2.24, 71), (30, 2.02, 86), (60, 1.81, 116)] | worst move against 2.4 % | tighter stop []
+## [river] hot-hour flag of the signal: prints in the 60 min before 10724, in the 24 h before 360626, threshold 1,25 x mean hour = 18783 → flag 0 (in the calm-hours line); margin 0.57
