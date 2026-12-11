@@ -20,8 +20,9 @@ CHILD_AGENTS = {"executor", "verifier", "critic", "light"}
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 10, 1, 10
 
-AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\bworker_done\b", re.I)
-WORKER_PREAMBLE = re.compile(r"\bworker_done\b")
+# a child result: a native task notification, an Orca mail header «From: … (worker_done)», old bb events
+AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\(worker_done\)", re.I)
+WORKER_PREAMBLE = re.compile(r"You are a dispatched worker")  # the first message of an Orca worker session
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -68,9 +69,15 @@ def _user_text(e):
 
 
 def last_user_text(path):
-    users = [e for e in _entries(path, 600_000) if e.get("type") == "user"]
-    for e in reversed(users):
-        t = _user_text(e)
+    """The last thing that reached the model from outside: a user message or a message queued mid-turn
+    (stored as an `attachment` of type `queued_command`, e.g. an Orca worker_done mail)."""
+    for e in reversed(list(_entries(path, 600_000))):
+        if e.get("type") == "user":
+            t = _user_text(e)
+        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+        else:
+            continue
         if t:  # tool results carry no text part
             return t
     return ""
@@ -178,7 +185,8 @@ def on_prompt(d):
         if n >= CTX_LIMIT:
             ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff "
                        f"(state, open items, next step) to docs/plan/coord-handoff.md now (hard limit {CTX_HARD // 1000}k).")
-    if AGENT_EVENT.search(d.get("prompt") or ""):
+    prompt = d.get("prompt") or ""
+    if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
         ctx.append(CHECK)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}

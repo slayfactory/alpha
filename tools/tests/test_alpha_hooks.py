@@ -70,8 +70,16 @@ class Coordinator(unittest.TestCase):
         self.assertIsNone(H.on_stop({"transcript_path": p}))
 
     def test_orca_worker_gets_child_rule(self):
-        p = transcript(user("Task T1, Dispatch D1. Report with worker_done."), assistant("Готово"))
+        pre = "You are working inside Orca. You are a dispatched worker. Finish with one worker_done."
+        p = transcript(user(pre), assistant("Готово"))
         self.assertIn("ENGLISH", H.on_stop({"transcript_path": p})["reason"])
+        self.assertIsNone(H.on_prompt({"transcript_path": p, "prompt": pre}))
+
+    def test_queued_orca_mail_is_agent_event(self):
+        mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
+            {"type": "text", "text": "---- From: W1 (w1) (worker_done) ----\nSubject: done"}]}}
+        p = transcript(user("что там?"), mail, assistant("a\nb\nc\nd\ne"))
+        self.assertEqual(H.on_stop({"transcript_path": p})["decision"], "block")
 
 
 class Prompt(unittest.TestCase):
