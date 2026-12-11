@@ -180,6 +180,19 @@ ok equity tk999-sk1: W1280: no horizontal page overflow
 equity tk999-sk1: Σ 217.99 $ (43.60 %), compounded 264.32 $ (52.86 %), 497 days 2025-08-01–2026-12-10
 ok equity: tk999-base + tk999-s10-sk + tk999-s10f-sk + tk999-sk1 on one chart (tk999-base, tk999-s10-sk, tk999-s10f-sk, tk999-sk1)
 ok equity two lines: W1280: no horizontal page overflow
+ok equity months: 18 buttons «Весь период | Авг 2025 | Сен 2025 | Окт 2025 | Ноя 2025 | Дек 2025 | Янв 2026 | Фев 2026 | Мар 2026 | Апр 2026 | Май 2026 | Июн 2026 | Июл 2026 | Авг 2026 | Сен 2026 | Окт 2026 | Ноя 2026 | Дек 2026» = «Весь период» + one per calendar month 2025-08…2026-12, every one with its year
+ok equity months: «Весь период» is the one selected at the start
+ok equity months: each of the 17 month buttons alone selects exactly its own year-month (n, Σ, dashed line end, hash ?m=YYYY-MM, one pill selected) 
+ok equity months: «Дек 2026» on tk999-s10-sk: 13 trades, Σ -65.46 $ (-13.1 %) = file 13 / -65.46 $; caption «еста) · 01.12–10.12.2026»
+ok equity months: «Дек 2026» x axis runs 01.12 … within December only (01.12 08.12)
+ok equity months: «Дек 2025» + «Дек 2026»: 54 = 41 + 13 trades, Σ -29.54 = -29.54 (each month on its own dates), hash #equity/tk999-s10-sk?m=2025-12,2026-12
+ok equity months: «Дек 2025» alone (December 2026 switched off) 41 trades, Σ 35.92
+ok equity months: link ?m=2026-12 reopens «Дек 2026» (13 trades, Σ -65.46)
+ok equity months: old link ?m=12 = «Дек 2026» only (13 trades), hash rewritten #equity/tk999-s10-sk?m=2026-12
+ok equity months: fields «с / по» 01.12–10.12.2026 give the same 13 trades, Σ -65.46
+ok equity months: «Весь период» returns the whole line (642 trades, Σ 216.64)
+ok equity months: «Дек 2026» on the four lines: base 13 / -29.42 · s10-sk 13 / -65.46 · s10f-sk 13 / -67.80 · sk1 19 / -36.03
+ok equity months: W1280: no horizontal page overflow with 18 month buttons
 ok equity: default line stays c5n (runs.json first), ours appended
 ok no JS errors / failed requests / HTTP ≥ 400 
-W1280: checks 172, fails 0
+W1280: checks 185, fails 0

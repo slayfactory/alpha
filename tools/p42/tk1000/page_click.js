@@ -172,7 +172,12 @@ const geom = p => p.evaluate(() => ({over: document.documentElement.scrollWidth 
     const stats = async () => { const t = await p.$eval('[data-selstats]', e => e.innerText.replace(/\s+/g, ' ')), n = t.match(/сделок (\d+)/), sm = t.match(/Σ без реинвеста ([^(]+)\$ \(([^%]+)% маржи\)/); return {t, n: n ? +n[1] : 0, sum: sm ? val(sm[1]) : 0, pct: sm ? val(sm[2]) : 0, empty: /сделок нет/.test(t)}; };
     const sub = async () => (await p.textContent('#eq-sub')).trim();
     const go = async h => { await p.goto(`${base}${h}`, {waitUntil: 'networkidle'}); await p.reload({waitUntil: 'networkidle'}); await p.waitForSelector('[data-selstats]', {timeout: 30000}); await p.waitForTimeout(300); };
-    const click = async k => { await p.click(`[data-pick=period] [data-sel="${k}"]`); await p.waitForTimeout(250); };
+    const click = async k => {      // wait for the re-render itself (renderEquity is async: it fetches runs.json first), not for a fixed time
+      await p.evaluate(() => { window.__v = document.querySelector('[data-varview="runs"]'); });
+      await p.click(`[data-pick=period] [data-sel="${k}"]`);
+      await p.waitForFunction(() => { const v = document.querySelector('[data-varview="runs"]'); return v && v !== window.__v && v.querySelector('[data-selstats]'); }, null, {timeout: 20000});
+      await p.waitForTimeout(80);
+    };
     const sel = () => p.$$eval('[data-pick=period] .tabs button', bs => bs.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.sel));
     await go(`#equity/${tag}`);
     const labels = await p.$$eval('[data-pick=period] .tabs button', bs => bs.map(b => b.innerText.trim()));
