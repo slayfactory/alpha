@@ -1,0 +1,10 @@
+trades 616 {'small': 239, 'win': 335, 'stop': 42} stops by year {'2025': 20, '2026': 22}
+price alone (the twin): +x bps | reached n = w·s·st | stops of 100 | recall 25 / 26
++ 10 bps | 357 = 180·135·42 | 11.8 | 42/42 = 1.00 (20/20 · 22/22)
++ 20 bps | 292 = 143·107·42 | 14.4 | 42/42 = 1.00 (20/20 · 22/22)
++ 30 bps | 240 = 113·85·42 | 17.5 | 42/42 = 1.00 (20/20 · 22/22)
++ 50 bps | 182 = 81·59·42 | 23.1 | 42/42 = 1.00 (20/20 · 22/22)
++ 75 bps | 137 = 54·41·42 | 30.7 | 42/42 = 1.00 (20/20 · 22/22)
++100 bps | 113 = 37·34·42 | 37.2 | 42/42 = 1.00 (20/20 · 22/22)
+open at 300 s and >= 100 bps against at that moment: 36 = 10·6·20 | 55.6 of 100 | recall 20/42 (2025 8 of 15 · 2026 12 of 21)
+keys of a record: ['b0', 'cl', 'cnt', 'cntL', 'day', 'ent', 'ent_px', 'ev', 'ext', 'hist_ok', 'id', 'last', 'line', 'lok', 'mo', 'n', 'notl', 'notlL', 'ok', 'period', 'sig', 'thr', 'thrL', 'trig']
