@@ -4,6 +4,7 @@ families run: ['T10'] (rows 12; best of 12 flagged)
 === FIRST LINE (F13), all coin-days ===
 (A) не решает. Everything below is «найдено на этих данных» (the cell and the rule were set on the same 100 coins / 2 436 coin-days); a lead for (B), no verdict.
   n: θ = 1 % first triggers of the owner entry 429 (dropped by (7a) 131, dirty 54) → kept 290, gap-clean 239; clusters (15 min) kept 148 / gap-clean 119; coins 37 / 32; coin-days 74 / 60
+  THE SAMPLE IS 2436 of 37342 active coin-days of the 100 coins (6.5 %; TK-956 random sample): in the universe ≈ 2269 kept clusters in 15 months = 151 a month (gap-clean 1824 = 122 a month; scale 15.33, simple ratio; critic R1)
   M θ=1.0: placed 239 filled 239 (fill 1.00; taken 125, skipped one-at-a-time 114); clusters 118 coins 32; sd a trade 148 bps [133, 159] (robust 164); size of (B) ≈ 758 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade
   M θ=0.45: placed 3139 filled 3139 (fill 1.00; taken 1465, skipped one-at-a-time 1674); clusters 1274 coins 88; sd a trade 89 bps [85, 93] (robust 43); size of (B) ≈ 276 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade  [θ=0.45: selected by data quality]
   L θ=1.0: placed 239 filled 178 (fill 0.74; taken 100, skipped one-at-a-time 78); clusters 94 coins 29; sd a trade 150 bps [136, 163] (robust 201); size of (B) ≈ 1046 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade
@@ -17,6 +18,7 @@ families run: ['T10'] (rows 12; best of 12 flagged)
 === FIRST LINE without the 3 smoke coin-days (critic bound) ===
 (A) не решает. Everything below is «найдено на этих данных» (the cell and the rule were set on the same 100 coins / 2 436 coin-days); a lead for (B), no verdict.
   n: θ = 1 % first triggers of the owner entry 398 (dropped by (7a) 119, dirty 46) → kept 272, gap-clean 221; clusters (15 min) kept 142 / gap-clean 113; coins 36 / 31; coin-days 71 / 57
+  THE SAMPLE IS 2436 of 37342 active coin-days of the 100 coins (6.5 %; TK-956 random sample): in the universe ≈ 2177 kept clusters in 15 months = 145 a month (gap-clean 1732 = 115 a month; scale 15.33, simple ratio; critic R1)
   M θ=1.0: placed 221 filled 221 (fill 1.00; taken 118, skipped one-at-a-time 103); clusters 112 coins 31; sd a trade 149 bps [135, 161] (robust 167); size of (B) ≈ 769 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade
   M θ=0.45: placed 3098 filled 3098 (fill 1.00; taken 1445, skipped one-at-a-time 1653); clusters 1256 coins 88; sd a trade 88 bps [84, 93] (robust 43); size of (B) ≈ 272 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade  [θ=0.45: selected by data quality]
   L θ=1.0: placed 221 filled 168 (fill 0.76; taken 96, skipped one-at-a-time 72); clusters 91 coins 29; sd a trade 151 bps [136, 164] (robust 204); size of (B) ≈ 1038 clusters for ±15 bps at 2.8·sd, i.e. (2.8·sd/15)² / fill; +10 / +20 bps = 2.50 / 5.00 $ a trade
@@ -38,6 +40,7 @@ T10 L P θ=1.0 gap-clean: placed 239 filled 178 (fill 0.74) taken 100 (one-at-a-
    mean +11.2 bps CI [-12.8, +38.2] | win 0.49 R:R 1.24 | Sharpe 2.3 | стопов подряд 4 минусов подряд 5 | перехай 345 д | DD 205 $ (41 % of 500 $) | wall − base +52.9 bps (w 90, cells dropped 9)
    money 3 ways (mean net bps): mark +11.2 | uncensored only +5.2 (n 67) | censored at the stop -45.1; censored 33 (0.33)  ** MONEY NOT READABLE (censored > 30 %): fill rate and counts only **
    exits: stop 37, target 30, hole (censored) 33; ZL fell < 0.5·S0 with no x1: 67
+   trade length, median s: all 137 | uncensored 102 | censored (to the hole) 162 | target 127 | stop 95; censored share of the BASE trades (no wall) 0.20 (n 573)
    b-pricing (first book row at / after the arrival): mean +15.2 bps n 93
    top-3 coins out: mean +2.0 bps; top-3 days out: mean -4.1 bps
 
@@ -50,6 +53,7 @@ T10 I P θ=1.0 gap-clean: placed 124 filled 69 (fill 0.56) taken 48 (one-at-a-ti
    mean -2.1 bps CI [-30.5, +25.8] | win 0.46 R:R 1.14 | Sharpe -0.6 | стопов подряд 3 минусов подряд 3 | перехай 359 д | DD 138 $ (28 % of 500 $) | wall − base +31.9 bps (w 46, cells dropped 2)
    money 3 ways (mean net bps): mark -2.1 | uncensored only -7.6 (n 30) | censored at the stop -57.8; censored 18 (0.38)  ** MONEY NOT READABLE (censored > 30 %): fill rate and counts only **
    exits: stop 17, target 13, hole (censored) 18; ZL fell < 0.5·S0 with no x1: 40
+   trade length, median s: all 104 | uncensored 89 | censored (to the hole) 156 | target 87 | stop 99; censored share of the BASE trades (no wall) 0.18 (n 628)
    b-pricing (first book row at / after the arrival): mean +15.1 bps n 32
    top-3 coins out: mean -13.1 bps; top-3 days out: mean -14.5 bps
 
@@ -62,6 +66,7 @@ T10 I W θ=1.0 gap-clean: placed 124 filled 69 (fill 0.56) taken 53 (one-at-a-ti
    mean -8.9 bps CI [-22.6, +4.6] | win 0.21 R:R 1.96 | Sharpe -4.5 | стопов подряд 1 минусов подряд 12 | перехай 405 д | DD 174 $ (35 % of 500 $) | wall − base +26.9 bps (w 51, cells dropped 2)
    money 3 ways (mean net bps): mark -8.9 | uncensored only -8.9 (n 53) | censored at the stop -8.9; censored 0 (0.00)
    exits: x1 cancel 9, x2 refill 1, x3 fall back 38, stop 3, target 2; ZL fell < 0.5·S0 with no x1: 44
+   trade length, median s: all 8 | uncensored 8 | censored (to the hole) nan | target 9 | stop 57; censored share of the BASE trades (no wall) 0.18 (n 628)
    b-pricing (first book row at / after the arrival): mean -8.1 bps n 35
    top-3 coins out: mean -19.1 bps; top-3 days out: mean -18.3 bps
 
@@ -74,6 +79,7 @@ T10 M P θ=1.0 gap-clean: placed 239 filled 239 (fill 1.00) taken 125 (one-at-a-
    mean -9.6 bps CI [-33.5, +13.4] | win 0.42 R:R 1.18 | Sharpe -2.2 | стопов подряд 4 минусов подряд 9 | перехай 301 д | DD 498 $ (100 % of 500 $) | wall − base +41.7 bps (w 113, cells dropped 10)
    money 3 ways (mean net bps): mark -9.6 | uncensored only -16.8 (n 91) | censored at the stop -52.7; censored 34 (0.27)
    exits: stop 55, target 36, hole (censored) 34; ZL fell < 0.5·S0 with no x1: 80
+   trade length, median s: all 118 | uncensored 97 | censored (to the hole) 155 | target 112 | stop 94; censored share of the BASE trades (no wall) 0.18 (n 628)
    b-pricing (first book row at / after the arrival): mean -9.8 bps n 125
    top-3 coins out: mean -22.3 bps; top-3 days out: mean -24.5 bps
 
@@ -86,6 +92,7 @@ T10 I W θ=0.45 gap-clean: placed 575 filled 290 (fill 0.50) taken 241 (one-at-a
    mean -14.6 bps CI [-20.8, -8.3] | win 0.17 R:R 1.70 | Sharpe -8.8 | стопов подряд 4 минусов подряд 20 | перехай 445 д | DD 881 $ (176 % of 500 $) | wall − base +15.8 bps (w 234, cells dropped 7)
    money 3 ways (mean net bps): mark -14.6 | uncensored only -14.6 (n 239) | censored at the stop -15.0; censored 2 (0.01)
    exits: x1 cancel 34, x2 refill 3, x3 fall back 153, stop 37, target 12, hole (censored) 2; ZL fell < 0.5·S0 with no x1: 206
+   trade length, median s: all 12 | uncensored 11 | censored (to the hole) 120 | target 33 | stop 43; censored share of the BASE trades (no wall) 0.07 (n 8134)
    b-pricing (first book row at / after the arrival): mean -17.6 bps n 144
    top-3 coins out: mean -16.7 bps; top-3 days out: mean -17.4 bps
 
@@ -98,6 +105,7 @@ T10 I P θ=0.45 gap-clean: placed 575 filled 290 (fill 0.50) taken 218 (one-at-a
    mean -15.3 bps CI [-27.7, -3.7] | win 0.36 R:R 1.24 | Sharpe -5.2 | стопов подряд 8 минусов подряд 18 | перехай 445 д | DD 909 $ (182 % of 500 $) | wall − base +15.3 bps (w 211, cells dropped 7)
    money 3 ways (mean net bps): mark -15.3 | uncensored only -21.0 (n 171) | censored at the stop -38.3; censored 47 (0.22)
    exits: stop 116, target 55, hole (censored) 47; ZL fell < 0.5·S0 with no x1: 186
+   trade length, median s: all 117 | uncensored 105 | censored (to the hole) 171 | target 102 | stop 107; censored share of the BASE trades (no wall) 0.07 (n 8134)
    b-pricing (first book row at / after the arrival): mean -21.3 bps n 137
    top-3 coins out: mean -18.7 bps; top-3 days out: mean -21.4 bps
 
@@ -110,6 +118,7 @@ T10 L P θ=0.45 gap-clean: placed 3139 filled 2256 (fill 0.72) taken 1155 (one-a
    mean -16.0 bps CI [-21.0, -10.9] | win 0.33 R:R 1.40 | Sharpe -6.9 | стопов подряд 12 минусов подряд 20 | перехай 409 д | DD 4723 $ (945 % of 500 $) | wall − base +5.6 bps (w 1041, cells dropped 25)
    money 3 ways (mean net bps): mark -16.0 | uncensored only -22.1 (n 955) | censored at the stop -32.4; censored 200 (0.17)
    exits: stop 693, cap 60 min 2, target 260, hole (censored) 200; ZL fell < 0.5·S0 with no x1: 509
+   trade length, median s: all 160 | uncensored 149 | censored (to the hole) 201 | target 224 | stop 131; censored share of the BASE trades (no wall) 0.09 (n 6675)
    b-pricing (first book row at / after the arrival): mean -15.0 bps n 1095
    top-3 coins out: mean -17.7 bps; top-3 days out: mean -18.3 bps
 
@@ -122,6 +131,7 @@ T10 L W θ=0.45 gap-clean: placed 3139 filled 2256 (fill 0.72) taken 1554 (one-a
    mean -16.2 bps CI [-18.4, -14.1] | win 0.45 R:R 0.33 | Sharpe -12.0 | стопов подряд 4 минусов подряд 30 | перехай 448 д | DD 6297 $ (1259 % of 500 $) | wall − base +5.2 bps (w 1339, cells dropped 29)
    money 3 ways (mean net bps): mark -16.2 | uncensored only -16.4 (n 1529) | censored at the stop -17.4; censored 25 (0.02)
    exits: x1 cancel 683, x2 refill 33, x3 fall back 421, stop 358, cap 60 min 1, target 33, hole (censored) 25; ZL fell < 0.5·S0 with no x1: 647
+   trade length, median s: all 35 | uncensored 34 | censored (to the hole) 147 | target 48 | stop 73; censored share of the BASE trades (no wall) 0.09 (n 6675)
    b-pricing (first book row at / after the arrival): mean -15.6 bps n 1457
    top-3 coins out: mean -16.7 bps; top-3 days out: mean -16.8 bps
 
@@ -134,6 +144,7 @@ T10 M W θ=0.45 gap-clean: placed 3139 filled 3139 (fill 1.00) taken 2057 (one-a
    mean -21.2 bps CI [-23.2, -19.2] | win 0.16 R:R 0.83 | Sharpe -12.8 | стопов подряд 6 минусов подряд 68 | перехай 448 д | DD 10909 $ (2182 % of 500 $) | wall − base +7.2 bps (w 1766, cells dropped 29)
    money 3 ways (mean net bps): mark -21.2 | uncensored only -21.5 (n 2031) | censored at the stop -22.2; censored 26 (0.01)
    exits: x1 cancel 906, x2 refill 29, x3 fall back 599, stop 442, target 55, hole (censored) 26; ZL fell < 0.5·S0 with no x1: 835
+   trade length, median s: all 25 | uncensored 25 | censored (to the hole) 159 | target 53 | stop 62; censored share of the BASE trades (no wall) 0.07 (n 8134)
    b-pricing (first book row at / after the arrival): mean -21.5 bps n 2054
    top-3 coins out: mean -21.6 bps; top-3 days out: mean -21.8 bps
 
@@ -146,6 +157,7 @@ T10 M P θ=0.45 gap-clean: placed 3139 filled 3139 (fill 1.00) taken 1465 (one-a
    mean -22.5 bps CI [-26.5, -18.3] | win 0.31 R:R 1.26 | Sharpe -10.3 | стопов подряд 12 минусов подряд 17 | перехай 435 д | DD 8296 $ (1659 % of 500 $) | wall − base +6.9 bps (w 1329, cells dropped 25)
    money 3 ways (mean net bps): mark -22.5 | uncensored only -27.6 (n 1242) | censored at the stop -35.9; censored 223 (0.15)
    exits: stop 902, cap 60 min 3, target 337, hole (censored) 223; ZL fell < 0.5·S0 with no x1: 637
+   trade length, median s: all 141 | uncensored 130 | censored (to the hole) 196 | target 184 | stop 114; censored share of the BASE trades (no wall) 0.07 (n 8134)
    b-pricing (first book row at / after the arrival): mean -22.8 bps n 1464
    top-3 coins out: mean -23.6 bps; top-3 days out: mean -23.8 bps
 
@@ -158,6 +170,7 @@ T10 L W θ=1.0 gap-clean: placed 239 filled 178 (fill 0.74) taken 116 (one-at-a-
    mean -23.5 bps CI [-36.1, -9.2] | win 0.36 R:R 0.42 | Sharpe -8.8 | стопов подряд 2 минусов подряд 19 | перехай 405 д | DD 788 $ (158 % of 500 $) | wall − base +15.6 bps (w 105, cells dropped 10)
    money 3 ways (mean net bps): mark -23.5 | uncensored only -22.7 (n 113) | censored at the stop -26.9; censored 3 (0.03)
    exits: x1 cancel 24, x2 refill 2, x3 fall back 66, stop 18, target 3, hole (censored) 3; ZL fell < 0.5·S0 with no x1: 77
+   trade length, median s: all 22 | uncensored 21 | censored (to the hole) 147 | target 23 | stop 62; censored share of the BASE trades (no wall) 0.20 (n 573)
    b-pricing (first book row at / after the arrival): mean -21.8 bps n 107
    top-3 coins out: mean -31.2 bps; top-3 days out: mean -30.9 bps
 
@@ -170,6 +183,7 @@ T10 M W θ=1.0 gap-clean: placed 239 filled 239 (fill 1.00) taken 150 (one-at-a-
    mean -28.2 bps CI [-38.1, -18.0] | win 0.12 R:R 1.25 | Sharpe -12.5 | стопов подряд 2 минусов подряд 39 | перехай 416 д | DD 1117 $ (223 % of 500 $) | wall − base +24.6 bps (w 137, cells dropped 11)
    money 3 ways (mean net bps): mark -28.2 | uncensored only -27.5 (n 147) | censored at the stop -30.7; censored 3 (0.02)
    exits: x1 cancel 28, x2 refill 1, x3 fall back 93, stop 21, target 4, hole (censored) 3; ZL fell < 0.5·S0 with no x1: 97
+   trade length, median s: all 13 | uncensored 12 | censored (to the hole) 154 | target 16 | stop 62; censored share of the BASE trades (no wall) 0.18 (n 628)
    b-pricing (first book row at / after the arrival): mean -28.4 bps n 150
    top-3 coins out: mean -34.6 bps; top-3 days out: mean -34.5 bps
 
@@ -182,6 +196,7 @@ T10 L P θ=1.0 full     : placed 290 filled 215 (fill 0.74) taken 126 (one-at-a-
    mean +2.1 bps CI [-19.3, +25.8] | win 0.46 R:R 1.21 | Sharpe 0.4 | стопов подряд 4 минусов подряд 6 | перехай 403 д | DD 446 $ (89 % of 500 $) | wall − base +41.9 bps (w 112, cells dropped 11)
    money 3 ways (mean net bps): mark +2.1 | uncensored only -4.5 (n 85) | censored at the stop -49.9; censored 41 (0.33)  ** MONEY NOT READABLE (censored > 30 %): fill rate and counts only **
    exits: stop 49, target 36, hole (censored) 41; ZL fell < 0.5·S0 with no x1: 77
+   trade length, median s: all 143 | uncensored 126 | censored (to the hole) 172 | target 158 | stop 100; censored share of the BASE trades (no wall) 0.21 (n 687)
    b-pricing (first book row at / after the arrival): mean +2.9 bps n 117
    top-3 coins out: mean -6.3 bps; top-3 days out: mean -10.9 bps
 
@@ -194,6 +209,7 @@ T10 I P θ=1.0 full     : placed 145 filled 79 (fill 0.54) taken 54 (one-at-a-ti
    mean -13.8 bps CI [-42.5, +13.0] | win 0.43 R:R 1.08 | Sharpe -3.5 | стопов подряд 5 минусов подряд 5 | перехай 359 д | DD 298 $ (60 % of 500 $) | wall − base +17.9 bps (w 49, cells dropped 3)
    money 3 ways (mean net bps): mark -13.8 | uncensored only -24.1 (n 35) | censored at the stop -65.3; censored 19 (0.35)  ** MONEY NOT READABLE (censored > 30 %): fill rate and counts only **
    exits: stop 21, target 14, hole (censored) 19; ZL fell < 0.5·S0 with no x1: 46
+   trade length, median s: all 111 | uncensored 99 | censored (to the hole) 174 | target 89 | stop 113; censored share of the BASE trades (no wall) 0.19 (n 747)
    b-pricing (first book row at / after the arrival): mean +9.7 bps n 36
    top-3 coins out: mean -23.8 bps; top-3 days out: mean -25.3 bps
 
@@ -206,6 +222,7 @@ T10 M P θ=1.0 full     : placed 290 filled 290 (fill 1.00) taken 155 (one-at-a-
    mean -14.3 bps CI [-35.1, +6.3] | win 0.41 R:R 1.17 | Sharpe -3.3 | стопов подряд 4 минусов подряд 9 | перехай 406 д | DD 753 $ (151 % of 500 $) | wall − base +37.5 bps (w 139, cells dropped 12)
    money 3 ways (mean net bps): mark -14.3 | uncensored only -22.1 (n 110) | censored at the stop -57.9; censored 45 (0.29)
    exits: stop 68, target 42, hole (censored) 45; ZL fell < 0.5·S0 with no x1: 90
+   trade length, median s: all 123 | uncensored 106 | censored (to the hole) 154 | target 168 | stop 95; censored share of the BASE trades (no wall) 0.19 (n 747)
    b-pricing (first book row at / after the arrival): mean -14.9 bps n 155
    top-3 coins out: mean -25.0 bps; top-3 days out: mean -26.5 bps
 
@@ -218,6 +235,7 @@ T10 L W θ=0.45 full     : placed 4173 filled 2947 (fill 0.71) taken 2021 (one-a
    mean -16.7 bps CI [-18.7, -14.9] | win 0.46 R:R 0.30 | Sharpe -12.5 | стопов подряд 4 минусов подряд 32 | перехай 449 д | DD 8432 $ (1686 % of 500 $) | wall − base +1.7 bps (w 1733, cells dropped 31)
    money 3 ways (mean net bps): mark -16.7 | uncensored only -16.8 (n 1985) | censored at the stop -17.9; censored 36 (0.02)
    exits: x1 cancel 928, x2 refill 45, x3 fall back 504, stop 471, cap 60 min 1, target 36, hole (censored) 36; ZL fell < 0.5·S0 with no x1: 807
+   trade length, median s: all 35 | uncensored 34 | censored (to the hole) 132 | target 52 | stop 74; censored share of the BASE trades (no wall) 0.09 (n 8506)
    b-pricing (first book row at / after the arrival): mean -16.5 bps n 1898
    top-3 coins out: mean -16.9 bps; top-3 days out: mean -17.1 bps
 
@@ -230,6 +248,7 @@ T10 I W θ=0.45 full     : placed 724 filled 367 (fill 0.51) taken 308 (one-at-a
    mean -17.0 bps CI [-22.5, -11.7] | win 0.15 R:R 1.59 | Sharpe -10.3 | стопов подряд 4 минусов подряд 25 | перехай 445 д | DD 1307 $ (261 % of 500 $) | wall − base +12.4 bps (w 300, cells dropped 6)
    money 3 ways (mean net bps): mark -17.0 | uncensored only -17.1 (n 303) | censored at the stop -18.0; censored 5 (0.02)
    exits: x1 cancel 40, x2 refill 5, x3 fall back 196, stop 48, target 14, hole (censored) 5; ZL fell < 0.5·S0 with no x1: 266
+   trade length, median s: all 15 | uncensored 14 | censored (to the hole) 73 | target 17 | stop 43; censored share of the BASE trades (no wall) 0.07 (n 10401)
    b-pricing (first book row at / after the arrival): mean -19.3 bps n 188
    top-3 coins out: mean -18.7 bps; top-3 days out: mean -18.7 bps
 
@@ -242,6 +261,7 @@ T10 I W θ=1.0 full     : placed 145 filled 79 (fill 0.54) taken 61 (one-at-a-ti
    mean -17.1 bps CI [-36.3, -0.8] | win 0.20 R:R 1.32 | Sharpe -6.5 | стопов подряд 1 минусов подряд 12 | перехай 405 д | DD 317 $ (63 % of 500 $) | wall − base +11.8 bps (w 56, cells dropped 3)
    money 3 ways (mean net bps): mark -17.1 | uncensored only -17.1 (n 61) | censored at the stop -17.1; censored 0 (0.00)
    exits: x1 cancel 9, x2 refill 1, x3 fall back 44, stop 5, target 2; ZL fell < 0.5·S0 with no x1: 52
+   trade length, median s: all 7 | uncensored 7 | censored (to the hole) nan | target 9 | stop 57; censored share of the BASE trades (no wall) 0.19 (n 747)
    b-pricing (first book row at / after the arrival): mean -10.5 bps n 42
    top-3 coins out: mean -28.1 bps; top-3 days out: mean -26.8 bps
 
@@ -254,6 +274,7 @@ T10 I P θ=0.45 full     : placed 724 filled 367 (fill 0.51) taken 280 (one-at-a
    mean -17.1 bps CI [-28.7, -6.3] | win 0.35 R:R 1.23 | Sharpe -5.8 | стопов подряд 9 минусов подряд 18 | перехай 445 д | DD 1270 $ (254 % of 500 $) | wall − base +12.5 bps (w 272, cells dropped 6)
    money 3 ways (mean net bps): mark -17.1 | uncensored only -22.2 (n 221) | censored at the stop -37.6; censored 59 (0.21)
    exits: stop 149, target 72, hole (censored) 59; ZL fell < 0.5·S0 with no x1: 241
+   trade length, median s: all 115 | uncensored 107 | censored (to the hole) 158 | target 116 | stop 105; censored share of the BASE trades (no wall) 0.07 (n 10401)
    b-pricing (first book row at / after the arrival): mean -24.7 bps n 177
    top-3 coins out: mean -24.6 bps; top-3 days out: mean -21.8 bps
 
@@ -266,6 +287,7 @@ T10 L P θ=0.45 full     : placed 4173 filled 2947 (fill 0.71) taken 1498 (one-a
    mean -17.4 bps CI [-21.9, -12.8] | win 0.32 R:R 1.38 | Sharpe -8.2 | стопов подряд 15 минусов подряд 20 | перехай 449 д | DD 6525 $ (1305 % of 500 $) | wall − base +1.9 bps (w 1349, cells dropped 26)
    money 3 ways (mean net bps): mark -17.4 | uncensored only -23.4 (n 1232) | censored at the stop -33.5; censored 266 (0.18)
    exits: stop 899, cap 60 min 4, target 329, hole (censored) 266; ZL fell < 0.5·S0 with no x1: 634
+   trade length, median s: all 164 | uncensored 154 | censored (to the hole) 201 | target 233 | stop 135; censored share of the BASE trades (no wall) 0.09 (n 8506)
    b-pricing (first book row at / after the arrival): mean -16.9 bps n 1420
    top-3 coins out: mean -18.4 bps; top-3 days out: mean -19.2 bps
 
@@ -278,6 +300,7 @@ T10 M W θ=0.45 full     : placed 4173 filled 4172 (fill 1.00) taken 2715 (one-a
    mean -21.2 bps CI [-23.1, -19.4] | win 0.17 R:R 0.75 | Sharpe -13.0 | стопов подряд 6 минусов подряд 58 | перехай 449 д | DD 14410 $ (2882 % of 500 $) | wall − base +6.5 bps (w 2366, cells dropped 31)
    money 3 ways (mean net bps): mark -21.2 | uncensored only -21.4 (n 2680) | censored at the stop -22.1; censored 35 (0.01)
    exits: x1 cancel 1256, x2 refill 41, x3 fall back 739, stop 580, target 64, hole (censored) 35; ZL fell < 0.5·S0 with no x1: 1049
+   trade length, median s: all 26 | uncensored 25 | censored (to the hole) 138 | target 57 | stop 63; censored share of the BASE trades (no wall) 0.07 (n 10401)
    b-pricing (first book row at / after the arrival): mean -21.6 bps n 2711
    top-3 coins out: mean -21.5 bps; top-3 days out: mean -21.6 bps
 
@@ -290,6 +313,7 @@ T10 M P θ=0.45 full     : placed 4173 filled 4172 (fill 1.00) taken 1901 (one-a
    mean -23.3 bps CI [-26.8, -19.6] | win 0.31 R:R 1.24 | Sharpe -11.1 | стопов подряд 16 минусов подряд 18 | перехай 449 д | DD 11096 $ (2219 % of 500 $) | wall − base +5.4 bps (w 1729, cells dropped 27)
    money 3 ways (mean net bps): mark -23.3 | uncensored only -28.6 (n 1596) | censored at the stop -37.1; censored 305 (0.16)
    exits: stop 1169, cap 60 min 4, target 423, hole (censored) 305; ZL fell < 0.5·S0 with no x1: 787
+   trade length, median s: all 145 | uncensored 132 | censored (to the hole) 192 | target 201 | stop 117; censored share of the BASE trades (no wall) 0.07 (n 10401)
    b-pricing (first book row at / after the arrival): mean -23.6 bps n 1899
    top-3 coins out: mean -24.0 bps; top-3 days out: mean -24.4 bps
 
@@ -302,6 +326,7 @@ T10 L W θ=1.0 full     : placed 290 filled 215 (fill 0.74) taken 146 (one-at-a-
    mean -26.8 bps CI [-37.2, -14.9] | win 0.36 R:R 0.33 | Sharpe -10.2 | стопов подряд 2 минусов подряд 19 | перехай 413 д | DD 1087 $ (217 % of 500 $) | wall − base +8.6 bps (w 129, cells dropped 12)
    money 3 ways (mean net bps): mark -26.8 | uncensored only -26.0 (n 142) | censored at the stop -30.1; censored 4 (0.03)
    exits: x1 cancel 34, x2 refill 3, x3 fall back 79, stop 23, target 3, hole (censored) 4; ZL fell < 0.5·S0 with no x1: 90
+   trade length, median s: all 20 | uncensored 18 | censored (to the hole) 140 | target 23 | stop 64; censored share of the BASE trades (no wall) 0.21 (n 687)
    b-pricing (first book row at / after the arrival): mean -25.8 bps n 133
    top-3 coins out: mean -32.9 bps; top-3 days out: mean -32.8 bps
 
@@ -314,6 +339,7 @@ T10 M W θ=1.0 full     : placed 290 filled 290 (fill 1.00) taken 187 (one-at-a-
    mean -29.8 bps CI [-38.6, -21.0] | win 0.11 R:R 1.31 | Sharpe -13.9 | стопов подряд 2 минусов подряд 33 | перехай 416 д | DD 1421 $ (284 % of 500 $) | wall − base +18.0 bps (w 167, cells dropped 13)
    money 3 ways (mean net bps): mark -29.8 | uncensored only -29.0 (n 183) | censored at the stop -32.2; censored 4 (0.02)
    exits: x1 cancel 43, x2 refill 2, x3 fall back 107, stop 26, target 5, hole (censored) 4; ZL fell < 0.5·S0 with no x1: 112
+   trade length, median s: all 13 | uncensored 12 | censored (to the hole) 144 | target 23 | stop 67; censored share of the BASE trades (no wall) 0.19 (n 747)
    b-pricing (first book row at / after the arrival): mean -30.2 bps n 187
    top-3 coins out: mean -34.0 bps; top-3 days out: mean -34.9 bps
 
@@ -485,29 +511,54 @@ key
 2026-10   3    6.1      0      0.0      0      0.0       0       0.0      0      0.0      3      4.6      19      -77.6
 2026-11   2  -43.8      0      0.0      1    -29.8       0       0.0      0      0.0      1      7.9      52       -3.7
 
+=== R3: wall − base BY YEAR, and targets per 100 resolved (target + stop; censored and other exits left out), wall against base — gap-clean θ = 1 %, pricing a ===
+  M W 2025: wall n  36 mean  -31.5 bps | wall − base  +57.0 bps (w 27) | base n  113 mean  -70.3 | targets per 100 resolved: wall 14 (of 7), base 22 (of 94) [W row: resolved = target + stop only]
+  M W 2026: wall n 114 mean  -27.2 bps | wall − base  +13.8 bps (w 94) | base n  515 mean  -32.1 | targets per 100 resolved: wall 17 (of 18), base 35 (of 421) [W row: resolved = target + stop only]
+  M W all : wall n 150 mean  -28.2 bps | wall − base  +24.6 bps (w 137) | base n  628 mean  -39.0 | targets per 100 resolved: wall 16 (of 25), base 32 (of 515) [W row: resolved = target + stop only]
+  M P 2025: wall n  28 mean  +19.6 bps | wall − base +127.8 bps (w 20) | base n  113 mean  -70.3 | targets per 100 resolved: wall 50 (of 20), base 22 (of 94)
+  M P 2026: wall n  97 mean  -18.0 bps | wall − base  +20.5 bps (w 82) | base n  515 mean  -32.1 | targets per 100 resolved: wall 37 (of 71), base 35 (of 421)
+  M P all : wall n 125 mean   -9.6 bps | wall − base  +41.7 bps (w 113) | base n  628 mean  -39.0 | targets per 100 resolved: wall 40 (of 91), base 32 (of 515)
+  L W 2025: wall n  23 mean  -44.1 bps | wall − base  +11.6 bps (w 16) | base n  102 mean  -47.2 | targets per 100 resolved: wall 0 (of 6), base 29 (of 80) [W row: resolved = target + stop only]
+  L W 2026: wall n  93 mean  -18.4 bps | wall − base  +17.6 bps (w 78) | base n  471 mean  -23.3 | targets per 100 resolved: wall 20 (of 15), base 34 (of 377) [W row: resolved = target + stop only]
+  L W all : wall n 116 mean  -23.5 bps | wall − base  +15.6 bps (w 105) | base n  573 mean  -27.6 | targets per 100 resolved: wall 14 (of 21), base 33 (of 457) [W row: resolved = target + stop only]
+  L P 2025: wall n  20 mean  +28.9 bps | wall − base +139.7 bps (w 13) | base n  102 mean  -47.2 | targets per 100 resolved: wall 46 (of 13), base 29 (of 80)
+  L P 2026: wall n  80 mean   +6.8 bps | wall − base  +40.8 bps (w 67) | base n  471 mean  -23.3 | targets per 100 resolved: wall 44 (of 54), base 34 (of 377)
+  L P all : wall n 100 mean  +11.2 bps | wall − base  +52.9 bps (w 90) | base n  573 mean  -27.6 | targets per 100 resolved: wall 45 (of 67), base 33 (of 457)
+  I W 2025: wall n  10 mean   +2.1 bps | wall − base  +83.1 bps (w 9) | base n  113 mean  -70.3 | targets per 100 resolved: wall 100 (of 1), base 22 (of 94) [W row: resolved = target + stop only]
+  I W 2026: wall n  43 mean  -11.4 bps | wall − base   +6.1 bps (w 38) | base n  515 mean  -32.1 | targets per 100 resolved: wall 25 (of 4), base 35 (of 421) [W row: resolved = target + stop only]
+  I W all : wall n  53 mean   -8.9 bps | wall − base  +26.9 bps (w 51) | base n  628 mean  -39.0 | targets per 100 resolved: wall 40 (of 5), base 32 (of 515) [W row: resolved = target + stop only]
+  I P 2025: wall n   9 mean  +20.1 bps | wall − base +120.0 bps (w 8) | base n  113 mean  -70.3 | targets per 100 resolved: wall 57 (of 7), base 22 (of 94)
+  I P 2026: wall n  39 mean   -7.2 bps | wall − base  +13.8 bps (w 35) | base n  515 mean  -32.1 | targets per 100 resolved: wall 39 (of 23), base 35 (of 421)
+  I P all : wall n  48 mean   -2.1 bps | wall − base  +31.9 bps (w 46) | base n  628 mean  -39.0 | targets per 100 resolved: wall 43 (of 30), base 32 (of 515)
+
+=== F8 size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===
+  M: need ≈ 758 filled clusters = 758 placed (sd 148 bps, fill 1.00); the universe holds ≈ 1809 taken gap-clean clusters → need 42 % of them = ≈ 15,654 coin-days of 37,342 (≈ 13,218 not yet in the TK-956 store); stored `.t956` 11.7 MB a coin-day (mean of 609 sample files) → ≈ 184 GB; replay 6.7 core-s a coin-day (trig + run, measured) → ≈ 29 core-h = 15 h on 2 cores (download / extraction of the new days not measured here)
+  L: need ≈ 779 filled clusters = 1046 placed (sd 150 bps, fill 0.74); the universe holds ≈ 1441 taken gap-clean clusters → need 54 % of them = ≈ 20,191 coin-days of 37,342 (≈ 17,755 not yet in the TK-956 store); stored `.t956` 11.7 MB a coin-day (mean of 609 sample files) → ≈ 237 GB; replay 6.7 core-s a coin-day (trig + run, measured) → ≈ 38 core-h = 19 h on 2 cores (download / extraction of the new days not measured here)
+  I: need ≈ 611 filled clusters = 1098 placed (sd 132 bps, fill 0.56); the universe holds ≈ 736 taken gap-clean clusters → need 83 % of them = ≈ 30,996 coin-days of 37,342 (≈ 28,560 not yet in the TK-956 store); stored `.t956` 11.7 MB a coin-day (mean of 609 sample files) → ≈ 364 GB; replay 6.7 core-s a coin-day (trig + run, measured) → ≈ 58 core-h = 29 h on 2 cores (download / extraction of the new days not measured here)
+
 === F9 money scale (counts; the edge is an assumption, +10 / +20 bps net, 2 500 $ a position) ===
-  θ=1.0 first triggers kept (full): 290 triggers, 148 clusters in 15 months = 9.9 clusters a month → on clusters +10 bps 24.7 $ a month (4.9 % of 500 $ margin, 1.0 % of 2 500 $), +20 bps 49.3 $ (9.9 % / 2.0 %)
-  θ=1.0 first triggers gap-clean: 239 triggers, 119 clusters in 15 months = 7.9 clusters a month → on clusters +10 bps 19.8 $ a month (4.0 % of 500 $ margin, 0.8 % of 2 500 $), +20 bps 39.7 $ (7.9 % / 1.6 %)
-  θ=0.45 first triggers kept (full): 4173 triggers, 1734 clusters in 15 months = 115.6 clusters a month → on clusters +10 bps 289.0 $ a month (57.8 % of 500 $ margin, 11.6 % of 2 500 $), +20 bps 578.0 $ (115.6 % / 23.1 %)
-  θ=0.45 first triggers gap-clean: 3139 triggers, 1324 clusters in 15 months = 88.3 clusters a month → on clusters +10 bps 220.7 $ a month (44.1 % of 500 $ margin, 8.8 % of 2 500 $), +20 bps 441.3 $ (88.3 % / 17.7 %)
+  θ=1.0 first triggers kept (full): sample 290 triggers, 148 clusters → universe ≈ 2269 clusters in 15 months = 151.2 a month → on clusters +10 bps 378.1 $ a month (75.6 % of 500 $ margin, 15.1 % of 2 500 $), +20 bps 756.2 $ (151.2 % / 30.2 %)
+  θ=1.0 first triggers gap-clean: sample 239 triggers, 119 clusters → universe ≈ 1824 clusters in 15 months = 121.6 a month → on clusters +10 bps 304.0 $ a month (60.8 % of 500 $ margin, 12.2 % of 2 500 $), +20 bps 608.1 $ (121.6 % / 24.3 %)
+  θ=0.45 first triggers kept (full): sample 4173 triggers, 1734 clusters → universe ≈ 26581 clusters in 15 months = 1772.1 a month → on clusters +10 bps 4430.1 $ a month (886.0 % of 500 $ margin, 177.2 % of 2 500 $), +20 bps 8860.3 $ (1772.1 % / 354.4 %)
+  θ=0.45 first triggers gap-clean: sample 3139 triggers, 1324 clusters → universe ≈ 20296 clusters in 15 months = 1353.1 a month → on clusters +10 bps 3382.6 $ a month (676.5 % of 500 $ margin, 135.3 % of 2 500 $), +20 bps 6765.3 $ (1353.1 % / 270.6 %)
   own units (episodes approached in the zone x_w ∈ [−100, +5], level age ≥ 5, not dirty, at first_zone; an UPPER BOUND of triggers — the price also has to come within D under the wall):
-   NATR ≥ 1.0: P ≥ 12 500 $ ($ rule)    full      episodes   1642, clusters    436 (  29.1 a month), coins  49, coin-days  113; on clusters at +10 bps    72.7 $ a month (15 % of 500 $), +20 bps   145.3 $ (29 %)
-   NATR ≥ 1.0: P ≥ 12 500 $ ($ rule)    gap-clean episodes   1312, clusters    354 (  23.6 a month), coins  41, coin-days   91; on clusters at +10 bps    59.0 $ a month (12 % of 500 $), +20 bps   118.0 $ (24 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 5       full      episodes   8494, clusters    651 (  43.4 a month), coins  40, coin-days  117; on clusters at +10 bps   108.5 $ a month (22 % of 500 $), +20 bps   217.0 $ (43 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 5       gap-clean episodes   7963, clusters    559 (  37.3 a month), coins  32, coin-days   95; on clusters at +10 bps    93.2 $ a month (19 % of 500 $), +20 bps   186.3 $ (37 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 10      full      episodes   4357, clusters    475 (  31.7 a month), coins  23, coin-days   79; on clusters at +10 bps    79.2 $ a month (16 % of 500 $), +20 bps   158.3 $ (32 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 10      gap-clean episodes   4181, clusters    422 (  28.1 a month), coins  19, coin-days   66; on clusters at +10 bps    70.3 $ a month (14 % of 500 $), +20 bps   140.7 $ (28 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 20      full      episodes   2038, clusters    335 (  22.3 a month), coins  20, coin-days   58; on clusters at +10 bps    55.8 $ a month (11 % of 500 $), +20 bps   111.7 $ (22 %)
-   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 20      gap-clean episodes   1967, clusters    303 (  20.2 a month), coins  19, coin-days   53; on clusters at +10 bps    50.5 $ a month (10 % of 500 $), +20 bps   101.0 $ (20 %)
-   NATR ≥ 0.45: P ≥ 12 500 $ ($ rule)    full      episodes  19930, clusters   3911 ( 260.7 a month), coins  95, coin-days  536; on clusters at +10 bps   651.8 $ a month (130 % of 500 $), +20 bps  1303.7 $ (261 %)
-   NATR ≥ 0.45: P ≥ 12 500 $ ($ rule)    gap-clean episodes  14236, clusters   2936 ( 195.7 a month), coins  90, coin-days  413; on clusters at +10 bps   489.3 $ a month (98 % of 500 $), +20 bps   978.7 $ (196 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 5       full      episodes  63644, clusters   5341 ( 356.1 a month), coins  76, coin-days  470; on clusters at +10 bps   890.2 $ a month (178 % of 500 $), +20 bps  1780.3 $ (356 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 5       gap-clean episodes  53682, clusters   4242 ( 282.8 a month), coins  73, coin-days  379; on clusters at +10 bps   707.0 $ a month (141 % of 500 $), +20 bps  1414.0 $ (283 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 10      full      episodes  27382, clusters   3264 ( 217.6 a month), coins  61, coin-days  310; on clusters at +10 bps   544.0 $ a month (109 % of 500 $), +20 bps  1088.0 $ (218 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 10      gap-clean episodes  23813, clusters   2686 ( 179.1 a month), coins  55, coin-days  246; on clusters at +10 bps   447.7 $ a month (90 % of 500 $), +20 bps   895.3 $ (179 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 20      full      episodes  10865, clusters   1872 ( 124.8 a month), coins  43, coin-days  181; on clusters at +10 bps   312.0 $ a month (62 % of 500 $), +20 bps   624.0 $ (125 %)
-   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 20      gap-clean episodes   9445, clusters   1595 ( 106.3 a month), coins  38, coin-days  150; on clusters at +10 bps   265.8 $ a month (53 % of 500 $), +20 bps   531.7 $ (106 %)
-  measured ratio kept first triggers / zone episodes for the $ rule at θ = 1: 290 / 1642 = 0.177 (model, on the assumption the same share holds for own units — not a result)
+   NATR ≥ 1.0: P ≥ 12 500 $ ($ rule)    full      episodes   1642, clusters    436 (universe ≈  445.6 a month), coins  49, coin-days  113; on clusters at +10 bps  1113.9 $ a month (223 % of 500 $), +20 bps  2227.8 $ (446 %)
+   NATR ≥ 1.0: P ≥ 12 500 $ ($ rule)    gap-clean episodes   1312, clusters    354 (universe ≈  361.8 a month), coins  41, coin-days   91; on clusters at +10 bps   904.4 $ a month (181 % of 500 $), +20 bps  1808.8 $ (362 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 5       full      episodes   8494, clusters    651 (universe ≈  665.3 a month), coins  40, coin-days  117; on clusters at +10 bps  1663.2 $ a month (333 % of 500 $), +20 bps  3326.4 $ (665 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 5       gap-clean episodes   7963, clusters    559 (universe ≈  571.3 a month), coins  32, coin-days   95; on clusters at +10 bps  1428.2 $ a month (286 % of 500 $), +20 bps  2856.3 $ (571 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 10      full      episodes   4357, clusters    475 (universe ≈  485.4 a month), coins  23, coin-days   79; on clusters at +10 bps  1213.6 $ a month (243 % of 500 $), +20 bps  2427.1 $ (485 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 10      gap-clean episodes   4181, clusters    422 (universe ≈  431.3 a month), coins  19, coin-days   66; on clusters at +10 bps  1078.2 $ a month (216 % of 500 $), +20 bps  2156.3 $ (431 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 20      full      episodes   2038, clusters    335 (universe ≈  342.4 a month), coins  20, coin-days   58; on clusters at +10 bps   855.9 $ a month (171 % of 500 $), +20 bps  1711.8 $ (342 %)
+   NATR ≥ 1.0: P ≥ 2 500 $, k ≥ 20      gap-clean episodes   1967, clusters    303 (universe ≈  309.7 a month), coins  19, coin-days   53; on clusters at +10 bps   774.1 $ a month (155 % of 500 $), +20 bps  1548.3 $ (310 %)
+   NATR ≥ 0.45: P ≥ 12 500 $ ($ rule)    full      episodes  19930, clusters   3911 (universe ≈ 3996.8 a month), coins  95, coin-days  536; on clusters at +10 bps  9992.1 $ a month (1998 % of 500 $), +20 bps 19984.2 $ (3997 %)
+   NATR ≥ 0.45: P ≥ 12 500 $ ($ rule)    gap-clean episodes  14236, clusters   2936 (universe ≈ 3000.4 a month), coins  90, coin-days  413; on clusters at +10 bps  7501.1 $ a month (1500 % of 500 $), +20 bps 15002.2 $ (3000 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 5       full      episodes  63644, clusters   5341 (universe ≈ 5458.2 a month), coins  76, coin-days  470; on clusters at +10 bps 13645.6 $ a month (2729 % of 500 $), +20 bps 27291.1 $ (5458 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 5       gap-clean episodes  53682, clusters   4242 (universe ≈ 4335.1 a month), coins  73, coin-days  379; on clusters at +10 bps 10837.8 $ a month (2168 % of 500 $), +20 bps 21675.5 $ (4335 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 10      full      episodes  27382, clusters   3264 (universe ≈ 3335.6 a month), coins  61, coin-days  310; on clusters at +10 bps  8339.1 $ a month (1668 % of 500 $), +20 bps 16678.2 $ (3336 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 10      gap-clean episodes  23813, clusters   2686 (universe ≈ 2745.0 a month), coins  55, coin-days  246; on clusters at +10 bps  6862.4 $ a month (1372 % of 500 $), +20 bps 13724.8 $ (2745 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 20      full      episodes  10865, clusters   1872 (universe ≈ 1913.1 a month), coins  43, coin-days  181; on clusters at +10 bps  4782.7 $ a month (957 % of 500 $), +20 bps  9565.4 $ (1913 %)
+   NATR ≥ 0.45: P ≥ 2 500 $, k ≥ 20      gap-clean episodes   9445, clusters   1595 (universe ≈ 1630.0 a month), coins  38, coin-days  150; on clusters at +10 bps  4075.0 $ a month (815 % of 500 $), +20 bps  8150.0 $ (1630 %)
+  measured ratio kept first-trigger clusters / zone clusters for the $ rule at θ = 1: 148 / 436 = 0.339 (model, on the assumption the same share holds for own units — not a result)
 
 === F10 descriptive sub-row: TK-977 walk-forward eat score s at the trigger vs the stored monthly fire threshold θ (join of existing scores, no fit, no verdict) ===
   records 725; with a score frame at / before the trigger 596; no frame yet 129

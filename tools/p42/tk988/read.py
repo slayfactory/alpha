@@ -96,7 +96,15 @@ def stats(T, st):
                 rehigh=int(max(gaps)), dd=dd, dd_pct=dd / MARGIN * 100, sum=float(usd.sum()), coins=len(set(c)), clusters=len(set(zip(c, (T.t_g // 900_000).to_numpy()))),
                 cap_share=float((k == 5).mean()), x1=int((k == 1).sum()), x2=int((k == 2).sum()), x3=int((k == 3).sum()),
                 n_cens=int(cen.sum()), cens_share=cen_share, mean_unc=mean_unc, n_unc=int((~cen).sum()), mean_floor=float(np.nanmean(floor)),
-                readable=bool(cen_share <= 0.30))
+                readable=bool(cen_share <= 0.30), **lens(T, st, k))
+
+
+def lens(T, st, k):
+    """trade length in s (fill → exit mark; for a censored trade → the censoring mark): median all / uncensored / censored / target / stop."""
+    tx = T[f"tx{st}"].to_numpy(dtype=float)
+    ln = (tx - T.t_fill.to_numpy(dtype=float)) / 1000.0
+    f = lambda m: float(np.nanmedian(ln[m])) if m.any() and np.isfinite(ln[m]).any() else np.nan      # noqa: E731
+    return dict(len_all=f(np.ones(len(k), bool)), len_unc=f(k != 7), len_cen=f(k == 7), len_tgt=f(k == 6), len_stp=f(k == 4))
 
 
 def boot(T, st, B=2000, seed=5):
@@ -148,6 +156,9 @@ THETA = "/data/tk977/out/theta.json"
 WALLS = "/data/tk956/walls"
 SDIR = "/data/tk977/out/s"
 ROW0 = ["/data/tk988/g_te10000.log", "/data/tk988/g_te1000.log"]
+UNIVERSE = "/data/tk988/universe.json"      # active coin-days of the 100 coins in the test months (universe.py); the run is a random sample of it
+STORE = "/box/alpha/tk956/store"
+SC = dict(univ=None, sample=None, scale=1.0)
 KNAMES = {1: "x1 cancel", 2: "x2 refill", 3: "x3 fall back", 4: "stop", 5: "cap 60 min", 6: "target", 7: "hole (censored)"}
 
 
@@ -232,6 +243,8 @@ def first_line(rows, trig, title):
         cl = lambda d: len(set(zip(d.sym, d.t // 900_000)))      # noqa: E731
         print(f"  n: θ = 1 % first triggers of the owner entry {len(x)} (dropped by (7a) {int((~x['cov']).sum())}, dirty {int(x.dirty.sum())}) → kept {len(kept)}, gap-clean {len(gc)}; "
               f"clusters (15 min) kept {cl(kept)} / gap-clean {cl(gc)}; coins {kept.sym.nunique()} / {gc.sym.nunique()}; coin-days {len(set(zip(kept.sym, kept.day)))} / {len(set(zip(gc.sym, gc.day)))}")
+        print(f"  THE SAMPLE IS {SC['sample']} of {SC['univ']} active coin-days of the 100 coins ({SC['sample'] / SC['univ'] * 100:.1f} %; TK-956 random sample): in the universe ≈ {cl(kept) * SC['scale']:.0f} kept clusters in 15 months "
+              f"= {cl(kept) * SC['scale'] / MONTHS15:.0f} a month (gap-clean {cl(gc) * SC['scale']:.0f} = {cl(gc) * SC['scale'] / MONTHS15:.0f} a month; scale {SC['scale']:.2f}, simple ratio; critic R1)")
     for kind in ("M", "L", "I"):
         for th in (1.0, 0.45):
             r = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == th and x["clean"]]
@@ -276,6 +289,9 @@ def row_block(r):
     print(f"   mean {sa['mean']:+.1f} bps CI [{lo:+.1f}, {hi:+.1f}] | win {sa['win']:.2f} R:R {sa['rr']:.2f} | Sharpe {sa['sharpe']:.1f} | стопов подряд {sa['stp_row']} минусов подряд {sa['min_row']} | "
           f"перехай {sa['rehigh']} д | DD {sa['dd']:.0f} $ ({sa['dd_pct']:.0f} % of 500 $) | wall − base {r['wb'][0]:+.1f} bps (w {r['wb'][1]}, cells dropped {r['wb'][2]})")
     print(f"   {money3(sa)}\n   {exits_line(r['Ta'], r['st'])}")
+    B = r["B"]
+    bc = f"{float((B.kP == 7).mean()):.2f} (n {len(B)})" if len(B) else "n/a"
+    print(f"   trade length, median s: all {sa['len_all']:.0f} | uncensored {sa['len_unc']:.0f} | censored (to the hole) {sa['len_cen']:.0f} | target {sa['len_tgt']:.0f} | stop {sa['len_stp']:.0f}; censored share of the BASE trades (no wall) {bc}")
     if sb:
         print(f"   b-pricing (first book row at / after the arrival): mean {sb['mean']:+.1f} bps n {sb['n']}")
     col = f"net{r['st']}"
@@ -293,8 +309,8 @@ def f9(rows, trig, own):
             continue
         for nm, d in (("kept (full)", c[1]), ("gap-clean", c[2])):
             ncl = len(set(zip(d.sym, d.t // 900_000)))          # one position per coin at a time: the $ rests on 15-min clusters
-            m = ncl / MONTHS15
-            print(f"  θ={th} first triggers {nm}: {len(d)} triggers, {ncl} clusters in {MONTHS15} months = {m:.1f} clusters a month → on clusters +10 bps {m * POS * 10 / 1e4:.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.1f} % of 500 $ margin, {m * POS * 10 / 1e4 / POS * 100:.1f} % of 2 500 $), "
+            m = ncl * SC["scale"] / MONTHS15                      # the universe, not the sample (R1)
+            print(f"  θ={th} first triggers {nm}: sample {len(d)} triggers, {ncl} clusters → universe ≈ {ncl * SC['scale']:.0f} clusters in {MONTHS15} months = {m:.1f} a month → on clusters +10 bps {m * POS * 10 / 1e4:.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.1f} % of 500 $ margin, {m * POS * 10 / 1e4 / POS * 100:.1f} % of 2 500 $), "
                   f"+20 bps {m * POS * 20 / 1e4:.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.1f} % / {m * POS * 20 / 1e4 / POS * 100:.1f} %)")
     if own is None:
         print("  own units: NOT COMPUTED (own.py pass missing) — deviation")
@@ -305,12 +321,52 @@ def f9(rows, trig, own):
         for nm, cond in (("P ≥ 12 500 $ ($ rule)", z.P >= 12500), ("P ≥ 2 500 $, k ≥ 5", (z.P >= 2500) & (z.k >= 5)), ("P ≥ 2 500 $, k ≥ 10", (z.P >= 2500) & (z.k >= 10)), ("P ≥ 2 500 $, k ≥ 20", (z.P >= 2500) & (z.k >= 20))):
             for sc, zz in (("full", z[cond & (z.natr >= th)]), ("gap-clean", z[cond & (z.natr >= th) & z.clean])):
                 ncl = len(set(zip(zz.sym, zz.fz // 900_000)))      # 15-min clusters per coin: one position per coin at a time, so the $ rests on clusters, not episodes
-                m = ncl / MONTHS15
-                print(f"   NATR ≥ {th}: {nm:24s} {sc:9s} episodes {len(zz):6d}, clusters {ncl:6d} ({m:6.1f} a month), coins {zz.sym.nunique():3d}, coin-days {len(set(zip(zz.sym, zz.day))):4d}; on clusters at +10 bps {m * POS * 10 / 1e4:7.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.0f} % of 500 $), +20 bps {m * POS * 20 / 1e4:7.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.0f} %)")
+                m = ncl * SC["scale"] / MONTHS15
+                print(f"   NATR ≥ {th}: {nm:24s} {sc:9s} episodes {len(zz):6d}, clusters {ncl:6d} (universe ≈ {m:6.1f} a month), coins {zz.sym.nunique():3d}, coin-days {len(set(zip(zz.sym, zz.day))):4d}; on clusters at +10 bps {m * POS * 10 / 1e4:7.1f} $ a month ({m * POS * 10 / 1e4 / MARGIN * 100:.0f} % of 500 $), +20 bps {m * POS * 20 / 1e4:7.1f} $ ({m * POS * 20 / 1e4 / MARGIN * 100:.0f} %)")
     c = trig_counts(trig, 1.0)
     zr = z[(z.P >= 12500) & (z.natr >= 1.0)]
     if c and len(zr):
-        print(f"  measured ratio kept first triggers / zone episodes for the $ rule at θ = 1: {len(c[1])} / {len(zr)} = {len(c[1]) / len(zr):.3f} (model, on the assumption the same share holds for own units — not a result)")
+        kc, zc = len(set(zip(c[1].sym, c[1].t // 900_000))), len(set(zip(zr.sym, zr.fz // 900_000)))
+        print(f"  measured ratio kept first-trigger clusters / zone clusters for the $ rule at θ = 1: {kc} / {zc} = {kc / zc:.3f} (model, on the assumption the same share holds for own units — not a result)")
+
+
+def f8(rows, trig, secs):
+    print("\n=== F8 size of (B): clusters, coin-days, GB, hours (universe = 100 coins, test months; the vendor-history comparison of the first filing is void) ===")
+    for kind in ("M", "L", "I"):
+        r = [x for x in rows if x["kind"] == kind and x["st"] == "P" and x["th"] == 1.0 and x["clean"] and x["sa"]]
+        if not r:
+            continue
+        r = r[0]
+        sa = r["sa"]
+        need_f = (2.8 * sa["sd"] / 15) ** 2                      # filled trades (one per cluster) for a ±15 bps interval at 2.8·sd
+        fill = fill_rate(r)
+        per_cd = sa["clusters"] / SC["sample"]                    # taken (filled) clusters per sample coin-day
+        have = per_cd * SC["univ"]
+        cd = need_f / per_cd
+        gb = cd * SC.get("mb", np.nan) / 1000
+        core_h = cd * secs / 3600
+        print(f"  {kind}: need ≈ {need_f:.0f} filled clusters = {need_f / max(fill, 1e-9):.0f} placed (sd {sa['sd']:.0f} bps, fill {fill:.2f}); the universe holds ≈ {have:.0f} taken gap-clean clusters → need {need_f / have * 100:.0f} % of them = ≈ {cd:,.0f} coin-days "
+              f"of {SC['univ']:,} (≈ {max(cd - SC['sample'], 0):,.0f} not yet in the TK-956 store); stored `.t956` {SC.get('mb', np.nan):.1f} MB a coin-day (mean of {SC.get('nmb', 0)} sample files) → ≈ {gb:,.0f} GB; "
+              f"replay {secs:.1f} core-s a coin-day (trig + run, measured) → ≈ {core_h:,.0f} core-h = {core_h / 2:,.0f} h on 2 cores (download / extraction of the new days not measured here)")
+
+
+def year_wb(rows):
+    print("\n=== R3: wall − base BY YEAR, and targets per 100 resolved (target + stop; censored and other exits left out), wall against base — gap-clean θ = 1 %, pricing a ===")
+    for r in rows:
+        if not (r["th"] == 1.0 and r["clean"] and r["sa"] and r["fam"] == "T10"):
+            continue
+        st, Ta, B = r["st"], r["Ta"], r["B"]
+        for y in ("2025", "2026", "all"):
+            ty = Ta if y == "all" else Ta[Ta.day.str[:4] == y]
+            by = B if y == "all" else B[B.day.str[:4] == y]
+            if not len(ty):
+                continue
+            wb = wall_minus_base(ty, st, by)
+            kw = ty[f"k{st}"].to_numpy()
+            kb = by.kP.to_numpy() if len(by) else np.array([])
+            res = lambda k: (k == 6).sum() / max(((k == 6) | (k == 4)).sum(), 1) * 100       # noqa: E731
+            print(f"  {r['kind']} {st} {y:4s}: wall n {len(ty):3d} mean {ty[f'net{st}'].mean():+6.1f} bps | wall − base {wb[0]:+6.1f} bps (w {wb[1]}) | base n {len(by):4d} mean {by.netP.mean() if len(by) else float('nan'):+6.1f} | "
+                  f"targets per 100 resolved: wall {res(kw):.0f} (of {int(((kw == 6) | (kw == 4)).sum())}), base {res(kb):.0f} (of {int(((kb == 6) | (kb == 4)).sum())}){' [W row: resolved = target + stop only]' if st == 'W' else ''}")
 
 
 def f10(R):
@@ -387,6 +443,14 @@ def main():
         if a.startswith("--own="):
             z = np.load(a[6:])
             own = pd.DataFrame({k: z[k] for k in z.files})
+    SC["sample"] = len(trig)
+    SC["univ"] = sum(json.load(open(UNIVERSE)).values()) if os.path.exists(UNIVERSE) else len(trig)
+    SC["scale"] = SC["univ"] / SC["sample"]
+    secs = []
+    for sub in ("trig", "run"):
+        secs.append(np.mean([pickle.load(open(f, "rb")).get("secs", 0) for f in glob.glob(f"{out}/{sub}/*/*.pkl")]))
+    sz = [os.path.getsize(f"{STORE}/{t['sym']}/{t['day']}.t956") for t in trig[::4] if os.path.exists(f"{STORE}/{t['sym']}/{t['day']}.t956")]
+    SC["mb"], SC["nmb"] = (float(np.mean(sz)) / 1e6 if sz else np.nan), len(sz)
     print(f"records {len(R)}; trig coin-days {len(trig)}; smoke coin-days in the run: {sorted(SMOKE)} (money displayed on 10.12 before Amendment 2 → treated as SEEN)")
     fams = ["T10"] + (["T1"] if "--t1" in sys.argv else [])
     print(f"families run: {fams} (rows {12 * len(fams)}; best of {12 * len(fams)} flagged)")
@@ -415,6 +479,8 @@ def main():
                 if key == "month" and len(B):
                     B = B.assign(month=B.day.str[:7])
                 print(f"\n{label(r)} by {key}:\n" + bucket(Ta, r["st"], key, B if len(B) else None).to_string())
+    year_wb(rows)
+    f8(rows, trig, float(sum(secs)))
     f9(rows, trig, own)
     f10(R)
     f12_L(R)
