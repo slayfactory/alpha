@@ -2,7 +2,7 @@
 """TK-1001 critic, second step (PC, light): cross-tables of the named stretches against the two trade-level candidates of critic.py
 (the traded coin's 24 h range before the entry; the coin's age in the store) and what the shuffle test of the months can see.
 
-  PYTHONUTF8=1 python tools/p42/tk1001/critic_local.py kb/task/TK-1001/data/critic_trades.csv > kb/task/TK-1001/data/critic_local.txt
+  PYTHONUTF8=1 python tools/p42/tk1001/critic_local.py docs/research/reviews/tk1001-critic-2026-12-11/critic_trades.csv > docs/research/reviews/tk1001-critic-2026-12-11/critic_local.txt
 """
 import csv
 import sys

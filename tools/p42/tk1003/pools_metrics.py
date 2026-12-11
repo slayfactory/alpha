@@ -3,7 +3,7 @@
 pre-registered pools (K0N + K5N, kept set, first-come re-run, whole window). Same definitions as critic_deep.py (no new count of the pools: the
 pools are rebuilt by rules.py from the 2025 trades exactly as step2.py / critic_deep.py do).
 
-  python -X utf8 tools/p42/tk1003/pools_metrics.py kb/task/TK-1003/data/rows.csv kb/task/TK-1003/data/critic_setup.csv > kb/task/TK-1003/data/pools_metrics.md"""
+  python -X utf8 tools/p42/tk1003/pools_metrics.py kb/task/TK-1003/data/rows.csv docs/research/reviews/tk1003-critic-2026-12-11/critic_setup.csv > kb/task/TK-1003/data/pools_metrics.md"""
 import os
 import sys
 

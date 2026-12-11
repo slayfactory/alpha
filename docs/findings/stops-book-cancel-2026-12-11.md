@@ -18,7 +18,7 @@ The short is stuck for 60 s (never 10 bps our way, level untouched) and the coin
 | flag | a busy coin: the buy-side flag catches 38 of 38 stuck stops (quiet side 21 trades, 0 stops); «more selling than buying» does not separate (19 against 22 of 100) |
 | the bar | 27–28 of 100 (saved 1,13 % a stop against 0,45 % a wrong exit), not 24 — the cell sits on it |
 
-It is a real change of the stop vessel (a big stop of −1,62 % becomes −0,49 %) at a zero price in money: «нахуй нам большой стоп» at ≈ 0 pp a month. Not a plus in money, so no ledger row. Next: one pre-registered run of exactly this rule on the engine, then forward months. Source: `docs/research/reviews/tk996-critic-2026-12-11.md` (owner table line 5, key lines; `kb/task/TK-996/data/critic-count.txt`, `critic-month.txt`).
+It is a real change of the stop vessel (a big stop of −1,62 % becomes −0,49 %) at a zero price in money: «нахуй нам большой стоп» at ≈ 0 pp a month. Not a plus in money, so no ledger row. Next: one pre-registered run of exactly this rule on the engine, then forward months. Source: `docs/research/reviews/tk996-critic-2026-12-11.md` (owner table line 5, key lines; `docs/research/reviews/tk996-critic-2026-12-11/critic-count.txt`, `critic-month.txt`).
 
 ## Owner table (the exit as asked: «cancel the scenario in the first seconds after the fill»)
 

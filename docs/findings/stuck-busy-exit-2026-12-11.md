@@ -33,7 +33,7 @@ The owner asked whether the fast exit can replace the stop. The registered verdi
 | Σ K0N | +50,47 (42) | +50,52 (15) | +55,89 (0) | +67,19 (0) |
 | Σ K5N | +61,60 (32) | +59,33 (11) | +60,35 (0) | +70,00 (0) |
 
-Column 3 against the base: better in 9 months, worse in 7; the two big give-backs are May and September 2026 (−3,81, −2,73: 1–2 stops in the month, 5–6 wins cut). Source: critic's `kb/task/TK-999/data/critic/critic-read.txt` `cr:141-161` (K5N `cr:163-183`). Key lines of column 3 against the base, 16 months (K0N / K5N): stops 42 → 0 / 32 → 0; trades losing ≥ 1 %: 42 → 5 / 32 → 2; small minuses in a row 9 → 9 / 8 → 8, stops in a row 2 → 0 / 2 → 0; R:R 1,29 → 2,08 / 1,42 → 2,28; month Sharpe 0,90 → 1,25 / 1,16 → 1,35 (table in section 3).
+Column 3 against the base: better in 9 months, worse in 7; the two big give-backs are May and September 2026 (−3,81, −2,73: 1–2 stops in the month, 5–6 wins cut). Source: critic's `docs/research/reviews/tk999-critic-2026-12-11/critic-read.txt` `cr:141-161` (K5N `cr:163-183`). Key lines of column 3 against the base, 16 months (K0N / K5N): stops 42 → 0 / 32 → 0; trades losing ≥ 1 %: 42 → 5 / 32 → 2; small minuses in a row 9 → 9 / 8 → 8, stops in a row 2 → 0 / 2 → 0; R:R 1,29 → 2,08 / 1,42 → 2,28; month Sharpe 0,90 → 1,25 / 1,16 → 1,35 (table in section 3).
 
 **B. Against the same stop and take (the registered verdict, rule 1): the rule adds no money — «не работает» is right for THIS question only.** None of the 24 cells beats its own no-rule cell in 4 of 4 periods (best: 2,5 % stop + far take + one re-entry, −0,12 / +0,23 / −0,24 / +0,07 = −0,05 summed, plus in 2 of 4 periods, 90 % interval of every period straddles zero); also 0 of 24 with a plus in both years on either line. «4 of 4» is two years counted on two lines: K5N is inside K0N (527 of its 528 trades are K0N trades), so it is «2 of 2 years». At the 2,5 % stop with the owner's immediate re-entry: 0,00 [−0,66; +0,72] (K0N) / −0,14 [−0,74; +0,50] (K5N) pp a month over 16 months — not distinguishable from zero; the stop line moves into the small minuses one to one. The number «−3,0 % in 16 months (−0,19 pp a month)» below is the cell **without the re-entry** (2,5 % stop + base take, rule, no re-entry).
 
@@ -63,7 +63,7 @@ Reading the table: «plus in» counts periods with Δ > 0; the verdict needs 4 o
 
 ## 3. The best cell first, and the cells the owner asked for
 
-**Against today's 2,5 % base, key metrics, 16 months (K0N / K5N)** — the owner's cell and the three 10 % cells (critic's own read of the engine rows, `kb/task/TK-999/data/critic/critic-read.txt` `cr:38,44,62,65,74,77,90,96,114,117,126,129`; found on these data); the monthly table is in section 1.
+**Against today's 2,5 % base, key metrics, 16 months (K0N / K5N)** — the owner's cell and the three 10 % cells (critic's own read of the engine rows, `docs/research/reviews/tk999-critic-2026-12-11/critic-read.txt` `cr:38,44,62,65,74,77,90,96,114,117,126,129`; found on these data); the monthly table is in section 1.
 
 | metric | base, 2,5 % stop | 2,5 % stop + rule + one re-entry | 10 % stop alone | 10 % stop + rule, no re-entry | 10 % + far take alone | 10 % + far take + rule, no re-entry |
 |---|---|---|---|---|---|---|
