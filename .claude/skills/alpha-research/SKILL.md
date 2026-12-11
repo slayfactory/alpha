@@ -112,8 +112,8 @@ Read the step's reference on entering the step: 1 — `references/01-framing.md`
   protocol.
 - **The executor** (a subagent ≤ 100 steps) computes strictly by the protocol; a deviation — into the protocol's section
   «Deviations» and into the journal, not silently.
-- **The verifier** (a bb thread on a different model than the executor; the line `review and verdicts` in
-  `.claude/skills/poteto-mode/references/models.md`): before the approval of the protocol and before the
+- **The verifier** (the `verifier` agent, a different model than the executor;
+  `.claude/agents/verifier.md`): before the approval of the protocol and before the
   verdict looks for gate violations. For a verdict, a pre-registration — per В-39.
 
 ## Refusals (hard, even if asked)
