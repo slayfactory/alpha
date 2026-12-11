@@ -94,7 +94,7 @@ Rust-проект: олвейс-он коллектор пишет стакан 
 | разбор, вердикт, замер — текст | `docs/findings/<тема>-<YYYY-MM-DD>.md` |
 | машиночитаемый артефакт вердикта | `docs/findings/<команда>-<YYYY-MM-DD>[-<SYM>].<csv\|json>` |
 | сырое и промежуточное (`levels-*`, `touches-*`, дашборд, binlog) | `data/` (gitignored) |
-| журнал испытаний | `docs/plan/runs.csv` |
+| журнал испытаний | `docs/archive/plan/runs.csv` |
 | протокол исследования / журнал шагов | `docs/research/P-<NN>-<тема>.md` / `docs/research/JOURNAL.md` |
 | «где мы» — состояние проекта | **только** `CLAUDE.md` «СОСТОЯНИЕ» |
 

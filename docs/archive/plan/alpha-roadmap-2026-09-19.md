@@ -238,7 +238,7 @@ THREADS=3 bin/run-grid.sh <метка> --day 2026-09-16 --day 2026-09-17 \
 # 4) вердикт
 bin/alpha lob bounce-verdict --grid-dir b5/<метка> --runs-csv study/runs-2026-09-19.csv \
   --out study/bounce-verdict-<метка>.csv --log-trials > study/bounce-verdict-<метка>.log
-# 5) перенести строки bounce_form из study/runs-2026-09-19.csv в docs/plan/runs.csv с контекстом
+# 5) перенести строки bounce_form из study/runs-2026-09-19.csv в docs/archive/plan/runs.csv с контекстом
 ```
 Задержка В-68 уже в `run-grid.sh`. Новый бинарник: `git archive HEAD src Cargo.toml Cargo.lock tools
 rust-toolchain.toml` → scp → `tar -xzf … -C src` → `cd src && cargo build --release --bin alpha -j 3`

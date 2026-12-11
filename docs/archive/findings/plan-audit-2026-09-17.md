@@ -31,7 +31,7 @@
 | A4 | OK | `binlog/mod.rs:1795` `read_frame_soft`, `:1807` `truncated_tail`; мягкие читатели — `watch.rs:257`, `replay.rs:268`, `bybit/verify.rs:965`, `binlog_stats.rs:121,332`, `lob/export.rs`; строгий `read_frame` остался у `--rewrite-out` (`binlog_stats.rs:642`) и `binlog/archive.rs:311` |
 | A5 | OK (кроме линтов) | `ARCHITECTURE.md:114` «отсортированный Vec»; `CLAUDE.md:136` 6.5 ГБ/сутки; `depth-200-ab-2026-09-15.md:81` сайдкар только в `record`; `session/args.rs:141` `bail!`; `conn.rs:901-928` доказательство + 3 `debug_assert!` |
 | A6 = В-57 | OK | `docs/plan/SETTLED.md:289-304`: `.200` дальше, сторожей/порогов нет, ротация вручную, `fsync` открыт |
-| B1 = В-58 | OK по сетке | `SETTLED.md:306-340`: `1 × 3 × 1 × 4 × 4 = 48`, вход — **не** множитель («вход не крутится», `:313`); строка `docs/plan/runs.csv:10` (`kind=prereg`); деления на разведочную/подтверждающую нет; `explor|confirm|holdout` в `docs/` не встречаются |
+| B1 = В-58 | OK по сетке | `SETTLED.md:306-340`: `1 × 3 × 1 × 4 × 4 = 48`, вход — **не** множитель («вход не крутится», `:313`); строка `docs/archive/plan/runs.csv:10` (`kind=prereg`); деления на разведочную/подтверждающую нет; `explor|confirm|holdout` в `docs/` не встречаются |
 | B2 | OK | `lob/levels.rs:328` `frontrun_tick`; колонка `commands/lob/touches.rs:116,203`; вход `backtest.rs:869`, стоп `:876`, тейк 1:1 от входа `:880`; `PlanShape` `:828`; тест `backtest/tests.rs:358` (три режима → разные стоп/тейк при неподвижном входе) + `:402` (форма T38 без фронтрана) |
 | B3-половина | OK | `markout.rs:52` `HORIZONS_LONG_MS = [10 мин, 1 ч, 2 ч]` отдельно, `HORIZONS_MS:39` не тронут; `long_markouts_for_touch:236`; колонки `touches.rs:135-137`; `TOUCHES_WIDTH` 29→32 `:97`; тесты `markout/tests.rs:344,363` |
 | B3-хвост | не начат (как записано) | `touch_profiles.rs:185` всё ещё `[Vec<FillObservation>; 4]`, `:310` без длинных горизонтов |
@@ -39,7 +39,7 @@
 
 ## 3. Блокер R1 — `kind=prereg` ломает журнал испытаний
 
-**Что произошло.** Строка предрегистрации В-58 в `docs/plan/runs.csv:10` записана с
+**Что произошло.** Строка предрегистрации В-58 в `docs/archive/plan/runs.csv:10` записана с
 `kind=prereg`. Такого варианта в `RunKind` нет:
 
 - `src/lob/runs.rs:97-113` — варианты `pilot`, `confirmatory`, `rerun`, `amendment`, `debt`;
@@ -49,14 +49,14 @@
 - `trials_from_runs_csv` (`:208-209`) — `read_run_rows(path).ok()`, то есть ошибка разбора
   превращается в `None` («журнал не читается»);
 - единственный боевой потребитель — `run_shortlist`
-  (`src/commands/lob/shortlist.rs:1091`), путь по умолчанию `docs/plan/runs.csv`
+  (`src/commands/lob/shortlist.rs:1091`), путь по умолчанию `docs/archive/plan/runs.csv`
   (`shortlist.rs:166`): `.ok_or_else(...)` → отказ
   «журнал испытаний не читается — DSR не из чего дефлировать»,
   причём **после** тяжёлого разведочного прогона (`run_profiles_over`, `:1082-1089`).
 
 **Следствие.** `lob shortlist` на боевом журнале не работает, а `B5` (DSR по фактическому `N`) —
 ровно тот потребитель, ради которого журнал ведётся. Тесты зелёные, потому что все они работают на
-временных файлах и реальный `docs/plan/runs.csv` не читает ни один тест.
+временных файлах и реальный `docs/archive/plan/runs.csv` не читает ни один тест.
 
 **Вторая половина проблемы.** `count_trials` (`runs.rs:119-124`) считает испытаниями только
 `pilot|confirmatory|rerun`; `prereg` не входит. Машиночитаемого `trials=48` нет: в CSV четыре
@@ -75,7 +75,7 @@
 То есть предрегистрация нарушила журнал дважды: неизвестным видом строки и неверной записью CSV.
 **Починено** (2026-09-17): `RunKind::Prereg` в коде + строка `prereg` закавычена по RFC 4180
 (содержание предрегистрации не менялось) + добавлена строка `kind=amendment` с причиной правки;
-новый тест `the_repository_journal_reads` читает **боевой** `docs/plan/runs.csv` и ловит оба слоя
+новый тест `the_repository_journal_reads` читает **боевой** `docs/archive/plan/runs.csv` и ловит оба слоя
 (он и нашёл второй).
 
 ## 4. Остальные расхождения
