@@ -20,6 +20,7 @@ fn short_lc(ticks: Vec<(i64, f64, bool)>, ex: &ExitCfg, low24: f64) -> TickOut {
         tk_ext: None,
         ext24: if low24 > 0.0 { -px(low24) } else { 0 },
         l2s_ms: None,
+        s1_end: None,
         ps: 0,
         lv: [0; 8],
         lv_n: 0,

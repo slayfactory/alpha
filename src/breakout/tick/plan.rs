@@ -245,6 +245,9 @@ pub struct LevelCtx {
     pub rm_tk: i64,
     /// TK-893 (`l2s`): the moment lot 2 filled (ms) — from it both lots of the position stand at `l2s` % from their own entry; set by `run_tick` only when `l2s > 0` and lot 2 filled; `None` — off.
     pub l2s_ms: Option<i64>,
+    /// TK-985 (`s1`): lot 1 stands at `s1` % from its entry until this moment (ms; lot 2 filled) — `Some(i64::MAX)` while lot 2 has not filled, set by `run_tick`
+    /// only on lot 1 under `s1 > 0`; `None` — off (every other lot).
+    pub s1_end: Option<i64>,
     /// TK-929 (`fpl`): this move is the position's lot 2 (the second entry); set by `run_tick` only at the lot-2 calls.
     pub lot2: bool,
     /// TK-951 (`xx`): the external exit moment (engine ms) — every lot exits at market (kind `tx`) on the first trade not earlier than it; set by `run_tick` only under `xx`
@@ -348,6 +351,7 @@ pub fn level_ctx(sym: &Sym, side: Side, sg: &TSig, ex: &ExitCfg) -> LevelCtx {
         lv_n: if ex.lvs_pm > 0 { sg.lv_n } else { 0 },
         rm_tk: 0,
         l2s_ms: None,
+        s1_end: None,
         lot2: false,
         xd_ms: None,
         xbe_ms: None,
