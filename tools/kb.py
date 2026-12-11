@@ -360,6 +360,46 @@ def check_cards(kb, cards, issues):
     return issues
 
 
+# TK-1017: the owner's memory (~/.claude/projects/<repo>/memory, outside git) cites decision cards; a line resting on a replaced card is stale
+MEM_CITE = re.compile(r"\b[ВBS]-\d+\b")
+
+
+def memory_dir(kb):
+    """KB_MEMORY_DIR, else the Claude memory dir of the main checkout (via git-common-dir); no dir (servers) -> None."""
+    d = os.environ.get("KB_MEMORY_DIR")
+    if not d:
+        common = git_lines(kb.repo, "rev-parse", "--git-common-dir")
+        root = (kb.repo / common[0].strip()).resolve().parent if common else kb.repo
+        d = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(root)) / "memory"
+    return Path(d) if Path(d).is_dir() else None
+
+
+def check_memory(kb, cards, issues):
+    """memory/*.md: a cited card that is replaced = error; a cited card linked by a decision card dated on/after the file's last edit day = warning (git checkouts reset file mtimes)."""
+    d = memory_dir(kb)
+    if d is None:
+        return issues
+    issues, ids, new, mentions = list(issues), {c.id: c for c in cards}, {}, {}
+    for c in cards:
+        for t in c.supersedes:
+            new.setdefault(t, []).append(c.id)
+    for e in edges_of(cards):
+        if e.src != e.dst and ids[e.src].type == "decision":
+            mentions.setdefault(e.dst, set()).add(e.src)
+    for f in sorted(d.glob("*.md")):
+        day = datetime.date.fromtimestamp(f.stat().st_mtime).isoformat()
+        for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            cited = {m.replace("B", "В") for m in MEM_CITE.findall(line)} & ids.keys()
+            for cid in sorted(cited):
+                where = "memory %s:%d" % (f.name, n)
+                if ids[cid].status == "superseded" or cid in new:
+                    issues.append(Issue(where, "error", "memory-stale", "cites %s, replaced by %s — update the line" % (cid, ", ".join(new.get(cid, ["?"])))))
+                for s in sorted(mentions.get(cid, set()) - cited):
+                    if ids[s].date >= day:
+                        issues.append(Issue(where, "warning", "memory-new-card", "cites %s, newer card %s links it — check the line" % (cid, s)))
+    return issues
+
+
 def format_issues(issues):
     return ["%s: %s [%s] %s" % (i.path, "ошибка" if i.level == "error" else "предупреждение", i.code, i.msg)
             for i in sorted(issues, key=lambda i: (i.path, i.code, i.msg))]
@@ -571,7 +611,7 @@ def list_cards(conn, a):
 
 def cmd_check(kb, a):
     cards, issues = load_cards(kb)
-    issues = check_cards(kb, cards, issues)
+    issues = check_memory(kb, cards, check_cards(kb, cards, issues))
     for line in format_issues(issues):
         print(line)
     errors = sum(1 for i in issues if i.level == "error")

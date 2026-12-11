@@ -52,6 +52,7 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 3. The body: «Owner's words» — a quote verbatim, in Russian, not a retelling; «Summary» — what was decided; «Supersedes» — `—` or numbers. Do not attribute consent the owner did not give.
 4. Replaces fully: the new one has `supersedes: [В-M]`, В-M gets `status: superseded`. Replaces «in part …» — a caveat in «Supersedes», the old card gets a line «Partially superseded by В-N», the status does not change.
 5. `python tools/kb.py check` → commit. The owner's words in an old card are edited only for a typo; a change of decision — a new card.
+6. **Memory (TK-1017).** The owner's memory digest (`~/.claude/projects/<repo>/memory/*.md`, outside git; skipped when absent, `KB_MEMORY_DIR` overrides) tags every line with the cards it rests on. A new card that changes an old rule lists it in `links:` / `supersedes:`; `kb.py check` then names the memory line to update (`memory MEMORY.md:N cites В-X, replaced by В-Y`, error; a newer linking card = warning), and the commit does not pass until the line is updated.
 - Protocols — a card `P-NN` for each `docs/research/P-<NN>-*.md` ([[research-protocols]]); tasks — `TK-NNN`; machines and pages — `machine` / `runbook`.
 
 ## The Chronicle (TK-646)

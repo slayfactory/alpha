@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -319,6 +320,49 @@ class Site(unittest.TestCase):
         self.assertIn("<ol><li>раз</li><li>два</li></ol>", kb.md_to_html("1. раз\n2. два", link))
         self.assertEqual(kb.md_to_html("a\nb\n\nc", link), "<p>a b</p>\n<p>c</p>")
         self.assertIn("<hr>", kb.md_to_html("---", link))
+
+
+class Memory(unittest.TestCase):
+    """TK-1017: kb check reads the owner's memory dir; a cited replaced card = error, a newer linking card = warning."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+        self.mem = self.r.root / "mem"
+        self.mem.mkdir()
+        self.r.card("В-1", "decision", "superseded", links="В-2")
+        self.r.card("В-2", "decision", "done", links="В-1", sup="В-1")
+        self.r.card("S-3", "decision", "done", links="В-2")
+        self.f = self.mem / "MEMORY.md"
+        self.f.write_text("# digest\n1. old rule. [В-1]\n2. ok rule. [В-2, S-3]\n3. none. [no card: E01]\n", encoding="utf-8")
+
+    def check(self, d=None):
+        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": str(d or self.mem)}):
+            return self.r.run("check")
+
+    def test_replaced_card_cited_is_error(self):
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("memory MEMORY.md:2: ошибка [memory-stale] cites В-1, replaced by В-2 — update the line", out)
+        self.assertNotIn("MEMORY.md:3", out)
+        self.assertNotIn("MEMORY.md:4", out)
+        self.f.write_text("2. ok rule. [В-2, S-3]\n", encoding="utf-8")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_absent_dir_is_skipped(self):
+        rc, out = self.check(self.r.root / "nope")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("memory", out)
+
+    def test_newer_linking_card_warns_until_memory_touched(self):
+        self.f.write_text("1. rule. [S-3]\n", encoding="utf-8")
+        os.utime(self.f, (1000, 1000))
+        self.r.card("В-4", "decision", "done", links="S-3")
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("memory MEMORY.md:1: предупреждение [memory-new-card] cites S-3, newer card В-4 links it", out)
+        self.f.write_text("1. rule. [S-3, В-4]\n", encoding="utf-8")
+        self.assertNotIn("memory-new-card", self.check()[1])
 
 
 class Cli(unittest.TestCase):
