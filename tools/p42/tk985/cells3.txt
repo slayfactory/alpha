@@ -1,0 +1,82 @@
+x_e25_cn tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p5_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p5_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p5_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p5_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1p5_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p5_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p5_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p5_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s2p5_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s3p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s3p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s3p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s3p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s3p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s4p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s4p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s4p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s4p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s4p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s10p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=0.5 t_high=2.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s10p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=0.75 t_high=3.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s10p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s10p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=1.5 t_high=7.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s10p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=2 t_high=10 fa=s0004 fo=hi fv=0.5 fu=1
+cn_tt15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 tt=15 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1_20 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=2.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1_15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=1.5 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1_10 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=1.0 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1_075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=0.75 fa=s0004 fo=hi fv=0.5 fu=1
+cn_s1_05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=0.5 fa=s0004 fo=hi fv=0.5 fu=1
+k5n_e25 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5n_e25_s30 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.0 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p5_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p5_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p5_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p5_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1p5_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=1.5 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.0 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p5_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p5_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p5_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s2p5_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s3p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s3p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s3p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s3p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=3.0 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s4p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s4p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s4p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s4p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s4p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=4.0 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s10p0_m05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=0.5 t_high=2.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s10p0_m075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=0.75 t_high=3.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s10p0_m1 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_s10p0_m15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=1.5 t_high=7.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s10p0_m2 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=10 t_low=2 t_high=10 fa=h3n fo=hi fv=0.5 fu=1
+k5_tt15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 tt=15 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1_20 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=2.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1_15 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=1.5 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1_10 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=1.0 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1_075 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=0.75 fa=h3n fo=hi fv=0.5 fu=1
+k5_s1_05 tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5 s1=0.5 fa=h3n fo=hi fv=0.5 fu=1

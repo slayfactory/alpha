@@ -1,0 +1,5 @@
+TK-989 G-plant: planted truth through the pipeline (S = 500; every leg's public tape replaced by a row at A - 200 ms at the engine price and a group of N $ at A + 10 ms)
+  λ = 0.0: groups 514, legs 514, θ 2.0 bps; err_E n 431 +0.00 [+0.00,+0.00] confirmed; err_B n 431 +12.19 [+10.09,+14.54] excluded; err_B' n 431 +13.15 [+10.86,+15.64] excluded; planted legs read 431 → PASS
+  λ = 0.5: groups 514, legs 514, θ 2.0 bps; err_E n 170 -15.14 [-17.31,-12.96] excluded; err_B n 170 +15.14 [+12.96,+17.31] excluded; err_B' n 170 +17.38 [+14.87,+19.91] excluded; planted legs read 431 → PASS
+  λ = 1.0: groups 514, legs 514, θ 2.0 bps; err_E n 431 -12.16 [-14.51,-10.08] excluded; err_B n 431 +0.00 [+0.00,+0.00] confirmed; err_B' n 431 +0.96 [+0.53,+1.46] confirmed; planted legs read 431 → PASS
+G-PLANT: PASS

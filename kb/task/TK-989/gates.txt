@@ -1,0 +1,2 @@
+G2 identity: 596 trades x 2 sizes replayed, mismatches > 1e-5 $: 0
+G3 coverage: trades planned 596, without a readable public tape: 0; legs 3142, anchored groups 17092
