@@ -1,6 +1,6 @@
 # Research rulebook (alpha)
 
-Orders above all: В-277 (never agree because it was said; line 1 carries the number) · В-278 (critical thinking is not distrust: check the parts, never drop an idea by first look or average).
+Orders above all: В-277 and В-278 — digest 1–2 (the standard `CRITICAL-THINKING.md`); not restated here. Rules marked «digest n» have their one home in the memory digest (`~/.claude/projects/C--visual-projects-alpha/memory/MEMORY.md`), «hook» — in `.claude/hooks/alpha_hooks.py` / `tools/kb.py precommit`.
 Authority: a later owner word beats an earlier one it replaces or contradicts (where it leaves the earlier one standing, §0 applies); a file, script or hook is not an owner word (a tree-vs-card conflict goes to him, В-32 / S-200). Old cards are cited S-N, new В-N (В-115 ≠ S-115).
 Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-THINKING.md` · procedure + method references — skill `alpha-research` · tool manual — `CHRONICLE.md` · `[F03]` = row ids of `kb/task/TK-1008/research-rules-audit-2026-12-11.md` · critic record `docs/research/reviews/tk1008-critic-2026-12-12.md`.
 
@@ -13,7 +13,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Month % = wins n × W − small minuses n × S − stops n × L; size multiplies all three. Every result shows the four vessels and NET. [F03]
 - A task = one VESSELS row: vessel · reason (who pays) · pp a month · COUNTED ceiling · opposite direction · data that sees the object. No row, no task. [F04, F06]
 - Not started only if the counted ceiling < 0,2 pp a month; an estimate stops nothing; a count under an hour is always made. [F05]
-- Target = the next rung (2→3→4→5 % a month, deposit named) as the SUM of levers, never one task's bar; nothing above 5 for now (В-271). [F07, F08, C16]
+- Target = the next rung (digest 13) as the SUM of levers, never one task's bar; nothing above 5 for now (В-271). [F07, F08, C16]
 - A level is quoted with its deposit, the order-book depth cost at that deposit and the fill line named (engine fills or book replay); a rung is not «reached» while the two fill lines disagree (В-271, В-274). [T11]
 - A lever changes the size of trades the base takes, never which trades; each is measured alone, then enters the ledger with its overlaps. [F08, F09, В-259]
 - A rule «in the moment» = «if X is seen in feed F, do Y»: what we see · how many of our trades it touches · its twin by price alone. A strategy that trades an event itself is a separate line, opened by his word. [F11, F12]
@@ -22,17 +22,17 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 ## 2. Before a run
 - Thesis in one line: payer → event → reaction. No thesis, no run, no recut, no grid; a grid winner is not a setup. A grid only along the axes the thesis names (C7). [B01, B10]
 - The data SEE the object at the decision moment (wall → book, not tape; liquidation → liquidation stream). A proxy is not run: «no data». Before «no data» on Binance book / liquidations / ticks: CryptoHFTData (key on srv). [B02, B19]
-- His words verbatim; two columns: his word | our definition | decides?; a condition he never said goes to the coordinator first. Name the scope of an inherited conclusion; restate and credit his idea. [B04, L07]
+- His words (verbatim, digest 17) in two columns: his word | our definition | decides?; a condition he never said goes to the coordinator first. Name the scope of an inherited conclusion; restate and credit his idea. [B04, L07]
 - The comparison answers the question asked (both written). State the smallest effect the bar sees and a dumb rule beside it; blind → «expected unclear». [B05, B06]
 - Plan numbers vs his design; unit cost × count; data sanity; a smoke slice. [B03]
 - Prereg (immutable; amend, never edit): thesis · row · data · frozen set · variants table (columns in trade order, values from run arguments) · metric set (§5) · trial budget · verdict rule (§4) · falsifier with a number. [B07, B09, B11, B12]
-- Approval = critic PASS on row + protocol, his design words checked; the protocol is not sent to him (В-165, В-53; AGENTS Permission 27.11: protocol, critic, run at once). He decides money, direction, risk, the irreversible. [X01, B08, C1]
+- Approval = critic PASS on row + protocol, his design words checked; the protocol is not sent to him (В-165; who decides what: digest 18; launch at once: AGENTS Permission 27.11). [X01, B08, C1]
 - Compute only the delta: «exists / new / cost» before a pass > 15 min; look up the cell store first; a byte-equal result is ready. [B14, B15]
 - Data: Binance only for П-42 (aggTrades, bookDepth, exchangeInfo); event level, never per-second aggregates; windows 5–60 min; the exact exchange model first, simplify only if proven. [B17–B22]
 - Trial counter starts now: every cell, discarded variant, chat sketch; methods are not hypotheses in the Holm batch. [B13]
-- Card line: «Algorithm: variants — …; measurement — …; chosen — … because …». [B16]
+- Card: the «Algorithm» line and «Weak points» are required by the card gate (hook). [B16]
 - Report opens with a data sheet: source, symbols, bounds, gaps, checks; the raw series was looked at. [B23]
-- Roles: the verifier is another model than the executor; deviations from the prereg are written, never silent. [X02, B09]
+- Deviations from the prereg are written, never silent (the verifier is another model than the executor: `.claude/agents/verifier.md`). [X02, B09]
 
 ## 3. The run
 - Fee: Bybit VIP 3 futures maker 1,4 / taker 3,5 bps per leg by order type, Binance too; the 10 % rebate stays where the engine applies it; VIP 0 = side row; every brief states the fee. Spot: §0 C14. [T01]
@@ -43,12 +43,12 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - A rule is checked in three stages: alone on K0 and on the current base · + each lever · × lever combinations (trials counted, best-of-many flagged). [T17]
 - An action is compared with the base on the AFFECTED setups vs a same-count month-stratified null (400 draws, `tools/p42/affected.py`) and with its twin; pick by affected Δ − null p50, not raw $ (raw $ favours cells that act least or boost most). [T16, T18]
 - Pick on one year, check on the other, both ways; no third month; no waiting for one. Unseen days decide and are used up once read: a second rule checked on them is in-sample. Never a new rule from the same grid cells. [T06, T07, T29]
-- Search mode: nearest-to-working first; a partial hit is developed, never closed; Holm and DSR are info columns, never the reason to drop. [V06, C5]
-- Cause before verdict: mechanism by trades → 1–3 fixes → then compare. Bad trade: deviation from his rule → cut loss → turn positive; filters last. [V07, T25]
+- Search mode (digest 3); Holm and DSR are info columns, never the reason to drop. [V06, C5]
+- Cause before verdict (digest 5). Bad trade: deviation from his rule → cut loss → turn positive; filters last. [V07, T25]
 - Observation = a day; no t-statistic over trades; day-block bootstrap (7 days for П-42, ⌈n^{1/3}⌉ elsewhere). [T20, C9]
 - A change that only cuts drawdown or cost: lower bound of the day-difference ≥ −$X each month, X set before the run. [T22]
 - Judge and improve each П-42 line on its own; a combination of lines is not the fix. [T27]
-- One codebase: reuse the metrics and `affected.py` modules, no standalone copies; an analysis needed twice goes to `tools/`. [X04, X05]
+- Reuse the metrics and `affected.py` modules; one codebase and `tools/` for an analysis needed twice: `.claude/agents/executor.md`. [X04, X05]
 - ML: all candidate events, every feature + rule parameters, no pre-filter. A model claim = «из 100 сигналов верны N» + base rate, never AUC. [T28, P07]
 
 ## 4. The verdict
@@ -56,20 +56,21 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Four cells TP / FP / TN / FN, each with its checks; the 7 complaints of В-264 are the checklist. [V02]
 - «Работает» for an action (В-267): both years affected Δ > 0 and > null p95; CI > 0 in one year; Δ ≥ 0 in ≥ 50 % of months with ≥ 3 affected setups; holds without the best month and coin; перехай ≤ base × 1,25 and max stops in a row ≤ base + 1. [V13]
 - «Кандидат» = Δ > 0 in both years, > p95 in one and > p50 in the other (→ forward days, not a decision). «Мало сделок» = < 20 affected setups a year. n ≥ 100 trades is only the «we trade» gate, never an analysis filter (S-82). [V13]
-- Every «yes»: found on these data? best of how many? by construction? how few trades? unseen days? Stated as good + ONE caveat. [V09, P09]
+- Every «yes»: found on these data? best of how many? by construction? how few trades? unseen days? Stated as good (digest 3). [V09, P09]
 - Every «no»: nearest-to-working variant, the opposite action counted, stops and small minuses separately, the list of what was NOT checked. «No edge» only after the method was audited against the source idea; never a one-line «не работает: <story>». [V08, F06]
 - Cutting stops + small minuses is a result even if Σ $ stays flat; the trade-off is stated in counts, never dismissed (В-263). A skip filter is judged by stop enrichment (stops cut % vs trades cut %), never «without N stops ≈ 0». [V04, V10]
 - Twin not beaten → «плюс, не отличим от волатильности»; bar «net > 0 in both years». After a run, moves 5–7 give leads, not verdicts. [V11, V12]
 - Words: stored (Chronicle) works / does not work / unclear / descriptive; class and cell in `--metric`: true plus = TP · true minus = TN · framed, lead, not distinguishable = unclear + class · «не посчитано» = unclear. [V14, C8]
-- Any claim about a study → the critic first; never invent a child's rationale; read the card's Result before calling an item open. [V05, V18]
+- Claims about a study go through the critic, cards are read before an item is called open: digest 6 and 9. [V05, V18]
 
 ## 5. Reporting
-- Line 1: its line in trading words + number (Да / Нет / Частично / Не посчитано); last line: the count that decides it and its cost. [F01, V15, P15]
+- Line 1: its line in trading words + number (digest 14; Да / Нет / Частично / Не посчитано); last line: the count that decides it and its cost. [F01, V15, P15]
 - First number = перехай (max days to a new P&L high), its day axis named (C10: exit day vs entry day, not counted yet). Beside it: DD $ and %, WR, Sharpe, max stops and minuses in a row, n of each, R:R; against the base; p=1 too. A verdict never rests on Σ $ alone or on перехай alone (C3). [P02, C10]
+- Money units: digest 11 (hook: never bps); while §0 C4 is pending every number names its unit.
 - Stops n·$ and small minuses n·$ as two lines, wins n·$, NET; by year and month. Avg win and avg loss each with its count; never a median or a mixed per-trade mean. [V04, P03]
 - A group result = the trade-by-trade list + the sum without its top 3 (and without the best month and coin). [P03]
-- Monthly table with WR, Sharpe, %, months ≥ 3 %; never a year total as a benchmark; equity 100 % compounding + a % axis. [P05, T15]
-- Numbers measured / model / guess; no number without its interval and trial count; «найдено на этих данных» and «by construction» at first mention; drawdown = «one realization». [P01, P09, P08]
+- Monthly table with WR, Sharpe, %, months ≥ 3 % (a year total is never a benchmark: digest 13); equity charts: `.claude/skills/poteto-mode/references/owner-rules.md`. [P05, T15]
+- Labels measured / model / guess: digest 10. No number without its interval and trial count; «найдено на этих данных» and «by construction» at first mention; drawdown = «one realization». [P01, P09, P08]
 - Every claim: n vs the expected count; split chosen after outcomes?; splits looked at; what the sum rests on — else «фрейминг». [V03]
 - Tables to the srv DB, run-keyed; the Chronicle entry via `chron.py add` with `--metric` + src; the card holds «Weak points»; `chron.py check` before a merge. [P10, P11, P14]
 

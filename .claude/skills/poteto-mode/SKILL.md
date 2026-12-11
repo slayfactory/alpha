@@ -5,9 +5,7 @@ description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedu
 
 # Poteto mode (alpha)
 
-The owner's standing rules for engineering, coordination, merges and pages (in the memory index before 11.12): `references/owner-rules.md`.
-
-Runtime: Orca. The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, models in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md` at repo root. Owner's standing orders: `.claude/preferences.md` — the coordinator's; never paste it into a brief, the agent files carry the children's part.
+Runtime: Orca (В-279). The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, model and effort in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md`. The owner's standing orders: `.claude/preferences.md` — the coordinator's file, each item ends with the one file where its rule is operative; never paste it into a brief, the agent files carry the children's part. Engineering rules that live nowhere else (pages, equity charts, CPU cap, rewrites): `references/owner-rules.md`.
 
 Paths below are relative to this file's directory. Bundled skills live at `../<name>/SKILL.md`.
 
@@ -16,27 +14,27 @@ Paths below are relative to this file's directory. Bundled skills live at `../<n
 Spend is the main cost of this setup. Defaults:
 
 - Do small work yourself. Spawn a child agent only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
-- Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no fan-outs unless the owner asks.
+- Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no unasked fan-outs (digest 20).
 - Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to the `reader` agent or `tail`/`grep`, never into the coordinator's context.
-- Children are silent until one ≤ 5-line English report (hook). The coordinator's messages: hook-limited (`.claude/hooks/alpha_hooks.py`).
-- Standard speed. No `fast` tier unless a person is blocked right now.
+- Child silence and the report format: `AGENTS.md`, «Child agents» (checked by `.claude/hooks/alpha_hooks.py`). The coordinator's messages: digest 14 and the same hook.
+- No fast tier (В-281).
 
 ## Non-negotiables
 
-- A "which approach" fork that an experiment can settle → a throwaway prototype, let the result decide. Ask the owner only product or preference calls no experiment can settle. Methodology numbers and research forks are not the owner's (В-53).
+- A "which approach" fork that an experiment can settle → a throwaway prototype, let the result decide. Who decides what: digest 18.
 - Any code → name the data shape first.
-- Speedup, benchmark or a number you measured → the **benchmark-checklist** skill before you report it; explain the number. Speedups land only with the byte-for-byte gate (AGENTS.md).
+- Speedup, benchmark or a number you measured → read `.claude/skills/benchmark-checklist/SKILL.md` (not in the skill list: a file) before you report it; explain the number. Speedups land only with the byte-for-byte gate (`playbooks/landing.md`, step 3).
 - Trading conclusion (hypothesis, protocol, backtest, verdict) → the **alpha-research** skill. Its rules outrank this file.
 - Broken skill mid-task → fix it in a separate commit. Do not block on it.
 
 ## Autonomy
 
-Work within the owner's task. Reversible local changes: do them and verify. Stop and ask before deleting data (raw datasets especially), changing access, restarting production units the owner did not name, or any purchase, publication or message to other people. Never create schedules or automations without an explicit request.
+Work within the owner's task. Reversible local changes: do them and verify. Stop and ask before changing access, restarting production units the owner did not name, or any purchase, publication or message to other people; deleting data is guarded by the hooks (preferences 3). Never create schedules or automations without an explicit request.
 
 ## Child agents
 
-- Launch workers and verifiers as native agents (`references/orca-runtime.md`): `executor`, `verifier`, `critic`, `reader`, `light`. An Orca worker only for work that outlives one context or needs its own chat.
-- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker (all children are Claude; Codex is not used).
+- Launch workers and verifiers as native agents (`references/orca-runtime.md`: roles, models, launch). An Orca worker only for work that outlives one context or needs its own chat.
+- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
 - Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 
@@ -48,13 +46,13 @@ SCOPE        paths it may write; paths it may not; its branch/worktree
 CONTEXT      file pointers; upstream reports it depends on
 ACCEPTANCE   checkable criteria, one per line
 VERIFY       exact commands (tools/vps-check.sh, gate, test window) and known gotchas
-DEADLINE     the shortest realistic time (Claude Code pace), as a clock time GMT+4; at the deadline report the state (done or not, what remains) — not a generous cap
-FORBIDDEN    no merge to master, no force-push, no deleting data, nothing outside scope
+DEADLINE     one clock time GMT+4 (the estimate rule: preferences 5 → hook); at it report the state (done or not, what remains)
+FORBIDDEN    task-specific extras only (the standing list: `.claude/agents/executor.md`)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 STANDING     only the preferences items (by number) the agent file does not already carry
 ```
 
-Write briefs and messages to children in English; children report in English. Quote the owner's words verbatim in Russian. Repo docs are written in English (В-248; supersedes В-151 on the language of documents); answers to the owner in chat stay Russian (п. 4).
+Briefs and messages to children: language and the owner's quotes — `AGENTS.md`, «Child agents»; verbatim quoting — digest 17.
 
 Size the brief to the unit. A one-command unit gets a paragraph that still names goal, scope, verify command and report shape.
 
@@ -62,7 +60,7 @@ Big reading (sources > ~300 KB, e.g. transcripts, PDFs with images, logs): befor
 
 ## Writing the reply
 
-Owner reads Russian, business-first: result and number first, then meaning and next step. Every claim says whether it is measured, inferred or a guess. Never hand the owner a check you could run. Never fabricate a link or a number.
+Format, language and length of the owner's answers: digest 14 and the hook. Never hand the owner a check you could run. Never fabricate a link or a number.
 
 ## Playbooks
 

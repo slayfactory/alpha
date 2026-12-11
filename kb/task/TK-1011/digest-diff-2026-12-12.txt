@@ -1,0 +1,32 @@
+3c3
+< Hooks, agent files and skills carry the rest (`.claude/agents/*.md`, `.claude/skills/poteto-mode/references/owner-rules.md`, `docs/research/RULEBOOK.md`, `.claude/preferences.md`). Map of every old rule: `docs/findings/rules-audit-2026-12-11.md`. Research rules: `kb/task/TK-1008/research-rules-audit-2026-12-11.md`; decisions in force: `kb/task/TK-1008/decisions-in-force-2026-12-11.md`.
+---
+> Hooks, agent files and skills carry the rest (`.claude/agents/*.md`, `.claude/skills/poteto-mode/references/owner-rules.md`, `docs/research/RULEBOOK.md`). One home per rule (TK-1011): every item of `.claude/preferences.md` ends with «→ home»; a line here that only points holds no rule text. Map of every old rule: `docs/findings/rules-audit-2026-12-11.md`. Research rules: `kb/task/TK-1008/research-rules-audit-2026-12-11.md`; decisions in force: `kb/task/TK-1008/decisions-in-force-2026-12-11.md`.
+12c12
+< 7. Before a run: thesis, VESSELS row, data that SEES the object; plan numbers vs the owner's design, unit cost × count. [E24, E25, E26]
+---
+> 7. Before a run and in every report: `docs/research/RULEBOOK.md` §2 (before) and §5 (reporting); hooks: spawn gate, card gate. [E24, E25, E26, M01]
+16,17c16,17
+< 11. Money: position $1,500 = $500 margin × 3; show $ and % of $500. First number = перехай (max days); never compare variants by Σ $. [M05, M01]
+< 12. Strategy stats: sum + count, never a median or mixed per-trade mean; avg win and avg loss with counts, stops split. [M03, M06]
+---
+> 11. Money: position $1,500 = $500 margin × 3; show $ and % of $500, never bps (hook). [M05]
+> 12. Strategy stats, stops and small minuses, avg win / avg loss: `docs/research/RULEBOOK.md` §5. [M03, M06]
+24c24
+< 19. Owner exploring an idea → answer, collect; launch when he closes it. A step of his settled order → launch, never ask. [O15, O16]
+---
+> 19. Owner exploring an idea → answer, collect; launch when he closes it. A step of his settled order: AGENTS.md Permission (hook go-question). [O15]
+27c27
+< 22. Before a pass over 15 min: what exists, what is new, cost. His tasks never wait; one plan, one batch. [P29, P03, P02]
+---
+> 22. His tasks never wait; one plan, one batch; before a pass over 15 min: RULEBOOK §2. [P03, P02, P29]
+29c29
+< 24. A step is not closed without an artifact on disk; a replaced document goes to docs/archive in the same commit. [P42]
+---
+> 24. Artifact on disk, replaced document → archive: AGENTS.md «Checks, git, code». [P42]
+31,32c31,32
+< 26. Handoff at 265 k tokens (В-280): write it to docs/plan/coord-handoff.md; never ask the owner for /clear. [P14]
+< 27. Models: executors Sonnet 5.5 xhigh; verifier and critic Opus 5.5 high; turbo-critic Fable 5.2 high only on the owner's request. [P18]
+---
+> 26. Handoff at 265 k tokens (В-280): the context hook injects the procedure. [P14]
+> 27. Models and effort: the frontmatter of `.claude/agents/*.md` only (В-281). [P18]

@@ -1,0 +1,58 @@
+id	rule	before	after	home	residue_reason
+R01	never agree because it was said (В-277)	P D A R	D	digest 1 + hook agree-opener	
+R02	critical thinking is not distrust (В-278)	P D A R	D	digest 2	
+R03	search mode; a good result is reported as good	P D R C T	D	digest 3	
+R04	a skip filter is judged by stop enrichment	P R C	R	RULEBOOK §4	
+R05	attack every result before the report	P D	D	digest 4	
+R06	card carries the «Algorithm» line and «Weak points»	P R E	H	hook (kb.py precommit)	
+R07	cause before verdict	P D R	D	digest 5	
+R08	claims go through the critic; never invent a child's rationale	D R	D	digest 6	
+R09	a task is a VESSELS row + thesis; the data SEE the object	D A R C T	R	RULEBOOK §1–§2 + spawn gate	
+R10	numbers labelled measured / model / guess; «не посчитано»	P D R E	D	digest 10	
+R11	«найдено на этих данных»; interval and trial count	P R	R	RULEBOOK §5	
+R12	money units: $1,500 = $500 × 3, $ and %, never bps	P D E	D	digest 11 + hook	
+R13	first number перехай + metric set + p=1	P D R E	R	RULEBOOK §5 + card gate	
+R14	stops / small minuses lines; avg win / loss; no median; trade list, top 3	P D R E C V	R	RULEBOOK §5	
+R15	monthly table; a year total is never a benchmark; goal = next rung	D R	D	digest 13	
+R16	answer to the owner: its line first, number first; «почему» = own mechanism	P D R	D	digest 14 + hook	
+R17	who decides (owner: money, direction, risk; forks: coordinator + critic); direct order at once	P D A R K G Q	D	digest 18	
+R18	next step of the owner's order: launch, never ask	D A	A	AGENTS Permission + hook	
+R19	quote the owner verbatim; never invent approval or number	P D R K N	D	digest 17 + spawn gate	
+R20	minimal version; no unasked fan-outs; spend tokens little	P D K	D	digest 20	
+R21	compute only the delta before a pass over 15 min	D R Q O	R	RULEBOOK §2	
+R22	no pointless waiting; one plan, one batch	P D O	D	digest 22	
+R23	at most 4 threads; PC ≤ 2 python; heavy work on srv	P D E N G	D	digest 23	
+R24	artifact on disk; a replaced document goes to archive	D A	A	AGENTS Checks, git, code	
+R25	handoff at 265 k tokens	P D	H	hook (context guard)	
+R26	models and effort per role	D N F	F N	agent frontmatter	N keeps the worker-start command line: an Orca worker does not load frontmatter
+R27	tests once, touched module only; the verifier does not rerun	P A E V G	A	AGENTS Checks	
+R28	the PC: no heavy runs, cargo, browsers; builds on srv / Sofia	P A E	A	AGENTS Checks + hook	
+R29	children silent; report ≤ 5 lines, English	P A E K N C T V L Rd	A	AGENTS Child agents + hook	
+R30	languages: briefs English, documents English, answers Russian	P A K	A	AGENTS Child agents	
+R31	child title «role · TK-N · topic · vN»	P N	H	hook (spawn gate)	
+R32	a deadline = one nearest clock time, GMT+4	P K	H	hook (estimate ranges)	
+R33	hot-path rules of src/	A E	A	AGENTS Checks, git, code	
+R34	one codebase; an analysis needed twice goes to tools/	P E R	E	executor.md	
+R35	analysis tables go to the srv DB, md is a pointer	E R Q	R	RULEBOOK §5	
+R36	P&L in simple returns	E R	R	RULEBOOK §3	
+R37	fee Bybit VIP 3	P E R	R	RULEBOOK §3	
+R38	run window = all data	P E R	R	RULEBOOK §3	
+R39	P-42 data = Binance only	E R	R	RULEBOOK §2	
+R40	readiness from the machine's counter	P E	E	executor.md	
+R41	prove a bug before the fix; output through tail / grep	P E	E	executor.md	
+R42	a refactor cuts code; report lines before and after	D G	D	digest 33	
+R43	merge: the verifier's SHA, tag archive/<name>, master CI after a merge	A G O	G	landing.md	
+R44	equity charts: 100 % compounding + % axis	P O R	O	owner-rules.md	
+R45	owner pages: mockup only for a new page; click-test	P O	O	owner-rules.md	
+R46	no «стоит / не стоит» forecasts; tokens and $ only if asked	P O	O	owner-rules.md	
+R47	«X broke» is a hypothesis until reproduced	P D	D	digest 8	
+R48	read the card's Result before calling an item open	D R	D	digest 9	
+R49	terms: buy / sell = order side; DD, SL	P D	D	digest 16	
+R50	never propose renting, hiring, a hedge leg	P D	D	digest 21	
+R51a	no force-push; never delete archive/* tags; never rewrite master	A E G K	A	AGENTS Checks, git, code + hook	
+R51b	children never merge to master, delete data or leave the brief's scope	E G K	E	executor.md + hook	
+R52	data as on the exchange; exact model first	P R	R	RULEBOOK §2	
+R53	three-stage check of a rule	P R	R	RULEBOOK §3	
+R54	framing check of every claim	P R C V	R	RULEBOOK §5	
+R55	moving or rewriting keeps verified behaviour	P O	O	owner-rules.md	
+R56	byte-for-byte gate for a speedup	P K G	G	landing.md step 3	
