@@ -1,4 +1,4 @@
-# TK-1030 mapping: his rules (R-numbers of `system.md`) onto the П-42 short breakout
+# SRC-001 mapping (made in TK-1030): his rules (R-numbers of `system.md`) onto the П-42 short breakout
 
 Vessels (owner's, `docs/research/VESSELS.md`): **FILT** fewer coins by filters · **SZ-DN** size down on setups · **SZ-UP** size up · **WIN** long profit (longer / bigger wins) · **STOP** cut the long loss (stops) · **SMALL** small minuses. Status: **have** = engine key / tested row exists; **part** = close variant exists, the new part is named; **new** = hypothesis row added. Old bank labels («не работает» …) are directions, not closures (В-282); they are quoted only to say where to read first.
 

@@ -248,6 +248,38 @@ class Db(unittest.TestCase):
         self.assertEqual(self.r.run("new", "nope", "TK-701", "x")[0], 2)
 
 
+class Source(unittest.TestCase):
+    """TK-1031 / В-296: the `source` card type (SRC-NNN), its statuses, `new source`, find / list, README not a card, per-source subfolder not cards."""
+
+    def setUp(self):
+        self.r = Repo()
+
+    def test_new_source_card_fields_and_find_list(self):
+        rc, out = self.r.run("new", "source", "SRC-001", "A trader's system")
+        self.assertEqual(rc, 0)
+        p = self.r.root / "kb" / "source" / "SRC-001.md"
+        meta, _ = kb.parse_card_text(p.read_text(encoding="utf-8"))
+        self.assertEqual((meta["type"], meta["status"], meta["original"]), ("source", "new", "data/external/SRC-001/"))
+        self.assertIn("author", meta)
+        self.assertIn("form", meta)
+        self.r.card("TK-1", links="SRC-001")
+        text = p.read_text(encoding="utf-8").replace("links: []", "links: [TK-1]")
+        p.write_text(text, encoding="utf-8")
+        self.assertEqual(self.r.issues(), set())
+        self.assertIn("SRC-001", self.r.run("find", "trader")[1])
+        self.assertIn("SRC-001", self.r.run("list", "--type", "source")[1])
+
+    def test_statuses_read_mapped_and_subfolder_and_readme(self):
+        self.r.card("SRC-002", type_="source", status="mapped", links="TK-1", extra="author: x\nform: table\noriginal: data/external/SRC-002/\n")
+        self.r.card("TK-1", links="SRC-002")
+        src = self.r.root / "kb" / "source"
+        (src / "README.md").write_text("no front matter, not a card", encoding="utf-8")
+        (src / "SRC-002").mkdir()
+        (src / "SRC-002" / "system.md").write_text("no front matter either", encoding="utf-8")
+        self.assertEqual(self.r.issues(), set())
+        self.assertEqual({c.id for c in kb.load_cards(self.r.kb())[0]}, {"SRC-002", "TK-1"})
+
+
 class Archive(unittest.TestCase):
     """TK-1018 / TK-1019: правила archive_map (разовые, цепочка базы, keep), скрытие архива в find / show / list, `--all`, поле kind."""
 
