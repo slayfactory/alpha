@@ -17,12 +17,16 @@ Files (protocol, report, data, srv paths), what was recomputed independently.
 | the bar: what size of effect it sees, a dumb rule beside it | | |
 | an action compared on the affected setups vs the same-count null | | |
 | stops and small minuses as two lines; avg win / avg loss with counts; trade list; sum without top 3; multi-place row only on request | | |
-| four cells with their checks; every «no» ships the not-checked list and the opposite direction | | |
+| two axes: the claimed cell attacked; every «no» ships the not-checked list and the opposite direction | | |
+| nothing killed or crowned (В-282): earlier steps and outsiders kept; the development paths written | | |
 | deviations recorded; the conclusion is not stronger than the measurement | | |
 
 ## Recomputation of key numbers
 | number in the report | mine | matched? |
 |---|---|---|
+
+## Development (every review, PASS or FIX)
+What part works, why, the next variants to try (outsiders included); what is found after the look.
 
 ## Return (if any)
 1. …

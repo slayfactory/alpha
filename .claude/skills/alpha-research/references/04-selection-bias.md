@@ -123,8 +123,9 @@ What you want to know is the **break-even cost**: the level at which the edge
 reaches zero.
 
 - Break-even far above realistic costs: robust.
-- Break-even near realistic costs: it is dead; the backtest just has not
-  noticed yet.
+- Break-even near realistic costs: no money at today's costs; the backtest has not
+  noticed yet. What lowers the cost (maker fills, size, fewer round trips) is the
+  direction to develop (В-282), the variant is not dead.
 - Edge that only exists at zero cost: not an edge, an accounting identity.
 
 High-turnover strategies fail this test most often, and they are also the ones

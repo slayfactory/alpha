@@ -1,6 +1,6 @@
-# Critical thinking: how a fact is checked here (В-277, В-278)
+# Critical thinking: how a fact is checked here (В-277, В-278; В-282 — the flexible half)
 
-The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record.
+The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record. Two axes (true / false × positive / negative) say what a claim is worth; **flexibility (В-282, owner 12.12) says what to do next: no result kills or crowns a variant, every result is a direction to develop.**
 
 Owner 11.12.2026, the order for this page: «Не аннигилируем факты а факт чекаем, проверяем.» · «именно само мышление».
 
@@ -12,6 +12,7 @@ Owner 11.12: «критическое мышленеие не значит "не
 - Not a search for a minus: «… зафреймишь данные так что никаких выводо из них не сделаешь и все гипотезы хуйня окажутся просто потому что ты так сказал» · 07.12 «ищешь чтобы ниче не работало или все таки ищем что то чтобы работало?».
 - Not distrust of data: what is proven is not proven again (19.11 «сверка зип архива до после? ты еблан?»).
 - Attention, not contempt: 05.12 «доёбываться значит быть чутким внимательным и изучающим».
+- Not a guillotine (В-282, 12.12): «если мы нашли что-то, что не конвертится в бабке, это не dead-end … Если мы нашли что-то дороже, это не значит, что это хуйня. Это значит, что нужно поразвивать тему.» A better titration step is not the winner and does not cut the steps before it; an outsider stays alive, or there is no chance to develop it.
 
 Both forbidden shortcuts are one mistake: a sentence stands where a count was not looked at. After a check the fact is more exact — larger, smaller or split in parts — never just gone. The suspect is the sentence, not the data: of the 39 repairs the five critic records of 11.12 ordered, 37 repaired text laid over correct numbers.
 
@@ -54,7 +55,7 @@ A statement is the last link of a chain: **a count → whose definitions → wha
 - Was: «0 stops in 16 months» was not shown against the base at all; and no faster exit paid, while the opposite — a wider stop, +0,7 … +1,1 pp a month in 4 of 4 periods — was never counted.
 - Should be: the plus first, then one caveat with its price: «the 9 tail trades were caught on the data the rule was picked on; one missed = −5 … −10 %». It came due in 27 days (`reviews/tk999-critic-2026-12-11.md`, `reviews/tk1000-critic-2026-12-11.md`).
 
-**After a run, moves 5–7 give leads, not verdicts.** The pre-registered verdict stands as written (a blind bar → «not distinguishable» by an amendment, never a flip to «работает»); a lead is a plus found after the look — it gets its own pre-registration and trades not seen yet, and every cut looked at is counted. Honest measurement (look-ahead, fills, fees, latency) and the trial counter are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
+**After a run, every result is a direction (В-282).** Say what part works, why, and what to develop next — for the best variant, for the earlier steps of a titration and for the outsider alike. The pre-registered rule is the record of what was planned and how it is counted; it labels the reading and kills nothing. A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never relabelled «работает» to fit the look. A plus found after the look is labelled «found after the look» and developed — its own pre-registration, trades not seen yet, every cut looked at counted. Rigid stays only the measurement: look-ahead, fills, fees, latency, reconciliation with the reference and the trial counter are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
 
 ## 3. Answering the owner
 
@@ -63,7 +64,7 @@ The first line is one of four, with the number in the same line: «Да: …» �
 ## 4. Checklist for briefs (paste as is)
 
 ```
-CRITICAL THINKING (В-277, В-278; docs/research/CRITICAL-THINKING.md). Check the fact, do not annihilate it.
+CRITICAL THINKING (В-277, В-278, В-282; docs/research/CRITICAL-THINKING.md). Check the fact, do not annihilate it; develop the idea, do not close it.
 The data are trusted; the sentence over them is checked. Proven data and gates are not re-proven.
  1. Nothing is accepted because it was said — the owner, the brief, a critic, a child, yourself.
     For every claim you pass on: the count behind it, or «не посчитано» + the count that decides.
@@ -78,9 +79,12 @@ The data are trusted; the sentence over them is checked. Proven data and gates a
     the list of what was NOT checked. A count under an hour is made, never estimated.
  8. Every «работает»: found on these data? best of how many? by construction? how few trades?
     unseen data. Stated as good, with the ONE caveat that changes the decision and its price.
- 9. Verdict word, one of: true plus / true minus / framed (whose frame) / lead / not distinguishable
-    (the check sees ≥ X) / «не посчитано». Never a bare «не работает».
-10. Last line: the count that would decide it, and its cost.
+ 9. Reading word, one of: true plus / true minus / framed (whose frame) / lead / not distinguishable
+    (the check sees ≥ X) / «не посчитано». A word labels the cell, it never closes: «true minus» = no money
+    at the tested size and definition. Never a bare «не работает»; never «dead», «winner», «trash».
+10. Development (В-282): what part works, why, the next variants to try — the earlier steps of a titration
+    and the outsiders too; nothing is cut and nothing is crowned by this result.
+11. Last line: the count that would decide it, and its cost.
 ```
 
 `reviews/` = `docs/research/reviews/`. The frame these checks work in: `docs/research/VESSELS.md`.

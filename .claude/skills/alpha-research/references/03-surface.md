@@ -159,10 +159,10 @@ pooling on a sweep DataFrame.
 |---|---|
 | Sharp isolated spike | Fitting artifact. Not tradable. |
 | Region touching grid edge | Grid too narrow. Widen and re-run. |
-| Region of 1 to 3 cells | No plateau. There is no edge to bound. |
+| Region of 1 to 3 cells | No plateau on this grid: no edge to bound here. Read what the cells have in common, move or widen the axes — a direction, not a closure (В-282). |
 | Whole grid inside region | Grid too narrow the other way, or the parameter does not matter. Both are findings worth stating. |
 | Two separate plateaus | Possibly two different regimes or two different mechanisms. Investigate before pooling across them, since pooling unrelated edges is not the same operation. |
-| Plateau vanishes under smoothing | Noise. Stop here. |
+| Plateau vanishes under smoothing | Noise on this grid: no edge is claimed, the trial count is recorded. Re-pose the idea on other axes or data (В-282); the peak is not crowned. |
 
 ## 8. Gate
 

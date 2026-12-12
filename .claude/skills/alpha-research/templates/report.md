@@ -15,8 +15,11 @@ Measurement and interpretation are separate: here only numbers.
 ## Deviations
 From the protocol «Deviations» and what they change in the conclusion.
 
-## Verdict
-The rule → the result → the cell (TP / FP / TN / FN) and the stored word (works / does not work / unclear / descriptive) → the decision. What was NOT checked; the nearest-to-working variant for a «no»; the one caveat for a «yes». If the rule now seems wrong — say so plainly, do not move the threshold.
+## Verdict (a label, not a closure — В-282)
+The rule → the result → the cell (TP / FP / TN / FN) and the stored word (works / does not work / unclear / descriptive) → the decision (adopt or not; the idea stays open). What was NOT checked; the nearest-to-working variant for a «no»; the one caveat for a «yes». If the rule now seems wrong — say so plainly, do not move the threshold.
+
+## Development paths
+What part works and why; the next variants to try — the earlier steps of a titration and the outsiders too; what was found after the look (labelled so) and how it will be checked on days not yet seen. Nothing is cut or crowned.
 
 ## Meaning (interpretation)
 Marked as interpretation. What it means for the bot, which ideas — in the hypothesis bank (`python tools/chron.py hyp add / set`).

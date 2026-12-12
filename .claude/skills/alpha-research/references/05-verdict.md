@@ -1,4 +1,4 @@
-# Phase 5: portfolio, report, verdict
+# Phase 5: portfolio, report, reading of the result
 
 ## 1. Portfolio level
 
@@ -56,10 +56,13 @@ Monte Carlo intervals with path count.
 Break-even cost level.
 Sub-period and cross-asset results.
 
-## Verdict
-The decision rule as fixed in phase 1.
+## Reading
+The labelling rule as fixed in phase 1.
 The result against it.
-Trade / reject / retest, and the sizing basis if trading.
+Trade (size) / not adopted / retest, and the sizing basis if trading.
+
+## Development
+What part works and why; the next variants to try, the earlier steps of a titration and the outsiders included.
 ```
 
 ## 3. Reporting rules
@@ -71,7 +74,7 @@ Sharpe is uninterpretable, and stating it invites the reader to over-conclude.
 dashboard, it is the region's pooled result, labelled as such.
 
 **Publish the negative results.** The sub-period where it failed, the asset
-where it did not appear, the cost level that kills it. A report that shows only
+where it did not appear, the cost level at which it earns nothing. A report that shows only
 what worked has selected its own contents, which is the same error the whole
 workflow exists to avoid.
 
@@ -82,20 +85,19 @@ table of metrics. If there is one figure, make it that one.
 t ≈ 2.0" is a measurement. "This is a good strategy" is an interpretation, and
 it belongs in a clearly marked sentence.
 
-## 4. The verdict
+## 4. The reading (alpha: a label and a direction, В-282)
 
-Apply the rule from phase 1, unmodified. If the rule now feels wrong, that is
+Apply the rule from phase 1, unmodified, for the label. If the rule now feels wrong, that is
 information about the rule, and the honest move is to say so explicitly rather
-than to quietly move the threshold.
+than to quietly move the threshold. The label closes nothing and crowns nothing:
+whatever it is, the result ends in development paths — what part works, why, the next variants.
 
 **Trade.** The pooled OOS result clears the criterion, walk-forward transfers,
 break-even cost sits comfortably above realistic costs, the mechanism still
 makes sense. Size on the **out-of-sample** estimate, discounted further for the
 trial count. Never size on in-sample.
 
-**Reject.** The criterion is not met. Write it up anyway. A documented negative
-result stops the same idea from being re-tested next quarter, which is worth
-real money.
+**Not adopted.** The criterion is not met. Write it up anyway, with what part did work, the cells read and the paths to develop; the idea is not dead — it is not a winner at this definition, size and data. A documented result stops the same cell from being re-run next quarter, which is worth real money, and shows where to look next.
 
 **Retest.** Genuinely inconclusive, and there is *new* data or a *new* market
 to test on. Not "run it again on the same data with a tweak": that is fitting
@@ -103,9 +105,9 @@ under another name, and it consumes what is left of the sample.
 
 *In alpha: out-of-sample = the other year and the days not yet seen, used once (`docs/research/RULEBOOK.md` §3).*
 
-## 5. Knowing when to stop
+## 5. Knowing when this surface carries no money
 
-Signals that the study is over:
+Signals that the surface read here earns nothing at this definition:
 
 - The plateau does not survive smoothing.
 - The deflated Sharpe is at or below zero.
@@ -113,9 +115,10 @@ Signals that the study is over:
 - The region is a handful of scattered cells.
 - The mechanism was never articulated, and the search has not suggested one.
 
-At that point say **"no significant edge"** plainly. It is a finding. It is the
+At that point say **"no significant edge at this definition"** plainly. It is a finding. It is the
 most common correct finding in quantitative research, and a workflow incapable
-of producing it is not measuring anything.
+of producing it is not measuring anything. It is not an end of the idea: list what
+was read, what part came nearest, and which other definition, axis or data to try.
 
 The strongest tell that a study has gone wrong is a researcher who has already
 decided the answer and is iterating until the data agrees. When the user shows

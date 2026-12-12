@@ -21,8 +21,8 @@ the data resolution, the cost model, and how many independent observations the
 sample actually contains. A daily strategy over four years has ~1,000
 observations; a monthly one has 48, which is not enough to conclude anything.
 
-**Falsifier.** What outcome drops this idea? Written now, while it costs
-nothing to be honest. "Pooled OOS Sharpe below 0.3" is a falsifier. "It doesn't
+**Falsifier.** What outcome would show this idea wrong AT THIS definition? Written now, while it costs
+nothing to be honest. It labels the reading; it does not close the idea (В-282): after it fires, the next definition, axis or data is the development path. "Pooled OOS Sharpe below 0.3" is a falsifier. "It doesn't
 look good" is not.
 
 ## 2. Data hygiene
