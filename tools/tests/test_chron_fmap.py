@@ -1,4 +1,4 @@
-"""TK-974: tests of the feature map in the chronicle DB (tools/chron.py: map import / list / show / runs, schema v15 / v16 (months), check, the site page /chron/f/).
+"""TK-974: tests of the feature map in the chronicle DB (tools/chron.py: map import / list / show / runs, schema v15 / v16 (months), check).
 Run: python tools/tests/test_chron_fmap.py. The DB is in a temporary folder."""
 import io
 import json

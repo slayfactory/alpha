@@ -1,4 +1,4 @@
-"""TK-970: tests of the hypothesis bank in the chronicle DB (tools/chron.py: hyp add / import / list / show / set, schema v14, check, the site list /chron/h/).
+"""TK-970: tests of the hypothesis bank in the chronicle DB (tools/chron.py: hyp add / import / list / show / set, schema v14, check).
 Run: python tools/tests/test_chron_hyp.py. The DB is in a temporary folder."""
 import io
 import json
