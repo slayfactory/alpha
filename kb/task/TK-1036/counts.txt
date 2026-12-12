@@ -1,0 +1,89 @@
+TK-1036 counts (measured, seen data; no engine run). Source: kb/task/TK-1029/retests.csv (615 base trades of cell x_e25_cn, 01.08.2025-13.11.2026).
+Definitions are TK-1029's: break = first print <= L*0.99 within 60 min of the lot-0 fill; band entry t_in = first later print >= L*0.997; held = turns down 0.3 % from the running peak before L*1.005; failed = goes above L*1.005 first;
+cls none = no retest (nobreak / noreturn). Pool K = band entry before our exit (the trade is open at the retest); pool R = band entry at or after our exit. Three one-off stdlib scripts (python -I), not kept in the branch.
+
+== 1. pools by year and exit kind (K, R: year, class, exit kind, n) and none ==
+rows 615
+('K', '2025', 'failed', 'trail') 3
+('K', '2025', 'held', 'rt') 8
+('K', '2025', 'held', 'trail') 19
+('K', '2026', 'failed', 'rt') 1
+('K', '2026', 'held', 'rt') 18
+('K', '2026', 'held', 'trail') 23
+('R', '2025', 'failed', 'rt') 9
+('R', '2025', 'failed', 'stop') 1
+('R', '2025', 'failed', 'trail') 3
+('R', '2025', 'held', 'rt') 73
+('R', '2025', 'held', 'stop') 2
+('R', '2025', 'held', 'trail') 22
+('R', '2026', 'failed', 'rt') 11
+('R', '2026', 'failed', 'stop') 1
+('R', '2026', 'failed', 'trail') 4
+('R', '2026', 'held', 'rt') 137
+('R', '2026', 'held', 'stop') 3
+('R', '2026', 'held', 'trail') 29
+('none', '2025', 'nobreak') 79
+('none', '2025', 'noreturn') 28
+('none', '2026', 'nobreak') 97
+('none', '2026', 'noreturn') 44
+
+K 2025 n 30 held 27 failed 3 fall>=1%:24 fall>=2%:23 fall>=4%:22 fall>=6%:21
+K 2026 n 42 held 41 failed 1 fall>=1%:40 fall>=2%:39 fall>=4%:32 fall>=6%:30
+K all n 72 held 68 failed 4 fall>=1%:64 fall>=2%:62 fall>=4%:54 fall>=6%:51
+R 2025 n 110 held 97 failed 13 fall>=1%:93 fall>=2%:86 fall>=4%:79 fall>=6%:71
+R 2026 n 185 held 169 failed 16 fall>=1%:165 fall>=2%:161 fall>=4%:148 fall>=6%:121
+R all n 295 held 266 failed 29 fall>=1%:258 fall>=2%:247 fall>=4%:227 fall>=6%:192
+held after an rt exit, R pool only (retest AFTER our exit), post24_min %: n 210 p25/p50/p75 -15.462 -9.118 -5.719, share <= -5.8: 0.733 (section 4 has K+R = 236, the TK-1029 number)
+
+== 2. the base by exit kind x vessel class x retest class (n, Sum % of the deposit, avg %) ==
+('ALL', 'small', 'all') n 239 sum% -29.51 avg -0.123
+('ALL', 'small', 'failed') n 13 sum% -1.99 avg -0.153
+('ALL', 'small', 'held') n 111 sum% -13.61 avg -0.123
+('ALL', 'small', 'none') n 115 sum% -13.91 avg -0.121
+('ALL', 'stop', 'all') n 42 sum% -65.31 avg -1.555
+('ALL', 'stop', 'failed') n 2 sum% -2.47 avg -1.233
+('ALL', 'stop', 'held') n 5 sum% -8.19 avg -1.639
+('ALL', 'stop', 'none') n 35 sum% -54.65 avg -1.561
+('ALL', 'win', 'all') n 334 sum% 145.29 avg 0.435
+('ALL', 'win', 'failed') n 18 sum% 11.29 avg 0.627
+('ALL', 'win', 'held') n 218 sum% 93.48 avg 0.429
+('ALL', 'win', 'none') n 98 sum% 40.52 avg 0.413
+('rt', 'small', 'all') n 239 sum% -29.51 avg -0.123
+('rt', 'small', 'failed') n 13 sum% -1.99 avg -0.153
+('rt', 'small', 'held') n 111 sum% -13.61 avg -0.123
+('rt', 'small', 'none') n 115 sum% -13.91 avg -0.121
+('rt', 'win', 'all') n 202 sum% 29.68 avg 0.147
+('rt', 'win', 'failed') n 8 sum% 0.94 avg 0.117
+('rt', 'win', 'held') n 125 sum% 20.3 avg 0.162
+('rt', 'win', 'none') n 69 sum% 8.45 avg 0.122
+('stop', 'stop', 'all') n 42 sum% -65.31 avg -1.555
+('stop', 'stop', 'failed') n 2 sum% -2.47 avg -1.233
+('stop', 'stop', 'held') n 5 sum% -8.19 avg -1.639
+('stop', 'stop', 'none') n 35 sum% -54.65 avg -1.561
+('trail', 'win', 'all') n 132 sum% 115.6 avg 0.876
+('trail', 'win', 'failed') n 10 sum% 10.35 avg 1.035
+('trail', 'win', 'held') n 93 sum% 73.18 avg 0.787
+('trail', 'win', 'none') n 29 sum% 32.07 avg 1.106
+
+== 3. R pool fills by lag window W (min after the break) and entry distance d (d0.3 = band entry L*0.997, d0 = peak reached L); n failed / held; 2025 / 2026 ==
+('R', 15, 'd0', 'failed') 27 | 2025/2026: 11 16
+('R', 15, 'd0', 'held') 77 | 2025/2026: 26 51
+('R', 15, 'd0.3', 'failed') 27 | 2025/2026: 11 16
+('R', 15, 'd0.3', 'held') 241 | 2025/2026: 91 150
+('R', 3, 'd0', 'failed') 19 | 2025/2026: 8 11
+('R', 3, 'd0', 'held') 51 | 2025/2026: 17 34
+('R', 3, 'd0.3', 'failed') 19 | 2025/2026: 8 11
+('R', 3, 'd0.3', 'held') 168 | 2025/2026: 64 104
+('R', 60, 'd0', 'failed') 29 | 2025/2026: 13 16
+('R', 60, 'd0', 'held') 88 | 2025/2026: 29 59
+('R', 60, 'd0.3', 'failed') 29 | 2025/2026: 13 16
+('R', 60, 'd0.3', 'held') 266 | 2025/2026: 97 169
+
+== 4. thesis number and lag ==
+held retest after/at an rt exit (K+R), post24_min % of our exit fill: n 236 p25/p50/p75 -14.926 -9.328 -5.781 share <= -5.8: 0.75
+lag break->band entry, all 367 retests: <1 min 198 1-5 85 5-15 57 15-30 19 >=30 8
+
+== 5. day noise of the base (Sum of pnl_pct by exit day GMT+4, zero days included, 01.08.2025-13.11.2026) ==
+2025 days 153 mean/day 0.0997 sd/day 0.8093 month%  3.03 min detectable per day 2.8*sd/sqrt(n) 0.1832 -> pp/month 5.57
+2026 days 317 mean/day 0.1111 sd/day 0.7097 month%  3.38 min detectable per day 2.8*sd/sqrt(n) 0.1116 -> pp/month 3.39
+pooled days 470 sd 0.7436 min detectable pp/month 2.92
