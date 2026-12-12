@@ -16,8 +16,8 @@ import unicodedata
 from collections import namedtuple
 from pathlib import Path
 
-DEFAULT_TYPES = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine"]
-DEFAULT_STATUSES = ["open", "running", "done", "dropped", "superseded"]
+DEFAULT_TYPES = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine", "source"]   # TK-1031 / В-296: source = third-party material (SRC-NNN)
+DEFAULT_STATUSES = ["open", "running", "done", "dropped", "superseded", "new", "read", "mapped"]   # new / read / mapped — source cards
 REQUIRED = ("id", "type", "status", "title", "date")
 LIST_FIELDS = ("links", "supersedes")
 DB_NAME = ".kb.sqlite"
@@ -214,7 +214,7 @@ class Kb:
         out = []
         for d in sorted(self.dir.iterdir()):
             if d.is_dir() and not d.name.startswith((".", "_")):
-                out += sorted(d.glob("*.md"))
+                out += sorted(f for f in d.glob("*.md") if f.name != "README.md")   # TK-1031: a dir's README is not a card
         return out
 
 
@@ -240,6 +240,8 @@ def load_cards(kb):
     for d in sorted(kb.dir.iterdir()):
         if d.is_dir() and not d.name.startswith((".", "_")) and d.name not in kb.types:
             for f in sorted(d.glob("*.md")):
+                if f.name == "README.md":
+                    continue
                 issues.append(Issue(rel_path(kb, f), "error", "unknown-dir", "каталог «%s» не из списка типов %s" % (d.name, kb.types)))
     for f in kb.card_files():
         rel = rel_path(kb, f)
@@ -522,9 +524,11 @@ def cmd_new(kb, a):
     path = kb.dir / a.type / (cid + ".md")
     tpl_dir = kb.dir / "_templates"
     tpl = next((p for p in (tpl_dir / (a.type + ".md"), tpl_dir / "default.md") if p.exists()), None)
-    head = "---\nid: %s\ntype: %s\nstatus: open\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n%s---\n\n" % (
-        cid, a.type, json.dumps(a.title, ensure_ascii=False), datetime.date.today().isoformat(),
-        "memory: ?\n" if a.type == "decision" and kb.memory_from else "")
+    extra = "memory: ?\n" if a.type == "decision" and kb.memory_from else ""
+    if a.type == "source":   # TK-1031 / В-296: the source card also names the author, the form and the original outside git
+        extra = "author: ?\nform: ?\noriginal: data/external/%s/\n" % cid
+    head = "---\nid: %s\ntype: %s\nstatus: %s\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n%s---\n\n" % (
+        cid, a.type, "new" if a.type == "source" else "open", json.dumps(a.title, ensure_ascii=False), datetime.date.today().isoformat(), extra)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(head + (tpl.read_text(encoding="utf-8") if tpl else ""), encoding="utf-8", newline="\n")
     print(rel_path(kb, path))

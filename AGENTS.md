@@ -17,6 +17,7 @@ Work in Orca follows pstack: the coordinator is the main chat, executors / verif
 | kind | the one place to write and to look |
 |---|---|
 | owner decision | card `kb/decision/` (`kb.py show / find`) |
+| third-party material (other traders' systems, videos, tables) | `kb/source/SRC-NNN` (В-296; originals in `data/external/`, not in git) |
 | task state, «Next» | card `kb/task/TK-NNN.md`; the coordinator's state `docs/plan/coord-handoff.md` |
 | result: report, tables, data | the task card + `kb/task/TK-NNN/` (not `docs/findings/`, frozen) |
 | verdict, numbers, protocol, pre-registration, hypothesis | the Chronicle DB (`chron.py add / psec add / hyp`) |
