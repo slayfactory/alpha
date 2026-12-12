@@ -146,3 +146,19 @@ I joined nothing; I read the code and the column headers only.
 - After fix 1, the K′ FP4 base (now 14,5 %) may rise; a higher base gives K′ more power on the second label.
 - The in-the-moment K′ variant still needs the band-episode definition after the rt trigger (open item 6, with TK-1036). That is the nearest thing to his В-273 «в моменте».
 - Outsiders unchanged: the wall and H-401 (L2), market breadth, spot-perp, OI forward, the reversed-sign actions.
+
+---
+
+# Re-check of draft v3 (SHA 9e14c7551), 2026-12-13
+
+Verdict: **PASS** (the protocol may go to `psec add --prereg` once TK-1036 sits beside it, as §13 item 1 requires).
+
+- **R1, FP4 anchor.** `probe.py` `labels()` now reads the span from D − 900 s, asserts `p0 > 0` and prints the age of the last print. The corrected K′ marginal is 119 / 441 (27,0 %, against the artefact 64); the retests are unchanged at 112 / 367, which is expected because D = `t_in` is a print.
+  - The sensor CSVs from the previous revision are accepted: the diff touches only `labels()`, so `sensors()` is byte-identical.
+  - **Not a fix, but Gate 0 (b) must do this:** at K′ the age of the last print before D is a median 2 ms, p90 267 ms, max 11,6 s, with 14 rows over 1 s. So D = `ext` − 4 ms is not the trigger print for most rows. Gate 0 (b) reads the real trigger from the engine order log and must print the number of K′ rows that have prints in (trigger, D]. Those are rows whose sensor windows run past the decision. Recompute their flags and labels at the true trigger before the prereg (§13 item 3 already says so; keep it binding).
+- **R2, falsifier.** It is rewritten against the null-expected counts: about 2 of 16 partials in stage A, about 1,4 of 28 «кандидат» in stage B, about 1,0 of the 20 non-K cells. It can now fire. Correct.
+- **R3, arm K.** The 8 cells on 27 rows are «мало сделок», carry no reading and are excluded from the observed «кандидат» count; they stay in the counter. Correct.
+- **60 trials** are readable against the bar on group reading with the printed null counts (see the v2 re-check).
+
+Two axes: unchanged pre-placement (stage-A «no» = false-minus risk; T3 / T4 «yes» = false-plus risk from impulse; a true plus is readable only on K′ / A money and on FP4).
+Development: K′ now has a 27 % FP4 base, close to the retests' 30,5 %, so a K′ label read gains power. Make it the first «found after the look» candidate for its own prereg, not one of the 16 cells. The rest of the paths are unchanged.
