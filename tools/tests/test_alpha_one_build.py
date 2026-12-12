@@ -41,6 +41,16 @@ class Marker(unittest.TestCase):
             self.assertTrue(run(sub, BUILD), sub)  # a subdirectory of the checkout
             self.assertTrue(run("C:/elsewhere", BUILD, project=root), root)  # CLAUDE_PROJECT_DIR
 
+    def test_old_checkout_with_vps_check_only_denied(self):
+        """The old `.bb/.../thr_*/alpha` branches predate alpha_hooks.py: `tools/vps-check.sh` is the second marker."""
+        old = tree(".bb", "worktrees", "thr_1", "alpha", marker=False)
+        os.makedirs(os.path.join(old, "tools"))
+        open(os.path.join(old, "tools", "vps-check.sh"), "w").write("")
+        self.assertTrue(run(old, BUILD))
+        sub = os.path.join(old, "src")
+        os.makedirs(sub)
+        self.assertTrue(run(sub, BUILD))
+
     def test_non_alpha_path_passes(self):
         other = tree("orca", "workspaces", "other", "app", marker=False)
         self.assertFalse(run(other, BUILD))

@@ -31,15 +31,15 @@ REASON_DOWN = ("Хук запрета сборок alpha не работает (
 # TK-1027: the alpha tree is found by its marker file, wherever the checkout lives (C:/visual projects/alpha, an Orca workspace
 # «…/orca/workspaces/alpha/…», a .bb worktree), not by the word «alpha» in any path or command (a build in another project, or a
 # command naming «alphabet», was refused here). The path patterns stay for a `cd` into alpha inside the command text.
-MARKER = os.path.join(".claude", "hooks", "alpha_hooks.py")
+MARKERS = (os.path.join(".claude", "hooks", "alpha_hooks.py"), os.path.join("tools", "vps-check.sh"))  # the old .bb checkouts predate the first
 ALPHA_TREE = re.compile(r"(?:visual projects|orca/workspaces)/alpha(?:/|$|[\s\"'])", re.I)
 
 
 def has_marker(path):
-    """True when `path` or one of its parents holds the alpha marker file."""
+    """True when `path` or one of its parents holds an alpha marker file."""
     p = os.path.abspath(str(path)) if path else ""
     for _ in range(12 if p else 0):
-        if os.path.isfile(os.path.join(p, MARKER)):
+        if any(os.path.isfile(os.path.join(p, m)) for m in MARKERS):
             return True
         parent = os.path.dirname(p)
         if parent == p:
