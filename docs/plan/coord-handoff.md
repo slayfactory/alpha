@@ -25,3 +25,10 @@ Next (owner order «давай что то прогоним», principle В-282 
 
 1. Owner decisions asked, no answer: size 1,5× on wide coins = leverage (В-274); docs inventory leftovers; `!forceOrder@arr` recorder; 80/20 allocation (above).
 2. Untested, named only: «do not buy back while a liquidation cluster runs»; time exit; far take alone (now measured: develop by regime).
+
+### Update 12.12 (after 05:30)
+
+- Merged: TK-1024 rr (reward/risk at S 4–8: avg win 0,20 of a stop at S 6, best trade 0,77; no trade ≥ 1 stop at S 5–8), TK-1026 MFE/MAE vessel (VESSELS §6; 24 h MAE ≥ 30 % 11 % vs MFE 3 %; S 6 saves 28 / crosses 14), TK-1027 portable workflow in ~/.claude (install.py --check; preferences 51 sync rule).
+- Decisions: В-293 (MFE/MAE in the vessels), В-294 (portable workflow), В-295 (executor effort high for code/doc, xhigh for research; split big tasks).
+- Orca voice: dictation language set to ru in profile-state.db (backup beside it); owner moved serving to the PC, works.
+- Next: N1 prereg (S 4–8 × M 2–4 block on unseen days) read against the MFE/MAE tail; critic first.
