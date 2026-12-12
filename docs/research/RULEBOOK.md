@@ -60,7 +60,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Cutting stops + small minuses is a result even if Σ $ stays flat; the trade-off is stated in counts, never dismissed (В-263). A skip filter is judged by stop enrichment (stops cut % vs trades cut %), never «without N stops ≈ 0». [V04, V10]
 - Twin not beaten → «плюс, не отличим от волатильности»; bar «net > 0 in both years». After a run, moves 5–7 give leads, not verdicts. [V11, V12]
 - Words: stored (Chronicle) works / does not work / unclear / descriptive label the reading at its date and close nothing; class and cell in `--metric`: true plus = TP · true minus = TN · framed, lead, not distinguishable = unclear + class · «не посчитано» = unclear. The hypothesis row (`chron.py hyp`) keeps «next step»; `dropped` only on the owner's word (В-282). [V14, C8]
-- Claims about a study go through the critic, cards are read before an item is called open: digest 6 and 9. [V05, V18]
+- Claims about a study go through the critic, cards are read before an item is called open: digest 6 and 9. The coordinator states no final verdict on a study without a critic record; in discussion his reasoning is labelled «моё рассуждение, не вердикт» (preferences 49, В-282). [V05, V18]
 
 ## 5. Reporting
 - Line 1: its line in trading words + number (digest 14; Да / Нет / Частично / Не посчитано); last line: the count that decides it and its cost. [F01, V15, P15]

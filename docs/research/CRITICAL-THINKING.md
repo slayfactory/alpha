@@ -1,6 +1,6 @@
 # Critical thinking: how a fact is checked here (В-277, В-278; В-282 — the flexible half)
 
-The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record. Two axes (true / false × positive / negative) say what a claim is worth; **flexibility (В-282, owner 12.12) says what to do next: no result kills or crowns a variant, every result is a direction to develop.**
+The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record. Two axes (true / false × positive / negative) say what a claim is worth; **flexibility (В-282, owner 12.12) says what to do next: no result kills or crowns a variant, every result is a direction to develop.** Who holds what (owner 12.12): the coordinator uses the moves and «be water» in discussion with the owner and labels it «моё рассуждение, не вердикт»; the hard verdict on a study and the framing check are the critic's (`.claude/agents/critic.md`, preferences 49).
 
 Owner 11.12.2026, the order for this page: «Не аннигилируем факты а факт чекаем, проверяем.» · «именно само мышление».
 
