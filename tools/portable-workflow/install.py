@@ -21,6 +21,11 @@ HOOK = "workflow_hooks.py"
 EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", "Agent|Task"))
 
 
+def same_text(a, b):
+    """Byte-equal after dropping CR: a git checkout with autocrlf gives CRLF, the installed copy may be LF."""
+    return open(a, "rb").read().replace(b"\r", b"") == open(b, "rb").read().replace(b"\r", b"")
+
+
 class Run:
     def __init__(self, home, dry):
         self.claude = os.path.join(home, ".claude")
@@ -42,7 +47,7 @@ class Run:
 
     def copy_file(self, src, dst):
         if os.path.exists(dst):
-            if open(src, "rb").read() == open(dst, "rb").read():
+            if same_text(src, dst):
                 self.say(f"same    {dst}")
                 return
             self.save_old(dst)
@@ -112,7 +117,7 @@ class Run:
         for src, dst in self.source_files():
             if not os.path.exists(dst):
                 bad.append(f"missing {dst}")
-            elif open(src, "rb").read() != open(dst, "rb").read():
+            elif not same_text(src, dst):
                 bad.append(f"differs {dst}")
         md = os.path.join(self.claude, "CLAUDE.md")
         text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
