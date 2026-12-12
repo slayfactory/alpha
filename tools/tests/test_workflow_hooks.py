@@ -127,7 +127,7 @@ class AgreeOpener(unittest.TestCase):
 
 class Spawn(unittest.TestCase):
     def v(self, kind, desc):
-        return H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": "x"})
+        return H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": "x\nSplit: none — 1 part, one file"})
 
     def test_good_titles(self):
         self.assertIsNone(self.v("executor", "исп · parser-cache · v1"))
@@ -141,6 +141,16 @@ class Spawn(unittest.TestCase):
         self.assertIn("пров", self.v("verifier", "исп · parser-cache · v1"))
         self.assertIn("крит", self.v("critic", "крит · Plan Review · v1"))
         self.assertIsNotNone(self.v("executor", "исп · parser-cache"))
+
+    def test_split_line_only_for_executors(self):  # the size of the task is counted before the spawn
+        def sv(kind, desc, prompt):
+            return H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt})
+        self.assertIn("Split", sv("executor", "исп · parser-cache · v1", "do it"))
+        self.assertIsNone(sv("executor", "исп · parser-cache · v1", "do it\nSplit: 2 of 3 by sheet"))
+        self.assertIsNone(sv("executor", "исп · parser-cache · v1", "do it\nSplit: none — 1 part, one file"))
+        self.assertIn("Split", sv("executor", "исп · parser-cache · v1", "do it\nSplit: none"))
+        self.assertIsNone(sv("verifier", "пров · parser-cache · v1", "check it"))
+        self.assertIsNone(sv("critic", "крит · plan-review · v1", "check it"))
 
     def test_other_agents_and_tools_not_gated(self):
         self.assertIsNone(self.v("reader", "read logs"))
