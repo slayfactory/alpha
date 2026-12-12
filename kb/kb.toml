@@ -1,6 +1,6 @@
 # Настройки базы знаний (tools/kb.py). Простое подмножество TOML: строки, списки строк, [секции].
-types = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine"]
-statuses = ["open", "running", "done", "dropped", "superseded"]
+types = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine", "source"]
+statuses = ["open", "running", "done", "dropped", "superseded", "new", "read", "mapped"]
 
 [check]
 memory_from = "2026-12-12"   # TK-1017: a decision card dated from here needs `memory: none` or `memory: MEMORY.md:<line>`
