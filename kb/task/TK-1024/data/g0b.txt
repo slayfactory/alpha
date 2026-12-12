@@ -1,0 +1,13 @@
+m01: stored 23 trades +112.55 $ | fresh 23 trades +112.55 $ | byte-equal NO
+m02: stored 34 trades +108.95 $ | fresh 34 trades +108.95 $ | byte-equal yes
+m03: stored 24 trades +51.36 $ | fresh 26 trades +78.18 $ | byte-equal NO
+m04: stored 32 trades +87.60 $ | fresh 33 trades +87.48 $ | byte-equal NO
+m05: stored 40 trades +218.94 $ | fresh 41 trades +220.37 $ | byte-equal NO
+m06: stored 42 trades -11.38 $ | fresh 42 trades -11.38 $ | byte-equal yes
+wa: stored 47 trades +184.92 $ | fresh 47 trades +184.92 $ | byte-equal yes
+wb: stored 36 trades +196.83 $ | fresh 36 trades +196.83 $ | byte-equal yes
+wc: stored 39 trades +69.26 $ | fresh 39 trades +69.26 $ | byte-equal yes
+n1: stored 8 trades +38.76 $ | fresh 8 trades +38.76 $ | byte-equal yes
+fwd: stored 9 trades -43.25 $ | fresh 9 trades -43.25 $ | byte-equal yes
+TOTAL stored: 334 trades, Σ +1014.5 $   (L-757: 334 trades, +1 014,5 $)
+TOTAL fresh: 338 trades, Σ +1042.7 $   (L-757: 334 trades, +1 014,5 $)

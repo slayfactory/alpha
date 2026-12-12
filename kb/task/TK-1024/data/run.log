@@ -1,0 +1,18 @@
+2026-12-12T01:06:33Z start bin=/data/tk999/bin/alpha-tk999.65dcbf12 md5=65dcbf12 cells=96
+2026-12-12T01:06:48Z y08: 15 s, G-off PASS (18 cells); x_e25_cn 36 trades; out 21020 KB; free 42 GB
+2026-12-12T01:07:02Z y09: 14 s, G-off PASS (18 cells); x_e25_cn 44 trades; out 26404 KB; free 42 GB
+2026-12-12T01:07:22Z y10: 20 s, G-off PASS (18 cells); x_e25_cn 92 trades; out 51732 KB; free 42 GB
+2026-12-12T01:07:42Z y11: 20 s, G-off PASS (18 cells); x_e25_cn 78 trades; out 45924 KB; free 42 GB
+2026-12-12T01:07:57Z y12: 15 s, G-off PASS (18 cells); x_e25_cn 52 trades; out 32020 KB; free 42 GB
+2026-12-12T01:08:13Z m01: 16 s, G-off PASS (18 cells); x_e25_cn 40 trades; out 25920 KB; free 41 GB
+2026-12-12T01:08:26Z m02: 13 s, G-off PASS (18 cells); x_e25_cn 48 trades; out 28108 KB; free 41 GB
+2026-12-12T01:08:40Z m03: 14 s, G-off PASS (18 cells); x_e25_cn 38 trades; out 19996 KB; free 41 GB
+2026-12-12T01:08:57Z m04: 17 s, G-off PASS (18 cells); x_e25_cn 48 trades; out 25192 KB; free 41 GB
+2026-12-12T01:09:16Z m05: 19 s, G-off PASS (18 cells); x_e25_cn 56 trades; out 31224 KB; free 41 GB
+2026-12-12T01:09:30Z m06: 14 s, G-off PASS (18 cells); x_e25_cn 53 trades; out 29928 KB; free 41 GB
+2026-12-12T01:09:55Z wa: 24 s, G-off PASS (18 cells); x_e25_cn 62 trades; out 31852 KB; free 41 GB
+2026-12-12T01:10:21Z wb: 26 s, G-off PASS (18 cells); x_e25_cn 64 trades; out 34016 KB; free 41 GB
+2026-12-12T01:10:45Z wc: 24 s, G-off PASS (18 cells); x_e25_cn 59 trades; out 31080 KB; free 41 GB
+2026-12-12T01:10:54Z n1: 9 s, G-off PASS (18 cells); x_e25_cn 11 trades; out 8860 KB; free 41 GB
+2026-12-12T01:11:03Z fwd: 9 s, G-off PASS (18 cells); x_e25_cn 19 trades; out 11524 KB; free 41 GB
+2026-12-12T01:11:03Z run done
