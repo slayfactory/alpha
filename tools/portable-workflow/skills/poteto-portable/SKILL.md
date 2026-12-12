@@ -49,6 +49,8 @@ FORBIDDEN    task-specific extras only (the standing list is in the agent file)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 ```
 
+Size first: look inside the material with one cheap command and count the parts. Big = ≥ 2 independent parts, or > 5 files written per part, or > 15 min for one executor (edits ≈ 3–5 min, a source breakdown ≈ 10 min, a run ≈ 30 min) → split by parts, up to 3 parallel executors; dependent parts → a chain. An executor brief carries a line `Split: N of M by <unit>` or `Split: none — 1 part, <reason>`; the hook blocks an executor spawn without it.
+
 Size the brief to the unit: a one-command unit gets a paragraph that still names goal, scope, verify command and report shape. Briefs to children are English; the owner's words stay verbatim in «…». Big reading (> ~300 KB): batches through `reader` helpers, each batch → a notes file → commit; the executor never holds more than one batch.
 
 ## Writing the reply

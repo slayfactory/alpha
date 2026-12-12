@@ -314,7 +314,7 @@ class Shell(unittest.TestCase):
             self.assertEqual(bash(c), [], c)
 
 
-GOOD_BRIEF = "git merge master. Owner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
+GOOD_BRIEF = "git merge master.\nSplit: none — 1 part, one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
 
 
 def spawn(kind, desc, prompt):
@@ -332,11 +332,23 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
     def test_thesis_gate_only_for_executors(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance
-        brief = "Owner: «ну вот постоянно складывалось»"
+        brief = "Split: none — 1 part, one file\nOwner: «ну вот постоянно складывалось»"
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief), ["spawn-thesis"])
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: what we see → what we do → why money comes"), [])  # no Vessel / Ceiling needed
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only"), [])
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
+
+    def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
+        base = "Owner: «ну вот постоянно складывалось» Thesis: x"
+        t = "исп · TK-1 · a · v1"
+        self.assertEqual(spawn("executor", t, base), ["spawn-split"])
+        self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3 by sheet"), [])
+        self.assertEqual(spawn("executor", t, base + "\nSplit: none — 1 part, one file"), [])
+        self.assertEqual(spawn("executor", t, base + "\nSplit: none"), ["spawn-split"])  # no reason
+        self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3"), ["spawn-split"])  # no unit
+        self.assertEqual(spawn("executor", t, base + " Split: 2 of 3 by sheet"), ["spawn-split"])  # not a line of its own
+        self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", "Owner: «да»"), [])
+        self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", "Owner: «да»"), [])
 
     def test_other_agents_and_missing_fields_pass(self):
         self.assertEqual(spawn("Explore", "look", "find x"), [])

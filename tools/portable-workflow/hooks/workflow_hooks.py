@@ -243,13 +243,21 @@ def agree_verdict(text):
     return None
 
 
+SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # the size of the task is counted before the spawn
+
+
 def spawn_verdict(inp):
-    """None - pass; a string - why the Agent call is refused (title of an executor / verifier / critic spawn)."""
+    """None - pass; a string - why the Agent call is refused (title of an executor / verifier / critic spawn; the Split line of an executor)."""
     kind = inp.get("subagent_type")
     desc = inp.get("description")
     if kind not in SPAWN_ROLE or not isinstance(desc, str):
         return None
     if re.fullmatch(SPAWN_ROLE[kind] + SPAWN_TITLE, desc.strip()):
+        prompt = inp.get("prompt")
+        if kind == "executor" and isinstance(prompt, str) and not SPLIT_LINE.search(prompt):
+            return ("The executor brief has no «Split:» line - look inside the material, count the parts: "
+                    "«Split: N of M by <unit>» or «Split: none — 1 part, <reason>» (big = >= 2 independent parts, > 5 files per part, "
+                    "or > 15 min for one executor: split into up to 3 parallel executors).")
         return None
     return ("The Agent description is «%s · [ID · ]<topic-kebab> · v<N>» - one topic name, the same ID and vN for the executor "
             "and its verifier." % SPAWN_ROLE[kind])

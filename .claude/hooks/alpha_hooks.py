@@ -297,6 +297,7 @@ DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
 OWNER_QUOTE = re.compile(r"«[^»]+»")
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
 ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
+SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # В-297: the size of the task is counted before the spawn
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
 ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
@@ -431,6 +432,8 @@ def spawn_verdict(inp):
     if kind == "executor" and not ROW_NA.search(prompt) and not re.search(r"\bThesis\s*:", prompt):
         out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): an executor brief carries «Thesis:» (one line: what we see → what we do → "
                                     "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
+    if kind == "executor" and not SPLIT_LINE.search(prompt):
+        out.append(("spawn-split", "Нет строки Split: — загляни в материал, посчитай части (В-297): «Split: N of M by <unit>» или «Split: none — 1 part, <reason>»."))
     return out
 
 
