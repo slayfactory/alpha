@@ -2062,7 +2062,8 @@ class Store:
             issues.append("замена числа #%d — другая запись или замена заменённой" % r[0])
         for r in self.c.execute("SELECT id, entry FROM metric WHERE entry NOT IN (SELECT id FROM entry)"):
             issues.append("число #%d — нет записи L-%d" % (r[0], r[1]))
-        n_m = self.c.execute("SELECT count(*) FROM metric WHERE ckey IS NULL AND from_text = 0 AND src NOT LIKE 'docs/%'").fetchone()[0]
+        # TK-1007 moved results from docs/ to kb/task/, so kb/task/ is a source of numbers too
+        n_m = self.c.execute("SELECT count(*) FROM metric WHERE ckey IS NULL AND from_text = 0 AND src NOT LIKE 'docs/%' AND src NOT LIKE 'kb/task/%'").fetchone()[0]
         if n_m:
             issues.append("чисел из файла вне docs/: %d" % n_m)
         n_c = self.c.execute("SELECT count(*) FROM metric WHERE (ckey IS NULL) <> (bin IS NULL) OR (ckey IS NOT NULL AND (side IS NULL OR uni IS NULL OR win IS NULL))").fetchone()[0]

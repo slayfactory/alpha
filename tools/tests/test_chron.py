@@ -783,6 +783,14 @@ class TestRelink(Base):
                 self.st.c.execute(sql)
         self.assertEqual(self.st.check_db(), [])
 
+    def test_check_numbers_source_kb_task(self):
+        """TK-1007 moved results to kb/task/: numbers from there are not «a file outside docs/»; any other root still is."""
+        e = int(self.st.add_entry(entry("числа из карточки"), [])[2:])
+        self.st.add_metrics([mrow(e, cell="c1", src="kb/task/TK-9/data/v.csv")])
+        self.assertEqual([x for x in self.st.check_db() if "вне docs" in x], [])
+        self.st.add_metrics([mrow(e, cell="c2", src="data/x.csv")])
+        self.assertEqual([x for x in self.st.check_db() if "вне docs" in x], ["чисел из файла вне docs/: 1"])
+
     def test_check_follows_move(self):
         e = int(self.st.add_entry(entry("числа в перенесённом файле"), [])[2:])
         self.st.add_metrics([mrow(e, src="docs/zz-old/chron.py")])
