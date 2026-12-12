@@ -1,6 +1,5 @@
 """TK-629: проверки tools/kb.py на подставных каталогах (запуск: python tools/tests/test_kb.py). Пишет только во временную папку."""
 import io
-import json
 import os
 import re
 import subprocess
@@ -26,7 +25,7 @@ class Repo:
         (self.root / "kb").mkdir()
         (self.root / "docs").mkdir()
         (self.root / "docs" / "a.md").write_text("файл", encoding="utf-8")
-        (self.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\n', encoding="utf-8")
+        (self.root / "kb" / "kb.toml").write_text('[check]\norphans = "error"\n', encoding="utf-8")
 
     def card(self, cid, type_="task", status="open", title="Заголовок", links="", sup="", body="текст", name=None, dirname=None, date="2026-11-20", extra=""):
         d = self.root / "kb" / (dirname or type_)
@@ -249,88 +248,13 @@ class Db(unittest.TestCase):
         self.assertEqual(self.r.run("new", "nope", "TK-701", "x")[0], 2)
 
 
-class Site(unittest.TestCase):
-    def setUp(self):
-        self.r = Repo()
-        self.addCleanup(self.r.tmp.cleanup)
-        body = ("## Итог\n\nСмотри [[В-161]], файл [[docs/a.md]], битая [[НЕТ-1]].\n\n- пункт **один**\n  - вложенный\n- пункт `два`\n\n"
-                "| a | b |\n|---|---|\n| 1 | <x> |\n\n```\n[[В-161]] <b>\n```\n\n> цитата\n\n[js](javascript:alert(1)) https://example.com/x")
-        self.r.card("TK-625", title="Признак <b>", links="В-161", body=body)
-        self.r.card("В-161", type_="decision", links="TK-625")
-        self.r.card("TK-2", status="superseded", links="TK-625")
-        self.r.card("TK-3", sup="TK-2", links="TK-625")
-        self.out = self.r.root / "site"
-        self.assertEqual(self.r.run("site", str(self.out))[0], 0)
-
-    def test_files(self):
-        for f in ("index.html", "cards.html", "archive.html", "graph.html", "style.css", "app.js", "graph.js", "data.js", "c/TK-625.html", "c/В-161.html"):
-            self.assertTrue((self.out / f).exists(), f)
-
-    def test_favicon_inline(self):
-        self.assertIn('rel="icon" href="data:,"', (self.out / "index.html").read_text(encoding="utf-8"))  # без запроса /favicon.ico → 404
-
-    def test_no_external_resources(self):
-        for f in self.out.rglob("*"):
-            if f.suffix in (".html", ".css", ".js"):
-                t = f.read_text(encoding="utf-8")
-                self.assertNotIn("cdn", t.lower(), f.name)
-                self.assertNotRegex(t, r'(src|href)="https?://(?!example\.com)', f.name)
-
-    def test_card_page(self):
-        t = (self.out / "c" / "TK-625.html").read_text(encoding="utf-8")
-        self.assertIn('<a href="%D0%92-161.html">В-161</a>', t)
-        self.assertIn('<code>docs/a.md</code>', t)
-        self.assertIn('class="broken">НЕТ-1<', t)
-        self.assertIn("<h2>Итог</h2>", t)
-        self.assertIn("<li>вложенный</li>", t)
-        self.assertIn("<strong>один</strong>", t)
-        self.assertIn("<table>", t)
-        self.assertIn("&lt;x&gt;", t)
-        self.assertIn("[[В-161]] &lt;b&gt;", t)         # код не превращается в ссылку и экранируется
-        self.assertNotIn('href="javascript', t)
-        self.assertIn('href="https://example.com/x"', t)
-        self.assertIn("Признак &lt;b&gt;", t)           # заголовок экранирован
-        # обратные ссылки: на TK-625 ссылаются В-161, TK-2, TK-3
-        self.assertEqual(t.split("Обратные ссылки")[0].count('href="%D0%92-161.html"'), 2)  # в тексте + в карточке-списке, но список — одной строкой
-        self.assertEqual(t.split("<h2>Ссылки</h2>")[1].split("<h2>")[0].count("В-161"), 1)
-        back = t.split("Обратные ссылки")[1]
-        for cid in ("В-161", "TK-2", "TK-3"):
-            self.assertIn(cid, back)
-
-    def test_supersedes_shown(self):
-        old = (self.out / "c" / "TK-2.html").read_text(encoding="utf-8")
-        self.assertIn("заменена:", old)
-        new = (self.out / "c" / "TK-3.html").read_text(encoding="utf-8")
-        self.assertIn("заменяет", new)
-
-    def test_data_json_and_graph_edges(self):
-        raw = (self.out / "data.js").read_text(encoding="ascii")  # только ASCII: не зависит от кодировки сервера
-        data = json.loads(raw[len("window.KB="):].rstrip().rstrip(";"))
-        by = {c["id"]: c for c in data["cards"]}
-        self.assertEqual(set(by), {"TK-625", "В-161", "TK-2", "TK-3"})
-        self.assertIn("В-161", by["TK-625"]["out"])
-        self.assertNotIn("НЕТ-1", by["TK-625"]["out"])
-        self.assertEqual(set(by["TK-625"]["inn"]), {"В-161", "TK-2", "TK-3"})
-        self.assertEqual(by["TK-625"]["href"], "c/TK-625.html")
-        self.assertEqual(set(data["types"]), set(self.r.kb().types))
-
-    def test_markdown_edges(self):
-        link = lambda t: "<L:%s>" % t
-        self.assertEqual(kb.md_inline("a_b_c *x* **y**", link), "a_b_c <em>x</em> <strong>y</strong>")
-        self.assertEqual(kb.md_inline("<script>", link), "&lt;script&gt;")
-        self.assertIn("<ol><li>раз</li><li>два</li></ol>", kb.md_to_html("1. раз\n2. два", link))
-        self.assertEqual(kb.md_to_html("a\nb\n\nc", link), "<p>a b</p>\n<p>c</p>")
-        self.assertIn("<hr>", kb.md_to_html("---", link))
-        self.assertEqual(kb.md_inline("[`x`](u) [[A-1]]", link), '<a href="u"><code>x</code></a> <L:A-1>')   # TK-1018: код в тексте ссылки ронял сборку сайта
-
-
 class Archive(unittest.TestCase):
-    """TK-1018: архив и главная сайта — правила archive_map (v2: разовые, цепочка базы, keep), три блока главной, поля topic / kind."""
+    """TK-1018 / TK-1019: правила archive_map (разовые, цепочка базы, keep), скрытие архива в find / show / list, `--all`, поле kind."""
 
     def setUp(self):
         self.r = r = Repo()
         self.addCleanup(r.tmp.cleanup)
-        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[site]\nbase = "D-1"\nbase_entry = "L-1"\nbase_entry_line = "K5 line"\ncited_in = ["docs/cite.md"]\nbase_chain = ["D-1"]\n[keep]\nTK-K = "живая линия"\n[archive]\nR-1 = "старый"\n', encoding="utf-8")
+        (r.root / "kb" / "kb.toml").write_text('[view]\ncited_in = ["docs/cite.md"]\nbase_chain = ["D-1"]\n[keep]\nTK-K = "живая линия"\n[archive]\nR-1 = "старый"\n', encoding="utf-8")
         (r.root / "docs" / "cite.md").write_text("правило S-5 действует", encoding="utf-8")
         r.card("D-1", type_="decision", status="done", title="D-1 — база", links="TK-A", extra="topic: strategy\n")
         r.card("D-2", type_="decision", status="superseded", links="D-3")
@@ -353,34 +277,42 @@ class Archive(unittest.TestCase):
         self.assertEqual(kb.archive_map(self.k, self.cards), {"D-2": "заменено: D-3", "S-7": "разовое, исполнено", "TK-B": closed, "TK-C": closed,
                                                                 "P-1": "протокол прошлой базы или закрытой задачи", "R-1": "старый"})
 
-    def test_home_and_pages(self):
-        out = self.r.root / "site"
-        entry = "L-1 · 2026-12-06T10:00+04:00 · П-42\n500 $ margin, lev 5, p = 3, 01.01–04.12.\n- L-9 K5 line: 3 / +1 / 2 → 12 / +1 014,5 / 3,45 / 120,8 / 39 d; ΔΣ → x\n"
-        kb.chron_entry = lambda k, eid: entry
-        self.assertEqual(self.r.run("site", str(out))[0], 0)
-        home = (out / "index.html").read_text(encoding="utf-8")
-        for need in ("База стратегии", "12 сделок · Σ +1 014,5 $ · Sharpe 3,45 · dd 120,8 $ · перехай 39 д", "2026-12-06", "Сейчас в работе", "делать X", "Решения в силе", "Стратегия П-42", "Без темы"):
-            self.assertIn(need, home)
-        self.assertNotIn("не это", home)                                  # только раздел Next
-        self.assertEqual(home.count('<details class="tp">'), 3)           # D-1 → strategy, S-5 → method (названо в cite_in), D-3 → «Без темы»; D-2 / S-7 в архиве
-        kb.chron_entry = lambda k, eid: ""
-        self.assertEqual(self.r.run("site", str(out))[0], 0)
-        self.assertIn("недоступна при сборке", (out / "index.html").read_text(encoding="utf-8"))
-        self.assertNotIn('href="c/D-2.html"', home)
-        self.assertIn("window.KB_ARCH=1", (out / "archive.html").read_text(encoding="utf-8"))
-        self.assertIn("архив: старый", (out / "c" / "R-1.html").read_text(encoding="utf-8"))
-        raw = (out / "data.js").read_text(encoding="ascii")
-        by = {c["id"]: c for c in json.loads(raw[len("window.KB="):].rstrip().rstrip(";"))["cards"]}
-        self.assertEqual((by["TK-B"]["arch"], by["TK-A"]["arch"], by["D-2"]["arch"]), ("задача закрыта: не в цепочке базы и не последняя карточка живой линии", "", "заменено: D-3"))
+    def test_find_show_list_hide_archived(self):
+        self.assertIn("ничего не найдено", self.r.run("find", "D-2")[1])               # superseded → archive: hidden by default
+        out = self.r.run("find", "--all", "D-2")[1]
+        self.assertIn("D-2", out)
+        self.assertIn("[архив]", out)
+        rc, out = self.r.run("show", "D-2")                                              # show by id always reads the card, with the archive note
+        self.assertEqual(rc, 0)
+        self.assertIn("в архиве: заменено: D-3", out)
+        rc, out = self.r.run("show", "--all", "D-2")
+        self.assertEqual(rc, 0)
+        self.assertIn("в архиве: заменено: D-3", out)
+        rc, out = self.r.run("show", "D-1")                                              # live card: archived backlinks are counted, not listed
+        self.assertIn("← TK-A", out)
+        self.assertNotIn("← S-7", out)
+        self.assertRegex(out, r"\(\+\d+ из архива")
+        self.assertIn("← S-7", self.r.run("show", "--all", "D-1")[1])
+        lst = self.r.run("list")[1]
+        self.assertNotIn("TK-B", lst)
+        self.assertIn("D-1", lst)
+        self.assertIn("TK-B", self.r.run("list", "--all")[1])
 
-    def test_topic_check_and_menu(self):
-        self.assertIn(("no-topic", "warning"), self.r.issues())
-        self.r.card("D-4", type_="decision", status="done", links="D-1", extra="topic: zzz\n")
-        self.assertIn(("bad-topic", "error"), self.r.issues())
-        self.r.card("D-6", type_="decision", status="done", links="D-1", extra="topic: method\nkind: later\n")
+    def test_old_db_without_archive_column_is_rebuilt(self):
+        import sqlite3
+        self.r.run("build")
+        conn = sqlite3.connect(str(self.k.db_path))
+        conn.execute("UPDATE meta SET value='1' WHERE key='schema'")
+        conn.commit()
+        conn.close()
+        self.assertIn("D-1", self.r.run("find", "D-1")[1])
+        conn = sqlite3.connect(str(self.k.db_path))
+        self.assertEqual(conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0], kb.SCHEMA_VERSION)
+        conn.close()
+
+    def test_kind_check(self):
+        self.r.card("D-6", type_="decision", status="done", links="D-1", extra="kind: later\n")
         self.assertIn(("bad-kind", "error"), self.r.issues())
-        self.assertIn('<details class="dd cur">', kb.site_nav("", "/chron/", "hyp"))
-        self.assertNotIn("<details", kb.site_nav("", "", "home"))
 
 
 class Memory(unittest.TestCase):

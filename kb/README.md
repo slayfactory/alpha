@@ -1,6 +1,6 @@
 # kb — the project's knowledge base
 
-Markdown cards in git (`kb/<type>/<id>.md`) are the only source of truth. `tools/kb.py` (one file, standard Python 3 only) builds sqlite/FTS5 from them (`kb/.kb.sqlite`, not in git), checks the cross-linking and builds the site: http://5.231.25.224:8091/ (cards, search, filters type/status/task, backlinks, graph). Moving to another repository — [PORTING.md](PORTING.md).
+Markdown cards in git (`kb/<type>/<id>.md`) are the only source of truth. `tools/kb.py` (one file, standard Python 3 only) builds sqlite/FTS5 from them (`kb/.kb.sqlite`, not in git) and checks the cross-linking. There is no site (TK-1019): agents read through the commands below. Moving to another repository — [PORTING.md](PORTING.md).
 
 ## A card
 
@@ -25,11 +25,10 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 |---|---|
 | `new <type> <id> "<title>"` | creates a card from the template |
 | `build` | rebuilds `kb/.kb.sqlite` (find / show / list do it themselves if the cards are newer) |
-| `find "<query>"` | full-text search (prefixes, case, ё = е) |
-| `show <id>` | the card + the links from it and to it |
-| `list [--type T] [--status S] [--link ID]` | a list; `--link` — those linked with the id in either direction |
+| `find "<query>" [--all]` | full-text search (prefixes, case, ё = е); archived cards are hidden, `--all` shows them |
+| `show [--all] <id>` | the card + the links from it and to it; an archived card prints its reason and needs `--all`, backlinks from the archive are counted |
+| `list [--type T] [--status S] [--link ID] [--all]` | a list (archive hidden unless `--all`); `--link` — those linked with the id in either direction |
 | `check` | broken links, orphans, duplicate ids, wrong front matter, `superseded` without a replacement; exit code 1 on errors |
-| `site <directory>` · `serve` | a static site with no external dependencies · a local server (`--port 8095`) |
 | `precommit [--changed]` · `install-hook` | `check` only if `kb/` got into the commit · installing the git hook |
 
 ## Rules for threads
@@ -58,10 +57,10 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 
 ## The Chronicle (TK-646)
 
-Conclusions, the journal, the registry of experiments and the texts of protocols are **not cards and not md, but a DB on srv** (`/data/chron/chron.sqlite`): `python tools/chron.py add` (a new verdict / step), `chron.py psec add` (a protocol section; `--prereg` — before the run, immutable), `find` / `show` / `links` / `check`. The site is the same :8091, the section http://5.231.25.224:8091/chron/; the kb cards are the Chronicle's linked index (`chron.py sync-kb`, done by `tools/kb_deploy.sh`), the links from entries to cards (`TK-NNN`, `В-NNN`, `P-NN`…) are checked by `chron.py check`. A task card still holds «State» and «Next»; a conclusion is a Chronicle entry with a link to the card. The procedure — [[docs/research/CHRONICLE.md]].
+Conclusions, the journal, the registry of experiments and the texts of protocols are **not cards and not md, but a DB on srv** (`/data/chron/chron.sqlite`): `python tools/chron.py add` (a new verdict / step), `chron.py psec add` (a protocol section; `--prereg` — before the run, immutable), `find` / `show` / `links` / `check`. the kb cards are the Chronicle's linked index (`python tools/chron.py sync-kb` after new cards, otherwise `chron.py check` does not know them), the links from entries to cards (`TK-NNN`, `В-NNN`, `P-NN`…) are checked by `chron.py check`. A task card still holds «State» and «Next»; a conclusion is a Chronicle entry with a link to the card. The procedure — [[docs/research/CHRONICLE.md]].
 
-## Publishing and tests
+## Tests and settings
 
-- The site on srv: `bash tools/kb_deploy.sh` (unit `kb-page`, port 8091, directory `/data/pages/kb`; how the pages are built — `kb/runbook/srv-pages.md`).
 - Tests: `python tools/tests/test_kb.py`.
-- Settings (types, statuses, the site title, strictness of the orphan check) — `kb/kb.toml`. Sections `[site]` (main page base and its chain), `[keep]` (tasks kept in the working view) and `[archive]` (explicit archive list) — how the site decides what is archived: `kb/runbook/page-8091-kb.md`. A decision in force carries `topic: strategy|money|method|process|infra|paused` (main page grouping). An order already executed carries `kind: one-off` (archived).
+- Settings (types, statuses, strictness of the orphan check) — `kb/kb.toml`; the old human site (TK-629, TK-1018) is archived: [docs/archive/kb-page-8091-site-2026-12-12.md](../docs/archive/kb-page-8091-site-2026-12-12.md).
+- **Archive (TK-1018 v2): a flag computed on every index build (`archive_map`); the files do not move, every link stays alive.** `find` / `show` / `list` hide archived cards, `--all` shows them with the reason. A decision is archived when superseded, dropped, or marked `kind: one-off` (an order already executed) and not named in any `[view] cited_in` file or the memory digest (named = stays); a task stays only when open / running, linked from a `[view] base_chain` card, or listed in `[keep]` (the latest card of a live line); a protocol stays when running or linked from the base chain / an open task; runbooks, rules, findings — the explicit list `[archive]` of `kb/kb.toml`. The `topic:` lines in decision cards (the old main-page grouping) are unused.

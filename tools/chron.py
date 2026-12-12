@@ -7,7 +7,7 @@
 
 Работает отовсюду: на srv — прямо с БД; с ПК и из worktree — тот же файл исполняется на srv по ssh
 (ключ `-i`, `UserKnownHostsFile` — кириллица в HOME), локально делается только чтение файлов и проверка git.
-Ядро — один файл (исполняется на srv по ssh), только стандартная библиотека Python 3.8+; сайт — `chron_site.py`. Описание — `docs/research/CHRONICLE.md`.
+Ядро — один файл (исполняется на srv по ssh), только стандартная библиотека Python 3.8+; сайта нет (TK-1019). Описание — `docs/research/CHRONICLE.md`.
 """
 import argparse
 import base64
@@ -1246,21 +1246,6 @@ class Store:
     def sections_of(self, node):
         return [dict(r) for r in self.c.execute("SELECT section, source, keys FROM rec_section WHERE node_id=? ORDER BY source DESC, section", (node,))]
 
-    def sections_view(self):
-        """Вид «По разделам» страницы /chron/: по каждому разделу — задачи, число вердиктов по исходам, последние 10 вердиктов."""
-        out = []
-        for sec in SECTIONS + (NO_SEC,):
-            j = "FROM entry e JOIN rec_section_cur s ON s.node_id = 'L-' || e.id AND s.section = ?"
-            n = self.c.execute("SELECT count(*) " + j, (sec,)).fetchone()[0]
-            tasks = [dict(r) for r in self.c.execute(
-                "SELECT e.task, count(*) AS n " + j + " WHERE e.task IS NOT NULL GROUP BY e.task ORDER BY max(e.id) DESC", (sec,))]
-            verdicts = {r[0]: r[1] for r in self.c.execute("SELECT e.verdict, count(*) " + j + " WHERE e.verdict IS NOT NULL GROUP BY e.verdict", (sec,))}
-            latest = [dict(r) for r in self.c.execute(
-                "SELECT e.id, e.ts, e.task, e.title, e.verdict " + j + " WHERE e.verdict IS NOT NULL ORDER BY " + ENTRY_TS + " DESC, e.id DESC LIMIT 10", (sec,))]
-            out.append({"section": sec, "n": n, "tasks": tasks, "verdicts": verdicts, "latest": latest})
-        untagged = self.c.execute("SELECT count(*) FROM entry e WHERE NOT EXISTS (SELECT 1 FROM rec_section_cur s WHERE s.node_id='L-'||e.id)").fetchone()[0]
-        return {"sections": out, "untagged": untagged}
-
     # ── numbers of an entry (TK-647): metric rows are append-only; a repeat (the same h) is not written
     def _metric_rows(self, eid, rows, author):
         n = 0
@@ -1916,11 +1901,6 @@ class Store:
             "SELECT r.id, r.short, r.title, r.path, count(p.id) AS sections, sum(p.prereg) AS prereg, max(p.created) AS last"
             " FROM protocol r LEFT JOIN psec_cur p ON p.protocol=r.id GROUP BY r.id ORDER BY r.short, r.id")]
 
-    def facets(self):
-        return {"projects": [r[0] for r in self.c.execute("SELECT project FROM entry WHERE project IS NOT NULL GROUP BY project ORDER BY count(*) DESC")],
-                "kinds": [r[0] for r in self.c.execute("SELECT kind FROM entry GROUP BY kind ORDER BY count(*) DESC")],
-                "verdicts": list(VERDICTS), "sections": list(SECTIONS) + [NO_SEC]}
-
     def links_all(self):
         return [list(r) for r in self.c.execute("SELECT src, dst, rel FROM link")]
 
@@ -1992,12 +1972,6 @@ class Store:
         rows = self.c.execute("SELECT m.*, e.project, e.task, e.ts, e.title, e.kind" + sql + " ORDER BY " + order + " LIMIT ? OFFSET ?",
                               args + [int(f.get("limit") or 100), int(f.get("offset") or 0)]).fetchall()
         return {"rows": [dict(r) for r in rows], "total": total}
-
-    def metrics_facets(self):
-        q = lambda col: [r[0] for r in self.c.execute("SELECT %s FROM metric_cur WHERE ckey IS NULL AND %s IS NOT NULL GROUP BY %s ORDER BY count(*) DESC LIMIT 60" % (col, col, col))]
-        return {"uni": q("uni"), "win": q("win"),
-                "projects": [r[0] for r in self.c.execute("SELECT e.project FROM metric_cur m JOIN entry e ON e.id=m.entry WHERE m.ckey IS NULL AND e.project IS NOT NULL"
-                                                          " GROUP BY e.project ORDER BY count(*) DESC")]}
 
     def metrics_coverage(self):
         """По проектам: записей, с числами (из файла / только из текста), строк, и сколько строк с каждым полем."""
@@ -2369,16 +2343,6 @@ class Store:
         concl = [dict(r) for r in self.c.execute("SELECT kind, ord, text, refs FROM fmap_concl WHERE run = ? ORDER BY kind, ord", (int(run),))]
         meta = dict(self.c.execute("SELECT * FROM fmap_run WHERE id = ?", (int(run),)).fetchone())
         return {"run": int(run), "meta": meta, "rows": rows, "concl": concl}
-
-    def fmap_months(self, ids):
-        """month rows of fmap items → {fmap id: [rows by month]}"""
-        out = {}
-        ids = [int(x) for x in ids]
-        for i in range(0, len(ids), 500):
-            part = ids[i:i + 500]
-            for r in self.c.execute("SELECT * FROM fmap_month WHERE fmap IN (%s) ORDER BY fmap, mo" % ",".join("?" * len(part)), part):
-                out.setdefault(r["fmap"], []).append(dict(r))
-        return out
 
     def fmap_issues(self):
         """check: map rows point to bank rows."""
@@ -3064,9 +3028,9 @@ def call(op, *args, **kw):
     return res["ok"]
 
 
-RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "facets", "links_all", "stats", "fields_report", "check_db", "reconstruct",
-          "exists", "label", "metrics_query", "metrics_facets", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_view", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "fmap_months"}
+RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
+          "exists", "label", "metrics_query", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
+          "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs"}
 
 
 def rpc_main():
@@ -3970,8 +3934,6 @@ def cmd_tr(a):
     return 0
 
 
-# ───────────────────────── site: tools/chron_site.py ─────────────────────────
-
 # ───────────────────────── the hypothesis bank (TK-970) ─────────────────────────
 
 HYP_OPT = (("title", "--title"), ("class", "--class"), ("era", "--era"), ("source", "--source"), ("src_date", "--date"), ("found_by", "--found-by"),
@@ -4119,12 +4081,6 @@ def cmd_map(a):
                 print("[%s] %s" % (x["kind"], x["text"]))
         return 0
     raise ChronError("map: unknown command %s" % c)
-
-
-def cmd_serve(a):
-    sys.modules.setdefault("chron", sys.modules[__name__])  # chron_site imports chron: do not load the file a second time when it is run as a script
-    import chron_site
-    return chron_site.serve(a)
 
 
 # ───────────────────────── main ─────────────────────────
@@ -4381,11 +4337,6 @@ def main(argv=None):
     x.add_argument("--json", action="store_true")
     ps.add_parser("runs", help="loads of the map")
     s.set_defaults(fn=cmd_map)
-    s = sp.add_parser("serve", help="сайт: статика kb + /chron/ (srv, порт 8091)")
-    s.add_argument("--port", type=int, default=8091)
-    s.add_argument("--host", default="0.0.0.0")
-    s.add_argument("--static", default="/data/pages/kb")
-    s.set_defaults(fn=cmd_serve)
     a = p.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

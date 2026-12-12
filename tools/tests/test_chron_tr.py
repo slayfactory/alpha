@@ -1,6 +1,5 @@
 """TK-838 / В-249: tests of the translations stored beside the chronicle originals (tools/chron.py: tr_put, show / find / protocol show, tr export / import, check).
 Run: python tools/tests/test_chron_tr.py. The DB is in a temporary folder; the originals are never changed."""
-import gc
 import io
 import json
 import os
@@ -197,27 +196,6 @@ class TestTranslations(Base):
         self.assertEqual(chron.section_meta("4. Data and universe", "x")["kind"], "data")
         self.assertEqual(chron.section_meta("5. Details", "written before the run")["prereg"], 1)
 
-    def test_site_shows_translation_by_default_and_original_on_request(self):
-        import chron_site
-        n, d, p = self.make()
-        self.put(n, title="Verdict on the level", body="Owner's words: «делаем быстро».\nPassed 1 113,24 $ in 12 trades, α = 0,05.\n", hypothesis="the level holds")
-        self.put(p, title="2. Verdict rule", body="## 2. Verdict rule\nα = 0,05 before the run\n")
-        site = chron_site.Site(self.db, None)
-        page = site.entry(int(n[2:]))
-        self.assertIn("Passed 1 113,24 $ in 12 trades", page)
-        self.assertIn("translated from the original", page)
-        self.assertNotIn("Прошло 1 113,24", page)
-        page = site.entry(int(n[2:]), orig=True)
-        self.assertIn("Прошло 1 113,24 $ за 12 сделок", page)
-        self.assertIn("show the English translation", page)
-        self.assertIn("Verdict rule", site.section(int(p[3:])))
-        self.assertIn("Правило вердикта", site.section(int(p[3:]), orig=True))
-        self.assertIn("Verdict on the level", site.index({"q": ["passed"]}))
-        self.assertIn("Вердикт по уровню", site.index({"q": ["passed"], "orig": ["1"]}))
-        self.assertIn("translated from the original", site.protocol("P-90-test"))
-        self.assertNotIn("translated from the original", site.protocol("P-90-test", orig=True))
-        gc.collect()   # the site opens a connection per page; on Windows the DB file stays locked until it is collected
-
     # ── the fixes after the verifier's verdict (TK-838)
     def test_russian_headings_keep_the_kind_master_derived(self):
         # headings / titles of the live DB whose derived kind the English keys changed (found by the verifier); master gave «other» / «step» for all ten
@@ -253,7 +231,6 @@ class TestTranslations(Base):
         self.assertEqual(chron.section_meta("No gate here", "x")["kind"], "other")
 
     def test_stale_translation_is_never_shown_unmarked(self):
-        import chron_site
         n, d, p = self.make()
         self.put(d, title="1. Question", body="## 1. Question\nwhat we do\n")
         self.put(n, title="Verdict on the level", body="Owner's words: «делаем быстро».\nPassed 1 113,24 $ in 12 trades, α = 0,05.\n", hypothesis="the level holds")
@@ -267,18 +244,11 @@ class TestTranslations(Base):
         self.assertEqual(self.st.label(n), "Вердикт по уровню")
         self.assertIsNone(self.st.query({})["rows"][0]["title_en"])
         self.assertNotIn("stale title", self.st.links_of(n)["out"].__repr__())
-        site = chron_site.Site(self.db, None)
-        self.assertNotIn("stale title", site.index({}))
-        self.assertIn("Вердикт по уровню", site.index({}))
-        page = site.protocol("P-90-test")
-        self.assertIn("STALE", page)
-        self.assertNotIn("what we do", page)
-        self.assertIn("что делаем иначе", page)
-        self.assertIn("STALE", site.section(int(d[3:])))
-        gc.collect()
+        text = self.st.protocol_text("P-90")["text"]
+        self.assertNotIn("what we do", text)
+        self.assertIn("что делаем иначе", text)
 
     def test_locked_section_mark_names_the_binding_original(self):
-        import chron_site
         n, d, p = self.make()
         self.put(d, title="1. Question", body="## 1. Question\nwhat we do\n")
         self.put(p, title="2. Verdict rule", body="## 2. Verdict rule\nα = 0,05 before the run\n")
@@ -291,11 +261,6 @@ class TestTranslations(Base):
         text = self.st.protocol_text("P-90")["text"]
         self.assertIn("PS-%s; the Russian original is the binding text" % p[3:], text)
         self.assertNotIn("PS-%s; the Russian original is the binding text" % d[3:], text)
-        site = chron_site.Site(self.db, None)
-        self.assertIn("the Russian original is the binding text", site.section(int(p[3:])))
-        self.assertNotIn("binding text", site.section(int(d[3:])))
-        self.assertIn("binding text", site.protocol("P-90-test"))
-        gc.collect()
 
     def test_show_entry_mark_above_the_hypothesis(self):
         n, d, p = self.make()

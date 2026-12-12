@@ -4,7 +4,7 @@ type: machine
 status: running
 title: "srv 5.231.25.224 — runs, downloads, G-022 collectors, builds, pages"
 date: 2026-11-20
-links: [TK-902, srv-pages, srv-no-pkill, docs/COMMANDS.md, sofia, storage-box, srv-offload, G-022, page-8088-health, page-8090-ml, page-8091-kb]
+links: [TK-902, srv-pages, srv-no-pkill, docs/COMMANDS.md, sofia, storage-box, srv-offload, G-022, page-8088-health, page-8090-ml]
 supersedes: []
 ---
 
@@ -18,7 +18,7 @@ ssh from the owner's PC — always with `-i` and `-o UserKnownHostsFile=…` (Cy
 
 ## Page ports
 
-8088 — collector health, 8090 — the П-42 page, 8091 — this database (`kb-page`). How they are brought up — [[srv-pages]].
+8088 — collector health, 8090 — the П-42 page (8091, the knowledge-base site, was removed in TK-1019; read the cards with `python tools/kb.py`). How they are brought up — [[srv-pages]].
 
 ## Pitfalls
 

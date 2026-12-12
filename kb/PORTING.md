@@ -21,7 +21,7 @@ kb/README.md                # правила письма — поправить
 2. `python3 tools/kb.py new finding F-1 "первая карточка"` → заполнить; вторую карточку связать с первой (`links:` или `[[F-1]]`) — карточка без связей считается ошибкой `check` (смягчить: `orphans = "warn"` в `[check]`).
 3. `python3 tools/kb.py check` → `find` → `show F-1`.
 4. Хук на коммит: `python3 tools/kb.py install-hook` — кладёт в `.git/hooks/pre-commit` вызов `kb.py precommit` (проверка только если в коммит попал `kb/`; существующий pre-commit не затирается, блок добавляется в конец; при отсутствии python хук молча пропускается).
-5. Сайт: `python3 tools/kb.py serve` (локально, `http://127.0.0.1:8095/`) или `python3 tools/kb.py site <каталог>` и положить каталог на любой статический хостинг (GitHub Pages, `rsync` на сервер). Страницы работают и по `file://`.
+5. Чтение: `python3 tools/kb.py find / show / list` (сайта нет, TK-1019).
 
 ## Заметки
 

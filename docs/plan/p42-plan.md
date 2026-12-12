@@ -65,7 +65,7 @@ Done before (all on older engines, none beat the base): TK-592/594/598/600/644/6
 
 ## Stream 6 — infrastructure and data
 
-- srv after reboot: alpha-restore.service re-creates collect-binance + pages 8088–8091 at boot (test on next reboot). Not restored: perf lanewatch / stallwatch, ml-page-stage :8095, perftest-tick (G-022 on hold).
+- srv after reboot: alpha-restore.service re-creates collect-binance + pages 8088–8090 at boot (8091 removed, TK-1019) (test on next reboot). Not restored: perf lanewatch / stallwatch, ml-page-stage :8095, perftest-tick (G-022 on hold).
 - Binance trades gap 07.12 ≈ 10:20–12:00 UTC.
 - CI master: watch after every merge (green after TK-941).
 - Nits batch (one small task): TK-914 stats.py:54 / run.sh:46; shadow926 nits; funding.csv BLESS end 16.11; stale kb statuses (TK-855 open, translation tasks TK-836…841, old В-190…248 «open»).
