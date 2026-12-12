@@ -1,0 +1,56 @@
+== x_e25_cn (window m02, first 3 trades)
+sym,level,entry_px_e8,kind,takes,gross,net
+GUSDT,10,480852,rt,5,0.853063,0.552975
+SENTUSDT,4,2617739,trail,11,3.910449,3.628850
+SPACEUSDT,1,1655635,rt,0,-0.049830,-0.207346
+take placements of trade 1 (px_e8; entry px 480852):
+GUSDT,0,478115
+GUSDT,1,476551
+GUSDT,2,474988
+GUSDT,3,473422
+GUSDT,4,471859
+GUSDT,5,470293
+GUSDT,6,468730
+GUSDT,7,467164
+== cn_s2p5_m2 (window m02, first 3 trades)
+sym,level,entry_px_e8,kind,takes,gross,net
+GUSDT,10,480852,rt,1,0.051293,-0.260771
+SENTUSDT,4,2617739,trail,4,3.686664,3.384510
+SPACEUSDT,1,1655635,rt,0,-0.049830,-0.207346
+take placements of trade 1 (px_e8; entry px 480852):
+GUSDT,0,475377
+GUSDT,1,472250
+GUSDT,2,469121
+GUSDT,3,465992
+GUSDT,4,462863
+GUSDT,5,459733
+GUSDT,6,456604
+GUSDT,7,453475
+== x_e25_cn_L1x10 (window m02, first 3 trades)
+sym,level,entry_px_e8,kind,takes,gross,net
+GUSDT,10,480852,rt,2,0.425648,0.116655
+SENTUSDT,4,2617739,trail,5,3.554971,3.255730
+SPACEUSDT,1,1655635,rt,0,-0.049830,-0.207346
+take placements of trade 1 (px_e8; entry px 480852):
+GUSDT,0,478115
+GUSDT,1,474597
+GUSDT,2,471076
+GUSDT,3,467555
+GUSDT,4,464037
+GUSDT,5,460516
+GUSDT,6,456996
+GUSDT,7,453475
+== cn_s10p0_m3 (window m02, first 3 trades)
+sym,level,entry_px_e8,kind,takes,gross,net
+GUSDT,10,480852,trail,0,-0.464425,-0.779572
+SENTUSDT,4,2617739,trail,2,3.618544,3.310515
+SPACEUSDT,1,1655635,rt,0,-0.049830,-0.207346
+take placements of trade 1 (px_e8; entry px 480852):
+GUSDT,0,472639
+GUSDT,1,467947
+GUSDT,2,463254
+GUSDT,3,458562
+GUSDT,4,453866
+GUSDT,5,449174
+GUSDT,6,444481
+GUSDT,7,439786

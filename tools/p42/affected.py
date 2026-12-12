@@ -152,8 +152,8 @@ def daily(base, act, ks, lo, hi):
     return d
 
 
-def boot_ci(d, rng, block=7, draws=2000):
-    """day-block bootstrap 95 % CI of the sum of the daily series d."""
+def boot_ci(d, rng, block=7, draws=2000, q=(2.5, 97.5)):
+    """day-block bootstrap CI of the sum of the daily series d (default 95 %; q = the two percentiles, e.g. (5, 95) for 90 %)."""
     n = len(d)
     if n < block:
         return float(d.sum()), float(d.sum())
@@ -161,7 +161,7 @@ def boot_ci(d, rng, block=7, draws=2000):
     st = rng.integers(0, n - block + 1, (draws, k))
     idx = (st[:, :, None] + np.arange(block)[None, None, :]).reshape(draws, -1)[:, :n]
     s = d[idx].sum(1)
-    return float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))
+    return float(np.percentile(s, q[0])), float(np.percentile(s, q[1]))
 
 
 def _setup(v):
