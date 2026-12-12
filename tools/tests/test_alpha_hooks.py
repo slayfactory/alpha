@@ -126,6 +126,8 @@ class Prompt(unittest.TestCase):
         at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
         ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("265k", ctx)
+        self.assertIn("python tools/order_sweep.py", ctx)  # TK-1022: the sweep for owner decisions without a card
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(HOOK), "..", "..", "tools", "order_sweep.py")))
         self.assertNotIn("hard limit", ctx)
         self.assertFalse(hasattr(H, "CTX_HARD"))
 

@@ -605,7 +605,8 @@ def on_prompt(d):
         n = context_tokens(path)
         if n >= CTX_LIMIT:
             ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff "
-                       f"(state, open items, next step) to docs/plan/coord-handoff.md now; never ask the owner for /clear.")
+                       f"(state, open items, next step) to docs/plan/coord-handoff.md now; never ask the owner for /clear. "
+                       f"Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022).")
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
         ctx.append(CHECK)
