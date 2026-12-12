@@ -133,12 +133,14 @@ def sensors(src, out, with_spot):
 def labels(src, out):
     rows = list(csv.DictReader(open(src)))
     S = {"2025": T.Store(T.ROOT25, T.ROOT26), "2026": T.Store(T.ROOT26, T.ROOT25)}
-    res = []
+    res, ages = [], []
     for r in rows:
         d = int(r["D"])
-        t, p, _v, _b, okd = S[r["period"]].span(r["sym"], d - 1, d + H4 + 1)
+        t, p, _v, _b, okd = S[r["period"]].span(r["sym"], d - 900_000, d + H4 + 1)   # critic re-check item 1: a 1-ms span gave p0 = 0 and forced «+2,5 % first»
         full = int(d + H4 < T.LAST_MS and len(okd) > 0 and all(okd.values()))
-        p0, _ = last_before(t, p, d)
+        p0, t0 = last_before(t, p, d)
+        assert p0 > 0, f"no print in the 900 s before D for {r['id']}"
+        ages.append(d - t0)
         i = int(np.searchsorted(t, d, "right"))
         q = p[i:].astype(float)
         dn = np.nonzero(q <= p0 * 0.95)[0]; up = np.nonzero(q >= p0 * 1.025)[0]
@@ -148,7 +150,8 @@ def labels(src, out):
         res.append(dict(id=r["id"], win_full=full, fall4=int(jd is not None), fp4=down_first, up_first=up_first, neither=int(not down_first and not up_first)))
     with open(out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(res[0])); w.writeheader(); w.writerows(res)
-    print("done", len(res))
+    ag = np.array(ages)
+    print("done", len(res), "age of the last print before D, ms: median", int(np.median(ag)), "p90", int(np.quantile(ag, .9)), "max", int(ag.max()), "rows with age > 1 s:", int((ag > 1000).sum()))
 
 
 if __name__ == "__main__":
