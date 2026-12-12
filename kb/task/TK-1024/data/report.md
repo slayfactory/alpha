@@ -10,19 +10,22 @@ The frozen graph carries `mng.breakeven {be 1, bm 1}` = breakeven OFF in the bas
 
 ## 1. The lead in the one reader (4 periods: K0N 2025 · K0N 2026 · K5N 2025 · K5N 2026; pp a month; base level +3,05 · +3,20 · +3,85 · +3,85)
 
-| cell | Δ vs base | k of 4 | 90 % interval of Δ per period (7-day block) | Δ 16 months K0N [90 %] | K5N [90 %] | Δ without top 5 setups (mirror: without 5 worst) |
+| cell | Δ vs base | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | 90 % interval of Δ per period (7-day block) | Δ 16 months K0N [90 %] | K5N [90 %] | Δ without top 5 setups (mirror: without 5 worst) |
 |---|---|---|---|---|---|---|
 | far take alone (2,5 %; ×2) | +1,38 · +0,28 · +0,65 · +0,50 | 4 | [+0,27; +2,91] [-0,49; +1,14] [-0,15; +1,67] [-0,25; +1,33] | +0,63 [+0,01; +1,39] | +0,54 [-0,02; +1,22] | -0,09 · -0,54 · -0,54 · -0,33 (mirror +1,72 · +0,54 · +0,99 · +0,75) |
 | stop 10 % alone (×1) | +0,97 · +1,09 · +0,77 · +0,97 | 4 | [-3,43; +4,44] [-0,24; +2,73] [-3,47; +3,92] [+0,06; +2,27] | +1,06 [-0,60; +2,66] | +0,91 [-0,52; +2,26] | -1,39 · -0,22 · -1,27 · -0,21 (mirror +4,93 · +2,77 · +4,16 · +1,98) |
 | both (10 %; ×2) | +2,30 · +1,46 · +1,36 · +1,49 | 4 | [-2,08; +6,09] [+0,01; +3,26] [-2,91; +4,85] [+0,42; +3,04] | +1,72 [+0,01; +3,53] | +1,45 [-0,03; +3,06] | -0,06 · +0,10 · -0,68 · +0,30 (mirror +6,26 · +3,14 · +4,75 · +2,60) |
 | both (4 %; ×2) | +2,06 · +1,17 · +0,97 · +0,81 | 4 | [-0,33; +4,65] [-0,11; +2,49] [-0,95; +2,93] [-0,31; +1,95] | +1,45 [+0,26; +2,61] | +0,86 [-0,16; +1,87] | -0,22 · -0,03 · -0,93 · -0,23 (mirror +2,99 · +1,61 · +1,90 · +1,24) |
 | stop 4 % alone | +0,68 · +0,81 · +0,37 · +0,28 | 4 | [-1,47; +2,76] [-0,20; +1,82] [-1,38; +1,91] [-0,48; +1,06] | +0,77 [-0,28; +1,69] | +0,31 [-0,51; +1,00] | -1,52 · -0,26 · -1,52 · -0,53 (mirror +1,61 · +1,24 · +1,31 · +0,71) |
+| both (6 %; ×2) | +3,42 · +1,48 · +2,08 · +1,14 | 4 | [+0,65; +6,15] [+0,18; +2,96] [-0,45; +4,30] [+0,01; +2,46] | +2,08 [+0,78; +3,39] | +1,44 [+0,28; +2,56] | +1,06 · +0,21 · +0,03 · +0,03 (mirror +5,53 · +2,32 · +4,17 · +1,98) |
+| both (8 %; ×2) | +3,50 · +1,15 · +2,36 · +1,02 | 4 | [+0,01; +6,71] [-0,38; +2,88] [-1,04; +5,31] [-0,23; +2,53] | +1,88 [+0,35; +3,46] | +1,44 [+0,07; +2,83] | +1,14 · -0,11 · +0,31 · -0,09 (mirror +6,44 · +2,43 · +4,82 · +2,10) |
+| stop 6 % alone | +2,11 · +1,11 · +1,51 · +0,61 | 4 | [-0,71; +4,42] [-0,02; +2,41] [-1,04; +3,44] [-0,28; +1,67] | +1,42 [+0,23; +2,53] | +0,89 [-0,14; +1,83] | -0,25 · -0,11 · -0,53 · -0,40 (mirror +4,22 · +1,95 · +3,59 · +1,45) |
 
 ## 2. Axis lines (Δ pp a month vs base; «by construction» for the S axis: cells differing in S differ only on trades whose adverse move lies between two S values, count of differing setups K0N 2025 / 2026 printed)
 
 ### far take alone, S 2,5: M
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 2.5 × M 0.5 | -2,59 · -1,50 · -2,71 · -1,67 | 0 | -1,84 [-2,55; -1,12] | — | 0 / 0 |
 | S 2.5 × M 0.75 | -1,27 · -0,35 · -1,33 · -0,42 | 0 | -0,63 [-1,16; -0,21] | 186 / 278 | 0 / 0 |
@@ -37,7 +40,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: plateau (last 3 steps 
 
 ### stop alone, M 1: S
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 1 × M 1 | -2,04 · -0,95 · -1,65 · -1,11 | 0 | -1,29 [-2,25; -0,49] | — | 0 / 0 |
 | S 1.5 × M 1 | -0,76 · -0,39 · -0,23 · -0,42 | 0 | -0,51 [-1,27; +0,27] | 53 / 65 | 0 / 0 |
@@ -55,7 +58,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: peak at step 8 of 11; 
 
 ### both, M 2: S
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 1 × M 2 | -0,80 · -0,53 · -0,85 · -0,51 | 0 | -0,62 [-1,70; +0,43] | — | 0 / 0 |
 | S 1.5 × M 2 | +0,33 · -0,05 · +0,42 · +0,13 | 3 | +0,07 [-0,81; +1,09] | 53 / 65 | 0 / 0 |
@@ -74,7 +77,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: peak at step 9 of 12; 
 
 ### both, S 10: M
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 10 × M 0.5 | -1,35 · -0,36 · -1,63 · -0,67 | 0 | -0,67 [-2,55; +1,19] | — | 4 / 2 |
 | S 10 × M 0.75 | -0,28 · +0,75 · -0,55 · +0,55 | 2 | +0,43 [-1,35; +2,18] | 192 / 292 | 4 / 2 |
@@ -88,7 +91,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: plateau (last 3 steps 
 
 ### both, S 6: M
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 6 × M 1 | +2,11 · +1,11 · +1,51 · +0,61 | 4 | +1,42 [+0,23; +2,53] | — | 1 / 0 |
 | S 6 × M 1.5 | +3,02 · +0,99 · +1,96 · +0,63 | 4 | +1,62 [+0,43; +2,84] | 136 / 200 | 1 / 0 |
@@ -100,7 +103,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: plateau (last 3 steps 
 
 ### both, S 4: M
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 4 × M 1 | +0,68 · +0,81 · +0,37 · +0,28 | 4 | +0,77 [-0,28; +1,69] | — | 0 / 0 |
 | S 4 × M 1.5 | +1,65 · +0,68 · +0,86 · +0,30 | 4 | +0,99 [-0,08; +2,04] | 133 / 200 | 0 / 0 |
@@ -112,7 +115,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: plateau (last 3 steps 
 
 ### both, S 15: M
 
-| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
+| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |
 |---|---|---|---|---|---|
 | S 15 × M 1 | -0,23 · +0,60 · -1,22 · +0,92 | 2 | +0,34 [-2,23; +2,28] | — | 3 / 4 |
 | S 15 × M 1.5 | +0,72 · +0,46 · -0,76 · +0,93 | 3 | +0,54 [-2,09; +2,61] | 131 / 202 | 3 / 4 |
@@ -124,7 +127,7 @@ Shape (descriptive, tolerance 0,3 pp — OURS): K0N 2025: plateau (last 3 steps 
 
 ## 3. Block B — which part of the take carries it (F1 / F2 of amendment 1)
 
-| cell (S 2,5) | Δ vs base K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ without top 5 setups | Δ ≥ 0,8 × Δ(×2) in periods |
+| cell (S 2,5) | Δ vs base K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ without top 5 setups | Δ ≥ 0,8 × Δ(×2) in periods |
 |---|---|---|---|---|
 | ×2 ladder (2; 10) | +1,38 · +0,28 · +0,65 · +0,50 | 4 | -0,09 · -0,54 · -0,54 · -0,33 | 4 of 4 |
 | near end moved (2; 5) | +1,21 · +0,57 · +0,56 · +0,73 | 4 | -0,10 · -0,15 · -0,49 · +0,01 | 4 of 4 |
@@ -162,6 +165,11 @@ Top 12 changed trades by |Δ| (K0N, both periods): SQDUSDT 2025-11-29 stop -2.6 
 
 Top 12 changed trades by |Δ| (K0N, both periods): SIRENUSDT 2026-02-27 stop -3.0 → trail +0.6; NEIROUSDT 2026-04-14 stop -2.7 → trail +0.7; SUNUSDT 2025-09-28 stop -2.5 → trail +0.3; USELESSUSDT 2025-10-10 stop -1.3 → trail +1.4; ZECUSDT 2025-10-03 stop -2.5 → rt -0.2; ARXUSDT 2026-06-28 stop -2.5 → rt -0.3; QUSDT 2026-05-15 rt +0.1 → trail +2.1; LUNA2USDT 2026-08-12 rt +0.2 → trail +2.2; BULLAUSDT 2026-02-05 trail +1.4 → trail +3.4; AIAUSDT 2026-06-01 rt +0.9 → trail +2.8; PIPPINUSDT 2026-01-30 stop -1.3 → trail +0.6; APRUSDT 2025-11-08 rt +0.0 → trail +1.9
 
+**both (6 %; ×2) · K0N · 2025** — stop→win: 8 · +14,8; win→win: 85 · +14,0; stop→stop: 5 · -8,6; stop→small: 6 · +8,3; win→small: 30 · -5,4; stop→tail: 1 · -3,5; win→absent: 4 · -1,5; small→small: 11 · -1,2; small→absent: 2 · +0,3  (changed setups 152, Σ Δ +17.1 %)
+**both (6 %; ×2) · K0N · 2026** — win→win: 131 · +16,9; stop→win: 7 · +16,5; stop→stop: 8 · -12,5; win→small: 49 · -12,3; stop→small: 7 · +9,3; small→small: 14 · -1,4; win→absent: 1 · -0,2  (changed setups 217, Σ Δ +16.3 %)
+
+Top 12 changed trades by |Δ| (K0N, both periods): SIRENUSDT 2026-02-27 stop -3.0 → trail +0.6; SQDUSDT 2025-11-29 stop -2.6 → stop -6.2; NEIROUSDT 2026-04-14 stop -2.7 → trail +0.7; SUNUSDT 2025-09-28 stop -2.5 → trail +0.3; USELESSUSDT 2025-10-10 stop -1.3 → trail +1.4; AKEUSDT 2026-07-31 stop -2.6 → rt +0.0; ZECUSDT 2025-10-03 stop -2.5 → rt -0.2; ARXUSDT 2026-06-28 stop -2.5 → rt -0.3; BLESSUSDT 2025-10-16 stop -1.3 → rt +0.8; AIOTUSDT 2026-05-01 stop -1.3 → stop -3.3; QUSDT 2026-05-15 rt +0.1 → trail +2.1; GWEIUSDT 2026-04-28 stop -1.3 → trail +0.7
+
 ## 5. The 2026 question — is the gap there, and why (descriptive: every interval of the year gap covers 0 on stored rows, amendment A5)
 
 | cell | Δ2025 − Δ2026 K0N [90 %] | K5N [90 %] | covers 0 |
@@ -170,6 +178,7 @@ Top 12 changed trades by |Δ| (K0N, both periods): SIRENUSDT 2026-02-27 stop -3.
 | stop 10 % alone | -0,12 [-5,04; +3,64] | -0,20 [-4,76; +3,08] | K0N yes · K5N yes |
 | both (10 %; ×2) | +0,85 [-4,20; +4,98] | -0,13 [-4,86; +3,49] | K0N yes · K5N yes |
 | both (4 %; ×2) | +0,88 [-1,82; +3,77] | +0,16 [-2,16; +2,46] | K0N yes · K5N yes |
+| both (6 %; ×2) | +1,94 [-1,46; +4,93] | +0,94 [-2,12; +3,38] | K0N yes · K5N yes |
 
 **M2 concentration (K0N; Δ pp a month without the best month / best coin / top 5 setups per period):**
 
@@ -181,6 +190,12 @@ Top 12 changed trades by |Δ| (K0N, both periods): SIRENUSDT 2026-02-27 stop -3.
 | stop 10 % alone | 2026 | +1,09 | +0,62 (2026-04 +5.8 %) | +0,75 (SIRENUSDT +3.8 %) | -0,22 | — |
 | both (10 %; ×2) | 2025 | +2,30 | +1,64 (2025-10 +5.0 %) | +1,71 (MYXUSDT +3.0 %) | -0,06 | +3,03 |
 | both (10 %; ×2) | 2026 | +1,46 | +0,99 (2026-05 +6.1 %) | +1,11 (SIRENUSDT +3.8 %) | +0,10 | — |
+| both (4 %; ×2) | 2025 | +2,06 | +1,63 (2025-11 +3.7 %) | +1,50 (SUNUSDT +2.8 %) | -0,22 | +1,63 |
+| both (4 %; ×2) | 2026 | +1,17 | +0,80 (2026-02 +4.9 %) | +0,83 (SIRENUSDT +3.8 %) | -0,03 | — |
+| both (6 %; ×2) | 2025 | +3,42 | +3,05 (2025-10 +4.9 %) | +2,83 (MYXUSDT +3.0 %) | +1,06 | +3,41 |
+| both (6 %; ×2) | 2026 | +1,48 | +1,10 (2026-04 +5.3 %) | +1,14 (SIRENUSDT +3.8 %) | +0,21 | — |
+| both (8 %; ×2) | 2025 | +3,50 | +2,63 (2025-10 +7.0 %) | +2,90 (MYXUSDT +3.0 %) | +1,14 | +4,04 |
+| both (8 %; ×2) | 2026 | +1,15 | +0,74 (2026-04 +5.3 %) | +0,81 (SIRENUSDT +3.8 %) | -0,11 | — |
 
 **M1 regime (descriptive; the alt-market month return = the chained median-contract index `P42_ALT`, TK-929; K0N Δ pp of the month, % of the deposit):**
 
@@ -292,4 +307,4 @@ M6: the stuck-exit rule's price is TK-999's count (against its own no-rule cell 
 
 ## 8. Counters
 
-- Cuts looked at: cells read: 147 (both lines); D0 pairs: 4 pairs × 2 lines × 2 periods; M1 months 16; M2 3 cells × 2 periods; M4 8 stops; M5 6 ladders; liquidation table: 32 cells. Trial counter at the start ≤ 162; this batch 78 new cells → ≤ 240; Holm / DSR not printed as a reason for anything (info only).
+- Cuts looked at: cells read: 147 (both lines); D0 pairs: 5 pairs × 2 lines × 2 periods; M1 months 16; M2 6 cells × 2 periods; M4 8 stops; M5 6 ladders; liquidation table: 32 cells. Trial counter at the start ≤ 162; this batch 78 new cells → ≤ 240; Holm / DSR not printed as a reason for anything (info only).

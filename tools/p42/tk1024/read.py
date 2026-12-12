@@ -195,9 +195,9 @@ def main():
     P("The frozen graph carries `mng.breakeven {be 1, bm 1}` = breakeven OFF in the base: the sentence «breakeven after a take» of PS-1373 §3 / the card was wrong; the E1 cells `bm 1` are the base itself.\n")
     # ---- 2 lead
     P("## 1. The lead in the one reader (4 periods: K0N 2025 · K0N 2026 · K5N 2025 · K5N 2026; pp a month; base level " + " · ".join(f(L.pp(base[ln], p)) for ln, p in L.PERIODS) + ")\n")
-    P("| cell | Δ vs base | k of 4 | 90 % interval of Δ per period (7-day block) | Δ 16 months K0N [90 %] | K5N [90 %] | Δ without top 5 setups (mirror: without 5 worst) |")
+    P("| cell | Δ vs base | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | 90 % interval of Δ per period (7-day block) | Δ 16 months K0N [90 %] | K5N [90 %] | Δ without top 5 setups (mirror: without 5 worst) |")
     P("|---|---|---|---|---|---|---|")
-    for lab, s, m in (("far take alone (2,5 %; ×2)", 2.5, 2), ("stop 10 % alone (×1)", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2), ("stop 4 % alone", 4, 1)):
+    for lab, s, m in (("far take alone (2,5 %; ×2)", 2.5, 2), ("stop 10 % alone (×1)", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2), ("stop 4 % alone", 4, 1), ("both (6 %; ×2)", 6, 2), ("both (8 %; ×2)", 8, 2), ("stop 6 % alone", 6, 1)):
         r = [out[ln][cn(ln, s, m)] for ln in L.LINES]
         dl = D(s, m)
         P(f"| {lab} | {' · '.join(f(x) for x in dl)} | {sum(1 for x in dl if x > 0)} | {' '.join('[' + f(a) + '; ' + f(b) + ']' for ln in r for a, b in ln['iv'])} | "
@@ -211,7 +211,7 @@ def main():
     for title, seq in axes:
         seq = [(s, m) for s, m in seq if have(cn("K0N", s, m)) and have(cn("K5N", s, m))]
         P(f"### {title}\n")
-        P("| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |")
+        P("| step | Δ K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ16 K0N [90 %] | differing setups vs previous step (K0N 25 / 26) | tail ≤ −5 % (K0N 25 / 26) |")
         P("|---|---|---|---|---|---|")
         prev = None
         for s, m in seq:
@@ -229,7 +229,7 @@ def main():
         P(f"\nShape (descriptive, tolerance 0,3 pp — OURS): " + "; ".join(lbls) + "\n")
     # ---- 4 block B
     P("## 3. Block B — which part of the take carries it (F1 / F2 of amendment 1)\n")
-    P("| cell (S 2,5) | Δ vs base K0N 2025 · 2026 · K5N 2025 · 2026 | k of 4 | Δ without top 5 setups | Δ ≥ 0,8 × Δ(×2) in periods |")
+    P("| cell (S 2,5) | Δ vs base K0N 2025 · 2026 · K5N 2025 · 2026 | plus in k of 4 (K5N inside K0N: two nested views of 2 years) | Δ without top 5 setups | Δ ≥ 0,8 × Δ(×2) in periods |")
     P("|---|---|---|---|---|")
     d2 = D(2.5, 2)
     brows = {}
@@ -266,7 +266,7 @@ def main():
     out["_f2"] = lst
     # ---- 5 D0 changed trades
     P("## 4. D0 — changed trades (K0N; class of the base trade → class of the cell trade; n · Σ Δ % of the deposit; tail = ≤ −5 %; absent = the setup has no trade)\n")
-    pairs = [("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2)]
+    pairs = [("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2), ("both (6 %; ×2)", 6, 2)]
     for lab, s, m in pairs:
         for ln in L.LINES:
             c, b = get(cn(ln, s, m)), base[ln]
@@ -284,13 +284,13 @@ def main():
             if ln == "K0N":
                 P("\nTop 12 changed trades by |Δ| (K0N, both periods): " + "; ".join(f"{k[1]} {(x or y)['day']} {x['kind'] if x else '–'} {x['pnl'] / 25:+.1f} → {y['kind'] if y else '–'} {y['pnl'] / 25:+.1f}" if x and y else f"{k[1]} {(x or y)['day']} {'absent' if not x else x['kind'] + ' ' + format(x['pnl'] / 25, '+.1f')} → {'absent' if not y else y['kind'] + ' ' + format(y['pnl'] / 25, '+.1f')}"
                                                                 for per, k, x, y, d in sorted(allr, key=lambda t: -abs(t[4]))[:12]) + "\n")
-    CUTS.append("D0 pairs: 4 pairs × 2 lines × 2 periods")
+    CUTS.append("D0 pairs: 5 pairs × 2 lines × 2 periods")
     # ---- 6 mechanism
     P("## 5. The 2026 question — is the gap there, and why (descriptive: every interval of the year gap covers 0 on stored rows, amendment A5)\n")
     P("| cell | Δ2025 − Δ2026 K0N [90 %] | K5N [90 %] | covers 0 |")
     P("|---|---|---|---|")
     gaps = {}
-    for lab, s, m in (("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2)):
+    for lab, s, m in (("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2), ("both (6 %; ×2)", 6, 2)):
         g = []
         for ln in L.LINES:
             c, b = get(cn(ln, s, m)), base[ln]
@@ -302,7 +302,7 @@ def main():
     P("\n**M2 concentration (K0N; Δ pp a month without the best month / best coin / top 5 setups per period):**\n")
     P("| cell | period | Δ | without best month | without best coin | without top 5 | without Nov 2025 |")
     P("|---|---|---|---|---|---|---|")
-    for lab, s, m in (("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2)):
+    for lab, s, m in (("far take alone", 2.5, 2), ("stop 10 % alone", 10, 1), ("both (10 %; ×2)", 10, 2), ("both (4 %; ×2)", 4, 2), ("both (6 %; ×2)", 6, 2), ("both (8 %; ×2)", 8, 2)):
         c, b = get(cn("K0N", s, m)), base["K0N"]
         for per in L.PER:
             cs, bs = L.sel(c, per), L.sel(b, per)
@@ -385,7 +385,7 @@ def main():
             rr = L.sel(get(n_), per)
             v = [tk.get(L.skey(r), 0) for r in rr]
             P(f"| {m:g} | {per} | {len(v)} | " + " | ".join(f"{100 * sum(1 for x in v if x >= k) / max(1, len(v)):.0f} %" for k in (1, 2, 4, 6, 8)) + f" | {np.mean(v):.2f} |")
-    CUTS.append("M1 months 16; M2 3 cells × 2 periods; M4 8 stops; M5 6 ladders")
+    CUTS.append("M1 months 16; M2 6 cells × 2 periods; M4 8 stops; M5 6 ladders")
     P("\nM3: the base has NO breakeven (graph `be 1 bm 1`); the first-take / far-end split is block B above; E1 `bm` cells: see § 6.\nM6: the stuck-exit rule's price is TK-999's count (against its own no-rule cell −1,04 / −1,34 pp in 2026), not repeated.\n")
     # ---- E1
     P("## 6. E1 (breakeven timing, deterministic) — against its base cells\n")

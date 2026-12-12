@@ -43,7 +43,7 @@ for mo in months:
         cells.append(f"{sum(r['pnl'] for r in sel) / 25.0:+.2f} ({sum(1 for r in sel if r['kind'] == 'stop')})")
     print(f"| {mo} | " + " | ".join(cells) + " |")
 tot = [(sum(r["pnl"] for r in rr) / 25.0, sum(1 for r in rr if r["kind"] == "stop")) for _, rr in data]
-print("| Σ 16 months | " + " | ".join(f"{t:+.2f} ({n})" for t, n in tot) + " |")
+print("| Σ 16 months (a registry row, not a comparison of variants: digest 11; compare by pp a month per period and перехай) | " + " | ".join(f"{t:+.2f} ({n})" for t, n in tot) + " |")
 for per in L.PER:
     ms = [L.R.metrics(L.sel(rr, per), per) for _, rr in data]
     print(f"| months ≥ 3 % ({per}) | " + " | ".join(f"{m['m3'][0]} of {m['m3'][1]}" for m in ms) + " |")
