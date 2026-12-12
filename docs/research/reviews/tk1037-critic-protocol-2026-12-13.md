@@ -109,3 +109,40 @@ No result exists, so no cell is claimed; this is a pre-placement for the run.
   - OI on a forward collector;
   - the reversed-sign actions of every flag, counted in the same pass.
 - **What the protocol cannot see:** the book wall (0 / 367), queue and icebergs, another venue, OI at retest speed, and liquidations on 63 retests until the hour files are fetched (≤ 0,4 GB; fetch them before stage A so that T7 runs on 367 and not on a sample missing by time of day).
+
+---
+
+# Re-check of draft v2 (SHA 639539e50), 2026-12-13
+
+Verdict: **FIX (3 items; 1 is rigid measurement).** The 10 fixes of the first pass are applied as written (fix log §0, checked line by line against §1, §6, §9, §11 and `tools/p42/tk1037/probe.py`). The deviations are accepted:
+- `visibility.csv` is replaced by the committed `probe.py` and `sensors_*.csv`. The old file stays in git history, and it is data, not a document.
+- T6 moves 85 → 88 under the single BTC definition. The redefinition is blind and has a reason.
+- The label files stay on srv, not joined.
+I joined nothing; I read the code and the column headers only.
+
+## Findings
+
+1. **The FP4 anchor can fall back to price 0 (rigid; `probe.py:139–144`).** `labels()` reads the span from `D − 1 ms`. When no print lies in [D − 1 ms, D], `last_before` returns `p0 = 0`. Then `q <= 0` is never true and `q >= 0` is always true, so the row becomes «+2,5 % first» at its first print and FP4 = 0 by construction.
+   - The retests are safe: D = `t_in` is itself a print.
+   - Arm K′ (D = `ext` − 4 ms) and the 27 arm-K rt rows with D = the trigger are at risk whenever the trigger is not a print exactly 4 ms before the fill.
+   - The K′ marginal «+2,5 % first 349 / 441 (79,1 %), FP4 64» may be partly this artefact. Not counted: the count of rows with `p0 = 0` is not printed.
+   - Gate 0 (c) would freeze that number «exactly».
+   - → read the label span from `D − 900 s`, as the BTC sensor does. Assert `p0 > 0` and print the age of the last print before D. Re-run `labels` on K and K′, re-write the marginals in §6 / §9 / §2, and only then freeze.
+2. **The stage-B falsifier cannot fire (`protocol-draft.md:54`).** «No stage-B cell is above the null p50 in both years»: under the null each cell does that with probability ≈ 0,25. Over 28 cells, P(at least one) ≈ 1 − 0,75^28 ≈ 0,9997, so the clause is almost always met and refutes nothing. → «No stage-B cell reaches «кандидат», or the count of «кандидат» cells is not above its null-expected count.»
+3. **Null-expected count for stage B (`:139`, `:157`).** «Кандидат» under the null (above p95 in one year, above p50 in the other) has a rate of about 2 × 0,05 × 0,5 ≈ 0,05 a cell, so about 1,4 of 28 cells by chance. Print it from the same 400 draws beside the observed count, as was done for the stage-A partials.
+
+## Are 60 trials readable against the bar?
+
+**Yes, on two conditions:** the null-expected counts are printed for both stages, and the reading is by group.
+- Stage A (16) expects ≈ 2 partials by noise.
+- Stage B (28) expects ≈ 1,4 «кандидат» cells by noise.
+- The neighbours (≤ 16) open only after a partial, so they are local, not a new search.
+- The trials are not independent (T1–T4 are about 2 features; K ⊂ K′ on 27 rows), so the effective count is lower than 60. Holm and DSR are info columns, as written.
+- What does not read well: the 8 arm-K cells rest on 27 affected rows, below «мало сделок» (< 20 a year) in both years. They are counted but blind; print «мало сделок» on each and do not let them carry a reading. That is not a fix, because the counter already holds them.
+- A true plus has room only on stage B (K′ / A, path-aware) and on FP4 (80 %-power lift 1,45–1,6). FAILED stays a side label.
+
+## Development (added to the first pass, nothing removed)
+
+- After fix 1, the K′ FP4 base (now 14,5 %) may rise; a higher base gives K′ more power on the second label.
+- The in-the-moment K′ variant still needs the band-episode definition after the rt trigger (open item 6, with TK-1036). That is the nearest thing to his В-273 «в моменте».
+- Outsiders unchanged: the wall and H-401 (L2), market breadth, spot-perp, OI forward, the reversed-sign actions.
