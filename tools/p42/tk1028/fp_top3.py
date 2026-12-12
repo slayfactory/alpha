@@ -10,7 +10,7 @@ import numpy as np
 import fp_kernel as K
 import fp_report as P
 
-CELLS = [(2.5, 0.5), (6, 2), (6, 4), (6, 10), (8, 10), (4, 10), (12, 4), (12, 12), (6, None)]   # (S %, T %), None = no take
+CELLS = [(2.5, 0.5), (6, 1), (6, 2), (6, 4), (6, 10), (8, 10), (4, 10), (12, 4), (12, 12), (6, None)]   # (S %, T %), None = no take
 
 
 def idx(arr, v):

@@ -407,6 +407,18 @@ def write_all(S, out, rep):
     import os
     os.makedirs(rep, exist_ok=True)
     stat, cap, g, gt, gdraw, eng, ref, Edraw = S["stat"], S["cap"], S["g"], S["gt"], S["gdraw"], S["eng"], S["ref"], S["Edraw"]
+    # E and ΔE intervals (PS-1375 §7 / §11; Critic of the result R3): 5-95 % of the day-block draws, per cell and year
+    def q(x):
+        return float(np.percentile(x, 5)), float(np.percentile(x, 95))
+    for c in S["cells"]:
+        if c["subset"] != "obj" or (c["variant"], c["year"]) not in Edraw:
+            continue
+        i = TLAB.index(c["T"]) * 17 + SLAB.index(c["S"])
+        d = Edraw[(c["variant"], c["year"])][:, i]
+        c["E_lo"], c["E_hi"] = q(d)
+        if c["variant"] == "V0":
+            for tn, tag in (("T0", "dE0"), ("T2", "dE2")):
+                c[tag + "_lo"], c[tag + "_hi"] = q(d - Edraw[(tn, c["year"])][:, i])
     keys = []
     for c in S["cells"]:
         for k in c:
@@ -497,6 +509,31 @@ def write_all(S, out, rep):
     for tn in ("T0", "T2"):
         for per in PER:
             md.append(tbl(f"ΔE = E − E({tn}), % per trade — {per}", (E["V0"][per] - E[tn][per]).tolist(), lambda x: fnum(x, 2, True)))
+    # intervals of E and ΔE (5-95 % of 4 000 seven-day block draws of the entry days; the V0 and twin draws are independent)
+    def iv(name, per):
+        D = Edraw[(name, per)]
+        return np.percentile(D, 5, axis=0).reshape(17, 17), np.percentile(D, 95, axis=0).reshape(17, 17)
+    lo0 = {per: iv("V0", per)[0] for per in PER}
+    hi0 = {per: iv("V0", per)[1] for per in PER}
+    for per in PER:
+        md.append(tbl(f"E, % per trade, 5–95 % day-block interval — {per}", [[(lo0[per][a, b], hi0[per][a, b]) for b in range(17)] for a in range(17)], lambda x: f"[{fnum(x[0], 2, True)}; {fnum(x[1], 2, True)}]"))
+    dl = {}
+    for tn in ("T0",):
+        for per in PER:
+            D = Edraw[("V0", per)] - Edraw[(tn, per)]
+            dl[(tn, per)] = np.percentile(D, 5, axis=0).reshape(17, 17), np.percentile(D, 95, axis=0).reshape(17, 17)
+            md.append(tbl(f"ΔE vs T0, % per trade, 5–95 % interval — {per}", [[(dl[(tn, per)][0][a, b], dl[(tn, per)][1][a, b]) for b in range(17)] for a in range(17)], lambda x: f"[{fnum(x[0], 2, True)}; {fnum(x[1], 2, True)}]"))
+    fin = (slice(0, 16), slice(0, 16))
+    both_E = (lo0["2025"][fin] > 0) & (lo0["2026"][fin] > 0)
+    both_d = (dl[("T0", "2025")][0][fin] > 0) & (dl[("T0", "2026")][0][fin] > 0)
+    md.append("\n## Intervals of the per-trade E (V0, finite cells)\n")
+    md.append(f"- E interval above 0: 2025 {int((lo0['2025'][fin] > 0).sum())} of 256 cells, 2026 {int((lo0['2026'][fin] > 0).sum())}, both years {int(both_E.sum())}; interval below 0: 2025 {int((hi0['2025'][fin] < 0).sum())}, 2026 {int((hi0['2026'][fin] < 0).sum())}")
+    md.append(f"- ΔE vs T0 interval above 0: 2025 {int((dl[('T0', '2025')][0][fin] > 0).sum())} of 256 cells, 2026 {int((dl[('T0', '2026')][0][fin] > 0).sum())}, both years {int(both_d.sum())}")
+    md.append(f"- in block B (45 cells): E interval above 0 in 2025 {sum(1 for x in BLOCK if lo0['2025'][x] > 0)}, in 2026 {sum(1 for x in BLOCK if lo0['2026'][x] > 0)}; ΔE vs T0 above 0 in 2025 {sum(1 for x in BLOCK if dl[('T0', '2025')][0][x] > 0)}, in 2026 {sum(1 for x in BLOCK if dl[('T0', '2026')][0][x] > 0)}")
+    # Sharpe against the engine in the capacity read (R1)
+    sh_eng = {per: eng[per]["sharpe"] for per in PER}
+    cnt_sh = sum(1 for a in range(17) for b in range(17) if all(cap[("V0", a, b)][per]["sharpe"] > sh_eng[per] for per in PER))
+    md.append(f"- capacity read: Sharpe above the engine base (2025 {sh_eng['2025']:.2f} · 2026 {sh_eng['2026']:.2f}) in both years in {cnt_sh} of 289 cells")
     md.append("\n## Vessel maps, V0: g = cell − engine base, pp a month (positive = this vessel pays more / loses less)\n")
     for v in VESSELS:
         for per in PER:
