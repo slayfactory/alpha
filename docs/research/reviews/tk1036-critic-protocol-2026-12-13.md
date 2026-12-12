@@ -82,3 +82,23 @@ Answers to §13: Q1 K-pool cells are worth it only on top of rt off / paused (FI
 - **Next variants, in order of nearness to working:** (1) rt off / rf 0.5 on line L2 (wide stop, tail capped) — the cheapest test of «длинная прибыль»; (2) rt paused from the BREAK for W min, its threshold at L × 1.005 — his object literally, one small key; (3) the paired twin: «stay in» (2) vs «exit and sell again at the band» (B1) on the same 228 events — sees a smaller effect than either alone; (4) the add at the band on top of rt off (K pool up to ≈ 4×), exposure-neutral; (5) B1 at d 0.3 % before the literal limit at L.
 - **Outsiders kept alive:** the literal H-376 (limit at L, 3 min, 1 NATR); D 0.3 % and D 2 % retests; the taker band entry; the long cutoff Bx30 / Bx60 for his «длинные ретесты»; the opposite long on failed retests (33 rows, 24 h +5.5 % p50, a direction only); A7 tighter rt; stage 2 (H-377 second add, H-378 sizing, H-392 loop) as its own prereg on the stage-1 counts.
 - **Rigid only the measurement:** G-causal with the named columns, G-off byte gate on a smoke slice first, fills named per line, VIP 3 fees, 4 ms, one unseen pass for both families, one H-375 counter.
+
+---
+
+## Re-check of draft v2 (SHA 33d39610e), 2026-12-13
+
+**Verdict: PASS.** All 10 items are applied in `kb/task/TK-1036/protocol-draft.md` (v2). Budget re-counted: engine 27 = param-only 14 (A1–A4, A7–A9 × 2 lines) + code 9 (A5 / A6 × 2, B1–B5) + producer 4 (C1, C2a × on A1 / base rt); model 20 = Mx 12 + Bx 6 + MD 2; 47 trials, arithmetic matches.
+
+The executor's deviations, judged:
+1. **`rf 0.5 / 1.0` with `rk 0`** — accepted. A2 (`rf 0.2 rk 0`) is the anchor at the same `rk`, so A2 → A8 → A9 is a clean titration along `rf` alone, and his «ослабить» is not undone after the first take (with `rk 1` the threshold drops to the level itself). One condition: the reading names the pair A8 − A2 as the `rf` effect and A2 − base as the `rk` effect (no step reads as two levers at once).
+2. **Pause window holds the threshold at L × 1.005, not rt off** — accepted. It is «ослабить» under reading (b), at the same price as arm B's stop, so A5 / A6 against B1 is a fair paired comparison on the same events; «выключить» is covered by A1 under reading (a), and rt off inside the window is kept as a named outsider (once `rw` exists it costs seconds, so opening it is cheap and gets counted when opened).
+3. **228 = at or after our exit (222 strictly after, 6 in the same millisecond)** — correct; my count used `t_break ≥ ext`. Same-millisecond cases: the K / R pool rule (band entry at or after the exit) is causal either way.
+4. **Non-PGO research build** — no reason against the coordinator's call. Rust has no fast-math, and PGO changes code layout and inlining, not the arithmetic, so results can differ only through a bug the byte gate would show. The condition that makes it safe is already in G-off: on the new build, every control and the `off` values of `rw` / `rre` are byte-equal to the stored cells in 16 of 16 windows; if any differs, stop and explain before reading. Write the call into §14 with the date when the Chronicle prereg is entered (it now says «to be written»).
+
+Notes that do not block:
+- N3 (pseudo-level = running 60-min high, fall ≤ H × 0.99, return ≥ H × 0.997 within W): a sound shape twin. Print the share of N3 draws that fall within ± 60 min of a real setup of the same coin; if it is large, the twin partly copies the object.
+- The touch-anchored delay A5t / A6t and B3–B5 are outsiders run after the nearest cells; they are counted when opened, never dropped.
+
+Two axes: no result yet; the protocol claims only «expected unclear for single cells», a true− forecast of the bar, now narrowed by pairing.
+
+Development (v2): the order in §10 is right: first A1 / A8 on L2 (rt off or rf 0.5 with the 6 % stop, tail capped), then the `rw` build and A5 / A6 (his object literally), then the `rre` build and the paired «stay in versus exit and re-sell» on the same 228 events, then adds on top of rt off where the K pool grows up to about 4×. Outsiders alive: H-376 literal (B3–B5), D 0.3 / 2 %, the taker band-entry line, the Bx cutoffs for his «длинные ретесты», the long side on failed retests, A7 tighter rt; stage 2 (H-377 second add, H-378 sizing, H-392 loop) gets its own prereg on the stage-1 counts.
