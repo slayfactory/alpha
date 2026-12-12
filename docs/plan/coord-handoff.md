@@ -4,23 +4,24 @@ Runtime: Orca (since 11.12.2026, В-279, TK-1005). Children = native agents (`.c
 
 Older blocks (02.12 – 11.12, the bb era, thread tables, every UPDATE of 11.12) — [docs/archive/plan/coord-handoff-2026-12-11.md](../archive/plan/coord-handoff-2026-12-11.md) and [coord-handoff-2026-12-02-to-12-10.md](../archive/plan/coord-handoff-2026-12-02-to-12-10.md).
 
-## State 11.12 ~24:00 (coordinator context 268k — handoff)
+## State 12.12 ~05:30 (coordinator context 266k — handoff)
 
-- Merged 11.12 evening: TK-1005 (bb → Orca: native agents `.claude/agents/`, one hook `alpha_hooks.py`), В-281 (verifier + critic = Opus 5.5 high; turbo-critic Fable 5.2 high ONLY on the owner's request), TK-1006 (rules rebuild: memory MEMORY.md = digest of 27 core rules loaded whole, 12 rules in the hook, handoff at 265k = В-280), token-spend findings (`docs/findings/token-spend-2026-12-11.md`, 516 M effective tokens / 7 days).
-- Running children (native agents of this session; their completion notifications arrive here; SendMessage by id to continue):
-  - DONE research-rules: branch `worktree-agent-a98d3bcdf4a2d8780` @ 30cd9dcfe — 115 rows, 16 conflicts, rulebook draft 68 lines; owner conflicts C4 (headline money unit), C14 (spot fee).
-  - TK-1008 MERGED 12.12 225210d1a (tag archive/tk-1008): `docs/research/RULEBOOK.md` (77 lines; C4 headline unit and C14 spot fee = owner decision pending), 25 decision statuses, 10 gaps; audits in `kb/task/TK-1008/`. Leftover: 245 superseded rows unflipped (critic: no bulk flip), В-32 / S-200 conflicts.
-  - DONE `aa1a46ba08670e971` decisions-in-force: branch `worktree-agent-aa1a46ba08670e971` @ 5d48f4d97, `kb/task/TK-1008/decisions-in-force-2026-12-11.md` — 74 conduct rules (13 not in the rule system), 14 P-42 strategy rules, 123 standing facts, 266 superseded; 281 status fixes proposed. Next (needs a slot): critic (Opus) → status fixes + the 13 gaps into the digest/hook.
-  - MERGED 12.12 3215ee2ca (tag archive/tk-1007), Chronicle relink RUN (54 pairs, 13 links); the first relink wrote nothing; v3 recorded the 11 pairs / 13 links, `chron.py check` back to 22 (baseline), merged.
-- TK-1009 panel retired 12.12 (TK-1012), replaced by Pitwall (community plugin).
-- 12.12 ~02:00: TK-1010 MERGED cb98b7984 (tag archive/tk-1010; 477 bodies, 238 flips, В-23 restored). TK-1011 critic FIX (engine diffs CONFIRMED: В-195/В-196 no near-level / touch check; В-233 base c=5, common pause, p=3; fx=240 vs card 300) → light agent applying fixes on `worktree-agent-a6d4e64ae1640d6ca`, then merge; then tell the owner the 3 engine-vs-decision differences as a decision (which is right). Owner pending: C4, C14, C18, В-32, S-200, bb cleanup, panel.
-- Owner file outside the repo: `C:/Users/Георгий/Documents/alpha-workflow.md` (how the workflow is run, Russian, for a friend; models per В-281).
-- Owner asked 3× (last 12.12 with the sidebar explanation): remove 37 bb worktrees, stop 14 bb processes, hide the «~» project. Waits for «да».
-- MAIN ORDERS: В-277 (numbers first, never agree because it was said), В-278 (critical thinking = checking). Frame В-276 `docs/research/VESSELS.md`. Never ask the owner for /clear.
+Merged 12.12 (tags archive/tk-NNNN): TK-1012 old panel removed (Pitwall community plugin = native list) · TK-1013 RULEBOOK §0 closed by «later word wins» · TK-1014 engine vs decisions (a, c engine right; b inert) · TK-1016 В-233 pauses inert on the base (0 of 927) · TK-1017 memory staleness check + `memory:` field on decision cards · TK-1018/1019 kb site cleaned, then REMOVED (owner: no site; agents use kb.py / chron.py CLI; archived cards hidden in find, `--all`) · TK-1021 П-42 inventory `kb/task/TK-1021/inventory-2026-12-12.md` · TK-1022 order-words hook + `tools/order_sweep.py` (run before every handoff) · TK-1023 В-282: no rigid selection anywhere, critic = 7 moves + «be water» + two axes, the verdict on a study belongs to the critic (preferences 49), В-273 event-driven without liquidations · TK-1025 decisions 12.12 carded В-283…В-292 · hook messages one short line · 32 of 37 bb worktrees removed (5 kept: unmerged work).
+
+Running: nothing.
+
+Last research (TK-1024, far take + insurance stop, Chronicle L-941/L-942, critic records tk1024-critic-*.md): measurement OK (fresh base = L-757 minus 7 rows of 4 TK-947 symbols). Null: far take alone and the 10 cells S 4–8 × M 2–4 above p50 in 4 of 4, above p95 in 0 of 4 → not a candidate yet, develop. Both 6 % ×2: +3,42 / +1,48 pp a month (2025 / 2026), days to a new high K0N 2025 base 75 (DD 8,0 %) vs 60 (DD 5,5 %), 2026 49 → 54. Owner told: numbers + development paths, cells pending this null.
+
+Next (owner order «давай что то прогоним», principle В-282 — develop, never cut):
+1. Tell the owner the null result in one line (above p50 4/4, above p95 0/4 → a lead to develop, not a candidate) with the development branches.
+2. Development branches (critic): S 4–8 block on forward days (S 6 not crowned); far take by alt-market regime; choose M by days to a new high; tune near takes; event stop (in-the-moment, В-273); lev-3 row; outsiders kept.
+3. Open idea, not decided: allocation rule for «all variants alive» (e.g. 80 % effort to leaders / 20 % to outsiders) — coordinator proposed, owner did not answer.
+4. Owner's event-driven direction (В-273 rewritten: in-the-moment stop / size / management / entry-exit; arbitrage collapse example) — no study yet.
+5. Vessels: the owner asked for coupled metrics (stops ↔ win rate ↔ small loss ↔ profit, risk-reward, «более замкнутые метрики»); VESSELS.md became a budget — the coupled-metrics study he asked for is not done (critic TK-1023: «inverse R:R × WR calculator next»).
+6. srv disk 90 % full (TK-1021).
+- MAIN ORDERS: В-277, В-278, В-282. Never ask the owner for /clear.
 
 ## Open
 
-1. Owner decisions asked, no answer: size 1,5× on wide coins = leverage (В-274); В-273 rewrite (asked 3×); docs inventory (kb attachments → Storage Box, old Bybit plan → archive); a new `!forceOrder@arr` recorder for a second source of liquidation prints.
-2. Next candidates (owner direction = entry filter / pools): pools by the setup's own stats known at entry (level age, touches, approach) — untried; forward read of the leads H-372 / H-373.
-3. Untested, named only: «do not buy back while a liquidation cluster runs»; time exit (cell inert twice); far take alone.
-4. Rules review with the owner, group by group; open question — the coordinator model (Opus in `coordinator` line of the rules; the 11.12 order does not name it).
+1. Owner decisions asked, no answer: size 1,5× on wide coins = leverage (В-274); docs inventory leftovers; `!forceOrder@arr` recorder; 80/20 allocation (above).
+2. Untested, named only: «do not buy back while a liquidation cluster runs»; time exit; far take alone (now measured: develop by regime).
