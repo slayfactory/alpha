@@ -1,5 +1,6 @@
 """TK-1005 / TK-1006: the single project hook dispatcher `.claude/hooks/alpha_hooks.py` and the card gate of `tools/kb.py precommit`.
 Every hook has one positive case (it blocks) and one false-positive case (the ordinary text it must let through)."""
+import glob
 import importlib.util
 import json
 import os
@@ -12,6 +13,8 @@ import unittest
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_HOOK_LOG"] = LOG  # tests never write the owner's real block log
+ORDER_DIR = tempfile.mkdtemp()
+os.environ["ALPHA_ORDER_DIR"] = ORDER_DIR  # nor the owner's pending-order files
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 HOOK = os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "hooks", "alpha_hooks.py")
 spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
@@ -124,6 +127,8 @@ class Prompt(unittest.TestCase):
         at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
         ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("265k", ctx)
+        self.assertIn("python tools/order_sweep.py", ctx)  # TK-1022: the sweep for owner decisions without a card
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(HOOK), "..", "..", "tools", "order_sweep.py")))
         self.assertNotIn("hard limit", ctx)
         self.assertFalse(hasattr(H, "CTX_HARD"))
 
@@ -396,6 +401,223 @@ class PreToolUse(unittest.TestCase):
             subprocess.run([sys.executable, "-S", HOOK], input=b'{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}',
                            capture_output=True, timeout=30)
         print("hook wall time, fast path: %d ms per call" % ((time.time() - t0) / 5 * 1000))
+        self.assertLess((time.time() - t0) / 5, 1.0)
+
+
+def put(path, text="x"):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+class OwnerOrder(unittest.TestCase):
+    """TK-1022: an order word in the owner's message must end as a decision card or a «Не решение: …» line."""
+    ORDER = "с этого момента без таблиц в ответах"
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, "kb", "decision"))
+        self.old_env = os.environ.get("CLAUDE_PROJECT_DIR")
+        os.environ["CLAUDE_PROJECT_DIR"] = self.root
+        for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")):
+            os.remove(f)
+
+    def tearDown(self):
+        if self.old_env is None:
+            os.environ.pop("CLAUDE_PROJECT_DIR", None)
+        else:
+            os.environ["CLAUDE_PROJECT_DIR"] = self.old_env
+
+    def prompt(self, text, sid="s1"):
+        H.on_prompt({"prompt": text, "session_id": sid})
+
+    def stop(self, reply, sid="s1", first="расскажи", **kw):
+        p = transcript(user(first), assistant(reply))
+        return H.on_stop(dict({"transcript_path": p, "session_id": sid}, **kw))
+
+    def pending(self):
+        out = {}
+        for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")):
+            with open(f, encoding="utf-8") as fh:
+                st = json.load(fh)
+            out[st["session"]] = st
+        return out
+
+    def test_hits(self):
+        for t in ("впредь без таблиц", "Никогда не запускай arb-live", "отныне отчёт короче", "запрещаю трогать коллектор",
+                  "с этого момента сайт не нужен", "выключаем арбитраж", "включаем лайт по умолчанию", "больше не пиши так",
+                  "новое правило: ответ в 5 строк", "правило такое — число первым", "нужно ласт мант всегда держать в базе"):
+            self.assertTrue(H.order_hit(t), t)
+
+    def test_no_hits(self):
+        for t in ("ты всегда так делаешь?", "почему никогда не работало", "как всегда зафреймил данные", "ты всё правильно понял",
+                  "а что за правило такое что за сетап", "в «всегда» нет смысла", "если токены уйдут и больше не будут тратиться",
+                  "условие что свеча никогда не назад", "ты говоришь выключаем торги ночью", "всегда ли так?", "привет", "",
+                  "| a | b |\n|---|---|\nпо умолчанию 5", "Stop hook feedback:\nвсегда", "<task-notification>всегда</task-notification>"):
+            self.assertIsNone(H.order_hit(t), t)
+        self.assertIsNone(H.order_hit("впредь " + "слово " * 600))  # pasted material
+
+    def test_prompt_remembers_order_only_for_the_owner(self):
+        self.prompt("привет")
+        self.prompt("<task-notification>впредь так</task-notification>")
+        self.prompt("You are a dispatched worker. Всегда worker_done")
+        self.assertEqual(self.pending(), {})
+        self.prompt(self.ORDER)
+        st = self.pending()["s1"]
+        self.assertEqual(st["quote"], self.ORDER)
+        self.assertTrue(st["time"] and st["t"] > 0)
+        self.assertIsNone(H.on_prompt({"prompt": self.ORDER}))  # no session id: nothing to key the state on
+        self.assertEqual(list(self.pending()), ["s1"])
+
+    def test_first_unmet_order_keeps_its_time(self):
+        self.prompt(self.ORDER)
+        t0 = self.pending()["s1"]["t"]
+        self.prompt("впредь числа в долларах")
+        self.assertEqual((self.pending()["s1"]["t"], self.pending()["s1"]["quote"]), (t0, "впредь числа в долларах"))
+
+    def test_stop_blocks_until_card_or_escape(self):
+        self.prompt(self.ORDER)
+        r = self.stop("Принято.")
+        self.assertEqual((r["decision"], r["reason"]), ("block", H.ORDER_BLOCK))
+        self.assertIn("Приказ владельца не записан", r["reason"])
+        self.assertIn("owner-order", open(LOG, encoding="utf-8").read())
+        self.assertIn("s1", self.pending())  # still pending: the next turn blocks again
+        self.assertIsNone(self.stop("Принято.", stop_hook_active=True))  # one block per stop chain, never a loop
+        self.assertIn("s1", self.pending())
+
+    def test_escape_line_clears(self):
+        self.prompt(self.ORDER)
+        self.assertIsNone(self.stop("Принято.\nНе решение: разовая просьба по формату"))
+        self.assertEqual(self.pending(), {})
+        self.prompt(self.ORDER)
+        self.assertEqual(self.stop("Не решение:").get("decision"), "block")  # an empty reason is no escape
+
+    def test_card_clears(self):
+        self.prompt(self.ORDER)
+        time.sleep(0.05)
+        put(os.path.join(self.root, "kb", "decision", "В-999.md"))
+        self.assertIsNone(self.stop("Записал."))
+        self.assertEqual(self.pending(), {})
+
+    def test_card_older_than_the_order_does_not_count(self):
+        put(os.path.join(self.root, "kb", "decision", "В-998.md"))
+        time.sleep(0.05)
+        self.prompt(self.ORDER)
+        self.assertEqual(self.stop("Принято.")["decision"], "block")
+
+    def test_changed_card_in_a_worktree_counts(self):
+        self.prompt(self.ORDER)
+        time.sleep(0.05)
+        wt = os.path.join(self.root, ".claude", "worktrees", "agent-1", "kb", "decision")
+        os.makedirs(wt)
+        put(os.path.join(wt, "В-997.md"))
+        self.assertIsNone(self.stop("Записал."))
+
+    def test_satisfied_on_the_retry_after_a_block(self):
+        self.prompt(self.ORDER)
+        self.assertEqual(self.stop("Принято.")["decision"], "block")
+        time.sleep(0.05)
+        put(os.path.join(self.root, "kb", "decision", "В-996.md"))
+        self.assertIsNone(self.stop("Записал.", stop_hook_active=True))
+        self.assertEqual(self.pending(), {})
+
+    def test_other_session_and_no_pending_pass(self):
+        self.assertIsNone(self.stop("Принято."))
+        self.prompt(self.ORDER, sid="other")
+        self.assertIsNone(self.stop("Принято.", sid="s1"))
+        self.assertEqual(self.stop("Принято.", sid="other")["decision"], "block")
+
+    def test_worker_session_never_holds_an_order(self):
+        self.prompt(self.ORDER)
+        pre = "You are working inside Orca. You are a dispatched worker. Finish with one worker_done."
+        r = self.stop("DONE\nbranch x @ abc", first=pre)
+        self.assertNotIn("Приказ", (r or {}).get("reason", ""))
+        self.assertEqual(self.pending(), {})
+
+    def test_reason_joins_the_other_stop_rules(self):
+        self.prompt(self.ORDER)
+        r = self.stop("\n".join(f"строка {i}" for i in range(12)))
+        self.assertIn("Длинно", r["reason"])
+        self.assertIn("Приказ владельца не записан", r["reason"])
+
+    def test_old_orders_expire_and_a_broken_file_fails_open(self):
+        old = os.path.join(ORDER_DIR, "pending-order-old.json")
+        put(old, json.dumps({"session": "old", "quote": "x", "time": "t", "t": time.time() - 4 * 86400}))
+        os.utime(old, (time.time() - 4 * 86400, time.time() - 4 * 86400))
+        self.prompt(self.ORDER, sid="s2")
+        self.assertEqual(list(self.pending()), ["s2"])  # the other session's file, older than 3 days, is gone
+        put(os.path.join(ORDER_DIR, "pending-order-s1.json"), "{not json")
+        self.assertIsNone(self.stop("Принято."))
+        self.prompt(self.ORDER)  # overwrites the broken file
+        self.assertIn("s1", self.pending())
+        put(os.path.join(ORDER_DIR, "pending-order-s3.json"), json.dumps({"session": "s3", "quote": "x", "time": "t", "t": time.time() - 4 * 86400}))
+        self.assertIsNone(self.stop("Принято.", sid="s3"))  # an expired order never blocks
+        self.assertNotIn("s3", self.pending())
+
+    def test_state_is_one_file_per_session(self):
+        self.prompt(self.ORDER, sid="a/b:1")
+        self.prompt("впредь числа в долларах", sid="s2")
+        names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")))
+        self.assertEqual(names, ["pending-order-a_b_1.json", "pending-order-s2.json"])
+        self.assertEqual(self.stop("Принято.", sid="a/b:1")["decision"], "block")
+        put(os.path.join(self.root, "kb", "decision", "В-995.md"))
+        self.assertIsNone(self.stop("Записал.", sid="a/b:1"))  # satisfied: only its own file goes
+        self.assertEqual(list(self.pending()), ["s2"])
+
+    def make_repo(self):
+        """A fake repo layout: main checkout with .git dir and two registered worktrees; the coordinator's own tree (grouper)
+        is a worktree outside the repo dir, as in Orca. Returns (main, grouper, child, fresh); every .git file is 1 h old except
+        `fresh` (created now)."""
+        base = tempfile.mkdtemp()
+        main, grouper, child, fresh = (os.path.join(base, n) for n in ("main", "grouper", "child", "fresh"))
+        old = time.time() - 3600
+        for r in (main, grouper, child, fresh):
+            os.makedirs(os.path.join(r, "kb", "decision"))
+            put(os.path.join(r, "kb", "decision", "В-1.md"))  # the checkout wrote it
+            os.utime(os.path.join(r, "kb", "decision", "В-1.md"), (old, old))
+        os.makedirs(os.path.join(main, ".git"))
+        for name, r in (("grouper", grouper), ("child", child), ("fresh", fresh)):
+            os.makedirs(os.path.join(main, ".git", "worktrees", name))
+            put(os.path.join(main, ".git", "worktrees", name, "gitdir"), os.path.join(r, ".git").replace("\\", "/") + "\n")
+            put(os.path.join(r, ".git"), "gitdir: " + os.path.join(main, ".git", "worktrees", name).replace("\\", "/") + "\n")
+            if r is not fresh:
+                os.utime(os.path.join(r, ".git"), (old, old))
+        os.environ["CLAUDE_PROJECT_DIR"] = grouper
+        return main, grouper, child, fresh
+
+    def test_card_in_the_main_checkout_or_a_child_worktree_satisfies(self):
+        for where in (0, 1):
+            main, grouper, child, fresh = self.make_repo()
+            self.prompt(self.ORDER)
+            time.sleep(0.05)
+            self.assertEqual(self.stop("Принято.")["decision"], "block")  # no card anywhere yet: the old cards do not count
+            put(os.path.join((main, child)[where], "kb", "decision", "В-994.md"))
+            self.assertIsNone(self.stop("Записал.", stop_hook_active=True), where)
+            self.assertEqual(self.pending(), {}, where)
+
+    def test_fresh_worktree_checkout_is_not_a_decision(self):
+        main, grouper, child, fresh = self.make_repo()
+        self.prompt(self.ORDER)
+        time.sleep(0.05)
+        put(os.path.join(fresh, "kb", "decision", "В-1.md"))  # the checkout of a worktree created after the order rewrites every card
+        put(os.path.join(fresh, "kb", "decision", "В-2.md"))
+        self.assertEqual(self.stop("Запустил исполнителя.")["decision"], "block")
+        os.utime(os.path.join(fresh, ".git"), (time.time() - 3600, time.time() - 3600))  # the same files, a worktree an hour old
+        self.assertIsNone(self.stop("Записал.", stop_hook_active=True))
+
+    def test_stale_worktree_registration_is_skipped(self):
+        main, grouper, child, fresh = self.make_repo()
+        import shutil
+        shutil.rmtree(child)  # a removed worktree still registered in .git/worktrees
+        self.prompt(self.ORDER)
+        self.assertEqual(self.stop("Принято.")["decision"], "block")
+
+    def test_wall_time(self):  # reported in the card: the hook runs every turn
+        env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
+        ev = json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"})
+        t0 = time.time()
+        for _ in range(5):
+            subprocess.run([sys.executable, "-S", HOOK], input=ev.encode("utf-8"), capture_output=True, env=env, timeout=30)
+        print("UserPromptSubmit wall time: %d ms per call" % ((time.time() - t0) / 5 * 1000))
         self.assertLess((time.time() - t0) / 5, 1.0)
 
 

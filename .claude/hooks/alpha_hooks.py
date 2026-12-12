@@ -4,12 +4,14 @@ TK-1006 (rules audit 11.12) adds the checks that code can do better than memory:
 checks of the coordinator's Stop.
 
 Events (`.claude/settings.json`; the command runs `python -S` — no site import, 0,45 → 0,09 s on this PC):
-- UserPromptSubmit — context guard (В-280, the handoff at 265k); a child result arriving → the В-264 checklist into the context.
+- UserPromptSubmit — context guard (В-280, the handoff at 265k); a child result arriving → the В-264 checklist into the context;
+  an order word in the owner's message («всегда», «впредь», «запрещаю» …) → a pending order in ~/.alpha/pending-order-<session_id>.json (TK-1022).
 - Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»), no
   «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11), and the style checks of preferences 4 /
   5 / 29: no bps, no bare task ids, no bare UTC, no estimate ranges, no «Согласен» opener, no AUC as a percent, no
   «Простой» after an agent event. An Orca worker session (its first message is a dispatch preamble with worker_done)
-  gets the child rule instead.
+  gets the child rule instead. A pending order with no new / changed file under kb/decision/ and no «Не решение: …» line → blocked
+  with one line (a decision said in chat must become a card; TK-1022).
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
   browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
@@ -17,7 +19,7 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
   executor), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child),
 ids and bps in `backticks` or «…» (style), «Owner words: n/a — reason» / «Row: n/a — reason» (spawn), «Owner delete: «…»»
-(delete), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug)."""
+(delete), «Owner asked: «…»» (artifact), «Не решение: reason» (a pending owner order). Any failure of the hook itself = pass (never block work on a hook bug)."""
 import sys
 
 _RAW = None
@@ -483,6 +485,164 @@ def log_block(d, hits):
         pass
 
 
+# ---------- owner orders (TK-1022): a decision said in chat must become a card ----------
+# Replayed over the week's owner messages before enabling (card TK-1022): the words alone are noisy («как всегда», «больше не будут»,
+# «правильно» ≠ «правило»), so a sentence counts only when it is not a question, not a quote, and the word has the order form.
+ORDER_WORD = re.compile(
+    r"(?<!как\s)(?<!почти\s)(?<!не\s)\b(?:всегда|никогда)\b|\bвпредь\b|\bотныне\b|\bзапрещаю\b|с\s+этого\s+момента|"
+    r"\b(?:вы|от)?ключаем\b|по\s+умолчанию|\bбольше\s+не\s+(?!буд|был|нужн|хватит)\w+|"
+    r"\b(?:новое|общее|жёсткое|жесткое|главное|такое|моё|мое)\s+правило\b|\bправило\s*(?::|—|-\s|такое|теперь|будет)", re.I)
+ORDER_QUESTION = re.compile(r"^\W*(?:а\s+|и\s+|ну\s+)?(?:почему|зачем|как(?:ой|ая|ое|ие|им|ое)?|что|чего|где|когда|сколько|кто|какой|ли)\b", re.I)
+ORDER_PASTED = re.compile(r"^\s*\|.*\|\s*$|^\s*-{3,}\s*$|^\s*#{1,4}\s|\brc=\d", re.M)  # a table, a rule line, a heading, a script's exit code
+ORDER_REPORTED = re.compile(r"\b(?:ты|вы)\s+(?:говор|пиш|сказал)\w*|\bговоришь\b", re.I)  # the owner repeats what the coordinator said
+ORDER_CLAUSE = re.compile(r"\b(?:что|чтобы|если|услови\w*|допустим)\b", re.I)  # the word sits in a subordinate clause, a description
+ORDER_QUOTED = re.compile(r"```.*?```|`[^`\n]*`|«[^»]*»|\"[^\"]*\"", re.S)
+ORDER_SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
+ORDER_MAX = 3000  # a longer message is pasted material (a report, a log), not an order
+ORDER_KEEP_DAYS = 3
+ORDER_CHECKOUT_S = 60  # a card written less than a minute after its worktree was created is the checkout, not a decision
+NOT_DECISION = re.compile(r"^\s*[-*]?\s*(?:Не решение|Not a decision)\s*:\s*\S{3,}", re.I | re.M)
+ORDER_NOISE = re.compile(r"^\s*(?:Stop hook feedback|<task-notification>|<system-reminder>|<command-|<local-command|Context cleared)")
+
+
+def order_hit(prompt):
+    """The sentence of the owner's message that carries an order word, or None."""
+    if not prompt or len(prompt) > ORDER_MAX or ORDER_NOISE.match(prompt) or ORDER_PASTED.search(prompt):
+        return None
+    for s in ORDER_SENTENCE.findall(ORDER_QUOTED.sub(" ", prompt)):
+        s = s.strip()
+        if not s or s.endswith("?") or ORDER_QUESTION.match(s) or ORDER_REPORTED.search(s):
+            continue
+        m = ORDER_WORD.search(s)
+        if m and not ORDER_CLAUSE.search(s[:m.start()]):
+            return s[:200]
+    return None
+
+
+def order_state_path(sid):
+    """One file per session (~/.alpha/pending-order-<session_id>.json; env ALPHA_ORDER_DIR moves the directory)."""
+    d = os.environ.get("ALPHA_ORDER_DIR") or os.path.join(os.path.expanduser("~"), ".alpha")
+    return os.path.join(d, "pending-order-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".json")
+
+
+def order_load(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            st = json.load(f)
+        return st if isinstance(st, dict) else {}
+    except Exception:
+        return {}
+
+
+def order_save(path, state):
+    """Writes the state, or removes the file when `state` is empty. Never raises."""
+    try:
+        if state:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(state, f, ensure_ascii=False)
+        elif os.path.exists(path):
+            os.remove(path)
+    except Exception:
+        pass
+
+
+def order_remember(d):
+    """UserPromptSubmit: an order word in the owner's message → this session's state file {session, quote, time, t}; the first
+    unmet order keeps its `t`. Files of other sessions older than ORDER_KEEP_DAYS are removed here (the rare path)."""
+    prompt = d.get("prompt") or ""
+    sid = d.get("session_id")
+    quote = order_hit(prompt) if sid and not AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt) else None
+    if not quote:
+        return
+    import glob
+    import time
+    path, now = order_state_path(sid), time.time()
+    old = order_load(path)
+    order_save(path, {"session": sid, "quote": quote, "time": old.get("time") or time.strftime("%Y-%m-%dT%H:%M:%S"), "t": old.get("t") or now})
+    try:
+        for f in glob.glob(os.path.join(os.path.dirname(path), "pending-order-*.json")):
+            if now - os.path.getmtime(f) > ORDER_KEEP_DAYS * 86400:
+                os.remove(f)
+    except OSError:
+        pass
+
+
+def checkout_roots(root):
+    """The project tree, the main checkout and every git worktree of the repo (a child's card lives in its own tree), read from
+    `.git` / `<common>/worktrees/*/gitdir` files: no git call, no walk."""
+    import glob
+    roots = [root]
+    try:
+        g = os.path.join(root, ".git")
+        common = g if os.path.isdir(g) else None
+        if common is None and os.path.isfile(g):
+            with open(g, encoding="utf-8") as f:
+                gd = os.path.normpath(os.path.join(root, f.read().split("gitdir:", 1)[1].strip()))  # <common>/worktrees/<name>
+            common = os.path.dirname(os.path.dirname(gd))
+        if common:
+            roots.append(os.path.dirname(common))
+            for gf in glob.glob(os.path.join(common, "worktrees", "*", "gitdir")):
+                with open(gf, encoding="utf-8") as f:
+                    roots.append(os.path.dirname(os.path.normpath(os.path.join(os.path.dirname(gf), f.read().strip()))))  # <tree>/.git
+    except (OSError, IndexError):
+        pass
+    roots += glob.glob(os.path.join(root, ".claude", "worktrees", "*"))
+    seen, out = set(), []
+    for r in roots:
+        k = os.path.normcase(os.path.normpath(r))
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def decision_changed_since(d, t):
+    """True when a card appeared or changed under kb/decision/ in any tree of the repo after `t`. The project tree and the main
+    checkout are scanned file by file; every other worktree (47 on the PC, ~250 ms scanned) only by the mtime of its kb/decision
+    dir (a new card changes it; an in-place edit in a sibling tree is not seen). A tree whose `.git` is a file (a worktree)
+    counts only what is newer than its creation + ORDER_CHECKOUT_S: the checkout itself writes every card."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or d.get("cwd") or os.getcwd()
+    for i, r in enumerate(checkout_roots(root)):
+        try:
+            g = os.path.join(r, ".git")
+            since = max(t, os.stat(g).st_mtime + ORDER_CHECKOUT_S) if os.path.isfile(g) else t
+            dd = os.path.join(r, "kb", "decision")
+            if os.stat(dd).st_mtime > since:
+                return True
+            if i < 2:
+                with os.scandir(dd) as it:
+                    if any(e.stat().st_mtime > since for e in it):
+                        return True
+        except OSError:
+            continue
+    return False
+
+
+def order_verdict(d, text, first_text, may_block):
+    """Stop (the coordinator): a pending order of this session without a changed decision card or a «Не решение:» line → one
+    Russian line. Satisfied → the state is cleared; a worker session (a child) never holds an order."""
+    sid = d.get("session_id")
+    path = order_state_path(sid) if sid else None
+    if not path or not os.path.exists(path):
+        return None
+    import time
+    cur = order_load(path)
+    if not cur or time.time() - cur.get("t", 0) > ORDER_KEEP_DAYS * 86400:
+        order_save(path, None)
+        return None
+    if WORKER_PREAMBLE.search(first_text() or "") or NOT_DECISION.search(text or "") or decision_changed_since(d, cur.get("t", 0)):
+        order_save(path, None)
+        return None
+    if not may_block:
+        return None
+    log_block(d, ["owner-order"])
+    return ORDER_BLOCK
+
+
+ORDER_BLOCK = "Приказ владельца не записан: карточка решения или строка «Не решение: …»."
+
+
 # ---------- events ----------
 
 def on_prompt(d):
@@ -492,10 +652,12 @@ def on_prompt(d):
         n = context_tokens(path)
         if n >= CTX_LIMIT:
             ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff "
-                       f"(state, open items, next step) to docs/plan/coord-handoff.md now; never ask the owner for /clear.")
+                       f"(state, open items, next step) to docs/plan/coord-handoff.md now; never ask the owner for /clear. "
+                       f"Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022).")
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
         ctx.append(CHECK)
+    order_remember(d)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
@@ -512,19 +674,21 @@ def on_pretool(d):
 
 def on_stop(d):
     path = d.get("transcript_path")
-    if d.get("stop_hook_active") or not path or not os.path.exists(path):
+    if not path or not os.path.exists(path):
         return None
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         text = last_text(path)
-    if not text:
-        return None
+    active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice, but still clear a satisfied order
+    order = order_verdict(d, text, lambda: first_user_text(path), not active)
+    if active or not text:
+        return {"decision": "block", "reason": order} if order else None
     if WORKER_PREAMBLE.search(first_user_text(path)):  # an Orca worker session = a child
         why = child_verdict(text)
     else:
         event = bool(AGENT_EVENT.search(last_user_text(path)))
         hits = style_verdict(text, event)
-        parts = [length_verdict(text, event), go_verdict(text)] + [h[1] for h in hits]
+        parts = [length_verdict(text, event), go_verdict(text), order] + [h[1] for h in hits]
         why = "\n".join(p for p in parts if p)
         if hits:
             log_block(d, [h[0] for h in hits])
