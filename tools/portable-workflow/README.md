@@ -3,6 +3,7 @@
 The generic half of the alpha workflow, kept at the user level so a new project gets it too. alpha-research, RULEBOOK, VESSELS, kb and the Chronicle stay in alpha.
 
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
+    python tools/portable-workflow/install.py --check     # writes nothing; exit 1 when ~/.claude differs from this folder
 
 | source | installed to | what |
 |---|---|---|
@@ -13,3 +14,5 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 | — | `~/.claude/settings.json` | four hook entries (UserPromptSubmit, Stop, SubagentStop, PreToolUse Agent\|Task); every other entry kept |
 
 Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<time>/`; a second run changes nothing. The hook is silent where `<project>/.claude/hooks/alpha_hooks.py` exists (alpha), where `<project>/.claude/no-workflow-hooks` exists, or with `WORKFLOW_HOOKS=off`. Tests: `python -m pytest tools/tests/test_workflow_hooks.py`.
+
+**Sync rule (preferences 51):** a change to a generic workflow rule in alpha is mirrored here and installed in the same commit; run `--check` before a commit that touches either side. The copy cannot silently fall behind: `--check` names every missing or differing file, the `CLAUDE.md` block and the four hook entries.

@@ -345,6 +345,33 @@ class Install(unittest.TestCase):
         self.assertEqual(names, ["CLAUDE.md", "executor.md", "settings.json"])
         self.assertTrue(open(os.path.join(c, "agents", "executor.md"), encoding="utf-8").read().startswith("---\nname: executor"))
 
+    def test_check_exit_code_follows_the_sync(self):
+        home = tempfile.mkdtemp()
+        self.assertEqual(self.install(home, "--check").returncode, 1)  # nothing installed yet
+        self.assertFalse(os.path.exists(os.path.join(home, ".claude")))  # --check writes nothing
+        self.install(home)
+        ok = self.install(home, "--check")
+        self.assertEqual((ok.returncode, ok.stdout.startswith("in sync")), (0, True), ok.stdout)
+        agent = os.path.join(home, ".claude", "agents", "critic.md")
+        open(agent, "a", encoding="utf-8").write("drift\n")
+        bad = self.install(home, "--check")
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("differs", bad.stdout)
+        self.assertIn("critic.md", bad.stdout)
+        self.install(home)  # the installer repairs it, a backup is kept
+        self.assertEqual(self.install(home, "--check").returncode, 0)
+        md = os.path.join(home, ".claude", "CLAUDE.md")
+        open(md, "w", encoding="utf-8").write("# only mine\n")
+        self.assertIn("CLAUDE.md", self.install(home, "--check").stdout)
+        s = os.path.join(home, ".claude", "settings.json")
+        self.install(home)
+        d = json.load(open(s, encoding="utf-8"))
+        del d["hooks"]["Stop"]
+        json.dump(d, open(s, "w", encoding="utf-8"))
+        miss = self.install(home, "--check")
+        self.assertEqual(miss.returncode, 1)
+        self.assertIn("hook Stop", miss.stdout)
+
     def test_dry_run_writes_nothing(self):
         home = tempfile.mkdtemp()
         p = self.install(home, "--dry-run")

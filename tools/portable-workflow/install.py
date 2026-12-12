@@ -1,6 +1,7 @@
 """Install the portable workflow into ~/.claude (TK-1027, В-294). Idempotent; every file it would overwrite is backed up first.
 
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
+    python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
 
 Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py ->
 <home>/.claude/hooks; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
@@ -58,9 +59,12 @@ class Run:
                 s = os.path.join(root, name)
                 self.copy_file(s, os.path.join(dst, os.path.relpath(s, src)))
 
-    def merge_claude_md(self):
+    def claude_block(self):
         src = open(os.path.join(HERE, "CLAUDE.md"), encoding="utf-8").read().strip()
-        block = f"{BEGIN}\n{src}\n{END}\n"
+        return f"{BEGIN}\n{src}\n{END}\n"
+
+    def merge_claude_md(self):
+        block = self.claude_block()
         dst = os.path.join(self.claude, "CLAUDE.md")
         old = open(dst, encoding="utf-8").read() if os.path.exists(dst) else None
         if old is None:
@@ -90,6 +94,41 @@ class Run:
             return 'python -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK).replace("\\", "/")
         return 'python3 -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK)
 
+    def source_files(self):
+        """[(source, installed)] for every plain file the installer copies."""
+        out = []
+        agents = os.path.join(HERE, "agents")
+        out += [(os.path.join(agents, n), os.path.join(self.claude, "agents", n)) for n in sorted(os.listdir(agents))]
+        skill = os.path.join(HERE, "skills", SKILL)
+        for root, _, files in os.walk(skill):
+            out += [(os.path.join(root, n), os.path.join(self.claude, "skills", SKILL, os.path.relpath(os.path.join(root, n), skill)))
+                    for n in sorted(files) if not n.endswith(".pyc")]
+        out.append((os.path.join(HERE, "hooks", HOOK), os.path.join(self.claude, "hooks", HOOK)))
+        return out
+
+    def check(self):
+        """Compare <home>/.claude with this folder; print every difference, write nothing. Returns the number of differences."""
+        bad = []
+        for src, dst in self.source_files():
+            if not os.path.exists(dst):
+                bad.append(f"missing {dst}")
+            elif open(src, "rb").read() != open(dst, "rb").read():
+                bad.append(f"differs {dst}")
+        md = os.path.join(self.claude, "CLAUDE.md")
+        text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
+        if self.claude_block() not in text:
+            bad.append(f"differs {md} (the workflow block between the marker lines)")
+        sp = os.path.join(self.claude, "settings.json")
+        hooks = (json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}).get("hooks", {})
+        cmd = self.hook_command()
+        for event, matcher in EVENTS:
+            if not any(e.get("matcher") == matcher and any(h.get("command") == cmd for h in e.get("hooks", [])) for e in hooks.get(event, [])):
+                bad.append(f"missing {sp}: hook {event}" + (f" [{matcher}]" if matcher else ""))
+        for line in bad:
+            print(line)
+        print(f"{len(bad)} difference(s)" if bad else "in sync: " + self.claude)
+        return len(bad)
+
     def register(self):
         path = os.path.join(self.claude, "settings.json")
         raw = open(path, encoding="utf-8").read() if os.path.exists(path) else "{}"
@@ -117,8 +156,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--home", default=os.path.expanduser("~"), help="the user's home (default ~); its .claude is the target")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check", action="store_true", help="write nothing; exit 1 when <home>/.claude differs from this folder")
     a = ap.parse_args()
     r = Run(os.path.abspath(a.home), a.dry_run)
+    if a.check:
+        return 1 if r.check() else 0
     agents = os.path.join(HERE, "agents")
     for name in sorted(os.listdir(agents)):
         r.copy_file(os.path.join(agents, name), os.path.join(r.claude, "agents", name))

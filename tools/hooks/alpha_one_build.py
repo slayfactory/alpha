@@ -28,13 +28,29 @@ REASON_DOWN = ("Хук запрета сборок alpha не работает (
                "Хук: ~/.claude/hooks/alpha_one_build.py (копия — tools/hooks/); не получилось — сообщите CEO.")
 
 
-# TK-1027: the alpha tree itself («…/visual projects/alpha» and below), not any path or command that merely contains «alpha»
-# (a build in another project, or a command naming «alphabet», was refused here)
-ALPHA_TREE = re.compile(r"visual projects/alpha(?:/|$|[\s\"'])", re.I)
+# TK-1027: the alpha tree is found by its marker file, wherever the checkout lives (C:/visual projects/alpha, an Orca workspace
+# «…/orca/workspaces/alpha/…», a .bb worktree), not by the word «alpha» in any path or command (a build in another project, or a
+# command naming «alphabet», was refused here). The path patterns stay for a `cd` into alpha inside the command text.
+MARKER = os.path.join(".claude", "hooks", "alpha_hooks.py")
+ALPHA_TREE = re.compile(r"(?:visual projects|orca/workspaces)/alpha(?:/|$|[\s\"'])", re.I)
 
 
-def in_alpha(text):
-    return bool(ALPHA_TREE.search(str(text or "").replace("\\", "/")))
+def has_marker(path):
+    """True when `path` or one of its parents holds the alpha marker file."""
+    p = os.path.abspath(str(path)) if path else ""
+    for _ in range(12 if p else 0):
+        if os.path.isfile(os.path.join(p, MARKER)):
+            return True
+        parent = os.path.dirname(p)
+        if parent == p:
+            break
+        p = parent
+    return False
+
+
+def in_alpha(*places):
+    """places: the session's cwd, CLAUDE_PROJECT_DIR, the command text (any may be empty)."""
+    return any(has_marker(x) for x in places[:2]) or bool(ALPHA_TREE.search(" ".join(str(x or "") for x in places).replace("\\", "/")))
 
 
 def deny(reason):
@@ -52,7 +68,7 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("событие не объект JSON")
     except Exception as e:
-        if in_alpha(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()):
+        if in_alpha(os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR")):
             deny(REASON_DOWN.format(e=f"{type(e).__name__}: {e}"[:120]))
         return
     if data.get("tool_name") not in SHELL_TOOLS:
@@ -60,7 +76,7 @@ def main():
     cmd = (data.get("tool_input") or {}).get("command") or ""
     if not BUILD.search(cmd) or re.search(r"ssh", cmd):
         return
-    if not in_alpha(" ".join((str(data.get("cwd") or ""), os.environ.get("CLAUDE_PROJECT_DIR") or "", cmd))):
+    if not in_alpha(data.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR"), cmd):
         return
     deny(REASON_LOCAL)
 
@@ -69,5 +85,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:      # любой сбой самого хука в alpha — отказ, не пропуск
-        if in_alpha(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()):
+        if in_alpha(os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR")):
             deny(REASON_DOWN.format(e=f"{type(e).__name__}: {e}"[:200]))

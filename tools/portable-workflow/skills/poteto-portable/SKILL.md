@@ -31,7 +31,7 @@ Work within the owner's task. Reversible local changes: do them and verify. The 
 ## Child agents
 
 - Launch with the Agent tool: `subagent_type` = the agent, `description` = «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит; checked by the hook), `run_in_background: true`, `isolation: "worktree"` for an executor that writes code. Then end the turn: the completion arrives as a notification — no polling, no «waiting» lines to the owner.
-- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
+- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: a code / document / config edit → pass `effort: high` in the Agent call; a research run or an analysis → the frontmatter xhigh; a large task → 2–3 parallel executors without asking.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's «done» is not evidence.
 - Fresh agent for new work, with consolidated scope. SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 

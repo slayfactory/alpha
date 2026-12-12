@@ -21,6 +21,7 @@ Source: `tools/portable-workflow/` of the alpha repository, installed by `instal
 - The next step of his own direction (a run, the critic, the verifier, the merge after LAND, the next task from a result) → at once, never «Запускаю?» (the hook checks; the escape is a line «Owner decision: …»).
 - The minimal version that meets his words; extras = a one-line offer after. Tokens are the main cost: no unasked fan-outs, command output through `tail` / `grep` / `head` with a limit, never read a big file whole.
 - Before a pass over 15 min, and before developing anything: what exists (a revision first), what is new, the cost. His tasks never wait; one plan, one batch.
+- Executor effort (В-295: «давай да»): a code / document / config edit → spawn the executor with the Agent parameter `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh; a large task → 2–3 parallel executors, without asking.
 - At most 4 threads: the coordinator + 3 children. Children: English only, silent until the final report ≤ 5 lines (status · answer + numbers · branch + SHA · card · deviations). Heavy compute never on the owner's PC without asking.
 - Safeguards are mechanical: a checkable rule becomes a hook; failures are loud, never «всё ок» for show.
 - Blocked by a hook = rewrite, never argue; a hook message is one short line.
