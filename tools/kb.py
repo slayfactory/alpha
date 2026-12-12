@@ -573,9 +573,7 @@ def show_card(conn, a):
         raise KbError("карточки %s нет" % a.id)
     print("%s  [%s · %s]  %s\n%s\n%s\n" % (r["id"], r["type"], r["status"], r["date"], r["title"], r["path"]))
     if r["archived"]:
-        print("в архиве: %s%s\n" % (r["archived"], "" if a.all else " — читать: kb.py show --all " + r["id"]))
-        if not a.all:
-            return 1
+        print("в архиве: %s\n" % r["archived"])
     print(r["body"].strip("\n") + "\n")
     out, inn = link_rows(conn, r["id"])
     n_in = len(inn)

@@ -282,10 +282,9 @@ class Archive(unittest.TestCase):
         out = self.r.run("find", "--all", "D-2")[1]
         self.assertIn("D-2", out)
         self.assertIn("[архив]", out)
-        rc, out = self.r.run("show", "D-2")
-        self.assertEqual(rc, 1)
+        rc, out = self.r.run("show", "D-2")                                              # show by id always reads the card, with the archive note
+        self.assertEqual(rc, 0)
         self.assertIn("в архиве: заменено: D-3", out)
-        self.assertIn("kb.py show --all D-2", out)
         rc, out = self.r.run("show", "--all", "D-2")
         self.assertEqual(rc, 0)
         self.assertIn("в архиве: заменено: D-3", out)
