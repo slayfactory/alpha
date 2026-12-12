@@ -1,0 +1,19 @@
+# SRC-002 «Сбор волы»: his rules (V-numbers of `sbor-voly-system.md`) onto the П-42 short breakout
+
+Vessels (`docs/research/VESSELS.md`): **FILT** fewer coins by filters · **SZ-DN** size down · **SZ-UP** size up · **WIN** long profit · **STOP** cut the long loss · **SMALL** small minuses. Status: **have** = engine key or tested row exists; **part** = close variant exists, the new part is named; **new** = hypothesis row. Old labels say where to read first, never closures (В-282).
+
+Mirror. Three of his four setups are counter-trend scalps after a one-sided spike (V01-V09); for a short they mean: fade the top of a pump spike, or cover our short at a knife low (**H-390**, exists). The fourth (V10-V11, «Пробой») is our break itself, entered on the tape acceleration. Data are ticks; hand entry «на остановке» is a tape-state trigger a machine can read.
+
+| # | his rule | mirrored short | vessel | do we have it | data it needs (srv) |
+|---|---|---|---|---|---|
+| F01 | V01, V05, V08: after a one-sided spike (move 2x the usual 1-min move, or a plunge of 50-100 % of the candle) and a stopped tape, trade the other way | short the top of a pump spike once the buy tape stops and selling starts | new flow (count) | new: **H-393**; his long = our cover point **H-390** (exists); old arb-era wall studies (H-001..H-006, H-088) read the same shape on walls | ticks: have |
+| F02 | V10: break after the tape hung at the level, entry on acceleration, exit on slowing | break trigger = a burst of sell prints after a hang at the level | FILT / WIN | part: H-243 (burst before the break, не работает), H-246 / H-280 (compression), engine entry by stop `e2x`, `xb`; hang then burst as the trigger: **H-394** | ticks: have |
+| F03 | V03: scale out at 0.5-0.7 %, add back on the return to the density, loop; last unit closes after 1 % or runs | scale out at 0.5-0.7 % of fall, re-sell on the bounce to the broken level | WIN / SZ-UP | have as a row: **H-392** (SRC-002); part: take ladder `n_tp` / `q`, H-375 / H-376 / H-377 (retest family) | ticks: have |
+| F04 | V06, V09: 70 % at the first impulse, the rest on a trailing stop | take 70 % at the first impulse down, trail the rest | WIN | have: take ladder `n_tp` / `q` / `t_low` / `t_high`, trails `tg`, `tw`, `tr`; far part `fp` / `fz` (H-232) | ticks: have |
+| F05 | V04, V07, V09, V11: exit when the tape turns: prints against us, big throws against, the tape stops | cover on prints against us or a tape stop | STOP | have as rows: **H-385**, **H-386** (SRC-002); old H-112 (exit on the opposite tape, не работает) | ticks: have |
+| F06 | V01: «движение х2 1М» as the spike measure | spike size in multiples of the usual 1-min move (not a fixed 7 %) | FILT | part: H-390 uses a fixed 7 %; the relative measure is a parameter of **H-393** | 1-min bars: have |
+| F07 | V03: «при возвращении к плотности опять добирать» | re-add at the density (here: the broken level) | SZ-UP | part: lot 2 sits at or before the break (`e2`, `w2`); the density as an anchor needs book data; the level as anchor is H-392 | book: partial (TK-989 replay) |
+| F08 | V05: a shot created by a density, then the density breaks the other way | density-driven impulse; the cause is the book | FILT | not testable on the tape alone (a tape that cannot see a wall, В-272); needs depth history | book depth: partial, no store for all 539 coins |
+| F09 | image: scale in on the flush, scale out on the bounce (FTT, +15.28 %, $26,235) | mirror: scale in on the pump, out on the fall; for our short: add into the break, scale out down | SZ-UP / WIN | one trade, no count: a picture, not a result; same shape as F03 | none |
+
+Gaps: the sheet gives no stop distance, no win rate and no count; all four setups depend on hand judgement of the tape, which the machine must define (prints per second, share of sells, rate against its previous minute). The definition is where the work starts.
