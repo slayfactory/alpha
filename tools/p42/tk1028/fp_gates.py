@@ -169,6 +169,86 @@ def main_g12(out):
     print(json.dumps(summary, indent=1, default=str))
 
 
+def num(x):
+    return None if x in ("", None) else float(x)
+
+
+def main_g045(out, ref):
+    """G0 (reader reproduces TK-1026), G4 (counts), G5 (funding rows), G-smoke (raw first touches of 5 named trades) — after the pass."""
+    meta = json.load(open(f"{out}/base_meta.json", encoding="utf-8"))
+    z = np.load(f"{out}/base.npz")
+    t0m = json.load(open(f"{out}/t0_meta.json", encoding="utf-8"))
+    t2m = json.load(open(f"{out}/t2_meta.json", encoding="utf-8"))
+    run = json.load(open(f"{out}/run.json", encoding="utf-8"))
+    lines = []
+    # G0 base
+    tr = {(r["sym"], int(r["ent"])): r for r in csv.DictReader(open(f"{ref}/trades.csv", encoding="utf-8"))}
+    cols = [f"{h}_{k}" for h in ("h24", "h4") for k in ("pmax", "pmin", "tmax", "tmin", "pend")]
+    bad = collections.Counter()
+    n0 = 0
+    for m in meta:
+        if not m["fc"]:
+            continue
+        r = tr[(m["sym"], m["ent"])]
+        n0 += 1
+        for c in cols:
+            x, y = num(r[c]), num(m[c])
+            if (x is None) != (y is None) or (x is not None and abs(x - y) > 1e-9):
+                bad[c] += 1
+    lines.append(f"G0 base: {n0} first-come rows compared with TK-1026 trades.csv on {len(cols)} columns; mismatches {dict(bad) or 0}")
+    # the key (period, sym, mo, draw) is not unique (several trades per draw): compare the two sides as multisets on (period, sym, mo, draw, a, e8)
+    nl = collections.Counter((r["period"], r["sym"], r["mo"], int(r["draw"]), int(r["a"]), int(r["e8"])) for r in csv.DictReader(open(f"{ref}/null.csv", encoding="utf-8")))
+    mine = collections.Counter((m["per"], m["sym"], m["mo"], m["draw"], m["a"], m["e8_raw"]) for m in t0m)
+    lines.append(f"G0 twin T0: pass draws {len(t0m)}, TK-1026 null.csv rows {sum(nl.values())}; multiset on (period, sym, mo, draw, a, e8): only in null.csv {sum((nl - mine).values())}, only in the pass {sum((mine - nl).values())}")
+    # G4 counts
+    fc = [m for m in meta if m["fc"]]
+    full = z["full"]
+    yr = lambda ms, p: [m for m in ms if m["per"] == p]
+    lines.append(f"G4 counts: pool {len(meta)} (fc {len(fc)}, not fc {len(meta) - len(fc)}); fc per year 2025 {len(yr(fc, '2025'))} · 2026 {len(yr(fc, '2026'))}; "
+                 f"complete windows among fc 1 h / 4 h / 24 h: {int(full[[i for i, m in enumerate(meta) if m['fc']]][:, 0].sum())} / {int(full[[i for i, m in enumerate(meta) if m['fc']]][:, 1].sum())} / {int(full[[i for i, m in enumerate(meta) if m['fc']]][:, 2].sum())}; "
+                 f"wild set X8 (raw 24 h MAE ≥ 90 %): {sum(m['wild'] for m in fc)} ({[m['sym'] + ' ' + str(round(m['mae24'])) for m in fc if m['wild']]}); pre24 known {sum(1 for m in fc if m['pre24'] == m['pre24'])} of {len(fc)}; "
+                 f"twin T0 {len(t0m)} (2025 {len(yr(t0m, '2025'))} · 2026 {len(yr(t0m, '2026'))}), local twin T2 {len(t2m)} (2025 {len(yr(t2m, '2025'))} · 2026 {len(yr(t2m, '2026'))}), T2 skipped draws {run['t2_skipped_trades']}")
+    # G5 funding
+    cov = {"2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-09", "2026-10", "2026-11"}
+    e_set, m_set, agree, both = set(), set(), 0, 0
+    nst_all = collections.defaultdict(lambda: [0, 0, 0])
+    for i, m in enumerate(meta):
+        if not m["fc"]:
+            continue
+        nst_all[m["mo"]][0] += 1
+        nst_all[m["mo"]][1] += int(z["nst"][i, 0])
+        nst_all[m["mo"]][2] += int(z["nst"][i, 0] > 0)
+        if m["mo"] not in cov:
+            continue
+        life = m["ext"] - m["ent"]
+        fo, fv = z["fund_off"][i], z["fund_val"][i]
+        inside = fo < life
+        ms = float(fv[inside].sum())
+        if m["fund_eng"] != 0:
+            e_set.add(i)
+        if inside.any():
+            m_set.add(i)
+        if i in e_set and inside.any():
+            both += 1
+            agree += int((ms > 0) == (m["fund_eng"] > 0))
+    lines.append(f"G5 funding (covered months {sorted(cov)}): trades with an engine funding ≠ 0: {len(e_set)}; with ≥ 1 model stamp inside (ent, ext): {len(m_set)}; sets differ in {len(e_set ^ m_set)}; sign agreement {agree} of {both}")
+    lines.append("funding coverage of the 24 h windows of the 615 base trades, per month (trades · stamps · trades with ≥ 1 stamp): " + "; ".join(f"{mo} {v[0]}·{v[1]}·{v[2]}" for mo, v in sorted(nst_all.items())))
+    # G-smoke raw look
+    want = [("HIPPOUSDT", "2025-11"), ("BSBUSDT", "2026-05"), ("CFXUSDT", "2025-08"), ("ZORAUSDT", "2025-08"), ("A2ZUSDT", "2025-08")]
+    for sym, mo in want:
+        for i, m in enumerate(meta):
+            if m["sym"] == sym and m["mo"] == mo and m["fc"]:
+                up, dn, fo, fp = z["up_trig"][i], z["dn_strict"][i], z["up_fill_off"][i], z["up_fill_px"][i]
+                sj = lambda pc: list(K.S_BP).index(int(pc * 100))
+                ti = lambda pc: list(K.T_BP).index(int(pc * 100))
+                lines.append(f"raw look {sym} {mo} ent {m['ent']} e8 {m['e8']} raw 24 h MAE {m['mae24']:.1f} % | stop trigger s (S %: trig / fill ms · fill px / e8): " + ", ".join(
+                    f"{x:g}: {up[sj(x)]}/{fo[sj(x)]}·{fp[sj(x)] / m['e8']:.4f}" for x in (2.5, 6, 10, 30)) + f" | liq 1,90 at {up[K.NS]} ms | take strict (T %: ms): " + ", ".join(f"{x:g}: {dn[ti(x)]}" for x in (1, 3, 6, 10)))
+    open(f"{out}/gates045.txt", "w", encoding="utf-8").write("\n".join(lines))
+    print("\n".join(lines))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "g12":
         main_g12(sys.argv[2])
+    elif sys.argv[1] == "g045":
+        main_g045(sys.argv[2], sys.argv[3])

@@ -132,7 +132,7 @@ def eval_cell(G: dict, ti, sj, h: int, take: str = "strict", liq: int = 0, maker
     off = np.where(isL, tL, np.where(isS, fo, np.where(isT, tT, txo)))
     kind = np.where(isL, 2, np.where(isS, 1, np.where(isT, 0, 3))).astype(np.int8)
     cnt = (G["fund_off"] < off[:, None]).sum(1)
-    cum = np.concatenate([np.zeros((n, 1)), np.cumsum(G["fund_val"], axis=1)], axis=1)
+    cum = G["fund_cum"] if "fund_cum" in G else np.concatenate([np.zeros((n, 1)), np.cumsum(G["fund_val"], axis=1)], axis=1)
     fund = cum[np.arange(n), cnt]
     ties = (tT == tS) & (tT < INF)
     inlat = (kind == 1) & (tT > tS) & (tT <= fo) & (tT < INF)
