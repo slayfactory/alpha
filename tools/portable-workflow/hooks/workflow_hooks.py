@@ -1,0 +1,355 @@
+"""The portable workflow hook (TK-1027, В-294): ONE process per event, installed at the user level (~/.claude/hooks) and
+registered in ~/.claude/settings.json by tools/portable-workflow/install.py. The generic half of the alpha project's
+`.claude/hooks/alpha_hooks.py`; the alpha-only checks (bps, task ids, Solta, cargo, Binance data, order words / kb cards) are not here.
+
+Events:
+- UserPromptSubmit - context guard: from 265k tokens a handoff is demanded (state, open items, next step), never a /clear request;
+  a child result arriving (task notification, Orca worker_done) -> a short «check before reporting» into the context.
+- Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
+  result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен». An Orca worker
+  session (its first message holds a dispatch preamble) gets the child rule instead.
+- SubagentStop - our child agents (executor, verifier, critic, turbo-critic, light): the final report in English, ≤ 5 lines.
+- PreToolUse (matcher Agent / Task) - the child title: «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит).
+Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» / «Решение владельца: …» (go-question),
+«Reason: …» (child report). Any failure of the hook itself = pass (never block work on a hook bug).
+
+Silent (exit 0, nothing printed) when the project carries its own hook: `<project>/.claude/hooks/alpha_hooks.py` or its own
+`workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off."""
+import sys
+
+_RAW = None
+# PreToolUse is called on every tool use: a call that cannot hit the spawn gate leaves before json / re are imported
+if __name__ == "__main__":
+    _RAW = sys.stdin.read()
+    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW:
+        sys.exit(0)
+
+import json
+import os
+import re
+
+CTX_LIMIT = 265_000
+CHILD_LINES = 5
+CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light"}
+AGENT_PROSE, AGENT_ROWS = 4, 8
+OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10
+SPAWN_TOOLS = ("Agent", "Task")
+SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит", "turbo-critic": "турбо-крит"}
+OWN_HOOKS = ("alpha_hooks.py", "workflow_hooks.py")
+BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "workflow-hook-blocks.jsonl")
+
+# a child result: a native task notification, an Orca mail header «From: … (worker_done)»
+AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\(worker_done\)", re.I)
+WORKER_PREAMBLE = re.compile(r"You are a dispatched worker")  # the first message of an Orca worker session
+LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
+GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
+GO_ASK = re.compile(
+    r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска\w*\s*\?|"
+    r"жду\s+(тво(его|й|ё)|ваш)|нужно\s+тво[её]\s*«?да|скажи\s*«?да|дай\s+(добро|го|отмашку)|"
+    r"тво[её]\s+«да»|после\s+твоего\s+«?да|shall i (launch|start|run)|should i (launch|start|run))", re.I)
+AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
+SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v\d+"
+
+CHECK = ("Check before reporting this child result to the owner: (1) nothing is passed on because a child or a critic said it - "
+         "the count behind it, or «не посчитано»; a claim about a study with no critic record is «моё рассуждение, не вердикт». "
+         "(2) A result is a direction: no variant is killed or crowned; the best working variant first, then the critic's "
+         "development paths relayed uncut. (3) The question the owner asked and the question the number answers are one - "
+         "if not, say both. (4) ≤ 4 lines + one compact table at most.")
+
+
+# ---------- who runs: silent where the project has its own hook ----------
+
+def _project_dirs(d):
+    """The project directory and its parents, up to but excluding the user's home: ~/.claude is the user level (this hook),
+    never «a project's own hook»; a project below the home folder is not silenced by the installed copy."""
+    home = os.path.realpath(os.path.expanduser("~"))
+    dirs = []
+    for start in (os.environ.get("CLAUDE_PROJECT_DIR"), d.get("cwd")):
+        if not start:
+            continue
+        p = os.path.abspath(start)
+        for _ in range(8):  # the session may sit in a subdirectory of the project
+            if os.path.realpath(p) == home:
+                break
+            dirs.append(p)
+            parent = os.path.dirname(p)
+            if parent == p:
+                break
+            p = parent
+    return dirs
+
+
+def silent(d):
+    """True when this hook must do nothing: a project hook of its own (alpha), an opt-out file, or WORKFLOW_HOOKS=off."""
+    if os.environ.get("WORKFLOW_HOOKS", "").lower() == "off":
+        return True
+    me = os.path.realpath(__file__)
+    for p in _project_dirs(d):
+        if os.path.exists(os.path.join(p, ".claude", "no-workflow-hooks")):
+            return True
+        for name in OWN_HOOKS:
+            f = os.path.join(p, ".claude", "hooks", name)
+            if os.path.exists(f) and os.path.realpath(f) != me:
+                return True
+    return False
+
+
+# ---------- transcript reading ----------
+
+def _entries(path, tail):
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - tail))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        try:
+            yield json.loads(line)
+        except ValueError:
+            continue
+
+
+def last_text(path):
+    msgs = [e.get("message") or {} for e in _entries(path, 400_000) if e.get("type") == "assistant"]
+    for m in reversed(msgs):
+        parts = [c.get("text", "") for c in m.get("content") or [] if isinstance(c, dict) and c.get("type") == "text"]
+        if parts:
+            return "\n".join(parts)
+    return ""
+
+
+def _user_text(e):
+    c = (e.get("message") or {}).get("content")
+    if isinstance(c, str):
+        return c
+    parts = [p.get("text", "") for p in c or [] if isinstance(p, dict) and p.get("type") == "text"]
+    return "\n".join(p for p in parts if p.strip() and "<system-reminder>" not in p)
+
+
+def last_user_text(path):
+    """The last thing that reached the model from outside: a user message or a message queued mid-turn
+    (an `attachment` of type `queued_command`, e.g. an Orca worker_done mail)."""
+    for e in reversed(list(_entries(path, 600_000))):
+        if e.get("type") == "user":
+            t = _user_text(e)
+        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+        else:
+            continue
+        if t:  # tool results carry no text part
+            return t
+    return ""
+
+
+def first_user_text(path):
+    with open(path, "rb") as f:
+        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("type") == "user":
+            t = _user_text(e)
+            if t:
+                return t
+    return ""
+
+
+def context_tokens(path):
+    for e in reversed(list(_entries(path, 400_000))):
+        u = (e.get("message") or {}).get("usage") if isinstance(e.get("message"), dict) else None
+        if u:
+            return u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
+    return 0
+
+
+# ---------- rules ----------
+
+def child_verdict(text):
+    """None - pass; a string - why the child's final report is returned."""
+    bare = re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", text)  # owner quotes, code, links may stay Russian
+    if re.search(r"[А-Яа-яЁё]{3,}", bare):
+        return ("Child agents report in ENGLISH only. Rewrite the final report in English, ≤ 5 lines; "
+                "quote the owner verbatim in «…».")
+    rows = [r for r in text.splitlines() if r.strip()]
+    if len(rows) <= CHILD_LINES or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
+        return None
+    return (f"MANDATORY: the final report has {len(rows)} lines > {CHILD_LINES}. Rewrite in ≤ 5 lines, ≤ 20 words each "
+            "(status · answer + numbers · branch + SHA · card or file path · deviations); details go into the card / a file. "
+            "Only if more is truly needed, add one line «Reason: …».")
+
+
+def measure(text):
+    """(prose lines, tables, table body rows) of a markdown message. A ``` block counts like a table:
+    one table, every non-empty line a row, the fences themselves nothing."""
+    prose = tables = rows = 0
+    in_table = in_code = False
+    for raw in text.splitlines():
+        s = raw.strip()
+        if s.startswith(("```", "~~~")):
+            in_table = False
+            if not in_code:
+                tables += 1
+            in_code = not in_code
+            continue
+        if in_code:
+            if s:
+                rows += 1
+            continue
+        if not s:
+            in_table = False
+            continue
+        if s.startswith("|"):
+            if not in_table:
+                in_table, tables = True, tables + 1
+                continue  # header row
+            if not re.fullmatch(r"\|[\s:|-]+\|?", s):
+                rows += 1
+        else:
+            in_table = False
+            prose += 1
+    return prose, tables, rows
+
+
+def length_verdict(text, agent_event):
+    lines = text.strip().splitlines()
+    if lines and LEN_ESCAPE.search(lines[0]):
+        return None
+    prose, tables, rows = measure(text)
+    if agent_event:
+        if prose <= AGENT_PROSE and tables <= 1 and rows <= AGENT_ROWS:
+            return None
+        return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {AGENT_PROSE}/1/{AGENT_ROWS}. Короче."
+    if prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS:
+        return None
+    return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
+
+
+def go_verdict(text):
+    if GO_ESCAPE.search(text):
+        return None
+    tail = "\n".join(text.strip().splitlines()[-6:])
+    tail = re.sub(r"«[^»]*»|`[^`]*`|\"[^\"]*\"", "", tail)  # quoted examples are not a question
+    if not GO_ASK.search(tail):
+        return None
+    return "Не спрашивай «запускать?» — запусти. Решение владельца → строка «Owner decision: …»."
+
+
+def agree_verdict(text):
+    lines = [ln for ln in re.sub(r"```.*?```", "", text, flags=re.S).splitlines() if ln.strip()]
+    first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
+    if AGREE_OPEN.search(first) and not re.search(r"\d", first):
+        return "Первая строка — число, не «согласен»."
+    return None
+
+
+def spawn_verdict(inp):
+    """None - pass; a string - why the Agent call is refused (title of an executor / verifier / critic spawn)."""
+    kind = inp.get("subagent_type")
+    desc = inp.get("description")
+    if kind not in SPAWN_ROLE or not isinstance(desc, str):
+        return None
+    if re.fullmatch(SPAWN_ROLE[kind] + SPAWN_TITLE, desc.strip()):
+        return None
+    return ("The Agent description is «%s · [ID · ]<topic-kebab> · v<N>» - one topic name, the same ID and vN for the executor "
+            "and its verifier." % SPAWN_ROLE[kind])
+
+
+def log_block(d, hits):
+    """One JSON line per block: the base of a count of how often each rule fires."""
+    if BLOCK_LOG.lower() == "off":
+        return
+    try:
+        import time
+        os.makedirs(os.path.dirname(BLOCK_LOG), exist_ok=True)
+        with open(BLOCK_LOG, "a", encoding="utf-8") as f:
+            for pid in hits:
+                f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": d.get("hook_event_name"), "hook": pid,
+                                    "session": d.get("session_id")}) + "\n")
+    except Exception:
+        pass
+
+
+# ---------- handlers ----------
+
+def on_prompt(d):
+    ctx = []
+    path = d.get("transcript_path")
+    if path and os.path.exists(path):
+        n = context_tokens(path)
+        if n >= CTX_LIMIT:
+            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff (state, "
+                       "running work with ids, open items, next step) to the handoff file the project rules name; none → "
+                       ".claude/handoff.md in the working directory. Never ask the owner for /clear.")
+    prompt = d.get("prompt") or ""
+    if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
+        ctx.append(CHECK)
+    if ctx:
+        return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
+    return None
+
+
+def on_pretool(d):
+    if d.get("tool_name") not in SPAWN_TOOLS:
+        return None
+    why = spawn_verdict(d.get("tool_input") or {})
+    if not why:
+        return None
+    log_block(d, ["spawn-title"])
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}
+
+
+def on_stop(d):
+    path = d.get("transcript_path")
+    if not path or not os.path.exists(path) or d.get("stop_hook_active"):
+        return None  # the retry after our block: never block twice
+    text = d.get("last_assistant_message")
+    if not isinstance(text, str):
+        text = last_text(path)
+    if not text:
+        return None
+    if WORKER_PREAMBLE.search(first_user_text(path)):  # an Orca worker session = a child
+        why = child_verdict(text)
+        hits = ["child-report"] if why else []
+    else:
+        event = bool(AGENT_EVENT.search(last_user_text(path)))
+        checks = [("length", length_verdict(text, event)), ("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
+        hits = [pid for pid, msg in checks if msg]
+        why = "\n".join(msg for _, msg in checks if msg)
+    if not why:
+        return None
+    log_block(d, hits)
+    return {"decision": "block", "reason": why}
+
+
+def on_subagent_stop(d):
+    text = d.get("last_assistant_message")
+    if not isinstance(text, str):
+        path = d.get("agent_transcript_path")
+        text = last_text(path) if path and os.path.exists(path) else ""
+    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS:
+        why = child_verdict(text) if text else None
+        if why:
+            log_block(d, ["child-report"])
+            return {"decision": "block", "reason": why}
+    return None
+
+
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool}
+
+
+def main():
+    d = json.loads(_RAW) if _RAW is not None else json.load(sys.stdin)
+    fn = HANDLERS.get(d.get("hook_event_name"))
+    if not fn or silent(d):
+        return
+    out = fn(d)
+    if out:
+        sys.stdout.write(json.dumps(out))  # ASCII-escaped: no console encoding can break the Russian text
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        pass

@@ -1,0 +1,133 @@
+"""Install the portable workflow into ~/.claude (TK-1027, В-294). Idempotent; every file it would overwrite is backed up first.
+
+    python tools/portable-workflow/install.py [--home DIR] [--dry-run]
+
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py ->
+<home>/.claude/hooks; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
+registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse Agent|Task), keeping every
+other entry. Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
+import argparse
+import json
+import os
+import shutil
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->"
+SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
+HOOK = "workflow_hooks.py"
+EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", "Agent|Task"))
+
+
+class Run:
+    def __init__(self, home, dry):
+        self.claude = os.path.join(home, ".claude")
+        self.dry = dry
+        self.stamp = time.strftime("%Y%m%d-%H%M%S")
+        self.backup = os.path.join(self.claude, "backups", "workflow-portable-" + self.stamp)
+
+    def say(self, msg):
+        print(("[dry-run] " if self.dry else "") + msg)
+
+    def save_old(self, path):
+        """Move an existing file or directory into the backup folder (never deleted)."""
+        rel = os.path.relpath(path, self.claude)
+        dest = os.path.join(self.backup, rel)
+        self.say(f"backup {path} -> {dest}")
+        if not self.dry:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copy2(path, dest) if os.path.isfile(path) else shutil.copytree(path, dest)
+
+    def copy_file(self, src, dst):
+        if os.path.exists(dst):
+            if open(src, "rb").read() == open(dst, "rb").read():
+                self.say(f"same    {dst}")
+                return
+            self.save_old(dst)
+        self.say(f"copy    {dst}")
+        if not self.dry:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+
+    def copy_tree(self, src, dst):
+        for root, _, files in os.walk(src):
+            for name in sorted(files):
+                if name.endswith(".pyc"):
+                    continue
+                s = os.path.join(root, name)
+                self.copy_file(s, os.path.join(dst, os.path.relpath(s, src)))
+
+    def merge_claude_md(self):
+        src = open(os.path.join(HERE, "CLAUDE.md"), encoding="utf-8").read().strip()
+        block = f"{BEGIN}\n{src}\n{END}\n"
+        dst = os.path.join(self.claude, "CLAUDE.md")
+        old = open(dst, encoding="utf-8").read() if os.path.exists(dst) else None
+        if old is None:
+            new = block
+        elif BEGIN in old and END in old:
+            head, rest = old.split(BEGIN, 1)
+            new = head + block + rest.split(END, 1)[1].lstrip("\n")
+        else:
+            new = old.rstrip("\n") + "\n\n" + block
+        if new == old:
+            self.say(f"same    {dst}")
+            return
+        if old is not None:
+            self.save_old(dst)
+        self.say(f"write   {dst} (the workflow block between the two marker lines)")
+        if not self.dry:
+            open(dst, "w", encoding="utf-8", newline="\n").write(new)
+
+    def hook_command(self):
+        home = os.path.dirname(self.claude)
+        if os.name == "nt":
+            if not home.isascii() and os.path.isdir(home):  # a Cyrillic HOME breaks the shell: use the ASCII 8.3 path of the home folder
+                import ctypes
+                buf = ctypes.create_unicode_buffer(1024)
+                if ctypes.windll.kernel32.GetShortPathNameW(home, buf, 1024):
+                    home = buf.value  # `.claude/hooks/workflow_hooks.py` stays as is: it is the marker that makes a second install a no-op
+            return 'python -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK).replace("\\", "/")
+        return 'python3 -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK)
+
+    def register(self):
+        path = os.path.join(self.claude, "settings.json")
+        raw = open(path, encoding="utf-8").read() if os.path.exists(path) else "{}"
+        data = json.loads(raw)
+        cmd = self.hook_command()
+        hooks = data.setdefault("hooks", {})
+        for event, matcher in EVENTS:
+            entries = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
+            entry = {"hooks": [{"type": "command", "command": cmd, "timeout": 10}]}
+            if matcher:
+                entry = {"matcher": matcher, **entry}
+            hooks[event] = entries + [entry]
+        new = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        if new == raw:
+            self.say(f"same    {path}")
+            return
+        if os.path.exists(path):
+            self.save_old(path)
+        self.say(f"write   {path} (hook entries: {', '.join(e for e, _ in EVENTS)}; command: {cmd})")
+        if not self.dry:
+            open(path, "w", encoding="utf-8", newline="\n").write(new)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--home", default=os.path.expanduser("~"), help="the user's home (default ~); its .claude is the target")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    r = Run(os.path.abspath(a.home), a.dry_run)
+    agents = os.path.join(HERE, "agents")
+    for name in sorted(os.listdir(agents)):
+        r.copy_file(os.path.join(agents, name), os.path.join(r.claude, "agents", name))
+    r.copy_tree(os.path.join(HERE, "skills", SKILL), os.path.join(r.claude, "skills", SKILL))
+    r.copy_file(os.path.join(HERE, "hooks", HOOK), os.path.join(r.claude, "hooks", HOOK))
+    r.merge_claude_md()
+    r.register()  # last: the hook file exists, so a Windows short path can be taken
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

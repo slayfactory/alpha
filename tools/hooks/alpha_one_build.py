@@ -28,9 +28,13 @@ REASON_DOWN = ("Хук запрета сборок alpha не работает (
                "Хук: ~/.claude/hooks/alpha_one_build.py (копия — tools/hooks/); не получилось — сообщите CEO.")
 
 
+# TK-1027: the alpha tree itself («…/visual projects/alpha» and below), not any path or command that merely contains «alpha»
+# (a build in another project, or a command naming «alphabet», was refused here)
+ALPHA_TREE = re.compile(r"visual projects/alpha(?:/|$|[\s\"'])", re.I)
+
+
 def in_alpha(text):
-    t = str(text or "")
-    return "visual projects" in t.replace("\\", "/").lower() and "alpha" in t.lower()
+    return bool(ALPHA_TREE.search(str(text or "").replace("\\", "/")))
 
 
 def deny(reason):
@@ -56,7 +60,7 @@ def main():
     cmd = (data.get("tool_input") or {}).get("command") or ""
     if not BUILD.search(cmd) or re.search(r"ssh", cmd):
         return
-    if "alpha" not in (str(data.get("cwd") or "") + " " + cmd).lower():
+    if not in_alpha(" ".join((str(data.get("cwd") or ""), os.environ.get("CLAUDE_PROJECT_DIR") or "", cmd))):
         return
     deny(REASON_LOCAL)
 
