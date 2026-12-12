@@ -1,0 +1,22 @@
+2025
+S 2.5 T 0.5: n 247 E +0.03 | without top 3 (n 244) E +0.02 | without best month 2025-11 (n 187) E -0.04 | without best coin XPLUSDT (n 242) E +0.02 | top 3 sum +1.6 % of Σ +7.6 %
+S 6 T 1: n 247 E +0.26 | without top 3 (n 244) E +0.25 | without best month 2025-11 (n 187) E +0.23 | without best coin 4USDT (n 242) E +0.25 | top 3 sum +3.2 % of Σ +64.3 %
+S 6 T 2: n 247 E +0.08 | without top 3 (n 244) E +0.05 | without best month 2025-10 (n 171) E +0.05 | without best coin XPLUSDT (n 242) E +0.04 | top 3 sum +6.0 % of Σ +19.0 %
+S 6 T 4: n 247 E +0.10 | without top 3 (n 244) E +0.05 | without best month 2025-10 (n 171) E -0.07 | without best coin PTBUSDT (n 244) E +0.05 | top 3 sum +12.3 % of Σ +24.6 %
+S 6 T 10: n 247 E +0.35 | without top 3 (n 244) E +0.23 | without best month 2025-09 (n 206) E +0.14 | without best coin XPLUSDT (n 242) E +0.22 | top 3 sum +30.3 % of Σ +87.2 %
+S 8 T 10: n 247 E +0.41 | without top 3 (n 244) E +0.29 | without best month 2025-09 (n 206) E +0.24 | without best coin XPLUSDT (n 242) E +0.28 | top 3 sum +30.3 % of Σ +100.3 %
+S 4 T 10: n 247 E +0.32 | without top 3 (n 244) E +0.20 | without best month 2025-10 (n 171) E +0.02 | without best coin COMMONUSDT (n 244) E +0.20 | top 3 sum +30.2 % of Σ +78.0 %
+S 12 T 4: n 247 E +0.32 | without top 3 (n 244) E +0.27 | without best month 2025-10 (n 171) E +0.09 | without best coin XPLUSDT (n 242) E +0.24 | top 3 sum +12.5 % of Σ +77.9 %
+S 12 T 12: n 247 E +0.58 | without top 3 (n 244) E +0.44 | without best month 2025-08 (n 217) E +0.42 | without best coin PTBUSDT (n 244) E +0.44 | top 3 sum +36.3 % of Σ +142.8 %
+S 6 T None: n 247 E +0.04 | without top 3 (n 244) E -0.53 | without best month 2025-10 (n 171) E -0.51 | without best coin ALPINEUSDT (n 244) E -0.26 | top 3 sum +138.6 % of Σ +9.3 %
+2026
+S 2.5 T 0.5: n 367 E +0.04 | without top 3 (n 364) E +0.04 | without best month 2026-09 (n 336) E +0.02 | without best coin RIVERUSDT (n 361) E +0.04 | top 3 sum +1.4 % of Σ +15.8 %
+S 6 T 1: n 367 E +0.34 | without top 3 (n 364) E +0.33 | without best month 2026-07 (n 336) E +0.28 | without best coin SIRENUSDT (n 361) E +0.33 | top 3 sum +2.9 % of Σ +123.3 %
+S 6 T 2: n 367 E +0.61 | without top 3 (n 364) E +0.60 | without best month 2026-08 (n 331) E +0.56 | without best coin AKEUSDT (n 363) E +0.60 | top 3 sum +5.9 % of Σ +224.8 %
+S 6 T 4: n 367 E +1.11 | without top 3 (n 364) E +1.09 | without best month 2026-08 (n 331) E +1.04 | without best coin SIRENUSDT (n 361) E +1.09 | top 3 sum +11.9 % of Σ +407.1 %
+S 6 T 10: n 367 E +1.82 | without top 3 (n 364) E +1.75 | without best month 2026-01 (n 334) E +1.71 | without best coin SIRENUSDT (n 361) E +1.73 | top 3 sum +30.1 % of Σ +666.6 %
+S 8 T 10: n 367 E +1.76 | without top 3 (n 364) E +1.69 | without best month 2026-10 (n 336) E +1.59 | without best coin SIRENUSDT (n 361) E +1.67 | top 3 sum +30.1 % of Σ +644.2 %
+S 4 T 10: n 367 E +1.02 | without top 3 (n 364) E +0.94 | without best month 2026-10 (n 336) E +0.90 | without best coin SKYAIUSDT (n 364) E +0.94 | top 3 sum +30.1 % of Σ +372.9 %
+S 12 T 4: n 367 E +1.26 | without top 3 (n 364) E +1.24 | without best month 2026-08 (n 331) E +1.11 | without best coin 4USDT (n 362) E +1.22 | top 3 sum +11.9 % of Σ +462.6 %
+S 12 T 12: n 367 E +1.31 | without top 3 (n 364) E +1.22 | without best month 2026-10 (n 336) E +1.13 | without best coin 4USDT (n 362) E +1.19 | top 3 sum +35.9 % of Σ +480.2 %
+S 6 T None: n 367 E +0.81 | without top 3 (n 364) E +0.57 | without best month 2026-01 (n 334) E +0.50 | without best coin PIPPINUSDT (n 361) E +0.69 | top 3 sum +88.9 % of Σ +297.4 %
