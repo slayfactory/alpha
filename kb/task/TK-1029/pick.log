@@ -1,0 +1,12 @@
+all 615 cls D=1%: {'nobreak': 176, 'noreturn': 72, 'held': 334, 'failed': 33, 'open': 0}
+  rt 441 {'nobreak': 135, 'noreturn': 49, 'held': 236, 'failed': 21, 'open': 0}
+  trail 132 {'nobreak': 6, 'noreturn': 23, 'held': 93, 'failed': 10, 'open': 0}
+  stop 42 {'nobreak': 35, 'noreturn': 0, 'held': 5, 'failed': 2, 'open': 0}
+rt held, 24 h full: n=235 post24_min min/p25/med/p75/max -61.76/-14.93/-9.33/-5.83/-1.00
+  band entry before our exit: n=26 post24_min min/p25/med/p75/max -37.43/-13.30/-10.76/-9.01/-1.96
+  of which break -> band entry < 1 s (flash wick): 15
+  and break -> band entry >= 1 s: n=11 post24_min min/p25/med/p75/max -37.43/-13.57/-9.04/-6.49/-1.96
+trail wins, retest held, peak >= 120 s before exit: n=6 pnl_pct min/p25/med/p75/max 0.16/0.20/0.27/0.35/1.11
+failed retests (ASCII symbol): n=33 r4_max min/p25/med/p75/max 0.09/1.80/3.42/5.34/27.88
+failed retests (ASCII symbol): n=33 r24_max min/p25/med/p75/max 0.09/2.99/5.45/16.75/54.20
+picked: [('R1', 'ALTUSDT', '1762153682617'), ('R3', 'APRUSDT', '1762610395717'), ('R1', 'BEATUSDT', '1766634000588'), ('R2', '4USDT', '1767582438809'), ('R2', 'SKLUSDT', '1784182430782')]
