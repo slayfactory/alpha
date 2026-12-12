@@ -326,9 +326,12 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner words: n/a — own helper task"), [])
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
-    def test_vessel_row_never_blocks(self):  # В-282: a VESSELS row is guidance, a brief without it passes
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", "Owner: «ну вот постоянно складывалось»"), [])
-        self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", "Owner: «ну вот постоянно складывалось»"), [])
+    def test_thesis_gate_only_for_executors(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance
+        brief = "Owner: «ну вот постоянно складывалось»"
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief), ["spawn-thesis"])
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: what we see → what we do → why money comes"), [])  # no Vessel / Ceiling needed
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only"), [])
+        self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_other_agents_and_missing_fields_pass(self):
         self.assertEqual(spawn("Explore", "look", "find x"), [])

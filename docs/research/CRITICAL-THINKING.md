@@ -1,6 +1,6 @@
 # Critical thinking: how a fact is checked here (В-277, В-278; В-282 — the flexible half)
 
-The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record. Two axes (true / false × positive / negative) say what a claim is worth; **flexibility (В-282, owner 12.12) says what to do next: no result kills or crowns a variant, every result is a direction to develop.** Who holds what (owner 12.12): the coordinator uses the moves and «be water» in discussion with the owner and labels it «моё рассуждение, не вердикт»; the hard verdict on a study and the framing check are the critic's (`.claude/agents/critic.md`, preferences 49).
+The standard for every thread — coordinator, executor, critic, verifier (`.claude/preferences.md` items 0, 0a). The cases are of 11.12.2026; each is told in two lines and linked to its record. Two axes (true / false × positive / negative) say what a claim is worth; **flexibility (В-282, owner 12.12) says what to do next: no result kills or crowns a variant, every result is a direction to develop.** Who holds what: preferences 49.
 
 Owner 11.12.2026, the order for this page: «Не аннигилируем факты а факт чекаем, проверяем.» · «именно само мышление».
 
@@ -55,7 +55,7 @@ A statement is the last link of a chain: **a count → whose definitions → wha
 - Was: «0 stops in 16 months» was not shown against the base at all; and no faster exit paid, while the opposite — a wider stop, +0,7 … +1,1 pp a month in 4 of 4 periods — was never counted.
 - Should be: the plus first, then one caveat with its price: «the 9 tail trades were caught on the data the rule was picked on; one missed = −5 … −10 %». It came due in 27 days (`reviews/tk999-critic-2026-12-11.md`, `reviews/tk1000-critic-2026-12-11.md`).
 
-**After a run, every result is a direction (В-282).** Say what part works, why, and what to develop next — for the best variant, for the earlier steps of a titration and for the outsider alike. The pre-registered rule is the record of what was planned and how it is counted; it labels the reading and kills nothing. A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never relabelled «работает» to fit the look. A plus found after the look is labelled «found after the look» and developed — its own pre-registration, trades not seen yet, every cut looked at counted. Rigid stays only the measurement: look-ahead, fills, fees, latency, reconciliation with the reference and the trial counter are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
+**After a run, moves 5–7 give directions (principle: RULEBOOK §4, В-282).** A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never relabelled «работает» to fit the look. A plus found after the look is labelled «found after the look» and developed — its own pre-registration, trades not seen yet, every cut looked at counted. The measurement gates (look-ahead, fills, fees, latency, reconciliation, the trial counter) are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
 
 ## 3. Answering the owner
 

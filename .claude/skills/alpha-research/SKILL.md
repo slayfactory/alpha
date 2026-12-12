@@ -15,7 +15,7 @@ description: >
 
 A backtest is a measurement, not a result. Research differs from brute-force search in that the question, the data,
 the metric and the reading rule are written **before** the run, and the result is read with the noise and the number of trials.
-**Research is search (В-282):** no result kills or crowns a variant — a better step of a titration is not the winner and the earlier steps stay, an outsider stays alive, «no money» is not a dead end. The result is a direction: what part works, why, what to develop next. Only the measurement is rigid (look-ahead, fills, fees, latency, reconciliation, the trial counter).
+**Research is search (RULEBOOK §4, В-282):** the result is a direction, never a closure; only the measurement is rigid — gates 2 and 4 below.
 
 The basis is the skill [quant-research-skill](https://github.com/Jimmy7892/quant-research-skill) (MIT,
 `LICENSE-quant-research-skill`), reworked for the project: its generic method references are in `references/` (English),

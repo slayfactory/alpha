@@ -13,10 +13,10 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
   browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
-  data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief; a VESSELS row is guidance and never
-  blocks a spawn, В-282), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
+  data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, «Thesis:» of an executor — no thesis, no run;
+  the VESSELS row is guidance and never blocks a spawn, В-282), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child),
-ids and bps in `backticks` or «…» (style), «Owner words: n/a — reason» (spawn), «Owner delete: «…»»
+ids and bps in `backticks` or «…» (style), «Owner words: n/a — reason» / «Row: n/a — reason» (spawn), «Owner delete: «…»»
 (delete), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug)."""
 import sys
 
@@ -50,13 +50,13 @@ GO_ASK = re.compile(
     r"жду\s+(тво(его|й|ё)|ваш)|нужно\s+тво[её]\s*«?да|скажи\s*«?да|дай\s+(добро|го|отмашку)|"
     r"тво[её]\s+«да»|после\s+твоего\s+«?да|shall i (launch|start|run)|should i (launch|start|run))", re.I)
 
-CHECK = ("В-264 / В-282 check before reporting this child result to the owner: (1) place it on the two axes, cell true+ / false+ / "
-         "true− / false−; «работает» → attack false+ (one period? by construction? best of how many? few trades?); «не работает» → "
-         "attack false− (untested variants, opposite direction, Σ $ only, one-line story). A cell is a label, never a closure: no "
-         "result kills or crowns a variant, no «dead end», no «winner»; an outsider stays alive. (2) stops n·$ and small minuses n·$ as "
-         "separate lines by month; key metrics: перехай, win rate, Sharpe, stops / minuses n and in a row, R:R. "
-         "(3) best working variant first, then the development paths: what part works, why, the next variants (outsiders too). "
-         "(4) owner idea → critic; never «closed»: say what to develop. (5) ≤ 4 lines + compact table, no task ids.")
+CHECK = ("В-264 / В-282 check before reporting this child result to the owner: (1) the cell (true+ / false+ / true− / false−) and its "
+         "attack come from the critic record (preferences 49); none → say «моё рассуждение, не вердикт» / «проверяю у критика». "
+         "A cell is a label, never a closure: no result kills or crowns a variant, no «тупик», no «winner»; an outsider stays alive. "
+         "(2) stops n·$ and small minuses n·$ as separate lines by month; key metrics: перехай, win rate, Sharpe, stops / minuses n "
+         "and in a row, R:R. (3) best working variant first, then the critic's development paths relayed uncut: what part works, why, "
+         "the next variants (outsiders too). (4) owner idea → critic; never «closed»: say what to develop. "
+         "(5) ≤ 4 lines + compact table, no task ids.")
 
 
 # ---------- transcript reading ----------
@@ -294,6 +294,7 @@ SCRATCH = re.compile(r"(?i)(?:^|[-_./])(?:tmp|test|bench|scratch|smoke)(?![A-Za-
 DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
 OWNER_QUOTE = re.compile(r"«[^»]+»")
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
+ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
 ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
@@ -425,6 +426,9 @@ def spawn_verdict(inp):
     if not OWNER_QUOTE.search(prompt) and not OWNER_NA.search(prompt):
         out.append(("spawn-quote", "Preferences 18, 26 (08.12 «нахуй ты теневика включил»): the brief is the owner's words verbatim in "
                                    "«…» plus context. A task of your own: a line «Owner words: n/a — <reason>»."))
+    if kind == "executor" and not ROW_NA.search(prompt) and not re.search(r"\bThesis\s*:", prompt):
+        out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): an executor brief carries «Thesis:» (one line: what we see → what we do → "
+                                    "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
     return out
 
 

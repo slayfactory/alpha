@@ -11,6 +11,7 @@ qualify: a risk premium someone is paid to bear, a flow that is forced
 (rebalancing, expiry, liquidation), a constraint on a class of participants, a
 slow diffusion of information. Candidates that do not qualify: "the 14-period
 RSI works on this pair", "the backtest looks good".
+In П-42 (В-273) any observable event qualifies: the mechanism is a reason to look, never a gate. «Who is forced to trade» stays one search heuristic for WHERE to look (forced flow is often where the alpha is), not a condition.
 
 Ask who is on the other side and why they keep taking it. If there is no
 plausible answer, the study is a search over noise. That is allowed, but say

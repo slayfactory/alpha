@@ -97,7 +97,7 @@ break-even cost sits comfortably above realistic costs, the mechanism still
 makes sense. Size on the **out-of-sample** estimate, discounted further for the
 trial count. Never size on in-sample.
 
-**Not adopted.** The criterion is not met. Write it up anyway, with what part did work, the cells read and the paths to develop; the idea is not dead — it is not a winner at this definition, size and data. A documented result stops the same cell from being re-run next quarter, which is worth real money, and shows where to look next.
+**Not adopted.** The criterion is not met. Write it up anyway, with what part did work, the cells read and the paths to develop; the idea is not dead — it is not adopted at this definition, size and data. A documented result stops the same cell from being re-run next quarter, which is worth real money, and shows where to look next.
 
 **Retest.** Genuinely inconclusive, and there is *new* data or a *new* market
 to test on. Not "run it again on the same data with a tweak": that is fitting

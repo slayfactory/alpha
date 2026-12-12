@@ -6,7 +6,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 
 ## 1. Frame
 - Month % = wins n × W − small minuses n × S − stops n × L; size multiplies all three. Every result shows the four vessels and NET. [F03]
-- A task is framed as one VESSELS row: vessel · reason (who pays) · pp a month · COUNTED ceiling · opposite direction · data that sees the object. The row is guidance: it frames a task and goes into the brief, a missing row blocks nothing (В-282). [F04, F06]
+- A task is framed as one VESSELS row: vessel · reason (why money comes; who pays only where the feed shows it) · pp a month · COUNTED ceiling · opposite direction · data that sees the object. The row is guidance: it frames a task and goes into the brief, a missing row blocks nothing (В-282). [F04, F06]
 - The counted ceiling (a count under an hour is always made) sizes the expectation and orders the queue: a ceiling < 0,2 pp a month is a small lever for the ledger, not a reason to refuse a task; an estimate orders nothing (В-282). [F05]
 - Target = the next rung (digest 13) as the SUM of levers, never one task's bar; nothing above 5 for now (В-271). [F07, F08, C16]
 - A level is quoted with its deposit, the order-book depth cost at that deposit and the fill line named (engine fills or book replay); a rung is not «reached» while the two fill lines disagree (В-271, В-274). [T11]
@@ -15,9 +15,9 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Thought experiment first: budget from the target → hypothesis → tune; a benchmark is a plan row, not a gain. [F10]
 
 ## 2. Before a run
-- Thesis in one line: what we see → what we do → why money comes (who pays). No thesis, no run (В-272: the data and the trial counter need a named object); a grid only along the axes the thesis names (C7); the best cell of a grid is a direction, never the winner, and cuts none of its neighbours (В-282). [B01, B10]
+- Thesis in one line: what we see → what we do → why money comes (a reason, never a condition on who is forced or pays: В-273). No thesis, no run (В-272: the data and the trial counter need a named object); a grid only along the axes the thesis names (C7); the best cell of a grid is a direction, never the winner, and cuts none of its neighbours (В-282). [B01, B10]
 - The data SEE the object at the decision moment (wall → book, not tape; liquidation → liquidation stream). A proxy is not run: «no data». Before «no data» on Binance book / liquidations / ticks: CryptoHFTData (key on srv). [B02, B19]
-- His words (verbatim, digest 17) in two columns: his word | our definition | decides?; a condition he never said goes to the coordinator first. Name the scope of an inherited conclusion; restate and credit his idea. [B04, L07]
+- His words (verbatim, digest 17) in two columns: his word | our definition | decides?; a condition he never said: the routing is `.claude/agents/critic.md` (framing check). Name the scope of an inherited conclusion; restate and credit his idea. [B04, L07]
 - The comparison answers the question asked (both written). State the smallest effect the bar sees and a dumb rule beside it; blind → «expected unclear». [B05, B06]
 - Plan numbers vs his design; unit cost × count; data sanity; a smoke slice. [B03]
 - Prereg (immutable; amend, never edit): thesis · row · data · frozen set · variants table (columns in trade order, values from run arguments) · metric set (§5) · trial budget · reading rule (§4: what is counted, how the result is labelled — the record of the plan, not a guillotine) · falsifier with a number (what would show the idea wrong at THIS definition; a label, not a closure). [B07, B09, B11, B12]
@@ -58,9 +58,9 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Every «yes»: found on these data? best of how many? by construction? how few trades? unseen days? Stated as good + ONE caveat (digest 3). [V09, P09]
 - Every «no»: nearest-to-working variant, the opposite action counted, stops and small minuses separately, the list of what was NOT checked, and the paths to develop it. «No edge» = no money at the tested definition, size and data, said only after the method was audited against the source idea; never a one-line «не работает: <story>», never «dead end». [V08, F06]
 - Cutting stops + small minuses is a result even if Σ $ stays flat; the trade-off is stated in counts, never dismissed (В-263). A skip filter is judged by stop enrichment (stops cut % vs trades cut %), never «without N stops ≈ 0». [V04, V10]
-- Twin not beaten → «плюс, не отличим от волатильности»; bar «net > 0 in both years». After a run, moves 5–7 give leads, not verdicts. [V11, V12]
+- Twin not beaten → «плюс, не отличим от волатильности»; bar «net > 0 in both years». [V11, V12]
 - Words: stored (Chronicle) works / does not work / unclear / descriptive label the reading at its date and close nothing; class and cell in `--metric`: true plus = TP · true minus = TN · framed, lead, not distinguishable = unclear + class · «не посчитано» = unclear. The hypothesis row (`chron.py hyp`) keeps «next step»; `dropped` only on the owner's word (В-282). [V14, C8]
-- Claims about a study go through the critic, cards are read before an item is called open: digest 6 and 9. The coordinator states no final verdict on a study without a critic record; in discussion his reasoning is labelled «моё рассуждение, не вердикт» (preferences 49, В-282). [V05, V18]
+- Claims about a study go through the critic, cards are read before an item is called open: digest 6 and 9. The coordinator's side: preferences 49. [V05, V18]
 
 ## 5. Reporting
 - Line 1: its line in trading words + number (digest 14; Да / Нет / Частично / Не посчитано); last line: the count that decides it and its cost. [F01, V15, P15]

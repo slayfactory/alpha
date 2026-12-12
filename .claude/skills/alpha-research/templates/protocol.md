@@ -4,14 +4,14 @@
 **Approval:** critic PASS on the row and this protocol (date, record path); the owner's design words quoted verbatim in the brief.
 
 ## 1. VESSELS row
-Vessel · reason (who pays) · pp a month at the stated deposit · the COUNTED ceiling (a count, before the run) · the opposite direction · the data that SEES the object (`docs/research/VESSELS.md` § 2).
+Vessel · reason (why money comes; who pays only where the feed shows it — a reason, never a condition) · pp a month at the stated deposit · the COUNTED ceiling (a count, before the run) · the opposite direction · the data that SEES the object (`docs/research/VESSELS.md` § 2).
 
 ## 2. Question and decision
 - The question: <what we want to find out>.
 - If «yes» → <what we do>. If «no» → <what part we develop next and how>. If «unclear» → <which new data and when>. Every outcome ends in development paths; none closes the idea (В-282).
 
 ## 3. Thesis
-One line: payer → event → reaction. No thesis — «search over noise», no run.
+One line: what we see → what we do → why money comes (В-273: no condition on who is forced or pays). No thesis — «search over noise», no run.
 
 ## 4. Hypothesis and refutation
 - H1: <a statement with a number>.
