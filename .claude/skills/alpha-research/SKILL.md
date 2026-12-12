@@ -3,7 +3,7 @@ name: alpha-research
 description: >
   The research procedure in the alpha project (the П-42 breakout engine on Binance data): VESSELS row and thesis → protocol
   pre-registered in the Chronicle before the run (critic PASS) → run strictly by the protocol → report with noise and the number of
-  trials → verdict by a rule written in advance → journal. Load before a step that leads to a trading
+  trials → reading of the result by a rule written in advance (a label, no closure: В-282) → development paths → journal. Load before a step that leads to a trading
   conclusion: a new hypothesis, protocol, grid/backtest of variants, comparison of variants, parameter selection,
   reading a result, verdict, loss analysis — even if asked for «быстро одно число» (a quick single number). Not needed for
   speed measurements, infrastructure, data transfers and code edits without a trading conclusion.
@@ -14,7 +14,8 @@ description: >
 **All research rules are one file: `docs/research/RULEBOOK.md`** (frame · before a run · the run · the verdict · reporting). Read it at the start of a task. This skill holds the procedure and the method references; it no longer carries rules of its own.
 
 A backtest is a measurement, not a result. Research differs from brute-force search in that the question, the data,
-the metric and the verdict rule are written **before** the run, and the result is read with the noise and the number of trials.
+the metric and the reading rule are written **before** the run, and the result is read with the noise and the number of trials.
+**Research is search (RULEBOOK §4, В-282):** the result is a direction, never a closure; only the measurement is rigid — gates 2 and 4 below.
 
 The basis is the skill [quant-research-skill](https://github.com/Jimmy7892/quant-research-skill) (MIT,
 `LICENSE-quant-research-skill`), reworked for the project: its generic method references are in `references/` (English),
@@ -34,8 +35,8 @@ the scripts in `scripts/`. The ManifoldBT engine advertising and the position-si
 
 ## The order of work — five gates
 
-Before gate 1, for every task of the breakout line (П-42): the VESSELS row (RULEBOOK §1, `VESSELS.md` § 2) and the one-line thesis (RULEBOOK §2).
-Every step ends with a gate; not passing is a finding, not an obstacle to be bypassed.
+Before gate 1, for a task of the breakout line (П-42): frame it with the VESSELS row (RULEBOOK §1, `VESSELS.md` § 2) and the one-line thesis (RULEBOOK §2) — guidance, a missing row blocks nothing (В-282).
+Every measurement gate (2 and 4) is rigid; a step that does not pass a result gate is a finding with development paths, not a closure and not an obstacle to be bypassed.
 
 | step | question | gate (the rules are in the RULEBOOK) |
 |---|---|---|
@@ -43,10 +44,10 @@ Every step ends with a gate; not passing is a finding, not an obstacle to be byp
 | 2. Honest run | is the measurement honest? | §3: fee, window, fills, delay, reconciliation with the reference before any number |
 | 3. Surface | is there an edge or one lucky cell? | neighbours of the same sign, only for a titration that has a thesis (`references/03-surface.md`) |
 | 4. Search correction | was it brute-force that did this? | §2 trial counter; Holm / DSR printed as info columns (`references/04-selection-bias.md`, `07-effective-sample.md`) |
-| 5. Verdict | what do we do? | §4: the rule from the protocol, unchanged; the four cells; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
+| 5. Reading | what part works, why, what next? | §4: the label by the rule from the protocol, unchanged; the two axes (four cells); the development paths; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
 
 Read the step's reference on entering the step: 1 — `references/01-framing.md`; 3 — `03-surface.md`;
-4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md`, the sample —
+4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md` (the reading), the sample —
 `worked-example.md`; a live bot — `10-live-monitoring.md`; drawdown — `08-drawdown-risk.md`.
 
 **Gate 0 before a pass > 15 min (RULEBOOK §2, compute only the delta):** the extract — `python tools/registry/guard.py plan --steps <steps file>`; the critic checks it. A new binary equal to the old one byte for byte — record `guard.py equiv`.
@@ -55,6 +56,6 @@ The three-stage check of a rule (В-261) is RULEBOOK §3; the framing check of e
 
 ## Roles
 
-Who decides what: digest 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`).
+Who decides what: digest 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`); the critic places the result on the two axes, attacks the cell, and ends with the development paths (`.claude/agents/critic.md`).
 
 If pressed «give one number» — give the mean and the interval and say in one phrase why not the maximum.

@@ -4,18 +4,18 @@
 **Approval:** critic PASS on the row and this protocol (date, record path); the owner's design words quoted verbatim in the brief.
 
 ## 1. VESSELS row
-Vessel · reason (who pays) · pp a month at the stated deposit · the COUNTED ceiling (a count, before the run) · the opposite direction · the data that SEES the object (`docs/research/VESSELS.md` § 2).
+Vessel · reason (why money comes; who pays only where the feed shows it — a reason, never a condition) · pp a month at the stated deposit · the COUNTED ceiling (a count, before the run) · the opposite direction · the data that SEES the object (`docs/research/VESSELS.md` § 2).
 
 ## 2. Question and decision
 - The question: <what we want to find out>.
-- If «yes» → <what we do>. If «no» → <what we do>. If «unclear» → <which new data and when>.
+- If «yes» → <what we do>. If «no» → <what part we develop next and how>. If «unclear» → <which new data and when>. Every outcome ends in development paths; none closes the idea (В-282).
 
 ## 3. Thesis
-One line: payer → event → reaction. No thesis — «search over noise», no run.
+One line: what we see → what we do → why money comes (В-273: no condition on who is forced or pays). No thesis — «search over noise», no run.
 
 ## 4. Hypothesis and refutation
 - H1: <a statement with a number>.
-- Refuted by: <a concrete result with a number, written before the run>.
+- Shown wrong at this definition by: <a concrete result with a number, written before the run> — a label of the reading, not a closure.
 
 ## 5. Data
 Source (Binance only for П-42), symbols, bounds, gaps, checks; the raw series was looked at. Window = all data for all participants (a shorter one only with a named reason); the pick year and the check year; the unseen days named (used once, RULEBOOK §3).
@@ -36,8 +36,9 @@ Day noise σ (the observation is a day, not a trade), the minimal distinguishabl
 ## 10. Analysis plan
 How noise is computed (day-block bootstrap, pairs for variants on the same trades), the same-count month-stratified null for an action (`tools/p42/affected.py`), Holm / DSR printed as info, the three stages of a rule (RULEBOOK §3).
 
-## 11. Verdict rule
-Verbatim, with numbers, before the run: «works if …; does not work if …; otherwise unclear». For an action — the В-267 form (RULEBOOK §4). Each verdict sits in one of the four cells TP / FP / TN / FN with its checks. A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never a flip.
+## 11. Reading rule
+Verbatim, with numbers, before the run: «works if …; does not work if …; otherwise unclear» — the labels, with how they are counted (the record of the plan, not a guillotine: no label kills or crowns a variant, В-282). For an action — the В-267 form, the bar for adopting it (RULEBOOK §4). Each reading sits in one of the four cells TP / FP / TN / FN with its checks. A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never relabelled to fit the look. What is found after the look is labelled «found after the look» and developed on days not yet seen.
+The development paths (what part works, why, the next variants incl. the outsiders) go into the report.
 
 ## 12. Deviations
 Filled in along the way: the date, what deviated from the protocol, why, how it affects the conclusion.
