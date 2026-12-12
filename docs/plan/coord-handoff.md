@@ -32,3 +32,7 @@ Next (owner order «давай что то прогоним», principle В-282 
 - Decisions: В-293 (MFE/MAE in the vessels), В-294 (portable workflow), В-295 (executor effort high for code/doc, xhigh for research; split big tasks).
 - Orca voice: dictation language set to ru in profile-state.db (backup beside it); owner moved serving to the PC, works.
 - Next: N1 prereg (S 4–8 × M 2–4 block on unseen days) read against the MFE/MAE tail; critic first.
+- Later 12.12: merged TK-1028 (first-passage map; risk-equal Sharpe > engine in 1 of 289 cells; paths: S 6 × T 1 outsider, equal-risk map, 2026 plateau in engine, funding, retests), TK-1029 (retest examples; long retests ≥ 60 s fail 30 % vs 9 %, a time cutoff loses more held than it catches), TK-1030 (IMG_6842 trader: 26 features, H-376…H-384). Retest hypothesis H-375 (fixed + event-driven; return exit paused on the retest window).
+- Owner frame of the vessels (12.12): fewer coins by filters / size down / size up / long profit / cut long loss, and combinations; retests to grow long profit and trim small minuses.
+- Next: retest protocol (H-375 + H-376…378 adds), event sensors on the retest (flow, book), critic first.
+
