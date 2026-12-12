@@ -5,7 +5,7 @@ checks of the coordinator's Stop.
 
 Events (`.claude/settings.json`; the command runs `python -S` — no site import, 0,45 → 0,09 s on this PC):
 - UserPromptSubmit — context guard (В-280, the handoff at 265k); a child result arriving → the В-264 checklist into the context;
-  an order word in the owner's message («всегда», «впредь», «запрещаю» …) → a pending order in ~/.alpha/pending-order.json (TK-1022).
+  an order word in the owner's message («всегда», «впредь», «запрещаю» …) → a pending order in ~/.alpha/pending-order-<session_id>.json (TK-1022).
 - Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»), no
   «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11), and the style checks of preferences 4 /
   5 / 29: no bps, no bare task ids, no bare UTC, no estimate ranges, no «Согласен» opener, no AUC as a percent, no
@@ -500,6 +500,7 @@ ORDER_QUOTED = re.compile(r"```.*?```|`[^`\n]*`|«[^»]*»|\"[^\"]*\"", re.S)
 ORDER_SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 ORDER_MAX = 3000  # a longer message is pasted material (a report, a log), not an order
 ORDER_KEEP_DAYS = 3
+ORDER_CHECKOUT_S = 60  # a card written less than a minute after its worktree was created is the checkout, not a decision
 NOT_DECISION = re.compile(r"^\s*[-*]?\s*(?:Не решение|Not a decision)\s*:\s*\S{3,}", re.I | re.M)
 ORDER_NOISE = re.compile(r"^\s*(?:Stop hook feedback|<task-notification>|<system-reminder>|<command-|<local-command|Context cleared)")
 
@@ -518,22 +519,26 @@ def order_hit(prompt):
     return None
 
 
-def order_state_path():
-    return os.environ.get("ALPHA_ORDER_STATE") or os.path.join(os.path.expanduser("~"), ".alpha", "pending-order.json")
+def order_state_path(sid):
+    """One file per session (~/.alpha/pending-order-<session_id>.json; env ALPHA_ORDER_DIR moves the directory)."""
+    d = os.environ.get("ALPHA_ORDER_DIR") or os.path.join(os.path.expanduser("~"), ".alpha")
+    return os.path.join(d, "pending-order-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".json")
 
 
 def order_load(path):
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            st = json.load(f)
+        return st if isinstance(st, dict) else {}
     except Exception:
         return {}
 
 
 def order_save(path, state):
+    """Writes the state, or removes the file when `state` is empty. Never raises."""
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
         if state:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(state, f, ensure_ascii=False)
         elif os.path.exists(path):
@@ -543,30 +548,72 @@ def order_save(path, state):
 
 
 def order_remember(d):
-    """UserPromptSubmit: an order word in the owner's message → {session: {quote, time, t}}; the first unmet order keeps its `t`."""
+    """UserPromptSubmit: an order word in the owner's message → this session's state file {session, quote, time, t}; the first
+    unmet order keeps its `t`. Files of other sessions older than ORDER_KEEP_DAYS are removed here (the rare path)."""
     prompt = d.get("prompt") or ""
     sid = d.get("session_id")
     quote = order_hit(prompt) if sid and not AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt) else None
     if not quote:
         return
+    import glob
     import time
-    path, now = order_state_path(), time.time()
-    state = {k: v for k, v in order_load(path).items() if isinstance(v, dict) and now - v.get("t", 0) < ORDER_KEEP_DAYS * 86400}
-    old = state.get(sid) or {}
-    state[sid] = {"quote": quote, "time": old.get("time") or time.strftime("%Y-%m-%dT%H:%M:%S"), "t": old.get("t") or now}
-    order_save(path, state)
+    path, now = order_state_path(sid), time.time()
+    old = order_load(path)
+    order_save(path, {"session": sid, "quote": quote, "time": old.get("time") or time.strftime("%Y-%m-%dT%H:%M:%S"), "t": old.get("t") or now})
+    try:
+        for f in glob.glob(os.path.join(os.path.dirname(path), "pending-order-*.json")):
+            if now - os.path.getmtime(f) > ORDER_KEEP_DAYS * 86400:
+                os.remove(f)
+    except OSError:
+        pass
+
+
+def checkout_roots(root):
+    """The project tree, the main checkout and every git worktree of the repo (a child's card lives in its own tree), read from
+    `.git` / `<common>/worktrees/*/gitdir` files: no git call, no walk."""
+    import glob
+    roots = [root]
+    try:
+        g = os.path.join(root, ".git")
+        common = g if os.path.isdir(g) else None
+        if common is None and os.path.isfile(g):
+            with open(g, encoding="utf-8") as f:
+                gd = os.path.normpath(os.path.join(root, f.read().split("gitdir:", 1)[1].strip()))  # <common>/worktrees/<name>
+            common = os.path.dirname(os.path.dirname(gd))
+        if common:
+            roots.append(os.path.dirname(common))
+            for gf in glob.glob(os.path.join(common, "worktrees", "*", "gitdir")):
+                with open(gf, encoding="utf-8") as f:
+                    roots.append(os.path.dirname(os.path.normpath(os.path.join(os.path.dirname(gf), f.read().strip()))))  # <tree>/.git
+    except (OSError, IndexError):
+        pass
+    roots += glob.glob(os.path.join(root, ".claude", "worktrees", "*"))
+    seen, out = set(), []
+    for r in roots:
+        k = os.path.normcase(os.path.normpath(r))
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
 
 
 def decision_changed_since(d, t):
-    """True when a file under kb/decision/ (the project's, or a worktree's under .claude/worktrees/) is newer than `t`."""
-    import glob
+    """True when a card appeared or changed under kb/decision/ in any tree of the repo after `t`. The project tree and the main
+    checkout are scanned file by file; every other worktree (47 on the PC, ~250 ms scanned) only by the mtime of its kb/decision
+    dir (a new card changes it; an in-place edit in a sibling tree is not seen). A tree whose `.git` is a file (a worktree)
+    counts only what is newer than its creation + ORDER_CHECKOUT_S: the checkout itself writes every card."""
     root = os.environ.get("CLAUDE_PROJECT_DIR") or d.get("cwd") or os.getcwd()
-    dirs = [os.path.join(root, "kb", "decision")] + glob.glob(os.path.join(root, ".claude", "worktrees", "*", "kb", "decision"))
-    for dd in dirs:
+    for i, r in enumerate(checkout_roots(root)):
         try:
-            with os.scandir(dd) as it:
-                if any(e.stat().st_mtime > t for e in it):
-                    return True
+            g = os.path.join(r, ".git")
+            since = max(t, os.stat(g).st_mtime + ORDER_CHECKOUT_S) if os.path.isfile(g) else t
+            dd = os.path.join(r, "kb", "decision")
+            if os.stat(dd).st_mtime > since:
+                return True
+            if i < 2:
+                with os.scandir(dd) as it:
+                    if any(e.stat().st_mtime > since for e in it):
+                        return True
         except OSError:
             continue
     return False
@@ -575,17 +622,17 @@ def decision_changed_since(d, t):
 def order_verdict(d, text, first_text, may_block):
     """Stop (the coordinator): a pending order of this session without a changed decision card or a «Не решение:» line → one
     Russian line. Satisfied → the state is cleared; a worker session (a child) never holds an order."""
-    path = order_state_path()
-    if not os.path.exists(path):
-        return None
-    state = order_load(path)
     sid = d.get("session_id")
-    cur = state.get(sid) if isinstance(state, dict) else None
-    if not cur:
+    path = order_state_path(sid) if sid else None
+    if not path or not os.path.exists(path):
+        return None
+    import time
+    cur = order_load(path)
+    if not cur or time.time() - cur.get("t", 0) > ORDER_KEEP_DAYS * 86400:
+        order_save(path, None)
         return None
     if WORKER_PREAMBLE.search(first_text() or "") or NOT_DECISION.search(text or "") or decision_changed_since(d, cur.get("t", 0)):
-        state.pop(sid, None)
-        order_save(path, state)
+        order_save(path, None)
         return None
     if not may_block:
         return None
