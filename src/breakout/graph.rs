@@ -319,6 +319,7 @@ pub const BLOCKS: &[Block] = &[
         inp: &["levels", "entry"],
         keys: &[
             ("xe", Int),
+            ("xea", Int),
             ("xx", Int),
             ("xk", Int),
             ("x2c", Int),
@@ -620,6 +621,7 @@ fn get(p: &Params, key: &str) -> Result<Value> {
         "lqe" => milli(x.lqe_pm),
         "lqf" => int(x.lqf_pct),
         "xe" => int(x.xe.into()),
+        "xea" => int(x.xea.into()),
         "xx" => int(x.xx.into()),
         "xk" => int(x.xk.into()),
         "x2c" => int(x.x2c.into()),
