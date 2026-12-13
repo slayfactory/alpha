@@ -93,3 +93,56 @@ A1 (rt off) is the opposite trade-off. The small minuses vanish (1–3 left), bu
   - The long side on the failed retests.
   - Adds sized smaller (f 25 %) on A8 rather than on A1.
   - The literal H-376 (B3–B5) and rt off inside the break window (A5t / A6t).
+
+---
+
+## Re-check of the fixes (SHA 13f9fca08), 2026-12-13
+
+**Verdict: FIX (1 item, a reconciliation; the rest PASS).**
+
+Applied and correct:
+- Amendment 1 = PS-1380 is written as an amendment, not an edit. It is strict in the right direction: a global lever that passes every paired clause prints «paired clauses pass (null degenerate)», never «works». The rule was set after the look, so withholding «works» is the honest choice.
+- Rule 4 is no longer mis-cited. The headline is A8 L1 +2.98 [+1.46, +4.87]. L2 is split into two levers (+2.09 + +2.86).
+- The fill-bias wording now reads «direction not established».
+- The vessel trade is stated in his words.
+- The monthly table now has WR, n, stops and small minuses per month: A8 L1 has 15 of 16 months ≥ 0 (base 12) and beats the base in 13.
+- 2026-09 / 10 is flagged before the unseen read.
+- A10 / A11 were pre-stated before the run (counter 47 → 49), on the frozen binary; G-off is 16 / 16 and A2 / A8 are byte-equal to stage 1.
+
+**FIX 1 (reconciliation).** `kb/task/TK-1036/data/equal-risk.md` (from `tools/p42/tk1036/equal_risk36.py:30-33`) has an «as run» column that does not match the headline table of the same cells:
+- base 2025: +3.49 against +3.05;
+- A8 L1 2025: +6.83 against +6.61;
+- A8 L1 2026: +5.55 against +5.92.
+
+The ratio is not constant (1.14 in 2025, 0.99 in 2026 for the base), so the cause is the year / month rule, not a unit. `A.line` uses the year tag of `load_trades`, and the script's months are 5 / 11, while the reader of `tables-engine.md` uses its own. Reconcile the «as run» column to the headline per year (same year rule, same month count) before quoting «+1.45 / +0.40 at the base's day SD». My estimate with the headline values and the table's own scale f (model): A8 L1 at the base's day SD ≈ 6.61 × 0.72 = +4.76 against +3.05 (2025) and 5.92 × 0.64 = +3.79 against +3.20 (2026), i.e. about **+1.7 / +0.6**. The direction is unchanged: positive in both years, small in 2026. Only the quoted numbers move.
+
+**Is «plateau» fair?** Partly. The pooled curve is a **ramp**, then flat:
+- rf 0.2 → 0.3 → 0.4 → 0.5 gives +0.55 → +1.60 → +2.32 → +2.98 (steps +1.05, +0.72, +0.66);
+- rf 0.5 → 1.0 gives +3.15 (step +0.17; A9 − A8 is −0.43 / +0.44 with intervals spanning 0).
+
+«Plateau» holds only from 0.5 to 1.0, on two points; 0.75 was not run. Each single step on the ramp spans 0 in at least one year (A10 − A2 2025, A11 − A10 2026, A8 − A11 both), so the ramp is a pooled trend, not a sequence of significant steps. «Not a spike» is fair: there is no isolated peak, and the opposite end (A7, rf 0.1) is negative. Suggested wording for the card (line 89): «monotone ramp rf 0.2 → 0.5, flat 0.5 → 1.0 on net (two points); the price rises along the ramp (DD 7.8 → 10.7 → 15.0 %, small minus −0.12 → −0.34 → −0.7 % each)». This is wording, not a blocker.
+
+**Two axes, A8 L1 (rf 0.5 rk 0 at the base's stop): true+ leaning, at this definition and on seen data only** — label «candidate (null degenerate); paired clauses pass».
+- For true+:
+  - the value was preregistered;
+  - the monotone dose-response rf 0.1 < 0.2 < 0.3 < 0.4 < 0.5 ≈ 1.0 holds in both years and on both stop lines;
+  - each year's paired interval is above 0;
+  - the stops are unchanged;
+  - 15 / 16 months ≥ 0.
+- Against it (what could make it a false+):
+  - the tail carries it (without the 5 best setups +1.62 / +1.07);
+  - at the base's day SD the 2026 gain is about +0.6 (model, pending FIX 1);
+  - the last months fade (2026-09 / 10 Δ −1.7 / −1.5);
+  - the E + Δ fill line is not computed;
+  - the unseen window is unread, and the base lost money there.
+- The cell is a label: the unseen pass is the next check, not a verdict.
+
+## Development (re-check)
+
+- **What works:** loosening the return exit from L + 0.2 % to L + 0.4 … 0.5 % lets the retest wicks pass. The long wins about double, the stops do not move, and the price is a larger small minus (about −0.25 … −0.34 % each).
+- **Next, in order:**
+  1. FIX 1 (table only).
+  2. The unseen window once for A8 L1 (and A11 L1 as its neighbour on the ramp, A3, A8 L2), with the fade caveat written first.
+  3. Cut the price on his small-minus vessel: A3 + A8 (hold 30 s at 0.4–0.5); a maker return exit `rm` at the loosened depth; the `rw` window so that only trades after a break get the loose exit (A5 / A6 against A8).
+  4. rf 0.75 if the flat part matters for choosing a depth.
+- **Outsiders alive:** A1 on L2 (risk-framed), A9 (equal to A8 on net, higher DD), B re-entry with the engine's exit after `rre`, the long side on failed retests, smaller adds on A8.
