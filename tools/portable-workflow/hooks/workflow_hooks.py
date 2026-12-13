@@ -20,7 +20,8 @@ _RAW = None
 # PreToolUse is called on every tool use: a call that cannot hit the spawn gate leaves before json / re are imported
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW and "delegate_task" not in _RAW:
+    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW and "delegate_task" not in _RAW \
+            and not any(k in _RAW.lower() for k in ("git", "land", "claude/*", "claude\\\\*")):  # land_gate: a git line, the records file
         sys.exit(0)
 
 import json
@@ -397,6 +398,10 @@ def on_prompt(d):
 def on_pretool(d):
     tool = d.get("tool_name")
     why, pid = None, "spawn-title"
+    hit = tool not in SPAWN_TOOLS and helper("land_gate") and helper("land_gate").pretool(d)  # the default branch moves only via ~/.claude/bin/land.sh
+    if hit:
+        log_block(d, [h[0] for h in hit])
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": hit[0][1]}}
     if tool in SPAWN_TOOLS:
         why = spawn_verdict(d.get("tool_input") or {})
     if not why and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
@@ -459,6 +464,7 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
+    helper("land_gate") and helper("land_gate").record_verdict(d)  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record
     if limiter():
         limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
