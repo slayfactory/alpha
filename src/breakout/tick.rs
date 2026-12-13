@@ -22,6 +22,7 @@ pub(in crate::breakout) mod ladder;
 mod maker;
 mod plan;
 mod pos;
+mod retest;
 mod round;
 mod run;
 mod settle;

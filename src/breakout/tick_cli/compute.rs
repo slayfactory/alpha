@@ -816,6 +816,10 @@ fn variant_row(
     if p.port.sre > 0 {
         meta["sre_[signals,no_approach,rejected,no_outcome,entered]"] = serde_json::json!(r.sre);
     }
+    if p.exit.rre > 0 {
+        meta["rre_[found,no_break_or_fill,base_open_at_fill,rejected,no_outcome,entered]"] =
+            serde_json::json!(r.rre);
+    }
     if p.exit.x2 > 0 {
         meta["x2_[no_row,before_lot1,after_lot1_exit,no_print,external_taken,line_no_addon]"] =
             serde_json::json!(r.x2);

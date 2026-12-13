@@ -7,6 +7,7 @@ use super::entry::{
 };
 use super::maker::{lot2_decision_mk, mk_decision};
 use super::plan::{exit_units, level_ctx, LevelCtx, TickOut};
+use super::retest::{rre_find, RreFind};
 use super::settle::{settle_tick, TickTrade};
 use super::sigs::TSig;
 use super::sim::{entry_stop_px, sim_fill_mem, simulate_tick, Cursor};
@@ -123,6 +124,9 @@ pub struct TickResult {
     pub x2: [u64; 6],
     /// TK-999 (`sre`, `srm = 0`): re-entry signals at the entry line — made / no fresh approach within 60 min (level reached, or no zone signal to copy) / rejected by the portfolio / no outcome (entry rejected) / entered.
     pub sre: [u64; 5],
+    /// TK-1038 (`rre`): retest re-sell fills found (queued) / base setups with no break or no fill (or no tick) / fill found while the base position was still open / rejected by the portfolio at the fill /
+    /// no outcome (units, entry) / entered.
+    pub rre: [u64; 6],
 }
 
 impl TickResult {
@@ -153,6 +157,7 @@ impl TickResult {
             xbe: [0; 3],
             x2: [0; 6],
             sre: [0; 5],
+            rre: [0; 6],
         }
     }
 }
@@ -530,6 +535,7 @@ pub fn run_tick_skip(
         xbe: [0; 3],
         x2: [0; 6],
         sre: [0; 5],
+        rre: [0; 6],
     };
     // TK-688 (`e1t`): entry with a single limit order — maker (fee, slippage 0, order counters), as with `mk`
     let maker = mk > 0 || ex.e1t != 0;
@@ -565,10 +571,14 @@ pub fn run_tick_skip(
     let mut flush: Option<i64> = None;
     let (mut next, mut bi) = (0usize, 0usize);
     // TK-999 (`sre`, `srm = 0`): the re-entry signals at the entry line, made when a stuck-position exit is booked (by time; a handful per run), and the one being processed
-    let mut pend: Vec<TSig> = Vec::new();
+    // TK-1038 (`rre`): the same queue carries the retest re-sell signals (the second field — the fill price, frame; `i64::MIN` — a `sre` signal); the config of the retest lot is prepared once
+    let mut pend: Vec<(TSig, i64)> = Vec::new();
     let mut re_sig: Option<TSig> = None;
+    let rre_mode = ex.rre;
+    let ex_rre = (rre_mode > 0).then(|| ex.rre_lot());
     loop {
         let mut is_re = false;
+        let mut rre_px: Option<i64> = None;
         let (sg, t, late) = if let Some(tf) = flush {
             if bi == batch.len() {
                 flush = None;
@@ -596,10 +606,12 @@ pub fn run_tick_skip(
             continue;
         } else if pend
             .first()
-            .is_some_and(|p| next == sigs.len() || p.ms < sigs[next].ms)
+            .is_some_and(|p| next == sigs.len() || p.0.ms < sigs[next].ms)
         {
             is_re = true;
-            let r: &TSig = re_sig.insert(pend.remove(0));
+            let (r0, px) = pend.remove(0);
+            rre_px = (px != i64::MIN).then_some(px);
+            let r: &TSig = re_sig.insert(r0);
             (r, r.ms, false)
         } else if next < sigs.len() {
             next += 1;
@@ -613,10 +625,14 @@ pub fn run_tick_skip(
         let key =
             (u64::from(sg.sym) << 32) | u64::from(sg.level) | if sg.sw.own { 1 << 31 } else { 0 };
         // TK-999 (`sre = 1`): a level that already had an attempt (the released one) runs without the rule; `sre = 2` — with it once more
-        let ex: &ExitCfg = match &ex_nosk {
-            Some(x) if book.attempts.contains_key(&key) => x,
-            _ => ex,
+        let ex: &ExitCfg = match (&ex_rre, rre_px) {
+            (Some(x), Some(_)) => x,
+            _ => match &ex_nosk {
+                Some(x) if book.attempts.contains_key(&key) => x,
+                _ => ex,
+            },
         };
+        let is_rre = rre_px.is_some();
         let dropped = !is_re && skip.is_some_and(|s| s.contains(&(sg.sym, sg.ms)));
         let rejected = if is_re {
             book.reject_re(si, t, pc)
@@ -627,7 +643,8 @@ pub fn run_tick_skip(
             if dropped {
                 continue;
             }
-            res.sre[2] += u64::from(is_re);
+            res.sre[2] += u64::from(is_re && !is_rre);
+            res.rre[3] += u64::from(is_rre);
             res.rej[k] += 1;
             if sg.sw.case != 0 {
                 res.sw_rej[k] += 1;
@@ -759,7 +776,10 @@ pub fn run_tick_skip(
         let mut lq_lot: Option<i64> = None;
         let mut lq_hold = 0i64;
         let tr = if units.ok(ex, xb > 0) {
-            dec = if ex.e1t != 0 {
+            dec = if let Some(px) = rre_px {
+                // TK-1038 (`rre`): the retest fill is known (maker limit or taker band entry), found when the base trade was booked
+                EntryDec::Fill { ms: sg.ms, p0: px }
+            } else if ex.e1t != 0 {
                 let mut tick_of = |t: i64| tick_at(src, &sym.name, sg.sym, t, &mut tick_cache);
                 e1_decision(src, sym, side, sg, ex, ex.e1t, &mut tick_of)
             } else if maker {
@@ -786,6 +806,15 @@ pub fn run_tick_skip(
             };
             match dec {
                 EntryDec::Next => simulate_tick(src, sym, side, sg, units, ex),
+                // TK-1038 (`rre`): the retest lot — the whole stake, one lot with its own exits from its own fill; the maker line has no slippage
+                EntryDec::Fill { ms, p0 } if is_rre => {
+                    plan_px = side.s() * p0;
+                    lq_lot = Some(NOTIONAL_U);
+                    let slip = if rre_mode == 1 { 0 } else { ex.slip_bps };
+                    Some(sim_fill_mem(
+                        src, &sym.name, ms, p0, side, units, ex, lc, NOTIONAL_U, slip, sw_stop,
+                    ))
+                }
                 // TK-954 (`xk`): a row of the skip cell — the bot does not trade the setup (no order, no slot)
                 EntryDec::Fill { .. }
                     if ex.xk > 0 && super::xe::at(ex.xk, &sym.name, sg.ms).is_some() =>
@@ -1410,13 +1439,17 @@ pub fn run_tick_skip(
             None
         };
         let Some(tr) = tr else {
-            res.sre[3] += u64::from(is_re);
+            res.sre[3] += u64::from(is_re && !is_rre);
+            res.rre[4] += u64::from(is_rre);
             res.rej[5] += 1;
             if sg.sw.case != 0 {
                 res.sw_rej[5] += 1;
             }
             continue;
         };
+        // TK-1038 (`rre`): the maker line — a limit fill (maker fee at entry); the taker line pays the taker fee whatever the base entry is
+        let maker = if is_rre { rre_mode == 1 } else { maker };
+        res.rre[5] += u64::from(is_rre);
         if ex.xx > 0 {
             res.xx[usize::from(lc.xd_ms.is_none())] += 1;
         }
@@ -1428,7 +1461,9 @@ pub fn run_tick_skip(
         if pc.reentry == 0 {
             book.consumed.insert(key);
         }
-        let att = if pc.zn > 0 || pc.sre > 0 {
+        let att = if is_rre {
+            2
+        } else if pc.zn > 0 || pc.sre > 0 {
             let a = book.attempts.entry(key).or_insert(0);
             *a += 1;
             *a
@@ -1489,15 +1524,28 @@ pub fn run_tick_skip(
         });
         book.open.sort_by_key(|o| o.exit_ms);
         // TK-999 (`sre`, `srm = 0`): a first attempt left by the stuck-position rule — the re-entry signal at the entry line (the tape after the exit is immutable, so it is made now)
-        res.sre[4] += u64::from(is_re);
+        res.sre[4] += u64::from(is_re && !is_rre);
         if pc.sre > 0 && pc.srm == 0 && att == 1 && kind_all == ExitKind::StuckBusy {
             match stuck::reentry_sig(src, sym, side, sg, exit_all) {
                 Some(r) => {
                     res.sre[0] += 1;
-                    pend.push(r);
-                    pend.sort_by_key(|p| p.ms);
+                    pend.push((r, i64::MIN));
+                    pend.sort_by_key(|p| p.0.ms);
                 }
                 None => res.sre[1] += 1,
+            }
+        }
+        // TK-1038 (`rre`): the retest of the broken level after the base lot's fill — the re-sell is queued at its fill moment, only if the base position is closed by then
+        if ex.rre > 0 && !is_re {
+            let mut tick_of = |t: i64| tick_at(src, &sym.name, sg.sym, t, &mut tick_cache);
+            match rre_find(src, sym, side, sg, tr.entry_ms, ex, &mut tick_of) {
+                RreFind::Fill(r, px) if r.ms >= exit_all => {
+                    res.rre[0] += 1;
+                    pend.push((r, px));
+                    pend.sort_by_key(|p| p.0.ms);
+                }
+                RreFind::Fill(..) => res.rre[2] += 1,
+                RreFind::None | RreFind::NoTick => res.rre[1] += 1,
             }
         }
         let lot_n = lq_lot.unwrap_or(lot_n);

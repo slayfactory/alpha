@@ -198,6 +198,15 @@ s2	exit.s2		Выход	общий стоп двух лотов	0 | 1; при e2/
 rk	exit.rt_k		Выход	после тейка возврат к уровню	0 | 1; rf>0	Возврат к уровню пробоя, не минус rf
 rp	exit.rt_p		Выход	прокол внутри задержки — касание	0 | 1	Сделка за уровнем до входа = касание (1/0)
 rd	exit.rt_d1		Выход	возврат к уровню после тейка любого лота	0 | 1; при rk	Возврат rt к уровню после любого тейка
+rw	exit.rw_min	мин	Выход	return exit paused from the break print (TK-1038): for rw minutes after the first print beyond the level by rwd the return threshold is held at rwt (never tighter than rf); 0 off	≥ 0 мин; rf>0	Return exit loosened in a window after break
+rwd	exit.rw_d_pm	%	Выход	depth of the break that starts the rw window (TK-1038)	> 0 %; rw>0 (default 1)	Break depth that opens the rw window
+rwt	exit.rw_t_pm	%	Выход	return threshold inside the rw window: level + rwt (never tighter than rf); -1 — return exit off in the window (TK-1038)	≥ -1 %; rw>0 (default 0.5)	Return depth inside the rw window
+rre	exit.rre		Выход	re-sell on the retest after the exit (TK-1038): 1 — a new lot, maker limit at level + rrd, lives rrw min from the break (rrb); 2 — taker band entry; own stop rrz / rrn, return exit off; only if the base position is closed	0 | 1 | 2; pw=0, zn=0, sre=0	Re-sell on the retest of the broken level
+rrd	exit.rre_d_pm	%	Выход	retest limit distance from the level (TK-1038; 0 — the limit at the level)	≥ 0 %; rre>0 (default 0.3)	Retest limit distance from the level
+rrw	exit.rre_w_min	мин	Выход	life of the retest limit from the break print (TK-1038)	≥ 1 мин; rre>0 (default 15)	Retest limit life, min
+rrb	exit.rre_b_pm	%	Выход	break depth that arms the retest (TK-1038)	> 0 %; rre>0 (default 1)	Break depth that arms the retest
+rrz	exit.rre_z_pm	%	Выход	stop of the retest lot at level + rrz, replaces zs for this lot (TK-1038)	≥ 0 % (0 none); rre>0	Retest lot stop above the level, %
+rrn	exit.rre_n_m	NATR	Выход	stop of the retest lot at level + rrn NATR, replaces sl for this lot (TK-1038)	≥ 0 (0 none); rre>0	Retest lot stop in NATR
 xs	exit.x_side		Выход	рыночный выход — сделкой стороны выхода	0 | 1	Рыночный выход только сделкой стороны выхода (1/0)
 xc	exit.xc	маска	Выход	срабатывание выхода только по стороне, противоположной заявке (TK-834): сумма 1 возврат | 2 трейл | 4 стоп; сделки стороны выхода не запускают и не сбрасывают rs	0…7 (0 выкл.)	Выход срабатывает на сделке бида, не аска (маска)
 xp	exit.xp		Выход	цена рыночного выхода к приходу заявки (TK-834): 1 — последняя сделка стороны выхода ≤ приход; 2 — худшая из неё и последней противоположной; время выхода — приход	0 как раньше | 1 | 2; не меняет лимитный трейл tl	Цена выхода — последняя сделка к приходу заявки
