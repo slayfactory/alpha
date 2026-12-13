@@ -17,7 +17,7 @@ This page is the one plan. `docs/plan/coord-handoff.md` holds the state of the m
 | 7 | Land | verifier → coordinator merge + tag | master |
 | 8 | Owner line: number first, vessels, paths | coordinator | the next H / TK |
 
-Limits: coordinator + 3 children (В-103); a big task is split before the spawn (В-297); code / doc edits at effort high, research at xhigh (В-295). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
+Limits: coordinator + 4 children, a 5th if the PC has ≥ 4 GB free and CPU < 70 % (В-103, В-302); a big task is split before the spawn (В-297); code / doc edits at effort high, research at xhigh (В-295). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
 
 ## B. Track to money
 
@@ -35,11 +35,12 @@ Goal (В-271, В-268): the next rung of the month % of the whole deposit, unleve
 
 Rule (owner 13.12 «ничего не может оставаться в плане по инерции!», В-300): every item carries **why** (the owner's words, or a measured result with its task) and **checked** (the date the coordinator last confirmed the why still holds). An item whose why no longer holds is removed the same day, with a line in «Removed». `tools/kb.py check` fails on an item without both.
 
-1. Return exit loosened (rf 0.5 / 0.4) on the base 2.5 % stop: unseen read once, then cut the small minuses it adds (A3 + A8, maker return exit). why: TK-1036 A8 L1 +2.98 pp a month, 15 of 16 months ≥ 0, critic «candidate» 13.12; owner «для ретестов на время можно выключить или ослабить выход по возврату за уровень». checked: 13.12. now: unseen read running.
-2. Pause of the return exit from the break (rw 5 / 15 min) and exit-and-re-sell on the retest (rre B1–B5). why: the same owner words; code landed TK-1038 13.12. checked: 13.12. now: next run.
+1. Cut the cost of the return-exit lever: pause from the break (rw 5 / 15 min), exit and re-sell on the retest (rre B1–B5), maker return exit — stage 2, seen data only. why: TK-1036 loosening rf 0.5 paid on seen days (+2.98 pp a month) but lost on the 27 unseen days (−4.79 pp total, small minuses 16 vs 12); critic 13.12 «true positive on seen data; as a rule unclear, regime-dependent, false+ risk», next = rw window and maker exit; owner «для ретестов на время можно выключить или ослабить выход по возврату за уровень». checked: 13.12. now: TK-1042 prereg draft.
+2. Unseen days for any lever: none after 10.12 (collectors stopped). why: TK-1036 unseen window used up. checked: 13.12. now: owner's word on restarting collectors before M4.
 3. Coin stop-lists and dynamic per-coin size, walk-forward. why: owner 13.12 «я хотел протестить в плане стоп листы монет и динамический объём … где то характер самой монеты такой что скорее разъебёт чем заработаем». checked: 13.12. now: protocol TK-1040.
 4. Retests by events, stage B on the engine (liquidations by size, continuous label). why: owner «ретесты как раз надо посчитать не только фиксированные но и ивен дривен»; TK-1037 critic paths. checked: 13.12. The BTC sensor waits for the owner's word (13.12 «причём тут биткоин?»).
-5. Third-party rows SRC-001…006, one at a time, nearest to a vessel first. why: В-296 lobby, owner «щас много будет». checked: 13.12.
+5. Third-party five (В-301): base compression as size score (H-381 / H-382), stricter selection after a stop streak (H-389), tape acceleration as the break trigger (H-394), hold the last part on the 1-hour SMA20 (H-383), cover alt shorts when BTC turns up off a liquidation low (H-407). why: owner 13.12 «остальное в целом делай прикольное». checked: 13.12. now: waits for a free thread (3 of 3 busy).
+6. The other third-party rows SRC-001…009, one at a time, nearest to a vessel first. why: В-296 lobby, owner «щас много будет». checked: 13.12. H-380 waits for the owner's yes after the plain explanation.
 
 Parked (a why holds, data missing): book sensors on the retest and the stop behind an ask wall (H-401) — srv holds no book (only best bid/ask 05, 06, 09.12); the source is to be decided.
 
