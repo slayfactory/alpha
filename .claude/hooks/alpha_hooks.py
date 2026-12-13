@@ -66,6 +66,16 @@ def helper(name):
 
 
 SC = helper("shared_checks")  # the checks both hooks share (items, record lines, shell parser)
+if SC is None and __name__ == "__main__":
+    # fail-closed: the shell guards (force-push, trunk) and the spawn checks live in shared_checks; without it every PreToolUse gate is gone -> deny, loudly
+    try:
+        _ev = json.loads(_RAW or "{}").get("hook_event_name")
+    except Exception:
+        _ev = None
+    if _ev == "PreToolUse":
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                            "permissionDecisionReason": "хук сломан: shared_checks"}}))
+    sys.exit(0)
 
 CTX_LIMIT = 265_000  # В-280 (owner 11.12): one threshold — the handoff; replaces В-161's 260k handoff / 265k clear
 CHILD_LINES = 5
@@ -283,8 +293,6 @@ BPS = re.compile(r"\bbps?\b", re.I)
 OWNER_FACING = re.compile(r"[А-Яа-яЁё]{3,}")  # a reply the owner reads is Russian
 BARE_ID = re.compile(r"\b(?:TK|G)-\d+|(?<![\wА-Яа-яЁё])[ВB]-\d+")
 UTC = re.compile(r"\bUTC\b|\b\d{1,2}:\d{2}\s?Z\b")
-ESTIMATE_LINE = re.compile(r"оценк|срок|ждат|ждём|ждем", re.I)
-ESTIMATE_RANGE = re.compile(r"\d+\s*[–—-]\s*\d+\s*(?:мин|час|ч\b|h\b|min)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
 AUC = re.compile(r"\bAUC\b|угадыва\w*[^.\n]{0,60}\d+\s*%", re.I)
 IDLE_FIRST = re.compile(r"^\W*Простой\b", re.I)

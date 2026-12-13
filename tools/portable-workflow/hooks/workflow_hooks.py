@@ -435,15 +435,25 @@ def spawn_brief_verdict(kind, prompt):
 BUILTIN_HELPERS = {"general-purpose", "Plan", "web-fetch", "statusline-setup", "fork", "claude"}
 
 
-def spawn_verdict(inp):
-    """[(pattern id, message)] for the Agent tool: the role of every spawn, the title and brief checks of executor / verifier / critic."""
+def defined_agent(kind, d):
+    """True: an agent file `<kind>.md` exists in the user's agents dir or in `.claude/agents/` of the project (its parents too): a role the owner defined is no unknown role."""
+    if not isinstance(kind, str) or not re.fullmatch(r"[\w.-]+", kind):
+        return False
+    roots = [os.path.join(os.path.expanduser("~"), ".claude", "agents")]
+    roots += [os.path.join(p, ".claude", "agents") for p in _project_dirs(d or {})]
+    return any(os.path.isfile(os.path.join(r, kind + ".md")) for r in roots)
+
+
+def spawn_verdict(inp, d=None):
+    """[(pattern id, message)] for the Agent tool: the role of every spawn, the title and brief checks of executor / verifier / critic.
+    `d` = the hook payload (cwd): a project's own agent file is a known role."""
     if not SC:
         return []
     kind = inp.get("subagent_type")
     desc, prompt = inp.get("description"), inp.get("prompt")
-    if kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS)) and kind is not None:
+    if kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS)) and kind is not None and not defined_agent(kind, d):
         return [("spawn-role", "A child is an agent file: executor / verifier / critic / turbo-critic / reader / light; "
-                               "an unknown role bypasses every spawn check (general-purpose, a plugin agent \"plugin:name\" and no role are allowed).")]
+                               "an unknown role bypasses every spawn check (general-purpose, a plugin agent \"plugin:name\", an agent file of the project / user and no role are allowed).")]
     if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
         return []
     out = []
@@ -512,7 +522,7 @@ def pretool_verdict(d):
     if tool in SHELL_TOOLS:
         return shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     if tool in SPAWN_TOOLS:
-        return spawn_verdict(inp)
+        return spawn_verdict(inp, d)
     if tool.startswith("mcp__claude-artifacts__"):
         return artifact_verdict(d)
     if SC and tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in SC.T3_SPAWN:

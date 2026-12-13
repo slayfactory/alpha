@@ -247,32 +247,27 @@ SPEED_LINE = re.compile(r"^Speed:[ \t]*(?=.*(?:\bjobs?\b|\bparallel|\bsubset|\bc
 RAN_REPORT = re.compile(r"\bpassed\b|\bfailed\b|\bpytest\b|\bunittest\b|\btests?\b|\bbenchmark|\bbacktest|\breplay\b|\bran\b|\bruns?\b|прогон", re.I)
 WALL_LINE = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*\S")
 SPLIT_NONE = re.compile(r"^Split: none\b(.*)$", re.M)
-SPLIT_DEP = re.compile(r"chain|depend|зависим|sequential|one after|blocked by|must follow", re.I)
+SPLIT_DEP = re.compile(r"chain|depend|зависим|sequential|serial|one after|one at a time|blocked by|must follow|bandwidth|\block\b|одн\w+ за раз|one (?:daily |data |shared )?(?:procedure|pipeline|pipe|protocol|script)", re.I)
 PATH = re.compile(r"(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.\w{1,6}\b|(?<![\w/.-])[\w-]+\.(?:py|js|ts|tsx|md|json|sh|yml|yaml|html|css|go|rs)\b")
+CODE_EXT = re.compile(r"\.(?:py|js|ts|tsx|rs|go|sh|html|css|yml|yaml)$", re.I)  # a module = a code file; cards, logs and data are not modules
+RUN_CMD = re.compile(r"(?<![\w./-])(?:python3?|py|bash|sh|node|cargo)[ \t]+(?:-\S+[ \t]+)*[\w./-]+|\b(?:do not|don't|never)[ \t]+(?:run|touch|edit|change)[ \t]+`?[\w./-]+", re.I)  # a script that is only run (`python check.py`) is no module of the task
 NUMBERED = re.compile(r"(?m)^\s*\(?\d{1,2}[.)]\s+\S")
-ALL_OF_N = re.compile(r"\b(?:all|every|each of)\s+(\d+)\b|\b(?:все|каждый из)\s+(\d+)\b", re.I)
+UNIT = r"(?:files?|modules?|sites?|sheets?|chapters?|parts?|pages?|scripts?|tests?|dirs?|directories|projects?|repos?|packages?|файл\w*|модул\w*|сайт\w*|лист\w*|глав\w*|част\w*|страниц\w*|скрипт\w*|проект\w*)"
+ALL_OF_N = re.compile(r"\b(?:all|every|each\s+of)\s+(\d+)\s+(?:\w+\s+)?" + UNIT + r"\b|\b(?:все|каждый\s+из)\s+(\d+)\s+(?:\w+\s+)?" + UNIT, re.I)  # «every 5 minutes» is no count of parts
 
 
 def split_none_verdict(prompt):
-    """«Split: none» on a task that is plainly several parts (>= 3 numbered items over >= 3 distinct files, > 5 distinct files, «all / each of N» over >= 2 units)
-    -> message; a «chain» / dependency reason in the Split line passes."""
+    """«Split: none» on a task that is plainly several parts -> message. All three must hold: >= 2 distinct modules / dirs named, >= 3 items (numbered lines,
+    or «each of N <files|modules|sites|...>»), no «chain» / dependency reason in the Split line. Replayed on 39 real briefs (see TK-1027)."""
     m = SPLIT_NONE.search(prompt)
     if not m or SPLIT_DEP.search(m.group(1)):
         return None
-    paths = {x.lower().rstrip(".") for x in PATH.findall(prompt)}
-    n = len(NUMBERED.findall(prompt))
-    parts = 0
-    if n >= 3 and len(paths) >= 3:
-        parts = n
-    elif len(paths) > 5:
-        parts = len(paths)
-    else:
-        a = [int(x or y) for x, y in ALL_OF_N.findall(prompt)]
-        if a and max(a) >= 2:
-            parts = max(a)
-    if not parts:
+    mods = {re.sub(r"^test_", "", x.rstrip(".").rsplit("/", 1)[-1].rsplit(".", 1)[0].lower())  # x.py = tools/x.py; a test file belongs to its module
+            for x in PATH.findall(RUN_CMD.sub("", prompt)) if CODE_EXT.search(x.rstrip("."))}
+    items = max([len(NUMBERED.findall(prompt))] + [int(x or y) for x, y in ALL_OF_N.findall(prompt)])
+    if len(mods) < 2 or items < 3:
         return None
-    return "Split: none на задачу из %d частей — режь до 4 исполнителей или назови зависимость («Split: none — chain: …»)." % parts
+    return "Split: none на задачу из %d частей в %d модулях — режь до 4 исполнителей или назови зависимость («Split: none — chain: …»)." % (items, len(mods))
 
 
 def speed_missing(prompt):

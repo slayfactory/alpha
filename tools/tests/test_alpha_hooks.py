@@ -1047,6 +1047,26 @@ class SpeedTimeSplit(unittest.TestCase):
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
         self.assertIn("spawn-split-none", ids(many))
         self.assertNotIn("spawn-split-none", ids(many.replace("none — one task", "none — chain: each needs the previous")))
+        self.assertNotIn("spawn-split-none", ids(base + "Split: none — x\nFiles a/1.py a/2.py a/3.py a/4.py a/5.py a/6.py"))
+        self.assertNotIn("spawn-split-none", ids(base + "Split: none — x\n1. a/x.py\n2. b/y.py\nPoll every 5 minutes."))
+
+    def test_time_range_units(self):
+        self.assertIn("одно время", coordinator("Сделаю за 10–15 минут."))
+        self.assertIn("одно время", coordinator("Срок 2–3 h."))
+
+    def test_broken_shared_checks_fails_closed(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            hook = os.path.join(tmp, "alpha_hooks.py")
+            shutil.copy(HOOK, hook)  # no shared_checks next to it, none in tools/portable-workflow/hooks of the parent dirs
+            def run(ev):
+                r = subprocess.run([sys.executable, "-S", hook], input=json.dumps(ev).encode("utf-8"), capture_output=True, timeout=30)
+                return r.returncode, r.stdout.decode("utf-8")
+            code, out = run({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git push --force origin master"}})
+            self.assertEqual(code, 0)
+            self.assertIn("deny", out)
+            self.assertIn("shared_checks", json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertEqual(run({"hook_event_name": "Stop", "last_assistant_message": "x"}), (0, ""))
 
 if __name__ == "__main__":
     unittest.main()

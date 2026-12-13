@@ -122,6 +122,16 @@ class GateMaster(unittest.TestCase):
                     "bash -c \"env LAND=1 bash -c 'git merge feature-x'\""):
             self.blocked(cmd)
 
+    def test_first_commit_of_an_empty_repo_is_allowed(self):
+        e = tempfile.mkdtemp(dir=WORK)
+        git(e, "init", "-q", "-b", self.t)  # the default branch does not exist yet
+        self.assertEqual(gate("git commit -m first", e), [])
+        self.assertEqual(gate("git add a && git commit -m first", e), [])
+        open(os.path.join(e, "a.txt"), "w").write("a\n")
+        git(e, "add", "a.txt")
+        git(e, "commit", "-qm", "first")
+        self.assertEqual(gate("git commit -m second", e), ["trunk-move"])  # from now on the trunk is protected
+
     def test_trunk_takes_other_branches_only_from_land_sh(self):
         d, t = self.d, self.t
         for cmd in ("git commit -m x", "git commit --amend --no-edit", "git revert HEAD", "git add a && git commit -m x", "git cherry-pick feature-x", "git am p.patch", "git -C %s am p.patch" % d, "git rebase feature-x", "git rebase -i HEAD~3",

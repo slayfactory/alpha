@@ -22,10 +22,10 @@ NOT_OWNER = ("<task-notification", "[bb message", "Another Claude session", "[T3
 
 # owner 13.12: «нахуй ты пишешь что это догадка?» (a time estimate carries no label) · «сроки пишутся самые короткие?» (one number, the shortest)
 _N = r"\d+(?:[.,]\d+)?"
-_U = r"(?:мин(?:ут\w*)?|час(?:а|ов)?|ч|сек(?:унд\w*)?)\b"
+_U = r"(?:мин(?:ут\w*)?|час(?:а|ов)?|ч|сек(?:унд\w*)?|h|hrs?|hours?|mins?|minutes?|sec|seconds?)\b"
 TIME_EST = re.compile(r"(?<![\w:])" + _N + r"\s*" + _U + r"|(?<!\w)к\s*\d{1,2}:\d{2}", re.I)
 TIME_RANGE = re.compile(r"(?<![\w:])" + _N + r"\s*[–—-]\s*" + _N + r"\s*" + _U + r"|(?<!\w)от\s+" + _N + r"\s+до\s+" + _N + r"\s*" + _U, re.I)
-ESTIMATE_CTX = re.compile(r"оценк|срок|ждат|ждём|ждем|займ[её]т|потребу|уйд[её]т|примерно|около|~|≈|ориентир|будет готов|готово через|\\bза\\s+\\d", re.I)  # a range in a data fact («через 6–25 минут после часа») is no estimate
+ESTIMATE_CTX = re.compile(r"оценк|срок|ждат|ждём|ждем|займ[её]т|потребу|уйд[её]т|примерно|около|~|≈|ориентир|будет готов|готово через|\bза\s+\d", re.I)  # a range in a data fact («через 6–25 минут после часа») is no estimate
 LABEL_WORD = re.compile(r"догадк\w*|(?:[(\[,;—–-]|\bэто)\s*(?:модель|guess)\s*(?:[)\].;]|$)", re.I | re.M)  # a label, not the noun «модель» (alpha: ML models); «измерено» is a machine's count, not an estimate
 
 

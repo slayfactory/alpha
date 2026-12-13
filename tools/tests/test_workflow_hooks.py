@@ -694,9 +694,30 @@ class SpeedTimeSplit(unittest.TestCase):
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
         self.assertIn("spawn-split-none", self.spawn_ids(many))
         self.assertNotIn("spawn-split-none", self.spawn_ids(many.replace("none — one task", "none — chain: each needs the previous")))
-        self.assertIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFiles a/1.py a/2.py a/3.py a/4.py a/5.py a/6.py"))
-        self.assertIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFix all 4 modules."))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFiles a/1.py a/2.py a/3.py a/4.py a/5.py a/6.py"))  # no numbered items: a list of files is not a plan
+        self.assertIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFix each of 4 modules: a/x.py, b/y.py."))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFix all 4 modules."))  # no module named
         self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — 1 part\n1. a/x.py\n2. a/x.py tests"))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\n1. a/x.py\n2. tests/test_x.py\n3. doc"))  # a module and its test = one module
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\n1. a/x.py\n2. b/y.py\nPoll every 5 minutes."))  # «every 5 minutes» is no count of parts
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\n1. a/x.py\n2. its docs\n3. doc\nRun `python tools/check.py check`."))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(many.replace("none — one task", "none — one at a time on srv")))
+
+    def test_time_range_units_and_context(self):
+        self.assertIn("time-range", self.ids("Сделаю за 10–15 минут."))
+        self.assertIn("time-range", self.ids("Срок 2–3 h."))
+        self.assertIn("time-range", self.ids("Займёт 20–30 min, 3 файла."))
+        self.assertEqual([i for i in self.ids("Новый час начинается через 6–25 минут после конца часа.") if i.startswith("time")], [])
+
+    def test_project_agent_file_is_a_known_role(self):
+        with tempfile.TemporaryDirectory() as proj:
+            os.makedirs(os.path.join(proj, ".claude", "agents"))
+            open(os.path.join(proj, ".claude", "agents", "my-builder.md"), "w").write("---\nname: my-builder\n---\n")
+            inp = {"subagent_type": "my-builder", "description": "anything", "prompt": "x"}
+            self.assertEqual([h[0] for h in H.spawn_verdict(inp, {"cwd": proj})], [])
+            self.assertEqual([h[0] for h in H.spawn_verdict(inp, {"cwd": tempfile.gettempdir()})], ["spawn-role"])
+            inp["subagent_type"] = "../my-builder"
+            self.assertEqual([h[0] for h in H.spawn_verdict(inp, {"cwd": proj})], ["spawn-role"])
 
     def test_executor_report_carries_wall(self):
         brief = "Owner words: «x»\nSplit: none — 1 part"

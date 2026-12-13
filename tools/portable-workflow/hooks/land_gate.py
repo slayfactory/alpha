@@ -207,7 +207,7 @@ def hits(cmd, cwd, depth=0):
             if on_trunk:
                 return [("raw-merge-on-trunk", MSG)]
         elif sub in ("commit", "cherry-pick", "revert", "am"):   # these put commits on the checked-out branch
-            if on_trunk and not any(a in ("--abort", "--quit", "--skip", "--continue") for a in args):
+            if on_trunk and not any(a in ("--abort", "--quit", "--skip", "--continue") for a in args) and is_branch(d, switched or branch_of(d)):  # the first commit of an empty repo creates the default branch: nothing to protect yet
                 return [("trunk-move", MSG)]
         elif sub == "rebase":
             if not any(a in ("--abort", "--quit") for a in args) and (on_trunk or any(re.sub(r"^(?:refs/(?:heads|remotes/[^/]+)/|[\w.-]+/)", "", p) in T for p in pos)):
