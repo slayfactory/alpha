@@ -8,19 +8,23 @@ Events:
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
 - SubagentStop - our child agents (executor, verifier, critic, turbo-critic, light): the final report in English, ≤ 5 lines.
-- PreToolUse (matcher Agent / Task) - the child title: «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит).
+- PreToolUse (matcher Agent / Task / T3 spawn tools / Bash / PowerShell / artifact writes) - ONE handler: the spawn gate (the role is an agent file,
+  the title «<роль> · [ID · ]<topic-kebab> · v<N>», the owner's words in the brief, `Split:` and `effort` of an executor, brief size, `Replan:` from v3,
+  children never spawn children), the shell guard (force-push of the default branch), the artifact gate (a page only on the owner's request).
+- SubagentStop also checks every numbered item of the brief is accounted for, and the six owner-rule lines of a verifier / critic record.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» / «Решение владельца: …» (go-question),
-«Reason: …» (child report). Any failure of the hook itself = pass (never block work on a hook bug).
+«Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Effort: frontmatter — <run|analysis>» (executor spawn), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
 
 Silent (exit 0, nothing printed) when the project carries its own hook: `<project>/.claude/hooks/alpha_hooks.py` or its own
 `workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off."""
 import sys
 
 _RAW = None
-# PreToolUse is called on every tool use: a call that cannot hit the spawn gate leaves before json / re are imported
+# PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
+_TRIGGERS = ('"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW and "delegate_task" not in _RAW:
+    if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
         sys.exit(0)
 
 import json
@@ -29,11 +33,36 @@ import re
 
 CTX_LIMIT = 265_000
 CHILD_LINES = 5
-CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light"}
+CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}
+CHILD_CAP = {"reader": 15, "light": 3}  # reader.md ≤ 15 lines, light.md ≤ 3; every other child CHILD_LINES
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10
 SPAWN_TOOLS = ("Agent", "Task")
 SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит", "turbo-critic": "турбо-крит"}
+SHELL_TOOLS = ("Bash", "PowerShell")
+ART_WRITES = ("publish_version", "publish_files", "create_from_type", "edit_version")
+_MODS = {}
+
+
+def helper(name):
+    """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files alpha_hooks.py loads). None when absent or broken."""
+    if name not in _MODS:
+        mod = None
+        try:
+            import importlib.util
+            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
+            if os.path.exists(p):
+                spec = importlib.util.spec_from_file_location(name, p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+        except Exception:
+            mod = None
+        _MODS[name] = mod
+    return _MODS[name]
+
+
+SC = helper("shared_checks")  # items, record lines, shell parser, default branch (shared with alpha_hooks.py)
+RECORD_AGENTS = SC.RECORD_AGENTS if SC else {"verifier", "critic", "turbo-critic"}
 OWN_HOOKS = ("alpha_hooks.py", "workflow_hooks.py")
 BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "workflow-hook-blocks.jsonl")
 
@@ -52,7 +81,7 @@ GO_ASK = re.compile(
     r"(?:shall|should) i (?:proceed|go ahead|continue|launch|start|run)|launching\s*\?|(?:ok|okay|ready) to (?:launch|start|run|proceed)\s*\?|"
     r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
-SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v\d+"
+SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v(\d+)"
 
 # ---------- who runs: silent where the project has its own hook ----------
 
@@ -192,16 +221,19 @@ def context_tokens(path):
 
 # ---------- rules ----------
 
-def child_verdict(text):
-    """None - pass; a string - why the child's final report is returned."""
+def child_verdict(text, agent=None, items=False):
+    """None - pass; a string - why the child's final report is returned. `agent` sets the line cap (reader 15, light 3); `items`: the
+    brief had numbered items, so the «N: done …» lines do not count toward the cap."""
     bare = re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", text)  # owner quotes, code, links may stay Russian
-    if re.search(r"[А-Яа-яЁё]{3,}", bare):
+    if agent != "reader" and re.search(r"[А-Яа-яЁё]{3,}", bare):  # a reader quotes the Russian sources it summarises
         return ("Child agents report in ENGLISH only. Rewrite the final report in English, ≤ 5 lines; "
                 "quote the owner verbatim in «…».")
-    rows = [r for r in text.splitlines() if r.strip()]
-    if len(rows) <= CHILD_LINES or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
+    cap = CHILD_CAP.get(agent, CHILD_LINES)
+    item_row = SC.ITEM_REPORT if SC else None
+    rows = [r for r in text.splitlines() if r.strip() and not (items and item_row and item_row.match(r))]
+    if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
-    return (f"MANDATORY: the final report has {len(rows)} lines > {CHILD_LINES}. Rewrite in ≤ 5 lines, ≤ 20 words each "
+    return (f"MANDATORY: the final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
             "(status · answer + numbers · branch + SHA · card or file path · deviations); details go into the card / a file. "
             "Only if more is truly needed, add one line «Reason: …».")
 
@@ -270,6 +302,48 @@ def child_lexicon(text):
         return []
 
 
+def agent_prompts(path):
+    """Everything that reached the child from outside, in order: the brief first, then the messages sent to it (SendMessage)."""
+    out = []
+    for e in _prompt_entries(path, 64_000_000):
+        if e.get("type") == "user":
+            t = _user_text(e)
+        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+        else:
+            continue
+        if t and not SC.NOT_BRIEF.match(t) and not (e.get("isCompactSummary") or e.get("isMeta")):
+            out.append(t)
+    return out
+
+
+def child_checks(d, text):
+    """All SubagentStop checks of one of our children -> [(id, message)]: English / line cap, dead-end words and /clear, every numbered item
+    of the brief accounted for, the six owner-rule lines of a verifier / critic record."""
+    agent = d.get("agent_type")
+    out = []
+    nums = set()
+    path = d.get("agent_transcript_path")
+    if SC and agent in ("executor", "light") and path and os.path.exists(path):
+        nums = SC.brief_items(agent_prompts(path))
+    why = child_verdict(text, agent, bool(nums))
+    if why:
+        out.append(("child-report", why))
+    if agent != "reader":
+        lx = lexicon()
+        for pid, msg in (lx.owner_checks(text) if lx else []):
+            out.append((pid, msg))
+    if SC and nums:
+        why = SC.items_verdict(text, nums)
+        if why:
+            out.append(("child-items", why))
+    if SC and agent in RECORD_AGENTS:
+        why = SC.record_verdict(text, d)
+        if why:
+            out.append(("record-lines", why))
+    return out
+
+
 def length_verdict(text, agent_event):
     lines = text.strip().splitlines()
     if lines and LEN_ESCAPE.search(lines[0]):
@@ -311,44 +385,124 @@ def agree_verdict(text):
     return None
 
 
-SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # the size of the task is counted before the spawn
+REPLAN_LINE = re.compile(r"^Replan:\s*\S", re.M)
+EFFORT_FM = re.compile(r"^Effort:\s*(?:frontmatter|xhigh)\b", re.M | re.I)  # a research run / an analysis keeps the frontmatter xhigh
+ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
+ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
+
+
+def spawn_effort_verdict(effort, prompt):
+    """Executor effort (user-level CLAUDE.md): a code / document / config edit -> `effort: high` (or above); a research run or an analysis ->
+    the frontmatter xhigh: a line «Effort: frontmatter — <run|analysis>» and no parameter that lowers it."""
+    if EFFORT_FM.search(prompt):
+        if effort and effort not in ("xhigh", "max"):
+            return [("spawn-effort", "A run / analysis keeps the frontmatter xhigh; effort: %s lowers it, drop the parameter." % effort)]
+    elif effort not in ("high", "xhigh", "max"):
+        return [("spawn-effort", "An executor that edits code / docs: pass effort: high in the Agent call (now: %s). A research run or an analysis: "
+                                 "the line «Effort: frontmatter — <run|analysis>» and no effort parameter." % (effort or "not set"))]
+    return []
+
+
+def spawn_brief_verdict(kind, prompt):
+    """The checks of the brief text (the same for the Agent tool and the T3 spawn tools)."""
+    out = []
+    if not SC.OWNER_QUOTE.search(prompt) and not SC.OWNER_NA.search(prompt):
+        out.append(("spawn-quote", "The brief carries the owner's words verbatim in «…» plus context. A task of your own: "
+                                   "a line «Owner words: n/a — <reason>»."))
+    if kind == "executor" and not SC.SPLIT_LINE.search(prompt):
+        out.append(("spawn-split", "The executor brief has no «Split:» line - look inside the material, count the parts: "
+                                   "«Split: N of M by <unit>» or «Split: none — 1 part, <reason>» (big = >= 2 independent parts, > 5 files per part, "
+                                   "or > 15 min for one executor: split into up to 4 parallel executors)."))
+    if len(prompt) > SC.BRIEF_MAX:
+        out.append(("spawn-paste", "The brief is pointers to files, not a paste (> 12 KB): «Read <path>»."))
+    return out
 
 
 def spawn_verdict(inp):
-    """None - pass; a string - why the Agent call is refused (title of an executor / verifier / critic spawn; the Split line of an executor)."""
+    """[(pattern id, message)] for the Agent tool: the role of every spawn, the title and brief checks of executor / verifier / critic."""
+    if not SC:
+        return []
     kind = inp.get("subagent_type")
-    desc = inp.get("description")
-    if kind not in SPAWN_ROLE or not isinstance(desc, str):
-        return None
-    if re.fullmatch(SPAWN_ROLE[kind] + SPAWN_TITLE, desc.strip()):
-        prompt = inp.get("prompt")
-        if kind == "executor" and isinstance(prompt, str) and not SPLIT_LINE.search(prompt):
-            return ("The executor brief has no «Split:» line - look inside the material, count the parts: "
-                    "«Split: N of M by <unit>» or «Split: none — 1 part, <reason>» (big = >= 2 independent parts, > 5 files per part, "
-                    "or > 15 min for one executor: split into up to 3 parallel executors).")
-        return None
-    return ("The Agent description is «%s · [ID · ]<topic-kebab> · v<N>» - one topic name, the same ID and vN for the executor "
-            "and its verifier." % SPAWN_ROLE[kind])
+    desc, prompt = inp.get("description"), inp.get("prompt")
+    if kind not in SC.SPAWN_KINDS:
+        return [("spawn-role", "A child is an agent file: executor / verifier / critic / turbo-critic / reader / light; "
+                               "general-purpose and other roles bypass every spawn check.")]
+    if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
+        return []
+    out = []
+    m = re.fullmatch(SPAWN_ROLE[kind] + SPAWN_TITLE, desc.strip())
+    if not m:
+        out.append(("spawn-title", "The Agent description is «%s · [ID · ]<topic-kebab> · v<N>» - one topic name, the same ID and vN for the "
+                                   "executor and its verifier." % SPAWN_ROLE[kind]))
+    elif int(m.group(1)) >= 3 and not REPLAN_LINE.search(prompt):
+        out.append(("spawn-replan", "After two attempts not a third: drop it and replan. A line «Replan: <what is wrong in the plan, what changes>»."))
+    out += spawn_brief_verdict(kind, prompt)
+    if kind == "executor":
+        out += spawn_effort_verdict(inp.get("effort"), prompt)
+    return out
 
 
-_MODS = {}
+def t3_spawn_verdict(tool, inp):
+    """[(pattern id, message)] for the T3 spawn tools: the brief checks of an Agent spawn that need no subagent_type. The title is free text
+    in T3, so no title check; the count of live children is the child limit's."""
+    out = []
+    for prompt, impl in SC.t3_jobs(tool, inp) if SC else []:
+        if not isinstance(prompt, str) or not prompt.strip():
+            continue  # an idle thread has no brief
+        out += spawn_brief_verdict("executor" if impl or SC.EXECUTOR_BRIEF.search(prompt) else "other", prompt)
+    seen, uniq = set(), []
+    for h in out:
+        if h[0] not in seen:
+            seen.add(h[0])
+            uniq.append(h)
+    return uniq
 
 
-def helper(name):
-    """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files alpha_hooks.py loads). None when absent or broken."""
-    if name not in _MODS:
-        mod = None
-        try:
-            import importlib.util
-            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
-            if os.path.exists(p):
-                spec = importlib.util.spec_from_file_location(name, p)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-        except Exception:
-            mod = None
-        _MODS[name] = mod
-    return _MODS[name]
+def artifact_verdict(d):
+    """A page / artifact is published only on the owner's direct request."""
+    tool = (d.get("tool_name") or "").rsplit("__", 1)[-1]
+    if tool not in ART_WRITES:
+        return []
+    if ART_ESCAPE.search(json.dumps(d.get("tool_input") or {}, ensure_ascii=False)):
+        return []
+    path = d.get("transcript_path")
+    text = last_owner_text(path) if path and os.path.exists(path) else ""
+    if not text or ASKED_PAGE.search(text):
+        return []
+    return [("artifact", "Text in chat; a page or an artifact only on the owner's direct request. If he asked, put «Owner asked: «his words»» "
+                         "into the title or label and retry.")]
+
+
+def shell_verdict(cmd, cwd=None):
+    """[(pattern id, message)] - why a shell command is refused; [] - passes. Force-push of the default branch (`origin/HEAD`, else master / main)."""
+    if not SC or "push" not in cmd:
+        return []
+    out = []
+    for sg in SC.split_segments(SC.strip_heredocs(cmd)):
+        if SC.verb(sg) != "git":
+            continue
+        sub, rest = SC.git_sub(SC.unquote_words(sg))
+        if sub == "push" and SC.FORCE_PUSH.search(" " + rest) and SC.pushes_default_branch(rest, cwd):
+            out.append(("force-push", "No force-push of the default branch (also no +refspec, --force-with-lease, --mirror, deleting it). "
+                                      "Merge or add a commit; a rejected push = fetch, merge, push."))
+    return out
+
+
+def pretool_verdict(d):
+    tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+    if not isinstance(inp, dict):
+        return []
+    if tool in SHELL_TOOLS:
+        return shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    if tool in SPAWN_TOOLS:
+        return spawn_verdict(inp)
+    if tool.startswith("mcp__claude-artifacts__"):
+        return artifact_verdict(d)
+    if SC and tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in SC.T3_SPAWN:
+        if d.get("agent_id"):  # present only in a subagent's payload
+            return [("child-spawn", "Children do not spawn children - only the coordinator does.")]
+        return t3_spawn_verdict(tool, inp)
+    return []
 
 
 def limiter():
@@ -395,16 +549,15 @@ def on_prompt(d):
 
 
 def on_pretool(d):
-    tool = d.get("tool_name")
-    why, pid = None, "spawn-title"
-    if tool in SPAWN_TOOLS:
-        why = spawn_verdict(d.get("tool_input") or {})
-    if not why and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
-        why, pid = limiter().spawn_gate(d), "child-limit"
-    if not why:
+    hits = pretool_verdict(d)
+    if not hits and limiter() and (d.get("tool_name") or "") in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
+        why = limiter().spawn_gate(d)
+        hits = [("child-limit", why)] if why else []
+    if not hits:
         return None
-    log_block(d, [pid])
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}
+    log_block(d, [h[0] for h in hits])
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
 
 
 def on_posttool(d):
@@ -443,7 +596,7 @@ def on_stop(d):
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:
-            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=False, hashes=False)
+            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=False)
             soft = [i for i, _ in hits if i in lx.SOFT]
             if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
                 log_block(d, soft, "soft")
@@ -465,11 +618,11 @@ def on_subagent_stop(d):
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
         text = last_text(path) if path and os.path.exists(path) else ""
-    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS:
-        why = "\n".join(m for m in [child_verdict(text)] + child_lexicon(text) if m) if text else None
-        if why:
-            log_block(d, ["child-report"])
-            return {"decision": "block", "reason": why}
+    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS and text:
+        hits = child_checks(d, text)
+        if hits:
+            log_block(d, [h[0] for h in hits])
+            return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
     return None
 
 

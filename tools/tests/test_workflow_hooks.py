@@ -75,6 +75,67 @@ class Child(unittest.TestCase):
         self.assertEqual(H.on_subagent_stop({**d, "agent_type": "turbo-critic"})["decision"], "block")
 
 
+RECORD6 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting",
+                                         "Page only what asked", "Repeated directive → agent file"))
+
+
+class ChildChecks(unittest.TestCase):
+    """SubagentStop: the caps of reader / light, the numbered items of the brief, the six owner-rule lines of a verifier / critic record."""
+    def stop(self, agent, text, brief=None, **extra):
+        d = {"hook_event_name": "SubagentStop", "agent_type": agent, "last_assistant_message": text, **extra}
+        if brief is not None:
+            d["agent_transcript_path"] = transcript(user(brief), assistant(text))
+        return H.on_subagent_stop(d)
+
+    def test_reader_may_quote_russian_and_has_15_lines(self):
+        self.assertIsNone(self.stop("reader", "Файл a.py:3 — функция разбора.\n" + lines(10)))
+        self.assertEqual(self.stop("executor", "Файл a.py:3 — функция разбора.")["decision"], "block")
+        self.assertIn("15", self.stop("reader", lines(16))["reason"])
+
+    def test_light_has_3_lines(self):
+        self.assertIsNone(self.stop("light", lines(3)))
+        self.assertIn("> 3", self.stop("light", lines(4))["reason"])
+
+    BRIEF = "Owner words: «x»\n1. add the flag\n2. test it\n3. doc it\nSplit: none — 1 part, one file"
+
+    def test_every_numbered_item_accounted(self):
+        ok = "DONE\n1: done abc1234\n2: done abc1234\n3: not done: no time\nbranch x @ abc1234"
+        self.assertIsNone(self.stop("executor", ok, self.BRIEF))
+        self.assertIsNone(self.stop("executor", "All 3 items done abc1234\nbranch x", self.BRIEF))
+        self.assertIsNone(self.stop("executor", "1–3: done abc1234\nbranch x", self.BRIEF))
+        bad = self.stop("executor", "DONE\n1: done abc1234\nbranch x @ abc1234", self.BRIEF)
+        self.assertIn("child-items" if False else "Missing: 2, 3", bad["reason"])
+
+    def test_item_lines_do_not_count_toward_the_cap(self):
+        text = "\n".join(f"{n}: done abc1234" for n in (1, 2, 3)) + "\nbranch x @ abc1234\ncard notes.md\nno deviations"
+        self.assertIsNone(self.stop("executor", text, self.BRIEF))  # 6 lines, 3 of them item lines
+        self.assertIn("lines >", self.stop("executor", text + "\nextra a\nextra b\nextra c", self.BRIEF)["reason"])
+
+    def test_a_brief_without_a_list_needs_no_item_lines(self):
+        self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234", "Owner words: «x»\nadd the flag"))
+
+    def record(self, body):
+        f = os.path.join(tempfile.mkdtemp(), "rec.md")
+        open(f, "w", encoding="utf-8").write(body)
+        return f
+
+    def test_record_needs_the_six_lines(self):  # the report is ≤ 5 lines: the six lines live in the record file the report names
+        self.assertIn("Scope vs owner words", self.stop("verifier", "LAND x abc1234")["reason"])
+        self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record("Verdict: LAND\n" + RECORD6)))
+        self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD6)))
+        self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("n/a", "ok"))))
+        self.assertIn("Page only what asked", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("Page only what asked", "Page")))["reason"])
+        self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))  # an executor has no record
+
+    def test_record_missing_one_line_is_named(self):
+        r = self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD6.replace("Owner task not waiting", "Owner task")))
+        self.assertIn("Owner task not waiting", r["reason"])
+        self.assertNotIn("Scope vs owner words", r["reason"])
+
+    def test_retry_after_a_block_never_blocks_twice(self):
+        self.assertIsNone(self.stop("verifier", "LAND x abc1234", stop_hook_active=True))
+
+
 class Length(unittest.TestCase):
     def test_five_lines_pass_six_blocked(self):
         self.assertIsNone(H.length_verdict(lines(5), False))
@@ -127,42 +188,151 @@ class AgreeOpener(unittest.TestCase):
         self.assertIsNone(H.agree_verdict("Не посчитано: нужен прогон 20 минут."))
 
 
-class Spawn(unittest.TestCase):
-    def v(self, kind, desc):
-        return H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": "x\nSplit: none — 1 part, one file"})
+BRIEF = "Owner words: «do the parser»\nSplit: none — 1 part, one file"
 
+
+def spawn(kind, desc, prompt=BRIEF, effort="high"):
+    """The ids of the checks an Agent spawn fails."""
+    inp = {"subagent_type": kind, "description": desc, "prompt": prompt}
+    if effort:
+        inp["effort"] = effort
+    return [h[0] for h in H.spawn_verdict(inp)]
+
+
+class Spawn(unittest.TestCase):
     def test_good_titles(self):
-        self.assertIsNone(self.v("executor", "исп · parser-cache · v1"))
-        self.assertIsNone(self.v("executor", "исп · TK-12 · parser-cache · v2"))
-        self.assertIsNone(self.v("verifier", "пров · ABC-7 · parser-cache · v1"))
-        self.assertIsNone(self.v("critic", "крит · plan-review · v1"))
-        self.assertIsNone(self.v("turbo-critic", "турбо-крит · plan-review · v1"))
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1"), [])
+        self.assertEqual(spawn("executor", "исп · TK-12 · parser-cache · v2"), [])
+        self.assertEqual(spawn("verifier", "пров · ABC-7 · parser-cache · v1"), [])
+        self.assertEqual(spawn("critic", "крит · plan-review · v1"), [])
+        self.assertEqual(spawn("turbo-critic", "турбо-крит · plan-review · v1"), [])
 
     def test_bad_titles(self):
-        self.assertIn("исп", self.v("executor", "Fix the parser"))
-        self.assertIn("пров", self.v("verifier", "исп · parser-cache · v1"))
-        self.assertIn("крит", self.v("critic", "крит · Plan Review · v1"))
-        self.assertIsNotNone(self.v("executor", "исп · parser-cache"))
+        self.assertEqual(spawn("executor", "Fix the parser"), ["spawn-title"])
+        self.assertEqual(spawn("verifier", "исп · parser-cache · v1"), ["spawn-title"])
+        self.assertEqual(spawn("critic", "крит · Plan Review · v1"), ["spawn-title"])
+        self.assertEqual(spawn("executor", "исп · parser-cache"), ["spawn-title"])
 
     def test_split_line_only_for_executors(self):  # the size of the task is counted before the spawn
-        def sv(kind, desc, prompt):
-            return H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt})
-        self.assertIn("Split", sv("executor", "исп · parser-cache · v1", "do it"))
-        self.assertIsNone(sv("executor", "исп · parser-cache · v1", "do it\nSplit: 2 of 3 by sheet"))
-        self.assertIsNone(sv("executor", "исп · parser-cache · v1", "do it\nSplit: none — 1 part, one file"))
-        self.assertIn("Split", sv("executor", "исп · parser-cache · v1", "do it\nSplit: none"))
-        self.assertIsNone(sv("verifier", "пров · parser-cache · v1", "check it"))
-        self.assertIsNone(sv("critic", "крит · plan-review · v1", "check it"))
+        q = "Owner words: «x»\n"
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it"), ["spawn-split"])
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: 2 of 3 by sheet"), [])
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: none"), ["spawn-split"])
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", q + "check it"), [])
+        self.assertEqual(spawn("critic", "крит · plan-review · v1", q + "check it"), [])
 
-    def test_other_agents_and_tools_not_gated(self):
-        self.assertIsNone(self.v("reader", "read logs"))
-        self.assertIsNone(self.v("general-purpose", "anything"))
+    def test_role_must_be_an_agent_file(self):
+        self.assertEqual(spawn("general-purpose", "anything"), ["spawn-role"])
+        self.assertEqual(spawn(None, "anything"), ["spawn-role"])
+        self.assertEqual(spawn("reader", "read logs"), [])
+        self.assertEqual(spawn("light", "rename"), [])
+        self.assertEqual(spawn("Explore", "find"), [])
+
+    def test_owner_words_in_the_brief(self):
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "check it"), ["spawn-quote"])
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "Owner words: n/a — own task\ncheck it"), [])
+        self.assertEqual(spawn("reader", "read", "read it"), [])  # the cheap helpers carry no title / brief gate
+
+    def test_executor_effort(self):
+        d = "исп · parser-cache · v1"
+        self.assertEqual(spawn("executor", d, effort=None), ["spawn-effort"])
+        self.assertEqual(spawn("executor", d, effort="medium"), ["spawn-effort"])
+        self.assertEqual(spawn("executor", d, effort="xhigh"), [])
+        run = BRIEF + "\nEffort: frontmatter — run"  # a research run keeps the frontmatter xhigh: no parameter, or xhigh
+        self.assertEqual(spawn("executor", d, run, effort=None), [])
+        self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
+        self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", effort=None), [])  # only an executor carries effort
+
+    def test_third_attempt_needs_replan(self):
+        d = "исп · parser-cache · v3"
+        self.assertEqual(spawn("executor", d), ["spawn-replan"])
+        self.assertEqual(spawn("executor", d, BRIEF + "\nReplan: the cache key was wrong, now per file"), [])
+
+    def test_brief_is_pointers(self):
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", BRIEF + "\n" + "x" * 13_000), ["spawn-paste"])
+
+    def test_t3_spawn_tools(self):
+        v = lambda tool, inp, **kw: [h[0] for h in H.pretool_verdict({"tool_name": "mcp__t3-code__" + tool, "tool_input": inp, **kw})]
+        self.assertEqual(v("delegate_task", {"task": "do it", "role": "implementation"}), ["spawn-quote", "spawn-split"])
+        self.assertEqual(v("delegate_task", {"task": BRIEF, "role": "implementation"}), [])
+        self.assertEqual(v("t3_thread_launch", {"message": "Role: executor\nOwner words: n/a — own"}), ["spawn-split"])
+        self.assertEqual(v("create_threads", {"threads": [{"prompt": BRIEF}, {"prompt": ""}]}), [])
+        self.assertEqual(v("delegate_task", {"task": BRIEF}, agent_id="a1"), ["child-spawn"])  # a child never spawns
+        self.assertEqual(v("t3_thread_send", {"message": "hi"}), [])
+
+    def test_other_tools_not_gated(self):
         self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}))
+        self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}}))
 
     def test_on_pretool_denies(self):
         out = H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Agent",
                             "tool_input": {"subagent_type": "executor", "description": "do it", "prompt": "x"}})
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn("исп", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+
+def git_repo(branch="main", origin_head=None):
+    """A throwaway repo on `branch` (one commit); `origin_head`: the name `refs/remotes/origin/HEAD` points at."""
+    d = tempfile.mkdtemp()
+    run = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, check=True)
+    run("init", "-q", "-b", branch)
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+    if origin_head:
+        run("update-ref", "refs/remotes/origin/" + origin_head, "HEAD")
+        run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/" + origin_head)
+    return d
+
+
+class ForcePush(unittest.TestCase):
+    def hit(self, cmd, repo, tool="Bash"):
+        return [h[0] for h in H.pretool_verdict({"tool_name": tool, "tool_input": {"command": cmd}, "cwd": repo})]
+
+    def test_default_branch_force_push_blocked(self):
+        r = git_repo("main", origin_head="main")
+        for cmd in ("git push --force origin main", "git push -f origin main", "git push origin +main", "git push --force-with-lease origin main",
+                    "git push origin HEAD:main -f", "git push -f origin x:refs/heads/main", "git push -f", "git push --force origin HEAD",
+                    "git push --mirror -f origin", "git push -fu origin main", "cd x && git push -f origin main", 'git push origin "+main"'):
+            self.assertEqual(self.hit(cmd, r), ["force-push"], cmd)
+
+    def test_master_without_origin_head(self):
+        self.assertEqual(self.hit("git push -f origin master", git_repo("master")), ["force-push"])
+        self.assertEqual(self.hit("git push -f origin main", git_repo("master")), [])  # a repo with only master: `main` is not its default
+
+    def test_feature_branch_and_plain_push_pass(self):
+        r = git_repo("main", origin_head="main")
+        for cmd in ("git push origin main", "git push -u origin feature", "git push -f origin feature", "git push origin +feature",
+                    "git add -f tools/push.sh", "git commit -m 'git push -f origin main'", "echo git push --force origin main",
+                    "git push origin HEAD:refs/heads/feature --force"):
+            self.assertEqual(self.hit(cmd, r), [], cmd)
+
+    def test_force_push_of_the_current_branch_when_it_is_a_feature(self):
+        r = git_repo("main", origin_head="main")
+        subprocess.run(["git", "-C", r, "checkout", "-q", "-b", "feat"], check=True)
+        self.assertEqual(self.hit("git push -f", r), [])
+        self.assertEqual(self.hit("git push -f origin HEAD", r), [])
+        self.assertEqual(self.hit("git push -f origin main", r), ["force-push"])
+
+    def test_powershell_and_non_repo(self):
+        r = git_repo("main", origin_head="main")
+        self.assertEqual(self.hit("git push --force origin main", r, "PowerShell"), ["force-push"])
+        self.assertEqual(self.hit("git push --force origin main", os.path.join(r, "nope")), [])  # no such directory: nothing to compare with
+
+
+class Artifact(unittest.TestCase):
+    def verdict(self, owner, tool_input=None):
+        path = transcript(user(owner), assistant("ok"))
+        return H.pretool_verdict({"tool_name": "mcp__claude-artifacts__publish_version", "transcript_path": path, "tool_input": tool_input or {"title": "Report"}})
+
+    def test_page_without_a_request_blocked(self):
+        self.assertEqual([h[0] for h in self.verdict("Почини парсер")], ["artifact"])
+
+    def test_asked_or_escaped_passes(self):
+        self.assertEqual(self.verdict("Сделай мне дашборд по запускам"), [])
+        self.assertEqual(self.verdict("Почини парсер", {"title": "Owner asked: «сделай страницу»"}), [])
+
+    def test_read_tools_pass(self):
+        self.assertEqual(H.pretool_verdict({"tool_name": "mcp__claude-artifacts__guide", "tool_input": {}}), [])
 
 
 class Prompt(unittest.TestCase):
@@ -220,9 +390,12 @@ class Stop(unittest.TestCase):
         self.assertIsNone(self.stop("Готово: путь `/clear/x`, «/clear» не прошу, 3 файла.", sid="c2"))
         self.assertIsNone(self.stop("Победитель найден, критик говорит: работает. 3 файла.", sid="c3"))  # soft: counted, not returned
 
-    def test_first_line_and_said_are_logged_only_hashes_and_rent_not_checked(self):
+    def test_first_line_is_logged_only_rent_not_checked_hashes_hard(self):
         self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
-        self.assertIsNone(self.stop("Влито 3931aa52, нужна аренда сервера.", sid="f2"))  # the user-level rules have neither row
+        self.assertIsNone(self.stop("Нужна аренда сервера.", sid="f2"))  # a trading-research row: not in the user-level rules
+        self.assertIn("хэш", self.stop("Влито 3931aa52, 3 файла.", sid="f3")["reason"])
+        self.assertIsNone(self.stop("Влито, 3 файла: `3931aa52`.", sid="f4"))  # code stays, the words are ours
+        self.assertIsNone(self.stop("Файл deadbeef.txt и версия 2.0.1 готовы.", sid="f5"))
 
     def test_children_hard_on_dead_end_and_clear(self):
         r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: dead end."})
@@ -309,8 +482,22 @@ class Process(unittest.TestCase):
         self.assertEqual(run_hook(payload, project=None)[:2], (0, ""))
 
     def test_pretool_other_tool_exits_before_imports(self):
-        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git push"}}
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git status"}}
         self.assertEqual(run_hook(payload, project=self.plain), (0, "", ""))
+
+    def test_pretool_force_push_denied_in_plain_project_silent_in_alpha(self):
+        repo = git_repo("main", origin_head="main")
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": repo, "tool_input": {"command": "git push --force origin main"}}
+        rc, out, _ = run_hook(payload, project=repo)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(run_hook(payload, project=self.alpha)[:2], (0, ""))
+        payload["tool_input"]["command"] = "git push --force origin feature"
+        self.assertEqual(run_hook(payload, project=repo), (0, "", ""))
+
+    def test_pretool_t3_spawn_without_brief_lines_denied(self):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}
+        out = json.loads(run_hook(payload, project=self.plain)[1])
+        self.assertIn("Split", out["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_pretool_bad_agent_title_denied(self):
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Agent",
@@ -347,7 +534,7 @@ class Install(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task")  # the T3 spawn tool is gated and counted too
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*")
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
