@@ -516,6 +516,15 @@ impl Display for FpExit<'_> {
             x2c,
             xbe,
             xbm,
+            rw_min,
+            rw_d_pm,
+            rw_t_pm,
+            rre,
+            rre_d_pm,
+            rre_w_min,
+            rre_b_pm,
+            rre_z_pm,
+            rre_n_m,
             x2,
             x2m,
             x2f,
@@ -722,6 +731,20 @@ impl Display for FpExit<'_> {
         }
         if *xbm != 0 {
             d.field("xbm", xbm);
+        }
+        // TK-1038: the return pause from the break (`rw`, `rwd`, `rwt`) and the retest re-sell (`rre` and its keys) — only when enabled
+        if *rw_min != 0 {
+            d.field("rw", rw_min)
+                .field("rwd", rw_d_pm)
+                .field("rwt", rw_t_pm);
+        }
+        if *rre != 0 {
+            d.field("rre", rre)
+                .field("rrd", rre_d_pm)
+                .field("rrw", rre_w_min)
+                .field("rrb", rre_b_pm)
+                .field("rrz", rre_z_pm)
+                .field("rrn", rre_n_m);
         }
         // TK-953: lot 2 / an add-on lot at an external time (`x2`, `x2m`, `x2f`, `x2q`) — only when enabled
         if *x2 != 0 {
