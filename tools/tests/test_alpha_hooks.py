@@ -592,6 +592,19 @@ class OwnerOrder(unittest.TestCase):
         self.prompt(self.ORDER)
         self.assertEqual(self.stop("Не решение:").get("decision"), "block")  # an empty reason is no escape
 
+    def test_escape_line_in_the_message_sent_through_the_tool_clears(self):
+        send = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s1", "name": "mcp__t3-code__send_to_user",
+                                                                "input": {"message": "Принял, формат другой.\nНе решение: разовая просьба по формату"}}]}}
+        done = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "s1", "content": "sent"}]}}
+        self.prompt(self.ORDER)
+        p = transcript(user("что там?"), send, done, assistant("Принято."))
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "s1", "last_assistant_message": "Принято."}))  # the marker is not repeated in the closing
+        self.assertEqual(self.pending(), {})
+        self.prompt(self.ORDER)  # a denied call delivered nothing: the marker does not count
+        done["message"]["content"][0]["is_error"] = True
+        p = transcript(user("что там?"), send, done, assistant("Принято."))
+        self.assertEqual(H.on_stop({"transcript_path": p, "session_id": "s1", "last_assistant_message": "Принято."}).get("decision"), "block")
+
     def test_card_clears(self):
         self.prompt(self.ORDER)
         time.sleep(0.05)

@@ -371,8 +371,8 @@ def child_checks(d, text):
     return out
 
 
-def length_verdict(text, agent_event):
-    lines = text.strip().splitlines()
+def length_verdict(text, agent_event, reply=None):
+    lines = (reply or text).strip().splitlines()  # reply: the whole reply of the turn (a message sent through the tool + the closing) holds the escape
     if lines and LEN_ESCAPE.search(lines[0]):
         return None
     prose, tables, rows = measure(text)
@@ -385,17 +385,19 @@ def length_verdict(text, agent_event):
     return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
 
 
-def status_verdict(text, last_user, path):
+def status_verdict(text, last_user, path, reply=None):
     """A turn woken by an agent event is silent or «Итог:» / «Owner decision:»: the owner gets no statuses (user-level CLAUDE.md)."""
     lx = lexicon()
     try:
+        if reply and lx and lx.FINAL_MARK.search(reply):  # «Итог:» may stand in the message sent through the tool
+            return None
         return lx.status_verdict(text, last_user, lambda: list(_entries(path, 1_500_000))) if lx else None
     except Exception:
         return None
 
 
-def go_verdict(text):
-    if GO_ESCAPE.search(text):
+def go_verdict(text, reply=None):
+    if GO_ESCAPE.search(reply or text):
         return None
     tail = "\n".join(text.strip().splitlines()[-6:])
     tail = re.sub(r"«[^»]*»|`[^`]*`|\"[^\"]*\"", "", tail)  # quoted examples are not a question
@@ -542,30 +544,48 @@ def shell_verdict(cmd, cwd=None):
     return out
 
 
-def reply_checks(d, text, path, last_user, owner, event, hard_length=False):
+FORM_IDS = ("length", "event-status", "first-line")  # the «form of an answer» rules: waived for a closing after a substantial answer sent through the tool
+SUBSTANTIAL = 40  # a message of at least this many characters, which passed the full reply checks, is the answer of the turn
+
+
+def reply_checks(d, text, path, last_user, owner, event, hard_length=False, reply=None, form=True, quiet=False):
     """The text checks of a coordinator reply: ONE list for the Stop hook (the reply already shown) and for the PreToolUse hook on send_to_user (before it is
-    shown). [(pattern id, message)], empty messages dropped. hard_length: the length counts as a block (Stop only logs it: a block there duplicates the answer)."""
+    shown). [(pattern id, message)], empty messages dropped. hard_length: the length counts as a block (Stop only logs it: a block there duplicates the answer).
+    reply: the whole reply of the turn (the messages sent through the tool + the closing): the escapes («Подробно по запросу:», «Owner decision:», «Итог:») are read
+    there, the content rules run on `text`. form=False: the form rules (FORM_IDS) are waived. quiet: no soft log lines."""
     checks = []
-    if length_verdict(text, event) and not ASK_DETAIL.search(owner):
+    if form and length_verdict(text, event, reply) and not ASK_DETAIL.search(owner):
         if hard_length:
-            checks.append(("length", length_verdict(text, event)))
-        else:
+            checks.append(("length", length_verdict(text, event, reply)))
+        elif not quiet:
             log_block(d, ["length"], "soft")
-    checks += [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-status", status_verdict(text, last_user, path)),
-               ("promise", SC.promise_verdict(text) if SC else None)]
+    checks += [("go-question", go_verdict(text, reply)), ("agree-opener", agree_verdict(text)),
+               ("event-status", status_verdict(text, last_user, path, reply) if form else None), ("promise", SC.promise_verdict(text) if SC else None)]
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:
             hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
             soft = [i for i, _ in hits if i in lx.SOFT]
-            if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
+            if soft and not quiet:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
                 log_block(d, soft, "soft")
             checks += [(i, m) for i, m in hits if i not in lx.SOFT]
         except Exception:
             pass
     for fn in STYLE_EXT:
         checks += fn(text, event)
-    return [c for c in checks if c[1]]
+    return [c for c in checks if c[1] and (form or c[0] not in FORM_IDS)]
+
+
+def turn_reply(d, text, path):
+    """(the reply of this turn as ONE text, the messages delivered through send_to_user): what the owner got, in order, the closing text last.
+    Every rule that looks for an escape or a marker line reads this, so nothing is said twice."""
+    sent = []
+    if SC:
+        try:
+            sent = SC.turn_sent(path)
+        except Exception:
+            pass
+    return "\n".join(sent + [text or ""]).strip(), sent
 
 
 PROBE_FILE = "send-to-user-probe.json"
@@ -724,7 +744,8 @@ def on_stop(d):
     if not isinstance(text, str):
         text = last_text(path)
     active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice (the project's checks still run: they clear a satisfied state)
-    ext = [h for h in (fn(d, text, not active) for fn in STOP_EXT) if h]
+    reply, sent = turn_reply(d, text, path)  # the markers («Не решение:», «Owner decision:», «Исполнителям: не касается», «Verifier later:», «Итог:») may stand in a message sent through the tool
+    ext = [h for h in (fn(d, reply, not active) for fn in STOP_EXT) if h]
     if active or not text:
         if not ext or active:
             return None
@@ -741,29 +762,20 @@ def on_stop(d):
         return None
     event = bool(AGENT_EVENT.search(last_user))
     owner = last_owner_text(path)
-    sent = []
-    if SC:
-        try:
-            sent = SC.turn_sent(path)
-        except Exception:
-            pass
-    relay_text = text
-    # the answer already went through send_to_user (checked there, before the owner saw it): a one-line closing is exempt from the form checks
-    closing_ok = bool(sent) and len(text.strip().splitlines()) <= 1 and len(text.strip()) <= CLOSING_MAX
-    if sent:
-        relay_text = text + "\n" + "\n".join(sent)
+    # the answer already went through send_to_user (each message was checked there, before the owner saw it): the closing text is still checked by the
+    # content rules; the form rules (first line, length, «Итог:») are waived when a substantial message was delivered and the closing is one short line
+    short = len(text.strip().splitlines()) <= 1 and len(text.strip()) <= CLOSING_MAX
+    form = not (short and any(len(m.strip()) >= SUBSTANTIAL and not reply_checks(d, m, path, last_user, owner, event, hard_length=True, quiet=True) for m in sent))
     relay = None
     if limiter():  # the owner's prompt arrived while children ran: SendMessage to them or «Исполнителям: не касается — …»
         try:
-            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), relay_text)
+            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), reply)
         except Exception:
             pass
-    checks = ext + [("child-relay", relay)]
-    if not closing_ok:
-        checks += reply_checks(d, text, path, last_user, owner, event)
+    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
-            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, relay_text)))
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply)))
         except Exception:
             pass
     checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)
