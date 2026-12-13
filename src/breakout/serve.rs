@@ -271,6 +271,7 @@ fn handle(
         trades,
         variants,
         out,
+        jobs,
         threads,
         symbols,
         cap_gb: _,
@@ -291,6 +292,11 @@ fn handle(
             "--ext-entries (TK-825) резидентный движок не принимает".into(),
         ));
     }
+    let (Some(variants), Some(out), None) = (variants, out, jobs) else {
+        return Ok(Answer::Refused(
+            "--jobs (TK-1054) — только прежним вызовом; запрос резидентного движка — один вариантный файл".into(),
+        ));
+    };
     let same_store = match (&o.store, &tick_store) {
         (None, None) => true,
         (Some(s), Some(d)) => {
