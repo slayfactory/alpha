@@ -829,7 +829,7 @@ class LexiconPack(unittest.TestCase):
         for text in ("DONE: dead end, no money.", "DONE: the winner is B.", "DONE. Ask the owner for /clear."):
             r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": text})
             self.assertEqual(r["decision"], "block", text)
-        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files, branch x @ abc1234"}))
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files, branch x @ abc1234\nPre-check: pytest 3 passed\nWall: 2 s"}))
         self.assertIsNone(H.on_subagent_stop({"agent_type": "reader", "last_assistant_message": "Cell L-294: winner +216 $"}))  # a reader quotes the sources
 
 
@@ -911,9 +911,32 @@ class SpawnPack(unittest.TestCase):
                 self.assertRegex(head, r"disallowedTools:[^\n]*mcp__t3-code\b", f)
 
 
+class IdleFixes(unittest.TestCase):
+    """The alpha hook carries the same two idle fixes as the portable one (tested in depth in test_workflow_hooks.py)."""
+    EV = ('<task-notification>\n<task-id>a111</task-id>\n<status>completed</status>\n<summary>Agent "исп · drop-orca · v1" finished</summary>\n'
+          '<result>Done.\nBranch x @ `83469a2b0`.\nPre-check: pytest 5 passed</result>\n</task-notification>')
+
+    def stop(self, *turn, sid="idle"):
+        p = transcript(user("сделай"), assistant("Запускаю."), user(self.EV), *turn, assistant("Итог: принято."))
+        return H.on_stop({"transcript_path": p, "session_id": sid, "last_assistant_message": "Итог: принято."})
+
+    def test_report_with_a_sha_waits_for_a_verifier_no_more(self):
+        self.assertIn("запусти проверяющего сейчас", self.stop(sid="i1")["reason"])
+        v = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": "Agent",
+             "input": {"subagent_type": "verifier", "description": "пров · drop-orca · v1", "prompt": "x"}}]}}
+        self.assertIsNone(self.stop(v, sid="i2"))
+
+    def test_executor_report_with_a_sha_needs_the_precheck_line(self):
+        r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nWall: 2 s"})
+        self.assertIn("Pre-check", r["reason"])
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nPre-check: pytest → 5 passed\nWall: 2 s"}))
+
+
 class ChildReports(unittest.TestCase):
     """Rows 23 and the new SubagentStop checks: per-agent caps, the six owner-rule lines, numbered items accounted."""
-    def stop(self, agent, text, **kw):
+    def stop(self, agent, text, pre=True, **kw):
+        if pre and agent == "executor" and "Pre-check" not in text:
+            text += "\nPre-check: pytest 3 passed\nWall: 2 s"  # a report with a commit carries the line (tested apart)
         return H.on_subagent_stop(dict({"agent_type": agent, "last_assistant_message": text}, **kw))
 
     def test_reader_15_light_3(self):

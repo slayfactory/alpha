@@ -3,6 +3,7 @@ the numbered items of a brief and the child's report on them, the six owner-rule
 (heredocs, segments, `git <sub>`), the default branch, the T3 spawn tools. Pure functions, no I/O except the git / file reads named below.
 Each hook words its own messages; this module only answers «what is in the text»."""
 import glob
+import json
 import os
 import re
 import subprocess
@@ -292,3 +293,166 @@ def t3_jobs(tool, inp):
     if name == "t3_thread_launch":
         return [(inp.get("message"), False)]
     return [(t.get("prompt"), False) for t in inp.get("threads") or [] if isinstance(t, dict)]
+
+
+# ---------- idle: the executor's report with a commit waits for a verifier (the coordinator's Stop) ----------
+SHA = re.compile(r"(?<![\w/.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])")
+REQUIRED_LINE = re.compile(r"^[\s>*_-]*(?:Pre-check|Wall)[\s*_]*:", re.I)  # lines a report must carry: not counted toward the line cap
+PRECHECK_LINE = re.compile(r"(?im)^[\s>*_-]*Pre-check[\s*_]*:[\s*_]*(\S.*)$")
+LATER_ESCAPE = re.compile(r"(?im)^[\s>*_-]*(?:Verifier later|Проверяющий позже)\s*:\s*\S")
+NOTE_BLOCK = re.compile(r"<task-notification>(.*?)</task-notification>", re.S)
+NOTE_TITLE = re.compile(r'Agent "([^"]+)" finished')
+DELEGATED_RE = re.compile(r"^[ \t]*Delegated task (\S+) \((.*?)\) in child thread \S+ \[(\w+)\]:?[ \t]*\n?(.*)", re.M | re.S)
+EXEC_TITLE = re.compile(r"^\s*(?:исп|executor)\b[ ·:-]*(?:[A-Z][A-Z0-9]*-\d+ · )?([a-z0-9]+(?:-[a-z0-9]+)*)?", re.I)
+VERIFIER_TASK = re.compile(r"\bRole:\s*(?:verifier|пров)\b|^\s*пров\b|\bverifier\b", re.I)
+RETURN_TOOLS = ("SendMessage", "t3_thread_send")
+
+
+def _tag(block, name):
+    m = re.search(r"<%s>(.*?)</%s>" % (name, name), block, re.S)
+    return m.group(1).strip() if m else ""
+
+
+def executor_reports(prompt):
+    """[(task id, title, topic, result)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
+    and whose report carries a commit SHA."""
+    out = []
+    for b in NOTE_BLOCK.findall(prompt or ""):
+        if _tag(b, "status") != "completed":
+            continue
+        t = NOTE_TITLE.search(_tag(b, "summary"))
+        title = t.group(1) if t else ""
+        out.append((_tag(b, "task-id"), title, _tag(b, "result")))
+    for m in DELEGATED_RE.finditer(prompt or ""):
+        if m.group(3).lower() == "completed":
+            out.append((m.group(1), m.group(2), m.group(4)))
+    res = []
+    for tid, title, result in out:
+        m = EXEC_TITLE.match(title)
+        if m and SHA.search(result):
+            res.append((tid, title, (m.group(1) or "").lower(), result))
+    return res
+
+
+def _user_text(e):
+    c = (e.get("message") or {}).get("content")
+    if isinstance(c, str):
+        return c
+    return "\n".join(p.get("text", "") for p in c or [] if isinstance(p, dict) and p.get("type") == "text" and "<system-reminder>" not in p.get("text", ""))
+
+
+def turn_calls(path):
+    """The tool calls [(name, input)] the assistant made AFTER the last prompt of the transcript (a user message or a queued task notification):
+    the coordinator's current turn."""
+    size = os.path.getsize(path)
+    for tail in (1_500_000, 12_000_000, 128_000_000):
+        with open(path, "rb") as f:
+            f.seek(max(0, size - tail))
+            lines = f.read().decode("utf-8", "ignore").splitlines()
+        ents = []
+        for ln in lines:
+            if '"user"' in ln or "queued_command" in ln or '"tool_use"' in ln:
+                try:
+                    ents.append(json.loads(ln))
+                except ValueError:
+                    pass
+        last = None
+        for i in range(len(ents) - 1, -1, -1):
+            e = ents[i]
+            if e.get("type") == "user" and _user_text(e) or e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+                last = i
+                break
+        if last is not None or tail >= size:
+            break
+    calls = []
+    for e in ents[(last or 0) + 1:] if last is not None else []:
+        if e.get("type") != "assistant" or e.get("isSidechain"):
+            continue
+        for c in (e.get("message") or {}).get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "tool_use":
+                calls.append((c.get("name") or "", c.get("input") or {}))
+    return calls
+
+
+def _spawns_verifier(name, inp, keys):
+    """A verifier spawn that names the report: its topic or the report's SHA (7+ chars) stands in the brief / description (titles of an executor
+    and its verifier differ in practice: «hooks-t3-test» / «hooks-t3»). No keys = any verifier."""
+    keys = [k for k in (keys if isinstance(keys, (list, tuple, set)) else [keys]) if k]
+
+    def names(t):
+        t = t.lower()
+        return not keys or any(k in t for k in keys)
+    if name in ("Agent", "Task"):
+        return inp.get("subagent_type") == "verifier" and names((inp.get("description") or "") + " " + (inp.get("prompt") or ""))
+    if name.rsplit("__", 1)[-1] in T3_SPAWN:
+        texts = [inp.get("task"), inp.get("message")] + [t.get("prompt") for t in inp.get("threads") or [] if isinstance(t, dict)]
+        return any(isinstance(t, str) and VERIFIER_TASK.search(t[:400]) and names(t) for t in texts)
+    return False
+
+
+def _returns(name, inp, tid):
+    if name.rsplit("__", 1)[-1] not in RETURN_TOOLS:
+        return False
+    to = str(inp.get("to") or inp.get("threadId") or inp.get("taskId") or "")
+    return not tid or not to or tid in to or to in tid
+
+
+def idle_verdict(path, last_user, text):
+    """Stop of a turn woken by an executor that ended with a commit SHA: the turn must spawn that topic's verifier or send the executor a RETURN
+    (SendMessage to its agent id); else the work waits for the coordinator's next wake - one hour once (13.12). None = fine."""
+    if not path or not os.path.exists(path) or LATER_ESCAPE.search(text or ""):
+        return None
+    reports = executor_reports(last_user)
+    if not reports:
+        return None
+    calls = turn_calls(path)
+    waiting = []
+    for tid, title, topic, result in reports:
+        sha = SHA.search(result).group(0)
+        keys = [k for k in (topic, sha[:7]) if k]
+        if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) for n, i in calls):
+            waiting.append("%s @ %s" % (title or tid, sha))
+    if not waiting:
+        return None
+    return ("Отчёт с коммитом — запусти проверяющего сейчас (" + "; ".join(waiting) + "): Agent verifier на этот коммит или SendMessage-RETURN исполнителю. "
+            "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>».")
+
+
+# ---------- fewer RETURN rounds: the executor runs the verifier's gates before the report ----------
+def land_check_cmd(d):
+    """The project's declared check (`.claude/land-check`: one command), looked up in the child's cwd / the project / its worktrees; '' when none."""
+    roots = [x for x in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if x]
+    try:
+        for r in list(roots):
+            roots += checkout_roots(r)
+    except Exception:
+        pass
+    for r in roots:
+        f = os.path.join(r, ".claude", "land-check")
+        if os.path.isfile(f):
+            try:
+                with open(f, encoding="utf-8", errors="ignore") as fh:
+                    for ln in fh:
+                        if ln.strip() and not ln.lstrip().startswith("#"):
+                            return " ".join(ln.split())
+            except OSError:
+                pass
+    return ""
+
+
+def precheck_verdict(text, d=None):
+    """An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
+    verifier runs are run before the report, so a RETURN round for a red gate does not happen. A project that declares `.claude/land-check` is named in it."""
+    if not SHA.search(text or ""):
+        return None
+    m = PRECHECK_LINE.search(text)
+    if not m:
+        return ("Report with a commit lacks «Pre-check: <commands run> → <pass/fail counts>» (the tests of the touched modules and the project check, "
+                "the same gates the verifier runs); nothing runnable → «Pre-check: n/a — <reason>».")
+    line = m.group(1)
+    if not re.search(r"\d|\bn/a\b", line, re.I):
+        return "«Pre-check:» carries the pass / fail counts of the commands (a number), not only their names; nothing runnable → «Pre-check: n/a — <reason>»."
+    cmd = land_check_cmd(d or {})
+    if cmd and not re.match(r"\s*n/a\b", line, re.I) and "land-check" not in line.lower() and " ".join(cmd.split()).lower() not in " ".join(line.split()).lower():
+        return "The project declares a check (`.claude/land-check`: %s): «Pre-check:» names its result or «land-check: not run — <why>»." % cmd[:120]
+    return None

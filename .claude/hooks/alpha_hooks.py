@@ -209,7 +209,7 @@ def child_verdict(text, agent=None, items=False):
         return ("Child agents report in ENGLISH only (AGENTS.md, owner 27.11). Rewrite the final report in English, "
                 "≤ 5 lines; quote the owner verbatim in «…».")
     cap = CHILD_CAP.get(agent, CHILD_LINES)
-    rows = [r for r in text.splitlines() if r.strip() and not (items and ITEM_REPORT.match(r))]
+    rows = [r for r in text.splitlines() if r.strip() and not (items and ITEM_REPORT.match(r)) and not SC.REQUIRED_LINE.match(r)]  # «Pre-check:» / «Wall:» are required lines
     if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
     return (f"В-164 MANDATORY: final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
@@ -865,6 +865,10 @@ def child_checks(d, text):
         why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
         if why:
             out.append(("child-wall", why))
+    if agent == "executor":
+        why = SC.precheck_verdict(text, d)
+        if why:
+            out.append(("child-precheck", why))
     if agent in RECORD_AGENTS:
         why = record_verdict(text, d)
         if why:
@@ -941,10 +945,16 @@ def on_stop(d):
     if long and not ASK_DETAIL.search(last_owner_text(path)):  # owner 13.12 «нахуя это?»: a length block duplicates the reply, so it is only counted
         log_block(d, ["length"], "soft")
     status = status_verdict(text, last_user, path)
-    parts = [go_verdict(text), order, status] + [h[1] for h in hits] + lex_hard
+    idle = None
+    if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
+        try:
+            idle = SC.idle_verdict(path, last_user, text)
+        except Exception:
+            pass
+    parts = [go_verdict(text), order, status, idle] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:
-        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []))
+        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []) + (["idle-verifier"] if idle else []))
         return {"decision": "block", "reason": why}
     return None
 

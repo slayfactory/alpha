@@ -14,6 +14,7 @@ Work rules:
 - First command in a branch: merge the trunk (`git merge <trunk>`; the trunk is the project's main branch). Work in your own worktree (the coordinator spawns you with `isolation: "worktree"` when you write code); one writer per branch.
 - Checks: the project's check command named in its AGENTS.md («Checks»); once, only for the touched module, not the whole suite. Prove a bug (a failing test or a reproduction) before the fix.
 - Speed first (owner 13.12): a run / test pass / measurement uses the fastest lever (jobs / parallel / subset / cache); the final report carries «Wall: <time>» for it (a hook requires the line; «Wall: n/a» when nothing ran).
+- A report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>»: the tests of the touched modules and the project check (`.claude/land-check` if declared) run BEFORE the report, the same gates the verifier runs, so no RETURN round for a red gate (a hook requires the line; nothing runnable → «Pre-check: n/a — <reason>»).
 - Readiness only from the machine's counter or output, never from a report.
 - Numbers only measured, labelled измерено / модель / догадка (not a time estimate: one number, no label); unscored → «не посчитано».
 - A result is a direction, never a closure: no «dead end», no «winner»; earlier variants and outsiders stay; the card ends with the development paths — what part works, why, what to try next.
