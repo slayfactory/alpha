@@ -38,4 +38,5 @@ Next (owner order «давай что то прогоним», principle В-282 
 - Owner frame of the vessels (12.12): fewer coins by filters / size down / size up / long profit / cut long loss, and combinations; retests to grow long profit and trim small minuses.
 - Next: retest protocol (H-375 + H-376…378 adds), event sensors on the retest (flow, book), critic first.
 - 13.12 03:00: context compacted (pause for the owner, not the network). Orders up to 12.12 19:06 all carry cards / PLAN.md; no children running. Open: owner word on moving class B 175,9 GB to the Storage Box; next = PLAN.md queue item 1 (retest protocol).
+- 13.12 later: В-298 (class B → Storage Box) running as srv unit tk1035-move2 (/root/tk1035-move.sh, per-dir copy → check → delete); its executor was stopped to free a slot — card TK-1035 still to write from the srv log. Retest protocols TK-1036 (fixed, PASS, param cells running) and TK-1037 (event, PASS v3, prereg + run). TK-1038 (rw / rre code) waits for a slot. New owner material: 4 video transcripts in speechless/output → SRC-003…006; TK-1039 does SRC-003/004, SRC-005/006 wait for a slot.
 
