@@ -44,7 +44,7 @@ def paired_table(d, title):
 
 def labels(r, ex):
     """protocol section 11, rules 1-3, 5, 6 mechanically (rule 4 needs the twins and is read by hand); one row per pair vs the control of its line."""
-    o = ["### Reading labels (protocol section 11, rules 1-3, 5, 6; rule 4 by hand beside the wide-stop line)\n", "| cell | Δ 2025 / 2026 | > p95 | > p50 | pooled 90 % | months ≥ 3 aff. with Δ ≥ 0 | without best month / coin > 0 | перехай vs base × 1.25 | stops in a row vs base + 1 | affected n | label |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    o = ["### Reading labels (protocol section 11, rules 1-3, 5, 6; rule 4 by hand beside the wide-stop line)\n", "| cell | Δ 2025 / 2026 | > p95 | > p50 | pooled 90 % | months ≥ 3 aff. with Δ ≥ 0 | without best month / coin > 0 | перехай vs base × 1.25 | stops in a row vs base + 1 | affected n | label (amendment 1 to PS-1378, B1) |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, v in r["paired"].items():
         c, ctl = k.split(" vs ")
         if c.startswith("a") is False or ctl == "x_e25_cn" and c.endswith("_l2") or k not in ex:
@@ -62,6 +62,9 @@ def labels(r, ex):
         reh = all((sa[y]["rehigh"] or 0) <= (sb[y]["rehigh"] or 0) * 1.25 for y in ("2025", "2026"))
         stp = all(sa[y]["mstop"] <= sb[y]["mstop"] + 1 for y in ("2025", "2026"))
         few = any(x["null"]["n"] < 20 for x in (a, b))
+        sh = [x["null"]["n"] / sb[y]["n"] for x, y in ((a, "2025"), (b, "2026"))]          # affected share of the line (amendment 1, B1: global lever >= 0.60 in both years)
+        glob = min(sh) >= 0.60
+        pi = a["lo"] > 0 and b["lo"] > 0
         if few:
             lab = "few trades"
         elif both and all(up95) and pooled_ok and mo_n and mo_ok / mo_n >= 0.5 and nb and reh and stp:
@@ -74,7 +77,13 @@ def labels(r, ex):
             lab = "unclear (own bar X = %.1f / %.1f pp)" % (a["x_bar"], b["x_bar"])
         else:
             lab = "plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside)"
-        o.append(f"| {k} | {f(a['d'])} / {f(b['d'])} | {'yes' if all(up95) else 'no'} ({'/'.join('y' if x else 'n' for x in up95)}) | {'/'.join('y' if x else 'n' for x in up50)} | [{f(e['pooled'][1])}, {f(e['pooled'][2])}] | {mo_ok}/{mo_n} | {'yes' if nb else 'no'} | {'yes' if reh else 'no'} | {'yes' if stp else 'no'} | {a['null']['n']} / {b['null']['n']} | {lab} |")
+        if glob and lab.startswith("plus"):
+            lab = f"not labelled: null degenerate for a global lever (affected share {sh[0]:.2f} / {sh[1]:.2f}), paired interval > 0 in both years: {'yes' if pi else 'no'}"
+        elif glob and lab == "candidate":
+            lab = f"candidate (flag: null degenerate, global lever, share {sh[0]:.2f} / {sh[1]:.2f}; paired interval > 0 in both years: {'yes' if pi else 'no'})"
+        elif glob and lab.startswith("unclear"):
+            lab += f" (global lever, share {sh[0]:.2f} / {sh[1]:.2f})"
+        o.append(f"| {k} | {f(a['d'])} / {f(b['d'])} | {'yes' if all(up95) else 'no'} ({'/'.join('y' if x else 'n' for x in up95)}) | {'/'.join('y' if x else 'n' for x in up50)} | [{f(e['pooled'][1])}, {f(e['pooled'][2])}] | {mo_ok}/{mo_n} | {'yes' if nb else 'no'} | {'yes' if reh else 'no'} | {'yes' if stp else 'no'} | {a['null']['n']} / {b['null']['n']} ({sh[0]:.2f} / {sh[1]:.2f}) | {lab} |")
     return o
 
 
@@ -103,6 +112,12 @@ def main():
                 x = v[per]
                 o.append(f"| {k} | {per} | {x['n_changed']} | {f(x['delta'])} | {f(x['control_on_same'])} | {f(x['excess'])} |")
     open(f"{D}/tables-engine.md", "w", encoding="utf-8").write("\n".join(o) + "\n")
+    if os.path.exists(f"{D}/knee-read.json"):
+        k = json.load(open(f"{D}/knee-read.json"))
+        z = ["# TK-1036 amendment 1 (B5): the titration A2 (rf 0.2) - A10 (rf 0.3) - A11 (rf 0.4) - A8 (rf 0.5), all rk 0, on L1; frozen binary, 7 threads, G-off 16/16, A2 / A8 byte-equal to stage 1 on 16 / 16\n"]
+        z += stat_tables(k, "knee cells") + [""] + paired_table(k["paired"], "knee cells vs the base") + [""] + paired_table(k["pairs"], "pair reads (neighbour − neighbour)")
+        z += ["", "Pooled 16 months vs the base, pp a month [90 %]: " + "; ".join(f"{c} {v[0]:+.2f} [{v[1]:+.2f}, {v[2]:+.2f}]" for c, v in k["pooled"].items())]
+        open(f"{D}/tables-knee.md", "w", encoding="utf-8").write("\n".join(z) + "\n")
     if os.path.exists(f"{D}/model.json"):
         m = json.load(open(f"{D}/model.json"))
         q = ["# TK-1036 model readings (stage M): bracket model on ticks, 20 readings × maker / taker entry; real = R pool (the entry fill at / after our exit); twins T0 / T2 / N3\n",

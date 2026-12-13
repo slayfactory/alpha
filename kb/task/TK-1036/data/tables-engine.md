@@ -255,22 +255,22 @@
 
 ### Reading labels (protocol section 11, rules 1-3, 5, 6; rule 4 by hand beside the wide-stop line)
 
-| cell | Δ 2025 / 2026 | > p95 | > p50 | pooled 90 % | months ≥ 3 aff. with Δ ≥ 0 | without best month / coin > 0 | перехай vs base × 1.25 | stops in a row vs base + 1 | affected n | label |
+| cell | Δ 2025 / 2026 | > p95 | > p50 | pooled 90 % | months ≥ 3 aff. with Δ ≥ 0 | without best month / coin > 0 | перехай vs base × 1.25 | stops in a row vs base + 1 | affected n | label (amendment 1 to PS-1378, B1) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| a1_l1 vs x_e25_cn | +0.17 / +4.93 | no (n/n) | y/y | [+0.46, +6.92] | 9/16 | no | no | no | 170 / 282 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a8_l1 vs x_e25_cn | +3.56 / +2.72 | no (y/n) | y/y | [+1.46, +4.87] | 13/16 | yes | yes | yes | 167 / 272 | candidate |
-| a2_l1 vs x_e25_cn | +0.94 / +0.38 | no (y/n) | y/y | [+0.04, +1.19] | 9/16 | no | yes | yes | 66 / 104 | candidate |
-| a9_l1 vs x_e25_cn | +3.13 / +3.15 | no (n/n) | y/y | [+1.05, +5.76] | 12/16 | yes | no | yes | 169 / 280 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a3_l1 vs x_e25_cn | +2.73 / +2.68 | no (n/n) | y/y | [+0.81, +5.08] | 11/16 | yes | yes | yes | 167 / 280 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a4_l1 vs x_e25_cn | +0.40 / +2.65 | no (n/n) | y/y | [+0.25, +3.94] | 10/16 | no | no | no | 170 / 282 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a7_l1 vs x_e25_cn | -2.36 / -1.54 | no (n/n) | n/n | [-2.72, -1.04] | 2/16 | no | no | yes | 124 / 191 | no money at this definition |
-| a1_l2 vs cn_s6p0_m2 | +3.46 / +9.52 | no (n/y) | y/y | [+3.24, +12.36] | 14/16 | yes | yes | yes | 160 / 262 | candidate |
-| a8_l2 vs cn_s6p0_m2 | +3.27 / +2.67 | no (n/n) | y/y | [+1.25, +4.87] | 14/16 | yes | yes | yes | 155 / 246 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a2_l2 vs cn_s6p0_m2 | +0.15 / +0.00 | no (y/n) | y/y | [-0.07, +0.24] | 1/3 | no | yes | yes | 13 / 10 | few trades |
-| a9_l2 vs cn_s6p0_m2 | +2.14 / +3.57 | no (n/n) | y/y | [+0.82, +5.90] | 12/16 | yes | yes | yes | 158 / 256 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a3_l2 vs cn_s6p0_m2 | +2.75 / +2.93 | no (n/n) | y/y | [+0.85, +5.43] | 12/16 | yes | yes | yes | 157 / 256 | plus, not distinguishable from volatility (rule 4: null p95 not passed in both years; the wide-stop line beside) |
-| a4_l2 vs cn_s6p0_m2 | +2.07 / +4.44 | no (n/y) | y/y | [+1.45, +6.13] | 14/16 | yes | yes | yes | 160 / 262 | candidate |
-| a7_l2 vs cn_s6p0_m2 | -3.62 / -2.23 | no (n/n) | n/n | [-3.99, -1.60] | 2/16 | no | no | yes | 149 / 238 | no money at this definition |
+| a1_l1 vs x_e25_cn | +0.17 / +4.93 | no (n/n) | y/y | [+0.46, +6.92] | 9/16 | no | no | no | 170 / 282 (0.69 / 0.77) | not labelled: null degenerate for a global lever (affected share 0.69 / 0.77), paired interval > 0 in both years: no |
+| a8_l1 vs x_e25_cn | +3.56 / +2.72 | no (y/n) | y/y | [+1.46, +4.87] | 13/16 | yes | yes | yes | 167 / 272 (0.68 / 0.74) | candidate (flag: null degenerate, global lever, share 0.68 / 0.74; paired interval > 0 in both years: yes) |
+| a2_l1 vs x_e25_cn | +0.94 / +0.38 | no (y/n) | y/y | [+0.04, +1.19] | 9/16 | no | yes | yes | 66 / 104 (0.27 / 0.28) | candidate |
+| a9_l1 vs x_e25_cn | +3.13 / +3.15 | no (n/n) | y/y | [+1.05, +5.76] | 12/16 | yes | no | yes | 169 / 280 (0.68 / 0.76) | not labelled: null degenerate for a global lever (affected share 0.68 / 0.76), paired interval > 0 in both years: yes |
+| a3_l1 vs x_e25_cn | +2.73 / +2.68 | no (n/n) | y/y | [+0.81, +5.08] | 11/16 | yes | yes | yes | 167 / 280 (0.68 / 0.76) | not labelled: null degenerate for a global lever (affected share 0.68 / 0.76), paired interval > 0 in both years: no |
+| a4_l1 vs x_e25_cn | +0.40 / +2.65 | no (n/n) | y/y | [+0.25, +3.94] | 10/16 | no | no | no | 170 / 282 (0.69 / 0.77) | not labelled: null degenerate for a global lever (affected share 0.69 / 0.77), paired interval > 0 in both years: no |
+| a7_l1 vs x_e25_cn | -2.36 / -1.54 | no (n/n) | n/n | [-2.72, -1.04] | 2/16 | no | no | yes | 124 / 191 (0.50 / 0.52) | no money at this definition |
+| a1_l2 vs cn_s6p0_m2 | +3.46 / +9.52 | no (n/y) | y/y | [+3.24, +12.36] | 14/16 | yes | yes | yes | 160 / 262 (0.66 / 0.71) | candidate (flag: null degenerate, global lever, share 0.66 / 0.71; paired interval > 0 in both years: no) |
+| a8_l2 vs cn_s6p0_m2 | +3.27 / +2.67 | no (n/n) | y/y | [+1.25, +4.87] | 14/16 | yes | yes | yes | 155 / 246 (0.64 / 0.67) | not labelled: null degenerate for a global lever (affected share 0.64 / 0.67), paired interval > 0 in both years: yes |
+| a2_l2 vs cn_s6p0_m2 | +0.15 / +0.00 | no (y/n) | y/y | [-0.07, +0.24] | 1/3 | no | yes | yes | 13 / 10 (0.05 / 0.03) | few trades |
+| a9_l2 vs cn_s6p0_m2 | +2.14 / +3.57 | no (n/n) | y/y | [+0.82, +5.90] | 12/16 | yes | yes | yes | 158 / 256 (0.66 / 0.70) | not labelled: null degenerate for a global lever (affected share 0.66 / 0.70), paired interval > 0 in both years: no |
+| a3_l2 vs cn_s6p0_m2 | +2.75 / +2.93 | no (n/n) | y/y | [+0.85, +5.43] | 12/16 | yes | yes | yes | 157 / 256 (0.65 / 0.70) | not labelled: null degenerate for a global lever (affected share 0.65 / 0.70), paired interval > 0 in both years: no |
+| a4_l2 vs cn_s6p0_m2 | +2.07 / +4.44 | no (n/y) | y/y | [+1.45, +6.13] | 14/16 | yes | yes | yes | 160 / 262 (0.66 / 0.71) | candidate (flag: null degenerate, global lever, share 0.66 / 0.71; paired interval > 0 in both years: no) |
+| a7_l2 vs cn_s6p0_m2 | -3.62 / -2.23 | no (n/n) | n/n | [-3.99, -1.60] | 2/16 | no | no | yes | 149 / 238 (0.62 / 0.65) | no money at this definition |
 
 ### C family (add-on lot): money and risk, per year (pp = % of the deposit a month, position = deposit; $ = pp × 5 on $500)
 
