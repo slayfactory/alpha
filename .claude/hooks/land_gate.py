@@ -4,14 +4,20 @@
 Blocked while the trunk is checked out (or named): `git merge`, `git pull <remote|.> <topic>`, `git reset --hard <topic>`, `git update-ref refs/heads/master`,
 `git branch -f master …`, `git checkout -B / switch -C master …`, `git push <remote> <topic>:master` — also behind `-C dir`, VAR=x / env / sudo prefixes,
 `bash -c '…'` / `sh -c` / `eval` / `powershell -Command` wrappers, `cd dir &&`, `git checkout master &&`.
+Also while the trunk is the checked-out branch: `git commit`, `cherry-pick`, `revert`, `am`, and any `git rebase` (on the trunk or onto it) — the trunk gets commits only from
+land.sh's merge (whose git calls the hook never sees). Verifier evidence: on SubagentStop of a `verifier` the hook itself appends `{verdict, branch, sha,
+agent_id, time}` to RECORDS (outside git, `~/.claude/alpha-land-records.jsonl`) from a report line `LAND <branch> <sha>`; land.sh trusts only that file, and
+this gate refuses any shell command or Write / Edit that names it (a command assembling the path from pieces, or a script file, is not seen).
 Passes: a merge while another branch is checked out (master INTO a feature branch), `--abort / --continue / --quit`, `Owner decision: …` in the command.
 There is NO environment marker: land.sh's own git calls are not tool calls, the hook never sees them, so nothing for a shell command to set.
 Not covered (named, not hidden): a script file that runs the git command inside (`bash x.sh`), `git cherry-pick` / `rebase` onto master, a command
 built from variables, a plain `git push` of a master that was moved by one of those. A git-level `reference-transaction` hook would close them.
 Any failure of the gate itself = pass."""
+import json
 import os
 import re
 import subprocess
+import time
 
 TRUNKS = tuple((os.environ.get("LAND_TRUNK") or "master").split(","))
 MSG = "Master moves only via `bash tools/land.sh <branch> [TK-N]` (LAND check, tag, cleanup) — no raw merge / pull / reset / update-ref / push onto it."
@@ -23,6 +29,50 @@ SHELL_C = re.compile(r"(?:^|[\s;&|(])(?:bash|sh|zsh|dash|ksh|pwsh|powershell)(?:
                      r"(\"(?:\\.|[^\"\\])*\"|'[^']*')|(?:^|[\s;&|(])eval\s+(\"(?:\\.|[^\"\\])*\"|'[^']*')", re.I)
 FORCE_NEW = ("-B", "-C", "--force-create")
 RESET_HARD = ("--hard", "--keep", "--merge")
+
+
+RECORDS = os.environ.get("ALPHA_LAND_RECORDS") or os.path.join(os.path.expanduser("~"), ".claude", "alpha-land-records.jsonl")
+REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:]+([0-9a-f]{9,40})\b", re.M)
+RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
+RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|ALPHA_LAND_RECORDS)\s*=", re.I)
+RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook — no command or file edit may name it, or set HOME / ALPHA_LAND_RECORDS for land.sh."
+FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+
+
+def record_verdict(d):
+    """SubagentStop of a `verifier`: a final-report line `LAND <branch> <sha>` (or RETURN) is appended to RECORDS by the hook. -> the rows written."""
+    if d.get("agent_type") != "verifier":
+        return []
+    text = d.get("last_assistant_message")
+    if not isinstance(text, str):
+        path = d.get("agent_transcript_path")
+        text = ""
+        if path and os.path.exists(path):
+            for line in open(path, encoding="utf-8", errors="replace"):
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                m = e.get("message") if isinstance(e, dict) else None
+                if isinstance(m, dict) and m.get("role") == "assistant":
+                    c = m.get("content")
+                    t = c if isinstance(c, str) else "\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text")
+                    text = t or text
+    rows = [{"verdict": v, "branch": b, "sha": sha, "agent_id": d.get("agent_id") or d.get("session_id") or "",
+             "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")} for v, b, sha in REPORT_LINE.findall(text or "")]
+    if rows:
+        os.makedirs(os.path.dirname(RECORDS), exist_ok=True)
+        with open(RECORDS, "a", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r, separators=(",", ":")) + "\n")
+    return rows
+
+
+def file_hits(tool, inp):
+    """Write / Edit of the records file."""
+    if tool in FILE_TOOLS and RECORDS_NAME.search(str(inp.get("file_path") or inp.get("notebook_path") or "")):
+        return [("land-records", RECORDS_MSG)]
+    return []
 
 
 def branch_of(path):
@@ -71,7 +121,11 @@ def norm(toks):
 
 def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
     """[(id, message)] — a segment that would move the trunk by a path other than land.sh."""
-    if not cmd or ESCAPE.search(cmd) or not any(w in cmd for w in ("merge", "pull", "reset", "update-ref", "branch", "checkout", "switch", "push")):
+    if not cmd or ESCAPE.search(cmd):
+        return []
+    if depth == 0 and (RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd)):
+        return [("land-records", RECORDS_MSG)]
+    if "git" not in cmd.lower():
         return []
     cur, switched = cwd, None   # the checkout dir (a `cd` / `-C`); a branch a previous `git checkout|switch` moved to
     for sg in split_segments(cmd):
@@ -111,6 +165,12 @@ def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
         elif sub == "merge" and not any(a in NO_MERGE for a in args):
             if on_trunk:
                 return [("raw-merge-on-trunk", MSG)]
+        elif sub in ("commit", "cherry-pick", "revert", "am"):   # these put commits on the checked-out branch
+            if on_trunk and not any(a in ("--abort", "--quit") for a in args):
+                return [("trunk-move", MSG)]
+        elif sub == "rebase":
+            if not any(a in ("--abort", "--quit") for a in args) and (on_trunk or any(re.sub(r"^(?:refs/(?:heads|remotes/[^/]+)/|[\w.-]+/)", "", p) in TRUNKS for p in pos)):
+                return [("trunk-move", MSG)]
         elif sub == "pull":
             if on_trunk and len(pos) > 1 and any(not trunkish(r.split(":")[0]) for r in pos[1:]):   # remote + a topic refspec
                 return [("raw-merge-on-trunk", MSG)]

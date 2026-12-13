@@ -27,7 +27,7 @@ _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
-             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
     if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
@@ -568,13 +568,13 @@ def artifact_verdict(d):
                          "his direct request. If he asked, put «Owner asked: «his words»» into the title or label and retry.")]
 
 
-def land_hits(cmd, cwd):  # a raw `git merge` into master: .claude/hooks/land_gate.py (a gate failure = pass)
+def land_call(fn, *a):  # .claude/hooks/land_gate.py: the trunk gate and the verifier's LAND records (a failure of the module = pass)
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import land_gate
-        return land_gate.hits(cmd, cwd, split_segments, git_sub, unquote_words)
+        return getattr(land_gate, fn)(*a)
     except Exception:
-        return []
+        return None
 
 
 def pretool_verdict(d):
@@ -582,7 +582,9 @@ def pretool_verdict(d):
     if not isinstance(inp, dict):
         return []
     if tool in SHELL_TOOLS:
-        return shell_verdict(inp.get("command") or "") + land_hits(inp.get("command") or "", d.get("cwd"))
+        return shell_verdict(inp.get("command") or "") + (land_call("hits", inp.get("command") or "", d.get("cwd"), split_segments, git_sub, unquote_words) or [])
+    if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+        return land_call("file_hits", tool, inp) or []
     if tool in SPAWN_TOOLS:
         return spawn_verdict(inp)
     if tool.startswith("mcp__claude-artifacts__"):
@@ -916,6 +918,7 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
+    land_call("record_verdict", d)  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record (land.sh trusts only it)
     if limiter():
         limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")

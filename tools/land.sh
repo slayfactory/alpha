@@ -84,24 +84,35 @@ if [ -n "$TK" ]; then   # the card as committed on the branch (it is written the
   CARDTXT=$(git show "$B:$CARD" 2>/dev/null || git show "$TRUNK:$CARD" 2>/dev/null) || die "no card $CARD on $B or $TRUNK"
 fi
 
-# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5): a line «LAND <branch> <sha>» COMMITTED in docs/research/reviews/ on the branch or the
-#    trunk (git grep at the ref, never the working tree — an untracked echo is not a record). The SHA is the head, or an ancestor of it when only
-#    review records came after it (the record commit itself).
+# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5). The evidence is a row the verifier-stop HOOK appended to the records file outside git
+#    (land_gate.py record_verdict: «LAND <branch> <sha>» in a `verifier` agent's final report); nobody's shell writes it, the PreToolUse gate refuses any
+#    command naming it. The LAST row for this branch + head must be LAND. A committed review record in docs/research/reviews/ is documentation only.
+REC=${ALPHA_LAND_RECORDS:-$HOME/.claude/alpha-land-records.jsonl}
+LAND_LINES=""
+if [ -f "$REC" ]; then
+  while IFS= read -r line; do
+    tok=$(echo "$line" | sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p'); [ ${#tok} -ge 9 ] || continue
+    [ "$(git rev-parse -q --verify "$tok^{commit}" 2>/dev/null)" = "$SHA" ] || continue
+    echo "$line" | grep -qF "\"verdict\":\"LAND\"" && LAND_LINES="$line" || LAND_LINES=""   # the last row wins: a later RETURN voids
+  done <<EOT
+$(grep -F "\"branch\":\"$B\"" "$REC")
+EOT
+fi
+[ -n "$LAND_LINES" ] || die "no verifier LAND record for $B @ $S9 — the verifier's final report must carry «LAND $B <head sha>» (the hook records it; a new commit voids it)"
+
+# the committed-record helper stays for the «Equiv:» lines: a line whose sha is the head, or an ancestor with only review / card files after it
 REV=docs/research/reviews
 rec_lines() { { git grep -hE "$1" "$B" -- "$REV" 2>/dev/null; git grep -hE "$1" "$TRUNK" -- "$REV" 2>/dev/null; }; }
-LAND_LINES=""
-while IFS= read -r line; do
-  echo "$line" | grep -qE '(^|[^A-Za-z])LAND([^A-Za-z]|$)' || continue
-  echo "$line" | grep -qE 'RETURN|FAIL|BLOCKED' && continue
-  echo "$line" | grep -qF "$B" || continue
-  for tok in $(echo "$line" | grep -oE '[0-9a-f]{9,40}'); do
-    V=$(git rev-parse -q --verify "$tok^{commit}" 2>/dev/null) || continue
-    if [ "$V" = "$SHA" ] || { git merge-base --is-ancestor "$V" "$SHA" && ! git diff --name-only "$V" "$SHA" | grep -qv "^$REV/"; }; then LAND_LINES="$line"; VER="$V"; break 2; fi
+anchored_line() {
+  local line tok V
+  while IFS= read -r line; do
+    for tok in $(echo "$line" | grep -oE '[0-9a-f]{9,40}'); do
+      V=$(git rev-parse -q --verify "$tok^{commit}" 2>/dev/null) || continue
+      if [ "$V" = "$SHA" ] || { git merge-base --is-ancestor "$V" "$SHA" && ! git diff --name-only "$V" "$SHA" | grep -qvE "^($REV|kb/task)/"; }; then echo "$line"; return 0; fi
+    done
   done
-done <<EOT
-$(rec_lines '(^|[^A-Za-z])LAND([^A-Za-z]|$)')
-EOT
-[ -n "$LAND_LINES" ] || die "no committed verifier LAND for $B @ $S9 — a line «LAND $B <head sha>» committed in $REV/ (on the branch: only record files after that sha; a new code commit voids it)"
+  return 1
+}
 
 # 2. master CI (row #5): a red trunk run means a fix first
 CI=$("$GH" run list --branch "$TRUNK" --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || echo "?")
@@ -115,8 +126,8 @@ card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
 if echo "$B
 $SUBJ" | grep -qiE 'perf|speed|быстр|pgo'; then
-  { rec_lines "Equiv:.*${VER:0:9}"; echo "$CARDTXT" | grep -E "Equiv:.*${VER:0:9}"; } | grep -q . \
-    || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: ${VER:0:9} <guard.py equiv digest>» in $REV/ or the card"
+  { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
+    || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
 # 4. a fix has a failing test in the diff or a «Repro:» in the card (row #97)
 if echo "$SUBJ" | grep -qiE '(^|[^a-z])fix'; then

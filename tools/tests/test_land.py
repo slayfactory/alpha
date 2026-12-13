@@ -1,6 +1,7 @@
 """hooks-pack-b: `.claude/hooks/land_gate.py` (a raw `git merge` into master is refused) and `tools/land.sh` (refusals, the land, the cleanup)
 on throwaway repos. Every rule: one case that refuses and one that passes."""
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ import unittest
 os.environ["ALPHA_HOOK_LOG"] = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_ORDER_DIR"] = tempfile.mkdtemp()
 os.environ.pop("ALPHA_LAND", None)
+RECS = os.path.join(tempfile.mkdtemp(), "alpha-land-records.jsonl")
+os.environ["ALPHA_LAND_RECORDS"] = RECS  # the hook-owned LAND records of the test run, never the owner's file
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOK = os.path.join(HERE, "..", "..", ".claude", "hooks", "alpha_hooks.py")
 LAND = os.path.abspath(os.path.join(HERE, "..", "land.sh"))
@@ -77,6 +80,11 @@ def record(d, line, on="master", name="tk1-verifier.md", commit=True):
     git(d, "checkout", "-q", cur or "master")
 
 
+def verdict(report, agent="verifier"):
+    """A child's final report reaches the SubagentStop hook; a `verifier`'s `LAND <branch> <sha>` line becomes a record (the only evidence land.sh takes)."""
+    H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": "ag-1", "last_assistant_message": report})
+
+
 def land(d, *a):
     r = subprocess.run([BASH, LAND, *a], cwd=d, capture_output=True, text=True, env=ENV)
     return r.returncode, r.stdout + r.stderr
@@ -116,6 +124,24 @@ class Gate(unittest.TestCase):
                     "bash -c \"env ALPHA_LAND=1 bash -c 'git merge feature-x'\""):
             self.blocked(cmd)
 
+    def test_trunk_takes_commits_only_from_land_sh(self):
+        for cmd in ("git commit -m x", "git commit --amend --no-edit", "git -C %s commit -am x" % self.d, "git cherry-pick feature-x",
+                    "git revert HEAD", "git am p.patch", "git rebase feature-x", "git rebase -i HEAD~3", "git add a && git commit -m x",
+                    "env X=1 git commit -m x", "bash -c 'git commit -m x'"):
+            self.blocked(cmd)
+        for cmd in ("git rebase master", "git rebase --onto master a b", "git rebase origin/master"):     # a topic rebased onto master
+            git(self.d, "checkout", "-q", "feature-x")
+            try:
+                self.blocked(cmd)
+            finally:
+                git(self.d, "checkout", "-q", "master")
+        git(self.d, "checkout", "-q", "feature-x")
+        for cmd in ("git commit -m x", "git cherry-pick master", "git revert HEAD", "git rebase feature-y", "git add a.txt"):
+            self.passes(cmd)
+        git(self.d, "checkout", "-q", "master")
+        for cmd in ("git cherry-pick --abort", "git rebase --abort", "git commit -m x  # Owner decision: «руками»", "git status", "git diff"):
+            self.passes(cmd)
+
     def test_the_marker_is_not_a_bypass(self):
         os.environ["ALPHA_LAND"] = "1"      # even a marker in the hook's own environment opens nothing
         try:
@@ -153,7 +179,7 @@ class Gate(unittest.TestCase):
         git(self.d, "checkout", "-q", "master")
         self.passes("git merge --abort")
         self.passes("git merge-base master feature-x")
-        self.passes("git commit -m 'merge notes'")
+        self.passes("git log --grep 'merge notes'")
         self.passes("git log --merges")
         self.passes("git checkout feature-x && git merge master")
         self.passes("git checkout -- a.txt")
@@ -174,8 +200,60 @@ class Gate(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["permissionDecisionReason"].count("\n"), 0)
 
 
+class Records(unittest.TestCase):
+    """The LAND records are written by the hook and by nobody's shell."""
+    def setUp(self):
+        open(RECS, "w").close()
+        self.d = repo()
+
+    def rows(self):
+        return [json.loads(x) for x in open(RECS).read().splitlines()]
+
+    def test_verifier_stop_writes_a_record(self):
+        verdict("LAND feat-a 0123456789abcdef · reasons\nnot checked: x")
+        r = self.rows()
+        self.assertEqual((r[0]["verdict"], r[0]["branch"], r[0]["sha"], r[0]["agent_id"]), ("LAND", "feat-a", "0123456789abcdef", "ag-1"))
+        self.assertTrue(r[0]["time"])
+        verdict("**RETURN** feat-b abcdef012 · fix")
+        self.assertEqual(self.rows()[1]["verdict"], "RETURN")
+
+    def test_other_reports_write_nothing(self):
+        verdict("LAND feat-a 0123456789abcdef", agent="critic")
+        verdict("I would say LAND is likely for feat-a")
+        verdict("Landed feat-a 0123456789abcdef")
+        verdict("LAND feat-a not-a-sha")
+        self.assertEqual(self.rows(), [])
+
+    def test_transcript_fallback(self):
+        f = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8")
+        f.write(json.dumps({"message": {"role": "assistant", "content": [{"type": "text", "text": "LAND feat-a 0123456789abcdef · ok"}]}}) + "\n")
+        f.close()
+        H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "verifier", "agent_transcript_path": f.name})
+        self.assertEqual(len(self.rows()), 1)
+
+    def test_a_shell_command_naming_the_file_is_blocked(self):
+        for cmd in ("echo '{\"verdict\":\"LAND\",\"branch\":\"b\",\"sha\":\"x\"}' >> ~/.claude/alpha-land-records.jsonl",
+                    "cp x.jsonl ~/.claude/alpha-land-records.jsonl", "python -c \"open('alpha-land-records.jsonl','a')\"",
+                    "Add-Content $HOME\\.claude\\ALPHA-LAND-RECORDS.jsonl 'x'", "echo x > ~/.claude/alpha-land-*.jsonl",
+                    "ALPHA_LAND_RECORDS=/tmp/mine.jsonl bash tools/land.sh b", "HOME=/tmp/fake bash tools/land.sh b",
+                    "export USERPROFILE=/tmp/fake; bash tools/land.sh b", "$env:HOME='C:/x'; bash tools/land.sh b"):
+            got = [h[0] for h in H.pretool_verdict({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": self.d})]
+            self.assertIn("land-records", got, cmd)
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("NotebookEdit", "notebook_path")):
+            got = [h[0] for h in H.pretool_verdict({"tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/alpha-land-records.jsonl"}})]
+            self.assertEqual(got, ["land-records"], tool)
+
+    def test_ordinary_commands_about_land_pass(self):
+        for cmd in ("bash tools/land.sh feat-a TK-1", "bash tools/land.sh --cleanup", "python -m unittest tools.tests.test_land",
+                    "git add .claude/hooks/land_gate.py", "cat .claude/hooks/land_gate.py | head", "export HOME_DIR=x"):
+            self.assertEqual([h[0] for h in H.pretool_verdict({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": self.d})
+                              if h[0] == "land-records"], [], cmd)
+        self.assertEqual(H.pretool_verdict({"tool_name": "Write", "tool_input": {"file_path": "C:/x/.claude/hooks/land_gate.py"}}), [])
+
+
 class Land(unittest.TestCase):
     def setUp(self):
+        open(RECS, "w").close()
         self.d = repo()
         self.sha = branch(self.d, "feat-a")
 
@@ -189,34 +267,40 @@ class Land(unittest.TestCase):
         self.refuses("feat-a", why="verifier LAND")
 
     def test_refuses_land_for_other_sha_or_return(self):
-        record(self.d, "LAND feat-a 0123456789abcdef")
+        verdict("LAND feat-a 0123456789abcdef")
         self.refuses("feat-a", why="verifier LAND")
-        record(self.d, "RETURN feat-a %s" % self.sha[:9])
+        verdict("RETURN feat-a %s" % self.sha[:9])
         self.refuses("feat-a", why="verifier LAND")
 
-    def test_untracked_echo_is_not_a_record(self):
-        record(self.d, "LAND feat-a %s" % self.sha[:9], commit=False)      # `echo … >> docs/research/reviews/x.md` and nothing else
-        self.refuses("feat-a", why="no committed verifier LAND")
+    def test_committed_or_echoed_review_line_is_not_evidence(self):
+        record(self.d, "LAND feat-a %s" % self.sha[:9], commit=False)      # an `echo … >> docs/research/reviews/x.md`
+        self.refuses("feat-a", why="verifier LAND record")
+        record(self.d, "LAND feat-a %s" % self.sha[:9])                    # even committed: documentation only
+        self.refuses("feat-a", why="verifier LAND record")
 
-    def test_record_on_the_branch_after_the_verified_sha(self):
-        record(self.d, "LAND feat-a %s" % self.sha[:9], on="feat-a")       # the record commit itself moves the head: allowed (docs only)
+    def test_a_new_commit_or_a_later_return_voids_the_record(self):
+        verdict("LAND feat-a %s · ok" % self.sha[:9])
         rc, out = land(self.d, "--check", "feat-a")
         self.assertEqual(rc, 0, out)
-        sha2 = branch(self.d, "feat-b", {"c.txt": "c\n"})
-        record(self.d, "LAND feat-b %s" % sha2[:9], on="feat-b")
-        git(self.d, "checkout", "-q", "feat-b")
-        open(os.path.join(self.d, "later.txt"), "w").write("code after the verdict\n")
-        git(self.d, "add", "later.txt")
-        git(self.d, "commit", "-qm", "more code")
-        git(self.d, "checkout", "-q", "master")
-        self.refuses("feat-b", why="no committed verifier LAND")           # a code commit after the verdict voids it
+        verdict("RETURN feat-a %s · fix X" % self.sha[:9])                 # the last row wins
+        self.refuses("feat-a", why="verifier LAND record")
+        verdict("LAND feat-a %s · fixed" % self.sha[:9])
+        rc, out = land(self.d, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        record(self.d, "note", on="feat-a")                                # any new commit moves the head
+        self.refuses("feat-a", why="verifier LAND record")
+
+    def test_only_a_verifier_agent_makes_a_record(self):
+        verdict("LAND feat-a %s" % self.sha[:9], agent="executor")
+        verdict("LAND feat-a %s" % self.sha[:9], agent=None)
+        self.refuses("feat-a", why="verifier LAND record")
 
     def test_record_for_another_branch_name_does_not_count(self):
-        record(self.d, "LAND some-other-branch %s" % self.sha[:9])
-        self.refuses("feat-a", why="no committed verifier LAND")
+        verdict("LAND some-other-branch %s" % self.sha[:9])
+        self.refuses("feat-a", why="verifier LAND record")
 
     def test_refuses_off_trunk_and_dirty(self):
-        record(self.d, "LAND feat-a %s" % self.sha[:9])
+        verdict("LAND feat-a %s" % self.sha[:9])
         git(self.d, "checkout", "-q", "feat-a")
         self.refuses("feat-a", why="main checkout")
         git(self.d, "checkout", "-q", "master")
@@ -224,7 +308,7 @@ class Land(unittest.TestCase):
         self.refuses("feat-a", why="uncommitted")
 
     def test_refuses_red_ci(self):
-        record(self.d, "LAND feat-a %s" % self.sha[:9])
+        verdict("LAND feat-a %s" % self.sha[:9])
         gh = os.path.join(self.d, "gh.sh")
         open(gh, "w").write("#!/bin/sh\necho failure\n")
         os.chmod(gh, 0o755)
@@ -236,7 +320,7 @@ class Land(unittest.TestCase):
 
     def test_speedup_needs_equiv(self):
         sha = branch(self.d, "perf-x", {"p.txt": "p\n"}, "speed up the scan")
-        record(self.d, "LAND perf-x %s" % sha[:9])
+        verdict("LAND perf-x %s" % sha[:9])
         self.refuses("perf-x", why="Equiv:")
         record(self.d, "Equiv: %s deadbeef" % sha[:9])
         rc, out = land(self.d, "--check", "perf-x")
@@ -244,16 +328,16 @@ class Land(unittest.TestCase):
 
     def test_fix_needs_test_or_repro(self):
         sha = branch(self.d, "fix-x", {"src.py": "x\n"}, "fix the thing")
-        record(self.d, "LAND fix-x %s" % sha[:9])
+        verdict("LAND fix-x %s" % sha[:9])
         self.refuses("fix-x", why="Repro:")
         sha2 = branch(self.d, "fix-y", {"src.py": "y\n", "tests/test_y.py": "t\n"}, "fix the other thing")
-        record(self.d, "LAND fix-y %s" % sha2[:9])
+        verdict("LAND fix-y %s" % sha2[:9])
         rc, out = land(self.d, "--check", "fix-y")
         self.assertEqual(rc, 0, out)
 
     def test_refactor_must_cut(self):
         sha = branch(self.d, "refactor-x", {"r.py": "1\n2\n3\n"}, "restructure")
-        record(self.d, "LAND refactor-x %s" % sha[:9])
+        verdict("LAND refactor-x %s" % sha[:9])
         self.refuses("refactor-x", why="card")
         os.makedirs(os.path.join(self.d, "kb", "task"))
         card = os.path.join(self.d, "kb", "task", "TK-7.md")
@@ -268,7 +352,7 @@ class Land(unittest.TestCase):
     def test_lands_and_cleans(self):
         wt = os.path.join(self.d, "wt")
         git(self.d, "worktree", "add", "-q", wt, "feat-a")
-        record(self.d, "LAND feat-a %s" % self.sha[:9])
+        verdict("LAND feat-a %s" % self.sha[:9])
         rc, out = land(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
         self.assertEqual(len(git(self.d, "log", "-1", "--format=%P").split()), 2)      # --no-ff: two parents
@@ -281,14 +365,14 @@ class Land(unittest.TestCase):
         wt = os.path.join(self.d, "wt")
         git(self.d, "worktree", "add", "-q", wt, "feat-a")
         open(os.path.join(wt, "junk.txt"), "w").write("x\n")
-        record(self.d, "LAND feat-a %s" % self.sha[:9])
+        verdict("LAND feat-a %s" % self.sha[:9])
         rc, out = land(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(wt))
         self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
 
     def test_kb_check_failure_aborts_merge(self):
-        record(self.d, "LAND feat-a %s" % self.sha[:9])
+        verdict("LAND feat-a %s" % self.sha[:9])
         ENV["LAND_KB_CMD"] = "false"
         try:
             self.refuses("feat-a", why="kb check")
