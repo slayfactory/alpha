@@ -233,19 +233,13 @@ def length_verdict(text, agent):
     return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
 
 
-WOKEN = re.compile(r"^\s*(?:<task-notification>|Delegated task )", re.I)  # an agent / background-command event woke this turn
-FINAL_MARK = re.compile(r"(?m)^[\s>*_#-]*Итог\s*:")
-
-
-def status_verdict(text, last_user):
-    """Owner 13.12 «вот это все в том объёме что прилетело действительно необходимо?»: a turn woken by an agent event, with no owner message since,
-    is silent (≤ 1 line, ≤ 60 chars), or carries «Итог:» (a final result) or «Owner decision:»."""
-    if not WOKEN.search(last_user or "") or GO_ESCAPE.search(text) or FINAL_MARK.search(text):
+def status_verdict(text, last_user, path):
+    """Owner 13.12: a turn woken by an agent event is silent or «Итог:» / «Owner decision:» (owner_lexicon.status_verdict; the transcript is read only when it can fire)."""
+    lx = lexicon()
+    try:
+        return lx.status_verdict(text, last_user, lambda: list(_entries(path, 1_500_000))) if lx else None
+    except Exception:
         return None
-    s = text.strip()
-    if len(s.splitlines()) <= 1 and len(s) <= 60:
-        return None
-    return "Статус не нужен: молчи (≤ 1 строки, 60 зн.) или «Итог: …» с результатом, или «Owner decision: …»."
 
 
 def go_verdict(text):
@@ -1076,7 +1070,7 @@ def on_stop(d):
     long = length_verdict(text, event)
     if long and not ASK_DETAIL.search(last_owner_text(path)):  # owner 13.12 «нахуя это?»: a length block duplicates the reply, so it is only counted
         log_block(d, ["length"], "soft")
-    status = status_verdict(text, last_user)
+    status = status_verdict(text, last_user, path)
     parts = [go_verdict(text), order, status] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:

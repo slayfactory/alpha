@@ -93,3 +93,64 @@ def said_hit(text, owner_texts):
         if not all(p in pool for p in parts if p):
             return "Цитата владельца не найдена в его сообщениях — только дословно, без выдумки его слов."
     return None
+
+
+# ---------- a turn woken by an agent event: the owner gets no statuses ----------
+WOKEN = re.compile(r"^\s*(?:<task-notification>|Delegated task )", re.I)  # an agent / background-command event
+FINAL_MARK = re.compile(r"(?mi)^[\s>*_#-]*(?:Итог|Owner decision|Решение владельца)[\s*_]*:")  # «Итог:», «**Итог**:», «**Итог:**», «- Owner decision:»
+STATUS_MSG = "Статус не нужен: молчи (≤ 1 строки, 60 зн.) или «Итог: …» с результатом, или «Owner decision: …»."
+
+
+def _prompt_text(e):
+    if e.get("type") == "user":
+        c = (e.get("message") or {}).get("content")
+    elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+        c = e["attachment"].get("prompt")
+    else:
+        return None
+    if isinstance(c, str):
+        return c
+    return "\n".join(p.get("text", "") for p in c or [] if isinstance(p, dict) and p.get("type") == "text" and "<system-reminder>" not in p.get("text", ""))
+
+
+def turn_opened_by_event(entries):
+    """True when the turn that ends with the last entry was opened by an agent event; False when an owner message opened it (an event that
+    arrived mid-turn, after a tool call or a tool result, does not open a turn) or when it cannot be told."""
+    items = []
+    for e in entries:
+        t = e.get("type")
+        if t == "assistant":
+            c = (e.get("message") or {}).get("content") or []
+            items.append(("a", any(isinstance(x, dict) and x.get("type") == "tool_use" for x in c)))
+        elif t in ("user", "attachment"):
+            c = (e.get("message") or {}).get("content") if t == "user" else None
+            if isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "tool_result" for x in c):
+                items.append(("tr", None))
+                continue
+            txt = _prompt_text(e)
+            if txt and txt.strip():
+                items.append(("p", txt))
+    while items and items[-1][0] == "a" and not items[-1][1]:
+        items.pop()  # the reply being checked (a text-only entry), or its preamble
+    i = max((k for k, it in enumerate(items) if it[0] == "p"), default=None)
+    while i is not None:
+        prev = items[i - 1] if i > 0 else None
+        mid = prev is not None and (prev[0] in ("tr", "p") or (prev[0] == "a" and prev[1]))  # after a tool step, or before any answer to the previous prompt
+        if not mid:
+            return bool(WOKEN.search(items[i][1]))
+        i = max((k for k in range(i) if items[k][0] == "p"), default=None)
+    return False
+
+
+def status_verdict(text, last_user, entries=None):
+    """A turn woken by an agent event, with no owner message opening it, is silent (≤ 1 line, ≤ 60 chars), or carries «Итог:» (a final result)
+    or «Owner decision:» (owner 13.12 «вот это все в том объёме что прилетело действительно необходимо?»). `entries`: a callable giving the
+    parsed transcript (read only when the rule can fire)."""
+    if not WOKEN.search(last_user or "") or FINAL_MARK.search(text):
+        return None
+    s = text.strip()
+    if len(s.splitlines()) <= 1 and len(s) <= 60:
+        return None
+    if entries is not None and not turn_opened_by_event(entries()):
+        return None  # an owner message opened this turn: the reply answers him
+    return STATUS_MSG

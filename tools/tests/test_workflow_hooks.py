@@ -181,7 +181,7 @@ class Prompt(unittest.TestCase):
 
 class Stop(unittest.TestCase):
     def stop(self, text, first="Привет", active=False, last_user=None, sid="st"):
-        path = transcript(user(first), assistant(text)) if last_user is None else transcript(user(first), user(last_user), assistant(text))
+        path = transcript(user(first), assistant(text)) if last_user is None else transcript(user(first), assistant("Смотрю."), user(last_user), assistant(text))
         return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": path, "last_assistant_message": text,
                           "stop_hook_active": active})
 
@@ -204,6 +204,16 @@ class Stop(unittest.TestCase):
         self.assertIsNone(self.stop("Принято.", last_user=ev, sid="e3"))
         self.assertIsNone(self.stop("Итог: влит, 3 файла.\nВетка x.", last_user=ev, sid="e4"))
         self.assertIsNone(self.stop("Влит PR.\nПроверки зелёные.", sid="e2"))  # an owner turn is not an event turn
+
+    def test_event_mid_turn_of_an_owner_message_is_answered_and_bold_marks_pass(self):
+        ev = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": "<task-notification>done</task-notification>"}}
+        tool_use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {}}]}}
+        tool_result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "ok"}]}}
+        p = transcript(user("что там?"), tool_use, tool_result, ev, assistant("Влит PR.\nПроверки зелёные."))
+        self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "m1", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."}))
+        p = transcript(user("что там?"), assistant("Смотрю."), ev, assistant("Влит PR.\nПроверки зелёные."))
+        self.assertIn("Статус не нужен", H.on_stop({"hook_event_name": "Stop", "session_id": "m2", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."})["reason"])
+        self.assertIsNone(self.stop("**Итог**: влит.\nВетка x.", last_user="<task-notification>done</task-notification>", sid="m3"))
 
     def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
         self.assertIn("/clear", self.stop("Контекст на пределе, сделай /clear.", sid="c1")["reason"])

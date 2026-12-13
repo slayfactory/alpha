@@ -101,8 +101,20 @@ class Coordinator(unittest.TestCase):
     def test_queued_task_notification_is_agent_event(self):
         mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
             {"type": "text", "text": "<task-notification>done</task-notification>"}]}}
-        p = transcript(user("что там?"), mail, assistant("a\nb\nc\nd\ne"))
+        p = transcript(user("что там?"), assistant("Смотрю."), mail, assistant("a\nb\nc\nd\ne"))  # the owner's turn ended before the event
         self.assertIn("Статус не нужен", H.on_stop({"transcript_path": p, "session_id": "ev3"})["reason"])
+        # the owner's turn is still running (a tool step before the event, or no answer yet): the reply answers him
+        tool_use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {}}]}}
+        tool_result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "ok"}]}}
+        for entries in ((user("что там?"), tool_use, tool_result, mail), (user("что там?"), mail)):
+            p = transcript(*entries, assistant("a\nb\nc\nd\ne"))
+            self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev6"}), entries)
+
+    def test_final_marks_accept_markdown_bold(self):
+        ev = "<task-notification>done</task-notification>"
+        for ok in ("**Итог**: слито.\nВетка x.", "**Итог:** слито.\nВетка x.", "- **Owner decision:** деньги\nВетка x.", "Итог: слито.\nВетка x."):
+            self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev7"}), ok)
+        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}))
 
 
 class CodeBlock(unittest.TestCase):
