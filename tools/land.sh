@@ -9,7 +9,7 @@
 #                                         its branch is merged into the trunk, it is not the current / main / locked / a live child's worktree, its last commit and its newest
 #                                         file are older than 24 h, no untracked files, ignored content only of caches (__pycache__, .pytest_cache, target, node_modules)
 # DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
-#   kb/task/TK-N.md (the card file, not its directory) or under docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
+#   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
 #   research ...) and every rule file keeps the verifier. A diff with no code (only kb/ docs/) skips gates 3-5.
 # Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition. Env: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_GH (gh),
@@ -24,7 +24,7 @@ GH=${LAND_GH:-gh}
 die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
 LW=$(cd "$(dirname "$0")" && pwd)/portable-workflow/bin   # the shared core: land_weight.py, land_pytest.py
-DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds docs/plan/); a constant, never environment
+DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds the docs/plan/ handoff files); a constant, never environment
 PY=""; for c in python3 python py; do command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done
 has_remote() { [ -z "${LAND_NO_PUSH:-}" ] && git remote get-url "$REMOTE" >/dev/null 2>&1; }
 

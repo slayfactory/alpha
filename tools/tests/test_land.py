@@ -625,7 +625,7 @@ def land_env(d, *a, **env):
 
 
 class LandWeight(Isolated):
-    """DOCS WEIGHT = a task card kb/task/TK-N.md or a file under docs/plan/, nothing deleted, <= 40 changed lines (constants in land_weight.py; NO environment
+    """DOCS WEIGHT = a task card kb/task/TK-N.md or a handoff file in docs/plan/, nothing deleted, <= 40 changed lines (constants in land_weight.py; NO environment
     variable changes it): no verifier, the kb check instead of the suite; a LAND for an older head holds over a docs-weight tail; gates 3-5 read only a diff
     that holds code."""
     SUITE_BOOM = {"LAND_TEST_CMD": "echo 'FAILED tools/tests/test_x.py::T::test_a - the suite ran'; exit 1"}
@@ -644,7 +644,7 @@ class LandWeight(Isolated):
         self.assertEqual(rc, 0, out)
         self.assertIn("no verifier needed: docs weight", out)
         self.assertTrue(os.path.exists(os.path.join(self.d, "kb", "task", "TK-9.md")))
-        branch(self.d, "plan", {"docs/plan/handoff.md": "x\n"})          # docs/plan/ is the other allowed place
+        branch(self.d, "plan", {"docs/plan/coord-handoff.md": "x\n"})          # a handoff file in docs/plan/ is the other allowed place
         rc, out = land_env(self.d, "plan", **self.SUITE_BOOM)
         self.assertEqual(rc, 0, out)
 
@@ -660,7 +660,7 @@ class LandWeight(Isolated):
                  "report": {"kb/task/TK-9/report.md": "x\n"},                         # the card's directory, not the card file
                  "decision": {"kb/decision/В-1.md": "x\n"}, "rule": {"kb/rule/r.md": "x\n"}, "protocol": {"kb/protocol/p.md": "x\n"},
                  "runbook": {"kb/runbook/r.md": "x\n"}, "machine": {"kb/machine/m.md": "x\n"}, "source": {"kb/source/SRC-1.md": "x\n"},
-                 "research": {"docs/research/RULEBOOK.md": "x\n"}, "otherdocs": {"docs/ARCHITECTURE.md": "x\n"},
+                 "research": {"docs/research/RULEBOOK.md": "x\n"}, "otherdocs": {"docs/ARCHITECTURE.md": "x\n"}, "frozen": {"docs/plan/BUSINESS-TASK.md": "x\n"}, "plansub": {"docs/plan/sub/handoff.md": "x\n"},
                  "agents": {"AGENTS.md": "x\n"}, "tool": {"tools/x.py": "x\n"}, "claude": {".claude/hooks/x.py": "x\n"}, "src": {"src/a.rs": "x\n"},
                  "mixed": {"kb/task/TK-9.md": "x\n", "src.rs": "x\n"}}
         for name, files in cases.items():
@@ -711,7 +711,7 @@ class LandWeight(Isolated):
         ch = [("M", "kb/task/TK-1.md", 3, 2)]
         card = (r"^kb/task/TK-[0-9]+\.md$",)
         self.assertTrue(lw.docs_weight(ch, card)[0])
-        self.assertFalse(lw.docs_weight(ch)[0])                                           # not on the default allowlist (docs/plan/ only)
+        self.assertFalse(lw.docs_weight(ch)[0])                                           # not on the default allowlist (handoff files in docs/plan/ only)
         self.assertFalse(lw.docs_weight(ch, card, max_lines=4)[0])                        # 5 changed lines > 4
         self.assertFalse(lw.docs_weight([("D", "kb/task/TK-1.md", 0, 3)], card)[0])
         self.assertFalse(lw.docs_weight([("M", "kb/task/TK-1.md", None, None)], card)[0])  # binary

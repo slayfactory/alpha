@@ -8,8 +8,8 @@
                                                           ancestor with only docs weight after it; exit 1 + the reason
 
 DOCS WEIGHT (owner 14.12, «делай» to the plan; verifier RETURN: the gate is code, never environment): every changed path is on the ALLOWLIST (constants
-here; the calling script adds its own with --allow), nothing is deleted, <= 40 changed lines (add + delete), no binary. Default allowlist: files under
-docs/plan/. A rule document (decision, rule, protocol, runbook, source, research, any other docs/ file) is never on it. The rule files (the .claude
+here; the calling script adds its own with --allow), nothing is deleted, <= 40 changed lines (add + delete), no binary. Default allowlist: handoff files
+(*handoff*.md, e.g. coord-handoff.md) directly in docs/plan/; any other file there (a frozen plan such as BUSINESS-TASK.md) needs the verifier. A rule document (decision, rule, protocol, runbook, source, research, any other docs/ file) is never on it. The rule files (the .claude
 directory, tools/, AGENTS.md, CLAUDE.md) are never docs weight either. NO environment variable changes any of this.
 """
 import importlib.util
@@ -27,7 +27,7 @@ def git(root, *a):
     return r.stdout if r.returncode == 0 else None
 
 
-ALLOW = (r"^docs/plan/",)          # the default allowlist of DOCS WEIGHT; a script adds patterns with --allow (code, not environment)
+ALLOW = (r"^docs/plan/[^/]*handoff[^/]*\.md$",)   # the default allowlist: handoff files in docs/plan/ (coord-handoff.md ...); the rest of docs/plan/ keeps the verifier; a script adds patterns with --allow (code, not environment)
 DOCS_ROOTS = ("docs/", "kb/")      # a diff entirely below these holds no code (gates 3-5 skip it)
 MAX_LINES = 40
 
