@@ -9,9 +9,9 @@ import sys
 import tempfile
 import unittest
 
-os.environ["ALPHA_HOOK_LOG"] = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
-os.environ["ALPHA_ORDER_DIR"] = tempfile.mkdtemp()
-os.environ.pop("ALPHA_LAND", None)
+from unittest import mock
+# Nothing in os.environ or in a shared module is changed at import (a full `pytest tools/tests/` shares one process: test_alpha_hooks keeps its own
+# ALPHA_ORDER_DIR / ALPHA_HOOK_LOG): every test class patches what it needs for its own duration (class Isolated).
 FAKE_HOME = tempfile.mkdtemp()   # land.sh and the hook read ~/.claude/alpha-land-records.jsonl (a fixed path, no override variable): tests give them a fake home
 RECS = os.path.join(FAKE_HOME, ".claude", "alpha-land-records.jsonl")
 os.makedirs(os.path.dirname(RECS), exist_ok=True)
@@ -23,7 +23,6 @@ H = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(H)
 sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
-land_gate.RECORDS = RECS  # in this process the records go to the fake home, never the owner's file
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
            LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 
@@ -42,6 +41,19 @@ def find_bash():
 
 
 BASH = find_bash()
+
+
+class Isolated(unittest.TestCase):
+    """The hook state of one test: a private block log, order dir and LAND records (patched, restored after), the marker variable absent."""
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"ALPHA_HOOK_LOG": os.path.join(tempfile.mkdtemp(), "blocks.jsonl"), "ALPHA_ORDER_DIR": tempfile.mkdtemp()})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("ALPHA_LAND", None)
+        for obj, name, val in ((H, "BLOCK_LOG", os.environ["ALPHA_HOOK_LOG"]), (land_gate, "RECORDS", RECS)):   # read at import, so patched by attribute
+            p = mock.patch.object(obj, name, val)
+            p.start()
+            self.addCleanup(p.stop)
 
 
 def git(cwd, *a, check=True):
@@ -98,8 +110,9 @@ def gate(cmd, cwd):
     return [h[0] for h in H.pretool_verdict({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})]
 
 
-class Gate(unittest.TestCase):
+class Gate(Isolated):
     def setUp(self):
+        super().setUp()
         self.d = repo()
         branch(self.d, "feature-x")
         self.elsewhere = tempfile.gettempdir()
@@ -209,9 +222,10 @@ class Gate(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["permissionDecisionReason"].count("\n"), 0)
 
 
-class Records(unittest.TestCase):
+class Records(Isolated):
     """The LAND records are written by the hook and by nobody's shell."""
     def setUp(self):
+        super().setUp()
         open(RECS, "w").close()
         self.d = repo()
 
@@ -260,9 +274,10 @@ class Records(unittest.TestCase):
         self.assertEqual(H.pretool_verdict({"tool_name": "Write", "tool_input": {"file_path": "C:/x/.claude/hooks/land_gate.py"}}), [])
 
 
-class RealEntry(unittest.TestCase):
+class RealEntry(Isolated):
     """The same cases through the real hook entry: stdin JSON -> `python -S alpha_hooks.py` -> stdout (what Claude Code runs), not the functions."""
     def setUp(self):
+        super().setUp()
         self.d = repo()
         branch(self.d, "feature-x")
         open(RECS, "w").close()
@@ -331,8 +346,9 @@ class RealEntry(unittest.TestCase):
         self.assertIn("alpha_hooks.py", cfg["hooks"]["SubagentStop"][0]["hooks"][0]["command"])
 
 
-class Land(unittest.TestCase):
+class Land(Isolated):
     def setUp(self):
+        super().setUp()
         open(RECS, "w").close()
         self.d = repo()
         self.sha = branch(self.d, "feat-a")
