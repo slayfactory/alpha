@@ -11,7 +11,7 @@ concatenated, the median by `np.partition` (O(n) select, never a sort; two selec
 engine / live form and is not needed for a monthly score. Reuses `tools/p42/tk1040/coinfeat.py` (pool, MCoin, months) and `tools/p42/tk1003/feat.py` (`Coin`): no second reader.
 Hard guard: no day >= 2026-12-11 is ever read (PS-1384 / forward days).
 
-  srv: PYTHONPATH=/data/tk1048/code /data/tk592/venv/bin/python -I score48.py <out.csv> [--mask] [--smoke] [--months 2025-08,2025-09]
+  srv: /data/tk592/venv/bin/python -I score48.py <out.csv> [--mask] [--smoke] [--months 2025-08,2025-09] [--shard i/n]   (shard = coins syms[i::n]; the csv files are concatenated by `cat`, header of the first only)
   any: python score48.py --selftest      (synthetic arrays, no /data)
 """
 import csv
@@ -150,7 +150,7 @@ def hb_close5(c, ok):
     return np.log(g[1:][both] / g[:-1][both])
 
 
-KEYS = ["month", "sym", "in_pool", "natr30h", "natr14d", "natr5m", "big60", "mad", "mad0", "zshare", "mad_fb", "age", "nvd30h", "nvd30m", "nvd60"]
+KEYS = ["month", "sym", "in_pool", "natr30h", "natr14d", "natr5m", "big60", "mad", "mad0", "zshare", "mad_fb", "age", "first", "nvd30h", "nvd30m", "nvd60"]
 
 
 def selftest():
@@ -231,6 +231,9 @@ def main():
     syms = sorted(set().union(*[pools[m] for m in months]))
     if smoke:
         syms = syms[:40]
+    if "--shard" in sys.argv:
+        i, n = map(int, sys.argv[sys.argv.index("--shard") + 1].split("/"))
+        syms = syms[i::n]
     rows, t0 = [], time.perf_counter()
     for k, sym in enumerate(syms):
         co = CF.MCoin(sym)
@@ -242,7 +245,7 @@ def main():
             if mask:
                 co.mem = {}
             f = window_feats(co.day, d0)
-            f.update(month=m, sym=sym, in_pool=int(sym in pools[m]), age=d0 - co.first)
+            f.update(month=m, sym=sym, in_pool=int(sym in pools[m]), age=d0 - co.first, first=co.first)
             rows.append(f)
         co.mem.clear()
         if (k + 1) % 50 == 0:
