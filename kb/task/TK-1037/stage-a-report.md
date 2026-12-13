@@ -1,12 +1,12 @@
 # TK-1037 stage A: do the event sensors separate held from failed retests? (367 retests, no engine, no money)
 
-Run strictly by the prereg PS-1379 (`kb/task/TK-1037/protocol-draft.md` §16, written into the Chronicle before any sensor was joined to a label). Script `tools/p42/tk1037/stage_a.py` (sha256 `fa4b02b2…0d64`), output `kb/task/TK-1037/stage_a.json` (sha256 `f7fc487c…1744`, seed 1037, 10 000 shuffles within the 16 month strata, 2 000 label permutations for the null-expected counts). Label: **измерено** (counts on the TK-1029 retest rows, window 2025-01 … 13.11.2026); no money, no fee, no leverage in this stage.
+Run strictly by the prereg PS-1379 (`kb/task/TK-1037/protocol-draft.md` §16, written into the Chronicle before any sensor was joined to a label). Script `tools/p42/tk1037/stage_a.py` (sha256 `fa4b02b2…0d64`), output `kb/task/TK-1037/stage_a.json` (sha256 `f7fc487c…1744`, seed 1037, 10 000 shuffles within the 16 month strata, 2 000 label permutations for the null-expected counts). Label: **измерено** (counts on the TK-1029 retest rows, window 01.08.2025 … 13.11.2026 (the first retest)); no money, no fee, no leverage in this stage.
 
 ## Gate 0 (asserted by the script before any cell)
 
 - Classes 334 held / 33 failed (2025: 124 + 16, 2026: 210 + 17); every flag count and label marginal equals the frozen §16.1 (T7 on 366 of 367: the 3 hours 24.04.2026 05–07 UTC have no vendor rows).
 - Tick check on all 367 rows: the print at `t_in` equals `p_in` and `p_in` ≥ L × 0,997. K / K′ decision time = the true rt trigger read from the engine order log (the `ext − 4 ms` proxy was wrong on 315 of 441 rows; sensors and labels were recomputed, last-print age 0 on every row).
-- Not repeated: the full re-scan of the TK-1029 classification (the light tick check above only).
+- **Full re-scan of the TK-1029 classification (Gate 0 a, run after the critic record; `tools/p42/tk1037/rescan_1029.py`, sha256 `8fc5c1d1…0ed6`, `rescan_1029.json`):** all 615 base rows re-derived with a different tick reader (`ev_tape`, not the TK-1026 `collect`) and a one-pass integer-arithmetic scan from `(period, sym, ent, ext, level_e8)` only. **0 of 615 rows differ on class, `t_break`, `t_in`, `p_in`, `t_peak`, `p_peak`, `t_leave`, `p_leave`: 176 nobreak / 72 noreturn / 334 held / 33 failed reproduced exactly; `t_in` is the first band print on every one of the 367; no leave happens after 25 h (so the 25 h-vs-30 h path end changes nothing).** The first pass of my scan differed on one row (LIGHTUSDT_1759976536032): its first band print is already above L × 1,005 (a gap through the band), so TK-1029 counts it failed at `t_in` (the path is scanned from `t_in` inclusive, as the definition says) and my pass had skipped that print; fixed to the definition, then 0 differences. This row is one of the 33 failed, flagged by T4 and T7. **Sensitivity (`sens_gap_row.json`, same seed and 10 000 shuffles): counted as held (32 failed), T7 × FAILED reads 11 of 87 vs 7,6 expected, p_up 0,179 (still ≤ 0,20 but at the edge of «partial», was 0,109); T6 × FAILED 13 of 88, p_up 0,015 (reversed sign holds); T4 4 of 70 vs 6,1 (p_dn 0,245).** The base itself (the 615 trades of the TK-1024 cell) is the engine output and is not re-derived here.
 
 ## Answer first
 
@@ -34,7 +34,7 @@ Cells counted: 16 (stage A) + 1 neighbour (T7 strict) = **17 of the maximum 60**
 | T6 BTC down | down | 88 | 13 | 7,9 | 4/8/12 | 0,027 / 0,990 | 8 | up 0,206 / up 0,111 | 75 : 13 | **reversed sign** (cut 0,725) |
 | T7 short-liquidation print | up | 87 (of 366) | 12 | 7,8 | 5/9/13 | 0,109 / 0,949 | 9 | up 0,136 / up 0,140 | 75 : 12 | **partial** (lift 2,15) |
 
-Yardstick for «held lost : failed caught» (the TK-1029 return exit): 21 : 9 at 60 s, 59 : 14 at 30 s. Every flagged set here loses 5,8–26,5 held per failed caught; none is closer to the return exit's own ratio, so as an exit trigger alone no frozen sensor beats the return exit's count ratio (money not computed).
+Yardstick for «held lost : failed caught» (the TK-1029 time-in-band cutoff): 21 : 9 at 60 s, 59 : 14 at 30 s. Every flagged set here loses 5,8–26,5 held per failed caught; none is closer to the time-cutoff's own ratio, so as an exit trigger alone no frozen sensor beats the time-cutoff count ratio (money not computed).
 
 ## FP4 (price from the decision point reaches −5 % before +2,5 % within 4 h; base 112 / 367 = 30,5 %; 2025 42 / 140, 2026 70 / 227), two-sided at 0,025 a side
 
@@ -52,10 +52,17 @@ Yardstick for «held lost : failed caught» (the TK-1029 return exit): 21 : 9 at
 
 Held retests sit at 4-h minimum −5,3 … −7,0 % in the flagged sets, failed at −3,0 … −8,5 % (the T6 flagged failed rows reach the deepest 4-h minimum, −8,5 %: the same set that reads «reversed sign»). The counts of failed are 2–13, so the means are descriptive only.
 
+## Critic read (record `docs/research/reviews/tk1037-critic-result-2026-12-13.md`, SHA 58d9eb97b): PASS on the reading, 3 wording fixes (applied)
+
+- Re-derived by the critic: T6 88 flagged / 13 failed, T7 87 / 12, no day or coin cluster, `sensors_retest.csv` changed only in the liquidation columns (T7 70 / 304 → 87 / 366, as the prereg orders).
+- **FP4 (8 cells): true minus at this definition and size, powered:** no frozen sensor marks the −5 %-before-the-stop path by a lift ≥ 1,4 (the bar sees 1,4–1,65); false-minus risk for anything smaller and for money. **FAILED (T1–T5): unclear, blind** (33 failures, lift < 2,0–2,25 invisible). Stored as «not distinguishable», never «не работает».
+- **T7 × FAILED partial: false-plus risk** (group at noise, the dose ≥ 2 prints goes the wrong way, lift 1,55 below the 2,15 the bar sees).
+- **T6 × FAILED reversed sign (13 of 88): unconfirmed candidate**, not a finding: 6 cells can carry a reversed sign, ≈ 0,3 expected by chance, P(≥ 1) ≈ 0,26 (модель); the T5 mirror leans the same way (2 vs 4,9); both years above base, no day or coin cluster, the momentum twin (8) does not explain it. It needs its own prereg.
+
 ## What this says (direction, not a closure; В-282)
 
 - **Which sensors separate held from failed: none at the size this bar can see.** The 33 failures resolve a lift ≥ 2,0–2,25 only; 15 of the 16 cells lie inside the shuffle 5–95 % (only T6 on FAILED is above it). The nearest-to-working cell is T7 (liquidation print before the retest: more failed, both years, beyond its momentum twin), but its dose check (≥ 2 prints) went the other way, so this is a lead to re-test with more failures, not a result.
-- **The BTC move is the one place the data lean against the frozen sign** (T6 more failed on a BTC drop, T5 fewer on a BTC rise): a mechanism guess (догадка) is that a BTC drop before the retest is a washout that the coin reclaims; one variable, 16 cells, ≈ 0,4–0,6 reversed-sign cells expected by chance (модель), so a hypothesis for the next protocol, not a rule.
+- **The BTC move is the one place the data lean against the frozen sign** (T6 more failed on a BTC drop, T5 fewer on a BTC rise): a mechanism guess (догадка) is that a BTC drop before the retest is a washout that the coin reclaims; one variable; 6 cells can carry a reversed sign, ≈ 0,3 expected by chance, P(≥ 1) ≈ 0,26 (модель), so a hypothesis for the next protocol, not a rule.
 - **For the vessel row (long profit up, small minuses down):** the FP4 cells say no sensor concentrates the long-profit path (−5 % first) by ≥ 1,4–1,65; whatever money a gate on K′ or A brings must come from effects below that size, which only stage B can measure.
 - **Stage B and the 4 in-the-moment readings are not run:** they need the arm P&L vectors (A, K, K′) that come from TK-1036's engine cells, no engine cell with the return exit off exists in `/data/tk1024/run`, and a second engine run is not allowed on srv now (prereg §16.3). The vessel effect, the money ceiling in pp a month, «safe to adopt» and the 24 stage-B cells are **не посчитано**; the action-set sizes (counting only, `action_set_sizes` in `stage_a.json`) are done: arm A is 295 rows (110 in 2025, 185 in 2026), arm K 27 rows (8 / 19: «мало сделок» in every cell), K′ 441 (165 / 276); the smallest A set per year is T4 flagged 13 in 2025 («мало сделок»).
 

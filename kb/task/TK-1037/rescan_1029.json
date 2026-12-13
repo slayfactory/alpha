@@ -1,0 +1,21 @@
+{
+ "rows": 615,
+ "nodata": 0,
+ "counts_csv": {
+  "noreturn": 72,
+  "held": 334,
+  "nobreak": 176,
+  "failed": 33
+ },
+ "counts_rescan": {
+  "noreturn": 72,
+  "held": 334,
+  "nobreak": 176,
+  "failed": 33
+ },
+ "mismatched_rows": 0,
+ "mismatches": [],
+ "class_changes": 0,
+ "t_in_changes": 0,
+ "leave_after_25h": []
+}
