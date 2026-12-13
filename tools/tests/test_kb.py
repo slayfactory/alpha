@@ -1,4 +1,5 @@
 """TK-629: проверки tools/kb.py на подставных каталогах (запуск: python tools/tests/test_kb.py). Пишет только во временную папку."""
+import datetime
 import io
 import os
 import re
@@ -407,6 +408,53 @@ class Memory(unittest.TestCase):
                 self.assertEqual(out[0], rc, (val, out[1]))
             p.write_text(t.replace("memory: ?\n", ""), encoding="utf-8")
             self.assertIn("memory-field", r.run("check")[1])  # missing field
+
+
+class Plan(unittest.TestCase):
+    """TK-1041 / В-300: queue items of docs/plan/PLAN.md carry why: and checked: DD.MM."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+        (self.r.root / "docs" / "plan").mkdir()
+
+    def plan(self, queue, tail=""):
+        text = "## B. x\n\n1. old item without anything\n\n## C. Queue now (in order)\n\nRule text.\n\n%s\n\n%s\n## D. Owner decisions\n\n1. not checked\n" % (queue, tail)
+        (self.r.root / "docs" / "plan" / "PLAN.md").write_text(text, encoding="utf-8")
+
+    def check(self, today=datetime.date(2026, 12, 13)):
+        k = self.r.kb()
+        return kb.check_plan(k, [], today)
+
+    def test_good_items_pass(self):
+        self.plan("1. A. why: owner words. checked: 13.12.\n2. B. why: x. checked: 10.12.", "Parked: item. no why\n\nRemoved:\n1. gone item\n")
+        self.assertEqual(self.check(), [])
+        self.assertEqual(self.r.run("check")[0], 0)
+
+    def test_missing_why_and_checked_named_by_number(self):
+        self.plan("1. A. why: x. checked: 13.12.\n2. B. checked: 13.12.\n3. C. why: y.")
+        got = {(i.path, i.code, i.level) for i in self.check()}
+        self.assertEqual(got, {("docs/plan/PLAN.md item 2", "plan-why", "error"), ("docs/plan/PLAN.md item 3", "plan-checked", "error")})
+        rc, out = self.r.run("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("item 2", out)
+
+    def test_invalid_day_month(self):
+        self.plan("1. A. why: x. checked: 31.02.\n2. B. why: x. checked: 13.13.")
+        self.assertEqual([i.code for i in self.check()], ["plan-checked", "plan-checked"])
+
+    def test_stale_is_warning_not_error(self):
+        self.plan("1. A. why: x. checked: 05.12.\n2. B. why: x. checked: 06.12.")
+        got = [(i.code, i.level) for i in self.check()]
+        self.assertEqual(got, [("plan-stale", "warning")])      # 8 days → warning; 7 days → ok
+        self.assertEqual(self.r.run("check")[0], 0)
+
+    def test_year_wrap(self):
+        self.plan("1. A. why: x. checked: 30.12.")
+        self.assertEqual(self.check(datetime.date(2027, 1, 2)), [])
+
+    def test_no_plan_file_is_silent(self):
+        self.assertEqual(self.check(), [])
 
 
 class Cli(unittest.TestCase):
