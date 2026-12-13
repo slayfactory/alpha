@@ -35,6 +35,11 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// TK-1038: the place `(day, idx)` of the trade `next_tick` returned last (call it right after a successful `next_tick`).
+    pub(super) fn last_pos(&self) -> (usize, usize) {
+        (self.day, self.idx - 1)
+    }
+
     /// (time from 01.09 in ms, price, `is_buyer_maker`).
     pub fn next_tick(&mut self) -> Option<(i64, i64, bool)> {
         loop {
