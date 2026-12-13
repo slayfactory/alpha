@@ -1,0 +1,21 @@
+# TK-1052 metric lines (seen only; % of the deposit, position = deposit, no leverage; usd = % x 5 on $500; Sharpe = monthly mean / std x sqrt(12) of the entry-month P&L; trades = the engine first-come list incl. refills)
+
+- base x_e25_cn: trades 615 · net 50.47 % · usd 252.34 · sharpe 3.12 · перехай 49 d · DD 7.98 %
+- pm_q20_n30: trades 622 · net 20.03 % · usd 100.17 · sharpe 1.25 · перехай 165 d · DD 8.23 %
+- pm_q20_n60: trades 622 · net 26.94 % · usd 134.72 · sharpe 2.01 · перехай 118 d · DD 6.61 %
+- pm_q20_n120: trades 620 · net 25.95 % · usd 129.73 · sharpe 1.76 · перехай 93 d · DD 6.04 %
+- pm_q30_n30: trades 622 · net 33.94 % · usd 169.69 · sharpe 2.00 · перехай 91 d · DD 9.28 %
+- pm_q30_n60: trades 622 · net 36.35 % · usd 181.75 · sharpe 2.23 · перехай 91 d · DD 8.56 %
+- pm_q30_n120: trades 619 · net 37.19 % · usd 185.95 · sharpe 2.22 · перехай 87 d · DD 7.15 %
+- pm_q40_n30: trades 620 · net 31.03 % · usd 155.13 · sharpe 2.13 · перехай 91 d · DD 8.22 %
+- pm_q40_n60: trades 620 · net 36.11 % · usd 180.56 · sharpe 2.52 · перехай 91 d · DD 7.64 %
+- pm_q40_n120: trades 618 · net 41.72 % · usd 208.60 · sharpe 2.78 · перехай 98 d · DD 8.69 %
+- pmp_q30_n30: trades 624 · net 9.33 % · usd 46.66 · sharpe 0.79 · перехай 163 d · DD 10.40 %
+- pb_q30_n30: trades 622 · net 35.20 % · usd 175.98 · sharpe 2.13 · перехай 91 d · DD 9.65 %
+- tw_n30: trades 624 · net 11.77 % · usd 58.84 · sharpe 0.96 · перехай 163 d · DD 9.62 %
+- pmp_q30_n60: trades 624 · net 15.90 % · usd 79.49 · sharpe 1.55 · перехай 99 d · DD 9.35 %
+- pb_q30_n60: trades 622 · net 36.71 % · usd 183.56 · sharpe 2.27 · перехай 91 d · DD 8.56 %
+- tw_n60: trades 624 · net 15.81 % · usd 79.06 · sharpe 1.27 · перехай 124 d · DD 10.70 %
+- pmp_q30_n120: trades 621 · net 22.36 % · usd 111.81 · sharpe 1.63 · перехай 108 d · DD 10.28 %
+- pb_q30_n120: trades 619 · net 37.60 % · usd 188.00 · sharpe 2.27 · перехай 80 d · DD 7.15 %
+- tw_n120: trades 623 · net 19.78 % · usd 98.89 · sharpe 1.34 · перехай 168 d · DD 12.49 %
