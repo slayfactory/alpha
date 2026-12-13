@@ -1,0 +1,7 @@
+pool setups with a raw +6R touch: 134 ; of them first-come 132
+touched pool setups present in the cell's trade file: 122 ; absent: [('y09', 'NAORISUSDT', '2025-09', 1), ('y10', 'RDNTUSDT', '2025-10', 1), ('y10', 'PTBUSDT', '2025-10', 1), ('y11', 'ALTUSDT', '2025-11', 1), ('y12', 'BEATUSDT', '2025-12', 1), ('m02', 'ARCUSDT', '2026-02', 1), ('m02', 'TRIAUSDT', '2026-02', 1), ('m04', 'ORDIUSDT', '2026-04', 1), ('m04', 'BASEDUSDT', '2026-04', 1), ('m06', 'NEARUSDT', '2026-06', 1), ('wb', 'CYSUSDT', '2026-09', 1), ('wc', 'GTCUSDT', '2026-10', 1)]
+93 touch reached in the engine's life
+21 far part ended before the touch; kind stop; stop repriced no
+5 far part ended before the touch; kind stop; stop repriced yes
+2 far part ended before the touch; kind forced; stop repriced no
+1 far part ended before the touch; kind forced; stop repriced yes

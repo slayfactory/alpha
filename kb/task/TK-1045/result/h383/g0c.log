@@ -1,0 +1,7 @@
+f0a: setups 769, lot-0 fill (ms, price) equal to the base 769; trades with a tx exit 10; exits of other lots AFTER the tx exit 0
+f0b: setups 769, lot-0 fill (ms, price) equal to the base 769; trades with a tx exit 14; exits of other lots AFTER the tx exit 0
+f1: setups 769, lot-0 fill (ms, price) equal to the base 769; trades with a tx exit 10; exits of other lots AFTER the tx exit 0
+f1s: setups 769, lot-0 fill (ms, price) equal to the base 769; trades with a tx exit 14; exits of other lots AFTER the tx exit 0
+f0n: setups 717, lot-0 fill (ms, price) equal to the base 717; trades with a tx exit 319; exits of other lots AFTER the tx exit 2
+f1n: setups 717, lot-0 fill (ms, price) equal to the base 717; trades with a tx exit 331; exits of other lots AFTER the tx exit 2
+f1kn: setups 723, lot-0 fill (ms, price) equal to the base 723; trades with a tx exit 358; exits of other lots AFTER the tx exit 2

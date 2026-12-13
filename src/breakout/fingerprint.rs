@@ -511,6 +511,7 @@ impl Display for FpExit<'_> {
             lqe_pm,
             lqf_pct,
             xe,
+            xea,
             xx,
             xk,
             x2c,
@@ -714,6 +715,10 @@ impl Display for FpExit<'_> {
         // TK-951: the external entry / exit times (`xe`, `xx`) — only when enabled
         if *xe != 0 {
             d.field("xe", xe);
+        }
+        // TK-1044: the external entry without the anchor gate — only when enabled
+        if *xea != 0 {
+            d.field("xea", xea);
         }
         if *xx != 0 {
             d.field("xx", xx);

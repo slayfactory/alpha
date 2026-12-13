@@ -1,0 +1,5 @@
+f1n (xx 18): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+f2n (xx 20): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+f3n (xx 21): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+f1 (xx 11): tx exits checked 3; decision tick equal 3; fill tick equal 3; fill price within 2 bps of the print 3; lot-2 fills after the exit 0; max |fill - expected| ms 0
+G0-b PASS setups 123 mismatches 0

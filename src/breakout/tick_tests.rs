@@ -6863,6 +6863,8 @@ mod tk985_tests;
 mod tk999_tests;
 // TK-1038: the return pause from the break `rw` and the retest re-sell `rre`
 mod tk1038_tests;
+// TK-1044: the external entry without the anchor gate `xea`
+mod tk1044_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 
