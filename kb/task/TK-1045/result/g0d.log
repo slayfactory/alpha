@@ -1,0 +1,5 @@
+(1) BTC minute closes: 5 days ['2025-08-15', '2025-11-13', '2025-11-21', '2026-02-03', '2026-03-11'], mismatching minutes 0 of 7200
+(2) touch moment equal 20 of 20, H1 moment equal 20 of 20
+(3) first-come rows with a full 24 h window 614; touches +6R 131 (ceiling.py: 131), +4R 271 (271)
+(4) B1: fires 116, age < 60 s: 8 (7 %), median 210 s
+(4) B2: fires 57, age < 60 s: 2 (4 %), median 440 s

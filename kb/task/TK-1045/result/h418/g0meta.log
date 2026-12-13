@@ -1,0 +1,7 @@
+g0_empty: xx counter [row, no_row] = [0, 770]; positions exited at an xx row (pool rows <= 13.11): 0
+b_d0x10: xx counter [row, no_row] = [137, 633]; positions exited at an xx row (pool rows <= 13.11): 116
+b_d0x20: xx counter [row, no_row] = [68, 702]; positions exited at an xx row (pool rows <= 13.11): 57
+b_d30x10: xx counter [row, no_row] = [28, 742]; positions exited at an xx row (pool rows <= 13.11): 24
+b_d30x20: xx counter [row, no_row] = [13, 757]; positions exited at an xx row (pool rows <= 13.11): 11
+t_y60: xx counter [row, no_row] = [127, 643]; positions exited at an xx row (pool rows <= 13.11): 102
+t_y100: xx counter [row, no_row] = [85, 685]; positions exited at an xx row (pool rows <= 13.11): 70
