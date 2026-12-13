@@ -137,8 +137,10 @@ def yaml_list(items):
 def render(meta, body):
     fm = ["---", "id: %s" % meta["id"], "type: decision", "status: %s" % meta["status"],
           "title: %s" % json.dumps(meta["title"], ensure_ascii=False), "date: %s" % meta["date"],
-          "links: %s" % yaml_list(meta["links"]), "supersedes: %s" % yaml_list(meta["supersedes"]),
-          "source: %s" % SOURCE_MARK, "---"]
+          "links: %s" % yaml_list(meta["links"]), "supersedes: %s" % yaml_list(meta["supersedes"])]
+    if meta.get("amends"):   # TK-1064: «Частично заменена» → the newer card declares `amends:`
+        fm.append("amends: %s" % yaml_list(meta["amends"]))
+    fm += ["source: %s" % SOURCE_MARK, "---"]
     return "\n".join(fm) + "\n" + body.strip("\n") + "\n"
 
 
@@ -204,6 +206,9 @@ def build_v_cards(decs, ids):
             c = "%s-%d" % (V, s["num"])
             if c not in cards[cid][0]["links"]:
                 cards[cid][0]["links"].append(c)
+    for n, news in partial_by.items():   # TK-1064: a partial replacement is declared on the newer card
+        for s in news:
+            cards["%s-%d" % (V, s["num"])][0].setdefault("amends", []).append("%s-%d" % (V, n))
     return cards
 
 

@@ -19,11 +19,11 @@ from pathlib import Path
 DEFAULT_TYPES = ["decision", "task", "finding", "protocol", "runbook", "rule", "machine", "source"]   # TK-1031 / В-296: source = third-party material (SRC-NNN)
 DEFAULT_STATUSES = ["open", "running", "done", "dropped", "superseded", "new", "read", "mapped"]   # new / read / mapped — source cards
 REQUIRED = ("id", "type", "status", "title", "date")
-LIST_FIELDS = ("links", "supersedes")
+LIST_FIELDS = ("links", "supersedes", "amends")   # TK-1064: amends = a part of the older card is replaced, the card itself stands
 DB_NAME = ".kb.sqlite"
 
 Issue = namedtuple("Issue", "path level code msg")
-Card = namedtuple("Card", "id type status title date links supersedes body path extra")
+Card = namedtuple("Card", "id type status title date links supersedes amends body path extra")
 Edge = namedtuple("Edge", "src dst kind")
 
 
@@ -304,13 +304,13 @@ def make_card(kb, f, rel, meta, body, issues):
         v = meta.get(k, [])
         lists[k] = [nfc(x.strip()) for x in (v if isinstance(v, list) else [v]) if x.strip()]
     extra = {k: v for k, v in meta.items() if k not in REQUIRED + LIST_FIELDS}
-    return Card(cid, ctype, status, meta.get("title", ""), date, lists["links"], lists["supersedes"], body, rel, extra)
+    return Card(cid, ctype, status, meta.get("title", ""), date, lists["links"], lists["supersedes"], lists["amends"], body, rel, extra)
 
 
 def edges_of(cards):
     seen, out = set(), []
     for c in cards:
-        for kind, targets in (("links", c.links), ("supersedes", c.supersedes), ("inline", inline_links(c.body))):
+        for kind, targets in (("links", c.links), ("supersedes", c.supersedes), ("amends", c.amends), ("inline", inline_links(c.body))):
             for t in targets:
                 e = Edge(c.id, t, kind)
                 if e not in seen:
@@ -328,6 +328,71 @@ def resolves(kb, target, ids):
 # ───────────────────────── check ─────────────────────────
 
 HOME_FIELD = re.compile(r"^(none|[^\s,:][^,]*?(:[^,\s][^,]*)?(, *[^\s,:][^,]*?(:[^,\s][^,]*)?)*)$")  # none | path[:anchor][, path[:anchor]]
+
+
+# TK-1064 (TK-1062 audit Q2): a replacement written in a decision card's text must be declared in front matter of the right card
+REPL_HEAD = re.compile(r"(?im)^#{1,6}[ \t]*(?:Заменяет|Замены|Replaces|Supersedes|Amends)\b.*$")
+REPL_ANY_HEAD = re.compile(r"(?m)^#{1,6}[ \t]")
+REPL_INLINE = re.compile(r"(?i)(?<![\w-])(?:(?:заменяет|replaces|supersedes|amends|отменяет)(?![\w-])[^\n]{0,160}|правк[аи]\s+\[*[ВBS]-\d+)")
+REPL_PASSIVE = re.compile(r"(?i)(?:partially superseded by|частично заменена)\s+\[*\s*([ВBS]-\d+)")   # written in the OLDER card: the id named is the newer one
+REPL_SECTION_END = re.compile(r"(?im)^(?:Реестр\b|(?:also )?partially superseded by\b).*$")
+REPL_NEGATION = re.compile(r"(?i)^(?:[—–]\s*)?(?:nothing\b|ничего\b|none\b)|не\s+(?:отменен|заменен)|not\s+(?:replaced|superseded)")   # «Заменяет — Nothing (…)»: the card itself says it replaces nothing
+REPL_ID = re.compile(r"(?<![\w-])[ВBS]-\d+(?!\d)")
+
+
+def repl_ids(text, own=""):
+    """Ids named in text; in an S-card (the Sept–Oct registry) a bare «В-N» is the registry number = S-N."""
+    ids = [norm_cite(m) for m in REPL_ID.findall(text)]
+    return ["S-" + t[2:] if own.startswith("S-") and t.startswith("В-") else t for t in ids]
+
+
+def section_ids(rest, own=""):
+    """Ids of a «Заменяет / Replaces / Amends» section: up to the next heading or the registry / «Partially superseded» paragraph;
+    a table gives its first cells only; a section that opens with «Nothing» / «Ничего» or says «не отменено» declares no replacement."""
+    nxt = [m.start() for m in (REPL_ANY_HEAD.search(rest), REPL_SECTION_END.search(rest)) if m]
+    text = REPL_PASSIVE.sub("", rest[:min(nxt)] if nxt else rest).strip()
+    if not text or REPL_NEGATION.search(text):
+        return []
+    rows = [ln for ln in text.splitlines() if ln.lstrip().startswith("|")]
+    if rows:
+        return [t for ln in rows for t in repl_ids(ln.strip().strip("|").split("|")[0], own)]
+    return repl_ids(text, own)
+
+
+def replacement_pairs(card):
+    """-> [(newer, older, form)]: what the text of a decision card says it replaces / amends / is partially replaced by."""
+    out, body = [], card.body
+    for m in REPL_HEAD.finditer(body):
+        for t in section_ids(body[m.end():], card.id):
+            out.append((card.id, t, "section"))
+    for m in REPL_INLINE.finditer(body):
+        for t in repl_ids(m.group(0), card.id):
+            out.append((card.id, t, "inline"))
+    for m in REPL_PASSIVE.finditer(body):
+        out.append((norm_cite(m.group(1)), card.id, "partially superseded by"))
+    return out
+
+
+def check_replacements(cards):
+    """Error: a decision's text («Заменяет / Replaces / Supersedes / Amends / отменяет / правка В-N», «Partially superseded by») names a decision id
+    that is in neither `supersedes:` nor `amends:` of the right card (the newer one)."""
+    ids = {c.id: c for c in cards}
+    out, seen = [], set()
+    for c in cards:
+        if c.type != "decision":
+            continue
+        for newer, older, form in replacement_pairs(c):
+            n, o = ids.get(newer), ids.get(older)
+            if newer == older or not n or not o or n.type != "decision" or o.type != "decision" or (newer, older) in seen:
+                continue
+            if older in n.supersedes or older in n.amends:
+                continue
+            seen.add((newer, older))
+            out.append(Issue(n.path, "error", "undeclared-replacement",
+                             "text of %s (%s) names %s, but %s lists it in neither `supersedes:` nor `amends:`" % (c.id, form, older, newer)))
+    return out
+
+NONE_HOME = re.compile(r"^none(?:\s+[—–-]\s+\S.*)?$")   # `home: none` or `home: none — <reason>`
 
 
 def check_cards(kb, cards, issues):
@@ -349,6 +414,7 @@ def check_cards(kb, cards, issues):
         if c.id in replaced_by and c.status != "superseded":
             issues.append(Issue(c.path, "warning", "stale-status", "заменена карточкой %s, но статус %s, не superseded" % (", ".join(replaced_by[c.id]), c.status)))
     issues += check_homes(kb, cards)
+    issues += check_replacements(cards)
     linked = set()
     for e in edges:
         if e.dst in ids and e.src != e.dst:
@@ -396,10 +462,10 @@ def check_homes(kb, cards):
         if c.type != "decision" or c.date < kb.home_from:
             continue
         v = str(c.extra.get("home", "?"))
+        if NONE_HOME.match(v):
+            continue
         if not HOME_FIELD.match(v) or v == "?":
             out.append(Issue(c.path, "error", "home-field", "decision card dated %s or later needs `home: none` or `home: <path>[:<anchor>]` (the file that enforces it)" % kb.home_from))
-            continue
-        if v == "none":
             continue
         for path, anchor in home_parts(v):
             f = kb.repo / path
@@ -494,6 +560,47 @@ def check_plan(kb, issues, today=None):
             continue
         if (today - day).days > PLAN_STALE_DAYS:
             issues.append(Issue(where, "warning", "plan-stale", "queue item %d checked %02d.%02d, %d days ago (> %d) — re-check why" % (n, d, mo, (today - day).days, PLAN_STALE_DAYS)))
+    return issues
+
+
+# TK-1064 (TK-1062 audit Q2): a handoff names a task that is already done / has no card
+HANDOFF_FILES = ("docs/plan/coord-handoff.md", "docs/plan/harness-handoff-*.md")
+HANDOFF_LINE = re.compile(r"(?:^[-*\s]*|[.;]\s+)(?:Running|Next)\b[^:\n]{0,40}:(.*)$")
+HANDOFF_ROW = re.compile(r"^\s*\|\s*\**(TK-\d+)\b")
+HANDOFF_TASK = re.compile(r"\bTK-\d+\b")
+
+
+def handoff_refs(rel, text):
+    """-> [(line number, TK id)] named by the «Running» / «Next» lines (and, in harness-handoff files, the task-table rows).
+    coord-handoff.md is an append log: only its newest block (after the last heading) is the state."""
+    lines = text.splitlines()
+    first = 0
+    if rel.endswith("coord-handoff.md"):
+        heads = [i for i, ln in enumerate(lines) if re.match(r"#{1,6}\s", ln)]
+        first = heads[-1] + 1 if heads else 0
+    out = []
+    for i in range(first, len(lines)):
+        m = HANDOFF_LINE.search(lines[i])
+        ids = HANDOFF_TASK.findall(m.group(1)) if m else []
+        if not rel.endswith("coord-handoff.md") and HANDOFF_ROW.match(lines[i]):
+            ids = [HANDOFF_ROW.match(lines[i]).group(1)]
+        out += [(i + 1, t) for t in dict.fromkeys(ids)]
+    return out
+
+
+def check_handoffs(kb, cards, issues):
+    """Error: a Running / Next line names a task whose card is `done`; warning: it names a task with no card in the repo."""
+    issues = list(issues)
+    tasks = {c.id: c for c in cards if c.type == "task"}
+    for g in HANDOFF_FILES:
+        for f in sorted(kb.repo.glob(g)):
+            rel = f.relative_to(kb.repo).as_posix()
+            for n, t in handoff_refs(rel, f.read_text(encoding="utf-8", errors="replace")):
+                c = tasks.get(t)
+                if c is None:
+                    issues.append(Issue("%s:%d" % (rel, n), "warning", "handoff-no-card", "Running / Next names %s: no card in the repo" % t))
+                elif c.status == "done":
+                    issues.append(Issue("%s:%d" % (rel, n), "error", "handoff-stale", "Running / Next names %s, whose card is done — update the handoff" % t))
     return issues
 
 
@@ -619,7 +726,7 @@ def cmd_new(kb, a):
     extra = "home: ?\n" if a.type == "decision" and kb.home_from else ""
     if a.type == "source":   # TK-1031 / В-296: the source card also names the author, the form and the original outside git
         extra = "author: ?\nform: ?\noriginal: data/external/%s/\n" % cid
-    head = "---\nid: %s\ntype: %s\nstatus: %s\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n%s---\n\n" % (
+    head = "---\nid: %s\ntype: %s\nstatus: %s\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\namends: []\n%s---\n\n" % (
         cid, a.type, "new" if a.type == "source" else "open", json.dumps(a.title, ensure_ascii=False), datetime.date.today().isoformat(), extra)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(head + (tpl.read_text(encoding="utf-8") if tpl else ""), encoding="utf-8", newline="\n")
@@ -723,7 +830,7 @@ def list_cards(conn, a):
 
 def cmd_check(kb, a):
     cards, issues = load_cards(kb)
-    issues = check_plan(kb, check_cards(kb, cards, issues) + check_rule_homes(kb, cards))
+    issues = check_handoffs(kb, cards, check_plan(kb, check_cards(kb, cards, issues) + check_rule_homes(kb, cards)))
     for line in format_issues(issues):
         print(line)
     errors = sum(1 for i in issues if i.level == "error")
@@ -821,12 +928,41 @@ def card_gaps(text, was_done):
     return gaps
 
 
+CARD_STATE_HEAD = re.compile(r"(?im)^#{1,6}[ \t]*State\b[^\n]*$")
+
+
+def state_text(body):
+    """Text of the «State» section of a task card ('' when the heading is missing or empty)."""
+    m = CARD_STATE_HEAD.search(body)
+    if not m:
+        return ""
+    rest = body[m.end():]
+    nxt = re.search(r"(?m)^#{1,6}[ \t]", rest)
+    return (rest[:nxt.start()] if nxt else rest).strip()
+
+
+def new_done_gaps(text, was_done):
+    """TK-1064: what a card that becomes `done` in this commit lacks beyond card_gaps: a task card — a non-empty «State» section;
+    a decision card — `home:` (the file where its rule acts, or `home: none — <reason>`). Old done cards are not asked."""
+    try:
+        meta, body = parse_card_text(text)
+    except ValueError:
+        return []
+    if meta.get("status") != "done" or was_done:
+        return []
+    if meta.get("type") == "task" and not state_text(body):
+        return ["no non-empty «State» section: the card is the state of the task (what is done, what is next)"]
+    if meta.get("type") == "decision" and not str(meta.get("home", "")).strip():
+        return ["a done decision needs `home:` — the file where its rule acts, or `home: none — <reason>`"]
+    return []
+
+
 def staged_done_cards(kb):
     """[(путь, текст в индексе, был ли done в HEAD)] для staged kb/task/TK-N.md (добавлены или изменены)."""
     out = []
     items = git_lines(kb.repo, "diff", "--cached", "--name-only", "--diff-filter=AM", "-z", "--", kb.rel)
     for name in items:
-        if not re.fullmatch(r".*kb/task/TK-\d+\.md", name.replace("\\", "/")):
+        if not re.fullmatch(r".*kb/(?:task/TK-\d+|decision/[^/]+)\.md", name.replace("\\", "/")):
             continue
         new = subprocess.run(["git", "-C", str(kb.repo), "show", ":" + name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if new.returncode != 0:
@@ -855,7 +991,7 @@ def cmd_precommit(kb, a):
     if rc or a.changed:
         return rc
     try:  # a bug of this gate never blocks a commit
-        bad = [(n, g) for n, t, w in staged_done_cards(kb) for g in [card_gaps(t, w)] if g]
+        bad = [(n, g) for n, t, w in staged_done_cards(kb) for g in [card_gaps(t, w) + new_done_gaps(t, w)] if g]
     except Exception:
         return 0
     for name, gaps in bad:
