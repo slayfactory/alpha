@@ -2,7 +2,7 @@
 """kb — база знаний проекта (TK-629): карточки `kb/<тип>/<id>.md` в git → sqlite/FTS5, проверка ссылок. Сайта нет (TK-1019): читают через CLI.
 
 Один файл, только стандартная библиотека Python 3.8+ (Windows / Linux / macOS). Настройки — `kb/kb.toml`; путей проекта в коде нет.
-Команды: new · build · find · show · list · check · precommit · install-hook. Архивные карточки find / show / list скрывают, `--all` показывает. Описание — `kb/README.md`, перенос — `kb/PORTING.md`.
+Команды: new · build · find · show · list · check · relations · precommit · install-hook. Архивные карточки find / show / list скрывают, `--all` показывает. Описание — `kb/README.md`, перенос — `kb/PORTING.md`.
 """
 import argparse
 import datetime
@@ -23,7 +23,7 @@ LIST_FIELDS = ("links", "supersedes", "amends")   # TK-1064: amends = a part of 
 DB_NAME = ".kb.sqlite"
 
 Issue = namedtuple("Issue", "path level code msg")
-Card = namedtuple("Card", "id type status title date links supersedes amends body path extra")
+Card = namedtuple("Card", "id type status title date links supersedes amends body path extra has")
 Edge = namedtuple("Edge", "src dst kind")
 
 
@@ -304,7 +304,7 @@ def make_card(kb, f, rel, meta, body, issues):
         v = meta.get(k, [])
         lists[k] = [nfc(x.strip()) for x in (v if isinstance(v, list) else [v]) if x.strip()]
     extra = {k: v for k, v in meta.items() if k not in REQUIRED + LIST_FIELDS}
-    return Card(cid, ctype, status, meta.get("title", ""), date, lists["links"], lists["supersedes"], lists["amends"], body, rel, extra)
+    return Card(cid, ctype, status, meta.get("title", ""), date, lists["links"], lists["supersedes"], lists["amends"], body, rel, extra, tuple(k for k in LIST_FIELDS if k in meta))
 
 
 def edges_of(cards):
@@ -330,14 +330,15 @@ def resolves(kb, target, ids):
 HOME_FIELD = re.compile(r"^(none|[^\s,:][^,]*?(:[^,\s][^,]*)?(, *[^\s,:][^,]*?(:[^,\s][^,]*)?)*)$")  # none | path[:anchor][, path[:anchor]]
 
 
-# TK-1064 (TK-1062 audit Q2): a replacement written in a decision card's text must be declared in front matter of the right card
+# TK-1064 (TK-1062 audit Q2, verifier RETURN 2): replacements are DECLARED, never guessed from prose.
+# The gate: a new or changed decision card carries both `supersedes:` and `amends:` (an empty list is an answer), `check_decision_fields`.
+# The prose scan below is only the report `kb.py relations`: candidate pairs for a one-time backfill and for a reviewer; it has no guard and no exit code
+# (the first version filtered «stays / unchanged / Nothing» and hid a real edge, В-282 → В-272).
 REPL_HEAD = re.compile(r"(?im)^#{1,6}[ \t]*(?:Заменяет|Замены|Replaces|Supersedes|Amends)\b.*$")
 REPL_ANY_HEAD = re.compile(r"(?m)^#{1,6}[ \t]")
 REPL_INLINE = re.compile(r"(?i)(?<![\w-])(?:(?:заменяет|replaces|supersedes|amends|отменяет|(?:частично\s+)?снимает)(?![\w-])[^\n;]{0,160}|(?:по)?правк[аи]\s+(?:к\s+)?\[*[ВBS]-\d+)")
-REPL_KEPT = re.compile(r"(?i)(?<![\w-])(?:остаётся|остаются|остаётся|stays|stand|stands|remains|unchanged|без изменений|не меняется)(?![\w-])")   # what the card says it leaves as it is: not a replacement
 REPL_PASSIVE = re.compile(r"(?i)(?:partially superseded by|частично заменена)\s+\[*\s*([ВBS]-\d+)")   # written in the OLDER card: the id named is the newer one
 REPL_SECTION_END = re.compile(r"(?im)^(?:Реестр\b|(?:also )?partially superseded by\b).*$")
-REPL_NEGATION = re.compile(r"(?i)^(?:[—–]\s*)?(?:nothing\b|ничего\b|none\b)|не\s+(?:отменен|заменен)|not\s+(?:replaced|superseded)")   # «Заменяет — Nothing (…)»: the card itself says it replaces nothing
 REPL_ID = re.compile(r"(?<![\w-])[ВBS]-\d+(?!\d)")
 
 
@@ -347,58 +348,83 @@ def repl_ids(text, own=""):
     return ["S-" + t[2:] if own.startswith("S-") and t.startswith("В-") else t for t in ids]
 
 
-def section_ids(rest, own=""):
-    """Ids of a «Заменяет / Replaces / Amends» section: up to the next heading or the registry / «Partially superseded» paragraph;
-    a table gives its first cells only; a section that opens with «Nothing» / «Ничего» or says «не отменено» declares no replacement."""
+def one_line(text, n=140):
+    return " ".join(text.split())[:n]
+
+
+def section_pairs(rest, own=""):
+    """[(id, line)] of a «Заменяет / Replaces / Amends» section: up to the next heading or the registry / «Partially superseded» paragraph;
+    a table gives its first cells only. Nothing is filtered: «Nothing», «unchanged», «stays» rows are listed for the reader to judge."""
     nxt = [m.start() for m in (REPL_ANY_HEAD.search(rest), REPL_SECTION_END.search(rest)) if m]
     text = REPL_PASSIVE.sub("", rest[:min(nxt)] if nxt else rest).strip()
-    if not text or REPL_NEGATION.search(text):
-        return []
     rows = [ln for ln in text.splitlines() if ln.lstrip().startswith("|")]
     if rows:
-        cells = [ln.strip().strip("|").split("|") for ln in rows]
-        return [t for c in cells if not (len(c) > 1 and REPL_KEPT.match(c[1].strip())) for t in repl_ids(c[0], own)]
-    return repl_ids(text, own)
+        return [(t, one_line(ln)) for ln in rows for t in repl_ids(ln.strip().strip("|").split("|")[0], own)]
+    return [(t, one_line(text)) for t in repl_ids(text, own)]
 
 
 def replacement_pairs(card):
-    """-> [(newer, older, form)]: what the text of a decision card says it replaces / amends / is partially replaced by."""
+    """-> [(newer, older, form, phrase)]: what the text of a decision card says it replaces / amends / is partially replaced by."""
     out, body = [], card.body
     for m in REPL_HEAD.finditer(body):
-        for t in section_ids(body[m.end():], card.id):
-            out.append((card.id, t, "section"))
+        for t, ph in section_pairs(body[m.end():], card.id):
+            out.append((card.id, t, "section", ph))
     text = card.title + "\n" + body
     for m in REPL_INLINE.finditer(text):
-        kept = REPL_KEPT.search(m.group(0))
-        found = m.group(0)[:kept.start()] if kept else m.group(0)
+        found = m.group(0)
         if re.match(r"(?i)(?:частично\s+)?снимает", found):   # «уточняет В-114, снимает оговорку …»: the ids of the same clause before the verb
             before = re.search(r"(?i)уточняет[^;.()\n]*$", re.split(r"[;.()\n]", text[max(0, m.start() - 90):m.start()])[-1])
             found = (before.group(0) if before else "") + found
         for t in repl_ids(found, card.id):
-            out.append((card.id, t, "inline"))
+            out.append((card.id, t, "inline", one_line(found)))
     for m in REPL_PASSIVE.finditer(body):
-        out.append((norm_cite(m.group(1)), card.id, "partially superseded by"))
+        out.append((norm_cite(m.group(1)), card.id, "partially superseded by", one_line(body[m.start():m.end() + 100])))
     return out
 
 
-def check_replacements(cards):
-    """Error: a decision's text («Заменяет / Replaces / Supersedes / Amends / отменяет / правка В-N», «Partially superseded by») names a decision id
-    that is in neither `supersedes:` nor `amends:` of the right card (the newer one)."""
+def undeclared_pairs(cards, declared=False):
+    """[(newer, older, form, phrase)] decision pairs the text names; by default only those in neither `supersedes:` nor `amends:` of the newer card."""
     ids = {c.id: c for c in cards}
     out, seen = [], set()
     for c in cards:
         if c.type != "decision":
             continue
-        for newer, older, form in replacement_pairs(c):
+        for newer, older, form, ph in replacement_pairs(c):
             n, o = ids.get(newer), ids.get(older)
             if newer == older or not n or not o or n.type != "decision" or o.type != "decision" or (newer, older) in seen:
                 continue
-            if older in n.supersedes or older in n.amends:
+            if not declared and (older in n.supersedes or older in n.amends):
                 continue
             seen.add((newer, older))
-            out.append(Issue(n.path, "error", "undeclared-replacement",
-                             "text of %s (%s) names %s, but %s lists it in neither `supersedes:` nor `amends:`" % (c.id, form, older, newer)))
+            out.append((newer, older, form, ph))
     return out
+
+
+def cmd_relations(kb, a):
+    """Report, not a gate (exit code 0): replacements the text of decision cards names that no front matter declares."""
+    cards, _ = load_cards(kb)
+    pairs = undeclared_pairs(cards, a.all)
+    ids = {c.id: c for c in cards}
+    for newer, older, form, ph in sorted(pairs):
+        mark = "declared" if older in ids[newer].supersedes + ids[newer].amends else "undeclared"
+        print("%s -> %s  [%s, %s]  %s" % (newer, older, form, mark, ph))
+    print("kb relations: %d candidate pairs (a report from prose, read each; declare with `supersedes:` / `amends:`)" % len(pairs))
+    return 0
+
+
+def changed_decision_paths(kb):
+    """Decision cards new or changed in the working tree / index against HEAD (needs git; no git → none)."""
+    names = git_lines(kb.repo, "status", "--porcelain", "-z", "-uall", "--", kb.rel + "/decision")
+    return {x[3:].replace("\\", "/") for x in names if x[:2].strip() and "D" not in x[:2]}
+
+
+def check_decision_fields(cards, changed):
+    """A new or changed decision card names its replacements itself: both `supersedes:` and `amends:` present (`[]` is a valid answer)."""
+    return [Issue(c.path, "error", "decision-fields",
+                  "decision card changed in this commit: add both `supersedes: [...]` and `amends: [...]` (an empty list is a valid answer; missing: %s)"
+                  % ", ".join("`%s:`" % k for k in ("supersedes", "amends") if k not in c.has))
+            for c in cards if c.type == "decision" and c.path in changed and not {"supersedes", "amends"} <= set(c.has)]
+
 
 NONE_HOME = re.compile(r"^none(?:\s+[—–-]\s+\S.*)?$")   # `home: none` or `home: none — <reason>`
 
@@ -422,7 +448,6 @@ def check_cards(kb, cards, issues):
         if c.id in replaced_by and c.status != "superseded":
             issues.append(Issue(c.path, "warning", "stale-status", "заменена карточкой %s, но статус %s, не superseded" % (", ".join(replaced_by[c.id]), c.status)))
     issues += check_homes(kb, cards)
-    issues += check_replacements(cards)
     linked = set()
     for e in edges:
         if e.dst in ids and e.src != e.dst:
@@ -839,6 +864,7 @@ def list_cards(conn, a):
 def cmd_check(kb, a):
     cards, issues = load_cards(kb)
     issues = check_handoffs(kb, cards, check_plan(kb, check_cards(kb, cards, issues) + check_rule_homes(kb, cards)))
+    issues += check_decision_fields(cards, changed_decision_paths(kb))
     for line in format_issues(issues):
         print(line)
     errors = sum(1 for i in issues if i.level == "error")
@@ -1110,6 +1136,9 @@ def main(argv=None):
     s = sp.add_parser("precommit", help="check, только если в коммит попал kb/")
     s.add_argument("--changed", action="store_true", help="смотреть любые правки kb/ (не только staged)")
     s.set_defaults(fn=cmd_precommit)
+    s = sp.add_parser("relations", help="отчёт (не проверка, код 0): замены, названные в тексте решений, но не объявленные в supersedes / amends")
+    s.add_argument("--all", action="store_true", help="и уже объявленные")
+    s.set_defaults(fn=cmd_relations)
     sp.add_parser("install-hook", help="поставить git pre-commit, вызывающий precommit").set_defaults(fn=cmd_install_hook)
     a = p.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):

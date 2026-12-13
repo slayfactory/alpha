@@ -138,8 +138,7 @@ def render(meta, body):
     fm = ["---", "id: %s" % meta["id"], "type: decision", "status: %s" % meta["status"],
           "title: %s" % json.dumps(meta["title"], ensure_ascii=False), "date: %s" % meta["date"],
           "links: %s" % yaml_list(meta["links"]), "supersedes: %s" % yaml_list(meta["supersedes"])]
-    if meta.get("amends"):   # TK-1064: «Частично заменена» → the newer card declares `amends:`
-        fm.append("amends: %s" % yaml_list(meta["amends"]))
+    fm.append("amends: %s" % yaml_list(meta.get("amends", [])))   # TK-1064: «Частично заменена» → the newer card declares `amends:`; a decision card always carries both fields
     fm += ["source: %s" % SOURCE_MARK, "---"]
     return "\n".join(fm) + "\n" + body.strip("\n") + "\n"
 
