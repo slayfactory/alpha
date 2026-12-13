@@ -1,0 +1,95 @@
+# TK-1036 stage 1 — result critic (2026-12-13)
+
+Object: branch `worktree-agent-af6ed06b65915151d` at SHA 0ae02dda0, prereg PS-1378, card `kb/task/TK-1036.md`, data `kb/task/TK-1036/data/` (`tables-engine.md`, `monthly.md`, `tables-model.md`, `engine-extras.json`), reader `tools/p42/tk1036/`, null `tools/p42/tk1024/null.py`. Protocol critic: `tk1036-critic-protocol-2026-12-13.md` (PASS on v2).
+
+Owner words (verbatim): «я думаю что помимо тупых тейк стопов и трейлов надо потестить ретесты» · «для ретестов на время можно выключить или ослабить выход по возврату за уровень» · «ретестами я хочу увеличить длинную прибыль и чуть зайти в зону снижения коротких убытков … сообщающиеся сосуды».
+
+**Verdict: FIX** (7 items: labels, the headline, an equal-risk line, wording). No engine rerun is needed. The measurement holds: frozen binary, G-off 16/16, G-reader pass, preregistered values, no cell picked after the look.
+
+## 1. My reading of the numbers (all seen data, measured unless labelled)
+
+**The clean lever is A8 on L1, not L2.** A8 L1 (`rf 0.5 rk 0`, the same 2.5 % stop and position as the base) against the base, paired by setup: Δ +3.56 / +2.72 pp a month (2025 / 2026), 90 % intervals [+1.13, +6.66] and [+0.76, +5.00] (each year above 0), pooled +2.98 [+1.46, +4.87]. Δ ≥ 0 in 13 of 16 months. Stops 19 / 22 against 20 / 22, max stops in a row 1 / 2 (= base), перехай 37 / 56 against 40 / 49 days. On a $500 deposit that is +$33 / +$30 a month against +$15 / +$16.
+
+**Is +2.86 on L2 the return-exit lever or the wide stop?** It is the return-exit lever. It is paired against the L2 control, which already has the wide stop. The same lever gives +2.98 on L1. The wide stop alone (L2 control − base) is +3.42 / +1.48, pooled +2.09. The two add up: A8 L2 − base = +6.69 / +4.15 ≈ 2.98 + 2.09. So the L2 headline +8.10 pp a month is **two levers**, and only +2.86 of it is the retest / return-exit lever.
+
+**Is the L2 money at the base's risk?** No.
+- Per trade: the worst-case loss is 6 % against 2.5 % (2.4×). The realized average stop is −3.06 … −3.66 % against −1.48 … −1.62 % (2.2×, measured).
+- DD: A8 L2 has 6.6 / 9.3 % against the base's 8.0 / 4.6 %. A8 L1 has 10.7 / 9.0 %, so DD doubles in 2026 even at the base's stop.
+- At equal risk (model: scaled from the cells' own day-Sharpe and DD in the table; not yet the measured `affected.equal_risk` line):
+
+| cell | pp a month as run | at the base's day-SD | at the base's max DD |
+|---|---|---|---|
+| base L1 | +3.05 / +3.20 | — | — |
+| A8 L1 | +6.61 / +5.92 | ≈ +4.7 / +4.0 | ≈ +4.9 / +3.0 |
+| L2 control | +6.47 / +4.68 | ≈ +4.6 / +3.8 | ≈ +8.1 / +2.9 |
+| A8 L2 | +9.74 / +7.35 | ≈ +5.9 / +4.5 | ≈ +11.8 / +3.6 |
+| A1 L2 | +9.93 / +14.20 | ≈ +3.2 / +4.6 | ≈ +5.5 / +4.4 |
+
+At equal day volatility, A8 still beats the base in both years on both lines (Sharpe 3.7 / 3.7 on L1 and 4.6 / 4.2 on L2, against 2.4 / 3.0). At equal max DD the 2026 gain is about 0 on L1. The base's 2026 DD of 4.6 % is unusually low, and one DD figure per year is a single-path, noisy measure. A1 L2 at equal day-SD is about the L2 control: most of its raw +12.86 is size of risk, not edge.
+
+**Vessels (his words), A8 L1 against the base, Σ pp a month (n):**
+
+| vessel | base 2025 / 2026 | A8 L1 2025 / 2026 | change |
+|---|---|---|---|
+| long wins | +9.80 (62) / +6.06 (70) | +18.69 (123) / +14.37 (168) | **+8.9 / +8.3** |
+| small wins | +1.68 (66) / +1.93 (136) | +0.01 (1) / +0.05 (6) | −1.7 / −1.9 |
+| small minuses | −2.51 (99) / −1.54 (140) | −6.42 (104) / −5.26 (172) | **−3.9 / −3.7 (worse)** |
+| stops | −5.92 (20) / −3.25 (22) | −5.67 (19) / −3.25 (22) | +0.25 / 0 |
+
+His «увеличить длинную прибыль» is met (long wins about doubled, in both years). His «чуть … снижения коротких убытков» is **not**: the small minuses grew from about −0.12 % to −0.31 … −0.34 % each, because the exit now sits at L + 0.5 %. The stops did not move. So the price of the long profit is paid from the small-minus vessel, not from stops. This is the vessel picture to show him, beside the net.
+
+A1 (rt off) is the opposite trade-off. The small minuses vanish (1–3 left), but the stops go from 20 / 22 to 72 / 91 on L1 and from 6 / 8 to 28 / 35 on L2 (−24.8 / −13.8 pp a month on L2). Max stops in a row is 4 on L1 against 2.
+
+**Shape of the gain (push the way it is not leaning):**
+- The gain rests on the tail. A8 L1 without the 5 best setups is +1.62 / +1.07. Three months (2025-11, 2026-01, 2026-05) carry about 54 % of the 16 monthly Δ (my sum from `monthly.md`).
+- The gain thins at the end: the A8 L1 − base Δ in 2026-09 / 10 / 11 is −1.7 / −1.5 / +0.5. The unseen window follows directly, and the base already lost money in it (−5.36 %).
+- Strong against chance: a **monotone dose-response** in both years and on both lines, with A7 (rf 0.1) negative and the loosenings at or above the base (A2 smallest; A3 / A8 / A9 at +2.7 … +3.4). A9 − A8 ≈ 0, so this is a plateau, not a picked peak, and rf 0.5 was preregistered.
+
+**The label machinery is blind here, and one label is mis-cited.** `tools/p42/tk1024/null.py:50` draws a same-count random set from base ∪ cell and sums Σ(cell − base). Setups the lever does not touch carry Δ = 0. So for a global exit lever touching 65–77 % of setups, the null p50 is already 60–80 % of Δ, and where affected = all it equals Δ (P = 1.00: `a1_l2 vs x_e25_cn`, `a9_l2`, `a3_l2`). «> null p95» therefore tests the share of setups touched, not the lever. The card's weak points say so; the labels do not act on it.
+
+`tools/p42/tk1036/tables.py:76`, the fallback branch, prints «plus, not distinguishable from volatility (rule 4 …)» for A8 L2, A9, A3 and A4 L1. Prereg rule 4 means «net > 0 and the twin / the wide-stop dumb rule NOT beaten». For A8 L2 the dumb rule (the L2 control) IS beaten, with the interval above 0 in each year. So rule 4 does not apply, and the label is wrong by the letter. As written, A8 L2 falls into a gap of the reading rule: not works / candidate (degenerate null), not rule 4 (twin beaten), not unclear (interval excludes 0). RULEBOOK §4 path: an amendment, not a hand relabel.
+
+**Model arm B and the adds.**
+- Re-entry at the band, as a bracket on ticks: E < 0 in both years in 16 of 20 readings. The real − twin intervals span 0 (e.g. B1x1 maker: T0 [−0.13, +0.17], T2 [−0.12, +0.08], N3 [−0.14, +0.07]).
+- The stop L × 1.005 sits 0.8 % from the fill and is hit first in about 58 % of fills, the same as for the random moments. At this geometry the retest adds nothing measurable over a random moment.
+- This stays provisional: G-model-engine was not run, and the bracket (take 1–4 %) is not the engine's exit (ladder + trail).
+- Adds C1 / C2a: the exposure-neutral excess is negative in all 8 rows. On A1, the add raises stops from 72 to 93 (C1, 2025).
+
+## 2. Two axes
+
+| result | cell | attack |
+|---|---|---|
+| A8 L1 (rt lever at the base's stop) | **true+ leaning, candidate at this definition** (seen data) | tail-carried (without the top 5 setups +1.6 / +1.1); 2026 tail months negative; DD × 2 in 2026; small minuses worse; unseen not read |
+| A8 L2 «+8.10, +2.86» | true+ for the lever (+2.86 additive); the headline mixes two levers and 2.2–2.4× the per-trade risk | label mis-cited (FIX 1) |
+| A3 / A9 (rs 30 / rf 1.0) | true+ leaning (plateau neighbours of A8) | same tail shape; A9's small minuses at −0.65 … −0.74 % each |
+| A1 rt off (L1 / L2) | **unclear in 2025, framed by risk** (possible false+ as a money claim) | 2025 interval spans 0, without the top 5 setups −2.5 (L1) / −0.5 (L2); stops × 4–5; at equal day-SD ≈ the L2 control |
+| A7 tighter | true− (no money at this definition), the opposite direction counted | consistent with the dose-response |
+| B re-entry (model) | true− at this geometry, **false− risk** | fixed take ≠ engine exit; 0.8 % stop; G-model-engine not run |
+| adds C1 / C2a | true− at this definition (exposure-neutral) | add with base `s`, on L1 only |
+
+## 3. FIX list (`file:line → change`)
+
+1. `tools/p42/tk1036/tables.py:76` and `kb/task/TK-1036/data/tables-engine.md` (Reading labels) → the fallback label stops citing rule 4 where the dumb rule is beaten; print «not labelled: null degenerate for a global lever (affected k / N = 0.64–1.00), paired interval > 0 in both years» for A8 L2, A9 L1 / L2, A3 L1 / L2. Write a Chronicle amendment to PS-1378 (`chron.py psec add`, an amendment, not an edit). For a global exit lever, the null clause is replaced by the paired per-year interval plus the other В-267 clauses. A8 L1 «candidate» stands by the letter (2025 Δ 3.56 > p95 3.5: thin).
+2. `kb/task/TK-1036.md` (State / Result headline) → lead with **A8 L1 vs the base: +2.98 pp a month [+1.46, +4.87], same stop, same position**. Give L2 as two levers (wide stop +2.09 + rt lever +2.86 ≈ +4.95 over the base), never «+8.10 from retests».
+3. New side table `kb/task/TK-1036/data/equal-risk.md` → `affected.equal_risk` (DD and day-SD scaling, `tools/p42/affected.py:277`) for A8 L1, A8 L2, A3 L2, A1 L2 and the L2 control against the base, per year. Measured lines replace my model table above.
+4. `kb/task/TK-1036.md` Weak points, the line «rt fill is optimistic … the Δ of the loosened cells is, if anything, understated» → «direction not established». A8 replaces about 160 rt exits with trail exits (293 against 132); both are stop-type fills at the trigger print. The E + Δ line is not computed (the protocol critic's FIX 8 wording).
+5. `kb/task/TK-1036.md` Result → state the vessel trade in his words: long wins up (+8.9 / +8.3 pp a month), small minuses worse (−3.9 / −3.7), stops unchanged. «Чуть снизить короткие убытки» is not met by any A8 / A9 / A3 cell; only A1 / A4 remove them, by moving them into stops.
+6. `kb/task/TK-1036/data/monthly.md` → add WR and Sharpe per month (prereg §7) and the four vessel lines by month for A8 L1, A8 L2 and A1 L2 (the coordinator's request); add the line of monthly Δ A8 L1 − base with the top-3-month share.
+7. `kb/task/TK-1036.md` Weak points → add: A8 L1's Δ in 2026-09 / 10 / 11 is −1.7 / −1.5 / +0.5. The unseen window (base −5.36 %) follows these months, so a weak unseen read is expected from the trend, not only from chance; say so BEFORE that read.
+
+## Development
+
+- **What part works and why:** the base return exit at L + 0.2 % (`rk 1`) is cut by retest wicks. Every loosening pays in both years, monotonically (A7 < base < A2 < A3 ≈ A8 ≈ A9), on both stop lines, and the gain adds to the wide stop rather than repeating it. Mechanism by trades (the card's group table): about 230 trades that the base exits and that then retest and fall become trail wins. The middle cells keep most of that and leave the no-retest trades nearly alone, which is why A8 / A9 / A3 beat rt off at equal risk.
+- **The cost to work on next (his small-minus vessel):** with the threshold at L + 0.5 %, each small minus costs about 0.32 % instead of 0.12 %. Variants to try, each a counted trial:
+  - (a) the knee rf 0.3 / 0.4;
+  - (b) A3 + A8 (hold 30 s at depth 0.3–0.5): the wick filter may get the same long wins with smaller minuses;
+  - (c) a maker return exit (`rm`) at the loosened depth, to cut the fee and slip on the 281 remaining rt exits;
+  - (d) the loosened depth only after a break (the `rw` window, A5 / A6), so the no-retest trades keep the tight exit;
+  - (e) A8 with a 4 % stop, between L1 and L2.
+- **Next in order:** FIX 1–7 (tables only, no engine); then the unseen window once for A8 L1 / A8 L2 / A3 (and A1 L2 as the outsider), with the trend caveat written first; then A5 / A6 against A8 after the `rw` build.
+- **Outsiders kept alive:**
+  - A1 rt off on L2: the largest raw line, mostly risk at equal day-SD. Develop it with a stop that tightens after the first take.
+  - B re-entry: the model says the 0.8 % stop is the problem. Try the engine exit (ladder + trail) after `rre`, a stop at L + 1 NATR or L × 1.01, or a take ≥ 4 %.
+  - The long side on the failed retests.
+  - Adds sized smaller (f 25 %) on A8 rather than on A1.
+  - The literal H-376 (B3–B5) and rt off inside the break window (A5t / A6t).
