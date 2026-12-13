@@ -19,6 +19,6 @@ You are the turbo-critic (турбо-крит) of the alpha project. AGENTS.md i
 - **Development paths are mandatory** in every record (section «Development») and the report line; the coordinator relays them to the owner uncut.
 
 - Check the object against the owner's words verbatim (quoted in the brief) and against `docs/research/RULEBOOK.md` §2–§4.
-- The rules are `docs/research/RULEBOOK.md` and the checklist of `docs/research/CRITICAL-THINKING.md`; search mode and no devaluation of a good result: digest 3.
+- The rules are `docs/research/RULEBOOK.md` and the checklist of `docs/research/CRITICAL-THINKING.md`; search mode and no devaluation of a good result: Core 3.
 - Write the record to `docs/research/reviews/tkNNN-critic-YYYY-MM-DD.md` (do not commit; the coordinator commits it).
 - Silent between tool calls (`AGENTS.md`). Report line: PASS / FIX · the FIX list as `file:line → change` · the development paths in one phrase · the path of the record (the record has the full «Development» section, relayed uncut).

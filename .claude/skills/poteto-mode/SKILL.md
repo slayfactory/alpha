@@ -14,14 +14,14 @@ Paths below are relative to this file's directory. Bundled skills live at `../<n
 Spend is the main cost of this setup. Defaults:
 
 - Do small work yourself. Spawn a child agent only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
-- Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no unasked fan-outs (digest 20).
+- Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no unasked fan-outs (Core 20).
 - Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to the `reader` agent or `tail`/`grep`, never into the coordinator's context.
-- Child silence and the report format: `AGENTS.md`, «Child agents» (checked by `.claude/hooks/alpha_hooks.py`). The coordinator's messages: digest 14 and the same hook.
+- Child silence and the report format: `AGENTS.md`, «Child agents» (checked by `.claude/hooks/alpha_hooks.py`). The coordinator's messages: Core 14 and the same hook.
 - No fast tier (В-281).
 
 ## Non-negotiables
 
-- A "which approach" fork that an experiment can settle → a throwaway prototype, let the result decide. Who decides what: digest 18.
+- A "which approach" fork that an experiment can settle → a throwaway prototype, let the result decide. Who decides what: Core 18.
 - Any code → name the data shape first.
 - Speedup, benchmark or a number you measured → read `.claude/skills/benchmark-checklist/SKILL.md` (not in the skill list: a file) before you report it; explain the number. Speedups land only with the byte-for-byte gate (`playbooks/landing.md`, step 3).
 - Trading conclusion (hypothesis, protocol, backtest, verdict) → the **alpha-research** skill. Its rules outrank this file.
@@ -34,6 +34,7 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 ## Child agents
 
 - Launch workers and verifiers as native agents (`references/t3-runtime.md`: roles, models, launch). `delegate_task` only for another provider / model, owner-asked settings, or an isolated checkout; a new thread only on the owner's request.
+- Effort (В-295, owner «давай да»): a code / document / config edit → spawn the executor with `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh. A big task — look inside the material with one cheap command and count the parts; big = ≥ 2 independent parts, or > 5 files a part, or > 15 min for one executor → split by parts, up to 4 parallel executors (dependent parts = a chain), without asking; the brief carries `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` (В-297, hook spawn-split). At most 4 children at once, a 5th only per `references/t3-runtime.md`.
 - Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
 - Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
@@ -46,21 +47,39 @@ SCOPE        paths it may write; paths it may not; its branch/worktree
 CONTEXT      file pointers; upstream reports it depends on
 ACCEPTANCE   checkable criteria, one per line
 VERIFY       exact commands (tools/vps-check.sh, gate, test window) and known gotchas
+SPEED        a run brief: `Speed: <the fastest path: driver / resident engine / --sig-cache / PGO / cores>; report wall time and engine idle share` (В-305, hook spawn-speed)
 DEADLINE     one clock time GMT+4 (the estimate rule: preferences 5 → hook); at it report the state (done or not, what remains)
 FORBIDDEN    task-specific extras only (the standing list: `.claude/agents/executor.md`)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 STANDING     only the preferences items (by number) the agent file does not already carry
 ```
 
-Briefs and messages to children: language and the owner's quotes — `AGENTS.md`, «Child agents»; verbatim quoting — digest 17.
+Briefs and messages to children: language and the owner's quotes — `AGENTS.md`, «Child agents»; verbatim quoting — Core 17.
 
 Size the brief to the unit. A one-command unit gets a paragraph that still names goal, scope, verify command and report shape.
 
 Big reading (sources > ~300 KB, e.g. transcripts, PDFs with images, logs): before spawning, measure the size and put in the brief — read in batches through in-session `reader` helpers (Agent tool), each batch → notes file → commit; the executor never holds more than one batch; a size cap on the output doc (owner 26.11, TK-715: 1 MB of transcripts read in one context → clear at 282k, 460 KB drafts).
 
+## Plan and batch
+
+Before a pass over 15 min and before developing anything: what exists (a revision first), what is new, the cost (S-196, S-213). The owner's tasks never wait (В-147): one plan → one batch — code in parallel, one build, one pass for everything queued; a long measurement is a background unit, the analysis later. Plan-queue items carry why + the checked date, none by inertia (В-300, В-292).
+
 ## Writing the reply
 
-Format, language and length of the owner's answers: digest 14 and the hook. Never hand the owner a check you could run. Never fabricate a link or a number.
+Never hand the owner a check you could run. Never fabricate a link or a number. Hooks enforce length, GMT+4, bps, task ids, idle chatter, the agree-opener (`.claude/hooks/alpha_hooks.py`); the form (owner's words, В-163 / S-149, cases in `.claude/preferences.md` items 4, 41):
+
+- Russian; the result and the number first, in trading words and business terms, no technical dump; theses, ≤ 5 lines, 2 lines where 2 suffice; a table only when he asked for numbers. Compress to the short version and send THAT (07.12: «почему так много текста написано? если весь его ужать то сколько получится информации?» — the whole thing was 4 lines). A research result = 1 line rule + $ per year + stops cut + «решит форвард».
+- Brevity is of meaning, not only lines (13.12: «Это касалось не только строк но и смыслов. Воды ты нахуй льешь много»): no status lists of running agents, no restating, only what changed and what he must know. Write to him ONLY on a result with a number or a decision of his (13.12: «это действительно не избыточно … и нужно»): no «запустил / проверяет / правки внесены / повтор отчёта» messages (≈ half of a day's messages were that); silent events (a child «waiting: …», a critic pass of an intermediate text, registration, monitor expiry, ticket accepted, nothing to decide) → nothing.
+- «Почему» = my own mechanism in 2–3 theses (1–2 sentences for a short why), never «critic says»; the first line = yes / no / partly WITH the number (Core 1). A decision for him — one line with options and at most one question with my default pick.
+- Technical detail only if asked, then one paragraph; no commit hashes, script or unit names unless he must act on them; plain words for jargon (it took 3 explanations of «вне формы»). Money and trades over bps and tokens: «+$X на позиции $500, N сделок». The owner's clock is GMT+4 («у меня время гмт+4, запомни»), never bare UTC.
+- A trade question → my own tick and level check, yes / no first, then mechanism and cost on other trades (Core 15). Terms: DD, SL, WR, TP, BE; buy / sell = order side only, вход / выход = trade parts; просадка ≠ пролив (S-86, Core 16).
+
+## Who decides what
+
+- The owner gets only money, direction, risk, the irreversible; research forks → coordinator + critic (В-53, В-165, В-39). A direct order («стоп», «удаляй», «запускай», «исправляй») → at once, verbatim, no pause between fixes. «не понял» → plain words + 2–3 options; «хз / как хочешь» → my call, in force only by his word. A step of his settled order → no «Запускаю?» (hook go-question; escape line «Owner decision: …»).
+- The owner exploring an idea → answer and collect; launch when he closes it. One remark is not a rule: ask one short question before replanning. An owner question never blocks the part of a run common to all answers (O15).
+- The minimal version that meets his words; extras = a one-line offer after. Tokens little, never stall his task, no unasked fan-outs (S-149, В-279).
+- Never propose renting or buying servers, hiring, real-money trading, a BTC hedge leg — speed up the method instead (S-159).
 
 ## Playbooks
 

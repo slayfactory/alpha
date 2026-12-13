@@ -41,7 +41,7 @@ Every measurement gate (2 and 4) is rigid; a step that does not pass a result ga
 | step | question | gate (the rules are in the RULEBOOK) |
 |---|---|---|
 | 1. Protocol | what we check, what would refute us, what we do on «yes»/«no» | §2: row, thesis, prereg in the Chronicle, critic PASS — the owner does not approve research forks (В-165) |
-| 2. Honest run | is the measurement honest? | §3: fee, window, fills, delay, reconciliation with the reference before any number |
+| 2. Honest run | is the measurement honest? | §3: fee, window, fills, delay, reconciliation with the reference before any number; speed is an axiom — the fastest existing path, wall time and engine idle share in the report (В-305) |
 | 3. Surface | is there an edge or one lucky cell? | neighbours of the same sign, only for a titration that has a thesis (`references/03-surface.md`) |
 | 4. Search correction | was it brute-force that did this? | §2 trial counter; Holm / DSR printed as info columns (`references/04-selection-bias.md`, `07-effective-sample.md`) |
 | 5. Reading | what part works, why, what next? | §4: the label by the rule from the protocol, unchanged; the two axes (four cells); the development paths; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
@@ -56,6 +56,6 @@ The three-stage check of a rule (В-261) is RULEBOOK §3; the framing check of e
 
 ## Roles
 
-Who decides what: digest 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`); the critic places the result on the two axes, attacks the cell, and ends with the development paths (`.claude/agents/critic.md`).
+Who decides what: Core 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`); the critic places the result on the two axes, attacks the cell, and ends with the development paths (`.claude/agents/critic.md`).
 
 If pressed «give one number» — give the mean and the interval and say in one phrase why not the maximum.

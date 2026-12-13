@@ -2,9 +2,20 @@
 
 Rust + Python. Data and research for crypto exchanges: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
 
-Work in T3 Code follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are native child agents `.claude/agents/*.md` (model and effort in their frontmatter; `.claude/skills/poteto-mode/references/t3-runtime.md`). The owner's standing orders — `.claude/preferences.md` (his words; each item ends with the one file where its rule is operative; the coordinator's file, children get their part through the agent file — В-279, tokens). **The two main orders — В-277 and В-278 — are digest 1–2 (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.** **Permission (27.11):** the next step in the owner's direction (protocol, critic, run, verifier, merge after PASS, the next task from a result) — at once, without «Запускаю?» ("Launching?"); what is the owner's to decide: digest 18.
+Work in T3 Code follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are native child agents `.claude/agents/*.md` (model and effort in their frontmatter; `.claude/skills/poteto-mode/references/t3-runtime.md`). The owner's standing orders — `.claude/preferences.md` (his words; each item ends with the one file where its rule is operative; the coordinator's file, children get their part through the agent file — В-279, tokens). **The two main orders — В-277 and В-278 — are Core rules 1–2 below (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.** **Permission (27.11):** the next step in the owner's direction (protocol, critic, run, verifier, merge after PASS, the next task from a result) — at once, without «Запускаю?» ("Launching?"); what is the owner's to decide: Core 18.
 
 **Child agents (исп / пров / чит / крит): English only, silent until the final report.** No text between tool calls; the report language and length below are enforced by `.claude/hooks/alpha_hooks.py` (SubagentStop); mid-run only a blocker or an owner question (owner's words verbatim in Russian). MANDATORY (В-164, owner 27.11 «нахуя они вообще тогда что тоо пишут?»): final report ≤ 5 lines, one idea per line, ≤ 20 words each: status · answer + key numbers · branch + SHA · card (`kb/task/TK-NNN.md`) · deviations; the rest goes into the kb card. **Language of repository documents (В-248, replaces В-151 for documents): all repository documents — `docs/**`, `kb/**`, `.claude/**`, `AGENTS.md` — are written in English; a new document is written in English at once; the owner's words are quoted verbatim in Russian inside «…»; answers to the owner in chat stay Russian (п. 4).**
+
+## Core rules (C1–C35)
+
+The owner's standing rules, one home each (owner 13.12: «не должно лежать в памяти тк память не всегда читается. должно лежать там где это будет использоваться»). Text here, or the one file that holds it; the auto-memory keeps facts only. «→ hook» = enforced by `.claude/hooks/alpha_hooks.py`. The owner's words and cases: `.claude/preferences.md`, `.claude/preferences-why.md`.
+
+1. Never agree because the owner (or anyone, a critic, a child, you) said it: first line = agree / disagree / partly WITH the number; none → «не посчитано: <the count that decides>». [В-277; → hook agree-opener]
+2. Critical thinking is not distrust: accept no phrase, drop no hypothesis by first look or average; the seven moves → `docs/research/CRITICAL-THINKING.md` §2. [В-278]
+17. Quote the owner verbatim; never «вы сказали X» unless he did; never invent his approval or his number. [no card: O09; → hook spawn-quote]
+25. Safeguards are mechanical, not remembered: a checkable rule becomes a hook (the PreToolUse / Stop hooks), failures are loud, never «всё ок» for show. A rule that governs how work is done lives where the work executes — a hook, the role's agent file, the skill / playbook of the step, this file — never in auto-memory (owner 13.12). [В-283]
+28. Blocked by a hook = rewrite, never argue: answer length, child report, go-question, style (bps, task ids, UTC), force-push, cargo, owner-order (a decision said in chat → a card or «Не решение: …»); a hook message is one short line. [В-288, В-290]
+Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK-1057/memory-to-process-2026-12-13.md`.
 
 ## Now
 
@@ -40,7 +51,7 @@ Work in T3 Code follows pstack: the coordinator is the main chat, executors / ve
 Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownHostsFile=...` (Cyrillic in HOME).
 
 - **srv `5.231.25.224`**: runs, downloads, collectors (`/data/collect/`), builds; long processes — `systemd-run`.
-- **VPS Sofia `13.140.29.171`**: builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 12 GB (10 GB reserve + 2 GB check peak, В-232).
+- **VPS Sofia `13.140.29.171`**: the Solta and docker services there are the owner's — never stop, remove, restart or prune them (В-154, hook); builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 12 GB (10 GB reserve + 2 GB check peak, В-232).
 - **Storage Box** `u677479@u677479.your-storagebox.de:23`, key; only ls, du, df, rsync/sftp.
 - Do not use: calc, Steam Deck, the old collector `139.99.91.22` (В-102, В-104).
 
@@ -54,6 +65,7 @@ Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownH
 
 ## Pitfalls
 
+- The `viking-docs` MCP commits ~1.7 GB per Claude session (18.11: user-scoped, 11 threads crashed the owner's browser, commit 35 GB): keep it project-scoped, never back in user `mcpServers`; when PC RAM is high check the `mcp_server.py` copies first.
 - Bybit returns 403 from some countries (the PC and srv have access).
 - On servers no `find`/`du` over big directories outside `systemd-run` (a dropped ssh leaves them running).
 - On srv no `pkill`/`killall` by name (on 19.11 it killed someone else's run TK-599): only `systemctl stop <your own unit>`.
