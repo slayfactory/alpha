@@ -10,6 +10,8 @@ import unittest
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
+SOFT_DIR = tempfile.mkdtemp()
+os.environ["WORKFLOW_SOFT_DIR"] = SOFT_DIR  # nor the owner's next-turn warnings
 PW = os.path.join(os.path.dirname(__file__), "..", "portable-workflow")
 HOOK = os.path.join(PW, "hooks", "workflow_hooks.py")
 spec = importlib.util.spec_from_file_location("workflow_hooks", HOOK)
@@ -179,13 +181,22 @@ class Prompt(unittest.TestCase):
 
 
 class Stop(unittest.TestCase):
-    def stop(self, text, first="Привет", active=False, last_user=None):
+    def stop(self, text, first="Привет", active=False, last_user=None, sid="st"):
         path = transcript(user(first), assistant(text)) if last_user is None else transcript(user(first), user(last_user), assistant(text))
-        return H.on_stop({"hook_event_name": "Stop", "transcript_path": path, "last_assistant_message": text, "stop_hook_active": active})
+        return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": path, "last_assistant_message": text,
+                          "stop_hook_active": active})
 
-    def test_long_answer_blocked_once(self):
-        self.assertIn("Длинно", self.stop(lines(8))["reason"])
-        self.assertIsNone(self.stop(lines(8), active=True))
+    def test_long_answer_warns_the_next_turn_never_blocks(self):  # 6ebba2faf: a block after display duplicates the reply
+        self.assertIsNone(self.stop(lines(8), sid="l1"))
+        self.assertIn("Длинно", H.soft_pop("l1"))
+        self.assertIsNone(H.soft_pop("l1"))  # once
+        self.assertIsNone(self.stop(lines(8), active=True, sid="l2"))
+        self.assertIsNone(H.soft_pop("l2"))
+
+    def test_soft_warning_reaches_the_next_prompt(self):
+        self.stop(lines(8), sid="l3")
+        out = H.on_prompt({"prompt": "дальше", "session_id": "l3"})
+        self.assertIn("Прошлый ответ: Длинно", out["hookSpecificOutput"]["additionalContext"])
 
     def test_short_answer_passes(self):
         self.assertIsNone(self.stop("Да: 5 из 5.\nДальше — прогон."))
@@ -196,8 +207,12 @@ class Stop(unittest.TestCase):
         self.assertIn("число", why)
 
     def test_agent_event_limit(self):
-        self.assertIn("Длинно", self.stop(lines(5), last_user="<task-notification>done</task-notification>")["reason"])
-        self.assertIsNone(self.stop(lines(5)))
+        self.assertIsNone(self.stop(lines(5), last_user="<task-notification>done</task-notification>", sid="e1"))
+        w = H.soft_pop("e1")
+        self.assertIn("Длинно", w)
+        self.assertIn("Без цифры", w)
+        self.assertIsNone(self.stop(lines(5), sid="e2"))
+        self.assertIsNone(H.soft_pop("e2"))
 
 
 class Silent(unittest.TestCase):
@@ -266,16 +281,16 @@ class Process(unittest.TestCase):
                 "last_assistant_message": text}
 
     def test_fires_in_plain_project(self):
-        rc, out, _ = run_hook(self.stop_payload(lines(9)), project=self.plain)
+        rc, out, _ = run_hook(self.stop_payload("Протокол готов. Запускать?"), project=self.plain)
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(out)["decision"], "block")
 
     def test_silent_in_alpha(self):
-        rc, out, err = run_hook(self.stop_payload(lines(9)), project=self.alpha)
+        rc, out, err = run_hook(self.stop_payload("Протокол готов. Запускать?"), project=self.alpha)
         self.assertEqual((rc, out, err), (0, "", ""))
 
     def test_silent_when_cwd_inside_alpha_without_env(self):
-        payload = {**self.stop_payload(lines(9)), "cwd": self.alpha}
+        payload = {**self.stop_payload("Протокол готов. Запускать?"), "cwd": self.alpha}
         self.assertEqual(run_hook(payload, project=None)[:2], (0, ""))
 
     def test_pretool_other_tool_exits_before_imports(self):
@@ -313,11 +328,13 @@ class Install(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         c = os.path.join(home, ".claude")
         for rel in ("agents/executor.md", "agents/critic.md", "agents/turbo-critic.md", "skills/poteto-portable/SKILL.md",
-                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "CLAUDE.md", "settings.json"):
+                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
-        self.assertEqual(sorted(s["hooks"]), ["PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task")
+        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task")  # the T3 spawn tool is gated and counted too
+        self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
+        self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
             self.assertIn("workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install
         again = self.install(home)
@@ -409,6 +426,36 @@ class Sources(unittest.TestCase):
                         text = text.replace("alpha-research skill", "")
                     for word in banned:
                         self.assertNotIn(word, text.replace("`srv`", ""), f"{word} in {f}")
+
+
+class T3Harness(unittest.TestCase):
+    BRIEF = "[T3 Code: the agent in T3 thread \"abc\" sent this message, not the user.]\n\nDo it."
+    NOTE = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": "<task-notification>done</task-notification>"}}
+
+    def test_event_flag_survives_a_long_turn(self):
+        filler = {"type": "api-request-blob", "data": "x" * 20_000}
+        p = transcript(user("что там?"), self.NOTE, *[filler] * 70, assistant("a\nb"))
+        self.assertTrue(H.AGENT_EVENT.search(H.last_user_text(p)))
+
+    def test_delegated_child_reply_gets_child_rules(self):
+        p = transcript(user(self.BRIEF), assistant("DONE: branch x @ abc"))
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c1"}))
+        p = transcript(user(self.BRIEF), assistant("Готово. Запускать?"))
+        self.assertIn("ENGLISH", H.on_stop({"transcript_path": p, "session_id": "c2"})["reason"])
+        p = transcript(user("запусти"), user(self.BRIEF), assistant("Готово. Запускать?"))  # coordinator keeps its rules
+        self.assertIn("запусти", H.on_stop({"transcript_path": p, "session_id": "c3"})["reason"])
+
+
+class AuditBites(unittest.TestCase):
+    def test_english_go_questions_and_one_message(self):
+        self.assertIn("запусти", H.go_verdict("Done.\nShall I proceed?"))
+        self.assertIn("запусти", H.go_verdict("Done.\nWant me to run it?"))
+        text = "Согласен.\n" + lines(7) + "\nLaunching?"
+        path = transcript(user("hi"), assistant(text))
+        r = H.on_stop({"transcript_path": path, "session_id": "ab1", "last_assistant_message": text})["reason"]
+        for k in ("запусти", "число", "Длинно"):
+            self.assertIn(k, r)
+        self.assertIsNone(H.soft_pop("ab1"))
 
 
 if __name__ == "__main__":

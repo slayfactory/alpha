@@ -20,7 +20,7 @@ _RAW = None
 # PreToolUse is called on every tool use: a call that cannot hit the spawn gate leaves before json / re are imported
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW:
+    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW and "delegate_task" not in _RAW:
         sys.exit(0)
 
 import json
@@ -39,12 +39,18 @@ BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expandus
 
 # a child result: a native task notification
 AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
+# a message another agent sent into this session through T3 (`delegate_task`, `t3_thread_send`): in a session BORN from such a message
+# (a delegated child) the reply to it is a child report, not an answer to the owner; a coordinator that merely received a child's
+# message keeps the coordinator rules (its first prompt is the owner's)
+FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
     r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска\w*\s*\?|"
     r"жду\s+(тво(его|й|ё)|ваш)|нужно\s+тво[её]\s*«?да|скажи\s*«?да|дай\s+(добро|го|отмашку)|"
-    r"тво[её]\s+«да»|после\s+твоего\s+«?да|shall i (launch|start|run)|should i (launch|start|run))", re.I)
+    r"тво[её]\s+«да»|после\s+твоего\s+«?да|"
+    r"(?:shall|should) i (?:proceed|go ahead|continue|launch|start|run)|launching\s*\?|(?:ok|okay|ready) to (?:launch|start|run|proceed)\s*\?|"
+    r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
 SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v\d+"
 
@@ -123,19 +129,62 @@ def _user_text(e):
     return "\n".join(p for p in parts if p.strip() and "<system-reminder>" not in p)
 
 
+def _prompt_entries(path, tail):
+    """Like _entries, but parses only the lines that can be a prompt (a `user` entry or a queued command): a transcript
+    carries MBs of api-request / blob entries between a prompt and its Stop."""
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - tail))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line or "queued_command" in line:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
 def last_user_text(path):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
-    (an `attachment` of type `queued_command`, e.g. a task notification)."""
-    for e in reversed(list(_entries(path, 600_000))):
-        if e.get("type") == "user":
-            t = _user_text(e)
-        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
-            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
-        else:
-            continue
-        if t:  # tool results carry no text part
-            return t
+    (stored as an `attachment` of type `queued_command`, e.g. a task notification). The window grows (0,6 → 6 → 64 MB) until a
+    prompt is found: a long turn after a notification pushes it out of 600 KB (measured: 12 of 43 event stops in the screenshot
+    transcripts), and the event rules then silently did not apply."""
+    size = os.path.getsize(path)
+    for tail in (600_000, 6_000_000, 64_000_000):
+        for e in reversed(list(_prompt_entries(path, tail))):
+            if e.get("type") == "user":
+                t = _user_text(e)
+            elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+                t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+            else:
+                continue
+            if t:  # tool results carry no text part
+                return t
+        if tail >= size:
+            break
     return ""
+
+
+def first_user_text(path):
+    """The first real prompt of the session (the head of the file only)."""
+    with open(path, "rb") as f:
+        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            t = _user_text(e) if e.get("type") == "user" else ""
+            if t:
+                return t
+    return ""
+
+
+def delegated_child_reply(path, last_user):
+    """True when this Stop is a delegated T3 child answering the agent that sent it work."""
+    return bool(FROM_AGENT.search(last_user)) and bool(FROM_AGENT.search(first_user_text(path)))
 
 
 def context_tokens(path):
@@ -248,16 +297,36 @@ def spawn_verdict(inp):
             "and its verifier." % SPAWN_ROLE[kind])
 
 
+_LIMITER = []
+
+
+def limiter():
+    """The child-limit module (child_limit.py, installed next to this hook; the same file alpha_hooks.py loads). None when absent or broken."""
+    if not _LIMITER:
+        mod = None
+        try:
+            import importlib.util
+            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "child_limit.py")
+            if os.path.exists(p):
+                spec = importlib.util.spec_from_file_location("child_limit", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+        except Exception:
+            mod = None
+        _LIMITER.append(mod)
+    return _LIMITER[0]
+
+
 def log_block(d, hits):
     """One JSON line per block: the base of a count of how often each rule fires."""
     if BLOCK_LOG.lower() == "off":
         return
     try:
-        import time
+        import datetime
         os.makedirs(os.path.dirname(BLOCK_LOG), exist_ok=True)
         with open(BLOCK_LOG, "a", encoding="utf-8") as f:
             for pid in hits:
-                f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": d.get("hook_event_name"), "hook": pid,
+                f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "event": d.get("hook_event_name"), "hook": pid,
                                     "session": d.get("session_id")}) + "\n")
     except Exception:
         pass
@@ -279,6 +348,8 @@ def on_prompt(d):
                        ".claude/handoff.md in the working directory, then KEEP WORKING the plan (running tasks, next steps, "
                        "the queue); only work outside the plan waits. Never ask the owner for /clear.")
     prompt = d.get("prompt") or ""
+    if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
+        limiter().on_notification(d.get("session_id"), prompt)
     if AGENT_EVENT.search(prompt):
         ctx.append(CHECK)
     if ctx:
@@ -287,13 +358,22 @@ def on_prompt(d):
 
 
 def on_pretool(d):
-    if d.get("tool_name") not in SPAWN_TOOLS:
-        return None
-    why = spawn_verdict(d.get("tool_input") or {})
+    tool = d.get("tool_name")
+    why, pid = None, "spawn-title"
+    if tool in SPAWN_TOOLS:
+        why = spawn_verdict(d.get("tool_input") or {})
+    if not why and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
+        why, pid = limiter().spawn_gate(d), "child-limit"
     if not why:
         return None
-    log_block(d, ["spawn-title"])
+    log_block(d, [pid])
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}
+
+
+def on_posttool(d):
+    if limiter():
+        limiter().on_post(d)
+    return None
 
 
 # owner 13.12: a reply to a child's event reaches the owner only with a measured result (a number with a unit).
@@ -307,13 +387,15 @@ def event_verdict(text, event):
 
 
 def soft_path(sid):
-    return os.path.join(os.path.expanduser("~"), ".claude", "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
+    d = os.environ.get("WORKFLOW_SOFT_DIR") or os.path.join(os.path.expanduser("~"), ".claude")  # the env moves it for tests
+    return os.path.join(d, "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
 
 
 def soft_save(sid, msg):
     if not sid:
         return
     try:
+        os.makedirs(os.path.dirname(soft_path(sid)), exist_ok=True)
         with open(soft_path(sid), "w", encoding="utf-8") as f:
             f.write(msg)
     except OSError:
@@ -335,6 +417,8 @@ def soft_pop(sid):
 
 def on_stop(d):
     path = d.get("transcript_path")
+    if limiter():
+        limiter().on_stop(d.get("session_id"))
     if not path or not os.path.exists(path) or d.get("stop_hook_active"):
         return None  # the retry after our block: never block twice
     text = d.get("last_assistant_message")
@@ -343,20 +427,29 @@ def on_stop(d):
     if not text:
         return None
 
-    event = bool(AGENT_EVENT.search(last_user_text(path)))
+    last_user = last_user_text(path)
+    if delegated_child_reply(path, last_user):
+        why = child_verdict(text)
+        if why:
+            log_block(d, ["child-report"])
+            return {"decision": "block", "reason": why}
+        return None
+    event = bool(AGENT_EVENT.search(last_user))
     soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
-    if soft:
-        soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
     checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
     hits = [pid for pid, msg in checks if msg]
     why = "\n".join(msg for _, msg in checks if msg)
     if not why:
+        if soft:
+            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
         return None
     log_block(d, hits)
-    return {"decision": "block", "reason": why}
+    return {"decision": "block", "reason": "\n".join([why] + soft)}  # one message with every hit
 
 
 def on_subagent_stop(d):
+    if limiter():
+        limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
@@ -369,7 +462,7 @@ def on_subagent_stop(d):
     return None
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool}
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool}
 
 
 def main():
