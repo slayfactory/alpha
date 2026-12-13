@@ -529,6 +529,35 @@ def order_hit(prompt):
     return None
 
 
+def soft_path(sid):
+    d = os.environ.get("ALPHA_ORDER_DIR") or os.path.join(os.path.expanduser("~"), ".alpha")
+    return os.path.join(d, "soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
+
+
+def soft_save(sid, msg):
+    if not sid:
+        return
+    try:
+        os.makedirs(os.path.dirname(soft_path(sid)), exist_ok=True)
+        with open(soft_path(sid), "w", encoding="utf-8") as f:
+            f.write(msg)
+    except OSError:
+        pass
+
+
+def soft_pop(sid):
+    p = soft_path(sid) if sid else None
+    if not p or not os.path.exists(p):
+        return None
+    try:
+        with open(p, encoding="utf-8") as f:
+            msg = f.read().strip()
+        os.remove(p)
+        return msg or None
+    except OSError:
+        return None
+
+
 def order_state_path(sid):
     """One file per session (~/.alpha/pending-order-<session_id>.json; env ALPHA_ORDER_DIR moves the directory)."""
     d = os.environ.get("ALPHA_ORDER_DIR") or os.path.join(os.path.expanduser("~"), ".alpha")
@@ -657,6 +686,9 @@ ORDER_BLOCK = "Приказ владельца не записан: карточ
 
 def on_prompt(d):
     ctx = []
+    warn = soft_pop(d.get("session_id"))
+    if warn:
+        ctx.append(warn)
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
@@ -710,7 +742,11 @@ def on_stop(d):
     else:
         event = bool(AGENT_EVENT.search(last_user_text(path)))
         hits = style_verdict(text, event)
-        parts = [length_verdict(text, event), go_verdict(text), event_verdict(text, event), order] + [h[1] for h in hits]
+        # owner 13.12 «нахуя это?» (a block after display shows him both versions): length and event-silent only warn the next turn
+        soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]
+        if soft:
+            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
+        parts = [go_verdict(text), order] + [h[1] for h in hits]
         why = "\n".join(p for p in parts if p)
         if hits:
             log_block(d, [h[0] for h in hits])
