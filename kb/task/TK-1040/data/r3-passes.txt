@@ -1,0 +1,13 @@
+pass 2 fix: rows added per cell: {'C skip': 88, 'C skip (A8)': 88, 'S1b skip': 11, 'S4 skip': 22, 'S5 skip': 77, 'S3 skip': 94}; total 1352; fixed point reached: False
+pass 3 fix: rows added per cell: {'C skip': 37, 'C skip (A8)': 37, 'S1b skip': 1, 'S4 skip': 7, 'S5 skip': 33, 'S3 skip': 44}; total 1511; fixed point reached: False
+pass 4 fix: rows added per cell: {'C skip': 16, 'C skip (A8)': 16, 'S4 skip': 4, 'S5 skip': 15, 'S3 skip': 19}; total 1581; fixed point reached: False
+pass 5 fix: rows added per cell: {'C skip': 12, 'C skip (A8)': 12, 'S4 skip': 2, 'S5 skip': 12, 'S3 skip': 15}; total 1634; fixed point reached: False
+pass 6 fix: rows added per cell: {'C skip': 8, 'C skip (A8)': 8, 'S4 skip': 2, 'S5 skip': 8, 'S3 skip': 10}; total 1670; fixed point reached: False
+pass 7 fix: rows added per cell: {'C skip': 4, 'C skip (A8)': 4, 'S5 skip': 4, 'S3 skip': 3}; total 1685; fixed point reached: False
+pass 8 fix: rows added per cell: {'C skip': 4, 'C skip (A8)': 4, 'S5 skip': 4, 'S3 skip': 2}; total 1699; fixed point reached: False
+pass 9 fix: rows added per cell: {'C skip': 3, 'C skip (A8)': 3, 'S5 skip': 3, 'S3 skip': 2}; total 1710; fixed point reached: False
+pass 10 fix: rows added per cell: {'C skip': 1, 'C skip (A8)': 1, 'S5 skip': 1, 'S3 skip': 1}; total 1714; fixed point reached: False
+pass 11 fix: rows added per cell: {'C skip': 1, 'C skip (A8)': 1, 'S5 skip': 1, 'S3 skip': 1}; total 1718; fixed point reached: False
+pass 12 fix: rows added per cell: {'C skip': 1, 'C skip (A8)': 1, 'S5 skip': 1, 'S3 skip': 1}; total 1722; fixed point reached: False
+pass 13 fix: rows added per cell: {'C skip': 1, 'C skip (A8)': 1, 'S5 skip': 1, 'S3 skip': 1}; total 1726; fixed point reached: False
+pass 14 fix: rows added per cell: {}; total 1726; fixed point reached: True
