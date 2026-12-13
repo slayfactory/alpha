@@ -1,0 +1,9 @@
+2026-12-13T14:52:07Z old1 (1+2+3+4 separate calls) rc=0 wall=31.4365 s peakRSS=3990 MB
+2026-12-13T14:52:17Z new1 (one call, --jobs 1+2+3+4) rc=0 wall=9.93014 s peakRSS=3949 MB
+2026-12-13T14:52:50Z old2 (1+2+3+4 separate calls) rc=0 wall=32.8526 s peakRSS=4113 MB
+2026-12-13T14:52:59Z new2 (one call, --jobs 1+2+3+4) rc=0 wall=8.32409 s peakRSS=3981 MB
+2026-12-13T14:52:59Z diff old1 vs new1: 0 differing of 292 files
+2026-12-13T14:52:59Z diff old1 vs new2: 0 differing of 292 files
+2026-12-13T14:52:59Z diff old2 vs new1: 0 differing of 292 files
+2026-12-13T14:52:59Z diff old2 vs new2: 0 differing of 292 files
+2026-12-13T14:52:59Z proof done
