@@ -6,8 +6,8 @@ All numbers: измерено (one Python pass over `kb/**` front matter + body,
 ## Headline
 
 1. Rule-home coverage: 94 of 505 decisions (19 %) are cited from AGENTS.md / hooks / agent files / skills / RULEBOOK / CRITICAL-THINKING / portable-workflow; with `preferences.md` 104 (21 %). Last 30 days: 60 of 121 (50 %), 65 with preferences; last 7 days: 36 of 48 (75 %).
-2. Supersession is declared for 12 of 60 replace / amend relations written in prose (20 %); 45 older cards stay `done` with no pointer; 18 cards say «Partially superseded by …» in text (all `done`); `kb.py check` = 0 errors, 0 warnings on 986 cards.
-3. The `finding` layer is dead (3 cards, all created 16–20.11, 0 since) and the «State» section is in 54 % of task cards, 45 % in the last two weeks (Next: 92 %).
+2. Supersession is declared for 12 of 60 replace / amend relations written in prose (20 %); 45 undeclared relations point onto 37 older cards that stay `done` with no pointer; 12 cards say «Partially superseded by …» in text (all `done`); `kb.py check` = 0 errors, 0 warnings on 986 cards.
+3. The `finding` layer is dead (3 cards, all dated 20–21.11, 0 since) and the «State» section is in 54 % of task cards, 45 % in the last two weeks (Next: 92 %).
 
 ## Q1. New memory appears
 
@@ -40,7 +40,7 @@ Task cards (419 files; 551 entries in `kb/task/` include 132 result directories)
 
 17 cards have neither section; 16 have a Next with «none / —». 371 cards have a Next with content; of the `done` ones dated before 30.11, 115 still carry Next items (whether they were executed: не посчитано, free text). 7 Next lines name a TK id that has no card (5 cards, e.g. TK-625 → TK-609 / TK-594, TK-993 → TK-975).
 
-Results: `kb/finding` = 3 cards (p42-forward-refreeze, p42-hypotheses-bank, p42-successful-breakouts; 16–21.11), none since. Result files went to `docs/findings/` until its freeze (TK-1007, 11.12): 105 files added 05.–11.12, 0 added since 12.12 (2 days; freeze is text only, see Q4). Task cards with a directory: 132 of 419; files inside task directories: 711 md, 292 png, 252 csv; 24 files named `report*`; 222 files added to `kb/task/TK-*/` since 12.12. Task cards linking to a finding path (`kb/finding`, `docs/findings`, `[[F-`): 98 of 419.
+Results: `kb/finding` = 3 cards (p42-forward-refreeze, p42-hypotheses-bank, p42-successful-breakouts; 20–21.11), none since. Result files went to `docs/findings/` until its freeze (TK-1007, 11.12): 105 files added 05.–11.12, 0 added since 12.12 (2 days; freeze is text only, see Q4). Task cards with a directory: 132 of 419; files inside task directories: 711 md, 292 png, 252 csv; 24 files named `report*`; 222 files added to `kb/task/TK-*/` since 12.12. Task cards linking to a finding path (`kb/finding`, `docs/findings`, `[[F-`): 98 of 419.
 
 ## Q2. Old memory goes stale
 
@@ -51,9 +51,9 @@ Results: `kb/finding` = 3 cards (p42-forward-refreeze, p42-hypotheses-bank, p42-
 | cards with `supersedes:` non-empty | 25 (252 targets, all 252 marked superseded; `kb.py check` enforces both ways) |
 | decision prose sections «Заменяет / Replaces / Supersedes / Amends / Замены» naming another decision | 60 relations |
 | ... declared in `supersedes:` | 12 (20 %) |
-| ... not declared, target still `done` | 45 (16 are the «Amends» of В-282, which says nothing is superseded whole; 29 are replace-type) |
+| ... not declared, target still `done` | 45 relations onto 37 cards (16 are the «Amends» of В-282, which says nothing is superseded whole; 29 are replace-type) |
 | keyword scan («replaces / вместо / отменяет / правка В-N / supersedes») near an id | 107 distinct pairs, 82 target not superseded; about half are false hits («Заменяет — Nothing»), so 45 is the floor and 82 the ceiling |
-| «Partially superseded by …» written in the older card | 18 cards, all `done` |
+| «Partially superseded by …» written in the older card | 12 cards, all `done` |
 | task cards open / running | 3 open + 4 running; 0 untouched > 14 days (oldest 5 days) |
 | protocols open / running | 11; 8 have no non-bulk commit > 14 days (P-01: 80 days; P-11, P-30, P-31, P-33, P-40, P-41, P-42: 20 days) |
 | decisions open | 11, all dated 07–13.12 |
@@ -121,10 +121,10 @@ Age is not a usable signal yet: 366 of 419 rows were created in one import on 09
 
 ## What works / what is a crutch
 
-Works: one id per card, `kb.py check` is a real gate (broken links, superseded-without-replacement, a rule home citing a replaced card = error, plan-stale 7 days, card shape on done) and shows 0 / 0 over 986 cards; fresh decisions do reach rule homes (75 % last 7 days); open / running cards are all touched within 5 days; every rule that was moved out of auto-memory has a home (`TK-1057` map). Crutch: supersession is checked only for what the author wrote into `supersedes:` — real relations are written in prose («Заменяет», «Amends», «Partially superseded by»), up to 63 (45 + 18, may overlap) invisible to the check; the hook set exists in two diverging copies and its classifier for spawn effort is a keyword proxy; a handoff is an append log whose «Running» lines are not reconciled with the cards; «State» is optional in practice; the `finding` layer was replaced by task directories without being retired, and the Chronicle bank has not yet lived long enough to show staleness. The owner's «3» (the kb cards) is the strongest layer on structure and the weakest on «old does not go stale» for partial replacement.
+Works: one id per card, `kb.py check` is a real gate (broken links, superseded-without-replacement, a rule home citing a replaced card = error, plan-stale 7 days, card shape on done) and shows 0 / 0 over 986 cards; fresh decisions do reach rule homes (75 % last 7 days); open / running cards are all touched within 5 days; every rule that was moved out of auto-memory has a home (`TK-1057` map). Crutch: supersession is checked only for what the author wrote into `supersedes:` — real relations are written in prose («Заменяет», «Amends», «Partially superseded by»), up to 57 (45 + 12, may overlap) invisible to the check; the hook set exists in two diverging copies and its classifier for spawn effort is a keyword proxy; a handoff is an append log whose «Running» lines are not reconciled with the cards; «State» is optional in practice; the `finding` layer was replaced by task directories without being retired, and the Chronicle bank has not yet lived long enough to show staleness. The owner's «3» (the kb cards) is the strongest layer on structure and the weakest on «old does not go stale» for partial replacement.
 
 ## Three fixes, ranked by effect
 
-1. Make replacement mechanical both ways (up to 63 relations now invisible): add `amends:` next to `supersedes:`, and a `kb.py check` error when a decision section «Заменяет / Replaces / Supersedes / Amends» or the text «Partially superseded by» names an id that is in neither field; backfill 45 + 18 once; require `home:` on a new `done` decision (28 of 505 now) so «reaches work» is read, not grepped.
+1. Make replacement mechanical both ways (up to 57 relations now invisible): add `amends:` next to `supersedes:`, and a `kb.py check` error when a decision section «Заменяет / Replaces / Supersedes / Amends» or the text «Partially superseded by» names an id that is in neither field; backfill 45 + 12 once; require `home:` on a new `done` decision (28 of 505 now) so «reaches work» is read, not grepped.
 2. One hook source: `alpha_hooks.py` imports `shared_checks.py` / the portable module instead of 34 copies; classify the executor brief by an explicit `Effort:` line (parsed in both) plus a `Kind: read-only|edit|run` line, not by `Row: n/a`; add a `kb.py check` rule that every «(hook)» / «→ hook» claim in agents / preferences / AGENTS names an existing pattern id (catches «≤ 2 python processes»).
 3. Handoff and State from the cards: `kb.py check` error when a Running / Next line of `coord-handoff.md` / `harness-handoff-*.md` names a TK id whose card is `done` or missing (TK-1053, TK-1055, TK-1056 today); make «State» a precommit requirement for `done` task cards (46 % without it); one file, newest block replaces older, older goes to `docs/archive/plan/`.
