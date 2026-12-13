@@ -156,6 +156,73 @@ class Limit(Env):
         [t.join() for t in ts]
         self.assertEqual((len(live(self.sid)), sum(o is None for o in out)), (5, 5))
 
+    # ---- fail closed (TK-1068, owner 14.12 «не с вероятность а работало»): a state that cannot be had is a refusal, never an unrecorded allow ----
+    def _bytes(self):
+        with open(CL.state_path(self.sid), "rb") as f:
+            return f.read()
+
+    def _denied_and_kept(self, mod, d, patcher):
+        before = self._bytes()
+        t0 = time.time()
+        with patcher:
+            out = mod.spawn_gate(d)
+        self.assertEqual(out, mod.BUSY_LINE)
+        self.assertLess(time.time() - t0, 8)  # the worst case stays far under the 20 s hook timeout
+        self.assertEqual(self._bytes(), before)  # nothing saved over, nothing lost
+        self.assertEqual(len(live(self.sid)), 2)
+
+    def test_lock_never_obtained_denies_and_keeps_state(self):
+        self.fill(2)
+        real = os.mkdir
+        def mk(path, *a, **k):
+            if str(path).endswith(".lock"):
+                raise PermissionError(5, "Access denied")
+            return real(path, *a, **k)
+        self._denied_and_kept(CL, spawn(self.sid, 2), mock.patch("os.mkdir", mk))
+
+    def test_unreadable_state_denies_and_keeps_file(self):
+        self.fill(2)
+        real = open
+        def op(path, *a, **k):
+            if str(path) == CL.state_path(self.sid):
+                raise PermissionError(5, "Access denied")
+            return real(path, *a, **k)
+        self._denied_and_kept(CL, spawn(self.sid, 2), mock.patch("builtins.open", op))
+
+    def test_unwritable_state_denies_and_keeps_file(self):
+        self.fill(2)
+        real = os.replace
+        def rp(src, dst, *a, **k):
+            if str(dst) == CL.state_path(self.sid):
+                raise PermissionError(5, "Access denied")
+            return real(src, dst, *a, **k)
+        self._denied_and_kept(CL, spawn(self.sid, 2), mock.patch("os.replace", rp))
+        self.assertEqual([n for n in os.listdir(STATE) if n.endswith(".tmp")], [])  # no tmp left behind
+
+    def test_busy_denial_is_in_the_block_log(self):
+        self.fill(2)
+        lim = WH.limiter()
+        log = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
+        real = os.mkdir
+        def mk(path, *a, **k):
+            if str(path).endswith(".lock"):
+                raise PermissionError(5, "Access denied")
+            return real(path, *a, **k)
+        d = {"hook_event_name": "PreToolUse", "session_id": self.sid, "tool_name": "Agent", "tool_use_id": "busy1",
+             "tool_input": {"subagent_type": "Explore", "description": "look", "prompt": "find"}}
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}), mock.patch("os.mkdir", mk):
+            out = WH.on_pretool(d)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecisionReason"], lim.BUSY_LINE)
+        with open(log, encoding="utf-8") as f:
+            self.assertIn(lim.BUSY_ID, f.read())
+
+    def test_broken_json_is_kept_aside_not_read_as_a_lost_state(self):
+        self.fill(1)
+        with open(CL.state_path(self.sid), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 1)))
+        self.assertTrue(os.path.exists(CL.state_path(self.sid) + ".corrupt"))
+
     # ---- every way a child ends ----
     def test_foreground_leaves_on_post_tool_use(self):
         CL.spawn_gate(spawn(self.sid, 0, bg=False))
