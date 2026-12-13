@@ -1,0 +1,11 @@
+[Unit]
+Description=P42 daily day (TK-1047): append yesterday's Binance archive day (trades -> tick store, 1m bars -> window cache)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /data/p42-daily/code/daily_day.py
+Nice=10
+CPUQuota=300%
+MemoryMax=16G
+TimeoutStartSec=3h

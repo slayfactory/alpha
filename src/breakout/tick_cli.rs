@@ -25,7 +25,7 @@ use super::tick::{TSig, TickCtr, ZipSrc};
 use super::{data, Side};
 use anyhow::{Context, Result};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -65,6 +65,7 @@ pub fn run(
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
     // TK-683: the trade store (directory walk) and the signal cache fingerprint (metadata of all days) — while the minute bars are loading, not after them
     let files = data::cache_files(cache, only.as_deref())?;
+    let gcd_dir = gcd_dir_of(sig_cache.as_ref(), store.as_ref());
     let (syms, store, sigcache) = std::thread::scope(|sc| {
         let h_store = sc.spawn(|| {
             store
@@ -103,9 +104,9 @@ pub fn run(
     if let Some(st) = &store {
         src = src.with_store(Arc::clone(st));
     }
-    // TK-683: the GCD steps of the day — next to the signal cache (the same directory, subdirectory `gcd`)
-    if let Some(o) = &sig_cache {
-        src = src.with_gcd_dir(o.dir.join("gcd"));
+    // TK-683 / TK-1051: the GCD steps of the day — next to the signal cache, else next to the tick store (subdirectory `gcd`)
+    if let Some(d) = gcd_dir {
+        src = src.with_gcd_dir(d);
     }
     let ctx = Ctx {
         syms: &syms,
@@ -119,6 +120,17 @@ pub fn run(
         env,
     };
     compute(&ctx, t0, &base, variants, out, threads, ftab, keep_orders)
+}
+
+/// TK-683 / TK-1051: the directory of the day GCD-step files — `<sig-cache>/gcd`; without a signal cache — `<tick-store>/gcd`
+/// (the first run of a price-step variant (`rm`, `mk`, `e2t`…) parses the lookback days once, every later run reads a sidecar). No store, no cache — none.
+pub(super) fn gcd_dir_of(
+    sig_cache: Option<&SigCacheOpts>,
+    store: Option<&StoreOpts>,
+) -> Option<PathBuf> {
+    sig_cache
+        .map(|o| o.dir.join("gcd"))
+        .or_else(|| store.map(|o| o.dir.join("gcd")))
 }
 
 /// TK-776 (`--graph`): the base of the variants — a block graph; without a graph — the `Params::base()` showcase.

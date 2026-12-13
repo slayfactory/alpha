@@ -7134,3 +7134,70 @@ fn live_night_table_needs_no_tape_and_the_skip_set_drops_only_night_signals() {
     assert!(set.contains(&(0, sigs[0][0].ms)) && set.contains(&(1, sigs[0][2].ms)));
     assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (4, 2, 0, 0));
 }
+// TK-1049: funding coverage line of the run
+mod tk1049_tests;
+
+/// TK-1051: the GCD sidecar directory — the signal cache first, then the tick store, else none.
+#[test]
+fn gcd_dir_is_sig_cache_then_tick_store_then_none() {
+    use super::sigcache::SigCacheOpts;
+    use super::store::StoreOpts;
+    use super::tick_cli::gcd_dir_of;
+    use std::path::PathBuf;
+    let st = StoreOpts {
+        dir: PathBuf::from("/s/tick-store"),
+        cap_gb: 1,
+        min_free_gb: 1,
+    };
+    let sc = SigCacheOpts {
+        dir: PathBuf::from("/s/sigc"),
+        min_free_gb: 1,
+    };
+    assert_eq!(
+        gcd_dir_of(Some(&sc), Some(&st)),
+        Some(PathBuf::from("/s/sigc/gcd"))
+    );
+    assert_eq!(
+        gcd_dir_of(None, Some(&st)),
+        Some(PathBuf::from("/s/tick-store/gcd"))
+    );
+    assert_eq!(gcd_dir_of(None, None), None);
+}
+
+/// TK-1051: lookback days of the entries: `MK_TICK_DAYS` days before each entry day, distinct, early days first, never below day 0.
+#[test]
+fn lookback_days_are_distinct_ordered_and_clamped() {
+    use super::tick::{DAY_MS, MK_TICK_DAYS};
+    use super::tick_cli::lookback_days;
+    let d0 = 100usize;
+    let entries = vec![
+        (3u16, (d0 as i64) * DAY_MS + 5),
+        (3u16, (d0 as i64) * DAY_MS + 99),
+        (1u16, ((d0 + 1) as i64) * DAY_MS),
+        (7u16, 2 * DAY_MS + 1),
+    ];
+    let v = lookback_days(entries.into_iter());
+    assert!(v.windows(2).all(|w| (w[0].1, w[0].0) < (w[1].1, w[1].0)));
+    let c3: Vec<usize> = v.iter().filter(|p| p.0 == 3).map(|p| p.1).collect();
+    assert_eq!(c3, (d0 - MK_TICK_DAYS..d0).collect::<Vec<_>>());
+    let c1: Vec<usize> = v.iter().filter(|p| p.0 == 1).map(|p| p.1).collect();
+    assert_eq!(c1, (d0 + 1 - MK_TICK_DAYS..d0 + 1).collect::<Vec<_>>());
+    let c7: Vec<usize> = v.iter().filter(|p| p.0 == 7).map(|p| p.1).collect();
+    assert_eq!(c7, vec![0, 1]);
+}
+
+/// TK-1051: only the keys that call `tick_at` ask for the prefetch.
+#[test]
+fn needs_tick_only_for_price_step_keys() {
+    use super::tick_cli::needs_tick;
+    let mut p = Params::base();
+    assert!(!needs_tick(&p));
+    p.exit.rm = 1;
+    assert!(needs_tick(&p));
+    p.exit.rm = 0;
+    p.mk = 1;
+    assert!(needs_tick(&p));
+    p.mk = 0;
+    p.exit.e2t = 3;
+    assert!(needs_tick(&p));
+}

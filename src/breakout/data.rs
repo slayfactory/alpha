@@ -753,6 +753,26 @@ pub struct Sym {
     pub fund: Vec<Fund>,
 }
 
+/// TK-1049: funding coverage line of the run (stderr): coins without any funding row and coins whose last row is more than `FUND_STALE_MIN` before their last
+/// minute bar — a trade held there settles with funding 0 (`settle_tick`), so a non-zero count is a WARNING, not a detail.
+pub const FUND_STALE_MIN: u32 = 9 * 60;
+
+pub fn fund_line(syms: &[Sym]) -> String {
+    let (mut none, mut stale) = (0usize, 0usize);
+    for g in syms.iter().filter_map(Sym::fund_gap_min) {
+        match g {
+            None => none += 1,
+            Some(m) if m > FUND_STALE_MIN => stale += 1,
+            Some(_) => {}
+        }
+    }
+    let warn = if none + stale > 0 { "WARNING " } else { "" };
+    format!(
+        "{warn}funding: coins {}, without any row {none}, last row > 9 h before the last bar {stale} (a trade held past the last row gets funding 0)",
+        syms.len()
+    )
+}
+
 impl Sym {
     pub fn from_cols(name: &str, cols: Cols, fund: Vec<Fund>) -> Sym {
         let mut pq = vec![0i64; N_MIN + 1];
@@ -776,6 +796,13 @@ impl Sym {
             ex_ticks: Vec::new(),
             fund,
         }
+    }
+
+    /// TK-1049: funding coverage of the coin: `None` — no minute bar; `Some(None)` — bars but no funding row at all; `Some(Some(gap))` — minutes between the
+    /// last funding row and the last minute bar (a trade held past the last row settles with funding 0, `settle_tick`, without a message).
+    pub fn fund_gap_min(&self) -> Option<Option<u32>> {
+        let last_bar = self.o.iter().rposition(|&x| x != 0)? as u32;
+        Some(self.fund.last().map(|f| last_bar.saturating_sub(f.min)))
     }
 
     /// TK-751 (`bt`): the exchange's price step by intervals (`ex_ticks`); called before the computation, once on loading.
