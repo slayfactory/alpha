@@ -4,6 +4,7 @@
 **Approval:** critic PASS on the row and this protocol (date, record path); the owner's design words quoted verbatim in the brief.
 
 ## 1. VESSELS row
+A stop / take lever: the MFE / MAE (МПП / МПУ) table at its distances and the base's tails are read first and named here (В-293, `VESSELS.md` §6).
 Vessel · reason (why money comes; who pays only where the feed shows it — a reason, never a condition) · pp a month at the stated deposit · the COUNTED ceiling (a count, before the run) · the opposite direction · the data that SEES the object (`docs/research/VESSELS.md` § 2).
 
 ## 2. Question and decision
@@ -34,6 +35,7 @@ The maximum of variants: <N>. The counter is kept in the journal; everything tha
 Day noise σ (the observation is a day, not a trade), the minimal distinguishable effect ≈ 2.8·σ/√n per year and per month, a dumb rule beside it. If the plausible effect is smaller, write before the run: «expected unclear».
 
 ## 10. Analysis plan
+Speed (В-305): the run takes the fastest existing path (`--sig-cache`, PGO, `--jobs` / resident engine, the driver); a slower one needs a written reason; the report gives wall time and the engine idle share.
 How noise is computed (day-block bootstrap, pairs for variants on the same trades), the same-count month-stratified null for an action (`tools/p42/affected.py`), Holm / DSR printed as info, the three stages of a rule (RULEBOOK §3).
 
 ## 11. Reading rule
