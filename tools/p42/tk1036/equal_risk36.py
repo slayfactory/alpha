@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TK-1036 amendment 1 (B3): the equal-risk side line `affected.equal_risk` (tools/p42/affected.py:277) per year: the cell's line scaled to the base's risk, (a) max DD = base, (b) daily SD = base.
-pp a month = % of the deposit (position = deposit, no leverage; pnl / 25), months 5 / 11; DD in % of the deposit; the scale f is a multiplier of the position (model: linear in size, no liquidation / margin effects).
+pp a month = % of the deposit (position = deposit, no leverage; pnl / 25), months 5 / 11 (`lib.MONTHS`); DD in % of the deposit; the scale f is a multiplier of the position (model: linear in size, no liquidation / margin effects).
+Rows = the FIRST-COME rows of the reader (`lib.rows`, entry up to 13.11.2026, year by the entry month) — the same set as every headline table; the first version loaded all owned rows (`affected.load_trades`, 626 base rows incl. the 11 non-first-come, year by `affected.day_of`), which made the «as run» column differ from the headline (base 2025 +3.49 against +3.05); reconciled 13.12.2026 (critic re-check FIX 1).
   srv: PYTHONPATH=/data/tk1036/code:/data/tk1024/code:/data/tk985/code-s1b-a3 python equal_risk36.py <run root(s) comma separated, first has the cells> <cells comma separated> > equal-risk.md
 """
 import sys
@@ -18,7 +19,7 @@ def load(c):
     import os
     for r in ROOTS:
         if os.path.isdir(f"{r}/n1/{c}") or os.path.isdir(f"{r}/m02/{c}"):
-            return A.load_trades(lambda w, r=r: f"{r}/{w}/{c}", W)
+            return {L.skey(x): dict(sym=x["sym"], ext=x["ext"], pnl=x["pnl"], y=x["mo"][:4], cl="stop" if x["kind"] == "stop" else "win" if x["pnl"] > 0 else "small") for x in L.rows(r, c)}
     raise SystemExit(f"no cell {c}")
 
 
