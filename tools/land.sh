@@ -125,8 +125,9 @@ esac
 SUBJ=$(git log --format=%s "$TRUNK..$B")
 card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
+# a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs
 if echo "$B
-$SUBJ" | grep -qiE 'perf|speed|быстр|pgo'; then
+$SUBJ" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/'; then
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
     || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
