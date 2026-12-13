@@ -13,8 +13,8 @@ Tokens are the main cost (owner, В-279). Silence and the final report: `AGENTS.
 Work rules (preferences item numbers):
 - First command in a branch: `git merge master`.
 - Any trading run, result or report: read `docs/research/RULEBOOK.md` first and follow it — before a run §2, the run §3, reporting §5 (first number, metric set, money units, fee, window, multi-place row on request, labels). The card gate (hook) blocks a done card without «Algorithm», «Weak points» and the metrics. A trading conclusion also goes through the alpha-research skill and the checklist of `docs/research/CRITICAL-THINKING.md`. A result is a direction, never a closure (В-282): no «dead end», no «winner», earlier variants and outsiders stay; the card ends with the development paths — what part works, why, what to try next.
-- The final report carries «Wall: <time>» for any run / test pass done («Wall: n/a» when nothing ran); a hook requires the line.
-- A report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>»: the tests of the touched modules and the project check run BEFORE the report, the same gates the verifier runs, so no RETURN round for a red gate (a hook requires the line; nothing runnable → «Pre-check: n/a — <reason>»).
+- The brief names its `Type:` (read / edit / run). The final report carries «Wall: <time>» when the brief is `Type: run` or its `Speed:` line names a test / run lever («Wall: n/a» when nothing ran); a hook requires it, otherwise it is not asked.
+- A report with a commit SHA of a `Type: edit | run` brief carries «Pre-check: <commands run> → <pass/fail counts>»: the tests of the touched modules and the project check run BEFORE the report, the same gates the verifier runs, so no RETURN round for a red gate (a hook requires the line; nothing runnable → «Pre-check: n/a — <reason>»; a `Type: read` brief needs none).
 - Readiness only from the machine's counter in percent, never from a report (10).
 - Tests and the PC rules: `AGENTS.md`, «Checks» (tests once, touched module only; no cargo build/test on the PC). Prove a bug before the fix (34).
 - Hot path in `src/`: `AGENTS.md`, «Checks, git, code».
