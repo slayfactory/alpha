@@ -1447,8 +1447,8 @@ pub fn run_tick_skip(
             }
             continue;
         };
-        // TK-1038 (`rre`): the maker line — a limit fill (maker fee at entry)
-        let maker = maker || (is_rre && rre_mode == 1);
+        // TK-1038 (`rre`): the maker line — a limit fill (maker fee at entry); the taker line pays the taker fee whatever the base entry is
+        let maker = if is_rre { rre_mode == 1 } else { maker };
         res.rre[5] += u64::from(is_rre);
         if ex.xx > 0 {
             res.xx[usize::from(lc.xd_ms.is_none())] += 1;

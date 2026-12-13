@@ -2473,8 +2473,8 @@ impl Params {
             if e.rre_d_pm < 0 || e.rre_b_pm <= 0 || e.rre_z_pm < 0 || e.rre_n_m < 0 {
                 bail!("rrd ≥ 0, rrb > 0, rrz ≥ 0, rrn ≥ 0");
             }
-            if e.rre_d_pm >= e.rre_b_pm * 2 {
-                bail!("rrd должен быть заметно меньше глубины пробоя rrb");
+            if e.rre_d_pm >= e.rre_b_pm {
+                bail!("rrd должен быть меньше глубины пробоя rrb");
             }
             if o.pw_ms != 0 || o.zn != 0 || o.sre != 0 {
                 bail!("rre несовместим с pw, zn, sre");

@@ -51,6 +51,8 @@ pub(super) struct Pos {
     pub(super) rw_t: i64,
     pub(super) broke_ms: i64,
     pub(super) rw_on: bool,
+    /// TK-1038 (`rw`): the break counts only up to this moment — the lot's fill + 60 min (protocol §6.3, as `rre`).
+    pub(super) rw_cap: i64,
     pub(super) touched_ms: i64,
     pub(super) broke: bool,
     pub(super) below_since: i64,
@@ -288,6 +290,7 @@ impl Pos {
             rw_t: if ex.rw_t_pm < 0 { -1 } else { dist(ex.rw_t_pm) },
             broke_ms: NONE_MS,
             rw_on: false,
+            rw_cap: entry_ms + super::retest::RRE_BREAK_MIN * crate::breakout::data::MIN_MS,
             rt_k: ex.rt_k,
             tk_ext: lc.and_then(|l| l.tk_ext).unwrap_or(i64::MAX),
             pos_tk: false,
@@ -611,7 +614,7 @@ impl Pos {
     /// TK-1038 (`rw`): the window state at the print `(ms, p)`: the break is the first print at or beyond `lp + rw_d`; the window is `[broke_ms, broke_ms + rw_ms)`. The order log gets the conditional return order
     /// re-priced (or cancelled, `rw_t < 0`) at the break and put back at the end of the window (the event time is the end of the window, not the print that notices it).
     fn rw_step(&mut self, ms: i64, p: i64) {
-        if self.broke_ms == NONE_MS && p >= self.lp + self.rw_d {
+        if self.broke_ms == NONE_MS && ms <= self.rw_cap && p >= self.lp + self.rw_d {
             self.broke_ms = ms;
         }
         let on = self.broke_ms != NONE_MS && ms < self.broke_ms + self.rw_ms;

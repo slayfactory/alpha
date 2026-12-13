@@ -151,6 +151,25 @@ fn rw_never_tightens_a_deeper_rf() {
 }
 
 #[test]
+fn rw_break_counts_only_within_60_minutes_of_the_fill() {
+    let ex = ex_rw(5, 500);
+    // the break at 3 500 s (inside the cap fill + 3 600 s): the bounce at 3 501 s is inside the window — no exit
+    let inside = run_rw(
+        &[(2_000, 99.6), (3_500_000, 98.5), (3_501_000, 99.85)],
+        &ex,
+        0,
+    );
+    assert_eq!(inside.kind, ExitKind::Forced);
+    // the break at 3 700 s (after the cap): no window opens, the base return exit works
+    let late = run_rw(
+        &[(2_000, 99.6), (3_700_000, 98.5), (3_701_000, 99.85)],
+        &ex,
+        0,
+    );
+    assert_eq!(exit_of(&late), (at(3_701_000), ExitKind::Return, px(99.85)));
+}
+
+#[test]
 fn rw_maker_return_order_stands_at_the_window_threshold() {
     // rm 1: the trigger inside the window is 100,12 (≥ 100,098); the limit — the threshold on the tick grid (100,09), filled by a trade one tick through (100,08)
     let mut ex = ex_rw(5, 500);
@@ -221,6 +240,10 @@ const FILLERS: usize = 100;
 
 /// The base tape of the long world: 100 filler prints (the coin tick 0,01 is defined from ≥ 100 trades), the signal at 10 s (99,7), the entry at +4 ms; `rest` — (ms from the minute start, price).
 fn world_run(ex: &ExitCfg, rest: &[(i64, f64)]) -> (TickResult, i64) {
+    world_run_o(ex, rest, RunOpts::default())
+}
+
+fn world_run_o(ex: &ExitCfg, rest: &[(i64, f64)], o: RunOpts) -> (TickResult, i64) {
     let w = e2_world();
     let mut ticks: Vec<Tick> = (0..FILLERS as i64)
         .map(|i| {
@@ -259,15 +282,7 @@ fn world_run(ex: &ExitCfg, rest: &[(i64, f64)]) -> (TickResult, i64) {
         sw: Default::default(),
         deep: 0,
     };
-    let r = run_tick(
-        &w.syms,
-        &[sg],
-        Side::Long,
-        ex,
-        &w.port,
-        &src,
-        RunOpts::default(),
-    );
+    let r = run_tick(&w.syms, &[sg], Side::Long, ex, &w.port, &src, o);
     (r, (w.t1 as i64 / 1440) * DAY_MS + w.base)
 }
 
@@ -349,6 +364,34 @@ fn rre_taker_line_fills_lat_after_the_trigger_with_the_taker_fee() {
         t.fees,
         fee(false, 100.0, 99.4)
     );
+}
+
+#[test]
+fn rre_taker_line_pays_the_taker_fee_even_when_the_base_entry_is_a_maker_limit() {
+    // the base entry is the `mk1` limit (99,69 filled by the print 99,6 at 12 s); the re-sell on the taker line is a taker entry
+    let rest: Vec<(i64, f64)> = [(12_000, 99.6)].into_iter().chain(RETEST).collect();
+    let o = RunOpts {
+        mk: 1,
+        ..RunOpts::default()
+    };
+    let (r, day0) = world_run_o(&ex_rre(2), &rest, o);
+    assert_eq!(r.trades.len(), 2, "{:?}", r.rre);
+    let (b, t) = (&r.trades[0], &r.trades[1]);
+    assert_eq!(
+        b.entry_ms,
+        day0 + 12_000,
+        "the base lot entered by the limit"
+    );
+    assert_eq!((t.entry_ms, t.entry_px), (day0 + 31_000, px(100.0)));
+    assert!(
+        (t.fees - fee(false, 100.0, 99.4)).abs() < 0.01,
+        "fees {} vs taker {}",
+        t.fees,
+        fee(false, 100.0, 99.4)
+    );
+    // the maker line stays a maker entry under the same base
+    let (r1, _) = world_run_o(&ex_rre(1), &rest, o);
+    assert!((r1.trades[1].fees - fee(true, 100.3, 99.4)).abs() < 0.01);
 }
 
 #[test]
