@@ -893,6 +893,10 @@ def on_prompt(d):
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
+    if limiter():  # the owner's new input must reach the running children (В-310)
+        relay = limiter().owner_prompt(d)
+        if relay:
+            ctx.append(relay)
     order_remember(d)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
@@ -953,10 +957,16 @@ def on_stop(d):
             idle = SC.idle_verdict(path, last_user, text)
         except Exception:
             pass
-    parts = [go_verdict(text), order, status, idle] + [h[1] for h in hits] + lex_hard
+    relay = None
+    if limiter():  # the owner's prompt arrived while children ran: SendMessage to them or «Исполнителям: не касается — …» (В-310)
+        try:
+            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), text)
+        except Exception:
+            pass
+    parts = [go_verdict(text), order, status, idle, relay] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:
-        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []) + (["idle-verifier"] if idle else []))
+        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []) + (["idle-verifier"] if idle else []) + (["child-relay"] if relay else []))
         return {"decision": "block", "reason": why}
     return None
 
