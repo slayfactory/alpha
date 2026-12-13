@@ -421,7 +421,7 @@ def spawn_brief_verdict(kind, prompt):
                                    "or > 15 min for one executor: split into up to 4 parallel executors)."))
     if kind == "executor" and SC.speed_missing(prompt):
         out.append(("spawn-speed", "A run / test-pass / measurement brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target "
-                                   "(speed first, money later); the report carries «Wall: <time>»."))
+                                   "(speed first, money later); a test pass names the subset (paths / -k) or -n N - the full suite runs only in land.sh; the report carries «Wall: <time>»."))
     if kind == "executor":
         why = SC.split_none_verdict(prompt)
         if why:

@@ -17,6 +17,8 @@ A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, a
   an agent id that already left through one path is in "done" and never removed twice;
 - the main Stop: no foreground call can be running when the main turn has ended, so foreground entries are dropped;
 - expiry: an entry older than 2 h is dropped (a lost event cannot lock spawning for ever).
+- path ownership: an executor's entry keeps the brief's path-like tokens; a new executor brief naming one of a live executor's paths is refused
+  («Файл X уже у исполнителя Y — режь иначе или цепочкой»); the paths leave with the entry.
 Any failure of the limiter = pass (never block work on a hook bug); a failed RAM / CPU measurement for the 5th = refuse (the 5th needs the proof)."""
 import json
 import os
@@ -142,6 +144,50 @@ def sample_resources():
         return None
 
 
+# Path ownership (owner «сократи вдвое ждать»): two live executors must not own the same file. The brief's path-like tokens (a directory part and an
+# extension; bare names like AGENTS.md are shared reading) are stored in the executor's entry and leave with its slot; a new executor brief that
+# names one of them is refused. A line that only fences a file off («do not touch», «не трогай») names no ownership.
+PATH_TOKEN = re.compile(r"(?<![\w/\\.-])(?:\.{0,2}[/\\])?(?:[\w.-]+[/\\])+[\w.-]+\.\w{1,6}\b")
+FENCE = re.compile(r"do not touch|don't touch|not touch|never touch|не трогай|не трогать|forbidden|read-only|only read", re.I)
+EXECUTOR_ROLE = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
+SHARED_DOCS = ("agents.md", "claude.md")
+
+
+def brief_paths(text):
+    """Sorted lower-cased path-like tokens of an executor brief (paths only; fenced-off lines skipped)."""
+    out = set()
+    for line in (text or "").splitlines():
+        if FENCE.search(line):
+            continue
+        for m in PATH_TOKEN.findall(line):
+            p = m.replace("\\", "/").lower().lstrip("./") if m.startswith("./") else m.replace("\\", "/").lower()
+            if p.rsplit("/", 1)[-1] not in SHARED_DOCS:
+                out.add(p)
+    return sorted(out)
+
+
+def is_executor(tool, inp):
+    if tool.endswith("delegate_task"):
+        return inp.get("role") == "implementation" or bool(EXECUTOR_ROLE.search(str(inp.get("task") or "")))
+    return inp.get("subagent_type") == "executor" or bool(EXECUTOR_ROLE.search(str(inp.get("prompt") or "")))
+
+
+def clash(st, e):
+    """(path, owner name) of the first file of the new executor entry that a live executor already owns, else None."""
+    mine = set(e.get("paths") or [])
+    if not mine:
+        return None
+    for x in st["live"]:
+        both = sorted(mine & set(x.get("paths") or []))
+        if both:
+            return both[0], x.get("name") or x.get("agent") or str(x.get("id"))[-8:]
+    return None
+
+
+def clash_line(c):
+    return f"Файл {c[0]} уже у исполнителя {c[1]} — режь иначе или цепочкой."
+
+
 def entry_of(d):
     tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
     if not isinstance(inp, dict):
@@ -149,7 +195,11 @@ def entry_of(d):
     delegate = tool.endswith("delegate_task")
     bg = (inp.get("mode") or "async") != "wait" if delegate else bool(inp.get("run_in_background"))
     eid = d.get("tool_use_id") or "syn-%x-%d" % (hash(json.dumps(inp, sort_keys=True, default=str)) & 0xffffffff, int(time.time() * 1000))
-    return {"id": eid, "type": "t3" if delegate else (inp.get("subagent_type") or "general-purpose"), "bg": bg, "t": time.time()}
+    e = {"id": eid, "type": "t3" if delegate else (inp.get("subagent_type") or "general-purpose"), "bg": bg, "t": time.time()}
+    if is_executor(tool, inp):
+        e["paths"] = brief_paths(inp.get("task") if delegate else inp.get("prompt"))
+        e["name"] = str(inp.get("description") or inp.get("title") or "")[:60] or eid[-8:]
+    return e
 
 
 def block_line(n, sample=None, unknown=False):
@@ -172,6 +222,9 @@ def spawn_gate(d):
             st = load(sid)
             if any(x.get("id") == e["id"] for x in st["live"]):
                 return None  # the same call again
+            c = clash(st, e)
+            if c:
+                return clash_line(c)
             n = len(st["live"])
             if n < LIMIT:
                 st["live"].append(e)
@@ -182,6 +235,9 @@ def spawn_gate(d):
         sample = sample_resources()  # outside the lock: 3 s
         with Lock(sid):
             st = load(sid)
+            c = clash(st, e)
+            if c:
+                return clash_line(c)
             n = len(st["live"])
             if n > LIMIT:
                 return block_line(n)

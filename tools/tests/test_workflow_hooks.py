@@ -689,6 +689,15 @@ class SpeedTimeSplit(unittest.TestCase):
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Run pytest.\nSpeed: -n 4 xdist, subset of touched module"))
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Edit the config."))
 
+    def test_test_pass_speed_line_names_subset_or_n(self):
+        base = "Owner words: «x»\nSplit: none — 1 part\nRun pytest.\n"
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Speed: parallel jobs, cache"))  # a lever, but no subset / -n N
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Speed: n/a"))
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: pytest tools/tests/test_a.py"))
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: only -k rescan"))
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: pytest -n 4"))
+        self.assertNotIn("spawn-speed", self.spawn_ids("Owner words: «x»\nSplit: none — 1 part\nRun the benchmark.\nSpeed: parallel jobs"))  # not a test pass
+
     def test_split_none_on_many_parts(self):
         base = "Owner words: «x»\n"
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
