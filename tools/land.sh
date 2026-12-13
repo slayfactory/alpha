@@ -4,9 +4,17 @@
 #   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed)
 #   tools/land.sh --cleanup [--apply] [--tag]   branches already merged into the trunk that carry an archive/<name> tag; --tag tags the
 #                                         untagged merged ones first (dry-run unless --apply)
+#   tools/land.sh --sweep [--apply]       merged local branches and their idle worktrees (dry-run prints counts, names and the reason a worktree is kept;
+#                                         --apply tags archive/<branch> when missing, removes the worktree, deletes the branch). A worktree goes only when ALL hold:
+#                                         its branch is merged into the trunk, it is not the current / main / locked / a live child's worktree, its last commit and its newest
+#                                         file are older than 24 h, no untracked files, ignored content only of caches (__pycache__, .pytest_cache, target, node_modules)
+# DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
+#   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
+#   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
+#   research ...) and every rule file keeps the verifier. A diff with no code (only kb/ docs/) skips gates 3-5.
 # Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition. Env: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_GH (gh),
-# LAND_KB_CMD (python tools/kb.py check), LAND_TEST_CMD (the full suite on the merged tree: python -m pytest -n 4 -q tools/tests/; the only place
-# the full suite runs), LAND_TEST_ALLOW (node ids that may fail: the known test_srv_offload_paths one), LAND_NO_PUSH=1 (no remote steps).
+# LAND_KB_CMD (python tools/kb.py check), LAND_TEST_CMD (the full suite on the merged tree: land_pytest.py,
+# -n auto + the `serial` group, serial when xdist is absent; the only place the full suite runs), LAND_TEST_ALLOW (node ids that may fail: the known test_srv_offload_paths one), LAND_NO_PUSH=1 (no remote steps).
 set -u
 TRUNK=${LAND_TRUNK:-master}
 REMOTE=${LAND_REMOTE:-origin}
@@ -15,6 +23,9 @@ GH=${LAND_GH:-gh}
 
 die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
+LW=$(cd "$(dirname "$0")" && pwd)/portable-workflow/bin   # the shared core: land_weight.py, land_pytest.py
+DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds the docs/plan/ handoff files); a constant, never environment
+PY=""; for c in python3 python py; do command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done
 has_remote() { [ -z "${LAND_NO_PUSH:-}" ] && git remote get-url "$REMOTE" >/dev/null 2>&1; }
 
 # ---- the cleanup of branches already merged (row #7: 84 merged, undeleted) ----
@@ -60,10 +71,64 @@ if [ "${1:-}" = "--cleanup" ]; then
   exit 0
 fi
 
+# ---- --sweep: merged branches + their idle worktrees (owner 14.12: 25 worktrees, 160 branches, 94 merged; verifier RETURN: a seconds-old worktree with its data/ was deleted) ----
+# A local branch merged into the trunk is deleted after archive/<branch> is tagged (as the landing does; tags are never deleted). A worktree is removed ONLY when ALL hold:
+#   merged; not the current branch, the main / a locked worktree, or a live child's (a `live` agent id of ~/.claude/children-*.json in its path or branch; an unreadable state
+#   file protects every worktree); last commit AND newest file (caches pruned) older than 24 h; no untracked files; ignored content only of caches (__pycache__, .pytest_cache,
+#   target, node_modules). Otherwise it stays with its branch and the reason is printed + counted. The 24 h is a constant: no variable changes this gate. Local branches only.
+if [ "${1:-}" = "--sweep" ]; then
+  shift; apply=0
+  for f in "$@"; do case "$f" in --apply) apply=1;; *) die "--sweep takes --apply, got «$f»";; esac; done
+  cur=$(git branch --show-current); porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
+  cutoff=$(( $(date +%s) - 86400 ))
+  live=$("$PY" -S -c 'import glob,json,os
+for f in glob.glob(os.path.join(os.path.expanduser("~"),".claude","children-*.json")):
+    try:
+        for e in json.load(open(f,encoding="utf-8")).get("live",[]):
+            for k in ("agent","aname"):
+                if e.get(k): print(e[k])
+    except Exception:
+        print("*")' 2>/dev/null)
+  n_wt=$(echo "$porc" | grep -c '^worktree '); n_br=$(git for-each-ref --format=x refs/heads | wc -l)
+  n_merged=0; n_del=0; n_wtdel=0; n_cur=0; declare -A kept
+  is_live() { local id; while IFS= read -r id; do [ -n "$id" ] || continue; [ "$id" = "*" ] && return 0; case "$1" in *"$id"*) return 0;; esac; done <<EOT
+$live
+EOT
+    return 1; }
+  keep() { kept[$1]=$(( ${kept[$1]:-0} + 1 )); echo "keep worktree $wt ($b): $1"; }
+  for b in $(git branch --merged "$TRUNK" --format='%(refname:short)' | grep -vx "$TRUNK"); do
+    n_merged=$((n_merged+1))
+    if [ "$b" = "$cur" ]; then n_cur=$((n_cur+1)); continue; fi
+    wt=$(echo "$porc" | awk -v b="refs/heads/$b" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p}')
+    if [ -n "$wt" ]; then
+      if [ "$wt" = "$main_wt" ]; then keep "main worktree"; continue; fi
+      if echo "$porc" | awk -v p="$wt" '/^worktree /{c=(substr($0,10)==p)} c&&/^locked/{f=1} END{exit !f}'; then keep "locked"; continue; fi
+      if is_live "$wt/$b"; then keep "live child"; continue; fi
+      ct=$(git -C "$wt" log -1 --format=%ct HEAD 2>/dev/null); if [ "${ct:-0}" -ge "$cutoff" ]; then keep "last commit < 24 h"; continue; fi
+      st=$(git -C "$wt" status --porcelain --untracked-files=all --ignored 2>/dev/null)
+      if echo "$st" | grep -qv '^!! \|^$'; then keep "changes or untracked files"; continue; fi
+      if echo "$st" | grep '^!! ' | sed 's/^!! //' | grep -qvE '(^|/)(__pycache__|\.pytest_cache|target|node_modules)(/|$)'; then keep "ignored content that is not a cache (data?)"; continue; fi
+      if [ -n "$(find "$wt" \( -name .git -o -name __pycache__ -o -name .pytest_cache -o -name target -o -name node_modules \) -prune -o -type f -mmin -1440 -print -quit 2>/dev/null)" ]; then keep "file newer than 24 h"; continue; fi
+      n_wtdel=$((n_wtdel+1))
+      if [ $apply = 1 ]; then git worktree remove "$wt" >/dev/null 2>&1 || { n_wtdel=$((n_wtdel-1)); keep "git refused to remove it"; continue; }; echo "removed worktree $wt"
+      else echo "would remove worktree $wt"; fi
+    fi
+    n_del=$((n_del+1))
+    if [ $apply = 1 ]; then
+      git rev-parse -q --verify "refs/tags/archive/$b" >/dev/null || git tag "archive/$b" "$b"
+      git branch -D "$b" >/dev/null && echo "deleted $b (tag archive/$b keeps it)"
+    else echo "would delete $b (tag archive/$b kept or made)"; fi
+  done
+  mode=dry-run; [ $apply = 1 ] && mode=APPLIED
+  ks=""; for r in "${!kept[@]}"; do ks="$ks; ${kept[$r]} $r"; done
+  echo "sweep ($mode): worktrees $n_wt, branches $n_br, merged $n_merged; branches deleted $n_del, worktrees removed $n_wtdel; kept: current $n_cur$ks"
+  exit 0
+fi
+
 only_check=0
 if [ "${1:-}" = "--check" ]; then only_check=1; shift; fi
 B=${1:-}; TK=${2:-}
-[ -n "$B" ] || die "usage: tools/land.sh [--check] <branch> [TK-NNNN] | --cleanup [--apply]"
+[ -n "$B" ] || die "usage: tools/land.sh [--check] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
@@ -85,21 +150,18 @@ if [ -n "$TK" ]; then   # the card as committed on the branch (it is written the
   CARDTXT=$(git show "$B:$CARD" 2>/dev/null || git show "$TRUNK:$CARD" 2>/dev/null) || die "no card $CARD on $B or $TRUNK"
 fi
 
-# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5). The evidence is a row the verifier-stop HOOK appended to the records file outside git
-#    (land_gate.py record_verdict: «LAND <branch> <sha>» in a `verifier` agent's final report); nobody's shell writes it, the PreToolUse gate refuses any
-#    command naming it. The LAST row for this branch + head must be LAND. A committed review record in docs/research/reviews/ is documentation only.
+# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5), or for an ancestor with only DOCS WEIGHT after it (a card line added after the LAND).
+#    The evidence is a row the verifier-stop HOOK appended to the records file outside git (land_gate.py record_verdict: «LAND <branch> <sha>» in a
+#    `verifier` agent's final report); nobody's shell writes it, the PreToolUse gate refuses any command naming it. The LAST row for this branch + head
+#    wins (land_weight.py record). A committed review record in docs/research/reviews/ is documentation only.
+#    A diff of DOCS WEIGHT as a whole needs no verifier at all.
+[ -n "$PY" ] && [ -f "$LW/land_weight.py" ] || die "land_weight.py or python missing ($LW)"
 REC="$HOME/.claude/alpha-land-records.jsonl"   # fixed path, no override variable (an env-set file would be a forgery)
-LAND_LINES=""
-if [ -f "$REC" ]; then
-  while IFS= read -r line; do
-    tok=$(echo "$line" | sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p'); [ ${#tok} -ge 9 ] || continue
-    [ "$(git rev-parse -q --verify "$tok^{commit}" 2>/dev/null)" = "$SHA" ] || continue
-    echo "$line" | grep -qF "\"verdict\":\"LAND\"" && LAND_LINES="$line" || LAND_LINES=""   # the last row wins: a later RETURN voids
-  done <<EOT
-$(grep -F "\"branch\":\"$B\"" "$REC")
-EOT
-fi
-[ -n "$LAND_LINES" ] || die "no verifier LAND record for $B @ $S9 — the verifier's final report must carry «LAND $B <head sha>» (the hook records it; a new commit voids it)"
+DOCSW=0; NOCODE=0
+WHY=$("$PY" -S "$LW/land_weight.py" weight "$TRUNK" "$B" --merge-base "${DOCSALLOW[@]}") && DOCSW=1
+"$PY" -S "$LW/land_weight.py" docs-only "$TRUNK" "$B" --merge-base >/dev/null && NOCODE=1
+if [ $DOCSW = 1 ]; then LAND_LINES="no verifier needed: $WHY"
+else LAND_LINES=$("$PY" -S "$LW/land_weight.py" record "$B" --records "$REC" "${DOCSALLOW[@]}") || die "$LAND_LINES"; fi
 
 # the committed-record helper stays for the «Equiv:» lines: a line whose sha is the head, or an ancestor with only review / card files after it
 REV=docs/research/reviews
@@ -124,6 +186,7 @@ esac
 
 SUBJ=$(git log --format=%s "$TRUNK..$B")
 card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
+if [ $NOCODE = 0 ]; then   # gates 3-5 read a diff that holds code; a card / doc diff has none (a «fixes» in a subject refused a read-only audit)
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
 # a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs
 if echo "$B
@@ -148,6 +211,7 @@ if echo "$B" | grep -qE '(^|/)refactor'; then
   INS=$(echo "$ST" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+'); DEL=$(echo "$ST" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+')
   [ "${DEL:-0}" -gt "${INS:-0}" ] || die "refactor diff adds ${INS:-0} and deletes ${DEL:-0} lines: not a cut"
 fi
+fi
 
 echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
 [ $only_check = 0 ] || exit 0
@@ -157,8 +221,10 @@ git merge --no-ff --no-commit "$B" >/dev/null 2>&1 || { git merge --abort 2>/dev
 KB=${LAND_KB_CMD:-}
 if [ -z "$KB" ]; then [ -f tools/kb.py ] || { git merge --abort; die "tools/kb.py missing (set LAND_KB_CMD)"; }; KB="python tools/kb.py check"; fi
 if ! KBOUT=$($KB 2>&1); then git merge --abort; echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
+if [ $DOCSW = 1 ]; then :   # docs weight: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)
+else
 # the full suite: only here, after the kb check, on the merged tree; a failure aborts the merge unless EVERY failed node id is allowlisted (no error rows, no other id)
-TESTCMD=${LAND_TEST_CMD:-python -m pytest -n 4 -q tools/tests/}
+TESTCMD=${LAND_TEST_CMD:-\"$PY\" \"$LW/land_pytest.py\" -q tools/tests/}
 ALLOW=${LAND_TEST_ALLOW:-tools/tests/test_srv_offload_paths.py::T::test_rescan_before_delete_refuses_changed_path}
 if ! TOUT=$(bash -c "$TESTCMD" 2>&1); then
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
@@ -167,6 +233,7 @@ if ! TOUT=$(bash -c "$TESTCMD" 2>&1); then
   else for id in $FAILED; do echo " $ALLOW " | tr '\n' ' ' | grep -qF " $id " || BAD="$BAD $id"; done; fi
   if [ -n "$BAD" ]; then git merge --abort; echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
   warn "the full suite fails only on allowlisted ids: $FAILED"
+fi
 fi
 git commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || { git merge --abort 2>/dev/null; die "merge commit failed"; }
 MERGE=$(git rev-parse HEAD)
