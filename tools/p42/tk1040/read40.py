@@ -386,6 +386,9 @@ def evaluate(rho):
         tw = {"match": twin_arr(rng, c, draw_match), "rand": twin_arr(rng, c, draw_rand), "persist1": twin_arr(rng, c, None, 1.0), "persistρ": twin_arr(rng, c, None, rc),
               "shuf": np.array([draw_shuf(rng, c, real["s"]) for _ in range(ND)])}
         r_["tw"] = {k: dict(p25=pq(v[:, 0]), p26=pq(v[:, 1]), pp=pq((v[:, 0] * 5 + v[:, 1] * 11) / 16), st=pq(v[:, 2] + v[:, 3]) if v.shape[1] > 2 else None) for k, v in tw.items()}
+        rngC = np.random.default_rng(1040 + 5000 + ci)   # separate stream: the other twins keep their draws
+        vC = twin_arr(rngC, c, None, float(np.clip(rho["C"], 0, 1)))   # T-persist at the family null's own rho (rho of C), for every cell
+        r_["tw"]["persistC"] = dict(p25=pq(vC[:, 0]), p26=pq(vC[:, 1]), pp=pq((vC[:, 0] * 5 + vC[:, 1] * 11) / 16), st=pq(vC[:, 2] + vC[:, 3]))
         if c.score in ("S3", "S5", "C"):
             r_["state"] = state_val(c, real)
         x = LA[c.ln]
@@ -404,28 +407,28 @@ def evaluate(rho):
 
 
 def family_null(res, rho):
-    """random persistent coin scores (one per SCORE group per draw, two persistences); the 22 cells read against their OWN T-match bars."""
-    P("\n## Family null (FIX 2): every score replaced by a random persistent coin score; the 22 cells read against their OWN T-match bars (per year p50 / p95)\n")
+    """random persistent coin scores (one per SCORE group per draw, two persistences); the 22 cells read against the T-persist bar of the SAME draw type
+    (v2, critic FIX 1: the v1 reading used the T-match bar = trades-matched random lists, but the null lists are k COINS, so risky lists cut more trades and sat above that bar by construction)."""
+    P("\n## Family null (v2): every score replaced by a random persistent coin score; the 22 cells read against the T-persist bar of the same draw type (per year p50 / p95)\n")
     cs = list(CELLS)
-    bar = {c.name: res[c.name]["tw"]["match"] for c in cs}
 
-    def stats(vals):
+    def stats(vals, bk):
         cand = works = 0
         best = -9.0
         for c in cs:
             d25, d26 = vals[c.name]
-            b = bar[c.name]
+            b = res[c.name]["tw"][bk]
             best = max(best, (d25 * 5 + d26 * 11) / 16 - b["pp"][1])
             cand += d25 > 0 and d26 > 0 and ((d25 > b["p25"][2] and d26 > b["p26"][1]) or (d26 > b["p26"][2] and d25 > b["p25"][1]))
             works += d25 > b["p25"][2] and d26 > b["p26"][2]
         return cand, works, best
 
-    rc, rw, rb = stats({c.name: (res[c.name]["d25"], res[c.name]["d26"]) for c in cs})
+    realv = {c.name: (res[c.name]["d25"], res[c.name]["d26"]) for c in cs}
     rng = np.random.default_rng(10400)
-    P("| persistence of the random score | draws | E[cand-like cells] / p95 | E[works-like cells] / p95 | best Δ − T-match p50: p5 / p50 / p95 / max | real: cand-like · works-like · best |\n|---|---|---|---|---|---|")
+    P("| persistence of the random score | bar | draws | E[cand-like cells] / p95 | E[works-like cells] / p95 | best Δ − bar p50: p5 / p50 / p95 / max | real: cand-like · works-like · best |\n|---|---|---|---|---|---|---|")
     fam = {}
-    for lab, rr_ in (("ρ = 1 (fixed list)", 1.0), (f"ρ = {np.clip(rho['C'], 0, 1):.2f} (measured rank persistence of C)", float(np.clip(rho["C"], 0, 1)))):
-        out = []
+    for lab, rr_, bk in (("ρ = 1 (fixed list)", 1.0, "persist1"), (f"ρ = {np.clip(rho['C'], 0, 1):.2f} (measured rank persistence of C)", float(np.clip(rho["C"], 0, 1)), "persistC")):
+        out, out_old = [], []
         for _ in range(NDR):
             vals = {}
             for g in sorted({c.group for c in cs}):
@@ -433,11 +436,17 @@ def family_null(res, rho):
                 for c in [c for c in cs if c.group == g]:
                     v = vec_eval(c.ln, *lists_from_u(U, c), c.act)
                     vals[c.name] = (v["d25"], v["d26"])
-            out.append(stats(vals))
-        o = np.array(out)
-        b5 = pq(o[:, 2])
-        fam[lab] = dict(cand=float(o[:, 0].mean()), cand95=float(np.percentile(o[:, 0], 95)), works=float(o[:, 1].mean()), works95=float(np.percentile(o[:, 1], 95)), best=b5, bmax=float(o[:, 2].max()))
-        P(f"| {lab} | {len(o)} | {o[:, 0].mean():.2f} / {np.percentile(o[:, 0], 95):.0f} | {o[:, 1].mean():.2f} / {np.percentile(o[:, 1], 95):.0f} | {b5[0]:+.2f} / {b5[1]:+.2f} / {b5[2]:+.2f} / {o[:, 2].max():+.2f} | {rc} · {rw} · {rb:+.2f} |")
+            out.append(stats(vals, bk))
+            out_old.append(stats(vals, "match"))
+        o, oo = np.array(out), np.array(out_old)
+        rc, rw, rb = stats(realv, bk)
+        _, _, rb_old = stats(realv, "match")
+        b5, b5o = pq(o[:, 2]), pq(oo[:, 2])
+        fam[lab] = dict(bar=bk, cand=float(o[:, 0].mean()), cand95=float(np.percentile(o[:, 0], 95)), works=float(o[:, 1].mean()), works95=float(np.percentile(o[:, 1], 95)), best=b5, bmax=float(o[:, 2].max()),
+                        real=dict(cand=int(rc), works=int(rw), best=float(rb)), v1_biased=dict(best=b5o, real_best=float(rb_old), cand=float(oo[:, 0].mean()), works=float(oo[:, 1].mean())))
+        P(f"| {lab} | T-persist | {len(o)} | {o[:, 0].mean():.2f} / {np.percentile(o[:, 0], 95):.0f} | {o[:, 1].mean():.2f} / {np.percentile(o[:, 1], 95):.0f} | {b5[0]:+.2f} / {b5[1]:+.2f} / {b5[2]:+.2f} / {o[:, 2].max():+.2f} | {rc} · {rw} · {rb:+.2f} |")
+        P(f"| {lab} — v1 reading, SUPERSEDED (biased: T-match bar) | T-match | {len(oo)} | {oo[:, 0].mean():.2f} / {np.percentile(oo[:, 0], 95):.0f} | {oo[:, 1].mean():.2f} / {np.percentile(oo[:, 1], 95):.0f} | {b5o[0]:+.2f} / {b5o[1]:+.2f} / {b5o[2]:+.2f} / {oo[:, 2].max():+.2f} | — · — · {rb_old:+.2f} |")
+    json.dump(fam, open(f"{OUT}/fam40.json", "w"), indent=1, default=float)
     return fam
 
 
@@ -454,7 +463,7 @@ def label(r, fam, base_blk):
     beat95 = r["d25"] > tm["p25"][2] and r["d26"] > tm["p26"][2] and r["d25"] > tp["p25"][2] and r["d26"] > tp["p26"][2]
     b = RB.block(r["cell"], r["base"], MON)
     robust = b["gap"] <= 1.25 * base_blk[c.ln]["gap"] and b["run_stop"] <= base_blk[c.ln]["run_stop"] + 1
-    famok = r["dp"] - tm["pp"][1] > max(f["best"][2] for f in fam.values())
+    famok = all(r["dp"] - r["tw"][f["bar"]]["pp"][1] > f["best"][2] for f in fam.values())   # v2: each null read against its own T-persist bar
     works = r["d25"] > 0 and r["d26"] > 0 and beat95 and r["ci"][0] > 0 and r["mo_ok"] and min(r["wo"].values()) > 0 and robust and thesis_ok and famok
     cand = r["d25"] > 0 and r["d26"] > 0 and ((r["d25"] > tm["p25"][2] and r["d26"] > tm["p26"][1]) or (r["d26"] > tm["p26"][2] and r["d25"] > tm["p25"][1]))
     tag = " [leverage]" if c.act in ("tilt", "U") else ""
@@ -466,9 +475,11 @@ def label(r, fam, base_blk):
         return "no money at this definition" + tag
     if r["ci"][0] <= 0 <= r["ci"][1]:
         return f"unclear (sees ≥ {r['sees']:.2f} pp a month)" + tag
-    p25, p26 = (sum(x["pnl"] for x in r["cell"] if (x["mo"] < "2026") == y) / 25 / MY[0 if y else 1] for y in (True, False))
-    dis = f" (Δ 2025 {r['d25']:+.2f} / 2026 {r['d26']:+.2f}: the years disagree)" if r["d25"] * r["d26"] < 0 else ""
-    return ("plus, not distinguishable from random lists" if p25 > 0 and p26 > 0 else "mixed") + dis + tag
+    sg = lambda v: "+" if v > 0 else "−"
+    if r["d25"] > 0 and r["d26"] > 0 and r["ci"][0] > 0:
+        return "plus, not distinguishable from random lists" + tag
+    # v2 (critic FIX 2): the label reads Δ (cell − base), not the cell's own net; opposite-sign years or a pooled Δ below 0 = mixed
+    return f"mixed: Δ 2025 {sg(r['d25'])}, 2026 {sg(r['d26'])}, pooled Δ {'below' if r['dp'] < 0 else 'above'} 0" + tag
 
 
 def report(res, fam):
@@ -532,6 +543,46 @@ def report(res, fam):
               open(f"{OUT}/cells40.json", "w"), indent=1, default=float)
 
 
+def coin_lists(res):
+    """v2 (critic FIX 3, protocol §8 / RULEBOOK §5): trade-by-trade list of the AFFECTED trades by coin, the sum without its top 3, the result by coin; headline lists C skip, C tilt + S4 tilt.
+    Writes trades40.csv (one row per affected trade) and coins40.md; units % of the deposit (pnl / 25), whole period 16 months."""
+    rows, md = [], ["# TK-1040 v2: affected trades and result by coin (headline lists C skip, C tilt, S4 tilt; line L1; % of the deposit, position = deposit; Δ = cell − base)\n"]
+    for nm in ("C skip", "C tilt", "S4 tilt"):
+        r = res[nm]
+        bk, ck = {RB.skey(x): x for x in r["base"]}, {RB.skey(x): x for x in r["cell"]}
+        aff = {}
+        for k in set(bk) | set(ck):
+            if (k in bk) != (k in ck) or (k in ck and ck[k]["s"] != 1.0):
+                x = bk.get(k) or ck.get(k)
+                b, c_ = (bk[k]["pnl"] / 25 if k in bk else 0.0), (ck[k]["pnl"] / 25 if k in ck else 0.0)
+                aff[k] = dict(sym=x["sym"], sm=x["sm"], mo=x["mo"], kind=x["kind"], base=b, cell=c_, d=c_ - b, s=ck[k]["s"] if k in ck else 0.0, knock=k not in bk)
+                rows.append([nm, x["sym"], x["sm"], x["mo"], x["day"], x["kind"], f"{b:.4f}", f"{aff[k]['s']:.2f}", f"{c_:.4f}", f"{c_ - b:.4f}", int(k not in bk)])
+        ds = sorted((a["d"] for a in aff.values()), reverse=True)
+        gb = sorted((a["base"] for a in aff.values()), reverse=True)
+        tot, totb = sum(ds), sum(gb)
+        bycoin = {}
+        for a in aff.values():
+            g = bycoin.setdefault(a["sym"], dict(n=0, stops=0, lw=0, base=0.0, d=0.0, ds=[]))
+            g["n"] += 1
+            g["stops"] += a["kind"] == "stop"
+            g["lw"] += a["kind"] == "trail"
+            g["base"] += a["base"]
+            g["d"] += a["d"]
+            g["ds"].append(a["d"])
+        md.append(f"\n## {nm}: {len(aff)} affected trades on {len(bycoin)} coins\n")
+        md.append(f"- Σ base P&L of the affected trades {totb:+.1f} % (without its top 3 trades {totb - sum(gb[:3]):+.1f} %); Σ Δ {tot:+.1f} % = {tot / 16:+.2f} pp a month (without the top 3 Δ trades {tot - sum(ds[:3]):+.1f} % = {(tot - sum(ds[:3])) / 16:+.2f} pp a month; without the best coin {(tot - max(g['d'] for g in bycoin.values())) / 16:+.2f}; without the top 3 coins {(tot - sum(sorted((g['d'] for g in bycoin.values()), reverse=True)[:3])) / 16:+.2f})")
+        md.append(f"- by kind (affected trades): stops {sum(1 for a in aff.values() if a['kind'] == 'stop')}, long wins {sum(1 for a in aff.values() if a['kind'] == 'trail')}, rt exits {sum(1 for a in aff.values() if a['kind'] == 'rt')}; knock-on trades {sum(1 for a in aff.values() if a['knock'])}\n")
+        md.append("| coin | affected n | stops | long wins | Σ base % | Σ Δ % | Σ Δ without its best trade % |\n|---|---|---|---|---|---|---|")
+        for sym, g in sorted(bycoin.items(), key=lambda kv: kv[1]["d"]):
+            md.append(f"| {sym} | {g['n']} | {g['stops']} | {g['lw']} | {g['base']:+.2f} | {g['d']:+.2f} | {g['d'] - max(g['ds']):+.2f} |")
+    with open(f"{OUT}/trades40.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["cell", "sym", "signal_month", "entry_month", "entry_day", "kind", "base_pnl_pct", "s", "cell_pnl_pct", "delta_pct", "knock_on"])
+        w.writerows(rows)
+    open(f"{OUT}/coins40.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    P("\n## Affected trades by coin (v2): `trades40.csv`, `coins40.md` (headline lists C skip, C tilt, S4 tilt); " + " · ".join(l for l in md if l.startswith("- Σ base"))[:2400])
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     g_blocks()
@@ -540,3 +591,4 @@ if __name__ == "__main__":
     res = evaluate(rho)
     fam = family_null(res, rho)
     report(res, fam)
+    coin_lists(res)

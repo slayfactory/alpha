@@ -1,3 +1,5 @@
+(SUPERSEDED in part by Chronicle L-951: the family-null sentence and the «plus» labels of S3 / S5 skip are withdrawn; see kb/task/TK-1040.md)
+
 TK-1040 coin stop-lists and dynamic per-coin size, run strictly by the prereg PS-1383 (critic PASS v2): 23 cells, 16 seen months (01.08.2025 - 13.11.2026), the base `x_e25_cn` (615 trades, 42 stops, +3.15 pp a month, перехай 49 days) and the A8 side line; % of the deposit, position = deposit, no leverage, $ on $500 = pp x 5. Reads: kb/task/TK-1040/data/report40.md, cells40.json, g23.md; card kb/task/TK-1040.md.
 
 не ясно (labels, no closure): no cell reaches «works» or «candidate»; the best cell sits at +0.33 pp a month above its random-list median while the family null (200 draws of random persistent coin scores, two persistences) has a median best of +1.25 / +1.30 and p95 +1.98 / +1.96; real cells labelled candidate-like 0, works-like 0 against 1.52 / 1.87 expected per draw.

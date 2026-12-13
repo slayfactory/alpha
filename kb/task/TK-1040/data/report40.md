@@ -169,12 +169,14 @@
 | AGE | n/a | 5 | 0 | 1 | 4 | +3.7 | +0.0 | +3.7 |
 | AGE < 60 d | — | 176 | 16 | 64 | 95 | +43.8 | +25.8 | +18.0 |
 
-## Family null (FIX 2): every score replaced by a random persistent coin score; the 22 cells read against their OWN T-match bars (per year p50 / p95)
+## Family null (v2): every score replaced by a random persistent coin score; the 22 cells read against the T-persist bar of the same draw type (per year p50 / p95)
 
-| persistence of the random score | draws | E[cand-like cells] / p95 | E[works-like cells] / p95 | best Δ − T-match p50: p5 / p50 / p95 / max | real: cand-like · works-like · best |
-|---|---|---|---|---|---|
-| ρ = 1 (fixed list) | 200 | 1.52 / 4 | 0.44 / 2 | +0.67 / +1.25 / +1.98 / +2.32 | 0 · 0 · +0.33 |
-| ρ = 0.66 (measured rank persistence of C) | 200 | 1.87 / 5 | 0.77 / 3 | +0.74 / +1.30 / +1.96 / +2.40 | 0 · 0 · +0.33 |
+| persistence of the random score | bar | draws | E[cand-like cells] / p95 | E[works-like cells] / p95 | best Δ − bar p50: p5 / p50 / p95 / max | real: cand-like · works-like · best |
+|---|---|---|---|---|---|---|
+| ρ = 1 (fixed list) | T-persist | 200 | 0.86 / 3 | 0.06 / 0 | +0.21 / +0.44 / +0.89 / +1.12 | 3 · 0 · +0.61 |
+| ρ = 1 (fixed list) — v1 reading, SUPERSEDED (biased: T-match bar) | T-match | 200 | 1.52 / 4 | 0.44 / 2 | +0.67 / +1.25 / +1.98 / +2.32 | — · — · +0.33 |
+| ρ = 0.66 (measured rank persistence of C) | T-persist | 200 | 0.97 / 4 | 0.10 / 1 | +0.23 / +0.49 / +1.04 / +1.23 | 3 · 0 · +0.60 |
+| ρ = 0.66 (measured rank persistence of C) — v1 reading, SUPERSEDED (biased: T-match bar) | T-match | 200 | 1.87 / 5 | 0.77 / 3 | +0.74 / +1.30 / +1.96 / +2.40 | — · — · +0.33 |
 
 ## The 23 cells (Δ = cell − base of the SAME line, pp of the deposit a month; first-come set recomputed after skip; knock-on rows kept in the real cell, not in the twins)
 
@@ -183,15 +185,15 @@
 | S6 skip | L1 | -0.05 | -0.69 | -0.49 | 1 / 16 | [-0.84, -0.15] | -0.24/-0.18/-0.03 | -0.81/-0.44/-0.13 | -0.34 | +0.06 / +0.09 | +0.25 / +0.23 | — | 1.000 · -0.09 | 0 / 0 (1) | 0.00 : 0.00 (n 1) / 0.00 : 1.97 (n 16) | unclear: blind (S6 sees 15 % of the trades at ≥ 3 prior candidates; G6) |
 | S6 tilt | L1 | +0.07 | -0.41 | -0.26 | 3 / 32 | [-0.47, -0.05] | -0.08/+0.05/+0.11 | -0.45/-0.22/+0.02 | -0.14 | +0.32 / +0.30 | +0.19 / +0.29 | — | 1.001 · +0.00 | 0 / 0 (1) | 0.00 : 0.00 (n 1) / 0.00 : 1.97 (n 16) | unclear: blind (S6 sees 15 % of the trades at ≥ 3 prior candidates; G6) |
 | S6 U | L1 | +0.02 | +0.34 | +0.24 | 1 / 16 | [+0.07, +0.42] | +0.01/+0.02/+0.12 | +0.06/+0.21/+0.39 | +0.16 | +0.34 / +0.33 | +0.16 / +0.25 | — | 1.014 · +0.04 | 0 / 0 (1) | 0.00 : 0.00 (n 1) / 0.00 : 1.97 (n 16) | unclear: blind (S6 sees 15 % of the trades at ≥ 3 prior candidates; G6) |
-| S5 skip | L1 | +0.90 | -1.70 | -0.89 | 59 / 136 | [-1.82, -0.04] | -0.79/+0.32/+1.50 | -2.01/-1.12/-0.26 | -0.69 | +1.09 / +0.22 | +0.75 / -0.25 | -1.41 / -2.24 | 1.000 · -0.97 | 5 / 6 (18) | 1.10 : 1.00 (n 56) / 0.74 : 1.01 (n 136) | plus, not distinguishable from random lists (Δ 2025 +0.90 / 2026 -1.70: the years disagree) |
+| S5 skip | L1 | +0.90 | -1.70 | -0.89 | 59 / 136 | [-1.82, -0.04] | -0.79/+0.32/+1.50 | -2.01/-1.12/-0.26 | -0.69 | +1.09 / +0.22 | +0.75 / -0.25 | -1.41 / -2.24 | 1.000 · -0.97 | 5 / 6 (18) | 1.10 : 1.00 (n 56) / 0.74 : 1.01 (n 136) | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
 | S5 tilt | L1 | +0.53 | -0.89 | -0.45 | 77 / 196 | [-1.01, +0.03] | -0.63/+0.23/+0.95 | -1.07/-0.43/+0.31 | -0.23 | +0.78 / +0.57 | +0.75 / +0.28 | -0.31 / -1.34 | 0.910 · -0.28 | 5 / 6 (17) | 1.10 : 1.00 (n 56) / 0.74 : 1.01 (n 136) | unclear (sees ≥ 0.88 pp a month) [leverage] |
-| S5 U | L1 | -0.37 | +0.85 | +0.47 | 56 / 136 | [+0.06, +0.93] | -0.68/-0.16/+0.39 | +0.14/+0.60/+1.02 | +0.38 | +0.45 / +0.63 | +1.02 / +1.12 | +0.70 / +1.12 | 1.156 · +0.49 | 5 / 6 (17) | 1.10 : 1.00 (n 56) / 0.74 : 1.01 (n 136) | plus, not distinguishable from random lists (Δ 2025 -0.37 / 2026 +0.85: the years disagree) [leverage] |
+| S5 U | L1 | -0.37 | +0.85 | +0.47 | 56 / 136 | [+0.06, +0.93] | -0.68/-0.16/+0.39 | +0.14/+0.60/+1.02 | +0.38 | +0.45 / +0.63 | +1.02 / +1.12 | +0.70 / +1.12 | 1.156 · +0.49 | 5 / 6 (17) | 1.10 : 1.00 (n 56) / 0.74 : 1.01 (n 136) | mixed: Δ 2025 −, 2026 +, pooled Δ above 0 [leverage] |
 | C skip | L1 | -0.63 | -1.95 | -1.54 | 74 / 160 | [-2.58, -0.60] | -1.13/+0.01/+1.18 | -2.32/-1.37/-0.56 | -0.95 | +1.02 / +0.19 | +0.44 / -0.58 | -1.84 / -2.22 | 1.000 · -1.17 | 4 / 10 (19) | 0.70 : 1.07 (n 71) / 1.05 : 1.08 (n 160) | no money at this definition |
 | C tilt | L1 | -0.06 | -0.81 | -0.58 | 79 / 186 | [-1.09, -0.10] | -0.66/+0.05/+0.66 | -1.25/-0.60/-0.06 | -0.40 | +0.72 / +0.64 | +0.42 / -0.10 | -1.02 / -1.05 | 0.840 · -0.51 | 4 / 10 (19) | 0.70 : 1.07 (n 71) / 1.05 : 1.08 (n 160) | no money at this definition [leverage] |
 | C U | L1 | +0.37 | +0.98 | +0.79 | 71 / 160 | [+0.32, +1.31] | -0.64/-0.04/+0.49 | +0.22/+0.69/+1.15 | +0.46 | +0.42 / +0.63 | +1.38 / +1.24 | +0.92 / +1.11 | 1.188 · +0.59 | 4 / 10 (19) | 0.70 : 1.07 (n 71) / 1.05 : 1.08 (n 160) | plus, not distinguishable from random lists [leverage] |
-| S3 skip | L1 | +0.19 | -1.72 | -1.13 | 73 / 172 | [-2.14, -0.10] | -1.14/+0.12/+1.35 | -2.35/-1.34/-0.42 | -0.89 | +0.89 / +0.23 | +0.40 / -0.53 | -1.57 / -3.27 | 1.000 · -1.24 | 5 / 14 (21) | 0.87 : 1.01 (n 71) / 1.36 : 1.10 (n 172) | plus, not distinguishable from random lists (Δ 2025 +0.19 / 2026 -1.72: the years disagree) |
+| S3 skip | L1 | +0.19 | -1.72 | -1.13 | 73 / 172 | [-2.14, -0.10] | -1.14/+0.12/+1.35 | -2.35/-1.34/-0.42 | -0.89 | +0.89 / +0.23 | +0.40 / -0.53 | -1.57 / -3.27 | 1.000 · -1.24 | 5 / 14 (21) | 0.87 : 1.01 (n 71) / 1.36 : 1.10 (n 172) | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
 | S3 tilt | L1 | -0.04 | -0.70 | -0.49 | 77 / 193 | [-1.00, +0.02] | -0.71/+0.03/+0.76 | -1.17/-0.63/-0.07 | -0.44 | +0.76 / +0.58 | +0.42 / -0.17 | -0.76 / -1.67 | 0.824 · -0.55 | 5 / 14 (20) | 0.87 : 1.01 (n 71) / 1.36 : 1.10 (n 172) | unclear (sees ≥ 0.87 pp a month) [leverage] |
-| S3 U | L1 | -0.02 | +0.86 | +0.58 | 71 / 172 | [+0.09, +1.09] | -0.63/-0.05/+0.49 | +0.25/+0.71/+1.16 | +0.47 | +0.47 / +0.64 | +1.24 / +1.20 | +0.78 / +1.64 | 1.198 · +0.62 | 5 / 14 (20) | 0.87 : 1.01 (n 71) / 1.36 : 1.10 (n 172) | plus, not distinguishable from random lists (Δ 2025 -0.02 / 2026 +0.86: the years disagree) [leverage] |
+| S3 U | L1 | -0.02 | +0.86 | +0.58 | 71 / 172 | [+0.09, +1.09] | -0.63/-0.05/+0.49 | +0.25/+0.71/+1.16 | +0.47 | +0.47 / +0.64 | +1.24 / +1.20 | +0.78 / +1.64 | 1.198 · +0.62 | 5 / 14 (20) | 0.87 : 1.01 (n 71) / 1.36 : 1.10 (n 172) | mixed: Δ 2025 −, 2026 +, pooled Δ above 0 [leverage] |
 | S4 skip | L1 | +0.14 | -0.13 | -0.05 | 15 / 38 | [-0.65, +0.63] | -0.96/-0.14/+0.70 | -0.86/-0.31/+0.24 | -0.26 | +0.64 / +0.24 | +0.67 / +0.24 | — | 1.000 · -0.25 | 1 / 2 (6) | 0.88 : 0.57 (n 14) / 0.90 : 1.28 (n 37) | few trades (< 20 affected setups in a year) |
 | S4 tilt | L1 | +1.58 | +0.08 | +0.55 | 75 / 161 | [-0.06, +1.14] | -0.43/+0.36/+1.23 | -0.25/+0.33/+0.95 | +0.34 | +0.86 / +0.58 | +1.46 / +0.94 | — | 1.109 · +0.34 | 1 / 2 (7) | 0.88 : 0.57 (n 14) / 0.90 : 1.28 (n 37) | unclear (sees ≥ 1.02 pp a month) [leverage] |
 | S4 U | L1 | -0.06 | +0.15 | +0.08 | 14 / 37 | [-0.26, +0.39] | -0.34/+0.05/+0.49 | -0.11/+0.16/+0.42 | +0.13 | +0.83 / +0.61 | +0.47 / +0.40 | — | 1.041 · +0.13 | 1 / 2 (7) | 0.88 : 0.57 (n 14) / 0.90 : 1.28 (n 37) | few trades (< 20 affected setups in a year) |
@@ -199,7 +201,7 @@
 | S1b skip | L1 | -0.17 | -0.42 | -0.34 | 7 / 14 | [-0.74, -0.05] | -0.56/-0.01/+0.59 | -0.37/-0.03/+0.29 | -0.03 | +0.46 / +0.18 | +0.40 / +0.26 | — | 1.000 · -0.11 | 0 / 0 (4) | 0.00 : 1.14 (n 7) / 0.00 : 0.75 (n 14) | known outcome: reproduction line (rule 7), cannot reach candidate |
 | S1b ×1.5 | L1 | +0.08 | +0.21 | +0.17 | 7 / 14 | [+0.02, +0.37] | -0.32/+0.01/+0.28 | -0.14/+0.02/+0.22 | +0.02 | +0.19 / +0.14 | +0.35 / +0.22 | — | 1.017 · +0.05 | 0 / 0 (3) | 0.00 : 1.14 (n 7) / 0.00 : 0.75 (n 14) | known outcome: reproduction line (rule 7), cannot reach candidate |
 | C skip q10 | L1 | -0.51 | -1.26 | -1.03 | 43 / 111 | [-1.83, -0.35] | -1.03/-0.01/+1.10 | -1.82/-1.06/-0.19 | -0.74 | +0.72 / +0.24 | +0.60 / -0.20 | -0.54 / -1.87 | 1.000 · -0.78 | 3 / 6 (14) | 0.88 : 1.14 (n 42) / 0.90 : 0.99 (n 111) | no money at this definition |
-| C skip q30 | L1 | +0.72 | -2.31 | -1.36 | 93 / 211 | [-2.44, -0.26] | -0.98/+0.07/+1.23 | -2.51/-1.74/-0.86 | -1.18 | +1.00 / +0.03 | +0.10 / -0.92 | -2.96 / -2.62 | 1.000 · -1.53 | 8 / 14 (24) | 1.10 : 0.93 (n 90) / 1.11 : 1.05 (n 211) | plus, not distinguishable from random lists (Δ 2025 +0.72 / 2026 -2.31: the years disagree) |
+| C skip q30 | L1 | +0.72 | -2.31 | -1.36 | 93 / 211 | [-2.44, -0.26] | -0.98/+0.07/+1.23 | -2.51/-1.74/-0.86 | -1.18 | +1.00 / +0.03 | +0.10 / -0.92 | -2.96 / -2.62 | 1.000 · -1.53 | 8 / 14 (24) | 1.10 : 0.93 (n 90) / 1.11 : 1.05 (n 211) | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
 | C skip (A8) | A8 | -1.75 | -3.75 | -3.13 | 74 / 160 | [-4.70, -1.88] | -2.38/-1.11/+0.37 | -3.33/-2.19/-0.99 | -1.86 | +0.73 / +0.20 | -0.22 / -1.28 | -2.84 / -3.41 | 1.000 · -2.27 | 4 / 10 (19) | 0.73 : 0.99 (n 71) / 1.05 : 1.04 (n 160) | no money at this definition |
 | C tilt (A8) | A8 | -0.60 | -1.76 | -1.39 | 79 / 186 | [-2.19, -0.76] | -1.42/-0.47/+0.48 | -1.70/-0.97/-0.14 | -0.82 | +0.89 / +0.73 | +0.10 / -0.39 | -1.63 / -1.73 | 0.840 · -0.98 | 4 / 10 (19) | 0.73 : 0.99 (n 71) / 1.05 : 1.04 (n 160) | no money at this definition [leverage] |
 | hindsight C skip (same-month tape) | L1 | -0.51 | -2.34 | -1.77 | 126 / 235 | [-3.04, -0.60] | -2.50/-1.24/+0.10 | -2.91/-2.01/-1.22 | -1.78 | +0.70 / +0.11 | -0.07 / -1.22 | -1.95 / -2.95 | 1.000 · -1.83 | 8 / 13 (28) | 0.80 : 0.87 (n 124) / 0.93 : 1.10 (n 235) | reference (look-ahead by construction; printed, never a result) |
@@ -455,10 +457,10 @@
 |---|---|---|---|---|---|
 | C skip q10 | -1.03 | -0.51 | -1.26 | 154 | no money at this definition |
 | C skip | -1.54 | -0.63 | -1.95 | 234 | no money at this definition |
-| C skip q30 | -1.36 | +0.72 | -2.31 | 304 | plus, not distinguishable from random lists (Δ 2025 +0.72 / 2026 -2.31: the years disagree) |
+| C skip q30 | -1.36 | +0.72 | -2.31 | 304 | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
 | S6 skip | -0.49 | -0.05 | -0.69 | 17 | unclear: blind (S6 sees 15 % of the trades at ≥ 3 prior candidates; G6) |
-| S5 skip | -0.89 | +0.90 | -1.70 | 195 | plus, not distinguishable from random lists (Δ 2025 +0.90 / 2026 -1.70: the years disagree) |
-| S3 skip | -1.13 | +0.19 | -1.72 | 245 | plus, not distinguishable from random lists (Δ 2025 +0.19 / 2026 -1.72: the years disagree) |
+| S5 skip | -0.89 | +0.90 | -1.70 | 195 | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
+| S3 skip | -1.13 | +0.19 | -1.72 | 245 | mixed: Δ 2025 +, 2026 −, pooled Δ below 0 |
 | S4 skip | -0.05 | +0.14 | -0.13 | 53 | few trades (< 20 affected setups in a year) |
 
 ## Tilt cells split: ½ T20 alone (no leverage) and 1.5 B20 (leverage 1.5, position 150 % of the deposit)
@@ -470,3 +472,5 @@
 | C tilt | -0.79 | +0.21 | -0.58 | -0.06 / -0.81 | 231 / 34 |
 | S3 tilt | -0.58 | +0.09 | -0.49 | -0.04 / -0.70 | 243 / 27 |
 | S4 tilt | -0.08 | +0.63 | +0.55 | +1.58 / +0.08 | 51 / 185 |
+
+## Affected trades by coin (v2): `trades40.csv`, `coins40.md` (headline lists C skip, C tilt, S4 tilt); - Σ base P&L of the affected trades +25.2 % (without its top 3 trades +17.3 %); Σ Δ -24.6 % = -1.54 pp a month (without the top 3 Δ trades -31.6 % = -1.98 pp a month; without the best coin -1.75; without the top 3 coins -1.98) · - Σ base P&L of the affected trades +31.9 % (without its top 3 trades +24.1 %); Σ Δ -9.2 % = -0.58 pp a month (without the top 3 Δ trades -12.8 % = -0.80 pp a month; without the best coin -0.68; without the top 3 coins -0.80) · - Σ base P&L of the affected trades +22.8 % (without its top 3 trades +13.4 %); Σ Δ +8.8 % = +0.55 pp a month (without the top 3 Δ trades +3.9 % = +0.24 pp a month; without the best coin +0.42; without the top 3 coins +0.21)
