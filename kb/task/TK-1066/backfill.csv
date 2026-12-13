@@ -1,208 +1,208 @@
 id,title,proposed_vessel,rule,confident
-H-001,"Study every approach to an old wall as an event (held / broke) and find what separates them, then build the trade",none,era: pre-P-42 Bybit densities,yes
-H-002,"Walk-forward: fit parameters on month N, test on N+1, shift and repeat",none,era: pre-P-42 Bybit densities,yes
-H-003,Placebo control: same entry on a random level with no wall — is the wall really the cause of the edge?,none,era: pre-P-42 Bybit densities,yes
-H-004,Absorption: share of market sells soaked by the wall; refilled faster than sold = defended level,none,era: pre-P-42 Bybit densities,yes
-H-005,Fake walls: pulled or moved away as price approaches; pulling 1–3 s before the touch is the strongest sign,none,era: pre-P-42 Bybit densities,yes
-H-006,"Approach speed: a sharp 30–60 s plunge breaks the wall, a slow drift reverses",none,era: pre-P-42 Bybit densities,yes
-H-007,Prefer a wall with a ladder of depth behind it over a lone wall; use depth-weighted book imbalance,none,era: pre-P-42 Bybit densities,yes
-H-008,"Walls at round numbers, the day's low or stop clusters bounce more often",none,era: pre-P-42 Bybit densities,yes
-H-009,Enter only after BTC has dropped over the last 4 h (core filter of the main variant),none,era: pre-P-42 Bybit densities,yes
-H-010,Check the BTC drawdown window from 1 h to 4 h: does the result change smoothly?,none,era: pre-P-42 Bybit densities,yes
-H-011,Did the coin fall with the market or alone (drop beyond BTC's move)? Strong decoupling from BTC = bad setup,none,era: pre-P-42 Bybit densities,yes
-H-012,Use ETH's move as a second market signal next to BTC (alts falling harder than ETH = risk-off); ETH not traded,none,era: pre-P-42 Bybit densities,yes
-H-013,Scale stop and thresholds to each coin's volatility instead of a flat 2%,none,era: pre-P-42 Bybit densities,yes
-H-014,"Hour of day and weekends change results (16–17 UTC, Asian open ~00, quiet 02–06/21–23 UTC)",none,era: pre-P-42 Bybit densities,yes
-H-015,"Skip trading in macro news windows (Fed, inflation): walls get pulled before news",none,era: pre-P-42 Bybit densities,yes
-H-016,"Liquidations: a drawdown driven by forced selling reverts, one driven by new sellers does not",none,era: pre-P-42 Bybit densities,yes
-H-017,A breakout on Binance predicts the breakout of the same wall on Bybit,none,era: pre-P-42 Bybit densities,yes
-H-018,"Cut costs: measure fee/slippage share per trade, exit with limit orders, keep size within liquidity",none,era: pre-P-42 Bybit densities,yes
-H-019,Check for toxic fills: our limit fills mostly when the wall is already being broken — then move the entry moment,none,era: pre-P-42 Bybit densities,yes
-H-020,"Cap clusters of simultaneous entries (one market drop = one bet), not just per coin",none,era: pre-P-42 Bybit densities,yes
-H-021,"Trade the wall breakout instead of the bounce: once a big wall is eaten, stops behind it fire",none,era: pre-P-42 Bybit densities,yes
-H-022,"Restrict the coin pool to liquid coins only, or the opposite — thin alts only",none,era: pre-P-42 Bybit densities,yes
-H-023,"Short from ask walls, filtered by growing wall size and age (mirror of the long)",none,era: pre-P-42 Bybit densities,yes
-H-024,"If coin volatility over 30 min jumps ≥3× its normal while the trade is losing, exit at market",none,era: pre-P-42 Bybit densities,yes
-H-025,For calm coins (daily RV ≤262 bps) use a chandelier stop 2.5σ(4h) trailing the high instead of 2% stop + trail,none,era: pre-P-42 Bybit densities,yes
-H-026,"Split coins into volatility families, each with its own stop and exit, instead of one parameter set",none,era: pre-P-42 Bybit densities,yes
-H-027,Add an absolute minimum wall size in dollars on top of the relative size threshold,none,era: pre-P-42 Bybit densities,yes
-H-028,"Treat a wall backed by a stack of nearby walls plus front-run orders as stronger, expect it to hold",none,era: pre-P-42 Bybit densities,yes
-H-029,A wall sitting exactly on a chart level is a reinforced case,none,era: pre-P-42 Bybit densities,yes
-H-030,A wall confirmed by liquidity on spot/another exchange is stronger; sharp spot/futures decoupling = MM leg exhausted,none,era: pre-P-42 Bybit densities,yes
-H-031,"Wall position in the range: walls in the middle are worse, at the edge or outside better",none,era: pre-P-42 Bybit densities,yes
-H-032,"Wall size needed depends on context: big on a flush, not needed at a level or false break",none,era: pre-P-42 Bybit densities,yes
-H-033,"Skip decorative walls: re-placed or moved behind the spread, never filled, no price reaction on approach",none,era: pre-P-42 Bybit densities,yes
-H-034,"A wall stepped toward the price (often to a round number) is pressure, not protection — do not buy into it",none,era: pre-P-42 Bybit densities,yes
-H-035,A sudden one-off large order placed in front of the level warns of an imminent breakout,none,era: pre-P-42 Bybit densities,yes
-H-036,"Iceberg wall: eaten and instantly refilled, or filled volume larger than visible size — expect it to hold",none,era: pre-P-42 Bybit densities,yes
-H-037,Track a recurring participant (same size/style on a coin) — it foretells the move,none,era: pre-P-42 Bybit densities,yes
-H-038,"Two failed attempts void the level; very many touches = a stubborn player, not a setup",none,era: pre-P-42 Bybit densities,yes
-H-039,"A melting wall that drags the coin toward BTC's price is a tug, not protection",none,era: pre-P-42 Bybit densities,yes
-H-040,"After a level breaks, a new wall appears at the same price betting on a retest — trade the retest",none,era: pre-P-42 Bybit densities,yes
-H-041,A wall eaten on a correlated instrument/exchange predicts the same wall eaten here,none,era: pre-P-42 Bybit densities,yes
-H-042,Classify walls as human (one price level) vs bot (smeared over ~15 levels),none,era: pre-P-42 Bybit densities,yes
-H-043,Placing a big wall itself moves price toward it right away (front-runners react),none,era: pre-P-42 Bybit densities,yes
-H-044,Symmetric walls above and below hold price in the range between them,none,era: pre-P-42 Bybit densities,yes
-H-045,Walls are unreliable near the funding settlement — skip entries around it,none,era: pre-P-42 Bybit densities,yes
-H-046,Trade flow diverging from price at the wall (big player absorbing with limits) predicts the wall holds,none,era: pre-P-42 Bybit densities,yes
-H-047,A level with trading history bounces or breaks more reliably than a bare level,none,era: pre-P-42 Bybit densities,yes
-H-048,On some coins the stop is systematically hit right before the pullback — avoid those coins,none,era: pre-P-42 Bybit densities,yes
-H-049,Tier-list coins by their history of walls breaking vs holding,none,era: pre-P-42 Bybit densities,yes
-H-050,Walls and trades cluster at timeframe boundaries (1m/5m/1h/4h candle close),none,era: pre-P-42 Bybit densities,yes
-H-051,Extreme or one-sided funding predicts a reversal / squeeze back to balance,none,era: pre-P-42 Bybit densities,yes
-H-052,Moves from longs closing give more false breaks with a retest than moves from active shorts,none,era: pre-P-42 Bybit densities,yes
-H-053,Unhit stops cluster at the base of the move,none,era: pre-P-42 Bybit densities,yes
-H-054,Absolute coin liquidity as its own regime: on illiquid coins walls stand for weeks,none,era: pre-P-42 Bybit densities,yes
-H-055,Why the wall was eaten (BTC move vs the owner selling) decides whether the move continues,none,era: pre-P-42 Bybit densities,yes
-H-056,A wall near the MM's ~0.5 % floating loss is likely to be pulled,none,era: pre-P-42 Bybit densities,yes
-H-057,Minimum hourly range / realized volatility as a gate to trade at all — do not enter a dead market,none,era: pre-P-42 Bybit densities,yes
-H-058,"Control for fake steadiness: a wall with no cancels for an hour may be illiquidity, not strength",none,era: pre-P-42 Bybit densities,yes
-H-059,"Trade flow before the touch (who pushed, sellers or buyers) predicts held vs broke",none,era: pre-P-42 Bybit densities,yes
-H-060,Set entry/stop distance by the typical market-trade size over the last 15 min,none,era: pre-P-42 Bybit densities,yes
-H-061,"Filter by impulse length before the wall: ≤1 min, ideally 5–20 s",none,era: pre-P-42 Bybit densities,yes
-H-062,A sawtooth move before the impulse needs a stronger repeat impulse,none,era: pre-P-42 Bybit densities,yes
-H-063,"Watch front-run orders growing as a ladder on the approach, not just their static size",none,era: pre-P-42 Bybit densities,yes
-H-064,Slow drift into the wall without visible eating is the most dangerous entry point — skip it,none,era: pre-P-42 Bybit densities,yes
-H-065,"With several walls stacked, enter before the first one and target beyond the second",none,era: pre-P-42 Bybit densities,yes
-H-066,Past hype is not needed; on pumped coins stops are harder to place,none,era: pre-P-42 Bybit densities,yes
-H-067,"Order 'leapfrogging' at the level (outbidding each other) — skip, a better spot exists",none,era: pre-P-42 Bybit densities,yes
-H-068,Top-of-book imbalance (OBI) at the touch predicts the next 10–60 s direction,none,era: pre-P-42 Bybit densities,yes
-H-069,"Order-flow imbalance (OFI, Cont–Kukanov–Stoikov) predicts better than static OBI",none,era: pre-P-42 Bybit densities,yes
-H-070,VPIN-like tape toxicity (volume bars) before the touch predicts a breakout,none,era: pre-P-42 Bybit densities,yes
-H-071,Autocorrelation of trade signs before the touch = a split meta-order is working,none,era: pre-P-42 Bybit densities,yes
-H-072,BTC→alt lag (16–118 s): enter while the alt has not yet reacted to BTC's move,none,era: pre-P-42 Bybit densities,yes
-H-073,One combined microstructure direction score (OBI + OFI + sign autocorrelation),none,era: pre-P-42 Bybit densities,yes
-H-074,Do not enter an already stretched move (price far from the 5-bar max/min),none,era: pre-P-42 Bybit densities,yes
-H-075,Require minimum traded volume over the last 15 s (EMA) — do not enter a silent book,none,era: pre-P-42 Bybit densities,yes
-H-076,Do not buy if price is already too far (in volatility units) above the recent low,none,era: pre-P-42 Bybit densities,yes
-H-077,"On a falling knife, enter the moment the liquidation flow abruptly stops (~10 ms)",none,era: pre-P-42 Bybit densities,yes
-H-078,A sharp one-way spike with no move in the correlated instrument usually reverts,none,era: pre-P-42 Bybit densities,yes
-H-079,"Reaction to a spoof wall in 1–2 s: aggressive buying = take the break, no reaction = take the bounce",none,era: pre-P-42 Bybit densities,yes
-H-080,Estimate how far price overshoots when a wall is taken out from the book depth behind the level,none,era: pre-P-42 Bybit densities,yes
-H-081,Book resilience after the touch: refilled vs pulled in the first 10–20 s predicts the outcome,none,era: pre-P-42 Bybit densities,yes
-H-082,Liquidation-cascade proxy: burst of one-way aggressive trades over 30–60 s,none,era: pre-P-42 Bybit densities,yes
-H-083,Momentum ignition: burst of small one-way aggressive trades at the wall triggers stops,none,era: pre-P-42 Bybit densities,yes
-H-084,"Confirm momentum (price above local high, rising MACD) before adding to the position",none,era: pre-P-42 Bybit densities,yes
-H-085,"Enter with one limit order just in front of a noticeable front-running order ahead of the wall, not deep inside the wall",none,era: pre-P-42 Bybit densities,yes
-H-086,Enter at market instead of a limit when price knifes down or a huge wall is being eaten fast,none,era: pre-P-42 Bybit densities,yes
-H-087,"On a fresh wall (<1 h, no front-runner) build the position in small parts",none,era: pre-P-42 Bybit densities,yes
-H-088,Enter after a stop-sweep: price pokes through the level for seconds and returns; never enter during the sweep itself,none,era: pre-P-42 Bybit densities,yes
-H-089,"On a huge wall that is really being eaten (not spoof), enter at market with reduced leverage",none,era: pre-P-42 Bybit densities,yes
-H-090,Treat a retest of a chart level that has a wall placed on it as a stronger setup,none,era: pre-P-42 Bybit densities,yes
-H-091,"With a new or unfamiliar wall owner, take the first entries small until its behaviour is confirmed",none,era: pre-P-42 Bybit densities,yes
-H-092,"Each time the wall is re-placed, add full size; after 3–5 re-placements move the stop to breakeven",none,era: pre-P-42 Bybit densities,yes
-H-093,Add to a losing long only when a new large wall appears below; never average down without new support,none,era: pre-P-42 Bybit densities,yes
-H-094,"While a wall is being eaten, enter in parts as it shrinks, adding leverage with each part",none,era: pre-P-42 Bybit densities,yes
-H-095,Put a small probe size on the approach and the main size at the largest wall,none,era: pre-P-42 Bybit densities,yes
-H-096,Trade the breakout of a spoof wall only when the spoofer is aiming price at another specific wall or level,none,era: pre-P-42 Bybit densities,yes
-H-097,Add size only when a short (seconds-scale) formation that blocks continuation breaks,none,era: pre-P-42 Bybit densities,yes
-H-098,Size each trade by the distance from first to last wall in the stack so the $ risk per trade stays fixed,none,era: pre-P-42 Bybit densities,yes
-H-099,Use smaller orders on ladder rungs that fill too easily (high queue fill probability means worse post-fill return),none,era: pre-P-42 Bybit densities,yes
-H-100,"Enter only if the microprice (size-weighted bid/ask) already leans toward the trade, not on a bare touch",none,era: pre-P-42 Bybit densities,yes
-H-101,In a strong BTC downtrend widen (or tighten) the entry ladder step and the stop,none,era: pre-P-42 Bybit densities,yes
-H-102,"After a stop, require a larger price offset for the next entry on that coin, shrinking smoothly over time",none,era: pre-P-42 Bybit densities,yes
-H-103,"Pause before re-entering a coin after a closed trade, or ban re-entry after a stop/profit/same wall",none,era: pre-P-42 Bybit densities,yes
-H-104,"Use the wall as in-trade protection: exit when it is pulled or eaten, breakeven after confirmation",none,era: pre-P-42 Bybit densities,yes
-H-105,Place the stop in front of the wall rather than behind it (practitioners' form vs ours),none,era: pre-P-42 Bybit densities,yes
-H-106,"On a wall that keeps being re-placed, set no formal stop — only move to breakeven",none,era: pre-P-42 Bybit densities,yes
-H-107,A small or thin wall does not protect a stop; in a compressed book a tight stop gets hit on the re-touch,none,era: pre-P-42 Bybit densities,yes
-H-108,"If price falls back under the level after a long entry, exit at once",none,era: pre-P-42 Bybit densities,yes
-H-109,"Close the base part at 1:1, trail the remainder further",none,era: pre-P-42 Bybit densities,yes
-H-110,"If the impulse does not start right after the trigger, or slows, exit before the formal stop",none,era: pre-P-42 Bybit densities,yes
-H-111,First target = middle of the previous impulse; take profit earlier on signs of resistance,none,era: pre-P-42 Bybit densities,yes
-H-112,"Exit when the tape shows the opposite move continuing, without waiting for the stop",none,era: pre-P-42 Bybit densities,yes
-H-113,Hold only while the bounce confirms step by step (no pullback → retest holds → new high),none,era: pre-P-42 Bybit densities,yes
-H-114,"Instead of a hard stop, rest a closing order for half the position at the level, keep the other half",none,era: pre-P-42 Bybit densities,yes
-H-115,Cancel the scenario when a short (seconds) formation breaks while the position is deep in minus,none,era: pre-P-42 Bybit densities,yes
-H-116,Exit early if the book switches to cancelling (low resilience) right after our entry,none,era: pre-P-42 Bybit densities,yes
-H-117,"If the take-profit is not filled, slide it toward the market on a schedule, not below a minimum",none,era: pre-P-42 Bybit densities,yes
-H-118,"Separate trailing exit when MACD momentum drops from its peak, independent of the PnL trail",none,era: pre-P-42 Bybit densities,yes
-H-119,"Exit when the entry signal's distance to the wall converges back, separately from the take-profit",none,era: pre-P-42 Bybit densities,yes
-H-120,Block a coin after 5 losses in a row on it,none,era: pre-P-42 Bybit densities,yes
-H-121,"Use minimal position size when entering into a wall that is being eaten — control risk by size, not stop",none,era: pre-P-42 Bybit densities,yes
-H-122,"Set leverage/size by wall age and entry quality: fresh wall + clean stop → bigger, old wall → smaller",none,era: pre-P-42 Bybit densities,yes
-H-123,Keep each position below 1–2% of the coin's daily volume,none,era: pre-P-42 Bybit densities,yes
-H-124,"After an unusually big profit on a doubtful or news-driven market, cut size for the next days",none,era: pre-P-42 Bybit densities,yes
-H-125,Keep one rare deep resting order far from the market to catch a mega-sweep that pays for many small losses,none,era: pre-P-42 Bybit densities,yes
-H-126,"Portfolio brake by how many coins are approaching their walls right now, not only open positions",none,era: pre-P-42 Bybit densities,yes
-H-127,Count funding cost when a 4 h hold crosses an 8 h funding settlement,none,era: pre-P-42 Bybit densities,yes
-H-128,Compare fixed $ position size vs a share of the account on costs and drawdown,none,era: pre-P-42 Bybit densities,yes
-H-129,Cancel an unfilled entry order after a short fixed time if entry conditions are gone,none,era: pre-P-42 Bybit densities,yes
-H-130,Round numbers attract other traders' stops: never place your own stop just beyond a round number,none,era: pre-P-42 Bybit densities,yes
-H-131,Cut size or skip a coin when the wall owner is new or changed behaviour,none,era: pre-P-42 Bybit densities,yes
-H-132,Limit pyramiding: number of consecutive adds and/or total size in one direction,none,era: pre-P-42 Bybit densities,yes
-H-133,Chase a better price via a virtual trigger and short window instead of an instant marketable limit,none,era: pre-P-42 Bybit densities,yes
-H-134,Reverse of Г-28: a wall with a big stack plus front-run in front of it breaks MORE often — fade it or skip it,none,era: pre-P-42 Bybit densities,yes
-H-135,"After a sweep that runs into a standing wall, enter right after price bounces off that wall",none,era: pre-P-42 Bybit densities,yes
-H-136,Enter on a young wall (<45 min) that was born right after a stop-sweep,none,era: pre-P-42 Bybit densities,yes
-H-137,A wall born right after a sweep (stop-run) is stronger; the origin effect should persist with age,none,era: pre-P-42 Bybit densities,yes
-H-138,Touch number of the level (1st / 2nd / 3rd+) as its own bounce factor — later touches bounce more,none,era: pre-P-42 Bybit densities,yes
-H-139,Contrarian entry at the touch against full-book imbalance in some imbalance/queue-size states,none,era: pre-P-42 Bybit densities,yes
-H-140,"Tell a market-wide shock from a local event by queue intensities (adds/cancels/trades), not BTC hourly windows",none,era: pre-P-42 Bybit densities,yes
-H-141,"After the wall is pulled, move the stop to the pulled wall's price (with a buffer) instead of breakeven",none,era: pre-P-42 Bybit densities,yes
-H-142,Trade only the first K approaches to a wall in an episode (or only from the N-th approach on),none,era: pre-P-42 Bybit densities,yes
-H-143,Approach number to the wall (history of approaches before entry) as its own bounce factor,none,era: pre-P-42 Bybit densities,yes
-H-144,Hedge each trade by shorting BTC/ETH/pool basket at the coin's beta,none,era: pre-P-42 Bybit densities,yes
-H-145,Only one trade per coin per BTC drawdown episode (no re-entries in the same episode),none,era: pre-P-42 Bybit densities,yes
-H-146,Switch entries off when BTC trends down over 24 h (on top of the 4 h drawdown gate),none,era: pre-P-42 Bybit densities,yes
-H-147,Enter on the confirmed touch of the level instead of on the approach,none,era: pre-P-42 Bybit densities,yes
-H-148,Account leverage ×2–5: crash-gap stress loss grows faster than profit — needs a safety switch before use,none,era: pre-P-42 Bybit densities,yes
-H-149,"Backtest queue model: cancels come mostly from the queue tail, so naive p(x)=x overstates fills of far ladder rungs",none,era: pre-P-42 Bybit densities,yes
-H-150,Last-in-queue maker markout on Bybit ≈ −0.84 bp per 10 s before fees; our queue/cost model must not be more optimistic,none,era: pre-P-42 Bybit densities,yes
-H-151,Market and marketable-limit entries on Bybit fill systematically worse than the last book snapshot suggests,none,era: pre-P-42 Bybit densities,yes
-H-152,"Titrate position size on the first approach to a wall (bigger/smaller), normal size on later approaches",none,era: pre-P-42 Bybit densities,yes
-H-153,Trade a basket of coins whose strategy metrics stay stable month to month instead of the whole pool,none,era: pre-P-42 Bybit densities,yes
-H-154,Scatter limit orders 0.2–0.7% below price,none,era: pre-P-42 Bybit densities,yes
-H-155,"Use open interest (price+volume+OI rise, cumulative OI, OI-driven liquidation cascade) as a signal",none,era: pre-P-42 Bybit densities,yes
-H-156,Hold trades for hours to days (regime D) instead of seconds to hours,none,era: pre-P-42 Bybit densities,yes
-H-157,Flip to a short when the bid wall gets eaten,none,era: pre-P-42 Bybit densities,yes
-H-158,Filter entries by wall size,none,era: pre-P-42 Bybit densities,yes
-H-159,Arm the entry when price comes within a 50 bps band of the wall,none,era: pre-P-42 Bybit densities,yes
-H-160,Enter only after a BTC drawdown over the last 1 h (the September-tuned candidate),none,era: pre-P-42 Bybit densities,yes
-H-161,"Bounce off a wall that is large relative to the coin: top-5 % size rank, size vs opposing taker flow, or vs 20-level book",none,era: pre-P-42 Bybit densities,yes
-H-162,"Old walls (≥ 1 h, ≥ 6 h) hold the first touch; a fresh (< 1 min) big wall is a spoof and gets broken",none,era: pre-P-42 Bybit densities,yes
-H-163,"Touch context: wide spread at the touch, or BTC / futures moved first and the alt or spot lags — bounce",none,era: pre-P-42 Bybit densities,yes
-H-164,After the touch: quick move away in 1–2 s or counter tape slowing confirms the bounce; price sticking 2–10 s means break,none,era: pre-P-42 Bybit densities,yes
-H-165,"Wall being eaten (≥ 25–50 % in 10–60 s, not refilled, steady aggressor, one big print, big real wall): trade the break",none,era: pre-P-42 Bybit densities,yes
-H-166,"Breakout of a big / old wall with volume follows through 10 min; retest of the broken level (5–30 min, impulsive) continues the break",none,era: pre-P-42 Bybit densities,yes
-H-167,"Regime at the touch: BTC 4 h trend up / down / flat, coin σ240 low or high changes the bounce",none,era: pre-P-42 Bybit densities,yes
-H-168,Big DEX swap (≥q95/q99/q999 of the pool) → trade its side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-169,Cluster of ≥3–5 same-side DEX swaps in 10–60 s → trade that side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-170,Cluster of DEX swaps from different wallets within 60 s → trade that side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-171,Big DEX swap paid with high priority fee (urgent trader) → trade its side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-172,Big DEX swap from a new wallet → trade its side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-173,Organic (non-arbitrage) big DEX swap → trade its side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-174,Big liquidity add/remove in the DEX pool (Mint/Burn) → move on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-175,DEX pool price far from Bybit mid (≥q90/q99) → Bybit converges to the pool,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-176,Pool–Bybit divergence ≥q90 that persists ≥10 s → Bybit converges to the pool within 15 min,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-177,Sharp Bybit move (1–300 s ≥q99) while the DEX pool lags → Bybit keeps going,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-178,Sharp Binance move (1–300 s ≥q99) → Bybit follows,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-179,Sharp Bybit spot move → Bybit perp follows (and perp → spot),none,era: pre-P-42 G-016 DEX→CEX,yes
-H-180,"First big swap among a coin's pools/chains, or the leading chain's pool → other pools and Bybit follow",none,era: pre-P-42 G-016 DEX→CEX,yes
-H-181,DEX buy/sell flow imbalance ≥q95 over 10–300 s → trade that side on Bybit,none,era: pre-P-42 G-016 DEX→CEX,yes
-H-182,"Trends ≥1.5 h run on higher volume, turnover, OI and taker buying than the coin's norm (17 features vs controls)",none,era: pre-P-42 G-017 pumps,yes
-H-183,"End of a pump leg: last segment steepest, OI falls after peak, volume/basis fade",none,era: pre-P-42 G-017 pumps,yes
-H-184,Volatility in the hour before a trend starts is higher than the coin's norm (NATR/RV/range),none,era: pre-P-42 G-017 pumps,yes
-H-185,Define a pump as a local price minimum followed by a rise (v6 detector),none,era: pre-P-42 G-017 pumps,yes
-H-186,Spot leads the futures (or futures lead) during a pump,none,era: pre-P-42 G-017 pumps,yes
-H-187,"OI grows (squeeze) or falls (flush) during the move, beyond the controls",none,era: pre-P-42 G-017 pumps,yes
-H-188,Extreme funding at the start of the move,none,era: pre-P-42 G-017 pumps,yes
-H-189,Liquidation cascade during the move,none,era: pre-P-42 G-017 pumps,yes
-H-190,Alt pumps with BTC / dumps against BTC,none,era: pre-P-42 G-017 pumps,yes
-H-191,Fresh listings (<7 days of history) pump more often,none,era: pre-P-42 G-017 pumps,yes
-H-192,A one-off spike on thin Gate marks a pump,none,era: pre-P-42 G-017 pumps,yes
-H-193,Accumulation before the start: volume and momentum above norm before the trend begins,none,era: pre-P-42 G-017 pumps,yes
-H-194,Sweep and return (pullback ≥1 move) precedes a pump,none,era: pre-P-42 G-017 pumps,yes
-H-195,"After a pump window ends, price reverts over the next 1–24 h (no continuation)",none,era: pre-P-42 G-017 pumps,yes
-H-196,Now-signal: vol ≥3× and volume ≥3× coin norm → a ≥q99 move in the next 1.5–24 h,none,era: pre-P-42 G-017 pumps,yes
-H-197,Add OI jump (≥2σ in 1 h) to the now-signal → better odds of a big move,none,era: pre-P-42 G-017 pumps,yes
-H-198,Turnover ×30–×100 of the coin norm (15 min / 1 h) → big move ahead,none,era: pre-P-42 G-017 pumps,yes
-H-199,Price near a round number or flat 30-min shelf → move ahead,none,era: pre-P-42 G-017 pumps,yes
-H-200,Minutes 55–04 of the hour or ±30 min around funding → move ahead,none,era: pre-P-42 G-017 pumps,yes
-H-201,Organic flow (more trades per $ than norm) vs algo flow → move ahead,none,era: pre-P-42 G-017 pumps,yes
-H-202,Inside an up move: old 60-min high and fading volatility → continuation or pullback,none,era: pre-P-42 G-017 pumps,yes
-H-203,BTC flush then bounce → alts move ahead (laggard alts 'free ride'),none,era: pre-P-42 G-017 pumps,yes
-H-204,"After a pump, failed retests above mid-move → dump back to start within 6 h",none,era: pre-P-42 G-017 pumps,yes
+H-001,"Study every approach to an old wall as an event (held / broke) and find what separates them, then build the trade",,no keyword,no
+H-002,"Walk-forward: fit parameters on month N, test on N+1, shift and repeat",,no keyword,no
+H-003,Placebo control: same entry on a random level with no wall — is the wall really the cause of the edge?,,no keyword,no
+H-004,Absorption: share of market sells soaked by the wall; refilled faster than sold = defended level,,no keyword,no
+H-005,Fake walls: pulled or moved away as price approaches; pulling 1–3 s before the touch is the strongest sign,,no keyword,no
+H-006,"Approach speed: a sharp 30–60 s plunge breaks the wall, a slow drift reverses",stops,notes / next-step keywords: stops,no
+H-007,Prefer a wall with a ladder of depth behind it over a lone wall; use depth-weighted book imbalance,stops,notes / next-step keywords: stops,no
+H-008,"Walls at round numbers, the day's low or stop clusters bounce more often",stops,title keyword: stops,no
+H-009,Enter only after BTC has dropped over the last 4 h (core filter of the main variant),,no keyword,no
+H-010,Check the BTC drawdown window from 1 h to 4 h: does the result change smoothly?,,no keyword,no
+H-011,Did the coin fall with the market or alone (drop beyond BTC's move)? Strong decoupling from BTC = bad setup,,no keyword,no
+H-012,Use ETH's move as a second market signal next to BTC (alts falling harder than ETH = risk-off); ETH not traded,,no keyword,no
+H-013,Scale stop and thresholds to each coin's volatility instead of a flat 2%,stops,title keyword: stops,no
+H-014,"Hour of day and weekends change results (16–17 UTC, Asian open ~00, quiet 02–06/21–23 UTC)",stops,notes / next-step keywords: stops,no
+H-015,"Skip trading in macro news windows (Fed, inflation): walls get pulled before news",,no keyword,no
+H-016,"Liquidations: a drawdown driven by forced selling reverts, one driven by new sellers does not",,no keyword,no
+H-017,A breakout on Binance predicts the breakout of the same wall on Bybit,,no keyword,no
+H-018,"Cut costs: measure fee/slippage share per trade, exit with limit orders, keep size within liquidity",size,title keyword: size,no
+H-019,Check for toxic fills: our limit fills mostly when the wall is already being broken — then move the entry moment,,no keyword,no
+H-020,"Cap clusters of simultaneous entries (one market drop = one bet), not just per coin",,no keyword,no
+H-021,"Trade the wall breakout instead of the bounce: once a big wall is eaten, stops behind it fire",stops,title keyword: stops,no
+H-022,"Restrict the coin pool to liquid coins only, or the opposite — thin alts only",,no keyword,no
+H-023,"Short from ask walls, filtered by growing wall size and age (mirror of the long)",size,title keyword: size,no
+H-024,"If coin volatility over 30 min jumps ≥3× its normal while the trade is losing, exit at market",,no keyword,no
+H-025,For calm coins (daily RV ≤262 bps) use a chandelier stop 2.5σ(4h) trailing the high instead of 2% stop + trail,stops,title keyword: stops,no
+H-026,"Split coins into volatility families, each with its own stop and exit, instead of one parameter set",stops,title keyword: stops,no
+H-027,Add an absolute minimum wall size in dollars on top of the relative size threshold,size,title keyword: size,no
+H-028,"Treat a wall backed by a stack of nearby walls plus front-run orders as stronger, expect it to hold",,no keyword,no
+H-029,A wall sitting exactly on a chart level is a reinforced case,,no keyword,no
+H-030,A wall confirmed by liquidity on spot/another exchange is stronger; sharp spot/futures decoupling = MM leg exhausted,,no keyword,no
+H-031,"Wall position in the range: walls in the middle are worse, at the edge or outside better",,no keyword,no
+H-032,"Wall size needed depends on context: big on a flush, not needed at a level or false break",size,title keyword: size,no
+H-033,"Skip decorative walls: re-placed or moved behind the spread, never filled, no price reaction on approach",,no keyword,no
+H-034,"A wall stepped toward the price (often to a round number) is pressure, not protection — do not buy into it",,no keyword,no
+H-035,A sudden one-off large order placed in front of the level warns of an imminent breakout,,no keyword,no
+H-036,"Iceberg wall: eaten and instantly refilled, or filled volume larger than visible size — expect it to hold",size,title keyword: size,no
+H-037,Track a recurring participant (same size/style on a coin) — it foretells the move,size,title keyword: size,no
+H-038,"Two failed attempts void the level; very many touches = a stubborn player, not a setup",,no keyword,no
+H-039,"A melting wall that drags the coin toward BTC's price is a tug, not protection",,no keyword,no
+H-040,"After a level breaks, a new wall appears at the same price betting on a retest — trade the retest",,no keyword,no
+H-041,A wall eaten on a correlated instrument/exchange predicts the same wall eaten here,,no keyword,no
+H-042,Classify walls as human (one price level) vs bot (smeared over ~15 levels),,no keyword,no
+H-043,Placing a big wall itself moves price toward it right away (front-runners react),,no keyword,no
+H-044,Symmetric walls above and below hold price in the range between them,,no keyword,no
+H-045,Walls are unreliable near the funding settlement — skip entries around it,,no keyword,no
+H-046,Trade flow diverging from price at the wall (big player absorbing with limits) predicts the wall holds,,no keyword,no
+H-047,A level with trading history bounces or breaks more reliably than a bare level,,no keyword,no
+H-048,On some coins the stop is systematically hit right before the pullback — avoid those coins,stops,title keyword: stops,no
+H-049,Tier-list coins by their history of walls breaking vs holding,stops,notes / next-step keywords: stops,no
+H-050,Walls and trades cluster at timeframe boundaries (1m/5m/1h/4h candle close),,no keyword,no
+H-051,Extreme or one-sided funding predicts a reversal / squeeze back to balance,,no keyword,no
+H-052,Moves from longs closing give more false breaks with a retest than moves from active shorts,,no keyword,no
+H-053,Unhit stops cluster at the base of the move,stops,title keyword: stops,no
+H-054,Absolute coin liquidity as its own regime: on illiquid coins walls stand for weeks,,no keyword,no
+H-055,Why the wall was eaten (BTC move vs the owner selling) decides whether the move continues,stops,notes / next-step keywords: stops,no
+H-056,A wall near the MM's ~0.5 % floating loss is likely to be pulled,,no keyword,no
+H-057,Minimum hourly range / realized volatility as a gate to trade at all — do not enter a dead market,stops,notes / next-step keywords: stops,no
+H-058,"Control for fake steadiness: a wall with no cancels for an hour may be illiquidity, not strength",,no keyword,no
+H-059,"Trade flow before the touch (who pushed, sellers or buyers) predicts held vs broke",,no keyword,no
+H-060,Set entry/stop distance by the typical market-trade size over the last 15 min,"stops,size",title keywords: stops+size,no
+H-061,"Filter by impulse length before the wall: ≤1 min, ideally 5–20 s",,no keyword,no
+H-062,A sawtooth move before the impulse needs a stronger repeat impulse,,no keyword,no
+H-063,"Watch front-run orders growing as a ladder on the approach, not just their static size",size,title keyword: size,no
+H-064,Slow drift into the wall without visible eating is the most dangerous entry point — skip it,,no keyword,no
+H-065,"With several walls stacked, enter before the first one and target beyond the second",,no keyword,no
+H-066,Past hype is not needed; on pumped coins stops are harder to place,stops,title keyword: stops,no
+H-067,"Order 'leapfrogging' at the level (outbidding each other) — skip, a better spot exists",,no keyword,no
+H-068,Top-of-book imbalance (OBI) at the touch predicts the next 10–60 s direction,,no keyword,no
+H-069,"Order-flow imbalance (OFI, Cont–Kukanov–Stoikov) predicts better than static OBI",,no keyword,no
+H-070,VPIN-like tape toxicity (volume bars) before the touch predicts a breakout,,no keyword,no
+H-071,Autocorrelation of trade signs before the touch = a split meta-order is working,,no keyword,no
+H-072,BTC→alt lag (16–118 s): enter while the alt has not yet reacted to BTC's move,,no keyword,no
+H-073,One combined microstructure direction score (OBI + OFI + sign autocorrelation),,no keyword,no
+H-074,Do not enter an already stretched move (price far from the 5-bar max/min),,no keyword,no
+H-075,Require minimum traded volume over the last 15 s (EMA) — do not enter a silent book,,no keyword,no
+H-076,Do not buy if price is already too far (in volatility units) above the recent low,,no keyword,no
+H-077,"On a falling knife, enter the moment the liquidation flow abruptly stops (~10 ms)",stops,title keyword: stops,no
+H-078,A sharp one-way spike with no move in the correlated instrument usually reverts,,no keyword,no
+H-079,"Reaction to a spoof wall in 1–2 s: aggressive buying = take the break, no reaction = take the bounce",wins,title keyword: wins,no
+H-080,Estimate how far price overshoots when a wall is taken out from the book depth behind the level,,no keyword,no
+H-081,Book resilience after the touch: refilled vs pulled in the first 10–20 s predicts the outcome,,no keyword,no
+H-082,Liquidation-cascade proxy: burst of one-way aggressive trades over 30–60 s,,no keyword,no
+H-083,Momentum ignition: burst of small one-way aggressive trades at the wall triggers stops,stops,title keyword: stops,no
+H-084,"Confirm momentum (price above local high, rising MACD) before adding to the position",,no keyword,no
+H-085,"Enter with one limit order just in front of a noticeable front-running order ahead of the wall, not deep inside the wall",,no keyword,no
+H-086,Enter at market instead of a limit when price knifes down or a huge wall is being eaten fast,,no keyword,no
+H-087,"On a fresh wall (<1 h, no front-runner) build the position in small parts",,no keyword,no
+H-088,Enter after a stop-sweep: price pokes through the level for seconds and returns; never enter during the sweep itself,stops,title keyword: stops,no
+H-089,"On a huge wall that is really being eaten (not spoof), enter at market with reduced leverage",size,title keyword: size,no
+H-090,Treat a retest of a chart level that has a wall placed on it as a stronger setup,,no keyword,no
+H-091,"With a new or unfamiliar wall owner, take the first entries small until its behaviour is confirmed",wins,title keyword: wins,no
+H-092,"Each time the wall is re-placed, add full size; after 3–5 re-placements move the stop to breakeven","stops,small-minuses,size",title keywords: stops+small-minuses+size,no
+H-093,Add to a losing long only when a new large wall appears below; never average down without new support,size,notes / next-step keywords: size,no
+H-094,"While a wall is being eaten, enter in parts as it shrinks, adding leverage with each part",size,title keyword: size,no
+H-095,Put a small probe size on the approach and the main size at the largest wall,size,title keyword: size,no
+H-096,Trade the breakout of a spoof wall only when the spoofer is aiming price at another specific wall or level,,no keyword,no
+H-097,Add size only when a short (seconds-scale) formation that blocks continuation breaks,size,title keyword: size,no
+H-098,Size each trade by the distance from first to last wall in the stack so the $ risk per trade stays fixed,size,title keyword: size,no
+H-099,Use smaller orders on ladder rungs that fill too easily (high queue fill probability means worse post-fill return),,no keyword,no
+H-100,"Enter only if the microprice (size-weighted bid/ask) already leans toward the trade, not on a bare touch",size,title keyword: size,no
+H-101,In a strong BTC downtrend widen (or tighten) the entry ladder step and the stop,stops,title keyword: stops,no
+H-102,"After a stop, require a larger price offset for the next entry on that coin, shrinking smoothly over time",stops,title keyword: stops,no
+H-103,"Pause before re-entering a coin after a closed trade, or ban re-entry after a stop/profit/same wall",stops,title keyword: stops,no
+H-104,"Use the wall as in-trade protection: exit when it is pulled or eaten, breakeven after confirmation",small-minuses,title keyword: small-minuses,no
+H-105,Place the stop in front of the wall rather than behind it (practitioners' form vs ours),stops,title keyword: stops,no
+H-106,"On a wall that keeps being re-placed, set no formal stop — only move to breakeven","stops,small-minuses",title keywords: stops+small-minuses,no
+H-107,A small or thin wall does not protect a stop; in a compressed book a tight stop gets hit on the re-touch,stops,title keyword: stops,no
+H-108,"If price falls back under the level after a long entry, exit at once",,no keyword,no
+H-109,"Close the base part at 1:1, trail the remainder further",,no keyword,no
+H-110,"If the impulse does not start right after the trigger, or slows, exit before the formal stop",stops,title keyword: stops,no
+H-111,First target = middle of the previous impulse; take profit earlier on signs of resistance,wins,title keyword: wins,no
+H-112,"Exit when the tape shows the opposite move continuing, without waiting for the stop",stops,title keyword: stops,no
+H-113,Hold only while the bounce confirms step by step (no pullback → retest holds → new high),,no keyword,no
+H-114,"Instead of a hard stop, rest a closing order for half the position at the level, keep the other half",stops,title keyword: stops,no
+H-115,Cancel the scenario when a short (seconds) formation breaks while the position is deep in minus,,no keyword,no
+H-116,Exit early if the book switches to cancelling (low resilience) right after our entry,,no keyword,no
+H-117,"If the take-profit is not filled, slide it toward the market on a schedule, not below a minimum",wins,title keyword: wins,no
+H-118,"Separate trailing exit when MACD momentum drops from its peak, independent of the PnL trail",,no keyword,no
+H-119,"Exit when the entry signal's distance to the wall converges back, separately from the take-profit",wins,title keyword: wins,no
+H-120,Block a coin after 5 losses in a row on it,,no keyword,no
+H-121,"Use minimal position size when entering into a wall that is being eaten — control risk by size, not stop","stops,size",title keywords: stops+size,no
+H-122,"Set leverage/size by wall age and entry quality: fresh wall + clean stop → bigger, old wall → smaller","stops,size",title keywords: stops+size,no
+H-123,Keep each position below 1–2% of the coin's daily volume,,no keyword,no
+H-124,"After an unusually big profit on a doubtful or news-driven market, cut size for the next days",size,title keyword: size,no
+H-125,Keep one rare deep resting order far from the market to catch a mega-sweep that pays for many small losses,small-minuses,title keyword: small-minuses,no
+H-126,"Portfolio brake by how many coins are approaching their walls right now, not only open positions",stops,notes / next-step keywords: stops,no
+H-127,Count funding cost when a 4 h hold crosses an 8 h funding settlement,,no keyword,no
+H-128,Compare fixed $ position size vs a share of the account on costs and drawdown,size,title keyword: size,no
+H-129,Cancel an unfilled entry order after a short fixed time if entry conditions are gone,,no keyword,no
+H-130,Round numbers attract other traders' stops: never place your own stop just beyond a round number,stops,title keyword: stops,no
+H-131,Cut size or skip a coin when the wall owner is new or changed behaviour,size,title keyword: size,no
+H-132,Limit pyramiding: number of consecutive adds and/or total size in one direction,size,title keyword: size,no
+H-133,Chase a better price via a virtual trigger and short window instead of an instant marketable limit,,no keyword,no
+H-134,Reverse of Г-28: a wall with a big stack plus front-run in front of it breaks MORE often — fade it or skip it,,no keyword,no
+H-135,"After a sweep that runs into a standing wall, enter right after price bounces off that wall",,no keyword,no
+H-136,Enter on a young wall (<45 min) that was born right after a stop-sweep,stops,title keyword: stops,no
+H-137,A wall born right after a sweep (stop-run) is stronger; the origin effect should persist with age,stops,title keyword: stops,no
+H-138,Touch number of the level (1st / 2nd / 3rd+) as its own bounce factor — later touches bounce more,size,notes / next-step keywords: size,no
+H-139,Contrarian entry at the touch against full-book imbalance in some imbalance/queue-size states,size,title keyword: size,no
+H-140,"Tell a market-wide shock from a local event by queue intensities (adds/cancels/trades), not BTC hourly windows",stops,notes / next-step keywords: stops,no
+H-141,"After the wall is pulled, move the stop to the pulled wall's price (with a buffer) instead of breakeven","stops,small-minuses",title keywords: stops+small-minuses,no
+H-142,Trade only the first K approaches to a wall in an episode (or only from the N-th approach on),size,notes / next-step keywords: size,no
+H-143,Approach number to the wall (history of approaches before entry) as its own bounce factor,,no keyword,no
+H-144,Hedge each trade by shorting BTC/ETH/pool basket at the coin's beta,,no keyword,no
+H-145,Only one trade per coin per BTC drawdown episode (no re-entries in the same episode),,no keyword,no
+H-146,Switch entries off when BTC trends down over 24 h (on top of the 4 h drawdown gate),,no keyword,no
+H-147,Enter on the confirmed touch of the level instead of on the approach,,no keyword,no
+H-148,Account leverage ×2–5: crash-gap stress loss grows faster than profit — needs a safety switch before use,size,title keyword: size,no
+H-149,"Backtest queue model: cancels come mostly from the queue tail, so naive p(x)=x overstates fills of far ladder rungs",,no keyword,no
+H-150,Last-in-queue maker markout on Bybit ≈ −0.84 bp per 10 s before fees; our queue/cost model must not be more optimistic,,no keyword,no
+H-151,Market and marketable-limit entries on Bybit fill systematically worse than the last book snapshot suggests,,no keyword,no
+H-152,"Titrate position size on the first approach to a wall (bigger/smaller), normal size on later approaches",size,title keyword: size,no
+H-153,Trade a basket of coins whose strategy metrics stay stable month to month instead of the whole pool,,no keyword,no
+H-154,Scatter limit orders 0.2–0.7% below price,,no keyword,no
+H-155,"Use open interest (price+volume+OI rise, cumulative OI, OI-driven liquidation cascade) as a signal",,no keyword,no
+H-156,Hold trades for hours to days (regime D) instead of seconds to hours,,no keyword,no
+H-157,Flip to a short when the bid wall gets eaten,,no keyword,no
+H-158,Filter entries by wall size,size,title keyword: size,no
+H-159,Arm the entry when price comes within a 50 bps band of the wall,,no keyword,no
+H-160,Enter only after a BTC drawdown over the last 1 h (the September-tuned candidate),,no keyword,no
+H-161,"Bounce off a wall that is large relative to the coin: top-5 % size rank, size vs opposing taker flow, or vs 20-level book",size,title keyword: size,no
+H-162,"Old walls (≥ 1 h, ≥ 6 h) hold the first touch; a fresh (< 1 min) big wall is a spoof and gets broken",,no keyword,no
+H-163,"Touch context: wide spread at the touch, or BTC / futures moved first and the alt or spot lags — bounce",,no keyword,no
+H-164,After the touch: quick move away in 1–2 s or counter tape slowing confirms the bounce; price sticking 2–10 s means break,,no keyword,no
+H-165,"Wall being eaten (≥ 25–50 % in 10–60 s, not refilled, steady aggressor, one big print, big real wall): trade the break",,no keyword,no
+H-166,"Breakout of a big / old wall with volume follows through 10 min; retest of the broken level (5–30 min, impulsive) continues the break",,no keyword,no
+H-167,"Regime at the touch: BTC 4 h trend up / down / flat, coin σ240 low or high changes the bounce",,no keyword,no
+H-168,Big DEX swap (≥q95/q99/q999 of the pool) → trade its side on Bybit,,no keyword,no
+H-169,Cluster of ≥3–5 same-side DEX swaps in 10–60 s → trade that side on Bybit,,no keyword,no
+H-170,Cluster of DEX swaps from different wallets within 60 s → trade that side on Bybit,,no keyword,no
+H-171,Big DEX swap paid with high priority fee (urgent trader) → trade its side on Bybit,,no keyword,no
+H-172,Big DEX swap from a new wallet → trade its side on Bybit,,no keyword,no
+H-173,Organic (non-arbitrage) big DEX swap → trade its side on Bybit,,no keyword,no
+H-174,Big liquidity add/remove in the DEX pool (Mint/Burn) → move on Bybit,,no keyword,no
+H-175,DEX pool price far from Bybit mid (≥q90/q99) → Bybit converges to the pool,,no keyword,no
+H-176,Pool–Bybit divergence ≥q90 that persists ≥10 s → Bybit converges to the pool within 15 min,,no keyword,no
+H-177,Sharp Bybit move (1–300 s ≥q99) while the DEX pool lags → Bybit keeps going,,no keyword,no
+H-178,Sharp Binance move (1–300 s ≥q99) → Bybit follows,,no keyword,no
+H-179,Sharp Bybit spot move → Bybit perp follows (and perp → spot),,no keyword,no
+H-180,"First big swap among a coin's pools/chains, or the leading chain's pool → other pools and Bybit follow",,no keyword,no
+H-181,DEX buy/sell flow imbalance ≥q95 over 10–300 s → trade that side on Bybit,,no keyword,no
+H-182,"Trends ≥1.5 h run on higher volume, turnover, OI and taker buying than the coin's norm (17 features vs controls)",,no keyword,no
+H-183,"End of a pump leg: last segment steepest, OI falls after peak, volume/basis fade",,no keyword,no
+H-184,Volatility in the hour before a trend starts is higher than the coin's norm (NATR/RV/range),,no keyword,no
+H-185,Define a pump as a local price minimum followed by a rise (v6 detector),,no keyword,no
+H-186,Spot leads the futures (or futures lead) during a pump,,no keyword,no
+H-187,"OI grows (squeeze) or falls (flush) during the move, beyond the controls",,no keyword,no
+H-188,Extreme funding at the start of the move,,no keyword,no
+H-189,Liquidation cascade during the move,,no keyword,no
+H-190,Alt pumps with BTC / dumps against BTC,,no keyword,no
+H-191,Fresh listings (<7 days of history) pump more often,,no keyword,no
+H-192,A one-off spike on thin Gate marks a pump,,no keyword,no
+H-193,Accumulation before the start: volume and momentum above norm before the trend begins,,no keyword,no
+H-194,Sweep and return (pullback ≥1 move) precedes a pump,,no keyword,no
+H-195,"After a pump window ends, price reverts over the next 1–24 h (no continuation)",,no keyword,no
+H-196,Now-signal: vol ≥3× and volume ≥3× coin norm → a ≥q99 move in the next 1.5–24 h,size,notes / next-step keywords: size,no
+H-197,Add OI jump (≥2σ in 1 h) to the now-signal → better odds of a big move,size,notes / next-step keywords: size,no
+H-198,Turnover ×30–×100 of the coin norm (15 min / 1 h) → big move ahead,size,title keyword: size,no
+H-199,Price near a round number or flat 30-min shelf → move ahead,,no keyword,no
+H-200,Minutes 55–04 of the hour or ±30 min around funding → move ahead,,no keyword,no
+H-201,Organic flow (more trades per $ than norm) vs algo flow → move ahead,stops,notes / next-step keywords: stops,no
+H-202,Inside an up move: old 60-min high and fading volatility → continuation or pullback,,no keyword,no
+H-203,BTC flush then bounce → alts move ahead (laggard alts 'free ride'),,no keyword,no
+H-204,"After a pump, failed retests above mid-move → dump back to start within 6 h",,no keyword,no
 H-205,"Short: put the first take further from entry (t_low > 1 NATR, e.g. 2 NATR)",wins,title keyword: wins,no
 H-206,Short: pause all entries after a cluster of stops (k stops in W hours → pause H hours),stops,title keyword: stops,no
 H-207,"Short the breakdown of a 30-min pivot level cascade (R2 rules, two lots, takes + return-to-level exit) — the P-42 base","wins,size",title keywords: wins+size,no
