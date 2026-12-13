@@ -1,0 +1,210 @@
+id,title,vessel,reason,sure
+H-211,"A skipped signal uses up its level, so a skip filter cannot re-enter the same level minutes later (fu)",stops,fu gate stops a skip re-entering the same level,no
+H-212,"Skip a signal when the coin's last hour is hot (prints in 60 min ≥ 1,25 × its 24-h hourly mean) — overheated-coin skip","stops,wins",skip filter removes stops and wins together,yes
+H-213,"Apply the overheated skip only when the whole market is calm (coin's own heat, BTC quiet)","stops,wins","skip filter, market-calm condition",yes
+H-214,"Place the first lot shallower: entry zone e 0,25 % instead of 0,30 % of the level","stops,wins","shallower entry cuts stops, skips 8% of trades",yes
+H-215,"Split lot 1 into thirds at e 0,30 / 0,25 / 0,20 %","stops,wins","lot-1 split changes the fill price, stops measured",no
+H-216,"Entry ladder: position split over N rungs (touch entries across the zone + stop-entry beyond the deepest pivot), early part 0,01…0,3 %","stops,wins",entry ladder judged by stops kept and trades lost,no
+H-217,"First lot: ladder / place inside the consolidation (slope line, third, POC) / weak-break variants instead of one lot at the zone","stops,wins",first-lot placement variants judged by stops and wins,no
+H-218,Early lot on a slope line on minute bars (line «in good shape»: volume / slope / break age; J/V variants),"stops,wins","early lot on slope line, entry quality",no
+H-219,Bigger lot 2: lot-2 share 40–80 % instead of 50 %,size,"lot-2 share is size, not edge (L-721)",yes
+H-220,Smaller lot 2: lot-2 share 30 %,size,"lot-2 share 30 percent, a size lever",yes
+H-221,Enter on confirmation E(k) (wait k bars beyond the level) instead of the touch,"stops,wins",confirmation entry skips stops and wins,yes
+H-222,One bounce instead of two before the level (n_bounce 1),"stops,wins","one bounce instead of two, signal filter",no
+H-223,"Structure stop (above the 5-m entry candle high / higher high of 2 candles, S1–S8) within a 3 % cap",stops,structure stop versus flat stop,yes
+H-224,"Stop sized by volatility (NATR / realized vol, k·RV60) or a moving stop instead of a flat %",stops,volatility-sized stop versus flat stop,yes
+H-225,"Stop protections before take 1 (30 guards: cw, tu, av, ax, sx…) so a 4 % stop is reached less often",stops,guards so the 4 percent stop is reached less,yes
+H-226,"Separate pre-touch stop for lot 1 while the level is not yet touched (ax 2/3, tu 60–120, nx 5)",stops,pre-touch stop of lot 1,yes
+H-227,Lot-2-only stop at 2 % (engine key l2s),stops,lot-2-only stop at 2 percent,yes
+H-228,Move the stop to breakeven after the first take / after a new 30-m candle,"stops,small-minuses",breakeven stop turns stops into small minuses,yes
+H-229,Exit by a maker limit at the level instead of the taker return-to-level exit,"small-minuses,stops","maker return exit: fee on small minus, unfilled makes stop larger",no
+H-230,Close the trade if it shows no progress in the first 10–60 s («сразу в плюс»),"stops,wins",no-progress exit saves stops but cuts winners,yes
+H-231,Exit when price has not touched the level within T minutes of entry (no-touch timer tu),"stops,wins",no-touch timer exits stops and winners alike,yes
+H-232,Far take: move part of the exit to a far target (10 NATR) with a fallback exit,wins,far take enlarges W,yes
+H-233,"Wider take (t_high 7,5/10/15) only on futures-only coins or trades with a spot level",wins,wider take on a coin subset,yes
+H-234,Take grid γ × κ and NATR exit beyond the edge,wins,take grid and NATR exit,yes
+H-235,Adaptive trail of R2 (W3 / S1 / C14 trail shapes),wins,adaptive trail of winners,no
+H-236,Trail by a limit order (tl) instead of a market exit,wins,"trail by limit order, exit price of wins",no
+H-237,Targets and trailing by round numbers and levels (rnt / rns / lvs),wins,targets and trail at round numbers,yes
+H-238,Longer return-to-level delay rs = 15 to lift R:R,"small-minuses,stops",longer return-to-level delay,no
+H-239,Trigger the exit on the bid (xc) and price it at the level known when the order arrives (xp) instead of ask spikes,small-minuses,return exit trigger on bid,no
+H-240,"Cut small losses (touched the level, no take 1, bounced 0,2 %): 8 cutters (rs 10 s, xc 1, lot-2 exits…)",small-minuses,cutters of small losses,yes
+H-241,"After the short's return-to-level exit, reverse into a long","small-minuses,wins",reverse after return exit turns a small minus into a trade,no
+H-242,Act on a counter-signal while a position is open,,"only 1 event, which exit it would be is not stated",yes
+H-243,Enter only if a taker-sell burst hits the level zone right before the break (activity burst at the boundary),"stops,wins",entry filter by taker-sell burst,yes
+H-244,Skip a quiet coin (NATR30 ≤ 3 %) with thin $ turnover and no participant («бесконечный запил»),"stops,wins",skip filter of quiet coins,yes
+H-245,Select coins by 24-h $ turnover instead of the print count nc24,"stops,wins","coin selection key, which trades are taken",no
+H-246,Compression before the break: last 5–15 min range narrowing into the level (triangle),"stops,wins",skip filter by range compression,yes
+H-247,Skip stretched cascades: big % gap between successive lows of the setup,"stops,wins",skip filter of stretched cascades,yes
+H-248,Skip a quiet coin whose own 4-h move already ran into the level (N1),"stops,wins",skip filter of quiet coin that ran,yes
+H-249,"Size ×1,5 for calm coins lagging BTC (S3, TK-866 H4)",size,size x1.5 for a coin class,yes
+H-250,Skip when ETH fell ≥ 1 % in the last 60 min,"stops,wins",skip filter by ETH fall,yes
+H-251,"Filter by BTC / ETH regime: BTC move over 1 / 4 / 24 h, BTC shocks 1/5/15 min, market-wide context, hedge","stops,wins",skip filter by BTC/ETH regime,yes
+H-252,"Level quality: first pivot far from the rest, higher-TF collapse/visibility, fx window, level inside a bigger range","stops,wins",level-quality skip filters,no
+H-253,Cap the number of pivots in the cascade (member cap n_mem ≤ 2),"stops,wins",cap on pivots in the cascade skips trades,no
+H-254,Skip sharp approaches to the level (ra / ra4),"stops,wins",skip filter of sharp approaches,yes
+H-255,Skip coins that rarely break their levels (coin breakability bk),"stops,wins",skip filter of coins that rarely break,yes
+H-256,Use hourly pivots (tf = 60) instead of 30-min pivots,"stops,wins",hourly pivots keep 74 of 436 trades,no
+H-257,"Coin price step (tick size): skip fine-tick coins (step ≤ ~0,25 bps)","stops,wins","tick-size skip, 5 stops cut",yes
+H-258,"Coin character from its own past (wicks, false breaks, re-pierces, how past breaks ended, vol-of-vol) → skip / size","stops,wins,size","coin past skips or sizes, skip and size both named",no
+H-259,"Skip young coins by listing age (60–365 d grid), or young ×0,5 / old ×1,5","stops,wins,size",young-coin skip or x0.5 / x1.5 size,no
+H-260,Pause a coin after a small loss — mainly young coins (≤ 30–90 d listed),"stops,wins","pause after small loss cuts stops, skips trades",yes
+H-261,Trade young levels at reduced size,size,reduced size on young levels,yes
+H-262,"Filter set picked on 2025 (e 0,25 + R6 skip + young-after-small + night) as the base","stops,wins","filter set as base, stops and trades cut",yes
+H-263,"Trade setups by context of the prior move (after rise / fall / strong move, 6–72 h)","stops,wins",setup skip by prior-move context,no
+H-264,Volume-profile levels as the level source,"stops,wins",level source changes which trades exist,no
+H-265,"Price-location filters (place before the level, price place 14/15/37/44, W) on the old base","stops,wins",price-location skip filters,no
+H-266,"Killzones: trade only / never in time zones (hour, half-hour, day change)","stops,wins",time-zone skip filter,yes
+H-267,"Coin's breakout history (long/short success history, min successful breakouts) as a filter","stops,wins",coin breakout-history skip filter,yes
+H-268,Impulse and trade-flow features on top of breakout history,"stops,wins",feature skip filter on breakout history,no
+H-269,"Coin as a feature (class, turnover ladder, age, volatility, market link, cluster peers)","stops,wins",coin features as skip filter,no
+H-270,Viking card features (bank rows 57–61: xb / fg / tpp / trp),"stops,wins",card features as skip filter,no
+H-271,"Toxic flow features (VPIN, Kyle λ, Amihud, large-trade skew, markout)","stops,wins",toxic-flow features as skip filter,no
+H-272,Short levers above the old short base («more trades» / «better trades»),"stops,wins",more or better trades levers on old short base,no
+H-273,"Joint grid search of engine keys and entry features (singles / pairs / triples / quads, trader-video features)",,"joint search of keys and features, no single vessel",yes
+H-274,"Candidate lines S1 / S2 / L1 / L2 from the grid search, frozen for forward",,"whole candidate lines, not one lever",yes
+H-275,Sliding re-selection of the line by the most influential features (month / week / day),,"re-selection method of a line, no single vessel",yes
+H-276,Priority rule when slots are short: prefer higher NATR / higher turnover,"stops,wins",slot priority picks which trades are taken,no
+H-277,Signal clusters (4+ at once) mean a market-wide move — skip them,"stops,wins",skip filter of signal clusters,yes
+H-278,Trade in a window from the regime-change point (short window),"stops,wins","trade window, skips trades outside",no
+H-279,Baskets of similar coins inside one regime,"stops,wins",coin baskets decide which trades are taken,no
+H-280,"NATR compressing toward the break instead of the NATR ≥ 0,40 % threshold","stops,wins",NATR-shape entry filter,yes
+H-281,Filters on ready keys against the «extra» R2 trades since January,"stops,wins",skip filters against extra trades,no
+H-282,Re-break after a zakol (stab through the level): zakol as last level / cascade zakol / zakol of the whole setup,"stops,wins",re-break entry after a stab,no
+H-283,Use the previous-day low as the level: trade breaks of yesterday's low (releases the whole day's stops),"stops,wins","previous-day low level, stops 5.8 vs 10 percent",no
+H-284,Continuous position size by funding or 1/σ on the untuned short base B,size,continuous size by funding or 1/sigma,yes
+H-285,Untuned short base B (9 members of TK-718) as the trading line,,"whole short line, not one lever",yes
+H-286,Gradient boosting (CatBoost / LightGBM) picks or ranks the trades / stop head,"stops,wins","model ranks trades, skip and stop head",no
+H-287,Meta-label filter: a model of losing trades skips the worst 10 % of signals,"stops,wins",meta-label skip of worst 10 percent,yes
+H-288,Trade-outcome model (wall / eat features on K0 without cutting levers) replaces the levers as a skip,"stops,wins",model skip replaces levers,yes
+H-289,"Order-book wall at / beyond the level: big bid wall below L blocks the break, eaten wall = go, stop behind it","stops,wins",order-book wall filter,yes
+H-290,Skip when price is parked on a bid wall ≤ 5 bps + blinking bids + no sell burst,"stops,wins","skip filter, bid wall plus blinking",yes
+H-291,"Enter ≈ 2 s before the bid density at the level is eaten (trader's «минус 2 секунды»), model or eat triggers","stops,wins","entry timing before eat, judged against random entries",no
+H-292,Put lot 2 (or an add-on lot) at the eat-model fire / eat triggers,"stops,wins",lot-2 placement at the eat fire,no
+H-293,"Book pressure-robot park (129 detectors + shapes) around the setup ±3 min → skip / ×1,5 boost at the signal","stops,wins,size",park signal used as skip or x1.5 boost,no
+H-294,Exit or cut lot 2 when the park model fires «stop coming» after entry,stops,exit or cut lot 2 when the stop is coming,yes
+H-295,"Size ×1,5 when the coin rose over the last 3 days (S1)",size,size x1.5 by 3-day rise,yes
+H-296,"Size ×1,5 for a repeat coin (traded in the last 30 d)",size,size x1.5 for repeat coin,yes
+H-297,Stack S1 + lot-2 30 % + R30,size,stack of size levers and lot-2 share,yes
+H-298,"Size ×1,5 when S1 or R30 fires (no lot-2 change)",size,size x1.5 when S1 or R30 fires,yes
+H-299,Skip when 24-h open interest falls and is below its 7-day mean,"stops,wins","skip filter by open interest, stops cut",yes
+H-300,"Size ×1,5 when 24-h open interest rises (O3 both = with the OI-down skip)",size,size x1.5 when open interest rises,yes
+H-301,"Size score: good signs minus warning signs set size ×1,5 / ×1 / ×0,75 / ×0,5",size,size score ladder,yes
+H-302,"Premium to index: crowded short (≤ −25,8 bp) ×1,5, neutral premium ×0,5, budget-neutral",size,size by premium to index,yes
+H-303,Skip or boost by premium to index / funding at entry (crowded short / long),"stops,wins,size",skip or boost by premium or funding,no
+H-304,"Size ×0,5 for the first trade on a coin",size,size x0.5 first trade on a coin,yes
+H-305,"Size ×1,5 when the coin is in the top 15 % of its 3-day range (S2)",size,size x1.5 by range position,yes
+H-306,"After a stop on a coin (8–90 d ago), the next trade on that coin → size ×1,5",size,size x1.5 after a stop on the coin,yes
+H-307,Coin stop-list / cooldown after N stops or losses in a row on the coin,"stops,wins",coin stop-list and cooldown skip trades,yes
+H-308,Take a second setup on the same coin after a win,"stops,wins",extra setup on the same coin after a win,no
+H-309,Liquidations: a liquidation cascade through the level → skip / size / entry split,"stops,wins,size","liquidation skip, size or split",no
+H-310,Exit on the coin's short liquidations after entry (or stop → entry),"stops,wins",exit on short liquidations cuts stops and wins,yes
+H-311,"With a big nested setup below in the trade direction, widen stops and takes","stops,wins",wider stops and takes with a nested setup,yes
+H-312,"Leverage coin: futures $ volume ≫ spot $ volume → skip spot-heavy / ×1,5 perp-heavy / wider take","stops,wins,size","spot-heavy skip, perp-heavy size, wider take",no
+H-313,A futures breakout goes if the same level also exists on spot,"stops,wins",spot-level filter on futures break,yes
+H-314,Spot leads futures at the break (spot prints below L first),"stops,wins",spot-first break as a condition,no
+H-315,Spot share of $ volume near the level in the last N min,"stops,wins",spot volume share as entry feature,no
+H-316,Basis (futures − spot) at entry: discount = crowded shorts,"stops,wins",basis at entry as entry feature,no
+H-317,Coin has a spot pair vs futures-only,"stops,wins","spot-pair coin split, spot-pair coins stop less",no
+H-318,Spot already broke the level before the futures signal,"stops,wins","spot already broke, entry feature",no
+H-319,Spot taker-sell imbalance in the last 1–5 min,"stops,wins","spot taker imbalance, entry feature",no
+H-320,Large spot sell prints (≥ p99 of the coin's day) in the 15 min before the break,"stops,wins","large spot sells, entry feature",no
+H-321,Basis widening down into the break in the last N min,"stops,wins","basis widening, entry feature",no
+H-322,"Quality of the matched spot level (touches, age)","stops,wins","spot level quality, entry feature",no
+H-323,Spot 1-m close beyond the level before / right after entry,"stops,wins","spot close beyond level, entry feature",no
+H-324,"Spot follows futures in the first 10–60 s after entry; if not, exit","stops,wins","exit if spot does not follow, cuts stops and wins",no
+H-325,Spot $ turnover 24 h of the coin (buckets),"stops,wins","spot turnover buckets, coin feature",no
+H-326,Fresh spot listing (< 30 / 90 d) or delisting notice,"stops,wins","fresh listing, coin feature",no
+H-327,Spot trend of the day / week at entry (distance to the spot 7-d low),"stops,wins","spot trend at entry, entry feature",no
+H-328,Spot «закол» (pierce + return) of the matched level as a cancel signal or an exit,"stops,wins",spot pierce as cancel or exit,no
+H-329,"Rank setups with a LambdaRank model, then shift size from the weak third (x0.5) to the strong third (x1.5) at fixed total exposure",size,LambdaRank shifts size between thirds,yes
+H-330,"Feed coin-pool history (days since last stop/win, recent level breaks, shrunk coin outcome) to the model as features","stops,wins",coin-pool history as model features for skip,no
+H-331,Measure at the signal whether the whole alt market is breaking down or only this coin (breadth of new 24-h lows/highs); size by it,size,size by market breadth cells,yes
+H-332,"Train on every raw level break with exit-free labels: squeeze first (stops), quick return above L (small minuses), fall depth (wins)","stops,small-minuses,wins","labels name stops, small minuses and wins",yes
+H-333,Learn where a lever helps per setup: label = engine $ with the action minus without; apply the lever only where predicted gain > 0,"stops,size","per-setup uplift over levers: entry, lot share, lot-2 stop",no
+H-334,Squeeze thermometer: share of all recent raw breaks in the universe that squeezed +2.5 % first; cut all sizes when it runs hot,size,cut all sizes when squeeze thermometer runs hot,yes
+H-335,"Keep only features whose direction agrees in every half-year, fix it with monotone constraints, down-weight old months",,"feature-selection method, no vessel",yes
+H-336,"Use positioning data (account and top-trader long/short ratios, taker buy/sell ratio) as model features","stops,wins",positioning features for the skip model,no
+H-337,Class stops by time-to-stop and driver (market bounce / coin-only OI up / OI down) before predicting them,stops,classifies the stops by time and driver,yes
+H-338,"Group coins into behaviour types (tick bps, spread, turnover, print size, OI/turnover, age) and give the model the type's past outcomes","stops,wins",coin types as model features,no
+H-339,Size up shorts where the crowd is long and down where accounts are already net short (long/short ratio vs coin's 30 days),size,size by crowd positioning,yes
+H-340,"Size by open interest over daily $ volume (days to exit): top third x1.5, bottom third x0.5",size,size by OI over volume,yes
+H-341,"Group coins by behaviour clusters; size by whether the coin breaks with its group or alone, first or last",size,size by cluster-break order,yes
+H-342,"Funding clock: entries right after a 00/08/16 UTC stamp, and before a stamp with negative funding, treated as separate cells",size,funding-clock cells at x0.5,no
+H-343,"Entries in the first seconds of a minute as a separate population: check whether engine-made late entries, then skip or resize","stops,wins,size","first-seconds entries: skip or resize, maybe engine defect",no
+H-344,Weekend trades (Sat–Sun UTC): halve size or skip,"stops,wins,size",weekend trades halved or skipped,yes
+H-345,Halve size when little ask money stands between entry and the stop zone (cheap squeeze in minutes of taker buying),size,halve size when little ask money to the stop,yes
+H-346,"Blacklist churn coins whose print count comes from self-trading bots (tiny $ per print, equal-size back-and-forth prints)","stops,wins",blacklist of churn coins skips trades,yes
+H-347,"Owner's volume transfer in strict form: one sign at a time ranks setups vs trailing 90 days, thirds x0.5/x1/x1.5 at fixed monthly exposure",size,"owner volume transfer, thirds x0.5 / x1.5",yes
+H-348,"Size x1.5 a coin that was squeezed in the last 90 days, counting squeezes from price on all raw breaks, not only our stops",size,size x1.5 on squeezed coin,yes
+H-349,Skip or halve coins whose funding interval Binance shortened in the last 7/30 days (exchange-flagged squeeze),"stops,wins,size",skip or halve coins with shortened funding interval,no
+H-350,"Size by volume shelf under the level: thin traded volume below L → x1.5, thick shelf → x0.5",size,size by volume shelf under the level,yes
+H-351,Check whether the mark price has also broken the level; a tape-only break with mark above L tends to return,"stops,wins",mark-price confirmation as entry filter,no
+H-352,"Map liquidation-price bands from OI build-up × leverage steps: long band below L = fuel, short band within 2.5 % = squeeze magnet","stops,wins",liquidation-band map as entry filter,no
+H-353,Detect one big seller slicing an order (equal clips at regular intervals) behind the break; no such seller = a poke,"stops,wins",seller-slicing detector as entry filter,no
+H-354,"After entry, read the first OI print: OI up (new shorts) → half exit, OI down (longs leaving) → hold","stops,wins",exit half after first OI print,no
+H-355,Market-wide liquidation thermometer: all-coin long/short liquidation $ in last 1 h / 24 h vs 30-day norm as a regime feature,"stops,wins",liquidation thermometer as regime feature,no
+H-356,Note which exchange broke the level first; a Bybit-led heavy break is a different seller than the Binance breakout crowd,"stops,wins",venue that broke first as entry feature,no
+H-357,Use the 30-day listing count as a global size dial (x0.75 in heavy listing waves) and as a model feature,size,global size dial by listing waves,yes
+H-358,"Treat a break of the contract's all-time low (price discovery, no old buyers below) as a separate setup class","stops,wins",all-time-low break as a setup class,no
+H-359,Prefer breaks of the low that come 1–12 h after a failed new 24-h / 3-day high (trapped buyers),"stops,wins",prefer breaks after a failed high,no
+H-360,Size by OI built while the level was alive (from first pivot to signal): longs opened above L are trapped after the break,size,size by OI built while the level lived,yes
+H-361,The book wall at L after 3 minutes in a trade separates the rest of the trade's result better than the price alone,"stops,wins",wall after 3 minutes in trade predicts the result,no
+H-362,"Market inefficiencies with a small move but a high hit rate, traded with increased size (forced flow: stops / liquidations behind a level, funding stamp, minute close)","wins,size","separate event line, small move high hit rate, big size",no
+H-363,"Approach leg: enter 30 bps before an aged level, exit by a resting limit at the level into the forced stop / breakout flow, time stop 30–120 s","wins,small-minuses","separate approach-leg line, limit exit plus time stop",no
+H-364,Funding stamp capture: hold the receiving side for seconds across a stamp with funding ≥ 50 bps; also the price path 30 min before and after the stamp,wins,separate funding-stamp capture line,no
+H-365,"Liquidation cascade snap-back: after a burst of forced liquidations stops, fade the overshoot with a limit exit; placebo = equal bursts without liquidations",wins,separate liquidation snap-back line,no
+H-366,CME weekend gap on BTC / ETH: fade the Sunday-reopen gap of ≥ 50 bps toward the Friday close with large size,"wins,size",separate gap-fade line with large size,no
+H-367,"Walls model: add money labels on the same frames — continuation after the wall is eaten (bps in 10 / 30 / 60 s, take before stop) and bounce when it is not eaten (size, speed; also a reverse «from the wall» trade)","stops,wins",wall-model money labels: take before stop,no
+H-368,"Level + wall + eat forecast on a volatile coin, entry for a new high (перехай), with leverage — owner hypothesis","wins,size",new volatile-coin line with leverage,no
+H-369,Pressure park (TK-954 129 + TK-935 24 shapes + TK-950 28) as LightGBM features beside the wall model on the TK-956/977 wall frames: do they add to the wall money labels (move after the eat / bounce if not eaten),"stops,wins",flow features on wall money labels,no
+H-370,"SOL shorts on a 72-h low break (12-h pause, stop-limit at the level, take 50 / stop 60 / 60 min): +10,8 / +13,2 bps, 106 / 118 trades, WR 66 %",wins,separate SOL short line with own take and stop,no
+H-371,"P-42 shorts on coins that already moved ≥ 35 % in the 24 h before the entry earn most: a third of the trades, 34,2 of 43,9 % of the money, stops 4,7 vs 8,5 %, win rate 60 vs 50 %, both years","stops,wins,size","wide-coin pool: size-up or skip, stops 4.7 vs 8.5 percent",no
+H-372,"P-42 skip the short when another level of the coin stands below the one we break (the engine's field nxt): 36 % of the trades, half of the stops, 10 of 100 stop against 5,6 without; skip +1,41 · −0,13 pp a month, stops 46 → 23","stops,wins","skip filter, half of the stops",yes
+H-373,"P-42 skip the short when the coin fell more than 3,3 % in the hour before the entry: 37 % of the trades; skip +0,42 · +0,34 pp a month, stops 46 → 27, Sharpe 2,27 → 3,09, перехай 48 → 36 days","stops,wins","skip filter, stops 46 to 27",yes
+H-374,"Take ladder scaled x M beyond 2 plus a wide insurance stop (4-25 %) instead of 2,5 %: wins run further, the early squeeze reverts","wins,stops",take ladder plus wide insurance stop,yes
+H-375,"Retests of the broken level as trade management beyond plain take / stop / trail: enter or add on the retest (stop just past the level → small risk, far take), re-enter after a stop when the retest fails, stop placed past the retest high instead of a fixed %","stops,wins","retest entry and re-entry, stop past retest high",no
+H-376,"Sell the bounce back to the broken level with a limit that lives 3 bars, stop one NATR above the level (the trader's E1 retest, mirrored): shortest stop, same risk","stops,wins",retest limit entry with the shortest stop,no
+H-377,"Add to a short that is already in profit after the first bounce is sold back (his A1 after +1R, A2 after +3R, at most 2, the second smaller), never in minus",size,add to a winner after bounce sold back,yes
+H-378,"Size an add by the worst case: if price instantly hits the new common stop, the whole trade must end no worse than -0,5R after the first add and no worse than +1R after the second (try x2, then x1, else no add)","size,stops",add sized by the worst case of the common stop,yes
+H-379,"Enter a short by a sell-stop one tick below the low of the break candle, order lives 2 bars (his E2 for the acceleration class)","stops,wins",sell-stop entry below the break candle,no
+H-380,"Skip the entry when the stop (level to entry plus the buffer) would be wider than 1,2 NATR, and when price has already left the level by more than 0,5 % (market-entry guard of his E3)","stops,wins",chase and stop-width skip filter,yes
+H-381,Two setup classes with their own management: a break out of a compressed base (early stage) vs a break that continues a move already under way (acceleration); time exit 12 bars vs 6 bars without +1R,"stops,wins",two setup classes with own management and time exit,no
+H-382,"Setup quality from the base before the break: how long and how narrow the compression (in NATR) and how low the volume, as a size-up / skip score (his: the longer and tighter the base, the stronger the exit)","stops,wins,size",base-quality score as size-up or skip,no
+H-383,"Hold the last part of a short while the 1-hour close stays below its SMA20 once the trade is at +6R (his hold variant U3 for the longest runs), instead of a distance or pivot trail",wins,hold last part by SMA20 at +6R,yes
+H-384,"Cover one more third when a climax candle prints (move >3 NATR, volume x5, open interest starts to fall), otherwise only trail the stop under each new extreme (his X6, decided in advance)",wins,cover another third at climax candle,yes
+H-385,"Cover a short (all or part) when the new low is absorbed: sell prints keep coming (or the volume piles in a thin band at the low) but price stops extending, and when the sell tape dies down (his reasons for exiting a whole position and for dropping parts: tape stopped, 'всадка', tape died); ticks only","wins,stops","exit on absorbed low, earlier lock of tail",no
+H-386,"A single big actor on the tape against us: identical lots in a short interval (his 'покупаш'), a size pushed ahead of price, or sell prints switching off (only buy prints for N seconds) as a cover / stop trigger; the same signs on the sell side as confirmation of the short","stops,small-minuses",big actor against us as cover or stop trigger,no
+H-387,"Round-number levels (x.00, 000, 50, 25/75) as their own break-level family beside the 30-min pivots, and a round number inside the level's range as a quality flag for the break","stops,wins,size",round-number level family and quality flag,no
+H-388,Take width and selection by market regime: sideways = stricter selection and smaller takes closed at once; trend = wider takes and more hand-fixing (mirror: BTC down-trend or a clear trend day = wider take for the short),wins,take width by market regime,yes
+H-389,"After a losing streak (N stops in a row or in a day) raise the entry filter (skip the weaker setups, trade only the best grade) instead of only pausing","stops,wins",tighter entry filter after losing streak,no
+H-390,"Cover a short at the knife low: a 1-min impulse of 7 % or more with a gap in the spread and a lagging book, tape slowing, big prints against us, price at a big density (his long-entry signal = our take point); measure how far the bounce goes (his: 50 % of the impulse within 10 minutes)",wins,"cover at knife low, give-back after a flush",yes
+H-391,"Second setup on the same levels: short the failed pierce above a resistance (his false breakout mirrored): a pierce with raised volume, volume close to the extreme, one touch, coin that pinned before, non-trending phase; enter on the close back below the level, stop behind the cluster extreme, far boundary of the range as target at 3:1 or better; half off after the first 5-min close, trail 1 risk",wins,new flow: short the failed pierce,no
+H-392,"Scale out a short at 0.5-0.7 % of fall, re-sell when price returns up to the broken level, repeat; the last unit rides (his density bounce loop and 'Пружинка'): the retest used as a re-add loop, not only as a first entry or a re-entry after a stop","wins,size",scale out and re-add loop,no
+H-393,"Counter-trend short on the top of a one-sided spike ('volatility collection'): a 1-min impulse of 2x the usual 1-min move or more, or a plunge-and-return of 50-100 % of the last candle, then the buy tape stops and selling starts; take 70 % on the first impulse down, trail the rest, cut when the tape stops again or big prints appear against us",wins,new counter-trend flow on spike top,no
+H-394,"Tape acceleration as the break trigger: the print rate hangs and shrinks at the level for N seconds, then a burst of sell prints (rate k times the previous minute) starts the entry by a stop order; a limit sitting at the level with no burst is skipped or sized down (his 'Пробой': tape hung before the high, entry on acceleration, exit on slowing)","stops,wins",tape acceleration as entry trigger or filter,no
+H-395,"Volume profile of the break candle: share of the candle volume printed near its extreme (the low for a short break) and volume against the previous bars, as a trap flag: heavy volume piled at the extreme with a close back above the level = absorbed break (his 'закол' signature = our failed break), skip or cover","stops,wins","trap flag by break-candle volume, skip or cover",no
+H-396,"Stop by structure instead of a fixed NATR distance: behind the nearest volume-cluster extreme, behind the whole cluster by the value-area width when that is far, behind a resting density placed before the extreme, or at the middle of the break candle for a weak setup (his four stop rules of the false-breakout setups)","stops,small-minuses",stop by structure,yes
+H-397,"Cancel the resting limit when price flies into the level (fast approach), re-arm only when tape activity at the level shows up; a strong setup may ignore one spike candle at the edge (his 'если подлёт, убираем отложку и входишь руками по активности')","stops,wins",cancel resting limit on fast approach,no
+H-398,"Half size on a news-driven move: when a one-direction trend starts on news, trade an already formed pattern at 0.5 size (his rule); proxy for news = a market-wide volume or BTC shock, since no news feed exists",size,half size on news-driven move,yes
+H-399,"Bar-close management of a short: at the first closed 5-minute bar after entry take half, then trail the stop one stop-distance behind price (his exit of the tape-fade setup); a time-of-bar trigger instead of a price trigger","small-minuses,wins",bar-close take half and trail,no
+H-400,"Ride a size that is pushed along the price: short while an ask size is re-placed step by step ahead of a falling price, clip tied to that size, stop above the size (above the last of several), cover when the size is eaten or pulled; add a clip when it is eaten only slowly","stops,small-minuses,wins","ride a pushed size: stop, cover and clip",no
+H-401,"Stop anchored to a standing ask wall above the short (just behind it, behind the last of several) instead of level + N NATR; cover when the wall is eaten from above or when strong tape activity comes before it","stops,small-minuses",stop anchored to ask wall,yes
+H-402,"Take profit of the short just above a large old bid wall below (his bounce-off-density entry read as our exit): the take placed 0.1-0.2 % before the wall, or the remainder covered when price arrives at it","wins,small-minuses",take placed before a bid wall,no
+H-403,"Stop that survives a one-print wick: when the size we ride or sit behind is pulled for a moment, the stop does not execute on the first touch but waits N seconds (or for traded volume beyond it); count how many of our stops were wicks that came back (his: 'не ставьте стоп, среагируйте руками', three ticks of stop)",stops,stop waits out a one-print wick,yes
+H-404,"Fade the pierce when its engine switches off: a size re-placed ahead of price pushed it through a level by a few ticks, then the size is eaten or pulled and no follow-through prints come within N s; trade back to the level (his long after a down-pushing algorithm ends, mirrored to a short after an up-pushing one)",wins,new flow: fade the pierce when its engine stops,no
+H-405,"Exit-and-re-enter loop at the break: no burst of tape activity right after the entry at the level (the density flickers, no acceleration, price does not extend) = cover at once, then re-enter on the second crossing of the same level when activity shows (his 'долбанем контрол', re-entry about 10-13 ticks before the high)","stops,small-minuses,wins","exit without activity, then re-enter",no
+H-406,"Take placement by what stands at the next level below the entry: a daily low or round number with no big size standing there (his SUSHI '2': 100 000 coins about 200 k USD = nothing) is run through and the short is covered past it; a level with a big old bid before it keeps the take before it (his 'кроешься за дневкой, но точно не перед')",wins,take placement by what stands below,yes
+H-407,"Cover open alt shorts when BTC turns up off a liquidation low: the first buy-back minute of BTC futures (his 10-15 s window to buy alts at 'безоткатные точки') as an exit trigger for our open shorts, not an entry filter","stops,wins",cover open shorts when BTC turns up,no
+H-408,"Break strength by the level's crowding: a level hit in a straight line, never pierced, with the entry stops of every break-trader still behind it, vs a level already pierced and recovered several times (the crowd shaken out); test on our own breaks whether the follow-through differs (his: 'уровни, которые поперезакалывались, шанс людей на 100 % меньше')","stops,wins",level crowding as skip filter,no
+H-409,"Coin character as a per-coin lever: a stop-list or a size scale for each coin built only from the coin's own past trades and past tape, refit every month (walk-forward) - fewer coins, size down / up","stops,wins,size",per-coin stop-list or size scale,yes
+H-410,"Confirmation of the break by BTC (his SMT rule, DXY for EUR, mirrored): the alt breaks its level and BTC takes its own matching low in the same N minutes = confirmed; BTC holds its low = divergence (his 'final point' or a trap), skip or size down; ETH as a second reference","stops,wins,size","BTC confirmation, skip or size down",no
+H-411,"Structure state of the coin at the signal (his body-close reading): the 1-h / 4-h chain of lower highs is intact vs a body close above the last lower high has already happened; a skip / size cell, and a split of the wide-coin effect H-371 (coins that moved >= 35 % in 24 h earn most) by it","stops,wins,size","coin structure state, skip or size cell",no
+H-412,"Health of the move before the break: unprotected swing highs above the entry (swings that swept no earlier pool, equal highs) are a squeeze magnet, a fall in which every swing high swept a pool is healthy; a flag by the count of unprotected highs in the last N hours; also split H-372 ('another level below = more stops') by whether that low is protected","stops,wins",unprotected highs as squeeze flag,no
+H-413,"Session blocks as their own cells and level family: highs / lows of the Asia, Europe and US blocks (UTC) and the previous-day high / low as break levels; the first hour of a block as a manipulation window where a sweep of the previous block's extreme returns, against later in the block; and whether the previous block left liquidity behind","stops,wins",session blocks as cells and levels,no
+H-414,"Scheduled US macro releases (CPI, NFP, FOMC) as calendar cells: skip, half size or stop to breakeven in a window around the release (his CPI / NFP rule), counted from a list of dates; the known-in-advance version of the news proxy H-398","stops,wins,size","macro-release window: skip, half size or breakeven",no
+H-415,"Range or trend before the break: count of alternating structure breaks and the age of the range under the level; a break of the low of a long consolidation is his manipulation (AMD: the border is pierced and returned, the real move goes the other way) against a break that continues a trend; opposite sign to H-382 (the longer and tighter the base, the stronger the exit)","stops,wins",range or trend before break as flag,no
+H-416,"Price gap (three-candle imbalance on 5-min / 15-min / 1-h bars) as a zone: an open gap between the entry and the take = support, take before its start or skip (the reaction can come at the start, at the half or at the full fill); an open gap above the entry = the ceiling where the retest bounce ends; a gap is dead after a strong body close through its start on its own timeframe","stops,wins",price gap zone: take before it or skip,no
+H-417,"Close depth of the closed break bar in ATR(14) as a break-strength score: after the entry the first closed bar of the level's own timeframe (30-min / 1-h) closes below the level by < 0.2 / 0.2-0.5 / > 0.5 ATR(14); a shallow close = the break is not a break (cover, do not add), a deep close = hold or size up","stops,wins,size","break-bar close depth: cover, hold or size up",no
+H-418,"Cover open alt shorts when BTC bounces off its own low while our short is open (no liquidation flush needed): the first BTC minute close >= 10-20 bps above the BTC low since our entry as an exit trigger, ours (TK-1045 B1 / B2, the price-only variant beside H-407)","stops,wins",cover open shorts when BTC bounces,no
+H-419,H-383 development (ours): hold a small far part of a short beyond the base exit and bank it with a take at +kR (market or resting maker); his SMA20 hold is the control,wins,small far part banked at +kR,yes

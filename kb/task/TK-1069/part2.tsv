@@ -1,0 +1,209 @@
+id	vessel	task
+H-211	stops	TK-870
+H-212	stops,wins	TK-874 TK-878 TK-886 TK-904 TK-921 TK-923 TK-926
+H-213	stops,wins	TK-909 TK-921
+H-214	stops,wins	TK-655 TK-851 TK-879 TK-886 TK-925 TK-928 TK-960 TK-961 TK-962
+H-215	stops,wins	TK-852
+H-216	stops,wins	TK-936
+H-217	stops,wins	TK-808 TK-812 TK-813
+H-218	stops,wins	TK-814 TK-850 TK-879 TK-886
+H-219	size	TK-853 TK-879 TK-886
+H-220	size	TK-879 TK-888 TK-893 TK-903 TK-904
+H-221	stops,wins	TK-655 TK-660
+H-222	stops,wins	TK-879 TK-886
+H-223	stops	TK-858
+H-224	stops	TK-676 TK-736 TK-893
+H-225	stops	TK-789
+H-226	stops	TK-854
+H-227	stops	TK-893 TK-903 TK-904
+H-228	stops,small-minuses	TK-873 TK-886
+H-229	small-minuses,stops	TK-870
+H-230	stops,wins	TK-871 TK-886 TK-914
+H-231	stops,wins	TK-649 TK-882 TK-914
+H-232	wins	TK-865 TK-914 TK-918 TK-924 TK-925 TK-929
+H-233	wins	TK-915
+H-234	wins	TK-650
+H-235	wins	TK-799 TK-801
+H-236	wins	TK-652
+H-237	wins	TK-827 TK-842
+H-238	small-minuses,stops	TK-815
+H-239	small-minuses	TK-834
+H-240	small-minuses	TK-948 TK-963
+H-241	small-minuses,wins	TK-668
+H-242		TK-668
+H-243	stops,wins	TK-849 TK-872 TK-886
+H-244	stops,wins	TK-874 TK-886
+H-245	stops,wins	TK-874 TK-886
+H-246	stops,wins	TK-874
+H-247	stops,wins	TK-874 TK-886
+H-248	stops,wins	TK-867 TK-874 TK-886 TK-925
+H-249	size	TK-881 TK-886 TK-925
+H-250	stops,wins	TK-864 TK-920 TK-925
+H-251	stops,wins	TK-656 TK-668 TK-680 TK-697 TK-864 TK-867
+H-252	stops,wins	TK-654 TK-863
+H-253	stops,wins	TK-863
+H-254	stops,wins	TK-654 TK-879 TK-886
+H-255	stops,wins	TK-654
+H-256	stops,wins	TK-863
+H-257	stops,wins	TK-869 TK-944
+H-258	stops,wins,size	TK-944
+H-259	stops,wins,size	TK-947 TK-957
+H-260	stops,wins	TK-945 TK-946 TK-957
+H-261	size	TK-964
+H-262	stops,wins	TK-960
+H-263	stops,wins	TK-807
+H-264	stops,wins	TK-668
+H-265	stops,wins	TK-668
+H-266	stops,wins	TK-651
+H-267	stops,wins	TK-633 TK-680
+H-268	stops,wins	TK-634
+H-269	stops,wins	TK-636
+H-270	stops,wins	TK-669
+H-271	stops,wins	TK-644
+H-272	stops,wins	TK-657
+H-273		TK-674 TK-680 TK-685 TK-697 TK-701
+H-274		TK-718
+H-275		TK-692
+H-276	stops,wins	TK-679
+H-277	stops,wins	TK-679
+H-278	stops,wins	TK-717
+H-279	stops,wins	TK-735
+H-280	stops,wins	TK-756
+H-281	stops,wins	TK-817
+H-282	stops,wins	TK-832
+H-283	stops,wins	TK-668 TK-670 TK-908 TK-920 TK-925
+H-284	size	TK-719
+H-285		TK-720 TK-721
+H-286	stops,wins	TK-653 TK-671 TK-672 TK-846
+H-287	stops,wins	TK-943 TK-949
+H-288	stops,wins	TK-956
+H-289	stops,wins	TK-648 TK-875 TK-927 TK-930 TK-935
+H-290	stops,wins	TK-938 TK-940 TK-939
+H-291	stops,wins	TK-943 TK-949 TK-950 TK-951
+H-292	stops,wins	TK-953
+H-293	stops,wins,size	TK-954 TK-968
+H-294	stops	TK-954 TK-968
+H-295	size	TK-881 TK-884 TK-886 TK-903 TK-904 TK-922 TK-945
+H-296	size	TK-882 TK-893 TK-903 TK-922 TK-945
+H-297	size	TK-893 TK-903 TK-904 TK-922
+H-298	size	TK-922 TK-945
+H-299	stops,wins	TK-894 TK-903 TK-904 TK-945 TK-946
+H-300	size	TK-894 TK-903 TK-904 TK-945
+H-301	size	TK-896 TK-903 TK-904
+H-302	size	TK-905 TK-904 TK-945
+H-303	stops,wins,size	TK-666 TK-905
+H-304	size	TK-882
+H-305	size	TK-881 TK-886
+H-306	size	TK-917 TK-919 TK-945 TK-946 TK-971
+H-307	stops,wins	TK-871 TK-886 TK-917 TK-945
+H-308	stops,wins	TK-875 TK-917
+H-309	stops,wins,size	TK-910 TK-931
+H-310	stops,wins	TK-934
+H-311	stops,wins	TK-908 TK-920 TK-925
+H-312	stops,wins,size	TK-911 TK-912
+H-313	stops,wins	TK-911
+H-314	stops,wins	TK-911
+H-315	stops,wins	TK-911
+H-316	stops,wins	TK-911
+H-317	stops,wins	TK-911
+H-318	stops,wins	TK-911
+H-319	stops,wins	TK-911
+H-320	stops,wins	TK-911
+H-321	stops,wins	TK-911
+H-322	stops,wins	TK-911
+H-323	stops,wins	TK-911
+H-324	stops,wins	TK-911
+H-325	stops,wins	TK-911
+H-326	stops,wins	TK-911
+H-327	stops,wins	TK-911
+H-328	stops,wins	TK-932 TK-933
+H-329	size	
+H-330	stops,wins	
+H-331	size	
+H-332	stops,small-minuses,wins	
+H-333	stops,size	
+H-334	size	
+H-336	stops,wins	
+H-337	stops	
+H-338	stops,wins	
+H-339	size	
+H-340	size	
+H-341	size	
+H-342	size	
+H-343	stops,wins,size	
+H-344	stops,wins,size	
+H-345	size	
+H-346	stops,wins	
+H-347	size	
+H-348	size	
+H-349	stops,wins,size	
+H-350	size	
+H-351	stops,wins	
+H-352	stops,wins	
+H-353	stops,wins	
+H-354	stops,wins	
+H-355	stops,wins	
+H-356	stops,wins	
+H-357	size	
+H-358	stops,wins	
+H-359	stops,wins	
+H-360	size	
+H-361	stops,wins	TK-968
+H-362	wins,size	TK-973
+H-363	wins,small-minuses	TK-975
+H-364	wins	
+H-365	wins	
+H-366	wins,size	
+H-367	stops,wins	
+H-368	wins,size	TK-988
+H-369	stops,wins	TK-978
+H-370	wins	TK-973
+H-371	stops,wins,size	TK-1003
+H-372	stops,wins	TK-1003
+H-373	stops,wins	TK-1003
+H-374	wins,stops	TK-1024
+H-375	stops,wins	
+H-376	stops,wins	
+H-377	size	
+H-378	size,stops	
+H-379	stops,wins	
+H-380	stops,wins	
+H-381	stops,wins	
+H-382	stops,wins,size	
+H-383	wins	TK-1045
+H-384	wins	
+H-385	wins,stops	
+H-386	stops,small-minuses	
+H-387	stops,wins,size	
+H-388	wins	
+H-389	stops,wins	
+H-390	wins	
+H-391	wins	
+H-392	wins,size	
+H-393	wins	
+H-394	stops,wins	TK-1044 TK-1052
+H-395	stops,wins	
+H-396	stops,small-minuses	
+H-397	stops,wins	
+H-398	size	
+H-399	small-minuses,wins	
+H-400	stops,small-minuses,wins	
+H-401	stops,small-minuses	
+H-402	wins,small-minuses	
+H-403	stops	
+H-404	wins	
+H-405	stops,small-minuses,wins	
+H-406	wins	
+H-407	stops,wins	TK-1045
+H-408	stops,wins	
+H-409	stops,wins,size	TK-1040
+H-410	stops,wins,size	
+H-411	stops,wins,size	
+H-412	stops,wins	
+H-413	stops,wins	
+H-414	stops,wins,size	
+H-415	stops,wins	
+H-416	stops,wins	
+H-417	stops,wins,size	
+H-418	stops,wins	TK-1045
+H-419	wins	TK-1053
