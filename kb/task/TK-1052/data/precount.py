@@ -9,6 +9,7 @@ Money = `pct` = % of the deposit at position = deposit, no leverage; pp a month 
 import csv
 import hashlib
 import json
+import math
 import os
 import sys
 from collections import defaultdict
@@ -100,16 +101,23 @@ def stage1():
     hi = [r for r in rows if r["burst"] >= b2]
     print(f"BURST(D) ≥ cut: {len(hi)} rows, of which fire = 1: {sum(r['fire'] for r in hi)}; BURST(D) < cut: {n - len(hi)} rows, of which fire = 0 (the no-burst set): {sum(1 for r in rows if r['burst'] < b2 and r['fire'] == 0)} (the burst already at D covers the set's complement mostly; the lever reads «no acceleration AFTER D» only on the low-BURST(D) rows).\n")
 
-    print("## B. Which no-burst trades are still open at D + N (a market exit at D + N exists only for them); N = 30 / 60 / 120 s; stops n · %, small n · %, wins n · % of the BASE outcome\n")
-    print("| N s | open all | open no-burst | stops | small minuses | wins | Σ base % of the open no-burst | mean per trade % | stops share (no-burst open) | stops share (all open) | enrichment |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    print("## B. Which trades are still open at D + N (a market exit at D + N exists only for them); N = 30 / 60 / 120 s; classes of the BASE outcome; the reachable-set test: stop share of the open no-burst set vs the open fired set (Fisher exact, one-sided: no-burst higher)\n")
+    print("| N s | open all | open no-burst | stops | small minuses | wins | Σ base % of the open no-burst | mean per trade % | stops share no-burst-open | stops share fired-open | stops share all-open | enrichment vs fired-open | Fisher p |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     openset = {}
     for N in (30, 60, 120):
         oa = [r for r in rows if r["hold_s"] > N + 0.004]
         on = [r for r in nf if r["hold_s"] > N + 0.004]
+        of_ = [r for r in fi if r["hold_s"] > N + 0.004]
         openset[N] = on
-        s, t = sums(on); sa, _ = sums(oa)
-        sh_n = s["stop"][0] / len(on); sh_a = sa["stop"][0] / len(oa)
-        print(f"| {N} | {len(oa)} | {len(on)} | {s['stop'][0]} · {fmt(s['stop'][1])} | {s['small'][0]} · {fmt(s['small'][1])} | {s['win'][0]} · {fmt(s['win'][1])} | {fmt(t)} | {fmt(t / len(on), 3)} | {100 * sh_n:.1f} % | {100 * sh_a:.1f} % | {sh_n / sh_a:.2f}× |")
+        s, t = sums(on); sa, _ = sums(oa); sf, tf = sums(of_)
+        sh_n = s["stop"][0] / len(on); sh_a = sa["stop"][0] / len(oa); sh_f = sf["stop"][0] / len(of_)
+        k1, n1, k2, n2 = s["stop"][0], len(on), sf["stop"][0], len(of_)
+        K, NN = k1 + k2, n1 + n2
+        pv = sum(math.comb(K, j) * math.comb(NN - K, n1 - j) for j in range(k1, min(K, n1) + 1)) / math.comb(NN, n1)
+        print(f"| {N} | {len(oa)} | {len(on)} | {s['stop'][0]} · {fmt(s['stop'][1])} | {s['small'][0]} · {fmt(s['small'][1])} | {s['win'][0]} · {fmt(s['win'][1])} | {fmt(t)} | {fmt(t / len(on), 3)} | {100 * sh_n:.1f} % | {100 * sh_f:.1f} % ({len(of_)} open, Σ {fmt(tf)}) | {100 * sh_a:.1f} % | {sh_n / sh_f:.2f}× | {pv:.2f} |")
+    print("\nOpen no-burst set by year (2025 / 2026; the «мало сделок» rule is < 20 affected setups a year): " + "; ".join(f"N = {N}: {sum(1 for r in openset[N] if r['yr'] == '2025')} / {sum(1 for r in openset[N] if r['yr'] == '2026')}, stops {sum(1 for r in openset[N] if r['yr'] == '2025' and r['c'] == 'stop')} / {sum(1 for r in openset[N] if r['yr'] == '2026' and r['c'] == 'stop')}" for N in (30, 60, 120)))
+    o120 = [r for r in rows if r["hold_s"] > 120.004]
+    print(f"All base trades open at D + 120 s: {len(o120)}, Σ base {fmt(sum(r['p'] for r in o120))} % = {fmt(sum(r['p'] for r in o120) / 16)} pp a month; the trades closed within 120 s: {n - len(o120)}, Σ {fmt(sum(r['p'] for r in rows if r['hold_s'] <= 120.004))} % (where the base money is made). Never-errs oracle on the stops open at D + 60 s (exit at 0 only the stops): +{-sum(r['p'] for r in openset[60] if r['c'] == 'stop'):.2f} % = +{-sum(r['p'] for r in openset[60] if r['c'] == 'stop') / 16:.2f} pp a month.")
     print("\nCeiling reading: an exit at the ENTRY price (0 %, fee ignored) of every open no-burst trade changes NET by −Σ base % of the open no-burst set (column above), pp a month = that / 16; an exit at the D + N price lands between the entry price and the MAE / MFE at that moment (not stored: the run reads it).\n")
 
     print("## C. The open no-burst set at N = 60: long wins vs stops (base outcome)\n")
