@@ -696,7 +696,7 @@ class CardGate(unittest.TestCase):
     import kb as _kb
 
     FULL = ("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-11\nlinks: []\nsupersedes: []\n---\n"
-            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## Weak points\n- x\n\n## Development\n- y\n")  # kb-pack: a done card also ends with development paths (RULEBOOK §4)
+            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## State\nok\n\n## Weak points\n- x\n\n## Development\n- y\n")  # kb-pack: a done card also ends with development paths (RULEBOOK §4)
 
     # the run-card shape of kb-pack (RULEBOOK §2 / §5): data sheet, without top 3, monthly rows, robustness, deposit; this test class is about the key metrics
     SHAPE = "\n## Data\nsheet\nwithout top 3: 1\n2026-01 1 %\n2026-02 2 %\n2026-03 3 %\n## Robustness\nok, deposit 100\n"
