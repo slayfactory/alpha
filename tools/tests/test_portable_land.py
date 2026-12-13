@@ -124,7 +124,7 @@ class GateMaster(unittest.TestCase):
 
     def test_trunk_takes_other_branches_only_from_land_sh(self):
         d, t = self.d, self.t
-        for cmd in ("git cherry-pick feature-x", "git am p.patch", "git -C %s am p.patch" % d, "git rebase feature-x", "git rebase -i HEAD~3",
+        for cmd in ("git commit -m x", "git commit --amend --no-edit", "git revert HEAD", "git add a && git commit -m x", "git cherry-pick feature-x", "git am p.patch", "git -C %s am p.patch" % d, "git rebase feature-x", "git rebase -i HEAD~3",
                     "env X=1 git cherry-pick feature-x", "bash -c 'git cherry-pick feature-x'"):
             self.blocked(cmd)
         for cmd in ("git rebase %s" % t, "git rebase --onto %s a b" % t, "git rebase origin/%s" % t):     # a topic rebased onto the trunk
@@ -137,7 +137,7 @@ class GateMaster(unittest.TestCase):
         for cmd in ("git commit -m x", "git cherry-pick %s" % t, "git revert HEAD", "git rebase feature-y", "git add a.txt"):
             self.passes(cmd)
         git(d, "checkout", "-q", t)
-        for cmd in ("git cherry-pick --abort", "git rebase --abort", "git status", "git diff", "git commit -m x", "git revert HEAD"):   # commits on the trunk are free
+        for cmd in ("git cherry-pick --abort", "git rebase --abort", "git status", "git diff", "git log"):
             self.passes(cmd)
 
     def test_no_escape_phrase_unlocks_the_gate(self):     # text typed into the command is the agent's own
@@ -305,7 +305,7 @@ class RealEntry(unittest.TestCase):
                     "git status", "git pull origin master", "bash ~/.claude/bin/land.sh feature-x", "git log --merges", "git merge-base master feature-x"):
             self.assertIsNone(self.shell(cmd), cmd)
         git(self.d, "checkout", "-q", "master")
-        for cmd in ("git merge --abort", "git rebase --abort", "git diff", "git log --oneline", "ls", "git commit -m x"):
+        for cmd in ("git merge --abort", "git rebase --abort", "git diff", "git log --oneline", "ls"):
             self.assertIsNone(self.shell(cmd), cmd)
 
     def test_verifier_stop_through_the_real_entry_writes_the_record(self):
@@ -542,7 +542,7 @@ class Install(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(claude, "hooks", "land_gate.py")))
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
         matchers = [e.get("matcher") for e in hooks["PreToolUse"]]
-        self.assertEqual(len(matchers), 2)
+        self.assertEqual(len(matchers), 1)  # one PreToolUse entry: spawn + shell + artifacts + file tools
         gated = [m for m in matchers if m and "Write" in m][0]
         import re
         for tool in ("Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"):
@@ -551,7 +551,7 @@ class Install(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, os.path.join(PW, "install.py"), "--check", "--home", home], capture_output=True, text=True).returncode, 0)
         subprocess.run([sys.executable, os.path.join(PW, "install.py"), "--home", home], capture_output=True, text=True)    # idempotent
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
-        self.assertEqual(len(hooks["PreToolUse"]), 2)
+        self.assertEqual(len(hooks["PreToolUse"]), 1)
         # a land through the installed copy, records in that home
         d = repo()
         sha = branch(d, "feat-a")

@@ -432,7 +432,7 @@ def spawn_verdict(inp):
     desc, prompt = inp.get("description"), inp.get("prompt")
     if kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS)) and kind is not None:
         return [("spawn-role", "A child is an agent file: executor / verifier / critic / turbo-critic / reader / light; "
-                               "general-purpose and other roles bypass every spawn check.")]
+                               "an unknown role bypasses every spawn check (general-purpose, a plugin agent \"plugin:name\" and no role are allowed).")]
     if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
         return []
     out = []

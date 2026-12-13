@@ -225,7 +225,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("some-unknown-role", "anything"), ["spawn-role"])
         self.assertEqual(spawn("general-purpose", "anything"), [])  # built-in helper used by skills: not blocked cross-project
         self.assertEqual(spawn("role-play-vibing:critic", "anything"), [])  # plugin agent: not a workflow role
-        self.assertEqual(spawn(None, "anything"), ["spawn-role"])
+        self.assertEqual(spawn(None, "anything"), [])  # no subagent_type = the built-in general-purpose
         self.assertEqual(spawn("reader", "read logs"), [])
         self.assertEqual(spawn("light", "rename"), [])
         self.assertEqual(spawn("Explore", "find"), [])
@@ -532,11 +532,11 @@ class Install(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         c = os.path.join(home, ".claude")
         for rel in ("agents/executor.md", "agents/critic.md", "agents/turbo-critic.md", "skills/poteto-portable/SKILL.md",
-                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "CLAUDE.md", "settings.json"):
+                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "hooks/land_gate.py", "hooks/shared_checks.py", "bin/land.sh", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*")
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:

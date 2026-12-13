@@ -458,10 +458,16 @@ class OwnerOrder(unittest.TestCase):
         os.makedirs(os.path.join(self.root, "kb", "decision"))
         self.old_env = os.environ.get("CLAUDE_PROJECT_DIR")
         os.environ["CLAUDE_PROJECT_DIR"] = self.root
+        self.old_dir = os.environ.get("ALPHA_ORDER_DIR")
+        os.environ["ALPHA_ORDER_DIR"] = ORDER_DIR  # test_land.py / test_child_limit.py overwrite it at import (collection): the hook reads it per call
         for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")):
             os.remove(f)
 
     def tearDown(self):
+        if self.old_dir is None:
+            os.environ.pop("ALPHA_ORDER_DIR", None)
+        else:
+            os.environ["ALPHA_ORDER_DIR"] = self.old_dir
         if self.old_env is None:
             os.environ.pop("CLAUDE_PROJECT_DIR", None)
         else:

@@ -6,7 +6,7 @@ Default branch of a repo: $LAND_TRUNK, else `origin/HEAD`, else the existing one
 Blocked while the default branch is checked out (or named): `git merge`, `git pull <remote|.> <topic>`, `git reset --hard <topic>`, `git update-ref refs/heads/<trunk>`,
 `git branch -f <trunk> …`, `git checkout -B / switch -C <trunk> …`, `git push <remote> <topic>:<trunk>`, `git cherry-pick`, `git am`, any `git rebase` (on the trunk or onto it) —
 also behind `-C dir`, VAR=x / env / sudo prefixes, `bash -c '…'` / `sh -c` / `eval` / `powershell -Command` wrappers, `cd dir &&`, `git checkout <trunk> &&`, any case of `git`.
-`git commit` / `revert` on the trunk are NOT blocked (a plain solo project commits there); only what brings another branch's work in.
+Also `git commit` / `revert` while the default branch is checked out: the trunk gets commits only from land.sh (its own merge commit runs inside the script, not in the tool call).
 Passes: a merge while another branch is checked out (trunk INTO a topic), `--abort / --continue / --quit`. No escape phrase: text typed into the command unlocks nothing.
 Evidence: SubagentStop of a `verifier` whose report has a line `LAND <branch> <sha>` -> the hook appends {verdict, repo, branch, sha, agent_id, time} to RECORDS
 (`~/.claude/land-records.jsonl`, fixed path, no override); land.sh trusts only that file (`verify`: the LAST row of repo + branch + head decides, a later RETURN voids).
@@ -193,7 +193,7 @@ def hits(cmd, cwd, depth=0):
         if i >= len(toks):
             continue
         sub, args = toks[i].lower(), [a.strip("\"'") for a in toks[i + 1:]]
-        if sub not in ("merge", "pull", "reset", "update-ref", "branch", "checkout", "switch", "push", "cherry-pick", "am", "rebase"):
+        if sub not in ("merge", "pull", "reset", "update-ref", "branch", "checkout", "switch", "push", "cherry-pick", "am", "rebase", "commit", "revert"):
             continue
         T = trunks(d)
         pos = [a for a in args if not a.startswith("-")]
@@ -206,7 +206,7 @@ def hits(cmd, cwd, depth=0):
         elif sub == "merge" and not any(a in NO_MERGE for a in args):
             if on_trunk:
                 return [("raw-merge-on-trunk", MSG)]
-        elif sub in ("cherry-pick", "am"):   # these put another branch's commits on the checked-out branch
+        elif sub in ("commit", "cherry-pick", "revert", "am"):   # these put commits on the checked-out branch
             if on_trunk and not any(a in ("--abort", "--quit", "--skip", "--continue") for a in args):
                 return [("trunk-move", MSG)]
         elif sub == "rebase":
