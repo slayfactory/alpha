@@ -1,0 +1,34 @@
+2026-12-13T14:01:10Z start bin=/data/tk1052/bin/alpha-tk1052-plain md5=c0ae6900 cells=9 xe=/data/tk1052/r1/xe52.csv rows=7664
+2026-12-13T14:01:19Z y08: 9 s, gates PASS; x_e25_cn 36 trades; out 324 KB; free 155 GB
+2026-12-13T14:01:30Z y09: 11 s, gates PASS; x_e25_cn 44 trades; out 324 KB; free 155 GB
+2026-12-13T14:01:41Z y10: 11 s, gates PASS; x_e25_cn 92 trades; out 400 KB; free 155 GB
+2026-12-13T14:01:54Z y11: 13 s, gates PASS; x_e25_cn 78 trades; out 400 KB; free 155 GB
+2026-12-13T14:02:05Z y12: 11 s, gates PASS; x_e25_cn 52 trades; out 324 KB; free 155 GB
+2026-12-13T14:02:18Z m01: 13 s, gates PASS; x_e25_cn 40 trades; out 324 KB; free 155 GB
+2026-12-13T14:02:23Z m02: 5 s, gates PASS; x_e25_cn 48 trades; out 324 KB; free 155 GB
+2026-12-13T14:02:36Z m03: 13 s, gates PASS; x_e25_cn 38 trades; out 324 KB; free 155 GB
+2026-12-13T14:02:50Z m04: 14 s, gates PASS; x_e25_cn 48 trades; out 324 KB; free 155 GB
+2026-12-13T14:03:04Z m05: 14 s, gates PASS; x_e25_cn 56 trades; out 324 KB; free 155 GB
+2026-12-13T14:03:16Z m06: 12 s, gates PASS; x_e25_cn 53 trades; out 324 KB; free 155 GB
+2026-12-13T14:03:34Z wa: 18 s, gates PASS; x_e25_cn 62 trades; out 324 KB; free 155 GB
+2026-12-13T14:03:54Z wb: 20 s, gates PASS; x_e25_cn 64 trades; out 336 KB; free 155 GB
+2026-12-13T14:04:12Z wc: 18 s, gates PASS; x_e25_cn 59 trades; out 324 KB; free 155 GB
+2026-12-13T14:04:12Z run done
+2026-12-13T14:05:25Z start bin=/data/tk1052/bin/alpha-tk1052-plain md5=c0ae6900 cells=22 xe=/data/tk1052/r1/xe52.csv rows=7664
+2026-12-13T14:05:34Z y08: 9 s, gates PASS; x_e25_cn 36 trades; out 736 KB; free 155 GB
+2026-12-13T14:05:40Z y09: 6 s, gates PASS; x_e25_cn 44 trades; out 736 KB; free 155 GB
+2026-12-13T14:05:49Z y10: 9 s, gates PASS; x_e25_cn 92 trades; out 916 KB; free 155 GB
+2026-12-13T14:05:57Z y11: 8 s, gates PASS; x_e25_cn 78 trades; out 916 KB; free 155 GB
+2026-12-13T14:06:04Z y12: 7 s, gates PASS; x_e25_cn 52 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:10Z m01: 6 s, gates PASS; x_e25_cn 40 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:15Z m02: 5 s, gates PASS; x_e25_cn 48 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:21Z m03: 6 s, gates PASS; x_e25_cn 38 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:27Z m04: 6 s, gates PASS; x_e25_cn 48 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:33Z m05: 6 s, gates PASS; x_e25_cn 56 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:38Z m06: 5 s, gates PASS; x_e25_cn 53 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:48Z wa: 10 s, gates PASS; x_e25_cn 62 trades; out 736 KB; free 155 GB
+2026-12-13T14:06:55Z wb: 7 s, gates PASS; x_e25_cn 64 trades; out 748 KB; free 155 GB
+2026-12-13T14:07:02Z wc: 7 s, gates PASS; x_e25_cn 59 trades; out 736 KB; free 155 GB
+2026-12-13T14:07:02Z run done
+2026-12-13T14:00:33Z m02: 10 s, gates PASS; x_e25_cn 48 trades; out 324 KB; free 155 GB
+2026-12-13T14:00:33Z run done
