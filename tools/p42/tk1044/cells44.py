@@ -416,12 +416,12 @@ def main(a, out, draws, perms):
         holm[n] = run_max
     rr_json = {}
     w("## The cell table (skip = the headline action; Δ in pp a month at position = deposit; null = same-count month-stratified random sets, p50 / p95)\n")
-    w("| cell | n (all / 2025 / 2026) | stops · small · wins in the set | Δ skip pooled (null p50 / p95) | 2025 Δ (p50 / p95) | 2026 Δ (p50 / p95) | stops cut (p50 / p95) | enrichment | ½ pooled | ×1,5 pooled (leverage) | P(random ≥) | Holm adj. p (25-cell family, BT1 / BT2 not yet in; info) | label (seen only) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    w("| cell | n (all / 2025 / 2026) | stops · small · wins in the set | Δ skip pooled (null p50 / p95) | 2025 Δ (p50 / p95) | 2026 Δ (p50 / p95) | stops cut (p50 / p95) | enrichment | ½ pooled | ×1,5 pooled, leverage (null p50 / p95; 2025 / 2026 Δ) | P(random ≥) | Holm adj. p (25-cell family, BT1 / BT2 not yet in; info) | label (seen only) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nm in CELLS_ORDER:
         r = rr[nm]
         sk = r["skip"]
         w(f"| {nm} | {r['n']} / {r['n25']} / {r['n26']} | {r['stops']} · {r['small']} · {r['wins']} | {f2(sk['obs'][0])} ({f2(sk['p50'][0])} / {f2(sk['p95'][0])}) | {f2(sk['obs'][1])} ({f2(sk['p50'][1])} / {f2(sk['p95'][1])}) | "
-          f"{f2(sk['obs'][2])} ({f2(sk['p50'][2])} / {f2(sk['p95'][2])}) | {r['stops']} ({r['null_stops']['p50'][0]:.0f} / {r['null_stops']['p95'][0]:.0f}) | {r['enrich']:.2f}× | {f2(r['half']['obs'][0])} | {f2(r['x15']['obs'][0])} | {r['p_one']:.3f} | {holm[nm]:.2f} | {r['label']} |")
+          f"{f2(sk['obs'][2])} ({f2(sk['p50'][2])} / {f2(sk['p95'][2])}) | {r['stops']} ({r['null_stops']['p50'][0]:.0f} / {r['null_stops']['p95'][0]:.0f}) | {r['enrich']:.2f}× | {f2(r['half']['obs'][0])} | {f2(r['x15']['obs'][0])} ({f2(r['x15']['p50'][0])} / {f2(r['x15']['p95'][0])}; {f2(r['x15']['obs'][1])} / {f2(r['x15']['obs'][2])}) | {r['p_one']:.3f} | {holm[nm]:.2f} | {r['label']} |")
         rr_json[nm] = {k: (v if not isinstance(v, np.ndarray) else v.tolist()) for k, v in r.items()}
     jd, okj = jday(X)
     w("\n## Day-block CI of the skip Δ and the «safe to adopt» test (section 8: lower bound of the 7-day-block 95 % CI >= −$2,50 a month = −0,50 pp a month; a change that only cuts DD or cost)\n\n| cell | Δ skip pooled | 95 % CI | lower bound >= −0,50 pp |\n|---|---|---|---|")
